@@ -332,6 +332,19 @@ const BY_ADDRESS: &[u32] = &[
     0x008b_7d20,
     0x008b_8360,
     0x008b_8ca0,
+    0x005a_4c00,
+    0x005a_c6a0,
+    0x0083_3c20,
+    0x0086_76d0,
+    0x0086_7c60,
+    0x0086_7d20,
+    0x0086_7da0,
+    0x0087_adf0,
+    0x0096_4100,
+    0x0097_0a20,
+    0x0097_0b30,
+    0x0097_21f0,
+    0x0087_cea0,
 ];
 
 fn word_ret(word: u32) -> Ret {
@@ -615,7 +628,7 @@ fn cached_case(e: &mut Engine, w: &World, case: u32) {
 
 #[test]
 fn actor_p7_cached_value_from_the_process_or_the_owner() {
-    Diff::new(entry!(0x008b_ec80, actor_p7::cached_value(Ptr<_>) -> f32))
+    Diff::new(entry!(0x008b_ec80, actor_p7::cached_value(Ptr<_>) -> f64))
         .on_world(FOUR, |e, w, case| {
             cached_case(e, w, case);
             vec![w.actor]

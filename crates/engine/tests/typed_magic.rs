@@ -5,6 +5,15 @@
 use engine as _;
 use engine_core::{Engine, Ret};
 
+const ROUNDING_BY_THREAD: [u16; 5] = [0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+
+fn effect_with_magnitude(e: &mut Engine, size: u32, magnitude: f32) -> u32 {
+    const MAGNITUDE: u32 = 0x1c;
+    let effect = e.mem.alloc(size);
+    e.mem.set_f32(effect + MAGNITUDE, magnitude);
+    effect
+}
+
 /// What a stand-in that answers in `EAX` returns.
 fn ret(eax: u32) -> Ret {
     Ret {
@@ -29,6 +38,27 @@ fn block(e: &mut Engine, size: u32, words: &[u32]) -> u32 {
         e.mem.set_u32(at + 4 * k, word);
     }
     at
+}
+
+const ACTOR_TARGET: u32 = 0x94;
+const TARGET_IS_ACTOR: u32 = 0xc;
+
+fn actor_target(e: &mut Engine, actor: u32) -> u32 {
+    if actor == 0 {
+        return 0;
+    }
+    let vtable = block(e, 0x20, &[]);
+    let target = actor + ACTOR_TARGET;
+    e.mem.set_u32(target, vtable);
+    let is_actor = vtable + TARGET_IS_ACTOR;
+    e.mem.set_u32(is_actor, is_actor);
+    e.register(is_actor, |_, _| ret(1));
+    target
+}
+
+fn target_of_effect(e: &mut Engine, actor: u32) {
+    let target = actor_target(e, actor);
+    e.register_double(0x0059_bb30, move |_, _| ret(target));
 }
 
 /// Links `items` into the list that starts at `node`, with an empty node after them when `tail`.

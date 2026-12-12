@@ -1945,7 +1945,7 @@ pub fn fn_00451ef0(e: &mut Engine, this: Ptr<TES>, refr: Ptr, cell: Ptr, source:
             }
             if fn_00452370(e, refr) && e.call(0x0057_b200, &args![r]).bool() {
                 e.call(0x0057_8170, &args![node]);
-            } else if e.call(0x0045_23e0, &engine_core::args![refr, 2u32]).bool()
+            } else if e.call(0x0045_23e0, &args![refr, 2u32]).bool()
                 && (e.call(0x0045_0ff0, &args![cell]).bool() || fn_004523c0(e, cell))
             {
                 e.call(0x0057_8060, &args![node]);
@@ -2056,8 +2056,7 @@ pub fn fn_004523e0(e: &mut Engine, refr: Ptr, mask: u32) -> bool {
     if loaded_data == 0 {
         false
     } else {
-        e.call(0x0045_2420, &args![Ptr::<()>::new(loaded_data), mask])
-            .bool()
+        e.call(0x0045_2420, &args![loaded_data, mask]).bool()
     }
 }
 
@@ -2304,7 +2303,7 @@ pub(crate) fn apply_location_image(
 /// Whether bit `0x40000000` of the flags word of `form` is set
 /// (`00452460` with that mask). `00451ef0` asks it of a type 0x23 form.
 pub fn fn_00452440(e: &mut Engine, form: Ptr) -> bool {
-    e.call(0x0045_2460, &args![form, 0x4000_0000]).bool()
+    e.call(0x0045_2460, &args![form, 0x4000_0000u32]).bool()
 }
 
 // Translated from 00452460 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2488,7 +2487,7 @@ pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, fl
                 if setting_byte(e, SETTING_PREEMPTIVELY_UNLOAD_CELLS) != 0
                     && e.call(0x0045_4d50, &args![this, 1u32]).u32() != 0
                 {
-                    e.call(0x0045_2490, &args![this, 0]);
+                    e.call(0x0045_2490, &args![this, 0u32]);
                 }
                 let half = setting_uint(e, SETTING_GRIDS_TO_LOAD) >> 1;
                 let reach = half as i32;
@@ -2546,7 +2545,7 @@ pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, fl
     // The position left the cell: move the grid.
     // The "cell borders in steps" row: what the last shift left pending comes up before this one starts.
     grid_steps_finish(e);
-    e.call(0x0045_2e40, &args![0]);
+    e.call(0x0045_2e40, &args![0u32]);
     let mut loading_menu = e.call(0x0070_5e80, &args![]).u8();
     let loader = exterior_cell_loader(e);
     if loading_menu == 0
@@ -2562,8 +2561,7 @@ pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, fl
     let mut new_x = position_x >> 12;
     let mut new_y = position_y >> 12;
     if e.call(0x0042_ce10, &args![script_context]).bool()
-        && e.call(0x0045_2e90, &args![Ptr::<()>::new(script_context)])
-            .bool()
+        && e.call(0x0045_2e90, &args![script_context]).bool()
     {
         new_x = e.get(this, TES::iCurrentGridX);
         new_y = e.get(this, TES::iCurrentGridY);
@@ -2580,17 +2578,14 @@ pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, fl
     store_grid_centre(e, this);
     if e.call(
         0x0045_2df0,
-        &args![
-            Ptr::<()>::new(GRID_PREVIOUS_CENTRE),
-            Ptr::<()>::new(GRID_CENTRE_REFERENCE)
-        ],
+        &args![GRID_PREVIOUS_CENTRE, GRID_CENTRE_REFERENCE],
     )
     .bool()
         || grid_moved_far(e, moved_x, moved_y)
     {
         copy_grid_centre_to_previous(e);
     }
-    let wind = e.call(0x0045_2e70, &args![0]).f32();
+    let wind = e.call(0x0045_2e70, &args![0u32]).f32();
     e.set_global(GRID_FLOAT_011F94AC, wind);
     e.set_global(GRID_FLAG_MOVED, 1u8);
     let moved: u8 = e.global(GRID_FLAG_MOVED);
@@ -2614,7 +2609,7 @@ pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, fl
             && e.call(0x0045_4d50, &args![this, 1u32]).u32() != 0
         {
             let _timed = Timed::main(Hitch::GridTexturesNs);
-            e.call(0x0045_2490, &args![this, 0]);
+            e.call(0x0045_2490, &args![this, 0u32]);
         }
         if e.call(GET_WORLD_SPACE, &args![this]).u32() == 0 {
             let data_handler: u32 = e.global(DATA_HANDLER);
@@ -2689,7 +2684,7 @@ pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, fl
     }
     {
         let _timed = Timed::main(Hitch::GridTexturesNs);
-        e.call(0x0045_2490, &args![this, 0]);
+        e.call(0x0045_2490, &args![this, 0u32]);
     }
     e.call(0x0062_f460, &args![]);
     let terrain_timed = Timed::main(Hitch::GridTerrainNs);
@@ -2705,7 +2700,7 @@ pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, fl
         );
     }
     drop(terrain_timed);
-    e.call(0x0045_2e40, &args![1]);
+    e.call(0x0045_2e40, &args![1u32]);
     true
 }
 
@@ -2838,97 +2833,11 @@ pub fn tes_all_cells_in_grid_loaded(e: &mut Engine, this: Ptr<TES>) -> bool {
 /// exe's single pass.
 pub const GRID_STEPS_PER_FRAME: usize = 2;
 
-/// One pending cell, by the place the loop found it, never by its pointer: a cell can be unloaded while it waits
-/// (the game's unload of every cell, `004539a0`, from `ClearCellsIfTargetNotLoaded`: a door, a `coc` or a teleport to
-/// an unloaded place, which a player can start right after a border, or with the console or a menu open, while the
-/// grid update waits), and [`grid_steps_cell`] finds it again as the loop found it.
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct GridStepsCell {
-    tes: u32,
-    world_space: u32,
-    x: i32,
-    y: i32,
-    /// The `0054bcf0` flag the loop would pass (1: the loading menu is not up).
-    flag: u8,
-}
-
-/// A run's pending cells, in the loop's order. Keyed by the run's kernel (the same in every real thread's engine of
-/// a run); a run is in the list once the row is on for it.
-struct GridStepsRun {
-    id: usize,
-    pending: std::collections::VecDeque<GridStepsCell>,
-}
-
-static GRID_STEPS_RUNS: std::sync::Mutex<Vec<GridStepsRun>> = std::sync::Mutex::new(Vec::new());
-
-/// How many runs have the row on (changed under [`GRID_STEPS_RUNS`]'s lock): with none, each call of the row's
-/// entries is this one load, with no lock taken.
-static GRID_STEPS_ON: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-
-fn with_grid_steps<R>(e: &Engine, f: impl FnOnce(&mut GridStepsRun) -> R) -> Option<R> {
-    if GRID_STEPS_ON.load(std::sync::atomic::Ordering::Relaxed) == 0 {
-        return None;
-    }
-    let id = e.kernel.id();
-    let mut runs = GRID_STEPS_RUNS
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    runs.iter_mut().find(|r| r.id == id).map(f)
-}
-
-/// Turns the row on for `e`'s run (the host's fixes row installs it).
-pub fn grid_steps_turn_on(e: &Engine) {
-    let id = e.kernel.id();
-    let mut runs = GRID_STEPS_RUNS
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    if !runs.iter().any(|r| r.id == id) {
-        runs.push(GridStepsRun {
-            id,
-            pending: std::collections::VecDeque::new(),
-        });
-        GRID_STEPS_ON.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    }
-}
-
-/// Turns the row off for `e`'s run and drops what it had pending. A run is keyed by its kernel's address, which a
-/// later engine can get again (a test binary makes many), so an engine that turned the row on turns it off before
-/// it goes.
-pub fn grid_steps_turn_off(e: &Engine) {
-    let id = e.kernel.id();
-    let mut runs = GRID_STEPS_RUNS
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let before = runs.len();
-    runs.retain(|r| r.id != id);
-    if runs.len() < before {
-        GRID_STEPS_ON.fetch_sub(1, std::sync::atomic::Ordering::Relaxed);
-    }
-}
-
-/// Leaves the cell at `(x, y)` of `world_space` pending as a shift in play does (flag 1), when the row is on for
-/// `e`'s run: for the tests, in other crates, of the entries that finish pending cells (a save's, a load's).
-#[doc(hidden)]
-pub fn grid_steps_leave_pending(e: &Engine, tes: u32, world_space: u32, x: i32, y: i32) {
-    let pending = GridStepsCell {
-        tes,
-        world_space,
-        x,
-        y,
-        flag: 1,
-    };
-    with_grid_steps(e, |r| r.pending.push_back(pending));
-}
-
-/// Whether the row is on for `e`'s run.
-pub fn grid_steps_on(e: &Engine) -> bool {
-    with_grid_steps(e, |_| ()).is_some()
-}
-
-/// How many cells `e`'s run has pending.
-pub fn grid_steps_pending(e: &Engine) -> usize {
-    with_grid_steps(e, |r| r.pending.len()).unwrap_or(0)
-}
+use engine_core::grid_steps::{self, GridStepsCell};
+pub use engine_core::grid_steps::{
+    grid_steps_leave_pending, grid_steps_on, grid_steps_pending, grid_steps_turn_off,
+    grid_steps_turn_on,
+};
 
 /// Brings up every pending cell now: the save's and the load's entries call it before they start.
 pub fn grid_steps_finish(e: &mut Engine) {
@@ -2950,7 +2859,7 @@ fn grid_steps_bring_up(e: &mut Engine, limit: usize) {
     }
     let mut done = 0;
     while done < limit {
-        let Some(pending) = with_grid_steps(e, |r| r.pending.pop_front()).flatten() else {
+        let Some(pending) = grid_steps::take_next(e) else {
             break;
         };
         if let Some(cell) = grid_steps_cell(e, pending) {
@@ -3064,7 +2973,7 @@ pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
         let save_load: u32 = e.global(SAVE_LOAD_GAME);
         let script_context: u32 = e.global(SCRIPT_CONTEXT);
         fn_004534f0(e, save_load, 1);
-        e.call(0x0045_3500, &args![Ptr::<()>::new(script_context), 1]);
+        e.call(0x0045_3500, &args![script_context, 1u32]);
         if fn_00451010(e) != 0 {
             let world = fn_00451010(e);
             e.call(HAVOK_WORLD_ADD_COUNT_18, &args![world]);
@@ -3099,13 +3008,7 @@ pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
                     )
                     .u32();
                 let tes_singleton: u32 = e.global(TES_SINGLETON);
-                if e.call(
-                    0x0045_3490,
-                    &args![Ptr::<()>::new(tes_singleton), Ptr::<()>::new(cell)],
-                )
-                .u8()
-                    != 0
-                {
+                if e.call(0x0045_3490, &args![tes_singleton, cell]).u8() != 0 {
                     e.call(TES_ADD_TO_BUFFER, &args![this, cell]);
                 }
                 let save_load: u32 = e.global(SAVE_LOAD_GAME);
@@ -3153,7 +3056,7 @@ pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
             fn_004534f0(e, save_load, second as u32);
             fn_004534f0(e, save_load, first as u32);
         }
-        e.call(0x0045_3500, &args![Ptr::<()>::new(script_context), 0]);
+        e.call(0x0045_3500, &args![script_context, 0u32]);
         if !e.call(0x0042_ce10, &args![script_context]).bool() {
             e.call(0x0084_92b0, &args![script_context, 0u32]);
         }
@@ -3199,7 +3102,7 @@ pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
                                     y: origin_y.wrapping_add(y as i32),
                                     flag,
                                 };
-                                with_grid_steps(e, |r| r.pending.push_back(pending));
+                                grid_steps::enqueue(e, pending);
                             } else {
                                 grid_bring_up_cell(e, this, cell, flag);
                             }
@@ -3389,6 +3292,17 @@ pub fn bs_audio_q_instance(e: &mut Engine) -> u32 {
     e.global(AUDIO_INSTANCE)
 }
 
+// The cell pointer is fetched again across each call (00453b5c, 00453b78, 00453b90).
+fn buffered_cell_loaded(e: &mut Engine, this: Ptr<TES>, index: u32) -> bool {
+    let cell = e.mem.u32(exterior_slot(e, this, index));
+    e.call(0x0045_11e0, &args![this, cell, 1u32]).bool()
+}
+
+fn buffered_cell_pinned(e: &mut Engine, this: Ptr<TES>, index: u32) -> bool {
+    let cell = e.mem.u32(exterior_slot(e, this, index));
+    e.call(CELL_PINNED, &args![cell]).bool()
+}
+
 // Translated from 00453a80 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Takes one cell out of the cell buffers to unload and unloads it
 /// (`TESDataHandler::UnloadCell`, `00462290`); true when there was one.
@@ -3429,10 +3343,10 @@ pub fn fn_00453a80(e: &mut Engine, this: Ptr<TES>) -> bool {
                 let slot = buffer.wrapping_add(index.wrapping_mul(4));
                 let cell = e.mem.u32(slot);
                 if cell != 0 {
-                    if !tes_is_cell_loaded(e, this, Ptr::new(cell), 1)
-                        && !e.call(0x0055_7090, &args![cell]).bool()
+                    if !buffered_cell_loaded(e, this, index)
+                        && !buffered_cell_pinned(e, this, index)
                     {
-                        taken = cell;
+                        taken = e.mem.u32(exterior_slot(e, this, index));
                         let buffer = e.get(this, TES::pExteriorBuffer).addr();
                         e.mem.set_u32(buffer.wrapping_add(index.wrapping_mul(4)), 0);
                     }
@@ -3449,10 +3363,10 @@ pub fn fn_00453a80(e: &mut Engine, this: Ptr<TES>) -> bool {
             let slot = buffer.wrapping_add(index.wrapping_mul(4));
             let cell = e.mem.u32(slot);
             if cell != 0
-                && !tes_is_cell_loaded(e, this, Ptr::new(cell), 1)
-                && !e.call(0x0055_7090, &args![cell]).bool()
+                && !buffered_cell_loaded(e, this, index)
+                && !buffered_cell_pinned(e, this, index)
             {
-                taken = cell;
+                taken = e.mem.u32(exterior_slot(e, this, index));
                 let buffer = e.get(this, TES::pExteriorBuffer).addr();
                 e.mem.set_u32(buffer.wrapping_add(index.wrapping_mul(4)), 0);
                 break;
@@ -3466,9 +3380,10 @@ pub fn fn_00453a80(e: &mut Engine, this: Ptr<TES>) -> bool {
                 let slot = buffer.wrapping_add((index as u32).wrapping_mul(4));
                 let cell = e.mem.u32(slot);
                 if cell != 0 {
+                    let slot = interior_slot(e, this, index as u32);
                     let interior = e.call(GET_INTERIOR_CELL, &args![this]).u32();
-                    if cell != interior {
-                        taken = cell;
+                    if e.mem.u32(slot) != interior {
+                        taken = e.mem.u32(interior_slot(e, this, index as u32));
                         let buffer = e.get(this, TES::pInteriorBuffer).addr();
                         e.mem
                             .set_u32(buffer.wrapping_add((index as u32).wrapping_mul(4)), 0);
@@ -3485,10 +3400,10 @@ pub fn fn_00453a80(e: &mut Engine, this: Ptr<TES>) -> bool {
                 let slot = buffer.wrapping_add(index.wrapping_mul(4));
                 let cell = e.mem.u32(slot);
                 if cell != 0
-                    && !tes_is_cell_loaded(e, this, Ptr::new(cell), 1)
-                    && !e.call(0x0055_7090, &args![cell]).bool()
+                    && !buffered_cell_loaded(e, this, index)
+                    && !buffered_cell_pinned(e, this, index)
                 {
-                    taken = cell;
+                    taken = e.mem.u32(exterior_slot(e, this, index));
                     let buffer = e.get(this, TES::pExteriorBuffer).addr();
                     e.mem.set_u32(buffer.wrapping_add(index.wrapping_mul(4)), 0);
                     e.call(0x0045_3940, &args![this]);
@@ -3553,7 +3468,7 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
         e.call(0x0087_1dc0, &args![main]);
     }
     let world = fn_00451010(e);
-    e.call(0x0045_4380, &args![Ptr::<()>::new(world), 0]);
+    e.call(0x0045_4380, &args![world, 0u32]);
     let world = fn_00451010(e);
     e.call(HAVOK_WORLD_SET_VISUAL_DEBUGGER, &args![world, 0u32]);
     let mut current = e.call(GET_INTERIOR_CELL, &args![this]).u32();
@@ -3569,12 +3484,12 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
     if setting_byte(e, SETTING_PREEMPTIVELY_UNLOAD_CELLS) != 0 {
         if current == 0 {
             if e.call(0x0045_5200, &args![this, 1u32, 0u32]).u32() != 0 {
-                e.call(0x0045_2490, &args![this, 0]);
+                e.call(0x0045_2490, &args![this, 0u32]);
             }
         } else {
             e.call(0x0045_3940, &args![this]);
             if e.call(0x0045_5200, &args![this, 1u32, 0u32]).u32() != 0 {
-                e.call(0x0045_2490, &args![this, 0]);
+                e.call(0x0045_2490, &args![this, 0u32]);
             }
         }
     }
@@ -3611,14 +3526,14 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
     }
     if !e.call(0x0045_4bd0, &args![this, cell]).bool() {
         let last = setting_uint(e, SETTING_INTERIOR_CELL_BUFFER).wrapping_sub(1);
-        let buffered = e.call(0x0045_4420, &args![this, last as i32]).u32();
+        let buffered = e.call(0x0045_4420, &args![this, last]).u32();
         if buffered != 0 {
             e.call(0x0045_5330, &args![this, buffered]);
         }
     }
     current = cell.addr();
     e.call(0x008d_7dc0, &args![this, cell]);
-    e.call(0x0045_4440, &args![1]);
+    e.call(0x0045_4440, &args![1u32]);
     if current != 0 {
         if e.get(this, TES::iSaveGridX) == 0x7fff_ffff && !left_interior {
             let grid_x = e.get(this, TES::iCurrentGridX);
@@ -3638,9 +3553,7 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
         let save_load: u32 = e.global(SAVE_LOAD_GAME);
         // The save/load answer is stored in a local the code never reads.
         e.call(0x0047_c850, &args![save_load]);
-        if e.call(0x0045_4400, &args![Ptr::<()>::new(current)]).u32() != 0
-            && !fn_00450fb0(e, Ptr::<()>::new(current))
-        {
+        if e.call(0x0045_4400, &args![current]).u32() != 0 && !fn_00450fb0(e, Ptr::new(current)) {
             e.call(0x0045_7d70, &args![this, 1u32, current, 0u32]);
         }
         let object_root = e.get(this, TES::pObjRoot);
@@ -3690,7 +3603,7 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
             e.call(0x0097_2d30, &args![OBJECT_011E0E80]);
             e.call(0x0097_2bb0, &args![OBJECT_011E0E80]);
         }
-        e.call(0x0045_2490, &args![this, 0]);
+        e.call(0x0045_2490, &args![this, 0u32]);
         let data_handler: u32 = e.global(DATA_HANDLER);
         e.call(0x0046_0360, &args![data_handler]);
         let node = e.call(CELL_LOAD_3D, &args![current]).u32();
@@ -3716,12 +3629,12 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
     if e.call(0x0045_1530, &args![this]).bool() {
         e.call(0x0045_7d70, &args![this, 0u32, 0u32, 0u32]);
     }
-    e.call(0x0045_2490, &args![this, 0]);
+    e.call(0x0045_2490, &args![this, 0u32]);
     e.call(0x0070_38b0, &args![0u32]);
-    let name = e.call(0x0045_43a0, &args![Ptr::<()>::new(current)]).u32();
+    let name = e.call(0x0045_43a0, &args![current]).u32();
     let named = e.mem.u8(name) as i8 != 0;
     apply_location_image(e, 0xc74, named, |e| {
-        e.call(0x0045_43a0, &args![Ptr::<()>::new(current)]).u32()
+        e.call(0x0045_43a0, &args![current]).u32()
     });
     if !e.call(0x0042_ce10, &args![script_context]).bool() {
         let first = e.call(0x006c_0720, &args![]).u32();
@@ -3796,7 +3709,7 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
         let terrain = e.call(GET_TERRAIN_MANAGER, &args![world_space]).u32();
         e.call(0x006f_cdb0, &args![terrain, pos]);
     }
-    e.call(0x0045_4440, &args![0]);
+    e.call(0x0045_4440, &args![0u32]);
     let world_space = e.get(this, TES::pWorldSpace);
     if !world_space.is_null() {
         let value = e.call(0x0067_33e0, &args![world_space]).u32();
@@ -3804,7 +3717,7 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
     }
     e.call(0x00b5_8070, &args![0u32]);
     let world = fn_00451010(e);
-    e.call(0x0045_4380, &args![Ptr::<()>::new(world), 1]);
+    e.call(0x0045_4380, &args![world, 1u32]);
     let interior = e.call(GET_INTERIOR_CELL, &args![this]).u32();
     if interior != 0 {
         let shadow_scene_node = fn_00450b80(e, 0);
@@ -3987,7 +3900,7 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
     if e.call(0x0045_1530, &args![this]).bool() {
         e.call(0x0045_7d70, &args![this, 0u32, 0u32, 0u32]);
     }
-    e.call(0x0045_2490, &args![this, 0]);
+    e.call(0x0045_2490, &args![this, 0u32]);
     let mut named = false;
     let world_space = e.get(this, TES::pWorldSpace);
     if !world_space.is_null() {
@@ -4001,7 +3914,7 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
     e.set_global(FLAG_01189625, 1u8);
     store_grid_centre(e, this);
     copy_grid_centre_to_previous(e);
-    let wind = e.call(0x0045_2e70, &args![0]).f32();
+    let wind = e.call(0x0045_2e70, &args![0u32]).f32();
     e.set_global(GRID_FLOAT_011F94AC, wind);
     e.set_global(GRID_FLAG_MOVED, 0u8);
     let moved: u8 = e.global(GRID_FLAG_MOVED);
@@ -4219,6 +4132,12 @@ pub(crate) const ACTOR_COUNT: u32 = 0x0096_bc50;
 pub(crate) const CELL_GET_LIGHT_COUNT: u32 = 0x0054_bb90;
 pub(crate) const SAVE_LOAD_GAME_TEST_ALL_CELLS: u32 = 0x0086_1f20;
 
+// These loops call the setting getter. The sort and removal loops use the address directly.
+fn buffer_capacity(e: &mut Engine, setting: u32) -> u32 {
+    const SETTING_UINT: u32 = 0x0045_03f0;
+    e.call(SETTING_UINT, &args![setting]).u32()
+}
+
 /// The address of slot `index` of the interior cell buffer.
 pub(crate) fn interior_slot(e: &Engine, this: Ptr<TES>, index: u32) -> u32 {
     e.get(this, TES::pInteriorBuffer)
@@ -4307,7 +4226,7 @@ pub fn tes_add_to_buffer(e: &mut Engine, this: Ptr<TES>, cell: Ptr) {
 /// cell buffer.
 pub fn fn_00454bd0(e: &mut Engine, this: Ptr<TES>, cell: Ptr) -> bool {
     let mut index = 0u32;
-    while index < setting_uint(e, SETTING_INTERIOR_CELL_BUFFER) {
+    while index < buffer_capacity(e, SETTING_INTERIOR_CELL_BUFFER) {
         let slot = interior_slot(e, this, index);
         if e.mem.u32(slot) == cell.addr() {
             return true;
@@ -4326,7 +4245,7 @@ pub fn fn_00454bd0(e: &mut Engine, this: Ptr<TES>, cell: Ptr) -> bool {
 pub fn fn_00454c20(e: &mut Engine, this: Ptr<TES>, cell: Ptr) {
     if e.call(0x0045_4bd0, &args![this, cell]).bool() {
         let mut index = 0u32;
-        while index < setting_uint(e, SETTING_INTERIOR_CELL_BUFFER) {
+        while index < buffer_capacity(e, SETTING_INTERIOR_CELL_BUFFER) {
             let slot = interior_slot(e, this, index);
             if e.mem.u32(slot) == cell.addr() {
                 while index != 0 {
@@ -4343,7 +4262,7 @@ pub fn fn_00454c20(e: &mut Engine, this: Ptr<TES>, cell: Ptr) {
             index += 1;
         }
     } else {
-        let last = setting_uint(e, SETTING_INTERIOR_CELL_BUFFER).wrapping_sub(1) as i32;
+        let last = buffer_capacity(e, SETTING_INTERIOR_CELL_BUFFER).wrapping_sub(1) as i32;
         let mut index = last;
         while index >= 0 {
             if index == last {
@@ -4377,7 +4296,7 @@ pub fn fn_00454c20(e: &mut Engine, this: Ptr<TES>, cell: Ptr) {
 pub fn fn_00454d50(e: &mut Engine, this: Ptr<TES>, keep_current: u8) -> i32 {
     let mut unloaded = 0i32;
     let mut index = 0u32;
-    while index < setting_uint(e, SETTING_INTERIOR_CELL_BUFFER) {
+    while index < buffer_capacity(e, SETTING_INTERIOR_CELL_BUFFER) {
         let slot = interior_slot(e, this, index);
         let cell = e.mem.u32(slot);
         if cell != 0 {
@@ -4410,7 +4329,7 @@ pub fn fn_00454d50(e: &mut Engine, this: Ptr<TES>, keep_current: u8) -> i32 {
 /// exterior cell buffer.
 pub fn fn_00454e20(e: &mut Engine, this: Ptr<TES>, cell: Ptr) -> bool {
     let mut index = 0u32;
-    while index < setting_uint(e, SETTING_EXTERIOR_CELL_BUFFER) {
+    while index < buffer_capacity(e, SETTING_EXTERIOR_CELL_BUFFER) {
         let slot = exterior_slot(e, this, index);
         if e.mem.u32(slot) == cell.addr() {
             return true;
@@ -4431,7 +4350,8 @@ pub fn fn_00454e20(e: &mut Engine, this: Ptr<TES>, cell: Ptr) -> bool {
 /// (`00462290`) and the grid string flag is set (`00452e50`).
 pub fn fn_00454e70(e: &mut Engine, this: Ptr<TES>, cell: Ptr) {
     e.call(0x0045_4fc0, &args![this]);
-    let mut pinned = e.call(0x0045_0ff0, &args![cell]).bool() || fn_004523c0(e, cell);
+    let mut pinned =
+        e.call(0x0045_0ff0, &args![cell]).bool() || e.call(0x0045_23c0, &args![cell]).bool();
     let squared = grids_squared(e);
     let before_end = exterior_slot(e, this, squared.wrapping_sub(1));
     if e.mem.u32(before_end) == 0 {
@@ -4440,14 +4360,14 @@ pub fn fn_00454e70(e: &mut Engine, this: Ptr<TES>, cell: Ptr) {
     let mut carry = cell.addr();
     let mut start = 0u32;
     if !pinned {
-        let count = setting_uint(e, SETTING_EXTERIOR_CELL_BUFFER);
+        let count = buffer_capacity(e, SETTING_EXTERIOR_CELL_BUFFER);
         let squared = grids_squared(e);
         if count > squared {
             start = grids_squared(e);
         }
     }
     let mut index = start;
-    while index < setting_uint(e, SETTING_EXTERIOR_CELL_BUFFER) {
+    while index < buffer_capacity(e, SETTING_EXTERIOR_CELL_BUFFER) {
         let slot = exterior_slot(e, this, index);
         let old = e.mem.u32(slot);
         let slot = exterior_slot(e, this, index);
@@ -4525,7 +4445,7 @@ pub fn fn_00455130(e: &mut Engine, this: Ptr<TES>, cell: Ptr) {
         return;
     }
     let mut index = 0i32;
-    let last = setting_uint(e, SETTING_EXTERIOR_CELL_BUFFER) as i32 - 1;
+    let last = buffer_capacity(e, SETTING_EXTERIOR_CELL_BUFFER) as i32 - 1;
     while index < last {
         let slot = exterior_slot(e, this, index as u32);
         if cell.addr() == e.mem.u32(slot) {
@@ -4561,16 +4481,19 @@ pub fn fn_00455130(e: &mut Engine, this: Ptr<TES>, cell: Ptr) {
 pub fn fn_00455200(e: &mut Engine, this: Ptr<TES>, loaded_only: u8, world_space: Ptr) -> i32 {
     let mut unloaded = 0i32;
     let mut index = 0u32;
-    while index < setting_uint(e, SETTING_EXTERIOR_CELL_BUFFER) {
+    while index < buffer_capacity(e, SETTING_EXTERIOR_CELL_BUFFER) {
         let slot = exterior_slot(e, this, index);
         let cell = e.mem.u32(slot);
         if cell != 0 {
-            let skip = (loaded_only != 0 && tes_is_cell_loaded(e, this, Ptr::new(cell), 1))
-                || e.call(CELL_PINNED, &args![cell]).bool()
+            // The executable refetches the slot for each call (00455255..004552ba).
+            let buffered = |e: &Engine| e.mem.u32(exterior_slot(e, this, index));
+            let skip = (loaded_only != 0 && buffered_cell_loaded(e, this, index))
+                || buffered_cell_pinned(e, this, index)
                 || (!world_space.is_null()
-                    && e.call(CELL_GET_WORLD_SPACE, &args![cell]).u32() != world_space.addr());
+                    && e.call(CELL_GET_WORLD_SPACE, &args![buffered(e)]).u32()
+                        != world_space.addr());
             if !skip {
-                unload_cell(e, cell);
+                unload_cell(e, buffered(e));
                 let slot = exterior_slot(e, this, index);
                 e.mem.set_u32(slot, 0);
                 unloaded += 1;
@@ -4660,14 +4583,12 @@ pub fn fn_00455490(e: &mut Engine, this: Ptr<TES>) {
     e.set_global(SCRIPT_PASS_RUNNING, 1u8);
     e.call(0x0040_fbf0, &args![SCRIPT_PASS_OBJECT, 0u32]);
     let data_handler: u32 = e.global(DATA_HANDLER);
-    let mut node = e
-        .call(0x0045_5600, &args![Ptr::<()>::new(data_handler)])
-        .u32();
+    let mut node = e.call(0x0045_5600, &args![data_handler]).u32();
     while node != 0 {
         let item_slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let quest = e.mem.u32(item_slot);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
-        if quest != 0 && e.call(0x0045_5620, &args![Ptr::<()>::new(quest)]).bool() {
+        if quest != 0 && e.call(0x0045_5620, &args![quest]).bool() {
             e.call(QUEST_RUN, &args![quest]);
         }
     }
@@ -4952,7 +4873,7 @@ pub fn tes_test_all_cells(e: &mut Engine, this: Ptr<TES>, mode: i32) {
                     .call(WORLD_SPACE_LOAD_CELL, &args![world_space, x, y])
                     .u32();
                 if cell != 0 {
-                    e.call(0x0045_4e70, &args![this, Ptr::<()>::new(cell)]);
+                    e.call(0x0045_4e70, &args![this, cell]);
                 }
                 let next_y = e.global::<i32>(TEST_CELL_Y).wrapping_add(1);
                 e.set_global(TEST_CELL_Y, next_y);
@@ -5327,7 +5248,7 @@ pub fn tes_get_face_count(e: &mut Engine, _this: Ptr<TES>, node: Ptr, all: u8) -
                         let geometry =
                             typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
                         if all != 0 || !e.call(0x0045_6610, &args![geometry]).bool() {
-                            let faces = e.call(0x0045_67b0, &args![Ptr::<()>::new(geometry)]).u16();
+                            let faces = e.call(0x0045_67b0, &args![geometry]).u16();
                             total = total.wrapping_add(faces as i32);
                         }
                     }
@@ -5349,7 +5270,7 @@ pub fn fn_004567b0(e: &mut Engine, this: Ptr) -> u16 {
         0x0055_9450,
         leaf::word_at_0(e, this.addr() + 0xb8)
     );
-    e.call(0x0045_67e0, &args![Ptr::<()>::new(data)]).u16()
+    e.call(0x0045_67e0, &args![data]).u16()
 }
 
 // Translated from 004567e0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -5751,16 +5672,17 @@ pub fn fn_004578c0(e: &mut Engine, this: Ptr<NiPoint3>, other: Ptr<NiPoint3>) ->
 /// returns its old length; a vector whose length is at most the `double`
 /// at `01017cf8` (1e-6) (or not a number) becomes zero and the result is 0.
 pub fn ni_point3_unitize_get_length(e: &mut Engine, this: Ptr<NiPoint3>) -> f32 {
-    let length = fn_00457990(e, this) as f32;
-    let threshold: f64 = e.global(0x0101_7cf8);
-    if length as f64 > threshold {
-        let inverse = (1.0 / length as f64) as f32;
-        let x = e.get(this, NiPoint3::x) as f64 * inverse as f64;
-        e.set(this, NiPoint3::x, x as f32);
-        let y = e.get(this, NiPoint3::y) as f64 * inverse as f64;
-        e.set(this, NiPoint3::y, y as f32);
-        let z = e.get(this, NiPoint3::z) as f64 * inverse as f64;
-        e.set(this, NiPoint3::z, z as f32);
+    use engine_core::x87::{x87_div, x87_load32, x87_m32, x87_mul, x87_store32};
+    const THRESHOLD: u32 = 0x0101_7cf8;
+    let length = e.call(0x0045_7990, &args![this]).f32();
+    let threshold: f64 = e.global(THRESHOLD);
+    if f64::from(length) > threshold {
+        let inverse = x87_store32(x87_div(1.0, x87_load32(length.to_bits())));
+        for axis in [NiPoint3::x, NiPoint3::y, NiPoint3::z] {
+            let value = x87_load32(e.get(this, axis).to_bits());
+            let scaled = x87_store32(x87_mul(value, x87_m32(inverse)));
+            e.set(this, axis, f32::from_bits(scaled));
+        }
         length
     } else {
         e.set(this, NiPoint3::x, 0.0);
@@ -8352,9 +8274,8 @@ mod tests {
                 FORM_GET_TYPE,
                 0x0054_8880,
                 0x0056_f700,
-                // The loaded data's flags, by address.
+                0x0045_23e0,
                 0x0045_2420,
-                // The cell's loaded test, now by address.
                 0x0045_0ff0,
                 // The master particle addon nodes (loaded-data flag 2, state 6).
                 0x0057_8060,
@@ -13203,14 +13124,8 @@ mod tests {
     fn update_current_grid_cell_follows_the_frame_model() {
         use frame_model::world_time::{follows, function, Callee, GridMove, WorldState};
         let model = function(0x0045_2580).expect("modelled");
-        // Called as Rust functions, so not in the log: the texture clean-up,
-        // the first load, the loading flag and the grid array's load.
-        let ignore = vec![
-            Callee::Direct(0x0045_2490),
-            Callee::Direct(0x0045_15a0),
-            Callee::Direct(0x0045_2e40),
-            Callee::Direct(0x0045_2ff0),
-        ];
+        // The first load and grid array load are still plain Rust calls.
+        let ignore = vec![Callee::Direct(0x0045_15a0), Callee::Direct(0x0045_2ff0)];
         let inside = WorldState::default();
         let (mut e, tes, _, _) = update_engine(5);
         let pos = position(&mut e, 10.0 * 4096.0 + 2048.0, 20.0 * 4096.0 + 2048.0);

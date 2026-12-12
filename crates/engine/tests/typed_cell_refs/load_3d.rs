@@ -71,11 +71,27 @@ use Pick::{Object, Word};
 
 /// Natives of other families this file's typed code reaches with `typed_call!`; their own
 /// differential tests run them.
-const BATCH_NATIVES: &[u32] = &[0x0040_1170, 0x0040_6d30, 0x0040_6d50];
+const BATCH_NATIVES: &[u32] = &[
+    0x008b_0bd0,
+    0x008a_6970,
+    0x008a_16d0,
+    0x008a_1760,
+    0x0040_1170,
+    0x0040_6d30,
+    0x0040_6d50,
+    0x0045_2440,
+];
 
 /// The game update family's functions these tests reach through `typed_call!`: their own tests run
 /// them, so here they go by address.
-const NATIVES_BY_ADDRESS: &[u32] = &[0x0045_ce40];
+const NATIVES_BY_ADDRESS: &[u32] = &[
+    0x0045_ce40,
+    0x0057_0f70,
+    0x0057_10c0,
+    0x0057_15d0,
+    0x0057_1630,
+    0x0057_22c0,
+];
 
 /// The answers of a test: false, true, and two words whose low byte decides (`AL`).
 const BOOL: &[Pick] = &[Word(0), Word(1), Word(0x100), Word(0xab01)];
@@ -209,7 +225,6 @@ const CALLEES: &[(u32, bool, &[Pick])] = &[
     (0x0042_08b0, false, MAYBE_OBJECT),
     (0x0056_9920, false, AN_OBJECT), // the multibound
     (0x0056_99b0, false, AN_OBJECT), // the room
-    (0x0045_c650, false, AN_OBJECT),
     (0x0057_c6a0, false, &[Word(0), Word(1), Word(0x100)]),
     (0x0057_c590, false, NONE),
     (0x0045_2440, false, SELDOM),
@@ -820,6 +835,15 @@ fn tes_object_refr_load_3d() {
         .goes_by_address(&[0x004f_2640, 0x004f_24e0])
         .goes_by_address(BY_ADDRESS)
         .goes_by_address(INIT_ANIMATION_TYPED)
+        .goes_by_address(&[
+            0x0048_f7f0,
+            0x0049_1040,
+            0x0049_1180,
+            0x0049_3900,
+            0x0049_55c0,
+            0x0056_4f00,
+            0x00c9_b670,
+        ])
         .inputs(&[
             Input::Of(Box::leak(seeds.into_boxed_slice())),
             Input::Of(&[0, 1, 0x100]),

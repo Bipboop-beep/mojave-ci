@@ -17,6 +17,12 @@ pub(crate) fn float_precision() -> bool {
     engine_core::x87::control_word() & 0x0300 == 0
 }
 
+#[inline]
+pub(crate) fn directed_rounding() -> bool {
+    const ROUNDING_CONTROL: u16 = 0x0c00;
+    engine_core::x87::control_word() & ROUNDING_CONTROL != 0
+}
+
 /// A float store of a double (`FSTP dword`): rounded to the nearest float.
 #[allow(clippy::cast_possible_truncation)]
 #[inline]

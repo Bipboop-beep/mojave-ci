@@ -166,6 +166,9 @@ fn answer2(e: &mut Engine, _a: &[u32]) -> Ret {
 }
 
 /// A land object of its own.
+const CELL_WORLD: u32 = 0xc0;
+const CELL_BYTES: u32 = CELL_WORLD + 4;
+
 fn land(e: &mut Engine) -> u32 {
     e.mem.alloc(0x2c)
 }
@@ -472,6 +475,7 @@ fn fn_00533fd0_reads_the_cell_x() {
     Diff::new(entry!(0x0053_3fd0, tesland::fn_00533fd0(u32) -> i32))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0054_4c30])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, case| {
             map_unit(e);
@@ -509,6 +513,7 @@ fn fn_00534010_reads_the_cell_y() {
     Diff::new(entry!(0x0053_4010, tesland::fn_00534010(u32) -> i32))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0054_4c60])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, case| {
             map_unit(e);
@@ -546,6 +551,7 @@ fn fn_00534050_returns_the_cell_corner_x() {
     Diff::new(entry!(0x0053_4050, tesland::fn_00534050(u32) -> f64))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0054_4c30])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 0x7fff, 0xffff_ffff])])
         .setup(|e, case| {
             map_unit(e);
@@ -575,6 +581,7 @@ fn fn_00534080_returns_the_cell_corner_y() {
     Diff::new(entry!(0x0053_4080, tesland::fn_00534080(u32) -> f64))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0054_4c60])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 0x7fff, 0xffff_ffff])])
         .setup(|e, case| {
             map_unit(e);
@@ -604,14 +611,14 @@ fn fn_005340b0_reads_the_parent_world_space() {
     Diff::new(entry!(0x0053_40b0, tesland::fn_005340b0(u32) -> u32))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0042_5fd0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             map_unit(e);
-            e.register(0x0054_ddd0, |e, a| ret(e.mem.u32(a[0] + 0x10)));
             let this = land(e);
             if case.word(0) != 0 {
-                let cell = e.mem.alloc(0x40);
-                e.mem.set_u32(cell + 0x10, 0x1234_0000 + case.word(0));
+                let cell = e.mem.alloc(CELL_BYTES);
+                e.mem.set_u32(cell + CELL_WORLD, 0x1234_0000 + case.word(0));
                 e.mem.set_u32(this + 0x20, cell);
             }
             vec![this]
@@ -628,19 +635,19 @@ fn tes_object_land_set_cell_stores_the_cell_and_the_flag() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0042_5fd0, 0x0058_6390])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         map_unit(e);
-        e.register(0x0054_ddd0, |e, a| ret(e.mem.u32(a[0] + 0x10)));
         e.register(0x0058_6390, |e, a| ret(e.mem.u32(a[0] + 0x14)));
         let this = land(e);
         e.mem.set_u32(this + 0x1c, case.word(1) << 2);
         let cell = if case.word(0) == 0 {
             0
         } else {
-            let cell = e.mem.alloc(0x40);
+            let cell = e.mem.alloc(CELL_BYTES);
             let world_space = e.mem.alloc(0x40);
-            e.mem.set_u32(cell + 0x10, world_space);
+            e.mem.set_u32(cell + CELL_WORLD, world_space);
             e.mem.set_u32(world_space + 0x14, case.word(1));
             cell
         };
@@ -658,6 +665,7 @@ fn tes_object_land_tes_object_land_builds_the_form() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_3d30, 0x0048_3370, 0x0052_8cb0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, _case| {
         map_unit(e);
@@ -711,8 +719,8 @@ fn destructor_world(e: &mut Engine, lands_in_use: u32, statics: bool) -> u32 {
         e.register(0x00e0_0104, nothing);
         e.register(0x00e0_0108, nothing);
     }
-    let this = land(e);
-    this
+
+    land(e)
 }
 
 #[test]
@@ -723,6 +731,7 @@ fn tes_object_land_destructor_releases_the_land() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1030, 0x0048_3630, 0x0048_3710, 0x0066_b0d0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         map_unit(e);
@@ -741,6 +750,7 @@ fn tes_object_land_scalar_deleting_destructor_frees_when_asked() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1030, 0x0048_3630, 0x0048_3710])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         map_unit(e);
@@ -835,6 +845,7 @@ fn fn_00533f40_sets_the_first_map_of_the_table() {
     Diff::new(entry!(0x0053_3f40, tesland::fn_00533f40(u32, u32)))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0096_ae90])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             map_unit(e);
@@ -864,6 +875,18 @@ fn tes_object_land_initialize_statics_builds_the_shared_blocks() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0040_1050,
+        0x0040_3df0,
+        0x0040_4eb0,
+        0x0040_4ee0,
+        0x0045_cec0,
+        0x0063_3c90,
+        0x0066_b0d0,
+        0x0096_ae90,
+        0x00aa_13e0,
+    ])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         map_unit(e);
@@ -994,6 +1017,7 @@ fn fn_00534570_reads_a_vertex_from_a_lock() {
     Diff::new(entry!(0x0053_4570, tesland::fn_00534570(u32, i32, u32)))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0045_34f0])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             map_unit(e);
@@ -1019,6 +1043,7 @@ fn fn_00534780_reads_a_locked_colour() {
     Diff::new(entry!(0x0053_4780, tesland::fn_00534780(u32, i32, u32)))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0045_34f0])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1])])
         .setup(|e, case| {
             map_unit(e);
@@ -1048,6 +1073,7 @@ fn fn_00534240_reads_a_vertex_position() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0043_b4a0, 0x0045_cb90])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         map_unit(e);
@@ -1101,6 +1127,7 @@ fn fn_00534390_reads_a_vertex_normal() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0043_b4a0, 0x0045_cb90])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         map_unit(e);
@@ -1167,6 +1194,7 @@ fn fn_005345c0_reads_a_vertex_colour() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0043_b4a0, 0x0045_cb90, 0x004a_8a90])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         map_unit(e);
@@ -1231,6 +1259,7 @@ fn fn_00534880_looks_a_land_up() {
     Diff::new(entry!(0x0053_4880, tesland::fn_00534880(u32, u32, u32) -> u32))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0048_67a0, 0x00ec_43fb])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 0x42])])
         .setup(|e, case| {
             map_unit(e);
@@ -1275,6 +1304,7 @@ fn fn_00535a60_swaps_a_texture_record() {
     Diff::new(entry!(0x0053_5a60, tesland::fn_00535a60(u32)))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_1080, 0x0040_7a90])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, _| {
             map_unit(e);
@@ -1294,6 +1324,7 @@ fn fn_00535aa0_swaps_a_vertex_texture_entry() {
     Diff::new(entry!(0x0053_5aa0, tesland::fn_00535aa0(u32)))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_1080, 0x0040_7a90])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, _| {
             map_unit(e);
@@ -1313,6 +1344,7 @@ fn fn_00535af0_reads_a_quadrant_node() {
     Diff::new(entry!(0x0053_5af0, tesland::fn_00535af0(u32, i32) -> u32))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0045_c9a0])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, case| {
             map_unit(e);
@@ -1320,7 +1352,7 @@ fn fn_00535af0_reads_a_quadrant_node() {
             let cell = if case.word(0) == 0 {
                 0
             } else {
-                let cell = e.mem.alloc(0x40);
+                let cell = e.mem.alloc(CELL_BYTES);
                 for i in 0..8 {
                     e.mem.set_u32(cell + 8 + 4 * i, 0x4000 + i);
                 }
@@ -1369,6 +1401,7 @@ fn fn_00537130_destructs_the_loaded_data() {
     Diff::new(entry!(0x0053_7130, tesland::fn_00537130(u32)))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0045_cec0, 0x00ec_5fce])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, _| {
             map_unit(e);
@@ -1386,6 +1419,7 @@ fn fn_00537100_frees_the_loaded_data_when_asked() {
     Diff::new(entry!(0x0053_7100, tesland::fn_00537100(u32, u32) -> u32))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_1030, 0x0045_cec0, 0x00ec_5fce])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             map_unit(e);
@@ -1407,6 +1441,7 @@ fn tes_object_land_un_load_vertices_frees_the_loaded_data() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1030, 0x0045_cec0, 0x004b_9ba0, 0x00ec_5fce])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         map_unit(e);
@@ -1429,7 +1464,7 @@ fn tes_object_land_un_load_vertices_frees_the_loaded_data() {
                 let array = e.mem.alloc(0x10);
                 for quadrant in 0..4 {
                     e.mem.set_u32(array + 4 * quadrant, 0x5000 + quadrant);
-                    e.mem.set_u32(data + 4 + 0x10 * 0 + 4 * quadrant, 0);
+                    e.mem.set_u32(data + 4 + 4 * quadrant, 0);
                 }
                 e.mem.set_u32(data + 4, array);
                 e.mem.set_u32(data + 8, array);
@@ -1454,6 +1489,7 @@ fn fn_00537b10_reads_the_bound_object() {
     Diff::new(entry!(0x0053_7b10, tesland::fn_00537b10(u32) -> u32))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0046_0140])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             map_unit(e);
@@ -1473,6 +1509,7 @@ fn fn_00537b30_reads_the_cell_mopp_holder() {
     Diff::new(entry!(0x0053_7b30, tesland::fn_00537b30(u32) -> u32))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0041_bb10])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, _case| {
             map_unit(e);
@@ -1585,6 +1622,7 @@ fn ni_additional_geometry_data_scalar_deleting_destructor_frees() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x00aa_1460])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         map_unit(e);
@@ -1604,6 +1642,7 @@ fn bs_packed_additional_geometry_data_scalar_deleting_destructor_frees() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x00aa_1460])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         map_unit(e);
@@ -1620,6 +1659,7 @@ fn fn_00538d70_constructs_the_mopp_code() {
     Diff::new(entry!(0x0053_8d70, tesland::fn_00538d70(u32) -> u32))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0062_99a0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, _| {
             map_unit(e);
@@ -1654,6 +1694,7 @@ fn hk_base_object_scalar_deleting_destructor_frees() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         map_unit(e);
@@ -1669,6 +1710,7 @@ fn fn_00538eb0_frees_through_the_havok_allocator() {
     Diff::new(entry!(0x0053_8eb0, tesland::fn_00538eb0(u32)))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0044_edb0, 0x00c8_5750])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, _| {
             map_unit(e);
@@ -1706,6 +1748,7 @@ fn fn_00538e80_deletes_the_referenced_object() {
     Diff::new(entry!(0x0053_8e80, tesland::fn_00538e80(u32, u32) -> u32))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0044_edb0, 0x00c8_5750])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             map_unit(e);
@@ -1732,6 +1775,7 @@ fn hkp_mopp_code_scalar_deleting_destructor_frees() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0044_edb0, 0x00c8_5750])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         map_unit(e);
@@ -1760,6 +1804,7 @@ fn fn_00539010_sets_the_form_flag_and_marks_the_cell() {
     Diff::new(entry!(0x0053_9010, tesland::fn_00539010(u32, u8)))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0048_4730])
         .inputs(&[Input::Of(&[0, 1]), Input::Word])
         .setup(|e, case| {
             map_unit(e);
@@ -1786,6 +1831,7 @@ fn fn_00539060_decides_whether_a_form_is_saved() {
     Diff::new(entry!(0x0053_9060, tesland::fn_00539060(u32, u32) -> u8))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_1170, 0x0048_4e60, 0x00ec_43fb])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, case| {
             map_unit(e);
@@ -1802,7 +1848,6 @@ fn fn_00539060_decides_whether_a_form_is_saved() {
                     ret(e.mem.u32(a[0] + 8))
                 }
             });
-            e.register(0x0056_53d0, |e, a| ret(e.mem.u32(a[0] + 0x40)));
             let this = land(e);
             let child_cell = this + 0x18;
             let own_cell = e.mem.alloc(0x40);
@@ -1841,6 +1886,7 @@ fn fn_005391d0_reads_a_save_reference() {
     Diff::new(entry!(0x0053_91d0, tesland::fn_005391d0(u32, u32) -> u8))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0048_39c0, 0x00ec_43fb])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             map_unit(e);
@@ -1856,7 +1902,7 @@ fn fn_005391d0_reads_a_save_reference() {
             let this = land(e);
             let parent = e.mem.alloc(0x40);
             e.mem.set_u32(this + 0x20, parent);
-            let cell = e.mem.alloc(0x40);
+            let cell = e.mem.alloc(CELL_BYTES);
             let cell_vtable = vtable(e, 0x40, &[(0x38, 0x00e0_0900)]);
             e.mem.set_u32(cell, cell_vtable);
             e.mem.set_u32(parent, cell_vtable);
@@ -1889,6 +1935,7 @@ fn fn_00539280_checks_a_save_reference() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0048_5be0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Flag, Input::Flag])
     .setup(|e, case| {
         map_unit(e);
@@ -1991,10 +2038,22 @@ fn fn_00538c00_builds_a_mopp_object() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1460, 0x0044_edb0, 0x0062_99a0, 0x00c8_5750])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         map_unit(e);
-        e.register(0x0056_d280, allocate);
+        const MEMORY_ROUTER: u32 = 0x00c8_5750;
+        const ALLOCATOR: u32 = 0x10;
+        const ALLOCATE_SLOT: u32 = 4;
+        const ALLOCATE: u32 = 0x00ff_12c0;
+        let router = e.mem.alloc(ALLOCATOR + 4);
+        let allocator = e.mem.alloc(4);
+        let table = e.mem.alloc(ALLOCATE_SLOT + 4);
+        e.mem.set_u32(router + ALLOCATOR, allocator);
+        e.mem.set_u32(allocator, table);
+        e.mem.set_u32(table + ALLOCATE_SLOT, ALLOCATE);
+        e.register_double(MEMORY_ROUTER, move |_, _| ret(router));
+        e.register(ALLOCATE, |e, a| allocate(e, &a[1..]));
         e.register(0x0054_0750, mopp_array_set_size);
         e.register(0x0040_1460, mem_copy);
         e.register(0x0062_40d0, nothing);
@@ -2021,6 +2080,14 @@ fn fn_00539500_allocates_the_loaded_data() {
     Diff::new(entry!(0x0053_9500, tesland::fn_00539500(u32, u32) -> bool))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_1000,
+            0x0040_1050,
+            0x0040_1460,
+            0x0040_3d30,
+            0x0054_4c30,
+            0x0054_4c60,
+        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             map_unit(e);
@@ -2035,7 +2102,7 @@ fn fn_00539500_allocates_the_loaded_data() {
             default_blocks(e);
             e.set_global(0x0102_dcc4, 512.0f32);
             let this = land(e);
-            let cell = e.mem.alloc(0x40);
+            let cell = e.mem.alloc(CELL_BYTES);
             e.mem.set_u32(this + 0x20, cell);
             if case.word(0) >= 2 {
                 let existing = loaded(e);
@@ -2060,6 +2127,14 @@ fn fn_005348c0_copies_another_land() {
     Diff::new(entry!(0x0053_48c0, tesland::fn_005348c0(u32, u32)))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_1000,
+            0x0040_1050,
+            0x0040_1460,
+            0x0054_4c30,
+            0x0054_4c60,
+            0x00ec_43fb,
+        ])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             map_unit(e);
@@ -2089,7 +2164,7 @@ fn fn_005348c0_copies_another_land() {
                 let source = land(e);
                 e.mem.set_u32(form + 8, source);
                 e.mem.set_u32(source + 0x1c, 8);
-                let cell = e.mem.alloc(0x40);
+                let cell = e.mem.alloc(CELL_BYTES);
                 e.mem.set_u32(source + 0x20, cell);
                 let source_data = loaded(e);
                 e.mem.set_u32(source + 0x28, source_data);
@@ -2127,6 +2202,14 @@ fn fn_00537eb0_releases_the_scene_objects() {
     Diff::new(entry!(0x0053_7eb0, tesland::fn_00537eb0(u32)))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_1030,
+            0x0045_0b80,
+            0x0045_43c0,
+            0x0066_b0d0,
+            0x0096_11e0,
+            0x00b5_b1c0,
+        ])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             map_unit(e);
@@ -2178,6 +2261,19 @@ fn fn_00537eb0_releases_the_scene_objects() {
         .assert_same();
 }
 
+const GEOMETRY_DATA: u32 = 0xb8;
+const VERTEX_COUNT: u32 = 8;
+const VERTEX_POSITIONS: u32 = 0x20;
+
+fn construct_tri_strips(e: &mut Engine, a: &[u32]) -> Ret {
+    let data = e.mem.alloc(0x40);
+    e.mem.set_u32(a[0] + GEOMETRY_DATA, data);
+    e.mem
+        .set_u16(data + VERTEX_COUNT, u16::try_from(a[1]).unwrap());
+    e.mem.set_u32(data + VERTEX_POSITIONS, a[2]);
+    ret(a[0])
+}
+
 #[test]
 fn tes_object_land_make_land_tri_strips_builds_a_quadrant() {
     Diff::new(entry!(
@@ -2186,6 +2282,13 @@ fn tes_object_land_make_land_tri_strips_builds_a_quadrant() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0040_1050,
+        0x0040_1460,
+        0x0044_0460,
+        0x00aa_13e0,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         map_unit(e);
@@ -2195,7 +2298,7 @@ fn tes_object_land_make_land_tri_strips_builds_a_quadrant() {
         e.register(0x0040_1460, mem_copy);
         e.register(0x00aa_1070, allocate);
         e.register(0x00aa_13e0, allocate);
-        e.register(0x00a7_1c40, |_, a| ret(a[0]));
+        e.register(0x00a7_1c40, construct_tri_strips);
         e.register(0x0044_0460, nothing);
         e.register(0x0040_6d00, format_string);
         e.register(0x0043_8170, |_, a| ret(a[0] + 8));
@@ -2231,7 +2334,30 @@ fn tes_object_land_make_land_tri_strips_builds_a_quadrant() {
 fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
     Diff::new(entry!(0x0053_74f0, tesland::fn_005374f0(u32)))
         .family(&CELL_REFS)
+        .family(&engine_typed::forms::FORMS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_1000,
+            0x0040_1050,
+            0x0040_1460,
+            0x0040_30b0,
+            0x0040_3d30,
+            0x0041_bb10,
+            0x0043_9680,
+            0x0043_b230,
+            0x0043_d410,
+            0x0044_0460,
+            0x0045_0f90,
+            0x0045_c9a0,
+            0x0046_0140,
+            0x0054_5cb0,
+            0x0066_29f0,
+            0x00a5_9c60,
+            0x00a5_a040,
+            0x00a6_7090,
+            0x00a7_ee30,
+            0x00aa_13e0,
+        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             map_unit(e);
@@ -2249,7 +2375,7 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
             e.register(0x0040_1460, mem_copy);
             e.register(0x00aa_1070, allocate);
             e.register(0x00aa_13e0, allocate);
-            e.register(0x00a7_1c40, |_, a| ret(a[0]));
+            e.register(0x00a7_1c40, construct_tri_strips);
             e.register(0x0044_0460, nothing);
             e.register(0x0040_6d00, format_string);
             e.register(0x0043_8170, |_, a| ret(a[0] + 8));
@@ -2260,17 +2386,22 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
                     .mem
                     .u32(a[0].wrapping_add(8).wrapping_add(4u32.wrapping_mul(a[1]))))
             });
-            e.register(0x0045_6610, first_word);
             e.register(0x0045_0f90, |e, a| {
                 e.mem.set_u8(a[0] + 0x10, a[1] as u8);
                 Ret::default()
             });
             e.register(0x0043_9410, nothing);
-            e.register(0x0045_6650, first_word);
-            e.register(0x0049_ec60, first_word);
+            e.register(0x0049_ec60, |e, a| {
+                ret(e
+                    .mem
+                    .u32(e.mem.u32(a[0] + GEOMETRY_DATA) + VERTEX_POSITIONS))
+            });
             e.register(0x0046_0140, first_word);
             e.register(0x00a7_ee30, nothing);
-            e.register(0x0054_95f0, first_word);
+            const GEOMETRY_GET_DATA: u32 = 0x0054_95f0;
+            e.register(GEOMETRY_GET_DATA, |e, a| {
+                ret(e.mem.u32(a[0] + GEOMETRY_DATA))
+            });
             e.register(0x00a6_7090, nothing);
             e.register(0x0066_29f0, first_word);
             e.register(0x0043_b230, |_, _| ret(ROOT));
@@ -2288,8 +2419,6 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
             e.register(0x0053_aeb0, nothing);
             e.register(0x0053_9960, nothing);
             e.register(0x00a6_7050, nothing);
-            e.register(0x0044_10f0, nothing);
-            e.register(0x0044_10d0, nothing);
             e.register(0x00e7_4120, nothing);
             e.register(0x0043_d410, nothing);
             e.register(0x00a5_9c60, nothing);
@@ -2311,12 +2440,14 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
                     e.mem.set_u32(array + 4 * quadrant, block);
                 }
             }
+            const FLAGS: u32 = 0x30;
             if case.word(0) >= 2 {
                 // The meshes exist: only the culled flags are set.
                 let meshes = e.mem.alloc(0x10);
                 e.mem.set_u32(data, meshes);
                 for quadrant in 0..4 {
                     let node = e.mem.alloc(0x200);
+                    e.mem.set_u32(node + FLAGS, quadrant & 1);
                     e.mem.set_u32(meshes + 4 * quadrant, node);
                 }
                 e.mem
@@ -2325,6 +2456,7 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
                 // No meshes yet: the four are built.
                 for quadrant in 0..4 {
                     let node = e.mem.alloc(0x200);
+                    e.mem.set_u32(node + FLAGS, quadrant & 1);
                     let node_vtable = vtable(e, 0x100, &[(0xf8, 0x00e0_0d00)]);
                     e.mem.set_u32(node, node_vtable);
                     e.mem.set_u32(cell + 8 + 4 * quadrant, node);
@@ -2398,6 +2530,17 @@ fn tes_object_land_load_reads_the_record() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0040_1050,
+        0x0040_1460,
+        0x0040_3d30,
+        0x0040_4eb0,
+        0x0040_4ee0,
+        0x0048_5110,
+        0x0054_4c30,
+        0x0054_4c60,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         map_unit(e);
@@ -2407,7 +2550,6 @@ fn tes_object_land_load_reads_the_record() {
         e.register(0x0047_2660, second_word);
         e.register(0x0048_5110, nothing);
         e.register(0x0047_1d60, |e, a| ret(e.mem.u32(a[0] + 8)));
-        e.register(0x0055_1680, zero);
         e.register(0x0047_26b0, next_chunk);
         e.register(0x0047_26f0, more_chunks);
         e.register(0x0047_2890, chunk_data);
@@ -2448,6 +2590,18 @@ fn tes_object_land_load_vertices_reads_the_arrays() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0040_1050,
+        0x0040_1460,
+        0x0040_3d30,
+        0x0040_4eb0,
+        0x0040_4ee0,
+        0x0048_4e60,
+        0x0054_4c30,
+        0x0054_4c60,
+        0x0070_5e80,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         map_unit(e);
@@ -2490,6 +2644,18 @@ fn tes_object_land_load_vertices_into_arrays_reads_the_chunks() {
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_b460])
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0040_1030,
+        0x0040_3d30,
+        0x0040_6d90,
+        0x0042_5fd0,
+        0x0048_39c0,
+        0x0048_4e60,
+        0x0048_5d50,
+        0x004a_0c10,
+        0x00ec_43fb,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         map_unit(e);
@@ -2539,7 +2705,6 @@ fn tes_object_land_load_vertices_into_arrays_reads_the_chunks() {
         e.register(0x00c3_c590, answer2);
         e.register(0x0054_1540, nothing);
         e.register(0x0040_1660, |_, _| ret(16));
-        e.register(0x0054_ddd0, |e, a| ret(e.mem.u32(a[0] + 0x10)));
         let file = e.mem.alloc(0x40);
         e.mem.set_u32(file + 0x10, CHUNK_SOURCE);
         e.register(0x0058_5ee0, find_land_data);
@@ -2566,9 +2731,9 @@ fn tes_object_land_load_vertices_into_arrays_reads_the_chunks() {
         let this = land(e);
 
         e.mem.set_u32(this + 0x1c, case.word(0));
-        let cell = e.mem.alloc(0x40);
+        let cell = e.mem.alloc(CELL_BYTES);
         let world_space = e.mem.alloc(0x40);
-        e.mem.set_u32(cell + 0x10, world_space);
+        e.mem.set_u32(cell + CELL_WORLD, world_space);
         e.mem.set_u32(this + 0x20, cell);
         let data = loaded(e);
         e.mem.set_u32(this + 0x28, data);
@@ -2632,6 +2797,16 @@ fn tes_object_land_save_writes_the_record() {
     Diff::new(entry!(0x0053_8110, tesland::tes_object_land_save(u32)))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_6d90,
+            0x0048_3d70,
+            0x0048_55a0,
+            0x0048_5680,
+            0x0048_56f0,
+            0x0048_5990,
+            0x004a_0c10,
+            0x00ec_62c0,
+        ])
         .inputs(&[Input::Of(&[0, 8, 1, 2, 4, 7])])
         .setup(|e, case| {
             map_unit(e);

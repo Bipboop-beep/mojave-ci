@@ -85,7 +85,6 @@ const LOWER_OTHERWISE: u32 = 0x011c_df9c;
 const INTERPOLATION: u32 = 0x011c_d354;
 /// `TESObjectREFR::GetScale` (`ST0`), `GetWorldSpace` and `GetDistanceFromReference` (`ST0`).
 const WORLD_SPACE: u32 = 0x0057_5d70;
-const DISTANCE: u32 = 0x0057_23b0;
 /// The slot the speeds weigh; the worn item's delete.
 const ARMOR_SLOT: u32 = 2;
 const ITEM_RELEASE: u32 = 0x0044_59e0;
@@ -840,7 +839,17 @@ pub fn modify_move_mode_for_follow(
     if target == 0 || !e.vcall(target, 0x100, &[]).bool() {
         return mode;
     }
-    let distance = x87_store32(e.call(DISTANCE, &args![actor, target, 0u32, 0u32]).f64());
+    let distance = x87_store32(f64::from(typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_23b0,
+        crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+            e,
+            crate::word_as(actor),
+            crate::word_as(target),
+            0u8,
+            0u8
+        )
+    )));
     let pushed = x87_quiet(follow_distance);
     let walk = x87_store32(f64::from(typed_call!(
         crate::forms::FAMILY,

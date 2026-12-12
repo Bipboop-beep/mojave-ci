@@ -743,9 +743,7 @@ fn distance_2d() {
     // Every combination: the double rounding of a square below the float range shows only where
     // the other square is 0 (both `y` the same), which no single-argument variation gives.
     .max_cases(X_FLOATS.len().pow(2) * Y_FLOATS.len().pow(2))
-    // The native square root takes `FSQRT` where the translation calls the C runtime's `sqrt`,
-    // through `004019d0` as a plain Rust call.
-    .ignore_calls(&[CRT_SQRT])
+    .goes_by_address(&[CRT_SQRT])
     .translation_calls_plainly(&[ROOT_ROUNDED])
     .float_sweep(128)
     .setup(|e, case| {
@@ -809,7 +807,7 @@ fn distance_to_square() {
     ))
     .cell_case()
     .family(&pathing::PATHING)
-    .ignore_calls(&[CRT_SQRT])
+    .goes_by_address(&[CRT_SQRT])
     .translation_calls_plainly(&[ROOT_ROUNDED])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5]),
@@ -1061,6 +1059,7 @@ fn scale_based_on_location() {
     .family(&dispatch::DISPATCH)
     .family(&draw_f::DRAW_F)
     .family(&forms::FORMS)
+    .goes_by_address(&[0x0074_0940])
     .inputs(&[Input::Of(SEEDS), Input::Of(DATA_TYPES)])
     .max_cases(SEEDS.len() * DATA_TYPES.len())
     .setup(|e, case| region_world(e, case.word(0), case.word(1)))

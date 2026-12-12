@@ -944,9 +944,9 @@ pub fn script_run_cell_test(e: &mut Engine, a: ScriptArgs) -> bool {
 pub fn script_start_all_quests(e: &mut Engine, a: ScriptArgs) -> bool {
     let handler = e.global::<u32>(DATA_HANDLER);
     let mut node = typed_call!(
-        crate::cell_refs::FAMILY,
+        crate::game_update::FAMILY,
         0x0045_5600,
-        crate::cell_refs::tes::fn_00455600(e, crate::word_as(handler))
+        crate::game_update::scripts::quest_list(e, crate::word_as(handler))
     );
     while node != 0 {
         if list_is_empty(e, node) {
@@ -986,9 +986,9 @@ pub fn script_complete_all_quest_stages(e: &mut Engine, a: ScriptArgs) -> bool {
     );
     let handler = e.global::<u32>(DATA_HANDLER);
     let mut quest_node = typed_call!(
-        crate::cell_refs::FAMILY,
+        crate::game_update::FAMILY,
         0x0045_5600,
-        crate::cell_refs::tes::fn_00455600(e, crate::word_as(handler))
+        crate::game_update::scripts::quest_list(e, crate::word_as(handler))
     );
     while quest_node != 0 {
         if list_is_empty(e, quest_node) {

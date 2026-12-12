@@ -16,33 +16,11 @@
 //! The base destructor's test keeps the map empty: the base vtable's node slots are `_purecall`,
 //! and the exe only reaches them through the derived destructor, which empties the map first.
 
-use super::{block, dirty, log, ret, words, world, Common};
+use super::containers::{fill_map, list, map_vtables};
+use super::{block, dirty, log, ret, world, Common};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::animation::sequence_map;
-
-/// The map's vtables, copied from the executable's: the `NiTPointerMap` instance's
-/// (`0101ded0`: the scalar deleting destructor, the hash, the compare, `SetValue`, the no-op
-/// clear, the node allocator, the node free) and the `NiTMapBase`'s (`0101def0`: its own
-/// deleting destructor, the same middle, and `_purecall` twice).
-const SEQUENCE_MAP_SLOTS: [u32; 7] = [
-    0x0049_c080,
-    0x0049_c4c0,
-    0x0069_1e50,
-    0x0049_c4e0,
-    0x0045_34f0,
-    0x0048_6a90,
-    0x0066_6050,
-];
-const MAP_BASE_SLOTS: [u32; 7] = [
-    0x0049_c5a0,
-    0x0049_c4c0,
-    0x0069_1e50,
-    0x0049_c4e0,
-    0x0045_34f0,
-    0x00ec_60fa,
-    0x00ec_60fa,
-];
 
 /// The stand-in vtable's slots: past `.text`, one function per slot.
 const VT_FN: u32 = 0x00ff_2000;
@@ -61,34 +39,12 @@ fn entries(n: u32) -> Vec<(u32, u32)> {
         .collect()
 }
 
-/// Both vtables at their true addresses (the page the executable holds them on, mapped and
-/// filled with the slots above); the derived one's address back.
-fn map_vtables(e: &mut Engine) -> u32 {
-    e.map(0x0101_d000, 0x1000);
-    words(e, 0x0101_ded0, &SEQUENCE_MAP_SLOTS);
-    words(e, 0x0101_def0, &MAP_BASE_SLOTS);
-    0x0101_ded0
-}
-
 /// A map of `buckets` buckets holding `entries`, its vtable `vt`, with room for the stand-ins'
 /// answer word at `+0x40`.
 fn map_at(e: &mut Engine, vt: u32, buckets: u32, entries: &[(u32, u32)]) -> u32 {
     let m = dirty(e, 0x44);
     fill_map(e, m, vt, buckets, entries);
     m
-}
-
-/// The map's parts at `map`: the vtable, the bucket count, the bucket array and the nodes
-/// (next, key, value), each put at the head of its key's bucket.
-fn fill_map(e: &mut Engine, map: u32, vt: u32, buckets: u32, entries: &[(u32, u32)]) {
-    let table = e.mem.alloc(4 * buckets.max(1));
-    words(e, map, &[vt, buckets, table, entries.len() as u32]);
-    for &(k, v) in entries {
-        let at = table + 4 * (k % buckets.max(1));
-        let head = e.mem.u32(at);
-        let node = block(e, 0xc, &[head, k, v]);
-        e.mem.set_u32(at, node);
-    }
 }
 
 /// The stand-in vtable: every slot `VT_FN`'s.
@@ -474,20 +430,6 @@ fn set_value_writes_the_node() {
     })
     .run()
     .assert_same();
-}
-
-/// A doubly-linked list of plain words: head, tail and count at the list, and the nodes (next,
-/// prev, element).
-fn list(e: &mut Engine, elements: &[u32]) -> u32 {
-    let nodes: Vec<u32> = elements.iter().map(|_| e.mem.alloc(0xc)).collect();
-    for (i, &v) in elements.iter().enumerate() {
-        let next = if i + 1 < nodes.len() { nodes[i + 1] } else { 0 };
-        let prev = if i > 0 { nodes[i - 1] } else { 0 };
-        words(e, nodes[i], &[next, prev, v]);
-    }
-    let head = nodes.first().copied().unwrap_or(0);
-    let tail = nodes.last().copied().unwrap_or(0);
-    block(e, 0xc, &[head, tail, elements.len() as u32])
 }
 
 /// The list removal: the node whose element matches the word at `item` is unlinked (its

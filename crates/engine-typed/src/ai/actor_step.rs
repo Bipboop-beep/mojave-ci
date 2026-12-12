@@ -956,7 +956,6 @@ const ACTOR_FACE: u32 = 0x005d_9f90;
 const HEAD_WORDS: u32 = 0x0060_7370;
 const INIT_HEAD: u32 = 0x0060_7420;
 const KILL_EGT_DATA: u32 = 0x0061_3fd0;
-const RELOAD_3D: u32 = 0x0057_10c0;
 const RELOAD_GUARD: u32 = 0x011c_5cb4;
 const SAVE_FORM_UPDATE: u32 = 0x0060_56f0;
 const REFRACTION_ON: u32 = 0x005b_9b00;
@@ -1134,7 +1133,11 @@ fn reload_3d(e: &mut Engine, process: u32, actor: u32, flags: u8, player: u32) {
     if guard {
         e.mem.set_u8(RELOAD_GUARD, 1);
     }
-    e.call(RELOAD_3D, &args![actor]);
+    typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_10c0,
+        crate::refr_3d::set_3d::fn_005710c0(e, crate::word_as(actor))
+    );
     if guard {
         e.mem.set_u8(RELOAD_GUARD, 0);
     }
@@ -1225,7 +1228,6 @@ fn reload_3d(e: &mut Engine, process: u32, actor: u32, flags: u8, player: u32) {
 /// The global whose position the target notice measures from (the player), the limit setting
 /// (`011cd2f4`, its float at +4) and the distance to a point (`00572380`, a float).
 const NOTICE_LIMIT: u32 = 0x011c_d2f4;
-const DISTANCE_TO: u32 = 0x0057_2380;
 
 // Typed from 00936ef0
 /// Whether `this` is within the notice limit of the player (`thiscall(reference)`): its distance
@@ -1234,7 +1236,11 @@ const DISTANCE_TO: u32 = 0x0057_2380;
 pub fn within_notice_limit(e: &mut Engine, this: u32) -> bool {
     let player = e.mem.u32(PLAYER);
     let position = actor_frame::position_of(e, player);
-    let distance = e.call(DISTANCE_TO, &args![this, position]).f32();
+    let distance = typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_2380,
+        crate::refr_3d::queries::fn_00572380(e, crate::word_as(this), crate::word_as(position))
+    );
     let limit = setting_float(e, NOTICE_LIMIT);
     f64::from(distance) <= f64::from(limit)
 }
@@ -1601,10 +1607,7 @@ const OBJECT_GROUP_TABLE: u32 = 0x0118_a838;
 const ANIMATION_BUSY: u32 = 0x0049_3830;
 const GROUP_LOADED: u32 = 0x0049_4710;
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-const REFERENCE_MODEL: u32 = 0x0057_15d0;
 const KF_FILE_LIST: u32 = 0x0044_7330;
-const REFERENCE_IS_DEAD: u32 = 0x0057_22c0;
-const REMOVE_WEAPON: u32 = 0x0057_1b50;
 const REPARENT_WEAPON: u32 = 0x0092_3960;
 
 // Typed from 00923020
@@ -1648,7 +1651,11 @@ pub fn update_reparent_weapon(e: &mut Engine, this: Ptr, actor: u32) {
                     && !actor_frame::in_state(e, actor, true)
                 {
                     let loader = e.mem.u32(MODEL_LOADER);
-                    let model = e.call(REFERENCE_MODEL, &args![actor]).u32();
+                    let model = typed_call!(
+                        crate::refr_3d::FAMILY,
+                        0x0057_15d0,
+                        crate::refr_3d::set_3d::tes_object_refr_get_model(e, crate::word_as(actor))
+                    );
                     let list = e
                         .call(KF_FILE_LIST, &args![loader, model, 1u32, 0u32, kind])
                         .u32();
@@ -1670,8 +1677,16 @@ pub fn update_reparent_weapon(e: &mut Engine, this: Ptr, actor: u32) {
     if animation != 0 && e.call(ANIMATION_BUSY, &args![animation]).bool() {
         return;
     }
-    if e.call(REFERENCE_IS_DEAD, &args![actor, 0u32]).bool() {
-        e.call(REMOVE_WEAPON, &args![actor]);
+    if typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_22c0,
+        crate::refr_3d::queries::tes_object_refr_is_dead(e, crate::word_as(actor), 0u32)
+    ) {
+        typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_1b50,
+            crate::refr_3d::equip::tes_object_refr_remove_weapon(e, crate::word_as(actor))
+        );
     } else {
         let animation = actor_frame::animation_of(e, actor);
         let bones = e.vcall(actor, 0x1e8, &[]).u32();

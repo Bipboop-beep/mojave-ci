@@ -42,7 +42,6 @@ const MAGIC_PROJECTILE_LOAD_GAME: u32 = 0x0081_e980;
 const MAGIC_PROJECTILE_INIT_LOAD_GAME: u32 = 0x0081_ea40;
 /// `0081e570` / `00570f70`: the constructor's two alternatives for its eleventh word.
 const PROJECTILE_WITHOUT_LOCATION: u32 = 0x0081_e570;
-const PROJECTILE_WITH_LOCATION: u32 = 0x0057_0f70;
 const SOUND_HANDLE_IS_VALID: u32 = 0x00ad_8ce0;
 const SOUND_HANDLE_STOP: u32 = 0x00ad_88f0;
 const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
@@ -288,7 +287,11 @@ pub fn magic_fog_projectile_constructor(
     e.mem.set_u32(base.wrapping_add(0xcc), 0);
     e.mem.set_u32(base.wrapping_add(0xc8), 0);
     if location != 0 {
-        e.call(PROJECTILE_WITH_LOCATION, &args![this, location]);
+        typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_0f70,
+            crate::refr_3d::set_3d::fn_00570f70(e, crate::word_as(this), crate::word_as(location))
+        );
     } else {
         e.call(PROJECTILE_WITHOUT_LOCATION, &args![this, 0u32]);
     }
@@ -541,7 +544,7 @@ pub fn magic_fog_projectile_init_3d(e: &mut Engine, this: Ptr) {
     if sequence == 0 {
         return;
     }
-    start_sequence(e, manager, sequence);
+    start_sequence(e, manager, sequence, FLOAT_MAX);
     let time = x87_store32(x87_sub(x87_load32(e.mem.u32(FRAME_TIME)), e.mem.f64(TENTH)));
     e.with_stack(0x0c, |e, update| {
         typed_call!(

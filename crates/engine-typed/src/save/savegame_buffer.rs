@@ -64,7 +64,11 @@ pub fn save(e: &mut Engine, this: Ptr, file: Ptr) {
         )
     );
     let size = e.mem.u32(this.addr().wrapping_add(BUFFER_POSITION));
-    save_ov2(e, this, file, size);
+    engine_core::typed_call!(
+        crate::save::FAMILY,
+        0x0086_5c80,
+        save_ov2(e, this, file, size)
+    );
 }
 
 // Typed from 00865c80
@@ -249,7 +253,11 @@ pub fn bgs_save_game_buffer_save_data(
                 crate::word_as(rotation)
             )
         );
-        save_bytes(e, this, quaternion, 0x10, 0);
+        engine_core::typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e50,
+            save_bytes(e, this, quaternion, 0x10, 0)
+        );
     });
 }
 
@@ -259,7 +267,11 @@ pub fn start_variable_value(e: &mut Engine, this: Ptr) -> u32 {
     e.with_stack(4, |e, marker| {
         e.mem.set_u8(marker.addr(), b'#');
         let position = e.mem.u32(this.addr().wrapping_add(BUFFER_POSITION));
-        write_at(e, this, marker, 1, position, 0);
+        engine_core::typed_call!(
+            crate::save::FAMILY,
+            0x0086_5ce0,
+            write_at(e, this, marker, 1, position, 0)
+        );
     });
     start
 }
@@ -323,16 +335,36 @@ pub fn finish_variable_value(e: &mut Engine, this: Ptr, value: u32, start: u32) 
         if value < 0x40 {
             e.mem
                 .set_u8(encoded.addr(), crate::crt::low_byte(value << 2));
-            write_at(e, this, encoded, 1, start, 0);
+            engine_core::typed_call!(
+                crate::save::FAMILY,
+                0x0086_5ce0,
+                write_at(e, this, encoded, 1, start, 0)
+            );
         } else if value < 0x4000 {
-            insert_space(e, this, start, 1);
+            engine_core::typed_call!(
+                crate::save::FAMILY,
+                0x0086_6140,
+                insert_space(e, this, start, 1)
+            );
             e.mem
                 .set_u16(encoded.addr(), crate::crt::low_half((value << 2) | 1));
-            write_at(e, this, encoded, 2, start, 0);
+            engine_core::typed_call!(
+                crate::save::FAMILY,
+                0x0086_5ce0,
+                write_at(e, this, encoded, 2, start, 0)
+            );
         } else if value < 0x4000_0000 {
-            insert_space(e, this, start, 3);
+            engine_core::typed_call!(
+                crate::save::FAMILY,
+                0x0086_6140,
+                insert_space(e, this, start, 3)
+            );
             e.mem.set_u32(encoded.addr(), (value << 2) | 2);
-            write_at(e, this, encoded, 4, start, 0);
+            engine_core::typed_call!(
+                crate::save::FAMILY,
+                0x0086_5ce0,
+                write_at(e, this, encoded, 4, start, 0)
+            );
         } else {
             e.call(SAVE_GAME_WARNING, &args![VALUE_TOO_LARGE_FORMAT, value]);
         }

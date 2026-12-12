@@ -302,7 +302,10 @@ pub fn fn_00702330(e: &mut Engine) {
 /// mode is not 1.
 pub fn interface_is_in_menu_mode(e: &mut Engine) -> bool {
     match ready_manager(e) {
-        Some(manager) => fn_007023a0(e, manager),
+        Some(_) => {
+            let manager = e.call(GET_MANAGER, &[]).u32();
+            e.call(0x0070_23a0, &args![manager]).bool()
+        }
         None => false,
     }
 }

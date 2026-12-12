@@ -16,6 +16,7 @@ mod projection;
 #[path = "typed_ai_combat_utilities/sectors.rs"]
 mod sectors;
 
+const GRAVITY: u32 = 0x64;
 const DIMENSIONS: u32 = 0xa8;
 const SNEAK_FACTOR: u32 = 0x0108_4830;
 

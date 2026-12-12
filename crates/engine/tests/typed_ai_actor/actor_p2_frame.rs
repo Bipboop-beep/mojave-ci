@@ -116,6 +116,11 @@ impl Frame for Diff {
             .family(&leaf::LEAVES)
             .goes_by_address(by_address)
             .goes_by_address(&[
+                0x0048_f810,
+                0x0049_0330,
+                0x0049_55a0,
+                0x0084_9730,
+                0x0087_b850,
                 0x0040_6d30,
                 0x0056_53d0,
                 0x0056_6970,
@@ -145,6 +150,11 @@ fn actor_p2_frame_process_level() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(&[
+        0x0048_f810,
+        0x0049_0330,
+        0x0049_55a0,
+        0x0084_9730,
+        0x0087_b850,
         0x0056_53d0,
         0x0096_11e0,
         0x008d_0370,
@@ -213,6 +223,7 @@ const ANIMATION_BY_ADDRESS: &[u32] = &[
     0x0043_d4d0,
     0x0040_fc90,
     0x0044_edb0,
+    0x0057_15d0,
 ];
 
 #[test]

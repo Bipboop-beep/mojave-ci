@@ -1201,9 +1201,9 @@ pub fn fn_0084c5a0(e: &mut Engine, buffer: u32) {
             );
             let handler: u32 = e.global(DATA_HANDLER);
             let mut node = typed_call!(
-                crate::cell_refs::FAMILY,
+                crate::game_update::FAMILY,
                 0x0045_5600,
-                crate::cell_refs::tes::fn_00455600(e, crate::word_as(handler))
+                crate::game_update::scripts::quest_list(e, crate::word_as(handler))
             );
             while node != 0 {
                 let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));

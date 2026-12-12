@@ -84,3 +84,29 @@ mod character;
 mod mobile_object;
 #[path = "typed_ai_actor/mobile_object_dialogue.rs"]
 mod mobile_object_dialogue;
+
+/// The process list can now insert an actor at any of the four levels.
+fn empty_process_array(e: &mut engine_core::Engine) {
+    const ARRAY: u32 = 0x011e_0e80 + 4;
+    const ELEMENTS: u32 = 4;
+    const CAPACITY: u32 = 8;
+    const SIZE: u32 = 0xa;
+    const HEADS: u32 = 0x10;
+    const TAILS: u32 = 0x20;
+    const CURSORS: u32 = 0x30;
+    const LEVELS: u16 = 4;
+    const PER_LEVEL: u16 = 8;
+    const COUNT: u16 = PER_LEVEL * LEVELS;
+    let storage = e.mem.alloc(4 * u32::from(COUNT));
+    e.mem.set_u32(ARRAY + ELEMENTS, storage);
+    e.mem.set_u16(ARRAY + CAPACITY, COUNT);
+    e.mem.set_u16(ARRAY + SIZE, COUNT);
+    for level in 0..LEVELS {
+        for table in [HEADS, TAILS, CURSORS] {
+            e.mem.set_u32(
+                ARRAY + table + 4 * u32::from(level),
+                u32::from(level * PER_LEVEL),
+            );
+        }
+    }
+}

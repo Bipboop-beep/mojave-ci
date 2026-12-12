@@ -781,6 +781,8 @@ const IN_PLACE: &[u32] = &[
 
 /// The other families' typed callees, by address in these tests.
 const BY_ADDRESS: &[u32] = &[
+    0x006d_2c00,
+    0x0048_3710,
     // The form type (`dispatch`) and the actor value flag test (`magic`), stood in for below.
     0x0040_1170,
     0x0040_6d70,
@@ -828,6 +830,20 @@ const BY_ADDRESS: &[u32] = &[
     0x0042_5fd0,
     // The animation family's group update on a sequence (`typed_animation_idles` runs it).
     0x0049_bdc0,
+    0x0049_1040,
+    0x0049_1180,
+    0x0049_3900,
+    0x0049_4710,
+    0x0049_55c0,
+    0x0049_5740,
+    0x0049_6080,
+    0x0059_f3a0,
+    0x0066_dda0,
+    0x0066_ed60,
+    0x0081_8b10,
+    0x0086_7e30,
+    0x0086_7ef0,
+    0x0057_2380,
 ];
 
 /// The common part of every test here, and of those whose bodies make calls the typed side does in

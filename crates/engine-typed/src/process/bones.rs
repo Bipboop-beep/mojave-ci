@@ -485,7 +485,14 @@ fn serial_loop(
                 } else {
                     updated = e.call(QUEUED_SCENEGRAPH, &args![animation]).bool();
                 }
-                lighting_if_asked(e, actor, updated);
+                let lighting = typed_call!(
+                    crate::ai::FAMILY,
+                    0x0096_c950,
+                    crate::ai::process_lists::b_update_lighting(e, Ptr::new(actor))
+                );
+                if lighting != 0 && updated {
+                    update_object_lighting(e, actor);
+                }
             }
         }
         index = index.wrapping_add(1);

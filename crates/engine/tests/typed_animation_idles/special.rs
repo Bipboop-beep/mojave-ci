@@ -5,9 +5,9 @@
 //! queue and the replace going through the model loader's answers.
 
 use super::{
-    actor_at, animation_at, block, dirty, idle_at, idle_form_at, log_call, ret, text, vtable,
-    Runtime, ADD_ANIMATION_ANSWER, ANIM_ACTION, CTRL, IDLE_FORM_BYTE_ANSWER, IDLE_FORM_WORD_ANSWER,
-    IDLE_SEQUENCE_ANSWER, START_GROUP_ANSWER, VATS_OBJECT, VT_FN,
+    actor_at, animation_at, block, idle_at, idle_form_at, log_call, ret, text, vtable, Runtime,
+    ANIM_ACTION, CTRL, IDLE_FORM_BYTE_ANSWER, IDLE_FORM_WORD_ANSWER, IDLE_SEQUENCE_ANSWER,
+    VATS_OBJECT, VT_FN,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -15,16 +15,9 @@ use engine_typed::animation::{helpers::Animation, special};
 use engine_typed::pathing::PATHING;
 
 /// The sequence of the group a form falls back to: it answers its only argument.
-const SEQUENCE_OF_GROUP: u32 = 0x0048_f7f0;
 /// The byte speed of a group, at +0x14 of it: the blend-out reads it as a word.
-const GROUP_BYTE_SPEED: u32 = 0x0049_5520;
-/// The weapon drawn flag of an actor, at +0x1f0 of it.
-const ACTOR_IS_WEAPON_DRAWN: u32 = 0x008a_16d0;
-/// Starting an animation on an actor: the queued and started idles call it.
-const ACTOR_START_ANIMATION: u32 = 0x008b_28c0;
 /// Clearing the animation group of an actor at a slot, standing in for the
 /// `clear group` function under test elsewhere.
-const ANIMATION_CLEAR_GROUP: u32 = 0x0049_6080;
 /// The fixed string's `c_str`, which turns a form's name word into a word.
 const FIXED_STRING_CSTR: u32 = 0x0043_b1b0;
 /// The idle process's slot for the queue handoff, at `VT_FN` of its vtable.
@@ -37,8 +30,6 @@ const STRING_MAP_REMOVE_AT: u32 = 0x00e9_1fd0;
 const SETTING_BLEND_TIME: u32 = 0x011c_5700;
 /// The movement scale setting, at 0x011c_5724, read as a float.
 const SETTING_MOVEMENT_SCALE: u32 = 0x011c_5728;
-/// The animation sequence map's vtable, at 0x0101_ded0 in the executable.
-const MAP_VTABLE: u32 = 0x0101_ded0;
 /// The entry's virtual slot for its held sequence, at +0x10 of the stand-in vtable.
 const ENTRY_SEQUENCE: u32 = VT_FN + 0x10;
 /// The cell the slot's stand-in answers from.
@@ -50,16 +41,6 @@ const LOG_QUEUE_JUST_STARTED: u32 = 0x0101_dd28;
 const LOG_IDLE_FREE_JUST_STARTED: u32 = 0x0101_dd78;
 /// The simple list's push back, which parks a replay delay on the animation.
 const SIMPLE_LIST_PUSH_BACK: u32 = 0x0090_5820;
-/// The map's slots, copied from the executable's, for its vtable.
-const SEQUENCE_MAP_SLOTS: [u32; 7] = [
-    0x0049_c080,
-    0x0049_c4c0,
-    0x0069_1e50,
-    0x0049_c4e0,
-    0x0045_34f0,
-    0x0048_6a90,
-    0x0066_6050,
-];
 
 /// The world for the special idle tests: the base world plus the helpers the
 /// queue, the replace and the frees reach.
@@ -71,30 +52,8 @@ fn world_for(e: &mut Engine) {
         ret(e.mem.u32(a[0]))
     });
     // The sequence of the group answers its argument.
-    e.register(SEQUENCE_OF_GROUP, |e, a| {
-        log_call(e, SEQUENCE_OF_GROUP, a);
-        ret(a[0])
-    });
     // The byte speed of a group, at +0x14 of it.
-    e.register(GROUP_BYTE_SPEED, |e, a| {
-        log_call(e, GROUP_BYTE_SPEED, a);
-        ret(e.mem.u32(a[0] + 0x14) & 0xff)
-    });
-    // The weapon drawn flag of an actor, at +0x1f0 of it.
-    e.register(ACTOR_IS_WEAPON_DRAWN, |e, a| {
-        log_call(e, ACTOR_IS_WEAPON_DRAWN, a);
-        ret(e.mem.u32(a[0] + 0x1f0))
-    });
-    // Starting an animation on an actor answers 0.
-    e.register(ACTOR_START_ANIMATION, |e, a| {
-        log_call(e, ACTOR_START_ANIMATION, a);
-        ret(0)
-    });
     // Clearing the group answers 0.
-    e.register(ANIMATION_CLEAR_GROUP, |e, a| {
-        log_call(e, ANIMATION_CLEAR_GROUP, a);
-        ret(0)
-    });
     // The idle process's slot for the queue handoff.
     e.register(VT_FN + SLOT_PROCESS_SET_IDLE, |e, a| {
         log_call(e, VT_FN + SLOT_PROCESS_SET_IDLE, a);
@@ -151,14 +110,7 @@ fn sequence_at(e: &mut Engine, count: u32) -> u32 {
     sequence
 }
 
-/// The model an idle holds: the group at +8 and the two counts the releases move.
-fn kf_model_at(e: &mut Engine, group: u32) -> u32 {
-    let kf = block(e, 0x20, &[]);
-    e.mem.set_u32(kf + 8, group);
-    e.mem.set_u32(kf + 0xc, 2);
-    e.mem.set_u32(kf + 0x10, 2);
-    kf
-}
+use super::kf_model_at;
 
 /// The animation group: its kind word at +0x10, which the map key reads.
 fn group_at(e: &mut Engine, kind: u16) -> u32 {
@@ -177,25 +129,10 @@ fn flag_object_at(e: &mut Engine, set: bool) -> u32 {
     flag
 }
 
-/// Writes the map's vtables, copied from the executable's, over the base slots.
-fn map_vtables(e: &mut Engine) {
-    e.map(0x0101_d000, 0x1000);
-    super::words(e, MAP_VTABLE, &SEQUENCE_MAP_SLOTS);
-}
-
-/// A map of 5 buckets holding `entries`, its vtable the executable's, its
-/// buckets a fresh table, as the frees see them at +0xdc.
 fn map_at(e: &mut Engine, entries: &[(u32, u32)]) -> u32 {
-    let buckets = 5u32;
-    let map = dirty(e, 0x44);
-    let table = e.mem.alloc(4 * buckets);
-    super::words(e, map, &[MAP_VTABLE, buckets, table, entries.len() as u32]);
-    for &(key, value) in entries {
-        let at = table + 4 * (key % buckets);
-        let head = e.mem.u32(at);
-        let node = block(e, 0xc, &[head, key, value]);
-        e.mem.set_u32(at, node);
-    }
+    let vt = super::containers::map_vtables(e);
+    let map = e.mem.alloc(0x10);
+    super::containers::fill_map(e, map, vt, 5, entries);
     map
 }
 
@@ -362,10 +299,14 @@ fn replace_ov2_adds_the_queued_models_kf() {
     .inputs(&[Input::Of(&[1, 0])])
     .setup(|e, case| {
         world_for(e);
-        e.mem.set_u32(ADD_ANIMATION_ANSWER, case.word(0));
         let animation = animation_at(e);
         let queued = idle_at(e, 1, 0, 0, 0);
-        let kf = kf_model_at(e, 0);
+        let kf = if case.word(0) == 0 {
+            kf_model_at(e, 0)
+        } else {
+            let group = group_at(e, 1);
+            super::installed_model(e, animation, group)
+        };
         e.mem.set_u32(queued + 0x10, kf);
         e.mem.set_u32(animation + 0x128, queued);
         vec![animation]
@@ -399,14 +340,12 @@ fn loaded_answers_whether_an_idle_is_loaded() {
 /// the load answered, and the group play answered with a fresh sequence.
 fn started_idle_world(e: &mut Engine, animation: u32, at: u32) {
     e.mem.set_u32(ANIM_ACTION, 0);
-    e.mem.set_u32(ADD_ANIMATION_ANSWER, 1);
-    let sequence = block(e, 8, &[]);
-    e.mem.set_u32(START_GROUP_ANSWER, sequence);
+    let group = group_at(e, 1);
+    let kf = super::installed_model(e, animation, group);
+    let sequence = e.mem.u32(kf + 4);
     e.mem.set_u32(IDLE_FORM_BYTE_ANSWER, 0);
     e.mem.set_u32(IDLE_FORM_WORD_ANSWER, 0);
     e.mem.set_u32(IDLE_SEQUENCE_ANSWER, sequence);
-    let group = group_at(e, 1);
-    let kf = kf_model_at(e, group);
     let form = block(e, 0x10, &[]);
     let idle = idle_at(e, 1, 0, 0, 0);
     e.mem.set_u32(idle + 0x10, kf);
@@ -580,7 +519,6 @@ fn free_without_a_model_removes_a_held_nothing() {
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);
-        map_vtables(e);
         let animation = animation_at(e);
         e.mem.set_u8(animation + 0xcd, 1);
         let map = map_at(e, &[]);
@@ -605,7 +543,6 @@ fn free_removes_the_entry_and_its_node() {
     .inputs(&[Input::Of(&[0]), Input::Of(&[1])])
     .setup(|e, case| {
         world_for(e);
-        map_vtables(e);
         let animation = animation_at(e);
         e.mem.set_u8(animation + 0xcd, 1);
         let group = group_at(e, 3);
@@ -644,7 +581,6 @@ fn free_takes_the_sequence_out_of_the_manager() {
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);
-        map_vtables(e);
         let animation = animation_at(e);
         e.mem.set_u8(animation + 0xcd, 0);
         let group = group_at(e, 3);
@@ -773,7 +709,6 @@ fn idle_free_frees_the_current_idle_at_once() {
     .inputs(&[Input::Of(&[0]), Input::Of(&[1])])
     .setup(|e, case| {
         world_for(e);
-        map_vtables(e);
         let animation = animation_at(e);
         e.mem.set_u8(animation + 0xcd, 1);
         let map = map_at(e, &[]);

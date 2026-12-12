@@ -12,8 +12,7 @@
 //! (checked in the exe): the package's location (`0055b980`, +0x2c), target (`00671d10`, +0x30),
 //! schedule's address (`0041d8a0`, +0x38), conditions' address (`0087eaa0`, +0x40), idle
 //! collection (`005f36f0`, +0x34) and combat style (`006733e0`, `00673400`, +0x48), the form's id
-//! (`0084e3a0`, +0xc), the records' byte order (`00401500`, the byte at `011c54ba`), a file's
-//! chunk size (`00401660`, +0x25c) and byte order (`00401680`, the byte at +0x299), and the
+//! (`0084e3a0`, +0xc), the records' byte order (`00401500`, the byte at `011c54ba`), a file's byte order (`00401680`, the byte at +0x299), and the
 //! schedule chunk's swap (`0060ce80`: the word at +4). The empty body the exe calls as the patrol
 //! chunk's swap and as the stack target's and schedule's destructor (`00483710`) is left out.
 //! `TESForm`'s record writer and `LoadForm`, `memset`, the schedule's, target's and package
@@ -47,7 +46,6 @@ const PACK_DATA_SIZE: u32 = 0xc;
 const FORM_ID: u32 = 0xc;
 /// The records' byte order flag, a file's chunk size and byte order flag.
 const BIG_ENDIAN: u32 = 0x011c_54ba;
-const FILE_CHUNK_SIZE: u32 = 0x25c;
 const FILE_SWAPPED: u32 = 0x299;
 /// The package form type the reader takes.
 const PACKAGE_FORM_TYPE: u8 = 0x49;
@@ -308,7 +306,7 @@ pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
 fn load_chunk(e: &mut Engine, this: u32, file: u32, chunk: u32) {
     match chunk {
         CHUNK_EDID => {
-            let size = e.mem.u32(at(file, FILE_CHUNK_SIZE));
+            let size = super::form_components::chunk_size(e, file);
             e.with_stack(size.wrapping_add(15) & !15, |e, buffer| {
                 let buffer = buffer.addr();
                 e.call(FILE_READ, &args![file, buffer, EDITOR_ID_ROOM]);

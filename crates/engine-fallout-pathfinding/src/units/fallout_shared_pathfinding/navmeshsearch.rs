@@ -2059,6 +2059,7 @@ mod tests {
             log[1..],
             [
                 (DOOR_LOCK_DESTRUCT, vec![a + 0x208c]),
+                (0x006a7bc0, vec![a]),
                 (MEMBER_DESTRUCT_483710, vec![a + 0x1ff4]),
                 (MEMBER_DESTRUCT_483710, vec![a + 0x14]),
                 (NODE_HEAP_DESTRUCT, vec![a + 4]),
@@ -2457,6 +2458,7 @@ mod tests {
         assert_eq!(
             log[1..],
             [
+                (0x006a8380, vec![a + 4]),
                 (SCRAP_HEAP_CONSTRUCT, vec![a + 4, 0x7800]),
                 (NODE_MAP_CONSTRUCT, vec![a + 0x14]),
                 (QUEUE_CONSTRUCT, vec![a + 0x1ff4]),

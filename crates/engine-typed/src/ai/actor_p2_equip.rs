@@ -115,7 +115,6 @@ const ITEM_GROUP_INDEX: u32 = 0x0044_6390;
 const ITEM_HAS_MOD_EFFECT_ACTIVE: u32 = 0x004b_da70;
 const FORM_CLIP_ROUNDS: u32 = 0x004f_e160;
 const COUNT_FOR_CLIPS: u32 = 0x004a_8f20;
-const AMMO_NOTIFY_LEVEL: u32 = 0x0057_0f60;
 const ITEM_CHANGE_CONSTRUCT: u32 = 0x004b_c550;
 const BOOK_SKILL_NUMBER: u32 = 0x0051_4fd0;
 const BOOK_READ: u32 = 0x0051_5040;
@@ -644,7 +643,14 @@ pub fn equip_object(
                     .u32();
                 count = e.call(COUNT_FOR_CLIPS, &args![rounds, count]).i32();
             }
-            if e.call(AMMO_NOTIFY_LEVEL, &[]).i32() > 0 {
+            if engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::refr_3d::FAMILY,
+                0x0057_0f60,
+                crate::refr_3d::set_3d::fn_00570f60(e)
+            ))
+            .i32()
+                > 0
+            {
                 typed_call!(
                     FAMILY,
                     0x008c_e180,

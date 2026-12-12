@@ -135,9 +135,6 @@ const ACTOR_VALUE_INFOS: u32 = 0x011d_61c8;
 const ACTOR_VALUE_INFO_FLAGS: u32 = 0x44;
 /// `EffectItem::Save` (Xbox PDB, `thiscall`).
 const EFFECT_ITEM_SAVE: u32 = 0x0040_40b0;
-/// The player (thiscall): the medicine and the food multipliers and the radiation resistance
-/// (`ST0`).
-const PLAYER_RADIATION_RESISTANCE_MULT: u32 = 0x008c_4330;
 /// `BGSEntryPoint::HandleEntryPoint` (cdecl: entry point, actor, address of the float).
 pub(super) const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 /// The player, and the effect item `Load` made last (its conditions follow it).
@@ -1034,28 +1031,30 @@ fn write_effect_line(
     } else {
         if medicine {
             let player = e.mem.u32(PLAYER);
-            let factor = f64::from(engine_core::typed_call!(
+            let factor = typed_call!(
                 crate::ai::FAMILY,
                 0x008b_ebb0,
-                crate::ai::actor_p6b::medicine_mult(e, crate::word_as(player))
-            ));
+                crate::ai::actor_p6b::medicine_mult(e, Ptr::new(player))
+            );
             magnitude = scaled_magnitude(e, magnitude, factor, actor_value);
         }
         if food && actor_value != VALUE_RADIATION {
             let player = e.mem.u32(PLAYER);
-            let factor = f64::from(engine_core::typed_call!(
+            let factor = typed_call!(
                 crate::ai::FAMILY,
                 0x008b_ec80,
-                crate::ai::actor_p7::cached_value(e, crate::word_as(player))
-            ));
+                crate::ai::actor_p7::cached_value(e, Ptr::new(player))
+            );
             magnitude = scaled_magnitude(e, magnitude, factor, actor_value);
         }
     }
     if actor_value == VALUE_RADIATION && magnitude > 0 {
         let player = e.mem.u32(PLAYER);
-        let factor = e
-            .call(PLAYER_RADIATION_RESISTANCE_MULT, &args![player])
-            .f64();
+        let factor = f64::from(typed_call!(
+            crate::ai::FAMILY,
+            0x008c_4330,
+            crate::ai::actor_magic::radiation_resistance_mult(e, Ptr::new(player))
+        ));
         let scaled = x87_store32(x87_mul(factor, f64::from(magnitude)));
         let value = f64::from(typed_call!(
             crate::crt::FAMILY,

@@ -93,6 +93,7 @@ mod collision_box {
             cb::bhk_collision_box_update(Ptr<cb::BhkCollisionBox>)
         ))
         .family(&engine_typed::havok::HAVOK)
+        .goes_by_address(&[0x00a2_9680])
         .inputs(&[Input::Of(&[0u32, 1, 2, 3, 4])])
         .local_at(SET_POSITION, 1, 16)
         .setup(|e, c| {
@@ -178,6 +179,7 @@ mod collision_box {
             cb::bhk_collision_box_get_viewer_strings(Ptr<cb::BhkCollisionBox>, Ptr)
         ))
         .family(&engine_typed::havok::HAVOK)
+        .goes_by_address(&[0x0096_ae90])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             let thread = e.tls();

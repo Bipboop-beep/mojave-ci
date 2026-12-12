@@ -93,7 +93,6 @@ const CELL_GRID_X: u32 = 0x0054_4c30;
 const CELL_GRID_Y: u32 = 0x0054_4c60;
 const LOCATION_RESOLVE_REFERENCE: u32 = 0x0067_f2a0;
 const LOCATION_TEST_SUBJECT: u32 = 0x0067_f220;
-const MODEL_BOUND_SIZE: u32 = 0x0057_1600;
 const HAS_LINKED_DOOR: u32 = 0x0056_8e50;
 const LINKED_DOOR_POSITION: u32 = 0x0056_8fa0;
 /// The loader's warning (a fix may replace it), `sprintf`, the actor's eye level, the data
@@ -321,7 +320,11 @@ fn truncate(e: &mut Engine, value: f64) -> i32 {
 
 /// The model bound's size, truncated.
 fn model_bound(e: &mut Engine, reference: u32) -> i32 {
-    let size = e.call(MODEL_BOUND_SIZE, &args![reference]).f32();
+    let size = typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_1600,
+        crate::refr_3d::set_3d::tes_object_refr_get_model_bound_size(e, crate::word_as(reference))
+    );
     truncate(e, f64::from(size))
 }
 

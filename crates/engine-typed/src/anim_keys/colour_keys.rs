@@ -56,19 +56,20 @@ pub fn colour_value(
     }
     e.with_stack(4, |e, index| {
         e.mem.set_u32(index.addr(), 0);
+        let time = f32::from_bits(x87_store32(t));
         typed_call!(
             crate::animation::FAMILY,
             0x00a2_96c0,
             crate::animation::color_key::gen_interp(
                 e,
                 crate::word_as(result),
-                crate::word_as(x87_store32(t)),
+                time,
                 crate::word_as(keys),
                 crate::word_as(kind),
                 crate::word_as(count),
                 crate::word_as(index),
                 crate::word_as(size)
-            )
+            ); words result, time, keys, kind, count, index, size
         );
     });
     result

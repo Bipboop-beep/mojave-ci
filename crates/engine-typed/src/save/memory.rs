@@ -54,9 +54,9 @@ pub fn memory_level_manager_free_released_objects(e: &mut Engine, face_gen: u8) 
     e.call(MODEL_LOADER_FREE, &args![loader, 1u32]);
     let tes = e.mem.u32(TES);
     typed_call!(
-        crate::cell_refs::FAMILY,
+        crate::game_update::FAMILY,
         0x0045_2490,
-        crate::cell_refs::tes::tes_clean_up_unused_textures(e, crate::word_as(tes), 0u8)
+        crate::game_update::tes_cells::clean_up_unused_textures(e, crate::word_as(tes), 0u8)
     );
 }
 

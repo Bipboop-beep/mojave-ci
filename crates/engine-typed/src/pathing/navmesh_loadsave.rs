@@ -1218,7 +1218,7 @@ pub fn set_listed(e: &mut Engine, this: Ptr<NavMesh>, value: u8) {
     typed_call!(
         crate::forms::FAMILY,
         0x0048_4730,
-        crate::forms::tesform::set_listed_flag(e, mesh, value != 0)
+        crate::forms::tesform::set_listed_flag(e, mesh, value)
     );
     if value != 0 {
         let cell = word(e, mesh + MESH_PARENT_CELL);

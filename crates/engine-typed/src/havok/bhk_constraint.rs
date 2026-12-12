@@ -129,7 +129,13 @@ pub(super) fn allocate_havok(e: &mut Engine, size: u32) -> u32 {
 /// A transfer through a stream's reader or writer object: the cdecl function pointer in the
 /// object's `slot` (`+8` reads, `+0xC` writes) is called as `(object, buffer, size, &size, 1)`,
 /// and its result is added to the object's byte count at `+4`.
-pub(super) fn stream_transfer(e: &mut Engine, object: u32, slot: u32, buffer: u32, size: u32) {
+pub(super) fn stream_transfer(
+    e: &mut Engine,
+    object: u32,
+    slot: u32,
+    buffer: u32,
+    size: u32,
+) -> u32 {
     let function = e.mem.u32(object + slot);
     let done = e.with_stack(4, |e, size_word| {
         e.mem.set_u32(size_word.addr(), size);
@@ -138,6 +144,7 @@ pub(super) fn stream_transfer(e: &mut Engine, object: u32, slot: u32, buffer: u3
     });
     let count = e.mem.u32(object + 4);
     e.mem.set_u32(object + 4, count.wrapping_add(done));
+    done
 }
 
 /// The Cinfo of a constraint: slot `0xB4` of the constraint answers a pointer 4 bytes into it,
@@ -706,7 +713,11 @@ pub fn hk_constraint_cinfo_clone_data(
 }
 
 // Typed from 00c8a230
-pub fn hk_constraint_cinfo_load_binary(e: &mut Engine, this: Ptr<HkConstraintCinfo>, stream: u32) {
+pub fn hk_constraint_cinfo_load_binary(
+    e: &mut Engine,
+    this: Ptr<HkConstraintCinfo>,
+    stream: u32,
+) -> u32 {
     e.call(STREAM_READ_LINK_IDS, &args![stream]);
     e.vcall(this.addr(), 0x10, &args![]);
     let reader = e.mem.u32(stream + 0x24c);
@@ -716,11 +727,15 @@ pub fn hk_constraint_cinfo_load_binary(e: &mut Engine, this: Ptr<HkConstraintCin
         8,
         this.addr() + HkConstraintCinfo::ePriority.off,
         4,
-    );
+    )
 }
 
 // Typed from 00c8a280
-pub fn hk_constraint_cinfo_save_binary(e: &mut Engine, this: Ptr<HkConstraintCinfo>, stream: u32) {
+pub fn hk_constraint_cinfo_save_binary(
+    e: &mut Engine,
+    this: Ptr<HkConstraintCinfo>,
+    stream: u32,
+) -> u32 {
     let writer = e.mem.u32(stream + 0x250);
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), 2);
@@ -745,7 +760,7 @@ pub fn hk_constraint_cinfo_save_binary(e: &mut Engine, this: Ptr<HkConstraintCin
         0xc,
         this.addr() + HkConstraintCinfo::ePriority.off,
         4,
-    );
+    )
 }
 
 // Typed from 00c8a330

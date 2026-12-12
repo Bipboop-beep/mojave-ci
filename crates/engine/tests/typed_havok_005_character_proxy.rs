@@ -41,8 +41,6 @@ mod character_proxy {
     const SERIALIZABLE_CLONE_UNLOCK: u32 = 0x00c8_7700;
     const SERIALIZABLE_GET_VIEWER_STRINGS: u32 = 0x00c8_78c0;
     const REF_OBJECT_LINK: u32 = 0x00c8_7c90;
-    const REF_OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
-    const POINT_COLLECTOR_CONSTRUCT: u32 = 0x00cd_3410;
     const STREAM_BEFORE_LOAD: u32 = 0x00a6_45b0;
     const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
     const NI_OBJECT_REGISTER_STREAMABLES: u32 = 0x00a8_1fe0;
@@ -59,8 +57,6 @@ mod character_proxy {
     const COPY_INFO_TO_PROXY: u32 = 0x00ca_c9a0;
     const PROXY_RTTI: u32 = 0x0126_8344;
     const DEFAULT_VECTOR: u32 = 0x0126_7e30;
-    const POSITION_NAME: u32 = 0x010c_8400;
-    const VELOCITY_NAME: u32 = 0x010c_83fc;
     const HAVOK_ERROR_OBJECT: u32 = 0x0126_8360;
     const COUNT_CHARACTER_PROXY: u32 = 0x0126_8340;
     const ZERO: u32 = 0x0101_1d78;
@@ -306,6 +302,7 @@ mod character_proxy {
             0x00ca_c250,
             cp::bhk_character_proxy_create_clone(Ptr<cp::BhkCharacterProxy>, u32) -> u32
         ))
+        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Of(&[0u32, 1])])
         .goes_by_address(&[0x00c6_ce80])
         .setup(|e, c| {
@@ -492,6 +489,7 @@ mod character_proxy {
             cp::bhk_character_proxy_get_viewer_strings(Ptr<cp::BhkCharacterProxy>, u32)
         ))
         .family(&engine_typed::havok::HAVOK)
+        .goes_by_address(&[0x0045_8620, 0x0096_ae90])
         .inputs(&[Input::Of(&[0u32, 1])])
         .setup(|e, c| {
             let thread = e.tls();

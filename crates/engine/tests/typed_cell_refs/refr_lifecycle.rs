@@ -556,6 +556,7 @@ fn restart_sequence() {
         refr_lifecycle::restart_sequence(u32, u32, u32, f32) -> bool
     ))
     .lifecycle_case()
+    .goes_by_address(&[0x0048_fef0])
     .inputs(&[
         Input::Of(SEEDS),
         Input::Of(MANAGERS),
@@ -583,6 +584,7 @@ fn save_controller_manager() {
         refr_lifecycle::save_controller_manager(u32, u32, f32)
     ))
     .save_load()
+    .goes_by_address(&[0x0086_5e70, 0x0086_5f20, 0x0086_5ff0])
     .run()
     .assert_same();
 }
@@ -594,6 +596,7 @@ fn load_controller_manager() {
         refr_lifecycle::load_controller_manager(u32, u32, f32)
     ))
     .save_load()
+    .goes_by_address(&[0x0048_fef0, 0x0086_49a0, 0x0086_4a60])
     .run()
     .assert_same();
 }
@@ -723,6 +726,7 @@ fn is_reference_kind() {
 fn set_delete() {
     Diff::new(entry!(0x0056_4930, refr_lifecycle::set_delete(u32, u8)))
         .with_byte()
+        .goes_by_address(&[0x0084_a7c0])
         .run()
         .assert_same();
 }

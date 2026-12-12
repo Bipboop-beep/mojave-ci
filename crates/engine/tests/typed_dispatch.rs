@@ -1640,6 +1640,7 @@ fn in_frustum() {
         scene::in_frustum(Ptr<_>, Ptr<_>) -> bool
     ))
     .common(0x004b_5ff0)
+    .goes_by_address(&[0x0045_c620])
     .inputs(&inputs(&[&FRUSTUM, &[Input::Flag]]))
     .setup(|e, case| {
         stand_ins(e);
@@ -1661,6 +1662,7 @@ fn bound_in_frustum() {
         scene::bound_in_frustum(Ptr<_>, Ptr<_>) -> bool
     ))
     .common(0x004b_5fc0)
+    .goes_by_address(&[0x0045_c620])
     .inputs(&inputs(&[&FRUSTUM, &[Input::Flag]]))
     .setup(|e, case| {
         stand_ins(e);
@@ -4799,6 +4801,7 @@ fn master_destructors() {
         engine_typed::scene::master::destruct(Ptr<_>)
     ))
     .master(0x00c5_db90)
+    .goes_by_address(&[0x004b_0220])
     .inputs(&CHILDREN[..1])
     .setup(move |e, case| vec![world(e, case)])
     .run()
@@ -4808,6 +4811,7 @@ fn master_destructors() {
         engine_typed::scene::master::delete(Ptr<_>, u32) -> Ptr<_>
     ))
     .master(0x00c5_eb20)
+    .goes_by_address(&[0x004b_0220])
     .inputs(&[CHILDREN[0], Input::Of(&[0, 1, 3])])
     .setup(move |e, case| vec![world(e, case), case.word(1)])
     .goes_by_address(&[0x00aa_1460])
@@ -4833,6 +4837,7 @@ fn misc_018_array_adds() {
         misc_018::fn_008693c0(Ptr<_>, u32) -> u32
     ))
     .family(&dispatch::DISPATCH)
+    .goes_by_address(&[0x0086_9640])
     .inputs(&[Input::Word, Input::Word])
     .max_cases(16)
     .setup(add(0x0086_9640))
@@ -4843,6 +4848,7 @@ fn misc_018_array_adds() {
         misc_018::fn_008693f0(Ptr<_>, u32) -> u32
     ))
     .family(&dispatch::DISPATCH)
+    .goes_by_address(&[0x0086_9680])
     .inputs(&[Input::Word, Input::Word])
     .max_cases(16)
     .setup(add(0x0086_9680))
@@ -4885,6 +4891,7 @@ fn misc_018_calendar() {
     Diff::new(entry!(0x0086_7e30, misc_018::fn_00867e30(Ptr<_>) -> u32))
         .family(&dispatch::DISPATCH)
         .other_threads()
+        .goes_by_address(&[0x0040_6cc0])
         .inputs(inputs)
         .max_cases(16)
         .setup(world)
@@ -4907,6 +4914,7 @@ fn misc_018_calendar() {
         .assert_same();
     Diff::new(entry!(0x0086_7f10, misc_018::fn_00867f10(Ptr<_>) -> u32))
         .family(&dispatch::DISPATCH)
+        .goes_by_address(&[0x0040_3df0])
         .inputs(inputs)
         .max_cases(16)
         .setup(world)
@@ -4922,6 +4930,7 @@ fn misc_018_set_at_grow() {
         misc_018::ni_t_array_set_at_grow(Ptr<_>, u32, u32) -> u32
     ))
     .family(&dispatch::DISPATCH)
+    .goes_by_address(&[0x0096_ae90])
     .inputs(&[Input::Word, Input::Word])
     .max_cases(16)
     .setup(|e, case| {
@@ -5069,6 +5078,7 @@ fn misc_018_get_viewer_strings() {
         misc_018::game_setting_collection_get_viewer_strings(Ptr<_>, u32) -> u32
     ))
     .family(&dispatch::DISPATCH)
+    .goes_by_address(&[0x0096_a610])
     .inputs(&[Input::Word])
     .max_cases(8)
     .setup(|e, _| {
@@ -5135,6 +5145,7 @@ fn misc_018_scene_graph() {
         misc_018::scene_graph_scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
     .family(&dispatch::DISPATCH)
+    .goes_by_address(&[0x00aa_1460])
     .inputs(&[Input::Word, Input::Word])
     .max_cases(16)
     .setup(|e, c| {
@@ -5211,6 +5222,7 @@ fn misc_018_seen_bits() {
         misc_018::seen_data_scalar_deleting_destructor(Ptr, u32) -> Ptr<_>
     ))
     .family(&dispatch::DISPATCH)
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Word])
     .max_cases(8)
     .setup(|e, c| {
@@ -5271,6 +5283,7 @@ fn misc_018_seen_geometry() {
     Diff::new(entry!(0x0087_9ad0, misc_018::fn_00879ad0(Ptr, u32, u32) -> bool))
         .family(&dispatch::DISPATCH)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0043_9ef0, 0x0043_d4d0, 0x0045_7990, 0x0063_c8a0])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .max_cases(16)
         .setup(|e, c| {
@@ -5301,6 +5314,7 @@ fn misc_018_seen_geometry() {
 fn misc_018_seen_snapping() {
     Diff::new(entry!(0x0087_9ca0, misc_018::fn_00879ca0(u32)))
         .family(&dispatch::DISPATCH)
+        .goes_by_address(&[0x0040_6d90, 0x00ec_62c0])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .max_cases(16)
         .setup(|e, c| {
@@ -5318,6 +5332,7 @@ fn misc_018_seen_snapping() {
         misc_018::fn_00879da0(u32, u8, u32, u32)
     ))
     .family(&dispatch::DISPATCH)
+    .goes_by_address(&[0x0040_6d90, 0x00ec_62c0])
     .inputs(&[Input::Flag])
     .max_cases(4)
     .setup(|e, c| {
@@ -5352,6 +5367,7 @@ fn misc_018_seen_draw() {
     ))
     .family(&dispatch::DISPATCH)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0041_4430, 0x0063_c8a0])
     .inputs(&[Input::Word, Input::Flag])
     .max_cases(8)
     .setup(|e, c| {
@@ -5402,6 +5418,7 @@ fn misc_018_int_seen_sections() {
     ))
     .family(&dispatch::DISPATCH)
     .family(&main_unit::MAIN)
+    .goes_by_address(&[0x0040_3d30])
     .inputs(&[Input::Word, Input::Word])
     .max_cases(8)
     .setup(|e, c| {
@@ -5416,6 +5433,7 @@ fn misc_018_int_seen_sections() {
         misc_018::int_seen_data_scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
     .family(&dispatch::DISPATCH)
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Flag])
     .max_cases(8)
     .setup(|e, c| {
@@ -5452,6 +5470,7 @@ fn misc_018_int_seen_sections() {
     ))
     .family(&dispatch::DISPATCH)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0041_4430])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         e.map(0x011a_3000, 0x1000);

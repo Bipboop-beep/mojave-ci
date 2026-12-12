@@ -426,10 +426,27 @@ pub fn fn_00702330(e: &mut Engine) {
 /// `Interface::IsInMenuMode` (Xbox PDB): the manager is ready and its menu
 /// mode is not 1.
 pub fn interface_is_in_menu_mode(e: &mut Engine) -> bool {
-    match ready_manager(e) {
-        Some(manager) => typed_call!(super::FAMILY, 0x0070_23a0, fn_007023a0(e, manager)),
-        None => false,
+    fn current(e: &mut Engine) -> u32 {
+        typed_call!(
+            crate::game_update::FAMILY,
+            0x004b_7210,
+            crate::game_update::readers::platform_swap_word(e)
+        )
     }
+    if current(e) == 0 {
+        return false;
+    }
+    let manager = current(e);
+    if typed_call!(
+        crate::ai::FAMILY,
+        0x0093_73f0,
+        crate::ai::movement::byte_at_0(e, engine_core::Ptr::new(manager))
+    ) == 0
+    {
+        return false;
+    }
+    let manager = current(e);
+    typed_call!(super::FAMILY, 0x0070_23a0, fn_007023a0(e, manager))
 }
 
 // Typed from 007023a0

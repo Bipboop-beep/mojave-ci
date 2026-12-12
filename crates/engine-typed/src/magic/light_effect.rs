@@ -27,11 +27,8 @@ const LIGHT_EFFECT_VTABLE: u32 = 0x0107_a2cc;
 const TYPE_ACTIVE_EFFECT: u32 = 0x011a_0d1c;
 const TYPE_LIGHT_EFFECT: u32 = 0x011a_116c;
 /// `TESObjectREFR::KillLight` (`00572a50`, `thiscall`, `RET 4`).
-const KILL_LIGHT: u32 = 0x0057_2a50;
 /// `TESObjectREFR::GetSpellEffectLight` (`00572750`, `thiscall`) and the setter
 /// `00572770` (`thiscall`, `RET 4`).
-const GET_SPELL_EFFECT_LIGHT: u32 = 0x0057_2750;
-const SET_SPELL_EFFECT_LIGHT: u32 = 0x0057_2770;
 /// The number of light effects with a light (`011dc304`).
 const LIGHT_COUNT: u32 = 0x011d_c304;
 /// The setting whose integer value is the most light effects allowed (`011d1d18`, read
@@ -278,7 +275,12 @@ pub fn light_effect_attach_light(e: &mut Engine, this: Ptr) {
     if light(e, this) != 0 || actor == 0 {
         return;
     }
-    if e.call(GET_SPELL_EFFECT_LIGHT, &args![actor]).u32() != 0 {
+    if typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_2750,
+        crate::refr_3d::queries::tes_object_refr_get_spell_effect_light(e, crate::word_as(actor))
+    ) != 0
+    {
         return;
     }
     let max_lights = typed_call!(
@@ -456,7 +458,11 @@ pub fn light_effect_attach_light(e: &mut Engine, this: Ptr) {
             e.vcall(node, 0xdc, &args![current, 1u32]);
         }
         let current = light(e, this);
-        e.call(SET_SPELL_EFFECT_LIGHT, &args![actor, current]);
+        typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_2770,
+            crate::refr_3d::queries::fn_00572770(e, crate::word_as(actor), crate::word_as(current))
+        );
         let count = e.mem.u32(LIGHT_COUNT).wrapping_add(1);
         e.mem.set_u32(LIGHT_COUNT, count);
         typed_call!(
@@ -511,7 +517,11 @@ pub fn light_effect_detach_light(e: &mut Engine, this: Ptr) {
         e.vcall(parent, 0xe8, &args![current]);
     }
     if actor != 0 {
-        e.call(KILL_LIGHT, &args![actor, 1u32]);
+        typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_2a50,
+            crate::refr_3d::queries::tes_object_refr_kill_light(e, crate::word_as(actor), 1u8)
+        );
     }
     typed_call!(
         crate::scene::FAMILY,

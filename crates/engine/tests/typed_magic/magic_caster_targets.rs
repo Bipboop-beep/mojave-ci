@@ -88,17 +88,14 @@ const FLOAT_MAX: u32 = 0x0101_6970;
 const PLAYER: u32 = 0x011d_ea3c;
 const EFFECT_ITEM_GET_AREA: u32 = 0x0040_4420;
 const FTOL: u32 = 0x00ec_62c0;
-const GET_TARGET_AS_ACTOR: u32 = 0x0082_2b40;
 const DISTANCE_TO_POINT: u32 = 0x0057_2380;
 const ACTOR_EXCLUDED: u32 = 0x008a_ce90;
-const GET_ASSOCIATED_SKILL: u32 = 0x0040_65e0;
 const GET_SCALE: u32 = 0x0056_7400;
 const ACTOR_REACHES: u32 = 0x009a_6ae0;
 const DISTANCE_BETWEEN_FACING_ACTORS: u32 = 0x009a_64d0;
 const HIGH_ACTORS: u32 = 0x0071_7e50;
 const ACTOR_COUNT: u32 = 0x005b_e5c0;
 const ACTOR_AT: u32 = 0x0096_8670;
-const PROCESS_LISTS: u32 = 0x011e_0e80;
 const LIST_ADD: u32 = 0x005a_e3d0;
 const SPELL_HAS_FLAG: u32 = 0x0040_e210;
 const LOCAL_LIST_CONSTRUCT: u32 = 0x0096_a2d0;
@@ -156,16 +153,21 @@ fn find_targets_in_area_walks_the_reference_list() {
                 (0x1f4, 0x0300_01f4),
             ],
         );
-        let target = object(e, &[(0, 0x0300_0000)]);
+        let target = if actor == 0 {
+            let target = object(e, &[(0, 0x0300_0000), (0xc, 0x0300_000c)]);
+            e.register(0x0300_000c, |_, _| ret(0));
+            target
+        } else {
+            let target = super::actor_target(e, actor);
+            e.mem.set_u32(e.mem.u32(target), 0x0300_0000);
+            target
+        };
         e.register_double(0x0300_0000, |_, _| ret(1));
         e.register_double(0x0300_019c, move |_, _| {
             ret(if w & 2 != 0 { target } else { 0 })
         });
         e.register_double(0x0300_01d0, |_, _| ret(1));
         e.register_double(0x0300_01f4, |e, _| ret(e.mem.alloc(0xc)));
-        e.register_double(GET_TARGET_AS_ACTOR, move |_, _| {
-            ret(if w & 0x40 != 0 { actor } else { 0 })
-        });
         e.register_double(DISTANCE_TO_POINT, move |_, _| Ret {
             st0: if w & 0x20 != 0 { 100.0 } else { 1.0 },
             ..Ret::default()
@@ -178,7 +180,7 @@ fn find_targets_in_area_walks_the_reference_list() {
         e.register_double(0x0300_0018, move |_, _| {
             ret(if w & 0x10 != 0 { 5 } else { 0 })
         });
-        let actor_object = object(e, &[(0x480, 0x0300_0480)]);
+        let _actor_object = object(e, &[(0x480, 0x0300_0480)]);
         e.register_double(0x0300_0480, ok);
         // The list: one node with a reference, then an empty node.
         let node = e.mem.alloc(8);
@@ -214,6 +216,7 @@ fn get_touch_target_takes_the_nearest_candidate() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0056_7400, 0x005b_e5c0, 0x009a_6ae0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         let w = case.word(0);
@@ -287,6 +290,13 @@ fn the_area_collection_adds_the_player() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_3e20,
+        0x0057_2380,
+        0x005b_e5c0,
+        0x008a_ce90,
+        0x00ec_43fb,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let w = case.word(0);
@@ -333,6 +343,14 @@ fn find_targets_applies_the_spell() {
     ))
     .goes_by_address(&[0x0081_8af0, 0x0081_5410])
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_5f30,
+        0x0040_5fe0,
+        0x0046_ffb0,
+        0x0047_0470,
+        0x0096_a2d0,
+        0x00ec_43fb,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
         let w = case.word(0);
@@ -404,6 +422,13 @@ fn find_targets_ov2_walks_a_projectile() {
     ))
     .goes_by_address(&[0x0081_8ce0, 0x0081_7940, 0x0081_6f10, 0x0081_5410])
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_86a0,
+        0x0046_ffb0,
+        0x0047_0470,
+        0x0080_4bc0,
+        0x0096_a2d0,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let w = case.word(0);

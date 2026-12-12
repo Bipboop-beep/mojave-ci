@@ -8,7 +8,7 @@
 //! the exe makes about ten calls by address of its own besides the work it hands on (the model
 //! loader's queue, the 3D's attach): the game loader's flag (`0042ce10`), the reference's extra
 //! data list (`005d43c0`, twice), `Script::InitActionList` (`005ac190`), the save object's test
-//! (`0047c850`), the form type (`00401170`) and the base form's flag test (`00452440`), and the
+//! (`0047c850`), the form type (`00401170`), and the
 //! virtual calls the reference's class answers with a constant body (its slots 0x100, 0x224 and the
 //! 3D at 0x1d0).
 //!
@@ -84,7 +84,7 @@ pub mod tes;
 pub mod tes_p2;
 pub mod tesland;
 
-use crate::{dispatch, draw, slot_target};
+use crate::{dispatch, draw, game_update, slot_target};
 use engine_core::ptr::Ptr;
 use engine_core::typed::{leaf, Family, FamilyId, Threads};
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
@@ -185,63 +185,63 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0041_1e40, extra_list::type_92_new(u32) -> u32),
         entry!(0x0041_1e70, extra_list::type_92_delete(u32, u32) -> u32),
         entry!(0x0041_1ea0, extra_list::type_92_drop(u32)),
-        entry!(0x0045_23e0, tes::fn_004523e0(Ptr, u32) -> bool),
-        entry!(0x0045_2420, tes::fn_00452420(Ptr, u32) -> bool),
-        entry!(0x0045_2440, tes::fn_00452440(Ptr) -> bool),
-        entry!(0x0045_2460, tes::fn_00452460(Ptr, u32) -> bool),
-        entry!(0x0045_2480, tes::fn_00452480() -> u8),
-        entry!(0x0045_2490, tes::tes_clean_up_unused_textures(Ptr<tes::TES>, u8)),
-        entry!(0x0045_24f0, tes::fn_004524f0(Ptr<tes::TES>) -> u8),
-        entry!(0x0045_2510, tes::fn_00452510()),
-        entry!(0x0045_2530, tes::fn_00452530()),
-        entry!(0x0045_2540, tes::fn_00452540(Ptr<tes::TES>) -> u8),
+
+
+
+
+
+
+
+
+
+
         entry!(0x0045_2580, tes::tes_update_current_grid_cell(Ptr<tes::TES>, Ptr, u8) -> bool),
-        entry!(0x0045_2df0, tes::fn_00452df0(Ptr, Ptr) -> bool),
-        entry!(0x0045_2e40, tes::fn_00452e40(u8)),
-        entry!(0x0045_2e50, tes::fn_00452e50(Ptr<tes::TES>)),
-        entry!(0x0045_2e70, tes::fn_00452e70(u8) -> f32),
-        entry!(0x0045_2e90, tes::fn_00452e90(Ptr) -> bool),
-        entry!(0x0045_2eb0, tes::tes_cancel_exterior_cell_loads(Ptr<tes::TES>)),
-        entry!(0x0045_2ed0, tes::tes_all_cells_in_grid_loaded(Ptr<tes::TES>) -> bool),
+
+
+
+
+
+
+
         entry!(0x0045_2ff0, tes::tes_grid_array_load(Ptr<tes::TES>)),
-        entry!(0x0045_3500, tes::fn_00453500(Ptr, u8)),
+
         entry!(0x0045_3550, tes::fn_00453550(Ptr<tes::TES>, f32)),
         entry!(0x0045_36e0, tes::fn_004536e0(Ptr) -> f32),
         entry!(0x0045_3700, tes::fn_00453700(Ptr) -> f32),
-        entry!(0x0045_3720, tes::fn_00453720() -> u32),
+
         entry!(0x0045_37c0, tes::tes_update_cell_main_thread(Ptr<tes::TES>)),
-        entry!(0x0045_3a80, tes::fn_00453a80(Ptr<tes::TES>) -> bool),
+
         entry!(0x0045_3dc0, tes::fn_00453dc0(Ptr<tes::TES>, Ptr, Ptr)),
-        entry!(0x0045_4380, tes::fn_00454380(Ptr, u8)),
-        entry!(0x0045_43a0, tes::fn_004543a0(Ptr) -> u32),
-        entry!(0x0045_4400, tes::fn_00454400(Ptr) -> u32),
-        entry!(0x0045_4420, tes::fn_00454420(Ptr<tes::TES>, i32) -> u32),
-        entry!(0x0045_4440, tes::fn_00454440(u8)),
+
+
+
+
+
         entry!(0x0045_4450, tes::fn_00454450(Ptr<tes::TES>, Ptr)),
         entry!(0x0045_4ae0, tes::fn_00454ae0() -> u8),
         entry!(0x0045_4af0, tes::fn_00454af0(u32) -> u8),
-        entry!(0x0045_4b10, tes::fn_00454b10(Ptr) -> bool),
+
         entry!(0x0045_4b48, tes::fn_00454b48()),
-        entry!(0x0045_4b50, tes::fn_00454b50(Ptr) -> u32),
-        entry!(0x0045_4b70, tes::fn_00454b70(Ptr) -> bool),
-        entry!(0x0045_4b90, tes::tes_add_to_buffer(Ptr<tes::TES>, Ptr)),
-        entry!(0x0045_4bd0, tes::fn_00454bd0(Ptr<tes::TES>, Ptr) -> bool),
-        entry!(0x0045_4c20, tes::fn_00454c20(Ptr<tes::TES>, Ptr)),
-        entry!(0x0045_4d50, tes::fn_00454d50(Ptr<tes::TES>, u8) -> i32),
-        entry!(0x0045_4e20, tes::fn_00454e20(Ptr<tes::TES>, Ptr) -> bool),
-        entry!(0x0045_4e70, tes::fn_00454e70(Ptr<tes::TES>, Ptr)),
-        entry!(0x0045_4fc0, tes::tes_sort_exterior_buffer(Ptr<tes::TES>)),
-        entry!(0x0045_5130, tes::fn_00455130(Ptr<tes::TES>, Ptr)),
-        entry!(0x0045_5200, tes::fn_00455200(Ptr<tes::TES>, u8, Ptr) -> i32),
-        entry!(0x0045_5330, tes::fn_00455330(Ptr<tes::TES>, Ptr)),
-        entry!(0x0045_5400, tes::fn_00455400(Ptr<tes::TES>, Ptr)),
-        entry!(0x0045_5490, tes::fn_00455490(Ptr<tes::TES>)),
-        entry!(0x0045_5600, tes::fn_00455600(Ptr) -> u32),
-        entry!(0x0045_5620, tes::fn_00455620(Ptr) -> bool),
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
         entry!(0x0045_56d0, tes::tes_test_all_cells(Ptr<tes::TES>, i32)),
         entry!(0x0045_6670, tes::tes_get_face_count(Ptr<tes::TES>, Ptr, u8) -> i32),
-        entry!(0x0045_67b0, tes::fn_004567b0(Ptr) -> u16),
-        entry!(0x0045_67e0, tes::fn_004567e0(Ptr) -> u16),
+
+
         entry!(0x0045_6800, tes::tes_remove_texture_image(Ptr<tes::TES>, Ptr, u32) -> bool),
         entry!(0x0045_68c0, tes::tes_create_texture_image(Ptr<tes::TES>, Ptr, Ptr, u8, u8)),
         entry!(0x0045_7070, tes::tes_get_current_cell(Ptr<tes::TES>) -> u32),
@@ -452,9 +452,8 @@ fn funcs() -> Vec<(u32, AbiFn)> {
 const CELL_LOAD_3D: u32 = 0x0054_5cf0;
 /// The cell's scripts' run (`(cell, 0, 0)`).
 const CELL_RUN_SCRIPTS: u32 = 0x0054_c740;
-/// The `TES` object (a global) and its test of the cell (`(tes, cell)`).
+/// The global `TES` pointer.
 const TES_POINTER: u32 = 0x011d_ea10;
-const TES_CELL_TEST: u32 = 0x0045_3490;
 /// The three-float vector constructor and the call that sets the cell 3D's translation from it.
 const VECTOR3_CONSTRUCT: u32 = 0x0043_d410;
 const NODE_SET_LOCAL_TRANSLATE: u32 = 0x00a5_9c60;
@@ -500,8 +499,6 @@ const CELL_ATTACH_REFERENCE_3D: u32 = 0x0054_8880;
 /// The base form type whose flag `0x40000000` (the word at +0x48, `00452440` through `00452460` and
 /// `00624700`) keeps its reference's 3D from being attached here.
 const FORM_TYPE_23: u8 = 0x23;
-const FORM_FLAGS_48: u32 = 0x48;
-const FORM_FLAG_NO_ATTACH: u32 = 0x4000_0000;
 /// The step for a cell loaded with the flag set, and the cell's state (`cCellState = 6`).
 const CELL_AFTER_ATTACH: u32 = 0x0055_35f0;
 const CELL_SET_STATE: u32 = 0x0045_12a0;
@@ -608,7 +605,12 @@ pub fn references_after_load(e: &mut Engine, this: u32, flag: u8) {
         cell_file::restore_leveled_bases(e, this, u32::from(scripts))
     );
     let tes = e.global::<u32>(TES_POINTER);
-    if e.call(TES_CELL_TEST, &args![tes, this]).bool() {
+    if typed_call!(
+        game_update::FAMILY,
+        0x0045_3490,
+        game_update::tes_buffers::contains(e, tes, this)
+    ) != 0
+    {
         if node_3d != 0 {
             e.with_stack(12, |e, vector| {
                 e.call(VECTOR3_CONSTRUCT, &args![vector, 0.0f32, 0u32, 0u32]);
@@ -711,7 +713,7 @@ fn bring_up(e: &mut Engine, cell: u32, item: u32, priority: u32) {
         let base = base_form(e, item);
         if e.mem.u8(base.wrapping_add(4)) == FORM_TYPE_23 {
             let base = base_form(e, item);
-            if e.mem.u32(base.wrapping_add(FORM_FLAGS_48)) & FORM_FLAG_NO_ATTACH != 0 {
+            if base_is_cell_water(e, base) {
                 attach = false;
             }
         }
@@ -757,4 +759,12 @@ pub fn kind_3d_to_40_or_69(e: &mut Engine, this: u32) -> bool {
 /// classes (`Actor`, `Character`, `Creature`, `PlayerCharacter`), among others.
 pub fn answers_true(_e: &mut Engine, _this: u32) -> bool {
     true
+}
+
+fn base_is_cell_water(e: &mut Engine, base: u32) -> bool {
+    typed_call!(
+        game_update::FAMILY,
+        0x0045_2440,
+        game_update::tes_cells::is_cell_water(e, base)
+    )
 }

@@ -109,9 +109,9 @@ fn constructor_sets_the_vtable() {
 fn copy_builds_a_chameleon_effect() {
     Diff::new(entry!(0x0080_ad20, effect::chameleon_effect_copy(Ptr) -> u32))
         .family(&magic::MAGIC)
+        .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
-            rig(e, 50.0, 1);
             let this = make_effect(e);
             e.mem.set_u32(this + 8, 0x08);
             e.mem.set_u32(this + 0xc, 0x0c);
@@ -129,6 +129,7 @@ fn copy_builds_a_chameleon_effect() {
 #[test]
 fn start_fades_by_the_clamped_value() {
     Diff::new(entry!(0x0080_add0, effect::chameleon_effect_start(Ptr)))
+        .goes_by_address(&[0x0040_ebd0, 0x0082_2b40, 0x008c_4640])
         .inputs(&[Input::F64, Input::Flag])
         .max_cases(64)
         .float_sweep(16)
@@ -143,6 +144,7 @@ fn start_fades_by_the_clamped_value() {
 #[test]
 fn finish_restores_the_alpha() {
     Diff::new(entry!(0x0080_aef0, effect::chameleon_effect_finish(Ptr)))
+        .goes_by_address(&[0x0040_ebd0, 0x0082_2b40, 0x008c_4640])
         .inputs(&[Input::F64, Input::Flag])
         .max_cases(64)
         .float_sweep(16)
@@ -161,6 +163,7 @@ fn fn_0080b040_allocates_and_constructs() {
         effect::fn_0080b040(u32, u32, u32) -> u32
     ))
     .family(&magic::MAGIC)
+    .goes_by_address(&[0x0040_1000])
     .inputs(&[Input::Word, Input::Word, Input::Word, Input::Flag])
     .max_cases(32)
     .setup(|e, case| {
@@ -180,6 +183,7 @@ fn finish_init_load_game_fades_the_actor() {
         0x0080_b0c0,
         effect::chameleon_effect_finish_init_load_game(Ptr, u32)
     ))
+    .goes_by_address(&[0x0040_ebd0, 0x008c_4640])
     .inputs(&[Input::F64, Input::Flag])
     .max_cases(64)
     .float_sweep(16)
@@ -197,6 +201,7 @@ fn revert_clears_the_alpha() {
         0x0080_b1b0,
         effect::chameleon_effect_revert(Ptr, u32)
     ))
+    .goes_by_address(&[0x0045_34f0, 0x008c_4640])
     .inputs(&[Input::F64, Input::Flag])
     .max_cases(64)
     .float_sweep(16)
@@ -214,6 +219,7 @@ fn finish_load_game_fades_only_an_active_effect() {
         0x0080_b200,
         effect::chameleon_effect_finish_load_game(Ptr, u32)
     ))
+    .goes_by_address(&[0x0040_ebd0, 0x0080_67b0, 0x008c_4640])
     .inputs(&[Input::F64, Input::Flag, Input::Flag])
     .max_cases(64)
     .float_sweep(16)
@@ -235,6 +241,7 @@ fn revert_ov2_clears_the_alpha() {
         0x0080_b310,
         effect::chameleon_effect_revert_ov2(Ptr, u32)
     ))
+    .goes_by_address(&[0x0045_34f0, 0x008c_4640])
     .inputs(&[Input::F64, Input::Flag])
     .max_cases(64)
     .float_sweep(16)

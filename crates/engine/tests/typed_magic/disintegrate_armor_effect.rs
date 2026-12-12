@@ -34,6 +34,7 @@ fn deleting_destructor_deletes_and_frees() {
             u32,
         ) -> u32
     ))
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(&[0, 1]), Input::Flag])
     .family(&magic::MAGIC)
     .setup(|e, case| {
@@ -75,6 +76,7 @@ fn copy_constructs_and_copies_through_active_effect() {
         effect::disintegrate_armor_effect_copy(Ptr<DisintegrateArmorEffect>) -> u32
     ))
     .goes_by_address(&[0x0080_4090])
+    .goes_by_address(&[0x0040_1000])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = e.mem.alloc(0x4c);
@@ -98,13 +100,16 @@ fn start_damages_a_worn_armor_and_reports_it() {
         0x0080_d340,
         effect::disintegrate_armor_effect_start(Ptr<DisintegrateArmorEffect>)
     ))
-    .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::F64])
+    .family(&engine_typed::animation::ANIMATION)
+    .goes_by_address(&[0x0082_2b40])
+    .control_words(&super::ROUNDING_BY_THREAD)
+    .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::F32])
     .max_cases(64)
     .setup(|e, case| {
         let has_actor = case.word(0) != 0;
         let has_armor = case.word(1) != 0;
         let reports = case.word(2) != 0;
-        let magnitude = case.f64(3);
+        let magnitude = case.f32(3);
         let vtable = e.mem.alloc(0x400);
         e.mem.set_u32(vtable + 0x3c8, vtable + 0x3c8);
         e.register_double(vtable + 0x3c8, ok);
@@ -117,16 +122,12 @@ fn start_damages_a_worn_armor_and_reports_it() {
         e.register_double(0x0089_d8b0, move |_, _| {
             ret(if has_armor { 0x4800 } else { 0 })
         });
-        e.register_double(0x0049_5460, move |_, _| Ret {
-            st0: magnitude,
-            ..Ret::default()
-        });
         e.register_double(0x005b_6f70, move |_, _| u8::from(reports).into_ret());
         e.register_double(0x004b_e2d0, |_, _| ret(0x6100));
         e.register_double(0x0055_d520, |_, _| ret(0x6200));
         e.register(0x0070_3c00, ok);
         e.register(0x0044_59e0, ok);
-        vec![e.mem.alloc(0x4c)]
+        vec![super::effect_with_magnitude(e, 0x4c, magnitude)]
     })
     .run()
     .assert_same();

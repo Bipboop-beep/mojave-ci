@@ -302,7 +302,7 @@ fn stand_ins(e: &mut Engine) {
         0x0068_a830 => tag::SOUND, 0x0051_1840 => 99, 0x0045_3a70 => 100,
         0x00ad_7480 => tag::HANDLE, 0x0041_8900 => 102, 0x0048_3710 => 103, 0x00ad_8b60 => 104,
         0x00ad_8830 => 105, 0x0040_1170 => tag::FORM_TYPE, 0x0051_7670 => tag::PIECES,
-        0x0047_7ba0 => tag::SHAKES, 0x0096_3eb0 => 109, 0x004b_5950 => tag::OWNER_BODY,
+        0x0047_7ba0 => tag::SHAKES, 0x004b_5950 => tag::OWNER_BODY,
         0x0083_7520 => 111, 0x0046_16c0 => tag::SOUND_RECORD, 0x0051_4410 => tag::BYTE,
         0x0070_3350 => tag::TARGET, 0x0062_dee0 => tag::ACTIVATES, 0x00ad_7550 => tag::HANDLE,
         0x00ad_8930 => tag::PLAYING, 0x00ad_73b0 => tag::HANDLE, 0x00ad_8f20 => 138,
@@ -752,6 +752,12 @@ const BY_ADDRESS: &[u32] = &[
     0x00c7_fa90,
     0x00ec_43fb,
     0x00ec_62c0,
+    0x0045_7620,
+    0x0045_7880,
+    0x0045_78c0,
+    0x0045_8620,
+    0x0066_ef20,
+    0x00ad_73b0,
 ];
 
 /// What the AI family's typed bodies do in place: `MobileObject::GetLooking` reads the angle

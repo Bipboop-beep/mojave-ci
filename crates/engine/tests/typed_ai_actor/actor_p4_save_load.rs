@@ -116,6 +116,9 @@ const BY_ADDRESS: &[u32] = &[
     0x0093_44a0,
     0x0095_0a60,
     0x00ec_43fb,
+    0x0049_4710,
+    0x0086_7da0,
+    0x0057_1b50,
 ];
 
 /// What the module reads in place: the save/load game's version (and its blocks test), position
@@ -282,10 +285,13 @@ fn stand_ins(e: &mut Engine) {
         0x011a_3000,
         0x011c_3000,
         0x011d_e000,
+        0x011e_0000,
+        0x011f_6000,
         0x011f_1000,
     ] {
         e.map(page, 0x1000);
     }
+    super::empty_process_array(e);
     e.mem.set_u64(0x0101_2060, 0);
     e.mem.set_u32(FACE_FADE, 0x3f40_0000);
     macro_rules! slots {
@@ -300,7 +306,7 @@ fn stand_ins(e: &mut Engine) {
     answering!(
         0x0055_e730 => MOBILE_SIZE, 0x0055_e940 => NONE, 0x0055_ec40 => NONE,
         0x0055_f240 => NONE, 0x0055_f5f0 => NONE, 0x0055_f780 => NONE, 0x0055_f5b0 => NONE,
-        0x0057_1b50 => NONE, 0x0096_d450 => NONE, 0x0096_d470 => NONE, 0x0096_f400 => NONE,
+        0x0057_1b50 => NONE,
         0x0086_7da0 => NONE, 0x005b_9b00 => NONE, 0x0047_0470 => NONE,
         0x0093_34b0 => PROCESS_LEVEL, 0x0093_7ab0 => MODIFIER_SIZE, 0x0093_78d0 => NONE,
         0x0093_79c0 => NONE, 0x0093_7b30 => NONE, 0x005a_e380 => LIST_COUNT,

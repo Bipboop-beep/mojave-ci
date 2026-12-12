@@ -127,7 +127,6 @@ const DISPLACEMENT: u32 = 0x44;
 /// The limb of an effect that keeps one.
 const LIMB: u32 = 0x4c;
 const ON_UPDATE: u32 = 0x50;
-const DISPELS: u32 = 0x54;
 /// The type descriptor an effect's cast succeeds for.
 const CLASS: u32 = 0x58;
 const MARKED: u32 = 0x8000_0000;
@@ -303,31 +302,6 @@ fn world(e: &mut Engine) {
     e.register(0x0040_1030, |_, _| ret(0));
     // The active effect's update: the seconds kept as elapsed, then done (bit 0), marked for removal
     // (bit 1) or a dispel asked of its target (bit 2).
-    e.register(0x0080_4560, |e, a| {
-        let effect = a[0];
-        e.mem.set_u32(effect + ELAPSED, a[1]);
-        let does = e.mem.u32(effect + ON_UPDATE);
-        if does & 1 != 0 {
-            e.mem.set_u8(effect + DONE, 1);
-        }
-        if does & 2 != 0 {
-            let flags = e.mem.u32(effect + FLAGS);
-            e.mem.set_u32(effect + FLAGS, flags | MARKED);
-        }
-        if does & 4 != 0 {
-            let spell = e.mem.u32(DISPEL_DURING_UPDATE);
-            let target = e.mem.u32(effect + TARGET);
-            e.call(0x0082_4400, &args![target, spell, 0u32, 0u32]);
-        }
-        ret(0)
-    });
-    e.register(0x0080_4210, |e, a| {
-        e.mem.set_u8(a[0] + DONE, 1);
-        let n = e.mem.u32(a[0] + DISPELS);
-        e.mem.set_u32(a[0] + DISPELS, n + 1 + 0x100 * (a[1] & 0xff));
-        ret(0)
-    });
-    e.register(0x0080_43f0, |_, _| ret(0));
     // Two effect items differ when their first words do. The answer is a byte (`AL`): the rest of
     // `EAX` is noise, so a reader of the whole word differs.
     e.register(0x0040_42a0, |e, a| {
@@ -367,7 +341,6 @@ fn world(e: &mut Engine) {
     e.register(0x0040_dfa0, |e, a| {
         ret(BYTE_NOISE | u32::from(e.mem.u32(a[0]) == e.mem.u32(a[1])))
     });
-    e.register(0x0080_4bc0, |_, _| ret(0));
     e.register(0x005e_58f0, |e, a| {
         let bits = e.mem.u32(ENTRY_POINT);
         if bits != 0 {
@@ -659,6 +632,46 @@ fn magic_target_usage_monitor_magnitude() {
     .assert_same();
 }
 
+fn update_world(e: &mut Engine) -> u32 {
+    world(e);
+    let this = actor(e);
+    const UPDATE: u32 = 0x00ff_2134;
+    const START: u32 = 0x00ff_2138;
+    const FINISH: u32 = 0x00ff_213c;
+    e.mem.set_u32(EFFECT_VTABLE + 0xc, UPDATE);
+    e.mem.set_u32(EFFECT_VTABLE + 0x50, START);
+    e.mem.set_u32(EFFECT_VTABLE + 0x58, FINISH);
+    e.register(START, |_, _| ret(0));
+    e.register(FINISH, |_, _| ret(0));
+    e.register(UPDATE, |e, a| {
+        let effect = a[0];
+        let does = e.mem.u32(effect + ON_UPDATE);
+        if does & 1 != 0 {
+            e.mem.set_u8(effect + DONE, 1);
+        }
+        if does & 2 != 0 {
+            let flags = e.mem.u32(effect + FLAGS);
+            e.mem.set_u32(effect + FLAGS, flags | MARKED);
+        }
+        if does & 4 != 0 {
+            let spell = e.mem.u32(DISPEL_DURING_UPDATE);
+            let target = e.mem.u32(effect + TARGET);
+            e.call(0x0082_4400, &args![target, spell, 0u32, 0u32]);
+        }
+        ret(0)
+    });
+    e.register_double(0x0059_bb30, move |_, _| ret(this));
+    e.register(0x0040_3e60, |e, a| {
+        ret(u32::from(e.mem.u32(a[0] + 0x8) & a[1] != 0))
+    });
+    e.register(0x0080_3e80, |e, a| {
+        let flags = e.mem.u32(a[0] + FLAGS);
+        e.mem.set_u32(a[0] + FLAGS, flags | a[1]);
+        ret(0)
+    });
+    this
+}
+
 /// `UpdateTarget`'s walk: one effect's every state (marked already, its spell type, its setting's
 /// flag 2, started, flag 0x80, a displacement spell, what its update does) alone, first, in the middle
 /// or last in the list, beside a null effect and one that is removed as well.
@@ -687,8 +700,7 @@ fn magic_target_update_walk() {
     ])
     .max_cases(800)
     .setup(|e, case| {
-        world(e);
-        let this = actor(e);
+        let this = update_world(e);
         let s = spell(e, 3);
         let its_item = item(e, 1, case.word(3));
         let fx = effect(e, s, its_item);
@@ -734,8 +746,7 @@ fn magic_target_update_gate() {
         Input::F32,
     ])
     .setup(|e, case| {
-        world(e);
-        let this = actor(e);
+        let this = update_world(e);
         e.mem.set_u32(IS_ACTOR, case.word(0));
         e.mem.set_u32(this - 0x94 + 0x68, case.word(1));
         let s = spell(e, 3);
@@ -782,8 +793,7 @@ fn magic_target_update_wear_off() {
     ])
     .max_cases(800)
     .setup(|e, case| {
-        world(e);
-        let this = actor(e);
+        let this = update_world(e);
         let player = match case.word(0) {
             0 => this - 0x94,
             1 => block(e, 0x200, &[ACTOR_VTABLE]),
@@ -1243,6 +1253,7 @@ fn magic_target_remove_effect() {
         target::remove_effect(Ptr<target::MagicTarget>, u32, bool)
     ))
     .target()
+    .goes_by_address(&[0x0087_b890])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4]),
         Input::Of(&[1, 0]),
@@ -1288,6 +1299,7 @@ fn magic_target_remove_effect_reads_its_argument_again() {
         target::remove_effect(Ptr<target::MagicTarget>, u32, bool)
     ))
     .target()
+    .goes_by_address(&[0x0087_b890])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         world(e);
@@ -1371,6 +1383,7 @@ fn magic_target_is_spell_target() {
         target::is_spell_target(Ptr<target::MagicTarget>, u32, bool) -> bool
     ))
     .target()
+    .goes_by_address(&[0x0083_3c20])
     .inputs(&[
         Input::Of(CHOICES_64),
         Input::Of(ENDS),
@@ -1397,6 +1410,7 @@ fn magic_target_is_last_effect() {
         target::is_last_effect(Ptr<target::MagicTarget>, u32, u32) -> bool
     ))
     .target()
+    .goes_by_address(&[0x0083_3c20])
     .inputs(&[
         Input::Of(CHOICES_64),
         Input::Of(ENDS),
@@ -1424,6 +1438,7 @@ fn magic_target_has_archetype() {
         target::has_archetype(Ptr<target::MagicTarget>, u32, bool) -> bool
     ))
     .target()
+    .goes_by_address(&[0x0083_3c20])
     .inputs(&[Input::Of(CHOICES_32), Input::Of(ENDS), Input::Of(&[0, 1])])
     .setup(|e, case| {
         world(e);
@@ -2499,6 +2514,7 @@ fn magic_target_withdrawal_runs() {
         target::withdrawal_runs(Ptr<target::MagicTarget>, u32, bool) -> bool
     ))
     .target()
+    .goes_by_address(&[0x0083_3c20])
     .inputs(&[
         Input::Of(CHOICES_128),
         Input::Of(&[0x50_5555, 0]),

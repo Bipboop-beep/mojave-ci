@@ -241,7 +241,8 @@ pub fn fn_00ccea70(e: &mut Engine) -> Ptr {
     if block == 0 {
         return Ptr::NULL;
     }
-    e.call(0x00cc_e990, &engine_core::args![Ptr::<()>::new(block)]).ptr()
+    e.call(0x00cc_e990, &engine_core::args![Ptr::<()>::new(block)])
+        .ptr()
 }
 
 // Translated from 00cceae0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1123,7 +1124,9 @@ mod tests {
             vec![
                 0x00cceda0,
                 CLONE_LOCK,
+                0x00ccea70,
                 OPERATOR_NEW,
+                0x00cce990,
                 BASE_CONSTRUCT,
                 0x0900_0101,
                 CLONE_UNLOCK

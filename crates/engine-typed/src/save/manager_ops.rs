@@ -2,10 +2,6 @@
 //! removing a save, closing and rotating its file, `SaveGame`, the load with its retry, quick
 //! save and load, the queued saves, the name and version texts, the save folder's list, and the
 //! Xbox copy of saves from the host.
-//!
-//! Each function keeps the translation's body. Its calls of a function of this family go through
-//! `typed_call!`; the rest by address with `e.call`, as the translation has them. Integer and
-//! pointer work only: every function is exact.
 
 use super::manager::copy_string;
 use super::{manager, structs, FAMILY};
@@ -410,18 +406,7 @@ pub fn fn_00850360(e: &mut Engine, this: Ptr, name: Ptr, _unused_1: u32) {
 }
 
 // Typed from 008503b0
-/// `BGSSaveLoadManager::SaveGame` (Xbox PDB): saves the game under `name` (a generated name
-/// when null). Returns whether a save was written.
-///
-/// Autosaves, forced saves and system saves report nothing when they cannot run. A failed save
-/// raises the sad-face notice and leaves the counter alone; a good one rotates the files
-/// (`CloseSaveFile`), trims the history back to its size at the start, adds the entry to the
-/// list, counts a manual save, and remembers the name. `dump_statistics` also writes and opens
-/// the statistics file.
-///
-/// The translation's "cell borders in steps" call (the fix row's `grid_steps_finish`, a helper
-/// of `engine-fallout-cell`, above this crate) has no native call; with the row on, the cells
-/// it left pending come up at the next grid update instead.
+/// The save must finish pending grid work before the manager tests the name.
 pub fn bgssaveloadmanager_save_game(
     e: &mut Engine,
     this: Ptr,
@@ -431,6 +416,7 @@ pub fn bgssaveloadmanager_save_game(
 ) -> bool {
     engine_core::hitch::one(engine_core::hitch::Count::Saves);
     engine_core::draw_thread::save_or_load(e, 0x0085_03b0);
+    crate::cell_refs::tes::grid_steps_finish(e);
     let is_autosave = typed_call!(FAMILY, 0x0085_1a20, manager::fn_00851a20(e, this, name));
     let is_quicksave = typed_call!(FAMILY, 0x0085_1a60, manager::fn_00851a60(e, this, name));
     let is_system_save = typed_call!(FAMILY, 0x0085_1b00, manager::fn_00851b00(e, this, name));

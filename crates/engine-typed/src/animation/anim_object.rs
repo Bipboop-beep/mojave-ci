@@ -1118,6 +1118,11 @@ pub fn set_transform_rotate(e: &mut Engine, this: Ptr, rotate: Ptr) {
         let word = e.mem.u32(rotate.addr() + 4 * i);
         e.mem.set_u32(this.addr() + 0xc + 4 * i, word);
     }
+    typed_call!(
+        FAMILY,
+        0x0049_6470,
+        super::helpers::rotation_invalidate(e, this, 1)
+    );
 }
 
 // Typed from 00496420
@@ -1125,6 +1130,11 @@ pub fn set_transform_rotate(e: &mut Engine, this: Ptr, rotate: Ptr) {
 /// validity store is `004964a0`, which writes only for 0).
 pub fn set_transform_scale(e: &mut Engine, this: Ptr, scale: f32) {
     e.mem.set_f32(this.addr() + 0x1c, scale);
+    typed_call!(
+        FAMILY,
+        0x0049_64a0,
+        super::helpers::scale_invalidate(e, this, 1)
+    );
 }
 
 // ---- Groups: AddGroup, GroupLoaded, PlayGroup, StartGroup ---------------------------------
@@ -2061,12 +2071,12 @@ pub fn clear_group(e: &mut Engine, this: Ptr, slot: i32, blend_time: f32) {
             .i32()
                 != 1
             {
-                clear_slot(e, this, 7, blend_time);
+                typed_call!(FAMILY, 0x0049_6080, clear_group(e, this, 7, blend_time));
                 if e.mem.u8(a + Animation::c_skip_next_blend.off) as i8 == 0 {
-                    clear_slot(e, this, 0, blend_time);
+                    typed_call!(FAMILY, 0x0049_6080, clear_group(e, this, 0, blend_time));
                 }
             }
-            clear_slot(e, this, 1, blend_time);
+            typed_call!(FAMILY, 0x0049_6080, clear_group(e, this, 1, blend_time));
         } else if slot != 0x15 {
             combined = false;
         }
@@ -2079,16 +2089,16 @@ pub fn clear_group(e: &mut Engine, this: Ptr, slot: i32, blend_time: f32) {
             .i32()
                 != 1
             {
-                clear_slot(e, this, 2, blend_time);
+                typed_call!(FAMILY, 0x0049_6080, clear_group(e, this, 2, blend_time));
             }
-            clear_slot(e, this, 3, blend_time);
-            clear_slot(e, this, 5, blend_time);
-            clear_slot(e, this, 6, blend_time);
+            typed_call!(FAMILY, 0x0049_6080, clear_group(e, this, 3, blend_time));
+            typed_call!(FAMILY, 0x0049_6080, clear_group(e, this, 5, blend_time));
+            typed_call!(FAMILY, 0x0049_6080, clear_group(e, this, 6, blend_time));
             final_slot = 4;
         }
     } else {
-        clear_slot(e, this, 5, blend_time);
-        clear_slot(e, this, 6, blend_time);
+        typed_call!(FAMILY, 0x0049_6080, clear_group(e, this, 5, blend_time));
+        typed_call!(FAMILY, 0x0049_6080, clear_group(e, this, 6, blend_time));
         final_slot = 4;
     }
     clear_slot(e, this, final_slot, blend_time);
@@ -2531,7 +2541,7 @@ pub fn reset_interpolator_transform(e: &mut Engine, this: Ptr) {
 
 // Typed from 00496280
 /// Resets the accumulation root of the animation: when `pAccumRoot` is set, zeroes
-/// `AccumRootTranslate` (`004964d0`, outside this batch, done here), gives the root the matrix at
+/// `AccumRootTranslate` (`004964d0`), gives the root the matrix at
 /// `ACCUM_ROOT_SETUP_ARGUMENT` and a zero translation, then goes through the root's controllers
 /// and, for each one that casts to the controller kind whose target casts to the target kind,
 /// runs [`reset_interpolator_transform`] on that target.
@@ -2540,11 +2550,11 @@ pub fn reset_accum_root(e: &mut Engine, this: Ptr) {
     if root == 0 {
         return;
     }
-    let target = this.addr() + Animation::accum_x.off;
-    for i in 0..3u32 {
-        let word = e.mem.u32(ZERO_VECTOR + 4 * i);
-        e.mem.set_u32(target + 4 * i, word);
-    }
+    typed_call!(
+        FAMILY,
+        0x0049_64d0,
+        super::helpers::reset_accum_root_translate(e, this.cast())
+    );
     e.call(ACCUM_ROOT_SETUP, &args![root, ACCUM_ROOT_SETUP_ARGUMENT]);
     typed_call!(
         FAMILY,
@@ -2779,11 +2789,7 @@ pub fn queue_kf_model(e: &mut Engine, this: Ptr, kf: u32) {
 /// descendants has a skin. The virtual function at +0x18 gives the object whose word at +0xbc
 /// `NODE_SKIN` reads; the one at +0xc gives the node whose children are searched.
 pub fn find_skinned_node(e: &mut Engine, node: Ptr) -> bool {
-    walk_skinned(e, node.addr())
-}
-
-/// The recursion of [`find_skinned_node`]: `node` or a descendant has a skin.
-fn walk_skinned(e: &mut Engine, node: u32) -> bool {
+    let node = node.addr();
     if node == 0 {
         return false;
     }
@@ -2807,7 +2813,8 @@ fn walk_skinned(e: &mut Engine, node: u32) -> bool {
                 crate::dispatch::scene::child(e, crate::word_as(children), crate::word_as(index))
             )
             .addr();
-            if child != 0 && walk_skinned(e, child) {
+            if child != 0 && typed_call!(FAMILY, 0x0049_10d0, find_skinned_node(e, Ptr::new(child)))
+            {
                 return true;
             }
             index += 1;

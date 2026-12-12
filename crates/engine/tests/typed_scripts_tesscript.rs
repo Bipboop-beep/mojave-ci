@@ -198,6 +198,7 @@ fn scripts_locals_construct() {
         ) -> Ptr<tesscript::ScriptLocals>
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0040_3d30])
     .inputs(&[])
     .setup(|e, _| {
         let this = e.mem.alloc(0x14);
@@ -231,7 +232,7 @@ fn scripts_locals_destructor() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x005a_8c00, 0x005a_8c90])
+    .goes_by_address(&[0x0040_1030, 0x0047_02f0])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, case| {
         locals_world(e);
@@ -252,6 +253,7 @@ fn scripts_locals_free_lists() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1030, 0x0047_02f0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         locals_world(e);
@@ -266,6 +268,7 @@ fn scripts_locals_free_lists() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1030, 0x0047_02f0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         locals_world(e);
@@ -284,7 +287,7 @@ fn scripts_locals_copy_action_list() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x005a_8c00])
+    .goes_by_address(&[0x0040_1000, 0x0040_1030, 0x0047_02f0, 0x0096_a2d0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         locals_world(e);
@@ -389,12 +392,12 @@ fn scripts_locals_size() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x005a_9480])
+    .goes_by_address(&[0x0048_39c0, 0x004f_d3e0])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         locals_world(e);
         e.mem.set_u32(SAVE_LOAD_GAME, 0x011d_e000);
-        e.mem.set_u32(CONFIG, u32::from(case.word(0)));
+        e.mem.set_u32(CONFIG, case.word(0));
         e.mem.set_u8(CONFIG + 4, case.word(1) as u8);
         e.register(0x0086_2110, |e, _| ret(e.mem.u32(CONFIG)));
         e.register(0x0040_8d60, |_, _| ret(CONFIG + 4));
@@ -472,6 +475,7 @@ fn scripts_numeric_id_words() {
         tesscript::script_put_numeric_id_in_double(u32, u32)
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0040_1460])
     .inputs(&[Input::Of(&[0, 0x1234_5678, 0xffff_ffff])])
     .setup(|e, case| {
         let id = e.mem.alloc(8);
@@ -486,6 +490,7 @@ fn scripts_numeric_id_words() {
     .assert_same();
     Diff::new(entry!(0x005a_cc90, tesscript::fn_005acc90(u32, u32)))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x0040_1460])
         .inputs(&[Input::Of(&[0, 0x8765_4321, 0xffff_ffff])])
         .setup(|e, case| {
             let id = e.mem.alloc(8);
@@ -537,7 +542,7 @@ fn scripts_script_construct() {
         tesscript::script_script(Ptr<tesscript::Script>) -> Ptr<tesscript::Script>
     ))
     .family(&scripts::SCRIPTS)
-    .translation_calls_plainly(&[0x005a_a220])
+    .goes_by_address(&[0x0040_3d30, 0x0048_3370, 0x0096_a2d0])
     .inputs(&[])
     .setup(|e, _| {
         locals_world(e);
@@ -567,6 +572,7 @@ fn scripts_script_fields_init() {
         tesscript::fn_005aa220(Ptr<tesscript::Script>)
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0040_3d30])
     .inputs(&[])
     .setup(|e, _| {
         locals_world(e);
@@ -612,7 +618,7 @@ fn scripts_script_destructor_body() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x005a_a2a0, 0x005a_a2e0, 0x005a_a350, 0x005a_a3f0])
+    .goes_by_address(&[0x0040_1030, 0x0046_ffb0, 0x0048_3630])
     .inputs(&[])
     .setup(|e, _| {
         second_half_world(e);
@@ -634,13 +640,7 @@ fn scripts_script_deleting_destructor() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[
-        0x005a_a1a0,
-        0x005a_a2a0,
-        0x005a_a2e0,
-        0x005a_a350,
-        0x005a_a3f0,
-    ])
+    .goes_by_address(&[0x0040_1030, 0x0046_ffb0, 0x0048_3630])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         second_half_world(e);
@@ -683,7 +683,7 @@ fn scripts_free_reference_list() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x005a_a3f0])
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, case| {
         locals_world(e);
@@ -709,6 +709,7 @@ fn scripts_referenced_object_destructor() {
         tesscript::fn_005aa3f0(Ptr<tesscript::ScriptReferencedObject>, u32) -> Ptr
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         locals_world(e);
@@ -726,7 +727,7 @@ fn scripts_set_compile_data() {
         tesscript::script_set_compile_data(Ptr<tesscript::Script>, u32, u32)
     ))
     .family(&scripts::SCRIPTS)
-    .translation_calls_plainly(&[0x005a_aee0])
+    .goes_by_address(&[0x0040_1020, 0x0040_1030, 0x0040_1460, 0x0040_3d30])
     .inputs(&[Input::Of(&[0, 1, 4])])
     .setup(|e, case| {
         locals_world(e);
@@ -751,6 +752,7 @@ fn scripts_set_compile_data() {
 fn scripts_calloc() {
     Diff::new(entry!(0x005a_aee0, tesscript::fn_005aaee0(u32, u32) -> u32))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x0040_1020, 0x0040_3d30])
         .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 7])])
         .setup(|e, case| {
             locals_world(e);
@@ -770,7 +772,13 @@ fn scripts_set_text() {
         tesscript::script_set_text(Ptr<tesscript::Script>, u32)
     ))
     .family(&scripts::SCRIPTS)
-    .translation_calls_plainly(&[0x005a_aee0])
+    .goes_by_address(&[
+        0x0040_1020,
+        0x0040_1030,
+        0x0040_1460,
+        0x0040_3d30,
+        0x00ec_6130,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         locals_world(e);
@@ -868,7 +876,7 @@ fn scripts_pending_disabled_reference() {
         tesscript::script_add_pending_disabled_reference(u32, u8)
     ))
     .family(&scripts::SCRIPTS)
-    .translation_calls_plainly(&[0x005a_a630, 0x005a_a6d0])
+    .goes_by_address(&[0x0045_38a0, 0x0045_38c0])
     .inputs(&[Input::Of(&[0, 0x100, 0x200]), Input::Flag])
     .setup(|e, case| {
         second_half_world(e);
@@ -889,7 +897,7 @@ fn scripts_pending_enabled_reference() {
         tesscript::script_add_pending_enabled_reference(u32)
     ))
     .family(&scripts::SCRIPTS)
-    .translation_calls_plainly(&[0x005a_a680])
+    .goes_by_address(&[0x0045_38a0, 0x0045_38c0])
     .inputs(&[Input::Of(&[0, 0x100, 0x200])])
     .setup(|e, case| {
         second_half_world(e);
@@ -909,6 +917,7 @@ fn scripts_remove_delayed_reference() {
         tesscript::script_remove_delayed_script_action_reference(u32)
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0045_38a0, 0x0045_38c0])
     .inputs(&[Input::Of(&[0, 0x100, 0x300])])
     .setup(|e, case| {
         second_half_world(e);
@@ -930,6 +939,7 @@ fn scripts_is_pending_reference() {
         tesscript::script_is_pending_disabled_reference(u32) -> bool
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0045_38a0, 0x0045_38c0])
     .inputs(&[Input::Of(&[0, 0x100, 0x200])])
     .setup(|e, case| {
         second_half_world(e);
@@ -943,6 +953,7 @@ fn scripts_is_pending_reference() {
         tesscript::script_is_pending_enabled_reference(u32) -> bool
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0045_38a0, 0x0045_38c0])
     .inputs(&[Input::Of(&[0, 0x100, 0x200])])
     .setup(|e, case| {
         second_half_world(e);
@@ -956,6 +967,7 @@ fn scripts_is_pending_reference() {
         tesscript::script_is_pending_fade_disabled_reference(u32) -> bool
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0045_38a0, 0x0045_38c0])
     .inputs(&[Input::Of(&[0, 0x100, 0x200])])
     .setup(|e, case| {
         second_half_world(e);
@@ -985,7 +997,7 @@ fn scripts_run_delayed_actions() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x005a_a8c0, 0x005a_a910])
+    .goes_by_address(&[0x0045_38a0, 0x0045_38c0])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         second_half_world(e);
@@ -1032,6 +1044,13 @@ fn scripts_save_pending_references() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0045_38a0,
+        0x0045_38c0,
+        0x0086_5df0,
+        0x0086_5f20,
+        0x0086_5ff0,
+    ])
     .inputs(&[Input::Of(&[0, 0x100])])
     .setup(|e, case| {
         second_half_world(e);
@@ -1069,6 +1088,15 @@ fn scripts_load_pending_references() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0045_38a0,
+        0x0045_38c0,
+        0x0047_0470,
+        0x0048_39c0,
+        0x0086_48a0,
+        0x0086_4a60,
+    ])
     .inputs(&[Input::Of(&[0, 0x40])])
     .setup(|e, case| {
         second_half_world(e);
@@ -1112,6 +1140,7 @@ fn scripts_load_pending_references() {
 fn scripts_clear_pending_references() {
     Diff::new(entry!(0x005a_ae20, tesscript::fn_005aae20()))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x0045_38a0, 0x0045_38c0, 0x0047_0470])
         .inputs(&[])
         .setup(|e, _| {
             second_half_world(e);
@@ -1165,6 +1194,7 @@ fn scripts_buffer_differs() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x005a_8080])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .setup(|e, case| {
         second_half_world(e);
@@ -1236,6 +1266,7 @@ fn scripts_compare_result_scripts() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0055_b980, 0x00ec_6130])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .setup(|e, case| {
         second_half_world(e);
@@ -1318,7 +1349,7 @@ fn scripts_init_item_entry() {
         tesscript::fn_005ab7d0(Ptr<tesscript::Script>)
     ))
     .family(&scripts::SCRIPTS)
-    .translation_calls_plainly(&[0x005a_b400])
+    .goes_by_address(&[0x0040_13e0])
     .inputs(&[Input::Of(&[0, 0x100])])
     .setup(|e, _| {
         e.map(CONFIG, 0x1000);
@@ -1334,7 +1365,7 @@ fn scripts_copy_reference_objects() {
     Diff::new(entry!(0x005a_b7f0, tesscript::fn_005ab7f0(u32, u32, u32)))
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x005a_b8b0])
+        .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             second_half_world(e);
@@ -1382,6 +1413,7 @@ fn scripts_copy_variables() {
     Diff::new(entry!(0x005a_b930, tesscript::fn_005ab930(u32, u32, u32)))
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             second_half_world(e);
@@ -1406,6 +1438,7 @@ fn scripts_form_save_and_header_chunk() {
         tesscript::fn_005abd70(Ptr<tesscript::Script>, u32) -> bool
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0048_3d20])
     .inputs(&[Input::Of(&[0, 0x100, 0x1ff])])
     .setup(|e, case| {
         e.register(0x0048_3d20, |_, a| ret(a[1] & 0xff));
@@ -1418,6 +1451,13 @@ fn scripts_form_save_and_header_chunk() {
         tesscript::fn_005abd90(Ptr<tesscript::Script>)
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[
+        0x0041_4220,
+        0x0048_3710,
+        0x0048_55a0,
+        0x0048_5680,
+        0x0048_5990,
+    ])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.map(CONFIG, 0x1000);
@@ -1437,6 +1477,7 @@ fn scripts_form_save_and_header_chunk() {
         tesscript::script_save_result_script(Ptr<tesscript::Script>)
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0041_4220, 0x0048_5990])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.map(CONFIG, 0x1000);
@@ -1489,7 +1530,7 @@ fn scripts_build_locals() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x005a_c150])
+    .goes_by_address(&[0x0040_1000, 0x0040_4eb0, 0x0040_4ee0, 0x0096_a2d0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         second_half_world(e);
@@ -1513,7 +1554,13 @@ fn scripts_make_locals_of_script() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x005a_c020, 0x005a_c150])
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0040_3d30,
+        0x0040_4eb0,
+        0x0040_4ee0,
+        0x0096_a2d0,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         second_half_world(e);
@@ -1658,7 +1705,14 @@ fn scripts_script_load() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x005a_aee0])
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0040_1020,
+        0x0040_3d30,
+        0x0041_4220,
+        0x0048_5110,
+        0x0089_1170,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .setup(|e, case| {
         second_half_world(e);
@@ -1742,12 +1796,16 @@ fn scripts_copy_result_script() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[
-        0x005a_a350,
-        0x005a_a2e0,
-        0x005a_a3f0,
-        0x005a_b8b0,
-        0x005a_aee0,
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0040_1020,
+        0x0040_1030,
+        0x0040_13e0,
+        0x0040_1460,
+        0x0040_3d30,
+        0x0048_4ab0,
+        0x0055_b980,
+        0x00ec_6130,
     ])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
@@ -1808,16 +1866,13 @@ fn scripts_script_init() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[
-        0x005a_b040,
-        0x005a_ae70,
-        0x005a_a350,
-        0x005a_a2e0,
-        0x005a_b7f0,
-        0x005a_b930,
-        0x005a_a3f0,
-        0x005a_b8b0,
-        0x005a_aee0,
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0040_1020,
+        0x0040_1030,
+        0x0040_1460,
+        0x0040_3d30,
+        0x005a_8080,
     ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
@@ -1949,6 +2004,18 @@ fn scripts_init_item_references() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1170,
+        0x0040_13e0,
+        0x0040_4eb0,
+        0x0040_4ee0,
+        0x0040_77c0,
+        0x0048_3710,
+        0x0048_39c0,
+        0x0048_4ab0,
+        0x0048_4e60,
+        0x0048_5d50,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         init_item_world(e);
@@ -2008,6 +2075,15 @@ fn scripts_init_item_quest_delay() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1170,
+        0x0040_13e0,
+        0x0040_4eb0,
+        0x0040_4ee0,
+        0x0040_77c0,
+        0x0048_4ab0,
+        0x0048_4e60,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         init_item_world(e);
@@ -2064,6 +2140,7 @@ fn scripts_compile_and_run() {
     // double a member of a family it names. The run it starts is the kept translation on
     // both sides.
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_4eb0, 0x0040_4ee0, 0x0056_73e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         second_half_world(e);
@@ -2109,7 +2186,7 @@ fn scripts_script_release_members() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x005a_a2e0, 0x005a_a350, 0x005a_a3f0])
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         second_half_world(e);
@@ -2138,7 +2215,6 @@ fn scripts_fade_reference_state() {
     Diff::new(entry!(0x005a_a8c0, tesscript::fn_005aa8c0(Ptr) -> bool))
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x005a_a910])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
             second_half_world(e);
@@ -2252,12 +2328,12 @@ fn scripts_old_save_format() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x005a_9480])
+    .goes_by_address(&[0x0040_1460, 0x0082_5c00])
     .inputs(&[Input::Flag, Input::Flag, Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         save_world(e, case.word(0) != 0, 0x75, case.word(1) != 0);
         e.register(0x004f_d3e0, |e, _| ret(e.mem.alloc(0x20)));
-        e.register(0x0048_39c0, |e, a| ret(a[0] + 0x10));
+        e.register(0x0048_39c0, |_e, a| ret(a[0] + 0x10));
         e.register(0x0040_1460, copy_bytes);
         let master = e.mem.alloc(0x54);
         let object = e.mem.alloc(0x10);
@@ -2293,6 +2369,7 @@ fn scripts_old_load_format() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1000, 0x0040_1460, 0x0048_39c0, 0x0082_5c00])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         let variant = case.word(0);
@@ -2360,7 +2437,14 @@ fn scripts_reset_locals() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x005a_8c90, 0x005a_c150])
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0040_1030,
+        0x0040_4eb0,
+        0x0040_4ee0,
+        0x0047_02f0,
+        0x0096_a2d0,
+    ])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         second_half_world(e);
@@ -2418,7 +2502,14 @@ fn scripts_reset_locals_with_word() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x005a_9d00, 0x005a_8c90, 0x005a_c150])
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0040_1030,
+        0x0040_4eb0,
+        0x0040_4ee0,
+        0x0047_02f0,
+        0x0096_a2d0,
+    ])
     .inputs(&[Input::Flag, Input::Flag, Input::Word])
     .setup(|e, case| {
         second_half_world(e);
@@ -2525,7 +2616,14 @@ fn scripts_locals_save_game() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x005a_9480])
+    .goes_by_address(&[
+        0x0040_1460,
+        0x005a_8ef0,
+        0x0086_5db0,
+        0x0086_5e50,
+        0x0086_5f20,
+        0x0086_5ff0,
+    ])
     .inputs(&[Input::Flag, Input::Flag, Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         second_half_world(e);
@@ -2571,6 +2669,14 @@ fn scripts_locals_load_game() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0040_1460,
+        0x0086_48e0,
+        0x0086_4980,
+        0x0086_4a60,
+        0x0096_a2d0,
+    ])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         second_half_world(e);

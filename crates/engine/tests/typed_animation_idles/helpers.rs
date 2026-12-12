@@ -18,7 +18,6 @@ use engine_typed::animation::helpers;
 const FLOAT_MAX: u32 = 0x0101_d890;
 /// The sequence-to-group helper, the object value and the root node's
 /// add: none of them native, so each needs a stand-in.
-const SEQUENCE_OF_GROUP: u32 = 0x0048_f7f0;
 const OBJECT_VALUE: u32 = 0x00c8_1b90;
 const ROOT_NODE_NOTIFY: u32 = 0x004f_05c0;
 /// The cell the slot 0x10 stand-in answers from (past the runtime's answer cells).
@@ -33,10 +32,6 @@ fn world_for(e: &mut Engine) {
     e.register(VT_FN + 0x10, |e, a| {
         log_call(e, VT_FN + 0x10, a);
         ret(e.mem.u32(GROUP_ANSWER))
-    });
-    e.register(SEQUENCE_OF_GROUP, |e, a| {
-        log_call(e, SEQUENCE_OF_GROUP, a);
-        ret(a[0])
     });
     e.register(OBJECT_VALUE, |e, a| {
         log_call(e, OBJECT_VALUE, a);
@@ -196,6 +191,7 @@ fn lowest_parent_value_walks_the_parents() {
         helpers::lowest_parent_value(Ptr, Ptr) -> f32
     ))
     .runtime()
+    .goes_by_address(&[0x00c8_1b90])
     .inputs(&[Input::Of(&[0]), Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         world_for(e);

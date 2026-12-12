@@ -1159,7 +1159,18 @@ fn update_reach_object(e: &mut Engine, process: u32, actor: u32, package: u32) {
         let reach = e.mem.i32(data.wrapping_add(8));
         let reach = int_to_float(reach);
         let object = e.mem.u32(process.wrapping_add(TARGET));
-        let distance = e.call(0x0057_23b0, &args![actor, object, 0u32, 0u32]).st0;
+        let distance = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_23b0,
+            crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+                e,
+                crate::word_as(actor),
+                crate::word_as(object),
+                0u8,
+                0u8
+            )
+        ))
+        .st0;
         // `FCOMPP`: no call when the reach is below the distance or they are unordered.
         if distance <= f64::from(reach) {
             procedure_done(e, process, actor);
@@ -1182,7 +1193,18 @@ fn update_reach_object(e: &mut Engine, process: u32, actor: u32, package: u32) {
         }
     }
     let object = e.mem.u32(process.wrapping_add(TARGET));
-    let distance = e.call(0x0057_23b0, &args![actor, object, 0u32, 0u32]).st0;
+    let distance = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_23b0,
+        crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+            e,
+            crate::word_as(actor),
+            crate::word_as(object),
+            0u8,
+            0u8
+        )
+    ))
+    .st0;
     let two = e.mem.f64(0x0101_1590);
     // `FDIV qword` at the thread's precision.
     let half = if float_precision() {

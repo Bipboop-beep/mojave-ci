@@ -126,6 +126,7 @@ fn scalar_deleting_destructor_deletes_only_with_bit_0() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = rig(e);
@@ -144,6 +145,7 @@ fn destructor_releases_cached_models_and_item_changes() {
         effect::fn_00807ee0(Ptr<BoundItemEffect>)
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0048_cee0, 0x005f_0cc0, 0x00ec_43fb])
     .setup(|e, _| {
         let this = rig(e);
         e.register(0x0044_5300, ok);
@@ -190,6 +192,7 @@ fn copy_copies_items_and_queues_the_cached_models() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1000, 0x0048_cee0, 0x00ec_43fb])
     .setup(|e, _| {
         let this = rig(e);
         e.register(0x0040_1000, |e, a| e.mem.alloc(a[0]).into_ret());
@@ -229,6 +232,7 @@ fn fn_008085f0_allocates_and_constructs() {
         effect::fn_008085f0(u32, u32, u32) -> u32
     ))
     .family(&magic::MAGIC)
+    .goes_by_address(&[0x0040_1000])
     .inputs(&[Input::Word, Input::Word, Input::Word, Input::Flag])
     .max_cases(32)
     .setup(|e, case| {
@@ -250,6 +254,7 @@ fn start_dispels_without_an_actor_or_item() {
         effect::bound_item_effect_start(Ptr<BoundItemEffect>)
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0067_33e0, 0x0080_4210])
     .setup(|e, _| {
         let this = rig(e);
         e.register(0x0059_bb30, |_, _| ret(0));
@@ -268,11 +273,12 @@ fn start_loads_the_setting_model_and_reads_its_time() {
         effect::bound_item_effect_start(Ptr<BoundItemEffect>)
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0048_cee0, 0x0067_33e0, 0x0082_2b40])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = rig(e);
-        e.register(0x0059_bb30, |_, _| ret(0x7000));
-        e.register(0x0082_2b40, |_, _| ret(0x7100));
+        let actor = object(e, &[]);
+        super::target_of_effect(e, actor);
         e.register(0x0067_33e0, |_, _| ret(0x4000));
         let spell_type = if case.word(0) != 0 { 4 } else { 1 };
         spell_setup(e, this, spell_type);
@@ -298,6 +304,7 @@ fn update_waits_for_the_appear_time_then_summons() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0067_33e0, 0x00ec_43fb])
     .inputs(&[Input::F32, Input::F32])
     .max_cases(64)
     .setup(|e, case| {
@@ -323,14 +330,14 @@ fn update_keeps_the_weapon_set_up_and_dispels_for_the_player() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0041_ab70, 0x0067_33e0, 0x008a_6970, 0x00ec_43fb])
     .setup(|e, _| {
         let this = rig(e);
         e.set(Ptr::new(this), BoundItemEffect::bItemSummoned, 1);
         e.set(Ptr::new(this), BoundItemEffect::bSetupItem, 1);
         let actor = object(e, &[(0x190, 0)]);
         e.set_global(0x011d_ea3c, actor);
-        e.register_double(0x0059_bb30, move |_, _| ret(0x7000));
-        e.register_double(0x0082_2b40, move |_, _| ret(actor));
+        super::target_of_effect(e, actor);
         e.register(0x0067_33e0, |_, _| ret(0x4000));
         casts(e, &[(0x4000, 0x0118_3998, 0x4100)]);
         let held = change(e, 0x4100);
@@ -356,13 +363,13 @@ fn update_sets_up_a_worn_armor() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0041_ab70, 0x0067_33e0, 0x00ec_43fb])
     .setup(|e, _| {
         let this = rig(e);
         e.set(Ptr::new(this), BoundItemEffect::bItemSummoned, 1);
         e.set(Ptr::new(this), BoundItemEffect::bSetupItem, 1);
         let actor = object(e, &[(0x190, 0)]);
-        e.register_double(0x0059_bb30, move |_, _| ret(0x7000));
-        e.register_double(0x0082_2b40, move |_, _| ret(actor));
+        super::target_of_effect(e, actor);
         e.register(0x0067_33e0, |_, _| ret(0x4000));
         casts(e, &[(0x4000, 0x0118_3a34, 0x4200)]);
         e.register(0x004b_f220, |_, _| ret(0x8000));
@@ -381,13 +388,25 @@ fn summon_swaps_the_held_weapon() {
         effect::fn_00808a30(Ptr<BoundItemEffect>)
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0040_fe20,
+        0x0041_0360,
+        0x0041_2380,
+        0x0041_ab70,
+        0x0048_cee0,
+        0x0067_33e0,
+        0x0082_2b40,
+        0x0088_c650,
+        0x0088_c790,
+        0x00ec_43fb,
+    ])
     .setup(|e, _| {
         let this = rig(e);
         e.register(0x0040_a300, |_, _| ret(0));
         e.register(0x0040_64d0, |_, _| ret(0));
         let actor = object(e, &[(0x190, 0)]);
-        e.register_double(0x0059_bb30, move |_, _| ret(0x7000));
-        e.register_double(0x0082_2b40, move |_, _| ret(actor));
+        super::target_of_effect(e, actor);
         e.register(0x0067_33e0, |_, _| ret(0x4000));
         let old_weapon = model_form(e, 0x66);
         casts(
@@ -430,13 +449,21 @@ fn summon_remembers_the_worn_items_an_armor_displaces() {
         effect::fn_00808a30(Ptr<BoundItemEffect>)
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0041_0360,
+        0x0041_ab70,
+        0x0067_33e0,
+        0x0082_2b40,
+        0x0088_c650,
+        0x00ec_43fb,
+    ])
     .setup(|e, _| {
         let this = rig(e);
         e.register(0x0040_a300, |_, _| ret(0));
         e.register(0x0040_64d0, |_, _| ret(0));
         let actor = object(e, &[(0x190, 0)]);
-        e.register_double(0x0059_bb30, move |_, _| ret(0x7000));
-        e.register_double(0x0082_2b40, move |_, _| ret(actor));
+        super::target_of_effect(e, actor);
         e.register(0x0067_33e0, |_, _| ret(0x4000));
         casts(
             e,
@@ -476,12 +503,20 @@ fn finish_gives_the_displaced_weapon_back() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0041_b040,
+        0x0057_5610,
+        0x0067_33e0,
+        0x0070_37c0,
+        0x0088_c650,
+        0x0088_c790,
+        0x00ec_43fb,
+    ])
     .setup(|e, _| {
         let this = rig(e);
         e.set(Ptr::new(this), BoundItemEffect::bItemSummoned, 1);
         let actor = object(e, &[(0x17c, 0), (0x1d0, 1)]);
-        e.register_double(0x0059_bb30, move |_, _| ret(0x7000));
-        e.register_double(0x0082_2b40, move |_, _| ret(actor));
+        super::target_of_effect(e, actor);
         e.register(0x0067_33e0, |_, _| ret(0x4000));
         casts(e, &[(0x4000, 0x0118_3998, 0x4100)]);
         e.register(0x004b_f220, |_, _| ret(0x8000));
@@ -511,13 +546,26 @@ fn finish_releases_armor_slots_and_makes_the_hit_effect() {
         effect::bound_item_effect_finish(Ptr<BoundItemEffect>)
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0048_3710,
+        0x0048_cee0,
+        0x0057_5610,
+        0x0067_33e0,
+        0x0070_37c0,
+        0x007d_f1d0,
+        0x0082_2b40,
+        0x0088_c790,
+        0x0093_3270,
+        0x0097_3fd0,
+        0x00aa_13e0,
+        0x00ec_43fb,
+    ])
     .setup(|e, _| {
         let this = rig(e);
         e.set(Ptr::new(this), BoundItemEffect::bItemSummoned, 1);
         e.set(Ptr::new(this), BoundItemEffect::bSpellModelCached, 1);
         let actor = object(e, &[(0x17c, 0), (0x1d0, 1)]);
-        e.register_double(0x0059_bb30, move |_, _| ret(0x7000));
-        e.register_double(0x0082_2b40, move |_, _| ret(actor));
+        super::target_of_effect(e, actor);
         e.register(0x0067_33e0, |_, _| ret(0x4000));
         casts(e, &[(0x4000, 0x0118_3a34, 0x4200)]);
         e.register(0x004b_f220, |_, _| ret(0x8000));
@@ -558,6 +606,7 @@ fn fn_008099c0_accepts_only_characters() {
         0x0080_99c0,
         effect::fn_008099c0(Ptr<BoundItemEffect>, u32) -> bool
     ))
+    .goes_by_address(&[0x00ec_43fb])
     .inputs(&[Input::Of(&[0x1000, 0x2000])])
     .setup(|e, case| {
         let this = rig(e);
@@ -603,6 +652,7 @@ fn save_game_writes_presence_bytes_and_the_state() {
         0x0080_9bd0,
         effect::bound_item_effect_save_game(Ptr<BoundItemEffect>, u32)
     ))
+    .goes_by_address(&[0x0080_6de0, 0x0082_5c00])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = rig(e);
@@ -633,6 +683,7 @@ fn load_game_reads_the_items_and_drops_formless_ones() {
         effect::bound_item_effect_load_game(Ptr<BoundItemEffect>, u32)
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1000, 0x0080_6e30])
     .setup(|e, _| {
         let this = rig(e);
         e.register(0x0080_6e30, ok);
@@ -679,14 +730,24 @@ fn init_load_game_requeues_models_and_unequips_displaced_items() {
         effect::bound_item_effect_init_load_game(Ptr<BoundItemEffect>, u32)
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0048_cee0,
+        0x004c_8f30,
+        0x0067_33e0,
+        0x0080_6e70,
+        0x0082_2b40,
+        0x0088_c650,
+        0x0088_c790,
+        0x00ec_43fb,
+    ])
     .setup(|e, _| {
         let this = rig(e);
         e.register(0x0080_6e70, ok);
         e.register(0x008d_f040, |_, _| ret(0x60));
         e.set(Ptr::new(this), BoundItemEffect::bItemSummoned, 1);
         let actor = object(e, &[(0x190, 0)]);
-        e.register_double(0x0059_bb30, move |_, _| ret(0x7000));
-        e.register_double(0x0082_2b40, move |_, _| ret(actor));
+        super::target_of_effect(e, actor);
         let weapon = model_form(e, 0x77);
         casts(
             e,
@@ -721,6 +782,7 @@ fn fn_0080a700_hands_the_item_to_another_bound_armor() {
         effect::fn_0080a700(u32, u32, u32) -> bool
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1000, 0x0067_33e0, 0x00ec_43fb])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = rig(e);

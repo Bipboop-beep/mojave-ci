@@ -19,7 +19,6 @@ const CHARACTER_CONTROLLER_CALL: u32 = 0x00c6_e050;
 const FLAG_SET_OR_CLEAR: u32 = 0x0062_9670;
 const WORLD_OBJECT_GET_AV_OBJECT: u32 = 0x00c8_5c80;
 const MAGIC_BALL_PROJECTILE_VTABLE: u32 = 0x0107_a554;
-const MAGIC_BALL_PROJECTILE_SECOND_VTABLE: u32 = 0x0107_a548;
 const MAGIC_PROJECTILE_CONSTRUCTOR: u32 = 0x0081_dd00;
 const MAGIC_PROJECTILE_DESTRUCTOR: u32 = 0x0081_de70;
 const CHECK_SHOT_BEHIND_WALL: u32 = 0x0081_eba0;
@@ -34,13 +33,11 @@ const SOUND_HANDLE_CONSTRUCT: u32 = 0x0041_a250;
 const SOUND_HANDLE_IS_VALID: u32 = 0x00ad_8ce0;
 const SOUND_HANDLE_STOP: u32 = 0x00ad_88f0;
 const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
-const SOUND_HANDLE_ASSIGN: u32 = 0x0041_8900;
 const SOUND_HANDLE_DESTRUCT: u32 = 0x0048_3710;
 const SOUND_HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
 const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 const AUDIO_INSTANCE: u32 = 0x0045_3a70;
 const GET_SOUND_HANDLE_BY_ID: u32 = 0x00ad_73b0;
-const MAKE_SOUND_HANDLE: u32 = 0x0093_3150;
 const BASE_FORM: u32 = 0x004f_d400;
 const PROJECTILE_FLIGHT_SOUND: u32 = 0x004f_d3c0;
 const PROJECTILE_LIGHT: u32 = 0x004f_d380;
@@ -80,7 +77,6 @@ const MATRIX_FROM_ANGLES: u32 = 0x00a5_9660;
 const PROCESS_SELECTIVE_UPDATE: u32 = 0x00c4_b500;
 const NODE_CONTROLLER_SOURCE: u32 = 0x0043_b230;
 const CONTROLLER_MANAGER_OF: u32 = 0x0065_3270;
-const CONTROLLER_MANAGERS: u32 = 0x011f_36ac;
 const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 const FIND_SEQUENCE: u32 = 0x0047_a520;
@@ -91,9 +87,6 @@ const SEQUENCE_SET_FLOAT: u32 = 0x0098_adb0;
 const SEQUENCE_FIRST_FLOAT: u32 = 0x0050_8120;
 const SEQUENCE_SECOND_FLOAT: u32 = 0x0050_8100;
 const SEQUENCE_WORD: u32 = 0x0080_41a0;
-const TEXT_SPECIAL_IDLE_PROJECTILE: u32 = 0x0107_a874;
-const TEXT_SPECIAL_IDLE_AREA_EFFECT: u32 = 0x0102_054c;
-const TEXT_AREA_EFFECT: u32 = 0x0107_a88c;
 const FLOAT_MAX: u32 = 0x0107_a510;
 const FRAME_TIME: u32 = 0x011c_3c08;
 const TENTH: u32 = 0x0101_ffa0;
@@ -117,7 +110,6 @@ const CONTROLLER_INFO_CONSTRUCT: u32 = 0x00c6_da50;
 const CONTROLLER_INFO_DESTRUCT: u32 = 0x00c6_de10;
 const CONTROLLER_INFO_SET_NODE: u32 = 0x008a_c890;
 const CONTROLLER_INFO_SET_WORLD: u32 = 0x0085_7230;
-const CONTROLLER_INFO_SET_FLOAT: u32 = 0x0040_7860;
 const ALLOCATE_OBJECT: u32 = 0x00aa_13e0;
 const SPHERE_SHAPE_CONSTRUCTOR: u32 = 0x0056_e950;
 const ALLOCATE_CONTROLLER: u32 = 0x0055_3300;
@@ -137,10 +129,8 @@ const CONTROLLER_SET_NODE: u32 = 0x00c6_d7a0;
 const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
 const WORLD_FLAG: u32 = 0x004b_ae00;
-const SET_WIREFRAME: u32 = 0x00b6_b910;
 const WORLD_SET_MOTION: u32 = 0x00c6_a350;
 const WORLD_REMOVE_OBJECTS: u32 = 0x00c6_9ee0;
-const WORLD_UPDATE_POSITION: u32 = 0x00c6_9f50;
 const INFO_FILTER_SET: u32 = 0x0062_22c0;
 const POINTER_ASSIGN: u32 = 0x0066_b0d0;
 const OBJECT_SET_FILTER: u32 = 0x0062_6cb0;
@@ -157,7 +147,6 @@ const EFFECT_ITEM_GET_AREA: u32 = 0x0040_4420;
 const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
 const NODE_TRANSFORM: u32 = 0x0046_1130;
 const TRANSFORM_APPLY: u32 = 0x004b_4500;
-const EXPLOSION_OFFSET: u32 = 0x011a_9478;
 const PROJECTILE_EXPLODE_AT: u32 = 0x0081_f000;
 const FIND_TARGETS_OV2: u32 = 0x0081_7160;
 
@@ -238,6 +227,7 @@ fn settings(e: &mut Engine, values: &'static [(u32, f32)]) {
 #[test]
 fn vector_scale_copy_forwards_both_words() {
     Diff::new(entry!(0x0081_0510, projectile::fn_00810510(Ptr, Ptr)))
+        .goes_by_address(&[0x004a_3e00])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, case| {
             e.register(VECTOR_SCALE_COPY, ok);
@@ -300,6 +290,7 @@ fn info_filter_set_gets_this_plus_0x84_and_both_words() {
 #[test]
 fn pointer_assign_at_0xa0() {
     Diff::new(entry!(0x0081_05c0, projectile::fn_008105c0(Ptr, u32)))
+        .goes_by_address(&[0x0066_b0d0])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, case| {
             e.register(POINTER_ASSIGN, |e, a| {
@@ -316,6 +307,7 @@ fn pointer_assign_at_0xa0() {
 #[test]
 fn flag_clear_at_0x410_with_mask_0x80000() {
     Diff::new(entry!(0x0081_05e0, projectile::fn_008105e0(Ptr, u8)))
+        .goes_by_address(&[0x0062_9670])
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, case| {
             e.register(FLAG_SET_OR_CLEAR, ok);
@@ -329,6 +321,7 @@ fn flag_clear_at_0x410_with_mask_0x80000() {
 #[test]
 fn flag_clear_at_0x410_with_mask_0x100000() {
     Diff::new(entry!(0x0081_0610, projectile::fn_00810610(Ptr, u8)))
+        .goes_by_address(&[0x0062_9670])
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, case| {
             e.register(FLAG_SET_OR_CLEAR, ok);
@@ -342,6 +335,7 @@ fn flag_clear_at_0x410_with_mask_0x100000() {
 #[test]
 fn controller_call_with_1000_and_the_word() {
     Diff::new(entry!(0x0081_0640, projectile::fn_00810640(Ptr, u32)))
+        .goes_by_address(&[0x00c6_e050])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, case| {
             e.register(CHARACTER_CONTROLLER_CALL, ok);
@@ -485,6 +479,7 @@ fn running_total_takes_the_part_away() {
 #[test]
 fn deleting_destructor_deletes_when_flagged() {
     Diff::new(entry!(0x0080_fcc0, projectile::fn_0080fcc0(Ptr, u32) -> Ptr))
+        .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             e.register(MAGIC_LIGHT_DESTRUCTOR, ok);
@@ -498,6 +493,7 @@ fn deleting_destructor_deletes_when_flagged() {
 #[test]
 fn velocity_set_only_with_a_proxy() {
     Diff::new(entry!(0x0080_fb00, projectile::fn_0080fb00(Ptr, Ptr)))
+        .goes_by_address(&[0x0062_0b80, 0x00ca_c960])
         .inputs(&[Input::Of(&[0, 0x4000]), Input::Word])
         .setup(|e, case| {
             e.register(PROXY_OF_OBJECT, |_, a| ret(a[0] + 0x100));
@@ -512,6 +508,7 @@ fn velocity_set_only_with_a_proxy() {
 fn destructor_releases_the_sound_and_the_light() {
     Diff::new(entry!(0x0080_fb30, projectile::fn_0080fb30(Ptr)))
         .family(&magic::MAGIC)
+        .goes_by_address(&[0x0040_1030, 0x0040_3e20, 0x0048_3710])
         .inputs(&[Input::Of(&[0, 0x4400])])
         .setup(|e, case| {
             world(e);
@@ -562,6 +559,7 @@ fn save_size_counts_the_fields() {
 #[test]
 fn save_writes_the_fields_in_order() {
     Diff::new(entry!(0x0081_1110, projectile::fn_00811110(Ptr, u32)))
+        .goes_by_address(&[0x0048_4ce0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, case| {
             e.map(0x011d_e000, 0x1000);
@@ -587,6 +585,7 @@ fn save_writes_the_fields_in_order() {
 #[test]
 fn load_reads_the_fields_in_order() {
     Diff::new(entry!(0x0081_11e0, projectile::fn_008111e0(Ptr, u32, u32)))
+        .goes_by_address(&[0x0040_1460, 0x0048_4d00])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, case| {
             e.map(0x011d_e000, 0x1000);
@@ -625,6 +624,13 @@ fn init_3d_places_the_node_and_starts_the_sequence() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0043_0830,
+        0x0043_b230,
+        0x0044_0460,
+        0x0044_0490,
+        0x0065_3270,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         world(e);
@@ -729,7 +735,6 @@ fn controller_rig(e: &mut Engine, word: u32) -> u32 {
     e.register(CONTROLLER_INFO_DESTRUCT, ok);
     e.register(CONTROLLER_INFO_SET_NODE, ok);
     e.register(CONTROLLER_INFO_SET_WORLD, ok);
-    e.register(CONTROLLER_INFO_SET_FLOAT, ok);
     e.register(VECTOR_SCALE_COPY, ok);
     e.register(INFO_FILTER_SET, ok);
     e.register(POINTER_ASSIGN, ok);
@@ -757,6 +762,23 @@ fn controller_setup_reuses_or_builds_one() {
     Diff::new(entry!(0x0080_feb0, projectile::fn_0080feb0(Ptr)))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0045_43c0,
+            0x0047_c850,
+            0x004a_3e00,
+            0x0062_9670,
+            0x0063_3c90,
+            0x0066_b0d0,
+            0x008a_c890,
+            0x008d_6f30,
+            0x0093_06d0,
+            0x00aa_13e0,
+            0x00c6_d7a0,
+            0x00c6_da50,
+            0x00c6_de10,
+            0x00c6_e050,
+            0x00c7_0c90,
+        ])
         .inputs(&[Input::Of(&[
             0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
         ])])
@@ -776,6 +798,18 @@ fn update_flies_and_stops_beyond_the_distance() {
     Diff::new(entry!(0x0081_06d0, projectile::fn_008106d0(Ptr, f32)))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_3e20,
+            0x0043_b230,
+            0x0044_0460,
+            0x0045_7990,
+            0x0045_87d0,
+            0x0048_4af0,
+            0x0048_fef0,
+            0x0065_3270,
+            0x0080_41a0,
+            0x0093_06d0,
+        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::F32])
         .setup(|e, case| {
             world(e);
@@ -842,6 +876,19 @@ fn explode_scales_moves_and_finds_targets() {
         0x0081_0aa0,
         projectile::fn_00810aa0(Ptr, u32, u32, u32, u32, u32, u8)
     ))
+    .goes_by_address(&[
+        0x0040_3e20,
+        0x0043_b230,
+        0x0044_0460,
+        0x0044_0490,
+        0x0046_1130,
+        0x0062_1270,
+        0x0065_3270,
+        0x0081_7160,
+        0x008a_ce90,
+        0x008d_6f30,
+        0x0093_06d0,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .goes_by_address(&[
         0x0081_0f90,
@@ -962,6 +1009,7 @@ fn init_load_game_remakes_the_light() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1460, 0x008d_6f30])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
         world(e);
@@ -1040,6 +1088,13 @@ fn finish_init_load_game_sets_the_collision_filter() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_3e20,
+        0x0059_ce80,
+        0x0093_06d0,
+        0x0093_1ed0,
+        0x0093_2520,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
         world(e);
@@ -1105,6 +1160,14 @@ fn constructor_initialises_fields_and_counts_other_casters() {
             Ptr, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32
         ) -> Ptr
     ))
+    .goes_by_address(&[
+        0x0040_3e20,
+        0x0041_a250,
+        0x0048_4b60,
+        0x0057_0f70,
+        0x008d_6f30,
+        0x0093_06d0,
+    ])
     .inputs(&[Input::Of(&[0, 0x99]), Input::Of(&[0, 0x4400])])
     .goes_by_address(&[0x0080_fcf0, 0x0080_feb0, 0x0080_fb00, 0x0080_fae0])
     .setup(|e, case| {

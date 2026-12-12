@@ -253,6 +253,12 @@ const BY_ADDRESS: &[u32] = &[
     0x0040_fc90,
     0x0043_d4d0,
     0x0044_edb0,
+    0x0086_7da0,
+    0x0086_7e30,
+    0x0070_5a00,
+    0x0045_7910,
+    0x0087_b190,
+    0x0087_b650,
 ];
 
 fn stand_ins(e: &mut Engine) {
@@ -287,7 +293,7 @@ fn stand_ins(e: &mut Engine) {
         0x0067_4d40 => IS_CREATED, 0x0067_5c20 => LOCATION_CELL,
         0x0067_6140 => LOCATION_REFERENCE, 0x0067_6280 => LOCATION_RADIUS,
         0x0067_8ca0 => LOCATION_TYPE, 0x0057_5d70 => WORLD_SPACE, 0x0043_7bf0 => BLOCK_A,
-        0x0043_7bd0 => BLOCK_B, 0x0096_7ae0 => PIPBOY, 0x0052_6100 => INTERVAL,
+        0x0043_7bd0 => BLOCK_B, 0x0070_5a00 => PIPBOY, 0x0052_6100 => INTERVAL,
         0x0056_7d20 => ZONE, 0x0052_6320 => ZONE_FLAG, 0x0086_7e30 => STAMP, 0x0043_d4d0 => GATE,
         0x0087_a730 => QUALIFIES, 0x0040_fc90 => THREAD, 0x0044_edb0 => PROCEDURE,
         0x005f_0bf0 => CREATURE_40, 0x005f_0b50 => CREATURE_10, 0x005f_0c40 => BASE_PREDICATE,
@@ -378,12 +384,13 @@ struct World {
 fn world(e: &mut Engine, seed: u32) -> World {
     stand_ins(e);
     let mut r = Rng(0x9e37_79b9_7f4a_7c15 ^ u64::from(seed).wrapping_mul(0x2545_f491));
-    let actor = object(e, 0x300);
+    const PLAYER_SIZE: u32 = 0xe50;
+    let actor = object(e, PLAYER_SIZE);
     let process = object(e, 0x800);
     let player = if seed % 5 == 0 {
         actor
     } else {
-        object(e, 0x300)
+        object(e, PLAYER_SIZE)
     };
     e.mem.set_u32(PLAYER, player);
     // The packages: the process's, the running one and the extra data's.

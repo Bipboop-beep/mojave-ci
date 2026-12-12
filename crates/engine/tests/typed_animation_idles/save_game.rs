@@ -22,10 +22,6 @@ use engine_typed::animation::{helpers::Animation, save_game};
 /// The group clear (`00496080`), the group kill (`00496280`), the force of a section
 /// (`004955c0`), the manager's deactivate-all (`0048fef0`), the bip update (`004efe80`) and the
 /// arbitrary-byte consumer (`0085f010`): none of them native here.
-const ANIMATION_CLEAR_GROUP: u32 = 0x0049_6080;
-const ANIMATION_KILL_GROUPS: u32 = 0x0049_6280;
-const ANIMATION_FORCE_SECTION: u32 = 0x0049_55c0;
-const MANAGER_DEACTIVATE_ALL: u32 = 0x0048_fef0;
 const BIP_NODE_UPDATE_BIP_ONLY: u32 = 0x004e_fe80;
 const SAVE_GAME_CONSUME: u32 = 0x0085_f010;
 
@@ -52,24 +48,6 @@ fn world_for(e: &mut Engine) {
         log_call(e, VT_FN + 0x22c, a);
         ret(e.mem.u8(FLAG_22C_ANSWER) as u32)
     });
-    e.register(ANIMATION_FORCE_SECTION, |e, a| {
-        log_call(e, ANIMATION_FORCE_SECTION, a);
-        e.mem
-            .set_u32(a[0] + 0xe0 + 4 * a[1], e.mem.u32(FORCE_SECTION_ANSWER));
-        ret(0)
-    });
-    e.register(ANIMATION_CLEAR_GROUP, |e, a| {
-        log_call(e, ANIMATION_CLEAR_GROUP, a);
-        ret(0)
-    });
-    e.register(ANIMATION_KILL_GROUPS, |e, a| {
-        log_call(e, ANIMATION_KILL_GROUPS, a);
-        ret(0)
-    });
-    e.register(MANAGER_DEACTIVATE_ALL, |e, a| {
-        log_call(e, MANAGER_DEACTIVATE_ALL, a);
-        ret(0)
-    });
     e.register(BIP_NODE_UPDATE_BIP_ONLY, |e, a| {
         log_call(e, BIP_NODE_UPDATE_BIP_ONLY, a);
         ret(0)
@@ -90,6 +68,7 @@ fn animation_for(e: &mut Engine) -> u32 {
     for slot in 0..8u32 {
         e.mem.set_u16(animation + 0x4c + 2 * slot, 0xffff);
     }
+    super::containers::install_sequence_map(e, animation, &[]);
     animation
 }
 
@@ -504,6 +483,7 @@ fn reset_of_an_animation_clears_the_idles() {
         save_game::fn_0049a920(Ptr<Animation>, u32)
     ))
     .runtime()
+    .goes_by_address(&[0x0070_2640])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);

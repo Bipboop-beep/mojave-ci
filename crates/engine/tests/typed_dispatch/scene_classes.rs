@@ -551,6 +551,7 @@ fn scene_temp_remove_expired() {
         .common(0x00c4_4ed0)
         // Two NaN operands: the x87 keeps the larger payload, `f32` the first.
         .allow_nan_payloads()
+        .goes_by_address(&[0x0086_9260])
         .inputs(&[
             Input::Of(&[0, HALF, ONE, 0x7f80_0001]),
             Input::Of(&[ONE, TWO, 0x7f80_0001]),
@@ -577,6 +578,7 @@ fn scene_temp_update_downward() {
     ))
     .common(0x00c4_4e40)
     .other_threads()
+    .goes_by_address(&[0x0086_9260])
     .inputs(&[Input::Of(DATA_FLAGS), Input::Of(&[HALF, TWO]), Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -595,6 +597,7 @@ fn scene_temp_update_selected() {
     ))
     .common(0x00c4_4e70)
     .other_threads()
+    .goes_by_address(&[0x0086_9260])
     .inputs(&[Input::Of(DATA_FLAGS), Input::Of(&[HALF, TWO]), Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -614,6 +617,7 @@ fn scene_temp_update_rigid() {
     ))
     .common(0x00c4_4ea0)
     .other_threads()
+    .goes_by_address(&[0x0086_9260])
     .inputs(&[Input::Of(DATA_FLAGS), Input::Of(&[HALF, TWO]), Input::Flag])
     .setup(|e, case| {
         world(e);

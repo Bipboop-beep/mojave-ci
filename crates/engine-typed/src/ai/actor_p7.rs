@@ -538,7 +538,8 @@ fn hand_package(e: &mut Engine, actor: u32, package: u32) {
 /// The actor's cached value: with a process that has cached values (`00884920`), the process's
 /// value for the cached values owner (+0xa8, none for a null actor); otherwise that owner's slot
 /// 0x18.
-pub fn cached_value(e: &mut Engine, this: Ptr) -> f32 {
+/// The uncached path returns the virtual slot’s ST0 without a float store.
+pub fn cached_value(e: &mut Engine, this: Ptr) -> f64 {
     let actor = this.addr();
     let own = process_field(e, actor);
     if own != 0 && typed_call!(FAMILY, 0x0088_4920, movement::word_2c_set(e, Ptr::new(own))) {
@@ -547,13 +548,13 @@ pub fn cached_value(e: &mut Engine, this: Ptr) -> f32 {
         } else {
             actor.wrapping_add(CACHED_OWNER)
         };
-        return typed_call!(
+        return f64::from(typed_call!(
             FAMILY,
             0x008b_ecf0,
             process_cached_value(e, Ptr::new(own), Ptr::new(owner))
-        );
+        ));
     }
-    e.vcall(actor.wrapping_add(CACHED_OWNER), 0x18, &[]).f32()
+    e.vcall(actor.wrapping_add(CACHED_OWNER), 0x18, &[]).f64()
 }
 
 // Typed from 008becf0

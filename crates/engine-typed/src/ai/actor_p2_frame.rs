@@ -79,7 +79,6 @@ const INIT_ANIMATION: u32 = 0x0048_ffd0;
 const LOG_MESSAGE: u32 = 0x005b_5e40;
 const BAD_INIT_ANIMATION_FORMAT: u32 = 0x0108_4840;
 const HAS_KF_FILES: u32 = 0x0047_fd90;
-const GET_MODEL: u32 = 0x0057_15d0;
 const STRING_FIND_LAST: u32 = 0x0040_ab30;
 const FOLDER_OF: u32 = 0x0071_7e50;
 
@@ -363,7 +362,11 @@ pub fn reset_loaded_animations(e: &mut Engine, this: Ptr) {
     let files = base.wrapping_add(0xc4);
     if e.mem.u32(actor.wrapping_add(LIFE_STATE)) != 2 && e.call(HAS_KF_FILES, &args![files]).bool()
     {
-        let model = e.call(GET_MODEL, &args![this]).u32();
+        let model = typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_15d0,
+            crate::refr_3d::set_3d::tes_object_refr_get_model(e, crate::word_as(this))
+        );
         e.with_stack(0x104, |e, buffer| {
             typed_call!(
                 crate::crt::FAMILY,

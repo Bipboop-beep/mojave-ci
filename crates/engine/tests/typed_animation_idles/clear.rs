@@ -10,7 +10,7 @@
 //! model test and pop front, the model release, the manager's palette get, the palette reset,
 //! the controller removal, the manager's deactivate-all and activate, the sequence retarget and
 //! prepare, the fixed string's `c_str`, the sequence-to-group helper, the group's byte speed,
-//! the weapon-drawn test, the animation start, the clear group and the objects' run-time type
+//! the process slots, the clear group and the objects' run-time type
 //! and clear slots, each logging its words. The dynamic casts, the controllers' walks, the
 //! settings and the anim action run as themselves.
 
@@ -36,19 +36,18 @@ const SEQUENCE_CLEAR_INTERPOLATORS: u32 = 0x004e_fa50;
 const MODEL_QUEUE_NOT_EMPTY: u32 = 0x0049_3830;
 const KF_MODEL_RELEASE: u32 = 0x0043_bac0;
 const SIMPLE_LIST_POP_FRONT: u32 = 0x0063_f7b0;
-const MANAGER_PALETTE: u32 = 0x0053_7bd0;
 const PALETTE_OBJECT_RESET: u32 = 0x00a6_e960;
 const REMOVE_CONTROLLER: u32 = 0x00a5_c480;
-const MANAGER_DEACTIVATE_ALL: u32 = 0x0048_fef0;
 const SEQUENCE_RETARGET: u32 = 0x004e_edd0;
 const SEQUENCE_PREPARE: u32 = 0x004e_ee00;
 const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
 const FIXED_STRING_CSTR: u32 = 0x0043_b1b0;
-const SEQUENCE_OF_GROUP: u32 = 0x0048_f7f0;
-const GROUP_BYTE_SPEED: u32 = 0x0049_5520;
-const ACTOR_IS_WEAPON_DRAWN: u32 = 0x008a_16d0;
-const ACTOR_START_ANIMATION: u32 = 0x008b_28c0;
-const ANIMATION_CLEAR_GROUP: u32 = 0x0049_6080;
+const WEAPON_SELECTOR: u32 = 0x390;
+const CURRENT_WEAPON: u32 = 0x148;
+const IRON_SIGHTS: u32 = 0x404;
+const WEAPON_OUT: u32 = 0x44c;
+const POWER_ARMOR: u32 = 0x6ec;
+const BACK_PACK: u32 = 0x6f4;
 
 /// The blend time and movement scale settings (the floats at +4 of each).
 const SETTING_BLEND_TIME: u32 = 0x011c_5700;
@@ -63,10 +62,6 @@ pub(super) fn controller_stand_ins(e: &mut Engine) {
         log_call(e, VT_FN + 8, a);
         ret(e.mem.u32(a[0] + RTTI_FIELD))
     });
-    e.register(MANAGER_PALETTE, |e, a| {
-        log_call(e, MANAGER_PALETTE, a);
-        ret(e.mem.u32(a[0] + 0x2c))
-    });
     e.register(MANAGER_ACTIVATE, |e, a| {
         log_call(e, MANAGER_ACTIVATE, a);
         ret(0)
@@ -79,6 +74,7 @@ fn world_for(e: &mut Engine) {
     idle_world(e);
     runtime_stand_ins(e);
     e.map(0x011c_5000, 0x1000);
+    e.map(0x011d_8000, 0x1000);
     for rtti in [
         RTTI_ANIM_GROUP_SEQUENCE,
         RTTI_CONTROLLER_KIND,
@@ -155,10 +151,6 @@ fn world_for(e: &mut Engine) {
         }
         ret(0)
     });
-    e.register(MANAGER_DEACTIVATE_ALL, |e, a| {
-        log_call(e, MANAGER_DEACTIVATE_ALL, a);
-        ret(0)
-    });
     e.register(SEQUENCE_RETARGET, |e, a| {
         log_call(e, SEQUENCE_RETARGET, a);
         ret(0)
@@ -171,26 +163,19 @@ fn world_for(e: &mut Engine) {
         log_call(e, FIXED_STRING_CSTR, a);
         ret(e.mem.u32(a[0]))
     });
-    e.register(SEQUENCE_OF_GROUP, |e, a| {
-        log_call(e, SEQUENCE_OF_GROUP, a);
-        ret(a[0])
-    });
-    e.register(GROUP_BYTE_SPEED, |e, a| {
-        log_call(e, GROUP_BYTE_SPEED, a);
-        ret(e.mem.u32(a[0] + 0x14) & 0xff)
-    });
-    e.register(ACTOR_IS_WEAPON_DRAWN, |e, a| {
-        log_call(e, ACTOR_IS_WEAPON_DRAWN, a);
-        ret(e.mem.u32(a[0] + 0x1f0))
-    });
-    e.register(ACTOR_START_ANIMATION, |e, a| {
-        log_call(e, ACTOR_START_ANIMATION, a);
-        ret(0)
-    });
-    e.register(ANIMATION_CLEAR_GROUP, |e, a| {
-        log_call(e, ANIMATION_CLEAR_GROUP, a);
-        ret(0)
-    });
+    for slot in [
+        CURRENT_WEAPON,
+        POWER_ARMOR,
+        BACK_PACK,
+        WEAPON_SELECTOR,
+        IRON_SIGHTS,
+        WEAPON_OUT,
+    ] {
+        e.register_double(VT_FN + slot, move |e, a| {
+            log_call(e, VT_FN + slot, a);
+            ret(0)
+        });
+    }
 }
 
 /// A stand-in vtable of `slots` bytes at a fresh block, every slot its `VT_FN` answer.
@@ -222,7 +207,8 @@ pub(super) fn manager_at(e: &mut Engine, sequences: &[u32], palette: u32) -> u32
     for (i, sequence) in sequences.iter().enumerate() {
         e.mem.set_u32(data + 4 * i as u32, *sequence);
     }
-    e.mem.set_u32(manager + 0x2c, palette);
+    e.mem.set_u32(manager + 0x4c, 0);
+    e.mem.set_u32(manager + 0x78, palette);
     manager
 }
 
@@ -232,6 +218,11 @@ fn animation_at(e: &mut Engine, manager: u32, root: u32) -> u32 {
     let animation = dirty(e, 0x13c);
     e.mem.set_u32(animation + 0xd8, manager);
     e.mem.set_u32(animation + 8, root);
+    for slot in 0..8 {
+        e.mem.set_u16(animation + 0x4c + slot * 2, 0xffff);
+        e.mem.set_u32(animation + 0xe0 + slot * 4, 0);
+    }
+    super::containers::install_sequence_map(e, animation, &[]);
     animation
 }
 
@@ -239,13 +230,13 @@ fn animation_at(e: &mut Engine, manager: u32, root: u32) -> u32 {
 /// object slots answer the runtime's cells).
 fn actor_at(e: &mut Engine, weapon_drawn: u32) -> u32 {
     let actor = e.mem.alloc(0x240);
-    let vt = vtable(e, 0x240);
+    let vt = vtable(e, WEAPON_SELECTOR + 4);
     e.mem.set_u32(actor, vt);
     let process = e.mem.alloc(0x400);
-    let process_vt = vtable(e, 0x400);
+    let process_vt = vtable(e, BACK_PACK + 4);
     e.mem.set_u32(process, process_vt);
     e.mem.set_u32(actor + 0x68, process);
-    e.mem.set_u32(actor + 0x1f0, weapon_drawn);
+    e.mem.set_u32(process + super::WEAPON_DRAWN, weapon_drawn);
     actor
 }
 
@@ -255,6 +246,7 @@ fn sequence_at(e: &mut Engine, rtti: u32, name: u32, count: u32) -> u32 {
     let sequence = rtti_object(e, 0x78, rtti);
     e.mem.set_u32(sequence + 8, name);
     e.mem.set_u32(sequence + 0xc, count);
+    e.mem.set_u32(sequence + 0x74, sequence);
     sequence
 }
 
@@ -417,6 +409,7 @@ fn reload_targets_reaims_the_manager_sequences() {
 fn blend_out_without_a_sequence_clears_the_slot() {
     Diff::new(entry!(0x0049_94f0, clear::blend_out(Ptr<_>, i32, u8)))
         .runtime()
+        .goes_by_address(&[0x0070_2640])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0x14]), Input::Of(&[0])])
         .setup(|e, case| {
             world_for(e);
@@ -445,6 +438,12 @@ fn blend_out_with_the_weapon_drawn_starts_the_action() {
         ])
         .setup(|e, case| {
             world_for(e);
+            const GROUP_CATEGORIES: u32 = 0x0119_77e4;
+            const GROUP_STRIDE: u32 = 0x24;
+            const HELD_GROUP: u16 = 3;
+            let category = GROUP_CATEGORIES + u32::from(HELD_GROUP) * GROUP_STRIDE;
+            e.map(category, 4);
+            e.mem.set_u32(category, 1);
             e.mem.set_f32(SETTING_BLEND_TIME, 2.0);
             e.mem.set_f32(SETTING_MOVEMENT_SCALE, 2.0);
             words(e, DOUBLE_THIRTY, &[0, 0x403e_0000]);
@@ -461,7 +460,7 @@ fn blend_out_with_the_weapon_drawn_starts_the_action() {
             e.mem.set_u32(animation + 0xf0, sequence);
             if held != 0 {
                 // The held sequence stands for its own group: its kind word at +0x10.
-                e.mem.set_u16(held + 0x10, 3);
+                e.mem.set_u16(held + 0x10, HELD_GROUP);
             }
             vec![animation, case.word(1), case.word(2) as u8 as u32]
         })

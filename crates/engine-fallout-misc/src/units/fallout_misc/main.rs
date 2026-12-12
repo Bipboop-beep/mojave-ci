@@ -9397,6 +9397,7 @@ mod tests {
                 addresses,
                 vec![
                     (0x0086_e650, vec![main.addr()]),
+                    (0x0086_a830, vec![main.addr(), 0]),
                     (API_GET_ASYNC_KEY_STATE, vec![9]),
                     (API_GET_ASYNC_KEY_STATE, vec![0x12]),
                 ]

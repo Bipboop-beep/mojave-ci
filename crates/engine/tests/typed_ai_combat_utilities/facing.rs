@@ -57,11 +57,8 @@ const GET_UNCLAMPED_Z_ANGLE_FROM_VECTOR: u32 = 0x004b_1550;
 const CLAMP_ANGLE: u32 = 0x004b_1480;
 const REFR_ANGLE_430830: u32 = 0x0043_0830;
 const ANGLE_DIFFERENCE: u32 = 0x004b_15e0;
-const PLAYER_963730: u32 = 0x0096_3730;
-const PLAYER_965620: u32 = 0x0096_5620;
 
 /// Extra non-native callees reached inside `009a88e0` / `009a9a20` during cross-chunk tests.
-const POINT_UNITIZE_GET_LENGTH: u32 = 0x0045_7910;
 const ASIN: u32 = 0x004b_54c0;
 const ACTOR_FLAG_579670: u32 = 0x0057_9670;
 const CONTAINS_ACTION: u32 = 0x0098_1940;
@@ -72,8 +69,6 @@ const STATE: u32 = 0x0300_0000;
 const DISTANCE_SLOT: u32 = STATE;
 const PROCESS_ANGLE_SLOT: u32 = STATE + 0x10;
 const WEAPON_REACH_VAL_SLOT: u32 = STATE + 0x14;
-const PLAYER_963730_SLOT: u32 = STATE + 0x18;
-const PLAYER_PROJ_ANGLE_SLOT: u32 = STATE + 0x1c;
 const HEADING_SLOT: u32 = STATE + 0x20;
 const ANIM_ENTRY_SLOT: u32 = STATE + 0x24;
 const ACTION_FLAG_SLOT: u32 = STATE + 0x2c;
@@ -264,30 +259,9 @@ fn setup_world(e: &mut Engine) {
         }
         ret_f(diff)
     });
-    e.register(PLAYER_963730, |e, _| ret(e.mem.u32(PLAYER_963730_SLOT)));
-    e.register(PLAYER_965620, |e, a| {
-        let angle = e.mem.f32(PLAYER_PROJ_ANGLE_SLOT);
-        e.mem.set_f32(a[3], angle);
-        Ret::default()
-    });
 
     // Cross-chunk helpers used by 009a88e0 and 009a9a20.
-    e.register(POINT_UNITIZE_GET_LENGTH, |e, a| {
-        let p = a[0];
-        let x = f64::from(e.mem.f32(p));
-        let y = f64::from(e.mem.f32(p + 4));
-        let z = f64::from(e.mem.f32(p + 8));
-        let len = (x * x + y * y + z * z).sqrt() as f32;
-        if len > 1e-6 {
-            e.mem.set_f32(p, (x / f64::from(len)) as f32);
-            e.mem.set_f32(p + 4, (y / f64::from(len)) as f32);
-            e.mem.set_f32(p + 8, (z / f64::from(len)) as f32);
-            ret_f(len)
-        } else {
-            put_point(e, p, [0.0, 0.0, 0.0]);
-            ret_f(0.0)
-        }
-    });
+
     e.register(ASIN, |_, a| {
         ret_f(f32::from_bits(a[0]).clamp(-1.0, 1.0).asin())
     });
@@ -351,7 +325,8 @@ fn alloc_ref(e: &mut Engine, spec: RefSpec) -> u32 {
     e.mem.set_u32(vt + 0x380, VT_UNARMED_REACH);
     e.mem.set_u32(vt + 0x428, VT_GET_PROCESS);
 
-    let r = e.mem.alloc(0x1b0 + 1);
+    const PLAYER_SIZE: u32 = 0xd40;
+    let r = e.mem.alloc(PLAYER_SIZE);
     e.mem.set_u32(r, vt);
     e.mem.set_u32(r + 0x20, 0); // base_form = 0 for TESObjectREFR::GetScale
     e.mem.set_f32(r + 0x24, 0.0); // looking
@@ -394,6 +369,8 @@ impl FacingDiffExt for Diff {
                 0x0043_fcd0,
                 0x0044_1110,
                 0x0045_7990,
+                0x0045_bb80,
+                0x0048_f7f0,
                 0x004a_0c10,
                 0x005a_2030,
                 0x005f_2420,
@@ -777,17 +754,41 @@ fn is_target_in_hit_cone_branches_and_rounding() {
             if is_player { actor } else { 0xdead_beef },
         );
 
-        // Set player 3d node + projectile angle when scenario == 4.
-        let root = e.mem.alloc(0x20);
+        const NODE_SIZE: u32 = 0x140;
+        const AUTO_AIM_ACTOR: u32 = 0xd2c;
+        const GET_NODE: u32 = 0x1d0;
+        const VT_AIM_NODE: u32 = 0xf000_0100;
+        const VATS_ACTION: u32 = 0x009c_71c0;
+        const VATS_PAGE: u32 = 0x011f_2000;
+        const ANGLE_PAGE: u32 = 0x0107_7000;
+        e.map(VATS_PAGE, 0x1000);
+        e.map(ANGLE_PAGE, 0x1000);
+        e.mem.set_u64(0x0107_7e90, f64::MIN_POSITIVE.to_bits());
+        e.register(VATS_ACTION, |_, _| ret(0));
+        let root = e.mem.alloc(NODE_SIZE);
+        const THIRD_PERSON_NODE: u32 = 0x64;
+        const NODE: u32 = 0x14;
+        let loaded = e.mem.alloc(NODE + 4);
+        e.mem.set_u32(loaded + NODE, root);
+        e.mem.set_u32(actor + THIRD_PERSON_NODE, loaded);
         e.mem.set_u32(actor + 0x694, root);
         e.mem.set_u8(actor + 0x650, 1); // first_person / 3d lookup
-        e.mem.set_u32(PLAYER_963730_SLOT, u32::from(scenario == 4));
-        e.mem.set_f32(PLAYER_PROJ_ANGLE_SLOT, 0.35);
+        if scenario == 4 {
+            let target = alloc_ref(e, RefSpec::default());
+            let vt = e.mem.u32(target);
+            e.mem.set_u32(vt + GET_NODE, VT_AIM_NODE);
+            e.register_double(VT_AIM_NODE, move |_, _| ret(root));
+            e.mem.set_u32(actor + AUTO_AIM_ACTOR, target);
+        }
 
         // Set acquire-object / anim group chain for player scenarios 1..=4.
         if is_player && scenario >= 1 {
             let obj = e.mem.alloc(0x20);
-            let obj_vt = e.mem.alloc(0x400);
+            let obj_vt = e.mem.alloc(0x408);
+            const VT_NO_WEAPON: u32 = 0xf000_0104;
+            e.register(VT_NO_WEAPON, |_, _| ret(0));
+            e.mem.set_u32(obj_vt + 0x148, VT_NO_WEAPON);
+            e.mem.set_u32(obj_vt + 0x404, VT_NO_WEAPON);
             e.mem.set_u32(obj_vt + 0x3e8, VT_GET_ANIM);
             e.mem.set_u32(obj, obj_vt);
             e.mem.set_u32(actor + 0x68, obj);

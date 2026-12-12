@@ -490,7 +490,8 @@ fn scripted_calls() -> impl Iterator<Item = (u32, u32, Kind)> {
     DOUBLES
         .iter()
         .enumerate()
-        .filter_map(|(k, &(addr, _, kind))| (kind != Kind::Typed).then(|| (addr, block(k), kind)))
+        .filter(|(_, (_, _, kind))| *kind != Kind::Typed)
+        .map(|(k, &(addr, _, kind))| (addr, block(k), kind))
 }
 
 /// The index of the double at `addr`: the first list's, then the second's.
@@ -1055,6 +1056,7 @@ impl InWorld for Diff {
             // The form for an id (`004839c0`, the forms family's) stands in on both sides, and so
             // do the pathing, extra data and forms functions under the family's (`UNDER_MEMBERS`).
             .goes_by_address(&[
+                0x0057_23b0,
                 0x006d_2c00,
                 0x0048_3710,
                 0x0041_81e0,

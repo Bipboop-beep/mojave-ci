@@ -661,7 +661,7 @@ pub fn teleport_door_search_build_node_path(
     });
     fn_006f3d00(e, this, key, Ptr::new(search + START_DATA), 1.0);
     e.call(
-        0x006a_7d60,
+        0x006f_3d90,
         &engine_core::args![this, path, Ptr::<()>::new(path.addr() + 0x10), true],
     )
     .bool()

@@ -46,7 +46,6 @@ use engine_typed::ai_queries::AI_QUERIES;
 use engine_typed::crt::CRT;
 use engine_typed::dispatch::DISPATCH;
 use engine_typed::multibound::MULTIBOUND;
-use engine_typed::save::SAVE;
 
 #[path = "rtti/records.rs"]
 mod rtti_records;
@@ -486,7 +485,8 @@ fn scripted_calls() -> impl Iterator<Item = (u32, u32, Kind)> {
     DOUBLES
         .iter()
         .enumerate()
-        .filter_map(|(k, &(addr, _, kind))| (kind != Kind::Typed).then(|| (addr, block(k), kind)))
+        .filter(|(_, (_, _, kind))| *kind != Kind::Typed)
+        .map(|(k, &(addr, _, kind))| (addr, block(k), kind))
 }
 
 /// The index of the double at `addr`: the first list's, then the second's.

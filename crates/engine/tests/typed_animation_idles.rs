@@ -17,6 +17,9 @@
 //! Floats compare bit for bit.
 
 use engine as _;
+#[path = "typed_animation/containers.rs"]
+mod containers;
+
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
 use engine_core::typed::leaf;
@@ -140,8 +143,6 @@ pub const ADD_ON_ANSWER: u32 = CTRL + 0x14; // LoadAndAttachAddOn's
 pub const ANIM_OBJECT: u32 = CTRL + 0x18; // TESIdleForm::GetAnimObject's two
 pub const LOAD_KF_ANSWER: u32 = CTRL + 0x20; // ModelLoader::LoadKF's
 pub const LOAD_IDLE_KF_ANSWER: u32 = CTRL + 0x24; // the idle path's
-pub const ADD_ANIMATION_ANSWER: u32 = CTRL + 0x28; // Animation::AddAnimation's
-pub const START_GROUP_ANSWER: u32 = CTRL + 0x2c; // the group start's
 pub const IDLE_SEQUENCE_ANSWER: u32 = CTRL + 0x30; // Animation::IdleSequence's
 pub const USES_BLOCKS_ANSWER: u32 = CTRL + 0x34; // the save's block test
 pub const FORM_ID_FOUND: u32 = CTRL + 0x38; // the load form id's found byte
@@ -259,6 +260,8 @@ pub fn idle_world(e: &mut Engine) {
         (0x011c_3000, 0x1000),
         (0x011c_6000, 0x1000),
         (0x011c_7000, 0x1000),
+        (0x011d_8000, 0x1000),
+        (0x0119_7000, 0x3000),
         (0x011d_d000, 0x3000),
         (0x011e_0000, 0x4000),
         (0x011f_2000, 0x1000),
@@ -341,6 +344,16 @@ pub fn idle_world(e: &mut Engine) {
 /// test's pieces, the actor's anim action, the loader's and the form's objects, the animation's
 /// adds and starts, the save's blocks.
 pub fn runtime_stand_ins(e: &mut Engine) {
+    const MANAGER_BLEND_IN: u32 = 0x00a2_f800;
+    e.register(MANAGER_BLEND_IN, |e, a| {
+        log_call(e, MANAGER_BLEND_IN, a);
+        ret(1)
+    });
+    const RELEASE_MODEL: u32 = 0x0044_5300;
+    e.register(RELEASE_MODEL, |e, a| {
+        log_call(e, RELEASE_MODEL, a);
+        ret(0)
+    });
     // The thread test's pieces (`0087a730` the queue's test, `0044edb0` the other thread's
     // word, `008c7bc0`'s byte the executable holds at `011dfa18`).
     e.register(0x0087_a730, |e, a| {
@@ -353,12 +366,25 @@ pub fn runtime_stand_ins(e: &mut Engine) {
     });
     e.mem.set_u8(0x011d_fa18, 0);
     e.mem.set_u8(ENABLED_FLAG, 1);
-    // The actor's anim action set (`008a73e0`): writes the cell the getter's slot answers.
-    e.register(0x008a_73e0, |e, a| {
-        log_call(e, 0x008a_73e0, a);
+    e.register(VT_FN + SLOT_PROCESS_SET_ACTION, |e, a| {
+        log_call(e, VT_FN + SLOT_PROCESS_SET_ACTION, a);
         e.mem.set_u32(ANIM_ACTION, a[1]);
         ret(0)
     });
+    e.register(VT_FN + SLOT_PROCESS_WEAPON_DRAWN, |e, a| {
+        log_call(e, VT_FN + SLOT_PROCESS_WEAPON_DRAWN, a);
+        ret(e.mem.u32(a[0] + WEAPON_DRAWN))
+    });
+    for slot in [
+        SLOT_PROCESS_ANIMATION,
+        SLOT_PROCESS_GROUP,
+        SLOT_PROCESS_GROUP_DONE,
+    ] {
+        e.register_double(VT_FN + slot, move |e, a| {
+            log_call(e, VT_FN + slot, a);
+            ret(0)
+        });
+    }
     // The idle form's animation objects (`0046fd50`) and the add-on load (`004aeed0`).
     e.register(0x0046_fd50, |e, a| {
         log_call(e, 0x0046_fd50, a);
@@ -376,10 +402,6 @@ pub fn runtime_stand_ins(e: &mut Engine) {
     e.register(0x0044_5200, |e, a| {
         log_call(e, 0x0044_5200, a);
         ret(e.mem.u32(LOAD_IDLE_KF_ANSWER))
-    });
-    e.register(0x0045_a5e0, |e, a| {
-        log_call(e, 0x0045_a5e0, a);
-        ret(0)
     });
     e.register(0x0044_54d0, |e, a| {
         log_call(e, 0x0044_54d0, a);
@@ -431,25 +453,6 @@ pub fn runtime_stand_ins(e: &mut Engine) {
         }
         ret(0)
     });
-    // The animation's adds, plays and starts (the game's code, called by address).
-    e.register(0x0049_0500, |e, a| {
-        log_call(e, 0x0049_0500, a);
-        ret(e.mem.u32(ADD_ANIMATION_ANSWER))
-    });
-    e.register(0x0049_4740, |e, a| {
-        log_call(e, 0x0049_4740, a);
-        ret(e.mem.u32(START_GROUP_ANSWER))
-    });
-    e.register(0x0049_49a0, |e, a| {
-        log_call(e, 0x0049_49a0, a);
-        ret(e.mem.u32(START_GROUP_ANSWER))
-    });
-    // The special idle's pieces the other modules hand to (`00490e40`, `005ff770`,
-    // `004d8a00`, `008d7dc0`).
-    e.register(0x0049_0e40, |e, a| {
-        log_call(e, 0x0049_0e40, a);
-        ret(e.mem.u32(IDLE_SEQUENCE_ANSWER))
-    });
     e.register(0x005f_f770, |e, a| {
         log_call(e, 0x005f_f770, a);
         ret(e.mem.u32(IDLE_FORM_BYTE_ANSWER))
@@ -477,6 +480,13 @@ pub const SLOT_ACTOR_ANIMATION: u32 = 0x1e4;
 /// The process's slot the anim action getter vcalls (+0x3e4) and the held object's (+0x3e8).
 pub const SLOT_PROCESS_ACTION: u32 = 0x3e4;
 pub const SLOT_PROCESS_HELD_OBJECT: u32 = 0x3e8;
+const SLOT_PROCESS_ANIMATION: u32 = 0x1b8;
+const SLOT_PROCESS_SET_ACTION: u32 = 0x3ec;
+const SLOT_PROCESS_GROUP: u32 = 0x424;
+const SLOT_PROCESS_GROUP_DONE: u32 = 0x428;
+const SLOT_PROCESS_WEAPON_DRAWN: u32 = 0x454;
+const PROCESS_VTABLE_SIZE: u32 = SLOT_PROCESS_WEAPON_DRAWN + 4;
+const WEAPON_DRAWN: u32 = 0x1f0;
 /// The name slot of an `NiObjectNET` (+0x14) and a parent's detach child (+0xe8).
 pub const SLOT_MODEL_NAME: u32 = 0x14;
 pub const SLOT_DETACH_CHILD: u32 = 0xe8;
@@ -531,7 +541,7 @@ pub fn vtable_answers(e: &mut Engine) {
 /// whose vtable answers the anim action slot.
 pub fn actor_at(e: &mut Engine, animation: u32) -> u32 {
     let vt = vtable(e, 0x240);
-    let process_vt = vtable(e, 0x400);
+    let process_vt = vtable(e, PROCESS_VTABLE_SIZE);
     let actor = e.mem.alloc(0x240);
     e.mem.set_u32(actor, vt);
     e.mem.set_u32(actor + 0x1e8, animation);
@@ -552,14 +562,56 @@ pub fn idle_form_at(e: &mut Engine, name: u32) -> u32 {
     form
 }
 
+/// A single-sequence entry with the executable's virtual slots.
+fn model_sequence(e: &mut Engine, animation: u32, group: u32) -> u32 {
+    const SINGLE: u32 = 0x0101_d8c8;
+    const SLOTS: &[u32] = &[
+        0x0048_efc0,
+        0x0048_f010,
+        0x0048_f080,
+        0x008d_0360,
+        0x0048_ef90,
+        0x0048_ef90,
+        0x0048_efb0,
+    ];
+    const GROUP: u32 = 0x74;
+    const KEY: u32 = 0x10;
+    words(e, SINGLE, SLOTS);
+    const GROUP_REFS: u32 = 4;
+    e.mem.set_u32(group + GROUP_REFS, 2);
+    let sequence = block(e, 0x78, &[0, 2]);
+    e.mem.set_u32(sequence + GROUP, group);
+    let entry = block(e, 8, &[SINGLE, sequence]);
+    let key = u32::from(e.mem.u16(group + KEY));
+    containers::install_sequence_map(e, animation, &[(key, entry)]);
+    sequence
+}
+
+fn kf_model_at(e: &mut Engine, group: u32) -> u32 {
+    block(e, 0x20, &[0, 0, group, 2, 2])
+}
+
+fn installed_model(e: &mut Engine, animation: u32, group: u32) -> u32 {
+    const SEQUENCE: u32 = 4;
+    let sequence = model_sequence(e, animation, group);
+    let kf = kf_model_at(e, group);
+    e.mem.set_u32(kf + SEQUENCE, sequence);
+    kf
+}
+
 /// An `Animation` whose manager at +0xd8 holds the palette at +0x78, for the add-ons' palette
 /// adds.
 pub fn animation_at(e: &mut Engine) -> u32 {
     let animation = e.mem.alloc(0x13c);
+    const TES_GLOBAL: u32 = 0x011d_ea10;
+    const TES_BYTES: u32 = 0xc0;
+    let tes = e.mem.alloc(TES_BYTES);
+    e.mem.set_u32(TES_GLOBAL, tes);
     let manager = e.mem.alloc(0x80);
     let palette = e.mem.alloc(0x10);
     e.mem.set_u32(animation + 0xd8, manager);
     e.mem.set_u32(manager + 0x78, palette);
+    containers::install_sequence_map(e, animation, &[]);
     animation
 }
 

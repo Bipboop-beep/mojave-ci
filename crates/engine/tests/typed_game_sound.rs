@@ -53,14 +53,52 @@ const SECOND_BUFFER_COUNT: u32 = 0x011f_7128;
 const SECOND_BUFFER_LIMIT: u32 = 0x011f_7140;
 const LIVE_BUFFERS: u32 = 5;
 
-fn sound_diff(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .family(&game_sound::GAME_SOUND)
-        .family(&engine_core::typed::leaf::LEAVES)
-        .family(&crt::CRT)
-        .family(&archives::ARCHIVES)
-        .family(&pathing::PATHING)
-        .translation_calls_plainly(&[0x00ec_bd18])
+trait SoundDiff {
+    fn sound(self) -> Self;
+    fn seeking(self) -> Self;
+    fn placement(self) -> Self;
+}
+
+impl SoundDiff for Diff {
+    fn sound(self) -> Self {
+        self.family(&game_sound::GAME_SOUND)
+            .family(&engine_core::typed::leaf::LEAVES)
+            .family(&crt::CRT)
+            .family(&archives::ARCHIVES)
+            .family(&pathing::PATHING)
+            .translation_calls_plainly(&[0x00ec_bd18])
+    }
+
+    fn seeking(self) -> Self {
+        self.sound()
+            .inputs(&[
+                Input::Of(&[0, SEEK_STREAM]),
+                Input::Word,
+                Input::Word,
+                Input::Of(&[0, 1, 2]),
+                Input::Flag,
+            ])
+            .setup(|e, case| {
+                world(e);
+                e.mem.set_u32(SEEK_STREAM + STREAM_FLAGS, case.word(4));
+                e.mem.set_u32(HANDLE_COUNT, 1);
+                e.mem.set_u32(HANDLE_TABLE, HANDLE);
+                e.mem.set_u32(HANDLE, 7);
+                e.mem.set_u8(HANDLE + OPEN_FLAG, 1);
+                e.mem.set_u32(HANDLE + LOCK_READY, 1);
+                e.register(FILE_POINTER, |_, a| {
+                    ret(a[1].wrapping_add(a[3]) & i32::MAX as u32)
+                });
+                (0..4).map(|i| case.word(i)).collect()
+            })
+    }
+
+    fn placement(self) -> Self {
+        // The CRT inlines ordinary roots. The translation reaches the rounded root directly.
+        self.sound()
+            .translation_calls_plainly(&[0x0040_19d0])
+            .ignore_calls(&[0x00ed_27c5, 0x00ec_605d])
+    }
 }
 
 fn runtime(e: &mut Engine) {
@@ -157,10 +195,11 @@ fn answers(e: &mut Engine, result: u32, lock: u32) {
 
 #[test]
 fn game_sound_00af1ba0() {
-    sound_diff(entry!(
+    Diff::new(entry!(
         0x00af1ba0,
         game_sound::sound::ensure_device(Ptr) -> u8
     ))
+    .sound()
     .inputs(&[Input::Of(&[0, DEVICE]), Input::Of(&[0, DEVICE])])
     .setup(|e, case| {
         world(e);
@@ -174,10 +213,11 @@ fn game_sound_00af1ba0() {
 
 #[test]
 fn game_sound_00af13f0() {
-    sound_diff(entry!(
+    Diff::new(entry!(
         0x00af13f0,
         game_sound::sound::set_inaudible(Ptr, u32)
     ))
+    .sound()
     .inputs(&[
         Input::Of(&[0, 1, 0x100, 0xffff_ff00, 0x8000_0001]),
         Input::Of(&[0, 0x0002_0000, 0xffff_ffff]),
@@ -193,10 +233,11 @@ fn game_sound_00af13f0() {
 
 #[test]
 fn game_sound_00aefcf0() {
-    sound_diff(entry!(
+    Diff::new(entry!(
         0x00aefcf0,
         game_sound::sound::set_emitter_position(Ptr, f32, f32, f32)
     ))
+    .sound()
     .inputs(&[Input::F32, Input::F32, Input::F32])
     .setup(|e, case| {
         world(e);
@@ -215,10 +256,11 @@ fn game_sound_00aefcf0() {
 
 #[test]
 fn game_sound_00aefd20() {
-    sound_diff(entry!(
+    Diff::new(entry!(
         0x00aefd20,
         game_sound::sound::emitter_position(Ptr, Ptr) -> Ptr
     ))
+    .sound()
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -242,10 +284,11 @@ fn game_sound_00aefd20() {
 
 #[test]
 fn game_sound_00af1c00() {
-    sound_diff(entry!(
+    Diff::new(entry!(
         0x00af1c00,
         game_sound::sound::fill_sound_buffer(Ptr, u32, u32, u32, u32) -> u8
     ))
+    .sound()
     .inputs(&[
         Input::Of(&[0, 0x8000_0000, 0x8878_000a]),
         Input::Of(&[0, 8]),
@@ -281,7 +324,8 @@ fn buffers(e: &mut Engine, case: &Case) {
 
 #[test]
 fn game_sound_00aed420() {
-    sound_diff(entry!(0x00aed420, game_sound::sound::pause(Ptr) -> u32))
+    Diff::new(entry!(0x00aed420, game_sound::sound::pause(Ptr) -> u32))
+        .sound()
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 7]),
             Input::Of(&[0, 0x20, 0x60, 0xffff_ffff]),
@@ -297,7 +341,8 @@ fn game_sound_00aed420() {
 
 #[test]
 fn game_sound_00aed4c0() {
-    sound_diff(entry!(0x00aed4c0, game_sound::sound::stop(Ptr) -> u32))
+    Diff::new(entry!(0x00aed4c0, game_sound::sound::stop(Ptr) -> u32))
+        .sound()
         .inputs(&[
             Input::Of(&[0, 3, 7]),
             Input::Of(&[0, 0x20, 0x60, 0xffff_ffff]),
@@ -355,10 +400,11 @@ fn volume_callees(e: &mut Engine) {
 
 #[test]
 fn game_sound_00aed660() {
-    sound_diff(entry!(
+    Diff::new(entry!(
         0x00aed660,
         game_sound::sound::set_volume(Ptr, f32) -> u8
     ))
+    .sound()
     .inputs(&[
         Input::F32,
         Input::Of(&[0, 1, 5, 7]),
@@ -401,7 +447,8 @@ fn game_sound_00aed660() {
 
 #[test]
 fn game_sound_00aed080() {
-    sound_diff(entry!(0x00aed080, game_sound::sound::play(Ptr, u32) -> u32))
+    Diff::new(entry!(0x00aed080, game_sound::sound::play(Ptr, u32) -> u32))
+        .sound()
         .inputs(&[
             Input::Of(&[0, 3, 7]),
             Input::Of(&[0, 0x100, 1]),
@@ -461,10 +508,11 @@ fn sound_constants(e: &mut Engine) {
 
 #[test]
 fn game_sound_00aefda0() {
-    sound_diff(entry!(
+    Diff::new(entry!(
         0x00aefda0,
         game_sound::sound::set_min_max(Ptr, f32, f32)
     ))
+    .sound()
     .inputs(&[
         Input::F32,
         Input::F32,
@@ -498,10 +546,11 @@ fn game_sound_00aefda0() {
 
 #[test]
 fn game_sound_00aeff60() {
-    sound_diff(entry!(
+    Diff::new(entry!(
         0x00aeff60,
         game_sound::sound::set_attenuation_curve(Ptr, u32, u32, u32, u32, u32)
     ))
+    .sound()
     .inputs(&[
         Input::Of(&[0, 1, 50, 100, 0x0001_0064, 65535]),
         Input::Of(&[0, 7, 99]),
@@ -523,7 +572,8 @@ fn game_sound_00aeff60() {
 
 #[test]
 fn game_sound_00af0320() {
-    sound_diff(entry!(0x00af0320, game_sound::sound::seek(Ptr, u32)))
+    Diff::new(entry!(0x00af0320, game_sound::sound::seek(Ptr, u32)))
+        .sound()
         .inputs(&[
             Input::Of(&[0, 1, 3]),
             Input::Of(&[0, 1500, 4999, 5000, 0x8000_0000]),
@@ -612,7 +662,8 @@ fn full_sound(e: &mut Engine, present: u32) {
 
 #[test]
 fn game_sound_00aeafb0() {
-    sound_diff(entry!(0x00aeafb0, game_sound::sound::destroy(Ptr)))
+    Diff::new(entry!(0x00aeafb0, game_sound::sound::destroy(Ptr)))
+        .sound()
         .inputs(&[Input::Of(&[0, 0x7f, 0x15, 0x6a, 0x40, 0x20])])
         .setup(|e, case| {
             teardown(e);
@@ -625,10 +676,11 @@ fn game_sound_00aeafb0() {
 
 #[test]
 fn game_sound_00af1cc0() {
-    sound_diff(entry!(
+    Diff::new(entry!(
         0x00af1cc0,
         game_sound::sound::delete(Ptr, u32) -> Ptr
     ))
+    .sound()
     .inputs(&[Input::Of(&[0, 0x7f]), Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         teardown(e);
@@ -641,10 +693,11 @@ fn game_sound_00af1cc0() {
 
 #[test]
 fn game_sound_00af1af0() {
-    sound_diff(entry!(
+    Diff::new(entry!(
         0x00af1af0,
         game_sound::sound::release_second_buffers(Ptr)
     ))
+    .sound()
     .inputs(&[Input::Of(&[0, 4, 8, 0xc, 0x7f])])
     .setup(|e, case| {
         teardown(e);
@@ -657,10 +710,11 @@ fn game_sound_00af1af0() {
 
 #[test]
 fn game_sound_00aefd90() {
-    sound_diff(entry!(
+    Diff::new(entry!(
         0x00aefd90,
         game_sound::sound::ignore_three(Ptr, u32, u32, u32)
     ))
+    .sound()
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .setup(|e, case| {
         world(e);
@@ -679,48 +733,29 @@ const FILE_POINTER: u32 = 0x00fd_f240;
 const OPEN_FLAG: u32 = 4;
 const LOCK_READY: u32 = 8;
 
-fn seek_cases(entry: (u32, AbiFn)) {
-    sound_diff(entry)
-        .inputs(&[
-            Input::Of(&[0, SEEK_STREAM]),
-            Input::Word,
-            Input::Word,
-            Input::Of(&[0, 1, 2]),
-            Input::Flag,
-        ])
-        .setup(|e, case| {
-            world(e);
-            e.mem.set_u32(SEEK_STREAM + STREAM_FLAGS, case.word(4));
-            e.mem.set_u32(HANDLE_COUNT, 1);
-            e.mem.set_u32(HANDLE_TABLE, HANDLE);
-            e.mem.set_u32(HANDLE, 7);
-            e.mem.set_u8(HANDLE + OPEN_FLAG, 1);
-            e.mem.set_u32(HANDLE + LOCK_READY, 1);
-            e.register(FILE_POINTER, |_, a| {
-                ret(a[1].wrapping_add(a[3]) & i32::MAX as u32)
-            });
-            (0..4).map(|i| case.word(i)).collect()
-        })
+#[test]
+fn game_sound_00aeabf0() {
+    Diff::new(entry!(0x00aeabf0, game_sound::sound::seek_callback(u32, u32, u32, u32) -> i32))
+        .seeking()
         .run()
         .assert_same();
 }
 
 #[test]
-fn game_sound_00aeabf0() {
-    seek_cases(entry!(0x00aeabf0, game_sound::sound::seek_callback(u32, u32, u32, u32) -> i32));
-}
-
-#[test]
 fn game_sound_00af1cf0() {
-    seek_cases(entry!(0x00af1cf0, game_sound::sound::seek_callback_2(u32, u32, u32, u32) -> i32));
+    Diff::new(entry!(0x00af1cf0, game_sound::sound::seek_callback_2(u32, u32, u32, u32) -> i32))
+        .seeking()
+        .run()
+        .assert_same();
 }
 
 #[test]
 fn game_sound_00af1d20() {
-    sound_diff(entry!(
+    Diff::new(entry!(
         0x00af1d20,
         game_sound::sound::construct_reader(Ptr) -> Ptr
     ))
+    .sound()
     .setup(|e, _| {
         world(e);
         for i in 0..0x2e0 / 4 {
@@ -734,7 +769,8 @@ fn game_sound_00af1d20() {
 
 #[test]
 fn game_sound_00af1d80() {
-    sound_diff(entry!(0x00af1d80, game_sound::sound::destroy_reader(Ptr)))
+    Diff::new(entry!(0x00af1d80, game_sound::sound::destroy_reader(Ptr)))
+        .sound()
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             teardown(e);
@@ -752,10 +788,11 @@ fn game_sound_00af1d80() {
 
 #[test]
 fn game_sound_00af2100() {
-    sound_diff(entry!(
+    Diff::new(entry!(
         0x00af2100,
         game_sound::sound::decode(Ptr, u32, u32) -> u32
     ))
+    .sound()
     .inputs(&[
         Input::Of(&[1, 0x10, 0x40, 0x41]),
         Input::Of(&[0x10, 0x30, 0x7]),
@@ -782,10 +819,11 @@ fn game_sound_00af2100() {
 
 #[test]
 fn game_sound_00af2180() {
-    sound_diff(entry!(
+    Diff::new(entry!(
         0x00af2180,
         game_sound::sound::read_callback(u32, u32, u32, u32) -> u32
     ))
+    .sound()
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         Input::Of(&[0, 3, 0x10]),
@@ -805,10 +843,11 @@ fn game_sound_00af2180() {
 
 #[test]
 fn game_sound_00af2200() {
-    sound_diff(entry!(
+    Diff::new(entry!(
         0x00af2200,
         game_sound::sound::seek_reader_file(u32, u32, u32, u32) -> u32
     ))
+    .sound()
     .inputs(&[
         Input::Of(&[0, PAGE + 0x1500]),
         Input::Word,
@@ -827,10 +866,11 @@ fn game_sound_00af2200() {
 
 #[test]
 fn game_sound_00af2290() {
-    sound_diff(entry!(
+    Diff::new(entry!(
         0x00af2290,
         game_sound::sound::tell_callback(u32) -> u32
     ))
+    .sound()
     .inputs(&[
         Input::Of(&[0, PAGE + 0x1500]),
         Input::Of(&[0, 0x1234, 0xffff_ffff]),
@@ -865,10 +905,11 @@ fn construction(e: &mut Engine) {
 
 #[test]
 fn game_sound_00aeac20() {
-    sound_diff(entry!(
+    Diff::new(entry!(
         0x00aeac20,
         game_sound::sound::construct_named(Ptr, u32) -> Ptr
     ))
+    .sound()
     .inputs(&[
         Input::Of(&[0, DATA + 0x100]),
         Input::Of(&[0, INSTALLED, FIXES, FIXES | INSTALLED]),
@@ -888,10 +929,11 @@ fn game_sound_00aeac20() {
 
 #[test]
 fn game_sound_00aeae10() {
-    sound_diff(entry!(
+    Diff::new(entry!(
         0x00aeae10,
         game_sound::sound::construct(Ptr) -> Ptr
     ))
+    .sound()
     .setup(|e, _| {
         construction(e);
         vec![SOUND]
@@ -902,10 +944,11 @@ fn game_sound_00aeae10() {
 
 #[test]
 fn game_sound_00af0400() {
-    sound_diff(entry!(
+    Diff::new(entry!(
         0x00af0400,
         game_sound::sound::io_procedure(u32, u32, u32, u32) -> u32
     ))
+    .sound()
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5]),
         Input::Of(&[0, 1, 2]),
@@ -950,10 +993,11 @@ fn game_sound_00af0400() {
 
 #[test]
 fn game_sound_00af1e00() {
-    sound_diff(entry!(
+    Diff::new(entry!(
         0x00af1e00,
         game_sound::sound::open_reader(Ptr, u32) -> u8
     ))
+    .sound()
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0, 1, 2]),
@@ -1084,19 +1128,13 @@ const AXIS: &[u32] = &[
     0x7fc0_0000, // NaN
 ];
 
-fn placement_diff(entry: (u32, AbiFn)) -> Diff {
-    // The CRT inlines ordinary roots. The translation reaches the rounded root directly.
-    sound_diff(entry)
-        .translation_calls_plainly(&[0x0040_19d0])
-        .ignore_calls(&[0x00ed_27c5, 0x00ec_605d])
-}
-
 #[test]
 fn game_sound_00aef090() {
-    placement_diff(entry!(
+    Diff::new(entry!(
         0x00aef090,
         game_sound::sound::place(Ptr, f32, f32, f32)
     ))
+    .placement()
     .inputs(&[
         Input::Of(MODES),
         Input::Of(AXIS),
@@ -1113,7 +1151,8 @@ fn game_sound_00aef090() {
 
 #[test]
 fn game_sound_00aed990() {
-    placement_diff(entry!(0x00aed990, game_sound::sound::update_position(Ptr)))
+    Diff::new(entry!(0x00aed990, game_sound::sound::update_position(Ptr)))
+        .placement()
         .inputs(&[
             Input::Of(MODES),
             Input::Of(AXIS),
@@ -1164,10 +1203,11 @@ fn reader_callees(e: &mut Engine, failed: u32, info: u32, total: u32) {
 
 #[test]
 fn game_sound_00aebff0() {
-    sound_diff(entry!(
+    Diff::new(entry!(
         0x00aebff0,
         game_sound::sound::open_ogg(Ptr) -> u32
     ))
+    .sound()
     .inputs(&[
         Input::Of(&[0, 1, 0x0400_3000, 0x0240_1000, 0x0010_0002, 0x0600_0001]),
         Input::Of(&[0, 1, 2]),
@@ -1217,10 +1257,11 @@ fn game_sound_00aebff0() {
 
 #[test]
 fn game_sound_00af2230() {
-    sound_diff(entry!(
+    Diff::new(entry!(
         0x00af2230,
         game_sound::sound::close_callback(u32) -> i32
     ))
+    .sound()
     .inputs(&[Input::Of(&[0, PAGE + 0x1700])])
     .setup(|e, case| {
         world(e);
@@ -1235,10 +1276,11 @@ fn game_sound_00af2230() {
 
 #[test]
 fn game_sound_00af1430() {
-    sound_diff(entry!(
+    Diff::new(entry!(
         0x00af1430,
         game_sound::sound::add_second_buffer(Ptr) -> u8
     ))
+    .sound()
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0, 1, 0x20, 0x0400_0000]),
@@ -1397,7 +1439,8 @@ fn winmm(e: &mut Engine) {
 
 #[test]
 fn game_sound_00aeb270() {
-    sound_diff(entry!(0x00aeb270, game_sound::sound::open(Ptr) -> u32))
+    Diff::new(entry!(0x00aeb270, game_sound::sound::open(Ptr) -> u32))
+        .sound()
         .inputs(&[
             Input::Of(&[
                 0,
@@ -1470,7 +1513,8 @@ fn game_sound_00aeb270() {
 
 #[test]
 fn game_sound_00aec530() {
-    sound_diff(entry!(0x00aec530, game_sound::sound::prepare(Ptr) -> bool))
+    Diff::new(entry!(0x00aec530, game_sound::sound::prepare(Ptr) -> bool))
+        .sound()
         .inputs(&[
             Input::Of(&[
                 0,
@@ -1584,10 +1628,11 @@ fn game_sound_00aec530() {
 
 #[test]
 fn game_sound_00aee580() {
-    sound_diff(entry!(
+    Diff::new(entry!(
         0x00aee580,
         game_sound::sound::update(Ptr, u32) -> u8
     ))
+    .sound()
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0x0200_0000, 0x0400_0000, 0x0100_0000, 0]),
@@ -1677,7 +1722,8 @@ const ORIGINAL: u32 = 0x0500_0000;
 
 #[test]
 fn game_sound_00af0630() {
-    sound_diff(entry!(0x00af0630, game_sound::sound::copy(Ptr, Ptr, u32)))
+    Diff::new(entry!(0x00af0630, game_sound::sound::copy(Ptr, Ptr, u32)))
+        .sound()
         .inputs(&[
             Input::Of(&[0, 1, 2, 4, 0x12, 0x0200_0002]),
             Input::Flag,

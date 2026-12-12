@@ -82,7 +82,6 @@ const PROCESS_LISTS: u32 = 0x011e_0e80;
 const HIGH_ACTORS: u32 = 0x0071_7e50;
 const FLOAT_MAX: u32 = 0x0101_6970;
 const DEFAULT_TOUCH_SETTING: u32 = 0x011c_f84c;
-const DISTANCE_TO_POINT: u32 = 0x0057_2380;
 const LIST_ADD: u32 = 0x005a_e3d0;
 const AREA_FACTOR: u32 = 0x011d_15e0;
 
@@ -1044,8 +1043,15 @@ pub fn magic_caster_find_targets_in_area(
                     && target != touch_target
                     && e.vcall(reference, 0x1d0, &[]).u32() != 0
                 {
-                    let distance =
-                        x87_store32(e.call(DISTANCE_TO_POINT, &args![reference, point]).f64());
+                    let distance = x87_store32(f64::from(typed_call!(
+                        crate::refr_3d::FAMILY,
+                        0x0057_2380,
+                        crate::refr_3d::queries::fn_00572380(
+                            e,
+                            crate::word_as(reference),
+                            crate::word_as(point)
+                        )
+                    )));
                     // FCOMPP (the distance against the area) / TEST AH,0x41 / JP: within
                     // when below or equal.
                     let within = x87_load32(distance) <= f64::from(area);
@@ -1570,8 +1576,15 @@ pub fn fn_00818ce0(
                 let actor = rtti_cast(e, item, TYPE_MOBILE_OBJECT, TYPE_ACTOR);
                 let is_caster = caster_actor != 0 && actor == caster_actor;
                 if target != 0 && !is_caster && e.vcall(item, 0x1d0, &[]).u32() != 0 {
-                    let distance =
-                        x87_store32(e.call(DISTANCE_TO_POINT, &args![item, point]).f64());
+                    let distance = x87_store32(f64::from(typed_call!(
+                        crate::refr_3d::FAMILY,
+                        0x0057_2380,
+                        crate::refr_3d::queries::fn_00572380(
+                            e,
+                            crate::word_as(item),
+                            crate::word_as(point)
+                        )
+                    )));
                     // FCOMPP (the radius against the distance) / TEST AH,1 / JNZ: on when
                     // not below.
                     if x87_load32(radius) >= x87_load32(distance)
@@ -1601,7 +1614,11 @@ pub fn fn_00818ce0(
             return;
         }
         let player = e.mem.u32(PLAYER);
-        let distance = x87_store32(e.call(DISTANCE_TO_POINT, &args![player, point]).f64());
+        let distance = x87_store32(f64::from(typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_2380,
+            crate::refr_3d::queries::fn_00572380(e, crate::word_as(player), crate::word_as(point))
+        )));
         if !(x87_load32(radius) >= x87_load32(distance)) {
             return;
         }

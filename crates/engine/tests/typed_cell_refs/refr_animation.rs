@@ -85,7 +85,18 @@ use Kind::{Bits, Fixed, Float};
 
 /// Natives of other families this file's typed code reaches with `typed_call!`; their own
 /// differential tests run them.
-const BATCH_NATIVES: &[u32] = &[0x0040_1170, 0x0040_6d30, 0x0040_6d50];
+const BATCH_NATIVES: &[u32] = &[
+    0x008a_1760,
+    0x008a_16d0,
+    0x008a_6970,
+    0x0040_1170,
+    0x0040_6d30,
+    0x0040_6d50,
+    0x0057_10c0,
+    0x0057_15d0,
+    0x0057_1760,
+    0x0057_26e0,
+];
 
 const NONE: &[Pick] = &[Word(0)];
 const MAYBE_OBJECT: &[Pick] = &[Word(0), Object, Object];
@@ -713,6 +724,14 @@ fn init_animation() {
     Diff::new(entry!(0x0056_59f0, refr_animation::init_animation(u32)))
         .goes_by_address(BATCH_NATIVES)
         .on_reference()
+        .goes_by_address(&[
+            0x0048_f810,
+            0x0048_fef0,
+            0x0049_0330,
+            0x0049_1180,
+            0x0084_a6d0,
+            0x0087_b360,
+        ])
         .setup(|e, case| vec![animation_world(e, case.word(0))])
         .stack_bytes(0x400)
         .run()

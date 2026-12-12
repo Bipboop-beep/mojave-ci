@@ -2426,7 +2426,16 @@ pub fn fn_00877260(e: &mut Engine, x: u32, y: u32, z: u32) {
             )
         );
         let player_value = player(e);
-        let current = e.call(0x0056_fa00, &args![player_value, orientation]).u32();
+        let current = typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0056_fa00,
+            crate::refr_3d::collision::tes_object_refr_get_orientation(
+                e,
+                crate::word_as(player_value),
+                crate::word_as(orientation)
+            )
+        )
+        .addr();
         let root = typed_call!(
             crate::game_update::FAMILY,
             0x0045_c670,

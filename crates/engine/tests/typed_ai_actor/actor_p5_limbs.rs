@@ -84,7 +84,8 @@ const LIMB_BONE_COUNT: u32 = 0x011d_f268;
 const VATS_INSTANCE: u32 = 0x011f_2250;
 /// The node key the weapon condition effects look up (`00891350` reads it).
 const NODE_KEY: u32 = 0x011c_61ec;
-const GLOBAL_PAGES: [u32; 8] = [
+const GLOBAL_PAGES: [u32; 9] = [
+    0x011e_0000,
     0x0119_6000,
     0x0102_3000,
     0x011d_f000,
@@ -188,7 +189,6 @@ const DOUBLES: &[(u32, &[u32])] = &[
     (0x0049_9240, &[0]),
     (0x005e_5190, &[3, 0xfe]),
     (0x0057_3050, &[0]),
-    (0x0097_4290, &[0]),
     (0x0042_f570, &[0]),
     (0x0042_ff80, &[0]),
     (0x0060_5fc0, &[0]),
@@ -266,6 +266,11 @@ const BY_ADDRESS: &[u32] = &[
     0x0067_33e0,
     0x0050_0940,
     0x008c_71b0,
+    0x0045_a5e0,
+    0x0049_10d0,
+    0x005e_50f0,
+    0x004a_4460,
+    0x005e_5190,
 ];
 
 struct Rng(u64);

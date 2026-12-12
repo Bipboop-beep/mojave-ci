@@ -76,7 +76,6 @@ const CELL_WATER_HEIGHT: u32 = 0x0054_71e0;
 const CELL_ROOT_NODE: u32 = 0x0054_97a0;
 /// `00570f70` (`RET 4`), `TESObjectREFR::SetLocationOnReference` (`00575830`, `RET 4`) and
 /// `00436aa0` (the reference's position, +0x30).
-const SET_3D: u32 = 0x0057_0f70;
 const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
 /// The process lists (`011e0e80`): `004610f0` its list at +0x70, `005ae3d0` adds (`RET 4`),
 /// `00905330` removes (`RET 4`).
@@ -686,7 +685,11 @@ pub fn magic_bolt_projectile_constructor(
             0x0055_9450,
             leaf::word_at_0(e, base.wrapping_add(0xb4))
         );
-        e.call(SET_3D, &args![this, node]);
+        typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_0f70,
+            crate::refr_3d::set_3d::fn_00570f70(e, crate::word_as(this), crate::word_as(node))
+        );
         typed_call!(FAMILY, 0x0081_3f30, fn_00813f30(e, this));
         e.with_stack(0x10, |e, velocity| {
             let lowest = x87_store32(-x87_load32(e.mem.u32(FLOAT_MAX)));
@@ -2817,7 +2820,11 @@ pub fn magic_bolt_projectile_init_load_game(e: &mut Engine, this: Ptr, buffer: u
         0x0055_9450,
         leaf::word_at_0(e, base.wrapping_add(0xb4))
     );
-    e.call(SET_3D, &args![this, node]);
+    typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_0f70,
+        crate::refr_3d::set_3d::fn_00570f70(e, crate::word_as(this), crate::word_as(node))
+    );
     let cell = typed_call!(
         crate::ai_queries::FAMILY,
         0x008d_6f30,

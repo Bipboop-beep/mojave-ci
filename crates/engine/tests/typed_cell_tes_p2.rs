@@ -33,10 +33,6 @@ fn zero(_: &mut Engine, _: &[u32]) -> Ret {
     Ret::default()
 }
 
-fn one(_: &mut Engine, _: &[u32]) -> Ret {
-    ret(1)
-}
-
 fn two(_: &mut Engine, _: &[u32]) -> Ret {
     ret(2)
 }
@@ -111,12 +107,6 @@ fn answer_control_28(e: &mut Engine, _: &[u32]) -> Ret {
 
 fn answer_control_32(e: &mut Engine, _: &[u32]) -> Ret {
     ret(e.mem.u32(CONTROL + 32))
-}
-
-/// The word `CONTROL` holds, stored at the first argument.
-fn write_control(e: &mut Engine, a: &[u32]) -> Ret {
-    e.mem.set_u32(a[0], e.mem.u32(CONTROL));
-    Ret::default()
 }
 
 /// The word `CONTROL + 8` holds, stored at the second argument (a copy constructor's target).
@@ -238,6 +228,13 @@ fn make_new_geom_data_copies_or_installs_the_geometry() {
     Diff::new(entry!(0x0045_7a00, tes_p2::make_new_geom_data(Ptr)))
         .family(&CELL_REFS)
         .goes_by_address(&[0x0055_9450, 0x007a_f430])
+        .goes_by_address(&[
+            0x0043_b480,
+            0x0043_b4a0,
+            0x0045_cec0,
+            0x0063_3c90,
+            0x0066_b0d0,
+        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
             e.map(CONTROL, 0x1000);
@@ -304,6 +301,7 @@ fn tes_create_deep_copy_same_textures_clones_and_copies() {
         tes_p2::tes_create_deep_copy_same_textures(Ptr<TES>, Ptr, u32) -> Ptr
     ))
     .family(&CELL_REFS)
+    .goes_by_address(&[0x0045_cec0, 0x0063_3c90])
     .inputs(&[Input::Flag, Input::Word])
     .setup(|e, case| {
         e.map(CONTROL, 0x1000);
@@ -358,7 +356,6 @@ fn loading_world(e: &mut Engine) -> u32 {
     e.register(0x0045_1530, answer_control_12);
     e.register(0x0040_1170, answer_control_16);
     e.register(0x0042_5fd0, answer_control_20);
-    e.register(0x0054_ddd0, zero);
     e.register(0x008d_6f30, zero);
     e.register(0x0057_5d70, zero);
     e.register(0x0078_8ab0, zero);
@@ -552,6 +549,7 @@ fn fn_004581c0_sets_the_menu_bit() {
 fn fn_004581e0_answers_the_setting_value() {
     Diff::new(entry!(0x0045_81e0, tes_p2::fn_004581e0(u32, u32) -> u32))
         .family(&CELL_REFS)
+        .goes_by_address(&[0x0040_8d60])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             e.register(0x0040_8d60, |_, a| ret(0x0500_0000 + a[0]));
@@ -595,6 +593,7 @@ fn fn_00457d70_runs_the_loading_menu_paths() {
         tes_p2::fn_00457d70(Ptr<TES>, u8, Ptr, u8) -> bool
     ))
     .family(&CELL_REFS)
+    .goes_by_address(&[0x0070_5e30, 0x0070_5e80])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 1]),
@@ -635,6 +634,17 @@ fn tes_set_world_space_switches_the_world() {
     ))
     .family(&CELL_REFS)
     .goes_by_address(&[0x0055_9450])
+    .goes_by_address(&[
+        0x0040_8d60,
+        0x0045_3940,
+        0x0045_4b50,
+        0x0045_4d50,
+        0x0045_5200,
+        0x005f_36f0,
+        0x0067_33e0,
+        0x0070_9d20,
+        0x0070_ec90,
+    ])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -700,6 +710,7 @@ fn tes_set_world_space_switches_the_world() {
 fn tes_pick_runs_the_cell_pick() {
     Diff::new(entry!(0x0045_8420, tes_p2::tes_pick(Ptr<TES>, Ptr) -> u32))
         .family(&CELL_REFS)
+        .goes_by_address(&[0x005f_36f0])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             let this = tes_object(e);
@@ -719,6 +730,13 @@ fn tes_pick_ov2_chooses_the_pick() {
     ))
     .family(&CELL_REFS)
     .goes_by_address(&[0x0068_15c0, 0x0084_e3a0, 0x0055_9450])
+    .goes_by_address(&[
+        0x0043_d4d0,
+        0x0045_8b20,
+        0x004a_3c90,
+        0x004b_a490,
+        0x005f_36f0,
+    ])
     .inputs(&[Input::Word, Input::Flag, Input::Flag])
     .setup(|e, case| {
         map_common(e);
@@ -768,6 +786,7 @@ fn tes_pick_ni_picks_over_the_scene() {
     ))
     .family(&CELL_REFS)
     .goes_by_address(&[0x0068_15c0, 0x0084_e3a0, 0x0055_9450])
+    .goes_by_address(&[0x0045_8b20, 0x004a_3c90, 0x0050_0940, 0x0096_8670])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.map(CONTROL, 0x1000);
@@ -819,6 +838,7 @@ fn fn_004585f0_scales_the_from_vector() {
     Diff::new(entry!(0x0045_85f0, tes_p2::fn_004585f0(Ptr, Ptr) -> Ptr))
         .family(&CELL_REFS)
         .goes_by_address(&[0x0068_15c0])
+        .goes_by_address(&[0x004a_3c90])
         .inputs(&[Input::Of(&[
             0x3f80_0000,
             0x4000_0000,
@@ -845,6 +865,7 @@ fn fn_004585f0_scales_the_from_vector() {
 fn fn_00458620_scales_three_lanes() {
     Diff::new(entry!(0x0045_8620, tes_p2::fn_00458620(Ptr, Ptr) -> Ptr))
         .family(&CELL_REFS)
+        .goes_by_address(&[0x004a_3c90])
         .inputs(&[Input::Of(&[0x3f80_0000, 0x4000_0000, 0x4040_0000])])
         .setup(|e, case| {
             map_common(e);
@@ -884,6 +905,7 @@ fn fn_004586d0_reads_the_first_lane() {
 fn fn_00458700_broadcasts_a_lane() {
     Diff::new(entry!(0x0045_8700, tes_p2::fn_00458700(Ptr, Ptr, i32) -> Ptr))
         .family(&CELL_REFS)
+        .goes_by_address(&[0x004a_3c90])
         .inputs(&[
             Input::Of(&[0x3f80_0000, 0x4000_0000, 0x4040_0000, 0x4080_0000]),
             Input::Of(&[0, 1, 2, 3, 0xffff_ffff]),
@@ -921,6 +943,7 @@ fn fn_004587f0_scales_the_to_vector() {
     Diff::new(entry!(0x0045_87f0, tes_p2::fn_004587f0(Ptr, Ptr) -> Ptr))
         .family(&CELL_REFS)
         .goes_by_address(&[0x0068_15c0])
+        .goes_by_address(&[0x0045_8b20, 0x004a_3c90])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             map_common(e);
@@ -950,6 +973,7 @@ fn fn_00458820_completes_the_to_vector() {
     Diff::new(entry!(0x0045_8820, tes_p2::fn_00458820(Ptr) -> Ptr))
         .family(&CELL_REFS)
         .goes_by_address(&[0x0068_15c0])
+        .goes_by_address(&[0x0045_8b20])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             map_common(e);
@@ -972,6 +996,7 @@ fn bhk_pick_data_calc_to_adds_the_length() {
     Diff::new(entry!(0x0045_8840, tes_p2::bhk_pick_data_calc_to(Ptr)))
         .family(&CELL_REFS)
         .goes_by_address(&[0x0068_15c0])
+        .goes_by_address(&[0x0045_8b20])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             map_common(e);
@@ -1023,6 +1048,7 @@ fn fn_004588d0_tests_the_length_vector() {
     Diff::new(entry!(0x0045_88d0, tes_p2::fn_004588d0(Ptr) -> bool))
         .family(&CELL_REFS)
         .goes_by_address(&[0x0068_15c0])
+        .goes_by_address(&[0x0045_8b20])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             map_common(e);
@@ -1187,6 +1213,19 @@ fn tes_init_models_to_load_walks_the_grid() {
         tes_p2::tes_init_models_to_load(Ptr<TES>, u32)
     ))
     .family(&CELL_REFS)
+    .goes_by_address(&[
+        0x0040_1170,
+        0x0043_d4d0,
+        0x0045_1530,
+        0x0045_3a70,
+        0x0045_4400,
+        0x004b_a490,
+        0x004f_d3e0,
+        0x0070_5e00,
+        0x0070_5e80,
+        0x00ad_8780,
+        0x00af_f100,
+    ])
     .inputs(&[Input::Flag, Input::Flag, Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, case| {
         e.map(CONTROL, 0x1000);
@@ -1261,6 +1300,7 @@ fn tes_get_map_name_for_location_asks_the_world_space() {
         tes_p2::tes_get_map_name_for_location(Ptr<TES>, u32, u32, u32, u32, Ptr) -> u32
     ))
     .family(&CELL_REFS)
+    .goes_by_address(&[0x004f_d3e0])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         map_common(e);
@@ -1288,6 +1328,13 @@ fn tes_get_cell_priority_classes_a_cell() {
         tes_p2::tes_get_cell_priority(Ptr<TES>, Ptr, Ptr) -> u32
     ))
     .family(&CELL_REFS)
+    .goes_by_address(&[
+        0x0040_6d90,
+        0x0042_5fd0,
+        0x0043_d4d0,
+        0x0054_4c30,
+        0x0054_4c60,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Word, Input::Word])
     .setup(|e, case| {
         map_common(e);
@@ -1332,6 +1379,7 @@ fn tes_add_temp_debug_object_hangs_a_node() {
         tes_p2::tes_add_temp_debug_object(Ptr<TES>, Ptr, f32)
     ))
     .family(&CELL_REFS)
+    .goes_by_address(&[0x0096_11e0, 0x00a5_a040, 0x00a5_ecb0, 0x00aa_13e0])
     .inputs(&[Input::Flag, Input::Word])
     .setup(|e, case| {
         map_common(e);
@@ -1365,6 +1413,7 @@ fn tes_add_temp_debug_object_hangs_a_node() {
 fn fn_00458ef0_builds_the_temp_node() {
     Diff::new(entry!(0x0045_8ef0, tes_p2::fn_00458ef0(Ptr, f32) -> Ptr))
         .family(&CELL_REFS)
+        .goes_by_address(&[0x00a5_ecb0])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             let this = e.mem.alloc(0xb0);
@@ -1395,6 +1444,7 @@ fn bs_temp_node_scalar_deleting_destructor_frees_when_asked() {
         tes_p2::bs_temp_node_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&CELL_REFS)
+    .goes_by_address(&[0x00a5_e930, 0x00aa_1460])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = e.mem.alloc(0xb0);
@@ -1410,6 +1460,7 @@ fn bs_temp_node_scalar_deleting_destructor_frees_when_asked() {
 fn fn_00458f70_runs_the_temp_node_destructor() {
     Diff::new(entry!(0x0045_8f70, tes_p2::fn_00458f70(Ptr)))
         .family(&CELL_REFS)
+        .goes_by_address(&[0x00a5_e930])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             let this = e.mem.alloc(0xb0);
@@ -1450,6 +1501,7 @@ fn fn_00458f90_empties_the_dead_count_list() {
     Diff::new(entry!(0x0045_8f90, tes_p2::fn_00458f90(Ptr<TES>)))
         .family(&CELL_REFS)
         .goes_by_address(&[0x0068_15c0, 0x0072_6070])
+        .goes_by_address(&[0x0040_1030, 0x0047_0470])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let (this, _) = dead_count_world(e);
@@ -1490,6 +1542,7 @@ fn fn_00459060_adds_or_inserts_a_count() {
     ))
     .family(&CELL_REFS)
     .goes_by_address(&[0x0068_15c0, 0x0072_6070])
+    .goes_by_address(&[0x0040_1000])
     .inputs(&[
         Input::Of(&[0, 0x1234, 0x4321, 0x9999]),
         Input::Of(&[1, 0xffff]),
@@ -1516,6 +1569,7 @@ fn fn_00459100_counts_the_save_size() {
     Diff::new(entry!(0x0045_9100, tes_p2::fn_00459100(Ptr<TES>) -> u16))
         .family(&CELL_REFS)
         .goes_by_address(&[0x0040_fbe0])
+        .goes_by_address(&[0x0040_8d60, 0x0048_39c0, 0x004f_d3e0])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Word])
         .setup(|e, case| {
             map_common(e);
@@ -1635,7 +1689,7 @@ fn fn_0045a330_adds_the_list_head_offset() {
     Diff::new(entry!(0x0045_a330, tes_p2::fn_0045a330(Ptr) -> u32))
         .family(&CELL_REFS)
         .inputs(&[Input::Word])
-        .setup(|e, case| vec![case.word(0)])
+        .setup(|_e, case| vec![case.word(0)])
         .run()
         .assert_same();
 }
@@ -1645,7 +1699,7 @@ fn fn_0045a730_adds_the_water_list_offset() {
     Diff::new(entry!(0x0045_a730, tes_p2::fn_0045a730(Ptr) -> u32))
         .family(&CELL_REFS)
         .inputs(&[Input::Word])
-        .setup(|e, case| vec![case.word(0)])
+        .setup(|_e, case| vec![case.word(0)])
         .run()
         .assert_same();
 }
@@ -1654,6 +1708,7 @@ fn fn_0045a730_adds_the_water_list_offset() {
 fn fn_0045bc40_assigns_the_ni_pointer() {
     Diff::new(entry!(0x0045_bc40, tes_p2::fn_0045bc40(Ptr, u32)))
         .family(&CELL_REFS)
+        .goes_by_address(&[0x0066_b0d0])
         .inputs(&[Input::Of(&[0, 0x1000])])
         .setup(|e, case| {
             let this = e.mem.alloc(0x40);
@@ -1682,7 +1737,7 @@ fn fn_0045c4a0_clears_the_word_at_40() {
     Diff::new(entry!(0x0045_c4a0, tes_p2::fn_0045c4a0(Ptr)))
         .family(&CELL_REFS)
         .inputs(&[Input::Word])
-        .setup(|e, case| {
+        .setup(|e, _case| {
             let this = e.mem.alloc(0x60);
             e.mem.set_u32(this + 0x40, 0x1234_5678);
             vec![this]
@@ -1712,7 +1767,7 @@ fn fn_0045c650_adds_the_tracked_list_offset() {
     Diff::new(entry!(0x0045_c650, tes_p2::fn_0045c650(Ptr) -> Ptr))
         .family(&CELL_REFS)
         .inputs(&[Input::Word])
-        .setup(|e, case| vec![case.word(0)])
+        .setup(|_e, case| vec![case.word(0)])
         .run()
         .assert_same();
 }
@@ -1738,6 +1793,7 @@ fn tes_ranged_node_visibility_changed_cb_calls_shown_or_hidden() {
 fn fn_0045c6b0_maps_the_form_type_to_a_lod_class() {
     Diff::new(entry!(0x0045_c6b0, tes_p2::fn_0045c6b0(Ptr) -> u32))
         .family(&CELL_REFS)
+        .goes_by_address(&[0x0040_1170])
         .inputs(&[Input::Of(&[0x2a, 0x2b, 0x18, 0x19, 0x74, 0x17, 0x33, 0x75])])
         .setup(|e, case| {
             batch_pages(e);
@@ -1756,8 +1812,9 @@ fn ni_frustum_planes_constructs_the_planes() {
         tes_p2::ni_frustum_planes_ni_frustum_planes(Ptr) -> Ptr
     ))
     .family(&CELL_REFS)
+    .goes_by_address(&[0x0040_1050])
     .inputs(&[Input::Flag])
-    .setup(|e, case| {
+    .setup(|e, _case| {
         let this = e.mem.alloc(0x80);
         e.register(0x0040_1050, zero);
         vec![this]
@@ -1769,12 +1826,6 @@ fn ni_frustum_planes_constructs_the_planes() {
 /// The word at `+8` of the first argument (a list entry's next link).
 fn read_8(e: &mut Engine, a: &[u32]) -> Ret {
     ret(e.mem.u32(a[0] + 8))
-}
-
-/// Stores the second argument in the word at `+8` of the first (a link's set).
-fn set_8(e: &mut Engine, a: &[u32]) -> Ret {
-    e.mem.set_u32(a[0] + 8, a[1]);
-    Ret::default()
 }
 
 /// Copies the word the second argument points at to the first (a `NiPointer` copy assignment).
@@ -1816,6 +1867,7 @@ fn next_position(e: &mut Engine, _: &[u32]) -> Ret {
 fn fn_0045a120_walks_the_addon_node_list() {
     Diff::new(entry!(0x0045_a120, tes_p2::fn_0045a120(Ptr) -> u32))
         .family(&CELL_REFS)
+        .goes_by_address(&[0x0065_8930])
         .inputs(&[Input::Of(&[0x1000, 0x2000])])
         .setup(|e, case| {
             batch_pages(e);
@@ -1915,6 +1967,7 @@ fn fn_0045aee0_stores_the_purge_flag() {
 fn fn_0045b020_calls_the_setup_routines() {
     Diff::new(entry!(0x0045_b020, tes_p2::fn_0045b020()))
         .family(&CELL_REFS)
+        .goes_by_address(&[0x0064_9e40, 0x0066_2760])
         .inputs(&[Input::Flag])
         .setup(|e, _| {
             silence(
@@ -1938,6 +1991,7 @@ fn fn_0045b020_calls_the_setup_routines() {
 fn fn_0045b050_calls_the_teardown_routines() {
     Diff::new(entry!(0x0045_b050, tes_p2::fn_0045b050()))
         .family(&CELL_REFS)
+        .goes_by_address(&[0x0064_9ec0, 0x0066_27e0])
         .inputs(&[Input::Flag])
         .setup(|e, _| {
             silence(
@@ -1960,8 +2014,9 @@ fn fn_0045b050_calls_the_teardown_routines() {
 fn fn_0045ab30_builds_the_cache_entry() {
     Diff::new(entry!(0x0045_ab30, tes_p2::fn_0045ab30(Ptr) -> Ptr))
         .family(&CELL_REFS)
+        .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
         .inputs(&[Input::Word])
-        .setup(|e, case| {
+        .setup(|e, _case| {
             e.register(0x0063_3c90, store_second_in_first);
             e.register(0x0066_b0d0, store_second_in_first);
             let this = e.mem.alloc(0x10);
@@ -1978,6 +2033,7 @@ fn fn_0045ab30_builds_the_cache_entry() {
 fn fn_0045ae50_destroys_the_cache_entry() {
     Diff::new(entry!(0x0045_ae50, tes_p2::fn_0045ae50(Ptr)))
         .family(&CELL_REFS)
+        .goes_by_address(&[0x0045_cec0, 0x0066_7120, 0x0066_b0d0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             e.register(0x0066_b0d0, store_second_in_first);
@@ -1997,6 +2053,7 @@ fn fn_0045ae50_destroys_the_cache_entry() {
 fn fn_0045ae20_deletes_the_cache_entry() {
     Diff::new(entry!(0x0045_ae20, tes_p2::fn_0045ae20(Ptr, u32) -> Ptr))
         .family(&CELL_REFS)
+        .goes_by_address(&[0x0040_1030, 0x0045_cec0, 0x0066_7120, 0x0066_b0d0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.register(0x0066_b0d0, store_second_in_first);
@@ -2015,6 +2072,7 @@ fn fn_0045ae20_deletes_the_cache_entry() {
 fn fn_0045c5f0_destructs_and_maybe_frees() {
     Diff::new(entry!(0x0045_c5f0, tes_p2::fn_0045c5f0(Ptr, u32) -> Ptr))
         .family(&CELL_REFS)
+        .goes_by_address(&[0x0040_1030, 0x00c4_7770])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.register(0x00c4_7770, zero);
@@ -2030,6 +2088,7 @@ fn fn_0045c5f0_destructs_and_maybe_frees() {
 fn fn_0045c4e0_replaces_the_object() {
     Diff::new(entry!(0x0045_c4e0, tes_p2::fn_0045c4e0(Ptr, u32)))
         .family(&CELL_REFS)
+        .goes_by_address(&[0x0040_1030, 0x00c4_7770])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             e.register(0x00c4_7770, zero);
@@ -2053,6 +2112,7 @@ fn fn_0045c4e0_replaces_the_object() {
 fn fn_0045c520_frees_the_object() {
     Diff::new(entry!(0x0045_c520, tes_p2::fn_0045c520(Ptr)))
         .family(&CELL_REFS)
+        .goes_by_address(&[0x0040_1030, 0x00c4_7770])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             e.register(0x00c4_7770, zero);
@@ -2081,6 +2141,7 @@ fn fn_0045c570_sets_the_link_word() {
     Diff::new(entry!(0x0045_c570, tes_p2::fn_0045c570(Ptr, u32)))
         .family(&CELL_REFS)
         .goes_by_address(&[0x0055_9450])
+        .goes_by_address(&[0x0043_b230, 0x0057_cbe0, 0x0066_29f0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             batch_pages(e);
@@ -2118,6 +2179,7 @@ fn tes_get_unused_cached_particle_object_finds_a_free_object() {
     ))
     .family(&CELL_REFS)
     .goes_by_address(&[0x0055_9450])
+    .goes_by_address(&[0x0066_b0d0, 0x006e_5cc0, 0x0082_2510, 0x0096_11e0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         batch_pages(e);
@@ -2153,6 +2215,7 @@ fn fn_00459840_empties_the_dead_count_list() {
     Diff::new(entry!(0x0045_9840, tes_p2::fn_00459840(Ptr<TES>)))
         .family(&CELL_REFS)
         .goes_by_address(&[0x0068_15c0, 0x0072_6070])
+        .goes_by_address(&[0x0047_0470])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             let this = e.mem.alloc(0xc4);
@@ -2173,6 +2236,7 @@ fn tes_create_furniture_list_fills_the_list() {
         tes_p2::tes_create_furniture_list(Ptr<TES>)
     ))
     .family(&CELL_REFS)
+    .goes_by_address(&[0x0043_d4d0, 0x004b_a490])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         batch_pages(e);
@@ -2201,6 +2265,7 @@ fn tes_create_furniture_list_fills_the_list() {
 fn fn_00459920_queues_the_ready_cells() {
     Diff::new(entry!(0x0045_9920, tes_p2::fn_00459920(Ptr<TES>)))
         .family(&CELL_REFS)
+        .goes_by_address(&[0x0043_d4d0, 0x0045_0ff0, 0x004b_a490, 0x005f_36f0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             batch_pages(e);
@@ -2237,6 +2302,7 @@ fn fn_00459920_queues_the_ready_cells() {
 fn fn_00459a00_walks_the_ready_cells() {
     Diff::new(entry!(0x0045_9a00, tes_p2::fn_00459a00(Ptr<TES>)))
         .family(&CELL_REFS)
+        .goes_by_address(&[0x0043_d4d0, 0x0045_0ff0, 0x004b_a490, 0x005f_36f0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             batch_pages(e);
@@ -2276,6 +2342,7 @@ fn tes_init_distant_texture_blending_refreshes_scene_objects() {
         tes_p2::tes_init_distant_texture_blending(Ptr<TES>)
     ))
     .family(&CELL_REFS)
+    .goes_by_address(&[0x0043_d4d0, 0x0045_cb90, 0x004b_a490])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         batch_pages(e);
@@ -2308,6 +2375,7 @@ fn tes_get_nav_mesh_info_map_creates_once() {
         tes_p2::tes_get_nav_mesh_info_map(Ptr<TES>) -> Ptr
     ))
     .family(&CELL_REFS)
+    .goes_by_address(&[0x0040_1000, 0x006b_5c30])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         batch_pages(e);
@@ -2357,6 +2425,7 @@ fn tes_set_nav_mesh_info_map_replaces_the_old_one() {
 fn fn_0045a520_releases_the_preloaded_models() {
     Diff::new(entry!(0x0045_a520, tes_p2::fn_0045a520(Ptr<TES>)))
         .family(&CELL_REFS)
+        .goes_by_address(&[0x0040_3df0, 0x0066_b0d0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             batch_pages(e);
@@ -2374,6 +2443,7 @@ fn fn_0045a520_releases_the_preloaded_models() {
 #[test]
 fn fn_0045a370_queues_the_default_models() {
     Diff::new(entry!(0x0045_a370, tes_p2::fn_0045a370(Ptr<TES>)))
+        .goes_by_address(&[0x0040_3df0, 0x0040_4eb0, 0x0040_4ee0, 0x0045_68c0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             batch_pages(e);
@@ -2396,6 +2466,7 @@ fn tes_preload_forms_queues_the_form_files() {
     Diff::new(entry!(0x0045_a1e0, tes_p2::tes_preload_forms(Ptr<TES>)))
         .family(&CELL_REFS)
         .goes_by_address(&[0x0055_9450, 0x0040_b460, 0x0082_56d0])
+        .goes_by_address(&[0x0040_1000, 0x0040_4eb0, 0x0040_4ee0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             batch_pages(e);
@@ -2429,6 +2500,15 @@ fn fn_0045a600_preloads_the_water_textures() {
             0x0045_a730,
             0x0068_15c0,
             0x0072_6070,
+        ])
+        .goes_by_address(&[
+            0x0040_4eb0,
+            0x0040_4ee0,
+            0x0040_8d60,
+            0x0045_68c0,
+            0x0045_cec0,
+            0x0063_3c90,
+            0x0070_ec90,
         ])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
@@ -2491,6 +2571,7 @@ fn tes_add_temporary_particle_object_to_cache_links_an_entry() {
     ))
     .family(&CELL_REFS)
     .goes_by_address(&[0x0044_ddc0])
+    .goes_by_address(&[0x0040_1000, 0x0063_3c90, 0x0066_b0d0, 0x0082_2510])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         particle_cache_world(e);
@@ -2518,6 +2599,15 @@ fn tes_setup_temporary_particle_cache_fills_once() {
     ))
     .family(&CELL_REFS)
     .goes_by_address(&[0x0044_ddc0])
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0040_3df0,
+        0x0040_4eb0,
+        0x0040_4ee0,
+        0x0063_3c90,
+        0x0066_b0d0,
+        0x0082_2510,
+    ])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         particle_cache_world(e);
@@ -2542,6 +2632,13 @@ fn fn_0045ac80_empties_the_particle_cache() {
     Diff::new(entry!(0x0045_ac80, tes_p2::fn_0045ac80(Ptr<TES>)))
         .family(&CELL_REFS)
         .goes_by_address(&[0x0044_ddc0])
+        .goes_by_address(&[
+            0x0040_1030,
+            0x0040_3df0,
+            0x0045_cec0,
+            0x0066_7120,
+            0x0066_b0d0,
+        ])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             particle_cache_world(e);
@@ -2577,8 +2674,6 @@ control_answers!(
     answer_control_36 => 9,
     answer_control_40 => 10,
     answer_control_44 => 11,
-    answer_control_48 => 12,
-    answer_control_260 => 65,
     answer_control_264 => 66,
     answer_control_268 => 67,
     answer_control_272 => 68,
@@ -2616,6 +2711,7 @@ fn tes_save_game_writes_this_class() {
     Diff::new(entry!(0x0045_9230, tes_p2::tes_save_game(Ptr<TES>)))
         .family(&CELL_REFS)
         .goes_by_address(&[0x0068_15c0, 0x0072_6070, 0x0084_e3a0, 0x0040_fbe0])
+        .goes_by_address(&[0x0040_8d60, 0x004f_d3e0, 0x0082_5c00])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             batch_pages(e);
@@ -2669,6 +2765,16 @@ fn tes_save_game_ov2_writes_the_grid() {
     ))
     .family(&CELL_REFS)
     .goes_by_address(&[0x0068_15c0, 0x0072_6070, 0x0084_e3a0])
+    .goes_by_address(&[
+        0x0043_d4d0,
+        0x0046_9860,
+        0x004b_a490,
+        0x0086_5db0,
+        0x0086_5df0,
+        0x0086_5e50,
+        0x0086_5f20,
+        0x0086_5ff0,
+    ])
     .inputs(&[Input::Of(&[1, 2])])
     .setup(|e, case| {
         batch_pages(e);
@@ -2716,6 +2822,17 @@ fn tes_load_game_reads_this_class() {
     Diff::new(entry!(0x0045_95e0, tes_p2::tes_load_game(Ptr<TES>, Ptr)))
         .family(&CELL_REFS)
         .goes_by_address(&[0x0084_e3a0])
+        .goes_by_address(&[
+            0x0040_1000,
+            0x0046_9860,
+            0x0048_39c0,
+            0x004b_a490,
+            0x0084_a9c0,
+            0x0086_48a0,
+            0x0086_48e0,
+            0x0086_4980,
+            0x0086_4a60,
+        ])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             batch_pages(e);
@@ -2764,6 +2881,7 @@ fn fn_00459750_finishes_the_buffered_cells() {
     Diff::new(entry!(0x0045_9750, tes_p2::fn_00459750(Ptr<TES>)))
         .family(&CELL_REFS)
         .goes_by_address(&[0x0055_9450])
+        .goes_by_address(&[0x0043_d4d0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             batch_pages(e);
@@ -2797,6 +2915,14 @@ fn tes_test_cell_logs_and_loads() {
         tes_p2::tes_test_cell(Ptr<TES>, Ptr, u32, u32)
     ))
     .goes_by_address(&[0x0040_fbe0, 0x0084_e3a0])
+    .goes_by_address(&[
+        0x0042_5fd0,
+        0x0045_7fe0,
+        0x0054_4c30,
+        0x0054_4c60,
+        0x0096_d810,
+        0x0096_eb40,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         batch_pages(e);
@@ -2846,7 +2972,10 @@ fn tes_run_cell_test_walks_the_world_spaces() {
         0x0045_9ae0,
         tes_p2::tes_run_cell_test(Ptr<TES>, u32)
     ))
+    .family(&CELL_REFS)
+    .family(&engine_typed::crt::CRT)
     .goes_by_address(&[
+        0x0043_d4d0,
         0x0040_fbe0,
         0x0082_56d0,
         0x0068_15c0,
@@ -2854,6 +2983,7 @@ fn tes_run_cell_test_walks_the_world_spaces() {
         0x0084_e3a0,
         0x0045_9d20,
     ])
+    .goes_by_address(&[0x0045_7fe0, 0x0070_37e0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         batch_pages(e);
@@ -2862,7 +2992,39 @@ fn tes_run_cell_test_walks_the_world_spaces() {
         if case.word(0) != 0 {
             e.set_global(0x011c_3f2c, handler);
             let node = e.mem.alloc(0x10);
-            e.mem.set_u32(node, if case.word(0) == 2 { 0 } else { 0 });
+            if case.word(0) == 2 {
+                const WORLD_SPACE: u32 = 0x88;
+                const CELL_EDGE: f64 = 4096.0;
+                const GRID_WIDTH: u32 = 0x011c_63d0;
+                const NAME_SLOT: u32 = 0x130;
+                const NAME_GETTER: u32 = 0x0f01_3100;
+                let space = e.mem.alloc(0x100);
+                let table = e.mem.alloc(NAME_SLOT + 4);
+                e.mem.set_u32(space, table);
+                e.mem.set_u32(table + NAME_SLOT, NAME_GETTER);
+                e.register_double(NAME_GETTER, zero);
+                e.mem.set_u32(node, space);
+                e.mem.set_u32(this + WORLD_SPACE, space);
+                e.mem.set_u32(GRID_WIDTH, 1);
+                e.register(0x0068_15c0, same_first);
+                e.register(0x0072_6070, read_4);
+                e.register(0x0084_e3a0, read_c);
+                e.register(0x0040_8da0, zero);
+                e.register(0x0043_d4d0, setting_value);
+                e.register(0x0058_75a0, zero);
+                e.register(0x0058_5b30, zero);
+                for bound in [0x0045_65f0, 0x0081_2870] {
+                    e.register(bound, zero);
+                }
+                for bound in [0x009b_88a0, 0x009b_88c0] {
+                    e.register(bound, |_, _| Ret {
+                        st0: CELL_EDGE,
+                        ..Ret::default()
+                    });
+                }
+            } else {
+                e.mem.set_u32(node, 0);
+            }
             e.mem.set_u32(node + 4, 0);
             e.mem.set_u32(CONTROL + 0x20, node);
             e.register(0x0046_0140, answer_control_32);
@@ -2899,6 +3061,7 @@ fn tes_preload_addon_nodes_loads_the_models() {
     ))
     .family(&CELL_REFS)
     .goes_by_address(&[0x0055_9450, 0x0040_b460])
+    .goes_by_address(&[0x0040_1000, 0x0040_4eb0, 0x0040_4ee0, 0x0065_8930])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         batch_pages(e);
@@ -2928,8 +3091,9 @@ fn tes_preload_addon_nodes_loads_the_models() {
         e.register(0x00ff_7030, answer_control_264);
         e.mem.set_u32(CONTROL + 0x110, node);
         e.register(0x0046_17e0, answer_control_272);
-        e.mem.set_u32(CONTROL + 0x104, u32::from(case.word(0) == 1));
-        e.register(0x0044_8bf0, answer_control_260);
+        const ADDON_FLAGS: u32 = 0x5a;
+        e.mem
+            .set_u8(node + ADDON_FLAGS, u8::from(case.word(0) == 1));
         let loader = e.mem.alloc(0x10);
         e.set_global(0x011c_3b3c, loader);
         e.mem.set_u32(CONTROL + 0x10c, CONTROL + 0x800);

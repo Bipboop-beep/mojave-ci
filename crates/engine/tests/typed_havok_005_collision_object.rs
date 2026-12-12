@@ -34,18 +34,10 @@ mod collision_object {
     const NODE_UPDATE: u32 = 0x00a6_8bf0;
     const SET_LINEAR_VELOCITY_OBJECT: u32 = 0x0056_16d0;
     const SET_ANGULAR_VELOCITY_OBJECT: u32 = 0x0056_1800;
-    const GET_LINEAR_VELOCITY: u32 = 0x0056_0d80;
-    const GET_ANGULAR_VELOCITY: u32 = 0x0056_0e10;
-    const SET_LINEAR_VELOCITY: u32 = 0x0056_1690;
-    const SET_ANGULAR_VELOCITY: u32 = 0x0056_17c0;
     const BODY_GET_ROTATION: u32 = 0x0056_0c20;
     const BODY_GET_TRANSLATION: u32 = 0x0056_0bc0;
     const QUATERNION_TO_MATRIX: u32 = 0x004f_0180;
-    const QUATERNION_FROM_ROTATION: u32 = 0x00a6_df40;
-    const POSITION_TO_VECTOR: u32 = 0x004a_3e00;
     const VECTOR_TO_POINT: u32 = 0x0045_8620;
-    const NORMALIZE_QUATERNION: u32 = 0x0056_11c0;
-    const OBJECT_TEST: u32 = 0x0047_b470;
     const MOTION_TYPE_TEST: u32 = 0x00c8_cce0;
     const BODY_WORD: u32 = 0x0051_7630;
     const ACTIVATE: u32 = 0x00c9_c1d0;
@@ -123,7 +115,7 @@ mod collision_object {
     fn register_streamables_and_is_equal_forward_to_their_targets() {
         Diff::new(entry!(
             0x00c8_7fa0,
-            co::bhk_collision_object_register_streamables(Ptr, Ptr) -> u8
+            co::bhk_collision_object_register_streamables(Ptr, Ptr) -> u32
         ))
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
@@ -149,6 +141,7 @@ mod collision_object {
     fn factory_allocates_and_constructs_or_answers_zero() {
         Diff::new(entry!(0x00c6_5830, co::fn_00c65830() -> Ptr))
             .family(&engine_typed::havok::HAVOK)
+            .goes_by_address(&[0x00aa_13e0])
             .inputs(&[Input::Of(&[0u32, 1])])
             .setup(|e, c| {
                 let block = e.mem.alloc(0x14);
@@ -169,6 +162,7 @@ mod collision_object {
             0x00c6_58c0,
             co::bhk_collision_object_clear_velocities(Ptr<co::BhkCollisionObject>)
         ))
+        .goes_by_address(&[0x00a2_9680])
         .inputs(&[Input::Of(&[0u32, 1, 2, 3, 4])])
         .goes_by_address(&[SET_LINEAR_VELOCITY_OBJECT, SET_ANGULAR_VELOCITY_OBJECT])
         .setup(|e, c| {
@@ -211,6 +205,7 @@ mod collision_object {
             co::bhk_collision_object_create_clone(Ptr<co::BhkCollisionObject>, Ptr) -> Ptr
         ))
         .family(&engine_typed::havok::HAVOK)
+        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Of(&[0u32, 1]), Input::Word])
         .setup(|e, c| {
             let block = e.mem.alloc(0x14);
@@ -232,6 +227,7 @@ mod collision_object {
             0x00c6_5a80,
             co::bhk_collision_object_hk_to_ni_transform(Ptr<co::BhkCollisionObject>)
         ))
+        .goes_by_address(&[0x00a6_8bf0])
         .inputs(&[Input::Of(&[0u32, 1, 2])])
         .local_at(0x0900_00b8, 1, 0x34)
         .setup(|e, c| {
@@ -266,6 +262,7 @@ mod collision_object {
             0x00c6_5ef0,
             co::bhk_collision_object_get_velocity(Ptr<co::BhkCollisionObject>, Ptr) -> Ptr
         ))
+        .goes_by_address(&[0x0045_8620])
         .inputs(&[Input::Of(&[0u32, 1, 2])])
         .setup(|e, c| {
             let scenario = c.word(0);
@@ -297,6 +294,7 @@ mod collision_object {
             0x00c6_5f40,
             co::bhk_collision_object_set_motion_type(Ptr<co::BhkCollisionObject>, u32, Ptr, bool)
         ))
+        .goes_by_address(&[0x0040_fbf0, 0x00a2_9680])
         .inputs(&[
             Input::Of(&[0u32, 1, 2, 3]),
             Input::Of(&[4u32, 1, 5]),
@@ -305,7 +303,7 @@ mod collision_object {
         ])
         .goes_by_address(&[ACTIVATE])
         .setup(|e, c| {
-            let scenario = c.word(0);
+            let _scenario = c.word(0);
             e.map(LOCK, 8);
             e.mem.set_u32(LOCK, 0);
             e.mem.set_u32(LOCK + 4, 0);
@@ -345,6 +343,7 @@ mod collision_object {
             0x00c6_6060,
             co::bhk_collision_object_add_viewer_strings(Ptr<co::BhkCollisionObject>, Ptr)
         ))
+        .goes_by_address(&[0x0096_ae90])
         .inputs(&[Input::Of(&[0u32, 0x20, 0x60, 0x40])])
         .setup(|e, c| {
             let thread = e.tls();

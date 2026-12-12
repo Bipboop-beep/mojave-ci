@@ -1261,6 +1261,7 @@ mod array_tests {
             assert_eq!(e.mem.u32(this + 4), 0);
         }
         let mut e = Engine::new();
+        const POINTER_ARRAY_ALLOCATE: u32 = 0x005e_0ba0;
         e.register(POINTER_ARRAY_ALLOCATE, |_, a| ret(0x6000 + a[0]));
         let this = e.mem.alloc(0x10);
         e.call(0x0086_9e90, &args![this, 5u32, 1u32]);

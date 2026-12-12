@@ -2,11 +2,6 @@
 //! reads the body of a save file - its constructor and destructor, the plugin list, the header,
 //! `SaveGame`, `LoadGame`, the unload pass, the changed-form bookkeeping and the small map classes it
 //! owns.
-//!
-//! Each function keeps the translation's body and call structure: a callee the translation calls
-//! with a plain Rust call is called plainly here, one it calls by address with `e.call`, one of the
-//! leaf family with `typed_call!`. The objects stay in guest memory, as in the translation.
-//! Integer and pointer work only: every function is exact.
 
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
@@ -1127,13 +1122,10 @@ pub fn fn_00847d90(e: &mut Engine, file: Ptr) -> u32 {
 /// (`00848e70`); then the second pass loads each form's data (`0084f330`, then
 /// `TESForm::LoadGame`); the trailing global block, the unload pass (`008492b0`) and the closing
 /// notes follow.
-///
-/// The "cell borders in steps" row's `grid_steps_finish` (a helper of engine-fallout-cell, above
-/// this crate) has no native call; with the row on, the cells it left pending come up at the next
-/// grid update instead.
 pub fn bgssaveloadgame_load_game(e: &mut Engine, this: Ptr, file: Ptr, quiet: bool) -> bool {
     engine_core::hitch::one(engine_core::hitch::Count::Loads);
     engine_core::draw_thread::save_or_load(e, 0x0084_7df0);
+    crate::cell_refs::tes::grid_steps_finish(e);
     let name = e.mem.alloc(0x104);
     let version = e.mem.alloc(0x104);
     let save_name = e.mem.alloc(0x104);

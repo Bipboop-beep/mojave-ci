@@ -174,10 +174,6 @@ fn world(e: &mut Engine) {
     });
     e.register(0x0040_13e0, |e, a| ret((e.mem.u32(a[0] + 8) >> 3) & 1));
     e.register(0x0048_3710, |_, _| ret(0));
-    e.register(0x005a_bf60, |e, _| ret(e.mem.u32(CONFIG + 0x30)));
-    // The locals' deleting destructor (`0041af70`) is the script_lines family's own: its destructor
-    // and `operator delete` stand in.
-    e.register(0x005a_8bc0, |_, _| ret(0));
     e.register(0x0040_1030, |_, _| ret(0));
     e.register(0x005d_43c0, |e, a| ret(e.mem.u32(a[0] + 0x44)));
     e.register(0x0040_1170, |e, a| {
@@ -197,16 +193,14 @@ fn world(e: &mut Engine) {
         };
         ret(if ok { a[0] } else { 0 })
     });
-    for owner in [0x0056_73e0u32] {
-        e.register(owner, |e, _| {
-            ret(if e.mem.u32(ANSWER_NO_OWNER) != 0 {
-                0
-            } else {
-                e.mem.u32(CONFIG + 0x34)
-            })
-        });
-    }
-    e.register(0x005a_bed0, |_, _| ret(0x0050_1000));
+    const OWNER: u32 = 0x0056_73e0;
+    e.register(OWNER, |e, _| {
+        ret(if e.mem.u32(ANSWER_NO_OWNER) != 0 {
+            0
+        } else {
+            e.mem.u32(CONFIG + 0x34)
+        })
+    });
     e.register(0x0040_77c0, |e, _| ret(e.mem.u32(ANSWER_DELETED)));
     e.register(0x008d_6f30, |e, _| ret(e.mem.u32(ANSWER_PROCESS)));
     e.register(0x0045_0ff0, |_, _| ret(1));
@@ -355,6 +349,25 @@ fn script_world(e: &mut Engine, code: &[u8], magic_effect: bool) -> World {
     e.mem.set_u32(script + 0x30, data);
     let l = list(e, &objects);
     e.mem.set_u32(script + 0x44, l);
+    const VARIABLES: u32 = 0x4c;
+    const NAME: u32 = 0x18;
+    const SCRIPT_VALUE_BYTES: u32 = NAME + 8;
+    e.mem.set_u32(locals, script);
+    e.mem.set_u32(other, script);
+    let mut node = script + VARIABLES;
+    for (id, name) in [(1, b"one".as_slice()), (2, b"two"), (3, b"three")] {
+        let variable = e.mem.alloc(SCRIPT_VALUE_BYTES);
+        let text = e.mem.alloc(name.len() as u32 + 1);
+        e.mem.set_cstr(text, name);
+        e.mem.set_u32(variable, id);
+        e.mem.set_u32(variable + NAME, text);
+        e.mem.set_u32(node, variable);
+        if id < 3 {
+            let next = e.mem.alloc(8);
+            e.mem.set_u32(node + 4, next);
+            node = next;
+        }
+    }
     let runner = e.mem.alloc(0xa4);
     e.mem.set_u32(runner + 8, locals);
     // The quest's script locals pointer (the typed 0059e300 reads it).
@@ -666,6 +679,13 @@ fn script_lines_run() {
         runner::run_lines(Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, bool, u8, u8, f32) -> bool
     ))
     .common()
+    .goes_by_address(&[
+        0x0040_1030,
+        0x0040_4eb0,
+        0x0040_4ee0,
+        0x0047_02f0,
+        0x0096_a2d0,
+    ])
     .inputs(&[
         Input::Of(scripts_),
         Input::Flag,

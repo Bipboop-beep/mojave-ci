@@ -110,8 +110,6 @@ const STAND_INS: &[(u32, u32, Kind)] = &[
     (0x0049_1040, 0x03, Kind::Plain),
     (0x0056_7790, 0x06, Kind::Plain),
     (0x0040_1170, 0x08, Kind::Plain),
-    (0x0097_0a20, 0x09, Kind::Plain),
-    (0x0097_0b30, 0x0a, Kind::Plain),
     (0x0042_e800, 0x35, Kind::Plain),
     (0x005a_c750, 0x0c, Kind::Plain),
     (0x0047_ead0, 0x0e, Kind::Plain),
@@ -138,7 +136,6 @@ const STAND_INS: &[(u32, u32, Kind)] = &[
     (0x009e_e040, 0x28, Kind::Plain),
     (0x008d_80e0, 0x29, Kind::Plain),
     (0x005e_3fa0, 0x2a, Kind::Plain),
-    (0x0096_d470, 0x2b, Kind::Plain),
     (0x005f_65d0, 0x2c, Kind::Contains),
     (0x00ad_8ce0, 0x2d, Kind::Plain),
     (0x009e_f530, 0x2e, Kind::Plain),
@@ -235,6 +232,11 @@ const BY_ADDRESS: &[u32] = &[
     0x0088_1680,
     0x008c_0460,
     0x008c_09e0,
+    0x0049_1040,
+    0x005a_2270,
+    0x0062_9670,
+    0x0096_aaf0,
+    0x005a_c6a0,
 ];
 
 struct Rng(u64);

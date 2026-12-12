@@ -117,12 +117,12 @@ pub fn bhk_collision_object_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) 
 /// `bhkCollisionObject::RegisterStreamables`: a 5-byte jump to
 /// `bhkNiCollisionObject::RegisterStreamables` (`00c6b730`), passing on `this` and its one
 /// argument; returns the target result.
-pub fn bhk_collision_object_register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> u8 {
+pub fn bhk_collision_object_register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> u32 {
     e.call(
         NI_COLLISION_OBJECT_REGISTER_STREAMABLES,
         &args![this, stream],
     )
-    .u8()
+    .u32()
 }
 
 // Typed from 00c87fb0

@@ -1143,6 +1143,7 @@ fn bd_key_array_create_and_load() {
         run_00a2bde0::rot_keys_create(u32, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x0040_1050])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(bd_read_setup(0x00a2_9640))
     .run()
@@ -1174,6 +1175,7 @@ fn bd_key_array_create_and_load() {
     // when there is one, nothing for a failed allocation.
     Diff::new(entry!(0x00a2_be60, run_00a2bde0::tcb_rot_keys_array(u32) -> u32))
         .common()
+        .goes_by_address(&[0x0040_1050])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(bd_array_setup)
         .run()
@@ -1198,6 +1200,7 @@ fn bd_key_array_create_and_load() {
         run_00a2bde0::colour_keys_array(u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x0040_1050])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(bd_array_setup)
     .run()
@@ -1209,6 +1212,7 @@ fn bd_key_array_create_and_load() {
         run_00a2bde0::colour_keys_create(u32, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x0040_1050])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         bd_allocator(e);
@@ -1772,6 +1776,7 @@ fn bd_key_inserts() {
         run_00a2bde0::tcb_rot_key_insert(f32, u32, u32) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0040_1050, 0x00ec_44d0])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
     .setup(bd_insert_setup(0x40, 0x00a2_89b0, 7))
     .run()
@@ -1781,6 +1786,7 @@ fn bd_key_inserts() {
         run_00a2bde0::tcb_float_key_insert(f32, u32, u32) -> bool
     ))
     .common()
+    .goes_by_address(&[0x00ec_44d0])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
     .setup(bd_insert_setup(0x1c, 0x00a2_6d70, 4))
     .run()
@@ -1790,6 +1796,7 @@ fn bd_key_inserts() {
         run_00a2bde0::byte_key_insert(f32, u32, u32) -> bool
     ))
     .common()
+    .goes_by_address(&[0x00ec_44d0])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
     .setup(bd_insert_setup(8, 0x00a2_9470, 1))
     .run()
@@ -1800,6 +1807,7 @@ fn bd_key_inserts() {
         run_00a2bde0::colour_key_insert(f32, u32, u32) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0040_1050, 0x00ec_44d0])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(BD_INSERT_TIMES)])
     .setup(bd_insert_setup(0x14, 0, 0))
     .run()
@@ -1809,6 +1817,7 @@ fn bd_key_inserts() {
         run_00a2bde0::float_key_insert(f32, u32, u32) -> bool
     ))
     .common()
+    .goes_by_address(&[0x00ec_44d0])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
     .setup(bd_insert_setup(8, 0x00a2_6d70, 4))
     .run()
@@ -1841,9 +1850,12 @@ fn bd_sequence_morph() {
         run_00a2bde0::sequence_morph(u32, u32, u32, u32, u32, u32, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00a3_51d0])
     .inputs(&[Input::F32, Input::Word, Input::F32, Input::F32])
     .setup(|e, case| {
-        e.register_double(0x00a3_51d0, |_, a| (a[0] ^ a[1] ^ a[3]).into_ret());
+        e.register_double(0x00a3_51d0, |_, a| {
+            ((a[0] ^ a[1] ^ a[3]) & 1 != 0).into_ret()
+        });
         vec![
             0x11,
             0x22,
@@ -1866,6 +1878,7 @@ fn bd_animation_start_up() {
         run_00a2bde0::animation_start_up(u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00aa_2080])
     .inputs(&[Input::Of(&[0x1234, 0]), Input::Flag])
     .setup(|e, case| {
         e.map(0x011f_3000, 0x1000);
@@ -1907,6 +1920,7 @@ fn bd_animation_loaders() {
         run_00a2bde0::animation_loaders_unregister()
     ))
     .common()
+    .goes_by_address(&[0x00a5_6df0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.map(0x011f_3000, 0x1000);
@@ -2116,6 +2130,7 @@ fn anim_colour_key_value() {
         anim_keys::colour_keys::colour_value(Ptr, f32, Ptr, u32, u32, u32) -> Ptr
     ))
     .common()
+    .goes_by_address(&[0x00a2_96c0])
     .inputs(&[
         Input::F32,
         Input::Of(&[0, 1, 2, 3]),
@@ -2191,6 +2206,7 @@ fn anim_colour_key_arrays() {
         anim_keys::colour_keys::array(u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x0040_1050])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(bd_array_setup)
     .run()
@@ -2201,6 +2217,7 @@ fn anim_colour_key_arrays() {
         anim_keys::colour_keys::create(Ptr, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x0040_1050])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         bd_allocator(e);
@@ -2220,6 +2237,7 @@ fn anim_colour_key_insert() {
         anim_keys::colour_keys::insert(f32, Ptr, Ptr) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0040_1050, 0x00a2_96c0, 0x00ec_44d0])
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         Input::Of(BD_INSERT_TIMES),
@@ -2361,6 +2379,7 @@ fn anim_key_ops_arrays_and_create() {
         anim_keys::key_ops::array_rotation_keys(u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x0040_1050])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(bd_array_setup)
     .run()
@@ -2371,6 +2390,7 @@ fn anim_key_ops_arrays_and_create() {
         anim_keys::key_ops::create_rotation_keys(Ptr, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x0040_1050])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         bd_allocator(e);
@@ -2415,6 +2435,7 @@ fn anim_key_ops_inserts() {
         anim_keys::key_ops::insert_float_key(f32, Ptr, Ptr) -> bool
     ))
     .common()
+    .goes_by_address(&[0x00ec_44d0])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
     .setup(bd_insert_setup(8, 0x00a2_6d70, 4))
     .run()
@@ -2424,6 +2445,7 @@ fn anim_key_ops_inserts() {
         anim_keys::key_ops::insert_position_key(f32, Ptr, Ptr) -> bool
     ))
     .common()
+    .goes_by_address(&[0x00ec_44d0])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
     .setup(bd_insert_setup(0x10, 0x00a2_76a0, 3))
     .run()
@@ -2433,6 +2455,7 @@ fn anim_key_ops_inserts() {
         anim_keys::key_ops::insert_rotation_key(f32, Ptr, Ptr) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0040_1050, 0x00ec_44d0])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
     .setup(bd_insert_setup(0x14, 0x00a2_89b0, 4))
     .run()
@@ -2752,6 +2775,7 @@ fn anim_tcb_keys_insert() {
         anim_keys::tcb_keys::insert(f32, Ptr, Ptr) -> bool
     ))
     .common()
+    .goes_by_address(&[0x00ec_44d0])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
     .setup(bd_insert_setup(0x4c, 0x00a2_76a0, 3))
     .run()
@@ -2936,6 +2960,7 @@ fn anim_euler_array_and_fill() {
         anim_keys::euler_keys::array(u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x0040_1050])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(bd_array_setup)
     .run()
@@ -3109,6 +3134,7 @@ fn anim_euler_create() {
         anim_keys::euler_keys::create(Ptr, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x0040_1050])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         e.register(0x00aa_3e40, |e, a| e.mem.alloc(a[1]).into_ret());

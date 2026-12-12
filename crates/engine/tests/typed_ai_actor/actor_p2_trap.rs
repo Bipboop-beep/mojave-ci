@@ -385,6 +385,9 @@ fn actor_p2_trap_weapon_hit_decals() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(&[
+        0x0048_f7f0,
+        0x0049_1040,
+        0x005e_50f0,
         0x0040_6cc0,
         0x009a_9350,
         0x0041_81e0,
@@ -437,8 +440,7 @@ const T_LINEAR: u32 = 28;
 const T_LAYER: u32 = 29;
 const T_ROOT_POSITION: u32 = 30;
 const T_EFFECTS_ALLOWED: u32 = 31;
-/// The vector length's and the resisted actor value's `ST0`, a double each (two words).
-const T_LENGTH_ST0: u32 = 32;
+/// The resisted actor value's `ST0`.
 const T_RESISTED: u32 = 34;
 /// The owner's slot 0x0c, which answers [`T_RESISTED`].
 const RESISTED_SLOT: u32 = 0x0e00_0000;
@@ -485,10 +487,8 @@ fn set_variable(e: &mut Engine, a: &[u32]) -> Ret {
 /// another layer that has hit, with a minimum velocity and a death push on an actor that dies (3);
 /// a bodiless trap (4); a trap with a body and no controller whose collision sound plays (5); too
 /// slow for the minimum velocity (6); a bodiless continuous health trap that has hit, on a dead
-/// actor (7); as 3, but slow enough that the speed scale is not capped (8). The lengths and the
-/// resisted value are `ST0`s with bits below a float, which the exe compares and divides as they
-/// are: 6's length just under the minimum velocity, 8's and 2's quotients one float apart from
-/// those of the value rounded first.
+/// actor (7); as 3, but slow enough that the speed scale is not capped (8). The velocity is read from the first f32 lane at
+/// 004586e6. Case 6 is just below the threshold and case 8 is below the cap.
 const TRAP_SCENARIOS: [u32; 9] = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 
 /// Answers the tag's double in `ST0`.
@@ -501,8 +501,8 @@ fn double<const TAG: u32>(e: &mut Engine, _: &[u32]) -> Ret {
 
 fn trap_world(e: &mut Engine, scenario: u32) -> Vec<u32> {
     let length = match scenario {
-        6 => 20.0 - f64::powi(2.0, -30),
-        8 => f64::from_bits(0x4008_0017_90f7_89da),
+        6 => f32::from_bits(20.0_f32.to_bits() - 1),
+        8 => f32::from_bits(0x4040_00bd),
         _ => 10.0,
     };
     let scenario = if scenario == 8 { 3 } else { scenario };
@@ -612,7 +612,6 @@ fn trap_world(e: &mut Engine, scenario: u32) -> Vec<u32> {
         0
     };
     set(e, T_BODY, body);
-    e.mem.set_u64(ANSWERS + 4 * T_LENGTH_ST0, length.to_bits());
     let body_first = vector(e, [0.5, 0.25, 0.125]);
     set(e, T_FIRST, body_first);
     let body_second = vector(e, [3.0, 2.0, 1.0]);
@@ -645,8 +644,10 @@ fn trap_world(e: &mut Engine, scenario: u32) -> Vec<u32> {
     e.register(0x0043_6aa0, |_, a| ret(a[0] + 0x30));
     e.register(0x0056_0dc0, answer::<T_FIRST>);
     e.register(0x004b_4ec0, answer::<T_SECOND>);
-    e.register(0x0063_0b40, second);
-    e.register(0x0045_86d0, double::<T_LENGTH_ST0>);
+    e.register_double(0x0063_0b40, move |e, a| {
+        e.mem.set_f32(a[1], length);
+        ret(a[1])
+    });
     e.register(RESISTED_SLOT, double::<T_RESISTED>);
     e.register(0x0080_7080, answer::<T_LINEAR>);
     e.register(0x0096_1190, first);
@@ -691,8 +692,12 @@ fn actor_p2_trap_do_trap() {
         0x0089_0610,
         actor_p2_trap::do_trap(Ptr<_>, Ptr<_>, Ptr<_>)
     ))
+    .goes_by_address(&[0x0045_86d0, 0x0080_7080, 0x005a_c6a0, 0x0045_8620])
     .family(&leaf::LEAVES)
     .goes_by_address(&[
+        0x0048_f7f0,
+        0x0049_1040,
+        0x005e_50f0,
         0x0088_e8d0,
         0x0041_8800,
         0x0041_8830,

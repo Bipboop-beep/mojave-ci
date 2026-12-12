@@ -27,7 +27,6 @@ mod constraint_chain {
     use super::*;
     use engine_typed::havok::constraint_chain as cc;
 
-    const SCOPE_WORD: u32 = 0x2b4;
     const READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
     const GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
     const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
@@ -49,13 +48,8 @@ mod constraint_chain {
     const WORLD_ADD: u32 = 0x00c6_b320;
     const WORLD_REMOVE: u32 = 0x00c6_8d50;
     const NO_EFFECT: u32 = 0x00a2_9680;
-    const OSTREAM_CONSTRUCT: u32 = 0x00cc_0500;
-    const OSTREAM_WRITE_STRING: u32 = 0x00cc_01c0;
-    const OSTREAM_DESTRUCT: u32 = 0x00cc_00e0;
-    const ERROR_REPORTER: u32 = 0x0126_8360;
     const INSTANCE_COUNT: u32 = 0x0126_8f80;
     const WRITER: u32 = 0x0900_0060;
-    const READER_OBJECT: u32 = 0x0900_0070;
     const READER: u32 = 0x0900_0071;
 
     fn object_with_slots(e: &mut Engine, vtable: u32, size: u32, slots: &[(u32, u32)]) -> u32 {
@@ -67,19 +61,6 @@ mod constraint_chain {
         let object = e.mem.alloc(size);
         e.mem.set_u32(object, vtable);
         object
-    }
-
-    fn route_memory(e: &mut Engine, router: u32) {
-        const ROUTER_INDEX: u32 = 0x0126_8108;
-        const TLS_GET_VALUE: u32 = 0x00fd_f044;
-        const ROUTER_CELL: u32 = 0x0900_0f00;
-        e.map(ROUTER_INDEX, 4);
-        e.set_global(ROUTER_INDEX, 7u32);
-        e.map(ROUTER_CELL, 4);
-        e.mem.set_u32(ROUTER_CELL, router);
-        e.register_double(TLS_GET_VALUE, |e, a| {
-            answer(if a[0] == 7 { e.mem.u32(ROUTER_CELL) } else { 0 })
-        });
     }
 
     /// The memory router with an allocator whose allocation (virtual `+4`) hands out zeroed
@@ -137,7 +118,7 @@ mod constraint_chain {
     fn cinfo_load_binary_reads_the_link_ids_then_the_base() {
         Diff::new(entry!(
             0x00d5_3200,
-            cc::hk_constraint_chain_cinfo_load_binary(Ptr, Ptr)
+            cc::hk_constraint_chain_cinfo_load_binary(Ptr, Ptr) -> u32
         ))
         .goes_by_address(&[CINFO_LOAD_BINARY])
         .inputs(&[Input::Word, Input::Word])
@@ -245,7 +226,7 @@ mod constraint_chain {
     fn cinfo_save_binary_writes_the_count_and_the_link_ids() {
         Diff::new(entry!(
             0x00d5_3360,
-            cc::hk_constraint_chain_cinfo_save_binary(Ptr, Ptr)
+            cc::hk_constraint_chain_cinfo_save_binary(Ptr, Ptr) -> u32
         ))
         .goes_by_address(&[CINFO_SAVE_BINARY])
         .inputs(&[Input::Word, Input::Word])
@@ -372,6 +353,7 @@ mod constraint_chain {
             0x00d5_36a0,
             cc::bhk_constraint_chain_process_entities(Ptr, Ptr, bool) -> bool
         ))
+        .goes_by_address(&[0x00a2_9680])
         .inputs(&[Input::Of(&[0u32, 1]), Input::Of(&[0u32, 1])])
         .setup(|e, c| {
             let (this, world) = {

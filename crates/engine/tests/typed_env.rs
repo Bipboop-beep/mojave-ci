@@ -247,6 +247,14 @@ fn init_havok_system_builds_the_singletons() {
     Diff::new(entry!(0x00624bf0, env::havokstream::init_havok_system()))
         .family(&env::ENV)
         .family(&engine_core::typed::leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_4eb0,
+            0x0040_4ee0,
+            0x0040_6d50,
+            0x0043_d4d0,
+            0x0053_8ef0,
+            0x0056_d280,
+        ])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             world(e);
@@ -323,6 +331,7 @@ fn fn_00624de0_installs_the_factory_vtable() {
     Diff::new(entry!(0x00624de0, env::havokstream::fn_00624de0(Ptr) -> Ptr))
         .family(&env::ENV)
         .family(&engine_core::typed::leaf::LEAVES)
+        .goes_by_address(&[0x0053_8ef0])
         .setup(|e, _| {
             world(e);
             vec![e.mem.alloc(8)]
@@ -336,6 +345,7 @@ fn fn_00624e00_installs_the_file_system_vtable() {
     Diff::new(entry!(0x00624e00, env::havokstream::fn_00624e00(Ptr) -> Ptr))
         .family(&env::ENV)
         .family(&engine_core::typed::leaf::LEAVES)
+        .goes_by_address(&[0x0053_8ef0])
         .setup(|e, _| {
             world(e);
             vec![e.mem.alloc(16)]
@@ -368,6 +378,7 @@ fn open_reader_constructs_a_reader() {
     ))
     .family(&env::ENV)
     .family(&engine_core::typed::leaf::LEAVES)
+    .goes_by_address(&[0x0053_8ef0, 0x0056_d280])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         world(e);
@@ -393,6 +404,7 @@ fn open_writer_constructs_a_writer() {
     ))
     .family(&env::ENV)
     .family(&engine_core::typed::leaf::LEAVES)
+    .goes_by_address(&[0x0040_1000, 0x0053_8ef0, 0x0056_d280, 0x00b0_0260])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         world(e);
@@ -430,6 +442,7 @@ fn havok_error_constructor_disables_the_start_up_reports() {
     ))
     .family(&env::ENV)
     .family(&engine_core::typed::leaf::LEAVES)
+    .goes_by_address(&[0x0040_6d50, 0x0053_8ef0])
     .setup(|e, _| {
         world(e);
         put_exe_strings(e);
@@ -586,6 +599,7 @@ fn message_without_an_id_asks_the_disabled_list() {
     ))
     .family(&env::ENV)
     .family(&engine_core::typed::leaf::LEAVES)
+    .goes_by_address(&[0x0040_6d50])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         world(e);
@@ -646,6 +660,7 @@ fn assert_message_shows_the_file_under_the_root_directory() {
         )
     ))
     .family(&env::ENV)
+    .goes_by_address(&[0x0040_6d30, 0x0040_6d50])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 8, 16, 48, 80])])
     .setup(|e, c| {
         world(e);
@@ -884,6 +899,7 @@ fn the_error_deleting_destructor_frees_with_bit_zero() {
     .family(&env::ENV)
     .family(&engine_core::typed::leaf::LEAVES)
     .family(&facegen::FACEGEN)
+    .goes_by_address(&[0x0053_8eb0, 0x00a2_9680, 0x00c8_5750])
     .inputs(&[Input::Of(&[0, 1, 3])])
     .setup(|e, c| {
         world(e);
@@ -905,6 +921,7 @@ fn the_error_destructor_frees_the_report_names_and_the_containers() {
     .family(&env::ENV)
     .family(&engine_core::typed::leaf::LEAVES)
     .family(&facegen::FACEGEN)
+    .goes_by_address(&[0x00a2_9680, 0x00c8_5750])
     .setup(|e, _| {
         world(e);
         container_doubles(e);
@@ -919,6 +936,7 @@ fn the_error_destructor_frees_the_report_names_and_the_containers() {
 fn fn_00625bd0_destroys_the_map() {
     Diff::new(entry!(0x00625bd0, env::havokstream::fn_00625bd0(Ptr)))
         .family(&env::ENV)
+        .goes_by_address(&[0x00a2_9680])
         .setup(|e, _| {
             world(e);
             container_doubles(e);
@@ -934,6 +952,7 @@ fn fn_00625bf0_frees_every_name() {
         .family(&env::ENV)
         .family(&engine_core::typed::leaf::LEAVES)
         .family(&facegen::FACEGEN)
+        .goes_by_address(&[0x00c8_5750])
         .inputs(&[Input::Of(&[0, 3])])
         .setup(|e, c| {
             world(e);
@@ -967,6 +986,7 @@ fn is_report_enabled_looks_for_the_file_and_line() {
     ))
     .family(&env::ENV)
     .family(&engine_core::typed::leaf::LEAVES)
+    .goes_by_address(&[0x0040_6d50])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         world(e);
@@ -996,6 +1016,7 @@ fn enable_report_removes_the_entry() {
     .family(&env::ENV)
     .family(&engine_core::typed::leaf::LEAVES)
     .family(&facegen::FACEGEN)
+    .goes_by_address(&[0x0040_6d50, 0x0062_6790, 0x00c8_5750])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         world(e);
@@ -1022,6 +1043,7 @@ fn disable_report_appends_the_base_name_and_line() {
         env::havokstream::havok_error_disable_report(Ptr<env::havokstream::HavokError>, Ptr, u32)
     ))
     .family(&env::ENV)
+    .goes_by_address(&[0x0040_6d50])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         world(e);
@@ -1041,6 +1063,7 @@ fn fn_00625f10_installs_the_error_base_vtable() {
     Diff::new(entry!(0x00625f10, env::havokstream::fn_00625f10(Ptr) -> Ptr))
         .family(&env::ENV)
         .family(&engine_core::typed::leaf::LEAVES)
+        .goes_by_address(&[0x0053_8ef0])
         .setup(|e, _| {
             world(e);
             vec![e.mem.alloc(0x10)]
@@ -1056,6 +1079,7 @@ fn fn_00625f80_frees_with_bit_zero() {
         u32
     ) -> Ptr))
     .family(&env::ENV)
+    .goes_by_address(&[0x0053_8eb0])
     .inputs(&[Input::Of(&[0, 1, 3])])
     .setup(|e, c| {
         world(e);
@@ -1082,6 +1106,7 @@ fn fn_00625fb0_shuts_the_world_down() {
 fn fn_00625fc0_installs_the_reader_base_vtable() {
     Diff::new(entry!(0x00625fc0, env::havokstream::fn_00625fc0(Ptr) -> Ptr))
         .family(&env::ENV)
+        .goes_by_address(&[0x0053_8ef0])
         .setup(|e, _| {
             world(e);
             vec![e.mem.alloc(0x10)]
@@ -1094,6 +1119,7 @@ fn fn_00625fc0_installs_the_reader_base_vtable() {
 fn fn_00625fe0_installs_the_writer_base_vtable() {
     Diff::new(entry!(0x00625fe0, env::havokstream::fn_00625fe0(Ptr) -> Ptr))
         .family(&env::ENV)
+        .goes_by_address(&[0x0053_8ef0])
         .setup(|e, _| {
             world(e);
             vec![e.mem.alloc(0x10)]
@@ -1109,6 +1135,7 @@ fn fn_00626000_constructs_the_reader() {
         u32
     ) -> Ptr))
     .family(&env::ENV)
+    .goes_by_address(&[0x0053_8ef0])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         world(e);
@@ -1151,6 +1178,7 @@ fn the_reader_deleting_destructor_frees_with_bit_zero() {
         >
     ))
     .family(&env::ENV)
+    .goes_by_address(&[0x0053_8eb0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         world(e);
@@ -1240,6 +1268,7 @@ fn the_reader_is_ok_tests_the_file() {
         ) -> Ptr
     ))
     .family(&env::ENV)
+    .goes_by_address(&[0x0089_05f0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         world(e);
@@ -1315,6 +1344,7 @@ fn the_writer_constructor_opens_the_file() {
         env::havokstream::havok_file_streambuf_writer_havok_file_streambuf_writer(Ptr, u32) -> Ptr
     ))
     .family(&env::ENV)
+    .goes_by_address(&[0x0040_1000, 0x0053_8ef0, 0x00b0_0260])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         world(e);
@@ -1345,6 +1375,7 @@ fn the_writer_deleting_destructor_frees_with_bit_zero() {
         >
     ))
     .family(&env::ENV)
+    .goes_by_address(&[0x0053_8eb0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         world(e);
@@ -1514,6 +1545,7 @@ fn fn_006264d0_clears_the_map() {
 fn fn_006264f0_clears_and_deallocates() {
     Diff::new(entry!(0x006264f0, env::havokstream::fn_006264f0(Ptr)))
         .family(&env::ENV)
+        .goes_by_address(&[0x00a2_9680])
         .setup(|e, _| {
             world(e);
             container_doubles(e);
@@ -1527,6 +1559,7 @@ fn fn_006264f0_clears_and_deallocates() {
 fn fn_00626680_removes_and_fills_the_gap() {
     Diff::new(entry!(0x00626680, env::havokstream::fn_00626680(Ptr, u32)))
         .family(&env::ENV)
+        .goes_by_address(&[0x0062_6790])
         .inputs(&[Input::Of(&[0, 1, 3])])
         .setup(|e, c| {
             world(e);
@@ -1546,6 +1579,7 @@ fn fn_00626760_frees_through_the_router_allocator() {
     Diff::new(entry!(0x00626760, env::havokstream::fn_00626760(u32)))
         .family(&env::ENV)
         .family(&facegen::FACEGEN)
+        .goes_by_address(&[0x00c8_5750])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             world(e);
@@ -1626,6 +1660,7 @@ fn loaded_area_bound_scalar_destructor_frees_only_with_bit_zero() {
         >
     ))
     .family(&env::ENV)
+    .goes_by_address(&[0x0049_6910, 0x0066_b0d0, 0x00aa_1460, 0x00ec_5fce])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let this: Ptr<env::loadedareabound::LoadedAreaBound> = e.new_object();
@@ -1643,6 +1678,7 @@ fn bound_destructor_releases_six_phantoms_then_the_hit_map() {
         env::loadedareabound::fn_006270f0(Ptr<env::loadedareabound::LoadedAreaBound>)
     ))
     .family(&env::ENV)
+    .goes_by_address(&[0x0049_6910, 0x0066_b0d0, 0x00ec_5fce])
     .setup(|e, _| {
         let this: Ptr<env::loadedareabound::LoadedAreaBound> = e.new_object();
         lab_bound_doubles(e);
@@ -1681,6 +1717,15 @@ fn warp_actor_seam_skips_or_builds_the_point_and_clears_the_controller_flag() {
     ))
     .family(&env::ENV)
     .family(&engine_core::typed::leaf::LEAVES)
+    .goes_by_address(&[
+        0x0045_8990,
+        0x0045_8a60,
+        0x004a_3e00,
+        0x0054_ddd0,
+        0x0062_0b80,
+        0x006d_97b0,
+        0x0093_06d0,
+    ])
     .inputs(&[
         Input::Of(&[0, engine_core::extend::jip_patches::INSTALLED]),
         Input::Of(&[0, 1, 2, 3]),
@@ -1822,6 +1867,14 @@ fn find_warp_location_takes_each_source_in_turn() {
     ))
     .family(&env::ENV)
     .family(&engine_core::typed::leaf::LEAVES)
+    .goes_by_address(&[
+        0x0045_8990,
+        0x0045_8a60,
+        0x004a_3e00,
+        0x0054_ddd0,
+        0x0062_0b80,
+        0x006d_97b0,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .setup(|e, c| {
         let scenario = c.word(0);
@@ -1907,12 +1960,25 @@ fn collision_check_transforms_both_shapes_then_tests_mode_seven() {
         env::loadedareabound::fn_00629930(Ptr, Ptr) -> u32
     ))
     .family(&env::ENV)
-    .setup(|e, _| {
-        let this = e.mem.alloc(0x30);
-        let other = e.mem.alloc(0x30);
-        e.register(0x0045_8a60, nothing);
-        e.register(0x0062_8cc0, nothing);
-        e.register(0x0045_8990, |_, a| a[1].into_ret());
+    .family(&engine_typed::cell_refs::CELL_REFS)
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+    .setup(|e, case| {
+        const BOUNDS_BYTES: u32 = 0x30;
+        const SHAPE_COMBINE: u32 = 0x0062_8cc0;
+        const LANES: u32 = 4;
+        let this = e.mem.alloc(BOUNDS_BYTES);
+        let other = e.mem.alloc(BOUNDS_BYTES);
+        if case.word(0) < LANES {
+            e.mem.set_f32(this + 4 * case.word(0), 2.0);
+        }
+        e.register(SHAPE_COMBINE, |e, a| {
+            for lane in 0..LANES {
+                let offset = 4 * lane;
+                let mask = e.mem.u32(a[1] + offset) & e.mem.u32(a[2] + offset);
+                e.mem.set_u32(a[0] + offset, mask);
+            }
+            Ret::default()
+        });
         vec![this, other]
     })
     .run()
@@ -1938,6 +2004,7 @@ fn array_append_wrapper_keeps_the_value_for_the_copy() {
         env::loadedareabound::fn_006299c0(Ptr, Ptr)
     ))
     .family(&env::ENV)
+    .goes_by_address(&[0x00c9_0940])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         let array = e.mem.alloc(12);
@@ -1967,6 +2034,7 @@ fn hit_map_constructor_overwrites_the_base_vtable() {
         env::loadedareabound::fn_006299f0(Ptr, u32) -> Ptr
     ))
     .family(&env::ENV)
+    .goes_by_address(&[0x0040_3d30])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         let map = e.mem.alloc(16);
@@ -1985,6 +2053,7 @@ fn array_reserve_wrapper_keeps_the_size_for_reserve() {
         env::loadedareabound::fn_00629a20(Ptr, i32)
     ))
     .family(&env::ENV)
+    .goes_by_address(&[0x00c9_08c0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         let array = e.mem.alloc(12);
@@ -2005,6 +2074,7 @@ fn hit_map_scalar_destructor_frees_only_when_requested() {
         env::loadedareabound::ni_t_map_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&env::ENV)
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let map = e.mem.alloc(16);
@@ -2053,6 +2123,7 @@ fn array_append_grows_only_when_full() {
         env::loadedareabound::fn_00629ad0(Ptr, Ptr, Ptr)
     ))
     .family(&env::ENV)
+    .goes_by_address(&[0x00c9_0940])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         let array = e.mem.alloc(12);
@@ -2080,6 +2151,7 @@ fn array_append_grows_only_when_full() {
 fn helper_destructor_releases_the_array_then_the_base() {
     Diff::new(entry!(0x00629b40, env::loadedareabound::fn_00629b40(Ptr)))
         .family(&env::ENV)
+        .goes_by_address(&[0x0048_3710])
         .setup(|e, _| {
             let helper = e.mem.alloc(16);
             e.register(0x004a_4840, |_, _| 0x1234u32.into_ret());
@@ -2098,6 +2170,7 @@ fn map_constructor_reloads_the_hash_size_after_the_allocator() {
         env::loadedareabound::fn_00629ba0(Ptr, u32) -> Ptr
     ))
     .family(&env::ENV)
+    .goes_by_address(&[0x0040_3d30])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let map = e.mem.alloc(16);
@@ -2289,6 +2362,7 @@ fn delete_item_clears_the_hit_count_before_freeing() {
         env::loadedareabound::ni_t_map_delete_item(Ptr, Ptr)
     ))
     .family(&env::ENV)
+    .goes_by_address(&[0x006b_8310])
     .setup(|e, _| {
         let map = e.mem.alloc(16);
         let item = e.mem.alloc(12);
@@ -2338,6 +2412,7 @@ fn reserve_doubles_a_small_capacity_but_skips_a_sufficient_one() {
         env::loadedareabound::fn_00629f70(Ptr, Ptr, i32)
     ))
     .family(&env::ENV)
+    .goes_by_address(&[0x00c9_08c0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         let array = e.mem.alloc(12);
@@ -2358,6 +2433,7 @@ fn simple_array_constructor_passes_two_zero_words() {
         env::loadedareabound::fn_00629fd0(Ptr) -> Ptr
     ))
     .family(&env::ENV)
+    .goes_by_address(&[0x006b_3eb0])
     .setup(|e, _| {
         let array = e.mem.alloc(16);
         e.register(0x006b_3eb0, nothing);
@@ -2371,6 +2447,7 @@ fn simple_array_constructor_passes_two_zero_words() {
 fn simple_array_destructor_passes_one() {
     Diff::new(entry!(0x0062a000, env::loadedareabound::fn_0062a000(Ptr)))
         .family(&env::ENV)
+        .goes_by_address(&[0x0084_54f0])
         .setup(|e, _| {
             let array = e.mem.alloc(16);
             e.register(0x0084_54f0, nothing);
@@ -2387,6 +2464,7 @@ fn map_base_scalar_destructor_obeys_the_delete_flag() {
         env::loadedareabound::ni_t_map_base_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&env::ENV)
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let map = e.mem.alloc(16);
@@ -2406,6 +2484,7 @@ fn simple_array_scalar_destructor_obeys_the_delete_flag() {
         env::loadedareabound::bs_simple_array_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&env::ENV)
+    .goes_by_address(&[0x0040_1030, 0x0084_54f0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let array = e.mem.alloc(16);

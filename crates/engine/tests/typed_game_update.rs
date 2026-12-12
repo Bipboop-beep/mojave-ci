@@ -5,8 +5,8 @@
 //! grid's managed nodes and node updates, the land quadrants' marking, the cell's loaded test and
 //! lock).
 //!
-//! Only this family is named: the other families' functions its typed calls reach go by address
-//! here and stand in, with the engine below (the maps, the lists' removals, the sounds, the extra
+//! The script pass uses the real quest, setting and grid readers. Other families can stand
+//! in alongside the engine below (the maps, the lists' removals, the sounds, the extra
 //! data getters, `Script::Run`). The stand-ins answer from the objects' own words and fold every
 //! call they get into a hash in memory, so a word handed on differently, or a call made in another
 //! order, shows. The one-instruction readers the typed code does in place are left out of the
@@ -22,6 +22,11 @@ use engine_typed::game_update::{
     image_space, player, player_steps, readers, script_blocks, scripts,
 };
 use engine_typed::magic;
+
+#[path = "typed_game_update/tes_buffers.rs"]
+mod tes_buffers;
+#[path = "typed_game_update/tes_cells.rs"]
+mod tes_cells;
 
 /// The forms and scene families' functions these tests reach through `typed_call!`: their own tests
 /// run them, so here they go by address.
@@ -244,8 +249,7 @@ impl Common for Diff {
     }
 }
 
-/// The pages, the vtables and every stand-in.
-fn world(e: &mut Engine) {
+fn script_world(e: &mut Engine) {
     for page in PAGES {
         e.map(*page, 0x1000);
     }
@@ -357,6 +361,25 @@ fn world(e: &mut Engine) {
         0x00ad_9030,
         0x00ad_8830,
     );
+    // The vtables: every slot logs its object and words into the hash; the ones that answer read the object.
+    slots!(
+        e, 0x18, 0x48, 0x4c, 0xa8, 0xc0, 0xc4, 0xfc, 0x100, 0x140, 0x1d0, 0x1e0, 0x1f4, 0x21c,
+        0x22c
+    );
+    for s in (0..0x240).step_by(4) {
+        for vtable in [VTABLE_REFERENCE, VTABLE_ACTOR, VTABLE_OBJECT] {
+            e.mem.set_u32(vtable + s, SLOT_FN + s);
+        }
+    }
+    e.mem.set_u32(VTABLE_REFERENCE + 0x100, 0x0047_c850);
+    e.mem.set_u32(VTABLE_REFERENCE + 0x1d0, 0x0043_fcd0);
+    e.mem.set_u32(VTABLE_ACTOR + 0x100, 0x008d_0360);
+    e.mem.set_f64(SOUND_DIVISOR, 100.0);
+    e.mem.set_f32(FRAME_TIMER + 0xc, 0.5);
+}
+
+fn world(e: &mut Engine) {
+    script_world(e);
     // The grid (`GridCellArray::Get`, `004ba490`) is the translation: its side at +0xc, its slots
     // from the word at +0x10.
     // The maps: the map's word +0 is its first node; a node is (next, key, value). The step folds
@@ -422,21 +445,6 @@ fn world(e: &mut Engine) {
     }
     e.register(0x0043_8220, |_, _| ret(0x77));
     e.register(0x00a5_9d30, |_, a| ret(a[0].wrapping_add(a[1])));
-    // The vtables: every slot logs its object and words into the hash; the ones that answer read the object.
-    slots!(
-        e, 0x18, 0x48, 0x4c, 0xa8, 0xc0, 0xc4, 0xfc, 0x100, 0x140, 0x1d0, 0x1e0, 0x1f4, 0x21c,
-        0x22c
-    );
-    for s in (0..0x240).step_by(4) {
-        for vtable in [VTABLE_REFERENCE, VTABLE_ACTOR, VTABLE_OBJECT] {
-            e.mem.set_u32(vtable + s, SLOT_FN + s);
-        }
-    }
-    e.mem.set_u32(VTABLE_REFERENCE + 0x100, 0x0047_c850);
-    e.mem.set_u32(VTABLE_REFERENCE + 0x1d0, 0x0043_fcd0);
-    e.mem.set_u32(VTABLE_ACTOR + 0x100, 0x008d_0360);
-    e.mem.set_f64(SOUND_DIVISOR, 100.0);
-    e.mem.set_f32(FRAME_TIMER + 0xc, 0.5);
 }
 
 /// A simple list of `items` (a head node, then one node each); an empty list's head holds two zero
@@ -570,7 +578,7 @@ fn tes(e: &mut Engine, grid: u32, interior: u32) -> u32 {
 /// The script pass's scene: quests (running by `quests` bits), a grid of cells (the first loaded
 /// one whose walk runs a script is where the pass stops) or an interior, and the player.
 fn scene(e: &mut Engine, interior: bool, quests: u32, cells_kind: u32) -> u32 {
-    world(e);
+    script_world(e);
     e.mem.set_u32(GRIDS_TO_LOAD + 4, 2);
     let mut items = Vec::new();
     for i in 0..3 {
@@ -625,12 +633,16 @@ fn scene(e: &mut Engine, interior: bool, quests: u32, cells_kind: u32) -> u32 {
 fn game_update_frame_scripts_and_caches() {
     Diff::new(entry!(0x0086_f670, scripts::frame_scripts(u32)))
         .common()
-        // The pass (`00455490`) goes by address and runs its translation on both sides, whose
-        // list readers are the leaf family's.
-        .goes_by_address(&[0x0068_15c0, 0x0072_6070])
-        .inputs(&[Input::Flag, Input::Of(&[0x3f, 0x09])])
+        .family(&engine_core::typed::leaf::LEAVES)
+        .family(&engine_typed::ai::AI)
+        .family(&engine_typed::multibound::MULTIBOUND)
+        .inputs(&[
+            Input::Flag,
+            Input::Of(&[0x3f, 0x09]),
+            Input::Of(&[0xff, 0x24, 0xe4, 0xb9]),
+        ])
         .setup(|e, case| {
-            let t = scene(e, case.word(0) != 0, case.word(1), 0xe6);
+            let t = scene(e, case.word(0) != 0, case.word(1), case.word(2));
             e.mem.set_u8(PROCESS_SCRIPTS, 1);
             e.mem.set_u32(TES_OBJECT, t);
             for i in 0..16 {
@@ -648,7 +660,7 @@ fn game_update_frame_scripts_and_caches() {
         .common()
         .inputs(&[Input::Flag])
         .setup(|e, case| {
-            world(e);
+            script_world(e);
             for i in 0..16 {
                 e.mem.set_u32(CONDITION_CACHE + 4 * i, case.word(0) + i);
             }
@@ -1258,14 +1270,12 @@ fn game_update_quadrant_marking() {
 #[test]
 fn game_update_registrations() {
     let funcs = (game_update::GAME_UPDATE.funcs)();
-    assert_eq!(funcs.len(), 293);
+    assert_eq!(funcs.len(), 338);
     let mut addrs: Vec<u32> = funcs.iter().map(|(a, _)| *a).collect();
     addrs.sort_unstable();
     addrs.dedup();
-    assert_eq!(addrs.len(), 293);
-    // The script pass (`00455490`) is in `overridable.tsv` (a script or frame function may replace
-    // it): every caller goes by address and no family registers it.
-    assert!(!addrs.contains(&0x0045_5490));
+    assert_eq!(addrs.len(), 338);
+    assert!(addrs.contains(&0x0045_5490));
     let _engine = Engine::new();
 }
 
@@ -3005,6 +3015,29 @@ const PW_IN_PLACE: &[u32] = &[
 /// The other families' functions the batch's typed calls reach: by address here, standing in (the
 /// leaf family's point and bound and the C runtime's `_ftol2_sse` run their translations).
 const PW_OTHER: &[u32] = &[
+    0x0057_1760,
+    // The player pass supplies its own actor and process responses.
+    0x0088_43a0,
+    0x0088_49c0,
+    0x0088_4f80,
+    0x0088_8960,
+    0x0088_8970,
+    0x0088_b880,
+    0x0088_c830,
+    0x0088_d640,
+    0x0089_50f0,
+    0x0089_5110,
+    0x0089_f4e0,
+    0x008a_0b10,
+    0x008a_0c20,
+    0x008a_16d0,
+    0x008a_6840,
+    0x008a_6970,
+    0x008a_dcb0,
+    0x008b_bc10,
+    0x008b_c240,
+    0x008b_cdf0,
+    0x008d_3550,
     0x004f_7030,
     0x0068_15c0,
     0x004f_5d90,
@@ -4877,6 +4910,8 @@ fn game_update_direct_bodies_are_not_wrapped() {
     let mut direct: Vec<u32> = (game_update::GAME_UPDATE.funcs)()
         .iter()
         .map(|(a, _)| *a)
+        // The script pass is registered but only reached through e.call, as the replacement test checks.
+        .filter(|&a| a != 0x0045_5490)
         .collect();
     for list in [
         IN_PLACE,
@@ -4923,7 +4958,12 @@ fn game_update_direct_bodies_are_not_wrapped() {
     // KEPT list). The body holding a seam is the translated function that starts nearest below it.
     const KEPT: &[u32] = &[
         0x0055_18a5,
+        0x0057_19ed,
         0x0086_fe75,
+        0x0088_c87a,
+        0x0088_caeb,
+        0x0088_cb97,
+        0x0088_cd11,
         0x0094_0998,
         0x0094_3279,
         0x0094_3748,
@@ -8378,4 +8418,67 @@ fn grid_cell_array_clear_canopy_shadow_mask_texture() {
     })
     .run()
     .assert_same();
+}
+
+#[test]
+fn game_update_run_scripts_pass() {
+    const PASS_RUNNING: u32 = 0x011c_3ed1;
+    // Compare the list readers here. The frame test runs quests and loaded cells whose
+    // native bodies inline those same readers and thus need IN_PLACE.
+    const GRIDS: &[u32] = &[0, 0x51];
+    Diff::new(entry!(0x0045_5490, scripts::run_scripts_pass(u32)))
+        .family(&game_update::GAME_UPDATE)
+        .family(&engine_core::typed::leaf::LEAVES)
+        .family(&engine_typed::ai::AI)
+        .family(&engine_typed::multibound::MULTIBOUND)
+        .goes_by_address(OTHER_FAMILIES)
+        .ignore_calls(&[0x0044_0d80, 0x007a_f430, 0x0040_1170, 0x005d_43c0])
+        .inputs(&[Input::Flag, Input::Flag, Input::Of(GRIDS)])
+        .setup(|e, case| {
+            let t = scene(e, false, 0, case.word(2));
+            e.mem.set_u8(PROCESS_SCRIPTS, case.word(0) as u8);
+            e.mem.set_u8(PASS_RUNNING, case.word(1) as u8);
+            vec![t]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn game_update_quest_list() {
+    Diff::new(entry!(0x0045_5600, scripts::quest_list(u32) -> u32))
+        .family(&game_update::GAME_UPDATE)
+        .inputs(&[Input::Word])
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn game_update_quest_running() {
+    const FLAGS: u32 = 0x3c;
+    Diff::new(entry!(0x0045_5620, scripts::quest_running(u32) -> bool))
+        .family(&game_update::GAME_UPDATE)
+        .family(&engine_typed::multibound::MULTIBOUND)
+        .inputs(&[Input::Of(&[0, 1, 0xfe, 0xff])])
+        .setup(|e, case| {
+            let quest = e.mem.alloc(FLAGS + 1);
+            e.mem.set_u8(quest + FLAGS, case.word(0) as u8);
+            vec![quest]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn frame_calls_the_replacement_script_pass() {
+    let mut e = Engine::new();
+    script_world(&mut e);
+    let t = tes(&mut e, 0, 0);
+    e.mem.set_u32(TES_OBJECT, t);
+    e.register_double(0x0045_5490, |e, args| {
+        e.mem.set_u32(HASH, args[0]);
+        Ret::default()
+    });
+    e.call(0x0086_f670, &args![0u32]);
+    assert_eq!(e.mem.u32(HASH), t);
 }

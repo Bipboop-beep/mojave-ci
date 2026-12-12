@@ -1,12 +1,14 @@
 //! The frame's script pass and the walks that reach every running object script: see the family's
 //! documentation ([`super`]) for what is done in place and what stays by address.
 
+use super::tes_helpers::{current_interior, setting_word};
 use super::{
     form_type, node_is_end, node_item, node_next, ref_3d, CELL_LOADED_DATA, CELL_REFERENCES,
     FAMILY, REFERENCE_EXTRA_LIST,
 };
 use crate::{ai_queries, cell_refs, dispatch, extra_data, process, scripts};
 use engine_core::ptr::Ptr;
+use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine};
 
 /// The three flag bytes the frame's pass clears first, and the `TES` object it runs the pass on.
@@ -82,7 +84,7 @@ const PROCESS_ARRAY: u32 = 4;
 
 /// The pass's lock taken and given back (`0040fbf0`, `0040fba0`, the dispatch family's).
 #[inline]
-fn lock(e: &mut Engine, lock: u32) {
+pub(super) fn lock(e: &mut Engine, lock: u32) {
     typed_call!(
         dispatch::FAMILY,
         0x0040_fbf0,
@@ -91,7 +93,7 @@ fn lock(e: &mut Engine, lock: u32) {
 }
 
 #[inline]
-fn unlock(e: &mut Engine, lock: u32) {
+pub(super) fn unlock(e: &mut Engine, lock: u32) {
     typed_call!(
         dispatch::FAMILY,
         0x0040_fba0,
@@ -509,4 +511,85 @@ pub fn run_actor_scripts(e: &mut Engine, this: u32) {
         }
         index = index.wrapping_add(1);
     }
+}
+
+const PASS_RUNNING: u32 = 0x011c_3ed1;
+const PASS_LOCK: u32 = 0x011f_11a0;
+const DATA_HANDLER: u32 = 0x011c_3f2c;
+const QUESTS: u32 = 0x118;
+const RUNNING: u8 = 1;
+const PLAYER: u32 = 0x011d_ea3c;
+
+// Typed from 00455600
+pub fn quest_list(_e: &mut Engine, handler: u32) -> u32 {
+    handler.wrapping_add(QUESTS)
+}
+
+// Typed from 00455620
+pub fn quest_running(e: &mut Engine, quest: u32) -> bool {
+    let flags = typed_call!(
+        crate::multibound::FAMILY,
+        0x005a_8080,
+        crate::multibound::getters::address_3c(e, Ptr::new(quest))
+    );
+    e.mem.u8(flags) & RUNNING != 0
+}
+
+fn run_quests(e: &mut Engine) {
+    let handler = e.global::<u32>(DATA_HANDLER);
+    let mut node = typed_call!(FAMILY, 0x0045_5600, quest_list(e, handler));
+    while node != 0 {
+        let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
+        let quest = e.mem.u32(slot);
+        node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
+        if quest != 0 && typed_call!(FAMILY, 0x0045_5620, quest_running(e, quest)) {
+            typed_call!(FAMILY, 0x0060_d4d0, quest_run_script(e, quest));
+        }
+    }
+}
+
+fn run_loaded_scripts(e: &mut Engine, tes: u32) {
+    if current_interior(e, tes) != 0 {
+        let cell = current_interior(e, tes);
+        typed_call!(FAMILY, 0x0054_c740, cell_run_scripts(e, cell, 0, 0));
+        return;
+    }
+    let mut x = 0;
+    while x < setting_word(e, super::GRIDS_TO_LOAD) {
+        let mut y = 0;
+        while y < setting_word(e, super::GRIDS_TO_LOAD) {
+            let grid = e.mem.u32(tes.wrapping_add(super::TES_GRID));
+            let slot = super::grid_slot(e, grid, x, y);
+            let cell = e.mem.u32(slot);
+            if cell != 0
+                && typed_call!(FAMILY, 0x0045_0ff0, super::cells::cell_is_loaded(e, cell))
+                && typed_call!(FAMILY, 0x0054_c740, cell_run_scripts(e, cell, 0, 0)) != 0
+            {
+                return;
+            }
+            y += 1;
+        }
+        x += 1;
+    }
+}
+
+// Typed from 00455490
+pub fn run_scripts_pass(e: &mut Engine, tes: u32) {
+    if e.global::<u8>(PASS_RUNNING) != 0
+        || !(typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_c740,
+            crate::scripts::tesscript::script_get_process_scripts(e)
+        ) != 0)
+    {
+        return;
+    }
+    e.set_global(PASS_RUNNING, 1u8);
+    lock(e, PASS_LOCK);
+    run_quests(e);
+    run_loaded_scripts(e, tes);
+    let player = e.global::<u32>(PLAYER);
+    typed_call!(FAMILY, 0x0056_5870, reference_run_script(e, player));
+    unlock(e, PASS_LOCK);
+    e.set_global(PASS_RUNNING, 0u8);
 }

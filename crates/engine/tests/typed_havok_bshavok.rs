@@ -171,6 +171,7 @@ mod states {
             0x00cd_3fb0,
             states::bhk_character_state_in_air_update(Ptr, Ptr)
         ))
+        .goes_by_address(&[0x00c6_e300, 0x00c7_0550])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .goes_by_address(&[UPDATE_STATE, ADD_FALL_TIME])
         .setup(|e, c| vec![e.mem.alloc(0x20), air(e, c.word(0))])
@@ -241,6 +242,7 @@ mod states {
             0x00cd_4280,
             states::bhk_character_state_jumping_update(Ptr, Ptr)
         ))
+        .goes_by_address(&[0x0045_8620, 0x00c6_e300, 0x00cb_c510, 0x00ec_6040])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .goes_by_address(&[UPDATE_STATE])
         .setup(|e, c| vec![e.mem.alloc(0x20), jump(e, c.word(0))])
@@ -325,6 +327,7 @@ mod states {
             0x00cd_4800,
             states::bhk_character_state_on_ground_update(Ptr, Ptr)
         ))
+        .goes_by_address(&[0x0081_2b00, 0x00c6_e300, 0x00cb_c510])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .goes_by_address(&[UPDATE_STATE, APPLY_VELOCITY_MOD])
         .setup(|e, c| {
@@ -417,6 +420,7 @@ mod states {
             0x00cd_3cb0,
             states::bhk_character_state_projectile_update(Ptr, Ptr)
         ))
+        .goes_by_address(&[0x00c6_e300])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .goes_by_address(&[UPDATE_STATE])
         .setup(|e, c| vec![e.mem.alloc(0x20), projectile(e, c.word(0))])
@@ -538,7 +542,6 @@ mod point_collector {
     const EARLY_OUT: u32 = 0x0104_da48;
     const SLOPE_CONSTANT: u32 = 0x010c_b310;
     const SIGN_MASK: u32 = 0x010c_44d0;
-    const ZERO: u32 = 0x0101_1d78;
     const THREE: u32 = 0x0101_7718;
     const HALF: u32 = 0x0101_6248;
 
@@ -696,7 +699,6 @@ mod point_collector {
             pc::bhk_character_point_collector_handle_collisions(Ptr<BhkCharacterPointCollector>)
         ))
         .goes_by_address(&[0x00cd_3290])
-        .translation_calls_plainly(&[0x00cd_3290])
         .setup(|e, _| {
             let collector = world(e);
             let t = collector.addr();
@@ -732,13 +734,14 @@ mod point_collector {
             0x00cd_3490,
             pc::bhk_character_point_collector_dtor(Ptr<BhkCharacterPointCollector>)
         ))
+        .goes_by_address(&[0x00c8_5750])
         .setup(|e, _| {
             let collector = world(e);
             let t = collector.addr();
             let objects = array(e, t + OBJECTS, 4, 2, 2);
             e.mem.set_u32(objects, 0x11);
             e.mem.set_u32(objects + 4, 0x22);
-            let points = array(e, t + POINTS, POINT_SIZE, 3, 1);
+            let _points = array(e, t + POINTS, POINT_SIZE, 3, 1);
             e.mem.set_u32(t + STATES + 8, 0x8000_0004);
             vec![t]
         })
@@ -757,9 +760,9 @@ mod point_collector {
                 BhkCharacterPointCollector,
             >
         ))
+        .goes_by_address(&[0x00c8_5750])
         .inputs(&[Input::Of(&[0, 1])])
         .goes_by_address(&[0x00cd_3490])
-        .translation_calls_plainly(&[0x00cd_3490])
         .setup(|e, c| {
             let collector = world(e);
             let t = collector.addr();
@@ -848,9 +851,9 @@ mod point_collector {
             0x00cd_36a0,
             pc::bhk_character_point_collector_add_cd_point(Ptr<BhkCharacterPointCollector>, u32)
         ))
+        .goes_by_address(&[0x00c7_f700, 0x00c8_5750, 0x00c9_0940, 0x00ec_9f70])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .goes_by_address(&[0x00cd_3080])
-        .translation_calls_plainly(&[0x00cd_3080])
         .setup(|e, c| vec![add_engine(e, c.word(0)), EVENT])
         .run()
         .assert_same();
@@ -885,22 +888,17 @@ mod capsule_shape {
     const CLONE_UNLOCK: u32 = 0x00c8_7700;
     const OPERATOR_NEW: u32 = 0x00aa_13e0;
     const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
-    const MEMORY_MANAGER: u32 = 0x011f_6238;
     const MEMORY_ROUTER: u32 = 0x00c8_5750;
     const HAVOK_CAPSULE_CONSTRUCT: u32 = 0x00d2_2590;
     const DISPLAY_CAPSULE_CONSTRUCT: u32 = 0x00d2_2dc0;
     const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
     const COPY_VECTOR: u32 = 0x004b_4db0;
-    const ZERO_VECTOR: u32 = 0x0126_7e30;
     const CLOSEST_POINT_ON_SEGMENT: u32 = 0x00d2_30e0;
     const X87_SQRT: u32 = 0x00ec_6040;
     const GET_VIEWER_STRING: u32 = 0x00a7_d330;
     const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
     const STRING_ARRAY_SET_AT: u32 = 0x0096_ae90;
 
-    const BASE_VTABLE_A: u32 = 0x0103_0bf4;
-    const BASE_VTABLE_B: u32 = 0x0103_0b0c;
-    const BASE_VTABLE_C: u32 = 0x0103_0a24;
     const CAPSULE_SHAPE_VTABLE: u32 = 0x0106_6e2c;
     const BASE_COUNT_A: u32 = 0x0126_80f8;
     const BASE_COUNT_B: u32 = 0x0126_8274;
@@ -912,8 +910,6 @@ mod capsule_shape {
     const ZERO: u32 = 0x0101_1d78;
     const THREE: u32 = 0x0101_7718;
     const HALF: u32 = 0x0101_6248;
-    const DISPLAY_NAME: u32 = 0x010c_3f3c;
-
     /// The exe image's data range (constants and vtables) and the test's scratch range: the
     /// slots at `0x7000_xxxx` and the vtables up to `0x7001_3000`.
     fn data(e: &mut Engine) {
@@ -924,10 +920,6 @@ mod capsule_shape {
 
     fn set_vec(e: &mut Engine, address: u32, lanes: [f32; 4]) {
         set_lanes(e, address, lanes);
-    }
-
-    fn load_vec(e: &Engine, address: u32) -> [f32; 4] {
-        [0, 1, 2, 3].map(|lane| e.mem.f32(address + 4 * lane))
     }
 
     /// Writes a vtable at `address` with the given slot targets (the rest zero).
@@ -975,6 +967,7 @@ mod capsule_shape {
             0x00ca_acf0,
             cs::bhk_capsule_shape_destructor(Ptr<cs::BhkCapsuleShape>)
         ))
+        .goes_by_address(&[0x00c9_fb00])
         .setup(|e, _| {
             data(e);
             e.register(SERIALIZABLE_KILL, nothing);
@@ -1037,6 +1030,7 @@ mod capsule_shape {
                 Ptr<cs::HkCapsuleShapeCinfo>,
             )
         ))
+        .goes_by_address(&[0x00c9_fb70])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             data(e);
@@ -1066,6 +1060,7 @@ mod capsule_shape {
             0x00ca_ae30,
             cs::bhk_capsule_shape_create_object() -> Ptr
         ))
+        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             data(e);
@@ -1117,7 +1112,6 @@ mod capsule_shape {
             cs::bhk_capsule_shape_create_clone(Ptr<cs::BhkCapsuleShape>, Ptr) -> Ptr
         ))
         .goes_by_address(&[0x00ca_ae30])
-        .translation_calls_plainly(&[0x00ca_ae30])
         .setup(|e, _| {
             data(e);
             e.register(CLONE_LOCK, nothing);
@@ -1140,7 +1134,6 @@ mod capsule_shape {
         ))
         .inputs(&[Input::Of(&[0, 1])])
         .goes_by_address(&[0x00ca_ade0])
-        .translation_calls_plainly(&[0x00ca_ade0])
         .setup(|e, c| {
             data(e);
             e.register_double(MEMORY_ALLOCATE, |e, a| e.mem.alloc(a[1]).into_ret());
@@ -1165,6 +1158,7 @@ mod capsule_shape {
             0x00ca_b0e0,
             cs::bhk_capsule_shape_init(Ptr<cs::BhkCapsuleShape>, Ptr, Ptr, f32)
         ))
+        .goes_by_address(&[0x00c8_5750])
         .inputs(&[Input::F32])
         .setup(|e, c| {
             data(e);
@@ -1185,6 +1179,7 @@ mod capsule_shape {
             0x00ca_b1b0,
             cs::bhk_capsule_shape_build_display_geometry(Ptr<cs::BhkCapsuleShape>, Ptr, Ptr)
         ))
+        .goes_by_address(&[0x00c8_5750, 0x00c9_fb70])
         .setup(|e, _| {
             data(e);
             install_allocator(e);
@@ -1277,6 +1272,7 @@ mod capsule_shape {
                 Ptr,
             ) -> bool
         ))
+        .goes_by_address(&[0x00ec_6040])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| closest_setup(e, c.word(0)))
         .run()
@@ -1296,7 +1292,6 @@ mod capsule_shape {
         ))
         .inputs(&[Input::F32])
         .goes_by_address(&[0x00ca_b0e0])
-        .translation_calls_plainly(&[0x00ca_b0e0])
         .setup(|e, c| {
             data(e);
             e.register(OBJECT_CONSTRUCT, nothing);
@@ -1326,7 +1321,6 @@ mod capsule_shape {
             )
         ))
         .goes_by_address(&[0x00ca_b0e0])
-        .translation_calls_plainly(&[0x00ca_b0e0])
         .setup(|e, _| {
             data(e);
             install_allocator(e);
@@ -1351,6 +1345,7 @@ mod capsule_shape {
             0x00ca_b8c0,
             cs::bhk_capsule_shape_get_viewer_strings(Ptr<cs::BhkCapsuleShape>, Ptr)
         ))
+        .goes_by_address(&[0x0096_ae90, 0x00c9_fc50])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             data(e);
@@ -1382,6 +1377,7 @@ mod capsule_shape {
             0x00cc_d330,
             cs::bhk_capsule_shape_load_binary(Ptr<cs::BhkCapsuleShape>, Ptr)
         ))
+        .goes_by_address(&[0x00c9_fbc0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             data(e);

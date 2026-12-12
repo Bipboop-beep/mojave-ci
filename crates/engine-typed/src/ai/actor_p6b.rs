@@ -1505,16 +1505,16 @@ pub fn process_endurance(e: &mut Engine, this: Ptr, owner: Ptr) -> f32 {
 }
 
 // Typed from 008be870
-/// The actor's perception condition (owner slot 0x28, `CalculateCachedPerceptionCondition`), as
-/// [`radius`] through [`process_perception_condition`].
-pub fn perception_condition(e: &mut Engine, this: Ptr) -> f32 {
+/// At 008be8d4 the direct owner call returns in ST0 without a store. The
+/// cached branch rounds the result to single precision inside 008be8e0.
+pub fn perception_condition(e: &mut Engine, this: Ptr) -> f64 {
     match cached_process(e, this) {
-        Some((process, owner)) => typed_call!(
+        Some((process, owner)) => f64::from(typed_call!(
             FAMILY,
             0x008b_e8e0,
             process_perception_condition(e, process, owner)
-        ),
-        None => owner_value(e, this, 0x28).f32(),
+        )),
+        None => owner_value(e, this, 0x28).f64(),
     }
 }
 
@@ -1581,16 +1581,15 @@ pub fn process_assistance(e: &mut Engine, this: Ptr, owner: Ptr) -> u32 {
 // Typed from 008bebb0
 /// The actor's medicine effectiveness multiplier (owner slot 0x14,
 /// `CalculateCachedMedicineEffectivenessMult`), as [`radius`] through [`process_medicine_mult`].
-pub fn medicine_mult(e: &mut Engine, this: Ptr) -> f32 {
+/// The uncached path returns the virtual slot’s ST0 without a float store.
+pub fn medicine_mult(e: &mut Engine, this: Ptr) -> f64 {
     match cached_process(e, this) {
-        Some((process, owner)) => {
-            typed_call!(
-                FAMILY,
-                0x008b_ec20,
-                process_medicine_mult(e, process, owner)
-            )
-        }
-        None => owner_value(e, this, 0x14).f32(),
+        Some((process, owner)) => f64::from(typed_call!(
+            FAMILY,
+            0x008b_ec20,
+            process_medicine_mult(e, process, owner)
+        )),
+        None => owner_value(e, this, 0x14).f64(),
     }
 }
 

@@ -724,7 +724,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0048_4650, tesform::set_flag_800000(u32, bool)),
         entry!(0x0048_46a0, tesform::set_destructible(u32, bool)),
         entry!(0x0048_46e0, tesform::set_flag_4000000(u32, bool)),
-        entry!(0x0048_4730, tesform::set_listed_flag(u32, bool)),
+        entry!(0x0048_4730, tesform::set_listed_flag(u32, u8)),
         entry!(0x0048_4860, tesform::set_flag_400(u32, bool)),
         entry!(0x0048_48b0, tesform::set_flag_40(u32, bool)),
         entry!(0x0048_4900, tesform::set_flag_10000(u32, bool)),

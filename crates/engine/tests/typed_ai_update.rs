@@ -596,8 +596,11 @@ const IN_PLACE: &[u32] = &[0x0084_d030, 0x0040_3e20, 0x0048_3710];
 
 /// The other families' typed callees, by address in these tests (stand-ins or their translations).
 const BY_ADDRESS: &[u32] = &[
+    0x0048_3710,
     0x0040_6d70,
     0x0056_7400,
+    0x0057_15d0,
+    0x0057_23b0,
     // The magic target's update.
     0x0082_3c40,
     0x0043_d4d0,

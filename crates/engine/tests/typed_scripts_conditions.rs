@@ -103,8 +103,8 @@ const CALLEES: &[u32] = &[
     0x0057_6260,
     0x004b_dea0,
     0x0044_59e0,
-    0x005a_a630,
-    0x005a_a680,
+    0x0045_38a0,
+    0x0045_38c0,
     0x005d_43c0,
     0x005d_8a70,
     0x005f_0cc0,
@@ -161,13 +161,6 @@ const DATA_PAGES: &[u32] = &[
 fn ret(eax: u32) -> Ret {
     Ret {
         eax,
-        ..Ret::default()
-    }
-}
-
-fn ret_f(st0: f64) -> Ret {
-    Ret {
-        st0,
         ..Ret::default()
     }
 }
@@ -332,7 +325,52 @@ trait Common {
 
 impl Common for Diff {
     fn common(self) -> Diff {
-        self.family(&scripts::SCRIPTS).family(&leaf::LEAVES)
+        self.family(&scripts::SCRIPTS)
+            .family(&leaf::LEAVES)
+            .goes_by_address(&[
+                0x0040_1030,
+                0x0040_1170,
+                0x0041_81e0,
+                0x0043_0830,
+                0x0043_0a10,
+                0x0043_0ae0,
+                0x0044_edb0,
+                0x0045_38a0,
+                0x0045_38c0,
+                0x0045_5620,
+                0x0045_8420,
+                0x0045_c670,
+                0x0046_dd00,
+                0x0047_c850,
+                0x0048_39c0,
+                0x0049_3bb0,
+                0x004b_5fc0,
+                0x004b_5ff0,
+                0x0050_2430,
+                0x0055_8310,
+                0x0055_d310,
+                0x0056_73e0,
+                0x0056_7400,
+                0x0056_f930,
+                0x005a_8080,
+                0x005f_0cc0,
+                0x0066_29f0,
+                0x0066_eac0,
+                0x0086_7da0,
+                0x0088_4dc0,
+                0x0088_b7f0,
+                0x0089_3530,
+                0x0089_3590,
+                0x008a_0d10,
+                0x008b_06d0,
+                0x008c_71b0,
+                0x008d_3110,
+                0x008d_6f30,
+                0x0093_1ed0,
+                0x0095_3c50,
+                0x0096_6c60,
+                0x00ec_62c0,
+            ])
     }
 }
 
@@ -921,8 +959,17 @@ fn script_get_disabled_condition_function_is_the_translation() {
         if reference != 0 {
             e.mem.set_u32(reference + 8, mode & 1);
         }
-        set_answer(e, 0x005a_a680, (mode >> 1) & 1);
-        set_answer(e, 0x005a_a630, (mode >> 2) & 1);
+        const PENDING_ENABLE: u32 = 0x011c_aca8;
+        const PENDING_DISABLE: u32 = 0x011c_ac98;
+        const LIST_CONTAINS: u32 = 0x005f_65d0;
+        e.register_double(LIST_CONTAINS, move |e, a| {
+            assert_eq!(e.mem.u32(a[1]), reference);
+            match a[0] {
+                PENDING_ENABLE => ret((mode >> 1) & 1),
+                PENDING_DISABLE => ret((mode >> 2) & 1),
+                _ => panic!("unexpected pending reference list"),
+            }
+        });
         if record != 0 {
             e.mem.set_u8(record + 4, (mode & 1) as u8);
         }
@@ -1897,6 +1944,7 @@ fn script_get_is_pleasant_condition_function_is_the_translation() {
         conditions::script_get_is_pleasant_condition_function(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0082_5c00])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1942,6 +1990,7 @@ fn script_get_is_cloudy_condition_function_is_the_translation() {
         conditions::script_get_is_cloudy_condition_function(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0082_5c00])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, case| {
         world(e);

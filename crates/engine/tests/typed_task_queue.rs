@@ -177,7 +177,7 @@ fn world(e: &mut Engine) {
         log(e, 0x1270, a[1]);
         ret(e.mem.u32(ANSWER))
     });
-    e.register(0x0084_d030, |e, a| Ret {
+    e.register(0x0084_d030, |_e, _a| Ret {
         st0: f64::from_bits(0x4059_0000_0000_0000),
         ..Ret::default()
     });
@@ -314,6 +314,7 @@ fn task_queue_queue_node_attach() {
     ))
     .family(&task_queue::TASK_QUEUE)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_f6e0])
     .inputs(&[
         Input::Of(&[1, 2]),
         Input::Of(&[0, 0]),
@@ -341,6 +342,7 @@ fn task_queue_null_argument() {
     ))
     .family(&task_queue::TASK_QUEUE)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_f6e0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         world(e);
@@ -405,6 +407,7 @@ fn array_world(e: &mut Engine) {
 fn task_queue_scrap_array_construct_and_destruct() {
     Diff::new(entry!(0x0087_d1b0, arrays::scrap_array_construct(Ptr) -> Ptr))
         .family(&task_queue::TASK_QUEUE)
+        .goes_by_address(&[0x0040_1020])
         .setup(|e, _| {
             world(e);
             array_world(e);
@@ -446,6 +449,7 @@ fn task_queue_simple_producers() {
     ))
     .family(&task_queue::TASK_QUEUE)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_f6e0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         world(e);
@@ -466,6 +470,7 @@ fn task_queue_simple_producers() {
     ))
     .family(&task_queue::TASK_QUEUE)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_f6e0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         world(e);
@@ -490,6 +495,7 @@ fn task_queue_producers_with_arguments() {
     ))
     .family(&task_queue::TASK_QUEUE)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_f6e0])
     .inputs(&[Input::Of(&[1]), Input::Word])
     .setup(|e, c| {
         world(e);
@@ -506,6 +512,7 @@ fn task_queue_producers_with_arguments() {
     ))
     .family(&task_queue::TASK_QUEUE)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_b460])
     .inputs(&[Input::Word, Input::Of(&[0, 1])])
     .setup(|e, c| {
         world(e);
@@ -648,6 +655,7 @@ fn task_queue_array_vtables() {
     // fn_0087d320: the array storage's destructor.
     Diff::new(entry!(0x0087_d320, arrays::fn_0087d320(Ptr)))
         .family(&task_queue::TASK_QUEUE)
+        .goes_by_address(&[0x0084_54f0])
         .setup(|e, _| {
             world(e);
             array_world(e);
@@ -661,6 +669,7 @@ fn task_queue_array_vtables() {
         arrays::actor_sync_array_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&task_queue::TASK_QUEUE)
+    .goes_by_address(&[0x0040_1030, 0x0084_54f0])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         world(e);
@@ -689,6 +698,7 @@ fn task_queue_array_storage() {
         arrays::fn_0087d340(Ptr<BSSimpleArray>, u32, u32)
     ))
     .family(&task_queue::TASK_QUEUE)
+    .goes_by_address(&[0x006e_6da0])
     .inputs(&[Input::Of(&[0, 3, 0, 2, 1]), Input::Of(&[0, 0, 5, 2, 4])])
     .setup(|e, c| {
         world(e);
@@ -704,6 +714,7 @@ fn task_queue_array_storage() {
     // fn_0087d3d0: no entries and several.
     Diff::new(entry!(0x0087_d3d0, arrays::fn_0087d3d0(Ptr, Ptr, u32)))
         .family(&task_queue::TASK_QUEUE)
+        .goes_by_address(&[0x006e_6da0])
         .inputs(&[Input::Of(&[0, 1, 3])])
         .setup(|e, c| {
             world(e);
@@ -723,6 +734,7 @@ fn task_queue_deleting_destructors() {
         arrays::scrap_array_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&task_queue::TASK_QUEUE)
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         world(e);
@@ -736,6 +748,7 @@ fn task_queue_deleting_destructors() {
         arrays::node_array_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&task_queue::TASK_QUEUE)
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         world(e);
@@ -789,6 +802,7 @@ fn task_queue_tag_producers() {
     ))
     .family(&task_queue::TASK_QUEUE)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_f6e0])
     .inputs(&[Input::Of(&[1]), Input::Word, Input::Word, Input::Word])
     .setup(|e, c| {
         world(e);
@@ -847,6 +861,7 @@ fn task_queue_target_producers() {
     // fn_0087adf0: the +0x60 member goes on.
     Diff::new(entry!(0x0087_adf0, interface::fn_0087adf0(Ptr)))
         .family(&task_queue::TASK_QUEUE)
+        .goes_by_address(&[0x0040_b460])
         .setup(|e, _| {
             world(e);
             vec![block(e, 0x70, &[0x1234])]
@@ -885,6 +900,7 @@ fn task_queue_target_producers() {
     ))
     .family(&task_queue::TASK_QUEUE)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0082_2b40])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         world(e);
@@ -913,6 +929,7 @@ fn task_queue_more_producers() {
     ))
     .family(&task_queue::TASK_QUEUE)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_f6e0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         world(e);
@@ -932,6 +949,7 @@ fn task_queue_more_producers() {
     ))
     .family(&task_queue::TASK_QUEUE)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_f6e0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         world(e);
@@ -970,6 +988,7 @@ fn task_queue_more_producers() {
     ))
     .family(&task_queue::TASK_QUEUE)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_b460])
     .inputs(&[Input::Of(&[0, 1]), Input::Word])
     .setup(|e, c| {
         world(e);
@@ -993,6 +1012,7 @@ fn task_queue_more_producers() {
     ))
     .family(&task_queue::TASK_QUEUE)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_f6e0])
     .inputs(&[Input::Of(&[0, 1]), Input::Word])
     .setup(|e, c| {
         world(e);
@@ -1227,6 +1247,7 @@ fn task_queue_global_container() {
         interface::fn_0087ab50(Ptr<TaskQueueInterface>, u32, u32)
     ))
     .family(&task_queue::TASK_QUEUE)
+    .goes_by_address(&[0x0040_8d60, 0x0069_50d0, 0x0084_5460])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, c| {
         world(e);
@@ -1379,6 +1400,7 @@ fn task_queue_object_helpers() {
     Diff::new(entry!(0x0087_ce50, interface::fn_0087ce50(Ptr) -> f64))
         .family(&task_queue::TASK_QUEUE)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0084_d030])
         .setup(|e, _| {
             world(e);
             vec![block(e, 0x40, &[0; 0x10])]
@@ -1388,6 +1410,7 @@ fn task_queue_object_helpers() {
     // fn_0087cea0: the helper answers zero (release) or not.
     Diff::new(entry!(0x0087_cea0, interface::fn_0087cea0(Ptr)))
         .family(&task_queue::TASK_QUEUE)
+        .goes_by_address(&[0x0040_1030, 0x0040_19a0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             world(e);
@@ -1399,6 +1422,7 @@ fn task_queue_object_helpers() {
     // fn_0087cee0: the bit test's answer.
     Diff::new(entry!(0x0087_cee0, interface::fn_0087cee0(Ptr) -> bool))
         .family(&task_queue::TASK_QUEUE)
+        .goes_by_address(&[0x0062_1270])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             world(e);
@@ -1439,6 +1463,13 @@ fn task_queue_expand_nodes() {
     Diff::new(entry!(0x0087_d030, interface::fn_0087d030(Ptr)))
         .family(&task_queue::TASK_QUEUE)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0043_b480,
+            0x0045_cec0,
+            0x0063_3c90,
+            0x006a_7ad0,
+            0x006c_61b0,
+        ])
         .inputs(&[Input::Of(&[0, 1, 11]), Input::Of(&[0, 1, 1, 0, 1])])
         .setup(|e, c| {
             world(e);

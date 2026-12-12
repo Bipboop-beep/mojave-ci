@@ -58,7 +58,6 @@ const MAKE_LINE: u32 = 0x004b_3890;
 const TES_ADD_TEMP_DEBUG_OBJECT: u32 = 0x0045_8e20;
 const MAKE_TRI_POINT: u32 = 0x004b_29b0;
 const PROJECTILE_FLAG_4FD420: u32 = 0x004f_d420;
-const PROJECTILE_GRAVITY: u32 = 0x0096_6980;
 const PROJECTILE_SPEED: u32 = 0x0069_ef80;
 
 /// Native callees in other families reached by `sectors` via `typed_call!`.
@@ -87,6 +86,8 @@ const NATIVES_BY_ADDRESS: &[u32] = &[
     0x0085_3130,
     0x00a5_a040,
     0x00ec_62c0,
+    0x0045_8e20,
+    0x006a_78f0,
 ];
 
 fn ret_u(eax: u32) -> Ret {
@@ -302,10 +303,10 @@ fn compute_optimal_weapon_ranges() {
         e.mem.set_f32(projectile + 0x6c, 1500.0);
         e.mem.set_f32(projectile + 0x68, 800.0);
         e.register_double(WEAPON_PROJECTILE, move |_, _| ret_u(projectile));
-        e.register_double(PROJECTILE_FLAG_4FD420, move |_, _| {
-            ret_u(u32::from(mode != 5))
+        e.register_double(PROJECTILE_FLAG_4FD420, move |_, a| {
+            ret_u(u32::from(a[1] == 1 && mode != 5))
         });
-        e.register(PROJECTILE_GRAVITY, |_, _| ret_f(400.0));
+        e.mem.set_f32(projectile + super::GRAVITY, 400.0);
         e.register(PROJECTILE_SPEED, |_, _| ret_f(800.0));
 
         let explosion = if mode == 2 { 0 } else { e.mem.alloc(0x20) };

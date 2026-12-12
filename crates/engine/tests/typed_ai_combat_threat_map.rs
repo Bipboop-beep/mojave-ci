@@ -62,6 +62,7 @@ const ROUNDING_BY_THREAD: [u16; 5] = [0x007f, 0x047f, 0x087f, 0x0c7f, 0x027f];
 /// Other-family `typed_call!` targets reached by `combat_threat_map`; tested here through stand-ins
 /// except in `remove_at_word_map_dispatch`, which runs `PATHING`, `DISPATCH`, and `SAVE` live.
 const NATIVES_BY_ADDRESS: &[u32] = &[
+    0x0045_7910,
     0x0040_1000,
     0x0040_1030,
     0x0040_3d30,
@@ -93,6 +94,14 @@ const NATIVES_BY_ADDRESS: &[u32] = &[
     0x0086_5db0,
     0x00aa_13e0,
     0x00ec_43fb,
+    0x006a_78f0,
+    0x0086_5e50,
+    0x0086_5f20,
+    0x0086_5ff0,
+    0x0053_7e90,
+    0x0086_48e0,
+    0x0086_4980,
+    0x0086_4a60,
 ];
 
 fn ret(eax: u32) -> Ret {
@@ -1197,7 +1206,8 @@ fn filtering_and_adding_threats() {
                 _ => f32::from_bits(a[0]) + 1.0,
             })
         });
-        e.register(0x0097_5300, |e, _| {
+        e.register(0x004f_d420, |e, args| {
+            assert_eq!(args[1], 4);
             ret(u32::from(e.mem.u32(SEED_SLOT) >= 7))
         });
         let dur = match mode {

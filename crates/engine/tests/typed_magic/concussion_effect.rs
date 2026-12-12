@@ -42,6 +42,7 @@ fn get_concussion_finds_the_modifier_once_when_enabled() {
         0x0080_bfa0,
         effect::tes_image_space_modifier_get_concussion() -> u32
     ))
+    .goes_by_address(&[0x0048_39c0])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         e.map(0x0118_a000, 0x1000);
@@ -64,6 +65,7 @@ fn copy_constructs_with_caster_spell_effect_and_copies_the_timer() {
         0x0080_bcb0,
         effect::concussion_effect_copy(Ptr<ConcussionEffect>) -> u32
     ))
+    .goes_by_address(&[0x0040_1000])
     .inputs(&[Input::Flag])
     .expect_stops(|case| case.word(0) == 0)
     .setup(|e, case| {
@@ -88,13 +90,20 @@ fn check_target_needs_an_actor_answering_false_twice() {
         0x0080_bd60,
         effect::concussion_effect_check_target(Ptr<ConcussionEffect>, u32) -> bool
     ))
+    .goes_by_address(&[0x0082_2b40])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .max_cases(32)
     .setup(|e, case| {
         let actor = object_with_slots(e, 0x7000, &[(0x22c, case.word(0)), (0x2e8, case.word(1))]);
         let present = case.word(2) != 0;
-        e.register_double(0x0082_2b40, move |_, _| ret(actor));
-        vec![0, if present { 0x10 } else { 0 }]
+        vec![
+            0,
+            if present {
+                super::actor_target(e, actor)
+            } else {
+                0
+            },
+        ]
     })
     .run()
     .assert_same();
@@ -162,6 +171,7 @@ fn apply_triggers_sound_and_reaction() {
         effect::concussion_effect_check_apply_concussion(Ptr<ConcussionEffect>, u32)
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_3e20, 0x008b_e870])
     .inputs(&[
         Input::F32,
         Input::F64,
@@ -194,6 +204,7 @@ fn update_adds_time_and_checks_an_actor_target() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_3e20, 0x0045_34f0, 0x008b_e870])
     .inputs(&[Input::F32, Input::F32, Input::Flag])
     .max_cases(32)
     .float_sweep(8)
@@ -202,10 +213,7 @@ fn update_adds_time_and_checks_an_actor_target() {
         e.mem.set_f32(this + 0x48, case.f32(1));
         e.register(0x0045_34f0, ok);
         let target = case.word(2) != 0;
-        e.register_double(0x0059_bb30, move |_, _| {
-            ret(if target { 0x3000 } else { 0 })
-        });
-        e.register_double(0x0082_2b40, move |_, _| ret(actor));
+        super::target_of_effect(e, if target { actor } else { 0 });
         vec![this, case.f32(0).to_bits()]
     })
     .run()

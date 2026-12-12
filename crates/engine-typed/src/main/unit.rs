@@ -662,9 +662,9 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         )
     );
     typed_call!(
-        crate::cell_refs::FAMILY,
+        crate::game_update::FAMILY,
         0x0045_3720,
-        crate::cell_refs::tes::fn_00453720(e)
+        crate::game_update::tes_cells::collision_listener(e)
     );
     typed_call!(
         crate::scene::FAMILY,
@@ -1832,7 +1832,12 @@ pub fn fn_0086bd00(e: &mut Engine) {
 
 // Typed from 0086bd40
 pub fn fn_0086bd40(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    deleting_destructor(e, 0x00af_dcf0, this, flags)
+    typed_call!(
+        crate::archives::FAMILY,
+        0x00af_dcf0,
+        crate::archives::search_paths::search_list_destruct(e, this)
+    );
+    release_after_destruction(e, this, flags)
 }
 
 // Typed from 0086bd70
@@ -1922,10 +1927,7 @@ pub fn fn_0086beb0(e: &mut Engine) {
     }
 }
 
-/// Shape shared by the deleting destructors: runs the destructor body, frees the object when
-/// bit 0 of `flags` is set and returns it.
-fn deleting_destructor(e: &mut Engine, body: u32, this: Ptr, flags: u32) -> Ptr {
-    e.call(body, &args![this]);
+fn release_after_destruction(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     if flags & 1 != 0 {
         typed_call!(
             crate::draw_f::FAMILY,
@@ -1938,17 +1940,20 @@ fn deleting_destructor(e: &mut Engine, body: u32, this: Ptr, flags: u32) -> Ptr 
 
 // Typed from 0086bee0
 pub fn fn_0086bee0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    deleting_destructor(e, 0x0045_0770, this, flags)
+    e.call(0x0045_0770, &args![this]);
+    release_after_destruction(e, this, flags)
 }
 
 // Typed from 0086bf10
 pub fn fn_0086bf10(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    deleting_destructor(e, 0x0070_0650, this, flags)
+    e.call(0x0070_0650, &args![this]);
+    release_after_destruction(e, this, flags)
 }
 
 // Typed from 0086bf40
 pub fn fn_0086bf40(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    deleting_destructor(e, 0x0086_c880, this, flags)
+    typed_call!(FAMILY, 0x0086_c880, fn_0086c880(e, this));
+    release_after_destruction(e, this, flags)
 }
 
 // Typed from 0086bf70
@@ -2615,7 +2620,8 @@ fn log_message(e: &mut Engine, text: u32) {
 
 // Typed from 0086c850
 pub fn fn_0086c850(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    deleting_destructor(e, 0x00a2_2bf0, this, flags)
+    e.call(0x00a2_2bf0, &args![this]);
+    release_after_destruction(e, this, flags)
 }
 
 // Typed from 0086c880

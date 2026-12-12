@@ -142,7 +142,7 @@ const PAGES: [u32; 18] = [
 ];
 
 /// The typed calls into families not named here: by address, to their translations or doubles.
-const BY_ADDRESS: [u32; 33] = [
+const BY_ADDRESS: [u32; 47] = [
     0x0045_cbc0,
     0x0056_4930,
     0x0056_7400,
@@ -176,22 +176,32 @@ const BY_ADDRESS: [u32; 33] = [
     0x0040_1030,
     0x0066_ca00,
     0x00a5_bdd0,
+    0x0086_7da0,
+    0x00ad_7480,
+    0x00c6_d4b0,
+    0x00c6_ffc0,
+    0x00c7_0c90,
+    0x0062_9670,
+    0x0081_0660,
+    0x00ad_73b0,
+    0x00c6_d7a0,
+    0x0057_1b50,
+    0x00c7_08a0,
+    0x0087_4480,
+    0x0043_b370,
+    0x0086_5e50,
 ];
 /// Typed calls the extra data family makes (its talking actor's removal) and the point
 /// difference.
 const BY_ADDRESS_BELOW: [u32; 2] = [0x0041_0140, 0x0043_9ef0];
 
 /// Callees that answer nothing.
-const NOTHING: [u32; 50] = [
+const NOTHING: [u32; 45] = [
     0x0066_ca00,
     0x0086_5df0,
     0x0055_a2f0,
     0x0055_a430,
-    0x0096_f400,
     0x0057_6760,
-    0x0096_d470,
-    0x0096_d450,
-    0x009c_4c80,
     0x009b_28a0,
     0x0052_4d70,
     0x00c6_d4b0,
@@ -229,7 +239,6 @@ const NOTHING: [u32; 50] = [
     0x00ad_8f20,
     0x00ad_8830,
     0x00ad_89e0,
-    0x0049_02f0,
     0x0056_4930,
     0x0057_5770,
     0x0041_0140,
@@ -463,6 +472,7 @@ struct World {
 #[allow(clippy::too_many_lines)]
 fn world(e: &mut Engine, v: u32) -> World {
     stand_ins(e);
+    super::empty_process_array(e);
     let on = |bit: u32| v & bit != 0;
     let yes = u32::from(on(YES));
     set_answer(e, T_YES, yes);
@@ -556,9 +566,16 @@ fn world(e: &mut Engine, v: u32) -> World {
     let package = e.mem.alloc(0x30);
     e.mem
         .set_u8(package + 0x20, if on(TALKING) { 0x1c } else { 3 });
+    const DISPLAY_NODE_SIZE: u32 = 0x34;
+    let first = e.mem.alloc(DISPLAY_NODE_SIZE);
+    let second = e.mem.alloc(DISPLAY_NODE_SIZE);
     let third = e.mem.alloc(0x20);
-    e.mem
-        .set_u32(third + 0x18, if on(YES) { 0x0000_6018 } else { 0 });
+    let changed = if on(YES) {
+        e.mem.alloc(DISPLAY_NODE_SIZE)
+    } else {
+        0
+    };
+    e.mem.set_u32(third + 0x18, changed);
     for (slot, word) in [
         (0x27c, package),
         (0x3d0, TARGET),
@@ -567,8 +584,8 @@ fn world(e: &mut Engine, v: u32) -> World {
         (0x4d4, 0x44d4),
         (0x4c8, 0x44c8),
         (0x2b4, yes),
-        (0x790, 0x0000_7900),
-        (0x798, 0x0000_7980),
+        (0x790, first),
+        (0x798, second),
         (0x7a0, third),
     ] {
         answer(e, process, slot, word);
@@ -631,11 +648,12 @@ fn world(e: &mut Engine, v: u32) -> World {
         other
     };
     let other = actor(e);
-    let projectile = object(e, 0x40);
+    const PROJECTILE_SIZE: u32 = 0x200;
+    let projectile = object(e, PROJECTILE_SIZE);
     answer(e, projectile, 0x224, 1);
     let explosion = object(e, 0x40);
     answer(e, explosion, 0x220, 1);
-    let magic = object(e, 0x40);
+    let magic = object(e, PROJECTILE_SIZE);
     answer(e, magic, KIND, KIND_MAGIC_PROJECTILE);
     let second_actor = actor(e);
     let elements = e.mem.alloc(0x20);
@@ -746,6 +764,8 @@ impl InWorld for Diff {
         self.family(&AI)
             .family(&leaf::LEAVES)
             .family(&PROCESS)
+            // process::array::find scans one page at a time instead of calling the element accessor.
+            .ignore_calls(&[0x0087_7a30])
             .family(&DRAW)
             .family(&AI_QUERIES)
             .family(&FORMS)

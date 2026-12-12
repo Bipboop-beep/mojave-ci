@@ -136,6 +136,7 @@ fn stand_in_byte(e: &mut Engine, args: &[u32]) -> Ret {
 
 fn build(e: &mut Engine, seed: u32, at: u32, args: &[Arg]) -> Vec<u32> {
     e.map(0, LOW_END);
+    e.map(0x011e_6000, 0x1000);
     super::mobile_object::interlocked_counts(e);
     for w in (OBJECTS[0] & !0xfff..OBJECTS_END).step_by(4) {
         e.mem.set_u32(w, word(mix(seed, w), w));
@@ -459,6 +460,32 @@ pub const GOES_BY_ADDRESS: &[u32] = &[
     0x00a5_c570,
     0x00ec_43fb,
     0x00ec_62c0,
+    0x0045_4af0,
+    0x0045_8e20,
+    0x0045_9060,
+    0x0047_4a80,
+    0x0048_f7f0,
+    0x0049_1040,
+    0x0049_5740,
+    0x0053_7bd0,
+    0x0059_f3a0,
+    0x0083_0680,
+    0x0083_24e0,
+    0x0086_7e30,
+    0x00ad_8570,
+    0x0049_4740,
+    0x0083_c7b0,
+    0x00ad_73b0,
+    0x00ad_7480,
+    0x00ad_9060,
+    0x00ad_bfd0,
+    0x0049_6080,
+    0x0096_aaf0,
+    0x00ad_c050,
+    0x0057_15d0,
+    0x0057_2230,
+    0x0057_23b0,
+    0x0045_3700,
 ];
 
 const CALLEES: &[u32] = &[
@@ -906,7 +933,6 @@ const CALLEES: &[u32] = &[
     0x008a_6650,
     0x008a_8230,
     0x008c_71b0,
-    0x008d_0600,
     0x008d_5cb0,
     0x008d_6a80,
     0x008d_6f30,
@@ -928,22 +954,7 @@ const CALLEES: &[u32] = &[
     0x0095_0b00,
     0x0095_3f80,
     0x0096_27a0,
-    0x0096_6a70,
-    0x0096_7160,
-    0x0096_7220,
     0x0096_8670,
-    0x0096_9040,
-    0x0096_a2d0,
-    0x0096_d450,
-    0x0096_d470,
-    0x0096_e2f0,
-    0x0096_f450,
-    0x0097_0a20,
-    0x0097_0b30,
-    0x0097_2aa0,
-    0x0097_4a50,
-    0x0097_4db0,
-    0x0097_4e90,
     0x0097_da50,
     0x0097_e4b0,
     0x0097_efe0,

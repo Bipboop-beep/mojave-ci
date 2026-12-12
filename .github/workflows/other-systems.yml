@@ -22,7 +22,8 @@ name: Other systems
 # creates has both jobs skipped, and the concurrency groups are the jobs' own (below), which a job
 # joins when it is queued (GitHub's documentation: a job "is queued" into its group); a skipped job
 # is never queued. A newer push to a pull request cancels that pull request's older jobs; on main,
-# each commit and event (push, nightly, by hand) keeps its own jobs to the end.
+# a Linux job in progress runs to the end, and a newer push replaces one still waiting (per event:
+# push, nightly, by hand).
 #
 # This workflow is not a required check. A Linux failure turns its run red. The macOS job is
 # continue-on-error for now (its job shows red, the run does not). The tests known to fail on these
@@ -50,8 +51,8 @@ jobs:
       (github.event_name == 'pull_request' && github.event.action != 'labeled')
     runs-on: ubuntu-latest
     concurrency:
-      group: other-systems-linux-${{ github.ref == 'refs/heads/main' && format('{0}-{1}', github.event_name, github.sha) || github.ref }}
-      cancel-in-progress: true
+      group: other-systems-linux-${{ github.ref == 'refs/heads/main' && format('{0}-{1}', github.event_name, github.ref) || github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     # Measured 20 min on d358058b4 (run 43823529317, cold cache): three times that.
     timeout-minutes: 60
     env:

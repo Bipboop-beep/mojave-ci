@@ -473,6 +473,7 @@ fn av_0066ef20_clamped_actor_value() {
         0x0066_ef20,
         actorvalue::actor_value_owner_get_clamped_actor_value(u32, u32) -> i32
     ))
+    .goes_by_address(&[0x0040_6ce0, 0x00ec_62c0])
     .inputs(&[Input::Of(&[0, 1])])
     .goes_by_address(&[0x0066_ef50])
     .setup(|e, case| {
@@ -501,6 +502,7 @@ fn av_0066ef50_clamped_actor_float_value() {
         actorvalue::actor_value_owner_get_clamped_actor_float_value(u32, u32) -> f64
     ))
     .family(&FORMS)
+    .goes_by_address(&[0x0040_6d70, 0x0040_ebd0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         world(e);
@@ -565,6 +567,7 @@ fn av_0066efe0_register_one() {
         0x0066_efe0,
         actorvalue::register_actor_value_variadic as AbiFn,
     ))
+    .goes_by_address(&[0x0040_1000])
     .inputs(&[Input::Of(&[0, 1, 2, 4, 5, 6, 8])])
     .goes_by_address(&[0x0066_fe40])
     .setup(|e, case| {
@@ -625,6 +628,7 @@ fn av_0066f190_clamp_actor_value() {
         0x0066_f190,
         actorvalue::actor_value_clamp_actor_value(u32, f32) -> f64
     ))
+    .goes_by_address(&[0x0040_6d70, 0x0040_ebd0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::F32])
     .float_sweep(64)
     .setup(|e, case| {
@@ -736,6 +740,7 @@ fn av_0066fe40_construct_actor_value_info() {
         0x0066_fe40,
         actorvalue::fn_0066fe40(u32, u32, u32) -> u32
     ))
+    .goes_by_address(&[0x0048_2c50])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .goes_by_address(&[0x0066_fdf0, 0x0048_3370, 0x0048_5c10])
     .local_at(0x0040_6d00, 0, 0x64)
@@ -782,6 +787,7 @@ fn av_0067_0050_deleting_destructor() {
         0x0067_0050,
         actorvalue::fn_00670050(u32, u32) -> u32
     ))
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .goes_by_address(&[0x0067_0080])
     .setup(|e, case| {
@@ -835,6 +841,7 @@ fn av_0067_01a0_info_load() {
         0x0067_01a0,
         actorvalue::actor_value_info_load(u32, u32) -> bool
     ))
+    .goes_by_address(&[0x0048_7050])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .goes_by_address(&[0x0048_5110, 0x0048_4ab0])
     .local_at(0x0047_2890, 1, 0x10)

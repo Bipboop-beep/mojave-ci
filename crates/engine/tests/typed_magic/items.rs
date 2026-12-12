@@ -366,6 +366,7 @@ fn magic_alchemy_item_new() {
     // Two blocks at different places.
     Diff::new(entry!(0x0040_2b40, alchemy_item::new(u32) -> u32))
         .items()
+        .goes_by_address(&[0x0096_a2d0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             world(e);

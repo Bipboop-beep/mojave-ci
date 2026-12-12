@@ -342,6 +342,7 @@ fn addon_flag_0() {
 fn drain_finished() {
     Diff::new(entry!(0x0044_8c10, loader_members::drain_finished(u32) -> bool))
         .on_loader()
+        .goes_by_address(&[0x0052_8cb0])
         .run()
         .assert_same();
 }
@@ -504,6 +505,7 @@ fn texture_map_add() {
         loader_members::texture_map_add(u32, u32, u32) -> u8
     ))
     .loader_case()
+    .goes_by_address(&[0x0052_8cb0])
     .inputs(&[Input::Of(SEEDS), Input::Of(WORDS), Input::Of(&[0, 1, 2])])
     .max_cases(SEEDS.len() * WORDS.len() * 3)
     .setup(|e, case| {
@@ -544,6 +546,7 @@ fn texture_map_find() {
         loader_members::texture_map_find(u32, u32) -> u32
     ))
     .loader_case()
+    .goes_by_address(&[0x0052_8cb0])
     .inputs(&[Input::Of(SEEDS), Input::Of(WORDS)])
     .max_cases(SEEDS.len() * WORDS.len())
     .setup(|e, case| vec![world(e, case.word(0)), case.word(1)])

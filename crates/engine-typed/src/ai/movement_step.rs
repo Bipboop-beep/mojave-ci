@@ -529,7 +529,7 @@ fn dead_ragdoll(e: &mut Engine, actor: u32, collision: u32) {
                     crate::word_as(u32::MAX),
                     0.0f32,
                     crate::word_as(u32::MAX)
-                )
+                ); words animation, 0x14u32, 0xe0u32, u32::MAX, 0.0f32, u32::MAX
             );
             let entry = typed_call!(
                 crate::animation::FAMILY,

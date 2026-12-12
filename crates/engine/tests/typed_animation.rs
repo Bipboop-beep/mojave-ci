@@ -22,6 +22,9 @@
 //! calls plainly, so what they do still compares, not the call itself.
 
 use engine as _;
+#[path = "typed_animation/containers.rs"]
+mod containers;
+
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::typed::{MAIN_THREAD, OTHER_THREADS};
@@ -2103,6 +2106,7 @@ fn animation_bhk_blend_update() {
     on_both(|word| {
         Diff::new(entry!(0x00c9_b090, bhk_blend::update(Ptr<_>, Ptr<_>)))
             .ctl()
+            .goes_by_address(&[0x00c9_a820, 0x00c9_abc0, 0x00c9_ade0])
             .inputs(&[
                 Input::Of(&[1, 0]),
                 Input::Of(&[0x4c, 0x0c, 0x08, 0x0e, 0x04, 0xffff]),
@@ -2233,7 +2237,6 @@ fn sequence_stand_ins(e: &mut Engine) {
         0x0054_da00, // list destruct
         0x0076_b610, // list is empty
         0x0055_97d0, // list add head
-        0x0049_c0b0, // list remove
         0x0048_7f50, // random
         0x0040_6d30, // strcpy_s
     ] {
@@ -2401,6 +2404,7 @@ fn animation_sequence_list_construct_and_delete() {
         anim_object::list_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
     .family(&animation::ANIMATION)
+    .goes_by_address(&[0x0040_1030, 0x0054_da00])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         sequence_stand_ins(e);
@@ -2417,7 +2421,7 @@ fn animation_sequence_single_set() {
         anim_object::single_set_sequence(Ptr<_>, Ptr<_>, u8)
     ))
     .family(&animation::ANIMATION)
-    .translation_calls_plainly(&[0x0048_eff0])
+    .goes_by_address(&[0x0040_1970, 0x0040_f6e0, 0x0041_3f40])
     .inputs(&[Input::Word, Input::Word, Input::Flag])
     .setup(|e, case| {
         sequence_stand_ins(e);
@@ -2523,7 +2527,6 @@ fn animation_object_pending_bits() {
         anim_object::scene_graph_pending(Ptr<_>) -> bool
     ))
     .family(&animation::ANIMATION)
-    .translation_calls_plainly(&[0x0049_3990])
     .inputs(&[Input::Word])
     .setup(|e, _case| {
         let this = block(e, 0x13c, &[]);
@@ -2538,7 +2541,6 @@ fn animation_object_pending_bits() {
         anim_object::movement_updated(Ptr<_>) -> bool
     ))
     .family(&animation::ANIMATION)
-    .translation_calls_plainly(&[0x0049_3990])
     .inputs(&[Input::Word])
     .setup(|e, _case| {
         let this = block(e, 0x13c, &[]);
@@ -2796,7 +2798,6 @@ fn animation_object_transform_parts() {
         anim_object::set_transform_translate(Ptr<_>, Ptr<_>)
     ))
     .family(&animation::ANIMATION)
-    .translation_calls_plainly(&[0x0049_6440])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         animation_object_pages(e);
@@ -2848,7 +2849,6 @@ fn animation_object_single_construct() {
         anim_object::single_construct(Ptr<_>) -> Ptr<_>
     ))
     .family(&animation::ANIMATION)
-    .translation_calls_plainly(&[0x0048_f1b0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         let this = block(e, 8, &[0x1111_2222, case.word(0)]);
@@ -2866,6 +2866,7 @@ fn animation_object_interpolator_target() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0055_b980])
     .inputs(&[Input::Of(&[0, 1, 2, 5])])
     .setup(|e, case| {
         let this = block(e, 0x20, &[]);
@@ -2888,6 +2889,8 @@ fn animation_object_interpolator_target() {
     .assert_same();
 }
 
+use containers::install_sequence_map;
+
 #[test]
 fn animation_object_group_speed_as_int() {
     Diff::new(entry!(
@@ -2896,74 +2899,24 @@ fn animation_object_group_speed_as_int() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0048_f7f0])
+    .goes_by_address(&[0x0045_7990, 0x00ec_62c0])
     .inputs(&[Input::Of(&[1, 2, 4, 6, 8])])
     .setup(|e, case| {
-        e.map(0x0600_0000, 0x1000);
-        e.map(0x0700_0000, 0x1000);
+        animation_world(e);
         let this = block(e, 0x13c, &[]);
-        e.mem.set_u32(this + 0xdc, 0x0600_0000);
-        for key in 0..0x10u32 {
-            e.mem.set_u32(0x0600_0000 + 4 * key, 0xffff_ffff);
-        }
-        // key 2: an entry that keeps several sequences; key 4: one with no sequence;
-        // key 6: one holding a sequence whose group's speed is 3.75; key 8: not in the map.
-        let several_vt = vtable_of(
-            e,
-            &[
-                0x00ff_4000,
-                0x00ff_4000,
-                0x00ff_4000,
-                0x00ff_4010,
-                0x00ff_4000,
-            ],
-        );
-        let keeps_several = block(e, 0x20, &[several_vt]);
-        let empty_vt = vtable_of(
-            e,
-            &[
-                0x00ff_4000,
-                0x00ff_4000,
-                0x00ff_4000,
-                0x00ff_4020,
-                0x00ff_4000,
-            ],
-        );
-        let empty = block(e, 0x20, &[empty_vt]);
-        let sequence = 0x0700_0000;
-        e.mem.set_u32(sequence + 0x74, 0x0700_0100);
-        let holding_vt = vtable_of(
-            e,
-            &[
-                0x00ff_4000,
-                0x00ff_4000,
-                0x00ff_4000,
-                0x00ff_4020,
-                0x00ff_4000,
-            ],
-        );
-        let holding = block(e, 0x20, &[holding_vt]);
-        e.mem.set_u32(0x0600_0000 + 8, keeps_several);
-        e.mem.set_u32(0x0600_0000 + 16, empty);
-        e.mem.set_u32(0x0600_0000 + 24, 0xffff_ffff);
-        e.register(0x0049_c390, |e: &mut Engine, a: &[u32]| {
-            let entry = e.mem.u32(a[0] + 4 * a[1]);
-            if entry == 0xffff_ffff {
-                ret(0)
-            } else {
-                e.mem.set_u32(a[2], entry);
-                ret(1)
-            }
-        });
-        e.register(0x00ff_4000, no_op);
-        e.register(0x00ff_4010, |_e: &mut Engine, _a: &[u32]| ret(1));
-        e.register(0x00ff_4020, |_e: &mut Engine, a: &[u32]| {
-            if a[0] == 0xffff_ffff {
-                ret(0)
-            } else {
-                ret(0x0700_0000)
-            }
-        });
+        const SINGLE: u32 = 0x00ff_4010;
+        const GET_SEQUENCE: u32 = 0x00ff_4020;
+        let vt = vtable_of(e, &[0, 0, 0, SINGLE, GET_SEQUENCE]);
+        let several = block(e, 8, &[vt, 0]);
+        let empty = block(e, 8, &[vt, 0]);
+        let group = block(e, 0x40, &[]);
+        e.mem.set_f32(group + 0x1c, 3.75);
+        let sequence = block(e, 0x80, &[]);
+        e.mem.set_u32(sequence + 0x74, group);
+        let holding = block(e, 8, &[vt, sequence]);
+        install_sequence_map(e, this, &[(2, several), (4, empty), (6, holding)]);
+        e.register_double(SINGLE, move |_, a| ret(u32::from(a[0] != several)));
+        e.register(GET_SEQUENCE, |e, a| ret(e.mem.u32(a[0] + 4)));
         e.register(0x00ec_62c0, |_e: &mut Engine, a: &[u32]| {
             let bits = u64::from(a[0]) | (u64::from(a[1]) << 32);
             ret(f64::from_bits(bits) as i32 as u32)
@@ -2982,6 +2935,7 @@ fn animation_object_manager_accum_root() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0065_8930])
     .inputs(&[Input::Of(&[0, 1, 0x101, 2, 0x102])])
     .setup(|e, case| {
         let word = case.word(0);
@@ -3020,15 +2974,7 @@ fn animation_group_loaded() {
     .inputs(&[Input::Of(&[0, 1, 2, 3, 0x103])])
     .setup(|e, case| {
         let this = block(e, 0x13c, &[]);
-        e.mem.set_u32(this + 0xdc, 0x0600_0000);
-        e.register(0x0049_c390, |_e: &mut Engine, a: &[u32]| {
-            if a[1] & 1 == 0 {
-                ret(0)
-            } else {
-                _e.mem.set_u32(a[2], 0x0700_0000);
-                ret(1)
-            }
-        });
+        install_sequence_map(e, this, &[(1, 0x1000), (3, 0x3000)]);
         vec![this, case.word(0)]
     })
     .run()
@@ -3043,6 +2989,7 @@ fn animation_clear_group() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0047_b220, 0x0070_2640, 0x0080_41a0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 0x14, 0x15]),
         Input::F32,
@@ -3063,7 +3010,7 @@ fn animation_clear_group() {
             };
             e.mem.set_u32(this + 0xe0 + 4 * slot, sequence);
             if sequence != 0 {
-                e.mem.set_u32(sequence + 0x44, (slot & 3) as u32);
+                e.mem.set_u32(sequence + 0x44, slot & 3);
                 e.mem.set_u32(sequence + 0x58, 0x0700_0080 + slot);
             }
         }
@@ -3114,6 +3061,7 @@ fn animation_idle_and_skin_helpers() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0047_b220, 0x0062_9ab0])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::F32])
     .setup(|e, case| {
         let this = block(e, 0x6c, &[]);
@@ -3133,20 +3081,31 @@ fn animation_idle_and_skin_helpers() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0045_cec0,
+        0x0047_c850,
+        0x0049_c250,
+        0x0066_b0d0,
+        0x006e_5cc0,
+        0x006f_a820,
+    ])
     .inputs(&[Input::Word])
     .setup(|e, case| {
+        e.register(0x0040_5430, no_op);
+        e.register(0x0044_54d0, no_op);
+        e.register(0x0044_5300, no_op);
+        animation_world(e);
         let this = block(e, 0x13c, &[]);
+        install_sequence_map(e, this, &[]);
         let word = case.word(0);
         for i in 0..2u32 {
             let idle = if word & (1 << i) != 0 {
-                0x0700_0000 + 0x10 * i
+                e.mem.alloc(0x34)
             } else {
                 0
             };
             e.mem.set_u32(this + 0x12c + 4 * i, idle);
         }
-        e.register(0x0049_8910, no_op);
-        e.register(0x0049_8670, no_op);
         e.register(0x0066_b0d0, |_e: &mut Engine, a: &[u32]| ret(a[0]));
         vec![this]
     })
@@ -3203,6 +3162,7 @@ fn animation_model_queue() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0045_cec0, 0x0055_85e0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         let this = block(e, 0x13c, &[]);
@@ -3218,6 +3178,7 @@ fn animation_model_queue() {
         anim_object::should_queue_sequence_cloning(Ptr<_>) -> bool
     ))
     .family(&animation::ANIMATION)
+    .goes_by_address(&[0x0043_d4d0, 0x0095_0bb0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         animation_world(e);
@@ -3249,7 +3210,6 @@ fn animation_movement_early_returns() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0049_3b90, 0x0049_3990])
     .inputs(&[Input::Of(&[0, 1, 2, 7])])
     .setup(|e, case| {
         animation_world(e);
@@ -3270,7 +3230,7 @@ fn animation_movement_early_returns() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0049_39d0, 0x0049_3b90, 0x0049_3990, 0x0049_3bd0])
+    .translation_calls_plainly(&[0x0049_3bd0])
     .inputs(&[Input::Word])
     .setup(|e, _case| {
         animation_world(e);
@@ -3289,7 +3249,7 @@ fn animation_text_keys() {
         anim_object::text_key_after_a(Ptr<_>, Ptr<_>) -> u8
     ))
     .family(&animation::ANIMATION)
-    .translation_calls_plainly(&[0x0049_5f30])
+    .goes_by_address(&[0x0044_a670])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         animation_world(e);
@@ -3309,7 +3269,7 @@ fn animation_text_keys() {
         anim_object::text_key_after(Ptr<_>, i32, Ptr<_>, Ptr<_>) -> u8
     ))
     .family(&animation::ANIMATION)
-    .translation_calls_plainly(&[0x0049_5f30])
+    .goes_by_address(&[0x0044_a670])
     .inputs(&[Input::Of(&[0, 1, 4]), Input::Word])
     .setup(|e, case| {
         animation_world(e);
@@ -3346,12 +3306,13 @@ fn animation_group_starts() {
         anim_object::start_group_ov2(Ptr<_>, Ptr<_>, u16, i32) -> Ptr<_>
     ))
     .family(&animation::ANIMATION)
+    .goes_by_address(&[0x0055_9450])
     .inputs(&[Input::Of(&[0x1000, 0x1003, 0x8000])])
     .setup(|e, case| {
         animation_world(e);
         let this = block(e, 0x13c, &[]);
+        install_sequence_map(e, this, &[]);
         e.mem.set_u16(this + 0x4c + 4, 0x1000);
-        e.register(0x0049_8ea0, |_e: &mut Engine, _a: &[u32]| ret(0));
         vec![this, 0, case.word(0), 2]
     })
     .run()
@@ -3363,10 +3324,10 @@ fn animation_group_starts() {
     ))
     .family(&animation::ANIMATION)
     .inputs(&[Input::Word, Input::Word])
-    .setup(|e, case| {
+    .setup(|e, _case| {
         animation_world(e);
         let this = block(e, 0x13c, &[]);
-        e.register(0x0049_c390, |_e: &mut Engine, _a: &[u32]| ret(0));
+        install_sequence_map(e, this, &[]);
         vec![this, 0x1000, 2]
     })
     .run()
@@ -3381,6 +3342,7 @@ fn animation_group_starts() {
     .setup(|e, case| {
         animation_world(e);
         let this = block(e, 0x13c, &[]);
+        install_sequence_map(e, this, &[]);
         vec![this, 0xff, case.word(0), case.word(1), case.word(2)]
     })
     .run()
@@ -3389,9 +3351,10 @@ fn animation_group_starts() {
     Diff::new(entry!(0x0049_46a0, anim_object::add_group(Ptr<_>, Ptr<_>)))
         .family(&animation::ANIMATION)
         .inputs(&[Input::Word])
-        .setup(|e, case| {
+        .setup(|e, _case| {
             animation_world(e);
             let this = block(e, 0x13c, &[]);
+            install_sequence_map(e, this, &[]);
             vec![this, 0]
         })
         .run()
@@ -3403,11 +3366,12 @@ fn animation_group_starts() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
-    .ignore_calls(&[0x005f_2440])
+    .goes_by_address(&[0x0047_d3b0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         animation_world(e);
         let this = block(e, 0x13c, &[]);
+        install_sequence_map(e, this, &[]);
         let group = block(e, 0x200, &[]);
         e.mem.set_u16(group + 0x1c, case.word(0) as u16);
         vec![this, group]
@@ -3460,20 +3424,10 @@ fn animation_force_section_and_sync() {
     .setup(|e, case| {
         animation_world(e);
         let this = block(e, 0x13c, &[]);
-        e.mem.set_u32(this + 0xdc, 0x0600_0000);
-        e.register(0x0049_c390, |e: &mut Engine, a: &[u32]| {
-            if a[1] == 5 {
-                e.mem.set_u32(a[2], 0x0700_0000);
-                ret(1)
-            } else {
-                ret(0)
-            }
-        });
         let entry = block(e, 8, &[]);
         let vt = vtable_of(e, &[0, 0, 0, 0x00ff_7000]);
         e.mem.set_u32(entry, vt);
-        e.map(0x0700_0000, 0x1000);
-        e.mem.set_u32(0x0700_0000, vt);
+        install_sequence_map(e, this, &[(case.word(0) & 0xffff, entry)]);
         e.register(0x00ff_7000, |_e: &mut Engine, _a: &[u32]| ret(1));
         vec![this, 0, case.word(0)]
     })
@@ -3488,7 +3442,6 @@ fn animation_transform_reset() {
         anim_object::reset_interpolator_transform(Ptr<_>)
     ))
     .family(&animation::ANIMATION)
-    .translation_calls_plainly(&[0x0049_63b0, 0x0049_63e0, 0x0049_6420, 0x0049_6440])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         animation_world(e);
@@ -3504,13 +3457,7 @@ fn animation_transform_reset() {
 
     Diff::new(entry!(0x0049_6280, anim_object::reset_accum_root(Ptr<_>)))
         .family(&animation::ANIMATION)
-        .translation_calls_plainly(&[
-            0x0049_6340,
-            0x0049_63b0,
-            0x0049_63e0,
-            0x0049_6420,
-            0x0049_6440,
-        ])
+        .goes_by_address(&[0x0043_b230])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             animation_world(e);
@@ -3616,16 +3563,7 @@ fn animation_pick_best() {
         let entry = block(e, 8, &[]);
         let vt = vtable_of(e, &[0, 0, 0, 0, 0x00ff_7010]);
         e.mem.set_u32(entry, vt);
-        e.mem.set_u32(0x0610_0010, entry);
-        e.register(0x0049_c390, |e: &mut Engine, a: &[u32]| {
-            if a[1] == 0x123 {
-                let entry = e.mem.u32(0x0610_0010);
-                e.mem.set_u32(a[2], entry);
-                ret(1)
-            } else {
-                ret(0)
-            }
-        });
+        install_sequence_map(e, this, &[(0x123, entry)]);
         e.register(0x00ff_7010, |_e: &mut Engine, _a: &[u32]| ret(0x0700_0000));
         vec![this, 0x123, case.word(0)]
     })
@@ -3650,7 +3588,7 @@ fn animation_sequence_single_destructor() {
     Diff::new(entry!(0x0048_ee70, anim_object::single_destructor(Ptr<_>)))
         .family(&animation::ANIMATION)
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0048_eff0])
+        .goes_by_address(&[0x0040_1970, 0x0040_6d30, 0x0041_3f40, 0x0048_ef40])
         .inputs(&[Input::Of(&[0, 0x0700_0000])])
         .setup(|e, case| {
             e.map(0x011c_3000, 0x3000);
@@ -3672,6 +3610,7 @@ fn animation_sequence_base_delete() {
         anim_object::base_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
     .family(&animation::ANIMATION)
+    .goes_by_address(&[0x0040_1030, 0x0048_ef40])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.register(0x0048_ef40, no_op);
@@ -3687,7 +3626,7 @@ fn animation_sequence_base_delete() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0048_ee70])
+    .goes_by_address(&[0x0040_1030, 0x0048_ef40])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.register(0x0048_ef40, no_op);
@@ -3703,7 +3642,7 @@ fn animation_sequence_base_delete() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0048_f220])
+    .goes_by_address(&[0x0040_1030, 0x0048_ef40])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.register(0x0048_ef40, no_op);
@@ -3734,7 +3673,7 @@ fn animation_sequence_multiple_from_other() {
         anim_object::multiple_from_other(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
     .family(&animation::ANIMATION)
-    .translation_calls_plainly(&[0x0048_f1b0, 0x0048_f200, 0x0048_f3a0])
+    .goes_by_address(&[0x0040_1000, 0x0040_f6e0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.map(0x0400_0000, 0x1000);
@@ -3769,7 +3708,16 @@ fn animation_sequence_multiple_destructor() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0048_eff0, 0x0048_f370])
+    .goes_by_address(&[
+        0x0040_1030,
+        0x0040_1970,
+        0x0040_6d30,
+        0x0041_3f40,
+        0x0048_ef40,
+        0x0054_da00,
+        0x0063_17a0,
+        0x007b_52d0,
+    ])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.map(0x011c_3000, 0x3000);
@@ -3799,6 +3747,7 @@ fn animation_sequence_multiple_set_and_remove() {
         anim_object::multiple_set_sequence(Ptr<_>, Ptr<_>, u32)
     ))
     .family(&animation::ANIMATION)
+    .goes_by_address(&[0x0040_f6e0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.register(0x0040_f6e0, no_op);
@@ -3814,17 +3763,23 @@ fn animation_sequence_multiple_set_and_remove() {
         anim_object::multiple_remove_sequence(Ptr<_>, Ptr<_>, u32) -> bool
     ))
     .family(&animation::ANIMATION)
-    .translation_calls_plainly(&[0x0048_f370])
+    .goes_by_address(&[
+        0x0040_1030,
+        0x0040_1970,
+        0x0049_c680,
+        0x0054_da00,
+        0x0055_9450,
+        0x0076_b610,
+    ])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.register(0x0040_1970, no_op);
-        e.register(0x0049_c0b0, no_op);
         e.register(0x0054_da00, no_op);
         e.register(0x0040_1030, no_op);
         e.register(0x0076_b610, |e: &mut Engine, a: &[u32]| {
-            ret(u32::from(e.mem.u32(a[0] + 4) == 0))
+            ret(u32::from(e.mem.u32(a[0] + 8) == 0))
         });
-        let list = list_of(
+        let list = containers::list(
             e,
             if case.word(0) & 1 != 0 {
                 &[0x0700_0000]
@@ -3846,6 +3801,7 @@ fn animation_sequence_multiple_to_play() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0048_7f50, 0x0063_17a0, 0x007b_52d0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.register(0x0063_17a0, second);
@@ -3867,6 +3823,7 @@ fn animation_sequence_multiple_corresponding() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0041_3f40, 0x0063_17a0, 0x007b_52d0, 0x00ec_6380])
     .inputs(&[Input::Of(&[0, 5, 6])])
     .setup(|e, case| {
         anim_object_pages(e);
@@ -3904,6 +3861,7 @@ fn animation_sequence_multiple_index_and_get() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0063_17a0, 0x007b_52d0])
     .inputs(&[Input::Of(&[0x0700_0000, 0x0700_0010, 0xdead])])
     .setup(|e, case| {
         e.register(0x0063_17a0, second);
@@ -3920,7 +3878,7 @@ fn animation_sequence_multiple_index_and_get() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0048_f7f0])
+    .goes_by_address(&[0x0063_17a0, 0x007b_52d0])
     .inputs(&[Input::Of(&[0x0100, 0x0101, 0xdead])])
     .setup(|e, case| {
         e.register(0x0063_17a0, second);
@@ -3940,6 +3898,7 @@ fn animation_sequence_multiple_index_and_get() {
 fn animation_small_node_accessors() {
     Diff::new(entry!(0x0049_02f0, anim_object::node_set_flag(Ptr<_>, u8)))
         .family(&animation::ANIMATION)
+        .goes_by_address(&[0x0043_b370])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.register(0x0043_b370, no_op);
@@ -3986,18 +3945,18 @@ fn animation_object_construct() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0048_fb20])
+    .goes_by_address(&[0x0040_1000, 0x0040_3d30, 0x0066_b0d0, 0x0096_a2d0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         animation_object_pages(e);
         e.map(0x0400_0000, 0x1000);
+        e.register(0x00aa_1070, |e, a| ret(e.mem.alloc(a[0])));
         e.register(0x0040_1000, allocate_fixed);
         e.register(0x0096_a2d0, no_op);
         e.register(0x00ec_782f, no_op);
         e.register(0x0066_94e0, no_op);
         e.register(0x0045_cec0, no_op);
         e.register(0x0066_b0d0, no_op);
-        e.register(0x0049_c050, |_e: &mut Engine, a: &[u32]| ret(a[0]));
         e.register(0x0040_3d30, no_op);
         vec![block(e, 0x13c, &[case.word(0)])]
     })
@@ -4010,12 +3969,18 @@ fn animation_object_destruct() {
     Diff::new(entry!(0x0048_fb50, anim_object::animation_destruct(Ptr<_>)))
         .family(&animation::ANIMATION)
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0048_fef0, 0x0048_ff50])
+        .goes_by_address(&[
+            0x0045_cec0,
+            0x0046_ffb0,
+            0x0047_0470,
+            0x004b_9ba0,
+            0x0066_b0d0,
+            0x006e_5cc0,
+            0x00ec_5fce,
+        ])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             animation_object_pages(e);
-            e.register(0x0049_8910, no_op);
-            e.register(0x0049_8670, no_op);
             e.register(0x0044_5430, no_op);
             e.register(0x0066_b0d0, no_op);
             e.register(0x004b_9ba0, |_e: &mut Engine, _a: &[u32]| ret(0));
@@ -4037,6 +4002,7 @@ fn animation_object_setup_null() {
         anim_object::animation_setup(Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, bool) -> bool
     ))
     .family(&animation::ANIMATION)
+    .goes_by_address(&[0x0040_4eb0, 0x0040_4ee0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         animation_object_pages(e);
@@ -4058,6 +4024,7 @@ fn animation_add_animation_null_group() {
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
     .family(&dispatch::DISPATCH)
+    .goes_by_address(&[0x0055_85e0])
     .inputs(&[Input::Word, Input::Flag])
     .setup(|e, case| {
         e.map(0x0400_0000, 0x1000);
@@ -4077,23 +4044,13 @@ fn animation_update_queued_reload_only() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[
-        0x0049_0500,
-        0x0049_3860,
-        0x0049_1040,
-        0x0049_48c0,
-        0x0049_4740,
-        0x0049_0e40,
-        0x0049_3750,
-        0x0048_f7f0,
-    ])
+    .goes_by_address(&[0x0084_d030])
     .inputs(&[Input::F32, Input::F32])
     .setup(|e, case| {
         animation_object_pages(e);
         e.map(0x011c_3000, 0x3000);
         e.register(0x0084_d030, |_e: &mut Engine, _a: &[u32]| ret_f(1.0));
         e.register(0x0049_3830, |_e: &mut Engine, _a: &[u32]| ret(0));
-        e.register(0x0049_8ea0, |_e: &mut Engine, _a: &[u32]| ret(0));
         e.register(0x0049_38c0, |_e: &mut Engine, _a: &[u32]| ret(0));
         e.register(0x0047_008b0, no_op);
         let this = block(e, 0x13c, &[]);

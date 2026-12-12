@@ -244,7 +244,10 @@ fn register_answers(e: &mut Engine, addr: u32, block: u32) {
 fn stands_in(addr: u32) -> bool {
     static MEMBERS: std::sync::OnceLock<Vec<u32>> = std::sync::OnceLock::new();
     let members = MEMBERS.get_or_init(|| {
-        let mut members: Vec<u32> = (AI.funcs)().iter().map(|&(addr, _)| addr).collect();
+        let mut members: Vec<u32> = [AI.funcs, CELL_REFS.funcs]
+            .into_iter()
+            .flat_map(|entries| entries().iter().map(|&(addr, _)| addr).collect::<Vec<_>>())
+            .collect();
         members.sort_unstable();
         members
     });
@@ -541,12 +544,12 @@ const DOUBLES_5: &[(u32, &[u32])] = &[
 ];
 /// What `TESObjectREFR::GetOwner` (run as itself) calls past the extra data list's owner, with the
 /// words each may answer: drawn last from the fifth stream, their blocks after [`DOUBLES_5`]'.
-const OWNER_DOUBLES_5: &[(u32, &[u32])] = &[
-    (0x0042_1c30, &[0, 0, FORM]), // the extra data list's encounter zone
-    (0x0054_6c20, &[0, FORM]),    // the cell's encounter zone
-    (0x0045_8400, &[0, FORM]),    // the world space's encounter zone
-    (0x0054_6a90, &[0, FORM]),    // the default zone
-    (0x0054_6a40, &[0, FORM, RECORD]), // the cell's owner
+const OWNER_READS_5: &[(Option<u32>, &[u32])] = &[
+    (Some(0x0042_1c30), &[0, 0, FORM]), // the extra data list's encounter zone
+    (Some(0x0054_6c20), &[0, FORM]),    // the cell's encounter zone
+    (None, &[0, FORM]),                 // the world space's encounter zone
+    (Some(0x0054_6a90), &[0, FORM]),    // the default zone
+    (Some(0x0054_6a40), &[0, FORM, RECORD]), // the cell's owner
 ];
 /// The fifth part's typed callees of families its tests do not run (`00418b70`, the extra data
 /// list's package start location, under the start location's point; `0042e800`, the faction
@@ -567,6 +570,10 @@ const BY_ADDRESS_5: &[u32] = &[
     0x0041_cf00,
     0x0071_9b20,
     0x0041_8830,
+    0x0083_c850,
+    0x0084_aa90,
+    0x0086_7da0,
+    0x005b_e5c0,
 ];
 /// The callees outside the family under `Actor::GetShouldAttackActor` (its own callees run as
 /// themselves), doubled in the alarm's world with an answer drawn from the sixth stream: the player
@@ -739,6 +746,9 @@ const BY_ADDRESS_6: &[u32] = &[
     0x0067_0ed0, // the package's flags 0x40, 0x20 and 0x100 (forms, `0090c3e0`'s)
     0x0067_0f40,
     0x0067_0f60,
+    0x0083_c850,
+    0x0084_aa90,
+    0x0086_7da0,
 ];
 /// The slots the sixth part's functions call that the worlds had none of, stand-ins unless the
 /// seed gives the exe's body.
@@ -884,6 +894,10 @@ const BY_ADDRESS: &[u32] = &[
     0x0055_9a40,
     0x0047_d0b0,
     0x0043_0830,
+    0x0083_c850,
+    0x0084_aa90,
+    0x0086_7da0,
+    0x0057_23b0,
 ];
 
 /// The callees the translations call and the typed code does in place (one load, store or test
@@ -1417,6 +1431,7 @@ impl World {
             0x011d_6000,
             0x011d_7000,
             0x011d_e000,
+            0x011e_0000,
             0x011a_3000,
             0x0101_8000,
             0x011f_6000,
@@ -2130,12 +2145,18 @@ impl World {
             let state = self.pick5(&[0, 1, 1, 2]);
             e.mem.set_u32(entry + 0x18, state);
         }
-        for (k, (addr, answers)) in OWNER_DOUBLES_5.iter().enumerate() {
+        for (k, (addr, answers)) in OWNER_READS_5.iter().enumerate() {
             let block = block_5(DOUBLES_5.len() + k);
             for i in 0..8 {
                 let answer = self.one_of5(answers);
                 e.mem.set_u32(block + 4 + 4 * i, answer);
             }
+            let Some(addr) = addr else {
+                const ZONE: u32 = 0xd0;
+                let zone = e.mem.u32(block + 4);
+                e.mem.set_u32(self.resolve(FORM) + ZONE, zone);
+                continue;
+            };
             e.register_double(*addr, move |e, _| {
                 let n = e.mem.u32(block);
                 e.mem.set_u32(block, n + 1);

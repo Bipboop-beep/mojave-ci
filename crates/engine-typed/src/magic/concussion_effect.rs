@@ -199,11 +199,11 @@ pub fn concussion_effect_check_apply_concussion(
         return;
     }
     e.set(this, ConcussionEffect::fTimer, 0);
-    let value = f64::from(typed_call!(
+    let value = typed_call!(
         crate::ai::FAMILY,
         0x008b_e870,
         crate::ai::actor_p6b::perception_condition(e, crate::word_as(actor))
-    ));
+    );
     let zero = e.mem.f64(ZERO);
     // FCOMP double; TEST AH,0x44; JP: goes on only when equal (not when unordered).
     if value != zero {

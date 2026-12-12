@@ -8,7 +8,7 @@
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::leaf;
-use engine_typed::magic::{self, dispel_effect as effect};
+use engine_typed::magic::dispel_effect as effect;
 
 fn ret(eax: u32) -> Ret {
     Ret {
@@ -37,6 +37,7 @@ fn object(e: &mut Engine, slots: &[(u32, u32)]) -> u32 {
 #[test]
 fn copy_allocates_constructs_and_copies_data() {
     Diff::new(entry!(0x0080_d950, effect::dispel_effect_copy(Ptr) -> u32))
+        .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let this = object(e, &[(0x44, 0)]);
@@ -75,6 +76,7 @@ fn start_dispels_the_cheaper_effects_of_type_0() {
     Diff::new(entry!(0x0080_da00, effect::dispel_effect_start(Ptr)))
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0080_4210, 0x0081_5410])
+        .goes_by_address(&[0x0040_3e20, 0x0049_5460])
         .inputs(&[Input::Flag, Input::Flag, Input::F64, Input::F64])
         .max_cases(64)
         .setup(|e, case| {

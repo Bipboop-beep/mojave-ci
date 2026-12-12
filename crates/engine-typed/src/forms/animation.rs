@@ -10,12 +10,11 @@
 //! (checked in the exe): the list's empty test (`008256d0`, both words of the head zero), a node's
 //! item slot (`006815c0`, the node itself) and next node (`00726070`, its word at +4), the list
 //! head's constructor (`0096a2d0`, both words zeroed), the base component's constructor
-//! (`00402d30`, whose vtable the class's own replaces at once) and a file's current chunk size
-//! (`00401660`, its word at +0x25c). This unit's functions call each other, and the `strlen`
+//! (`00402d30`, whose vtable the class's own replaces at once). This unit's functions call each other, and the `strlen`
 //! wrapper (`0044a670`, [`super::debug_string`]), as typed calls; the copy's call of
 //! `ClearDataComponent` through its vtable slot is this unit's typed call when the slot holds it.
 //! What stays a call by address: the RTTI cast, the list's removal and append, its destructor, the
-//! allocator, the string copy and case-blind compare, and the file's chunk type and data.
+//! allocator, the string copy and case-blind compare, and the file's chunk type, size and data.
 //!
 //! No floats.
 
@@ -40,10 +39,9 @@ const LIST_APPEND: u32 = 0x0090_5820;
 /// The case-blind compare (cdecl: zero when
 /// equal). The strings' length is the `strlen` wrapper `0044a670`, this family's.
 const STRING_COMPARE_NO_CASE: u32 = 0x0040_4dc0;
-/// A file's current chunk type (`TESFile::GetTESChunk`), its size (+0x25c, `00401660`) and its
+/// A file's current chunk type (`TESFile::GetTESChunk`), and its
 /// data (`TESFile::GetChunkData`: buffer, maximum size, 0 for none).
 const FILE_CHUNK_TYPE: u32 = 0x0047_26b0;
-const FILE_CHUNK_SIZE: u32 = 0x25c;
 const FILE_CHUNK_DATA: u32 = 0x0047_2890;
 /// The chunk of the KF file names ("KFFZ").
 const CHUNK_KF_FILE_NAMES: u32 = 0x5a46_464b;
@@ -130,7 +128,7 @@ pub fn load_names(e: &mut Engine, this: u32, component: u32, file: u32) {
     if e.call(FILE_CHUNK_TYPE, &args![file]).u32() != CHUNK_KF_FILE_NAMES {
         return;
     }
-    let size = e.mem.u32(at(file, FILE_CHUNK_SIZE));
+    let size = super::form_components::chunk_size(e, file);
     let buffer = e.call(OPERATOR_NEW, &args![size]).u32();
     e.call(FILE_CHUNK_DATA, &args![file, buffer, 0u32]);
     let mut name = buffer;

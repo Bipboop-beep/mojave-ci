@@ -437,6 +437,9 @@ impl OnWorld for Diff {
             .family(&SCENE)
             .ignore_calls(IN_PLACE)
             .goes_by_address(&[
+                0x0049_4390,
+                0x00c8_21b0,
+                0x0057_15d0,
                 0x0040_6d30,
                 0x0040_6d50,
                 0x0049_7280,

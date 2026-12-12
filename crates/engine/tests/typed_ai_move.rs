@@ -242,7 +242,7 @@ fn stand_ins(e: &mut Engine) {
     macro_rules! slots {
         ($($s:literal)*) => { $( e.register(VT_FN + $s, slot::<$s>); )* };
     }
-    slots!(0x0 0x8 0x10 0x1b8 0x20 0x24 0x28 0x44 0x48 0x94 0x100 0x130 0x1d0 0x1e4 0x1f4 0x214
+    slots!(0x2f8 0x0 0x8 0x10 0x1b8 0x20 0x24 0x28 0x44 0x48 0x94 0x100 0x130 0x1d0 0x1e4 0x1f4 0x214
         0x218 0x220 0x224 0x22c 0x230 0x250 0x28c 0x2a0 0x2a8 0x2c4 0x2d8 0x2e8 0x338 0x360 0x38c
         0x398 0x3ac 0x40c 0x4b4 0x6fc 0x148 0x428 0x534 0x610);
     e.register(VT_FN + 0x2c, slot_float::<0x2c>);
@@ -311,7 +311,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x00ad_7550, logged::<0x2e>);
     e.register(0x0041_8900, logged_this::<0x2f>);
     e.register(0x00ad_8830, logged::<0x30>);
-    e.register(0x0062_96b0, logged::<0x31>);
     e.register(0x0048_7f50, logged::<0x32>);
     // `Actor::TriggerPain`'s (`008a7d50`, this family's) first test outside the family: it holds,
     // so the pain stops there.
@@ -905,6 +904,8 @@ const IN_PLACE: &[u32] = &[
 
 /// The other families' typed callees, by address in these tests.
 const BY_ADDRESS: &[u32] = &[
+    0x006d_2c00,
+    0x0048_3710,
     // The actor value flag test (`magic`), stood in for below.
     0x0040_6d70,
     0x0043_d4d0,
@@ -939,6 +940,29 @@ const BY_ADDRESS: &[u32] = &[
     0x0040_8d60,
     0x0041_81e0,
     0x0049_3bb0,
+    0x00c8_21b0,
+    0x0045_72e0,
+    0x0045_87d0,
+    0x0062_96b0,
+    0x0080_fb00,
+    0x0081_2b00,
+    0x0087_cee0,
+    0x00c6_e030,
+    0x00c6_e420,
+    0x00c6_e820,
+    0x00c7_0060,
+    0x00c7_0550,
+    0x00c7_0b60,
+    0x0049_1040,
+    0x0049_1180,
+    0x0049_3900,
+    0x0049_4390,
+    0x0049_4710,
+    0x0049_55c0,
+    0x0062_9670,
+    0x0081_0610,
+    0x0087_ab50,
+    0x00c9_b670,
 ];
 
 /// The common part of every test here.
@@ -1335,7 +1359,7 @@ fn move_controller_process_level_and_dialogue() {
         0x0093_1850,
         mobile_object::current_process_type(Ptr<_>) -> i32
     ))
-    .common()
+    .plain()
     .inputs(&[Input::Of(&SEEDS[..32])])
     .setup(|e, case| {
         let w = world(e, case.word(0), false);
@@ -1397,7 +1421,7 @@ fn move_sleeping_force_next_update_and_faction() {
         0x008b_8e90,
         movement::is_in_faction(Ptr<_>, u32) -> bool
     ))
-    .common()
+    .plain()
     .goes_by_address(&[0x0042_e800])
     .inputs(&[Input::Of(&SEEDS[..32]), Input::Of(&[0x0bad_fac1])])
     .setup(|e, case| {
@@ -1575,7 +1599,6 @@ fn move_pass_with_the_step_in_its_slot() {
         real(e, w.actor, 0x348, 0x0088_6cb0);
         // The pass's callees: the process's move and the steps of an object that is not an actor.
         e.register(0x008e_51b0, logged::<0x7b>);
-        e.register(0x009b_ec10, logged::<0x7b>);
         e.register(0x009a_e580, logged::<0x7b>);
         lists_of(e, w.actor);
         vec![0x55, case.word(1), case.word(2), 0]

@@ -135,6 +135,7 @@ mod phantom_area {
     fn aabb_phantom_new() {
         Diff::new(entry!(0x00c9_f5a0, phantom::fn_00c9f5a0() -> u32))
             .hk()
+            .goes_by_address(&[0x00aa_13e0])
             .setup(|e, _| {
                 counters(e);
                 let block = e.mem.alloc(0x18);
@@ -153,6 +154,7 @@ mod phantom_area {
             phantom::bhk_aabb_phantom_create_clone(Ptr, u32) -> u32
         ))
         .hk()
+        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             counters(e);
@@ -292,6 +294,7 @@ mod phantom_area {
             phantom::bhk_aabb_phantom_get_viewer_strings(Ptr, Ptr)
         ))
         .hk()
+        .goes_by_address(&[0x0096_ae90])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             e.map(CLASS_NAME_POINTER, 4);
@@ -648,6 +651,7 @@ mod actions_area {
             actions::bhk_action_get_viewer_strings(Ptr, Ptr)
         ))
         .hk()
+        .goes_by_address(&[0x0096_ae90])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             e.map(ACTION_CLASS_NAME_POINTER, 4);
@@ -1033,6 +1037,7 @@ mod actions_area {
             actions::bhk_binary_action_get_viewer_strings(Ptr, Ptr)
         ))
         .hk()
+        .goes_by_address(&[0x0096_ae90])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             for (address, value) in [
@@ -1109,6 +1114,7 @@ mod actions_area {
             actions::bhk_angular_dashpot_action_scalar_deleting_destructor(Ptr, u32) -> Ptr
         ))
         .hk()
+        .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, c| {
             dashpot_chain(e);
@@ -1156,6 +1162,7 @@ mod actions_area {
     fn dashpot_new() {
         Diff::new(entry!(0x00cc_42a0, actions::fn_00cc42a0() -> u32))
             .hk()
+            .goes_by_address(&[0x00aa_13e0])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 for counter in [COUNT_ACTION, COUNT_BINARY_ACTION, COUNT_DASHPOT_CLASS] {
@@ -1179,6 +1186,7 @@ mod actions_area {
             actions::bhk_angular_dashpot_action_create_clone(Ptr, u32) -> u32
         ))
         .hk()
+        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             for counter in [COUNT_ACTION, COUNT_BINARY_ACTION, COUNT_DASHPOT_CLASS] {
@@ -1366,6 +1374,7 @@ mod actions_area {
             actions::bhk_angular_dashpot_action_get_viewer_strings(Ptr, Ptr)
         ))
         .hk()
+        .goes_by_address(&[0x0096_ae90])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             for (address, value) in [
@@ -1514,6 +1523,7 @@ mod constraints_area {
     fn ball_and_socket_new() {
         Diff::new(entry!(0x00cc_9700, constraints::fn_00cc9700() -> u32))
             .hk()
+            .goes_by_address(&[0x00aa_13e0])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 map_counters(e);
@@ -1595,6 +1605,7 @@ mod constraints_area {
             constraints::bhk_ball_and_socket_constraint_create_clone(Ptr, u32) -> u32
         ))
         .hk()
+        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             map_counters(e);
@@ -1828,6 +1839,7 @@ mod constraints_area {
             constraints::bhk_constraint_chain_scalar_deleting_destructor(Ptr, u32) -> Ptr
         ))
         .goes_by_address(&[0x00d5_3220, 0x00cc_8ce0])
+        .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, c| {
             e.register(CHAIN_DESTRUCTOR, nothing);
@@ -1847,6 +1859,7 @@ mod constraints_area {
             ) -> Ptr
         ))
         .goes_by_address(&[0x00d5_3220, 0x00cc_8ce0])
+        .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, c| {
             e.map(COUNT_CHAIN_CLASS, 4);
@@ -1864,6 +1877,7 @@ mod constraints_area {
     fn chain_new() {
         Diff::new(entry!(0x00cc_8dc0, constraints::fn_00cc8dc0() -> u32))
             .hk()
+            .goes_by_address(&[0x00aa_13e0])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 for counter in [COUNT_BASE, COUNT_CHAIN, COUNT_CHAIN_CLASS] {
@@ -1971,6 +1985,7 @@ mod constraints_area {
             constraints::bhk_ball_socket_constraint_chain_create_clone(Ptr, u32) -> u32
         ))
         .goes_by_address(&[0x00d5_3a80])
+        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             for counter in [COUNT_BASE, COUNT_CHAIN, COUNT_CHAIN_CLASS] {
@@ -2002,6 +2017,7 @@ mod constraints_area {
             constraints::bhk_ball_socket_constraint_chain_copy_cinfo(Ptr, Ptr)
         ))
         .goes_by_address(&[0x00d5_3900])
+        .goes_by_address(&[0x00c8_5750, 0x00c9_08c0])
         .inputs(&[Input::Of(&[0, 2, 3]), Input::Of(&[0x8000_0000, 1, 8])])
         .setup(|e, c| {
             let count = c.word(0);
@@ -2383,6 +2399,7 @@ mod blend_area {
             blend::bhk_blend_collision_object_scalar_deleting_destructor(Ptr, u32) -> Ptr
         ))
         .hk()
+        .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, c| {
             map_counter(e);
@@ -2401,6 +2418,7 @@ mod blend_area {
             blend::bhk_blend_collision_object_create_clone(Ptr, u32) -> u32
         ))
         .hk()
+        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Of(&[0, 1]), Input::Word])
         .expect_stops(|case| case.word(0) == 1)
         .setup(|e, c| {
@@ -2424,6 +2442,7 @@ mod blend_area {
     fn blend_new() {
         Diff::new(entry!(0x00c8_1730, blend::fn_00c81730() -> u32))
             .hk()
+            .goes_by_address(&[0x00aa_13e0])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 map_counter(e);
@@ -2444,6 +2463,7 @@ mod blend_area {
             blend::bhk_blend_collision_object_force_update_world_data(Ptr)
         ))
         .hk()
+        .goes_by_address(&[0x00a6_8bf0, 0x00c6_5b00])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| {
             let case = c.word(0);
@@ -2614,6 +2634,7 @@ mod blend_area {
     fn blend_fn_00c81ae0() {
         Diff::new(entry!(0x00c8_1ae0, blend::fn_00c81ae0(Ptr)))
             .hk()
+            .goes_by_address(&[0x00c6_5b00])
             .inputs(&[Input::Of(&[0, 5])])
             .setup(|e, c| {
                 set_state(e, 0);
@@ -2675,6 +2696,7 @@ mod blend_area {
     fn blend_fn_00c81b90() {
         Diff::new(entry!(0x00c8_1b90, blend::fn_00c81b90(Ptr, u32) -> f32))
             .hk()
+            .goes_by_address(&[0x0065_3290])
             .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
             .setup(|e, c| {
                 let case = c.word(0);
@@ -2729,6 +2751,7 @@ mod blend_area {
             blend::bhk_blend_collision_object_get_first_collision_object(Ptr) -> u32
         ))
         .hk()
+        .goes_by_address(&[0x0065_3290])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
         .setup(|e, c| {
             let case = c.word(0);
@@ -2800,6 +2823,7 @@ mod blend_area {
     fn blend_fn_00c81db0() {
         Diff::new(entry!(0x00c8_1db0, blend::fn_00c81db0(Ptr, u32)))
             .hk()
+            .goes_by_address(&[0x0065_3290])
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(|e, c| {
                 let case = c.word(0);
@@ -2837,6 +2861,7 @@ mod blend_area {
             blend::bhk_blend_collision_object_get_bip_blend_value(Ptr) -> f32
         ))
         .hk()
+        .goes_by_address(&[0x0065_3290])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             let own = e.mem.alloc(0x40);
@@ -2939,6 +2964,9 @@ mod blend_area {
                 blend::bhk_blend_collision_object_set_bip_transform(Ptr, Ptr, u32)
             ))
             .hk()
+            .goes_by_address(&[0x0045_78c0, 0x0065_3290])
+            .goes_by_address(&[0x004f_0180])
+            .goes_by_address(&[0x00a6_8bf0, 0x00a6_df40])
             .inputs(&[Input::Word, Input::Word, Input::Word])
             .setup(move |e, _| {
                 if blend == 4 {
@@ -2969,6 +2997,8 @@ mod blend_area {
                 blend::bhk_blend_collision_object_set_motion_type(Ptr, u32, u32, bool)
             ))
             .hk()
+            .goes_by_address(&[0x00a2_9680, 0x00a5_c570, 0x00a6_8bf0])
+            .goes_by_address(&[0x0065_3290])
             .inputs(&[Input::Word, Input::Word, Input::Word, Input::Flag])
             .setup(move |e, c| {
                 set_state(e, 0);
@@ -3032,6 +3062,7 @@ mod blend_area {
             blend::bhk_blend_collision_object_add_viewer_strings(Ptr, Ptr)
         ))
         .goes_by_address(&[0x00c6_6060])
+        .goes_by_address(&[0x0096_ae90])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             let scope = e.tls() + SCOPE_WORD;
@@ -3128,6 +3159,7 @@ mod add_rotation_area {
             blend::bhk_blend_collision_object_add_rotation_load_binary(Ptr, Ptr)
         ))
         .goes_by_address(&[0x00c6_5800])
+        .goes_by_address(&[0x00c8_18f0])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             let stream = e.mem.alloc(0x300);
@@ -3148,6 +3180,7 @@ mod add_rotation_area {
             blend::bhk_blend_collision_object_add_rotation_link_object(Ptr, u32)
         ))
         .goes_by_address(&[0x00c6_5810])
+        .goes_by_address(&[0x00c8_19a0])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             e.register(0x00c6_5810, nothing);
@@ -3167,6 +3200,7 @@ mod add_rotation_area {
             blend::bhk_blend_collision_object_add_rotation_register_streamables(Ptr, Ptr) -> u32
         ))
         .goes_by_address(&[0x00c8_7fa0])
+        .goes_by_address(&[0x00cb_7610])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             e.register(0x00c8_7fa0, |_, a| answer(a[0] ^ a[1]));
@@ -3179,6 +3213,7 @@ mod add_rotation_area {
             blend::bhk_blend_collision_object_add_rotation_save_binary(Ptr, Ptr)
         ))
         .goes_by_address(&[0x00c6_5820])
+        .goes_by_address(&[0x00c8_19f0])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             let stream = e.mem.alloc(0x300);
@@ -3196,6 +3231,7 @@ mod add_rotation_area {
             blend::bhk_blend_collision_object_add_rotation_is_equal(Ptr, Ptr) -> u8
         ))
         .goes_by_address(&[0x00c8_7fb0])
+        .goes_by_address(&[0x00c8_15b0])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             e.register(0x00c8_7fb0, |_, _| true.into_ret());
@@ -3234,6 +3270,7 @@ mod add_rotation_area {
             blend::bhk_blend_collision_object_add_rotation_scalar_deleting_destructor(Ptr, u32) -> Ptr
         ))
         .hk()
+        .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Word, Input::Of(&[0, 1])])
         .setup(|e, c| {
             e.register(BLEND_DESTRUCTOR, nothing);
@@ -3251,6 +3288,7 @@ mod add_rotation_area {
             blend::bhk_blend_collision_object_add_rotation_update_world_data(Ptr, u32)
         ))
         .hk()
+        .goes_by_address(&[0x00a6_8bf0, 0x00c8_17d0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             e.register(BLEND_UPDATE_WORLD_DATA, nothing);
@@ -3323,6 +3361,7 @@ mod add_rotation_area {
             blend::bhk_blend_collision_object_add_rotation_create_clone(Ptr, u32) -> u32
         ))
         .hk()
+        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Of(&[1, 0])])
         .expect_stops(|c| c.word(0) == 0)
         .setup(|e, c| {
@@ -3353,6 +3392,7 @@ mod add_rotation_area {
             blend::bhk_blend_collision_object_add_rotation_add_viewer_strings(Ptr, Ptr)
         ))
         .goes_by_address(&[0x00c6_6060])
+        .goes_by_address(&[0x0096_ae90, 0x00c8_25b0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             e.map(CLASS_NAME_POINTER, 4);
@@ -3827,6 +3867,7 @@ mod blend_controller_area {
             blend_controller::bhk_blend_controller_scalar_deleting_destructor(Ptr, u32) -> Ptr
         ))
         .hk()
+        .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             e.register(HEAP_FREE, |_, _| Ret::default());
@@ -3938,6 +3979,7 @@ mod blend_controller_area {
             blend_controller::fn_00c9b020() -> Ptr
         ))
         .hk()
+        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             constants(e);
@@ -4039,6 +4081,7 @@ mod blend_controller_area {
             blend_controller::bhk_blend_controller_get_viewer_strings(Ctl, Ptr)
         ))
         .hk()
+        .goes_by_address(&[0x0096_ae90, 0x00ec_65a6])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             e.register(TIME_CONTROLLER_GET_VIEWER_STRINGS, nothing);
@@ -4134,6 +4177,7 @@ mod blend_controller_area {
             blend_controller::bhk_blend_controller_do_hit(Ptr, f32, u32)
         ))
         .hk()
+        .goes_by_address(&[0x0040_1050])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             constants(e);
@@ -4161,6 +4205,7 @@ mod blend_controller_area {
     fn get_up_keys_two_gains_and_starts_the_controller() {
         Diff::new(entry!(0x00c9_b470, blend_controller::fn_00c9b470(Ptr, f32)))
             .hk()
+            .goes_by_address(&[0x0040_1050])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 constants(e);
@@ -4191,6 +4236,7 @@ mod blend_controller_area {
             blend_controller::bhk_blend_controller_do_knock_down(Ptr, Ptr, u32, f32, u32)
         ))
         .hk()
+        .goes_by_address(&[0x0040_1050, 0x0045_bb20, 0x004a_3e00])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             constants(e);
@@ -4220,6 +4266,7 @@ mod blend_controller_area {
         Diff::new(entry!(0x00c9_bdf0, blend_controller::fn_00c9bdf0(Ptr, f32)))
             .hk()
             .goes_by_address(&[0x004a_e750, 0x0044_ddc0])
+            .goes_by_address(&[0x0043_b4f0])
             .inputs(&[Input::Word])
             .setup(|e, _| {
                 e.register(READ_OBJECT_FLAGS, |e, a| {
@@ -4271,6 +4318,7 @@ mod blend_controller_area {
             blend_controller::bhk_blend_controller_create_clone(Ctl, Ptr) -> Ptr
         ))
         .hk()
+        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Of(&[0, 1])])
         .expect_stops(|c| c.word(0) == 0)
         .setup(|e, c| {
@@ -4386,6 +4434,7 @@ mod blend_controller_area {
         fn new_builds_the_object_or_answers_zero() {
             Diff::new(entry!(0x00c9_fe30, box_shape::fn_00c9fe30() -> u32))
                 .hk()
+                .goes_by_address(&[0x00aa_13e0])
                 .inputs(&[Input::Of(&[0, 1])])
                 .setup(|e, c| {
                     map_counters(e);
@@ -4488,6 +4537,7 @@ mod blend_controller_area {
                 box_shape::bhk_box_shape_create_clone(Ptr, u32) -> u32
             ))
             .hk()
+            .goes_by_address(&[0x00aa_13e0])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 map_counters(e);
@@ -4579,6 +4629,7 @@ mod blend_controller_area {
                 box_shape::bhk_box_shape_build_display_geometry(Ptr, Ptr, u32)
             ))
             .hk()
+            .goes_by_address(&[0x0045_8620, 0x00ec_658f])
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(|e, c| {
                 e.map(NAME_GUARD, 4);
@@ -4624,6 +4675,7 @@ mod blend_controller_area {
                 box_shape::bhk_box_shape_get_viewer_strings(Ptr, Ptr)
             ))
             .hk()
+            .goes_by_address(&[0x0045_8620, 0x0096_ae90])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 e.map(CLASS_NAME_POINTER, 4);
@@ -4922,6 +4974,7 @@ mod blend_controller_area {
                 bc::bhk_breakable_constraint_scalar_deleting_destructor(Ptr, u32) -> Ptr
             ))
             .hk()
+            .goes_by_address(&[0x00aa_1460])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 counters(e);
@@ -4938,6 +4991,7 @@ mod blend_controller_area {
         fn fn_00cc4900_allocates_and_constructs_a_constraint() {
             Diff::new(entry!(0x00cc_4900, bc::fn_00cc4900() -> Ptr))
                 .hk()
+                .goes_by_address(&[0x00aa_13e0])
                 .inputs(&[Input::Of(&[0, 1])])
                 .setup(|e, c| {
                     counters(e);
@@ -5007,6 +5061,7 @@ mod blend_controller_area {
                 )
             ))
             .goes_by_address(&[0x00cf_4a30, 0x00d4_df30, 0x00cc_49b0])
+            .goes_by_address(&[0x00c8_5750, 0x00c8_a1b0])
             .inputs(&[Input::Of(&[0, 1, 2, 3])])
             .setup(|e, c| {
                 install_common(e);
@@ -5063,6 +5118,7 @@ mod blend_controller_area {
                 ) -> Ptr
             ))
             .hk()
+            .goes_by_address(&[0x00aa_13e0])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 counters(e);
@@ -5137,6 +5193,7 @@ mod blend_controller_area {
                 )
             ))
             .goes_by_address(&[0x00cf_4af0, 0x00cc_49b0])
+            .goes_by_address(&[0x00c8_a230])
             .inputs(&[Input::Word])
             .setup(|e, _| {
                 install_common(e);
@@ -5200,6 +5257,7 @@ mod blend_controller_area {
                 )
             ))
             .goes_by_address(&[0x00cf_4790])
+            .goes_by_address(&[0x0096_ae90, 0x00c8_9ac0, 0x00c8_a560, 0x00cf_4840])
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(|e, c| {
                 e.register(GET_VIEWER_STRING_FLOAT, |_, _| answer(0x1111));
@@ -5648,6 +5706,7 @@ mod blend_controller_area {
                 bv_tree_shape::bhk_bv_tree_shape_get_viewer_strings(Bv, Ptr)
             ))
             .hk()
+            .goes_by_address(&[0x0096_ae90])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 e.map(BV_TREE_SHAPE_RTTI, 4);
@@ -5786,6 +5845,7 @@ mod blend_controller_area {
         fn new_allocates_0x18_bytes_and_constructs() {
             Diff::new(entry!(0x00cc_2410, csp::fn_00cc2410() -> Ptr))
                 .hk()
+                .goes_by_address(&[0x00aa_13e0])
                 .inputs(&[Input::Of(&[0, 1])])
                 .setup(|e, c| {
                     map_counters(e);
@@ -5805,6 +5865,7 @@ mod blend_controller_area {
                 csp::bhk_caching_shape_phantom_create_clone(Bhk, Ptr) -> Ptr
             ))
             .hk()
+            .goes_by_address(&[0x00aa_13e0])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 map_counters(e);
@@ -5967,6 +6028,7 @@ mod blend_controller_area {
                 csp::bhk_caching_shape_phantom_get_viewer_strings(Bhk, Ptr)
             ))
             .hk()
+            .goes_by_address(&[0x0096_ae90])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 e.register(SHAPE_PHANTOM_GET_VIEWER_STRINGS, nothing);
@@ -6852,6 +6914,7 @@ mod blend_controller_area {
                 bhk_constraint::bhk_constraint_process_entity_b(Ptr, Ptr, bool) -> bool
             ))
             .hk()
+            .goes_by_address(&[0x00a2_9680])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 let (this, entity) = entity_fixture(e);
@@ -6924,7 +6987,7 @@ mod blend_controller_area {
                 bhk_constraint::hk_constraint_cinfo_load_binary(
                     Ptr<bhk_constraint::HkConstraintCinfo>,
                     u32,
-                )
+                ) -> u32
             ))
             .hk()
             .inputs(&[Input::Of(&[0])])
@@ -6947,7 +7010,7 @@ mod blend_controller_area {
                 bhk_constraint::hk_constraint_cinfo_save_binary(
                     Ptr<bhk_constraint::HkConstraintCinfo>,
                     u32,
-                )
+                ) -> u32
             ))
             .hk()
             .inputs(&[Input::Of(&[0])])
@@ -7022,6 +7085,7 @@ mod blend_controller_area {
                 )
             ))
             .goes_by_address(&[0x00cf_4790])
+            .goes_by_address(&[0x0096_ae90])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 reference_doubles(e);

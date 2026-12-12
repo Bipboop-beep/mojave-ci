@@ -269,7 +269,8 @@ pub fn fn_00ccf890(e: &mut Engine) -> Ptr {
     if block == 0 {
         return Ptr::NULL;
     }
-    e.call(0x00cc_f7c0, &engine_core::args![Ptr::<()>::new(block)]).ptr()
+    e.call(0x00cc_f7c0, &engine_core::args![Ptr::<()>::new(block)])
+        .ptr()
 }
 
 // Translated from 00ccf900 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -408,7 +409,8 @@ pub fn bhk_convex_list_shape_create_clone(e: &mut Engine, this: Ptr, process: u3
     e.call(CLONE_LOCK, &args![]);
     let block = e.call(OPERATOR_NEW, &args![0x14u32]).u32();
     let clone = if block != 0 {
-        e.call(0x00cc_f7c0, &engine_core::args![Ptr::<()>::new(block)]).ptr()
+        e.call(0x00cc_f7c0, &engine_core::args![Ptr::<()>::new(block)])
+            .ptr()
     } else {
         Ptr::NULL
     };
@@ -1279,6 +1281,7 @@ mod tests {
                 0x00ccfba0,
                 CLONE_LOCK,
                 OPERATOR_NEW,
+                0x00ccf7c0,
                 BASE_CONSTRUCT,
                 0x0900_0102,
                 CLONE_UNLOCK

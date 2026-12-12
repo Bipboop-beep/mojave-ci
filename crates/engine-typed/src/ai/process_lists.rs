@@ -111,9 +111,10 @@ const MOVE_220: u32 = 0x009a_e580;
 /// (`00705cf0`), a setting's value address (`00403e20`) and the two
 /// settings, the report (`00966f20`) and
 /// `PlayerCharacter::RemovePerceivedActor` (`00967350`).
+const FACTIONS: u32 = 0x30;
+const REACTION_DATA: u32 = 0x90;
 const SPREAD_CAP: u32 = 0x0101_712c;
 const EMPTY_LEVEL: u32 = 0x008c_8bb0;
-const DISTANCE_FROM_REFERENCE: u32 = 0x0057_23b0;
 const CHECK_TEST: u32 = 0x0043_7bd0;
 const FADER_MANAGER: u32 = 0x011d_8804;
 const FADER_ALPHA: u32 = 0x0070_14e0;
@@ -778,7 +779,7 @@ pub fn detection_pass(e: &mut Engine, this: Ptr) {
 /// is skipped (the base data's test `0047c850` answers false: no skip). Its slot 0x2b4 (stored as
 /// a float) below 0.0, with neither `00437bd0` nor its slot 0x22c (with 0), starts a check when
 /// the fader's alpha is not above 0.0 (a NaN is): slot 0x2b0 gets `RandomFloat(0.0, spread)`;
-/// unless the slot 0x20 of its form's extra data (`004181e0`, +0x20, in place) +0x30 holds and
+/// unless the slot 0x20 of its form's extra data (`004181e0`, +0x20) +0x30 holds and
 /// when its process's slot 0x70 accepts it, [`detect`]. Otherwise a negative one is removed from
 /// the perceived actors and its slot 0x2b8 runs. The first index runs `008c8bb0(player, 0)` after
 /// the slot is read.
@@ -789,9 +790,17 @@ fn perceive(e: &mut Engine, actor: u32, index: u32, spread: u32) {
         return;
     }
     let player = e.mem.u32(PLAYER);
-    let distance = e
-        .call(DISTANCE_FROM_REFERENCE, &args![actor, player, 0u32, 0u32])
-        .f64();
+    let distance = f64::from(typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_23b0,
+        crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+            e,
+            crate::word_as(actor),
+            crate::word_as(player),
+            0u8,
+            0u8
+        )
+    ));
     let distance = stored(distance);
     if actor == player {
         return;
@@ -812,7 +821,7 @@ fn perceive(e: &mut Engine, actor: u32, index: u32, spread: u32) {
         }
         let random = stored(e.call(RANDOM_FLOAT, &args![0.0f32, spread]).f64());
         e.vcall(actor, SLOT_2B0, &args![x87_quiet_bits(random.to_bits())]);
-        let data = e.mem.u32(actor.wrapping_add(0x20)).wrapping_add(0x30);
+        let data = super::actor_steps::base_form(e, actor).wrapping_add(FACTIONS);
         if e.vcall(data, 0x20, &[]).bool() {
             return;
         }
@@ -886,7 +895,7 @@ fn detect(e: &mut Engine, actor: u32, distance: f32) {
             actor_p6b::in_combat_with_actor(e, Ptr::new(actor), player)
         );
         if !hostile && matches!(e.mem.u32(reaction), 0 | 1) {
-            let data = e.mem.u32(actor.wrapping_add(0x20)).wrapping_add(0x90);
+            let data = super::actor_steps::base_form(e, actor).wrapping_add(REACTION_DATA);
             hostile = e.call(REACTION_TEST, &args![data]).bool()
                 && !typed_call!(
                     FAMILY,
@@ -1129,7 +1138,6 @@ const COLLECTED_SETTINGS: [u32; 2] = [0x011d_0cd8, 0x011d_0964];
 const SEEN_SETTINGS: [u32; 2] = [0x011d_09a0, 0x011d_08f8];
 const LARGEST_FLOAT: u32 = 0x0101_6970;
 const DEATH_TEST: u32 = 0x0057_7de0;
-const IS_DEAD: u32 = 0x0057_22c0;
 const FADE_DEAD: u32 = 0x008f_eb60;
 const SLOT_610: u32 = 0x610;
 const SLOT_4B0: u32 = 0x4b0;
@@ -1279,7 +1287,11 @@ fn excess_dead(e: &mut Engine, actor: u32) -> bool {
         && slot_610(e, process) == 0
         && !e.vcall(actor, SLOT_160, &[]).bool()
         && !e.call(DEATH_TEST, &args![actor]).bool()
-        && !e.call(IS_DEAD, &args![actor, 0u32]).bool()
+        && !typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_22c0,
+            crate::refr_3d::queries::tes_object_refr_is_dead(e, crate::word_as(actor), 0u32)
+        )
         && dead_time(e, process) < 0.0;
     collect
         && match typed_call!(
@@ -1478,9 +1490,17 @@ pub fn rebuild_close_to_player(e: &mut Engine, this: Ptr) {
         }
         if actor != 0 {
             let player = e.mem.u32(PLAYER);
-            let distance = e
-                .call(DISTANCE_FROM_REFERENCE, &args![actor, player, 0u32, 0u32])
-                .f32();
+            let distance = typed_call!(
+                crate::refr_3d::FAMILY,
+                0x0057_23b0,
+                crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+                    e,
+                    crate::word_as(actor),
+                    crate::word_as(player),
+                    0u8,
+                    0u8
+                )
+            );
             let close = typed_call!(
                 crate::game_update::FAMILY,
                 0x0040_3e20,
@@ -2509,7 +2529,17 @@ pub fn pick_actor_in_faction(
                 result = actor;
                 if closest != 0 {
                     let player = e.mem.u32(PLAYER);
-                    let distance = e.call(0x0057_23b0, &args![actor, player, 0u32, 0u32]).f32();
+                    let distance = typed_call!(
+                        crate::refr_3d::FAMILY,
+                        0x0057_23b0,
+                        crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+                            e,
+                            crate::word_as(actor),
+                            crate::word_as(player),
+                            0u8,
+                            0u8
+                        )
+                    );
                     if best_distance > distance {
                         nearest = actor;
                         if e.vcall(nearest, 0x21c, &[]).bool() {
@@ -2570,7 +2600,7 @@ pub fn publish_calendar(e: &mut Engine, this: Ptr) {
             actor = object;
         }
         if actor != 0 {
-            let extra = actor.wrapping_add(EXTRA_LIST);
+            let extra = extra_list(e, actor);
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x005a_c190,
@@ -2617,13 +2647,29 @@ pub fn publish_calendar(e: &mut Engine, this: Ptr) {
 // Typed from 00970ee0
 pub fn distance_list_compare_fn(e: &mut Engine, first: u32, second: u32) -> i32 {
     let player_ref = e.mem.u32(PLAYER);
-    let first_distance = e
-        .call(0x0057_23b0, &args![first, player_ref, 0u32, 0u32])
-        .f32();
+    let first_distance = typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_23b0,
+        crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+            e,
+            crate::word_as(first),
+            crate::word_as(player_ref),
+            0u8,
+            0u8
+        )
+    );
     let player_ref = e.mem.u32(PLAYER);
-    let second_distance = e
-        .call(0x0057_23b0, &args![second, player_ref, 0u32, 0u32])
-        .f32();
+    let second_distance = typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_23b0,
+        crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+            e,
+            crate::word_as(second),
+            crate::word_as(player_ref),
+            0u8,
+            0u8
+        )
+    );
     if second_distance > first_distance {
         -1
     } else if second_distance < first_distance {
@@ -2708,7 +2754,7 @@ pub fn take_old_crimes(e: &mut Engine, this: Ptr, age: f32) -> u32 {
         }
         let victim = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, crime));
         if victim != 0 && is_actor(e, victim) {
-            let extra = victim.wrapping_add(EXTRA_LIST);
+            let extra = extra_list(e, victim);
             let player_crimes = typed_call!(
                 crate::extra_data::FAMILY,
                 0x0041_cf00,
@@ -3010,9 +3056,17 @@ const REMOVE_CRIME: u32 = 0x009e_c850;
 /// Whether `actor` is within the alarm distance of `reference`: `005723b0` (the distance
 /// between two references) is not above the integer setting.
 fn within_alarm_distance(e: &mut Engine, actor: u32, reference: u32) -> bool {
-    let distance = e
-        .call(0x0057_23b0, &args![actor, reference, 0u32, 0u32])
-        .f32();
+    let distance = typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_23b0,
+        crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+            e,
+            crate::word_as(actor),
+            crate::word_as(reference),
+            0u8,
+            0u8
+        )
+    );
     let setting = typed_call!(
         crate::multibound::FAMILY,
         0x0043_d4d0,
@@ -3687,7 +3741,7 @@ pub fn build_follower_list_recursive(e: &mut Engine, this: Ptr, reference: u32, 
 }
 
 fn walk_followers(e: &mut Engine, this: Ptr, reference: u32, list: u32) {
-    let extra = reference.wrapping_add(EXTRA_LIST);
+    let extra = extra_list(e, reference);
     let record = typed_call!(
         crate::dispatch::FAMILY,
         0x0042_2700,
@@ -3866,9 +3920,17 @@ pub fn end_interrupt_far_actors(e: &mut Engine, this: Ptr) {
                 crate::word_as(actor)
             )
         ) {
-            let distance = e
-                .call(0x0057_23b0, &args![player_ref, actor, 0u32, 0u32])
-                .f64();
+            let distance = f64::from(typed_call!(
+                crate::refr_3d::FAMILY,
+                0x0057_23b0,
+                crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+                    e,
+                    crate::word_as(player_ref),
+                    crate::word_as(actor),
+                    0u8,
+                    0u8
+                )
+            ));
             let far = f64::from_bits(e.mem.u64(0x0102_c188));
             if distance > far {
                 ends = true;
@@ -3957,7 +4019,6 @@ pub fn end_interrupt_for_reference(e: &mut Engine, this: Ptr, reference: u32) {
 const DELETING_DESTRUCTOR_SLOT: u32 = 0x10;
 const IN_DIALOG: u32 = 0x0057_4900;
 const TES: u32 = 0x011d_ea10;
-const MARK_DELETED: u32 = 0x0057_2270;
 
 /// What the temp change list does after handling one entry.
 enum TempStep {
@@ -4365,7 +4426,14 @@ fn delete_dead_actor(e: &mut Engine, head: u32, high: u32) {
                 crate::extra_data::links::add_dropped_item(e, crate::word_as(extra), 0u32)
             );
             if !e.vcall(item, 0x160, &[]).bool() {
-                e.call(MARK_DELETED, &args![item]);
+                typed_call!(
+                    crate::refr_3d::FAMILY,
+                    0x0057_2270,
+                    crate::refr_3d::queries::tes_object_refr_mark_as_deleted(
+                        e,
+                        crate::word_as(item)
+                    )
+                );
             }
             typed_call!(
                 crate::sky::FAMILY,
@@ -4445,14 +4513,14 @@ pub fn update_package_targets(e: &mut Engine, _this: Ptr, target: u32) {
                     e.vcall(process, 0x24, &args![actor, 1u32]);
                 }
             }
-            let extra = actor.wrapping_add(EXTRA_LIST);
+            let extra = extra_list(e, actor);
             if typed_call!(
                 crate::extra_data::FAMILY,
                 0x0041_cb10,
                 crate::extra_data::packages::package(e, crate::word_as(extra))
             ) == target
             {
-                let extra = actor.wrapping_add(EXTRA_LIST);
+                let extra = extra_list(e, actor);
                 typed_call!(
                     crate::extra_data::FAMILY,
                     0x0041_c930,
@@ -4633,9 +4701,17 @@ pub fn highest_notice_value(e: &mut Engine, this: Ptr, reference: u32, skip_foll
             if reference == player_ref
                 && typed_call!(FAMILY, 0x0097_3a90, player_flag(e, Ptr::new(player_ref))) == 0
             {
-                let distance = e
-                    .call(0x0057_23b0, &args![reference, actor, 0u32, 0u32])
-                    .f32();
+                let distance = typed_call!(
+                    crate::refr_3d::FAMILY,
+                    0x0057_23b0,
+                    crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+                        e,
+                        crate::word_as(reference),
+                        crate::word_as(actor),
+                        0u8,
+                        0u8
+                    )
+                );
                 let setting = typed_call!(
                     crate::multibound::FAMILY,
                     0x0043_d4d0,
@@ -5336,10 +5412,9 @@ const STREAM_WRITE: u32 = 0x0085_79b0;
 /// The per-frame clock the save writes, and `MobileObject::IsinDialogue`.
 const SYSTEM_TIME_CLOCK: u32 = 0x011e_0e2c;
 
-/// The extra data list of a reference (embedded at +0x44; `005d43c0` in place, as the common
-/// ignore list expects).
-fn extra_list(_e: &mut Engine, object: u32) -> u32 {
-    object.wrapping_add(EXTRA_LIST)
+fn extra_list(e: &mut Engine, object: u32) -> u32 {
+    const GET_EXTRA_LIST: u32 = 0x005d_43c0;
+    e.call(GET_EXTRA_LIST, &args![object]).u32()
 }
 
 /// The player pointer the game keeps in a global.
@@ -6441,9 +6516,17 @@ pub fn processlists_flush_non_persistent_actors(e: &mut Engine, this: Ptr, mode:
                 index = 0;
             } else {
                 let player = player(e);
-                let distance = e
-                    .call(DISTANCE_FROM_REFERENCE, &args![actor, player, 0u32, 0u32])
-                    .f64();
+                let distance = f64::from(typed_call!(
+                    crate::refr_3d::FAMILY,
+                    0x0057_23b0,
+                    crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+                        e,
+                        crate::word_as(actor),
+                        crate::word_as(player),
+                        0u8,
+                        0u8
+                    )
+                ));
                 let limit: f64 = e.global(0x0102_ed48);
                 if distance.is_nan() || distance <= limit {
                     list_push_value(e, near_list, actor);
@@ -6463,8 +6546,16 @@ pub fn processlists_flush_non_persistent_actors(e: &mut Engine, this: Ptr, mode:
                 let mut inner = near_list;
                 while inner != 0 && node_value(e, inner) != 0 {
                     let other = node_value(e, inner);
-                    let model_actor = e.call(0x0057_15d0, &args![actor]).u32();
-                    let model_other = e.call(0x0057_15d0, &args![other]).u32();
+                    let model_actor = typed_call!(
+                        crate::refr_3d::FAMILY,
+                        0x0057_15d0,
+                        crate::refr_3d::set_3d::tes_object_refr_get_model(e, crate::word_as(actor))
+                    );
+                    let model_other = typed_call!(
+                        crate::refr_3d::FAMILY,
+                        0x0057_15d0,
+                        crate::refr_3d::set_3d::tes_object_refr_get_model(e, crate::word_as(other))
+                    );
                     if e.call(0x0040_4dc0, &args![model_other, model_actor]).u32() == 0 {
                         list_remove_value(e, near_list, other);
                         list_remove_value(e, inner, other);
@@ -6545,9 +6636,17 @@ pub fn fn_009764a0(e: &mut Engine, this: Ptr, flag: u8) -> bool {
                     actor = e.vcall(process, 0x52c, &[]).u32();
                 }
             }
-            let distance = e
-                .call(DISTANCE_FROM_REFERENCE, &args![player, actor, 0u32, 0u32])
-                .f32();
+            let distance = typed_call!(
+                crate::refr_3d::FAMILY,
+                0x0057_23b0,
+                crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+                    e,
+                    crate::word_as(player),
+                    crate::word_as(actor),
+                    0u8,
+                    0u8
+                )
+            );
             if distance <= limit {
                 e.vcall(actor, 0x344, &args![player, 0u32]);
                 if typed_call!(
@@ -6727,11 +6826,8 @@ pub fn fn_009777a0(e: &mut Engine, this: Ptr) {
                     }
                     let actor = object;
                     let process = process_of(e, actor);
-                    let exposure = engine_core::typed_call!(
-                        crate::ai::FAMILY,
-                        0x0097_7c70,
-                        fn_00977c70(e, Ptr::new(process))
-                    );
+                    let exposure =
+                        typed_call!(FAMILY, 0x0097_7c70, fn_00977c70(e, Ptr::new(process)));
                     let address = typed_call!(
                         crate::game_update::FAMILY,
                         0x0040_3e20,
@@ -6741,12 +6837,17 @@ pub fn fn_009777a0(e: &mut Engine, this: Ptr) {
                     if !exposed {
                         continue;
                     }
-                    let distance = e
-                        .call(
-                            DISTANCE_FROM_REFERENCE,
-                            &args![actor, reference, 0u32, 1u32],
+                    let distance = typed_call!(
+                        crate::refr_3d::FAMILY,
+                        0x0057_23b0,
+                        crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+                            e,
+                            crate::word_as(actor),
+                            crate::word_as(reference),
+                            0u8,
+                            1u8
                         )
-                        .f32();
+                    );
                     let amount = e.call(0x0064_8e50, &args![inner, radius, distance]).f32();
                     let resistance = typed_call!(
                         FAMILY,
@@ -6818,12 +6919,17 @@ pub fn fn_009777a0(e: &mut Engine, this: Ptr) {
                 }
                 let player = player(e);
                 let process = process_of(e, player);
-                let distance = e
-                    .call(
-                        DISTANCE_FROM_REFERENCE,
-                        &args![player, reference, 0u32, 1u32],
+                let distance = typed_call!(
+                    crate::refr_3d::FAMILY,
+                    0x0057_23b0,
+                    crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+                        e,
+                        crate::word_as(player),
+                        crate::word_as(reference),
+                        0u8,
+                        1u8
                     )
-                    .f32();
+                );
                 let mut amount = e.call(0x0064_8e50, &args![inner, radius, distance]).f32();
                 if amount > 0.0 {
                     let resistance = typed_call!(
@@ -6930,8 +7036,17 @@ pub fn fn_00977cb0(e: &mut Engine, this: Ptr, kind: u32, owned: u32, force: u8) 
                         super::movement::force_next_update(e, crate::word_as(speaker))
                     ) != 0))
                     || f64::from(maximum)
-                        < e.call(DISTANCE_FROM_REFERENCE, &args![speaker, player, 0u32, 0u32])
-                            .f64();
+                        < f64::from(typed_call!(
+                            crate::refr_3d::FAMILY,
+                            0x0057_23b0,
+                            crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+                                e,
+                                crate::word_as(speaker),
+                                crate::word_as(player),
+                                0u8,
+                                0u8
+                            )
+                        ));
                 if rejected {
                     speaker = 0;
                 } else if typed_call!(
@@ -7018,13 +7133,17 @@ pub fn fn_00977cb0(e: &mut Engine, this: Ptr, kind: u32, owned: u32, force: u8) 
                                 4u32
                             )
                         ) || forced)
-                        && (e
-                            .call(
-                                DISTANCE_FROM_REFERENCE,
-                                &args![candidate, player, 0u32, 0u32],
+                        && (f64::from(typed_call!(
+                            crate::refr_3d::FAMILY,
+                            0x0057_23b0,
+                            crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+                                e,
+                                crate::word_as(candidate),
+                                crate::word_as(player),
+                                0u8,
+                                0u8
                             )
-                            .f64()
-                            < f64::from(maximum))
+                        )) < f64::from(maximum))
                         && !e.vcall(candidate, SLOT_22C, &args![0u32]).bool()
                         && !(typed_call!(
                             crate::ai_queries::FAMILY,

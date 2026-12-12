@@ -4324,7 +4324,7 @@ pub fn animation_start_group_ov2(
         if reference == player
             && this.addr() == e.call(PLAYER_GET_ANIMATION, &args![player, 1u32]).u32()
         {
-            let weight = if slot == 4 { 1.0 } else { 0.0 };
+            let weight: f32 = if slot == 4 { 1.0 } else { 0.0 };
             e.call(
                 0x0049_5480,
                 &engine_core::args![Ptr::<()>::new(sequence), weight],
@@ -9524,6 +9524,7 @@ mod tests {
                 FIXED_STRING_CSTR,
                 STRCPY_S,
                 REF_RELEASE,
+                0x0048_eff0,
                 MODEL_LOADER_REMOVE,
                 ANIM_SEQUENCE_BASE_DESTRUCT
             ]
@@ -9585,13 +9586,13 @@ mod tests {
         e.register(ANIM_SEQUENCE_BASE_DESTRUCT, |_, _| Ret::default());
         start_log(&mut e);
         e.call(0x0048_efc0, &args![this, 0u32]);
-        assert_eq!(called(&mut e), [ANIM_SEQUENCE_BASE_DESTRUCT]);
+        assert_eq!(called(&mut e), [0x0048_ee70, ANIM_SEQUENCE_BASE_DESTRUCT]);
         start_log(&mut e);
         let back = e.call(0x0048_efc0, &args![this, 1u32]).ptr::<()>();
         assert_eq!(back.addr(), this.addr());
         assert_eq!(
             called(&mut e),
-            [ANIM_SEQUENCE_BASE_DESTRUCT, OPERATOR_DELETE]
+            [0x0048_ee70, ANIM_SEQUENCE_BASE_DESTRUCT, OPERATOR_DELETE]
         );
     }
 
@@ -9625,6 +9626,7 @@ mod tests {
             [
                 OBJECT_NAME,
                 FIXED_STRING_CSTR,
+                0x0048_eff0,
                 MODEL_LOADER_REMOVE,
                 REF_RELEASE,
                 REF_ADD
@@ -10089,7 +10091,7 @@ mod tests {
         let addresses: Vec<u32> = log.iter().map(|(a, _)| *a).collect();
         let position = |address: u32| addresses.iter().position(|a| *a == address).unwrap();
 
-        assert_eq!(addresses[0], SPECIAL_IDLE_FREE);
+        assert_eq!(addresses[..2], [0x0048_ff50, SPECIAL_IDLE_FREE]);
         assert!(position(SPECIAL_IDLE_FREE) < position(MODEL_LOADER_CANCEL_REPLACEMENT_KF_LIST));
         assert_eq!(
             arguments_of(&log, MODEL_LOADER_CANCEL_REPLACEMENT_KF_LIST),

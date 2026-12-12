@@ -710,11 +710,7 @@ fn unload_reference(e: &mut Engine, cell: u32, reference: u32) {
         let base = base_form(e, reference);
         if e.mem.u8(base.wrapping_add(FORM_TYPE)) == FORM_TYPE_23 {
             let base = base_form(e, reference);
-            if typed_call!(
-                crate::cell_refs::FAMILY,
-                0x0045_2440,
-                crate::cell_refs::tes::fn_00452440(e, crate::word_as(base))
-            ) {
+            if super::base_is_cell_water(e, base) {
                 e.call(CELL_DROP_TYPE_23, &args![cell, reference]);
             }
         }

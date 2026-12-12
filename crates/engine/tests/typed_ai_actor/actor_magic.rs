@@ -51,7 +51,8 @@ const PLAYER_ALPHA_SCALE: u32 = 0x011a_3b38;
 const WORN_SLOT_TABLE: u32 = 0x011a_337c;
 const HIT_SHADER_3584: u32 = 0x011c_3584;
 const HIT_SHADER_3580: u32 = 0x011c_3580;
-const PAGES: [u32; 7] = [
+const PAGES: [u32; 8] = [
+    0x011e_0000,
     0x0101_2000,
     0x0101_6000,
     0x0101_d000,
@@ -122,6 +123,19 @@ const BY_ADDRESS: &[u32] = &[
     0x0082_5c00,
     0x0095_0a60,
     0x00ec_43fb,
+    0x0048_f7f0,
+    0x0053_7bd0,
+    0x0080_4b30,
+    0x0080_4b60,
+    0x0081_5870,
+    0x0048_fef0,
+    0x0049_1040,
+    0x004a_4460,
+    0x0080_fcc0,
+    0x0045_cec0,
+    0x0063_3c90,
+    0x0052_a9b0,
+    0x0081_53a0,
 ];
 
 /// What a stand-in answers: `word` in `EAX`, and as a float in `ST0`.
@@ -281,8 +295,6 @@ stand_ins!(
     0x0095_0a60,
     0x0095_d0b0,
     0x0096_2030,
-    0x0097_3fd0,
-    0x0097_4e90,
     0x0098_adb0,
     0x00aa_13e0,
     0x00b6_8770,
@@ -290,9 +302,9 @@ stand_ins!(
 
 stand_ins!(
     SLOTS, slot, 0x00, 0x04, 0x08, 0x0c, 0x10, 0x14, 0x18, 0x30, 0x34, 0x38, 0x40, 0x48, 0x8c,
-    0x94, 0xc4, 0xdc, 0xec, 0xf0, 0x17c, 0x1d0, 0x1e4, 0x22c, 0x304, 0x360, 0x37c, 0x384, 0x3c0,
-    0x3c4, 0x3cc, 0x3d0, 0x3d4, 0x3dc, 0x3e8, 0x41c, 0x4bc, 0x5ac, 0x5b0, 0x5b4, 0x5c8, 0x5cc,
-    0x610,
+    0x94, 0x9c, 0xc4, 0xdc, 0xec, 0xf0, 0x17c, 0x1d0, 0x1e4, 0x22c, 0x304, 0x360, 0x37c, 0x384,
+    0x3c0, 0x3c4, 0x3cc, 0x3d0, 0x3d4, 0x3dc, 0x3e8, 0x41c, 0x4bc, 0x5ac, 0x5b0, 0x5b4, 0x5c8,
+    0x5cc, 0x610,
 );
 
 /// A zeroed block of `size` bytes with a vtable of stand-in slots at each of `bases`.
@@ -354,6 +366,18 @@ fn world(e: &mut Engine, variant: u32) -> World {
         e.register(VT_FN + s, f);
     }
     e.register(VT_FN + 0x28, can_cast);
+    const CONSTRUCT_POINTER: u32 = 0x0063_3c90;
+    const RELEASE_POINTER: u32 = 0x0045_cec0;
+    const PUSH_POINTER: u32 = 0x0052_a9b0;
+    e.register(CONSTRUCT_POINTER, |e, a| {
+        e.mem.set_u32(a[0], a[1]);
+        answers(a[0])
+    });
+    e.register(RELEASE_POINTER, |e, a| {
+        e.mem.set_u32(a[0], 0);
+        answers(0)
+    });
+    e.register(PUSH_POINTER, |_, _| answers(0));
     e.mem.set_u32(CAST_TO, if yes { u32::MAX } else { 0 });
 
     let actor = object(e, 0x400, &[0, 0x88, 0x94, 0xa4]);
@@ -519,7 +543,6 @@ fn world(e: &mut Engine, variant: u32) -> World {
         (0x0082_5c00, resolved),
         (0x0095_0a60, anim),
         (0x0095_d0b0, bit(yes)),
-        (0x0097_4e90, 1),
         (0x00aa_13e0, block(e, &[])),
         (0x008c_1f80, 1),
     ] {

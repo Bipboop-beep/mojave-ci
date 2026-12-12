@@ -16,9 +16,7 @@
 //! process's held phase and object answer the root world's cells.
 
 use super::idle_save;
-use super::{
-    dirty, idle_at, log_call, ret, vtable, Runtime, CTRL, FORM_ID_FOUND, SAVE_STREAM, VT_FN,
-};
+use super::{dirty, idle_at, log_call, ret, vtable, Runtime, CTRL, SAVE_STREAM, VT_FN};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::animation::{buffers, helpers::Animation};
@@ -26,12 +24,6 @@ use engine_typed::animation::{buffers, helpers::Animation};
 /// The buffer's variable start (`00865f20`) and end (`00865ff0`), the load buffer's variable
 /// count (`00864a60`), form id (`008648a0`) and its found test (`008648e0`), the form index's
 /// append (`00865570`) and the sequence's save into a buffer (`004efc90`): none of them native.
-const SAVE_BUFFER_START_VARIABLE: u32 = 0x0086_5f20;
-const SAVE_BUFFER_END_VARIABLE: u32 = 0x0086_5ff0;
-const LOAD_BUFFER_VARIABLE: u32 = 0x0086_4a60;
-const LOAD_BUFFER_FORM_ID: u32 = 0x0086_48a0;
-const LOAD_BUFFER_FORM_ID_FOUND: u32 = 0x0086_48e0;
-const APPEND: u32 = 0x0086_5570;
 const SEQUENCE_SAVE_TO_BUFFER: u32 = 0x004e_fc90;
 /// The scene's next collision object (`00c802d0`), whose stand-in finds none.
 const FIND_NEXT_COLLISION_OBJECT: u32 = 0x00c8_02d0;
@@ -47,17 +39,18 @@ const FLAG_2E8_ANSWER: u32 = CTRL + 0x84;
 const PROCESS_BYTE_ANSWER: u32 = CTRL + 0x88;
 const BIPED_ANSWER: u32 = CTRL + 0x8c;
 const BUFFER_OWNER: u32 = CTRL + 0x94;
-const VARIABLE_CELL: u32 = CTRL + 0x98;
 
 /// The world for the buffer tests: the idle save's world plus the buffer's and process's
 /// answers, the variable and form index stand-ins, and the sequence's buffer save.
 fn world_for(e: &mut Engine) {
-    idle_save::world_for(e);
+    idle_save::world_with_buffers(e);
     // The save/load game object the form index's map hangs off (its map stays nil, so a
     // created form id is answered before the map is touched), and the page holding the
     // interface manager's singleton (the group clear asks for the menu mode; with the
     // singleton nil the answer is no).
-    let game = dirty(e, 0x10);
+    let game = e.mem.alloc(0x10);
+    const SAVE_LOAD_MODE: u32 = 0x011d_e134;
+    e.mem.set_u32(SAVE_LOAD_MODE, game);
     e.mem.set_u32(0x011d_df38, game);
     e.map(0x011d_8000, 0x2000);
     e.register(BUF + 0x8, |e, a| {
@@ -104,65 +97,6 @@ fn world_for(e: &mut Engine) {
         log_call(e, VT_FN + 0x1e8, a);
         ret(e.mem.u32(BIPED_ANSWER))
     });
-    // The variable's start returns the position its length will sit at; the end writes the
-    // count there in the game's 1-to-3-byte encoding; the read takes it apart again.
-    e.register(SAVE_BUFFER_START_VARIABLE, |e, a| {
-        log_call(e, SAVE_BUFFER_START_VARIABLE, a);
-        ret(e.mem.u32(a[0] + 0x14))
-    });
-    e.register(SAVE_BUFFER_END_VARIABLE, |e, a| {
-        log_call(e, SAVE_BUFFER_END_VARIABLE, a);
-        let count = a[1];
-        let at = a[2];
-        if count < 0x40 {
-            e.mem.set_u8(at, (count << 2) as u8);
-        } else if count < 0x4000 {
-            let word = (count << 2) | 1;
-            e.mem.set_u8(at, word as u8);
-            e.mem.set_u8(at + 1, (word >> 8) as u8);
-        } else {
-            let word = (count << 2) | 2;
-            for k in 0..3 {
-                e.mem.set_u8(at + k, (word >> (8 * k)) as u8);
-            }
-        }
-        ret(0)
-    });
-    e.register(LOAD_BUFFER_VARIABLE, |e, a| {
-        log_call(e, LOAD_BUFFER_VARIABLE, a);
-        idle_save::take_from_stream(e, a[0], VARIABLE_CELL, 1);
-        let marker = e.mem.u8(VARIABLE_CELL) as u32;
-        let extra = marker & 3;
-        if extra != 0 {
-            idle_save::take_from_stream(e, a[0], VARIABLE_CELL + 1, extra);
-        }
-        let mut word = marker;
-        for k in 0..extra {
-            word |= (e.mem.u8(VARIABLE_CELL + 1 + k) as u32) << (8 * (k + 1));
-        }
-        ret(word >> 2)
-    });
-    // The form ids travel as three bytes, highest byte first; the found test answers the cell.
-    e.register(LOAD_BUFFER_FORM_ID, |e, a| {
-        log_call(e, LOAD_BUFFER_FORM_ID, a);
-        idle_save::take_from_stream(e, a[0], VARIABLE_CELL, 3);
-        let bytes = e.mem.u32(VARIABLE_CELL);
-        let id = ((bytes & 0xff) << 16) | (bytes & 0xff00) | ((bytes >> 16) & 0xff);
-        ret(id)
-    });
-    e.register(LOAD_BUFFER_FORM_ID_FOUND, |e, a| {
-        log_call(e, LOAD_BUFFER_FORM_ID_FOUND, a);
-        idle_save::take_from_stream(e, a[0], a[1], 3);
-        let bytes = e.mem.u32(a[1]);
-        let id = ((bytes & 0xff) << 16) | (bytes & 0xff00) | ((bytes >> 16) & 0xff);
-        e.mem.set_u32(a[1], id);
-        ret(e.mem.u8(FORM_ID_FOUND) as u32)
-    });
-    e.register(APPEND, |e, a| {
-        log_call(e, APPEND, a);
-        idle_save::copy_to_stream(e, a[0], a[1], a[2]);
-        ret(0)
-    });
     e.register(SEQUENCE_SAVE_TO_BUFFER, |e, a| {
         log_call(e, SEQUENCE_SAVE_TO_BUFFER, a);
         ret(0)
@@ -173,15 +107,35 @@ fn world_for(e: &mut Engine) {
     });
 }
 
-/// The buffer the save and load run against: a bare vtable whose owner slots answer the cell
-/// and a stream position started inside the stream's page.
+const STREAM: u32 = SAVE_STREAM + 0x100;
 fn buffer_at(e: &mut Engine) -> u32 {
+    const CAPACITY: u32 = 0x800;
     let vt = e.mem.alloc(0x10);
-    let buffer = dirty(e, 0x20);
     e.mem.set_u32(vt + 0x8, BUF + 0x8);
     e.mem.set_u32(vt + 0xc, BUF + 0xc);
-    e.mem.set_u32(buffer, vt);
-    e.mem.set_u32(buffer + 0x14, SAVE_STREAM + 0x100);
+    super::block(e, 0x20, &[vt, STREAM, CAPACITY, 0, 0])
+}
+
+fn empty_animation(e: &mut Engine) -> u32 {
+    let buffer = buffer_at(e);
+    let mut at = STREAM;
+    let mut field = |bytes: &[u8]| {
+        e.mem.write(at, bytes);
+        at += u32::try_from(bytes.len()).unwrap();
+        e.mem.set_u8(at, b'|');
+        at += 1;
+    };
+    for bytes in [4, 4, 12, 4, 1, 4, 2] {
+        field(&[0x11; 12][..bytes]);
+    }
+    field(&[0]); // No replay delays.
+    field(&[0x80, 0, 1]); // A created ID with no loaded form.
+    field(&[0]); // No idle bytes to skip.
+    field(&[0]); // Empty group mask.
+    field(&[0]);
+    field(&[0xff, 0xff]);
+    field(&[0xff]);
+    field(&[0xff]);
     buffer
 }
 
@@ -273,6 +227,8 @@ fn load_from_buffer_of_an_empty_animation() {
         buffers::fn_0049b050(Ptr<Animation>, Ptr)
     ))
     .runtime()
+    .family(&engine_typed::save::SAVE)
+    .goes_by_address(&[0x0070_2640])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);
@@ -280,14 +236,7 @@ fn load_from_buffer_of_an_empty_animation() {
         let root = e.mem.alloc(0x20);
         e.mem.set_u32(animation + 0x8, root);
         actor_for(e, animation);
-        idle_save::reads(
-            e,
-            &[
-                0x1111, 0x2222, 0x3333, 0x4444, 0x5555, 0x6666, 0x7777, 0x8888, 0x9999, 0, 0, 0, 0,
-                0, 0, 0xffff, 0x00ff, 0x00ff,
-            ],
-        );
-        vec![animation, buffer_at(e)]
+        vec![animation, empty_animation(e)]
     })
     .run()
     .assert_same();

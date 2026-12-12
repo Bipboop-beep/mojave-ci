@@ -36,7 +36,6 @@ const MAGIC_PROJECTILE_SAVE_SIZE: u32 = 0x0081_e830;
 /// `0081e570` (`thiscall`, `RET 4`) and `00570f70` (`thiscall`, `RET 4`): the constructor's
 /// two alternatives for its eleventh word (zero or not).
 const PROJECTILE_WITHOUT_LOCATION: u32 = 0x0081_e570;
-const PROJECTILE_WITH_LOCATION: u32 = 0x0057_0f70;
 const SOUND_HANDLE_IS_VALID: u32 = 0x00ad_8ce0;
 const SOUND_HANDLE_STOP: u32 = 0x00ad_88f0;
 const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
@@ -244,7 +243,7 @@ pub(super) fn find_sequence(e: &mut Engine, manager: u32, text: u32) -> u32 {
 /// Deactivates the manager's sequences and starts the sequence
 /// (`0047aab0(sequence, 0, 0, 1.0, 0.0, 0)`, `0047aa40(1)`, the sequence's `0098adb0` with
 /// `-3.4028235e38`).
-pub(super) fn start_sequence(e: &mut Engine, manager: u32, sequence: u32) {
+pub(super) fn start_sequence(e: &mut Engine, manager: u32, sequence: u32, max_address: u32) {
     typed_call!(
         crate::animation::FAMILY,
         0x0048_fef0,
@@ -259,7 +258,7 @@ pub(super) fn start_sequence(e: &mut Engine, manager: u32, sequence: u32) {
         0x0047_aa40,
         crate::game_update::cell_frame::manager_set_active(e, crate::word_as(manager), 1u8)
     );
-    let lowest = x87_store32(-x87_load32(e.mem.u32(FLOAT_MAX)));
+    let lowest = x87_store32(-x87_load32(e.mem.u32(max_address)));
     e.call(SEQUENCE_SET_FLOAT, &args![sequence, lowest]);
 }
 
@@ -400,7 +399,11 @@ pub fn magic_ball_projectile_constructor(
     e.mem.set_u32(base.wrapping_add(0xb0), 1.0f32.to_bits());
     e.mem.set_u32(base.wrapping_add(0xc0), 0);
     if location != 0 {
-        e.call(PROJECTILE_WITH_LOCATION, &args![this, location]);
+        typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_0f70,
+            crate::refr_3d::set_3d::fn_00570f70(e, crate::word_as(this), crate::word_as(location))
+        );
     } else {
         e.call(PROJECTILE_WITHOUT_LOCATION, &args![this, 0u32]);
     }
@@ -571,7 +574,7 @@ pub fn magic_ball_projectile_init_3d(e: &mut Engine, this: Ptr) {
     if sequence == 0 {
         return;
     }
-    start_sequence(e, manager, sequence);
+    start_sequence(e, manager, sequence, FLOAT_MAX);
     let time = x87_store32(x87_sub(x87_load32(e.mem.u32(FRAME_TIME)), e.mem.f64(TENTH)));
     e.with_stack(0x0c, |e, update| {
         typed_call!(
@@ -1320,7 +1323,7 @@ pub fn fn_00810aa0(
     if manager != 0 {
         let sequence = find_sequence(e, manager, TEXT_SPECIAL_IDLE_AREA_EFFECT);
         if sequence != 0 {
-            start_sequence(e, manager, sequence);
+            start_sequence(e, manager, sequence, FLOAT_MAX);
             let light = e.mem.u32(base.wrapping_add(0xc0));
             if light != 0 {
                 let length = e.call(SEQUENCE_SECOND_FLOAT, &args![sequence]).f64();

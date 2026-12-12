@@ -188,7 +188,6 @@ const BOUND_NEW: u32 = 0x00c3_5e00;
 const BOUND_SIZE: u32 = 0x10;
 /// `TESObjectREFR::GetOrientation` (`thiscall(reference, out matrix)`) and
 /// `GetMultiBoundHalfExtent`, the bound's shape setter and the room's bound setter.
-const GET_ORIENTATION: u32 = 0x0056_fa00;
 const GET_HALF_EXTENT: u32 = 0x0056_9880;
 const SET_SHAPE: u32 = 0x004a_ddc0;
 /// The reference's slot whose word the shape's slot 0xb8 is given, and a shape's centre (+0x18,
@@ -266,7 +265,16 @@ pub fn make_room(e: &mut Engine, reference: u32) -> u32 {
     let shape = if oriented {
         let shape = construct(e, OBB_SIZE, OBB_NEW);
         e.with_stack(MATRIX_SIZE, |e, buffer| {
-            let matrix = e.call(GET_ORIENTATION, &args![reference, buffer]).u32();
+            let matrix = typed_call!(
+                crate::refr_3d::FAMILY,
+                0x0056_fa00,
+                crate::refr_3d::collision::tes_object_refr_get_orientation(
+                    e,
+                    crate::word_as(reference),
+                    crate::word_as(buffer)
+                )
+            )
+            .addr();
             typed_call!(FAMILY, 0x0043_96b0, set_axes(e, shape, matrix));
         });
         shape

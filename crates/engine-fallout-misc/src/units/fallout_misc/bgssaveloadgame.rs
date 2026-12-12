@@ -4055,8 +4055,15 @@ mod tests {
     /// allocator, `memset` and the small getters behave, the globals' pages
     /// are mapped, and the test vtable is in place; the call log is on.
     fn engine() -> Engine {
+        engine_except(&[])
+    }
+
+    fn engine_except(real: &[u32]) -> Engine {
         let mut e = Engine::new();
         for address in EXTERNAL {
+            if real.contains(&address) {
+                continue;
+            }
             e.register(address, |_, _| Ret::default());
         }
         e.map(0x011c_0000, 0x0004_5000);
@@ -5974,6 +5981,7 @@ mod tests {
                 FORM_ID_WORD,
                 CHANGES_MAP_ENTRY_FOR,
                 READ_WORD,
+                0x0084_9220,
                 STORED_BUFFER_TYPE,
                 FORM_GET_TYPE,
                 SET_THREAD_FLAG,
@@ -5984,6 +5992,7 @@ mod tests {
                 FORM_MARK_LOADED,
                 LOAD_INITIAL_DATA,
                 FAKE_TARGET + 0x5c,
+                0x0084_8d50,
                 OPERATOR_DELETE,
                 ARRAY_ADD,
                 SET_THREAD_FLAG,
@@ -6329,7 +6338,7 @@ mod tests {
     /// `engine()` with the session 2 externals doubled, the bit tests and the
     /// map getters behaving, and the page of `ZERO_DOUBLE` mapped.
     fn engine2() -> Engine {
-        let mut e = engine();
+        let mut e = engine_except(&[GAME_CLEAR_FORM, 0x0084_a5b0]);
         for address in EXTERNAL_SESSION_2 {
             e.register(address, |_, _| Ret::default());
         }
@@ -7956,7 +7965,7 @@ mod tests {
         assert_eq!(e.mem.u32(this.addr()), EXPIRY_QUEUE_BASE_VTABLE);
         assert_eq!(
             order(&e),
-            vec![MAP_CLEAR_ITEMS, MAP_CLEAR_ITEMS, FREE_BYTES]
+            vec![MAP_CLEAR_ITEMS, 0x0084_ba20, MAP_CLEAR_ITEMS, FREE_BYTES]
         );
     }
 

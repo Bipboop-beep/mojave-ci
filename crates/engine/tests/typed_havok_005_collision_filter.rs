@@ -25,7 +25,6 @@ mod collision_filter {
     use super::*;
     use engine_typed::havok::collision_filter as cf;
 
-    const IS_COLLISION_ENABLED: u32 = 0x00c8_4740;
     const FORMAT: u32 = 0x0040_6d00;
     const VIEWER_STRING_OF_TEXT: u32 = 0x00a7_d5e0;
     const VIEWER_STRING_OF_BOOL: u32 = 0x00a7_d370;
@@ -34,14 +33,11 @@ mod collision_filter {
     const STRING_ARRAY_SET_AT: u32 = 0x0096_ae90;
     const LAYER_NAMES: u32 = 0x011b_0810;
     const PART_NAMES: u32 = 0x011b_08c0;
-    const DEFAULT_DEBUG_COLOR: u32 = 0x011a_9b7c;
     const MEMSET: u32 = 0x00ec_61c0;
     const SHIFT_LEFT_64: u32 = 0x00ec_7810;
     const LAYER_FLAGS: u32 = 0x0126_7f20;
     const PART_FLAGS: u32 = 0x0126_8078;
     const LAYER_GROUPS: u32 = 0x0126_7e70;
-    const FILTER_HAS_BIPED_PARTS: u32 = 0x0062_4070;
-
     /// `__allshl(1, shift)` for the layer bit.
     fn shift_left(e: &mut Engine) {
         e.register(SHIFT_LEFT_64, |_, a| {
@@ -104,6 +100,7 @@ mod collision_filter {
     fn init_flags_fills_the_tables_and_clears_the_pairs() {
         Diff::new(entry!(0x00c8_28f0, cf::bhk_collision_filter_init_flags()))
             .family(&engine_typed::havok::HAVOK)
+            .goes_by_address(&[0x00ec_61c0])
             .max_calls(4000)
             .setup(|e, _| {
                 shift_left(e);
@@ -224,6 +221,7 @@ mod collision_filter {
             cf::c_filter_get_viewer_strings(Ptr, Ptr)
         ))
         .family(&engine_typed::havok::HAVOK)
+        .goes_by_address(&[0x0096_ae90])
         .inputs(&[Input::Of(&[0u32, 1, 2, 3])])
         .setup(|e, c| {
             e.map(LAYER_NAMES, 0x100);

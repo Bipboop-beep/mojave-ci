@@ -737,7 +737,15 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             let process = e.mem.u32(this.wrapping_add(F_PROCESS));
             if !e.vcall(process, 0x474, &args![1u32]).bool() {
                 let attach = e.mem.u32(this.wrapping_add(F_QUEUED_WEAPON_ATTACH));
-                e.call(0x0057_1760, &args![this, attach]);
+                typed_call!(
+                    crate::refr_3d::FAMILY,
+                    0x0057_1760,
+                    crate::refr_3d::equip::fn_00571760(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(attach)
+                    )
+                );
                 e.mem.set_u32(this.wrapping_add(F_QUEUED_WEAPON_ATTACH), 0);
             }
         }

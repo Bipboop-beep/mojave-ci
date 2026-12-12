@@ -8737,7 +8737,16 @@ fn blink_countdown(e: &mut Engine, this: Ptr<Projectile>) {
             crate::forms::unplaced_members::flag_bit_0(e, crate::word_as(light))
         ));
         let root = e.vcall(this.addr(), 0x1D0, &args![]).u32();
-        e.call(0x0057_26e0, &args![this, root, lit as u32]);
+        typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_26e0,
+            crate::refr_3d::queries::tes_object_refr_set_light(
+                e,
+                crate::word_as(this),
+                crate::word_as(root),
+                crate::word_as(lit as u32)
+            )
+        );
     }
     let threshold = typed_call!(
         crate::game_update::FAMILY,

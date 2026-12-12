@@ -467,7 +467,7 @@ fn begin_witness_line(
 /// A cached `float` value of the actor: when the actor's process has a
 /// cached-values block, the value `008becf0` gives for the
 /// `CachedValuesOwner` at `+0xa8`; otherwise slot `0x18` of that owner.
-pub fn fn_008bec80(e: &mut Engine, this: Ptr<Actor>) -> f32 {
+pub fn fn_008bec80(e: &mut Engine, this: Ptr<Actor>) -> f64 {
     let process = e.get(this, Actor::pCurrentProcess);
     if !process.is_null() && e.call(PROCESS_HAS_CACHED_VALUES, &args![process]).bool() {
         let owner = if this.is_null() {
@@ -475,9 +475,9 @@ pub fn fn_008bec80(e: &mut Engine, this: Ptr<Actor>) -> f32 {
         } else {
             this.addr() + 0xa8
         };
-        return e.call(0x008b_ecf0, &args![process, owner]).f32();
+        return e.call(0x008b_ecf0, &args![process, owner]).f64();
     }
-    e.vcall(this.addr() + 0xa8, 0x18, &args![]).f32()
+    e.vcall(this.addr() + 0xa8, 0x18, &args![]).f64()
 }
 
 // Translated from 008becf0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2046,7 +2046,7 @@ pub fn fn_008e2680(e: &mut Engine, this: Ptr, value: u32) {
 /// This part's translated functions, by exe address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
-        entry!(0x008bec80, fn_008bec80(Ptr<Actor>) -> f32),
+        entry!(0x008bec80, fn_008bec80(Ptr<Actor>) -> f64),
         entry!(0x008becf0, fn_008becf0(Ptr, Ptr) -> f32),
         entry!(0x008bed50, fn_008bed50(Ptr<Actor>, Ptr, u32, bool, Ptr)),
         entry!(0x008bf4e0, fn_008bf4e0(Ptr, u8)),
@@ -2388,8 +2388,9 @@ mod tests {
     fn cached_value_without_a_process_asks_the_owner() {
         let mut e = engine();
         let actor = new_actor(&mut e);
-        slot(&mut e, actor.addr() + 0xa8, 0x18, st0(2.5));
-        assert_eq!(fn_008bec80(&mut e, actor), 2.5);
+        let multiplier = 0.999_999_952_316_284_1;
+        slot(&mut e, actor.addr() + 0xa8, 0x18, st0(multiplier));
+        assert_eq!(fn_008bec80(&mut e, actor), multiplier);
     }
 
     #[test]

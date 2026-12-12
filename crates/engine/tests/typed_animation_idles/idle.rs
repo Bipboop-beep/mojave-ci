@@ -13,8 +13,8 @@
 
 use super::{
     actor_at, animation_at, block, dirty, idle_at, idle_form_at, loaded_world, vtable, world_for,
-    Runtime, ADD_ANIMATION_ANSWER, ANIM_ACTION, GATE_OBJECT, HELD_ANSWER, IDLE_FORM_BYTE_ANSWER,
-    IDLE_FORM_WORD_ANSWER, IDLE_SEQUENCE_ANSWER, START_GROUP_ANSWER, VTABLE_ANIM_IDLE,
+    Runtime, ANIM_ACTION, GATE_OBJECT, HELD_ANSWER, IDLE_FORM_BYTE_ANSWER, IDLE_FORM_WORD_ANSWER,
+    IDLE_SEQUENCE_ANSWER, VTABLE_ANIM_IDLE,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -373,15 +373,7 @@ fn detach_clears_the_anim_action_holding_the_sequence() {
 
 // ---- The loaded move ----
 
-/// The model a started idle holds: the group at +8 and the two counts the add and the release
-/// move.
-fn kf_model_at(e: &mut Engine, group: u32) -> u32 {
-    let kf = block(e, 0x20, &[]);
-    e.mem.set_u32(kf + 8, group);
-    e.mem.set_u32(kf + 0xc, 2);
-    e.mem.set_u32(kf + 0x10, 2);
-    kf
-}
+use super::kf_model_at;
 
 /// The loader move for a nil model: the KF slot set nil and the state reset to 0.
 #[test]
@@ -448,16 +440,13 @@ fn loaded_type_3_starts_the_current_idle() {
         .setup(|e, _case| {
             world_for(e);
             e.mem.set_u32(ANIM_ACTION, 0);
-            e.mem.set_u32(ADD_ANIMATION_ANSWER, 1);
-            let sequence = block(e, 8, &[]);
-            e.mem.set_u32(START_GROUP_ANSWER, sequence);
             e.mem.set_u32(IDLE_FORM_BYTE_ANSWER, 0);
             e.mem.set_u32(IDLE_FORM_WORD_ANSWER, 0);
             e.mem.set_u32(IDLE_SEQUENCE_ANSWER, 0);
             let animation = animation_at(e);
             let actor = actor_at(e, animation);
             let group = block(e, 0x40, &[]);
-            let kf = kf_model_at(e, group);
+            let kf = super::installed_model(e, animation, group);
             let form = block(e, 0x10, &[]);
             let idle = idle_at(e, 1, 3, 0, actor);
             e.mem.set_u32(idle + 0x10, kf);
@@ -482,12 +471,10 @@ fn loaded_frees_the_special_idle_when_the_model_cannot_be_added() {
         .setup(|e, _case| {
             world_for(e);
             e.mem.set_u32(ANIM_ACTION, 0);
-            e.mem.set_u32(ADD_ANIMATION_ANSWER, 0);
             e.mem.set_u32(IDLE_SEQUENCE_ANSWER, 0);
             let animation = animation_at(e);
             let actor = actor_at(e, animation);
-            let group = block(e, 0x40, &[]);
-            let kf = kf_model_at(e, group);
+            let kf = kf_model_at(e, 0);
             let form = block(e, 0x10, &[]);
             let idle = idle_at(e, 1, 3, 0, actor);
             e.mem.set_u32(idle + 0x10, kf);
@@ -507,14 +494,18 @@ fn loaded_frees_the_special_idle_when_the_model_cannot_be_added() {
 fn loaded_type_0_replaces_the_queued_idle() {
     Diff::new(entry!(0x0049_6cd0, idle::anim_idle_loaded(Ptr<_>, Ptr)))
         .runtime()
-        .inputs(&[Input::Of(&[1]), Input::Of(&[0])])
+        .inputs(&[Input::Flag])
         .setup(|e, case| {
             world_for(e);
-            e.mem.set_u32(ADD_ANIMATION_ANSWER, case.word(0));
             let animation = animation_at(e);
             let actor = actor_at(e, animation);
             let queued = idle_at(e, 1, 0, 0, 0);
-            let queued_kf = kf_model_at(e, 0);
+            let queued_kf = if case.word(0) == 0 {
+                kf_model_at(e, 0)
+            } else {
+                let group = block(e, 0x40, &[]);
+                super::installed_model(e, animation, group)
+            };
             e.mem.set_u32(queued + 0x10, queued_kf);
             e.mem.set_u32(animation + 0x128, queued);
             let idle = idle_at(e, 1, 0, 0, actor);

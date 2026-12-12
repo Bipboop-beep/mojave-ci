@@ -216,7 +216,11 @@ pub fn fn_00846520(e: &mut Engine, name: u32, writing: u8, size: u32) -> Ptr {
     if allocation == 0 {
         Ptr::NULL
     } else {
-        file_construct(e, Ptr::new(allocation), name, writing, size)
+        engine_core::typed_call!(
+            crate::save::FAMILY,
+            0x0084_61e0,
+            file_construct(e, Ptr::new(allocation), name, writing, size)
+        )
     }
 }
 
@@ -549,7 +553,7 @@ pub fn is_corrupt(e: &mut Engine, this: Ptr) -> u8 {
     if corrupt != 0 {
         1
     } else {
-        load_data(e, this);
+        engine_core::typed_call!(crate::save::FAMILY, 0x0084_6900, load_data(e, this));
         e.mem.u8(this.addr().wrapping_add(ENTRY_B_CORRUPT))
     }
 }
