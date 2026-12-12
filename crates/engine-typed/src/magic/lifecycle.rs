@@ -210,16 +210,7 @@ pub fn effectitem_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 00404d50
 pub fn effectitem_construct_3(e: &mut Engine, this: Ptr, hash_size: u32, copy: u8) -> Ptr {
     const VTABLE: u32 = 0x0101_21b4;
-    engine_core::typed_call!(
-        crate::dispatch::FAMILY,
-        0x0040_5570,
-        crate::dispatch::string_map::map_new(
-            e,
-            crate::word_as(this),
-            crate::word_as(hash_size),
-            crate::word_as(copy)
-        )
-    );
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_5570, crate::dispatch::string_map::map_new(e, crate::word_as(this), crate::word_as(hash_size), crate::word_as(copy)); words this, hash_size, copy);
     e.mem.set_u32(this.addr(), VTABLE);
     this
 }
@@ -722,11 +713,7 @@ pub fn bstempeffectsimpledecal_construct(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn bstempeffectsimpledecal_destruct(e: &mut Engine, this: Ptr) {
     const DECAL_VERTEX_ARRAY_VTABLE: u32 = 0x0106_a038;
     e.mem.set_u32(this.addr(), DECAL_VERTEX_ARRAY_VTABLE);
-    engine_core::typed_call!(
-        crate::dispatch::FAMILY,
-        0x0084_54f0,
-        crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8)
-    );
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x0084_54f0, crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8); words this, 1u32);
 }
 
 // Typed from 0080f2f0
@@ -897,11 +884,7 @@ pub fn magicshaderhiteffect_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn magicshaderhiteffect_destruct(e: &mut Engine, this: Ptr) {
     const STRING_ARRAY_VTABLE: u32 = 0x0107_b84c;
     e.mem.set_u32(this.addr(), STRING_ARRAY_VTABLE);
-    engine_core::typed_call!(
-        crate::dispatch::FAMILY,
-        0x0084_54f0,
-        crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8)
-    );
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x0084_54f0, crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8); words this, 1u32);
 }
 
 // Typed from 00825710

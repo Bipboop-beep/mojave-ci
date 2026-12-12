@@ -4,8 +4,6 @@
 use engine_core::ptr::Ptr;
 use engine_core::Engine;
 
-/// The base destructor of the class (`00ca95e0`, by address in the translation too).
-
 // Typed from 00ca9810
 pub fn deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     engine_core::typed_call!(

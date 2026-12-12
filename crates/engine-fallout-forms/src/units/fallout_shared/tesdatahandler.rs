@@ -3321,7 +3321,7 @@ fn scan_data_directory(e: &mut Engine, this: Ptr<TESDataHandler>, directory: Ptr
     let mut node = e.call(0x0045_dfc0, &engine_core::args![this]).u32();
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let file = list_item(e, node);
-        let files = e.call(0x0045_dfc0, &engine_core::args![this]).ptr();
+        let files: Ptr = e.call(0x0045_dfc0, &engine_core::args![this]).ptr();
         e.call(FILE_GEN_INDEX_TABLE, &args![file, files, 0u32]);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
@@ -3687,7 +3687,7 @@ pub fn fn_00463070(e: &mut Engine, this: Ptr<TESDataHandler>, flag: u8) -> bool 
         let file = list_item(e, node);
         if e.call(FILE_IS_SELECTED, &args![file]).bool() {
             e.call(FILE_OPEN_HEADER, &args![file]);
-            let files = e.call(0x0045_dfc0, &engine_core::args![this]).ptr();
+            let files: Ptr = e.call(0x0045_dfc0, &engine_core::args![this]).ptr();
             e.call(FILE_GEN_INDEX_TABLE, &args![file, files, 1u32]);
             if !e.call(FILE_VERSION_TOO_HIGH, &args![file]).bool() {
                 let count = e.call(FILE_INDEX_COUNT, &args![file]).u32();

@@ -207,7 +207,6 @@ pub fn fn_00c6cd60(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
 
 /// `bhkShapeCollection`'s RTTI.
 const SHAPE_COLLECTION_RTTI: u32 = 0x0126_86d4;
-/// `bhkShapeCollection` destructor (`00cd2de0`).
 
 // Typed from 00c6cd90
 /// `bhkShapeCollection::GetRTTI` (Xbox PDB).
@@ -478,8 +477,6 @@ pub fn bhk_caching_shape_phantom_scalar_deleting_destructor(
     }
     this
 }
-
-/// `hkpCharacterContext` state getter (`00ca9600`, `MOV EAX,[ECX+0x10]`).
 
 // Typed from 00c6d120
 /// True when the `hkpCharacterContext` (+0x3E0) state is 4, 5 or 6.
@@ -998,8 +995,6 @@ pub fn fn_00c6def0(e: &mut Engine, body: u32) -> bool {
     e.mem.u32(body + 0x2c) & 0x7f == 6
 }
 
-/// Returns its `this + 0x74` (`00cac900`).
-
 // Typed from 00c6e030
 pub fn fn_00c6e030(e: &mut Engine, this: Ptr) {
     if this.addr() == 0 {
@@ -1232,9 +1227,6 @@ const FILTER_COUNTER: u32 = 0x011b_0808;
 const STATE_MANAGER_CONSTRUCT: u32 = 0x00cb_c460;
 const STATE_REGISTER: u32 = 0x00cb_c4e0;
 /// The state constructors `00c6da50` runs (`this` only), by the slot they fill.
-const STATE_CONSTRUCT_0: u32 = 0x00cd_47e0;
-const STATE_CONSTRUCT_5: u32 = 0x00cd_44c0;
-const STATE_CONSTRUCT_1: u32 = 0x00cd_4260;
 const STATE_CONSTRUCT_2: u32 = 0x00cd_3f90;
 /// Vtables of `bhkCharacterStateClimbing` and `bhkCharacterStateFlying` (RTTI).
 const VTABLE_STATE_CLIMBING: u32 = 0x010c_4944;
@@ -1296,16 +1288,32 @@ pub fn fn_00c6da50(e: &mut Engine, this: Ptr, with_states: u8) -> Ptr {
             let block = havok_new(e, 0x34);
             let manager = e.call(STATE_MANAGER_CONSTRUCT, &args![block]).u32();
             e.set_global(STATIC_REFERENCED_OBJECT, manager);
-            for (size, construct, slot) in [
-                (0xc, STATE_CONSTRUCT_0, 0u32),
-                (8, STATE_CONSTRUCT_5, 5),
-                (8, STATE_CONSTRUCT_1, 1),
-                (0xc, STATE_CONSTRUCT_2, 2),
-            ] {
-                let block = havok_new(e, size);
-                let state = e.call(construct, &args![block]).u32();
-                register_state(e, state, slot);
-            }
+            const SHORT_STATE: u16 = 8;
+            const EXTENDED_STATE: u16 = SHORT_STATE + 4;
+            let block = havok_new(e, EXTENDED_STATE);
+            let state = typed_call!(
+                super::FAMILY,
+                0x00cd_47e0,
+                super::lifecycle::construct_character_state_0(e, block)
+            );
+            register_state(e, state, 0);
+            let block = havok_new(e, SHORT_STATE);
+            let state = typed_call!(
+                super::FAMILY,
+                0x00cd_44c0,
+                super::lifecycle::construct_character_state_5(e, block)
+            );
+            register_state(e, state, 5);
+            let block = havok_new(e, SHORT_STATE);
+            let state = typed_call!(
+                super::FAMILY,
+                0x00cd_4260,
+                super::lifecycle::construct_character_state_1(e, block)
+            );
+            register_state(e, state, 1);
+            let block = havok_new(e, EXTENDED_STATE);
+            let state = e.call(STATE_CONSTRUCT_2, &args![block]).u32();
+            register_state(e, state, 2);
             for (vtable, slot) in [(VTABLE_STATE_CLIMBING, 3u32), (VTABLE_STATE_FLYING, 4)] {
                 let state = havok_new(e, 8);
                 e.mem.set_u16(state.wrapping_add(6), 1);

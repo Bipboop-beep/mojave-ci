@@ -794,8 +794,6 @@ const RESET_SIM: u32 = 0x00c6_bd00;
 const ACTOR_SLOT_3C4: u32 = 0x3c4;
 /// `Actor` virtual slot `0x428` (returns an object that takes `1`).
 const ACTOR_SLOT_428: u32 = 0x428;
-/// `009819d0`: call on the object `Actor` slot `0x428` returns (combat
-/// controller, by its unit).
 
 // Typed from 00892520
 pub fn fn_00892520(e: &mut Engine, this: Ptr<Actor>, item: Ptr, extra: Ptr, arg_3: u32) {

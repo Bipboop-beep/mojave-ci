@@ -28,8 +28,6 @@ const MAGIC_TARGET_BASE: u32 = 0xc;
 const TARGET_OBJECT: u32 = 0x1c;
 const ACTIVE_EFFECT_LIST: u32 = 0x20;
 
-/// The `MagicCaster` constructor (`00815300`) and destructor (`008153b0`), thiscall.
-
 const DESTRUCTOR_FLAG_OBJECT: u32 = 0x011c_3f2c;
 /// `TESObjectREFR::CleanUpTraps` (engine map, thiscall).
 const REFERENCE_CLEAN_UP_TRAPS: u32 = 0x0057_6760;

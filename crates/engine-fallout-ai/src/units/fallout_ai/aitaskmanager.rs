@@ -1855,8 +1855,8 @@ pub fn ai_task_thread_manager_add_thread(e: &mut Engine, this: Ptr, processor: u
         return;
     }
     let thread_addr = e.call(OPERATOR_NEW, &args![0x78u32]).u32();
-    let thread = Ptr::new(thread_addr);
-    let constructed = if thread.is_null() {
+    let thread: Ptr = Ptr::new(thread_addr);
+    let constructed: Ptr = if thread.is_null() {
         Ptr::NULL
     } else {
         e.call(0x008c_9bd0, &engine_core::args![thread, processor])

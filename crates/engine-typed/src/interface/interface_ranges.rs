@@ -186,10 +186,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 /// `NiPointer`'s destructor (`0045cec0`, `thiscall`), its assignment (`0066b0d0`, `RET 4`) and its
 /// constructor (`00633c90`, `RET 4`).
 const NI_POINTER_DESTRUCT: u32 = 0x0045_cec0;
-/// `BSStringT<char>`'s constructor (`004037b0`).
-/// Member constructors of the menus: `007642f0` and `0096a2d0`.
-/// The placement step (`006e6da0`, cdecl: the size and the address) and a 4-byte object's
-/// constructor (`007613f0`).
 
 // ---------------------------------------------------------------------------------------------------
 // run_007001f0: `BGSMenuPacker` and a string helper.

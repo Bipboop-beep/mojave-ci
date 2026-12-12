@@ -29,7 +29,7 @@ fn construction_from_00802860() {
         .assert_same();
     Diff::new(entry!(0x0084_fda0, lifecycle::bs_string_t_construct(Ptr) -> Ptr))
         .family(&DISPATCH)
-        .with_method(&[Object(0x30)], &[], &[0x0040_37b0], false)
+        .with_method(&[Object(0x34)], &[], &[0x0040_37b0], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x0097_ce90, lifecycle::combat_action_activate_combat_item_construct(Ptr, u32) -> Ptr)).with_method(&[Object(4), Word], &[], &[0x0097_9bd0, 0x0098_4390, 0x0097_adc0], false).run().assert_same();
@@ -50,12 +50,12 @@ fn construction_from_00802860() {
         .assert_same();
     Diff::new(entry!(0x00a8_4c90, lifecycle::ni_skin_data_bone_data_bone_data(Ptr) -> Ptr))
         .family(&DISPATCH)
-        .with_method(&[Object(0x4a)], &[], &[], false)
+        .with_method(&[Object(0x4c)], &[], &[], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00a8_f440, lifecycle::ni_shader_construct(Ptr) -> Ptr))
         .family(&DISPATCH)
-        .with_method(&[Object(0x11)], &[0x0109_b220], &[0x00fd_f1c0], false)
+        .with_method(&[Object(0x14)], &[0x0109_b220], &[0x00fd_f1c0], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00a9_be80, lifecycle::ni_shader_constant_map_construct(Ptr, u32) -> Ptr))
@@ -98,7 +98,7 @@ fn construction_from_00802860() {
     Diff::new(entry!(0x00c0_5420, lifecycle::effect_refraction_construct(Ptr) -> Ptr))
         .family(&DISPATCH)
         .with_method(
-            &[Object(0x5c)],
+            &[Object(0x60)],
             &[],
             &[0x00ba_4080, 0x00ec_782f, 0x00a9_0180],
             false,
@@ -121,7 +121,7 @@ fn construction_from_00c1a660() {
         .assert_same();
     Diff::new(entry!(0x00d2_c7e0, lifecycle::hkp_action_construct(Ptr, u32) -> Ptr))
         .family(&DISPATCH)
-        .with_method(&[Object(4), Word], &[], &[0x00cb_0a70], false)
+        .with_method(&[Object(0x18), Word], &[], &[0x00cb_0a70], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d8_7910, lifecycle::hk_semaphore_clear(Ptr) -> Ptr))
@@ -147,7 +147,7 @@ fn construction_from_00c1a660() {
         .assert_same();
     Diff::new(entry!(0x00ec_35ff, lifecycle::locimp_ctor(Ptr, u32) -> Ptr))
         .family(&DISPATCH)
-        .with_method(&[Object(0x15), Word], &[], &[0x0044_a4c0], false)
+        .with_method(&[Object(0x1c), Word], &[], &[0x0044_a4c0], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00ec_3a4f, lifecycle::construct_9(Ptr, u32) -> Ptr))
@@ -176,7 +176,7 @@ fn fields_from_00802a00() {
         .assert_same();
     Diff::new(entry!(0x0082_4060, lifecycle::get_field_11(Ptr) -> u8))
         .family(&DISPATCH)
-        .with_method(&[Object(0x12)], &[], &[], false)
+        .with_method(&[Object(0x15)], &[], &[], false)
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -194,7 +194,7 @@ fn fields_from_00802a00() {
         .assert_same();
     Diff::new(entry!(0x008a_8150, lifecycle::set_field_1c(Ptr, u8)))
         .family(&DISPATCH)
-        .with_method(&[Object(0x1d), Word], &[], &[], false)
+        .with_method(&[Object(0x20), Word], &[], &[], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x009d_9f00, lifecycle::get_field_144(Ptr) -> u32))
@@ -209,7 +209,7 @@ fn fields_from_00802a00() {
         .assert_same();
     Diff::new(entry!(0x009f_a4d0, lifecycle::clear_field_24(Ptr) -> u32))
         .family(&DISPATCH)
-        .with_method(&[Object(0x25)], &[], &[], false)
+        .with_method(&[Object(0x28)], &[], &[], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x009f_aba0, lifecycle::e_notimpl_get_e_notimpl(u32, u32, u32) -> u32))
@@ -249,7 +249,7 @@ fn fields_from_00802a00() {
         .assert_same();
     Diff::new(entry!(0x00a3_1240, lifecycle::load_binary_get_field_4(u32) -> u32))
         .family(&DISPATCH)
-        .with_method(&[Object(0xe)], &[0x0109_6968], &[], false)
+        .with_method(&[Object(0x11)], &[0x0109_6968], &[], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00a8_4c60, lifecycle::construct_7(u32) -> u32))
@@ -303,7 +303,7 @@ fn fields_from_00aaa650() {
         lifecycle::bs_shader_initialize_field_60(Ptr, u32, u8)
     ))
     .family(&DISPATCH)
-    .with_method(&[Object(0x65), Word, Word], &[], &[], false)
+    .with_method(&[Object(0x68), Word, Word], &[], &[], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -316,7 +316,7 @@ fn fields_from_00aaa650() {
     .assert_same();
     Diff::new(entry!(0x00c1_a640, lifecycle::set_field_c4(Ptr, u16)))
         .family(&DISPATCH)
-        .with_method(&[Object(0xc6), Word], &[], &[], false)
+        .with_method(&[Object(0xc8), Word], &[], &[], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00c6_4c30, lifecycle::object_get_9(Ptr, u32) -> bool))
@@ -351,7 +351,7 @@ fn fields_from_00aaa650() {
         .assert_same();
     Diff::new(entry!(0x00ca_c900, lifecycle::get_field_74(Ptr) -> Ptr))
         .family(&DISPATCH)
-        .with_method(&[Word], &[], &[], false)
+        .with_method(&[Object(0x78)], &[], &[], false)
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -382,7 +382,7 @@ fn fields_from_00aaa650() {
         .assert_same();
     Diff::new(entry!(0x00ee_a520, lifecycle::ni_material_resource_get_field_18(Ptr) -> Ptr))
         .family(&DISPATCH)
-        .with_method(&[Word], &[], &[], false)
+        .with_method(&[Object(0x1c)], &[], &[], false)
         .run()
         .assert_same();
 }
@@ -424,11 +424,11 @@ fn fields_from_00eea530() {
 fn callbacks_from_0083b770() {
     Diff::new(entry!(0x0083_b770, lifecycle::query_member_construct(Ptr) -> Ptr))
         .family(&DISPATCH)
-        .with_method(&[Word], &[], &[0x0041_a250], false)
+        .with_method(&[Object(0x10)], &[], &[0x0041_a250], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x0083_b7d0, lifecycle::invoke_member_destruct(Ptr)))
-        .with_method(&[Word], &[], &[0x0048_3710], false)
+        .with_method(&[Object(0x10)], &[], &[0x0048_3710], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x0084_4840, lifecycle::destruct(Ptr)))
@@ -461,7 +461,7 @@ fn callbacks_from_0083b770() {
     Diff::new(entry!(0x0084_fe50, lifecycle::bs_string_t_destruct(Ptr)))
         .family(&DISPATCH)
         .with_method(
-            &[Object(0x18)],
+            &[Object(0x34)],
             &[],
             &[0x0085_1540, 0x0040_1030, 0x0040_37d0],
             false,
@@ -513,12 +513,12 @@ fn callbacks_from_0083b770() {
         0x00a2_9640,
         lifecycle::ni_color_a_invoke_load_base(Ptr, Ptr)
     ))
-    .with_method(&[Word, Word], &[], &[0x00a3_da20, 0x00a6_9800], false)
+    .with_method(&[Object(8), Word], &[], &[0x00a3_da20, 0x00a6_9800], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x00a2_9660, lifecycle::ni_color_a_query_save_base(Ptr, Ptr) -> u32))
         .family(&DISPATCH)
-        .with_method(&[Word, Word], &[], &[0x00a3_da50, 0x00a6_98a0], false)
+        .with_method(&[Word, Object(8)], &[], &[0x00a3_da50, 0x00a6_98a0], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00a3_1680, lifecycle::id_tag_construct(Ptr) -> Ptr))
@@ -541,7 +541,7 @@ fn callbacks_from_0083b770() {
     .assert_same();
     Diff::new(entry!(0x00ad_7000, lifecycle::bs_audio_destruct(Ptr)))
         .family(&DISPATCH)
-        .with_method(&[Object(4)], &[], &[0x00ae_a0d0], false)
+        .with_method(&[Object(0x18)], &[], &[0x00ae_a0d0], false)
         .run()
         .assert_same();
 }
@@ -573,7 +573,7 @@ fn callbacks_from_00aff090() {
     .assert_same();
     Diff::new(entry!(0x00b7_1410, lifecycle::destruct_8(Ptr)))
         .family(&DISPATCH)
-        .with_method(&[Object(4)], &[], &[0x00b7_1300, 0x00ba_a0e0], false)
+        .with_method(&[Object(0x64)], &[], &[0x00b7_1300, 0x00ba_a0e0], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00ba_8670, lifecycle::is_equal_test_base_slot_5_c(Ptr, u32) -> bool))
@@ -581,16 +581,16 @@ fn callbacks_from_00aff090() {
         .with_method(&[Word, Word], &[], &[0x00b6_65c0], false)
         .run()
         .assert_same();
-    Diff::new(entry!(0x00bc_3750, lifecycle::volumetric_fog_shader_property_query_shader_property_load(Ptr, u32) -> u32)).family(&DISPATCH).with_method(&[Word, Word], &[], &[0x00ba_92c0, 0x00a6_9800], false).run().assert_same();
-    Diff::new(entry!(0x00bc_3780, lifecycle::volumetric_fog_shader_property_query_shader_property_save(Ptr, u32) -> u32)).family(&DISPATCH).with_method(&[Word, Word], &[], &[0x00ba_9380, 0x00a6_98a0], false).run().assert_same();
+    Diff::new(entry!(0x00bc_3750, lifecycle::volumetric_fog_shader_property_query_shader_property_load(Ptr, u32) -> u32)).family(&DISPATCH).with_method(&[Object(0x64), Word], &[], &[0x00ba_92c0, 0x00a6_9800], false).run().assert_same();
+    Diff::new(entry!(0x00bc_3780, lifecycle::volumetric_fog_shader_property_query_shader_property_save(Ptr, u32) -> u32)).family(&DISPATCH).with_method(&[Object(0x64), Word], &[], &[0x00ba_9380, 0x00a6_98a0], false).run().assert_same();
     Diff::new(entry!(0x00be_08e0, lifecycle::test_pass_step(Ptr) -> bool))
         .family(&DISPATCH)
-        .with_method(&[Word], &[], &[0x00e8_04d0], false)
+        .with_method(&[Object(0x60)], &[], &[0x00e8_04d0], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00c1_a680, lifecycle::tall_grass_tri_shape_query_bound_update(Ptr) -> u32))
         .family(&DISPATCH)
-        .with_method(&[Object(0x24)], &[], &[0x00a7_fdd0], false)
+        .with_method(&[Object(0xcc)], &[], &[0x00a7_fdd0], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00c6_5680, lifecycle::attach_point_array_dtor(Ptr)))
@@ -620,7 +620,7 @@ fn callbacks_from_00aff090() {
         lifecycle::interlocked_increment_release(Ptr)
     ))
     .family(&DISPATCH)
-    .with_method(&[Object(0x3d)], &[], &[0x00fd_f1b4, 0x00fd_f1c0], false)
+    .with_method(&[Object(0x40)], &[], &[0x00fd_f1b4, 0x00fd_f1c0], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x00ec_3260, lifecycle::destruct_9(Ptr)))

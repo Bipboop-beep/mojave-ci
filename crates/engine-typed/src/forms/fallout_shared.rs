@@ -786,28 +786,79 @@ pub fn destruct_weapon(e: &mut Engine, this: u32) {
         0x0051_e300,
         crate::forms::fallout_shared::clear_weapon_components(e, crate::word_as(this))
     );
-    for (offset, destructor) in [
-        (0x368, 0x0040_37d0),
-        (0x35c, 0x0040_37d0),
-        (0x330, 0x0048_a490),
-        (0x310, 0x0048_a490),
-        (0x2f0, 0x0048_a490),
-        (0x2d0, 0x0048_a490),
-        (0x2b0, 0x0048_a490),
-        (0x290, 0x0048_a490),
-        (0x270, 0x0048_a490),
-        (0x200, 0x0048_9070),
-        (0x1e8, 0x0048_9070),
-        (0x1d0, 0x0048_9070),
-        (0xe8, 0x0047_b520),
-        (0xe0, 0x0047_4d40),
-        (0xd0, 0x0047_a1a0),
-        (0xbc, 0x0047_b880),
-        (0xb4, 0x0047_5380),
-        (0xac, 0x0047_50e0),
-    ] {
-        e.call(destructor, &args![at(this, offset)]);
+    const MODEL_PATHS: [u32; 2] = [0x368, 0x35c];
+    for offset in MODEL_PATHS {
+        typed_call!(
+            super::FAMILY,
+            0x0040_37d0,
+            super::lifecycle::clear_string_on_destruction(
+                e,
+                engine_core::Ptr::new(at(this, offset))
+            )
+        );
     }
+    const MODELS: [u32; 7] = [0x330, 0x310, 0x2f0, 0x2d0, 0x2b0, 0x290, 0x270];
+    const ICONS: [u32; 3] = [0x200, 0x1e8, 0x1d0];
+    for offset in MODELS {
+        e.call(0x0048_a490, &args![at(this, offset)]);
+    }
+    for offset in ICONS {
+        e.call(0x0048_9070, &args![at(this, offset)]);
+    }
+    const PICKUP_PUTDOWN_SOUNDS_OFFSET: u32 = 0xe8;
+    typed_call!(
+        super::FAMILY,
+        0x0047_b520,
+        super::lifecycle::bgs_pickup_putdown_sounds_destruct(
+            e,
+            engine_core::Ptr::new(at(this, PICKUP_PUTDOWN_SOUNDS_OFFSET))
+        )
+    );
+    const BASE_FORM_COMPONENT_OFFSET: u32 = 0xe0;
+    typed_call!(
+        super::FAMILY,
+        0x0047_4d40,
+        super::lifecycle::base_form_component_destruct(
+            e,
+            engine_core::Ptr::new(at(this, BASE_FORM_COMPONENT_OFFSET))
+        )
+    );
+    const MESSAGE_ICON_OFFSET: u32 = 0xd0;
+    typed_call!(
+        super::FAMILY,
+        0x0047_a1a0,
+        super::lifecycle::bgs_message_icon_destruct(
+            e,
+            engine_core::Ptr::new(at(this, MESSAGE_ICON_OFFSET))
+        )
+    );
+    const REPAIR_ITEM_LIST_OFFSET: u32 = 0xbc;
+    typed_call!(
+        super::FAMILY,
+        0x0047_b880,
+        super::lifecycle::bgs_repair_item_list_destruct(
+            e,
+            engine_core::Ptr::new(at(this, REPAIR_ITEM_LIST_OFFSET))
+        )
+    );
+    const DESTRUCTIBLE_OBJECT_FORM_OFFSET: u32 = 0xb4;
+    typed_call!(
+        super::FAMILY,
+        0x0047_5380,
+        super::lifecycle::bgs_destructible_object_form_destruct(
+            e,
+            engine_core::Ptr::new(at(this, DESTRUCTIBLE_OBJECT_FORM_OFFSET))
+        )
+    );
+    const CLIP_ROUNDS_FORM_OFFSET: u32 = 0xac;
+    typed_call!(
+        super::FAMILY,
+        0x0047_50e0,
+        super::lifecycle::bgs_clip_rounds_form_destruct(
+            e,
+            engine_core::Ptr::new(at(this, CLIP_ROUNDS_FORM_OFFSET))
+        )
+    );
     typed_call!(
         super::FAMILY,
         0x0047_fdf0,

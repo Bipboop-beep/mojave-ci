@@ -235,11 +235,7 @@ pub fn bgsreconstructformsinallfilesmap_construct_3(e: &mut Engine, this: Ptr) -
 pub fn bs_simple_array_destruct(e: &mut Engine, this: Ptr) {
     const ARRAY_VTABLE: u32 = 0x0107_ed08;
     e.mem.set_u32(this.addr(), ARRAY_VTABLE);
-    engine_core::typed_call!(
-        crate::dispatch::FAMILY,
-        0x0084_54f0,
-        crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8)
-    );
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x0084_54f0, crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8); words this, 1u32);
 }
 
 // Typed from 00844e20
@@ -325,14 +321,14 @@ pub fn invoke_queue_end_input(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 0087a6f0
-pub fn bs_packed_task_queue_thread_begin_input_2(e: &mut Engine, this: Ptr) {
+pub fn begin_secondary_queue_input(e: &mut Engine, this: Ptr) {
     const P_SECONDARY_QUEUE: u32 = 4;
     let queue = Ptr::<()>::new(e.mem.u32(this.addr() + P_SECONDARY_QUEUE));
     e.call(0x0086_c600, &args![queue]);
 }
 
 // Typed from 0087a710
-pub fn invoke_queue_end_input_2(e: &mut Engine, this: Ptr) {
+pub fn end_secondary_queue_input(e: &mut Engine, this: Ptr) {
     const P_SECONDARY_QUEUE: u32 = 4;
     let queue = Ptr::<()>::new(e.mem.u32(this.addr() + P_SECONDARY_QUEUE));
     engine_core::typed_call!(
@@ -387,7 +383,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0087_a090, seen_data_load_game(Ptr, u32)),
         entry!(0x0087_a6b0, bs_packed_task_queue_thread_begin_input(Ptr)),
         entry!(0x0087_a6d0, invoke_queue_end_input(Ptr)),
-        entry!(0x0087_a6f0, bs_packed_task_queue_thread_begin_input_2(Ptr)),
-        entry!(0x0087_a710, invoke_queue_end_input_2(Ptr)),
+        entry!(0x0087_a6f0, begin_secondary_queue_input(Ptr)),
+        entry!(0x0087_a710, end_secondary_queue_input(Ptr)),
     ]
 }

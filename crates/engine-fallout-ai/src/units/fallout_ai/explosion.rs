@@ -1963,7 +1963,7 @@ pub fn fn_009afcc0(e: &mut Engine, this: Ptr) {
     if phantom != 0 {
         let mut index = 0u32;
         loop {
-            let array = e
+            let array: Ptr = e
                 .call(0x009a_fed0, &engine_core::args![Ptr::<()>::new(phantom)])
                 .ptr();
             let count = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, array));
@@ -1971,7 +1971,7 @@ pub fn fn_009afcc0(e: &mut Engine, this: Ptr) {
                 break;
             }
 
-            let array = e
+            let array: Ptr = e
                 .call(0x009a_fed0, &engine_core::args![Ptr::<()>::new(phantom)])
                 .ptr();
             let collidable_slot = e.call(0x0062_9ab0, &args![array, index]).u32();
@@ -2042,7 +2042,7 @@ pub fn fn_009afef0(e: &mut Engine, this: Ptr) {
                 0x0055_9450,
                 leaf::word_at_0(e, this.addr() + 0xa0)
             );
-            let array = e
+            let array: Ptr = e
                 .call(0x009a_fed0, &engine_core::args![Ptr::<()>::new(phantom)])
                 .ptr();
             let count = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, array));
@@ -2055,7 +2055,7 @@ pub fn fn_009afef0(e: &mut Engine, this: Ptr) {
                 0x0055_9450,
                 leaf::word_at_0(e, this.addr() + 0xa0)
             );
-            let array = e
+            let array: Ptr = e
                 .call(0x009a_fed0, &engine_core::args![Ptr::<()>::new(phantom)])
                 .ptr();
             let slot = e.call(0x0062_9ab0, &args![array, index]).u32();

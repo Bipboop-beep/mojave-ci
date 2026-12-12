@@ -42,8 +42,6 @@ const ENCODED_FLS_FREE: u32 = 0x0126_fe0c;
 /// The encoded exit routine `_amsg_exit` calls, and the one `__init_pointers` puts there (`__exit`).
 const ENCODED_EXIT: u32 = 0x011c_19c0;
 const EXIT_QUICK: u32 = 0x00ec_cedb;
-/// `__init_pointers`' third set-up (`00ec7af9`, cdecl, one word), the one outside the family: it
-/// stores its word at `0126fd9c`.
 
 /// The locale lock and the multibyte-info lock.
 const LOCALE_LOCK: u32 = 0xc;

@@ -7,7 +7,7 @@ fn fields_from_0070c3d0() {
         entry!(0x0070_c3d0, lifecycle::player_character_get_b_telekinesis_selected(Ptr) -> u8),
     )
     .family(&MAIN)
-    .with_method(&[Object(0x75f)], &[], &[], false)
+    .with_method(&[Object(0x762)], &[], &[], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -54,7 +54,7 @@ fn callbacks_from_00802c50() {
     ))
     .family(&MAIN)
     .with_method(
-        &[Object(0x34), Word],
+        &[Object(0x38), Word],
         &[],
         &[0x0040_1460, 0x00fd_f0d0],
         false,
@@ -63,7 +63,7 @@ fn callbacks_from_00802c50() {
     .assert_same();
     Diff::new(entry!(0x0083_1f40, lifecycle::query_member_forward(Ptr, u32, u32) -> u32))
         .family(&MAIN)
-        .with_method(&[Word, Word, Word], &[], &[0x009f_c990], false)
+        .with_method(&[Object(0x108), Word, Word], &[], &[0x009f_c990], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x0083_1fb0, lifecycle::cbsa_reader_destruct(Ptr)))
@@ -150,7 +150,7 @@ fn callbacks_from_00802c50() {
         lifecycle::seen_data_save_game(Ptr, u32)
     ))
     .family(&MAIN)
-    .with_method(&[Word, Word], &[0x011d_e45c], &[0x0085_79b0], false)
+    .with_method(&[Object(8), Word], &[0x011d_e45c], &[0x0085_79b0], false)
     .run()
     .assert_same();
 }
@@ -162,7 +162,7 @@ fn callbacks_from_0087a090() {
         lifecycle::seen_data_load_game(Ptr, u32)
     ))
     .family(&MAIN)
-    .with_method(&[Word, Word], &[0x011d_e45c], &[0x0085_79e0], false)
+    .with_method(&[Object(8), Word], &[0x011d_e45c], &[0x0085_79e0], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -178,14 +178,14 @@ fn callbacks_from_0087a090() {
         .assert_same();
     Diff::new(entry!(
         0x0087_a6f0,
-        lifecycle::bs_packed_task_queue_thread_begin_input_2(Ptr)
+        lifecycle::begin_secondary_queue_input(Ptr)
     ))
     .with_method(&[Object(8)], &[], &[0x0086_c600], false)
     .run()
     .assert_same();
     Diff::new(entry!(
         0x0087_a710,
-        lifecycle::invoke_queue_end_input_2(Ptr)
+        lifecycle::end_secondary_queue_input(Ptr)
     ))
     .with_method(&[Object(8)], &[], &[0x0086_cdd0], false)
     .run()

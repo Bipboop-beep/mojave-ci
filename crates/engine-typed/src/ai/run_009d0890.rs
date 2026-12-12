@@ -19,7 +19,6 @@ use engine_core::{typed_call, Engine};
 const VTABLE: u32 = 0x0109_0ed4;
 /// The point `0x011f426c` (three words) the code copies as a zero point.
 const ZERO_POINT: u32 = 0x011f_426c;
-/// `00906f60` (unnamed): stores 0.0 in the two floats at `this` (`ECX` only).
 
 // Typed from 009d0980
 /// Unnamed in the engine map (`thiscall`, no stack word): stores the vtable at +0 of `this`,

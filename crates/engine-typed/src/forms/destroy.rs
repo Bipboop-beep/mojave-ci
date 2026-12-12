@@ -13,7 +13,7 @@ pub fn scalar_deleting_destructor_5(e: &mut Engine, this: Ptr, flags: u32) -> Pt
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0044_9c50,
-        crate::forms::lifecycle::destruct(e, crate::word_as(this))
+        crate::forms::lifecycle::clear_string_on_destruction(e, crate::word_as(this))
     );
     release_after_destruction(e, this, flags, Storage::Operator)
 }

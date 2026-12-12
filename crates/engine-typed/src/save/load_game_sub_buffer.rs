@@ -21,7 +21,6 @@ const BASE_TEARDOWN: u32 = 0x0043_8af0;
 const FREE_BLOCK: u32 = 0x00aa_10f0;
 /// `__ehvec_ctor` (`00ec782f`, CRT): constructs an array of elements.
 const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
-/// `00435b20` (thiscall): releases the sub-buffer's data and clears it.
 
 /// The save-load manager singleton pointer.
 const SAVE_LOAD_MANAGER: u32 = 0x011d_e134;
@@ -46,7 +45,6 @@ const WARNING_NO_ANIMATION: u32 = 0x0108_20e0;
 const WARNING_NOT_A_REFERENCE_FOR_CONTROLLER: u32 = 0x0108_2130;
 const WARNING_NOT_AN_ACTOR: u32 = 0x0108_2178;
 const WARNING_NO_CHAR_CONTROLLER: u32 = 0x0108_21d0;
-/// `008a8150` (thiscall, `RET 4`): the load-form buffer's version setter.
 
 // Typed from 00865570
 pub fn append_bytes(e: &mut Engine, this: Ptr, source: Ptr, size: u32, no_separator: u8) {

@@ -73,7 +73,7 @@ fn fields_from_005c1a00() {
         lifecycle::tesscriptfunctions_initialize_field_654(Ptr, u32, u8)
     ))
     .family(&SCRIPTS)
-    .with_method(&[Object(0x659), Word, Word], &[], &[], false)
+    .with_method(&[Object(0x65c), Word, Word], &[], &[], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -81,7 +81,7 @@ fn fields_from_005c1a00() {
         lifecycle::tesscriptfunctions_initialize_field_64c(Ptr, u8)
     ))
     .family(&SCRIPTS)
-    .with_method(&[Object(0x64d), Word], &[], &[], false)
+    .with_method(&[Object(0x650), Word], &[], &[], false)
     .run()
     .assert_same();
 }
@@ -95,7 +95,7 @@ fn construction_from_005d8b10() {
         .assert_same();
     Diff::new(entry!(0x005d_d590, lifecycle::tesscriptfunctions_construct_2(Ptr) -> Ptr))
         .with_method(
-            &[Object(0xe4)],
+            &[Object(0xe8)],
             &[],
             &[
                 0x00ec_782f,
@@ -116,7 +116,7 @@ fn construction_from_005d8b10() {
 fn callbacks_from_005dd560() {
     Diff::new(entry!(0x005d_d560, lifecycle::tes_npc_clear_head(Ptr)))
         .family(&SCRIPTS)
-        .with_method(&[Word], &[], &[0x0066_b0d0, 0x006e_5cc0], false)
+        .with_method(&[Object(0x1cc)], &[], &[0x0066_b0d0, 0x006e_5cc0], false)
         .run()
         .assert_same();
     Diff::new(

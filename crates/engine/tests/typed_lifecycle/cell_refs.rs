@@ -50,7 +50,7 @@ fn callbacks_from_004354a0() {
         0x0043_77f0,
         lifecycle::extradataobjects_destruct_6(Ptr)
     ))
-    .with_method(&[Word], &[], &[0x0043_8720, 0x0040_ecb0], false)
+    .with_method(&[Object(0x10)], &[], &[0x0043_8720, 0x0040_ecb0], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -65,7 +65,7 @@ fn callbacks_from_004354a0() {
         lifecycle::extradataobjects_update_ni_pointer_assign(Ptr, u32)
     ))
     .family(&CELL_REFS)
-    .with_method(&[Object(0x3c), Word], &[], &[0x0066_b0d0], false)
+    .with_method(&[Object(0x64), Word], &[], &[0x0066_b0d0], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -73,11 +73,12 @@ fn callbacks_from_004354a0() {
         lifecycle::ni_property_pointer_list_add_head(Ptr, Ptr)
     ))
     .family(&CELL_REFS)
-    .with_method(
+    .with_values(
         &[Word, Word],
         &[],
         &[0x0049_fa80, 0x006e_5cc0, 0x0049_fa20],
         false,
+        ADDRESSES,
     )
     .run()
     .assert_same();
@@ -86,7 +87,12 @@ fn callbacks_from_004354a0() {
         lifecycle::door_teleport_data_save_game_ov2(Ptr, Ptr)
     ))
     .family(&CELL_REFS)
-    .with_method(&[Object(4), Word], &[], &[0x0086_5e50, 0x0086_5df0], false)
+    .with_method(
+        &[Object(0x20), Word],
+        &[],
+        &[0x0086_5e50, 0x0086_5df0],
+        false,
+    )
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -94,39 +100,44 @@ fn callbacks_from_004354a0() {
         lifecycle::door_teleport_data_load_game_ov2(Ptr, Ptr)
     ))
     .family(&CELL_REFS)
-    .with_method(&[Word, Word], &[], &[0x0086_4980, 0x0086_48e0], false)
+    .with_method(
+        &[Object(0x20), Word],
+        &[],
+        &[0x0086_4980, 0x0086_48e0],
+        false,
+    )
     .run()
     .assert_same();
     Diff::new(entry!(0x0043_c3d0, lifecycle::modelloader_test_test_flag_bit_2(Ptr) -> bool))
-        .with_method(&[Object(0x35)], &[], &[0x0044_ae50], false)
+        .with_method(&[Object(0x38)], &[], &[0x0044_ae50], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x0043_c630, lifecycle::modelloader_test_test_flag_bit_4(Ptr) -> bool))
-        .with_method(&[Object(0x35)], &[], &[0x0044_ae90], false)
+        .with_method(&[Object(0x38)], &[], &[0x0044_ae90], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x0043_caf0, lifecycle::modelloader_test_test_flag_bit_4_2(Ptr) -> bool))
-        .with_method(&[Object(0x3d)], &[], &[0x0044_ae90], false)
+        .with_method(&[Object(0x40)], &[], &[0x0044_ae90], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x0043_cf40, lifecycle::modelloader_test_test_flag_bit_1(Ptr) -> bool))
-        .with_method(&[Object(0x3d)], &[], &[0x0044_ae10], false)
+        .with_method(&[Object(0x40)], &[], &[0x0044_ae10], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x0043_cf90, lifecycle::modelloader_test_test_flag_bit_10(Ptr) -> bool))
-        .with_method(&[Object(0x3d)], &[], &[0x0044_af60], false)
+        .with_method(&[Object(0x40)], &[], &[0x0044_af60], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x0043_cfb0, lifecycle::modelloader_test_test_flag_bit_20(Ptr) -> bool))
-        .with_method(&[Object(0x3d)], &[], &[0x0044_afa0], false)
+        .with_method(&[Object(0x40)], &[], &[0x0044_afa0], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x0043_d490, lifecycle::modelloader_test_test_flag_bit_2_2(Ptr) -> bool))
-        .with_method(&[Object(0x3d)], &[], &[0x0044_ae50], false)
+        .with_method(&[Object(0x40)], &[], &[0x0044_ae50], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x0043_d4b0, lifecycle::modelloader_test_test_flag_bit_8(Ptr) -> bool))
-        .with_method(&[Object(0x3d)], &[], &[0x0044_af20], false)
+        .with_method(&[Object(0x40)], &[], &[0x0044_af20], false)
         .run()
         .assert_same();
 }
@@ -146,7 +157,7 @@ fn callbacks_from_0043dc10() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0043_e530, lifecycle::modelloader_test_test_flag_bit_1_2(Ptr) -> bool))
-        .with_method(&[Object(0x35)], &[], &[0x0044_ae10], false)
+        .with_method(&[Object(0x38)], &[], &[0x0044_ae10], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x0043_eed0, lifecycle::queued_head_get_description(Ptr, u32, u32) -> bool))
@@ -159,7 +170,7 @@ fn callbacks_from_0043dc10() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0043_fab0, lifecycle::modelloader_test_test_flag_bit_1_3(Ptr) -> bool))
-        .with_method(&[Object(0x121)], &[], &[0x0044_ae10], false)
+        .with_method(&[Object(0x124)], &[], &[0x0044_ae10], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x0043_fc10, lifecycle::queued_helmet_get_description(Ptr, u32, u32) -> bool))
@@ -206,7 +217,7 @@ fn callbacks_from_0043dc10() {
         lifecycle::modelloader_call_member_interlocked_increment(Ptr)
     ))
     .family(&CELL_REFS)
-    .with_method(&[Word], &[], &[0x0040_b460], false)
+    .with_method(&[Object(0x10)], &[], &[0x0040_b460], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -214,7 +225,7 @@ fn callbacks_from_0043dc10() {
         lifecycle::modelloader_call_member_interlocked_decrement(Ptr)
     ))
     .family(&CELL_REFS)
-    .with_method(&[Word], &[], &[0x0040_19a0], false)
+    .with_method(&[Object(0x10)], &[], &[0x0040_19a0], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -222,7 +233,7 @@ fn callbacks_from_0043dc10() {
         lifecycle::modelloader_call_member_interlocked_increment_2(Ptr)
     ))
     .family(&CELL_REFS)
-    .with_method(&[Word], &[], &[0x0040_b460], false)
+    .with_method(&[Object(0x24)], &[], &[0x0040_b460], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -230,13 +241,13 @@ fn callbacks_from_0043dc10() {
         lifecycle::modelloader_call_member_interlocked_decrement_2(Ptr)
     ))
     .family(&CELL_REFS)
-    .with_method(&[Word], &[], &[0x0040_19a0], false)
+    .with_method(&[Object(0x24)], &[], &[0x0040_19a0], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x0044_f650, lifecycle::modelloader_destruct(Ptr)))
         .family(&CELL_REFS)
         .with_method(
-            &[Object(4)],
+            &[Object(0x110)],
             &[],
             &[0x0047_0470, 0x0046_ffb0, 0x0040_4c80],
             false,
@@ -248,7 +259,7 @@ fn callbacks_from_0043dc10() {
         lifecycle::tes_invoke_listof_beds_and_chairs(Ptr)
     ))
     .family(&CELL_REFS)
-    .with_method(&[Word], &[], &[0x0047_0470], false)
+    .with_method(&[Object(0x98)], &[], &[0x0047_0470], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -281,12 +292,17 @@ fn callbacks_from_004a2cf0() {
         lifecycle::bgsdecalmanager_destruct(Ptr)
     ))
     .family(&CELL_REFS)
-    .with_method(&[Word], &[], &[0x0066_b0d0, 0x0045_cec0], false)
+    .with_method(&[Object(0x10)], &[], &[0x0066_b0d0, 0x0045_cec0], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x004a_4730, lifecycle::bgsdecalmanager_construct(Ptr, u32) -> Ptr))
         .family(&CELL_REFS)
-        .with_method(&[Word, Word], &[], &[0x0062_e230, 0x0040_1050], false)
+        .with_method(
+            &[Object(0x14), Word],
+            &[],
+            &[0x0062_e230, 0x0040_1050],
+            false,
+        )
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -309,7 +325,7 @@ fn callbacks_from_004a2cf0() {
         0x004a_dd70,
         lifecycle::bipedanim_call_member_field_9c(Ptr)
     ))
-    .with_method(&[Word], &[], &[0x004a_fc80, 0x004a_fe50], false)
+    .with_method(&[Object(0xa0)], &[], &[0x004a_fc80, 0x004a_fe50], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -317,12 +333,12 @@ fn callbacks_from_004a2cf0() {
         lifecycle::bipedanim_call_member_recursive_lock_enter(Ptr)
     ))
     .family(&CELL_REFS)
-    .with_method(&[Word], &[], &[0x0040_fbf0], false)
+    .with_method(&[Object(0x24)], &[], &[0x0040_fbf0], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x004a_fba0, lifecycle::bipedanim_release(Ptr)))
         .family(&CELL_REFS)
-        .with_method(&[Word], &[], &[0x0040_fba0], false)
+        .with_method(&[Object(0x24)], &[], &[0x0040_fba0], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x004a_fc20, lifecycle::bipedanim_destruct_2(Ptr)))
@@ -345,7 +361,7 @@ fn callbacks_from_004a2cf0() {
         lifecycle::ni_t_pointer_map_tes_object_refr_p_bool_delete_item(Ptr, Ptr)
     ))
     .family(&CELL_REFS)
-    .with_method(&[Word, Object(9)], &[], &[0x0045_cee0], false)
+    .with_method(&[Object(0x10), Object(0xc)], &[], &[0x0045_cee0], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x004d_9380, lifecycle::ragdolldata_clear(Ptr)))
@@ -355,14 +371,14 @@ fn callbacks_from_004a2cf0() {
         .assert_same();
     Diff::new(entry!(0x004d_cce0, lifecycle::renderer_query_callee(Ptr) -> u16))
         .family(&CELL_REFS)
-        .with_method(&[Word], &[], &[0x0065_8930], false)
+        .with_method(&[Object(0x454)], &[], &[0x0065_8930], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x004d_d2a0, lifecycle::renderer_query_adl_free_slot(Ptr) -> u32))
         .with_method(&[Word], &[], &[0x004d_d270], false)
         .run()
         .assert_same();
-    Diff::new(entry!(0x004e_ba20, lifecycle::image_space_effect_param_image_space_effect_param(u32) -> u32)).with_method(&[Object(4)], &[], &[0x004e_dc90, 0x004e_dcf0], false).run().assert_same();
+    Diff::new(entry!(0x004e_ba20, lifecycle::image_space_effect_param_image_space_effect_param(u32) -> u32)).with_method(&[Object(0x18)], &[], &[0x004e_dc90, 0x004e_dcf0], false).run().assert_same();
     Diff::new(entry!(0x004e_bb70, lifecycle::ni_pointer_update_pointer_temp_construct(u32) -> u32))
         .family(&CELL_REFS)
         .with_method(&[Object(0x10)], &[], &[0x0063_3c90], false)
@@ -408,7 +424,7 @@ fn callbacks_from_004edc90() {
     Diff::new(entry!(0x0052_95c0, lifecycle::ni_object_destruct(Ptr)))
         .family(&CELL_REFS)
         .with_method(
-            &[Object(4)],
+            &[Object(0x14)],
             &[],
             &[0x0066_b0d0, 0x0045_cec0, 0x00a5_d3d0],
             false,
@@ -447,7 +463,7 @@ fn callbacks_from_004edc90() {
         .assert_same();
     Diff::new(entry!(0x0054_ab60, lifecycle::tesobjectcell_destruct(Ptr)))
         .family(&CELL_REFS)
-        .with_method(&[Word], &[], &[0x0045_cec0, 0x0044_0640], false)
+        .with_method(&[Object(0x24)], &[], &[0x0045_cec0, 0x0044_0640], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x0054_b800, lifecycle::tesobjectcell_clear(Ptr)))
@@ -459,7 +475,7 @@ fn callbacks_from_004edc90() {
         0x0055_45f0,
         lifecycle::tesobjectcell_destruct_2(Ptr)
     ))
-    .with_method(&[Word], &[], &[0x004e_e840, 0x0055_4650], false)
+    .with_method(&[Object(0x10)], &[], &[0x004e_e840, 0x0055_4650], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -472,7 +488,7 @@ fn callbacks_from_004edc90() {
     .assert_same();
     Diff::new(entry!(0x0055_9780, lifecycle::bs_scrap_map_new_item(Ptr) -> Ptr))
         .family(&CELL_REFS)
-        .with_method(&[Word], &[0x010a_2720], &[0x00aa_54a0], false)
+        .with_method(&[Object(0x18)], &[0x010a_2720], &[0x00aa_54a0], false)
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -480,7 +496,7 @@ fn callbacks_from_004edc90() {
         lifecycle::bs_scrap_map_delete_item(Ptr, Ptr)
     ))
     .family(&CELL_REFS)
-    .with_method(&[Word, Object(9)], &[], &[0x00aa_5610], false)
+    .with_method(&[Object(0x18), Object(0xc)], &[], &[0x00aa_5610], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -488,7 +504,7 @@ fn callbacks_from_004edc90() {
         lifecycle::tesobjectcell_release(Ptr, Ptr)
     ))
     .family(&CELL_REFS)
-    .with_method(&[Word, Object(0xc)], &[], &[0x006b_8310], false)
+    .with_method(&[Object(0xc), Object(0xc)], &[], &[0x006b_8310], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -543,7 +559,7 @@ fn callbacks_from_00569280() {
     .assert_same();
     Diff::new(entry!(0x0056_e2a0, lifecycle::tesobjectrefr_query_field_10(Ptr) -> Ptr))
         .family(&CELL_REFS)
-        .with_method(&[Word], &[], &[0x004b_4fa0], false)
+        .with_method(&[Object(0x24)], &[], &[0x004b_4fa0], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x0056_e900, lifecycle::tesobjectrefr_query_3(Ptr) -> Ptr))
@@ -566,12 +582,12 @@ fn callbacks_from_00569280() {
     .assert_same();
     Diff::new(entry!(0x0057_c2a0, lifecycle::tesobjectrefr_query_field_14(Ptr) -> Ptr))
         .family(&CELL_REFS)
-        .with_method(&[Word], &[], &[0x0063_3c90], false)
+        .with_method(&[Object(0x1c)], &[], &[0x0063_3c90], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x0057_c3a0, lifecycle::ni_pointer_destruct(Ptr)))
         .family(&CELL_REFS)
-        .with_method(&[Word], &[], &[0x0045_cec0], false)
+        .with_method(&[Object(0x1c)], &[], &[0x0045_cec0], false)
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -585,11 +601,12 @@ fn callbacks_from_00569280() {
         0x0057_c590,
         lifecycle::ni_t_pointer_list_base_add_tail(Ptr, u32)
     ))
-    .with_method(
+    .with_values(
         &[Word, Word],
         &[],
         &[0x0049_fa80, 0x006e_5cc0, 0x0055_9a70],
         false,
+        ADDRESSES,
     )
     .run()
     .assert_same();
@@ -661,7 +678,7 @@ fn construction_from_00439260() {
         .assert_same();
     Diff::new(entry!(0x0044_f700, lifecycle::modelloader_construct_6(Ptr) -> Ptr))
         .family(&CELL_REFS)
-        .with_method(&[Object(4)], &[], &[0x0040_4d00, 0x0096_a2d0], false)
+        .with_method(&[Object(0x110)], &[], &[0x0040_4d00, 0x0096_a2d0], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x0045_05f0, lifecycle::ni_node_construct(Ptr) -> Ptr))
@@ -672,7 +689,7 @@ fn construction_from_00439260() {
     Diff::new(entry!(0x004a_0eb0, lifecycle::ni_pointer_construct(Ptr, u32) -> Ptr))
         .family(&CELL_REFS)
         .with_method(
-            &[Object(0xc4), Word],
+            &[Object(0xc8), Word],
             &[],
             &[0x00a6_9400, 0x0063_3c90],
             false,
@@ -693,28 +710,28 @@ fn construction_from_00439260() {
         .assert_same();
     Diff::new(entry!(0x0052_8c70, lifecycle::exteriorcellloader_construct_2(Ptr) -> Ptr))
         .family(&CELL_REFS)
-        .with_method(&[Object(0xd)], &[], &[], false)
+        .with_method(&[Object(0x10)], &[], &[], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x0054_0720, lifecycle::tesland_construct_2(Ptr) -> Ptr))
         .family(&CELL_REFS)
-        .with_method(&[Object(9)], &[], &[], false)
+        .with_method(&[Object(0xc)], &[], &[], false)
         .run()
         .assert_same();
-    Diff::new(entry!(0x0054_aa80, lifecycle::check_within_multi_bound_task_check_within_multi_bound_task(Ptr, Ptr, u32) -> Ptr)).with_method(&[Object(0x25), Word, Word], &[], &[0x0044_0540, 0x0063_3c90, 0x0056_9920, 0x0066_b0d0], false).run().assert_same();
+    Diff::new(entry!(0x0054_aa80, lifecycle::check_within_multi_bound_task_check_within_multi_bound_task(Ptr, Ptr, u32) -> Ptr)).with_method(&[Object(0x28), Word, Word], &[], &[0x0044_0540, 0x0063_3c90, 0x0056_9920, 0x0066_b0d0], false).run().assert_same();
     Diff::new(entry!(0x0054_acf0, lifecycle::tesobjectcell_initialize(Ptr) -> Ptr))
         .family(&CELL_REFS)
-        .with_method(&[Object(9)], &[], &[0x0063_3c90], false)
+        .with_method(&[Object(0xc)], &[], &[0x0063_3c90], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x0054_ad60, lifecycle::tesobjectcell_initialize_2(Ptr, u32) -> Ptr))
         .family(&CELL_REFS)
-        .with_method(&[Object(0xc), Word], &[], &[0x00fd_f0b4], false)
+        .with_method(&[Object(0xc), Object(5)], &[], &[0x00fd_f0b4], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x0054_adb0, lifecycle::tesobjectcell_copy_construct(Ptr, Ptr) -> Ptr))
         .family(&CELL_REFS)
-        .with_method(&[Object(9), Object(9)], &[], &[0x0055_9a40], false)
+        .with_method(&[Object(0xc), Object(0xc)], &[], &[0x0055_9a40], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x0055_4590, lifecycle::tesobjectcell_construct_2(Ptr) -> Ptr))
@@ -740,12 +757,12 @@ fn construction_from_00558d70() {
         .assert_same();
     Diff::new(entry!(0x0055_9900, lifecycle::tesobjectcell_initialize_3(Ptr, Ptr) -> Ptr))
         .family(&CELL_REFS)
-        .with_method(&[Object(9), Object(9)], &[], &[0x006e_5cc0], false)
+        .with_method(&[Object(0xc), Object(0xc)], &[], &[0x006e_5cc0], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x0055_a0c0, lifecycle::tesobjectcell_construct_6(Ptr, u32) -> Ptr))
         .family(&CELL_REFS)
-        .with_method(&[Object(9), Word], &[], &[0x0063_3c90], false)
+        .with_method(&[Object(0xc), Word], &[], &[0x0063_3c90], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x0055_ebf0, lifecycle::tesobjectrefr_construct(Ptr) -> Ptr))
@@ -758,7 +775,7 @@ fn construction_from_00558d70() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0057_a960, lifecycle::tesobjectrefr_construct_3(Ptr) -> Ptr))
-        .with_method(&[Object(4)], &[], &[0x0057_a9d0, 0x0057_c700], false)
+        .with_method(&[Object(0xc)], &[], &[0x0057_a9d0, 0x0057_c700], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x0057_bd10, lifecycle::tesobjectrefr_initialize_field_4(Ptr, u32) -> Ptr))
@@ -824,7 +841,7 @@ fn fields_from_00439280() {
     .assert_same();
     Diff::new(entry!(0x004a_f880, lifecycle::bipedanim_set_field_43(Ptr)))
         .family(&CELL_REFS)
-        .with_method(&[Object(0x44)], &[], &[], false)
+        .with_method(&[Object(0x47)], &[], &[], false)
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -840,7 +857,7 @@ fn fields_from_00439280() {
         lifecycle::tesobjectrefr_set_field_a8(Ptr)
     ))
     .family(&CELL_REFS)
-    .with_method(&[Object(0xaa)], &[], &[], false)
+    .with_method(&[Object(0xac)], &[], &[], false)
     .run()
     .assert_same();
 }

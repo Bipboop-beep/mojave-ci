@@ -249,8 +249,6 @@ pub fn magic_model_hit_effect_construct(e: &mut Engine, this: Ptr) -> Ptr {
     this
 }
 
-/// `00822530` and `00822580` (`thiscall`): construct the arrays at +0x38 and +0x50.
-
 // Typed from 0081f220
 /// The `MagicShaderHitEffect` constructor (`thiscall`, plain `RET`): the `MagicHitEffect`
 /// constructor `0081b650`, the vtable `0107b70c`, `ParticlePropertyArray` (+0x38,

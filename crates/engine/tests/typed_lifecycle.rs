@@ -7,6 +7,8 @@ use engine_core::{entry, Engine, Ptr, Ret};
 const WORD: u32 = 4;
 const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 const VALUES: &[u32] = &[0, 1, 0x80ff_0100, 0x1234_5679, u32::MAX];
+// Pointer fields and allocator results must leave room for member offsets.
+const ADDRESSES: &[u32] = &[0x3000_1120, 0x7fff_ffc0, 0x8000_0080, 0xf000_c040];
 const REALS: &[u32] = &[
     0x8000_0000,
     0x3f80_0001,
@@ -70,22 +72,33 @@ fn observe(e: &mut Engine, targets: &[u32], regions: &[(u32, u32)], word: u32, b
     }
 }
 
-trait MethodDiff {
+trait MethodDiff: Sized {
     fn with_method(
         self,
         args: &'static [Arg],
         globals: &'static [u32],
         targets: &'static [u32],
         float: bool,
+    ) -> Self {
+        self.with_values(args, globals, targets, float, VALUES)
+    }
+    fn with_values(
+        self,
+        args: &'static [Arg],
+        globals: &'static [u32],
+        targets: &'static [u32],
+        float: bool,
+        values: &'static [u32],
     ) -> Self;
 }
 impl MethodDiff for Diff {
-    fn with_method(
+    fn with_values(
         self,
         args: &'static [Arg],
         globals: &'static [u32],
         targets: &'static [u32],
         float: bool,
+        values: &'static [u32],
     ) -> Self {
         let d = if float {
             self.control_words(ROUNDING_BY_THREAD)
@@ -94,7 +107,7 @@ impl MethodDiff for Diff {
         };
         d.goes_by_address(targets)
             .inputs(&[
-                Input::Of(VALUES),
+                Input::Of(values),
                 Input::Of(if float { REALS } else { &[0] }),
             ])
             .setup(move |e, c| {

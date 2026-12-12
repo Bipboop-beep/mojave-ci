@@ -2605,12 +2605,7 @@ pub fn bs_simple_array_particle_shader_property_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    scalar_deleting(
-        e,
-        this,
-        flags,
-        bs_simple_array_particle_shader_property_destructor,
-    )
+    scalar_deleting(e, this, flags, 0x0082_2560)
 }
 
 // Translated from 00822720 (decompiled, FalloutNV.exe 1.4.0.525)
