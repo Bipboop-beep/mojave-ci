@@ -143,7 +143,8 @@ fn world(e: &mut Engine) {
     e.mem
         .set_u32(owner_table + OWNER_FOOD_SLOT, FOOD_MULTIPLIER);
     e.mem.set_f32(player + RADIATION_MULT, 0.600_000_3);
-    e.register(MEDICINE_MULTIPLIER, |_, _| st0(1.5 + 2f64.powi(-30)));
+    // Halfway between two singles. Scaling by five before rounding changes the stored product.
+    e.register(MEDICINE_MULTIPLIER, |_, _| st0(1.5 - 2f64.powi(-24)));
     // Scaling -5 by this ST0 produces different integer magnitudes at 24 and 53 bits.
     e.register(FOOD_MULTIPLIER, |_, _| st0(0.999_999_952_316_284_1));
     e.mem.set_u32(PLAYER, player);
