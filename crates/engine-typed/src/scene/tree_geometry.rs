@@ -47,8 +47,6 @@ const BRANCH_PROPERTY_CONSTRUCT: u32 = 0x00bb_3070;
 const LEAF_PROPERTY_CONSTRUCT: u32 = 0x00bb_3ba0;
 const LEAF_DATA_CONSTRUCT: u32 = 0x00bb_3950;
 const SET_ROCK_SCALE: u32 = 0x0062_1b20;
-const SET_ROCK_SPEED: u32 = 0x0081_9a50;
-const SET_RUSTLE_SPEED: u32 = 0x0080_4cb0;
 const WIND_RUSTLE_SCALE: u32 = 0x0079_2760;
 /// The `TESObjectTREE` slots of the rock and rustle speeds, and the leaf property's slots that set its
 /// texture and make the additional data of its vertices.
@@ -879,14 +877,20 @@ fn new_leaf_shader_data(e: &mut Engine, this: Ptr<BSTreeModel>, form: Ptr) {
     if form.is_null() {
         return;
     }
-    for (slot, setter) in [
-        (TREE_ROCK_SPEED, SET_ROCK_SPEED),
-        (TREE_RUSTLE_SPEED, SET_RUSTLE_SPEED),
-    ] {
-        let speed = form_value(e, form, slot);
-        let data = pointer(e, held);
-        e.call(setter, &args![data, speed]);
-    }
+    let speed = form_value(e, form, TREE_ROCK_SPEED);
+    let data = pointer(e, held);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0081_9a50,
+        crate::magic::magic_fog_projectile::fn_00819a50(e, crate::word_as(data), speed)
+    );
+    let speed = form_value(e, form, TREE_RUSTLE_SPEED);
+    let data = pointer(e, held);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0080_4cb0,
+        crate::magic::active_effect::fn_00804cb0(e, crate::word_as(data), speed)
+    );
 }
 
 /// The SpeedTree's wind engine.

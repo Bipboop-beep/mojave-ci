@@ -2722,52 +2722,50 @@ pub fn fn_0086cdf0(e: &mut Engine) {
     e.set_global(TASK_OBJECT, 0u32);
 }
 
+fn audio_instance(e: &mut Engine) -> u32 {
+    typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_3a70,
+        crate::game_update::readers::audio(e)
+    )
+}
+
 // Typed from 0086ce40
 /// Audio set-up of `Main`: `00aea020`, then six callbacks are registered on the object
 /// `00453a70` returns, its slots 0xC and 4 are called, and `0082f830` runs.
 pub fn fn_0086ce40(e: &mut Engine, this: Ptr) {
     e.call(0x00ae_a020, &args![]);
-    for (callee, callback) in [
-        (0x0050_f9c0u32, 0x0082_d150u32),
-        (0x0070_37c0, 0x0082_d280),
-        (0x0061_cc40, 0x005e_3630),
-    ] {
-        let audio = typed_call!(
-            crate::game_update::FAMILY,
-            0x0045_3a70,
-            crate::game_update::readers::audio(e)
-        );
-        e.call(callee, &args![audio, callback]);
-    }
-    let audio = typed_call!(
-        crate::game_update::FAMILY,
-        0x0045_3a70,
-        crate::game_update::readers::audio(e)
+    let audio = audio_instance(e);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0050_f9c0,
+        crate::forms::object::set_word_20(e, audio, 0x0082_d150)
     );
+    let audio = audio_instance(e);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0070_37c0,
+        crate::dispatch::refs::set_date(e, Ptr::new(audio), 0x0082_d280)
+    );
+    let audio = audio_instance(e);
+    e.call(0x0061_cc40, &args![audio, 0x005e_3630u32]);
+    let audio = audio_instance(e);
     typed_call!(
         FAMILY,
         0x0086_cf00,
         fn_0086cf00(e, Ptr::new(audio), 0x0082_d400)
     );
-    for (callee, callback) in [(0x005f_4bb0u32, 0x0083_2c40u32), (0x008d_7dc0, 0x0083_2c80)] {
-        let audio = typed_call!(
-            crate::game_update::FAMILY,
-            0x0045_3a70,
-            crate::game_update::readers::audio(e)
-        );
-        e.call(callee, &args![audio, callback]);
-    }
-    let audio = typed_call!(
-        crate::game_update::FAMILY,
-        0x0045_3a70,
-        crate::game_update::readers::audio(e)
+    let audio = audio_instance(e);
+    typed_call!(
+        crate::animation::FAMILY,
+        0x005f_4bb0,
+        crate::animation::anim_group::set_parent_name(e, Ptr::new(audio), 0x0083_2c40)
     );
+    let audio = audio_instance(e);
+    e.call(0x008d_7dc0, &args![audio, 0x0083_2c80u32]);
+    let audio = audio_instance(e);
     e.vcall(audio, 0xc, &args![0x0082_d740u32]);
-    let audio = typed_call!(
-        crate::game_update::FAMILY,
-        0x0045_3a70,
-        crate::game_update::readers::audio(e)
-    );
+    let audio = audio_instance(e);
     let word = e.mem.u32(this.addr() + 8);
     e.vcall(audio, 4, &args![word]);
     typed_call!(

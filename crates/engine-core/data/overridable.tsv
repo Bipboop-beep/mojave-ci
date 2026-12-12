@@ -97,7 +97,7 @@
 0086e650	0	script or frame function
 0086ff70	0	script or frame function
 008705d0	0	nv-rs scripts after the AI tasks
-008706b0	2	JIP, nv-rs smooth physics drawing
+008706b0	1	JIP, nv-rs smooth physics drawing
 00881d30	1	nv-rs half-loaded actor's level change
 00882b90	1	nv-rs half-loaded actor's level change
 00883240	1	nv-rs half-loaded actor's level change

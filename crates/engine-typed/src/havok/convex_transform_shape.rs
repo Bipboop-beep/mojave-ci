@@ -16,6 +16,7 @@
 //! [`x87_quiet`] / [`x87_quiet_bits`]; the `MULPS` lane keeps the destination operand's NaN
 //! first, then the source's.
 
+use super::bhk_constraint::allocate_havok;
 use super::bhk_constraint::enter_scope;
 use super::bhk_constraint::leave_scope;
 use super::convex_list_shape::increment_count;
@@ -146,21 +147,6 @@ fn swap_transform(e: &mut Engine, cinfo: u32) {
         0x00c8_c020,
         crate::havok::transform_shape::endian(e, crate::word_as(cinfo + 0x10))
     );
-}
-
-/// Allocates `size` bytes from the current Havok allocator (router `+0x10`, slot `+4`) and
-/// stores the size in the 16-bit word at block `+4`.
-#[allow(clippy::cast_possible_truncation)] // The exe stores the size's low 16 bits.
-fn allocate_havok(e: &mut Engine, size: u32) -> u32 {
-    let router = typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    let allocator = e.mem.u32(router + 0x10);
-    let block = e.vcall(allocator, 4, &args![size]).u32();
-    e.mem.set_u16(block + 4, size as u16);
-    block
 }
 
 /// Appends `text` to the viewer-string list: grows it by its grow-by (`0096ad30`) when the

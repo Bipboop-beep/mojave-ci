@@ -252,24 +252,19 @@ pub fn load_queued_sub_buffers(e: &mut Engine, this: Ptr, kind: i32) {
                     1 => {
                         e.call(SUB_BUFFER_FREE, &args![sub_buffer]);
                     }
-                    2 => {
-                        if reference != 0 {
-                            let data = typed_call!(
-                                leaf::FAMILY,
-                                0x0055_9450,
-                                leaf::word_at_0(e, sub_buffer)
-                            );
-                            let list = e.call(REFERENCE_EXTRA_LIST, &args![reference]).u32();
-                            typed_call!(
-                                crate::extra_data::FAMILY,
-                                0x0042_2ac0,
-                                crate::extra_data::followers::set_saved_havok_data(
-                                    e,
-                                    crate::word_as(list),
-                                    crate::word_as(data)
-                                )
-                            );
-                        }
+                    2 if reference != 0 => {
+                        let data =
+                            typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, sub_buffer));
+                        let list = e.call(REFERENCE_EXTRA_LIST, &args![reference]).u32();
+                        typed_call!(
+                            crate::extra_data::FAMILY,
+                            0x0042_2ac0,
+                            crate::extra_data::followers::set_saved_havok_data(
+                                e,
+                                crate::word_as(list),
+                                crate::word_as(data)
+                            )
+                        );
                     }
                     _ => {}
                 }

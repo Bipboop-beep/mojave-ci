@@ -18,7 +18,7 @@ use super::magic_ball_projectile::node_layer;
 use super::magic_ball_projectile::setting_bits;
 use super::magic_ball_projectile::start_sequence;
 use super::magic_bolt_projectile::write_point;
-use super::magic_caster_projectile::setting_load;
+use super::magic_caster_explosion::setting_load;
 use super::FAMILY;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;

@@ -311,7 +311,7 @@ fn configure_shader(
     ] {
         let value = setting_bits(e, setting);
         let target = shader(e);
-        e.call(setter, &args![target, value]);
+        super::absorb_effect::set_shader_value(e, setter, target, value);
     }
     let color = shader_color(e, settings.color_ab0);
     let target = shader(e);
@@ -357,7 +357,7 @@ fn configure_shader(
     ] {
         let value = setting_bits(e, setting);
         let target = shader(e);
-        e.call(setter, &args![target, value]);
+        super::absorb_effect::set_shader_value(e, setter, target, value);
     }
     let target = shader(e);
     typed_call!(

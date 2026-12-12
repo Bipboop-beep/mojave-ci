@@ -21,6 +21,7 @@ use super::bhk_constraint::allocate_havok;
 use super::bhk_constraint::enter_scope;
 use super::bhk_constraint::leave_scope;
 use super::bhk_constraint::stream_transfer;
+use super::character_point_collector::allocator as array_allocator;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, typed_call, Engine, Ret};
@@ -122,16 +123,6 @@ fn child_object(e: &Engine, this: Ptr, index: u32) -> u32 {
         return 0;
     }
     e.mem.u32(wrapper + 8)
-}
-
-/// The `hkArray` allocator: the memory router's allocator (`router + 0x10`).
-pub(super) fn array_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    e.mem.u32(router + 0x10)
 }
 
 /// Frees an `hkArray`'s storage the way the code does: when the capacity word's top bit is

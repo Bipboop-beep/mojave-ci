@@ -1073,15 +1073,13 @@ pub fn fn_0084c5a0(e: &mut Engine, buffer: u32) {
                     crate::crt::FAMILY,
                     0x0040_6d90,
                     crate::crt::game_wrappers::round_to_int(e, crate::word_as(x_bits))
-                ) >> 12)
-                    .cast_unsigned();
+                ) >> 12) as u32;
                 let y_bits = x87_quiet_bits(e.mem.u32(position.wrapping_add(4)));
                 let cell_y = (typed_call!(
                     crate::crt::FAMILY,
                     0x0040_6d90,
                     crate::crt::game_wrappers::round_to_int(e, crate::word_as(y_bits))
-                ) >> 12)
-                    .cast_unsigned();
+                ) >> 12) as u32;
                 let handler: u32 = e.global(DATA_HANDLER);
                 let mut cell = e
                     .call(

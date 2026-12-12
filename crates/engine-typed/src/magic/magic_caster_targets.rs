@@ -16,12 +16,12 @@
 
 use super::bound_item_effect::cast as rtti_cast;
 use super::magic_caster::{actor_of, fn_00817940, fn_00818af0};
+use super::magic_caster_explosion::setting_load;
 use super::magic_caster_explosion::{
     magic_caster_check_will_kill, magic_caster_do_explosion, magic_caster_explode_actor,
     magic_caster_run_explosion_los_pick,
 };
 use super::magic_caster_projectile::magic_caster_fire_projectile;
-use super::magic_caster_projectile::setting_load;
 use super::FAMILY;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;

@@ -661,26 +661,7 @@ pub fn absorb_effect_start3_d(e: &mut Engine, this: Ptr) {
     for (setting, setter) in steps {
         let value = setting_bits(e, setting);
         let bolt = member(e, this, 0x58);
-        match setter {
-            0x0080_3b30 => typed_call!(
-                FAMILY,
-                0x0080_3b30,
-                fn_00803b30(e, Ptr::new(bolt), f32::from_bits(value))
-            ),
-            0x0080_3b50 => typed_call!(
-                FAMILY,
-                0x0080_3b50,
-                fn_00803b50(e, Ptr::new(bolt), f32::from_bits(value))
-            ),
-            0x0080_3a90 => typed_call!(
-                FAMILY,
-                0x0080_3a90,
-                fn_00803a90(e, Ptr::new(bolt), f32::from_bits(value))
-            ),
-            _ => {
-                e.call(setter, &args![bolt, value]);
-            }
-        }
+        set_shader_value(e, setter, bolt, value);
     }
     let at = typed_call!(
         crate::multibound::FAMILY,
@@ -900,4 +881,27 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0080_3b70, absorb_effect_update3_d(Ptr, f32)),
         entry!(0x0080_3d00, absorb_effect_finish_init_load_game(Ptr, u32)),
     ]
+}
+
+pub(super) fn set_shader_value(e: &mut Engine, setter: u32, bolt: u32, value: u32) {
+    match setter {
+        0x0080_3b30 => typed_call!(
+            FAMILY,
+            0x0080_3b30,
+            fn_00803b30(e, Ptr::new(bolt), f32::from_bits(value))
+        ),
+        0x0080_3b50 => typed_call!(
+            FAMILY,
+            0x0080_3b50,
+            fn_00803b50(e, Ptr::new(bolt), f32::from_bits(value))
+        ),
+        0x0080_3a90 => typed_call!(
+            FAMILY,
+            0x0080_3a90,
+            fn_00803a90(e, Ptr::new(bolt), f32::from_bits(value))
+        ),
+        _ => {
+            e.call(setter, &args![bolt, value]);
+        }
+    }
 }

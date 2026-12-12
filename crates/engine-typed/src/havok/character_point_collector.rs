@@ -100,7 +100,7 @@ fn root(e: &Engine, mut body: u32) -> u32 {
 }
 
 /// The memory router's allocator (`*(00c85750() + 0x10)`).
-fn allocator(e: &mut Engine) -> u32 {
+pub(super) fn allocator(e: &mut Engine) -> u32 {
     let router = typed_call!(
         crate::havok::FAMILY,
         0x00c8_5750,

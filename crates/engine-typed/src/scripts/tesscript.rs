@@ -1118,7 +1118,7 @@ pub fn script_script(e: &mut Engine, this: Ptr<Script>) -> Ptr<Script> {
 /// Scalar deleting destructor of `Script`: destroys it and, with bit 0 of `flags`, frees the
 /// block.
 pub fn fn_005aa170(e: &mut Engine, this: Ptr<Script>, flags: u32) -> Ptr<Script> {
-    typed_call!(FAMILY, 0x005a_a1a0, fn_005aa1a0(e, this));
+    e.call(0x005a_a1a0, &args![this]);
     if flags & 1 != 0 {
         typed_call!(
             crate::draw_f::FAMILY,

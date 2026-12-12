@@ -1180,15 +1180,6 @@ fn root_is_first_person_in_menu(e: &mut Engine, animation: u32, player: u32) -> 
     )
 }
 
-/// `SetPhase(phase, 0)` of `sequence`.
-fn set_sequence_phase(e: &mut Engine, sequence: u32, phase: f32) {
-    typed_call!(
-        FAMILY,
-        0x00a3_28b0,
-        super::sequence_update::set_phase(e, Ptr::new(sequence), phase, 0)
-    );
-}
-
 // Typed from 00493d50
 /// `Animation::InitGroupSpeed` (Xbox PDB): for animation group `group`, when the animation has a
 /// manager and a sequence for the group (and the group is neither type 1 nor 2), finds the
@@ -1932,7 +1923,7 @@ pub fn start_group_ov2(e: &mut Engine, this: Ptr, sequence: Ptr, group: u16, slo
     }
     let divisor = float_setting(e, SETTING_MOVEMENT_SCALE);
     blend = narrow(f64::from(blend) / f64::from(divisor));
-    set_sequence_phase(e, sequence, 0.0);
+    set_phase(e, sequence, 0.0);
 
     if current == 0 && (slot == 5 || slot == 6) {
         let manager = ni_pointer_get(e, a + Animation::sp_manager.off);

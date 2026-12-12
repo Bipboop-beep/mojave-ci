@@ -1167,9 +1167,30 @@ fn header_0084dab0_uses_the_default_name_and_the_signed_size() {
         .assert_same();
 }
 
-/// The doubles `SaveHeader` needs; `no_screenshot` is the manager's byte,
-/// `ratio` the numerator over a denominator of 100.
-fn header_save_engine(e: &mut Engine, log: &Log, no_screenshot: bool, numerator: u32) {
+fn header_save_engine(e: &mut Engine, log: &Log, no_screenshot: bool, numerator: u32) -> u32 {
+    const GAME_NAME: u32 = 0x011c_3cb4;
+    const DIRECTORY: u32 = 0x011c_3f74;
+    const EXTENSION: u32 = 0x0107_f794;
+    const SETTING_DATA: u32 = 4;
+    const MANAGER_WORD: u32 = 8;
+    const NO_SCREENSHOT: u32 = 0xc;
+    for (setting, text) in [
+        (GAME_NAME, b"FalloutNV\0".as_slice()),
+        (DIRECTORY, b"Saves/\0"),
+    ] {
+        e.map(setting, 8);
+        let value = e.mem.alloc(16);
+        e.mem.write(value, text);
+        e.mem.set_u32(setting + SETTING_DATA, value);
+    }
+    e.map(EXTENSION, 8);
+    e.mem.write(EXTENSION, b".bmp\0");
+    let file = e.mem.alloc(8);
+    e.mem.write(file, b"Save01\0");
+    let manager = e.mem.alloc(0x40);
+    e.mem.set_u32(manager + MANAGER_WORD, 0x1234);
+    e.mem
+        .set_u8(manager + NO_SCREENSHOT, u8::from(no_screenshot));
     for (addr, size) in [
         (0x011a_2224, 4),
         (0x011d_e134, 4),
@@ -1180,41 +1201,25 @@ fn header_save_engine(e: &mut Engine, log: &Log, no_screenshot: bool, numerator:
     }
     e.mem.set_f64(0x0101_de30, 1.5);
     let magic = e.mem.alloc(16);
+    e.mem.write(magic, b"FO3SAVEGAME\0");
     e.set_global(0x011a_2224, magic);
-    e.set_global(0x011d_e134, 0x0a00_0000u32);
+    e.set_global(0x011d_e134, manager);
     e.set_global(0x011d_ea3c, 0x0a10_0000u32);
     for addr in [
-        0x00ec_6130,
         0x0084_6330,
         0x0086_5bd0,
         0x0086_5c10,
         0x0086_5c40,
         0x0086_5e70,
-        0x0040_3d30,
-        0x00ec_61c0,
-        0x0040_3df0,
-        0x0040_6d50,
-        0x0040_6d30,
         0x0085_1b40,
         0x0085_1bf0,
         0x0055_d520,
-        0x0047_e0e0,
-        0x0087_f9f0,
-        0x0066_d730,
-        0x0042_4940,
-        0x004d_c200,
-        0x004d_c1f0,
-        0x0064_dac0,
     ] {
         recording(e, log, addr, 0);
     }
     e.register_double(0x0084_6710, |_, _| ret(0x6000));
-    e.register_double(0x0044_ddc0, |_, _| ret(0x1234));
-    e.register_double(0x0068_15c0, |_, a| ret(a[0]));
     e.register_double(0x0047_e0e0, |_, _| ret(0x6100));
     e.register_double(0x0087_f9f0, |_, _| ret(0x1_0007));
-    e.register_double(0x0066_d730, |_, _| ret(0x30));
-    e.register_double(0x0042_4940, move |_, _| ret(u32::from(no_screenshot)));
     e.register_double(0x004d_c200, move |_, _| ret(numerator));
     e.register_double(0x004d_c1f0, |_, _| ret(100));
     e.register_double(0x0064_dac0, |_, _| ret(0x7000));
@@ -1239,10 +1244,37 @@ fn header_save_engine(e: &mut Engine, log: &Log, no_screenshot: bool, numerator:
     e.mem.map(0x0b00_0000, 8);
     e.mem.set_u32(0x0b00_0000, 0x0c00_0000);
     recording(e, log, 0x0c00_0100, 0);
-    // The screenshot-enabled setting's value byte.
-    let flag = e.mem.alloc(4);
-    e.mem.set_u8(flag, 1);
-    e.register_double(0x0040_8d60, move |_, _| ret(flag));
+    const SCREENSHOTS: u32 = 0x011d_e2fc;
+    e.map(SCREENSHOTS, 8);
+    e.mem.set_u8(SCREENSHOTS + SETTING_DATA, 1);
+    file
+}
+
+trait HeaderSave {
+    fn saving_header(self) -> Self;
+}
+
+impl HeaderSave for Diff {
+    fn saving_header(self) -> Self {
+        self.family(&engine_core::typed::leaf::LEAVES)
+            .family(&engine_typed::scene::SCENE)
+            .family(&engine_typed::crt::CRT)
+            .family(&engine_typed::extra_data::EXTRA_DATA)
+            .family(&engine_typed::game_update::GAME_UPDATE)
+            .goes_by_address(&[
+                0x0084_6330,
+                0x0086_5bd0,
+                0x0086_5e50,
+                0x0086_5e70,
+                0x0047_e0e0,
+                0x0087_f9f0,
+                0x0085_1b40,
+                0x0085_1bf0,
+                0x0086_5c40,
+                0x0064_dac0,
+                0x0086_5c10,
+            ])
+    }
 }
 
 #[test]
@@ -1251,11 +1283,10 @@ fn header_0084d4b0_saves_the_header() {
         0x0084d4b0,
         header::bgssaveloadheader_save_header(Ptr)
     ))
-    .goes_by_address(&[0x0068_15c0, 0x0044_ddc0])
+    .saving_header()
     .setup(|e, _| {
         let log: Log = Default::default();
-        header_save_engine(e, &log, false, 100);
-        let file = e.mem.alloc(8);
+        let file = header_save_engine(e, &log, false, 100);
         vec![file]
     })
     .run()
@@ -1271,16 +1302,15 @@ fn header_0084d4b0_saves_without_a_screenshot() {
         0x0084d4b0,
         header::bgssaveloadheader_save_header(Ptr)
     ))
-    .goes_by_address(&[0x0068_15c0, 0x0044_ddc0])
+    .saving_header()
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[3, 5, 6, 8, 10, 30]), Input::Of(&[4, 6, 100])])
     .setup(|e, case| {
         let log: Log = Default::default();
-        header_save_engine(e, &log, true, case.word(0));
+        let file = header_save_engine(e, &log, true, case.word(0));
         let denominator = case.word(1);
         e.register_double(SCREEN_DENOMINATOR, move |_, _| ret(denominator));
         e.mem.set_f64(RATIO_LIMIT, 0.75);
-        let file = e.mem.alloc(8);
         vec![file]
     })
     .run()
@@ -1543,7 +1573,9 @@ fn unloaded_00537e90_stores_the_buffer() {
         unloaded_form_buffer::bgs_unloaded_form_buffer_bgs_unloaded_form_buffer(
             Ptr<unloaded_form_buffer::BGSUnloadedFormBuffer>,
             u32,
-        )
+        ) -> Ptr<
+            unloaded_form_buffer::BGSUnloadedFormBuffer,
+        >
     ))
     .inputs(&[Input::Word])
     .setup(|e, c| {
