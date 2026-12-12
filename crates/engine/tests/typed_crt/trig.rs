@@ -79,7 +79,7 @@ fn argument(case: u32) -> f64 {
 }
 
 /// The world of a case: the family's, the SSE2 data, the bodies' word and modulus, and the switches.
-fn trig_world(e: &mut Engine, case: u32) {
+pub(super) fn trig_world(e: &mut Engine, case: u32) {
     world(e);
     let switches = case % SWITCHES;
     globals(e, (switches & 1) | (switches & 2) << 1);

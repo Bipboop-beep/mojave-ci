@@ -45,6 +45,8 @@ mod stat;
 mod static_exit;
 #[path = "typed_crt/static_init.rs"]
 mod static_init;
+#[path = "typed_crt/static_numbers.rs"]
+mod static_numbers;
 #[path = "typed_crt/static_settings.rs"]
 mod static_settings;
 #[path = "typed_crt/stdio.rs"]
@@ -223,6 +225,8 @@ const S: &[u32] = &[
 const CONTROL_WORDS: &[u32] = &[
     0x027f, 0x007f, 0x037f, 0x0c7f, 0x087f, 0x047f, 0x005f, 0x0040,
 ];
+
+const ROUNDING_BY_THREAD: [u16; 5] = [0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 
 /// The exe's constants these routines read, the pages they live on, and the stand-ins. `_getptd`
 /// (`00ed11de`) is a CRT native: it finds [`PTD`] through [`thread_data`].

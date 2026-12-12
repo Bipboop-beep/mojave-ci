@@ -2,7 +2,6 @@
 use super::{runtime::atexit_world, static_exit::map_page, *};
 use engine_typed::{crt::static_settings, game_update, lockfree};
 
-const ROUNDING_BY_THREAD: [u16; 5] = [0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 const VALUES: &[u32] = &[0x8000_0000, 0x4010_0001, 0x7f80_1234, 0xffc0_1234];
 const ADD: u32 = 0x0400_0240;
 const INI: u32 = 0x011f_96a0;
