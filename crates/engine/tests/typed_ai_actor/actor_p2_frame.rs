@@ -115,6 +115,13 @@ impl Frame for Diff {
         self.family(&AI)
             .family(&leaf::LEAVES)
             .goes_by_address(by_address)
+            .goes_by_address(&[
+                0x0040_6d30,
+                0x0056_53d0,
+                0x0056_6970,
+                0x0056_7730,
+                0x0056_7750,
+            ])
     }
 }
 
@@ -138,6 +145,7 @@ fn actor_p2_frame_process_level() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(&[
+        0x0056_53d0,
         0x0096_11e0,
         0x008d_0370,
         0x008d_6f30,

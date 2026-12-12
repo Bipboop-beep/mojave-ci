@@ -35,6 +35,8 @@ const SETTINGS: [(u32, f32); 5] = [
 
 /// The other families' typed callees, stand-ins here.
 const OTHERS: &[u32] = &[
+    0x0040_1170,
+    0x0056_7400,
     0x005f_2420,
     0x0041_ca90,
     0x0047_c850,
@@ -726,6 +728,33 @@ fn actor_p2_speed_cache_extents() {
     })
     .run()
     .assert_same();
+}
+
+#[test]
+fn sneak_height_rounding_by_thread() {
+    const HEIGHTS: &[u32] = &[75.0f32.to_bits(), 100.0f32.to_bits(), 1];
+    const ROUNDING_BY_THREAD: [u16; 5] = [0x007f, 0x047f, 0x087f, 0x0c7f, 0x027f];
+    const FACTOR: u32 = 0x0108_4830;
+    const HEIGHT: u32 = 0x0088_53a0;
+    const EYE_LEVEL: u32 = 0x008b_e940;
+    Diff::new(entry!(0x0088_54d0, actor_p2_speed::sneak_height(Ptr, bool) -> f32))
+        .goes_by_address(&[HEIGHT, EYE_LEVEL])
+        .control_words(&ROUNDING_BY_THREAD)
+        .inputs(&[Input::Flag, Input::Of(HEIGHTS)])
+        .setup(|e, case| {
+            e.map(FACTOR, 8);
+            e.mem.set_f64(FACTOR, f64::from(0.57f32));
+            let base = f64::from(f32::from_bits(case.word(1)));
+            for addr in [HEIGHT, EYE_LEVEL] {
+                e.register_double(addr, move |_, _| Ret {
+                    st0: base,
+                    ..Ret::default()
+                });
+            }
+            vec![e.mem.alloc(4), case.word(0)]
+        })
+        .run()
+        .assert_same();
 }
 
 #[test]

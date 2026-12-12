@@ -779,7 +779,7 @@ impl Common for Diff {
         self.family(&AI)
             .family(&leaf::LEAVES)
             .family(&CELL_REFS)
-            .goes_by_address(&[ENABLE_CHILDREN])
+            .goes_by_address(&[ENABLE_CHILDREN, 0x0040_6d70])
             .goes_by_address(&[
                 0x0042_2480,
                 0x0049_3bb0,
@@ -1102,25 +1102,29 @@ fn process_lists_movement_pass() {
     .assert_same();
 }
 
-fn detection_diff() -> Diff {
-    // The frame time (`0084d030`), the spread's minimum (`0040ebd0`), the base data's test
-    // (`0047c850`, always false), the crouch byte (`00493bb0`), the form's extra data
-    // (`004181e0`), and under the attack test the extra data list (`005d43c0`) and the base
-    // form's faction list (`005d8a70`): done in place. The attack test's faction changes and
-    // pair reaction are other families' (by address).
-    Diff::new(entry!(0x0096_c330, process_lists::detection_pass(Ptr<_>)))
-        .common()
-        .goes_by_address(&[0x0040_fbf0, 0x0040_fba0, 0x0042_e800, 0x0048_c1b0])
-        .ignore_calls(&[
-            0x0043_d4d0,
-            0x0084_d030,
-            0x0040_ebd0,
-            0x0047_c850,
-            0x0049_3bb0,
-            0x0041_81e0,
-            0x005d_43c0,
-            0x005d_8a70,
-        ])
+trait DetectionDiff {
+    fn detection(self) -> Self;
+}
+
+impl DetectionDiff for Diff {
+    fn detection(self) -> Self {
+        // The frame time, spread minimum, base data test and crouch byte are inlined.
+        self.common()
+            .goes_by_address(&[
+                0x0040_fbf0,
+                0x0040_fba0,
+                0x0041_81e0,
+                0x0042_e800,
+                0x0048_c1b0,
+            ])
+            .ignore_calls(&[
+                0x0043_d4d0,
+                0x0084_d030,
+                0x0040_ebd0,
+                0x0047_c850,
+                0x0049_3bb0,
+            ])
+    }
 }
 
 fn detection_world(e: &mut Engine, seed: u32) -> u32 {
@@ -1132,7 +1136,8 @@ fn detection_world(e: &mut Engine, seed: u32) -> u32 {
 
 #[test]
 fn process_lists_detection_pass() {
-    detection_diff()
+    Diff::new(entry!(0x0096_c330, process_lists::detection_pass(Ptr<_>)))
+        .detection()
         .inputs(&[Input::Of(&SEEDS)])
         .setup(|e, case| vec![detection_world(e, case.word(0))])
         .run()
@@ -1206,7 +1211,8 @@ fn detection_record_world(e: &mut Engine, scenario: u32) -> u32 {
 
 #[test]
 fn detection_reads_the_players_acquire_record() {
-    detection_diff()
+    Diff::new(entry!(0x0096_c330, process_lists::detection_pass(Ptr<_>)))
+        .detection()
         .inputs(&[Input::Of(&DETECTION_CASES)])
         .setup(|e, case| vec![detection_record_world(e, case.word(0))])
         .run()

@@ -252,13 +252,14 @@ fn actor_p3_combat_state() {
 /// The life state, the critical stage and the damage dealt.
 #[test]
 fn actor_p3_life_state() {
+    const DIALOGUE_DELAY: u32 = 0x011d_5788;
+    const SETTING_VALUE: u32 = 4;
+    const GET_SETTING: u32 = 0x0040_3e20;
     Diff::new(entry!(
         0x008a_1800,
         actor_p3::actor_set_life_state(Ptr<Actor>, u32)
     ))
     .in_world(0x008a_1800, &[Arg::This, Arg::Word])
-    // The mover sets the location bit and handles the empty slot in place.
-    .ignore_calls(&[0x006d_2c00, 0x0048_3710])
     .control_words(&[MAIN_THREAD])
     .run()
     .assert_same();
@@ -368,7 +369,8 @@ fn actor_p3_life_state() {
         answer_slot(e, ACTOR, 0x1e4, eax(animation));
         answer_slot(e, ACTOR, 0x21c, eax(1));
         answer(e, 0x004d_5a90, st0(f32::from_bits(0x3fca_1cab)));
-        answer(e, 0x008a_2d20, st0(0.5));
+        e.mem.set_f32(DIALOGUE_DELAY + SETTING_VALUE, 0.5);
+        e.register_double(GET_SETTING, |_, a| eax(a[0] + SETTING_VALUE));
         answer(e, 0x0045_3700, st0(f32::from_bits(0x41f0_020c)));
         e.mem.set_f64(0x0101_7b70, 1000.0);
         e.register_double(0x00ec_62c0, move |_, a| {
@@ -432,9 +434,12 @@ fn actor_p3_life_state() {
         answer_slot(e, ACTOR, 0x1d0, eax(node));
         answer_slot(e, ACTOR, 0x1e4, eax(animation));
         answer(e, 0x004d_5a90, st0(0.05));
-        answer(e, 0x008a_2d20, st0(0.0));
+        e.mem.set_f32(DIALOGUE_DELAY + SETTING_VALUE, 0.0);
         e.mem.set_f32(per_unit, 0.1);
-        e.register_double(0x0040_3e20, move |_, a| {
+        e.register_double(GET_SETTING, move |_, a| {
+            if a[0] == DIALOGUE_DELAY {
+                return eax(DIALOGUE_DELAY + SETTING_VALUE);
+            }
             if a[0] == 0x011c_d0bc {
                 FALLBACKS.fetch_add(1, Ordering::Relaxed);
             }
@@ -448,4 +453,37 @@ fn actor_p3_life_state() {
         FALLBACKS.load(Ordering::Relaxed) > 0,
         "the fallback duration was never reached"
     );
+}
+
+#[test]
+fn weapon_drop_checks_the_process_for_a_drawn_weapon() {
+    const CURRENT_WEAPON: u32 = 0x148;
+    const DRAWN: u32 = 0x454;
+    const GET_PROCESS: u32 = 0x008d_8520;
+    const GET_FORM: u32 = 0x0044_ddc0;
+    const CANNOT_WEAR: u32 = 0x0041_8b10;
+    static CHECKS: AtomicU32 = AtomicU32::new(0);
+
+    CHECKS.store(0, Ordering::Relaxed);
+    Diff::new(entry!(0x0089_f580, actor_p3::fn_0089f580(Ptr<Actor>)))
+        .family(&engine_typed::ai::AI)
+        .goes_by_address(GOES_BY_ADDRESS)
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .setup(|e, case| {
+            quiet(e, 0x0089_f580);
+            let [weapon, form, ..] = SPARE;
+            answer(e, GET_PROCESS, eax(PROCESS));
+            answer_slot(e, PROCESS, CURRENT_WEAPON, eax(weapon));
+            answer_slot(e, PROCESS, DRAWN, eax(case.word(0)));
+            answer(e, GET_FORM, eax(form));
+            e.register_double(CANNOT_WEAR, |_, _| {
+                CHECKS.fetch_add(1, Ordering::Relaxed);
+                eax(1)
+            });
+            vec![ACTOR]
+        })
+        .control_words(&[MAIN_THREAD])
+        .run()
+        .assert_same();
+    assert_eq!(CHECKS.load(Ordering::Relaxed), 3);
 }

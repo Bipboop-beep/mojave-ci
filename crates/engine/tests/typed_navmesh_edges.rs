@@ -558,6 +558,7 @@ impl Common for Diff {
     fn common(self) -> Diff {
         self.family(&NAVMESH_EDGES)
             .family(&PATHING)
+            .goes_by_address(&[0x00ec_6054])
             .family(&leaf::LEAVES)
             .family(&DISPATCH)
             // The pair map's walk and each pair's point, difference and squared length (pass 3), and
@@ -569,8 +570,6 @@ impl Common for Diff {
                 0x0043_9ef0,
                 0x0059_5c80,
                 0x0041_6870,
-                // The native square root takes `FSQRT` where the translation calls the runtime's.
-                0x00ec_6054,
                 // An array's 12-byte entry (pass 2's edges, every vertex point), read in place.
                 0x006a_1440,
                 // A vertex handle (pass 1) and a packed edge (pass 2), written in place: the

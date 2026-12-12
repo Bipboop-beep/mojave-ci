@@ -3306,8 +3306,6 @@ fn register_object_typed_render_passes() {
     .common()
     .family(&render::RENDER)
     .family(&pathing::PATHING)
-    // The pathing family's square root takes `FSQRT` where the translation calls the C runtime's `sqrt`.
-    .ignore_calls(&[0x00ec_6054])
     .family(&crt::CRT)
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(TWO_WAYS)])
     .translation_calls_plainly(&[
@@ -4271,9 +4269,7 @@ impl Geometry for Diff {
         self.family(&shader::SHADER)
             .family(&leaf::LEAVES)
             .family(&pathing::PATHING)
-            // The pathing family's square root takes `FSQRT` where the translation calls the C
-            // runtime's `sqrt`.
-            .ignore_calls(&[0x00ec_6054])
+            .goes_by_address(&[0x00ec_6054])
             // The held accumulator's getter (`00b4f5d0`) is a read of `011f95f0` (own state), done in place
             // through the packet (`packet::held_accumulator`).
             .ignore_calls(&[0x00b4_f5d0])

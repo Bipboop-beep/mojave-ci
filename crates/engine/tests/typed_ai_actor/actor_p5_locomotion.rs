@@ -436,7 +436,13 @@ impl OnWorld for Diff {
             .family(&GAME_UPDATE)
             .family(&SCENE)
             .ignore_calls(IN_PLACE)
-            .goes_by_address(&[0x0040_1030])
+            .goes_by_address(&[
+                0x0040_6d30,
+                0x0040_6d50,
+                0x0049_7280,
+                0x0049_c390,
+                0x0040_1030,
+            ])
             .stack_bytes(0x104)
             .inputs(&inputs)
             .max_cases(96)

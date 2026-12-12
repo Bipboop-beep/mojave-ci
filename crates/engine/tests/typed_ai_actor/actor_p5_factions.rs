@@ -64,6 +64,9 @@ impl Rng {
 fn stand_ins(e: &mut Engine) {
     e.map(0x011d_e000, 0x1000);
     e.register(SLOT_48, |_, _| ret(0));
+    e.register(0x0041_81e0, |e, a| ret(e.mem.u32(a[0] + 0x20)));
+    e.register(0x005d_43c0, |_, a| ret(a[0] + 0x44));
+    e.register(0x005d_8a70, |_, a| ret(a[0] + 0x2c));
     e.register(0x0042_e800, |e, a| ret(e.mem.u32(a[0] + 8)));
     e.register(0x0042_e760, |e, a| {
         let spare = e.mem.u32(a[0] + 0xc);
@@ -212,8 +215,14 @@ impl Common for Diff {
         inputs.extend_from_slice(extra);
         self.family(&AI)
             .family(&leaf::LEAVES)
-            .goes_by_address(&[0x0042_e800, 0x0042_e760, 0x0067_33e0, 0x0048_c1b0])
-            .ignore_calls(&[0x0041_81e0, 0x005d_43c0, 0x005d_8a70])
+            .goes_by_address(&[
+                0x0047_eb90,
+                0x0041_81e0,
+                0x0042_e800,
+                0x0042_e760,
+                0x0067_33e0,
+                0x0048_c1b0,
+            ])
             .control_words(&[OTHER_THREADS])
             .inputs(&inputs)
             .max_cases(64)

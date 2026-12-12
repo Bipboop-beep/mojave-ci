@@ -438,6 +438,11 @@ fn world(e: &mut Engine, seed: u32) -> World {
 /// scene walk's update, the stored word of the controller word's body, the dismemberment's removal,
 /// `operator delete` and the player's animations.
 const BY_ADDRESS: &[u32] = &[
+    0x0040_1000,
+    0x0040_1170,
+    0x0047_0470,
+    0x0049_7280,
+    0x00ec_43fb,
     0x0042_e8e0,
     0x0040_1030,
     0x0095_0a60,
@@ -492,11 +497,10 @@ impl OnWorld for Diff {
     }
 
     fn on_world_by_address(self, seeds: &'static [u32]) -> Diff {
-        let mut by_address = BY_ADDRESS.to_vec();
-        by_address.extend(LAST_STEP_MEMBERS);
-        by_address.extend([0x0093_1ed0, 0x008a_dcb0]);
         self.family(&leaf::LEAVES)
-            .goes_by_address(&by_address)
+            .goes_by_address(BY_ADDRESS)
+            .goes_by_address(&LAST_STEP_MEMBERS)
+            .goes_by_address(&[0x0093_1ed0, 0x008a_dcb0])
             .inputs(&[Input::Of(seeds)])
             .max_cases(seeds.len())
             .setup(|e, case| {

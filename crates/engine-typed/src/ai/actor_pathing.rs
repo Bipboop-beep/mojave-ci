@@ -444,24 +444,20 @@ pub fn clear_forced_move_mode(e: &mut Engine, this: Ptr) -> u32 {
 /// `Actor::StopMoving` (Xbox PDB): `009dd0a0` of the mover.
 pub fn stop_moving(e: &mut Engine, this: Ptr) -> u32 {
     let mover = mover_of(e, this);
-    engine_core::abi::RetVal::into_ret(typed_call!(
-        FAMILY,
-        0x009d_d0a0,
-        super::actor_mover::stop_moving(e, crate::word_as(mover))
-    ))
-    .u32()
+    typed_call!(FAMILY, 0x009d_d0a0, actor_mover::stop_moving(e, mover));
+    0
 }
 
 // Typed from 008b3ad0
 /// `Actor::ForceStopMoving` (Xbox PDB): `009dd0c0` of the mover.
 pub fn force_stop_moving(e: &mut Engine, this: Ptr) -> u32 {
     let mover = mover_of(e, this);
-    engine_core::abi::RetVal::into_ret(typed_call!(
+    typed_call!(
         FAMILY,
         0x009d_d0c0,
-        super::actor_mover::force_stop_moving(e, crate::word_as(mover))
-    ))
-    .u32()
+        actor_mover::force_stop_moving(e, mover)
+    );
+    0
 }
 
 // Typed from 008b3af0
@@ -574,30 +570,24 @@ pub fn stop_movement_next_update(e: &mut Engine, this: Ptr) -> u8 {
 /// `009de3a0` of the mover.
 pub fn set_detection_door(e: &mut Engine, this: Ptr, argument: u32) -> u32 {
     let mover = mover_of(e, this);
-    engine_core::abi::RetVal::into_ret(typed_call!(
+    typed_call!(
         FAMILY,
         0x009d_e3a0,
-        super::actor_mover::set_detection_door(e, crate::word_as(mover), crate::word_as(argument))
-    ))
-    .u32()
+        actor_mover::set_detection_door(e, mover, Ptr::new(argument))
+    );
+    0
 }
 
 // Typed from 008b3cd0
 /// `Actor::SetLookAtTarget` (Xbox PDB): `009de160` of the mover with the point's three floats.
 pub fn set_look_at_target(e: &mut Engine, this: Ptr, x: f32, y: f32, z: f32) -> u32 {
     let mover = mover_of(e, this);
-    engine_core::abi::RetVal::into_ret(typed_call!(
+    typed_call!(
         FAMILY,
         0x009d_e160,
-        super::actor_mover::set_look_at_target(
-            e,
-            crate::word_as(mover),
-            crate::word_as(x),
-            crate::word_as(y),
-            crate::word_as(z)
-        )
-    ))
-    .u32()
+        actor_mover::set_look_at_target(e, mover, x, y, z)
+    );
+    0
 }
 
 // Typed from 008b3d10
@@ -610,12 +600,12 @@ pub fn face_target_point(e: &mut Engine, this: Ptr) -> u8 {
 /// `Actor::ClearLookAtTarget` (Xbox PDB): `009de230` of the mover.
 pub fn clear_look_at_target(e: &mut Engine, this: Ptr) -> u32 {
     let mover = mover_of(e, this);
-    engine_core::abi::RetVal::into_ret(typed_call!(
+    typed_call!(
         FAMILY,
         0x009d_e230,
-        super::actor_mover::clear_look_at_target(e, crate::word_as(mover))
-    ))
-    .u32()
+        actor_mover::clear_look_at_target(e, mover)
+    );
+    0
 }
 
 // Typed from 008b3d50

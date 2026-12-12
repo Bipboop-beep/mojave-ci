@@ -8,7 +8,7 @@
 #![allow(clippy::neg_cmp_op_on_partial_ord)]
 
 use super::FAMILY;
-use crate::native::{float_precision, round_to_24_bits, to_float, Real};
+use crate::native::{directed_rounding, float_precision, round_to_24_bits, to_float, Real};
 use crate::{archives, crt, pathing};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
@@ -2290,11 +2290,6 @@ fn prepare_effect(e: &mut Engine, this: Ptr) {
         set_field(e, this, EFFECT_PARAMETERS + word, value);
     }
     com(e, this, EFFECT, 0xc, &[base + EFFECT_PARAMETERS]);
-}
-
-fn directed_rounding() -> bool {
-    const ROUNDING_CONTROL: u16 = 0x0c00;
-    engine_core::x87::control_word() & ROUNDING_CONTROL != 0
 }
 
 /// A product at the thread's precision (rounded to 24 bits on main).

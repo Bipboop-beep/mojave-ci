@@ -243,6 +243,14 @@ const AI_BY_ADDRESS: &[u32] = &[
 /// The other families' `typed_call!`s these tests leave by address (their stand-ins above, or the
 /// translations).
 const BY_ADDRESS: &[u32] = &[
+    0x0049_74a0,
+    0x0049_94f0,
+    0x0040_1000,
+    0x0040_1170,
+    0x0056_7400,
+    0x0070_2360,
+    0x008c_17c0,
+    0x008c_1940,
     0x0040_3df0,
     0x0042_ce10,
     0x004c_8f30,

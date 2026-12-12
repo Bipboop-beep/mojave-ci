@@ -557,7 +557,7 @@ fn updates_morph_parameters_only_with_terrain_enabled_and_a_root() {
     .family(&leaf::LEAVES)
     .family(&scene::SCENE)
     .family(&game_update::GAME_UPDATE)
-    .ignore_calls(&[0x00ec_6054])
+    .goes_by_address(&[0x00ec_6054])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         let w = World::new(e);
@@ -632,7 +632,8 @@ fn manager_update_gates_calls_switches_active_managers_and_keeps_unowned_trees()
     .family(&leaf::LEAVES)
     .family(&dispatch::DISPATCH)
     .family(&forms::FORMS)
-    .ignore_calls(&[0x0046_0140, 0x0046_4df0, 0x00ec_6054])
+    .ignore_calls(&[0x0046_0140, 0x0046_4df0])
+    .goes_by_address(&[0x00ec_6054])
     .family(&game_update::GAME_UPDATE)
     .family(&pathing::PATHING)
     .family(&scene::SCENE)

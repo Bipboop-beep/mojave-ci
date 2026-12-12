@@ -70,7 +70,8 @@ const COMBAT_BYTE: u32 = 3;
 const CELL: u32 = 5;
 const WALKING: u32 = 6;
 const EYE: u32 = 7;
-const LOADED: u32 = 8;
+const CELL_STATE: u32 = 0x26;
+const ATTACHED: u8 = 5;
 const WORLD: u32 = 10;
 const COUNTED: u32 = 11;
 const ENTRIES: u32 = 12;
@@ -80,10 +81,8 @@ const GROUP: u32 = 15;
 const SQUARED: u32 = 16;
 const Z_ANGLE: u32 = 17;
 const DIFFERENCE: u32 = 18;
-/// The distance (`005723b0`) and the scale (`00567400`): an `ST0` each, which the exe compares or
-/// keeps as a double (two words).
+/// The distance in ST0, compared as a double.
 const DISTANCE: u32 = 0x40;
-const SCALE: u32 = 0x42;
 /// The picks' hits and blocked bytes: the point's at +0, the rays' at +1 to +3.
 const HITS: u32 = 0x20;
 const BLOCKED: u32 = 0x28;
@@ -232,6 +231,7 @@ fn actor_p2_sight_restore_and_lookups() {
         actor_p2_sight::restore_actor_value(Ptr<_>, u32, f32)
     ))
     .family(&AI)
+    .goes_by_address(&[0x0040_6d70])
     .inputs(&[
         Input::Of(&[TWO, MINUS_TWO, 0, QUIET_NAN]),
         Input::Of(&[MINUS_ONE, ONE, QUIET_NAN]),
@@ -430,10 +430,8 @@ const SEEN: Look = Look {
 /// it whose float would be at it), the cone failing and passing to the override, no cell or not
 /// loaded, one clear ray, three rays (the player; aims, the height, entries, the distance scale,
 /// the third clear), three rays (the +0x128 target; the origin's object, a block counted without
-/// entries, none clear), no result code, and a NaN distance. The scale is a double with bits
-/// below a float, and the target 15 high, so the height's product is one float off when the scale
-/// is rounded first; that product's three low bits are clear, so the shares' products need no
-/// rounding at either precision. Two more rays go to targets whose bounds' z subtract inexactly:
+/// entries, none clear), no result code, and a NaN distance.
+/// Two more rays go to targets whose bounds' z subtract inexactly:
 /// from 10 to 0.2 the height is one float off when the difference is not rounded at the thread's
 /// precision, from 20 to 0.1 when the share's product is not.
 const LOOKS: [Look; 18] = [
@@ -555,13 +553,14 @@ const POINTS: [Look; 8] = [
     },
 ];
 
-/// The `typed_call!`s the sight reaches, by address: no family is named.
+/// The sight calculations run the real scale and reach other families by address.
 const SIGHT_BY_ADDRESS: &[u32] = &[
+    0x007a_f430,
+    0x0040_1170,
     0x0040_3e20,
     0x0041_81e0,
     0x0043_6aa0,
     0x0043_9ef0,
-    0x0045_11e0,
     0x0045_43c0,
     0x0045_7990,
     0x0045_bb80,
@@ -594,7 +593,7 @@ fn sight_stand_ins(e: &mut Engine) {
     }
     answers!(
         0x0049_3bb0 => COMBAT_BYTE, 0x008d_6f30 => CELL,
-        0x0049_97b0 => WALKING, 0x008b_e940 => EYE, 0x0045_11e0 => LOADED,
+        0x0049_97b0 => WALKING, 0x008b_e940 => EYE,
         0x0045_43c0 => WORLD, 0x0062_86d0 => COUNTED, 0x006e_7620 => ENTRIES,
         0x0045_7990 => LENGTH, 0x0056_f930 => REFERENCE, 0x004a_3a20 => GROUP,
         0x004a_7290 => SQUARED, 0x004b_13c0 => Z_ANGLE, 0x004b_15e0 => DIFFERENCE,
@@ -607,7 +606,6 @@ fn sight_stand_ins(e: &mut Engine) {
         0x006d_3b00 => NOTHING,
     );
     e.register(0x0057_23b0, double::<DISTANCE>);
-    e.register(0x0056_7400, double::<SCALE>);
     e.register(0x0045_8420, per_ray::<HITS>);
     e.register(0x0063_2ce0, per_ray::<BLOCKED>);
     // What the callers read back: the setting's value, the reference's and an object's position,
@@ -702,8 +700,15 @@ fn sight_world(e: &mut Engine, look: &Look) -> (u32, u32, u32) {
     e.mem.set_u64(ANSWERS + 4 * DISTANCE, look.distance);
     set_answer(e, CELL, look.cell);
     set_answer(e, EYE, 0x4280_0000);
-    set_answer(e, LOADED, look.loaded);
-    e.mem.set_u64(ANSWERS + 4 * SCALE, 0x4000_0000_90bf_2795);
+    if look.cell != 0 {
+        if !e.mem.is_mapped(look.cell) {
+            e.map(look.cell, 0x1000);
+        }
+        let state = if look.loaded != 0 { ATTACHED } else { 0 };
+        e.mem.set_u8(look.cell + CELL_STATE, state);
+    }
+    // GetScale reloads the stored single at 0056745a, even after an NPC multiplier.
+    e.mem.set_f32(target + 0x3c, f32::from_bits(0x4000_0005));
     set_answer(e, LENGTH, 0x4100_0000);
     set_answer(
         e,
@@ -741,6 +746,7 @@ fn actor_p2_sight_line_of_sight_and_point() {
         0x0088_b880,
         actor_p2_sight::line_of_sight(Ptr<_>, bool, Ptr<_>, u8, Ptr<_>, u8) -> bool
     ))
+    .family(&engine_typed::cell_refs::CELL_REFS)
     .goes_by_address(SIGHT_BY_ADDRESS)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
@@ -765,6 +771,7 @@ fn actor_p2_sight_line_of_sight_and_point() {
         0x0088_c240,
         actor_p2_sight::point_in_sight(Ptr<_>, Ptr<_>, u8, bool) -> bool
     ))
+    .family(&engine_typed::cell_refs::CELL_REFS)
     .goes_by_address(SIGHT_BY_ADDRESS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_cases(POINTS.len())

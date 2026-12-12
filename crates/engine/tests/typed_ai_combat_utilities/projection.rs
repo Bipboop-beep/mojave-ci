@@ -129,7 +129,6 @@ const EXPLOSION_DAMAGE: u32 = 0x006a_78f0;
 const POINT2_DOT: u32 = 0x006b_99e0;
 const CONTROLLER_WEAPON: u32 = 0x0070_31c0;
 const MATH_755660: u32 = 0x0075_5660;
-const ACTOR_GET_SNEAK_HEIGHT: u32 = 0x0088_54d0;
 const PLAYER_GET_BIPED: u32 = 0x0095_0b00;
 const PROJECTILE_GRAVITY: u32 = 0x0096_6980;
 const CONTROLLER_GET_TARGET_SEGMENT_IN_VIEW: u32 = 0x0098_1920;
@@ -179,7 +178,6 @@ const VT_PROC_CHAR_CTRL: u32 = 0xf020_0030;
 /// Scratch slots for test state in guest memory (`0x0300_0000`).
 const STATE: u32 = 0x0300_0000;
 const SLOT_SNEAKING: u32 = STATE;
-const SLOT_SNEAK_HEIGHT: u32 = STATE + 4;
 const SLOT_SCALE: u32 = STATE + 8;
 const SLOT_WEAPON_RANGED: u32 = STATE + 0xc;
 const SLOT_WEAPON_TYPE: u32 = STATE + 0x10;
@@ -244,6 +242,7 @@ fn set_setting_u32(e: &mut Engine, setting: u32, value: u32) {
 }
 
 fn base_world(e: &mut Engine) {
+    super::set_sneak_factor(e);
     e.map(STATE, 0x1000);
     for page in [
         0x0101_1000u32,
@@ -285,14 +284,10 @@ fn base_world(e: &mut Engine) {
     e.mem.set_u32(PLAYER_CHARACTER, 0);
 
     e.mem.set_u32(SLOT_SCALE, 1.0f32.to_bits());
-    e.mem.set_u32(SLOT_SNEAK_HEIGHT, 60.0f32.to_bits());
 
     e.register(SETTING_VALUE, |_, a| ret_u(a[0] + 4));
     e.register(SETTING_INT_VALUE, |_, a| ret_u(a[0] + 4));
     e.register(ACTOR_FLAG_4997B0, |e, _| ret_u(e.mem.u32(SLOT_SNEAKING)));
-    e.register(ACTOR_GET_SNEAK_HEIGHT, |e, _| {
-        ret_f(f32::from_bits(e.mem.u32(SLOT_SNEAK_HEIGHT)))
-    });
     e.register(REFR_GET_SCALE, |e, _| {
         ret_f(f32::from_bits(e.mem.u32(SLOT_SCALE)))
     });
@@ -543,7 +538,6 @@ fn attacker_firing_z_offset() {
         let kind = c.word(0);
         let is_actor = kind != 0;
         e.mem.set_u32(SLOT_SNEAKING, u32::from(kind == 2));
-        e.mem.set_u32(SLOT_SNEAK_HEIGHT, c.word(2));
         let top_z = c.word(2);
         let bot_z = if kind == 0 { 0xb400_0000 } else { 0 }; // -2^-23
         let actor = new_ref(e, is_actor, [0.0, 0.0, 0.0], top_z, bot_z);
@@ -765,7 +759,6 @@ fn target_firing_z_offset() {
         let case = c.word(0);
         let is_actor = case != 0;
         e.mem.set_u32(SLOT_SNEAKING, u32::from(case == 2));
-        e.mem.set_u32(SLOT_SNEAK_HEIGHT, c.word(3));
         // Keep actor `scale = 1.0` and vary `top_z` so `actor_p2::scaled_bounds_height` (`008853a0`
         // plain `f64`) returns `top_z` identically while `009a8460` still tests `ROUNDING_BY_THREAD`.
         e.mem

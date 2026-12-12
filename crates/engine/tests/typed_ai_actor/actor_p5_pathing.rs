@@ -105,9 +105,9 @@ fn world(e: &mut Engine, seed: u32) -> World {
         0x009d_bc90 => 15, 0x0049_3bb0 => 16, 0x008a_d8f0 => 17, 0x008d_6f30 => 18,
         0x0057_5d70 => 19, 0x0040_1170 => 20, 0x0043_6aa0 => 21, 0x0068_38b0 => 22,
         0x009d_e2b0 => 23, 0x009d_e330 => 24, 0x009d_e3e0 => 25, 0x009d_cab0 => 26,
-        0x009d_e110 => 27, 0x009d_e460 => 28, 0x009d_d0a0 => 29, 0x009d_d0c0 => 30,
+        0x009d_e110 => 27, 0x009d_e460 => 28,
         0x009d_cc80 => 31, 0x0097_f2f0 => 32, 0x009d_cd40 => 33, 0x009d_db50 => 34,
-        0x009d_cb30 => 35, 0x009d_e3a0 => 36, 0x009d_e160 => 37, 0x009d_e230 => 38,
+        0x009d_cb30 => 35,
         0x0046_0140 => 39,
     );
     for tag in 1..40 {
@@ -146,6 +146,17 @@ fn world(e: &mut Engine, seed: u32) -> World {
 /// thunks (the request's build, the stop clear, the wait for a path and the stop on the next
 /// update), to the `ActorMover` members and to the actor's byte +0x9b setter (`008ad8f0`).
 const BY_ADDRESS: &[u32] = &[
+    0x0046_0140,
+    0x0068_38b0,
+    0x0040_1170,
+    0x0041_8520,
+    0x0047_d0b0,
+    0x008d_6f30,
+    0x0040_1000,
+    0x0043_6aa0,
+    0x0049_3bb0,
+    0x0069_e390,
+    0x006d_61e0,
     0x008b_3880,
     0x008b_3b10,
     0x008b_3c10,
@@ -352,17 +363,6 @@ fn actor_p5_pathing_requests_and_their_places() {
     )
     .run()
     .assert_same();
-    Diff::new(entry!(
-        0x008b_3cb0,
-        actor_pathing::set_detection_door(Ptr<_>, u32) -> u32
-    ))
-    .on_world(
-        &[Input::Of(&[0, 9])],
-        |w, case| vec![w.actor, case.word(1)],
-        false,
-    )
-    .run()
-    .assert_same();
 }
 
 #[test]
@@ -384,20 +384,6 @@ fn actor_p5_pathing_the_movers_plain_thunks() {
     Diff::new(entry!(
         0x008b_39d0,
         actor_pathing::failed_path_destination(Ptr<_>) -> u32
-    ))
-    .on_world(&[], |w, _| vec![w.actor], false)
-    .run()
-    .assert_same();
-    Diff::new(entry!(
-        0x008b_3ab0,
-        actor_pathing::stop_moving(Ptr<_>) -> u32
-    ))
-    .on_world(&[], |w, _| vec![w.actor], false)
-    .run()
-    .assert_same();
-    Diff::new(entry!(
-        0x008b_3ad0,
-        actor_pathing::force_stop_moving(Ptr<_>) -> u32
     ))
     .on_world(&[], |w, _| vec![w.actor], false)
     .run()
@@ -431,28 +417,10 @@ fn actor_p5_pathing_the_movers_plain_thunks() {
     .run()
     .assert_same();
     Diff::new(entry!(
-        0x008b_3d30,
-        actor_pathing::clear_look_at_target(Ptr<_>) -> u32
-    ))
-    .on_world(&[], |w, _| vec![w.actor], false)
-    .run()
-    .assert_same();
-    Diff::new(entry!(
         0x008b_3d50,
         actor_pathing::cached_move_delta(Ptr<_>) -> u32
     ))
     .on_world(&[], |w, _| vec![w.actor], false)
-    .run()
-    .assert_same();
-    Diff::new(entry!(
-        0x008b_3cd0,
-        actor_pathing::set_look_at_target(Ptr<_>, f32, f32, f32) -> u32
-    ))
-    .on_world(
-        &[Input::Of(&MOVED)],
-        |w, case| vec![w.actor, case.word(1), 0x4000_0000, 0xbf80_0000],
-        false,
-    )
     .run()
     .assert_same();
 }

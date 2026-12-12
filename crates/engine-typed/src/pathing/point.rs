@@ -6,9 +6,9 @@
 //! way); the squared lengths, sums of products, run in [`Real`] at the thread's precision.
 
 use super::layout::Point2;
-use super::{float, get, FAMILY};
+use super::{float, FAMILY};
 use crate::culling::layout::NiPoint3;
-use crate::native::{float_precision, Real};
+use crate::native::{directed_rounding, float_precision, Real};
 use engine_core::ptr::{Field, Ptr};
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine};
@@ -88,38 +88,45 @@ pub fn add_to(e: &mut Engine, this: Ptr<NiPoint3>, other: Ptr<NiPoint3>) -> Ptr<
     this
 }
 
-/// `x*x + y*y` in `R`.
 #[inline(always)]
-fn squares_xy<R: Real, S>(e: &Engine, p: Ptr<S>, x: Field<S, f32>, y: Field<S, f32>) -> R {
-    let (x, y): (R, R) = (get(e, p, x), get(e, p, y));
-    x * x + y * y
+fn squares<R: Real, const N: usize>(x: f32, rest: [f32; N]) -> f32 {
+    let x = R::load(x.to_bits());
+    let sum = rest.into_iter().fold(x * x, |sum, component| {
+        let v = R::load(component.to_bits());
+        sum + v * v
+    });
+    f32::from_bits(sum.store())
 }
 
-/// `(x*x + y*y) + z*z` in `R`.
 #[inline(always)]
-fn squares_xyz<R: Real>(e: &Engine, p: Ptr<NiPoint3>) -> R {
-    let z: R = get(e, p, NiPoint3::z);
-    squares_xy::<R, _>(e, p, NiPoint3::x, NiPoint3::y) + z * z
+fn squared<const N: usize>(x: f32, rest: [f32; N]) -> f32 {
+    // At 004579af and 004579bd FADDP selects the NaN payload passed to sqrt.
+    if directed_rounding() || !x.is_finite() || rest.iter().any(|v| !v.is_finite()) {
+        use engine_core::x87::{x87_add, x87_load32, x87_m32, x87_mul, x87_store32};
+        let square = |v: f32| x87_mul(x87_load32(v.to_bits()), x87_m32(v.to_bits()));
+        let sum = rest
+            .into_iter()
+            .fold(square(x), |sum, v| x87_add(sum, square(v)));
+        return f32::from_bits(x87_store32(sum));
+    }
+    if float_precision() {
+        squares::<f32, N>(x, rest)
+    } else {
+        squares::<f64, N>(x, rest)
+    }
 }
 
-/// [`squares_xy`] at the running thread's precision, stored to a float.
 #[inline(always)]
 pub(crate) fn squared_xy<S>(e: &Engine, p: Ptr<S>, x: Field<S, f32>, y: Field<S, f32>) -> f32 {
-    if float_precision() {
-        squares_xy::<f32, S>(e, p, x, y)
-    } else {
-        float(squares_xy::<f64, S>(e, p, x, y))
-    }
+    squared(e.get(p, x), [e.get(p, y)])
 }
 
-/// [`squares_xyz`] at the running thread's precision, stored to a float.
 #[inline(always)]
 pub(crate) fn squared_xyz(e: &Engine, p: Ptr<NiPoint3>) -> f32 {
-    if float_precision() {
-        squares_xyz::<f32>(e, p)
-    } else {
-        float(squares_xyz::<f64>(e, p))
-    }
+    squared(
+        e.get(p, NiPoint3::x),
+        [e.get(p, NiPoint3::y), e.get(p, NiPoint3::z)],
+    )
 }
 
 // Typed from 00595c80

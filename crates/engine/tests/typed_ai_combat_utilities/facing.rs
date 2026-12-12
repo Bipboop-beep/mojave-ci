@@ -48,7 +48,6 @@ const EMPTY_SETTING_VALUE: u32 = 0x0120_2800;
 
 /// Exe callees reached by `e.call` or `e.vcall` (plus cross-chunk stubs while unpopulated).
 const REFR_GET_DISTANCE_FROM_REFERENCE: u32 = 0x0057_23b0;
-const ACTOR_GET_FORWARD_LENGTH: u32 = 0x008b_e420;
 const PROCESS_ANGLE_8E26A0: u32 = 0x008e_26a0;
 const WEAPON_VALUE_6447F0: u32 = 0x0064_47f0;
 const CALC_WEAPON_REACH: u32 = 0x0064_63e0;
@@ -58,14 +57,12 @@ const GET_UNCLAMPED_Z_ANGLE_FROM_VECTOR: u32 = 0x004b_1550;
 const CLAMP_ANGLE: u32 = 0x004b_1480;
 const REFR_ANGLE_430830: u32 = 0x0043_0830;
 const ANGLE_DIFFERENCE: u32 = 0x004b_15e0;
-const MOBILE_GET_ACTUAL_HEADING: u32 = 0x0093_6da0;
 const PLAYER_963730: u32 = 0x0096_3730;
 const PLAYER_965620: u32 = 0x0096_5620;
 
 /// Extra non-native callees reached inside `009a88e0` / `009a9a20` during cross-chunk tests.
 const POINT_UNITIZE_GET_LENGTH: u32 = 0x0045_7910;
 const ASIN: u32 = 0x004b_54c0;
-const ACTOR_GET_SNEAK_HEIGHT: u32 = 0x0088_54d0;
 const ACTOR_FLAG_579670: u32 = 0x0057_9670;
 const CONTAINS_ACTION: u32 = 0x0098_1940;
 const GET_Z_ANGLE_FROM_VECTOR: u32 = 0x004b_13c0;
@@ -120,6 +117,7 @@ fn put_point(e: &mut Engine, addr: u32, p: [f32; 3]) {
 }
 
 fn setup_world(e: &mut Engine) {
+    super::set_sneak_factor(e);
     e.map(STATE, 0x1000);
     for page in [
         0x0101_1000,
@@ -223,9 +221,6 @@ fn setup_world(e: &mut Engine) {
     e.register(REFR_GET_DISTANCE_FROM_REFERENCE, |e, _| {
         ret_f(e.mem.f32(DISTANCE_SLOT))
     });
-    e.register(ACTOR_GET_FORWARD_LENGTH, |e, a| {
-        ret_f(e.mem.f32(a[0] + 0x98))
-    });
     e.register(PROCESS_ANGLE_8E26A0, |e, _| {
         ret_f(e.mem.f32(PROCESS_ANGLE_SLOT))
     });
@@ -269,9 +264,6 @@ fn setup_world(e: &mut Engine) {
         }
         ret_f(diff)
     });
-    e.register(MOBILE_GET_ACTUAL_HEADING, |e, _| {
-        ret_f(e.mem.f32(HEADING_SLOT))
-    });
     e.register(PLAYER_963730, |e, _| ret(e.mem.u32(PLAYER_963730_SLOT)));
     e.register(PLAYER_965620, |e, a| {
         let angle = e.mem.f32(PLAYER_PROJ_ANGLE_SLOT);
@@ -299,7 +291,6 @@ fn setup_world(e: &mut Engine) {
     e.register(ASIN, |_, a| {
         ret_f(f32::from_bits(a[0]).clamp(-1.0, 1.0).asin())
     });
-    e.register(ACTOR_GET_SNEAK_HEIGHT, |_, _| ret_f(96.0));
     e.register(ACTOR_FLAG_579670, |_, _| ret(0));
     e.register(CONTAINS_ACTION, |e, a| {
         ret(u32::from(e.mem.u32(ACTION_FLAG_SLOT) == a[1]))
@@ -360,7 +351,7 @@ fn alloc_ref(e: &mut Engine, spec: RefSpec) -> u32 {
     e.mem.set_u32(vt + 0x380, VT_UNARMED_REACH);
     e.mem.set_u32(vt + 0x428, VT_GET_PROCESS);
 
-    let r = e.mem.alloc(0x160);
+    let r = e.mem.alloc(0x1b0 + 1);
     e.mem.set_u32(r, vt);
     e.mem.set_u32(r + 0x20, 0); // base_form = 0 for TESObjectREFR::GetScale
     e.mem.set_f32(r + 0x24, 0.0); // looking
@@ -371,7 +362,7 @@ fn alloc_ref(e: &mut Engine, spec: RefSpec) -> u32 {
     put_point(e, r + 0x80, [0.0, spec.bound_y, spec.bot_z]);
     e.mem.set_f32(r + 0x90, 96.0); // unarmed reach
     e.mem.set_u32(r + 0x94, 0); // process
-    e.mem.set_f32(r + 0x98, spec.forward_len);
+    super::actor_dimension(e, r, 0x0c, spec.forward_len);
     r
 }
 

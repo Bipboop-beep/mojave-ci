@@ -38,21 +38,21 @@ const NOT_FOUND: u32 = u32::MAX;
 const NO_BEST: i32 = -100_000;
 const NO_LOWEST: i32 = 100_000;
 
-/// The base form's faction list head: the base form (`004181e0`, +0x20), `005d8a70` (+0x2c) of its
-/// +0x30, both in place.
-fn faction_list_head(e: &Engine, actor: u32) -> u32 {
-    let form = e.mem.u32(actor.wrapping_add(0x20));
-    form.wrapping_add(0x30).wrapping_add(0x2c)
-}
+const FACTIONS: u32 = 0x30;
 
-/// The reference's extra data list (`005d43c0`, +0x44, in place).
-fn extra_list(actor: u32) -> u32 {
-    actor.wrapping_add(0x44)
+fn faction_list_head(e: &mut Engine, actor: u32) -> u32 {
+    let form = typed_call!(
+        extra_data::FAMILY,
+        0x0041_81e0,
+        extra_data::access::save_form(e, actor)
+    );
+    e.call(0x005d_8a70, &args![form.wrapping_add(FACTIONS)])
+        .u32()
 }
 
 /// The faction changes of the reference's extra data list (`0042e800`), or 0.
 fn faction_changes(e: &mut Engine, actor: u32) -> u32 {
-    let list = extra_list(actor);
+    let list = e.call(0x005d_43c0, &args![actor]).u32();
     typed_call!(
         extra_data::FAMILY,
         0x0042_e800,
@@ -329,7 +329,7 @@ fn changes_made(e: &mut Engine, this: Ptr, changes: u32) -> u32 {
     if changes != 0 {
         return changes;
     }
-    let list = extra_list(this.addr());
+    let list = e.call(0x005d_43c0, &args![this]).u32();
     typed_call!(
         extra_data::FAMILY,
         0x0042_e760,

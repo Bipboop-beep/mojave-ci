@@ -129,8 +129,6 @@ const MODIFIERS_REVERT: u32 = 0x0093_7d50;
 /// data list (`005d43c0`).
 const LIST_APPEND: u32 = 0x005a_e3d0;
 const EXTRA_LIST: u32 = 0x005d_43c0;
-/// The base form's form type (`00401170`).
-
 /// The actor's mover's slot `slot` with the buffer.
 fn mover_call(e: &mut Engine, this: Ptr, slot: u32, buffer: u32) {
     let mover = word(e, this, MOVER);

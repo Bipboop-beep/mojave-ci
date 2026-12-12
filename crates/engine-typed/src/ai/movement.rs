@@ -26,6 +26,7 @@
 use super::{actor_ammo, actor_frame, actor_mover, actor_packages, mobile_object, FAMILY};
 use crate::{dispatch, extra_data, forms, slot_target};
 use engine_core::ptr::Ptr;
+use engine_core::typed::leaf;
 use engine_core::x87::{x87_add, x87_m32, x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
@@ -76,12 +77,15 @@ pub fn set_location(e: &mut Engine, this: Ptr, location: u32) {
         e.call(0x0087_cee0, &args![controller]);
         e.call(0x00c6_e030, &args![controller]);
     }
-    let loaded = e.mem.u32(this.addr().wrapping_add(LOADED_DATA));
-    if loaded != 0 {
-        let node = e.mem.u32(loaded.wrapping_add(0x14));
-        if node != 0 {
-            e.call(0x0044_0460, &args![node, location]);
-        }
+    let data = this.addr().wrapping_add(LOADED_DATA);
+    let node = |e: &mut Engine| {
+        const NODE: u32 = 0x14;
+        let slot = e.mem.u32(data).wrapping_add(NODE);
+        typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot))
+    };
+    if e.mem.u32(data) != 0 && node(e) != 0 {
+        let target = node(e);
+        e.call(0x0044_0460, &args![target, location]);
     }
 }
 
@@ -576,8 +580,12 @@ const WAITING_FOR_PATH: u32 = 0x74;
 
 /// Whether the mover's path is there and `009dc530` accepts it.
 fn path_accepted(e: &mut Engine, mover: u32) -> bool {
-    let path = e.mem.u32(mover.wrapping_add(MOVER_PATH));
-    path != 0 && typed_call!(FAMILY, 0x009d_c530, actor_mover::path_is_usable(e, path))
+    let slot = mover.wrapping_add(MOVER_PATH);
+    if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot)) == 0 {
+        return false;
+    }
+    let path = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
+    typed_call!(FAMILY, 0x009d_c530, actor_mover::path_is_usable(e, path))
 }
 
 // Typed from 009dcd40
@@ -818,19 +826,18 @@ pub fn force_next_update(e: &mut Engine, this: Ptr) -> u8 {
 }
 
 // Typed from 008b8e90
-/// `Actor::IsInFaction` (Xbox PDB): with no faction changes in the reference's extra data (+0x44,
-/// `005d43c0` in place; `0042e800`, the extra data family's), whether the base form's faction list
-/// (the base form at +0x20, `004181e0` in place; its list at +0x30) holds `faction` (`0047ebf0`);
-/// with changes, whether the base form holds it and the changes do not expel the actor
-/// (`00437080`), else whether the changes hold it (`00437010`).
 pub fn is_in_faction(e: &mut Engine, this: Ptr, faction: u32) -> bool {
-    let list = this.addr().wrapping_add(0x44);
+    let list = e.call(0x005d_43c0, &args![this]).u32();
     let changes = typed_call!(
         extra_data::FAMILY,
         0x0042_e800,
         extra_data::more_setters::faction_changes(e, list)
     );
-    let base = e.mem.u32(this.addr().wrapping_add(0x20));
+    let base = typed_call!(
+        extra_data::FAMILY,
+        0x0041_81e0,
+        extra_data::access::save_form(e, this.addr())
+    );
     let in_base = e
         .call(0x0047_ebf0, &args![base.wrapping_add(0x30), faction])
         .bool();

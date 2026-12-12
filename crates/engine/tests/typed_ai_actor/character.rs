@@ -87,6 +87,11 @@ const TYPE_CLOTHING: u32 = 0x0118_6fcc;
 /// `Actor`'s reach the package flags, the data handler's clearing test, the sound handle and its
 /// end).
 const BY_ADDRESS: &[u32] = &[
+    0x0040_1030,
+    0x0040_1000,
+    0x0045_6610,
+    0x0064_cc90,
+    0x00ec_43fb,
     0x0040_77c0,
     0x0041_8520,
     0x0040_3e20,
@@ -117,16 +122,6 @@ const BY_ADDRESS: &[u32] = &[
     0x0042_26e0,
     0x0048_3710,
     0x0041_a250,
-    0x0087_d4a0,
-    0x008a_9020,
-    0x008a_9380,
-    0x008a_9940,
-    0x008a_a210,
-    0x008a_a4c0,
-    0x008a_af40,
-    0x008a_bc40,
-    0x008a_bfe0,
-    0x008a_c1e0,
     0x008d_3f70,
     0x008d_3f80,
     0x008d_3f90,
@@ -593,7 +588,10 @@ trait InWorld {
 
 impl InWorld for Diff {
     fn in_world(self) -> Diff {
-        self.apart().family(&AI)
+        self.family(&leaf::LEAVES)
+            .family(&AI_QUERIES)
+            .family(&AI)
+            .goes_by_address(BY_ADDRESS)
     }
 
     fn packages(self) -> Diff {
@@ -604,6 +602,7 @@ impl InWorld for Diff {
         self.family(&leaf::LEAVES)
             .family(&AI_QUERIES)
             .goes_by_address(BY_ADDRESS)
+            .goes_by_address(ACTOR_PARTS)
     }
 }
 

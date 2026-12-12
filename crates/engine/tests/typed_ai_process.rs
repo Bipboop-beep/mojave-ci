@@ -417,6 +417,14 @@ fn block(k: usize) -> u32 {
     CONTROL + 0x40 * k as u32
 }
 
+/// Real callees keep a row so their removal from the script does not renumber later seeds.
+fn scripted_calls() -> impl Iterator<Item = (u32, u32, Kind)> {
+    DOUBLES
+        .iter()
+        .enumerate()
+        .filter_map(|(k, &(addr, _, kind))| (kind != Kind::Typed).then(|| (addr, block(k), kind)))
+}
+
 /// The index of the double at `addr`: the first list's, then the second's.
 fn double(addr: u32) -> usize {
     match DOUBLES.iter().position(|(a, _, _)| *a == addr) {
@@ -449,9 +457,6 @@ fn first_word(e: &Engine, addr: u32) -> u32 {
 /// Registers the double at `addr` (block `block`) doing what `kind` says; a typed function's is not
 /// registered.
 fn register(e: &mut Engine, addr: u32, block: u32, kind: Kind) {
-    if matches!(kind, Kind::Typed) {
-        return;
-    }
     e.register_double(addr, move |e, a| {
         let n = e.mem.u32(block);
         e.mem.set_u32(block, n + 1);
@@ -530,13 +535,15 @@ impl World {
         // A process block of exactly 0xffff bytes (14 more without an id, 18 with one) and one past.
         let extra = w.pick(&[0, 0, 0, 0, 4, 0xffed, 0xfff1, 0xfff2, 0x1_0000]);
         e.mem.set_u32(EXTRA, extra);
-        for (k, (addr, answers, kind)) in DOUBLES.iter().enumerate() {
+        for (k, (_, answers, _)) in DOUBLES.iter().enumerate() {
             let block = block(k);
             for i in 0..8 {
                 let answer = w.pick(answers);
                 e.mem.set_u32(block + 4 + 4 * i, answer);
             }
-            register(e, *addr, block, *kind);
+        }
+        for (addr, block, kind) in scripted_calls() {
+            register(e, addr, block, kind);
         }
         // The imports `InterlockedIncrement` and `InterlockedDecrement`, which the counts reach.
         e.register(0x00fd_f1c0, |e, a| {
@@ -757,13 +764,20 @@ impl World {
             plain => plain,
         };
         e.mem.set_u32(EXTRA_2, extra);
-        for (k, (addr, answers, kind)) in DOUBLES_2.iter().enumerate() {
+        for (k, (_, answers, _)) in DOUBLES_2.iter().enumerate() {
             let block = block(DOUBLES.len() + k);
             for i in 0..8 {
                 let answer = self.pick2(answers);
                 e.mem.set_u32(block + 4 + 4 * i, self.resolve(answer));
             }
-            register(e, *addr, block, *kind);
+        }
+        for (k, &(addr, _, kind)) in DOUBLES_2
+            .iter()
+            .enumerate()
+            .filter(|(_, row)| row.2 != Kind::Typed)
+        {
+            let block = block(DOUBLES.len() + k);
+            register(e, addr, block, kind);
         }
         // A list node a list's head may lead to: a location or none, then the end.
         let node = e.mem.alloc(8);

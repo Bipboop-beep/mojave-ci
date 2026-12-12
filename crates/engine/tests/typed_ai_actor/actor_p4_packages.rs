@@ -429,6 +429,10 @@ fn world(e: &mut Engine, seed: u32, gates: u64) -> World {
 
 /// The other families' typed callees, by address in these tests (stand-ins).
 const BY_ADDRESS: &[u32] = &[
+    0x0048_3710,
+    0x006d_2c00,
+    0x0040_1170,
+    0x0049_8910,
     0x0093_44a0,
     0x0041_cb10,
     0x0041_ca90,
@@ -458,9 +462,8 @@ const BY_ADDRESS: &[u32] = &[
     0x00ec_43fb,
 ];
 
-/// What the mover's typed bodies do in place (`engine_typed::ai::actor_mover`): the failed
-/// destination's reset and the empty `00483710`.
-const IN_PLACE: &[u32] = &[0x006d_2c00, 0x0048_3710];
+/// The mover omits the empty debug function.
+const IN_PLACE: &[u32] = &[0x0048_3710];
 
 /// The words a test calls with, from its world, the case's gates and the case.
 type Words = fn(&World, u64, &Case) -> Vec<u32>;

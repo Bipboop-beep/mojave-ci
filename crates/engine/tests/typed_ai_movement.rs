@@ -534,7 +534,6 @@ const IN_PLACE: &[u32] = &[
     0x0040_3e20,
     0x0043_d4d0,
     0x0043_0830,
-    0x0055_9450,
     0x0048_3710,
     0x008d_8520,
     0x0076_b610,
@@ -543,6 +542,7 @@ const IN_PLACE: &[u32] = &[
 
 /// The other families' typed callees, by address in these tests.
 const BY_ADDRESS: &[u32] = &[
+    0x0041_81e0,
     // The actor value flag test (`magic`), stood in for below.
     0x0040_6d70,
     0x0050_ea10,

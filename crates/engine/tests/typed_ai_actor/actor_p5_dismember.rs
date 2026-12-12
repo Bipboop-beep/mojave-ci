@@ -529,6 +529,11 @@ fn world(e: &mut Engine, seed: u32) -> World {
 /// translation, which `008b3fe0`'s translation calls plainly, the vector's lane `00560d30` and the
 /// extra data list's lookup `00410220`).
 const BY_ADDRESS: &[u32] = &[
+    0x0040_1170,
+    0x0045_6610,
+    0x0046_1130,
+    0x0048_cee0,
+    0x0056_7400,
     0x0056_0d30,
     0x0041_0220,
     0x0043_fcd0,

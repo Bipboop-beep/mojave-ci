@@ -333,6 +333,7 @@ const UNDER_MEMBERS: &[(u32, u32)] = &[
 /// The callees the translations call and the typed code does in place (one load, store or test
 /// each), or leaves out (a pure call whose answer the exe never reads).
 const IN_PLACE: &[u32] = &[
+    0x0048_3710, // Other low process paths inline this empty method.
     0x0068_0020, // the package target's reference and its kind (ResetTarget)
     0x0051_9b00,
     0x0040_6d70, // the actor value's flag
@@ -374,13 +375,11 @@ const IN_PLACE: &[u32] = &[
     0x005d_43c0, // the extra data list
     0x0093_1850, // the process type
     0x0042_5fd0, // the interior test
-    0x0048_3710, // the empty body
     0x008d_8060, // the process flags' getters and setters
     0x008d_8080,
     0x008d_7ee0,
     0x008d_8000,
     0x008d_8020,
-    0x006d_2c00, // the mover's, under `ActorMover::SetGoal`
     0x006a_9520,
     0x0048_d150,
     0x006a_9540,
@@ -486,6 +485,14 @@ fn block(k: usize) -> u32 {
     CONTROL + 0x40 * k as u32
 }
 
+/// Real callees keep a row so their removal from the script does not renumber later seeds.
+fn scripted_calls() -> impl Iterator<Item = (u32, u32, Kind)> {
+    DOUBLES
+        .iter()
+        .enumerate()
+        .filter_map(|(k, &(addr, _, kind))| (kind != Kind::Typed).then(|| (addr, block(k), kind)))
+}
+
 /// The index of the double at `addr`: the first list's, then the second's.
 fn double(addr: u32) -> usize {
     match DOUBLES.iter().position(|(a, _, _)| *a == addr) {
@@ -550,17 +557,15 @@ impl World {
                 ret(answer)
             });
         }
-        for (k, (addr, answers, kind)) in DOUBLES.iter().enumerate() {
+        for (k, (_, answers, _)) in DOUBLES.iter().enumerate() {
             let block = block(k);
             for i in 0..8 {
                 let answer = w.pick(answers);
                 e.mem.set_u32(block + 4 + 4 * i, answer);
             }
-            let kind = *kind;
-            if matches!(kind, Kind::Typed) {
-                continue;
-            }
-            e.register_double(*addr, move |e, a| {
+        }
+        for (addr, block, kind) in scripted_calls() {
+            e.register_double(addr, move |e, a| {
                 let n = e.mem.u32(block);
                 e.mem.set_u32(block, n + 1);
                 e.mem.set_u32(block + 0x24, a.first().copied().unwrap_or(0));
@@ -1050,6 +1055,9 @@ impl InWorld for Diff {
             // The form for an id (`004839c0`, the forms family's) stands in on both sides, and so
             // do the pathing, extra data and forms functions under the family's (`UNDER_MEMBERS`).
             .goes_by_address(&[
+                0x006d_2c00,
+                0x0048_3710,
+                0x0041_81e0,
                 0x0070_3180,
                 0x0048_39c0,
                 0x0067_4d70,

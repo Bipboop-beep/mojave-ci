@@ -20,7 +20,7 @@
 
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input, MAIN_THREAD};
-use engine_typed::ai::{actor_mover, AI};
+use engine_typed::ai::{actor_mover, actor_pathing, AI};
 
 /// Sixteen worlds for the bodies with many branches, the first eight for the others.
 const SEEDS: [u32; 16] = seeds();
@@ -795,8 +795,6 @@ const IN_PLACE: &[u32] = &[
     0x0042_5fd0,
     0x0045_0ff0,
     0x0050_d4a0,
-    0x006d_2c00,
-    0x0048_3710,
     0x0041_81e0,
     0x006e_2b50,
     0x006e_2b70,
@@ -811,6 +809,12 @@ const IN_PLACE: &[u32] = &[
 
 /// The other families' typed callees, by address in these tests.
 const BY_ADDRESS: &[u32] = &[
+    0x006d_2c00,
+    0x0048_3710,
+    0x0040_1000,
+    0x0040_1030,
+    0x0045_cbc0,
+    0x00aa_13e0,
     // Pathing.
     0x0043_9ef0,
     0x0059_5c80,
@@ -1380,6 +1384,86 @@ fn actor_mover_save_and_load() {
     Diff::new(entry!(0x009d_fa00, actor_mover::finish_load_game(Ptr, u32)))
         .on_mover_and(FEW, false, &[0])
         .integer_only()
+        .run()
+        .assert_same();
+}
+
+fn actor_with_mover(e: &mut Engine, w: &World) -> u32 {
+    const MOVER: u32 = 0x190;
+    e.mem.set_u32(w.actor + MOVER, w.mover);
+    w.actor
+}
+
+#[test]
+fn actor_look_at_point_reaches_the_mover() {
+    Diff::new(entry!(
+        0x008b_3cd0,
+        actor_pathing::set_look_at_target(Ptr, f32, f32, f32) -> u32
+    ))
+    .on_world(
+        &[Input::Of(FEW), Input::Of(FLOAT_WORDS)],
+        false,
+        |e, w, case| {
+            vec![
+                actor_with_mover(e, w),
+                case.word(1),
+                0x4000_0000,
+                0xbf80_0000,
+            ]
+        },
+    )
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn actor_detection_door_reaches_the_mover() {
+    Diff::new(entry!(
+        0x008b_3cb0,
+        actor_pathing::set_detection_door(Ptr, u32) -> u32
+    ))
+    .on_world(&[Input::Of(FEW), Input::Flag], false, |e, w, case| {
+        vec![
+            actor_with_mover(e, w),
+            if case.word(1) != 0 { w.process } else { 0 },
+        ]
+    })
+    .run()
+    .assert_same();
+}
+
+trait MoverRequest {
+    fn mover_request(self) -> Self;
+}
+
+impl MoverRequest for Diff {
+    fn mover_request(self) -> Self {
+        self.on_world(&[Input::Of(FEW)], false, |e, w, _| {
+            vec![actor_with_mover(e, w)]
+        })
+    }
+}
+
+#[test]
+fn actor_clear_look_at_target_reaches_the_mover() {
+    Diff::new(entry!(0x008b_3d30, actor_pathing::clear_look_at_target(Ptr) -> u32))
+        .mover_request()
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn actor_stop_moving_reaches_the_mover() {
+    Diff::new(entry!(0x008b_3ab0, actor_pathing::stop_moving(Ptr) -> u32))
+        .mover_request()
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn actor_force_stop_moving_reaches_the_mover() {
+    Diff::new(entry!(0x008b_3ad0, actor_pathing::force_stop_moving(Ptr) -> u32))
+        .mover_request()
         .run()
         .assert_same();
 }
