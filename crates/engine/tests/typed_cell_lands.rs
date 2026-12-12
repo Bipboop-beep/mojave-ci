@@ -460,6 +460,7 @@ fn fn_00537ce0_runs_the_member_destructor() {
     Diff::new(entry!(0x0053_7ce0, tesland::fn_00537ce0(u32)))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x004e_de70])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, _| {
             map_unit(e);
@@ -887,6 +888,7 @@ fn tes_object_land_initialize_statics_builds_the_shared_blocks() {
         0x00aa_13e0,
     ])
     .goes_by_address(&[0x0098_4f60])
+    .goes_by_address(&[0x0054_0c50, 0x0059_22e0, 0x0059_2cc0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         map_unit(e);
@@ -1083,14 +1085,16 @@ fn fn_00534240_reads_a_vertex_position() {
                 }
                 e.mem.set_u32(array, block);
             } else {
-                let mesh = e.mem.alloc(0x20);
-                let geometry = e.mem.alloc(0x20);
+                let mesh = e.mem.alloc(4);
+                let geometry = e.mem.alloc(GEOMETRY_DATA + 4);
+                let buffer = e.mem.alloc(VERTEX_POSITIONS + 4);
                 let positions = e.mem.alloc(0x121 * 12);
                 for i in 0..0x121 {
                     e.mem.set_u32(positions + 12 * i, 0x5000 + i);
                 }
                 e.mem.set_u32(mesh, geometry);
-                e.mem.set_u32(geometry, positions);
+                e.mem.set_u32(geometry + GEOMETRY_DATA, buffer);
+                e.mem.set_u32(buffer + VERTEX_POSITIONS, positions);
                 let meshes = e.mem.alloc(0x10);
                 e.mem.set_u32(meshes, mesh);
                 e.mem.set_u32(data, meshes);
@@ -2277,6 +2281,7 @@ fn tes_object_land_make_land_tri_strips_builds_a_quadrant() {
         e.register(0x00a7_1c40, construct_tri_strips);
         e.register(0x0044_0460, nothing);
         e.register(0x0040_6d00, format_string);
+        e.register(0x00a5_b690, |_, a| ret(a[0]));
         e.register(0x00a5_b950, nothing);
         e.register(0x0043_81b0, nothing);
         let this = land(e);
@@ -2353,6 +2358,7 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
             e.register(0x00a7_1c40, construct_tri_strips);
             e.register(0x0044_0460, nothing);
             e.register(0x0040_6d00, format_string);
+            e.register(0x00a5_b690, |_, a| ret(a[0]));
             e.register(0x00a5_b950, nothing);
             e.register(0x0043_81b0, nothing);
             e.register(0x0045_c9a0, |e, a| {
@@ -2507,6 +2513,7 @@ fn tes_object_land_load_reads_the_record() {
         0x0054_4c30,
         0x0054_4c60,
     ])
+    .goes_by_address(&[0x0040_1680])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         map_unit(e);
@@ -2624,6 +2631,7 @@ fn tes_object_land_load_vertices_into_arrays_reads_the_chunks() {
     ])
     .goes_by_address(&[0x0046_7bb0])
     .goes_by_address(&[0x0040_1660])
+    .goes_by_address(&[0x0040_1680, 0x0054_1540])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         map_unit(e);
@@ -2775,6 +2783,7 @@ fn tes_object_land_save_writes_the_record() {
             0x00ec_62c0,
         ])
         .goes_by_address(&[0x0040_1500])
+        .goes_by_address(&[0x00ec_7d40])
         .inputs(&[Input::Of(&[0, 8, 1, 2, 4, 7])])
         .setup(|e, case| {
             map_unit(e);

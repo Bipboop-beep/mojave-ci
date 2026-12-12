@@ -387,6 +387,7 @@ fn facegen_head_apply_coordinates() {
     .family(&leaf::LEAVES)
     .ignore_calls(&MESH_IGNORED)
     .goes_by_address(&[0x0045_7b80, 0x0053_4550])
+    .goes_by_address(&[0x0040_48e0, 0x0049_ec60, 0x0054_95f0, 0x0082_f1f0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
         // Strides: 12, 16 and 32 hold a point (12 first: the plain case and its variations take the
@@ -595,6 +596,7 @@ fn facegen_head_apply_coordinate_texturing() {
     .family(&leaf::LEAVES)
     .ignore_calls(&TINT_IGNORED)
     .goes_by_address(&[0x0061_cc40])
+    .goes_by_address(&[0x0040_48e0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
         Input::Of(&[0, 1, 2]),

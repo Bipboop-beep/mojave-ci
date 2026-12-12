@@ -781,7 +781,6 @@ fn kind_3d_to_40_or_69() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .family(&CELL_REFS)
-    .ignore_calls(&[0x0040_1170])
     .inputs(&[Input::Of(KINDS)])
     .setup(|e, case| {
         let r = e.mem.alloc(0x10);
@@ -3306,7 +3305,6 @@ fn reference_has_container() {
     .goes_by_address(BATCH_NATIVES)
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
-    .ignore_calls(&[0x0040_1170])
     .inputs(&[Input::Of(&[
         0, 0x1a, 0x1b, 0x1c, 0x29, 0x2a, 0x2b, 0x2c, 0xff, 0x100,
     ])])

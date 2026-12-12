@@ -124,7 +124,6 @@ const CALLEES: &[(u32, Kind)] = &[
     (0x0047_c850, Bits),
     (0x0042_26e0, Bits),
     (0x0047_1c20, Bits),
-    (0x0042_5fd0, Bits),
     (0x0058_7ff0, Fixed(NONE)),
     (0x0040_5430, Bits),
     (0x00ec_43fb, Fixed(MAYBE_OBJECT)),
@@ -202,6 +201,7 @@ const BY_ADDRESS: &[u32] = &[
     0x0047_c850,
     0x0042_26e0,
     0x0042_5fd0,
+    0x005f_36f0,
     0x0043_b230,
     0x0043_0830,
     0x0057_cbe0,
@@ -552,7 +552,15 @@ fn world(e: &mut Engine, seed: u32) -> u32 {
         0
     } else {
         let c = object(e, vt);
-        e.mem.set_u32(c + 8, [0, 0x400][d.next(2) as usize]);
+        const CELL_FLAGS: u32 = 0x24;
+        const PERSISTENT: u32 = 0x400;
+        const FORM_FLAGS: u32 = 8;
+        // A persistent cell needs an exterior world for RemovePersistentRef.
+        let persistent = d.next(2) != 0;
+        e.mem
+            .set_u32(c + FORM_FLAGS, if persistent { PERSISTENT } else { 0 });
+        e.mem
+            .set_u8(c + CELL_FLAGS, u8::from(!persistent && seed & 1 != 0));
         e.mem
             .set_u32(c + 0xc0, [0x0d00_0010, 0x0d00_0020][d.next(2) as usize]);
         c

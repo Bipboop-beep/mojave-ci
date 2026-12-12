@@ -214,6 +214,7 @@ struct World {
     cell: u32,
     record: u32,
     controller: u32,
+    combat_state: u32,
     found: u32,
 }
 
@@ -250,7 +251,7 @@ fn world(e: &mut Engine, seed: u32) -> World {
     answer(e, actor, 0x218, r.pick(&[0, 0, 1]));
     answer(e, actor, 0x22c, r.pick(&[0, 0, 0, 1]));
     answer(e, actor, 0x234, r.pick(&[0, 0, 0, 1]));
-    answer(e, actor, 0x428, r.pick(&[0, 0x0700_0000]));
+    let has_controller = r.pick(&[0, 1]) != 0;
     answer(e, owner, 4, r.pick(&FLOATS));
     answer(e, owner, 8, r.pick(&[0, 1, 0x100]));
     answer(e, second, 0x1c, r.pick(&FLOATS));
@@ -268,7 +269,11 @@ fn world(e: &mut Engine, seed: u32) -> World {
     answer(e, actor, 0x1dc, corners);
     answer(e, actor, 0x1d8, corners + 0x10);
     // The process: its slots, cached values, level word and cached height.
-    let package = e.mem.alloc(0x40);
+    const COMBAT_STATE: u32 = 0x9c;
+    let package = e.mem.alloc(COMBAT_STATE + 4);
+    let combat_state = e.mem.alloc(1);
+    e.mem.set_u8(combat_state, 0xcc);
+    e.mem.set_u32(package + COMBAT_STATE, combat_state);
     e.mem
         .set_u8(package + 0x20, r.pick(&[0x1d, 1, 7, 3, 0x1d]) as u8);
     answer(e, process, 0x27c, r.pick(&[package, package, 0]));
@@ -320,7 +325,9 @@ fn world(e: &mut Engine, seed: u32) -> World {
     // The process's package (slot 0x22c), which `Actor::GetPackageSetAsPcurrent` (`00881510`, this
     // family's) answers when it is no interrupt package (`00678610` answers 0), and the package's
     // flag 0x10000, which makes `008a6210` (this family's) answer that the actor waits.
-    answer(e, process, 0x22c, r.pick(&[package, package, 0]));
+    let current = r.pick(&[package, package, 0]);
+    answer(e, process, 0x22c, current);
+    answer(e, actor, 0x428, if has_controller { current } else { 0 });
     e.mem.set_u32(package + 0x1c, r.pick(&[0, 0, 0x10000]));
     let sequence = e.mem.alloc(0x50);
     set_answer(e, SEQUENCE, sequence);
@@ -332,6 +339,7 @@ fn world(e: &mut Engine, seed: u32) -> World {
         cell,
         record,
         controller,
+        combat_state,
         found,
     }
 }
@@ -690,7 +698,6 @@ fn steps_values() {
 fn steps_branches_are_reached() {
     // (name, function, kind, the tag the branch alone logs)
     let rows: &[(&str, u32, u32, u32)] = &[
-        ("00894cc0: the combat controller told", 0x0089_4cc0, 0, 0x06),
         ("00894cc0: the player's block", 0x0089_4cc0, 0, 0x07),
         (
             "00894cc0: the process's slot 0x614",
@@ -732,6 +739,7 @@ fn steps_branches_are_reached() {
     let mut calls: Vec<(u32, u32)> = rows.iter().map(|row| (row.1, row.2)).collect();
     calls.sort_unstable();
     calls.dedup();
+    let mut controller_told = false;
     let mut taken = vec![0u32; rows.len()];
     // Results each function gives for some seed: (function, kind, answer).
     let mut answers: Vec<(u32, u32, u32)> = Vec::new();
@@ -752,6 +760,9 @@ fn steps_branches_are_reached() {
                     _ => vec![w.actor],
                 };
                 let result = e.call(function, &words);
+                if function == 0x0089_4cc0 {
+                    controller_told |= e.mem.u8(w.combat_state) <= 1;
+                }
                 let word = if kind == 3 {
                     x87_store32(result.st0)
                 } else {
@@ -772,6 +783,9 @@ fn steps_branches_are_reached() {
         .filter(|(_, n)| **n == 0)
         .map(|(row, _)| row.0)
         .collect();
+    if !controller_told {
+        missed.push("00894cc0: the combat controller told");
+    }
     let gives = |function: u32, kind: u32, word: u32| {
         answers
             .iter()

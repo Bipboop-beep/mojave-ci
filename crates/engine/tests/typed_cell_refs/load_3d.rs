@@ -24,6 +24,9 @@ use std::collections::BTreeMap;
 
 /// Where the virtual slots' stand-ins are registered: `SLOT_FN + slot`.
 const SLOT_FN: u32 = 0x00ff_d000;
+const IS_NODE: u32 = 0xc;
+const IS_FADE_NODE: u32 = 0x10;
+const NODE_STEP: u32 = 0x00c6_bd00;
 /// The answers of the callees that stand in, one word each in [`CALLEES`]' order.
 const ANSWERS: u32 = 0x0350_0000;
 
@@ -40,9 +43,41 @@ const PATTERN: u32 = 0x6b6b_6b6b;
 
 /// The slots the load and `InitAnimation` call on their objects.
 const SLOTS: [u32; 35] = [
-    4, 8, 0xc, 0x10, 0x14, 0x48, 0x58, 0x8c, 0xa4, 0xac, 0xb8, 0xbc, 0xd8, 0x100, 0x130, 0x148,
-    0x150, 0x15c, 0x160, 0x178, 0x18c, 0x1a0, 0x1b8, 0x1cc, 0x1d0, 0x1d4, 0x1e4, 0x1e8, 0x218,
-    0x21c, 0x22c, 0x388, 0x38c, 0x458, 0x474,
+    4,
+    8,
+    IS_NODE,
+    IS_FADE_NODE,
+    0x14,
+    0x48,
+    0x58,
+    0x8c,
+    0xa4,
+    0xac,
+    0xb8,
+    0xbc,
+    0xd8,
+    0x100,
+    0x130,
+    0x148,
+    0x150,
+    0x15c,
+    0x160,
+    0x178,
+    0x18c,
+    0x1a0,
+    0x1b8,
+    0x1cc,
+    0x1d0,
+    0x1d4,
+    0x1e4,
+    0x1e8,
+    0x218,
+    0x21c,
+    0x22c,
+    0x388,
+    0x38c,
+    0x458,
+    0x474,
 ];
 
 /// The globals: the game loader and `TES`, the base forms compared with the reference's, and the
@@ -171,7 +206,7 @@ const CALLEES: &[(u32, bool, &[Pick])] = &[
     (0x0043_fa80, false, NONE),
     (0x00c6_a040, false, NONE),
     (0x00a5_9c60, false, NONE),
-    (0x00c6_bd00, false, NONE),
+    (NODE_STEP, false, NONE),
     (0x00b5_5b80, false, NONE),
     (0x0045_0f90, false, NONE),
     (0x0056_8e50, false, MAYBE_OBJECT), // the door's teleport
@@ -515,8 +550,13 @@ fn node(e: &mut Engine, d: &mut Draw, vt: u32) -> u32 {
     e.mem.set_u32(n + EXTRA_DATA, list);
     e.mem.set_u16(n + EXTRA_COUNT, d.next(2) as u16);
     let can_be_null = e.mem.u32(e.mem.u32(ADDON_NODE_NAME)) == 0;
-    answer(e, n, 0xc, if d.next(5) == 0 && can_be_null { 0 } else { n });
-    answer(e, n, 0x10, if d.next(3) == 0 { 0 } else { n });
+    answer(
+        e,
+        n,
+        IS_NODE,
+        if d.next(5) == 0 && can_be_null { 0 } else { n },
+    );
+    answer(e, n, IS_FADE_NODE, if d.next(3) == 0 { 0 } else { n });
     n
 }
 
@@ -1057,10 +1097,7 @@ fn the_load_seeds_reach_every_branch() {
             hit("type 0x28", calls(0x004b_5b20) == 1);
             hit("the bound", calls(0x0043_9ef0) == 1);
             hit("a fade node", calls(0x0056_c7d0) == 1);
-            hit(
-                "no node for the fade test",
-                calls(0x0056_fa00) == 1 && calls(SLOT_FN + 0x10) == 0,
-            );
+            hit("no node for the fade test", skips_fade_test(&e, &log));
             hit(
                 "culled by its base form",
                 calls(0x0056_fa00) == 1 && calls(0x0045_0f90) >= 1 && calls(0x0056_c7f0) == 0,
@@ -1163,6 +1200,19 @@ fn the_load_seeds_reach_every_branch() {
         .filter(|name| !reached.contains_key(**name))
         .collect();
     assert!(missing.is_empty(), "no seed reaches {missing:?}");
+}
+
+/// Other node operations also use slot 0x10. Only the IsNode after the node step
+/// guards this IsFadeNode call.
+fn skips_fade_test(e: &Engine, log: &[(u32, Vec<u32>)]) -> bool {
+    let mut after_step = log.iter().skip_while(|(addr, _)| *addr != NODE_STEP);
+    let Some((_, args)) = after_step.find(|(addr, _)| *addr == SLOT_FN + IS_NODE) else {
+        return false;
+    };
+    e.mem.u32(args[0] + SLOT_ANSWERS + IS_NODE) == 0
+        && after_step
+            .next()
+            .is_some_and(|(addr, _)| *addr != SLOT_FN + IS_FADE_NODE)
 }
 
 /// Whether the list ends with a null item among the first `steps + 1` nodes.
