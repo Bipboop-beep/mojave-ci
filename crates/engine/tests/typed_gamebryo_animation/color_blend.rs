@@ -470,6 +470,7 @@ fn color_blend_load_binary() {
     // The stream's words (the "no color" value or the case's floats); the valid byte.
     Diff::new(entry!(0x00a5_6460, color_blend::load_binary(Ptr, Ptr)))
         .cb()
+        .goes_by_address(&[0x004a_4c90])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 1]),
@@ -531,6 +532,7 @@ fn color_blend_is_equal() {
     // The base class's answer; whether the colors match; two floats.
     Diff::new(entry!(0x00a5_64a0, color_blend::is_equal(Ptr, Ptr) -> bool))
         .cb()
+        .goes_by_address(&[0x004a_4c90])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 1]),

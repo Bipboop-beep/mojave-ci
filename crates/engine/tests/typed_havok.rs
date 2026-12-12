@@ -4888,6 +4888,7 @@ fn havok_ragdoll_cast_ray() {
         casts::ragdoll_cast_ray(Ptr, Ptr, u32, Ptr, Ptr, Ptr, Ptr) -> Ptr
     ))
     .hk()
+    .goes_by_address(&[0x004a_3a70, 0x004a_3bc0])
     .inputs(&inputs(&[
         &[
             Input::Of(&[2, 0, 1]),
@@ -12336,6 +12337,7 @@ fn havok_world_calc_content_statistics() {
     ))
     .allow_nan_payloads()
     .goes_by_address(&[0x00d0_6f80])
+    .goes_by_address(&[0x00d0_6fb0])
     .max_calls(MAX_CALLS)
     .inputs(&[
         Input::Of(&[0, 1]),
@@ -12436,6 +12438,7 @@ fn havok_world_destructor() {
     Diff::new(entry!(0x00c9_3e50, hkpworld_k::destructor(Ptr)))
         .allow_nan_payloads()
         .goes_by_address(&[0x00cf_7060])
+        .goes_by_address(&[0x00cf_75f0])
         .max_calls(MAX_CALLS)
         .inputs(&[
             Input::Of(&[0, 1, 2]),
@@ -22271,6 +22274,7 @@ fn havok_env_zone_entry_add_target() {
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0053_8f40])
     .goes_by_address(&[0x006e_cd40])
+    .goes_by_address(&[0x0055_3300, 0x0057_b730])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .max_cases(40)
     .setup(|e, c| {
@@ -22306,6 +22310,7 @@ fn havok_env_zone_entry_add_target_derived() {
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0053_8f40])
     .goes_by_address(&[0x006e_cd40])
+    .goes_by_address(&[0x0055_3300, 0x0057_b730])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .max_cases(40)
     .setup(|e, c| {
@@ -22439,6 +22444,7 @@ fn havok_env_create_target_entry() {
     .hk()
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0053_8f40])
+    .goes_by_address(&[0x0055_3300])
     .inputs(&[Input::Of(&[0, 1])])
     .max_cases(20)
     .setup(|e, c| {
@@ -22960,6 +22966,7 @@ fn havok_env_camera_caster_construct() {
         0x00aa_13e0,
     ])
     .goes_by_address(&[0x004a_39f0, 0x005d_be10])
+    .goes_by_address(&[0x0056_e120, 0x0056_e2d0, 0x0056_e950])
     .inputs(&[Input::F32, Input::Word])
     .max_cases(60)
     .setup(|e, c| {
@@ -23019,6 +23026,7 @@ fn havok_env_camera_make_phantoms() {
         0x00aa_13e0,
     ])
     .goes_by_address(&[0x004a_39f0, 0x005d_be10])
+    .goes_by_address(&[0x0056_e120, 0x0056_e2d0, 0x0056_e950])
     .inputs(&[Input::F32, Input::Word])
     .max_cases(60)
     .setup(|e, c| {
@@ -23087,6 +23095,7 @@ fn havok_env_camera_caster_pick() {
         0x0093_06d0,
     ])
     .goes_by_address(&[0x0056_09f0])
+    .goes_by_address(&[0x0082_56d0, 0x009c_71c0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0, 1]),
@@ -23847,6 +23856,7 @@ fn havok_env_cell_mopp_bv_tree_shape_find_shape_collection() {
         cell_mopp::bv_tree_shape_find_shape_collection(Ptr) -> u32
     ))
     .hk()
+    .goes_by_address(&[0x0057_7190])
     .max_cases(1)
     .setup(|e, _| {
         let this = block(e, 8, &[0x5555_5555; 2]);
@@ -23965,6 +23975,7 @@ fn havok_env_decal_caster_init() {
         0x0056_ea90,
     ])
     .goes_by_address(&[0x004a_39f0])
+    .goes_by_address(&[0x0056_e120, 0x0056_e2d0, 0x0056_e950])
     .inputs(&[Input::F32, Input::Word])
     .max_cases(20)
     .setup(|e, c| {
@@ -24382,6 +24393,7 @@ fn havok_env_process_damage_queue() {
         0x008c_7aa0,
     ])
     .goes_by_address(&[0x0047_7ba0])
+    .goes_by_address(&[0x004b_5a20])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_cases(10)
     .setup(|e, c| {
@@ -24491,6 +24503,7 @@ fn havok_env_contact_damage() {
         0x0066_b0d0,
     ])
     .goes_by_address(&[0x0045_2370, 0x0047_7ba0])
+    .goes_by_address(&[0x004b_5a80])
     .inputs(&[Input::F32, Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .max_cases(20)
     .setup(|e, c| {
@@ -24665,6 +24678,7 @@ fn havok_env_contact_point_added() {
         0x008c_71b0,
     ])
     .goes_by_address(&[0x0045_0410, 0x004a_3a20])
+    .goes_by_address(&[0x004b_5980, 0x004b_59f0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_cases(10)
     .setup(|e, c| {

@@ -1994,6 +1994,7 @@ fn explosion_construct() {
         .goes_by_address(&[0x0048_30a0, 0x0048_7420, 0x0048_8f50, 0x0050_e820])
         .goes_by_address(&[0x0041_fd00])
         .goes_by_address(&[0x0040_2d00, 0x004f_9d90])
+        .goes_by_address(&[0x004f_aa00])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             ex_world(e);
@@ -2024,6 +2025,7 @@ fn explosion_scalar_deleting_destructor() {
 fn explosion_destructor_body() {
     Diff::new(entry!(0x004f_ad20, bgs_explosion::destructor_body(Ptr)))
         .goes_by_address(&[0x0050_e9f0, 0x0059_1300])
+        .goes_by_address(&[0x0048_9070])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             ex_world(e);
@@ -2054,6 +2056,7 @@ fn explosion_init_item() {
         .goes_by_address(EX_BY_ADDRESS)
         .goes_by_address(&[0x0040_13e0, 0x008a_c890, 0x00ec_43fb])
         .goes_by_address(&[0x004f_d3c0, 0x0051_6bf0])
+        .goes_by_address(&[0x0091_85e0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             ex_world(e);
@@ -2151,6 +2154,7 @@ fn explosion_save() {
         .goes_by_address(&[0x0040_1500, 0x004f_d3c0, 0x004f_ebf0, 0x0051_6bf0])
         .goes_by_address(&[0x004f_d380])
         .goes_by_address(&[0x0047_bd70, 0x0048_7010])
+        .goes_by_address(&[0x0048_91d0, 0x0091_85e0])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             ex_world(e);
@@ -2314,6 +2318,7 @@ fn explosion_clone3d() {
         bgs_explosion::clone3d(Ptr, u32, u8) -> u32
     ))
     .goes_by_address(&[0x004f_b970])
+    .goes_by_address(&[0x004a_d050, 0x004a_d270])
     .inputs(&[Input::Of(&[0]), Input::Flag, Input::Flag])
     .setup(|e, case| {
         e.map(0x011c_3000, 0x1000);
@@ -2984,6 +2989,7 @@ fn camera_shot_destructor() {
     Diff::new(entry!(0x0058_be90, bgs_camera_shot::destructor(Ptr)))
         .goes_by_address(&[0x0058_ce50, 0x0048_3630])
         .goes_by_address(&[0x0045_cec0])
+        .goes_by_address(&[0x0048_9070])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             e.register(0x0058_ce50, |_, _| Ret::default());
@@ -3286,6 +3292,7 @@ fn camera_shot_save() {
         .goes_by_address(&[0x0058_c3c0, 0x0048_55a0, 0x0048_5680])
         .goes_by_address(&[0x0048_5e20, 0x0048_7450])
         .goes_by_address(&[0x0040_1500])
+        .goes_by_address(&[0x0048_91d0])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             e.map(0x011c_5000, 0x1000);
@@ -3436,6 +3443,7 @@ fn camera_shot_init_camera() {
     ])
     .goes_by_address(&[0x0043_c490])
     .goes_by_address(&[0x0058_cba0, 0x0095_edf0])
+    .goes_by_address(&[0x009c_71c0])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),

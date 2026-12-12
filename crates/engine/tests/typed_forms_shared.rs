@@ -117,6 +117,7 @@ fn fs_0051b6e0_constructs_the_tree() {
     Diff::new(entry!(0x0051_b6e0, fallout_shared::construct_tree(u32) -> u32))
         .goes_by_address(&[0x0050_f7a0, 0x0051_b930, 0x0051_b970])
         .goes_by_address(&[0x0047_5350])
+        .goes_by_address(&[0x0047_4790])
         .cases()
         .setup(|e, _| {
             e.map(0x0101_0000, 0x20000);
@@ -267,6 +268,7 @@ fn fs_0051b8e0_reads_float_88() {
 #[test]
 fn fs_0051b950_destroys_the_member() {
     Diff::new(entry!(0x0051_b950, fallout_shared::destroy_member_30(u32)))
+        .goes_by_address(&[0x0048_9070])
         .cases()
         .setup(|e, _| {
             e.register(0x0048_9070, |_, _| Ret::default());
@@ -282,6 +284,7 @@ fn fs_0051b9d0_destructs_the_tree() {
     Diff::new(entry!(0x0051_b9d0, fallout_shared::destruct_tree(u32)))
         .goes_by_address(&[0x0048_3710, 0x0050_f7f0, 0x0051_b950, 0x0051_b990])
         .goes_by_address(&[0x0047_5380])
+        .goes_by_address(&[0x0047_3f00])
         .cases()
         .setup(|e, _| {
             for address in [
@@ -701,6 +704,7 @@ fn fs_0051db00_destructs_the_weapon() {
             0x0047_b520,
             0x0047_b880,
         ])
+        .goes_by_address(&[0x0048_9070, 0x0048_a490])
         .cases()
         .setup(|e, _| {
             weapon_world(e);
@@ -988,6 +992,7 @@ fn fs_0052ab80_destructs_the_climate() {
     Diff::new(entry!(0x0052_ab80, fallout_shared::destruct_climate(u32)))
         .goes_by_address(&[0x0048_3630, 0x0048_3710, 0x00ec_5fce])
         .goes_by_address(&[0x0058_2320])
+        .goes_by_address(&[0x0048_9070])
         .cases()
         .setup(|e, _| {
             for address in [
@@ -2995,6 +3000,7 @@ fn fs_00591410_inits_the_music_type() {
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_13e0, 0x0048_4ab0, 0x0048_cee0, 0x0059_17b0])
         .goes_by_address(&[0x0040_8da0])
+        .goes_by_address(&[0x0094_4460])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, case| {
             let scenario = case.word(0);
@@ -3051,6 +3057,7 @@ fn fs_00591550_reads_the_music_chunks() {
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0048_4ab0, 0x0048_5110])
         .goes_by_address(&[0x0040_1660])
+        .goes_by_address(&[0x0047_26b0, 0x0047_26f0, 0x0047_27f0])
         .setup(|e, _| {
             e.register(0x0048_5110, |e, a| {
                 e.mem.set_u32(a[0] + 0x14, a[1]);
@@ -3099,6 +3106,7 @@ fn fs_005917b0_scans_the_folder() {
             0x0059_1a20,
         ])
         .goes_by_address(&[0x0040_8da0])
+        .goes_by_address(&[0x0046_2d40])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             e.register(0x0040_4eb0, |e, a| {
@@ -3433,6 +3441,7 @@ fn fs_00591ec0_reads_the_radiation_chunks() {
         .goes_by_address(&[0x0048_4ab0, 0x0048_5110, 0x0048_61f0, 0x0050_0940])
         .goes_by_address(&[0x0040_1660])
         .goes_by_address(&[0x0040_1680, 0x0046_2230])
+        .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0])
         .setup(|e, _| {
             e.register(0x0048_5110, |e, a| {
                 e.mem.set_u32(a[0] + 0x14, a[1]);
@@ -3468,6 +3477,7 @@ fn fs_00591ec0_reads_the_radiation_chunks() {
 fn fs_00591ec0_refuses_another_record_type() {
     Diff::new(entry!(0x0059_1ec0, fallout_shared::radiation_stage_load(u32, u32) -> bool))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0047_2660])
         .setup(|e, _| {
             let file = f29_file(e, 0x58, vec![(0x4154_4144, 0)], false);
             let this = f29_form(e, 0x20);
@@ -3688,6 +3698,7 @@ fn fs_00591a40_picks_a_file() {
     Diff::new(entry!(0x0059_1a40, fallout_shared::music_file_to_play(u32) -> u32))
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_8da0])
+        .goes_by_address(&[0x0094_4460])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(|e, case| {
             let scenario = case.word(0);
@@ -3831,6 +3842,7 @@ fn fs_00590f40_compares_messages() {
             0x0059_0ed0,
         ])
         .goes_by_address(&[0x0063_9b40])
+        .goes_by_address(&[0x0050_1c30])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
         .setup(|e, case| {
             let scenario = case.word(0);

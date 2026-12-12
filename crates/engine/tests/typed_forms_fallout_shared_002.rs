@@ -292,6 +292,16 @@ const FLOAT_PAIR_00404010: u32 = 0x0040_4010;
 
 /// Maps the AI formulas' settings (0x011c_c000 to 0x011c_f000) and registers the setting
 /// accessor; the float steps answer their argument plus one and times two.
+fn follower_array_allocator(e: &mut Engine) {
+    const ARRAY_VTABLE: u32 = 0x0104_f3e8;
+    const ALLOCATE_SLOT: u32 = 4;
+    const ALLOCATE: u32 = 0x0301_4440;
+    const ELEMENT_SIZE: u32 = 0x10;
+    e.map(ARRAY_VTABLE + ALLOCATE_SLOT, 4);
+    e.mem.set_u32(ARRAY_VTABLE + ALLOCATE_SLOT, ALLOCATE);
+    e.register(ALLOCATE, |e, a| ret(e.mem.alloc(a[1] * ELEMENT_SIZE)));
+}
+
 fn af_world(e: &mut Engine) {
     e.map(0x011c_c000, 0x3000);
     e.map(0x5000, 0x3000);
@@ -1122,6 +1132,7 @@ fn bp_005e3c60_destructor() {
         .goes_by_address(&[0x0051_b950])
         .goes_by_address(&[0x005e_3d50])
         .goes_by_address(&[0x0040_37d0])
+        .goes_by_address(&[0x0048_9070])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             quiet(
@@ -1337,6 +1348,7 @@ fn bp_005e4730_hide_limb() {
         bgsbodypart::bgs_body_part_hide_limb(u32, Ptr)
     ))
     .goes_by_address(&[0x0043_b480, 0x0043_b4a0])
+    .goes_by_address(&[0x0043_fad0])
     .cases()
     .inputs(&[Input::Of(&[0, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
@@ -1354,6 +1366,7 @@ fn bp_005e4890_unhide_limb() {
         0x005e_4890,
         bgsbodypart::bgs_body_part_unhide_limb(u32, Ptr)
     ))
+    .goes_by_address(&[0x0043_fad0])
     .cases()
     .inputs(&[Input::Of(&[0, 2, 4, 6])])
     .setup(|e, case| {
@@ -1482,6 +1495,7 @@ fn bd_005e4b90_deleting_destructor() {
 fn bd_005e4bc0_destructor_body() {
     Diff::new(entry!(0x005e_4bc0, bgsbodypartdata::fn_005e4bc0(Ptr)))
         .goes_by_address(&[0x0048_3630])
+        .goes_by_address(&[0x0048_9070])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             quiet(
@@ -2390,6 +2404,7 @@ fn af_00643ff0_follow_radius_fudge() {
         let w0 = case.word(0);
         let w1 = case.word(1);
         af_world(e);
+        follower_array_allocator(e);
         af_set(e, 0x011c_d65c, 0.5);
         e.mem.set_u32(0x011c_de98 + 4, 4);
         e.register_double(0x005d_43c0, |_, _| ret(0x5100));
@@ -3119,6 +3134,7 @@ fn cp_0058ac10_save() {
 #[test]
 fn cp_0058b730_remove_child() {
     Diff::new(entry!(0x0058_b730, bgscamerapath::fn_0058b730(Ptr, u32)))
+        .goes_by_address(&[0x0048_6b80, 0x004d_6170, 0x00ec_43fb])
         .cases()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
@@ -3285,6 +3301,7 @@ fn af_006442b0_array_constructor() {
         .cases()
         .inputs(&[Input::Of(&[0, 3])])
         .setup(|e, case| {
+            follower_array_allocator(e);
             let w0 = case.word(0);
             vec![e.mem.alloc(0x10), w0]
         })

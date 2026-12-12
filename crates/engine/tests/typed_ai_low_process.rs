@@ -4732,6 +4732,7 @@ fn escort_activate_acquire_and_missed_packages() {
     ))
     // `WIDE`: an inventory record needs a searched reference, its changes or items and the same space.
     .in_world_6(&WIDE, callback_words)
+    .goes_by_address(&[0x0041_d460, 0x0042_5fd0])
     .setup(|e, case| {
         let mut w = World::new(e, case.word(0));
         w.seed_part_5(e);

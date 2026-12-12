@@ -285,6 +285,7 @@ fn cancel_exterior_loads() {
     const CANCEL: u32 = 0x0052_8540;
     Diff::new(entry!(0x0045_2eb0, cells::cancel_exterior_loads(u32)))
         .pass(compare)
+        .goes_by_address(&[0x0052_8540])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             e.map(LOADER, WORD);

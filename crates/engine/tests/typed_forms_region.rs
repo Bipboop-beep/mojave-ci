@@ -1,5 +1,7 @@
 #[path = "typed_forms/chunks.rs"]
 mod chunks;
+#[path = "typed_ai/locks.rs"]
+mod locks;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input, MAIN_THREAD, OTHER_THREADS};
@@ -232,7 +234,9 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
     const HEIGHT: u32 = 0x0053_f180;
     const VECTORS: u32 = 0x0053_d2e0;
     let setup = |e: &mut Engine, case: &engine_core::typed::diff::Case| {
-        install_region_lists(e, 0);
+        let scenario = case.word(1);
+        install_region_lists(e, u32::from(scenario == 11));
+        locks::install(e);
         trig_fixture::install_trig(e);
         const CRT_THREAD_SIZE: u32 = 0x214;
         const MATHERR_SKIP: u32 = 0x011c_2b60;
@@ -240,7 +244,11 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
         crt_fixture::thread_data(e, thread);
         e.map(MATHERR_SKIP, WORD_SIZE);
         e.mem.set_u32(MATHERR_SKIP, 1);
-        e.map(0x011c_3f2c, WORD_SIZE);
+        const DATA_HANDLER: u32 = 0x011c_3f2c;
+        const HANDLER_BYTES: u32 = 0x620;
+        e.map(DATA_HANDLER, WORD_SIZE);
+        let handler = e.mem.alloc(HANDLER_BYTES);
+        e.mem.set_u32(DATA_HANDLER, handler);
         e.map(HUNDRED, WORD_SIZE * 2);
         e.set_global(HUNDRED, 100.0f64);
         for (address, bytes) in [
@@ -253,7 +261,6 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
         e.map(0x0101_6970, WORD_SIZE);
         e.mem.set_f32(0x0101_6970, f32::MAX);
         let mode = case.word(0);
-        let scenario = case.word(1);
         let heights = [
             8.0,
             10.0,
@@ -302,7 +309,13 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
                 0
             },
         );
-        let cell = dirty_region(e, 0x30);
+        const CELL_FROM_COORD: u32 = 0x0058_75a0;
+        const CELL_EXTRA: u32 = 0x28;
+        const LIST_BYTES: u32 = 0x20;
+        let cell = e.mem.alloc(CELL_EXTRA + LIST_BYTES);
+        e.register_double(CELL_FROM_COORD, move |_, _| {
+            (if scenario == 2 { 0 } else { cell }).into_ret()
+        });
         e.mem.set_u8(cell + 0x24, u8::from(scenario == 3));
         e.register_double(GET_LAND, move |_, _| cell.into_ret());
         e.register_double(WATER, move |_, _| {
@@ -350,7 +363,21 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
         e.register_double(0x004f_8560, move |_, _| {
             (if scenario == 13 { 1.5f64 } else { 0.314_159_27 }).into_ret()
         });
+        if scenario != 11 {
+            const REGION_EXTRA: u8 = 4;
+            const EXTRA_BYTES: u32 = 0x10;
+            const PAYLOAD: u32 = 0xc;
+            const PRESENCE: u32 = 8;
+            let extra = e.mem.alloc(EXTRA_BYTES);
+            e.mem.set_u8(extra + WORD_SIZE, REGION_EXTRA);
+            e.mem.set_u32(extra + PAYLOAD, regions);
+            e.mem.set_u32(cell + CELL_EXTRA + WORD_SIZE, extra);
+            e.mem
+                .set_u8(cell + CELL_EXTRA + PRESENCE, 1 << REGION_EXTRA);
+        }
         let point = dirty_point(e);
+        e.mem.set_f32(point, 11.5);
+        e.mem.set_f32(point + Y, 20.25);
         vec![this, point, 7, u32::from((11..=13).contains(&scenario))]
     };
     Diff::new(entry!(0x004f_59f0, region::grass_generate_chance(Ptr, Ptr, u32, u8) -> f64))
@@ -602,6 +629,12 @@ fn sound_load_handles_every_tag_swaps_resolves_ids_and_discards_missing_sounds()
     }
 }
 
+fn initialized_random_generator(e: &mut Engine) {
+    const INITIALIZED: u32 = 0x011c_4b4c;
+    e.map(INITIALIZED, WORD_SIZE);
+    e.mem.set_u32(INITIALIZED, 1);
+}
+
 #[test]
 fn battle_media_picker_keeps_vanilla_selection_and_honors_the_entry_seam() {
     Diff::new(entry!(0x004f_4f90, region::pick_battle_media(Ptr) -> Ptr))
@@ -613,8 +646,15 @@ fn battle_media_picker_keeps_vanilla_selection_and_honors_the_entry_seam() {
         ])
         .setup(|e, case| {
             let this = sound_io_fixture(e, case.word(0), false, 0);
-            let _mode = case.word(1);
-            let _draw = 0;
+            const RANDOM_BELOW: u32 = 0x00aa_5230;
+            initialized_random_generator(e);
+            let mode = case.word(1);
+            let mut draw = 0;
+            e.register_double(RANDOM_BELOW, move |_, a| {
+                assert_eq!(a[1], 3);
+                draw += 1;
+                u32::from(mode != 0 && !(mode == 2 && draw == 2)).into_ret()
+            });
             e.register(0x0090_5330, |e, a| {
                 remove_list_item(e, a[0], e.mem.u32(a[1]));
                 Ret::default()
@@ -1060,7 +1100,14 @@ fn full_mask_reuses_cache_or_fills_every_pixel_channel_before_creating_the_prope
                 e.mem.set_u32(a[0] + 0x60, 1);
                 a[0].into_ret()
             });
-            let _draws = 0;
+            const RANDOM_RANGE: u32 = 0x0047_6b90;
+            initialized_random_generator(e);
+            let mut draws = 0;
+            e.register_double(RANDOM_RANGE, move |_, a| {
+                assert_eq!(&a[1..], &[0, 255.0f32.to_bits()]);
+                draws += 1;
+                (((draws * 17) % 256) as f32 + 0.75).into_ret()
+            });
             e.register(0x0043_8170, |e, a| {
                 e.mem.set_u32(a[0], a[1]);
                 a[0].into_ret()

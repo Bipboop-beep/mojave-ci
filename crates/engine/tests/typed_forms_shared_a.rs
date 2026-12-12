@@ -34,7 +34,7 @@ const GLOBAL_BITS: u32 = KNOBS + 0x58;
 const CALC_LEVEL: u32 = KNOBS + 0x60;
 const SCALE_BITS: u32 = KNOBS + 0x64;
 const MODE_ANSWER: u32 = KNOBS + 0x68;
-const CHUNK_TYPE: u32 = KNOBS + 0x6c;
+const CHUNK_TYPE: u32 = 0x258;
 const CAST_ANSWER: u32 = KNOBS + 0x70;
 const COMPARE_ANSWER: u32 = KNOBS + 0x74;
 const WORLD_SIZE: u32 = 0x1_0000;
@@ -416,15 +416,15 @@ fn load_full_name() {
     .setup(|e, case| {
         world(e, 0);
         // 0: no file; 1: no component; 2: another chunk; 3: `FULL`.
+        let file = block(e, 0x300);
         e.mem.set_u32(
-            CHUNK_TYPE,
+            file + CHUNK_TYPE,
             if case.word(0) == 2 {
                 0x4c4c_5547
             } else {
                 0x4c4c_5546
             },
         );
-        let file = block(e, 0x300);
         e.mem.set_u32(file + 0x25c, case.word(1));
         let component = block(e, 0x10);
         vec![

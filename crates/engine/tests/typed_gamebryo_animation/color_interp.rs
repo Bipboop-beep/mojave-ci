@@ -378,6 +378,7 @@ fn color_interp_collapse() {
     // Data or none; the key count; the key type; the key size; a later key differs or not.
     Diff::new(entry!(0x00a3_bdc0, color_interp::collapse(Ptr)))
         .family(&ANIMATION)
+        .goes_by_address(&[0x004a_4c90])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 1, 3]),
@@ -594,6 +595,7 @@ fn color_interp_is_equal() {
     Diff::new(entry!(0x00a3_c190, color_interp::is_equal(Ptr, Ptr) -> bool))
         .family(&ANIMATION)
         .goes_by_address(&[0x00c8_5800])
+        .goes_by_address(&[0x004a_4c90])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 1]),

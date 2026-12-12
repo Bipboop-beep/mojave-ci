@@ -423,6 +423,7 @@ fn interface_object_release_and_start() {
         .assert_same();
     Diff::new(entry!(0x00a8_1a20, lifecycle::start_interface_object()))
         .family(&geometry::GEOMETRY)
+        .goes_by_address(&[0x0071_4960])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             interface_engine(e);
@@ -457,6 +458,7 @@ fn ring_count_and_flush() {
         .assert_same();
     Diff::new(entry!(0x00a8_1a80, lifecycle::flush_interface_object()))
         .family(&geometry::GEOMETRY)
+        .goes_by_address(&[0x0071_4900])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, c| {
             interface_engine(e);
@@ -618,6 +620,7 @@ fn block_chains_and_shutdown() {
         .assert_same();
     Diff::new(entry!(0x00a8_a280, lifecycle::shutdown_module()))
         .family(&geometry::GEOMETRY)
+        .goes_by_address(&[0x00a5_b660])
         .inputs(&[Input::Of(&[1])])
         .setup(|e, _| {
             shutdown_globals(e);

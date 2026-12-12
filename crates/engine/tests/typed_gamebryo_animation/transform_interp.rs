@@ -604,6 +604,7 @@ fn transform_interp_collapse() {
     // Data or none; the three lists' counts, types and whether their keys agree; the own parts
     // set (three bits); the data's references.
     Diff::new(entry!(0x00a3_ffd0, transform_interp::collapse(Ptr<_>)))
+        .goes_by_address(&[0x0043_9090])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 1, 2]),

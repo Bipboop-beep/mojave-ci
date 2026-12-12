@@ -349,6 +349,7 @@ fn point3_interp_construct_with_value() {
 fn point3_interp_collapse() {
     // Data or none; the key count; the key type; the key size; a later key differs or not.
     Diff::new(entry!(0x00a4_9690, point3_interp::collapse(Ptr)))
+        .goes_by_address(&[0x0043_9090])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 1, 3]),
@@ -481,6 +482,7 @@ fn point3_interp_is_equal() {
     // data's own equality answer.
     Diff::new(entry!(0x00a4_9a80, point3_interp::is_equal(Ptr, Ptr) -> bool))
         .goes_by_address(&[0x00c8_5800])
+        .goes_by_address(&[0x0043_9090])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 1]),

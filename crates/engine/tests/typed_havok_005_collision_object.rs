@@ -86,6 +86,7 @@ mod collision_object {
             0x00c6_5810,
             co::bhk_collision_object_link_object(Ptr, Ptr)
         ))
+        .goes_by_address(&[0x00c6_bb70])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             e.register(0x00c6_bb70, nothing);
@@ -295,6 +296,7 @@ mod collision_object {
         ))
         .goes_by_address(&[0x0040_fbf0, 0x00a2_9680])
         .goes_by_address(&[0x00c8_cce0])
+        .goes_by_address(&[0x0051_7630])
         .inputs(&[
             Input::Of(&[0u32, 1, 2, 3]),
             Input::Of(&[4u32, 1, 5]),

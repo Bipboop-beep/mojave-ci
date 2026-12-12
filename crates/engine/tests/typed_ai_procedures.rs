@@ -147,6 +147,7 @@ fn vats_command_construct() {
     Diff::new(entry!(0x009c_a4a0, run_009ca4a0::construct(Ptr) -> Ptr))
         .family(&AI)
         .goes_by_address(&[0x0040_1000])
+        .goes_by_address(&[0x0068_15c0])
         .setup(|e, _| {
             zero_point(e);
             e.register(OPERATOR_NEW, |e, a| ret(e.mem.alloc(a[0])));
@@ -164,6 +165,7 @@ fn vats_command_initialize() {
     Diff::new(entry!(0x009c_a500, run_009ca4a0::initialize(Ptr)))
         .family(&AI)
         .goes_by_address(&[0x0040_1000])
+        .goes_by_address(&[0x0068_15c0])
         .inputs(&[Input::Of(&[1, 0])])
         .setup(|e, case| {
             zero_point(e);

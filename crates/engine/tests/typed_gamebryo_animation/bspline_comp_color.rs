@@ -152,6 +152,7 @@ fn is_equal_compares_both_scalars() {
     ))
     .family(&ANIMATION)
     .goes_by_address(&[0x00ba_87d0])
+    .goes_by_address(&[0x004a_4c90])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),

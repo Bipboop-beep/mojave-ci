@@ -4447,6 +4447,7 @@ fn process_lists_p3_crime_save_and_load() {
     ))
     .common()
     .goes_by_address(&[0x004a_4460])
+    .goes_by_address(&[0x0085_79b0])
     .inputs(&[Input::Of(&SEEDS[..8])])
     .setup(|e, case| {
         let lists = effect_world(e, case.word(0));

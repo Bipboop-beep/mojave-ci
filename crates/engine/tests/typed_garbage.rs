@@ -322,6 +322,7 @@ fn garbage_array_classes() {
         .family(&garbage::GARBAGE)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_1030])
+        .goes_by_address(&[0x004a_ae50])
         .inputs(&[Input::Of(&[0, 3])])
         .setup(|e, c| {
             world(e);

@@ -1131,6 +1131,7 @@ fn fn_00452580_follows_the_position_across_the_grid() {
         0x0062_71b0,
     ])
     .goes_by_address(&[0x00ec_7d40])
+    .goes_by_address(&[0x004f_d3e0])
     .inputs(&[Input::Of(&[0, 2])])
     .setup(|e, case| {
         let this = grid_world(e);
@@ -1362,6 +1363,7 @@ fn tes_get_current_cell_finds_the_centre_cell() {
     .family(&CELL_REFS)
     .translation_calls_plainly(&[0x0045_34f0])
     .goes_by_address(&[0x005f_36f0])
+    .goes_by_address(&[0x0043_d4d0, 0x004f_d3e0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let this = grid_world(e);
@@ -1435,6 +1437,7 @@ fn fn_004572e0_reads_the_land_height() {
         tes::fn_004572e0(Ptr<tes::TES>, Ptr, Ptr) -> bool
     ))
     .family(&CELL_REFS)
+    .translation_calls_plainly(&[0x0045_11e0])
     .goes_by_address(&[0x0040_6d90])
     .inputs(&[Input::Of(&[0, 0x2000])])
     .setup(|e, case| {
@@ -1460,6 +1463,7 @@ fn fn_004573f0_reads_a_land_point() {
         tes::fn_004573f0(Ptr<tes::TES>, Ptr, Ptr, u32) -> bool
     ))
     .family(&CELL_REFS)
+    .translation_calls_plainly(&[0x0045_11e0])
     .goes_by_address(&[0x0040_6d90])
     .inputs(&[Input::Of(&[0, 0x2000])])
     .setup(|e, case| {
@@ -1484,6 +1488,7 @@ fn fn_00457520_asks_the_land_with_one_output() {
         tes::fn_00457520(Ptr<tes::TES>, Ptr, u32) -> u8
     ))
     .family(&CELL_REFS)
+    .translation_calls_plainly(&[0x0045_11e0])
     .goes_by_address(&[0x0040_6d90])
     .inputs(&[Input::Of(&[0, 0x2000])])
     .setup(|e, case| {
@@ -1507,6 +1512,7 @@ fn fn_00457620_asks_the_land() {
         tes::fn_00457620(Ptr<tes::TES>, Ptr) -> u32
     ))
     .family(&CELL_REFS)
+    .translation_calls_plainly(&[0x0045_11e0])
     .goes_by_address(&[0x0040_6d90])
     .inputs(&[Input::Of(&[0, 0x2000])])
     .setup(|e, case| {
@@ -1751,6 +1757,7 @@ fn tes_create_texture_image_makes_or_finds_a_texture() {
         0x0066_b0d0,
         0x00a6_1b90,
     ])
+    .goes_by_address(&[0x0040_19a0])
     .inputs(&[Input::Of(&[0, 1]), Input::Flag])
     .setup(|e, case| {
         const INTERN: u32 = 0x00a5_b690;
@@ -1850,9 +1857,14 @@ fn fn_00453dc0_switches_the_loaded_cell() {
     ])
     .goes_by_address(&[0x008d_7dc0])
     .goes_by_address(&[0x00ec_7d40])
+    .goes_by_address(&[0x0042_1c30, 0x0042_5fd0, 0x0046_10d0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         let this = grid_world(e);
+        const LAND_ROOT: u32 = 0x10;
+        const NODE: u32 = 0x18;
+        let root = e.mem.alloc(NODE + 4);
+        e.mem.set_u32(this + LAND_ROOT, root);
         silence(e, GRID_DOUBLES);
         e.map(0x7000_0000, 0x1000);
         e.map(CONTROL, 0x1000);

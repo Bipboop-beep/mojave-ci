@@ -229,6 +229,7 @@ fn point3_blend_load_binary() {
 fn point3_blend_is_equal() {
     // The base class's answer; whether the points match; two floats.
     Diff::new(entry!(0x00a5_5ec0, point3_blend::is_equal(Ptr, Ptr) -> bool))
+        .goes_by_address(&[0x0043_9090])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 1]),

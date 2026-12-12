@@ -358,6 +358,7 @@ fn is_equal_compares_the_base_the_value_and_the_handle() {
     ))
     .family(&ANIMATION)
     .goes_by_address(&[0x00ba_87d0])
+    .goes_by_address(&[0x0043_9090])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),

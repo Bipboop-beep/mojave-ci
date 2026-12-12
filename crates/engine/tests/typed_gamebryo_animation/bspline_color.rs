@@ -484,6 +484,7 @@ fn is_equal_compares_base_color_and_handle() {
         0x00a5_1cf0,
         bspline_color::is_equal(Ptr, Ptr) -> bool
     ))
+    .goes_by_address(&[0x004a_4c90])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),

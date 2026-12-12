@@ -398,6 +398,7 @@ fn settings_world(e: &mut Engine, singleton: bool) -> u32 {
 fn tes_settings_setting_constructors() {
     Diff::new(entry!(0x0045_cf30, tes_settings::ini_setting_byte(Ptr, Ptr, u8) -> Ptr))
         .families()
+        .goes_by_address(&[0x0044_f560])
         .inputs(&[Input::Of(&[0x1ff, 0, 0x8000_0001])])
         .setup(|e, case| {
             settings_world(e, true);
@@ -479,6 +480,7 @@ fn tes_settings_renderer_destructors_and_singleton() {
     // Word 0: the singleton exists; 1: the allocation fails.
     Diff::new(entry!(0x0045_d180, tes_settings::renderer_collection() -> Ptr))
         .families()
+        .goes_by_address(&[0x0044_f600])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             settings_world(e, case.word(0) != 0);

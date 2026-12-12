@@ -246,6 +246,7 @@ fn script_variable_differs() {
         0x005e_29a0,
         run_005e::script_variable_differs(Ptr, u32) -> bool
     ))
+    .goes_by_address(&[0x0050_1c30])
     .inputs(&[
         Input::Of(&[0, 1, 0xffff_ffff]),
         Input::Of(&[0, 0x8000_0000, 0x7ff0_0000, 0x3ff0_0000]),
@@ -531,6 +532,7 @@ fn slot_b4_result_is_moved_back_four_bytes() {
 fn show_body_part_enables_the_part_on_each_skin() {
     Diff::new(entry!(0x005e_4970, run_005e::show_body_part(u32, u32)))
         .goes_by_address(&[0x0043_b480, 0x0043_b4a0, 0x0065_3270])
+        .goes_by_address(&[0x0043_fad0])
         .inputs(&[Input::Of(&[0, 3, 14, 15, 100])])
         .setup(|e, case| {
             let vtable = e.mem.alloc(0x20);
@@ -619,6 +621,7 @@ fn head_part_destruct_runs_the_bases() {
     Diff::new(entry!(0x005e_73a0, run_005e::head_part_destruct(Ptr)))
         .goes_by_address(&[0x005e_7460])
         .goes_by_address(&[0x0046_ffb0, 0x0048_3630, 0x0059_1300])
+        .goes_by_address(&[0x0048_a490])
         .setup(|e, _| {
             e.register(0x005e_7460, |_, _| Ret::default());
             for callee in [0x0046_ffb0, 0x0048_a490, 0x0059_1300, 0x0048_3630] {
@@ -927,6 +930,7 @@ fn idle_marker_load_reads_every_chunk() {
         0x0067_ffa0,
     ])
     .goes_by_address(&[0x0040_1680])
+    .goes_by_address(&[0x0047_26b0, 0x0047_26f0, 0x0047_27f0])
     .setup(|e, _| {
         load_world(
             e,
@@ -1021,6 +1025,7 @@ fn note_make_fade_node_names_the_node() {
     ))
     .goes_by_address(&[0x00aa_13e0])
     .goes_by_address(&[0x0043_8170])
+    .goes_by_address(&[0x0043_81b0])
     .inputs(&[Input::Word, Input::Flag])
     .setup(|e, case| {
         let mut slots = vec![0u32; 0x4e];
@@ -1111,6 +1116,7 @@ fn note_destruct_runs_the_bases_in_reverse() {
         .goes_by_address(&[0x0046_ffb0, 0x0050_e9f0, 0x0059_1300])
         .goes_by_address(&[0x0040_2c40])
         .goes_by_address(&[0x0047_b520])
+        .goes_by_address(&[0x0048_9070])
         .setup(|e, _| {
             for callee in [
                 0x005e_8270,
@@ -1144,6 +1150,14 @@ fn note_write_saves_the_components_and_the_list() {
             0x004f_adc0,
         ])
         .goes_by_address(&[0x0040_8da0, 0x0047_b560, 0x0048_7010, 0x0048_e370])
+        .goes_by_address(&[
+            0x0048_91d0,
+            0x005e_9100,
+            0x005e_9160,
+            0x005e_91d0,
+            0x005e_9240,
+            0x005e_92a0,
+        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 0xff])])
         .setup(|e, case| {
             for callee in [
@@ -1271,6 +1285,14 @@ fn note_load_reads_the_common_chunks() {
         .goes_by_address(&[0x006e_cd40])
         .goes_by_address(&[0x0040_1660])
         .goes_by_address(&[0x0048_9100])
+        .goes_by_address(&[
+            0x0047_2660,
+            0x0047_26b0,
+            0x0047_26f0,
+            0x0047_27f0,
+            0x005e_9130,
+            0x005e_9160,
+        ])
         .setup(|e, _| {
             note_load_world(
                 e,
@@ -1313,6 +1335,7 @@ fn note_load_reads_the_typed_chunks() {
     Diff::new(entry!(0x005e_84e0, run_005e::note_load(Ptr, Ptr) -> bool))
         .goes_by_address(&[0x0048_5110])
         .goes_by_address(&[0x0048_2d50])
+        .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0, 0x005e_91d0])
         .setup(|e, _| {
             note_load_world(
                 e,
@@ -2016,6 +2039,7 @@ fn voice_type_load_reads_the_chunks() {
     ))
     .goes_by_address(&[0x0048_5110])
     .goes_by_address(&[0x0040_1660])
+    .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.register_double(FILE_GET_FORM_TYPE, {

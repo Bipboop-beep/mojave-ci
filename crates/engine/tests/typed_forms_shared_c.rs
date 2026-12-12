@@ -204,6 +204,7 @@ fn counted_words_destruct() {
         component_parts::counted_words_destruct(u32) -> bool
     ))
     .one_component()
+    .goes_by_address(&[0x0040_1030])
     .run()
     .assert_same();
 }
@@ -589,6 +590,7 @@ fn model_delete() {
     ))
     .components()
     .family(&draw_f::DRAW_F)
+    .goes_by_address(&[0x0040_37d0, 0x0048_90e0])
     .inputs(&[Input::Of(FLAGS)])
     .setup(|e, case| {
         world(e, 0);
@@ -626,6 +628,7 @@ fn counted_words_copy() {
     ))
     .components()
     .family(&CRT)
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(SEEDS), Input::Of(WORD_COUNTS)])
     .setup(|e, case| {
         world(e, case.word(0));
