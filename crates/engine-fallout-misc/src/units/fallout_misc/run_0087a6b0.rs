@@ -275,7 +275,14 @@ mod tests {
         // Empty queue: false, and the processing byte is not even asked.
         e.call_log = Some(vec![]);
         assert_eq!(e.call(0x0087_a730, &[this.addr()]).u32(), 0);
-        assert_eq!(e.call_log.take().unwrap().len(), 2);
+        assert_eq!(
+            e.call_log.take().unwrap(),
+            [
+                (0x0087_a730, vec![this.addr()]),
+                (0x0087_a770, vec![queue.addr()]),
+                (0x0069_b080, vec![queue.addr()])
+            ]
+        );
         // Pending and idle: true.
         e.set(queue, BSPackedTaskQueue::pHead, Ptr::new(0x1234));
         assert_eq!(e.call(0x0087_a730, &[this.addr()]).u32(), 1);

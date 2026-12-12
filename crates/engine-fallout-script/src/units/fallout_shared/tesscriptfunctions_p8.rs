@@ -4632,7 +4632,9 @@ mod tests {
                 (LIST_DESTRUCT, vec![this + 0xe4]),
                 (ARRAY_C4_DESTRUCT_WRAPPER, vec![this + 0xc4]),
                 (ARRAY_B4_DESTRUCT_WRAPPER, vec![this + 0xb4]),
+                (0x005d_d7d0, vec![this + 0xa4]),
                 (ARRAY_A4_DESTRUCT, vec![this + 0xa4]),
+                (0x005d_d7b0, vec![this + 0x94]),
                 (ARRAY_94_DESTRUCT, vec![this + 0x94]),
                 (VECTOR_DESTRUCT, vec![this, 0x20, 4, ELEMENT_DESTRUCT]),
             ]

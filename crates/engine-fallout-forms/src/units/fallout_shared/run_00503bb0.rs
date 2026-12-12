@@ -235,6 +235,7 @@ mod tests {
         assert_eq!(
             addresses[1..],
             [
+                0x0050_3e70,
                 SET_STRING,
                 DESTROY_STRING,
                 0x0047_b520,
@@ -247,8 +248,9 @@ mod tests {
                 0x0050_e9f0,
             ]
         );
-        assert_eq!(log[1].1, vec![object + 0x94, 0, 0]);
-        assert_eq!(log[10].1, vec![object]);
+        assert_eq!(log[1].1, vec![object]);
+        assert_eq!(log[2].1, vec![object + 0x94, 0, 0]);
+        assert_eq!(log[11].1, vec![object]);
         assert_eq!(e.mem.u32(object), 0x0102_63dc);
         assert_eq!(e.mem.u32(object + 0x88), 0x0102_6324);
     }

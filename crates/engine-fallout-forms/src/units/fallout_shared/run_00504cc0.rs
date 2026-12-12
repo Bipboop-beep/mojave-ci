@@ -669,6 +669,7 @@ mod combat_style_tests {
                 .filter(|c| c.0 != LOOKUP_FORM)
                 .collect::<Vec<_>>(),
             vec![
+                (0x0050_5000, vec![]),
                 (MEMSET, vec![0x5058, 0, 0x5c]),
                 (MEMSET, vec![0x50b4, 0, 0x54]),
                 (MEMSET, vec![0x5018, 0, 0x40]),

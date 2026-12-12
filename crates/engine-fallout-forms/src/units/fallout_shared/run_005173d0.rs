@@ -321,6 +321,7 @@ mod b036_tests {
         assert_eq!(
             calls,
             vec![
+                (0x0051_7610, vec![this]),
                 (0x0051_9550, vec![this]),
                 (0x0046_ffb0, vec![this + 0x88]),
                 (0x0047_5380, vec![this + 0x68]),

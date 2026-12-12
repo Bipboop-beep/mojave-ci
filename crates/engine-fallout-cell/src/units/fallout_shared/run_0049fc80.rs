@@ -340,6 +340,7 @@ mod tests {
             (NI_POINTER_RELEASE, vec![b + 0x24]),
             (NI_POINTER_RELEASE, vec![b + 0x20]),
             (0x004a_1a30, vec![b + 0x14]),
+            (0x0049_fe00, vec![b + 8]),
             (0x004a_44a0, vec![b + 8]),
             (NI_POINTER_RELEASE, vec![b]),
         ];

@@ -194,8 +194,13 @@ mod tests {
         assert_eq!(e.mem.u32(this.addr() + 0x08), 0x0118_584d);
         assert_eq!(e.mem.u32(this.addr() + 0x30), 0);
         assert_eq!(e.mem.u32(this.addr() + 0x94), 0x0118_32d5);
-        // memset ran first, on the whole array.
         let log = e.call_log.as_ref().unwrap();
-        assert_eq!(log[1], (MEMSET, vec![this.addr(), 0, 0x98]));
+        assert_eq!(
+            log[1..3],
+            [
+                (0x0047_c540, vec![this.addr()]),
+                (MEMSET, vec![this.addr(), 0, 0x98])
+            ]
+        );
     }
 }

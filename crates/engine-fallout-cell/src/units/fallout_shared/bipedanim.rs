@@ -4023,7 +4023,6 @@ mod tests {
         FN_004ADDA0,
         FN_004ADDC0,
         FN_004ADDE0,
-        FN_004ADE00,
         FN_004ADE20,
         FN_004ADD50,
         FN_004ADD70,
@@ -8311,7 +8310,10 @@ mod tests {
         e.mem.set_u16(holder + 4, 6);
         returns(&mut e, STRLWR_S, 0);
         fn_004afad0(&mut e, Ptr::new(holder));
-        assert_eq!(log(&mut e), vec![(STRLWR_S, vec![0xabc0, 7])]);
+        assert_eq!(
+            log(&mut e),
+            vec![(0x004a_fb00, vec![0xabc0, 7]), (STRLWR_S, vec![0xabc0, 7])]
+        );
     }
 
     #[test]

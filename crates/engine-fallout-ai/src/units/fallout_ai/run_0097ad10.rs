@@ -77,11 +77,13 @@ mod tests {
             log,
             vec![
                 (ACTION_CONSTRUCT, vec![this, 9]),
+                (0x0097_ade0, vec![this, 3, 0]),
                 (LIST_ADD, vec![this + 4, 3, 0]),
                 (ADD_TO_LIST_0C, vec![this, 5, 1]),
                 (ADD_TO_LIST_0C, vec![this, 6, 0]),
                 (ADD_TO_LIST_0C, vec![this, 0xb, 1]),
                 (ADD_TO_LIST_0C, vec![this, 0xa, 1]),
+                (0x0097_adc0, vec![this, 0, 1]),
                 (LIST_ADD, vec![this + 0x14, 0, 1]),
             ]
         );
