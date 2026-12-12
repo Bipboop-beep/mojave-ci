@@ -363,7 +363,7 @@ pub fn fn_009f4060(e: &mut Engine, this: Ptr) {
 pub fn fn_009f3a70(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, SANDBOX_ACTOR_PACKAGE_DATA_VTABLE);
-    fn_009f4060(e, this);
+    e.call(0x009f_4060, &engine_core::args![this]);
     e.call(
         ARRAY_RELEASE_008454F0,
         &args![base + POTENTIAL_TARGETS, 1u32],
@@ -617,7 +617,10 @@ pub fn sand_box_actor_package_data_handle_deleted_reference(
             .ptr();
         if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, choice)) == reference {
             found = true;
-            fn_009f63a0(e, targets, index as u32, 1);
+            e.call(
+                0x009f_63a0,
+                &engine_core::args![targets, index as u32, 1u32],
+            );
             count = count.wrapping_sub(1);
         } else {
             index = index.wrapping_add(1);
@@ -987,7 +990,12 @@ fn copy_point(e: &mut Engine, from: u32, to: u32) {
 /// added to the potential targets.
 fn add_choice(e: &mut Engine, data: u32, target: u32, procedure: u32) {
     e.with_stack(CHOICE_SIZE, |e, item| {
-        let item = fn_009f3800(e, item, Ptr::new(target), procedure, 1);
+        let item = e
+            .call(
+                0x009f_3800,
+                &engine_core::args![item, Ptr::<()>::new(target), procedure, 1u32],
+            )
+            .ptr();
         fn_009f6340(e, Ptr::new(data + POTENTIAL_TARGETS), item);
     });
 }
@@ -1631,7 +1639,7 @@ pub fn fn_009f4700(e: &mut Engine, this: Ptr, actor: Ptr, package: Ptr) {
     e.mem.set_f32(base + PROCEDURE_DURATION, 0.0);
     let time = now(e);
     if time >= e.mem.u32(base + NEXT_TIME_TO_SCAN_WORLD) {
-        fn_009f4060(e, this);
+        e.call(0x009f_4060, &engine_core::args![this]);
         sand_box_actor_package_data_scan_world(e, this, actor);
         let time = now(e);
         let first = setting(e, SETTING_INT, SETTING_SCAN_DELAY_A);
@@ -1924,7 +1932,7 @@ pub fn fn_009f38b0(e: &mut Engine, this: Ptr, buffer: Ptr) {
 /// (`009f4060`), asks for a new procedure (`bShouldPickNewProcedure` +0x34
 /// set) and sets the state (+4) to 1.
 pub fn fn_009f41c0(e: &mut Engine, this: Ptr) {
-    fn_009f4060(e, this);
+    e.call(0x009f_4060, &engine_core::args![this]);
     let base = this.addr();
     e.mem.set_u8(base + SHOULD_PICK_NEW_PROCEDURE, 1);
     e.mem.set_u32(base + STATE, 1);
@@ -2094,7 +2102,10 @@ pub fn sand_box_actor_package_data_init_load_game(e: &mut Engine, this: Ptr, buf
         if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, choice)) == 0 {
             let procedure = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, choice));
             if e.call(PROCEDURE_TEST_0092A980, &args![procedure]).u8() != 0 {
-                fn_009f63a0(e, targets, index as u32, 1);
+                e.call(
+                    0x009f_63a0,
+                    &engine_core::args![targets, index as u32, 1u32],
+                );
                 count = count.wrapping_sub(1);
                 dropped = true;
                 continue;

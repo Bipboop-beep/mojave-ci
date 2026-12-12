@@ -901,7 +901,9 @@ pub fn script_pick_ref_by_id_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let line = setting_value(e, PICK_REF_LINE_SETTING) - 1;
     let lines = e.call(0x005b_d5b0, &[]).u32();
     let entry = fn_005bd5c0(e, lines, line as u32);
-    let position = fn_005bd580(e, Ptr::new(entry));
+    let position = e
+        .call(0x005b_d580, &engine_core::args![Ptr::<()>::new(entry)])
+        .f32();
     let rounding: f64 = e.global(PICK_REF_ROUNDING);
     let truncated = e.call(FTOL, &args![position as f64 + rounding]).i32();
     let row = (truncated - 5) as f32;
@@ -2417,8 +2419,8 @@ fn render_option(e: &mut Engine, this_obj: Ptr, text: u32) {
                 e.call(0x005b_f7f0, &engine_core::args![5u32]);
             } else if starts_with_no_case(e, OPTION_SH, text, 2) {
                 if e.mem.u8(text + 2) == 0 {
-                    let enabled = fn_005bf7b0(e);
-                    fn_005bf770(e, !enabled as u8);
+                    let enabled = e.call(0x005b_f7b0, &[]).bool();
+                    e.call(0x005b_f770, &engine_core::args![!enabled as u8]);
                     mask = e.call(RENDER_FLAGS_GET, &args![]).u16();
                     if mask & 0x80 == 0 {
                         mask |= 0x80;
@@ -2465,7 +2467,9 @@ fn render_option(e: &mut Engine, this_obj: Ptr, text: u32) {
                     let list = e.call(SHADOW_LIST_GET, &args![0u32]).u32();
                     let mut node = e.call(SHADOW_LIST_FIRST, &args![list]).u32();
                     while node != 0 {
-                        let node_value = fn_005bf820(e, Ptr::new(node));
+                        let node_value = e
+                            .call(0x005b_f820, &engine_core::args![Ptr::<()>::new(node)])
+                            .u32();
                         let object_value = e.vcall(this_obj.addr(), 0x1d0, &args![]).u32();
                         if node_value == object_value {
                             let flag = e.call(NODE_FLAG, &args![node]).bool();
@@ -2544,7 +2548,10 @@ pub fn fn_005bf8d0(e: &mut Engine, a: ScriptArgs) -> bool {
             0x005b_f9c0,
             &engine_core::args![Ptr::<()>::new(holder), both_zero as u8],
         );
-        fn_005bf9a0(e, Ptr::new(target), x as i32 as f32, y as i32 as f32);
+        e.call(
+            0x005b_f9a0,
+            &engine_core::args![Ptr::<()>::new(target), x as i32 as f32, y as i32 as f32],
+        );
     }
     true
 }
@@ -4720,7 +4727,9 @@ pub fn script_show_quest_vars_function(e: &mut Engine, a: ScriptArgs) -> bool {
         console_print(e, &args![MSG_QUEST_RUNNING, text]);
         let stage = e.call(QUEST_CURRENT_STAGE, &args![quest]).u32();
         console_print(e, &args![MSG_QUEST_STAGE, stage]);
-        let priority = fn_005c3bd0(e, Ptr::new(quest));
+        let priority = e
+            .call(0x005c_3bd0, &engine_core::args![Ptr::<()>::new(quest)])
+            .u8();
         console_print(e, &args![MSG_QUEST_PRIORITY, priority]);
     }
     true

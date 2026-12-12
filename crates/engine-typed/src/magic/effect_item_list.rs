@@ -97,7 +97,6 @@ const ITEM_GET_COST: u32 = 0x0040_3f80;
 pub(super) const ITEM_GET_EFFECT_NAME: u32 = 0x0040_4670;
 const ITEM_LOAD: u32 = 0x0040_4120;
 pub(super) const ITEM_DIFFERS: u32 = 0x0040_42a0;
-const ITEM_SCRIPT_WORD: u32 = 0x0040_45e0;
 const ITEM_CONSTRUCT: u32 = 0x0040_3b30;
 const ITEM_COPY: u32 = 0x0040_3ca0;
 /// `TESCondition::IsTrue_ov2` (thiscall: object, word, address of a result byte, word): `AL`.
@@ -126,8 +125,6 @@ pub(super) const BUFFER_FORMAT: u32 = 0x0040_6d00;
 /// The actor value infos, a pointer per actor value (`011d61c8`), and an info's flag word.
 const ACTOR_VALUE_INFOS: u32 = 0x011d_61c8;
 const ACTOR_VALUE_INFO_FLAGS: u32 = 0x44;
-/// `EffectItem::Save` (Xbox PDB, `thiscall`).
-const EFFECT_ITEM_SAVE: u32 = 0x0040_40b0;
 /// `BGSEntryPoint::HandleEntryPoint` (cdecl: entry point, actor, address of the float).
 pub(super) const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 /// The player, and the effect item `Load` made last (its conditions follow it).
@@ -514,8 +511,11 @@ pub fn effect_score(
 /// already has one ([`usage_monitor_effect`]), appends it (`00905820` with the address of the
 /// argument) and counts it hostile when it is.
 pub fn add_effect(e: &mut Engine, this: Ptr<EffectItemList>, item: u32) {
-    if e.call(ITEM_IS_USAGE_MONITOR, &args![item]).bool()
-        && typed_call!(FAMILY, 0x0040_6200, usage_monitor_effect(e, this)) != 0
+    if engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_4730,
+        crate::magic::methods::effect_item_is_usage_monitor_effect(e, crate::word_as(item))
+    ) && typed_call!(FAMILY, 0x0040_6200, usage_monitor_effect(e, this)) != 0
     {
         return;
     }
@@ -603,7 +603,15 @@ pub fn has_script(e: &mut Engine, this: Ptr<EffectItemList>, script: u32) -> boo
     let mut cursor = this.addr();
     while cursor != 0 && !found {
         let item = cursor_item(e, cursor);
-        if item != 0 && e.call(ITEM_SCRIPT_WORD, &args![item]).u32() == script && !left_out(e, item)
+        if item != 0
+            && engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0040_45e0,
+                crate::magic::methods::effectitem_query_argument(e, crate::word_as(item))
+            )
+            .addr()
+                == script
+            && !left_out(e, item)
         {
             found = true;
         }
@@ -824,7 +832,11 @@ fn usage_monitor_or_hidden(e: &mut Engine, item: u32) -> bool {
             return hidden != 0;
         }
     }
-    e.call(ITEM_IS_USAGE_MONITOR, &args![item]).bool()
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_4730,
+        crate::magic::methods::effect_item_is_usage_monitor_effect(e, crate::word_as(item))
+    )
 }
 
 /// Before `BuildMenuString`'s call of `StatsMenu::StatusDataList::Register` (`0x40686D`): JIP LN
@@ -1301,7 +1313,11 @@ pub fn save_items(e: &mut Engine, list: Ptr) {
                 0x0048_5910,
                 forms::tesform::add_chunk_word(e, CHUNK_EFID, id)
             );
-            e.call(EFFECT_ITEM_SAVE, &args![item]);
+            engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0040_40b0,
+                crate::magic::methods::effect_item_save(e, crate::word_as(item))
+            );
         }
         cursor = next_cursor(e, cursor);
     }

@@ -22,7 +22,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 const WEAPON_PROJECTILE: u32 = 0x0052_5a90;
 const EXPLOSION_GET_RADIUS: u32 = 0x0047_7900;
 const POINT_CROSS: u32 = 0x004b_3800;
-const EDGE_WIDE_FLAG: u32 = 0x0098_2be0;
 const COMBAT_PLAN_CONTAINS_ACTION: u32 = 0x0098_1940;
 const WEAPON_IS_RANGED: u32 = 0x004c_0c30;
 const WORLD_LOCATION_IS_LOADED: u32 = 0x0052_7a00;
@@ -363,8 +362,11 @@ pub fn calculate_cover_edge_positions_for_radius(
                 copy_point(e, base, left.addr());
             }
             if !right.is_null() {
-                let wide = e.call(EDGE_WIDE_FLAG, &args![edge]).bool()
-                    || e.mem.u8(info.addr().wrapping_add(4)) != 0;
+                let wide = typed_call!(
+                    crate::ai::FAMILY,
+                    0x0098_2be0,
+                    crate::ai::methods::test_offset(e, crate::word_as(edge))
+                ) || e.mem.u8(info.addr().wrapping_add(4)) != 0;
                 if !wide {
                     copy_point(e, base, right.addr());
                 } else if e.mem.u8(info.addr().wrapping_add(5)) != 0 {

@@ -3956,7 +3956,9 @@ pub fn fn_009e5690(
                 false,
             ) {
                 let hit = fld(e, value.addr());
-                let entry = fn_009e5ab0(e, pair, other, hit);
+                let entry = e
+                    .call(0x009e_5ab0, &engine_core::args![pair, other, hit])
+                    .ptr();
                 e.call(AVOID_ARRAY_ADD, &args![result, entry]);
             }
         }
@@ -3975,7 +3977,9 @@ pub fn fn_009e5690(
         ) {
             let hit = fld(e, value.addr());
             let player: u32 = e.global(PLAYER);
-            let entry = fn_009e5ab0(e, pair, player, hit);
+            let entry = e
+                .call(0x009e_5ab0, &engine_core::args![pair, player, hit])
+                .ptr();
             e.call(AVOID_ARRAY_ADD, &args![result, entry]);
         }
     });
@@ -5804,7 +5808,7 @@ pub fn fn_009e98d0(e: &mut Engine, array: Ptr<NiTArray>, index: u32) -> u32 {
 /// with 0, 0).
 pub fn fn_009e9950(e: &mut Engine, array: Ptr<BSSimpleArray>) -> Ptr<BSSimpleArray> {
     e.mem.set_u32(array.addr(), AVOID_ARRAY_VTABLE);
-    fn_009e9b20(e, array, 0, 0);
+    e.call(0x009e_9b20, &engine_core::args![array, 0u32, 0u32]);
     array
 }
 
@@ -5829,7 +5833,7 @@ pub fn fn_009e99a0(e: &mut Engine, array: Ptr<BSSimpleArray>, data: Ptr) -> u32 
     let at = element(e);
     e.call(AVOID_DATA_CONSTRUCT_RANGE, &args![array, at, 1u32]);
     let at = element(e);
-    fn_009e99f0(e, Ptr::new(at), data);
+    e.call(0x009e_99f0, &engine_core::args![Ptr::<()>::new(at), data]);
     index
 }
 

@@ -14,8 +14,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 /// effect item) at +0.
 const ARCHETYPES: u32 = 0x0118_3324;
 const ROW_SHIFT: u32 = 4;
-/// The active effect's source setter (`008041c0`, thiscall: the source).
-const SET_SOURCE: u32 = 0x0080_41c0;
 
 // Typed from 00403ab0
 /// `EffectArchetypes::Activate` (Xbox PDB, cdecl): the setting of `effect` (none for a null
@@ -44,7 +42,15 @@ pub fn activate(e: &mut Engine, caster: u32, item: u32, effect: u32, source: u32
         e.call(create, &args![caster, item, effect]).u32()
     };
     if created != 0 {
-        e.call(SET_SOURCE, &args![created, source]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0080_41c0,
+            crate::dispatch::methods::update_form_type(
+                e,
+                crate::word_as(created),
+                crate::word_as(source)
+            )
+        );
     }
     created
 }

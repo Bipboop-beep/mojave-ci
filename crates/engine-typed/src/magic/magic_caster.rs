@@ -45,10 +45,6 @@ const TEXT_CANNOT_CAST: u32 = 0x0107_acf0;
 const TEXT_SPELL_DISABLED: u32 = 0x0107_acc8;
 const TEXT_ALREADY_CASTING: u32 = 0x0107_acac;
 const TEXT_RELEASE_CAST: u32 = 0x0107_ace0;
-/// `00408da0` (`thiscall`, `ECX` = +0x30 of an object): a word; `00511840` (`thiscall`): a
-/// sound form; `00933010` (`thiscall`, `RET 0x10`): plays a sound on the actor into a handle;
-/// the handle's destructor `00483710`.
-const OBJECT_SOUND_TEST: u32 = 0x0040_8da0;
 /// The spell's name into a string (`0040bef0`, `RET 8`), and the string's destructor
 /// (`004037d0`).
 const SPELL_NAME: u32 = 0x0040_bef0;
@@ -56,8 +52,6 @@ const SPELL_NAME: u32 = 0x0040_bef0;
 /// `float` (`2.0`, `010162c0`).
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const MESSAGE_TIME: u32 = 0x0101_62c0;
-/// `MagicLight::Fade` (`0081c470`, `RET 8`) and the `0.75` it gets on a release (`01016264`).
-const MAGIC_LIGHT_FADE: u32 = 0x0081_c470;
 const RELEASE_FADE: u32 = 0x0101_6264;
 
 // Typed from 00815380
@@ -329,7 +323,7 @@ pub fn magic_caster_release_cast(e: &mut Engine, this: Ptr, source: u32) -> bool
             let light = e.mem.u32(base.wrapping_add(4));
             if light != 0 {
                 let fade = x87_quiet_bits(e.mem.u32(RELEASE_FADE));
-                e.call(MAGIC_LIGHT_FADE, &args![light, 0u32, fade]);
+                typed_call!(crate::magic::FAMILY, 0x0081_c470, crate::magic::methods::magic_light_fade(e, crate::word_as(light), 0u8, crate::word_as(fade)); words light, 0u32, fade);
             }
             return true;
         }
@@ -339,8 +333,7 @@ pub fn magic_caster_release_cast(e: &mut Engine, this: Ptr, source: u32) -> bool
         if actor != 0 && effect != 0 {
             let object = 0u32;
             if object != 0
-                && e.call(OBJECT_SOUND_TEST, &args![object.wrapping_add(0x30)])
-                    .u32()
+                && typed_call!(crate::cell_refs::FAMILY, 0x0040_8da0, crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(object.wrapping_add(0x30))))
                     != 0
                 && ingredient == 0
             {

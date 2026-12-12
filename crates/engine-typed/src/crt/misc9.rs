@@ -35,9 +35,6 @@ const IMPORT_GET_ENVIRONMENT_STRINGS: u32 = 0x00fd_f248;
 const IMPORT_FREE_ENVIRONMENT_STRINGS_A: u32 = 0x00fd_f244;
 const IMPORT_WIDE_CHAR_TO_MULTI_BYTE: u32 = 0x00fd_f170;
 const IMPORT_GET_LAST_ERROR: u32 = 0x00fd_f094;
-/// The runtime's functions called by address (cdecl): `___initmbctable` (`00ed417e`),
-/// `_malloc_crt` (`00ed0cdf`) and `free` (`00ecd291`).
-const INITMBCTABLE: u32 = 0x00ed_417e;
 const MALLOC_CRT: u32 = 0x00ed_0cdf;
 const FREE: u32 = 0x00ec_d291;
 /// The globals the start-up reads and sets: `_acmdln` (`01271a98`), `__mbctype_initialized`
@@ -219,7 +216,11 @@ pub fn crt_get_environment_strings_a(e: &mut Engine) -> u32 {
 /// less one and `__argv` the block; answers 0.
 pub fn setargv(e: &mut Engine) -> u32 {
     if e.mem.u32(MBCTYPE_INITIALIZED) == 0 {
-        e.call(INITMBCTABLE, &args![]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ed_417e,
+            crate::dispatch::methods::initialize_globals_6(e)
+        );
     }
     e.mem.set_u8(PGMNAME_END, 0);
     e.call(

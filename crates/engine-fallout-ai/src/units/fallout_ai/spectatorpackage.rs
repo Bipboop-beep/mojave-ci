@@ -1095,7 +1095,10 @@ pub fn fn_009f8330(e: &mut Engine, this: Ptr, source: Ptr) {
         fn_009f8b30(e, Ptr::new(list), size.wrapping_add(1), 1);
         found = threat_at(e, this, size);
     }
-    fn_009f6c20(e, Ptr::new(found), source);
+    e.call(
+        0x009f_6c20,
+        &engine_core::args![Ptr::<()>::new(found), source],
+    );
     fn_009f76e0(e, this);
 }
 
@@ -1343,7 +1346,7 @@ pub fn fn_009f8a10(e: &mut Engine, this: Ptr, buffer: Ptr) {
 /// Unnamed in the engine map (`ECX` only): the address of the first
 /// threat (`009f8ac0(0)`).
 pub fn fn_009f8aa0(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_009f8ac0(e, this, 0)
+    e.call(0x009f_8ac0, &engine_core::args![this, 0u32]).ptr()
 }
 
 // Translated from 009f8ac0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1392,7 +1395,7 @@ pub fn fn_009f8b30(e: &mut Engine, this: Ptr, size: u32, shrink: u8) {
             e.mem.set_u32(base + ARRAY_ALLOC_SIZE, size);
         } else {
             let old = e.mem.u32(base + ARRAY_SIZE);
-            fn_009f9040(e, this, size, old);
+            e.call(0x009f_9040, &engine_core::args![this, size, old]);
             e.mem.set_u32(base + ARRAY_ALLOC_SIZE, size);
         }
         let old = e.mem.u32(base + ARRAY_SIZE);
@@ -1408,7 +1411,7 @@ pub fn fn_009f8b30(e: &mut Engine, this: Ptr, size: u32, shrink: u8) {
         fn_009f8f60(e, this, Ptr::new(first), old.wrapping_sub(size));
         e.mem.set_u32(base + ARRAY_SIZE, size);
         if shrink != 0 && size <= e.mem.u32(base + ARRAY_ALLOC_SIZE) >> 2 {
-            fn_009f9040(e, this, size, size);
+            e.call(0x009f_9040, &engine_core::args![this, size, size]);
             e.mem.set_u32(base + ARRAY_ALLOC_SIZE, size);
         }
     } else {

@@ -189,7 +189,7 @@ pub fn fn_004fc2e0(e: &mut Engine, this: Ptr) {
     e.call(0x004f_c450, &engine_core::args![this, 0u8]);
     e.call(0x004f_c470, &engine_core::args![this, 0u8]);
     e.call(0x004f_c490, &engine_core::args![this, 1u8]);
-    fn_004fc420(e, this, 1);
+    e.call(0x004f_c420, &engine_core::args![this, 1u8]);
 }
 
 // Translated from 004fc270 (decompiled, FalloutNV.exe 1.4.0.525)

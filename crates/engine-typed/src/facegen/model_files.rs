@@ -33,8 +33,6 @@ use engine_core::typed::leaf;
 use engine_core::x87::{x87_load32, x87_quiet_bits, x87_store32};
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// `00607310` (cdecl, one word): the object whose virtual slot 0x94 the getters read.
-const OBJECT_OF: u32 = 0x0060_7310;
 /// `NiDynamicCast` (`00653270`, cdecl: the class, the object) and the two classes the lists check
 /// (`011d5bb8`, `011d5ba8`).
 const DYNAMIC_CAST: u32 = 0x0065_3270;
@@ -46,10 +44,6 @@ const POINTER_DESTRUCT: u32 = 0x0045_cec0;
 /// The extra data's name (`011d5b8c`) and `NiObjectNET::GetExtraData` (`thiscall`, one word).
 const EXTRA_DATA_NAME: u32 = 0x011d_5b8c;
 const GET_EXTRA_DATA: u32 = 0x00a5_bdd0;
-/// The geometry's data (`thiscall`), its lock (`thiscall`, one word), vertices (`thiscall`: the
-/// cursor) and unlock (`thiscall`); `SetConsistency` (`thiscall`, one word); the cursor's
-/// constructor (`thiscall`); the hair morph's apply (`thiscall`: geometry, base, weight).
-const GEOMETRY_DATA: u32 = 0x0054_95f0;
 const DATA_LOCK: u32 = 0x00a6_7360;
 const DATA_VERTICES: u32 = 0x00a6_7410;
 const DATA_UNLOCK: u32 = 0x00a6_73d0;
@@ -87,9 +81,6 @@ const RENDERER_FINISH: u32 = 0x00e7_4120;
 const GEOMETRY_DECLINES: u32 = 0x0043_fad0;
 const GEOMETRY_SHADER: u32 = 0x0040_30b0;
 const GEOMETRY_PROPERTY: u32 = 0x00a5_9d30;
-/// The NPC's race (cdecl), the race's body texture name and file name (`thiscall`) and
-/// `BSTexturePalette::RemoveTexture` (cdecl).
-const NPC_RACE: u32 = 0x004a_c110;
 const BODY_TEXTURE_NAME: u32 = 0x0061_47e0;
 const BODY_TEXTURE_FILE: u32 = 0x0061_48f0;
 const REMOVE_TEXTURE: u32 = 0x00a6_1fb0;
@@ -118,7 +109,6 @@ const QUEUE_TRI_FILE: u32 = 0x0044_8080;
 /// model's check (`0048cee0`, `thiscall`), the part textures' two extra names (`0048e660`,
 /// `0048e6c0`, cdecl: name, buffer).
 const TEXTURES_FOLDER: u32 = 0x0101_d7fc;
-const TEXTURE_NAME: u32 = 0x0040_8da0;
 const DEFAULT_EYES: u32 = 0x0106_5804;
 const HEAD_PART_TEXTURE: u32 = 0x0060_4310;
 /// The vector's base constructor (`thiscall`: the allocator word) and destructor; the length
@@ -155,7 +145,11 @@ fn held(e: &mut Engine, slot: u32) -> u32 {
 // Typed from 006530e0
 /// The virtual slot 0x94 of `00607310`'s object for `form` (cdecl, one word), 0 without the object.
 pub fn slot_answer(e: &mut Engine, form: u32) -> u32 {
-    let object = e.call(OBJECT_OF, &args![form]).u32();
+    let object = typed_call!(
+        crate::forms::FAMILY,
+        0x0060_7310,
+        crate::forms::methods::tesnpc_get_extra_data(e, crate::word_as(form))
+    );
     if object == 0 {
         return 0;
     }
@@ -166,7 +160,11 @@ pub fn slot_answer(e: &mut Engine, form: u32) -> u32 {
 /// The object held for `form` (cdecl, one word): [`pointer_object`] of `00607310`'s object's slot
 /// 0x94 answer (asked twice, as the exe asks it); 0 without the object or the answer.
 pub fn held_object(e: &mut Engine, form: u32) -> u32 {
-    let object = e.call(OBJECT_OF, &args![form]).u32();
+    let object = typed_call!(
+        crate::forms::FAMILY,
+        0x0060_7310,
+        crate::forms::methods::tesnpc_get_extra_data(e, crate::word_as(form))
+    );
     if object == 0 || e.vcall(object, 0x94, &args![]).u32() == 0 {
         return 0;
     }
@@ -261,7 +259,12 @@ pub fn apply_weighted(e: &mut Engine, geometry: u32, weight: f32) {
     if object == 0 {
         return;
     }
-    let data = e.call(GEOMETRY_DATA, &args![geometry]).u32();
+    let data = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_95f0,
+        crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(geometry))
+    )
+    .addr();
     if e.call(DATA_LOCK, &args![data, 1u32]).u8() == 0 {
         return;
     }
@@ -272,7 +275,15 @@ pub fn apply_weighted(e: &mut Engine, geometry: u32, weight: f32) {
             0x0053_4550,
             crate::cell_refs::tesland::fn_00534550(e, crate::word_as(cursor))
         );
-        let data = e.call(GEOMETRY_DATA, &args![geometry]).u32();
+        let data = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_95f0,
+            crate::cell_refs::methods::tesobjectcell_address_of_offset_2(
+                e,
+                crate::word_as(geometry)
+            )
+        )
+        .addr();
         e.call(DATA_VERTICES, &args![data, cursor]);
         typed_call!(
             super::FAMILY,
@@ -284,7 +295,12 @@ pub fn apply_weighted(e: &mut Engine, geometry: u32, weight: f32) {
             e.call(HAIR_MORPH_APPLY, &args![object, geometry, 0u32, weight]);
         }
     });
-    let data = e.call(GEOMETRY_DATA, &args![geometry]).u32();
+    let data = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_95f0,
+        crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(geometry))
+    )
+    .addr();
     e.call(DATA_UNLOCK, &args![data]);
 }
 
@@ -596,16 +612,37 @@ pub fn precache_geometry(e: &mut Engine, object: u32, _unused: u32, a3: u32) {
         return;
     }
     let geometry = e.vcall(object, 0x1c, &args![]).u32();
-    if geometry == 0 || e.call(GEOMETRY_DATA, &args![geometry]).u32() == 0 {
+    if geometry == 0
+        || typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_95f0,
+            crate::cell_refs::methods::tesobjectcell_address_of_offset_2(
+                e,
+                crate::word_as(geometry)
+            )
+        )
+        .addr()
+            == 0
+    {
         return;
     }
-    let data = e.call(GEOMETRY_DATA, &args![geometry]).u32();
+    let data = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_95f0,
+        crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(geometry))
+    )
+    .addr();
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0044_10f0,
         crate::cell_refs::queue::set_byte_39(e, data, crate::crt::low_byte(a3))
     );
-    let data = e.call(GEOMETRY_DATA, &args![geometry]).u32();
+    let data = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_95f0,
+        crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(geometry))
+    )
+    .addr();
     e.call(SET_CONSISTENCY, &args![data, 0u32]);
     if e.call(GEOMETRY_DECLINES, &args![geometry]).u32() != 0 {
         return;
@@ -637,9 +674,17 @@ pub fn clear_body_textures(e: &mut Engine, npc: u32) {
     e.with_stack(0x208, |e, buffers| {
         let name = buffers.addr();
         let file = name + 0x104;
-        let race = e.call(NPC_RACE, &args![npc]).u32();
+        let race = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_c110,
+            crate::cell_refs::methods::tes_race_address_of_offset(e, crate::word_as(npc))
+        );
         e.call(BODY_TEXTURE_NAME, &args![race, npc, name]);
-        let race = e.call(NPC_RACE, &args![npc]).u32();
+        let race = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_c110,
+            crate::cell_refs::methods::tes_race_address_of_offset(e, crate::word_as(npc))
+        );
         e.call(BODY_TEXTURE_FILE, &args![race, npc, name, file]);
         e.call(REMOVE_TEXTURE, &args![file]);
     });
@@ -669,7 +714,11 @@ pub fn queue_face(e: &mut Engine, npc: u32, a2: u32, a3: u32) {
                 crate::scripts::lifecycle::tesscriptfunctions_construct_2(e, crate::word_as(data))
             );
             let sex = e.call(NPC_SEX, &args![npc]).u32();
-            let race = e.call(NPC_RACE, &args![npc]).u32();
+            let race = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_c110,
+                crate::cell_refs::methods::tes_race_address_of_offset(e, crate::word_as(npc))
+            );
             e.call(RACE_FACE_GEN_DATA, &args![race, npc, data, sex, 1u32]);
             queue_from_data(e, npc, data, a2, a3);
             e.call(DATA_DESTRUCT, &args![data]);
@@ -696,7 +745,11 @@ fn textures_path(e: &mut Engine, buffer: u32, texture: u32) {
             Ptr::new(TEXTURES_FOLDER)
         )
     );
-    let name = e.call(TEXTURE_NAME, &args![texture]).u32();
+    let name = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0040_8da0,
+        crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(texture))
+    );
     typed_call!(
         crate::crt::FAMILY,
         0x0040_6d50,
@@ -806,7 +859,11 @@ fn queue_from_data(e: &mut Engine, npc: u32, data: u32, a2: u32, a3: u32) {
             queue_texture(e, part_buffer, a2, a3);
             if index == 0 && (age as i8) >= 0 {
                 let texture = slot(e, textures, index);
-                let name = e.call(TEXTURE_NAME, &args![texture]).u32();
+                let name = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0040_8da0,
+                    crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(texture))
+                );
                 let sex = e.mem.u32(data + 0x90) as i32;
                 if typed_call!(
                     super::FAMILY,

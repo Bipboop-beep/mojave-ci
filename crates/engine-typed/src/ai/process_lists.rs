@@ -97,7 +97,6 @@ const SLOT_350_TASK: u32 = 0x0096_cf60;
 /// (`HighProcess::SkipFadeIn`, `008ff030`).
 const RAGDOLL_CONTROLLER: u32 = 0xac;
 const NODE_TEST: u32 = 0x0055_2470;
-const SKIP_FADE_IN: u32 = 0x008f_f030;
 /// The player's followers: the float the kept ones get (`01084838`).
 const FOLLOWER_DELAY: u32 = 0x0108_4838;
 const MILLISECONDS_PER_SECOND: u32 = 0x0101_7b70;
@@ -113,7 +112,6 @@ const MOVE_220: u32 = 0x009a_e580;
 const FACTIONS: u32 = 0x30;
 const REACTION_DATA: u32 = 0x90;
 const SPREAD_CAP: u32 = 0x0101_712c;
-const CHECK_TEST: u32 = 0x0043_7bd0;
 const FADER_MANAGER: u32 = 0x011d_8804;
 const FADER_ALPHA: u32 = 0x0070_14e0;
 const RANDOM_FLOAT: u32 = 0x0047_6b70;
@@ -125,9 +123,6 @@ const REPORT_SETTING: u32 = 0x011d_13c8;
 const TEMP_CHANGE_LIST: u32 = 0x78;
 const LIST_CONTAINS: u32 = 0x005f_65d0;
 const DESIRED_LEVEL: u32 = 0x0093_34b0;
-/// The package check's test: the frame count (`00524c90`), 0.8 (a float) and the node's test
-/// against them (`00b4e030`).
-const FRAME_COUNT: u32 = 0x0052_4c90;
 const NODE_LIMIT: u32 = 0x0103_0ff0;
 const NODE_TEST_LIMIT: u32 = 0x00b4_e030;
 /// More actor slots: `SetNeedToChangeProcess` (+0xd8), +0x160, the walk's +0x220 (and +0x224,
@@ -597,7 +592,15 @@ pub fn skip_fade_in(e: &mut Engine, this: Ptr) {
         let actor = object_at(e, this, index);
         if actor != 0 && is_actor(e, actor) {
             let process = process_of(e, actor);
-            e.call(SKIP_FADE_IN, &args![process, actor]);
+            typed_call!(
+                FAMILY,
+                0x008f_f030,
+                super::methods::high_process_skip_fade_in(
+                    e,
+                    crate::word_as(process),
+                    crate::word_as(actor)
+                )
+            );
         }
         index = index.wrapping_add(1);
     }
@@ -825,7 +828,14 @@ fn perceive(e: &mut Engine, actor: u32, index: u32, spread: u32) {
     }
     let negative = value < 0.0;
     if negative
-        && !e.call(CHECK_TEST, &args![actor]).bool()
+        && !typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_7bd0,
+            crate::cell_refs::methods::extradataobjects_test_reference_kind(
+                e,
+                crate::word_as(actor)
+            )
+        )
         && !e.vcall(actor, SLOT_22C, &args![0u32]).bool()
     {
         let fader = e.mem.u32(FADER_MANAGER);
@@ -1053,7 +1063,11 @@ pub fn package_check_due(e: &mut Engine, this: Ptr) -> bool {
     }
     let node = e.vcall(actor, SLOT_GET_NODE, &[]).u32();
     if node != 0 && e.vcall(node, 0x10, &[]).u32() != 0 {
-        let first = e.call(FRAME_COUNT, &[]).u32();
+        let first = typed_call!(
+            crate::forms::FAMILY,
+            0x0052_4c90,
+            crate::forms::methods::tesobjectweap_read_global(e)
+        );
         let limit = e.mem.u32(NODE_LIMIT);
         if !e.call(NODE_TEST_LIMIT, &args![node, first, limit]).bool() {
             return true;
@@ -1151,7 +1165,6 @@ const DEAD_TIMER_SETTINGS: [u32; 2] = [0x011d_0a84, 0x011d_1530];
 const COLLECTED_SETTINGS: [u32; 2] = [0x011d_0cd8, 0x011d_0964];
 const SEEN_SETTINGS: [u32; 2] = [0x011d_09a0, 0x011d_08f8];
 const LARGEST_FLOAT: u32 = 0x0101_6970;
-const DEATH_TEST: u32 = 0x0057_7de0;
 const FADE_DEAD: u32 = 0x008f_eb60;
 const SLOT_610: u32 = 0x610;
 const SLOT_4B0: u32 = 0x4b0;
@@ -1300,7 +1313,11 @@ fn excess_dead(e: &mut Engine, actor: u32) -> bool {
         && e.mem.u32(process.wrapping_add(0x28)) == 0
         && slot_610(e, process) == 0
         && !e.vcall(actor, SLOT_160, &[]).bool()
-        && !e.call(DEATH_TEST, &args![actor]).bool()
+        && !typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_7de0,
+            crate::cell_refs::methods::tesobjectrefr_test_in_order(e, crate::word_as(actor))
+        )
         && !typed_call!(
             crate::refr_3d::FAMILY,
             0x0057_22c0,
@@ -1715,7 +1732,6 @@ const LIP_BACKGROUND_MANAGER: u32 = 0x10360;
 const MOVEMENT_SYNC_SEMAPHORE: u32 = 0x103c0;
 const ACTORS_CLOSE_TO_PLAYER: u32 = 0x88;
 const ACTORS_CLOSE_TO_PLAYER_BYTES: u32 = 200;
-const LOCK_TRY_ENTER: u32 = 0x0078_d200;
 const GAME_LOCK: u32 = 0x011f_11a0;
 /// The constructor's switches and timers by offset.
 const RUN_DETECTION: u32 = 0x103a1;
@@ -2071,7 +2087,6 @@ const HOURS_PER_DAY: u32 = 0x0103_56d8;
 const SMALL_TIME: u32 = 0x0108_2cb0;
 const SLOT_IS_MOBILE_OBJECT: u32 = 0xfc;
 const SLOT_0X22C: u32 = 0x22c;
-const MIN_2: u32 = 0x004a_8f20;
 
 /// The fast travel advance of one actor: the elapsed hours since its process last ran (a day
 /// added when the hour went back, 0 below the small time), then slot 0x25c with it unless its
@@ -2250,7 +2265,16 @@ pub fn release_or_remove_list(e: &mut Engine, this: Ptr, list: u32, flag: u8) {
         if typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, found))
             || typed_call!(leaf::FAMILY, 0x0044_0da0, leaf::form_flag_800(e, found))
         {
-            if process_of(e, found) != 0 && e.call(LOCK_TRY_ENTER, &args![GAME_LOCK]).bool() {
+            if process_of(e, found) != 0
+                && typed_call!(
+                    crate::interface::FAMILY,
+                    0x0078_d200,
+                    crate::interface::methods::loadingmenu_test_current_thread_id(
+                        e,
+                        crate::word_as(GAME_LOCK)
+                    )
+                )
+            {
                 let level = process_level(e, found) as u32;
                 typed_call!(
                     crate::process::FAMILY,
@@ -2361,7 +2385,11 @@ pub fn is_actor_close_to_player(e: &mut Engine, this: Ptr, actor: u32, max: i32)
     let base = this.addr();
     lock_enter(e, base.wrapping_add(ACTORS_CLOSE_TO_PLAYER_LOCK));
     let count = e.mem.i32(base.wrapping_add(CLOSE_COUNT));
-    let limit = e.call(MIN_2, &args![max, count]).i32();
+    let limit = typed_call!(
+        crate::forms::FAMILY,
+        0x004a_8f20,
+        crate::forms::methods::object_get_2(e, crate::word_as(max), crate::word_as(count))
+    );
     let mut found = false;
     let mut i = 0i32;
     while i < limit {
@@ -2529,7 +2557,14 @@ pub fn pick_actor_in_faction(
         }
         if actor != 0
             && !e.vcall(actor, SLOT_0X22C, &args![0u32]).bool()
-            && !e.call(0x0043_7bd0, &args![actor]).bool()
+            && !typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_7bd0,
+                crate::cell_refs::methods::extradataobjects_test_reference_kind(
+                    e,
+                    crate::word_as(actor)
+                )
+            )
         {
             let is_player = u32::from(actor == e.mem.u32(PLAYER));
             let data = typed_call!(
@@ -3473,7 +3508,16 @@ pub fn list_actors_working_on(
                     crate::magic::alchemy_item::addiction_item(e, crate::word_as(combat))
                 ) == owner
             } else {
-                combat != 0 && e.call(0x0097_fa10, &args![combat, owner]).bool()
+                combat != 0
+                    && typed_call!(
+                        FAMILY,
+                        0x0097_fa10,
+                        super::methods::combat_controller_is_actora_combat_target(
+                            e,
+                            crate::word_as(combat),
+                            crate::word_as(owner)
+                        )
+                    )
             };
             if listed {
                 if list == 0 {
@@ -3750,7 +3794,14 @@ pub fn actor_wants_reference(e: &mut Engine, this: Ptr, reference: u32) -> bool 
                 ) == reference
                 {
                     let package = e.vcall(actor, 0x428, &[]).u32();
-                    excused = e.call(0x0098_18b0, &args![package]).bool();
+                    excused = typed_call!(
+                        FAMILY,
+                        0x0098_18b0,
+                        super::methods::combatcontroller_test_p_combat_state(
+                            e,
+                            crate::word_as(package)
+                        )
+                    );
                 }
             }
             if !excused {
@@ -4134,7 +4185,16 @@ fn release_loaded_model_actor(e: &mut Engine, array: u32) -> bool {
         return false;
     }
     let actor = temp_actor(e);
-    if process_of(e, actor) != 0 && e.call(LOCK_TRY_ENTER, &args![GAME_LOCK]).bool() {
+    if process_of(e, actor) != 0
+        && typed_call!(
+            crate::interface::FAMILY,
+            0x0078_d200,
+            crate::interface::methods::loadingmenu_test_current_thread_id(
+                e,
+                crate::word_as(GAME_LOCK)
+            )
+        )
+    {
         let actor = temp_actor(e);
         let level = process_level(e, actor) as u32;
         typed_call!(
@@ -4351,7 +4411,14 @@ fn handle_temp_change_actor(e: &mut Engine, this: Ptr, high: u32) -> TempStep {
     // Case 3.
     let current = temp_actor(e);
     if typed_call!(leaf::FAMILY, 0x0044_0da0, leaf::form_flag_800(e, current))
-        && e.call(LOCK_TRY_ENTER, &args![GAME_LOCK]).bool()
+        && typed_call!(
+            crate::interface::FAMILY,
+            0x0078_d200,
+            crate::interface::methods::loadingmenu_test_current_thread_id(
+                e,
+                crate::word_as(GAME_LOCK)
+            )
+        )
     {
         remove_temp_actor_from_array(e, array);
         let current = temp_actor(e);
@@ -4619,7 +4686,14 @@ pub fn actors_detecting_reference(e: &mut Engine, this: Ptr, reference: u32) -> 
             candidate = object;
         }
         if candidate != 0
-            && !e.call(0x0043_7bd0, &args![candidate]).bool()
+            && !typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_7bd0,
+                crate::cell_refs::methods::extradataobjects_test_reference_kind(
+                    e,
+                    crate::word_as(candidate)
+                )
+            )
             && !e.vcall(candidate, 0x234, &[]).bool()
             && candidate != actor
             && !e.vcall(candidate, SLOT_0X22C, &args![0u32]).bool()
@@ -4727,7 +4801,14 @@ pub fn highest_notice_value(e: &mut Engine, this: Ptr, reference: u32, skip_foll
             && actor != 0
             && !e.vcall(actor, SLOT_0X22C, &args![0u32]).bool()
             && !typed_call!(leaf::FAMILY, 0x0044_0da0, leaf::form_flag_800(e, actor))
-            && !e.call(0x0043_7bd0, &args![actor]).bool()
+            && !typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_7bd0,
+                crate::cell_refs::methods::extradataobjects_test_reference_kind(
+                    e,
+                    crate::word_as(actor)
+                )
+            )
         {
             let player_ref = e.mem.u32(PLAYER);
             if reference == player_ref
@@ -4787,7 +4868,14 @@ pub fn highest_notice_value(e: &mut Engine, this: Ptr, reference: u32, skip_foll
                     ) == reference
                     {
                         let package = e.vcall(actor, 0x428, &[]).u32();
-                        if !e.call(0x0098_18b0, &args![package]).bool() {
+                        if !typed_call!(
+                            FAMILY,
+                            0x0098_18b0,
+                            super::methods::combatcontroller_test_p_combat_state(
+                                e,
+                                crate::word_as(package)
+                            )
+                        ) {
                             return 100;
                         }
                     }
@@ -4849,7 +4937,6 @@ pub fn highest_notice_value(e: &mut Engine, this: Ptr, reference: u32, skip_foll
 
 const SPACE_OF: u32 = 0x0057_5ca0;
 const DOOR_OR_CELL_REFERENCE: u32 = 0x0056_9b80;
-const IS_FURNITURE: u32 = 0x0056_8680;
 const PUT_ACTOR_IN: u32 = 0x0088_d2f0;
 const SET_POSITION: u32 = 0x0057_5830;
 const AFTER_PLACEMENT: u32 = 0x0056_2020;
@@ -5007,11 +5094,22 @@ pub fn place_actors_in_beds_or_chairs(e: &mut Engine, this: Ptr) {
         let mut marker_index: i32 = -1;
 
         let target_usable = target != 0
-            && e.call(IS_FURNITURE, &args![target]).bool()
+            && typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_8680,
+                crate::cell_refs::methods::tes_object_refr_is_furniture(e, crate::word_as(target))
+            )
             && e.call(SPACE_OF, &args![target]).u32() == space;
         let location_usable = !target_usable
             && location_reference != 0
-            && e.call(IS_FURNITURE, &args![location_reference]).bool()
+            && typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_8680,
+                crate::cell_refs::methods::tes_object_refr_is_furniture(
+                    e,
+                    crate::word_as(location_reference)
+                )
+            )
             && e.call(SPACE_OF, &args![location_reference]).u32() == space;
         if target_usable || location_usable {
             chosen = if target_usable {
@@ -5043,7 +5141,11 @@ pub fn place_actors_in_beds_or_chairs(e: &mut Engine, this: Ptr) {
             && e.vcall(package, 0x13c, &args![actor, 0u32, -1.0f32, 0u32])
                 .bool()
         {
-            if !e.call(0x0057_9670, &args![actor]).bool() {
+            if !typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_9670,
+                crate::cell_refs::methods::tesobjectrefr_get_offset_3(e, crate::word_as(actor))
+            ) {
                 let process = process_of(e, actor);
                 e.vcall(process, 0x284, &args![1u32]);
             }
@@ -6078,7 +6180,11 @@ pub fn processlists_kill_all_projectiles(e: &mut Engine, this: Ptr) {
 
 // Typed from 00975300
 pub fn fn_00975300(e: &mut Engine, this: u32) -> bool {
-    e.call(0x004f_d420, &args![this, 4u32]).bool()
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d420,
+        crate::forms::methods::test(e, crate::word_as(this), 4u32)
+    )
 }
 
 // Typed from 00975320

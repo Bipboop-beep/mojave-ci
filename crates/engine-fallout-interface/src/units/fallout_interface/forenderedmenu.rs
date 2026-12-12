@@ -481,7 +481,7 @@ pub fn fn_007fb0b0(e: &mut Engine, this: Ptr<FORenderedMenu>) {
         let light = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x1c));
         e.call(SET_APP_CULLED_00450F90, &args![light, 1u32]);
     }
-    fo_rendered_menu_set_screen_texture(e, this, 0);
+    e.call(0x007f_ae70, &engine_core::args![this, 0u32]);
 }
 
 // Translated from 007fb100 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1117,7 +1117,7 @@ pub fn fo_rendered_menu_create_menu_light(
     if e.call(MENU_ROOT_005585E0, &args![this]).u32() == 0 {
         return false;
     }
-    fo_rendered_menu_clear_menu_light(e, this);
+    e.call(0x007f_c6f0, &engine_core::args![this]);
     // The frame below `EBP`: `local(n)` is `EBP - n`.
     e.with_stack(0x80, |e, frame| {
         let local = |offset: u32| frame.addr() + 0x80 - offset;

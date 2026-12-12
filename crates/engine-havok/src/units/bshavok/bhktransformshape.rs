@@ -246,7 +246,7 @@ pub fn fn_00c8c090(e: &mut Engine) -> Ptr {
     if block == 0 {
         return Ptr::NULL;
     }
-    construct(e, block);
+    e.call(0x00e3_6b20, &engine_core::args![block]);
     Ptr::new(block)
 }
 
@@ -412,7 +412,7 @@ pub fn bhk_transform_shape_create_clone(e: &mut Engine, this: Ptr, process: u32)
     e.call(CLONE_LOCK, &args![]);
     let block = e.call(OPERATOR_NEW, &args![0x14u32]).u32();
     if block != 0 {
-        construct(e, block);
+        e.call(0x00e3_6b20, &engine_core::args![block]);
     }
     e.vcall(this.addr(), 0xc4, &args![block, process]);
     e.call(CLONE_UNLOCK, &args![]);

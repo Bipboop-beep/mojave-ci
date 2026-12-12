@@ -1596,7 +1596,7 @@ pub fn combat_group_add_member(e: &mut Engine, this: Ptr<CombatGroup>, actor: Pt
         return false;
     }
     e.with_stack(CombatMember::SIZE, |e, member| {
-        fn_00986950(e, member.cast(), actor);
+        e.call(0x0098_6950, &engine_core::args![member.cast::<()>(), actor]);
         e.call(
             MEMBER_ARRAY_ADD,
             &args![this.byte_add(CombatGroup::MEMBER_ARRAY), member],
@@ -2045,7 +2045,7 @@ pub fn fn_00987220(e: &mut Engine, this: Ptr<CombatGroup>, target: Ptr<CombatTar
     let actor = e.get(target, CombatTarget::pActor);
     let last_detected = target.byte_add(CombatTarget::fLastDetectedTimeStamp.off);
     let last_noticed = target.byte_add(CombatTarget::fLastNoticedTimeStamp.off);
-    if fn_0098a2e0(e, this) {
+    if e.call(0x0098_a2e0, &engine_core::args![this]).bool() {
         let age = time_stamp_age(e, last_detected);
         if float_setting(e, 0x011c_e290) < age {
             return true;
@@ -3363,7 +3363,7 @@ fn feed_members_to_grid(e: &mut Engine, this: Ptr<CombatGroup>) {
                 }
                 e.with_stack(0x28, |e, location| {
                     e.call(PATHING_LOCATION_FROM_ACTOR, &args![location, actor]);
-                    if fn_0098ad70(e, location) {
+                    if e.call(0x0098_ad70, &engine_core::args![location]).bool() {
                         e.call(LOCATION_ARRAY_ADD, &args![locations, location]);
                         let heading = e.vcall(actor, 0x2bc, &args![0u32]).f32();
                         let clamped = e.call(CLAMP_ANGLE, &args![heading]).f32();

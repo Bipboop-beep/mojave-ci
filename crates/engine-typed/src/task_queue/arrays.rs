@@ -36,7 +36,7 @@ pub fn scrap_array_construct(e: &mut Engine, this: Ptr) -> Ptr {
 /// `BSScrapArray<NiPointer<NiAVObject>,1024>` destructor (Xbox PDB).
 pub fn scrap_array_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0108_4074);
-    e.call(0x006c_6200, &args![this, 1u32]);
+    typed_call!(crate::magic::FAMILY, 0x006c_6200, crate::magic::methods::magicshaderhiteffect_update_array_destruct_items(e, crate::word_as(this), 1u8); words this, 1u32);
     e.call(0x0082_25b0, &args![this]);
 }
 

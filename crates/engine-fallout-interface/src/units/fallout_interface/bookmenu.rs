@@ -212,7 +212,7 @@ pub fn book_menu_create(e: &mut Engine, book: u32, reference: u32) -> u32 {
                 &args![menu, 0u32, MENU_TYPE, BOOK_MENU_TYPE, 0u32],
             )
             .ptr::<BookMenu>();
-        if !fn_0073af60(e, this) {
+        if !e.call(0x0073_af60, &engine_core::args![this]).bool() {
             e.call(PRINT_MESSAGE, &args![BOOK_MENU_FAILED_TEXT]);
             return 0;
         }
@@ -323,7 +323,7 @@ pub fn book_menu_do_still_down(e: &mut Engine, this: Ptr<BookMenu>, id: i32, _un
 /// reference, its count `ExtraDataList::GetCount` sign-extended, and 0), then closes.
 pub fn book_menu_do_click(e: &mut Engine, this: Ptr<BookMenu>, id: i32, _unused_2: u32) {
     if id == 0x1f {
-        book_menu_close(e, this);
+        e.call(0x0073_b480, &engine_core::args![this]);
     } else if id == 0x20 {
         let reference = e.get(this, BookMenu::pBookRef);
         let extras = e.call(EXTRA_LIST_005D43C0, &args![reference]).u32();
@@ -331,7 +331,7 @@ pub fn book_menu_do_click(e: &mut Engine, this: Ptr<BookMenu>, id: i32, _unused_
         let reference = e.get(this, BookMenu::pBookRef);
         let player = e.global::<u32>(PLAYER);
         e.vcall(player, 0x3d0, &args![reference, count, 0u32]);
-        book_menu_close(e, this);
+        e.call(0x0073_b480, &engine_core::args![this]);
     }
 }
 
@@ -515,7 +515,7 @@ pub fn book_menu_use_workbook(e: &mut Engine, this: Ptr<BookMenu>) {
 /// other keys false.
 pub fn book_menu_do_key(e: &mut Engine, this: Ptr<BookMenu>, key: i32) -> bool {
     if key == 0x20 {
-        book_menu_close(e, this);
+        e.call(0x0073_b480, &engine_core::args![this]);
         true
     } else {
         false

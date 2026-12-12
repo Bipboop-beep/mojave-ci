@@ -370,7 +370,11 @@ pub fn voice_update(
                     super::actor_frame::word_at_18(e, Ptr::new(save_buffer))
                 );
                 let object = item_of(e, save_buffer);
-                let length = e.call(0x0040_48e0, &args![object]).u32();
+                let length = typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_48e0,
+                    crate::magic::methods::effectitem_query_offset(e, crate::word_as(object))
+                );
                 let buffer_id = form_id(e, save_buffer);
                 let loaded =
                     typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, save_buffer));
@@ -890,7 +894,15 @@ pub fn start_conversation(
         };
         set_target(e, package, package_target);
         if package_target != 0 {
-            e.call(0x007b_3fa0, &args![package_target, 1u32]);
+            typed_call!(
+                crate::interface::FAMILY,
+                0x007b_3fa0,
+                crate::interface::methods::racesexmenu_destruct_2(
+                    e,
+                    crate::word_as(package_target),
+                    1u32
+                )
+            );
         }
         typed_call!(
             FAMILY,

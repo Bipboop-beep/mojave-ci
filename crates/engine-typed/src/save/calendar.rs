@@ -77,7 +77,15 @@ pub fn calendar_get_date_string(e: &mut Engine, this: Ptr<Calendar>, result: Ptr
         0x0040_6f60,
         &args![text, DATE_FORMAT, month + 1, day as i32, year % 100],
     );
-    e.call(0x0040_47f0, &args![result, text]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_47f0,
+        crate::magic::methods::effectitem_query_in_order(
+            e,
+            crate::word_as(result),
+            crate::word_as(text)
+        )
+    );
     typed_call!(
         crate::magic::FAMILY,
         0x0040_37d0,

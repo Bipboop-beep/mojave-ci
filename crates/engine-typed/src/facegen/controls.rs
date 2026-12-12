@@ -65,7 +65,6 @@ const STRING_NPOS: u32 = 0x0101_73f0;
 const VECTOR_CONSTRUCT: u32 = 0x0044_9fd0;
 const VECTOR_RESIZE_WITH: u32 = 0x0060_b410;
 const CONTROL_MATRIX_INIT: u32 = 0x0044_a0a0;
-const MATRIX_CLEAR: u32 = 0x0060_b3b0;
 const FLOAT_VECTOR_TIDY: u32 = 0x0065_f240;
 const VECTOR_FREE_PROXY: u32 = 0x0065_d6e0;
 /// `run_006586c0`'s matrix helpers: the element-wise `+=` (`006586c0`: the other), the transpose
@@ -850,7 +849,14 @@ pub fn set_table_value(
             VECTOR_RESIZE_WITH,
             &args![projection, count, x87_store32(0.0)],
         );
-        e.call(MATRIX_CLEAR, &args![projection]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0060_b3b0,
+            crate::forms::methods::tesnpc_invoke_vector_element_address(
+                e,
+                crate::word_as(projection)
+            )
+        );
         for index in 0..2u32 {
             let direction = basis(this.addr(), group, first, index);
             let result = product(e, direction, made, rest);

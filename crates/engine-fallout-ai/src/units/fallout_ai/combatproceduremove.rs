@@ -1589,7 +1589,7 @@ fn update_arrival(e: &mut Engine, f: &MoveFrame) {
     if in_sight || e.call(IS_PATHING_COMPLETE, &args![f.attacker]).bool() {
         if e.get(f.this, CombatProcedureMove::eState) == 2 {
             e.set(f.this, CombatProcedureMove::eState, 3);
-            let delay = fn_009d8440(e, f.this);
+            let delay = e.call(0x009d_8440, &engine_core::args![f.this]).f32();
             start_timer(e, t + HIDING_TIMER, delay);
             let delay = e.global::<f32>(QUARTER);
             start_timer(e, t + CHECK_COVER_TIMER, delay);

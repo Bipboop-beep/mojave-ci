@@ -567,7 +567,7 @@ pub fn fn_00476b20(e: &mut Engine, value: f32) -> f32 {
 /// `RandomFloat` (Xbox PDB), cdecl: a random `float` in `[min, max]` drawn
 /// from the static generator (`00476c00`).
 pub fn random_float(e: &mut Engine, min: f32, max: f32) -> f32 {
-    let generator = fn_00476c00(e);
+    let generator = e.call(0x0047_6c00, &[]).ptr();
     fn_00476b90(e, generator, min, max)
 }
 
@@ -2137,7 +2137,7 @@ fn load_stage_chunk(e: &mut Engine, file: Ptr, data: Ptr<DestructibleObjectData>
             match chunk {
                 CHUNK_DSTF => break,
                 CHUNK_DMDL => {
-                    fn_00478570(e, stage);
+                    e.call(0x0047_8570, &engine_core::args![stage]);
                     let size = e.call(0x0040_1660, &args![file]).u32();
                     let buffer = e.mem.alloc(size);
                     buffers.push(buffer);
@@ -2147,13 +2147,13 @@ fn load_stage_chunk(e: &mut Engine, file: Ptr, data: Ptr<DestructibleObjectData>
                     e.vcall(model.addr(), 0x18, &args![buffer]);
                 }
                 CHUNK_DMDT => {
-                    fn_00478570(e, stage);
+                    e.call(0x0047_8570, &engine_core::args![stage]);
                     let stage = stage_at(e, data, index as u32);
                     let model = e.get(stage, DestructibleObjectStage::pReplacementModel);
                     e.call(0x0048_93e0, &args![model, file]);
                 }
                 CHUNK_DMDS => {
-                    fn_00478570(e, stage);
+                    e.call(0x0047_8570, &engine_core::args![stage]);
                     let size = e.call(0x0040_1660, &args![file]).u32();
                     let buffer = e.mem.alloc(size);
                     buffers.push(buffer);
@@ -2637,7 +2637,7 @@ pub fn bs_simple_array_ni_node_p_1024_scalar_deleting_destructor(
 /// (the number of buckets) and sets the vtable to `0101a8fc`. Returns
 /// `this`.
 pub fn fn_00479190(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
-    fn_004791f0(e, this, size);
+    e.call(0x0047_91f0, &engine_core::args![this, size]);
     e.mem.set_u32(this.addr(), 0x0101_a8fc);
     this
 }

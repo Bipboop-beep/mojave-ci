@@ -47,8 +47,6 @@ const VECTOR_COPY: u32 = 0x004a_3f10;
 /// (`thiscall(this, out)`; answers `out`).
 const SIMD_REAL_CONSTRUCT: u32 = 0x005d_bf20;
 const SPLAT: u32 = 0x0056_1240;
-/// An `hkpShape`'s wrapper (`cdecl`), and that wrapper's material.
-const SHAPE_WRAPPER: u32 = 0x004a_3a40;
 const SHAPE_MATERIAL: u32 = 0x0062_05a0;
 /// An `hkpRigidBody`'s transform, and its `bhkRigidBody` (`cdecl`).
 const BODY_TRANSFORM: u32 = 0x004b_4f00;
@@ -58,7 +56,6 @@ const COLLISION_WORLD_OBJECT: u32 = 0x006f_a820;
 /// What the exe calls before and after it reads a `bhkCharacterProxy`'s Havok object (a jump to the
 /// wrapper's slot +0x94), and `hkpCharacterProxy`'s velocity.
 const PROXY_MARK_READ: u32 = 0x00c8_9720;
-const PROXY_VELOCITY: u32 = 0x00ca_c950;
 
 /// `bhkSimpleShapePhantom`'s `NiRTTI`.
 const PHANTOM_RTTI: u32 = 0x0126_8230;
@@ -442,7 +439,11 @@ impl Contact {
     fn material(self, e: &mut Engine) -> u8 {
         let collidable = self.collidable(e);
         let shape = e.mem.u32(collidable);
-        match e.call(SHAPE_WRAPPER, &args![shape]).u32() {
+        match typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3a40,
+            crate::cell_refs::methods::bgsdecalmanager_get(e, crate::word_as(shape))
+        ) {
             0 => 0,
             wrapper => e.call(SHAPE_MATERIAL, &args![wrapper]).u8(),
         }
@@ -545,7 +546,12 @@ pub fn character_velocity(e: &mut Engine, this: Ptr, out: u32) {
         return;
     }
     e.call(PROXY_MARK_READ, &args![this]);
-    let velocity = e.call(PROXY_VELOCITY, &args![proxy]).u32();
+    let velocity = typed_call!(
+        crate::havok::FAMILY,
+        0x00ca_c950,
+        crate::havok::methods::hkp_character_proxy_get_linear_velocity(e, crate::word_as(proxy))
+    )
+    .addr();
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0045_8620,

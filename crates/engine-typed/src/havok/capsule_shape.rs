@@ -23,11 +23,6 @@ use engine_core::{args, layout, typed_call, Engine};
 
 use super::FAMILY;
 
-/// `bhkSerializable::Kill` (engine map name, `00c876a0`) and the base constructor of the
-/// 0x10-byte serializable part (`00c87c30`).
-const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
-/// `bhkShape::CopyMembers` (engine map name, `00c84df0`).
-const SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
 /// The memory manager (`011f6238`), allocating through `00aa3e40` (thiscall, size).
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
@@ -198,7 +193,11 @@ fn construct(e: &mut Engine, this: u32) {
 /// `FS:[0]` exception-unwinding frame is not modeled.
 pub fn bhk_capsule_shape_destructor(e: &mut Engine, this: Ptr<BhkCapsuleShape>) {
     e.mem.set_u32(this.addr(), CAPSULE_SHAPE_VTABLE);
-    e.call(SERIALIZABLE_KILL, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_76a0,
+        crate::havok::methods::bhk_serializable_kill(e, crate::word_as(this))
+    );
     let count = e.mem.u32(CAPSULE_SHAPE_COUNT);
     e.mem.set_u32(CAPSULE_SHAPE_COUNT, count.wrapping_sub(1));
     typed_call!(
@@ -276,7 +275,16 @@ pub fn bhk_capsule_shape_copy_members(
             );
         }
     }
-    e.call(SHAPE_COPY_MEMBERS, &args![this, clone, process]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4df0,
+        crate::havok::methods::bhk_shape_copy_members(
+            e,
+            crate::word_as(this),
+            crate::word_as(clone),
+            crate::word_as(process)
+        )
+    );
 }
 
 // Typed from 00caaf40

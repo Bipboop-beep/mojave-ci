@@ -23,8 +23,6 @@ const VALUE_MODIFIER_EFFECT_START: u32 = 0x0082_c000;
 const VALUE_MODIFIER_EFFECT_FINISH: u32 = 0x0082_c810;
 /// `ValueModifierEffect::FinishInitLoadGame` (`0082cd10`, thiscall: one word).
 const VALUE_MODIFIER_EFFECT_FINISH_INIT_LOAD_GAME: u32 = 0x0082_cd10;
-/// `005b9b00` (no arguments, `AL`; unnamed, `tesscriptfunctions`).
-const VISIBILITY_TEST: u32 = 0x005b_9b00;
 /// `00404010` (cdecl: two `float`s, returns `ST0`): the larger (`FCOMPP` order kept by the
 /// callee).
 const FLOAT_MAX: u32 = 0x0040_4010;
@@ -139,7 +137,11 @@ pub fn chameleon_effect_start(e: &mut Engine, this: Ptr) {
     if actor == 0 {
         return;
     }
-    if e.call(VISIBILITY_TEST, &[]).bool() {
+    if typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_9b00,
+        crate::scripts::methods::tesscriptfunctions_test_limit(e)
+    ) {
         fade(e, this.addr(), actor);
     } else {
         typed_call!(
@@ -157,7 +159,11 @@ pub fn chameleon_effect_finish(e: &mut Engine, this: Ptr) {
     if actor == 0 {
         return;
     }
-    if !e.call(VISIBILITY_TEST, &[]).bool() {
+    if !typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_9b00,
+        crate::scripts::methods::tesscriptfunctions_test_limit(e)
+    ) {
         typed_call!(
             crate::ai::FAMILY,
             0x008c_4640,
@@ -210,7 +216,11 @@ pub fn chameleon_effect_finish_init_load_game(e: &mut Engine, this: Ptr, actor: 
         VALUE_MODIFIER_EFFECT_FINISH_INIT_LOAD_GAME,
         &args![this, actor],
     );
-    if e.call(VISIBILITY_TEST, &[]).bool() {
+    if typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_9b00,
+        crate::scripts::methods::tesscriptfunctions_test_limit(e)
+    ) {
         fade(e, this.addr(), actor);
     } else {
         typed_call!(
@@ -228,7 +238,11 @@ pub fn chameleon_effect_revert(e: &mut Engine, this: Ptr, actor: u32) {
         0x0045_34f0,
         crate::dispatch::refs::nothing_2(e, crate::word_as(this), crate::word_as(actor))
     );
-    if e.call(VISIBILITY_TEST, &[]).bool() {
+    if typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_9b00,
+        crate::scripts::methods::tesscriptfunctions_test_limit(e)
+    ) {
         e.vcall(actor, 0x384, &args![1u32, 0.0f32]);
     } else {
         typed_call!(
@@ -254,7 +268,11 @@ pub fn chameleon_effect_finish_load_game(e: &mut Engine, this: Ptr, argument: u3
     if e.mem.u8(this.addr() + 0x10) == 0 {
         return;
     }
-    if e.call(VISIBILITY_TEST, &[]).bool() {
+    if typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_9b00,
+        crate::scripts::methods::tesscriptfunctions_test_limit(e)
+    ) {
         fade(e, this.addr(), actor);
     } else {
         typed_call!(
@@ -273,7 +291,11 @@ pub fn chameleon_effect_revert_ov2(e: &mut Engine, this: Ptr, argument: u32) {
         0x0045_34f0,
         crate::dispatch::refs::nothing_2(e, crate::word_as(this), crate::word_as(argument))
     );
-    if e.call(VISIBILITY_TEST, &[]).bool() {
+    if typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_9b00,
+        crate::scripts::methods::tesscriptfunctions_test_limit(e)
+    ) {
         e.vcall(actor, 0x384, &args![1u32, 0.0f32]);
     } else {
         typed_call!(

@@ -6,7 +6,7 @@ use crate::dispatch;
 use crate::image;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 image! {
     /// The free-list item's base (`BSTFreeListItemBase`): only its vtable.
@@ -90,5 +90,9 @@ pub fn free_list_prepend(e: &mut Engine, this: Ptr<FreeList>, item_slot: Ptr) {
 /// Initializes the pathing list's thread-local data: the deleting-destructor thunk `007b3fa0`
 /// with flags 0, which runs the empty member destructor (`00483710`).
 pub fn tls_data_init(e: &mut Engine, this: Ptr) {
-    e.call(0x007b_3fa0, &args![this, 0u32]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x007b_3fa0,
+        crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(this), 0u32)
+    );
 }

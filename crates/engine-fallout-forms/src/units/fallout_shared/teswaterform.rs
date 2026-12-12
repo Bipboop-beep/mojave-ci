@@ -758,7 +758,7 @@ pub fn teswaterform_save(e: &mut Engine, this: Ptr<TESWaterForm>) {
         .call(STRING_LENGTH, &args![base + WATER_MATERIAL_ID])
         .u32()
         .wrapping_add(1);
-    let text = fn_0057fda0(e, this);
+    let text = e.call(0x0057_fda0, &engine_core::args![this]).u32();
     e.call(ADD_CHUNK_ARRAY, &args![SIG_MNAM, text, length]);
     let sound = e.get(this, TESWaterForm::pWaterSound);
     if sound != 0 {
@@ -849,7 +849,7 @@ pub fn fn_0057fde0(e: &mut Engine, this: Ptr<TESWaterForm>, source: u32) {
         8,
         &args![other + WATER_NOISE_TEXTURE],
     );
-    let text = fn_0057fda0(e, other_form);
+    let text = e.call(0x0057_fda0, &engine_core::args![other_form]).u32();
     e.call(0x0057_fef0, &engine_core::args![this, text]);
 }
 
@@ -916,7 +916,9 @@ pub fn fn_0057ff10(e: &mut Engine, this: Ptr<TESWaterForm>, other: u32) -> bool 
     if own != e.call(SNAM_GET, &args![form]).u32() {
         return true;
     }
-    if fn_0057fda0(e, this) != fn_0057fda0(e, other_form) {
+    if e.call(0x0057_fda0, &engine_core::args![this]).u32()
+        != e.call(0x0057_fda0, &engine_core::args![other_form]).u32()
+    {
         return true;
     }
     if e.call(0x0057_fed0, &engine_core::args![this]).u32()

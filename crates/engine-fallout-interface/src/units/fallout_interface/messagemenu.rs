@@ -1368,7 +1368,7 @@ pub fn message_menu_do_key(e: &mut Engine, this: Ptr<MessageMenu>, key: u32) -> 
             e.call(STD_STRING_FROM_C_STRING, &args![keys, text]);
             let mut index = 0u32;
             while index < e.call(WORD_AT_0X14, &args![keys]).u32() {
-                let at = fn_007aafb0(e, keys, index);
+                let at = e.call(0x007a_afb0, &engine_core::args![keys, index]).u32();
                 let character = e.mem.i8(at) as i32 as u32;
                 let upper = e.call(TO_UPPER, &args![character]).u32();
                 let upper_key = e.call(TO_UPPER, &args![key]).u32();

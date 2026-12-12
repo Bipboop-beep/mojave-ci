@@ -113,7 +113,6 @@ const LEVEL_TOWARD_ACTOR: u32 = 0x008a_8230;
 /// added unless present (`009eb9c0`), the test and the append of an alarm package's records
 /// (`009ec810`, `009ec830`) and the alarm package's constructor (`009ec670`, 0x88 bytes).
 const CRIME_CONSTRUCTOR: u32 = 0x009e_b500;
-const CRIME_WITNESS_COUNT: u32 = 0x009e_bab0;
 const CRIME_ADD_WITNESS: u32 = 0x009e_b9c0;
 const CRIME_HAS_WITNESS: u32 = 0x009e_c810;
 const CRIME_APPEND_WITNESS: u32 = 0x009e_c830;
@@ -127,9 +126,6 @@ const SPRINTF: u32 = 0x00ec_623a;
 const PACKAGE_GET_FLAG_200000: u32 = 0x0044_1b00;
 const PACKAGE_SET_FLAG_2: u32 = 0x0082_6b40;
 const PACKAGE_SET_FLAG_4: u32 = 0x0082_6b90;
-/// `PackageLocation`'s constructor (0xc bytes), `SetLocReference` and deleting destructor, and
-/// the package target's deleting destructor (`007b3fa0`).
-const PACKAGE_TARGET_DESTRUCTOR: u32 = 0x007b_3fa0;
 /// The comparison `008c1680` searches the member array with.
 const ARRAY_COMPARE_CALLBACK: u32 = 0x009a_3830;
 const SIMPLE_ARRAY_VTABLE: u32 = 0x0108_4fec;
@@ -495,7 +491,11 @@ fn target_package(e: &mut Engine, package: u32) {
         forms::package::set_target(e, package, target)
     );
     if target != 0 {
-        e.call(PACKAGE_TARGET_DESTRUCTOR, &args![target, 1u32]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x007b_3fa0,
+            crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(target), 1u32)
+        );
     }
 }
 
@@ -1446,7 +1446,14 @@ pub fn attack_alarm(e: &mut Engine, this: Ptr, attacker: Ptr, minor: bool, _unre
             node = next_node(e, node);
         }
         destroy_list(e, witnesses);
-        if e.call(CRIME_WITNESS_COUNT, &args![crime]).i32() == 0 {
+        if engine_core::abi::RetVal::into_ret(typed_call!(
+            FAMILY,
+            0x009e_bab0,
+            super::methods::alarmpackage_query_list_count(e, crate::word_as(crime))
+        ))
+        .i32()
+            == 0
+        {
             let attacker_name = e.call(REFERENCE_NAME, &args![attacker]).u32();
             let victim_name = e.call(REFERENCE_NAME, &args![actor]).u32();
             e.with_stack(0x134, |e, buffer| {
@@ -1571,7 +1578,14 @@ pub fn alarm_crime_4(e: &mut Engine, this: Ptr, other: Ptr) {
             node = next_node(e, node);
         }
         destroy_list(e, witnesses);
-        if e.call(CRIME_WITNESS_COUNT, &args![crime]).i32() > 0 {
+        if engine_core::abi::RetVal::into_ret(typed_call!(
+            FAMILY,
+            0x009e_bab0,
+            super::methods::alarmpackage_query_list_count(e, crate::word_as(crime))
+        ))
+        .i32()
+            > 0
+        {
             typed_call!(FAMILY, 0x008c_09b0, add_major_crime(e, Ptr::new(player)));
             typed_call!(
                 FAMILY,

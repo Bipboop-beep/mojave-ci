@@ -385,7 +385,12 @@ pub fn load_packfile(
             return 0;
         }
         let version = e.call(CURRENT_VERSION, &args![]).u32();
-        if hk_string_ptr_operator_ov3(e, Ptr::new(header + 4), version) {
+        if e.call(
+            0x00d4_9350,
+            &engine_core::args![Ptr::<()>::new(header + 4), version],
+        )
+        .bool()
+        {
             // The exe's frame (`SUB ESP,0xc`, three pushes): 0x18 bytes, the buffer array at
             // +0xc (00d487a4).
             return e.with_stack(0x18, |e, frame| {
@@ -671,7 +676,9 @@ fn detect_format_in_frame(e: &mut Engine, stream: u32, result: u32, frame: u32) 
     e.mem.set_u8(tail + 0x28, 0);
     if bytes_read >= 8 {
         let second = e.mem.u32(buffer + 4);
-        let magic = hk_binary_tagfile_is_binary_magic(e, frame + 7, first, second);
+        let magic = e
+            .call(0x00d4_83a0, &engine_core::args![frame + 7, first, second])
+            .u32();
         if e.mem.u8(magic) != 0 {
             e.mem.set_u32(result, FORMAT_BINARY_TAGFILE);
             return;
@@ -944,7 +951,12 @@ fn load_on_heap_in_frame(
                 PLATFORM_LAYOUT_RULES,
             );
             let equal = e.mem.u8(equal_at) != 0;
-            if equal && hk_string_ptr_operator_ov3(e, Ptr::new(info + 4), CURRENT_CONTENTS_VERSION)
+            if equal
+                && e.call(
+                    0x00d4_9350,
+                    &engine_core::args![Ptr::<()>::new(info + 4), CURRENT_CONTENTS_VERSION],
+                )
+                .bool()
             {
                 let result = load_new_packfile_on_heap(
                     e,
@@ -1105,7 +1117,12 @@ fn is_loadable_in_frame(e: &mut Engine, stream: u32, frame: u32) -> u32 {
             == 0
     {
         let version = e.call(CURRENT_VERSION, &args![]).u32();
-        if hk_string_ptr_operator_ov3(e, Ptr::new(info + 4), version) {
+        if e.call(
+            0x00d4_9350,
+            &engine_core::args![Ptr::<()>::new(info + 4), version],
+        )
+        .bool()
+        {
             loadable = true;
         } else {
             ask_deprecated = true;
@@ -1266,7 +1283,10 @@ fn forward_data_object_in_frame(
         let class_cell = e.mem.u32(pair + 4);
         let changed = object_cell != e.mem.u32(pair + 8) || class_cell != class;
         if changed {
-            forwarding_packfile_listerer_wrap_object(e, this, out, object_cell, class_cell);
+            e.call(
+                0x00d4_93e0,
+                &engine_core::args![this, out, object_cell, class_cell],
+            );
             e.call(DATA_CLASS_DESTRUCTOR, &args![class_slot]);
             return true;
         }

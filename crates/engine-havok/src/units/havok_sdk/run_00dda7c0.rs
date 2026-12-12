@@ -113,7 +113,9 @@ pub fn fn_00dda850(e: &mut Engine, shape: u32) -> i32 {
         4 => 0x25,
         6 => {
             let lists = e.mem.u32(shape + 8);
-            fn_00dda830(e, lists).wrapping_add(0x1d)
+            e.call(0x00dd_a830, &engine_core::args![lists])
+                .i32()
+                .wrapping_add(0x1d)
         }
         8 | 9 => 0x41,
         _ => 1,

@@ -125,11 +125,15 @@ pub fn fn_004fc080(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     {
         return true;
     }
-    if fn_004fc130(
-        e,
-        Ptr::new(this.addr() + DATA_OFFSET_IN_FORM_PART),
-        Ptr::new(source.addr() + DATA_OFFSET),
-    ) {
+    if e.call(
+        0x004f_c130,
+        &engine_core::args![
+            Ptr::<()>::new(this.addr() + DATA_OFFSET_IN_FORM_PART),
+            Ptr::<()>::new(source.addr() + DATA_OFFSET)
+        ],
+    )
+    .bool()
+    {
         return true;
     }
     let mine = e

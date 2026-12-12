@@ -413,30 +413,30 @@ pub fn package_location_copy(
     package_location_set_loc_type(e, this, source_type);
     match e.call(0x0067_8ca0, &engine_core::args![this]).i32() {
         0 => {
-            let radius = fn_0067f1c0(e, source);
-            fn_0067f1f0(e, this, radius);
+            let radius = e.call(0x0067_f1c0, &engine_core::args![source]).u32();
+            e.call(0x0067_f1f0, &engine_core::args![this, radius]);
             let reference = package_location_get_loc_reference(e, source);
             e.call(0x0067_f3c0, &engine_core::args![this, reference]);
         }
         1 => {
-            let cell = package_location_get_loc_cell(e, source);
+            let cell: Ptr = e.call(0x0067_f3e0, &engine_core::args![source]).ptr::<()>();
             e.call(0x0067_f410, &engine_core::args![this, cell]);
         }
         4 => {
-            let radius = fn_0067f1c0(e, source);
-            fn_0067f1f0(e, this, radius);
-            let object = package_location_get_loc_object(e, source);
+            let radius = e.call(0x0067_f1c0, &engine_core::args![source]).u32();
+            e.call(0x0067_f1f0, &engine_core::args![this, radius]);
+            let object: Ptr = e.call(0x0067_f430, &engine_core::args![source]).ptr::<()>();
             e.call(0x0067_f460, &engine_core::args![this, object]);
         }
         5 => {
-            let radius = fn_0067f1c0(e, source);
-            fn_0067f1f0(e, this, radius);
-            let object_type = package_location_get_loc_object_type(e, source);
+            let radius = e.call(0x0067_f1c0, &engine_core::args![source]).u32();
+            e.call(0x0067_f1f0, &engine_core::args![this, radius]);
+            let object_type = e.call(0x0067_f480, &engine_core::args![source]).u32();
             e.call(0x0067_f4b0, &engine_core::args![this, object_type]);
         }
         2 | 3 | 6 | 7 => {
-            let radius = fn_0067f1c0(e, source);
-            fn_0067f1f0(e, this, radius);
+            let radius = e.call(0x0067_f1c0, &engine_core::args![source]).u32();
+            e.call(0x0067_f1f0, &engine_core::args![this, radius]);
         }
         _ => {}
     }
@@ -456,13 +456,16 @@ pub fn package_location_compare(
     }
     e.call(0x0067_8ca0, &engine_core::args![this]).i32()
         != e.call(0x0067_8ca0, &engine_core::args![other]).i32()
-        || fn_0067f1c0(e, this) != fn_0067f1c0(e, other)
+        || e.call(0x0067_f1c0, &engine_core::args![this]).u32()
+            != e.call(0x0067_f1c0, &engine_core::args![other]).u32()
         || package_location_get_loc_reference(e, this)
             != package_location_get_loc_reference(e, other)
-        || package_location_get_loc_cell(e, this) != package_location_get_loc_cell(e, other)
-        || package_location_get_loc_object(e, this) != package_location_get_loc_object(e, other)
-        || package_location_get_loc_object_type(e, this)
-            != package_location_get_loc_object_type(e, other)
+        || e.call(0x0067_f3e0, &engine_core::args![this]).ptr::<()>()
+            != e.call(0x0067_f3e0, &engine_core::args![other]).ptr::<()>()
+        || e.call(0x0067_f430, &engine_core::args![this]).ptr::<()>()
+            != e.call(0x0067_f430, &engine_core::args![other]).ptr::<()>()
+        || e.call(0x0067_f480, &engine_core::args![this]).u32()
+            != e.call(0x0067_f480, &engine_core::args![other]).u32()
 }
 
 // Translated from 0067f6c0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -477,7 +480,7 @@ pub fn package_location_save(e: &mut Engine, this: Ptr<PackageLocation>, form: P
         let location_type = e.call(0x0067_8ca0, &engine_core::args![this]).i32();
         e.mem.set_u8(record.addr(), location_type as u8);
         if e.call(0x0067_8ca0, &engine_core::args![this]).i32() == LOC_TYPE_OBJECT_TYPE {
-            let object_type = package_location_get_loc_object_type(e, this);
+            let object_type = e.call(0x0067_f480, &engine_core::args![this]).u32();
             e.mem.set_u32(record.addr() + 4, object_type);
         } else {
             let stored = e.get(this, PackageLocation::pObject);
@@ -486,7 +489,7 @@ pub fn package_location_save(e: &mut Engine, this: Ptr<PackageLocation>, form: P
                 e.mem.set_u32(record.addr() + 4, id);
             }
         }
-        let radius = fn_0067f1c0(e, this);
+        let radius = e.call(0x0067_f1c0, &engine_core::args![this]).u32();
         e.mem.set_u32(record.addr() + 8, radius);
         if e.call(SWAP_BYTES_FLAG, &args![]).u8() != 0 {
             e.call(SWAP_RECORD, &args![record]);

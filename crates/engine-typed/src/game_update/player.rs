@@ -457,12 +457,27 @@ fn update_levelup(e: &mut Engine, this: u32, status_slot: u32) {
         crate::forms::fields::tesdatahandler_member_address_at_878(e, crate::word_as(this))
     )
     .addr();
-    if e.call(0x008d_51f0, &args![progression]).bool()
+    if (typed_call!(
+        crate::ai::FAMILY,
+        0x008d_51f0,
+        crate::ai::methods::character_progression_q_ready_to_level_up(
+            e,
+            crate::word_as(progression)
+        )
+    ) != 0)
         && !e.call(0x0095_3c50, &args![this, status_slot]).bool()
         && e.mem.u32(VATS_OBJECT.wrapping_add(8)) == 0
-        && e.call(0x0094_44a0, &args![]).bool()
+        && (typed_call!(
+            crate::ai::FAMILY,
+            0x0094_44a0,
+            crate::ai::methods::playercharacter_read_global_2(e)
+        ) != 0)
         && e.call(0x0070_9be0, &args![]).bool()
-        && e.call(0x0094_4270, &args![]).u8() == 0
+        && typed_call!(
+            crate::ai::FAMILY,
+            0x0094_4270,
+            crate::ai::methods::playercharacter_read_global(e)
+        ) == 0
         && !(typed_call!(
             crate::scripts::FAMILY,
             0x005c_7870,
@@ -475,7 +490,14 @@ fn update_levelup(e: &mut Engine, this: u32, status_slot: u32) {
             crate::forms::fields::tesdatahandler_member_address_at_878(e, crate::word_as(this))
         )
         .addr();
-        e.call(0x008d_5210, &args![progression]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008d_5210,
+            crate::ai::methods::character_progression_begin_level_up(
+                e,
+                crate::word_as(progression)
+            )
+        );
     }
 }
 
@@ -743,7 +765,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             .i32();
         if has_perk > 0 && !slow_mo_running {
             if !byte(e, this.wrapping_add(F_TURBO)) {
-                e.call(0x0093_e750, &args![]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x0093_e750,
+                    crate::ai::methods::playercharacter_initialize_globals(e)
+                );
                 let modifier = e.call(0x0048_3a00, &args![TURBO_MODIFIER_NAME]).u32();
                 e.call(0x0052_99a0, &args![modifier, 1.0f32, 0u32]);
                 e.mem.set_u8(this.wrapping_add(F_TURBO), 1);
@@ -763,7 +789,14 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             let modifier = e.call(0x0048_3a00, &args![TURBO_MODIFIER_NAME]).u32();
             e.call(0x0052_9c90, &args![modifier]);
             if byte(e, this.wrapping_add(F_TURBO)) {
-                e.call(0x0093_e840, &args![GAME_TIMER]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x0093_e840,
+                    crate::ai::methods::playercharacter_invoke_global(
+                        e,
+                        crate::word_as(GAME_TIMER)
+                    )
+                );
             }
             e.mem.set_u8(this.wrapping_add(F_TURBO), 0);
         }
@@ -784,7 +817,12 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 e.mem.set_u32(this.wrapping_add(F_QUEUED_WEAPON_ATTACH), 0);
             }
         }
-        if byte(e, this.wrapping_add(F_BLOCK_ACTIVATE)) && !e.call(0x0094_43c0, &args![main]).bool()
+        if byte(e, this.wrapping_add(F_BLOCK_ACTIVATE))
+            && !typed_call!(
+                crate::ai::FAMILY,
+                0x0094_43c0,
+                crate::ai::methods::playercharacter_get_bool(e, crate::word_as(main))
+            )
         {
             let timer = e.mem.f32(this.wrapping_add(F_BLOCK_ACTIVATE_TIMER));
             let timer = timer - delta;
@@ -1768,7 +1806,17 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 ); // -0x1f4
                 let mut allow = true; // -0xf5
                 let mut blocked = false; // -0xf6
-                if reference != 0 && e.call(0x0056_8680, &args![reference]).bool() && cached {
+                if reference != 0
+                    && typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0056_8680,
+                        crate::cell_refs::methods::tes_object_refr_is_furniture(
+                            e,
+                            crate::word_as(reference)
+                        )
+                    )
+                    && cached
+                {
                     blocked = true;
                 }
                 if typed_call!(FAMILY, 0x005a_03f0, readers::controls_disabled(e, this, 1)) {
@@ -1894,7 +1942,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                             0x0041_8940,
                             extra_data::access::creature_awake_sound(e, found, handle)
                         );
-                        let sound_form = e.call(0x0082_ec10, &args![]).u32(); // -0x124
+                        let sound_form = typed_call!(
+                            crate::main_unit::FAMILY,
+                            0x0082_ec10,
+                            crate::main_unit::methods::fallout_audio_get_no_activation_sound(e)
+                        ); // -0x124
                         if !e.call(SOUND_HANDLE_IS_VALID, &args![handle]).bool() && sound_form != 0
                         {
                             let name = typed_call!(
@@ -2169,8 +2221,22 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             let busy = e.vcall(this, 0x234, &args![]).bool()
                 || e.vcall(this, 0x22c, &args![0u32]).bool()
                 || e.vcall(this, 0x230, &args![]).bool()
-                || e.call(0x0043_7bf0, &args![this]).bool()
-                || e.call(0x0043_7bd0, &args![this]).bool()
+                || typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_7bf0,
+                    crate::cell_refs::methods::extradataobjects_test_reference_kind_2(
+                        e,
+                        crate::word_as(this)
+                    )
+                )
+                || typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_7bd0,
+                    crate::cell_refs::methods::extradataobjects_test_reference_kind(
+                        e,
+                        crate::word_as(this)
+                    )
+                )
                 || typed_call!(
                     FAMILY,
                     0x005a_03f0,
@@ -2205,7 +2271,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                         e.call(SOUND_HANDLE_DESTRUCT, &args![found]);
                     });
                     let position = e.vcall(this, 0x1f4, &args![]).u32();
-                    e.call(0x0068_a7d0, &args![handle, position]);
+                    typed_call!(crate::magic::FAMILY, 0x0068_a7d0, crate::magic::methods::bstempeffectparticle_invoke_bs_sound_handle_set_position(e, crate::word_as(handle), crate::word_as(position)));
                     e.call(SOUND_HANDLE_PLAY, &args![handle, 0u32]);
                     e.vcall(this, 0x340, &args![argument]);
                     if e.mem.u8(this.wrapping_add(F_TEMP_FIRST_PERSON)) == 0 {
@@ -2290,13 +2356,28 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             // (`0x941197`) unless JIP LN NVSE's `SetDeadZoneLS` and `SetDeadZoneRS` rewrote them.
             let (left_dead_zone, right_dead_zone) =
                 (e.pad_dead_zone_left(), e.pad_dead_zone_right());
-            if e.call(0x00ec_7d40, &args![axis_a]).i32() < left_dead_zone {
+            if typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ec_7d40,
+                crate::dispatch::methods::object_get_2(e, crate::word_as(axis_a))
+            ) < left_dead_zone
+            {
                 axis_a = 0;
             }
-            if e.call(0x00ec_7d40, &args![axis_b]).i32() < left_dead_zone {
+            if typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ec_7d40,
+                crate::dispatch::methods::object_get_2(e, crate::word_as(axis_b))
+            ) < left_dead_zone
+            {
                 axis_b = 0;
             }
-            if e.call(0x00ec_7d40, &args![axis_c]).i32() < right_dead_zone {
+            if typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ec_7d40,
+                crate::dispatch::methods::object_get_2(e, crate::word_as(axis_c))
+            ) < right_dead_zone
+            {
                 axis_c = 0;
             }
             axis_a = axis_a.wrapping_mul(100) / 0x7fff;
@@ -2766,7 +2847,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
         }
         if busy || typed_call!(FAMILY, 0x005a_03f0, readers::controls_disabled(e, this, 1)) {
             let mover = e.mem.u32(this.wrapping_add(F_MOVER));
-            e.call(0x009e_a360, &args![mover, 0x33fu32, 0u32]);
+            typed_call!(crate::ai::FAMILY, 0x009e_a360, crate::ai::methods::playermover_clear_move_mode(e, crate::word_as(mover), 0x33fu32, false); words mover, 0x33fu32, 0u32);
         }
         if !busy && !typed_call!(FAMILY, 0x005a_03f0, readers::controls_disabled(e, this, 8)) {
             let grab_type = e.mem.u32(this.wrapping_add(F_GRAB_TYPE));
@@ -3059,7 +3140,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             let icon = FAST_TRAVEL_ICON;
             if e.vcall(this, 0x448, &args![]).bool() {
                 show_text(e, WAIT_MESSAGE_ACTOR_STATE, icon);
-            } else if e.call(0x0095_3c80, &args![this]).bool() {
+            } else if typed_call!(
+                crate::ai::FAMILY,
+                0x0095_3c80,
+                crate::ai::methods::process_lists_test_process_lists(e, crate::word_as(this))
+            ) {
                 show_text(e, WAIT_MESSAGE_PLAYER_STATE, icon);
             } else {
                 let distance: f32 = e.mem.f32(INTERACT_DISTANCE);
@@ -3111,7 +3196,14 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                             };
                             if cannot_wait {
                                 show_text(e, WAIT_MESSAGE_NOT_HERE, icon);
-                            } else if e.call(0x0050_98e0, &args![PROCESS_LISTS]).bool() {
+                            } else if typed_call!(
+                                crate::forms::FAMILY,
+                                0x0050_98e0,
+                                crate::forms::methods::tesfurniture_get_offset(
+                                    e,
+                                    crate::word_as(PROCESS_LISTS)
+                                )
+                            ) {
                                 show_text(e, WAIT_MESSAGE_BUSY, icon);
                             } else {
                                 let waiting = e.mem.u32(this.wrapping_add(F_PROCESS)) != 0 && {
@@ -3589,7 +3681,17 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 ); // -0x34c
                 let mut allow = true; // -0x34d
                 let mut blocked = false; // -0x34e
-                if reference != 0 && e.call(0x0056_8680, &args![reference]).bool() && cached {
+                if reference != 0
+                    && typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0056_8680,
+                        crate::cell_refs::methods::tes_object_refr_is_furniture(
+                            e,
+                            crate::word_as(reference)
+                        )
+                    )
+                    && cached
+                {
                     blocked = true;
                 }
                 if typed_call!(FAMILY, 0x005a_03f0, readers::controls_disabled(e, this, 1)) {
@@ -3766,7 +3868,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                             0x0041_8940,
                             extra_data::access::creature_awake_sound(e, found, sound)
                         );
-                        let sound_form = e.call(0x0082_ec10, &args![]).u32();
+                        let sound_form = typed_call!(
+                            crate::main_unit::FAMILY,
+                            0x0082_ec10,
+                            crate::main_unit::methods::fallout_audio_get_no_activation_sound(e)
+                        );
                         if !e.call(SOUND_HANDLE_IS_VALID, &args![sound]).bool() && sound_form != 0 {
                             let name = typed_call!(
                                 crate::dispatch::FAMILY,
@@ -4004,7 +4110,15 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             let cell = e.mem.u32(this.wrapping_add(0x40));
             e.mem.set_u32(TRACKED_CELL, cell);
             let manager = e.mem.u32(CELL_TRACKER);
-            if e.call(0x0044_7950, &args![manager, cell]).bool() {
+            if typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_7950,
+                crate::cell_refs::methods::modelloader_test_object_positive_count(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(cell)
+                )
+            ) {
                 let tes = e.mem.u32(TES_SINGLETON);
                 typed_call!(
                     crate::cell_refs::FAMILY,
@@ -4125,7 +4239,15 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                     )
                 ));
                 let elapsed = x87_load32(e.mem.u32(GAME_TIMER.wrapping_add(0xc)));
-                e.call(0x0094_42e0, &args![this, narrow(regen - elapsed)]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x0094_42e0,
+                    crate::ai::methods::playercharacter_set_f_time_since_last_ammo_regen_tick(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(narrow(regen - elapsed))
+                    )
+                );
                 let process = process_of(e, this);
                 let list = e.vcall(process, 0x14c, &args![]).u32();
                 if list != 0 {
@@ -4142,7 +4264,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                         let weapon = e.vcall(process, 0x148, &args![]).u32();
                         let flag = e.call(0x004b_da70, &args![weapon, 6u32]).u8();
                         let rate = e.call(0x0070_9430, &args![target_state, flag as u32]).f32();
-                        e.call(0x0094_42e0, &args![this, rate]);
+                        typed_call!(crate::ai::FAMILY, 0x0094_42e0, crate::ai::methods::playercharacter_set_f_time_since_last_ammo_regen_tick(e, crate::word_as(this), crate::word_as(rate)));
                         let process = process_of(e, this);
                         let list = e.vcall(process, 0x14c, &args![]).u32();
                         let count = e.mem.u32(list.wrapping_add(0x4)) as i32;

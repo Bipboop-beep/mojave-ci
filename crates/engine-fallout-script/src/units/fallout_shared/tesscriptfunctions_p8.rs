@@ -1872,7 +1872,10 @@ fn visit_reference(e: &mut Engine, this_obj: u32, reference: u32) {
     if e.call(0x005d_e080, &engine_core::args![Ptr::<()>::new(base_form)])
         .bool()
     {
-        fn_005de0a0(e, Ptr::new(reference), FLAG_SET_BY_LOOP, 1);
+        e.call(
+            0x005d_e0a0,
+            &engine_core::args![Ptr::<()>::new(reference), FLAG_SET_BY_LOOP, 1u8],
+        );
     }
 }
 
@@ -1995,7 +1998,7 @@ pub fn script_set_last_ext_door_activated(e: &mut Engine, a: ScriptArgs) -> bool
 pub fn fn_005de350(e: &mut Engine, _a: ScriptArgs) -> bool {
     let object = e.global::<u32>(OBJECT_POINTER_011D96C0);
     if object != 0 {
-        fn_005de380(e, Ptr::new(object));
+        e.call(0x005d_e380, &engine_core::args![Ptr::<()>::new(object)]);
     }
     true
 }
@@ -2501,7 +2504,10 @@ pub fn fn_005def90(e: &mut Engine, a: ScriptArgs) -> bool {
     if object == 0 {
         return false;
     }
-    fn_005defe0(e, Ptr::new(object), 1);
+    e.call(
+        0x005d_efe0,
+        &engine_core::args![Ptr::<()>::new(object), 1u8],
+    );
     true
 }
 

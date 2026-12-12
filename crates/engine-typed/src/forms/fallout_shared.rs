@@ -948,8 +948,15 @@ pub fn thunk_to_3080(e: &mut Engine, this: u32, argument: u32) {
 // Typed from 00525c20
 /// Thunk: moves `this` back by 0x84 and jumps to `00523020` with its stack word; answers its `AX`.
 pub fn thunk_to_3020(e: &mut Engine, this: u32, argument: u32) -> u16 {
-    e.call(0x0052_3020, &args![this.wrapping_sub(0x84), argument])
-        .u16()
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0052_3020,
+        crate::forms::methods::tes_value_form_query_form_get_save_size(
+            e,
+            crate::word_as(this.wrapping_sub(0x84)),
+            crate::word_as(argument)
+        )
+    )
 }
 
 // Typed from 00525c30
@@ -1194,7 +1201,16 @@ pub fn init_climate(e: &mut Engine, this: u32) {
 // Typed from 0052ac50
 pub fn set_climate_flag_bits(e: &mut Engine, this: u32, value: u32) {
     let kept = u32::from(e.mem.u8(at(this, 0x55))) & 0xc0;
-    let bits = e.call(0x004a_8f20, &args![value, 0xffff_ff3fu32]).u32();
+    let bits = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::forms::FAMILY,
+        0x004a_8f20,
+        crate::forms::methods::object_get_2(
+            e,
+            crate::word_as(value),
+            crate::word_as(0xffff_ff3fu32)
+        )
+    ))
+    .u32();
     e.mem.set_u8(at(this, 0x55), low_byte(kept | bits));
 }
 
@@ -2261,7 +2277,7 @@ pub fn update_cell_seen_data(e: &mut Engine, this: u32, position: u32) {
                     0x0055_5be0,
                     crate::forms::fallout_shared::clear_seen_data(e, crate::word_as(cell))
                 );
-                e.call(0x0054_4440, &args![cell, 1u32]);
+                typed_call!(crate::cell_refs::FAMILY, 0x0054_4440, crate::cell_refs::methods::tesobjectcell_clear_c_cell_game_flags(e, crate::word_as(cell), true); words cell, 1u32);
             }
         });
         return;
@@ -3919,7 +3935,16 @@ fn scatter_points(e: &mut Engine, ebp: u32) {
                 )
             );
             if on_land {
-                e.call(0x0053_fa10, &args![land, land_data, colour]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0053_fa10,
+                    crate::cell_refs::methods::tesland_test_quadrant(
+                        e,
+                        crate::word_as(land),
+                        crate::word_as(land_data),
+                        crate::word_as(colour)
+                    )
+                );
             } else {
                 let tes = e.global::<u32>(TES_POINTER);
                 typed_call!(
@@ -4167,8 +4192,6 @@ const MUSIC_FOLDER: u32 = 0x0103_3acc;
 const CONCAT_FORMAT: u32 = 0x0101_996c;
 const MP3_EXTENSION: u32 = 0x0103_3ad8;
 const MUSIC_TYPE_SOURCE: u32 = 0x0103_3ae0;
-/// `BSStringT` text and length (`00408da0`, `0048cee0`).
-const STRING_TEXT: u32 = 0x0040_8da0;
 
 /// `TESFile` chunk reading: the record's form type byte (`00472660`), the current chunk's type
 /// (`004726b0`, 0 at the end), the step to the next chunk (`004726f0`, false at the end), the
@@ -4466,7 +4489,11 @@ pub fn music_init_item(e: &mut Engine, this: u32) {
         crate::forms::component_parts::string_part_length(e, crate::word_as(name))
     ) > 2
     {
-        let text = e.call(STRING_TEXT, &args![name]).u32();
+        let text = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0040_8da0,
+            crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(name))
+        );
         let length = typed_call!(
             crate::forms::FAMILY,
             0x0048_cee0,
@@ -4479,7 +4506,11 @@ pub fn music_init_item(e: &mut Engine, this: u32) {
                 crate::forms::fallout_shared::music_scan_folder(e, crate::word_as(this))
             );
         } else {
-            let text = e.call(STRING_TEXT, &args![name]).u32();
+            let text = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0040_8da0,
+                crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(name))
+            );
             e.with_stack(0x104, |e, path| {
                 e.call(
                     SPRINTF_S,
@@ -4603,7 +4634,11 @@ pub fn music_scan_folder(e: &mut Engine, this: u32) {
             0x160u32
         )
     );
-    let name = e.call(STRING_TEXT, &args![at(this, 0x18)]).u32();
+    let name = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0040_8da0,
+        crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(at(this, 0x18)))
+    );
     e.call(
         SPRINTF_S,
         &args![folder, 0x104u32, PATH_FORMAT, MUSIC_FOLDER, name],
@@ -4692,7 +4727,11 @@ pub fn music_file_to_play(e: &mut Engine, this: u32) -> u32 {
     let list = at(this, 0x28);
     let count = e.call(LIST_COUNT, &args![list]).u32();
     if typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list)) && count == 0 {
-        return e.call(STRING_TEXT, &args![at(this, 0x18)]).u32();
+        return typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0040_8da0,
+            crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(at(this, 0x18)))
+        );
     }
     if count == 1 {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
@@ -4726,7 +4765,11 @@ pub fn music_file_to_play(e: &mut Engine, this: u32) -> u32 {
             return e.mem.u32(slot);
         }
     }
-    e.call(STRING_TEXT, &args![at(this, 0x18)]).u32()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0040_8da0,
+        crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(at(this, 0x18)))
+    )
 }
 
 // Typed from 00591c20

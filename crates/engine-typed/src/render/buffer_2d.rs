@@ -62,7 +62,6 @@ const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const STRINGS_GROW: u32 = 0x0096_ad30;
 const NEW_OBJECT: u32 = 0x00aa_13e0;
 const SIZED_DELETE: u32 = 0x00aa_1460;
-const POINTER_ASSIGN: u32 = 0x00a5_f860;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
@@ -252,7 +251,15 @@ pub fn create_with_data(e: &mut Engine, width: u32, height: u32, data: Ptr) -> P
     e.set(buffer, Ni2DBuffer::m_uiHeight, height);
     e.set(buffer, Ni2DBuffer::m_uiWidth, width);
     let holder = buffer.addr().wrapping_add(Ni2DBuffer::m_spRendererData.off);
-    e.call(POINTER_ASSIGN, &args![holder, data]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a5_f860,
+        crate::dispatch::methods::interlocked_decrement_initialize(
+            e,
+            crate::word_as(holder),
+            crate::word_as(data)
+        )
+    );
     typed_call!(FAMILY, 0x00a8_f140, set_renderer_data(e, buffer, data));
     buffer
 }

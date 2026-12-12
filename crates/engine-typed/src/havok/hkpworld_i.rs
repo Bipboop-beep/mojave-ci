@@ -39,8 +39,6 @@ const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const REMOVE_ENTITY_SI: u32 = 0x00cb_5c10;
 const FIRE_WORLD_ENTITY_REMOVED: u32 = 0x00d0_05a0;
 const FIRE_ENTITY_REMOVED: u32 = 0x00cf_fab0;
-const REMOVE_ENTITY_BP: u32 = 0x00cb_4740;
-const ENTITY_RELEASE_BOUNDING_DATA: u32 = 0x00d0_1a80;
 const ACTION_LIST_GROW: u32 = 0x00d0_6cb0;
 const ISLAND_ADD_ACTION: u32 = 0x00d0_7470;
 const ISLAND_REMOVE_ACTION: u32 = 0x00d0_7130;
@@ -168,16 +166,28 @@ pub fn remove_entity(e: &mut Engine, this: Ptr, result: Ptr, entity: Ptr) -> Ptr
     e.call(FIRE_ENTITY_REMOVED, &args![entity]);
     e.mem
         .set_u8(world.wrapping_add(WORLD_CRITICAL_OPERATIONS_ALLOWED), 0);
-    e.call(REMOVE_ENTITY_BP, &args![this, entity]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_4740,
+        crate::havok::methods::hkp_world_operation_util_remove_entity_si(
+            e,
+            crate::word_as(this),
+            crate::word_as(entity)
+        )
+    );
     if e.mem.u32(
         entity
             .addr()
             .wrapping_add(ENTITY_BOUNDING_VOLUME_CHILD_DATA),
     ) != 0
     {
-        e.call(
-            ENTITY_RELEASE_BOUNDING_DATA,
-            &args![entity.addr().wrapping_add(ENTITY_BOUNDING_DATA)],
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00d0_1a80,
+            crate::havok::methods::hkp_collidable_bounding_volume_data_deallocate(
+                e,
+                crate::word_as(entity.addr().wrapping_add(ENTITY_BOUNDING_DATA))
+            )
         );
     }
     if e.mem

@@ -59,17 +59,12 @@ const LERP: u32 = 0x004b_3ab0;
 const MISC_STAT_MOD_VAL: u32 = 0x004d_5e10;
 /// `ImageSpaceModifierInstanceForm::Trigger` (Xbox PDB), `cdecl` (`modifier, strength, 0`).
 const IMAGE_SPACE_MODIFIER_TRIGGER: u32 = 0x0052_99a0;
-/// `thiscall` on an actor base data block (`flag mask`): whether any bit of the mask is set in
-/// the flags word `this + 4`.
-const FLAGS_TEST: u32 = 0x0046_1580;
 /// `thiscall` on a reference, no arguments (`0055f970`): unloads its 3D.
 const REFERENCE_UNLOAD_3D: u32 = 0x0055_f970;
 /// `cdecl` (`owner, 0x1156, reference, double`).
 const SEND_REFERENCE_EVENT: u32 = 0x0087_a8b0;
 /// `cdecl` (`object, block, callback`), `00c68ec0`.
 const FOR_EACH_ENTITY: u32 = 0x00c6_8ec0;
-/// `TESValueForm` method (`thiscall`, `value`): sets the value.
-const VALUE_FORM_SET_VALUE: u32 = 0x0048_e960;
 /// `thiscall` (`state`) on a quest target.
 const QUEST_TARGET_SET_STATE: u32 = 0x005e_c5d0;
 /// `cdecl` (`float`; `004dc2d0`): the renderer's value set.
@@ -246,8 +241,6 @@ const IS_ESSENTIAL_CONDITION: u32 = 0x005a_3980;
 const IS_ACTOR_CONDITION: u32 = 0x005a_39d0;
 /// Condition function `005a3a00` (`IsPlayerMovingIntoNewSpace`).
 const IS_PLAYER_MOVING_INTO_NEW_SPACE_CONDITION: u32 = 0x005a_3a00;
-/// The gate function `005b9b00` the refraction command tests.
-const REFRACTION_ON: u32 = 0x005b_9b00;
 
 // ---- Helpers ---------------------------------------------------------------------------
 
@@ -601,7 +594,7 @@ pub fn fn_005d26b0(e: &mut Engine, a: ScriptArgs) -> bool {
 /// Whether the flag `0x2000` is set in the flags word at `this + 4` (the base data block of an
 /// actor).
 pub fn fn_005d2780(e: &mut Engine, this: Ptr) -> u8 {
-    e.call(FLAGS_TEST, &args![this, 0x2000u32]).u8()
+    typed_call!(crate::forms::FAMILY, 0x0046_1580, crate::forms::methods::tesdatahandler_get_offset(e, crate::word_as(this), 0x2000u32); registers this, 0x2000u32).u8()
 }
 
 // Typed from 005d27a0
@@ -858,7 +851,15 @@ pub fn script_set_item_value_function(e: &mut Engine, a: ScriptArgs) -> bool {
                 )
             );
             if value_form != 0 {
-                e.call(VALUE_FORM_SET_VALUE, &args![value_form, value]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_e960,
+                    crate::forms::methods::tesvalueform_update_rt_dynamic_cast(
+                        e,
+                        crate::word_as(value_form),
+                        crate::word_as(value)
+                    )
+                );
                 if echo_enabled(e) {
                     let name = e.call(GET_REFERENCE_NAME, &args![a.this_obj]).u32();
                     console_print(e, &args![MSG_SET_ITEM_VALUE, name, value]);
@@ -911,7 +912,11 @@ pub fn fn_005d3f10(e: &mut Engine, a: ScriptArgs) -> bool {
     }
     let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
     e.vcall(process, PROCESS_SET_REFRACTION_SLOT, &args![value]);
-    if e.call(REFRACTION_ON, &args![]).bool() {
+    if typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_9b00,
+        crate::scripts::methods::tesscriptfunctions_test_limit(e)
+    ) {
         // The two locals of the code; neither is written again.
         let first_local = 0.0f32;
         let second_local = limit_to(e, 0.0, 1.0);

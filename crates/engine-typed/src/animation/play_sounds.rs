@@ -38,8 +38,6 @@ const HANDLE_BY_ID: u32 = 0x00ad_73b0;
 const HANDLE_SET_NODE: u32 = 0x00ad_8f20;
 const HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
 const HANDLE_SET_3D: u32 = 0x00ad_8830;
-/// The fixed string's constructor and destructor, the key time, and the state test.
-const FIXED_STRING_MAKE: u32 = 0x0043_8170;
 const FIXED_STRING_FREE: u32 = 0x0043_81b0;
 /// The tail's checks: a sequence's word, a time and something else.
 const AFTER_KEYS: u32 = 0x0059_bb30;
@@ -185,7 +183,16 @@ fn keys(e: &mut Engine, sequence: Ptr, actor: Ptr, at: &dyn Fn(u32) -> u32) {
 fn find_node(e: &mut Engine, actor: Ptr, name: u32, fixed: u32) -> u32 {
     if e.mem.u8(name) != 0 {
         let object = e.vcall(actor.addr(), ACTOR_NODE, &args![]).u32();
-        let handle = e.call(FIXED_STRING_MAKE, &args![fixed, name]).u32();
+        let handle = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_8170,
+            crate::cell_refs::methods::fixed_string_construct(
+                e,
+                crate::word_as(fixed),
+                crate::word_as(name)
+            )
+        )
+        .addr();
         let node = e.vcall(object, 0x9c, &args![handle]).u32();
         e.call(FIXED_STRING_FREE, &args![fixed]);
         node

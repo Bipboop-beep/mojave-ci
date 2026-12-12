@@ -930,9 +930,13 @@ pub fn combat_formulas_calc_weapon_damage(
     let mut ammo_bonus = 0.0f32;
     if !flag_1c && !weapon.is_null() {
         let holder = if owner_is_actor { owner } else { Ptr::NULL };
-        let first = combat_formulas_get_arm_condition(e, weapon, holder);
+        let first: Ptr = e
+            .call(0x0052_5ae0, &engine_core::args![weapon, holder])
+            .ptr();
         if !first.is_null() {
-            let second = combat_formulas_get_arm_condition(e, weapon, holder);
+            let second: Ptr = e
+                .call(0x0052_5ae0, &engine_core::args![weapon, holder])
+                .ptr();
             let second_value = e.call(AMMO_GET_VALUE_FROM_OBJECT, &args![second]).u32();
             if second_value != 0 {
                 let actor = if owner_is_actor {
@@ -949,7 +953,9 @@ pub fn combat_formulas_calc_weapon_damage(
                     )
                     .u8()
                 };
-                let third = combat_formulas_get_arm_condition(e, weapon, holder);
+                let third: Ptr = e
+                    .call(0x0052_5ae0, &engine_core::args![weapon, holder])
+                    .ptr();
                 let third_value = e.call(AMMO_GET_VALUE_FROM_OBJECT, &args![third]).u32();
                 let factor = e.call(FUNCTION_006479E0, &args![third_value]).f64();
                 let projectiles = e
@@ -1044,7 +1050,7 @@ pub fn combat_formulas_calc_weapon_damage_for_display(
         && e.call(WEAPON_FLAG_TEST, &args![weapon]).bool()
         && e.call(0x0064_50c0, &args![weapon]).bool()
     {
-        fn_00645320(e, weapon, false);
+        e.call(0x0064_5320, &engine_core::args![weapon, false]);
         let holder = actor_value_owner(player(e));
         let damage = combat_formulas_calc_weapon_damage(
             e,
@@ -1057,7 +1063,7 @@ pub fn combat_formulas_calc_weapon_damage_for_display(
             item_change,
             !ammo.is_null(),
         );
-        fn_00645320(e, weapon, true);
+        e.call(0x0064_5320, &engine_core::args![weapon, true]);
         damage
     } else {
         let holder = actor_value_owner(player(e));
@@ -2050,9 +2056,13 @@ pub fn combat_formulas_get_vats_chance_to_hit(
         (visible_factor as f64 * base_chance as f64 + (1.0 - visible_factor as f64)) as f32;
 
     if !weapon.is_null() && !e.call(0x0064_50c0, &args![weapon]).bool() {
-        let ammo_object_first = combat_formulas_get_arm_condition(e, weapon, shooter);
+        let ammo_object_first: Ptr = e
+            .call(0x0052_5ae0, &engine_core::args![weapon, shooter])
+            .ptr();
         if !ammo_object_first.is_null() {
-            let ammo_object_again = combat_formulas_get_arm_condition(e, weapon, shooter);
+            let ammo_object_again: Ptr = e
+                .call(0x0052_5ae0, &engine_core::args![weapon, shooter])
+                .ptr();
             let fuse = e
                 .call(WEAPON_GET_PROJECTILE_FLOAT, &args![ammo_object_again])
                 .f64();

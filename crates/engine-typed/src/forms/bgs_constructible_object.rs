@@ -45,12 +45,7 @@ const SCRIPTABLE_INIT_ITEM: u32 = 0x0048_cd90;
 /// `BGSDestructibleObjectForm::LoadChunk`.
 const LOAD_DESTRUCTIBLE_CHUNK: u32 = 0x0047_81e0;
 
-/// `TESFullName::Save`, `TESModelTextureSwap::Save`, `TESTexture::Save`, `BGSMessageIcon::Save`,
-/// `TESScriptableForm::Save`, `BGSDestructibleObjectForm::Save` and `TESForm::SaveData`.
-const FULL_NAME_SAVE: u32 = 0x0048_7010;
 const MODEL_TEXTURE_SWAP_SAVE: u32 = 0x0048_a520;
-const TEXTURE_SAVE: u32 = 0x0048_e370;
-const MESSAGE_ICON_SAVE: u32 = 0x0047_a240;
 const SCRIPTABLE_SAVE: u32 = 0x0048_cca0;
 const DESTRUCTIBLE_SAVE: u32 = 0x0047_7f20;
 
@@ -339,15 +334,32 @@ fn save_form_id(e: &mut Engine, this: Ptr, offset: u32, chunk: u32) {
 pub fn save(e: &mut Engine, this: Ptr) {
     let object = this.addr();
     typed_call!(FAMILY, 0x0048_55a0, tesform::start_form(e, object));
-    e.call(FULL_NAME_SAVE, &args![object + FULL_NAME_OFFSET]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_7010,
+        crate::forms::methods::tes_full_name_save(e, crate::word_as(object + FULL_NAME_OFFSET))
+    );
     e.call(
         MODEL_TEXTURE_SWAP_SAVE,
         &args![object + MODEL_OFFSET, CHUNK_MODL, CHUNK_MODT, CHUNK_MODS],
     );
-    e.call(TEXTURE_SAVE, &args![object + TEXTURE_OFFSET, CHUNK_ICON]);
-    e.call(
-        MESSAGE_ICON_SAVE,
-        &args![object + MESSAGE_ICON_OFFSET, CHUNK_MICO],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_e370,
+        crate::forms::methods::tes_texture_save(
+            e,
+            crate::word_as(object + TEXTURE_OFFSET),
+            crate::word_as(CHUNK_ICON)
+        )
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_a240,
+        crate::forms::methods::bgs_message_icon_save(
+            e,
+            crate::word_as(object + MESSAGE_ICON_OFFSET),
+            crate::word_as(CHUNK_MICO)
+        )
     );
     e.call(SCRIPTABLE_SAVE, &args![object + SCRIPTABLE_OFFSET]);
     e.call(DESTRUCTIBLE_SAVE, &args![object + DESTRUCTIBLE_OFFSET]);

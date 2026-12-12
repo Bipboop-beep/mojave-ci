@@ -33,8 +33,6 @@ const ENTRY_I_DEVICE_ID: u32 = 0x34;
 const REAL_READ: u32 = 0x0046_2d80;
 /// `00473180` (`thiscall`: buffer, size): the real file's write.
 const REAL_WRITE: u32 = 0x0047_3180;
-/// `004720a0` (`thiscall`): the real file's position.
-const REAL_POSITION: u32 = 0x0047_20a0;
 /// The seek origins (`010a2480`, `010a2484`).
 const SEEK_SET_ORIGIN: u32 = 0x010a_2480;
 const SEEK_CURRENT_ORIGIN: u32 = 0x010a_2484;
@@ -153,7 +151,11 @@ pub fn get_file_position(e: &mut Engine, this: Ptr) -> u32 {
         e.mem.u32(t.wrapping_add(FILE_SIMULATED_POSITION))
     } else {
         let file = e.mem.u32(t.wrapping_add(FILE_P_FILE));
-        e.call(REAL_POSITION, &args![file]).u32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_20a0,
+            crate::forms::methods::tesfile_get_offset(e, crate::word_as(file))
+        )
     }
 }
 

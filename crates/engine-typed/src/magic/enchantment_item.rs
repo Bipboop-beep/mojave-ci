@@ -83,7 +83,6 @@ const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
 const MAGIC_ITEM_DESTRUCT: u32 = 0x0040_a140;
 const EXTRA_GET_CAN_NOT_WEAR: u32 = 0x0041_8b10;
-const SET_FLAGS: u32 = 0x0040_e230;
 pub(super) const FLAGS_HAVE: u32 = 0x0040_e210;
 const FREE: u32 = 0x0040_1030;
 
@@ -171,10 +170,7 @@ pub fn new(e: &mut Engine, this: Ptr<EnchantmentItem>) -> Ptr<EnchantmentItem> {
 /// Sets or clears flag 1 of the data's flags (`thiscall` on the `MagicItem` base at +0x18, `RET 4`):
 /// `0040e230` on the form with 1 and whether the byte `flag` is zero.
 pub fn set_flag_1_unless(e: &mut Engine, this: u32, flag: u8) {
-    e.call(
-        SET_FLAGS,
-        &args![this.wrapping_sub(MAGIC_ITEM), 1u32, u32::from(flag == 0)],
-    );
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0040_e230, crate::magic::methods::spellitem_set_offset(e, crate::word_as(this.wrapping_sub(MAGIC_ITEM)), 1u32, crate::word_as(u32::from(flag == 0))); words this.wrapping_sub(MAGIC_ITEM), 1u32, u32::from(flag == 0));
 }
 
 // Typed from 00409130
@@ -388,7 +384,11 @@ pub fn set_cost_override(e: &mut Engine, this: Ptr<EnchantmentItem>, cost: u32) 
 /// otherwise the list's cost for no actor (`004063e0` with 0; the argument is not read).
 pub fn cost(e: &mut Engine, this: u32, _actor: u32) -> f64 {
     let form = this.wrapping_sub(EFFECT_LIST);
-    if e.call(FLAGS_HAVE, &args![form, 1u32]).bool() {
+    if engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_e210,
+        crate::magic::methods::spellitem_get_offset(e, crate::word_as(form), 1u32)
+    ) {
         f64::from(
             engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::sky::FAMILY,
@@ -492,10 +492,6 @@ pub fn is_valid_effect_for_enchantment(e: &mut Engine, form: u32, extra: u32, ef
     }
 }
 
-/// `SpellItem`'s flag test (`0040e210`, `thiscall(item, mask)`), the two callees of its level
-/// (`00639b40`, `thiscall(item)`; `006491d0`, `cdecl(float)`), and the offsets of its `MagicItem`
-/// (+0x18) and `EffectItemList` (+0x24) parts.
-const SPELL_HAS_FLAG: u32 = 0x0040_e210;
 const SPELL_LEVEL_OF_COST: u32 = 0x0064_91d0;
 const MAGIC_ITEM_PART: u32 = 0x18;
 const EFFECT_LIST_PART: u32 = 0x24;
@@ -511,7 +507,7 @@ const SLOT_COST: u32 = 8;
 /// the `EAX` of whichever ran.
 pub fn spell_level(e: &mut Engine, this: u32) -> u32 {
     let item = this.wrapping_sub(EFFECT_LIST_PART);
-    if e.call(SPELL_HAS_FLAG, &args![item, FLAG_LEVEL_FIXED]).u8() != 0 {
+    if engine_core::typed_call!(crate::magic::FAMILY, 0x0040_e210, crate::magic::methods::spellitem_get_offset(e, crate::word_as(item), crate::word_as(FLAG_LEVEL_FIXED)); registers item, FLAG_LEVEL_FIXED).u8() != 0 {
         return engine_core::typed_call!(
             crate::sky::FAMILY,
             0x0063_9b40,
@@ -526,14 +522,22 @@ pub fn spell_level(e: &mut Engine, this: u32) -> u32 {
 /// `SpellItem`'s flag 0x20 through its `MagicItem` part (`thiscall(part)`), the test's `AL`.
 pub fn spell_flag_20(e: &mut Engine, this: u32) -> bool {
     let item = this.wrapping_sub(MAGIC_ITEM_PART);
-    e.call(SPELL_HAS_FLAG, &args![item, FLAG_20]).bool()
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_e210,
+        crate::magic::methods::spellitem_get_offset(
+            e,
+            crate::word_as(item),
+            crate::word_as(FLAG_20)
+        )
+    )
 }
 
 // Typed from 0040e670
 /// `SpellItem`'s flag 0x40 through its `MagicItem` part (`thiscall(part)`), the test's `EAX`.
 pub fn spell_flag_40(e: &mut Engine, this: u32) -> u32 {
     let item = this.wrapping_sub(MAGIC_ITEM_PART);
-    e.call(SPELL_HAS_FLAG, &args![item, FLAG_40]).u32()
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0040_e210, crate::magic::methods::spellitem_get_offset(e, crate::word_as(item), crate::word_as(FLAG_40)); registers item, FLAG_40).u32()
 }
 
 /// The unit's functions, by exe address.

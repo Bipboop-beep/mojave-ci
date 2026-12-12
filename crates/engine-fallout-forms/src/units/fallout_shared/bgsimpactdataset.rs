@@ -813,7 +813,7 @@ pub fn fn_0058f740(e: &mut Engine, this: Ptr, material: u32, old: u32, new: u32)
 /// bucket count; the engine map has no name): the base ([`fn_0058f880`]),
 /// then the map's own vtable (`01033470`). Returns the map.
 pub fn fn_0058f820(e: &mut Engine, this: Ptr, buckets: u32) -> Ptr {
-    fn_0058f880(e, this, buckets);
+    e.call(0x0058_f880, &engine_core::args![this, buckets]);
     e.mem.set_u32(this.addr(), MAP_VTABLE);
     this
 }
@@ -847,7 +847,7 @@ pub fn fn_0058f880(e: &mut Engine, this: Ptr, buckets: u32) -> Ptr {
 pub fn fn_0058f900(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), MAP_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    fn_0058f960(e, this);
+    e.call(0x0058_f960, &engine_core::args![this]);
 }
 
 // Translated from 0058f960 (decompiled, FalloutNV.exe 1.4.0.525)

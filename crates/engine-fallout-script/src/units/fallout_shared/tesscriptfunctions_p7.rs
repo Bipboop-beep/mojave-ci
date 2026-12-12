@@ -1115,22 +1115,33 @@ pub fn fn_005d8640(e: &mut Engine, a: ScriptArgs) -> bool {
 /// value of `005d8710`. State clear: prints `"VATS Lighting Off"` and calls
 /// `00450f90(1)`. Always succeeds.
 pub fn script_toggle_vats_light(e: &mut Engine) -> bool {
-    if fn_005d8710(e, OBJECT_AT_11F2250) == 0 {
+    if e.call(0x005d_8710, &engine_core::args![OBJECT_AT_11F2250])
+        .u32()
+        == 0
+    {
         return true;
     }
-    let first = fn_005d8710(e, OBJECT_AT_11F2250);
+    let first = e
+        .call(0x005d_8710, &engine_core::args![OBJECT_AT_11F2250])
+        .u32();
     let derived = e.call(DEREF_AT_F8, &args![first]).u32();
     if e.call(FN_00456610, &args![derived]).bool() {
         console_print(e, &args![MSG_VATS_LIGHTING_ON]);
-        let value = fn_005d8710(e, OBJECT_AT_11F2250);
+        let value = e
+            .call(0x005d_8710, &engine_core::args![OBJECT_AT_11F2250])
+            .u32();
         let derived = e.call(DEREF_AT_F8, &args![value]).u32();
         e.call(FN_00450F90, &args![derived, 0u32]);
-        let value = fn_005d8710(e, OBJECT_AT_11F2250);
+        let value = e
+            .call(0x005d_8710, &engine_core::args![OBJECT_AT_11F2250])
+            .u32();
         let entry = e.call(FN_00450B80, &args![0u32]).u32();
         e.call(FN_00B5D270, &args![entry, value]);
     } else {
         console_print(e, &args![MSG_VATS_LIGHTING_OFF]);
-        let value = fn_005d8710(e, OBJECT_AT_11F2250);
+        let value = e
+            .call(0x005d_8710, &engine_core::args![OBJECT_AT_11F2250])
+            .u32();
         let derived = e.call(DEREF_AT_F8, &args![value]).u32();
         e.call(FN_00450F90, &args![derived, 1u32]);
     }
@@ -2031,7 +2042,12 @@ pub fn fn_005d9bc0(e: &mut Engine, actor: Ptr, source: Ptr, percent: i32) {
     };
     e.call(INIT_FACEGEN_COORD, &args![copy]);
     let race_data = e.call(ACTOR_BASE_RACE, &args![actor_npc]).u32();
-    let destination = fn_005d9fb0(e, Ptr::new(race_data), 0);
+    let destination = e
+        .call(
+            0x005d_9fb0,
+            &engine_core::args![Ptr::<()>::new(race_data), 0u32],
+        )
+        .u32();
     e.call(
         FACEGEN_FN_00652E00,
         &args![destination, blocks_a, copy, 0u32],
@@ -2562,7 +2578,10 @@ pub fn fn_005dab90(e: &mut Engine, a: ScriptArgs) -> bool {
         return false;
     };
     if reference != 0 {
-        fn_005dac10(e, Ptr::new(reference), (flag == 0) as u8);
+        e.call(
+            0x005d_ac10,
+            &engine_core::args![Ptr::<()>::new(reference), (flag == 0) as u8],
+        );
         e.vcall(reference, FORM_SLOT_48, &args![2u32]);
     }
     true

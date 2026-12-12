@@ -203,7 +203,15 @@ pub fn race_initialize_data(e: &mut Engine, this: Ptr) {
     e.mem.set_u8(race + 0x9c, 0);
     e.mem.set_u8(race + 0x9d, 0);
     for sex in 0..2u32 {
-        let coord = e.call(0x005d_9fb0, &args![this, sex]).u32();
+        let coord = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_9fb0,
+            crate::scripts::methods::tesscriptfunctions_get_offset_4(
+                e,
+                crate::word_as(this),
+                crate::word_as(sex)
+            )
+        );
         let default = typed_call!(
             crate::facegen::FAMILY,
             0x0065_21e0,
@@ -220,7 +228,15 @@ pub fn race_initialize_data(e: &mut Engine, this: Ptr) {
                 0u8
             )
         );
-        let coord = e.call(0x005d_9fb0, &args![this, sex]).u32();
+        let coord = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_9fb0,
+            crate::scripts::methods::tesscriptfunctions_get_offset_4(
+                e,
+                crate::word_as(this),
+                crate::word_as(sex)
+            )
+        );
         typed_call!(
             crate::facegen::FAMILY,
             0x0065_21f0,

@@ -36,8 +36,6 @@ const FLOAT_MAXIMUM: u32 = 0x0106_cb30;
 const MEMORY_FREE: u32 = 0x0040_1030;
 /// `ECX` = point: the `NiPoint3` constructor (does nothing).
 const POINT3_DEFAULT_CONSTRUCTOR: u32 = 0x0068_15c0;
-/// `ECX` = time stamp, stack (value): stores the value (`CombatTimeStamp` constructor).
-const TIME_STAMP_CONSTRUCT: u32 = 0x0043_5de0;
 /// `ECX` = array: constructs the `BSSimpleArray<PathingCoverLocation>`.
 const COVER_LOCATION_ARRAY_CONSTRUCT: u32 = 0x006d_ae60;
 /// No arguments, `float` in `ST0`: a random angle.
@@ -54,9 +52,6 @@ const ANGLE_COS: u32 = 0x004e_4490;
 const REQUEST_ORIGIN: u32 = 0x0048_d150;
 /// `ECX` = location, stack (out): copies the position (+4) to `out`, returns `out`.
 const LOCATION_COPY_POSITION: u32 = 0x005c_3420;
-/// `ECX` = cell, stack (position, out height): `TESObjectCELL::GetLandHeight` (Xbox PDB);
-/// returns whether the cell has land.
-const CELL_GET_LAND_HEIGHT: u32 = 0x0055_47c0;
 /// `ECX` = location: `PathingLocation::ResolveToClosestNavmeshAndTriangle` (Xbox PDB), returns
 /// whether it found one.
 const LOCATION_RESOLVE_CLOSEST: u32 = 0x006d_dc00;
@@ -209,7 +204,15 @@ pub fn fn_006d32e0(e: &mut Engine, this: Ptr<CombatCoverSearchInfo>) -> Ptr<Comb
     copy_words(e, this.addr() + 0xc, ZERO_VECTOR, 3);
     e.set(this, CombatCoverSearchInfo::radius, 0.0f32);
     let maximum = e.global::<f32>(FLOAT_MAXIMUM);
-    e.call(TIME_STAMP_CONSTRUCT, &args![this.addr() + 0x1c, -maximum]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_5de0,
+        crate::cell_refs::methods::extradataobjects_construct(
+            e,
+            crate::word_as(this.addr() + 0x1c),
+            crate::word_as(-maximum)
+        )
+    );
     e.call(COVER_LOCATION_ARRAY_CONSTRUCT, &args![this.addr() + 0x20]);
     e.set(this, CombatCoverSearchInfo::previous_cover_location_key, 0);
     e.set(this, CombatCoverSearchInfo::previous_cover_state, 0);
@@ -317,8 +320,16 @@ pub fn fn_006d33c0(e: &mut Engine, request: Ptr<PathingRequest>, out: Ptr) {
             return;
         }
         let height = at(-0x18);
-        if e.call(CELL_GET_LAND_HEIGHT, &args![cell, out.addr(), height])
-            .bool()
+        if (typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_47c0,
+            crate::cell_refs::methods::tes_object_cell_get_land_height(
+                e,
+                crate::word_as(cell),
+                crate::word_as(out.addr()),
+                crate::word_as(height)
+            )
+        ) != 0)
         {
             let height = e.mem.f32(height);
             e.mem.set_f32(out.addr() + 8, height);

@@ -53,10 +53,6 @@ pub(super) const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 pub(super) const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 /// The form type the dropped item search looks for.
 const FORM_TYPE_DROPPED_MATCH: u8 = 0x28;
-/// `BSStringT<char>`'s copy constructor (`thiscall(string, source)`), its constructor from a C
-/// string (`thiscall(string, text)`) and its set from one (`thiscall(string, text, 0)`); the empty C
-/// string in the read-only data.
-const STRING_COPY_NEW: u32 = 0x0040_47f0;
 const STRING_SET: u32 = 0x0040_37f0;
 const EMPTY_TEXT: u32 = 0x0101_1584;
 /// The -1.0 the children's timer getter answers without the extra data.
@@ -670,10 +666,15 @@ pub fn activate_text(e: &mut Engine, this: u32, out: u32) -> u32 {
             0x0040_c0e0,
             crate::magic::lifecycle::construct(e, crate::word_as(out), crate::word_as(EMPTY_TEXT))
         )),
-        extra => e.call(
-            STRING_COPY_NEW,
-            &args![out, extra.wrapping_add(ACTIVATE_TEXT)],
-        ),
+        extra => engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::magic::FAMILY,
+            0x0040_47f0,
+            crate::magic::methods::effectitem_query_in_order(
+                e,
+                crate::word_as(out),
+                crate::word_as(extra.wrapping_add(ACTIVATE_TEXT))
+            )
+        )),
     };
     out
 }

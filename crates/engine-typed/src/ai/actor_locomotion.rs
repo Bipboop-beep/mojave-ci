@@ -309,7 +309,12 @@ fn list_options(e: &mut Engine, actor: u32) -> u32 {
     if e.vcall(process_now, 0x148, &[]).u32() != 0 {
         let source = e.vcall(process_now, 0x148, &[]).u32();
         let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, source));
-        let index = e.call(0x0044_6390, &args![form]).u32();
+        let index = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_6390,
+            crate::cell_refs::methods::modelloader_get_current_weapon(e, crate::word_as(form))
+        ))
+        .u32();
         e.mem.u32(LIST_OPTIONS.wrapping_add(index.wrapping_mul(4)))
     } else if typed_call!(
         FAMILY,

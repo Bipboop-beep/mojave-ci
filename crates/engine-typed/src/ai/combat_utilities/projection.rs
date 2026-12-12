@@ -40,14 +40,10 @@ const SETTING_COMBAT_SPLASH_DAMAGE_MIN_RADIUS: u32 = 0x011c_f270;
 const SETTING_COMBAT_SPLASH_DAMAGE_MIN_DAMAGE: u32 = 0x011c_eb5c;
 const SETTING_AIMING_NUM_ITERATIONS: u32 = 0x011c_fc08;
 
-/// Non-native external callees.
-const WEAPON_TYPE_446390: u32 = 0x0044_6390;
 const EXPLOSION_GET_RADIUS: u32 = 0x0047_7900;
 const GET_UNCLAMPED_Z_ANGLE_FROM_VECTOR: u32 = 0x004b_1550;
 const ASIN: u32 = 0x004b_54c0;
 const WEAPON_FLAG_4C0C30: u32 = 0x004c_0c30;
-const ACTOR_FLAG_579670: u32 = 0x0057_9670;
-const PLAYER_GET_BIPED: u32 = 0x0095_0b00;
 const CONTROLLER_GET_TARGET_SEGMENT_IN_VIEW: u32 = 0x0098_1920;
 
 /// Computes `sneaking` and the actor's quieted height bits (`GetSneakHeight(0)` or `GetHeight`).
@@ -185,9 +181,18 @@ pub fn get_attacker_firing_location(e: &mut Engine, result: Ptr, actor: Ptr) -> 
             let object = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
             let mut use_biped = !actor.is_null() && object != 0;
             if use_biped && weapon != 0 {
-                use_biped = [10u32, 11, 13, 12]
-                    .into_iter()
-                    .any(|kind| e.call(WEAPON_TYPE_446390, &args![weapon]).u32() == kind);
+                use_biped = [10u32, 11, 13, 12].into_iter().any(|kind| {
+                    engine_core::abi::RetVal::into_ret(typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0044_6390,
+                        crate::cell_refs::methods::modelloader_get_current_weapon(
+                            e,
+                            crate::word_as(weapon)
+                        )
+                    ))
+                    .u32()
+                        == kind
+                });
             }
             let node = if use_biped {
                 let biped = if is_player {
@@ -198,8 +203,7 @@ pub fn get_attacker_firing_location(e: &mut Engine, result: Ptr, actor: Ptr) -> 
                         game_update::readers::third_person(e, player)
                     );
                     let player = e.mem.u32(PLAYER_CHARACTER);
-                    e.call(PLAYER_GET_BIPED, &args![player, u32::from(flag)])
-                        .u32()
+                    typed_call!(crate::ai::FAMILY, 0x0095_0b00, crate::ai::methods::player_character_get_biped(e, crate::word_as(player), crate::word_as(u32::from(flag))); words player, u32::from(flag))
                 } else {
                     e.vcall(actor.addr(), 0x1ec, &[]).u32()
                 };
@@ -391,7 +395,11 @@ pub fn get_target_firing_z_offset(
     let (sneaking, height_bits) = actor_height(e, target, standing);
     let height = x87_load32(height_bits);
     if e.vcall(target.addr(), 0x230, &[]).bool()
-        || e.call(ACTOR_FLAG_579670, &args![target]).bool()
+        || typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_9670,
+            crate::cell_refs::methods::tesobjectrefr_get_offset_3(e, crate::word_as(target))
+        )
         || e.vcall(target.addr(), 0x22c, &args![0u32]).bool()
     {
         return f32::from_bits(x87_store32(x87_mul(height, e.mem.f64(DOUBLE_TENTH))));

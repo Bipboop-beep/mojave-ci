@@ -18,21 +18,14 @@ use super::convex_vertices_shape::x87_mul_bits;
 use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
 
-/// The jump target of `00c8bf40`.
-const SHAPE_IS_EQUAL: u32 = 0x00c8_4dc0;
 /// The pooled allocator object at `011f6238` and its allocate method `(size)` (`00aa3e40`).
 const POOL: u32 = 0x011f_6238;
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
-/// The base constructor the object constructor starts with (`00c87c30`).
-/// `bhkSerializable::Kill`, and the clone lock and unlock.
-const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 /// `bhkShape` methods: destructor body, `LoadBinary`, `SaveBinary`, `CopyMembers`
 /// `(source, process)`, `CopyCinfo`, `Link`, `CanShare`, `LinkObject`, `GetViewerStrings`.
 const SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
 const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
-const SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
 const SHAPE_COPY_CINFO: u32 = 0x00c8_4e20;
-const SHAPE_LINK: u32 = 0x00c8_4e50;
 const SHAPE_CAN_SHARE: u32 = 0x00c8_4ec0;
 const SHAPE_GET_VIEWER_STRINGS: u32 = 0x00c8_51c0;
 /// `NiStream` methods (`this` is the stream): `00a645b0` (unnamed, no arguments, result
@@ -140,7 +133,11 @@ fn construct(e: &mut Engine, block: u32) {
 // Typed from 00c8bed0
 pub fn destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_TRANSFORM_SHAPE);
-    e.call(SERIALIZABLE_KILL, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_76a0,
+        crate::havok::methods::bhk_serializable_kill(e, crate::word_as(this))
+    );
     let count = e.global::<u32>(COUNT_TRANSFORM_SHAPE);
     e.set_global(COUNT_TRANSFORM_SHAPE, count.wrapping_sub(1));
     typed_call!(
@@ -154,7 +151,7 @@ pub fn destructor(e: &mut Engine, this: Ptr) {
 /// `bhkTransformShape::IsEqual` (Xbox PDB): a 5-byte jump to `00c84dc0` (engine map:
 /// `bhkShape::IsEqual`), passing on `this` and its one argument; returns the target result.
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> u8 {
-    e.call(SHAPE_IS_EQUAL, &args![this, other]).u8()
+    typed_call!(crate::havok::FAMILY, 0x00c8_4dc0, crate::havok::methods::bhk_shape_is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other).u8()
 }
 
 // Typed from 00c8bf50
@@ -221,7 +218,16 @@ pub fn copy_members(e: &mut Engine, this: Ptr, source: u32, process: u32) {
         let replacement = if clone != 0 { e.mem.u32(clone + 8) } else { 0 };
         e.mem.set_u32(cinfo + 4, replacement);
     }
-    e.call(SHAPE_COPY_MEMBERS, &args![this, source, process]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4df0,
+        crate::havok::methods::bhk_shape_copy_members(
+            e,
+            crate::word_as(this),
+            crate::word_as(source),
+            crate::word_as(process)
+        )
+    );
 }
 
 // Typed from 00c8c1e0
@@ -402,7 +408,11 @@ pub fn link(e: &mut Engine, this: Ptr, flag: u32) {
     } else {
         engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_c770, release_child(e, this));
     }
-    e.call(SHAPE_LINK, &args![this, flag]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4e50,
+        crate::havok::methods::bhk_shape_link(e, crate::word_as(this), crate::word_as(flag))
+    );
 }
 
 // Typed from 00c8c860

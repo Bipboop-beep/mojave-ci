@@ -904,7 +904,10 @@ pub fn tes_object_refr_tes_object_refr(
     e.call(0x0053_3240, &args![this.addr() + CHILD_CELL_OFFSET]);
     e.mem.set_u32(this.addr(), REFR_VTABLE);
     e.set(this, TESObjectREFR::vfptrTESChildCell, CHILD_CELL_VTABLE);
-    fn_0055a400(e, this.at(TESObjectREFR::data));
+    e.call(
+        0x0055_a400,
+        &engine_core::args![this.at(TESObjectREFR::data)],
+    );
     e.call(0x0041_0360, &args![this.addr() + EXTRA_OFFSET]);
     e.call(0x004f_15a0, &args![this, 0x3au32]);
     e.set(this, TESObjectREFR::pLoadedData, Ptr::NULL);
@@ -1222,7 +1225,7 @@ pub fn fn_0055a430(e: &mut Engine, this: Ptr<TESObjectREFR>) {
     // Interface::... (cdecl)
     e.call(0x0070_5b30, &args![this]);
     if e.call(0x0055_ac70, &[]).u32() == me {
-        fn_0055ac80(e);
+        e.call(0x0055_ac80, &[]);
     }
     let data_handler = global_ptr(e, GLOBAL_DATA_HANDLER);
     if !e.call(0x0042_26e0, &args![data_handler]).bool() {
@@ -2410,7 +2413,9 @@ pub fn tes_object_refr_init_item(e: &mut Engine, this: Ptr<TESObjectREFR>) {
         {
             e.call(0x0047_ce10, &args![base_data, this]);
         }
-        let flag = fn_0055e200(e, Ptr::new(base_data));
+        let flag = e
+            .call(0x0055_e200, &engine_core::args![Ptr::<()>::new(base_data)])
+            .bool();
         e.vcall(actor, 0x1f8, &args![flag as u32]);
         let player = global_ptr(e, GLOBAL_PLAYER);
         if actor == player {
@@ -5322,7 +5327,7 @@ pub fn fn_00561b40(e: &mut Engine, node: Ptr, walk: Ptr<OldHavokLoadWalk>) {
             e.call(SAVE_READ, &args![save_load, second, 0xcu32]);
             fn_005615d0(e, body, Ptr::new(first));
             fn_00561630(e, body, Ptr::new(second));
-            fn_00561580(e, body, 1);
+            e.call(0x0056_1580, &engine_core::args![body, 1u8]);
         }
     });
 }
@@ -5574,7 +5579,10 @@ pub fn fn_005621d0(e: &mut Engine, this: Ptr) -> bool {
 /// (`BGSLoadFormBuffer::Header.iChangeFlags`, at +0x17) of the buffer
 /// (`fn_00562210`).
 pub fn fn_005621f0(e: &mut Engine, this: Ptr, mask: u32) {
-    fn_00562210(e, Ptr::new(this.addr() + 0x17), mask);
+    e.call(
+        0x0056_2210,
+        &engine_core::args![Ptr::<()>::new(this.addr() + 0x17), mask],
+    );
 }
 
 // Translated from 00562210 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -5683,7 +5691,10 @@ pub fn fn_005623d0(e: &mut Engine, this: Ptr<TESObjectREFR>, buffer: Ptr) {
         }
     }
     let obj3d = get_3d(e, me);
-    fn_0055d6d0(e, this, Ptr::new(obj3d));
+    e.call(
+        0x0055_d6d0,
+        &engine_core::args![this, Ptr::<()>::new(obj3d)],
+    );
 }
 
 // Translated from 00562660 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -5862,7 +5873,10 @@ pub fn fn_005629a0(e: &mut Engine, this: Ptr<TESObjectREFR>, buffer: Ptr) {
         e.call(CELL_REFERENCE_STEP, &args![parent, this]);
     }
     let obj3d = get_3d(e, me);
-    fn_0055d6d0(e, this, Ptr::new(obj3d));
+    e.call(
+        0x0055_d6d0,
+        &engine_core::args![this, Ptr::<()>::new(obj3d)],
+    );
 }
 
 // Translated from 00562d00 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -6071,7 +6085,7 @@ pub fn fn_00563120(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
 // Translated from 005631e0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Whether `fn_00563200(this, mask)` is non-zero.
 pub fn fn_005631e0(e: &mut Engine, this: Ptr, mask: u32) -> bool {
-    fn_00563200(e, this, mask) != 0
+    e.call(0x0056_3200, &engine_core::args![this, mask]).u32() != 0
 }
 
 // Translated from 00563200 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -6205,7 +6219,7 @@ pub fn fn_00563380(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
             e.call(BUFFER_LOAD_DATA, &args![buffer, second, 0xcu32]);
             fn_005615d0(e, body, Ptr::new(first));
             fn_00561630(e, body, Ptr::new(second));
-            fn_00561580(e, body, 1);
+            e.call(0x0056_1580, &engine_core::args![body, 1u8]);
         }
     });
 }

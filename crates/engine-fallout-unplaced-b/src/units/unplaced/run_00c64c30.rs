@@ -316,7 +316,10 @@ pub fn bs_attach_points_ctor(e: &mut Engine, this: Ptr) -> Ptr {
     e.call(EXTRA_DATA_CTOR, &args![this, name]);
     e.mem.set_u32(this.addr(), ATTACH_POINTS_VTABLE);
     let array = this.addr() + ATTACH_POINTS_ARRAY;
-    attach_point_array_ctor(e, Ptr::new(array), 0, 1);
+    e.call(
+        0x00c6_5760,
+        &engine_core::args![Ptr::<()>::new(array), 0u16, 1u16],
+    );
     e.mem.set_u32(array, ARRAY_VTABLE);
     this
 }

@@ -133,7 +133,15 @@ fn search_around(e: &mut Engine, actor: u32, callback: u32) {
 fn package_change_allowed(e: &mut Engine, actor: u32) -> bool {
     let process = acquire(e, actor);
     let package = e.vcall(process, 0x27c, &[]).u32();
-    if e.call(0x0043_7bf0, &args![actor]).bool() || e.call(0x0043_7bd0, &args![actor]).bool() {
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_7bf0,
+        crate::cell_refs::methods::extradataobjects_test_reference_kind_2(e, crate::word_as(actor))
+    ) || typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_7bd0,
+        crate::cell_refs::methods::extradataobjects_test_reference_kind(e, crate::word_as(actor))
+    ) {
         return false;
     }
     package == 0 || package_type(e, package) != 0x1a

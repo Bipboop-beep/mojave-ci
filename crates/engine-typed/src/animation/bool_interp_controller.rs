@@ -16,8 +16,6 @@ use engine_core::{args, typed_call, Engine};
 const RTTI: u32 = 0x011f_4228;
 /// The `NiSingleInterpController` vtable.
 const SINGLE_INTERP_CONTROLLER_VTABLE: u32 = 0x0109_6bd4;
-/// `NiInterpController`'s base constructor (`00a2f8c0`, `thiscall`, no words).
-const INTERP_CONTROLLER_CONSTRUCT: u32 = 0x00a2_f8c0;
 /// The game's `operator new` (`00aa13e0`, cdecl, the size) and the bool interpolator's size.
 const BOOL_INTERPOLATOR_SIZE: u32 = 0x18;
 /// `NiBoolInterpolator::ms_RTTI` (`011f404c`) and the class cast (`00653290`: the object when it
@@ -43,7 +41,11 @@ const INTERPOLATOR: u32 = 0x34;
 /// stack words): `NiInterpController`'s constructor (`00a2f8c0`), the
 /// `NiSingleInterpController` vtable and a null interpolator (+0x34). Answers `this`.
 pub fn fn_00a38e00(e: &mut Engine, this: Ptr) -> u32 {
-    e.call(INTERP_CONTROLLER_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a2_f8c0,
+        crate::dispatch::methods::ni_interp_controller_construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), SINGLE_INTERP_CONTROLLER_VTABLE);
     e.mem.set_u32(this.addr().wrapping_add(INTERPOLATOR), 0);
     this.addr()

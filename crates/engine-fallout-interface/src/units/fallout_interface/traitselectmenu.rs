@@ -283,7 +283,7 @@ pub fn trait_select_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32)
         fn_007e8860(e, this, id);
     } else if id == 0xe {
         e.call(MANAGER_PLAY_MENU_SOUND, &args![1u32]);
-        trait_select_menu_close(e);
+        e.call(0x007e_7de0, &[]);
     }
 }
 

@@ -441,7 +441,10 @@ pub fn magic_shader_hit_effect_destructor(e: &mut Engine, this: Ptr<MagicShaderH
             index += 1;
         }
     }
-    fn_006c6200(e, Ptr::new(particles), 1);
+    e.call(
+        0x006c_6200,
+        &engine_core::args![Ptr::<()>::new(particles), 1u8],
+    );
     if e.call(WORD_DIFFERS_0052AA80, &args![particle_node, 0u32])
         .bool()
     {
@@ -900,7 +903,10 @@ pub fn magic_shader_hit_effect_init(e: &mut Engine, this: Ptr<MagicShaderHitEffe
                 e.call(STOP_PARTICLE_SHADER, &args![shader, node, property]);
                 index += 1;
             }
-            fn_006c6200(e, Ptr::new(particles), 1);
+            e.call(
+                0x006c_6200,
+                &engine_core::args![Ptr::<()>::new(particles), 1u8],
+            );
             if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, particle_node)) != 0 {
                 let node =
                     typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, particle_node));
@@ -1300,7 +1306,7 @@ pub fn fn_00822530(e: &mut Engine, this: Ptr) -> Ptr {
 /// ([`fn_006c6200`] with 1).
 pub fn bs_simple_array_particle_shader_property_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), PARTICLE_ARRAY_VTABLE);
-    fn_006c6200(e, this, 1);
+    e.call(0x006c_6200, &engine_core::args![this, 1u8]);
 }
 
 // Translated from 00822580 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1318,7 +1324,7 @@ pub fn fn_00822580(e: &mut Engine, this: Ptr) -> Ptr {
 /// the identical code the compiler shares, with 1).
 pub fn bs_simple_array_ni_av_object_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), OBJECT_ARRAY_VTABLE);
-    fn_006c6200(e, this, 1);
+    e.call(0x006c_6200, &engine_core::args![this, 1u8]);
 }
 
 // Translated from 00822630 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1723,8 +1729,17 @@ pub fn magic_shader_hit_effect_update(
             let property = array_item(e, base, PARTICLE_PROPERTY_ARRAY, index);
             let step = e.call(PARTICLE_STEP_00BA52D0, &[]).u32();
             let share = x87_store32(x87_div(x87_m32(part), f64::from(step)));
-            fn_00821600(e, Ptr::new(property), x87_quiet_bits(share));
-            fn_00821620(e, Ptr::new(property), f32::from_bits(x87_quiet_bits(scale)));
+            e.call(
+                0x0082_1600,
+                &engine_core::args![Ptr::<()>::new(property), x87_quiet_bits(share)],
+            );
+            e.call(
+                0x0082_1620,
+                &engine_core::args![
+                    Ptr::<()>::new(property),
+                    f32::from_bits(x87_quiet_bits(scale))
+                ],
+            );
             let timer = x87_quiet_bits(e.get(this, MagicShaderHitEffect::fAlphaTimer));
             e.call(UPDATE_PARTICLES, &args![property, timer, 0u32, 1u32]);
             if e.call(PARTICLE_LIVE_004FD380, &args![property]).i32() > 0 {
@@ -2164,7 +2179,13 @@ pub fn magic_shader_hit_effect_clear_target(e: &mut Engine, this: Ptr<MagicShade
             index += 1;
         }
     }
-    fn_006c6200(e, Ptr::new(base.wrapping_add(PARTICLE_PROPERTY_ARRAY)), 1);
+    e.call(
+        0x006c_6200,
+        &engine_core::args![
+            Ptr::<()>::new(base.wrapping_add(PARTICLE_PROPERTY_ARRAY)),
+            1u8
+        ],
+    );
     if e.call(WORD_DIFFERS_0052AA80, &args![particle_node, 0u32])
         .bool()
     {

@@ -636,7 +636,12 @@ pub fn fn_00e07040(e: &mut Engine, first: Ptr, second: Ptr) -> i32 {
 /// (+0 and +4).
 pub fn fn_00e07070(e: &mut Engine, first: Ptr, second: Ptr, out: Ptr) {
     let (first, second, out) = (first.addr(), second.addr(), out.addr());
-    let mut count = fn_00e07040(e, Ptr::new(first), Ptr::new(second));
+    let mut count = e
+        .call(
+            0x00e0_7040,
+            &engine_core::args![Ptr::<()>::new(first), Ptr::<()>::new(second)],
+        )
+        .i32();
     e.mem.set_u8(out, 0);
     if count <= 0 {
         for offset in [0x24, 0x28, 0x2c, 0x30] {
@@ -745,7 +750,12 @@ pub fn hkp_mopp_default_assembler_pre_calc_scale(
     }
     if e.mem.u8(node + 0x39) == 0
         && e.mem.i32(info) < e.mem.i32(this + 0x1c)
-        && fn_00e07040(e, Ptr::new(parent), Ptr::new(info)) > 2
+        && e.call(
+            0x00e0_7040,
+            &engine_core::args![Ptr::<()>::new(parent), Ptr::<()>::new(info)],
+        )
+        .i32()
+            > 2
     {
         e.mem.set_u8(node + 0x3a, 1);
     }
@@ -1558,7 +1568,9 @@ pub fn hkp_mopp_default_assembler_assemblesub_node(
     if e.mem.u8(node_addr + 4) != 0 {
         fn_00e06b20(e, node);
         let allowed = e.with_stack(4, |e, flag| {
-            let flag = fn_00e06af0(e, this, flag, node, info);
+            let flag: Ptr = e
+                .call(0x00e0_6af0, &engine_core::args![this, flag, node, info])
+                .ptr();
             e.mem.u8(flag.addr()) != 0
         });
         if !allowed {
@@ -1611,7 +1623,9 @@ pub fn hkp_mopp_default_assembler_assemblesub_node(
             return -1;
         }
         let allowed = e.with_stack(4, |e, flag| {
-            let flag = fn_00e06af0(e, this, flag, node, info);
+            let flag: Ptr = e
+                .call(0x00e0_6af0, &engine_core::args![this, flag, node, info])
+                .ptr();
             e.mem.u8(flag.addr()) != 0
         });
         if !allowed {

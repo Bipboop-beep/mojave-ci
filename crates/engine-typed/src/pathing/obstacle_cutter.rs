@@ -949,7 +949,16 @@ pub fn remove_invalid_edges(e: &mut Engine, this: Ptr) {
             || kind_one_with_lone_vertex(e, edges, index);
         if remove {
             release_edge_object(e, edges, index);
-            e.call(0x009a_4320, &args![edges, index, 1u32]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x009a_4320,
+                crate::ai::methods::bs_simple_array_body_part_move_items(
+                    e,
+                    crate::word_as(edges),
+                    crate::word_as(index),
+                    1u32
+                )
+            );
             index = index.wrapping_sub(1);
         }
         index = index.wrapping_add(1);
@@ -1028,7 +1037,11 @@ pub fn save_new_neighbours(e: &mut Engine, this: Ptr, saved: Ptr) {
         let undo = e.mem.u32(base + 8);
         let entry = e.call(TRIANGLE_INDEX_AT, &args![undo + 0x20, index]).u32();
         let tri = obstacle_triangle(e, this, u32::from(e.mem.u16(entry)));
-        e.call(0x0051_9270, &args![tri, 0x100u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0051_9270,
+            crate::forms::methods::clear_step(e, crate::word_as(tri), 0x100u32)
+        );
         let mut side = 0i32;
         while side < 3 {
             let k = side as u32;
@@ -1770,7 +1783,7 @@ pub fn split_edges(e: &mut Engine, this: Ptr) {
                     e.call(0x006e_5cc0, &args![second + 0x1c, other + 0x1c]);
                 }
                 let remove = |e: &mut Engine, at: u32| {
-                    e.call(0x006b_f8f0, &args![edges, at, 1u32]);
+                    typed_call!(crate::ai::FAMILY, 0x006b_f8f0, crate::ai::methods::bs_simple_array_item_change_remove(e, crate::word_as(edges), crate::word_as(at), true); words edges, at, 1u32);
                 };
                 if split_own && split_other {
                     release_edge_object(e, edges, index);
@@ -1889,7 +1902,11 @@ pub fn split_nav_mesh_from_obstacle(
     e.mem.set_u32(undo + 8, 1);
     e.call(0x006e_5cc0, &args![undo + 0xc, obstacle]);
     let navmesh = e.mem.u32(base);
-    let first_count = e.call(0x0099_0a60, &args![navmesh]).u32();
+    let first_count = typed_call!(
+        crate::ai::FAMILY,
+        0x0099_0a60,
+        crate::ai::methods::combatgroupstrategy_melee_members(e, crate::word_as(navmesh))
+    );
     e.mem.set_u32(undo + 0x10, first_count);
     let navmesh = e.mem.u32(base);
     let triangle_count = e.call(0x0055_8200, &args![navmesh]).u32();
@@ -1972,7 +1989,11 @@ pub fn split_nav_mesh_from_obstacle(
     e.call(0x006b_e830, &args![this]);
     e.call(0x006b_e950, &args![this, portals]);
     let navmesh = e.mem.u32(base);
-    let count = e.call(0x0099_0a60, &args![navmesh]).u32();
+    let count = typed_call!(
+        crate::ai::FAMILY,
+        0x0099_0a60,
+        crate::ai::methods::combatgroupstrategy_melee_members(e, crate::word_as(navmesh))
+    );
     let undo = e.mem.u32(base + 8);
     let added = count.wrapping_sub(e.mem.u32(undo + 0x10));
     e.mem.set_u32(undo + 0x14, added);
@@ -2070,7 +2091,11 @@ pub fn undo_nav_mesh_from_obstacle_undo_data(
             let undo = e.mem.u32(base + 8);
             let entry = e.call(TRIANGLE_INDEX_AT, &args![undo + 0x20, index]).u32();
             let tri = obstacle_triangle(e, this, u32::from(e.mem.u16(entry)));
-            e.call(0x0051_9270, &args![tri, 0x20u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0051_9270,
+                crate::forms::methods::clear_step(e, crate::word_as(tri), 0x20u32)
+            );
             index += 1;
         }
         let mut index = 0u32;
@@ -2082,7 +2107,11 @@ pub fn undo_nav_mesh_from_obstacle_undo_data(
             let undo = e.mem.u32(base + 8);
             let entry = e.call(SAVED_TRIANGLE_AT, &args![undo + 0x30, index]).u32();
             let tri = obstacle_triangle(e, this, u32::from(e.mem.u16(entry)));
-            e.call(0x0051_9270, &args![tri, 0x100u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0051_9270,
+                crate::forms::methods::clear_step(e, crate::word_as(tri), 0x100u32)
+            );
             let mut side = 0i32;
             while side < 3 {
                 let k = side as u32;

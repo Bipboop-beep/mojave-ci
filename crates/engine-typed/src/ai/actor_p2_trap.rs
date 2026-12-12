@@ -308,7 +308,7 @@ pub fn weapon_hit_effects(e: &mut Engine, this: Ptr, damage: f32, hit: Ptr, atta
         new_vector(e, player_direction);
         new_vector(e, at(0x6c));
         if actor == player {
-            let biped = e.call(0x0095_0b00, &args![player, 1u32]).u32();
+            let biped = typed_call!(FAMILY, 0x0095_0b00, super::methods::player_character_get_biped(e, crate::word_as(player), 1u8); words player, 1u32);
             let player_node = e.call(0x004a_b230, &args![biped, 1u32]).u32();
             let divisor = quiet(e.mem.u32(WEAPON_DIVISOR));
             let weapon_position = typed_call!(
@@ -359,7 +359,7 @@ pub fn weapon_hit_effects(e: &mut Engine, this: Ptr, damage: f32, hit: Ptr, atta
             new_vector(e, bound_copy);
             subtract(e, bound_copy, at(0x114), node_position);
             let mut index = 0u32;
-            let owner = e.call(0x0095_0a10, &args![player]).u32();
+            let owner = typed_call!(FAMILY, 0x0095_0a10, super::methods::playercharacter_query_p_inventory_animation(e, crate::word_as(player)));
             if owner != 0 {
                 let animation = typed_call!(
                     crate::animation::FAMILY,
@@ -562,10 +562,10 @@ pub fn weapon_hit_effects(e: &mut Engine, this: Ptr, damage: f32, hit: Ptr, atta
             }
         }
         let cell = parent_cell(e, actor);
-        e.call(0x004a_3fe0, &args![cell, record, 1u32, 0u32]);
+        typed_call!(crate::cell_refs::FAMILY, 0x004a_3fe0, crate::cell_refs::methods::bgs_decal_emitter_update_decal_manager_instance(e, crate::word_as(cell), crate::word_as(record), 1u32, 0u8); words cell, record, 1u32, 0u32);
         e.mem.set_u32(record + 0x28, second_node);
         let cell = parent_cell(e, actor);
-        e.call(0x004a_3fe0, &args![cell, record, 1u32, 0u32]);
+        typed_call!(crate::cell_refs::FAMILY, 0x004a_3fe0, crate::cell_refs::methods::bgs_decal_emitter_update_decal_manager_instance(e, crate::word_as(cell), crate::word_as(record), 1u32, 0u8); words cell, record, 1u32, 0u32);
     });
 }
 

@@ -455,7 +455,7 @@ pub fn fn_00683330(e: &mut Engine, debris: u32) {
                 fn_00683550(e, list, node);
                 done = true;
             } else {
-                fn_00683520(e, list, node);
+                e.call(0x0068_3520, &engine_core::args![list, node]);
             }
         }
     });
@@ -527,7 +527,7 @@ pub fn fn_006834e0(e: &mut Engine, this: Ptr, item: Ptr) {
     let node = e.vcall(this.addr(), 4, &args![]).u32();
     let value = e.mem.u32(item.addr());
     e.mem.set_u32(node + 8, value);
-    fn_00683610(e, this, node);
+    e.call(0x0068_3610, &engine_core::args![this, node]);
 }
 
 // Translated from 00683520 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -558,7 +558,7 @@ pub fn fn_00683550(e: &mut Engine, this: Ptr, position: Ptr) -> u32 {
     }
     if node == e.mem.u32(base + 8) {
         e.mem.set_u32(position.addr(), 0);
-        return fn_00683670(e, this);
+        return e.call(0x0068_3670, &engine_core::args![this]).u32();
     }
     let previous = e.mem.u32(node + 4);
     let next = e.mem.u32(node);

@@ -14084,7 +14084,12 @@ pub fn fn_00e57620(
                     e.mem.set_u32(esp, esi); // 00e57980
                     ecx = esp.wrapping_add(0x64); // 00e57981
                     {
-                        let r = fn_00e53590(e, Ptr::new(ecx), e.mem.u32(esp) as i32);
+                        let r: Ptr = e
+                            .call(
+                                0x00e5_3590,
+                                &engine_core::args![Ptr::<()>::new(ecx), e.mem.u32(esp) as i32],
+                            )
+                            .ptr();
                         eax = r.addr();
                     }
                     esp = esp.wrapping_add(4); // 00e57985
@@ -14687,7 +14692,12 @@ pub fn fn_00e57620(
                     e.mem.set_u32(esp, esi); // 00e57c41
                     ecx = eax.wrapping_add(ebp); // 00e57c42
                     {
-                        let r = fn_00e53590(e, Ptr::new(ecx), e.mem.u32(esp) as i32);
+                        let r: Ptr = e
+                            .call(
+                                0x00e5_3590,
+                                &engine_core::args![Ptr::<()>::new(ecx), e.mem.u32(esp) as i32],
+                            )
+                            .ptr();
                         eax = r.addr();
                     }
                     esp = esp.wrapping_add(4); // 00e57c45
@@ -16975,7 +16985,12 @@ pub fn fn_00e58440(
                     e.mem.set_u32(esp, 0x00000000u32); // 00e58554
                     e.mem.set_u32(esi, fpu.fstp_m32()); // 00e58556
                     {
-                        let r = fn_00e53590(e, Ptr::new(ecx), e.mem.u32(esp) as i32);
+                        let r: Ptr = e
+                            .call(
+                                0x00e5_3590,
+                                &engine_core::args![Ptr::<()>::new(ecx), e.mem.u32(esp) as i32],
+                            )
+                            .ptr();
                         eax = r.addr();
                     }
                     esp = esp.wrapping_add(4); // 00e58558
@@ -16984,7 +16999,12 @@ pub fn fn_00e58440(
                     e.mem.set_u32(esp, 0x00000001u32); // 00e58560
                     e.mem.set_u32(eax, fpu.fstp_m32()); // 00e58562
                     {
-                        let r = fn_00e53590(e, Ptr::new(ecx), e.mem.u32(esp) as i32);
+                        let r: Ptr = e
+                            .call(
+                                0x00e5_3590,
+                                &engine_core::args![Ptr::<()>::new(ecx), e.mem.u32(esp) as i32],
+                            )
+                            .ptr();
                         eax = r.addr();
                     }
                     esp = esp.wrapping_add(4); // 00e58564
@@ -16993,7 +17013,12 @@ pub fn fn_00e58440(
                     e.mem.set_u32(esp, 0x00000002u32); // 00e5856c
                     e.mem.set_u32(eax, fpu.fstp_m32()); // 00e5856e
                     {
-                        let r = fn_00e53590(e, Ptr::new(ecx), e.mem.u32(esp) as i32);
+                        let r: Ptr = e
+                            .call(
+                                0x00e5_3590,
+                                &engine_core::args![Ptr::<()>::new(ecx), e.mem.u32(esp) as i32],
+                            )
+                            .ptr();
                         eax = r.addr();
                     }
                     esp = esp.wrapping_add(4); // 00e58570
@@ -17002,7 +17027,12 @@ pub fn fn_00e58440(
                     e.mem.set_u32(esp, 0x00000003u32); // 00e58577
                     e.mem.set_u32(eax, fpu.fstp_m32()); // 00e58579
                     {
-                        let r = fn_00e53590(e, Ptr::new(ecx), e.mem.u32(esp) as i32);
+                        let r: Ptr = e
+                            .call(
+                                0x00e5_3590,
+                                &engine_core::args![Ptr::<()>::new(ecx), e.mem.u32(esp) as i32],
+                            )
+                            .ptr();
                         eax = r.addr();
                     }
                     esp = esp.wrapping_add(4); // 00e5857b
@@ -17112,7 +17142,12 @@ pub fn fn_00e58440(
                     esp = esp.wrapping_sub(4);
                     e.mem.set_u32(esp, ebx); // 00e58610
                     {
-                        let r = fn_00e53590(e, Ptr::new(ecx), e.mem.u32(esp) as i32);
+                        let r: Ptr = e
+                            .call(
+                                0x00e5_3590,
+                                &engine_core::args![Ptr::<()>::new(ecx), e.mem.u32(esp) as i32],
+                            )
+                            .ptr();
                         eax = r.addr();
                     }
                     esp = esp.wrapping_add(4); // 00e58611
@@ -17121,7 +17156,12 @@ pub fn fn_00e58440(
                     e.mem.set_u32(esp, 0x00000001u32); // 00e58618
                     e.mem.set_u32(edx.wrapping_sub(0x8), fpu.fstp_m32()); // 00e5861a
                     {
-                        let r = fn_00e53590(e, Ptr::new(ecx), e.mem.u32(esp) as i32);
+                        let r: Ptr = e
+                            .call(
+                                0x00e5_3590,
+                                &engine_core::args![Ptr::<()>::new(ecx), e.mem.u32(esp) as i32],
+                            )
+                            .ptr();
                         eax = r.addr();
                     }
                     esp = esp.wrapping_add(4); // 00e5861d
@@ -17130,7 +17170,12 @@ pub fn fn_00e58440(
                     e.mem.set_u32(esp, 0x00000002u32); // 00e58624
                     e.mem.set_u32(edx.wrapping_sub(0x4), fpu.fstp_m32()); // 00e58626
                     {
-                        let r = fn_00e53590(e, Ptr::new(ecx), e.mem.u32(esp) as i32);
+                        let r: Ptr = e
+                            .call(
+                                0x00e5_3590,
+                                &engine_core::args![Ptr::<()>::new(ecx), e.mem.u32(esp) as i32],
+                            )
+                            .ptr();
                         eax = r.addr();
                     }
                     esp = esp.wrapping_add(4); // 00e58629
@@ -17139,7 +17184,12 @@ pub fn fn_00e58440(
                     e.mem.set_u32(esp, 0x00000003u32); // 00e58630
                     e.mem.set_u32(edx, fpu.fstp_m32()); // 00e58632
                     {
-                        let r = fn_00e53590(e, Ptr::new(ecx), e.mem.u32(esp) as i32);
+                        let r: Ptr = e
+                            .call(
+                                0x00e5_3590,
+                                &engine_core::args![Ptr::<()>::new(ecx), e.mem.u32(esp) as i32],
+                            )
+                            .ptr();
                         eax = r.addr();
                     }
                     esp = esp.wrapping_add(4); // 00e58634

@@ -2096,8 +2096,12 @@ pub fn fn_004b52f0(e: &mut Engine, object: Ptr) -> u32 {
             let found = fn_004b52f0(e, Ptr::new(child));
             if found != 0 {
                 if best != 0 {
-                    let best_value = fn_004b5400(e, Ptr::new(best));
-                    let found_value = fn_004b5400(e, Ptr::new(found));
+                    let best_value = e
+                        .call(0x004b_5400, &engine_core::args![Ptr::<()>::new(best)])
+                        .f32();
+                    let found_value = e
+                        .call(0x004b_5400, &engine_core::args![Ptr::<()>::new(found)])
+                        .f32();
                     // Not greater (or unordered): keep the one already held.
                     if !(found_value > best_value) {
                         continue;
@@ -2117,8 +2121,12 @@ pub fn fn_004b52f0(e: &mut Engine, object: Ptr) -> u32 {
         if own == 0 {
             return best;
         }
-        let own_value = fn_004b5400(e, Ptr::new(own));
-        let best_value = fn_004b5400(e, Ptr::new(best));
+        let own_value = e
+            .call(0x004b_5400, &engine_core::args![Ptr::<()>::new(own)])
+            .f32();
+        let best_value = e
+            .call(0x004b_5400, &engine_core::args![Ptr::<()>::new(best)])
+            .f32();
         if best_value > own_value {
             return best;
         }
@@ -2262,7 +2270,11 @@ pub fn fn_004b5950(e: &mut Engine, collidable: Ptr) -> u32 {
 /// The broad phase handle type of a collidable: [`fn_004b59a0`] of the
 /// handle at `+0x14`.
 pub fn fn_004b5980(e: &mut Engine, this: Ptr) -> i32 {
-    fn_004b59a0(e, Ptr::new(this.addr().wrapping_add(0x14)))
+    e.call(
+        0x004b_59a0,
+        &engine_core::args![Ptr::<()>::new(this.addr().wrapping_add(0x14))],
+    )
+    .i32()
 }
 
 // Translated from 004b59a0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2274,7 +2286,7 @@ pub fn fn_004b59a0(e: &mut Engine, this: Ptr) -> i32 {
 // Translated from 004b59c0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// [`fn_004b59d0`] on its argument.
 pub fn fn_004b59c0(e: &mut Engine, collidable: Ptr) -> u32 {
-    fn_004b59d0(e, collidable)
+    e.call(0x004b_59d0, &engine_core::args![collidable]).u32()
 }
 
 // Translated from 004b59d0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2322,7 +2334,7 @@ pub fn fn_004b5a50(e: &mut Engine, object: Ptr) -> u32 {
 // Translated from 004b5a80 (decompiled, FalloutNV.exe 1.4.0.525)
 /// [`fn_004b5aa0`] on its argument.
 pub fn fn_004b5a80(e: &mut Engine, object: Ptr) -> u32 {
-    fn_004b5aa0(e, object)
+    e.call(0x004b_5aa0, &engine_core::args![object]).u32()
 }
 
 // Translated from 004b5aa0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2467,7 +2479,10 @@ pub fn remove_editor_markers(e: &mut Engine, node: Ptr) -> bool {
     if e.global::<u32>(MARKER_ROOT) == 0 {
         let name = e.call(EXTRA_DATA_NAME, &[]).u32();
         let extra = e.call(GET_EXTRA_DATA, &args![node, name]).u32();
-        if extra != 0 && fn_004b5fa0(e, Ptr::new(extra)) {
+        if extra != 0
+            && e.call(0x004b_5fa0, &engine_core::args![Ptr::<()>::new(extra)])
+                .bool()
+        {
             e.set_global(MARKER_ROOT, node.addr());
             let controller = e
                 .call(GET_CONTROLLER, &args![node, MARKER_CONTROLLER_CLASS])

@@ -557,7 +557,14 @@ pub fn contact_point_added(e: &mut Engine, this: Ptr, event: Ptr) {
         let first_root = e.call(0x0062_4020, &args![first_entity]).u32();
         let second_entity = e.mem.u32(event.wrapping_add(4));
         let second_root = e.call(0x0062_4020, &args![second_entity]).u32();
-        let minimum = e.call(0x0045_0410, &args![F_MIN_SOUND_VEL]).st0;
+        let minimum = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_0410,
+            crate::cell_refs::methods::tes_query_setting_value_address_float(
+                e,
+                crate::word_as(F_MIN_SOUND_VEL)
+            ); registers F_MIN_SOUND_VEL)
+        .st0;
         let speed = x87_load32(e.mem.u32(sound.wrapping_add(0xc)));
         let loud_enough = speed >= minimum && speed >= e.global::<f64>(ONE);
         let mut play = loud_enough;
@@ -592,8 +599,22 @@ pub fn contact_point_added(e: &mut Engine, this: Ptr, event: Ptr) {
                         crate::word_as(kind)
                     )
                 );
-                let first_kind = e.call(0x004a_3a20, &args![first_flags]).u32();
-                let second_kind = e.call(0x004a_3a20, &args![second_flags]).u32();
+                let first_kind = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004a_3a20,
+                    crate::cell_refs::methods::bgsdecalmanager_get_shift(
+                        e,
+                        crate::word_as(first_flags)
+                    )
+                );
+                let second_kind = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004a_3a20,
+                    crate::cell_refs::methods::bgsdecalmanager_get_shift(
+                        e,
+                        crate::word_as(second_flags)
+                    )
+                );
                 if first_kind == second_kind {
                     u8::from(typed_call!(
                         crate::havok::FAMILY,

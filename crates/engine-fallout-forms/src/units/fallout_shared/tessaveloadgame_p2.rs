@@ -1190,7 +1190,7 @@ fn pass_two_entry(e: &mut Engine, this: Ptr<TESSaveLoadGame>, cells: Ptr, key: u
         if REFERENCE_TYPES.contains(&(form_type as u8)) {
             if flags & CHANGE_FLAGS_LOCATION != 0 {
                 let data: Ptr<ReferenceData> = Ptr::new(e.mem.alloc(ReferenceData::SIZE));
-                fn_008572f0(e, data);
+                e.call(0x0085_72f0, &engine_core::args![data]);
                 let game = game_singleton(e);
                 fn_008579e0(e, game, data.cast(), REFERENCE_DATA_BYTES);
                 location = e.get(data, ReferenceData::iLocationID);

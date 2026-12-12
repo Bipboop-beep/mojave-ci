@@ -234,7 +234,7 @@ pub fn fill_section_tags(e: &mut Engine, this: Ptr, context: u32) {
         }
     }
     e.mem.set_u32(array + 4, wanted as u32);
-    let bytes = section_array_bytes_00dbd720(e, array);
+    let bytes = e.call(0x00db_d720, &engine_core::args![array]).u32();
     let data = e.mem.u32(array);
     e.call(MEM_SET, &args![data, 0xffff_ffffu32, bytes]);
     let mut i = 0i32;
@@ -992,7 +992,7 @@ pub fn save(e: &mut Engine, this: Ptr, stream: u32, options: u32) -> u32 {
         let section_count = e.mem.u32(context + 8);
         save_file_header(e, options, context + 0x20, sub, section_count);
         let after_header = e.vcall(sub, 0x20, &args![]).u32();
-        let bytes = section_array_bytes_00dbd720(e, context + 4);
+        let bytes = e.call(0x00db_d720, &engine_core::args![context + 4]).u32();
         e.vcall(sub, 0x1c, &args![bytes, 1u32]);
         write_all_objects(e, this, context);
         let end = e.vcall(sub, 0x20, &args![]).u32();

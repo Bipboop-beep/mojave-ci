@@ -112,8 +112,6 @@ const PLAY_MENU_SOUND: u32 = 0x0071_7280;
 /// `ProcessLists::Update3DAfterResting` (`00975d10`) on the process lists (`011e0e80`).
 const FLAGGED_OBJECT: u32 = 0x011d_df38;
 const PROCESS_LISTS: u32 = 0x011e_0e80;
-/// `abs` (`00ec7d40`, `cdecl`) and `strlen` (`00ec6130`, `cdecl`).
-const ABS: u32 = 0x00ec_7d40;
 /// `TESForm::GetFormByEditorID` (`00483a00`, `cdecl`, one word) and
 /// `BGSDefaultObjectManager::GetDefaultObject` (`0058db10`, `cdecl`, one word).
 const GET_FORM_BY_EDITOR_ID: u32 = 0x0048_3a00;
@@ -139,9 +137,7 @@ const TOPIC_GET_MATCHING_INFO: u32 = 0x0061_a720;
 const INFO_GET_RESULT_SCRIPT: u32 = 0x0061_eb60;
 const SCRIPT_RUN: u32 = 0x005a_c1e0;
 const DIALOGUE_ITEM_GET_CURRENT_RESPONSE: u32 = 0x0083_c820;
-const STRING_LENGTH: u32 = 0x0040_48e0;
 const ACTOR_SPEECH_HANDLE: u32 = 0x0093_3150;
-const STRING_CONSTRUCT: u32 = 0x0040_47f0;
 /// The subtitles setting's text (`00408d60` on `011d8928`) and `Actor::AlwaysShowSubtitles`
 /// (`008c1bc0`).
 const SUBTITLES_SETTING: u32 = 0x011d_8928;
@@ -959,10 +955,19 @@ pub fn companion_wheel_menu_do_idle(e: &mut Engine, this: Ptr<CompanionWheelMenu
     let moved = manager_ready(e) && manager_ready(e) && {
         let threshold = e.pad_dead_zone_left();
         let first = i32::from(e.mem.u16(STICK_Y) as i16);
-        e.call(ABS, &args![first]).i32() > threshold || {
-            let second = i32::from(e.mem.u16(STICK_OTHER) as i16);
-            e.call(ABS, &args![second]).i32() > threshold
-        }
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_7d40,
+            crate::dispatch::methods::object_get_2(e, crate::word_as(first))
+        ) > threshold
+            || {
+                let second = i32::from(e.mem.u16(STICK_OTHER) as i16);
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00ec_7d40,
+                    crate::dispatch::methods::object_get_2(e, crate::word_as(second))
+                ) > threshold
+            }
     };
     if !moved {
         return;
@@ -1298,7 +1303,11 @@ pub fn companion_wheel_menu_play_reactivity_bark(
                 );
                 let word = e.mem.u32(response.wrapping_add(0x18));
                 let text = response;
-                let length = e.call(STRING_LENGTH, &args![text]).u32();
+                let length = typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_48e0,
+                    crate::magic::methods::effectitem_query_offset(e, crate::word_as(text))
+                );
                 let value = e.mem.u32(response.wrapping_add(0xc));
                 let form = e.mem.u32(response.wrapping_add(8));
                 let object = e.mem.u32(response.wrapping_add(0x10));
@@ -1327,7 +1336,15 @@ pub fn companion_wheel_menu_play_reactivity_bark(
             e.with_stack(0x14, |e, block| {
                 copy_sound_handle(e, block.addr() + 8, base + 0x7c);
                 let text = response;
-                e.call(STRING_CONSTRUCT, &args![block, text]);
+                typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_47f0,
+                    crate::magic::methods::effectitem_query_in_order(
+                        e,
+                        crate::word_as(block),
+                        crate::word_as(text)
+                    )
+                );
                 display_subtitle_at(e, this, block.addr());
             });
         }
@@ -1396,18 +1413,23 @@ fn display_subtitle_at(e: &mut Engine, this: Ptr<CompanionWheelMenu>, block: u32
     let text = block;
     let handle = block + 8;
     let mut time = 0.0f32.to_bits();
-    let shown = e.call(STRING_LENGTH, &args![text]).u32() != 0 && {
-        // A setting's byte (`00408d60` in place): its +4.
-        e.mem.u8(SUBTITLES_SETTING.wrapping_add(4)) != 0 || {
-            let companion = e.mem.u32(base + 0x68);
-            companion != 0
-                && typed_call!(
-                    crate::ai::FAMILY,
-                    0x008c_1bc0,
-                    crate::ai::actor_p7::always_show_subtitles(e, crate::word_as(companion))
-                )
-        }
-    };
+    let shown = typed_call!(
+        crate::magic::FAMILY,
+        0x0040_48e0,
+        crate::magic::methods::effectitem_query_offset(e, crate::word_as(text))
+    ) != 0
+        && {
+            // A setting's byte (`00408d60` in place): its +4.
+            e.mem.u8(SUBTITLES_SETTING.wrapping_add(4)) != 0 || {
+                let companion = e.mem.u32(base + 0x68);
+                companion != 0
+                    && typed_call!(
+                        crate::ai::FAMILY,
+                        0x008c_1bc0,
+                        crate::ai::actor_p7::always_show_subtitles(e, crate::word_as(companion))
+                    )
+            }
+        };
     if shown {
         if e.mem.u32(base + 0x58) != 0 {
             let chars = e.mem.u32(text);
@@ -1475,7 +1497,6 @@ pub fn companion_wheel_menu_display_companion_wheel_subtitle(
     });
 }
 
-const NPC_IS_FOURTH_KIND: u32 = 0x0060_8d80;
 /// `VATS::QuitVATSPlayback` (`009c8950`, two words, on `011f2250`) and
 /// `Interface::QueueMenuCreate` (`00709470`, `cdecl`, six words).
 const VATS: u32 = 0x011f_2250;
@@ -1692,7 +1713,11 @@ fn talk_to(
     companion_package: u32,
 ) -> TalkTo {
     let is_player = |e: &Engine, actor: u32| actor == e.global::<u32>(PLAYER);
-    if e.call(NPC_IS_FOURTH_KIND, &args![companion]).bool() {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0060_8d80,
+        crate::forms::methods::tesnpc_test_limit(e, crate::word_as(companion))
+    ) {
         return TalkTo::Done;
     }
     if e.vcall(companion, 0x22c, &args![0u32]).bool() {

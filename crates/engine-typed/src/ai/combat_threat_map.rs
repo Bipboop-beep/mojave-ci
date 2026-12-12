@@ -58,11 +58,8 @@ const RTTI_TES_FORM: u32 = 0x0118_3028;
 const RTTI_TES_OBJECT_REFR: u32 = 0x0118_41cc;
 const RTTI_BHK_RIGID_BODY: u32 = 0x0126_81c0;
 
-/// External non-native callees reached by address.
-const TIME_STAMP_SET: u32 = 0x0043_5de0;
 const TIME_STAMP_AGE: u32 = 0x0043_5e00;
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
-const HAS_FORM_FLAG: u32 = 0x0044_4d00;
 const SCALED_EXPLOSION_RADIUS: u32 = 0x0047_7900;
 const FIND_RIGID_BODY_NODE: u32 = 0x004b_5260;
 const RIGID_BODY_VELOCITY: u32 = 0x0056_0d50;
@@ -139,7 +136,15 @@ fn current_time_bits(e: &mut Engine) -> u32 {
 fn stamp_now(e: &mut Engine, field: u32) {
     let now = x87_quiet_bits(current_time_bits(e));
     e.with_stack(4, |e, stamp| {
-        e.call(TIME_STAMP_SET, &args![stamp, now]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_5de0,
+            crate::cell_refs::methods::extradataobjects_construct(
+                e,
+                crate::word_as(stamp),
+                crate::word_as(now)
+            )
+        );
         let word = e.mem.u32(stamp.addr());
         e.mem.set_u32(field, word);
     });
@@ -372,7 +377,15 @@ pub fn threat_construct(
     );
     let lowest = x87_quiet_bits(e.mem.u32(FLOAT_MAX)) ^ 0x8000_0000;
     let stamp = e.with_stack(4, |e, slot| {
-        e.call(TIME_STAMP_SET, &args![slot, lowest]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_5de0,
+            crate::cell_refs::methods::extradataobjects_construct(
+                e,
+                crate::word_as(slot),
+                crate::word_as(lowest)
+            )
+        );
         e.mem.u32(slot.addr())
     });
     e.set(this, CombatThreat::cached_velocity_stamp, stamp);
@@ -619,7 +632,7 @@ pub fn threat_linear_velocity(e: &mut Engine, this: Ptr<CombatThreat>, result: P
             copy_words3(e, cache, result.addr());
             return result;
         }
-        if e.call(HAS_FORM_FLAG, &args![reference, 8u32]).u8() != 0 {
+        if typed_call!(crate::cell_refs::FAMILY, 0x0044_4d00, crate::cell_refs::methods::modelloader_get_offset_2(e, crate::word_as(reference), 8u32); registers reference, 8u32).u8() != 0 {
             copy_words3(e, ZERO_VECTOR, cache);
             stamp_now(e, stamp);
             copy_words3(e, cache, result.addr());
@@ -1083,7 +1096,7 @@ pub fn clear_threats(e: &mut Engine, this: Ptr<CombatThreatMap>) {
 /// Adds a threat from `reference`'s base object when it passes form flag, value, remapped radius,
 /// and duration checks (`thiscall`, `RET 4`).
 pub fn add_threat_from_ref(e: &mut Engine, this: Ptr<CombatThreatMap>, reference: Ptr) {
-    if e.call(HAS_FORM_FLAG, &args![reference, 1u32]).u8() != 0 {
+    if typed_call!(crate::cell_refs::FAMILY, 0x0044_4d00, crate::cell_refs::methods::modelloader_get_offset_2(e, crate::word_as(reference), 1u32); registers reference, 1u32).u8() != 0 {
         return;
     }
     let base = typed_call!(
@@ -1610,13 +1623,23 @@ pub fn load_game(e: &mut Engine, this: Ptr<CombatThreatMap>, buffer: Ptr) {
 pub fn threat_default_construct(e: &mut Engine, this: Ptr<CombatThreat>) -> Ptr<CombatThreat> {
     e.set(this, CombatThreat::p_threat, Ptr::NULL);
     e.set(this, CombatThreat::radius, 0.0);
-    e.call(
-        TIME_STAMP_SET,
-        &args![this.byte_add(CombatThreat::start_time.off), 0.0f32],
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_5de0,
+        crate::cell_refs::methods::extradataobjects_construct(
+            e,
+            crate::word_as(this.byte_add(CombatThreat::start_time.off)),
+            0.0f32
+        )
     );
-    e.call(
-        TIME_STAMP_SET,
-        &args![this.byte_add(CombatThreat::end_time.off), 0.0f32],
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_5de0,
+        crate::cell_refs::methods::extradataobjects_construct(
+            e,
+            crate::word_as(this.byte_add(CombatThreat::end_time.off)),
+            0.0f32
+        )
     );
     e.set(this, CombatThreat::damage, 0.0);
     typed_call!(

@@ -49,10 +49,8 @@ const FORCE_SCALE_SETTING: u32 = 0x011d_1b8c;
 /// proxy list's entry (`00629ab0`, `RET 4`) and its reference (`004b59f0`, `cdecl`).
 const PHANTOM_INFO_CONSTRUCT: u32 = 0x0056_e4e0;
 const PHANTOM_INFO_DESTRUCT: u32 = 0x0056_d730;
-const DEFAULT_LAYER: u32 = 0x005d_be10;
 const FILTER_INFO: u32 = 0x0062_2290;
 const AABB_PHANTOM_CONSTRUCT: u32 = 0x0056_e550;
-const PHANTOM_REMOVE: u32 = 0x00c9_f420;
 const ENTRY_REFERENCE: u32 = 0x004b_59f0;
 
 /// `CheckWillKill`'s callees.
@@ -60,7 +58,6 @@ const EFFECT_LIST_IS_HOSTILE: u32 = 0x0040_5d80;
 const ACTOR_HEALTH: u32 = 0x0056_8ad0;
 const FOUR: u32 = 0x0101_e570;
 const ADJUST_HEALTH_MODIFIER: u32 = 0x0088_08a0;
-const SETTING_USES_OWN_VALUE: u32 = 0x0040_3e80;
 const EFFECT_ITEM_ACTOR_VALUE: u32 = 0x0040_3ea0;
 
 /// `006310c0` (`thiscall`): a body's position; `00458620` (`cdecl`): a point copy;
@@ -70,7 +67,6 @@ const EFFECT_ITEM_ACTOR_VALUE: u32 = 0x0040_3ea0;
 /// `hkpEntity::activate` (`00c9c1d0`); the settings `011d1884` (the force limit) and
 /// `011d1b8c` (the force scale).
 const BODY_POSITION: u32 = 0x0063_10c0;
-const POINT_COMPONENT: u32 = 0x004a_51b0;
 const BODY_MASS: u32 = 0x004b_4ea0;
 const MASS_VECTOR: u32 = 0x005d_bf20;
 
@@ -86,7 +82,6 @@ const PICK_CONSTRUCT: u32 = 0x004a_3c20;
 const PICK_SET_FILTER: u32 = 0x004a_3f70;
 const PICK_SET_FROM: u32 = 0x004a_3da0;
 const PICK_SET_TO: u32 = 0x004a_3eb0;
-const FILTER_SET_LAYER: u32 = 0x004a_39f0;
 
 fn ftol(e: &mut Engine, value: f64) -> u32 {
     engine_core::abi::RetVal::into_ret(typed_call!(
@@ -160,7 +155,11 @@ pub fn magic_caster_check_will_kill(e: &mut Engine, this: Ptr, target: u32, spel
                 0x007d_f1d0,
                 crate::interface::stats_menu::fn_007df1d0(e, crate::word_as(effect))
             );
-            let value = if e.call(SETTING_USES_OWN_VALUE, &args![setting]).bool() {
+            let value = if typed_call!(
+                crate::magic::FAMILY,
+                0x0040_3e80,
+                crate::magic::methods::effectitem_test(e, crate::word_as(setting))
+            ) {
                 typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0058_6150,
@@ -352,7 +351,11 @@ pub fn magic_caster_do_explosion(
             0x004a_3e00,
             crate::dispatch::math::havok_vector(e, crate::word_as(at(0x50)), crate::word_as(high))
         );
-        let layer = e.call(DEFAULT_LAYER, &[]).u32();
+        let layer = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_be10,
+            crate::scripts::methods::tesscriptfunctions_initialize_globals_counter(e)
+        );
         let filter = e
             .call(FILTER_INFO, &args![at(0xb4), 0x29u32, layer, 0u32])
             .u32();
@@ -394,7 +397,11 @@ pub fn magic_caster_do_explosion(
             }
             index = index.wrapping_add(1);
         }
-        e.call(PHANTOM_REMOVE, &args![phantom]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c9_f420,
+            crate::havok::methods::bhk_phantom_remove(e, crate::word_as(phantom))
+        );
         let caster_actor = actor_of(e, this);
         let mut node = list;
         while node != 0 {
@@ -588,7 +595,11 @@ pub fn fn_00818150(
             crate::game_update::readers::setting_float(e, crate::word_as(FORCE_SCALE_SETTING))
         );
         force = x87_store32(x87_mul(x87_load32(force), x87_m32(e.mem.u32(scale_value))));
-        let component = e.call(POINT_COMPONENT, &args![direction, 2u32]).u32();
+        let component = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_51b0,
+            crate::cell_refs::methods::bgsprimitive_get_stride(e, crate::word_as(direction), 2u32)
+        );
         let lifted = x87_store32(x87_add(x87_load32(e.mem.u32(component)), e.mem.f64(HALF)));
         e.mem.set_u32(component, lifted);
         let scaled = at(0x44);
@@ -847,7 +858,11 @@ pub fn magic_caster_run_explosion_los_pick(
             0x008c_71b0,
             crate::dispatch::refs::store_word(e, crate::word_as(filter), 0u32)
         );
-        e.call(FILTER_SET_LAYER, &args![filter, 0x27u32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_39f0,
+            crate::cell_refs::methods::bgsdecalmanager_set_mask(e, crate::word_as(filter), 0x27u32)
+        );
         let group = if typed_call!(
             crate::ai::FAMILY,
             0x0093_06d0,
@@ -865,7 +880,11 @@ pub fn magic_caster_run_explosion_los_pick(
                 crate::magic::projectiles::member_high_half(e, crate::word_as(controller))
             )
         } else {
-            e.call(DEFAULT_LAYER, &[]).u32()
+            typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_be10,
+                crate::scripts::methods::tesscriptfunctions_initialize_globals_counter(e)
+            )
         };
         typed_call!(
             crate::scripts::FAMILY,

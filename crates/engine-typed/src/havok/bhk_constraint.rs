@@ -20,15 +20,9 @@ const SCOPE_WORD: u32 = 0x2b4;
 /// `hkReferencedObject::addReference` (`00c90510`) and `removeReference` (`00c905b0`).
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-/// `bhkSerializable` base methods this unit's overrides call.
-const SERIALIZABLE_LOAD_BINARY: u32 = 0x00c8_7650;
 const SERIALIZABLE_COPY_MEMBERS: u32 = 0x00c8_7600;
-const SERIALIZABLE_LINK_OBJECT: u32 = 0x00c8_7670;
-const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 const SERIALIZABLE_DESTRUCT: u32 = 0x00c8_77b0;
 const SERIALIZABLE_GET_VIEWER_STRINGS: u32 = 0x00c8_78c0;
-/// `bhkRefObject::SethkObject` (`00c87c50`) and `bhkRefObject::Link` (`00c87c90`).
-const REF_OBJECT_SET_HK_OBJECT: u32 = 0x00c8_7c50;
 const REF_OBJECT_LINK: u32 = 0x00c8_7c90;
 const NI_OBJECT_REGISTER_STREAMABLES: u32 = 0x00a8_1fe0;
 /// `NiStream` helpers: `00a63430` answers the next linked object, `00a63460` is called first by
@@ -47,7 +41,6 @@ const WORLD_REMOVE: u32 = 0x00c6_8d50;
 /// (`00cc01c0`) and its destructor (`00cc00e0`).
 const OSTREAM_CONSTRUCT: u32 = 0x00cc_0500;
 const OSTREAM_WRITE_TEXT: u32 = 0x00cc_01c0;
-const OSTREAM_DESTRUCT: u32 = 0x00cc_00e0;
 /// The global with the report sink whose slot `0xC` takes `(1, 0x234f24fc, text, file, line)`.
 const REPORT_SINK: u32 = 0x0126_8360;
 /// Motor classes read and written by the Cinfo: constructors, loaders and savers by motor type
@@ -197,7 +190,11 @@ fn write_error_report(e: &mut Engine) {
             0xc,
             &args![1u32, 0x234f_24fcu32, buffer, 0x010c_5df0u32, 0x2edu32],
         );
-        e.call(OSTREAM_DESTRUCT, &args![stream]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00cc_00e0,
+            crate::havok::methods::hk_ostream_destruct(e, crate::word_as(stream))
+        );
     });
 }
 
@@ -217,7 +214,11 @@ pub fn unmark_read_entry(e: &mut Engine, words: &[u32]) -> engine_core::Ret {
 // Typed from 00c89640
 pub fn bhk_constraint_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_CONSTRAINT);
-    e.call(SERIALIZABLE_KILL, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_76a0,
+        crate::havok::methods::bhk_serializable_kill(e, crate::word_as(this))
+    );
     let count = e.global::<u32>(CONSTRAINT_COUNT);
     e.set_global(CONSTRAINT_COUNT, count.wrapping_sub(1));
     e.call(SERIALIZABLE_DESTRUCT, &args![this]);
@@ -225,7 +226,15 @@ pub fn bhk_constraint_destructor(e: &mut Engine, this: Ptr) {
 
 // Typed from 00c896b0
 pub fn bhk_constraint_load_binary(e: &mut Engine, this: Ptr, stream: u32) {
-    e.call(SERIALIZABLE_LOAD_BINARY, &args![this, stream]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7650,
+        crate::havok::methods::bhk_serializable_load_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
 }
 
 // Typed from 00c896c0
@@ -326,7 +335,15 @@ pub fn bhk_constraint_link_object(e: &mut Engine, this: Ptr, stream: u32) {
         };
         e.set(cinfo, HkConstraintCinfo::pEntityB, Ptr::new(entity_b));
     }
-    e.call(SERIALIZABLE_LINK_OBJECT, &args![this, stream]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7670,
+        crate::havok::methods::bhk_serializable_link_object(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
 }
 
 // Typed from 00c898e0
@@ -573,7 +590,15 @@ pub fn bhk_constraint_sethk_object(e: &mut Engine, this: Ptr, object: Ptr) {
                 }
             }
         }
-        e.call(REF_OBJECT_SET_HK_OBJECT, &args![this, object]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_7c50,
+            crate::havok::methods::bhk_ref_object_set_hk_object(
+                e,
+                crate::word_as(this),
+                crate::word_as(object)
+            )
+        );
     }
     leave_scope(e, old);
 }

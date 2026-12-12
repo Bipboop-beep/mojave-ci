@@ -16,8 +16,6 @@ const ENTERED_NAME: u32 = 0x011d_aed8;
 /// The menu base's set-up (thiscall), the entered name's characters getter (no words) and the
 /// taker of a name (thiscall).
 const MENU_BASE: u32 = 0x00a1_c520;
-const ENTERED_NAME_GETTER: u32 = 0x007a_b810;
-const TAKE_ENTERED_NAME: u32 = 0x007a_b9a0;
 
 // Typed from 007ab7a0
 /// Stores the vtable at `+0` of `this` (`ECX`), then hands `this` to `00a1c520`. One word, plain
@@ -60,11 +58,28 @@ pub fn fn_007ab7c0(e: &mut Engine) {
 /// `PlayerNameEntryMenu::DoIdle` (`thiscall`): when a name has been entered (`007ab810`), the
 /// menu takes it (`007ab9a0`) and the entered name is cleared ([`fn_007ab7c0`]).
 pub fn player_name_entry_menu_do_idle(e: &mut Engine, this: Ptr) {
-    if e.call(ENTERED_NAME_GETTER, &args![]).u32() == 0 {
+    if engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007a_b810,
+        crate::interface::methods::read_global_entered_name(e)
+    ) == 0
+    {
         return;
     }
-    let name = e.call(ENTERED_NAME_GETTER, &args![]).u32();
-    e.call(TAKE_ENTERED_NAME, &args![this, name]);
+    let name = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007a_b810,
+        crate::interface::methods::read_global_entered_name(e)
+    );
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007a_b9a0,
+        crate::interface::methods::stats_menu_update_set_string(
+            e,
+            crate::word_as(this),
+            crate::word_as(name)
+        )
+    );
     typed_call!(super::FAMILY, 0x007a_b7c0, fn_007ab7c0(e));
 }
 

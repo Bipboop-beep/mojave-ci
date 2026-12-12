@@ -235,7 +235,12 @@ pub fn fn_0059b680(e: &mut Engine, this: Ptr, source: Ptr) {
     }
     e.call(COPY_ALL_COMPONENTS, &args![this, money]);
     for (index, offset) in [(0u32, 0x8cu32), (1, 0xac)] {
-        let entry = fn_0059b270(e, Ptr::new(money), index).addr();
+        let entry = e
+            .call(
+                0x0059_b270,
+                &engine_core::args![Ptr::<()>::new(money), index],
+            )
+            .u32();
         let path = e.vcall(entry, 0x14, &args![]).u32();
         e.vcall(this.addr() + offset, 0x18, &args![path]);
     }
@@ -259,7 +264,12 @@ pub fn fn_0059b740(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
         return true;
     }
     for (index, offset) in [(0u32, 0x8cu32), (1, 0xac)] {
-        let entry = fn_0059b270(e, Ptr::new(money), index).addr();
+        let entry = e
+            .call(
+                0x0059_b270,
+                &engine_core::args![Ptr::<()>::new(money), index],
+            )
+            .u32();
         let theirs = e.vcall(entry, 0x14, &args![]).u32();
         let mine = e.vcall(this.addr() + offset, 0x14, &args![]).u32();
         if e.call(STRINGS_DIFFER, &args![mine, theirs]).u32() != 0 {

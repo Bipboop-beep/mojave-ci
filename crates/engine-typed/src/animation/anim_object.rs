@@ -1208,7 +1208,6 @@ const LOG_MORPH_TAGS: u32 = 0x0101_dc58;
 const LOG_MORPH_CONTROLLERS: u32 = 0x0101_dbe8;
 const LOG_MORPH_SELF: u32 = 0x0101_db90;
 const SEQUENCE_TYPE_TABLE: u32 = 0x0119_77dc;
-const SEQUENCE_WORD_58: u32 = 0x0062_86d0;
 
 /// In menu mode, whether the animation's root is the player's node 0; the root and the node are
 /// only asked for in menu mode.
@@ -2170,7 +2169,15 @@ fn clear_slot(e: &mut Engine, this: Ptr, slot: i32, blend_time: f32) {
                 crate::ai::actor_frame::generic_location(e, crate::word_as(current))
             ) != 0
         {
-            let partner = e.call(SEQUENCE_WORD_58, &args![current]).u32();
+            let partner = engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::ai::FAMILY,
+                0x0062_86d0,
+                crate::ai::methods::low_process_get_number_of_items_activated(
+                    e,
+                    crate::word_as(current)
+                )
+            ))
+            .u32();
             if partner != 0 {
                 let manager = ni_pointer_get(e, a + Animation::sp_manager.off);
                 typed_call!(
@@ -2665,7 +2672,6 @@ pub fn reset_accum_root(e: &mut Engine, this: Ptr) {
 // ---- Model queue, cloning check and skinned-node search ----------------------------
 
 const NODE_SKIN: u32 = 0x0043_fad0;
-const KF_MODEL_ADD_REF: u32 = 0x0043_be10;
 const SIMPLE_LIST_PUSH_BACK: u32 = 0x0090_5820;
 const MODEL_LOADER_LOAD_KF: u32 = 0x0044_71c0;
 const SOURCE_FILE: u32 = 0x0101_d930;
@@ -2822,8 +2828,22 @@ pub fn queue_kf_model(e: &mut Engine, this: Ptr, kf: u32) {
             leaf::word_at_0(e, group_ref.addr())
         ) != 0
         {
-            e.call(KF_MODEL_ADD_REF, &args![kf]);
-            e.call(KF_MODEL_ADD_REF, &args![kf]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_be10,
+                crate::cell_refs::methods::modelloader_call_member_interlocked_increment(
+                    e,
+                    crate::word_as(kf)
+                )
+            );
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_be10,
+                crate::cell_refs::methods::modelloader_call_member_interlocked_increment(
+                    e,
+                    crate::word_as(kf)
+                )
+            );
             e.with_stack(4, |e, cell| {
                 e.mem.set_u32(cell.addr(), kf);
                 e.call(
@@ -3634,7 +3654,6 @@ const REMOVE_CONTROLLER: u32 = 0x00a5_c480;
 const RTTI_CONTROLLER_FIRST: u32 = 0x011f_36bc;
 const RTTI_CONTROLLER_SECOND: u32 = 0x011f_36e4;
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
-const KF_MODEL_RELEASE: u32 = 0x0043_bac0;
 const SEQUENCE_ACTIVATE: u32 = 0x00a3_4f20;
 
 // Typed from 0048fb50
@@ -3760,7 +3779,14 @@ pub fn animation_destruct(e: &mut Engine, this: Ptr) {
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let model = e.mem.u32(item);
-        e.call(KF_MODEL_RELEASE, &args![model]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_bac0,
+            crate::cell_refs::methods::modelloader_call_member_interlocked_decrement_2(
+                e,
+                crate::word_as(model)
+            )
+        );
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
     typed_call!(
@@ -4058,9 +4084,7 @@ const RTTI_ANIM_GROUP_SEQUENCE: u32 = 0x011c_7d74;
 const ANIM_GROUP_SEQUENCE_CONSTRUCT: u32 = 0x004e_e9f0;
 const MANAGER_ADD_SEQUENCE: u32 = 0x00a2_f0c0;
 const ACCUM_ROOT_NAME: u32 = 0x011f_49e0;
-const FIXED_STRING_INIT: u32 = 0x0043_8170;
 const FIXED_STRING_FREE: u32 = 0x0043_81b0;
-const DISABLE_WARNINGS: u32 = 0x0043_b2b0;
 const LOG_SEQUENCE_TYPE_NOT_FOUND: u32 = 0x0101_da38;
 const LOG_UNABLE_TO_ADD: u32 = 0x0101_d9a8;
 const LOG_OBJECT_NOT_IN_SKELETON: u32 = 0x0101_d970;
@@ -4329,7 +4353,14 @@ fn add_animation_body(
         && sequence_type != 0
         && sequence_type != 0xe0
     {
-        e.call(KF_MODEL_ADD_REF, &args![kf]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_be10,
+            crate::cell_refs::methods::modelloader_call_member_interlocked_increment(
+                e,
+                crate::word_as(kf)
+            )
+        );
         e.with_stack(4, |e, cell| {
             e.mem.set_u32(cell.addr(), kf);
             e.call(SIMPLE_LIST_PUSH_BACK, &args![a + 0x104, cell]);
@@ -4423,7 +4454,7 @@ fn add_animation_body(
     let root_name = object_name(e, root);
     let sequence_name = object_name(e, use_sequence);
     e.call(LOG, &args![LOG_UNABLE_TO_ADD, sequence_name, root_name]);
-    e.call(DISABLE_WARNINGS, &args![1u32]);
+    typed_call!(crate::cell_refs::FAMILY, 0x0043_b2b0, crate::cell_refs::methods::message_handler_inc_disable_warning_count(e, 1u8); words 1u32);
     let mut i = 0u32;
     while i < typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, use_sequence)) {
         // The name buffer the game passes here is null, so `GetObjectNameAt`
@@ -4441,7 +4472,15 @@ fn add_animation_body(
         );
         let root = ni_pointer_get(e, a + 0x8);
         let missing = e.with_stack(4, |e, fixed| {
-            e.call(FIXED_STRING_INIT, &args![fixed, name]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_8170,
+                crate::cell_refs::methods::fixed_string_construct(
+                    e,
+                    crate::word_as(fixed),
+                    crate::word_as(name)
+                )
+            );
             let found = e.vcall(root, 0x9c, &args![fixed]).u32();
             e.call(FIXED_STRING_FREE, &args![fixed]);
             found == 0
@@ -4456,7 +4495,7 @@ fn add_animation_body(
         );
         i += 1;
     }
-    e.call(DISABLE_WARNINGS, &args![0u32]);
+    typed_call!(crate::cell_refs::FAMILY, 0x0043_b2b0, crate::cell_refs::methods::message_handler_inc_disable_warning_count(e, 0u8); words 0u32);
     if use_sequence != 0 {
         if use_sequence == ni_pointer_get(e, a + Animation::p_last_movement_sequence.off) {
             e.mem
@@ -4491,7 +4530,6 @@ fn add_animation_body(
 
 // ---- Update: one frame of the animation -----------------------------------------------------
 
-const MODEL_QUEUE_NOT_EMPTY: u32 = 0x0049_3830;
 const QUEUED_MODEL_COUNTER: u32 = 0x011c_56e8;
 const SEQUENCE_SCALED_TIME: u32 = 0x004e_ec60;
 const SEQUENCE_STEP_FLAG: u32 = 0x011e_0783;
@@ -4502,8 +4540,6 @@ const RTTI_ACCUM_CONTROLLER: u32 = 0x011f_36ec;
 const RTTI_CAST_TARGET: u32 = 0x011f_36fc;
 const DOUBLE_MINUS_ONE: u32 = 0x0101_a6b0;
 const SLOT_HAS_PROCESS: u32 = 0x100;
-const GROUP_IS_AIM_OF: u32 = 0x0049_37c0;
-const GROUP_IS_ATTACK_OF: u32 = 0x0049_37e0;
 const LOG_IDLE_FREE_ANIMATING: u32 = 0x0101_da98;
 const SIMPLE_LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 
@@ -4621,8 +4657,20 @@ fn update_queued_reload(e: &mut Engine, this: Ptr, actor: Ptr) {
         if action <= 2 && saved != 0 {
             let group = typed_call!(FAMILY, 0x0048_f7f0, sequence_group(e, Ptr::new(saved)));
             // The aim test comes first; a held attack ends the block.
-            if !e.call(GROUP_IS_AIM_OF, &args![group]).bool()
-                && e.call(GROUP_IS_ATTACK_OF, &args![group]).bool()
+            if !engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::forms::FAMILY,
+                0x0049_37c0,
+                crate::forms::methods::tes_anim_group_is_aim_action(e, crate::word_as(group))
+            ))
+            .bool()
+                && typed_call!(
+                    crate::forms::FAMILY,
+                    0x0049_37e0,
+                    crate::forms::methods::tes_anim_group_is_attack_action(
+                        e,
+                        crate::word_as(group)
+                    )
+                )
             {
                 return;
             }
@@ -4872,7 +4920,11 @@ pub fn update(e: &mut Engine, this: Ptr, actor: Ptr, delta_time: f32, time_overr
     let multiplier = e.mem.f32(a + Animation::m_f_global_time_multiplier.off);
     let scaled_time = narrow(time_scale * f64::from(multiplier));
 
-    if e.call(MODEL_QUEUE_NOT_EMPTY, &args![this]).bool() {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0049_3830,
+        crate::forms::methods::get_offset_2(e, crate::word_as(this))
+    ) {
         loop {
             let limit_address = typed_call!(
                 crate::multibound::FAMILY,
@@ -4888,13 +4940,24 @@ pub fn update(e: &mut Engine, this: Ptr, actor: Ptr, delta_time: f32, time_overr
             let cell = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, queue));
             let model = e.mem.u32(cell);
             typed_call!(FAMILY, 0x0049_0500, add_animation(e, this, model, false));
-            e.call(KF_MODEL_RELEASE, &args![model]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_bac0,
+                crate::cell_refs::methods::modelloader_call_member_interlocked_decrement_2(
+                    e,
+                    crate::word_as(model)
+                )
+            );
             typed_call!(
                 crate::sky::FAMILY,
                 0x0063_f7b0,
                 crate::sky::runs::pop_first_node(e, crate::word_as(queue))
             );
-            if !e.call(MODEL_QUEUE_NOT_EMPTY, &args![this]).bool() {
+            if !typed_call!(
+                crate::forms::FAMILY,
+                0x0049_3830,
+                crate::forms::methods::get_offset_2(e, crate::word_as(this))
+            ) {
                 break;
             }
             let counter: u32 = e.global(QUEUED_MODEL_COUNTER);

@@ -42,7 +42,6 @@ const HEAP_MAX: u32 = 0xffff_ffe0;
 /// `__mbctype_initialized` (`01271a90`), `___initmbctable` (`00ed417e`, no arguments), `_acmdln`
 /// (`01271a98`) and the empty text `_wincmdln` falls back to (`01011584`).
 const MBCTYPE_INITIALIZED: u32 = 0x0127_1a90;
-const INITMBCTABLE: u32 = 0x00ed_417e;
 const ACMDLN: u32 = 0x0127_1a98;
 const EMPTY_TEXT: u32 = 0x0101_1584;
 /// `_aenvptr` (`0126fdac`), `_environ` (`0126fdc8`), `__env_initialized` (`01271a84`);
@@ -434,7 +433,11 @@ fn count_up(e: &Engine, at: u32) {
 /// `___initmbctable` when the multibyte table is not set up yet.
 fn init_mbctable(e: &mut Engine) {
     if e.mem.u32(MBCTYPE_INITIALIZED) == 0 {
-        e.call(INITMBCTABLE, &args![]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ed_417e,
+            crate::dispatch::methods::initialize_globals_6(e)
+        );
     }
 }
 

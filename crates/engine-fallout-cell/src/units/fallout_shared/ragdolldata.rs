@@ -323,7 +323,8 @@ pub fn fn_004d9dc0(e: &mut Engine, this: Ptr<RagDollData>, node: Ptr, placed: Pt
         let id = e.with_stack(4, |e, word| {
             let object = e.call(OBJECT_6FA820, &args![body]).u32();
             let info = e.call(OBJECT_43B4F0, &args![object, word]).u32();
-            fn_004d9da0(e, Ptr::new(info))
+            e.call(0x004d_9da0, &engine_core::args![Ptr::<()>::new(info)])
+                .u32()
         });
         let bone = |e: &Engine| {
             e.mem
@@ -381,7 +382,7 @@ pub fn fn_004d9dc0(e: &mut Engine, this: Ptr<RagDollData>, node: Ptr, placed: Pt
 /// `004d9fc0` with the flag byte and the mask 0x40. The engine map gives it
 /// no name.
 pub fn fn_004d9fa0(e: &mut Engine, this: Ptr, flag: u8) {
-    fn_004d9fc0(e, this, flag, 0x40);
+    e.call(0x004d_9fc0, &engine_core::args![this, flag, 0x40u16]);
 }
 
 // Translated from 004d9fc0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -637,7 +638,8 @@ pub fn rag_doll_data_update_rag_doll_data_from_node(
             e.with_stack(4, |e, word| {
                 let object = e.call(OBJECT_6FA820, &args![body]).u32();
                 let info = e.call(OBJECT_43B4F0, &args![object, word]).u32();
-                fn_004d9da0(e, Ptr::new(info))
+                e.call(0x004d_9da0, &engine_core::args![Ptr::<()>::new(info)])
+                    .u32()
             })
         };
         if flag as u8 != 0 {

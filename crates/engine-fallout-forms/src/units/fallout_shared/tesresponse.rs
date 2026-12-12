@@ -182,7 +182,7 @@ pub fn tes_response_get_response_text(e: &mut Engine, this: Ptr<TesResponse>) ->
 pub fn fn_006174d0(e: &mut Engine, this: Ptr<TesResponse>, source: Ptr<TesResponse>) {
     let data = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, source));
     e.call(MEMCPY, &args![this, data, RESPONSE_DATA_SIZE]);
-    let text = tes_response_get_response_text(e, source);
+    let text = e.call(0x0061_6de0, &engine_core::args![source]).u32();
     e.call(STRING_SET, &args![this.addr() + 0x18, text, 0u32]);
     let speaker = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, source));
     e.call(SET_WORD_AT_0X20, &args![this, speaker]);

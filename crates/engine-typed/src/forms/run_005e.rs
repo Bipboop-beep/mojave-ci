@@ -21,7 +21,6 @@ use engine_core::{args, typed_call, Engine, Ptr};
 
 /// `NiTArray<const char*>`'s vtable and the allocator of its data (`0096afc0`, cdecl).
 const ARRAY_VTABLE: u32 = 0x0103_d418;
-const ALLOCATE_DATA: u32 = 0x0096_afc0;
 
 // Typed from 005e0830
 /// Sets the name (`004f8ac0` with `name`), then calls the object's vtable +0x18 with `flag` and
@@ -73,7 +72,12 @@ pub fn construct_array(e: &mut Engine, this: Ptr, max_size: u16, grow_by: u16) -
     e.mem.set_u16(t + 0xc, 0);
     if e.mem.u16(t + 8) as i32 > 0 {
         let count = u32::from(e.mem.u16(t + 8));
-        let data = e.call(ALLOCATE_DATA, &args![count]).u32();
+        let data = typed_call!(
+            crate::forms::FAMILY,
+            0x0096_afc0,
+            crate::forms::methods::allocate_words(e, crate::word_as(count))
+        )
+        .addr();
         e.mem.set_u32(t + 4, data);
     } else {
         e.mem.set_u32(t + 4, 0);
@@ -738,9 +742,6 @@ pub fn head_part_destruct(e: &mut Engine, this: Ptr) {
 /// `BGSIdleMarker`'s vtable and its idle collection's (by their RTTI).
 const IDLE_MARKER_VTABLE: u32 = 0x0104_664c;
 const IDLE_MARKER_COLLECTION_VTABLE: u32 = 0x0104_6638;
-/// The idle collection's constructor, destructor and `InitItem`.
-/// `005e7370`, the deleting destructor the thunk at `005e7a80` jumps into.
-const THUNK_DESTRUCTOR: u32 = 0x005e_7370;
 /// The file's chunk readers: the current chunk's tag, the next chunk, the data and its sized
 /// form, the chunk's size and whether ids need fixing up.
 const GET_TES_CHUNK: u32 = 0x0047_26b0;
@@ -785,11 +786,16 @@ pub fn idle_marker_construct(e: &mut Engine, this: Ptr) -> Ptr {
 /// A thunk: the deleting destructor at `005e7370` with `this` moved back by 0x24 and the flags
 /// passed on; its answer (the object pointer in EAX).
 pub fn idle_marker_thunk(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
-    e.call(
-        THUNK_DESTRUCTOR,
-        &args![this.addr().wrapping_sub(0x24), flags],
+    typed_call!(
+        crate::magic::FAMILY,
+        0x005e_7370,
+        crate::magic::methods::spellitem_destruct_2(
+            e,
+            crate::word_as(this.addr().wrapping_sub(0x24)),
+            crate::word_as(flags)
+        )
     )
-    .u32()
+    .addr()
 }
 
 // Typed from 005e7b10
@@ -1256,7 +1262,6 @@ const NOTE_ICON_VTABLE: u32 = 0x0104_681c;
 const NOTE_SOUNDS_VTABLE: u32 = 0x0104_6808;
 const MODEL_DESTRUCT: u32 = 0x0048_9070;
 const FADE_NODE_CONSTRUCT: u32 = 0x00b4_e150;
-const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 const SET_NAME: u32 = 0x00a5_b950;
 /// The form vtable slot that answers the name the note's node takes.
@@ -1269,15 +1274,8 @@ const NOTE_DATA_AS_DESCRIPTION: u32 = 0x005e_91d0;
 const NOTE_SET_SOUND: u32 = 0x005e_9130;
 const NOTE_SET_SPEAKER: u32 = 0x005e_92d0;
 const NOTE_SET_TOPIC: u32 = 0x005e_9270;
-/// The component loader of a note's sound file (`TESSoundFile::SetSoundFile`).
-/// The description's loader.
-const LOAD_DESCRIPTION: u32 = 0x0048_2d50;
-const SAVE_FULL_NAME: u32 = 0x0048_7010;
 const SAVE_MODEL: u32 = 0x0048_91d0;
-const SAVE_TEXTURE: u32 = 0x0048_e370;
-const SAVE_SOUNDS: u32 = 0x0047_b560;
 const SAVE_DESCRIPTION: u32 = 0x0048_2cd0;
-const TEXT_OF: u32 = 0x0040_8da0;
 const NOTE_SOUND_DATA: u32 = 0x005e_9100;
 const NOTE_DESCRIPTION_DATA: u32 = 0x005e_91d0;
 const NOTE_FILE_DATA: u32 = 0x005e_9160;
@@ -1299,7 +1297,6 @@ const CHUNK_TNAM: u32 = 0x4d41_4e54;
 const GET_TES_FORM: u32 = 0x0047_2660;
 const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 const LOAD_TEXTURE_CHUNK: u32 = 0x0048_e3d0;
-const IS_TEXTURE_CHUNK: u32 = 0x0048_e3b0;
 const LIST_INSERT: u32 = 0x005a_e3d0;
 /// A dword chunk read into a cleared stack word.
 fn read_word(e: &mut Engine, file: Ptr) -> u32 {
@@ -1433,7 +1430,16 @@ pub fn note_make_fade_node(e: &mut Engine, this: Ptr, _unused_1: u32) -> u32 {
     };
     let name = e.vcall(this.addr(), NAME_SLOT, &args![]).u32();
     e.with_stack(4, |e, fixed| {
-        let string = e.call(FIXED_STRING_CONSTRUCT, &args![fixed, name]).u32();
+        let string = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_8170,
+            crate::cell_refs::methods::fixed_string_construct(
+                e,
+                crate::word_as(fixed),
+                crate::word_as(name)
+            )
+        )
+        .addr();
         e.call(SET_NAME, &args![node, string]);
         e.call(FIXED_STRING_DESTRUCT, &args![fixed]);
     });
@@ -1573,12 +1579,24 @@ pub fn note_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     if tag == CHUNK_TNAM {
                         let description = e.call(NOTE_DATA_AS_DESCRIPTION, &args![this]).u32();
                         if description != 0 {
-                            e.call(LOAD_DESCRIPTION, &args![description, file]);
+                            typed_call!(
+                                crate::forms::FAMILY,
+                                0x0048_2d50,
+                                crate::forms::methods::tes_description_load_description_data(
+                                    e,
+                                    crate::word_as(description),
+                                    crate::word_as(file)
+                                )
+                            );
                         }
                     }
                 }
                 2 => {
-                    if e.call(IS_TEXTURE_CHUNK, &args![tag]).bool() {
+                    if typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_e3b0,
+                        crate::forms::methods::tes_texture_is_texture_chunk(e, crate::word_as(tag))
+                    ) {
                         let texture = e.call(NOTE_DATA_AS_FILE, &args![this]).u32();
                         if texture != 0 {
                             e.call(LOAD_TEXTURE_CHUNK, &args![texture, file]);
@@ -1666,13 +1684,25 @@ pub fn note_write(e: &mut Engine, this: Ptr) {
         0x0048_55a0,
         crate::forms::tesform::start_form(e, crate::word_as(this))
     );
-    e.call(SAVE_FULL_NAME, &args![base + 0x48]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_7010,
+        crate::forms::methods::tes_full_name_save(e, crate::word_as(base + 0x48))
+    );
     e.call(
         SAVE_MODEL,
         &args![base + 0x30, 0x4c44_4f4du32, 0x5444_4f4du32],
     );
-    e.call(SAVE_TEXTURE, &args![base + 0x54, 0x4e4f_4349u32]);
-    e.call(SAVE_SOUNDS, &args![base + 0x60]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_e370,
+        crate::forms::methods::tes_texture_save(e, crate::word_as(base + 0x54), 0x4e4f_4349u32)
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_b560,
+        crate::forms::methods::bgs_pickup_putdown_sounds_save(e, crate::word_as(base + 0x60))
+    );
     let kind = e.mem.u8(base + NOTE_TYPE);
     typed_call!(
         crate::forms::FAMILY,
@@ -1730,7 +1760,11 @@ pub fn note_write(e: &mut Engine, this: Ptr) {
                     0x0048_cee0,
                     crate::forms::component_parts::string_part_length(e, crate::word_as(file))
                 );
-                let text = e.call(TEXT_OF, &args![file]).u32();
+                let text = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0040_8da0,
+                    crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(file))
+                );
                 typed_call!(
                     crate::forms::FAMILY,
                     0x0048_56f0,
@@ -1856,8 +1890,16 @@ pub fn note_clear_read(e: &mut Engine, this: Ptr, object: u32) {
 /// A thunk: the deleting destructor at `005e8140` with `this` moved back by 0x30 and the flags
 /// passed on; its answer (EAX).
 pub fn note_thunk(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
-    e.call(0x005e_8140, &args![this.addr().wrapping_sub(0x30), flags])
-        .u32()
+    typed_call!(
+        crate::magic::FAMILY,
+        0x005e_8140,
+        crate::magic::methods::spellitem_destruct_3(
+            e,
+            crate::word_as(this.addr().wrapping_sub(0x30)),
+            crate::word_as(flags)
+        )
+    )
+    .addr()
 }
 
 /// `BGSPerkEntry`'s vtable (by its RTTI) and `00483710`, the base it runs.

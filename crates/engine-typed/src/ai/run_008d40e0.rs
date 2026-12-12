@@ -145,7 +145,11 @@ pub fn fill_missing_nodes(e: &mut Engine, this: Ptr) {
 // Typed from 008d4360
 /// Constructor that runs `008d5020` on the object and answers it.
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x008d_5020, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x008d_5020,
+        super::methods::construct(e, crate::word_as(this))
+    );
     this
 }
 
@@ -153,5 +157,9 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
 /// A forwarder: it hands `this` to `008d50a0`, which frees the block held at +0 when it is non-null
 /// and zeroes +0.
 pub fn forward(e: &mut Engine, this: Ptr) {
-    e.call(0x008d_50a0, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x008d_50a0,
+        super::methods::update_free(e, crate::word_as(this))
+    );
 }

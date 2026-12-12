@@ -33,15 +33,7 @@ use super::FAMILY;
 const POOL: u32 = 0x011f_6238;
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
 const POOL_RELEASE: u32 = 0x00aa_4060;
-/// `bhkStream::SwapHKArray` (`00cf0930`, cdecl `(cinfo, size, array)`).
-const SWAP_HK_ARRAY: u32 = 0x00cf_0930;
-/// The base constructor the object constructor starts with (`00c87c30`).
-/// `bhkSerializable` methods: `Kill`, the clone lock and unlock.
-const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
-/// `bhkShape` methods: `CopyMembers` `(source, process)`, `CanShare`, `Link`, `LinkObject`.
-const SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
 const SHAPE_CAN_SHARE: u32 = 0x00c8_4ec0;
-const SHAPE_LINK: u32 = 0x00c8_4e50;
 /// `NiStream` helpers: `00a63430` answers the next linked object, `00a63460` the number of
 /// links, `00a64670` reads the link ids.
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
@@ -187,7 +179,11 @@ pub fn fn_00cc7d80(_e: &mut Engine) -> u32 {
 /// `bhkConvexShape` destructor body (`00c9fb00`).
 pub fn bhk_convex_list_shape_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_CONVEX_LIST_SHAPE);
-    e.call(SERIALIZABLE_KILL, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_76a0,
+        crate::havok::methods::bhk_serializable_kill(e, crate::word_as(this))
+    );
     let count = e.global::<u32>(COUNT_CONVEX_LIST_SHAPE);
     e.set_global(COUNT_CONVEX_LIST_SHAPE, count.wrapping_sub(1));
     typed_call!(
@@ -339,7 +335,16 @@ pub fn bhk_convex_list_shape_copy_members(e: &mut Engine, this: Ptr, source: u32
         }
         index += 1;
     }
-    e.call(SHAPE_COPY_MEMBERS, &args![this, source, process]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4df0,
+        crate::havok::methods::bhk_shape_copy_members(
+            e,
+            crate::word_as(this),
+            crate::word_as(source),
+            crate::word_as(process)
+        )
+    );
 }
 
 // Typed from 00ccf990
@@ -521,7 +526,11 @@ pub fn bhk_convex_list_shape_link(e: &mut Engine, this: Ptr, flag: u32) {
     } else {
         typed_call!(FAMILY, 0x00cc_fd40, fn_00ccfd40(e, this));
     }
-    e.call(SHAPE_LINK, &args![this, flag]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4e50,
+        crate::havok::methods::bhk_shape_link(e, crate::word_as(this), crate::word_as(flag))
+    );
 }
 
 // Typed from 00ccfe50
@@ -643,7 +652,16 @@ pub fn bhk_convex_list_shape_load_binary(e: &mut Engine, this: Ptr, stream: u32)
         .u32();
     if e.mem.u8(stream + 0x1e5) != 1 {
         let size = e.vcall(this.addr(), 0xa8, &args![]).u32();
-        e.call(SWAP_HK_ARRAY, &args![cinfo, size, cinfo + 0x10]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_0930,
+            crate::havok::methods::bhk_stream_swap_hk_array(
+                e,
+                crate::word_as(cinfo),
+                crate::word_as(size),
+                crate::word_as(cinfo + 0x10)
+            )
+        );
     }
     let reader = e.mem.u32(stream + 0x24c);
     stream_transfer(e, reader, 8, cinfo + 8, 1);
@@ -651,7 +669,16 @@ pub fn bhk_convex_list_shape_load_binary(e: &mut Engine, this: Ptr, stream: u32)
     stream_transfer(e, reader, 8, cinfo + 0xc, 4);
     if e.mem.u8(stream + 0x1e5) != 1 {
         let size = e.vcall(this.addr(), 0xa8, &args![]).u32();
-        e.call(SWAP_HK_ARRAY, &args![cinfo, size, cinfo + 0x10]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_0930,
+            crate::havok::methods::bhk_stream_swap_hk_array(
+                e,
+                crate::word_as(cinfo),
+                crate::word_as(size),
+                crate::word_as(cinfo + 0x10)
+            )
+        );
     }
 }
 
@@ -737,7 +764,16 @@ pub fn bhk_convex_list_shape_save_binary(e: &mut Engine, this: Ptr, stream: u32)
     e.mem.set_u32(array + 8, NOT_OWNED);
     if e.mem.u8(stream + 0x1e4) != 1 {
         let swap_size = e.vcall(this.addr(), 0xa8, &args![]).u32();
-        e.call(SWAP_HK_ARRAY, &args![cinfo, swap_size, array]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_0930,
+            crate::havok::methods::bhk_stream_swap_hk_array(
+                e,
+                crate::word_as(cinfo),
+                crate::word_as(swap_size),
+                crate::word_as(array)
+            )
+        );
     }
     let writer = e.mem.u32(stream + 0x250);
     e.with_stack(4, |e, local| {

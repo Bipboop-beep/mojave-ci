@@ -165,8 +165,6 @@ pub fn shader_hit_distance_test(e: &mut Engine, reference: u32, flag: u8) -> boo
     false
 }
 
-/// The `BSTempEffect` base constructor `006827b0` (`thiscall`, two words).
-const TEMP_EFFECT_CONSTRUCTOR: u32 = 0x0068_27b0;
 /// The float `fLifetime` starts at (`01016970`).
 const INITIAL_LIFETIME: u32 = 0x0101_6970;
 
@@ -177,7 +175,11 @@ const INITIAL_LIFETIME: u32 = 0x0101_6970;
 /// signalling NaN is stored quiet) and `bFinished` (+0x24) cleared. Returns `this`.
 pub fn magic_hit_effect_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(TEMP_EFFECT_CONSTRUCTOR, &args![this, 0u32, 0.0f32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0068_27b0,
+        crate::magic::methods::bs_temp_effect_construct(e, crate::word_as(this), 0u32, 0.0f32)
+    );
     e.mem.set_u32(base, 0x0107_b0ec);
     e.mem.set_u32(base + 0x1c, 0);
     e.mem.set_u32(base + 0x18, 0);

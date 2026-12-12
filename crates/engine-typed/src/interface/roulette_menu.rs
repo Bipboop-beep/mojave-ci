@@ -114,13 +114,6 @@ const WHEEL_NODE_NAME: u32 = 0x0107_6348;
 /// `004aae30` (`cdecl`: a child by name).
 const ROTATION: u32 = 0x004a_0c90;
 const SET_ROTATION: u32 = 0x0043_fa80;
-/// The render function's callees: the renderer's object process (`007148c0`, `RET 8`: a virtual
-/// slot +0x188 call), the culling source (`0045c670`) and accumulator (`008d80e0`), the culling
-/// mode's push (`00c4f270`, `RET 4`) and pop (`00c4f2d0`), the interface's texture
-/// (`007fd640`), the accumulator's set (`004a0fd0`, `RET 4`), the folded animation data getter
-/// (`006629f0`), `BSShaderUtil::AccumulateScene` (`00b6bee0`, `cdecl`) and the scene draw
-/// (`00b6c0d0`, `cdecl`); the camera's `float` (`01030ff4`).
-const TEXTURE_SETTING_PROCESS: u32 = 0x0071_48c0;
 const CULLING_ACCUMULATOR: u32 = 0x008d_80e0;
 const CULLING_PUSH: u32 = 0x00c4_f270;
 const INTERFACE_TEXTURE: u32 = 0x007f_d640;
@@ -185,7 +178,6 @@ const PAYOUT_STEP: u32 = 0x0102_90b0;
 /// `Tile::Poke` (`00a01290`, `RET 8`).
 const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 const GET_PICK_UP_SOUND_NAME: u32 = 0x008a_dcf0;
-const GET_FULL_NAME: u32 = 0x0048_2720;
 const SHOW_MESSAGE_FN: u32 = 0x0070_52f0;
 /// The local container the winnings go through: constructor (`00481610`), add (`004818e0`,
 /// `RET 0xc`), give (`004821a0`, `RET 8`) and destructor (`00481680`).
@@ -198,8 +190,6 @@ const STRING_FORMAT: u32 = 0x0040_6f60;
 /// `RET 8`), a sequence's length (`00508100`, `ST0`), whether a node is culled (`00456610`,
 /// `AL`) and the app-culled setter (`00450f90`, `RET 4`).
 const ACTIVATE_SEQUENCE: u32 = 0x0047_aab0;
-/// `NiFixedString` from text (`00438170`, `RET 4`) and its destructor (`004381b0`).
-const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 const FIXED_STRING_DESTROY: u32 = 0x0043_81b0;
 /// The message box's icon (`01049638`) and the float it is given (`010162c0`).
 const MESSAGE_ICON: u32 = 0x0104_9638;
@@ -318,9 +308,6 @@ const SOUND_REFUSE: u32 = 0x0102_5cc4;
 /// `004bc1f0` (`RET 0xc`, three floats: a node's local translation) and `00a59c60` (`RET 4`:
 /// the translation from a point).
 const SET_TRANSLATE: u32 = 0x004b_c1f0;
-/// `00504e00` (`thiscall` on the casino, `RET 4`: one of its models, whose vtable +0x14 gives
-/// the path).
-const CASINO_MODEL: u32 = 0x0050_4e00;
 /// Paths (`.rdata`): the grid and cursor models and the shadow suffix.
 const GRID_MODEL_PATH: u32 = 0x0107_5fc4;
 const CURSOR_MODEL_PATH: u32 = 0x0107_5ff8;
@@ -346,7 +333,11 @@ fn model(e: &Engine) -> u32 {
 /// A path from one of the casino's models (`00504e00(index)`, its vtable +0x14).
 fn casino_model_path(e: &mut Engine, index: u32) -> u32 {
     let casino = e.global::<u32>(CASINO);
-    let model = e.call(CASINO_MODEL, &args![casino, index]).u32();
+    let model = typed_call!(
+        crate::forms::FAMILY,
+        0x0050_4e00,
+        crate::forms::methods::get_shift(e, crate::word_as(casino), crate::word_as(index))
+    );
     e.vcall(model, 0x14, &args![]).u32()
 }
 
@@ -1315,7 +1306,16 @@ pub fn fn_007bbcf0(e: &mut Engine) {
 /// [`fn_007bbcf0`]'s draw.
 fn roulette_render_draw(e: &mut Engine) {
     let object = e.mem.u32(in_place::DEFAULT_TEXTURE_SETTING);
-    e.call(TEXTURE_SETTING_PROCESS, &args![object, 0u32, 4u32]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0071_48c0,
+        crate::interface::methods::interfacemanager_invoke_object_is_kind(
+            e,
+            crate::word_as(object),
+            0u32,
+            4u32
+        )
+    );
     let source = typed_call!(
         crate::game_update::FAMILY,
         0x0045_c670,
@@ -1885,7 +1885,12 @@ fn idle_closing(e: &mut Engine, this: Ptr) {
                 0x0073_16d0,
                 crate::interface::interface_ranges::fn_007316d0(e, crate::word_as(casino))
             );
-            let name = e.call(GET_FULL_NAME, &args![item]).u32();
+            let name = typed_call!(
+                crate::forms::FAMILY,
+                0x0048_2720,
+                crate::forms::methods::tes_full_name_get_full_name(e, crate::word_as(item))
+            )
+            .addr();
             e.call(
                 STRING_FORMAT,
                 &[
@@ -1957,7 +1962,12 @@ fn idle_closing(e: &mut Engine, this: Ptr) {
                         0x0073_16d0,
                         crate::interface::interface_ranges::fn_007316d0(e, crate::word_as(casino))
                     );
-                    let name = e.call(GET_FULL_NAME, &args![item]).u32();
+                    let name = typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_2720,
+                        crate::forms::methods::tes_full_name_get_full_name(e, crate::word_as(item))
+                    )
+                    .addr();
                     e.call(
                         STRING_FORMAT,
                         &[
@@ -2533,12 +2543,16 @@ fn idle_betting(e: &mut Engine, this: Ptr, x: u32, y: u32) {
             e.mem.set_u32(base.wrapping_add(CURRENT_BET_FACE), found);
             if found == 0 {
                 e.with_stack(4, |e, fixed| {
-                    let made = e
-                        .call(
-                            FIXED_STRING_CONSTRUCT,
-                            &args![fixed, record.wrapping_add(0x1c)],
+                    let made = typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0043_8170,
+                        crate::cell_refs::methods::fixed_string_construct(
+                            e,
+                            crate::word_as(fixed),
+                            crate::word_as(record.wrapping_add(0x1c))
                         )
-                        .u32();
+                    )
+                    .addr();
                     let grid = e.mem.u32(base.wrapping_add(GRID_GEOMETRY));
                     let found = e.vcall(grid, 0x9c, &args![made]).u32();
                     e.mem.set_u32(base.wrapping_add(CURRENT_BET_FACE), found);
@@ -2842,7 +2856,16 @@ pub fn roulette_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
             .enumerate()
         {
             e.with_stack(4, |e, fixed| {
-                let made = e.call(FIXED_STRING_CONSTRUCT, &args![fixed, name]).u32();
+                let made = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_8170,
+                    crate::cell_refs::methods::fixed_string_construct(
+                        e,
+                        crate::word_as(fixed),
+                        crate::word_as(name)
+                    )
+                )
+                .addr();
                 let manager = e.mem.u32(base.wrapping_add(TABLE_ANIM_MANAGER));
                 let sequence = e.call(SEQUENCE_BY_NAME, &args![manager, made]).u32();
                 e.mem.set_u32(
@@ -3212,7 +3235,16 @@ pub fn roulette_menu_prepare_bet_tiles(e: &mut Engine, this: Ptr) {
             .addr();
             if node == 0 {
                 node = e.with_stack(4, |e, fixed| {
-                    let made = e.call(FIXED_STRING_CONSTRUCT, &args![fixed, name]).u32();
+                    let made = typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0043_8170,
+                        crate::cell_refs::methods::fixed_string_construct(
+                            e,
+                            crate::word_as(fixed),
+                            crate::word_as(name)
+                        )
+                    )
+                    .addr();
                     let grid = e.mem.u32(base.wrapping_add(GRID_GEOMETRY));
                     let found = e.vcall(grid, 0x9c, &args![made]).u32();
                     e.call(FIXED_STRING_DESTROY, &args![fixed]);

@@ -23,8 +23,6 @@ use super::FAMILY;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_FREE: u32 = 0x00aa_4060;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
-/// `bhkRefObject` constructor (`00c87c30`) and `bhkSerializable::Kill` (Xbox PDB).
-const KILL: u32 = 0x00c8_76a0;
 
 // ---- bhkBallAndSocketConstraint ----
 
@@ -84,7 +82,11 @@ fn new_constraint_data(e: &mut Engine) -> u32 {
 // Typed from 00cc9640
 pub fn bhk_ball_and_socket_constraint_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_CLASS);
-    e.call(KILL, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_76a0,
+        crate::havok::methods::bhk_serializable_kill(e, crate::word_as(this))
+    );
     let count: u32 = e.global(COUNT_CLASS);
     e.set_global(COUNT_CLASS, count.wrapping_sub(1));
     typed_call!(
@@ -296,9 +298,6 @@ pub fn hk_ball_and_socket_constraint_cinfo_save_binary(e: &mut Engine, this: Ptr
 // ---- bhkBallSocketConstraintChain ----
 
 const CHAIN_COPY_MEMBERS: u32 = 0x00d5_3a80;
-/// `hkpBallSocketChainData` (Havok SDK): the constructor (`this` = the block) and the unnamed
-/// `00d53d30` that adds a pair of constraint vectors (`this`, `(first, second)`).
-const CHAIN_DATA_CONSTRUCT: u32 = 0x00d5_3d90;
 const CHAIN_DATA_ADD_PAIR: u32 = 0x00d5_3d30;
 /// `bhkStream::LoadBinary` / `bhkStream::SaveBinary` (Xbox PDB): `(stream, array)` of 16-byte
 /// vectors, cdecl.
@@ -358,7 +357,12 @@ fn new_chain_data(e: &mut Engine) -> u32 {
     let allocator = e.mem.u32(router + 0x10);
     let block = e.vcall(allocator, 4, &args![0x34u32]).u32();
     e.mem.set_u16(block + 4, 0x34);
-    e.call(CHAIN_DATA_CONSTRUCT, &args![block]).u32()
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d5_3d90,
+        crate::havok::methods::hkp_ball_socket_chain_data_construct(e, crate::word_as(block))
+    )
+    .addr()
 }
 
 /// Grows the array at `array` (data, size, capacity-with-flags) to hold `wanted` elements of
@@ -417,7 +421,11 @@ pub fn hk_ball_socket_chain_cinfo_get_viewer_strings(
 // Typed from 00cc8ce0
 pub fn bhk_ball_socket_constraint_chain_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_CHAIN_CLASS);
-    e.call(KILL, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_76a0,
+        crate::havok::methods::bhk_serializable_kill(e, crate::word_as(this))
+    );
     let count: u32 = e.global(COUNT_CHAIN_CLASS);
     e.set_global(COUNT_CHAIN_CLASS, count.wrapping_sub(1));
     typed_call!(

@@ -54,7 +54,6 @@ const WORLD_OBJECT_SIZE: u32 = 0x14;
 const ENTITY_VTABLE: u32 = 0x0103_02bc;
 const ENTITY_COUNT: u32 = 0x0126_81fc;
 const ENTITY_RTTI: u32 = 0x0126_8200;
-const ENTITY_DESTRUCT: u32 = 0x00c9_d620;
 const ENTITY_SIZE: u32 = 0x14;
 /// `bhkRigidBody`: its vtable, the member it constructs at +0x14 (`004ee810`), its `Init` from the
 /// creation info, its instance counter, `NiRTTI`, destructor and size.
@@ -276,7 +275,11 @@ pub fn entity_rtti(_e: &mut Engine, _this: Ptr) -> u32 {
 // Typed from 0056d500
 /// `bhkEntity`'s scalar deleting destructor (`thiscall(this, flags)`, `RET 4`).
 pub fn entity_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(ENTITY_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_d620,
+        crate::havok::methods::bhk_entity_destruct(e, crate::word_as(this))
+    );
     free_if_asked(e, this, flags, ENTITY_SIZE)
 }
 

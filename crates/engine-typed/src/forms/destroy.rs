@@ -84,7 +84,11 @@ pub fn run_scalar_deleting_destructor_2(e: &mut Engine, this: Ptr, flags: u32) -
 
 // Typed from 004752e0
 pub fn run_scalar_deleting_destructor_3(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0047_5310, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_5310,
+        crate::forms::methods::destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -162,7 +166,11 @@ pub fn bs_map_base_int_tex_swap_p_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0048_b4c0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_b4c0,
+        crate::forms::methods::tesmodeltextureswap_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -290,7 +298,11 @@ pub fn ni_tmap_base_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags:
 
 // Typed from 004d5dd0
 pub fn miscstats_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x004d_5c20, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004d_5c20,
+        crate::forms::methods::miscstats_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -795,7 +807,11 @@ pub fn bs_map_base_bgs_impact_data_p_bgs_impact_data_p_scalar_deleting_destructo
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0058_f960, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0058_f960,
+        crate::forms::methods::bgsimpactdataset_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -1158,13 +1174,21 @@ pub fn testopicinfo_scalar_deleting_destructor_3(e: &mut Engine, this: Ptr, flag
 
 // Typed from 00670880
 pub fn run_scalar_deleting_destructor_7(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0067_08b0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0067_08b0,
+        crate::forms::methods::tes_package_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00670b30
 pub fn package_location_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0067_f110, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0067_f110,
+        crate::forms::methods::packagelocation_clear_i_rad(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -1184,7 +1208,11 @@ pub fn tes_ambush_package_data_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0067_adc0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0067_adc0,
+        crate::forms::methods::packagedataambush_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -1194,7 +1222,11 @@ pub fn tes_dialogue_package_data_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0067_b280, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0067_b280,
+        crate::forms::methods::packagedatadialogue_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -1204,7 +1236,11 @@ pub fn tes_eat_package_data_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0067_b9b0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0067_b9b0,
+        crate::forms::methods::packagedataeat_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -1214,7 +1250,11 @@ pub fn tes_escort_package_data_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0067_bca0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0067_bca0,
+        crate::forms::methods::tes_package_data_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -1224,7 +1264,11 @@ pub fn tes_follow_package_data_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0067_c080, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0067_c080,
+        crate::forms::methods::packagedatafollow_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -1234,7 +1278,11 @@ pub fn tes_use_item_package_data_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0067_c7d0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0067_c7d0,
+        crate::forms::methods::packagedatauseitem_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -1244,7 +1292,11 @@ pub fn tes_use_weapon_package_data_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0067_ccd0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0067_ccd0,
+        crate::forms::methods::tes_use_weapon_package_data_destructor(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

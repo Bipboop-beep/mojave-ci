@@ -228,7 +228,6 @@ const PIPBOY_KNOB: u32 = 0x007f_86f0;
 /// The page's callees: `FORenderedMenu::TriggerBurst` (`RET 0xc`) and the list's data (`007d86c0`,
 /// `RET 8`).
 const TRIGGER_BURST: u32 = 0x007f_b150;
-const LIST_DATA_AT: u32 = 0x007d_86c0;
 /// The names' compare (`00404dc0`, cdecl).
 const COMPARE_NAMES: u32 = 0x0040_4dc0;
 /// The effect items: `GetMagnitude` and `GetDuration` (thiscall).
@@ -1373,7 +1372,7 @@ pub fn stats_menu_set_current_page(e: &mut Engine, this: Ptr, page: i32) {
                     menu_manager_p2::list_box_perk_rank_data_num_unfiltered(e, perks)
                 ) != 0
             {
-                let perk = e.call(LIST_DATA_AT, &args![perks, 0u32, 0u32]).u32();
+                let perk = typed_call!(crate::interface::FAMILY, 0x007d_86c0, crate::interface::methods::startmenu_query_file_entry_list_get_at(e, crate::word_as(perks), 0u32, 0u8); words perks, 0u32, 0u32);
                 typed_call!(
                     super::FAMILY,
                     0x007d_c9b0,
@@ -1779,7 +1778,6 @@ const AUDIO: u32 = 0x011f_6d98;
 const BUTTON_SOUND: u32 = 0x0106_f380;
 const TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 const UPDATE_TILE: u32 = 0x00a0_4640;
-const REPUTATION_ICON: u32 = 0x0061_66e0;
 const REPUTATION_TITLE: u32 = 0x0061_6710;
 const ROUND_FLOAT: u32 = 0x004e_4430;
 const SET_TAB_KNOB_POSITION: u32 = 0x007f_a0f0;
@@ -1789,7 +1787,6 @@ const KNOB_DISTANCE_SETTING: u32 = 0x011d_b2f0;
 const EFFECT_MAGNITUDE: u32 = 0x0049_5460;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const STRING_GROW: u32 = 0x0040_37f0;
-const STRING_LENGTH: u32 = 0x0040_48e0;
 const ENTRY_TEXT: u32 = 0x0040_46b0;
 /// The RTTI type descriptors the casts name: `TESForm`, `TESFullName`, an effect's target.
 const TYPE_FORM: u32 = 0x0118_3028;
@@ -2062,7 +2059,11 @@ pub fn fn_007dcb40(e: &mut Engine, this: Ptr, reputation: u32) {
         return;
     }
     let at = this.addr();
-    let icon = e.call(REPUTATION_ICON, &args![reputation]).u32();
+    let icon = typed_call!(
+        crate::forms::FAMILY,
+        0x0061_66e0,
+        crate::forms::methods::tesreputation_query_string_length(e, crate::word_as(reputation))
+    );
     set_text(e, field(e, at, 0x14c), TRAIT_IMAGE, icon);
     for offset in [0x14cu32, 0x150, 0x15c] {
         tile_set_int(e, field(e, at, offset), TRAIT_VISIBLE, 1);
@@ -2604,7 +2605,11 @@ pub fn stats_menu_do_controller_switch(e: &mut Engine, this: Ptr, _unused: u32) 
 
 /// A string's length (`004048e0`, by address: for the length 0xffff it counts the characters).
 fn string_length(e: &mut Engine, string: u32) -> u32 {
-    e.call(STRING_LENGTH, &args![string]).u32()
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_48e0,
+        crate::magic::methods::effectitem_query_offset(e, crate::word_as(string))
+    )
 }
 
 // Typed from 007e0d80
@@ -2703,7 +2708,6 @@ const DEBUG_MESSAGE: u32 = 0x005b_5e40;
 const TUTORIAL_SHOW_MESSAGE: u32 = 0x0071_8630;
 const RADIATION_STAGE: u32 = 0x0059_2220;
 const TILE_SET_INTEGER_VALUE: u32 = 0x0071_5c60;
-const LIST_BOX_INITIALIZE: u32 = 0x0075_a0d0;
 const AV_LIST_BOX_ADD_ITEM: u32 = 0x0075_4690;
 const MISC_STAT_NAME: u32 = 0x0078_a260;
 const METER_LABEL: u32 = 0x007b_52a0;
@@ -3088,9 +3092,15 @@ fn create_body(e: &mut Engine, tile: u32, text: u32, index: u32) {
     for (section, list, container) in [(0u32, SPECIAL_LIST, 0xa8), (2, SKILL_LIST, 0xac)] {
         let template = e.mem.u32(text);
         let menu = open_menu(e);
-        e.call(
-            LIST_BOX_INITIALIZE,
-            &args![menu.wrapping_add(list), field(e, menu, container), template],
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0075_a0d0,
+            crate::interface::methods::list_box_unsigned_int_initialize(
+                e,
+                crate::word_as(menu.wrapping_add(list)),
+                crate::word_as(field(e, menu, container)),
+                crate::word_as(template)
+            )
         );
         let mut index = 0u32;
         while index
@@ -3151,21 +3161,29 @@ fn create_body(e: &mut Engine, tile: u32, text: u32, index: u32) {
     );
     let template = e.mem.u32(text);
     let menu = open_menu(e);
-    e.call(
-        LIST_BOX_INITIALIZE,
-        &args![
-            menu.wrapping_add(PERK_LIST),
-            field(e, menu, PERK_TILE),
-            template
-        ],
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0075_a0d0,
+        crate::interface::methods::list_box_unsigned_int_initialize(
+            e,
+            crate::word_as(menu.wrapping_add(PERK_LIST)),
+            crate::word_as(field(e, menu, PERK_TILE)),
+            crate::word_as(template)
+        )
     );
     typed_call!(super::FAMILY, 0x007d_d710, stats_menu_update_perks(e));
     for (list, container) in [(REPUTATION_LIST, 0x148u32), (GENERAL_LIST, 0xb0)] {
         let template = e.mem.u32(text);
         let menu = open_menu(e);
-        e.call(
-            LIST_BOX_INITIALIZE,
-            &args![menu.wrapping_add(list), field(e, menu, container), template],
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0075_a0d0,
+            crate::interface::methods::list_box_unsigned_int_initialize(
+                e,
+                crate::word_as(menu.wrapping_add(list)),
+                crate::word_as(field(e, menu, container)),
+                crate::word_as(template)
+            )
         );
     }
     e.mem.set_u32(index, 0);
@@ -3233,13 +3251,15 @@ fn create_body(e: &mut Engine, tile: u32, text: u32, index: u32) {
         }
     }
     let menu = open_menu(e);
-    e.call(
-        LIST_BOX_INITIALIZE,
-        &args![
-            menu.wrapping_add(EFFECTS_LIST),
-            field(e, menu, EFFECTS_CONTAINER),
-            EFFECTS_TEMPLATE_TEXT
-        ],
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0075_a0d0,
+        crate::interface::methods::list_box_unsigned_int_initialize(
+            e,
+            crate::word_as(menu.wrapping_add(EFFECTS_LIST)),
+            crate::word_as(field(e, menu, EFFECTS_CONTAINER)),
+            crate::word_as(EFFECTS_TEMPLATE_TEXT)
+        )
     );
     for (group, offset) in FADE_GROUP_TILES {
         let group_tile = field(e, open_menu(e), offset);

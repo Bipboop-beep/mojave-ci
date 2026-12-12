@@ -1176,7 +1176,10 @@ pub fn dialog_menu_create(e: &mut Engine, speaker: u32, passed: u32, target: u32
             .call(TOPICS_GET_GREETING, &args![e.mem.u32(menu + 0x70)])
             .u32();
         let menu = open_menu(e);
-        dialog_menu_set_goodbye_state(e, Ptr::new(menu), greeting);
+        e.call(
+            0x0076_2860,
+            &engine_core::args![Ptr::<()>::new(menu), greeting],
+        );
     }
     let menu = open_menu(e);
     if e.call(TOPICS_GET_GREETING, &args![e.mem.u32(menu + 0x70)])
@@ -1299,7 +1302,7 @@ pub fn dialog_menu_create(e: &mut Engine, speaker: u32, passed: u32, target: u32
     }
     let menu = open_menu(e);
     e.call(MENU_PREP_FOR_VISIBILITY, &args![menu, 0u32]);
-    fn_00762150(e);
+    e.call(0x0076_2150, &[]);
     let audio = e.call(BS_AUDIO_INSTANCE, &args![]).u32();
     e.call(BS_AUDIO_ENTER_DIALOGUE, &args![audio]);
     e.vcall(speaker, 0xd0, &args![1u32]);
@@ -1427,7 +1430,7 @@ pub fn dialog_menu_close(e: &mut Engine) {
     }
     let audio = e.call(BS_AUDIO_INSTANCE, &args![]).u32();
     e.call(BS_AUDIO_EXIT_DIALOGUE, &args![audio]);
-    fn_007624c0(e);
+    e.call(0x0076_24c0, &[]);
 }
 
 // Translated from 007624c0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1490,7 +1493,9 @@ pub fn dialog_menu_do_click(e: &mut Engine, this: Ptr<DialogMenu>, id: i32, tile
             let said = e.mem.u8(topic + 0x25);
             e.mem.set_u8(topic + 0x25, 0);
             let info = e.call(WORD_AT_18_009611E0, &args![topic]).u32();
-            if fn_007627c0(e, Ptr::new(info)) {
+            if e.call(0x0076_27c0, &engine_core::args![Ptr::<()>::new(info)])
+                .bool()
+            {
                 challenged = 1;
                 let topics = e.get(this, DialogMenu::pTopicManager);
                 if e.call(TOPICS_DO_SPEECH_CHALLENGE_CHECK, &args![topics, topic])
@@ -1516,15 +1521,21 @@ pub fn dialog_menu_do_click(e: &mut Engine, this: Ptr<DialogMenu>, id: i32, tile
                 }
             } else {
                 let info = e.call(WORD_AT_18_009611E0, &args![topic]).u32();
-                let prompt = fn_007627e0(e, Ptr::new(info)) != 0 || {
-                    let info = e.call(WORD_AT_18_009611E0, &args![topic]).u32();
-                    fn_00762820(e, Ptr::new(info)) != 0
-                };
+                let prompt = e
+                    .call(0x0076_27e0, &engine_core::args![Ptr::<()>::new(info)])
+                    .u32()
+                    != 0
+                    || {
+                        let info = e.call(WORD_AT_18_009611E0, &args![topic]).u32();
+                        e.call(0x0076_2820, &engine_core::args![Ptr::<()>::new(info)])
+                            .u32()
+                            != 0
+                    };
                 if prompt {
                     skill_check(e, topic, said != 0);
                 }
             }
-            dialog_menu_set_goodbye_state(e, this, topic);
+            e.call(0x0076_2860, &engine_core::args![this, topic]);
             let topics = e.get(this, DialogMenu::pTopicManager);
             e.call(TOPICS_PROCESS_CURRENT_TOPIC, &args![topics]);
             e.set(this, DialogMenu::bResponseShown, 0);
@@ -2059,7 +2070,9 @@ pub fn dialog_menu_load_next_screen(e: &mut Engine, this: Ptr<DialogMenu>, chall
                     e.call(TOPICS_FIRST_TOPIC, &args![topics_of(e), 1u32]);
                     let current = e.mem.u32(topic_slot);
                     let info = e.call(WORD_AT_18_009611E0, &args![current]).u32();
-                    if fn_007627c0(e, Ptr::new(info)) {
+                    if e.call(0x0076_27c0, &engine_core::args![Ptr::<()>::new(info)])
+                        .bool()
+                    {
                         let current = e.mem.u32(topic_slot);
                         if e.call(
                             TOPICS_DO_SPEECH_CHALLENGE_CHECK,
@@ -2081,16 +2094,22 @@ pub fn dialog_menu_load_next_screen(e: &mut Engine, this: Ptr<DialogMenu>, chall
                     } else {
                         let current = e.mem.u32(topic_slot);
                         let info = e.call(WORD_AT_18_009611E0, &args![current]).u32();
-                        let prompt = fn_007627e0(e, Ptr::new(info)) != 0 || {
-                            let info = e.call(WORD_AT_18_009611E0, &args![current]).u32();
-                            fn_00762820(e, Ptr::new(info)) != 0
-                        };
+                        let prompt = e
+                            .call(0x0076_27e0, &engine_core::args![Ptr::<()>::new(info)])
+                            .u32()
+                            != 0
+                            || {
+                                let info = e.call(WORD_AT_18_009611E0, &args![current]).u32();
+                                e.call(0x0076_2820, &engine_core::args![Ptr::<()>::new(info)])
+                                    .u32()
+                                    != 0
+                            };
                         if prompt {
                             skill_check(e, current, true);
                         }
                     }
                     let current = e.mem.u32(topic_slot);
-                    dialog_menu_set_goodbye_state(e, this, current);
+                    e.call(0x0076_2860, &engine_core::args![this, current]);
                     e.call(TOPICS_PROCESS_CURRENT_TOPIC, &args![topics_of(e)]);
                     e.set(this, DialogMenu::bResponseShown, 0);
                     let current = e.mem.u32(topic_slot);
@@ -2167,9 +2186,15 @@ pub fn dialog_menu_load_topics_list(e: &mut Engine, this: Ptr<DialogMenu>) {
             let topic = e.call(TOPICS_GET_CURRENT_TOPIC, &args![topics_of(e)]).u32();
             let mut marked = false;
             let info = e.call(WORD_AT_18_009611E0, &args![topic]).u32();
-            let prompt = if fn_007627e0(e, Ptr::new(info)) != 0 {
+            let prompt = if e
+                .call(0x0076_27e0, &engine_core::args![Ptr::<()>::new(info)])
+                .u32()
+                != 0
+            {
                 let info = e.call(WORD_AT_18_009611E0, &args![topic]).u32();
-                let form = fn_007627e0(e, Ptr::new(info));
+                let form = e
+                    .call(0x0076_27e0, &engine_core::args![Ptr::<()>::new(info)])
+                    .u32();
                 if form != 0 {
                     form + 0x18
                 } else {
@@ -2177,7 +2202,9 @@ pub fn dialog_menu_load_topics_list(e: &mut Engine, this: Ptr<DialogMenu>) {
                 }
             } else {
                 let info = e.call(WORD_AT_18_009611E0, &args![topic]).u32();
-                let form = fn_00762820(e, Ptr::new(info));
+                let form = e
+                    .call(0x0076_2820, &engine_core::args![Ptr::<()>::new(info)])
+                    .u32();
                 if form != 0 {
                     form + 0x18
                 } else {
@@ -2195,7 +2222,9 @@ pub fn dialog_menu_load_topics_list(e: &mut Engine, this: Ptr<DialogMenu>) {
                     &args![buffer, 0x200u32, PROMPT_FORMAT, text],
                 );
                 let info = e.call(WORD_AT_18_009611E0, &args![topic]).u32();
-                if fn_007627c0(e, Ptr::new(info)) {
+                if e.call(0x0076_27c0, &engine_core::args![Ptr::<()>::new(info)])
+                    .bool()
+                {
                     let speaker = e.get(this, DialogMenu::pSpeaker);
                     // The object the code works out here is not used afterwards.
                     if !e.vcall(speaker, 0x100, &args![]).bool()
@@ -2300,7 +2329,8 @@ pub fn dialog_menu_load_topics_list(e: &mut Engine, this: Ptr<DialogMenu>) {
             set_int(e, tile, 0xfac, index as u32);
             let bright = e.mem.u8(topic + 0x25) != 0 && {
                 let info = e.call(WORD_AT_18_009611E0, &args![topic]).u32();
-                !fn_00763fd0(e, Ptr::new(info))
+                !e.call(0x0076_3fd0, &engine_core::args![Ptr::<()>::new(info)])
+                    .bool()
             };
             let alpha = if bright { 0xffu32 } else { 0x80 };
             let line_alpha = e.call(TEXT_TO_TRAIT, &args![LINE_ALPHA_TEXT]).u32();

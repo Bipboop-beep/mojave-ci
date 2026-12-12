@@ -90,13 +90,10 @@ const PICK_SET_FILTER: u32 = 0x004a_3f70;
 const PICK_BLOCKED: u32 = 0x0063_2ce0;
 const PICK_HIT_POINT: u32 = 0x005d_be60;
 const QUERY_CONSTRUCT: u32 = 0x0062_a190;
-const FILTER_SET_LAYER: u32 = 0x004a_39f0;
-const FILTER_GROUP: u32 = 0x004a_3a20;
 const VECTOR_COPY: u32 = 0x0055_3fc0;
 const BOX_START: u32 = 0x0062_8950;
 const VECTOR_FROM_FLOAT: u32 = 0x005d_bf20;
 const WORLD_LOCK: u32 = 0x0062_19c0;
-const COUNTED_WORD: u32 = 0x0062_86d0;
 const Z_ANGLE: u32 = 0x004b_13c0;
 const ANGLE_DIFFERENCE: u32 = 0x004b_15e0;
 
@@ -282,8 +279,20 @@ fn ray_filter(e: &mut Engine, actor: u32, controller_word: u32, filter: u32) -> 
         0x008c_71b0,
         dispatch::refs::store_word(e, Ptr::new(filter), 0)
     );
-    e.call(FILTER_SET_LAYER, &args![filter, RAY_LAYER]);
-    let group = e.call(FILTER_GROUP, &args![controller_word]).u32();
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_39f0,
+        crate::cell_refs::methods::bgsdecalmanager_set_mask(
+            e,
+            crate::word_as(filter),
+            crate::word_as(RAY_LAYER)
+        )
+    );
+    let group = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3a20,
+        crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(controller_word))
+    );
     typed_call!(
         crate::scripts::FAMILY,
         0x0059_ce80,
@@ -579,7 +588,12 @@ fn rays(e: &mut Engine, sight: &Sight, eye_level: u8) -> bool {
     }
     e.call(WORLD_LOCK, &args![world]);
     let counted = e.vcall(world, 0x94, &[]).u32();
-    let counted = e.call(COUNTED_WORD, &args![counted]).u32();
+    let counted = engine_core::abi::RetVal::into_ret(typed_call!(
+        FAMILY,
+        0x0062_86d0,
+        super::methods::low_process_get_number_of_items_activated(e, crate::word_as(counted))
+    ))
+    .u32();
     let count = e.vcall(counted, 0x60, &[]).i32();
     if count > 0 {
         entries = typed_call!(
@@ -589,7 +603,15 @@ fn rays(e: &mut Engine, sight: &Sight, eye_level: u8) -> bool {
         );
         if entries != 0 {
             let counted = e.vcall(world, 0x94, &[]).u32();
-            let counted = e.call(COUNTED_WORD, &args![counted]).u32();
+            let counted = engine_core::abi::RetVal::into_ret(typed_call!(
+                FAMILY,
+                0x0062_86d0,
+                super::methods::low_process_get_number_of_items_activated(
+                    e,
+                    crate::word_as(counted)
+                )
+            ))
+            .u32();
             e.vcall(counted, 0x68, &args![box_min, entries]);
             typed_call!(
                 crate::forms::FAMILY,

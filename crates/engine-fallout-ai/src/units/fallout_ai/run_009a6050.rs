@@ -29,7 +29,7 @@ const DEFAULT_OBJECT: u32 = 0x0045_8b20;
 /// to `004587d0` and stores the negated result (`FCHS`) as a float at `011f1c00`.
 pub fn fn_009a6050(e: &mut Engine) {
     let object = e.call(GET_OBJECT, &[]).u32();
-    let base = fn_009a6080(e, object);
+    let base = e.call(0x009a_6080, &engine_core::args![object]).u32();
     let address = e.call(ELEMENT_ADDRESS, &args![base, 2u32]).u32();
     let value = x87_quiet_bits(e.mem.u32(address));
     let scaled = e.call(SCALE_FLOAT, &args![value]).f64();

@@ -25,7 +25,6 @@ const MEMORY_MANAGER: u32 = 0x0040_1020;
 const GET_THREAD_SCRAP_HEAP: u32 = 0x00aa_42e0;
 /// `0076b610` (`thiscall`): a byte of an array; `009a4320` (`thiscall`): moves items.
 const ARRAY_CHECK: u32 = 0x0076_b610;
-const MOVE_ITEMS: u32 = 0x009a_4320;
 /// The destructor bodies `PathSmoother::~PathSmoother` and the scalar deleting destructors run.
 const DESTRUCT_ED510: u32 = 0x006e_d510;
 const PATH_EDGE_DTOR_BODY: u32 = 0x006f_25b0;
@@ -146,10 +145,28 @@ pub fn smoother_dtor_d220(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     release_elements(e, base, 0x40, true);
     if !e.call(ARRAY_CHECK, &args![base + 0x54]).bool() {
-        e.call(MOVE_ITEMS, &args![base + 0x54, 0u32, 1u32]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x009a_4320,
+            crate::ai::methods::bs_simple_array_body_part_move_items(
+                e,
+                crate::word_as(base + 0x54),
+                0u32,
+                1u32
+            )
+        );
     }
     if !e.call(ARRAY_CHECK, &args![base + 0x54]).bool() {
-        e.call(MOVE_ITEMS, &args![base + 0x54, 0u32, 1u32]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x009a_4320,
+            crate::ai::methods::bs_simple_array_body_part_move_items(
+                e,
+                crate::word_as(base + 0x54),
+                0u32,
+                1u32
+            )
+        );
     }
     release_elements(e, base, 0x54, true);
     release_array(e, base + 0x40);

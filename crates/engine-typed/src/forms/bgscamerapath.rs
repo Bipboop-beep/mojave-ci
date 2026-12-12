@@ -61,9 +61,6 @@ const FORM_DUPLICATE: u32 = 0x0048_67a0;
 const ARRAY_SET_SIZE: u32 = 0x0086_4280;
 /// The child's virtual slot that duplicates it (`RET 8`: the byte and the map).
 const SLOT_DUPLICATE: u32 = 0x40;
-/// `00462230` (`ECX` = the two `ANAM` words): swaps their byte order.
-/// `0058b680` (`ECX` = path, `RET 4`): the index of a child in the child array.
-const CHILD_INDEX_OF: u32 = 0x0058_b680;
 /// `0058b6c0` (`ECX` = path, `RET 4`): removes the child at an index.
 const REMOVE_CHILD_AT: u32 = 0x0058_b6c0;
 /// The path's data byte (+0x28) and child array (+0x2C).
@@ -250,11 +247,24 @@ pub fn fn_0058a450(e: &mut Engine, this: Ptr) {
         }
     }
     if e.mem.u32(base + 0x2c) != 0 {
-        let count = e.call(0x0058_b600, &args![this]).u32();
+        let count = typed_call!(
+            crate::forms::FAMILY,
+            0x0058_b600,
+            crate::forms::methods::get_form_array(e, crate::word_as(this))
+        );
         if count != 0 {
             let mut i = 0u32;
             while i < count {
-                let child = e.call(0x0058_b630, &args![this, i]).u32();
+                let child = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0058_b630,
+                    crate::forms::methods::ni_form_array_get_form_at(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(i)
+                    )
+                )
+                .addr();
                 typed_call!(
                     crate::animation::FAMILY,
                     0x005f_4bb0,
@@ -1096,7 +1106,15 @@ pub fn fn_0058b730(e: &mut Engine, this: Ptr, child: u32) {
     if child == 0 || e.mem.u32(this.addr() + CHILDREN_OFFSET) == 0 {
         return;
     }
-    let index = e.call(CHILD_INDEX_OF, &args![this, child]).u32();
+    let index = typed_call!(
+        crate::forms::FAMILY,
+        0x0058_b680,
+        crate::forms::methods::ni_form_array_get_index_for_form(
+            e,
+            crate::word_as(this),
+            crate::word_as(child)
+        )
+    );
     e.call(REMOVE_CHILD_AT, &args![this, index]);
 }
 

@@ -115,7 +115,9 @@ pub fn fn_00dd74b0(
         element_size.wrapping_add(alignment).wrapping_sub(1) & !alignment.wrapping_sub(1)
     };
     e.mem.set_u32(base + 4, rounded);
-    let first_offset = fn_00dd73d0(e, 0xff0, alignment);
+    let first_offset = e
+        .call(0x00dd_73d0, &engine_core::args![0xff0u32, alignment])
+        .u32();
     e.mem.set_u32(base + 0x1c, first_offset);
     first_offset
 }
@@ -371,7 +373,12 @@ pub fn hk_free_list_add_space(e: &mut Engine, this: Ptr) -> u32 {
     };
     if let Some(elements) = elements {
         let alignment = e.mem.u32(base + 0x18);
-        let size = fn_00dd73d0(e, element_size.wrapping_mul(elements), alignment);
+        let size = e
+            .call(
+                0x00dd_73d0,
+                &engine_core::args![element_size.wrapping_mul(elements), alignment],
+            )
+            .u32();
         e.mem.set_u32(base + 0x14, size);
     }
     let allocator = e.mem.u32(base + 0x30);

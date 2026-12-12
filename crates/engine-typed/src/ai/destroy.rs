@@ -479,7 +479,11 @@ pub fn combat_target_map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, f
 
 // Typed from 009a3fb0
 pub fn combat_target_data_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x009a_3db0, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009a_3db0,
+        super::methods::combat_target_data_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -721,7 +725,11 @@ pub fn back_up_package_scalar_deleting_destructor(e: &mut Engine, this: Ptr, fla
 
 // Typed from 009edd50
 pub fn dialogue_package_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x009e_df40, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009e_df40,
+        super::methods::dialogue_package_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -825,13 +833,21 @@ pub fn spectator_threat_info_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x009f_6c90, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009f_6c90,
+        super::methods::destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 009f9220
 pub fn trespass_package_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x009f_9450, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009f_9450,
+        super::methods::trespass_package_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

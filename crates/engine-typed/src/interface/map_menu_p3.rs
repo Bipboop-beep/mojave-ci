@@ -272,14 +272,11 @@ const SOUND_GET_DURATION: u32 = 0x00ad_8b30;
 const AUDIO_SOUND_BY_NAME: u32 = 0x00ad_7550;
 const AUDIO: u32 = 0x011f_6d98;
 const SOUND_LIST_CLEAR: u32 = 0x0076_b7a0;
-const AFTER_NOTE_SOUND: u32 = 0x0076_24c0;
 const SOUND_HANDLE_TEST: u32 = 0x0076_b780;
-const SOUND_NODE_EMPTY: u32 = 0x0076_a3b0;
 const SOUND_NODE_CONSTRUCT: u32 = 0x0076_b900;
 const PIPBOY_MOVE_KNOB: u32 = 0x007f_8610;
 const MANAGER_STATE_TEST: u32 = 0x004b_71d0;
 const NOTE_SET_READ: u32 = 0x005e_9300;
-const NOTE_TYPE: u32 = 0x005e_8d40;
 const NOTE_TEXT_OBJECT: u32 = 0x005e_91d0;
 const NOTE_IMAGE: u32 = 0x005e_9160;
 const LIST_BOX_GET_TILE_FOR: u32 = 0x007a_22d0;
@@ -288,16 +285,13 @@ const CONTROLS_TEST_A: u32 = 0x00a2_3a50;
 const CONTROLS_TEST_B: u32 = 0x00a2_4660;
 const SET_MESSAGE_CALLBACK: u32 = 0x0070_f690;
 const SET_PLAYER_MAP_MARKER: u32 = 0x0095_2e60;
-const REMOVE_PLAYER_MAP_MARKER: u32 = 0x0095_2f90;
 const REQUEST_POSITION_PLAYER: u32 = 0x0093_be30;
 const ALLOCATE: u32 = 0x0040_1000;
 const BS_STRISTR: u32 = 0x004b_75a0;
 const ADJUST_MAP_MARKER_COORD: u32 = 0x0058_8e40;
 const ADJUST_FOR_NORTH_ROTATION: u32 = 0x0055_5b10;
-const FORM_TEXT: u32 = 0x0058_6440;
 const QUEST_TARGET_GET_REFERENCE: u32 = 0x0061_01b0;
 const OBJECTIVE_TARGETS: u32 = 0x007d_6bb0;
-const CHALLENGE_COUNT: u32 = 0x0062_86d0;
 const FONT_CALCULATE_STRING_DIMENSIONS: u32 = 0x00a1_b020;
 const ROUND_FLOAT: u32 = 0x004e_4430;
 const BUFFER_FORMAT: u32 = 0x0040_6d00;
@@ -308,7 +302,6 @@ const WHEEL_DELTA: u32 = 0x0070_ec70;
 const CELL_INTERIOR_TEST: u32 = 0x005f_36f0;
 const NODE_SET_SCALE: u32 = 0x0044_0490;
 const NODE_SET_TRANSLATE: u32 = 0x004b_c1f0;
-const NODE_GEOMETRY_DATA: u32 = 0x0054_95f0;
 const GEOMETRY_SET_CONSISTENCY: u32 = 0x00a6_7050;
 /// `NiUpdateData`'s constructor (a float at +0, bytes at +4 and +5, +6 to +8 cleared): the update
 /// data the nodes' update takes.
@@ -326,7 +319,6 @@ const REFR_GET_MAP_MARKER_DATA: u32 = 0x0056_9060;
 const MARKER_GET_VISIBLE: u32 = 0x0043_8ed0;
 const MARKER_GET_TRAVEL_LOC: u32 = 0x0043_8ef0;
 const MARKER_NAME: u32 = 0x0043_8eb0;
-const MARKER_ICON_KIND: u32 = 0x0043_8f30;
 const REPUTATION_GET_TITLE: u32 = 0x0061_6710;
 const MENU_RENDER_TEMPLATE: u32 = 0x00a1_ddb0;
 const LIST_ADD_TAIL: u32 = 0x0090_5820;
@@ -336,10 +328,8 @@ const REFERENCE_SKIPPED_B: u32 = 0x0057_b4b0;
 const DOOR_SKIPPED: u32 = 0x0051_7fd0;
 const CELL_GET_SEEN_VALUE: u32 = 0x0055_6870;
 const REFERENCE_TELEPORT: u32 = 0x0056_8e50;
-const TELEPORT_GET_CELL_MAP_NAME: u32 = 0x0043_a2e0;
 const CHILD_LIST_REMOVE: u32 = 0x0057_c730;
 const TILE_RELEASE: u32 = 0x009f_f690;
-const PLAYER_GET_CURRENT_TARGET_LIST: u32 = 0x0095_2ba0;
 const VALUE_ADD_ACTION_TILE: u32 = 0x00a0_9130;
 const VALUE_ADD_ACTION_FLOAT: u32 = 0x00a0_9080;
 const VALUE_CALCULATE: u32 = 0x00a0_9410;
@@ -985,16 +975,42 @@ fn text_length(e: &mut Engine, text: u32) -> u32 {
 /// at least 0x1f long, and their three characters from +0x1d the same (`004564f0`), each text
 /// asked again as the exe does.
 fn texts_agree(e: &mut Engine, at: u32, marker: u32) -> bool {
-    let root_text = e.call(FORM_TEXT, &args![field(e, at, ROOT_SPACE)]).u32();
+    let root_text = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0058_6440,
+        crate::cell_refs::methods::tes_texture_query_parent_for(
+            e,
+            crate::word_as(field(e, at, ROOT_SPACE))
+        )
+    )
+    .addr();
     let long_enough = text_length(e, root_text) >= 0x1f && {
-        let text = e.call(FORM_TEXT, &args![marker]).u32();
+        let text = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0058_6440,
+            crate::cell_refs::methods::tes_texture_query_parent_for(e, crate::word_as(marker))
+        )
+        .addr();
         text_length(e, text) >= 0x1f
     };
     if !long_enough {
         return false;
     }
-    let text = e.call(FORM_TEXT, &args![marker]).u32();
-    let root_text = e.call(FORM_TEXT, &args![field(e, at, ROOT_SPACE)]).u32();
+    let text = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0058_6440,
+        crate::cell_refs::methods::tes_texture_query_parent_for(e, crate::word_as(marker))
+    )
+    .addr();
+    let root_text = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0058_6440,
+        crate::cell_refs::methods::tes_texture_query_parent_for(
+            e,
+            crate::word_as(field(e, at, ROOT_SPACE))
+        )
+    )
+    .addr();
     typed_call!(
         game_update::FAMILY,
         0x0045_64f0,
@@ -1092,7 +1108,14 @@ pub fn map_menu_set_player_marker_callback(e: &mut Engine) {
         }
         1 => {
             let player = e.mem.u32(PLAYER);
-            e.call(REMOVE_PLAYER_MAP_MARKER, &args![player]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0095_2f90,
+                crate::ai::methods::player_character_remove_player_map_marker(
+                    e,
+                    crate::word_as(player)
+                )
+            );
             let menu = singleton(e);
             typed_call!(
                 super::FAMILY,
@@ -1175,7 +1198,11 @@ pub fn map_menu_stop_note_sound(e: &mut Engine, this: Ptr) {
         0x00ad_8650,
         crate::audio::bsaudio::bs_audio_exit_dialogue(e, crate::word_as(audio))
     );
-    e.call(AFTER_NOTE_SOUND, &args![]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0076_24c0,
+        crate::interface::methods::dialogmenu_initialize_globals_flag_2(e)
+    );
 }
 
 // Typed from 00798bf0
@@ -1362,7 +1389,21 @@ fn enter_note(e: &mut Engine, at: u32, tile: u32, index: &mut i32) {
             map_menu_load_note(e, Ptr::new(at), note)
         );
     }
-    if e.call(NOTE_TYPE, &args![note]).u32() == 0 || e.call(NOTE_TYPE, &args![note]).u32() == 3 {
+    if engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::forms::FAMILY,
+        0x005e_8d40,
+        crate::forms::methods::bgsnote_address_of_c_type(e, crate::word_as(note))
+    ))
+    .u32()
+        == 0
+        || engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::forms::FAMILY,
+            0x005e_8d40,
+            crate::forms::methods::bgsnote_address_of_c_type(e, crate::word_as(note))
+        ))
+        .u32()
+            == 3
+    {
         let playing = note == field(e, at, SELECTED_NOTE) && field(e, at, CURRENT_SOUND) != 0;
         set_int(e, map_tile(e, at, 13), 0x1004, u32::from(playing));
     } else if typed_call!(
@@ -1438,8 +1479,18 @@ pub fn map_menu_load_challenge(e: &mut Engine, this: Ptr, challenge: u32) {
             &args![0u32, 0x4353_4544u32],
         )
         .u32();
-    let count = e.call(CHALLENGE_COUNT, &args![challenge]).u32();
-    let second = e.call(CHALLENGE_COUNT, &args![challenge]).u32();
+    let count = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::ai::FAMILY,
+        0x0062_86d0,
+        crate::ai::methods::low_process_get_number_of_items_activated(e, crate::word_as(challenge))
+    ))
+    .u32();
+    let second = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::ai::FAMILY,
+        0x0062_86d0,
+        crate::ai::methods::low_process_get_number_of_items_activated(e, crate::word_as(challenge))
+    ))
+    .u32();
     // A challenge's value (`005e3fa0`: +0x6c) and the smaller of the two (`004a8f20`, signed), in
     // place.
     let value = e.mem.i32(challenge.wrapping_add(0x6c));
@@ -1512,7 +1563,13 @@ fn set_text_scrollbar(e: &mut Engine, data_text: u32, scrollbar: u32, delta: u32
 /// buffer) as `"_ItemStringInfo"` and 0.0 as `"_AudioFileCompletion"`. Then tile 13's `0xfa3` 1.
 pub fn map_menu_load_note(e: &mut Engine, this: Ptr, note: u32) {
     let at = this.addr();
-    match e.call(NOTE_TYPE, &args![note]).u32() {
+    match engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::forms::FAMILY,
+        0x005e_8d40,
+        crate::forms::methods::bgsnote_address_of_c_type(e, crate::word_as(note))
+    ))
+    .u32()
+    {
         1 => {
             let (data_text, scrollbar, delta) = data_text_children(e, at, 1);
             let object = e.call(NOTE_TEXT_OBJECT, &args![note]).u32();
@@ -2072,7 +2129,15 @@ fn zoom_cell_grid(e: &mut Engine, map: u32, magnification: u32) {
                     scene::walk::update(e, Ptr::new(cell), update_data.addr())
                 );
             });
-            let data = e.call(NODE_GEOMETRY_DATA, &args![cell]).u32();
+            let data = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_95f0,
+                crate::cell_refs::methods::tesobjectcell_address_of_offset_2(
+                    e,
+                    crate::word_as(cell)
+                )
+            )
+            .addr();
             e.call(GEOMETRY_SET_CONSISTENCY, &args![data, 0x4000u32]);
         }
         index = index.wrapping_add(1);
@@ -2247,7 +2312,15 @@ pub fn map_menu_update_world_map(e: &mut Engine, this: Ptr) {
         return;
     }
     if e.mem.u8(TEXTURE_CLEARED) != 0 || e.mem.u8(at.wrapping_add(ROOT_CHANGED)) != 0 {
-        let texture = e.call(FORM_TEXT, &args![field(e, at, ROOT_SPACE)]).u32();
+        let texture = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0058_6440,
+            crate::cell_refs::methods::tes_texture_query_parent_for(
+                e,
+                crate::word_as(field(e, at, ROOT_SPACE))
+            )
+        )
+        .addr();
         set_string(e, map_tile(e, at, 4), 0xfcc, texture);
         let width = e.mem.u32(data);
         let tile = map_tile(e, at, 4);
@@ -2389,7 +2462,11 @@ fn add_world_map_marker(e: &mut Engine, at: u32, marker: u32) {
     let data = marker_data(e, marker);
     if e.call(MARKER_GET_TRAVEL_LOC, &args![data]).bool() {
         let data = marker_data(e, marker);
-        let kind = e.call(MARKER_ICON_KIND, &args![data]).u32();
+        let kind = typed_call!(
+            crate::forms::FAMILY,
+            0x0043_8f30,
+            crate::forms::methods::get_offset(e, crate::word_as(data))
+        );
         // Seam (JohnnyGuitar's `ExtraMarkerIcons`, its call at `0x79D332` over the icon read at
         // `0x79D330`): words: the marker, the icon kind; an answer is the icon path.
         let icon = e
@@ -2627,7 +2704,15 @@ fn add_door_marker(e: &mut Engine, at: u32, reference: u32) {
             e.with_stack(8, |e, name| {
                 let name = name.addr();
                 in_place::empty_string(e, name);
-                e.call(TELEPORT_GET_CELL_MAP_NAME, &args![teleport, name]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_a2e0,
+                    crate::cell_refs::methods::door_teleport_data_get_teleport_cell_map_name(
+                        e,
+                        crate::word_as(teleport),
+                        crate::word_as(name)
+                    )
+                );
                 let text = e.mem.u32(name);
                 let name_id = user_trait(e, LOCATION_NAME_TEXT);
                 set_string(e, tile, name_id, text);
@@ -2768,7 +2853,11 @@ pub fn map_menu_add_quest_markers(e: &mut Engine, this: Ptr) {
     remove_map_children(e, at, 0x1b);
     remove_map_children(e, at, 0x1d);
     let player = e.mem.u32(PLAYER);
-    let mut node = e.call(PLAYER_GET_CURRENT_TARGET_LIST, &args![player]).u32();
+    let mut node = typed_call!(
+        crate::ai::FAMILY,
+        0x0095_2ba0,
+        crate::ai::methods::player_character_get_current_target_list(e, crate::word_as(player))
+    );
     while e.mem.u8(setting_value(QUEST_MARKERS_SETTING)) != 0 && node != 0 && item(e, node) != 0 {
         let target = item(e, node);
         let reference = e
@@ -3183,7 +3272,11 @@ pub fn fn_007a19a0(e: &mut Engine, this: Ptr, handle: u32) {
     while e.mem.u32(node.wrapping_add(0xc)) != 0 {
         node = e.mem.u32(node.wrapping_add(0xc));
     }
-    if e.call(SOUND_NODE_EMPTY, &args![node, 0u32]).bool() {
+    if typed_call!(
+        crate::interface::FAMILY,
+        0x0076_a3b0,
+        crate::interface::methods::hackingmenu_get(e, crate::word_as(node), 0u32)
+    ) {
         let memory = e.call(ALLOCATE, &args![0x10u32]).u32();
         let made = if memory != 0 {
             e.call(SOUND_NODE_CONSTRUCT, &args![memory, handle]).u32()

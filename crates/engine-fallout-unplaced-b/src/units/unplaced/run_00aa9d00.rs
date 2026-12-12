@@ -164,7 +164,7 @@ pub fn fn_00aa9e50(e: &mut Engine, this: Ptr, list: Ptr, block: Ptr) {
     let (list, block) = (list.addr(), block.addr());
     let next = e.mem.u32(block + BLOCK_FREE_NEXT);
     let previous = e.mem.u32(block + BLOCK_FREE_PREVIOUS);
-    fn_00aaa5e0(e, Ptr::new(block));
+    e.call(0x00aa_a5e0, &engine_core::args![Ptr::<()>::new(block)]);
     // The exe tests a constant 0 here (an inlined flag setter given `false`), so only the
     // clearing branch runs; the setting one is kept as the exe has it.
     let mark_free = false;

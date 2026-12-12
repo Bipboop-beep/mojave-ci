@@ -122,7 +122,6 @@ const SLOT_FORM_COMPARE: u32 = 0x10c;
 /// `TESPackage`'s type descriptor, the location's and the event action's comparisons (other).
 const TYPE_TES_PACKAGE: u32 = 0x0118_46a0;
 const LOCATION_COMPARE: u32 = 0x0067_f600;
-const EVENT_ACTION_COMPARE: u32 = 0x0067_dbf0;
 /// The location type that stands for the actor's linked reference, and that reference's getter
 /// (`ECX` = the actor).
 const LOCATION_TYPE_LINKED_REFERENCE: i32 = 6;
@@ -134,7 +133,6 @@ const LOCATION_COPY: u32 = 0x0067_f4d0;
 const LOCATION_TYPE_SEVEN: i32 = 7;
 /// `PackageTarget`: its size and deleting destructor (flags).
 const TARGET_SIZE: u32 = 0x10;
-const TARGET_DELETE: u32 = 0x007b_3fa0;
 /// The data objects: the dialogue data's size and offsets, the use weapon data's size,
 /// constructor (by address) and second location, the small data objects' second location.
 const DIALOGUE_DATA_SIZE: u32 = 0x20;
@@ -878,7 +876,11 @@ pub fn set_target(e: &mut Engine, this: u32, target: u32) {
     if target == 0 {
         let old = e.mem.u32(at(this, TARGET));
         if old != 0 {
-            e.call(TARGET_DELETE, &args![old, 1u32]);
+            typed_call!(
+                crate::interface::FAMILY,
+                0x007b_3fa0,
+                crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(old), 1u32)
+            );
         }
         e.mem.set_u32(at(this, TARGET), 0);
     } else {
@@ -1158,10 +1160,7 @@ pub fn compare(e: &mut Engine, this: u32, form: u32) -> bool {
         return true;
     }
     EVENT_ACTIONS.into_iter().any(|offset| {
-        e.call(
-            EVENT_ACTION_COMPARE,
-            &args![at(this, offset), at(other, offset)],
-        )
+        typed_call!(crate::forms::FAMILY, 0x0067_dbf0, crate::forms::methods::package_event_action_compare(e, crate::word_as(at(this, offset)), crate::word_as(at(other, offset))); registers at(this, offset), at(other, offset))
         .u8()
             != 0
     })

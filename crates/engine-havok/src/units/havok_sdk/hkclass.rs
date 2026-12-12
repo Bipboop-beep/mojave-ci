@@ -269,7 +269,7 @@ pub fn fn_00d46f90(e: &mut Engine, this: Ptr, name: u32) -> u32 {
         return 0;
     }
     loop {
-        let member = hk_class_get_declared_member(e, this, index);
+        let member = e.call(0x00d4_6f80, &engine_core::args![this, index]).u32();
         let member_name = e.mem.u32(member);
         if e.call(STR_CMP, &args![member_name, name]).i32() == 0 {
             return member;
@@ -334,7 +334,7 @@ pub fn hk_class_get_declared_member_index_by_name(e: &mut Engine, this: Ptr, nam
         return -1;
     }
     loop {
-        let member = hk_class_get_declared_member(e, this, index);
+        let member = e.call(0x00d4_6f80, &engine_core::args![this, index]).u32();
         let member_name = e.mem.u32(member);
         if e.call(STR_CMP, &args![member_name, name]).i32() == 0 {
             return index;
@@ -483,7 +483,7 @@ pub fn fn_00d47300(e: &mut Engine, this: Ptr, name: u32) -> u32 {
         return 0;
     }
     loop {
-        let record = fn_00d46ee0(e, this, index);
+        let record = e.call(0x00d4_6ee0, &engine_core::args![this, index]).u32();
         let record_name = e.mem.u32(record);
         if e.call(STR_CMP, &args![record_name, name]).i32() == 0 {
             return record;

@@ -68,9 +68,6 @@ const LOCATION_CONSTRUCT_FROM_MESH_POINT: u32 = 0x006d_d010;
 /// `ECX` = location, stack (position, other location): constructs a location at a point, taking
 /// the rest from the other location.
 const LOCATION_CONSTRUCT_FROM_POINT_AND_LOCATION: u32 = 0x006d_d0d0;
-/// `ECX` = cell, stack (position, out height): `TESObjectCELL::GetLandHeight` (Xbox PDB);
-/// returns whether the cell has land.
-const CELL_GET_LAND_HEIGHT: u32 = 0x0055_47c0;
 /// `ECX` = array: whether its element count (+8) is zero.
 const ARRAY_IS_EMPTY: u32 = 0x0076_b610;
 /// `ECX` = array: destructor of the second kind of scrap node array.
@@ -856,8 +853,16 @@ pub fn fn_006d12a0(
 
         if cell != 0 {
             let height = at(-0x48);
-            if e.call(CELL_GET_LAND_HEIGHT, &args![cell, target, height])
-                .bool()
+            if (typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_47c0,
+                crate::cell_refs::methods::tes_object_cell_get_land_height(
+                    e,
+                    crate::word_as(cell),
+                    crate::word_as(target),
+                    crate::word_as(height)
+                )
+            ) != 0)
             {
                 let height = e.mem.f32(height);
                 e.mem.set_f32(target + 8, height);

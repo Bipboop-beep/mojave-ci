@@ -546,7 +546,11 @@ fn spread_interior(
         0x0045_7070,
         crate::cell_refs::tes::tes_get_current_cell(e, crate::word_as(world))
     );
-    let graph = e.call(0x009d_9f20, &args![current]).u32();
+    let graph = typed_call!(
+        crate::dispatch::FAMILY,
+        0x009d_9f20,
+        crate::dispatch::methods::address_of_offset(e, crate::word_as(current))
+    );
     if graph != 0 {
         let mut i = 0;
         while i < u32::from(typed_call!(

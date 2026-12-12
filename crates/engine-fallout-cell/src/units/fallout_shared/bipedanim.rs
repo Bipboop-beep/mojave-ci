@@ -1008,7 +1008,7 @@ pub fn fn_004ab020(
             e, this, clone,
         );
         if !e.call(MUST_DEFER, &[]).bool() {
-            biped_anim_run_biped_3d_detach(e, clone);
+            e.call(0x004a_b0c0, &engine_core::args![clone]);
         } else {
             let queue = e.call(TASK_QUEUE_GETTER, &[]).u32();
             e.call(TASK_QUEUE_DETACH, &args![queue, clone]);
@@ -1411,7 +1411,7 @@ pub fn fn_004abd30(e: &mut Engine, this: Ptr<BipedAnim>, first: u32, second: Ptr
             if part.is_null() || part.addr() == 0xffff_ffff {
                 continue;
             }
-            flags |= fn_004abf80(e, part);
+            flags |= e.call(0x004a_bf80, &engine_core::args![part]).u32();
             if is_face_gen_slot(e, this, slot)
                 && setting_text_set(e, SETTING_FACE)
                 && e.call(SETTING_BYTE_VALUE, &[]).bool()
@@ -1490,9 +1490,9 @@ pub fn fn_004abfe0(e: &mut Engine, this: Ptr<BipedAnim>, mask: u32, first: u32, 
     }
     let name = stack_alloc(e, 0x104);
     let file = stack_alloc(e, 0x104);
-    let race = fn_004ac110(e, npc);
+    let race = e.call(0x004a_c110, &engine_core::args![npc]).u32();
     e.call(BODY_MOD_TEXTURE_NAME, &args![race, npc, name]);
-    let race = fn_004ac110(e, npc);
+    let race = e.call(0x004a_c110, &engine_core::args![npc]).u32();
     if e.call(BODY_MOD_TEXTURE_FILE_NAME, &args![race, npc, name, file])
         .bool()
     {
@@ -1529,7 +1529,7 @@ pub fn biped_anim_queue_skin_texture(
 ) {
     let path = stack_alloc(e, 0x104);
     let normal = stack_alloc(e, 0x104);
-    let race = fn_004ac110(e, npc);
+    let race = e.call(0x004a_c110, &engine_core::args![npc]).u32();
     if e.call(SKIN_TEXTURE_PATH, &args![race, npc, slot, path])
         .bool()
     {
@@ -1971,13 +1971,16 @@ pub fn fn_004ad030(e: &mut Engine, form: Ptr) -> bool {
 /// size `0x101`, initializes the vector at `+0x10` and sets its three floats
 /// to `scale`. Returns `this`.
 pub fn fn_004ad050(e: &mut Engine, this: Ptr, scale: f32) -> Ptr {
-    fn_004ad0c0(e, this.cast(), 0x101);
+    e.call(
+        0x004a_d0c0,
+        &engine_core::args![this.cast::<()>(), 0x101u32],
+    );
     typed_call!(
         leaf::FAMILY,
         0x0068_15c0,
         leaf::same_word(e, this.byte_add(0x10))
     );
-    fn_004ad240(e, this.cast(), scale);
+    e.call(0x004a_d240, &engine_core::args![this.cast::<()>(), scale]);
     this
 }
 
@@ -2046,7 +2049,7 @@ pub fn fn_004ad240(e: &mut Engine, this: Ptr<NiCloningProcess>, scale: f32) {
 /// `NiCloningProcess::~NiCloningProcess` (Xbox PDB): destroys the two maps
 /// ([`fn_004ad1d0`]).
 pub fn ni_cloning_process_destructor(e: &mut Engine, this: Ptr<NiCloningProcess>) {
-    fn_004ad1d0(e, this);
+    e.call(0x004a_d1d0, &engine_core::args![this]);
 }
 
 // Translated from 004ad290 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2930,7 +2933,10 @@ pub fn biped_anim_attach_helmet(
         if !result.is_null() {
             let form = e.get(object(this, slot), BipedObject::pParent);
             name_part_node(e, result, form, slot);
-            fn_004af240(e, node, node, slot, requester.addr());
+            e.call(
+                0x004a_f240,
+                &engine_core::args![node, node, slot, requester.addr()],
+            );
             let skinned = e.get(object(this, slot), BipedObject::bSkinned);
             if !skinned && e.vcall(result.addr(), 0x0c, &[]).u32() != 0 {
                 e.call(NODE_PARENT, &args![result]);
@@ -3062,7 +3068,10 @@ pub fn biped_anim_load_and_attach_add_on(
     if !form.is_null() && e.vcall(form.addr(), 0xac, &[]).bool() {
         e.call(SWAP_PLATFORM_TEXTURES, &args![copy]);
     }
-    fn_004af240(e, file, copy, slot, requester.addr());
+    e.call(
+        0x004a_f240,
+        &engine_core::args![file, copy, slot, requester.addr()],
+    );
     e.call(ADD_MASTER_PARTICLE_ADDON_NODES, &args![copy]);
     let key: Ptr = e.call(0x004a_b220, &[]).ptr();
     let extra = e.call(GET_EXTRA_DATA, &args![copy, key]).ptr();
@@ -3192,7 +3201,7 @@ pub fn fn_004af350(_e: &mut Engine) -> u32 {
 pub fn biped_anim_get_skin_biped_object(e: &mut Engine, node: Ptr, property: Ptr) -> u32 {
     let mut property = property;
     if property.is_null() {
-        property = biped_anim_get_lighting_property(e, node);
+        property = e.call(0x004a_f290, &engine_core::args![node]).ptr();
     }
     if property.is_null() || !e.call(PROPERTY_FLAG, &args![property, 10u32]).bool() {
         return 0xffff_ffff;
@@ -3243,7 +3252,7 @@ pub fn biped_anim_adjust_skin_complexion(
     node: Ptr,
     flag: u8,
 ) {
-    let property = biped_anim_get_lighting_property(e, node);
+    let property = e.call(0x004a_f290, &engine_core::args![node]).ptr();
     if property.is_null() {
         return;
     }
@@ -3265,7 +3274,7 @@ pub fn biped_anim_adjust_skin_complexion(
     if !npc.is_null() {
         e.call(GET_FACE_COORD, &args![npc, coords]);
     }
-    let race = fn_004ac110(e, npc);
+    let race = e.call(0x004a_c110, &engine_core::args![npc]).u32();
     let first_person = (flag != 0) as u32;
     let found = e
         .call(
@@ -3274,7 +3283,7 @@ pub fn biped_anim_adjust_skin_complexion(
         )
         .bool();
     if !npc.is_null() && !found {
-        let race = fn_004ac110(e, npc);
+        let race = e.call(0x004a_c110, &engine_core::args![npc]).u32();
         let race_name = e
             .call(RACE_NAME_TEXT, &args![race.wrapping_add(0x18)])
             .u32();
@@ -3418,7 +3427,8 @@ pub fn fn_004afa50(e: &mut Engine, this: Ptr, slot: u32, part: Ptr) -> u32 {
     }
     let buffer = stack_alloc(e, 0x104);
     let result = if fn_004af950(e, this, part, buffer) {
-        fn_004afa20(e, this, slot, buffer)
+        e.call(0x004a_fa20, &engine_core::args![this, slot, buffer])
+            .u32()
     } else {
         part.addr()
     };

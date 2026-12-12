@@ -21,7 +21,6 @@ pub(super) const MINUS_ONE: u32 = 0x0101_2054;
 pub(super) const ONE_DOUBLE: u32 = 0x0101_2070;
 /// `ExtraRadioData`'s vtable and the copy of a `RADIO_DATA` record (`thiscall(dst, src)`).
 const VTABLE_EXTRA_RADIO_DATA: u32 = 0x0101_5138;
-const RADIO_DATA_COPY: u32 = 0x0043_7240;
 /// No sound: a sound handle's id when it holds none.
 const NO_SOUND: u32 = 0xffff_ffff;
 
@@ -96,7 +95,6 @@ const EXTRA_WEAPON_ATTACK_SOUND_INIT: u32 = 0x0043_6540;
 /// (`004f15a0`, `thiscall(extra, type)`).
 const EXTRA_LIGHT_INIT: u32 = 0x0043_08f0;
 const SET_EXTRA_TYPE: u32 = 0x004f_15a0;
-const AUDIO_BUOY_MARKER_DATA_DELETE: u32 = 0x007b_3fa0;
 
 // ---- What the getters and setters share ------------------------------------------------------
 
@@ -345,18 +343,28 @@ pub fn set_radio_data(e: &mut Engine, this: u32, data: u32) {
     }
     let existing = first_of_kind(e, this, KIND_RADIO_DATA);
     if existing != 0 {
-        e.call(
-            RADIO_DATA_COPY,
-            &args![existing.wrapping_add(EXTRA_PAYLOAD), data],
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_7240,
+            crate::cell_refs::methods::extradataobjects_initialize_offset(
+                e,
+                crate::word_as(existing.wrapping_add(EXTRA_PAYLOAD)),
+                crate::word_as(data)
+            )
         );
         return;
     }
     let extra = new_object(e, 0x1c, |e, block| {
         typed_call!(FAMILY, 0x0041_83e0, radio_extra_new(e, block))
     });
-    e.call(
-        RADIO_DATA_COPY,
-        &args![extra.wrapping_add(EXTRA_PAYLOAD), data],
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_7240,
+        crate::cell_refs::methods::extradataobjects_initialize_offset(
+            e,
+            crate::word_as(extra.wrapping_add(EXTRA_PAYLOAD)),
+            crate::word_as(data)
+        )
     );
     list_add(e, this, extra);
 }
@@ -854,7 +862,11 @@ pub fn set_audio_buoy_marker(e: &mut Engine, this: u32, data: u32) -> u32 {
         data,
         false,
         |e, old| {
-            e.call(AUDIO_BUOY_MARKER_DATA_DELETE, &args![old, 1u32]);
+            typed_call!(
+                crate::interface::FAMILY,
+                0x007b_3fa0,
+                crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(old), 1u32)
+            );
         },
     )
 }

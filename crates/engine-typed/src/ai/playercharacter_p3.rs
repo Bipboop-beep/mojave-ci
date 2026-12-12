@@ -550,7 +550,14 @@ fn add_gun_wobble(e: &mut Engine, this: Ptr<PlayerCharacter>, frame: u32) {
                 crate::game_update::readers::is_melee(e, crate::word_as(weapon))
             );
         if ranged {
-            weapon_type = e.call(GET_BYTE_AT_F4, &args![weapon]).i32() as u32;
+            weapon_type = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_6390,
+                crate::cell_refs::methods::modelloader_get_current_weapon(
+                    e,
+                    crate::word_as(weapon)
+                )
+            ) as u32;
             let value = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0045_3700,
@@ -809,7 +816,11 @@ fn add_gun_wobble(e: &mut Engine, this: Ptr<PlayerCharacter>, frame: u32) {
     if process == 0 || weapon == 0 || !e.vcall(process, 0x454, &args![]).bool() {
         return;
     }
-    let weapon_type = e.call(GET_BYTE_AT_F4, &args![weapon]).i32() as u32;
+    let weapon_type = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_6390,
+        crate::cell_refs::methods::modelloader_get_current_weapon(e, crate::word_as(weapon))
+    ) as u32;
     let mut index = e.mem.u32(WOBBLE_INDEX_TABLE + weapon_type.wrapping_mul(4));
     if (typed_call!(
         super::FAMILY,
@@ -1286,8 +1297,6 @@ pub fn fn_00963eb0(e: &mut Engine, this: Ptr<PlayerCharacter>, kind: u32, timer:
 
 const DOUBLE_MINUS_ONE: u32 = 0x0101_a6b0;
 
-const GET_BYTE_AT_F4: u32 = 0x0044_6390;
-
 const ITEM_CHANGE_HAS_MOD_EFFECT: u32 = 0x004b_d8d0;
 
 const LIST_REMOVE: u32 = 0x0090_5330;
@@ -1316,21 +1325,13 @@ const IMAGE_SPACE_DOF_TRIGGER: u32 = 0x0052_a150;
 
 const IMAGE_SPACE_DRB_TRIGGER: u32 = 0x0052_a780;
 
-const IMAGE_SPACE_INSTANCE_SET_ACTIVE: u32 = 0x005b_bd60;
-
 const IRON_SIGHTS_ACTIVE: u32 = 0x011f_9423;
 
 const ACTOR_MOVER_NEW: u32 = 0x009e_9d00;
 
-const ACTOR_MOVER_SET_FLAGS: u32 = 0x009e_a360;
-
 const ANIMATION_HOLDER_GET_GROUP: u32 = 0x0043_01b0;
 
-const FLAGS_TEST: u32 = 0x004f_d420;
-
 const LOG_WARNING: u32 = 0x005b_5e40;
-
-const GET_LOCATION_NAME: u32 = 0x0040_8da0;
 
 const STRING_FORMAT: u32 = 0x0040_6f60;
 
@@ -1343,8 +1344,6 @@ const NULL_NOTE_WARNING: u32 = 0x0108_b400;
 const NOTE_ADDED_SOUND: u32 = 0x0108_4dd4;
 
 const TYPE_BGS_TERMINAL: u32 = 0x0118_9ebc;
-
-const TERMINAL_IS_HACKED: u32 = 0x0050_1870;
 
 const TERMINAL_IS_UNLOCKED: u32 = 0x0050_1ae0;
 
@@ -1359,8 +1358,6 @@ const ACTOR_VALUE_GET_CLAMPED: u32 = 0x0066_ef50;
 const ACTOR_VALUE_OWNER_OFFSET: u32 = 0xa4;
 
 const FORM_MAP: u32 = 0x011c_54c0;
-
-const REFERENCE_REMOVE_EXTRA_50: u32 = 0x0050_1a10;
 
 const WARNING_TIMER_SETTING: u32 = 0x011c_d5fc;
 
@@ -1458,7 +1455,11 @@ pub fn fn_009655e0(e: &mut Engine, this: Ptr<PlayerCharacter>) {
 
 // Typed from 00966980
 pub fn fn_00966980(e: &mut Engine, this: Ptr) -> f32 {
-    if e.call(FLAGS_TEST, &args![this, 0x20000u32]).bool() {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d420,
+        crate::forms::methods::test(e, crate::word_as(this), 0x20000u32)
+    ) {
         1.0
     } else {
         e.mem.f32(this.addr() + 0x64)
@@ -1540,7 +1541,14 @@ pub fn player_character_add_note(e: &mut Engine, this: Ptr<PlayerCharacter>, not
                 if e.hook_users(engine_core::extend::Hook::AddNote) != 0 {
                     e.site(0x0096_6af9, &[note]);
                 }
-                let name = e.call(GET_LOCATION_NAME, &args![note + 0x48]).u32();
+                let name = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0040_8da0,
+                    crate::cell_refs::methods::mapmarkerdata_get_offset(
+                        e,
+                        crate::word_as(note + 0x48)
+                    )
+                );
                 let format = typed_call!(
                     crate::game_update::FAMILY,
                     0x0040_3df0,
@@ -1633,8 +1641,11 @@ pub fn player_character_get_terminal_access(
     if typed_call!(FAMILY, 0x00966c10, fn_00966c10(e, this, note)) {
         return 0;
     }
-    if e.call(TERMINAL_IS_HACKED, &args![terminal]).bool()
-        || e.call(TERMINAL_IS_UNLOCKED, &args![form, terminal]).bool()
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0050_1870,
+        crate::forms::methods::bgs_terminal_is_hacked(e, crate::word_as(terminal))
+    ) || e.call(TERMINAL_IS_UNLOCKED, &args![form, terminal]).bool()
     {
         return 1;
     }
@@ -1700,7 +1711,14 @@ pub fn fn_00966d70(e: &mut Engine, _unused_this: Ptr) {
                     crate::dispatch::form_words::byte_at_4(e, crate::word_as(base))
                 )) == 0x17
                 {
-                    e.call(REFERENCE_REMOVE_EXTRA_50, &args![form]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0050_1a10,
+                        crate::forms::methods::bgsterminal_invoke_extra_data(
+                            e,
+                            crate::word_as(form)
+                        )
+                    );
                 }
             }
         }
@@ -1741,7 +1759,7 @@ pub fn fn_00966e50(e: &mut Engine, this: Ptr<PlayerCharacter>) {
 pub fn fn_00966ea0(e: &mut Engine, this: Ptr<PlayerCharacter>, mask: u32, set: u8) {
     let player = e.global::<u32>(PLAYER_CHARACTER);
     let mover = e.mem.u32(player + 0x190);
-    e.call(ACTOR_MOVER_SET_FLAGS, &args![mover, mask, u32::from(set)]);
+    typed_call!(super::FAMILY, 0x009e_a360, super::methods::playermover_clear_move_mode(e, crate::word_as(mover), crate::word_as(mask), crate::word_as(u32::from(set))); words mover, mask, u32::from(set));
     if mask & 0x400 != 0 {
         let animation = typed_call!(
             crate::game_update::FAMILY,
@@ -2138,8 +2156,6 @@ const MENU_BUTTON_HOLD_SETTING: u32 = 0x011c_d098;
 
 const MENU_MODE_BUTTON_FIRED: u32 = 0x011e_0d70;
 
-const PIPBOY_IS_ACTIVE: u32 = 0x0050_7d80;
-
 const PIPBOY_SHOW_LIGHT_EFFECT: u32 = 0x007f_a310;
 
 const PLAYER_HAS_CONTROL_BITS: u32 = 0x005a_03f0;
@@ -2204,7 +2220,7 @@ pub fn player_character_update_image_space_ironsights(e: &mut Engine, this: Ptr<
             Ptr::new(instance),
         );
         if instance != 0 {
-            e.call(IMAGE_SPACE_INSTANCE_SET_ACTIVE, &args![instance, 1u32]);
+            typed_call!(crate::scripts::FAMILY, 0x005b_bd60, crate::scripts::methods::tesscriptfunctions_clear_offset(e, crate::word_as(instance), 1u8); words instance, 1u32);
         }
     }
     let limit = setting_float(e, IRONSIGHTS_DOF_LIMIT_SETTING);
@@ -2258,7 +2274,7 @@ pub fn player_character_update_image_space_vats(e: &mut Engine, this: Ptr<Player
             .u32();
         e.set(this, PlayerCharacter::pVatsDOFInstance, Ptr::new(instance));
         if instance != 0 {
-            e.call(IMAGE_SPACE_INSTANCE_SET_ACTIVE, &args![instance, 1u32]);
+            typed_call!(crate::scripts::FAMILY, 0x005b_bd60, crate::scripts::methods::tesscriptfunctions_clear_offset(e, crate::word_as(instance), 1u8); words instance, 1u32);
         }
     }
     if e.get(this, PlayerCharacter::pVatsDRBInstance).is_null() {
@@ -2288,7 +2304,7 @@ pub fn player_character_update_image_space_vats(e: &mut Engine, this: Ptr<Player
         });
         e.set(this, PlayerCharacter::pVatsDRBInstance, Ptr::new(instance));
         if instance != 0 {
-            e.call(IMAGE_SPACE_INSTANCE_SET_ACTIVE, &args![instance, 1u32]);
+            typed_call!(crate::scripts::FAMILY, 0x005b_bd60, crate::scripts::methods::tesscriptfunctions_clear_offset(e, crate::word_as(instance), 1u8); words instance, 1u32);
         }
     }
     let drb_limit = setting_float(e, VATS_DRB_LIMIT_SETTING);
@@ -2496,7 +2512,12 @@ pub fn player_character_update_menu_mode_button(
                     0x0070_5990,
                     crate::interface::interface_cpp::interface_get_pipboy(e)
                 );
-                if e.call(PIPBOY_IS_ACTIVE, &args![pipboy]).u32() != 0 {
+                if typed_call!(
+                    crate::forms::FAMILY,
+                    0x0050_7d80,
+                    crate::forms::methods::get_offset_7(e, crate::word_as(pipboy))
+                ) != 0
+                {
                     let threshold = setting_float(e, MENU_BUTTON_HOLD_SETTING);
                     let timer = e.get(this, PlayerCharacter::fMenuModeButtonTimer);
                     if threshold < timer {
@@ -2560,7 +2581,12 @@ pub fn player_character_update_menu_mode_button(
             0x0070_5990,
             crate::interface::interface_cpp::interface_get_pipboy(e)
         );
-        if e.call(PIPBOY_IS_ACTIVE, &args![pipboy]).u32() == 0 {
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x0050_7d80,
+            crate::forms::methods::get_offset_7(e, crate::word_as(pipboy))
+        ) == 0
+        {
             show_pipboy_light_effect(e, 1, 0, 1);
             show_pipboy_light_effect(e, 0, 0, 1);
             let target = light_target(e);

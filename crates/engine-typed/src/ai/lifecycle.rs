@@ -4306,7 +4306,16 @@ pub fn bs_simple_array_construct_2(e: &mut Engine, this: Ptr, reserve: u32, size
 pub fn bs_simple_array_construct_3(e: &mut Engine, this: Ptr, reserve: u32, size: u32) -> Ptr {
     const ARRAY_VTABLE: u32 = 0x0108_e0a4;
     e.mem.set_u32(this.addr(), ARRAY_VTABLE);
-    e.call(0x009a_3d00, &args![this, reserve, size]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009a_3d00,
+        super::methods::update_construct_items(
+            e,
+            crate::word_as(this),
+            crate::word_as(reserve),
+            crate::word_as(size)
+        )
+    );
     this
 }
 
@@ -5485,7 +5494,7 @@ pub fn detailedactorpathhandler_destruct(e: &mut Engine, array: Ptr) {
 // Typed from 009e9bb0
 pub fn construct_7(e: &mut Engine, this: Ptr, first: u32, second: u32) -> Ptr {
     const VTABLE: u32 = 0x0109_2928;
-    e.call(0x009e_9c90, &args![this, first, second]);
+    engine_core::typed_call!(super::FAMILY, 0x009e_9c90, super::methods::ni_t_array_actor_constructor(e, crate::word_as(this), crate::word_as(first), crate::word_as(second)); words this, first, second);
     e.mem.set_u32(this.addr(), VTABLE);
     this
 }
@@ -5604,14 +5613,22 @@ pub fn tes_package_destruct(e: &mut Engine, this: Ptr) {
         0x0046_ffb0,
         crate::scene::containers::list_destruct(e, crate::word_as(this.addr() + CRIMES))
     );
-    e.call(0x0067_08b0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0067_08b0,
+        crate::forms::methods::tes_package_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 009ed330
 pub fn destruct_7(e: &mut Engine, this: Ptr) {
     const VTABLE: u32 = 0x0109_2d84;
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(0x0067_08b0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0067_08b0,
+        crate::forms::methods::tes_package_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 009edb60
@@ -5920,7 +5937,11 @@ pub fn search_package_destruct(e: &mut Engine, this: Ptr) {
             crate::word_as(base + COVER_REQUEST)
         )
     );
-    e.call(0x0067_08b0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0067_08b0,
+        crate::forms::methods::tes_package_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 009f8730

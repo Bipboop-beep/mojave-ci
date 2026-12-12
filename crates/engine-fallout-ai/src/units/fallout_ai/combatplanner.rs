@@ -610,7 +610,10 @@ pub fn fn_00995ef0(e: &mut Engine, this: Ptr, parent: u32, node: Ptr) {
             e.vcall(object, 0x10, &args![name, 0x104u32, data]);
             let key = e.call(0x0041_3f40, &args![node]).u32();
             let known_nodes = Ptr::new(e.mem.u32(me.wrapping_add(0x38)));
-            let mark = if fn_009962f0(e, known_nodes, key) {
+            let mark = if e
+                .call(0x0099_62f0, &engine_core::args![known_nodes, key])
+                .bool()
+            {
                 MARK_KNOWN
             } else {
                 MARK_NONE
@@ -1152,7 +1155,14 @@ pub fn combat_planner_get_node_connections(e: &mut Engine, this: Ptr, node: Ptr,
                             };
                         let applies = match excluded {
                             Some(answer) => answer as u8 != 0,
-                            None => fn_009957c0(e, Ptr::new(step), Ptr::new(goal)) as u8 != 0,
+                            None => {
+                                e.call(
+                                    0x0099_57c0,
+                                    &engine_core::args![Ptr::<()>::new(step), Ptr::<()>::new(goal)],
+                                )
+                                .u32() as u8
+                                    != 0
+                            }
                         };
                         let mut value =
                             typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, goal));

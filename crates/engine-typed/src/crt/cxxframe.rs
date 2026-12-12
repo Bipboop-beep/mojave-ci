@@ -37,9 +37,6 @@ const IS_EXCEPTION_OBJECT_TO_BE_DESTROYED: u32 = 0x00ec_3fb3;
 const CALL_CATCH_BLOCK2: u32 = 0x00ec_402c;
 /// `_CallMemberFunction1` / `2` (`00ec3cd8`).
 const CALL_MEMBER_FUNCTION: u32 = 0x00ec_3cd8;
-/// `_UnwindNestedFrames` (`00ec3cdf`), `_JumpToContinuation` (`00ec3ca6`), `_CallSETranslator`
-/// (`00ec3d9c`) and `_GetRangeOfTrysToCheck` (`00ec3f12`).
-const UNWIND_NESTED_FRAMES: u32 = 0x00ec_3cdf;
 const JUMP_TO_CONTINUATION: u32 = 0x00ec_3ca6;
 const CALL_SE_TRANSLATOR: u32 = 0x00ec_3d9c;
 const GET_RANGE_OF_TRYS_TO_CHECK: u32 = 0x00ec_3f12;
@@ -559,7 +556,15 @@ pub fn catch_it(
         );
     }
     let frame = if marker != 0 { marker } else { node };
-    e.call(UNWIND_NESTED_FRAMES, &args![frame, record]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_3cdf,
+        crate::dispatch::methods::unwind_nested_frames(
+            e,
+            crate::word_as(frame),
+            crate::word_as(record)
+        )
+    );
     let low = signed(e.mem.u32(try_block));
     typed_call!(
         FAMILY,
@@ -844,7 +849,15 @@ pub fn find_handler(
                     let data = ptd(e);
                     e.mem.set_u32(data.wrapping_add(PTD_CUR_CONTEXT), context);
                     let frame = if marker != 0 { marker } else { node };
-                    e.call(UNWIND_NESTED_FRAMES, &args![frame, record]);
+                    typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00ec_3cdf,
+                        crate::dispatch::methods::unwind_nested_frames(
+                            e,
+                            crate::word_as(frame),
+                            crate::word_as(record)
+                        )
+                    );
                     typed_call!(
                         FAMILY,
                         0x00ec_e3ca,

@@ -212,7 +212,11 @@ pub fn bs_dismember_skin_instance_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     const OBJECT_BYTES: u32 = 0x40;
-    e.call(0x0068_8610, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0068_8610,
+        crate::magic::methods::bs_dismember_skin_instance_destructor(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Sized(OBJECT_BYTES))
 }
 
@@ -286,7 +290,11 @@ pub fn magic_model_hit_effect_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     const OBJECT_BYTES: u32 = 0x3c;
-    e.call(0x0081_c810, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0081_c810,
+        crate::magic::methods::magic_model_hit_effect_destructor(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Sized(OBJECT_BYTES))
 }
 

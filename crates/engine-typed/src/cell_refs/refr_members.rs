@@ -119,7 +119,6 @@ const FORM_TYPE_CREATURE: u8 = 0x2b;
 const CONTAINER_FLAGS: u32 = 0x98;
 const CONTAINER_RESPAWNS: u8 = 2;
 const ACTOR_BASE_DATA: u32 = 0x30;
-const ACTOR_BASE_FLAG_TEST: u32 = 0x0046_1580;
 const ACTOR_BASE_RESPAWNS: u32 = 8;
 /// The base form's slot 0xf8 (whether it is an actor base).
 const SLOT_BASE_TEST: u32 = 0xf8;
@@ -136,7 +135,6 @@ const RADIO_FLOAT_0: u32 = 0;
 const RADIO_WORD_4: u32 = 4;
 const RADIO_FLOAT_8: u32 = 8;
 const RADIO_WORD_C: u32 = 0xc;
-const LARGE_SECOND_TEST: u32 = 0x0044_4ed0;
 const LARGE_SIZE: u32 = 0x0103_00a8;
 /// `TESForm::iFormFlags` (Xbox PDB, +8) and its flag `0x8000000`.
 const FORM_FLAGS: u32 = 8;
@@ -564,8 +562,15 @@ pub fn base_respawns(e: &mut Engine, this: u32) -> bool {
 // Typed from 0056af00
 /// `thiscall(actor base data)`: its flag 8 (`00461580`).
 pub fn actor_base_respawns(e: &mut Engine, this: u32) -> bool {
-    e.call(ACTOR_BASE_FLAG_TEST, &args![this, ACTOR_BASE_RESPAWNS])
-        .bool()
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0046_1580,
+        crate::forms::methods::tesdatahandler_get_offset(
+            e,
+            crate::word_as(this),
+            crate::word_as(ACTOR_BASE_RESPAWNS)
+        )
+    )
 }
 
 // Typed from 0056af20
@@ -748,7 +753,16 @@ pub fn is_large_object(e: &mut Engine, this: u32) -> bool {
     ) {
         return true;
     }
-    if is_actor(e, this) || e.call(LARGE_SECOND_TEST, &args![this]).bool() {
+    if is_actor(e, this)
+        || (typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_4ed0,
+            crate::cell_refs::methods::modelloader_query_reference_process_slot(
+                e,
+                crate::word_as(this)
+            )
+        ) != 0)
+    {
         return false;
     }
     if base_form(e, this) == 0 {

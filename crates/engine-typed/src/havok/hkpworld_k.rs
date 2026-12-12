@@ -79,8 +79,6 @@ const REMOVE_PAIRS: u32 = 0x00cf_70f0;
 const ADD_PAIRS: u32 = 0x00cf_7080;
 const FIRE_WORLD_ENTITY_REMOVED: u32 = 0x00d0_05a0;
 const FIRE_ENTITY_REMOVED: u32 = 0x00cf_fab0;
-const REMOVE_ENTITY_BP: u32 = 0x00cb_4740;
-const ENTITY_RELEASE_BOUNDING_DATA: u32 = 0x00d0_1a80;
 const COLLIDABLE_RESET_AGENTS: u32 = 0x00d0_8210;
 const COLLIDABLE_AGENT_ENTRIES: u32 = 0x00d0_81e0;
 const REMOVE_DUPLICATE_PAIRS: u32 = 0x00cf_7130;
@@ -93,7 +91,6 @@ const REMOVE_ENTITY: u32 = 0x00c9_1620;
 const REMOVE_ISLAND_FROM_DIRTY_LIST: u32 = 0x00cb_3fd0;
 const FIRE_WORLD_DELETED: u32 = 0x00d0_0e80;
 const OPERATION_QUEUE_DESTRUCT: u32 = 0x00cf_75f0;
-const GET_ALLOCATED_SIZE: u32 = 0x00d0_6f80;
 const ADD_NORMAL_CHUNK: u32 = 0x00d0_6fb0;
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
 const PROFILE_INDEX: u32 = 0x0126_835c;
@@ -470,7 +467,15 @@ fn report_array(e: &mut Engine, collector: u32, array: u32, name: u32, element_s
     if (capacity as i32) >= 0 || e.mem.u8(collector.wrapping_add(0x10)) != 0 {
         let data = e.mem.u32(array);
         let bytes = (capacity & 0x3fff_ffff).wrapping_mul(element_size);
-        let allocated = e.call(GET_ALLOCATED_SIZE, &args![data, bytes]).u32();
+        let allocated = typed_call!(
+            crate::havok::FAMILY,
+            0x00d0_6f80,
+            crate::havok::methods::hk_statistics_collector_get_allocated_size(
+                e,
+                crate::word_as(data),
+                crate::word_as(bytes)
+            )
+        );
         let data = e.mem.u32(array);
         let used = e.mem.u32(array.wrapping_add(4)).wrapping_mul(element_size);
         e.vcall(collector, 0x14, &args![3u32, name, data, used, allocated]);
@@ -762,12 +767,24 @@ pub fn remove_entity_batch(e: &mut Engine, this: Ptr, entities: u32, count: i32)
         let entity = e.mem.u32(at);
         e.call(FIRE_ENTITY_REMOVED, &args![entity]);
         let entity = e.mem.u32(at);
-        e.call(REMOVE_ENTITY_BP, &args![this, entity]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_4740,
+            crate::havok::methods::hkp_world_operation_util_remove_entity_si(
+                e,
+                crate::word_as(this),
+                crate::word_as(entity)
+            )
+        );
         let entity = e.mem.u32(at);
         if e.mem.u32(entity.wrapping_add(ENTITY_BOUNDING_FLAG)) != 0 {
-            e.call(
-                ENTITY_RELEASE_BOUNDING_DATA,
-                &args![entity.wrapping_add(ENTITY_BOUNDING_DATA)],
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00d0_1a80,
+                crate::havok::methods::hkp_collidable_bounding_volume_data_deallocate(
+                    e,
+                    crate::word_as(entity.wrapping_add(ENTITY_BOUNDING_DATA))
+                )
             );
         }
         let entity = e.mem.u32(at);

@@ -32,7 +32,6 @@ const GET_LOCATION_CELL_OR_WORLD: u32 = 0x0084_6190;
 /// `TESWorldSpace::GetCellFromCellCoord(this, x, y)`.
 const WORLD_GET_CELL_FROM_CELL_COORD: u32 = 0x0058_75a0;
 
-const CELL_GET_DETACH_TIME: u32 = 0x0054_6af0;
 const CELL_SET_DETACH_TIME: u32 = 0x0054_6b10;
 /// Reference world space and parent cell.
 const REFERENCE_GET_WORLD_SPACE: u32 = 0x0057_5d70;
@@ -58,8 +57,6 @@ const DATA_HANDLER_PLACE_REFERENCE: u32 = 0x0046_98a0;
 const BOUND_OBJECT_NAME: u32 = 0x0044_0e30;
 /// `"UNKNOWN"`.
 const UNKNOWN_TEXT: u32 = 0x0101_5890;
-/// Sets a form's deleted flag.
-const FORM_SET_DELETED: u32 = 0x0046_a010;
 /// `TESObjectREFR::Update3DPosition`.
 const REFERENCE_UPDATE_3D_POSITION: u32 = 0x0056_2020;
 /// True skips placing the player.
@@ -710,7 +707,14 @@ pub fn bgs_save_load_initial_data_save_initial_data(
                     crate::game_update::frame::cell_grid_y(e, crate::word_as(form))
                 ))
                 .u32();
-                let detach_time = e.call(CELL_GET_DETACH_TIME, &args![form]).u32();
+                let detach_time = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_6af0,
+                    crate::cell_refs::methods::tes_object_cell_get_detach_time(
+                        e,
+                        crate::word_as(form)
+                    )
+                );
                 let size = if data_type == 1 {
                     #[allow(clippy::cast_possible_truncation)] // The coordinate's low byte.
                     e.mem.set_u8(record + 2, x as u8);
@@ -739,7 +743,14 @@ pub fn bgs_save_load_initial_data_save_initial_data(
                 );
             }),
             3 => e.with_stack(4, |e, record| {
-                let detach_time = e.call(CELL_GET_DETACH_TIME, &args![form]).u32();
+                let detach_time = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_6af0,
+                    crate::cell_refs::methods::tes_object_cell_get_detach_time(
+                        e,
+                        crate::word_as(form)
+                    )
+                );
                 e.mem.set_u32(record.addr(), detach_time);
                 typed_call!(
                     crate::save::FAMILY,
@@ -1188,7 +1199,7 @@ fn load_created_reference(
             SAVE_GAME_WARNING,
             &args![WARNING_NON_EXISTENT_CELL, reference_id, bound_id, name],
         );
-        e.call(FORM_SET_DELETED, &args![reference, 0u32]);
+        typed_call!(crate::forms::FAMILY, 0x0046_a010, crate::forms::methods::tesdatahandler_clear_offset(e, crate::word_as(reference), 0u8); words reference, 0u32);
         let game: u32 = e.global(SAVE_LOAD_GAME_POINTER);
         typed_call!(
             crate::save::FAMILY,
@@ -1575,7 +1586,7 @@ pub fn bgs_save_load_initial_data_create_reference(
         );
     }
     if reference != 0 {
-        e.call(FORM_SET_DELETED, &args![reference, 1u32]);
+        typed_call!(crate::forms::FAMILY, 0x0046_a010, crate::forms::methods::tesdatahandler_clear_offset(e, crate::word_as(reference), 1u8); words reference, 1u32);
     }
     Ptr::new(reference)
 }

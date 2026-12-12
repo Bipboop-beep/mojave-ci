@@ -20,11 +20,6 @@ use engine_core::{args, typed_call, Engine};
 const POOL: u32 = 0x011f_6238;
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
 const POOL_FREE: u32 = 0x00aa_4060;
-/// The base constructor the object constructor starts with (`00c87c30`).
-/// `bhkSerializable` methods: `Kill`, the clone lock and unlock.
-const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
-/// `bhkShape::CopyMembers` `(source, process)`.
-const SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
 /// The vector copy (`004b4db0`, `ECX` = destination, one stack word: the source).
 const COPY_VECTOR: u32 = 0x004b_4db0;
 /// `hkReferencedObject::removeReference` (`00c905b0`).
@@ -61,7 +56,11 @@ fn swap_vertices(e: &mut Engine, cinfo: u32) {
 // Typed from 00cca8d0
 pub fn destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_TRIANGLE_SHAPE);
-    e.call(SERIALIZABLE_KILL, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_76a0,
+        crate::havok::methods::bhk_serializable_kill(e, crate::word_as(this))
+    );
     let count = e.global::<u32>(COUNT_TRIANGLE_SHAPE);
     e.set_global(COUNT_TRIANGLE_SHAPE, count.wrapping_sub(1));
     typed_call!(
@@ -181,7 +180,16 @@ pub fn copy_members(e: &mut Engine, this: Ptr, source: u32, process: u32) {
             scale_vertices(e, Ptr::new(cinfo), scale)
         );
     }
-    e.call(SHAPE_COPY_MEMBERS, &args![this, source, process]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4df0,
+        crate::havok::methods::bhk_shape_copy_members(
+            e,
+            crate::word_as(this),
+            crate::word_as(source),
+            crate::word_as(process)
+        )
+    );
 }
 
 // Typed from 00ccab60

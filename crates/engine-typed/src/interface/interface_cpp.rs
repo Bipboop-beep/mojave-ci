@@ -1231,7 +1231,14 @@ pub fn fn_00703960(e: &mut Engine, this: u32, value: u8) {
 /// it is ready.
 pub fn fn_00703980(e: &mut Engine) {
     if let Some(manager) = ready_manager(e) {
-        e.call(0x0071_60b0, &args![manager]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0071_60b0,
+            crate::interface::methods::interface_manager_force_texture_release(
+                e,
+                crate::word_as(manager)
+            )
+        );
     }
 }
 

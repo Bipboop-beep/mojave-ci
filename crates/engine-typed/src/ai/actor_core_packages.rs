@@ -64,8 +64,6 @@ const WORLD_SPACE: u32 = 0x0057_5d70;
 const PATHING_LOCATION_NEW: u32 = 0x006d_ce10;
 const FIND_POINT_NEAR: u32 = 0x006d_4570;
 const REQUEST_SET_RADIUS: u32 = 0x0050_7610;
-const BLOCK_TEST_A: u32 = 0x0043_7bf0;
-const BLOCK_TEST_B: u32 = 0x0043_7bd0;
 const BODY_PART_CONDITION: u32 = 0x0064_6800;
 /// JIP LN NVSE's "AI Z fix" seam in `00881860`: the move direction's height set to 0.
 const Z_FLATTEN_SEAM: u32 = 0x0088_1a9c;
@@ -602,7 +600,15 @@ pub fn can_move(e: &mut Engine, this: Ptr) -> bool {
     if e.vcall(actor, 0x230, &[]).bool() {
         return false;
     }
-    if e.call(BLOCK_TEST_A, &args![actor]).bool() || e.call(BLOCK_TEST_B, &args![actor]).bool() {
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_7bf0,
+        crate::cell_refs::methods::extradataobjects_test_reference_kind_2(e, crate::word_as(actor))
+    ) || typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_7bd0,
+        crate::cell_refs::methods::extradataobjects_test_reference_kind(e, crate::word_as(actor))
+    ) {
         return false;
     }
     if e.vcall(actor, 0x214, &[]).u32() != 0 {
@@ -633,7 +639,11 @@ pub fn can_speak(e: &mut Engine, this: Ptr) -> bool {
     if e.vcall(actor, 0x230, &[]).bool() {
         return false;
     }
-    !e.call(BLOCK_TEST_B, &args![actor]).bool()
+    !typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_7bd0,
+        crate::cell_refs::methods::extradataobjects_test_reference_kind(e, crate::word_as(actor))
+    )
 }
 
 // Typed from 00884730

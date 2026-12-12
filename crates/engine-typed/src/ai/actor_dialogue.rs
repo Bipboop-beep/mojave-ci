@@ -56,15 +56,11 @@ const ADD_ROTATION: u32 = 0x0126_81cc;
 const DIALOGUE_PACKAGE_CONSTRUCTOR: u32 = 0x009e_dd80;
 const SET_PACKAGE_FLAG_A: u32 = 0x0082_6b40;
 const SET_PACKAGE_FLAG_B: u32 = 0x0082_6b90;
-const TARGET_RELEASE: u32 = 0x007b_3fa0;
 const LIMB_DISMEMBERED: u32 = 0x0057_3090;
 const CONVERSATION_CONSTRUCTOR: u32 = 0x0083_b850;
 const PACKAGE_LOCATION_COPY: u32 = 0x0067_f4d0;
-const PACKAGE_LOCATION_SET_RADIUS: u32 = 0x0067_f1f0;
-const PACKAGE_LOCATION_DESTRUCTOR: u32 = 0x0067_f110;
 const PICK_BEST_ANIMATION: u32 = 0x0049_5740;
 const PLAY_GROUP: u32 = 0x0049_4740;
-const ITEM_KIND: u32 = 0x0044_6390;
 const WEAPON_NODE_NAME: u32 = 0x008d_6970;
 const SET_COLLISION_OBJECT: u32 = 0x0062_bc90;
 const TO_EULER_ANGLES: u32 = 0x00a5_92c0;
@@ -127,7 +123,11 @@ fn set_target_and_release(e: &mut Engine, package: u32, target: u32) {
         forms::package::set_target(e, package, target)
     );
     if target != 0 {
-        e.call(TARGET_RELEASE, &args![target, 1u32]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x007b_3fa0,
+            crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(target), 1u32)
+        );
     }
 }
 
@@ -692,8 +692,16 @@ pub fn start_scripted_conversation(
         let result = scripted_package_run(
             e, actor, partner, package, second, option_a, option_b, option_c, option_d,
         );
-        e.call(PACKAGE_LOCATION_DESTRUCTOR, &args![second]);
-        e.call(PACKAGE_LOCATION_DESTRUCTOR, &args![first]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0067_f110,
+            crate::forms::methods::packagelocation_clear_i_rad(e, crate::word_as(second))
+        );
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0067_f110,
+            crate::forms::methods::packagelocation_clear_i_rad(e, crate::word_as(first))
+        );
         result
     })
 }
@@ -721,7 +729,15 @@ fn scripted_package_run(
     let sum = x87_add(x87_load32(added), f64::from(count as u32));
     let [b0, b1, b2, b3, ..] = fistp_chop64(sum).to_le_bytes();
     let radius = u32::from_le_bytes([b0, b1, b2, b3]);
-    e.call(PACKAGE_LOCATION_SET_RADIUS, &args![second, radius]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0067_f1f0,
+        crate::forms::methods::packagelocation_clear_i_rad_2(
+            e,
+            crate::word_as(second),
+            crate::word_as(radius)
+        )
+    );
     typed_call!(
         forms::FAMILY,
         0x0067_1e10,
@@ -1064,7 +1080,15 @@ pub fn scale_weapon_node(e: &mut Engine, this: Ptr) {
             0x0045_3700,
             crate::cell_refs::tes::fn_00453700(e, crate::word_as(animation))
         );
-        let kind = e.call(ITEM_KIND, &args![item_value]).u32();
+        let kind = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_6390,
+            crate::cell_refs::methods::modelloader_get_current_weapon(
+                e,
+                crate::word_as(item_value)
+            )
+        ))
+        .u32();
         let name = e.mem.u32(NODE_NAMES.wrapping_add(kind.wrapping_mul(4)));
         let name = e.call(WEAPON_NODE_NAME, &args![name, time, matrix]).u32();
         if name == 0 {

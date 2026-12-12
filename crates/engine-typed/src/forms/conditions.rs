@@ -22,10 +22,6 @@ use core::cmp::Ordering::{Equal, Greater, Less};
 use engine_core::Ptr;
 use engine_core::{args, typed_call, Engine};
 
-/// An item's deleting destructor (`007b3fa0`: flags), the list's first node's removal
-/// (`0063f7b0`) and the list's destructor (`0046ffb0`), each with `ECX` = the item or list.
-const ITEM_DELETING_DESTRUCTOR: u32 = 0x007b_3fa0;
-
 fn at(this: u32, offset: u32) -> u32 {
     this.wrapping_add(offset)
 }
@@ -60,7 +56,11 @@ pub fn clear(e: &mut Engine, this: u32) {
     while e.mem.u32(at(this, 4)) != 0 || e.mem.u32(this) != 0 {
         let item = e.mem.u32(this);
         if item != 0 {
-            e.call(ITEM_DELETING_DESTRUCTOR, &args![item, 1u32]);
+            typed_call!(
+                crate::interface::FAMILY,
+                0x007b_3fa0,
+                crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(item), 1u32)
+            );
         }
         typed_call!(
             crate::sky::FAMILY,

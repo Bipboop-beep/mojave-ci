@@ -116,16 +116,13 @@ const MOVER: u32 = 0x190;
 const SIT_SLEEP_STATE: u32 = 0x1ac;
 
 const ACTOR_SET_MOVE_MODE: u32 = 0x008b_39f0;
-const ACTOR_BLOCKED_TEST: u32 = 0x0043_7bd0;
 const TRIGGER_FOLLOWER_BARK: u32 = 0x008d_5cb0;
 const PLAYER_UPDATE_0X952290: u32 = 0x0095_2290;
-const CONTROLLER_FLAG_0X88B0C0: u32 = 0x0088_b0c0;
 const SET_VELOCITY_MODIFIER: u32 = 0x00c6_d4d0;
 const GET_RELEVANT_WATER_HEIGHT: u32 = 0x0057_b0a0;
 const CELL_GET_WATER_TYPE: u32 = 0x0054_7770;
 const SWIM_BREATH_TIME: u32 = 0x0064_8a10;
 const DAMAGE_RATE: u32 = 0x0064_8a50;
-const ANIMATION_ENTRY_TEST_0X4937E0: u32 = 0x0049_37e0;
 const ANIMATION_FIELD_0X70F490: u32 = 0x0070_f490;
 const WEAPON_TYPE_0X51F5F0: u32 = 0x0051_f5f0;
 const WEAPON_TEST_0X524B40: u32 = 0x0052_4b40;
@@ -141,7 +138,6 @@ const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
 const SOUND_HANDLE_SET_0X4F15A0: u32 = 0x004f_15a0;
 const SOUND_HANDLE_SET_OBJECT_TO_FOLLOW: u32 = 0x00ad_8f20;
 const SOUND_HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
-const SOUND_HANDLE_SET_POSITION_PTR: u32 = 0x0068_a7d0;
 const SOUND_HANDLE_SET_VOLUME: u32 = 0x00ad_89e0;
 const CLAMP_MIN_4DD150: u32 = 0x004d_d150;
 const RANDOM_ANGLE: u32 = 0x004a_4240;
@@ -595,7 +591,14 @@ fn update_face_and_life(e: &mut Engine, f: &Frame) {
     }
     e.vcall(process, 0x704, &args![actor]);
     if e.mem.u32(actor.wrapping_add(SIT_SLEEP_STATE)) == 9
-        || e.call(ACTOR_BLOCKED_TEST, &args![actor]).bool()
+        || typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_7bd0,
+            crate::cell_refs::methods::extradataobjects_test_reference_kind(
+                e,
+                crate::word_as(actor)
+            )
+        )
     {
         if face != 0 && !e.vcall(face, FACE_D4, &[]).bool() {
             e.vcall(face, FACE_D8, &args![1u32, 0u32]);
@@ -742,7 +745,11 @@ fn update_weapon_sound(e: &mut Engine, f: &Frame) {
                     crate::animation::anim_object::sequence_group(e, crate::word_as(entry))
                 )
                 .addr();
-                if e.call(ANIMATION_ENTRY_TEST_0X4937E0, &args![step]).bool() {
+                if typed_call!(
+                    crate::forms::FAMILY,
+                    0x0049_37e0,
+                    crate::forms::methods::tes_anim_group_is_attack_action(e, crate::word_as(step))
+                ) {
                     let entry = typed_call!(
                         crate::animation::FAMILY,
                         0x0049_1040,
@@ -936,7 +943,15 @@ fn start_weapon_attack_sound(e: &mut Engine, f: &Frame) {
     e.call(SOUND_HANDLE_SET_0X4F15A0, &args![f.sound, 1u32]);
     e.call(SOUND_HANDLE_SET_OBJECT_TO_FOLLOW, &args![f.sound, follow]);
     let position = e.vcall(actor, SLOT_POSITION, &[]).u32();
-    e.call(SOUND_HANDLE_SET_POSITION_PTR, &args![f.sound, position]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0068_a7d0,
+        crate::magic::methods::bstempeffectparticle_invoke_bs_sound_handle_set_position(
+            e,
+            crate::word_as(f.sound),
+            crate::word_as(position)
+        )
+    );
 }
 
 /// The movement mode part for an actor other than the player (the player's combat byte is cleared
@@ -1268,7 +1283,11 @@ fn creature_sound_step(e: &mut Engine, f: &Frame) -> bool {
     if sounds == 0 || e.vcall(actor, SLOT_3D, &[]).u32() == 0 {
         return creature;
     }
-    let awake = !e.call(ACTOR_BLOCKED_TEST, &args![actor]).bool() && !in_state(e, actor);
+    let awake = !typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_7bd0,
+        crate::cell_refs::methods::extradataobjects_test_reference_kind(e, crate::word_as(actor))
+    ) && !in_state(e, actor);
     e.with_stack(0x10, |e, handle| {
         let handle = handle.addr();
         sound_handle_init(e, handle);
@@ -1324,7 +1343,15 @@ fn creature_sound_step(e: &mut Engine, f: &Frame) -> bool {
             }
             if !e.call(SOUND_HANDLE_IS_PLAYING, &args![handle]).bool() {
                 let position = e.vcall(actor, SLOT_POSITION, &[]).u32();
-                e.call(SOUND_HANDLE_SET_POSITION_PTR, &args![handle, position]);
+                typed_call!(
+                    crate::magic::FAMILY,
+                    0x0068_a7d0,
+                    crate::magic::methods::bstempeffectparticle_invoke_bs_sound_handle_set_position(
+                        e,
+                        crate::word_as(handle),
+                        crate::word_as(position)
+                    )
+                );
                 e.call(SOUND_HANDLE_PLAY, &args![handle, 0u32]);
             }
         } else if e.call(SOUND_HANDLE_IS_PLAYING, &args![handle]).bool()
@@ -1574,7 +1601,11 @@ fn other_mode(e: &mut Engine, f: &Frame, wading: bool, just_entered: bool) {
         || mover_flags(e, actor) & 0x800 != 0
         || controller_state(e, controller) == 5
     {
-        if e.call(CONTROLLER_FLAG_0X88B0C0, &args![controller]).bool() {
+        if typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0088_b0c0,
+            crate::cell_refs::methods::tes_test_offset(e, crate::word_as(controller))
+        ) {
             mover_slot_8(e, f.this, 0x800);
             typed_call!(
                 crate::dispatch::FAMILY,

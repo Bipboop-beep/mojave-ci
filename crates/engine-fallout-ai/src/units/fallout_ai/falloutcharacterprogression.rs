@@ -231,7 +231,7 @@ pub fn character_progression_force_level(e: &mut Engine, this: Ptr, level: u32) 
         BASE_DATA_SET_LEVEL_0047DFE0,
         &args![base.wrapping_add(0x30), level & 0xffff],
     );
-    fn_008d5270(e, this);
+    e.call(0x008d_5270, &engine_core::args![this]);
     e.call(UPDATE_PLAYER_NAME, &[]);
     e.call(UPDATE_PLAYER_TITLE, &[]);
 }

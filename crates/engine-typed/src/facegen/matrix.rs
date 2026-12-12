@@ -239,11 +239,6 @@ pub fn matrix_drop(e: &mut Engine, this: u32) {
 const VECTOR_CONSTRUCT: u32 = 0x0044_9fd0;
 const VECTOR_RESIZE: u32 = 0x0060_b3f0;
 const VECTOR_RESIZE_WITH: u32 = 0x0060_b410;
-/// The float vector's capacity (`0060b860`), its construct at the end (`0060b8a0`: where, count,
-/// the value's address; answers the new end), its insert of a count (`0060b4d0`: where's two words,
-/// count, the value's address) and the iterator moved by an offset (`0060b820`, `thiscall` on the
-/// iterator: the result, the offset).
-const VECTOR_CAPACITY: u32 = 0x0060_b860;
 const VECTOR_CONSTRUCT_AT: u32 = 0x0060_b8a0;
 const VECTOR_INSERT_N: u32 = 0x0060_b4d0;
 const ITERATOR_MOVED: u32 = 0x0060_b820;
@@ -262,7 +257,6 @@ const ITERATORS_DIFFER: u32 = 0x0065_dfd0;
 const DEREFERENCE: u32 = 0x0064_dbd0;
 const DEREFERENCE_CONST: u32 = 0x0064_dda0;
 const ITERATORS_COMPATIBLE: u32 = 0x004b_0460;
-const ITERATOR_CONTAINER: u32 = 0x0060_b980;
 /// `00401460` (`cdecl`: destination, source, bytes), `memcpy` (`00ec44d0`) and `memcmp`
 /// (`00ec4835`).
 const MEMORY_COPY: u32 = 0x0040_1460;
@@ -303,7 +297,11 @@ pub fn float_at(e: &mut Engine, this: Ptr, index: u32) -> u32 {
 pub fn push_back(e: &mut Engine, this: Ptr, value: Ptr) {
     let base = this.addr();
     let size = typed_call!(super::FAMILY, 0x0066_2820, float_count(e, this)) as u32;
-    let capacity = e.call(VECTOR_CAPACITY, &args![this]).u32();
+    let capacity = typed_call!(
+        crate::forms::FAMILY,
+        0x0060_b860,
+        crate::forms::methods::tesnpc_get_first(e, crate::word_as(this))
+    );
     if size < capacity {
         let end = e.mem.u32(base.wrapping_add(LAST));
         let end = e
@@ -720,7 +718,11 @@ pub fn pre_increment(e: &mut Engine, this: Ptr) -> Ptr {
     {
         e.call(INVALID_PARAMETER, &args![]);
     }
-    let container = e.call(ITERATOR_CONTAINER, &args![this]).u32();
+    let container = typed_call!(
+        crate::forms::FAMILY,
+        0x0060_b980,
+        crate::forms::methods::tesnpc_get(e, crate::word_as(this))
+    );
     if e.mem.u32(this.addr().wrapping_add(4)) >= e.mem.u32(container.wrapping_add(LAST)) {
         e.call(INVALID_PARAMETER, &args![]);
     }

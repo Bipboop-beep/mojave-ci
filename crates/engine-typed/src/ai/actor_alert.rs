@@ -387,7 +387,11 @@ fn start_speech(e: &mut Engine, actor: u32, speaker: u32, handle: u32, notify: u
         actor_frame::word_at_18(e, Ptr::new(speaker))
     );
     let same = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, speaker));
-    let owner_form = e.call(0x0040_48e0, &args![same]).u32();
+    let owner_form = typed_call!(
+        crate::magic::FAMILY,
+        0x0040_48e0,
+        crate::magic::methods::effectitem_query_offset(e, crate::word_as(same))
+    );
     let speaker_id = form_id(e, speaker);
     let base = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, speaker));
     let name_field = typed_call!(
@@ -635,7 +639,11 @@ pub fn speech_update(e: &mut Engine, this: Ptr, delta: f32, speaker: Ptr, notify
 
     let ragdoll = e.mem.u32(actor.wrapping_add(RAGDOLL));
     if ragdoll != 0 {
-        e.call(0x00c7_48b0, &args![ragdoll]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c7_48b0,
+            crate::havok::methods::initialize_offset(e, crate::word_as(ragdoll))
+        );
     }
 
     if e.mem.u32(actor.wrapping_add(MOVER)) != 0
@@ -920,8 +928,11 @@ pub fn set_havok_weapon_mode(e: &mut Engine, this: Ptr, mode: u8) -> u32 {
         made
     };
     e.mem.free(link);
-    let needs_children = e.call(0x0043_7bd0, &args![actor]).bool()
-        || e.vcall(actor, 0x22c, &[0]).u8() != 0
+    let needs_children = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_7bd0,
+        crate::cell_refs::methods::extradataobjects_test_reference_kind(e, crate::word_as(actor))
+    ) || e.vcall(actor, 0x22c, &[0]).u8() != 0
         || e.vcall(actor, 0x2e8, &[]).u8() != 0
         || e.vcall(actor, 0x230, &[]).u8() != 0;
     if weapon_object != 0 && needs_children {

@@ -287,7 +287,9 @@ pub fn fn_005e05b0(e: &mut Engine, this: Ptr, index: u32) -> u32 {
 /// The second stack word is never read.
 pub fn fn_005e05d0(e: &mut Engine, this: Ptr, block_count: u32, _unused_1: u32) -> Ptr {
     e.call(BLOCK_OBJECT_INIT, &args![this]);
-    let block = fn_005e0aa0(e, block_count, 0);
+    let block = e
+        .call(0x005e_0aa0, &engine_core::args![block_count, 0u32])
+        .u32();
     e.call(UNLOADED_FORM_BUFFER_CONSTRUCTOR, &args![this, block]);
     this
 }

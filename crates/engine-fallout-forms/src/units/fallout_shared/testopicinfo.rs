@@ -1396,7 +1396,7 @@ pub fn fn_0061e600(
     if e.call(INFO_00619B20, &args![this]).bool() && e.call(INFO_00619B40, &args![this]).bool() {
         return 0;
     }
-    let kind = fn_0061e720(e, this);
+    let kind = e.call(0x0061_e720, &engine_core::args![this]).u32();
     let mut actor = 0u32;
     if !speaker.is_null() && e.vcall(speaker.addr(), 0x100, &[]).bool() {
         actor = speaker.addr();

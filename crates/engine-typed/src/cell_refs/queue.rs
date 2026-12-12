@@ -99,7 +99,6 @@ const TASK_PLAYER: u32 = 0x0044_1b20;
 const TASK_TREE: u32 = 0x0044_0e50;
 const TASK_CHARACTER: u32 = 0x0044_1440;
 const TASK_CREATURE: u32 = 0x0044_1920;
-const TASK_DEFAULT: u32 = 0x0043_fd40;
 const FORM_TYPE_TREE: u8 = 0x25;
 const FORM_TYPE_NPC: u8 = 0x2a;
 const FORM_TYPE_CREATURE: u8 = 0x2b;
@@ -282,8 +281,17 @@ fn build_task(e: &mut Engine, holder: u32, reference: u32, priority: u32) {
             });
         }),
         _ => build(e, holder, SIZE_SMALL, |e, block| {
-            e.call(TASK_DEFAULT, &args![block, reference, priority])
-                .u32()
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_fd40,
+                crate::cell_refs::methods::modelloader_construct(
+                    e,
+                    crate::word_as(block),
+                    crate::word_as(reference),
+                    crate::word_as(priority)
+                )
+            )
+            .addr()
         }),
     }
 }

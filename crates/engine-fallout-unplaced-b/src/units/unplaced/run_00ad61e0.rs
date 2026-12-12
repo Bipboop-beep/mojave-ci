@@ -188,7 +188,7 @@ pub fn fn_00ad66e0(
         let mut from = first;
         let mut to = dest;
         while from != last {
-            fn_00ad6990(e, to, empty);
+            e.call(0x00ad_6990, &engine_core::args![to, empty]);
             e.call(SWAP_STRINGS, &[to, from]);
             to = to.wrapping_add(STRING_SIZE);
             from = from.wrapping_add(STRING_SIZE);
@@ -256,7 +256,7 @@ pub fn fn_00ad68c0(
     let mut from = first;
     let mut to = dest;
     while from != last {
-        fn_00ad6990(e, to, from);
+        e.call(0x00ad_6990, &engine_core::args![to, from]);
         to = to.wrapping_add(STRING_SIZE);
         from = from.wrapping_add(STRING_SIZE);
     }

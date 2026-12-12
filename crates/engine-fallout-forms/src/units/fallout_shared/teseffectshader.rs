@@ -649,7 +649,10 @@ pub fn tes_effect_shader_setup_particle_shader(e: &mut Engine, this: Ptr, target
     let value = float_copy(e, base + 0x9c);
     e.call(TARGET_00584150, &args![target, value]);
     let value = float_copy(e, base + 0xa0);
-    fn_00507570(e, Ptr::new(target), value);
+    e.call(
+        0x0050_7570,
+        &engine_core::args![Ptr::<()>::new(target), value],
+    );
     let value = float_copy(e, base + 0xa4);
     e.call(TARGET_0051B8C0, &args![target, value]);
     let value = float_copy(e, base + 0xa8);
@@ -724,13 +727,19 @@ pub fn tes_effect_shader_setup_particle_shader(e: &mut Engine, this: Ptr, target
     let value = float_copy(e, base + 0xf4);
     e.call(TARGET_005076C0, &args![target, value]);
     let value = float_copy(e, base + 0xc4);
-    fn_005076e0(e, Ptr::new(target), value);
+    e.call(
+        0x0050_76e0,
+        &engine_core::args![Ptr::<()>::new(target), value],
+    );
     let value = float_copy(e, base + 0xc8);
     e.call(TARGET_00733FD0, &args![target, value]);
     let value = float_copy(e, base + 0xcc);
     e.call(TARGET_00507700, &args![target, value]);
     let value = float_copy(e, base + 0xd0);
-    fn_00507720(e, Ptr::new(target), value);
+    e.call(
+        0x0050_7720,
+        &engine_core::args![Ptr::<()>::new(target), value],
+    );
     let value = e.mem.u32(base + 0x78);
     e.call(TARGET_006D30E0, &args![target, value]);
     let value = e.mem.u32(base + 0x84);
@@ -950,7 +959,9 @@ pub fn fn_00507830(e: &mut Engine, this: Ptr, node: u32, first: u32, second: u32
     let value = e.call(0x0050_7b20, &engine_core::args![this]).f32();
     let whole = x87_fistp64_chop(X87Ext::from(f64::from(value))) as u32;
     e.mem.set_u32(data.wrapping_add(0x70), whole);
-    if fn_00507040(e, this, 0x10) {
+    if e.call(0x0050_7040, &engine_core::args![this, 0x10u32])
+        .bool()
+    {
         let minus_one = e.global::<f64>(DOUBLE_MINUS_ONE);
         for offset in [0x3cu32, 0x40, 0x44] {
             let at = data.wrapping_add(offset);
@@ -995,7 +1006,9 @@ pub fn tes_effect_shader_start_texture_shader(e: &mut Engine, this: Ptr, node: u
             return;
         }
         let mut apply = true;
-        if fn_00507040(e, this, 0x20) {
+        if e.call(0x0050_7040, &engine_core::args![this, 0x20u32])
+            .bool()
+        {
             let other = e.call(NODE_GET_PROPERTY, &args![node, 2u32]).u32();
             let holder = e.call(PROPERTY_00413F40, &args![other]).u32();
             if e.call(PROPERTY_NAME_0043B1B0, &args![holder]).u32() == 0 {

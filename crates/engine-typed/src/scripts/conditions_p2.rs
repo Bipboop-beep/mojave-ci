@@ -51,8 +51,6 @@ const VSLOT_IS_MOBILE_OBJECT: u32 = 0xfc;
 const FORM_TYPE_SPEAKER_SOURCE: u32 = 0x16;
 /// The form type `GetArmorRatingUpper` requires of the worn item's form.
 const FORM_TYPE_ARMOR: u32 = 0x18;
-/// The name of a form (cdecl, one form argument).
-const FORM_GET_FULL_NAME: u32 = 0x0048_2720;
 /// The name of a reference (`this` the reference).
 const REF_GET_NAME: u32 = 0x0055_d520;
 /// `TESObjectCELL::GetOwner`.
@@ -74,8 +72,6 @@ const INVENTORY_GET_WORN_ITEM: u32 = 0x004c_8c10;
 const ARMOR_GET_CLASS_FLAG: u32 = 0x0051_4410;
 
 const PLAYER_IS_ACTION_ACTIVE: u32 = 0x0096_3ce0;
-/// `[this + 0x58] & mask` of the process part.
-const PROCESS_PART_TEST_FLAGS: u32 = 0x0058_cba0;
 
 /// `-1.0`, `0.0` and `2.0` (`double`s in the exe's data).
 const DOUBLE_MINUS_ONE: u32 = 0x0101_a6b0;
@@ -99,7 +95,12 @@ pub(super) fn trace_choice(e: &mut Engine, result: Ptr, zero: u32, nonzero: u32)
 
 /// The name of a form through the cdecl name function.
 fn form_name(e: &mut Engine, form: Ptr) -> u32 {
-    e.call(FORM_GET_FULL_NAME, &args![form]).u32()
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_2720,
+        crate::forms::methods::tes_full_name_get_full_name(e, crate::word_as(form))
+    )
+    .addr()
 }
 
 pub(super) fn set_minus_one(e: &mut Engine, result: Ptr) {
@@ -1089,7 +1090,11 @@ pub fn fn_005a3c90(
             0x008a_5270,
             crate::ai::actor_alert::process_slot_770(e, crate::word_as(actor))
         );
-        let flagged = e.call(PROCESS_PART_TEST_FLAGS, &args![part, 4u32]).bool();
+        let flagged = typed_call!(
+            crate::forms::FAMILY,
+            0x0058_cba0,
+            crate::forms::methods::hit_me_get_offset(e, crate::word_as(part), 4u32)
+        );
         set_result(e, result, if flagged { 1.0 } else { 0.0 });
     }
     true
@@ -1417,7 +1422,11 @@ pub fn fn_005a4240(
             .vcall(actor.addr(), VSLOT_REF_COUNTED_OBJECT, &args![])
             .u32();
         if object != 0 {
-            let count = e.call(OBJECT_GET_COUNT, &args![object]).u32();
+            let count = typed_call!(
+                crate::ai::FAMILY,
+                0x0099_0890,
+                crate::ai::methods::bs_simple_array_get_offset(e, crate::word_as(object))
+            );
             set_result(e, result, count as f64);
         }
     }
@@ -1578,8 +1587,6 @@ const REACTION_FORM_GET_VALUE: u32 = 0x0048_c1b0;
 /// Virtual (vtable `+0x3f8`) on a reference: an object (or null) that `fn_005a4240` and
 /// `fn_005a42b0` count.
 const VSLOT_REF_COUNTED_OBJECT: u32 = 0x3f8;
-/// `combatgroupstrategy`: the count of the object in ECX.
-const OBJECT_GET_COUNT: u32 = 0x0099_0890;
 /// Virtual (vtable `+0x388`) on the actor's middle-high process: a byte.
 const VSLOT_PROCESS_BYTE_388: u32 = 0x388;
 /// The process-list singleton and its byte test of a reference.

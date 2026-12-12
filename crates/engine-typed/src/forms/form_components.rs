@@ -32,9 +32,6 @@ const TYPE_BASE_FORM_COMPONENT: u32 = 0x0118_3040;
 const TYPE_TES_FULL_NAME: u32 = 0x0118_3158;
 /// The name string, a `BSStringT<char>` at +4 of `TESFullName`.
 const NAME: u32 = 4;
-/// The name's text (`00408da0`, the empty string `01011584` for none), its length (`0048cee0`)
-/// and its set (`004037f0`: text, 0).
-const NAME_TEXT: u32 = 0x0040_8da0;
 const NAME_SET: u32 = 0x0040_37f0;
 const HEALTH_FORM_VTABLE: u32 = 0x0101_cb94;
 /// `TESHealthForm`'s health and its starting value (`TESHealthForm::InitializeDataComponent`, Xbox
@@ -126,7 +123,11 @@ pub fn copy_full_name(e: &mut Engine, this: u32, other: u32) {
     if source == 0 {
         return;
     }
-    let text = e.call(NAME_TEXT, &args![source]).u32();
+    let text = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0040_8da0,
+        crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(source))
+    );
     e.call(NAME_SET, &args![this.wrapping_add(NAME), text, 0u32]);
 }
 
@@ -164,7 +165,11 @@ pub fn full_name_differs(e: &mut Engine, this: u32, other: u32) -> bool {
     {
         return true;
     }
-    let text = e.call(NAME_TEXT, &args![other]).u32();
+    let text = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0040_8da0,
+        crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(other))
+    );
     typed_call!(
         magic::FAMILY,
         0x0040_8a80,

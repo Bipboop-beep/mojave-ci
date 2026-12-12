@@ -373,7 +373,7 @@ pub fn effect_item_load(
             e.call(0x005b_5e40, &args![0x0101_2078u32, name]);
         } else if e.call(0x0040_3c60, &args![setting]).bool() {
             let setting = e.get(this, EffectItem::pEffectSetting);
-            if fn_00403e80(e, setting) {
+            if e.call(0x0040_3e80, &engine_core::args![setting]).bool() {
                 let setting = e.get(this, EffectItem::pEffectSetting);
                 let index = e.call(0x0058_6150, &args![setting]).u32();
                 e.set(
@@ -476,7 +476,7 @@ pub fn fn_004046b0(e: &mut Engine, setting: Ptr, output: Ptr) -> Ptr {
     let name = e
         .call(0x0071_7e50, &args![setting.byte_add(0x38)])
         .ptr::<()>();
-    fn_004047f0(e, output, name)
+    e.call(0x0040_47f0, &engine_core::args![output, name]).ptr()
 }
 
 // Translated from 004046f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -525,7 +525,10 @@ pub fn bs_string_append(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
         e.call(0x0040_37f0, &args![this, source, 0u32]);
     } else {
         let length = e.call(0x0044_a670, &args![source]).u32();
-        let new_length = fn_004048e0(e, this).wrapping_add(length);
+        let new_length = e
+            .call(0x0040_48e0, &engine_core::args![this])
+            .u32()
+            .wrapping_add(length);
         let capacity = e.call(0x0040_39a0, &args![this]).u32();
         if new_length > capacity {
             let old_chars = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, this))
@@ -533,7 +536,7 @@ pub fn bs_string_append(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
                 .ptr::<()>();
             e.call(0x0040_37f0, &args![this, old_chars, new_length]);
         }
-        let old_length = fn_004048e0(e, this);
+        let old_length = e.call(0x0040_48e0, &engine_core::args![this]).u32();
         let destination = e.mem.u32(this.addr()).wrapping_add(old_length);
         e.call(
             0x0040_1460,
@@ -602,7 +605,7 @@ pub fn setting_t_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u3
 // Translation incomplete: 00404a00 - compiler SEH unwinding is not modeled.
 pub fn fn_00404a00(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0101_2114);
-    let collection = fn_00404a70(e);
+    let collection = e.call(0x0040_4a70, &[]).ptr();
     e.vcall(collection.addr(), 8, &args![this]);
     fn_00404950(e, this);
 }

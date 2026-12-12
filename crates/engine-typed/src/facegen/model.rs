@@ -70,8 +70,6 @@ const REF_OBJECT_DESTRUCT: u32 = 0x0049_6910;
 const TIMER_SCOPE_CONSTRUCT: u32 = 0x0040_4eb0;
 const TIMER_SCOPE_DESTROY: u32 = 0x0040_4ee0;
 const SOURCE_FILE: u32 = 0x0106_5b00;
-/// The byte setting that says whether face generation is on (`cdecl`).
-const FACE_GEN_ENABLED: u32 = 0x0043_faf0;
 
 /// The EGM and EGT data: `_eh_vector_constructor_iterator_` (block, size, count, constructor,
 /// destructor) and `_eh_vector_destructor_iterator_` (block, size, count, destructor); the file
@@ -133,7 +131,6 @@ const READ_TRI_FILE: u32 = 0x00ab_5ec0;
 const TRI_DATA_SIZE: u32 = 0xf0;
 /// A geometry's vertex count (a `u16`) and its data.
 const GEOMETRY_VERTEX_COUNT: u32 = 0x0045_6650;
-const GEOMETRY_DATA: u32 = 0x0054_95f0;
 /// The hair and head morph data's constructors (0xc and 0x18 bytes; one word: the tri data).
 const MORPH_DATA_HAIR_CONSTRUCT: u32 = 0x0066_21d0;
 const MORPH_DATA_HEAD_CONSTRUCT: u32 = 0x0066_0ba0;
@@ -511,7 +508,12 @@ pub fn load(
     kind: i32,
     keep_properties: u8,
 ) -> bool {
-    if e.call(FACE_GEN_ENABLED, &args![]).u8() == 0 {
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_faf0,
+        crate::cell_refs::methods::modelloader_query_setting_byte_pointer(e)
+    ) == 0
+    {
         return false;
     }
     let mesh = typed_call!(
@@ -1056,7 +1058,13 @@ pub fn create_new_mesh(e: &mut Engine, this: Ptr, mesh: u32) -> bool {
     pointer_assign(e, mesh, 0);
     let usable = mesh_data(e, this) != 0 && model_geometry(e, this) != 0 && {
         let model = model_geometry(e, this);
-        e.call(GEOMETRY_DATA, &args![model]).u32() != 0
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_95f0,
+            crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(model))
+        )
+        .addr()
+            != 0
     };
     if !usable {
         e.call(NI_POINTER_DESTRUCT, &args![skin_copy]);
@@ -1069,7 +1077,12 @@ pub fn create_new_mesh(e: &mut Engine, this: Ptr, mesh: u32) -> bool {
     pointer_assign(e, mesh, clone);
     e.call(NI_POINTER_FROM_RAW, &args![deep_data, 0u32]);
     let model = model_geometry(e, this);
-    let data = e.call(GEOMETRY_DATA, &args![model]).u32();
+    let data = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_95f0,
+        crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(model))
+    )
+    .addr();
     e.call(CREATE_DEEP_COPY, &args![data, deep_data]);
     let copied = pointer_get(e, deep_data);
     pointer_assign(e, data_copy, copied);

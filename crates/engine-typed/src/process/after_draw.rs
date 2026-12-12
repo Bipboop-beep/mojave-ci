@@ -319,7 +319,11 @@ fn actor_step(e: &mut Engine, actor: u32, delta: f32) {
     {
         e.with_stack(0x10, |e, buffer| {
             let source = e.call(0x0093_1ed0, &args![actor, buffer.addr()]).u32();
-            let value = e.call(0x004a_3a20, &args![source]).u32();
+            let value = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_3a20,
+                crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(source))
+            );
             let node = e.vcall(actor, SLOT_GET_NODE, &args![]).u32();
             let ragdoll = e.mem.u32(actor + 0xb0);
             e.call(0x00ca_2ad0, &args![ragdoll, node, value]);

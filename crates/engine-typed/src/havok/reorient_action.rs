@@ -31,8 +31,6 @@ fn sum3(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
 }
 
-/// `hkpUnaryAction::hkpUnaryAction` (`00d2b260`, `this`, then the entity and a word).
-const UNARY_ACTION_CONSTRUCT: u32 = 0x00d2_b260;
 /// The vtable of the action.
 const VTABLE: u32 = 0x010e_6834;
 /// Four `-0.5` (the `(w * w - 0.5)` term), four `0x7fffffff` (the absolute-value mask), the
@@ -88,7 +86,16 @@ pub fn reorient_action_construct(
     damping: f32,
 ) -> Ptr {
     let me = this.addr();
-    e.call(UNARY_ACTION_CONSTRUCT, &args![this, entity, 0u32]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d2_b260,
+        crate::havok::methods::hkp_unary_action_hkp_unary_action(
+            e,
+            crate::word_as(this),
+            crate::word_as(entity),
+            0u32
+        )
+    );
     e.mem.set_u32(me, VTABLE);
     copy_vec(e, axis_a.addr(), me.wrapping_add(0x20));
     e.mem.set_f32(me.wrapping_add(0x40), x87_quiet(strength));

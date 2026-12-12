@@ -330,7 +330,7 @@ fn draw_target_in(
         let accumulator = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x2cc));
         e.call(ACCUMULATOR_004A1040, &args![accumulator, 8u32]);
         e.call(SHADER_MANAGER_00B4F450, &args![8u32]);
-        fn_00801420(e, this, flag, word);
+        e.call(0x0080_1420, &engine_core::args![this, flag, word]);
         e.call(SHADER_MANAGER_00B4F450, &args![0u32]);
         let accumulator = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x2cc));
         e.call(ACCUMULATOR_004A1040, &args![accumulator, 0u32]);

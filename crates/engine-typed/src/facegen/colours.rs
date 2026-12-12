@@ -52,7 +52,6 @@ const VECTOR_END: u32 = 0x0065_f550;
 const VECTOR_BEGIN: u32 = 0x0044_a170;
 const MAKE_ITERATOR: u32 = 0x0065_ded0;
 const ITERATORS_DIFFER: u32 = 0x0065_dfd0;
-const ITERATOR_OWNER: u32 = 0x0060_b980;
 /// `_invalid_parameter_noinfo` (no words; it reports and comes back).
 const INVALID_PARAMETER: u32 = 0x00ec_7c56;
 /// `operator new` (cdecl: the size) and `operator delete` (cdecl: the block).
@@ -336,7 +335,11 @@ fn check_iterator(e: &mut Engine, this: Ptr) {
     ) {
         e.call(INVALID_PARAMETER, &[]);
     }
-    let owner = e.call(ITERATOR_OWNER, &args![this]).u32();
+    let owner = typed_call!(
+        crate::forms::FAMILY,
+        0x0060_b980,
+        crate::forms::methods::tesnpc_get(e, crate::word_as(this))
+    );
     let pointer = e.mem.u32(this.addr().wrapping_add(4));
     if pointer >= e.mem.u32(owner.wrapping_add(LAST)) {
         e.call(INVALID_PARAMETER, &[]);

@@ -30,7 +30,6 @@ const TRANSFORM_DEFAULT: u32 = 0x0047_6a80;
 const TRANSFORM_FROM_HAVOK: u32 = 0x0062_4ad0;
 const RIGID_BODY_GET_AABB_LOCAL: u32 = 0x00c8_d390;
 const MATRIX_TO_EULER_ANGLES: u32 = 0x00a5_92c0;
-const AABB_DEFAULT: u32 = 0x0043_7c10;
 const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x0040_1050;
 const POINT3_UNIT_CROSS: u32 = 0x0053_d1a0;
 const POINT3_CROSS: u32 = 0x004b_3800;
@@ -405,7 +404,11 @@ pub fn prepare_obstacle(e: &mut Engine, data: u32) -> bool {
         e.call(TRANSFORM_DEFAULT, &args![transform]);
         e.mem.set_f32(transform_scale, 1.0);
         e.call(TRANSFORM_FROM_HAVOK, &args![transform, transform_source]);
-        e.call(AABB_DEFAULT, &args![aabb]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_7c10,
+            crate::cell_refs::methods::extradataobjects_construct_2(e, crate::word_as(aabb))
+        );
         e.call(RIGID_BODY_GET_AABB_LOCAL, &args![rigid_body, aabb]);
         e.call(
             MATRIX_TO_EULER_ANGLES,

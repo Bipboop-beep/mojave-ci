@@ -71,7 +71,6 @@ const FORM_TYPE_NPC: u8 = 0x2a;
 const FORM_TYPE_CREATURE: u8 = 0x2b;
 const ACTOR_BASE_DATA: u32 = 0x30;
 const PERSIST_TEST_16: u32 = 0x004f_ede0;
-const PERSIST_TEST_1C: u32 = 0x0051_94d0;
 const PERSIST_TEST_1C_REFERENCE: u32 = 0x0056_8e50;
 const PERSIST_TEST_ACTOR: u32 = 0x0055_e200;
 /// `GetRefPersists`' tests: the data handler's two (`004516b0`, `004226e0`) and the file's
@@ -83,7 +82,6 @@ const FILE_TEST: u32 = 0x0047_1c20;
 /// `GetWorldSpace`, `0054ddd0`, after its persistent flag, `005516c0`, both this family's); the
 /// reference's slots 0x48 and 0xc8 (each with 1).
 const LIST_ADD: u32 = 0x0058_7ff0;
-const LIST_REMOVE: u32 = 0x0058_8030;
 const SLOT_SET_CHANGED: u32 = 0x48;
 const SLOT_C8: u32 = 0xc8;
 /// The map `00565670` removes a key from (`00405430`), a global object.
@@ -144,7 +142,6 @@ const BIPED_REMOVE_PARTS: u32 = 0x004a_ae70;
 const ANIMATION_LOAD: u32 = 0x0048_ffd0;
 const BASE_VALUE: u32 = 0x0056_8ad0;
 const ANIMATION_SET: u32 = 0xc4;
-const ANIMATION_SET_HAS_KF: u32 = 0x0047_fd90;
 const ANIMATION_SET_PACKAGE: u32 = 0x0071_7e50;
 const CREATURE_SET_3D: u32 = 0x005f_bdd0;
 const PATH_SIZE: u32 = 0x104;
@@ -164,7 +161,6 @@ const CHANGE_FLAG_OPEN: u32 = 0x80_0000;
 const SET_OPEN_STATE: u32 = 0x0047_aec0;
 const NAME_IDLE_A: u32 = 0x0119_77d8;
 const NAME_IDLE_B: u32 = 0x0119_7820;
-const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 const MANAGER_FIND_SEQUENCE: u32 = 0x0047_a520;
 const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
@@ -183,7 +179,6 @@ const INVENTORY_WORN: u32 = 0x004c_8c10;
 const WORN_SLOT: u32 = 5;
 const PLAYER_REFERENCE: u32 = 0x0047_b200;
 const ACTOR_NAME_TEXT: u32 = 0x0055_d520;
-const PLAYER_BIPED: u32 = 0x0095_0b00;
 const CONTROLLER_RECORD: u32 = 0x011f_36bc;
 
 /// `BuildKFFileList`'s model loader (a global) and its list builders, the idle manager (a global)
@@ -193,7 +188,6 @@ const BUILD_KF_FILE_LIST: u32 = 0x0044_7330;
 const COPY_FILENAME_LIST: u32 = 0x0044_7850;
 const IDLE_MANAGER: u32 = 0x011c_b6a0;
 const ROOT_FILENAME_LIST: u32 = 0x0060_0700;
-const WEAPON_INDEX: u32 = 0x0044_6390;
 const WEAPON_INDEX_TABLE: u32 = 0x0118_a838;
 const HOLSTER_PREFIX_TABLE: u32 = 0x0119_77a4;
 const BASE_MODEL: u32 = 0xdc;
@@ -333,8 +327,11 @@ pub fn must_ref_persist(e: &mut Engine, this: u32) -> bool {
         FORM_TYPE_04 | FORM_TYPE_23 => true,
         FORM_TYPE_16 => e.call(PERSIST_TEST_16, &args![base, 0u32]).bool(),
         FORM_TYPE_1C => {
-            e.call(PERSIST_TEST_1C, &args![base]).bool()
-                || e.call(PERSIST_TEST_1C_REFERENCE, &args![this]).u32() != 0
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0051_94d0,
+                crate::forms::methods::address_of_offset(e, crate::word_as(base))
+            ) || e.call(PERSIST_TEST_1C_REFERENCE, &args![this]).u32() != 0
         }
         FORM_TYPE_NPC | FORM_TYPE_CREATURE => e
             .call(
@@ -440,7 +437,15 @@ pub fn set_ref_persists(e: &mut Engine, this: u32, persists: u8) {
             0x0054_ddd0,
             super::cell_members::world_space(e, cell)
         );
-        e.call(LIST_REMOVE, &args![world, this]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0058_8030,
+            crate::cell_refs::methods::tes_world_space_remove_persistent_ref(
+                e,
+                crate::word_as(world),
+                crate::word_as(this)
+            )
+        );
         e.vcall(this, SLOT_C8, &args![1u32]);
     }
 }
@@ -725,11 +730,14 @@ fn character_animation(
     let value = e.call(BASE_VALUE, &args![this]).f64();
     let zero: f64 = e.global(ZERO_DOUBLE);
     if value > zero
-        && e.call(
-            ANIMATION_SET_HAS_KF,
-            &args![base.wrapping_add(ANIMATION_SET)],
+        && typed_call!(
+            crate::forms::FAMILY,
+            0x0047_fd90,
+            crate::forms::methods::tes_animation_has_kf_files(
+                e,
+                crate::word_as(base.wrapping_add(ANIMATION_SET))
+            )
         )
-        .bool()
     {
         let model = typed_call!(
             crate::refr_3d::FAMILY,
@@ -801,7 +809,16 @@ fn update_with_time(e: &mut Engine, node: u32, time: f32) {
 fn find_sequence(e: &mut Engine, manager: u32, name_global: u32) -> u32 {
     let name = e.global::<u32>(name_global);
     e.with_stack(WORD_SIZE, |e, fixed| {
-        let handle = e.call(FIXED_STRING_CONSTRUCT, &args![fixed, name]).u32();
+        let handle = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_8170,
+            crate::cell_refs::methods::fixed_string_construct(
+                e,
+                crate::word_as(fixed),
+                crate::word_as(name)
+            )
+        )
+        .addr();
         let sequence = e.call(MANAGER_FIND_SEQUENCE, &args![manager, handle]).u32();
         e.call(FIXED_STRING_DESTRUCT, &args![fixed]);
         sequence
@@ -1092,7 +1109,10 @@ fn actor_state(e: &mut Engine, this: u32, actor: u32, biped: u32, animation: u32
                 e.vcall(process, SLOT_PROCESS_458, &args![actor, 1u32]);
             }
             let player = e.global::<u32>(PLAYER_POINTER);
-            if this == player && biped == e.call(PLAYER_BIPED, &args![player, 1u32]).u32() {
+            if this == player
+                && biped
+                    == typed_call!(crate::ai::FAMILY, 0x0095_0b00, crate::ai::methods::player_character_get_biped(e, crate::word_as(player), 1u8); words player, 1u32)
+            {
                 let actor_process = process_of(e, actor);
                 let player = e.global::<u32>(PLAYER_POINTER);
                 let player_animation = typed_call!(
@@ -1171,7 +1191,12 @@ fn add_holster_and_death_files(e: &mut Engine, this: u32, path: u32, slash: u32,
     let index = if weapon == 0 {
         0
     } else {
-        e.call(WEAPON_INDEX, &args![weapon]).u32()
+        engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_6390,
+            crate::cell_refs::methods::modelloader_get_current_weapon(e, crate::word_as(weapon))
+        ))
+        .u32()
     };
     let slot = e.global::<u32>(WEAPON_INDEX_TABLE.wrapping_add(index.wrapping_mul(WORD_SIZE)));
     let prefix = e.global::<u32>(HOLSTER_PREFIX_TABLE.wrapping_add(slot.wrapping_mul(WORD_SIZE)));
@@ -1242,7 +1267,15 @@ pub fn build_kf_file_list(e: &mut Engine, this: u32, selector: u32) -> u32 {
                     if e.vcall(process, SLOT_PROCESS_WEAPON, &args![]).u32() != 0 {
                         let weapon = e.vcall(process, SLOT_PROCESS_WEAPON, &args![]).u32();
                         let flags = form_flags(e, weapon);
-                        let index = e.call(WEAPON_INDEX, &args![flags]).u32();
+                        let index = engine_core::abi::RetVal::into_ret(typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x0044_6390,
+                            crate::cell_refs::methods::modelloader_get_current_weapon(
+                                e,
+                                crate::word_as(flags)
+                            )
+                        ))
+                        .u32();
                         selector = e
                             .global(WEAPON_INDEX_TABLE.wrapping_add(index.wrapping_mul(WORD_SIZE)));
                     } else if (typed_call!(

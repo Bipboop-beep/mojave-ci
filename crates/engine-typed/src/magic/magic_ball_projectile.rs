@@ -31,7 +31,6 @@ const CHECK_SHOT_BEHIND_WALL: u32 = 0x0081_eba0;
 /// `0081e830` (`RET 4`, a 16-bit size).
 const MAGIC_PROJECTILE_SAVE_GAME: u32 = 0x0081_e8c0;
 const MAGIC_PROJECTILE_LOAD_GAME: u32 = 0x0081_e980;
-const MAGIC_PROJECTILE_INIT_LOAD_GAME: u32 = 0x0081_ea40;
 const MAGIC_PROJECTILE_SAVE_SIZE: u32 = 0x0081_e830;
 /// `0081e570` (`thiscall`, `RET 4`) and `00570f70` (`thiscall`, `RET 4`): the constructor's
 /// two alternatives for its eleventh word (zero or not).
@@ -77,9 +76,6 @@ const MATRIX_FROM_ANGLES: u32 = 0x00a5_9660;
 /// `BSUtilities::ProcessSelectiveUpdate` (`00c4b500`, `cdecl`, one word).
 const PROCESS_SELECTIVE_UPDATE: u32 = 0x00c4_b500;
 const CONTROLLER_MANAGERS: u32 = 0x011f_36ac;
-/// `00438170` (`thiscall`, `RET 4`) constructs a fixed string from text, `004381b0` destroys
-/// it; `0047a520` (`RET 4`) finds the manager's sequence by that name.
-const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 const FIND_SEQUENCE: u32 = 0x0047_a520;
 const ACTIVATE_SEQUENCE: u32 = 0x0047_aab0;
@@ -106,15 +102,12 @@ const LOWEST_FLOAT: u32 = 0x0101_5f5c;
 const MAGIC_LIGHT_DESTRUCTOR: u32 = 0x0081_c240;
 const MAGIC_LIGHT_CONSTRUCTOR: u32 = 0x0081_bf80;
 const MAGIC_LIGHT_UPDATE: u32 = 0x0081_c320;
-const MAGIC_LIGHT_FADE: u32 = 0x0081_c470;
 const MAGIC_LIGHT_TRANSFER: u32 = 0x0081_c4a0;
 const MAGIC_LIGHT_GET_FLOAT: u32 = 0x0062_1b00;
 const MAGIC_LIGHT_SET_FLOAT: u32 = 0x0062_1b20;
 const SPHERE_SHAPE_CONSTRUCTOR: u32 = 0x0056_e950;
 const ALLOCATE_CONTROLLER: u32 = 0x0055_3300;
 const FIND_FIRST_COLLISION_OBJECT: u32 = 0x004b_5260;
-const FILTER_LAYER: u32 = 0x004a_3a20;
-const DEFAULT_LAYER: u32 = 0x005d_be10;
 /// The controller's `0057b1d0` (`RET 4`, a `float`), `00621ad0` (its world),
 /// `bhkCharacterController::SetWorld` (`00c70c90`, `RET 4`), `SetNiObject` (`00c6d7a0`,
 /// `RET 4`), `SetPosition` (`005620e0`, `RET 4`), `0070c440` (`RET 4`, fills a word).
@@ -127,9 +120,6 @@ const WORLD_REMOVE_OBJECTS: u32 = 0x00c6_9ee0;
 const WORLD_UPDATE_POSITION: u32 = 0x00c6_9f50;
 /// `00626cb0` (`RET 4`): sets the collision filter word on the controller's object.
 const OBJECT_SET_FILTER: u32 = 0x0062_6cb0;
-/// `004a39f0` (`RET 4`) and `0059ce80` (`RET 4`): set the layer and the group of a filter
-/// word.
-const FILTER_SET_LAYER: u32 = 0x004a_39f0;
 /// The point helpers `00439ef0` (`RET 8`: a difference into an out point) and `00457990`
 /// (the length, `ST0`).
 const POINT_DIFFERENCE: u32 = 0x0043_9ef0;
@@ -214,7 +204,16 @@ pub(super) fn controller_manager(e: &mut Engine, node: u32) -> u32 {
 /// The manager's sequence named by the text (through a local fixed string).
 pub(super) fn find_sequence(e: &mut Engine, manager: u32, text: u32) -> u32 {
     e.with_stack(4, |e, name| {
-        let name_pointer = e.call(FIXED_STRING_CONSTRUCT, &args![name, text]).u32();
+        let name_pointer = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_8170,
+            crate::cell_refs::methods::fixed_string_construct(
+                e,
+                crate::word_as(name),
+                crate::word_as(text)
+            )
+        )
+        .addr();
         let sequence = e.call(FIND_SEQUENCE, &args![manager, name_pointer]).u32();
         e.call(FIXED_STRING_DESTRUCT, &args![name]);
         sequence
@@ -272,10 +271,18 @@ pub(super) fn node_layer(e: &mut Engine, node: u32) -> u32 {
                 crate::dispatch::scene::loaded_3d(e, crate::word_as(object), crate::word_as(out))
             )
             .addr();
-            e.call(FILTER_LAYER, &args![filter]).u32()
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_3a20,
+                crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(filter))
+            )
         })
     } else {
-        e.call(DEFAULT_LAYER, &[]).u32()
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_be10,
+            crate::scripts::methods::tesscriptfunctions_initialize_globals_counter(e)
+        )
     }
 }
 
@@ -287,7 +294,11 @@ pub(super) fn actor_layer(e: &mut Engine, actor: u32) -> u32 {
             0x0093_1ed0,
             crate::ai::movement::controller_word(e, crate::word_as(actor), crate::word_as(out))
         );
-        e.call(FILTER_LAYER, &args![info]).u32()
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3a20,
+            crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(info))
+        )
     })
 }
 
@@ -722,7 +733,11 @@ pub fn fn_0080feb0(e: &mut Engine, this: Ptr) {
     if changed {
         let layer = e.with_stack(4, |e, filter| {
             e.call(CONTROLLER_FILTER, &args![controller, filter]);
-            e.call(FILTER_LAYER, &args![filter]).u32()
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_3a20,
+                crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(filter))
+            )
         });
         e.vcall(world, 0xd0, &args![node, 1u32, 0u32, layer, 0u32]);
     } else {
@@ -1273,9 +1288,16 @@ pub fn fn_00810aa0(
                 )
             );
             let child = e.with_stack(4, |e, name| {
-                let name_pointer = e
-                    .call(FIXED_STRING_CONSTRUCT, &args![name, TEXT_AREA_EFFECT])
-                    .u32();
+                let name_pointer = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_8170,
+                    crate::cell_refs::methods::fixed_string_construct(
+                        e,
+                        crate::word_as(name),
+                        crate::word_as(TEXT_AREA_EFFECT)
+                    )
+                )
+                .addr();
                 let child = e.vcall(node, 0x9c, &args![name_pointer]).u32();
                 e.call(FIXED_STRING_DESTRUCT, &args![name]);
                 child
@@ -1387,7 +1409,7 @@ pub fn fn_00810aa0(
                     crate::forms::fields::read_f32_at_30(e, crate::word_as(sequence))
                 ));
                 let fade = x87_store32(x87_mul(length, e.mem.f64(THREE_QUARTERS)));
-                e.call(MAGIC_LIGHT_FADE, &args![light, 0u32, fade]);
+                typed_call!(crate::magic::FAMILY, 0x0081_c470, crate::magic::methods::magic_light_fade(e, crate::word_as(light), 0u8, crate::word_as(fade)); words light, 0u32, fade);
             }
         }
     }
@@ -1668,9 +1690,15 @@ pub fn fn_008111e0(e: &mut Engine, this: Ptr, buffer: u32, version: u32) {
 // Typed from 008112c0
 pub fn magic_ball_projectile_init_load_game(e: &mut Engine, this: Ptr, buffer: u32, version: u32) {
     let base = this.addr();
-    e.call(
-        MAGIC_PROJECTILE_INIT_LOAD_GAME,
-        &args![this, buffer, version],
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0081_ea40,
+        crate::magic::methods::magic_projectile_init_load_game(
+            e,
+            crate::word_as(this),
+            crate::word_as(buffer),
+            crate::word_as(version)
+        )
     );
     typed_call!(FAMILY, 0x0080_fcf0, magic_ball_projectile_init_3d(e, this));
     let cell = typed_call!(
@@ -1772,7 +1800,7 @@ pub fn magic_ball_projectile_init_load_game(e: &mut Engine, this: Ptr, buffer: u
         ));
         let fade = x87_store32(x87_mul(length, e.mem.f64(THREE_QUARTERS)));
         let light = e.mem.u32(base.wrapping_add(0xc0));
-        e.call(MAGIC_LIGHT_FADE, &args![light, 0u32, fade]);
+        typed_call!(crate::magic::FAMILY, 0x0081_c470, crate::magic::methods::magic_light_fade(e, crate::word_as(light), 0u8, crate::word_as(fade)); words light, 0u32, fade);
         let value = x87_quiet_bits(e.mem.u32(saved.addr()));
         let light = e.mem.u32(base.wrapping_add(0xc0));
         e.call(MAGIC_LIGHT_SET_FLOAT, &args![light, value]);
@@ -1826,7 +1854,15 @@ pub fn magic_ball_projectile_finish_init_load_game(
         };
         e.with_stack(4, |e, filter| {
             e.call(CONTROLLER_FILTER, &args![controller, filter]);
-            e.call(FILTER_SET_LAYER, &args![filter, 7u32]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_39f0,
+                crate::cell_refs::methods::bgsdecalmanager_set_mask(
+                    e,
+                    crate::word_as(filter),
+                    7u32
+                )
+            );
             typed_call!(
                 crate::scripts::FAMILY,
                 0x0059_ce80,

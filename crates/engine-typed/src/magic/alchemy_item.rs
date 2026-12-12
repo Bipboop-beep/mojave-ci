@@ -89,11 +89,8 @@ const TAG_DATA: u32 = 0x4154_4144;
 /// `TESScriptableForm::Save`, `BGSDestructibleObjectForm::Save`, `BGSPickupPutdownSounds::Save`,
 /// `BGSEquipType::Save`.
 const MODEL_SAVE: u32 = 0x0048_a520;
-const TEXTURE_SAVE: u32 = 0x0048_e370;
-const MESSAGE_ICON_SAVE: u32 = 0x0047_a240;
 const SCRIPT_SAVE: u32 = 0x0048_cca0;
 const DESTRUCTIBLE_SAVE: u32 = 0x0047_7f20;
-const SOUNDS_SAVE: u32 = 0x0047_b560;
 /// The `MagicItem` slot of the chunk tag (`GetChunkID`) and of the data block (`GetData`).
 const SLOT_CHUNK_ID: u32 = 0x24;
 const SLOT_DATA: u32 = 0x28;
@@ -104,7 +101,6 @@ const SLOT_EDITOR_ID: u32 = 0x130;
 const SCRIPT_INIT: u32 = 0x0048_cd90;
 const DESTRUCTIBLE_INIT: u32 = 0x0047_8be0;
 const MODEL_INIT: u32 = 0x0048_aa80;
-const MAGIC_ITEM_OBJECT_INIT: u32 = 0x0040_c9d0;
 const SOUNDS_INIT: u32 = 0x0047_b6a0;
 /// `__RTDynamicCast` (cdecl: object, offset, from, to, is a reference) and the type descriptors it
 /// is given: `TESForm`, `SpellItem`, `TESSound`, `MagicItem`, `AlchemyItem`.
@@ -237,14 +233,34 @@ pub fn save_components(e: &mut Engine, this: u32) {
         MODEL_SAVE,
         &args![this.wrapping_add(MODEL), TAG_MODL, TAG_MODT, TAG_MODS],
     );
-    e.call(TEXTURE_SAVE, &args![this.wrapping_add(ICON), TAG_ICON]);
-    e.call(
-        MESSAGE_ICON_SAVE,
-        &args![this.wrapping_add(MESSAGE_ICON), TAG_MICO],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_e370,
+        crate::forms::methods::tes_texture_save(
+            e,
+            crate::word_as(this.wrapping_add(ICON)),
+            crate::word_as(TAG_ICON)
+        )
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_a240,
+        crate::forms::methods::bgs_message_icon_save(
+            e,
+            crate::word_as(this.wrapping_add(MESSAGE_ICON)),
+            crate::word_as(TAG_MICO)
+        )
     );
     e.call(SCRIPT_SAVE, &args![this.wrapping_add(SCRIPT)]);
     e.call(DESTRUCTIBLE_SAVE, &args![this.wrapping_add(DESTRUCTIBLE)]);
-    e.call(SOUNDS_SAVE, &args![this.wrapping_add(SOUNDS)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_b560,
+        crate::forms::methods::bgs_pickup_putdown_sounds_save(
+            e,
+            crate::word_as(this.wrapping_add(SOUNDS))
+        )
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0047_9350,
@@ -383,7 +399,11 @@ pub fn init_item(e: &mut Engine, this: Ptr<AlchemyItem>) {
     e.call(SCRIPT_INIT, &args![at(SCRIPT), this]);
     e.call(DESTRUCTIBLE_INIT, &args![at(DESTRUCTIBLE), this]);
     e.call(MODEL_INIT, &args![at(MODEL), this]);
-    e.call(MAGIC_ITEM_OBJECT_INIT, &args![this]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_c9d0,
+        crate::magic::methods::magic_item_object_init_item(e, crate::word_as(this))
+    );
     e.call(SOUNDS_INIT, &args![at(SOUNDS), this]);
     let item = addiction(e, this);
     if item != 0 {

@@ -696,7 +696,9 @@ pub fn trait_menu_do_click(e: &mut Engine, this: Ptr, id: u32, tile: u32) {
             );
             trait_menu_update_point_counter(e, this);
         }
-        6 => trait_menu_close(e),
+        6 => {
+            e.call(0x007e_6e10, &[]);
+        }
         0xa => {
             if e.call(LIST_BOX_IS_SELECTED, &args![base + PERKS_LIST, tile])
                 .bool()

@@ -107,7 +107,6 @@ const ITEM_ACTOR_VALUE: u32 = 0x0040_3ea0;
 /// Lists (thiscall): the removal of an item (its address), and the address `+4`.
 const LIST_REMOVE: u32 = 0x0090_5330;
 const ADDRESS_PLUS_4: u32 = 0x0071_7e50;
-const MAGIC_ITEM_NAME: u32 = 0x0040_8da0;
 /// The RTTI type descriptors beside the family's.
 const TYPE_REFERENCE: u32 = 0x0118_41cc;
 const TYPE_ACTOR: u32 = 0x0118_46d4;
@@ -447,7 +446,11 @@ pub(super) fn dispel_spell(
 }
 
 pub(super) fn spell_name(e: &mut Engine, spell: u32) -> u32 {
-    e.call(MAGIC_ITEM_NAME, &args![spell]).u32()
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0040_8da0,
+        crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(spell))
+    )
 }
 
 /// The text of `setting` with the name of `spell`, in `buffer`.

@@ -1267,7 +1267,8 @@ pub fn bgs_terminal_activate(
             return true;
         }
     }
-    if activator == e.mem.u32(PLAYER) && bgs_terminal_is_terminal_ref_in_use(e, reference) {
+    if activator == e.mem.u32(PLAYER) && e.call(0x0050_12c0, &engine_core::args![reference]).bool()
+    {
         let word = e.call(WORD_AT_4, &args![OBJECT_011D4810]).u32();
         let value = x87_quiet_bits(e.mem.u32(MESSAGE_VALUE_010162C0));
         e.call(

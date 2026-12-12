@@ -47,7 +47,6 @@ const TEXT_NO_LIGHT: u32 = 0x0107_a328;
 /// `255.0` (`float`, `01023cd8`).
 const COLOR_SCALE: u32 = 0x0102_3cd8;
 const LIGHT_SET_RADIUS: u32 = 0x0050_dd50;
-const LIGHT_SET_FLOAT: u32 = 0x0050_dd20;
 const LIGHT_SET_TRANSLATE: u32 = 0x004b_c1f0;
 /// The player (`011dea3c`) and the player's node getter `00950bb0` (`thiscall`, `RET 4`).
 const PLAYER: u32 = 0x011d_ea3c;
@@ -384,7 +383,15 @@ pub fn light_effect_attach_light(e: &mut Engine, this: Ptr) {
         crate::pathing::pathfind_accessors::max_distance(e, crate::word_as(light_form))
     )));
     let current = light(e, this);
-    e.call(LIGHT_SET_FLOAT, &args![current, value]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0050_dd20,
+        crate::forms::methods::update_after_change(
+            e,
+            crate::word_as(current),
+            crate::word_as(value)
+        )
+    );
     let node = typed_call!(
         crate::multibound::FAMILY,
         0x0045_0b80,

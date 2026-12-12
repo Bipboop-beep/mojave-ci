@@ -67,8 +67,6 @@ const THREE: u32 = 0x0101_7718;
 const HALF: u32 = 0x0101_6248;
 /// A global `NiPoint3` the code passes to clear a velocity.
 const UNSET_POINT: u32 = 0x011f_426c;
-/// `hkpCharacterProxy::getLinearVelocity` (Xbox PDB): `this + 0x10`.
-const GET_LINEAR_VELOCITY: u32 = 0x00ca_c950;
 /// `bhkCharacterProxy::SetLinearVelocity` (Xbox PDB).
 const PROXY_SET_LINEAR_VELOCITY: u32 = 0x0092_6980;
 
@@ -249,7 +247,12 @@ pub fn bhk_character_listener_character_interaction_callback(
     other: u32,
     contact: u32,
 ) {
-    let at = e.call(GET_LINEAR_VELOCITY, &args![proxy]).u32();
+    let at = typed_call!(
+        crate::havok::FAMILY,
+        0x00ca_c950,
+        crate::havok::methods::hkp_character_proxy_get_linear_velocity(e, crate::word_as(proxy))
+    )
+    .addr();
     let mut velocity = lanes(e, at);
     let reference = lanes(e, REFERENCE_VELOCITY);
     let mask = lanes(e, ABS_MASK);
@@ -277,7 +280,12 @@ pub fn bhk_character_listener_character_interaction_callback(
     // `CMPEQSS` / `ANDNPS`: 0 when the sum is 0.
     let scale = if sum == zero { 0.0 } else { refined };
     let push = [0, 1, 2, 3].map(|lane| (scale * normal[lane]) * velocity[lane]);
-    let other_at = e.call(GET_LINEAR_VELOCITY, &args![other]).u32();
+    let other_at = typed_call!(
+        crate::havok::FAMILY,
+        0x00ca_c950,
+        crate::havok::methods::hkp_character_proxy_get_linear_velocity(e, crate::word_as(other))
+    )
+    .addr();
     let current = lanes(e, other_at);
     e.with_stack(0x10, |e, local| {
         let result = [0, 1, 2, 3].map(|lane| current[lane] + push[lane]);

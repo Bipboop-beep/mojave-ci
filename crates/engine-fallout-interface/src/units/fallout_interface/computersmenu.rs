@@ -821,14 +821,14 @@ pub fn computers_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
         if item == 0 {
             computers_menu_display_previous_terminal(e, Ptr::new(this));
         } else if word(e, item, 0x70) != 0 {
-            fn_007583b0(e, Ptr::new(item), 1);
+            e.call(0x0075_83b0, &engine_core::args![Ptr::<()>::new(item), 1u8]);
             let reference = word(e, this, 0xac);
             e.call(RUN_RESULT_SCRIPT, &args![item, reference]);
             let sub_menu = word(e, item, 0x70);
             set_word(e, this, 0xa8, sub_menu);
             fn_007586e0(e, Ptr::new(this), 1);
         } else {
-            fn_007583b0(e, Ptr::new(item), 1);
+            e.call(0x0075_83b0, &engine_core::args![Ptr::<()>::new(item), 1u8]);
             let reference = word(e, this, 0xac);
             e.call(RUN_RESULT_SCRIPT, &args![item, reference]);
             if first_word(e, item.wrapping_add(8)) != 0 {
@@ -1135,7 +1135,7 @@ pub fn fn_007586e0(e: &mut Engine, this: Ptr, push: u8) {
             }
             let slot = node_item(e, node);
             let item = e.mem.u32(slot);
-            fn_007583b0(e, Ptr::new(item), 0);
+            e.call(0x0075_83b0, &engine_core::args![Ptr::<()>::new(item), 0u8]);
             node = word_at_four(e, node);
         }
         if word_at_four(e, this.wrapping_add(0x98)) != 0 {
@@ -1474,7 +1474,7 @@ pub fn computers_menu_redisplay(e: &mut Engine, tile: u32, item: u32) {
                 .bool()
             {
                 state = 2;
-                fn_007583b0(e, Ptr::new(item), 0);
+                e.call(0x0075_83b0, &engine_core::args![Ptr::<()>::new(item), 0u8]);
             }
             let text = first_word(e, item);
             e.call(STRING_ASSIGN, &args![line, text]);
@@ -1581,7 +1581,7 @@ pub fn fn_00759850(e: &mut Engine, this: Ptr) {
     while !e.call(TEXT_LIST_IS_EMPTY, &args![this]).bool() {
         let item = e.call(TEXT_LIST_REMOVE_HEAD, &args![this]).u32();
         if item != 0 {
-            fn_007598a0(e, Ptr::new(item), 1);
+            e.call(0x0075_98a0, &engine_core::args![Ptr::<()>::new(item), 1u32]);
         }
     }
 }
@@ -1657,7 +1657,10 @@ pub fn computers_menu_animating_text_manager_update(e: &mut Engine, this: Ptr) {
             }
         }
         if removed != 0 {
-            fn_007598a0(e, Ptr::new(removed), 1);
+            e.call(
+                0x0075_98a0,
+                &engine_core::args![Ptr::<()>::new(removed), 1u32],
+            );
         }
     }
     if reached_item {

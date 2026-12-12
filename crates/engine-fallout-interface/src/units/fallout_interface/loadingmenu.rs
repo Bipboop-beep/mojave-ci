@@ -1479,7 +1479,7 @@ fn playing_sequence(e: &mut Engine) -> bool {
 /// it plays the next slide sequence.
 fn swap_load_screen(e: &mut Engine, this: Ptr<LoadingMenu>) {
     let model_tile = tile(e, this, SLOT_MODEL);
-    if fn_0078a1f0(e, model_tile) {
+    if e.call(0x0078_a1f0, &engine_core::args![model_tile]).bool() {
         if e.mem.u8(INITIAL_LOAD) == 0 {
             let value_owner = e.mem.u32(VALUE_OWNER);
             let value = e.call(VALUE_GETTER, &args![value_owner]).f32() as f64;
@@ -1789,7 +1789,7 @@ pub fn loading_menu_make_load_screen_list(e: &mut Engine, this: Ptr<LoadingMenu>
     }
     if cleared {
         let model_tile = tile(e, this, SLOT_MODEL);
-        if !fn_0078a1f0(e, model_tile) {
+        if !e.call(0x0078_a1f0, &engine_core::args![model_tile]).bool() {
             fn_0078a3e0(e, this, 0);
             fn_0078abd0(e, this);
         }
@@ -1894,7 +1894,10 @@ pub fn fn_0078a9f0(e: &mut Engine, this: Ptr<LoadingMenu>) {
 /// otherwise.
 pub fn fn_0078aa90(e: &mut Engine, this: Ptr<LoadingMenu>) -> bool {
     let model_tile = tile(e, this, SLOT_MODEL);
-    if e.mem.u8(INITIAL_LOAD) != 0 && !flag(e, this, 0) && !fn_0078a1f0(e, model_tile) {
+    if e.mem.u8(INITIAL_LOAD) != 0
+        && !flag(e, this, 0)
+        && !e.call(0x0078_a1f0, &engine_core::args![model_tile]).bool()
+    {
         loop {
             let next = e.get(this, LoadingMenu::pNextLoadScreen).addr();
             if next_node(e, next) == 0 {
@@ -1970,7 +1973,7 @@ pub fn loading_menu_build_candidate_list(e: &mut Engine, this: Ptr<LoadingMenu>,
         }
         let location = e.get(this, LoadingMenu::pLocation).addr();
         let suits = if flag(e, this, 5) {
-            fn_0078ada0(e, screen)
+            e.call(0x0078_ada0, &engine_core::args![screen]).bool()
         } else if location != 0 {
             e.call(LOAD_SCREEN_FOR_LOCATION, &args![screen, location])
                 .bool()
@@ -2457,7 +2460,7 @@ pub fn fn_0078bb60(e: &mut Engine, this: Ptr<LoadingMenu>, item: u32) {
         return;
     }
     if e.call(LOAD_SCREEN_TYPE_FOLDED, &args![item]).u32() != 0 {
-        let data = fn_0078bc60(e, item);
+        let data = e.call(0x0078_bc60, &engine_core::args![item]).u32();
         loading_menu_calc_load_screen_type_text_window_faces(e, this, data);
         match e.call(LOAD_SCREEN_TYPE, &args![item]).u32() {
             1 => fn_0078c210(e, this, data),
@@ -2789,10 +2792,10 @@ pub fn fn_0078cc50(e: &mut Engine, this: Ptr<LoadingMenu>) {
     }
     if e.get(this, LoadingMenu::uiFadeInComplete) == 0 {
         let owner = e.mem.u32(OVERLAY_OWNER);
-        let texture = fn_0078cdf0(e, owner);
+        let texture = e.call(0x0078_cdf0, &engine_core::args![owner]).u32();
         if texture != 0 || e.mem.u8(INITIAL_LOAD) != 0 {
             let owner = e.mem.u32(OVERLAY_OWNER);
-            let texture = fn_0078cdf0(e, owner);
+            let texture = e.call(0x0078_cdf0, &engine_core::args![owner]).u32();
             let image = tile(e, this, SLOT_FADE_IMAGE);
             e.call(IMAGE_SET_SOURCE_TEXTURE, &args![image, texture]);
             let ticks = now(e);
@@ -2930,7 +2933,7 @@ pub fn loading_menu_suspend_background_thread(e: &mut Engine) {
 pub fn loading_menu_resume_background_thread(e: &mut Engine) {
     if e.mem.u32(MENU_INSTANCE) != 0 && loading_thread(e) != 0 {
         let thread = Ptr::<LoadingMenuThread>::new(loading_thread(e));
-        fn_0078d570(e, thread);
+        e.call(0x0078_d570, &engine_core::args![thread]);
     }
 }
 
@@ -2941,7 +2944,7 @@ pub fn fn_0078d050(e: &mut Engine) {
         let thread = Ptr::<LoadingMenuThread>::new(loading_thread(e));
         e.set(thread, LoadingMenuThread::bExit, 1u8);
         let thread = Ptr::<LoadingMenuThread>::new(loading_thread(e));
-        fn_0078d570(e, thread);
+        e.call(0x0078_d570, &engine_core::args![thread]);
     }
 }
 
@@ -3011,7 +3014,11 @@ pub fn fn_0078d1d0(e: &mut Engine, section: Ptr) -> i32 {
 // Translated from 0078d1f0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `0078d200` on the redraw lock `011f4480`.
 pub fn fn_0078d1f0(e: &mut Engine) -> bool {
-    fn_0078d200(e, Ptr::new(REDRAW_LOCK))
+    e.call(
+        0x0078_d200,
+        &engine_core::args![Ptr::<()>::new(REDRAW_LOCK)],
+    )
+    .bool()
 }
 
 // Translated from 0078d200 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3169,7 +3176,7 @@ pub fn loading_menu_thread_thread_proc(e: &mut Engine, this: Ptr<LoadingMenuThre
             if e.mem.u8(text) as i8 == 0 {
                 let menu = e.mem.u32(MENU_INSTANCE);
                 let model_tile = e.mem.u32(menu + SLOT_MODEL);
-                if fn_0078a1f0(e, model_tile) {
+                if e.call(0x0078_a1f0, &engine_core::args![model_tile]).bool() {
                     suspend = false;
                 }
             }

@@ -178,7 +178,15 @@ pub fn make_camera_phantoms(e: &mut Engine, this: Ptr, radius: f32, filter: u32)
             0x008c_71b0,
             crate::dispatch::refs::store_word(e, crate::word_as(horse_filter), 0u32)
         );
-        e.call(0x004a_39f0, &args![player_filter, 0x23u32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_39f0,
+            crate::cell_refs::methods::bgsdecalmanager_set_mask(
+                e,
+                crate::word_as(player_filter),
+                0x23u32
+            )
+        );
         typed_call!(
             crate::scripts::FAMILY,
             0x0059_ce80,
@@ -188,8 +196,20 @@ pub fn make_camera_phantoms(e: &mut Engine, this: Ptr, radius: f32, filter: u32)
                 crate::word_as(filter)
             )
         );
-        e.call(0x004a_39f0, &args![horse_filter, 0x23u32]);
-        let horse = e.call(0x005d_be10, &[]).u32();
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_39f0,
+            crate::cell_refs::methods::bgsdecalmanager_set_mask(
+                e,
+                crate::word_as(horse_filter),
+                0x23u32
+            )
+        );
+        let horse = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_be10,
+            crate::scripts::methods::tesscriptfunctions_initialize_globals_counter(e)
+        );
         typed_call!(
             crate::scripts::FAMILY,
             0x0059_ce80,
@@ -638,7 +658,12 @@ pub fn character_proxy_hk_position(e: &mut Engine, this: u32) -> u32 {
     .addr();
     if proxy != 0 {
         e.call(0x00c8_9720, &args![this]);
-        position = e.call(0x00ca_c910, &args![proxy]).u32();
+        position = typed_call!(
+            crate::havok::FAMILY,
+            0x00ca_c910,
+            crate::havok::methods::hkp_character_proxy_get_position(e, crate::word_as(proxy))
+        )
+        .addr();
         e.call(0x00c8_9720, &args![this]);
     }
     position

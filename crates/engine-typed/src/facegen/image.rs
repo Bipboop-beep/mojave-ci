@@ -51,7 +51,6 @@ const DEBUG_TEXTURE_FLAG: u32 = 0x011f_94b0;
 /// answers the converted texture) and its pixel data (`004b70d0`, `thiscall`).
 const CONVERT_TEXTURE: u32 = 0x00b6_bbd0;
 const FOUR_CHANNELS: u32 = 0x011a_a2a0;
-const PIXEL_DATA: u32 = 0x004b_70d0;
 /// `_invalid_parameter_noinfo` (no words; it reports and comes back).
 const INVALID_PARAMETER: u32 = 0x00ec_7c56;
 
@@ -149,7 +148,11 @@ pub fn colour_vector(e: &mut Engine, this: Ptr) -> u32 {
         e.call(POINTER_CONSTRUCT, &args![pointer, converted]);
         if pointee(e, pointer) != 0 {
             let texture = pointee(e, pointer);
-            let data = e.call(PIXEL_DATA, &args![texture]).u32();
+            let data = typed_call!(
+                crate::forms::FAMILY,
+                0x004b_70d0,
+                crate::forms::methods::globalfunc_get_step_4(e, crate::word_as(texture))
+            );
             let pixels = typed_call!(super::FAMILY, 0x0064_dac0, pixel_bytes(e, data, 0, 0));
             let width = typed_call!(super::FAMILY, 0x0064_da80, level_width(e, data, 0, 0));
             let height = typed_call!(super::FAMILY, 0x0064_daa0, level_height(e, data, 0, 0));

@@ -78,7 +78,7 @@ pub fn bgs_impact_data_init_item(e: &mut Engine, this: Ptr) {
     resolve_member(e, this, 0x48, TEXTURE_SET_TYPE, MISSING_TEXTURE_SET);
     resolve_member(e, this, 0x4c, SOUND_TYPE, MISSING_SOUND);
     resolve_member(e, this, 0x50, SOUND_TYPE, MISSING_SOUND);
-    fn_0058e730(e, this);
+    e.call(0x0058_e730, &engine_core::args![this]);
     e.call(0x0048_4ab0, &args![this, 1u32]);
 }
 

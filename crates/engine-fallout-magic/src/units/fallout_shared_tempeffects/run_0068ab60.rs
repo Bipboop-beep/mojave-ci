@@ -46,7 +46,7 @@ pub fn fn_0068abb0(
     max_size: u16,
     grow_by: u16,
 ) -> Ptr<NiTArray> {
-    fn_0068ac40(e, this, max_size, grow_by);
+    e.call(0x0068_ac40, &engine_core::args![this, max_size, grow_by]);
     e.mem.set_u32(this.addr(), NI_T_PRIMITIVE_ARRAY_VTABLE);
     this
 }

@@ -14,8 +14,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 /// A virtual thunk (`00c89720`, `this`): jumps through vtable slot 0x94; the engine map names
 /// it `bhkCharacterProxy::UnMarkRead`.
 const THUNK_SLOT_94: u32 = 0x00c8_9720;
-/// `hkpCharacterProxy::getLinearVelocity` (Xbox PDB, `00cac950`, `this` = the Havok proxy).
-const HKP_GET_LINEAR_VELOCITY: u32 = 0x00ca_c950;
 /// `004b59f0` (cdecl, one word; unnamed, `globalfunc`).
 const WORD_TEST: u32 = 0x004b_59f0;
 /// `004a3f10` (thiscall, one word; unnamed).
@@ -41,7 +39,15 @@ pub fn bhk_character_proxy_get_hk_linear_velocity(e: &mut Engine, this: Ptr) -> 
     .addr();
     if proxy != 0 {
         e.call(THUNK_SLOT_94, &args![this]);
-        velocity = e.call(HKP_GET_LINEAR_VELOCITY, &args![proxy]).u32();
+        velocity = typed_call!(
+            crate::havok::FAMILY,
+            0x00ca_c950,
+            crate::havok::methods::hkp_character_proxy_get_linear_velocity(
+                e,
+                crate::word_as(proxy)
+            )
+        )
+        .addr();
         e.call(THUNK_SLOT_94, &args![this]);
     }
     velocity

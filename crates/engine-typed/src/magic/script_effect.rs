@@ -20,8 +20,6 @@ const SPELL: u32 = 0x8;
 const EFFECT: u32 = 0xc;
 const CASTER: u32 = 0x28;
 
-/// Thiscall on the `EffectItem`: the script the effect runs.
-const EFFECT_ITEM_SCRIPT: u32 = 0x0040_45e0;
 /// The `ScriptLocals` deleting destructor (`0041af70`, thiscall (locals, flags)).
 const LOCALS_DELETING_DESTRUCTOR: u32 = 0x0041_af70;
 /// `__RTDynamicCast` (engine map), cdecl (object, offset, source type, target type, is reference).
@@ -50,7 +48,6 @@ const ACTIVE_EFFECT_GET_SAVE_SIZE: u32 = 0x0080_4f80;
 /// position at +0x14).
 const SAVE_WRITE: u32 = 0x0085_79b0;
 const SAVE_READ: u32 = 0x0085_79e0;
-const SAVE_SKIP: u32 = 0x0085_7bd0;
 
 /// The save game object's version byte, as the exe compares it (`MOVZX`, signed `CMP`).
 fn save_version(e: &mut Engine) -> i32 {
@@ -77,7 +74,12 @@ pub fn script_construct(e: &mut Engine, this: Ptr, caster: u32, spell: u32, effe
         )
     );
     e.mem.set_u32(base, SCRIPT_EFFECT_VTABLE);
-    let script = e.call(EFFECT_ITEM_SCRIPT, &args![effect]).u32();
+    let script = engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_45e0,
+        crate::magic::methods::effectitem_query_argument(e, crate::word_as(effect))
+    )
+    .addr();
     e.mem.set_u32(base + SCRIPT, script);
     e.mem.set_u32(base + EFFECT_LOCALS, 0);
     this
@@ -446,7 +448,15 @@ pub fn script_load_game(e: &mut Engine, this: Ptr, argument: u32) {
             );
         } else {
             let script_save_game: u32 = e.global(SAVE_GAME);
-            e.call(SAVE_SKIP, &args![script_save_game, u32::from(bytes)]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0085_7bd0,
+                crate::forms::methods::tessaveloadgame_set_m_p_buffer(
+                    e,
+                    crate::word_as(script_save_game),
+                    u32::from(bytes)
+                )
+            );
         }
     });
 }

@@ -25,8 +25,6 @@ const UMASK: u32 = 0x0126_fdb8;
 const INVOKE_WATSON: u32 = 0x00ec_7b08;
 /// `__calloc_crt` (`00ed0d24`, cdecl: count, size).
 const CALLOC_CRT: u32 = 0x00ed_0d24;
-/// `_get_fmode` (`00ee6236`, cdecl: the address of a word).
-const GET_FMODE: u32 = 0x00ee_6236;
 
 /// The Windows imports this layer calls (import slots). `__tsopen_nolock` reads `CreateFileA`'s
 /// word from the import table for its open and the retry (`MOV EDI, [slot]` then `CALL EDI`) and
@@ -892,7 +890,12 @@ fn tsopen_body(
     };
     let file_mode = e.with_stack(4, |e, word| {
         e.mem.set_u32(word.addr(), 0);
-        if e.call(GET_FMODE, &args![word]).u32() != 0 {
+        if typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ee_6236,
+            crate::dispatch::methods::get_fmode(e, crate::word_as(word))
+        ) != 0
+        {
             e.call(INVOKE_WATSON, &args![0u32, 0u32, 0u32, 0u32, 0u32]);
         }
         e.mem.u32(word.addr())

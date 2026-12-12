@@ -440,7 +440,13 @@ pub fn fn_0044b0c0(e: &mut Engine, this: Ptr, file: Ptr<LoadedFile>) -> Ptr {
 /// `011c3b6c` can be entered ([`fn_0044b130`]), increments the counter at
 /// +0 with an interlocked operation and leaves the section.
 pub fn fn_0044b0f0(e: &mut Engine, this: Ptr) {
-    while !fn_0044b130(e, Ptr::new(LOADED_FILE_LOCK)) {}
+    while !e
+        .call(
+            0x0044_b130,
+            &engine_core::args![Ptr::<()>::new(LOADED_FILE_LOCK)],
+        )
+        .bool()
+    {}
     e.call(INTERLOCKED_INCREMENT, &args![this]);
     e.call(
         LEAVE_CRITICAL_SECTION,
@@ -471,7 +477,13 @@ pub fn fn_0044b160(e: &mut Engine, this: Ptr) {
 /// leaves the section, and when the counter reads 0 deletes the file with
 /// its scalar deleting destructor ([`fn_0044b1f0`], flag 1).
 pub fn fn_0044b180(e: &mut Engine, this: Ptr) {
-    while !fn_0044b130(e, Ptr::new(LOADED_FILE_LOCK)) {}
+    while !e
+        .call(
+            0x0044_b130,
+            &engine_core::args![Ptr::<()>::new(LOADED_FILE_LOCK)],
+        )
+        .bool()
+    {}
     e.call(INTERLOCKED_DECREMENT, &args![this]);
     e.call(
         LEAVE_CRITICAL_SECTION,

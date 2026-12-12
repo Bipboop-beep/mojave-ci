@@ -166,8 +166,16 @@ pub fn recipemenu_query_string_text(e: &mut Engine, first: u32, second: u32) -> 
     const OFFSET_18: u32 = 0x18;
     let a = e.mem.u32(first);
     let b = e.mem.u32(second);
-    let a_name = e.call(0x0040_8da0, &args![a + OFFSET_18]).u32();
-    let b_name = e.call(0x0040_8da0, &args![b + OFFSET_18]).u32();
+    let a_name = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0040_8da0,
+        crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(a + OFFSET_18))
+    );
+    let b_name = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0040_8da0,
+        crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(b + OFFSET_18))
+    );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0046_9880,
@@ -340,7 +348,11 @@ pub fn dialogmenu_construct(e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 00766a10
 pub fn animating_text_update_max_of_two(e: &mut Engine, this: Ptr, interval: u32) {
     const OFFSET_10: u32 = 0x10;
-    let value = e.call(0x0040_3940, &args![1u32, interval]).u32();
+    let value = engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_3940,
+        crate::magic::methods::object_get(e, 1u32, crate::word_as(interval))
+    );
     e.mem.set_u32(this.addr() + OFFSET_10, value);
 }
 

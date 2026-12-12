@@ -779,7 +779,7 @@ fn setting_value(e: &mut Engine, setting: u32) -> f32 {
 fn record_hit(e: &mut Engine, hits: Ptr<BSSimpleArray>) {
     let now = e.call(0x0043_5dd0, &[]).f32();
     e.with_stack(4, |e, stamp| {
-        fn_00435de0(e, stamp, now);
+        e.call(0x0043_5de0, &engine_core::args![stamp, now]);
         e.call(SIMPLE_ARRAY_APPEND, &args![hits, stamp]);
     });
 }
@@ -1618,7 +1618,7 @@ pub fn extra_faction_changes_scalar_deleting_destructor(
     this: Ptr<ExtraFactionChanges>,
     flags: u32,
 ) -> Ptr<ExtraFactionChanges> {
-    fn_00436d80(e, this);
+    e.call(0x0043_6d80, &engine_core::args![this]);
     delete_when_asked(e, this.cast(), flags);
     this
 }
@@ -2391,8 +2391,8 @@ pub fn extra_patrol_ref_in_use_data_get_can_be_used_by(
     if !e.vcall(reference.addr(), 0x100, &args![]).bool() {
         return false;
     }
-    let releases = fn_00437bf0(e, reference)
-        || fn_00437bd0(e, reference)
+    let releases = e.call(0x0043_7bf0, &engine_core::args![reference]).bool()
+        || e.call(0x0043_7bd0, &engine_core::args![reference]).bool()
         || (e.call(GET_CURRENT_PROCESS_TYPE, &args![reference]).u32() != 0
             && fn_00437bb0(e, reference) == 0);
     if releases {
@@ -2565,7 +2565,8 @@ pub fn fn_00437e50(
         let crumb = if memory == 0 {
             0
         } else {
-            fn_00437c10(e, Ptr::new(memory)).addr()
+            e.call(0x0043_7c10, &engine_core::args![Ptr::<()>::new(memory)])
+                .u32()
         };
         for offset in [0u32, 4, 8] {
             let word = e.mem.u32(this.addr() + 0x10 + offset);
@@ -2622,7 +2623,12 @@ pub fn extra_securitron_face_apply_face(e: &mut Engine, this: Ptr<ExtraSecuritro
         let path = base + 0x14;
         let texture = base + 0x120;
         let localized = base + 0x124;
-        let name_text = fixed_string_construct(e, name, SECURITRON_SCREEN_NAME);
+        let name_text: Ptr = e
+            .call(
+                0x0043_8170,
+                &engine_core::args![name, SECURITRON_SCREEN_NAME],
+            )
+            .ptr();
         let screen: Ptr = e.vcall(root.addr(), 0x9c, &args![name_text]).ptr();
         fixed_string_destruct(e, name);
         if screen.is_null() {
@@ -2698,7 +2704,7 @@ pub fn fixed_string_release(e: &mut Engine, slot: Ptr) {
     if e.mem.u32(slot.addr()) == e.mem.u32(EMPTY_FIXED_STRING) {
         return;
     }
-    let header = fn_00438210(e, slot);
+    let header = e.call(0x0043_8210, &engine_core::args![slot]).u32();
     e.call(FIXED_STRING_RELEASE, &args![header]);
 }
 

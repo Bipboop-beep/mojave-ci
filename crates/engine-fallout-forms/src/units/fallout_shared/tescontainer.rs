@@ -447,7 +447,7 @@ pub fn tes_container_free_object_list(e: &mut Engine, this: Ptr<TESContainer>) {
         if item == 0 {
             break;
         }
-        fn_00481760(e, Ptr::new(item), 1);
+        e.call(0x0048_1760, &engine_core::args![Ptr::<()>::new(item), 1u32]);
         e.call(LIST_REMOVE_FIRST, &args![head]);
     }
 }
@@ -475,7 +475,7 @@ pub fn fn_00481790(e: &mut Engine, this: Ptr<TESContainer>, item: Ptr<ContainerO
         e.call(LIST_REMOVE, &args![head, slot]);
         let item = e.mem.u32(slot.addr());
         if item != 0 {
-            fn_00481760(e, Ptr::new(item), 1);
+            e.call(0x0048_1760, &engine_core::args![Ptr::<()>::new(item), 1u32]);
         }
     });
 }
@@ -609,7 +609,7 @@ pub fn tes_container_init_item(e: &mut Engine, this: Ptr<TESContainer>, owner: P
                 }
                 let item = e.mem.u32(slot.addr());
                 if item != 0 {
-                    fn_00481760(e, Ptr::new(item), 1);
+                    e.call(0x0048_1760, &engine_core::args![Ptr::<()>::new(item), 1u32]);
                 }
                 e.mem.set_u32(slot.addr(), 0);
             } else {
@@ -903,7 +903,9 @@ pub fn fn_004821a0(e: &mut Engine, this: Ptr<TESContainer>, target: Ptr, quiet: 
                 .u32();
             let plural = e.call(SETTING_STRING, &args![SETTING_PLURAL]).u32();
             let object = e.get(last, ContainerObject::pObj);
-            let name = tes_full_name_get_full_name(e, Ptr::new(object)).addr();
+            let name = e
+                .call(0x0048_2720, &engine_core::args![Ptr::<()>::new(object)])
+                .u32();
             let count = e.get(last, ContainerObject::i_count);
             e.call(
                 BS_STRING_FORMAT,
@@ -914,7 +916,9 @@ pub fn fn_004821a0(e: &mut Engine, this: Ptr<TESContainer>, target: Ptr, quiet: 
                 .call(SETTING_STRING, &args![SETTING_ADD_ITEM_TO_INVENTORY])
                 .u32();
             let object = e.get(last, ContainerObject::pObj);
-            let name = tes_full_name_get_full_name(e, Ptr::new(object)).addr();
+            let name = e
+                .call(0x0048_2720, &engine_core::args![Ptr::<()>::new(object)])
+                .u32();
             e.call(BS_STRING_FORMAT, &args![text, FORMAT_NAME, name, added]);
         }
         let object = e.get(last, ContainerObject::pObj);

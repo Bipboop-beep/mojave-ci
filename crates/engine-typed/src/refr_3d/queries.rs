@@ -85,7 +85,11 @@ pub fn tes_object_refr_is_dead(e: &mut Engine, this: Ptr, _unused_1: u32) -> boo
     if super::is_actor(e, me) && typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, me)) != 7
     {
         let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, me));
-        let health = e.call(0x0048_73d0, &args![base]).u32();
+        let health = typed_call!(
+            crate::forms::FAMILY,
+            0x0048_73d0,
+            crate::forms::methods::tes_health_form_get_form_health(e, crate::word_as(base))
+        );
         let health = f64::from(health as f32);
         health <= e.global::<f64>(0x0101_2060)
     } else {
@@ -652,7 +656,16 @@ pub fn fn_00572c80(e: &mut Engine, this: Ptr) -> bool {
     }
     let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, me));
     match form_type(e, base) {
-        0x20 => e.call(0x0044_4ed0, &args![me]).bool(),
+        0x20 => {
+            (typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_4ed0,
+                crate::cell_refs::methods::modelloader_query_reference_process_slot(
+                    e,
+                    crate::word_as(me)
+                )
+            ) != 0)
+        }
         0x21 | 0x25..=0x27 => false,
         _ => true,
     }

@@ -33,7 +33,6 @@ const SAVE_LOAD_GAME: u32 = 0x011d_df38;
 const MISC_STATS_SAVE: u32 = 0x004d_5fa0;
 const COMBAT_MANAGER_SAVE_GAME: u32 = 0x0099_32d0;
 const SKY_SAVE_GAME: u32 = 0x0063_eb70;
-const FALLOUT_AUDIO_SAVE_GAME: u32 = 0x0082_ec40;
 /// `0059bb30` (`thiscall`): the word at +0x24.
 const TES_WORD_24: u32 = 0x0059_bb30;
 /// `TESObjectREFR::GetWorldSpace` (`00575d70`, `thiscall`).
@@ -47,7 +46,6 @@ const GLOBAL_GET_VALUE: u32 = 0x0052_6ac0;
 const MISC_STATS_LOAD_GAME: u32 = 0x004d_6020;
 const COMBAT_MANAGER_LOAD_GAME: u32 = 0x0099_3440;
 const SKY_LOAD_GAME: u32 = 0x0063_ecb0;
-const FALLOUT_AUDIO_LOAD_GAME: u32 = 0x0082_ec60;
 const UNKNOWN_LOAD_TYPE: u32 = 0x0107_f5e0;
 const UNKNOWN_INIT_TYPE: u32 = 0x0107_f61c;
 const UNKNOWN_FINISH_TYPE: u32 = 0x0107_f658;
@@ -77,8 +75,6 @@ const FREE: u32 = 0x00aa_10f0;
 /// (`011c3c08`).
 const IMAGE_SPACE_TRIGGER: u32 = 0x0052_99a0;
 const EFFECT_TIME: u32 = 0x011c_3c08;
-/// `RevertEffects`' callees.
-const REVERT_FIRST: u32 = 0x004e_0870;
 const REVERT_SECOND: u32 = 0x004d_efb0;
 const REVERT_OBJECT: u32 = 0x00c5_0930;
 
@@ -162,7 +158,11 @@ pub fn bgs_save_load_global_data_save_global_data(e: &mut Engine, kind: u32, buf
             );
         }
         11 => {
-            e.call(FALLOUT_AUDIO_SAVE_GAME, &args![buffer]);
+            typed_call!(
+                crate::main_unit::FAMILY,
+                0x0082_ec40,
+                crate::main_unit::methods::fallout_audio_save_game(e, crate::word_as(buffer))
+            );
         }
         1000 => {
             typed_call!(
@@ -606,7 +606,11 @@ pub fn bgs_save_load_global_data_load_global_data(e: &mut Engine, kind: u32, buf
             );
         }
         11 => {
-            e.call(FALLOUT_AUDIO_LOAD_GAME, &args![buffer]);
+            typed_call!(
+                crate::main_unit::FAMILY,
+                0x0082_ec60,
+                crate::main_unit::methods::fallout_audio_load_game(e, crate::word_as(buffer))
+            );
         }
         1000 => {
             typed_call!(
@@ -1694,7 +1698,11 @@ pub fn bgs_save_load_global_data_load_effects(e: &mut Engine, buffer: u32) {
 /// smart pointer) and the walk goes on at the same node, else it gets `0063f790(0.0)` and the
 /// walk steps to the next node.
 pub fn bgs_save_load_global_data_revert_effects(e: &mut Engine) {
-    e.call(REVERT_FIRST, &args![]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004e_0870,
+        crate::forms::methods::initialize_globals(e)
+    );
     e.call(REVERT_SECOND, &args![]);
     let object = typed_call!(
         crate::cell_refs::FAMILY,

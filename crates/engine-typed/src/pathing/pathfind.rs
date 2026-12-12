@@ -14,7 +14,6 @@ use crate::native::{float_precision, to_float};
 use super::layout::{NavMesh, PathingLocation, SimpleArray};
 use super::FAMILY;
 use crate::culling::layout::NiPoint3;
-const RANDOM_OBJECT: u32 = 0x0047_6c00;
 const RANDOM_ANGLE_SCALE: u32 = 0x0101_e5a0;
 const PI_AS_FLOAT: u32 = 0x0101_ff40;
 /// Callees of the LOS-map scoring and the nearby-navmesh collection.
@@ -4009,7 +4008,12 @@ pub fn cover_array_init(e: &mut Engine, this: Ptr, capacity: u32, size: u32) {
 // Typed from 006d1600
 /// A random angle: [`random_angle_on`] on the global random generator.
 pub fn random_angle(e: &mut Engine) -> f32 {
-    let random = e.call(RANDOM_OBJECT, &args![]).u32();
+    let random = typed_call!(
+        crate::forms::FAMILY,
+        0x0047_6c00,
+        crate::forms::methods::bgsdestructibleobjectform_initialize_globals(e)
+    )
+    .addr();
     typed_call!(FAMILY, 0x006d_1620, random_angle_on(e, p(random)))
 }
 

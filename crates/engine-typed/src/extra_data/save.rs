@@ -23,13 +23,9 @@ const LIST_COUNT: u32 = 0x005a_e380;
 /// Other units' savers, constructors and string calls.
 const RAGDOLL_DATA_SAVE: u32 = 0x004d_93c0;
 const TELEPORT_DATA_SAVE: u32 = 0x0043_a420;
-const MAP_MARKER_DATA_SAVE: u32 = 0x0043_8c10;
 const MULTIBOUND_MARKER_DATA_SAVE: u32 = 0x0043_8f90;
-const AUDIO_MARKER_DATA_SAVE: u32 = 0x0058_9560;
-const PACKAGE_EVENT_ACTION_SAVE: u32 = 0x0067_dc80;
 const PLANE_HALF_EXTENTS: u32 = 0x007d_6bb0;
 const MATRIX_TO_AXIS_ANGLE: u32 = 0x00a5_8550;
-const STRING_LENGTH: u32 = 0x0040_48e0;
 
 /// A chunk's four letters as the word the exe pushes.
 const fn tag(name: &[u8; 4]) -> u32 {
@@ -251,7 +247,11 @@ fn save_one(e: &mut Engine, list: u32, extra: u32, kind: u8) {
         }
         0x2c => {
             put_empty(e, tag(b"XMRK"));
-            e.call(MAP_MARKER_DATA_SAVE, &args![value]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0043_8c10,
+                crate::forms::methods::invoke_add_chunk_byte(e, crate::word_as(value))
+            );
         }
         0x31 => {
             let seed = typed_call!(FAMILY, 0x0041_8b40, access::seed(e, list));
@@ -333,9 +333,14 @@ fn save_one(e: &mut Engine, list: u32, extra: u32, kind: u8) {
                 typed_call!(FAMILY, 0x0041_3ff0, records::float_copy(e, at, value));
                 put_swapped(e, tag(b"XPRD"), at, 4, swap_word);
             });
-            e.call(
-                PACKAGE_EVENT_ACTION_SAVE,
-                &args![value.wrapping_add(4), tag(b"XPPA")],
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0067_dc80,
+                crate::forms::methods::package_event_action_save(
+                    e,
+                    crate::word_as(value.wrapping_add(4)),
+                    crate::word_as(tag(b"XPPA"))
+                )
             );
         }
         0x71 => save_plane(e, extra, tag(b"XOCP")),
@@ -411,7 +416,11 @@ fn save_one(e: &mut Engine, list: u32, extra: u32, kind: u8) {
         }
         0x90 => {
             put_empty(e, tag(b"MMRK"));
-            e.call(AUDIO_MARKER_DATA_SAVE, &args![value]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0058_9560,
+                crate::forms::methods::invoke_name_length(e, crate::word_as(value))
+            );
         }
         // EXTRA_AUDIOBUOYMARKER: its saver is an empty body (`00483710`), so only the name.
         0x91 => put_empty(e, tag(b"AMRK")),
@@ -575,7 +584,12 @@ fn save_activate_ref(e: &mut Engine, list: u32, extra: u32) {
         });
     }
     let text = extra.wrapping_add(0x18);
-    if e.call(STRING_LENGTH, &args![text]).u32() != 0 {
+    if typed_call!(
+        crate::magic::FAMILY,
+        0x0040_48e0,
+        crate::magic::methods::effectitem_query_offset(e, crate::word_as(text))
+    ) != 0
+    {
         e.with_stack(8, |e, first| {
             e.with_stack(8, |e, second| {
                 let first = typed_call!(
@@ -583,7 +597,11 @@ fn save_activate_ref(e: &mut Engine, list: u32, extra: u32) {
                     0x0041_ec80,
                     links::activate_text(e, list, first.addr())
                 );
-                let length = e.call(STRING_LENGTH, &args![first]).u32();
+                let length = typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_48e0,
+                    crate::magic::methods::effectitem_query_offset(e, crate::word_as(first))
+                );
                 let size = length.wrapping_add(1);
                 let second = typed_call!(
                     FAMILY,

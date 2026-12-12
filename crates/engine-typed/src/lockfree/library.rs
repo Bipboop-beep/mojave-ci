@@ -393,9 +393,6 @@ pub fn move_elements(
     end
 }
 
-/// The `Setting` base constructor for a float (`thiscall(name, value)`), the INI setting vtable,
-/// the INI settings' collection (made on first use) and its virtual add (`thiscall(setting)`).
-const SETTING_CONSTRUCT_FLOAT: u32 = 0x0040_e130;
 const INI_SETTING_VTABLE: u32 = 0x0101_7720;
 const INI_SETTINGS: u32 = 0x0044_f560;
 const COLLECTION_ADD_SLOT: u32 = 4;
@@ -407,9 +404,15 @@ const COLLECTION_ADD_SLOT: u32 = 4;
 pub fn construct_float_ini_setting(e: &mut Engine, this: Ptr, name: u32, value: u32) -> Ptr {
     // The value goes on through `FLD dword` / `FSTP dword`: the same float at any precision, a
     // signalling NaN quieted.
-    e.call(
-        SETTING_CONSTRUCT_FLOAT,
-        &args![this, name, x87_quiet_bits(value)],
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_e130,
+        crate::magic::methods::setting_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(name),
+            crate::word_as(x87_quiet_bits(value))
+        )
     );
     e.mem.set_u32(this.addr(), INI_SETTING_VTABLE);
     let collection = e.call(INI_SETTINGS, &[]).u32();

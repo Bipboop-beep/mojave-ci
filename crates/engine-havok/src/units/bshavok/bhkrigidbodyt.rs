@@ -247,7 +247,7 @@ pub fn bhk_rigid_body_t_load_binary(e: &mut Engine, this: Ptr, stream: u32) {
 /// deallocation (`00aa4060` on `011f6238`) of the block that starts as many bytes before
 /// `this` as the byte at `this - 1` says (the alignment shift). Answers `this`.
 pub fn bhk_rigid_body_t_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    bhk_rigid_body_t_destructor(e, this);
+    e.call(0x00cb_2ff0, &engine_core::args![this]);
     if flags & 1 != 0 && !this.is_null() {
         let shift = u32::from(e.mem.u8(this.addr().wrapping_sub(1)));
         e.call(

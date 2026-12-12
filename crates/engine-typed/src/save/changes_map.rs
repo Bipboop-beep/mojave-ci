@@ -16,8 +16,6 @@ const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 const ALLOCATE: u32 = 0x00aa_1070;
 /// `00aa10f0` (`cdecl`: the block): its free.
 const FREE: u32 = 0x00aa_10f0;
-/// `00562210` (`thiscall`, `RET 4`): removes flags from a change record.
-const REMOVE_FLAGS: u32 = 0x0056_2210;
 
 // Typed from 00845580
 /// `BGSSaveLoadChangesMap::_scalar_deleting_destructor_` (Xbox PDB): the destructor `008455b0`,
@@ -313,7 +311,15 @@ pub fn fn_00845a80(e: &mut Engine, this: Ptr, key: u32, flags: u32) -> bool {
         e.with_stack(4, |e, argument| {
             e.mem.set_u32(argument.addr(), flags);
             let value = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, argument));
-            e.call(REMOVE_FLAGS, &args![record, value]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_2210,
+                crate::cell_refs::methods::bgs_change_flags_clear(
+                    e,
+                    crate::word_as(record),
+                    crate::word_as(value)
+                )
+            );
         });
         if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, record)) != 0 {
             return false;

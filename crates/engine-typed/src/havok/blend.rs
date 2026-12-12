@@ -44,10 +44,6 @@ const GET_OBJECT_BY_NAME: u32 = 0x00c4_b470;
 const INTERN_STRING: u32 = 0x00a5_b690;
 const EMPTY_STRING: u32 = 0x0109_b220;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-/// Rigid-body predicate on a motion mode (`00c8cce0`, cdecl `(&mode)`), the one-byte
-/// function `00a29680` (`this` only), `hkpEntity::activate` (Xbox PDB, `00c9c1d0`) and
-/// `NiObjectNET::GetController` (Xbox PDB, `00a5c570`, `(this, rtti)`).
-const MODE_PREDICATE: u32 = 0x00c8_cce0;
 /// The table of float pairs indexed by bits 8 to 12 of the Havok object's word at `+0x2c`.
 const FLOAT_PAIR_TABLE: u32 = 0x011b_06d8;
 /// Class vtable and object counter.
@@ -809,7 +805,7 @@ pub fn bhk_blend_collision_object_set_motion_type(
     };
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), mode);
-        let special = e.call(MODE_PREDICATE, &args![slot]).bool();
+        let special = typed_call!(crate::havok::FAMILY, 0x00c8_cce0, crate::havok::methods::bhkrigidbody_get_limit(e, crate::word_as(slot)));
         let start = if special { 0.0f32 } else { 1.0 };
         // The floats for `+0x18` (`low`) and `+0x1C` (`high`).
         let mut low = start;
@@ -837,7 +833,7 @@ pub fn bhk_blend_collision_object_set_motion_type(
                 }
                 let flags = e.mem.u16(me + 0xc);
                 e.mem.set_u16(me + 0xc, flags & 0xfdff);
-                if e.call(MODE_PREDICATE, &args![slot]).bool() {
+                if typed_call!(crate::havok::FAMILY, 0x00c8_cce0, crate::havok::methods::bhkrigidbody_get_limit(e, crate::word_as(slot))) {
                     if flag {
                         let entity = e.mem.u32(target + 8);
                         if entity != 0 {
@@ -859,7 +855,7 @@ pub fn bhk_blend_collision_object_set_motion_type(
             } else {
                 let current = e.mem.u32(slot.addr());
                 let accepted = e.vcall(target, 0xe4, &args![current]).bool();
-                if !accepted && e.call(MODE_PREDICATE, &args![slot]).bool() {
+                if !accepted && typed_call!(crate::havok::FAMILY, 0x00c8_cce0, crate::havok::methods::bhkrigidbody_get_limit(e, crate::word_as(slot))) {
                     low = 1.0;
                     high = 1.0;
                 }

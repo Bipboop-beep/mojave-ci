@@ -199,7 +199,11 @@ const ADJUST_MAGIC_SPELL_COST: u32 = 0x0064_9180;
 /// Unnamed in the engine map (`thiscall` on the `MagicItem` base at +0x18):
 /// whether the spell's flags (+0x40) lack flag 1 (`0040e210`).
 pub fn fn_0040e1e0(e: &mut Engine, this: Ptr) -> bool {
-    !fn_0040e210(e, Ptr::new(this.addr().wrapping_sub(0x18)), 1)
+    !e.call(
+        0x0040_e210,
+        &engine_core::args![Ptr::<()>::new(this.addr().wrapping_sub(0x18)), 1u32],
+    )
+    .bool()
 }
 
 // Translated from 0040e230 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -314,7 +318,10 @@ pub fn spell_item_get_cost(e: &mut Engine, this: Ptr, actor: u32) -> f32 {
         actor
     };
     let form = this.addr().wrapping_sub(0x24);
-    let cost = if fn_0040e210(e, Ptr::new(form), 1) {
+    let cost = if e
+        .call(0x0040_e210, &engine_core::args![Ptr::<()>::new(form), 1u32])
+        .bool()
+    {
         let override_cost = e.call(WORD_AT_38, &args![form]).i32();
         let mut cost = x87_store32(f64::from(override_cost));
         if actor != 0 {

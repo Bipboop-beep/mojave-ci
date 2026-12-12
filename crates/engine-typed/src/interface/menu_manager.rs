@@ -113,7 +113,6 @@ const STRING_SET: u32 = 0x0040_37f0;
 const POINTER_ASSIGN: u32 = 0x0066_b0d0;
 const POINTER_DESTRUCT: u32 = 0x0045_cec0;
 const POINTER_CONSTRUCT_DEFAULT: u32 = 0x0066_94e0;
-const VATS_MENU_DESTRUCT: u32 = 0x007e_9130;
 
 /// `Tile::GetMenu` (Xbox PDB).
 const TILE_GET_MENU: u32 = 0x00a0_3c90;
@@ -920,7 +919,11 @@ pub fn vats_menu_get_class(_e: &mut Engine, _this: Ptr) -> u32 {
 // Typed from 00720110
 /// `VATSMenu`'s deleting destructor: its destructor (`007e9130`), then `this` freed for bit 0.
 pub fn vats_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(VATS_MENU_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x007e_9130,
+        crate::interface::methods::vats_menu_destruct(e, crate::word_as(this))
+    );
     free_if_flagged(e, this, flags);
     this
 }

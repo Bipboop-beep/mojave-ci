@@ -967,9 +967,6 @@ const ITEM_DROPPER_VERSION: u8 = 0x46;
 /// A reference's slot that answers whether it is an actor's, and an object's slot run on it.
 const SLOT_IS_ACTOR: u32 = 0x100;
 const SLOT_158: u32 = 0x158;
-/// Callees by address: the teleport data's fix-up, the save version (`TESSaveLoadGame`), a simple
-/// list's head removal and its removal of an item.
-const TELEPORT_RESOLVE: u32 = 0x0043_a9f0;
 const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 /// A reference's extra list (+0x44).
 const REFERENCE_EXTRA_LIST: u32 = 0x44;
@@ -1025,7 +1022,11 @@ pub fn init_loaded(
         fix_followers_loaded(e, this);
     } else if flags & FIX_TELEPORT != 0 {
         let teleport = typed_call!(FAMILY, 0x0041_8460, access::teleport(e, this));
-        e.call(TELEPORT_RESOLVE, &args![teleport]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_a9f0,
+            crate::cell_refs::methods::teleportdata_update_lookup_form(e, crate::word_as(teleport))
+        );
     }
     if save_version(e) < ITEM_DROPPER_VERSION {
         fix_dropped_items(e, this, reference);

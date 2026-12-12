@@ -599,7 +599,7 @@ pub fn fn_0075b270(e: &mut Engine, this: Ptr<ContainerMenu>) {
 /// and the result is 0.
 pub fn container_menu_create(e: &mut Engine, reference: u32, mode: i32) -> u32 {
     let interface = e.call(INTERFACE_SINGLETON, &args![]).u32();
-    fn_0075b6e0(e, 0);
+    e.call(0x0075_b6e0, &engine_core::args![0u8]);
     if reference == 0 && mode != 4 {
         return 0;
     }

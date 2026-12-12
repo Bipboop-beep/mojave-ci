@@ -230,7 +230,7 @@ pub fn fn_005fe180(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, IDLE_FORM_VTABLE);
     e.mem.set_u32(base + 0x18, IDLE_FORM_VTABLE_18);
-    fn_005fe400(e, this);
+    e.call(0x005f_e400, &engine_core::args![this]);
     let holder = e.mem.u32(HOLDER_011C3F2C);
     if !e.call(HOLDER_004226E0, &args![holder]).bool() {
         if e.call(IDLE_PARENT, &args![this]).u32() != 0 {
@@ -495,7 +495,9 @@ pub fn fn_005fe600(e: &mut Engine, this: Ptr, flag: u8, reference: u32) -> u32 {
         e.call(ARRAY_0061BDC0, &args![array]);
         let array = e.mem.u32(base + 0x40);
         let count = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, array));
-        let target = fn_005fe770(e, Ptr::new(copy));
+        let target = e
+            .call(0x005f_e770, &engine_core::args![Ptr::<()>::new(copy)])
+            .u32();
         e.call(0x0086_4280, &args![target, count]);
         let mut index = 0u32;
         while index < count {

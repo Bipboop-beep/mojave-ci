@@ -756,7 +756,7 @@ pub fn fn_0094c7a0(e: &mut Engine, this: Ptr<PlayerCharacter>, spell: Ptr) -> u8
             spell.addr().wrapping_add(0x18)
         };
         if interface == e.call(0x0094_c8c0, &engine_core::args![this]).u32() {
-            player_character_set_selected_spell(e, this, 0);
+            e.call(0x0094_c8e0, &engine_core::args![this, 0u32]);
         }
     }
     removed
@@ -847,12 +847,12 @@ pub fn fn_0094c950(e: &mut Engine, this: Ptr<PlayerCharacter>, scroll: Ptr) {
         return;
     }
     if !current.is_null() && scroll.is_null() {
-        player_character_set_selected_spell(e, this, 0);
+        e.call(0x0094_c8e0, &engine_core::args![this, 0u32]);
     }
     e.set(this, PlayerCharacter::pSelectedScroll, scroll);
     let stored = e.get(this, PlayerCharacter::pSelectedScroll);
     if stored.is_null() {
-        player_character_set_selected_spell(e, this, 0);
+        e.call(0x0094_c8e0, &engine_core::args![this, 0u32]);
     } else {
         let spell = list_next(e, stored.addr().wrapping_add(0x74));
         let interface = if spell == 0 {
@@ -860,7 +860,7 @@ pub fn fn_0094c950(e: &mut Engine, this: Ptr<PlayerCharacter>, scroll: Ptr) {
         } else {
             spell.wrapping_add(0x18)
         };
-        player_character_set_selected_spell(e, this, interface);
+        e.call(0x0094_c8e0, &engine_core::args![this, interface]);
     }
 }
 
@@ -1049,7 +1049,8 @@ pub fn fn_0094cae0(e: &mut Engine, this: Ptr<PlayerCharacter>, cell: Ptr) {
         if e.call(0x0082_2510, &args![player + 0xdec, 0u32]).bool() {
             let block = e.call(0x00aa_13e0, &args![0x14u32]).u32();
             let sphere = if block != 0 {
-                fn_0094dbb0(e, Ptr::new(block)).addr()
+                e.call(0x0094_dbb0, &engine_core::args![Ptr::<()>::new(block)])
+                    .u32()
             } else {
                 0
             };
@@ -1933,7 +1934,7 @@ pub fn player_character_load_3d(e: &mut Engine, this: Ptr<PlayerCharacter>, flag
         // stack words); they are SetCurrentWeapon's (slot 0x160) group and force.
         let result = e.vcall(first, 0x148, &args![]).u32();
         e.vcall(second, 0x160, &args![result, 0u32, 0u32]);
-        fn_0094eaf0(e, this.cast(), Ptr::new(node), true);
+        e.call(0x0094_eaf0, &engine_core::args![this.cast::<()>(), Ptr::<()>::new(node), true]);
         if e.global::<u32>(NODE_CAMERA_3RD_SLOT) == 0 {
             let name = e.call(0x0057_15d0, &args![player]).u32();
             typed_call!(leaf::FAMILY, 0x0040_fbe0, leaf::nothing(e); words FORMAT_MISSING_CAMERA_3RD, name);
@@ -3007,7 +3008,7 @@ pub fn fn_009508b0(
     amount: f32,
     flag: u8,
 ) -> bool {
-    if player_character_is_god_mode(e) != 0 {
+    if e.call(0x0095_26b0, &[]).u8() != 0 {
         return false;
     }
     e.call(0x0089_1360, &args![this, first, amount, flag])
@@ -3109,7 +3110,8 @@ pub fn fn_00950a90(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
 /// says no, the player's own otherwise.
 pub fn fn_00950ad0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
     let own = e.call(0x0052_4d10, &args![this]).bool();
-    player_character_get_biped(e, this, u8::from(!own))
+    e.call(0x0095_0b00, &engine_core::args![this, u8::from(!own)])
+        .u32()
 }
 
 // Translated from 00950b00 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3943,7 +3945,7 @@ pub fn player_character_is_demigod_mode(e: &mut Engine) -> u8 {
 // Translated from 00952720 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Returns `IsGodMode()` (`this` is not used).
 pub fn fn_00952720(e: &mut Engine, _this: Ptr) -> u8 {
-    player_character_is_god_mode(e)
+    e.call(0x0095_26b0, &[]).u8()
 }
 
 // Translated from 00952730 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4247,7 +4249,7 @@ pub fn player_character_check_for_quest_target_update(
         }
         e.mem.set_u8(player + 0x206, 1);
     }
-    let mut list = player_character_get_current_target_list(e, this);
+    let mut list = e.call(0x0095_2ba0, &engine_core::args![this]).u32();
     while list != 0 {
         let item_slot = list_item_slot(e, list);
         if e.mem.u32(item_slot) == 0 || e.mem.u8(player + 0x206) != 0 {
@@ -6448,7 +6450,7 @@ pub fn fn_00956f70(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32, secon
         e.mem.set_u32(player + 0x208, id);
         let id = load_id_value(e, player);
         e.set_global(SAVED_FORM_011E0784, id);
-        player_character_set_selected_spell(e, this, 0);
+        e.call(0x0094_c8e0, &engine_core::args![this, 0u32]);
         let id = load_id_value(e, player);
         e.mem.set_u32(player + 0x6ec, id);
         let id = load_id_value(e, player);
@@ -6682,9 +6684,12 @@ pub fn fn_00958990(e: &mut Engine, this: Ptr<PlayerCharacter>, first: u32, secon
             )
             .u32();
         if as_spell != 0 {
-            player_character_set_selected_spell(e, this, as_spell + 0x18);
+            e.call(0x0094_c8e0, &engine_core::args![this, as_spell + 0x18]);
         } else if as_scroll_item != 0 {
-            player_character_set_selected_spell(e, this, as_scroll_item + 0x30);
+            e.call(
+                0x0094_c8e0,
+                &engine_core::args![this, as_scroll_item + 0x30],
+            );
         }
     }
     let magic_item = e.mem.u32(player + 0x214);
@@ -8077,7 +8082,7 @@ pub fn fn_0095c9c0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
     e.mem.set_u32(player + 0x208, 0);
     e.mem.set_u32(player + 0x224, 0);
     e.mem.set_u32(player + 0x1f0, 0);
-    player_character_remove_player_map_marker(e, this);
+    e.call(0x0095_2f90, &engine_core::args![this]);
     e.mem.set_u32(player + 0x604, 0);
     e.call(0x0095_0010, &engine_core::args![this, 0u8]);
     // The list at +0x60c: free the objects, then the list itself.

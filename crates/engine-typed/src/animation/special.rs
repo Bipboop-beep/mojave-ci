@@ -27,9 +27,6 @@ const IDLE_SIZE: u32 = 0x38;
 /// replace reads (`0042ce10`).
 const GAME_LOADER_POINTER: u32 = 0x011d_df38;
 const ANIMATION_PLAY_GROUP: u32 = 0x0049_4740;
-/// The anim group's id (`0047d3b0`) and the idle form's byte and word (`005ff770`,
-/// `004d8a00`).
-const IDLE_FORM_BYTE: u32 = 0x005f_f770;
 /// The idle's play type (`0084e3a0`, a leaf) and the word the idle's state is set with
 /// (`00403550`).
 /// The sequence state (`008041a0`) and the controller manager's remove (`00a2ec50`).
@@ -486,7 +483,11 @@ pub fn idle_start(e: &mut Engine, this: Ptr<Animation>) -> bool {
             let section = word_at_14(e, idle.addr()) as i32;
             let idle = idle_in(e, this, current);
             let form = word_at_2c(e, idle.addr());
-            let loops = e.call(IDLE_FORM_BYTE, &args![form]).u8();
+            let loops = typed_call!(
+                crate::forms::FAMILY,
+                0x005f_f770,
+                crate::forms::methods::idle_data_query_range(e, crate::word_as(form))
+            );
             let group = held_at_8(e, kf);
             let group_type = low_16(group_kind(e, group));
             started = e

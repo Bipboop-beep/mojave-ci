@@ -1546,7 +1546,7 @@ pub fn tes_object_cell_add_reference(
                 } else {
                     let player = e.global::<u32>(PLAYER_POINTER);
                     if !e.call(PLAYER_IS_SLEEPING_OR_RESTING, &args![player]).bool()
-                        && !fn_00548720(e, this)
+                        && !e.call(0x0054_8720, &engine_core::args![this]).bool()
                     {
                         deferred = true;
                     }
@@ -1841,7 +1841,7 @@ pub fn tes_object_cell_attach_reference_3d(
         if e.call(GLOBAL_VIRTUAL_TEST, &args![reference]).bool() {
             let base = base_form(e, reference);
             if form_type(e, base) == FORM_TYPE_1E {
-                node = fn_005495d0(e, this).addr();
+                node = e.call(0x0054_95d0, &engine_core::args![this]).u32();
                 let base = base_form(e, reference);
                 if !fn_00549630(e, base) {
                     e.call(CELL_ADD_MULTI_BOUND_REF, &args![this, reference]);
@@ -1857,7 +1857,7 @@ pub fn tes_object_cell_attach_reference_3d(
         if attached_shape {
             let base = base_form(e, reference);
             node = if form_type(e, base) == FORM_TYPE_0E {
-                fn_005495f0(e, this).addr()
+                e.call(0x0054_95f0, &engine_core::args![this]).u32()
             } else {
                 child_node(e, this, 1)
             };
@@ -1866,7 +1866,7 @@ pub fn tes_object_cell_attach_reference_3d(
         let base = base_form(e, reference);
         let kind = form_type(e, base);
         if kind == FORM_TYPE_0D {
-            node = fn_005495f0(e, this).addr();
+            node = e.call(0x0054_95f0, &engine_core::args![this]).u32();
             break 'select;
         }
         if kind == FORM_TYPE_25 {
@@ -1892,7 +1892,10 @@ pub fn tes_object_cell_attach_reference_3d(
                     .vcall(reference.addr(), REFERENCE_SLOT_GET_3D, &args![])
                     .u32();
                 let extra = e.call(OBJECT_GET_EXTRA_DATA, &args![node_3d, key]).u32();
-                if extra != 0 && fn_00549690(e, Ptr::new(extra)) {
+                if extra != 0
+                    && e.call(0x0054_9690, &engine_core::args![Ptr::<()>::new(extra)])
+                        .bool()
+                {
                     let node_3d = e
                         .vcall(reference.addr(), REFERENCE_SLOT_GET_3D, &args![])
                         .u32();

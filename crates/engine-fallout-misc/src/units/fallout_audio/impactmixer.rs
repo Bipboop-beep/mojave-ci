@@ -184,7 +184,7 @@ pub fn fn_00839d30(e: &mut Engine) {
     if e.call(0x0083_9da0, &[]).bool() {
         return;
     }
-    fn_00839dc0(e, 1);
+    e.call(0x0083_9dc0, &engine_core::args![1u8]);
     for index in 0..0x14u32 {
         let record = IMPACT_RECORDS + index * 0x24;
         e.mem.set_u32(record, 0);
@@ -1888,7 +1888,10 @@ fn movement_body(
     }
     // `PlayJump` computes this flag and does not use it.
     let controller = e.call(GET_CHAR_CONTROLLER, &args![reference]).u32();
-    let flagged = fn_00838750(e, Ptr::new(controller)) != 0;
+    let flagged = e
+        .call(0x0083_8750, &engine_core::args![Ptr::<()>::new(controller)])
+        .u32()
+        != 0;
     let material = jump_material(e, reference, cell, water, point);
     let (entry, side) = match footstep {
         None => (9, 0),

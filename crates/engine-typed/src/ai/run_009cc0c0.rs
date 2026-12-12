@@ -26,9 +26,6 @@ const MEMBER_CONSTRUCT: u32 = 0x009c_ff10;
 /// `-1.0` (`float`, `0x01012054`) and `FLT_MAX` (`float`, `0x01090bc0`).
 const MINUS_ONE: u32 = 0x0101_2054;
 const FLOAT_MAX: u32 = 0x0109_0bc0;
-/// `00435de0` (unnamed, `extradataobjects`): `thiscall`, one float (`RET 4`); stores it at
-/// `this`.
-const SET_TIME_STAMP: u32 = 0x0043_5de0;
 
 // Typed from 009cc220
 /// Unnamed in the engine map (`thiscall`, no stack word): stores the vtable at +0 of `this`,
@@ -82,7 +79,15 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(p.wrapping_add(0x5c), minus_one);
     let negated = x87_store32(-x87_load32(e.mem.u32(FLOAT_MAX)));
     let stamp = e.with_stack(4, |e, local| {
-        e.call(SET_TIME_STAMP, &args![local, negated]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_5de0,
+            crate::cell_refs::methods::extradataobjects_construct(
+                e,
+                crate::word_as(local),
+                crate::word_as(negated)
+            )
+        );
         e.mem.u32(local.addr())
     });
     e.mem.set_u32(p.wrapping_add(0x60), stamp);

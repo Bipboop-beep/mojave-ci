@@ -45,7 +45,6 @@ const CHUNK_CNAM: u32 = 0x4d41_4e43;
 /// disabler (`0043b2b0`) and `Script::InitItem` (`005ab400`).
 const GET_ERROR_COUNT: u32 = 0x0046_e8a0;
 const SET_ERROR_COUNT: u32 = 0x004f_ffe0;
-const DISABLE_WARNINGS: u32 = 0x0043_b2b0;
 /// The warning printer (`005b5e40`) and its formats.
 const WARNING: u32 = 0x005b_5e40;
 const MSG_INIT_ITEM_ERRORS: u32 = 0x0104_ae98;
@@ -60,7 +59,6 @@ const SLOT_EDITOR_ID: u32 = 0x130;
 /// The player pointer and what its stage log uses: the active quest (`005cbb50`), its setter
 /// (`009529d0`) and the stage item add (`009528c0`).
 const PLAYER: u32 = 0x011d_ea3c;
-const PLAYER_SET_ACTIVE_QUEST: u32 = 0x0095_29d0;
 const PLAYER_ADD_QUEST_STAGE_ITEM: u32 = 0x0095_28c0;
 /// The calendar (`011de7b8`) and its year (`00867c60`), month (`00867d20`) and day
 /// (`00867d60`) getters; the date constructor (`004b0fc0`: day, month, year).
@@ -286,7 +284,7 @@ pub fn stage_item_init_item(e: &mut Engine, this: Ptr, quest: Ptr, stage: Ptr) {
         );
     }
     let saved_errors = e.call(GET_ERROR_COUNT, &args![]).u32();
-    e.call(DISABLE_WARNINGS, &args![1u32]);
+    typed_call!(crate::cell_refs::FAMILY, 0x0043_b2b0, crate::cell_refs::methods::message_handler_inc_disable_warning_count(e, 1u8); words 1u32);
     e.call(SET_ERROR_COUNT, &args![0u32]);
     let script = typed_call!(
         crate::animation::FAMILY,
@@ -303,7 +301,7 @@ pub fn stage_item_init_item(e: &mut Engine, this: Ptr, quest: Ptr, stage: Ptr) {
             crate::word_as(quest)
         )
     );
-    e.call(DISABLE_WARNINGS, &args![0u32]);
+    typed_call!(crate::cell_refs::FAMILY, 0x0043_b2b0, crate::cell_refs::methods::message_handler_inc_disable_warning_count(e, 0u8); words 0u32);
     let errors = e.call(GET_ERROR_COUNT, &args![]).u32();
     e.call(SET_ERROR_COUNT, &args![saved_errors]);
     if errors != 0 {
@@ -521,7 +519,11 @@ fn clear_active_quest_if_owner(e: &mut Engine, this: Ptr) {
     );
     if e.mem.u32(this.addr() + ITEM_OWNER) == active {
         let player: u32 = e.global(PLAYER);
-        e.call(PLAYER_SET_ACTIVE_QUEST, &args![player, 0u32]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0095_29d0,
+            crate::ai::methods::player_character_set_active_quest(e, crate::word_as(player), 0u32)
+        );
     }
 }
 

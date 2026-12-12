@@ -547,7 +547,11 @@ pub fn fam_thread_thread_proc(e: &mut Engine, this: Ptr) -> u32 {
     }
     let state = e.mem.u32(this.addr() + 0x3c);
     e.mem.set_u32(this.addr() + 0x3c, state & !2);
-    e.call(0x00c8_0240, &args![this.addr() + 0x40]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_0240,
+        crate::havok::methods::do_thread_shutdown(e, crate::word_as(this.addr() + 0x40))
+    );
     0
 }
 
@@ -603,7 +607,12 @@ pub fn fn_0082f010(e: &mut Engine, this: Ptr, name: Ptr) -> Ptr {
 
 // Typed from 00831de0
 pub fn fn_00831de0(e: &mut Engine, this: Ptr) -> bool {
-    e.call(0x0083_1e00, &args![this.addr() + 0x14]).bool()
+    engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::main_unit::FAMILY,
+        0x0083_1e00,
+        crate::main_unit::methods::get_step(e, crate::word_as(this.addr() + 0x14))
+    ))
+    .bool()
 }
 
 // Typed from 0082fec0

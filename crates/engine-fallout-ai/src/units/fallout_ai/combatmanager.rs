@@ -130,7 +130,7 @@ pub fn fn_00993960(
     max_size: u16,
     grow_by: u16,
 ) -> Ptr<NiTArray> {
-    fn_00993cf0(e, this, max_size, grow_by);
+    e.call(0x0099_3cf0, &engine_core::args![this, max_size, grow_by]);
     e.mem
         .set_u32(this.addr(), COMBAT_GROUP_PRIMITIVE_ARRAY_VTABLE);
     this
@@ -177,7 +177,7 @@ pub fn fn_00993990(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
 /// `thiscall`, `RET 4`): the base constructor (`00993990`), then the vtable
 /// `0108db2c`. Returns `this`.
 pub fn fn_00993820(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
-    fn_00993990(e, this, hash_size);
+    e.call(0x0099_3990, &engine_core::args![this, hash_size]);
     e.mem.set_u32(this.addr(), ACTOR_MAP_VTABLE);
     this
 }
@@ -1210,19 +1210,22 @@ pub fn fn_009928c0(e: &mut Engine, this: Ptr, mask: u32) -> bool {
 // Translated from 009928a0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Unnamed in the engine map (`thiscall`, plain `RET`): `009928c0` with the mask 0x20.
 pub fn fn_009928a0(e: &mut Engine, this: Ptr) -> bool {
-    fn_009928c0(e, this, 0x20)
+    e.call(0x0099_28c0, &engine_core::args![this, 0x20u32])
+        .bool()
 }
 
 // Translated from 009928e0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Unnamed in the engine map (`thiscall`, plain `RET`): `009928c0` with the mask 0x40.
 pub fn fn_009928e0(e: &mut Engine, this: Ptr) -> bool {
-    fn_009928c0(e, this, 0x40)
+    e.call(0x0099_28c0, &engine_core::args![this, 0x40u32])
+        .bool()
 }
 
 // Translated from 00992900 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Unnamed in the engine map (`thiscall`, plain `RET`): `009928c0` with the mask 0x80.
 pub fn fn_00992900(e: &mut Engine, this: Ptr) -> bool {
-    fn_009928c0(e, this, 0x80)
+    e.call(0x0099_28c0, &engine_core::args![this, 0x80u32])
+        .bool()
 }
 
 // Translated from 009931a0 (decompiled, FalloutNV.exe 1.4.0.525)

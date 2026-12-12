@@ -1195,7 +1195,7 @@ pub fn bhk_rigid_body_set_motion_type(
     if (4..=5).contains(&current) {
         let dynamic = e.with_stack(4, |e, slot| {
             e.mem.set_i32(slot.addr(), motion);
-            fn_00c8cce0(e, slot)
+            e.call(0x00c8_cce0, &engine_core::args![slot]).bool()
         });
         if dynamic {
             let mass = e.call(GET_DYNAMIC_MASS, &args![this]).f32();

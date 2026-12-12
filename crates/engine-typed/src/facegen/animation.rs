@@ -130,16 +130,11 @@ const LIST_REMOVE_HEAD: u32 = 0x007b_5390;
 const LIST_ADD_TAIL: u32 = 0x004e_d8c0;
 /// `00653dc0` (cdecl `(values, count, flag)`): fills a float array.
 const FILL_VALUES: u32 = 0x0065_3dc0;
-/// A setting's float in ST0 (`00450410`), `RandomFloat(min, max)` (`00476b70`), the chance test
-/// (`004dff00`) and the random number in `[0, 1)` (`005c5420`).
-const SETTING_FLOAT: u32 = 0x0045_0410;
 const RANDOM_FLOAT: u32 = 0x0047_6b70;
 const RANDOM_CHANCE: u32 = 0x004d_ff00;
 /// The points' equality (`004390c0`) and inequality (`00439090`).
 const POINT_EQUAL: u32 = 0x0043_90c0;
 const POINT_NOT_EQUAL: u32 = 0x0043_9090;
-/// The tag `InitSDM` makes (`00438170`) and `KillSDM` deletes (`004b9900`).
-const TAG_CONSTRUCT: u32 = 0x0043_8170;
 
 /// The class's vtable, its tag (`pTag`) and the tag's text, the eye-tracking switch, the quaternion
 /// the rotation is compared with, the head-track rest point.
@@ -245,7 +240,16 @@ fn setting_bits(e: &mut Engine, which: u32) -> u32 {
 
 /// `00450410` on a setting, stored to a float.
 fn setting_float(e: &mut Engine, which: u32) -> u32 {
-    x87_store32(e.call(SETTING_FLOAT, &args![which]).st0)
+    x87_store32(
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_0410,
+            crate::cell_refs::methods::tes_query_setting_value_address_float(
+                e,
+                crate::word_as(which)
+            ); registers which)
+        .st0,
+    )
 }
 
 /// `RandomFloat(min, max)`, stored to a float.
@@ -427,7 +431,16 @@ pub fn init_sdm(e: &mut Engine) {
     let tag = if block == 0 {
         0
     } else {
-        e.call(TAG_CONSTRUCT, &args![block, TAG_TEXT]).u32()
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_8170,
+            crate::cell_refs::methods::fixed_string_construct(
+                e,
+                crate::word_as(block),
+                crate::word_as(TAG_TEXT)
+            )
+        )
+        .addr()
     };
     e.set_global(TAG, tag);
 }

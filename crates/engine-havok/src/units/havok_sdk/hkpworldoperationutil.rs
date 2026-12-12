@@ -1771,7 +1771,12 @@ fn split_simulation_island_body(
         while (sector_index as i32) < (e.mem.u32(island + ISLAND_TRACK_SECTOR_COUNT) as i32) {
             let sectors = e.mem.u32(island + ISLAND_TRACK_SECTORS);
             let mut start = e.mem.u32(sectors.wrapping_add(sector_index * 4));
-            let length = fn_00cb7460(e, Ptr::new(track), sector_index);
+            let length = e
+                .call(
+                    0x00cb_7460,
+                    &engine_core::args![Ptr::<()>::new(track), sector_index],
+                )
+                .u32();
             let mut cursor = start;
             if start < length.wrapping_add(start) {
                 loop {
@@ -1791,7 +1796,12 @@ fn split_simulation_island_body(
                         start = e.mem.u32(sectors.wrapping_add(sector_index * 4));
                         cursor = start.wrapping_add(offset);
                     }
-                    let length = fn_00cb7460(e, Ptr::new(track), sector_index);
+                    let length = e
+                        .call(
+                            0x00cb_7460,
+                            &engine_core::args![Ptr::<()>::new(track), sector_index],
+                        )
+                        .u32();
                     if cursor >= length.wrapping_add(start) {
                         break;
                     }

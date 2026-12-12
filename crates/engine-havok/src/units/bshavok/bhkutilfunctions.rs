@@ -460,7 +460,7 @@ pub fn fn_00c7fc60(e: &mut Engine, this: Ptr) -> u32 {
         } else {
             capacity.wrapping_mul(2)
         };
-        fn_00c7f970(e, this, bigger, count);
+        e.call(0x00c7_f970, &engine_core::args![this, bigger, count]);
         e.mem.set_u32(me + 0xc, bigger);
     }
     let used = e.mem.u32(me + 8);
@@ -1551,7 +1551,11 @@ fn replace_one(e: &mut Engine, cell: u32, item: u32, frame: u32) {
     }
     let block = e.call(ALLOCATE, &args![0x10u32]).u32();
     let created = if block != 0 {
-        fn_00c7f9e0(e, Ptr::new(block), cinfo)
+        e.call(
+            0x00c7_f9e0,
+            &engine_core::args![Ptr::<()>::new(block), cinfo],
+        )
+        .u32()
     } else {
         0
     };

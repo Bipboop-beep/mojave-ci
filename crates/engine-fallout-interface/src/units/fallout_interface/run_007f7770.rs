@@ -288,7 +288,10 @@ pub fn fn_007f7970(e: &mut Engine, this: Ptr, now: f32) {
     if done {
         e.mem.set_u8(base + 0x28, 0);
         let zero = x87_store32(0.0);
-        fn_007f7a50(e, f32::from_bits(zero), f32::from_bits(zero));
+        e.call(
+            0x007f_7a50,
+            &engine_core::args![f32::from_bits(zero), f32::from_bits(zero)],
+        );
         return;
     }
     // The fractions left at `EBP - 0xc` and `EBP - 8`.

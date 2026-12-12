@@ -26,7 +26,6 @@ use engine_core::{args, typed_call, Engine};
 const SAVE_USES_BLOCKS: u32 = 0x0086_2110;
 const SAVE_WRITE: u32 = 0x0085_79b0;
 const SAVE_READ: u32 = 0x0085_79e0;
-const SAVE_SKIP: u32 = 0x0085_7bd0;
 const SAVE_BLOCK_TAG: u32 = 0x424c_4f4b;
 const SAVE_GAME_CONSUME: u32 = 0x0085_f010;
 /// The diagnostics setting (`011de4e8`), the log (`005b5e40`) and its formats.
@@ -49,9 +48,6 @@ const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
 /// (`004efc90`), load from one (`004efd10`), destruct (`004eeb00`), begin time
 /// (`00759450`), end time (`00508100`) and the animation group's sequence (`0048f7f0`).
 const SEQUENCE_LOOKUP: u32 = 0x0047_a520;
-/// The light fade of an object (`0081c470`), the float at +0x10 of an object (`00621b00`) and
-/// its setter (`00621b20`), and the double constant 0.75 (`0101de30`).
-const LIGHT_FADE: u32 = 0x0081_c470;
 const FLOAT_AT_10: u32 = 0x0062_1b00;
 const SET_FLOAT_AT_10: u32 = 0x0062_1b20;
 const DOUBLE_THREE_QUARTERS: u32 = 0x0101_de30;
@@ -518,7 +514,7 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
                         0x004e_faa0,
                         crate::animation::anim_group_sequence::save_size(e)
                     ) as u32;
-                    e.call(SAVE_SKIP, &args![save, skip]);
+                    typed_call!(crate::forms::FAMILY, 0x0085_7bd0, crate::forms::methods::tessaveloadgame_set_m_p_buffer(e, crate::word_as(save), crate::word_as(skip)));
                     typed_call!(
                         crate::animation::FAMILY,
                         0x0049_6080,
@@ -637,7 +633,7 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
                         crate::forms::fields::read_f32_at_30(e, crate::word_as(sequence))
                     ));
                     let fade = to_float(end * double_constant(e, DOUBLE_THREE_QUARTERS));
-                    e.call(LIGHT_FADE, &args![object, 1u32, fade]);
+                    typed_call!(crate::magic::FAMILY, 0x0081_c470, crate::magic::methods::magic_light_fade(e, crate::word_as(object), 1u8, crate::word_as(fade)); words object, 1u32, fade);
                     let amount = e.mem.f32(value);
                     e.call(SET_FLOAT_AT_10, &args![object, amount]);
                 }
@@ -655,7 +651,7 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
                     0x004e_faa0,
                     crate::animation::anim_group_sequence::save_size(e)
                 ) as u32;
-                e.call(SAVE_SKIP, &args![save, skip + 4]);
+                typed_call!(crate::forms::FAMILY, 0x0085_7bd0, crate::forms::methods::tessaveloadgame_set_m_p_buffer(e, crate::word_as(save), crate::word_as(skip + 4)));
             }
         }
         let time = e.get(this, Animation::time);

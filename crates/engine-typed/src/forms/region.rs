@@ -8,7 +8,6 @@ use engine_core::{args, typed_call, Engine, Ptr};
 
 const SECOND_WORD: u32 = 4;
 const POINT_VALUE: u32 = 8;
-const SET_X: u32 = 0x0052_ce20;
 const TOLERANCE: u32 = 0x0101_7d00;
 const NEAR_EQUAL: u32 = 0x0040_eb10;
 const OVERRIDE: u32 = 4;
@@ -44,7 +43,6 @@ const IGNORE_CASE: bool = true;
 const TEXTURE: u32 = 8;
 const TEXTURE_SIZE: u32 = 0xc;
 const LANDSCAPE_SIZE: u32 = 0xc;
-const TEXTURE_NAME: u32 = 0x0040_8da0;
 const WEATHER_LIST_MERGE: u32 = 0x0058_25a0;
 const WEATHER_SIZE: u32 = 0x10;
 const SOUND_LIST: u32 = 4;
@@ -69,7 +67,6 @@ const SOUND_MEMBERS: u32 = 8;
 const SOUND_MUSIC: u32 = 8;
 const SOUND_MEDIA: u32 = 0x14;
 const SOUND_INCIDENTALS: u32 = 0x18;
-const STRING_LENGTH: u32 = 0x0040_48e0;
 const FULL_MASK: u32 = 0x011c_7f0c;
 const OTHER_MASK: u32 = 0x011c_7ef8;
 const FIELD_WORD: u32 = 4;
@@ -106,7 +103,6 @@ const REGION_DELETE_SLOT: u32 = 0x10;
 const CAST_FORM: u32 = 0x0118_3028;
 const CAST_LIST_FORM: u32 = 0x0118_6350;
 const SWAP_WORD: u32 = 0x0050_3210;
-const SAVE_TEXTURE: u32 = 0x0048_e370;
 const SAVE_WEATHER: u32 = 0x0058_2380;
 const HEADER_SIZE: u32 = 8;
 const HEADER_PRIORITY_BYTE: u32 = 5;
@@ -115,9 +111,7 @@ const WEATHER_CHUNK: u32 = 0x5457_4452;
 const PLAYER_REGION_LIST: u32 = 0x764;
 const WORLD_SPACE: u32 = 0x20;
 const TES: u32 = 0x011c_3f2c;
-const WORLD_SPACE_SET: u32 = 0x0058_6280;
 const WARNING_COUNT: u32 = 0x0046_e8a0;
-const DISABLE_WARNINGS: u32 = 0x0043_b2b0;
 const LOAD_WEATHER: u32 = 0x0058_2940;
 const FORM_TEXT_SLOT: u32 = 0x130;
 const WARNING: u32 = 0x005b_5e40;
@@ -322,7 +316,15 @@ fn grass_chance<R: Real>(e: &mut Engine, this: Ptr, point: Ptr, world: u32, scal
         let mut chance =
             (R::narrow(f64::from(density)) / R::narrow(e.global::<f64>(HUNDRED))).store();
         let x = x87_quiet_bits(e.mem.u32(point.addr()));
-        e.call(SET_X, &args![local_point, x]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0052_ce20,
+            crate::forms::methods::tesimagespacemodifier_set(
+                e,
+                crate::word_as(local_point),
+                crate::word_as(x)
+            )
+        );
         let y = f32::from_bits(x87_quiet_bits(
             e.mem.u32(point.byte_add(SECOND_WORD).addr()),
         ));
@@ -857,7 +859,15 @@ pub fn derived_data_at_point(e: &mut Engine, this: Ptr, kind: u32, point: Ptr, w
     e.with_stack(POINT_SIZE, |e, local| {
         typed_call!(FAMILY, 0x004f_6fc0, construct_point(e, local));
         let x = x87_quiet_bits(e.mem.u32(point.addr()));
-        e.call(SET_X, &args![local, x]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0052_ce20,
+            crate::forms::methods::tesimagespacemodifier_set(
+                e,
+                crate::word_as(local),
+                crate::word_as(x)
+            )
+        );
         let y = f32::from_bits(x87_quiet_bits(
             e.mem.u32(point.byte_add(SECOND_WORD).addr()),
         ));
@@ -2272,7 +2282,7 @@ pub fn set_world_space(e: &mut Engine, this: Ptr, world: u32) {
     ) != 0)
     {
         let world = e.mem.u32(this.addr().wrapping_add(WORLD_SPACE));
-        e.call(WORLD_SPACE_SET, &args![world, 1u32]);
+        typed_call!(crate::cell_refs::FAMILY, 0x0058_6280, crate::cell_refs::methods::tesworldspace_clear_c_flags_2(e, crate::word_as(world), true); words world, 1u32);
     }
 }
 
@@ -2307,9 +2317,9 @@ pub fn copy_grass_data(e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 004f51f0
 pub fn load_weather_data(e: &mut Engine, this: Ptr, file: Ptr, form: Ptr) {
     let before = e.call(WARNING_COUNT, &args![]).i32();
-    e.call(DISABLE_WARNINGS, &args![1u32]);
+    typed_call!(crate::cell_refs::FAMILY, 0x0043_b2b0, crate::cell_refs::methods::message_handler_inc_disable_warning_count(e, 1u8); words 1u32);
     e.call(LOAD_WEATHER, &args![this.byte_add(DATA_LIST), file, form]);
-    e.call(DISABLE_WARNINGS, &args![0u32]);
+    typed_call!(crate::cell_refs::FAMILY, 0x0043_b2b0, crate::cell_refs::methods::message_handler_inc_disable_warning_count(e, 0u8); words 0u32);
     let after = e.call(WARNING_COUNT, &args![]).i32();
     if after > before && !form.is_null() {
         let text = e.vcall(form.addr(), FORM_TEXT_SLOT, &args![]).u32();
@@ -2408,7 +2418,15 @@ pub fn copy_region_point(e: &mut Engine, this: Ptr, target: Ptr) -> Ptr {
         target
     };
     let x = point_coordinate(e, this, false);
-    e.call(SET_X, &args![target, x]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0052_ce20,
+        crate::forms::methods::tesimagespacemodifier_set(
+            e,
+            crate::word_as(target),
+            crate::word_as(x)
+        )
+    );
     let y = f32::from_bits(point_coordinate(e, this, true));
     typed_call!(FAMILY, 0x004f_5d90, set_second_float(e, target, y));
     target
@@ -2862,14 +2880,23 @@ pub fn save_data(e: &mut Engine, this: Ptr) {
 pub fn save_landscape_data(e: &mut Engine, this: Ptr) {
     typed_call!(FAMILY, 0x004f_14c0, save_data(e, this));
     let texture = e.mem.u32(this.addr().wrapping_add(TEXTURE));
-    e.call(SAVE_TEXTURE, &args![texture, ICON]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_e370,
+        crate::forms::methods::tes_texture_save(e, crate::word_as(texture), crate::word_as(ICON))
+    );
 }
 
 // Typed from 004f3e40
 pub fn save_map_data(e: &mut Engine, this: Ptr) {
     typed_call!(FAMILY, 0x004f_14c0, save_data(e, this));
     let name = this.byte_add(MAP_NAME);
-    if e.call(STRING_LENGTH, &args![name]).u32() != 0 {
+    if typed_call!(
+        crate::magic::FAMILY,
+        0x0040_48e0,
+        crate::magic::methods::effectitem_query_offset(e, crate::word_as(name))
+    ) != 0
+    {
         let size = typed_call!(FAMILY, 0x004f_4280, string_size_with_nul(e, name));
         let text = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, name));
         typed_call!(
@@ -2907,7 +2934,11 @@ pub fn get_canopy_texture(e: &mut Engine, this: Ptr, out: Ptr) -> u32 {
     let name = if texture == 0 {
         EMPTY_STRING
     } else {
-        e.call(TEXTURE_NAME, &args![texture]).u32()
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0040_8da0,
+            crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(texture))
+        )
     };
     e.call(STRING_SET, &args![out, name, 0u32]).u32()
 }
@@ -2926,7 +2957,11 @@ pub fn set_canopy_texture(e: &mut Engine, this: Ptr, name: Ptr) -> bool {
     {
         let new_text = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, name));
         let texture = e.mem.u32(this.addr().wrapping_add(TEXTURE));
-        let old_text = e.call(TEXTURE_NAME, &args![texture]).u32();
+        let old_text = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0040_8da0,
+            crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(texture))
+        );
         if e.call(COMPARE_NO_CASE, &args![old_text, new_text]).u32() == 0 {
             return false;
         }
@@ -3472,7 +3507,12 @@ pub fn construct_sound_data(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 004f4280
 pub fn string_size_with_nul(e: &mut Engine, this: Ptr) -> u32 {
-    e.call(STRING_LENGTH, &args![this]).u32().wrapping_add(1)
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_48e0,
+        crate::magic::methods::effectitem_query_offset(e, crate::word_as(this))
+    )
+    .wrapping_add(1)
 }
 
 fn finish_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
@@ -3703,7 +3743,11 @@ pub fn copy_construct_landscape_data(e: &mut Engine, this: Ptr, source: Ptr) -> 
     let texture = new_texture(e);
     e.mem.set_u32(this.addr().wrapping_add(TEXTURE), texture);
     let source_texture = e.mem.u32(source.addr().wrapping_add(TEXTURE));
-    let name = e.call(TEXTURE_NAME, &args![source_texture]).u32();
+    let name = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0040_8da0,
+        crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(source_texture))
+    );
     let texture = e.mem.u32(this.addr().wrapping_add(TEXTURE));
     typed_call!(
         crate::forms::FAMILY,
@@ -4012,7 +4056,15 @@ pub fn set_second_float(e: &mut Engine, this: Ptr, value: f32) {
 // Typed from 004f6fc0
 pub fn construct_point(e: &mut Engine, this: Ptr) -> Ptr {
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, this));
-    e.call(SET_X, &args![this, 0u32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0052_ce20,
+        crate::forms::methods::tesimagespacemodifier_set(
+            e,
+            crate::word_as(this),
+            crate::word_as(0u32)
+        )
+    );
     typed_call!(FAMILY, 0x004f_5d90, set_second_float(e, this, 0.0));
     this
 }
@@ -4032,7 +4084,15 @@ pub fn copy_construct_point(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
 pub fn construct_point_from_floats(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, this));
     let x = x87_quiet_bits(e.mem.u32(source.addr()));
-    e.call(SET_X, &args![this, x]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0052_ce20,
+        crate::forms::methods::tesimagespacemodifier_set(
+            e,
+            crate::word_as(this),
+            crate::word_as(x)
+        )
+    );
     let y = x87_quiet_bits(e.mem.u32(source.addr().wrapping_add(SECOND_WORD)));
     typed_call!(
         FAMILY,
@@ -4045,7 +4105,15 @@ pub fn construct_point_from_floats(e: &mut Engine, this: Ptr, source: Ptr) -> Pt
 // Typed from 004f7070
 pub fn construct_point_at(e: &mut Engine, this: Ptr, x: f32, y: f32) -> Ptr {
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, this));
-    e.call(SET_X, &args![this, x87_quiet_bits(x.to_bits())]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0052_ce20,
+        crate::forms::methods::tesimagespacemodifier_set(
+            e,
+            crate::word_as(this),
+            crate::word_as(x87_quiet_bits(x.to_bits()))
+        )
+    );
     let y = f32::from_bits(x87_quiet_bits(y.to_bits()));
     typed_call!(FAMILY, 0x004f_5d90, set_second_float(e, this, y));
     this

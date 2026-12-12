@@ -55,16 +55,12 @@ const ACTOR_VALUES_REGISTERED: u32 = 0x011d_6154;
 const ACTOR_VALUE_INFO_SIZE: u32 = 0xc4;
 /// `0066e920` (`cdecl`, one word): the info of an actor value, 0 outside `0..0x4d`.
 const ACTOR_VALUE_INFO: u32 = 0x0066_e920;
-/// `00408da0` (`thiscall`): the text of a name or texture component.
-const COMPONENT_NAME: u32 = 0x0040_8da0;
 const MAX_FLOAT: u32 = 0x0040_4010;
 /// `float` 100.0 (`01016410`) and 10.0 (`01017b78`).
 const HUNDRED_FLOAT: u32 = 0x0101_6410;
 const TEN_FLOAT: u32 = 0x0101_7b78;
 /// The `double` 0.0 at `01012060`.
 const ZERO_DOUBLE: u32 = 0x0101_2060;
-/// `004a8f20` (`cdecl`): the smaller of two `int`s.
-const MIN_INT: u32 = 0x004a_8f20;
 /// `00404dc0`: a string compare (0 when equal).
 const STRING_COMPARE: u32 = 0x0040_4dc0;
 /// The weapon-skill badge textures `0066ea20` answers.
@@ -108,10 +104,23 @@ pub fn actor_value_get_actor_value_name(e: &mut Engine, index: u32) -> u32 {
         return 0;
     }
     let full = at(info, FULL_NAME);
-    if e.call(COMPONENT_NAME, &args![full]).u32() != 0 {
-        let name = e.call(COMPONENT_NAME, &args![full]).u32();
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0040_8da0,
+        crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(full))
+    ) != 0
+    {
+        let name = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0040_8da0,
+            crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(full))
+        );
         if typed_call!(FAMILY, 0x0044_a670, debug_string::text_length(e, name)) != 0 {
-            return e.call(COMPONENT_NAME, &args![full]).u32();
+            return typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0040_8da0,
+                crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(full))
+            );
         }
     }
     e.mem.u32(at(info, SCRIPT_NAME))
@@ -137,7 +146,11 @@ pub fn actor_value_get_actor_value_icon(e: &mut Engine, index: u32) -> u32 {
     if info == 0 {
         return 0;
     }
-    e.call(COMPONENT_NAME, &args![at(info, ICON)]).u32()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0040_8da0,
+        crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(at(info, ICON)))
+    )
 }
 
 // Typed from 0066ea20
@@ -454,7 +467,12 @@ pub fn fn_0066efe0(
     e.mem.set_u32(at(info, DERIVATION_FUNCTION), derivation);
     e.mem.set_u32(at(info, MAPPING_FUNCTION), mapping);
     e.mem.set_u32(at(info, MODIFIED_CALLBACK), callback);
-    let n = e.call(MIN_INT, &args![count, 0xfu32]).u32();
+    let n = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::forms::FAMILY,
+        0x004a_8f20,
+        crate::forms::methods::object_get_2(e, crate::word_as(count), crate::word_as(0xfu32))
+    ))
+    .u32();
     e.mem.set_u32(at(info, NUM_DEPENDENT_ACTOR_VALUES), n);
     if (count as i32) > 0 {
         let mut i = 0i32;
@@ -1141,7 +1159,12 @@ pub fn fn_00670080(e: &mut Engine, this: u32) {
 /// Sets an actor value's enumeration names (variadic): `iEnumCount` becomes `min(count, 10)`
 /// and that many words after `count` go to `sEnumNames`.
 pub fn fn_00670120(e: &mut Engine, info: u32, count: u32, names: &[u32]) {
-    let n = e.call(MIN_INT, &args![count, 10u32]).u32();
+    let n = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::forms::FAMILY,
+        0x004a_8f20,
+        crate::forms::methods::object_get_2(e, crate::word_as(count), crate::word_as(10u32))
+    ))
+    .u32();
     e.mem.set_u32(at(info, ENUM_COUNT), n);
     let mut i = 0i32;
     while i < e.mem.u32(at(info, ENUM_COUNT)) as i32 {
@@ -1192,7 +1215,15 @@ pub fn actor_value_info_load(e: &mut Engine, this: u32, file: u32) -> bool {
                 );
             }
             CHUNK_DESC => {
-                e.call(0x0048_2d50, &args![component(DESCRIPTION), file]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_2d50,
+                    crate::forms::methods::tes_description_load_description_data(
+                        e,
+                        crate::word_as(component(DESCRIPTION)),
+                        crate::word_as(file)
+                    )
+                );
             }
             CHUNK_EDID => {
                 let size = super::form_components::chunk_size(e, file);
@@ -1251,11 +1282,35 @@ pub fn actor_value_info_load(e: &mut Engine, this: u32, file: u32) -> bool {
 pub fn actor_value_info_save(e: &mut Engine, this: u32) {
     let base = this;
     typed_call!(FAMILY, 0x0048_55a0, tesform::start_form(e, this));
-    e.call(0x0048_7010, &args![at(base, FULL_NAME)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_7010,
+        crate::forms::methods::tes_full_name_save(e, crate::word_as(at(base, FULL_NAME)))
+    );
     e.call(0x0048_2cb0, &args![at(base, DESCRIPTION)]);
-    e.call(0x0048_e370, &args![at(base, ICON), CHUNK_ICON]);
-    if e.call(0x0040_48e0, &args![at(base, ABBREVIATION)]).u32() != 0 {
-        let length = e.call(0x0040_48e0, &args![at(base, ABBREVIATION)]).u32();
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_e370,
+        crate::forms::methods::tes_texture_save(
+            e,
+            crate::word_as(at(base, ICON)),
+            crate::word_as(CHUNK_ICON)
+        )
+    );
+    if typed_call!(
+        crate::magic::FAMILY,
+        0x0040_48e0,
+        crate::magic::methods::effectitem_query_offset(e, crate::word_as(at(base, ABBREVIATION)))
+    ) != 0
+    {
+        let length = typed_call!(
+            crate::magic::FAMILY,
+            0x0040_48e0,
+            crate::magic::methods::effectitem_query_offset(
+                e,
+                crate::word_as(at(base, ABBREVIATION))
+            )
+        );
         let chars = typed_call!(
             leaf::FAMILY,
             0x0055_9450,

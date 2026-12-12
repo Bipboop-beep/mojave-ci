@@ -1380,7 +1380,10 @@ pub fn bhk_ragdoll_controller_update_debug_lines(e: &mut Engine, this: Ptr, stag
                 let body = fn_00c76220(e, Ptr::new(list), bone);
                 let active = e.with_stack(4, |e, out| {
                     let out = out.addr();
-                    fn_00c761f0(e, Ptr::new(body), Ptr::new(out));
+                    e.call(
+                        0x00c7_61f0,
+                        &engine_core::args![Ptr::<()>::new(body), Ptr::<()>::new(out)],
+                    );
                     e.mem.u8(out) != 0
                 });
                 if active {

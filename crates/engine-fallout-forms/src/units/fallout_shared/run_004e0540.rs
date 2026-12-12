@@ -445,7 +445,8 @@ pub fn fn_004e19c0(e: &mut Engine, this: Ptr) {
 /// The object `011dea0c` holds at +0x88 ([`fn_004e2190`]).
 fn water_state(e: &mut Engine) -> Ptr {
     let owner: u32 = e.global(WATER_STATE_OWNER);
-    fn_004e2190(e, Ptr::new(owner))
+    e.call(0x004e_2190, &engine_core::args![Ptr::<()>::new(owner)])
+        .ptr()
 }
 
 /// `TESObjectCELL::GetWaterHeight` (`005471e0`, Xbox PDB) of the cell
@@ -623,7 +624,7 @@ fn water_update(e: &mut Engine, this: Ptr, camera: u32) {
             let refresh = u32::from(e.global::<u8>(WATER_REFRESH));
             e.call(0x004e_21b0, &args![this, camera, refresh]);
             e.set_global(WATER_REFRESH, 0u8);
-            if fn_004e2160(e) != 0
+            if e.call(0x004e_2160, &[]).u8() != 0
                 && e.call(0x004d_c060, &args![0u32]).i32() >= 2
                 && e.call(0x0076_b610, &args![base + 0x3c]).u8() == 0
             {

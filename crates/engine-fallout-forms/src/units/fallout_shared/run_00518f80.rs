@@ -76,7 +76,7 @@ pub fn fn_00519230(e: &mut Engine, this: Ptr, bits: u32, set: u8) {
         let flags = e.mem.u32(this.addr().wrapping_add(0xc));
         e.mem.set_u32(this.addr().wrapping_add(0xc), flags | bits);
     } else {
-        fn_00519270(e, this, bits);
+        e.call(0x0051_9270, &engine_core::args![this, bits]);
     }
 }
 

@@ -627,7 +627,11 @@ pub fn actor_value_modified(e: &mut Engine, this: Ptr, index: u32) -> f32 {
 // Typed from 00884690
 /// Whether a base form's data (`this`) lacks the flag 0x4000000 (`00461580(this, flag)`).
 pub fn base_allows_knock_down(e: &mut Engine, this: Ptr) -> bool {
-    !e.call(0x0046_1580, &args![this, 0x0400_0000u32]).bool()
+    !typed_call!(
+        crate::forms::FAMILY,
+        0x0046_1580,
+        crate::forms::methods::tesdatahandler_get_offset(e, crate::word_as(this), 0x0400_0000u32)
+    )
 }
 
 // Typed from 008846c0

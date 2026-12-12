@@ -115,7 +115,10 @@ pub fn fn_0096afe0(e: &mut Engine, this: Ptr, capacity: u32, second_word: u32) -
 /// `0096afe0(this, capacity, second_word)` of this unit, then overwrites the vtable at `+0`
 /// with `0108c0d0`. Returns `this`. Parameters: two words, `RET 8`, `this` in `ECX`.
 pub fn fn_0096af30(e: &mut Engine, this: Ptr, capacity: u32, second_word: u32) -> Ptr {
-    fn_0096afe0(e, this, capacity, second_word);
+    e.call(
+        0x0096_afe0,
+        &engine_core::args![this, capacity, second_word],
+    );
     e.mem.set_u32(this.addr(), 0x0108_c0d0);
     this
 }

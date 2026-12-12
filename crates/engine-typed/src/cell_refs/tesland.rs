@@ -136,7 +136,6 @@ const NI_POINT2_CONSTRUCT: u32 = 0x0045_2dc0;
 const NI_COLOR_CONSTRUCT: u32 = 0x0041_4430;
 const NI_POINT3_DEFAULT_CONSTRUCT: u32 = 0x0068_15c0;
 const NI_COLOR_DEFAULT_CONSTRUCT: u32 = 0x004a_7800;
-const TEXTURE_SET_SET_PATH: u32 = 0x0059_2cc0;
 const DATA_HANDLER_ADD_TEXTURE_SET: u32 = 0x0051_0130;
 const SETTING_GET_FLOAT_ADDRESS: u32 = 0x0040_3e20;
 const TEXTURE_MAP_CONSTRUCT: u32 = 0x00a6_9e00;
@@ -154,17 +153,13 @@ const FILE_GET_THREAD_SAFE_FILE: u32 = 0x0047_39b0;
 const FILE_FIND_FORM: u32 = 0x0047_34d0;
 const FILE_SET_OFFSET: u32 = 0x0047_23a0;
 const SWAP_WORD: u32 = 0x0050_3210;
-const DISABLE_WARNINGS: u32 = 0x0043_b2b0;
 const LAND_DEFAULT_HEIGHT: u32 = 0x0053_a550;
 const LAND_SET_VERTEX_OPACITY: u32 = 0x0053_a8a0;
 const LAND_FLUSH_WARNINGS: u32 = 0x0053_a940;
 const LAND_QUADRANT_EXTENTS: u32 = 0x0053_f390;
 const LAND_BUILD_FOLLOW_UPS: [u32; 3] = [0x0053_bc10, 0x0053_aeb0, 0x0053_9960];
-const LAND_BASE_HEIGHT: u32 = 0x0049_db00;
-const GEOMETRY_GET_POSITIONS: u32 = 0x0049_ec60;
 const GEOMETRY_GET_NORMALS: u32 = 0x004a_8030;
 const GEOMETRY_GET_COLORS: u32 = 0x004a_8050;
-const GEOMETRY_GET_DATA: u32 = 0x0054_95f0;
 const OWNER_CAN_LOCK_SLOT: u32 = 0x8c;
 const GEOMETRY_DATA_BEGIN: u32 = 0x00a6_7360;
 const GEOMETRY_DATA_LOCK_POSITIONS: u32 = 0x00a6_75b0;
@@ -176,7 +171,6 @@ const TRI_STRIPS_CONSTRUCT: u32 = 0x00a7_1c40;
 const GEOMETRY_DATA_SET_CONSISTENCY: u32 = 0x00a6_7050;
 const ROOT_SET_WORLD_TRANSLATE_SLOT: u32 = 0xb8;
 const OBJECT_SET_NAME: u32 = 0x00a5_b950;
-const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 const RENDERER_QUEUE_SLOT: u32 = 0xec;
 const RENDERER_AFTER_QUEUE: u32 = 0x00e7_4120;
@@ -185,7 +179,6 @@ const HAVOK_REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const HAVOK_ADD_REFERENCE: u32 = 0x00c9_0510;
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 const QUEUED_FILE_CONSTRUCT: u32 = 0x00c3_c590;
-const LAND_TEXTURE_QUEUE: u32 = 0x0054_1540;
 const QUEUE_PRIORITY: u32 = 5;
 
 // ---- Second session: save and Havok data -----------------------------------
@@ -228,7 +221,6 @@ const CELL_SLOT_MARK: u32 = 0xc8;
 
 const LAND_LOAD_FOR_SAVE: u32 = 0x0053_db20;
 const LAND_LAYER_OPACITY: u32 = 0x0053_a830;
-const INT_ABS: u32 = 0x00ec_7d40;
 
 const LOADED_LAND_DATA_CONSTRUCT: u32 = 0x0054_05a0;
 
@@ -589,7 +581,16 @@ pub fn tes_object_land_initialize_statics(e: &mut Engine) {
                     &args![path, 0x104u32, LANDSCAPE_PATH_FORMAT, name],
                 );
                 let texture_set = e.global::<u32>(DEFAULT_TEXTURE_SET);
-                e.call(TEXTURE_SET_SET_PATH, &args![texture_set, index, path]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0059_2cc0,
+                    crate::forms::methods::bgstextureset_invoke_set_string(
+                        e,
+                        crate::word_as(texture_set),
+                        crate::word_as(index),
+                        crate::word_as(path)
+                    )
+                );
             }
         });
         let texture_set = e.global::<u32>(DEFAULT_TEXTURE_SET);
@@ -1038,7 +1039,11 @@ pub fn fn_00534240(e: &mut Engine, this: u32, block: u32, index: i32, out: u32) 
                 crate::dispatch::scene::child(e, crate::word_as(mesh), 0u32)
             )
             .addr();
-            let positions = e.call(GEOMETRY_GET_POSITIONS, &args![geometry]).u32();
+            let positions = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0049_ec60,
+                crate::cell_refs::methods::bgsautowater_get_step_3(e, crate::word_as(geometry))
+            );
             copy_words(e, positions.wrapping_add(offset), out, 3);
         } else {
             let height = e.call(LAND_DEFAULT_HEIGHT, &args![this]).f32();
@@ -1093,7 +1098,15 @@ pub fn fn_00534390(e: &mut Engine, this: u32, block: u32, index: i32, out: u32) 
                 copy_words(e, normals.wrapping_add(offset), out, 3);
                 found = true;
             } else {
-                let geometry_data = e.call(GEOMETRY_GET_DATA, &args![geometry]).u32();
+                let geometry_data = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_95f0,
+                    crate::cell_refs::methods::tesobjectcell_address_of_offset_2(
+                        e,
+                        crate::word_as(geometry)
+                    )
+                )
+                .addr();
                 found = e.with_stack(12, |e, lock| {
                     typed_call!(FAMILY, 0x0053_4550, fn_00534550(e, lock.addr()));
                     let owner = typed_call!(
@@ -1185,7 +1198,15 @@ pub fn fn_005345c0(e: &mut Engine, this: u32, block: u32, index: i32, out: u32) 
                 copy_words(e, colors.wrapping_add((index as u32) << 4), out, 4);
                 found = true;
             } else {
-                let geometry_data = e.call(GEOMETRY_GET_DATA, &args![geometry]).u32();
+                let geometry_data = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_95f0,
+                    crate::cell_refs::methods::tesobjectcell_address_of_offset_2(
+                        e,
+                        crate::word_as(geometry)
+                    )
+                )
+                .addr();
                 found = e.with_stack(12, |e, lock| {
                     typed_call!(FAMILY, 0x0053_4550, fn_00534550(e, lock.addr()));
                     let owner = typed_call!(
@@ -1594,7 +1615,16 @@ fn queue_texture(e: &mut Engine, this: u32, texture: u32) {
         );
     }
     let queued = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
-    e.call(LAND_TEXTURE_QUEUE, &args![texture, QUEUE_PRIORITY, queued]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0054_1540,
+        crate::forms::methods::tes_land_texture_queue_texture(
+            e,
+            crate::word_as(texture),
+            crate::word_as(QUEUE_PRIORITY),
+            crate::word_as(queued)
+        )
+    );
 }
 
 /// The `ATXT` chunk.
@@ -2030,7 +2060,11 @@ pub fn tes_object_land_get_world_offset_for_block(
         let offset: f64 = e.global(F64_2048);
         let y = native::to_float(typed_call!(FAMILY, 0x0053_4080, fn_00534080(e, this)) + offset);
         e.mem.set_f32(local.addr().wrapping_add(4), y);
-        let z = e.call(LAND_BASE_HEIGHT, &args![this]).f32();
+        let z = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0049_db00,
+            crate::cell_refs::methods::bgsautowater_get_step(e, crate::word_as(this))
+        );
         e.mem.set_f32(local.addr().wrapping_add(8), z);
         copy_words(e, local.addr(), out, 3);
     });
@@ -2167,7 +2201,7 @@ pub fn tes_object_land_load_vertices_into_arrays(e: &mut Engine, this: u32) -> b
         offset = found.2;
     }
     if failed {
-        e.call(DISABLE_WARNINGS, &args![0u32]);
+        typed_call!(crate::cell_refs::FAMILY, 0x0043_b2b0, crate::cell_refs::methods::message_handler_inc_disable_warning_count(e, 0u8); words 0u32);
         let name = if file == 0 {
             UNKNOWN_FILE_NAME
         } else {
@@ -2193,7 +2227,7 @@ pub fn tes_object_land_load_vertices_into_arrays(e: &mut Engine, this: u32) -> b
         .u32();
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
         e.call(LOG_MESSAGE, &args![LAND_LOAD_FAILED, id, x, y, name]);
-        e.call(DISABLE_WARNINGS, &args![1u32]);
+        typed_call!(crate::cell_refs::FAMILY, 0x0043_b2b0, crate::cell_refs::methods::message_handler_inc_disable_warning_count(e, 1u8); words 1u32);
         return false;
     }
     if !e.call(FILE_SET_OFFSET, &args![file, offset]).bool() {
@@ -2568,7 +2602,16 @@ pub fn tes_object_land_make_land_tri_strips(e: &mut Engine, this: u32, block: u8
             &args![name, 0x104u32, BLOCK_NAME_FORMAT, block & 3, block >> 2],
         );
         e.with_stack(4, |e, fixed| {
-            let handle = e.call(FIXED_STRING_CONSTRUCT, &args![fixed, name]).u32();
+            let handle = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_8170,
+                crate::cell_refs::methods::fixed_string_construct(
+                    e,
+                    crate::word_as(fixed),
+                    crate::word_as(name)
+                )
+            )
+            .addr();
             e.call(OBJECT_SET_NAME, &args![strips, handle]);
             e.call(FIXED_STRING_DESTRUCT, &args![fixed]);
         });
@@ -2669,7 +2712,14 @@ pub fn fn_005374f0(e: &mut Engine, this: u32) {
                     0x0045_6650,
                     crate::forms::unplaced_members::member_fatigue(e, crate::word_as(tri_strips))
                 );
-                let positions = e.call(GEOMETRY_GET_POSITIONS, &args![tri_strips]).u32();
+                let positions = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0049_ec60,
+                    crate::cell_refs::methods::bgsautowater_get_step_3(
+                        e,
+                        crate::word_as(tri_strips)
+                    )
+                );
                 let bound = typed_call!(FAMILY, 0x0053_7b10, fn_00537b10(e, tri_strips));
                 typed_call!(
                     crate::geometry::FAMILY,
@@ -2681,7 +2731,15 @@ pub fn fn_005374f0(e: &mut Engine, this: u32) {
                         crate::word_as(positions)
                     )
                 );
-                let geometry_data = e.call(GEOMETRY_GET_DATA, &args![tri_strips]).u32();
+                let geometry_data = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_95f0,
+                    crate::cell_refs::methods::tesobjectcell_address_of_offset_2(
+                        e,
+                        crate::word_as(tri_strips)
+                    )
+                )
+                .addr();
                 typed_call!(
                     crate::particles::FAMILY,
                     0x00a6_7090,
@@ -2781,7 +2839,15 @@ pub fn fn_005374f0(e: &mut Engine, this: u32) {
             for quadrant in 0..QUADRANTS {
                 let tri_strips = e.mem.u32(strips.wrapping_add(4 * quadrant));
                 if tri_strips != 0 {
-                    let geometry_data = e.call(GEOMETRY_GET_DATA, &args![tri_strips]).u32();
+                    let geometry_data = typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0054_95f0,
+                        crate::cell_refs::methods::tesobjectcell_address_of_offset_2(
+                            e,
+                            crate::word_as(tri_strips)
+                        )
+                    )
+                    .addr();
                     e.call(
                         GEOMETRY_DATA_SET_CONSISTENCY,
                         &args![geometry_data, 0x4000u32],
@@ -3320,7 +3386,11 @@ fn save_heights_and_normals(e: &mut Engine, this: u32) {
     let mut steps = vec![0u8; CHUNK_VERTICES];
     for index in 0..CHUNK_VERTICES {
         let difference = heights[index].wrapping_sub(previous);
-        let magnitude = e.call(INT_ABS, &args![difference]).i32();
+        let magnitude = typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_7d40,
+            crate::dispatch::methods::object_get_2(e, crate::word_as(difference))
+        );
         if magnitude >= 0x80 {
             clamped = true;
             steps[index] = if heights[index] > previous {

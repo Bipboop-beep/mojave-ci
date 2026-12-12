@@ -100,12 +100,12 @@ pub fn fn_005ff2e0(e: &mut Engine, this: Ptr, first: u32, second: u32, list: u32
     } else if e.call(IDLE_005FF1D0, &args![this]).bool() {
         result = this.addr();
     }
-    let count = fn_005ff4a0(e, this);
+    let count = e.call(0x005f_f4a0, &engine_core::args![this]).u32();
     if count != 0 {
         let mut chosen = 0u32;
         let mut index = 0u32;
         while index < count {
-            let child = fn_005ff4d0(e, this, index);
+            let child = e.call(0x005f_f4d0, &engine_core::args![this, index]).u32();
             if child != 0 {
                 chosen = fn_005ff2e0(e, Ptr::new(child), first, second, list);
             }
@@ -255,8 +255,18 @@ pub fn fn_005ff560(e: &mut Engine, this: Ptr, index: u32) {
     if e.mem.u32(this.addr() + 0x40) == 0 {
         return;
     }
-    let next = fn_005ff4d0(e, this, index.wrapping_add(1));
-    let previous = fn_005ff4d0(e, this, index.wrapping_sub(1));
+    let next = e
+        .call(
+            0x005f_f4d0,
+            &engine_core::args![this, index.wrapping_add(1)],
+        )
+        .u32();
+    let previous = e
+        .call(
+            0x005f_f4d0,
+            &engine_core::args![this, index.wrapping_sub(1)],
+        )
+        .u32();
     if next != 0 {
         e.call(SET_IDLE_PREVIOUS, &args![next, previous]);
     }
@@ -272,7 +282,7 @@ pub fn fn_005ff560(e: &mut Engine, this: Ptr, index: u32) {
 /// ([`fn_005ff520`]).
 pub fn fn_005ff5d0(e: &mut Engine, this: Ptr, form: u32) {
     if form != 0 && e.mem.u32(this.addr() + 0x40) != 0 {
-        let index = fn_005ff520(e, this, form);
+        let index = e.call(0x005f_f520, &engine_core::args![this, form]).u32();
         fn_005ff560(e, this, index);
     }
 }

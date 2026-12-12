@@ -167,7 +167,7 @@ pub fn fn_00cc7500(e: &mut Engine) -> Ptr<BhkPrismaticConstraint> {
     if block == 0 {
         return Ptr::NULL;
     }
-    construct(e, block);
+    e.call(0x00e3_6b20, &engine_core::args![block]);
     Ptr::new(block)
 }
 

@@ -153,7 +153,6 @@ const VECTOR_TOO_LONG: u32 = 0x00ac_0b00;
 /// destination end).
 const FILL_BYTES: u32 = 0x00ac_3300;
 const ALLOCATE_CHARACTERS: u32 = 0x0065_f7a0;
-const COPY_BYTES: u32 = 0x00ad_5e20;
 const MOVE_BYTES_BACKWARD: u32 = 0x00ab_4490;
 /// The range helpers over strings, pairs and string vectors (cdecl, six words: first, last,
 /// destination and three tag words none reads, or the allocator and two tags): the assigning
@@ -166,7 +165,6 @@ const COPY_CONSTRUCT_STRING_RANGE: u32 = 0x00ad_68c0;
 const COPY_CONSTRUCT_PAIRS: u32 = 0x00ad_6d30;
 const COPY_CONSTRUCT_VECTORS: u32 = 0x00ad_6e20;
 const COPY_PAIRS_BACKWARD: u32 = 0x00ad_6800;
-const CONSTRUCT_STRING: u32 = 0x00ad_6990;
 const ASSIGN_STRING: u32 = 0x00ad_6bb0;
 const ASSIGN_STRING_VECTOR: u32 = 0x00ad_61e0;
 
@@ -2295,9 +2293,16 @@ pub fn chars_insert_n(e: &mut Engine, this: Ptr, _proxy: u32, at: u32, count: u3
         };
         if e.mem.u32(vector + LAST).wrapping_sub(at) < count {
             let last = e.mem.u32(vector + LAST);
-            e.call(
-                COPY_BYTES,
-                &args![at, last, at.wrapping_add(count), allocator],
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ad_5e20,
+                crate::dispatch::methods::query(
+                    e,
+                    crate::word_as(at),
+                    crate::word_as(last),
+                    crate::word_as(at.wrapping_add(count)),
+                    crate::word_as(allocator)
+                )
             );
             let last = e.mem.u32(vector + LAST);
             let rest = count.wrapping_sub(last.wrapping_sub(at));
@@ -2312,12 +2317,17 @@ pub fn chars_insert_n(e: &mut Engine, this: Ptr, _proxy: u32, at: u32, count: u3
             set(e, at, stop);
         } else {
             let old_last = e.mem.u32(vector + LAST);
-            let new_last = e
-                .call(
-                    COPY_BYTES,
-                    &args![old_last.wrapping_sub(count), old_last, old_last, allocator],
+            let new_last = typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ad_5e20,
+                crate::dispatch::methods::query(
+                    e,
+                    crate::word_as(old_last.wrapping_sub(count)),
+                    crate::word_as(old_last),
+                    crate::word_as(old_last),
+                    crate::word_as(allocator)
                 )
-                .u32();
+            );
             e.mem.set_u32(vector + LAST, new_last);
             e.call(
                 MOVE_BYTES_BACKWARD,
@@ -3002,7 +3012,15 @@ pub fn strings_fill(
 ) {
     let mut at = destination;
     for _ in 0..count {
-        e.call(CONSTRUCT_STRING, &args![at, value]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ad_6990,
+            crate::dispatch::methods::invoke_string_npos(
+                e,
+                crate::word_as(at),
+                crate::word_as(value)
+            )
+        );
         at = at.wrapping_add(0x1c);
     }
 }

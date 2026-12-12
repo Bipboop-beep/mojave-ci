@@ -600,7 +600,6 @@ const BOOL_SCRAP_ARRAY_DESTRUCT: u32 = 0x006c_f610;
 const WORD_ARRAY_INIT: u32 = 0x006b_3eb0;
 const NODES_INIT: u32 = 0x006b_3f40;
 const BYTES_INIT: u32 = 0x0069_b940;
-const SEARCH_NODES_INIT: u32 = 0x009a_3d00;
 const TRI_HANDLES_INIT: u32 = 0x006d_c440;
 /// The array functions of this batch the constructors and deleting destructors run.
 const EDGE_ARRAY_DESTRUCT_ADDR: u32 = 0x006c_f230;
@@ -993,7 +992,16 @@ pub fn search_node_array_new(
     size: u32,
 ) -> Ptr<SimpleArray> {
     e.set(this, SimpleArray::vtable, SEARCH_NODE_ARRAY_VTABLE);
-    e.call(SEARCH_NODES_INIT, &args![this, capacity, size]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x009a_3d00,
+        crate::ai::methods::update_construct_items(
+            e,
+            crate::word_as(this),
+            crate::word_as(capacity),
+            crate::word_as(size)
+        )
+    );
     this
 }
 

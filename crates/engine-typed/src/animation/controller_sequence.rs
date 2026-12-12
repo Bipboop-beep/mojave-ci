@@ -255,14 +255,6 @@ const BIP01_NAME_ATEXIT: u32 = 0x00fd_ad80;
 const NULL_POINTER_STATIC: u32 = 0x011f_36d4;
 const NULL_POINTER_GUARD: u32 = 0x011f_36d8;
 const NULL_POINTER_ATEXIT: u32 = 0x00fd_ada0;
-/// The controller functions called by address: `NiInterpController`'s constructor
-/// (`00a2f8c0`), `NiMultiTargetTransformController`'s (`00a2feb0`, `(count)`) that makes its
-/// interpolators and targets, `NiMultiTargetTransformController`'s vtable (`01096444`),
-/// `BSMultiTargetTreadTransfController`'s constructor (`00a36070`, `(count, sum)`), its
-/// `FindIndex` (`00a35910`, `(object)`), `GetInterpolator` (`00a358a0`, `(index)`), add
-/// (`00a35fe0`, `(object, counter, record)`) and set (`00a35f70`, `(index, object, counter,
-/// record)`).
-const INTERP_CONTROLLER_CONSTRUCT: u32 = 0x00a2_f8c0;
 const MULTI_TARGET_SET_COUNT: u32 = 0x00a2_feb0;
 const NI_MULTI_TARGET_TRANSFORM_CONTROLLER_VTABLE: u32 = 0x0109_6444;
 const TREAD_CONTROLLER_CONSTRUCT: u32 = 0x00a3_6070;
@@ -298,7 +290,6 @@ const OBJECT_STREAM_HOOK: u32 = 0x00a8_9af0;
 /// pointer (`this` = the slot, `(object)`) and `00c663d0` from a reference (`this` = the slot,
 /// `(&source slot)`).
 const CLONE_MAP_GET_AT: u32 = 0x00a5_3c30;
-const POINTER_ASSIGN: u32 = 0x00a5_f860;
 const POINTER_ASSIGN_FROM_REFERENCE: u32 = 0x00c6_63d0;
 /// `NiStream` (`this` = the stream): `ResolveLinkID` (reads a link id and answers its object),
 /// `GetObjectFromLinkID` (answers the object of the next link id), `ReadLinkID` (reads a link id
@@ -1503,7 +1494,14 @@ pub fn fn_00a31910(
                     crate::crt::ni_file::allocate(e, 0x40u32)
                 );
                 if block != 0 {
-                    e.call(INTERP_CONTROLLER_CONSTRUCT, &args![block]);
+                    typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00a2_f8c0,
+                        crate::dispatch::methods::ni_interp_controller_construct(
+                            e,
+                            crate::word_as(block)
+                        )
+                    );
                     e.mem.set_u16(block.wrapping_add(0x3c), 0);
                     e.mem
                         .set_u32(block, NI_MULTI_TARGET_TRANSFORM_CONTROLLER_VTABLE);
@@ -2037,7 +2035,15 @@ pub fn ni_controller_sequence_process_clone(
                         if e.get(this, NiControllerSequence::m_eState) == 0 {
                             e.vcall(interpolator, SLOT_PROCESS_CLONE, &args![process]);
                         } else if let Some(found) = lookup(e, interpolator) {
-                            e.call(POINTER_ASSIGN, &args![clone_item, found]);
+                            typed_call!(
+                                crate::dispatch::FAMILY,
+                                0x00a5_f860,
+                                crate::dispatch::methods::interlocked_decrement_initialize(
+                                    e,
+                                    crate::word_as(clone_item),
+                                    crate::word_as(found)
+                                )
+                            );
                         } else {
                             let source = e
                                 .get(this, NiControllerSequence::m_pkInterpArray)

@@ -2088,7 +2088,10 @@ pub fn fn_0099a360(e: &mut Engine, this: Ptr<CombatState>, _unused_1: u32, refer
     if e.get(this, CombatState::iTargetDetectionLevel) > 0 {
         let controller = state_controller(e, this);
         let space = e.call(0x004f_d3e0, &args![controller]).u32();
-        if space != 0 && e.vcall(space, 0x34, &args![]).u32() == 7 && fn_0099a3e0(e, space) {
+        if space != 0
+            && e.vcall(space, 0x34, &args![]).u32() == 7
+            && e.call(0x0099_a3e0, &engine_core::args![space]).bool()
+        {
             result = false;
         }
     }
@@ -2477,7 +2480,8 @@ pub fn combat_state_find_combat_location(
         let location = if block == 0 {
             Ptr::<CombatLocation>::NULL
         } else {
-            fn_0097ee20(e, Ptr::new(block))
+            e.call(0x0097_ee20, &engine_core::args![Ptr::<()>::new(block)])
+                .ptr()
         };
         let block = e.call(0x0040_1000, &args![0x78u32]).u32();
         let cover = if block == 0 {
@@ -2528,7 +2532,7 @@ pub fn combat_state_find_combat_location(
         }
 
         if found {
-            if fn_0099b580(e, location) == 0 {
+            if e.call(0x0099_b580, &engine_core::args![location]).u32() == 0 {
                 let space = e.call(GET_SPACE, &args![attacker]).u32();
                 e.call(0x0099_b520, &engine_core::args![location, space]);
             }
@@ -2728,7 +2732,7 @@ fn find_location_of_kind(e: &mut Engine, this: Ptr<CombatState>, context: FindCo
         }
         0xd => e.call(0x0099_f480, &args![this, location, kind]).bool(),
         0xe => {
-            fn_0099b540(e, location, 1, 1);
+            e.call(0x0099_b540, &engine_core::args![location, 1u32, 1u8]);
             true
         }
         0xf => {
@@ -2749,7 +2753,7 @@ fn find_location_of_kind(e: &mut Engine, this: Ptr<CombatState>, context: FindCo
                 }
             }
             if found {
-                fn_0099b540(e, location, 2, 1);
+                e.call(0x0099_b540, &engine_core::args![location, 2u32, 1u8]);
             }
             found
         }
@@ -2770,7 +2774,7 @@ fn find_location_of_kind(e: &mut Engine, this: Ptr<CombatState>, context: FindCo
                 0x0081_9a50,
                 &args![location, x87_quiet_bits(radius.to_bits())],
             );
-            fn_0099b540(e, location, 2, 1);
+            e.call(0x0099_b540, &engine_core::args![location, 2u32, 1u8]);
             true
         }
         _ => {
@@ -4294,7 +4298,7 @@ pub fn fn_0099e060(
     };
     e.set(this, CombatState::pSecondaryCoverLocation, cover);
     e.with_stack(0x20, |e, location| {
-        fn_0097ee20(e, location.cast());
+        e.call(0x0097_ee20, &engine_core::args![location.cast::<()>()]);
         let cover = e.get(this, CombatState::pSecondaryCoverLocation);
         let found = fn_0099d030(
             e,
@@ -6745,7 +6749,7 @@ pub fn combat_state_find_best_flee_location(
             }
             return true;
         }
-        fn_0099b540(e, out, 1, 1);
+        e.call(0x0099_b540, &engine_core::args![out, 1u32, 1u8]);
         true
     })
 }
@@ -7717,7 +7721,8 @@ pub fn fn_009a2040(e: &mut Engine, this: Ptr<CombatState>, buffer: u32) {
     if parts & 0x10 != 0 {
         let block = e.call(OPERATOR_NEW, &args![0x20u32]).u32();
         let location = if block != 0 {
-            fn_0097ee20(e, Ptr::new(block)).addr()
+            e.call(0x0097_ee20, &engine_core::args![Ptr::<()>::new(block)])
+                .u32()
         } else {
             0
         };

@@ -50,8 +50,6 @@ const PIXEL_FORMAT_RGB24: u32 = 0x011a_a2e8;
 /// `NiSourceTexture::Create` from pixel data, and the default `FormatPrefs`.
 const SOURCE_TEXTURE_CREATE: u32 = 0x00a5_ff10;
 const FORMAT_PREFERENCES: u32 = 0x011a_9598;
-/// `NiFixedString` from a C string, its C string and its destructor.
-const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 /// `NiObjectNET::SetName`.
 const SET_NAME: u32 = 0x00a5_b950;
@@ -661,7 +659,16 @@ fn tree_for(
     if tree != 0 {
         let path = e.vcall(form_model, GET_MODEL, &args![]).u32();
         e.with_stack(4, |e, name| {
-            let name_at = e.call(FIXED_STRING_CONSTRUCT, &args![name, path]).u32();
+            let name_at = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_8170,
+                crate::cell_refs::methods::fixed_string_construct(
+                    e,
+                    crate::word_as(name),
+                    crate::word_as(path)
+                )
+            )
+            .addr();
             e.call(SET_NAME, &args![tree, name_at]);
             e.call(FIXED_STRING_DESTRUCT, &args![name]);
         });
@@ -770,9 +777,16 @@ fn make_white_canopy_shadow(e: &mut Engine) {
         crate::forms::region::bump_pixel_revision(e, Ptr::new(data))
     );
     e.with_stack(4, |e, name| {
-        let name_at = e
-            .call(FIXED_STRING_CONSTRUCT, &args![name, CANOPY_SHADOW_NAME])
-            .u32();
+        let name_at = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_8170,
+            crate::cell_refs::methods::fixed_string_construct(
+                e,
+                crate::word_as(name),
+                crate::word_as(CANOPY_SHADOW_NAME)
+            )
+        )
+        .addr();
         let text = typed_call!(
             crate::dispatch::FAMILY,
             0x0043_b1b0,

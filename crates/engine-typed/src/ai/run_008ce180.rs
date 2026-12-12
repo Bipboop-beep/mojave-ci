@@ -34,15 +34,12 @@ const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
 const PROCESS_LIST_OBJECT: u32 = 0x0071_7e50;
 const MOBILE_OBJECT_TYPE: u32 = 0x0118_4920;
 const ARROW_PROJECTILE_TYPE: u32 = 0x011a_28e0;
-/// `0085f810`: the reference an object is attached to.
-const ATTACHED_REFERENCE: u32 = 0x0085_f810;
 
 /// `HighProcess::HighProcess` (`008d7510`) and the middle-high process constructor
 /// (`00913fe0`).
 const HIGH_PROCESS_CONSTRUCT: u32 = 0x008d_7510;
 const MIDDLE_HIGH_PROCESS_CONSTRUCT: u32 = 0x0091_3fe0;
 
-const STRING_BUILD: u32 = 0x0043_8170;
 const STRING_FREE: u32 = 0x0043_81b0;
 const SET_NODE_NAME: u32 = 0x00a5_b950;
 const ARROW_NAME: u32 = 0x0102_031c;
@@ -142,7 +139,11 @@ fn matching_arrow(
         )
     );
     if arrow == 0
-        || e.call(ATTACHED_REFERENCE, &args![arrow]).u32() != reference
+        || typed_call!(
+            crate::forms::FAMILY,
+            0x0085_f810,
+            crate::forms::methods::tessaveloadgame_get_offset(e, crate::word_as(arrow))
+        ) != reference
         || typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, arrow)) != item
     {
         return None;
@@ -262,7 +263,16 @@ pub fn load_3d(e: &mut Engine, this: Ptr, flag: u32) -> u32 {
     );
     if node != 0 {
         e.with_stack(4, |e, name| {
-            let string = e.call(STRING_BUILD, &args![name, ARROW_NAME]).u32();
+            let string = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_8170,
+                crate::cell_refs::methods::fixed_string_construct(
+                    e,
+                    crate::word_as(name),
+                    crate::word_as(ARROW_NAME)
+                )
+            )
+            .addr();
             e.call(SET_NODE_NAME, &args![node, string]);
             e.call(STRING_FREE, &args![name]);
         });
@@ -287,8 +297,6 @@ const ALCHEMY_TYPE: u32 = 0x0118_30cc;
 const REFERENCE_TYPE: u32 = 0x0118_41cc;
 
 const AFTER_FINISH: u32 = 0x0085_f710;
-/// `0046a010` (a node setup) and `0043fcd0` (a reference's 3D).
-const NODE_SETUP: u32 = 0x0046_a010;
 /// `004b66d0` and `004b6980`: a node's collision object count and object.
 const COLLISION_OBJECT_COUNT: u32 = 0x004b_66d0;
 const COLLISION_OBJECT: u32 = 0x004b_6980;
@@ -412,7 +420,7 @@ pub fn init_load_game(e: &mut Engine, this: Ptr, first: u32, second: u32) {
 /// one becomes type 3. Last `0085f710` on the save/load game.
 pub fn finish_init_load_game(e: &mut Engine, this: Ptr, a: u32, b: u32) {
     let at = this.addr();
-    e.call(NODE_SETUP, &args![this, 0u32]);
+    typed_call!(crate::forms::FAMILY, 0x0046_a010, crate::forms::methods::tesdatahandler_clear_offset(e, crate::word_as(this), 0u8); words this, 0u32);
     typed_call!(
         crate::dispatch::FAMILY,
         0x0043_fcd0,
@@ -569,10 +577,8 @@ const SOURCE_FILE: u32 = 0x0108_5d58;
 /// The block tag `'BLOK'`.
 const BLOCK_TAG: u32 = 0x424c_4f4b;
 const COLLISION_SIZE: u32 = 0x54;
-const SKIP_BYTES: u32 = 0x0085_7bd0;
 /// `004b6810` (a node's collision object index) and `004a8b00` (an object's shape).
 const COLLISION_OBJECT_INDEX: u32 = 0x004b_6810;
-const OBJECT_SHAPE: u32 = 0x004a_8b00;
 
 /// Whether the save code's debug byte (`00408d60` on `011de4e8`) is set.
 fn save_debug(e: &mut Engine) -> bool {
@@ -889,7 +895,11 @@ fn save_collidee(e: &mut Engine, this: Ptr, id: u32, halves: u32) {
                 .u16();
             e.mem.set_u16(high, count);
             let closest = e.mem.u32(record(e) + COLLISION_CLOSEST_OBJECT);
-            let object = e.call(OBJECT_SHAPE, &args![closest]).u32();
+            let object = typed_call!(
+                crate::forms::FAMILY,
+                0x004a_8b00,
+                crate::forms::methods::query_pointer_getter(e, crate::word_as(closest))
+            );
             let collidee = e.mem.u32(record(e) + COLLISION_COLLIDEE);
             let node = typed_call!(
                 crate::dispatch::FAMILY,
@@ -1055,7 +1065,15 @@ pub fn load_game(e: &mut Engine, this: Ptr, first: u32, second: u32) {
         }
         if save_version(e) < 0x20 {
             let save_load_game = e.mem.u32(SAVE_LOAD_GAME);
-            e.call(SKIP_BYTES, &args![save_load_game, 8u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_7bd0,
+                crate::forms::methods::tessaveloadgame_set_m_p_buffer(
+                    e,
+                    crate::word_as(save_load_game),
+                    8u32
+                )
+            );
         }
         e.mem.set_u8(flag, 0);
         if save_version(e) >= 0x20 {

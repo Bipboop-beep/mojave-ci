@@ -118,7 +118,12 @@ pub fn tesscriptfunctions_initialize_field_64c(e: &mut Engine, this: Ptr, value:
 
 // Typed from 005c5420
 pub fn tesscriptfunctions_query_random_object(e: &mut Engine) -> f32 {
-    let object = e.call(0x0047_6c00, &args![]).u32();
+    let object = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_6c00,
+        crate::forms::methods::bgsdestructibleobjectform_initialize_globals(e)
+    )
+    .addr();
     e.call(0x004d_ff60, &args![object]).f32()
 }
 
@@ -158,7 +163,11 @@ pub fn tesscriptfunctions_test_radio_update(e: &mut Engine) -> bool {
 
 // Typed from 005d8790
 pub fn tesscriptfunctions_test_2(e: &mut Engine) -> bool {
-    e.call(0x004e_0870, &args![]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004e_0870,
+        crate::forms::methods::initialize_globals(e)
+    );
     true
 }
 

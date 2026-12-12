@@ -418,7 +418,10 @@ pub fn bgs_open_close_form_handle_activate(
             let form = bgs_open_close_form_get_as_open_close_form(e, base);
             if form != 0 && e.vcall(form, 0x8, &[]).bool() {
                 let player = e.mem.u32(PLAYER);
-                fn_0047aaf0(e, Ptr::new(player), 1);
+                e.call(
+                    0x0047_aaf0,
+                    &engine_core::args![Ptr::<()>::new(player), 1u8],
+                );
             }
         }
     }
@@ -579,7 +582,10 @@ pub fn fn_0047ac70(e: &mut Engine, reference: u32, sequence: u32) {
         e.call(SET_OPEN_CLOSE_ACTIVATE_REF, &args![list, 0u32]);
         if opened && activator == e.mem.u32(PLAYER) && form != 0 && e.vcall(form, 0x8, &[]).bool() {
             let player = e.mem.u32(PLAYER);
-            fn_0047aaf0(e, Ptr::new(player), 0);
+            e.call(
+                0x0047_aaf0,
+                &engine_core::args![Ptr::<()>::new(player), 0u8],
+            );
         }
     }
     if setting_on(e, SETTING_011D7188) && base_form_type(e, reference) == DOOR_FORM_TYPE {

@@ -15,8 +15,6 @@ use engine_core::x87::{
 };
 use engine_core::{args, Engine};
 
-/// `bhkSerializable` methods: `Kill`, the clone lock and unlock.
-const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 /// The construction info constructor (`00622490`, `ECX` = the block).
 const CINFO_CONSTRUCT: u32 = 0x0062_2490;
 /// `hkReferencedObject::removeReference` (`00c905b0`).
@@ -160,7 +158,11 @@ fn allocator(e: &mut Engine) -> u32 {
 // Typed from 00caff80
 pub fn destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_TRI_SAMPLED_HEIGHT_FIELD);
-    e.call(SERIALIZABLE_KILL, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_76a0,
+        crate::havok::methods::bhk_serializable_kill(e, crate::word_as(this))
+    );
     let count = e.global::<u32>(COUNT_TRI_SAMPLED_HEIGHT_FIELD);
     e.set_global(COUNT_TRI_SAMPLED_HEIGHT_FIELD, count.wrapping_sub(1));
     engine_core::typed_call!(

@@ -21,8 +21,6 @@ const ARRAY_SET_RESERVED_SIZE: u32 = 0x0084_b5c0;
 const ARRAY_SET_SIZE: u32 = 0x006f_2290;
 /// Appends the word at the pointer it is given, answers its index.
 const ARRAY_ADD: u32 = 0x007c_b2e0;
-/// `(this, index, count)` removes `count` items from `index`.
-const ARRAY_MOVE_ITEMS: u32 = 0x009a_4320;
 /// The setting `AddNoteVarArgs` consults.
 const NOTES_ENABLED_SETTING: u32 = 0x011d_e0a4;
 /// Size of the note buffer.
@@ -304,7 +302,16 @@ pub fn bgs_save_load_history_rewind(e: &mut Engine, this: Ptr<BSSimpleArray>, in
             crate::draw_f::memory::operator_delete(e, crate::word_as(note))
         );
     }
-    e.call(ARRAY_MOVE_ITEMS, &args![this, index, count - index]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x009a_4320,
+        crate::ai::methods::bs_simple_array_body_part_move_items(
+            e,
+            crate::word_as(this),
+            crate::word_as(index),
+            crate::word_as(count - index)
+        )
+    );
 }
 
 // Typed from 0084e2c0

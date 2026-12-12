@@ -571,8 +571,6 @@ pub fn print_line_entry(e: &mut Engine, words: &[u32]) -> Ret {
 
 /// `BSStringT::Format(format, va_list)` (`this`, format, list).
 const STRING_FORMAT_LIST: u32 = 0x0040_6f90;
-/// `BSStringT` length (its `sLen`).
-const STRING_LENGTH: u32 = 0x0040_48e0;
 /// `0071dd90` (the console's text set), `NiTList::AddTail` and its remove-into-a-temp.
 const CONSOLE_TEXT_SET: u32 = 0x0071_dd90;
 const STRING_LIST_ADD_TAIL: u32 = 0x0071_df60;
@@ -645,7 +643,11 @@ pub fn fn_0071d0a0(e: &mut Engine, this: Ptr<MenuConsole>, format: u32, argument
         }
         // The wrapped text, with a NUL after each line, is copied into the stack buffer (the
         // exe does not bound the copy).
-        let length = e.call(STRING_LENGTH, &args![text]).u32();
+        let length = engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_48e0,
+            crate::magic::methods::effectitem_query_offset(e, crate::word_as(text))
+        );
         let buffer = frame.addr() + 0x30;
         for i in 0..=length {
             let c_text = e.mem.u32(text);

@@ -1500,13 +1500,16 @@ pub fn hkp_vehicle_instance_update_components(
         let dt = x87_quiet(e.mem.f32(step_info + 8));
         e.mem.set_u32(saved_block, top);
         hkp_vehicle_instance_update_wheels(e, this, dt.to_bits(), wheel_source);
-        fn_00e36f60(e, this, dt, block_a);
+        e.call(0x00e3_6f60, &engine_core::args![this, dt, block_a]);
         fn_00e38d50(e, this, dt, block_a);
         fn_00e36fa0(e, this, dt, block_b);
         fn_00e37020(e, this, dt, block_a, block_b);
         fn_00e38a30(e, this, dt, block_a, result);
-        fn_00e371a0(e, this, dt, wheel_source, inputs_ref);
-        fn_00e37080(e, this, dt, vectors);
+        e.call(
+            0x00e3_71a0,
+            &engine_core::args![this, dt, wheel_source, inputs_ref],
+        );
+        e.call(0x00e3_7080, &engine_core::args![this, dt, vectors]);
         let data = e.mem.u32(t + 0x1c);
         if e.mem.i8(data + 0x20) > 0 {
             let outputs = e.mem.u32(outputs_ref);

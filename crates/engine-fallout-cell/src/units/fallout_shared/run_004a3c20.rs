@@ -194,7 +194,7 @@ pub fn fn_004a3d40(
     this: Ptr<HkpShapeRayCastCollectorOutput>,
 ) -> Ptr<HkpShapeRayCastCollectorOutput> {
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, this));
-    fn_004a3d60(e, this);
+    e.call(0x004a_3d60, &engine_core::args![this]);
     this
 }
 
@@ -211,7 +211,7 @@ pub fn fn_004a3d80(e: &mut Engine, this: Ptr<HkpShapeRayCastOutput>) {
 /// constructor, then `fn_004a3d80`. Returns `this`.
 pub fn fn_004a3d20(e: &mut Engine, this: Ptr<HkpShapeRayCastOutput>) -> Ptr<HkpShapeRayCastOutput> {
     fn_004a3d40(e, this.at(HkpShapeRayCastOutput::collector_output));
-    fn_004a3d80(e, this);
+    e.call(0x004a_3d80, &engine_core::args![this]);
     this
 }
 
@@ -246,7 +246,10 @@ pub fn fn_004a3cc0(e: &mut Engine, this: Ptr<HkpWorldRayCastInput>) -> Ptr<HkpWo
 /// `hkLength` and clears the cache, both collectors and `bPickFailed`.
 /// Returns `this`.
 pub fn fn_004a3c20(e: &mut Engine, this: Ptr<BhkPickData>) -> Ptr<BhkPickData> {
-    fn_004a3cc0(e, this.at(BhkPickData::input));
+    e.call(
+        0x004a_3cc0,
+        &engine_core::args![this.at(BhkPickData::input)],
+    );
     fn_004a3d00(e, this.at(BhkPickData::output));
     let default_length = e.call(DEFAULT_LENGTH_VECTOR, &args![]).ptr::<()>();
     let length = this.at(BhkPickData::hkLength).cast();
@@ -474,7 +477,9 @@ pub fn fn_004a4080(e: &mut Engine, this: Ptr, mask: u32) -> bool {
 /// `fn_004a4080(instance, 1)`.
 pub fn fn_004a4040(e: &mut Engine) -> bool {
     let instance = e.global::<Ptr>(INTERFACE_MANAGER_INSTANCE);
-    !instance.is_null() && fn_004a4080(e, instance, 1)
+    !instance.is_null()
+        && e.call(0x004a_4080, &engine_core::args![instance, 1u32])
+            .bool()
 }
 
 // ---------------------------------------------------------------------
@@ -559,7 +564,8 @@ pub fn fn_004a4200(e: &mut Engine, this: Ptr) -> u16 {
 // Translated from 004a41e0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `fn_004a4200` on the sub-object at +0x54.
 pub fn fn_004a41e0(e: &mut Engine, this: Ptr) -> u16 {
-    fn_004a4200(e, sub_object(this))
+    e.call(0x004a_4200, &engine_core::args![sub_object(this)])
+        .u16()
 }
 
 // Translated from 004a4220 (decompiled, FalloutNV.exe 1.4.0.525)

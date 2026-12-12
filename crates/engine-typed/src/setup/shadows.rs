@@ -25,8 +25,6 @@ use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet;
 use engine_core::{args, typed_call, Engine};
 
-/// The depth-pass test (`005bf7b0`, a bool: the renderer's level and render flag 0x10).
-const DEPTH_PASSES_WANTED: u32 = 0x005b_f7b0;
 /// The render flags (`011f91d8`): bit 0x10 the depth passes (`005bf770` sets or clears it).
 const RENDER_FLAGS: u32 = 0x011f_91d8;
 /// The byte the depth-pass state is remembered in (`011def08`) and the byte `00525420` reads.
@@ -39,7 +37,6 @@ const RENDERER: u32 = 0x011f_4748;
 const TEXTURE_MANAGER: u32 = 0x011f_91a8;
 /// The texture manager's shadow-map count and the shadow pass's start.
 const SHADOW_MAPS_SET: u32 = 0x00b6_ee70;
-const SHADOW_PASS_BEGIN: u32 = 0x00b4_f570;
 /// The byte settings (each value at +4): the shadows' switch, the player's flag and the light's add.
 const SETTING_KEEP_SAVED: u32 = 0x011c_71dc;
 const SETTING_ADD_OBJECTS: u32 = 0x011c_7664;
@@ -155,8 +152,13 @@ fn set_shadow_maps(e: &mut Engine, count: u32) {
 /// (`00b5c3c0`), else the casters are picked and the lights walked; with either off, stages 0x11 to
 /// 0x14 run on both threads. Ends with `Main::UpdateOffscreenInterface`.
 pub fn prepare(e: &mut Engine, this: Ptr) {
-    if e.call(DEPTH_PASSES_WANTED, &args![]).bool() && e.global::<u8>(DEPTH_REQUEST) != 0 {
-        let value = e.call(DEPTH_PASSES_WANTED, &args![]).u8();
+    if typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_f7b0,
+        crate::scripts::methods::tesscriptfunctions_read_global_2(e)
+    ) && e.global::<u8>(DEPTH_REQUEST) != 0
+    {
+        let value = typed_call!(crate::scripts::FAMILY, 0x005b_f7b0, crate::scripts::methods::tesscriptfunctions_read_global_2(e); registers ).u8();
         e.set_global(DEPTH_STATE, value);
         set_depth_flag(e, false);
         let scene = e.global::<u32>(SCENE_NODE_TABLE);
@@ -173,14 +175,21 @@ pub fn prepare(e: &mut Engine, this: Ptr) {
         set_shadow_maps(e, limit);
     }
 
-    if e.call(DEPTH_PASSES_WANTED, &args![]).bool()
-        && typed_call!(
-            crate::main_unit::FAMILY,
-            0x0087_1a10,
-            crate::main_unit::main_p2::fn_00871a10(e)
-        ) != 0
+    if typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_f7b0,
+        crate::scripts::methods::tesscriptfunctions_read_global_2(e)
+    ) && typed_call!(
+        crate::main_unit::FAMILY,
+        0x0087_1a10,
+        crate::main_unit::main_p2::fn_00871a10(e)
+    ) != 0
     {
-        e.call(SHADOW_PASS_BEGIN, &args![]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00b4_f570,
+            crate::dispatch::methods::initialize_globals_cleared_word(e)
+        );
         let scene = e.global::<u32>(SCENE_NODE_TABLE);
         typed_call!(
             FAMILY,

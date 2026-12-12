@@ -46,7 +46,10 @@ pub fn fn_00cc0080(e: &mut Engine, stream: Ptr, text: Ptr) -> u32 {
 /// class is unconfirmed (an `hkOstream` has its `hkStreamWriter*` at +8).
 pub fn fn_00cc01c0(e: &mut Engine, this: Ptr, text: Ptr) -> Ptr {
     let writer = e.mem.u32(this.addr() + 8);
-    fn_00cc0080(e, Ptr::new(writer), text);
+    e.call(
+        0x00cc_0080,
+        &engine_core::args![Ptr::<()>::new(writer), text],
+    );
     this
 }
 
@@ -113,7 +116,10 @@ fn format_and_write(e: &mut Engine, this: Ptr, format: u32, words: &[u32]) -> Pt
         arguments.extend_from_slice(words);
         e.call(SNPRINTF, &arguments);
         let writer = e.mem.u32(this.addr() + 8);
-        fn_00cc0080(e, Ptr::new(writer), buffer);
+        e.call(
+            0x00cc_0080,
+            &engine_core::args![Ptr::<()>::new(writer), buffer],
+        );
     });
     this
 }
@@ -216,7 +222,10 @@ pub fn hk_ostream_printf(e: &mut Engine, stream: Ptr, format: u32, arguments: &[
             e.call(VSNPRINTF, &args![buffer, FORMAT_BUFFER_SIZE, format, list]);
         });
         let writer = e.mem.u32(stream.addr() + 8);
-        fn_00cc0080(e, Ptr::new(writer), buffer);
+        e.call(
+            0x00cc_0080,
+            &engine_core::args![Ptr::<()>::new(writer), buffer],
+        );
     });
 }
 

@@ -92,7 +92,9 @@ pub fn fn_00501c30(e: &mut Engine, this: Ptr, text: u32) -> bool {
 // Translated from 00501c60 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Whether `00501c90` with 1 answers 0 for `text` (`RET 4`).
 pub fn fn_00501c60(e: &mut Engine, this: Ptr, text: u32) -> bool {
-    fn_00501c90(e, this, text, 1) == 0
+    e.call(0x0050_1c90, &engine_core::args![this, text, 1u8])
+        .i32()
+        == 0
 }
 
 // Translated from 00501c90 (decompiled, FalloutNV.exe 1.4.0.525)

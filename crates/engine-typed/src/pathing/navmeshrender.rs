@@ -114,7 +114,6 @@ const NI_AV_OBJECT_ATTACH_PROPERTY: u32 = 0x0043_9410;
 const NI_AV_OBJECT_REMOVE_PROPERTY: u32 = 0x00a5_b230;
 const NI_AV_OBJECT_SET_NAME: u32 = 0x00a5_b950;
 const NI_NODE_CLEAR_CHILDREN: u32 = 0x004d_ef90;
-const NI_FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 const NI_FIXED_STRING_DESTROY: u32 = 0x0043_81b0;
 const NI_LINES_CONSTRUCT: u32 = 0x00a7_46e0;
 const NI_TRI_SHAPE_CONSTRUCT: u32 = 0x00a7_4410;
@@ -148,9 +147,6 @@ const MAP_HASH_SIZE: u32 = 0x25;
 
 const NAV_MESH_ARRAY_GET: u32 = 0x0046_4f60;
 const NAV_MESH_POINTER_EQUAL: u32 = 0x0042_ff30;
-/// `NavMesh` queries: vertex count, triangle count, triangle by index, the extra info of an edge,
-/// sphere count and sphere by index.
-const NAV_MESH_VERTEX_COUNT: u32 = 0x0099_0a60;
 /// Offset of the vertex array in a `NavMesh`.
 const NAV_MESH_VERTICES: u32 = 0x28;
 /// Triangle queries: flag test, edge flag test, the border information of an edge.
@@ -1703,7 +1699,11 @@ fn draw_nav_mesh(e: &mut Engine, this: u32, frame: u32) {
         super::navmesh::triangle_count(e, Ptr::new(mesh))
     );
     let mesh = deref(e, mesh_slot);
-    let vertex_count = e.call(NAV_MESH_VERTEX_COUNT, &args![mesh]).u32();
+    let vertex_count = typed_call!(
+        crate::ai::FAMILY,
+        0x0099_0a60,
+        crate::ai::methods::combatgroupstrategy_melee_members(e, crate::word_as(mesh))
+    );
     if triangle_count == 0 {
         return;
     }
@@ -2456,9 +2456,14 @@ fn finish_nav_mesh(e: &mut Engine, build: &mut Build, triangle_count: u32) {
         .u32()
     };
     pointer_construct(e, frame + F_TRI_SHAPE, shape);
-    e.call(
-        NI_FIXED_STRING_CONSTRUCT,
-        &args![frame + F_NAME, TRI_SHAPE_NAME],
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_8170,
+        crate::cell_refs::methods::fixed_string_construct(
+            e,
+            crate::word_as(frame + F_NAME),
+            crate::word_as(TRI_SHAPE_NAME)
+        )
     );
     let target = deref(e, frame + F_TRI_SHAPE);
     e.call(NI_AV_OBJECT_SET_NAME, &args![target, frame + F_NAME]);

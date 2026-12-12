@@ -730,12 +730,12 @@ pub fn fn_0097da50(e: &mut Engine, this: Ptr<CombatController>) {
     if fn_00980470(e, this) {
         replan = true;
         let action = e.get(this, CombatController::pActionProcedure);
-        if !action.is_null() && fn_0097e310(e, action) {
+        if !action.is_null() && e.call(0x0097_e310, &engine_core::args![action]).bool() {
             let action = e.get(this, CombatController::pActionProcedure);
             e.call(RELEASE_PROCEDURE_0097F270, &args![this, action]);
         }
         let movement = e.get(this, CombatController::pMovementProcedure);
-        if !movement.is_null() && fn_0097e310(e, movement) {
+        if !movement.is_null() && e.call(0x0097_e310, &engine_core::args![movement]).bool() {
             let movement = e.get(this, CombatController::pMovementProcedure);
             e.call(RELEASE_PROCEDURE_0097F270, &args![this, movement]);
         }
@@ -743,7 +743,10 @@ pub fn fn_0097da50(e: &mut Engine, this: Ptr<CombatController>) {
     if e.call(0x008d_7f80, &args![this.byte_add(0xb4)]).bool() {
         replan = true;
     }
-    if !replan && fn_009804d0(e, this) && !e.get(this, CombatController::pCombatPlan).is_null() {
+    if !replan
+        && e.call(0x0098_04d0, &engine_core::args![this]).bool()
+        && !e.get(this, CombatController::pCombatPlan).is_null()
+    {
         let plan = e.get(this, CombatController::pCombatPlan);
         if e.call(0x0097_e490, &args![plan]).bool() {
             let plan = e.get(this, CombatController::pCombatPlan);
@@ -812,8 +815,13 @@ pub fn fn_0097da50(e: &mut Engine, this: Ptr<CombatController>) {
         let procedure = background_at(e, this, index);
         e.vcall(procedure, 0x04, &[]);
         let done = e.call(0x0066_6f00, &args![procedure]).bool();
-        if done || fn_0097e310(e, Ptr::new(procedure)) {
-            if fn_0097e310(e, Ptr::new(procedure)) {
+        if done
+            || e.call(0x0097_e310, &engine_core::args![Ptr::<()>::new(procedure)])
+                .bool()
+        {
+            if e.call(0x0097_e310, &engine_core::args![Ptr::<()>::new(procedure)])
+                .bool()
+            {
                 e.call(RELEASE_PROCEDURE_0097F270, &args![this, procedure]);
             }
             release_and_delete(e, procedure);
@@ -975,7 +983,7 @@ pub fn combat_controller_stop_combat(
     if target.is_null() {
         stopped = true;
     } else {
-        combat_controller_remove_target(e, this, target);
+        e.call(0x0097_f9c0, &engine_core::args![this, target]);
         if e.get(this, CombatController::pTarget) == target {
             let group = e.get(this, CombatController::pCombatGroup);
             let attacker = e.get(this, CombatController::pAttacker);
@@ -1025,7 +1033,7 @@ pub fn fn_0097f580(e: &mut Engine, this: Ptr<CombatController>, actor: Ptr, _unu
         return;
     }
     let mut priority: i32 = 0;
-    if combat_controller_is_actora_combat_target(e, this, actor) {
+    if e.call(0x0097_fa10, &engine_core::args![this, actor]).bool() {
         return;
     }
     let should_attack = e.with_stack(4, |e, out| {
@@ -1041,7 +1049,10 @@ pub fn fn_0097f580(e: &mut Engine, this: Ptr<CombatController>, actor: Ptr, _unu
         let attacker = e.get(this, CombatController::pAttacker);
         let value = e.vcall(process, 0x208, &args![actor, attacker]).f64();
         let value = e.call(FTOL, &args![value]).u32();
-        combat_controller_add_target(e, this, actor, value, 0, 0.0, 0.0);
+        e.call(
+            0x0097_f930,
+            &engine_core::args![this, actor, value, 0u32, 0.0f32, 0.0f32],
+        );
     }
 }
 
@@ -1618,11 +1629,11 @@ pub fn combat_controller_get_background_procedure(
 /// Whether either procedure answers `0097e310` (word +8 is 1).
 pub fn fn_00980470(e: &mut Engine, this: Ptr<CombatController>) -> bool {
     let action = e.get(this, CombatController::pActionProcedure);
-    if !action.is_null() && fn_0097e310(e, action) {
+    if !action.is_null() && e.call(0x0097_e310, &engine_core::args![action]).bool() {
         return true;
     }
     let movement = e.get(this, CombatController::pMovementProcedure);
-    if !movement.is_null() && fn_0097e310(e, movement) {
+    if !movement.is_null() && e.call(0x0097_e310, &engine_core::args![movement]).bool() {
         return true;
     }
     false
@@ -1993,7 +2004,7 @@ pub fn combat_controller_update_package_data(
     e.call(PACKAGE_SET_0067A720, &args![this, 0u32]);
     e.call(0x0067_3400, &args![this, 0u32]);
     if package.is_null() {
-        fn_0097f3f0(e, this);
+        e.call(0x0097_f3f0, &engine_core::args![this]);
         return;
     }
     let second_location = e.call(0x0067_33e0, &args![package]).u32();
@@ -2101,7 +2112,7 @@ pub fn combat_controller_update_package_data(
             }
         }
     }
-    fn_0097f3f0(e, this);
+    e.call(0x0097_f3f0, &engine_core::args![this]);
 }
 
 // Translated from 00981300 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2722,7 +2733,7 @@ pub fn combat_controller_init_load_game(e: &mut Engine, this: Ptr<CombatControll
 pub fn fn_00982310(e: &mut Engine, this: Ptr<CombatController>, value: u32) {
     e.call(0x009d_ace0, &args![this, value]);
     fn_0097f390(e, this);
-    fn_0097f3f0(e, this);
+    e.call(0x0097_f3f0, &engine_core::args![this]);
     combat_controller_calculate_attacker_info(e, this);
     combat_controller_determine_power_attack_deltas(e, this);
 }

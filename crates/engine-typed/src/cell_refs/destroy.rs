@@ -84,7 +84,11 @@ pub fn modelloader_scalar_deleting_destructor_3(e: &mut Engine, this: Ptr, flags
 
 // Typed from 0043eb80
 pub fn queued_head_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0043_ebb0, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_ebb0,
+        crate::cell_refs::methods::queued_file_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -96,7 +100,11 @@ pub fn queued_helmet_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags
 
 // Typed from 0043fe10
 pub fn modelloader_scalar_deleting_destructor_4(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0043_fe40, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_fe40,
+        crate::cell_refs::methods::queued_file_destruct_2(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -149,7 +157,11 @@ pub fn modelloader_scalar_deleting_destructor_9(e: &mut Engine, this: Ptr, flags
 
 // Typed from 00441cf0
 pub fn queued_file_load_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0044_1d20, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_1d20,
+        crate::cell_refs::methods::modelloader_destruct_2(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -169,7 +181,11 @@ pub fn background_clone_thread_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0044_22c0, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_22c0,
+        crate::cell_refs::methods::bs_task_thread_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -465,7 +481,11 @@ pub fn ni_t_map_base_object_bool_scalar_deleting_destructor(
 
 // Typed from 004d5850
 pub fn lip_synch_anim_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x004d_5080, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_5080,
+        crate::cell_refs::methods::lipsynchanim_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -697,7 +717,11 @@ pub fn extra_anim_note_receiver_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0057_a8d0, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_a8d0,
+        crate::cell_refs::methods::tesobjectrefr_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

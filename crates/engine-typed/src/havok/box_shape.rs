@@ -18,11 +18,6 @@ use super::FAMILY;
 /// `MemoryManager` allocation (`00aa3e40`, `this` = the manager at `011f6238`, `(size)`).
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
-/// `bhkRefObject` constructor (`00c87c30`: vtable `010c5b54`, clears `+8`).
-/// `bhkSerializable::Kill`, `CloneCritLock` and `CloneCritUnlock` (Xbox PDB).
-const KILL: u32 = 0x00c8_76a0;
-/// `bhkShape::CopyMembers` (Xbox PDB, `this`, `(clone, process)`).
-const SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
 /// `hkpBoxShape::hkpBoxShape` (Xbox PDB, `this` = the 0x30-byte block, `(half extents,
 /// radius)`; answers `this`).
 const HK_BOX_SHAPE_CONSTRUCT: u32 = 0x00c9_ddb0;
@@ -89,7 +84,11 @@ fn half_extents(e: &mut Engine, this: u32) -> u32 {
 // Typed from 00c9fd70
 pub fn bhk_box_shape_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_CLASS);
-    e.call(KILL, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_76a0,
+        crate::havok::methods::bhk_serializable_kill(e, crate::word_as(this))
+    );
     let count: u32 = e.global(COUNT_CLASS);
     e.set_global(COUNT_CLASS, count.wrapping_sub(1));
     typed_call!(
@@ -138,7 +137,16 @@ pub fn bhk_box_shape_copy_members(e: &mut Engine, this: Ptr, clone: u32, process
         let value = x87_quiet(e.mem.f32(cinfo + offset));
         e.mem.set_f32(cinfo + offset, value * scale);
     }
-    e.call(SHAPE_COPY_MEMBERS, &args![this, clone, process]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4df0,
+        crate::havok::methods::bhk_shape_copy_members(
+            e,
+            crate::word_as(this),
+            crate::word_as(clone),
+            crate::word_as(process)
+        )
+    );
 }
 
 // Typed from 00c9ff00

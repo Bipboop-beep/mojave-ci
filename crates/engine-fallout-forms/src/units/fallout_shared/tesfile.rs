@@ -958,7 +958,7 @@ fn open_with_scratch(
         let expected: f64 = e.global(EXPECTED_HEADER_VERSION);
         if version as f64 != expected {
             let fallback: f32 = e.global(FALLBACK_HEADER_VERSION);
-            fn_00471110(e, this, fallback);
+            e.call(0x0047_1110, &engine_core::args![this, fallback]);
             opened = tes_file_open_tes_ov2(e, this, directory, file_name, open_mode, 0);
         }
     }
@@ -1358,11 +1358,11 @@ pub fn fn_00472000(e: &mut Engine, this: Ptr<TESFile>) {
         .get(this, TESFile::m_fileoffset)
         .wrapping_add(header_size)
         .wrapping_add(e.get(this, TESFile::m_formoffset));
-    if !fn_00472100(e, this) {
+    if !e.call(0x0047_2100, &engine_core::args![this]).bool() {
         let file = e.get(this, TESFile::m_pFile);
         seek(e, file, position);
         // The game reads the position back here and does not use it.
-        fn_004720a0(e, file);
+        e.call(0x0047_20a0, &engine_core::args![file]);
     }
     e.call(0x0047_20d0, &engine_core::args![this]);
     e.call(GET_TES_CHUNK, &args![this]);
@@ -1490,7 +1490,7 @@ pub fn tes_file_set_offset(e: &mut Engine, this: Ptr<TESFile>, offset: u32) -> b
     let target = e.get(this, TESFile::m_fileoffset);
     let file = e.get(this, TESFile::m_pFile);
     seek(e, file, target);
-    let position = fn_004720a0(e, file);
+    let position = e.call(0x0047_20a0, &engine_core::args![file]).u32();
     e.set(this, TESFile::m_fileoffset, position);
     if position == u32::MAX {
         report_set_file_pointer_failure(e, MESSAGE_SET_OFFSET_SEEK_FAILED);
@@ -1520,7 +1520,7 @@ pub fn fn_004724c0(e: &mut Engine, this: Ptr<TESFile>) -> u32 {
 /// record; answers false for an offset outside the record or when the seek
 /// fails.
 pub fn tes_file_set_offset_chunk(e: &mut Engine, this: Ptr<TESFile>, offset: u32) -> bool {
-    if fn_00472100(e, this) {
+    if e.call(0x0047_2100, &engine_core::args![this]).bool() {
         log(e, &args![MESSAGE_SET_OFFSET_CHUNK_COMPRESSED]);
         return false;
     }
@@ -1537,7 +1537,7 @@ pub fn tes_file_set_offset_chunk(e: &mut Engine, this: Ptr<TESFile>, offset: u32
     }
     let file = e.get(this, TESFile::m_pFile);
     seek(e, file, offset);
-    if fn_004720a0(e, file) == u32::MAX {
+    if e.call(0x0047_20a0, &engine_core::args![file]).u32() == u32::MAX {
         report_set_file_pointer_failure(e, MESSAGE_SET_OFFSET_CHUNK_SEEK_FAILED);
         return false;
     }
@@ -1634,7 +1634,7 @@ pub fn tes_file_get_chunk_data_ov3(
     if chunk_size == 0 {
         return true;
     }
-    let compressed = fn_00472100(e, this);
+    let compressed = e.call(0x0047_2100, &engine_core::args![this]).bool();
     if e.get(this, TESFile::m_chunkoffset) != 0 {
         if !compressed {
             let header_size = e.call(FORM_HEADER_SIZE, &args![this]).u32();
@@ -1662,7 +1662,10 @@ pub fn tes_file_get_chunk_data_ov3(
             }
         } else {
             let offset = e.get(this, TESFile::m_formoffset).wrapping_add(6);
-            let source = fn_00473930(e, this).wrapping_add(offset);
+            let source = e
+                .call(0x0047_3930, &engine_core::args![this])
+                .u32()
+                .wrapping_add(offset);
             e.call(MEMCPY, &args![buffer, source, wanted]);
             e.set(this, TESFile::m_chunkoffset, wanted);
         }
@@ -1701,7 +1704,10 @@ pub fn tes_file_get_chunk_data_ov3(
         }
     } else {
         let offset = e.get(this, TESFile::m_formoffset).wrapping_add(6);
-        let source = fn_00473930(e, this).wrapping_add(offset);
+        let source = e
+            .call(0x0047_3930, &engine_core::args![this])
+            .u32()
+            .wrapping_add(offset);
         e.call(MEMCPY, &args![buffer, source, chunk_size]);
         e.set(this, TESFile::m_chunkoffset, chunk_size);
     }
@@ -1767,7 +1773,7 @@ pub fn tes_file_read_form_header(e: &mut Engine, this: Ptr<TESFile>) -> bool {
 /// the size is stored.
 pub fn tes_file_read_chunk_header(e: &mut Engine, this: Ptr<TESFile>) -> bool {
     e.with_stack(0x10, |e, header| {
-        if !fn_00472100(e, this) {
+        if !e.call(0x0047_2100, &engine_core::args![this]).bool() {
             let file = e.get(this, TESFile::m_pFile);
             let read = e.call(BSFILE_READ, &args![file, header, 6u32]).u32();
             if read != 6 {
@@ -1776,7 +1782,7 @@ pub fn tes_file_read_chunk_header(e: &mut Engine, this: Ptr<TESFile>) -> bool {
             }
         } else {
             let offset = e.get(this, TESFile::m_formoffset);
-            let buffer = fn_00473930(e, this);
+            let buffer = e.call(0x0047_3930, &engine_core::args![this]).u32();
             if buffer == 0 || offset >= e.call(DECOMPRESSED_FORM_SIZE, &args![this]).u32() {
                 e.call(0x0047_20d0, &engine_core::args![this]);
                 return false;
@@ -1828,7 +1834,7 @@ pub fn tes_file_start_form(e: &mut Engine, this: Ptr<TESFile>, form: Ptr) {
     e.set(save, Form::length, 0);
     let file = e.get(this, TESFile::m_pFile);
     seek_from_end(e, file, 0);
-    let position = fn_004720a0(e, file);
+    let position = e.call(0x0047_20a0, &engine_core::args![file]).u32();
     e.set(this, TESFile::m_saveformoffset, position);
     e.set(this, TESFile::m_savechunkoffset, 0);
     tes_file_easy_write(e, this, save.addr(), 0x18);
@@ -2015,7 +2021,7 @@ pub fn tes_file_start_group(e: &mut Engine, this: Ptr<TESFile>, group_header: Pt
     if !file.is_null() {
         let group = Ptr::<FormGroup>::new(fn_004732d0(e, this));
         seek_from_end(e, file, 0);
-        let position = fn_004720a0(e, file);
+        let position = e.call(0x0047_20a0, &engine_core::args![file]).u32();
         e.set(group, FormGroup::iGroupOffset, position);
         tes_file_easy_write(e, this, group.addr(), 0x18);
         count_form(e, this);
@@ -2035,7 +2041,7 @@ pub fn tes_file_end_group(e: &mut Engine, this: Ptr<TESFile>) {
     let file = e.get(this, TESFile::m_pFile);
     if !file.is_null() {
         seek_from_end(e, file, 0);
-        let end = fn_004720a0(e, file);
+        let end = e.call(0x0047_20a0, &engine_core::args![file]).u32();
         let start = e.get(group, FormGroup::iGroupOffset);
         e.set(
             group.at(FormGroup::GroupData),
@@ -2371,7 +2377,7 @@ pub fn tes_file_get_thread_safe_file_for_thread(
         let master = tes_file_get_master(e, this);
         fn_00471c50(e, new_file, master);
         let compile_index = e.call(0x0047_3250, &engine_core::args![this]).u8();
-        fn_00473210(e, new_file, compile_index);
+        e.call(0x0047_3210, &engine_core::args![new_file, compile_index]);
         let handler: u32 = e.global(DATA_HANDLER);
         let table = e.call(HANDLER_FILE_TABLE, &args![handler]).u32();
         tes_file_gen_index_table(e, new_file, Ptr::new(table), 0);
@@ -2635,7 +2641,9 @@ fn decompress_current_form_inner(e: &mut Engine, this: Ptr<TESFile>, block: Ptr)
         return;
     }
     let header_only_tag: u32 = e.global(RECORD_TAG_01187020);
-    if e.get(form, Form::form) == header_only_tag || !fn_00472100(e, this) {
+    if e.get(form, Form::form) == header_only_tag
+        || !e.call(0x0047_2100, &engine_core::args![this]).bool()
+    {
         return;
     }
     let tag = e.get(form, Form::form);
@@ -2715,7 +2723,7 @@ fn decompress_current_form_inner(e: &mut Engine, this: Ptr<TESFile>, block: Ptr)
 fn inflate_failed(e: &mut Engine, this: Ptr<TESFile>, raw: u32, stream: Ptr, message: u32) {
     e.call(INFLATE_END, &args![stream]);
     log(e, &args![message]);
-    fn_00473960(e, this);
+    e.call(0x0047_3960, &engine_core::args![this]);
     delete(e, raw);
 }
 
@@ -2885,7 +2893,7 @@ pub fn fn_00474790(
     max_size: u32,
     grow_by: u32,
 ) -> Ptr<NiTArray> {
-    fn_00474880(e, this, max_size, grow_by);
+    e.call(0x0047_4880, &engine_core::args![this, max_size, grow_by]);
     e.mem.set_u32(this.addr(), VTABLE_KEY_ARRAY);
     this
 }

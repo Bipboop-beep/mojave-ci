@@ -349,7 +349,7 @@ pub fn fn_00cbbcb0(e: &mut Engine) -> u32 {
             e.call(REMOVE_REFERENCE_UNCHECKED, &args![small]);
         }
         e.mem.set_u32(OBJECT_01268364, 0);
-        hk_base_system_quit_thread(e);
+        e.call(0x00cb_b990, &[]);
         e.mem.set_u8(INITIALISED, 0);
     }
     0

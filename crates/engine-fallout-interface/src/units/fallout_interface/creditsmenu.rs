@@ -631,7 +631,10 @@ pub fn fn_0075f600(e: &mut Engine) {
         e.call(RENDER_UNLOCK, &args![lock]);
     }
     let start = e.global::<u32>(START_MENU);
-    fn_0075f6f0(e, Ptr::new(start), 0x0200_0000, 1);
+    e.call(
+        0x0075_f6f0,
+        &engine_core::args![Ptr::<()>::new(start), 0x0200_0000u32, 1u8],
+    );
 }
 
 // Translated from 0075f750 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -712,7 +715,10 @@ pub fn credits_menu_close(e: &mut Engine) {
         }
     }
     let start = e.global::<u32>(START_MENU);
-    fn_0075f6f0(e, Ptr::new(start), 0x4000_0000, 0);
+    e.call(
+        0x0075_f6f0,
+        &engine_core::args![Ptr::<()>::new(start), 0x4000_0000u32, 0u8],
+    );
     fn_0075f600(e);
 }
 
@@ -917,7 +923,10 @@ fn credits_tag(e: &mut Engine, this: Ptr<CreditsMenu>, text: u32, font: &mut u32
                 let made = e
                     .call(FIXED_STRING_CONSTRUCT, &args![fixed, name_text])
                     .u32();
-                fn_007614c0(e, Ptr::new(base.wrapping_add(BACKGROUNDS)), made);
+                e.call(
+                    0x0076_14c0,
+                    &engine_core::args![Ptr::<()>::new(base.wrapping_add(BACKGROUNDS)), made],
+                );
                 e.call(FIXED_STRING_DESTRUCT, &args![fixed]);
                 e.call(STRING_DESTROY, &args![name]);
             });
@@ -1467,7 +1476,10 @@ pub fn credits_menu_create_image(
 pub fn fn_00761410(e: &mut Engine) {
     fn_0075f600(e);
     let start = e.global::<u32>(START_MENU);
-    fn_0075f6f0(e, Ptr::new(start), 0x4000_0000, 0);
+    e.call(
+        0x0075_f6f0,
+        &engine_core::args![Ptr::<()>::new(start), 0x4000_0000u32, 0u8],
+    );
     if e.call(MESSAGE_RESULT, &args![]).u8() == 0 && e.global::<u32>(OFFERED_ENTRY_011D9474) != 0 {
         e.call(0x0076_1460, &engine_core::args![0u8]);
         e.call(BEFORE_LOAD_008304F0, &args![]);
@@ -1481,7 +1493,7 @@ pub fn fn_00761410(e: &mut Engine) {
 /// map; `thiscall`): its vtable, then `007616d0(0, 0)`. Returns `this`.
 pub fn fn_00761470(e: &mut Engine, this: Ptr<BSSimpleArray>) -> Ptr<BSSimpleArray> {
     e.mem.set_u32(this.addr(), ARRAY_VTABLE_01072514);
-    fn_007616d0(e, this, 0, 0);
+    e.call(0x0076_16d0, &engine_core::args![this, 0u32, 0u32]);
     this
 }
 

@@ -522,7 +522,10 @@ pub fn tes_furniture_activate(
     let description = e.mem.alloc(0x10);
     let found_marker = e.mem.alloc(4);
     e.mem.set_u32(found_marker, 0);
-    fn_00509890(e, Ptr::new(description), 0xff);
+    e.call(
+        0x0050_9890,
+        &engine_core::args![Ptr::<()>::new(description), 0xffu8],
+    );
     let marker_source = e
         .vcall(activator.addr(), SLOT_ACTIVATOR_MARKER_SOURCE, &args![])
         .u32();
@@ -551,7 +554,7 @@ pub fn tes_furniture_activate(
     if !found {
         return false;
     }
-    if !tes_furniture_is_sleep_marker(e, marker_type) {
+    if !e.call(0x0050_94f0, &engine_core::args![marker_type]).bool() {
         e.call(FORCE_TEMP_THIRD_PERSON, &args![player_character, 1u32]);
         e.call(
             0x0050_98c0,
@@ -598,7 +601,12 @@ pub fn tes_furniture_activate(
         show_sad_message(e, MESSAGE_AREA_BLOCKED);
         return true;
     }
-    if fn_005098e0(e, Ptr::new(SLEEP_STATE)) {
+    if e.call(
+        0x0050_98e0,
+        &engine_core::args![Ptr::<()>::new(SLEEP_STATE)],
+    )
+    .bool()
+    {
         show_sad_message(e, MESSAGE_SLEEP_UNAVAILABLE);
         return true;
     }

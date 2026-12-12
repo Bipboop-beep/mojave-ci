@@ -25,9 +25,6 @@ const NAME_SLOT: u32 = 0x130;
 /// `TESBipedModelForm::GetFormAsBipedModel` (Xbox PDB name of `00480db0`; `cdecl`, a form): the
 /// form's biped model component, or 0.
 const GET_FORM_AS_BIPED_MODEL: u32 = 0x0048_0db0;
-/// `00480d50` (`ECX` = biped model component, a byte): sets bit 0x10 of the byte at +8 when the
-/// argument is non-zero, clears it otherwise.
-const SET_FLAG_10: u32 = 0x0048_0d50;
 
 /// The `TESForm` type descriptor (`.?AVTESForm@@`).
 const TYPE_TES_FORM: u32 = 0x0118_3028;
@@ -161,7 +158,7 @@ pub fn bgs_biped_model_list_init_item(e: &mut Engine, this: Ptr, owner: Ptr) {
             e.mem.set_u32(this.addr() + LIST, 0);
             return;
         }
-        e.call(SET_FLAG_10, &args![biped_model, 1u32]);
+        typed_call!(crate::forms::FAMILY, 0x0048_0d50, crate::forms::methods::tesbipedmodelform_clear_offset(e, crate::word_as(biped_model), true); words biped_model, 1u32);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
 }

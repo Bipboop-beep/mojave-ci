@@ -268,7 +268,11 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
         }
     }
     let cell = e.mem.u32(me + 0x40);
-    let registry = e.call(0x009d_9f20, &args![cell]).u32();
+    let registry = typed_call!(
+        crate::dispatch::FAMILY,
+        0x009d_9f20,
+        crate::dispatch::methods::address_of_offset(e, crate::word_as(cell))
+    );
     if registry == 0 || base_form(e, me) == 0 {
         return;
     }

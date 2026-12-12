@@ -1549,9 +1549,6 @@ const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const CAST_SOURCE: u32 = 0x0118_3028;
 const MEDIA_SET_TYPE: u32 = 0x0118_6168;
 const AMMO_EFFECT_TYPE: u32 = 0x0118_6474;
-/// A track's string: set (`004037f0`), copy (`004047f0`), compare (`00408a80`) and destructor
-/// (`007d9ec0`).
-const STRING_COPY: u32 = 0x0040_47f0;
 
 /// Puts a track passed by value (its four words) into a stack block for `f`, as the exe has it in
 /// its argument area.
@@ -1666,7 +1663,15 @@ pub fn track_assign(e: &mut Engine, this: Ptr, text: u32, lengths: u32, volume: 
 /// then the floats at +8 and +0xC (FLD/FSTP). Answers `this`.
 pub fn track_copy(e: &mut Engine, this: Ptr, source: u32) -> Ptr {
     let base = this.addr();
-    e.call(STRING_COPY, &args![this, source]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_47f0,
+        crate::magic::methods::effectitem_query_in_order(
+            e,
+            crate::word_as(this),
+            crate::word_as(source)
+        )
+    );
     let value = x87_quiet_bits(e.mem.u32(source + 8));
     e.mem.set_u32(base + 8, value);
     let value = x87_quiet_bits(e.mem.u32(source + 0xc));
@@ -1945,7 +1950,11 @@ pub fn ammo_effect_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
 pub fn ammo_effect_save(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     typed_call!(FAMILY, 0x0048_55a0, tesform::start_form(e, base));
-    e.call(0x0048_7010, &args![base + 0x18]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_7010,
+        crate::forms::methods::tes_full_name_save(e, crate::word_as(base + 0x18))
+    );
     if e.mem.u8(BIG_ENDIAN) != 0 {
         e.call(0x005a_6b10, &args![base + 0x24]);
     }
@@ -2133,7 +2142,11 @@ const LIST_COUNT: u32 = 0x005a_e380;
 pub fn controller_save(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     typed_call!(FAMILY, 0x0048_55a0, tesform::start_form(e, base));
-    e.call(0x0048_7010, &args![base + 0x18]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_7010,
+        crate::forms::methods::tes_full_name_save(e, crate::word_as(base + 0x18))
+    );
     let word = e.mem.u32(base + 0x6c);
     typed_call!(
         FAMILY,

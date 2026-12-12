@@ -1053,7 +1053,6 @@ const SET_SAY_TO_TOPIC_INFO: u32 = 0x0057_ace0;
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
 const REFERENCE_WORLD_SPACE: u32 = 0x0057_5d70;
 const COMBAT_UPDATE_PACKAGE_DATA: u32 = 0x0098_0ae0;
-const DELETE_EMPTY_DESTRUCTOR: u32 = 0x007b_3fa0;
 const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 const EXTRA_PATROL_WAIT: u32 = 0x0041_fe90;
 const PATROL_TRAVEL_TIME: u32 = 0x006e_25d0;
@@ -1373,7 +1372,11 @@ pub fn set_current_package_from_schedule(e: &mut Engine, this: Ptr, actor: Ptr) 
 /// Deletes an object of the acquire lists (`007b3fa0` with 1), when there is one.
 fn delete_object(e: &mut Engine, object: u32) {
     if object != 0 {
-        e.call(DELETE_EMPTY_DESTRUCTOR, &args![object, 1u32]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x007b_3fa0,
+            crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(object), 1u32)
+        );
     }
 }
 
@@ -4428,7 +4431,6 @@ pub fn process_follow(
 const PACKAGE_SET_PACK_TYPE: u32 = 0x0067_0fc0;
 const PACKAGE_SET_LOCATION: u32 = 0x0067_1d30;
 const PACKAGE_ESCORT_FOLLOW_DISTANCE: u32 = 0x0067_84c0;
-const LOCATION_SET_DISTANCE: u32 = 0x0067_f1f0;
 const PACKAGE_SET_TARGET: u32 = 0x0067_2fc0;
 const PACKAGE_TARGET_SET_KIND: u32 = 0x0068_00b0;
 const PACKAGE_COPY_FLAGS: u32 = 0x0067_a1b0;
@@ -4480,7 +4482,15 @@ pub fn create_follow_for_escort(e: &mut Engine, this: Ptr, actor: u32, escort: u
     e.call(PACKAGE_SET_LOCATION, &args![package, location]);
     let distance = e.call(PACKAGE_ESCORT_FOLLOW_DISTANCE, &args![escort]).u32();
     let location = package_location(e, package);
-    e.call(LOCATION_SET_DISTANCE, &args![location, distance]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0067_f1f0,
+        crate::forms::methods::packagelocation_clear_i_rad_2(
+            e,
+            crate::word_as(location),
+            crate::word_as(distance)
+        )
+    );
     let current = current_package(e, process);
     let current_target = package_target(e, current);
     e.call(PACKAGE_SET_TARGET, &args![package, current_target]);
@@ -5073,7 +5083,11 @@ pub fn evaluate_order_acquire_list(e: &mut Engine, this: Ptr, actor: u32) {
             set_targeted(e, e.mem.u32(entry));
             list_add(e, process.wrapping_add(OBJECT_LIST), entry);
         } else if entry != 0 {
-            e.call(DELETE_EMPTY_DESTRUCTOR, &args![entry, 1u32]);
+            typed_call!(
+                crate::interface::FAMILY,
+                0x007b_3fa0,
+                crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(entry), 1u32)
+            );
         }
         node = e.mem.u32(node.wrapping_add(4));
     }
@@ -5149,7 +5163,6 @@ const BOOK_FORM_TYPE: u8 = 0x19;
 const LIGHT_FORM_TYPE: u8 = 0x1e;
 const VALUED_FORM_TYPE: u8 = 0x28;
 const REFERENCE_SET_LOCATION: u32 = 0x0057_5830;
-const REFERENCE_SET_ANGLE: u32 = 0x0057_5770;
 /// The door search radius and `FLT_MAX` as a `float` (the angle a placed actor gets), the door
 /// callbacks ([`lock_doors_callback`], [`unlock_doors_callback`]) and the calendar.
 const DOOR_SEARCH_RADIUS: u32 = 0x0103_0020;
@@ -6100,7 +6113,11 @@ fn wake_player(e: &mut Engine, byte: u8) {
 fn drop_acquire_object(e: &mut Engine, process: u32) {
     let object = e.mem.u32(process.wrapping_add(ACQUIRE_OBJECT));
     if object != 0 {
-        e.call(DELETE_EMPTY_DESTRUCTOR, &args![object, 1u32]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x007b_3fa0,
+            crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(object), 1u32)
+        );
     }
     e.mem.set_u32(process.wrapping_add(ACQUIRE_OBJECT), 0);
     set_target_slot(e, process, 0);
@@ -6794,7 +6811,15 @@ pub fn update_missed_packages(e: &mut Engine, this: Ptr, mobile: Ptr, flag: u8) 
             if cell != 0 || space != 0 {
                 if set_angle {
                     let angle = x87_quiet_bits(e.mem.u32(FLOAT_MAX_32));
-                    e.call(REFERENCE_SET_ANGLE, &args![actor, angle]);
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0057_5770,
+                        crate::cell_refs::methods::x_angle(
+                            e,
+                            crate::word_as(actor),
+                            crate::word_as(angle)
+                        )
+                    );
                 }
                 e.call(REFERENCE_MOVE_TO_NEW_SPACE, &args![actor, cell, space]);
                 clear_current_package_slot(e, process);

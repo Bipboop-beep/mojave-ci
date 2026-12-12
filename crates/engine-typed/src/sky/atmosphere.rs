@@ -17,9 +17,6 @@ const ATMOSPHERE_VTABLE: u32 = 0x0104_eb68;
 const SKY_QUAD_FLAG: u32 = 0x011f_941e;
 /// `00b899a0` (`cdecl`: the address of the `NiPointer` that receives the sky quad).
 const MAKE_SKY_QUAD: u32 = 0x00b8_99a0;
-/// `BSStream` (constructor `0043cfd0`, destructor `0043d090`, `Load` `00c3a8a0`; 0x5d4 bytes)
-/// and `Model` (`0043aaf0`, `::~Model` `0043ab70`, the root object `0043b230`; 0x1c bytes).
-const STREAM_CONSTRUCT: u32 = 0x0043_cfd0;
 const STREAM_DESTRUCT: u32 = 0x0043_d090;
 const STREAM_LOAD: u32 = 0x00c3_a8a0;
 const STREAM_SIZE: u32 = 0x5d4;
@@ -42,7 +39,6 @@ const RELEVANT_WATER_HEIGHT: u32 = 0x0057_b0a0;
 const FOG_COLOR_A: u32 = 0x011f_f8e0;
 const FOG_COLOR_B: u32 = 0x011f_f8f0;
 const FOG_COLOR_C: u32 = 0x011f_f900;
-const FOG_SET_DISTANCES: u32 = 0x005b_f9a0;
 /// The `float` and `double` the fog colour scale divides.
 const COLOR_SCALE_NUMERATOR: u32 = 0x011f_9190;
 const COLOR_SCALE_DENOMINATOR: u32 = 0x0104_ebc0;
@@ -196,7 +192,11 @@ pub fn atmosphere_initialize(e: &mut Engine, this: Ptr, parent: u32, fog: u32) {
         e.vcall(root, 0xdc, &args![quad_node, 1u32]);
     }
     let stream = e.mem.alloc(STREAM_SIZE);
-    e.call(STREAM_CONSTRUCT, &args![stream]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_cfd0,
+        crate::cell_refs::methods::ni_stream_construct(e, crate::word_as(stream))
+    );
     let loaded = e
         .call(STREAM_LOAD, &args![stream, ATMOSPHERE_PATH, 0u32])
         .u8();
@@ -404,7 +404,16 @@ pub fn atmosphere_update(e: &mut Engine, this: Ptr, sky: u32, time: f32) {
             let near = pushed_float(e, distances);
             let far = pushed_float(e, distances + 4);
             let fog = pointer_get(e, base + 0xc);
-            e.call(FOG_SET_DISTANCES, &args![fog, near, far]);
+            typed_call!(
+                crate::scripts::FAMILY,
+                0x005b_f9a0,
+                crate::scripts::methods::tesscriptfunctions_initialize_step(
+                    e,
+                    crate::word_as(fog),
+                    crate::word_as(near),
+                    crate::word_as(far)
+                )
+            );
             let power = f64::from(typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004e_45e0,

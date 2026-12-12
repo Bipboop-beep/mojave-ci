@@ -357,14 +357,12 @@ pub fn tes_object_door_can_actor_ignore_lock_ov2(
 ) -> u8 {
     e.with_stack(0x18, |e, lock| {
         e.call(0x0050_1d20, &args![lock, reference]);
-        let answer = tes_object_door_can_actor_ignore_lock(
-            e,
-            lock,
-            actor,
-            reference,
-            first_flag,
-            second_flag,
-        );
+        let answer = e
+            .call(
+                0x0051_8e60,
+                &engine_core::args![lock, actor, reference, first_flag, second_flag],
+            )
+            .u8();
         e.call(0x0050_1e50, &args![lock]);
         answer
     })

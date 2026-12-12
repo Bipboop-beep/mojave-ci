@@ -16,7 +16,11 @@ pub fn interfacemanager_scalar_deleting_destructor_1(e: &mut Engine, this: Ptr, 
 
 // Typed from 0070b690
 pub fn tile_image_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0070_b6c0, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_b6c0,
+        crate::interface::methods::tile_image_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -60,7 +64,11 @@ pub fn recipe_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: 
 
 // Typed from 00753380
 pub fn char_gen_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0075_33b0, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0075_33b0,
+        crate::interface::methods::char_gen_menu_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -92,7 +100,11 @@ pub fn list_box_terminal_menu_item_scalar_deleting_destructor(
 
 // Typed from 0075b240
 pub fn container_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0075_b270, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0075_b270,
+        crate::interface::methods::container_menu_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -154,7 +166,11 @@ pub fn hudmainmenu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: 
 
 // Typed from 0077fb50
 pub fn inventory_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0077_fb80, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0077_fb80,
+        crate::interface::methods::inventory_menu_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -216,7 +232,11 @@ pub fn love_tester_button_scalar_deleting_destructor(e: &mut Engine, this: Ptr, 
 
 // Typed from 007a8ae0
 pub fn message_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x007a_8b10, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007a_8b10,
+        crate::interface::methods::menu_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -252,13 +272,21 @@ pub fn race_sex_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags
 
 // Typed from 007ac700
 pub fn racesexmenu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x007b_3af0, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007b_3af0,
+        crate::interface::methods::racesexmenu_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 007bfbd0
 pub fn sleep_wait_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x007b_fc00, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007b_fc00,
+        crate::interface::methods::sleep_wait_menu_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -354,13 +382,21 @@ pub fn scalar_deleting_destructor_66(e: &mut Engine, this: Ptr, flags: u32) -> P
 
 // Typed from 007e68e0
 pub fn trait_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x007e_6910, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007e_6910,
+        crate::interface::methods::menu_destruct_2(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 007e7b00
 pub fn trait_select_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x007e_7b30, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007e_7b30,
+        crate::interface::methods::trait_select_menu_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

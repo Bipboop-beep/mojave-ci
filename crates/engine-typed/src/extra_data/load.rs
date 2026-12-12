@@ -49,7 +49,6 @@ const AUDIO_BUOY_MARKER_DATA_INIT: u32 = 0x0068_0890;
 const MULTIBOUND_MARKER_DATA_INIT: u32 = 0x0043_8f50;
 const NAVMESH_PORTAL_INIT: u32 = 0x0069_2870;
 const OCCLUSION_PLANE_INIT: u32 = 0x00c3_35d0;
-const PATROL_REF_DATA_INIT: u32 = 0x0067_c690;
 /// Other units' loaders and the objects' own calls.
 const DOOR_TELEPORT_DATA_LOAD: u32 = 0x0043_a4e0;
 const MAP_MARKER_DATA_LOAD: u32 = 0x0043_8ca0;
@@ -725,7 +724,16 @@ pub fn load_chunk(e: &mut Engine, this: u32, file: u32, buffer: u32) {
                 e.call(SWAP_WORD_AT, &args![at]);
             }
             let patrol = new_object(e, 0x14, |e, block| {
-                e.call(PATROL_REF_DATA_INIT, &args![block, at]).u32()
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0067_c690,
+                    crate::forms::methods::packagedatapatrol_initialize(
+                        e,
+                        crate::word_as(block),
+                        crate::word_as(at)
+                    )
+                )
+                .addr()
             });
             typed_call!(
                 FAMILY,

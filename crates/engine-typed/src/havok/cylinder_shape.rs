@@ -22,11 +22,6 @@ use engine_core::{args, typed_call, Engine};
 
 use super::FAMILY;
 
-/// `bhkRefObject` constructor (`00c87c30`), `bhkSerializable::Kill` (`00c876a0`) and the
-/// clone lock and unlock (`00c876f0`, `00c87700`).
-const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
-/// `bhkShape::CopyMembers` (`00c84df0`, `(this, a, b)`).
-const SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
 /// Copy of a `hkVector4` into a point (`004b4db0`, thiscall on the destination, one stack
 /// argument: the source).
 const COPY_VECTOR: u32 = 0x004b_4db0;
@@ -127,7 +122,11 @@ pub fn bhk_cylinder_shape_q_cinfo_size(_e: &mut Engine) -> u32 {
 /// `bhkConvexShape` destructor body.
 pub fn bhk_cylinder_shape_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLES[3]);
-    e.call(SERIALIZABLE_KILL, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_76a0,
+        crate::havok::methods::bhk_serializable_kill(e, crate::word_as(this))
+    );
     let count = e.global::<u32>(COUNTERS[3]);
     e.set_global(COUNTERS[3], count.wrapping_sub(1));
     typed_call!(
@@ -236,7 +235,16 @@ pub fn bhk_cylinder_shape_copy_members(e: &mut Engine, this: Ptr, source: u32, c
     if scale != 1.0 {
         typed_call!(FAMILY, 0x00cc_d170, fn_00ccd170(e, Ptr::new(cinfo), scale));
     }
-    e.call(SHAPE_COPY_MEMBERS, &args![this, source, context]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4df0,
+        crate::havok::methods::bhk_shape_copy_members(
+            e,
+            crate::word_as(this),
+            crate::word_as(source),
+            crate::word_as(context)
+        )
+    );
 }
 
 // Typed from 00ccd3a0

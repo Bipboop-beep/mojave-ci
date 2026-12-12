@@ -1994,7 +1994,7 @@ pub fn bhk_shape_phantom_set_transform(e: &mut Engine, this: Ptr, transform: Ptr
     let converted = e.mem.alloc(0x40);
     fn_0056ded0(e, Ptr::new(converted));
     let result = ni2hk(e, Ptr::new(converted), transform);
-    fn_0056e050(e, this, result);
+    e.call(0x0056_e050, &engine_core::args![this, result]);
     e.mem.free(converted);
 }
 
@@ -2340,7 +2340,7 @@ pub fn fn_0056e140(e: &mut Engine, this: Ptr) {
 /// ([`fn_0056e1e0`]) and then runs `005407b0` on `this + 8` with 2.
 /// Returns `this`. The exception-unwinding frame is not translated.
 pub fn fn_0056e180(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_0056e1e0(e, this);
+    e.call(0x0056_e1e0, &engine_core::args![this]);
     e.call(0x0054_07b0, &args![this.addr() + 8, 2u32]);
     this
 }
@@ -2634,7 +2634,10 @@ pub fn fn_0056e810(e: &mut Engine, this: Ptr, half_extents: Ptr) {
 pub fn fn_0056e860(e: &mut Engine, this: Ptr) -> Ptr {
     fn_0056e8d0(e, this);
     e.call(0x004b_4fa0, &args![this.addr() + 0x10]);
-    fn_0056e8a0(e, Ptr::new(this.addr() + 0x10), 1.0);
+    e.call(
+        0x0056_e8a0,
+        &engine_core::args![Ptr::<()>::new(this.addr() + 0x10), 1.0f32],
+    );
     this
 }
 

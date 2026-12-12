@@ -96,7 +96,6 @@ const WORLD_OBJECT: u32 = 0x0059_bb30;
 const CREATE_LOADED_DATA: u32 = 0x0057_c180;
 const SET_3D_FLAGGED: u32 = 0x0044_1780;
 const FLAGGED_DONE: u32 = 0x0044_17c0;
-const ADDON_TEST: u32 = 0x0057_84b0;
 const LOADED_FLAG_PRIMITIVE: u32 = 4;
 const LOADED_FLAG_ADDON: u32 = 2;
 const FLAGGED_NODE_STEP: u32 = 0x0047_6ab0;
@@ -119,7 +118,6 @@ const NODE_UPDATE_SWITCH: u32 = 0x00c6_a040;
 const NODE_STEP_1: u32 = 0x00c6_bd00;
 const NODE_SHADER_STEP: u32 = 0x00b5_5b80;
 const DOOR_TELEPORT: u32 = 0x0056_8e50;
-const TELEPORT_CELL: u32 = 0x0043_a2b0;
 const NPC_BASE_STEP: u32 = 0x0060_56f0;
 const ACQUIRED_SET_ACTOR: u32 = 0x008d_a1a0;
 const CREATURE_STEP: u32 = 0x008d_4b60;
@@ -144,7 +142,6 @@ const FORMAT: u32 = 0x0040_6d00;
 const LOG: u32 = 0x005b_5e40;
 const FACE_ID: u32 = 0x8f;
 const FACE_SET_NODE: u32 = 0x0043_7f90;
-const FINISH: u32 = 0x0055_d6d0;
 
 /// The virtual slots: the reference's, its base form's, the primitive's, a node's and the rest, named
 /// for their place in the load.
@@ -315,7 +312,15 @@ pub fn load_3d(e: &mut Engine, this: u32, flag: u8) -> u32 {
             e.call(FACE_SET_NODE, &args![face, node]);
         }
         let node = held(e, slot);
-        e.call(FINISH, &args![this, node]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d6d0,
+            crate::cell_refs::methods::tesobjectrefr_invoke_slot(
+                e,
+                crate::word_as(this),
+                crate::word_as(node)
+            )
+        );
         let root = held(e, slot);
         typed_call!(
             dispatch::FAMILY,
@@ -438,7 +443,7 @@ fn load_body(e: &mut Engine, this: u32, flag: u8, loading: bool, frame: Ptr, ent
     if held(e, slot) != 0 {
         let node = held(e, slot);
         let node = as_node(e, node);
-        addon = e.call(ADDON_TEST, &args![node]).u8();
+        addon = typed_call!(crate::cell_refs::FAMILY, 0x0057_84b0, crate::cell_refs::methods::tes_object_refr_has_addon_flags(e, crate::word_as(node)); registers node).u8();
         typed_call!(
             FAMILY,
             0x0056_c880,
@@ -646,9 +651,24 @@ fn set_up_3d(e: &mut Engine, this: u32, addon: u8, loading: bool, frame: Ptr, en
     }
     if e.call(DOOR_TELEPORT, &args![this]).u32() != 0 {
         let door = e.call(DOOR_TELEPORT, &args![this]).u32();
-        if e.call(TELEPORT_CELL, &args![door]).u32() != 0 {
+        if typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_a2b0,
+            crate::cell_refs::methods::door_teleport_data_get_teleport_cell(
+                e,
+                crate::word_as(door)
+            )
+        ) != 0
+        {
             let door = e.call(DOOR_TELEPORT, &args![this]).u32();
-            let cell = e.call(TELEPORT_CELL, &args![door]).u32();
+            let cell = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_a2b0,
+                crate::cell_refs::methods::door_teleport_data_get_teleport_cell(
+                    e,
+                    crate::word_as(door)
+                )
+            );
             typed_call!(
                 FAMILY,
                 0x0055_1480,

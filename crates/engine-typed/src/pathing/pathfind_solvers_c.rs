@@ -363,7 +363,17 @@ pub fn random_point_near_origin(e: &mut Engine, request: Ptr, out: Ptr) {
             return;
         }
         let height = f.at(-0x18);
-        if e.call(0x0055_47c0, &args![cell, out, height]).bool() {
+        if (typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_47c0,
+            crate::cell_refs::methods::tes_object_cell_get_land_height(
+                e,
+                crate::word_as(cell),
+                crate::word_as(out),
+                crate::word_as(height)
+            )
+        ) != 0)
+        {
             let height = e.mem.f32(height);
             e.mem.set_f32(out.addr() + 8, height);
         }

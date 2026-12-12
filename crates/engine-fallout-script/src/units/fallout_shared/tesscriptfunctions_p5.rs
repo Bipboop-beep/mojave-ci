@@ -887,7 +887,10 @@ pub fn fn_005cdec0(e: &mut Engine, a: ScriptArgs) -> bool {
         return false;
     };
     let player = e.global::<u32>(PLAYER);
-    fn_005cdf20(e, Ptr::new(player), amount as i32);
+    e.call(
+        0x005c_df20,
+        &engine_core::args![Ptr::<()>::new(player), amount as i32],
+    );
     true
 }
 
@@ -2032,7 +2035,7 @@ fn swap_texture_with_strings(e: &mut Engine, a: ScriptArgs, frame: u32) -> bool 
 pub fn fn_005cfc50(e: &mut Engine, a: ScriptArgs) -> bool {
     if e.global::<u32>(PLAYER) != 0 {
         if let Some([value]) = parse_params(e, a, [0]) {
-            fn_005cfcb0(e, (value as i32 > 0) as u8);
+            e.call(0x005c_fcb0, &engine_core::args![(value as i32 > 0) as u8]);
         }
     }
     true
@@ -3122,20 +3125,20 @@ pub fn fn_005d13e0(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([first, second, third]) = parse_params(e, a, [0, 1, 0]) else {
         return false;
     };
-    let player = Ptr::new(e.global::<u32>(PLAYER));
+    let player: Ptr = Ptr::new(e.global::<u32>(PLAYER));
     if first == 0 {
-        fn_005d14d0(e, player, 0);
+        e.call(0x005d_14d0, &engine_core::args![player, 0u8]);
         e.call(
             0x005d_1590,
             &engine_core::args![player, (second != 0) as u8],
         );
         if third == 1 {
-            fn_005d1530(e, player, 1);
+            e.call(0x005d_1530, &engine_core::args![player, 1u8]);
         }
     } else {
-        fn_005d14d0(e, player, 1);
+        e.call(0x005d_14d0, &engine_core::args![player, 1u8]);
         e.call(0x005d_1590, &engine_core::args![player, 1u8]);
-        fn_005d1530(e, player, (third == 1) as u8);
+        e.call(0x005d_1530, &engine_core::args![player, (third == 1) as u8]);
     }
     true
 }

@@ -25,8 +25,6 @@ pub const IN_PLACE: &[u32] = &[
 
 /// The string lists' destructor (thiscall).
 const STRING_LIST_DESTRUCT: u32 = 0x0071_dec0;
-/// A deleting destructor (`007b3fa0`, thiscall with the flags; an empty body, then the free).
-const DELETE: u32 = 0x007b_3fa0;
 /// The setup after the string (`006ffe10`, thiscall), the allocator's free (cdecl) and `BSString`'s
 /// destructor (thiscall).
 const SETUP: u32 = 0x006f_fe10;
@@ -51,7 +49,11 @@ pub fn fn_0071b040(e: &mut Engine, this: Ptr) {
     let at = this.addr();
     let object = e.mem.u32(at);
     if object != 0 {
-        e.call(DELETE, &args![object, 1u32]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x007b_3fa0,
+            crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(object), 1u32)
+        );
     }
     typed_call!(
         super::FAMILY,

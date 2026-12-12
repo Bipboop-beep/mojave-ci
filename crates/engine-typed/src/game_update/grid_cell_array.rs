@@ -35,7 +35,6 @@ const GRID_CELL_SOURCE_FILE_NAME: u32 = 0x0102_06c0;
 const CELL_INIT_STATICS: u32 = 0x0054_1b80;
 const CELL_STATICS_TEARDOWN: u32 = 0x0054_1c00;
 const KILL_ALL_FLAG_OWNER: u32 = 0x011c_3f2c;
-const SINGLETON_GET: u32 = 0x0045_1010;
 const RETURN_RENDERED_TEXTURE: u32 = 0x00b6_da10;
 const CELL_MOVE_EXTERIOR_WORLD: u32 = 0x0055_46a0;
 const CELL_ATTACH_TO_WORLD: u32 = 0x0055_2970;
@@ -363,7 +362,11 @@ pub fn fn_004baca0(e: &mut Engine, this: u32, flag: u8) {
 /// every filled slot's cell that passes `00450ff0`, where `flag` is the byte [`fn_004bae00`] reads
 /// from that object.
 pub fn fn_004bad40(e: &mut Engine, this: u32) {
-    let object = e.call(SINGLETON_GET, &args![]).u32();
+    let object = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_1010,
+        crate::cell_refs::methods::tes_read_global_exterior_world(e)
+    );
     if object == 0 {
         return;
     }
@@ -395,7 +398,12 @@ pub fn fn_004bae00(e: &mut Engine, this: u32) -> u8 {
 /// When the object `00451010` returns is not null: runs the cell function `005549d0(flag)` on
 /// every filled slot's cell that passes `00450ff0`.
 pub fn fn_004bae20(e: &mut Engine, this: u32, flag: u8) {
-    if e.call(SINGLETON_GET, &args![]).u32() == 0 {
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_1010,
+        crate::cell_refs::methods::tes_read_global_exterior_world(e)
+    ) == 0
+    {
         return;
     }
     let mut x = 0;

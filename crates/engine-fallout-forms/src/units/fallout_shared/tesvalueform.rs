@@ -114,7 +114,7 @@ pub fn tes_value_form_copy_component(e: &mut Engine, this: Ptr, other: u32) {
         return;
     }
     let value = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, source));
-    fn_0048e960(e, this, value);
+    e.call(0x0048_e960, &engine_core::args![this, value]);
 }
 
 // Translated from 0048e840 (decompiled, FalloutNV.exe 1.4.0.525)

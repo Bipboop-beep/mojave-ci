@@ -69,7 +69,7 @@ pub fn fn_004b0de0(e: &mut Engine, this: Ptr) {
     if second == 0 {
         return;
     }
-    let singleton = fn_004b0e20(e, 1);
+    let singleton = e.call(0x004b_0e20, &engine_core::args![1u32]).u32();
     e.call(0x004b_0aa0, &args![singleton, first, second]);
 }
 
@@ -105,7 +105,7 @@ pub fn fn_004b0eb0(e: &mut Engine, this: Ptr) {
     if second == 0 {
         return;
     }
-    let singleton = fn_004b0e20(e, 1);
+    let singleton = e.call(0x004b_0e20, &engine_core::args![1u32]).u32();
     e.call(0x004b_0910, &args![singleton, first, second]);
 }
 

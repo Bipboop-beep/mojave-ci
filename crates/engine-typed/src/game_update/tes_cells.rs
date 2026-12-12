@@ -26,7 +26,6 @@ const LISTENER_SIZE: u32 = 0xc;
 const CONSTRUCT_LISTENER: u32 = 0x0062_3430;
 const CELL_MARKER: u32 = 0x58;
 const WORLD_MARKER: u32 = 0xe0;
-const LOCATION_NAME: u32 = 0x0040_8da0;
 const LIST_COUNT: u32 = 0x005a_e380;
 const INTERIOR_BUFFER: u32 = 0x38;
 const SLOT_SIZE: u32 = 4;
@@ -190,8 +189,14 @@ pub fn collision_listener(e: &mut Engine) -> u32 {
 
 // Typed from 004543a0
 pub fn cell_location_name(e: &mut Engine, cell: u32) -> u32 {
-    e.call(LOCATION_NAME, &args![cell.wrapping_add(CELL_MARKER)])
-        .u32()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0040_8da0,
+        crate::cell_refs::methods::mapmarkerdata_get_offset(
+            e,
+            crate::word_as(cell.wrapping_add(CELL_MARKER))
+        )
+    )
 }
 
 // Typed from 00454400
@@ -219,8 +224,14 @@ pub fn shows_sky(e: &mut Engine, cell: u32) -> bool {
 
 // Typed from 00454b50
 pub fn world_location_name(e: &mut Engine, world: u32) -> u32 {
-    e.call(LOCATION_NAME, &args![world.wrapping_add(WORLD_MARKER)])
-        .u32()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0040_8da0,
+        crate::cell_refs::methods::mapmarkerdata_get_offset(
+            e,
+            crate::word_as(world.wrapping_add(WORLD_MARKER))
+        )
+    )
 }
 
 // Typed from 00454b70

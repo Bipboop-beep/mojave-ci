@@ -857,7 +857,6 @@ pub fn entry_set_name_block(e: &mut Engine, this: Ptr, source: u32) {
 const IMAGE_FORMAT: u32 = 0x011a_a2e8;
 const IMAGE_FORMAT_SIZE: u32 = 0x44;
 const IMAGE_OBJECT_SIZE: u32 = 0x74;
-const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 const IMAGE_NAME: u32 = 0x0107_f79c;
 const IMAGE_FINISH: u32 = 0x00a5_ff10;
@@ -930,7 +929,15 @@ pub fn load_header_screenshot(
         e.mem.set_u32(record, 2);
         e.mem.set_u32(record + 4, 0);
         e.mem.set_u32(record + 8, 0);
-        e.call(FIXED_STRING_CONSTRUCT, &args![name, IMAGE_NAME]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_8170,
+            crate::cell_refs::methods::fixed_string_construct(
+                e,
+                crate::word_as(name),
+                crate::word_as(IMAGE_NAME)
+            )
+        );
         let text = typed_call!(
             crate::dispatch::FAMILY,
             0x0043_b1b0,

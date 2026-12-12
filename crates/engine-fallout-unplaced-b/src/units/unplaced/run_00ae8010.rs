@@ -53,7 +53,7 @@ pub fn fn_00ae8090(e: &mut Engine, this: Ptr, position: Ptr) -> u32 {
     }
     if node == e.mem.u32(list + 4) {
         e.mem.set_u32(at, 0);
-        return fn_00ae8010(e, this);
+        return e.call(0x00ae_8010, &engine_core::args![this]).u32();
     }
     let previous = e.mem.u32(node + 4);
     let next = e.mem.u32(node);

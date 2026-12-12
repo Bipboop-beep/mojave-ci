@@ -322,9 +322,6 @@ pub fn delete_bucket_table_c8(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     free_when(e, this, flags)
 }
 
-/// `00587410` (cdecl: x, y): the key of the cell at a grid position.
-const KEY_FOR_GRID: u32 = 0x0058_7410;
-
 // Typed from 00852d20
 /// `BGSSaveLoadReferencesMap::LoadReferencesForCell` (Xbox PDB; `thiscall`, `RET 8`): loads the
 /// references that wait for `cell`, then drops their array. `reconstruct` goes on to each
@@ -353,7 +350,7 @@ pub fn load_references_for_cell(e: &mut Engine, this: Ptr, cell: Ptr, reconstruc
                 0x0054_4c30,
                 game_update::frame::cell_grid_x(e, cell.addr())
             );
-            let key = e.call(KEY_FOR_GRID, &args![x, y]).u32();
+            let key = typed_call!(crate::cell_refs::FAMILY, 0x0058_7410, crate::cell_refs::methods::tesworldspace_get_shift(e, crate::word_as(x), crate::word_as(y)); words x, y);
             let world = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0054_ddd0,
@@ -417,8 +414,6 @@ pub fn load_references_for_cell(e: &mut Engine, this: Ptr, cell: Ptr, reconstruc
 /// The word compare `00852a10` passes (`009a3830`, `cdecl(a, b)`: the words at `a` and `b` are
 /// equal).
 const ARRAY_COMPARE: u32 = 0x009a_3830;
-/// `009a4320` (`thiscall`, `RET 8`: index, count): removes `count` items at `index` from an array.
-const ARRAY_MOVE_ITEMS: u32 = 0x009a_4320;
 /// `TESWorldSpace::GetKeyForWorldCoord` (`00587440`, cdecl: the address of a position): the key of
 /// the cell there.
 const KEY_FOR_POSITION: u32 = 0x0058_7440;
@@ -448,7 +443,16 @@ pub fn remove_reference_from_cell_array_map(e: &mut Engine, this: Ptr, key: u32,
         );
         if index != -1 {
             let array = e.mem.u32(array_slot);
-            e.call(ARRAY_MOVE_ITEMS, &args![array, index, 1u32]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x009a_4320,
+                crate::ai::methods::bs_simple_array_body_part_move_items(
+                    e,
+                    crate::word_as(array),
+                    crate::word_as(index),
+                    1u32
+                )
+            );
         }
     });
 }

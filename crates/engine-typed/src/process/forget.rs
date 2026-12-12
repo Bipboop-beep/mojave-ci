@@ -490,7 +490,15 @@ fn forget_in_array_actor(e: &mut Engine, high: u32, list: u32, target: u32, flag
         }
         let controller = queries::actor_slot_428(e, high);
         if controller != 0 {
-            e.call(0x0097_f9c0, &args![controller, target]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0097_f9c0,
+                crate::ai::methods::combat_controller_remove_target(
+                    e,
+                    crate::word_as(controller),
+                    crate::word_as(target)
+                )
+            );
         }
         if queries::process_slot_128(e, process) == target {
             e.vcall(process, 0x12c, &args![0u32]);
@@ -556,7 +564,15 @@ fn forget_in_temp_actor(e: &mut Engine, high: u32, list: u32, target: u32, array
         clear_location_reference(e, current, target);
         let controller = queries::actor_slot_428(e, high);
         if controller != 0 {
-            e.call(0x0097_f9c0, &args![controller, target]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0097_f9c0,
+                crate::ai::methods::combat_controller_remove_target(
+                    e,
+                    crate::word_as(controller),
+                    crate::word_as(target)
+                )
+            );
         }
         if queries::process_slot_128(e, process) == target {
             e.vcall(process, 0x12c, &args![0u32]);
@@ -791,7 +807,15 @@ fn forget_actor_tail(e: &mut Engine, high: u32, process: u32, target: u32) {
     if byte_at_104(e, high) != 0 {
         let controller = queries::actor_slot_428(e, high);
         if controller != 0 {
-            e.call(0x0097_f9c0, &args![controller, target]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0097_f9c0,
+                crate::ai::methods::combat_controller_remove_target(
+                    e,
+                    crate::word_as(controller),
+                    crate::word_as(target)
+                )
+            );
         }
     }
     e.call(EXTRA_REMOVE_FOLLOWER, &args![extra_list(high), target]);

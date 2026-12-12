@@ -372,8 +372,11 @@ fn into_scene(e: &mut Engine, reference: u32, cell: u32, node: u32, kind: u8) {
         game_update::FAMILY,
         0x0045_0ff0,
         game_update::cells::cell_is_loaded(e, cell)
-    ) || e.call(0x0045_23c0, &args![cell]).bool())
-    {
+    ) || typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_23c0,
+        crate::cell_refs::methods::tes_test_limit_2(e, crate::word_as(cell))
+    )) {
         e.call(ADD_PARTICLE_ADDON_NODES, &args![node]);
     }
     // The exe asks the slot 0x100 here for an actor's step, the empty body `00483710`: the question

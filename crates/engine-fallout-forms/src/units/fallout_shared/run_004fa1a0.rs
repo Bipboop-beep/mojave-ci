@@ -65,9 +65,15 @@ pub fn fn_004fa500(e: &mut Engine, this: Ptr, priority: i8, name: u32, flag: u8)
             .u32()
     };
     e.mem.set_i8(entry, priority);
-    fn_004fa670(e, Ptr::new(entry), name);
+    e.call(
+        0x004f_a670,
+        &engine_core::args![Ptr::<()>::new(entry), name],
+    );
     e.mem.set_u8(entry.wrapping_add(1), flag);
-    fn_004fa610(e, this, Ptr::new(entry));
+    e.call(
+        0x004f_a610,
+        &engine_core::args![this, Ptr::<()>::new(entry)],
+    );
     entry
 }
 
@@ -352,7 +358,9 @@ pub fn fn_004fa6f0(e: &mut Engine, this: Ptr, target: u32, point: u32, count: u3
                         e.mem.set_u32(direction + 4 * axis, x87_store32(value));
                     }
                     e.call(0x004a_0c10, &args![direction]);
-                    if fn_004fa950(e, Ptr::new(entry)) {
+                    if e.call(0x004f_a950, &engine_core::args![Ptr::<()>::new(entry)])
+                        .bool()
+                    {
                         for word in 0..3 {
                             let value = e.global::<u32>(0x011f_426c + 4 * word);
                             e.mem.set_u32(world_point + 4 * word, value);

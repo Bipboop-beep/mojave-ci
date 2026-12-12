@@ -972,7 +972,8 @@ pub fn fn_00440710(e: &mut Engine, this: Ptr, task: Ptr) {
 /// post-process queue ([`iomanager_add_post_process_task`]).
 pub fn queued_reference_check_finished(e: &mut Engine, this: Ptr<QueuedReference>) {
     if !(e.call(TASK_STATE_AT_LEAST_4, &args![this]).bool()
-        && fn_0043caa0(e, this.cast())
+        && e.call(0x0043_caa0, &engine_core::args![this.cast::<()>()])
+            .bool()
         && !e.call(TASK_STATE_IS_6, &args![this]).bool())
     {
         return;
@@ -1277,7 +1278,7 @@ pub fn fn_00440e50(
     reference: Ptr,
     context: u32,
 ) -> Ptr<QueuedReference> {
-    fn_0043fd40(e, this, reference, context);
+    e.call(0x0043_fd40, &engine_core::args![this, reference, context]);
     e.mem.set_u32(this.addr(), QUEUED_TREE_VTABLE);
     this
 }
@@ -1298,7 +1299,7 @@ pub fn fn_00440e80(e: &mut Engine, this: Ptr<QueuedReference>, flags: u32) -> Pt
 /// `QueuedTree` destructor (no name in the engine map): the
 /// `QueuedReference` destructor ([`fn_0043fe40`]).
 pub fn fn_00440eb0(e: &mut Engine, this: Ptr<QueuedReference>) {
-    fn_0043fe40(e, this);
+    e.call(0x0043_fe40, &engine_core::args![this]);
 }
 
 // Translated from 00440ed0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1411,7 +1412,7 @@ pub fn fn_004411d0(
     reference: Ptr,
     context: u32,
 ) -> Ptr<QueuedReference> {
-    fn_0043fd40(e, this, reference, context);
+    e.call(0x0043_fd40, &engine_core::args![this, reference, context]);
     e.mem.set_u32(this.addr(), QUEUED_ACTOR_VTABLE);
     this
 }
@@ -1480,7 +1481,12 @@ pub fn queued_actor_queue_models(e: &mut Engine, this: Ptr<QueuedReference>) {
                     leaf::word_at_8(e, dismember + 0x20)
                 )
             {
-                let entry = fn_00441420(e, Ptr::new(dismember), index);
+                let entry = e
+                    .call(
+                        0x0044_1420,
+                        &engine_core::args![Ptr::<()>::new(dismember), index],
+                    )
+                    .u32();
                 let mut inner = 0;
                 while inner < typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, entry + 4))
                 {
@@ -2041,7 +2047,10 @@ pub fn fn_00441f80(
     context: u32,
     file_kind: u32,
 ) -> Ptr<QueuedFaceGenFile> {
-    fn_00441c50(e, this.cast(), name, context, file_kind);
+    e.call(
+        0x0044_1c50,
+        &engine_core::args![this.cast::<()>(), name, context, file_kind],
+    );
     e.mem.set_u32(this.addr(), QUEUED_FACE_GEN_FILE_VTABLE);
     e.call(
         NI_POINTER_CONSTRUCT,
@@ -2085,7 +2094,7 @@ pub fn fn_00442040(e: &mut Engine, this: Ptr<QueuedFaceGenFile>) {
         NI_POINTER_DESTRUCT,
         &args![this.byte_add(QueuedFaceGenFile::spFaceGenModel.off)],
     );
-    fn_00441d20(e, this.cast());
+    e.call(0x0044_1d20, &engine_core::args![this.cast::<()>()]);
 }
 
 // Translated from 004420b0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2101,7 +2110,10 @@ pub fn fn_004420b0(
     file: Ptr,
     context: u32,
 ) -> Ptr<QueuedFaceGenFile> {
-    fn_00441d80(e, this.cast(), file, context);
+    e.call(
+        0x0044_1d80,
+        &engine_core::args![this.cast::<()>(), file, context],
+    );
     e.mem.set_u32(this.addr(), QUEUED_FACE_GEN_FILE_VTABLE);
     e.call(
         NI_POINTER_CONSTRUCT,
@@ -2128,7 +2140,10 @@ pub fn fn_00442130(
     face_model: Ptr,
     mesh_data: Ptr,
 ) -> Ptr<QueuedFaceGenFile> {
-    fn_00441d80(e, this.cast(), Ptr::NULL, 5);
+    e.call(
+        0x0044_1d80,
+        &engine_core::args![this.cast::<()>(), Ptr::<()>::NULL, 5u32],
+    );
     e.mem.set_u32(this.addr(), QUEUED_FACE_GEN_FILE_VTABLE);
     let model_slot = this.byte_add(QueuedFaceGenFile::spFaceGenModel.off);
     let mesh_slot = this.byte_add(QueuedFaceGenFile::spModelMeshData.off);
@@ -2326,7 +2341,11 @@ pub fn model_loader_model_loader(e: &mut Engine, this: Ptr<ModelLoader>) -> Ptr<
     e.set(this, ModelLoader::pLoadedFileMap, map);
     let block = e.call(MEMORY_ALLOC, &args![0x3cu32]).u32();
     let thread = if block != 0 {
-        background_clone_thread_background_clone_thread(e, Ptr::new(block), 10).cast::<()>()
+        e.call(
+            0x0044_21d0,
+            &engine_core::args![Ptr::<()>::new(block), 10u32],
+        )
+        .ptr::<()>()
     } else {
         Ptr::NULL
     };
@@ -2427,7 +2446,10 @@ pub fn model_loader_destructor(e: &mut Engine, this: Ptr<ModelLoader>) {
             while !e.call(ITERATOR_AT_END, &args![iterator]).bool() {
                 let model_map = e.get(this, ModelLoader::pModelMap);
                 if let Some((_, model)) = map_next(e, model_map, iterator) {
-                    if fn_00443190(e, Ptr::new(model)) > 0 {
+                    if e.call(0x0044_3190, &engine_core::args![Ptr::<()>::new(model)])
+                        .i32()
+                        > 0
+                    {
                         left += 1;
                     }
                     if model != 0 {
@@ -2781,10 +2803,16 @@ pub fn model_loader_output_model_map_contents(
                     continue;
                 };
                 let model: Ptr = Ptr::new(model);
-                if fn_00443190(e, model.cast()) > 0 || show_all != 0 {
+                if e.call(0x0044_3190, &engine_core::args![model.cast::<()>()])
+                    .i32()
+                    > 0
+                    || show_all != 0
+                {
                     let manual = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, model));
                     let count = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, model));
-                    let sum = fn_00443190(e, model.cast());
+                    let sum = e
+                        .call(0x0044_3190, &engine_core::args![model.cast::<()>()])
+                        .i32();
                     e.with_stack(REPORT_LINE_SIZE, |e, line| {
                         e.call(
                             FORMAT_STRING,
@@ -2823,14 +2851,19 @@ pub fn model_loader_output_model_map_contents(
                     continue;
                 };
                 let model: Ptr = Ptr::new(model);
-                if fn_004431b0(e, model.cast()) > 0 {
+                if e.call(0x0044_31b0, &engine_core::args![model.cast::<()>()])
+                    .i32()
+                    > 0
+                {
                     // A `BSString` local (8 bytes: the text, its length and capacity, `004037b0`).
                     e.with_stack(8, |e, text| {
                         e.call(STRING_CONSTRUCT, &args![text]);
                         let manual = e.call(OWNER_THREAD_ID, &args![model]).u32();
                         let count =
                             typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, model));
-                        let sum = fn_004431b0(e, model.cast());
+                        let sum = e
+                            .call(0x0044_31b0, &engine_core::args![model.cast::<()>()])
+                            .i32();
                         e.call(
                             STRING_FORMAT,
                             &args![text, ANIMATION_REPORT_FORMAT, sum, count, manual, key],
@@ -3173,10 +3206,16 @@ pub fn fn_00443dc0(
             });
             with_task_pointer(e, object, |e, holder| {
                 let task = ni_pointer_value(e, holder);
-                fn_00444020(e, Ptr::new(task), visual_distance);
+                e.call(
+                    0x0044_4020,
+                    &engine_core::args![Ptr::<()>::new(task), visual_distance],
+                );
                 set_task_parent(e, holder, parent);
                 let task = ni_pointer_value(e, holder);
-                fn_00443ff0(e, Ptr::new(task), flag_third);
+                e.call(
+                    0x0044_3ff0,
+                    &engine_core::args![Ptr::<()>::new(task), flag_third],
+                );
                 call_task_slot(e, holder, 0x20);
                 e.call(NI_POINTER_ASSIGN_POINTER, &args![out, holder]);
             });
@@ -3194,7 +3233,10 @@ pub fn fn_00443dc0(
                 });
                 with_task_pointer(e, object, |e, holder| {
                     let task = ni_pointer_value(e, holder);
-                    fn_00444020(e, Ptr::new(task), visual_distance);
+                    e.call(
+                        0x0044_4020,
+                        &engine_core::args![Ptr::<()>::new(task), visual_distance],
+                    );
                     set_task_parent(e, holder, parent);
                     call_task_slot(e, holder, 0x28);
                     e.call(NI_POINTER_ASSIGN_POINTER, &args![out, holder]);
@@ -3332,7 +3374,10 @@ fn queue_model_by_name(
             });
             with_task_pointer(e, object, |e, holder| {
                 let task = ni_pointer_value(e, holder);
-                fn_00443ff0(e, Ptr::new(task), flag_third);
+                e.call(
+                    0x0044_3ff0,
+                    &engine_core::args![Ptr::<()>::new(task), flag_third],
+                );
                 set_task_parent(e, holder, parent);
                 let task = ni_pointer_value(e, holder);
                 match extra {
@@ -3571,7 +3616,10 @@ pub fn model_loader_queue_reference(
     if e.call(FORM_TYPE, &args![form]).u32() == 0xd {
         return;
     }
-    if e.vcall(reference.addr(), 0x224, &args![]).bool() && fn_00444d00(e, reference, 2) {
+    if e.vcall(reference.addr(), 0x224, &args![]).bool()
+        && e.call(0x0044_4d00, &engine_core::args![reference, 2u32])
+            .bool()
+    {
         return;
     }
     with_task_pointer(e, 0, |e, holder| {
@@ -3739,7 +3787,7 @@ pub fn fn_00444dc0(
     let mut lod_mult = e.call(GET_LOD_MULT, &args![form]).u32();
     if !reference.is_null()
         && (e.call(REFERENCE_TEST_00564E60, &args![reference]).bool()
-            || fn_00444ed0(e, reference) != 0)
+            || e.call(0x0044_4ed0, &engine_core::args![reference]).u8() != 0)
     {
         lod_mult = 6;
     }
@@ -3955,7 +4003,11 @@ pub fn fn_00445370(e: &mut Engine, this: Ptr<ModelLoader>, name: u32, remove: u8
             remove = 0;
             e.set(this, ModelLoader::bHasDelayedFree, 1);
         }
-        if remove != 0 && fn_004431b0(e, Ptr::new(model)) == 0 {
+        if remove != 0
+            && e.call(0x0044_31b0, &engine_core::args![Ptr::<()>::new(model)])
+                .i32()
+                == 0
+        {
             let kf_map = e.get(this, ModelLoader::pKFModelMap);
             e.vcall(kf_map.addr(), 0x14, &args![name]);
             if model != 0 {

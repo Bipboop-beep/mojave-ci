@@ -383,7 +383,11 @@ pub fn tk_create_spring(e: &mut Engine, this: Ptr) {
         let player = e.global::<u32>(PLAYER);
         if typed_call!(FAMILY, 0x0082_aa90, tk_player_slot_634(e, Ptr::new(player))) != 0 {
             let player = e.global::<u32>(PLAYER);
-            e.call(0x0096_1280, &args![player]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0096_1280,
+                crate::ai::methods::playercharacter_release(e, crate::word_as(player))
+            );
         }
         let game = e.global::<u32>(SAVE_LOAD_GAME);
         if !engine_core::typed_call!(
@@ -793,7 +797,11 @@ pub fn tk_let_go(e: &mut Engine, this: Ptr) {
     let grab = typed_call!(FAMILY, 0x0082_aa90, tk_player_slot_634(e, Ptr::new(player)));
     let object = typed_call!(FAMILY, 0x0082_aee0, tk_object_word_18(e, Ptr::new(grab)));
     let player = e.global::<u32>(PLAYER);
-    e.call(0x0096_1280, &args![player]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0096_1280,
+        crate::ai::methods::playercharacter_release(e, crate::word_as(player))
+    );
     if object == 0 {
         return;
     }
@@ -846,7 +854,7 @@ pub fn tk_let_go(e: &mut Engine, this: Ptr) {
                 crate::word_as(local(0x5c))
             )
         );
-        let mass = x87_store32(e.call(0x004b_5400, &args![reference]).f64());
+        let mass = x87_store32(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_5400, crate::forms::methods::globalfunc_query_body_of_object(e, crate::word_as(reference)); registers reference).f64());
         e.call(0x005d_bf20, &args![local(0x80), mass]);
         engine_core::typed_call!(
             crate::havok::FAMILY,

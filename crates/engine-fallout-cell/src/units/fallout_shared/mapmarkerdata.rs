@@ -153,7 +153,8 @@ pub fn map_marker_data_compare(
 /// `EAX` (Ghidra types it `void`; the register is untouched after the
 /// call).
 pub fn fn_00438eb0(e: &mut Engine, this: Ptr<MapMarkerData>) -> u32 {
-    fn_00408da0(e, this.cast())
+    e.call(0x0040_8da0, &engine_core::args![this.cast::<()>()])
+        .u32()
 }
 
 fn flag(e: &Engine, this: Ptr<MapMarkerData>, bit: u8) -> bool {

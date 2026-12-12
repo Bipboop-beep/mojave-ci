@@ -10,9 +10,6 @@ use engine_core::prelude::*;
 
 /// `ValueModifierEffect`'s vtable (RTTI `.?AVValueModifierEffect@@`).
 const VALUE_MODIFIER_EFFECT_VTABLE: u32 = 0x0107_c68c;
-/// The setting's test for a second actor value (`00403e80`) and that value (`00586150`),
-/// thiscall on the setting.
-const SETTING_HAS_SECOND_VALUE: u32 = 0x0040_3e80;
 /// The effect item's actor value (`00403ea0`, thiscall on the effect item).
 const EFFECT_ITEM_ACTOR_VALUE: u32 = 0x0040_3ea0;
 /// `ValueModifierEffect::eWhichActorValue` (Xbox PDB), +0x48.
@@ -45,7 +42,11 @@ pub fn value_modifier_effect_construct(
         0x0082_5c00,
         crate::scene::frame::word_at_14(e, crate::word_as(effect))
     );
-    let value = if e.call(SETTING_HAS_SECOND_VALUE, &args![setting]).bool() {
+    let value = if engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_3e80,
+        crate::magic::methods::effectitem_test(e, crate::word_as(setting))
+    ) {
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0058_6150,

@@ -41,7 +41,6 @@ const NI_POINTER_RELEASE: u32 = 0x0045_cec0;
 const MODEL_LOADER_LOAD_KF: u32 = 0x0044_71c0;
 const MODEL_LOADER_LOAD_IDLE_KF: u32 = 0x0044_5200;
 const MODEL_LOADER_DROP_IDLE: u32 = 0x0044_54d0;
-const KF_MODEL_ADD_REF: u32 = 0x0043_be10;
 /// The data handler (`011c3f2c`) and `TESIdleForm::GetAnimObject(index)` (`0046fd50`).
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 const IDLE_FORM_ANIM_OBJECT: u32 = 0x0046_fd50;
@@ -166,7 +165,14 @@ pub fn anim_idle_constructor(
             anim_idle_attach_add_ons(e, this, actor);
             if load_kf == 0 {
                 let kf = pointer_get(e, a + AnimIdle::spKFModel.off);
-                e.call(KF_MODEL_ADD_REF, &args![kf]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_be10,
+                    crate::cell_refs::methods::modelloader_call_member_interlocked_increment(
+                        e,
+                        crate::word_as(kf)
+                    )
+                );
             }
             e.set(this, AnimIdle::eFlags, 1u32);
         } else {
@@ -468,7 +474,14 @@ pub fn anim_idle_loaded(e: &mut Engine, this: Ptr<AnimIdle>, kf_model: Ptr) {
         }
         let actor = e.get(this, AnimIdle::pActor);
         anim_idle_attach_add_ons(e, this, actor);
-        e.call(KF_MODEL_ADD_REF, &args![kf_model]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_be10,
+            crate::cell_refs::methods::modelloader_call_member_interlocked_increment(
+                e,
+                crate::word_as(kf_model)
+            )
+        );
         e.set(this, AnimIdle::eFlags, 1u32);
         let play_type = e.get(this, AnimIdle::eType);
         if !actor.is_null() && (play_type == 2 || play_type == 3) {

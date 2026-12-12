@@ -93,7 +93,11 @@ pub fn fn_00409c40(e: &mut Engine, this: Ptr) {
 /// form `fn_004098f0` constructs): whether the form's flags byte (+0xa0)
 /// has flag 2 (`00409a30`).
 pub fn fn_00409a10(e: &mut Engine, this: Ptr) -> bool {
-    fn_00409a30(e, Ptr::new(this.addr().wrapping_sub(0x3c)), 2)
+    e.call(
+        0x0040_9a30,
+        &engine_core::args![Ptr::<()>::new(this.addr().wrapping_sub(0x3c)), 2u32],
+    )
+    .bool()
 }
 
 // Translated from 00409a30 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -107,7 +111,7 @@ pub fn fn_00409a30(e: &mut Engine, this: Ptr, mask: u32) -> bool {
 /// Unnamed in the engine map (`thiscall`): whether the flags byte at +0xa0
 /// lacks flag 1 (`00409a30`).
 pub fn fn_00409a50(e: &mut Engine, this: Ptr) -> bool {
-    !fn_00409a30(e, this, 1)
+    !e.call(0x0040_9a30, &engine_core::args![this, 1u32]).bool()
 }
 
 // Translated from 00409a70 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -115,7 +119,10 @@ pub fn fn_00409a50(e: &mut Engine, this: Ptr) -> bool {
 /// byte at +0xa0 set when the byte `clear` is zero, cleared otherwise
 /// (`00409aa0`).
 pub fn fn_00409a70(e: &mut Engine, this: Ptr, clear: u8) {
-    fn_00409aa0(e, this, 1, u8::from(clear == 0));
+    e.call(
+        0x0040_9aa0,
+        &engine_core::args![this, 1u32, u8::from(clear == 0)],
+    );
 }
 
 // Translated from 00409aa0 (decompiled, FalloutNV.exe 1.4.0.525)

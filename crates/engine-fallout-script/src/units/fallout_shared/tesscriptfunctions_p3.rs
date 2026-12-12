@@ -1462,7 +1462,12 @@ pub fn fn_005c4b30(
                 e.call(PICK_SET_START, &args![pick, from]);
                 e.call(PICK_SET_END, &args![pick, to]);
                 e.call(TES_PICK, &args![tes, pick]);
-                let flag = fn_005c53f0(e, Ptr::new(pick + 0x30), hit_byte);
+                let flag = e
+                    .call(
+                        0x005c_53f0,
+                        &engine_core::args![Ptr::<()>::new(pick + 0x30), hit_byte],
+                    )
+                    .u32();
                 if e.call(BYTE_IS_SET, &args![flag]).bool() {
                     let normal = frame + PLACE_PICK_NORMAL;
                     e.call(POINT3_DIFFERENCE, &args![to, normal, from]);

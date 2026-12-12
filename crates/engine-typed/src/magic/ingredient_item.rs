@@ -20,12 +20,10 @@ const MAGIC_ITEM: u32 = 0x30;
 const SCRIPT_INIT: u32 = 0x0048_cd90;
 const DESTRUCTIBLE_INIT: u32 = 0x0047_8be0;
 const MODEL_INIT: u32 = 0x0048_aa80;
-const MAGIC_ITEM_OBJECT_INIT: u32 = 0x0040_c9d0;
 /// The components' saves (thiscall on the component): `TESModelTextureSwap::Save` (three tags,
 /// `RET 0xc`), `TESTexture::Save` (a tag), `TESScriptableForm::Save`,
 /// `BGSDestructibleObjectForm::Save`, `BGSEquipType::Save`.
 const MODEL_SAVE: u32 = 0x0048_a520;
-const TEXTURE_SAVE: u32 = 0x0048_e370;
 const SCRIPT_SAVE: u32 = 0x0048_cca0;
 const DESTRUCTIBLE_SAVE: u32 = 0x0047_7f20;
 /// The chunk tags `MODL`, `MODT`, `MODS` and `ICON`.
@@ -50,7 +48,15 @@ pub fn save_components(e: &mut Engine, this: u32) {
         MODEL_SAVE,
         &args![this.wrapping_add(0x1c), TAG_MODL, TAG_MODT, TAG_MODS],
     );
-    e.call(TEXTURE_SAVE, &args![this.wrapping_add(0x3c), TAG_ICON]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_e370,
+        crate::forms::methods::tes_texture_save(
+            e,
+            crate::word_as(this.wrapping_add(0x3c)),
+            crate::word_as(TAG_ICON)
+        )
+    );
     e.call(SCRIPT_SAVE, &args![this.wrapping_add(0x48)]);
     e.call(DESTRUCTIBLE_SAVE, &args![this.wrapping_add(0x64)]);
     typed_call!(
@@ -110,7 +116,11 @@ pub fn init_item(e: &mut Engine, this: u32) {
     e.call(SCRIPT_INIT, &args![this.wrapping_add(0x78), this]);
     e.call(DESTRUCTIBLE_INIT, &args![this.wrapping_add(0x94), this]);
     e.call(MODEL_INIT, &args![this.wrapping_add(0x4c), this]);
-    e.call(MAGIC_ITEM_OBJECT_INIT, &args![this]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_c9d0,
+        crate::magic::methods::magic_item_object_init_item(e, crate::word_as(this))
+    );
 }
 
 /// The unit's functions, by exe address.

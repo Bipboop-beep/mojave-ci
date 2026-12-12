@@ -577,28 +577,28 @@ pub fn fn_004a6640(e: &mut Engine, this: Ptr, size: Ptr) {
     let t = this.addr();
     let s = size.addr();
     for i in 0..3u32 {
-        let at = fn_004a51b0(e, size, i);
+        let at = e.call(0x004a_51b0, &engine_core::args![size, i]).u32();
         let value = x87_quiet_bits(e.mem.u32(at));
         let magnitude = e.call(MAGNITUDE_00408840, &args![value]).f64();
         let stored = x87_store32(magnitude);
-        let at = fn_004a51b0(e, size, i);
+        let at = e.call(0x004a_51b0, &engine_core::args![size, i]).u32();
         e.mem.set_u32(at, x87_quiet_bits(stored));
     }
     for word in 0..3u32 {
         let v = e.mem.u32(s + 4 * word);
         e.mem.set_u32(t + 0x18 + 4 * word, v);
     }
-    let kept = Ptr::new(t + 0x18);
+    let kept: Ptr = Ptr::new(t + 0x18);
     if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, t + 0x24)) != 0 {
         let geometry = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, t + 0x24));
         let data = e.call(GEOMETRY_DATA, &args![geometry]).u32();
         let vertices = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, data));
         for (corner, signs) in CORNERS.iter().enumerate() {
-            let z_at = fn_004a51b0(e, kept, 2);
+            let z_at = e.call(0x004a_51b0, &engine_core::args![kept, 2u32]).u32();
             let z = pushed(e.mem.u32(z_at), signs[2]);
-            let y_at = fn_004a51b0(e, kept, 1);
+            let y_at = e.call(0x004a_51b0, &engine_core::args![kept, 1u32]).u32();
             let y = pushed(e.mem.u32(y_at), signs[1]);
-            let x_at = fn_004a51b0(e, kept, 0);
+            let x_at = e.call(0x004a_51b0, &engine_core::args![kept, 0u32]).u32();
             let x = pushed(e.mem.u32(x_at), signs[0]);
             e.with_stack(0xc, |e, point| {
                 let made = typed_call!(
@@ -875,11 +875,11 @@ pub fn fn_004a5230(e: &mut Engine, this: Ptr, bound: Ptr) -> Ptr {
 /// `kept` (z, then y, then x, each through `004a51b0` and `FLD`, negated by
 /// `FCHS` by `signs`) and made with `00416870`; the point's three words.
 fn corner(e: &mut Engine, kept: Ptr, signs: [bool; 3]) -> [u32; 3] {
-    let z_at = fn_004a51b0(e, kept, 2);
+    let z_at = e.call(0x004a_51b0, &engine_core::args![kept, 2u32]).u32();
     let z = pushed(e.mem.u32(z_at), signs[2]);
-    let y_at = fn_004a51b0(e, kept, 1);
+    let y_at = e.call(0x004a_51b0, &engine_core::args![kept, 1u32]).u32();
     let y = pushed(e.mem.u32(y_at), signs[1]);
-    let x_at = fn_004a51b0(e, kept, 0);
+    let x_at = e.call(0x004a_51b0, &engine_core::args![kept, 0u32]).u32();
     let x = pushed(e.mem.u32(x_at), signs[0]);
     e.with_stack(0xc, |e, point| {
         let made = typed_call!(
@@ -926,14 +926,14 @@ pub fn bgs_primitive_plane_set_radii(e: &mut Engine, this: Ptr, size: Ptr) {
     let s = size.addr();
     for (index, magnitude) in [(0u32, true), (1, false), (2, true)] {
         let value = if magnitude {
-            let at = fn_004a51b0(e, size, index);
+            let at = e.call(0x004a_51b0, &engine_core::args![size, index]).u32();
             let value = reloaded(e.mem.u32(at));
             let result = e.call(MAGNITUDE_00408840, &args![value]).f64();
             reloaded(x87_store32(result))
         } else {
             x87_store32(0.0)
         };
-        let at = fn_004a51b0(e, size, index);
+        let at = e.call(0x004a_51b0, &engine_core::args![size, index]).u32();
         e.mem.set_u32(at, value);
     }
     for word in 0..3u32 {
@@ -1494,7 +1494,12 @@ pub fn bgs_primitive_sphere_build(e: &mut Engine, this: Ptr) {
             e.call(NI_POINTER_RELEASE, &args![pointer]);
         });
     } else {
-        let at = fn_004a51b0(e, Ptr::new(t + 0x18), 0);
+        let at = e
+            .call(
+                0x004a_51b0,
+                &engine_core::args![Ptr::<()>::new(t + 0x18), 0u32],
+            )
+            .u32();
         let radius = reloaded(e.mem.u32(at));
         bgs_primitive_sphere_set_radius(e, this, f32::from_bits(radius));
         e.vcall(t, 8, &args![t + 8]);

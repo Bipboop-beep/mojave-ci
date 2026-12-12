@@ -149,7 +149,9 @@ pub fn fn_0070bc20(e: &mut Engine, this: Ptr<InterfaceManager>) {
         }
 
         if e.global::<u32>(USE_CAMERA_POSITION) != 0 {
-            let camera = fn_0070c3f0(e, Ptr::new(player)).addr();
+            let camera = e
+                .call(0x0070_c3f0, &engine_core::args![Ptr::<()>::new(player)])
+                .u32();
             copy_words(e, camera, position, 3);
         } else {
             let eye = e.vcall(player, 0x1f4, &args![]).u32();

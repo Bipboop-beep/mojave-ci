@@ -316,11 +316,14 @@ pub fn fn_00582e30(e: &mut Engine, this: Ptr) {
         e.call(TERRAIN_RELEASE, &args![terrain]);
         let terrain = e.mem.u32(base.wrapping_add(TERRAIN_MANAGER));
         if terrain != 0 {
-            fn_00583040(e, Ptr::new(terrain), 1);
+            e.call(
+                0x0058_3040,
+                &engine_core::args![Ptr::<()>::new(terrain), 1u32],
+            );
         }
         e.mem.set_u32(base.wrapping_add(TERRAIN_MANAGER), 0);
     }
-    fn_00583180(e, this);
+    e.call(0x0058_3180, &engine_core::args![this]);
     e.call(WORLD_CLEAR_OFFSETS, &args![this]);
     let cells = e.mem.u32(base.wrapping_add(CELL_MAP));
     if cells != 0 {

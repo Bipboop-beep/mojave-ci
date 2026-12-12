@@ -500,7 +500,13 @@ pub fn fn_0056f6b0(e: &mut Engine, this: Ptr) -> bool {
 pub fn fn_0056f700(e: &mut Engine, this: Ptr) {
     let me = this.addr();
     let mut saving_other = false;
-    if e.call(0x0044_4ed0, &args![me]).bool() && base_form(e, me) != 0 {
+    if (typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_4ed0,
+        crate::cell_refs::methods::modelloader_query_reference_process_slot(e, crate::word_as(me))
+    ) != 0)
+        && base_form(e, me) != 0
+    {
         let base = base_form(e, me);
         if form_type(e, base) != 0x1e {
             saving_other = true;

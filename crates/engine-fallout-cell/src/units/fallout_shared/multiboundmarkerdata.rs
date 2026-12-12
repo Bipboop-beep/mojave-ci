@@ -395,7 +395,7 @@ pub fn multi_bound_marker_data_intersects_cell(
     cell_x: i32,
     cell_y: i32,
 ) -> bool {
-    if reference.is_null() || !multi_bound_marker_data_is_marker_form(e, reference) {
+    if reference.is_null() || !e.call(0x0043_9f90, &engine_core::args![reference]).bool() {
         return false;
     }
 

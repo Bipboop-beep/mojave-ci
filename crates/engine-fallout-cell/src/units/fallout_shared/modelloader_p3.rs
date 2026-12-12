@@ -595,7 +595,7 @@ fn queue_skeleton_animations(
         let armed = e.vcall(actor.addr(), 0x100, &args![]).bool();
         if armed && e.call(ACTOR_GET_CURRENT_WEAPON, &args![actor]).u32() != 0 {
             let weapon = e.call(ACTOR_GET_CURRENT_WEAPON, &args![actor]).ptr::<()>();
-            let weapon_type = fn_00446390(e, weapon);
+            let weapon_type = e.call(0x0044_6390, &engine_core::args![weapon]).i32();
             let index = e
                 .mem
                 .u32(HOLSTER_INDEX_TABLE.wrapping_add((weapon_type as u32) << 2));
@@ -899,7 +899,11 @@ pub fn fn_004465f0(
                 e.call(LIST_REMOVE_HEAD, &args![node]);
             }
             let queued = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, queued_list));
-            if queued == 0 || fn_00446990(e, Ptr::new(queued)) == 0 {
+            if queued == 0
+                || e.call(0x0044_6990, &engine_core::args![Ptr::<()>::new(queued)])
+                    .u32()
+                    == 0
+            {
                 e.call(QUEUED_FILE_POINTER_ASSIGN, &args![queued_list, 0u32]);
             } else {
                 let queued =
@@ -1095,14 +1099,16 @@ pub fn fn_00446c90(e: &mut Engine, this: Ptr) -> u32 {
 /// cleared and the text `011a2fe8` is set on the window at +8 of the object
 /// at `011dea0c` (`SetWindowTextA`).
 pub fn fn_00446cb0(e: &mut Engine, this: Ptr) {
-    if fn_00446e10(e) != 0 {
+    if e.call(0x0044_6e10, &[]).u8() != 0 {
         return;
     }
-    let references = fn_00446c90(e, this);
+    let references = e.call(0x0044_6c90, &engine_core::args![this]).u32();
     let cloning = fn_00446dc0(e, this);
     let manager = e.global::<u32>(TASK_MANAGER);
     let tasks = e.call(TASK_MANAGER_TASK_COUNT, &args![manager]).u32();
-    let post_processing = fn_00446da0(e, Ptr::new(manager));
+    let post_processing = e
+        .call(0x0044_6da0, &engine_core::args![Ptr::<()>::new(manager)])
+        .u32();
     if tasks != 0 || cloning != 0 || references != 0 || post_processing != 0 {
         e.with_stack(PATH_BUFFER_SIZE, |e, buffer| {
             e.call(
@@ -1141,7 +1147,8 @@ pub fn fn_00446da0(e: &mut Engine, this: Ptr) -> u32 {
 /// `pBackgroundCloneThread`, at `this + 0x28`).
 pub fn fn_00446dc0(e: &mut Engine, this: Ptr) -> u32 {
     let thread = e.mem.u32(this.addr() + 0x28);
-    fn_00446de0(e, Ptr::new(thread))
+    e.call(0x0044_6de0, &engine_core::args![Ptr::<()>::new(thread)])
+        .u32()
 }
 
 // Translated from 00446de0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1334,7 +1341,7 @@ pub fn model_loader_load_file(
                 &args![task, name, 0u32, lod_fade_mult, first_flag, 0u8],
             );
             e.call(QUEUED_MODEL_SET_FLAG_20, &args![task, override_flag]);
-            fn_00447190(e, task.cast(), 1);
+            e.call(0x0044_7190, &engine_core::args![task.cast::<()>(), 1u8]);
             e.call(QUEUED_MODEL_RUN, &args![task]);
             e.call(QUEUED_MODEL_FINISH, &args![task]);
             let loaded = typed_call!(
@@ -2294,7 +2301,9 @@ pub fn fn_00448a20(e: &mut Engine, this: Ptr) -> bool {
 // Translated from 00448a40 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Whether bit 0x10 of the dword at +0xC is set ([`fn_00448a60`] with 0x10).
 pub fn fn_00448a40(e: &mut Engine, this: Ptr) -> bool {
-    fn_00448a60(e, this, 0x10) != 0
+    e.call(0x0044_8a60, &engine_core::args![this, 0x10u32])
+        .u32()
+        != 0
 }
 
 // Translated from 00448a60 (decompiled, FalloutNV.exe 1.4.0.525)

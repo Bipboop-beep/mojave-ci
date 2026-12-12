@@ -56,7 +56,6 @@ const FULL_ALPHA: u32 = 0x0102_3cd8;
 const MINUS_FIVE: u32 = 0x0102_caf8;
 /// The light's three-float set (`004bc1f0`, `RET 0xc`).
 const SET_FLOATS: u32 = 0x004b_c1f0;
-const NAME_OF: u32 = 0x0040_8da0;
 const FORMAT_TEXT: u32 = 0x0040_6d00;
 /// `"Hand1_Arrow:0"`, `"Hand1_Arrow:0@#2..."` (`01070e58`, `01070e44`), `"%s %s%i"`
 /// (`01070e80`), `"%s %s"` (`01012058`) and `"%s%i"` (`01029ca8`).
@@ -464,7 +463,11 @@ pub fn fn_0073ab40(e: &mut Engine, this: Ptr) {
             crate::game_update::readers::setting_string(e, 0x011d_3e08u32)
         );
         let casino = e.global::<u32>(CASINO);
-        let name = e.call(NAME_OF, &args![casino + 0x18]).u32();
+        let name = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0040_8da0,
+            crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(casino + 0x18))
+        );
         e.call(
             FORMAT_TEXT,
             &args![buffer, 0x104u32, LABEL_VALUE_FORMAT, name, label, value],
@@ -482,7 +485,14 @@ pub fn fn_0073ab40(e: &mut Engine, this: Ptr) {
                 crate::game_update::readers::setting_string(e, 0x011d_3e08u32)
             );
             let casino = e.global::<u32>(CASINO);
-            let name = e.call(NAME_OF, &args![casino + 0x18]).u32();
+            let name = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0040_8da0,
+                crate::cell_refs::methods::mapmarkerdata_get_offset(
+                    e,
+                    crate::word_as(casino + 0x18)
+                )
+            );
             e.call(
                 FORMAT_TEXT,
                 &args![buffer, 0x104u32, LABEL_FORMAT, name, label],
@@ -529,10 +539,6 @@ const CARD_DESTRUCTOR: u32 = 0x0091_4ae0;
 /// destruction (`0045cec0`).
 const PLAYER: u32 = 0x011d_ea3c;
 const CAMERA_HOLDER: u32 = 0x011d_90bc;
-/// The casino's entry by index (`00504e00`, `thiscall`, `RET 4`; its slot +0x14 gives a
-/// model path), the model loader (`011c3b3c`) and its release by path (`0045a5e0`,
-/// `RET 4`).
-const CASINO_ENTRY: u32 = 0x0050_4e00;
 const MODEL_LOADER: u32 = 0x011c_3b3c;
 /// The three terminal meshes released (`010709c0`, `01070988`, `01070950`) and the
 /// `"_Shadow.NIF"` suffix (`01070944`).
@@ -540,7 +546,6 @@ const TABLE_MESH_ONE: u32 = 0x0107_09c0;
 const TABLE_MESH_TWO: u32 = 0x0107_0988;
 const TABLE_MESH_THREE: u32 = 0x0107_0950;
 const SHADOW_SUFFIX: u32 = 0x0107_0944;
-const RENDERER_BEGIN: u32 = 0x0071_48c0;
 const CULLER_MAKE: u32 = 0x008d_80e0;
 const CULLER_BEGIN: u32 = 0x00c4_f270;
 const CAMERA_VALUE: u32 = 0x0103_0ff4;
@@ -551,7 +556,11 @@ const CULLER_END: u32 = 0x00c4_f2d0;
 /// The model path of the casino's entry `index` (`00504e00`, its slot +0x14).
 fn casino_entry_path(e: &mut Engine, index: u32) -> u32 {
     let casino = e.global::<u32>(CASINO);
-    let entry = e.call(CASINO_ENTRY, &args![casino, index]).u32();
+    let entry = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_4e00,
+        crate::forms::methods::get_shift(e, crate::word_as(casino), crate::word_as(index))
+    );
     e.vcall(entry, 0x14, &args![]).u32()
 }
 
@@ -731,7 +740,16 @@ fn draw_table(e: &mut Engine) {
         0x0043_c4b0,
         crate::cell_refs::fields::model_loader_renderer(e)
     );
-    e.call(RENDERER_BEGIN, &args![renderer, 0u32, 4u32]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_48c0,
+        crate::interface::methods::interfacemanager_invoke_object_is_kind(
+            e,
+            crate::word_as(renderer),
+            0u32,
+            4u32
+        )
+    );
     let object = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0045_c670,
@@ -793,7 +811,6 @@ const PLAY_BET_LABELS: [u32; 5] = [
 /// The random index (`00944460`, cdecl: the low and high bounds), `abs` (`00ec7d40`,
 /// cdecl) and the card destructor (`00914ae0`).
 const RANDOM_INDEX: u32 = 0x0094_4460;
-const ABS: u32 = 0x00ec_7d40;
 /// A hand list's empty test (`008256d0`, a `bool`), its adds: `00726c60` and
 /// `005ae3d0` (`RET 4`, the address of the item word) and `00905820` (`RET 4`).
 const LIST_ADD_EMPTY: u32 = 0x0072_6c60;
@@ -964,7 +981,11 @@ pub fn fn_00739090(e: &mut Engine, this: Ptr, hand: u32, luck: u8, dealer: u8) -
             e.mem.set_u32(low_index, 0);
             e.mem.set_i32(best, current);
             let mut low = current;
-            let distance = e.call(ABS, &args![skill(e).wrapping_sub(5)]).i32();
+            let distance = engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ec_7d40,
+                crate::dispatch::methods::object_get_2(e, crate::word_as(skill(e).wrapping_sub(5)))
+            );
             e.mem.set_i32(count, distance);
             let mut i = 0i32;
             while i < e.mem.i32(count) {
@@ -1346,7 +1367,6 @@ pub fn fn_00738270(e: &mut Engine, this: Ptr) {
     cull_card_meshes(e, this, |_, _, _| 0);
 }
 
-const CASINO_DECK: u32 = 0x0050_4e20;
 const MODEL_LOAD_FILE: u32 = 0x0044_7080;
 const TEXTURE_MANAGER: u32 = 0x011d_ea10;
 const SWAP_LANGUAGE_TEXTURE_PATH: u32 = 0x004b_7240;
@@ -1493,8 +1513,16 @@ pub fn black_jack_menu_init_casino_data(e: &mut Engine, this: Ptr) -> bool {
         let mut deck = 0i32;
         while deck < e.mem.i32(base + 0xd9c) {
             let casino = e.global::<u32>(CASINO);
-            let entry = e.call(CASINO_DECK, &args![casino, (deck + 7) as u32]).u32();
-            let text = e.call(NAME_OF, &args![entry]).u32();
+            let entry = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0050_4e20,
+                crate::forms::methods::get_stride_2(e, crate::word_as(casino), (deck + 7) as u32)
+            );
+            let text = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0040_8da0,
+                crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(entry))
+            );
             engine_core::typed_call!(
                 crate::crt::FAMILY,
                 0x0040_6d30,
@@ -2001,7 +2029,6 @@ pub fn black_jack_menu_set_bet_chips(e: &mut Engine, this: Ptr) {
 const CAMERA_OBJECT_NAME: u32 = 0x0107_0ba0;
 const DECK_OBJECT_NAME: u32 = 0x0107_0a3c;
 const CONTROLLER_RTTI: u32 = 0x011f_36ac;
-const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 const SEQUENCE: u32 = 0x0047_a520;
 const START_ANIMATIONS: u32 = 0x00a6_d2d0;
@@ -2226,7 +2253,16 @@ pub fn black_jack_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
             }
             e.mem.set_u32(base + set.controller, controller);
             for &(name, offset) in set.sequences {
-                let fixed = e.call(FIXED_STRING_CONSTRUCT, &args![string, name]).u32();
+                let fixed = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_8170,
+                    crate::cell_refs::methods::fixed_string_construct(
+                        e,
+                        crate::word_as(string),
+                        crate::word_as(name)
+                    )
+                )
+                .addr();
                 let controller = e.mem.u32(base + set.controller);
                 let sequence = e.call(SEQUENCE, &args![controller, fixed]).u32();
                 e.mem.set_u32(base + offset, sequence);
@@ -2688,7 +2724,11 @@ fn set_up_menu(e: &mut Engine, tile: u32, handle: u32, name: u32) -> u32 {
     );
     value(e, 0x38, chips);
     let casino = e.global::<u32>(CASINO);
-    let full_name = e.call(NAME_OF, &args![casino + 0x18]).u32();
+    let full_name = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0040_8da0,
+        crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(casino + 0x18))
+    );
     if engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0044_a670,
@@ -2701,7 +2741,11 @@ fn set_up_menu(e: &mut Engine, tile: u32, handle: u32, name: u32) -> u32 {
             crate::game_update::readers::setting_string(e, 0x011d_3e08u32)
         );
         let casino = e.global::<u32>(CASINO);
-        let full_name = e.call(NAME_OF, &args![casino + 0x18]).u32();
+        let full_name = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0040_8da0,
+            crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(casino + 0x18))
+        );
         e.call(
             FORMAT_TEXT,
             &args![name, 0x40u32, LABEL_FORMAT, full_name, text],
@@ -3271,13 +3315,6 @@ const LOSE_SOUND: u32 = 0x0107_0ce4;
 /// tile (+4, through `00726070`) and `Menu::StartFadeOut` (`00a1d910`).
 const MENU_STATE: u32 = 0x0059_bb30;
 const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
-/// The player's item removal (slot +0x17c, ten words), `BSString`'s constructor
-/// (`004037b0`) and destructor (`004037d0`), `TESFullName::GetFullName` (`00482720`,
-/// cdecl), the string formatter (`00406f60`, cdecl, variadic),
-/// `Actor::GetPickUpSoundName` (`008adcf0`, `RET 0xc`), the two icons (`010208a0`,
-/// `0103a830`) and the formats `"%i %s%s %s"` (`0101c178`) and `"%i %s%s %s\n%s"`
-/// (`01070d8c`).
-const GET_FULL_NAME: u32 = 0x0048_2720;
 const STRING_FORMAT: u32 = 0x0040_6f60;
 const LOSS_ICON: u32 = 0x0102_08a0;
 const GAIN_ICON: u32 = 0x0103_a830;
@@ -4481,7 +4518,12 @@ fn idle_close(e: &mut Engine, this: Ptr, ebp: u32) {
             0x0073_16d0,
             crate::interface::interface_ranges::fn_007316d0(e, crate::word_as(casino))
         );
-        e.call(GET_FULL_NAME, &args![chip]).u32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_2720,
+            crate::forms::methods::tes_full_name_get_full_name(e, crate::word_as(chip))
+        )
+        .addr()
     };
     let pick_up_sound = |e: &mut Engine| {
         let casino = e.global::<u32>(CASINO);

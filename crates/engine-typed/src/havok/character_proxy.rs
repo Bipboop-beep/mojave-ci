@@ -20,10 +20,6 @@ use engine_core::{args, layout, typed_call, Engine};
 
 use super::FAMILY;
 
-/// `hkpCharacterProxy::getPosition` (`00cac910`) and `getLinearVelocity` (`00cac950`),
-/// both return a pointer to a vector.
-const GET_POSITION: u32 = 0x00ca_c910;
-const GET_LINEAR_VELOCITY: u32 = 0x00ca_c950;
 /// Sets the cinfo on the Havok proxy (`00cac9a0`, one stack argument).
 const COPY_INFO_TO_PROXY: u32 = 0x00ca_c9a0;
 /// `hkpCharacterProxy` base constructor (`00cada70`, takes the cinfo) and destructor
@@ -36,9 +32,6 @@ const ENTITY_REMOVE_LISTENER: u32 = 0x00c9_c670;
 const PHANTOM_REMOVE_LISTENER: u32 = 0x00d0_7c10;
 /// `hkReferencedObject::removeReference` (`00c905b0`).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-/// `bhkSerializable` base methods this unit's overrides call.
-const SERIALIZABLE_LOAD_BINARY: u32 = 0x00c8_7650;
-const SERIALIZABLE_LINK_OBJECT: u32 = 0x00c8_7670;
 const SERIALIZABLE_SAVE_BINARY: u32 = 0x00c8_7850;
 const SERIALIZABLE_COPY_MEMBERS: u32 = 0x00c8_7600;
 const SERIALIZABLE_GET_VIEWER_STRINGS: u32 = 0x00c8_78c0;
@@ -170,7 +163,15 @@ pub fn ahkp_character_proxy_construct(
 /// word that held the stream) and clears its `m_shapePhantom` (`+0x48`).
 pub fn bhk_character_proxy_load_binary(e: &mut Engine, this: Ptr<BhkCharacterProxy>, stream: u32) {
     e.call(STREAM_BEFORE_LOAD, &args![stream]);
-    e.call(SERIALIZABLE_LOAD_BINARY, &args![this, stream]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7650,
+        crate::havok::methods::bhk_serializable_load_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     let info = e
         .with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), stream);
@@ -196,7 +197,15 @@ pub fn bhk_character_proxy_link_object(e: &mut Engine, this: Ptr<BhkCharacterPro
         let hk_object = e.mem.u32(linked + 8);
         e.mem.set_u32(info + 0x48, hk_object);
     }
-    e.call(SERIALIZABLE_LINK_OBJECT, &args![this, stream]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7670,
+        crate::havok::methods::bhk_serializable_link_object(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
 }
 
 // Typed from 00cac070
@@ -512,7 +521,15 @@ pub fn bhk_character_proxy_get_viewer_strings(
         let hk_object = e.get(this, BhkCharacterProxy::phkObject).addr();
         if hk_object != 0 {
             e.vcall(this.addr(), 0x94, &args![]);
-            source = e.call(GET_POSITION, &args![hk_object]).u32();
+            source = typed_call!(
+                crate::havok::FAMILY,
+                0x00ca_c910,
+                crate::havok::methods::hkp_character_proxy_get_position(
+                    e,
+                    crate::word_as(hk_object)
+                )
+            )
+            .addr();
             e.vcall(this.addr(), 0x94, &args![]);
         }
         typed_call!(
@@ -527,7 +544,15 @@ pub fn bhk_character_proxy_get_viewer_strings(
         let hk_object = e.get(this, BhkCharacterProxy::phkObject).addr();
         if hk_object != 0 {
             e.vcall(this.addr(), 0x94, &args![]);
-            let velocity = e.call(GET_LINEAR_VELOCITY, &args![hk_object]).u32();
+            let velocity = typed_call!(
+                crate::havok::FAMILY,
+                0x00ca_c950,
+                crate::havok::methods::hkp_character_proxy_get_linear_velocity(
+                    e,
+                    crate::word_as(hk_object)
+                )
+            )
+            .addr();
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0045_8620,

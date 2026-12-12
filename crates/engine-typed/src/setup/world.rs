@@ -100,7 +100,11 @@ pub fn frame_begin(e: &mut Engine, _this: Ptr) {
         crate::magic::fields::bstempeffectgeometrydecal_read_global_u32(e)
     ) != 0
     {
-        if e.call(0x0071_4a00, &args![]).bool() {
+        if typed_call!(
+            crate::interface::FAMILY,
+            0x0071_4a00,
+            crate::interface::methods::interfacemanager_read_global_worker_object(e)
+        ) {
             typed_call!(
                 crate::geometry::FAMILY,
                 0x00a8_1a80,
@@ -191,7 +195,15 @@ pub fn camera_setup(e: &mut Engine, this: Ptr) -> u32 {
             );
             e.call(0x00ec_658f, &args![0x00fd_9380u32]);
         }
-        e.call(0x008d_6f50, &args![0x011d_ef10u32, accumulator]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008d_6f50,
+            crate::ai::methods::invoke_member_test(
+                e,
+                engine_core::Ptr::new(0x011d_ef10),
+                crate::word_as(accumulator)
+            )
+        );
     }
     for slot in [0x011d_eb34u32, 0x011d_eda4] {
         let root_pointer = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, ROOT));
@@ -299,7 +311,7 @@ pub fn world_frame(e: &mut Engine, this: Ptr, target: u32, skip_world: u8) {
     let player = e.mem.u32(PLAYER);
     let player_model = e.call(0x0095_0bb0, &args![player, 1u32]).u32();
     let flag_a = flag(e, player_model);
-    let byte_flag = e.call(0x004d_c310, &args![]).u8();
+    let byte_flag = typed_call!(crate::cell_refs::FAMILY, 0x004d_c310, crate::cell_refs::methods::renderer_read_global_multisample_type(e); registers ).u8();
     typed_call!(FAMILY, 0x0087_2ad0, frame_begin(e, this));
     let accumulator = typed_call!(FAMILY, 0x0087_2b00, camera_setup(e, this));
     typed_call!(FAMILY, 0x0087_27d0, water_stages(e, this));
@@ -410,7 +422,11 @@ pub fn world_frame(e: &mut Engine, this: Ptr, target: u32, skip_world: u8) {
             texture_group(e, this, frame, byte_flag, 0)
         });
     }
-    if e.call(0x005b_9b00, &args![]).bool() {
+    if typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_9b00,
+        crate::scripts::methods::tesscriptfunctions_test_limit(e)
+    ) {
         let accumulator_slot = typed_call!(
             leaf::FAMILY,
             0x0055_9450,
@@ -591,14 +607,32 @@ fn side_bars(e: &mut Engine) {
         e.mem.set_f32(at + 8, 1.0);
         e.mem.set_f32(at + 12, 0.0);
         let renderer_object = e.global::<u32>(RENDERER);
-        e.call(0x0071_48c0, &args![renderer_object, at, 1u32]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0071_48c0,
+            crate::interface::methods::interfacemanager_invoke_object_is_kind(
+                e,
+                crate::word_as(renderer_object),
+                crate::word_as(at),
+                1u32
+            )
+        );
         let first: f32 = e.global(0x0103_40a4);
         e.mem.set_f32(at, first);
         e.mem.set_f32(at + 4, 1.0);
         e.mem.set_f32(at + 8, 1.0);
         e.mem.set_f32(at + 12, 0.0);
         let renderer_object = e.global::<u32>(RENDERER);
-        e.call(0x0071_48c0, &args![renderer_object, at, 1u32]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0071_48c0,
+            crate::interface::methods::interfacemanager_invoke_object_is_kind(
+                e,
+                crate::word_as(renderer_object),
+                crate::word_as(at),
+                1u32
+            )
+        );
     });
 }
 
@@ -679,7 +713,12 @@ pub fn water_stages(e: &mut Engine, _this: Ptr) {
             let water = e.call(0x0070_ec90, &args![world]).u32();
             e.mem.set_u32(water, 0);
             let main_object = e.mem.u32(MAIN_OBJECT);
-            let reflection = e.call(0x004e_2190, &args![main_object]).u32();
+            let reflection = typed_call!(
+                crate::forms::FAMILY,
+                0x004e_2190,
+                crate::forms::methods::get_offset_5(e, crate::word_as(main_object))
+            )
+            .addr();
             typed_call!(
                 crate::forms::FAMILY,
                 0x004e_2120,

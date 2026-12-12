@@ -66,7 +66,6 @@ const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 /// The audio object (`BSAudio::GetInstance`: the word at `011f6d98`) and the sound handle's
 /// empty destructor (`00483710`, done in place).
 const AUDIO: u32 = 0x011f_6d98;
-const INT_PAIR_CLAMP: u32 = 0x0064_7b70;
 const MENU_INSTANT_FADE_OUT: u32 = 0x00a1_d9e0;
 const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 
@@ -196,8 +195,24 @@ pub fn quantity_menu_create(e: &mut Engine, count: i32, callback: u32, maximum: 
                 set_float(e, root, 0xfad, x87_store32(depth));
             }
             let limit = smaller(maximum as i32, count) as u32;
-            let mut step = e.call(INT_PAIR_CLAMP, &args![count / 0x14, 1i32]).i32();
-            let quarter = e.call(INT_PAIR_CLAMP, &args![count / 4, 1i32]).i32();
+            let mut step = typed_call!(
+                crate::forms::FAMILY,
+                0x0064_7b70,
+                crate::forms::methods::object_get_3(
+                    e,
+                    crate::word_as(count / 0x14),
+                    crate::word_as(1i32)
+                )
+            );
+            let quarter = typed_call!(
+                crate::forms::FAMILY,
+                0x0064_7b70,
+                crate::forms::methods::object_get_3(
+                    e,
+                    crate::word_as(count / 4),
+                    crate::word_as(1i32)
+                )
+            );
             if step > 10 {
                 step -= step % 10;
             }

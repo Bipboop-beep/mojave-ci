@@ -205,7 +205,10 @@ fn check_reaction(e: &mut Engine, faction: u32, reaction: u32) {
     let mut words = vec![REACTION_ERROR];
     words.extend(pushed.iter().rev());
     e.call(0x005b_5e40, &words);
-    fn_005fd430(e, Ptr::new(other), faction, 3);
+    e.call(
+        0x005f_d430,
+        &engine_core::args![Ptr::<()>::new(other), faction, 3u32],
+    );
 }
 
 /// `__RTDynamicCast` (`00ec43fb`) from `TESForm` (`01183028`) to

@@ -28,9 +28,6 @@ const SPHERE_SHAPE_CONSTRUCT: u32 = 0x0056_e950;
 /// record `00622d60` keeps on its stack.
 /// `0056e120` (unnamed in the engine map): `thiscall`, plain `RET`; run on `record + 0x20`.
 const RECORD_MEMBER_CONSTRUCT: u32 = 0x0056_e120;
-/// `0056ea90` (unnamed in the engine map): `thiscall`, plain `RET`; the record's destructor.
-/// `004a39f0` (unnamed in the engine map): `thiscall`, `RET 4`; run on that word.
-const FILTER_SET_LAYER: u32 = 0x004a_39f0;
 /// `0056e2d0` (Ghidra names it `bhkSimpleShapePhantom::bhkSimpleShapePhantom`, unconfirmed):
 /// `thiscall`, `RET 4`.
 const PHANTOM_CONSTRUCT: u32 = 0x0056_e2d0;
@@ -93,7 +90,11 @@ pub fn decal_caster_init(e: &mut Engine, this: Ptr, radius: f32, source: u32) {
             0x008c_71b0,
             crate::dispatch::refs::store_word(e, crate::word_as(filter), 0u32)
         );
-        e.call(FILTER_SET_LAYER, &args![filter, 0x27u32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_39f0,
+            crate::cell_refs::methods::bgsdecalmanager_set_mask(e, crate::word_as(filter), 0x27u32)
+        );
         typed_call!(
             crate::scripts::FAMILY,
             0x0059_ce80,

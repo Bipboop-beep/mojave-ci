@@ -22,11 +22,6 @@ const NO_TEXT: u32 = 0x0103_934c;
 /// `'DESC'` as a little-endian four-character code.
 const DESCRIPTION_CHUNK: u32 = 0x4353_4544;
 
-/// The `BSStringT<char>` constructor (`004037b0`) and destructor (`004037d0`).
-/// The string's length (`004048e0`).
-const STRING_LENGTH: u32 = 0x0040_48e0;
-/// The text of a name-bearing part (`00408da0`): the string's text, or the empty string.
-const TEXT_OR_EMPTY: u32 = 0x0040_8da0;
 /// `TESCondition::IsTrue_ov2` (`00680c60`, `RET 0x10`): conditions at `this`, (reference, 0, out
 /// flag, 0).
 const CONDITIONS_ARE_TRUE: u32 = 0x0068_0c60;
@@ -220,7 +215,11 @@ fn show_message_part(e: &mut Engine, a: ScriptArgs, form: u32, string: u32) -> b
         0x0059_0d00,
         crate::forms::fallout_shared::message_flag_0(e, crate::word_as(form))
     ) {
-        let title = e.call(TEXT_OR_EMPTY, &args![form + 0x18]).u32();
+        let title = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0040_8da0,
+            crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(form + 0x18))
+        );
         let text = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, string));
         let text = typed_call!(
             crate::forms::FAMILY,
@@ -244,7 +243,12 @@ fn show_message_part(e: &mut Engine, a: ScriptArgs, form: u32, string: u32) -> b
         }
         words.push(0);
         e.call(SHOW_BOX, &words);
-    } else if e.call(STRING_LENGTH, &args![string]).u32() != 0 {
+    } else if typed_call!(
+        crate::magic::FAMILY,
+        0x0040_48e0,
+        crate::magic::methods::effectitem_query_offset(e, crate::word_as(string))
+    ) != 0
+    {
         let part = typed_call!(
             crate::ai_queries::FAMILY,
             0x0055_b980,
@@ -258,7 +262,11 @@ fn show_message_part(e: &mut Engine, a: ScriptArgs, form: u32, string: u32) -> b
                 0x0055_b980,
                 crate::ai_queries::queries::word_at_2c(e, crate::word_as(form))
             );
-            e.call(TEXT_OR_EMPTY, &args![part + 0x18]).u32()
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0040_8da0,
+                crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(part + 0x18))
+            )
         };
         // The value is an unsigned word shown as a `float`.
         let time = crate::native::to_float(f64::from(typed_call!(

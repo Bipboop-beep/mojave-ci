@@ -13,15 +13,11 @@ use engine_core::{args, layout, typed_call, Engine};
 
 use super::FAMILY;
 
-/// `bhkSerializable::Kill` (`00c876a0`).
-const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 /// `bhkShape` base functions: destructor body, `LinkObject`, `LoadBinary`, `SaveBinary`,
 /// `CopyMembers`, `CopyCinfo`, `Link`, `CanShare` and `GetViewerStrings`.
 const SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
 const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
-const SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
 const SHAPE_COPY_CINFO: u32 = 0x00c8_4e20;
-const SHAPE_LINK: u32 = 0x00c8_4e50;
 const SHAPE_CAN_SHARE: u32 = 0x00c8_4ec0;
 const SHAPE_GET_VIEWER_STRINGS: u32 = 0x00c8_51c0;
 /// `NiStream` read at the start of `LoadBinary` (`00a645b0`) and the stream's link-object
@@ -95,7 +91,11 @@ fn create_cinfo(e: &mut Engine, this: u32) -> Ptr<HkBvTreeShapeCinfo> {
 // Typed from 00ca4da0
 pub fn bhk_bv_tree_shape_destructor(e: &mut Engine, this: Ptr<BhkBvTreeShape>) {
     e.mem.set_u32(this.addr(), BV_TREE_SHAPE_VTABLE);
-    e.call(SERIALIZABLE_KILL, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_76a0,
+        crate::havok::methods::bhk_serializable_kill(e, crate::word_as(this))
+    );
     let count = e.mem.u32(BV_TREE_SHAPE_COUNT);
     e.mem.set_u32(BV_TREE_SHAPE_COUNT, count.wrapping_sub(1));
     typed_call!(
@@ -146,7 +146,16 @@ pub fn bhk_bv_tree_shape_copy_members(
             );
         }
     }
-    e.call(SHAPE_COPY_MEMBERS, &args![this, clone, process]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4df0,
+        crate::havok::methods::bhk_shape_copy_members(
+            e,
+            crate::word_as(this),
+            crate::word_as(clone),
+            crate::word_as(process)
+        )
+    );
 }
 
 // Typed from 00ca4ec0
@@ -254,7 +263,11 @@ pub fn bhk_bv_tree_shape_link(e: &mut Engine, this: Ptr<BhkBvTreeShape>, link: u
     } else {
         typed_call!(FAMILY, 0x00ca_5080, fn_00ca5080(e, this));
     }
-    e.call(SHAPE_LINK, &args![this, link]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4e50,
+        crate::havok::methods::bhk_shape_link(e, crate::word_as(this), crate::word_as(link))
+    );
 }
 
 // Typed from 00ca5190

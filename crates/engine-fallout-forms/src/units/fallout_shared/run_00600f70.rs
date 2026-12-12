@@ -82,7 +82,7 @@ pub fn fn_006010a0(e: &mut Engine, this: Ptr, size: u32, copy: u8) -> Ptr {
 /// The `NiTMap<const char*,IDLE_ANIM_ROOT*>` constructor (thiscall(size)):
 /// the `NiTMapBase` one (`00601100`), then its vtable. Returns `this`.
 pub fn fn_006010d0(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
-    fn_00601100(e, this, size);
+    e.call(0x0060_1100, &engine_core::args![this, size]);
     e.mem.set_u32(this.addr(), MAP_VTABLE);
     this
 }

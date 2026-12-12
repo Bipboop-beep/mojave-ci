@@ -21,8 +21,6 @@ const ACTION_COUNT: i32 = 0x16;
 const RUN_AND_GUN_MULT: u32 = 0x011d_5f88;
 /// `fActionPointsRestoreRate` (its initializer `00f834a0` passes that name, string `01067384`).
 const RESTORE_RATE: u32 = 0x011d_5ff4;
-/// Returns the signed byte at +0xF4 of the weapon (`00446390`, fastcall).
-const WEAPON_BYTE_F4: u32 = 0x0044_6390;
 /// The entry point number `0066dce0` passes.
 const ENTRY_POINT_NUMBER: u32 = 0x28;
 /// The actor `0066dce0` passes to the entry point (`011dea3c`, read as a word; other units name it
@@ -94,7 +92,11 @@ pub fn action_points_get_weapon_attack_action_points(e: &mut Engine, weapon: Ptr
     let animation = if weapon.is_null() {
         0
     } else {
-        e.call(WEAPON_BYTE_F4, &args![weapon]).i32()
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_6390,
+            crate::cell_refs::methods::modelloader_get_current_weapon(e, crate::word_as(weapon))
+        )
     };
     let action = typed_call!(
         FAMILY,

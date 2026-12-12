@@ -739,7 +739,7 @@ pub fn fn_00c9c700(e: &mut Engine, this: Ptr, listener: u32) {
 /// count, whichever is larger) when it is too small.
 pub fn fn_00c9c7c0(e: &mut Engine, this: Ptr, array: u32) {
     let me = this.addr();
-    let count = fn_00c9c380(e, this);
+    let count = e.call(0x00c9_c380, &engine_core::args![this]).i32();
     let allocator = router_allocator(e);
     let capacity = (e.mem.u32(array + 8) & 0x3fff_ffff) as i32;
     if capacity < count {

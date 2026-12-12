@@ -249,7 +249,6 @@ pub fn fn_00700300(e: &mut Engine, this: Ptr) -> u32 {
 /// `NiTArray<BGSMenuPacker::PackedMenu *, ...>` (RTTI).
 const PRIMITIVE_ARRAY_VTABLE: u32 = 0x0106_e8d4;
 const ARRAY_VTABLE: u32 = 0x0106_e8dc;
-const ALLOCATE_BLOCK: u32 = 0x0096_afc0;
 /// Three 0x1c-byte records from `011d8830` (a byte at +0, words at +8 and +0xc, an object at
 /// +0x10 reset by `0066b0d0`, `thiscall` with one word).
 const RECORDS: u32 = 0x011d_8830;
@@ -318,7 +317,12 @@ pub fn fn_00700560(e: &mut Engine, this: Ptr, size: u16, growth: u16) -> Ptr {
     e.mem.set_u16(base.wrapping_add(0xa), 0);
     e.mem.set_u16(base.wrapping_add(0xc), 0);
     if size > 0 {
-        let block = e.call(ALLOCATE_BLOCK, &args![u32::from(size)]).u32();
+        let block = typed_call!(
+            crate::forms::FAMILY,
+            0x0096_afc0,
+            crate::forms::methods::allocate_words(e, u32::from(size))
+        )
+        .addr();
         e.mem.set_u32(base.wrapping_add(4), block);
     } else {
         e.mem.set_u32(base.wrapping_add(4), 0);
@@ -1439,7 +1443,6 @@ const CAST_TARGET_TYPE: u32 = 0x0118_3a1c;
 const TEXT_ENTRY_OWNER: u32 = 0x011d_3b38;
 const OPEN_TEXT_ENTRY: u32 = 0x007e_6320;
 const NAME_CHECK: u32 = 0x007a_b820;
-const TAKE_NAME: u32 = 0x007a_b9a0;
 
 // Typed from 007ab670
 pub fn fn_007ab670(e: &mut Engine, this: Ptr) {
@@ -1499,7 +1502,11 @@ pub fn fn_007ab690(e: &mut Engine, this: Ptr) -> Ptr {
         );
         e.call(OPEN_TEXT_ENTRY, &args![object, name, NAME_CHECK]);
     } else {
-        e.call(TAKE_NAME, &args![this, 0u32]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x007a_b9a0,
+            crate::interface::methods::stats_menu_update_set_string(e, crate::word_as(this), 0u32)
+        );
     }
     this
 }

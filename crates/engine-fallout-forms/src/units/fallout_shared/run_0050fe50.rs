@@ -422,7 +422,9 @@ pub fn fn_005103d0(e: &mut Engine, this: Ptr, needle: u32, position: u32, length
                 .u32()
                 .wrapping_add(position);
             loop {
-                let found = fn_005104d0(e, start, left, needle);
+                let found = e
+                    .call(0x0051_04d0, &engine_core::args![start, left, needle])
+                    .u32();
                 if found == 0 {
                     break;
                 }

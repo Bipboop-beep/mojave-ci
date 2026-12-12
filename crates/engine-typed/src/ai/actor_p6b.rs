@@ -810,7 +810,7 @@ pub fn ragdoll_update(e: &mut Engine, this: Ptr, update: u8, _unused: u32) -> bo
     let masked = flags & 0xf != 0;
     let forced = flags & 0x8500 != 0 || first_person_player(e, actor);
     let unmasked = forced || !masked;
-    e.call(0x005b_a130, &args![ragdoll, u32::from(enabled)]);
+    typed_call!(crate::scripts::FAMILY, 0x005b_a130, crate::scripts::methods::tesscriptfunctions_set_offset_2(e, crate::word_as(ragdoll), crate::word_as(u32::from(enabled))); words ragdoll, u32::from(enabled));
     let in_range = e.mem.u8(in_range_at) != 0;
     e.call(
         0x00c7_47d0,
@@ -1041,13 +1041,25 @@ fn prepare_ray(e: &mut Engine, actor: u32, frame: RayFrame, from: u32, to: u32) 
         0x008c_71b0,
         dispatch::refs::store_word(e, Ptr::new(frame.filter), 0)
     );
-    e.call(0x004a_39f0, &args![frame.filter, 0x23u32]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_39f0,
+        crate::cell_refs::methods::bgsdecalmanager_set_mask(
+            e,
+            crate::word_as(frame.filter),
+            0x23u32
+        )
+    );
     let word = typed_call!(
         FAMILY,
         0x0093_1ed0,
         movement::controller_word(e, Ptr::new(actor), frame.scratch)
     );
-    let group = e.call(0x004a_3a20, &args![word]).u32();
+    let group = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3a20,
+        crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(word))
+    );
     typed_call!(
         crate::scripts::FAMILY,
         0x0059_ce80,
@@ -1112,7 +1124,11 @@ fn ray_hit_count(e: &mut Engine, ray: u32) -> i32 {
 /// it and the collidable's second object.
 fn ray_hit_objects(e: &mut Engine, ray: u32, index: i32, result: u32) -> (u32, u32, u32) {
     let hits = ray_hits(e, ray);
-    let hit = e.call(0x004a_46b0, &args![hits, index]).u32();
+    let hit = typed_call!(
+        crate::forms::FAMILY,
+        0x004a_46b0,
+        crate::forms::methods::get_stride(e, crate::word_as(hits), crate::word_as(index))
+    );
     typed_call!(
         pathing::FAMILY,
         0x0069_6c30,

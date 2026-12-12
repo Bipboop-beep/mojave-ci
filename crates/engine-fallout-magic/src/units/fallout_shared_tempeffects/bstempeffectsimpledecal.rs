@@ -1458,7 +1458,7 @@ pub fn bstempeffectsimpledecal_finalize_geometry(e: &mut Engine, this: Ptr<Decal
 /// Tests bit 0 of the 16-bit word at `+0x18` of `this` (calls `0068c890`
 /// with mask 1).
 pub fn fn_0068c870(e: &mut Engine, this: Ptr) -> bool {
-    fn_0068c890(e, this, 1)
+    e.call(0x0068_c890, &engine_core::args![this, 1u16]).bool()
 }
 
 // Translated from 0068c890 (decompiled, FalloutNV.exe 1.4.0.525)

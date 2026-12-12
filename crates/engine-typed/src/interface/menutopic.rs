@@ -56,8 +56,6 @@ const MENU_TOPIC_DESTRUCTOR: u32 = 0x0083_dec0;
 const MENU_TOPIC_CONSTRUCTOR: u32 = 0x0083_db00;
 /// `0083e0c0`: a byte of the topic, read as whether to keep it.
 const MENU_TOPIC_KEEP: u32 = 0x0083_e0c0;
-/// `0083de60`: a byte of a topic (`TESTopic`), compared with the fill flag.
-const TOPIC_TEST: u32 = 0x0083_de60;
 /// `TESTopicInfo::AddTopicList` (`0061f150`) and `TESTopicInfo::RunResult` (`0061f170`).
 const RUN_RESULT: u32 = 0x0061_f170;
 /// `00619df0` and `00619b20`: bytes of a topic or an info.
@@ -90,10 +88,6 @@ const MANAGER_SINGLETON: u32 = 0x011d_dde4;
 /// `00526ae0`: a `float` in ST0 (the menu topic's sort value).
 const SORT_VALUE: u32 = 0x0052_6ae0;
 
-/// The speech challenge's functions and slots: whether an info is a challenge, the speaker's
-/// slots `0x100` (actor), `0x344` (a value), `0xfc` (a flag) and `0x460` (a set), and the
-/// challenge's own helpers.
-const INFO_IS_CHALLENGE: u32 = 0x0076_27c0;
 const SPEAKER_IS_ACTOR_SLOT: u32 = 0x100;
 const SPEAKER_VALUE_SLOT: u32 = 0x344;
 const SPEAKER_FLAG_SLOT: u32 = 0xfc;
@@ -112,7 +106,6 @@ const MISC_STAT_INCREMENT: u32 = 0x004d_5c60;
 /// The no-failure-info message (`0107dd28`), `0061f220`, `0061aef0` and `00935920`.
 const NO_FAILURE_INFO_MESSAGE: u32 = 0x0107_dd28;
 const INFO_CHALLENGE_DONE: u32 = 0x0061_f220;
-const INFO_REMOVE_FLAG: u32 = 0x0061_aef0;
 /// `00905330`: removes an item from a list.
 const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 
@@ -149,7 +142,6 @@ const TOPIC_TYPE: u32 = 0x0118_4720;
 const INFO_TYPE: u32 = 0x0118_4738;
 /// The security cookie (`011c16bc`) and `__security_check_cookie` (`00ec408c`).
 const SECURITY_COOKIE: u32 = 0x011c_16bc;
-const SECURITY_CHECK_COOKIE: u32 = 0x00ec_408c;
 
 /// The low 16 bits of a word, as a 16-bit store or add keeps them.
 #[allow(clippy::cast_possible_truncation)]
@@ -875,10 +867,10 @@ pub fn menu_topic_manager_fill_topic_list(
             let topic = node_item(e, node);
             node = node_next(e, node);
             if wanted != 0 {
-                if e.call(TOPIC_TEST, &args![topic]).u8() == 0 {
+                if typed_call!(crate::dispatch::FAMILY, 0x0083_de60, crate::dispatch::methods::get_limit(e, crate::word_as(topic)); registers topic).u8() == 0 {
                     continue;
                 }
-            } else if e.call(TOPIC_TEST, &args![topic]).u8() != 0 {
+            } else if typed_call!(crate::dispatch::FAMILY, 0x0083_de60, crate::dispatch::methods::get_limit(e, crate::word_as(topic)); registers topic).u8() != 0 {
                 continue;
             }
             let kind = typed_call!(super::FAMILY, 0x0083_f0d0, fn_0083f0d0(e, Ptr::new(topic)));
@@ -1110,7 +1102,7 @@ pub fn menu_topic_manager_do_speech_challenge_check(
         return e.get(this, MenuTopicManager::bSpeechChallengeLoss);
     }
     let info = word_at_18(e, topic);
-    if e.call(INFO_IS_CHALLENGE, &args![info]).u8() == 0 {
+    if typed_call!(crate::interface::FAMILY, 0x0076_27c0, crate::interface::methods::dialogmenu_get_step(e, crate::word_as(info)); registers info).u8() == 0 {
         return e.get(this, MenuTopicManager::bSpeechChallengeLoss);
     }
     let difficulty = if e.vcall(speaker(e), SPEAKER_IS_ACTOR_SLOT, &args![]).u8() != 0 {
@@ -1211,11 +1203,11 @@ pub fn menu_topic_manager_do_speech_challenge_check(
         let mut remove = e.call(INFO_ANSWERS, &args![info]).u8() != 0;
         if !remove {
             let info = word_at_18(e, topic);
-            remove = e.call(INFO_REMOVE_FLAG, &args![info]).u8() != 0;
+            remove = typed_call!(crate::forms::FAMILY, 0x0061_aef0, crate::forms::methods::testopic_get_offset_3(e, crate::word_as(info)); registers info).u8() != 0;
         }
         if remove {
             let info = word_at_18(e, topic);
-            if e.call(INFO_REMOVE_FLAG, &args![info]).u8() != 0
+            if typed_call!(crate::forms::FAMILY, 0x0061_aef0, crate::forms::methods::testopic_get_offset_3(e, crate::word_as(info)); registers info).u8() != 0
                 && e.vcall(speaker(e), SPEAKER_FLAG_SLOT, &args![]).u8() != 0
             {
                 let held = speaker(e);
@@ -1509,7 +1501,11 @@ pub fn menu_topic_load_game(e: &mut Engine, this: Ptr<MenuTopic>, _unused_1: u32
             }
         }
     });
-    e.call(SECURITY_CHECK_COOKIE, &args![cookie]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_408c,
+        crate::dispatch::methods::security_check_cookie(e, crate::word_as(cookie))
+    );
 }
 
 // Typed from 0083fb10
@@ -1606,7 +1602,11 @@ pub fn menu_topic_load_game_ov2(e: &mut Engine, this: Ptr<MenuTopic>, buffer: u3
         let cast = cast_form(e, form, target);
         e.mem.set_u32(base + offset, cast);
     }
-    e.call(SECURITY_CHECK_COOKIE, &args![cookie]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_408c,
+        crate::dispatch::methods::security_check_cookie(e, crate::word_as(cookie))
+    );
 }
 
 /// This file's typed functions, by exe address.

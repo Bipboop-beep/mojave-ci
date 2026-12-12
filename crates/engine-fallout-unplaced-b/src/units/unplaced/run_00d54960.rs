@@ -164,11 +164,17 @@ pub fn fn_00d54a40(
         for (lane, bits) in [weight, weight, tolerance, zero].iter().enumerate() {
             e.mem.set_u32(frame + 0x80 + 4 * lane as u32, *bits);
         }
-        let value = fn_00d54db0(e, Ptr::new(settings));
+        let value = e
+            .call(0x00d5_4db0, &engine_core::args![Ptr::<()>::new(settings)])
+            .f32();
         e.mem.set_u32(cost, value.to_bits());
-        let value = fn_00d54dd0(e, Ptr::new(settings));
+        let value = e
+            .call(0x00d5_4dd0, &engine_core::args![Ptr::<()>::new(settings)])
+            .f32();
         e.mem.set_u32(cost + 4, value.to_bits());
-        let value = fn_00d54d70(e, Ptr::new(settings));
+        let value = e
+            .call(0x00d5_4d70, &engine_core::args![Ptr::<()>::new(settings)])
+            .f32();
         e.mem.set_u32(cost + 8, value.to_bits());
         let copied = fn_00d54d80(e, Ptr::new(settings), Ptr::new(block)).addr();
         let vector = e.mem.bytes(copied, 0x10);

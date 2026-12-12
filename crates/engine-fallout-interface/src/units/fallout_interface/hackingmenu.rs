@@ -656,7 +656,9 @@ pub fn fn_0076ae90(e: &mut Engine, this: Ptr) -> u8 {
     }
     let mut largest = 0u8;
     for count in counts {
-        largest = fn_0076af60(e, largest, count);
+        largest = e
+            .call(0x0076_af60, &engine_core::args![largest, count])
+            .u8();
     }
     largest
 }
@@ -696,7 +698,7 @@ pub fn fn_0076af90(e: &mut Engine, this: Ptr, result: Ptr, order: Ptr, size: u8)
             }
         }
         fn_0076b090(e, result, grid);
-        fn_007687d0(e, grid);
+        e.call(0x0076_87d0, &engine_core::args![grid]);
     });
     result
 }
@@ -1927,7 +1929,7 @@ pub fn fn_00769520(e: &mut Engine, this: Ptr<HackingMenu>, grid: Ptr) -> u32 {
                         fn_0076af90(e, grid, sub_grid, positions, smallest);
                         let measure = fn_00769520(e, this, sub_grid);
                         let deeper = e.call(MAX_OF_TWO, &args![deepest, measure]).u32();
-                        fn_007687d0(e, sub_grid);
+                        e.call(0x0076_87d0, &engine_core::args![sub_grid]);
                         deeper
                     })
                 });
@@ -2074,7 +2076,13 @@ pub fn fn_00769b50(e: &mut Engine, this: Ptr<HackingMenu>) {
             let mut sound = SOUNDS_TO_PLAY;
             while sound != 0 {
                 let handle = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, sound));
-                if !fn_0076a3b0(e, Ptr::new(handle), u32::MAX) {
+                if !e
+                    .call(
+                        0x0076_a3b0,
+                        &engine_core::args![Ptr::<()>::new(handle), u32::MAX],
+                    )
+                    .bool()
+                {
                     break;
                 }
                 let handle = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, sound));
@@ -2429,7 +2437,7 @@ fn prepare_words(e: &mut Engine, this: Ptr<HackingMenu>, count: u32, path: Ptr, 
         let guesses = e.call(MAX_OF_TWO, &args![4u32, guesses]).u32();
         e.set(this, HackingMenu::iNumGuesses, guesses);
         e.set(this, HackingMenu::iTotGuesses, guesses);
-        fn_007687d0(e, grid);
+        e.call(0x0076_87d0, &engine_core::args![grid]);
     });
 }
 

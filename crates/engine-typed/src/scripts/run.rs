@@ -56,7 +56,6 @@ const LOOKUP_FORM_BY_ID: u32 = 0x0048_39c0;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const RTTI_FORM: u32 = 0x0118_3028;
 const RTTI_REFERENCE: u32 = 0x0118_41cc;
-const FULL_NAME_OF_FORM: u32 = 0x0048_2720;
 const FULL_NAME_OF_REFERENCE: u32 = 0x0055_d520;
 const FORMAT_SET_VARIABLE_NO_SCRIPT: u32 = 0x0103_6e2c;
 const FORMAT_SET_VARIABLE_FORM: u32 = 0x0103_6e68;
@@ -486,7 +485,12 @@ pub fn set_variable(e: &mut Engine, this: Ptr, id: u32, value: f64) {
             let name = if reference != 0 {
                 e.call(FULL_NAME_OF_REFERENCE, &args![reference]).u32()
             } else {
-                e.call(FULL_NAME_OF_FORM, &args![form]).u32()
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_2720,
+                    crate::forms::methods::tes_full_name_get_full_name(e, crate::word_as(form))
+                )
+                .addr()
             };
             let file_name = typed_call!(
                 super::FAMILY,

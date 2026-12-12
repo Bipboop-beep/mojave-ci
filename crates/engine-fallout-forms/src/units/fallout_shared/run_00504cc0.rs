@@ -251,13 +251,23 @@ pub fn fn_00504cc0(e: &mut Engine, this: Ptr, other: u32) {
     }
     e.call(0x0048_51b0, &args![this, cast]);
     for index in 0..10u32 {
-        let theirs = fn_00504e00(e, Ptr::new(cast), index);
+        let theirs = e
+            .call(
+                0x0050_4e00,
+                &engine_core::args![Ptr::<()>::new(cast), index],
+            )
+            .u32();
         let value = e.vcall(theirs, 0x14, &args![]).u32();
         let ours = base + 0x24 + (index << 5);
         e.vcall(ours, 0x18, &args![value]);
     }
     for index in 0..0xbu32 {
-        let theirs = fn_00504e20(e, Ptr::new(cast), index);
+        let theirs = e
+            .call(
+                0x0050_4e20,
+                &engine_core::args![Ptr::<()>::new(cast), index],
+            )
+            .u32();
         let name = e.call(NAME_TEXT, &args![theirs]).u32();
         e.call(0x0048_9100, &args![base + 0x164 + index * 0xc, name]);
     }
@@ -326,7 +336,12 @@ pub fn fn_00504e80(e: &mut Engine, this: Ptr, other: u32) -> bool {
         return true;
     }
     for index in 0..0xbu32 {
-        let theirs = fn_00504e20(e, Ptr::new(cast), index);
+        let theirs = e
+            .call(
+                0x0050_4e20,
+                &engine_core::args![Ptr::<()>::new(cast), index],
+            )
+            .u32();
         let their_name = e.call(NAME_TEXT, &args![theirs]).u32();
         let our_name = e.call(NAME_TEXT, &args![base + 0x164 + index * 0xc]).u32();
         if e.call(STRING_COMPARE, &args![our_name, their_name]).u32() != 0 {
@@ -334,7 +349,12 @@ pub fn fn_00504e80(e: &mut Engine, this: Ptr, other: u32) -> bool {
         }
     }
     for index in 0..10u32 {
-        let theirs = fn_00504e00(e, Ptr::new(cast), index);
+        let theirs = e
+            .call(
+                0x0050_4e00,
+                &engine_core::args![Ptr::<()>::new(cast), index],
+            )
+            .u32();
         let their_value = e.vcall(theirs, 0x14, &args![]).u32();
         let ours = base + 0x24 + (index << 5);
         let our_value = e.vcall(ours, 0x14, &args![]).u32();

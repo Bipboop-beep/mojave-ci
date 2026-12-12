@@ -132,7 +132,6 @@ const MINUS_ONE_FLOAT: u32 = 0x0101_2054;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 const LIST_REMOVE: u32 = 0x0090_5330;
 const FIND_REFERENCE_FOR_3D: u32 = 0x0056_f930;
-const REFERENCE_IS_FURNITURE: u32 = 0x0056_8680;
 const BODY_OWNER: u32 = 0x004b_5a20;
 const NODE_DETACH: u32 = 0x0045_0f90;
 const BODY_DEACTIVATE: u32 = 0x00c6_a0b0;
@@ -144,14 +143,11 @@ const RETURN_TO_GOOD_POSITION: u32 = 0x0094_dbe0;
 const GROUP_REMOVE: u32 = 0x0098_69a0;
 const COMBATANT_COUNT: u32 = 0x0099_31c0;
 const MODEL_SWITCH: u32 = 0x0095_1a10;
-const GOD_MODE: u32 = 0x0095_26b0;
 const VALUE_PART: u32 = 0x0094_c3d0;
 const PLAYER_UPDATE_MULT: u32 = 0x009c_8cc0;
 const TARGET_UPDATE_MULT: u32 = 0x009c_8d60;
 const IS_AIM_GROUP: u32 = 0x005f_2630;
 const ANIMATION_GROUP: u32 = 0x0089_7910;
-const ACTOR_BLOCKED: u32 = 0x0043_7bd0;
-const SITS_OR_SLEEPS: u32 = 0x0057_9670;
 const SET_POSITION_Z: u32 = 0x0057_5b70;
 
 /// An `f64` the exe stores as a float (the translation's widened step), rounded once.
@@ -376,7 +372,12 @@ pub fn standing_on_furniture(e: &mut Engine, this: u32) -> bool {
     let body = controller_body(e, controller, C_SUPPORT, 0xc);
     let word = body_reference_word(e, body);
     let reference = e.call(FIND_REFERENCE_FOR_3D, &args![word]).u32();
-    reference != 0 && e.call(REFERENCE_IS_FURNITURE, &args![reference]).bool()
+    reference != 0
+        && typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_8680,
+            crate::cell_refs::methods::tes_object_refr_is_furniture(e, crate::word_as(reference))
+        )
 }
 
 // Typed from 00962d00
@@ -789,7 +790,12 @@ pub fn set_first_person(e: &mut Engine, this: u32, first_person: u8) -> bool {
 /// Whether the player's value `008a0c20` is below its actor value 0x2e (slot 8 of the owner at
 /// +0xa4); false in god mode (`009526b0`).
 pub fn below_value_2e(e: &mut Engine, this: u32) -> bool {
-    if e.call(GOD_MODE, &args![]).bool() {
+    if (typed_call!(
+        crate::ai::FAMILY,
+        0x0095_26b0,
+        crate::ai::methods::player_character_is_god_mode(e)
+    ) != 0)
+    {
         return false;
     }
     let limit = e
@@ -1058,11 +1064,20 @@ fn animation_movement(e: &mut Engine, this: u32, anim: u32, player: u32) {
             )
         );
     }
-    let blocked = e.call(ACTOR_BLOCKED, &args![this]).bool()
-        || e.vcall(this, 0x22c, &args![0u32]).bool()
+    let blocked = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_7bd0,
+        crate::cell_refs::methods::extradataobjects_test_reference_kind(e, crate::word_as(this))
+    ) || e.vcall(this, 0x22c, &args![0u32]).bool()
         || e.vcall(this, 0x2e8, &args![]).bool()
         || e.vcall(this, 0x230, &args![]).bool();
-    let updates = !blocked && !e.call(SITS_OR_SLEEPS, &args![this]).bool() && !free_player;
+    let updates = !blocked
+        && !typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_9670,
+            crate::cell_refs::methods::tesobjectrefr_get_offset_3(e, crate::word_as(this))
+        )
+        && !free_player;
     let step = vats_scaled(e, this, narrow(frame_seconds(e)));
     if updates {
         e.vcall(this, 0x4c8, &args![step]);

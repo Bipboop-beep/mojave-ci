@@ -23,10 +23,6 @@ const NI_POINTER_CONSTRUCT: u32 = 0x0066_94e0;
 const NI_POINTER_DESTRUCT: u32 = 0x0045_cec0;
 /// The `NiColorA` constructor (`00414430`, `thiscall`, four `float`s).
 const COLOR_A_CONSTRUCT: u32 = 0x0041_4430;
-/// `BSStream` (constructor `0043cfd0`, destructor `0043d090`, `BSStream::Load` `00c3a8a0`;
-/// 0x5d4 bytes) and `Model` (`Model::Model` `0043aaf0`, `::~Model` `0043ab70`, the root
-/// object `0043b230`: its `NiPointer` at +0xc; 0x1c bytes).
-const STREAM_CONSTRUCT: u32 = 0x0043_cfd0;
 const STREAM_DESTRUCT: u32 = 0x0043_d090;
 const STREAM_LOAD: u32 = 0x00c3_a8a0;
 const STREAM_SIZE: u32 = 0x5d4;
@@ -40,7 +36,6 @@ const SKY_SHADER_PROPERTY_RTTI: u32 = 0x0120_05b8;
 /// `SkyShaderProperty::SetBlendTexture` (`00bae930`, one word) and the blend value setter
 /// (`0051b8c0`, `+0x84`, one `float`); its base map (`009c8680`, the `NiPointer` at +0x70).
 const SET_BLEND_TEXTURE: u32 = 0x00ba_e930;
-const SKY_PROPERTY_BASE_MAP: u32 = 0x009c_8680;
 /// The setting object (`011cca6c`) whose `float` value accessor (`00403e20`) gives the cloud
 /// speed scale.
 const CLOUD_SPEED_SETTING: u32 = 0x011c_ca6c;
@@ -51,12 +46,8 @@ const ONE_OVER_255: u32 = 0x0102_31e8;
 /// `BSStringT<char>`: constructor (`004037b0`), destructor (`004037d0`), set (`00438390`),
 /// append (`00404820`).
 const STRING_APPEND: u32 = 0x0040_4820;
-const TEXTURE_PATH: u32 = 0x0040_8da0;
 /// `BSShaderManager::GetTexture` (`00b55840`, `cdecl`, five words).
 const SHADER_MANAGER_GET_TEXTURE: u32 = 0x00b5_5840;
-/// The `NiFixedString` constructor from text (`00438170`) and destructor (`004381b0`); its
-/// text (`0043b1b0`).
-const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 /// The empty `NiFixedString` (`011f49e0`).
 const EMPTY_FIXED_STRING_OBJECT: u32 = 0x011f_49e0;
@@ -195,7 +186,11 @@ pub fn clouds_initialize(e: &mut Engine, this: Ptr, parent: u32) {
         super::skyobject::sky_object_initialize(e, this, parent)
     );
     let stream = e.mem.alloc(STREAM_SIZE);
-    e.call(STREAM_CONSTRUCT, &args![stream]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_cfd0,
+        crate::cell_refs::methods::ni_stream_construct(e, crate::word_as(stream))
+    );
     let loaded = e.call(STREAM_LOAD, &args![stream, CLOUDS_PATH, 0u32]).u8();
     if loaded != 0 {
         let model = e.mem.alloc(MODEL_SIZE);
@@ -436,8 +431,12 @@ pub fn clouds_update(e: &mut Engine, this: Ptr, sky: u32, time: f32) {
                 );
             }
         }
-        let shown =
-            sky_property != 0 && e.call(SKY_PROPERTY_BASE_MAP, &args![sky_property]).u32() != 0;
+        let shown = sky_property != 0
+            && typed_call!(
+                crate::ai::FAMILY,
+                0x009c_8680,
+                crate::ai::methods::vats_get_step_3(e, crate::word_as(sky_property))
+            ) != 0;
         let geometry = pointer_get(e, cloud_slot(base, layer));
         typed_call!(
             scene::FAMILY,
@@ -461,7 +460,11 @@ fn texture_path(e: &mut Engine, string: u32, texture: u32) {
             crate::word_as(text)
         )
     );
-    let more = e.call(TEXTURE_PATH, &args![texture]).u32();
+    let more = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0040_8da0,
+        crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(texture))
+    );
     e.call(STRING_APPEND, &args![string, more]);
 }
 
@@ -631,7 +634,16 @@ fn set_layer_base_map(e: &mut Engine, base: u32, current: u32, layer: i32) {
             );
             let fixed = e.mem.alloc(4);
             let path = pointer_get(e, string);
-            let name = e.call(FIXED_STRING_CONSTRUCT, &args![fixed, path]).u32();
+            let name = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_8170,
+                crate::cell_refs::methods::fixed_string_construct(
+                    e,
+                    crate::word_as(fixed),
+                    crate::word_as(path)
+                )
+            )
+            .addr();
             typed_call!(
                 FAMILY,
                 0x0063_4900,

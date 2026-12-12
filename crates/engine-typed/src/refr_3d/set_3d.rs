@@ -116,7 +116,14 @@ pub fn tes_object_refr_set_3d(e: &mut Engine, this: Ptr, new_node: u32, log_unlo
                 if get_3d(e, me) != 0 && new_node == 0 {
                     let base = base_form(e, me);
                     let destruction = e.call(0x0047_5400, &args![base]).u32();
-                    e.call(0x0047_78a0, &args![destruction]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_78a0,
+                        crate::forms::methods::bgsdestructibleobjectform_invoke_queued_file_assign(
+                            e,
+                            crate::word_as(destruction)
+                        )
+                    );
                 } else if new_node != 0 && get_3d(e, me) == 0 {
                     let first = base_form(e, me);
                     let second = base_form(e, me);
@@ -360,9 +367,24 @@ pub fn tes_object_refr_set_3d(e: &mut Engine, this: Ptr, new_node: u32, log_unlo
         {
             // the teleport data of the reference and the cell it leads to
             let teleport = e.call(0x0056_8e50, &args![me]).u32();
-            if e.call(0x0043_a2b0, &args![teleport]).u32() != 0 {
+            if typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_a2b0,
+                crate::cell_refs::methods::door_teleport_data_get_teleport_cell(
+                    e,
+                    crate::word_as(teleport)
+                )
+            ) != 0
+            {
                 let teleport = e.call(0x0056_8e50, &args![me]).u32();
-                let cell = e.call(0x0043_a2b0, &args![teleport]).u32();
+                let cell = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_a2b0,
+                    crate::cell_refs::methods::door_teleport_data_get_teleport_cell(
+                        e,
+                        crate::word_as(teleport)
+                    )
+                );
                 typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0055_1480,
@@ -578,7 +600,11 @@ fn unload_old_3d(e: &mut Engine, f: &Frame, me: u32, actor: u32, old: u32) {
     e.vcall(me, 0x1f0, &args![0u32]);
     let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, old));
     let name = e.vcall(node, 0xc, &args![]).u32();
-    let has_addon_flags = e.call(0x0057_84b0, &args![name]).bool();
+    let has_addon_flags = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_84b0,
+        crate::cell_refs::methods::tes_object_refr_has_addon_flags(e, crate::word_as(name))
+    );
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0056_c880,
@@ -857,7 +883,11 @@ fn attach_creature_models(e: &mut Engine, me: u32, base: u32, node: u32) {
             );
         }
     }
-    e.call(0x005f_a0a0, &args![base, me]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x005f_a0a0,
+        crate::forms::methods::tes_creature_init_worn(e, crate::word_as(base), crate::word_as(me))
+    );
     let mut list = e.call(0x0071_7e50, &args![base + 0x114]).u32();
     while list != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list)) {
         with_frame(e, |e, f| {
@@ -961,7 +991,16 @@ fn attach_creature_models(e: &mut Engine, me: u32, base: u32, node: u32) {
                 );
                 if skinned && found != 0 {
                     let fixed = f.at(-0x188);
-                    let key = e.call(0x0043_8170, &args![fixed, 0x0101_f724u32]).u32();
+                    let key = typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0043_8170,
+                        crate::cell_refs::methods::fixed_string_construct(
+                            e,
+                            crate::word_as(fixed),
+                            0x0101_f724u32
+                        )
+                    )
+                    .addr();
                     let child = e.vcall(found, 0x9c, &args![key]).u32();
                     e.call(0x0043_81b0, &args![fixed]);
                     if child != 0 {

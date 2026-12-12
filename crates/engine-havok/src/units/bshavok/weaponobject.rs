@@ -672,7 +672,7 @@ fn build_hinge(
         );
         let block = e.call(HEAP_ALLOCATE, &args![0x10u32]).u32();
         let constraint = if block != 0 {
-            fn_00c88380(e, block, info)
+            e.call(0x00c8_8380, &engine_core::args![block, info]).u32()
         } else {
             0
         };

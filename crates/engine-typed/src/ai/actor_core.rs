@@ -240,7 +240,7 @@ pub fn second_owner_init(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn init_fields(e: &mut Engine, this: Ptr, add_to_lists: u8) {
     let actor = this.addr();
     let at = |offset: u32| actor.wrapping_add(offset);
-    e.call(0x0046_a010, &args![actor, 1u32]);
+    typed_call!(crate::forms::FAMILY, 0x0046_a010, crate::forms::methods::tesdatahandler_clear_offset(e, crate::word_as(actor), 1u8); words actor, 1u32);
     let block = typed_call!(crt::FAMILY, 0x0040_1000, crt::crt_a::operator_new(e, 0xb4)).addr();
     let process = if block != 0 {
         e.call(0x0090_6dc0, &args![block]).u32()
@@ -439,7 +439,15 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
     };
     if !temporary {
         let player = e.mem.u32(PLAYER);
-        e.call(0x0093_a660, &args![player, actor]);
+        typed_call!(
+            FAMILY,
+            0x0093_a660,
+            super::methods::player_character_remove_actor_from_playercombat_list(
+                e,
+                crate::word_as(player),
+                crate::word_as(actor)
+            )
+        );
         let player = e.mem.u32(PLAYER);
         typed_call!(
             FAMILY,
@@ -859,7 +867,11 @@ pub fn create_ragdoll_instance(
         0x0093_1ed0,
         movement::controller_word(e, this, controller_word)
     );
-    let group = e.call(0x004a_3a20, &args![controller_word]).u32();
+    let group = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3a20,
+        crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(controller_word))
+    );
     let controller = ragdoll(e, actor);
     typed_call!(
         FAMILY,
@@ -965,7 +977,7 @@ fn start_iks(e: &mut Engine, actor: u32, node: u32, frame: u32) {
             let controller = ragdoll(e, actor);
             e.call(0x0060_7810, &args![controller, 1u32, radians]);
             let controller = ragdoll(e, actor);
-            e.call(0x005b_a4f0, &args![controller, 1u32]);
+            typed_call!(crate::scripts::FAMILY, 0x005b_a4f0, crate::scripts::methods::tesscriptfunctions_set_offset_4(e, crate::word_as(controller), 1u8); words controller, 1u32);
             let controller = ragdoll(e, actor);
             if typed_call!(
                 crate::scripts::FAMILY,
@@ -1002,9 +1014,9 @@ fn start_iks(e: &mut Engine, actor: u32, node: u32, frame: u32) {
     let controller = ragdoll(e, actor);
     e.call(0x00c7_c3a0, &args![controller, array]);
     let controller = ragdoll(e, actor);
-    e.call(0x005b_a130, &args![controller, 1u32]);
+    typed_call!(crate::scripts::FAMILY, 0x005b_a130, crate::scripts::methods::tesscriptfunctions_set_offset_2(e, crate::word_as(controller), 1u8); words controller, 1u32);
     let controller = ragdoll(e, actor);
-    e.call(0x005b_a310, &args![controller, 1u32]);
+    typed_call!(crate::scripts::FAMILY, 0x005b_a310, crate::scripts::methods::tesscriptfunctions_set_offset_3(e, crate::word_as(controller), 1u8); words controller, 1u32);
     let controller = ragdoll(e, actor);
     if typed_call!(
         crate::scripts::FAMILY,
@@ -1076,7 +1088,15 @@ fn death_pose(e: &mut Engine, actor: u32, node: u32, frame: u32) {
     );
     let pose_file = frame.wrapping_add(POSE_FILE);
     let held = frame.wrapping_add(POSE_HELD);
-    e.call(0x0043_8170, &args![pose_file, path]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_8170,
+        crate::cell_refs::methods::fixed_string_construct(
+            e,
+            crate::word_as(pose_file),
+            crate::word_as(path)
+        )
+    );
     typed_call!(
         animation::FAMILY,
         0x0063_3c90,

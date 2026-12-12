@@ -99,7 +99,9 @@ pub fn hk_statistics_collector_add_normal_chunk(
 ) {
     let mut allocated_size = allocated_size;
     if used_size > 0 && allocated_size == 0 {
-        allocated_size = hk_statistics_collector_get_allocated_size(e, chunk, used_size as u32);
+        allocated_size = e
+            .call(0x00d0_6f80, &engine_core::args![chunk, used_size as u32])
+            .u32();
     }
     e.vcall(
         this.addr(),
@@ -124,7 +126,7 @@ pub fn hk_statistics_collector_add_string_ptr(
         return;
     }
     let length = e.call(STRING_LEN, &args![text]).u32();
-    let allocated = hk_statistics_collector_get_allocated_size(e, text, length);
+    let allocated = e.call(0x00d0_6f80, &engine_core::args![text, length]).u32();
     e.vcall(
         this.addr(),
         0x14,

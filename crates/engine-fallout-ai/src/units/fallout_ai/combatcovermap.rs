@@ -120,7 +120,7 @@ pub fn fn_00983130(e: &mut Engine, this: Ptr) {
 /// vtable it sets, `0108d104`): the `NiTMapBase` part ([`fn_009837b0`]),
 /// then the vtable. Returns `this`.
 pub fn fn_00983670(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
-    fn_009837b0(e, this, hash_size);
+    e.call(0x0098_37b0, &engine_core::args![this, hash_size]);
     e.mem.set_u32(this.addr(), NI_TMAP_VTABLE);
     this
 }
@@ -534,7 +534,7 @@ pub fn fn_00982ff0(e: &mut Engine, this: Ptr, owner: u32, second: u32) -> bool {
         let mask = e.call(SLOT_MASK, &args![second + 0x70]).u32();
         let bits = !mask & e.mem.u32(this.addr() + 0x10);
         e.mem.set_u32(this.addr() + 0x10, bits);
-        fn_00983720(e, this, index, 1);
+        e.call(0x0098_3720, &engine_core::args![this, index, 1u32]);
         return false;
     }
     false

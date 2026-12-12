@@ -51,7 +51,7 @@ pub fn fn_00682530(e: &mut Engine, this: Ptr, value: u32) -> Ptr {
 // Translated from 00682570 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Unnamed: a forwarder (thiscall, one word, `RET 4`) to [`fn_00682590`]. Returns `this`.
 pub fn fn_00682570(e: &mut Engine, this: Ptr, count: u32) -> Ptr {
-    fn_00682590(e, this, count);
+    e.call(0x0068_2590, &engine_core::args![this, count]);
     this
 }
 

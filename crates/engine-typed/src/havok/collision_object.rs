@@ -31,7 +31,6 @@ const SET_ANGULAR_VELOCITY_OBJECT: u32 = 0x0056_1800;
 /// to matrix conversion (`004f0180`) and `NiQuaternion::FromRotation` (`00a6df40`).
 const BODY_GET_ROTATION: u32 = 0x0056_0c20;
 const BODY_GET_TRANSLATION: u32 = 0x0056_0bc0;
-const MOTION_TYPE_TEST: u32 = 0x00c8_cce0;
 const BODY_WORD: u32 = 0x0051_7630;
 const BODY_RTTI: u32 = 0x0126_81c0;
 /// The recursive lock (`01267b80`) and its acquire (`0040fbf0`).
@@ -54,8 +53,6 @@ const VIEWER_LABEL: u32 = 0x010c_3a30;
 const NI_COLLISION_OBJECT_LOAD_BINARY: u32 = 0x00c6_c330;
 const NI_COLLISION_OBJECT_LINK_OBJECT: u32 = 0x00c6_bb70;
 const NI_COLLISION_OBJECT_SAVE_BINARY: u32 = 0x00c6_c380;
-const NI_COLLISION_OBJECT_REGISTER_STREAMABLES: u32 = 0x00c6_b730;
-const NI_COLLISION_OBJECT_IS_EQUAL: u32 = 0x00c6_b760;
 
 layout! {
     /// `bhkCollisionObject` (Xbox PDB, 0x14 bytes).
@@ -118,10 +115,7 @@ pub fn bhk_collision_object_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) 
 /// `bhkNiCollisionObject::RegisterStreamables` (`00c6b730`), passing on `this` and its one
 /// argument; returns the target result.
 pub fn bhk_collision_object_register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> u32 {
-    e.call(
-        NI_COLLISION_OBJECT_REGISTER_STREAMABLES,
-        &args![this, stream],
-    )
+    typed_call!(crate::havok::FAMILY, 0x00c6_b730, crate::havok::methods::bhk_ni_collision_object_register_streamables(e, crate::word_as(this), crate::word_as(stream)); registers this, stream)
     .u32()
 }
 
@@ -129,8 +123,15 @@ pub fn bhk_collision_object_register_streamables(e: &mut Engine, this: Ptr, stre
 /// `bhkCollisionObject::IsEqual`: a 5-byte jump to `bhkNiCollisionObject::IsEqual`
 /// (`00c6b760`), passing on `this` and its one argument; returns the target result.
 pub fn bhk_collision_object_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> u8 {
-    e.call(NI_COLLISION_OBJECT_IS_EQUAL, &args![this, other])
-        .u8()
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_b760,
+        crate::havok::methods::bhk_ni_collision_object_is_equal(
+            e,
+            crate::word_as(this),
+            crate::word_as(other)
+        )
+    )
 }
 
 // Typed from 00c65830
@@ -340,7 +341,11 @@ pub fn bhk_collision_object_set_motion_type(
     if motion_type == 1 {
         let skip = e.with_stack(4, |e, word| {
             e.mem.set_u32(word.addr(), current);
-            e.call(MOTION_TYPE_TEST, &args![word]).bool()
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c8_cce0,
+                crate::havok::methods::bhkrigidbody_get_limit(e, crate::word_as(word))
+            )
         });
         if skip {
             return;
@@ -359,7 +364,11 @@ pub fn bhk_collision_object_set_motion_type(
     let new_type = current_type(e);
     let flagged = e.with_stack(4, |e, word| {
         e.mem.set_u32(word.addr(), new_type);
-        e.call(MOTION_TYPE_TEST, &args![word]).bool()
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_cce0,
+            crate::havok::methods::bhkrigidbody_get_limit(e, crate::word_as(word))
+        )
     });
     let flags = e.get(this, BhkCollisionObject::m_uFlags);
     e.set(
@@ -373,7 +382,11 @@ pub fn bhk_collision_object_set_motion_type(
     let word = e.call(BODY_WORD, &args![body]).u32();
     let active = e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), word);
-        e.call(MOTION_TYPE_TEST, &args![slot]).bool()
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_cce0,
+            crate::havok::methods::bhkrigidbody_get_limit(e, crate::word_as(slot))
+        )
     });
     if !active {
         return;

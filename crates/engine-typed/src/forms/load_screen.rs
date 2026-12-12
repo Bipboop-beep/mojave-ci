@@ -460,7 +460,11 @@ pub fn category_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
 pub fn category_save(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     typed_call!(FAMILY, 0x0048_55a0, tesform::start_form(e, base));
-    e.call(0x0048_7010, &args![base + 0x18]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_7010,
+        crate::forms::methods::tes_full_name_save(e, crate::word_as(base + 0x18))
+    );
     if e.mem.u8(BIG_ENDIAN) != 0 {
         typed_call!(
             crate::dispatch::FAMILY,

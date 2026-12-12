@@ -25,7 +25,7 @@ pub fn fn_009e9a50(e: &mut Engine, _this: Ptr, elements: u32, count: u32) {
             )
             .u32();
         if element != 0 {
-            fn_009e9af0(e, Ptr::new(element));
+            e.call(0x009e_9af0, &engine_core::args![Ptr::<()>::new(element)]);
         }
         index = index.wrapping_add(1);
     }

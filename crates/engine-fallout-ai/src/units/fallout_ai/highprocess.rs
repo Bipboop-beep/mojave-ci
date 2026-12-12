@@ -1214,7 +1214,10 @@ pub fn fn_008d7f40(e: &mut Engine, this: Ptr<CombatTimer>, delay: f32) {
 /// `LowProcess::SetCombatDelayTimer` (Xbox PDB) starts the `CombatTimer` at
 /// +0x38 with the given delay.
 pub fn low_process_set_combat_delay_timer(e: &mut Engine, this: Ptr<LowProcess>, delay: f32) {
-    fn_008d7f40(e, Ptr::new(this.addr() + 0x38), delay);
+    e.call(
+        0x008d_7f40,
+        &engine_core::args![Ptr::<()>::new(this.addr() + 0x38), delay],
+    );
 }
 
 // Translated from 008d7f80 (decompiled, FalloutNV.exe 1.4.0.525)

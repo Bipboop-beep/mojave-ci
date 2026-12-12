@@ -564,7 +564,9 @@ pub fn high_process_can_attack(e: &mut Engine, this: Ptr<HighProcess>) -> bool {
             return false;
         }
     } else if animation != 0 {
-        let form = fn_008da3d0(e, Ptr::new(animation));
+        let form = e
+            .call(0x008d_a3d0, &engine_core::args![Ptr::<()>::new(animation)])
+            .u32();
         if form != 0 && e.call(0x005f_f260, &args![form]).bool() {
             return false;
         }
@@ -6707,7 +6709,7 @@ const HAVOK_VECTOR_TO_POINT: u32 = 0x0045_8620;
 pub fn fn_008e5620(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
     e.with_stack(12, |e, point| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, point));
-        let vector = fn_008e5670(e, this);
+        let vector = e.call(0x008e_5670, &engine_core::args![this]).u32();
         let converted = e.call(HAVOK_VECTOR_TO_POINT, &args![point, vector]).u32();
         for word in 0..3 {
             let value = e.mem.u32(converted + word * 4);
@@ -9142,7 +9144,7 @@ pub fn high_process_process_travel(
                             world,
                             radius,
                         );
-                        fn_008e7c20(e, request, heading);
+                        e.call(0x008e_7c20, &engine_core::args![request, heading]);
                         e.call(0x008e_7c50, &engine_core::args![request, 1u8]);
                         e.call(ACTOR_SET_PATHFINDING_GOAL_REQUEST, &args![actor, request])
                             .bool()
@@ -9438,7 +9440,7 @@ pub fn high_process_process_travel(
                                         &args![process + PROCESS_FURNITURE_MARKER],
                                     )
                                     .f32();
-                                fn_008e7c20(e, request, heading);
+                                e.call(0x008e_7c20, &engine_core::args![request, heading]);
                                 e.call(0x008e_7c50, &engine_core::args![request, 1u8]);
                                 e.call(ACTOR_SET_PATHFINDING_GOAL_REQUEST, &args![actor, request])
                                     .bool()
@@ -9496,7 +9498,7 @@ pub fn high_process_process_travel(
                                 .call(REFERENCE_ROTATION_ADDRESS, &args![location_ref])
                                 .u32();
                             let rotation = e.mem.f32(rotation_address + 8);
-                            fn_008e7c20(e, request, rotation);
+                            e.call(0x008e_7c20, &engine_core::args![request, rotation]);
                         }
                     }
                     e.call(0x008e_7c50, &engine_core::args![request, 0u8]);
@@ -9820,7 +9822,7 @@ fn process_back_up_from(
                     let world = e.call(REFERENCE_GET_WORLD_SPACE, &args![walk_target]).u32();
                     let cell = e.call(REFERENCE_PATHING_CELL, &args![walk_target]).u32();
                     travel_build_request(e, a, request, position.addr(), cell, world, radius);
-                    fn_008e7c20(e, request, 0.0);
+                    e.call(0x008e_7c20, &engine_core::args![request, 0.0f32]);
                     e.call(0x008e_7c50, &engine_core::args![request, 0u8]);
                     e.call(ACTOR_FORCE_MOVE_MODE, &args![actor, 0x202u32]);
                     if !e
@@ -11204,7 +11206,7 @@ fn acquire_default_case(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, pack
         if kind == 4 {
             e.vcall(process, SLOT_PROCESS_PICK_POCKET, &args![actor]);
         } else if kind == 5 {
-            fn_008ebbe0(e, this, actor);
+            e.call(0x008e_bbe0, &engine_core::args![this, actor]);
         } else if kind == 2 {
             e.vcall(process, SLOT_PROCESS_BUY_OBJECT_ACQUIRE, &args![actor]);
         } else {

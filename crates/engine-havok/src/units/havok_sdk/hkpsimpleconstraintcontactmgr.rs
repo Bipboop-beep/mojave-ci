@@ -606,7 +606,10 @@ pub fn hkp_simple_constraint_contact_mgr_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(base + 0x5c, 0);
     e.mem.set_u32(base + 0x50, 0);
     e.call(CONSTRAINT_INSTANCE_DESTRUCT, &args![base + 0x44]);
-    hkp_simple_contact_constraint_data_destructor(e, Ptr::new(base + 0x14));
+    e.call(
+        0x00cf_da50,
+        &engine_core::args![Ptr::<()>::new(base + 0x14)],
+    );
     e.mem.set_u32(base, 0x0102_e388);
 }
 

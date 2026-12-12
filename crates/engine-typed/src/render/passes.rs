@@ -41,8 +41,6 @@ const INTERPOLATE: u32 = 0x004b_3ab0;
 const RESORT_LIGHTS: u32 = 0x00b7_0390;
 /// The shader level (`011f91c0`, signed).
 const SHADER_LEVEL: u32 = 0x011f_91c0;
-/// `005bf7b0` (no arguments, a bool): whether depth passes are wanted.
-const DEPTH_PASSES_WANTED: u32 = 0x005b_f7b0;
 
 /// The low byte of a word (a `bool` the exe passes or answers as a word).
 #[inline(always)]
@@ -403,7 +401,7 @@ pub fn render_passes(
                 ],
             );
         }
-        let depth = e.call(DEPTH_PASSES_WANTED, &args![]).u8() != 0;
+        let depth = typed_call!(crate::scripts::FAMILY, 0x005b_f7b0, crate::scripts::methods::tesscriptfunctions_read_global_2(e); registers ).u8() != 0;
         let mut mark_last = true;
         if depth {
             if low == 0 {

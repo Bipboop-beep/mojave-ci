@@ -26,8 +26,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 const DRAW_SPELL_CONTACT: u32 = 0x011d_baa4;
 /// `00632d40` (`thiscall`, one word): copies the contact into a local.
 const COPY_CONTACT: u32 = 0x0063_2d40;
-/// `004a3a40` (`cdecl`, one word).
-const NODE_OF_OBJECT: u32 = 0x004a_3a40;
 /// `00414430` (`thiscall`, four floats): fills a local with the floats.
 const SET_FOUR: u32 = 0x0041_4430;
 /// `00624b10` (`cdecl`, two words: copies three rows), `00458620` (`cdecl`, two words: copies a
@@ -97,7 +95,11 @@ pub fn reference_of_body_entry(e: &mut Engine, _this: Ptr, body: u32) -> u32 {
 fn draw_contact_side(e: &mut Engine, holder: u32, scale: u32, rows: u32, point: u32) {
     let object = e.mem.u32(holder);
     let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, object));
-    let parent = e.call(NODE_OF_OBJECT, &args![held]).u32();
+    let parent = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3a40,
+        crate::cell_refs::methods::bgsdecalmanager_get(e, crate::word_as(held))
+    );
     if parent == 0 {
         return;
     }

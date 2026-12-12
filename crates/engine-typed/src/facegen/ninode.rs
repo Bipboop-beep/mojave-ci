@@ -77,10 +77,6 @@ const NI_SIZED_DELETE: u32 = 0x00aa_1460;
 /// The float -1.0 (`01012054`) and the nine default rotation words (`011a9448`).
 const MINUS_ONE: u32 = 0x0101_2054;
 const DEFAULT_ROTATION: u32 = 0x011a_9448;
-/// The setting's float (`00450410`), the two distance settings (`011d5b28`, `011d5b34`), the
-/// camera holder (`011d59ec`) with its position getter (`0045bb80`) and the fallback position
-/// (`011f426c`).
-const SETTING_REAL: u32 = 0x0045_0410;
 const SETTING_FAR: u32 = 0x011d_5b28;
 const SETTING_NEAR: u32 = 0x011d_5b34;
 const CAMERA_HOLDER: u32 = 0x011d_59ec;
@@ -349,13 +345,13 @@ pub fn get_fixed_normals(e: &mut Engine, this: Ptr) -> u8 {
 // Typed from 006633d0
 /// The far distance setting's float (`011d5b28`, through `00450410`), left in `ST0`.
 pub fn far_distance(e: &mut Engine) -> f64 {
-    e.call(SETTING_REAL, &args![SETTING_FAR]).f64()
+    typed_call!(crate::cell_refs::FAMILY, 0x0045_0410, crate::cell_refs::methods::tes_query_setting_value_address_float(e, crate::word_as(SETTING_FAR)); registers SETTING_FAR).f64()
 }
 
 // Typed from 006633e0
 /// The near distance setting's float (`011d5b34`, through `00450410`), left in `ST0`.
 pub fn near_distance(e: &mut Engine) -> f64 {
-    e.call(SETTING_REAL, &args![SETTING_NEAR]).f64()
+    typed_call!(crate::cell_refs::FAMILY, 0x0045_0410, crate::cell_refs::methods::tes_query_setting_value_address_float(e, crate::word_as(SETTING_NEAR)); registers SETTING_NEAR).f64()
 }
 
 // Typed from 006633f0

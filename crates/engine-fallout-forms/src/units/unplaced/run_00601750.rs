@@ -274,11 +274,11 @@ pub fn fn_00601830(
                 FACEGEN_BLEND_RACE_COORD,
                 &args![race, random_coord, blended, 0u32],
             );
-            let current = fn_00601800(e, this);
+            let current: Ptr = e.call(0x0060_1800, &engine_core::args![this]).ptr();
             if e.call(FACEGEN_COORDS_DIFFER, &args![blended, current])
                 .bool()
             {
-                let current = fn_00601800(e, this);
+                let current: Ptr = e.call(0x0060_1800, &engine_core::args![this]).ptr();
                 e.call(FACEGEN_COPY_COORD, &args![blended, current, 0u32, 0u32]);
                 e.call(NI_POINTER_ASSIGN_RAW, &args![this.addr() + 0x1cc, 0u32]);
             }

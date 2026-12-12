@@ -3249,7 +3249,7 @@ pub fn player_character_set_slow_mo_camera(
             .i32()
             == 0
         {
-            fn_0093e750(e);
+            e.call(0x0093_e750, &[]);
         }
         e.call(SOUND_HANDLE_DESTRUCT, &args![handle]);
     });
@@ -3270,7 +3270,7 @@ pub fn fn_0093e750(e: &mut Engine) {
 /// `004a4040` holds) the VATS playback is quit and its data cleared, the VATS
 /// mode set, and `011f21d0` set. `fTimeInSlowMoCam` is reset to 0.
 pub fn fn_0093e770(e: &mut Engine, this: Ptr<PlayerCharacter>, mode: i32, flag: bool) {
-    fn_0093e840(e, Ptr::new(GAME_TIMER));
+    e.call(0x0093_e840, &engine_core::args![Ptr::<()>::new(GAME_TIMER)]);
     let third_person = e.call(0x004e_af60, &args![this]).bool();
     if e.call(0x0095_0a60, &args![this, !third_person]).u32() != 0 {
         let third_person = e.call(0x004e_af60, &args![this]).bool();
@@ -6750,7 +6750,7 @@ pub fn fn_009398d0(e: &mut Engine, this: Ptr<PlayerCharacter>) {
     // The camera caster.
     let caster = e.get(this, PlayerCharacter::pCameraCaster);
     if !caster.is_null() {
-        camera_caster_vector_deleting_destructor(e, caster, 1);
+        e.call(0x0093_a5a0, &engine_core::args![caster, 1u32]);
     }
 
     e.call(
@@ -7101,7 +7101,11 @@ pub fn fn_00944430(e: &mut Engine, this: Ptr) -> bool {
 /// on the stack for it.
 pub fn fn_00944460(e: &mut Engine, low: i32, high: i32) -> i32 {
     let random = e.call(0x0047_6c00, &args![]).u32();
-    fn_00944480(e, Ptr::new(random), low, high)
+    e.call(
+        0x0094_4480,
+        &engine_core::args![Ptr::<()>::new(random), low, high],
+    )
+    .i32()
 }
 
 // Translated from 00944480 (decompiled, FalloutNV.exe 1.4.0.525)

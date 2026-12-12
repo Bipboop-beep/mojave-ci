@@ -838,7 +838,7 @@ pub fn fn_00552dc0(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                 } else {
                     e.call(WORLD_CONSTRUCT, &args![raw, cinfo]).ptr()
                 };
-                fn_005533c0(e, world);
+                e.call(0x0055_33c0, &engine_core::args![world]);
                 let block = e.call(OPERATOR_NEW, &args![0x24u32]).u32();
                 let broad_phase = if block == 0 {
                     0
@@ -895,7 +895,7 @@ pub fn fn_00552dc0(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                     EXTRA_LIST_SET_HAVOK_WORLD,
                     &args![this.byte_add(EXTRA_LIST_OFFSET), world],
                 );
-                fn_005533c0(e, world);
+                e.call(0x0055_33c0, &engine_core::args![world]);
                 e.vcall(world.addr(), 0xc4, &[]);
                 let suppressed = e.call(VISUAL_DEBUGGER_SUPPRESSED, &[]).bool();
                 e.call(
@@ -989,9 +989,9 @@ pub fn fn_005533c0(e: &mut Engine, this: Ptr) {
 pub fn fn_005533f0(e: &mut Engine, this: Ptr, value: u32) {
     let world = e.call(HOLDER_GET_WORLD, &args![this]).u32();
     if world != 0 {
-        fn_005533c0(e, this);
+        e.call(0x0055_33c0, &engine_core::args![this]);
         e.call(WORLD_SET_GRAVITY_VECTOR, &args![world, value]);
-        fn_005533c0(e, this);
+        e.call(0x0055_33c0, &engine_core::args![this]);
     }
     // A null world jumps straight to the `006299c0` call (00553408 JZ
     // 0x00553426), so the address is queued either way.
@@ -1007,9 +1007,9 @@ pub fn fn_005533f0(e: &mut Engine, this: Ptr, value: u32) {
 pub fn fn_00553440(e: &mut Engine, this: Ptr, value: u32) {
     let world = e.call(HOLDER_GET_WORLD, &args![this]).u32();
     if world != 0 {
-        fn_005533c0(e, this);
+        e.call(0x0055_33c0, &engine_core::args![this]);
         e.call(WORLD_SET_FIELD_A, &args![world, value]);
-        fn_005533c0(e, this);
+        e.call(0x0055_33c0, &engine_core::args![this]);
     }
 }
 
@@ -1021,10 +1021,10 @@ pub fn fn_00553480(e: &mut Engine, this: Ptr, value: u32) {
     fn_005533f0(e, this, value);
     let world = e.call(HOLDER_GET_WORLD, &args![this]).u32();
     if world != 0 {
-        fn_005533c0(e, this);
+        e.call(0x0055_33c0, &engine_core::args![this]);
         let inner = if value == 0 { 0 } else { value + 0x14 };
         e.call(WORLD_SET_FIELD_B, &args![world, inner]);
-        fn_005533c0(e, this);
+        e.call(0x0055_33c0, &engine_core::args![this]);
     }
     e.mem.set_u32(this.addr() + 0x20, value);
 }
@@ -4136,14 +4136,14 @@ pub fn fn_00558ba0(e: &mut Engine, this: Ptr, key: u32) {
             break;
         }
         let item = node_item(e, Ptr::new(node));
-        if fn_00558c30(e, item) == key {
-            fn_00558c60(e, item, 0);
+        if e.call(0x0055_8c30, &engine_core::args![item]).u32() == key {
+            e.call(0x0055_8c60, &engine_core::args![item, 0u32]);
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
-    let player = Ptr::new(e.global::<u32>(DISTANCE_SOURCE_SINGLETON));
-    if fn_00558c30(e, player) == key {
-        fn_00558c60(e, player, 0);
+    let player: Ptr = Ptr::new(e.global::<u32>(DISTANCE_SOURCE_SINGLETON));
+    if e.call(0x0055_8c30, &engine_core::args![player]).u32() == key {
+        e.call(0x0055_8c60, &engine_core::args![player, 0u32]);
     }
 }
 

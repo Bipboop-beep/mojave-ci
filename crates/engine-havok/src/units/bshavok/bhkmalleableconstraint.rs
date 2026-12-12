@@ -180,7 +180,7 @@ pub fn fn_00ca99f0(e: &mut Engine) -> u32 {
     if object == 0 {
         return 0;
     }
-    construct(e, object);
+    e.call(0x00e3_6b20, &engine_core::args![object]);
     object
 }
 
@@ -360,7 +360,7 @@ pub fn bhk_malleable_constraint_create_clone(e: &mut Engine, this: Ptr, process_
     let clone = if block == 0 {
         0
     } else {
-        construct(e, block);
+        e.call(0x00e3_6b20, &engine_core::args![block]);
         block
     };
     e.call(CONSTRAINT_COPY_MEMBERS, &args![this, clone, process_info]);

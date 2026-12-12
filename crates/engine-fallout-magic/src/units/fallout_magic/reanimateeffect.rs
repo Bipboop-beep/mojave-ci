@@ -544,7 +544,10 @@ fn rise(
         &args![start, base.wrapping_add(START_ROT)],
     );
     let end = local(0x120);
-    fn_00827200(e, Ptr::new(end), target_rotation);
+    e.call(
+        0x0082_7200,
+        &engine_core::args![Ptr::<()>::new(end), target_rotation],
+    );
     let blended = local(0x130);
     e.call(QUATERNION_CONSTRUCT_006240D0, &args![blended]);
     let fraction = x87_quiet_bits(e.mem.u32(local(0x24)));

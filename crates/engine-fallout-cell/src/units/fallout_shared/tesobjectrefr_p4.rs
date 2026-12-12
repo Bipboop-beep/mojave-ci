@@ -3182,7 +3182,10 @@ pub fn tes_object_refr_move_ref_to_new_space(
             && e.call(0x0057_3eb0, &engine_core::args![Ptr::<()>::new(flagged)])
                 .bool()
         {
-            fn_00573ed0(e, Ptr::new(flagged), 0);
+            e.call(
+                0x0057_3ed0,
+                &engine_core::args![Ptr::<()>::new(flagged), 0u8],
+            );
             restore = true;
         }
     }
@@ -3353,7 +3356,10 @@ pub fn tes_object_refr_move_ref_to_new_space(
         }
     }
     if restore && e.vcall(me, 0x1d0, &args![]).u32() != 0 {
-        fn_00573ed0(e, Ptr::new(flagged), 1);
+        e.call(
+            0x0057_3ed0,
+            &engine_core::args![Ptr::<()>::new(flagged), 1u8],
+        );
     }
 }
 
@@ -3755,7 +3761,12 @@ pub fn tes_object_refr_set_object_reference(e: &mut Engine, this: Ptr<TESObjectR
     let destructible = e.call(0x0047_53d0, &args![object]).u8();
     e.call(0x0048_46a0, &args![me, u32::from(destructible)]);
     if e.vcall(me, 0xfc, &args![]).bool() {
-        let flag = fn_0055e200(e, Ptr::new(object + 0x30));
+        let flag = e
+            .call(
+                0x0055_e200,
+                &engine_core::args![Ptr::<()>::new(object + 0x30)],
+            )
+            .bool();
         e.vcall(me, 0x1f8, &args![u32::from(flag)]);
     }
 }
@@ -4194,7 +4205,13 @@ pub fn fn_00576070(e: &mut Engine, this: Ptr<TESObjectREFR>) -> u8 {
         let base = base_form(e, me);
         let destruction = e.call(0x0047_5400, &args![base]).u32();
         if destruction != 0 {
-            result = u8::from(fn_00576100(e, Ptr::new(destruction)));
+            result = u8::from(
+                e.call(
+                    0x0057_6100,
+                    &engine_core::args![Ptr::<()>::new(destruction)],
+                )
+                .bool(),
+            );
         }
         if e.call(0x0057_60e0, &engine_core::args![this]).bool() {
             result = u8::from(result == 0);
@@ -4527,7 +4544,9 @@ pub fn tes_object_refr_clean_up_traps(e: &mut Engine, this: Ptr<TESObjectREFR>) 
 // Translated from 00576800 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `006205e0(this, fn_00576830(this, argument))`.
 pub fn fn_00576800(e: &mut Engine, this: Ptr, argument: u32) {
-    let found = fn_00576830(e, this, argument);
+    let found = e
+        .call(0x0057_6830, &engine_core::args![this, argument])
+        .u32();
     e.call(0x0062_05e0, &args![this, found]);
 }
 

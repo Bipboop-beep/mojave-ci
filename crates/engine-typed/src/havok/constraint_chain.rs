@@ -26,8 +26,6 @@ use super::FAMILY;
 const READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
 const GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-/// `bhkSerializable::Kill` (`00c876a0`).
-const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 /// The Havok constraint chain instance: constructor (`00dd0530`) and `addEntity`
 /// (`00dd04d0`).
 const INSTANCE_CONSTRUCT: u32 = 0x00dd_0530;
@@ -42,7 +40,6 @@ const WORLD_REMOVE: u32 = 0x00c6_8d50;
 /// destructor (`00cc00e0`), and the error reporter object at `01268360` (virtual `+0xc`).
 const OSTREAM_CONSTRUCT: u32 = 0x00cc_0500;
 const OSTREAM_WRITE_STRING: u32 = 0x00cc_01c0;
-const OSTREAM_DESTRUCT: u32 = 0x00cc_00e0;
 const ERROR_REPORTER: u32 = 0x0126_8360;
 /// The text (`010c5e30`) and the file name (`010d0c28`) of the report, its id and its line.
 const REPORT_TEXT: u32 = 0x010c_5e30;
@@ -105,7 +102,11 @@ pub fn hk_constraint_chain_cinfo_load_binary(e: &mut Engine, this: Ptr, stream: 
 /// base destructor (`00c89640`).
 pub fn bhk_constraint_chain_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), CONSTRAINT_CHAIN_VTABLE);
-    e.call(SERIALIZABLE_KILL, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_76a0,
+        crate::havok::methods::bhk_serializable_kill(e, crate::word_as(this))
+    );
     let count = e.mem.u32(INSTANCE_COUNT).wrapping_sub(1);
     e.mem.set_u32(INSTANCE_COUNT, count);
     typed_call!(
@@ -417,7 +418,11 @@ fn add_entity(e: &mut Engine, this: Ptr, world: Ptr, entity: u32, wrapper: u32) 
             0xc,
             &args![1u32, REPORT_ID, buffer, REPORT_FILE, REPORT_LINE],
         );
-        e.call(OSTREAM_DESTRUCT, &args![stream]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00cc_00e0,
+            crate::havok::methods::hk_ostream_destruct(e, crate::word_as(stream))
+        );
     });
     e.vcall(wrapper, 0xc8, &args![world]);
 }

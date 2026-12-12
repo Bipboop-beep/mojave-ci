@@ -61,12 +61,6 @@ const BLEND_BASE: u32 = 0x0120_0500;
 const BLEND_TARGET: u32 = 0x0120_0504;
 const BLEND_FACTOR: u32 = 0x011a_d824;
 const BLEND_RESULT: u32 = 0x0120_0558;
-/// By address: the script test a shadow caster asks (`005bf7b0`), the thread's scrap heap
-/// (`00aa42e0` on the memory manager `011f6238`), its allocation (`00aa54a0`, with the alignment
-/// at `010a2720`) and free (`00aa5610`), the compound frustum's constructor (`00c47660`) and
-/// destructor (`00c47770`), and
-/// `BuildSharedCompoundFrustum` (`00b5ba80`).
-const SCRIPT_TEST: u32 = 0x005b_f7b0;
 const SCRAP_HEAP: u32 = 0x00aa_42e0;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const SCRAP_ALLOCATE: u32 = 0x00aa_54a0;
@@ -139,7 +133,7 @@ pub fn pre_on_visible(e: &mut Engine, this: Ptr, culler: u32) {
                     typed_call!(FAMILY, 0x00b5_d270, lists::queue_update(e, this, light));
                 }
                 if e.mem.u8(light.wrapping_add(CAST_SHADOW)) != 0
-                    && e.call(SCRIPT_TEST, &args![]).u8() != 0
+                    && typed_call!(crate::scripts::FAMILY, 0x005b_f7b0, crate::scripts::methods::tesscriptfunctions_read_global_2(e); registers ).u8() != 0
                 {
                     continue;
                 }

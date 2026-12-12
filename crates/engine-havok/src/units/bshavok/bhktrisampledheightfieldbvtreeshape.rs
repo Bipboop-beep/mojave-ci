@@ -471,7 +471,7 @@ pub fn bhk_tri_sampled_height_field_bv_tree_shape_create_clone(
     e.call(CLONE_LOCK, &args![]);
     let block = e.call(OPERATOR_NEW, &args![0x14u32]).u32();
     if block != 0 {
-        construct(e, block);
+        e.call(0x00e3_6b20, &engine_core::args![block]);
     }
     e.vcall(this.addr(), 0xc4, &args![block, process]);
     e.call(CLONE_UNLOCK, &args![]);

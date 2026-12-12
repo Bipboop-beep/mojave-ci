@@ -70,9 +70,6 @@ const CLOTHING_CAP_VALUE: u32 = 0x0101_6410;
 const SETTING_OF_8D3290: u32 = 0x011c_d0fc;
 /// `CombatFormulas::CalcHandToHandDamage`.
 const CALC_HAND_TO_HAND_DAMAGE: u32 = 0x0064_6310;
-/// `Actor::ShouldSkipFallOutBehavior`, `Actor::IsAlarmed`, `Actor::EndInterruptPackage` and the
-/// predicate at `00579670`.
-const ACTOR_PREDICATE_579670: u32 = 0x0057_9670;
 /// `SpectatorPackage::SpectatorPackage`.
 const SPECTATOR_PACKAGE_CONSTRUCT: u32 = 0x009f_72f0;
 const NAME_DESTRUCT: u32 = 0x0043_81b0;
@@ -463,7 +460,11 @@ pub fn start_spectator_package(e: &mut Engine, this: Ptr) {
     e.vcall(acquired, 0x644, &args![1u32]);
     let process = process_of(e, this);
     if e.vcall(process, 0x4bc, &[]).u32() == 4
-        || e.call(ACTOR_PREDICATE_579670, &args![this]).bool()
+        || typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_9670,
+            crate::cell_refs::methods::tesobjectrefr_get_offset_3(e, crate::word_as(this))
+        )
     {
         e.vcall(t, 0x418, &[]);
     }
@@ -717,7 +718,15 @@ fn start_target_package(
         forms::package::set_target(e, package, package_target)
     );
     if package_target != 0 {
-        e.call(0x007b_3fa0, &args![package_target, 1u32]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x007b_3fa0,
+            crate::interface::methods::racesexmenu_destruct_2(
+                e,
+                crate::word_as(package_target),
+                1u32
+            )
+        );
     }
     typed_call!(
         FAMILY,

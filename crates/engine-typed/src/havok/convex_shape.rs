@@ -16,9 +16,6 @@ use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, Engine};
 
-/// `bhkSerializable::Kill` (`00c876a0`), the `bhkSphereRepShape` destructor body (`00ca0540`)
-/// and its `GetViewerStrings` (`00ca05b0`).
-const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 const SPHERE_REP_SHAPE_GET_VIEWER_STRINGS: u32 = 0x00ca_05b0;
 /// `bhkShape`'s `CopyCinfo` (`00c84e20`), `LoadBinary` (`00c84d00`) and `SaveBinary`
 /// (`00c84d50`).
@@ -90,7 +87,11 @@ fn add_viewer_string(e: &mut Engine, list: u32, text: u32) {
 /// body (`00ca0540`).
 pub fn bhk_convex_shape_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), CONVEX_SHAPE_VTABLE);
-    e.call(SERIALIZABLE_KILL, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_76a0,
+        crate::havok::methods::bhk_serializable_kill(e, crate::word_as(this))
+    );
     let count = e.global::<u32>(CONVEX_SHAPE_COUNT);
     e.set_global(CONVEX_SHAPE_COUNT, count.wrapping_sub(1));
     engine_core::typed_call!(

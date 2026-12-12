@@ -23,7 +23,6 @@ const USAGE_MONITOR_EFFECT: u32 = 0x011c_33f4;
 /// The allocator (`cdecl(size)`) and the `EffectSetting` constructor (`thiscall`, 0xb0 bytes).
 const ALLOCATE: u32 = 0x0040_1000;
 const EFFECT_SETTING_SIZE: u32 = 0xb0;
-const EFFECT_SETTING_CONSTRUCT: u32 = 0x0040_7020;
 /// The setters [`create_effect`] calls on the new effect setting (`thiscall`, one word each,
 /// folded code of other classes), by the `EffectSetting` word each stores: the flags at +0x58
 /// (`005a8060`), the base cost float at +0x5c (`004ee4b0`), the actor value at +0x9c (`00810570`),
@@ -163,7 +162,12 @@ pub fn create_effect(
     let setting = if block == 0 {
         0
     } else {
-        e.call(EFFECT_SETTING_CONSTRUCT, &args![block]).u32()
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_7020,
+            crate::magic::methods::create_form_of_type_construct(e, crate::word_as(block))
+        )
+        .addr()
     };
     e.vcall(setting, SLOT_SET_FORM_ID, &args![form_id, 1u32]);
     e.vcall(setting, SLOT_SET_EDITOR_ID, &args![editor_id]);

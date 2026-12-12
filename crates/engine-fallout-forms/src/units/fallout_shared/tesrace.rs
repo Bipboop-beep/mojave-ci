@@ -918,7 +918,9 @@ pub fn tes_race_get_body_texture(
             }
         }
         let npc_sex = e.call(GET_SEX, &args![npc]).i32();
-        let model = fn_006131a0(e, this, npc_sex).addr();
+        let model = e
+            .call(0x0061_31a0, &engine_core::args![this, npc_sex])
+            .u32();
         if model == 0 {
             break 'body false;
         }
@@ -1784,10 +1786,20 @@ pub fn fn_00612c90(e: &mut Engine, this: Ptr, other: u32) {
         .u32();
     e.vcall(base + 0x80, 8, &args![attributes]);
     for index in 0..7i32 {
-        let at = fn_006130c0(e, Ptr::new(source), index);
+        let at: Ptr = e
+            .call(
+                0x0061_30c0,
+                &engine_core::args![Ptr::<()>::new(source), index],
+            )
+            .ptr();
         let byte = e.mem.u8(at.addr());
         e.mem.set_u8(base + 0x50 + 2 * index as u32, byte);
-        let at = fn_006130c0(e, Ptr::new(source), index);
+        let at: Ptr = e
+            .call(
+                0x0061_30c0,
+                &engine_core::args![Ptr::<()>::new(source), index],
+            )
+            .ptr();
         let byte = e.mem.u8(at.addr() + 1);
         e.mem.set_u8(base + 0x51 + 2 * index as u32, byte);
     }
@@ -1820,7 +1832,12 @@ pub fn fn_00612c90(e: &mut Engine, this: Ptr, other: u32) {
             let name = e.vcall(model.addr(), 0x14, &[]).u32();
             fn_00613a60(e, this, sex, part, name);
         }
-        let body = fn_006131a0(e, Ptr::new(source), sex);
+        let body: Ptr = e
+            .call(
+                0x0061_31a0,
+                &engine_core::args![Ptr::<()>::new(source), sex],
+            )
+            .ptr();
         let name = e.vcall(body.addr(), 0x14, &[]).u32();
         fn_00613ad0(e, this, sex, name);
     }

@@ -157,7 +157,7 @@ pub fn door_teleport_data_set_connected_cells_public(
     if reference.is_null() {
         return;
     }
-    let cell = door_teleport_data_get_teleport_cell(e, this);
+    let cell = e.call(0x0043_a2b0, &engine_core::args![this]).u32();
     if cell != 0 && e.call(CELL_GET_OWNER, &args![cell]).u32() != 0 {
         e.call(CELL_SET_TEMP_PUBLIC, &args![cell, u32::from(public)]);
     }
@@ -411,7 +411,7 @@ pub fn door_teleport_data_get_teleport_world_location(
     this: Ptr<DoorTeleportData>,
     result: Ptr,
 ) -> Ptr {
-    let space = fn_0043a3f0(e, this);
+    let space = e.call(0x0043_a3f0, &engine_core::args![this]).u32();
     let position = e.call(ADDRESS_PLUS_4, &args![this]).u32();
     bgs_world_location_bgs_world_location(e, result, Ptr::new(position), space);
     result

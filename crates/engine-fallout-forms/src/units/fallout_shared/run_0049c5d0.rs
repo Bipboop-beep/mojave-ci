@@ -29,11 +29,11 @@ pub fn fn_0049c5d0(e: &mut Engine, this: Ptr, cursor: Ptr) -> u32 {
     if node == e.mem.u32(list) {
         let next = e.mem.u32(node);
         e.mem.set_u32(cursor.addr(), next);
-        return fn_0049c6d0(e, this);
+        return e.call(0x0049_c6d0, &engine_core::args![this]).u32();
     }
     if node == e.mem.u32(list + 4) {
         e.mem.set_u32(cursor.addr(), 0);
-        return fn_0049c740(e, this);
+        return e.call(0x0049_c740, &engine_core::args![this]).u32();
     }
     let previous = e.mem.u32(node + 4);
     let next = e.mem.u32(node);

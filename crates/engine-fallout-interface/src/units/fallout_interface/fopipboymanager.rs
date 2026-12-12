@@ -357,11 +357,11 @@ pub fn fo_pipboy_manager_initialize(e: &mut Engine, this: Ptr<FOPipboyManager>) 
         }
     });
     let blur = setting_float_bits(e, SETTING_BLUR);
-    fn_007f9030(e, this, blur);
+    e.call(0x007f_9030, &engine_core::args![this, blur]);
     let value = setting_float_bits(e, SETTING_00444020);
     e.call(SETTER_00444020, &args![this, value]);
     let scale = setting_float_bits(e, SETTING_SCANLINES);
-    fn_007f9050(e, this, 1, scale);
+    e.call(0x007f_9050, &engine_core::args![this, 1u8, scale]);
     e.call(SET_FLAG_00810530, &args![this, 1u32]);
     fo_pipboy_manager_show_pipboy_light_effect(e, this, 0, 0, 1);
     fo_pipboy_manager_show_pipboy_light_effect(e, this, 1, 0, 1);
@@ -513,7 +513,7 @@ pub fn fo_pipboy_manager_init_light(e: &mut Engine, this: Ptr<FOPipboyManager>) 
         e.call(SET_SCREEN_LIGHT_COLOR, &args![this, point]);
     });
     e.call(SET_SCREEN_LIGHT_BASE, &args![this, 1.0f32]);
-    fn_007f99b0(e, this, 1.0f32.to_bits());
+    e.call(0x007f_99b0, &engine_core::args![this, 1.0f32.to_bits()]);
 }
 
 // Translated from 007f99b0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1668,7 +1668,7 @@ pub fn fo_pipboy_manager_on_menu_open(e: &mut Engine, this: Ptr<FOPipboyManager>
     e.call(RENDERED_MENU_ON_MENU_OPEN, &args![this]);
     let modifier = e.call(GET_HIT_MODIFIER, &[]).u32();
     e.call(MODIFIER_STOP, &args![modifier]);
-    fn_007f8160(e, 0);
+    e.call(0x007f_8160, &engine_core::args![0u32]);
     e.call(AFTER_OPEN_004DE8C0, &args![0.0f32.to_bits()]);
 }
 
@@ -1744,7 +1744,7 @@ pub fn fo_pipboy_manager_on_menu_close(e: &mut Engine, this: Ptr<FOPipboyManager
     e.call(RESTORE_MENU_ELEMENTS, &[]);
     e.call(RENDERED_MENU_007FB0B0, &args![this]);
     e.set_global(PIPBOY_OPEN_011DB378, 0u8);
-    fn_007f8160(e, 1);
+    e.call(0x007f_8160, &engine_core::args![1u32]);
 }
 
 /// One knob's step toward its target for `007f8320`: `rate * dt` added

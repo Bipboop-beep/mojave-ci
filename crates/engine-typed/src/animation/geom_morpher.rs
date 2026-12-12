@@ -95,7 +95,6 @@ const TIME_CONTROLLER_DESTRUCT: u32 = 0x00a6_d290;
 const TIME_CONTROLLER_SET_TARGET: u32 = 0x00a6_d450;
 const INTERP_CONTROLLER_LOAD_BINARY: u32 = 0x00a2_f910;
 const INTERP_CONTROLLER_LINK_OBJECT: u32 = 0x00c9_a6b0;
-const INTERP_CONTROLLER_CONSTRUCT: u32 = 0x00a2_f8c0;
 const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 const STREAM_READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
 const RESOLVE_LINK_ID: u32 = 0x00a6_4620;
@@ -312,7 +311,11 @@ fn item_weight(e: &Engine, this: u32, index: u16) -> u32 {
 /// `NiInterpController` constructor, the vtable, no morph data and no items, flags 0 and the four
 /// bools false.
 fn construct_in(e: &mut Engine, object: u32) {
-    e.call(INTERP_CONTROLLER_CONSTRUCT, &args![object]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a2_f8c0,
+        crate::dispatch::methods::ni_interp_controller_construct(e, crate::word_as(object))
+    );
     e.mem.set_u32(object, NI_GEOM_MORPHER_CONTROLLER_VTABLE);
     e.mem.set_u32(object.wrapping_add(MORPH_DATA), 0);
     e.mem.set_u16(object.wrapping_add(MORPHER_FLAGS), 0);

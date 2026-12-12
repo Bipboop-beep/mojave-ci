@@ -414,7 +414,7 @@ pub fn fo_rendered_terminal_init_light(e: &mut Engine, this: Ptr<FORenderedTermi
 /// `007ffb60` is left on the stack and becomes the range's first `float`.
 pub fn fo_rendered_terminal_fade_out(e: &mut Engine, this: Ptr<FORenderedTerminal>) {
     if terminal_geometry(e) != 0 {
-        let old = fn_007ffb80(e);
+        let old = e.call(0x007f_fb80, &[]).u32();
         e.call(0x007f_fb60, &engine_core::args![0u32]);
         let geometry = terminal_geometry(e);
         e.call(

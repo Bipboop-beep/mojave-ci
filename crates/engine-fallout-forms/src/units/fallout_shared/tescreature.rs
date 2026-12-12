@@ -205,7 +205,10 @@ pub fn fn_005f7a40(e: &mut Engine, this: Ptr<TESCreature>) {
     e.set(this, TESCreature::eBloodImpactMaterial, 6);
     e.set(this, TESCreature::cCanUseHandToHand, 0xff);
     e.call(0x0047_dd50, &args![base + 0x30, 0x40u32, 1u32, 0u32]);
-    fn_005f7b50(e, Ptr::new(base + 0x30), 0, 0);
+    e.call(
+        0x005f_7b50,
+        &engine_core::args![Ptr::<()>::new(base + 0x30), 0u8, 0u8],
+    );
     e.call(0x006e_cd40, &args![base + 0xb0, 0x32u32]);
 }
 
@@ -534,7 +537,10 @@ pub fn fn_005f7b80(e: &mut Engine, this: Ptr) {
     {
         let sounds = e.mem.u32(base + 0x128);
         if sounds != 0 {
-            fn_005f7bf0(e, Ptr::new(sounds), 1);
+            e.call(
+                0x005f_7bf0,
+                &engine_core::args![Ptr::<()>::new(sounds), 1u32],
+            );
         }
         e.mem.set_u32(base + 0x128, 0);
     }
@@ -552,12 +558,12 @@ pub fn tes_creature_pick_creature_sound(e: &mut Engine, this: Ptr, kind: u32) ->
     )
     .bool()
     {
-        let sounds = fn_005f91d0(e, this);
+        let sounds = e.call(0x005f_91d0, &engine_core::args![this]).u32();
         if sounds != 0 {
             return e.call(0x005f_0a30, &args![sounds, kind]).u32();
         }
     } else {
-        let other = fn_005f9100(e, this);
+        let other = e.call(0x005f_9100, &engine_core::args![this]).u32();
         if other != 0 {
             return tes_creature_pick_creature_sound(e, Ptr::new(other), kind);
         }
@@ -656,7 +662,10 @@ pub fn fn_005f9140(e: &mut Engine, this: Ptr, sound: u32) {
         if sound != 0 {
             let sounds = e.mem.u32(base + 0x128);
             if sounds != 0 {
-                fn_005f7bf0(e, Ptr::new(sounds), 1);
+                e.call(
+                    0x005f_7bf0,
+                    &engine_core::args![Ptr::<()>::new(sounds), 1u32],
+                );
             }
             e.call(DATA_SET_FLAG_BIT, &args![base + 0x30, 0x100u32, 0u32, 1u32]);
             e.mem.set_u32(base + 0x128, sound);
@@ -854,7 +863,7 @@ pub fn tes_creature_init_default_worn(
     });
     if item != 0 {
         let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
-        if fn_005fa120(e, this, form) {
+        if e.call(0x005f_a120, &engine_core::args![this, form]).bool() {
             let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
             if !e.call(0x0057_5400, &args![reference, form]).bool() {
                 let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
@@ -1222,7 +1231,7 @@ pub fn tes_creature_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             // CSDF, CSDI
             0x4644_5343 | 0x4944_5343 => {
-                let sounds = fn_005f9210(e, this);
+                let sounds = e.call(0x005f_9210, &engine_core::args![this]).u32();
                 if !e
                     .call(0x005f_0480, &args![sounds, file, sound_type, this])
                     .bool()
@@ -1382,12 +1391,12 @@ pub fn tes_creature_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
 /// own sounds copied from the template's (`005f0640` on `005f9210`), or the
 /// template's sound creature taken over (`005f9140`).
 fn copy_sounds(e: &mut Engine, creature: Ptr, template: Ptr) {
-    if fn_005f91d0(e, template) != 0 {
-        let sounds = fn_005f9210(e, creature);
-        let from = fn_005f91d0(e, template);
+    if e.call(0x005f_91d0, &engine_core::args![template]).u32() != 0 {
+        let sounds = e.call(0x005f_9210, &engine_core::args![creature]).u32();
+        let from = e.call(0x005f_91d0, &engine_core::args![template]).u32();
         e.call(0x005f_0640, &args![sounds, from]);
     } else {
-        let other = fn_005f9100(e, template);
+        let other = e.call(0x005f_9100, &engine_core::args![template]).u32();
         fn_005f9140(e, creature, other);
     }
 }

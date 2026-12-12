@@ -519,7 +519,7 @@ pub fn tes_topic_init_item(e: &mut Engine, this: Ptr) {
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
-    if fn_00619410(e, this) {
+    if e.call(0x0061_9410, &engine_core::args![this]).bool() {
         let player: u32 = e.global(PLAYER);
         e.call(0x0095_2830, &args![player, this, 0u32, 0u32]);
     }
@@ -790,7 +790,8 @@ fn pick_candidate(e: &mut Engine, temp: u32, count: u32, random_only: u8, last_s
 /// `speaker`'s vtable slot 0xFC and `00935a40(speaker, info)` all true.
 fn info_excluded(e: &mut Engine, info: u32, speaker: u32) -> bool {
     info != 0
-        && fn_0061aef0(e, Ptr::new(info))
+        && e.call(0x0061_aef0, &engine_core::args![Ptr::<()>::new(info)])
+            .bool()
         && e.vcall(speaker, 0xfc, &[]).bool()
         && e.call(0x0093_5a40, &args![speaker, info]).bool()
 }
@@ -805,15 +806,22 @@ type Taken = Option<Option<u32>>;
 /// with the address of the stack slot holding it).
 fn take_info(e: &mut Engine, temp: u32, info_at: u32, stop: &mut bool, count: &mut u32) -> Taken {
     let info = e.mem.u32(info_at);
-    if fn_0061aed0(e, Ptr::new(info)) {
+    if e.call(0x0061_aed0, &engine_core::args![Ptr::<()>::new(info)])
+        .bool()
+    {
         *stop = true;
     }
     if typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, temp))
-        && !fn_00619410(e, Ptr::new(info))
+        && !e
+            .call(0x0061_9410, &engine_core::args![Ptr::<()>::new(info)])
+            .bool()
     {
         return Some(Some(info));
     }
-    if !fn_00619410(e, Ptr::new(info)) {
+    if !e
+        .call(0x0061_9410, &engine_core::args![Ptr::<()>::new(info)])
+        .bool()
+    {
         *stop = true;
         return Some(None);
     }
@@ -942,11 +950,17 @@ pub fn fn_0061a7d0(
                     {
                         e.mem.set_u8(said.addr(), 0);
                         let mut take = true;
-                        if random_only != 0 || (about != 0 && fn_0061b9f0(e, Ptr::new(about)) == 0)
+                        if random_only != 0
+                            || (about != 0
+                                && e.call(0x0061_b9f0, &engine_core::args![Ptr::<()>::new(about)])
+                                    .i32()
+                                    == 0)
                         {
                             take = links_allow(e, info, about, random_only, target);
                             if take {
-                                if fn_0061aed0(e, Ptr::new(info)) {
+                                if e.call(0x0061_aed0, &engine_core::args![Ptr::<()>::new(info)])
+                                    .bool()
+                                {
                                     stop = true;
                                 }
                                 if listed_in(e, exclude, info, entry, original) {
@@ -1121,7 +1135,9 @@ pub fn fn_0061af30(
             }
             e.mem.set_u8(said.addr(), 0);
             let mut take = true;
-            if fn_0061aed0(e, Ptr::new(item)) {
+            if e.call(0x0061_aed0, &engine_core::args![Ptr::<()>::new(item)])
+                .bool()
+            {
                 stop = true;
             }
             let mut q = exclude;
@@ -1366,7 +1382,11 @@ fn conversation(e: &mut Engine, f: &Frame) -> u32 {
         f.set(e, F_DIALOGUE, item);
         if f.get(e, F_DIALOGUE) == 0 {
             let given = f.get(e, F_TOPIC_ARG);
-            if given == 0 || fn_0061b9f0(e, Ptr::new(given)) == 1 {
+            if given == 0
+                || e.call(0x0061_b9f0, &engine_core::args![Ptr::<()>::new(given)])
+                    .i32()
+                    == 1
+            {
                 let handler = e.mem.u32(0x011c_3f2c);
                 let fallback = e.call(0x0046_1690, &args![handler, 0xd4u32]).u32();
                 f.set(e, F_TOPIC, fallback);
@@ -1486,7 +1506,9 @@ fn choose_next(e: &mut Engine, f: &Frame) {
     }
     let dialogue = f.get(e, F_DIALOGUE);
     let info = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, dialogue));
-    let kind = fn_0061b9f0(e, Ptr::new(info));
+    let kind = e
+        .call(0x0061_b9f0, &engine_core::args![Ptr::<()>::new(info)])
+        .i32();
     let swap = match kind {
         0 => true,
         2 => e.call(0x00ec_adb8, &[]).i32() % 2 == 0,

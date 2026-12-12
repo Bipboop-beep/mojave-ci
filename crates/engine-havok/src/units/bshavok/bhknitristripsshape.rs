@@ -317,7 +317,7 @@ pub fn fn_00ca6670(e: &mut Engine) -> Ptr<BhkNiTriStripsShape> {
     if block.is_null() {
         return Ptr::NULL;
     }
-    construct(e, block);
+    e.call(0x00e3_6b20, &engine_core::args![block]);
     block
 }
 

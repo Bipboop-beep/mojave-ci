@@ -3031,10 +3031,21 @@ pub fn hud_main_menu_display_quest_reminder(e: &mut Engine, quest: Ptr) {
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let element = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let objective = e.mem.u32(element);
-        if fn_007737a0(e, Ptr::new(objective), 1) {
+        if e.call(
+            0x0077_37a0,
+            &engine_core::args![Ptr::<()>::new(objective), 1u32],
+        )
+        .bool()
+        {
             let element = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             let objective = e.mem.u32(element);
-            if !fn_007737a0(e, Ptr::new(objective), 2) {
+            if !e
+                .call(
+                    0x0077_37a0,
+                    &engine_core::args![Ptr::<()>::new(objective), 2u32],
+                )
+                .bool()
+            {
                 let element = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
                 let objective = e.mem.u32(element);
                 let data = e.call(0x005e_c330, &args![objective]).u32();
@@ -3376,7 +3387,8 @@ pub fn hud_main_menu_show_subtitle(
                 let subtitle = if allocated == 0 {
                     0
                 } else {
-                    fn_00775210(e, Ptr::new(allocated)).addr()
+                    e.call(0x0077_5210, &engine_core::args![Ptr::<()>::new(allocated)])
+                        .u32()
                 };
                 e.call(0x0040_6d30, &args![subtitle, 0x104_u32, text]);
                 for (offset, value) in [(0x10c, point_0), (0x110, point_1), (0x114, point_2)] {
@@ -4280,7 +4292,9 @@ pub fn fn_007721c0(e: &mut Engine, this: Ptr<HUDMainMenu>) {
             }
         }
         if converted != 0 {
-            let attachment = fn_00772820(e, Ptr::new(converted)).addr();
+            let attachment = e
+                .call(0x0077_2820, &engine_core::args![Ptr::<()>::new(converted)])
+                .u32();
             let name = if attachment == 0 {
                 0x0101_1584
             } else {
@@ -5977,7 +5991,7 @@ pub fn hud_main_menu_show_quest_name(e: &mut Engine, quest: Ptr) {
         e.mem.set_u32(0x011d_96ac, now);
         let entry = e.call(0x0040_1000, &args![0x324_u32]).u32();
         e.mem.set_u32(entry, quest.addr());
-        let failed = fn_0077a590(e, quest);
+        let failed = e.call(0x0077_a590, &engine_core::args![quest]).bool();
         let completed = if failed {
             false
         } else {

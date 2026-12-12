@@ -16,8 +16,6 @@ use engine_core::{args, layout, typed_call, Engine};
 
 use super::FAMILY;
 
-/// `bhkSerializable::Kill` (`00c876a0`).
-const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 /// `~bhkShapePhantom` (`00c9eb30`) and its `GetViewerStrings` (`00c9ed30`).
 const SHAPE_PHANTOM_GET_VIEWER_STRINGS: u32 = 0x00c9_ed30;
 /// The base constructor of the 0x10-byte serializable part (`00c87c30`).
@@ -149,7 +147,11 @@ fn store_vector(e: &mut Engine, address: u32, lanes: [f32; 4]) {
 // Typed from 00cc2350
 pub fn bhk_caching_shape_phantom_destructor(e: &mut Engine, this: Ptr<BhkCachingShapePhantom>) {
     e.mem.set_u32(this.addr(), CACHING_SHAPE_PHANTOM_VTABLE);
-    e.call(SERIALIZABLE_KILL, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_76a0,
+        crate::havok::methods::bhk_serializable_kill(e, crate::word_as(this))
+    );
     let count = e.mem.u32(CACHING_SHAPE_PHANTOM_COUNT);
     e.mem
         .set_u32(CACHING_SHAPE_PHANTOM_COUNT, count.wrapping_sub(1));

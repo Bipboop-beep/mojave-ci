@@ -476,7 +476,12 @@ pub fn saved_form_data_get_form_name(e: &mut Engine, this: Ptr, dst: Ptr, size: 
     let name = if object != 0 {
         e.call(0x0055d520, &args![object]).u32()
     } else {
-        e.call(0x00482720, &args![form]).u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_2720,
+            crate::forms::methods::tes_full_name_get_full_name(e, crate::word_as(form))
+        )
+        .addr()
     };
     typed_call!(
         crate::crt::FAMILY,

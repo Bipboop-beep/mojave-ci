@@ -9623,7 +9623,7 @@ fn sit_or_sleep_settle(
         return true;
     }
     if !e.call(SPECIAL_IDLE_DONE_PLAYING, &args![animation]).bool() {
-        if fn_00921e30(e, animation) == 0
+        if e.call(0x0092_1e30, &engine_core::args![animation]).u32() == 0
             && typed_call!(
                 leaf::FAMILY,
                 0x0055_9450,

@@ -101,7 +101,7 @@ pub fn fn_009a3ef0(e: &mut Engine, this: Ptr) {
 /// `0108e258`): the `NiTMapBase` part ([`fn_009a43b0`]), then the vtable.
 /// Returns `this`.
 pub fn fn_009a4290(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
-    fn_009a43b0(e, this, hash_size);
+    e.call(0x009a_43b0, &engine_core::args![this, hash_size]);
     e.mem.set_u32(this.addr(), NI_TMAP_VTABLE);
     this
 }

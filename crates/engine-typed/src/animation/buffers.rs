@@ -39,17 +39,12 @@ const SLOT_ACTOR_BIPED: u32 = 0x1e8;
 const SLOT_PROCESS_HELD_OBJECT: u32 = 0x3e8;
 const SLOT_SAVE_BUFFER_OWNER: u32 = 0x8;
 const SLOT_LOAD_BUFFER_OWNER: u32 = 0xc;
-/// The player's animation (`00950a60`, native) and biped (`00950b00`), and the player
-/// singleton (`011dea3c`).
-const PLAYER_BIPED: u32 = 0x0095_0b00;
 const PLAYER_SINGLETON: u32 = 0x011d_ea3c;
 /// The scene's next collision object (`00c802d0`), its flagged byte (`0047b470`) and the
 /// collision object's use-velocity set (`00c80330`).
 const FIND_NEXT_COLLISION_OBJECT: u32 = 0x00c8_02d0;
 const COLLISION_OBJECT_FLAGGED: u32 = 0x0047_b470;
 const SET_CO_USE_VEL: u32 = 0x00c8_0330;
-/// The KF model release (`0043bac0`) and the list pop front (`0063f7b0`).
-const KF_MODEL_RELEASE: u32 = 0x0043_bac0;
 
 // Typed from 0049ab40
 /// Writes the animation into a `BGSSaveGameBuffer` (the map has no name for it), `thiscall
@@ -369,7 +364,14 @@ pub fn fn_0049b050(e: &mut Engine, this: Ptr<Animation>, buffer: Ptr) {
                 false
             )
         );
-        e.call(KF_MODEL_RELEASE, &args![model]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_bac0,
+            crate::cell_refs::methods::modelloader_call_member_interlocked_decrement_2(
+                e,
+                crate::word_as(model)
+            )
+        );
         typed_call!(
             crate::sky::FAMILY,
             0x0063_f7b0,
@@ -411,7 +413,7 @@ pub fn fn_0049b050(e: &mut Engine, this: Ptr<Animation>, buffer: Ptr) {
         ) == a
         {
             let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
-            let biped = e.call(PLAYER_BIPED, &args![player, 1u32]).u32();
+            let biped = typed_call!(crate::ai::FAMILY, 0x0095_0b00, crate::ai::methods::player_character_get_biped(e, crate::word_as(player), 1u8); words player, 1u32);
             // 0049b1e4: `this` and the player pushed before `00950b00` (RET 4) are
             // the last two words of slot 0x1cc (RET 0x10).
             e.vcall(
@@ -421,7 +423,7 @@ pub fn fn_0049b050(e: &mut Engine, this: Ptr<Animation>, buffer: Ptr) {
             );
         } else {
             let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, player));
-            let biped = e.call(PLAYER_BIPED, &args![player, 0u32]).u32();
+            let biped = typed_call!(crate::ai::FAMILY, 0x0095_0b00, crate::ai::methods::player_character_get_biped(e, crate::word_as(player), 0u8); words player, 0u32);
             e.vcall(
                 process,
                 SLOT_PROCESS_SET_BIPED,

@@ -55,7 +55,6 @@ const ENTITY_SWEPT_TRANSFORM: u32 = 0xf0;
 
 // Callees, by exe address.
 const SET_CACHED_SHAPE_DATA: u32 = 0x00c9_c040;
-const SET_TIME_INFORMATION: u32 = 0x00cf_1480;
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const ADD_ENTITY_SI: u32 = 0x00cb_4640;
@@ -231,9 +230,15 @@ pub fn add_entity(e: &mut Engine, this: Ptr, entity: Ptr, second: u32) -> Ptr {
         e.mem
             .set_u32(at.wrapping_add(ENTITY_COLLIDABLE_MOTION), motion);
     }
-    e.call(
-        SET_TIME_INFORMATION,
-        &args![0.0f32, 0.0f32, at.wrapping_add(ENTITY_SWEPT_TRANSFORM)],
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_1480,
+        crate::havok::methods::hk_swept_transform_util_set_time_information(
+            e,
+            0.0f32,
+            0.0f32,
+            crate::word_as(at.wrapping_add(ENTITY_SWEPT_TRANSFORM))
+        )
     );
     e.mem.set_u16(at.wrapping_add(ENTITY_WORD_EA), 0);
     e.mem.set_u16(at.wrapping_add(ENTITY_WORD_EC), 0);

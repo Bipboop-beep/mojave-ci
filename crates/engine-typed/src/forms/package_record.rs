@@ -97,17 +97,14 @@ const WORD_SWAP: u32 = 0x0050_3210;
 /// (chunk).
 const LOCATION_SIZE: u32 = 0xc;
 const LOCATION_FROM_DATA: u32 = 0x0067_f060;
-const LOCATION_DESTRUCT: u32 = 0x0067_f110;
 const LOCATION_SAVE: u32 = 0x0067_f6c0;
 /// `PackageTarget`: its size and deleting destructor (flags).
 const TARGET_SIZE: u32 = 0x10;
-const TARGET_DELETE: u32 = 0x007b_3fa0;
 /// The schedule's chunk size.
 const SCHEDULE_SIZE: u32 = 8;
 const IDLE_COLLECTION_SIZE: u32 = 0x10;
 const IDLE_COLLECTION_CONSTRUCT: u32 = 0x0047_9790;
 const EVENT_ACTION_LOAD: u32 = 0x0067_dd20;
-const EVENT_ACTION_SAVE: u32 = 0x0067_dc80;
 /// The data objects the reader builds by address: the dialogue data (0x20 bytes, its 0x18 bytes by
 /// value), the follow data (0xc, the word), the escort data (0xc, the chunk's address), the use
 /// weapon data (0x24, five words or six).
@@ -215,7 +212,15 @@ pub fn save(e: &mut Engine, this: u32) {
         .into_iter()
         .zip([CHUNK_POBA, CHUNK_POEA, CHUNK_POCA])
     {
-        e.call(EVENT_ACTION_SAVE, &args![at(this, offset), chunk]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0067_dc80,
+            crate::forms::methods::package_event_action_save(
+                e,
+                crate::word_as(at(this, offset)),
+                crate::word_as(chunk)
+            )
+        );
     }
     typed_call!(FAMILY, 0x0048_5680, tesform::close_form(e, this));
 }
@@ -343,7 +348,11 @@ fn load_chunk(e: &mut Engine, this: u32, file: u32, chunk: u32) {
                     0x0067_1d30,
                     package::set_location(e, this, location)
                 );
-                e.call(LOCATION_DESTRUCT, &args![location]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0067_f110,
+                    crate::forms::methods::packagelocation_clear_i_rad(e, crate::word_as(location))
+                );
             });
         }),
         CHUNK_PKDD => read_chunk(
@@ -432,7 +441,14 @@ fn load_chunk(e: &mut Engine, this: u32, file: u32, chunk: u32) {
                             0x0067_1e10,
                             package::set_second_location(e, this, location)
                         );
-                        e.call(LOCATION_DESTRUCT, &args![location]);
+                        typed_call!(
+                            crate::forms::FAMILY,
+                            0x0067_f110,
+                            crate::forms::methods::packagelocation_clear_i_rad(
+                                e,
+                                crate::word_as(location)
+                            )
+                        );
                     });
                     return;
                 }
@@ -448,7 +464,11 @@ fn load_chunk(e: &mut Engine, this: u32, file: u32, chunk: u32) {
             let data = e.mem.u32(at(this, DATA));
             let old = e.mem.u32(at(data, USE_WEAPON_TARGET));
             if old != 0 {
-                e.call(TARGET_DELETE, &args![old, 1u32]);
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x007b_3fa0,
+                    crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(old), 1u32)
+                );
             }
             let block = e.call(OPERATOR_NEW, &args![TARGET_SIZE]).u32();
             let made = if block == 0 {

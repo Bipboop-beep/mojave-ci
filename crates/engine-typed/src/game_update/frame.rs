@@ -68,9 +68,7 @@ const PLAYER_MENU_UPDATE: u32 = 0x0094_81d0;
 const PLAYER_FLY_CAMERA: u32 = 0x0094_66d0;
 const VATS_TIME_MULTIPLIER: u32 = 0x009c_8cc0;
 const DATA_HANDLER_CELL_AT: u32 = 0x0046_1bc0;
-const CELL_IS_STATE_3: u32 = 0x0045_0fb0;
 const CELL_ATTACH: u32 = 0x0054_8230;
-const CELL_ACOUSTIC_SPACE: u32 = 0x0054_7590;
 const ACCUMULATOR_REFRESH: u32 = 0x00b6_55b0;
 const PLAYER_WORLD_SPACE_REFRESH: u32 = 0x0057_5d70;
 const PROCESS_LISTS_UPDATE_THREADED: u32 = 0x0097_46c0;
@@ -190,7 +188,7 @@ pub fn update_player(e: &mut Engine, this: u32) {
         if grid_cell == 0 {
             return;
         }
-        if e.call(CELL_IS_STATE_3, &args![grid_cell]).u8() == 0
+        if typed_call!(crate::cell_refs::FAMILY, 0x0045_0fb0, crate::cell_refs::methods::tes_test_limit(e, crate::word_as(grid_cell)); registers grid_cell).u8() == 0
             && !typed_call!(
                 FAMILY,
                 0x0045_0ff0,
@@ -229,7 +227,7 @@ pub fn update_player(e: &mut Engine, this: u32) {
         typed_call!(FAMILY, 0x0086_fbc0, set_player_attaching(e, player, 1));
         let player = e.mem.u32(PLAYER);
         e.call(CELL_ATTACH, &args![grid_cell, player, 0u32]);
-        let acoustic = e.call(CELL_ACOUSTIC_SPACE, &args![grid_cell]).u32();
+        let acoustic = typed_call!(crate::cell_refs::FAMILY, 0x0054_7590, crate::cell_refs::methods::tes_object_cell_get_acoustic_space(e, crate::word_as(grid_cell)));
         typed_call!(FAMILY, 0x0086_fbb0, set_acoustic_space(e, acoustic));
         let player = e.mem.u32(PLAYER);
         typed_call!(FAMILY, 0x0086_fbc0, set_player_attaching(e, player, 0));

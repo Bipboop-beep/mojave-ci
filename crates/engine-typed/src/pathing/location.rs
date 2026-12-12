@@ -29,12 +29,10 @@ const WORLD_SPACE_CELL_FROM_COORD: u32 = 0x0058_7550;
 const CELL_TEST: u32 = 0x0042_5fd0;
 const CELL_DATA_X: u32 = 0x0054_4c30;
 const CELL_DATA_Y: u32 = 0x0054_4c60;
-const CELL_KEY_FROM_GRID: u32 = 0x0058_7410;
 /// `00450ff0`: a cell test the resolving functions ask for.
 const CELL_IS_KIND: u32 = 0x0045_0ff0;
 /// `NavMeshInfo` helpers: `0068f320` (flag `0x10`), `006286d0` (the bounds pointer).
 const INFO_IS_DISABLED: u32 = 0x0068_f320;
-const INFO_BOUNDS: u32 = 0x0062_86d0;
 /// `NavMeshBounds` helpers: `0069bea0(position)` and `0069c070(out, position)`.
 const BOUNDS_CONTAIN: u32 = 0x0069_bea0;
 const BOUNDS_OFFSET_TO: u32 = 0x0069_c070;
@@ -48,7 +46,6 @@ const POINT_SCALE: u32 = 0x0045_bb20;
 /// array (`005e0510`, `005e0540`); `009a3830` is the comparison given to the find.
 const ARRAY_ADD: u32 = 0x007c_b2e0;
 const ARRAY_COPY_TO: u32 = 0x006e_5330;
-const ARRAY_REMOVE: u32 = 0x009a_4320;
 const ARRAY_EMPTY: u32 = 0x0084_54f0;
 const ARRAY_FIND: u32 = 0x0071_9b20;
 const ARRAY_CONSTRUCT: u32 = 0x005e_0510;
@@ -696,7 +693,7 @@ pub fn setup_data(
             e.set(this, PathingLocation::world_space, cell_world_space);
             let grid_y = e.call(CELL_DATA_Y, &args![cell]).u32();
             let grid_x = e.call(CELL_DATA_X, &args![cell]).u32();
-            let key = e.call(CELL_KEY_FROM_GRID, &args![grid_x, grid_y]).u32();
+            let key = typed_call!(crate::cell_refs::FAMILY, 0x0058_7410, crate::cell_refs::methods::tesworldspace_get_shift(e, crate::word_as(grid_x), crate::word_as(grid_y)); words grid_x, grid_y);
             e.set(this, PathingLocation::cell_key, key);
             e.set(this, PathingLocation::cell, 0);
         } else {
@@ -895,7 +892,15 @@ pub fn resolve_info(e: &mut Engine, this: Ptr<PathingLocation>, arg: u32) -> boo
         if e.call(INFO_IS_DISABLED, &args![candidate]).bool() {
             continue;
         }
-        let bounds = e.call(INFO_BOUNDS, &args![candidate]).u32();
+        let bounds = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::ai::FAMILY,
+            0x0062_86d0,
+            crate::ai::methods::low_process_get_number_of_items_activated(
+                e,
+                crate::word_as(candidate)
+            )
+        ))
+        .u32();
         if bounds != 0
             && e.call(BOUNDS_CONTAIN, &args![bounds, position(this)])
                 .bool()
@@ -927,7 +932,15 @@ pub fn resolve_info(e: &mut Engine, this: Ptr<PathingLocation>, arg: u32) -> boo
         if e.call(INFO_IS_DISABLED, &args![candidate]).bool() {
             continue;
         }
-        let bounds = e.call(INFO_BOUNDS, &args![candidate]).u32();
+        let bounds = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::ai::FAMILY,
+            0x0062_86d0,
+            crate::ai::methods::low_process_get_number_of_items_activated(
+                e,
+                crate::word_as(candidate)
+            )
+        ))
+        .u32();
         if bounds == 0 {
             without_bounds = index;
         } else {
@@ -1260,7 +1273,15 @@ pub fn resolve_by_position(e: &mut Engine, this: Ptr<PathingLocation>) -> bool {
         let mut index: u32 = 0;
         while index < array_count(e, copy) {
             let candidate = stack_array_pointer(e, copy, index);
-            let bounds = e.call(INFO_BOUNDS, &args![candidate]).u32();
+            let bounds = engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::ai::FAMILY,
+                0x0062_86d0,
+                crate::ai::methods::low_process_get_number_of_items_activated(
+                    e,
+                    crate::word_as(candidate)
+                )
+            ))
+            .u32();
             if bounds != 0 {
                 if e.call(BOUNDS_CONTAIN, &args![bounds, position(this)])
                     .bool()
@@ -1269,7 +1290,16 @@ pub fn resolve_by_position(e: &mut Engine, this: Ptr<PathingLocation>) -> bool {
                     add_pointer(e, copy, candidate);
                     break;
                 }
-                e.call(ARRAY_REMOVE, &args![copy, index, 1u32]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x009a_4320,
+                    crate::ai::methods::bs_simple_array_body_part_move_items(
+                        e,
+                        crate::word_as(copy),
+                        crate::word_as(index),
+                        1u32
+                    )
+                );
                 index = index.wrapping_sub(1);
             } else {
                 let drop = with_mesh_pointer(e, |e, slot| {
@@ -1285,7 +1315,16 @@ pub fn resolve_by_position(e: &mut Engine, this: Ptr<PathingLocation>) -> bool {
                     }
                 });
                 if drop {
-                    e.call(ARRAY_REMOVE, &args![copy, index, 1u32]);
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x009a_4320,
+                        crate::ai::methods::bs_simple_array_body_part_move_items(
+                            e,
+                            crate::word_as(copy),
+                            crate::word_as(index),
+                            1u32
+                        )
+                    );
                     index = index.wrapping_sub(1);
                 }
             }

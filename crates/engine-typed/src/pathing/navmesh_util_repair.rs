@@ -48,8 +48,6 @@ const POINTER_DESTRUCT: u32 = 0x0042_fa40;
 /// Looks a form up by its id (cdecl) and `__RTDynamicCast` (cdecl).
 const LOOKUP_FORM: u32 = 0x0048_39c0;
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
-/// `BSSimpleArray::Remove(index, count)` (`this`, index, count).
-const ARRAY_REMOVE: u32 = 0x006b_f8f0;
 /// `BSSimpleArray` emptiness test (`iSize == 0`).
 const ARRAY_IS_EMPTY: u32 = 0x0076_b610;
 /// Unpacks the six edge bits the triangle flags hold for an edge (`this`, edge, out value,
@@ -254,13 +252,10 @@ pub fn nav_mesh_fix_portals_from_nav_mesh_deletion(e: &mut Engine, deleted_info:
                             }
                         }
                         if entry < adjacent_count {
-                            e.call(ARRAY_REMOVE, &args![adjacent, entry, 1u32]);
+                            typed_call!(crate::ai::FAMILY, 0x006b_f8f0, crate::ai::methods::bs_simple_array_item_change_remove(e, crate::word_as(adjacent), crate::word_as(entry), true); words adjacent, entry, 1u32);
                             adjacent_count -= 1;
                         } else {
-                            e.call(
-                                ARRAY_REMOVE,
-                                &args![preferred, entry.wrapping_sub(adjacent_count), 1u32],
-                            );
+                            typed_call!(crate::ai::FAMILY, 0x006b_f8f0, crate::ai::methods::bs_simple_array_item_change_remove(e, crate::word_as(preferred), crate::word_as(entry.wrapping_sub(adjacent_count)), true); words preferred, entry.wrapping_sub(adjacent_count), 1u32);
                             preferred_count -= 1;
                         }
                         entry -= 1;

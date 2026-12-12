@@ -75,7 +75,6 @@ const ACTOR_GET_VATS_AREA_FREE: u32 = 0x008b_d830;
 const ACTOR_GET_VATS_TARGET_VISIBLE: u32 = 0x008b_dbd0;
 const SETTING_GET_INT_ADDRESS: u32 = 0x0043_d4d0;
 const GET_REQUIRED_EXPERIENCE_POINTS: u32 = 0x0064_8b50;
-const FORM_PART_GET_NAME: u32 = 0x0040_8da0;
 const FORM_QUERY_6155C0: u32 = 0x0061_55c0;
 const FORM_QUERY_616A60: u32 = 0x0061_6a60;
 const FORM_QUERY_616A90: u32 = 0x0061_6a90;
@@ -131,7 +130,14 @@ fn trace_text(e: &mut Engine, result: Ptr) -> u32 {
 fn trace_form_value(e: &mut Engine, form: Ptr, result: Ptr) {
     if trace_enabled(e) {
         let value = e.mem.f64(result.addr());
-        let name = e.call(FORM_PART_GET_NAME, &args![form.addr() + 0x18]).u32();
+        let name = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0040_8da0,
+            crate::cell_refs::methods::mapmarkerdata_get_offset(
+                e,
+                crate::word_as(form.addr() + 0x18)
+            )
+        );
         // "GetReputation: %s >> %0.2f"
         e.call(DEBUG_PRINT, &args![0x0103_643cu32, name, value]);
     }

@@ -21,8 +21,6 @@ const MENU_ACTION: u32 = 0x007f_5280;
 const LIST_CONTAINS: u32 = 0x005f_65d0;
 /// `CombatUtilities::GetDistanceBetweenFacingActors` (`009a64d0`, cdecl: actor, other, 0).
 const DISTANCE_BETWEEN_FACING_ACTORS: u32 = 0x009a_64d0;
-/// `0058cba0` (`RET 4`): whether the object has the flag.
-const HAS_FLAG: u32 = 0x0058_cba0;
 const CONSOLE_PRINT: u32 = 0x0070_3c00;
 
 /// 1.0 or 0.0 from a byte test, as the code builds it (`FLD1`/`FLDZ`, a `float` local, then
@@ -170,13 +168,31 @@ pub fn get_vats_value_condition_function(
                     _ => 0x80,
                 };
                 let data = target_data(e);
-                let set = e.call(HAS_FLAG, &args![data, flag]).bool();
+                let set = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0058_cba0,
+                    crate::forms::methods::hit_me_get_offset(
+                        e,
+                        crate::word_as(data),
+                        crate::word_as(flag)
+                    )
+                );
                 e.mem.set_f64(result, one_or_zero(set));
             }
             15 => {
                 if e.mem.u32(target_data(e) + 0x30) != 0 {
                     let target = e.mem.u32(target_data(e) + 0x30);
-                    if e.call(0x0044_6390, &args![target]).u32() == form {
+                    if engine_core::abi::RetVal::into_ret(typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0044_6390,
+                        crate::cell_refs::methods::modelloader_get_current_weapon(
+                            e,
+                            crate::word_as(target)
+                        )
+                    ))
+                    .u32()
+                        == form
+                    {
                         e.mem.set_f64(result, 1.0);
                     }
                 } else if form == 0 {

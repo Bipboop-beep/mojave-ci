@@ -60,8 +60,6 @@ const REF_GET_LOCK: u32 = 0x0056_9160;
 const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 /// `InventoryChanges::GetObjectCount`, `this` the inventory changes, one item form argument.
 const INVENTORY_GET_OBJECT_COUNT: u32 = 0x004c_8f30;
-/// CRT function the item counts pass through (cdecl, one `int`).
-const ITEM_COUNT_FILTER: u32 = 0x00ec_7d40;
 
 /// Form types the functions test.
 const FORM_TYPE_CLASS: u32 = 7;
@@ -137,8 +135,6 @@ const STRING_COMPARE_NO_CASE: u32 = 0x0040_4dc0;
 const STRING_COMPARE_N_NO_CASE: u32 = 0x00ec_7ec0;
 /// Number of characters of a cell's name to compare.
 const CELL_GET_NAME_LENGTH: u32 = 0x0047_4cb0;
-/// `NPC_` accessors: the race, the class and the sex.
-const NPC_GET_RACE: u32 = 0x004a_c110;
 /// `[this + 0x94]`: the voice type of a voice-source form.
 const FORM_GET_VOICE_TYPE: u32 = 0x0091_85e0;
 
@@ -858,7 +854,15 @@ fn get_los_player_case(e: &mut Engine, player: Ptr, target: Ptr, result: Ptr) {
         )
     {
         visible = true;
-    } else if e.call(0x0044_4ed0, &args![target]).bool() {
+    } else if (typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_4ed0,
+        crate::cell_refs::methods::modelloader_query_reference_process_slot(
+            e,
+            crate::word_as(target)
+        )
+    ) != 0)
+    {
         // A 16-byte bound (centre and radius) built on the stack.
         e.with_stack(0x10, |e, bound| {
             e.call(0x0062_40d0, &args![bound]);
@@ -947,8 +951,20 @@ fn get_los_player_case(e: &mut Engine, player: Ptr, target: Ptr, result: Ptr) {
             0x008c_71b0,
             crate::dispatch::refs::store_word(e, crate::word_as(filter_info), 0u32)
         );
-        e.call(0x004a_39f0, &args![filter_info, 0x25u32]);
-        let high_bits = e.call(0x004a_3a20, &args![filter_bits]).u32();
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_39f0,
+            crate::cell_refs::methods::bgsdecalmanager_set_mask(
+                e,
+                crate::word_as(filter_info),
+                0x25u32
+            )
+        );
+        let high_bits = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3a20,
+            crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(filter_bits))
+        );
         typed_call!(
             super::FAMILY,
             0x0059_ce80,
@@ -1522,8 +1538,16 @@ pub fn script_same_race_condition_function(
     let first = npc_base_form_of(e, reference);
     let second = npc_base_form_of(e, other);
     if !first.is_null() && !second.is_null() {
-        let first_race = e.call(0x004a_c110, &args![first]).u32();
-        let second_race = e.call(0x004a_c110, &args![second]).u32();
+        let first_race = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_c110,
+            crate::cell_refs::methods::tes_race_address_of_offset(e, crate::word_as(first))
+        );
+        let second_race = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_c110,
+            crate::cell_refs::methods::tes_race_address_of_offset(e, crate::word_as(second))
+        );
         if first_race == second_race {
             set_result(e, result, 1.0);
         }
@@ -1716,7 +1740,11 @@ pub fn script_get_item_count_condition_function(
             let count = e
                 .call(INVENTORY_GET_OBJECT_COUNT, &args![inventory, item])
                 .u32();
-            let count = e.call(ITEM_COUNT_FILTER, &args![count]).i32();
+            let count = typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ec_7d40,
+                crate::dispatch::methods::object_get_2(e, crate::word_as(count))
+            );
             set_result(e, result, count as f64);
         } else if !form.is_null()
             && u32::from(typed_call!(
@@ -1743,7 +1771,11 @@ pub fn script_get_item_count_condition_function(
                     let count = e
                         .call(INVENTORY_GET_OBJECT_COUNT, &args![inventory, entry])
                         .u32();
-                    let count = e.call(ITEM_COUNT_FILTER, &args![count]).i32();
+                    let count = typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00ec_7d40,
+                        crate::dispatch::methods::object_get_2(e, crate::word_as(count))
+                    );
                     let total = count as f64 + e.mem.f64(result.addr());
                     set_result(e, result, total);
                 }
@@ -2940,7 +2972,16 @@ pub fn script_get_is_race_condition_function(
     set_result(e, result, 0.0);
     let npc = npc_base_form_of(e, reference);
     let race = form_of_type(e, race, FORM_TYPE_RACE);
-    if !npc.is_null() && !race.is_null() && e.call(NPC_GET_RACE, &args![npc]).ptr::<()>() == race {
+    if !npc.is_null()
+        && !race.is_null()
+        && engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_c110,
+            crate::cell_refs::methods::tes_race_address_of_offset(e, crate::word_as(npc))
+        ))
+        .ptr::<()>()
+            == race
+    {
         set_result(e, result, 1.0);
     }
     if trace_enabled(e) {
@@ -3109,17 +3150,13 @@ const VSLOT_PLAYER_SANDMAN: u32 = 0x36c;
 const VSLOT_PLAYER_CANNIBAL: u32 = 0x364;
 const VSLOT_BASE_FORM_BODY_PART_DATA: u32 = 0x180;
 
-const ACTOR_IS_UNCONSCIOUS: u32 = 0x0043_7bd0;
-const ACTOR_IS_RESTRAINED: u32 = 0x0043_7bf0;
 const ACTOR_GET_DETECTION_LEVEL: u32 = 0x008a_81e0;
 const ACTOR_GET_FACTION_RANK: u32 = 0x008b_8290;
 const ACTOR_GET_PACKAGE_SET_AS_CURRENT: u32 = 0x0088_1510;
-const ACTOR_HAS_BEEN_EATEN: u32 = 0x008a_8170;
 const ACTOR_IS_CONTINUING_PACKAGE_FOR_PC: u32 = 0x008a_69d0;
 const ANIMATION_SPECIAL_IDLE_DONE_PLAYING: u32 = 0x0049_85f0;
 const BODY_PART_DATA_GET_BODY_PART: u32 = 0x005e_5130;
 const CELL_IS_OWNED_BY: u32 = 0x0054_6ca0;
-const COMBAT_CONTROLLER_IS_FLEEING: u32 = 0x0098_1990;
 const COLLISION_GET_FACE_UP: u32 = 0x00c6_b7b0;
 const COLLISION_GET_LEFT_UP: u32 = 0x00c6_b860;
 const EXTRA_DATA_CAST: u32 = 0x0065_3270;
@@ -3131,7 +3168,6 @@ const MAGIC_TARGET_GET_USAGE_MONITOR_MAGNITUDE: u32 = 0x0082_2eb0;
 const NODE_FIND_BY_NAME: u32 = 0x004a_ae30;
 const NODE_GET_WORLD_POSITION: u32 = 0x0045_bb80;
 const OPEN_CLOSE_GET_OPEN_STATE: u32 = 0x0047_b250;
-const RANDOM_GET_INSTANCE: u32 = 0x0047_6c00;
 const RANDOM_UNSIGNED_INT: u32 = 0x00aa_5230;
 const REF_FIND_NODE: u32 = 0x0057_1530;
 const REF_FIND_NODE_BY_NAME: u32 = 0x0049_0310;
@@ -3139,7 +3175,6 @@ const REF_GET_MOBILE_OBJECT_EXTRA: u32 = 0x0057_8970;
 const REF_HAS_ADDON_NODES: u32 = 0x0057_8400;
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const VATS_GET_CURRENT_ACTION: u32 = 0x009c_71c0;
-const WEAPON_GET_ANIM_TYPE_INDEX: u32 = 0x0044_6390;
 
 /// Globals and exe data the condition functions read.
 const ACTOR_MAGIC_TARGET_OFFSET: u32 = 0x94;
@@ -3339,7 +3374,12 @@ pub fn script_get_is_playable_race_condition_function(
         set_result(e, result, 0.0);
         let npc = npc_base_form_of(e, reference);
         if !npc.is_null() {
-            let race = e.call(NPC_GET_RACE, &args![npc]).ptr::<()>();
+            let race = engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_c110,
+                crate::cell_refs::methods::tes_race_address_of_offset(e, crate::word_as(npc))
+            ))
+            .ptr::<()>();
             if !race.is_null() && typed_call!(super::FAMILY, 0x0059_f610, fn_0059f610(e, race)) {
                 set_result(e, result, 1.0);
             }
@@ -3850,7 +3890,14 @@ pub fn script_get_unconscious_condition_function(
     set_result(e, result, 0.0);
     let actor = actor_of(e, reference);
     if !actor.is_null() {
-        if e.call(ACTOR_IS_UNCONSCIOUS, &args![actor]).bool() {
+        if typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_7bd0,
+            crate::cell_refs::methods::extradataobjects_test_reference_kind(
+                e,
+                crate::word_as(actor)
+            )
+        ) {
             set_result(e, result, 1.0);
         }
         if trace_enabled(e) {
@@ -3877,7 +3924,14 @@ pub fn script_get_restrained_condition_function(
     set_result(e, result, 0.0);
     let actor = actor_of(e, reference);
     if !actor.is_null() {
-        if e.call(ACTOR_IS_RESTRAINED, &args![actor]).bool() {
+        if typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_7bf0,
+            crate::cell_refs::methods::extradataobjects_test_reference_kind_2(
+                e,
+                crate::word_as(actor)
+            )
+        ) {
             set_result(e, result, 1.0);
         }
         if trace_enabled(e) {
@@ -3914,7 +3968,12 @@ pub fn script_get_random_percent_condition_function(
 
 // Typed from 005a00a0
 pub fn fn_005a00a0(e: &mut Engine, maximum: u32) -> u32 {
-    let generator = e.call(RANDOM_GET_INSTANCE, &args![]).u32();
+    let generator = typed_call!(
+        crate::forms::FAMILY,
+        0x0047_6c00,
+        crate::forms::methods::bgsdestructibleobjectform_initialize_globals(e)
+    )
+    .addr();
     e.call(RANDOM_UNSIGNED_INT, &args![generator, maximum])
         .u32()
 }
@@ -4308,7 +4367,14 @@ pub fn script_get_weapon_anim_type_condition_function(
         if weapon.is_null() {
             set_result(e, result, 1.0);
         } else {
-            let index = e.call(WEAPON_GET_ANIM_TYPE_INDEX, &args![weapon]).i32();
+            let index = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_6390,
+                crate::cell_refs::methods::modelloader_get_current_weapon(
+                    e,
+                    crate::word_as(weapon)
+                )
+            );
             let kind = e
                 .mem
                 .i32(WEAPON_ANIM_TYPE_TABLE.wrapping_add((index as u32).wrapping_mul(4)));
@@ -4634,7 +4700,11 @@ pub fn fn_005a1210(
         ))
         .u32()
             == PACKAGE_TYPE_COMBAT
-            && e.call(COMBAT_CONTROLLER_IS_FLEEING, &args![package]).bool()
+            && typed_call!(
+                crate::ai::FAMILY,
+                0x0098_1990,
+                crate::ai::methods::combat_controller_is_fleeing(e, crate::word_as(package))
+            )
         {
             procedure = PROCEDURE_FLEEING;
         }
@@ -5648,7 +5718,11 @@ pub fn script_has_been_eaten_condition_function(
 ) -> bool {
     set_result(e, result, 0.0);
     if e.vcall(reference.addr(), VSLOT_IS_ACTOR, &args![]).bool()
-        && e.call(ACTOR_HAS_BEEN_EATEN, &args![reference]).bool()
+        && (typed_call!(
+            crate::dispatch::FAMILY,
+            0x008a_8170,
+            crate::dispatch::methods::query_extra_list(e, crate::word_as(reference))
+        ) != 0)
     {
         set_result(e, result, 1.0);
     }

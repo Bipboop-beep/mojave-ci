@@ -132,7 +132,6 @@ const ARRAY_FREE: u32 = 0x00a4_7600;
 const ARRAY_REMOVE_AT: u32 = 0x00a4_7540;
 const LISTENER_CONSTRUCT: u32 = 0x00a4_14f0;
 const LISTENER_DESTRUCT: u32 = 0x00a4_1450;
-const PALETTE_FILL: u32 = 0x00a6_e960;
 const PALETTE_ITEM_SET: u32 = 0x00a6_e550;
 const PALETTE_MAP_REMOVE_AT: u32 = 0x00aa_0250;
 
@@ -1125,7 +1124,14 @@ pub fn default_av_object_palette_construct(
     e.call(MEMSET, &args![table, 0u32, buckets.wrapping_mul(4)]);
     e.mem.set_u32(a + PALETTE_MAP, FIXED_STRING_MAP_VTABLE);
     e.mem.set_u32(a + PALETTE_SCENE, scene.addr());
-    e.call(PALETTE_FILL, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a6_e960,
+        crate::dispatch::methods::ni_default_av_object_palette_invoke_map_remove_all(
+            e,
+            crate::word_as(this)
+        )
+    );
     this
 }
 

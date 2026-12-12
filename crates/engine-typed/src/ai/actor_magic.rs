@@ -780,7 +780,11 @@ pub fn dispel_permanent_magic(e: &mut Engine, this: Ptr) {
 // Typed from 008c2e30
 /// Bit 4 of the flag byte +0x40 (`0040e210` with 4).
 pub fn flag_byte_40_bit_4(e: &mut Engine, this: Ptr) -> bool {
-    e.call(0x0040_e210, &args![this, 4u32]).bool()
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_e210,
+        crate::magic::methods::spellitem_get_offset(e, crate::word_as(this), 4u32)
+    )
 }
 
 /// Preloads (`0040a420`) or unloads (`0040b800`) the permanent magic's items: the two effect
@@ -1285,7 +1289,7 @@ pub fn caster_start_target(e: &mut Engine, this: Ptr, target: Ptr) {
             ));
             let scaled = x87_store32(x87_mul(value, double_at(e, LIGHT_SCALE)));
             let light = e.mem.u32(light_at);
-            e.call(0x0081_c470, &args![light, 1u32, scaled]);
+            typed_call!(crate::magic::FAMILY, 0x0081_c470, crate::magic::methods::magic_light_fade(e, crate::word_as(light), 1u8, crate::word_as(scaled)); words light, 1u32, scaled);
         }
     }
     if e.mem.u32(light_at) != 0 {
@@ -1870,7 +1874,12 @@ pub fn reset_radiation_resistance_mult(e: &mut Engine, this: Ptr) {
 /// always 0, and never runs.)
 pub fn update_alpha(e: &mut Engine, this: Ptr) {
     let actor = this.addr();
-    if e.call(0x005b_9b00, &[]).bool() && typed_call!(FAMILY, 0x008c_51c0, is_refractive(e, this)) {
+    if typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_9b00,
+        crate::scripts::methods::tesscriptfunctions_test_limit(e)
+    ) && typed_call!(FAMILY, 0x008c_51c0, is_refractive(e, this))
+    {
         let list = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,

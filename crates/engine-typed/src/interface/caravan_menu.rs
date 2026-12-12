@@ -82,7 +82,6 @@ const GET_GOLD_AMOUNT: u32 = 0x004c_b320;
 /// `TESValueForm::GetFormValue` (cdecl, one word).
 const GET_FORM_VALUE: u32 = 0x0048_e8a0;
 /// The smaller of two integers (cdecl).
-const MIN_OF: u32 = 0x004a_8f20;
 /// `NiObject::Clone_ov2` (`this` only).
 const OBJECT_CLONE: u32 = 0x00a5_d680;
 /// A random integer in `[low, high)` (cdecl: low, high): `00944460`.
@@ -90,7 +89,6 @@ const RANDOM_RANGE: u32 = 0x0094_4460;
 /// `NiControllerManager`'s RTTI record (`011f36ac`).
 const CONTROLLER_MANAGER_RTTI: u32 = 0x011f_36ac;
 /// Makes an `NiFixedString` in a stack slot (`this` = slot, text): `00438170`.
-const FIXED_STRING_INIT: u32 = 0x0043_8170;
 /// Releases an `NiFixedString` stack slot (`this` = slot): `004381b0`.
 const FIXED_STRING_RELEASE: u32 = 0x0043_81b0;
 /// The controller manager's sequence by name (`this`, name slot): `0047a520`.
@@ -156,8 +154,6 @@ const REMOVE_BARTER_ITEM: u32 = 0x0046_f640;
 const MODEL_LOADER: u32 = 0x011c_3b3c;
 const MENU_DESTRUCTOR: u32 = 0x00a1_c520;
 const ARRAY_LAST_SLOT: u32 = 0x006f_2270;
-/// `TESDataHandler::ClearBarterContainer` (`this` = data handler).
-const CLEAR_BARTER_CONTAINER: u32 = 0x0046_faf0;
 /// `pCamera` (`011d91a8`): cleared by the destructor.
 const CAMERA_POINTER: u32 = 0x011d_91a8;
 /// The table model's path (`010712d4`).
@@ -1298,13 +1294,17 @@ fn card_b8(e: &mut Engine, array: u32, index: u32) -> u32 {
 
 /// `MIN_OF(MAX_OF(low, value), high)`, as the exe calls them.
 fn clamp_calls(e: &mut Engine, low: i32, value: i32, high: i32) -> i32 {
-    let raised = e.call(MAX_OF, &args![low, value]).i32();
-    e.call(MIN_OF, &args![raised, high]).i32()
+    let raised = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_7b70,
+        crate::forms::methods::object_get_3(e, crate::word_as(low), crate::word_as(value))
+    );
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004a_8f20,
+        crate::forms::methods::object_get_2(e, crate::word_as(raised), crate::word_as(high))
+    )
 }
-
-/// The smaller of two integers (cdecl).
-/// The larger of two integers (cdecl).
-const MAX_OF: u32 = 0x0064_7b70;
 
 // Typed from 0073ced0
 pub fn caravan_menu_prepare_caravan_data(e: &mut Engine, this: Ptr<CaravanMenu>) -> bool {
@@ -1843,7 +1843,14 @@ pub fn caravan_menu_destructor(e: &mut Engine, this: Ptr<CaravanMenu>) {
     );
     let handler = e.global::<u32>(DATA_HANDLER);
     if handler != 0 {
-        e.call(CLEAR_BARTER_CONTAINER, &args![handler]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0046_faf0,
+            crate::forms::methods::tes_data_handler_clear_barter_container(
+                e,
+                crate::word_as(handler)
+            )
+        );
     }
     match e.get(this, CaravanMenu::eActiveMenu) {
         1 => {
@@ -2057,7 +2064,12 @@ fn load_new_money(
     list: u32,
     animations: u32,
 ) {
-    let kind = e.call(MIN_OF, &args![kind, 2i32]).u32();
+    let kind = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004a_8f20,
+        crate::forms::methods::object_get_2(e, crate::word_as(kind), crate::word_as(2i32))
+    ))
+    .u32();
     let source = word_at(e, this.addr(), geometry.wrapping_add(kind.wrapping_mul(4)));
     let clone = e.call(OBJECT_CLONE, &args![source]).u32();
     let choice = e
@@ -2075,7 +2087,16 @@ fn load_new_money(
         if let Some(&name) = names.get(choice as usize) {
             if manager.addr() != 0 {
                 let sequence = e.with_stack(4, |e, fixed| {
-                    let name_slot = e.call(FIXED_STRING_INIT, &args![fixed, name]).u32();
+                    let name_slot = engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0043_8170,
+                        crate::cell_refs::methods::fixed_string_construct(
+                            e,
+                            crate::word_as(fixed),
+                            crate::word_as(name)
+                        )
+                    )
+                    .addr();
                     let sequence = e
                         .call(GET_SEQUENCE, &args![manager.addr(), name_slot])
                         .u32();
@@ -2655,11 +2676,19 @@ pub fn caravan_menu_item_select_callback(e: &mut Engine, amount: i32) {
     );
     let limit = opponent_limit(e);
     let funds = e.mem.i32(me(e).addr() + NPC_TOTAL_FUNDS);
-    let limit = e.call(MIN_OF, &args![limit, funds]).i32();
+    let limit = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004a_8f20,
+        crate::forms::methods::object_get_2(e, crate::word_as(limit), crate::word_as(funds))
+    );
     let menu = me(e);
     if e.get(menu, CaravanMenu::iPlayerAnte) > e.get(menu, CaravanMenu::iNPCAnte) {
         let ante = e.get(menu, CaravanMenu::iPlayerAnte);
-        let raised = e.call(MIN_OF, &args![limit, ante]).i32();
+        let raised = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004a_8f20,
+            crate::forms::methods::object_get_2(e, crate::word_as(limit), crate::word_as(ante))
+        );
         e.set(me(e), CaravanMenu::iNPCAnte, raised);
         let value_trait = e.global::<u32>(UT_VALUE);
         let npc_tile = tile(e, me(e), 4);
@@ -2678,9 +2707,17 @@ pub fn caravan_menu_item_select_callback(e: &mut Engine, amount: i32) {
         );
     }
     let ante = e.get(me(e), CaravanMenu::iPlayerAnte);
-    let smaller = e.call(MIN_OF, &args![ante, limit]).i32();
+    let smaller = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004a_8f20,
+        crate::forms::methods::object_get_2(e, crate::word_as(ante), crate::word_as(limit))
+    );
     let above = smaller.wrapping_sub(e.get(me(e), CaravanMenu::iNPCAnte));
-    let above = e.call(MAX_OF, &args![above, 0i32]).i32();
+    let above = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_7b70,
+        crate::forms::methods::object_get_3(e, crate::word_as(above), crate::word_as(0i32))
+    );
     change = above.wrapping_add(change);
     typed_call!(
         super::FAMILY,
@@ -2984,8 +3021,6 @@ const CANCEL_CONFIRM_CALLBACK: u32 = 0x0074_a270;
 const CLEAR_MENU_BUTTON: u32 = 0x0071_7de0;
 /// The address of a form's texture name (`0050d100`: `this + 0x9c`).
 const TEXTURE_NAME_ADDRESS: u32 = 0x0050_d100;
-/// A texture name's text (`this` = name): `00408da0`.
-const TEXTURE_NAME_TEXT: u32 = 0x0040_8da0;
 /// The format and prefix the texture path is built with (`%s%s`, `Textures\`).
 const PATH_FORMAT: u32 = 0x0101_996c;
 const TEXTURES_PREFIX: u32 = 0x0101_d7fc;
@@ -3200,7 +3235,11 @@ fn load_property_texture(e: &mut Engine, property: u32, name: u32, path: u32, te
 /// +0xa8; then `00408da0`).
 fn card_texture_text(e: &mut Engine, field: u32, card: u32) -> u32 {
     let texture_name = e.call(field, &args![card]).u32();
-    e.call(TEXTURE_NAME_TEXT, &args![texture_name]).u32()
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0040_8da0,
+        crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(texture_name))
+    )
 }
 
 /// The texture part shared by `0074df90`, `0074e220` and `SelectTrackCard`: when `node`
@@ -3680,8 +3719,6 @@ pub fn caravan_menu_constructor(e: &mut Engine, this: Ptr<CaravanMenu>) -> Ptr<C
 
 /// `double` 1.5 (`01016ff0`): the bill odds of the betting piles.
 const BILL_ODDS: u32 = 0x0101_6ff0;
-/// Removes elements from a `BSSimpleArray` (`this`, index, count): `009a4320`.
-const ARRAY_REMOVE: u32 = 0x009a_4320;
 /// The placement names of the bills and coins in their grids.
 const BILL_PLACEMENT_FORMAT: u32 = 0x0107_1998;
 const COIN_PLACEMENT_FORMAT: u32 = 0x0107_1980;
@@ -3767,7 +3804,16 @@ fn place_money(
         let count = array_size(e, menu + free);
         let pick = e.call(RANDOM_RANGE, &args![0u32, count]).u32();
         let number = array_element(e, menu + free, pick);
-        e.call(ARRAY_REMOVE, &args![menu + free, pick, 1u32]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009a_4320,
+            crate::ai::methods::bs_simple_array_body_part_move_items(
+                e,
+                crate::word_as(menu + free),
+                crate::word_as(pick),
+                1u32
+            )
+        );
         let (format, shown) = name(number);
         let node = e.with_stack(0x104, |e, buffer| {
             e.call(PRINT_BOUNDED, &args![buffer, 0x104u32, format, shown]);
@@ -3929,7 +3975,12 @@ pub fn caravan_menu_update_betting_ui(
             }
         },
     );
-    if e.call(MAX_OF, &args![coins, bills]).i32() > 0 {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_7b70,
+        crate::forms::methods::object_get_3(e, crate::word_as(coins), crate::word_as(bills))
+    ) > 0
+    {
         e.set(this, CaravanMenu::eGameState, CA_ANTE_MONEYIN_ANIM);
     }
     e.with_stack(0xc, |e, block| {
@@ -4402,7 +4453,6 @@ const AVAILABLE_SHADOW_FORMAT: u32 = 0x0107_19dc;
 const DECK_SHADOW_WIDE_FORMAT: u32 = 0x0107_19c8;
 const AVAILABLE_SHADOW_WIDE_FORMAT: u32 = 0x0107_19b0;
 
-const RENDER_CLEAR: u32 = 0x0071_48c0;
 const CULLING_SCENE: u32 = 0x008d_80e0;
 const SCENE_BEGIN: u32 = 0x00c4_f270;
 const SCENE_RESET: u32 = 0x00c4_f2d0;
@@ -4492,7 +4542,16 @@ const MAKE_CAMERA: u32 = 0x007c_2180;
 /// released with `004381b0`).
 fn sequence_by_name(e: &mut Engine, manager: u32, name: u32) -> u32 {
     e.with_stack(4, |e, fixed| {
-        let slot = e.call(FIXED_STRING_INIT, &args![fixed, name]).u32();
+        let slot = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_8170,
+            crate::cell_refs::methods::fixed_string_construct(
+                e,
+                crate::word_as(fixed),
+                crate::word_as(name)
+            )
+        )
+        .addr();
         let sequence = e.call(GET_SEQUENCE, &args![manager, slot]).u32();
         e.call(FIXED_STRING_RELEASE, &args![fixed]);
         sequence
@@ -4870,7 +4929,16 @@ pub fn caravan_menu_prepare_deck_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
     });
     let player_ante = e.get(this, CaravanMenu::iPlayerAnte);
     let npc_ante = e.get(this, CaravanMenu::iNPCAnte);
-    let ante = e.call(MIN_OF, &args![player_ante, npc_ante]).u32();
+    let ante = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004a_8f20,
+        crate::forms::methods::object_get_2(
+            e,
+            crate::word_as(player_ante),
+            crate::word_as(npc_ante)
+        )
+    ))
+    .u32();
     e.mem.set_u32(menu + ANTE, ante);
     for (model, manager_offset, first_sequence, names) in [
         (
@@ -5309,7 +5377,16 @@ fn caravan_menu_render_scene_in(e: &mut Engine) {
         0x0043_c4b0,
         crate::cell_refs::fields::model_loader_renderer(e)
     );
-    e.call(RENDER_CLEAR, &args![owner, 0u32, 4u32]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_48c0,
+        crate::interface::methods::interfacemanager_invoke_object_is_kind(
+            e,
+            crate::word_as(owner),
+            0u32,
+            4u32
+        )
+    );
     let holder = typed_call!(
         game_update::FAMILY,
         0x0045_c670,

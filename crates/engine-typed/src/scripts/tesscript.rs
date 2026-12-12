@@ -1679,7 +1679,6 @@ pub fn fn_005aae20(e: &mut Engine) {
 
 // ---- Compile data, Init and InitItem ----------------------------------------------------------
 
-const STRING_LENGTH: u32 = 0x0040_48e0;
 const STRING_COMPARE: u32 = 0x0040_4dc0;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 /// `00474cb0(script)`, a test on a script that `fn_005ab040` combines with the name length.
@@ -1828,7 +1827,12 @@ pub fn fn_005aaee0(e: &mut Engine, count: u32, size: u32) -> u32 {
 pub fn script_init(e: &mut Engine, this: Ptr<Script>, buffer: Ptr<ScriptCompileData>) {
     e.vcall(this.addr(), SLOT_INIT_ITEM, &args![]);
     let name = buffer.byte_add(ScriptCompileData::cScriptName.off);
-    if e.call(STRING_LENGTH, &args![name]).u32() == 0 {
+    if typed_call!(
+        crate::magic::FAMILY,
+        0x0040_48e0,
+        crate::magic::methods::effectitem_query_offset(e, crate::word_as(name))
+    ) == 0
+    {
         e.vcall(this.addr(), SLOT_SET_DELETED, &args![1u32]);
         return;
     }
@@ -1910,7 +1914,11 @@ pub fn script_init(e: &mut Engine, this: Ptr<Script>, buffer: Ptr<ScriptCompileD
 pub fn fn_005ab040(e: &mut Engine, this: Ptr<Script>, buffer: Ptr<ScriptCompileData>) -> bool {
     let name = buffer.byte_add(ScriptCompileData::cScriptName.off);
     if e.call(SCRIPT_IS_NAMED_CHECK, &args![this]).u32() != 0
-        && e.call(STRING_LENGTH, &args![name]).u32() != 0
+        && typed_call!(
+            crate::magic::FAMILY,
+            0x0040_48e0,
+            crate::magic::methods::effectitem_query_offset(e, crate::word_as(name))
+        ) != 0
     {
         let text = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, name));
         let type_name = script_type_name(e, this);

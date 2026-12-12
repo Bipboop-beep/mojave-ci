@@ -418,7 +418,12 @@ pub fn tes_tes(
 
     e.call(0x0045_0430, &engine_core::args![1u32]);
     e.call(0x0062_4bf0, &args![]);
-    let update_type = fn_004503f0(e, Ptr::new(SETTING_HAVOK_UPDATE_TYPE));
+    let update_type = e
+        .call(
+            0x0045_03f0,
+            &engine_core::args![Ptr::<()>::new(SETTING_HAVOK_UPDATE_TYPE)],
+        )
+        .u32();
     e.call(0x0045_0450, &engine_core::args![update_type]);
     fn_00450470(e, 0, 0x0057_64f0);
     let add_biped = setting_byte(e, SETTING_ADD_BIPED_WHEN_KEYFRAMED);
@@ -435,7 +440,12 @@ pub fn tes_tes(
     e.call(0x0045_04d0, &engine_core::args![value]);
     let value = setting_uint(e, SETTING_ENTITY_BATCH_REMOVE_RATE);
     e.call(0x0045_04e0, &engine_core::args![value]);
-    let value = fn_00450410(e, Ptr::new(SETTING_MOVE_LIMIT_MASS));
+    let value = e
+        .call(
+            0x0045_0410,
+            &engine_core::args![Ptr::<()>::new(SETTING_MOVE_LIMIT_MASS)],
+        )
+        .f32();
     e.call(0x0045_0670, &engine_core::args![value]);
     // Both reads are separate calls; the product is stored as a `float`.
     let first = e
@@ -539,7 +549,12 @@ pub fn tes_tes(
     e.call(0x0084_fc70, &args![]);
 
     // Make sure the exterior cell buffer can hold the loaded grid.
-    let exterior = fn_004503f0(e, Ptr::new(SETTING_EXTERIOR_CELL_BUFFER));
+    let exterior = e
+        .call(
+            0x0045_03f0,
+            &engine_core::args![Ptr::<()>::new(SETTING_EXTERIOR_CELL_BUFFER)],
+        )
+        .u32();
     let needed = exterior_cell_buffer_needed(e);
     if exterior < needed {
         let needed = exterior_cell_buffer_needed(e);
@@ -548,7 +563,12 @@ pub fn tes_tes(
             &args![SETTING_EXTERIOR_CELL_BUFFER, needed],
         );
     }
-    let interior = fn_004503f0(e, Ptr::new(SETTING_INTERIOR_CELL_BUFFER));
+    let interior = e
+        .call(
+            0x0045_03f0,
+            &engine_core::args![Ptr::<()>::new(SETTING_INTERIOR_CELL_BUFFER)],
+        )
+        .u32();
     if interior < 1 {
         e.call(SETTING_SET_UINT, &args![SETTING_INTERIOR_CELL_BUFFER, 1u32]);
     }
@@ -561,13 +581,25 @@ pub fn tes_tes(
     e.set(this, TES::pExteriorBuffer, Ptr::new(exterior_buffer));
 
     let mut index = 0u32;
-    while index < fn_004503f0(e, Ptr::new(SETTING_INTERIOR_CELL_BUFFER)) {
+    while index
+        < e.call(
+            0x0045_03f0,
+            &engine_core::args![Ptr::<()>::new(SETTING_INTERIOR_CELL_BUFFER)],
+        )
+        .u32()
+    {
         let buffer = e.get(this, TES::pInteriorBuffer).addr();
         e.mem.set_u32(buffer.wrapping_add(index.wrapping_mul(4)), 0);
         index = index.wrapping_add(1);
     }
     let mut index = 0u32;
-    while index < fn_004503f0(e, Ptr::new(SETTING_EXTERIOR_CELL_BUFFER)) {
+    while index
+        < e.call(
+            0x0045_03f0,
+            &engine_core::args![Ptr::<()>::new(SETTING_EXTERIOR_CELL_BUFFER)],
+        )
+        .u32()
+    {
         let buffer = e.get(this, TES::pExteriorBuffer).addr();
         e.mem.set_u32(buffer.wrapping_add(index.wrapping_mul(4)), 0);
         index = index.wrapping_add(1);
@@ -601,14 +633,14 @@ pub fn tes_tes(
     let light = if sky.is_null() {
         Ptr::NULL
     } else {
-        fn_004505a0(e, sky)
+        e.call(0x0045_05a0, &engine_core::args![sky]).ptr()
     };
     e.set(this, TES::pObjLight, light);
     let sky = e.get(this, TES::pSky);
     let fog = if sky.is_null() {
         Ptr::NULL
     } else {
-        fn_00450570(e, sky)
+        e.call(0x0045_0570, &engine_core::args![sky]).ptr()
     };
     e.set(this, TES::pObjFog, fog);
     e.set(this, TES::bUpdateGridString, false);
@@ -1162,9 +1194,9 @@ pub fn tes_cull_grid_cells(e: &mut Engine, this: Ptr<TES>, detach: u8, _unused: 
     if data_handler == 0 {
         return;
     }
-    let world = fn_00451010(e);
+    let world = e.call(0x0045_1010, &[]).u32();
     if world != 0 {
-        let world = fn_00451010(e);
+        let world = e.call(0x0045_1010, &[]).u32();
         if detach != 0 {
             e.call(0x00c6_6310, &args![world]);
         } else {
@@ -1182,7 +1214,10 @@ pub fn tes_cull_grid_cells(e: &mut Engine, this: Ptr<TES>, detach: u8, _unused: 
                 if cell != 0 && e.call(0x0045_0ff0, &args![cell]).bool() {
                     e.call(0x0055_2bd0, &args![cell, 0u32]);
                 }
-            } else if cell != 0 && fn_00450fb0(e, Ptr::new(cell)) {
+            } else if cell != 0
+                && e.call(0x0045_0fb0, &engine_core::args![Ptr::<()>::new(cell)])
+                    .bool()
+            {
                 let root = e.get(this, TES::pObjRoot);
                 let grid_cells = e.get(this, TES::pGridCellA);
                 e.call(
@@ -1195,9 +1230,9 @@ pub fn tes_cull_grid_cells(e: &mut Engine, this: Ptr<TES>, detach: u8, _unused: 
         }
         x += 1;
     }
-    let world = fn_00451010(e);
+    let world = e.call(0x0045_1010, &[]).u32();
     if world != 0 {
-        let world = fn_00451010(e);
+        let world = e.call(0x0045_1010, &[]).u32();
         if detach != 0 {
             e.call(0x00c6_8f00, &args![world, 0u32]);
         } else {
@@ -1767,7 +1802,10 @@ pub fn tes_load_grid_cell(
         let water_height = e.call(0x0054_71e0, &args![cell]).f64();
         let lowest = e.mem.f32(heights.addr()) as f64;
         // `FCOMPP`: ordered and lowest land height below the water height.
-        fn_00451250(e, Ptr::new(cell), (lowest < water_height) as u8);
+        e.call(
+            0x0045_1250,
+            &engine_core::args![Ptr::<()>::new(cell), (lowest < water_height) as u8],
+        );
     });
     drop(land_timed);
     let water_timed = Timed::main(Hitch::GridWaterNs);
@@ -1918,14 +1956,14 @@ pub fn fn_00451ef0(e: &mut Engine, this: Ptr<TES>, refr: Ptr, cell: Ptr, source:
         e.vcall(r, 0x304, &args![]);
         return;
     }
-    fn_00451da0(e, this, refr);
+    e.call(0x0045_1da0, &engine_core::args![this, refr]);
     let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, r));
     let kind = e.call(FORM_GET_TYPE, &args![form]).u8();
-    if !fn_00451e40(e, this, refr) {
+    if !e.call(0x0045_1e40, &engine_core::args![this, refr]).bool() {
         return;
     }
     if flag == 0 {
-        fn_00451ea0(e, this, refr);
+        e.call(0x0045_1ea0, &engine_core::args![this, refr]);
     }
     let node;
     if !source.is_null() && e.call(0x005d_8710, &args![source]).u32() != 0 {
@@ -1955,7 +1993,7 @@ pub fn fn_00451ef0(e: &mut Engine, this: Ptr<TES>, refr: Ptr, cell: Ptr, source:
                 e.call(0x00b5_cbd0, &args![shadow_scene_node, node]);
             }
             if e.call(0x0056_4e60, &args![r]).bool() {
-                fn_00452390(e, cell);
+                e.call(0x0045_2390, &engine_core::args![cell]);
             }
             let mut attach = true;
             let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, r));
@@ -2648,14 +2686,14 @@ pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, fl
             e.call(SET_WORLD_SPACE, &args![this, world_space]);
         }
         let far = grid_moved_far(e, moved_x, moved_y);
-        if fn_00451010(e) != 0 {
+        if e.call(0x0045_1010, &[]).u32() != 0 {
             if far || flag == 0 {
-                let world = fn_00451010(e);
+                let world = e.call(0x0045_1010, &[]).u32();
                 e.call(HAVOK_WORLD_DROP_COUNT_18, &args![world, 0u32]);
-                let world = fn_00451010(e);
+                let world = e.call(0x0045_1010, &[]).u32();
                 e.call(HAVOK_WORLD_DROP_COUNT_1C, &args![world, 0u32]);
             }
-            let world = fn_00451010(e);
+            let world = e.call(0x0045_1010, &[]).u32();
             e.call(HAVOK_WORLD_ADD_COUNT_1C, &args![world]);
         }
         let grid_cells = e.get(this, TES::pGridCellA);
@@ -2664,17 +2702,17 @@ pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, fl
             e.vcall(grid_cells.addr(), 0x10, &args![new_x, new_y]);
         }
         let havok = Timed::main(Hitch::GridHavokNs);
-        if fn_00451010(e) != 0 {
+        if e.call(0x0045_1010, &[]).u32() != 0 {
             let loader = exterior_cell_loader(e);
             if loading_menu == 0 && (!far || e.call(0x0052_85a0, &args![loader]).u32() == 0) {
-                let world = fn_00451010(e);
+                let world = e.call(0x0045_1010, &[]).u32();
                 e.call(HAVOK_WORLD_GET_0X50, &args![world]);
             }
             if far {
-                let world = fn_00451010(e);
+                let world = e.call(0x0045_1010, &[]).u32();
                 e.call(HAVOK_WORLD_DROP_COUNT_1C, &args![world, 0u32]);
             } else {
-                let world = fn_00451010(e);
+                let world = e.call(0x0045_1010, &[]).u32();
                 e.call(HAVOK_WORLD_DROP_COUNT_1C, &args![world, flag]);
             }
         }
@@ -2691,8 +2729,8 @@ pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, fl
         if grid_moved_far(e, moved_x, moved_y) {
             e.call(0x0045_7be0, &args![this, 0u32]);
         }
-        if fn_00451010(e) != 0 {
-            let world = fn_00451010(e);
+        if e.call(0x0045_1010, &[]).u32() != 0 {
+            let world = e.call(0x0045_1010, &[]).u32();
             e.call(HAVOK_WORLD_ADD_COUNT_18, &args![world]);
         }
         {
@@ -2701,12 +2739,12 @@ pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, fl
         }
         e.call(0x0045_2e50, &args![this]);
         let _havok = Timed::main(Hitch::GridHavokNs);
-        if fn_00451010(e) != 0 {
+        if e.call(0x0045_1010, &[]).u32() != 0 {
             if far {
-                let world = fn_00451010(e);
+                let world = e.call(0x0045_1010, &[]).u32();
                 e.call(HAVOK_WORLD_DROP_COUNT_18, &args![world, 0u32]);
             } else {
-                let world = fn_00451010(e);
+                let world = e.call(0x0045_1010, &[]).u32();
                 e.call(HAVOK_WORLD_DROP_COUNT_18, &args![world, flag]);
             }
         }
@@ -2882,7 +2920,7 @@ fn grid_steps_bring_up(e: &mut Engine, limit: usize) {
     if grid_steps_pending(e) == 0 {
         return;
     }
-    let world = fn_00451010(e);
+    let world = e.call(0x0045_1010, &[]).u32();
     if world != 0 {
         e.call(HAVOK_WORLD_ADD_COUNT_18, &args![world]);
     }
@@ -2896,7 +2934,7 @@ fn grid_steps_bring_up(e: &mut Engine, limit: usize) {
         }
         done += 1;
     }
-    let world = fn_00451010(e);
+    let world = e.call(0x0045_1010, &[]).u32();
     if world != 0 {
         e.call(HAVOK_WORLD_DROP_COUNT_18, &args![world, 1u32]);
     }
@@ -3007,8 +3045,8 @@ pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
         let script_context: u32 = e.global(SCRIPT_CONTEXT);
         fn_004534f0(e, save_load, 1);
         e.call(0x0045_3500, &args![script_context, 1u32]);
-        if fn_00451010(e) != 0 {
-            let world = fn_00451010(e);
+        if e.call(0x0045_1010, &[]).u32() != 0 {
+            let world = e.call(0x0045_1010, &[]).u32();
             e.call(HAVOK_WORLD_ADD_COUNT_18, &args![world]);
         }
         // The hitch log's timers (main only; no effect on the game).
@@ -3071,8 +3109,8 @@ pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
         }
         drop(cells_timed);
         let havok_timed = Timed::main(Hitch::GridLoadHavokNs);
-        if fn_00451010(e) != 0 {
-            let world = fn_00451010(e);
+        if e.call(0x0045_1010, &[]).u32() != 0 {
+            let world = e.call(0x0045_1010, &[]).u32();
             e.call(HAVOK_WORLD_DROP_COUNT_18, &args![world, 0u32]);
         }
         drop(havok_timed);
@@ -3094,8 +3132,8 @@ pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
             e.call(0x0084_92b0, &args![script_context, 0u32]);
         }
         drop(pass_timed);
-        if fn_00451010(e) != 0 {
-            let world = fn_00451010(e);
+        if e.call(0x0045_1010, &[]).u32() != 0 {
+            let world = e.call(0x0045_1010, &[]).u32();
             e.call(HAVOK_WORLD_ADD_COUNT_18, &args![world]);
         }
         // The "cell borders in steps" row, in play (no loading menu): the state 5 cells of the grid's outer ring (two
@@ -3155,8 +3193,8 @@ pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
             x += 1;
         }
         let havok_timed = Timed::main(Hitch::GridLoadHavokNs);
-        if fn_00451010(e) != 0 {
-            let world = fn_00451010(e);
+        if e.call(0x0045_1010, &[]).u32() != 0 {
+            let world = e.call(0x0045_1010, &[]).u32();
             e.call(HAVOK_WORLD_DROP_COUNT_18, &args![world, 0u32]);
         }
         drop(havok_timed);
@@ -3503,9 +3541,9 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
         let main: u32 = e.global(MAIN_OBJECT);
         e.call(0x0087_1dc0, &args![main]);
     }
-    let world = fn_00451010(e);
+    let world = e.call(0x0045_1010, &[]).u32();
     e.call(0x0045_4380, &args![world, 0u32]);
-    let world = fn_00451010(e);
+    let world = e.call(0x0045_1010, &[]).u32();
     e.call(HAVOK_WORLD_SET_VISUAL_DEBUGGER, &args![world, 0u32]);
     let mut current = e.call(GET_INTERIOR_CELL, &args![this]).u32();
     if current == cell.addr() {
@@ -3589,7 +3627,11 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
         let save_load: u32 = e.global(SAVE_LOAD_GAME);
         // The save/load answer is stored in a local the code never reads.
         e.call(0x0047_c850, &args![save_load]);
-        if e.call(0x0045_4400, &args![current]).u32() != 0 && !fn_00450fb0(e, Ptr::new(current)) {
+        if e.call(0x0045_4400, &args![current]).u32() != 0
+            && !e
+                .call(0x0045_0fb0, &engine_core::args![Ptr::<()>::new(current)])
+                .bool()
+        {
             e.call(0x0045_7d70, &args![this, 1u32, current, 0u32]);
         }
         let object_root = e.get(this, TES::pObjRoot);
@@ -3701,7 +3743,7 @@ pub fn fn_004543c0(e: &mut Engine, cell: Ptr) -> u32 {
     if e.call(0x0042_5fd0, &args![cell]).bool() {
         e.call(0x0041_b9a0, &args![cell.addr() + 0x28]).u32()
     } else {
-        fn_00451010(e)
+        e.call(0x0045_1010, &[]).u32()
     }
 }
 
@@ -3752,7 +3794,7 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
         e.call(0x0058_eeb0, &args![value]);
     }
     e.call(0x00b5_8070, &args![0u32]);
-    let world = fn_00451010(e);
+    let world = e.call(0x0045_1010, &[]).u32();
     e.call(0x0045_4380, &args![world, 1u32]);
     let interior = e.call(GET_INTERIOR_CELL, &args![this]).u32();
     if interior != 0 {
@@ -3823,9 +3865,9 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
         }
         e.call(0x006f_d1f0, &args![1u32]);
     }
-    fn_00451010(e);
+    e.call(0x0045_1010, &[]);
     let debugger = e.call(0x0045_4ae0, &args![]).u8();
-    let world = fn_00451010(e);
+    let world = e.call(0x0045_1010, &[]).u32();
     e.call(
         HAVOK_WORLD_SET_VISUAL_DEBUGGER,
         &args![world, debugger as u32],
@@ -3850,8 +3892,8 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
     {
         e.call(0x0045_7d70, &args![this, 1u32, centre_cell, 0u32]);
     }
-    if fn_00451010(e) != 0 {
-        let world = fn_00451010(e);
+    if e.call(0x0045_1010, &[]).u32() != 0 {
+        let world = e.call(0x0045_1010, &[]).u32();
         e.call(HAVOK_WORLD_ADD_COUNT_18, &args![world]);
     }
     if !script_running {
@@ -3862,8 +3904,8 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
     e.call(0x004b_a7d0, &args![value]);
     e.call(0x0045_c840, &args![this]);
     e.call(0x0045_c780, &args![this]);
-    if fn_00451010(e) != 0 {
-        let world = fn_00451010(e);
+    if e.call(0x0045_1010, &[]).u32() != 0 {
+        let world = e.call(0x0045_1010, &[]).u32();
         e.call(HAVOK_WORLD_DROP_COUNT_18, &args![world, 0u32]);
     }
     e.call(0x0045_cda0, &args![this]);

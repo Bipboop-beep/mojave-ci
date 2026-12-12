@@ -311,7 +311,7 @@ pub fn fn_00cb11b0(e: &mut Engine, text: Ptr, limit: i32, allocator: u32) -> Ptr
     let block = e
         .call(EASY_ALLOC, &args![allocator, length.wrapping_add(1)])
         .ptr::<()>();
-    hk_string_str_ncpy(e, block, text, length as u32);
+    e.call(0x00cb_10b0, &engine_core::args![block, text, length as u32]);
     e.mem.set_u8(block.addr().wrapping_add(length as u32), 0);
     block
 }

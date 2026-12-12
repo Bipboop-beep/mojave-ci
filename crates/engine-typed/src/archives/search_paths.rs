@@ -9,8 +9,6 @@ use crate::crt;
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// The C runtime's byte swap of a 16-bit value (`00ec3bda`), cdecl, one word.
-const BYTESWAP_USHORT: u32 = 0x00ec_3bda;
 /// `00a62150` (cdecl: words, count), the byte swap of `count` words in place.
 const SWAP_WORDS: u32 = 0x00a6_2150;
 /// The memory manager (`011f6238`), its `Allocate` (`00aa3e40`) and `Deallocate` (`00aa4060`),
@@ -26,15 +24,11 @@ const GLOBAL_LIST: u32 = 0x011f_81dc;
 const GLOBAL_FLAG: u32 = 0x011f_81e0;
 const LIST_STORAGE: u32 = 4;
 const LIST_COUNT: u32 = 8;
-/// The list's base array constructor (`00afe9f0`), its removal (`00afea20`), its destructor
-/// (`005eee10`) and its add (`007cb2e0`).
-const ARRAY_REMOVE: u32 = 0x00af_ea20;
 const ARRAY_DESTRUCT: u32 = 0x005e_ee10;
 const ARRAY_ADD: u32 = 0x007c_b2e0;
 /// The two file-callback setters (`00aa1b90`, `00aa1a70`) and the callbacks they get
 /// (`00afdf00`, `00afde50`).
 const SET_CALLBACK_1B90: u32 = 0x00aa_1b90;
-const SET_CALLBACK_1A70: u32 = 0x00aa_1a70;
 const CALLBACK_DF00: u32 = 0x00af_df00;
 const EXISTS_CALLBACK: u32 = 0x00af_de50;
 /// The 0x30-byte finder on the stack: its constructor (`00aa14d0`), its vtable slot +4 asked,
@@ -141,7 +135,12 @@ pub fn archive_swap_record(e: &mut Engine, this: u32) {
         swap_word(e, this.wrapping_add(offset));
     }
     let short = u32::from(e.mem.u16(this.wrapping_add(0x20)));
-    let swapped = e.call(BYTESWAP_USHORT, &args![short]).u16();
+    let swapped = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_3bda,
+        crate::dispatch::methods::get_shift_2(e, crate::word_as(short))
+    ))
+    .u16();
     e.mem.set_u16(this.wrapping_add(0x20), swapped);
 }
 
@@ -178,7 +177,11 @@ pub fn search_list_construct(
         e.mem.set_u32(GLOBAL_LIST, this.addr());
     }
     e.call(SET_CALLBACK_1B90, &args![CALLBACK_DF00]);
-    e.call(SET_CALLBACK_1A70, &args![EXISTS_CALLBACK]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1a70,
+        crate::dispatch::methods::initialize_callback_slot(e, crate::word_as(EXISTS_CALLBACK))
+    );
     e.mem.set_u8(GLOBAL_FLAG, flag);
     this
 }
@@ -194,7 +197,16 @@ pub fn search_list_destruct(e: &mut Engine, this: Ptr) {
         let storage = e.mem.u32(this.wrapping_add(LIST_STORAGE));
         let path = e.mem.u32(storage.wrapping_add(index.wrapping_mul(4)));
         e.call(DEALLOCATE, &args![MEMORY_MANAGER, path]);
-        e.call(ARRAY_REMOVE, &args![this, index, 1u32]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00af_ea20,
+            crate::dispatch::methods::bs_simple_array_update_move_words(
+                e,
+                crate::word_as(this),
+                crate::word_as(index),
+                1u32
+            )
+        );
     }
     if e.mem.u32(GLOBAL_LIST) == this {
         e.mem.set_u32(GLOBAL_LIST, 0);

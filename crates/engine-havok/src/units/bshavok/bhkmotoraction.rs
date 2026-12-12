@@ -159,7 +159,7 @@ pub fn fn_00cc33a0(e: &mut Engine) -> u32 {
     if object == 0 {
         return 0;
     }
-    construct(e, object);
+    e.call(0x00e3_6b20, &engine_core::args![object]);
     object
 }
 
@@ -215,7 +215,7 @@ pub fn bhk_motor_action_create_clone(e: &mut Engine, this: Ptr, process_info: u3
     e.call(CLONE_CRIT_LOCK, &args![]);
     let block = e.call(ALLOCATE, &args![0x10u32]).u32();
     let clone = if block != 0 {
-        construct(e, block);
+        e.call(0x00e3_6b20, &engine_core::args![block]);
         block
     } else {
         0

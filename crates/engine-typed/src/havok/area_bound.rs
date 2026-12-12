@@ -21,19 +21,15 @@ const SIMD_REAL_CONSTRUCT: u32 = 0x005d_bf20;
 /// `hkVector4::set`, `setAll` and its copy; `hkAabb`'s constructor.
 const VECTOR_SET: u32 = 0x004b_4d50;
 const VECTOR_COPY: u32 = 0x004a_3f10;
-const AABB_CONSTRUCT: u32 = 0x0043_7c10;
 const SIMPLE_ARRAY_ADD: u32 = 0x007c_b2e0;
 /// `bhkAabbPhantom`: its construction info's constructor and destructor, its size and constructor.
 const INFO_CONSTRUCT: u32 = 0x0056_e4e0;
 const INFO_DESTRUCT: u32 = 0x0056_d730;
 const PHANTOM_SIZE: u32 = 0x18;
 const PHANTOM_CONSTRUCT: u32 = 0x0056_e550;
-/// The collision filter's next system group, and a filter word's constructor (layer, group, flags).
-const NEXT_SYSTEM_GROUP: u32 = 0x005d_be10;
 /// `bhkWorld`'s `hkpWorld`, an island's bodies and a world's broad phase.
 const WORLD_HAVOK: u32 = 0x0054_1c80;
 const ISLAND_BODIES: u32 = 0x0062_4700;
-const WORLD_BROAD_PHASE: u32 = 0x0062_86d0;
 const TRANSFORM_CONSTRUCT: u32 = 0x0056_ded0;
 const ARRAY_IS_EMPTY: u32 = 0x0062_e120;
 /// A collidable's rigid body, its phantom (both `cdecl`, null when it is the other), and a body's
@@ -215,7 +211,11 @@ pub fn update(e: &mut Engine, this: Ptr<LoadedAreaBound>, cell: u32, grid: Ptr<G
         let frame = frame.addr();
         if cell != e.get(this, LoadedAreaBound::pCurrentCell) && cell != 0 {
             let bounds = Ptr::new(frame + local::BOUNDS);
-            e.call(AABB_CONSTRUCT, &args![bounds]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_7c10,
+                crate::cell_refs::methods::extradataobjects_construct_2(e, crate::word_as(bounds))
+            );
             if !typed_call!(
                 FAMILY,
                 0x0062_81d0,
@@ -750,7 +750,11 @@ pub fn build_walls(e: &mut Engine, this: Ptr<LoadedAreaBound>, cell: u32, bounds
             let pointer = wall_pointer(this, wall);
             assign(e, pointer, 0);
             e.call(INFO_CONSTRUCT, &args![info]);
-            e.call(AABB_CONSTRUCT, &args![aabb]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_7c10,
+                crate::cell_refs::methods::extradataobjects_construct_2(e, crate::word_as(aabb))
+            );
             let height = if is_interior(e, cell) {
                 0
             } else {
@@ -772,7 +776,11 @@ pub fn build_walls(e: &mut Engine, this: Ptr<LoadedAreaBound>, cell: u32, bounds
                 0x0062_81a0,
                 copy_box(e, Ptr::new(info + 0x20), Ptr::new(aabb))
             );
-            let group = e.call(NEXT_SYSTEM_GROUP, &args![]).u32();
+            let group = typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_be10,
+                crate::scripts::methods::tesscriptfunctions_initialize_globals_counter(e)
+            );
             let word = typed_call!(
                 crate::havok::FAMILY,
                 0x0062_2290,
@@ -867,7 +875,14 @@ pub fn loaded_bounds(
             transform: frame.addr() + 0x40,
         };
         let (minimum, maximum) = (boxes.minimum, boxes.maximum);
-        e.call(AABB_CONSTRUCT, &args![boxes.object]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_7c10,
+            crate::cell_refs::methods::extradataobjects_construct_2(
+                e,
+                crate::word_as(boxes.object)
+            )
+        );
         let start = x87_quiet_bits(e.mem.u32(MAXIMUM_START));
         typed_call!(
             crate::cell_refs::FAMILY,
@@ -1002,7 +1017,12 @@ fn mopp_boxes(e: &mut Engine, world: u32, cell: u32, boxes: Boxes) {
 
 /// The box the world's broad phase has for a collidable.
 fn collidable_box(e: &mut Engine, world: u32, collidable: Ptr, boxes: Boxes) {
-    let broad_phase = e.call(WORLD_BROAD_PHASE, &args![world]).u32();
+    let broad_phase = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::ai::FAMILY,
+        0x0062_86d0,
+        crate::ai::methods::low_process_get_number_of_items_activated(e, crate::word_as(world))
+    ))
+    .u32();
     let handle = typed_call!(
         scene::FAMILY,
         0x007d_6bb0,

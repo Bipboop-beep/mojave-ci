@@ -2843,7 +2843,10 @@ pub fn hkp_continuous_simulation_handle_all_tois_till(
                     world_unlock(e, locked_world);
                     return 0;
                 }
-                fn_00d0bc20(e, result_byte, best_event, rotate_normal);
+                e.call(
+                    0x00d0_bc20,
+                    &engine_core::args![result_byte, best_event, rotate_normal],
+                );
                 if e.mem.u8(result_byte) == 0 {
                     remove_event_at(e, this, best);
                     continue;

@@ -328,7 +328,7 @@ pub fn fn_00e44da0(e: &mut Engine, this: Ptr, limit: f32) {
         let projectile = projectile_at(e, gun, index as u32);
         let age = f64::from(x87_quiet(e.mem.f32(projectile + 0x14)));
         if f64::from(x87_quiet(limit)) < age {
-            fn_00e44c70(e, Ptr::new(projectile));
+            e.call(0x00e4_4c70, &engine_core::args![Ptr::<()>::new(projectile)]);
         }
     }
 }
@@ -384,7 +384,7 @@ pub fn hkp_projectile_gun_clear_projectiles(e: &mut Engine, this: Ptr) {
     let count = e.mem.i32(gun + 0x30);
     for index in 0..count {
         let projectile = projectile_at(e, gun, index as u32);
-        fn_00e44c70(e, Ptr::new(projectile));
+        e.call(0x00e4_4c70, &engine_core::args![Ptr::<()>::new(projectile)]);
         e.call(REMOVE_REFERENCE, &args![projectile]);
     }
     e.mem.set_u32(gun + 0x30, 0);

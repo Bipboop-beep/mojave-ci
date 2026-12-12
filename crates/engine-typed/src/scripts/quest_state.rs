@@ -34,10 +34,6 @@ const SHOW_QUEST_NAME: u32 = 0x0077_a480;
 /// (`006ecd40`).
 const SCRIPTABLE_SAVE: u32 = 0x0048_cca0;
 const SCRIPTABLE_INIT_ITEM: u32 = 0x0048_cd90;
-/// The full name (+0x30): save (`00487010`), chunk loader (`00487050`); the icon (+0x24):
-/// save (`0048e370`, the chunk tag), chunk loader (`0048e3d0`).
-const FULL_NAME_SAVE: u32 = 0x0048_7010;
-const ICON_SAVE: u32 = 0x0048_e370;
 const ICON_LOAD_CHUNK: u32 = 0x0048_e3d0;
 /// The INI setting object (`011cb81c`) read through `00408d60` (its +4, a bool).
 const SETTING_OBJECT: u32 = 0x011c_b81c;
@@ -276,8 +272,20 @@ pub fn tes_quest_save(e: &mut Engine, this: Ptr) {
         crate::forms::tesform::start_form(e, crate::word_as(this))
     );
     e.call(SCRIPTABLE_SAVE, &args![base + 0x18]);
-    e.call(FULL_NAME_SAVE, &args![base + 0x30]);
-    e.call(ICON_SAVE, &args![base + 0x24, CHUNK_ICON]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_7010,
+        crate::forms::methods::tes_full_name_save(e, crate::word_as(base + 0x30))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_e370,
+        crate::forms::methods::tes_texture_save(
+            e,
+            crate::word_as(base + 0x24),
+            crate::word_as(CHUNK_ICON)
+        )
+    );
     if (typed_call!(
         crate::forms::FAMILY,
         0x0040_1500,

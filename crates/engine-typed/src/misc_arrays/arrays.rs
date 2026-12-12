@@ -55,15 +55,6 @@ const HUD_SYSTEM: u32 = 0x011d_eb30;
 /// `00871d10` (`thiscall` on `Main`, `RET 8`): the mouse
 /// position (x, y) of `WM_MOUSEMOVE`; true when it handled it.
 const MAIN_MOUSE_MOVE: u32 = 0x0087_1d10;
-/// `004bc3f0` (plain `RET`, no stack words): tested on
-/// `WM_WINDOWPOSCHANGED`.
-const WINDOW_POSITION_TRACKED: u32 = 0x004b_c3f0;
-/// `004dc6e0` (`cdecl`, two words): given the new window
-/// position (`WINDOWPOS::x`, `y`).
-const WINDOW_MOVED: u32 = 0x004d_c6e0;
-/// `00446e10` (plain `RET`, no stack words): tested when `004bc3f0` is 0.
-const WINDOW_NEEDS_LAYOUT: u32 = 0x0044_6e10;
-const SAVE_SYSTEM_SHUTDOWN: u32 = 0x0086_7090;
 /// The `IOManager` pointer (`01202d98`) and its calls `00c3e310`,
 /// `00877d30`, `00c3e340`.
 const IO_MANAGER: u32 = 0x0120_2d98;
@@ -249,11 +240,29 @@ pub fn fn_0086a0a0(e: &mut Engine, window: u32, message: u32, wparam: u32, lpara
         }
         0x5 | 0x105 => 0,
         0x47 => {
-            if e.call(WINDOW_POSITION_TRACKED, &args![]).u32() != 0 {
+            if typed_call!(
+                crate::forms::FAMILY,
+                0x004b_c3f0,
+                crate::forms::methods::read_global_global_pointer_slot(e)
+            ) != 0
+            {
                 let x = e.mem.u32(lparam.wrapping_add(8));
                 let y = e.mem.u32(lparam.wrapping_add(0xc));
-                e.call(WINDOW_MOVED, &args![x, y]);
-            } else if !e.call(WINDOW_NEEDS_LAYOUT, &args![]).bool() {
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004d_c6e0,
+                    crate::cell_refs::methods::renderer_invoke_full_screen_mode(
+                        e,
+                        crate::word_as(x),
+                        crate::word_as(y)
+                    )
+                );
+            } else if !(typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_6e10,
+                crate::cell_refs::methods::modelloader_query_setting_value_pointer(e)
+            ) != 0)
+            {
                 return 0;
             }
             default_window_proc(e, window, message, wparam, lparam)
@@ -411,7 +420,11 @@ pub fn fn_00869f30(e: &mut Engine, kind: u32) {
             crate::dispatch::refs::nothing_1(e, crate::word_as(loader))
         );
     }
-    e.call(SAVE_SYSTEM_SHUTDOWN, &args![]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0086_7090,
+        crate::dispatch::methods::initialize_globals_held_object(e)
+    );
     if e.global::<u32>(IO_MANAGER) != 0 {
         let io = e.global::<u32>(IO_MANAGER);
         e.call(IO_MANAGER_OPEN, &args![io]);

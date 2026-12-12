@@ -125,7 +125,6 @@ const SHOW_MESSAGE: u32 = 0x0076_b960;
 const EVENT: u32 = 0x005f_5950;
 const STAT_INCREMENT: u32 = 0x004d_5c60;
 const MARKER_HELPER: u32 = 0x0077_2aa0;
-const TARGET_LIST: u32 = 0x0095_2ba0;
 const CLAMP: u32 = 0x0040_ebd0;
 const TILE_MENU: u32 = 0x00a0_3c90;
 const MENU_SHOWN: u32 = 0x0059_bb30;
@@ -708,7 +707,11 @@ pub fn update_compass(
 
     // The quest targets.
     let me = player(e);
-    let targets = e.call(TARGET_LIST, &args![me]).u32();
+    let targets = typed_call!(
+        crate::ai::FAMILY,
+        0x0095_2ba0,
+        crate::ai::methods::player_character_get_current_target_list(e, crate::word_as(me))
+    );
     let menu = hud(e);
     e.mem.set_u32(menu + HUD_TARGETS, targets);
     let mut objective_tiles = typed_call!(

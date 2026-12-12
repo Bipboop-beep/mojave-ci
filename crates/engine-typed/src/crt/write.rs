@@ -10,8 +10,6 @@
 use super::{crt_c, low_half, lowio, math, runtime, signed, threads, unsigned, FAMILY};
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
-/// `__initconout` (`00ee626f`), cdecl.
-const INITCONOUT: u32 = 0x00ee_626f;
 /// Import slots: `WriteFile`, `GetLastError`, `WideCharToMultiByte`, `GetConsoleCP`,
 /// `GetConsoleMode`, `WriteConsoleW`, `GetConsoleOutputCP` and `WriteConsoleA`.
 const WRITE_FILE: u32 = 0x00fd_f0dc;
@@ -505,7 +503,11 @@ pub fn putwch_nolock(e: &mut Engine, character: u32) -> u32 {
 fn put_console(e: &mut Engine, written: u32, bytes: u32, argument: u32) -> u32 {
     if e.mem.u32(CONSOLE_WIDE) != 0 {
         if e.mem.u32(CONSOLE_OUT) == 0xffff_fffe {
-            e.call(INITCONOUT, &args![]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ee_626f,
+                crate::dispatch::methods::invalid_handle_value_initialize_globals(e)
+            );
         }
         let out = e.mem.u32(CONSOLE_OUT);
         if out == u32::MAX {

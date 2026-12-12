@@ -135,8 +135,6 @@ const EFFECT_ITEM: u32 = 0x0040_a300;
 const CLONE_3D: u32 = 0x0081_e440;
 const NEW_LIGHT: u32 = 0x0081_bf80;
 const NEW_LIGHT_SIZE: u32 = 0x1c;
-/// The finish init load's life state 3 test, animation group test and animation reset.
-const LIFE_STATE_3: u32 = 0x0043_7bd0;
 const TYPE_ACTIVE_EFFECT: u32 = 0x011a_0d1c;
 const TYPE_REANIMATE_EFFECT: u32 = 0x011a_146c;
 /// The reference's change step after a load buffer, and the change flag clear.
@@ -1162,7 +1160,14 @@ pub fn finish_init_load_game(e: &mut Engine, this: Ptr, first: u32, second: u32)
         }
     }
     if e.vcall(this.addr(), 0x214, &[]).u32() == 9
-        || e.call(LIFE_STATE_3, &args![this]).bool()
+        || typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_7bd0,
+            crate::cell_refs::methods::extradataobjects_test_reference_kind(
+                e,
+                crate::word_as(this)
+            )
+        )
         || e.vcall(this.addr(), 0x22c, &args![0u32]).bool()
     {
         let face = typed_call!(

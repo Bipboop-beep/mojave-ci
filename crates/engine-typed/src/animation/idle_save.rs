@@ -23,7 +23,6 @@ use engine_core::{args, typed_call, Engine};
 /// with the form and idle form type descriptors, and the log (`005b5e40`).
 const SAVE_WRITE: u32 = 0x0085_79b0;
 const SAVE_READ: u32 = 0x0085_79e0;
-const SAVE_SKIP: u32 = 0x0085_7bd0;
 const SAVE_FORM_ID: u32 = 0x0085_7a10;
 const LOAD_FORM_ID: u32 = 0x0085_7aa0;
 const SAVE_USES_BLOCKS: u32 = 0x0086_2110;
@@ -242,7 +241,15 @@ pub fn idle_load_state(e: &mut Engine, this: Ptr<AnimIdle>, time: f32, animation
             0x004e_faa0,
             crate::animation::anim_group_sequence::save_size(e)
         );
-        e.call(SAVE_SKIP, &args![save, skip as u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_7bd0,
+            crate::forms::methods::tessaveloadgame_set_m_p_buffer(
+                e,
+                crate::word_as(save),
+                skip as u32
+            )
+        );
     });
 }
 
@@ -469,7 +476,15 @@ pub fn idle_load(
                     let id = e.mem.u32(form_id);
                     e.call(LOG, &args![LOG_LOAD_UNKNOWN_IDLE, id, name]);
                     let count = e.mem.u16(skip) as u32;
-                    e.call(SAVE_SKIP, &args![save, count]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0085_7bd0,
+                        crate::forms::methods::tessaveloadgame_set_m_p_buffer(
+                            e,
+                            crate::word_as(save),
+                            crate::word_as(count)
+                        )
+                    );
                 }
             }
         });

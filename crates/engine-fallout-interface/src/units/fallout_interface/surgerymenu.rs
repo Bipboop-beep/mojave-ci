@@ -1518,7 +1518,12 @@ pub fn surgery_menu_prepare_sequences(e: &mut Engine, root: u32) {
                 }
                 let mut block = 0u32;
                 while block < typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, sequence)) {
-                    let entry = fn_007e4fc0(e, Ptr::new(sequence), block);
+                    let entry = e
+                        .call(
+                            0x007e_4fc0,
+                            &engine_core::args![Ptr::<()>::new(sequence), block],
+                        )
+                        .u32();
                     if e.call(BLOCK_TEST_004937A0, &args![sequence, block]).u32() != 0 {
                         let text =
                             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, entry));

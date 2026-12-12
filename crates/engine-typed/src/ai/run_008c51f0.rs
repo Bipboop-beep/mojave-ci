@@ -10,8 +10,6 @@ use engine_core::typed::leaf;
 use engine_core::x87::{x87_load32, x87_quiet, x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
-/// `00408da0` (`thiscall`): the name the message shows for the stage's effect (+0x18 of it).
-const EFFECT_NAME: u32 = 0x0040_8da0;
 /// `sprintf` (engine map, `cdecl`, variadic), `00ec623a`.
 const SPRINTF: u32 = 0x00ec_623a;
 /// `007052f0` (`cdecl`, six words: text, 0, icon path, 0, `float` time, 0): shows a HUD message.
@@ -273,7 +271,14 @@ fn stage_changed(
                 0x0044_1110,
                 crate::pathing::location::world_space(e, crate::word_as(new_stage))
             );
-            let name = e.call(EFFECT_NAME, &args![effect.wrapping_add(0x18)]).u32();
+            let name = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0040_8da0,
+                crate::cell_refs::methods::mapmarkerdata_get_offset(
+                    e,
+                    crate::word_as(effect.wrapping_add(0x18))
+                )
+            );
             let prefix = typed_call!(
                 crate::game_update::FAMILY,
                 0x0040_3df0,
@@ -449,7 +454,14 @@ pub fn radiation_stage_change(e: &mut Engine, owner: u32, actor_value: u32, old:
                 0x0044_1110,
                 crate::pathing::location::world_space(e, crate::word_as(new_stage))
             );
-            let name = e.call(EFFECT_NAME, &args![effect.wrapping_add(0x18)]).u32();
+            let name = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0040_8da0,
+                crate::cell_refs::methods::mapmarkerdata_get_offset(
+                    e,
+                    crate::word_as(effect.wrapping_add(0x18))
+                )
+            );
             let prefix = typed_call!(
                 crate::game_update::FAMILY,
                 0x0040_3df0,

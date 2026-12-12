@@ -36,7 +36,6 @@ const MAGIC_PROJECTILE_CLONE_3D: u32 = 0x0081_e440;
 const CHECK_SHOT_BEHIND_WALL: u32 = 0x0081_eba0;
 const MAGIC_PROJECTILE_SAVE_GAME: u32 = 0x0081_e8c0;
 const MAGIC_PROJECTILE_LOAD_GAME: u32 = 0x0081_e980;
-const MAGIC_PROJECTILE_INIT_LOAD_GAME: u32 = 0x0081_ea40;
 const MAGIC_PROJECTILE_SAVE_SIZE: u32 = 0x0081_e830;
 const SOUND_HANDLE_IS_VALID: u32 = 0x00ad_8ce0;
 const SOUND_HANDLE_STOP: u32 = 0x00ad_88f0;
@@ -85,7 +84,6 @@ const SET_WIREFRAME: u32 = 0x00b6_b910;
 const WORLD_SET_MOTION: u32 = 0x00c6_a350;
 const WORLD_REMOVE_OBJECTS: u32 = 0x00c6_9ee0;
 const WORLD_UPDATE_POSITION: u32 = 0x00c6_9f50;
-const FILTER_LAYER: u32 = 0x004a_3a20;
 const NODE_SET_ROTATE: u32 = 0x0043_fa80;
 const ADD_EXTRA_DATA: u32 = 0x00a5_bc40;
 const BSX_FLAGS_CONSTRUCTOR: u32 = 0x00c4_2f70;
@@ -2347,7 +2345,11 @@ pub fn fn_00813f30(e: &mut Engine, this: Ptr) {
     if changed {
         let layer = e.with_stack(4, |e, filter| {
             e.call(CONTROLLER_FILTER, &args![controller, filter]);
-            e.call(FILTER_LAYER, &args![filter]).u32()
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_3a20,
+                crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(filter))
+            )
         });
         e.vcall(world, 0xd0, &args![node, 1u32, 0u32, layer, 0u32]);
     } else {
@@ -2925,9 +2927,15 @@ pub fn fn_00814aa0(e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 00814ad0
 pub fn magic_bolt_projectile_init_load_game(e: &mut Engine, this: Ptr, buffer: u32, version: u32) {
     let base = this.addr();
-    e.call(
-        MAGIC_PROJECTILE_INIT_LOAD_GAME,
-        &args![this, buffer, version],
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0081_ea40,
+        crate::magic::methods::magic_projectile_init_load_game(
+            e,
+            crate::word_as(this),
+            crate::word_as(buffer),
+            crate::word_as(version)
+        )
     );
     let id = e.mem.u32(base.wrapping_add(0xc4));
     if id != 0 {

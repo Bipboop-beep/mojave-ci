@@ -17,9 +17,6 @@ use super::FAMILY;
 /// `MemoryManager` allocation (`00aa3e40`, `this` = the manager at `011f6238`, `(size)`).
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
-/// `bhkRefObject` constructor (`00c87c30`: vtable `010c5b54`, clears `+8`).
-/// `bhkSerializable::Kill` (Xbox PDB).
-const KILL: u32 = 0x00c8_76a0;
 /// `bhkPhantom::~bhkPhantom` (Xbox PDB).
 const PHANTOM_DESTRUCTOR: u32 = 0x00c9_f3b0;
 /// `bhkPhantom::GetViewerStrings` (Xbox PDB).
@@ -87,7 +84,11 @@ fn construct_aabb_phantom(e: &mut Engine) -> u32 {
 // Typed from 00c9f530
 pub fn bhk_aabb_phantom_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_CLASS);
-    e.call(KILL, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_76a0,
+        crate::havok::methods::bhk_serializable_kill(e, crate::word_as(this))
+    );
     let count: u32 = e.global(COUNT_CLASS);
     e.set_global(COUNT_CLASS, count.wrapping_sub(1));
     e.call(PHANTOM_DESTRUCTOR, &args![this]);

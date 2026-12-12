@@ -54,8 +54,6 @@ const NODE_VALUE: u32 = 8;
 const SIMPLE_ARRAY_SET_UP: u32 = 0x0049_f990;
 /// The character proxy's lock, an empty body in this build (`thiscall(this)`).
 const PROXY_LOCK: u32 = 0x00a2_9680;
-/// A list's item count, 0 for a null list (`cdecl(list)`).
-const LIST_COUNT_OR_ZERO: u32 = 0x004a_3a40;
 /// `SetAt`'s function-local empty `NiPointer`, its guard word (bit 0: made) and the empty
 /// pointer's destructor that `_atexit` gets.
 const EMPTY_ELEMENT: u32 = 0x011c_5f38;
@@ -432,7 +430,11 @@ pub fn proxy_word(e: &mut Engine, this: Ptr) -> u32 {
 /// The item count of the list the character proxy's word holds (`thiscall`, `004a3a40`), 0 for none.
 pub fn proxy_list_count(e: &mut Engine, this: Ptr) -> u32 {
     let word = typed_call!(FAMILY, 0x004a_e6c0, proxy_word(e, this));
-    e.call(LIST_COUNT_OR_ZERO, &args![word]).u32()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3a40,
+        crate::cell_refs::methods::bgsdecalmanager_get(e, crate::word_as(word))
+    )
 }
 
 // Typed from 004b0460

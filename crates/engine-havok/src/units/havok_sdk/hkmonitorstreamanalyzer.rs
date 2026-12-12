@@ -808,7 +808,7 @@ pub fn fn_00e0ce00(e: &mut Engine, this: Ptr, out: Ptr, begin: u32, end: u32, fr
         .u32(frames)
         .wrapping_add(e.mem.u32(frames + 4).wrapping_mul(0x24));
     if slot != 0 {
-        hk_monitor_stream_frame_info_hk_monitor_stream_frame_info(e, Ptr::new(slot));
+        e.call(0x00e0_c320, &engine_core::args![Ptr::<()>::new(slot)]);
     }
     let count = e.mem.u32(frames + 4);
     let slot = e.mem.u32(frames).wrapping_add(count.wrapping_mul(0x24));

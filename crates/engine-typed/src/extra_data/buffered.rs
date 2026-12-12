@@ -68,7 +68,6 @@ const OBJECT_MANAGER: u32 = 0x011d_df38;
 const PAIR_LOOKUP_OBJECT: u32 = 0x011e_0e80;
 /// Other units: arrays, lists, savers and loaders, constructors.
 const ARRAY_RESIZE_OTHER: u32 = 0x006f_2290;
-const ARRAY_REMOVE_AT: u32 = 0x009a_4320;
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
 const TIME_STAMP_SAVE: u32 = 0x009a_5f90;
@@ -80,12 +79,10 @@ const MAGIC_ITEM_ID: u32 = 0x0040_a1e0;
 const MAGIC_ITEM_OF: u32 = 0x0040_a250;
 const TELEPORT_NEW: u32 = 0x0043_a160;
 const SELF_DAMAGE_STAGE: u32 = 0x0047_7bc0;
-const SET_SELF_DAMAGE: u32 = 0x0047_7ce0;
 const PAIR_LOOKUP: u32 = 0x0097_24e0;
 const OBJECT_OF_KIND: u32 = 0x008c_6ca0;
 const PACKAGE_NEW: u32 = 0x0067_0b90;
 const REGISTER_OBJECT: u32 = 0x0084_aa30;
-const RECORD_8B_NEW: u32 = 0x0043_7c10;
 const OWNER_SET_BASE: u32 = 0x0057_5690;
 const CREATURE_ACTOR_NEW: u32 = 0x0060_1170;
 const CREATURE_NEW: u32 = 0x005f_7230;
@@ -1091,7 +1088,15 @@ fn load_payload(
             let health = f32::from_bits(x87_quiet_bits(word_at(e, extra, 0x0c)));
             let stage = e.call(SELF_DAMAGE_STAGE, &args![reference, health]).u32();
             if stage != 0 {
-                e.call(SET_SELF_DAMAGE, &args![reference, stage]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_7ce0,
+                    crate::forms::methods::bgs_destructible_object_form_set_self_damage(
+                        e,
+                        crate::word_as(reference),
+                        crate::word_as(stage)
+                    )
+                );
             }
         }
         0x0d => load_script(e, this, buffer, reference, marks),
@@ -1599,7 +1604,12 @@ fn load_records_8b(e: &mut Engine, this: u32, buffer: u32, marks: &[u8; 0x93]) {
     let n = load_count(e, buffer);
     for _ in 0..n {
         let item = new_object(e, 0x24, |e, block| {
-            e.call(RECORD_8B_NEW, &args![block]).u32()
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_7c10,
+                crate::cell_refs::methods::extradataobjects_construct_2(e, crate::word_as(block))
+            )
+            .addr()
         });
         load(e, buffer, item, 0x0c);
         load_form_or_id(e, buffer, item.wrapping_add(0x0c));
@@ -1674,7 +1684,16 @@ fn load_limbs(e: &mut Engine, this: u32, buffer: u32, owner: u32, marks: &[u8; 0
             let form = form_or_null(e, id, RTTI_DISMEMBERED_FORM);
             e.mem.set_u32(inner_slot, form);
             if form == 0 {
-                e.call(ARRAY_REMOVE_AT, &args![inner, index, 1u32]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x009a_4320,
+                    crate::ai::methods::bs_simple_array_body_part_move_items(
+                        e,
+                        crate::word_as(inner),
+                        crate::word_as(index),
+                        1u32
+                    )
+                );
                 remaining -= 1;
             } else {
                 index += 1;
@@ -2127,7 +2146,15 @@ pub fn clean_up_loaded(e: &mut Engine, this: u32, buffer: u32) {
             e.vcall(reference, 0x1cc, &args![0u32, 1u32]);
         }
         if first_of_kind(e, this, 0x56) != 0 {
-            e.call(SET_SELF_DAMAGE, &args![reference, 0u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0047_7ce0,
+                crate::forms::methods::bgs_destructible_object_form_set_self_damage(
+                    e,
+                    crate::word_as(reference),
+                    0u32
+                )
+            );
         }
         let dropper = typed_call!(FAMILY, 0x0041_de00, links::item_dropper(e, this));
         if dropper != 0 {

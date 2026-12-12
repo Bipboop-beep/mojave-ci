@@ -920,7 +920,9 @@ pub fn copy_environ(e: &mut Engine, environment: Ptr) -> Ptr {
         if entry == 0 {
             break;
         }
-        let duplicate = strdup(e, Ptr::new(entry)).addr();
+        let duplicate = e
+            .call(0x00ee_6c1b, &engine_core::args![Ptr::<()>::new(entry)])
+            .u32();
         e.mem.set_u32(target, duplicate);
         target = target.wrapping_add(4);
         source = source.wrapping_add(4);

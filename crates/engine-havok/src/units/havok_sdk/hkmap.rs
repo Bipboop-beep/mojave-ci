@@ -556,7 +556,7 @@ pub fn fn_00cb1a60(e: &mut Engine, this: Ptr<HkMapBase>) {
 pub fn hk_map_base_u32_clear_and_deallocate(e: &mut Engine, this: Ptr<HkMapBase>, allocator: Ptr) {
     fn_00cb1a60(e, this);
     if e.get(this, HkMapBase::m_numElems) & NOT_OWNED == 0 {
-        let bytes = hk_map_base_u32_get_mem_size(e, this);
+        let bytes = e.call(0x00cb_17e0, &engine_core::args![this]).u32();
         let storage = e.get(this, HkMapBase::m_elem);
         e.vcall(allocator.addr(), 8, &args![storage, bytes]);
     }

@@ -41,9 +41,6 @@ const IS_IDLE_PLAYING_CONDITION: u32 = 0x005a_0f10;
 /// them (when zero) and passes the result to
 /// `PlayerCharacter::SetControlsDisabled` (Xbox PDB).
 const PLAYER_CHANGE_CONTROL_BITS: u32 = 0x0095_f530;
-/// `PlayerCharacter::GetCurrentTargetList` (Xbox PDB), `thiscall` on the
-/// player: the head node of its current target list, or 0.
-const PLAYER_GET_CURRENT_TARGET_LIST: u32 = 0x0095_2ba0;
 /// `VATS::GetCount` (the engine map's name; the body walks a node list and
 /// counts the nodes whose data pointer is non-null).
 const LIST_COUNT_NON_EMPTY: u32 = 0x005a_e380;
@@ -499,7 +496,11 @@ pub fn script_show_quest_targets_function(e: &mut Engine, _a: ScriptArgs) -> boo
     let quest = typed_call!(FAMILY, 0x005c_bb50, c::fn_005cbb50(e, Ptr::new(player)));
     let quest_name = e.vcall(quest, 0x138, &args![]).u32();
     console_print(e, &[FORMAT_ACTIVE_QUEST, quest_name]);
-    let mut list = e.call(PLAYER_GET_CURRENT_TARGET_LIST, &args![player]).u32();
+    let mut list = typed_call!(
+        crate::ai::FAMILY,
+        0x0095_2ba0,
+        crate::ai::methods::player_character_get_current_target_list(e, crate::word_as(player))
+    );
     if list == 0 {
         console_print(e, &[MSG_NO_CURRENT_TARGETS]);
     } else {

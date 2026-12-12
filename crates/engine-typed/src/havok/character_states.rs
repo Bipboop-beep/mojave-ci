@@ -241,7 +241,6 @@ const ZERO_VECTOR: u32 = 0x0126_7e30;
 /// (`00cac950`), `00458620` (an angle extraction, `(out, input)`) and
 /// `bhkCharacterController::GetCurrentState` (`00cbc510`, `(manager, state)`).
 const UN_MARK_READ: u32 = 0x00c8_9720;
-const GET_LINEAR_VELOCITY: u32 = 0x00ca_c950;
 
 /// The fall start height's store at `0xCD4468` to the state update at `0xCD4481`. JIP LN NVSE's
 /// G65 (a fix, the row `NV_JIP_GAME_PATCHES`) replaces that span: the seam is asked with the
@@ -306,7 +305,15 @@ pub fn bhk_character_state_jumping_update(e: &mut Engine, _this: Ptr, controller
     let mut velocity_at = ZERO_VECTOR;
     if proxy != 0 {
         e.call(UN_MARK_READ, &args![controller]);
-        velocity_at = e.call(GET_LINEAR_VELOCITY, &args![proxy]).u32();
+        velocity_at = typed_call!(
+            crate::havok::FAMILY,
+            0x00ca_c950,
+            crate::havok::methods::hkp_character_proxy_get_linear_velocity(
+                e,
+                crate::word_as(proxy)
+            )
+        )
+        .addr();
         e.call(UN_MARK_READ, &args![controller]);
     }
     let mut velocity = lanes(e, velocity_at);
@@ -631,8 +638,6 @@ const SWIM_HALF: u32 = 0x0101_6248;
 const SWIM_HALF_DOUBLE: u32 = 0x0101_1588;
 const WATER_FACTOR: u32 = 0x0126_86e0;
 const WATER_FACTOR_SCALE: u32 = 0x0102_0758;
-/// `hkpCharacterProxy::getPosition` (`00cac910`).
-const GET_PROXY_POSITION: u32 = 0x00ca_c910;
 
 /// `OutVelocity += (gravity * vector) * step` with the step already signed.
 fn add_gravity(e: &mut Engine, c: u32, vector: [f32; 4], step: f32) {
@@ -685,7 +690,12 @@ pub fn bhk_character_state_swimming_update(e: &mut Engine, _unused_0: Ptr, contr
     let mut position_at = ZERO_VECTOR;
     if proxy != 0 {
         e.call(UN_MARK_READ, &args![controller]);
-        position_at = e.call(GET_PROXY_POSITION, &args![proxy]).u32();
+        position_at = typed_call!(
+            crate::havok::FAMILY,
+            0x00ca_c910,
+            crate::havok::methods::hkp_character_proxy_get_position(e, crate::word_as(proxy))
+        )
+        .addr();
         e.call(UN_MARK_READ, &args![controller]);
     }
     let height = e.mem.f32(position_at + 8);

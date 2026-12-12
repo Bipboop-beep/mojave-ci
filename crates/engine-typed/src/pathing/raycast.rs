@@ -116,17 +116,13 @@ const FIRST_EDGE: u32 = 0x006c_edf0;
 const EDGE_AT: u32 = 0x006c_ee10;
 const EDGE_COPY: u32 = 0x006c_b900;
 const RAY_CAST_STEP: u32 = 0x006e_6f90;
-const FILTER_MARK_26: u32 = 0x004a_39f0;
 const ALIGNED_ALLOCATE: u32 = 0x0055_3320;
 const ALIGNED_FREE: u32 = 0x0055_3380;
 const PLACEMENT: u32 = 0x006e_6da0;
 const PICK_DATA_CONSTRUCT: u32 = 0x004a_3c20;
 const PICK_DATA_SET_FILTER: u32 = 0x004a_3f70;
 const COLLECTOR_CONSTRUCT: u32 = 0x0062_a220;
-const AABB_CONSTRUCT: u32 = 0x0043_7c10;
-const WORLD_LOCK: u32 = 0x0055_33c0;
 const WORLD_INNER: u32 = 0x0054_1c80;
-const WORD_AT_58: u32 = 0x0062_86d0;
 const PICK_RESULT_RESET: u32 = 0x0062_a2b0;
 const COLLECTOR_RESET: u32 = 0x0062_a290;
 const PICK_DATA_SET_FROM: u32 = 0x004a_3da0;
@@ -688,7 +684,11 @@ pub fn build_path(
 /// `cache`, virtual +0x68 `(aabb, cache)`, and the lock again.
 pub fn build_cache(e: &mut Engine, this: Ptr<PathingSearchRayCast>) {
     e.with_stack(0x20, |e, aabb| {
-        e.call(AABB_CONSTRUCT, &args![aabb]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_7c10,
+            crate::cell_refs::methods::extradataobjects_construct_2(e, crate::word_as(aabb))
+        );
         typed_call!(
             crate::dispatch::FAMILY,
             0x004a_3e00,
@@ -711,9 +711,21 @@ pub fn build_cache(e: &mut Engine, this: Ptr<PathingSearchRayCast>) {
             super::location::cell(e, Ptr::new(origin))
         );
         let world = e.call(CELL_HAVOK_WORLD, &args![cell]).u32();
-        e.call(WORLD_LOCK, &args![world]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_33c0,
+            crate::cell_refs::methods::tesobjectcell_invoke_holder_get_world(
+                e,
+                crate::word_as(world)
+            )
+        );
         let inner = e.call(WORLD_INNER, &args![world]).u32();
-        let object = e.call(WORD_AT_58, &args![inner]).u32();
+        let object = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::ai::FAMILY,
+            0x0062_86d0,
+            crate::ai::methods::low_process_get_number_of_items_activated(e, crate::word_as(inner))
+        ))
+        .u32();
         let size = e.vcall(object, 0x60, &args![]).u32();
         let cache = typed_call!(
             FAMILY,
@@ -722,10 +734,22 @@ pub fn build_cache(e: &mut Engine, this: Ptr<PathingSearchRayCast>) {
         );
         e.set(this, PathingSearchRayCast::cache, Ptr::new(cache));
         let inner = e.call(WORLD_INNER, &args![world]).u32();
-        let object = e.call(WORD_AT_58, &args![inner]).u32();
+        let object = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::ai::FAMILY,
+            0x0062_86d0,
+            crate::ai::methods::low_process_get_number_of_items_activated(e, crate::word_as(inner))
+        ))
+        .u32();
         let cache = e.get(this, PathingSearchRayCast::cache);
         e.vcall(object, 0x68, &args![aabb, cache]);
-        e.call(WORLD_LOCK, &args![world]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_33c0,
+            crate::cell_refs::methods::tesobjectcell_invoke_holder_get_world(
+                e,
+                crate::word_as(world)
+            )
+        );
     });
 }
 
@@ -769,7 +793,11 @@ pub fn init_ray_casts(e: &mut Engine, this: Ptr<PathingSearchRayCast>) -> bool {
             0x008c_71b0,
             crate::dispatch::refs::store_word(e, filter, 0u32)
         );
-        e.call(FILTER_MARK_26, &args![filter, 0x26u32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_39f0,
+            crate::cell_refs::methods::bgsdecalmanager_set_mask(e, crate::word_as(filter), 0x26u32)
+        );
         typed_call!(
             crate::scripts::FAMILY,
             0x0059_ce80,

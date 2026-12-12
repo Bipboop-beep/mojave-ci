@@ -17,7 +17,7 @@
 //! No floats.
 
 use super::{actor_base_data, FAMILY};
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 /// A save buffer's save kind (`00428110`) and the kind bit that carries the actor data.
 const BUFFER_SAVE_KIND: u32 = 0x17;
@@ -35,8 +35,6 @@ const REFERENCE_BASE_OBJECT: u32 = 0x20;
 const ACTOR_BASE_DATA: u32 = 0x30;
 /// `GetFactionRank`'s answer for a form outside the faction.
 const NOT_A_MEMBER: i32 = -1;
-/// The faction's flag setter: `this`, mask, value.
-const FACTION_SET_FLAGS: u32 = 0x005f_c970;
 /// The faction flag bits the wrappers set or clear.
 const FACTION_FLAG_10: u32 = 0x10;
 const FACTION_FLAG_20: u32 = 0x20;
@@ -125,19 +123,19 @@ pub fn flag_player_factions(e: &mut Engine, this: u32, mode: u32) {
 // Typed from 0047eb90
 /// The faction's flag 0x10 set (`value` not 0) or cleared (`thiscall`, `RET 4`).
 pub fn set_flag_10(e: &mut Engine, this: u32, value: u8) {
-    e.call(FACTION_SET_FLAGS, &args![this, FACTION_FLAG_10, value]);
+    typed_call!(crate::forms::FAMILY, 0x005f_c970, crate::forms::methods::clear_offset(e, crate::word_as(this), crate::word_as(FACTION_FLAG_10), crate::word_as(value)); words this, FACTION_FLAG_10, value);
 }
 
 // Typed from 0047ebb0
 /// The faction's flag 0x40 set (`value` not 0) or cleared (`thiscall`, `RET 4`).
 pub fn set_flag_40(e: &mut Engine, this: u32, value: u8) {
-    e.call(FACTION_SET_FLAGS, &args![this, FACTION_FLAG_40, value]);
+    typed_call!(crate::forms::FAMILY, 0x005f_c970, crate::forms::methods::clear_offset(e, crate::word_as(this), crate::word_as(FACTION_FLAG_40), crate::word_as(value)); words this, FACTION_FLAG_40, value);
 }
 
 // Typed from 0047ebd0
 /// The faction's flag 0x20 set (`value` not 0) or cleared (`thiscall`, `RET 4`).
 pub fn set_flag_20(e: &mut Engine, this: u32, value: u8) {
-    e.call(FACTION_SET_FLAGS, &args![this, FACTION_FLAG_20, value]);
+    typed_call!(crate::forms::FAMILY, 0x005f_c970, crate::forms::methods::clear_offset(e, crate::word_as(this), crate::word_as(FACTION_FLAG_20), crate::word_as(value)); words this, FACTION_FLAG_20, value);
 }
 
 // Typed from 0047ebf0

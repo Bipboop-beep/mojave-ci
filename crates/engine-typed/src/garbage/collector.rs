@@ -25,8 +25,6 @@ const OBJECT_GARBAGE_FLAG_CLEAR: u32 = 0x011d_e8bc;
 const NAME_REMOVE_OBJECT: u32 = 0x0108_26a4;
 /// Appends a pointer (passed by address) to an `NiTArray` of raw pointers.
 const ARRAY_ADD_POINTER: u32 = 0x0086_93c0;
-/// Appends an `NiPointer<NiAVObject>` (passed by address).
-const ARRAY_ADD_ACTOR_3D: u32 = 0x004a_fc50;
 /// `NiPointer::operator!=` (compares the two pointers).
 const NI_POINTER_NOT_EQUAL: u32 = 0x0063_1820;
 /// `InterlockedExchange` (kernel32 import; the exe calls it through the
@@ -85,7 +83,15 @@ pub fn fn_00869420(e: &mut Engine, source: u32, destination: u32) {
             crate::scene::helpers::pointer_copy(e, crate::word_as(copy), crate::word_as(slot))
         );
         if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, copy)) != 0 {
-            e.call(ARRAY_ADD_ACTOR_3D, &args![destination, copy]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_fc50,
+                crate::cell_refs::methods::bipedanim_invoke_step(
+                    e,
+                    crate::word_as(destination),
+                    crate::word_as(copy)
+                )
+            );
         }
         typed_call!(
             crate::dispatch::FAMILY,
@@ -99,7 +105,14 @@ pub fn fn_00869420(e: &mut Engine, source: u32, destination: u32) {
 
 // Typed from 008691b0
 pub fn fn_008691b0(e: &mut Engine, this: Ptr) -> bool {
-    e.call(0x0078_d200, &args![this.addr() + 0x20]).bool()
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0078_d200,
+        crate::interface::methods::loadingmenu_test_current_thread_id(
+            e,
+            crate::word_as(this.addr() + 0x20)
+        )
+    )
 }
 
 // Typed from 00867f50
@@ -338,7 +351,11 @@ pub fn fn_00868740(e: &mut Engine, this: Ptr) {
 
 // Typed from 00867f70
 pub fn fn_00867f70(e: &mut Engine) -> bool {
-    e.call(0x0078_d200, &args![CRIT_SEC]).bool()
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0078_d200,
+        crate::interface::methods::loadingmenu_test_current_thread_id(e, crate::word_as(CRIT_SEC))
+    )
 }
 
 // Typed from 008694c0

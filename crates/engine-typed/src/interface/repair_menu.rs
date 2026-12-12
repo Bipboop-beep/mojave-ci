@@ -58,9 +58,6 @@ const PRINT_MESSAGE: u32 = 0x005b_5e40;
 const GET_FLOAT_TRAIT: u32 = 0x00a0_11b0;
 /// `Tile::GetMaximumDepth` (no arguments; result in ST0).
 const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
-/// `ListBox<unsigned int>::Initialize` (`this`, container tile, template) and a list box call
-/// with one word (`007a1950(0, word)` behind it).
-const LIST_BOX_INITIALIZE: u32 = 0x0075_a0d0;
 /// `Menu::PrepForVisibility` (`this`, flag).
 const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
 /// The `Menu` destructor body.
@@ -105,7 +102,6 @@ const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
 const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 const HAS_MOD_EFFECT_ACTIVE: u32 = 0x004b_da70;
 const WEAPON_GET_FORM_HEALTH: u32 = 0x004b_cf00;
-const HEALTH_FORM_GET_FORM_HEALTH: u32 = 0x0048_73d0;
 const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 const GET_OBJECT_IN_LIST: u32 = 0x004b_fba0;
 const EXTRA_COMPARE_FOR_CONTAINER: u32 = 0x0041_26c0;
@@ -319,9 +315,15 @@ fn finish_create(e: &mut Engine, root: u32) -> u32 {
     }
     let container = e.mem.u32(me(e).wrapping_add(0x2c));
     let list = me(e).wrapping_add(REPAIR_LIST);
-    e.call(
-        LIST_BOX_INITIALIZE,
-        &args![list, container, ITEM_TEMPLATE_NAME],
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0075_a0d0,
+        crate::interface::methods::list_box_unsigned_int_initialize(
+            e,
+            crate::word_as(list),
+            crate::word_as(container),
+            crate::word_as(ITEM_TEMPLATE_NAME)
+        )
     );
     let list = me(e).wrapping_add(REPAIR_LIST);
     typed_call!(
@@ -822,7 +824,11 @@ pub fn repair_menu_repair_item(e: &mut Engine, _this: Ptr, item: u32) {
     } else {
         let broken = broken_item(e);
         let form = e.mem.u32(broken.wrapping_add(8));
-        let health = e.call(HEALTH_FORM_GET_FORM_HEALTH, &args![form]).u32();
+        let health = typed_call!(
+            crate::forms::FAMILY,
+            0x0048_73d0,
+            crate::forms::methods::tes_health_form_get_form_health(e, crate::word_as(form))
+        );
         fraction = x87_store32(x87_mul(f64::from(health), x87_m32(fraction)));
     }
     let broken = broken_item(e);

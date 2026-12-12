@@ -54,13 +54,9 @@ const NODE_NEXT: u32 = 4;
 const LIST_INSERT_BEFORE: u32 = 0x005a_e3d0;
 const LIST_APPEND: u32 = 0x0090_5820;
 const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
-/// `LEVELED_OBJECT`'s deleting destructor (`thiscall`, the delete flag).
-const OBJECT_DELETE: u32 = 0x0048_1760;
 const DELETE_FLAG: u32 = 1;
 /// `TESGlobal`'s value (`ST0`).
 const GLOBAL_VALUE: u32 = 0x0052_6ac0;
-/// The random number's object (a function-local static) and its call (`00aa5230(this, -1)`).
-const RANDOM_OBJECT: u32 = 0x0047_6c00;
 const PERCENT: u32 = 100;
 /// The form vtable slot asked before an item goes into a container (a `bool`).
 const SLOT_CAN_BE_ADDED: u32 = 0xe4;
@@ -272,7 +268,15 @@ pub fn empty_lists(e: &mut Engine, this: u32) {
     while node != 0 {
         let item = item_of(e, node);
         if item != 0 {
-            e.call(OBJECT_DELETE, &args![item, DELETE_FLAG]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0048_1760,
+                crate::forms::methods::tescontainer_destruct(
+                    e,
+                    crate::word_as(item),
+                    crate::word_as(DELETE_FLAG)
+                )
+            );
             typed_call!(
                 crate::sky::FAMILY,
                 0x0063_f7b0,
@@ -306,7 +310,15 @@ pub fn remove_script_added(e: &mut Engine, this: u32) {
             e.call(LIST_REMOVE_ITEM, &args![at(this, LEVELED_LIST), slot]);
             let item = e.mem.u32(slot);
             if item != 0 {
-                e.call(OBJECT_DELETE, &args![item, DELETE_FLAG]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_1760,
+                    crate::forms::methods::tescontainer_destruct(
+                        e,
+                        crate::word_as(item),
+                        crate::word_as(DELETE_FLAG)
+                    )
+                );
             }
         }
     });
@@ -546,7 +558,12 @@ pub fn pick(
 // Typed from 00487f50
 /// A random number: the static generator's next (`00476c00`, then `00476be0` on it).
 pub fn random_number(e: &mut Engine) -> u32 {
-    let generator = e.call(RANDOM_OBJECT, &args![]).u32();
+    let generator = typed_call!(
+        crate::forms::FAMILY,
+        0x0047_6c00,
+        crate::forms::methods::bgsdestructibleobjectform_initialize_globals(e)
+    )
+    .addr();
     typed_call!(
         crate::dispatch::FAMILY,
         0x0047_6be0,

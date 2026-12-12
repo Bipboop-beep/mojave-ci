@@ -57,7 +57,6 @@ const IS_INTERIOR: u32 = 0x0042_5fd0;
 const INTERIOR_INFO: u32 = 0x006b_78b0;
 const CELL_Y: u32 = 0x0054_4c60;
 const CELL_X: u32 = 0x0054_4c30;
-const CELL_KEY: u32 = 0x0058_7410;
 /// The pathing singleton's address.
 const PATHING: u32 = 0x011d_ea10;
 /// The type descriptors of the dynamic cast to a world space.
@@ -1187,7 +1186,7 @@ pub fn info_for_cell(e: &mut Engine, this: Ptr, cell: Ptr) -> u32 {
     }
     let y = e.call(CELL_Y, &args![cell]).u32();
     let x = e.call(CELL_X, &args![cell]).u32();
-    let key = e.call(CELL_KEY, &args![x, y]).u32();
+    let key = typed_call!(crate::cell_refs::FAMILY, 0x0058_7410, crate::cell_refs::methods::tesworldspace_get_shift(e, crate::word_as(x), crate::word_as(y)); words x, y);
     let world = typed_call!(
         crate::cell_refs::FAMILY,
         0x0054_ddd0,
@@ -1325,7 +1324,6 @@ const ARRAY_CONSTRUCTOR_CLOSED_DOORS: u32 = 0x0069_1d90;
 const OBSTACLES_CONSTRUCTOR: u32 = 0x0069_1f60;
 const AVOID_NODES_CONSTRUCTOR: u32 = 0x0069_1fb0;
 const ARRAY_CLEAR: u32 = 0x0084_54f0;
-const OBSTACLES_CLEAR: u32 = 0x006c_6200;
 const ARRAY_DESTRUCTOR_VERTICES: u32 = 0x0069_1a90;
 const ARRAY_DESTRUCTOR_TRIANGLES: u32 = 0x0069_1b40;
 const ARRAY_DESTRUCTOR_EXTRA_INFO: u32 = 0x0069_1bf0;
@@ -1350,7 +1348,6 @@ const DEBUG_PRINT: u32 = 0x005b_5e40;
 const FINITE: u32 = 0x00ec_7595;
 const FLOAT_TO_INT: u32 = 0x00ec_62c0;
 const CLAMP_INT: u32 = 0x0064_7ba0;
-const UNSIGNED_MAX: u32 = 0x0040_3940;
 const UNSIGNED_MIN: u32 = 0x0042_f5a0;
 const FLIP_TRIANGLE: u32 = 0x0069_5660;
 const GRID_CELL_CONTAINS: u32 = 0x0069_da10;
@@ -2298,7 +2295,7 @@ pub fn clear_mesh(e: &mut Engine, this: Ptr<NavMesh>, _unused_1: u32) {
         super::element_array::grid_reset(e, this.at(NavMesh::grid))
     );
     e.call(ARRAY_CLEAR, &args![this.at(NavMesh::cover), 1u32]);
-    e.call(OBSTACLES_CLEAR, &args![this.at(NavMesh::obstacles), 1u32]);
+    typed_call!(crate::magic::FAMILY, 0x006c_6200, crate::magic::methods::magicshaderhiteffect_update_array_destruct_items(e, crate::word_as(this.at(NavMesh::obstacles)), 1u8); words this.at(NavMesh::obstacles), 1u32);
     e.call(ARRAY_CLEAR, &args![this.at(NavMesh::door_portals), 1u32]);
     if e.get(this, NavMesh::info) != 0 {
         let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
@@ -2513,9 +2510,21 @@ pub fn cells_touching_triangle(
             );
             (e.mem.u32(cell.addr()), e.mem.u32(cell.addr() + 4))
         });
-        max_row = e.call(UNSIGNED_MAX, &args![max_row, row]).u32();
+        max_row = typed_call!(
+            crate::magic::FAMILY,
+            0x0040_3940,
+            crate::magic::methods::object_get(e, crate::word_as(max_row), crate::word_as(row))
+        );
         min_row = e.call(UNSIGNED_MIN, &args![min_row, row]).u32();
-        max_column = e.call(UNSIGNED_MAX, &args![max_column, column]).u32();
+        max_column = typed_call!(
+            crate::magic::FAMILY,
+            0x0040_3940,
+            crate::magic::methods::object_get(
+                e,
+                crate::word_as(max_column),
+                crate::word_as(column)
+            )
+        );
         min_column = e.call(UNSIGNED_MIN, &args![min_column, column]).u32();
     }
     let mut row = min_row;

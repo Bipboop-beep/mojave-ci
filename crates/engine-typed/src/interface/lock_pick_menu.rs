@@ -58,7 +58,6 @@ const SPOT_TABLE_B_HIGH: u32 = 0x011a_0364;
 /// The width step `DoClick` takes.
 const SWEET_SPOT_STEP: i32 = 5;
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
-const RANDOM_GENERATOR: u32 = 0x0047_6c00;
 const RANDOM_UNSIGNED: u32 = 0x00aa_5230;
 const GET_FORCE_LOCK_CHANCE: u32 = 0x0064_8d30;
 const GET_LOCK: u32 = 0x0056_9160;
@@ -169,7 +168,6 @@ const MATRIX_ROTATION_4A0C90: u32 = 0x004a_0c90;
 const NODE_SET_TRANSLATE_XYZ: u32 = 0x004b_c1f0;
 const GET_CONTROLLER: u32 = 0x00a5_c570;
 const CONTROLLER_MANAGER_TYPE: u32 = 0x011f_36ac;
-const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 const FIXED_STRING_DESTROY: u32 = 0x0043_81b0;
 const GET_SEQUENCE_BY_NAME: u32 = 0x0047_a520;
 const ACTIVATE_SEQUENCE: u32 = 0x0047_aab0;
@@ -198,7 +196,6 @@ const SWEET_SPOT: u32 = 0x84;
 const PICK_ANIM_MANAGER: u32 = 0xa4;
 // The render's callees and data.
 const RENDERER_SETTING: u32 = 0x011f_4748;
-const RENDERER_BEGIN_7148C0: u32 = 0x0071_48c0;
 const CULLING_PROCESS: u32 = 0x008d_80e0;
 const CULLING_SET_C4F270: u32 = 0x00c4_f270;
 const RENDER_FOV: u32 = 0x0103_0ff4;
@@ -245,7 +242,6 @@ const ALIGNMENT_FOR_KARMA: u32 = 0x0047_e040;
 const REWARD_KARMA: u32 = 0x0094_fd30;
 const UNLOCK: u32 = 0x0056_92a0;
 const PROCESS_LISTS: u32 = 0x011e_0e80;
-const CONTAINER_MENU_75B6E0: u32 = 0x0075_b6e0;
 const ACTIVATE: u32 = 0x0057_3170;
 const PLAYER_SLOT_REMOVE_ITEM: u32 = 0x17c;
 const POINT_PERCENT_4BD510: u32 = 0x004b_d510;
@@ -910,7 +906,12 @@ fn lock_pick_menu_force(e: &mut Engine, base: u32) {
         e.mem.set_u32(chance, 0.0f32.to_bits());
         let player = e.global::<u32>(PLAYER);
         e.call(HANDLE_ENTRY_POINT, &args![0x20u32, player, chance]);
-        let generator = e.call(RANDOM_GENERATOR, &args![]).u32();
+        let generator = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_6c00,
+            crate::forms::methods::bgsdestructibleobjectform_initialize_globals(e)
+        )
+        .addr();
         let roll = e.call(RANDOM_UNSIGNED, &args![generator, 100u32]).u32();
         let level = e.mem.u32(base + LOCK_LEVEL);
         let needed = e
@@ -1527,7 +1528,16 @@ pub fn lock_pick_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
 /// `NiFixedString`, a 4-byte local each).
 fn sequence_by_name(e: &mut Engine, manager: u32, name: u32) -> u32 {
     e.with_stack(4, |e, text| {
-        let fixed = e.call(FIXED_STRING_CONSTRUCT, &args![text, name]).u32();
+        let fixed = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_8170,
+            crate::cell_refs::methods::fixed_string_construct(
+                e,
+                crate::word_as(text),
+                crate::word_as(name)
+            )
+        )
+        .addr();
         let sequence = e.call(GET_SEQUENCE_BY_NAME, &args![manager, fixed]).u32();
         e.call(FIXED_STRING_DESTROY, &args![text]);
         sequence
@@ -1838,7 +1848,12 @@ pub fn lock_pick_menu_create_sweet_spot(e: &mut Engine, this: Ptr) {
             e.mem.set_i32(base + SWEET_SPOT_RADIUS, radius);
             let spot = tile_at(e, base, 14);
             let width = tile_value(e, spot, 0xfb1);
-            let generator = e.call(RANDOM_GENERATOR, &args![]).u32();
+            let generator = typed_call!(
+                crate::forms::FAMILY,
+                0x0047_6c00,
+                crate::forms::methods::bgsdestructibleobjectform_initialize_globals(e)
+            )
+            .addr();
             let random = e.call(RANDOM_FLOAT, &args![generator]).f64();
             e.mem
                 .set_u32(base + SWEET_SPOT, x87_store32(x87_mul(random, width)));
@@ -1985,7 +2000,16 @@ fn render_menu_3d(e: &mut Engine) {
     }
     // `0043c4b0` (in place): the default texture setting's word.
     let renderer = e.mem.u32(RENDERER_SETTING);
-    e.call(RENDERER_BEGIN_7148C0, &args![renderer, 0u32, 4u32]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0071_48c0,
+        crate::interface::methods::interfacemanager_invoke_object_is_kind(
+            e,
+            crate::word_as(renderer),
+            0u32,
+            4u32
+        )
+    );
     let scene = typed_call!(
         crate::game_update::FAMILY,
         0x0045_c670,
@@ -2117,7 +2141,12 @@ pub fn lock_pick_menu_rotate_lockpick(e: &mut Engine, this: Ptr) {
     let crossed = (turn_value > zero && before > after) || (turn_value < zero && after > before);
     let mut played = false;
     if crossed {
-        let generator = e.call(RANDOM_GENERATOR, &args![]).u32();
+        let generator = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_6c00,
+            crate::forms::methods::bgsdestructibleobjectform_initialize_globals(e)
+        )
+        .addr();
         if e.call(RANDOM_UNSIGNED, &args![generator, 0xau32]).u32() == 0 {
             play_sound(e, TURN_SOUND, 0x101);
             played = true;
@@ -2945,7 +2974,7 @@ fn open_lock(e: &mut Engine, base: u32) {
         let target = e.mem.u32(base + LOCK_TARGET);
         let linked = e.mem.u32(target.wrapping_add(0x20));
         if e.mem.u8(linked.wrapping_add(4)) == 0x1b {
-            e.call(CONTAINER_MENU_75B6E0, &args![1u32]);
+            typed_call!(crate::interface::FAMILY, 0x0075_b6e0, crate::interface::methods::containermenu_set_flag_holder(e, 1u8); words 1u32);
         }
     }
     let player = e.global::<u32>(PLAYER);

@@ -306,7 +306,11 @@ pub fn get_essential(e: &mut Engine, this: Ptr) -> bool {
 // Typed from 0087f480
 /// Whether the object's flag 2 is set (`00461580(this, 2)`; `AL`).
 pub fn flag_2_set(e: &mut Engine, this: Ptr) -> bool {
-    e.call(0x0046_1580, &args![this, 2u32]).bool()
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0046_1580,
+        crate::forms::methods::tesdatahandler_get_offset(e, crate::word_as(this), 2u32)
+    )
 }
 
 // Typed from 0087f4a0
@@ -433,7 +437,11 @@ pub fn location_name(e: &mut Engine, this: Ptr) -> u32 {
         form = form_of(e, actor);
     }
     if form != 0 {
-        let record = e.call(0x004a_c110, &args![form]).u32();
+        let record = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_c110,
+            crate::cell_refs::methods::tes_race_address_of_offset(e, crate::word_as(form))
+        );
         let data = if record != 0 {
             record.wrapping_add(0x18)
         } else {
@@ -446,7 +454,11 @@ pub fn location_name(e: &mut Engine, this: Ptr) -> u32 {
                 crate::forms::component_parts::string_part_length(e, crate::word_as(data))
             ) != 0
         {
-            return e.call(0x0040_8da0, &args![data]).u32();
+            return typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0040_8da0,
+                crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(data))
+            );
         }
     }
     0
@@ -885,7 +897,11 @@ pub fn disposition_score(e: &mut Engine, this: Ptr, other: Ptr, cached: Ptr) -> 
     }
     let first_path = (!e.vcall(actor, 0x218, &[]).bool()
         && (owner_reference != 0 || saved_acquire != 0))
-        || e.call(0x0060_8d80, &args![actor]).bool();
+        || typed_call!(
+            crate::forms::FAMILY,
+            0x0060_8d80,
+            crate::forms::methods::tesnpc_test_limit(e, crate::word_as(actor))
+        );
     let result = if first_path {
         if target_form == 0 {
             if owner_reference != 0 && form_type(e, owner_reference) == NPC_TYPE {
@@ -925,7 +941,17 @@ pub fn disposition_score(e: &mut Engine, this: Ptr, other: Ptr, cached: Ptr) -> 
                     hostile = 1;
                 } else {
                     let controller = e.vcall(actor, 0x428, &[]).u32();
-                    if controller != 0 && e.call(0x0097_fa10, &args![controller, actor]).bool() {
+                    if controller != 0
+                        && typed_call!(
+                            FAMILY,
+                            0x0097_fa10,
+                            super::methods::combat_controller_is_actora_combat_target(
+                                e,
+                                crate::word_as(controller),
+                                crate::word_as(actor)
+                            )
+                        )
+                    {
                         hostile = 1;
                     }
                 }

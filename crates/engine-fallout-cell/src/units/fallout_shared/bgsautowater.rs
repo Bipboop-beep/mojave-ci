@@ -246,7 +246,10 @@ pub fn bg_auto_water_generate_polygons(e: &mut Engine, cell: Ptr) {
                     {
                         e.mem.set_u32(cursor.addr(), outer);
                         let list = e.mem.u32(0x011c_57b0);
-                        fn_0049f590(e, Ptr::new(list), cursor);
+                        e.call(
+                            0x0049_f590,
+                            &engine_core::args![Ptr::<()>::new(list), cursor],
+                        );
                         break;
                     }
                     inner = next_inner;
@@ -343,11 +346,15 @@ pub fn bg_auto_water_gather_line_segments(e: &mut Engine, cell: Ptr) {
         if e.call(0x0054_ddd0, &args![cell]).u32() != 0 {
             let world = e.call(0x0054_ddd0, &args![cell]).u32();
             if e.call(0x0058_6300, &args![world]).bool() {
-                land_height = fn_0049db00(e, Ptr::new(land));
+                land_height = e
+                    .call(0x0049_db00, &engine_core::args![Ptr::<()>::new(land)])
+                    .f32();
                 adjust_height = true;
             }
         }
-        let vertex_blocks = fn_0049db30(e, Ptr::new(land)).addr();
+        let vertex_blocks = e
+            .call(0x0049_db30, &engine_core::args![Ptr::<()>::new(land)])
+            .u32();
         for block in 0..4 {
             for triangle in 0..0x3fb {
                 for (vertex, index_offset) in vertices.into_iter().zip([0, 2, 4]) {
@@ -444,7 +451,7 @@ pub fn bg_auto_water_gather_line_segments(e: &mut Engine, cell: Ptr) {
                         if edge_index != 0 {
                             for _ in 0..count {
                                 let points = e.mem.u32(0x011c_57ac);
-                                fn_0049f510(e, Ptr::new(points));
+                                e.call(0x0049_f510, &engine_core::args![Ptr::<()>::new(points)]);
                             }
                         }
                         for vertex in [vertices[a], vertices[b]] {
@@ -461,7 +468,7 @@ pub fn bg_auto_water_gather_line_segments(e: &mut Engine, cell: Ptr) {
                 if count != 2 {
                     for _ in 0..count {
                         let points = e.mem.u32(0x011c_57ac);
-                        fn_0049f510(e, Ptr::new(points));
+                        e.call(0x0049_f510, &engine_core::args![Ptr::<()>::new(points)]);
                     }
                 }
                 for (vertex, bits) in vertices.into_iter().zip(edge_bits) {
@@ -608,7 +615,9 @@ pub fn bg_auto_water_generate_placeable_water(e: &mut Engine, cell: Ptr) {
                     let mut minimum = [0.0f32; 3];
                     let mut maximum = [0.0f32; 3];
                     let mesh = e.call(0x004a_8a90, &args![polygon]).u32();
-                    let buffer = fn_0049ec60(e, Ptr::new(mesh));
+                    let buffer = e
+                        .call(0x0049_ec60, &engine_core::args![Ptr::<()>::new(mesh)])
+                        .u32();
                     let mut index = 0i32;
                     loop {
                         let count = e.call(0x0045_6650, &args![mesh]).u32() & 0xffff;
@@ -694,7 +703,10 @@ pub fn bg_auto_water_generate_placeable_water(e: &mut Engine, cell: Ptr) {
                     }
                     e.mem.set_u32(cursor.addr(), node);
                     let list = e.mem.u32(0x011c_57b0);
-                    fn_0049f590(e, Ptr::new(list), cursor);
+                    e.call(
+                        0x0049_f590,
+                        &engine_core::args![Ptr::<()>::new(list), cursor],
+                    );
                 }
                 node = next;
             }
@@ -1012,7 +1024,7 @@ pub fn fn_0049f590(e: &mut Engine, this: Ptr, cursor: Ptr) -> u32 {
 pub fn fn_0049f690(e: &mut Engine, this: Ptr, index: u32, value: u32) {
     let size = e.mem.u32(this.addr().wrapping_add(8));
     if index == size {
-        fn_0049faa0(e, this, value);
+        e.call(0x0049_faa0, &engine_core::args![this, value]);
         return;
     }
 

@@ -28,8 +28,6 @@ const TABLE_B: u32 = 0x011f_4ae0;
 /// The point loader and saver.
 const POINT_LOAD: u32 = 0x00a6_8c80;
 const POINT_SAVE: u32 = 0x00a6_8ce0;
-/// The two-float point comparison.
-const POINT_DIFFERS: u32 = 0x0051_c330;
 
 /// The texture transform as the PC code uses it (Xbox PDB `NiTextureTransform`, PC offsets).
 const TRANSLATE: u32 = 0;
@@ -227,7 +225,7 @@ pub fn transform_differs(e: &mut Engine, this: Ptr, other: Ptr) -> u32 {
             return 1;
         }
     }
-    if e.call(POINT_DIFFERS, &args![base + SCALE, other_base + SCALE])
+    if typed_call!(crate::forms::FAMILY, 0x0051_c330, crate::forms::methods::tesobjecttree_test_pair_equals(e, crate::word_as(base + SCALE), crate::word_as(other_base + SCALE)); registers base + SCALE, other_base + SCALE)
         .u8()
         != 0
     {
@@ -236,7 +234,7 @@ pub fn transform_differs(e: &mut Engine, this: Ptr, other: Ptr) -> u32 {
     if e.mem.u32(base + METHOD) != e.mem.u32(other_base + METHOD) {
         return 1;
     }
-    if e.call(POINT_DIFFERS, &args![base + CENTER, other_base + CENTER])
+    if typed_call!(crate::forms::FAMILY, 0x0051_c330, crate::forms::methods::tesobjecttree_test_pair_equals(e, crate::word_as(base + CENTER), crate::word_as(other_base + CENTER)); registers base + CENTER, other_base + CENTER)
         .u8()
         != 0
     {

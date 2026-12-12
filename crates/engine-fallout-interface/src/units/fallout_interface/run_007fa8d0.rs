@@ -205,13 +205,13 @@ const FREE: u32 = 0x0040_1030;
 /// parent (+4, `007fa950`) and the object at +0xe0 (`007fa970`), hides both (app-culled
 /// 1) when `hide` is set, else shows both (0).
 pub fn fn_007fa8d0(e: &mut Engine, this: Ptr, hide: u8) {
-    if fn_007fa950(e, this) == 0 || fn_007fa970(e, this) == 0 {
+    if fn_007fa950(e, this) == 0 || e.call(0x007f_a970, &engine_core::args![this]).u32() == 0 {
         return;
     }
     let culled = u32::from(hide != 0);
     let object = fn_007fa950(e, this);
     e.call(SET_APP_CULLED, &args![object, culled]);
-    let object = fn_007fa970(e, this);
+    let object = e.call(0x007f_a970, &engine_core::args![this]).u32();
     e.call(SET_APP_CULLED, &args![object, culled]);
 }
 

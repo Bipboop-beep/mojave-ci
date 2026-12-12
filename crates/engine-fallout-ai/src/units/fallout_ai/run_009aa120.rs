@@ -152,7 +152,7 @@ pub fn fn_009aa1b0(e: &mut Engine, kind: u32, value: u32) -> u32 {
 /// matches `value` (`fn_009aa280`).
 pub fn fn_009aa250(e: &mut Engine, this: Ptr, kind: u32, value: u32) -> bool {
     if kind == e.mem.u32(this.addr()) {
-        fn_009aa280(e, this, value)
+        e.call(0x009a_a280, &engine_core::args![this, value]).bool()
     } else {
         false
     }

@@ -78,10 +78,6 @@ const HIT_DIRECTION_SCALE: u32 = 0x0101_62c0;
 const HIT_RAY_REACH: u32 = 0x0102_31a0;
 const HIT_RECORD_FLOAT: u32 = 0x0101_e574;
 
-/// Callees by address: the listener object, the process's sound set source, the sound set's entry
-/// (overridable), the entry's two sounds, a creature's sound and sound set, a sound's record and
-/// file name, the audio's handle by file name, the handle's position (overridable) and play.
-const LISTENER_OBJECT: u32 = 0x0052_4c90;
 const SOUND_SET_ENTRY: u32 = 0x0058_e9d0;
 const PICK_CREATURE_SOUND: u32 = 0x005f_92d0;
 const CREATURE_SOUND_SET: u32 = 0x005f_9b30;
@@ -108,19 +104,15 @@ const COLLECTOR_CONSTRUCT: u32 = 0x0062_d350;
 const COLLECTOR_DESTROY: u32 = 0x0062_d4b0;
 const LIST_ENTRY: u32 = 0x0062_e150;
 const HIT_RECORD_CONSTRUCT: u32 = 0x004a_37b0;
-const CELL_ADD_HIT: u32 = 0x004a_3fe0;
 const AV_OBJECT_FOR_COLLIDABLE: u32 = 0x004b_5820;
 const PLAY_HIT_SPURT: u32 = 0x0068_90b0;
 const PICK_CONSTRUCT: u32 = 0x004a_3c20;
 const PICK_SET_START: u32 = 0x004a_3da0;
 const PICK_SET_END: u32 = 0x004a_3eb0;
 const PICK_SET_FILTER: u32 = 0x004a_3f70;
-const PICK_RESULT_RECORD: u32 = 0x004a_46b0;
 const PICK_RECORD_NORMAL: u32 = 0x004a_3970;
 const RAY_COLLECTOR_CONSTRUCT: u32 = 0x004a_3a70;
 const RAY_COLLECTOR_DESTROY: u32 = 0x004a_3bc0;
-const FILTER_SET_LAYER: u32 = 0x004a_39f0;
-const FILTER_GET_GROUP: u32 = 0x004a_3a20;
 const TES_CELL_AT_POINT: u32 = 0x0045_19d0;
 const REFERENCE_FORM_TEST: u32 = 0x004a_1060;
 const DECAL_COLOR_WORD: u32 = 0x004a_4220;
@@ -396,7 +388,11 @@ pub fn impact_sounds(e: &mut Engine, this: Ptr, impact: Ptr) {
         set_vector_words(e, direction, vector_words(e, SCALE_VECTOR));
         let mut distance = 0.0f32;
         if e.mem.u32(hit.wrapping_add(4)) != player {
-            let listener = e.call(LISTENER_OBJECT, &args![]).u32();
+            let listener = typed_call!(
+                crate::forms::FAMILY,
+                0x0052_4c90,
+                crate::forms::methods::tesobjectweap_read_global(e)
+            );
             let listener_position = typed_call!(
                 draw::FAMILY,
                 0x0045_bb80,
@@ -602,7 +598,11 @@ fn run_hit_effects(e: &mut Engine, frame_pointer: u32, this: Ptr, damage: f32, h
         )
         .i32()
             > 0;
-    let listener = e.call(LISTENER_OBJECT, &args![]).u32();
+    let listener = typed_call!(
+        crate::forms::FAMILY,
+        0x0052_4c90,
+        crate::forms::methods::tesobjectweap_read_global(e)
+    );
     let listener_position = typed_call!(
         draw::FAMILY,
         0x0045_bb80,
@@ -764,10 +764,7 @@ fn run_hit_effects(e: &mut Engine, frame_pointer: u32, this: Ptr, damage: f32, h
                 e.mem.set_u32(record + 0x6c, flags & !1);
                 let creature = target != 0 && e.vcall(target, VSLOT_ACTOR_FLAG, &args![]).bool();
                 let cell = parent_cell(e, actor);
-                e.call(
-                    CELL_ADD_HIT,
-                    &args![cell, record, FIRST_DECAL_HIT_KIND, u32::from(creature)],
-                );
+                typed_call!(crate::cell_refs::FAMILY, 0x004a_3fe0, crate::cell_refs::methods::bgs_decal_emitter_update_decal_manager_instance(e, crate::word_as(cell), crate::word_as(record), crate::word_as(FIRST_DECAL_HIT_KIND), crate::word_as(u32::from(creature))); words cell, record, FIRST_DECAL_HIT_KIND, u32::from(creature));
             }
             e.call(COLLECTOR_DESTROY, &args![collector]);
         }
@@ -884,7 +881,11 @@ fn hit_is_visible(e: &mut Engine, actor: u32, target: u32, position: u32, differ
         return true;
     }
     let argument: f32 = e.global(HIT_VISIBILITY_ARGUMENT);
-    let listener = e.call(LISTENER_OBJECT, &args![]).u32();
+    let listener = typed_call!(
+        crate::forms::FAMILY,
+        0x0052_4c90,
+        crate::forms::methods::tesobjectweap_read_global(e)
+    );
     let [x, y, z] = vector_words(e, position);
     !e.call(HIT_EFFECT_VISIBLE, &args![x, y, z, listener, argument])
         .bool()
@@ -908,7 +909,11 @@ fn pick_result(e: &mut Engine, pick: u32, index: i32) -> u32 {
         super::run_008caa70::word_at_a8(e, crate::word_as(pick))
     );
     let list = at_10(e, holder);
-    e.call(PICK_RESULT_RECORD, &args![list, index]).u32()
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004a_46b0,
+        crate::forms::methods::get_stride(e, crate::word_as(list), crate::word_as(index))
+    )
 }
 
 /// The second half of `0088e8d0`: the impact data of the hit body part, and, unless the material
@@ -1004,7 +1009,15 @@ fn second_hit_decal(
         0x008c_71b0,
         dispatch::refs::store_word(e, Ptr::new(filter), 0)
     );
-    e.call(FILTER_SET_LAYER, &args![filter, HIT_RAY_FILTER_LAYER]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_39f0,
+        crate::cell_refs::methods::bgsdecalmanager_set_mask(
+            e,
+            crate::word_as(filter),
+            crate::word_as(HIT_RAY_FILTER_LAYER)
+        )
+    );
     let filter_word = e.mem.u32(filter);
     e.call(PICK_SET_FILTER, &args![pick, filter_word]);
     e.call(PICK_SET_START, &args![pick, point]);
@@ -1053,7 +1066,11 @@ fn second_hit_decal(
                 0x008c_71b0,
                 dispatch::refs::store_word(e, Ptr::new(f.at(0x748)), node_word)
             );
-            let actor_node = e.call(FILTER_GET_GROUP, &args![stored]).u32() == 1;
+            let actor_node = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_3a20,
+                crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(stored))
+            ) == 1;
             let found = if actor_node {
                 let tes = e.mem.u32(TES);
                 let found = typed_call!(
@@ -1163,8 +1180,5 @@ fn put_second_decal(
                 .set_u32(record + offset, x87_store32(x87_mul(value, factor)));
         }
     }
-    e.call(
-        CELL_ADD_HIT,
-        &args![decal_cell, record, SECOND_DECAL_HIT_KIND, 0u32],
-    );
+    typed_call!(crate::cell_refs::FAMILY, 0x004a_3fe0, crate::cell_refs::methods::bgs_decal_emitter_update_decal_manager_instance(e, crate::word_as(decal_cell), crate::word_as(record), crate::word_as(SECOND_DECAL_HIT_KIND), 0u8); words decal_cell, record, SECOND_DECAL_HIT_KIND, 0u32);
 }

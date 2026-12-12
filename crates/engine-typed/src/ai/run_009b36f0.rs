@@ -89,9 +89,6 @@ const NODE_ITEM: u32 = 0x0068_15c0;
 /// (`0x01202540`), by the names their static initializers give them.
 const RTTI_BS_STRIP_PARTICLE_SYSTEM: u32 = 0x0120_2560;
 const RTTI_NI_PSYS_EMITTER: u32 = 0x0120_2540;
-/// `004d7d50` / `004d7d70` (unnamed): `thiscall`; the particle system's modifier count,
-/// and modifier `index` (`RET 4`).
-const MODIFIER_COUNT: u32 = 0x004d_7d50;
 const MODIFIER_AT: u32 = 0x004d_7d70;
 /// `00526ac0` (named `BSMultiBoundCapsule::QMultiBoundRadius` in the engine map; a
 /// folded getter): `thiscall`; a float in `ST0`.
@@ -99,20 +96,11 @@ const EMITTER_SIZE: u32 = 0x0052_6ac0;
 /// `0.0` and `1.0` (`double`, `0x01012060` and `0x01012070`).
 const ZERO: u32 = 0x0101_2060;
 const ONE: u32 = 0x0101_2070;
-/// `005de0a0` (unnamed, `tesscriptfunctions` per the engine map): `thiscall`, two
-/// words (`RET 8`): a flag mask and whether to set it.
-const SET_FLAG: u32 = 0x005d_e0a0;
-/// `00444d00` (unnamed, `modelloader`): `thiscall`, one word (`RET 4`); a flag test.
-const HAS_FLAG: u32 = 0x0044_4d00;
-/// `005dbe10` (unnamed): no words; the next key of a counter at `0x011b0808`.
-const NEXT_KEY: u32 = 0x005d_be10;
 /// `00c6a3d0` (unnamed, `bhkworld.obj`): `cdecl`, four words.
 const SET_COLLISION_KEY: u32 = 0x00c6_a3d0;
 /// `004e75d0` (unnamed, `teswater`): `thiscall`, one word (`RET 4`); returns a pointer.
 const WATER_AT: u32 = 0x004e_75d0;
 const SOUND_PLAY: u32 = 0x00ad_8830;
-/// `0068a7d0` (unnamed): `thiscall`, one word (`RET 4`); sets the handle's position.
-const SOUND_SET_POSITION: u32 = 0x0068_a7d0;
 /// The `Setting`s `grenade_update` reads (`0x011cee0c` and `0x011cf534`).
 const SETTING_LIMIT_A: u32 = 0x011c_ee0c;
 const SETTING_LIMIT_B: u32 = 0x011c_f534;
@@ -127,8 +115,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 /// The array (`0x011f2250`) whose count (`0044ddc0`) is compared with 4.
 const COUNTED_ARRAY: u32 = 0x011f_2250;
 const BODY_WORD: u32 = 0x0051_7630;
-/// `00c8cce0` (unnamed, `bhkrigidbody.obj`): `cdecl`, one word (an address); a `bool`.
-const BODY_TEST: u32 = 0x00c8_cce0;
 /// The float (`0x010177e8`, 0.9) and doubles (`0x01017a40`, 100.0; `0x0101ffa0`, 0.1)
 /// `grenade_impact` scales the vector with.
 const SCALE_FLOAT: u32 = 0x0101_77e8;
@@ -182,9 +168,6 @@ const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
 /// `0070c440` (unnamed): `thiscall`, one word (`RET 4`); the controller's filter word
 /// (returns its address).
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
-/// `004a39f0` (unnamed, `bgsdecalmanager`): `thiscall`, one word (`RET 4`).
-const FILTER_SET_LAYER: u32 = 0x004a_39f0;
-const FILTER_GROUP: u32 = 0x004a_3a20;
 /// `004a4240`, `009a7c40`, `00645ce0` (unnamed): floats in `ST0` (no stack words; the
 /// second on the shooter, the third on `this`).
 const RAY_VALUE: u32 = 0x004a_4240;
@@ -307,7 +290,15 @@ pub fn ray_test(e: &mut Engine, this: Ptr) -> bool {
             let value = e.mem.u32(word);
             e.mem.set_u32(filter, value);
         } else {
-            e.call(FILTER_SET_LAYER, &args![filter, 6u32]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_39f0,
+                crate::cell_refs::methods::bgsdecalmanager_set_mask(
+                    e,
+                    crate::word_as(filter),
+                    6u32
+                )
+            );
             let source_counts = if typed_call!(
                 crate::setup::FAMILY,
                 0x0087_4480,
@@ -338,7 +329,11 @@ pub fn ray_test(e: &mut Engine, this: Ptr) -> bool {
                         crate::word_as(at(0x164))
                     )
                 );
-                let group = e.call(FILTER_GROUP, &args![object]).u32();
+                let group = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004a_3a20,
+                    crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(object))
+                );
                 typed_call!(
                     crate::scripts::FAMILY,
                     0x0059_ce80,
@@ -349,7 +344,11 @@ pub fn ray_test(e: &mut Engine, this: Ptr) -> bool {
                     )
                 );
             } else {
-                let key = e.call(NEXT_KEY, &[]).u32();
+                let key = typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005d_be10,
+                    crate::scripts::methods::tesscriptfunctions_initialize_globals_counter(e)
+                );
                 typed_call!(
                     crate::scripts::FAMILY,
                     0x0059_ce80,
@@ -658,7 +657,14 @@ pub fn particle_size(e: &mut Engine, node: u32) -> f32 {
     {
         let mut index = 0u32;
         // `TEST AH,0x44; JP`: the loop goes on only while C3 alone is set (equal to 0.0).
-        while x87_load32(size) == zero && index < e.call(MODIFIER_COUNT, &args![node]).u32() {
+        while x87_load32(size) == zero
+            && index
+                < typed_call!(
+                    crate::forms::FAMILY,
+                    0x004d_7d50,
+                    crate::forms::methods::get_offset_3(e, crate::word_as(node))
+                )
+        {
             let modifier = e.call(MODIFIER_AT, &args![node, index]).u32();
             if modifier != 0
                 && u8::from(typed_call!(
@@ -823,12 +829,12 @@ pub fn grenade_construct_with(
 
 // Typed from 009b40d0
 pub fn grenade_set_flags(e: &mut Engine, this: Ptr) {
-    e.call(SET_FLAG, &args![this, 4u32, 1u32]);
-    if e.call(HAS_FLAG, &args![this, 0x400u32]).u8() != 0 {
-        e.call(SET_FLAG, &args![this, 2u32, 1u32]);
-        e.call(SET_FLAG, &args![this, 0x100u32, 0u32]);
+    typed_call!(crate::scripts::FAMILY, 0x005d_e0a0, crate::scripts::methods::tesscriptfunctions_clear_offset_2(e, crate::word_as(this), 4u32, 1u8); words this, 4u32, 1u32);
+    if typed_call!(crate::cell_refs::FAMILY, 0x0044_4d00, crate::cell_refs::methods::modelloader_get_offset_2(e, crate::word_as(this), 0x400u32); registers this, 0x400u32).u8() != 0 {
+        typed_call!(crate::scripts::FAMILY, 0x005d_e0a0, crate::scripts::methods::tesscriptfunctions_clear_offset_2(e, crate::word_as(this), 2u32, 1u8); words this, 2u32, 1u32);
+        typed_call!(crate::scripts::FAMILY, 0x005d_e0a0, crate::scripts::methods::tesscriptfunctions_clear_offset_2(e, crate::word_as(this), 0x100u32, 0u8); words this, 0x100u32, 0u32);
     } else {
-        e.call(SET_FLAG, &args![this, 0x100u32, 1u32]);
+        typed_call!(crate::scripts::FAMILY, 0x005d_e0a0, crate::scripts::methods::tesscriptfunctions_clear_offset_2(e, crate::word_as(this), 0x100u32, 1u8); words this, 0x100u32, 1u32);
     }
     let shooter = typed_call!(
         crate::extra_data::FAMILY,
@@ -871,9 +877,9 @@ pub fn grenade_set_flags(e: &mut Engine, this: Ptr) {
             }
         }
     }
-    e.call(SET_FLAG, &args![this, 0x2000u32, u32::from(bounce)]);
-    e.call(SET_FLAG, &args![this, 0x8000u32, 1u32]);
-    e.call(SET_FLAG, &args![this, 0x4_0000u32, 1u32]);
+    typed_call!(crate::scripts::FAMILY, 0x005d_e0a0, crate::scripts::methods::tesscriptfunctions_clear_offset_2(e, crate::word_as(this), 0x2000u32, crate::word_as(u32::from(bounce))); words this, 0x2000u32, u32::from(bounce));
+    typed_call!(crate::scripts::FAMILY, 0x005d_e0a0, crate::scripts::methods::tesscriptfunctions_clear_offset_2(e, crate::word_as(this), 0x8000u32, 1u8); words this, 0x8000u32, 1u32);
+    typed_call!(crate::scripts::FAMILY, 0x005d_e0a0, crate::scripts::methods::tesscriptfunctions_clear_offset_2(e, crate::word_as(this), 0x4_0000u32, 1u8); words this, 0x4_0000u32, 1u32);
     typed_call!(
         super::FAMILY,
         0x009b_da10,
@@ -909,7 +915,11 @@ pub fn grenade_update(e: &mut Engine, this: Ptr, time: f32) {
             super::actor_p2_speed::float_d8(e, crate::word_as(this))
         )) > one
     {
-        let key = e.call(NEXT_KEY, &[]).u32();
+        let key = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_be10,
+            crate::scripts::methods::tesscriptfunctions_initialize_globals_counter(e)
+        );
         let node = e.vcall(p, 0x1d0, &[]).u32();
         e.call(SET_COLLISION_KEY, &args![node, key, 1u32, 0u32]);
         e.mem.set_u8(p + 0x150, 1);
@@ -1000,7 +1010,7 @@ pub fn grenade_update(e: &mut Engine, this: Ptr, time: f32) {
                         )
                     );
                     let position = e.vcall(p, 0x1f4, &[]).u32();
-                    e.call(SOUND_SET_POSITION, &args![handle, position]);
+                    typed_call!(crate::magic::FAMILY, 0x0068_a7d0, crate::magic::methods::bstempeffectparticle_invoke_bs_sound_handle_set_position(e, crate::word_as(handle), crate::word_as(position)));
                     e.call(SOUND_PLAY, &args![handle, 0u32]);
                     typed_call!(
                         crate::dispatch::FAMILY,
@@ -1092,7 +1102,7 @@ pub fn grenade_update(e: &mut Engine, this: Ptr, time: f32) {
             }
         }
     }
-    if e.call(HAS_FLAG, &args![this, 0x400u32]).u8() != 0
+    if typed_call!(crate::cell_refs::FAMILY, 0x0044_4d00, crate::cell_refs::methods::modelloader_get_offset_2(e, crate::word_as(this), 0x400u32); registers this, 0x400u32).u8() != 0
         && typed_call!(FAMILY, 0x009b_4440, attached_reference(e, this)) != 0
     {
         typed_call!(
@@ -1164,7 +1174,7 @@ pub fn grenade_impact(
                     let vector = frame.addr() + 0x10;
                     let word = e.call(BODY_WORD, &args![body]).u32();
                     e.mem.set_u32(word_slot, word);
-                    if e.call(BODY_TEST, &args![word_slot]).u8() != 0 {
+                    if typed_call!(crate::havok::FAMILY, 0x00c8_cce0, crate::havok::methods::bhkrigidbody_get_limit(e, crate::word_as(word_slot)); registers word_slot).u8() != 0 {
                         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, vector));
                         let mut factor = x87_quiet_bits(e.mem.u32(SCALE_FLOAT));
                         let player = e.mem.u32(PLAYER);
@@ -1286,7 +1296,7 @@ pub fn multiply_vector(e: &mut Engine, this: Ptr, other: u32) {
 
 // Typed from 009b46c0
 pub fn set_light(e: &mut Engine, this: Ptr) {
-    let clear = e.call(HAS_FLAG, &args![this, 0x200u32]).u8() == 0;
+    let clear = typed_call!(crate::cell_refs::FAMILY, 0x0044_4d00, crate::cell_refs::methods::modelloader_get_offset_2(e, crate::word_as(this), 0x200u32); registers this, 0x200u32).u8() == 0;
     let node = e.vcall(this.addr(), 0x1d0, &[]).u32();
     typed_call!(
         crate::refr_3d::FAMILY,

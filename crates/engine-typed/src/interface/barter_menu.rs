@@ -114,9 +114,6 @@ image! {
     }
 }
 
-/// `00ec7d40` (`cdecl`, one word): the absolute value of an `int`.
-const ABS_VALUE: u32 = 0x00ec_7d40;
-
 /// The `ListBox<ItemChange_P>` vtable (`01070890`).
 const ITEM_CHANGE_LIST_BOX_VTABLE: u32 = 0x0107_0890;
 /// `004459e0` (`thiscall`, `RET 4`): the item data's deleting call, given 1.
@@ -755,9 +752,6 @@ const BARTER_MENU_CLASS: u32 = 0x41d;
 
 /// The `Menu` destructor body (`00a1c520`).
 const MENU_DESTRUCT: u32 = 0x00a1_c520;
-/// `TESDataHandler::ClearBarterContainer` (`0046faf0`) and its set counterpart
-/// (`0046f310`, `RET 4`: the vendor).
-const CLEAR_BARTER_CONTAINER: u32 = 0x0046_faf0;
 const SET_BARTER_CONTAINER: u32 = 0x0046_f310;
 /// `Tile::ReadFile` (`00a01b00`, `RET 4`), `Tile::GetMenuByClass` (`00a09030`, cdecl),
 /// `Tile::GetChildByName` (`00a03da0`, `RET 4`), the string trait setter (`00a01350`,
@@ -777,8 +771,6 @@ const DIALOG_SERVICE_START: u32 = 0x0076_3ff0;
 const DIALOG_SERVICE_END: u32 = 0x0076_40a0;
 /// The tutorial message shower (`00718630`, `this` = interface + 0x4d4, `RET 0xc`).
 const SHOW_TUTORIAL: u32 = 0x0071_8630;
-/// `ListBox<unsigned int>::Initialize` (`0075a0d0`, `RET 8`).
-const LIST_BOX_INITIALIZE: u32 = 0x0075_a0d0;
 /// A setting's string (`00403df0`) and value address (`0043d4d0`), `thiscall` on the
 /// setting.
 /// `00647b70` and `004a8f20` (cdecl, two words each): the discount is passed through the
@@ -823,9 +815,6 @@ const AS_BIPED_MODEL: u32 = 0x0048_0db0;
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const CAST_SOURCE_TYPE: u32 = 0x0118_3108;
 const CAST_TARGET_TYPE: u32 = 0x0118_3158;
-/// A form's type (`00401170`).
-/// `TESContainer::IsGold` (`00481f10`, cdecl).
-const IS_GOLD: u32 = 0x0048_1f10;
 /// `TESValueForm::GetFormValue` (`0048e8a0`, cdecl) and `BGSEquipType::GetEquipType`
 /// (`00479430`, cdecl).
 const GET_FORM_VALUE: u32 = 0x0048_e8a0;
@@ -1085,7 +1074,11 @@ pub fn fn_0072d0a0(e: &mut Engine, this: Ptr<BarterMenu>) {
         );
     }
     let handler = e.global::<u32>(DATA_HANDLER);
-    e.call(CLEAR_BARTER_CONTAINER, &args![handler]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0046_faf0,
+        crate::forms::methods::tes_data_handler_clear_barter_container(e, crate::word_as(handler))
+    );
     e.set_global(BARTER_MENU, 0u32);
     typed_call!(
         crate::scene::FAMILY,
@@ -1219,9 +1212,15 @@ fn finish_barter_create(
     for (list, container) in [(0xa8u32, 0x40u32), (0xd8, 0x54)] {
         let me = barter_menu(e).addr();
         let tile = e.mem.u32(me + container);
-        e.call(
-            LIST_BOX_INITIALIZE,
-            &args![me + list, tile, LIST_TEMPLATE_NAME],
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0075_a0d0,
+            crate::interface::methods::list_box_unsigned_int_initialize(
+                e,
+                crate::word_as(me + list),
+                crate::word_as(tile),
+                crate::word_as(LIST_TEMPLATE_NAME)
+            )
         );
     }
     let text = in_place::setting_text(e, 0x011d_4378u32);
@@ -2093,7 +2092,11 @@ pub fn barter_menu_player_first_pass_filter_func(e: &mut Engine, item: u32) -> b
     if e.vcall(object, 0x94, &args![]).bool() {
         return true;
     }
-    if e.call(IS_GOLD, &args![object]).bool() {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0048_1f10,
+        crate::forms::methods::tes_container_is_gold(e, crate::word_as(object))
+    ) {
         return true;
     }
     if cast == 0
@@ -2205,7 +2208,11 @@ pub fn barter_menu_vendor_first_pass_filter_func(e: &mut Engine, item: u32) -> b
     {
         return true;
     }
-    if e.call(IS_GOLD, &args![object]).bool() {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0048_1f10,
+        crate::forms::methods::tes_container_is_gold(e, crate::word_as(object))
+    ) {
         return true;
     }
     if cast == 0
@@ -2373,7 +2380,11 @@ fn sort_side_value(e: &mut Engine, item: u32, value: u32, multiplier: u32, buyin
     let one: f64 = e.global(ONE_DOUBLE);
     if e.get(barter_menu(e), BarterMenu::iDiscount) > 0 {
         let discount = e.get(barter_menu(e), BarterMenu::iDiscount);
-        let amount = e.call(ABS_VALUE, &args![discount]).i32();
+        let amount = typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_7d40,
+            crate::dispatch::methods::object_get_2(e, crate::word_as(discount))
+        );
         let part = x87_div(f64::from(amount), hundred);
         let factor = if buying {
             x87_sub(1.0, part)
@@ -2383,7 +2394,11 @@ fn sort_side_value(e: &mut Engine, item: u32, value: u32, multiplier: u32, buyin
         value = x87_store32(x87_mul(factor, x87_m32(value)));
     } else if e.get(barter_menu(e), BarterMenu::iDiscount) < 0 {
         let discount = e.get(barter_menu(e), BarterMenu::iDiscount);
-        let amount = e.call(ABS_VALUE, &args![discount]).i32();
+        let amount = typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_7d40,
+            crate::dispatch::methods::object_get_2(e, crate::word_as(discount))
+        );
         let part = x87_div(f64::from(amount), hundred);
         let factor = if buying {
             x87_add(part, one)
@@ -3275,7 +3290,12 @@ fn complete_transaction_body(e: &mut Engine, this: Ptr<BarterMenu>, base: u32) {
         0x0040_6d90,
         crate::crt::game_wrappers::round_to_int(e, crate::word_as(x87_store32(rounded)))
     );
-    let size = e.call(ABS_VALUE, &args![whole]).u32();
+    let size = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_7d40,
+        crate::dispatch::methods::object_get_2(e, crate::word_as(whole))
+    ))
+    .u32();
     e.call(MISC_STAT_MOD_VAL, &args![0x27u32, size]);
     let zero: f64 = e.global(ZERO_DOUBLE);
     let amount = x87_load32(e.mem.u32(base + 0x84));
@@ -3741,7 +3761,11 @@ pub fn fn_0072fa60(e: &mut Engine, value: i32) -> i32 {
 
 // Typed from 0072fa80
 pub fn fn_0072fa80(e: &mut Engine, value: i32) -> i32 {
-    e.call(ABS_VALUE, &args![value]).i32()
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_7d40,
+        crate::dispatch::methods::object_get_2(e, crate::word_as(value))
+    )
 }
 
 // Typed from 00730490

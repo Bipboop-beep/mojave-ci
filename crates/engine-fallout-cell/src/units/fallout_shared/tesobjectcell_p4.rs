@@ -420,7 +420,7 @@ pub fn fn_005594b0(
     max_size: u16,
     grow_by: u16,
 ) -> Ptr<NiTArray> {
-    fn_00559ad0(e, this, max_size, grow_by);
+    e.call(0x0055_9ad0, &engine_core::args![this, max_size, grow_by]);
     e.mem.set_u32(this.addr(), NI_T_PRIMITIVE_ARRAY_VTABLE);
     this
 }
@@ -438,7 +438,7 @@ pub fn bs_scrap_map_bs_scrap_map(
     hash_size: u32,
     clear_on_destruct: u8,
 ) -> Ptr<BSScrapMap> {
-    fn_00559b40(e, this.cast(), 0);
+    e.call(0x0055_9b40, &engine_core::args![this.cast::<()>(), 0u32]);
     e.mem.set_u32(this.addr(), BS_SCRAP_MAP_VTABLE);
     let heap = this.at(BSScrapMap::MapHeap);
     e.call(SCRAP_HEAP_CONSTRUCT, &args![heap]);
@@ -481,7 +481,7 @@ pub fn fn_005596e0(e: &mut Engine, this: Ptr<BSScrapMap>) {
     e.set(this, BSScrapMap::m_uiCount, 0);
     e.set(this, BSScrapMap::m_uiHashSize, 0);
     e.call(SCRAP_HEAP_DESTRUCT, &args![this.at(BSScrapMap::MapHeap)]);
-    fn_005596a0(e, this.cast());
+    e.call(0x0055_96a0, &engine_core::args![this.cast::<()>()]);
 }
 
 // Translated from 00559780 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -603,7 +603,7 @@ pub fn fn_00559970(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// PDB): runs `fn_005596a0`, then frees the map when bit 0 of `flags` is
 /// set. Returns `this`.
 pub fn fn_005599a0(e: &mut Engine, this: Ptr<NiTPointerMap>, flags: u32) -> Ptr<NiTPointerMap> {
-    fn_005596a0(e, this);
+    e.call(0x0055_96a0, &engine_core::args![this]);
     free_if_requested(e, this.cast(), flags);
     this
 }
@@ -926,7 +926,7 @@ pub fn fn_0055a040(e: &mut Engine, this: Ptr<NiTPointerMap>, item: Ptr) {
         );
         e.call(QUEUED_ATTACH_DESTRUCT, &args![empty]);
     });
-    fn_0055a1e0(e, this.byte_add(0x0c), item);
+    e.call(0x0055_a1e0, &engine_core::args![this.byte_add(0x0c), item]);
 }
 
 // Translated from 0055a0c0 (decompiled, FalloutNV.exe 1.4.0.525)

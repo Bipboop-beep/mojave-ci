@@ -18,8 +18,6 @@ const CONDITIONS: u32 = 4;
 const CLEARED_WORD: u32 = 0x011c_b86c;
 const EMPTIED_STRING: u32 = 0x011c_b8a0;
 const STRING_SET: u32 = 0x0040_37f0;
-/// The log date's deleting destructor (`007b3fa0`, one stack word: the delete flag).
-const LOG_DATE_DELETE: u32 = 0x007b_3fa0;
 /// The embedded `Script`'s destructor (`005aa1a0`) and the condition list's (`006808b0`).
 const SCRIPT_DESTRUCT: u32 = 0x005a_a1a0;
 
@@ -118,7 +116,11 @@ pub fn stage_item_destructor(e: &mut Engine, this: Ptr) {
     e.call(STRING_SET, &args![EMPTIED_STRING, 0u32, 0u32]);
     let log_date = e.mem.u32(this.addr() + LOG_DATE);
     if log_date != 0 {
-        e.call(LOG_DATE_DELETE, &args![log_date, 1u32]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x007b_3fa0,
+            crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(log_date), 1u32)
+        );
     }
     e.call(SCRIPT_DESTRUCT, &args![this.addr() + RESULT_SCRIPT]);
     typed_call!(

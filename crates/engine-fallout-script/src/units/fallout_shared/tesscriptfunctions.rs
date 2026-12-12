@@ -3596,7 +3596,7 @@ pub fn script_toggle_borders_function(e: &mut Engine) -> bool {
 /// debug flag ([`fn_005b9470`]) and, with the TLS echo flag set, prints what
 /// the debug lines and diamonds mean.
 pub fn script_toggle_projectile_debug_function(e: &mut Engine) -> bool {
-    fn_005b9470(e);
+    e.call(0x005b_9470, &[]);
     if echo_enabled(e) {
         for message in [
             MSG_PROJECTILE_DEBUG_1,
@@ -3739,7 +3739,7 @@ pub fn script_toggle_collision_function(e: &mut Engine, a: ScriptArgs) -> bool {
 /// "Off" for the new state.
 pub fn script_toggle_leaves_function(e: &mut Engine) -> bool {
     let visible = e.call(0x005b_9790, &args![]).bool();
-    fn_005b97d0(e, u8::from(!visible));
+    e.call(0x005b_97d0, &engine_core::args![u8::from(!visible)]);
     if echo_enabled(e) {
         let visible = e.call(0x005b_9790, &args![]).bool();
         console_print(e, &args![MSG_LEAVES, on_off(visible)]);
@@ -3777,7 +3777,7 @@ pub fn script_toggle_wireframe_function(e: &mut Engine) -> bool {
     e.set_global(WIREFRAME_FLAG, flag);
     let _unused = e.call(FN_0045C670, &args![]).u32();
     let target = e.call(FN_00450B80, &args![0u32]).u32();
-    fn_005b9870(e, Ptr::new(target));
+    e.call(0x005b_9870, &engine_core::args![Ptr::<()>::new(target)]);
     if echo_enabled(e) {
         let state = on_off(e.global::<u8>(WIREFRAME_FLAG) != 0);
         console_print(e, &args![MSG_WIREFRAME, state]);
@@ -3825,7 +3825,7 @@ fn limit_unit(e: &mut Engine, value: f32) -> f32 {
 /// cleared, then the power). `enable` is "power > 0". Echoes "<name>
 /// refraction has been set to <power>".
 pub fn script_set_target_refraction(e: &mut Engine, a: ScriptArgs) -> bool {
-    if !fn_005b9b00(e) {
+    if !e.call(0x005b_9b00, &[]).bool() {
         return true;
     }
     let Some([power]) = a.parse_into(e, [0.0f32.to_bits()]) else {
@@ -3886,7 +3886,7 @@ pub fn fn_005b9b00(e: &mut Engine) -> bool {
 /// the integer as the fire period). Echoes "<name> refraction fire has been
 /// set to <power>, period of <period>" when it did.
 pub fn script_set_target_refraction_fire(e: &mut Engine, a: ScriptArgs) -> bool {
-    if !fn_005b9b00(e) {
+    if !e.call(0x005b_9b00, &[]).bool() {
         return true;
     }
     let Some([power, period]) = a.parse_into(e, [0.0f32.to_bits(), 0]) else {
@@ -4016,7 +4016,10 @@ pub fn fn_005b9ef0(e: &mut Engine, a: ScriptArgs) -> bool {
 /// gives it `value` ([`fn_005b9f80`]).
 pub fn fn_005b9f50(e: &mut Engine, this: Ptr, value: f32) {
     let element = e.call(IMAGE_SPACE_ARRAY_GET, &args![this, 0xcu32]).u32();
-    fn_005b9f80(e, Ptr::new(element), value);
+    e.call(
+        0x005b_9f80,
+        &engine_core::args![Ptr::<()>::new(element), value],
+    );
 }
 
 // Translated from 005b9f80 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4051,7 +4054,7 @@ pub fn fn_005b9fa0(e: &mut Engine, a: ScriptArgs) -> bool {
 pub fn script_toggle_foot_ik(e: &mut Engine, a: ScriptArgs) -> bool {
     if a.this_obj.is_null() {
         let flag = e.call(FOOT_IK_GET, &args![]).u8();
-        fn_005ba110(e, flag ^ 1);
+        e.call(0x005b_a110, &engine_core::args![flag ^ 1]);
         if echo_enabled(e) {
             let flag = e.call(FOOT_IK_GET, &args![]).u8();
             console_print(e, &args![MSG_FOOT_IK, on_off(flag != 0)]);
@@ -4065,9 +4068,9 @@ pub fn script_toggle_foot_ik(e: &mut Engine, a: ScriptArgs) -> bool {
         )
         .u32();
     if actor != 0 && e.mem.u32(actor + ACTOR_IK_DATA) != 0 {
-        let ik = Ptr::new(e.mem.u32(actor + ACTOR_IK_DATA));
+        let ik: Ptr = Ptr::new(e.mem.u32(actor + ACTOR_IK_DATA));
         let flag = e.call(0x005b_a180, &engine_core::args![ik]).u8();
-        fn_005ba130(e, ik, flag ^ 1);
+        e.call(0x005b_a130, &engine_core::args![ik, flag ^ 1]);
         if echo_enabled(e) {
             let ik: Ptr = Ptr::new(e.mem.u32(actor + ACTOR_IK_DATA));
             let state = on_off(e.call(0x005b_a180, &engine_core::args![ik]).u8() != 0);
@@ -4108,10 +4111,10 @@ pub fn fn_005ba180(e: &mut Engine, this: Ptr) -> u8 {
 /// "GrabIK on REF <name> <state>".
 pub fn script_toggle_grab_ik(e: &mut Engine, a: ScriptArgs) -> bool {
     if a.this_obj.is_null() {
-        let flag = fn_005ba2d0(e);
-        fn_005ba2f0(e, flag ^ 1);
+        let flag = e.call(0x005b_a2d0, &[]).u8();
+        e.call(0x005b_a2f0, &engine_core::args![flag ^ 1]);
         if echo_enabled(e) {
-            let flag = fn_005ba2d0(e);
+            let flag = e.call(0x005b_a2d0, &[]).u8();
             console_print(e, &args![MSG_GRAB_IK, on_off(flag != 0)]);
         }
         return true;
@@ -4123,9 +4126,9 @@ pub fn script_toggle_grab_ik(e: &mut Engine, a: ScriptArgs) -> bool {
         )
         .u32();
     if actor != 0 && e.mem.u32(actor + ACTOR_IK_DATA) != 0 {
-        let ik = Ptr::new(e.mem.u32(actor + ACTOR_IK_DATA));
+        let ik: Ptr = Ptr::new(e.mem.u32(actor + ACTOR_IK_DATA));
         let flag = e.call(0x005b_a360, &engine_core::args![ik]).u8();
-        fn_005ba310(e, ik, flag ^ 1);
+        e.call(0x005b_a310, &engine_core::args![ik, flag ^ 1]);
         if echo_enabled(e) {
             let ik: Ptr = Ptr::new(e.mem.u32(actor + ACTOR_IK_DATA));
             let state = on_off(e.call(0x005b_a360, &engine_core::args![ik]).u8() != 0);
@@ -4172,10 +4175,10 @@ pub fn fn_005ba360(e: &mut Engine, this: Ptr) -> u8 {
 /// REF <name> <state>".
 pub fn script_toggle_look_ik(e: &mut Engine, a: ScriptArgs) -> bool {
     if a.this_obj.is_null() {
-        let flag = fn_005ba4b0(e);
-        fn_005ba4d0(e, flag ^ 1);
+        let flag = e.call(0x005b_a4b0, &[]).u8();
+        e.call(0x005b_a4d0, &engine_core::args![flag ^ 1]);
         if echo_enabled(e) {
-            let flag = fn_005ba4b0(e);
+            let flag = e.call(0x005b_a4b0, &[]).u8();
             console_print(e, &args![MSG_LOOK_IK, on_off(flag != 0)]);
         }
         return true;
@@ -4187,9 +4190,9 @@ pub fn script_toggle_look_ik(e: &mut Engine, a: ScriptArgs) -> bool {
         )
         .u32();
     if actor != 0 && e.mem.u32(actor + ACTOR_IK_DATA) != 0 {
-        let ik = Ptr::new(e.mem.u32(actor + ACTOR_IK_DATA));
+        let ik: Ptr = Ptr::new(e.mem.u32(actor + ACTOR_IK_DATA));
         let flag = e.call(0x005b_a540, &engine_core::args![ik]).u8();
-        fn_005ba4f0(e, ik, flag ^ 1);
+        e.call(0x005b_a4f0, &engine_core::args![ik, flag ^ 1]);
         if echo_enabled(e) {
             let ik: Ptr = Ptr::new(e.mem.u32(actor + ACTOR_IK_DATA));
             let state = on_off(e.call(0x005b_a540, &engine_core::args![ik]).u8() != 0);
@@ -4274,8 +4277,8 @@ pub fn script_set_vel_function(e: &mut Engine, a: ScriptArgs) -> bool {
 /// When [`fn_005b9b00`] allows it, flips the byte `011f9fc2`
 /// ([`fn_005ba6b0`]).
 pub fn fn_005ba690(e: &mut Engine) -> bool {
-    if fn_005b9b00(e) {
-        fn_005ba6b0(e);
+    if e.call(0x005b_9b00, &[]).bool() {
+        e.call(0x005b_a6b0, &[]);
     }
     true
 }
@@ -4528,7 +4531,7 @@ pub fn fn_005ba7c0(e: &mut Engine, a: ScriptArgs) -> bool {
             if !a.parse(e, &[name.addr(), value.addr()]) {
                 return false;
             }
-            let table = fn_005ba8d0(e);
+            let table = e.call(0x005b_a8d0, &[]).u32();
             if e.mem.u8(name.addr()) == 0 {
                 e.call(DEBUG_TEXT_TABLE_LIST, &args![table, CONSOLE_PRINT]);
             } else {
@@ -5439,7 +5442,10 @@ pub fn script_set_global_radial_blur(e: &mut Engine, a: ScriptArgs) -> bool {
     });
     e.set_global(RADIAL_BLUR_INSTANCE, instance);
     if instance != 0 {
-        fn_005bbd60(e, Ptr::new(instance), 1);
+        e.call(
+            0x005b_bd60,
+            &engine_core::args![Ptr::<()>::new(instance), 1u8],
+        );
     }
     true
 }
@@ -5545,7 +5551,7 @@ pub fn script_toggle_ai(e: &mut Engine, a: ScriptArgs) -> bool {
 /// `Script::ToggleCombatAI` (Xbox PDB): flips the combat AI byte
 /// ([`fn_005bc130`]) and echoes "All Combat AI processing is On" or "Off".
 pub fn script_toggle_combat_ai(e: &mut Engine) -> bool {
-    let flag = fn_005bc130(e);
+    let flag = e.call(0x005b_c130, &[]).bool();
     if echo_enabled(e) {
         console_print(e, &args![MSG_ALL_COMBAT_AI_PROCESSING_IS, on_off(flag)]);
     }

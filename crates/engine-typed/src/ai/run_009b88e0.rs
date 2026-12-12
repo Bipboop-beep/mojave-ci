@@ -19,8 +19,6 @@ use engine_core::typed::leaf;
 use engine_core::x87::{x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32, x87_sub};
 use engine_core::{args, typed_call, Engine};
 
-const TEST_FLAGS: u32 = 0x004f_d420;
-const TEST_BIT: u32 = 0x0044_4d00;
 const IMPACT_ALLOWED: u32 = 0x009c_2c80;
 const PROJECTILE_ADD_IMPACT: u32 = 0x009b_f5a0;
 const PROJECTILE_HOLDER: u32 = 0x011f_2250;
@@ -37,7 +35,7 @@ const STATE: u32 = 0x150;
 
 // Typed from 009b88e0
 pub fn flag_800(e: &mut Engine, this: Ptr) -> u32 {
-    e.call(TEST_FLAGS, &args![this, 0x800u32]).u32()
+    typed_call!(crate::forms::FAMILY, 0x004f_d420, crate::forms::methods::test(e, crate::word_as(this), 0x800u32); registers this, 0x800u32).u32()
 }
 
 // Typed from 009ba350
@@ -105,21 +103,36 @@ pub fn advance_state(e: &mut Engine, this: Ptr) {
     {
         e.mem.set_u32(state, 3);
     }
-    if e.call(TEST_BIT, &args![this, 1u32]).bool() && !e.call(TEST_BIT, &args![this, 2u32]).bool() {
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_4d00,
+        crate::cell_refs::methods::modelloader_get_offset_2(e, crate::word_as(this), 1u32)
+    ) && !typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_4d00,
+        crate::cell_refs::methods::modelloader_get_offset_2(e, crate::word_as(this), 2u32)
+    ) {
         e.mem.set_u32(state, 0);
     }
-    if !e.call(TEST_BIT, &args![this, 1u32]).bool() {
+    if !typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_4d00,
+        crate::cell_refs::methods::modelloader_get_offset_2(e, crate::word_as(this), 1u32)
+    ) {
         let object = typed_call!(
             crate::extra_data::FAMILY,
             0x0041_81e0,
             crate::extra_data::access::save_form(e, crate::word_as(this))
         );
-        if e.call(TEST_FLAGS, &args![object, 0x10u32]).bool()
-            || typed_call!(
-                crate::dispatch::FAMILY,
-                0x009d_9f00,
-                crate::dispatch::lifecycle::get_field_144(e, crate::word_as(this))
-            ) != 0
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x004f_d420,
+            crate::forms::methods::test(e, crate::word_as(object), 0x10u32)
+        ) || typed_call!(
+            crate::dispatch::FAMILY,
+            0x009d_9f00,
+            crate::dispatch::lifecycle::get_field_144(e, crate::word_as(this))
+        ) != 0
         {
             e.mem.set_u32(state, 2);
         }
@@ -215,7 +228,11 @@ pub fn process_impacts(e: &mut Engine, this: Ptr) -> bool {
         )
     {
         let mut go = true;
-        if e.call(TEST_BIT, &args![this, 1u32]).bool() {
+        if typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_4d00,
+            crate::cell_refs::methods::modelloader_get_offset_2(e, crate::word_as(this), 1u32)
+        ) {
             let total = f64::from(typed_call!(
                 super::FAMILY,
                 0x0097_9260,
@@ -289,15 +306,10 @@ pub fn process_impacts(e: &mut Engine, this: Ptr) -> bool {
     processed
 }
 
-/// `005de0a0` (unnamed): `thiscall`, two words (`RET 8`): a flag mask and whether to set
-/// it.
-const SET_FLAG: u32 = 0x005d_e0a0;
 /// `0047c850` (unnamed): `thiscall` on the object at `0x011de45c`; a `bool`.
 const PAUSE_OWNER: u32 = 0x011d_e45c;
 /// `FindFirstCollisionObject` (`004b5260`, Xbox PDB): `cdecl`, one word.
 const FIND_FIRST_COLLISION_OBJECT: u32 = 0x004b_5260;
-/// `00573ed0` (unnamed, `tesobjectrefr`): `thiscall`, one word (`RET 4`).
-const COLLISION_SET_REFERENCE: u32 = 0x0057_3ed0;
 const SET_LOCAL_ROTATE: u32 = 0x0043_fa80;
 /// `bhkWorld::SetMotion` (`00c6a350`), `bhkWorld::UpdatePosition` (`00c69f50`), Xbox PDB,
 /// and `00c6a3d0`, `00c6a0b0` (unnamed, `bhkworld.obj`): `cdecl`, five, three, four and
@@ -306,8 +318,6 @@ const SET_MOTION: u32 = 0x00c6_a350;
 const UPDATE_POSITION: u32 = 0x00c6_9f50;
 const SET_COLLISION_KEY: u32 = 0x00c6_a3d0;
 const SET_COLLISION_FLAGS: u32 = 0x00c6_a0b0;
-/// `005dbe10` (unnamed): no words; the next key of a counter at `0x011b0808`.
-const NEXT_KEY: u32 = 0x005d_be10;
 /// The point `0x011f426c` (three words) the code copies as a zero point.
 const ZERO_POINT: u32 = 0x011f_426c;
 /// `009b7010` (unnamed, `hitdata`): `thiscall`, one word (`RET 4`): an out point; the
@@ -353,15 +363,11 @@ const GET_DISMEMBERED: u32 = 0x0057_3090;
 /// `index` (`RET 4`).
 /// The table of limb node names (`0x01196d6c`, one word per part).
 const LIMB_NAMES: u32 = 0x0119_6d6c;
-/// `00438170` / `004381b0` (unnamed, `extradataobjects`): construct (one word, `RET 4`)
-/// and destroy (`ECX` only) the fixed-string local.
-const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 /// `004ad050` / `004ad240` (unnamed, `bipedanim`): `thiscall`, one float (`RET 4`);
 /// construct and set the cloning-process local. `004ad270` destroys it
 /// (`NiCloningProcess::~NiCloningProcess`, engine map).
 const CLONING_CONSTRUCT: u32 = 0x004a_d050;
-const CLONING_SET: u32 = 0x004a_d240;
 const CLONING_DESTRUCT: u32 = 0x004a_d270;
 /// `NiObject::Clone` (`00a5d2c0`, Xbox PDB): `thiscall`, one word (`RET 4`).
 const CLONE: u32 = 0x00a5_d2c0;
@@ -392,7 +398,6 @@ const RAY_SET_END: u32 = 0x007f_68a0;
 const RAY_SET_FILTER: u32 = 0x004a_3f70;
 const COLLECTOR_CONSTRUCT: u32 = 0x004a_3a70;
 const COLLECTOR_DESTRUCT: u32 = 0x004a_3bc0;
-const HIT_AT: u32 = 0x004a_46b0;
 /// `GetAVObjectForCollidable` (`004b5820`, Xbox PDB): `cdecl`, one word.
 const AV_OBJECT_FOR_COLLIDABLE: u32 = 0x004b_5820;
 const HINGE_CREATE_DATA: u32 = 0x00cb_dcb0;
@@ -413,8 +418,6 @@ const TRANSFORM_POINT: u32 = 0x0052_4c40;
 const ADD_ACT_CON: u32 = 0x00c8_ef80;
 const ADD_ACT_CON_TO_WORLD: u32 = 0x00c8_dac0;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
-const FILTER_SET_LAYER: u32 = 0x004a_39f0;
-const FILTER_GROUP: u32 = 0x004a_3a20;
 const DEBUG_LINE: u32 = 0x004b_3890;
 const DEBUG_TIME_SETTING: u32 = 0x011f_210c;
 const TES: u32 = 0x011d_ea10;
@@ -459,7 +462,11 @@ fn build_filter(e: &mut Engine, this: Ptr, filter: u32, controller_slot: u32, so
         e.mem.set_u32(filter, value);
         return;
     }
-    e.call(FILTER_SET_LAYER, &args![filter, 6u32]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_39f0,
+        crate::cell_refs::methods::bgsdecalmanager_set_mask(e, crate::word_as(filter), 6u32)
+    );
     let source_counts = if typed_call!(
         crate::setup::FAMILY,
         0x0087_4480,
@@ -490,7 +497,11 @@ fn build_filter(e: &mut Engine, this: Ptr, filter: u32, controller_slot: u32, so
                 crate::word_as(source_slot)
             )
         );
-        let group = e.call(FILTER_GROUP, &args![object]).u32();
+        let group = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3a20,
+            crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(object))
+        );
         typed_call!(
             crate::scripts::FAMILY,
             0x0059_ce80,
@@ -501,7 +512,11 @@ fn build_filter(e: &mut Engine, this: Ptr, filter: u32, controller_slot: u32, so
             )
         );
     } else {
-        let key = e.call(NEXT_KEY, &[]).u32();
+        let key = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_be10,
+            crate::scripts::methods::tesscriptfunctions_initialize_globals_counter(e)
+        );
         typed_call!(
             crate::scripts::FAMILY,
             0x0059_ce80,
@@ -670,11 +685,11 @@ pub fn bounce(e: &mut Engine, this: Ptr) -> bool {
     let node = e.vcall(p, 0x1d0, &[]).u32();
     let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, p + 0x88));
     let impact = e.mem.u32(slot);
-    e.call(SET_FLAG, &args![this, 4u32, 1u32]);
+    typed_call!(crate::scripts::FAMILY, 0x005d_e0a0, crate::scripts::methods::tesscriptfunctions_clear_offset_2(e, crate::word_as(this), 4u32, 1u8); words this, 4u32, 1u32);
     e.vcall(p, 0x2a4, &[]);
     let collision = e.call(FIND_FIRST_COLLISION_OBJECT, &args![node]).u32();
     if collision != 0 {
-        e.call(COLLISION_SET_REFERENCE, &args![collision, 1u32]);
+        typed_call!(crate::cell_refs::FAMILY, 0x0057_3ed0, crate::cell_refs::methods::tesobjectrefr_invoke_argument(e, crate::word_as(collision), 1u8); words collision, 1u32);
     }
     let pause_owner = e.mem.u32(PAUSE_OWNER);
     if u8::from(typed_call!(
@@ -717,7 +732,11 @@ pub fn bounce(e: &mut Engine, this: Ptr) -> bool {
         });
     }
     e.call(SET_MOTION, &args![node, 1u32, 1u32, 0u32, 1u32]);
-    let key = e.call(NEXT_KEY, &[]).u32();
+    let key = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_be10,
+        crate::scripts::methods::tesscriptfunctions_initialize_globals_counter(e)
+    );
     e.call(SET_COLLISION_KEY, &args![node, key, 1u32, 0u32]);
     e.call(SET_COLLISION_FLAGS, &args![node, 1u32, 1u32, 0u32]);
     let pause_owner = e.mem.u32(PAUSE_OWNER);
@@ -996,7 +1015,7 @@ fn cut_limb_body(e: &mut Engine, this: Ptr, in_vats: bool) -> CutEnd {
         // `part_node` is set here, so the exe's null branch (limb 0) is not taken.
         let mut name_constructed = false;
         let limb = if part_node != 0 {
-            let string = e.call(FIXED_STRING_CONSTRUCT, &args![at(0x50), name]).u32();
+            let string = typed_call!(crate::cell_refs::FAMILY, 0x0043_8170, crate::cell_refs::methods::fixed_string_construct(e, crate::word_as(at(0x50)), crate::word_as(name))).addr();
             name_constructed = true;
             e.vcall(part_node, 0x9c, &args![string]).u32()
         } else {
@@ -1012,7 +1031,7 @@ fn cut_limb_body(e: &mut Engine, this: Ptr, in_vats: bool) -> CutEnd {
         }
         let cloning = at(0x80);
         e.call(CLONING_CONSTRUCT, &args![cloning, 1.0f32.to_bits()]);
-        e.call(CLONING_SET, &args![cloning, 1.0f32.to_bits()]);
+        typed_call!(crate::cell_refs::FAMILY, 0x004a_d240, crate::cell_refs::methods::bipedanim_initialize_m_f_scale_z(e, crate::word_as(cloning), crate::word_as(1.0f32.to_bits())));
         let clone = e.call(CLONE, &args![limb, cloning]).u32();
         let part = e.mem.u32(impact + 0x24);
         typed_call!(super::FAMILY, 0x008b_6df0, super::actor_limbs::remove_limb(e, crate::word_as(actor), crate::word_as(part)));
@@ -1097,7 +1116,7 @@ fn cut_limb_body(e: &mut Engine, this: Ptr, in_vats: bool) -> CutEnd {
                 let word = e
                     .call(CONTROLLER_FILTER, &args![controller, at(0xcac)])
                     .u32();
-                let group = e.call(FILTER_GROUP, &args![word]).u32();
+                let group = typed_call!(crate::cell_refs::FAMILY, 0x004a_3a20, crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(word)));
                 e.call(SET_COLLISION_KEY, &args![limb, group, 1u32, 1u32]);
                 if !in_vats {
                     e.call(SET_LOCATION_ON_REFERENCE, &args![this, impact + 0x4]);
@@ -1117,11 +1136,11 @@ fn cut_limb_body(e: &mut Engine, this: Ptr, in_vats: bool) -> CutEnd {
                 e.call(SET_LOCATION_ON_REFERENCE, &args![this, impact + 0x4]);
             }
             typed_call!(super::FAMILY, 0x009b_f470, super::projectile::projectile_sync_3d_with_reference(e, crate::word_as(this), 0u8, 0u8));
-            e.call(SET_FLAG, &args![this, 4u32, 1u32]);
+            typed_call!(crate::scripts::FAMILY, 0x005d_e0a0, crate::scripts::methods::tesscriptfunctions_clear_offset_2(e, crate::word_as(this), 4u32, 1u8); words this, 4u32, 1u32);
             e.vcall(p, 0x2a4, &[]);
             e.call(UPDATE_POSITION, &args![limb, 1u32, 1u32]);
             let object = typed_call!(super::FAMILY, 0x0093_1ed0, super::movement::controller_word(e, crate::word_as(actor), crate::word_as(at(0xcc4))));
-            let group = e.call(FILTER_GROUP, &args![object]).u32();
+            let group = typed_call!(crate::cell_refs::FAMILY, 0x004a_3a20, crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(object)));
             e.call(SET_COLLISION_KEY, &args![children, group, 1u32, 1u32]);
             e.call(SET_MOTION, &args![children, 1u32, 1u32, 1u32, 1u32]);
             e.call(SET_COLLISION_FLAGS, &args![children, 1u32, 1u32, 0u32]);
@@ -1244,7 +1263,11 @@ fn hinge_and_test(
                 crate::dispatch::refs::at_10(e, crate::word_as(holder))
             )
             .addr();
-            let hit = e.call(HIT_AT, &args![hits, 0u32]).u32();
+            let hit = typed_call!(
+                crate::forms::FAMILY,
+                0x004a_46b0,
+                crate::forms::methods::get_stride(e, crate::word_as(hits), crate::word_as(0u32))
+            );
             let collidable = e.mem.u32(hit + 0x50);
             hit_object = e.call(AV_OBJECT_FOR_COLLIDABLE, &args![collidable]).u32();
         }
@@ -1546,7 +1569,15 @@ fn hinge_and_test(
             crate::dispatch::refs::at_10(e, crate::word_as(holder))
         )
         .addr();
-        let hit = e.call(HIT_AT, &args![hits, index as u32]).u32();
+        let hit = typed_call!(
+            crate::forms::FAMILY,
+            0x004a_46b0,
+            crate::forms::methods::get_stride(
+                e,
+                crate::word_as(hits),
+                crate::word_as(index as u32)
+            )
+        );
         let copy = at(0xc90);
         typed_call!(
             crate::pathing::FAMILY,

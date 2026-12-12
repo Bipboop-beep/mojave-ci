@@ -302,7 +302,10 @@ pub fn follower_barks_trigger_follower_bark(e: &mut Engine, speaker: u32, kind: 
             e.mem.set_u32(item.addr(), new_entry);
             e.call(LIST_ADD, &args![ENTRY_LIST, item]);
         });
-        fn_008d6000(e, Ptr::new(new_entry), speaker, kind);
+        e.call(
+            0x008d_6000,
+            &engine_core::args![Ptr::<()>::new(new_entry), speaker, kind],
+        );
         if may_say {
             fn_008d6050(e, Ptr::new(new_entry));
         }

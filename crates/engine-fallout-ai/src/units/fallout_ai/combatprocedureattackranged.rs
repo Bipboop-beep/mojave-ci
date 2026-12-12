@@ -574,9 +574,11 @@ pub fn update(e: &mut Engine, this: Ptr<CombatProcedureAttackRanged>) {
             0x009d_09f0,
             &engine_core::args![controller, u8::from(iron_sights)],
         );
-        if f64::from(fn_009d1b10(e, weapon)) > e.global::<f64>(ZERO_DOUBLE) {
+        if f64::from(e.call(0x009d_1b10, &engine_core::args![weapon]).f32())
+            > e.global::<f64>(ZERO_DOUBLE)
+        {
             let mut arc = x87_store32(x87_mul(
-                f64::from(fn_009d1b10(e, weapon)),
+                f64::from(e.call(0x009d_1b10, &engine_core::args![weapon]).f32()),
                 e.global::<f64>(RADIANS_PER_DEGREE_DOUBLE),
             ));
             if !e.call(IS_PATHING, &args![attacker]).bool() {
@@ -842,12 +844,18 @@ pub fn update(e: &mut Engine, this: Ptr<CombatProcedureAttackRanged>) {
             let low_scale = e.call(WEAPON_FLOAT_174, &args![weapon]).f64();
             let controller = controller_of(e, this);
             let style = e.call(CONTROLLER_STYLE, &args![controller]).u32();
-            let low = x87_store32(x87_mul(f64::from(fn_009d1b30(e, style)), low_scale));
+            let low = x87_store32(x87_mul(
+                f64::from(e.call(0x009d_1b30, &engine_core::args![style]).f32()),
+                low_scale,
+            ));
             let high_scale = e.call(WEAPON_FLOAT_178, &args![weapon]).f64();
             let controller = controller_of(e, this);
             let style = e.call(CONTROLLER_STYLE, &args![controller]).u32();
             let high = x87_store32(x87_mul(
-                f64::from(fn_009d1b50(e, Ptr::new(style))),
+                f64::from(
+                    e.call(0x009d_1b50, &engine_core::args![Ptr::<()>::new(style)])
+                        .f32(),
+                ),
                 high_scale,
             ));
             let delay = e.call(RANDOM_FLOAT, &args![low, high]).f64();
@@ -1023,7 +1031,10 @@ pub fn aim_at_target(e: &mut Engine, this: Ptr<CombatProcedureAttackRanged>) -> 
     let controller = controller_of(e, this);
     let weapon = e.call(CONTROLLER_WEAPON, &args![controller]).u32();
     let fifteen = x87_quiet_bits(e.global::<u32>(FIFTEEN_FLOAT));
-    let arc = fn_009d1b10(e, weapon).to_bits();
+    let arc = e
+        .call(0x009d_1b10, &engine_core::args![weapon])
+        .f32()
+        .to_bits();
     let degrees = e.call(FLOAT_MAX, &args![arc, fifteen]).f64();
     let radians = x87_store32(x87_mul(degrees, e.global::<f64>(RADIANS_PER_DEGREE_DOUBLE)));
     e.call(
@@ -1162,7 +1173,8 @@ pub fn display_debug_text(
         .call(POINT_NOT_EQUAL, &args![t + TARGETED_POINT, DEFAULT_POINT])
         .bool()
         || weapon == 0
-        || !(f64::from(fn_009d1b10(e, weapon)) > e.global::<f64>(ZERO_DOUBLE))
+        || !(f64::from(e.call(0x009d_1b10, &engine_core::args![weapon]).f32())
+            > e.global::<f64>(ZERO_DOUBLE))
     {
         return;
     }
@@ -1189,7 +1201,10 @@ pub fn display_debug_text(
             )
             .f64();
         let off = x87_store32(e.call(FLOAT_ABS, &args![x87_store32(difference)]).f64());
-        let mut arc = fn_009d1b10(e, weapon).to_bits();
+        let mut arc = e
+            .call(0x009d_1b10, &engine_core::args![weapon])
+            .f32()
+            .to_bits();
         let format = if e.call(IS_PATHING, &args![attacker]).bool() {
             TEXT_ARC_MOVING
         } else {

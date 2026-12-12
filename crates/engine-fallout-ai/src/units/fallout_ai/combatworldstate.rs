@@ -373,7 +373,12 @@ pub fn combat_world_state_array_update(
             if e.call(0x0097_d110, &args![state, item]).u32() == 0 {
                 continue;
             }
-            let timer = fn_009aad60(e, Ptr::new(state), item);
+            let timer = e
+                .call(
+                    0x009a_ad60,
+                    &engine_core::args![Ptr::<()>::new(state), item],
+                )
+                .u32();
             if !e.call(0x008d_7f80, &args![timer]).bool() {
                 continue;
             }

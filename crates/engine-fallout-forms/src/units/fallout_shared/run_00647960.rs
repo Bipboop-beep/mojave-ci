@@ -381,7 +381,7 @@ pub fn fn_00647ae0(e: &mut Engine, value: f32) -> i32 {
     let random = x87_store32(e.call(RANDOM_FLOAT, &args![low, high]).f64());
     let sum = x87_add(x87_add(x87_load32(base), x87_m32(scaled)), x87_m32(random));
     let whole = e.call(FTOL2, &args![sum]).i32();
-    fn_00647b70(e, 0, whole)
+    e.call(0x0064_7b70, &engine_core::args![0i32, whole]).i32()
 }
 
 // Translated from 00647bd0 (decompiled, FalloutNV.exe 1.4.0.525)

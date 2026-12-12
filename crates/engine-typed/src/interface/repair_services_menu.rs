@@ -75,7 +75,6 @@ const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
 const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 const TILE_GET_CHILD_BY_ID: u32 = 0x00a0_3eb0;
 const TILE_TEXT_TO_TRAIT: u32 = 0x00a0_1860;
-const LIST_BOX_INITIALIZE: u32 = 0x0075_a0d0;
 const SERVICE_START: u32 = 0x0076_3ff0;
 const SERVICE_END: u32 = 0x0076_40a0;
 const GET_TOPIC: u32 = 0x0061_a2d0;
@@ -111,9 +110,7 @@ const GET_FORM_VALUE: u32 = 0x0048_e8a0;
 const GET_REPAIR_COST: u32 = 0x0064_8230;
 const GET_CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
 const GET_FORM_AS_BIPED_MODEL: u32 = 0x0048_0db0;
-const IS_GOLD: u32 = 0x0048_1f10;
 const GET_FORM_AS_HEALTH_FORM: u32 = 0x0048_72e0;
-const HEALTH_FORM_GET_FORM_HEALTH: u32 = 0x0048_73d0;
 const WEAPON_GET_FORM_HEALTH: u32 = 0x004b_cf00;
 const ARMOR_RATING: u32 = 0x004b_e060;
 const CALC_ARMOR_RATING: u32 = 0x0064_6360;
@@ -417,9 +414,15 @@ fn finish_services_create(e: &mut Engine, root: u32, vendor: u32) -> u32 {
     e.mem.set_u32(menu.wrapping_add(VENDOR_REPAIR_SKILL), skill);
     let container = services_tile(e, 0x30);
     let list = services_me(e).wrapping_add(REPAIR_LIST);
-    e.call(
-        LIST_BOX_INITIALIZE,
-        &args![list, container, LIST_TEMPLATE_TEXT],
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0075_a0d0,
+        crate::interface::methods::list_box_unsigned_int_initialize(
+            e,
+            crate::word_as(list),
+            crate::word_as(container),
+            crate::word_as(LIST_TEMPLATE_TEXT)
+        )
     );
     let menu = services_me(e);
     typed_call!(
@@ -664,7 +667,11 @@ pub fn repair_services_menu_filter_func(e: &mut Engine, item: u32) -> bool {
     {
         return true;
     }
-    if e.call(IS_GOLD, &args![form]).bool() {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0048_1f10,
+        crate::forms::methods::tes_container_is_gold(e, crate::word_as(form))
+    ) {
         return true;
     }
     if e.vcall(form, 0x94, &args![]).bool() {
@@ -904,7 +911,11 @@ pub fn repair_services_menu_repair_item(e: &mut Engine, this: Ptr, item: u32) {
         fraction = x87_store32(x87_mul(f64::from(health), x87_m32(fraction)));
     } else {
         let form = e.mem.u32(item.wrapping_add(8));
-        let health = e.call(HEALTH_FORM_GET_FORM_HEALTH, &args![form]).u32();
+        let health = typed_call!(
+            crate::forms::FAMILY,
+            0x0048_73d0,
+            crate::forms::methods::tes_health_form_get_form_health(e, crate::word_as(form))
+        );
         fraction = x87_store32(x87_mul(f64::from(health), x87_m32(fraction)));
     }
     let form = e.mem.u32(item.wrapping_add(8));

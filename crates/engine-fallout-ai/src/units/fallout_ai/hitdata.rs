@@ -2146,7 +2146,9 @@ fn apply_part(e: &mut Engine, hit: Ptr<HitData>, part: u32) {
     }
     let weapon = e.get(hit, HitData::pWeapon);
     if weapon != 0 {
-        let factor = fn_009b7040(e, Ptr::new(weapon));
+        let factor = e
+            .call(0x009b_7040, &engine_core::args![Ptr::<()>::new(weapon)])
+            .f32();
         let damage = e.get(hit, HitData::fTargetedLimbDamage);
         let damage = x87_store32(x87_mul(f64::from(factor), x87_m32(damage)));
         e.set(hit, HitData::fTargetedLimbDamage, damage);

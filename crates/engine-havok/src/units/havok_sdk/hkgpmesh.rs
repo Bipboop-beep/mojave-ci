@@ -722,7 +722,7 @@ pub fn mesh_apply_transform(e: &mut Engine, this: Ptr, transform: Ptr) {
         vertex = e.mem.u32(vertex + ELEMENT_NEXT);
     }
     mesh_update_plane_equations(e, this);
-    fn_00e114c0(e, this);
+    e.call(0x00e1_14c0, &engine_core::args![this]);
 }
 
 // Translated from 00e11b00 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -738,7 +738,7 @@ pub fn mesh_apply_scale(e: &mut Engine, this: Ptr, scale: Ptr) {
         vertex = e.mem.u32(vertex + ELEMENT_NEXT);
     }
     mesh_update_plane_equations(e, this);
-    fn_00e114c0(e, this);
+    e.call(0x00e1_14c0, &engine_core::args![this]);
 }
 
 // Translated from 00e11b40 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2266,7 +2266,7 @@ pub fn mesh_get_volume(e: &mut Engine, this: Ptr) -> f32 {
 /// Returns false only in that case; with 3 vertices or fewer it returns true without a hull.
 pub fn mesh_rebuild_convex_hull(e: &mut Engine, this: Ptr) -> bool {
     let t = this.addr();
-    fn_00e114c0(e, this);
+    e.call(0x00e1_14c0, &engine_core::args![this]);
     if e.mem.i32(t + MESH_VERTEX_COUNT) <= 3 {
         return true;
     }
@@ -2430,7 +2430,7 @@ pub fn mesh_remove_orphan_vertices(e: &mut Engine, this: Ptr) -> u32 {
         }
     }
     if removed != 0 {
-        fn_00e114c0(e, this);
+        e.call(0x00e1_14c0, &engine_core::args![this]);
     }
     removed
 }
@@ -2503,7 +2503,7 @@ pub fn mesh_remove_part_from_classification(
 /// triangle pools (`00e234e0`) and clears the bytes at `this + 0x100` and `this + 0x101`.
 pub fn mesh_reset(e: &mut Engine, this: Ptr) {
     let t = this.addr();
-    fn_00e114c0(e, this);
+    e.call(0x00e1_14c0, &engine_core::args![this]);
     copy_vec(e, t + 0xf0, ZERO_VECTOR);
     fn_00e234e0(e, Ptr::new(t + MESH_VERTEX_POOL));
     fn_00e234e0(e, Ptr::new(t + MESH_TRIANGLE_POOL));
@@ -6559,7 +6559,7 @@ pub fn fn_00e17f40(e: &mut Engine, this: Ptr, limits: Ptr) {
             }
         }
         mesh_remove_orphan_vertices(e, this);
-        fn_00e114c0(e, this);
+        e.call(0x00e1_14c0, &engine_core::args![this]);
         fn_00e11da0(e, this, 0xffff_ffff);
     });
 }
@@ -6980,7 +6980,7 @@ pub fn mesh_append(e: &mut Engine, this: Ptr, other: Ptr) {
             }
             source = e.mem.u32(source + ELEMENT_NEXT);
         }
-        fn_00e114c0(e, this);
+        e.call(0x00e1_14c0, &engine_core::args![this]);
         finish_local_hk_map(e, link_map);
         finish_local_hk_map(e, vertex_map);
     });
@@ -10304,7 +10304,7 @@ pub fn mesh_cut(e: &mut Engine, this: Ptr, out: Ptr, plane: Ptr, segregate: u8) 
         }
         if count > 0 {
             mesh_remove_orphan_vertices(e, this);
-            fn_00e114c0(e, this);
+            e.call(0x00e1_14c0, &engine_core::args![this]);
         }
         if segregate != 0 {
             let mut triangle = e.mem.u32(t + MESH_TRIANGLE_HEAD);
@@ -10689,7 +10689,7 @@ pub fn mesh_append_from_geometry(
             pool_allocator_release_00e22f90(e, Ptr::new(t + MESH_TRIANGLE_POOL), bad);
         }
         mesh_remove_orphan_vertices(e, this);
-        fn_00e114c0(e, this);
+        e.call(0x00e1_14c0, &engine_core::args![this]);
         let allocator = memory_allocator(e);
         e.mem.set_u32(invalid + 4, 0);
         array_free_storage(e, allocator, invalid, 4);

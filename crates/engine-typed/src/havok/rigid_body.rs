@@ -22,8 +22,6 @@ use std::cmp::Ordering;
 
 /// The base destructor `00ca80a0` jumps to (`00c9cf60`, `this`).
 const ENTITY_BASE_DESTRUCT: u32 = 0x00c9_cf60;
-/// The entity constructor (`00c9cce0`, `this`, `(shape)`): it stores the shape word at +0x10.
-const ENTITY_CONSTRUCT: u32 = 0x00c9_cce0;
 /// `hkReferencedObject::addReference` and `removeReference` (`00c90510`, `00c905b0`, `this`).
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
@@ -39,11 +37,7 @@ const ENTITY_FIRE_SHAPE_SET: u32 = 0x00cf_fcf0;
 const MOTION_GET_MASS: u32 = 0x00c8_6430;
 /// The cdecl helper `00d21960` (`(shape)`) answering a byte limit for the shape-key level.
 const SHAPE_KEY_LEVEL_LIMIT: u32 = 0x00d2_1960;
-/// The text stream the constructor's assertion writes through: `00cb1600` (`this` = the
-/// stream, `(buffer, size)`), `00cc01c0` (`this`, `(text)`) and its destructor `00cc00e0`.
-const STREAM_INIT: u32 = 0x00cb_1600;
 const STREAM_WRITE_TEXT: u32 = 0x00cc_01c0;
-const STREAM_DESTRUCT: u32 = 0x00cc_00e0;
 /// The error reporter object the constructor reports through (a pointer at `01268360`).
 const ERROR_REPORTER: u32 = 0x0126_8360;
 /// The assertion text and the file name the constructor reports with line 0x149.
@@ -708,7 +702,15 @@ pub fn rigid_body_ctor(e: &mut Engine, this: Ptr, cinfo: Ptr) -> Ptr {
     let t = this.addr();
     let c = cinfo.addr();
     let shape_word = e.mem.u32(c.wrapping_add(4));
-    e.call(ENTITY_CONSTRUCT, &args![this, shape_word]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_cce0,
+        crate::havok::methods::hkp_entity_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(shape_word)
+        )
+    );
     e.mem.set_u32(t, RIGID_BODY_VTABLE);
     let flag = e.mem.u8(c.wrapping_add(0xc));
     e.mem.set_u8(t.wrapping_add(0x8c), flag);
@@ -870,7 +872,16 @@ pub fn rigid_body_ctor(e: &mut Engine, this: Ptr, cinfo: Ptr) -> Ptr {
             if level < limit {
                 e.with_stack(0x210, |e, stream| {
                     let text = stream.addr().wrapping_add(0x10);
-                    e.call(STREAM_INIT, &args![stream, text, 0x200u32]);
+                    typed_call!(
+                        crate::havok::FAMILY,
+                        0x00cb_1600,
+                        crate::havok::methods::hk_err_stream_construct(
+                            e,
+                            crate::word_as(stream),
+                            crate::word_as(text),
+                            0x200u32
+                        )
+                    );
                     e.call(STREAM_WRITE_TEXT, &args![stream, ASSERT_MESSAGE]);
                     let reporter = e.mem.u32(ERROR_REPORTER);
                     e.vcall(
@@ -878,7 +889,11 @@ pub fn rigid_body_ctor(e: &mut Engine, this: Ptr, cinfo: Ptr) -> Ptr {
                         0xc,
                         &args![1u32, 0x458a_1bb2u32, text, ASSERT_FILE, 0x149u32],
                     );
-                    e.call(STREAM_DESTRUCT, &args![stream]);
+                    typed_call!(
+                        crate::havok::FAMILY,
+                        0x00cc_00e0,
+                        crate::havok::methods::hk_ostream_destruct(e, crate::word_as(stream))
+                    );
                 });
             }
         }

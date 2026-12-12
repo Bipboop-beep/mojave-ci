@@ -31,8 +31,6 @@ const OWN_CUSTOM: u32 = 0x0064_9b10;
 const SLOT_APPLY_MORPH: u32 = 0x4;
 const DIFFERENTIAL_APPLY: u32 = 0x0066_0860;
 const STATISTICAL_APPLY: u32 = 0x0066_0a90;
-/// The geometry's data test (`0049ec60`) and `MarkAsChanged` (`00a67090`), as the base copy calls them.
-const HAS_DATA: u32 = 0x0049_ec60;
 const MARK_AS_CHANGED: u32 = 0x00a6_7090;
 
 /// The node's animation data (slot +0x100).
@@ -698,9 +696,21 @@ fn marks_only(e: &mut Engine, context: u32, ops: &[Op]) {
         if *op == Op::Prepare
             && geometry != 0
             && e.mem.u32(context + 4) != 0
-            && e.call(HAS_DATA, &args![geometry]).u32() != 0
+            && typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0049_ec60,
+                crate::cell_refs::methods::bgsautowater_get_step_3(e, crate::word_as(geometry))
+            ) != 0
         {
-            let data = e.call(at::GEOMETRY_DATA, &args![geometry]).u32();
+            let data = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_95f0,
+                crate::cell_refs::methods::tesobjectcell_address_of_offset_2(
+                    e,
+                    crate::word_as(geometry)
+                )
+            )
+            .addr();
             e.call(MARK_AS_CHANGED, &args![data, 1u32]);
         }
     }
@@ -743,13 +753,11 @@ fn beyond<R: Real>(distance: f32, limit: f32, ten: f32) -> bool {
 mod at {
     pub const CHILD_COUNT: u32 = 0x0043_b480;
     pub const CHILD_AT: u32 = 0x0043_b4a0;
-    pub const GEOMETRY_DATA: u32 = 0x0054_95f0;
     pub const MORPH_DATA: u32 = 0x0065_3230;
     pub const MORPH_BASE: u32 = 0x0065_3430;
     pub const DATA_LOCK: u32 = 0x00a6_7360;
     pub const DATA_BEGIN: u32 = 0x00a6_7410;
     pub const DATA_UNLOCK: u32 = 0x00a6_73d0;
-    pub const SETTING_REAL: u32 = 0x0045_0410;
     pub const FAR_SETTING: u32 = 0x011d_5b28;
     pub const NEAR_SETTING: u32 = 0x011d_5b34;
     pub const CAMERA_HOLDER: u32 = 0x011d_59ec;
@@ -780,7 +788,7 @@ fn camera_position(e: &mut Engine) -> u32 {
 
 /// A setting's float (`006633d0`, `006633e0`: `00450410` on it), stored.
 fn setting(e: &mut Engine, which: u32) -> f32 {
-    crate::native::to_float(e.call(at::SETTING_REAL, &args![which]).f64())
+    crate::native::to_float(typed_call!(crate::cell_refs::FAMILY, 0x0045_0410, crate::cell_refs::methods::tes_query_setting_value_address_float(e, crate::word_as(which)); registers which).f64())
 }
 
 // Typed from 00663050
@@ -815,7 +823,18 @@ pub fn morph_pass(e: &mut Engine, this: Ptr, force: u8) {
             }
             let geometry = e.vcall(child, 0x1c, &[]).u32();
             e.mem.set_u32(context, geometry);
-            if geometry == 0 || e.call(at::GEOMETRY_DATA, &args![geometry]).u32() == 0 {
+            if geometry == 0
+                || typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_95f0,
+                    crate::cell_refs::methods::tesobjectcell_address_of_offset_2(
+                        e,
+                        crate::word_as(geometry)
+                    )
+                )
+                .addr()
+                    == 0
+            {
                 continue;
             }
             let morph_data = e.call(at::MORPH_DATA, &args![geometry]).u32();
@@ -828,11 +847,27 @@ pub fn morph_pass(e: &mut Engine, this: Ptr, force: u8) {
             if base == 0 {
                 continue;
             }
-            let data = e.call(at::GEOMETRY_DATA, &args![geometry]).u32();
+            let data = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_95f0,
+                crate::cell_refs::methods::tesobjectcell_address_of_offset_2(
+                    e,
+                    crate::word_as(geometry)
+                )
+            )
+            .addr();
             if !e.call(at::DATA_LOCK, &args![data, 1u32]).bool() {
                 continue;
             }
-            let data = e.call(at::GEOMETRY_DATA, &args![geometry]).u32();
+            let data = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_95f0,
+                crate::cell_refs::methods::tesobjectcell_address_of_offset_2(
+                    e,
+                    crate::word_as(geometry)
+                )
+            )
+            .addr();
             e.call(at::DATA_BEGIN, &args![data, context + 4]);
             // The face's vertex count (`00456650`: the 16 bits at +8 of the data at +0xb8), read in place.
             let face_data = e.mem.u32(geometry.wrapping_add(0xb8));
@@ -970,7 +1005,15 @@ pub fn morph_pass(e: &mut Engine, this: Ptr, force: u8) {
                 }
             }
             NOTES.with(|n| *n.borrow_mut() = std::mem::take(&mut sink.ops));
-            let data = e.call(at::GEOMETRY_DATA, &args![geometry]).u32();
+            let data = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_95f0,
+                crate::cell_refs::methods::tesobjectcell_address_of_offset_2(
+                    e,
+                    crate::word_as(geometry)
+                )
+            )
+            .addr();
             e.call(at::DATA_UNLOCK, &args![data]);
         }
     });

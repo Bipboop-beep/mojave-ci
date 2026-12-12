@@ -127,7 +127,6 @@ const TYPE_TES_AMMO: u32 = 0x0118_40c4;
 const TYPE_TES_OBJECT_WEAP: u32 = 0x0118_3998;
 const TYPE_TES_OBJECT_CLOT: u32 = 0x0118_6fcc;
 const TYPE_TES_OBJECT_ARMO: u32 = 0x0118_3a34;
-const GET_FORM_HEALTH: u32 = 0x0048_73d0;
 const CALC_WEAPON_DAMAGE: u32 = 0x0064_4ce0;
 const CLOTHING_RATING: u32 = 0x0064_7cf0;
 const CALC_ARMOR_RATING: u32 = 0x0064_6360;
@@ -584,7 +583,16 @@ pub fn get_desirability(e: &mut Engine, this: u32, form: u32) -> f32 {
         }
         0x28 => {
             let weapon = cast_form(e, form, TYPE_TES_OBJECT_WEAP);
-            if weapon != 0 && e.call(GET_FORM_HEALTH, &args![weapon]).u32() != 0 {
+            if weapon != 0
+                && typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_73d0,
+                    crate::forms::methods::tes_health_form_get_form_health(
+                        e,
+                        crate::word_as(weapon)
+                    )
+                ) != 0
+            {
                 let owner = if this == 0 {
                     0
                 } else {
@@ -609,7 +617,16 @@ pub fn get_desirability(e: &mut Engine, this: u32, form: u32) -> f32 {
         }
         0x18 => {
             let armor = cast_form(e, form, TYPE_TES_OBJECT_ARMO);
-            if armor != 0 && e.call(GET_FORM_HEALTH, &args![armor]).u32() != 0 {
+            if armor != 0
+                && typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_73d0,
+                    crate::forms::methods::tes_health_form_get_form_health(
+                        e,
+                        crate::word_as(armor)
+                    )
+                ) != 0
+            {
                 let base = e.call(ARMOR_BASE_RATING, &args![armor]).f64();
                 let truncated = u32::from_ne_bytes(fistp_chop(base).to_ne_bytes()) & 0xffff;
                 let rating = e

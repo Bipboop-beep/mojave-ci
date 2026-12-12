@@ -15,7 +15,6 @@ use engine_core::{args, typed_call, Engine};
 const STRING_MAP_GET_ITERATOR: u32 = 0x00d8_7410;
 const STRING_MAP_GET_VALUE: u32 = 0x00d8_7440;
 const STRING_MAP_GET_NEXT: u32 = 0x00d8_7480;
-const STRING_MAP_IS_VALID: u32 = 0x00d8_74b0;
 
 /// First half of `hkArray::pushBack`: when `size` equals the capacity the array grows through
 /// `hkArrayUtil` with the router's allocator.
@@ -44,7 +43,16 @@ fn array_push_word(e: &mut Engine, array: u32, value: u32) {
 /// `hkCachedHashMap::isValid(&out, iterator)`: the flag byte it stores.
 fn string_map_is_valid(e: &mut Engine, map: u32, iterator: u32) -> bool {
     e.with_stack(4, |e, flag| {
-        e.call(STRING_MAP_IS_VALID, &args![map, flag.addr(), iterator]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00d8_74b0,
+            crate::havok::methods::hk_cached_hash_map_is_valid(
+                e,
+                crate::word_as(map),
+                crate::word_as(flag.addr()),
+                crate::word_as(iterator)
+            )
+        );
         e.mem.u8(flag.addr()) != 0
     })
 }

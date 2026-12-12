@@ -59,7 +59,6 @@ const BSX_FLAGS_CONSTRUCT: u32 = 0x00c4_2f70;
 const ADD_EXTRA_DATA: u32 = 0x00a5_bc40;
 const FLAGS_SET_519230: u32 = 0x0051_9230;
 const CELL_NODE: u32 = 0x0054_97a0;
-const FIXED_STRING: u32 = 0x0043_8170;
 const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 const BOLT_SET_821620: u32 = 0x0082_1620;
 const BOLT_SET_507780: u32 = 0x0050_7780;
@@ -497,7 +496,16 @@ fn take_spine(e: &mut Engine, this: Ptr, actor: u32, other: u32, offset: u32, st
         0x0053_7bd0,
         crate::cell_refs::tesland::fn_00537bd0(e, crate::word_as(data))
     );
-    let name = e.call(FIXED_STRING, &args![string, TEXT_SPINE]).u32();
+    let name = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_8170,
+        crate::cell_refs::methods::fixed_string_construct(
+            e,
+            crate::word_as(string),
+            crate::word_as(TEXT_SPINE)
+        )
+    )
+    .addr();
     let spine = e.vcall(node, 0x8c, &args![name]).u32();
     let target = this.addr().wrapping_add(offset);
     typed_call!(

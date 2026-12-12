@@ -881,7 +881,7 @@ pub fn fn_00541c00(e: &mut Engine) {
         e.set_global(STATIC_OBJECT, 0u32);
     }
     slot_assign(e, Ptr::new(STATIC_POINTER_SLOT), Ptr::NULL);
-    fn_00541cd0(e);
+    e.call(0x0054_1cd0, &[]);
 }
 
 // Translated from 00541c80 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4029,7 +4029,7 @@ pub fn fn_00546ca0(e: &mut Engine, this: Ptr<TESObjectCELL>, actor: Ptr) -> bool
     if faction.is_null() {
         return false;
     }
-    let rank = tes_object_cell_get_ownership_rank(e, this);
+    let rank = e.call(0x0054_6ac0, &engine_core::args![this]).i32();
     let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, actor))
         .into_ret()
         .ptr::<()>();
@@ -4059,7 +4059,7 @@ pub fn fn_00546da0(e: &mut Engine, this: Ptr<TESObjectCELL>, actor: Ptr) -> bool
     if owner.is_null() || fn_005443e0(e, this) {
         return false;
     }
-    if tes_object_cell_get_ownership_global(e, this) != 0
+    if e.call(0x0054_6aa0, &engine_core::args![this]).u32() != 0
         || !e.vcall(actor.addr(), 0x218, &[]).bool()
     {
         return false;
@@ -4073,7 +4073,7 @@ pub fn fn_00546da0(e: &mut Engine, this: Ptr<TESObjectCELL>, actor: Ptr) -> bool
     if faction.is_null() {
         return false;
     }
-    let rank = tes_object_cell_get_ownership_rank(e, this);
+    let rank = e.call(0x0054_6ac0, &engine_core::args![this]).i32();
     let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, actor))
         .into_ret()
         .ptr::<()>();
@@ -4106,7 +4106,7 @@ pub fn fn_00546ee0(e: &mut Engine, this: Ptr<TESObjectCELL>, form: Ptr) -> bool 
     if faction.is_null() {
         return false;
     }
-    let rank = tes_object_cell_get_ownership_rank(e, this);
+    let rank = e.call(0x0054_6ac0, &engine_core::args![this]).i32();
     let base = cast_from(e, form, RTTI_OWNER_SOURCE_ARGUMENT, RTTI_OWNER_CHARACTER);
     if base.is_null() {
         return false;

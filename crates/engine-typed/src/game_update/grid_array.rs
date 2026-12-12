@@ -23,8 +23,6 @@ const SLOT_CLEAR_ITEM: u32 = 0x1c;
 const SLOT_MOVE_ITEM: u32 = 0x20;
 /// The `GridArray` vtable (`01020634`, RTTI `.?AVGridArray@@`).
 const GRID_ARRAY_VTABLE: u32 = 0x0102_0634;
-/// `abs`, the CRT's (one word).
-const ABS: u32 = 0x00ec_7d40;
 
 // Typed from 004b9e20
 /// The scalar deleting destructor: the destructor body, then the object freed (`00401030`) when
@@ -104,8 +102,20 @@ pub fn grid_array_shift(e: &mut Engine, this: u32, dx: i32, dy: i32) {
     e.mem
         .set_i32(this.wrapping_add(CENTER_Y), center_y.wrapping_add(dy));
     let dimension = |e: &Engine| e.mem.u32(this.wrapping_add(DIMENSION));
-    if e.call(ABS, &args![dx]).u32() >= dimension(e)
-        || e.call(ABS, &args![dy]).u32() >= dimension(e)
+    if engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_7d40,
+        crate::dispatch::methods::object_get_2(e, crate::word_as(dx))
+    ))
+    .u32()
+        >= dimension(e)
+        || engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_7d40,
+            crate::dispatch::methods::object_get_2(e, crate::word_as(dy))
+        ))
+        .u32()
+            >= dimension(e)
     {
         e.vcall(this, SLOT_DETACH_ALL, &[]);
         return;

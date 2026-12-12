@@ -441,14 +441,24 @@ pub fn move_by(e: &mut Engine, this: Ptr, delta: f32, input: u32, flags: u32) ->
             .u32()
                 != 0
         };
-        let camera = e.call(0x0052_4c90, &[]).u32();
+        let camera = typed_call!(
+            crate::forms::FAMILY,
+            0x0052_4c90,
+            crate::forms::methods::tesobjectweap_read_global(e)
+        );
         let location = actor_frame::position_of(e, object);
         // The camera's world translate (`0045bb80`: +0x8c).
         subtract(e, location, at(0x10c), camera.wrapping_add(0x8c));
         let distance = length_squared(e, at(0x10c));
         let down = actor
-            && (e.call(0x0043_7bd0, &args![object]).bool()
-                || actor_frame::in_state(e, object, false)
+            && (typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_7bd0,
+                crate::cell_refs::methods::extradataobjects_test_reference_kind(
+                    e,
+                    crate::word_as(object)
+                )
+            ) || actor_frame::in_state(e, object, false)
                 || life_state_1(e, object)
                 || knocked(e, object));
         let warp = e.mem.f32(WARP_DISTANCE + 4);
@@ -745,7 +755,11 @@ fn controller_step(
         };
         let in_reach = fade == 0 || {
             let reach = quiet(e.mem.f32(FADE_REACH));
-            let globals = e.call(0x0052_4c90, &[]).u32();
+            let globals = typed_call!(
+                crate::forms::FAMILY,
+                0x0052_4c90,
+                crate::forms::methods::tesobjectweap_read_global(e)
+            );
             e.call(0x00b4_e030, &args![fade, globals, reach]).bool()
         };
         e.mem.set_u8(at(0x1e4), u8::from(in_reach));
@@ -1687,7 +1701,11 @@ pub fn release_havok(e: &mut Engine, this: Ptr) -> u8 {
     let process = process_of(e, object);
     if process != 0 && level_of(e, process) == 0 {
         let process = process_of(e, object);
-        e.call(0x008e_56b0, &args![process]);
+        typed_call!(
+            FAMILY,
+            0x008e_56b0,
+            super::methods::highprocess_invoke_ni_pointer_set(e, crate::word_as(process))
+        );
     }
     let mut result = e.vcall(object, 0x2a0, &[]).u8();
     let node = loaded_3d(e, object);
@@ -1807,7 +1825,14 @@ pub fn sync_controller_world(e: &mut Engine, this: Ptr, _unused: u32) {
         }
         if changed {
             e.call(0x0070_c440, &args![controller, local(0x34)]);
-            let filter = e.call(0x004a_3a20, &args![local(0x34)]).u32();
+            let filter = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_3a20,
+                crate::cell_refs::methods::bgsdecalmanager_get_shift(
+                    e,
+                    crate::word_as(local(0x34))
+                )
+            );
             let active = typed_call!(FAMILY, 0x0093_0c50, word_18_set(e, Ptr::new(world)));
             if !active {
                 typed_call!(
@@ -2815,7 +2840,16 @@ pub fn play_sound_by_editor_name(
         );
         if e.vcall(object, 0x1d0, &[]).u32() != 0 {
             let handler = e.mem.u32(DATA_HANDLER);
-            let sound = e.call(0x0046_16c0, &args![handler, editor_name]).u32();
+            let sound = typed_call!(
+                crate::forms::FAMILY,
+                0x0046_16c0,
+                crate::forms::methods::tes_data_handler_get_sound_ov2(
+                    e,
+                    crate::word_as(handler),
+                    crate::word_as(editor_name)
+                )
+            )
+            .addr();
             if sound != 0 {
                 let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, sound));
                 make_sound(e, handle, |e, audio, instance| {

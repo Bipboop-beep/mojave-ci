@@ -13,12 +13,10 @@
 use super::FAMILY;
 use crate::{draw, slot_target};
 use engine_core::typed::leaf;
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 /// The player, a global.
 const PLAYER: u32 = 0x011d_ea3c;
-/// `CombatController::IsFleeing` (Xbox PDB), called by address.
-const COMBAT_CONTROLLER_IS_FLEEING: u32 = 0x0098_1990;
 /// The procedure type of a flee package, which `Actor::IsFleeing` tests first.
 const FLEE: i32 = 0x16;
 /// The procedure type of the object `Actor::GetCombatController` answers (a combat controller).
@@ -211,8 +209,11 @@ pub fn is_fleeing(e: &mut Engine, this: u32, skip_checks: u8) -> bool {
     if controller == 0 {
         return false;
     }
-    e.call(COMBAT_CONTROLLER_IS_FLEEING, &args![controller])
-        .bool()
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0098_1990,
+        crate::ai::methods::combat_controller_is_fleeing(e, crate::word_as(controller))
+    )
 }
 
 // Typed from 008815a0

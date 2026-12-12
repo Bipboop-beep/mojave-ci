@@ -639,7 +639,9 @@ pub fn bs_temp_effect_geometry_decal_initialize(e: &mut Engine, this: Ptr) {
             if typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, target)) > 1 {
                 let target =
                     typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x2c));
-                let skin = fn_00688730(e, Ptr::new(target));
+                let skin = e
+                    .call(0x0068_8730, &engine_core::args![Ptr::<()>::new(target)])
+                    .u32();
                 if skin != 0 && e.vcall(skin, SLOT_SKIN_TEST, &args![]).u8() != 0 {
                     fn_00683c10(e, this);
                 } else {

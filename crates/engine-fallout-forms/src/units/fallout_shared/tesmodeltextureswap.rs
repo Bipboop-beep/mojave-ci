@@ -220,7 +220,7 @@ pub fn fn_0048b3e0(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
 /// (`fn_0048b3e0`) with `size`, then its own vtable (`0101d254`). Returns
 /// `this`. `__thiscall`, `RET 4`. The engine map gives it no name.
 pub fn fn_0048b380(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
-    fn_0048b3e0(e, this, size);
+    e.call(0x0048_b3e0, &engine_core::args![this, size]);
     e.mem.set_u32(this.addr(), MAP_VTABLE);
     this
 }
@@ -247,7 +247,7 @@ pub fn fn_0048b4c0(e: &mut Engine, this: Ptr) {
 pub fn fn_0048b460(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), MAP_VTABLE);
     e.call(0x0043_8af0, &args![this]);
-    fn_0048b4c0(e, this);
+    e.call(0x0048_b4c0, &engine_core::args![this]);
 }
 
 // Translated from 0048ade0 (decompiled, FalloutNV.exe 1.4.0.525)

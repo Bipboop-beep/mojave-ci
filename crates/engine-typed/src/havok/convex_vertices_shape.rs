@@ -37,17 +37,8 @@ use super::FAMILY;
 const POOL: u32 = 0x011f_6238;
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
 const POOL_RELEASE: u32 = 0x00aa_4060;
-/// `bhkStream::SwapHKArray` (`00cf0930`, cdecl `(cinfo, size, array)`), `bhkStream::LoadBinary`
-/// (`00cf0f40`, cdecl `(stream, array)`) and `bhkStream::SaveBinary` (`00cf0cf0`, cdecl
-/// `(stream, array)`).
-const SWAP_HK_ARRAY: u32 = 0x00cf_0930;
 const STREAM_LOAD_ARRAY: u32 = 0x00cf_0f40;
 const STREAM_SAVE_ARRAY: u32 = 0x00cf_0cf0;
-/// The base constructor the object constructor starts with (`00c87c30`).
-/// `bhkSerializable` methods: `Kill`, the clone lock and unlock.
-const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
-/// `bhkShape::CopyMembers` `(source, process)` (`00c84df0`).
-const SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
 /// The Havok convex vertices shape: constructor `(vertices, planes, radius)` (`00d59bd0`),
 /// `getOriginalVertices` `(out)` (`00d59200`) and `getPlaneEquations` (`00d58d50`), and
 /// `hkGeometryUtility::createConvexGeometry` `(vertices, geometry)` (`00d5a5e0`).
@@ -149,7 +140,11 @@ pub fn fn_00ccbb40(_e: &mut Engine) -> u32 {
 /// `bhkConvexShape` destructor body (`00c9fb00`).
 pub fn bhk_convex_vertices_shape_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_CONVEX_VERTICES_SHAPE);
-    e.call(SERIALIZABLE_KILL, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_76a0,
+        crate::havok::methods::bhk_serializable_kill(e, crate::word_as(this))
+    );
     let count = e.global::<u32>(COUNT_CONVEX_VERTICES_SHAPE);
     e.set_global(COUNT_CONVEX_VERTICES_SHAPE, count.wrapping_sub(1));
     typed_call!(
@@ -250,7 +245,16 @@ pub fn bhk_convex_vertices_shape_copy_members(
     if scale != 1.0 {
         typed_call!(FAMILY, 0x00cc_dc90, fn_00ccdc90(e, Ptr::new(cinfo), scale));
     }
-    e.call(SHAPE_COPY_MEMBERS, &args![this, source, process]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4df0,
+        crate::havok::methods::bhk_shape_copy_members(
+            e,
+            crate::word_as(this),
+            crate::word_as(source),
+            crate::word_as(process)
+        )
+    );
 }
 
 // Typed from 00ccdde0
@@ -270,8 +274,26 @@ pub fn bhk_convex_vertices_shape_load_binary(e: &mut Engine, this: Ptr, stream: 
     e.mem.set_u32(cinfo + 4, radius);
     if e.mem.u8(stream + 0x1e5) != 1 {
         let size = e.vcall(this.addr(), 0xa8, &args![]).u32();
-        e.call(SWAP_HK_ARRAY, &args![cinfo, size, cinfo + 8]);
-        e.call(SWAP_HK_ARRAY, &args![cinfo, size, cinfo + 0x14]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_0930,
+            crate::havok::methods::bhk_stream_swap_hk_array(
+                e,
+                crate::word_as(cinfo),
+                crate::word_as(size),
+                crate::word_as(cinfo + 8)
+            )
+        );
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_0930,
+            crate::havok::methods::bhk_stream_swap_hk_array(
+                e,
+                crate::word_as(cinfo),
+                crate::word_as(size),
+                crate::word_as(cinfo + 0x14)
+            )
+        );
     }
     e.call(STREAM_LOAD_ARRAY, &args![stream, cinfo + 8]);
     e.call(STREAM_LOAD_ARRAY, &args![stream, cinfo + 0x14]);
@@ -481,8 +503,26 @@ pub fn bhk_convex_vertices_shape_save_binary(e: &mut Engine, this: Ptr, stream: 
         }
         if e.mem.u8(stream + 0x1e4) != 1 {
             let size = e.vcall(this.addr(), 0xa8, &args![]).u32();
-            e.call(SWAP_HK_ARRAY, &args![cinfo, size, cinfo + 8]);
-            e.call(SWAP_HK_ARRAY, &args![cinfo, size, cinfo + 0x14]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00cf_0930,
+                crate::havok::methods::bhk_stream_swap_hk_array(
+                    e,
+                    crate::word_as(cinfo),
+                    crate::word_as(size),
+                    crate::word_as(cinfo + 8)
+                )
+            );
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00cf_0930,
+                crate::havok::methods::bhk_stream_swap_hk_array(
+                    e,
+                    crate::word_as(cinfo),
+                    crate::word_as(size),
+                    crate::word_as(cinfo + 0x14)
+                )
+            );
         }
         typed_call!(
             FAMILY,
@@ -495,8 +535,26 @@ pub fn bhk_convex_vertices_shape_save_binary(e: &mut Engine, this: Ptr, stream: 
         e.vcall(this.addr(), 0xa4, &args![created]);
         if e.mem.u8(flag) == 0 && e.mem.u8(stream + 0x1e4) != 1 {
             let size = e.vcall(this.addr(), 0xa8, &args![]).u32();
-            e.call(SWAP_HK_ARRAY, &args![cinfo, size, cinfo + 8]);
-            e.call(SWAP_HK_ARRAY, &args![cinfo, size, cinfo + 0x14]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00cf_0930,
+                crate::havok::methods::bhk_stream_swap_hk_array(
+                    e,
+                    crate::word_as(cinfo),
+                    crate::word_as(size),
+                    crate::word_as(cinfo + 8)
+                )
+            );
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00cf_0930,
+                crate::havok::methods::bhk_stream_swap_hk_array(
+                    e,
+                    crate::word_as(cinfo),
+                    crate::word_as(size),
+                    crate::word_as(cinfo + 0x14)
+                )
+            );
         }
         release_array(e, second);
         release_array(e, first);

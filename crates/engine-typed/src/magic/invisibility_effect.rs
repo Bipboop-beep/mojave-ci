@@ -25,9 +25,6 @@ const VALUE_MODIFIER_EFFECT_START: u32 = 0x0082_c000;
 const VALUE_MODIFIER_EFFECT_FINISH: u32 = 0x0082_c810;
 /// `ValueModifierEffect::FinishInitLoadGame` (`0082cd10`, `thiscall`, `RET 4`).
 const VALUE_MODIFIER_EFFECT_FINISH_INIT_LOAD_GAME: u32 = 0x0082_cd10;
-/// `005b9b00` (`cdecl`, no words; the script functions unit): a `bool` in `AL` that, with the
-/// actor being the player, selects the player's own fade slots.
-const PLAYER_FADE_TEST: u32 = 0x005b_9b00;
 /// The player (`PlayerCharacter *`, `011dea3c`).
 const PLAYER: u32 = 0x011d_ea3c;
 /// RTTI type descriptors `.?AVBaseProcess@@` and `.?AVHighProcess@@`.
@@ -87,7 +84,11 @@ fn player_fade_out(e: &mut Engine, actor: u32) {
 }
 
 fn is_player_fade(e: &mut Engine, actor: u32) -> bool {
-    e.call(PLAYER_FADE_TEST, &[]).bool() && actor == e.mem.u32(PLAYER)
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_9b00,
+        crate::scripts::methods::tesscriptfunctions_test_limit(e)
+    ) && actor == e.mem.u32(PLAYER)
 }
 
 // Typed from 0080e030
@@ -182,7 +183,11 @@ pub fn invisibility_effect_finish(e: &mut Engine, this: Ptr) {
     let fade = 0.0f32;
     // TEST AH,0x41 / JNZ: the block runs only when the fade is greater.
     if f64::from(fade) > e.mem.f64(ZERO) {
-        if e.call(PLAYER_FADE_TEST, &[]).bool() {
+        if typed_call!(
+            crate::scripts::FAMILY,
+            0x005b_9b00,
+            crate::scripts::methods::tesscriptfunctions_test_limit(e)
+        ) {
             let remaining = x87_store32(x87_sub(1.0, x87_load32(fade.to_bits())));
             let low = x87_store32(e.call(SETTING_VALUE_FIRST, &[]).f64());
             let high = x87_store32(e.call(SETTING_VALUE_SECOND, &[]).f64());

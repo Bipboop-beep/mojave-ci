@@ -98,8 +98,6 @@ const MESSAGE_STACK_PUSH: u32 = 0x00ae_75f0;
 const MESSAGE_STACK_POP: u32 = 0x00ae_76b0;
 /// Constructor of the audio thread object.
 const THREAD_CONSTRUCTOR: u32 = 0x00ae_77d0;
-/// `BSSemaphore::Signal` on the audio thread's semaphore.
-const THREAD_SEMAPHORE_SIGNAL: u32 = 0x00ae_78e0;
 /// Constructor of a `BSSoundMessage`.
 const MESSAGE_CONSTRUCTOR: u32 = 0x00ae_8650;
 /// `BSSoundMessage::~BSSoundMessage`.
@@ -178,7 +176,6 @@ const LISTENER_SLOT_AFTER_UPDATE: u32 = 0x10;
 
 /// The pointer-list steps.
 const LIST_ADD_HEAD: u32 = 0x00a0_c9f0;
-const LIST_POP_TAIL: u32 = 0x00ae_8010;
 const LIST_REMOVE_AT: u32 = 0x00ae_8090;
 const LIST_ADD_NODE_TAIL: u32 = 0x00a1_1db0;
 
@@ -1186,7 +1183,11 @@ pub fn bs_audio_manager_start_audio_thread(e: &mut Engine, this: Ptr<BSAudioMana
             )
         );
     }
-    e.call(THREAD_SEMAPHORE_SIGNAL, &args![thread]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x00ae_78e0,
+        crate::cell_refs::methods::bs_semaphore_signal(e, crate::word_as(thread))
+    );
 }
 
 // Typed from 00ada020
@@ -1195,7 +1196,11 @@ pub fn bs_audio_manager_start_audio_thread(e: &mut Engine, this: Ptr<BSAudioMana
 pub fn bs_audio_manager_suspend_audio_thread(e: &mut Engine, this: Ptr<BSAudioManager>) {
     let thread = e.get(this, BSAudioManager::pUpdateThread);
     if thread != 0 {
-        e.call(THREAD_SEMAPHORE_SIGNAL, &args![thread]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x00ae_78e0,
+            crate::cell_refs::methods::bs_semaphore_signal(e, crate::word_as(thread))
+        );
     }
     queue_plain(e, this, 0x35, 0, 0, 0);
     let thread = e.get(this, BSAudioManager::pUpdateThread);
@@ -1210,7 +1215,11 @@ pub fn bs_audio_manager_suspend_audio_thread(e: &mut Engine, this: Ptr<BSAudioMa
 pub fn bs_audio_manager_stop_audio_thread(e: &mut Engine, this: Ptr<BSAudioManager>) {
     let thread = e.get(this, BSAudioManager::pUpdateThread);
     if thread != 0 {
-        e.call(THREAD_SEMAPHORE_SIGNAL, &args![thread]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x00ae_78e0,
+            crate::cell_refs::methods::bs_semaphore_signal(e, crate::word_as(thread))
+        );
     }
     queue_plain(e, this, 0x34, 0, 0, 0);
     let thread = e.get(this, BSAudioManager::pUpdateThread);
@@ -2092,7 +2101,11 @@ pub fn fn_00adcd80(e: &mut Engine, this: Ptr<BSAudioManager>, sound: u32) {
         if e.get(this, BSAudioManager::iCurrentCachSize) <= limit || e.mem.u32(list + 8) == 0 {
             break;
         }
-        let item = e.call(LIST_POP_TAIL, &args![list]).u32();
+        let item = typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ae_8010,
+            crate::dispatch::methods::remove_tail_update_free_node(e, crate::word_as(list))
+        );
         let protected = item != 0 && {
             let flags = e.mem.u32(item + SOUND_TYPE_FLAGS);
             (flags & 0x2_0000 != 0 || flags & 0x2000_0000 != 0) && round <= 0x1e

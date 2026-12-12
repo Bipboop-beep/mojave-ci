@@ -66,8 +66,6 @@ const FACE_GEN_LOCK: u32 = 0x0065_2140;
 const FACE_GEN_UNLOCK: u32 = 0x0065_2190;
 const MESH_LOADED_TEST: u32 = 0x0065_1f70;
 const TEXTURE_LOADED_TEST: u32 = 0x0065_2040;
-/// A `BSStringT`'s text test, the EGM data's constructor (0x34 bytes) and the EGT data's loader.
-const STRING_HAS_TEXT: u32 = 0x0040_48e0;
 const EGM_DATA_CONSTRUCT: u32 = 0x0065_9560;
 const EGT_DATA_LOAD: u32 = 0x0065_9780;
 /// `operator new`, `operator delete`, the game's allocation (`00aa13e0`) and `memset`.
@@ -82,12 +80,10 @@ const NI_POINTER_ASSIGN: u32 = 0x0066_b0d0;
 /// data, its lock, vertex iterator, unlock, `MarkAsChanged` and keep flags; the geometry's
 /// `0049ec60`; the iterator's stride word; the geometry's vertex count.
 const MORPH_EXTRA_DATA: u32 = 0x0065_3430;
-const GEOMETRY_DATA: u32 = 0x0054_95f0;
 const GEOMETRY_DATA_LOCK: u32 = 0x00a6_7360;
 const GEOMETRY_DATA_VERTICES: u32 = 0x00a6_7410;
 const GEOMETRY_DATA_UNLOCK: u32 = 0x00a6_73d0;
 const GEOMETRY_DATA_MARK_AS_CHANGED: u32 = 0x00a6_7090;
-const GEOMETRY_HAS_DATA: u32 = 0x0049_ec60;
 const ITERATOR_STRIDE_WORD: u32 = 0x0071_7e50;
 /// `0.0` (`double`).
 const ZERO: u32 = 0x0101_2060;
@@ -426,7 +422,12 @@ pub fn apply_coordinates(
     if e.call(MESH_LOADED_TEST, &args![this]).u8() == 0 {
         if e.mem.u32(mesh(e).wrapping_add(8)) == 0 {
             let data = mesh(e);
-            if e.call(STRING_HAS_TEXT, &args![data]).u32() == 0 {
+            if typed_call!(
+                crate::magic::FAMILY,
+                0x0040_48e0,
+                crate::magic::methods::effectitem_query_offset(e, crate::word_as(data))
+            ) == 0
+            {
                 e.call(FACE_GEN_UNLOCK, &args![]);
                 return false;
             }
@@ -462,7 +463,15 @@ pub fn apply_coordinates(
     );
     let mut vertices = 0u32;
     if geometry != 0 {
-        let data = e.call(GEOMETRY_DATA, &args![geometry]).u32();
+        let data = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_95f0,
+            crate::cell_refs::methods::tesobjectcell_address_of_offset_2(
+                e,
+                crate::word_as(geometry)
+            )
+        )
+        .addr();
         if data != 0 && e.call(GEOMETRY_DATA_LOCK, &args![data, 1u32]).u8() != 0 {
             e.call(GEOMETRY_DATA_VERTICES, &args![data, iterator]);
             // The word the iterator answers is kept in a local nothing reads.
@@ -520,19 +529,45 @@ pub fn apply_coordinates(
             apply_morph(e, morph, weight, iterator, extra, extra_data, count);
         }
     }
-    if e.call(GEOMETRY_HAS_DATA, &args![geometry]).u32() != 0 {
-        let data = e.call(GEOMETRY_DATA, &args![geometry]).u32();
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0049_ec60,
+        crate::cell_refs::methods::bgsautowater_get_step_3(e, crate::word_as(geometry))
+    ) != 0
+    {
+        let data = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_95f0,
+            crate::cell_refs::methods::tesobjectcell_address_of_offset_2(
+                e,
+                crate::word_as(geometry)
+            )
+        )
+        .addr();
         if u32::from(typed_call!(
             crate::cell_refs::FAMILY,
             0x0045_7b80,
             crate::cell_refs::tes_p2::fn_00457b80(e, crate::word_as(data))
         )) != 0x4000
         {
-            let data = e.call(GEOMETRY_DATA, &args![geometry]).u32();
+            let data = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_95f0,
+                crate::cell_refs::methods::tesobjectcell_address_of_offset_2(
+                    e,
+                    crate::word_as(geometry)
+                )
+            )
+            .addr();
             e.call(GEOMETRY_DATA_MARK_AS_CHANGED, &args![data, 1u32]);
         }
     }
-    let data = e.call(GEOMETRY_DATA, &args![geometry]).u32();
+    let data = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_95f0,
+        crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(geometry))
+    )
+    .addr();
     e.call(GEOMETRY_DATA_UNLOCK, &args![data]);
     e.call(FACE_GEN_UNLOCK, &args![]);
     e.mem.free(locals);
@@ -933,7 +968,12 @@ pub fn apply_coordinate_texturing(
     if e.call(TEXTURE_LOADED_TEST, &args![this]).u8() == 0 {
         if e.mem.u32(data(e).wrapping_add(8)) == 0 {
             let texture_data = data(e);
-            if e.call(STRING_HAS_TEXT, &args![texture_data]).u32() == 0 {
+            if typed_call!(
+                crate::magic::FAMILY,
+                0x0040_48e0,
+                crate::magic::methods::effectitem_query_offset(e, crate::word_as(texture_data))
+            ) == 0
+            {
                 return done_unlocked(e);
             }
             let texture_data = data(e);

@@ -295,9 +295,13 @@ pub fn fn_004a8bb0(
         } else {
             let grid = e.call(WORD_AT_FOUR_ADDRESS, &args![GRID_SETTING]).u32();
             let half = e.mem.u32(grid) >> 1;
-            let reach = fn_004a8f20(e, half as i32, 2);
+            let reach = e
+                .call(0x004a_8f20, &engine_core::args![half as i32, 2i32])
+                .i32();
             let first = half.wrapping_sub(reach as u32);
-            let reach = fn_004a8f20(e, half as i32, 2);
+            let reach = e
+                .call(0x004a_8f20, &engine_core::args![half as i32, 2i32])
+                .i32();
             let last = (reach as u32).wrapping_add(half);
             let mut outer = first;
             while outer <= last {

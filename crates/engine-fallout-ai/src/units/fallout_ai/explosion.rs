@@ -218,7 +218,7 @@ pub fn fn_009ac5a0(e: &mut Engine, this: Ptr) {
         }
     }
 
-    fn_009b12d0(e, this);
+    e.call(0x009b_12d0, &engine_core::args![this]);
     let phantom = typed_call!(
         leaf::FAMILY,
         0x0055_9450,
@@ -556,7 +556,7 @@ pub fn explosion_initialize(e: &mut Engine, this: Ptr) {
             };
             let modifier = match jip {
                 Some(modifier) => Ptr::new(modifier),
-                None => tes_image_space_modifier_get_explosion_in_face(e),
+                None => e.call(0x009a_d630, &[]).ptr(),
             };
             e.call(0x0052_99a0, &args![modifier, 1.0f32, 0u32]);
         }
@@ -567,7 +567,7 @@ pub fn explosion_initialize(e: &mut Engine, this: Ptr) {
         e.call(0x009a_d670, &args![this]);
         let distant = e.call(0x009a_d5f0, &args![this]).bool();
         if distant {
-            explosion_attach_distant(e, this);
+            e.call(0x009a_cd00, &engine_core::args![this]);
         } else {
             if !scene_mode {
                 let base = e.call(0x0041_81e0, &args![this]).u32();
@@ -618,7 +618,7 @@ pub fn explosion_initialize(e: &mut Engine, this: Ptr) {
                 }
             }
 
-            explosion_attach_light(e, this);
+            e.call(0x009b_1260, &engine_core::args![this]);
             e.vcall(this.addr(), 0x1c4, &args![]);
             let cell = e.call(0x008d_6f30, &args![this]).u32();
             if cell != 0 {
@@ -1515,7 +1515,7 @@ pub fn fn_009b0bf0(e: &mut Engine, this: Ptr, vector: Ptr) {
     e.with_stack(16, |e, converted| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, converted));
         let result = e.call(0x004a_3e00, &args![converted, vector]).ptr();
-        fn_009b0c50(e, this, result);
+        e.call(0x009b_0c50, &engine_core::args![this, result]);
     });
 }
 
@@ -1546,7 +1546,10 @@ pub fn fn_009b0cf0(e: &mut Engine, this: Ptr, impulse: Ptr) {
     let body = e.call(0x004a_e750, &args![this]).u32();
     if body != 0 {
         e.call(0x00a2_9680, &args![this]);
-        fn_009b0d30(e, Ptr::new(body), impulse);
+        e.call(
+            0x009b_0d30,
+            &engine_core::args![Ptr::<()>::new(body), impulse],
+        );
         e.call(0x00a2_9680, &args![this]);
     }
 }
@@ -2703,7 +2706,9 @@ pub fn fn_009b2940(e: &mut Engine, this: Ptr) -> bool {
                         let entry = e.call(0x0062_6660, &args![collector, index]).ptr::<()>();
                         let collidable_slot = Ptr::<()>::new(entry.addr() + 4);
                         let collidable_source = Ptr::<()>::new(e.mem.u32(collidable_slot.addr()));
-                        let collidable = fn_009b2c90(e, collidable_source);
+                        let collidable = e
+                            .call(0x009b_2c90, &engine_core::args![collidable_source])
+                            .ptr();
                         let av_object = e.call(0x004b_5820, &args![collidable]).ptr::<()>();
                         let reference = e.call(0x0056_f930, &args![av_object]).ptr::<()>();
                         if !reference.is_null() {
@@ -2758,7 +2763,9 @@ pub fn fn_009b2c90(e: &mut Engine, this: Ptr) -> Ptr {
 // Translation incomplete: 009b2cb0 - compiler SEH cleanup after aligned-storage allocation failure
 pub fn fn_009b2cb0(e: &mut Engine, this: Ptr, capacity: u32) -> Ptr {
     e.call(0x0062_99a0, &args![this]);
-    let storage = fn_009b2e60(e, capacity, 0);
+    let storage = e
+        .call(0x009b_2e60, &engine_core::args![capacity, 0u32])
+        .ptr();
     e.mem.set_u32(this.addr(), storage.addr());
     e.mem.set_u32(this.addr() + 8, capacity | 0x8000_0000);
     e.mem.set_u32(this.addr() + 12, storage.addr());
@@ -2772,7 +2779,7 @@ pub fn fn_009b2cb0(e: &mut Engine, this: Ptr, capacity: u32) -> Ptr {
 // Translation incomplete: 009b2d30 - compiler SEH cleanup during array destruction
 pub fn fn_009b2d30(e: &mut Engine, this: Ptr) {
     e.with_stack(1, |e, result| {
-        let flag = fn_009b2dd0(e, this, result);
+        let flag = e.call(0x009b_2dd0, &engine_core::args![this, result]).ptr();
         if !e.call(0x0056_09f0, &args![flag]).bool() {
             e.call(0x0062_6870, &args![this]);
         }
@@ -3541,7 +3548,12 @@ pub fn explosion_apply_effects(e: &mut Engine, this: Ptr) {
         e.call(0x00cb_d960, &args![]);
         let phantom = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, object + 0xa0));
         e.call(0x00c9_f1e0, &args![phantom, frame.point(0x40)]);
-        let has_contacts = fn_009afc70(e, frame.point(0x40), frame.at(0x41));
+        let has_contacts = e
+            .call(
+                0x009a_fc70,
+                &engine_core::args![frame.point(0x40), frame.at(0x41)],
+            )
+            .u32();
         if e.call(0x0056_09f0, &args![has_contacts]).bool() {
             let count = e.call(0x009a_fc50, &args![frame.point(0x40)]).i32();
             let records: Ptr = typed_call!(

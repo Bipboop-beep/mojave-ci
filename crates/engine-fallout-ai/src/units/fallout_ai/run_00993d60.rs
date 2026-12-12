@@ -222,7 +222,13 @@ pub fn fn_00994050(e: &mut Engine, this: Ptr, controller: u32) -> bool {
         }
         let current = e.mem.u32(p + 0x8);
         let action = e.mem.u32(step(e, this, current));
-        if !fn_00994250(e, Ptr::new(action), 2) {
+        if !e
+            .call(
+                0x0099_4250,
+                &engine_core::args![Ptr::<()>::new(action), 2u32],
+            )
+            .bool()
+        {
             break;
         }
         let current = e.mem.u32(p + 0x8);

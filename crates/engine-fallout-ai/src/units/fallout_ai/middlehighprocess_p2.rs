@@ -2541,7 +2541,8 @@ pub fn middle_high_process_should_check_flare(
         e.mem.set_u8(p + 0x180, 0);
     }
     let combined = e.mem.u32(p + 0x184);
-    fn_00929390(e, mask, combined)
+    e.call(0x0092_9390, &engine_core::args![mask, combined])
+        .bool()
 }
 
 // Translated from 00929390 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3894,7 +3895,9 @@ pub fn middle_high_process_process_patrol_traveling_to_next_ref(
     let package = e.vcall(p, 0x27c, &[]).u32();
     if package != 0 {
         let collection = e.call(PACKAGE_IDLE_COLLECTION, &args![package]).u32();
-        if collection != 0 && (fn_0092b440(e, collection) as i32) > 0 {
+        if collection != 0
+            && (e.call(0x0092_b440, &engine_core::args![collection]).u32() as i32) > 0
+        {
             has_idles = true;
         }
     }
@@ -3989,7 +3992,7 @@ pub fn middle_high_process_process_patrol_start_at_ref_behavior(
     let list = e.call(REFERENCE_EXTRA_LIST, &args![reference]).u32();
     let extra = e.call(EXTRA_LIST_TYPE_6F_WORD, &args![list]).u32();
     if extra != 0 {
-        let point = fn_0092b550(e, extra);
+        let point = e.call(0x0092_b550, &engine_core::args![extra]).u32();
         if point != 0 {
             let acquired = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
             if !e.vcall(acquired, 0x30c, &[]).bool() {

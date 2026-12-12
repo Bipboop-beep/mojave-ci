@@ -2448,7 +2448,8 @@ fn cell_coordinate(e: &mut Engine, value: f32) -> i32 {
 fn cell_key(e: &mut Engine, cell: u32) -> u32 {
     let y = e.call(CELL_GET_DATA_Y, &args![cell]).u32();
     let x = e.call(CELL_GET_DATA_X, &args![cell]).u32();
-    fn_00587410(e, x as i16, y as i16)
+    e.call(0x0058_7410, &engine_core::args![x as i16, y as i16])
+        .u32()
 }
 
 // Translated from 00586390 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2955,7 +2956,11 @@ pub fn tes_world_space_get_key_for_world_coord(e: &mut Engine, coords: Ptr) -> u
     }
     let cell_x = cell_coordinate(e, x);
     let cell_y = cell_coordinate(e, y);
-    fn_00587410(e, cell_x as i16, cell_y as i16)
+    e.call(
+        0x0058_7410,
+        &engine_core::args![cell_x as i16, cell_y as i16],
+    )
+    .u32()
 }
 
 // Translated from 00587520 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2995,7 +3000,9 @@ pub fn tes_world_space_get_cell_from_cell_coord(
         e.call(LOG, &args![MSG_INVALID_CELL_COORD, -0x8000i32, 0x7fffu32]);
         return Ptr::new(0);
     }
-    let key = fn_00587410(e, x as i16, y as i16);
+    let key = e
+        .call(0x0058_7410, &engine_core::args![x as i16, y as i16])
+        .u32();
     let map = e.get(this, TESWorldSpace::pCellMap).addr();
     let (found, cell) = map_get(e, map, key);
     if found {
@@ -3041,7 +3048,9 @@ pub fn tes_world_space_add_cell(e: &mut Engine, this: Ptr<TESWorldSpace>, cell: 
     } else {
         let y = e.call(CELL_GET_DATA_Y, &args![cell]).u32();
         let x = e.call(CELL_GET_DATA_X, &args![cell]).u32();
-        let key = fn_00587410(e, x as i16, y as i16);
+        let key = e
+            .call(0x0058_7410, &engine_core::args![x as i16, y as i16])
+            .u32();
         let map = e.get(this, TESWorldSpace::pCellMap).addr();
         let (found, existing) = map_get(e, map, key);
         if found {
@@ -3168,7 +3177,9 @@ pub fn tes_world_space_add_multi_bound_ref(
                     e.set(this, TESWorldSpace::pOverlappedMultiboundMap, Ptr::new(map));
                 }
                 let map = e.get(this, TESWorldSpace::pOverlappedMultiboundMap).addr();
-                let key = fn_00587410(e, x as i16, y as i16);
+                let key = e
+                    .call(0x0058_7410, &engine_core::args![x as i16, y as i16])
+                    .u32();
                 let (_, mut list) = map_get(e, map, key);
                 if list == 0 {
                     list = new_list(e);
@@ -3324,7 +3335,7 @@ pub fn tes_world_space_add_persistent_ref(
     if reference.is_null() || e.call(FORM_FLAG_4000, &args![reference]).bool() {
         return;
     }
-    let cell = tes_world_space_create_persistent_cell(e, this);
+    let cell: Ptr = e.call(0x0058_8070, &engine_core::args![this]).ptr();
     e.call(CELL_ADD_REFERENCE, &args![cell, reference, 0u32]);
 }
 
@@ -3431,7 +3442,7 @@ fn build_world_list(
     this: Ptr<TESWorldSpace>,
     all: u8,
     recurse: fn(&mut Engine, Ptr<TESWorldSpace>, u8) -> Ptr,
-    fill: fn(&mut Engine, Ptr<TESWorldSpace>, Ptr),
+    fill: u32,
 ) -> Ptr {
     if !e
         .call(PARENT_FOR, &args![this, 2u32])
@@ -3445,14 +3456,14 @@ fn build_world_list(
         return recurse(e, parent.cast(), 0);
     }
     let list = Ptr::new(new_list(e));
-    fill(e, this, list);
+    e.call(fill, &args![this, list]);
     if all == 0 {
         let handler = e.global::<u32>(DATA_HANDLER_POINTER);
         let mut node = e.call(DATA_HANDLER_WORLD_LIST, &args![handler]).u32();
         while node != 0 {
             let world = list_item(e, node);
             if world != 0 && e.call(PARENT_FOR, &args![world, 2u32]).u32() == this.addr() {
-                fill(e, Ptr::new(world), list);
+                e.call(fill, &args![world, list]);
             }
             node = list_next(e, node);
         }
@@ -3476,7 +3487,7 @@ pub fn tes_world_space_build_map_marker_list(
         this,
         all,
         tes_world_space_build_map_marker_list,
-        fn_005884e0,
+        0x0058_84e0,
     )
 }
 
@@ -3484,7 +3495,7 @@ pub fn tes_world_space_build_map_marker_list(
 /// The same as `BuildMapMarkerList` with the other list filler
 /// (`fn_00588520`).
 pub fn fn_005883c0(e: &mut Engine, this: Ptr<TESWorldSpace>, all: u8) -> Ptr {
-    build_world_list(e, this, all, fn_005883c0, fn_00588520)
+    build_world_list(e, this, all, fn_005883c0, 0x0058_8520)
 }
 
 // Translated from 005884e0 (decompiled, FalloutNV.exe 1.4.0.525)

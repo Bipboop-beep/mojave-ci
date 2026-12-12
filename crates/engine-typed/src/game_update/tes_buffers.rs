@@ -9,8 +9,6 @@ use crate::{cell_refs, crt, distant_terrain, multibound};
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine, Ptr};
 
-const SETTING_UINT: u32 = 0x0045_03f0;
-const ATTACHING: u32 = 0x0045_23c0;
 const GRID_X: u32 = 0x24;
 const GRID_Y: u32 = 0x28;
 const QUEUED_X: u32 = 0x2c;
@@ -33,7 +31,14 @@ const EXTERIOR: Buffer = Buffer {
 
 impl Buffer {
     fn len(&self, e: &mut Engine) -> u32 {
-        e.call(SETTING_UINT, &args![self.capacity]).u32()
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_03f0,
+            crate::cell_refs::methods::tes_query_setting_value_address_int(
+                e,
+                crate::word_as(self.capacity)
+            )
+        )
     }
 
     fn slot(&self, e: &Engine, tes: u32, index: u32) -> u32 {
@@ -218,7 +223,11 @@ pub fn contains_exterior(e: &mut Engine, tes: u32, cell: u32) -> bool {
 pub fn add_exterior(e: &mut Engine, tes: u32, cell: u32) {
     typed_call!(FAMILY, 0x0045_4fc0, sort_exteriors(e, tes));
     let pinned = typed_call!(FAMILY, 0x0045_0ff0, cells::cell_is_loaded(e, cell))
-        || e.call(ATTACHING, &args![cell]).bool();
+        || typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_23c0,
+            crate::cell_refs::methods::tes_test_limit_2(e, crate::word_as(cell))
+        );
     let last = grid_area(e).wrapping_sub(1);
     let full = EXTERIOR.read(e, tes, last) != 0;
     let mut i = if full && !pinned && EXTERIOR.len(e) > grid_area(e) {

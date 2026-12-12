@@ -70,8 +70,6 @@ const TYPE_BGS_ENCOUNTER_ZONE: u32 = 0x0118_40dc;
 /// The setting getters: the float value's pointer and the `u32` value's pointer.
 const SETTING_FLOAT_POINTER: u32 = 0x0040_3e20;
 const SETTING_VALUE_POINTER: u32 = 0x0043_d4d0;
-/// `TESObjectCELL::GetDetachTime`.
-const CELL_GET_DETACH_TIME: u32 = 0x0054_6af0;
 /// `TESDataHandler::AddFormToDataHandler`.
 const ADD_FORM_TO_DATA_HANDLER: u32 = 0x0046_03b0;
 /// The logging function.
@@ -406,7 +404,11 @@ pub fn reset_due(e: &mut Engine, this: Ptr, cell: u32) -> bool {
     if reset == 0 {
         return false;
     }
-    let detach = e.call(CELL_GET_DETACH_TIME, &args![cell]).u32();
+    let detach = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_6af0,
+        crate::cell_refs::methods::tes_object_cell_get_detach_time(e, crate::word_as(cell))
+    );
     detach < reset
 }
 

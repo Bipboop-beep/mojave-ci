@@ -651,7 +651,6 @@ pub fn fn_00c6d3c0(e: &mut Engine) {
 }
 
 const UN_MARK_READ: u32 = 0x00c8_9720;
-const HKP_GET_POSITION: u32 = 0x00ca_c910;
 
 // Typed from 00c6d3f0
 pub fn bhk_character_controller_set_shape(
@@ -680,7 +679,11 @@ pub fn bhk_character_controller_set_shape(
     let world = e.mem.u32(phantom + 8);
     if proxy != 0 {
         e.call(UN_MARK_READ, &args![this]);
-        e.call(HKP_GET_POSITION, &args![proxy]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00ca_c910,
+            crate::havok::methods::hkp_character_proxy_get_position(e, crate::word_as(proxy))
+        );
         e.call(UN_MARK_READ, &args![this]);
     }
     if world != 0 {
@@ -739,8 +742,6 @@ pub fn fn_00c6d4b0(e: &mut Engine, this: Ptr<Ctl>, height: f32) {
 
 /// The 16-byte vector at `01267e30` (zero in the exe).
 const ZERO_VECTOR: u32 = 0x0126_7e30;
-/// `bhkshape` layer getter (`00c84f10`) and the layer-filter callback pointer.
-const SHAPE_LAYER: u32 = 0x00c8_4f10;
 const LAYER_CALLBACK: u32 = 0x0126_7bc8;
 /// Property key `00c6d900` looks for.
 const PROPERTY_KEY: u32 = 0x1300;
@@ -867,7 +868,11 @@ pub fn fn_00c6d7e0(e: &mut Engine, shape: u32, check: u8, fallback: u8, layer: i
     let number = if layer == -1 {
         e.mem.u32(hk + 0x10) & 0x1f
     } else {
-        e.call(SHAPE_LAYER, &args![hk, layer]).u32()
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_4f10,
+            crate::havok::methods::bhkshape_get_slot(e, crate::word_as(hk), crate::word_as(layer))
+        )
     };
     let callback: u32 = e.global(LAYER_CALLBACK);
     let blocked = if callback != 0 {
@@ -954,9 +959,6 @@ pub fn fn_00c6d9f0(e: &mut Engine, this: Ptr) -> Ptr {
     this
 }
 
-/// `bhkRigidBody`-unit test on a motion-type byte (`00c8cce0`, cdecl, pointer to it),
-/// `hkpMotion::getMass` (`00c86430`, result in ST0) and the mass a body must exceed.
-const MOTION_TYPE_TEST: u32 = 0x00c8_cce0;
 const GET_MASS: u32 = 0x00c8_6430;
 const BLOCKING_MASS: u32 = 0x0126_7bc0;
 
@@ -983,7 +985,11 @@ pub fn fn_00c6def0(e: &mut Engine, body: u32) -> bool {
     let motion_type = u32::from(e.mem.u8(body + 0xe8));
     let passes = e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), motion_type);
-        e.call(MOTION_TYPE_TEST, &args![slot]).bool()
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_cce0,
+            crate::havok::methods::bhkrigidbody_get_limit(e, crate::word_as(slot))
+        )
     });
     if passes {
         let mass = x87_quiet(e.call(GET_MASS, &args![body + 0xe0]).f32());
@@ -1226,8 +1232,6 @@ const FILTER_COUNTER: u32 = 0x011b_0808;
 /// registration `00cbc4e0` (`(state, slot)`).
 const STATE_MANAGER_CONSTRUCT: u32 = 0x00cb_c460;
 const STATE_REGISTER: u32 = 0x00cb_c4e0;
-/// The state constructors `00c6da50` runs (`this` only), by the slot they fill.
-const STATE_CONSTRUCT_2: u32 = 0x00cd_3f90;
 /// Vtables of `bhkCharacterStateClimbing` and `bhkCharacterStateFlying` (RTTI).
 const VTABLE_STATE_CLIMBING: u32 = 0x010c_4944;
 const VTABLE_STATE_FLYING: u32 = 0x010c_496c;
@@ -1312,7 +1316,11 @@ pub fn fn_00c6da50(e: &mut Engine, this: Ptr, with_states: u8) -> Ptr {
             );
             register_state(e, state, 1);
             let block = havok_new(e, EXTENDED_STATE);
-            let state = e.call(STATE_CONSTRUCT_2, &args![block]).u32();
+            let state = typed_call!(
+                crate::havok::FAMILY,
+                0x00cd_3f90,
+                crate::havok::methods::construct(e, crate::word_as(block))
+            );
             register_state(e, state, 2);
             for (vtable, slot) in [(VTABLE_STATE_CLIMBING, 3u32), (VTABLE_STATE_FLYING, 4)] {
                 let state = havok_new(e, 8);
@@ -1351,9 +1359,6 @@ fn register_state(e: &mut Engine, state: u32, slot: u32) {
     e.call(REMOVE_REFERENCE, &args![state]);
 }
 
-/// Called on the proxy with the new cinfo (`00cabfd0`, one stack argument).
-const SET_PROXY_CINFO: u32 = 0x00ca_bfd0;
-
 // Typed from 00c6df60
 pub fn fn_00c6df60(e: &mut Engine, this: Ptr, created: Ptr) -> u32 {
     let me = this.addr();
@@ -1376,7 +1381,15 @@ pub fn fn_00c6df60(e: &mut Engine, this: Ptr, created: Ptr) -> u32 {
         };
         e.mem.set_u32(me + 0xc, info);
         if e.mem.u32(me + 8) != 0 {
-            e.call(SET_PROXY_CINFO, &args![this, info]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ca_bfd0,
+                crate::dispatch::methods::invoke_proxy_fill_info(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(info)
+                )
+            );
         }
     }
     let info = e.mem.u32(me + 0xc);
@@ -2335,7 +2348,12 @@ pub fn bhk_character_controller_get_position_ov2(e: &mut Engine, this: Ptr<Ctl>,
         let mut base = ZERO_VECTOR;
         if proxy != 0 {
             e.call(UN_MARK_READ, &args![this]);
-            base = e.call(HKP_GET_POSITION, &args![proxy]).u32();
+            base = typed_call!(
+                crate::havok::FAMILY,
+                0x00ca_c910,
+                crate::havok::methods::hkp_character_proxy_get_position(e, crate::word_as(proxy))
+            )
+            .addr();
             e.call(UN_MARK_READ, &args![this]);
         }
         let position = load4(e, base);
@@ -2796,7 +2814,15 @@ fn is_step(e: &mut Engine, this: Ptr<Ctl>, point: u32, f: u32) -> bool {
             let layer = if key == -1 {
                 e.mem.u32(hk + 0x10) & 0x1f
             } else {
-                e.call(SHAPE_LAYER, &args![hk, key as u32]).u32()
+                typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c8_4f10,
+                    crate::havok::methods::bhkshape_get_slot(
+                        e,
+                        crate::word_as(hk),
+                        crate::word_as(key as u32)
+                    )
+                )
             };
             let callback: u32 = e.global(LAYER_CALLBACK);
             if callback != 0 {
@@ -3048,10 +3074,6 @@ fn ray_against_body(
     ) == 0
 }
 
-/// `hkpCharacterProxy::getLinearVelocity` (`00cac950`),
-/// `bhkCharacterProxy::GethkLinearVelocity` (`00807080`), the CRT square root helper
-/// (`00ec6040`) and the float min/max helpers (`0040ebd0`, `00404010`).
-const HKP_GET_LINEAR_VELOCITY: u32 = 0x00ca_c950;
 const FLOAT_MIN: u32 = 0x0040_ebd0;
 const FLOAT_MAX: u32 = 0x0040_4010;
 /// `float` velocity-modifier time (0.01), rotation time (0.2), push scale (20.0), the
@@ -3092,7 +3114,11 @@ pub fn bhk_character_controller_character_interaction_callback(
     if e.get(other, Ctl::iFlags) & 0x4000 != 0 {
         return;
     }
-    e.call(HKP_GET_LINEAR_VELOCITY, &args![proxy]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00ca_c950,
+        crate::havok::methods::hkp_character_proxy_get_linear_velocity(e, crate::word_as(proxy))
+    );
     let zero: f32 = e.global(FLOAT_ZERO);
     let three: f32 = e.global(FLOAT_THREE);
     let half: f32 = e.global(FLOAT_HALF);

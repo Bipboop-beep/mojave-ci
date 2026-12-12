@@ -18,14 +18,6 @@ use engine_core::typed::leaf;
 use engine_core::x87::{x87_div, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
-/// `00444d00` (unnamed, `modelloader`): `thiscall`, one word (`RET 4`); a `bool` (a
-/// flag test, given 0x20).
-const HAS_FLAG: u32 = 0x0044_4d00;
-/// `009795c0` (unnamed): `thiscall`, one float (`RET 4`).
-const SET_LENGTH: u32 = 0x0097_95c0;
-
-/// `005495f0` (unnamed, `tesobjectcell`): `thiscall`; the geometry's data.
-const GEOMETRY_DATA: u32 = 0x0054_95f0;
 /// The `NiRTTI` objects of `NiPSysData` (`0x01202558`), `NiParticleSystem`
 /// (`0x012024e0`), `NiPSysCylinderEmitter` (`0x01202508`) and `NiGeometry` (`0x011f4acc`),
 /// by the names their static initializers give them.
@@ -33,9 +25,6 @@ const RTTI_NI_PSYS_DATA: u32 = 0x0120_2558;
 const RTTI_NI_PARTICLE_SYSTEM: u32 = 0x0120_24e0;
 const RTTI_NI_PSYS_CYLINDER_EMITTER: u32 = 0x0120_2508;
 const RTTI_NI_GEOMETRY: u32 = 0x011f_4acc;
-/// `004d7d50` / `004d7d70` (unnamed): `thiscall`; the particle system's modifier count, and
-/// modifier `index` (`RET 4`).
-const MODIFIER_COUNT: u32 = 0x004d_7d50;
 const MODIFIER_AT: u32 = 0x004d_7d70;
 /// `00a67360` / `00a67410` / `00a673d0` (unnamed, `nigeometrydata`): `thiscall`; a
 /// lock test (one word, `RET 4`), fills the local (one word, `RET 4`), and unlocks.
@@ -91,7 +80,7 @@ pub fn beam_impact(
     {
         return false;
     }
-    if e.call(HAS_FLAG, &args![this, 0x20u32]).u8() != 0 {
+    if typed_call!(crate::cell_refs::FAMILY, 0x0044_4d00, crate::cell_refs::methods::modelloader_get_offset_2(e, crate::word_as(this), 0x20u32); registers this, 0x20u32).u8() != 0 {
         return false;
     }
     if u8::from(typed_call!(
@@ -137,7 +126,15 @@ pub fn beam_impact(
             0x0045_7990,
             crate::pathing::point::length(e, crate::word_as(made))
         ));
-        e.call(SET_LENGTH, &args![this, x87_store32(length)]);
+        typed_call!(
+            super::FAMILY,
+            0x0097_95c0,
+            super::methods::set_offset(
+                e,
+                crate::word_as(this),
+                crate::word_as(x87_store32(length))
+            )
+        );
     });
     true
 }
@@ -191,7 +188,12 @@ pub fn scale_geometry(e: &mut Engine, _this: Ptr, node: u32, factor: f32) {
             crate::word_as(x87_quiet_bits(factor.to_bits()))
         )
     );
-    let data = e.call(GEOMETRY_DATA, &args![node]).u32();
+    let data = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_95f0,
+        crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(node))
+    )
+    .addr();
     if data == 0 {
         return;
     }
@@ -216,7 +218,13 @@ pub fn scale_geometry(e: &mut Engine, _this: Ptr, node: u32, factor: f32) {
         )) != 0
         {
             let mut index = 0u32;
-            while index < e.call(MODIFIER_COUNT, &args![node]).u32() {
+            while index
+                < typed_call!(
+                    crate::forms::FAMILY,
+                    0x004d_7d50,
+                    crate::forms::methods::get_offset_3(e, crate::word_as(node))
+                )
+            {
                 let modifier = e.call(MODIFIER_AT, &args![node, index]).u32();
                 if u8::from(typed_call!(
                     crate::draw_f::FAMILY,
@@ -480,7 +488,12 @@ pub fn mark_changed(e: &mut Engine, this: Ptr, node: u32) {
         )
     )) != 0
     {
-        let data = e.call(GEOMETRY_DATA, &args![node]).u32();
+        let data = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_95f0,
+            crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(node))
+        )
+        .addr();
         if data != 0 {
             e.call(SET_CONSISTENCY, &args![data, 0u32]);
         }

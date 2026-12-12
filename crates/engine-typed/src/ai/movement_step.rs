@@ -247,7 +247,14 @@ pub fn step(e: &mut Engine, this: Ptr, delta: f32, _unused: u32) {
     // `0087eeb0`: the turret byte (+0x1b0), in place.
     if e.mem.u8(actor.wrapping_add(TURRET_BEHAVIOR)) != 0
         && !actor_frame::in_state(e, actor, false)
-        && !e.call(0x0043_7bd0, &args![actor]).bool()
+        && !typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_7bd0,
+            crate::cell_refs::methods::extradataobjects_test_reference_kind(
+                e,
+                crate::word_as(actor)
+            )
+        )
     {
         let skeleton = actor_frame::reference_3d(e, actor);
         let key = typed_call!(FAMILY, 0x0087_e9a0, actor_core::bip01_yaw_name(e));
@@ -474,7 +481,11 @@ fn dead_ragdoll(e: &mut Engine, actor: u32, collision: u32) {
                 0x0093_1ed0,
                 movement::controller_word(e, Ptr::new(actor), slot.addr())
             );
-            e.call(0x004a_3a20, &args![made]).u32()
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_3a20,
+                crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(made))
+            )
         });
         let penetration = e.mem.u32(actor.wrapping_add(PENETRATION));
         e.call(0x00ca_2ad0, &args![penetration, collision, shape]);
@@ -655,7 +666,11 @@ fn resync_collision(e: &mut Engine, actor: u32, skeleton: u32, key: u32, second:
     let shape = e.call(0x0051_7630, &args![body]).u32();
     let in_world = e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), shape);
-        e.call(0x00c8_cce0, &args![slot]).bool()
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_cce0,
+            crate::havok::methods::bhkrigidbody_get_limit(e, crate::word_as(slot))
+        )
     });
     if !in_world {
         e.call(0x00c6_a350, &args![collision, 1u32, 1u32, 1u32, 1u32]);
@@ -675,7 +690,7 @@ fn resync_collision(e: &mut Engine, actor: u32, skeleton: u32, key: u32, second:
     if kind == 0x1d {
         e.call(0x00c8_04d0, &args![skeleton, 8u32]);
     }
-    e.call(0x0056_1580, &args![body, 1u32]);
+    typed_call!(crate::cell_refs::FAMILY, 0x0056_1580, crate::cell_refs::methods::tesobjectrefr_invoke_body_entity(e, crate::word_as(body), 1u8); words body, 1u32);
     // `006815c0` and `00559450` (the list's node, its word at 0) and `00726070` (the next, +4) in
     // place.
     while list != 0 {

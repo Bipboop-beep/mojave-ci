@@ -64,14 +64,11 @@ const TIME_IMPORT: u32 = 0x00fd_f060;
 const FLOAT_TO_INT: u32 = 0x00ec_62c0;
 
 const EXTRA_GET_CAN_NOT_WEAR: u32 = 0x0041_8b10;
-const GET_FORM_HEALTH: u32 = 0x0048_73d0;
 const WEAPON_FIRST_FORM: u32 = 0x0047_4a00;
 const WEAPON_SECOND_FORM: u32 = 0x0047_4a40;
 const LIST_FORM_GET_ITEM_INDEX: u32 = 0x0058_ff60;
 
 const PROCESS_LISTS_ENTRIES: u32 = 0x0097_1fd0;
-const GROUP_MEMBER_COUNT: u32 = 0x0099_0890;
-const GROUP_MEMBER_AT: u32 = 0x0090_3600;
 const CREATE_COMBAT_GROUP: u32 = 0x0099_1e80;
 const GROUP_COPY_TARGETS: u32 = 0x0098_6740;
 const GROUP_IS_TARGET: u32 = 0x0098_65b0;
@@ -86,7 +83,6 @@ const LIST_REMOVE: u32 = 0x0090_5330;
 
 const ITEM_CHANGE_CONSTRUCTOR: u32 = 0x004b_c550;
 const ITEM_CHANGE_DELETE_ALL_EXTRA: u32 = 0x004b_c780;
-const ARRAY_REMOVE: u32 = 0x006b_f8f0;
 const ARRAY_APPEND: u32 = 0x007c_b2e0;
 const LIST_ADD: u32 = 0x005a_e3d0;
 const LIST_NODE_CONSTRUCT: u32 = 0x0096_a2d0;
@@ -100,22 +96,17 @@ const PACKAGE_SET_FLAG_4: u32 = 0x0082_6b90;
 const PACKAGE_LOCATION_CONSTRUCTOR: u32 = 0x0067_f030;
 const PACKAGE_LOCATION_METHOD_67F140: u32 = 0x0067_f140;
 const PACKAGE_TARGET_CONSTRUCTOR: u32 = 0x0067_ff70;
-const PACKAGE_TARGET_DESTRUCTOR: u32 = 0x007b_3fa0;
 const PROCESS_LISTS_QUEUE_TARGET: u32 = 0x0097_3710;
 const FORCE_TEMP_3RD_PERSON: u32 = 0x0095_0340;
-const REFERENCE_EARLY_OUT_TEST: u32 = 0x008a_8170;
 const PLAYER_ANY_FLAG: u32 = 0x0093_a740;
 
 const REFERENCE_RADIUS: u32 = 0x0056_8cb0;
 const LIST_CONTAINS: u32 = 0x005f_65d0;
 const GLOBAL_FLAG_7D6E60: u32 = 0x007d_6e60;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
-const SLEEP_TEST_953C80: u32 = 0x0095_3c80;
 const REFERENCE_IS_INTERIOR: u32 = 0x0057_5d10;
 const CELL_TEST_5444C0: u32 = 0x0054_44c0;
-const FURNITURE_TEST_5098E0: u32 = 0x0050_98e0;
 const ALLOCATE_BYTES: u32 = 0x00aa_1070;
-const ALLOCATE_WORDS: u32 = 0x0096_afc0;
 const FREE_BYTES: u32 = 0x00aa_10f0;
 const HASH_TABLE_EMPTY: u32 = 0x0043_8af0;
 
@@ -432,7 +423,11 @@ pub fn fn_00967b70(e: &mut Engine, this: Ptr<PlayerCharacter>, entry: Ptr) -> bo
     let health = if health_extra != 0 {
         e.mem.f32(health_extra + 0xc)
     } else {
-        e.call(GET_FORM_HEALTH, &args![form]).u32() as f32
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_73d0,
+            crate::forms::methods::tes_health_form_get_form_health(e, crate::word_as(form))
+        ) as f32
     };
     let entry_form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, entry));
     let kind = u32::from(typed_call!(
@@ -502,13 +497,25 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
     let group = e.get(this, PlayerCharacter::pCombatGroup).addr();
     let mut created = 0u32;
     let member_total = if group != 0 {
-        e.call(GROUP_MEMBER_COUNT, &args![group]).u32()
+        typed_call!(
+            super::FAMILY,
+            0x0099_0890,
+            super::methods::bs_simple_array_get_offset(e, crate::word_as(group))
+        )
     } else {
         0
     };
     let mut free_members = 0u32;
     for member_index in 0..member_total {
-        let member = e.call(GROUP_MEMBER_AT, &args![group, member_index]).u32();
+        let member = typed_call!(
+            super::FAMILY,
+            0x0090_3600,
+            super::methods::highprocess_query_offset(
+                e,
+                crate::word_as(group),
+                crate::word_as(member_index)
+            )
+        );
         if member == e.global::<u32>(PLAYER_POINTER) {
             continue;
         }
@@ -540,11 +547,23 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
         }
         let mut hostile_free = true;
         let mut all_clear = true;
-        let other_total = e.call(GROUP_MEMBER_COUNT, &args![other]).u32();
+        let other_total = typed_call!(
+            super::FAMILY,
+            0x0099_0890,
+            super::methods::bs_simple_array_get_offset(e, crate::word_as(other))
+        );
         e.with_stack(0xe8, |e, frame| {
             let out = frame.addr() + 0x88;
             for other_index in 0..other_total {
-                let candidate = e.call(GROUP_MEMBER_AT, &args![other, other_index]).u32();
+                let candidate = typed_call!(
+                    super::FAMILY,
+                    0x0090_3600,
+                    super::methods::highprocess_query_offset(
+                        e,
+                        crate::word_as(other),
+                        crate::word_as(other_index)
+                    )
+                );
                 e.mem.set_u32(out, 0);
                 if typed_call!(
                     super::FAMILY,
@@ -563,7 +582,15 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
                 }
                 if all_clear && free_members != 0 {
                     for member_index in 0..member_total {
-                        let member = e.call(GROUP_MEMBER_AT, &args![group, member_index]).u32();
+                        let member = typed_call!(
+                            super::FAMILY,
+                            0x0090_3600,
+                            super::methods::highprocess_query_offset(
+                                e,
+                                crate::word_as(group),
+                                crate::word_as(member_index)
+                            )
+                        );
                         if member == e.global::<u32>(PLAYER_POINTER) || force_next_update(e, member)
                         {
                             continue;
@@ -613,7 +640,15 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
             }
             if group != 0 {
                 for member_index in 0..member_total {
-                    let member = e.call(GROUP_MEMBER_AT, &args![group, member_index]).u32();
+                    let member = typed_call!(
+                        super::FAMILY,
+                        0x0090_3600,
+                        super::methods::highprocess_query_offset(
+                            e,
+                            crate::word_as(group),
+                            crate::word_as(member_index)
+                        )
+                    );
                     if all_clear
                         || force_next_update(e, member)
                         || member == e.global::<u32>(PLAYER_POINTER)
@@ -654,7 +689,15 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
                 target_index = target_index.wrapping_add(1);
             }
             for other_index in 0..other_total {
-                let candidate = e.call(GROUP_MEMBER_AT, &args![other, other_index]).u32();
+                let candidate = typed_call!(
+                    super::FAMILY,
+                    0x0090_3600,
+                    super::methods::highprocess_query_offset(
+                        e,
+                        crate::word_as(other),
+                        crate::word_as(other_index)
+                    )
+                );
                 handled += 1;
                 if group != 0 {
                     e.call(GROUP_REMOVE_TARGET, &args![group, candidate]);
@@ -735,8 +778,22 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
     }
     if group != 0 && handled != 0 {
         let mut member_index = 0u32;
-        while member_index < e.call(GROUP_MEMBER_COUNT, &args![group]).u32() {
-            let member = e.call(GROUP_MEMBER_AT, &args![group, member_index]).u32();
+        while member_index
+            < typed_call!(
+                super::FAMILY,
+                0x0099_0890,
+                super::methods::bs_simple_array_get_offset(e, crate::word_as(group))
+            )
+        {
+            let member = typed_call!(
+                super::FAMILY,
+                0x0090_3600,
+                super::methods::highprocess_query_offset(
+                    e,
+                    crate::word_as(group),
+                    crate::word_as(member_index)
+                )
+            );
             if member != 0 && e.vcall(member, 0x428, &args![]).u32() != 0 {
                 let target = e.vcall(member, 0x428, &args![]).u32();
                 typed_call!(
@@ -839,11 +896,21 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
         node = node_next(e, node);
     }
     if created != 0 {
-        let created_total = e.call(GROUP_MEMBER_COUNT, &args![created]).u32();
+        let created_total = typed_call!(
+            super::FAMILY,
+            0x0099_0890,
+            super::methods::bs_simple_array_get_offset(e, crate::word_as(created))
+        );
         for created_index in 0..created_total {
-            let member = e
-                .call(GROUP_MEMBER_AT, &args![created, created_index])
-                .u32();
+            let member = typed_call!(
+                super::FAMILY,
+                0x0090_3600,
+                super::methods::highprocess_query_offset(
+                    e,
+                    crate::word_as(created),
+                    crate::word_as(created_index)
+                )
+            );
             e.vcall(member, 0x3fc, &args![created]);
             e.call(GROUP_METHOD_9869A0, &args![group, member]);
         }
@@ -1114,7 +1181,7 @@ pub fn player_character_remove_rock_it_ammo(
                     }
                     let held = item_number(e, item) as i32;
                     if remaining >= held {
-                        e.call(ARRAY_REMOVE, &args![array, index, 1u32]);
+                        typed_call!(super::FAMILY, 0x006b_f8f0, super::methods::bs_simple_array_item_change_remove(e, crate::word_as(array), crate::word_as(index), true); words array, index, 1u32);
                     } else {
                         typed_call!(
                             super::FAMILY,
@@ -1174,7 +1241,7 @@ pub fn player_character_remove_rock_it_ammo(
                         }
                         let held = item_number(e, item) as i32;
                         if remaining >= held {
-                            e.call(ARRAY_REMOVE, &args![array, index, 1u32]);
+                            typed_call!(super::FAMILY, 0x006b_f8f0, super::methods::bs_simple_array_item_change_remove(e, crate::word_as(array), crate::word_as(index), true); words array, index, 1u32);
                         } else {
                             typed_call!(
                                 super::FAMILY,
@@ -1360,7 +1427,11 @@ fn build_package(e: &mut Engine, kind: u32, word: u32, this: u32, reference: u32
         crate::forms::package::set_target(e, crate::word_as(package), crate::word_as(target))
     );
     if target != 0 {
-        e.call(PACKAGE_TARGET_DESTRUCTOR, &args![target, 1u32]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x007b_3fa0,
+            crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(target), 1u32)
+        );
     }
     typed_call!(
         super::FAMILY,
@@ -1437,7 +1508,12 @@ pub fn fn_00969260(
 /// Starts a package of type 0x26 on the player for `reference` unless
 /// `008a8170` says the reference is ruled out.
 pub fn fn_009694d0(e: &mut Engine, this: Ptr<PlayerCharacter>, reference: u32) {
-    if e.call(REFERENCE_EARLY_OUT_TEST, &args![reference]).bool() {
+    if (typed_call!(
+        crate::dispatch::FAMILY,
+        0x008a_8170,
+        crate::dispatch::methods::query_extra_list(e, crate::word_as(reference))
+    ) != 0)
+    {
         return;
     }
     typed_call!(
@@ -1931,7 +2007,11 @@ pub fn fn_00969fa0(e: &mut Engine, this: Ptr<PlayerCharacter>) {
         show_message(e, MESSAGE_FIRST);
         return;
     }
-    if e.call(SLEEP_TEST_953C80, &args![this]).bool() {
+    if typed_call!(
+        super::FAMILY,
+        0x0095_3c80,
+        super::methods::process_lists_test_process_lists(e, crate::word_as(this))
+    ) {
         show_message(e, MESSAGE_SECOND);
         return;
     }
@@ -2019,7 +2099,11 @@ pub fn fn_00969fa0(e: &mut Engine, this: Ptr<PlayerCharacter>) {
         show_message(e, MESSAGE_SIXTH);
         return;
     }
-    if e.call(FURNITURE_TEST_5098E0, &args![PROCESS_LISTS]).bool() {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0050_98e0,
+        crate::forms::methods::tesfurniture_get_offset(e, crate::word_as(PROCESS_LISTS))
+    ) {
         show_message(e, MESSAGE_SEVENTH);
         return;
     }
@@ -2316,7 +2400,12 @@ pub fn fn_0096a7b0(e: &mut Engine, this: Ptr, capacity: u32, grow: u32) -> Ptr {
     e.mem.set_u16(this.addr() + 0xa, 0);
     e.mem.set_u16(this.addr() + 0xc, 0);
     if capacity > 0 {
-        let buffer = e.call(ALLOCATE_WORDS, &args![u32::from(capacity)]).u32();
+        let buffer = typed_call!(
+            crate::forms::FAMILY,
+            0x0096_afc0,
+            crate::forms::methods::allocate_words(e, u32::from(capacity))
+        )
+        .addr();
         e.mem.set_u32(this.addr() + 4, buffer);
     } else {
         e.mem.set_u32(this.addr() + 4, 0);

@@ -259,7 +259,12 @@ fn start_dialogue(
                 _ => {}
             }
         } else if dialogue_type == 4 {
-            timer = fn_00984210(e, Ptr::new(group), subtype);
+            timer = e
+                .call(
+                    0x0098_4210,
+                    &engine_core::args![Ptr::<()>::new(group), subtype],
+                )
+                .u32();
         } else {
             e.call(DEBUG_PRINT, &args![UNKNOWN_TYPE_FORMAT, dialogue_type]);
         }

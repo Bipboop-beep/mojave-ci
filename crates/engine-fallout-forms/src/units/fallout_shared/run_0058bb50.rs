@@ -71,7 +71,10 @@ pub fn fn_0058bc30(
     max_size: u32,
     grow_by: u32,
 ) -> Ptr<NiTArray> {
-    fn_0058bcc0(e, this, max_size as u16, grow_by as u16);
+    e.call(
+        0x0058_bcc0,
+        &engine_core::args![this, max_size as u16, grow_by as u16],
+    );
     e.mem
         .set_u32(this.addr(), CAMERA_PATH_PRIMITIVE_ARRAY_VTABLE);
     this

@@ -2012,7 +2012,7 @@ pub fn fn_005d3f10(e: &mut Engine, a: ScriptArgs) -> bool {
     }
     let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
     e.vcall(process, PROCESS_SET_REFRACTION_SLOT, &args![value]);
-    if fn_005b9b00(e) {
+    if e.call(0x005b_9b00, &[]).bool() {
         // The two locals of the code; neither is written again.
         let first_local = 0.0f32;
         let second_local = limit_to(e, 0.0, 1.0);
@@ -2612,7 +2612,7 @@ pub fn script_send_sherlock_debug_page(e: &mut Engine, a: ScriptArgs) -> bool {
                 let visible = e.call(INTERFACE_IS_DEBUG_TEXT_VISIBLE, &args![]).bool();
                 let page_name = if visible && !has_name {
                     let table = e.call(DEBUG_TEXT_TABLE_GETTER, &args![]).u32();
-                    fn_005d5120(e, table)
+                    e.call(0x005d_5120, &engine_core::args![table]).u32()
                 } else {
                     buffer
                 };

@@ -84,7 +84,6 @@ const CHANGED_ACTOR_CAUSE: u32 = 0x8000_0000;
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
 /// The link to another reference (`00568e50`) and the furniture test (`00568680`).
 const LINK: u32 = 0x0056_8e50;
-const IS_FURNITURE: u32 = 0x0056_8680;
 /// The base form types that never take a zone's or a cell's owner.
 const FORM_TYPE_1C: u8 = 0x1c;
 const FORM_TYPE_15: u8 = 0x15;
@@ -93,8 +92,6 @@ const FORM_TYPE_15: u8 = 0x15;
 const FORM_TYPE_FACTION: u8 = 8;
 const ACTOR_BASE_DATA: u32 = 0x30;
 const CELL_OWNER: u32 = 0x0054_6a40;
-const CELL_GLOBAL: u32 = 0x0054_6aa0;
-const CELL_RANK: u32 = 0x0054_6ac0;
 const CELL_ZONE: u32 = 0x0054_6c20;
 const WORLD_SPACE: u32 = 0x0057_5d70;
 /// `TESObjectREFR::pParentCell` (+0x40).
@@ -229,7 +226,14 @@ pub fn owner(e: &mut Engine, this: u32) -> u32 {
             owner = typed_call!(FAMILY, 0x0056_7770, own_owner(e, target));
         }
     }
-    if owner != 0 || e.call(IS_FURNITURE, &args![this]).bool() || base_form(e, this) == 0 {
+    if owner != 0
+        || typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_8680,
+            crate::cell_refs::methods::tes_object_refr_is_furniture(e, crate::word_as(this))
+        )
+        || base_form(e, this) == 0
+    {
         return owner;
     }
     let base = base_form(e, this);
@@ -315,7 +319,14 @@ pub fn ownership_global(e: &mut Engine, this: u32) -> u32 {
     }
     if global == 0 && parent_cell(e, this) != 0 {
         let cell = parent_cell(e, this);
-        global = e.call(CELL_GLOBAL, &args![cell]).u32();
+        global = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_6aa0,
+            crate::cell_refs::methods::tes_object_cell_get_ownership_global(
+                e,
+                crate::word_as(cell)
+            )
+        );
     }
     global
 }
@@ -350,7 +361,14 @@ pub fn ownership_rank(e: &mut Engine, this: u32) -> i32 {
         }
         if rank == NO_RANK && parent_cell(e, this) != 0 {
             let cell = parent_cell(e, this);
-            rank = e.call(CELL_RANK, &args![cell]).i32();
+            rank = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_6ac0,
+                crate::cell_refs::methods::tes_object_cell_get_ownership_rank(
+                    e,
+                    crate::word_as(cell)
+                )
+            );
         }
     }
     if rank == NO_RANK {

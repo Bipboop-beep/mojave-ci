@@ -231,7 +231,9 @@ pub fn fn_00d87580(e: &mut Engine, this: Ptr<HkCachedHashMap>, key: Ptr) -> i32 
 pub fn fn_00d87600(e: &mut Engine, this: Ptr<HkCachedHashMap>, key: Ptr, value: u32) -> u32 {
     let index = fn_00d87580(e, this, key);
     let valid = e.with_stack(4, |e, out| {
-        let out = hk_cached_hash_map_is_valid(e, this, out, index);
+        let out: Ptr = e
+            .call(0x00d8_74b0, &engine_core::args![this, out, index])
+            .ptr();
         e.mem.u8(out.addr()) != 0
     });
     if valid {
@@ -248,7 +250,9 @@ pub fn fn_00d87600(e: &mut Engine, this: Ptr<HkCachedHashMap>, key: Ptr, value: 
 pub fn fn_00d87650(e: &mut Engine, this: Ptr<HkCachedHashMap>, key: Ptr, out: Ptr) -> u32 {
     let index = fn_00d87580(e, this, key);
     let valid = e.with_stack(4, |e, flag| {
-        let flag = hk_cached_hash_map_is_valid(e, this, flag, index);
+        let flag: Ptr = e
+            .call(0x00d8_74b0, &engine_core::args![this, flag, index])
+            .ptr();
         e.mem.u8(flag.addr()) != 0
     });
     if valid {
@@ -402,7 +406,9 @@ pub fn hk_cached_hash_map_get_with_default(
 pub fn hk_cached_hash_map_remove(e: &mut Engine, this: Ptr<HkCachedHashMap>, key: Ptr) -> u32 {
     let index = fn_00d87580(e, this, key);
     let valid = e.with_stack(4, |e, flag| {
-        let flag = hk_cached_hash_map_is_valid(e, this, flag, index);
+        let flag: Ptr = e
+            .call(0x00d8_74b0, &engine_core::args![this, flag, index])
+            .ptr();
         e.mem.u8(flag.addr()) != 0
     });
     if valid {

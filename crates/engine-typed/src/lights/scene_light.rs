@@ -648,7 +648,6 @@ const CULL_RENDER_FLAGS: u32 = 0x011a_d82c;
 const PASS_STATE: u32 = 0x011f_91e0;
 const PASS: u32 = 0x011f_91e4;
 const RENDERER_SINGLETON: u32 = 0x011f_4748;
-const RENDERER_BUSY: u32 = 0x00aa_0ff0;
 const PASS_SETTER: u32 = 0x00b7_a870;
 const PASS_SETTER_11: u32 = 0x00bb_d880;
 const SLOT_SHADER_24: u32 = 0x24;
@@ -688,7 +687,7 @@ pub fn cull_geometries(e: &mut Engine, this: Ptr<ShadowSceneLight>, culler: u32)
         }
         let renderer = e.global::<u32>(RENDERER_SINGLETON);
         let object = e.mem.u32(renderer.wrapping_add(8));
-        let busy = e.call(RENDERER_BUSY, &args![object]).u8() != 0;
+        let busy = typed_call!(crate::dispatch::FAMILY, 0x00aa_0ff0, crate::dispatch::methods::get_offset_3(e, crate::word_as(object)); registers object).u8() != 0;
         let kind = e.mem.i32(property.wrapping_add(0x68));
         let with_word = e.mem.u32(geometry.wrapping_add(0xbc)) != 0;
         let (setter, pass) = match kind {

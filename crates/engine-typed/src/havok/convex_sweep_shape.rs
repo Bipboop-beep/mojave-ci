@@ -20,8 +20,6 @@ use super::FAMILY;
 
 const POOL: u32 = 0x011f_6238;
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
-/// `bhkSerializable::Kill` (`00c876a0`) and `bhkShape::LinkObject` (`00c84cc0`).
-const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 /// `NiStream::ResolveLinkID` (`00a64620`, `this` is the stream).
 const STREAM_RESOLVE_LINK_ID: u32 = 0x00a6_4620;
 /// The vtables of the classes the constructor passes through (RTTI-confirmed) and their
@@ -48,7 +46,11 @@ pub fn fn_00cc74d0(_e: &mut Engine) -> u32 {
 /// destructor body (`00c9fb00`).
 pub fn bhk_convex_sweep_shape_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_CONVEX_SWEEP_SHAPE);
-    e.call(SERIALIZABLE_KILL, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_76a0,
+        crate::havok::methods::bhk_serializable_kill(e, crate::word_as(this))
+    );
     typed_call!(
         FAMILY,
         0x00c9_fb00,

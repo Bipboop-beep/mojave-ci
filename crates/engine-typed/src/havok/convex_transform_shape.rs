@@ -29,12 +29,7 @@ use super::FAMILY;
 
 const POOL: u32 = 0x011f_6238;
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
-/// `bhkSerializable` methods: `Kill`, the clone lock and unlock.
-const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
-/// `bhkShape` methods: `CopyMembers`, `CanShare`, `Link`, `LinkObject`.
-const SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
 const SHAPE_CAN_SHARE: u32 = 0x00c8_4ec0;
-const SHAPE_LINK: u32 = 0x00c8_4e50;
 /// `NiStream` methods (`this` is the stream): `00a645b0` (unnamed, no arguments) and
 /// `GetObjectFromLinkID` (`00a63430`).
 const STREAM_UNNAMED_READ: u32 = 0x00a6_45b0;
@@ -175,7 +170,11 @@ fn add_viewer_string(e: &mut Engine, list: u32, text: u32) {
 /// `bhkConvexShape` destructor body (`00c9fb00`).
 pub fn bhk_convex_transform_shape_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_CONVEX_TRANSFORM_SHAPE);
-    e.call(SERIALIZABLE_KILL, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_76a0,
+        crate::havok::methods::bhk_serializable_kill(e, crate::word_as(this))
+    );
     let count = e.global::<u32>(COUNT_CONVEX_TRANSFORM_SHAPE);
     e.set_global(COUNT_CONVEX_TRANSFORM_SHAPE, count.wrapping_sub(1));
     typed_call!(
@@ -295,7 +294,16 @@ pub fn bhk_convex_transform_shape_copy_members(
         let replacement = if clone != 0 { e.mem.u32(clone + 8) } else { 0 };
         e.mem.set_u32(cinfo + 8, replacement);
     }
-    e.call(SHAPE_COPY_MEMBERS, &args![this, source, process]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4df0,
+        crate::havok::methods::bhk_shape_copy_members(
+            e,
+            crate::word_as(this),
+            crate::word_as(source),
+            crate::word_as(process)
+        )
+    );
 }
 
 // Typed from 00cceb90
@@ -525,7 +533,11 @@ pub fn bhk_convex_transform_shape_link(e: &mut Engine, this: Ptr, flag: u32) {
     } else {
         typed_call!(FAMILY, 0x00cc_f060, fn_00ccf060(e, this));
     }
-    e.call(SHAPE_LINK, &args![this, flag]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4e50,
+        crate::havok::methods::bhk_shape_link(e, crate::word_as(this), crate::word_as(flag))
+    );
 }
 
 // Typed from 00ccf150

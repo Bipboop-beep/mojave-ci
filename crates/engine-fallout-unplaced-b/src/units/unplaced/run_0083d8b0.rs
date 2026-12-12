@@ -165,7 +165,12 @@ pub fn fn_0083d8b0(e: &mut Engine, this: Ptr, result: Ptr) -> Ptr {
                 let text = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, this));
                 if e.mem.u8(text.wrapping_add(index)) != 0x7d {
                     let source = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, this));
-                    let target = fn_0083da30(e, Ptr::new(temp), count);
+                    let target = e
+                        .call(
+                            0x0083_da30,
+                            &engine_core::args![Ptr::<()>::new(temp), count],
+                        )
+                        .u32();
                     let byte = e.mem.u8(source.wrapping_add(index));
                     e.mem.set_u8(target, byte);
                     count = count.wrapping_add(1);
@@ -174,7 +179,12 @@ pub fn fn_0083d8b0(e: &mut Engine, this: Ptr, result: Ptr) -> Ptr {
             index = index.wrapping_add(1);
         }
         if count < e.call(CALLEE_004048E0, &args![temp]).u32() {
-            let target = fn_0083da30(e, Ptr::new(temp), count);
+            let target = e
+                .call(
+                    0x0083_da30,
+                    &engine_core::args![Ptr::<()>::new(temp), count],
+                )
+                .u32();
             e.mem.set_u8(target, 0);
         }
         e.call(BS_STRING_SET_LENGTH, &args![temp, count]);
@@ -271,7 +281,10 @@ pub fn fn_0083db00(
         if topic_text {
             let text = e.call(TOPIC_NAME_006A9540, &args![topic]).u32();
             e.call(BS_STRING_SET, &args![base, text]);
-        } else if fn_0083de40(e, Ptr::new(info)) {
+        } else if e
+            .call(0x0083_de40, &engine_core::args![Ptr::<()>::new(info)])
+            .bool()
+        {
             let text = e.call(INFO_NAME_004610D0, &args![info]).u32();
             e.call(BS_STRING_SET, &args![base, text]);
         } else {
@@ -297,7 +310,9 @@ pub fn fn_0083db00(
             }
             e.set(this, MenuTopic::bTopicIsChoice, choice);
         }
-        if fn_0083de60(e, Ptr::new(topic)) {
+        if e.call(0x0083_de60, &engine_core::args![Ptr::<()>::new(topic)])
+            .bool()
+        {
             e.set(this, MenuTopic::bPersuasion, 1);
         }
         let current_info = e.get(this, MenuTopic::pInfo);

@@ -257,7 +257,7 @@ pub fn tes_land_texture_init_item(e: &mut Engine, this: Ptr<TESLandTexture>) {
                     }
                 }
                 let set = e.get(this, TESLandTexture::pTextureSet);
-                fn_00541250(e, Ptr::new(set), false);
+                e.call(0x0054_1250, &engine_core::args![Ptr::<()>::new(set), false]);
             }
         }
     });

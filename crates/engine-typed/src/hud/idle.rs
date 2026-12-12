@@ -108,7 +108,6 @@ const KILL_OBJECTIVES: u32 = 0x0077_f5e0;
 const LIST_EMPTY: u32 = 0x0076_b610;
 const CLEAR_SUBTITLE: u32 = 0x0077_5670;
 const FREE: u32 = 0x0040_1030;
-const ARRAY_REMOVE: u32 = 0x006b_f8f0;
 const NEXT_SUBTITLE: u32 = 0x0077_5230;
 const LIST_COUNT: u32 = 0x005a_e380;
 const HIDE_MESSAGE: u32 = 0x0077_56e0;
@@ -670,7 +669,7 @@ fn quests(e: &mut Engine, this: u32) {
             );
             let message = e.mem.u32(entry);
             e.call(FREE, &args![message]);
-            e.call(ARRAY_REMOVE, &args![subtitles, index, 1u32]);
+            typed_call!(crate::ai::FAMILY, 0x006b_f8f0, crate::ai::methods::bs_simple_array_item_change_remove(e, crate::word_as(subtitles), crate::word_as(index), true); words subtitles, index, 1u32);
         } else {
             index = index.wrapping_add(1);
         }

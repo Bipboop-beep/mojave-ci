@@ -89,14 +89,10 @@ const NODE_SCRAP_ARRAY_VTABLE: u32 = 0x0106_b674;
 /// The vtable `006a8a00` / `006a85b0` set (`BSSimpleArray` of A* node pointers).
 const NODE_ARRAY_VTABLE: u32 = 0x0106_b688;
 
-/// `0052ce20(queue, fitness)`: sets the queue's maximum fitness.
-const QUEUE_SET_MAX_FITNESS: u32 = 0x0052_ce20;
 /// `00aa5410(heap, size)`: the scrap heap's constructor.
 const SCRAP_HEAP_CONSTRUCT: u32 = 0x00aa_5410;
 /// `00aa42e0(manager)`: the thread's scrap heap.
 const GET_THREAD_SCRAP_HEAP: u32 = 0x00aa_42e0;
-/// `00996800(map)`: empties the node map.
-const NODE_MAP_CLEAR: u32 = 0x0099_6800;
 /// `00996840(map, key)`: the node map bucket of a key.
 const NODE_MAP_BUCKET: u32 = 0x0099_6840;
 /// `009a3c50(array, size, count)`: reallocates a 0x14-byte element array.
@@ -193,9 +189,14 @@ pub fn ignore_locks(e: &mut Engine, this: Ptr) -> u8 {
 /// Sets the queue's maximum fitness (`0052ce20`), the float passed as the x87 stack stored it.
 pub fn set_max_fitness(e: &mut Engine, this: Ptr<NavMeshSearch>, max_fitness: f32) {
     let value = engine_core::x87::x87_quiet_bits(max_fitness.to_bits());
-    e.call(
-        QUEUE_SET_MAX_FITNESS,
-        &args![this.addr().wrapping_add(0x1ff4), value],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0052_ce20,
+        crate::forms::methods::tesimagespacemodifier_set(
+            e,
+            crate::word_as(this.addr().wrapping_add(0x1ff4)),
+            crate::word_as(value)
+        )
     );
 }
 
@@ -545,7 +546,14 @@ pub fn queue_add_node(e: &mut Engine, this: Ptr<AStarQueue>, node: Ptr<AStarNode
 
 // Typed from 006a7c40
 pub fn search_reset(e: &mut Engine, this: Ptr<NavMeshSearch>) {
-    e.call(NODE_MAP_CLEAR, &args![this.addr().wrapping_add(0x14)]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0099_6800,
+        crate::ai::methods::combatplanner_update_fill_bytes(
+            e,
+            crate::word_as(this.addr().wrapping_add(0x14))
+        )
+    );
     typed_call!(
         FAMILY,
         0x006a_84e0,

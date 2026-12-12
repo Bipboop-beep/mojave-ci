@@ -95,7 +95,6 @@ const SPHERE_SHAPE_CONSTRUCT: u32 = 0x0056_e950;
 const PHANTOM_INFO_SET: u32 = 0x0056_e120;
 const PHANTOM_CONSTRUCT: u32 = 0x0056_e2d0;
 const COLLECTOR_RESULT: u32 = 0x0062_1210;
-const PHANTOM_REMOVE: u32 = 0x00c9_f420;
 /// `TESObjectREFR::GetRelevantWaterHeight` (engine map, `0057b0a0`): a float in `ST0`.
 const REFERENCE_WATER_HEIGHT: u32 = 0x0057_b0a0;
 /// The pick helpers (thiscall): constructor (`004a3c20`), `008c71b0` (one word),
@@ -103,7 +102,6 @@ const REFERENCE_WATER_HEIGHT: u32 = 0x0057_b0a0;
 /// word each), `TES::Pick` (engine map, `00458420`, one word, on the object at `011dea10`),
 /// `005c53f0` (one word).
 const PICK_CONSTRUCT: u32 = 0x004a_3c20;
-const PICK_SET_FILTER: u32 = 0x004a_39f0;
 const PICK_SET_LAYER: u32 = 0x004a_3f70;
 const PICK_FROM: u32 = 0x004a_3da0;
 const PICK_TO: u32 = 0x004a_3eb0;
@@ -120,9 +118,6 @@ const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
 const REFERENCE_NAME: u32 = 0x0055_d520;
 const SETTING_NAME: u32 = 0x0040_46b0;
 const PRINT: u32 = 0x005b_5e40;
-/// `ValueAndConditionsEffect::GetSaveSize` (engine map, `00806da0`), `AssociatedItemEffect::
-/// SaveGame`, `::LoadGame`, `::InitLoadGame` (`00806de0`, `00806e30`, `00806e70`).
-const BASE_GET_SAVE_SIZE: u32 = 0x0080_6da0;
 /// The save game object (`011de45c`), `TESSaveLoadGame::SaveNumericID` and `::LoadNumericID`
 /// (engine map, `00857a10`, `00857aa0`), its raw write (`008579b0`) and read (`008579e0`).
 const SAVE_GAME: u32 = 0x011d_e45c;
@@ -883,13 +878,21 @@ pub fn summon_fits(e: &mut Engine, this: Ptr, _unused: u32, spot: u32) -> bool {
             0x0056_09f0,
             crate::cell_refs::fields::tesobjectrefr_read_i8(e, crate::word_as(result))
         ) {
-            e.call(PHANTOM_REMOVE, &args![phantom]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c9_f420,
+                crate::havok::methods::bhk_phantom_remove(e, crate::word_as(phantom))
+            );
             if shape != 0 {
                 e.vcall(shape, 0, &args![1u32]);
             }
             false
         } else {
-            e.call(PHANTOM_REMOVE, &args![phantom]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c9_f420,
+                crate::havok::methods::bhk_phantom_remove(e, crate::word_as(phantom))
+            );
             if shape != 0 {
                 e.vcall(shape, 0, &args![1u32]);
             }
@@ -910,7 +913,15 @@ pub fn summon_fits(e: &mut Engine, this: Ptr, _unused: u32, spot: u32) -> bool {
                     0x008c_71b0,
                     crate::dispatch::refs::store_word(e, crate::word_as(pick_word), 0u32)
                 );
-                e.call(PICK_SET_FILTER, &args![pick_word, 0x26u32]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004a_39f0,
+                    crate::cell_refs::methods::bgsdecalmanager_set_mask(
+                        e,
+                        crate::word_as(pick_word),
+                        0x26u32
+                    )
+                );
                 let word = e.mem.u32(pick_word);
                 e.call(PICK_SET_LAYER, &args![pick, word]);
                 let position = e.vcall(actor, SLOT_POSITION, &args![]).u32();
@@ -1095,7 +1106,15 @@ fn print_setting_name(e: &mut Engine, this: Ptr, format: u32) {
 
 // Typed from 00829720
 pub fn summon_get_save_size(e: &mut Engine, this: Ptr, argument: u32) -> u16 {
-    let mut size = e.call(BASE_GET_SAVE_SIZE, &args![this, argument]).u16();
+    let mut size = engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0080_6da0,
+        crate::magic::methods::value_and_conditions_effect_get_save_size(
+            e,
+            crate::word_as(this),
+            crate::word_as(argument)
+        )
+    );
     size = size.wrapping_add(4);
     size = size.wrapping_add(1);
     if e.mem.u32(this.addr() + SUMMONED_CREATURE) == 0 {

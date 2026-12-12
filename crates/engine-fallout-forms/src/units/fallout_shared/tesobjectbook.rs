@@ -449,7 +449,7 @@ pub fn tes_object_book_read(e: &mut Engine, this: Ptr, reader: u32) -> bool {
         show_message(e, text, 0);
         return false;
     }
-    let skill = fn_00514fd0(e, this);
+    let skill = e.call(0x0051_4fd0, &engine_core::args![this]).u32();
     if e.call(SKILL_CHECK_0047F060, &args![skill]).u32() as u8 == 0 {
         return false;
     }

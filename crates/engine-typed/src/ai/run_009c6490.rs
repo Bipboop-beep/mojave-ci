@@ -47,7 +47,6 @@ const RAY_SET_START: u32 = 0x004a_3da0;
 const RAY_SET_END: u32 = 0x007f_68a0;
 const COLLECTOR_CONSTRUCT: u32 = 0x004a_3a70;
 const COLLECTOR_DESTRUCT: u32 = 0x004a_3bc0;
-const HIT_AT: u32 = 0x004a_46b0;
 /// `1000.0` (`float`, `0x01013974`): the ray's length.
 const RAY_LENGTH: u32 = 0x0101_3974;
 
@@ -424,7 +423,15 @@ pub fn contact_listener(e: &mut Engine, this: Ptr, _unused_1: u32, hit: u32) {
                                 crate::dispatch::refs::at_10(e, crate::word_as(holder))
                             )
                             .addr();
-                            let first_hit = e.call(HIT_AT, &args![hits, 0u32]).u32();
+                            let first_hit = typed_call!(
+                                crate::forms::FAMILY,
+                                0x004a_46b0,
+                                crate::forms::methods::get_stride(
+                                    e,
+                                    crate::word_as(hits),
+                                    crate::word_as(0u32)
+                                )
+                            );
                             let copy = at(0x560);
                             typed_call!(
                                 crate::pathing::FAMILY,

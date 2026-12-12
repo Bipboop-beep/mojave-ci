@@ -169,7 +169,7 @@ pub fn fn_0097efe0(e: &mut Engine, this: Ptr, target: u32, state: u32) {
 // Translated from 0097f200 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `fn_0097f220` on the member at +0xB4.
 pub fn fn_0097f200(e: &mut Engine, this: Ptr) {
-    fn_0097f220(e, this.byte_add(0xb4));
+    e.call(0x0097_f220, &engine_core::args![this.byte_add(0xb4)]);
 }
 
 // Translated from 0097f220 (decompiled, FalloutNV.exe 1.4.0.525)

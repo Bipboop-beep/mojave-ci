@@ -170,7 +170,15 @@ fn body_part(e: &mut Engine, body_parts: u32, part_index: u32) -> u32 {
 /// The limb name of the body part index into the string at `name` (`00438170`).
 fn limb_name_into(e: &mut Engine, name: u32, part_index: u32) {
     let limb_name = e.mem.u32(LIMB_NAME_TABLE.wrapping_add(4 * part_index));
-    e.call(0x0043_8170, &args![name, limb_name]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_8170,
+        crate::cell_refs::methods::fixed_string_construct(
+            e,
+            crate::word_as(name),
+            crate::word_as(limb_name)
+        )
+    );
 }
 
 /// A new `NiNode` (`00aa13e0` allocates [`NODE_SIZE`] bytes, `00a5ecb0` builds it), or 0 when the
@@ -366,7 +374,15 @@ fn piece_in_frame(
                 continue;
             }
             let node_name = node_name(e, node);
-            if e.call(0x009a_3830, &args![node_name, name]).bool() {
+            if typed_call!(
+                FAMILY,
+                0x009a_3830,
+                super::methods::combatstate_get_2(
+                    e,
+                    crate::word_as(node_name),
+                    crate::word_as(name)
+                )
+            ) {
                 typed_call!(
                     FAMILY,
                     0x008b_6290,
@@ -390,7 +406,15 @@ fn piece_in_frame(
     zero_update_data(e, zero_vector);
     e.vcall(group, 0xb8, &args![zero_vector]);
     let path = typed_call!(FAMILY, 0x008b_6200, part_path(e, Ptr::new(part_data)));
-    e.call(0x0043_8170, &args![second_name, path]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_8170,
+        crate::cell_refs::methods::fixed_string_construct(
+            e,
+            crate::word_as(second_name),
+            crate::word_as(path)
+        )
+    );
     let mut parent = e.vcall(root, 0x9c, &args![second_name]).u32();
     e.call(0x0043_81b0, &args![second_name]);
     if parent == 0 {
@@ -549,7 +573,11 @@ fn piece_in_frame(
             0x0093_1ed0,
             movement::controller_word(e, Ptr::new(this), handle_out)
         );
-        let value = e.call(0x004a_3a20, &args![handle]).u32();
+        let value = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3a20,
+            crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(handle))
+        );
         let actor_root = e.vcall(this, 0x1d0, &args![]).u32();
         e.call(0x00ca_2ad0, &args![sibling, actor_root, value]);
     }
@@ -562,7 +590,15 @@ fn piece_in_frame(
 /// `0xe8`).
 fn clone_limb(e: &mut Engine, this: u32, limb: u32, cloning: u32) -> u32 {
     e.call(0x004a_d050, &args![cloning, 1.0f32]);
-    e.call(0x004a_d240, &args![cloning, 1.0f32]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_d240,
+        crate::cell_refs::methods::bipedanim_initialize_m_f_scale_z(
+            e,
+            crate::word_as(cloning),
+            1.0f32
+        )
+    );
     let clone = e.call(0x00a5_d2c0, &args![limb, cloning]).u32();
     let reference = typed_call!(FAMILY, 0x0089_1350, actor_p2_items::node_key(e));
     let other = typed_call!(
@@ -1101,7 +1137,15 @@ pub fn update_dismembered_limb_vel(e: &mut Engine, this: Ptr) {
         let name = frame + 0x4c;
         let burst = [0x24, 0x34, 0xc, 0x18].map(|offset| frame + offset);
         for entry_index in 0..count {
-            let entry = e.call(0x0044_1420, &args![record, entry_index]).u32();
+            let entry = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_1420,
+                crate::cell_refs::methods::modelloader_query_array_element_address(
+                    e,
+                    crate::word_as(record),
+                    crate::word_as(entry_index)
+                )
+            );
             let part_index = u32::from(e.mem.u8(entry));
             limb_name_into(e, name, part_index);
             let mut found = 0;
@@ -1110,7 +1154,15 @@ pub fn update_dismembered_limb_vel(e: &mut Engine, this: Ptr) {
                 let node = child(e, nodes, node_index);
                 if node != 0 {
                     let node_name = node_name(e, node);
-                    if e.call(0x009a_3830, &args![node_name, name]).bool() {
+                    if typed_call!(
+                        FAMILY,
+                        0x009a_3830,
+                        super::methods::combatstate_get_2(
+                            e,
+                            crate::word_as(node_name),
+                            crate::word_as(name)
+                        )
+                    ) {
                         found = node;
                     }
                 }
@@ -1293,7 +1345,15 @@ pub fn create_dismembered_limbs(e: &mut Engine, this: Ptr) {
             let equipment = frame.addr() + 0x24;
             let mut compared = false;
             for index in 0..count {
-                let entry = e.call(0x0044_1420, &args![record, index]).u32();
+                let entry = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0044_1420,
+                    crate::cell_refs::methods::modelloader_query_array_element_address(
+                        e,
+                        crate::word_as(record),
+                        crate::word_as(index)
+                    )
+                );
                 let part_index = u32::from(e.mem.u8(entry));
                 let part = typed_call!(
                     crate::forms::FAMILY,
@@ -1313,7 +1373,15 @@ pub fn create_dismembered_limbs(e: &mut Engine, this: Ptr) {
                     let world = world_node(e, limb);
                     limb_name_into(e, name, part_index);
                     let node_name = node_name(e, world);
-                    let present = e.call(0x009a_3830, &args![node_name, name]).bool();
+                    let present = typed_call!(
+                        FAMILY,
+                        0x009a_3830,
+                        super::methods::combatstate_get_2(
+                            e,
+                            crate::word_as(node_name),
+                            crate::word_as(name)
+                        )
+                    );
                     e.call(0x0043_81b0, &args![name]);
                     if present {
                         continue;

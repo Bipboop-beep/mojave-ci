@@ -1437,12 +1437,11 @@ fn create_contents(e: &mut Engine, this: Ptr<RaceSexMenu>, mode: i32, by_race: b
         for index in 0..0x14u32 {
             let block = e.call(ALLOCATE, &args![0x24u32]).u32();
             let list = if block != 0 {
-                menu_option_list_menu_option_list(
-                    e,
-                    Ptr::new(block),
-                    index,
-                    captions[index as usize],
+                e.call(
+                    0x007b_39e0,
+                    &engine_core::args![Ptr::<()>::new(block), index, captions[index as usize]],
                 )
+                .ptr::<()>()
                 .addr()
             } else {
                 0
@@ -1512,7 +1511,10 @@ fn create_contents(e: &mut Engine, this: Ptr<RaceSexMenu>, mode: i32, by_race: b
                 &args![list, value, 0x1au32, 1u32, 0xau32, 0x8000_0001u32, step],
             )
             .u32();
-        fn_007b3810(e, Ptr::new(option), SPACE_STRING);
+        e.call(
+            0x007b_3810,
+            &engine_core::args![Ptr::<()>::new(option), SPACE_STRING],
+        );
         add_sub_list(e, base, 0x34, SETTING_22D4, 0x3c);
         add_sub_list(e, base, 0x34, SETTING_4A74, 0x40);
         let player_base = e.mem.u32(base + 0xd8);
@@ -1539,7 +1541,10 @@ fn create_contents(e: &mut Engine, this: Ptr<RaceSexMenu>, mode: i32, by_race: b
                 &args![list, value, 0x1du32, 0u32, 0xfu32, 0x8000_0001u32, step],
             )
             .u32();
-        fn_007b3810(e, Ptr::new(option), text);
+        e.call(
+            0x007b_3810,
+            &engine_core::args![Ptr::<()>::new(option), text],
+        );
         for (setting, id, channel) in [
             (SETTING_SLIDER_1E, 0x1eu32, color & 0xff),
             (SETTING_SLIDER_1F, 0x1f, (color & 0xffff) >> 8),
@@ -1779,9 +1784,9 @@ pub fn race_sex_menu_close(e: &mut Engine) {
         return;
     }
     let this = Ptr::new(me);
-    if race_sex_menu_get_flag(e, this, 9) {
+    if e.call(0x007a_dc30, &engine_core::args![this, 9u32]).bool() {
         fn_007b25a0(e, this);
-        race_sex_menu_set_flag(e, this, 9, false);
+        e.call(0x007a_dc60, &engine_core::args![this, 9u32, false]);
     }
     let result = e.call(GET_MESSAGE_MENU_RESULT, &args![]).u8() as i8;
     if result == 1 {
@@ -1990,7 +1995,7 @@ fn do_click(e: &mut Engine, this: Ptr<RaceSexMenu>, button: i32, tile: u32, by_r
         } else {
             match id {
                 0x19 => {
-                    if race_sex_menu_get_flag(e, this, 7) {
+                    if e.call(0x007a_dc30, &engine_core::args![this, 7u32]).bool() {
                         e.call(RANDOMIZE, &args![this]);
                     } else {
                         show_confirmation(
@@ -2050,7 +2055,7 @@ fn do_click(e: &mut Engine, this: Ptr<RaceSexMenu>, button: i32, tile: u32, by_r
         if changed {
             let list = option_list(e, base, list_index);
             e.call(OPTION_LIST_UPDATE_CURRENT_SELECTION, &args![list]);
-            race_sex_menu_set_flag(e, this, 7, false);
+            e.call(0x007a_dc60, &engine_core::args![this, 7u32, false]);
         }
         return;
     }
@@ -2189,7 +2194,7 @@ pub fn race_sex_menu_do_still_down(e: &mut Engine, this: Ptr<RaceSexMenu>, butto
         let ratio = x87_div(x87_load32(delta.to_bits()), x87_m32(width.to_bits()));
         let angle = x87_mul(ratio, e.global::<f64>(TWO_PI_DOUBLE)) as f32;
         let moved = race_sex_menu_rotate_player(e, this, angle, 0);
-        race_sex_menu_set_flag(e, this, 5, moved != 0);
+        e.call(0x007a_dc60, &engine_core::args![this, 5u32, moved != 0]);
         let interface = e.call(INTERFACE_SINGLETON, &args![]).u32();
         let x = e.call(POINTER_X, &args![interface]).f32();
         e.mem.set_f32(base + 0xb8, x);
@@ -2199,7 +2204,7 @@ pub fn race_sex_menu_do_still_down(e: &mut Engine, this: Ptr<RaceSexMenu>, butto
 /// set and it is not playing, stops it when the bit is clear and it is
 /// playing (the pattern `DoIdle` repeats for the rotate and zoom sounds).
 fn sync_loop_sound(e: &mut Engine, this: Ptr<RaceSexMenu>, bit: u32, handle: u32) {
-    let wanted = race_sex_menu_get_flag(e, this, bit);
+    let wanted = e.call(0x007a_dc30, &engine_core::args![this, bit]).bool();
     if wanted {
         if e.call(SOUND_HANDLE_IS_PLAYING, &args![handle]).u8() == 0 {
             e.call(SOUND_HANDLE_PLAY, &args![handle, 0u32]);
@@ -2274,8 +2279,8 @@ pub fn race_sex_menu_do_idle(e: &mut Engine, this: Ptr<RaceSexMenu>) {
         let zoom = e.call(AXIS_VALUE, &args![device, 0u32, 10u32]).i32();
         let turn_size = e.call(ABSOLUTE_VALUE, &args![turn]).i32();
         let zoom_size = e.call(ABSOLUTE_VALUE, &args![zoom]).i32();
-        race_sex_menu_set_flag(e, this, 5, false);
-        race_sex_menu_set_flag(e, this, 6, false);
+        e.call(0x007a_dc60, &engine_core::args![this, 5u32, false]);
+        e.call(0x007a_dc60, &engine_core::args![this, 6u32, false]);
         let limit: i32 = e.global(AXIS_LIMIT_POSITIVE);
         // The dead zone: the exe's `0x21f1` (its seven immediates `0x7AE57A` ... `0x7AE6C0`) unless
         // JIP LN NVSE's `SetDeadZoneRS` rewrote them.
@@ -2296,7 +2301,7 @@ pub fn race_sex_menu_do_idle(e: &mut Engine, this: Ptr<RaceSexMenu>) {
             let velocity = x87_m32(e.mem.u32(base + 0xcc));
             let step = x87_mul(x87_mul(direction as f64, velocity), elapsed_ms) as f32;
             let moved = race_sex_menu_zoom_player(e, this, step, 0);
-            race_sex_menu_set_flag(e, this, 6, moved != 0);
+            e.call(0x007a_dc60, &engine_core::args![this, 6u32, moved != 0]);
         } else {
             if turn_size > dead_zone && turn_size > zoom_size {
                 let ratio = if turn > 0 {
@@ -2318,19 +2323,21 @@ pub fn race_sex_menu_do_idle(e: &mut Engine, this: Ptr<RaceSexMenu>) {
                     e.global::<f64>(MILLISECONDS_DOUBLE),
                 ) as f32;
                 let moved = race_sex_menu_rotate_player(e, this, angle, 0);
-                race_sex_menu_set_flag(e, this, 5, moved != 0);
+                e.call(0x007a_dc60, &engine_core::args![this, 5u32, moved != 0]);
             }
             e.mem.set_f32(base + 0xcc, 0.0);
         }
         sync_loop_sound(e, this, 5, base + 0x114);
         sync_loop_sound(e, this, 6, base + 0x108);
-        if e.mem.u32(base + 0xc4) != 0 && race_sex_menu_get_flag(e, this, 4) {
+        if e.mem.u32(base + 0xc4) != 0
+            && e.call(0x007a_dc30, &engine_core::args![this, 4u32]).bool()
+        {
             e.call(SLIDER_RELEASE, &args![this]);
             e.mem.set_u32(base + 0xc4, 0);
             e.mem.set_u32(base + 0xc0, 0);
         }
     } else {
-        race_sex_menu_set_flag(e, this, 6, false);
+        e.call(0x007a_dc60, &engine_core::args![this, 6u32, false]);
         let interface = e.call(INTERFACE_SINGLETON, &args![]).u32();
         let wheel = e.call(WHEEL_DELTA, &args![interface]).i32();
         if wheel != 0 {
@@ -2371,7 +2378,7 @@ pub fn race_sex_menu_do_idle(e: &mut Engine, this: Ptr<RaceSexMenu>) {
                 step = (target as f64 - rest as f64) as f32;
             }
             let moved = race_sex_menu_zoom_player(e, this, step, 0);
-            race_sex_menu_set_flag(e, this, 6, moved != 0);
+            e.call(0x007a_dc60, &engine_core::args![this, 6u32, moved != 0]);
         } else if (target as f64) < rest as f64 {
             // 7aea79..7aea91: FILD qword, FMUL double, FSUBR float, FSTP float; 7aeab0..7aeabf:
             // FILD qword, FMUL float, FSTP float.
@@ -2383,13 +2390,13 @@ pub fn race_sex_menu_do_idle(e: &mut Engine, this: Ptr<RaceSexMenu>) {
                 step = (target as f64 - rest as f64) as f32;
             }
             let moved = race_sex_menu_zoom_player(e, this, step, 0);
-            race_sex_menu_set_flag(e, this, 6, moved != 0);
+            e.call(0x007a_dc60, &engine_core::args![this, 6u32, moved != 0]);
         } else {
             e.mem.set_f32(base + 0xcc, 0.0);
         }
         sync_loop_sound(e, this, 6, base + 0x108);
         sync_loop_sound(e, this, 5, base + 0x114);
-        race_sex_menu_set_flag(e, this, 5, false);
+        e.call(0x007a_dc60, &engine_core::args![this, 5u32, false]);
         if e.mem.u32(base + 0xc4) != 0 {
             let owner: u32 = e.global(INPUT_GLOBAL);
             if e.call(INPUT_DEVICE, &args![owner]).u32() != 0 {
@@ -2461,7 +2468,7 @@ pub fn race_sex_menu_do_gamepad(
             // `SetDeadZoneLS` rewrote it.
             e.call(ABSOLUTE_VALUE, &args![stick]).i32() < e.pad_dead_zone_left()
         };
-        race_sex_menu_set_flag(e, this, 4, inside);
+        e.call(0x007a_dc60, &engine_core::args![this, 4u32, inside]);
     }
     let case = (button as u32).wrapping_sub(1);
     let entry = if case > 0xf {
@@ -2605,9 +2612,9 @@ pub fn race_sex_menu_set_active_list(e: &mut Engine, this: Ptr<RaceSexMenu>, lis
     e.call(SET_TRAIT_FROM_INT, &args![tile, TRAIT_0X1004, list]);
     let current = option_list(e, base, list as u32);
     e.call(OPTION_LIST_REFRESH, &args![current]);
-    if list == 5 && race_sex_menu_get_flag(e, this, 0) {
+    if list == 5 && e.call(0x007a_dc30, &engine_core::args![this, 0u32]).bool() {
         fn_007af300(e, this);
-    } else if list == 8 && race_sex_menu_get_flag(e, this, 1) {
+    } else if list == 8 && e.call(0x007a_dc30, &engine_core::args![this, 1u32]).bool() {
         fn_007af450(e, this);
     } else if list == 3 {
         race_sex_menu_validate_hair_option_list(e, this);
@@ -2707,7 +2714,7 @@ pub fn fn_007af300(e: &mut Engine, this: Ptr<RaceSexMenu>) {
     }
     let list = e.mem.u32(base + 0x3c);
     e.call(OPTION_LIST_UPDATE_CURRENT_SELECTION, &args![list]);
-    race_sex_menu_set_flag(e, this, 0, false);
+    e.call(0x007a_dc60, &engine_core::args![this, 0u32, false]);
 }
 
 // Translated from 007af450 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2749,7 +2756,7 @@ pub fn fn_007af450(e: &mut Engine, this: Ptr<RaceSexMenu>) {
     }
     let list = e.mem.u32(base + 0x48);
     e.call(OPTION_LIST_UPDATE_CURRENT_SELECTION, &args![list]);
-    race_sex_menu_set_flag(e, this, 1, false);
+    e.call(0x007a_dc60, &engine_core::args![this, 1u32, false]);
 }
 
 // Translated from 007af520 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2810,9 +2817,15 @@ pub fn race_sex_menu_make_preset_head_list(e: &mut Engine, this: Ptr<RaceSexMenu
     let list = e.mem.u32(base + 0x30);
     let option = e.call(OPTION_LIST_FIND, &args![list, 0x18u32]).u32();
     if e.call(SIMPLE_ARRAY_IS_EMPTY, &args![base + 0xdc]).u8() != 0 {
-        menu_option_set_enabled(e, Ptr::new(option), 0);
+        e.call(
+            0x007b_3970,
+            &engine_core::args![Ptr::<()>::new(option), 0u8],
+        );
     } else {
-        menu_option_set_enabled(e, Ptr::new(option), 1);
+        e.call(
+            0x007b_3970,
+            &engine_core::args![Ptr::<()>::new(option), 1u8],
+        );
         let count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, base + 0xdc));
         menu_option_set_range(e, Ptr::new(option), 1, count as i32);
     }
@@ -2901,9 +2914,9 @@ pub fn race_sex_menu_on_face_slider_change(e: &mut Engine, this: Ptr<RaceSexMenu
         let race_word = word_at_four(e, player_base + 0x10c);
         let race = e.call(FACE_VALUE_5D9FB0, &args![race_word, sex]).u32();
         e.call(REGENERATE_FACE, &args![race, coords, first, 0u32]);
-        race_sex_menu_set_flag(e, this, 8, true);
+        e.call(0x007a_dc60, &engine_core::args![this, 8u32, true]);
         if word_at_four(e, option) == 0x23 {
-            race_sex_menu_set_flag(e, this, 9, true);
+            e.call(0x007a_dc60, &engine_core::args![this, 9u32, true]);
         }
         e.call(
             EH_VECTOR_DESTRUCTOR_ITERATOR,
@@ -2955,7 +2968,10 @@ pub fn race_sex_menu_on_hair_color_slider_change(
                 (e.mem.u32(found.addr() + 4), e.mem.u32(found.addr()))
             };
             let caption = e.call(SETTING_VALUE, &args![name_setting]).u32();
-            fn_007b3810(e, Ptr::new(option), caption);
+            e.call(
+                0x007b_3810,
+                &engine_core::args![Ptr::<()>::new(option), caption],
+            );
             let slot = e.call(SETTING_INT_POINTER, &args![color_setting]).u32();
             let color = e.mem.u32(slot);
             race_sex_menu_set_hair_color_sliders(e, this, color);
@@ -2965,7 +2981,10 @@ pub fn race_sex_menu_on_hair_color_slider_change(
         let caption = e.call(SETTING_VALUE, &args![SETTING_3528]).u32();
         let list = e.mem.u32(base + 0x40);
         let colour_option = e.call(OPTION_LIST_FIND, &args![list, 0x1du32]).u32();
-        fn_007b3810(e, Ptr::new(colour_option), caption);
+        e.call(
+            0x007b_3810,
+            &engine_core::args![Ptr::<()>::new(colour_option), caption],
+        );
     }
     fn_007b3660(e, this);
 }
@@ -3384,7 +3403,10 @@ fn add_face_slider(
             ],
         )
         .u32();
-    fn_007b3810(e, Ptr::new(option), SPACE_STRING);
+    e.call(
+        0x007b_3810,
+        &engine_core::args![Ptr::<()>::new(option), SPACE_STRING],
+    );
     e.call(OPTION_SET_DATA, &args![option, data]);
 }
 
@@ -3475,13 +3497,13 @@ pub fn race_sex_menu_add_face_sliders(e: &mut Engine, this: Ptr<RaceSexMenu>) {
         }
         fn_007b18f0(e, this, 0x22);
         fn_007b18f0(e, this, 0x23);
-        if race_sex_menu_get_flag(e, this, 8) {
+        if e.call(0x007a_dc30, &engine_core::args![this, 8u32]).bool() {
             fn_007b1e70(e, this, true, true, false);
-            race_sex_menu_set_flag(e, this, 8, false);
+            e.call(0x007a_dc60, &engine_core::args![this, 8u32, false]);
         }
-        if race_sex_menu_get_flag(e, this, 9) {
+        if e.call(0x007a_dc30, &engine_core::args![this, 9u32]).bool() {
             fn_007b25a0(e, this);
-            race_sex_menu_set_flag(e, this, 9, false);
+            e.call(0x007a_dc60, &engine_core::args![this, 9u32, false]);
         }
         e.call(
             EH_VECTOR_DESTRUCTOR_ITERATOR,
@@ -3802,13 +3824,13 @@ pub fn fn_007b1ca0(e: &mut Engine, this: Ptr<RaceSexMenu>) {
         let race = e
             .call(BASE_VALUE_4AC110, &args![e.mem.u32(base + 0xd8)])
             .u32();
-        let value = fn_007b1e50(e, race);
+        let value = e.call(0x007b_1e50, &engine_core::args![race]).u32();
         let player_base = e.mem.u32(base + 0xd8);
         e.call(SET_HEAD, &args![player_base, value]);
         fn_007b27c0(e, this);
     }
-    race_sex_menu_set_flag(e, this, 0, true);
-    race_sex_menu_set_flag(e, this, 1, true);
+    e.call(0x007a_dc60, &engine_core::args![this, 0u32, true]);
+    e.call(0x007a_dc60, &engine_core::args![this, 1u32, true]);
 }
 
 // Translated from 007b1e50 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3992,7 +4014,7 @@ pub fn fn_007b1e70(
                         }
                         let texture = frame.addr() + 0x38;
                         e.call(NI_POINTER_CONSTRUCT, &args![texture, 0u32]);
-                        if fn_007b2570(e, head) == 0 {
+                        if e.call(0x007b_2570, &engine_core::args![head]).u8() == 0 {
                             e.call(HEAD_REFRESH, &args![head]);
                         }
                         let language = e.call(APPLY_TEXTURING_ARG, &args![]).u32();
@@ -4868,7 +4890,7 @@ pub fn menu_option_list_remove_menu_option(e: &mut Engine, this: Ptr<MenuOptionL
                 e.vcall(tile, 0, &args![1u32]);
             }
             if option != 0 {
-                fn_007b3fa0(e, option, 1);
+                e.call(0x007b_3fa0, &engine_core::args![option, 1u32]);
             }
             e.call(LIST_REMOVE_ITEM, &args![this, removed]);
         }
@@ -5192,7 +5214,7 @@ pub fn fn_007b45b0(e: &mut Engine, this: Ptr<MenuOptionList>) {
                 e.vcall(tile, 0, &args![1u32]);
             }
             if option != 0 {
-                fn_007b3fa0(e, option, 1);
+                e.call(0x007b_3fa0, &engine_core::args![option, 1u32]);
             }
         }
     });
@@ -5363,7 +5385,7 @@ pub fn fn_007b4930(e: &mut Engine, this: Ptr<RaceSexMenu>) {
                 };
                 changed = set_pressed_option_value(e, base, value);
             }
-            0x69 => changed = race_sex_menu_get_flag(e, this, 2),
+            0x69 => changed = e.call(0x007a_dc30, &engine_core::args![this, 2u32]).bool(),
             _ => {}
         }
     }
@@ -5373,7 +5395,7 @@ pub fn fn_007b4930(e: &mut Engine, this: Ptr<RaceSexMenu>) {
         let tile = e.mem.u32(base + 0xc0);
         e.call(PLAY_TILE_SOUND, &args![tile, 0xfcbu32]);
     }
-    race_sex_menu_set_flag(e, this, 2, false);
+    e.call(0x007a_dc60, &engine_core::args![this, 2u32, false]);
     e.mem.set_u32(base + 0xc0, 0);
     e.mem.set_u32(base + 0xc4, 0);
 }
@@ -5404,11 +5426,11 @@ fn limit_face_value(e: &Engine, x: f64, copy: f32) -> f32 {
 /// The face refresh `Randomize` and `SliderRelease` run on the open menu:
 /// `007b18f0` with 0x22 and 0x23, then `007b1e70(1, 1, 0)`.
 fn refresh_face_of_open_menu(e: &mut Engine) {
-    let me = Ptr::new(e.global::<u32>(RACE_SEX_MENU_ME));
+    let me: Ptr<RaceSexMenu> = Ptr::new(e.global::<u32>(RACE_SEX_MENU_ME));
     fn_007b18f0(e, me, 0x22);
-    let me = Ptr::new(e.global::<u32>(RACE_SEX_MENU_ME));
+    let me: Ptr<RaceSexMenu> = Ptr::new(e.global::<u32>(RACE_SEX_MENU_ME));
     fn_007b18f0(e, me, 0x23);
-    let me = Ptr::new(e.global::<u32>(RACE_SEX_MENU_ME));
+    let me: Ptr<RaceSexMenu> = Ptr::new(e.global::<u32>(RACE_SEX_MENU_ME));
     fn_007b1e70(e, me, true, true, false);
 }
 
@@ -5459,13 +5481,13 @@ fn slider_release_face_value(e: &mut Engine, base: u32, shape: i32) {
             let face = e.call(FACE_VALUE_601800, &args![player_base]).u32();
             e.call(COPY_FACE_GEN_COORD, &args![initial, face, 0u32, 0u32]);
         }
-        let me = Ptr::new(e.global::<u32>(RACE_SEX_MENU_ME));
-        race_sex_menu_set_flag(e, me, 7, true);
+        let me: Ptr<RaceSexMenu> = Ptr::new(e.global::<u32>(RACE_SEX_MENU_ME));
+        e.call(0x007a_dc60, &engine_core::args![me, 7u32, true]);
         refresh_face_of_open_menu(e);
-        let me = Ptr::new(e.global::<u32>(RACE_SEX_MENU_ME));
-        race_sex_menu_set_flag(e, me, 8, false);
-        let me = Ptr::new(e.global::<u32>(RACE_SEX_MENU_ME));
-        race_sex_menu_set_flag(e, me, 9, true);
+        let me: Ptr<RaceSexMenu> = Ptr::new(e.global::<u32>(RACE_SEX_MENU_ME));
+        e.call(0x007a_dc60, &engine_core::args![me, 8u32, false]);
+        let me: Ptr<RaceSexMenu> = Ptr::new(e.global::<u32>(RACE_SEX_MENU_ME));
+        e.call(0x007a_dc60, &engine_core::args![me, 9u32, true]);
         for array in [initial, current] {
             e.call(
                 EH_VECTOR_DESTRUCTOR_ITERATOR,
@@ -5524,14 +5546,14 @@ fn slider_release(e: &mut Engine, this: Ptr<RaceSexMenu>, by_race: bool) {
         let option = e.mem.u32(base + 0xc4);
         let id = word_at_four(e, option);
         fn_007b18f0(e, this, id);
-        if race_sex_menu_get_flag(e, this, 8) {
+        if e.call(0x007a_dc30, &engine_core::args![this, 8u32]).bool() {
             let option = e.mem.u32(base + 0xc4);
             if word_at_four(e, option) == 0x22 {
                 fn_007b1e70(e, this, false, true, false);
             } else {
                 fn_007b1e70(e, this, false, false, true);
             }
-            race_sex_menu_set_flag(e, this, 8, false);
+            e.call(0x007a_dc60, &engine_core::args![this, 8u32, false]);
         }
     } else if word_at_four(e, option) == 0x18 {
         let value = menu_option_get_value(e, Ptr::new(option));
@@ -5557,8 +5579,8 @@ fn slider_release(e: &mut Engine, this: Ptr<RaceSexMenu>, by_race: bool) {
         fn_007b25a0(e, this);
         fn_007b2b50(e, this, true);
         fn_007b27c0(e, this);
-        race_sex_menu_set_flag(e, this, 8, false);
-        race_sex_menu_set_flag(e, this, 9, false);
+        e.call(0x007a_dc60, &engine_core::args![this, 8u32, false]);
+        e.call(0x007a_dc60, &engine_core::args![this, 9u32, false]);
         let player_base = e.mem.u32(base + 0xd8);
         let color = e.call(HAIR_COLOR_GETTER, &args![player_base]).u32();
         race_sex_menu_set_hair_color_sliders(e, this, color);
@@ -5566,14 +5588,17 @@ fn slider_release(e: &mut Engine, this: Ptr<RaceSexMenu>, by_race: bool) {
         let colour = fn_007b4210(e, Ptr::new(list), 0x1d);
         if colour != 0 {
             let text = e.call(SETTING_VALUE, &args![SETTING_3528]).u32();
-            fn_007b3810(e, Ptr::new(colour), text);
+            e.call(
+                0x007b_3810,
+                &engine_core::args![Ptr::<()>::new(colour), text],
+            );
             let min = e.with_stack(8, |e, range| {
                 fn_007b3840(e, Ptr::new(colour), range.addr(), range.addr() + 4);
                 e.mem.i32(range.addr())
             });
             menu_option_set_value(e, Ptr::new(colour), min);
         }
-        race_sex_menu_set_flag(e, this, 0, true);
+        e.call(0x007a_dc60, &engine_core::args![this, 0u32, true]);
     } else if word_at_four(e, option) == 0x1a {
         let value = menu_option_get_value(e, Ptr::new(option));
         let scale: f64 = e.global(SHAPE_SCALE_DOUBLE);
@@ -5586,7 +5611,7 @@ fn slider_release(e: &mut Engine, this: Ptr<RaceSexMenu>, by_race: bool) {
     } else {
         return;
     }
-    race_sex_menu_set_flag(e, this, 7, false);
+    e.call(0x007a_dc60, &engine_core::args![this, 7u32, false]);
 }
 
 // Translated from 007b5180 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -5623,22 +5648,24 @@ pub fn race_sex_menu_randomize(e: &mut Engine) {
         return;
     }
     if e.call(GET_MESSAGE_MENU_RESULT, &args![]).u8() as i8 != 1
-        && !race_sex_menu_get_flag(e, Ptr::new(me), 7)
+        && !e
+            .call(0x007a_dc30, &engine_core::args![Ptr::<()>::new(me), 7u32])
+            .bool()
     {
         return;
     }
     let me: u32 = e.global(RACE_SEX_MENU_ME);
     let player_base = e.mem.u32(me + 0xd8);
     e.call(NPC_METHOD_601830, &args![player_base, 1u32, 0u32, 1u32]);
-    let me = Ptr::new(e.global::<u32>(RACE_SEX_MENU_ME));
-    race_sex_menu_set_flag(e, me, 7, true);
+    let me: Ptr<RaceSexMenu> = Ptr::new(e.global::<u32>(RACE_SEX_MENU_ME));
+    e.call(0x007a_dc60, &engine_core::args![me, 7u32, true]);
     refresh_face_of_open_menu(e);
-    let me = Ptr::new(e.global::<u32>(RACE_SEX_MENU_ME));
+    let me: Ptr<RaceSexMenu> = Ptr::new(e.global::<u32>(RACE_SEX_MENU_ME));
     fn_007b25a0(e, me);
-    let me = Ptr::new(e.global::<u32>(RACE_SEX_MENU_ME));
-    race_sex_menu_set_flag(e, me, 8, false);
-    let me = Ptr::new(e.global::<u32>(RACE_SEX_MENU_ME));
-    race_sex_menu_set_flag(e, me, 9, false);
+    let me: Ptr<RaceSexMenu> = Ptr::new(e.global::<u32>(RACE_SEX_MENU_ME));
+    e.call(0x007a_dc60, &engine_core::args![me, 8u32, false]);
+    let me: Ptr<RaceSexMenu> = Ptr::new(e.global::<u32>(RACE_SEX_MENU_ME));
+    e.call(0x007a_dc60, &engine_core::args![me, 9u32, false]);
 }
 
 // The fixes preset's facial hair row (`bFacialHairByRaceFolder`, docs/FIXES.md). In the original

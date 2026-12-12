@@ -33,7 +33,6 @@ const TASKLET_DTOR: u32 = 0x006c_5e70;
 const TASKLET_GROUP_ADD: u32 = 0x006c_5ec0;
 const ARRAY_ADD: u32 = 0x007c_b2e0;
 const ARRAY_FIND: u32 = 0x0071_9b20;
-const ARRAY_REMOVE: u32 = 0x006b_f8f0;
 const TASK_COMPARATOR: u32 = 0x009a_3830;
 const SPIN_LOCK_LOCK: u32 = 0x0040_fbf0;
 const SPIN_LOCK_UNLOCK: u32 = 0x0040_fba0;
@@ -484,7 +483,7 @@ pub fn queue_task(e: &mut Engine, this: Ptr, task: u32) -> bool {
                     .call(ARRAY_FIND, &args![tasks, task_slot, 0u32, TASK_COMPARATOR])
                     .i32();
                 if index != -1 {
-                    e.call(ARRAY_REMOVE, &args![tasks, index, 1u32]);
+                    typed_call!(crate::ai::FAMILY, 0x006b_f8f0, crate::ai::methods::bs_simple_array_item_change_remove(e, crate::word_as(tasks), crate::word_as(index), true); words tasks, index, 1u32);
                 }
                 e.call(SPIN_LOCK_UNLOCK, &args![lock]);
                 e.call(TASKLET_DTOR, &args![tasklet]);

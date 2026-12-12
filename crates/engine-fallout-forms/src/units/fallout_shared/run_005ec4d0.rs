@@ -154,9 +154,12 @@ pub fn fn_005ec5d0(e: &mut Engine, this: Ptr, state: u32) {
             }
             let text = e.call(OBJECTIVE_TEXT, &args![this]).u32();
             e.call(SHOW_QUEST_OBJECTIVE, &args![text, 0u32, 0u32]);
-            if !fn_005ec6e0(e, Ptr::new(quest)) {
+            if !e
+                .call(0x005e_c6e0, &engine_core::args![Ptr::<()>::new(quest)])
+                .bool()
+            {
                 e.call(SHOW_QUEST_NAME, &args![quest]);
-                fn_005ec700(e, Ptr::new(quest), 1);
+                e.call(0x005e_c700, &engine_core::args![Ptr::<()>::new(quest), 1u8]);
             }
         }
         let player = e.global::<u32>(PLAYER);

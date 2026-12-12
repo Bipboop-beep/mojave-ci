@@ -44,7 +44,11 @@ pub fn falloutaudio_scalar_deleting_destructor_2(e: &mut Engine, this: Ptr, flag
 
 // Typed from 0082f210
 pub fn scalar_deleting_destructor_68(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0082_f260, &args![this]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0082_f260,
+        crate::main_unit::methods::destruct_2(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

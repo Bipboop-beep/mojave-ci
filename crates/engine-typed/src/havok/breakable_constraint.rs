@@ -22,8 +22,6 @@ use super::FAMILY;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_FREE: u32 = 0x00aa_4060;
-/// `bhkSerializable::Kill` (`00c876a0`) and `~bhkConstraint` (`00c89640`).
-const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 /// The base constructor of the 0x10-byte serializable object (`00c87c30`).
 const MANAGER_SAVE_BINARY: u32 = 0x00cf_4bc0;
 /// Reference count increment and decrement of a Havok object (`00c90510`, `00c905b0`).
@@ -217,7 +215,11 @@ pub fn bhk_breakable_constraint_load_binary(e: &mut Engine, this: Ptr, stream: P
 // Typed from 00cc47f0
 pub fn bhk_breakable_constraint_destructor(e: &mut Engine, this: Ptr<BhkBreakableConstraint>) {
     e.mem.set_u32(this.addr(), CONSTRAINT_VTABLE);
-    e.call(SERIALIZABLE_KILL, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_76a0,
+        crate::havok::methods::bhk_serializable_kill(e, crate::word_as(this))
+    );
     let count = e.mem.u32(CONSTRAINT_COUNT);
     e.mem.set_u32(CONSTRAINT_COUNT, count.wrapping_sub(1));
     typed_call!(

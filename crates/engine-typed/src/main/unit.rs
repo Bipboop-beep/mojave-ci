@@ -44,8 +44,6 @@ pub(crate) const HELPER_SET_FLAG: u32 = 0x00a2_3c00;
 /// Opens the warning menu: text, two zero words, the result callback, a word, the context, two
 /// floats, three pooled button texts and a word (cdecl, 12 words). Non-zero when it was opened.
 pub(crate) const SHOW_MESSAGE_MENU: u32 = 0x0070_3e80;
-/// Returns the byte setting at `011c77b4` (AL).
-pub(crate) const GET_WINDOW_SETTING: u32 = 0x0044_6e10;
 
 /// The timer object [`shader_timer`], `BSTimer::Disable` and `BSTimer::Enable` work on.
 pub(crate) const TIMER: u32 = 0x011f_6394;
@@ -238,7 +236,11 @@ fn show_windows_message_box(e: &mut Engine, text: u32, caption: u32, flags: u32)
 /// Whether the window setting is on and the window state global is non-zero: the cases in
 /// which [`fn_0086a580`] does not show a Windows message box.
 fn message_box_suppressed(e: &mut Engine) -> bool {
-    e.call(GET_WINDOW_SETTING, &args![]).bool()
+    (typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_6e10,
+        crate::cell_refs::methods::modelloader_query_setting_value_pointer(e)
+    ) != 0)
         && typed_call!(
             crate::cell_refs::FAMILY,
             0x004d_c1e0,
@@ -816,7 +818,7 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
     jip_custom_ini(e);
     // Hand over to the launcher when the launcher is wanted and starts.
     if e.call(0x004d_a570, &args![]).bool() {
-        e.call(0x004d_a4d0, &args![1u32]);
+        typed_call!(crate::cell_refs::FAMILY, 0x004d_a4d0, crate::cell_refs::methods::renderer_kill(e, 1u8); words 1u32);
         let tasklet_manager = typed_call!(
             crate::archives::FAMILY,
             0x00b0_0a00,
@@ -1225,7 +1227,7 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
     let data_handler = e.global::<u32>(0x011c_3f2c);
     e.call(0x0046_14e0, &args![data_handler]);
     let object = e.global::<u32>(0x011d_df38);
-    e.call(0x007d_6bd0, &args![object, 1u32]);
+    typed_call!(crate::interface::FAMILY, 0x007d_6bd0, crate::interface::methods::startmenu_test_form_fn_570_f40(e, crate::word_as(object), true); words object, 1u32);
     typed_call!(leaf::FAMILY, 0x0040_fbe0, leaf::nothing(e); words 0x0108_2924u32);
     let start_cell = e.mem.u32(at(LOCAL_START_CELL));
     typed_call!(
@@ -1402,7 +1404,12 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
                     0x00ad_7740,
                     crate::audio::bsaudio::fn_00ad7740(e, crate::word_as(audio), 1u8)
                 );
-                if e.call(GET_WINDOW_SETTING, &args![]).bool() {
+                if (typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0044_6e10,
+                    crate::cell_refs::methods::modelloader_query_setting_value_pointer(e)
+                ) != 0)
+                {
                     resize_window_to_screen(e, window, at(LOCAL_RESIZE_RECT_ACTIVE));
                 }
             }
@@ -1462,7 +1469,12 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
                     crate::audio::bsaudio::fn_00ad7740(e, crate::word_as(audio), 1u8)
                 );
                 let main_object = e.global::<u32>(MAIN_OBJECT);
-                let object = e.call(0x004e_2190, &args![main_object]).u32();
+                let object = typed_call!(
+                    crate::forms::FAMILY,
+                    0x004e_2190,
+                    crate::forms::methods::get_offset_5(e, crate::word_as(main_object))
+                )
+                .addr();
                 e.call(0x00b6_3620, &args![object]);
                 let object = e.call(0x0049_fef0, &args![]).u32();
                 e.call(0x004a_4340, &args![object]);
@@ -1472,7 +1484,12 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
                     crate::interface::interface_cpp::fn_00705910(e)
                 );
                 e.call(0x0080_26b0, &args![object]);
-                if e.call(GET_WINDOW_SETTING, &args![]).bool() {
+                if (typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0044_6e10,
+                    crate::cell_refs::methods::modelloader_query_setting_value_pointer(e)
+                ) != 0)
+                {
                     resize_window_to_screen(e, window, at(LOCAL_RESIZE_RECT_IDLE));
                 }
             }
@@ -1548,9 +1565,21 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         );
         e.call(0x008c_73a0, &args![manager]);
     }
-    e.call(0x0086_7090, &args![]);
-    e.call(0x004d_c560, &args![]);
-    e.call(0x004d_c590, &args![]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0086_7090,
+        crate::dispatch::methods::initialize_globals_held_object(e)
+    );
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_c560,
+        crate::cell_refs::methods::renderer_read_global(e)
+    );
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_c590,
+        crate::cell_refs::methods::renderer_read_global_2(e)
+    );
     typed_call!(
         crate::interface::FAMILY,
         0x0070_2330,
@@ -1564,7 +1593,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
     }
     e.call(0x004e_0800, &args![]);
     e.call(0x004d_ef20, &args![]);
-    e.call(0x007f_fe00, &args![]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x007f_fe00,
+        crate::interface::methods::fo_rendered_terminal_release_static_geometry(e)
+    );
     typed_call!(
         crate::audio::FAMILY,
         0x0083_2010,
@@ -1698,7 +1731,7 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
     e.call(0x00a6_2090, &args![]);
     e.call(0x00bc_2960, &args![]);
     // Renderer::Kill (Xbox PDB)
-    e.call(0x004d_a4d0, &args![1u32]);
+    typed_call!(crate::cell_refs::FAMILY, 0x004d_a4d0, crate::cell_refs::methods::renderer_kill(e, 1u8); words 1u32);
     typed_call!(FAMILY, 0x0086_bd00, fn_0086bd00(e));
     typed_call!(
         crate::cell_refs::FAMILY,
@@ -2053,9 +2086,23 @@ pub fn main_shader_init(e: &mut Engine) {
     typed_call!(FAMILY, 0x0086_c000, fn_0086c000(e, value));
     let value = low8(setting_byte(e, 0x011d_eea8));
     e.set_global(0x011f_9443, value);
-    let value = e.call(0x0045_0410, &args![0x011d_ec18u32]).f32();
+    let value = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_0410,
+        crate::cell_refs::methods::tes_query_setting_value_address_float(
+            e,
+            engine_core::Ptr::new(0x011d_ec18)
+        )
+    );
     e.set_global(0x011f_9484, value);
-    let value = e.call(0x0045_0410, &args![0x011d_eb70u32]).f32();
+    let value = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_0410,
+        crate::cell_refs::methods::tes_query_setting_value_address_float(
+            e,
+            engine_core::Ptr::new(0x011d_eb70)
+        )
+    );
     e.set_global(0x011f_9480, value);
 }
 
@@ -2144,19 +2191,41 @@ pub fn fn_0086c010(e: &mut Engine) {
         crate::game_update::image_space::image_space_manager(e)
     );
     let entry = e.call(0x004e_bbc0, &args![object, 0xcu32]).u32();
-    e.call(0x005b_9f80, &args![entry, value]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_9f80,
+        crate::scripts::methods::tesscriptfunctions_initialize_offset(
+            e,
+            crate::word_as(entry),
+            crate::word_as(value)
+        )
+    );
 }
 
 // Typed from 0086c0c0
 /// Returns the float setting at `011c72a0` (through `00450410`).
 pub fn fn_0086c0c0(e: &mut Engine) -> f32 {
-    e.call(0x0045_0410, &args![0x011c_72a0u32]).f32()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_0410,
+        crate::cell_refs::methods::tes_query_setting_value_address_float(
+            e,
+            engine_core::Ptr::new(0x011c_72a0)
+        )
+    )
 }
 
 // Typed from 0086c0d0
 /// Returns the float setting at `011c774c` (through `00450410`).
 pub fn fn_0086c0d0(e: &mut Engine) -> f32 {
-    e.call(0x0045_0410, &args![0x011c_774cu32]).f32()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_0410,
+        crate::cell_refs::methods::tes_query_setting_value_address_float(
+            e,
+            engine_core::Ptr::new(0x011c_774c)
+        )
+    )
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -2208,37 +2277,79 @@ fn pointer_set(e: &mut Engine, holder: u32, value: u32) {
 // Typed from 0086c0e0
 /// Returns the float setting at `011c7314` (through `00450410`).
 pub fn fn_0086c0e0(e: &mut Engine) -> f32 {
-    e.call(0x0045_0410, &args![0x011c_7314u32]).f32()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_0410,
+        crate::cell_refs::methods::tes_query_setting_value_address_float(
+            e,
+            engine_core::Ptr::new(0x011c_7314)
+        )
+    )
 }
 
 // Typed from 0086c0f0
 /// Returns the float setting at `011c768c` (through `00450410`).
 pub fn fn_0086c0f0(e: &mut Engine) -> f32 {
-    e.call(0x0045_0410, &args![0x011c_768cu32]).f32()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_0410,
+        crate::cell_refs::methods::tes_query_setting_value_address_float(
+            e,
+            engine_core::Ptr::new(0x011c_768c)
+        )
+    )
 }
 
 // Typed from 0086c100
 /// Returns the float setting at `011c7758` (through `00450410`).
 pub fn fn_0086c100(e: &mut Engine) -> f32 {
-    e.call(0x0045_0410, &args![0x011c_7758u32]).f32()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_0410,
+        crate::cell_refs::methods::tes_query_setting_value_address_float(
+            e,
+            engine_core::Ptr::new(0x011c_7758)
+        )
+    )
 }
 
 // Typed from 0086c110
 /// Returns the float setting at `011c75bc` (through `00450410`).
 pub fn fn_0086c110(e: &mut Engine) -> f32 {
-    e.call(0x0045_0410, &args![0x011c_75bcu32]).f32()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_0410,
+        crate::cell_refs::methods::tes_query_setting_value_address_float(
+            e,
+            engine_core::Ptr::new(0x011c_75bc)
+        )
+    )
 }
 
 // Typed from 0086c120
 /// Returns the float setting at `011c7458` (through `00450410`).
 pub fn fn_0086c120(e: &mut Engine) -> f32 {
-    e.call(0x0045_0410, &args![0x011c_7458u32]).f32()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_0410,
+        crate::cell_refs::methods::tes_query_setting_value_address_float(
+            e,
+            engine_core::Ptr::new(0x011c_7458)
+        )
+    )
 }
 
 // Typed from 0086c130
 /// Returns the float setting at `011c74a0` (through `00450410`).
 pub fn fn_0086c130(e: &mut Engine) -> f32 {
-    e.call(0x0045_0410, &args![0x011c_74a0u32]).f32()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_0410,
+        crate::cell_refs::methods::tes_query_setting_value_address_float(
+            e,
+            engine_core::Ptr::new(0x011c_74a0)
+        )
+    )
 }
 
 // Typed from 0086c140
@@ -2585,8 +2696,6 @@ const PROCESS_LISTS: u32 = 0x011e_0e80;
 const FRAME_COUNTER: u32 = 0x011a_2fe0;
 /// The object `0044ddc0` is called on.
 const MODE_OBJECT: u32 = 0x011f_2250;
-/// Reads the holder at [`SCENE_GRAPH_HOLDER`] and passes its value to `006629f0`.
-const SCENE_DATA_GETTER: u32 = 0x0052_4c90;
 /// The actor value the idle update asks the player for.
 const KARMA_ACTOR_VALUE: u32 = 0x17;
 /// `GetAsyncKeyState` and `CreateDirectoryA` (import slots).
@@ -2710,7 +2819,16 @@ fn world_steps_allowed(e: &Engine, this: Ptr) -> bool {
 /// built, as the game does.
 fn name_object(e: &mut Engine, text: u32, object: impl FnOnce(&mut Engine) -> u32) {
     e.with_stack(4, |e, name| {
-        let built = e.call(0x0043_8170, &args![name, text]).u32();
+        let built = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_8170,
+            crate::cell_refs::methods::fixed_string_construct(
+                e,
+                crate::word_as(name),
+                crate::word_as(text)
+            )
+        )
+        .addr();
         let target = object(e);
         e.call(0x00a5_b950, &args![target, built]);
         e.call(0x0043_81b0, &args![name]);
@@ -2961,7 +3079,12 @@ fn init_tes_body(e: &mut Engine, this: u32, node: u32, scope: u32) {
     );
     if helper != 0 {
         let sky = e.global::<u32>(SKY_OBJECT);
-        let result = e.call(0x0045_05a0, &args![sky]).u32();
+        let result = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_05a0,
+            crate::cell_refs::methods::tes_query_offset_2(e, crate::word_as(sky))
+        )
+        .addr();
         typed_call!(
             crate::scene::FAMILY,
             0x00a8_9af0,
@@ -3218,8 +3341,23 @@ fn init_tes_body(e: &mut Engine, this: u32, node: u32, scope: u32) {
     let handler = e.global::<u32>(DATA_HANDLER);
     e.call(0x0046_5040, &args![handler]);
     let setting = 0x011d_ee60u32;
-    if e.call(0x0045_03f0, &args![setting]).i32() > 0
-        && e.call(0x0045_03f0, &args![setting]).i32() < 200
+    if engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_03f0,
+        crate::cell_refs::methods::tes_query_setting_value_address_int(e, crate::word_as(setting))
+    ))
+    .i32()
+        > 0
+        && engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_03f0,
+            crate::cell_refs::methods::tes_query_setting_value_address_int(
+                e,
+                crate::word_as(setting)
+            )
+        ))
+        .i32()
+            < 200
     {
         let value = typed_call!(
             crate::multibound::FAMILY,
@@ -3387,7 +3525,11 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
     let root = allocate_and_construct(e, ALLOCATE_SCENE_OBJECT, 0x200, |e, block| {
         e.call(0x00b5_e0f0, &args![block]).u32()
     });
-    let shader_path = e.call(0x004b_c3f0, &args![]).u32();
+    let shader_path = typed_call!(
+        crate::forms::FAMILY,
+        0x004b_c3f0,
+        crate::forms::methods::read_global_global_pointer_slot(e)
+    );
     typed_call!(FAMILY, 0x0086_e520, fn_0086e520(e, shader_path));
     typed_call!(FAMILY, 0x0086_e4e0, fn_0086e4e0(e, 0x0108_2c8c));
     e.call(0x00b5_7420, &args![]);
@@ -3461,12 +3603,18 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
         0
     };
     flags |= 0x10;
-    let extra =
-        if e.call(0x004b_c400, &args![]).bool() && e.call(0x004d_c060, &args![0u32]).i32() >= 2 {
-            0x20
-        } else {
-            0
-        };
+    let extra = if (typed_call!(
+        crate::forms::FAMILY,
+        0x004b_c400,
+        crate::forms::methods::query_setting_value_byte(e)
+    ) != 0)
+        && typed_call!(crate::cell_refs::FAMILY, 0x004d_c060, crate::cell_refs::methods::renderer_get_value_when_set(e, 0u8); words 0u32)
+            >= 2
+    {
+        0x20
+    } else {
+        0
+    };
     flags |= extra;
     typed_call!(
         crate::forms::FAMILY,
@@ -3760,7 +3908,12 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
 /// Forwards to `00a87ae0` on the object `005495f0` (the pointer held at +0xB8) returns, with
 /// the same three arguments. Returns what it returns.
 pub fn fn_0086e3f0(e: &mut Engine, this: Ptr, first: u16, second: u16, third: u32) -> u32 {
-    let data = e.call(0x0054_95f0, &args![this]).u32();
+    let data = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_95f0,
+        crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(this))
+    )
+    .addr();
     e.call(0x00a8_7ae0, &args![data, first, second, third])
         .u32()
 }
@@ -3777,7 +3930,12 @@ pub fn fn_0086e420(
     third: f32,
     fourth: f32,
 ) -> u32 {
-    let data = e.call(0x0054_95f0, &args![this]).u32();
+    let data = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_95f0,
+        crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(this))
+    )
+    .addr();
     e.call(
         0x00a8_8020,
         &args![data, index, first, second, third, fourth],
@@ -3799,7 +3957,12 @@ pub fn fn_0086e460(
     third: f32,
     fourth: f32,
 ) -> u32 {
-    let data = e.call(0x0054_95f0, &args![this]).u32();
+    let data = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_95f0,
+        crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(this))
+    )
+    .addr();
     e.call(
         0x00a8_8130,
         &args![data, index, set, first, second, third, fourth],
@@ -3810,7 +3973,12 @@ pub fn fn_0086e460(
 // Typed from 0086e4b0
 /// Forwards to `00a87900` on the object `005495f0` returns.
 pub fn fn_0086e4b0(e: &mut Engine, this: Ptr) {
-    let data = e.call(0x0054_95f0, &args![this]).u32();
+    let data = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_95f0,
+        crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(this))
+    )
+    .addr();
     e.call(0x00a8_7900, &args![data]);
 }
 
@@ -4022,7 +4190,11 @@ pub fn fn_0086e650(e: &mut Engine, this: Ptr) {
         0x0048_3710,
         crate::dispatch::refs::nothing_1(e, crate::word_as(this))
     );
-    e.call(0x004e_1610, &args![]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004e_1610,
+        crate::forms::methods::initialize_globals_2(e)
+    );
     let frames = e.global::<u32>(FRAME_COUNTER);
     e.set_global(FRAME_COUNTER, frames.wrapping_add(1));
     e.set_global(0x011d_f674, 0u32);
@@ -4058,7 +4230,11 @@ pub fn fn_0086e650(e: &mut Engine, this: Ptr) {
     }
     typed_call!(FAMILY, 0x0086_efe0, fn_0086efe0(e, this));
     let menu = u32::from(byte_flag(e, IN_MENU_FLAG));
-    let scene_data = e.call(SCENE_DATA_GETTER, &args![]).u32();
+    let scene_data = typed_call!(
+        crate::forms::FAMILY,
+        0x0052_4c90,
+        crate::forms::methods::tesobjectweap_read_global(e)
+    );
     let manager = typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_0ea0,
@@ -4214,7 +4390,11 @@ pub fn fn_0086e650(e: &mut Engine, this: Ptr) {
     e.call(0x0086_8850, &args![]);
     e.call(0x0086_8d10, &args![]);
     let paused = byte_flag(e, IN_MENU_FLAG) || main_flag(e, this, MAIN_FREEZE_TIME);
-    let scene_data = e.call(SCENE_DATA_GETTER, &args![]).u32();
+    let scene_data = typed_call!(
+        crate::forms::FAMILY,
+        0x0052_4c90,
+        crate::forms::methods::tesobjectweap_read_global(e)
+    );
     typed_call!(
         crate::scene::FAMILY,
         0x0066_52e0,
@@ -4243,7 +4423,11 @@ pub fn fn_0086e650(e: &mut Engine, this: Ptr) {
     );
     let object = e.call(0x0049_fef0, &args![]).u32();
     e.call(0x0049_fff0, &args![object]);
-    let scene_data = e.call(SCENE_DATA_GETTER, &args![]).u32();
+    let scene_data = typed_call!(
+        crate::forms::FAMILY,
+        0x0052_4c90,
+        crate::forms::methods::tesobjectweap_read_global(e)
+    );
     typed_call!(
         crate::scene::FAMILY,
         0x0071_2e60,
@@ -4417,7 +4601,7 @@ pub fn fn_0086e650(e: &mut Engine, this: Ptr) {
         let object = e.global::<u32>(0x011f_1958);
         e.call(0x0099_1500, &args![object, u32::from(hold)]);
     }
-    if e.call(0x0071_4a00, &args![]).u8() != 0 {
+    if typed_call!(crate::interface::FAMILY, 0x0071_4a00, crate::interface::methods::interfacemanager_read_global_worker_object(e); registers ).u8() != 0 {
         typed_call!(
             crate::geometry::FAMILY,
             0x00a8_1a80,
@@ -4592,7 +4776,7 @@ pub fn fn_0086ef90(e: &mut Engine) {
 // Typed from 0086efa0
 pub fn fn_0086efa0(e: &mut Engine) -> u8 {
     let object = e.global::<u32>(0x011d_aac0);
-    if object != 0 && e.call(0x004a_4080, &args![object, 0x1_0000u32]).u8() != 0 {
+    if object != 0 && typed_call!(crate::cell_refs::FAMILY, 0x004a_4080, crate::cell_refs::methods::get_offset_2(e, crate::word_as(object), 0x1_0000u32); registers object, 0x1_0000u32).u8() != 0 {
         1
     } else {
         0
@@ -5025,7 +5209,11 @@ pub fn main_update_non_render_safe_ai_tasks(e: &mut Engine, this: Ptr) {
         crate::interface::interface_cpp::interface_get_pipboy(e)
     );
     if typed_call!(FAMILY, 0x0086_f840, fn_0086f840(e, Ptr::new(pipboy))) != 0 {
-        e.call(0x007f_a990, &args![pipboy]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x007f_a990,
+            crate::interface::methods::invoke_step(e, crate::word_as(pipboy))
+        );
     }
     if processor_count(e) > 1 {
         e.call(0x0054_ae30, &args![]);
@@ -5454,7 +5642,7 @@ pub fn fn_0086ff70(e: &mut Engine, this: Ptr) {
                 leaf::word_at_0(e, 0x011d_ed3cu32)
             ) != 0
             {
-                let flag = u32::from(e.call(0x004d_c310, &args![]).u8());
+                let flag = u32::from(typed_call!(crate::cell_refs::FAMILY, 0x004d_c310, crate::cell_refs::methods::renderer_read_global_multisample_type(e); registers ).u8());
                 let manager = typed_call!(
                     crate::game_update::FAMILY,
                     0x004e_3270,

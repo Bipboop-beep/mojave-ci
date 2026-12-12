@@ -761,7 +761,14 @@ pub fn finish_load_game(e: &mut Engine, this: Ptr, buffer: u32) {
                         0x0093_1ed0,
                         movement::controller_word(e, this, out.addr())
                     );
-                    let value = e.call(0x004a_3a20, &args![result]).u32();
+                    let value = typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x004a_3a20,
+                        crate::cell_refs::methods::bgsdecalmanager_get_shift(
+                            e,
+                            crate::word_as(result)
+                        )
+                    );
                     e.call(0x00ca_2ad0, &args![controller, node, value]);
                 });
             }
@@ -808,7 +815,14 @@ pub fn finish_load_game(e: &mut Engine, this: Ptr, buffer: u32) {
     }
     typed_call!(FAMILY, 0x008c_4640, actor_magic::update_alpha(e, this));
     let face_reset = e.vcall(this.addr(), 0x214, &args![]).u32() == 9
-        || e.call(0x0043_7bd0, &args![this]).bool()
+        || typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_7bd0,
+            crate::cell_refs::methods::extradataobjects_test_reference_kind(
+                e,
+                crate::word_as(this)
+            )
+        )
         || e.vcall(this.addr(), 0x22c, &args![0u32]).bool();
     if face_reset {
         let face = typed_call!(

@@ -26,8 +26,6 @@ const CHECK_TARGET_LEVEL_MAGNITUDE: u32 = 0x0064_94d0;
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_MAGIC_TARGET: u32 = 0x011a_0ef8;
 const TYPE_CREATURE: u32 = 0x011a_106c;
-/// Thiscall on the actor: `AL` (`00608d80`) and `00493bb0`.
-const ACTOR_NPC_TEST: u32 = 0x0060_8d80;
 /// The target actor's virtual slots: +0x22c (with 0), +0x2e8, +0x428 (a word) and +0x434 (with
 /// the caster).
 const SLOT_ACTOR_22C: u32 = 0x22c;
@@ -202,7 +200,11 @@ pub fn turn_undead_check_target(e: &mut Engine, this: Ptr, target: u32) -> bool 
     if creature != 0 {
         return false;
     }
-    e.call(ACTOR_NPC_TEST, &args![actor]).bool()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0060_8d80,
+        crate::forms::methods::tesnpc_test_limit(e, crate::word_as(actor))
+    )
 }
 
 // Typed from 0082b530

@@ -3864,7 +3864,10 @@ fn build_quadrant_material(e: &mut Engine, data: Ptr<LoadedLandData>, meshes: Pt
     let shared = e
         .vcall(property, PROPERTY_SLOT_TANGENT_SPACE, &args![geometry])
         .u32();
-    fn_00539ef0(e, Ptr::new(geometry), shared);
+    e.call(
+        0x0053_9ef0,
+        &engine_core::args![Ptr::<()>::new(geometry), shared],
+    );
     e.call(NODE_ATTACH_PROPERTY, &args![geometry, property]);
     e.call(PREPARE_OBJECT, &args![mesh, 0u32, 0u32]);
 }
@@ -5186,7 +5189,7 @@ fn fill_grass_record(e: &mut Engine, record: u32, form: u32) -> f32 {
     e.mem.set_u32(record, name);
     let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form));
     e.mem.set_u32(record + 4, id);
-    let setting = fn_0053ca40(e);
+    let setting = e.call(0x0053_ca40, &[]).f32();
     e.mem.set_f32(record + 0x14, setting);
     let value = e.vcall(form, GRASS_SLOT_PARAMETER_AT_18, &args![]).f32();
     e.mem.set_f32(record + 0x18, value);
@@ -7045,7 +7048,7 @@ pub fn fn_00540750(e: &mut Engine, this: Ptr, new_size: i32) {
 /// RTTI of the vtable it stores): the base constructor ([`fn_00540940`]) with
 /// the hash size, then the map's vtable. Returns `this`.
 pub fn fn_00540780(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
-    fn_00540940(e, this, hash_size);
+    e.call(0x0054_0940, &engine_core::args![this, hash_size]);
     e.mem.set_u32(this.addr(), GRASS_MAP_VTABLE);
     this
 }

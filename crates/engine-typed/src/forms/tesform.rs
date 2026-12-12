@@ -1574,7 +1574,6 @@ pub fn add_compile_index(e: &mut Engine, id: u32, file: u32) {
 const FORM_TABLE_CHECKED: u32 = 0x011c_54b8;
 const FORM_ENUM_COUNT: u32 = 0x79;
 const DATA_HANDLER_GET_NEXT_ID: u32 = 0x0046_9800;
-const DISABLE_WARNING_COUNT: u32 = 0x0043_b2b0;
 const FORM_ENUM_ERROR_ORDER: u32 = 0x0101_c748;
 const FORM_ENUM_ERROR_DUPLICATE: u32 = 0x0101_c6e0;
 const FORM_ENUM_FIX_MESSAGE: u32 = 0x0101_c6a0;
@@ -1603,7 +1602,6 @@ const SAVE_DATA_TOO_LARGE_MESSAGE: u32 = 0x0101_ca2c;
 const DETAILED_STRING_FORMAT: u32 = 0x0101_ca60;
 /// The one-byte components' setter (JIP LN may replace it).
 const COMPONENT_BYTE_SET: u32 = 0x004f_15a0;
-const VALUE_SET: u32 = 0x0048_e960;
 const SLOT_ATTACK_DAMAGE_GET: u32 = 0x10;
 /// The attributes' own size (`009d2510`'s answer).
 const ATTRIBUTES_SIZE: u32 = 7;
@@ -1682,7 +1680,7 @@ pub fn construct(e: &mut Engine, this: u32) -> u32 {
 /// not its index, and entries with equal packed strings, reported; the game stopped if any was.
 fn check_form_enum_table(e: &mut Engine) {
     let mut failed = false;
-    e.call(DISABLE_WARNING_COUNT, &args![1u32]);
+    typed_call!(crate::cell_refs::FAMILY, 0x0043_b2b0, crate::cell_refs::methods::message_handler_inc_disable_warning_count(e, 1u8); words 1u32);
     for i in 0..FORM_ENUM_COUNT {
         let entry = FORM_ENUM_TABLE + i * FORM_ENUM_STRIDE;
         let text = e.mem.u32(entry + 4);
@@ -1704,7 +1702,7 @@ fn check_form_enum_table(e: &mut Engine) {
             }
         }
     }
-    e.call(DISABLE_WARNING_COUNT, &args![0u32]);
+    typed_call!(crate::cell_refs::FAMILY, 0x0043_b2b0, crate::cell_refs::methods::message_handler_inc_disable_warning_count(e, 0u8); words 0u32);
     if failed {
         typed_call!(leaf::FAMILY, 0x0040_fbe0, leaf::nothing(e); words FORM_ENUM_FIX_MESSAGE);
     }
@@ -1980,7 +1978,15 @@ pub fn load_data(e: &mut Engine, this: u32, file: u32, destination: u32, start: 
         if value != 0 && offset < size {
             let word = load_word(e, file, at(offset));
             offset = offset.wrapping_add(4);
-            e.call(VALUE_SET, &args![value, word]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0048_e960,
+                crate::forms::methods::tesvalueform_update_rt_dynamic_cast(
+                    e,
+                    crate::word_as(value),
+                    crate::word_as(word)
+                )
+            );
         }
         if health != 0 && offset < size {
             // The health's setter (`006ecd40`): the word at +4.

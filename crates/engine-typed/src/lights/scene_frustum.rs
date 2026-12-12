@@ -644,12 +644,6 @@ const FOV_SCALE: u32 = 0x0106_c948;
 const SUN_OFFSET_SCALE: u32 = 0x0102_0758;
 const FAR_EXTRA: u32 = 0x0106_b178;
 const NEAR_SHARE: u32 = 0x0101_8a90;
-/// The script test `005bf7b0`, the accumulator source `00b540f0`, `NiPointer` assignment
-/// (`0066b0d0`, `RET 4`), the allocator (`00aa13e0`) and `NiCamera::NiCamera` (`00a712f0`, 0x114
-/// bytes), `LookAtWorldPoint` (`00a701b0`, `RET 8`), `SetViewFrustum` (`00a6faf0`, `RET 4`), the
-/// view port setter (`00712e60`, `RET 4`) and the near/far fit (`00a70080`, `RET 4`); the depth
-/// pass flag (`011f91b0`).
-const SCRIPT_TEST: u32 = 0x005b_f7b0;
 const ACCUMULATOR_SOURCE: u32 = 0x00b5_40f0;
 const NI_CAMERA_CONSTRUCT: u32 = 0x00a7_12f0;
 const LOOK_AT_WORLD_POINT: u32 = 0x00a7_01b0;
@@ -847,7 +841,7 @@ fn setup_frustum<R: Real>(e: &mut Engine, this: Ptr<ShadowSceneLight>, index: u3
             e.mem.set_u32(port + offset, word);
         }
         if e.get(this, ShadowSceneLight::bCastShadow) == 0
-            || e.call(SCRIPT_TEST, &args![]).u8() == 0
+            || typed_call!(crate::scripts::FAMILY, 0x005b_f7b0, crate::scripts::methods::tesscriptfunctions_read_global_2(e); registers ).u8() == 0
         {
             return;
         }

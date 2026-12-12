@@ -97,12 +97,8 @@ const FLAGS_WITHOUT_ITEM: u32 = 0x0018_0000;
 const FLAG_PAIR_HIGH: u32 = 0x0200_0000;
 const FLAG_PAIR_LOW: u32 = 0x0400_0000;
 
-/// Component savers and loaders (`TESFullName`, `TESDescription`, `TESTexture`, `TESModel`).
-const FULL_NAME_SAVE: u32 = 0x0048_7010;
 const DESCRIPTION_SAVE: u32 = 0x0048_2cb0;
-const TEXTURE_SAVE: u32 = 0x0048_e370;
 const MODEL_SAVE: u32 = 0x0048_91d0;
-const DESCRIPTION_LOAD: u32 = 0x0048_2d50;
 const TEXTURE_LOAD: u32 = 0x0048_e3d0;
 const MODEL_LOAD: u32 = 0x0048_92d0;
 /// `TESFile`: the form's type (`GetTESForm`), the chunk's signature (`GetTESChunk`), four bytes of
@@ -113,8 +109,6 @@ const GET_TES_CHUNK: u32 = 0x0047_26b0;
 const GET_CHUNK_DATA: u32 = 0x0047_27f0;
 const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 const NEXT_CHUNK: u32 = 0x0047_26f0;
-/// The 16-bit swap of a value, `cdecl(value)`, the result in `AX`.
-const SWAP_U16_VALUE: u32 = 0x00ec_3bda;
 /// `__RTDynamicCast(object, vfdelta, source, target, isReference)` and the type descriptors of
 /// `TESForm`, `EffectSetting`, `TESObjectLIGH`, `TESSound` and `TESEffectShader`.
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -280,9 +274,21 @@ pub fn save(e: &mut Engine, this: Ptr<EffectSetting>) {
         0x0048_55a0,
         forms::tesform::start_form(e, this.addr())
     );
-    e.call(FULL_NAME_SAVE, &args![this.byte_add(FULL_NAME)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_7010,
+        crate::forms::methods::tes_full_name_save(e, crate::word_as(this.byte_add(FULL_NAME)))
+    );
     e.call(DESCRIPTION_SAVE, &args![this.byte_add(DESCRIPTION)]);
-    e.call(TEXTURE_SAVE, &args![this.byte_add(ICON), SIG_ICON]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_e370,
+        crate::forms::methods::tes_texture_save(
+            e,
+            crate::word_as(this.byte_add(ICON)),
+            crate::word_as(SIG_ICON)
+        )
+    );
     e.call(MODEL_SAVE, &args![this.byte_add(MODEL), SIG_MODL, SIG_MODT]);
     let fields = [
         EffectSetting::pCastSound,
@@ -361,7 +367,12 @@ pub fn swap_data(e: &mut Engine, this: Ptr) {
 /// stored back. The second word (a `bool`) is not read.
 pub fn swap_half(e: &mut Engine, value: Ptr, _unused: u32) {
     let old = e.mem.u16(value.addr());
-    let swapped = e.call(SWAP_U16_VALUE, &args![u32::from(old)]).u16();
+    let swapped = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_3bda,
+        crate::dispatch::methods::get_shift_2(e, u32::from(old))
+    ))
+    .u16();
     e.mem.set_u16(value.addr(), swapped);
 }
 
@@ -467,7 +478,15 @@ pub fn load(e: &mut Engine, this: Ptr<EffectSetting>, file: Ptr) -> bool {
                 );
             }
             SIG_DESC => {
-                e.call(DESCRIPTION_LOAD, &args![component(this, DESCRIPTION), file]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_2d50,
+                    crate::forms::methods::tes_description_load_description_data(
+                        e,
+                        crate::word_as(component(this, DESCRIPTION)),
+                        crate::word_as(file)
+                    )
+                );
             }
             SIG_OBND => {
                 e.vcall(this.addr(), SLOT_LOAD_BOUNDS, &args![file]);

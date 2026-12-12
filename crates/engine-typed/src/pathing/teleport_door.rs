@@ -92,13 +92,11 @@ const DOORS_DTOR: u32 = 0x005e_04f0;
 const MAP_DATA: u32 = 0x0058_6400;
 const CURRENT_THREAD: u32 = 0x0040_fc90;
 const LOCATION_POINT: u32 = 0x005c_3420;
-const WORLDSPACE_DOORS: u32 = 0x0058_8270;
 const FORM_FLAG_800: u32 = 0x0044_0da0;
 const WORD_AT_8: u32 = 0x0044_ddc0;
 const ARRAY_ELEMENT: u32 = 0x0087_7a30;
 const TELEPORT_DATA: u32 = 0x0056_8e50;
 const TELEPORT_WORLDSPACE: u32 = 0x0043_a320;
-const TELEPORT_CELL: u32 = 0x0043_a2b0;
 const LOCK_CAN_UNLOCK: u32 = 0x0050_2450;
 const WORD_AT_20: u32 = 0x007a_f430;
 const MINIMAL_USE: u32 = 0x0051_8000;
@@ -123,7 +121,11 @@ fn teleport_worldspace(e: &mut Engine, door: u32) -> u32 {
 /// The door's destination cell (`0043a2b0` on its teleport data).
 fn teleport_cell(e: &mut Engine, door: u32) -> u32 {
     let data = e.call(TELEPORT_DATA, &args![door]).u32();
-    e.call(TELEPORT_CELL, &args![data]).u32()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_a2b0,
+        crate::cell_refs::methods::door_teleport_data_get_teleport_cell(e, crate::word_as(data))
+    )
 }
 
 /// The open list of `search`.
@@ -893,7 +895,15 @@ pub fn get_node_connections(e: &mut Engine, this: Ptr, node: u32, neighbours: Pt
     let node_at = Ptr::<DoorNode>::new(node);
     if e.get(node_at, DoorNode::worldspace_flag) != 0 {
         let worldspace = e.get(node_at, DoorNode::worldspace);
-        e.call(WORLDSPACE_DOORS, &args![worldspace, doors]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0058_8270,
+            crate::cell_refs::methods::tesworldspace_invoke_get_persistent_cell_2(
+                e,
+                crate::word_as(worldspace),
+                crate::word_as(doors)
+            )
+        );
     } else {
         let cell = e.get(node_at, DoorNode::cell);
         typed_call!(

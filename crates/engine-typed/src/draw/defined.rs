@@ -21,7 +21,6 @@ const UPDATE_MATRIX: u32 = 0x00bc_5c20;
 const MAP_AT: u32 = 0x00a4_63e0;
 /// The extra data's name handle (`011bf65c`), `NiFixedString`'s constructor and destructor, `GetExtraData`.
 const EXTRA_DATA_NAME: u32 = 0x011b_f65c;
-const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 const GET_EXTRA_DATA: u32 = 0x00a5_bdd0;
 /// The CRT's x87 helpers the time constants go through.
@@ -388,7 +387,16 @@ fn defined_constant_now(
             80 | 81 => 0,
             82..=86 => {
                 let handle = e.global::<u32>(EXTRA_DATA_NAME);
-                let held = e.call(FIXED_STRING_CONSTRUCT, &args![name, handle]).u32();
+                let held = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_8170,
+                    crate::cell_refs::methods::fixed_string_construct(
+                        e,
+                        crate::word_as(name),
+                        crate::word_as(handle)
+                    )
+                )
+                .addr();
                 let extra = e.call(GET_EXTRA_DATA, &args![object, held]).u32();
                 e.call(FIXED_STRING_DESTRUCT, &args![name]);
                 if extra == 0 {

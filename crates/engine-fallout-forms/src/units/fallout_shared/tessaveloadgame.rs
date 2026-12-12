@@ -1588,7 +1588,7 @@ pub fn fn_00855010(
     }
     let change_data: Ptr<ChangeData> = Ptr::new(e.mem.u32(cell));
     e.mem.free(cell);
-    fn_00854e40(e, change_data, flags);
+    e.call(0x0085_4e40, &engine_core::args![change_data, flags]);
     change_data
 }
 
@@ -1621,7 +1621,7 @@ pub fn fn_00855150(e: &mut Engine, this: Ptr<ChangesMap>, form: Ptr, flags: u32)
     if change_data.is_null() {
         return false;
     }
-    fn_00854e70(e, change_data, flags);
+    e.call(0x0085_4e70, &engine_core::args![change_data, flags]);
     if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, change_data)) == 0 {
         let key = form_key(e, form);
         e.call(MAP_REMOVE_AT, &args![this, key]);
@@ -2319,7 +2319,8 @@ pub fn fn_00856ca0(
     if collect_stats {
         let block = e.call(OPERATOR_NEW, &args![8u32]).u32();
         let stats = if block != 0 {
-            fn_00855660(e, Ptr::new(block))
+            e.call(0x0085_5660, &engine_core::args![Ptr::<()>::new(block)])
+                .ptr()
         } else {
             Ptr::NULL
         };
@@ -2538,7 +2539,10 @@ pub fn fn_00857320(e: &mut Engine, this: Ptr<MovedReferenceData>) -> Ptr<MovedRe
         0x0068_15c0,
         leaf::same_word(e, this.byte_add(4))
     );
-    fn_008572f0(e, Ptr::new(this.addr() + 0x10));
+    e.call(
+        0x0085_72f0,
+        &engine_core::args![Ptr::<()>::new(this.addr() + 0x10)],
+    );
     this
 }
 
@@ -2769,7 +2773,7 @@ pub fn fn_00857950(e: &mut Engine, this: Ptr<TESSaveLoadGame>, file: Ptr, name: 
 pub fn fn_008579b0(e: &mut Engine, this: Ptr<TESSaveLoadGame>, data: Ptr, size: u32) {
     let buffer = e.get(this, TESSaveLoadGame::m_pBuffer);
     e.call(MEMCPY, &args![buffer, data, size]);
-    fn_00857bd0(e, this, size);
+    e.call(0x0085_7bd0, &engine_core::args![this, size]);
 }
 
 // Translated from 008579e0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2778,7 +2782,7 @@ pub fn fn_008579b0(e: &mut Engine, this: Ptr<TESSaveLoadGame>, data: Ptr, size: 
 pub fn fn_008579e0(e: &mut Engine, this: Ptr<TESSaveLoadGame>, data: Ptr, size: u32) {
     let buffer = e.get(this, TESSaveLoadGame::m_pBuffer);
     e.call(MEMCPY, &args![data, buffer, size]);
-    fn_00857bd0(e, this, size);
+    e.call(0x0085_7bd0, &engine_core::args![this, size]);
 }
 
 // Translated from 00857a10 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2803,7 +2807,7 @@ pub fn tes_save_load_game_save_numeric_id(
         e.mem.set_u32(cell, value);
         let buffer = e.get(this, TESSaveLoadGame::m_pBuffer);
         e.call(MEMCPY, &args![buffer, cell, 4u32]);
-        fn_00857bd0(e, this, 4);
+        e.call(0x0085_7bd0, &engine_core::args![this, 4u32]);
     }
     e.mem.free(cell);
 }
@@ -2834,7 +2838,7 @@ pub fn tes_save_load_game_load_numeric_id(
             e.mem.set_u32(slot, resolved);
         }
     }
-    fn_00857bd0(e, this, size);
+    e.call(0x0085_7bd0, &engine_core::args![this, size]);
     unresolved
 }
 
@@ -4303,7 +4307,7 @@ pub fn tes_save_load_game_save_initial_data(
         return;
     }
     let record: Ptr<ReferenceData> = Ptr::new(e.mem.alloc(0x1C));
-    fn_008572f0(e, record);
+    e.call(0x0085_72f0, &engine_core::args![record]);
     let parent_cell = e.call(REF_GET_PARENT_CELL, &args![reference]).u32();
     let mut worldspace = 0u32;
     if parent_cell != 0 {
@@ -4384,7 +4388,7 @@ pub fn fn_0085ac30(e: &mut Engine, this: Ptr<TESSaveLoadGame>, form: Ptr, flags:
             let singleton = game_singleton(e);
             e.call(CURRENT_VERSION, &args![singleton]);
             if e.call(CURRENT_VERSION, &args![singleton]).u8() < 0x5B {
-                fn_00857bd0(e, this, 2);
+                e.call(0x0085_7bd0, &engine_core::args![this, 2u32]);
             }
         }
         return;
@@ -4393,7 +4397,7 @@ pub fn fn_0085ac30(e: &mut Engine, this: Ptr<TESSaveLoadGame>, form: Ptr, flags:
         return;
     }
     let data = e.mem.alloc(0x1C);
-    fn_008572f0(e, Ptr::new(data));
+    e.call(0x0085_72f0, &engine_core::args![Ptr::<()>::new(data)]);
     let singleton = game_singleton(e);
     fn_008579e0(e, singleton, Ptr::new(data), 0x1C);
     let location_id = e.mem.u32(data);
@@ -5417,7 +5421,9 @@ pub fn fn_0085f750(e: &mut Engine, this: Ptr<TESSaveLoadGame>) {
         if item != 0 {
             let arrow = dynamic_cast(e, item, RTTI_FORM, RTTI_ARROW_PROJECTILE);
             if arrow != 0 {
-                let target = fn_0085f810(e, Ptr::new(arrow));
+                let target = e
+                    .call(0x0085_f810, &engine_core::args![Ptr::<()>::new(arrow)])
+                    .u32();
                 if target != 0 {
                     let scene_node = e.call(REF_GET_NODE, &args![target]).u32();
                     if scene_node != 0 {
@@ -5991,7 +5997,7 @@ pub fn tes_save_load_game_read_save_game_data_old(
     if !name_out.is_null() {
         fn_008579e0(e, this, name_out, name_length);
     } else {
-        fn_00857bd0(e, this, name_length);
+        e.call(0x0085_7bd0, &engine_core::args![this, name_length]);
     }
     e.mem.set_u16(scratch + 8, 0);
     if version(e) >= 0x34 {
@@ -6011,7 +6017,7 @@ pub fn tes_save_load_game_read_save_game_data_old(
             e.call(STRING_COPY, &args![location_out, 300u32, text]);
         }
     } else if location_length != 0 {
-        fn_00857bd0(e, this, location_length);
+        e.call(0x0085_7bd0, &engine_core::args![this, location_length]);
     }
     fn_008579e0(e, this, Ptr::new(scratch + 0xC), 4);
     if !level_out.is_null() {
@@ -6056,7 +6062,7 @@ pub fn tes_save_load_game_read_save_game_data_old(
             let second = e.mem.u32(scratch + 0x28);
             e.mem.set_u32(height_out.addr(), second);
             if version(e) < 0x2E {
-                fn_00857bd0(e, this, 0x24);
+                e.call(0x0085_7bd0, &engine_core::args![this, 0x24u32]);
             }
             let format = e.mem.alloc(0x44);
             for word in 0..0x11 {
@@ -6098,7 +6104,7 @@ pub fn tes_save_load_game_read_save_game_data_old(
             e.mem.free(preferences);
             e.mem.free(format);
         } else {
-            fn_00857bd0(e, this, screenshot_size);
+            e.call(0x0085_7bd0, &engine_core::args![this, screenshot_size]);
         }
     }
     fn_00858700(e, this, buffer);

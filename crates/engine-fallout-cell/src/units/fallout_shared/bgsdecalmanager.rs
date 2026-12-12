@@ -765,7 +765,7 @@ fn log_floats(e: &mut Engine, format: u32, values: &[f32]) {
 
 /// The name text of a decal's target node, as the log lines print it.
 fn target_name(e: &mut Engine, decal: Ptr) -> u32 {
-    let node = fn_004a0330(e, decal);
+    let node = e.call(0x004a_0330, &engine_core::args![decal]).u32();
     let holder = e.call(NODE_NAME_HOLDER, &args![node]).u32();
     e.call(NAME_TEXT, &args![holder]).u32()
 }
@@ -900,7 +900,7 @@ pub fn fn_004a0350(e: &mut Engine, this: Ptr) -> u8 {
 /// `+0x80` and, when its state (`fn_004a03a0`) is 1, calls `00483710`.
 pub fn fn_004a0370(e: &mut Engine, this: Ptr) {
     e.call(LOCK_ENTER, &args![this.byte_add(0x80)]);
-    if fn_004a03a0(e, this) == 1 {
+    if e.call(0x004a_03a0, &engine_core::args![this]).u32() == 1 {
         e.call(LOCK_EXTRA, &args![this]);
     }
 }
@@ -920,7 +920,7 @@ pub fn fn_004a03a0(e: &mut Engine, this: Ptr) -> u32 {
 /// Releases what `fn_004a0370` took: calls `00483710` when the lock state
 /// is 1, then leaves the lock at `+0x80`.
 pub fn fn_004a03c0(e: &mut Engine, this: Ptr) {
-    if fn_004a03a0(e, this) == 1 {
+    if e.call(0x004a_03a0, &engine_core::args![this]).u32() == 1 {
         e.call(LOCK_EXTRA, &args![this]);
     }
     e.call(LOCK_LEAVE, &args![this.byte_add(0x80)]);
@@ -1067,12 +1067,12 @@ pub fn bgs_decal_manager_issue_decal_occlusion_query(
         let two = e.global::<f64>(TWO);
         let width = e.call(DECAL_WIDTH_GETTER, &args![decal]).f32();
         let half_width = width as f64 / two;
-        let node = fn_004a0330(e, decal);
+        let node = e.call(0x004a_0330, &engine_core::args![decal]).u32();
         let target_scale = e.call(TARGET_SCALE, &args![node]).f32();
         let right = ((1.0 / target_scale as f64) * half_width) as f32;
         let height = e.call(0x004a_0d90, &engine_core::args![decal]).f32();
         let half_height = height as f64 / two;
-        let node = fn_004a0330(e, decal);
+        let node = e.call(0x004a_0330, &engine_core::args![decal]).u32();
         let target_scale = e.call(TARGET_SCALE, &args![node]).f32();
         let top = ((1.0 / target_scale as f64) * half_height) as f32;
         let depth = e.call(0x004a_0db0, &engine_core::args![decal]).f32();
@@ -1158,7 +1158,7 @@ pub fn bgs_decal_manager_issue_decal_occlusion_query(
         }
 
         if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, this)) == 0 {
-            let format = fn_004a0e90(e);
+            let format = e.call(0x004a_0e90, &[]).u32();
             let manager = e.call(0x004a_0ea0, &[]).u32();
             let texture = e
                 .call(
@@ -1208,7 +1208,7 @@ pub fn bgs_decal_manager_issue_decal_occlusion_query(
             0x004a_1040,
             &engine_core::args![Ptr::<()>::new(accumulator), 0xfu32],
         );
-        let node = fn_004a0330(e, decal);
+        let node = e.call(0x004a_0330, &engine_core::args![decal]).u32();
         let camera = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, camera_slot));
         e.call(ACCUMULATE_SCENE, &args![camera, node, culling]);
         let accumulator = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, accum_slot));
@@ -1331,7 +1331,7 @@ pub fn fn_004a0dd0(e: &mut Engine, this: Ptr, camera_data: u32) {
 /// True when `fn_004a0e50` holds and the byte at `+0x208` equals
 /// `expected`. The first parameter (a name) is not read.
 pub fn fn_004a0e10(e: &mut Engine, this: Ptr, _unused_1: u32, expected: u8) -> bool {
-    if !fn_004a0e50(e, this) {
+    if !e.call(0x004a_0e50, &engine_core::args![this]).bool() {
         return false;
     }
     e.mem.u8(this.addr() + 0x208) == expected
@@ -1924,7 +1924,9 @@ pub fn bgs_decal_manager_add_geometry_decal_recurse(
         0
     };
     let target = e.mem.u32(p + 0x28);
-    let query_size = fn_004a1ff0(e, Ptr::new(target));
+    let query_size = e
+        .call(0x004a_1ff0, &engine_core::args![Ptr::<()>::new(target)])
+        .u16();
     if query_size > 1000 && setting_flag(e, SETTING_OCCLUSION_QUERY) && e.mem.u8(p + 0x72) != 0 {
         e.mem.set_u8(decal + DECAL_QUERY_PENDING, 1);
         let clear = e
@@ -2556,7 +2558,10 @@ pub fn fn_004a2d50(e: &mut Engine, this: Ptr<BGSDecalEmitter>) {
 
         let filter = ebp - 0x15c;
         e.call(STORE_WORD, &args![filter, 0u32]);
-        fn_004a39f0(e, Ptr::new(filter), 0x27);
+        e.call(
+            0x004a_39f0,
+            &engine_core::args![Ptr::<()>::new(filter), 0x27u32],
+        );
         let filter_word = e.mem.u32(filter);
         e.call(RAY_COMMAND_SET_FILTER, &args![command, filter_word]);
         e.call(RAY_COMMAND_SET_FROM, &args![command, position]);
@@ -2589,7 +2594,7 @@ pub fn fn_004a2d50(e: &mut Engine, this: Ptr<BGSDecalEmitter>) {
                     layer = e.mem.u32(hit + 0x20 + key * 4);
                 }
                 let owner = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, collidable));
-                let owner_count = fn_004a3a40(e, owner);
+                let owner_count = e.call(0x004a_3a40, &engine_core::args![owner]).u32();
                 if owner_count != 0 {
                     let _layer_object = e.call(LAYER_LOOKUP, &args![owner_count, layer]).u32();
                     let impact_object = if impact != 0 {
@@ -2654,7 +2659,10 @@ fn emit_decal(
     fn_004a3970(e, Ptr::new(normal), Ptr::new(entry));
     let items = e.call(OWNER_LIST_COUNT, &args![collidable]).u32();
     let stored = e.call(STORE_WORD, &args![flags_word, items]).u32();
-    let is_terrain = fn_004a3a20(e, Ptr::new(stored)) == 1;
+    let is_terrain = e
+        .call(0x004a_3a20, &engine_core::args![Ptr::<()>::new(stored)])
+        .u32()
+        == 1;
     let tes = e.global::<u32>(TES_OBJECT);
     let mut object;
     if is_terrain {

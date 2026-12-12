@@ -17,8 +17,6 @@ const PATHING_COVER_LOCATION_VTABLE: u32 = 0x0106_cbc0;
 const ZERO_VECTOR: u32 = 0x011f_426c;
 /// `float` `FLT_MAX`: `006d32e0` stores its negation as the time stamp.
 const FLOAT_MAXIMUM: u32 = 0x0106_cb30;
-/// `ECX` = time stamp, stack (value): stores the value (`CombatTimeStamp` constructor).
-const TIME_STAMP_CONSTRUCT: u32 = 0x0043_5de0;
 /// `ECX` = array: constructs the `BSSimpleArray<PathingCoverLocation>`.
 const COVER_LOCATION_ARRAY_CONSTRUCT: u32 = 0x006d_ae60;
 /// `PathingLocation`'s constructor.
@@ -87,7 +85,15 @@ pub fn combat_cover_search_info_new(e: &mut Engine, this: Ptr) -> Ptr {
     }
     e.mem.set_f32(this.addr() + 0x18, 0.0);
     let maximum = e.global::<f32>(FLOAT_MAXIMUM);
-    e.call(TIME_STAMP_CONSTRUCT, &args![this.addr() + 0x1c, -maximum]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_5de0,
+        crate::cell_refs::methods::extradataobjects_construct(
+            e,
+            crate::word_as(this.addr() + 0x1c),
+            crate::word_as(-maximum)
+        )
+    );
     e.call(COVER_LOCATION_ARRAY_CONSTRUCT, &args![this.addr() + 0x20]);
     e.mem.set_u32(this.addr() + 0x30, 0);
     e.mem.set_u32(this.addr() + 0x34, 0);

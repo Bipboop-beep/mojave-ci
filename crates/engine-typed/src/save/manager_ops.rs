@@ -105,7 +105,6 @@ const FORMAT: u32 = 0x0040_6d00;
 const STRING_COMPARE_IGNORE_CASE: u32 = 0x0040_4dc0;
 const STRING_FIND_CHARACTER: u32 = 0x00ec_7690;
 const BSSTRING_SET: u32 = 0x0040_37f0;
-const BSSTRING_LENGTH: u32 = 0x0040_48e0;
 const DELETE_FILE: u32 = 0x00fd_f0d4;
 const GET_USER_NAME: u32 = 0x00fd_f014;
 const GET_LOCAL_TIME: u32 = 0x00fd_f0d8;
@@ -128,7 +127,6 @@ const FADER_ACTIVE: u32 = 0x0070_1450;
 const DIRECTORY_CONSTRUCT: u32 = 0x00b0_0820;
 const DIRECTORY_NEXT: u32 = 0x00b0_0720;
 const DIRECTORY_DESTRUCT: u32 = 0x00b0_0860;
-const DIRECTORY_IS_FILE: u32 = 0x0085_2700;
 const FILE_CONSTRUCT: u32 = 0x00b0_0900;
 const FILE_DESTRUCT: u32 = 0x00b0_0950;
 const COPY_DONE_CALLBACK: u32 = 0x0085_2740;
@@ -825,7 +823,12 @@ pub fn fn_00850a90(e: &mut Engine, this: Ptr) {
     e.with_stack(PATH_SIZE, |e, name| {
         typed_call!(FAMILY, 0x0085_0b40, fn_00850b40(e, name));
         let stored = this.addr() + 0x30;
-        if e.call(BSSTRING_LENGTH, &args![stored]).u32() == 0 {
+        if typed_call!(
+            crate::magic::FAMILY,
+            0x0040_48e0,
+            crate::magic::methods::effectitem_query_offset(e, crate::word_as(stored))
+        ) == 0
+        {
             e.call(BSSTRING_SET, &args![stored, name, 0u32]);
         }
         typed_call!(
@@ -1876,7 +1879,7 @@ pub fn bgssaveloadmanager_copy_save_games(e: &mut Engine, this: Ptr, _unused_1: 
             if e.mem.u8(finished) != 0 {
                 break;
             }
-            if e.call(DIRECTORY_IS_FILE, &args![walker]).u32() & 0xff != 1 {
+            if typed_call!(crate::dispatch::FAMILY, 0x0085_2700, crate::dispatch::methods::get_offset(e, crate::word_as(walker)); registers walker).u32() & 0xff != 1 {
                 continue;
             }
             let name = typed_call!(

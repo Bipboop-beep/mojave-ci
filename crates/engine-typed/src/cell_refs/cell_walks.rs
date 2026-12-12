@@ -79,7 +79,6 @@ const FORM_TYPE_COC_FALLBACK: u8 = 0x20;
 const REFERENCE_TELEPORT_DATA: u32 = 0x0056_8e50;
 const TELEPORT_POSITION: u32 = 0x0071_7e50;
 const TELEPORT_WORLD_SPACE: u32 = 0x0043_a320;
-const TELEPORT_CELL: u32 = 0x0043_a2b0;
 /// The cell's land, the land's height at a point (`thiscall(land, point, out)`) and the cell's
 /// water height (`ST0`).
 const CELL_LAND: u32 = 0x0054_6fb0;
@@ -116,19 +115,11 @@ const WORLD_SPACE_WALK: u32 = 0x0058_85f0;
 const FORM_TYPE_DOOR: u8 = 0x1c;
 const EXCLUDED_DOOR: u32 = 0x011c_a258;
 const ARRAY_APPEND: u32 = 0x007c_b2e0;
-const OBJECT_FILTER_USABLE: u32 = 0x0051_94d0;
 const LIST_INSERT_FRONT: u32 = 0x005a_e3d0;
 const GAME_TIME: u32 = 0x011d_e7b8;
-const CELL_DETACH_TIME: u32 = 0x0054_6af0;
 const CELL_SET_DETACH_TIME: u32 = 0x0054_6b10;
 const DETACHED_FOREVER: u32 = u32::MAX;
 const CELL_ENCOUNTER_ZONE: u32 = 0x0054_6c20;
-/// The reference's tests and steps there: the actor's time check (`(actor, now)`), `00577de0`, the
-/// destruction flag, its form and its apply (`(destruction, reference)`), the death test, the
-/// deletion, the position and rotation set, the lock and the data handler (a global). Its
-/// persistence (`005653d0`), encounter zone (`00567d20`) and persistent flag (`00565450`, the test
-/// of a type 0x1d form) are this family's.
-const REFERENCE_TEST_577DE0: u32 = 0x0057_7de0;
 const BASE_DESTRUCTION: u32 = 0x0047_5400;
 const DESTRUCTION_APPLY: u32 = 0x0047_7090;
 const SET_LOCATION: u32 = 0x0057_5830;
@@ -569,7 +560,14 @@ fn note_door(e: &mut Engine, item: u32, ranges: Ranges, doors: u32) {
         return;
     }
     let world = e.call(TELEPORT_WORLD_SPACE, &args![teleport]).u32();
-    let mut target = e.call(TELEPORT_CELL, &args![teleport]).u32();
+    let mut target = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_a2b0,
+        crate::cell_refs::methods::door_teleport_data_get_teleport_cell(
+            e,
+            crate::word_as(teleport)
+        )
+    );
     if target != 0 && !is_interior(e, target) {
         target = 0;
     }
@@ -601,7 +599,14 @@ fn walk_through(e: &mut Engine, door: u32, ranges: Ranges, callback: u32, contex
     let room = room_left(e, door, ranges);
     let teleport = e.call(REFERENCE_TELEPORT_DATA, &args![door]).u32();
     let at = e.call(TELEPORT_POSITION, &args![teleport]).u32();
-    let target = e.call(TELEPORT_CELL, &args![teleport]).u32();
+    let target = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_a2b0,
+        crate::cell_refs::methods::door_teleport_data_get_teleport_cell(
+            e,
+            crate::word_as(teleport)
+        )
+    );
     let flt_max = pushed(e.global::<f32>(FLT_MAX_FLOAT));
     typed_call!(
         FAMILY,
@@ -768,7 +773,11 @@ pub fn usable_door_references(e: &mut Engine, this: u32, list: u32) {
         if item != 0 && is_listed_door(e, item) {
             let base = base_form(e, item);
             if e.call(REFERENCE_TELEPORT_DATA, &args![item]).u32() != 0
-                || e.call(OBJECT_FILTER_USABLE, &args![base]).bool()
+                || typed_call!(
+                    crate::forms::FAMILY,
+                    0x0051_94d0,
+                    crate::forms::methods::address_of_offset(e, crate::word_as(base))
+                )
             {
                 add_by_address(e, LIST_INSERT_FRONT, list, item);
             }
@@ -878,7 +887,11 @@ fn clear_dropped_items(e: &mut Engine, actor: u32, list: u32) {
 /// Neither deleted (slot 0x160) nor held by `00577de0`.
 fn may_go(e: &mut Engine, item: u32) -> bool {
     !e.vcall(item, SLOT_IS_DELETED, &args![]).bool()
-        && !e.call(REFERENCE_TEST_577DE0, &args![item]).bool()
+        && !typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_7de0,
+            crate::cell_refs::methods::tesobjectrefr_test_in_order(e, crate::word_as(item))
+        )
 }
 
 /// A dead actor brought back: slot 0x324(1, 0, 0), its dropped items cleared, and put back at its
@@ -1049,7 +1062,11 @@ pub fn reattach_references(e: &mut Engine, this: u32) -> u8 {
         0x0086_7e30,
         crate::dispatch::misc_018::fn_00867e30(e, crate::word_as(GAME_TIME))
     );
-    let detach_time = e.call(CELL_DETACH_TIME, &args![this]).u32();
+    let detach_time = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_6af0,
+        crate::cell_refs::methods::tes_object_cell_get_detach_time(e, crate::word_as(this))
+    );
     if detach_time == 0 {
         mark_persistent(e, this, now);
         return 1;

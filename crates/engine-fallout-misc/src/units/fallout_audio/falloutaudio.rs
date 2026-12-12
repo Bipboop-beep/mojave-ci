@@ -501,9 +501,11 @@ pub fn fallout_audio_apply_settings_from_master_file(
     if maximum == 0 {
         maximum = 0x3c;
     }
-    if fn_0082d6e0(e, sound) as u8 != 0 || fn_0082d700(e, sound) as u8 != 0 {
-        let low = fn_0082d700(e, sound) as u8;
-        let high = fn_0082d6e0(e, sound) as u8;
+    if e.call(0x0082_d6e0, &engine_core::args![sound]).u32() as u8 != 0
+        || e.call(0x0082_d700, &engine_core::args![sound]).u32() as u8 != 0
+    {
+        let low = e.call(0x0082_d700, &engine_core::args![sound]).u32() as u8;
+        let high = e.call(0x0082_d6e0, &engine_core::args![sound]).u32() as u8;
         e.call(SOUND_HANDLE_SET_TIME_BYTES, &args![handle, high, low]);
     }
     let five: f64 = e.global(FIVE);
@@ -524,7 +526,7 @@ pub fn fallout_audio_apply_settings_from_master_file(
     );
     let reverb = e.call(0x0082_d6c0, &engine_core::args![sound]).u16();
     e.call(SOUND_HANDLE_SET_REVERB, &args![handle, reverb]);
-    let priority = fn_0082d720(e, sound) as u8;
+    let priority = e.call(0x0082_d720, &engine_core::args![sound]).u32() as u8;
     e.call(SOUND_HANDLE_SET_PRIORITY, &args![handle, priority]);
     if sound_data(e, sound.addr(), SoundData::iFlags) & 1 != 0 {
         result |= 0x40;
@@ -681,7 +683,9 @@ fn jip_sound_request(e: &mut Engine, handle: Ptr<BSSoundHandle>, sound: Ptr<TESS
 /// are empty.
 pub fn fallout_audio_update_region_sounds(e: &mut Engine) {
     let player: u32 = e.global(PLAYER);
-    let region_sound_list = fn_0082eaa0(e, Ptr::new(player)).addr();
+    let region_sound_list = e
+        .call(0x0082_eaa0, &engine_core::args![Ptr::<()>::new(player)])
+        .u32();
     let audio = audio_instance(e);
     let underwater = e.call(AUDIO_LISTENER_UNDERWATER, &args![audio]).u8();
     let candidate = if player == 0 {
@@ -1016,8 +1020,10 @@ fn update_region_loops(e: &mut Engine, region_sound_list: u32, sky: u32, game_ho
             continue;
         }
         let time_step: f64 = e.global(TIME_STEP);
-        let window_start = (fn_0082d6e0(e, sound) as u8 as f64 * time_step) as f32;
-        let window_end = (fn_0082d700(e, sound) as u8 as f64 * time_step) as f32;
+        let window_start =
+            (e.call(0x0082_d6e0, &engine_core::args![sound]).u32() as u8 as f64 * time_step) as f32;
+        let window_end =
+            (e.call(0x0082_d700, &engine_core::args![sound]).u32() as u8 as f64 * time_step) as f32;
         let sound_flags = sound_data(e, sound.addr(), SoundData::iFlags);
         let looping = e.call(SOUND_FLAG_BITS, &args![sound_flags]).u32() != 0;
         let allowed = region_sound_allowed(e, entry, sky, game_hour, (window_start, window_end));
@@ -1343,7 +1349,7 @@ pub fn fn_0082ee10(e: &mut Engine) {
 /// Constructor of `NiTPointerMap<unsigned int, BSSoundHandle*>`: builds the
 /// base map with `hash_size` buckets, then installs the derived vtable.
 pub fn fn_0082ee80(e: &mut Engine, this: Ptr<NiTPointerMap>, hash_size: u32) -> Ptr<NiTPointerMap> {
-    fn_0082eee0(e, this, hash_size);
+    e.call(0x0082_eee0, &engine_core::args![this, hash_size]);
     e.mem.set_u32(this.addr(), SOUND_HANDLE_MAP_VTABLE);
     this
 }

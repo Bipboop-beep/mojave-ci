@@ -724,7 +724,15 @@ pub fn play_collision_sound(
             let value = if form == 0 {
                 0xffff_ffff
             } else {
-                e.call(0x0044_6390, &args![form]).u32()
+                engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0044_6390,
+                    crate::cell_refs::methods::modelloader_get_current_weapon(
+                        e,
+                        crate::word_as(form)
+                    )
+                ))
+                .u32()
             };
             e.call(
                 0x0083_7520,
@@ -746,7 +754,15 @@ pub fn play_collision_sound(
             let value = if form == 0 {
                 0xffff_ffff
             } else {
-                e.call(0x0044_6390, &args![form]).u32()
+                engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0044_6390,
+                    crate::cell_refs::methods::modelloader_get_current_weapon(
+                        e,
+                        crate::word_as(form)
+                    )
+                ))
+                .u32()
             };
             e.call(
                 0x0083_7520,
@@ -1124,10 +1140,22 @@ pub fn move_group(
             travelled = x87_store32(x87_add(x87_load32(travelled), x87_m32(radius)));
             if cell != 0 && cell_loaded(e, cell) {
                 e.call(0x0057_57d0, &args![actor, pushed(angle)]);
-                e.call(0x0057_5770, &args![actor, 0.0f32]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_5770,
+                    crate::cell_refs::methods::x_angle(e, crate::word_as(actor), 0.0f32)
+                );
             } else {
                 let largest = pushed(e.mem.u32(FLOAT_MAX));
-                e.call(0x0057_5770, &args![actor, largest]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_5770,
+                    crate::cell_refs::methods::x_angle(
+                        e,
+                        crate::word_as(actor),
+                        crate::word_as(largest)
+                    )
+                );
             }
             e.call(0x0057_3800, &args![actor, cell, world_space]);
             if actor != leader {

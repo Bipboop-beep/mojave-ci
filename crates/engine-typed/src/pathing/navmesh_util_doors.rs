@@ -47,8 +47,6 @@ const SET_TRIANGLE_FLAGS: u32 = 0x0069_1570;
 const CLOSED_DOOR_APPEND: u32 = 0x0069_b030;
 const BOUNDS_REFERENCE: u32 = 0x0063_3c90;
 const REFERENCE_DROP: u32 = 0x0045_cec0;
-const REMOVE_RECORD: u32 = 0x0098_3720;
-const CLEAR_TRIANGLE_FLAGS: u32 = 0x0051_9270;
 const MAP_AT_END: u32 = 0x0069_b080;
 const TOPOLOGY_REPAIR: u32 = 0x0069_9b60;
 const CLEAR_EDGE_LIST: u32 = 0x0084_54f0;
@@ -384,9 +382,22 @@ pub fn remove_closed_door_records(e: &mut Engine, this: Ptr<NavMesh>, form_id: u
                     0x0055_82f0,
                     super::navmesh::triangle(e, this, triangle as u16)
                 );
-                e.call(CLEAR_TRIANGLE_FLAGS, &args![triangle, 0x1000u32]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0051_9270,
+                    crate::forms::methods::clear_step(e, crate::word_as(triangle), 0x1000u32)
+                );
             }
-            e.call(REMOVE_RECORD, &args![records, index, 1u32]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0098_3720,
+                crate::ai::methods::combatcovermap_update_offset(
+                    e,
+                    crate::word_as(records),
+                    crate::word_as(index),
+                    1u32
+                )
+            );
             index = index.wrapping_sub(1);
         }
         index = index.wrapping_add(1);

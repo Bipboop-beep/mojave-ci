@@ -240,7 +240,11 @@ pub fn init_item(e: &mut Engine, this: Ptr) {
 pub fn save(e: &mut Engine, this: Ptr) {
     let part = this.addr();
     typed_call!(FAMILY, 0x0048_55a0, tesform::start_form(e, part));
-    e.call(0x0048_7010, &args![part + 0x18]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_7010,
+        crate::forms::methods::tes_full_name_save(e, crate::word_as(part + 0x18))
+    );
     e.call(
         0x0048_a520,
         &args![part + 0x24, CHUNK_MODL, CHUNK_MODT, CHUNK_MODS],

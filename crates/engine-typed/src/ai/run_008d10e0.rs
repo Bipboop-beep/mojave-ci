@@ -19,7 +19,6 @@ const LISTENER_VTABLE_3: u32 = 0x0108_6658;
 const LISTENER_ARROW: u32 = 0x650;
 /// The player (`PlayerCharacter*`, read from this word).
 const PLAYER: u32 = 0x011d_ea3c;
-const FILTER_HIGH_HALF: u32 = 0x004a_3a20;
 /// `004a3f10` (`thiscall(source)`): copies the 16-byte vector at the source to `this`;
 /// `005532a0` (`thiscall`, four floats): fills the vector at `this`, returns `this`.
 const VECTOR_COPY: u32 = 0x004a_3f10;
@@ -236,7 +235,11 @@ pub fn contact_hit(e: &mut Engine, arrow: u32, body: u32, point: u32, normal: u3
             0x008c_71b0,
             crate::dispatch::refs::store_word(e, crate::word_as(filter), crate::word_as(word))
         );
-        let group = e.call(FILTER_HIGH_HALF, &args![filter]).u32();
+        let group = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3a20,
+            crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(filter))
+        );
         if group
             == typed_call!(
                 super::FAMILY,
@@ -266,7 +269,12 @@ pub fn contact_hit(e: &mut Engine, arrow: u32, body: u32, point: u32, normal: u3
         );
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, direction));
         e.call(0x004a_3970, &args![direction, normal]);
-        if e.call(FILTER_HIGH_HALF, &args![filter]).u32() == 1 {
+        if typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3a20,
+            crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(filter))
+        ) == 1
+        {
             typed_call!(
                 super::FAMILY,
                 0x008c_c740,

@@ -835,7 +835,7 @@ pub fn hk_free_list_allocator_quit(e: &mut Engine, this: Ptr) {
         loop {
             let list = e.mem.u32(slot);
             if list != 0 {
-                fn_00d5fc70(e, this, list);
+                e.call(0x00d5_fc70, &engine_core::args![this, list]);
                 if next_index < e.mem.i32(base + LIST_COUNT) {
                     let mut later = next_index;
                     let mut at = slot + 4;

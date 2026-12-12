@@ -96,7 +96,7 @@ pub fn fn_005f6dd0(e: &mut Engine, this: Ptr<TESClass>) -> u32 {
 /// (`0047f060`); when it is not, resets it with `005f6df0(0x20)`. `ECX`, no
 /// stack words. The engine map gives it no name.
 pub fn fn_005f6e20(e: &mut Engine, this: Ptr<TESClass>) -> bool {
-    let skill = fn_005f6dd0(e, this);
+    let skill = e.call(0x005f_6dd0, &engine_core::args![this]).u32();
     if e.call(IS_VALID_SKILL, &args![skill]).bool() {
         true
     } else {

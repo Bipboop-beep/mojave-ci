@@ -630,8 +630,8 @@ pub fn fn_007cb5b0(e: &mut Engine, this: Ptr<StartMenu>) {
     e.call(SAVE_MANAGER_RELEASE, &args![owner]);
     e.set_global(START_MENU, 0u32);
     e.call(LIST_REMOVE_ALL, &args![SCRIPT_LIST]);
-    fn_007cb710(e);
-    fn_007cb7a0(e);
+    e.call(0x007c_b710, &[]);
+    e.call(0x007c_b7a0, &[]);
     e.call(NI_POINTER_DESTRUCTOR, &args![this.byte_add(0x1b8)]);
     e.call(SAVE_LOAD_LIST_DESTRUCTOR, &args![this.byte_add(0x174)]);
     e.call(DOWNLOADS_LIST_DESTRUCTOR, &args![this.byte_add(0x144)]);
@@ -1077,9 +1077,17 @@ fn start_menu_create_inner_body(
             || (choose == CHOOSE_HELP
                 && e.call(TILE_GET_MENU_BY_CLASS, &args![help_class]).u32() != 0);
         let in_main_list = if flag_a != 0 {
-            fn_007cc5d0(e, Ptr::new(option), 2)
+            e.call(
+                0x007c_c5d0,
+                &engine_core::args![Ptr::<()>::new(option), 2u32],
+            )
+            .bool()
         } else {
-            fn_007cc5d0(e, Ptr::new(option), 1)
+            e.call(
+                0x007c_c5d0,
+                &engine_core::args![Ptr::<()>::new(option), 1u32],
+            )
+            .bool()
         };
         if in_main_list {
             item = e
@@ -1088,7 +1096,13 @@ fn start_menu_create_inner_body(
                     &args![this.byte_add(0x84), option, 0u32, 0u32, 0u32],
                 )
                 .u32();
-        } else if fn_007cc5d0(e, Ptr::new(option), 4) {
+        } else if e
+            .call(
+                0x007c_c5d0,
+                &engine_core::args![Ptr::<()>::new(option), 4u32],
+            )
+            .bool()
+        {
             item = e
                 .call(
                     LIST_BOX_ADD_ITEM,
@@ -1264,7 +1278,10 @@ fn start_menu_create_inner_body(
     );
     let sign_in = e.global::<u32>(SIGN_IN_OBJECT);
     if sign_in != 0 {
-        fn_007cc680(e, Ptr::new(sign_in), 0);
+        e.call(
+            0x007c_c680,
+            &engine_core::args![Ptr::<()>::new(sign_in), 0u8],
+        );
     }
 }
 
@@ -2159,7 +2176,7 @@ pub fn start_menu_do_gamepad(
                 && tile_value(e, Ptr::new(tile), TRAIT_ALPHA) != 0.0
             {
                 e.call(MENU_REFRESH_C, &args![this]);
-                let lazy = fn_007cb710(e);
+                let lazy: Ptr = e.call(0x007c_b710, &[]).ptr();
                 e.call(0x007c_f5c0, &engine_core::args![lazy]);
                 return true;
             }
@@ -2982,7 +2999,9 @@ pub fn fn_007d0550(e: &mut Engine) {
         let slot = node_item(e, node);
         let module = e.mem.u32(slot.addr());
         if module != 0 && e.call(MOD_IS_ACTIVE, &args![module]).bool() {
-            let name_slot = fn_007d0660(e, Ptr::new(module));
+            let name_slot: Ptr = e
+                .call(0x007d_0660, &engine_core::args![Ptr::<()>::new(module)])
+                .ptr();
             let name = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, name_slot));
             e.call(INT_LIST_ADD_ITEM, &args![downloads, 0u32, name, 0u32, 0u32]);
         }
@@ -3897,8 +3916,8 @@ pub fn fn_007d1360(e: &mut Engine, this: Ptr) -> bool {
 pub fn fn_007d13a0(e: &mut Engine, option: Ptr) {
     if menu_exists_with_flag(e, 0x20) {
         let value = e.mem.u32(option.addr() + 0x14);
-        let object = Ptr::new(e.global::<u32>(GLOBAL_OBJECT_011DEA3C));
-        fn_007d1400(e, object, value);
+        let object: Ptr = Ptr::new(e.global::<u32>(GLOBAL_OBJECT_011DEA3C));
+        e.call(0x007d_1400, &engine_core::args![object, value]);
     } else {
         let object = e.global::<u32>(GLOBAL_OBJECT_011DEA3C);
         let hardcore = e.call(FN_004D1360, &args![object]).bool();
@@ -3925,7 +3944,7 @@ pub fn fn_007d1440(e: &mut Engine, option: Ptr) {
         let on = e.mem.u32(option.addr() + 0x14) == 1;
         e.call(SETTING_SET_BOOL, &args![SETTING_011D8A38, u32::from(on)]);
         let value = e.call(SETTING_GET_VALUE, &args![SETTING_011D8A38]).u32();
-        fn_007d14c0(e, 0x40, value);
+        e.call(0x007d_14c0, &engine_core::args![0x40u32, value]);
     } else {
         let on = e.call(SETTING_GET_BOOL, &args![SETTING_011D8A38]).bool();
         set_option_words(e, option, u32::from(on), 1);
@@ -4546,7 +4565,7 @@ pub fn fn_007d2fc0(e: &mut Engine, option: Ptr) {
         e.call(INPUT_OBJECT_GETTER, &args![main]);
         e.call(INTERFACE_MANAGER_GETTER, &args![]);
         let value = e.call(0x007d_30d0, &[]).u8();
-        fn_007d30b0(e, u8::from(value == 0));
+        e.call(0x007d_30b0, &engine_core::args![u8::from(value == 0)]);
         e.mem.set_u32(option.addr() + 0x18, 1);
     }
 }
@@ -4579,7 +4598,7 @@ pub fn fn_007d30e0(e: &mut Engine, option: Ptr) {
             .call(SETTING_SET_BOOL, &args![SETTING_011E0850, u32::from(on)])
             .u32();
         let value = e.call(SETTING_GET_BOOL, &args![setting]).u8();
-        fn_007d30b0(e, value);
+        e.call(0x007d_30b0, &engine_core::args![value]);
     } else {
         let on = e.call(SETTING_GET_BOOL, &args![SETTING_011E0850]).bool();
         e.mem.set_u32(option.addr() + 0x14, u32::from(on));

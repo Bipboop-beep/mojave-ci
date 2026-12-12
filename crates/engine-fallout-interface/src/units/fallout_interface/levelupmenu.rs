@@ -670,7 +670,7 @@ pub fn fn_007878d0(e: &mut Engine, this: Ptr<ListBox>) -> u32 {
 /// there (`00788260`) and copies the five words at `element` into it.
 /// Returns the slot's index.
 pub fn fn_00787950(e: &mut Engine, this: Ptr<BSSimpleArray>, element: u32) -> u32 {
-    let index = fn_007881d0(e, this);
+    let index = e.call(0x0078_81d0, &engine_core::args![this]).u32();
     let buffer = e.get(this, BSSimpleArray::pBuffer);
     fn_00788260(e, this, index.wrapping_mul(0x14).wrapping_add(buffer), 1);
     let slot = e

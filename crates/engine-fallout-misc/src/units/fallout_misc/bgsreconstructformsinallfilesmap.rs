@@ -40,7 +40,7 @@ pub fn fn_00844db0(e: &mut Engine, this: Ptr, bucket_count: u32) -> Ptr {
 /// Unnamed in the engine map: `00844db0(this, bucket_count)`, then the vtable
 /// `0107ec48` is stored. Returns `this`.
 pub fn fn_00844130(e: &mut Engine, this: Ptr, bucket_count: u32) -> Ptr {
-    fn_00844db0(e, this, bucket_count);
+    e.call(0x0084_4db0, &engine_core::args![this, bucket_count]);
     e.mem.set_u32(this.addr(), 0x0107_ec48);
     this
 }
@@ -258,7 +258,7 @@ pub fn fn_008439e0(e: &mut Engine, this: Ptr) {
     let setting_owner = e.global::<u32>(0x011c_3f2c);
     e.call(0x0055_0890, &args![setting_owner, u32::from(saved)]);
     let mut index = 0u32;
-    while index < fn_00843bb0(e, arrays) {
+    while index < e.call(0x0084_3bb0, &engine_core::args![arrays]).u32() {
         let entry = e.call(0x0084_32e0, &args![arrays, index]).u32();
         let form = e.mem.u32(entry);
         if e.vcall(form, 0xf0, &args![]).bool() {
@@ -270,7 +270,7 @@ pub fn fn_008439e0(e: &mut Engine, this: Ptr) {
         }
         index = index.wrapping_add(1);
     }
-    let count = fn_00843bb0(e, arrays);
+    let count = e.call(0x0084_3bb0, &engine_core::args![arrays]).u32();
     for index in 0..count {
         let entry = e.call(0x0084_32e0, &args![arrays, index]).u32();
         let form = e.mem.u32(entry);
@@ -303,8 +303,8 @@ pub fn fn_00843bb0(e: &mut Engine, this: Ptr) -> u32 {
 /// Sets the allocated size of both arrays (`00844c20` on `+0` and
 /// `+0x10`); `RET 4`.
 pub fn fn_00843be0(e: &mut Engine, this: Ptr, size: u32) {
-    fn_00844c20(e, this, size);
-    fn_00844c20(e, this.byte_add(0x10), size);
+    e.call(0x0084_4c20, &engine_core::args![this, size]);
+    e.call(0x0084_4c20, &engine_core::args![this.byte_add(0x10), size]);
 }
 
 // Translated from 00843c10 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -833,15 +833,15 @@ pub fn bgs_reconstruct_forms_map_add_form(
         e.call(FORM_DATA_SET_AT, &args![this, key, first, second]);
     });
     if form == 0 {
-        fn_00841320(e, this, 6);
+        e.call(0x0084_1320, &engine_core::args![this, 6u32]);
     } else if e.vcall(form, 0xf0, &args![]).bool() {
         if e.call(FORM_TEST_00565450, &args![form]).bool() {
-            fn_00841320(e, this, 2);
+            e.call(0x0084_1320, &engine_core::args![this, 2u32]);
         } else {
-            fn_00841320(e, this, 4);
+            e.call(0x0084_1320, &engine_core::args![this, 4u32]);
         }
     } else if e.call(FORM_TYPE, &args![form]).u32() == 0x43 {
-        fn_00841320(e, this, 4);
+        e.call(0x0084_1320, &engine_core::args![this, 4u32]);
     }
 }
 
@@ -903,8 +903,8 @@ pub fn fn_00841460(e: &mut Engine, this: Ptr, cell: u32, form: u32, form_id: u32
     };
     let map = value_or_new(e, this.addr(), key, FORMS_MAP_SIZE, make_forms_map);
     if cell == form {
-        fn_00841320(e, Ptr::new(map), 1);
-        fn_00841320(e, Ptr::new(map), data);
+        e.call(0x0084_1320, &engine_core::args![Ptr::<()>::new(map), 1u32]);
+        e.call(0x0084_1320, &engine_core::args![Ptr::<()>::new(map), data]);
     } else {
         bgs_reconstruct_forms_map_add_form(e, Ptr::new(map), form, form_id, data);
     }
@@ -1796,7 +1796,10 @@ pub fn bgs_reconstruct_forms_in_file_map_reconstruct_forms(
                 e.call(PAIR_CONSTRUCT, &args![record]);
                 let id = e.mem.u32(header + 0xc);
                 let forms = e.mem.u32(forms_at);
-                fn_00841320(e, Ptr::new(forms), 0x10000);
+                e.call(
+                    0x0084_1320,
+                    &engine_core::args![Ptr::<()>::new(forms), 0x10000u32],
+                );
                 if e.call(FORM_DATA_GET_AT, &args![forms, id, record]).bool() {
                     if cell_id != 0 {
                         let current = e.global::<u32>(RECONSTRUCT_CELL);
@@ -2063,7 +2066,9 @@ pub fn bgs_reconstruct_forms_in_all_files_map_add_reference_ov2(
         return;
     }
     let key = e.call(FORM_KEY_00460140, &args![world]).u32();
-    let file = bgs_reconstruct_forms_in_all_files_map_get_file_for_form_id(e, this, key, form_id);
+    let file = e
+        .call(0x0084_3fe0, &engine_core::args![this, key, form_id])
+        .u32();
     if file == 0 {
         let name = e.vcall(world, FORM_NAME_SLOT, &args![]).u32();
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, world));

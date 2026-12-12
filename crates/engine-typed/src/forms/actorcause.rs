@@ -42,9 +42,6 @@ const ZERO_POINT: u32 = 0x011f_426c;
 const FLOAT_MAX: u32 = 0x0106_73a0;
 /// `DetectionState::SaveGame` (engine map), `thiscall`, `RET 4`.
 const DETECTION_STATE_SAVE: u32 = 0x008d_7070;
-/// `004300a0` (unit `run_00430000`): sets a float to 0.
-/// `00435de0` (`thiscall`, `RET 4`): stores the float argument at `this`.
-const FLOAT_SET: u32 = 0x0043_5de0;
 /// `005ae3d0` (`thiscall`, `RET 4`): adds the item whose word is at the given address to the list.
 const LIST_APPEND: u32 = 0x005a_e3d0;
 /// `00905330` (`thiscall`, `RET 4`): removes from the list the item whose word is at the given
@@ -223,7 +220,15 @@ pub fn fn_0066e590(e: &mut Engine, this: Ptr) -> Ptr {
     }
     let lowest = x87_quiet_bits(e.global::<u32>(FLOAT_MAX)) ^ 0x8000_0000;
     let stored = e.with_stack(4, |e, local| {
-        e.call(FLOAT_SET, &args![local, lowest]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_5de0,
+            crate::cell_refs::methods::extradataobjects_construct(
+                e,
+                crate::word_as(local),
+                crate::word_as(lowest)
+            )
+        );
         e.mem.u32(local.addr())
     });
     e.mem.set_u32(base + 0x18, stored);

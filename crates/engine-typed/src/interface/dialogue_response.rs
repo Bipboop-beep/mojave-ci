@@ -40,8 +40,6 @@ layout! {
 /// The `BSStringT<char>` `Set` from a C string `004037f0` (`thiscall`, two words), `Set` from a
 /// string `00438470` (`thiscall`, one word) and the destructor `004037d0`.
 const STRING_SET_TEXT: u32 = 0x0040_37f0;
-/// `TESResponse::GetResponseText` (engine map, `00616de0`, `thiscall`).
-const GET_RESPONSE_TEXT: u32 = 0x0061_6de0;
 /// `0083d8b0` (`thiscall`, one word: the string to fill): the text as shown.
 const DISPLAY_STRING: u32 = 0x0083_d8b0;
 /// The constructor's `RET 0x14` (`0x83D413`, JohnnyGuitar's `DialogueResponseOverride` jump): a
@@ -62,7 +60,6 @@ const IDLE_TYPE: u32 = 0x0118_6a18;
 const SOUND_TYPE: u32 = 0x0118_32fc;
 /// The security cookie (`011c16bc`) and `__security_check_cookie` (`00ec408c`, fastcall).
 const SECURITY_COOKIE: u32 = 0x011c_16bc;
-const SECURITY_CHECK_COOKIE: u32 = 0x00ec_408c;
 
 /// The word at +4 (`00726070`).
 fn word_at_4(e: &mut Engine, at: u32) -> u32 {
@@ -101,7 +98,11 @@ fn save_load(e: &Engine) -> u32 {
 /// length, calculated when the field holds the sentinel 0xffff), and returns its result (a
 /// `u32`).
 pub fn fn_0083d890(e: &mut Engine, this: Ptr) -> u32 {
-    e.call(0x0040_48e0, &args![this]).u32()
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_48e0,
+        crate::magic::methods::effectitem_query_offset(e, crate::word_as(this))
+    )
 }
 
 // Typed from 0083d1e0
@@ -205,7 +206,11 @@ pub fn fn_0083d550(e: &mut Engine, this: Ptr<DialogueResponse>) {
             &args![loader, this.addr().wrapping_add(offset), 4u32],
         );
     }
-    e.call(SECURITY_CHECK_COOKIE, &args![cookie]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_408c,
+        crate::dispatch::methods::security_check_cookie(e, crate::word_as(cookie))
+    );
 }
 
 // Typed from 0083d280
@@ -250,7 +255,11 @@ pub fn dialogue_response_constructor(
         let shown = locals.addr();
         let raw = shown + 8;
         string_construct(e, raw);
-        let response_text = e.call(GET_RESPONSE_TEXT, &args![record]).u32();
+        let response_text = typed_call!(
+            crate::forms::FAMILY,
+            0x0061_6de0,
+            crate::forms::methods::tes_response_get_response_text(e, crate::word_as(record))
+        );
         e.call(STRING_SET_TEXT, &args![raw, response_text, 0u32]);
         let shown = e.call(DISPLAY_STRING, &args![raw, shown]).u32();
         typed_call!(
@@ -397,7 +406,11 @@ pub fn dialogue_response_load_game(e: &mut Engine, this: Ptr<DialogueResponse>, 
         let cast = cast_form(e, form, target);
         e.set(this, field, cast);
     }
-    e.call(SECURITY_CHECK_COOKIE, &args![cookie]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_408c,
+        crate::dispatch::methods::security_check_cookie(e, crate::word_as(cookie))
+    );
 }
 
 /// This file's typed functions, by exe address.

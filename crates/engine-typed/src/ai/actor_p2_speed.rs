@@ -256,8 +256,11 @@ pub fn is_allowed_to_swim(e: &mut Engine, this: Ptr) -> bool {
                 FAMILY,
                 0x0087_f3b0,
                 actor_core_values::base_flags_allow(e, Ptr::new(actor))
-            ) && !e.call(0x0098_1990, &args![controller]).bool()
-            {
+            ) && !typed_call!(
+                FAMILY,
+                0x0098_1990,
+                super::methods::combat_controller_is_fleeing(e, crate::word_as(controller))
+            ) {
                 return false;
             }
             if !typed_call!(

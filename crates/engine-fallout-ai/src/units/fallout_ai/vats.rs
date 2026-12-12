@@ -801,7 +801,10 @@ pub fn vats_set_mode(e: &mut Engine, this: Ptr<Vats>, mode: i32, force: u8) {
             let light = e.call(GET_VATS_LIGHT, &args![VATS_SINGLETON]).u32();
             let handle = e.call(LIGHT_HANDLE, &args![light]).u32();
             e.vcall(node, 0xe8, &args![handle]);
-            vats_set_vats_light(e, Ptr::new(VATS_SINGLETON), 0, 1);
+            e.call(
+                0x009c_9a50,
+                &engine_core::args![Ptr::<()>::new(VATS_SINGLETON), 0u32, 1u8],
+            );
         }
     } else if (2..4).contains(&mode) {
         let target = e.global::<u32>(TARGET_REFERENCE);
@@ -829,7 +832,10 @@ fn create_light_when_missing(e: &mut Engine, site: u32) {
         } else {
             0
         };
-        vats_set_vats_light(e, Ptr::new(VATS_SINGLETON), light, 1);
+        e.call(
+            0x009c_9a50,
+            &engine_core::args![Ptr::<()>::new(VATS_SINGLETON), light, 1u8],
+        );
     }
 }
 
@@ -937,7 +943,10 @@ pub fn vats_free_head_action(e: &mut Engine, this: Ptr<Vats>) {
     if first == 0 {
         return;
     }
-    fn_009c8870(e, Ptr::new(first), 1);
+    e.call(
+        0x009c_8870,
+        &engine_core::args![Ptr::<()>::new(first), 1u32],
+    );
     e.call(LIST_POP_FRONT, &args![list]);
     clear_melee_attack(e, this);
     let mut current;
@@ -966,7 +975,10 @@ pub fn vats_free_head_action(e: &mut Engine, this: Ptr<Vats>) {
         if !remove {
             break;
         }
-        fn_009c8870(e, Ptr::new(current), 1);
+        e.call(
+            0x009c_8870,
+            &engine_core::args![Ptr::<()>::new(current), 1u32],
+        );
         e.call(LIST_POP_FRONT, &args![list]);
     }
     if current != 0 && e.mem.u8(current.wrapping_add(6)) != 0 {
@@ -1020,7 +1032,10 @@ pub fn fn_009c88a0(e: &mut Engine, this: Ptr<Vats>, out_action: Ptr, out_iron_si
             e.mem.set_u32(out_action.addr(), action);
             e.mem.set_u8(out_iron_sights.addr(), iron_sights);
             if command != 0 {
-                fn_009c8870(e, Ptr::new(command), 1);
+                e.call(
+                    0x009c_8870,
+                    &engine_core::args![Ptr::<()>::new(command), 1u32],
+                );
             }
             remove_list_item(e, this.addr(), command);
             return;
@@ -1071,7 +1086,10 @@ pub fn vats_quit_vats_playback(e: &mut Engine, this: Ptr<Vats>, force: u8, keep_
             while node != 0 {
                 let command = list_item(e, node);
                 if command != 0 {
-                    fn_009c8870(e, Ptr::new(command), 1);
+                    e.call(
+                        0x009c_8870,
+                        &engine_core::args![Ptr::<()>::new(command), 1u32],
+                    );
                 }
                 remove_list_item(e, list, command);
                 node = list_next(e, list);
@@ -1934,7 +1952,10 @@ pub fn fn_009c9e90(e: &mut Engine, this: Ptr<Vats>, reference: u32) {
         let command = list_item(e, node);
         if e.mem.u32(command.wrapping_add(0xc)) == reference {
             if command != 0 {
-                fn_009c8870(e, Ptr::new(command), 1);
+                e.call(
+                    0x009c_8870,
+                    &engine_core::args![Ptr::<()>::new(command), 1u32],
+                );
             }
             if previous == 0 {
                 e.call(LIST_POP_FRONT, &args![node]);
@@ -2109,7 +2130,7 @@ pub fn vats_clear_command_list(e: &mut Engine, this: Ptr<Vats>) {
     while !list_is_empty(e, list) {
         let head = list_item(e, list);
         if head != 0 {
-            fn_009c8870(e, Ptr::new(head), 1);
+            e.call(0x009c_8870, &engine_core::args![Ptr::<()>::new(head), 1u32]);
         }
         e.call(LIST_POP_FRONT, &args![list]);
     }
@@ -2565,7 +2586,10 @@ fn start_camera_shot(e: &mut Engine, this: Ptr<Vats>, head: u32) {
             e.call(CAMERA_SET_VIEW_TARGET, &args![camera, view]);
         }
         1 => {
-            if fn_009c8640(e, Ptr::new(camera)) == 0 {
+            if e.call(0x009c_8640, &engine_core::args![Ptr::<()>::new(camera)])
+                .u32()
+                == 0
+            {
                 let first = e.get(this, Vats::pFirstProjectile).addr();
                 let second = e.get(this, Vats::pLastProjectile).addr();
                 if first != 0 {
@@ -2600,7 +2624,10 @@ fn start_camera_shot(e: &mut Engine, this: Ptr<Vats>, head: u32) {
             e.call(CAMERA_SET_SECOND_TARGET, &args![camera, view]);
         }
         1 => {
-            if fn_009c8660(e, Ptr::new(camera)) == 0 {
+            if e.call(0x009c_8660, &engine_core::args![Ptr::<()>::new(camera)])
+                .u32()
+                == 0
+            {
                 let first = e.get(this, Vats::pFirstProjectile).addr();
                 let second = e.get(this, Vats::pLastProjectile).addr();
                 if first != 0 {
@@ -2617,7 +2644,9 @@ fn start_camera_shot(e: &mut Engine, this: Ptr<Vats>, head: u32) {
         _ => {}
     }
 
-    let modifier_value = fn_009c8680(e, Ptr::new(camera));
+    let modifier_value = e
+        .call(0x009c_8680, &engine_core::args![Ptr::<()>::new(camera)])
+        .u32();
     let modifier = e.get(this, Vats::pImagespaceMod);
     let next = typed_call!(
         leaf::FAMILY,

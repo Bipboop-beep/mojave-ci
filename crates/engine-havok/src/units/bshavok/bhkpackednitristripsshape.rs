@@ -278,7 +278,7 @@ pub fn fn_00ca53b0(e: &mut Engine) -> Ptr<BhkPackedNiTriStripsShape> {
     if block.is_null() {
         return Ptr::NULL;
     }
-    construct(e, block);
+    e.call(0x00e3_6b20, &engine_core::args![block]);
     block
 }
 
@@ -804,7 +804,12 @@ fn build_subpart_geometry(
         e.call(SET_NAME, &args![display, slot]);
     });
     release_fixed_string(e, handle);
-    let radius = fn_00ca5310(e, Ptr::new(this.addr()));
+    let radius = e
+        .call(
+            0x00ca_5310,
+            &engine_core::args![Ptr::<()>::new(this.addr())],
+        )
+        .f32();
     e.mem.set_f32(display + 0x64, radius.abs());
     for slot in 0..used {
         e.mem.set_u16(collected + slot * 2, 0);

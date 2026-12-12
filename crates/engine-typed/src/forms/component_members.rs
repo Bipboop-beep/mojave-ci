@@ -37,9 +37,6 @@ const MESSAGE_ICON_SIZE: u32 = 0x10;
 const MESSAGE_ICON_ICON: u32 = 4;
 const FEMALE: u32 = 1;
 const MALE: u32 = 0;
-/// A `TESTexture`'s file name test (`0048cee0`), its text or `""` (`00408da0`), and a message
-/// icon's text (`0047a300`).
-const TEXT_OR_EMPTY: u32 = 0x0040_8da0;
 const FIND_SUBSTRING: u32 = 0x00ec_7750;
 /// The container list (its head node at +4), the new list's size, and an item's key (+4).
 const CONTAINER_LIST: u32 = 4;
@@ -130,7 +127,11 @@ pub fn icon_text(e: &mut Engine, this: u32, sex: u32) -> u32 {
     {
         sex = MALE;
     }
-    e.call(TEXT_OR_EMPTY, &args![icon(sex)]).u32()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0040_8da0,
+        crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(icon(sex)))
+    )
 }
 
 // Typed from 00481280

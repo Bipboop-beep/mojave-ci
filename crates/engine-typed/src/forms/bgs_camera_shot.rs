@@ -573,7 +573,7 @@ pub fn flag_20(e: &mut Engine, this: Ptr) -> bool {
 // Typed from 0058cae0
 /// `0047b4d0(0x20)` on the object; its answer.
 pub fn flag_test_20(e: &mut Engine, this: Ptr) -> u32 {
-    e.call(0x0047_b4d0, &args![this, 0x20u32]).u32()
+    typed_call!(crate::forms::FAMILY, 0x0047_b4d0, crate::forms::methods::get_step(e, crate::word_as(this), crate::word_as(0x20u32)); registers this, 0x20u32).u32()
 }
 
 // Typed from 0058d4f0
@@ -980,9 +980,19 @@ pub fn init_camera(e: &mut Engine, this: Ptr, target: u32, blend_mode: u32) {
     let action = e.call(0x009c_71c0, &args![CAMERA_OUT_LIST]).u32();
     let wants_in = action != 0 && e.global::<u8>(CAMERA_OUT_PENDING) == 0 && {
         let kind = e.mem.u32(action + 0x14);
-        e.call(0x0058_cba0, &args![kind, 4u32]).bool()
-            || e.call(0x0058_cba0, &args![kind, 8u32]).bool()
-            || e.call(0x0058_cba0, &args![kind, 0x10u32]).bool()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0058_cba0,
+            crate::forms::methods::hit_me_get_offset(e, crate::word_as(kind), 4u32)
+        ) || typed_call!(
+            crate::forms::FAMILY,
+            0x0058_cba0,
+            crate::forms::methods::hit_me_get_offset(e, crate::word_as(kind), 8u32)
+        ) || typed_call!(
+            crate::forms::FAMILY,
+            0x0058_cba0,
+            crate::forms::methods::hit_me_get_offset(e, crate::word_as(kind), 0x10u32)
+        )
     };
     if wants_in {
         if e.mem.u32(base + CAMERA_ACTION) == 2 {
@@ -994,7 +1004,14 @@ pub fn init_camera(e: &mut Engine, this: Ptr, target: u32, blend_mode: u32) {
         play_camera_sound(e, CAMERA_OUT_SOUND);
     }
     let player = e.global::<u32>(PLAYER);
-    e.call(0x0095_edf0, &args![player]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0095_edf0,
+        crate::ai::methods::player_character_setup_3rd_person_camera_caster(
+            e,
+            crate::word_as(player)
+        )
+    );
 }
 
 // Typed from 0058cf60

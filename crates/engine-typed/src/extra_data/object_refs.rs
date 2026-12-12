@@ -135,7 +135,6 @@ const LIST_COUNT: u32 = 0x005a_e380;
 const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
 /// `BSStringT<char>`'s constructor, `Set(text, length)`, clear, `Set(other)` and length.
 const STRING_SET: u32 = 0x0040_37f0;
-const STRING_LENGTH: u32 = 0x0040_48e0;
 /// The empty C string `ExtraActivateRef`'s constructor sets its text to.
 const EMPTY_STRING: u32 = 0x0101_1584;
 /// The rag doll data's destructor body and compare (`thiscall(data, other)`).
@@ -783,7 +782,11 @@ pub fn activate_ref_compare(e: &mut Engine, this: u32, other: u32) -> bool {
 /// Whether a string's length (`004048e0` by address) is 0.
 #[inline]
 fn text_empty(e: &mut Engine, text: u32) -> bool {
-    e.call(STRING_LENGTH, &args![text]).u32() == 0
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_48e0,
+        crate::magic::methods::effectitem_query_offset(e, crate::word_as(text))
+    ) == 0
 }
 
 // Typed from 00433b70

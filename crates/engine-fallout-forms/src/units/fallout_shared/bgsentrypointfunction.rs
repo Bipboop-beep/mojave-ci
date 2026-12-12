@@ -275,7 +275,7 @@ pub fn fn_005e6540(e: &mut Engine, this: Ptr) -> Ptr {
 /// one ([`fn_005e6470`]).
 pub fn fn_005e6600(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), ACTIVATE_CHOICE_VTABLE);
-    bgs_entry_point_function_data_activate_choice_set_label(e, this, Ptr::NULL);
+    e.call(0x005e_6c60, &engine_core::args![this, Ptr::<()>::NULL]);
     e.call(0x005a_a1a0, &args![this.addr() + 8]);
     e.call(0x005e_6470, &engine_core::args![this]);
 }
@@ -476,7 +476,7 @@ pub fn bgs_entry_point_function_data_activate_choice_load(
             let reserved = size.wrapping_add(15) & !15;
             e.with_stack(reserved, |e, buffer| {
                 e.call(GET_CHUNK_DATA, &args![file, buffer, 0u32]);
-                bgs_entry_point_function_data_activate_choice_set_label(e, this, buffer);
+                e.call(0x005e_6c60, &engine_core::args![this, buffer]);
             });
         }
         CHUNK_EPF3 => {
@@ -952,7 +952,7 @@ pub fn bgs_entry_point_function_data_one_value_compare(
 /// ([`fn_005e6250`]), then the value (+0x4) as chunk `EPFD` (`00485910`,
 /// the float pushed through `FLD`/`FSTP`).
 pub fn bgs_entry_point_function_data_one_value_save(e: &mut Engine, this: Ptr) {
-    fn_005e6250(e, this);
+    e.call(0x005e_6250, &engine_core::args![this]);
     let value = x87_quiet_bits(e.mem.u32(this.addr() + 4));
     e.call(ADD_WORD_CHUNK, &args![CHUNK_EPFD, value]);
 }
@@ -1012,7 +1012,7 @@ pub fn bgs_entry_point_function_data_two_value_compare(
 /// (`FLD`/`FSTP`), swapped by `00462230` when `00401500` is true, added as
 /// chunk `EPFD` (`00485990`, 8 bytes), and swapped back the same way.
 pub fn bgs_entry_point_function_data_two_value_save(e: &mut Engine, this: Ptr) {
-    fn_005e6250(e, this);
+    e.call(0x005e_6250, &engine_core::args![this]);
     e.with_stack(8, |e, buffer| {
         let first = x87_quiet_bits(e.mem.u32(this.addr() + 4));
         e.mem.set_u32(buffer.addr(), first);
@@ -1094,7 +1094,7 @@ pub fn bgs_entry_point_function_data_leveled_list_compare(
 /// ([`fn_005e6250`]), then, when there is a list (+0x4), its form id
 /// (`0084e3a0`) as chunk `EPFD` (`00485910`).
 pub fn bgs_entry_point_function_data_leveled_list_save(e: &mut Engine, this: Ptr) {
-    fn_005e6250(e, this);
+    e.call(0x005e_6250, &engine_core::args![this]);
     let list = e.mem.u32(this.addr() + 4);
     if list != 0 {
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, list));
@@ -1117,8 +1117,8 @@ pub fn bgs_entry_point_function_data_activate_choice_duplicate(e: &mut Engine, t
     } else {
         fn_005e6540(e, Ptr::new(block))
     };
-    let label = Ptr::new(e.mem.u32(this.addr() + 4));
-    bgs_entry_point_function_data_activate_choice_set_label(e, copy, label);
+    let label: Ptr = Ptr::new(e.mem.u32(this.addr() + 4));
+    e.call(0x005e_6c60, &engine_core::args![copy, label]);
     let source = e.call(RESULT_SCRIPT_OF, &args![this]).u32();
     let destination = e.call(RESULT_SCRIPT_OF, &args![copy]).u32();
     e.call(0x005a_a420, &args![destination, source]);
@@ -1171,7 +1171,7 @@ pub fn bgs_entry_point_function_data_activate_choice_compare(
 /// `EPF3` (`00485950`); then the result script's save (`005abe00` on
 /// `00413f40`).
 pub fn bgs_entry_point_function_data_activate_choice_save(e: &mut Engine, this: Ptr) {
-    fn_005e6250(e, this);
+    e.call(0x005e_6250, &engine_core::args![this]);
     let label = e.mem.u32(this.addr() + 4);
     if label != 0 && e.call(0x00ec_6130, &args![label]).u32() != 0 {
         let label = e.mem.u32(this.addr() + 4);

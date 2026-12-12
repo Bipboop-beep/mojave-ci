@@ -1592,7 +1592,7 @@ pub fn fn_0095f530(e: &mut Engine, this: Ptr<PlayerCharacter>, enable: u8, bits:
     } else {
         current & !bits
     };
-    player_character_set_controls_disabled(e, this, value);
+    e.call(0x0095_f590, &engine_core::args![this, value]);
 }
 
 // Translated from 0095f590 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1640,7 +1640,7 @@ pub fn player_character_set_controls_disabled(
 // Translated from 0095f6a0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Forwards to [`fn_00961280`] and returns its result.
 pub fn fn_0095f6a0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> Ptr<PlayerCharacter> {
-    fn_00961280(e, this)
+    e.call(0x0096_1280, &engine_core::args![this]).ptr()
 }
 
 // Translated from 0095f6c0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1682,7 +1682,7 @@ pub fn fn_0095f6c0(e: &mut Engine, this: Ptr<PlayerCharacter>, delta: f32) {
             if (e.mem.u8(FLAG_011E0D5C) != 0 && !control_down) || mode_is_2 {
                 fn_00960520(e, this, delta);
             } else {
-                fn_00961280(e, this);
+                e.call(0x0096_1280, &engine_core::args![this]);
                 e.mem.set_u8(FLAG_011E0D5C, 0);
             }
         }
@@ -2047,7 +2047,7 @@ fn create_mouse_spring_in_frame(
         || e.call(FUNCTION_00517670, &args![hit]).u32() == 5
         || e.call(FUNCTION_00517670, &args![hit]).u32() == 4
     {
-        fn_00961280(e, this);
+        e.call(0x0096_1280, &engine_core::args![this]);
         return;
     }
     let controller = e.call(GET_CHAR_CONTROLLER, &args![this]).u32();
@@ -2315,7 +2315,7 @@ pub fn player_character_update_drop_spring(
                 e.call(CONTROL_QUERY, &args![controls, 4u32, state]).u32() != 0
             };
             if query(e, 2) || (!query(e, 1) && !query(e, 0)) {
-                fn_00961280(e, this);
+                e.call(0x0096_1280, &engine_core::args![this]);
             } else {
                 fn_00960520(e, this, delta);
             }
@@ -3992,7 +3992,7 @@ const UPDATE_SPRING_EBP: u32 = 0x6e0;
 
 /// Releases the grab and destroys the ray-hit collector the update built.
 fn release_and_destroy_collector(e: &mut Engine, this: Ptr<PlayerCharacter>, collector: u32) {
-    fn_00961280(e, this);
+    e.call(0x0096_1280, &engine_core::args![this]);
     e.call(HIT_COLLECTOR_DELETE_004A3BC0, &args![collector]);
 }
 
@@ -4024,17 +4024,17 @@ fn update_spring_in_frame(e: &mut Engine, f: Frame, this: Ptr<PlayerCharacter>) 
     let spring_of =
         |e: &mut Engine| typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, spring_slot));
     if e.get(this, PlayerCharacter::pGrabbedObject).is_null() {
-        fn_00961280(e, this);
+        e.call(0x0096_1280, &engine_core::args![this]);
         return;
     }
     let spring = spring_of(e);
     if spring == 0 {
-        fn_00961280(e, this);
+        e.call(0x0096_1280, &engine_core::args![this]);
         return;
     }
     let spring = spring_of(e);
     if e.call(FUNCTION_0082AEB0, &args![spring]).u32() == 0 {
-        fn_00961280(e, this);
+        e.call(0x0096_1280, &engine_core::args![this]);
         return;
     }
     let controller = e.call(GET_CHAR_CONTROLLER, &args![this]).u32();
@@ -4047,7 +4047,7 @@ fn update_spring_in_frame(e: &mut Engine, f: Frame, this: Ptr<PlayerCharacter>) 
                 .u32()
                 == 1
         {
-            fn_00961280(e, this);
+            e.call(0x0096_1280, &engine_core::args![this]);
             return;
         }
     }
@@ -4180,9 +4180,15 @@ fn update_spring_in_frame(e: &mut Engine, f: Frame, this: Ptr<PlayerCharacter>) 
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, anchor_b));
     e.call(FUNCTION_0056DED0, &args![transform]);
     let spring = spring_of(e);
-    fn_00961200(e, Ptr::new(spring), Ptr::new(anchor_b));
+    e.call(
+        0x0096_1200,
+        &engine_core::args![Ptr::<()>::new(spring), Ptr::<()>::new(anchor_b)],
+    );
     let spring = spring_of(e);
-    fn_00961230(e, Ptr::new(spring), Ptr::new(anchor_a));
+    e.call(
+        0x0096_1230,
+        &engine_core::args![Ptr::<()>::new(spring), Ptr::<()>::new(anchor_a)],
+    );
     e.vcall(entity_body, 0xf4, &args![transform]);
     e.call(
         HK_SET_TRANSFORMED_POS,

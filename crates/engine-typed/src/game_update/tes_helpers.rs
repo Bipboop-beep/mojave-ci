@@ -77,7 +77,6 @@ pub(super) const LISTED_CELLS_SETTING: u32 = 0x011c_3e38;
 const GRIDS_TO_LOAD: u32 = 0x011c_63cc;
 pub(super) const TES_CELLS_38: u32 = 0x38;
 pub(super) const TES_CELLS_3C: u32 = 0x3c;
-const WATER_NODE: u32 = 0x004e_7ff0;
 const CELL_TOGGLE: u32 = 0x0055_7990;
 
 fn setting(e: &Engine, setting: u32) -> u32 {
@@ -430,7 +429,11 @@ pub fn show_kind(e: &mut Engine, this: Ptr, kind: i32, on: u8, everything: u8) {
         {
             return;
         }
-        let water = e.call(WATER_NODE, &[]).u32();
+        let water = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_7ff0,
+            crate::cell_refs::methods::teswater_read_global_water_root_slot(e)
+        );
         typed_call!(
             scene::FAMILY,
             0x0045_0f90,

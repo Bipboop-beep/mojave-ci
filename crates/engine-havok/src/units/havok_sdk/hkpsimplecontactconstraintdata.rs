@@ -451,8 +451,9 @@ fn fire_contact_point(
     let (first, last) = order;
     let event = context.frame + 0x6c;
     e.mem.set_u32(event, 2);
-    let manager =
-        hkp_simple_contact_constraint_data_get_simple_constraint_contact_mgr(e, context.data);
+    let manager = e
+        .call(0x00d9_2820, &engine_core::args![context.data])
+        .ptr::<()>();
     e.mem.set_u32(event + 0xc, manager.addr());
     e.mem.set_u32(event + 8, context.entity_b);
     e.mem.set_u32(event + 0x10, context.word);

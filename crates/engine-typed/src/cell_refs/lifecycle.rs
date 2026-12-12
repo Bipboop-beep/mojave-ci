@@ -261,56 +261,56 @@ pub fn door_teleport_data_load_game_ov2(e: &mut Engine, this: Ptr, buffer: Ptr) 
 pub fn modelloader_test_test_flag_bit_2(e: &mut Engine, this: Ptr) -> bool {
     const C_FLAGS: u32 = 0x34;
     let flags = e.mem.u8(this.addr() + C_FLAGS);
-    e.call(0x0044_ae50, &args![u32::from(flags)]).bool()
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_ae50, crate::cell_refs::methods::modelloader_get_mask(e, crate::word_as(u32::from(flags))); words u32::from(flags))
 }
 
 // Typed from 0043c630
 pub fn modelloader_test_test_flag_bit_4(e: &mut Engine, this: Ptr) -> bool {
     const C_FLAGS: u32 = 0x34;
     let flags = e.mem.u8(this.addr() + C_FLAGS);
-    e.call(0x0044_ae90, &args![u32::from(flags)]).bool()
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_ae90, crate::cell_refs::methods::modelloader_get_mask_2(e, crate::word_as(u32::from(flags))); words u32::from(flags))
 }
 
 // Typed from 0043caf0
 pub fn modelloader_test_test_flag_bit_4_2(e: &mut Engine, this: Ptr) -> bool {
     const C_FLAGS: u32 = 0x3c;
     let flags = e.mem.u8(this.addr() + C_FLAGS);
-    e.call(0x0044_ae90, &args![u32::from(flags)]).bool()
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_ae90, crate::cell_refs::methods::modelloader_get_mask_2(e, crate::word_as(u32::from(flags))); words u32::from(flags))
 }
 
 // Typed from 0043cf40
 pub fn modelloader_test_test_flag_bit_1(e: &mut Engine, this: Ptr) -> bool {
     const C_FLAGS: u32 = 0x3c;
     let flags = e.mem.u8(this.addr() + C_FLAGS);
-    e.call(0x0044_ae10, &args![u32::from(flags)]).bool()
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_ae10, crate::cell_refs::methods::modelloader_get(e, crate::word_as(u32::from(flags))); words u32::from(flags))
 }
 
 // Typed from 0043cf90
 pub fn modelloader_test_test_flag_bit_10(e: &mut Engine, this: Ptr) -> bool {
     const C_FLAGS: u32 = 0x3c;
     let flags = e.mem.u8(this.addr() + C_FLAGS);
-    e.call(0x0044_af60, &args![u32::from(flags)]).bool()
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_af60, crate::cell_refs::methods::modelloader_get_mask_4(e, crate::word_as(u32::from(flags))); words u32::from(flags))
 }
 
 // Typed from 0043cfb0
 pub fn modelloader_test_test_flag_bit_20(e: &mut Engine, this: Ptr) -> bool {
     const C_FLAGS: u32 = 0x3c;
     let flags = e.mem.u8(this.addr() + C_FLAGS);
-    e.call(0x0044_afa0, &args![u32::from(flags)]).bool()
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_afa0, crate::cell_refs::methods::modelloader_get_mask_5(e, crate::word_as(u32::from(flags))); words u32::from(flags))
 }
 
 // Typed from 0043d490
 pub fn modelloader_test_test_flag_bit_2_2(e: &mut Engine, this: Ptr) -> bool {
     const C_FLAGS: u32 = 0x3c;
     let flags = e.mem.u8(this.addr() + C_FLAGS);
-    e.call(0x0044_ae50, &args![u32::from(flags)]).bool()
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_ae50, crate::cell_refs::methods::modelloader_get_mask(e, crate::word_as(u32::from(flags))); words u32::from(flags))
 }
 
 // Typed from 0043d4b0
 pub fn modelloader_test_test_flag_bit_8(e: &mut Engine, this: Ptr) -> bool {
     const C_FLAGS: u32 = 0x3c;
     let flags = e.mem.u8(this.addr() + C_FLAGS);
-    e.call(0x0044_af20, &args![u32::from(flags)]).bool()
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_af20, crate::cell_refs::methods::modelloader_get_mask_3(e, crate::word_as(u32::from(flags))); words u32::from(flags))
 }
 
 // Typed from 0043db30
@@ -358,7 +358,7 @@ pub fn modelloader_query_interlocked_increment_2(e: &mut Engine, _this: Ptr) -> 
 pub fn modelloader_test_test_flag_bit_1_2(e: &mut Engine, this: Ptr) -> bool {
     const C_FLAGS: u32 = 0x34;
     let flags = e.mem.u8(this.addr() + C_FLAGS);
-    e.call(0x0044_ae10, &args![u32::from(flags)]).bool()
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_ae10, crate::cell_refs::methods::modelloader_get(e, crate::word_as(u32::from(flags))); words u32::from(flags))
 }
 
 // Typed from 0043e990
@@ -378,7 +378,14 @@ pub fn queued_head_get_description(e: &mut Engine, this: Ptr, buffer: u32, size:
     const FIELD_D0: u32 = 0xd0;
     const QUEUED_HEAD_FORMAT: u32 = 0x0101_6b30;
     let npc = Ptr::<()>::new(e.mem.u32(this.addr() + P_NPC));
-    let name = e.call(0x0040_8da0, &args![npc.byte_add(FIELD_D0)]).u32();
+    let name = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0040_8da0,
+        crate::cell_refs::methods::mapmarkerdata_get_offset(
+            e,
+            crate::word_as(npc.byte_add(FIELD_D0))
+        )
+    );
     e.call(0x0040_6d00, &args![buffer, size, QUEUED_HEAD_FORMAT, name]);
     true
 }
@@ -387,7 +394,7 @@ pub fn queued_head_get_description(e: &mut Engine, this: Ptr, buffer: u32, size:
 pub fn modelloader_test_test_flag_bit_1_3(e: &mut Engine, this: Ptr) -> bool {
     const C_FLAGS: u32 = 0x120;
     let flags = e.mem.u8(this.addr() + C_FLAGS);
-    e.call(0x0044_ae10, &args![u32::from(flags)]).bool()
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_ae10, crate::cell_refs::methods::modelloader_get(e, crate::word_as(u32::from(flags))); words u32::from(flags))
 }
 
 // Typed from 0043fc10
@@ -690,7 +697,11 @@ pub fn bgsautowater_invoke_field_4(e: &mut Engine, this: Ptr, compare: u32) {
 pub fn bgsautowater_destruct(e: &mut Engine, this: Ptr) {
     const VTABLE: u32 = 0x0101_e128;
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(0x0049_faf0, &args![this, 1u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0049_faf0,
+        crate::forms::methods::update_release_elements(e, crate::word_as(this), 1u32)
+    );
 }
 
 // Typed from 004a0eb0
@@ -943,7 +954,11 @@ pub fn renderer_query_callee(e: &mut Engine, this: Ptr) -> u16 {
 
 // Typed from 004dd2a0
 pub fn renderer_query_adl_free_slot(e: &mut Engine, slot: Ptr) -> u32 {
-    e.call(0x004d_d270, &args![slot]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_d270,
+        crate::cell_refs::methods::renderer_update_free(e, crate::word_as(slot))
+    );
     1u32
 }
 
@@ -1018,7 +1033,15 @@ pub fn teswater_query_memory_copy(e: &mut Engine, this: u32, source: u32) -> u32
 
 // Typed from 004ed780
 pub fn teswater_query_setting_store_float(e: &mut Engine, this: u32, value: f32) -> u32 {
-    e.call(0x004d_e290, &args![this, value]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_e290,
+        crate::cell_refs::methods::renderer_initialize_step(
+            e,
+            crate::word_as(this),
+            crate::word_as(value)
+        )
+    );
     this
 }
 
@@ -1715,7 +1738,15 @@ pub fn ni_pointer_destruct(e: &mut Engine, this: Ptr) {
 // Typed from 0057c440
 pub fn tesobjectrefr_construct_4(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
     const VTABLE_BS_MAP_REFR_BOOL: u32 = 0x0103_0f4c;
-    e.call(0x0055_9b40, &args![this, size]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_9b40,
+        crate::cell_refs::methods::tesobjectcell_construct_2(
+            e,
+            crate::word_as(this),
+            crate::word_as(size)
+        )
+    );
     e.mem.set_u32(this.addr(), VTABLE_BS_MAP_REFR_BOOL);
     this
 }
@@ -1753,7 +1784,7 @@ pub fn ni_t_pointer_list_base_add_tail(e: &mut Engine, this: Ptr, item: u32) {
 // Typed from 0057c700
 pub fn ni_t_primitive_array_construct(e: &mut Engine, this: Ptr, first: u32, second: u32) -> Ptr {
     const VTABLE_NI_PRIMITIVE_ARRAY_NOTE_TYPE: u32 = 0x0103_0fac;
-    e.call(0x0057_cb70, &args![this, first, second]);
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_cb70, crate::cell_refs::methods::ni_t_array_construct(e, crate::word_as(this), crate::word_as(first), crate::word_as(second)); words this, first, second);
     e.mem
         .set_u32(this.addr(), VTABLE_NI_PRIMITIVE_ARRAY_NOTE_TYPE);
     this
@@ -1764,7 +1795,11 @@ pub fn tesobjectrefr_destruct(e: &mut Engine, this: Ptr) {
     const VTABLE_BS_MAP_REFR_BOOL: u32 = 0x0103_0f4c;
     e.mem.set_u32(this.addr(), VTABLE_BS_MAP_REFR_BOOL);
     e.call(0x0043_8af0, &args![this]);
-    e.call(0x0055_96a0, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_96a0,
+        crate::cell_refs::methods::tesobjectcell_destruct_2(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0057c930

@@ -115,7 +115,10 @@ pub fn tes_produce_form_copy_component(e: &mut Engine, this: Ptr<TESProduceForm>
     }
     let ingredient = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, source));
     e.call(SET_WORD_AT_4, &args![this, ingredient]);
-    fn_0048b670(e, this, source + PRODUCE_CHANCE);
+    e.call(
+        0x0048_b670,
+        &engine_core::args![this, source + PRODUCE_CHANCE],
+    );
 }
 
 // Translated from 0048b670 (decompiled, FalloutNV.exe 1.4.0.525)

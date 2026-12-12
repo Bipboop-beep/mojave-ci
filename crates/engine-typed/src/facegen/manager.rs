@@ -47,7 +47,6 @@ const MODEL_MAP: u32 = 0x1194;
 const LOCK: u32 = 0x011d_5a9c;
 const LOCK_DEPTH: u32 = 0x011d_59dc;
 const LOCK_TAKE: u32 = 0x0045_38e0;
-const LOCK_TRY: u32 = 0x0044_b130;
 
 /// `tolower` and the `__stricmp` wrapper (cdecl).
 const TOLOWER: u32 = 0x00ec_67aa;
@@ -134,7 +133,6 @@ const OBJECT_SET_93E0: u32 = 0x0043_93e0;
 const PIXEL_FORMAT: u32 = 0x011a_a2a0;
 const PIXEL_DATA_PIXELS: u32 = 0x0064_dac0;
 const FILL: u32 = 0x0040_3d30;
-const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 const SOURCE_TEXTURE_CREATE: u32 = 0x00a5_ff10;
 const TEXTURE_PREFERENCES: u32 = 0x011a_9598;
@@ -204,7 +202,7 @@ pub fn lock(e: &mut Engine) {
 /// Tries the face generation lock (`0044b130`); the depth counts up when that answers exactly 1.
 /// Answers what the try answered. No arguments.
 pub fn try_lock(e: &mut Engine) -> u8 {
-    let taken = e.call(LOCK_TRY, &args![LOCK]).u8();
+    let taken = typed_call!(crate::cell_refs::FAMILY, 0x0044_b130, crate::cell_refs::methods::modelloader_test_try_enter_critical_section(e, crate::word_as(LOCK)); registers LOCK).u8();
     if taken == 1 {
         let depth = e.mem.u32(LOCK_DEPTH);
         e.mem.set_u32(LOCK_DEPTH, depth.wrapping_add(1));
@@ -687,7 +685,16 @@ fn keep_texture(e: &mut Engine, data: u32, name: u32, slot: u32) {
     let pixel_data = Ptr::new(data);
     typed_call!(super::FAMILY, 0x0065_16c0, set_byte_70(e, pixel_data, 1));
     e.with_stack(4, |e, text| {
-        let string = e.call(FIXED_STRING_CONSTRUCT, &args![text, name]).u32();
+        let string = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_8170,
+            crate::cell_refs::methods::fixed_string_construct(
+                e,
+                crate::word_as(text),
+                crate::word_as(name)
+            )
+        )
+        .addr();
         let chars = typed_call!(
             crate::dispatch::FAMILY,
             0x0043_b1b0,

@@ -1513,7 +1513,7 @@ pub fn tes_data_handler_clear_data(e: &mut Engine, this: Ptr<TESDataHandler>) ->
     e.call(0x004c_1c40, &args![]);
     e.call(0x0059_3210, &args![]);
     e.call(0x0058_d710, &args![]);
-    fn_00460190(e);
+    e.call(0x0046_0190, &[]);
     drain_list(e, this.at(TESDataHandler::listScripts));
     drain_list(e, this.at(TESDataHandler::listListForms));
     drain_list(e, this.at(TESDataHandler::listMenuIcons));
@@ -1659,7 +1659,7 @@ pub fn tes_data_handler_clear_data(e: &mut Engine, this: Ptr<TESDataHandler>) ->
         e.set(this, TESDataHandler::pActiveFile, Ptr::NULL);
         e.set(this, TESDataHandler::iNextID, 0x800);
     }
-    fn_00460160(e);
+    e.call(0x0046_0160, &[]);
     for word in CLEARED_WORDS {
         e.set_global(word, 0u32);
     }
@@ -2446,7 +2446,8 @@ pub fn fn_004614e0(e: &mut Engine, this: Ptr<TESDataHandler>) {
 /// Whether bit `0x80` of the word at `this + 4` is set (`00461580` with
 /// `0x80`).
 pub fn fn_00461560(e: &mut Engine, this: Ptr) -> bool {
-    fn_00461580(e, this, 0x80)
+    e.call(0x0046_1580, &engine_core::args![this, 0x80u32])
+        .bool()
 }
 
 // Translated from 00461580 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3384,7 +3385,7 @@ fn add_plugin_file(e: &mut Engine, this: Ptr<TESDataHandler>, directory: Ptr, fr
     let package = e.call(IS_DLC_PACKAGE_NAME, &args![this, base_name]).u32();
     if package != 0 {
         let mask = 1u32.wrapping_shl(package.wrapping_sub(1));
-        fn_00462e10(e, this, mask as u8, true);
+        e.call(0x0046_2e10, &engine_core::args![this, mask as u8, true]);
     }
 
     // Put the file in the list: before the first listed file it is not
@@ -4854,7 +4855,10 @@ fn load_record(
                     .u32();
                 if skill != 0 {
                     e.call(SKILL_STEP_617EA0, &args![skill]);
-                    tes_data_handler_load_form(e, Ptr::new(skill), file);
+                    e.call(
+                        0x0046_01d0,
+                        &engine_core::args![Ptr::<()>::new(skill), file],
+                    );
                 }
             }
             true
@@ -4872,12 +4876,15 @@ fn load_record(
                 } else {
                     e.call(WORLD_SPACE_CONSTRUCT, &args![memory]).u32()
                 };
-                tes_data_handler_load_form(e, Ptr::new(world_space), file);
+                e.call(
+                    0x0046_01d0,
+                    &engine_core::args![Ptr::<()>::new(world_space), file],
+                );
                 let world_spaces = this.at(TESDataHandler::listWorldSpaces);
                 list_add_item(e, world_spaces.addr(), world_space);
                 e.set_global(LOADING_WORLD_SPACE, world_space);
             } else {
-                tes_data_handler_load_form(e, Ptr::new(form), file);
+                e.call(0x0046_01d0, &engine_core::args![Ptr::<()>::new(form), file]);
                 e.set_global(LOADING_WORLD_SPACE, form);
             }
             true
@@ -4898,7 +4905,7 @@ fn load_record(
                     let cell = e.global::<u32>(LOADING_CELL);
                     e.call(CELL_SET_LAND, &args![cell, land]);
                 }
-                tes_data_handler_load_form(e, Ptr::new(land), file);
+                e.call(0x0046_01d0, &engine_core::args![Ptr::<()>::new(land), file]);
             }
             true
         }
@@ -4912,10 +4919,13 @@ fn load_record(
                 } else {
                     e.call(TOPIC_CONSTRUCT, &args![memory, 0u32]).u32()
                 };
-                tes_data_handler_load_form(e, Ptr::new(topic), file);
+                e.call(
+                    0x0046_01d0,
+                    &engine_core::args![Ptr::<()>::new(topic), file],
+                );
                 e.call(0x0046_1780, &engine_core::args![this, topic]);
             } else {
-                tes_data_handler_load_form(e, Ptr::new(form), file);
+                e.call(0x0046_01d0, &engine_core::args![Ptr::<()>::new(form), file]);
             }
             scope_leave(e, scope);
             true
@@ -4933,7 +4943,9 @@ fn load_record(
                 };
             }
             e.set_global(LOADING_TOPIC_INFO, form);
-            let loaded = tes_data_handler_load_form(e, Ptr::new(form), file);
+            let loaded = e
+                .call(0x0046_01d0, &engine_core::args![Ptr::<()>::new(form), file])
+                .u8();
             if !existed {
                 let topic_info = e.global::<u32>(LOADING_TOPIC_INFO);
                 e.call(0x0046_17b0, &engine_core::args![this, topic_info]);
@@ -4944,28 +4956,31 @@ fn load_record(
         FORM_TYPE_IDLE | FORM_TYPE_CAMERA_PATH => {
             if form == 0 {
                 let created = tes_data_handler_create_form_of_type(e, record_type as u8);
-                tes_data_handler_load_form(e, created, file);
+                e.call(0x0046_01d0, &engine_core::args![created, file]);
             } else {
-                tes_data_handler_load_form(e, Ptr::new(form), file);
+                e.call(0x0046_01d0, &engine_core::args![Ptr::<()>::new(form), file]);
             }
             true
         }
         FORM_TYPE_ACTOR_VALUE => {
-            tes_data_handler_load_form(e, Ptr::new(form), file);
+            e.call(0x0046_01d0, &engine_core::args![Ptr::<()>::new(form), file]);
             true
         }
         FORM_TYPE_DEFAULT_OBJECTS => {
             let manager = e.call(DEFAULT_OBJECT_MANAGER_INSTANCE, &args![]).u32();
-            tes_data_handler_load_form(e, Ptr::new(manager), file);
+            e.call(
+                0x0046_01d0,
+                &engine_core::args![Ptr::<()>::new(manager), file],
+            );
             true
         }
         t if is_generic_form_type(t) => {
             if form == 0 {
                 let created = tes_data_handler_create_form_of_type(e, record_type as u8);
-                tes_data_handler_load_form(e, created, file);
+                e.call(0x0046_01d0, &engine_core::args![created, file]);
                 tes_data_handler_add_form_to_data_handler(e, this, created);
             } else {
-                tes_data_handler_load_form(e, Ptr::new(form), file);
+                e.call(0x0046_01d0, &engine_core::args![Ptr::<()>::new(form), file]);
             }
             true
         }
@@ -5060,9 +5075,9 @@ fn load_nav_mesh_info_map(e: &mut Engine, file: Ptr, form: u32) -> bool {
         };
         let tes = e.global::<u32>(TES_SINGLETON);
         e.call(TES_SET_NAV_MESH_INFO_MAP, &args![tes, map]);
-        tes_data_handler_load_form(e, Ptr::new(map), file);
+        e.call(0x0046_01d0, &engine_core::args![Ptr::<()>::new(map), file]);
     } else {
-        tes_data_handler_load_form(e, Ptr::new(form), file);
+        e.call(0x0046_01d0, &engine_core::args![Ptr::<()>::new(form), file]);
     }
     scope_leave(e, scope);
     true
@@ -5088,7 +5103,7 @@ fn load_cell(e: &mut Engine, this: Ptr<TESDataHandler>, file: Ptr, form: u32) ->
         };
         created = true;
     }
-    tes_data_handler_load_form(e, Ptr::new(cell), file);
+    e.call(0x0046_01d0, &engine_core::args![Ptr::<()>::new(cell), file]);
     if e.get(this, TESDataHandler::bSaveLoadGame) {
         e.vcall(cell, FORM_VTABLE_SET_ALTERED, &args![1u32]);
     }
@@ -5156,7 +5171,7 @@ fn load_nav_mesh(e: &mut Engine, file: Ptr, form: u32) -> bool {
         e.with_stack(4, |e, pointer| {
             fn_00464fc0(e, pointer, nav_mesh);
             let mesh = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
-            tes_data_handler_load_form(e, Ptr::new(mesh), file);
+            e.call(0x0046_01d0, &engine_core::args![Ptr::<()>::new(mesh), file]);
             let mesh = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
             if e.call(NAV_MESH_MEMBER, &args![mesh]).u32() != 0 {
                 let mesh = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
@@ -5185,7 +5200,7 @@ fn load_nav_mesh(e: &mut Engine, file: Ptr, form: u32) -> bool {
             e.call(SMART_POINTER_DESTROY, &args![pointer]);
         });
     } else {
-        tes_data_handler_load_form(e, Ptr::new(form), file);
+        e.call(0x0046_01d0, &engine_core::args![Ptr::<()>::new(form), file]);
     }
     scope_leave(e, scope);
     true
@@ -5235,7 +5250,13 @@ fn load_reference(
             e.call(CELL_REMOVE_REFERENCE, &args![parent, reference]);
         }
     }
-    if tes_data_handler_load_form(e, Ptr::new(reference), file) == 0 {
+    if e.call(
+        0x0046_01d0,
+        &engine_core::args![Ptr::<()>::new(reference), file],
+    )
+    .u8()
+        == 0
+    {
         if typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference)) == 0 {
             e.call(REFERENCE_SET_BASE_TYPE, &args![reference, record_type]);
         }
@@ -5416,7 +5437,13 @@ fn load_other_record(
         return false;
     }
     e.call(DISABLE_WARNING_COUNT, &args![0u32]);
-    if tes_data_handler_load_form(e, Ptr::new(created), file) != 0 {
+    if e.call(
+        0x0046_01d0,
+        &engine_core::args![Ptr::<()>::new(created), file],
+    )
+    .u8()
+        != 0
+    {
         if is_new {
             let object_list = e.get(this, TESDataHandler::pObjectList).addr();
             e.call(OBJECT_LIST_ADD, &args![object_list, created]);
@@ -5566,11 +5593,17 @@ pub fn tes_data_handler_get_next_id(e: &mut Engine, this: Ptr<TESDataHandler>) -
         FUNCTION_TIMER_ENTER,
         &args![FUNCTION_TIMER, GET_NEXT_ID_NAME],
     );
-    while fn_00469760(e, this, e.get(this, TESDataHandler::iNextID)) {
-        fn_004697a0(e, this);
+    while e
+        .call(
+            0x0046_9760,
+            &engine_core::args![this, e.get(this, TESDataHandler::iNextID)],
+        )
+        .bool()
+    {
+        e.call(0x0046_97a0, &engine_core::args![this]);
     }
     let id = e.get(this, TESDataHandler::iNextID);
-    fn_004697a0(e, this);
+    e.call(0x0046_97a0, &engine_core::args![this]);
     e.call(FUNCTION_TIMER_LEAVE, &args![FUNCTION_TIMER]);
     id
 }
@@ -5884,7 +5917,7 @@ fn finish_placed_reference(e: &mut Engine, reference: u32, existing: u32) -> u32
         e.vcall(actor, ACTOR_VTABLE_SLOT_46C, &args![]);
     }
     if actor != 0 && existing == 0 {
-        fn_0046a010(e, Ptr::new(actor), 0);
+        e.call(0x0046_a010, &engine_core::args![Ptr::<()>::new(actor), 0u8]);
     }
     reference
 }
@@ -6516,7 +6549,12 @@ pub fn fn_0046fd50(e: &mut Engine, this: Ptr<TESDataHandler>, value: u32, skip: 
         if item == 0 {
             return 0;
         }
-        if fn_0046fdd0(e, Ptr::new(item), value) {
+        if e.call(
+            0x0046_fdd0,
+            &engine_core::args![Ptr::<()>::new(item), value],
+        )
+        .bool()
+        {
             if skip == 0 {
                 return item;
             }
@@ -6545,7 +6583,7 @@ pub fn fn_0046fdf0(_e: &mut Engine, _this: Ptr) -> u32 {
 pub fn fn_0046fe10(e: &mut Engine, this: Ptr) -> u32 {
     [1u8, 2, 4, 8]
         .iter()
-        .filter(|&&mask| fn_0046fe90(e, this, mask))
+        .filter(|&&mask| e.call(0x0046_fe90, &engine_core::args![this, mask]).bool())
         .count() as u32
 }
 
@@ -6720,12 +6758,18 @@ pub fn tes_data_handler_check_textures_recurse(
             (fn_0046eb00, DARK_MAP_NAME),
         ] {
             let map = read(e, texturing);
-            fn_0046e8e0(e, this, map, node, name, path, has_alpha);
+            e.call(
+                0x0046_e8e0,
+                &engine_core::args![this, map, node, name, path, has_alpha],
+            );
         }
         let mut index = 0u32;
         while index < fn_0046ebd0(e, texturing) as u32 {
             let map = fn_0046eba0(e, texturing, index);
-            fn_0046e8e0(e, this, map, node, DECAL_MAP_NAME, path, has_alpha);
+            e.call(
+                0x0046_e8e0,
+                &engine_core::args![this, map, node, DECAL_MAP_NAME, path, has_alpha],
+            );
             index += 1;
         }
     } else if e.vcall(node, 0xc, &args![]).u32() != 0 {
@@ -7429,7 +7473,7 @@ pub fn fn_0046f310(e: &mut Engine, this: Ptr<TESDataHandler>, reference: u32) {
         let container = new_object(e, 0x14, INVENTORY_CHANGES_CONSTRUCT, Some(0));
         e.set(this, TESDataHandler::pBarterContainer, container);
     } else {
-        tes_data_handler_clear_barter_container(e, this);
+        e.call(0x0046_faf0, &engine_core::args![this]);
     }
     let barter = e.get(this, TESDataHandler::pBarterContainer).addr();
     let extra_list = e.call(REFERENCE_EXTRA_DATA_LIST, &args![reference]).u32();

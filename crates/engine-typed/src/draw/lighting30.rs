@@ -1505,7 +1505,6 @@ pub fn bone_setup(
 const STAGE_SETUP: u32 = 0x00bb_9640;
 const RENDERED_TEXTURE: u32 = 0x004b_c320;
 const CONSTANTS_BAE0: u32 = 0x00c0_bae0;
-const CONSTANTS_BB20: u32 = 0x00c0_bb20;
 const CONSTANTS_BB50: u32 = 0x00c0_bb50;
 const CONSTANTS_BBA0: u32 = 0x00c0_bba0;
 const CONSTANTS_BC00: u32 = 0x00c0_bc00;
@@ -1706,7 +1705,16 @@ pub fn stage_constants(e: &mut Engine, this: Ptr, pass_type: u32, property: u32)
                 e.call(CONSTANTS_BAE0, &args![base, pass, property, 4u32]);
             }
             ConstantStep::Bb20 => {
-                e.call(CONSTANTS_BB20, &args![base, pass, property]);
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00c0_bb20,
+                    crate::dispatch::methods::initialize_offset_3(
+                        e,
+                        crate::word_as(base),
+                        crate::word_as(pass),
+                        crate::word_as(property)
+                    )
+                );
             }
             ConstantStep::Bb50 => {
                 e.call(CONSTANTS_BB50, &args![base, pass, property, 1u32]);

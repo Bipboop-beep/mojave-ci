@@ -708,7 +708,15 @@ pub fn fn_0051c220(e: &mut Engine, this: Ptr, other: u32) -> bool {
     {
         return true;
     }
-    if fn_0051c330(e, Ptr::new(this.addr() + BNAM_OFFSET), source + BNAM_OFFSET) {
+    if e.call(
+        0x0051_c330,
+        &engine_core::args![
+            Ptr::<()>::new(this.addr() + BNAM_OFFSET),
+            source + BNAM_OFFSET
+        ],
+    )
+    .bool()
+    {
         return true;
     }
     let count = e.call(LIST_COUNT, &args![this.addr() + LIST_OFFSET]).u32();
@@ -959,7 +967,7 @@ pub fn tes_object_tree_build_distant_3d(e: &mut Engine, this: Ptr, upright: u8) 
         } else {
             0
         };
-        let extra = fn_0051cee0(e);
+        let extra = e.call(0x0051_cee0, &[]).u32();
         if extra != 0 {
             e.call(ATTACH_PROPERTY, &args![shape, extra]);
         }

@@ -286,7 +286,7 @@ pub fn apply_defaults_for(e: &mut Engine, class: Ptr, member: Ptr, index: u32, s
     if e.mem.u8(member.addr() + 0xc) == 0x19 {
         let member_class = e.call(MEMBER_CLASS, &args![member]).u32();
         if member_class != 0 {
-            let mut repeat = calc_c_array_size(e, member);
+            let mut repeat = e.call(0x00e0_3100, &engine_core::args![member]).i32();
             if repeat > 0 {
                 loop {
                     let mut i: i32 = 0;
@@ -397,7 +397,8 @@ pub fn write_zero(e: &mut Engine, this: Ptr, archive: Ptr, member: Ptr) {
             size = e.call(MEMBER_SIZE_IN_BYTES, &args![member]).u32();
         }
         0x14 | 0x15 | 0x1e => {
-            size = (calc_c_array_size(e, member) as u32).wrapping_mul(pointer_size);
+            size = (e.call(0x00e0_3100, &engine_core::args![member]).i32() as u32)
+                .wrapping_mul(pointer_size);
         }
         0x16 | 0x17 | 0x1a | 0x1b => {
             if ty == 0x1b {
@@ -415,10 +416,12 @@ pub fn write_zero(e: &mut Engine, this: Ptr, archive: Ptr, member: Ptr) {
         0x19 => {
             let class = e.call(MEMBER_STRUCT_CLASS, &args![member]).u32();
             let object_size = e.call(CLASS_OBJECT_SIZE, &args![class]).u32();
-            size = object_size.wrapping_mul(calc_c_array_size(e, member) as u32);
+            size = object_size
+                .wrapping_mul(e.call(0x00e0_3100, &engine_core::args![member]).i32() as u32);
         }
         0x1c => {
-            size = (calc_c_array_size(e, member) as u32).wrapping_mul(pointer_size);
+            size = (e.call(0x00e0_3100, &engine_core::args![member]).i32() as u32)
+                .wrapping_mul(pointer_size);
             size = size.wrapping_add(size);
         }
         _ => {
@@ -534,10 +537,16 @@ fn save_body_member(e: &mut Engine, pass: &BodyPass, member: u32, member_in: u32
     let pointer_size = u32::from(e.mem.u8(this.addr() + 0xc));
     match ty {
         1..=0x12 | 0x20 => {
-            let count_in = calc_c_array_size(e, Ptr::new(member_in));
-            let count_out = calc_c_array_size(e, Ptr::new(member));
+            let count_in = e
+                .call(0x00e0_3100, &engine_core::args![Ptr::<()>::new(member_in)])
+                .i32();
+            let count_out = e
+                .call(0x00e0_3100, &engine_core::args![Ptr::<()>::new(member)])
+                .i32();
             let size = e.call(MEMBER_SIZE_IN_BYTES, &args![member]).i32();
-            let count = fn_00e049c0(e, count_in, count_out);
+            let count = e
+                .call(0x00e0_49c0, &engine_core::args![count_in, count_out])
+                .i32();
             let element_size = size / count_out;
             write_pod_array(
                 e,
@@ -550,7 +559,9 @@ fn save_body_member(e: &mut Engine, pass: &BodyPass, member: u32, member_in: u32
         }
         0x13 => {}
         0x14 | 0x15 | 0x1d | 0x21 => {
-            let mut remaining = calc_c_array_size(e, Ptr::new(member));
+            let mut remaining = e
+                .call(0x00e0_3100, &engine_core::args![Ptr::<()>::new(member)])
+                .i32();
             e.mem.set_u32(frame + BODY_ZERO_FIRST, 0);
             e.mem.set_u32(frame + BODY_ZERO_FIRST + 4, 0);
             if remaining > 0 {
@@ -615,9 +626,15 @@ fn save_body_member(e: &mut Engine, pass: &BodyPass, member: u32, member_in: u32
             if e.mem.u32(member_in + 8) == 0 || e.mem.u32(member + 8) == 0 {
                 return;
             }
-            let count_in = calc_c_array_size(e, Ptr::new(member_in));
-            let count_out = calc_c_array_size(e, Ptr::new(member));
-            let mut remaining = fn_00e049c0(e, count_in, count_out);
+            let count_in = e
+                .call(0x00e0_3100, &engine_core::args![Ptr::<()>::new(member_in)])
+                .i32();
+            let count_out = e
+                .call(0x00e0_3100, &engine_core::args![Ptr::<()>::new(member)])
+                .i32();
+            let mut remaining = e
+                .call(0x00e0_49c0, &engine_core::args![count_in, count_out])
+                .i32();
             let enum_in = e.call(MEMBER_ENUM, &args![member_in]).u32();
             let enum_out = e.call(MEMBER_ENUM, &args![member]).u32();
             let size = e.call(MEMBER_SIZE_IN_BYTES, &args![member_in]).i32();
@@ -654,9 +671,15 @@ fn save_body_member(e: &mut Engine, pass: &BodyPass, member: u32, member_in: u32
             if class_in_member == 0 || class_out_member == 0 {
                 return;
             }
-            let count_out = calc_c_array_size(e, Ptr::new(member));
-            let count_in = calc_c_array_size(e, Ptr::new(member_in));
-            let count = fn_00e049c0(e, count_in, count_out);
+            let count_out = e
+                .call(0x00e0_3100, &engine_core::args![Ptr::<()>::new(member)])
+                .i32();
+            let count_in = e
+                .call(0x00e0_3100, &engine_core::args![Ptr::<()>::new(member_in)])
+                .i32();
+            let count = e
+                .call(0x00e0_49c0, &engine_core::args![count_in, count_out])
+                .i32();
             let mut i: i32 = 0;
             while i < count {
                 let size = e.call(CLASS_OBJECT_SIZE, &args![class_in_member]).u32();
@@ -675,9 +698,15 @@ fn save_body_member(e: &mut Engine, pass: &BodyPass, member: u32, member_in: u32
             for lane in 0..4 {
                 e.mem.set_u32(frame + BODY_ZERO_FIRST + 4 * lane, 0);
             }
-            let count_out = calc_c_array_size(e, Ptr::new(member));
-            let count_in = calc_c_array_size(e, Ptr::new(member_in));
-            let mut remaining = fn_00e049c0(e, count_in, count_out);
+            let count_out = e
+                .call(0x00e0_3100, &engine_core::args![Ptr::<()>::new(member)])
+                .i32();
+            let count_in = e
+                .call(0x00e0_3100, &engine_core::args![Ptr::<()>::new(member_in)])
+                .i32();
+            let mut remaining = e
+                .call(0x00e0_49c0, &engine_core::args![count_in, count_out])
+                .i32();
             while remaining > 0 {
                 e.call(
                     ARCHIVE_WRITE_ARRAY,
@@ -687,9 +716,15 @@ fn save_body_member(e: &mut Engine, pass: &BodyPass, member: u32, member_in: u32
             }
         }
         0x1e => {
-            let count_in = calc_c_array_size(e, Ptr::new(member_in));
-            let count_out = calc_c_array_size(e, Ptr::new(member));
-            let count = fn_00e049c0(e, count_in, count_out);
+            let count_in = e
+                .call(0x00e0_3100, &engine_core::args![Ptr::<()>::new(member_in)])
+                .i32();
+            let count_out = e
+                .call(0x00e0_3100, &engine_core::args![Ptr::<()>::new(member)])
+                .i32();
+            let count = e
+                .call(0x00e0_49c0, &engine_core::args![count_in, count_out])
+                .i32();
             write_ulong_array(e, Ptr::new(in_data), count, archive, pointer_size as i32);
         }
         0x1f => save_body_flags(e, pass, member, member_in, in_data),
@@ -717,9 +752,15 @@ fn save_body_flags(e: &mut Engine, pass: &BodyPass, member: u32, member_in: u32,
     if e.mem.u32(member_in + 8) == 0 || e.mem.u32(member + 8) == 0 {
         return;
     }
-    let count_in = calc_c_array_size(e, Ptr::new(member_in));
-    let count_out = calc_c_array_size(e, Ptr::new(member));
-    let mut remaining = fn_00e049c0(e, count_in, count_out);
+    let count_in = e
+        .call(0x00e0_3100, &engine_core::args![Ptr::<()>::new(member_in)])
+        .i32();
+    let count_out = e
+        .call(0x00e0_3100, &engine_core::args![Ptr::<()>::new(member)])
+        .i32();
+    let mut remaining = e
+        .call(0x00e0_49c0, &engine_core::args![count_in, count_out])
+        .i32();
     let enum_in = e.call(MEMBER_ENUM, &args![member_in]).u32();
     let enum_out = e.call(MEMBER_ENUM, &args![member]).u32();
     let size = e.call(MEMBER_SIZE_IN_BYTES, &args![member_in]).i32();
@@ -1018,9 +1059,15 @@ fn save_extras_member(
             if class_in_member == 0 || class_out_member == 0 {
                 return;
             }
-            let count_in = calc_c_array_size(e, Ptr::new(member_in));
-            let count_out = calc_c_array_size(e, Ptr::new(member));
-            let count = fn_00e049c0(e, count_in, count_out);
+            let count_in = e
+                .call(0x00e0_3100, &engine_core::args![Ptr::<()>::new(member_in)])
+                .i32();
+            let count_out = e
+                .call(0x00e0_3100, &engine_core::args![Ptr::<()>::new(member)])
+                .i32();
+            let count = e
+                .call(0x00e0_49c0, &engine_core::args![count_in, count_out])
+                .i32();
             let mut i: i32 = 0;
             while i < count {
                 let size_in = e.call(CLASS_OBJECT_SIZE, &args![class_in_member]).u32();
@@ -1095,9 +1142,15 @@ fn save_extras_member(
             }
         }
         0x1c => {
-            let count_in = calc_c_array_size(e, Ptr::new(member_in));
-            let count_out = calc_c_array_size(e, Ptr::new(member));
-            let count = fn_00e049c0(e, count_in, count_out);
+            let count_in = e
+                .call(0x00e0_3100, &engine_core::args![Ptr::<()>::new(member_in)])
+                .i32();
+            let count_out = e
+                .call(0x00e0_3100, &engine_core::args![Ptr::<()>::new(member)])
+                .i32();
+            let count = e
+                .call(0x00e0_49c0, &engine_core::args![count_in, count_out])
+                .i32();
             let pointer_in = u32::from(e.mem.u8(this.addr() + 8));
             let mut i: u32 = 0;
             let mut odd: u32 = 1;
@@ -1168,10 +1221,18 @@ fn save_extras_pointer_array(
     in_data: u32,
 ) {
     let (this, archive, base, reloc) = (pass.this, pass.archive, pass.base, pass.reloc);
-    let count_out = calc_c_array_size(e, Ptr::new(member));
-    let count_in = calc_c_array_size(e, Ptr::new(member_in));
-    let count = fn_00e049c0(e, count_in, count_out);
-    let count_in = calc_c_array_size(e, Ptr::new(member_in));
+    let count_out = e
+        .call(0x00e0_3100, &engine_core::args![Ptr::<()>::new(member)])
+        .i32();
+    let count_in = e
+        .call(0x00e0_3100, &engine_core::args![Ptr::<()>::new(member_in)])
+        .i32();
+    let count = e
+        .call(0x00e0_49c0, &engine_core::args![count_in, count_out])
+        .i32();
+    let count_in = e
+        .call(0x00e0_3100, &engine_core::args![Ptr::<()>::new(member_in)])
+        .i32();
     let size = e.call(MEMBER_SIZE_IN_BYTES, &args![member_in]).i32();
     let stride = size / count_in;
     let mut pointer = in_data;

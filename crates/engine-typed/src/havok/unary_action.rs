@@ -10,12 +10,7 @@ use super::convex_shape::cinfo_of;
 use engine_core::ptr::Ptr;
 use engine_core::{args, Engine};
 
-/// `bhkSerializable` methods: `Kill`, `CopyMembers` `(source, process)`, `LoadBinary`,
-/// `LinkObject`, `SaveBinary`.
-const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 const SERIALIZABLE_COPY_MEMBERS: u32 = 0x00c8_7600;
-const SERIALIZABLE_LOAD_BINARY: u32 = 0x00c8_7650;
-const SERIALIZABLE_LINK_OBJECT: u32 = 0x00c8_7670;
 const SERIALIZABLE_SAVE_BINARY: u32 = 0x00c8_7850;
 /// `NiStream` methods (`this` is the stream): `00a645b0` (unnamed, no arguments, result unused
 /// by `LoadBinary`) and `GetObjectFromLinkID` (`00a63430`).
@@ -32,7 +27,6 @@ const WORLD_ADD: u32 = 0x00c6_b3c0;
 /// text, file, line)`.
 const OSTREAM_CONSTRUCT: u32 = 0x00cc_0500;
 const OSTREAM_APPEND: u32 = 0x00cc_01c0;
-const OSTREAM_DESTRUCT: u32 = 0x00cc_00e0;
 const ERROR_HANDLER: u32 = 0x0126_8360;
 /// The message text, the source file name and the error id of the warning `ProcessEntity` logs
 /// (the line is 200).
@@ -69,7 +63,11 @@ fn target_entity(e: &Engine, this: Ptr) -> u32 {
 // Typed from 00c86720
 pub fn destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_UNARY_ACTION);
-    e.call(SERIALIZABLE_KILL, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_76a0,
+        crate::havok::methods::bhk_serializable_kill(e, crate::word_as(this))
+    );
     let count = e.global::<u32>(COUNT_UNARY_ACTION);
     e.set_global(COUNT_UNARY_ACTION, count.wrapping_sub(1));
     engine_core::typed_call!(
@@ -82,7 +80,15 @@ pub fn destructor(e: &mut Engine, this: Ptr) {
 // Typed from 00c86790
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: u32) {
     e.call(STREAM_UNNAMED_READ, &args![stream]);
-    e.call(SERIALIZABLE_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7650,
+        crate::havok::methods::bhk_serializable_load_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     let cinfo = cinfo_of(e, this);
     e.mem.set_u32(cinfo + 4, 0);
 }
@@ -135,7 +141,15 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: u32) {
         let object = e.mem.u32(linked + 8);
         e.mem.set_u32(cinfo + 4, object);
     }
-    e.call(SERIALIZABLE_LINK_OBJECT, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7670,
+        crate::havok::methods::bhk_serializable_link_object(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
 }
 
 // Typed from 00c868b0
@@ -191,7 +205,11 @@ pub fn process_entity(e: &mut Engine, this: Ptr, world: u32) {
                             0xc,
                             &args![1u32, WARNING_ID, buffer, WARNING_FILE, 200u32],
                         );
-                        e.call(OSTREAM_DESTRUCT, &args![stream]);
+                        engine_core::typed_call!(
+                            crate::havok::FAMILY,
+                            0x00cc_00e0,
+                            crate::havok::methods::hk_ostream_destruct(e, crate::word_as(stream))
+                        );
                     });
                     e.vcall(target, 0xc8, &args![world]);
                 }

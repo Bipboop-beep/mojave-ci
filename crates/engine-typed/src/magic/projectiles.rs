@@ -188,8 +188,6 @@ pub fn magic_bolt_projectile_delete(e: &mut Engine, this: Ptr, flags: u32) -> Pt
     this
 }
 
-const HIGH_HALF: u32 = 0x004a_3a20;
-
 // Typed from 00819250
 /// Unnamed (`thiscall`, plain `RET`): when the first word of the member at `this + 0x594`
 /// (`00559450`) is not null, it is looked up through `0043b4f0` into a stack word and the
@@ -207,7 +205,11 @@ pub fn member_high_half(e: &mut Engine, this: Ptr) -> u32 {
             crate::dispatch::scene::loaded_3d(e, crate::word_as(first), crate::word_as(out))
         )
         .addr();
-        e.call(HIGH_HALF, &args![found]).u32()
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3a20,
+            crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(found))
+        )
     })
 }
 
@@ -254,7 +256,6 @@ pub fn magic_fog_projectile_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr
     this
 }
 
-const REFERENCE_INIT: u32 = 0x0046_a010;
 const HIGH_PROCESS_CONSTRUCT: u32 = 0x008d_7510;
 const SET_OBJECT_REFERENCE: u32 = 0x0057_5690;
 
@@ -308,7 +309,7 @@ pub fn magic_projectile_construct(e: &mut Engine, this: Ptr) -> Ptr {
     );
     e.mem.set_u32(base, 0x0107_b394);
     e.mem.set_u32(base + 0x18, 0x0107_b388);
-    e.call(REFERENCE_INIT, &args![this, 1u32]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0046_a010, crate::forms::methods::tesdatahandler_clear_offset(e, crate::word_as(this), 1u8); words this, 1u32);
     e.mem.set_u32(base + 0x90, 0.0f32.to_bits());
     for offset in [0x94u32, 0x98, 0x9c, 0xa0] {
         e.mem.set_u32(base + offset, 0);
@@ -382,8 +383,6 @@ const LAYER_SETTING_14: u32 = 0x011c_e3e4;
 const LAYER_SETTING_OTHER: u32 = 0x011c_e798;
 const REFERENCE_FLOAT_LIMIT: u32 = 0x011c_f114;
 const IMPULSE_SCALE_SETTING: u32 = 0x011c_e224;
-/// `004b5400` (`thiscall`): a float of the reference in `ST0`.
-const REFERENCE_FLOAT: u32 = 0x004b_5400;
 const NORMALIZE_VECTOR: u32 = 0x0062_aea0;
 const VECTOR_FROM_FLOAT: u32 = 0x005d_bf20;
 
@@ -456,7 +455,7 @@ pub fn apply_impulse(
             crate::game_update::readers::setting_float(e, crate::word_as(layer_setting(layer)))
         );
         scale = x87_store32(x87_mul(x87_load32(scale), x87_m32(e.mem.u32(value))));
-        let float = x87_store32(e.call(REFERENCE_FLOAT, &args![reference]).f64());
+        let float = x87_store32(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_5400, crate::forms::methods::globalfunc_query_body_of_object(e, crate::word_as(reference)); registers reference).f64());
         let value = engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x0040_3e20,

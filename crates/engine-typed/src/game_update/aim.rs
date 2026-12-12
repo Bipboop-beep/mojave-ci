@@ -84,8 +84,6 @@ const MATRIX_SET_COLUMN: u32 = 0x005d_f510;
 const PICK_FROM: u32 = 0x004a_3da0;
 const PICK_TO: u32 = 0x004a_3eb0;
 const LAYER_OF: u32 = 0x0093_1ed0;
-const LAYER_SET: u32 = 0x004a_39f0;
-const LAYER_FILTER: u32 = 0x004a_3a20;
 const PICK_LAYER: u32 = 0x004a_3f70;
 const REFERENCE_FOR_3D: u32 = 0x0056_f930;
 const ASSIGN: u32 = 0x0066_b0d0;
@@ -503,8 +501,20 @@ fn in_frame(e: &mut Engine, f: Frame, this: u32) {
         0x008c_71b0,
         dispatch::refs::store_word(e, Ptr::new(f.at(0xffff_fd10)), 0)
     );
-    e.call(LAYER_SET, &args![f.at(0xffff_fd10), 0x25u32]);
-    let filter = e.call(LAYER_FILTER, &args![f.at(0xffff_fd14)]).u32();
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_39f0,
+        crate::cell_refs::methods::bgsdecalmanager_set_mask(
+            e,
+            crate::word_as(f.at(0xffff_fd10)),
+            0x25u32
+        )
+    );
+    let filter = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3a20,
+        crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(f.at(0xffff_fd14)))
+    );
     typed_call!(
         crate::scripts::FAMILY,
         0x0059_ce80,

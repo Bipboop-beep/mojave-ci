@@ -944,7 +944,7 @@ const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 pub fn restore_health(e: &mut Engine, this: Ptr, amount: f32) {
     let actor = this.addr();
     let amount = amount.to_bits();
-    let flag = e.call(0x0057_9670, &args![actor]).u8();
+    let flag = typed_call!(crate::cell_refs::FAMILY, 0x0057_9670, crate::cell_refs::methods::tesobjectrefr_get_offset_3(e, crate::word_as(actor)); registers actor).u8();
     let base = f64::from(typed_call!(
         FAMILY,
         0x008b_e6d0,
@@ -1349,7 +1349,15 @@ fn timed_update_body(e: &mut Engine, frame: u32, this: Ptr, time: f32) {
         }
         if !playing(e) {
             let position = e.vcall(actor, 0x1f4, &[]).u32();
-            e.call(0x0068_a7d0, &args![handle, position]);
+            typed_call!(
+                crate::magic::FAMILY,
+                0x0068_a7d0,
+                crate::magic::methods::bstempeffectparticle_invoke_bs_sound_handle_set_position(
+                    e,
+                    crate::word_as(handle),
+                    crate::word_as(position)
+                )
+            );
             e.call(0x00ad_8830, &args![handle, 0u32]);
             store(e);
         }

@@ -228,7 +228,10 @@ pub fn fn_005f5880(e: &mut Engine) {
         let form = e.mem.u32(data);
         let active = form != 0
             && e.call(FORM_TEST_005A6150, &args![form]).u32() == 0
-            && (fn_005f5930(e, Ptr::new(form)) == 0
+            && (e
+                .call(0x005f_5930, &engine_core::args![Ptr::<()>::new(form)])
+                .u32()
+                == 0
                 || e.call(FORM_TEST_005A60D0, &args![form]).u32() != 0);
         if active {
             add_to_kind_list(e, ACTIVE_LISTS, form);
@@ -360,7 +363,9 @@ pub fn fn_005f5950(
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
             continue;
         }
-        if fn_005f5930(e, this) != 0 && e.call(FORM_TEST_005A60D0, &args![form]).u32() == 0 {
+        if e.call(0x005f_5930, &engine_core::args![this]).u32() != 0
+            && e.call(FORM_TEST_005A60D0, &args![form]).u32() == 0
+        {
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
             continue;
         }
@@ -680,11 +685,15 @@ pub fn fn_005f6110(e: &mut Engine, form: u32, amount: u32) -> bool {
             continue;
         }
         let this = Ptr::new(challenge);
-        if e.call(FORM_TEST_005A6150, &args![challenge]).u32() != 0 && fn_005f5f60(e, this) == 0 {
+        if e.call(FORM_TEST_005A6150, &args![challenge]).u32() != 0
+            && e.call(0x005f_5f60, &engine_core::args![this]).u32() == 0
+        {
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
             continue;
         }
-        if fn_005f5930(e, this) != 0 && e.call(FORM_TEST_005A60D0, &args![challenge]).u32() == 0 {
+        if e.call(0x005f_5930, &engine_core::args![this]).u32() != 0
+            && e.call(FORM_TEST_005A60D0, &args![challenge]).u32() == 0
+        {
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
             continue;
         }
@@ -744,7 +753,7 @@ pub fn fn_005f6110(e: &mut Engine, form: u32, amount: u32) -> bool {
                 });
                 e.call(0x0070_6f30, &args![0x15u32]);
             }
-            if fn_005f5f60(e, this) != 0
+            if e.call(0x005f_5f60, &engine_core::args![this]).u32() != 0
                 && e.call(0x005f_60c0, &engine_core::args![this]).u32() == 0
             {
                 let progress = e.call(FORM_PROGRESS, &args![challenge]).u32();

@@ -106,15 +106,11 @@ const CREATE_MESSAGE_ALT: u32 = 0x004c_69f0;
 const EXTRA_LIST_CAN_NOT_WEAR: u32 = 0x0041_8b10;
 const INVENTORY_CHANGES_OF: u32 = 0x004b_f220;
 const BIPED_MODEL_OF: u32 = 0x0048_0db0;
-const FORM_HEALTH: u32 = 0x0048_73d0;
 const FORM_FLAG_TEST: u32 = 0x004c_0bf0;
 const PLAYER_AMMO_SWAP_HELPER: u32 = 0x0094_62c0;
-const ITEM_GROUP_INDEX: u32 = 0x0044_6390;
 const ITEM_HAS_MOD_EFFECT_ACTIVE: u32 = 0x004b_da70;
 const FORM_CLIP_ROUNDS: u32 = 0x004f_e160;
-const COUNT_FOR_CLIPS: u32 = 0x004a_8f20;
 const ITEM_CHANGE_CONSTRUCT: u32 = 0x004b_c550;
-const BOOK_SKILL_NUMBER: u32 = 0x0051_4fd0;
 const BOOK_READ: u32 = 0x0051_5040;
 const MISC_STAT_INCREMENT: u32 = 0x004d_5c60;
 const POTION_NOTIFY: u32 = 0x005f_5950;
@@ -122,7 +118,6 @@ const PLAYER_POISON_CHOICE: u32 = 0x0095_e6f0;
 const ACTOR_DRINK_POTION: u32 = 0x008c_1f80;
 const PLAYER_NOTIFY_EQUIPPED: u32 = 0x0095_ea30;
 const BIPED_FILLS_SLOT: u32 = 0x0048_0af0;
-const PIPBOY_REFRESH: u32 = 0x007f_a990;
 const DATA_HANDLER_GET_SOUND: u32 = 0x0046_16c0;
 const MARKER_ANGLE: u32 = 0x0056_8650;
 const FURNITURE_MARKER_TARGET_OFFSET: u32 = 0x0050_9920;
@@ -136,16 +131,13 @@ const PLAYER_REMOVE_QUEUED_ENCHANTMENT: u32 = 0x0095_eb10;
 const SOUND_HANDLE_IS_PLAYING: u32 = 0x00ad_8930;
 const SOUND_HANDLE_FADE_OUT_AND_RELEASE: u32 = 0x00ad_8da0;
 const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
-const PLAYER_GET_BIPED: u32 = 0x0095_0b00;
 const INVENTORY_WORN_ITEM: u32 = 0x004c_8c10;
 const BIPED_CLEAR_SLOT: u32 = 0x004a_aff0;
 const FORM_WEAPON_MOD_KIND: u32 = 0x004b_d880;
 const INVENTORY_APPLY_EQUIP: u32 = 0x004b_ffe0;
 const NPC_INIT_WORN_OBJECT: u32 = 0x0060_61b0;
-const FORM_ENCHANTING: u32 = 0x004b_e330;
 const MAGIC_ITEM_PRELOAD: u32 = 0x0040_a420;
 const MAGIC_ITEM_UNLOAD: u32 = 0x0040_b800;
-const REFRACTION_CONDITION: u32 = 0x005b_9b00;
 const INVENTORY_REMOVE: u32 = 0x004c_0cf0;
 
 /// A word's low byte (a byte argument or answer).
@@ -555,7 +547,10 @@ pub fn equip_object(
     let health = if health_data != 0 {
         f64::from(e.mem.f32(health_data.wrapping_add(0xc)))
     } else {
-        f64::from(e.call(FORM_HEALTH, &args![form]).u32())
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_73d0,
+            crate::forms::methods::tes_health_form_get_form_health(e, crate::word_as(form)); registers form).f64()
     };
     let zero = f64::from_bits(e.mem.u64(ZERO_DOUBLE));
     let mut equip_step = false;
@@ -640,14 +635,32 @@ pub fn equip_object(
                 typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, held))
             };
             if held_form != 0
-                && !(10..=13).contains(&e.call(ITEM_GROUP_INDEX, &args![held_form]).u32())
+                && !(10..=13).contains(
+                    &engine_core::abi::RetVal::into_ret(typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0044_6390,
+                        crate::cell_refs::methods::modelloader_get_current_weapon(
+                            e,
+                            crate::word_as(held_form)
+                        )
+                    ))
+                    .u32(),
+                )
             {
                 let mod_active =
                     u32::from(e.call(ITEM_HAS_MOD_EFFECT_ACTIVE, &args![held, 2u32]).u8());
                 let rounds = e
                     .call(FORM_CLIP_ROUNDS, &args![held_form, mod_active])
                     .u32();
-                count = e.call(COUNT_FOR_CLIPS, &args![rounds, count]).i32();
+                count = typed_call!(
+                    crate::forms::FAMILY,
+                    0x004a_8f20,
+                    crate::forms::methods::object_get_2(
+                        e,
+                        crate::word_as(rounds),
+                        crate::word_as(count)
+                    )
+                );
             }
             if engine_core::abi::RetVal::into_ret(typed_call!(
                 crate::refr_3d::FAMILY,
@@ -711,7 +724,16 @@ pub fn equip_object(
         }
         BOOK => {
             if e.vcall(actor, 0x360, &[]).bool()
-                && e.call(BOOK_SKILL_NUMBER, &args![form]).i32() != -1
+                && engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::forms::FAMILY,
+                    0x0051_4fd0,
+                    crate::forms::methods::tesobjectbook_query_to_actor_value(
+                        e,
+                        crate::word_as(form)
+                    )
+                ))
+                .i32()
+                    != -1
                 && e.call(BOOK_READ, &args![form, actor]).bool()
             {
                 e.vcall(
@@ -808,7 +830,11 @@ pub fn equip_object(
                         crate::interface::interface_cpp::interface_get_pipboy(e)
                     );
                     if pipboy != 0 {
-                        e.call(PIPBOY_REFRESH, &args![pipboy]);
+                        typed_call!(
+                            crate::interface::FAMILY,
+                            0x007f_a990,
+                            crate::interface::methods::invoke_step(e, crate::word_as(pipboy))
+                        );
                     }
                 }
             }
@@ -1396,7 +1422,7 @@ pub fn add_worn_item(e: &mut Engine, this: Ptr, item: Ptr, count: i32, extra: Pt
     let player = e.mem.u32(PLAYER);
     let is_player = actor == player;
     let biped_data = if is_player {
-        e.call(PLAYER_GET_BIPED, &args![player, 0u32]).u32()
+        typed_call!(FAMILY, 0x0095_0b00, super::methods::player_character_get_biped(e, crate::word_as(player), 0u8); words player, 0u32)
     } else {
         e.vcall(actor, 0x1e8, &[]).u32()
     };
@@ -1599,20 +1625,26 @@ pub fn add_worn_item(e: &mut Engine, this: Ptr, item: Ptr, count: i32, extra: Pt
         }
     }
     form_type(e, form);
-    let enchanting = e.call(FORM_ENCHANTING, &args![form]).u32();
+    let enchanting = typed_call!(
+        crate::forms::FAMILY,
+        0x004b_e330,
+        crate::forms::methods::tes_enchantable_form_get_form_enchanting(e, crate::word_as(form))
+    );
     if enchanting != 0 {
         e.call(
             MAGIC_ITEM_PRELOAD,
             &args![enchanting.wrapping_add(0x18), 0u32],
         );
     }
-    if e.call(REFRACTION_CONDITION, &[]).bool()
-        && typed_call!(
-            FAMILY,
-            0x008c_51c0,
-            actor_magic::is_refractive(e, Ptr::new(actor))
-        )
-    {
+    if typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_9b00,
+        crate::scripts::methods::tesscriptfunctions_test_limit(e)
+    ) && typed_call!(
+        FAMILY,
+        0x008c_51c0,
+        actor_magic::is_refractive(e, Ptr::new(actor))
+    ) {
         let own = extra_list(e, actor);
         let property = typed_call!(
             extra_data::FAMILY,
@@ -1688,7 +1720,11 @@ pub fn remove_item(
             .u8()
         });
     }
-    let enchanting = e.call(FORM_ENCHANTING, &args![form]).u32();
+    let enchanting = typed_call!(
+        crate::forms::FAMILY,
+        0x004b_e330,
+        crate::forms::methods::tes_enchantable_form_get_form_enchanting(e, crate::word_as(form))
+    );
     if enchanting != 0 {
         e.call(
             MAGIC_ITEM_UNLOAD,

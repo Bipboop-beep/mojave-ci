@@ -22,17 +22,12 @@ use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// The object's geometry data (`005495f0`), called once a morph, whose vertex count the morph reads
-/// in place (`004a8ae0`, `AX`: the data's 16-bit word at +8, [`DATA_VERTEX_COUNT`]). The locked
-/// array's start into a cursor (`00a67410`: data; cursor).
-const OBJECT_GEOMETRY: u32 = 0x0054_95f0;
 const GEOMETRY_BEGIN: u32 = 0x00a6_7410;
 /// The morph extra data (`NiObjectNET::GetExtraData`, `00a5bdd0`, by address as `00653430` calls
 /// it) with the extra data's name (`00653460`, the word at `011d5b8c`), the data's test
 /// (`0049ec60`) and `MarkAsChanged` (`00a67090`).
 const GET_EXTRA_DATA: u32 = 0x00a5_bdd0;
 const EXTRA_DATA_NAME: u32 = 0x011d_5b8c;
-const HAS_DATA: u32 = 0x0049_ec60;
 const MARK_AS_CHANGED: u32 = 0x00a6_7090;
 /// The geometry's data pointer (+0xb8) and the data's 16-bit vertex count (+8): what the face's
 /// vertex count (`00456650`) reads, which the base copy asks before every vertex.
@@ -91,7 +86,12 @@ pub fn differential_apply(e: &mut Engine, this: Ptr, object: u32, _unused: u32, 
     if object == 0 || !weight_in_range(weight) {
         return;
     }
-    let geometry = e.call(OBJECT_GEOMETRY, &args![object]).u32();
+    let geometry = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_95f0,
+        crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(object))
+    )
+    .addr();
     let (mut at, stride) = locked_array(e, geometry);
     let count = e.mem.u32(this.addr().wrapping_add(8));
     let vertices = u32::from(e.mem.u16(geometry.wrapping_add(DATA_VERTEX_COUNT)));
@@ -118,7 +118,12 @@ pub fn statistical_apply(e: &mut Engine, this: Ptr, object: u32, base: u32, weig
         return;
     }
     let basis = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, base));
-    let geometry = e.call(OBJECT_GEOMETRY, &args![object]).u32();
+    let geometry = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_95f0,
+        crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(object))
+    )
+    .addr();
     let (start, stride) = locked_array(e, geometry);
     // The data's vertex count (+8, 16 bits), read in place: an index past it is a vertex the base
     // copy does not reset, so a head with one is never left out by the exact skip.
@@ -179,8 +184,21 @@ pub fn copy_base(e: &mut Engine, geometry: u32, cursor: u32) {
         at = at.wrapping_add(stride);
         offset = offset.wrapping_add(0xc);
     }
-    if e.call(HAS_DATA, &args![geometry]).u32() != 0 {
-        let data = e.call(OBJECT_GEOMETRY, &args![geometry]).u32();
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0049_ec60,
+        crate::cell_refs::methods::bgsautowater_get_step_3(e, crate::word_as(geometry))
+    ) != 0
+    {
+        let data = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_95f0,
+            crate::cell_refs::methods::tesobjectcell_address_of_offset_2(
+                e,
+                crate::word_as(geometry)
+            )
+        )
+        .addr();
         e.call(MARK_AS_CHANGED, &args![data, 1u32]);
     }
 }
@@ -261,7 +279,6 @@ const OBJECT_VERTEX_COUNT: u32 = 0x0045_6650;
 /// `"FOD"` (`0105f3c0`), the name object's constructor (`00438170`) and deleting destructor
 /// (`004b9900`).
 const FOD_TEXT: u32 = 0x0105_f3c0;
-const NAME_CONSTRUCT: u32 = 0x0043_8170;
 
 // Typed from 00660690
 /// `BSFaceGenMorph`'s constructor body (`thiscall`): its vtable. Answers `this`.
@@ -802,10 +819,37 @@ pub fn extra_data_construct(
             0x0053_4550,
             crate::cell_refs::tesland::fn_00534550(e, crate::word_as(cursor))
         );
-        if object != 0 && e.call(OBJECT_GEOMETRY, &args![object]).u32() != 0 {
-            let geometry = e.call(OBJECT_GEOMETRY, &args![object]).u32();
+        if object != 0
+            && typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_95f0,
+                crate::cell_refs::methods::tesobjectcell_address_of_offset_2(
+                    e,
+                    crate::word_as(object)
+                )
+            )
+            .addr()
+                != 0
+        {
+            let geometry = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_95f0,
+                crate::cell_refs::methods::tesobjectcell_address_of_offset_2(
+                    e,
+                    crate::word_as(object)
+                )
+            )
+            .addr();
             if e.call(GEOMETRY_LOCK, &args![geometry, 1u32]).bool() {
-                let geometry = e.call(OBJECT_GEOMETRY, &args![object]).u32();
+                let geometry = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_95f0,
+                    crate::cell_refs::methods::tesobjectcell_address_of_offset_2(
+                        e,
+                        crate::word_as(object)
+                    )
+                )
+                .addr();
                 e.call(GEOMETRY_BEGIN, &args![geometry, cursor]);
             }
         }
@@ -844,7 +888,12 @@ pub fn extra_data_construct(
                 &args![at, extra_points, extra_count.wrapping_mul(0xc)],
             );
         }
-        let geometry = e.call(OBJECT_GEOMETRY, &args![object]).u32();
+        let geometry = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_95f0,
+            crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(object))
+        )
+        .addr();
         e.call(GEOMETRY_UNLOCK, &args![geometry]);
     });
     this
@@ -881,7 +930,16 @@ pub fn extra_data_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u
 pub fn make_extra_data_name(e: &mut Engine) {
     let block = e.call(OPERATOR_NEW, &args![4u32]).u32();
     let name = if block != 0 {
-        e.call(NAME_CONSTRUCT, &args![block, FOD_TEXT]).u32()
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_8170,
+            crate::cell_refs::methods::fixed_string_construct(
+                e,
+                crate::word_as(block),
+                crate::word_as(FOD_TEXT)
+            )
+        )
+        .addr()
     } else {
         0
     };

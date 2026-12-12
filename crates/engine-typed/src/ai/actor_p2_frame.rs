@@ -72,13 +72,11 @@ const MANAGER: u32 = 0x011d_e45c;
 const SAVE_LOAD_GAME: u32 = 0x011d_df38;
 
 const SET_ANIMATION: u32 = 0x0057_2e50;
-const ITEM_GROUP_INDEX: u32 = 0x0044_6390;
 const KF_GROUP_TABLE: u32 = 0x0118_a838;
 const ANIMATION_SIZE: u32 = 0x13c;
 const INIT_ANIMATION: u32 = 0x0048_ffd0;
 const LOG_MESSAGE: u32 = 0x005b_5e40;
 const BAD_INIT_ANIMATION_FORMAT: u32 = 0x0108_4840;
-const HAS_KF_FILES: u32 = 0x0047_fd90;
 const FOLDER_OF: u32 = 0x0071_7e50;
 
 /// The ragdoll step's callees: the controller's ragdoll animation and the controller's test; and
@@ -299,7 +297,15 @@ pub fn reset_loaded_animations(e: &mut Engine, this: Ptr) {
             if e.vcall(held, PROCESS_SLOT_ITEM, &[]).u32() != 0 {
                 let item = e.vcall(held, PROCESS_SLOT_ITEM, &[]).u32();
                 let value = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
-                let index = e.call(ITEM_GROUP_INDEX, &args![value]).u32();
+                let index = engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0044_6390,
+                    crate::cell_refs::methods::modelloader_get_current_weapon(
+                        e,
+                        crate::word_as(value)
+                    )
+                ))
+                .u32();
                 kf_group = e
                     .mem
                     .u32(KF_GROUP_TABLE.wrapping_add(index.wrapping_mul(4)));
@@ -358,7 +364,12 @@ pub fn reset_loaded_animations(e: &mut Engine, this: Ptr) {
         );
     }
     let files = base.wrapping_add(0xc4);
-    if e.mem.u32(actor.wrapping_add(LIFE_STATE)) != 2 && e.call(HAS_KF_FILES, &args![files]).bool()
+    if e.mem.u32(actor.wrapping_add(LIFE_STATE)) != 2
+        && typed_call!(
+            crate::forms::FAMILY,
+            0x0047_fd90,
+            crate::forms::methods::tes_animation_has_kf_files(e, crate::word_as(files))
+        )
     {
         let model = typed_call!(
             crate::refr_3d::FAMILY,

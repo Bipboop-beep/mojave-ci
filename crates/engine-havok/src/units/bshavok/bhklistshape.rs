@@ -241,7 +241,7 @@ pub fn fn_00c8ae60(e: &mut Engine) -> u32 {
     if object == 0 {
         return 0;
     }
-    construct(e, object);
+    e.call(0x00e3_6b20, &engine_core::args![object]);
     object
 }
 
@@ -259,7 +259,7 @@ pub fn bhk_list_shape_create_clone(e: &mut Engine, this: Ptr, process_info: u32)
     let clone = if block == 0 {
         0
     } else {
-        construct(e, block);
+        e.call(0x00e3_6b20, &engine_core::args![block]);
         block
     };
     e.vcall(this.addr(), 0xc4, &args![clone, process_info]);

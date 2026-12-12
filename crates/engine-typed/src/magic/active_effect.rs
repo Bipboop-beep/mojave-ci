@@ -129,8 +129,6 @@ const LOAD_BYTES: u32 = 0x0085_79e0;
 const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 /// `TESSaveLoadGame::LoadNumericID` (`00857aa0`, address, size).
 const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
-/// `00857bd0` (thiscall on the save-load game, one word).
-const SKIP_BYTES: u32 = 0x0085_7bd0;
 /// `TESSaveLoadGame::UseSaveGameBlocks` (`00862110`, returns `AL`).
 const USE_SAVE_GAME_BLOCKS: u32 = 0x0086_2110;
 /// `00408d60` (thiscall on a setting): the address of its value (+4).
@@ -1795,7 +1793,15 @@ pub fn active_effect_load_active_effect(e: &mut Engine, argument: u32) -> u32 {
         }
         let size = u32::from(e.mem.u16(local(0xc)));
         let game = save_load_game(e);
-        e.call(SKIP_BYTES, &args![game, size]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_7bd0,
+            crate::forms::methods::tessaveloadgame_set_m_p_buffer(
+                e,
+                crate::word_as(game),
+                crate::word_as(size)
+            )
+        );
         let index = u32::from(e.mem.u8(local(0xd)));
         let id = e.mem.u32(local(8));
         e.call(WARNING, &args![0x0107_93e0u32, id, index]);

@@ -639,7 +639,7 @@ pub fn update(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
             } else if e.call(TIMER_EXPIRED, &args![unreachable_timer]).bool() {
                 let controller = controller_of(e, this);
                 let combat_state = e.call(GET_COMBAT_STATE, &args![controller]).u32();
-                fn_009cc490(e, combat_state, 2);
+                e.call(0x009c_c490, &engine_core::args![combat_state, 2u32]);
                 e.with_stack(0x10, |e, location| {
                     let location = e.call(GET_WORLD_LOCATION, &args![target, location]).u32();
                     let controller = controller_of(e, this);
@@ -2376,7 +2376,7 @@ pub fn fn_009cf090(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>, facing
     }
     let roll = (e.call(RANDOM_U32, &args![]).u32() % 100) as i32;
     let style = style_of(e, this);
-    let chance = i32::from(fn_009cf400(e, style));
+    let chance = i32::from(i8::from_ne_bytes([e.call(0x009c_f400, &args![style]).u8()]));
     if roll >= chance {
         return;
     }
@@ -3109,7 +3109,7 @@ pub fn fn_009cff90(
         } else {
             false
         };
-        fn_009d0530(e, this, step.bit, clear);
+        e.call(0x009d_0530, &engine_core::args![this, step.bit, clear]);
         1
     })
 }

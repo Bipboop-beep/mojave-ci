@@ -45,7 +45,6 @@ pub static DOOR_LOCK: Family = Family {
 /// A reference's door teleport data (`00568e50`) and `DoorTeleportData::GetTeleportCell`
 /// (`0043a2b0`).
 const TELEPORT_DATA: u32 = 0x0056_8e50;
-const GET_TELEPORT_CELL: u32 = 0x0043_a2b0;
 /// `TESObjectREFR::GetLock` (`00569160`).
 const GET_LOCK: u32 = 0x0056_9160;
 /// The player pointer.
@@ -91,7 +90,14 @@ fn read_door(
     e.set(this, DoorLock::pDoorCell, cell);
     let teleport = e.call(TELEPORT_DATA, &args![door]).u32();
     let teleport_cell = if teleport != 0 {
-        e.call(GET_TELEPORT_CELL, &args![teleport]).u32()
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_a2b0,
+            crate::cell_refs::methods::door_teleport_data_get_teleport_cell(
+                e,
+                crate::word_as(teleport)
+            )
+        )
     } else {
         0
     };

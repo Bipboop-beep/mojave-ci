@@ -301,7 +301,7 @@ pub fn tes_idle_form_init_item(e: &mut Engine, this: Ptr<TesIdleForm>) {
     }
     let conditions = e.call(CONDITIONS, &args![this]).u32();
     e.call(CONDITION_INIT_ITEM, &args![conditions, this]);
-    let section = tes_idle_form_get_idle_anim_group_section(e, this) as i32;
+    let section = e.call(0x005f_f160, &engine_core::args![this]).u32() as i32;
     if section >= 8 && !(0x14..=0x15).contains(&section) {
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
         let name = e.vcall(this.addr(), SLOT_NAME, &[]).u32();

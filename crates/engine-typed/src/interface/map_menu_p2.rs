@@ -307,7 +307,6 @@ const CALENDAR_GET_DATE_STRING: u32 = 0x0086_7970;
 const PRINT_WARNING: u32 = 0x005b_5e40;
 const TUTORIAL_SHOW_MESSAGE: u32 = 0x0071_8630;
 const INITIALIZE_TABLINE: u32 = 0x0070_7be0;
-const LIST_BOX_INITIALIZE: u32 = 0x0075_a0d0;
 const LIST_BOX_GET_TILE_FOR: u32 = 0x007a_22d0;
 const SET_TILE_TEXTURE: u32 = 0x00bb_7a10;
 const SOUND_LIST_CONSTRUCT: u32 = 0x0076_b930;
@@ -705,9 +704,15 @@ pub fn map_menu_create(e: &mut Engine) -> u32 {
     ] {
         let menu = singleton(e);
         let list_tile = map_tile(e, menu, index);
-        e.call(
-            LIST_BOX_INITIALIZE,
-            &args![menu.wrapping_add(list), list_tile, LIST_TEMPLATE],
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0075_a0d0,
+            crate::interface::methods::list_box_unsigned_int_initialize(
+                e,
+                crate::word_as(menu.wrapping_add(list)),
+                crate::word_as(list_tile),
+                crate::word_as(LIST_TEMPLATE)
+            )
         );
         if first_flag {
             let list = singleton(e).wrapping_add(list);

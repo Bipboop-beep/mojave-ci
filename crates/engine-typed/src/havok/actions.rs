@@ -34,8 +34,6 @@ pub(super) fn count_up(e: &mut Engine, counter: u32) {
 
 // ---- bhkAction ----
 
-/// `bhkSerializable::Kill` (Xbox PDB) and `bhkSerializable::~bhkSerializable` (Xbox PDB).
-const KILL: u32 = 0x00c8_76a0;
 const SERIALIZABLE_DESTRUCTOR: u32 = 0x00c8_77b0;
 /// `bhkRefObject::Link` (Xbox PDB, `(this, link)`).
 const REF_OBJECT_LINK: u32 = 0x00c8_7c90;
@@ -52,7 +50,11 @@ const WORLD_BHK_WORLD: u32 = 0x350;
 // Typed from 00c87970
 pub fn bhk_action_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_ACTION);
-    e.call(KILL, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_76a0,
+        crate::havok::methods::bhk_serializable_kill(e, crate::word_as(this))
+    );
     let count: u32 = e.global(COUNT_ACTION);
     e.set_global(COUNT_ACTION, count.wrapping_sub(1));
     e.call(SERIALIZABLE_DESTRUCTOR, &args![this]);
@@ -163,10 +165,6 @@ pub fn bhk_action_get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
 
 // ---- bhkBinaryAction ----
 
-/// `bhkSerializable` functions: `LoadBinary`, `LinkObject`, `CopyMembers` (`this, clone,
-/// process`) and `SaveBinary`... (Xbox PDB names, `00c87850` unnamed in the engine map).
-const SERIALIZABLE_LOAD_BINARY: u32 = 0x00c8_7650;
-const SERIALIZABLE_LINK_OBJECT: u32 = 0x00c8_7670;
 const SERIALIZABLE_COPY_MEMBERS: u32 = 0x00c8_7600;
 const SERIALIZABLE_SAVE_BINARY: u32 = 0x00c8_7850;
 /// `NiStream` (the nistream unit): `00a645b0` reads a link id (`this` = the stream, no stack
@@ -177,10 +175,6 @@ const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 /// Lookup in the cloning process's map (`00a53c30`, `this` = the map, `(key, out)`, answers a
 /// byte).
 const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
-/// `hkpBinaryAction::setEntityA` (`00cf4ce0`, unconfirmed name) and `setEntityB` (Xbox PDB):
-/// `(action, body)`.
-const HK_SET_ENTITY_A: u32 = 0x00cf_4ce0;
-const HK_SET_ENTITY_B: u32 = 0x00cf_4d30;
 /// `NiObject::RegisterStreamables` thunk (`00a81fe0`, a jump to `00a5d2f0`; `(this, stream)`).
 const BASE_REGISTER_STREAMABLES: u32 = 0x00a8_1fe0;
 /// The word the `bhkBinaryAction` class passes to `NiGetViewerString`.
@@ -225,7 +219,11 @@ fn entity_owner(e: &Engine, entity: u32) -> u32 {
 // Typed from 00c8a720
 pub fn bhk_binary_action_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_BINARY_ACTION);
-    e.call(KILL, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_76a0,
+        crate::havok::methods::bhk_serializable_kill(e, crate::word_as(this))
+    );
     let count: u32 = e.global(COUNT_BINARY_ACTION);
     e.set_global(COUNT_BINARY_ACTION, count.wrapping_sub(1));
     typed_call!(FAMILY, 0x00c8_7970, bhk_action_destructor(e, this));
@@ -235,7 +233,15 @@ pub fn bhk_binary_action_destructor(e: &mut Engine, this: Ptr) {
 pub fn bhk_binary_action_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     e.call(STREAM_LOAD_LINK_ID, &args![stream]);
     e.call(STREAM_LOAD_LINK_ID, &args![stream]);
-    e.call(SERIALIZABLE_LOAD_BINARY, &args![this, stream]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7650,
+        crate::havok::methods::bhk_serializable_load_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     let cinfo = cinfo_of(e, this);
     e.mem.set_u32(cinfo + 4, 0);
     e.mem.set_u32(cinfo + 8, 0);
@@ -290,7 +296,15 @@ pub fn bhk_binary_action_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
         };
         e.mem.set_u32(cinfo + 8, other);
     }
-    e.call(SERIALIZABLE_LINK_OBJECT, &args![this, stream]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7670,
+        crate::havok::methods::bhk_serializable_link_object(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
 }
 
 // Typed from 00c8a980
@@ -324,7 +338,15 @@ pub fn bhk_binary_action_set_rigid_body_a(e: &mut Engine, this: Ptr, body: Ptr) 
     let action = havok_action(e, this.addr());
     if action != 0 {
         let hk_body = e.mem.u32(body.addr() + 8);
-        e.call(HK_SET_ENTITY_A, &args![action, hk_body]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_4ce0,
+            crate::havok::methods::hkp_binary_action_set_entity_a(
+                e,
+                crate::word_as(action),
+                crate::word_as(hk_body)
+            )
+        );
     }
 }
 
@@ -333,7 +355,15 @@ pub fn bhk_binary_action_set_rigid_body_b(e: &mut Engine, this: Ptr, body: Ptr) 
     let action = havok_action(e, this.addr());
     if action != 0 {
         let hk_body = e.mem.u32(body.addr() + 8);
-        e.call(HK_SET_ENTITY_B, &args![action, hk_body]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_4d30,
+            crate::havok::methods::hkp_binary_action_set_entity_b(
+                e,
+                crate::word_as(action),
+                crate::word_as(hk_body)
+            )
+        );
     }
 }
 
@@ -404,7 +434,15 @@ pub fn bhk_binary_action_remove(e: &mut Engine, this: Ptr) -> u8 {
         if entity == fixed_entity {
             let action = havok_action(e, this.addr());
             if action != 0 {
-                e.call(HK_SET_ENTITY_B, &args![action, 0u32]);
+                typed_call!(
+                    crate::havok::FAMILY,
+                    0x00cf_4d30,
+                    crate::havok::methods::hkp_binary_action_set_entity_b(
+                        e,
+                        crate::word_as(action),
+                        0u32
+                    )
+                );
             }
         }
     }
@@ -518,7 +556,11 @@ pub fn bhk_angular_dashpot_action_q_cinfo_size(_e: &mut Engine) -> u32 {
 // Typed from 00cc4180
 pub fn bhk_angular_dashpot_action_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_DASHPOT_CLASS);
-    e.call(KILL, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_76a0,
+        crate::havok::methods::bhk_serializable_kill(e, crate::word_as(this))
+    );
     let count: u32 = e.global(COUNT_DASHPOT_CLASS);
     e.set_global(COUNT_DASHPOT_CLASS, count.wrapping_sub(1));
     typed_call!(FAMILY, 0x00c8_a720, bhk_binary_action_destructor(e, this));

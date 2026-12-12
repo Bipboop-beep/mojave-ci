@@ -257,7 +257,7 @@ pub fn fn_00caad60(e: &mut Engine, this: Ptr, vector: Ptr) {
 /// `bhkCapsuleShape::bhkCapsuleShape()` (Xbox PDB): constructs the shape in place through its
 /// base classes. Answers `this`.
 pub fn bhk_capsule_shape_constructor(e: &mut Engine, this: Ptr<BhkCapsuleShape>) -> Ptr {
-    construct(e, this.addr());
+    e.call(0x00e3_6b20, &engine_core::args![this.addr()]);
     this.cast()
 }
 
@@ -286,7 +286,7 @@ pub fn bhk_capsule_shape_create_object(e: &mut Engine) -> Ptr {
     if block == 0 {
         return Ptr::new(0);
     }
-    construct(e, block);
+    e.call(0x00e3_6b20, &engine_core::args![block]);
     Ptr::new(block)
 }
 
@@ -573,7 +573,7 @@ pub fn bhk_capsule_shape_constructor_with_points(
     point_b: Ptr,
     radius: f32,
 ) -> Ptr {
-    construct(e, this.addr());
+    e.call(0x00e3_6b20, &engine_core::args![this.addr()]);
     let scale = load_quiet(e, HAVOK_SCALE);
     let scaled = |value: f32| (f64::from(x87_quiet(value)) * f64::from(scale)) as f32;
     let vertex_a: Vec4 = [

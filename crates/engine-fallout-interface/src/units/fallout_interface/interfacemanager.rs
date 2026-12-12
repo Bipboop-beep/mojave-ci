@@ -1544,7 +1544,9 @@ pub fn interface_manager_construct(
         });
         e.set(this, InterfaceManager::pViewCaster, view_caster.addr());
         let timers = construct_new(e, OPERATOR_NEW, 0x14, |e, block| {
-            timer_construct(e, block.cast()).cast()
+            e.call(0x0070_a8a0, &engine_core::args![block.cast::<()>()])
+                .ptr::<()>()
+                .cast()
         });
         e.set(this, InterfaceManager::pTimers, timers.addr());
         // The head timer's `pPrev` points at itself.
@@ -1715,7 +1717,10 @@ pub fn fn_0070aca0(e: &mut Engine) {
 pub fn fn_0070acb0(e: &mut Engine) {
     let object = e.global::<u32>(GLOBAL_OBJECT_8CE8);
     if object != 0 {
-        fn_0070ad00(e, Ptr::new(object), 1);
+        e.call(
+            0x0070_ad00,
+            &engine_core::args![Ptr::<()>::new(object), 1u32],
+        );
     }
     e.set_global(GLOBAL_OBJECT_8CE8, 0u32);
 }
@@ -2306,7 +2311,7 @@ fn idle_pointer_blocked(e: &mut Engine, _this: Ptr<InterfaceManager>) -> bool {
     {
         return true;
     }
-    if is_top_menu(e, 0x3ea) && inventory_menu_is_keyring_open(e) {
+    if is_top_menu(e, 0x3ea) && e.call(0x0070_ed30, &[]).bool() {
         return true;
     }
     if e.call(OBJECT_FLAG_0070ED80, &args![]).bool() && e.global::<u8>(HAS_360_CONTROLLER) != 0 {
@@ -5845,7 +5850,7 @@ pub fn fn_00713c70(e: &mut Engine, this: Ptr<InterfaceManager>) {
         e.call(TILE_UPDATE_ALL, &args![0u32]);
     }
     e.call(TILE_UPDATE_FADE_CONTROLS, &args![]);
-    fn_00713d60(e);
+    e.call(0x0071_3d60, &[]);
     if !e.call(COLLECTION_IS_EMPTY, &args![UPDATE_ARRAY]).bool() {
         let lock = e.call(0x0071_3d70, &[]).u32();
         e.call(LOCK_ENTER, &args![lock, 0u32]);
@@ -6064,13 +6069,19 @@ fn clear_menu_strips(e: &mut Engine) {
                 e.mem.set_f32(strip.addr() + 4 * i as u32, *v);
             }
             let renderer = e.call(RENDERER_GET, &args![]).u32();
-            fn_007148c0(e, Ptr::new(renderer), strip.addr(), 1);
+            e.call(
+                0x0071_48c0,
+                &engine_core::args![Ptr::<()>::new(renderer), strip.addr(), 1u32],
+            );
             let left: f32 = e.global(CLEAR_RECT_TWO_LEFT);
             for (i, v) in [left, 1.0f32, 1.0, 0.0].iter().enumerate() {
                 e.mem.set_f32(strip.addr() + 4 * i as u32, *v);
             }
             let renderer = e.call(RENDERER_GET, &args![]).u32();
-            fn_007148c0(e, Ptr::new(renderer), strip.addr(), 1);
+            e.call(
+                0x0071_48c0,
+                &engine_core::args![Ptr::<()>::new(renderer), strip.addr(), 1u32],
+            );
             let renderer = e.call(RENDERER_GET, &args![]).u32();
             e.vcall(renderer, 0xac, &args![saved]);
         });
@@ -6208,7 +6219,7 @@ fn render_menus_in(e: &mut Engine, this: Ptr<InterfaceManager>) {
                 let node = e.call(GET_SECOND_SCENE_NODE, &args![renderer]).u32();
                 e.call(NI_POINTER_CONSTRUCT, &args![holder, node]);
                 if e.call(WORKER_GET, &args![]).u32() != 0 {
-                    if fn_00714a00(e) {
+                    if e.call(0x0071_4a00, &[]).bool() {
                         e.call(WORKER_FLUSH, &args![]);
                     }
                     fn_00714960(e, 0xffff_ffff);
@@ -6276,10 +6287,13 @@ pub fn fn_00714930(e: &mut Engine, this: Ptr) -> u32 {
 pub fn fn_00714960(e: &mut Engine, timeout: u32) -> u32 {
     let manager = e.global::<u32>(WORKER_OBJECT);
     if manager != 0 {
-        let wrapper = Ptr::new(manager + 0x190);
-        if fn_007149b0(e, wrapper, timeout) == 1 {
-            fn_007149f0(e);
-            fn_007149b0(e, wrapper, 0xffff_ffff);
+        let wrapper: Ptr = Ptr::new(manager + 0x190);
+        if e.call(0x0071_49b0, &engine_core::args![wrapper, timeout])
+            .u32()
+            == 1
+        {
+            e.call(0x0071_49f0, &[]);
+            e.call(0x0071_49b0, &engine_core::args![wrapper, 0xffff_ffffu32]);
         }
     }
     0
@@ -6947,7 +6961,7 @@ pub fn fn_007154b0(e: &mut Engine, this: Ptr<InterfaceManager>, event: i32, key:
     let character = e
         .call(CONTROLS_QUERY_00A238A0, &args![controls, key, shift])
         .u32();
-    if character == 0x1b && !fn_00715770(e) {
+    if character == 0x1b && !e.call(0x0071_5770, &[]).bool() {
         0
     } else if character == 8 {
         e.call(0x0071_66f0, &engine_core::args![this, 0x8000_0000u32]);
@@ -7476,7 +7490,9 @@ pub fn interface_manager_new_timer(e: &mut Engine, index: u32, end: f32) {
     with_scope_guard(e, 0x145a, |e| {
         interface_manager_clear_timer(e, index);
         let timer = construct_new(e, OPERATOR_NEW, 0x14, |e, block| {
-            timer_construct(e, block.cast()).cast()
+            e.call(0x0070_a8a0, &engine_core::args![block.cast::<()>()])
+                .ptr::<()>()
+                .cast()
         });
         // The compiled code stores through the result without a null check.
         e.set(timer.cast::<Timer>(), Timer::pIndex, index);

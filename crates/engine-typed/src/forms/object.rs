@@ -108,7 +108,6 @@ const LOADER_ADD: u32 = 0x0044_7010;
 /// A model holder's constructor, destructor and set.
 const HOLDER_CONSTRUCT: u32 = 0x0063_3c90;
 const HOLDER_DESTRUCT: u32 = 0x0040_c110;
-const HOLDER_SET: u32 = 0x0044_aed0;
 /// The clone's process object: its constructor (with the scale) and destructor, 0x1c bytes.
 const PROCESS_CONSTRUCT: u32 = 0x004a_d050;
 const PROCESS_DESTRUCT: u32 = 0x004a_d270;
@@ -634,7 +633,15 @@ fn clone_scaled(
         } else {
             0
         };
-        e.call(HOLDER_SET, &args![model, created]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_aed0,
+            crate::cell_refs::methods::ni_pointer_model_assign(
+                e,
+                crate::word_as(model),
+                crate::word_as(created)
+            )
+        );
         let current = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, model));
         typed_call!(
             cell_refs::FAMILY,
@@ -648,7 +655,15 @@ fn clone_scaled(
             e.mem.set_u32(COUNTER_A, counter.wrapping_add(1));
         } else {
             let current = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, model));
-            e.call(HOLDER_SET, &args![model, 0u32]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_aed0,
+                crate::cell_refs::methods::ni_pointer_model_assign(
+                    e,
+                    crate::word_as(model),
+                    engine_core::Ptr::new(0)
+                )
+            );
             if current != 0 {
                 typed_call!(
                     crate::cell_refs::FAMILY,
@@ -707,7 +722,16 @@ pub fn bound_object_clone_3d(e: &mut Engine, this: u32, reference: u32, flag: u8
     };
     let mut flag = flag;
     let source = e.vcall(this, SLOT_MODEL_NODE, &args![reference]).u32();
-    if reference != 0 && e.call(0x0044_4ed0, &args![reference]).bool() {
+    if reference != 0
+        && (typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_4ed0,
+            crate::cell_refs::methods::modelloader_query_reference_process_slot(
+                e,
+                crate::word_as(reference)
+            )
+        ) != 0)
+    {
         let owner = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
         if form_type(e, owner) != 0x1e {
             return source;

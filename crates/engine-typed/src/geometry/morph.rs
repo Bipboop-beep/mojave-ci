@@ -38,7 +38,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 const ALLOCATE: u32 = 0x00aa_3e40;
 const MEMSET: u32 = 0x00ec_61c0;
 const MARK_AS_CHANGED: u32 = 0x00a6_7090;
-const UPDATE_TASKS_ALLOWED: u32 = 0x0071_4a00;
 const NEW_UPDATE_TASK: u32 = 0x00a5_6f90;
 const UPDATE_TASK_SET: u32 = 0x00a5_6c60;
 const UPDATE_TASK_QUEUE: u32 = 0x00a3_a730;
@@ -320,7 +319,7 @@ pub fn update(e: &mut Engine, this: Ptr, update: Ptr) {
     if e.mem.u8(UPDATE_TASKS_ENABLED) == 0 {
         return;
     }
-    if e.call(UPDATE_TASKS_ALLOWED, &args![]).u8() == 0 {
+    if typed_call!(crate::interface::FAMILY, 0x0071_4a00, crate::interface::methods::interfacemanager_read_global_worker_object(e); registers ).u8() == 0 {
         return;
     }
     let target = e.get(controller, MorpherController::m_pkTarget);

@@ -64,7 +64,6 @@ const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 /// `ResetTimeExtrema`, `LoadBinary` and `GetViewerStrings`; the blend interpolator's member copy.
 const TIME_CONTROLLER_DESTRUCT: u32 = 0x00a6_d290;
 const TIME_CONTROLLER_PROCESS_CLONE: u32 = 0x00a6_d0c0;
-const INTERP_CONTROLLER_CONSTRUCT: u32 = 0x00a2_f8c0;
 const INTERP_CONTROLLER_RESET_TIME_EXTREMA: u32 = 0x00a2_f8f0;
 const INTERP_CONTROLLER_LOAD_BINARY: u32 = 0x00a2_f910;
 const INTERP_CONTROLLER_GET_VIEWER_STRINGS: u32 = 0x00a2_f980;
@@ -740,7 +739,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
         );
         return Ptr::NULL;
     }
-    e.call(INTERP_CONTROLLER_CONSTRUCT, &args![object]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a2_f8c0,
+        crate::dispatch::methods::ni_interp_controller_construct(e, crate::word_as(object))
+    );
     e.mem.set_u32(object, VTABLE);
     e.mem.set_u32(object.wrapping_add(INTERPOLATORS), 0);
     e.mem.set_u32(object.wrapping_add(TARGETS), 0);

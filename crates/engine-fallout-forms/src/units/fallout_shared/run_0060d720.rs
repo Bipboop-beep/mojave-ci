@@ -649,7 +649,7 @@ pub fn fn_0060d720(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(base + SCRIPT_LOCALS, locals);
     }
     e.call(QUEST_RESET_LIST, &args![this]);
-    let flag = u32::from(fn_0060d8d0(e, this));
+    let flag = u32::from(e.call(0x0060_d8d0, &engine_core::args![this]).bool());
     e.call(0x0060_c9c0, &args![this, flag]);
     e.call(0x0060_ca30, &args![this, 0u32]);
     e.call(0x0060_caf0, &args![this, 0u32]);
@@ -1031,7 +1031,10 @@ pub fn fn_0060e0d0(e: &mut Engine, this: Ptr, flags: u32, second: u32) {
                     e.call(DELETE_LOCALS, &args![temporary, 1u32]);
                 }
                 let game = save_load_game(e);
-                fn_0060e680(e, Ptr::new(game), 0x4000_0000);
+                e.call(
+                    0x0060_e680,
+                    &engine_core::args![Ptr::<()>::new(game), 0x4000_0000u32],
+                );
             } else {
                 e.call(0x005a_9950, &args![locals]);
             }

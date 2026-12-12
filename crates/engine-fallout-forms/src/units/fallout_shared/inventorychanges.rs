@@ -2394,7 +2394,7 @@ pub fn inventory_changes_inventory_changes(
         e.set(this, InventoryChanges::fcontainerweight, none);
         let weight = e.get(this, InventoryChanges::fcontainerweight);
         e.set(this, InventoryChanges::fpreviousContainerWeight, weight);
-        fn_004bf0e0(e, this);
+        e.call(0x004b_f0e0, &engine_core::args![this]);
         e.set(this, InventoryChanges::bcountdirty, false);
     });
     this
@@ -3022,7 +3022,7 @@ pub fn fn_004bffe0(
         // The seam at this call (`0x004C0032`, ADR-0016): the script extender's OnActorEquip
         // (the actor, the item).
         e.site(0x004c_0032, &[actor, form]);
-        fn_004bf0e0(e, this);
+        e.call(0x004b_f0e0, &engine_core::args![this]);
         let owner = e.get(this, InventoryChanges::pRef).addr();
         if owner != 0 {
             e.vcall(owner, 0x48, &args![0x20u32]);
@@ -3400,7 +3400,7 @@ pub fn fn_004c0cf0(
     matched: u32,
 ) -> bool {
     e.mem.set_u32(LAST_MERGED_EXTRA_LIST, 0);
-    fn_004bf0e0(e, this);
+    e.call(0x004b_f0e0, &engine_core::args![this]);
     let mut entry = entry;
     if entry == 0 {
         entry = inventory_changes_get_object_in_list(e, this, form, 1, 0);
@@ -8614,7 +8614,7 @@ fn clone_form_without_script(e: &mut Engine, form: u32) -> u32 {
     let kind = form_type_of(e, form);
     let cloned = e.call(CREATE_FORM_OF_TYPE, &args![kind]).u32();
     e.vcall(cloned, 0x108, &args![form]);
-    tes_scriptable_form_set_form_script(e, cloned, 0);
+    e.call(0x004c_e300, &engine_core::args![cloned, 0u32]);
     let manager = e.global::<u32>(GAME_DATA_MANAGER_GLOBAL);
     e.call(ADD_FORM_TO_DATA_HANDLER, &args![manager, cloned]);
     let save_game = e.global::<u32>(SAVE_LOAD_GAME_GLOBAL);

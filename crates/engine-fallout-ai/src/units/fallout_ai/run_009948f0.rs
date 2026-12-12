@@ -205,24 +205,24 @@ pub fn fn_00994a90(e: &mut Engine, this: Ptr) -> u32 {
     while index < 0x14 {
         let key = e.mem.u32(p + 0xe0);
         let value = e.call(WORLD_STATE_VALUE, &args![this, index]).u32();
-        let key = fn_00994bb0(e, value, key);
+        let key = e.call(0x0099_4bb0, &engine_core::args![value, key]).u32();
         e.mem.set_u32(p + 0xe0, key);
         index = index.wrapping_add(1);
     }
     let key = e.mem.u32(p + 0xe0);
     let count = e.mem.u32(p + 0xdc);
-    let key = fn_00994bb0(e, count, key);
+    let key = e.call(0x0099_4bb0, &engine_core::args![count, key]).u32();
     e.mem.set_u32(p + 0xe0, key);
     let mut index = 0u32;
     while index < e.mem.u32(p + 0xdc) {
         let state = e.mem.u32(p.wrapping_add(index.wrapping_mul(8)) + 0x5c);
         let key = e.mem.u32(p + 0xe0);
         let word = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, state));
-        let key = fn_00994bb0(e, word, key);
+        let key = e.call(0x0099_4bb0, &engine_core::args![word, key]).u32();
         e.mem.set_u32(p + 0xe0, key);
         let key = e.mem.u32(p + 0xe0);
         let value = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, state));
-        let key = fn_00994bb0(e, value, key);
+        let key = e.call(0x0099_4bb0, &engine_core::args![value, key]).u32();
         e.mem.set_u32(p + 0xe0, key);
         index = index.wrapping_add(1);
     }

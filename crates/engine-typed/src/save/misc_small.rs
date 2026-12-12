@@ -65,18 +65,40 @@ pub fn fn_00841120(
     form_type: i32,
     flag: u8,
 ) -> Ptr {
-    /// `00562210` (`thiscall` on a flag word, one word: clears those bits).
-    const CLEAR_BITS: u32 = 0x0056_2210;
     e.with_stack(8, |e, slots| {
         let flags_slot = slots.addr();
         let mask_slot = flags_slot + 4;
         e.mem.set_u32(flags_slot, flags);
         e.mem.set_u32(mask_slot, mask);
         let bits = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, mask_slot));
-        e.call(CLEAR_BITS, &args![flags_slot, bits]);
-        e.call(CLEAR_BITS, &args![flags_slot, 0xffff_0000u32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_2210,
+            crate::cell_refs::methods::bgs_change_flags_clear(
+                e,
+                crate::word_as(flags_slot),
+                crate::word_as(bits)
+            )
+        );
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_2210,
+            crate::cell_refs::methods::bgs_change_flags_clear(
+                e,
+                crate::word_as(flags_slot),
+                0xffff_0000u32
+            )
+        );
         if flag != 0 && (0x3b..=0x3c).contains(&form_type) {
-            e.call(CLEAR_BITS, &args![flags_slot, 0x400u32]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_2210,
+                crate::cell_refs::methods::bgs_change_flags_clear(
+                    e,
+                    crate::word_as(flags_slot),
+                    0x400u32
+                )
+            );
         }
         let value = e.mem.u32(flags_slot);
         e.mem.set_u32(result.addr(), value);

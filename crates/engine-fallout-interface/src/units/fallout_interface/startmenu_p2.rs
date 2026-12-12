@@ -1851,14 +1851,14 @@ pub fn start_menu_set_save_game_screenshot(
     e.call(TILE_SET_INTEGER_VALUE, &args![tile, TRAIT_0FB0, width]);
     let height = e.vcall(screenshot, 0x94, &[]).u32();
     e.call(TILE_SET_INTEGER_VALUE, &args![tile, TRAIT_0FB1, height]);
-    let image_slot = fn_007d5280(e, tile);
+    let image_slot = e.call(0x007d_5280, &engine_core::args![tile]).u32();
     if e.call(IMAGE_ALPHA_MAP, &args![image_slot]).u32() == 0 {
         let alpha_map = typed_call!(
             leaf::FAMILY,
             0x0055_9450,
             leaf::word_at_0(e, this.byte_add(0x1b8))
         );
-        let image_slot = fn_007d5280(e, tile);
+        let image_slot = e.call(0x007d_5280, &engine_core::args![tile]).u32();
         e.call(IMAGE_SET_ALPHA_MAP, &args![image_slot, alpha_map]);
     }
     true
@@ -2355,7 +2355,10 @@ pub fn start_menu_save_load_idle(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
     }
     if e.call(INTERFACE_ACTIVE, &[]).bool() {
         let timer = e.call(IDLE_TIMER_GET, &[]).u32();
-        if fn_007d5eb0(e, Ptr::new(timer)) >= 0x1f4 {
+        if e.call(0x007d_5eb0, &engine_core::args![Ptr::<()>::new(timer)])
+            .u32()
+            >= 0x1f4
+        {
             if start_menu_set_save_game_screenshot(e, this, 0) {
                 let fade_value = e.global::<f32>(FADE_TARGET_VALUE);
                 start_menu_fade(e, this, TILE_SCREENSHOT, true, TRAIT_0FA9, fade_value);
@@ -2477,8 +2480,8 @@ pub fn fn_007d6030(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
 /// `007d6140`, 2 `007d6100`; any other device gives 0.
 pub fn fn_007d60b0(e: &mut Engine, this: Ptr, device: i32) -> u32 {
     match device {
-        0 => fn_007d6120(e, this),
-        1 => fn_007d6140(e, this),
+        0 => e.call(0x007d_6120, &engine_core::args![this]).u32(),
+        1 => e.call(0x007d_6140, &engine_core::args![this]).u32(),
         2 => e.call(0x007d_6100, &engine_core::args![this]).u32(),
         _ => 0,
     }
@@ -2508,7 +2511,7 @@ pub fn fn_007d6140(e: &mut Engine, this: Ptr) -> u32 {
 pub fn fn_007d6160(e: &mut Engine, this: Ptr<StartMenu>) {
     let mut remaining = 4u8;
     while remaining != 0 {
-        fn_007d61b0(e, this.byte_add(0x1c8));
+        e.call(0x007d_61b0, &engine_core::args![this.byte_add(0x1c8)]);
         if fn_007d6030(e, this) {
             break;
         }
@@ -2938,14 +2941,14 @@ pub fn fn_007d69f0(e: &mut Engine) {
     e.call(DLC_UTILITY_FN_AF2B10, &args![dlc, 0u32, 0u32]);
     let handler = e.global::<u32>(DATA_HANDLER_OBJECT);
     if e.call(DATA_HANDLER_IS_LOADED, &args![handler]).u32() != 0 {
-        let form = Ptr::new(e.global::<u32>(FLAGGED_FORM_OBJECT));
-        let saved = fn_007d6bd0(e, form, false);
+        let form: Ptr = Ptr::new(e.global::<u32>(FLAGGED_FORM_OBJECT));
+        let saved = e.call(0x007d_6bd0, &engine_core::args![form, false]).bool();
         let handler = e.global::<u32>(DATA_HANDLER_OBJECT);
         e.call(DATA_HANDLER_FN_463070, &args![handler, 1u32]);
         let handler = e.global::<u32>(DATA_HANDLER_OBJECT);
         e.call(DATA_HANDLER_FN_465040, &args![handler]);
-        let form = Ptr::new(e.global::<u32>(FLAGGED_FORM_OBJECT));
-        fn_007d6bd0(e, form, saved);
+        let form: Ptr = Ptr::new(e.global::<u32>(FLAGGED_FORM_OBJECT));
+        e.call(0x007d_6bd0, &engine_core::args![form, saved]);
         e.call(PROCESS_LISTS_FN_970D50, &args![PROCESS_LISTS_OBJECT]);
         let handler = e.global::<u32>(DATA_HANDLER_OBJECT);
         e.call(DATA_HANDLER_FN_4614E0, &args![handler]);

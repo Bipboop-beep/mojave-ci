@@ -182,8 +182,8 @@ pub fn fn_005fc5f0(e: &mut Engine, this: Ptr, npc: Ptr) -> bool {
         return false;
     }
     match e.call(0x005f_0cc0, &args![npc]).u32() {
-        0 => fn_005fc530(e, this),
-        1 => fn_005fc590(e, this),
+        0 => e.call(0x005f_c530, &engine_core::args![this]).bool(),
+        1 => e.call(0x005f_c590, &engine_core::args![this]).bool(),
         _ => false,
     }
 }
@@ -418,8 +418,6 @@ const EYES_TYPE: u32 = 0x0118_6388;
 /// (`TESForm::AddChunkArray`, `004856f0`: chunk, data, size).
 const WRITE_WORD_CHUNK: u32 = 0x0048_5910;
 const WRITE_ARRAY_CHUNK: u32 = 0x0048_56f0;
-/// One of `TESEyes`' flag getters.
-type FlagGetter = fn(&mut Engine, Ptr) -> bool;
 
 // Translated from 005fc3a0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `TESEyes`' copy (`RET 4`: the source form; the engine map has no
@@ -440,11 +438,17 @@ pub fn fn_005fc3a0(e: &mut Engine, this: Ptr, source: u32) {
         return;
     }
     e.call(0x0048_51b0, &args![this, source]);
-    let flag = fn_005fc4d0(e, Ptr::new(other));
+    let flag = e
+        .call(0x005f_c4d0, &engine_core::args![Ptr::<()>::new(other)])
+        .bool();
     fn_005fc4f0(e, this, u8::from(flag));
-    let flag = fn_005fc530(e, Ptr::new(other));
+    let flag = e
+        .call(0x005f_c530, &engine_core::args![Ptr::<()>::new(other)])
+        .bool();
     fn_005fc550(e, this, u8::from(flag));
-    let flag = fn_005fc590(e, Ptr::new(other));
+    let flag = e
+        .call(0x005f_c590, &engine_core::args![Ptr::<()>::new(other)])
+        .bool();
     fn_005fc5b0(e, this, u8::from(flag));
 }
 
@@ -466,10 +470,10 @@ pub fn fn_005fc420(e: &mut Engine, this: Ptr, form: u32) -> bool {
     if e.call(0x0048_5270, &args![this, other]).bool() {
         return true;
     }
-    let getters: [FlagGetter; 3] = [fn_005fc4d0, fn_005fc530, fn_005fc590];
+    let getters = [0x005f_c4d0, 0x005f_c530, 0x005f_c590];
     for getter in getters {
-        let theirs = getter(e, Ptr::new(other));
-        if theirs != getter(e, this) {
+        let theirs = e.call(getter, &args![other]).bool();
+        if theirs != e.call(getter, &args![this]).bool() {
             return true;
         }
     }

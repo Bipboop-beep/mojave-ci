@@ -26,11 +26,7 @@ const ADD_PROPERTY: u32 = 0x00cd_2be0;
 const SERIALIZABLE_VTABLE: u32 = 0x0103_0394;
 const SERIALIZABLE_COUNT: u32 = 0x0126_810c;
 const SERIALIZABLE_DESTRUCT: u32 = 0x00c8_77b0;
-/// `bhkSerializable` methods.
-const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 const SERIALIZABLE_COPY_MEMBERS: u32 = 0x00c8_7600;
-const SERIALIZABLE_LINK_OBJECT: u32 = 0x00c8_7670;
-const SERIALIZABLE_LOAD_BINARY: u32 = 0x00c8_7650;
 const SERIALIZABLE_SAVE_BINARY: u32 = 0x00c8_7850;
 const SERIALIZABLE_GET_VIEWER_STRINGS: u32 = 0x00c8_78c0;
 const NI_OBJECT_REGISTER_STREAMABLES: u32 = 0x00a8_1fe0;
@@ -50,8 +46,6 @@ const RTTI_LINKED_SECOND: u32 = 0x0126_82dc;
 const MOPP_TREE_SHAPE_CONSTRUCT: u32 = 0x00cc_a4e0;
 /// The stream call `LoadBinary` makes first (`00a645b0`, `this` = the stream, no argument).
 const STREAM_PREPARE: u32 = 0x00a6_45b0;
-/// `bhkStream::SwapHKArray` (`00cf0930`, cdecl `(cinfo, description, cinfo + 0xC)`).
-const SWAP_HK_ARRAY: u32 = 0x00cf_0930;
 /// The display node `CreateDisplayGeometry` builds: its size, constructor (`00a5ecb0`,
 /// `(this, 0)`), the string it names it with (`00a5b690`, cdecl, answers a string handle,
 /// whose reference count sits 8 bytes before it), the name setter (`00a5b950`, `(this,
@@ -136,7 +130,11 @@ fn free_cinfo_array(e: &mut Engine, cinfo: u32) {
 // Typed from 00c85790
 pub fn destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), SERIALIZABLE_VTABLE);
-    e.call(SERIALIZABLE_KILL, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_76a0,
+        crate::havok::methods::bhk_serializable_kill(e, crate::word_as(this))
+    );
     let count = e.mem.u32(SERIALIZABLE_COUNT);
     e.mem.set_u32(SERIALIZABLE_COUNT, count.wrapping_sub(1));
     e.call(SERIALIZABLE_DESTRUCT, &args![this]);
@@ -274,7 +272,15 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: u32) {
             }
         }
     }
-    e.call(SERIALIZABLE_LINK_OBJECT, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7670,
+        crate::havok::methods::bhk_serializable_link_object(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
 }
 
 // Typed from 00c85ac0
@@ -452,12 +458,29 @@ pub fn destroy_display_geometry(e: &mut Engine, this: Ptr) {
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let saved = enter_scope(e);
     e.call(STREAM_PREPARE, &args![stream]);
-    e.call(SERIALIZABLE_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7650,
+        crate::havok::methods::bhk_serializable_load_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     let cinfo = e.with_stack(4, |e, flag| e.vcall(this.addr(), 0xb4, &args![flag]).u32());
     let native_order = e.mem.u8(stream.addr() + 0x1e5) == 1;
     if !native_order {
         let description = e.vcall(this.addr(), 0xa8, &args![]).u32();
-        e.call(SWAP_HK_ARRAY, &args![cinfo, description, cinfo + 0xc]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_0930,
+            crate::havok::methods::bhk_stream_swap_hk_array(
+                e,
+                crate::word_as(cinfo),
+                crate::word_as(description),
+                crate::word_as(cinfo + 0xc)
+            )
+        );
     }
     free_cinfo_array(e, cinfo);
     if !native_order {
@@ -485,7 +508,16 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         let created = u32::from(e.mem.u8(flag.addr()));
         if e.mem.u8(stream.addr() + 0x1e4) != 1 {
             let description = e.vcall(this.addr(), 0xa8, &args![]).u32();
-            e.call(SWAP_HK_ARRAY, &args![cinfo, description, cinfo + 0xc]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00cf_0930,
+                crate::havok::methods::bhk_stream_swap_hk_array(
+                    e,
+                    crate::word_as(cinfo),
+                    crate::word_as(description),
+                    crate::word_as(cinfo + 0xc)
+                )
+            );
             let first = e.mem.u32(cinfo);
             e.mem.set_u32(cinfo, first.swap_bytes());
         }

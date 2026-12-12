@@ -23,8 +23,6 @@ const TYPE_BGS_EQUIP_TYPE: u32 = 0x0118_3290;
 /// `.?AVTESForm@@` and `.?AVBGSMenuIcon@@`.
 const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_MENU_ICON: u32 = 0x0118_63f0;
-/// `00408da0` (`ECX` = string holder): its text, or the empty string `01011584`.
-const STRING_TEXT: u32 = 0x0040_8da0;
 const EMPTY_STRING: u32 = 0x0101_1584;
 /// The table of default menu icons (`011c4b54`) and its length.
 const DEFAULT_MENU_ICONS: u32 = 0x011c_4b54;
@@ -156,7 +154,11 @@ pub fn get_equip_type_icon_filename(e: &mut Engine, equip_type: i32) -> u32 {
     if icon == 0 {
         return EMPTY_STRING;
     }
-    e.call(STRING_TEXT, &args![icon + 0x18]).u32()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0040_8da0,
+        crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(icon + 0x18))
+    )
 }
 
 // Typed from 00479570

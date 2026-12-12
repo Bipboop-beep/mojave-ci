@@ -13,9 +13,6 @@ use engine_core::x87::{
 };
 use engine_core::{args, typed_call, Engine};
 
-/// `0044fae0`: the base constructor of the object at `008caab0`.
-/// `005dbe10`: the collision layer, cached by [`cached_layer`] in the word at `011dfc9c`.
-const COLLISION_LAYER: u32 = 0x005d_be10;
 /// The word [`cached_layer`] caches the layer in.
 const CACHED_LAYER_WORD: u32 = 0x011d_fc9c;
 const FORWARD_SECOND: u32 = 0x004a_3f10;
@@ -110,7 +107,11 @@ pub fn forward_two_words(e: &mut Engine, this: Ptr, first: u32, second: u32) {
 // Typed from 008cddb0
 pub fn cached_layer(e: &mut Engine) -> u32 {
     if e.mem.u32(CACHED_LAYER_WORD) == 0 {
-        let value = e.call(COLLISION_LAYER, &args![]).u32();
+        let value = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_be10,
+            crate::scripts::methods::tesscriptfunctions_initialize_globals_counter(e)
+        );
         e.mem.set_u32(CACHED_LAYER_WORD, value);
     }
     e.mem.u32(CACHED_LAYER_WORD)
@@ -147,7 +148,6 @@ const COLLISION_COLLIDEE: u32 = 0x28;
 const COLLISION_CLOSEST_OBJECT: u32 = 0x2c;
 
 const HIGH_PROCESS_CONSTRUCT: u32 = 0x008d_7510;
-const PROCESS_SETUP: u32 = 0x0046_a010;
 
 /// The process lists object (`011e0e80`) and the list `004610f0` gives on it.
 const PROCESS_LISTS: u32 = 0x011e_0e80;
@@ -173,7 +173,7 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(at, VTABLE);
     e.mem.set_u32(at + 0x18, VTABLE_2);
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, at + DELTA));
-    e.call(PROCESS_SETUP, &args![this, 1u32]);
+    typed_call!(crate::forms::FAMILY, 0x0046_a010, crate::forms::methods::tesdatahandler_clear_offset(e, crate::word_as(this), 1u8); words this, 1u32);
     let block = typed_call!(
         crate::crt::FAMILY,
         0x0040_1000,
@@ -568,7 +568,6 @@ const NODE_SET_ROTATE: u32 = 0x0043_fa80;
 /// `00450b80(0)` (the shadow scene node), `00b5b1c0` and `00b5eeb0` (attach and detach),
 /// `00573ed0` (wake a collision object).
 const REMOVE_FROM_WORLD: u32 = 0x0062_bc10;
-const WAKE_OBJECT: u32 = 0x0057_3ed0;
 /// `005b5e40`: prints the message whose address it gets.
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// The messages at `01085c5c`, `01085c90` and `01085cf0`.
@@ -583,8 +582,6 @@ const REMOVE_OBJECTS: u32 = 0x00c6_9ee0;
 /// `005ae3d0` (adds an item to the list `004610f0` gives).
 const ADD_LIST_ITEM: u32 = 0x005a_e3d0;
 
-const FILTER_HIGH_HALF: u32 = 0x004a_3a20;
-const FILTER_SET_LOW_BITS: u32 = 0x004a_39f0;
 const BODY_SET_FILTER: u32 = 0x0062_6cb0;
 /// `0062ab20`: a rigid body's dynamic mass.
 const DYNAMIC_MASS: u32 = 0x0062_ab20;
@@ -780,7 +777,11 @@ pub fn hit_reference(e: &mut Engine, this: Ptr, body: Ptr) -> bool {
             )
         )
         .addr();
-        let layer = e.call(FILTER_HIGH_HALF, &args![hit_filter]).u32();
+        let layer = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3a20,
+            crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(hit_filter))
+        );
         let filter = local(0x18);
         typed_call!(
             crate::havok::FAMILY,
@@ -809,7 +810,15 @@ pub fn hit_reference(e: &mut Engine, this: Ptr, body: Ptr) -> bool {
             crate::havok::filter::layer_of(e, crate::word_as(hit_filter))
         ) != 4
         {
-            e.call(FILTER_SET_LOW_BITS, &args![filter, 0xfu32]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_39f0,
+                crate::cell_refs::methods::bgsdecalmanager_set_mask(
+                    e,
+                    crate::word_as(filter),
+                    0xfu32
+                )
+            );
         }
         let word = e.mem.u32(filter);
         e.call(BODY_SET_FILTER, &args![body, word]);
@@ -863,7 +872,11 @@ pub fn hit_ground(e: &mut Engine, this: Ptr, body: Ptr) -> bool {
             0x0043_b4f0,
             crate::dispatch::scene::loaded_3d(e, crate::word_as(body), crate::word_as(filter))
         );
-        e.call(FILTER_SET_LOW_BITS, &args![filter, 0xfu32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_39f0,
+            crate::cell_refs::methods::bgsdecalmanager_set_mask(e, crate::word_as(filter), 0xfu32)
+        );
         typed_call!(
             crate::magic::FAMILY,
             0x0081_0f90,
@@ -1142,7 +1155,7 @@ pub fn hit_bounce(e: &mut Engine, this: Ptr, body: Ptr) -> bool {
     let node = e.vcall(at, 0x1d0, &[]).u32();
     let object = e.call(FIND_FIRST_COLLISION_OBJECT, &args![node]).u32();
     if object != 0 {
-        e.call(WAKE_OBJECT, &args![object, 1u32]);
+        typed_call!(crate::cell_refs::FAMILY, 0x0057_3ed0, crate::cell_refs::methods::tesobjectrefr_invoke_argument(e, crate::word_as(object), 1u8); words object, 1u32);
     }
     true
 }
@@ -1225,7 +1238,7 @@ pub fn hit_fall(e: &mut Engine, this: Ptr, body: Ptr) -> bool {
     );
     let object = e.call(0x004b_5a20, &args![owner]).u32();
     if object != 0 {
-        e.call(WAKE_OBJECT, &args![object, 1u32]);
+        typed_call!(crate::cell_refs::FAMILY, 0x0057_3ed0, crate::cell_refs::methods::tesobjectrefr_invoke_argument(e, crate::word_as(object), 1u8); words object, 1u32);
     }
     true
 }
@@ -1474,7 +1487,11 @@ pub fn place_controller(e: &mut Engine, this: Ptr, shooter: Ptr, value: f32) {
                         crate::word_as(filter)
                     )
                 );
-                e.call(FILTER_HIGH_HALF, &args![shape]).u32()
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004a_3a20,
+                    crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(shape))
+                )
             } else {
                 typed_call!(FAMILY, 0x008c_ddb0, cached_layer(e))
             };
@@ -1664,7 +1681,11 @@ pub fn place_controller(e: &mut Engine, this: Ptr, shooter: Ptr, value: f32) {
         // `bhkWorld::UpdatePosition` below never runs; it is kept as the exe has it.
         if moved {
             e.call(CONTROLLER_FILTER, &args![controller, filter]);
-            let layer = e.call(FILTER_HIGH_HALF, &args![filter]).u32();
+            let layer = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_3a20,
+                crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(filter))
+            );
             e.vcall(world, 0xd0, &args![node, 1u32, 0u32, layer, 0u32]);
         } else {
             e.call(UPDATE_POSITION, &args![node, 1u32, 0u32]);

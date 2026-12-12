@@ -28,7 +28,6 @@ const LINKED_REFERENCE: u32 = 0x0056_9b80;
 const FUNCTION_ENTRY_SIZE: u32 = 0x28;
 const ENTRY_CONDITION_FUNCTION: u32 = 0x20;
 const ENTRY_REFERENCE_FUNCTION: u32 = 0x10;
-const FUNCTION_NUMBER: u32 = 0x005e_b680;
 /// The opcode (number + 0x1000) whose failure with operator 2 or 3 sets the out byte, and the
 /// opcode whose failure always sets it.
 const OPCODE_0X104C: u32 = 0x104c;
@@ -320,10 +319,12 @@ pub fn condition_evaluate(e: &mut Engine, this: Ptr, subject: u32, target: u32, 
         )
     ));
     if result == 0 {
-        let opcode = e
-            .call(FUNCTION_NUMBER, &args![this])
-            .u32()
-            .wrapping_add(0x1000);
+        let opcode = typed_call!(
+            crate::forms::FAMILY,
+            0x005e_b680,
+            crate::forms::methods::bgsperk_get_offset(e, crate::word_as(this))
+        )
+        .wrapping_add(0x1000);
         if opcode == OPCODE_0X104C {
             if typed_call!(
                 crate::forms::FAMILY,
@@ -1075,12 +1076,20 @@ pub fn condition_item_init_item(e: &mut Engine, this: Ptr, owner: u32) {
             }
         });
     }
-    let number = e.call(FUNCTION_NUMBER, &args![this]).u32();
+    let number = typed_call!(
+        crate::forms::FAMILY,
+        0x005e_b680,
+        crate::forms::methods::bgsperk_get_offset(e, crate::word_as(this))
+    );
     let entry = function_entry(e, number);
     if e.mem.u32(entry.wrapping_add(FUNCTION_ENTRY_CONDITION)) == 0 {
         e.with_stack(DESCRIPTION_SIZE, |e, buffer| {
             describe_owner(e, owner, buffer, false);
-            let number = e.call(FUNCTION_NUMBER, &args![this]).u32();
+            let number = typed_call!(
+                crate::forms::FAMILY,
+                0x005e_b680,
+                crate::forms::methods::bgsperk_get_offset(e, crate::word_as(this))
+            );
             let entry = function_entry(e, number);
             let function_name = e.mem.u32(entry);
             let file = typed_call!(

@@ -434,7 +434,7 @@ pub fn update(e: &mut Engine, this: Ptr<CombatProcedureBeInCover>) {
                 }
                 e.set(this, CombatProcedureBeInCover::eState, 6);
                 let cover = cover_of(e, this);
-                if fn_009d3390(e, cover) {
+                if e.call(0x009d_3390, &engine_core::args![cover]).bool() {
                     e.call(SET_LOOK_AT_TARGET, &args![t, t + LOOK_AT_POSITION, 3u32]);
                 }
                 e.call(SET_MOVE_MODE, &args![t, 3u32]);
@@ -482,7 +482,7 @@ pub fn update(e: &mut Engine, this: Ptr<CombatProcedureBeInCover>) {
                     return;
                 }
                 let cover = cover_of(e, this);
-                if fn_009d3390(e, cover) {
+                if e.call(0x009d_3390, &engine_core::args![cover]).bool() {
                     e.call(CLEAR_LOOK_AT_TARGET, &args![t]);
                 }
                 let point = e.vcall(target, SLOT_LOOK_POINT, &args![ebp - 0x358]).u32();
@@ -621,7 +621,7 @@ pub fn update(e: &mut Engine, this: Ptr<CombatProcedureBeInCover>) {
                 if x87_load32(squared) < e.global::<f64>(MOVE_IN_DISTANCE_SQUARED_DOUBLE) {
                     e.set(this, CombatProcedureBeInCover::eState, 6);
                     let cover = cover_of(e, this);
-                    if fn_009d3390(e, cover) {
+                    if e.call(0x009d_3390, &engine_core::args![cover]).bool() {
                         e.call(SET_LOOK_AT_TARGET, &args![t, t + LOOK_AT_POSITION, 3u32]);
                     }
                     e.call(SET_MOVE_MODE, &args![t, 1u32]);

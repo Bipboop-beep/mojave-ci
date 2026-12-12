@@ -173,8 +173,6 @@ const TRI_SHAPE_CONSTRUCT: u32 = 0x00a7_4410;
 const BILLBOARD_CONSTRUCT: u32 = 0x0051_cf00;
 const BILLBOARD_SET_MODE: u32 = 0x0051_d000;
 const LIGHT_CONSTRUCT: u32 = 0x00a7_5c20;
-/// The light's setters: dimmer (`0050dd20`) and the two colours (`004bc280`, `004bc2e0`).
-const LIGHT_SET_DIMMER: u32 = 0x0050_dd20;
 const LIGHT_SET_COLOR_A: u32 = 0x004b_c280;
 /// The `NiColor` the light's colours start as (`011a9b7c`).
 const LIGHT_COLOR: u32 = 0x011a_9b7c;
@@ -492,7 +490,11 @@ pub fn sun_initialize(e: &mut Engine, this: Ptr, parent: u32) {
     };
     pointer_set(e, base + 0x1c, light);
     let light = pointer_get(e, base + 0x1c);
-    e.call(LIGHT_SET_DIMMER, &args![light, one]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0050_dd20,
+        crate::forms::methods::update_after_change(e, crate::word_as(light), crate::word_as(one))
+    );
     let light = pointer_get(e, base + 0x1c);
     e.call(LIGHT_SET_COLOR_A, &args![light, LIGHT_COLOR]);
     let light = pointer_get(e, base + 0x1c);

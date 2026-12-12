@@ -476,7 +476,7 @@ pub fn tes_object_weap_init_item(e: &mut Engine, this: Ptr<TesObjectWeap>) {
     let id = e.call(GET_CRITICAL_EFFECT, &args![this]).u32();
     if id != 0 {
         let (form, id) = resolve_form_reference(e, this, id, TYPE_SPELL_ITEM);
-        fn_0051f4f0(e, this, form);
+        e.call(0x0051_f4f0, &engine_core::args![this, form]);
         if e.call(GET_CRITICAL_EFFECT, &args![this]).u32() == 0 {
             report_missing_reference(e, this, id, MESSAGE_SPELL_ITEM);
         }
@@ -1383,7 +1383,7 @@ pub fn fn_005256b0(e: &mut Engine, this: Ptr<TesObjectWeap>) -> u32 {
 /// `TESObjectWEAP::GetFireNode` (Xbox PDB): the child of `root` named by
 /// [`fn_005256b0`], else the one named `"##ProjectileNode"`.
 pub fn tes_object_weap_get_fire_node(e: &mut Engine, this: Ptr<TesObjectWeap>, root: Ptr) -> Ptr {
-    let name = fn_005256b0(e, this);
+    let name = e.call(0x0052_56b0, &engine_core::args![this]).u32();
     let mut node = e.call(FIND_NODE_BY_NAME, &args![root, name]).ptr();
     if node.is_null() {
         node = e
@@ -2309,7 +2309,7 @@ fn expel_from_node(e: &mut Engine, this: Ptr<TesObjectWeap>, actor: Ptr, node: u
     let player: u32 = e.global(PLAYER_CHARACTER);
     let mut near = true;
     let range: f32 = e.global(CASING_RANGE);
-    let camera = fn_00524c90(e);
+    let camera = e.call(0x0052_4c90, &[]).u32();
     let position = e.call(NODE_WORLD_TRANSLATION, &args![node]).u32();
     let [x, y, z] = vector_words(e, position);
     if !e
@@ -2318,7 +2318,7 @@ fn expel_from_node(e: &mut Engine, this: Ptr<TesObjectWeap>, actor: Ptr, node: u
     {
         near = false;
     }
-    let camera = fn_00524c90(e);
+    let camera = e.call(0x0052_4c90, &[]).u32();
     let camera_position = e.call(NODE_WORLD_TRANSLATION, &args![camera]).u32();
     let node_position = e.call(NODE_WORLD_TRANSLATION, &args![node]).u32();
     e.call(
@@ -3020,7 +3020,7 @@ fn fire_from_node(e: &mut Engine, shot: &mut Fire) {
                     }
                 }
             }
-            let camera = fn_00524c90(e);
+            let camera = e.call(0x0052_4c90, &[]).u32();
             if aiming && camera != 0 {
                 if e.global::<u32>(SIGHT_OFFSET_GUARD) & 1 == 0 {
                     let guard: u32 = e.global(SIGHT_OFFSET_GUARD);

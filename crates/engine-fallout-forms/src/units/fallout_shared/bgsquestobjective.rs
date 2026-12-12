@@ -127,7 +127,7 @@ pub fn bgs_quest_objective_save(e: &mut Engine, this: Ptr<BGSQuestObjective>) {
     let index = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, this));
     e.call(ADD_CHUNK_WORD, &args![CHUNK_QOBJ, index]);
     let length = e.call(0x005e_c310, &engine_core::args![this]).u32();
-    let text = fn_005ec330(e, this);
+    let text = e.call(0x005e_c330, &engine_core::args![this]).u32();
     e.call(
         ADD_CHUNK_ARRAY,
         &args![CHUNK_NNAM, text, length.wrapping_add(1)],

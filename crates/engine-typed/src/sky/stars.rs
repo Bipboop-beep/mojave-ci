@@ -18,11 +18,8 @@ const STRING_FORMAT: u32 = 0x0040_6f60;
 const PATH_FORMAT: u32 = 0x0104_f208;
 const PATH_PART_A: u32 = 0x0101_dccc;
 const PATH_PART_B: u32 = 0x0101_3444;
-/// The stream: constructor, destructor, load, object count and object.
-const STREAM_CONSTRUCT: u32 = 0x0043_cfd0;
 const STREAM_DESTROY: u32 = 0x0043_d090;
 const STREAM_LOAD: u32 = 0x00c3_a8a0;
-const STREAM_OBJECT_COUNT: u32 = 0x0043_b1e0;
 const STREAM_OBJECT: u32 = 0x0043_b200;
 /// `IS_KIND_OF` and the node type `LoadGeometry` checks against; the message printed when
 /// the stars file does not load as one node.
@@ -168,12 +165,23 @@ pub fn stars_load_geometry(e: &mut Engine, this: Ptr, name: u32) {
             &args![path.addr(), PATH_FORMAT, PATH_PART_A, PATH_PART_B, name],
         );
         e.with_stack(0x5d4, |e, stream| {
-            e.call(STREAM_CONSTRUCT, &args![stream.addr()]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_cfd0,
+                crate::cell_refs::methods::ni_stream_construct(e, crate::word_as(stream.addr()))
+            );
             let text = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, path.addr()));
             let loaded = e
                 .call(STREAM_LOAD, &args![stream.addr(), text, 0u32])
                 .bool()
-                && e.call(STREAM_OBJECT_COUNT, &args![stream.addr()]).u32() == 1
+                && typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_b1e0,
+                    crate::cell_refs::methods::modelloader_address_of_offset(
+                        e,
+                        crate::word_as(stream.addr())
+                    )
+                ) == 1
                 && {
                     let object = e.call(STREAM_OBJECT, &args![stream.addr(), 0u32]).u32();
                     typed_call!(

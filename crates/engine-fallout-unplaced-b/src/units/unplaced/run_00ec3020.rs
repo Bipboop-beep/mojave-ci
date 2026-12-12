@@ -145,7 +145,10 @@ pub fn ios_base_dtor(e: &mut Engine, ios: Ptr) {
     ios_base_tidy(e, ios);
     let owned = e.mem.u32(base + 0x24);
     if owned != 0 {
-        fn_00ec3192(e, Ptr::new(owned), 1);
+        e.call(
+            0x00ec_3192,
+            &engine_core::args![Ptr::<()>::new(owned), 1u32],
+        );
     }
 }
 
@@ -295,10 +298,10 @@ const STD_ATEXIT: u32 = 0x00ec_3b0f;
 /// stack), `__Deletegloballocale(&0126fb98)` and clears `0126fb98`.
 pub fn tidy_global(e: &mut Engine) {
     e.with_stack(4, |e, lock| {
-        lockit_ctor(e, lock, 0);
+        e.call(0x00ec_32e3, &engine_core::args![lock, 0i32]);
         delete_global_locale(e, Ptr::new(GLOBAL_LOCALE_0126FB98));
         e.mem.set_u32(GLOBAL_LOCALE_0126FB98, 0);
-        fn_00ec330b(e, lock);
+        e.call(0x00ec_330b, &engine_core::args![lock]);
     });
 }
 
@@ -331,7 +334,7 @@ const FREE: u32 = 0x00ec_d291;
 /// with `_free`.
 pub fn locimp_dtor(e: &mut Engine, locimp: Ptr) {
     e.with_stack(4, |e, lock| {
-        lockit_ctor(e, lock, 0);
+        e.call(0x00ec_32e3, &engine_core::args![lock, 0i32]);
         let base = locimp.addr();
         let mut index = e.mem.u32(base + 0xc);
         while index > 0 {
@@ -344,7 +347,7 @@ pub fn locimp_dtor(e: &mut Engine, locimp: Ptr) {
         }
         let facets = e.mem.u32(base + 8);
         e.call(FREE, &args![facets]);
-        fn_00ec330b(e, lock);
+        e.call(0x00ec_330b, &engine_core::args![lock]);
     });
 }
 
@@ -354,7 +357,7 @@ pub fn locimp_dtor(e: &mut Engine, locimp: Ptr) {
 /// deleting destructor with 1.
 pub fn fac_tidy(e: &mut Engine) {
     e.with_stack(4, |e, lock| {
-        lockit_ctor(e, lock, 0);
+        e.call(0x00ec_32e3, &engine_core::args![lock, 0i32]);
         loop {
             let node = e.mem.u32(FACET_LIST_0126FB94);
             if node == 0 {
@@ -364,7 +367,7 @@ pub fn fac_tidy(e: &mut Engine) {
             e.mem.set_u32(FACET_LIST_0126FB94, next);
             fac_node_scalar_deleting_dtor(e, Ptr::new(node), 1);
         }
-        fn_00ec330b(e, lock);
+        e.call(0x00ec_330b, &engine_core::args![lock]);
     });
 }
 
@@ -375,7 +378,7 @@ pub fn fac_tidy(e: &mut Engine) {
 /// the list becomes null.
 pub fn facet_register(e: &mut Engine, facet: u32) {
     if e.mem.u32(FACET_LIST_0126FB94) == 0 {
-        at_module_exit(e, 0x00ec_3564);
+        e.call(0x00ec_3437, &engine_core::args![0x00ec_3564u32]);
     }
     let node = e.call(OPERATOR_NEW, &args![8u32]).u32();
     if node != 0 {
@@ -570,7 +573,7 @@ pub fn out_of_range_ctor(e: &mut Engine, this: Ptr, message: u32) -> Ptr {
 pub fn ios_base_addstd(e: &mut Engine, ios: Ptr) {
     let ios = ios.addr();
     e.with_stack(4, |e, lock| {
-        lockit_ctor(e, lock, 2);
+        e.call(0x00ec_32e3, &engine_core::args![lock, 2i32]);
         e.mem.set_u32(ios + 4, 1);
         loop {
             let index = e.mem.u32(ios + 4);
@@ -598,7 +601,7 @@ pub fn ios_base_addstd(e: &mut Engine, ios: Ptr) {
         let at = index.wrapping_add(INDEX_COUNTS_0126FB24);
         let count = e.mem.u8(at);
         e.mem.set_u8(at, count.wrapping_add(1));
-        fn_00ec330b(e, lock);
+        e.call(0x00ec_330b, &engine_core::args![lock]);
     });
 }
 

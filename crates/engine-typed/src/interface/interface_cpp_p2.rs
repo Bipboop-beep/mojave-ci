@@ -62,9 +62,6 @@ const TRAIT_SAVED_VALUE: u32 = 0x1771;
 const TILE_UPDATE_ALL: u32 = 0x00a0_4200;
 /// `00401000`: `operator new`.
 const OPERATOR_NEW: u32 = 0x0040_1000;
-/// `FORenderedMenu::FORenderedMenu` (Xbox PDB): constructs the menu in the
-/// given block and returns it.
-const RENDERED_MENU_CTOR: u32 = 0x0070_5fe0;
 /// Size of a `FORenderedMenu`.
 const RENDERED_MENU_SIZE: u32 = 0xf0;
 /// `InterfaceManager::EnterRenderedMenu` (Xbox PDB), on the manager.
@@ -362,7 +359,12 @@ pub fn interface_is_in_game_loading_menu_open(e: &mut Engine) -> bool {
 fn enter_rendered_menu(e: &mut Engine, menu: u32) {
     let block = e.call(OPERATOR_NEW, &args![RENDERED_MENU_SIZE]).u32();
     let rendered = if block != 0 {
-        e.call(RENDERED_MENU_CTOR, &args![block]).u32()
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0070_5fe0,
+            crate::interface::methods::fo_rendered_menu_construct(e, crate::word_as(block))
+        )
+        .addr()
     } else {
         0
     };
@@ -1471,7 +1473,12 @@ pub fn interface_find_text_replacement_string(
 /// `00404a70` and `004f8a30` are called as the game calls them: the first
 /// leaves `name` on the stack for the second.
 pub fn fn_00707330(e: &mut Engine, name: u32) -> i32 {
-    let settings = e.call(0x0040_4a70, &[]).u32();
+    let settings = typed_call!(
+        crate::magic::FAMILY,
+        0x0040_4a70,
+        crate::magic::methods::effectitem_read_global(e)
+    )
+    .addr();
     let wanted = e.call(0x004f_8a30, &args![settings, name]).u32();
     let mut index = 0u32;
     while index < 0x1c && e.mem.u32(TEXT_TABLE + 4 * index) != wanted {
@@ -1543,7 +1550,12 @@ pub fn fn_007073d0(e: &mut Engine, name: u32, dest: u32) -> bool {
             let length = e.call(0x0044_a670, &args![buffer]).u32();
             e.mem.set_u8(buffer + length.wrapping_sub(1), 0);
         }
-        let settings = e.call(0x0040_4a70, &[]).u32();
+        let settings = typed_call!(
+            crate::magic::FAMILY,
+            0x0040_4a70,
+            crate::magic::methods::effectitem_read_global(e)
+        )
+        .addr();
         let mut setting = e.call(0x004f_8a30, &args![settings, buffer]).u32();
         if setting == 0 {
             typed_call!(
@@ -1674,7 +1686,11 @@ pub fn interface_load_model_file(e: &mut Engine, path: u32, loaded_by_loader: u3
     }
     e.with_stack(BS_STREAM_SIZE, |e, stream| {
         let stream = stream.addr();
-        e.call(0x0043_cfd0, &args![stream]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_cfd0,
+            crate::cell_refs::methods::ni_stream_construct(e, crate::word_as(stream))
+        );
         let loaded = e.call(0x00c3_a8a0, &args![stream, path, 0u32]).bool();
         if !loaded {
             e.call(0x0043_d090, &args![stream]);
@@ -1788,7 +1804,6 @@ const RETURNED_FLAG: u32 = 0x011c_70eb;
 /// `BSStringT<char>` (8 bytes: characters pointer, length word, capacity
 /// word): constructor, `Set(characters, 0)`, length, destructor.
 const STRING_SET: u32 = 0x0040_37f0;
-const STRING_LENGTH: u32 = 0x0040_48e0;
 /// `Tile::TextToTrait` (Xbox PDB), `cdecl`: the trait id of a name.
 const TILE_TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 /// `Menu::RenderTemplate` (Xbox PDB), on the menu: parent tile, template
@@ -1903,8 +1918,6 @@ const STRING_LENGTH_C: u32 = 0x0044_a670;
 const ROUND_DIVIDE: u32 = 0x004b_d510;
 /// `00476b20` (`cdecl`): one `float` in, a `float` out (it calls `00404090`).
 const ROUND_FLOAT: u32 = 0x0047_6b20;
-/// `TESHealthForm::GetFormHealth` (Xbox PDB), `cdecl`.
-const GET_FORM_HEALTH: u32 = 0x0048_73d0;
 /// `CombatFormulas::CalcArmorRating` (Xbox PDB), `cdecl`: integer, `float`.
 const CALC_ARMOR_RATING: u32 = 0x0064_6360;
 /// `004be060` and `004be180` on an armor form: the two values (`ST0`) whose
@@ -1942,9 +1955,6 @@ const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 /// (Xbox PDB): buffer, size.
 const AMMO_BUILD_MENU_STRING: u32 = 0x0050_3a70;
 const EFFECT_LIST_BUILD_MENU_STRING: u32 = 0x0040_6620;
-/// `TESEnchantableForm::GetFormEnchanting` (Xbox PDB), `cdecl`, and the flag
-/// test `0040e210` on the enchantment (one word).
-const GET_FORM_ENCHANTING: u32 = 0x004b_e330;
 /// The record tag `'DESC'` passed to the description getter of a form of
 /// type `0x67` (slot `0x10` of the sub-object at `+0x74`).
 const DESCRIPTION_TAG: u32 = 0x4353_4544;
@@ -2248,7 +2258,12 @@ pub fn initialize_tabline(
         e.call(STRING_SET, &args![string, first_name, 0u32]);
         let mut count: u32 = 0;
         let mut total: i32 = 0;
-        while e.call(STRING_LENGTH, &args![string]).u32() != 0 {
+        while typed_call!(
+            crate::magic::FAMILY,
+            0x0040_48e0,
+            crate::magic::methods::effectitem_query_offset(e, crate::word_as(string))
+        ) != 0
+        {
             let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
             let button = e
                 .call(
@@ -2297,7 +2312,12 @@ pub fn initialize_tabline(
         e.call(STRING_SET, &args![string, first_name, 0u32]);
         let mut position = left_line_length;
         let mut index = 0usize;
-        while e.call(STRING_LENGTH, &args![string]).u32() != 0 {
+        while typed_call!(
+            crate::magic::FAMILY,
+            0x0040_48e0,
+            crate::magic::methods::effectitem_query_offset(e, crate::word_as(string))
+        ) != 0
+        {
             let characters = e.mem.u32(string);
             // `Tile::GetChildByName` (`00a03da0`, the dispatch family's).
             let child = typed_call!(
@@ -2571,10 +2591,18 @@ fn populate_item_stats(e: &mut Engine, frame: u32, item: u32, display: u32) {
             }
 
             let form = item_form(e, item);
-            let health = e.call(GET_FORM_HEALTH, &args![form]).u32();
+            let health = typed_call!(
+                crate::forms::FAMILY,
+                0x0048_73d0,
+                crate::forms::methods::tes_health_form_get_form_health(e, crate::word_as(form))
+            );
             let health = if health != 0 {
                 let form = item_form(e, item);
-                e.call(GET_FORM_HEALTH, &args![form]).u32()
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_73d0,
+                    crate::forms::methods::tes_health_form_get_form_health(e, crate::word_as(form))
+                )
             } else {
                 1
             };
@@ -2807,7 +2835,14 @@ fn populate_item_stats(e: &mut Engine, frame: u32, item: u32, display: u32) {
             effects = if form != 0 { form + 0x3c } else { 0 };
         } else {
             let form = item_form(e, item);
-            let enchanting = e.call(GET_FORM_ENCHANTING, &args![form]).u32();
+            let enchanting = typed_call!(
+                crate::forms::FAMILY,
+                0x004b_e330,
+                crate::forms::methods::tes_enchantable_form_get_form_enchanting(
+                    e,
+                    crate::word_as(form)
+                )
+            );
             if enchanting != 0 && e.mem.u8(enchanting.wrapping_add(0x40)) & 4 == 0 {
                 effects = enchanting + 0x24;
             }

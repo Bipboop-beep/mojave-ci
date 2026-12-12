@@ -17,7 +17,15 @@ pub fn object_get(_e: &mut Engine, _this: Ptr, _unused_1: u32, _unused_2: u32) -
 // Typed from 00802b20
 pub fn construct_2(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
     const VTABLE: u32 = 0x0107_9170;
-    e.call(0x0080_2b80, &args![this, size]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0080_2b80,
+        crate::main_unit::methods::ni_t_map_base_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(size)
+        )
+    );
     e.mem.set_u32(this.addr(), VTABLE);
     this
 }
@@ -321,7 +329,7 @@ pub fn get_object(_e: &mut Engine) -> u32 {
 pub fn destruct_7(e: &mut Engine, this: Ptr) {
     const ARRAY_VTABLE: u32 = 0x0108_40e4;
     e.mem.set_u32(this.addr(), ARRAY_VTABLE);
-    e.call(0x006c_6200, &args![this, 1u32]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x006c_6200, crate::magic::methods::magicshaderhiteffect_update_array_destruct_items(e, crate::word_as(this), 1u8); words this, 1u32);
 }
 
 // Typed from 0088b0a0
@@ -1119,7 +1127,11 @@ pub fn bhk_height_field_shape_dtor(e: &mut Engine, this: Ptr) {
     const VTABLE_BHK_HEIGHT_FIELD_SHAPE: u32 = 0x010c_a5c4;
     const HEIGHT_FIELD_COUNT: u32 = 0x0126_8f8c;
     e.mem.set_u32(this.addr(), VTABLE_BHK_HEIGHT_FIELD_SHAPE);
-    e.call(0x00c8_76a0, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_76a0,
+        crate::havok::methods::bhk_serializable_kill(e, crate::word_as(this))
+    );
     let count = e.mem.u32(HEIGHT_FIELD_COUNT);
     e.mem.set_u32(HEIGHT_FIELD_COUNT, count.wrapping_sub(1));
     engine_core::typed_call!(
@@ -1184,8 +1196,16 @@ pub fn initialize_global_object(e: &mut Engine, this: u32) {
 
 // Typed from 00e80630
 pub fn invoke_release_first(e: &mut Engine) {
-    e.call(0x00e8_03f0, &args![]);
-    e.call(0x00e7_ed80, &args![]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00e8_03f0,
+        crate::dispatch::methods::memory_manager_initialize_globals(e)
+    );
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00e7_ed80,
+        crate::dispatch::methods::initialize_globals_5(e)
+    );
 }
 
 // Typed from 00ec1a00

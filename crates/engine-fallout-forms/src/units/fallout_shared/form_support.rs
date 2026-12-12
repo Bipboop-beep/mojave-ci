@@ -52,7 +52,7 @@ pub fn construct_string_map(e: &mut Engine, this: Ptr, buckets: u32, flag: u8) -
 // Translated from 00486f70 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Constructs the bucket map, then installs vtable `0101caf8`.
 pub fn construct_pointer_map(e: &mut Engine, this: Ptr, buckets: u32) -> Ptr {
-    construct_bucket_map(e, this, buckets);
+    e.call(0x0048_6fa0, &engine_core::args![this, buckets]);
     e.mem.set_u32(this.addr(), 0x0101_caf8);
     this
 }
@@ -89,8 +89,8 @@ pub fn construct_form_array_base(e: &mut Engine, this: Ptr, capacity: u32, grow_
     e.mem.set_u32(this.addr() + 0x14, grow_by);
     e.mem.set_u32(this.addr() + 0xc, 0);
     e.mem.set_u32(this.addr() + 0x10, 0);
-    let buffer = if capacity > 0 {
-        allocate_words(e, capacity)
+    let buffer: Ptr = if capacity > 0 {
+        e.call(0x0096_afc0, &engine_core::args![capacity]).ptr()
     } else {
         Ptr::NULL
     };

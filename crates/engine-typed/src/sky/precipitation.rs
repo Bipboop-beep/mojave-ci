@@ -591,7 +591,12 @@ fn kind_0x12_property(e: &mut Engine, child: u32) -> u32 {
 /// adds its share to `fBirthRate`.
 #[allow(clippy::cast_possible_truncation)] // The exe's 16-bit truncations.
 fn scale_child(e: &mut Engine, this: Ptr<Precipitation>, child: u32, property: u32, factor: u32) {
-    let data = e.call(0x0054_95f0, &args![child]).u32();
+    let data = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_95f0,
+        crate::cell_refs::methods::tesobjectcell_address_of_offset_2(e, crate::word_as(child))
+    )
+    .addr();
     let count = i32::from(typed_call!(
         crate::game_update::FAMILY,
         0x0045_67e0,
@@ -954,7 +959,6 @@ const CHILD_RTTI_CHILD_WITH_EXTENT: u32 = 0x0120_2528;
 const CHILD_RTTI_MODEL_NODE: u32 = 0x0120_2538;
 const CHILD_RTTI_GEOMETRY: u32 = 0x011f_4acc;
 const CHILD_RTTI_TRI_STRIPS: u32 = 0x011f_4a20;
-const CHILD_MODEL_GEOMETRY: u32 = 0x0054_95f0;
 const CHILD_RTTI_TRI_SHAPE_DATA: u32 = 0x011f_4a88;
 const CHILD_POINT_CONSTRUCTOR: u32 = 0x0068_15c0;
 const CHILD_INDEX_ALLOCATE: u32 = 0x00aa_1070;
@@ -974,7 +978,6 @@ const CHILD_CORNER: u32 = 0x0101_2054;
 const CHILD_SET_DATA_BLOCK_COUNT: u32 = 0x00a7_2ca0;
 const CHILD_SET_DATA_BLOCK: u32 = 0x00a7_2bb0;
 const CHILD_SET_DATA_STREAM: u32 = 0x00a7_26a0;
-const CHILD_SHAPE_SET_DATA: u32 = 0x0053_9ef0;
 const CHILD_ATTACH_PROPERTY: u32 = 0x0043_9410;
 const CHILD_REMOVE_PROPERTY: u32 = 0x00a5_b230;
 const CHILD_PREPARE_OBJECT: u32 = 0x00b5_7e30;
@@ -1446,7 +1449,15 @@ fn build_child_body(e: &mut Engine, root: u32, snow: u32, at: &dyn Fn(u32) -> u3
             )
         ) == 0
         {
-            let geometry = e.call(CHILD_MODEL_GEOMETRY, &args![model]).u32();
+            let geometry = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_95f0,
+                crate::cell_refs::methods::tesobjectcell_address_of_offset_2(
+                    e,
+                    crate::word_as(model)
+                )
+            )
+            .addr();
             let data = typed_call!(
                 crate::dispatch::FAMILY,
                 0x0065_3270,
@@ -2199,7 +2210,15 @@ fn build_child_particles(
             0xcu32
         ],
     );
-    e.call(CHILD_SHAPE_SET_DATA, &args![shape, additional]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0053_9ef0,
+        crate::cell_refs::methods::tesland_call_member_geometry_data_set_shared(
+            e,
+            crate::word_as(shape),
+            crate::word_as(additional)
+        )
+    );
     let bound = at(0x9c);
     let source = typed_call!(
         crate::cell_refs::FAMILY,

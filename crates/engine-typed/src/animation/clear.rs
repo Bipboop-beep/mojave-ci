@@ -34,12 +34,7 @@ const RTTI_CONTROLLER_KIND: u32 = 0x011f_3714;
 const RTTI_CONTROLLER_FIRST: u32 = 0x011f_36bc;
 const RTTI_CONTROLLER_SECOND: u32 = 0x011f_36e4;
 const RTTI_PALETTE_KIND: u32 = 0x011f_4a04;
-const PALETTE_OBJECT_RESET: u32 = 0x00a6_e960;
 const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
-/// The KF model release (`0043bac0`), the queued model list test (`00493830`) and its pop front
-/// (`0063f7b0`).
-const KF_MODEL_RELEASE: u32 = 0x0043_bac0;
-const MODEL_QUEUE_NOT_EMPTY: u32 = 0x0049_3830;
 /// The controllers of an object (`0043b230`, through `first_controller`), the next controller
 /// (`004a8a90`, through `next_controller`), the controller of a kind (`00a5c570`, through
 /// `controller_of_kind`) and its removal (`00a5c480`), the node as node (slot 0xc), child count
@@ -88,11 +83,29 @@ pub fn clear_blend_interps(e: &mut Engine, this: Ptr<Animation>) {
         }
     }
     let list = this.addr() + Animation::kfModelList.off;
-    while e.call(MODEL_QUEUE_NOT_EMPTY, &args![this]).bool() {
+    while typed_call!(
+        crate::forms::FAMILY,
+        0x0049_3830,
+        crate::forms::methods::get_offset_2(e, crate::word_as(this))
+    ) {
         let cell = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
         let model = e.mem.u32(cell);
-        e.call(KF_MODEL_RELEASE, &args![model]);
-        e.call(KF_MODEL_RELEASE, &args![model]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_bac0,
+            crate::cell_refs::methods::modelloader_call_member_interlocked_decrement_2(
+                e,
+                crate::word_as(model)
+            )
+        );
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_bac0,
+            crate::cell_refs::methods::modelloader_call_member_interlocked_decrement_2(
+                e,
+                crate::word_as(model)
+            )
+        );
         typed_call!(
             crate::sky::FAMILY,
             0x0063_f7b0,
@@ -161,7 +174,14 @@ pub fn reload_targets(e: &mut Engine, this: Ptr<Animation>, retarget: u8) {
     if palette != 0 {
         let cast = cast_if(e, RTTI_PALETTE_KIND, palette);
         if cast != 0 {
-            e.call(PALETTE_OBJECT_RESET, &args![cast]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a6_e960,
+                crate::dispatch::methods::ni_default_av_object_palette_invoke_map_remove_all(
+                    e,
+                    crate::word_as(cast)
+                )
+            );
         }
     }
     let root = pointer_get(e, a + Animation::pAnimRoot.off);

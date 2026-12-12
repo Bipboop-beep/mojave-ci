@@ -582,16 +582,18 @@ pub fn fn_009fa1f0(e: &mut Engine, this: Ptr) {
     let name = field(e, this, 0x14);
     e.call(OPERATOR_DELETE, &args![name]);
     fn_009f9c60(e, offset(this, 0x34));
-    fn_009fce80(e);
+    e.call(0x009f_ce80, &[]);
 }
 
 /// `009fceb0` on `this + by` (or on 0 for a null `this`), as the
 /// interface lookups below write it.
 fn interface_of(e: &mut Engine, this: Ptr, by: u32, out: Ptr) -> u32 {
     if !this.is_null() {
-        fn_009fceb0(e, offset(this, by), out)
+        e.call(0x009f_ceb0, &engine_core::args![offset(this, by), out])
+            .u32()
     } else {
-        fn_009fceb0(e, Ptr::NULL, out)
+        e.call(0x009f_ceb0, &engine_core::args![Ptr::<()>::NULL, out])
+            .u32()
     }
 }
 
@@ -784,7 +786,7 @@ pub fn fn_009fb550(e: &mut Engine, this: Ptr) {
         e.vcall(held, 0x8, &args![]);
         set_field(e, this, 0x18, 0);
     }
-    fn_009fce80(e);
+    e.call(0x009f_ce80, &[]);
 }
 
 // Translated from 009fb5d0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1558,7 +1560,7 @@ pub fn fn_009fcf10(e: &mut Engine, this: Ptr, id: Ptr, out: Ptr) -> u32 {
         return E_POINTER;
     }
     if fn_009f9980(e, id, Ptr::new(INTERFACE_ID_01093F14)) != 0 {
-        fn_009fceb0(e, this, out);
+        e.call(0x009f_ceb0, &engine_core::args![this, out]);
         return 0;
     }
     e.mem.set_u32(out.addr(), 0);
@@ -1921,7 +1923,9 @@ pub fn fn_009fd490(e: &mut Engine, this: Ptr, id: Ptr, out: Ptr) -> u32 {
     }
     if fn_009f9980(e, id, Ptr::new(INTERFACE_ID_01093B4C)) != 0 {
         set_field(e, this, 0xa0, 1);
-        return fn_009fceb0(e, back(this, 0x8), out);
+        return e
+            .call(0x009f_ceb0, &engine_core::args![back(this, 0x8), out])
+            .u32();
     }
     fn_009fa260(e, this, id, out)
 }
@@ -2782,10 +2786,10 @@ pub fn fn_009fe870(e: &mut Engine, this: Ptr) {
         });
     }
     fn_009fd140(e, list);
-    fn_009fcfe0(e, offset(this, 0x7c));
-    fn_009fcfe0(e, offset(this, 0x78));
-    fn_009fcfe0(e, offset(this, 0x6c));
-    fn_009fcfe0(e, offset(this, 0x68));
+    e.call(0x009f_cfe0, &engine_core::args![offset(this, 0x7c)]);
+    e.call(0x009f_cfe0, &engine_core::args![offset(this, 0x78)]);
+    e.call(0x009f_cfe0, &engine_core::args![offset(this, 0x6c)]);
+    e.call(0x009f_cfe0, &engine_core::args![offset(this, 0x68)]);
     fn_009fd320(e, list);
     fn_009fd320(e, offset(this, 0x38));
     e.call(DELETE_CRITICAL_SECTION, &args![offset(this, 0x1c)]);
@@ -3122,7 +3126,7 @@ fn enumerator_lookup(e: &mut Engine, this: Ptr, id: Ptr, out: Ptr, own: u32) -> 
         e.mem.set_u32(out.addr(), 0);
         return E_NOINTERFACE;
     }
-    fn_009fceb0(e, this, out)
+    e.call(0x009f_ceb0, &engine_core::args![this, out]).u32()
 }
 
 // Translated from 009f9fe0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3291,7 +3295,7 @@ pub fn fn_009fa580(e: &mut Engine, this: Ptr, id: Ptr, out: Ptr) -> u32 {
         INTERFACE_ID_01093F14,
     ] {
         if fn_009f9980(e, id, Ptr::new(own)) != 0 {
-            return fn_009fceb0(e, this, out);
+            return e.call(0x009f_ceb0, &engine_core::args![this, out]).u32();
         }
     }
     E_NOINTERFACE
@@ -3775,7 +3779,7 @@ pub fn fn_009fabb0(e: &mut Engine, this: Ptr) {
         e.vcall(held, 0x8, &args![]);
     }
     e.call(DELETE_CRITICAL_SECTION, &args![offset(this, 0x10)]);
-    fn_009fce80(e);
+    e.call(0x009f_ce80, &[]);
 }
 
 // Translated from 009fac30 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4832,7 +4836,7 @@ pub fn fn_009fd2d0(e: &mut Engine, this: Ptr, other: Ptr) -> u32 {
     e.with_stack(4, |e, position| {
         e.mem.set_u32(position.addr(), head);
         loop {
-            let object = fn_009fd180(e, position);
+            let object = e.call(0x009f_d180, &engine_core::args![position]).u32();
             if fn_009fd270(e, this, Ptr::new(object)).is_null() {
                 return 0;
             }

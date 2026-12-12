@@ -229,7 +229,11 @@ pub fn fn_006890b0(
     let effect = if block == 0 {
         0
     } else {
-        fn_00688fc0(e, Ptr::new(block), cell, lifetime, filename, follow).addr()
+        e.call(
+            0x0068_8fc0,
+            &engine_core::args![Ptr::<()>::new(block), cell, lifetime, filename, follow],
+        )
+        .u32()
     };
     // The frame below `EBP`: `local(n)` is `EBP - n`.
     e.with_stack(0x90, |e, frame| {
@@ -772,7 +776,11 @@ pub fn fn_00689210(
     let effect = if block == 0 {
         0
     } else {
-        fn_00688fc0(e, Ptr::new(block), cell, lifetime, filename, follow).addr()
+        e.call(
+            0x0068_8fc0,
+            &engine_core::args![Ptr::<()>::new(block), cell, lifetime, filename, follow],
+        )
+        .u32()
     };
     let node = e.call(CELL_NODE_00456FC0, &args![cell, 4u32]).u32();
     let r = rotation;
@@ -1206,7 +1214,10 @@ pub fn fn_0068a600(e: &mut Engine, this: Ptr) {
         });
         let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x18));
         let position = e.call(WORLD_POSITION_0045BB80, &args![object]).u32();
-        fn_0068a7d0(e, Ptr::new(base + handle_offset), position);
+        e.call(
+            0x0068_a7d0,
+            &engine_core::args![Ptr::<()>::new(base + handle_offset), position],
+        );
         let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x18));
         e.call(
             BS_SOUND_HANDLE_SET_OBJECT_TO_FOLLOW,

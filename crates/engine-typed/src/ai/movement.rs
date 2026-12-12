@@ -145,7 +145,11 @@ pub fn set_looking(e: &mut Engine, this: Ptr, angle: f32) {
     } else {
         quiet(angle)
     };
-    e.call(0x0057_5770, &args![this, result]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5770,
+        crate::cell_refs::methods::x_angle(e, crate::word_as(this), crate::word_as(result))
+    );
 }
 
 // Typed from 00931ed0
@@ -205,7 +209,15 @@ pub fn set_heading(e: &mut Engine, this: Ptr, angle: f32) {
                 heading = (f64::from(heading) - e.mem.f64(0x0101_ff48)) as f32;
             }
         }
-        e.call(0x0057_57a0, &args![this, quiet(heading)]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_57a0,
+            crate::cell_refs::methods::tes_object_refr_set_angle_on_reference_y(
+                e,
+                crate::word_as(this),
+                crate::word_as(quiet(heading))
+            )
+        );
     } else {
         e.call(0x0057_57d0, &args![this, quiet(heading)]);
     }

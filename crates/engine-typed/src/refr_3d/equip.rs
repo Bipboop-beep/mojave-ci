@@ -11,7 +11,12 @@ use super::{
 /// Index into the table of weapon-animation group numbers at `0118a838`
 /// for the item `item`.
 fn animation_type_entry(e: &mut Engine, item: u32) -> u32 {
-    let index = e.call(0x0044_6390, &args![item]).u32() as i32;
+    let index = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_6390,
+        crate::cell_refs::methods::modelloader_get_current_weapon(e, crate::word_as(item))
+    ))
+    .u32() as i32;
     e.mem
         .u32(0x0118_a838u32.wrapping_add((index as u32).wrapping_mul(4)))
 }
@@ -46,7 +51,7 @@ pub fn fn_00571760(e: &mut Engine, this: Ptr, item: u32) {
     }
     let player = e.global::<u32>(GLOBAL_PLAYER);
     let mut biped = if me == player {
-        e.call(0x0095_0b00, &args![player, 1u32]).u32()
+        typed_call!(crate::ai::FAMILY, 0x0095_0b00, crate::ai::methods::player_character_get_biped(e, crate::word_as(player), 1u8); words player, 1u32)
     } else {
         e.vcall(me, 0x1e8, &args![]).u32()
     };
@@ -63,7 +68,7 @@ pub fn fn_00571760(e: &mut Engine, this: Ptr, item: u32) {
         if biped != 0 {
             e.call(0x004a_b750, &args![biped, item, slots]);
         }
-        biped = e.call(0x0095_0b00, &args![player, 0u32]).u32();
+        biped = typed_call!(crate::ai::FAMILY, 0x0095_0b00, crate::ai::methods::player_character_get_biped(e, crate::word_as(player), 0u8); words player, 0u32);
         if typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_d010,
@@ -345,7 +350,7 @@ pub fn tes_object_refr_remove_weapon(e: &mut Engine, this: Ptr) {
                 crate::ai::actor_p6::set_iron_sights(e, crate::word_as(player), 0u8, 0u8, 0u8)
             );
         }
-        biped = e.call(0x0095_0b00, &args![player, 1u32]).u32();
+        biped = typed_call!(crate::ai::FAMILY, 0x0095_0b00, crate::ai::methods::player_character_get_biped(e, crate::word_as(player), 1u8); words player, 1u32);
     } else {
         biped = e.vcall(me, 0x1e8, &args![]).u32();
     }
@@ -354,12 +359,12 @@ pub fn tes_object_refr_remove_weapon(e: &mut Engine, this: Ptr) {
         actor = me;
     }
     if me == e.global::<u32>(GLOBAL_PLAYER) {
-        biped = e.call(0x0095_0b00, &args![player, 1u32]).u32();
+        biped = typed_call!(crate::ai::FAMILY, 0x0095_0b00, crate::ai::methods::player_character_get_biped(e, crate::word_as(player), 1u8); words player, 1u32);
         e.call(0x009c_8950, &args![0x011f_2250u32, 0u32, 1u32]);
         if biped != 0 {
             e.call(0x004a_b5b0, &args![biped]);
         }
-        biped = e.call(0x0095_0b00, &args![player, 0u32]).u32();
+        biped = typed_call!(crate::ai::FAMILY, 0x0095_0b00, crate::ai::methods::player_character_get_biped(e, crate::word_as(player), 0u8); words player, 0u32);
         if (typed_call!(
             crate::ai::FAMILY,
             0x008b_bc10,

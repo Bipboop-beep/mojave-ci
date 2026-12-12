@@ -24,7 +24,6 @@ const TIMER: u32 = 0x011f_6394;
 const CANOPY_SHADOW_GRASS: u32 = 0x011d_5d4c;
 const SHADER_CANOPY_SHADOW_GRASS: u32 = 0x011a_dce0;
 const SHADER_CANOPY_SHADOW_SCALE: u32 = 0x011f_d890;
-const SKY_FOG: u32 = 0x0045_0570;
 
 /// The time SpeedTree's clock is given, each wind matrix's phase, and the wind speed of the last
 /// update with the word whose bit 0 says it is set.
@@ -189,11 +188,23 @@ fn update_from_sky(e: &mut Engine) {
         return;
     }
     let sky_now = sky(e);
-    if e.call(SKY_FOG, &args![sky_now]).u32() == 0 {
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_0570,
+        crate::cell_refs::methods::tes_query_offset(e, crate::word_as(sky_now))
+    )
+    .addr()
+        == 0
+    {
         return;
     }
     let sky_now = sky(e);
-    let fog = e.call(SKY_FOG, &args![sky_now]).ptr();
+    let fog = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_0570,
+        crate::cell_refs::methods::tes_query_offset(e, crate::word_as(sky_now))
+    ))
+    .ptr();
     let fog_colour = typed_call!(FAMILY, 0x0089_1170, frame::member_at_20(e, fog));
     e.with_stack(0xc, |e, colour| {
         for word in [0, 4, 8] {

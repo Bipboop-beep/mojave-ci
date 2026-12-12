@@ -437,7 +437,7 @@ pub fn push(
                 crate::game_update::readers::setting_float(e, crate::word_as(setting))
             );
             speed = x87_store32(x87_mul(x87_load32(speed), x87_m32(e.mem.u32(factor))));
-            let mass = e.call(0x004b_5400, &args![body]).f64();
+            let mass = typed_call!(crate::forms::FAMILY, 0x004b_5400, crate::forms::methods::globalfunc_query_body_of_object(e, crate::word_as(body)); registers body).f64();
             let mass = x87_store32(mass);
             let limit = typed_call!(
                 crate::game_update::FAMILY,

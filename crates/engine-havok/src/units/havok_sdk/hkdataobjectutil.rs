@@ -1672,7 +1672,17 @@ pub fn copier_fill_native_members(
                                 e.call(DATA_ARRAY_DESTRUCT, &args![f + ARRAY_TEMP]);
                             }
                             0x18 | 0x1f => {
-                                result = fn_00dc1bf0(e, field, member_ptr, Ptr::new(value), class);
+                                result = e
+                                    .call(
+                                        0x00dc_1bf0,
+                                        &engine_core::args![
+                                            field,
+                                            member_ptr,
+                                            Ptr::<()>::new(value),
+                                            class
+                                        ],
+                                    )
+                                    .u32();
                             }
                             0x1b => {
                                 if e.get(this, Copier::flag) != 0 {

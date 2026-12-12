@@ -40,8 +40,6 @@ use engine_core::{args, typed_call, Engine, Ptr};
 
 /// `BSStringT`'s constructor, destructor, text setter (text, length), length and text.
 const STRING_SET: u32 = 0x0040_37f0;
-const STRING_LENGTH: u32 = 0x0040_48e0;
-const STRING_TEXT: u32 = 0x0040_8da0;
 /// `strrchr` (cdecl: text, character).
 const STRING_FIND_LAST: u32 = 0x0040_ab30;
 /// `__RTDynamicCast` (cdecl: object, vftable delta, source type, target type, is-reference).
@@ -64,8 +62,6 @@ const VALUE_FORM_VTABLE: u32 = 0x0101_d81c;
 const WEIGHT_FORM_VTABLE: u32 = 0x0101_d874;
 const ANIM_SEQUENCE_BASE_VTABLE: u32 = 0x0101_d8e8;
 
-/// The classes' `InitializeDataComponent` and `ClearDataComponent` bodies.
-const MODEL_INITIALIZE: u32 = 0x0048_9040;
 const MODEL_LIST_CLEAR: u32 = 0x0048_9b40;
 const WEIGHT_FORM_INITIALIZE: u32 = 0x0091_0b10;
 /// `TESModel`'s destructor body and the counted word array's release.
@@ -192,7 +188,11 @@ pub fn model_construct(e: &mut Engine, this: u32) -> u32 {
         0x0048_8fd0,
         counted_words_construct(e, at(this, MODEL_WORDS))
     );
-    e.call(MODEL_INITIALIZE, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_9040,
+        crate::forms::methods::tes_model_initialize_data_component(e, crate::word_as(this))
+    );
     this
 }
 
@@ -488,7 +488,11 @@ pub fn string_part_save(e: &mut Engine, this: u32) {
         return;
     }
     let size = typed_call!(FAMILY, 0x0048_cee0, string_part_length(e, this)).wrapping_add(1);
-    let text = e.call(STRING_TEXT, &args![this]).u32();
+    let text = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0040_8da0,
+        crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(this))
+    );
     typed_call!(
         FAMILY,
         0x0048_56f0,
@@ -499,7 +503,11 @@ pub fn string_part_save(e: &mut Engine, this: u32) {
 // Typed from 0048cee0
 /// A string component's length: the string at +4's (`004048e0`, its `EAX` passed on).
 pub fn string_part_length(e: &mut Engine, this: u32) -> u32 {
-    e.call(STRING_LENGTH, &args![at(this, STRING_PART)]).u32()
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_48e0,
+        crate::magic::methods::effectitem_query_offset(e, crate::word_as(at(this, STRING_PART)))
+    )
 }
 
 // Typed from 0048cfe0
@@ -623,7 +631,11 @@ pub fn form_texture_path(e: &mut Engine, form: u32, which: u32) -> u32 {
         )
         .u32();
     if texture != 0 {
-        return e.call(STRING_TEXT, &args![texture]).u32();
+        return typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0040_8da0,
+            crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(texture))
+        );
     }
     let seam = if e.jip_patches() & jip_patches::FIXES != 0 {
         e.site(BIPED_ICON_PATH_SITE, &[form, which])

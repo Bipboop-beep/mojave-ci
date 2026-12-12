@@ -845,7 +845,10 @@ pub fn inventory_menu_load_page_state(e: &mut Engine) {
     let state = me(e).wrapping_add(PAGE_STATES + 8 * slot);
     let scroll = x87_store32(f64::from(e.mem.i32(state + 4)));
     let row = x87_store32(f64::from(e.mem.i32(state)));
-    fn_007832e0(e, Ptr::new(me(e) + INVENTORY_LIST), row, scroll);
+    e.call(
+        0x0078_32e0,
+        &engine_core::args![Ptr::<()>::new(me(e) + INVENTORY_LIST), row, scroll],
+    );
 }
 
 // Translated from 00780be0 (decompiled, FalloutNV.exe 1.4.0.525)

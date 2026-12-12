@@ -391,7 +391,7 @@ pub fn translator_guard_handler(
 ) -> u32 {
     let node = guard.addr();
     let cookie = e.mem.u32(node + 8) ^ node;
-    security_check_cookie(e, cookie);
+    e.call(0x00ec_408c, &engine_core::args![cookie]);
     if e.mem.u32(record.addr() + 4) & 0x66 != 0 {
         e.mem.set_u32(node + 0x24, 1);
         return 1;
@@ -405,7 +405,7 @@ pub fn translator_guard_handler(
         &args![record, frame, context, 0u32, info, level, catch_frame, 1u32],
     );
     if e.mem.u32(node + 0x24) == 0 {
-        unwind_nested_frames(e, guard, record);
+        e.call(0x00ec_3cdf, &engine_core::args![guard, record]);
     }
     let continuation = e.with_stack(4, |e, local| {
         call_se_translator(
@@ -677,7 +677,7 @@ pub fn catch_guard_handler(
 ) -> u32 {
     let node = guard.addr();
     let cookie = e.mem.u32(node + 8) ^ node;
-    security_check_cookie(e, cookie);
+    e.call(0x00ec_408c, &engine_core::args![cookie]);
     let frame = e.mem.u32(node + 0x10);
     let info = e.mem.u32(node + 0xc);
     let level = e.mem.u32(node + 0x14);

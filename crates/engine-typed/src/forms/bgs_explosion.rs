@@ -85,10 +85,7 @@ const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// The image space modifiable and enchantable components' `InitItem`.
 const IMAGE_SPACE_MODIFIABLE_INIT_ITEM: u32 = 0x0048_7490;
 const ENCHANTABLE_INIT_ITEM: u32 = 0x0048_3210;
-/// The components' savers.
-const FULL_NAME_SAVE: u32 = 0x0048_7010;
 const MODEL_SAVE: u32 = 0x0048_91d0;
-const ENCHANTABLE_SAVE: u32 = 0x0047_bd70;
 /// `TESModel::LoadModelChunk`.
 const MODEL_LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 /// The file's form type, chunk, next chunk, chunk bytes, chunk word, chunk short, chunk size
@@ -625,9 +622,17 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
 pub fn save(e: &mut Engine, this: Ptr) {
     let object = this.addr();
     typed_call!(FAMILY, 0x0048_55a0, tesform::start_form(e, object));
-    e.call(FULL_NAME_SAVE, &args![object + FULL_NAME]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_7010,
+        crate::forms::methods::tes_full_name_save(e, crate::word_as(object + FULL_NAME))
+    );
     e.call(MODEL_SAVE, &args![object + MODEL, CHUNK_MODL, CHUNK_MODT]);
-    e.call(ENCHANTABLE_SAVE, &args![object + ENCHANTABLE]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_bd70,
+        crate::forms::methods::tes_enchantable_form_save(e, crate::word_as(object + ENCHANTABLE))
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0048_7450,

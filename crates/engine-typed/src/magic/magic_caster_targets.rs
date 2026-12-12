@@ -51,7 +51,6 @@ const EFFECT_ITEM_GET_AREA: u32 = 0x0040_4420;
 const EFFECT_ITEM_IS_HOSTILE: u32 = 0x0040_4710;
 const EFFECT_ITEM_GET_RAW_COST: u32 = 0x0040_3f00;
 const EFFECT_ITEM_ACTOR_VALUE: u32 = 0x0040_3ea0;
-const SPELL_HAS_FLAG: u32 = 0x0040_e210;
 const ALCHEMY_HAS_FLAG: u32 = 0x0040_29d0;
 const DISTANCE_BETWEEN_FACING_ACTORS: u32 = 0x009a_64d0;
 const MAGNITUDE_AND_DURATION: u32 = 0x0064_82f0;
@@ -392,7 +391,11 @@ pub fn magic_caster_find_targets(
             collect_around(e, target_ref);
         } else if actor != 0
             && spell_item != 0
-            && e.call(SPELL_HAS_FLAG, &args![spell_item, 0x80u32]).bool()
+            && typed_call!(
+                crate::magic::FAMILY,
+                0x0040_e210,
+                crate::magic::methods::spellitem_get_offset(e, crate::word_as(spell_item), 0x80u32)
+            )
         {
             collect_around(e, actor);
         }
@@ -688,7 +691,15 @@ pub fn magic_caster_find_targets(
                         }
                     } else if !poison
                         && spell_item != 0
-                        && e.call(SPELL_HAS_FLAG, &args![spell_item, 0x80u32]).bool()
+                        && typed_call!(
+                            crate::magic::FAMILY,
+                            0x0040_e210,
+                            crate::magic::methods::spellitem_get_offset(
+                                e,
+                                crate::word_as(spell_item),
+                                0x80u32
+                            )
+                        )
                         && e.call(EFFECT_ITEM_GET_AREA, &args![effect_item]).i32() > 0
                         && actor != 0
                         && find_in_area(e, this, spell, active, actor, touch_target, list)
@@ -715,8 +726,12 @@ pub fn magic_caster_find_targets(
         let explosion = e
             .call(GET_COSTLIEST_EFFECT, &args![list_of_effects, 1u32, 1u32])
             .u32();
-        let spell_area =
-            spell_item != 0 && e.call(SPELL_HAS_FLAG, &args![spell_item, 0x80u32]).bool();
+        let spell_area = spell_item != 0
+            && typed_call!(
+                crate::magic::FAMILY,
+                0x0040_e210,
+                crate::magic::methods::spellitem_get_offset(e, crate::word_as(spell_item), 0x80u32)
+            );
         let center = if target_ref != 0 {
             target_ref
         } else if actor != 0 && spell_area {
@@ -1574,7 +1589,12 @@ pub fn fn_00818ce0(
         return;
     }
     let spell_item = rtti_cast(e, spell, TYPE_MAGIC_ITEM, TYPE_SPELL_ITEM);
-    let no_sight = spell_item != 0 && e.call(SPELL_HAS_FLAG, &args![spell_item, 0x10u32]).bool();
+    let no_sight = spell_item != 0
+        && typed_call!(
+            crate::magic::FAMILY,
+            0x0040_e210,
+            crate::magic::methods::spellitem_get_offset(e, crate::word_as(spell_item), 0x10u32)
+        );
     let radius = x87_store32(x87_mul(setting_load(e, AREA_FACTOR), f64::from(largest)));
     let caster_actor = actor_of(e, this);
     let actors = e.call(HIGH_ACTORS, &args![PROCESS_LISTS]).u32();

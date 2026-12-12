@@ -23,9 +23,6 @@ use super::FAMILY;
 // run_00877fc0: the memory-level manager and the memory-freeing scope.
 // ---------------------------------------------------------------------------------------------
 
-/// `InitializeCriticalSection` on `ECX`, returns it.
-/// `TryEnterCriticalSection` on `ECX`.
-const TRY_ENTER_CRITICAL_SECTION: u32 = 0x0044_b130;
 /// `LeaveCriticalSection` on `ECX`.
 /// Frees a level (thiscall on the manager: a zero, the level, a pointer to a flag byte).
 const FREE_LEVEL: u32 = 0x0086_6a90;
@@ -129,7 +126,14 @@ pub fn fn_00878130(e: &mut Engine, this: Ptr) -> u32 {
 /// every level up to and including that word (re-read each time), clears it and leaves the lock.
 pub fn fn_00878080(e: &mut Engine, this: Ptr<MemoryLevelManager>, _unused_1: u32) {
     let lock = this.addr().wrapping_add(0x14);
-    if !e.call(TRY_ENTER_CRITICAL_SECTION, &args![lock]).bool() {
+    if !typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_b130,
+        crate::cell_refs::methods::modelloader_test_try_enter_critical_section(
+            e,
+            crate::word_as(lock)
+        )
+    ) {
         return;
     }
     let manager = engine_core::abi::RetVal::into_ret(typed_call!(
@@ -392,7 +396,6 @@ pub fn fn_008783c0(e: &mut Engine, this: Ptr, name: u32) -> Ptr {
 /// The form id of the object held at `+0x10`.
 const HOLDER: u32 = 0x10;
 /// The renderer and its device.
-const RENDERER_GETTER: u32 = 0x004b_c3f0;
 const PIXEL_FORMAT_WORDS: u32 = 0x11;
 /// The Direct3D format of a pixel format (cdecl, one word).
 const D3D_FORMAT_OF: u32 = 0x00e7_bd20;
@@ -412,8 +415,6 @@ const NO_DESCRIPTION_MESSAGE: u32 = 0x0108_3de4;
 const MULTISAMPLED_MESSAGE: u32 = 0x0108_3d88;
 const NOT_ENABLED_MESSAGE: u32 = 0x0108_3d18;
 const CANNOT_CREATE_MESSAGE: u32 = 0x0108_3cb4;
-/// Whether the multisample type is 2 or more.
-const MULTISAMPLED: u32 = 0x004d_c310;
 const PIXEL_DATA_SIZE: u32 = 0x74;
 /// The pixel data's width, bytes per pixel and pixels.
 const PIXEL_DATA_WIDTH: u32 = 0x0064_da80;
@@ -432,7 +433,6 @@ const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const MESSAGE_SECONDS: u32 = 0x0101_62c0;
 /// The settings object and the after-screenshot function.
 const CURRENT_SETTINGS: u32 = 0x004d_e490;
-const AFTER_SCREEN_SHOT: u32 = 0x0087_98e0;
 /// The size of the BMP file and information headers.
 const BMP_HEADER_SIZE: u32 = 0x36;
 /// The screenshot's frame.
@@ -466,7 +466,11 @@ pub fn fn_00878860(e: &mut Engine, name: u32) {
         let written = at(0x1cc);
         let message = at(0x334);
 
-        let renderer = e.call(RENDERER_GETTER, &args![]).u32();
+        let renderer = typed_call!(
+            crate::forms::FAMILY,
+            0x004b_c3f0,
+            crate::forms::methods::read_global_global_pointer_slot(e)
+        );
         typed_call!(
             crate::nimain::FAMILY,
             0x00a7_cca0,
@@ -515,7 +519,11 @@ pub fn fn_00878860(e: &mut Engine, name: u32) {
         .u32()
             != 0
         {
-            let text = if e.call(MULTISAMPLED, &args![]).bool() {
+            let text = if typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004d_c310,
+                crate::cell_refs::methods::renderer_read_global_multisample_type(e)
+            ) {
                 MULTISAMPLED_MESSAGE
             } else {
                 NOT_ENABLED_MESSAGE
@@ -656,7 +664,11 @@ pub fn fn_00878860(e: &mut Engine, name: u32) {
                 );
                 e.mem.set_u32(index_at, index);
                 let settings = e.call(CURRENT_SETTINGS, &args![]).u32();
-                e.call(AFTER_SCREEN_SHOT, &args![settings]);
+                typed_call!(
+                    crate::main_unit::FAMILY,
+                    0x0087_98e0,
+                    crate::main_unit::methods::query_running_package(e, crate::word_as(settings))
+                );
             }
         }
         if pixel_data != 0 {
@@ -831,8 +843,6 @@ pub fn get_file_size_ex(e: &mut Engine, this: u32, size: u32) -> u32 {
     })
 }
 
-/// The callees of `0084ff90` and the suffix string.
-const CONTENT_NAME: u32 = 0x0084_fec0;
 const CONTENT_SUFFIX: u32 = 0x0107_fac4;
 
 // Typed from 0084ff90
@@ -843,7 +853,16 @@ pub fn fn_0084ff90(e: &mut Engine, this: u32, word: u32, destination: u32, flag:
     e.with_stack(0x21c, |e, frame| {
         let first = frame.addr().wrapping_add(0x21c - 0x218);
         let second = frame.addr().wrapping_add(0x21c - 0x110);
-        e.call(CONTENT_NAME, &args![this, word, first]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0084_fec0,
+            crate::dispatch::methods::invoke_string_copy(
+                e,
+                crate::word_as(this),
+                crate::word_as(word),
+                crate::word_as(first)
+            )
+        );
         typed_call!(
             crate::dispatch::FAMILY,
             0x0084_ff30,
@@ -895,12 +914,9 @@ pub fn fn_0084ff90(e: &mut Engine, this: u32, word: u32, destination: u32, flag:
 const SCOPE_TEXT: u32 = 0x0108_3f0c;
 const SCOPE_LINE: u32 = 0x139;
 /// The renderer and its device.
-const GET_RENDERER: u32 = 0x004b_c3f0;
 /// The renderer's description slot and its getter.
 const RENDERER_SLOT_DESCRIPTION: u32 = 0xd4;
 const DESCRIPTION_SIZE: u32 = 0x44;
-/// A fixed string's constructor and destructor, and the render-target name.
-const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 const RENDER_TARGET_NAME: u32 = 0x0108_3efc;
 /// Creates the render target (nine words).
@@ -1098,7 +1114,11 @@ pub fn screenshot_take_save_game_screen_shot(
             )
         );
 
-        let renderer = e.call(GET_RENDERER, &[]).u32();
+        let renderer = typed_call!(
+            crate::forms::FAMILY,
+            0x004b_c3f0,
+            crate::forms::methods::read_global_global_pointer_slot(e)
+        );
         let rendering_system = typed_call!(
             crate::cell_refs::FAMILY,
             0x004e_a970,
@@ -1133,7 +1153,15 @@ pub fn screenshot_take_save_game_screen_shot(
         e.mem.set_u32(record + 4, 0);
         e.mem.set_u32(record + 8, 0);
         let name = base + FRAME_NAME;
-        e.call(FIXED_STRING_CONSTRUCT, &args![name, RENDER_TARGET_NAME]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_8170,
+            crate::cell_refs::methods::fixed_string_construct(
+                e,
+                crate::word_as(name),
+                crate::word_as(RENDER_TARGET_NAME)
+            )
+        );
         let requested_width = e.mem.u32(width.addr());
         let requested_height = e.mem.u32(height.addr());
         let target = e

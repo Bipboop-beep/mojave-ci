@@ -92,7 +92,11 @@ fn part_value(e: &mut Engine, part: u32) -> i32 {
 
 /// The hit's flag test (`0058cba0`).
 fn hit_flag(e: &mut Engine, hit: u32, mask: u32) -> bool {
-    e.call(0x0058_cba0, &args![hit, mask]).bool()
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0058_cba0,
+        crate::forms::methods::hit_me_get_offset(e, crate::word_as(hit), crate::word_as(mask))
+    )
 }
 
 /// A byte setting's value (`00408d60`, the game update family's, then its byte).

@@ -10,9 +10,6 @@ use engine_core::x87::{
 };
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
-/// Non-native external callees reached by address.
-const FILTER_SET_LAYER: u32 = 0x004a_39f0;
-const FILTER_HIGH_HALF: u32 = 0x004a_3a20;
 const RAY_COLLECTOR_CONSTRUCT: u32 = 0x004a_3a70;
 const RAY_COLLECTOR_DESTRUCT: u32 = 0x004a_3bc0;
 const PICK_DATA_CONSTRUCT: u32 = 0x004a_3c20;
@@ -23,7 +20,6 @@ const GET_UNCLAMPED_Z_ANGLE_FROM_VECTOR: u32 = 0x004b_1550;
 const ASIN: u32 = 0x004b_54c0;
 const COS_4E4470: u32 = 0x004e_4470;
 const SIN_4E44B0: u32 = 0x004e_44b0;
-const FLAG_TEST_4FD420: u32 = 0x004f_d420;
 const CELL_PICK: u32 = 0x0055_3ee0;
 const COLLECTOR_BASE_CONSTRUCT: u32 = 0x0062_a220;
 const COLLECTOR_INIT: u32 = 0x0062_a3b0;
@@ -156,13 +152,24 @@ pub fn calculate_projectile_los(
             0x008c_71b0,
             dispatch::refs::store_word(e, Ptr::new(filter), 0)
         );
-        e.call(FILTER_SET_LAYER, &args![filter, 6u32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_39f0,
+            crate::cell_refs::methods::bgsdecalmanager_set_mask(e, crate::word_as(filter), 6u32)
+        );
         let attacker_filter = typed_call!(
             FAMILY,
             0x0093_1ed0,
             super::super::movement::controller_word(e, attacker, local(0x1c))
         );
-        let group = e.call(FILTER_HIGH_HALF, &args![attacker_filter]).u32();
+        let group = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3a20,
+            crate::cell_refs::methods::bgsdecalmanager_get_shift(
+                e,
+                crate::word_as(attacker_filter)
+            )
+        );
         typed_call!(
             crate::scripts::FAMILY,
             0x0059_ce80,
@@ -730,7 +737,15 @@ pub fn calculate_los(
             super::super::movement::controller_word(e, attacker, local(0x174))
         );
         e.mem.set_u32(filter, e.mem.u32(word));
-        e.call(FILTER_SET_LAYER, &args![filter, layer]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_39f0,
+            crate::cell_refs::methods::bgsdecalmanager_set_mask(
+                e,
+                crate::word_as(filter),
+                crate::word_as(layer)
+            )
+        );
         e.call(PICK_DATA_SET_FILTER, &args![pick, e.mem.u32(filter)]);
         e.call(PICK_DATA_SET_START, &args![pick, start]);
         e.call(PICK_DATA_SET_END, &args![pick, end]);
@@ -1046,7 +1061,11 @@ pub fn compute_projectile_max_range(e: &mut Engine, projectile: Ptr, speed: f32)
 // Typed from 009a7f80
 /// Tests flag 1 on `this` (`004fd420(this, 1)`).
 pub fn is_projectile_lobbed(e: &mut Engine, this: Ptr) -> bool {
-    e.call(FLAG_TEST_4FD420, &args![this, 1u32]).bool()
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d420,
+        crate::forms::methods::test(e, crate::word_as(this), 1u32)
+    )
 }
 
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {

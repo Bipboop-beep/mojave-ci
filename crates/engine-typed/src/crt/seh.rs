@@ -40,8 +40,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine, Ret};
 
 /// The security cookie (`011c16bc`).
 const SECURITY_COOKIE: u32 = 0x011c_16bc;
-/// `__security_check_cookie` (`00ec408c`, fastcall: the value in `ECX`, one word here).
-const SECURITY_CHECK_COOKIE: u32 = 0x00ec_408c;
 /// `__except_handler4` (`00ecc8e0`), the handler `__SEH_prolog4` registers.
 const EXCEPT_HANDLER4: u32 = 0x00ec_c8e0;
 /// The addresses `__global_unwind2` (`00edf4f0`) and `_EH4_GlobalUnwind` (`00ed8773`) give
@@ -399,7 +397,11 @@ pub fn local_unwind4_handler(
         return 1;
     }
     let cookie = e.mem.u32(node.wrapping_add(8)) ^ node;
-    e.call(SECURITY_CHECK_COOKIE, &args![cookie]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_408c,
+        crate::dispatch::methods::security_check_cookie(e, crate::word_as(cookie))
+    );
     let frame = e.mem.u32(node.wrapping_add(0x18));
     let cookie_at = e.mem.u32(node.wrapping_add(0x14));
     let interrupted = e.mem.u32(node.wrapping_add(0x10));
@@ -437,12 +439,20 @@ fn check_scope_cookies(e: &mut Engine, table: u32, frame: u32) {
     if gs != TOP_LEVEL4 {
         let value = e.mem.u32(table.wrapping_add(4)).wrapping_add(frame)
             ^ e.mem.u32(gs.wrapping_add(frame));
-        e.call(SECURITY_CHECK_COOKIE, &args![value]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_408c,
+            crate::dispatch::methods::security_check_cookie(e, crate::word_as(value))
+        );
     }
     let eh = e.mem.u32(table.wrapping_add(8));
     let value =
         e.mem.u32(table.wrapping_add(0xc)).wrapping_add(frame) ^ e.mem.u32(eh.wrapping_add(frame));
-    e.call(SECURITY_CHECK_COOKIE, &args![value]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_408c,
+        crate::dispatch::methods::security_check_cookie(e, crate::word_as(value))
+    );
 }
 
 // Typed from 00ecc8e0
@@ -626,7 +636,11 @@ pub fn local_unwind2_handler(
         return 1;
     }
     let cookie = e.mem.u32(interrupted.wrapping_sub(4)) ^ interrupted;
-    e.call(SECURITY_CHECK_COOKIE, &args![cookie]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_408c,
+        crate::dispatch::methods::security_check_cookie(e, crate::word_as(cookie))
+    );
     let frame = e.mem.u32(interrupted.wrapping_add(0x10));
     let unwound = e.mem.u32(interrupted.wrapping_add(0x24));
     let stop = e.mem.u32(interrupted.wrapping_add(0x28));

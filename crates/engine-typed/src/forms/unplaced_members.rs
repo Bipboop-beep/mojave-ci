@@ -55,7 +55,6 @@ const ENTRY_EXTRA: u32 = 8;
 const EXTRA_SIZE: u32 = 0xc;
 const EXTRA_CONSTRUCT: u32 = 0x0040_e690;
 const EXTRA_EMPTY: u32 = 0x0040_e9c0;
-const EXTRA_COPY: u32 = 0x0040_e980;
 const EXTRA_DIFFER: u32 = 0x0040_e920;
 /// The list's store into an empty list and insert after a node.
 const LIST_SET_FIRST: u32 = 0x005a_e3d0;
@@ -264,7 +263,15 @@ pub fn copy_leveled_list(e: &mut Engine, this: u32, source: u32) {
                 e.mem.set_u32(copy.wrapping_add(ENTRY_EXTRA), new_extra);
                 let extra = e.mem.u32(entry.wrapping_add(ENTRY_EXTRA));
                 let new_extra = e.mem.u32(copy.wrapping_add(ENTRY_EXTRA));
-                e.call(EXTRA_COPY, &args![new_extra, extra]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_e980,
+                    crate::forms::methods::initialize_offset(
+                        e,
+                        crate::word_as(new_extra),
+                        crate::word_as(extra)
+                    )
+                );
             }
             let head = this.wrapping_add(LIST_HEAD);
             if tesform::list_node_empty(e, head) {

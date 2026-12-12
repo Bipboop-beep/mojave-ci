@@ -928,7 +928,11 @@ pub fn fn_005eb5e0(e: &mut Engine, this: Ptr) -> u8 {
             }
             let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             let item = e.mem.u32(slot);
-            if item != 0 && fn_005eb680(e, Ptr::new(item)) == 0x46 {
+            if item != 0
+                && e.call(0x005e_b680, &engine_core::args![Ptr::<()>::new(item)])
+                    .u32()
+                    == 0x46
+            {
                 let player = e.mem.u32(PLAYER);
                 result = e
                     .call(0x0068_1600, &args![item, player, 0u32, out_byte])
@@ -1152,7 +1156,10 @@ pub fn bgs_perk_build_description_string(e: &mut Engine, this: Ptr, buffer: Ptr,
         let mut listed = false;
         let mut index = 0u32;
         while item != 0 {
-            if fn_005eb680(e, Ptr::new(item)) == 0x1ef {
+            if e.call(0x005e_b680, &engine_core::args![Ptr::<()>::new(item)])
+                .u32()
+                == 0x1ef
+            {
                 let data = e.call(CONDITION_DATA, &args![item]).u32();
                 let actor_value = e.mem.u32(data + 4);
                 let mut comparison = 0x0102_0770u32;
@@ -1205,7 +1212,11 @@ pub fn bgs_perk_build_description_string(e: &mut Engine, this: Ptr, buffer: Ptr,
                     }
                     e.call(STRING_APPEND, &args![buffer, size, work]);
                 }
-            } else if fn_005eb680(e, Ptr::new(item)) == 0x1c1 {
+            } else if e
+                .call(0x005e_b680, &engine_core::args![Ptr::<()>::new(item)])
+                .u32()
+                == 0x1c1
+            {
                 listed = true;
                 first_separator(e, index);
                 let data = e.call(CONDITION_DATA, &args![item]).u32();
@@ -1407,7 +1418,7 @@ pub fn bgs_quest_perk_entry_duplicate(e: &mut Engine, this: Ptr) -> u32 {
 /// or the quests (+8) or stages (+0xC) differ.
 pub fn bgs_quest_perk_entry_compare(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     let source = cast_entry(e, other, TYPE_QUEST_PERK_ENTRY);
-    if source == 0 || bgs_perk_entry_compare(e, this, other) {
+    if source == 0 || e.call(0x005e_95e0, &engine_core::args![this, other]).bool() {
         return true;
     }
     e.mem.u32(this.addr() + 8) != e.mem.u32(source + 8)
@@ -1474,7 +1485,7 @@ pub fn bgs_ability_perk_entry_duplicate(e: &mut Engine, this: Ptr) -> u32 {
 /// says so, or the abilities (+8) differ.
 pub fn bgs_ability_perk_entry_compare(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     let source = cast_entry(e, other, TYPE_ABILITY_PERK_ENTRY);
-    if source == 0 || bgs_perk_entry_compare(e, this, other) {
+    if source == 0 || e.call(0x005e_95e0, &engine_core::args![this, other]).bool() {
         return true;
     }
     e.mem.u32(this.addr() + 8) != e.mem.u32(source + 8)
@@ -1576,7 +1587,7 @@ pub fn bgs_entry_point_perk_entry_duplicate(e: &mut Engine, this: Ptr) -> u32 {
 /// conditions differs (`00680b70`); false otherwise.
 pub fn bgs_entry_point_perk_entry_compare(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     let source = cast_entry(e, other, TYPE_ENTRY_POINT_PERK_ENTRY);
-    if source == 0 || bgs_perk_entry_compare(e, this, other) {
+    if source == 0 || e.call(0x005e_95e0, &engine_core::args![this, other]).bool() {
         return true;
     }
     let base = this.addr();

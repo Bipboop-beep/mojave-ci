@@ -41,7 +41,6 @@ const PROCESSING_PAUSED: u32 = 0x011d_ea2a;
 /// The process lock (`011f11a0`): its try-enter `0078d200` (by address) and the dispatch family's
 /// enter and leave.
 const PROCESS_LOCK: u32 = 0x011f_11a0;
-const LOCK_TRY_ENTER: u32 = 0x0078_d200;
 /// The system time clock (`011e0e2c`, a float).
 const SYSTEM_TIME_CLOCK: u32 = 0x011e_0e2c;
 /// `ProcessLists` fields: `fSecondsPassedNoProcess` (+0), `fPlayerActionCommentTimer` (+0x154),
@@ -215,7 +214,14 @@ fn update_body(e: &mut Engine, this: Ptr) {
     }
     if e.mem.u8(base.wrapping_add(PROCESS_LOW)) != 0
         && !processing_paused(e)
-        && e.call(LOCK_TRY_ENTER, &args![PROCESS_LOCK]).bool()
+        && typed_call!(
+            crate::interface::FAMILY,
+            0x0078_d200,
+            crate::interface::methods::loadingmenu_test_current_thread_id(
+                e,
+                crate::word_as(PROCESS_LOCK)
+            )
+        )
     {
         typed_call!(FAMILY, 0x0096_b050, levels::update_low(e, this, 0.0, 0));
         unlock(e);
@@ -379,7 +385,6 @@ pub fn update_crimes(e: &mut Engine, this: Ptr) {
 const BARK_LIST: u32 = 0x011e_0098;
 const TICK_COUNT: u32 = 0x0045_7fe0;
 const BARK_CONDITION: u32 = 0x008d_5e30;
-const BARK_RENEW: u32 = 0x008d_6000;
 const BARK_SAY: u32 = 0x008d_6050;
 const SPEAKER_FLAG: u32 = 0x0056_6950;
 const FREE: u32 = 0x0040_1030;
@@ -404,7 +409,16 @@ pub fn update_barks(e: &mut Engine) {
             {
                 let speaker = e.mem.u32(entry);
                 let kind = e.mem.u32(entry.wrapping_add(4));
-                e.call(BARK_RENEW, &args![entry, speaker, kind]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x008d_6000,
+                    crate::ai::methods::followerbarks_update_tick_count(
+                        e,
+                        crate::word_as(entry),
+                        crate::word_as(speaker),
+                        crate::word_as(kind)
+                    )
+                );
                 e.call(BARK_SAY, &args![entry]);
             } else if e.mem.u32(entry.wrapping_add(0xc)) <= now {
                 remove = true;

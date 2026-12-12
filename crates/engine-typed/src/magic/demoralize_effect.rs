@@ -23,8 +23,6 @@ const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const MAGIC_TARGET_TYPE: u32 = 0x011a_0ef8;
 /// `Creature`'s RTTI type descriptor (`.?AVCreature@@`).
 const CREATURE_TYPE: u32 = 0x011a_106c;
-/// `00608d80` (thiscall on the actor, `AL`; unnamed, `tesnpc`).
-const ACTOR_TEST_NPC: u32 = 0x0060_8d80;
 /// `-1.0` (`float`, `01012054`).
 const MINUS_ONE: u32 = 0x0101_2054;
 
@@ -128,7 +126,12 @@ pub fn demoralize_effect_check_target(e: &mut Engine, this: Ptr, target: u32) ->
             &args![target, 0u32, MAGIC_TARGET_TYPE, CREATURE_TYPE, 0u32],
         )
         .u32();
-    creature != 0 || !e.call(ACTOR_TEST_NPC, &args![actor]).bool()
+    creature != 0
+        || !typed_call!(
+            crate::forms::FAMILY,
+            0x0060_8d80,
+            crate::forms::methods::tesnpc_test_limit(e, crate::word_as(actor))
+        )
 }
 
 // Typed from 0080ca50

@@ -14,7 +14,6 @@ use engine_core::{args, typed_call, Engine};
 /// keyframe (`00c8e160`), the quaternion's normalisation (`005611c0`), the body's velocities set
 /// (`00561690`, `005617c0`) and its world (`00c87a40`): the Havok family's, directly.
 const OBJECT_TEST: u32 = 0x0047_b470;
-const MOTION_TYPE_TEST: u32 = 0x00c8_cce0;
 /// The Havok lock (`01267b80`: owner, count), the zero vector (`01267e30`), the velocity epsilon
 /// (`01017d00`) and the absolute-value mask (`01017d10`).
 const LOCK: u32 = 0x0126_7b80;
@@ -214,7 +213,11 @@ pub fn ni_to_hk(e: &mut Engine, this: Ptr) {
             }
         }
         if e.call(OBJECT_TEST, &args![this]).bool()
-            || e.call(MOTION_TYPE_TEST, &args![type_word]).bool()
+            || typed_call!(
+                crate::havok::FAMILY,
+                0x00c8_cce0,
+                crate::havok::methods::bhkrigidbody_get_limit(e, crate::word_as(type_word))
+            )
         {
             let (body, at, rotation) =
                 (Ptr::new(body), Ptr::new(translation), Ptr::new(quaternion));

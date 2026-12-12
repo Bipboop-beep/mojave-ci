@@ -962,7 +962,10 @@ pub fn fn_004d7ab0(e: &mut Engine, this: Ptr, parent: u32, object: u32) {
         e.mem.set_u32(item + 0x2c, object);
         let group = insert_group(e, base, item, parent, 0x0102_0eb0);
         let mut index = 0u32;
-        while index < fn_004d7d50(e, Ptr::new(owner)) {
+        while index
+            < e.call(0x004d_7d50, &engine_core::args![Ptr::<()>::new(owner)])
+                .u32()
+        {
             let modifier = fn_004d7d70(e, Ptr::new(owner), index);
             if modifier != 0 {
                 e.mem.set_u32(item, group);
@@ -1121,7 +1124,9 @@ pub fn fn_004d80b0(e: &mut Engine, this: Ptr, parent: u32, object: u32) {
             } else {
                 let last = e.call(IS_KIND_OF, &args![0x0126_818cu32, object]).u32();
                 if last != 0 {
-                    let inner = fn_004d8530(e, Ptr::new(last));
+                    let inner = e
+                        .call(0x004d_8530, &engine_core::args![Ptr::<()>::new(last)])
+                        .u32();
                     fn_004d80b0(e, this, created, inner);
                 }
             }
@@ -1169,7 +1174,11 @@ pub fn fn_004d85d0(e: &mut Engine, this: Ptr, index: u32) -> u32 {
     if inner == 0 {
         0
     } else {
-        fn_004d8610(e, Ptr::new(inner), index)
+        e.call(
+            0x004d_8610,
+            &engine_core::args![Ptr::<()>::new(inner), index],
+        )
+        .u32()
     }
 }
 
@@ -1188,7 +1197,8 @@ pub fn fn_004d8630(e: &mut Engine, this: Ptr) -> u32 {
     let entry = if inner == 0 {
         0
     } else {
-        fn_004d8670(e, Ptr::new(inner))
+        e.call(0x004d_8670, &engine_core::args![Ptr::<()>::new(inner)])
+            .u32()
     };
     e.call(0x004a_3a40, &args![entry]).u32()
 }
@@ -1433,7 +1443,7 @@ pub fn fn_004d8b90(e: &mut Engine, this: Ptr, parent: u32, sequence: u32) {
 /// The object map's constructor (`RET 4`): the base `004d9000` with `size` buckets, then
 /// the vtable `01020fe4`. Returns `this`.
 pub fn fn_004d8fa0(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
-    fn_004d9000(e, this, size);
+    e.call(0x004d_9000, &engine_core::args![this, size]);
     e.mem.set_u32(this.addr(), 0x0102_0fe4);
     this
 }
@@ -1479,7 +1489,10 @@ pub fn fn_004d90d0(e: &mut Engine, this: Ptr) {
 /// The string list's constructor (`RET 8`): the base `004d9210` with both words, then the
 /// vtable `01021024`. Returns `this`.
 pub fn fn_004d9100(e: &mut Engine, this: Ptr, capacity: u32, growth: u32) -> Ptr {
-    fn_004d9210(e, this, capacity as u16, growth as u16);
+    e.call(
+        0x004d_9210,
+        &engine_core::args![this, capacity as u16, growth as u16],
+    );
     e.mem.set_u32(this.addr(), 0x0102_1024);
     this
 }

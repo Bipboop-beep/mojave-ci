@@ -320,7 +320,10 @@ pub fn tes_image_space_modifier_initialize_data(e: &mut Engine, this: Ptr) {
             for key in 0..2u32 {
                 let time = default_time(e, key);
                 let keys = e.mem.u32(at + PAIR_KEYS + slot);
-                fn_0052ce20(e, Ptr::new(keys + key * 8), f32::from_bits(time));
+                e.call(
+                    0x0052_ce20,
+                    &engine_core::args![Ptr::<()>::new(keys + key * 8), f32::from_bits(time)],
+                );
                 let value = x87_quiet_bits(e.mem.u32(DEFAULT_KEY_VALUES + side * 4));
                 let keys = e.mem.u32(at + PAIR_KEYS + slot);
                 e.call(FLOAT_KEY_SET_VALUE, &args![keys + key * 8, value]);
@@ -338,7 +341,10 @@ pub fn tes_image_space_modifier_initialize_data(e: &mut Engine, this: Ptr) {
         for key in 0..2u32 {
             let time = default_time(e, key);
             let keys = e.mem.u32(at + keys_at);
-            fn_0052ce20(e, Ptr::new(keys + key * 0x14), f32::from_bits(time));
+            e.call(
+                0x0052_ce20,
+                &engine_core::args![Ptr::<()>::new(keys + key * 0x14), f32::from_bits(time)],
+            );
             e.with_stack(0x10, |e, color| {
                 let made = e
                     .call(
@@ -361,7 +367,10 @@ pub fn tes_image_space_modifier_initialize_data(e: &mut Engine, this: Ptr) {
         for key in 0..2u32 {
             let time = default_time(e, key);
             let keys = e.mem.u32(at + keys_at);
-            fn_0052ce20(e, Ptr::new(keys + key * 8), f32::from_bits(time));
+            e.call(
+                0x0052_ce20,
+                &engine_core::args![Ptr::<()>::new(keys + key * 8), f32::from_bits(time)],
+            );
             let keys = e.mem.u32(at + keys_at);
             e.call(FLOAT_KEY_SET_VALUE, &args![keys + key * 8, 0.0f32]);
         }
@@ -512,7 +521,7 @@ pub fn ni_color_data_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags
 // Translated from 0052d160 (decompiled, FalloutNV.exe 1.4.0.525)
 /// The colour key's element constructor: `0052d180`. Returns `this`.
 pub fn fn_0052d160(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_0052d180(e, this);
+    e.call(0x0052_d180, &engine_core::args![this]);
     this
 }
 

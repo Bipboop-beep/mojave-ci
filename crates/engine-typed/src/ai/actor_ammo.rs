@@ -284,7 +284,14 @@ pub fn set_combat_style(e: &mut Engine, this: Ptr, style: u32) {
     );
     let controller = e.vcall(actor, 0x428, &[]).u32();
     if controller != 0 {
-        e.call(0x0097_f3f0, &args![controller]);
+        typed_call!(
+            FAMILY,
+            0x0097_f3f0,
+            super::methods::combatcontroller_update_after_target_change(
+                e,
+                crate::word_as(controller)
+            )
+        );
     }
 }
 
@@ -546,7 +553,11 @@ pub fn trigger_pain(e: &mut Engine, this: Ptr, start_dialogue: u8, show_effect: 
     let actor = this.addr();
     if e.vcall(actor, 0x22c, &args![0u32]).bool()
         || e.vcall(actor, 0x230, &[]).bool()
-        || e.call(0x0060_8d80, &args![actor]).bool()
+        || typed_call!(
+            crate::forms::FAMILY,
+            0x0060_8d80,
+            crate::forms::methods::tesnpc_test_limit(e, crate::word_as(actor))
+        )
         || process(e, actor) == 0
     {
         return;
@@ -715,7 +726,18 @@ pub fn reload(e: &mut Engine, this: Ptr, weapon: u32, mode: i32, flag: u8) -> bo
     }
     let mut ammo = e.call(0x0052_5980, &args![weapon, actor]).u32();
     if ammo == 0 {
-        let is_kind = |e: &mut Engine, kind: u32| e.call(0x0044_6390, &args![weapon]).u32() == kind;
+        let is_kind = |e: &mut Engine, kind: u32| {
+            engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_6390,
+                crate::cell_refs::methods::modelloader_get_current_weapon(
+                    e,
+                    crate::word_as(weapon)
+                )
+            ))
+            .u32()
+                == kind
+        };
         if is_kind(e, 10) || is_kind(e, 0xb) || is_kind(e, 0xd) {
             ammo = weapon;
         }
@@ -1081,7 +1103,7 @@ pub fn use_ammo(e: &mut Engine, this: Ptr, amount: u32) -> u32 {
                 if actor == e.mem.u32(PLAYER) {
                     for which in [1u32, 0] {
                         let player = e.mem.u32(PLAYER);
-                        let biped = e.call(0x0095_0b00, &args![player, which]).u32();
+                        let biped = typed_call!(FAMILY, 0x0095_0b00, super::methods::player_character_get_biped(e, crate::word_as(player), crate::word_as(which)); words player, which);
                         e.call(0x004a_b5b0, &args![biped]);
                     }
                 } else if e.vcall(actor, 0x1e8, &[]).u32() != 0 {

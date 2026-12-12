@@ -152,7 +152,7 @@ pub fn fn_00ccb200(e: &mut Engine) -> Ptr<BhkPlaneShape> {
     if block == 0 {
         return Ptr::NULL;
     }
-    construct(e, block);
+    e.call(0x00e3_6b20, &engine_core::args![block]);
     Ptr::new(block)
 }
 
@@ -287,7 +287,10 @@ pub fn bhk_plane_shape_create_cinfo(e: &mut Engine, this: Ptr<BhkPlaneShape>, cr
         let has_havok_object = !e.get(this, BhkPlaneShape::phkObject).is_null();
         e.set(this, BhkPlaneShape::pInfo, Ptr::new(block));
         if has_havok_object {
-            bhk_plane_shape_copy_cinfo(e, this, Ptr::new(block));
+            e.call(
+                0x00cc_b1b0,
+                &engine_core::args![this, Ptr::<()>::new(block)],
+            );
         }
     }
     let info = e.get(this, BhkPlaneShape::pInfo);

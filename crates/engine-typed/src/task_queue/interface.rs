@@ -765,7 +765,11 @@ pub fn fn_0087b8d0(e: &mut Engine, first: Ptr, second: Ptr) {
 pub fn fn_0087b950(e: &mut Engine) {
     let queue = e.global::<u32>(0x011df1a8);
     if queue != 0 {
-        e.call(0x007b_3fa0, &args![queue, 1u32]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x007b_3fa0,
+            crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(queue), 1u32)
+        );
     }
     e.set_global(0x011df1a8, 0u32);
 }
@@ -963,7 +967,7 @@ pub fn fn_0087d030(e: &mut Engine, output: Ptr) {
             }
         }
     });
-    e.call(0x006c_6200, &args![0x011df1c4u32, 0u32]);
+    typed_call!(crate::magic::FAMILY, 0x006c_6200, crate::magic::methods::magicshaderhiteffect_update_array_destruct_items(e, engine_core::Ptr::new(0x011df1c4), 0u8); words 0x011df1c4u32, 0u32);
 }
 
 /// The family's functions in this file, by exe address.

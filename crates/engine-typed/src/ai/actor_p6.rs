@@ -318,7 +318,11 @@ fn contact_event(e: &mut Engine, actor: u32, contact: u32) {
         pathing::point::length(e, Ptr::new(contact.wrapping_add(0x1c)))
     );
     let inner = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, contact));
-    let second = e.call(0x004b_5400, &args![inner]).f32();
+    let second = typed_call!(
+        crate::forms::FAMILY,
+        0x004b_5400,
+        crate::forms::methods::globalfunc_query_body_of_object(e, crate::word_as(inner))
+    );
     let damage = e.call(0x0062_be90, &args![second, first]).f32();
     let positive = f64::from(damage) > double_at(e, ZERO_DOUBLE);
     if !positive {
@@ -1027,7 +1031,12 @@ pub fn surprised_message(e: &mut Engine, owner: Ptr, _unused: u32, threshold: f3
     }
     let player = e.mem.u32(PLAYER);
     let answered = e.vcall(player, 0x358, &[]).u8();
-    let above = if e.call(0x0095_26b0, &[]).u8() != 0 {
+    let above = if typed_call!(
+        FAMILY,
+        0x0095_26b0,
+        super::methods::player_character_is_god_mode(e)
+    ) != 0
+    {
         false
     } else {
         let player = e.mem.u32(PLAYER);
@@ -1545,7 +1554,15 @@ fn player_view(e: &mut Engine, actor: u32, sights: u8) {
         if sights != 0 {
             let node = player_first_person(e);
             let object = held_object(e, actor);
-            let index = e.call(0x0044_6390, &args![object]).u32();
+            let index = engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_6390,
+                crate::cell_refs::methods::modelloader_get_current_weapon(
+                    e,
+                    crate::word_as(object)
+                )
+            ))
+            .u32();
             let word = e.mem.u32(WOBBLE_TABLE.wrapping_add(index.wrapping_mul(4)));
             e.call(0x008d_6a80, &args![word, node]);
             let player = e.mem.u32(PLAYER);
@@ -1585,7 +1602,16 @@ pub fn apply_constr_template(e: &mut Engine, this: Ptr, node: u32) -> bool {
     let actor = this.addr();
     let object = e.vcall(actor, 0x1d0, &[]).u32();
     let extra = e.with_stack(8, |e, handle| {
-        let built = e.call(0x0043_8170, &args![handle, 0x010c_8afcu32]).u32();
+        let built = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_8170,
+            crate::cell_refs::methods::fixed_string_construct(
+                e,
+                crate::word_as(handle),
+                0x010c_8afcu32
+            )
+        )
+        .addr();
         let extra = typed_call!(
             scene::FAMILY,
             0x00a5_bdd0,
@@ -1753,7 +1779,11 @@ pub fn start_use_weapon_package(
         forms::package::set_target(e, package, target)
     );
     if target != 0 {
-        e.call(0x007b_3fa0, &args![target, 1u32]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x007b_3fa0,
+            crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(target), 1u32)
+        );
     }
     e.with_stack(0x10, |e, attack| {
         let attack = attack.addr();

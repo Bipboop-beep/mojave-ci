@@ -2323,7 +2323,7 @@ pub fn tes_water_system_update_water_shader_properties_ov2(
         || u8::from(refractions) != old_refractions
         || u8::from(depth) != old_depth
     {
-        fn_004e3c00(e, property);
+        e.call(0x004e_3c00, &engine_core::args![property]);
         let wading = address_of(group, PlaceableWaterGroup::spWadingWaterGeometry);
         if pointer_in_slot(e, wading) != 0 {
             let geometry = pointer_in_slot(e, wading);
@@ -2334,7 +2334,7 @@ pub fn tes_water_system_update_water_shader_properties_ov2(
                 &args![0u32],
             );
             if passes.u16() != 0 {
-                fn_004e3c00(e, wading_property);
+                e.call(0x004e_3c00, &engine_core::args![wading_property]);
             }
         }
     }
@@ -5100,7 +5100,7 @@ pub fn fn_004e8160(
             e.call(NODE_SET_LOCAL_TRANSLATE, &args![shape, position]);
         }
     });
-    let root = fn_004e7ff0(e);
+    let root = e.call(0x004e_7ff0, &[]).u32();
     e.vcall(root, NODE_ATTACH_CHILD, &args![shape, 1u32]);
     let memory = e.call(NI_ALLOC, &args![0x150u32]).u32();
     let property: Ptr<WaterShaderProperty> = if memory == 0 {
@@ -5282,7 +5282,7 @@ pub fn tes_water_system_add_ripple(
                 e.set_global(WADING_MAP_CREATED_FLAG, 1u8);
             }
             let quad_size = setting_float(e, SETTING_WADING_WATER_QUAD_SIZE);
-            let root = fn_004e7ff0(e);
+            let root = e.call(0x004e_7ff0, &[]).u32();
             let geometry = fn_004e8160(e, this, group, root, quad_size);
             assign_slot(e, geometry_slot, geometry);
             e.with_stack(0x0c, |e, spot| {
@@ -5375,7 +5375,7 @@ pub fn fn_004e8910(e: &mut Engine, this: u32, other: u32) -> u32 {
 /// Whether `bUseWaterDisplacements` is on and some group passes
 /// `fn_004e83e0` (no Xbox PDB name).
 pub fn fn_004e8950(e: &mut Engine, this: Ptr<TESWaterSystem>) -> bool {
-    if fn_004e89e0(e) == 0 {
+    if e.call(0x004e_89e0, &[]).u8() == 0 {
         return false;
     }
     let group_list = this.at(TESWaterSystem::PlaceableWaterGroupList).addr();
@@ -5453,7 +5453,7 @@ fn update_wading_actor(
     let geometry_slot = address_of(group, PlaceableWaterGroup::spWadingWaterGeometry);
     if pointer_in_slot(e, geometry_slot) == 0 {
         let quad_size = setting_float(e, SETTING_WADING_WATER_QUAD_SIZE);
-        let root = fn_004e7ff0(e);
+        let root = e.call(0x004e_7ff0, &[]).u32();
         let geometry = fn_004e8160(e, this, group, root, quad_size);
         assign_slot(e, geometry_slot, geometry);
     }
@@ -5561,7 +5561,7 @@ pub fn tes_water_system_update_water_displacement_simulation(
             if pointer_in_slot(e, geometry_slot) == 0 {
                 return;
             }
-            let root = fn_004e7ff0(e);
+            let root = e.call(0x004e_7ff0, &[]).u32();
             let geometry = pointer_in_slot(e, geometry_slot);
             e.vcall(root, NODE_DETACH_CHILD, &args![geometry]);
             assign_slot(e, geometry_slot, 0);
@@ -5573,7 +5573,7 @@ pub fn tes_water_system_update_water_displacement_simulation(
         return;
     }
 
-    if !fn_004e9510(e) {
+    if !e.call(0x004e_9510, &[]).bool() {
         e.call(RENDER_TARGET_RESET, &[]);
     }
     if pointer_in_slot(e, WADING_WATER_HEIGHT_MAP) == 0 {
@@ -5587,7 +5587,7 @@ pub fn tes_water_system_update_water_displacement_simulation(
     if e.global::<u8>(DISPLACEMENT_RENDER_FLAG) != 0 {
         fn_004e9550(e, this);
     }
-    if !fn_004e9510(e) {
+    if !e.call(0x004e_9510, &[]).bool() {
         e.call(RENDER_TARGET_RESET, &[]);
     }
 
@@ -8004,7 +8004,7 @@ pub fn fn_004ed3e0(e: &mut Engine, this: Ptr<PlaceableWaterGroup>) {
     );
     let geometry_slot = address_of(this, PlaceableWaterGroup::spWadingWaterGeometry);
     if pointer_in_slot(e, geometry_slot) != 0 {
-        let root = fn_004e7ff0(e);
+        let root = e.call(0x004e_7ff0, &[]).u32();
         let geometry = pointer_in_slot(e, geometry_slot);
         e.vcall(root, NODE_DETACH_CHILD, &args![geometry]);
         assign_slot(e, geometry_slot, 0);

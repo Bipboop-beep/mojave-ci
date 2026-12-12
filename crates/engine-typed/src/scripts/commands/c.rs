@@ -13,14 +13,10 @@ use engine_core::{args, typed_call, Engine};
 
 /// Size of the stack buffer the editor ID commands parse their text into.
 const TEXT_BUFFER_SIZE: u32 = 0x200;
-/// `PlayerCharacter::GetCurrentTargetList` (Xbox PDB), `thiscall` on the player.
-const PLAYER_GET_CURRENT_TARGET_LIST: u32 = 0x0095_2ba0;
 /// `cdecl` (unnamed; `list head, quest, flag, 0, 0`): fills the list head
 /// with the entries of the player's quest log; `quest` (0 for all quests)
 /// restricts them to one quest.
 const QUEST_LOG_FILL_LIST: u32 = 0x0060_d8f0;
-/// `thiscall` (unnamed): the word at `+2` of a date.
-const DATE_GET_WORD_2: u32 = 0x004b_1050;
 /// `thiscall` (unnamed): the first result of `004b1190` applied to the word
 /// at `+0` of a date, an index into the table of string objects at
 /// [`MONTH_TABLE`].
@@ -28,10 +24,6 @@ const DATE_GET_MONTH_INDEX: u32 = 0x004b_10a0;
 /// `thiscall` (unnamed): the second result (a word) of `004b1190` applied to
 /// the word at `+0` of a date.
 const DATE_GET_DAY: u32 = 0x004b_1070;
-/// `thiscall` (the engine map calls it `MapMarkerData::GetLocationName`, a
-/// name identical-code folding put on it): the text of a string object
-/// (`NiFixedString`-like, read through `NiPointer`) or the empty string.
-const STRING_TEXT_OR_EMPTY: u32 = 0x0040_8da0;
 
 /// `Script::SetActionFlag` (Xbox PDB), `cdecl` (`target, extra data list,
 /// flag`).
@@ -59,9 +51,6 @@ const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
 /// angle argument at `+0x2c`, clamping it for an actor, and calls virtual
 /// slot `0x48` (`2`).
 const SET_ANGLE_Z: u32 = 0x0057_57d0;
-/// `thiscall` on a reference (unnamed, the unit): stores the
-/// `float` argument at `+0x24` and calls virtual slot `0x48` (`2`).
-const SET_FIELD_24: u32 = 0x0057_5770;
 /// `TESObjectREFR::MoveRefToNewSpace` (Xbox PDB), `cdecl` (`reference, cell,
 /// world space`).
 const MOVE_REF_TO_NEW_SPACE: u32 = 0x0057_3800;
@@ -108,11 +97,6 @@ const SET_CONNECTED_CELLS_PUBLIC: u32 = 0x0043_a210;
 /// `thiscall` (unnamed, the unit) on the terminal form (`reference,
 /// level`).
 const TERMINAL_SET_LEVEL: u32 = 0x0050_1a80;
-/// `BGSTerminal::SetHacked` (Xbox PDB), `cdecl` (`reference, 0`).
-const TERMINAL_SET_HACKED: u32 = 0x0050_18b0;
-/// `thiscall` (unnamed, the unit) on the terminal form
-/// (`reference`).
-const TERMINAL_LOCK_OUT_LEVEL: u32 = 0x0050_1b40;
 /// `BGSTerminal::LockOut` (Xbox PDB), `cdecl` (`reference, 0`).
 const TERMINAL_LOCK_OUT: u32 = 0x0050_1930;
 /// `thiscall` on a reference (unnamed, the unit): its full name.
@@ -143,11 +127,6 @@ const CAN_HAVE_FLAMES_CONDITION: u32 = 0x005a_1ad0;
 const HAS_FLAMES_CONDITION: u32 = 0x005a_1b80;
 /// `Script::GetOpenStateConditionFunction` (Xbox PDB), same arguments.
 const GET_OPEN_STATE_CONDITION: u32 = 0x005a_1c30;
-/// `thiscall` on the player (unnamed, the unit; `hours,
-/// 1`): stores `hours` at `+0x654` and the byte `1` at `+0x658`.
-/// `PlayerCharacter::SetSelectedSpell` (Xbox PDB), `thiscall` (`magic item`
-/// or 0).
-const PLAYER_SET_SELECTED_SPELL: u32 = 0x0094_c8e0;
 /// `thiscall` on the player (unnamed, the unit; `book`):
 /// selects a book (the command passes a `TESObjectBOOK`).
 const PLAYER_SELECT_BOOK: u32 = 0x0094_c950;
@@ -282,7 +261,12 @@ fn print_quest_log(e: &mut Engine, quest: u32, flag: u32) {
                 );
                 let date = saved_acquire_object(e, entry);
                 console_print(e, &[MSG_DASHES]);
-                let word_2 = e.call(DATE_GET_WORD_2, &args![date]).u16() as u32;
+                let word_2 = engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_1050,
+                    crate::forms::methods::get_mask_2(e, crate::word_as(date))
+                ))
+                .u16() as u32;
                 let month = e.call(DATE_GET_MONTH_INDEX, &args![date]).u32();
                 let month_string = e.mem.u32(MONTH_TABLE + 4 * month);
                 let month_name = typed_call!(
@@ -297,7 +281,14 @@ fn print_quest_log(e: &mut Engine, quest: u32, flag: u32) {
                     0x005e_3fa0,
                     crate::forms::run_005e::explosion_id(e, crate::word_as(entry))
                 );
-                let name = e.call(STRING_TEXT_OR_EMPTY, &args![field_6c + 0x30]).u32();
+                let name = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0040_8da0,
+                    crate::cell_refs::methods::mapmarkerdata_get_offset(
+                        e,
+                        crate::word_as(field_6c + 0x30)
+                    )
+                );
                 console_print(e, &[FORMAT_TEXT, name]);
                 console_print(e, &[FORMAT_TEXT, buffer.addr()]);
             }
@@ -470,7 +461,11 @@ pub fn script_lock_function(e: &mut Engine, a: ScriptArgs) -> bool {
             let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this));
             let clamped = (level as i32).clamp(0, 5) as u32;
             e.call(TERMINAL_SET_LEVEL, &args![form, this, clamped]);
-            e.call(TERMINAL_SET_HACKED, &args![this, 0u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0050_18b0,
+                crate::forms::methods::bgs_terminal_set_hacked(e, crate::word_as(this), 0u32)
+            );
             level = clamped;
         } else {
             lock = e.call(ADD_LOCK, &args![this]).u32();
@@ -534,7 +529,11 @@ pub fn script_unlock_function(e: &mut Engine, a: ScriptArgs) -> bool {
         )) == 0x17
         {
             let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this));
-            e.call(TERMINAL_LOCK_OUT_LEVEL, &args![form, this]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0050_1b40,
+                crate::forms::methods::invoke_record(e, crate::word_as(form), crate::word_as(this))
+            );
             e.call(TERMINAL_LOCK_OUT, &args![this, 0u32]);
         }
     }
@@ -1101,7 +1100,11 @@ pub fn script_move_to_function_base(
                 )
             {
                 e.call(SET_ANGLE_Z, &args![reference, rotation[2]]);
-                e.call(SET_FIELD_24, &args![reference, 0.0f32]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_5770,
+                    crate::cell_refs::methods::x_angle(e, crate::word_as(reference), 0.0f32)
+                );
                 let node = e.vcall(reference, 0x1d0, &args![]).u32();
                 if node != 0 {
                     let position = e.vcall(reference, 0x1f4, &args![]).u32();
@@ -1153,7 +1156,15 @@ pub fn script_move_to_function_base(
                 }
             } else if reference != e.mem.u32(0x011d_ea3c) && flag {
                 let far: u32 = e.global(FLOAT_MAX);
-                e.call(SET_FIELD_24, &args![reference, far]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_5770,
+                    crate::cell_refs::methods::x_angle(
+                        e,
+                        crate::word_as(reference),
+                        crate::word_as(far)
+                    )
+                );
             }
             e.call(MOVE_REF_TO_NEW_SPACE, &args![reference, cell, world_space]);
             if typed_call!(
@@ -1290,7 +1301,11 @@ pub fn script_move_to_quest_target_function(e: &mut Engine, a: ScriptArgs) -> bo
     let player = e.mem.u32(0x011d_ea3c);
     let mut target = 0;
     if typed_call!(FAMILY, 0x005c_bb50, fn_005cbb50(e, Ptr::new(player))) != 0 {
-        let mut list = e.call(PLAYER_GET_CURRENT_TARGET_LIST, &args![player]).u32();
+        let mut list = typed_call!(
+            crate::ai::FAMILY,
+            0x0095_2ba0,
+            crate::ai::methods::player_character_get_current_target_list(e, crate::word_as(player))
+        );
         if list == 0 {
             console_print(e, &[MSG_NO_CURRENT_TARGETS]);
         }
@@ -1501,7 +1516,15 @@ pub fn script_select_player_spell_function(e: &mut Engine, a: ScriptArgs) -> boo
     let book = cast_form(e, form, RTTI_TES_FORM, RTTI_TES_OBJECT_BOOK);
     if book == 0 {
         let item = if spell != 0 { spell + 0x18 } else { 0 };
-        e.call(PLAYER_SET_SELECTED_SPELL, &args![player, item]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0094_c8e0,
+            crate::ai::methods::player_character_set_selected_spell(
+                e,
+                crate::word_as(player),
+                crate::word_as(item)
+            )
+        );
     } else {
         e.call(PLAYER_SELECT_BOOK, &args![player, book]);
     }
@@ -1509,7 +1532,14 @@ pub fn script_select_player_spell_function(e: &mut Engine, a: ScriptArgs) -> boo
         let name = if spell == 0 {
             TEXT_NONE
         } else {
-            e.call(STRING_TEXT_OR_EMPTY, &args![spell + 0x18]).u32()
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0040_8da0,
+                crate::cell_refs::methods::mapmarkerdata_get_offset(
+                    e,
+                    crate::word_as(spell + 0x18)
+                )
+            )
         };
         console_print(e, &[FORMAT_PLAYER_SPELL_SET, name]);
     }

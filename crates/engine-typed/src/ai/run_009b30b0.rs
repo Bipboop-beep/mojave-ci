@@ -28,9 +28,6 @@ const FLAME_VTABLE: u32 = 0x0108_f2f4;
 const FLAME_SECOND_VTABLE: u32 = 0x0108_f2e8;
 /// `004f15a0` (unnamed): `thiscall`, one word (`RET 4`), given 0x40.
 const SET_KIND: u32 = 0x004f_15a0;
-/// `005de0a0` (unnamed, `tesscriptfunctions` per the engine map): `thiscall`, two words
-/// (`RET 8`): a flag mask and whether to set it.
-const SET_FLAG: u32 = 0x005d_e0a0;
 /// `NiMatrix3::Inverse` (`004b45b0`, Xbox PDB): `thiscall`, one word (`RET 4`).
 const MATRIX_INVERSE: u32 = 0x004b_45b0;
 /// `NiMatrix3::operator*` (`0043f8d0`, engine map `NiMatrix3::operatorP`): `thiscall`,
@@ -165,7 +162,7 @@ pub fn flame_set_flags(e: &mut Engine, this: Ptr) {
         (0x80, 1),
         (0x100, 1),
     ] {
-        e.call(SET_FLAG, &args![this, mask, set]);
+        typed_call!(crate::scripts::FAMILY, 0x005d_e0a0, crate::scripts::methods::tesscriptfunctions_clear_offset_2(e, crate::word_as(this), crate::word_as(mask), crate::word_as(set)); words this, mask, set);
     }
     typed_call!(
         FAMILY,

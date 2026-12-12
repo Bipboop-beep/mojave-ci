@@ -107,14 +107,14 @@ fn copy_point(e: &mut Engine, from: u32, to: u32) {
 /// `PlayerMover::SetMoveModePreference` (Xbox PDB): sets the bits `mode`
 /// in `MoveMode` (`009ea360` with `true`).
 pub fn player_mover_set_move_mode_preference(e: &mut Engine, this: Ptr<PlayerMover>, mode: u32) {
-    fn_009ea360(e, this, mode, true);
+    e.call(0x009e_a360, &engine_core::args![this, mode, true]);
 }
 
 // Translated from 009e9de0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `PlayerMover::ClearMoveMode` (Xbox PDB name; vtable slot 2,
 /// `ClearMoveModePreference`): clears the bits `mode` (`009ea3b0`).
 pub fn player_mover_clear_move_mode(e: &mut Engine, this: Ptr<PlayerMover>, mode: u32) {
-    fn_009ea3b0(e, this, mode);
+    e.call(0x009e_a3b0, &engine_core::args![this, mode]);
 }
 
 // Translated from 009e9e00 (decompiled, FalloutNV.exe 1.4.0.525)

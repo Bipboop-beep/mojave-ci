@@ -82,10 +82,6 @@ const VTABLE_EXTRA_SECURITRON_FACE: u32 = 0x0101_59b0;
 
 /// Another unit's destructor (`thiscall(extra)`): `ExtraHeadingTarget`'s.
 const EXTRA_HEADING_TARGET_DROP: u32 = 0x0043_5ef0;
-/// `BSString`'s constructor and destructor (`thiscall(string)`) and its assignment from another
-/// (`thiscall(string, source)`).
-/// `BSString`'s copy constructor (`thiscall(new string, source)`).
-const STRING_COPY_NEW: u32 = 0x0040_47f0;
 /// The `float` the three-word record starts with (-1.0), the word `0042ce00` answers.
 const RECORD_FLOAT: u32 = 0x0101_2054;
 const GIVEN_WORD: u32 = 0x011c_6444;
@@ -153,14 +149,30 @@ pub fn byte_at_c(e: &mut Engine, this: u32) -> u8 {
 /// The string at +0xc of the extra data it is called on copied into the new string `out` (`004047f0`,
 /// `BSString`'s copy constructor: the string is returned by value). Answers `out`.
 pub fn first_string_to(e: &mut Engine, this: u32, out: u32) -> u32 {
-    e.call(STRING_COPY_NEW, &args![out, this.wrapping_add(0x0c)]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_47f0,
+        crate::magic::methods::effectitem_query_in_order(
+            e,
+            crate::word_as(out),
+            crate::word_as(this.wrapping_add(0x0c))
+        )
+    );
     out
 }
 
 // Typed from 004280b0
 /// As [`first_string_to`] for the string at +0x14.
 pub fn second_string_to(e: &mut Engine, this: u32, out: u32) -> u32 {
-    e.call(STRING_COPY_NEW, &args![out, this.wrapping_add(0x14)]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0040_47f0,
+        crate::magic::methods::effectitem_query_in_order(
+            e,
+            crate::word_as(out),
+            crate::word_as(this.wrapping_add(0x14))
+        )
+    );
     out
 }
 

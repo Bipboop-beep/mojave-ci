@@ -176,12 +176,6 @@ const STRING_PRINTF: u32 = 0x0040_6f60;
 const ELEMENT_2: u32 = 0x005e_eda0;
 /// `BSSimpleArray<BGSBodyPart *>::AddUninitialized` (engine map): appends `*value`.
 const ARRAY_APPEND_4: u32 = 0x007c_b2e0;
-/// `BSSimpleArray<BGSBodyPart *>::_MoveItems` (engine map), here `(index, 1)`: removes an element.
-const ARRAY_REMOVE_4: u32 = 0x009a_4320;
-/// Removes element `index` of the door portal array (`(index, 1)`).
-const DOOR_PORTALS_REMOVE: u32 = 0x0084_4c90;
-/// Clears the given bits of a triangle's flags.
-const TRIANGLE_CLEAR_FLAGS: u32 = 0x0051_9270;
 /// `NavMesh`: `pNavMeshInfo` is at +0x104; `NavMesh::GetParentSpace` (engine map).
 const MESH_GET_PARENT_SPACE: u32 = 0x0068_ef70;
 /// `NavMesh::CheckNavMesh` (engine map).
@@ -549,9 +543,13 @@ fn load_door_portals_chunk(e: &mut Engine, this: Ptr<NavMesh>, file: Ptr) {
                             triangle
                         )
                     );
-                    e.call(TRIANGLE_CLEAR_FLAGS, &args![record, 0x400u32]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0051_9270,
+                        crate::forms::methods::clear_step(e, crate::word_as(record), 0x400u32)
+                    );
                 }
-                e.call(DOOR_PORTALS_REMOVE, &args![portals, index, true]);
+                typed_call!(crate::dispatch::FAMILY, 0x0084_4c90, crate::dispatch::methods::update_should_shrink(e, crate::word_as(portals), crate::word_as(index), crate::word_as(true)); words portals, index, true);
             });
             index -= 1;
             count -= 1;
@@ -956,7 +954,16 @@ fn load_upgrade(e: &mut Engine, this: Ptr<NavMesh>, version: i32, old_portals: u
                     );
                     if word(e, item) == word(e, edge_info + 4) {
                         let info = e.get(this, NavMesh::info);
-                        e.call(ARRAY_REMOVE_4, &args![info + INFO_ARRAY_24, position, 1u32]);
+                        typed_call!(
+                            crate::ai::FAMILY,
+                            0x009a_4320,
+                            crate::ai::methods::bs_simple_array_body_part_move_items(
+                                e,
+                                crate::word_as(info + INFO_ARRAY_24),
+                                crate::word_as(position),
+                                1u32
+                            )
+                        );
                         let info = e.get(this, NavMesh::info);
                         e.call(ARRAY_APPEND_4, &args![info + INFO_ARRAY_34, edge_info + 4]);
                         break;

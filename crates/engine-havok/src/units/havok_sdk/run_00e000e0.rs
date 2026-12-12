@@ -487,7 +487,7 @@ pub fn fn_00e005b0(e: &mut Engine, object: Ptr) {
 /// callee); returns nothing. Ghidra made no function here; the address is an immediate operand at 00fc58ff.
 pub fn fn_00e005d0(e: &mut Engine, object: Ptr, extra: u32) {
     if object.addr() != 0 {
-        fn_00e00610(e, object, extra);
+        e.call(0x00e0_0610, &engine_core::args![object, extra]);
     }
 }
 
@@ -505,7 +505,7 @@ pub fn fn_00e00670(e: &mut Engine, object: Ptr) {
 /// callee); returns nothing. Ghidra made no function here; the address is an immediate operand at 00fc596f.
 pub fn fn_00e00690(e: &mut Engine, object: Ptr, extra: u32) {
     if object.addr() != 0 {
-        fn_00e006d0(e, object, extra);
+        e.call(0x00e0_06d0, &engine_core::args![object, extra]);
     }
 }
 

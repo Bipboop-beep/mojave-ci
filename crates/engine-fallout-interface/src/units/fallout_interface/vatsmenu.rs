@@ -1810,10 +1810,14 @@ pub fn vats_menu_show_target_limb(e: &mut Engine, forced: u8) {
         }
         let last = e.global::<u32>(LAST_LIMB);
         let menu = vats_menu(e);
-        let shown = vats_menu_get_actor_value_from_body_part(e, Ptr::new(menu), last);
+        let shown = e
+            .call(0x007f_3bf0, &engine_core::args![Ptr::<()>::new(menu), last])
+            .u32();
         let limb = current_limb(e);
         let menu = vats_menu(e);
-        let current = vats_menu_get_actor_value_from_body_part(e, Ptr::new(menu), limb);
+        let current = e
+            .call(0x007f_3bf0, &engine_core::args![Ptr::<()>::new(menu), limb])
+            .u32();
         if shown == current && e.global::<u32>(LAST_REFERENCE) == e.global::<u32>(TARGET_REFERENCE)
         {
             return;
@@ -1921,10 +1925,17 @@ pub fn vats_menu_show_target_limb(e: &mut Engine, forced: u8) {
         let node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, part_node));
         let part_limb = e.mem.u32(e.mem.u32(node) + 0x20);
         let menu = vats_menu(e);
-        let part_value = vats_menu_get_actor_value_from_body_part(e, Ptr::new(menu), part_limb);
+        let part_value = e
+            .call(
+                0x007f_3bf0,
+                &engine_core::args![Ptr::<()>::new(menu), part_limb],
+            )
+            .u32();
         let limb = current_limb(e);
         let menu = vats_menu(e);
-        let current = vats_menu_get_actor_value_from_body_part(e, Ptr::new(menu), limb);
+        let current = e
+            .call(0x007f_3bf0, &engine_core::args![Ptr::<()>::new(menu), limb])
+            .u32();
         if part_value == current {
             let node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, part_node));
             let part = e.mem.u32(node);
@@ -2793,7 +2804,7 @@ fn do_idle_queue_attack(
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         }
         if weapon == 0 && special == 2 && last != 0xffff_ffff {
-            let value = vats_menu_get_actor_value_from_body_part(e, this, last);
+            let value = e.call(0x007f_3bf0, &engine_core::args![this, last]).u32();
             e.mem.set_u32(command + 0x10, value);
             limb_set = true;
         } else if count > 0 {
@@ -2814,7 +2825,7 @@ fn do_idle_queue_attack(
                 if (0..=6).contains(&limb) {
                     if index == pick {
                         let limb = node_limb(e, node);
-                        let value = vats_menu_get_actor_value_from_body_part(e, this, limb);
+                        let value = e.call(0x007f_3bf0, &engine_core::args![this, limb]).u32();
                         e.mem.set_u32(command + 0x10, value);
                         limb_set = true;
                     }
@@ -2826,7 +2837,7 @@ fn do_idle_queue_attack(
     }
     if !limb_set {
         let limb = current_limb_of(e, m);
-        let value = vats_menu_get_actor_value_from_body_part(e, this, limb);
+        let value = e.call(0x007f_3bf0, &engine_core::args![this, limb]).u32();
         e.mem.set_u32(command + 0x10, value);
     }
     let shots = vats_menu_get_shot_burst_count(e, action, 0);
@@ -3557,7 +3568,7 @@ pub fn vats_menu_update_queued_action_list(
                     let base = e.call(BASE_FORM_OF, &args![reference]).u32();
                     let body_parts = e.vcall(base, 0x180, &[]).u32();
                     let limb = current_limb_of(e, m);
-                    let value = vats_menu_get_actor_value_from_body_part(e, this, limb);
+                    let value = e.call(0x007f_3bf0, &engine_core::args![this, limb]).u32();
                     let part = e.call(GET_BODY_PART, &args![body_parts, value]).u32();
                     if part == 0 {
                         e.call(EMPTY_MEMBER, &args![handle]);
@@ -3994,9 +4005,9 @@ pub fn vats_menu_update_chance_to_hit(e: &mut Engine, this: Ptr<VatsMenu>) {
                 let other_value = part != e.mem.u32(m + 0x100) && {
                     let part = node_part(e, node);
                     let limb = e.mem.u32(part + 0x20);
-                    let value = vats_menu_get_actor_value_from_body_part(e, this, limb);
+                    let value = e.call(0x007f_3bf0, &engine_core::args![this, limb]).u32();
                     let limb = current_limb_of(e, m);
-                    value != vats_menu_get_actor_value_from_body_part(e, this, limb)
+                    value != e.call(0x007f_3bf0, &engine_core::args![this, limb]).u32()
                 };
                 if other_value {
                     let meter = node_meter(e, node);
@@ -4044,11 +4055,15 @@ pub fn vats_menu_update_chance_to_hit(e: &mut Engine, this: Ptr<VatsMenu>) {
         }
         let menu = vats_menu(e);
         let limb = current_limb_of(e, menu);
-        let current = vats_menu_get_actor_value_from_body_part(e, Ptr::new(menu), limb);
+        let current = e
+            .call(0x007f_3bf0, &engine_core::args![Ptr::<()>::new(menu), limb])
+            .u32();
         let part = node_part(e, node);
         let limb = e.mem.u32(part + 0x20);
         let menu = vats_menu(e);
-        let value = vats_menu_get_actor_value_from_body_part(e, Ptr::new(menu), limb);
+        let value = e
+            .call(0x007f_3bf0, &engine_core::args![Ptr::<()>::new(menu), limb])
+            .u32();
         let visible = u32::from(current == value);
         let id = e.global::<u32>(STATIC_LIMB_NAME_VISIBLE);
         let meter = node_meter(e, node);
@@ -4072,7 +4087,7 @@ fn meter_float(e: &mut Engine, part: u32, id: u32) -> f64 {
 /// `GetActorValueFromBodyPart` of the limb of `part`.
 fn part_value(e: &mut Engine, this: Ptr<VatsMenu>, part: u32) -> u32 {
     let limb = e.mem.u32(part + 0x20);
-    vats_menu_get_actor_value_from_body_part(e, this, limb)
+    e.call(0x007f_3bf0, &engine_core::args![this, limb]).u32()
 }
 
 /// `sprintf_s(buffer, 8, "%i%%", value)` (`00406d00`).
@@ -4679,7 +4694,7 @@ pub fn fn_007f1840(e: &mut Engine, this: Ptr<VatsMenu>) {
                 let name = e.call(BODY_PART_NAME, &args![body_part]).u32();
                 set_meter_name(e, part, name);
                 let limb = e.mem.u32(part + 0x20);
-                let value = vats_menu_get_actor_value_from_body_part(e, this, limb);
+                let value = e.call(0x007f_3bf0, &engine_core::args![this, limb]).u32();
                 let owner = e.global::<u32>(TARGET_REFERENCE) + 0xa4;
                 let condition = e.vcall(owner, 0x08, &args![value]).i32();
                 let fraction = (condition as f64 / e.global::<f64>(DOUBLE_HUNDRED)) as f32;
@@ -5430,7 +5445,7 @@ pub fn fn_007f3070(e: &mut Engine, this: Ptr<VatsMenu>) {
 fn select_shown_limb(e: &mut Engine, this: Ptr<VatsMenu>) -> bool {
     let m = this.addr();
     let limb = current_limb_of(e, m);
-    let value = vats_menu_get_actor_value_from_body_part(e, this, limb);
+    let value = e.call(0x007f_3bf0, &engine_core::args![this, limb]).u32();
     e.set_global::<u32>(GLOBAL_011A59F0, value);
     let meter = e.mem.u32(e.mem.u32(m + 0x100) + 0x30);
     e.call(TILE_IS_TRUE, &args![meter, 0xfa3u32]).bool()
@@ -5617,7 +5632,7 @@ fn scan_pick_limb(e: &mut Engine, this: Ptr<VatsMenu>, item: u32, limb_zero: u32
         e.mem.set_u32(m + 0x100, limb_zero);
     } else {
         let limb = current_limb_of(e, m);
-        let value = vats_menu_get_actor_value_from_body_part(e, this, limb);
+        let value = e.call(0x007f_3bf0, &engine_core::args![this, limb]).u32();
         e.set_global::<u32>(GLOBAL_011A59F0, value);
     }
     e.set_global::<u32>(LAST_SCANNED_TARGET, item);
@@ -6000,7 +6015,7 @@ pub fn fn_007f48e0(e: &mut Engine, this: Ptr<VatsMenu>) -> f32 {
         let reference = e.global::<u32>(TARGET_REFERENCE);
         e.mem.set_u32(command + 0xc, reference);
         let limb = current_limb_of(e, m);
-        let value = vats_menu_get_actor_value_from_body_part(e, this, limb);
+        let value = e.call(0x007f_3bf0, &engine_core::args![this, limb]).u32();
         e.mem.set_u32(command + 0x10, value);
         let shots = vats_menu_get_shot_burst_count(e, action, 0);
         e.mem.set_u8(command + 8, shots);
@@ -6261,7 +6276,11 @@ fn frame_slot(frame: u32, offset: u32) -> u32 {
 /// fields (`reset_part`).
 fn new_part(e: &mut Engine, slot: u32) -> u32 {
     let block = e.call(ALLOCATE, &args![0x3cu32]).u32();
-    let part = if block != 0 { fn_007f6820(e, block) } else { 0 };
+    let part = if block != 0 {
+        e.call(0x007f_6820, &engine_core::args![block]).u32()
+    } else {
+        0
+    };
     e.mem.set_u32(slot, part);
     part
 }
@@ -8253,7 +8272,10 @@ fn create_finish(e: &mut Engine, frame: u32, read: u32, menu_object: u32, depth:
     e.set_global::<u8>(FLAG_011DB0CC, 0);
     let menu = vats_menu(e);
     let list_tile = e.mem.u32(menu + 0x2c);
-    list_box_unsigned_int_initialize(e, Ptr::new(menu + 0xb0), list_tile, TEXT_QUEUED_ACTION);
+    e.call(
+        0x0075_a0d0,
+        &engine_core::args![Ptr::<()>::new(menu + 0xb0), list_tile, TEXT_QUEUED_ACTION],
+    );
     let manager = e.call(AUDIO_MANAGER_INSTANCE, &[]).u32();
     let handle = frame_slot_create(frame, 0xc0);
     e.call(SOUND_HANDLE_CONSTRUCT, &args![handle]);

@@ -116,7 +116,15 @@ pub fn impact_mixer_initialize_globals(e: &mut Engine) {
 // Typed from 0083b5e0
 pub fn impactmixer_construct(e: &mut Engine, this: Ptr, argument: u32) -> Ptr {
     const VTABLE: u32 = 0x0107_d9c4;
-    e.call(0x0083_b640, &args![this, argument]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0083_b640,
+        crate::main_unit::methods::impactmixer_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(argument)
+        )
+    );
     e.mem.set_u32(this.addr(), VTABLE);
     this
 }
@@ -259,7 +267,11 @@ pub fn bgsmovieplayer_destruct(e: &mut Engine, this: Ptr) {
 
 // Typed from 00867290
 pub fn bgs_movie_player_get_device(e: &mut Engine, _this: Ptr) -> u32 {
-    let renderer = e.call(0x004b_c3f0, &args![]).u32();
+    let renderer = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_c3f0,
+        crate::forms::methods::read_global_global_pointer_slot(e)
+    );
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x004d_c020,
@@ -270,13 +282,21 @@ pub fn bgs_movie_player_get_device(e: &mut Engine, _this: Ptr) -> u32 {
 
 // Typed from 008672b0
 pub fn bgs_movie_player_lock_renderer(e: &mut Engine, _this: Ptr) -> u32 {
-    let renderer = e.call(0x004b_c3f0, &args![]).u32();
+    let renderer = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_c3f0,
+        crate::forms::methods::read_global_global_pointer_slot(e)
+    );
     e.call(0x004a_0370, &args![renderer]).u32()
 }
 
 // Typed from 008672d0
 pub fn bgs_movie_player_unlock_renderer(e: &mut Engine, _this: Ptr) -> u32 {
-    let renderer = e.call(0x004b_c3f0, &args![]).u32();
+    let renderer = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_c3f0,
+        crate::forms::methods::read_global_global_pointer_slot(e)
+    );
     e.call(0x004a_03c0, &args![renderer]).u32()
 }
 

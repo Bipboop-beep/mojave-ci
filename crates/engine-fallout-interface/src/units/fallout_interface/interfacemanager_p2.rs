@@ -1025,7 +1025,10 @@ pub fn fn_00718890(e: &mut Engine, this: Ptr<TutorialManager>, bytes: u32) {
 /// `0095f530(object, flag, 1)`. `this` (the manager) is not used.
 pub fn fn_00718930(e: &mut Engine, _this: Ptr, flag: u8) {
     let object = e.global::<u32>(OBJECT_011DEA3C);
-    fn_00718960(e, Ptr::new(object), flag);
+    e.call(
+        0x0071_8960,
+        &engine_core::args![Ptr::<()>::new(object), flag],
+    );
     e.call(0x0095_f530, &args![object, u32::from(flag), 1u32]);
 }
 
@@ -1195,7 +1198,12 @@ pub fn fn_00718db0(
 ) {
     let value = e.call(0x0043_d4d0, &args![setting]).u32();
     if e.mem.u32(value) == 0 {
-        let packed = fn_00718e90(e, byte_3, byte_2, byte_1, 0xff);
+        let packed = e
+            .call(
+                0x0071_8e90,
+                &engine_core::args![byte_3, byte_2, byte_1, 0xffu32],
+            )
+            .u32();
         let value = e.call(0x0043_d4d0, &args![setting]).u32();
         e.mem.set_u32(value, packed);
     }
@@ -1239,7 +1247,12 @@ pub fn fn_00718ee0(
     }
     let block = e.call(OPERATOR_NEW, &args![0x10u32]).u32();
     let color = if block != 0 {
-        let packed = fn_00718e90(e, byte_3, byte_2, byte_1, 0xff);
+        let packed = e
+            .call(
+                0x0071_8e90,
+                &engine_core::args![byte_3, byte_2, byte_1, 0xffu32],
+            )
+            .u32();
         e.call(0x0071_9250, &args![block, name, packed, id]).u32()
     } else {
         0
@@ -1527,7 +1540,10 @@ pub fn fn_00719250(
     rgb: u32,
     id: u32,
 ) -> Ptr<HardSystemColor> {
-    fn_00719160(e, Ptr::new(this.addr()), name, id);
+    e.call(
+        0x0071_9160,
+        &engine_core::args![Ptr::<()>::new(this.addr()), name, id],
+    );
     e.mem.set_u32(this.addr(), HARD_SYSTEM_COLOR_VTABLE);
     e.set(this, HardSystemColor::iRGB, rgb);
     this
@@ -1566,7 +1582,10 @@ pub fn fn_007192e0(
     setting: u32,
     id: u32,
 ) -> Ptr<SoftSystemColor> {
-    fn_00719160(e, Ptr::new(this.addr()), name, id);
+    e.call(
+        0x0071_9160,
+        &engine_core::args![Ptr::<()>::new(this.addr()), name, id],
+    );
     e.mem.set_u32(this.addr(), SOFT_SYSTEM_COLOR_VTABLE);
     e.set(this, SoftSystemColor::pSetting, setting);
     this
@@ -1623,13 +1642,15 @@ pub fn system_color_get_color(e: &mut Engine, this: Ptr<SystemColor>, color: Ptr
     // and `EBP-0x4` (+0x20, +0x1c, +0x24, +0x28), the first three for red, green and blue.
     e.with_stack(0x2c, |e, frame| {
         let bytes = [0x20, 0x1c, 0x24, 0x28].map(|offset| frame.addr() + offset);
-        fn_00719440(
-            e,
-            packed,
-            Ptr::new(bytes[0]),
-            Ptr::new(bytes[1]),
-            Ptr::new(bytes[2]),
-            Ptr::new(bytes[3]),
+        e.call(
+            0x0071_9440,
+            &engine_core::args![
+                packed,
+                Ptr::<()>::new(bytes[0]),
+                Ptr::<()>::new(bytes[1]),
+                Ptr::<()>::new(bytes[2]),
+                Ptr::<()>::new(bytes[3])
+            ],
         );
         let scale: f32 = e.global(COLOR_BYTE_SCALE);
         for channel in 0..3u32 {
@@ -1675,7 +1696,12 @@ pub fn system_color_set_color(e: &mut Engine, this: Ptr<SystemColor>, color: Ptr
         let rounded = st0(e.call(ROUND_UP_TO_MULTIPLE, &args![scaled, 1.0f32]));
         channels[channel as usize] = truncate_low_word(rounded);
     }
-    let packed = fn_00718e90(e, channels[0], channels[1], channels[2], 0xff);
+    let packed = e
+        .call(
+            0x0071_8e90,
+            &engine_core::args![channels[0], channels[1], channels[2], 0xffu32],
+        )
+        .u32();
     e.vcall(this.addr(), 8, &args![packed]);
 }
 

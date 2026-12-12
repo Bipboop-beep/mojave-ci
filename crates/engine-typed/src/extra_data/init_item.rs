@@ -42,7 +42,6 @@ const LIT_WATER_REFS_INIT_ITEM: u32 = 0x0043_4050;
 const REFERENCE_GET_INTERIOR: u32 = 0x0057_5d10;
 const IMPACT_SWAP_INIT_ITEM: u32 = 0x0058_f210;
 const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
-const STRING_LENGTH: u32 = 0x0040_48e0;
 /// The messages.
 const MESSAGE_RAGDOLL_ON_LIVE_ACTOR: u32 = 0x0101_4b88;
 const MESSAGE_LOCK_KEY_MISSING: u32 = 0x0101_5060;
@@ -584,9 +583,14 @@ fn fix_up_activate_ref(e: &mut Engine, this: u32, reference: u32, file: u32, ext
     }
     if list_empty(e, extra.wrapping_add(EXTRA_PAYLOAD))
         && e.mem.u8(extra.wrapping_add(0x14)) == 0
-        && e.call(STRING_LENGTH, &args![extra.wrapping_add(0x18)])
-            .u32()
-            == 0
+        && typed_call!(
+            crate::magic::FAMILY,
+            0x0040_48e0,
+            crate::magic::methods::effectitem_query_offset(
+                e,
+                crate::word_as(extra.wrapping_add(0x18))
+            )
+        ) == 0
     {
         note(e, MESSAGE_EMPTY_ACTIVATE_PARENT, &[]);
         drop_extra(e, this, extra);

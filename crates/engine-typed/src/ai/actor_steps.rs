@@ -444,7 +444,7 @@ pub fn would_talk_to_player(e: &mut Engine, _player: Ptr, actor: Ptr) -> bool {
     if e.vcall(a, 0x22c, &args![0u32]).u8() != 0
         || typed_call!(leaf::FAMILY, 0x0044_0da0, leaf::form_flag_800(e, a))
         || e.vcall(a, 0x234, &[]).u8() != 0
-        || e.call(0x0043_7bf0, &args![a]).u8() != 0
+        || typed_call!(crate::cell_refs::FAMILY, 0x0043_7bf0, crate::cell_refs::methods::extradataobjects_test_reference_kind_2(e, crate::word_as(a)); registers a).u8() != 0
     {
         return false;
     }

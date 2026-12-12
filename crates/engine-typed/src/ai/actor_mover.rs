@@ -132,9 +132,6 @@ const GLOBAL_TIMER_OBJECT: u32 = 0x011f_6394;
 /// `PATHFINDING: Actor %s (0x%08x) is using a stale path (the navmesh changed), forcing a failure`.
 const STALE_PATH_FORMAT: u32 = 0x0109_2278;
 
-/// `operator new`, `operator delete` and the game heap's allocator.
-/// The message queue: its object's constructor and its `NiPointer`'s assignment.
-const QUEUE_POINTER_SET: u32 = 0x0090_57d0;
 /// `PathManager::BuildPath` (request copy, queue copy, a flag).
 const BUILD_PATH: u32 = 0x006e_b9d0;
 /// `PathingLocation::ClearTriangleData`, the location at an actor (`PathingLocation_ov3`) and its
@@ -177,7 +174,6 @@ const PRINT_LINE: u32 = 0x005b_5e40;
 /// `ActorPathingMessage`'s constructor and destructor.
 const MESSAGE_CONSTRUCT: u32 = 0x006e_9bd0;
 const MESSAGE_DESTRUCT: u32 = 0x0080_0190;
-const SLOT_OBJECT_VALUE: u32 = 0x009d_9f20;
 const REQUEST_ATTACH: u32 = 0x009d_9ec0;
 
 // ---- The record and the objects it reads ---------------------------------------------------
@@ -391,9 +387,14 @@ fn reset_message_queue(e: &mut Engine, mover: u32) {
     } else {
         0
     };
-    e.call(
-        QUEUE_POINTER_SET,
-        &args![mover.wrapping_add(MESSAGE_QUEUE), queue],
+    typed_call!(
+        FAMILY,
+        0x0090_57d0,
+        super::methods::highprocess_initialize_2(
+            e,
+            crate::word_as(mover.wrapping_add(MESSAGE_QUEUE)),
+            crate::word_as(queue)
+        )
     );
 }
 
@@ -634,9 +635,14 @@ pub fn new(e: &mut Engine, this: Ptr, actor: Ptr) -> Ptr {
     set_field(e, m, ACTOR, actor.addr());
     set_pointer(e, m.wrapping_add(REQUEST), 0);
     set_pointer(e, m.wrapping_add(PATH), 0);
-    e.call(
-        QUEUE_POINTER_SET,
-        &args![m.wrapping_add(MESSAGE_QUEUE), 0u32],
+    typed_call!(
+        FAMILY,
+        0x0090_57d0,
+        super::methods::highprocess_initialize_2(
+            e,
+            crate::word_as(m.wrapping_add(MESSAGE_QUEUE)),
+            0u32
+        )
     );
     set_field(e, m, HANDLER, 0);
     set_field(e, m, DETECTION_DOOR, 0);
@@ -3151,7 +3157,11 @@ pub fn init_load_game(e: &mut Engine, this: Ptr, buffer: Ptr) {
                 0x004f_b070,
                 crate::forms::bgs_explosion::word_at_80(e, crate::word_as(object))
             );
-            let value = e.call(SLOT_OBJECT_VALUE, &args![holder]).u32();
+            let value = typed_call!(
+                crate::dispatch::FAMILY,
+                0x009d_9f20,
+                crate::dispatch::methods::address_of_offset(e, crate::word_as(holder))
+            );
             e.with_stack(0x28, |e, frame| {
                 let temporary = frame.addr() + 0x10;
                 typed_call!(

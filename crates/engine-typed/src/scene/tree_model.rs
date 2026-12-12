@@ -66,8 +66,6 @@ const MODIFIED_TEXTURE_NAME: u32 = 0x00b4_f5e0;
 /// `BSShaderTextureSet`'s constructor and its `SetTexture(index, name)` slot.
 const TEXTURE_SET_CONSTRUCT: u32 = 0x0051_d0d0;
 const SET_TEXTURE: u32 = 0x94;
-/// A `TESTexture`'s length and name.
-const TEXTURE_NAME: u32 = 0x0040_8da0;
 /// The `TES` object's pointer, `TES::CreateTextureImage` and
 /// `TESObjectTREE::GetBillboardTextureFilename`.
 pub(super) const TES: u32 = 0x011d_ea10;
@@ -80,15 +78,11 @@ pub(super) const GET_MODEL: u32 = 0x14;
 /// The folder of the collision files and `".NIF"`.
 const COLLISION_FOLDER: u32 = 0x0106_6818;
 const COLLISION_EXTENSION: u32 = 0x0106_6810;
-/// `BSStream`: constructor, `Load(name, 0)`, object count, object at an index, destructor.
-const STREAM_CONSTRUCT: u32 = 0x0043_cfd0;
 const STREAM_LOAD: u32 = 0x00c3_a8a0;
-const STREAM_OBJECT_COUNT: u32 = 0x0043_b1e0;
 const STREAM_OBJECT: u32 = 0x0043_b200;
 const STREAM_DESTRUCT: u32 = 0x0043_d090;
 /// `NiAVObject`'s RTTI, an object's collision object and its rigid body.
 const AV_OBJECT_RTTI: u32 = 0x011f_4280;
-const COLLISION_OBJECT: u32 = 0x004a_8b00;
 const COLLISION_BODY: u32 = 0x006f_a820;
 /// `bhkUtilFunctions::CreateTree(height, radius)`.
 pub(super) const CREATE_TREE_BODY: u32 = 0x00c8_1380;
@@ -482,7 +476,14 @@ fn apply_textures(e: &mut Engine, this: Ptr<BSTreeModel>, form: Ptr) {
             ) != 0
         {
             copy_path(e, leaf, LEAVES_FOLDER);
-            let name = e.call(TEXTURE_NAME, &args![leaf_texture]).u32();
+            let name = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0040_8da0,
+                crate::cell_refs::methods::mapmarkerdata_get_offset(
+                    e,
+                    crate::word_as(leaf_texture)
+                )
+            );
             append_path(e, leaf, name);
             let tes = e.global::<u32>(TES);
             typed_call!(
@@ -639,7 +640,11 @@ pub fn create_geometry(e: &mut Engine, this: Ptr<BSTreeModel>, form: Ptr) {
         if crt::signed(length) > 4 {
             e.mem.set_u8(path.wrapping_add(length).wrapping_sub(4), 0);
         }
-        e.call(STREAM_CONSTRUCT, &args![stream]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_cfd0,
+            crate::cell_refs::methods::ni_stream_construct(e, crate::word_as(stream))
+        );
         copy_path(e, collision_path, COLLISION_FOLDER);
         append_path(e, collision_path, path);
         append_path(e, collision_path, COLLISION_EXTENSION);
@@ -651,7 +656,11 @@ pub fn create_geometry(e: &mut Engine, this: Ptr<BSTreeModel>, form: Ptr) {
         if exists != 0
             && e.call(STREAM_LOAD, &args![stream, collision_path, 0u32])
                 .bool()
-            && e.call(STREAM_OBJECT_COUNT, &args![stream]).u32() == 1
+            && typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_b1e0,
+                crate::cell_refs::methods::modelloader_address_of_offset(e, crate::word_as(stream))
+            ) == 1
         {
             let loaded = collision_body(e, stream);
             if loaded != 0 {
@@ -681,7 +690,11 @@ fn collision_body(e: &mut Engine, stream: u32) -> u32 {
         0x0065_3270,
         dispatch::scene::cast_if(e, AV_OBJECT_RTTI, object)
     );
-    let collision = e.call(COLLISION_OBJECT, &args![object]).u32();
+    let collision = typed_call!(
+        crate::forms::FAMILY,
+        0x004a_8b00,
+        crate::forms::methods::query_pointer_getter(e, crate::word_as(object))
+    );
     if collision == 0 {
         0
     } else {

@@ -173,7 +173,10 @@ pub fn fn_00979510(
             .u32();
         e.call(0x0045_7990, &args![result]).f64()
     });
-    fn_009795c0(e, this, f32::from_bits(x87_store32(length)));
+    e.call(
+        0x0097_95c0,
+        &engine_core::args![this, f32::from_bits(x87_store32(length))],
+    );
     true
 }
 

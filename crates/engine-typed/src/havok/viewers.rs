@@ -45,7 +45,6 @@ const GET_MASS: u32 = 0x00c8_6430;
 /// The world viewer base's constructor (`00ddccb0`, thiscall, one word) and destructor
 /// (`00ddcc60`, thiscall).
 const VIEWER_BASE_CONSTRUCT: u32 = 0x00dd_ccb0;
-const VIEWER_BASE_DESTRUCT: u32 = 0x00dd_cc60;
 /// `hkProcessFactory::registerProcess` (`00dd9380`, thiscall on the factory: name, creator;
 /// `RET 8`).
 const REGISTER_PROCESS: u32 = 0x00dd_9380;
@@ -483,7 +482,11 @@ pub fn viewer_destruct(e: &mut Engine, this: Ptr) {
         .set_u32(me.wrapping_add(0x2c), VTABLE_POST_SIMULATION_LISTENER_BASE);
     e.mem
         .set_u32(me.wrapping_add(0x28), VTABLE_ENTITY_LISTENER_BASE);
-    e.call(VIEWER_BASE_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_cc60,
+        crate::havok::methods::hkpworldviewerbase_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00d6a180

@@ -19,7 +19,6 @@ const LIST_REMOVE: u32 = 0x0090_5330;
 const LIST_CONTAINS: u32 = 0x005f_65d0;
 const ARRAY_ADD: u32 = 0x007c_b2e0;
 const ARRAY_CLEAR: u32 = 0x0084_54f0;
-const OBSTACLE_ARRAY_EMPTY: u32 = 0x006c_6200;
 const IS_SLIDING_DOOR: u32 = 0x0051_8080;
 const FORM_LOOKUP_BY_ID: u32 = 0x0048_39c0;
 const SETTING_VALUE_ADDRESS: u32 = 0x0040_8d60;
@@ -692,7 +691,7 @@ pub fn fill_reference_obstacles(e: &mut Engine, reference: u32, array: u32) -> b
 /// tree with `006c2210`. False when it has none.
 pub fn rebuild_reference_obstacles(e: &mut Engine, reference: u32, array: u32) -> bool {
     let data = pointer_get(e, array);
-    e.call(OBSTACLE_ARRAY_EMPTY, &args![data + OBSTACLES, 1u32]);
+    typed_call!(crate::magic::FAMILY, 0x006c_6200, crate::magic::methods::magicshaderhiteffect_update_array_destruct_items(e, crate::word_as(data + OBSTACLES), 1u8); words data + OBSTACLES, 1u32);
     if e.vcall(reference, REFERENCE_NODE_SLOT, &args![]).u32() == 0 {
         return false;
     }

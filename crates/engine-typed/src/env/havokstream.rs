@@ -86,7 +86,6 @@ const REMOVE_REFERENCE: u32 = 0x00c9_03b0;
 /// (`004720a0`) and the file's ok test (`008905f0`).
 const FILE_READ: u32 = 0x0046_2d80;
 const FILE_WRITE: u32 = 0x0047_3180;
-const FILE_TELL: u32 = 0x0047_20a0;
 /// The report printer (`005b5e40`, cdecl: level, format, arguments).
 const LOG_PRINT: u32 = 0x005b_5e40;
 /// The word `006259f0` returns: the message handler object.
@@ -94,7 +93,6 @@ const MESSAGE_HANDLER: u32 = 0x0120_2d74;
 /// `bhkWorld::InitSystem` (`00c68230`), `hkMonitorStream::init` (`00cb0db0`),
 /// `bhkWorld::Shutdown` (`00c66670`) and the world's update-mode setter (`00c661d0`).
 const BHK_WORLD_INIT_SYSTEM: u32 = 0x00c6_8230;
-const HK_MONITOR_STREAM_INIT: u32 = 0x00cb_0db0;
 const BHK_WORLD_SHUTDOWN: u32 = 0x00c6_6670;
 const BHK_WORLD_SET_UPDATE_MODE: u32 = 0x00c6_61d0;
 const UPDATE_MODE_HOLDER: u32 = 0x011c_c2e8;
@@ -252,7 +250,11 @@ pub fn init_havok_system(e: &mut Engine) {
             )
         );
         e.call(BHK_WORLD_INIT_SYSTEM, &args![]);
-        e.call(HK_MONITOR_STREAM_INIT, &args![]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_0db0,
+            crate::havok::methods::hk_monitor_stream_init(e)
+        );
         let block = engine_core::abi::RetVal::into_ret(typed_call!(
             crate::cell_refs::FAMILY,
             0x0056_d280,
@@ -1100,7 +1102,11 @@ pub fn havok_file_streambuf_reader_tell(
     if file == 0 {
         0
     } else {
-        e.call(FILE_TELL, &args![file]).u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0047_20a0,
+            crate::forms::methods::tesfile_get_offset(e, crate::word_as(file))
+        )
     }
 }
 

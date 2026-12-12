@@ -49,8 +49,6 @@ const BOUND_ITEM_EFFECT_FILE: u32 = 0x0107_9810;
 /// `BoundItemEffect`'s vtable (stored by the constructor and the destructor).
 const BOUND_ITEM_EFFECT_VTABLE: u32 = 0x0107_979c;
 
-/// `00806da0` (thiscall: one word; the base save size here).
-const BASE_SAVE_SIZE: u32 = 0x0080_6da0;
 /// `TESForm`'s RTTI type descriptor (`.?AVTESForm@@`).
 const TES_FORM_TYPE: u32 = 0x0118_3028;
 /// `TESBoundObject`'s RTTI type descriptor (`.?AVTESBoundObject@@`).
@@ -1428,7 +1426,15 @@ pub fn bound_item_effect_get_save_size(
     this: Ptr<BoundItemEffect>,
     argument: u32,
 ) -> u16 {
-    let base = e.call(BASE_SAVE_SIZE, &args![this, argument]).u16();
+    let base = typed_call!(
+        crate::magic::FAMILY,
+        0x0080_6da0,
+        crate::magic::methods::value_and_conditions_effect_get_save_size(
+            e,
+            crate::word_as(this),
+            crate::word_as(argument)
+        )
+    );
     let mut size = base;
     let start = size;
     if use_save_game_blocks(e) {

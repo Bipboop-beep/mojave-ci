@@ -65,12 +65,18 @@ pub fn exterior_cell_loader_task_post_process(e: &mut Engine, this: Ptr) {
     let cell = e.mem.u32(data + 0x0c);
     let ready = e.mem.u8(data + 0x10) != 0;
     if !e.call(0x0044_9130, &args![this]).bool() && cell != 0 && ready {
-        exterior_cell_loader_attach_loaded_cell(e, Ptr::new(loader), cell);
+        e.call(
+            0x0052_87b0,
+            &engine_core::args![Ptr::<()>::new(loader), cell],
+        );
     }
     e.mem.set_u8(data + 0x10, 0);
     let x = e.mem.u16(data);
     let y = e.mem.u16(data + 4);
-    fn_00528560(e, Ptr::new(loader), x, y);
+    e.call(
+        0x0052_8560,
+        &engine_core::args![Ptr::<()>::new(loader), x, y],
+    );
 }
 
 // Translated from 00527d80 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -93,7 +99,10 @@ pub fn exterior_cell_loader_task_cancel(e: &mut Engine, this: Ptr) {
     }
     let x = e.mem.u16(data);
     let y = e.mem.u16(data + 4);
-    fn_00528560(e, Ptr::new(loader), x, y);
+    e.call(
+        0x0052_8560,
+        &engine_core::args![Ptr::<()>::new(loader), x, y],
+    );
 }
 
 // Translated from 00527df0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -459,7 +468,9 @@ pub fn exterior_cell_loader_queue_cell_load(
     if fn_00528080(e, this, x as u16, y as u16) != 0 {
         return;
     }
-    let data = fn_005285c0(e, this, worldspace, x, y);
+    let data: Ptr = e
+        .call(0x0052_85c0, &engine_core::args![this, worldspace, x, y])
+        .ptr();
     if data.is_null() {
         return;
     }

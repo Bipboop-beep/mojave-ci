@@ -1771,7 +1771,7 @@ pub fn tes_object_refr_get_target_type(e: &mut Engine, this: Ptr) -> u32 {
     let object = e.mem.u32(me + 0x20);
     match base_type {
         0x15 => {
-            if fn_00579620(e, object) != 0 {
+            if e.call(0x0057_9620, &engine_core::args![object]).u32() != 0 {
                 4
             } else {
                 0
@@ -1788,7 +1788,8 @@ pub fn tes_object_refr_get_target_type(e: &mut Engine, this: Ptr) -> u32 {
                 return 2;
             }
             if actor != 0
-                && fn_00579670(e, Ptr::new(actor))
+                && e.call(0x0057_9670, &engine_core::args![Ptr::<()>::new(actor)])
+                    .bool()
                 && e.call(0x0047_c850, &args![player]).bool()
             {
                 return 0xb;
@@ -2087,8 +2088,8 @@ fn say_play_sound(
         let position = e.call(0x0045_bb80, &args![model]).u32();
         let [x, y, z] = position_words(e, position);
         e.call(HANDLE_SET_POSITION, &args![handle, x, y, z]);
-        let maximum = fn_005790d0(e);
-        let minimum = fn_005790b0(e);
+        let maximum = e.call(0x0057_90d0, &[]).f32();
+        let minimum = e.call(0x0057_90b0, &[]).f32();
         e.call(HANDLE_SET_MIN_MAX, &args![handle, minimum, maximum]);
         let model = model_of(e, this);
         e.call(HANDLE_SET_FOLLOW, &args![handle, model]);

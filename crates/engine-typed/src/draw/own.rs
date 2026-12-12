@@ -672,9 +672,6 @@ pub(crate) fn free_block(e: &mut Engine, block: u32) {
 
 /// `IDirect3DDevice9::SetVertexShaderConstantF` (slot 94).
 const DEVICE_SET_VERTEX_CONSTANTS: u32 = 0x178;
-/// `00a5f860` (a counted pointer set to an object, `thiscall(slot, object)`) and `00c663d0` (a counted
-/// pointer set from another, `thiscall(slot, source)`), by address.
-const SET_COUNTED: u32 = 0x00a5_f860;
 const COPY_COUNTED: u32 = 0x00c6_63d0;
 
 /// The current shader pass set (condition 2).
@@ -773,7 +770,15 @@ pub(crate) fn assign_counted(e: &mut Engine, slot: u32, source: u32, reread: boo
 /// The counted pointer at `slot` set to `object` through `00a5f860` (condition 7).
 #[inline(always)]
 pub(crate) fn set_counted(e: &mut Engine, slot: u32, object: u32) {
-    e.call(SET_COUNTED, &args![slot, object]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a5_f860,
+        crate::dispatch::methods::interlocked_decrement_initialize(
+            e,
+            crate::word_as(slot),
+            crate::word_as(object)
+        )
+    );
 }
 
 /// The counted pointer at `slot` set from the one at `source` through `00c663d0` (condition 7).

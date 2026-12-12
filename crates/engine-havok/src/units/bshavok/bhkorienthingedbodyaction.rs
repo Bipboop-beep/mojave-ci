@@ -170,7 +170,7 @@ pub fn fn_00cb84f0(e: &mut Engine) -> Ptr<BhkOrientHingedBodyAction> {
     if block == 0 {
         return Ptr::NULL;
     }
-    construct(e, block);
+    e.call(0x00e3_6b20, &engine_core::args![block]);
     Ptr::new(block)
 }
 

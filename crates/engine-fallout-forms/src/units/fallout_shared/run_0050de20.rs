@@ -374,7 +374,7 @@ fn half_of(e: &Engine) -> f64 {
 // Translated from 0050e620 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Forwards to `0050e640` with the byte.
 pub fn fn_0050e620(e: &mut Engine, this: Ptr, value: u8) -> bool {
-    fn_0050e640(e, this, value)
+    e.call(0x0050_e640, &engine_core::args![this, value]).bool()
 }
 
 // Translated from 0050e640 (decompiled, FalloutNV.exe 1.4.0.525)

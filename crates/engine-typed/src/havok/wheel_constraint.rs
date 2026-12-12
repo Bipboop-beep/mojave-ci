@@ -39,7 +39,6 @@ const CONSTRAINT_BASE_VTABLE: u32 = 0x0108_febc;
 const CONSTRAINT_COUNT: u32 = 0x0126_8188;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
-const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 
 /// `counter += 1`, as `ADD dword ptr [counter], 1` does.
 fn bump(e: &mut Engine, counter: u32) {
@@ -107,7 +106,11 @@ fn scale_vector(e: &mut Engine, address: u32, scale: f32) {
 // Typed from 00cc5090
 pub fn destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), WHEEL_VTABLE);
-    e.call(SERIALIZABLE_KILL, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_76a0,
+        crate::havok::methods::bhk_serializable_kill(e, crate::word_as(this))
+    );
     let count = e.mem.u32(WHEEL_COUNT);
     e.mem.set_u32(WHEEL_COUNT, count.wrapping_sub(1));
     typed_call!(

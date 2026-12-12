@@ -138,7 +138,8 @@ pub fn fn_0049fef0(e: &mut Engine) -> Ptr<BGSDecalManager> {
         let instance = if block == 0 {
             0
         } else {
-            fn_0049fcd0(e, Ptr::new(block)).addr()
+            e.call(0x0049_fcd0, &engine_core::args![Ptr::<()>::new(block)])
+                .u32()
         };
         e.set_global(INSTANCE, instance);
     }
@@ -175,7 +176,7 @@ pub fn fn_0049ffc0(e: &mut Engine, this: Ptr<BGSDecalManager>, flags: u32) -> Pt
 /// then `BGSDecalManager::UpdateSimpleDecals` (`004a0030`) and `004a03f0`
 /// on `this`.
 pub fn fn_0049fff0(e: &mut Engine, this: Ptr<BGSDecalManager>) {
-    fn_004a0010(e);
+    e.call(0x004a_0010, &[]);
     e.call(0x004a_0030, &args![this]);
     e.call(0x004a_03f0, &args![this]);
 }

@@ -814,7 +814,9 @@ pub fn combat_action_attack_grenade_flush_target_execute(
             e.call(0x0097_b960, &engine_core::args![Ptr::<()>::new(state)])
                 .u8(),
         );
-        let location = fn_0097b940(e, Ptr::new(target)).addr();
+        let location = e
+            .call(0x0097_b940, &engine_core::args![Ptr::<()>::new(target)])
+            .u32();
         e.call(PROCEDURE_009CAEE0, &args![block, location, flag])
             .u32()
     } else {
@@ -970,19 +972,32 @@ pub fn combat_action_move_check_location_identical(
         } else {
             let differs = e.with_stack(0xc, |e, point| {
                 let point = fn_0097be80(e, Ptr::new(procedure), point.addr());
-                let position = fn_0097b940(e, Ptr::new(target)).addr();
+                let position = e
+                    .call(0x0097_b940, &engine_core::args![Ptr::<()>::new(target)])
+                    .u32();
                 e.call(0x0043_9090, &args![position, point]).bool()
             });
             if differs {
                 return false;
             }
         }
-        if fn_0097be60(e, Ptr::new(target), 1) {
+        if e.call(
+            0x0097_be60,
+            &engine_core::args![Ptr::<()>::new(target), 1u32],
+        )
+        .bool()
+        {
             return false;
         }
         true
     } else if kind == 4 {
-        if !fn_0097be60(e, Ptr::new(target), 1) {
+        if !e
+            .call(
+                0x0097_be60,
+                &engine_core::args![Ptr::<()>::new(target), 1u32],
+            )
+            .bool()
+        {
             return false;
         }
         let target_location = e.call(0x0082_5c00, &args![target]).u32();
@@ -1037,7 +1052,13 @@ pub fn fn_0097beb0(e: &mut Engine, controller: u32, _unused_1: u32, word: u32) -
 pub fn combat_action_move_start_movement_procedure(e: &mut Engine, controller: u32, word: u32) {
     let state = controller_state(e, controller);
     let target = e.call(STATE_MOVE_TARGET, &args![state]).u32();
-    let procedure = if fn_0097be60(e, Ptr::new(target), 1) {
+    let procedure = if e
+        .call(
+            0x0097_be60,
+            &engine_core::args![Ptr::<()>::new(target), 1u32],
+        )
+        .bool()
+    {
         new_procedure(e, 0x18, PROCEDURE_009D5AD0, &[word])
     } else {
         let block = e.call(OPERATOR_NEW, &args![0x7cu32]).u32();

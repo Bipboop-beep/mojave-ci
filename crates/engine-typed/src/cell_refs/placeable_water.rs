@@ -95,8 +95,6 @@ const BSX_FLAG_ON: u32 = 1;
 /// The collision object's body set (`thiscall(collision, body)`) and the body's node and its owner
 /// set (`thiscall(body, node, 0)`).
 const COLLISION_SET_BODY: u32 = 0x00c6_b980;
-/// The 3D root's collision object (`cdecl(node)`).
-const NODE_COLLISION: u32 = 0x004a_8b00;
 /// The shape kind (`0043b230`'s answer) the exe makes no body for.
 const SHAPE_KIND_SKIPPED: u32 = 0x1b;
 /// The log (`cdecl(format, ...)`) and its two messages ("No collision object for placeable water
@@ -359,7 +357,11 @@ fn cell_box(e: &mut Engine, ebp: u32, me: u32, world: u32) {
 /// logged with the form id), nor for a shape of kind 0x1b.
 fn own_shape(e: &mut Engine, ebp: u32, me: u32, world: u32) {
     let node = slot_3d(e, me);
-    let collision = e.call(NODE_COLLISION, &args![node]).u32();
+    let collision = typed_call!(
+        crate::forms::FAMILY,
+        0x004a_8b00,
+        crate::forms::methods::query_pointer_getter(e, crate::word_as(node))
+    );
     if collision == 0 {
         let id = form_id(e, me);
         e.call(LOG, &args![NO_COLLISION, id]);

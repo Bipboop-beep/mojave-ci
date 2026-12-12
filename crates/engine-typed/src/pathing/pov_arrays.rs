@@ -20,7 +20,6 @@ const REMOVE_INDEX_ARRAY_VTABLE: u32 = 0x0106_b424;
 /// Callees: the plain array's release (`008454f0`) and the nested array's (`0049faf0`), both
 /// `thiscall` with the word 1.
 const ARRAY_RELEASE: u32 = 0x0084_54f0;
-const LIST_ARRAY_RELEASE: u32 = 0x0049_faf0;
 
 /// A member object (+0x30).
 const MEMBER: u32 = 0x30;
@@ -38,7 +37,11 @@ pub fn pov_array_dtor(e: &mut Engine, this: Ptr) {
 /// then the release (`0049faf0(this, 1)`).
 pub fn pov_list_array_dtor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), POV_LIST_ARRAY_VTABLE);
-    e.call(LIST_ARRAY_RELEASE, &args![this, 1u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0049_faf0,
+        crate::forms::methods::update_release_elements(e, crate::word_as(this), 1u32)
+    );
 }
 
 // Typed from 006a1890
@@ -62,7 +65,11 @@ pub fn search_link_array_dtor(e: &mut Engine, this: Ptr) {
 /// `0106b410`, then the release (`0049faf0(this, 1)`).
 pub fn vert_handle_list_array_dtor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VERT_HANDLE_LIST_ARRAY_VTABLE);
-    e.call(LIST_ARRAY_RELEASE, &args![this, 1u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0049_faf0,
+        crate::forms::methods::update_release_elements(e, crate::word_as(this), 1u32)
+    );
 }
 
 // Typed from 006a1a30

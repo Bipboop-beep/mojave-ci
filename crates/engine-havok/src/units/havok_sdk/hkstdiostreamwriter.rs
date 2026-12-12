@@ -201,7 +201,10 @@ pub fn fn_00d2bf70(e: &mut Engine, this: Ptr<HkStdioStreamWriter>, name: Ptr) ->
     e.set(this, HkStdioStreamWriter::file, Ptr::NULL);
     e.set(this, HkStdioStreamWriter::closes_file, true);
     if !name.is_null() {
-        fn_00d2be30(e, this, name, Ptr::new(MODE_WRITE_BINARY));
+        e.call(
+            0x00d2_be30,
+            &engine_core::args![this, name, Ptr::<()>::new(MODE_WRITE_BINARY)],
+        );
     }
     this.cast()
 }

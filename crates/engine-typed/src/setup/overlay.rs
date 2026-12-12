@@ -298,7 +298,7 @@ pub fn overlay_draws(e: &mut Engine, _this: Ptr, _unused: u32) {
 /// current in `slot` (`00b6b260`, `00b6b8d0`). The exe's two getters before it (the image-space
 /// manager and the decal object) load words nobody uses. `this` and the second word are not read.
 pub fn texture_group(e: &mut Engine, _this: Ptr, texture: u32, _unused: u32, slot: u32) {
-    if e.call(0x004e_9510, &args![]).u8() == 0 {
+    if typed_call!(crate::cell_refs::FAMILY, 0x004e_9510, crate::cell_refs::methods::teswater_test_render_global_object(e); registers ).u8() == 0 {
         return;
     }
     let group = typed_call!(
@@ -333,7 +333,11 @@ pub fn water_pass(e: &mut Engine, _this: Ptr, accumulator: u32, last: u32) {
     e.with_stack(0x20, |e, frame| {
         let temporary = frame.addr();
         let guard = temporary + 0x10;
-        e.call(0x004a_d0c0, &args![temporary, 0x101u32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_d0c0,
+            crate::cell_refs::methods::bipedanim_initialize(e, crate::word_as(temporary), 0x101u32)
+        );
         let root_child = child(e, root);
         let made = e.vcall(root_child, 0x48, &args![temporary]).u32();
         if mode_not_4(e) {
@@ -347,7 +351,11 @@ pub fn water_pass(e: &mut Engine, _this: Ptr, accumulator: u32, last: u32) {
             e.vcall(made, 0, &args![1u32]);
         }
         scope_close(e, guard);
-        e.call(0x004a_d1d0, &args![temporary]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_d1d0,
+            crate::cell_refs::methods::bipedanim_set_slot(e, crate::word_as(temporary))
+        );
     });
 }
 

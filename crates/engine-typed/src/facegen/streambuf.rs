@@ -28,17 +28,11 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 /// `operator new` and `operator delete` (cdecl, one word).
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
-/// `std::_Lockit::_Lockit` (thiscall, the lock kind) and its destructor (thiscall).
-const LOCKIT_CTOR: u32 = 0x00ec_32e3;
-const LOCKIT_DTOR: u32 = 0x00ec_330b;
 /// The stream buffer's mutex constructor and destructor (thiscall).
 /// `locale::_Init` and the global locale implementation (cdecl, no words).
 const LOCALE_INIT: u32 = 0x00ec_36a6;
 /// `_Locinfo_ctor(this, name)` and `_Locinfo_dtor(this)` (cdecl).
 const LOCINFO_CTOR: u32 = 0x00ec_3740;
-const LOCINFO_DTOR: u32 = 0x00ec_35d7;
-/// `__Getctype` (cdecl: the `_Ctypevec` it fills).
-const GETCTYPE: u32 = 0x00ec_38a9;
 /// A new facet's registration for destruction at exit (cdecl: the facet).
 const FACET_REGISTER: u32 = 0x00ec_3599;
 /// `bad_cast(message)` (thiscall), its message, its throw information and `_CxxThrowException`.
@@ -1581,7 +1575,11 @@ pub fn locale_release(e: &mut Engine, this: Ptr) {
 pub fn facet_decref(e: &mut Engine, this: Ptr) -> Ptr {
     let count_at = this.addr().wrapping_add(4);
     e.with_stack(4, |e, lock| {
-        e.call(LOCKIT_CTOR, &args![lock, 0u32]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_32e3,
+            crate::dispatch::methods::lockit_ctor(e, crate::word_as(lock), crate::word_as(0u32))
+        );
         let count = e.mem.u32(count_at);
         let count = if count > 0 && count < EOF {
             e.mem.set_u32(count_at, count - 1);
@@ -1590,7 +1588,11 @@ pub fn facet_decref(e: &mut Engine, this: Ptr) -> Ptr {
             count
         };
         let result = if count == 0 { this.addr() } else { 0 };
-        e.call(LOCKIT_DTOR, &args![lock]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_330b,
+            crate::dispatch::methods::destruct_12(e, crate::word_as(lock))
+        );
         Ptr::new(result)
     })
 }
@@ -1600,12 +1602,20 @@ pub fn facet_decref(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn facet_incref(e: &mut Engine, this: Ptr) {
     let count_at = this.addr().wrapping_add(4);
     e.with_stack(4, |e, lock| {
-        e.call(LOCKIT_CTOR, &args![lock, 0u32]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_32e3,
+            crate::dispatch::methods::lockit_ctor(e, crate::word_as(lock), crate::word_as(0u32))
+        );
         let count = e.mem.u32(count_at);
         if count < EOF {
             e.mem.set_u32(count_at, count + 1);
         }
-        e.call(LOCKIT_DTOR, &args![lock]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_330b,
+            crate::dispatch::methods::destruct_12(e, crate::word_as(lock))
+        );
     });
 }
 
@@ -1655,17 +1665,37 @@ fn use_facet(
         let bad_cast = inner_lock + 8;
         let cached_at = inner_lock + 0x18;
         let outer_lock = inner_lock + 0x1c;
-        e.call(LOCKIT_CTOR, &args![outer_lock, 0u32]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_32e3,
+            crate::dispatch::methods::lockit_ctor(
+                e,
+                crate::word_as(outer_lock),
+                crate::word_as(0u32)
+            )
+        );
         let cache = e.global::<u32>(cached);
         e.mem.set_u32(cached_at, cache);
         if e.global::<u32>(id_at) == 0 {
-            e.call(LOCKIT_CTOR, &args![inner_lock, 0u32]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ec_32e3,
+                crate::dispatch::methods::lockit_ctor(
+                    e,
+                    crate::word_as(inner_lock),
+                    crate::word_as(0u32)
+                )
+            );
             if e.global::<u32>(id_at) == 0 {
                 let next = e.global::<u32>(FACET_ID_COUNTER).wrapping_add(1);
                 e.set_global(FACET_ID_COUNTER, next);
                 e.set_global(id_at, next);
             }
-            e.call(LOCKIT_DTOR, &args![inner_lock]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ec_330b,
+                crate::dispatch::methods::destruct_12(e, crate::word_as(inner_lock))
+            );
         }
         let id = e.global::<u32>(id_at);
         let mut facet = typed_call!(super::FAMILY, 0x00ad_3a10, locale_getfacet(e, locale, id));
@@ -1688,7 +1718,11 @@ fn use_facet(
                 }
             }
         }
-        e.call(LOCKIT_DTOR, &args![outer_lock]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_330b,
+            crate::dispatch::methods::destruct_12(e, crate::word_as(outer_lock))
+        );
         Ptr::new(facet)
     })
 }
@@ -1774,7 +1808,12 @@ pub fn ctype_getcat(e: &mut Engine, slot: Ptr, locale: Ptr) -> u32 {
         e.mem.set_u32(block + 4, 0);
         e.mem.set_u32(block, VTABLE_CTYPE_BASE);
         e.mem.set_u32(block, VTABLE_CTYPE);
-        let vector = e.call(GETCTYPE, &args![frame]).u32();
+        let vector = typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_38a9,
+            crate::dispatch::methods::getctype(e, crate::word_as(frame))
+        )
+        .addr();
         let words = [0u32, 4, 8, 0xc].map(|k| e.mem.u32(vector.wrapping_add(k)));
         for (k, word) in (0u32..).zip(words) {
             e.mem.set_u32(block + 8 + 4 * k, word);
@@ -1810,7 +1849,11 @@ pub fn codecvt_getcat(e: &mut Engine, slot: u32, locale: u32) -> u32 {
 /// and `+0x58` made empty, then `_Locinfo_ctor(this, name)`. Returns `this`.
 pub fn locinfo_construct(e: &mut Engine, this: Ptr, name: u32) -> Ptr {
     let base = this.addr();
-    e.call(LOCKIT_CTOR, &args![base, 0u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_32e3,
+        crate::dispatch::methods::lockit_ctor(e, crate::word_as(base), crate::word_as(0u32))
+    );
     for offset in [4u32, 0x20, 0x3c, 0x58] {
         e.call(STRING_TIDY, &args![base + offset, 0u32, 0u32]);
     }
@@ -1823,11 +1866,19 @@ pub fn locinfo_construct(e: &mut Engine, this: Ptr, name: u32) -> Ptr {
 /// `+4` destroyed, then the `_Lockit`.
 pub fn locinfo_destroy(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.call(LOCINFO_DTOR, &args![base]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_35d7,
+        crate::dispatch::methods::locinfo_dtor(e, crate::word_as(base))
+    );
     for offset in [0x58u32, 0x3c, 0x20, 4] {
         e.call(STRING_TIDY, &args![base + offset, 1u32, 0u32]);
     }
-    e.call(LOCKIT_DTOR, &args![base]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_330b,
+        crate::dispatch::methods::destruct_12(e, crate::word_as(base))
+    );
 }
 
 // Typed from 00ad3e60

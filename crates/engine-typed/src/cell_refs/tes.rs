@@ -144,14 +144,12 @@ const TES_CPP_PATH: u32 = 0x0101_7874;
 const SCENE_POINT: u32 = 0x011a_9478;
 
 // Callees of the grid code, by address.
-const ABS: u32 = 0x00ec_7d40;
 const DATA_HANDLER_GET_CELL: u32 = 0x0046_1c20;
 const DATA_HANDLER_UNLOAD_CELL: u32 = 0x0046_2290;
 const EXTERIOR_CELL_LOADER_QUEUE_CELL_LOAD: u32 = 0x0052_83c0;
 const CELL_ATTACH_LIGHTS: u32 = 0x0054_ba80;
 const CELL_DETACH: u32 = 0x0055_2bd0;
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
-const MODEL_LOADER_CELL_NEEDS_MODELS: u32 = 0x0044_7950;
 const CELL_ATTACH_TO_WORLD: u32 = 0x0055_2970;
 const HAVOK_WORLD_DROP_COUNT_18: u32 = 0x00c6_b540;
 const HAVOK_WORLD_DROP_COUNT_1C: u32 = 0x00c6_8f00;
@@ -172,7 +170,16 @@ fn havok_world(e: &mut Engine) -> u32 {
 
 /// `abs` (the CRT's), as `00452580` and `00454450` ask it.
 fn grid_moved_far(e: &mut Engine, delta_x: i32, delta_y: i32) -> bool {
-    e.call(ABS, &args![delta_x]).i32() > 1 || e.call(ABS, &args![delta_y]).i32() > 1
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_7d40,
+        crate::dispatch::methods::object_get_2(e, crate::word_as(delta_x))
+    ) > 1
+        || typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_7d40,
+            crate::dispatch::methods::object_get_2(e, crate::word_as(delta_y))
+        ) > 1
 }
 
 /// `(grid + 0.5) * 4096.0` rounded to a `float`: the world coordinate of the centre of grid column
@@ -473,13 +480,21 @@ pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, fl
     if jip.map_or(grids == 3, |small| small != 0) {
         extent = e.global(FLOAT_CELL_EXTENT_SMALL_GRID);
     }
-    let distance_x = e.call(ABS, &args![offset_x]).i32();
+    let distance_x = typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_7d40,
+        crate::dispatch::methods::object_get_2(e, crate::word_as(offset_x))
+    );
     e.set(
         this,
         TES::fCell_delta_x,
         native::to_float(extent as f64 - distance_x as f64),
     );
-    let distance_y = e.call(ABS, &args![offset_y]).i32();
+    let distance_y = typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_7d40,
+        crate::dispatch::methods::object_get_2(e, crate::word_as(offset_y))
+    );
     e.set(
         this,
         TES::fCell_delta_y,
@@ -1688,7 +1703,11 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
             0x0045_4400,
             crate::game_update::tes_cells::reference_count(e, current)
         ) != 0
-            && !e.call(0x0045_0fb0, &args![current]).bool()
+            && !typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_0fb0,
+                crate::cell_refs::methods::tes_test_limit(e, crate::word_as(current))
+            )
         {
             typed_call!(
                 crate::cell_refs::FAMILY,
@@ -1730,12 +1749,15 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
             super::references_after_load(e, current, 1)
         );
         let model_loader: u32 = e.global(MODEL_LOADER);
-        if e.call(
-            MODEL_LOADER_CELL_NEEDS_MODELS,
-            &args![model_loader, current],
-        )
-        .bool()
-        {
+        if typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_7950,
+            crate::cell_refs::methods::modelloader_test_object_positive_count(
+                e,
+                crate::word_as(model_loader),
+                crate::word_as(current)
+            )
+        ) {
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0045_7d70,
@@ -2106,7 +2128,11 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
             0x0045_4b30,
             crate::multibound::getters::portal_graph(e, crate::word_as(shadow_scene_node))
         );
-        let interior_cell = e.call(0x009d_9f20, &args![interior]).u32();
+        let interior_cell = typed_call!(
+            crate::dispatch::FAMILY,
+            0x009d_9f20,
+            crate::dispatch::methods::address_of_offset(e, crate::word_as(interior))
+        );
         if node_cell == interior_cell {
             let shadow_scene_node = typed_call!(
                 crate::multibound::FAMILY,
@@ -2272,12 +2298,15 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
     let grid_y = e.get(this, TES::iCurrentGridY);
     let centre_cell = e.call(0x0045_1900, &args![this, grid_x, grid_y]).u32();
     let model_loader: u32 = e.global(MODEL_LOADER);
-    if e.call(
-        MODEL_LOADER_CELL_NEEDS_MODELS,
-        &args![model_loader, centre_cell],
-    )
-    .bool()
-    {
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_7950,
+        crate::cell_refs::methods::modelloader_test_object_positive_count(
+            e,
+            crate::word_as(model_loader),
+            crate::word_as(centre_cell)
+        )
+    ) {
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0045_7d70,
@@ -2598,7 +2627,6 @@ const CACHED_LAND_ANSWER: u32 = 0x011c_3ef8;
 const TEST_CALLBACK: u32 = 0x0055_7dd0;
 const CRT_CLOCK: u32 = 0x00ec_7d50;
 const IMPORT_SEND_INPUT: u32 = 0x00fd_f2d4;
-const MESSAGE_HANDLER_INC_DISABLE_WARNING_COUNT: u32 = 0x0043_b2b0;
 const DEBUG_PRINT: u32 = 0x005b_5e40;
 const MESSAGE_HANDLER_OUTPUT: u32 = 0x00c3_c220;
 const DATA_HANDLER_CHECK_MODELS: u32 = 0x0046_ddb0;
@@ -2622,7 +2650,6 @@ const PLAYER_HANDLE_POSITION_REQUEST: u32 = 0x0093_bea0;
 const IO_MANAGER_LOAD_QUEUED_PRIORITY: u32 = 0x0045_6520;
 const SCENE_INFO_TOTALS: u32 = 0x004a_8bb0;
 const SCENE_INFO_BUILD_M_NUMBER: u32 = 0x004a_9120;
-const CELL_GET_ACTOR_HOLDER: u32 = 0x009d_9f20;
 const TEXTURE_IS_LOADED: u32 = 0x0059_bb30;
 const ACTOR_COUNT: u32 = 0x0096_bc50;
 const CELL_GET_LIGHT_COUNT: u32 = 0x0054_bb90;
@@ -2688,12 +2715,12 @@ pub fn tes_test_all_cells(e: &mut Engine, this: Ptr<TES>, mode: i32) {
     let handler: u32 = e.global(DATA_HANDLER);
     if mode == -1 {
         e.set(this, TES::bRunningCellTests, false);
-        e.call(MESSAGE_HANDLER_INC_DISABLE_WARNING_COUNT, &args![0u32]);
+        typed_call!(crate::cell_refs::FAMILY, 0x0043_b2b0, crate::cell_refs::methods::message_handler_inc_disable_warning_count(e, 0u8); words 0u32);
         e.set(this, TES::pTACRegionFilter, Ptr::new(0));
     } else if mode != 0 {
         e.set_global(TEST_MODE, mode as u32);
         e.set(this, TES::bRunningCellTests, true);
-        e.call(MESSAGE_HANDLER_INC_DISABLE_WARNING_COUNT, &args![1u32]);
+        typed_call!(crate::cell_refs::FAMILY, 0x0043_b2b0, crate::cell_refs::methods::message_handler_inc_disable_warning_count(e, 1u8); words 1u32);
         let output_file: u32 = e.global(TEST_OUTPUT_FILE);
         typed_call!(
             crate::archives::FAMILY,
@@ -2915,7 +2942,7 @@ pub fn tes_test_all_cells(e: &mut Engine, this: Ptr<TES>, mode: i32) {
         if e.global::<u32>(TEST_INTERIOR_INDEX) >= e.global::<u32>(TEST_INTERIOR_COUNT) {
             e.set_global(TEST_INTERIOR_COUNT, 0u32);
             e.set(this, TES::bRunningCellTests, false);
-            e.call(MESSAGE_HANDLER_INC_DISABLE_WARNING_COUNT, &args![0u32]);
+            typed_call!(crate::cell_refs::FAMILY, 0x0043_b2b0, crate::cell_refs::methods::message_handler_inc_disable_warning_count(e, 0u8); words 0u32);
             e.set(this, TES::pTACRegionFilter, Ptr::new(0));
         }
     }
@@ -3142,7 +3169,11 @@ fn test_print_cell(e: &mut Engine, cell: u32, elapsed: f32) {
         &args![second_word, m_number, 0u32],
     );
     let mut portals = false;
-    let holder = e.call(CELL_GET_ACTOR_HOLDER, &args![cell]).u32();
+    let holder = typed_call!(
+        crate::dispatch::FAMILY,
+        0x009d_9f20,
+        crate::dispatch::methods::address_of_offset(e, crate::word_as(cell))
+    );
     if holder != 0 {
         let field = typed_call!(
             crate::scene::FAMILY,
@@ -3478,7 +3509,16 @@ pub fn tes_create_texture_image(
             return;
         }
         e.with_stack(4, |e, fixed_string| {
-            let string = e.call(0x0043_8170, &args![fixed_string, name]).u32();
+            let string = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_8170,
+                crate::cell_refs::methods::fixed_string_construct(
+                    e,
+                    crate::word_as(fixed_string),
+                    crate::word_as(name)
+                )
+            )
+            .addr();
             let texture = e
                 .call(0x00a5_fd70, &args![string, 0x011a_9598u32, 1u32, 0u32])
                 .u32();

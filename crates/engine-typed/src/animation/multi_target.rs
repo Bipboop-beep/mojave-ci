@@ -38,8 +38,6 @@ const INVALID_LINK_INDEX: u32 = 0x0109_6320;
 /// (+0xC4).
 const SLOT_IS_TRANSFORM_VALUE_SUPPORTED: u32 = 0xb8;
 const SLOT_GUARANTEE_TIME_RANGE: u32 = 0xc4;
-/// The Ni allocator, the base constructor and the base member copy.
-const BASE_CONSTRUCTOR: u32 = 0x00a2_f8c0;
 /// `NiTimeController`'s flags byte (+8).
 const FLAGS: u32 = 0x8;
 /// The memory manager (`011f6238`) with its allocate (`00aa3e40`) and free (`00aa4060`); the
@@ -211,7 +209,11 @@ pub fn create(e: &mut Engine) -> Ptr {
     if object == 0 {
         return Ptr::NULL;
     }
-    e.call(BASE_CONSTRUCTOR, &args![object]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a2_f8c0,
+        crate::dispatch::methods::ni_interp_controller_construct(e, crate::word_as(object))
+    );
     init_controller(e, object);
     Ptr::new(object)
 }
@@ -239,7 +241,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> Ptr {
         );
         return Ptr::NULL;
     }
-    e.call(BASE_CONSTRUCTOR, &args![object]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a2_f8c0,
+        crate::dispatch::methods::ni_interp_controller_construct(e, crate::word_as(object))
+    );
     e.mem.set_u16(object + NUM_LINKS, 0);
     e.mem.set_u32(object, MULTI_TARGET_VTABLE);
     e.mem.set_u32(object + BLEND_INTERPS, 0);

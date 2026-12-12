@@ -125,10 +125,6 @@ const CULLING_BEGIN: u32 = 0x00c4_f270;
 const CULLING_END: u32 = 0x00c4_f2d0;
 const CULLING_SCENE: u32 = 3;
 const CULLING_CHILD: u32 = 1;
-/// The render target holder and the texture manager (`cdecl()`), the manager's two textures
-/// (`thiscall(manager, holder, kind, 0, 0, 0)` and `thiscall(manager, holder, kind, 0, 0)`) with
-/// their kinds, and the texture handed back (`thiscall(manager, texture)`).
-const RENDER_TARGET_HOLDER: u32 = 0x004a_0e90;
 const TEXTURE_MANAGER_CREATE: u32 = 0x00b6_e110;
 const TEXTURE_MANAGER_CREATE_SHARED: u32 = 0x00b6_d370;
 const TEXTURE_MANAGER_RETURN: u32 = 0x00b6_da10;
@@ -140,10 +136,6 @@ const SLOT_SET_CLEAR_COLOR: u32 = 0xac;
 /// The shadow scene node's byte +0x130 read (`thiscall(node)`) and set (`thiscall(node, byte)`).
 const SCENE_NODE_FLAG: u32 = 0x005f_9ad0;
 const SCENE_NODE_SET_FLAG: u32 = 0x005f_9af0;
-/// Whether the water's main pass is on (`cdecl()`, `AL`), the water's node (`cdecl()`), and a node's
-/// flag bit 0 (`00456610`, `thiscall(node)`).
-const WATER_MAIN_PASS: u32 = 0x004e_9510;
-const WATER_NODE: u32 = 0x004e_7ff0;
 const NODE_CULLED: u32 = 0x0045_6610;
 /// The render target group set (`cdecl(7, group)`), the one `0054ede0` sets (`cdecl(group, flag)`),
 /// the slot both pass, and the two ends of the offscreen pass (`cdecl()`, main pass and not).
@@ -254,7 +246,6 @@ const CHILD_2: u32 = 2;
 /// The cell's walk of its trees after the trees' picture byte is set and cleared (`thiscall(cell)`),
 /// the object the trees are updated with afterwards (`cdecl()`).
 const CELL_TREE_WALK: u32 = 0x0055_70d0;
-const TREES_RESTORE_CAMERA: u32 = 0x0052_4c90;
 
 /// A local of a frame of `size` bytes by its `ebp` offset.
 fn local(frame: Ptr, size: u32, ebp_offset: u32) -> u32 {
@@ -361,7 +352,11 @@ fn image_space_manager(e: &mut Engine) -> u32 {
 }
 
 fn render_target_holder(e: &mut Engine) -> u32 {
-    e.call(RENDER_TARGET_HOLDER, &args![]).u32()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_0e90,
+        crate::cell_refs::methods::bgsdecalmanager_read_global_query_texture_format(e)
+    )
 }
 
 fn texture_manager(e: &mut Engine) -> u32 {
@@ -580,8 +575,16 @@ fn draw_picture(e: &mut Engine, this: u32, camera: u32, frame: Ptr) {
     let scene_node = shadow_scene_node(e, 0);
     let scene_node_flag = e.call(SCENE_NODE_FLAG, &args![scene_node]).u8();
     e.call(SCENE_NODE_SET_FLAG, &args![scene_node, 1u32]);
-    let main_pass = e.call(WATER_MAIN_PASS, &args![]).bool();
-    let water = e.call(WATER_NODE, &args![]).u32();
+    let main_pass = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004e_9510,
+        crate::cell_refs::methods::teswater_test_render_global_object(e)
+    );
+    let water = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004e_7ff0,
+        crate::cell_refs::methods::teswater_read_global_water_root_slot(e)
+    );
     let water_culled = hide(e, water);
     let trees_on = typed_call!(scene::FAMILY, 0x0054_ee20, scene::trees::trees_on(e));
     typed_call!(FAMILY, 0x0054_ee60, set_trees_on(e, 0));
@@ -931,7 +934,11 @@ pub fn take_exterior_local_map_picture(e: &mut Engine, this: u32, out: u32) {
         show(e, child_0, child_0_culled);
         show(e, child_1, child_1_culled);
         show(e, child_2, child_2_culled);
-        let restore = e.call(TREES_RESTORE_CAMERA, &args![]).u32();
+        let restore = typed_call!(
+            crate::forms::FAMILY,
+            0x0052_4c90,
+            crate::forms::methods::tesobjectweap_read_global(e)
+        );
         typed_call!(
             scene::FAMILY,
             0x0066_52e0,
@@ -1091,7 +1098,11 @@ pub fn take_interior_local_map_picture(
         let child_1 = cell_child(e, this, CHILD_1);
         let child_1_culled = hide(e, child_1);
         cell_child(e, this, CHILD_DRAWN);
-        let water = e.call(WATER_NODE, &args![]).u32();
+        let water = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_7ff0,
+            crate::cell_refs::methods::teswater_read_global_water_root_slot(e)
+        );
         let water_culled = hide(e, water);
 
         let picture = at(INTERIOR_PICTURE);

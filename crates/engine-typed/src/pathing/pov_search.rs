@@ -186,7 +186,6 @@ const THREAD_ID: u32 = 0x0040_fc90;
 const BUILD_PATH: u32 = 0x006b_3cb0;
 const ARRAY_RESIZE: u32 = 0x009f_6540;
 const ARRAY_DESTROY: u32 = 0x0049_fc80;
-const ARRAY_RELEASE_B: u32 = 0x0049_faf0;
 const FIRST_LIST: u32 = 0x006a_1420;
 const RECORD_AT: u32 = 0x0069_50d0;
 const VERTEX_LIST_CTOR: u32 = 0x0069_17d0;
@@ -198,7 +197,6 @@ const CORNER_EDGES: u32 = 0x0069_a9d0;
 const VERTEX_POSITION: u32 = 0x0068_f0a0;
 const EDGE_FLAG: u32 = 0x0068_f1d0;
 const ARRAY_PUSH: u32 = 0x007c_b2e0;
-const ARRAY_REMOVE: u32 = 0x006b_f8f0;
 const LOCATION_ASSIGN: u32 = 0x006d_cce0;
 const RESOLVE_INFO: u32 = 0x006d_d6f0;
 const LOCATION_RESOLVED: u32 = 0x006d_d6a0;
@@ -226,7 +224,6 @@ const TANGENTS: u32 = 0x006b_b570;
 const CROSS: u32 = 0x004b_3800;
 const ABS: u32 = 0x0040_8840;
 const NODE_COST: u32 = 0x006b_9130;
-const SET_COST: u32 = 0x0052_ce20;
 const HOLDER_CTOR: u32 = 0x0042_fb00;
 const HOLDER_DTOR: u32 = 0x0042_fa40;
 
@@ -1151,7 +1148,15 @@ pub fn contains_key(e: &mut Engine, this: Ptr, key: u32) -> bool {
 pub fn set_size(e: &mut Engine, this: Ptr, count: u32, shrink: u8) {
     let base = this.addr();
     if count == 0 {
-        e.call(ARRAY_RELEASE_B, &args![this, u32::from(shrink)]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0049_faf0,
+            crate::forms::methods::update_release_elements(
+                e,
+                crate::word_as(this),
+                u32::from(shrink)
+            )
+        );
         return;
     }
     if count > e.mem.u32(base + 0xc) {
@@ -1717,7 +1722,7 @@ pub fn build_pov_list_for_triangles(e: &mut Engine, this: Ptr, triangles: Ptr, p
             let record = e.call(RECORD_AT, &args![removals, index as u32]).u32();
             let list = e.mem.u32(record);
             let inner = list_at(e, all, list);
-            e.call(ARRAY_REMOVE, &args![inner, position, 1u32]);
+            typed_call!(crate::ai::FAMILY, 0x006b_f8f0, crate::ai::methods::bs_simple_array_item_change_remove(e, crate::word_as(inner), crate::word_as(position), true); words inner, position, 1u32);
             index = index.wrapping_sub(1);
         }
 
@@ -2394,7 +2399,15 @@ fn connect_tangent(e: &mut Engine, this: Ptr, c: &Connection, k: u32) -> bool {
     e.call(POINT_SET, &args![new_node + 0x1c, second]);
     let new_node = e.mem.u32(ebp - 0xa8);
     let cost = e.mem.u32(ebp - 0xac);
-    e.call(SET_COST, &args![Ptr::<()>::new(new_node), cost]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0052_ce20,
+        crate::forms::methods::tesimagespacemodifier_set(
+            e,
+            crate::word_as(Ptr::<()>::new(new_node)),
+            crate::word_as(cost)
+        )
+    );
     e.call(ARRAY_PUSH, &args![c.connections, ebp - 0xa8]);
     true
 }

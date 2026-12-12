@@ -34,9 +34,7 @@ const SET_THREAD_FLAG: u32 = 0x0046_23f0;
 const MAP_FIRST_POSITION: u32 = 0x004b_9ba0;
 const MAP_NEXT: u32 = 0x006b_7f20;
 const FLAGS_TEST: u32 = 0x0042_80f0;
-const FLAGS_CLEAR: u32 = 0x0056_2210;
 const LOOKUP_FORM: u32 = 0x0048_39c0;
-const CELL_DETACH_TIME: u32 = 0x0054_6af0;
 const CELL_FLAG_ZERO_TEST: u32 = 0x0042_5fd0;
 const CELL_DATA_X: u32 = 0x0054_4c30;
 const CELL_DATA_Y: u32 = 0x0054_4c60;
@@ -213,7 +211,14 @@ fn body(e: &mut Engine, this: u32, queue: u32, frame: u32) {
                     crate::dispatch::form_words::byte_at_4(e, Ptr::new(cell))
                 )) == 0x39
             {
-                detach_time = e.call(CELL_DETACH_TIME, &args![cell]).u32();
+                detach_time = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_6af0,
+                    crate::cell_refs::methods::tes_object_cell_get_detach_time(
+                        e,
+                        crate::word_as(cell)
+                    )
+                );
                 if !e.call(CELL_FLAG_ZERO_TEST, &args![cell]).bool() {
                     let world_space = typed_call!(
                         crate::cell_refs::FAMILY,
@@ -475,7 +480,15 @@ fn body(e: &mut Engine, this: u32, queue: u32, frame: u32) {
                     e.call(OPERATOR_DELETE, &args![old_buffer]);
                     partial_removed += 1;
                 }
-                e.call(FLAGS_CLEAR, &args![entry, 0xcu32]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0056_2210,
+                    crate::cell_refs::methods::bgs_change_flags_clear(
+                        e,
+                        crate::word_as(entry),
+                        0xcu32
+                    )
+                );
             }
             if reference != 0 {
                 e.call(REFERENCE_MOVE_TO_LOCATION, &args![reference, 0u32]);

@@ -1668,7 +1668,7 @@ pub fn ai_task_queue_enqueue(e: &mut Engine, this: Ptr, value: u32) {
 /// ring through `RunToCompletion`, release the completion semaphore, and
 /// stop when the kill byte is set.
 pub fn ai_task_thread_thread_proc(e: &mut Engine, this: Ptr) -> u32 {
-    ai_task_thread_on_startup(e, this);
+    e.call(0x008c_9d70, &engine_core::args![this]);
     loop {
         e.call(0x0044_24e0, &args![this.addr() + 0x30]);
         if e.mem.u8(this.addr() + 0x48) != 0 {
@@ -1684,7 +1684,7 @@ pub fn ai_task_thread_thread_proc(e: &mut Engine, this: Ptr) -> u32 {
         }
         e.call(0x0044_2550, &args![this.addr() + 0x3c]);
     }
-    ai_task_thread_on_shutdown(e, this);
+    e.call(0x008c_9e40, &engine_core::args![this]);
     0
 }
 
@@ -2263,7 +2263,7 @@ pub fn message_pool_allocate(e: &mut Engine, this: Ptr, out: Ptr, value: Ptr) ->
         return false;
     }
     let node = Ptr::new(e.mem.u32(out.addr()));
-    message_construct_copy(e, node, value);
+    e.call(0x008c_a9e0, &engine_core::args![node, value]);
     true
 }
 

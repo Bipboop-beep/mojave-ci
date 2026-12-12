@@ -280,7 +280,7 @@ pub fn impact_handling(e: &mut Engine, this: Ptr<MissileProjectile>) {
         return;
     }
 
-    e.call(0x005d_e0a0, &args![this, 4u32, 1u32]);
+    typed_call!(crate::scripts::FAMILY, 0x005d_e0a0, crate::scripts::methods::tesscriptfunctions_clear_offset_2(e, crate::word_as(this), 4u32, 1u8); words this, 4u32, 1u32);
     e.vcall(this_addr, 0x2a4, &args![]);
     let collision_object = e.call(0x004b_5260, &args![object_3d]).u32();
     let body = if collision_object == 0 {
@@ -299,7 +299,15 @@ pub fn impact_handling(e: &mut Engine, this: Ptr<MissileProjectile>) {
                 0x0043_b4f0,
                 crate::dispatch::scene::loaded_3d(e, crate::word_as(body), crate::word_as(filter))
             );
-            e.call(0x004a_39f0, &args![filter, 0xfu32]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_39f0,
+                crate::cell_refs::methods::bgsdecalmanager_set_mask(
+                    e,
+                    crate::word_as(filter),
+                    0xfu32
+                )
+            );
             let value = e.mem.u32(filter.addr());
             e.call(0x0062_6cb0, &args![body, value]);
         });
@@ -357,8 +365,12 @@ pub fn impact_handling(e: &mut Engine, this: Ptr<MissileProjectile>) {
         e.call(0x00c6_a350, &args![object_3d, 5u32, 1u32, 0u32, 1u32]);
     } else {
         e.call(0x00c6_a350, &args![object_3d, 4u32, 1u32, 0u32, 1u32]);
-        if !e.call(0x0044_4d00, &args![this, 0x80u32]).bool() {
-            e.call(0x005d_e0a0, &args![this, 0x80u32, 1u32]);
+        if !typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_4d00,
+            crate::cell_refs::methods::modelloader_get_offset_2(e, crate::word_as(this), 0x80u32)
+        ) {
+            typed_call!(crate::scripts::FAMILY, 0x005d_e0a0, crate::scripts::methods::tesscriptfunctions_clear_offset_2(e, crate::word_as(this), 0x80u32, 1u8); words this, 0x80u32, 1u32);
             let holder = typed_call!(
                 crate::forms::FAMILY,
                 0x0046_10f0,

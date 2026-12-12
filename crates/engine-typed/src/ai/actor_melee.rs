@@ -648,7 +648,16 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
     );
     let mut range = x87_store32(f64::from(e.mem.i32(range_value)));
     if weapon_form != 0 {
-        let setting = match e.call(0x0044_6390, &args![weapon_form]).u32() {
+        let setting = match engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_6390,
+            crate::cell_refs::methods::modelloader_get_current_weapon(
+                e,
+                crate::word_as(weapon_form)
+            )
+        ))
+        .u32()
+        {
             0 => SETTING_RANGE_KIND_0,
             1 => SETTING_RANGE_KIND_1,
             2 => SETTING_RANGE_KIND_2,
@@ -712,7 +721,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
             0x0093_1ed0,
             movement::controller_word(e, this, scratch)
         );
-        let wanted = e.call(0x004a_3a20, &args![controller]).u32();
+        let wanted = typed_call!(crate::cell_refs::FAMILY, 0x004a_3a20, crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(controller)));
         if typed_call!(FAMILY, 0x008a_fef0, word_3a8(e, Ptr::new(hit_caster))) != wanted {
             e.call(0x0062_6c50, &args![hit_caster, wanted]);
         }
@@ -750,7 +759,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
         let hit_id = if weapon_form == 0 {
             0xffff_ffff
         } else {
-            e.call(0x0044_6390, &args![weapon_form]).u32()
+            engine_core::abi::RetVal::into_ret(typed_call!(crate::cell_refs::FAMILY, 0x0044_6390, crate::cell_refs::methods::modelloader_get_current_weapon(e, crate::word_as(weapon_form)))).u32()
         };
         // The damage of the swing, as the float the exe keeps.
         let owner = if actor == 0 { 0 } else { actor + 0xa4 };
@@ -981,7 +990,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
             }
             same_word(e, impulse);
             havok_vector(e, impulse, push);
-            e.call(0x0055_33c0, &args![physics_cell]);
+            typed_call!(crate::cell_refs::FAMILY, 0x0055_33c0, crate::cell_refs::methods::tesobjectcell_invoke_holder_get_world(e, crate::word_as(physics_cell)));
             let hit = first_hit(e, caster);
             let hit = same_word(e, hit);
             typed_call!(
@@ -994,7 +1003,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                     crate::word_as(hit)
                 )
             );
-            e.call(0x0055_33c0, &args![physics_cell]);
+            typed_call!(crate::cell_refs::FAMILY, 0x0055_33c0, crate::cell_refs::methods::tesobjectcell_invoke_holder_get_world(e, crate::word_as(physics_cell)));
             let at = point_at(e, contact);
             typed_call!(
                 FAMILY,
@@ -1147,7 +1156,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                         let item_slot = e.mem.u32(item + 0xc);
                         let node =
                             typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, object));
-                        let part = e.call(0x004a_3a40, &args![node]).u32();
+                        let part = typed_call!(crate::cell_refs::FAMILY, 0x004a_3a40, crate::cell_refs::methods::bgsdecalmanager_get(e, crate::word_as(node)));
                         if part == 0 {
                             continue;
                         }
@@ -1173,7 +1182,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                             dispatch::refs::store_word(e, Ptr::new(sink), key)
                         )
                         .addr();
-                        let is_landscape = e.call(0x004a_3a20, &args![kept]).u32() == 1;
+                        let is_landscape = typed_call!(crate::cell_refs::FAMILY, 0x004a_3a20, crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(kept))) == 1;
                         let target = if is_landscape {
                             let tes = e.mem.u32(TES);
                             let mut found = typed_call!(
@@ -1255,7 +1264,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                             leaf::point3_new(e, color, blue, green, red)
                         );
                         copy_point(e, decal_info + 0x60, tint);
-                        e.call(0x004a_3fe0, &args![spot, decal_info, 1u32, 0u32]);
+                        typed_call!(crate::cell_refs::FAMILY, 0x004a_3fe0, crate::cell_refs::methods::bgs_decal_emitter_update_decal_manager_instance(e, crate::word_as(spot), crate::word_as(decal_info), 1u32, 0u8); words spot, decal_info, 1u32, 0u32);
                     }
                     typed_call!(
                         crate::havok::FAMILY,

@@ -39,9 +39,6 @@ const MAP_FIRST: u32 = 0x004b_9ba0;
 const NAV_MESH_INFO_DELETE: u32 = 0x006b_6390;
 /// `006a7ad0` (`thiscall`, `RET 4`): the address of an array's element.
 const ARRAY_AT: u32 = 0x006a_7ad0;
-/// `006286d0` (named `LowProcess::GetNumberOfItemsActivated` in the engine map, a folded body):
-/// the word the cell check counts non-zero.
-const INFO_VALUE: u32 = 0x0062_86d0;
 /// `00484730` (`thiscall`, `RET 4`): the `TESForm` step `006b68b0` runs first with its byte.
 const FORM_STEP: u32 = 0x0048_4730;
 /// `004534f0` (`thiscall`, `RET 4`): run on each info with 0.
@@ -70,8 +67,6 @@ const ARRAY_FIND: u32 = 0x0071_9b20;
 const COMPARE: u32 = 0x009a_3830;
 /// `007cb2e0` (`thiscall`, `RET 4`): appends the item whose address it gets.
 const ARRAY_ADD: u32 = 0x007c_b2e0;
-/// `006bf8f0` (`BSSimpleArray<..>::Remove`; `thiscall`, `RET 8`: the index, a byte).
-const ARRAY_REMOVE: u32 = 0x006b_f8f0;
 /// `0076b610` (`ECX` only): whether an array's size (+8) is zero.
 const ARRAY_IS_EMPTY: u32 = 0x0076_b610;
 /// `0069b080` (`ECX` only): whether the word at +0xC of a map is zero.
@@ -428,7 +423,17 @@ pub fn check_arrays(e: &mut Engine, this: Ptr) -> bool {
                         }
                         let element = e.call(ARRAY_AT, &args![array, index]).u32();
                         let info = e.mem.u32(element);
-                        if e.call(INFO_VALUE, &args![info]).u32() != 0 {
+                        if engine_core::abi::RetVal::into_ret(typed_call!(
+                            crate::ai::FAMILY,
+                            0x0062_86d0,
+                            crate::ai::methods::low_process_get_number_of_items_activated(
+                                e,
+                                crate::word_as(info)
+                            )
+                        ))
+                        .u32()
+                            != 0
+                        {
                             counted = counted.wrapping_add(1);
                         }
                         index = index.wrapping_add(1);
@@ -805,7 +810,7 @@ pub fn remove_from_cell_key_map(e: &mut Engine, this: Ptr, info: u32) {
         if index == 0xffff_ffff {
             return;
         }
-        e.call(ARRAY_REMOVE, &args![array, index, 1u32]);
+        typed_call!(crate::ai::FAMILY, 0x006b_f8f0, crate::ai::methods::bs_simple_array_item_change_remove(e, crate::word_as(array), crate::word_as(index), true); words array, index, 1u32);
         if e.call(ARRAY_IS_EMPTY, &args![array]).u8() == 0 {
             return;
         }
@@ -884,7 +889,7 @@ fn remove_dangling_portals(e: &mut Engine, this: Ptr, info_slot: u32, offset: u3
         if missing {
             warn_with_cell(e, PORTAL_WITHOUT_NAV_MESH_WARNING, info);
             let info = e.mem.u32(info_slot);
-            e.call(ARRAY_REMOVE, &args![info.wrapping_add(offset), index, 1u32]);
+            typed_call!(crate::ai::FAMILY, 0x006b_f8f0, crate::ai::methods::bs_simple_array_item_change_remove(e, crate::word_as(info.wrapping_add(offset)), crate::word_as(index), true); words info.wrapping_add(offset), index, 1u32);
             index = index.wrapping_sub(1);
         }
         index = index.wrapping_add(1);

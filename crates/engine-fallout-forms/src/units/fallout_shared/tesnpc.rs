@@ -1187,7 +1187,7 @@ pub fn tesnpc_get_head_part_mod_texture_file_name(
     if face_npc != Ptr::NULL {
         let mut npc = face_npc.cast::<TESNPC>();
         while npc != Ptr::NULL {
-            let next = fn_006044c0(e, npc);
+            let next = e.call(0x0060_44c0, &engine_core::args![npc]).ptr();
             if next == Ptr::NULL {
                 break;
             }
@@ -1937,7 +1937,7 @@ const ATTACH_TO_HEAD: u32 = 0x004b_3e60;
 /// (`fn_00605d40`), and, when `fn_00605d50` allows, the face-mod texture
 /// (`fn_006044e0`); and applies it to both head nodes (`00655fa0`).
 pub fn fn_006056f0(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr) {
-    if actor.is_null() || fn_00605d20(e) == 0 {
+    if actor.is_null() || e.call(0x0060_5d20, &[]).u8() == 0 {
         return;
     }
     let base = this.addr();
@@ -1999,7 +1999,7 @@ pub fn fn_006056f0(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr) {
         e.mem.set_u32(block + 0x90, sex);
         let hair_color = e.call(NPC_GET_HAIR_COLOR, &args![this]).u32();
         e.mem.set_u32(block + 0x84, hair_color);
-        tesnpc_get_face_coord(e, this, params);
+        e.call(0x0060_3ad0, &engine_core::args![this, params]);
         if eyes == 0 {
             let eye_list = e.call(RACE_EYE_LIST, &args![race]).u32();
             if eye_list != 0
@@ -2022,7 +2022,7 @@ pub fn fn_006056f0(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr) {
             append_word(e, block + 0xa4, part_entry);
             let slot_name = fn_00605d40(e, slot);
             append_word(e, block + 0xb4, slot_name);
-            if fn_00605d50(e) != 0 {
+            if e.call(0x0060_5d50, &[]).u8() != 0 {
                 e.with_stack(4, |e, texture| {
                     e.call(NI_POINTER_CONSTRUCT, &args![texture, 0u32]);
                     fn_006044e0(e, this, slot as i32, texture);
@@ -2031,7 +2031,7 @@ pub fn fn_006056f0(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr) {
                 });
             }
         }
-        let texture_flag = fn_00605d50(e);
+        let texture_flag = e.call(0x0060_5d50, &[]).u8();
         e.mem.set_u8(block + 0xd4, texture_flag);
         let biped = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x1c4));
         e.call(APPLY_FACE_PARAMS, &args![biped, params]);
@@ -3365,15 +3365,20 @@ fn head_load_body(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr, biped: Ptr, cop
                 if e.call(0x0043_fad0, &args![cast]).u32() != 0 {
                     let skin = e.call(0x0043_fad0, &args![cast]).u32();
                     if e.call(0x0043_b230, &args![skin]).u32() != 0 {
-                        let remapper = fn_00607310(e, cast);
+                        let remapper = e.call(0x0060_7310, &engine_core::args![cast]).u32();
                         let mut remappable = false;
                         if remapper != 0 && e.vcall(remapper, 0x94, &args![]).u32() != 0 {
                             let table = e.vcall(remapper, 0x94, &args![]).u32();
-                            remappable = fn_006072c0(e, Ptr::new(table)) != 0;
+                            remappable = e
+                                .call(0x0060_72c0, &engine_core::args![Ptr::<()>::new(table)])
+                                .u32()
+                                != 0;
                         }
                         if remappable {
                             let table = e.vcall(remapper, 0x94, &args![]).u32();
-                            let entries = fn_006072c0(e, Ptr::new(table));
+                            let entries = e
+                                .call(0x0060_72c0, &engine_core::args![Ptr::<()>::new(table)])
+                                .u32();
                             let skin = e.call(0x0043_fad0, &args![cast]).u32();
                             let values = e.call(0x0082_5c00, &args![entries]).u32();
                             let list = e.call(0x0055_85e0, &args![entries]).u32();
@@ -5123,7 +5128,9 @@ impl Activation {
     fn at_00607f45(&self, e: &mut Engine) -> bool {
         let player = Self::player(e);
         let (a, t) = (self.activator, self.target);
-        if fn_00608d80(e, Ptr::new(t)) {
+        if e.call(0x0060_8d80, &engine_core::args![Ptr::<()>::new(t)])
+            .bool()
+        {
             return false;
         }
         if e.vcall(t, 0x22c, &args![0u32]).bool() {
@@ -5805,7 +5812,7 @@ pub fn fn_0060b4d0(
     value: Ptr,
 ) {
     let base = this.addr();
-    let mut capacity = fn_0060b860(e, this);
+    let mut capacity = e.call(0x0060_b860, &engine_core::args![this]).u32();
     if count == 0 {
         return;
     }
@@ -5976,11 +5983,11 @@ pub fn fn_0060b900(e: &mut Engine, this: Ptr, count: u32) -> Ptr {
         e.call(INVALID_PARAMETER, &args![]);
     }
     let target = e.mem.u32(base + 4).wrapping_add(count.wrapping_mul(4));
-    let container = fn_0060b980(e, this);
+    let container = e.call(0x0060_b980, &engine_core::args![this]).u32();
     let mut invalid = target > e.mem.u32(container + 0x10);
     if !invalid {
         let target = e.mem.u32(base + 4).wrapping_add(count.wrapping_mul(4));
-        let container = fn_0060b980(e, this);
+        let container = e.call(0x0060_b980, &engine_core::args![this]).u32();
         invalid = target < e.mem.u32(container + 0xc);
     }
     if invalid {
@@ -6024,7 +6031,10 @@ pub fn fn_0060b9e0(
     max_size: u32,
     grow_by: u32,
 ) -> Ptr<NiTArray> {
-    fn_0060bd20(e, this, max_size as u16, grow_by as u16);
+    e.call(
+        0x0060_bd20,
+        &engine_core::args![this, max_size as u16, grow_by as u16],
+    );
     e.mem.set_u32(this.addr(), VTABLE_NI_T_PRIMITIVE_ARRAY);
     this
 }
@@ -6034,7 +6044,8 @@ pub fn fn_0060b9e0(
 /// and returns that index.
 pub fn fn_0060ba10(e: &mut Engine, this: Ptr<NiTArray>, value: u32) -> u32 {
     let index = u32::from(e.get(this, NiTArray::m_usSize));
-    fn_0060bd90(e, this, index, value)
+    e.call(0x0060_bd90, &engine_core::args![this, index, value])
+        .u32()
 }
 
 // Translated from 0060ba40 (decompiled, FalloutNV.exe 1.4.0.525)

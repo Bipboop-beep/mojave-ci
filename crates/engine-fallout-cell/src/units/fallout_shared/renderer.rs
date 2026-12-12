@@ -1081,7 +1081,7 @@ fn renderer_init_body(e: &mut Engine, window: u32, instance: u32, path: u32) -> 
         leaf::word_at_0(e, RENDERER_POINTER)
     ) == 0
     {
-        fn_004dc330(e, MESSAGE_RENDERER_CREATE);
+        e.call(0x004d_c330, &engine_core::args![MESSAGE_RENDERER_CREATE]);
         return 0;
     }
     let renderer = typed_call!(
@@ -1124,13 +1124,13 @@ fn renderer_init_body(e: &mut Engine, window: u32, instance: u32, path: u32) -> 
         .u32();
     let driver_name = e.call(ADAPTER_SECOND_NAME, &args![adapter]).u32();
     if adapter == 0 {
-        fn_004dc330(e, MESSAGE_ADAPTER_DESC);
+        e.call(0x004d_c330, &engine_core::args![MESSAGE_ADAPTER_DESC]);
         return 0;
     }
     e.call(SET_PERF_OPTIONS, &args![1u32]);
     let caps = fn_004dc120(e, Ptr::new(adapter), 1).addr();
     if caps == 0 {
-        fn_004dc330(e, MESSAGE_DEVICE_CAPS);
+        e.call(0x004d_c330, &engine_core::args![MESSAGE_DEVICE_CAPS]);
         return 0;
     }
 
@@ -1218,7 +1218,7 @@ fn renderer_init_body(e: &mut Engine, window: u32, instance: u32, path: u32) -> 
             max_ps_instructions as u32
         ],
     );
-    if fn_004dc060(e, 0) < 5 {
+    if e.call(0x004d_c060, &engine_core::args![0u8]).i32() < 5 {
         e.call(SETTING_BOOL_SET, &args![B_SHADOWS_ON_GRASS, 0u32]);
     }
     let resolution = e
@@ -1254,7 +1254,7 @@ fn renderer_init_body(e: &mut Engine, window: u32, instance: u32, path: u32) -> 
         1 => probe_multi_gpu_first_vendor(e),
         _ => {
             // Both arms of the original's `== 3` test call this getter.
-            fn_004dc310(e);
+            e.call(0x004d_c310, &[]);
         }
     }
     // (The game tests a local that is always true here before the setting.)
@@ -1358,7 +1358,7 @@ fn renderer_init_body(e: &mut Engine, window: u32, instance: u32, path: u32) -> 
         e.set_global(INTERFACE_TINT + 4 * i as u32, word);
     }
     let filter = setting_int(e, I_SHADOW_FILTER);
-    fn_004dc0c0(e, filter);
+    e.call(0x004d_c0c0, &engine_core::args![filter]);
     let value = setting_flag(e, B_30_GRASS_VS);
     e.set_global(GRASS_VS_30, value);
 
@@ -1632,8 +1632,8 @@ pub fn fn_004dc360(e: &mut Engine) {
     let movie_player = e.global::<u32>(MOVIE_PLAYER);
     e.call(MOVIE_STOP, &args![movie_player]);
     e.call(INTERFACE_SHUTDOWN, &args![]);
-    fn_004dc560(e);
-    fn_004dc590(e);
+    e.call(0x004d_c560, &[]);
+    e.call(0x004d_c590, &[]);
     let renderer = e.call(RENDERER_GETTER, &args![]).u32();
     e.call(0x004d_c540, &args![renderer, 0u32]);
     let renderer = e.call(RENDERER_GETTER, &args![]).u32();
@@ -1651,7 +1651,7 @@ pub fn fn_004dc360(e: &mut Engine) {
         let bottom = setting_value(e, I_SIZE_H);
         place_window(e, window, right, bottom);
     } else {
-        fn_004dc330(e, MESSAGE_RECREATE);
+        e.call(0x004d_c330, &engine_core::args![MESSAGE_RECREATE]);
     }
     e.call(AFTER_RESIZE_A, &args![]);
     e.call(AFTER_RESIZE_B, &args![]);
@@ -1886,14 +1886,14 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
     let screen_width = e.call(IMPORT_GET_SYSTEM_METRICS, &args![SM_CXSCREEN]).u32();
     let screen_height = e.call(IMPORT_GET_SYSTEM_METRICS, &args![SM_CYSCREEN]).u32();
     let screen_aspect = x87_store32(x87_div(f64::from(screen_width), f64::from(screen_height)));
-    if fn_004dce30(e) == 0 {
-        fn_004dc330(e, MESSAGE_NO_DEVICE);
+    if e.call(0x004d_ce30, &[]).u32() == 0 {
+        e.call(0x004d_c330, &engine_core::args![MESSAGE_NO_DEVICE]);
         return found;
     }
     let adapter_index = fn_004dc210(e) as u32;
     let adapter = fn_004dcdb0(e, adapter_index);
     if adapter == 0 {
-        fn_004dc330(e, MESSAGE_BAD_ADAPTER);
+        e.call(0x004d_c330, &engine_core::args![MESSAGE_BAD_ADAPTER]);
         return found;
     }
     let adapter = Ptr::new(adapter);
@@ -1901,7 +1901,7 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
     if found == 0 {
         found = fn_004dcd30(e, adapter, 1);
         if found == 0 {
-            fn_004dc330(e, MESSAGE_NO_WINDOWED);
+            e.call(0x004d_c330, &engine_core::args![MESSAGE_NO_WINDOWED]);
         }
     }
     if found != 0 {
@@ -1985,7 +1985,7 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
             }
         }
         if found == 0 && best > u32::from(e.call(0x004d_cce0, &engine_core::args![adapter]).u16()) {
-            fn_004dc330(e, MESSAGE_RESOLUTION);
+            e.call(0x004d_c330, &engine_core::args![MESSAGE_RESOLUTION]);
         } else if found == 0
             && best <= u32::from(e.call(0x004d_cce0, &engine_core::args![adapter]).u16())
         {
@@ -2020,10 +2020,10 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
                     let pixel = e.mem.u32(caps.wrapping_add(CAPS_PIXEL_SHADER_OFFSET)) & 0xffff;
                     e.set_global(SHADER_MANAGER_WORD_A, pixel);
                 } else {
-                    fn_004dc330(e, MESSAGE_SHADER_VERSIONS);
+                    e.call(0x004d_c330, &engine_core::args![MESSAGE_SHADER_VERSIONS]);
                 }
             } else {
-                fn_004dc330(e, MESSAGE_NO_HARDWARE_TL);
+                e.call(0x004d_c330, &engine_core::args![MESSAGE_NO_HARDWARE_TL]);
             }
             let flags = e.mem.u32(caps.wrapping_add(CAPS_FLAGS_OFFSET));
             let patches = u32::from(flags & 0x100_0000 != 0);
@@ -2121,7 +2121,7 @@ pub fn fn_004dcda0(e: &mut Engine) -> u32 {
 /// The adapter description with `index` (cdecl), or null when there is no
 /// adapter list or `index` is not below its count (the list's first word).
 pub fn fn_004dcdb0(e: &mut Engine, index: u32) -> u32 {
-    if fn_004dce30(e) == 0 {
+    if e.call(0x004d_ce30, &[]).u32() == 0 {
         return 0;
     }
     let list: u32 = e.global(ADAPTER_LIST_POINTER);
@@ -3155,7 +3155,7 @@ pub fn fn_004de2b0(e: &mut Engine, this: Ptr, value: u8) -> Ptr {
 /// The bool setting set (`ECX` the setting, `RET 4`: the byte; the engine
 /// map has no name): [`fn_004de2b0`] with the byte. Returns the setting.
 pub fn fn_004de2d0(e: &mut Engine, this: Ptr, value: u8) -> Ptr {
-    fn_004de2b0(e, this, value);
+    e.call(0x004d_e2b0, &engine_core::args![this, value]);
     this
 }
 

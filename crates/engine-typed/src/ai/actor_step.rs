@@ -283,7 +283,6 @@ const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 const PACK_ANIM_GROUP: u32 = 0x005f_2370;
 const PICK_BEST_ANIMATION: u32 = 0x0049_5740;
 const ANIM_GROUP_GET_TYPE: u32 = 0x005f_2440;
-const IDLE_ANIM_GROUP_SECTION: u32 = 0x005f_f160;
 const IDLE_POINTER_CONSTRUCTOR: u32 = 0x0063_3c90;
 const CURRENT_WEAPON_ANIM_TYPE: u32 = 0x0051_f610;
 const EXPEL_SHELL_CASING: u32 = 0x0052_4db0;
@@ -494,7 +493,14 @@ pub fn pending_actions(e: &mut Engine, this: Ptr) {
         let process = process_of(e, actor);
         let idle = e.vcall(process, 0x718, &[]).u32();
         if idle != 0 {
-            let section = e.call(IDLE_ANIM_GROUP_SECTION, &args![idle]).u32();
+            let section = typed_call!(
+                crate::forms::FAMILY,
+                0x005f_f160,
+                crate::forms::methods::tes_idle_form_get_idle_anim_group_section(
+                    e,
+                    crate::word_as(idle)
+                )
+            );
             // 008bb1d5: the pushed 3 is the last word of `00497f20` (`RET 0x10`); `005ff160`
             // takes no stack word.
             typed_call!(
@@ -951,12 +957,10 @@ fn equip_weapon(e: &mut Engine, actor: u32, animation: u32, equipped: u32, form:
 // ---- The 3D model update and the target notice ----------------------------------------------
 
 const PALETTE_REMOVE: u32 = 0x00a6_e8e0;
-const HEAD_WORDS: u32 = 0x0060_7370;
 const INIT_HEAD: u32 = 0x0060_7420;
 const KILL_EGT_DATA: u32 = 0x0061_3fd0;
 const RELOAD_GUARD: u32 = 0x011c_5cb4;
 const SAVE_FORM_UPDATE: u32 = 0x0060_56f0;
-const REFRACTION_ON: u32 = 0x005b_9b00;
 const FIRST_PERSON: u32 = 0x004e_af60;
 const SET_SCALE_VALUE: u32 = 0x0056_7490;
 
@@ -1106,7 +1110,16 @@ fn rebuild_head(e: &mut Engine, process: u32, actor: u32, flags: u8, node: u32) 
         let at = out.addr();
         e.mem.set_u32(at, 0);
         e.mem.set_u32(at.wrapping_add(4), 0);
-        e.call(HEAD_WORDS, &args![base, at, at.wrapping_add(4)]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0060_7370,
+            crate::forms::methods::tesnpc_init_head(
+                e,
+                crate::word_as(base),
+                crate::word_as(at),
+                crate::word_as(at.wrapping_add(4))
+            )
+        );
         (e.mem.u32(at), e.mem.u32(at.wrapping_add(4)))
     });
     e.call(INIT_HEAD, &args![base, actor, face, first, second]);
@@ -1175,13 +1188,15 @@ fn reload_3d(e: &mut Engine, process: u32, actor: u32, flags: u8, player: u32) {
         e.call(SAVE_FORM_UPDATE, &args![save_form, actor]);
     }
     e.vcall(process, 0x580, &args![1u32, 1u32, 0u32]);
-    if e.call(REFRACTION_ON, &[]).bool()
-        && typed_call!(
-            FAMILY,
-            0x008c_51c0,
-            actor_magic::is_refractive(e, Ptr::new(actor))
-        )
-    {
+    if typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_9b00,
+        crate::scripts::methods::tesscriptfunctions_test_limit(e)
+    ) && typed_call!(
+        FAMILY,
+        0x008c_51c0,
+        actor_magic::is_refractive(e, Ptr::new(actor))
+    ) {
         // `005d43c0`: the extra data list at +0x44; the power loaded with `FLD` and pushed.
         let extra = typed_call!(
             extra_data::FAMILY,
@@ -1316,7 +1331,6 @@ const POINTER_LOCAL: u32 = 0x0063_3c90;
 const FIRST_LIGHT: u32 = 0x00b7_0490;
 const NEXT_LIGHT: u32 = 0x00e9_3000;
 const EXTRA_LIGHT_DATA: u32 = 0x0057_25f0;
-const NODE_PAIR: u32 = 0x004e_6540;
 
 /// A double constant of the exe.
 fn double_at(e: &Engine, at: u32) -> f64 {
@@ -1549,7 +1563,11 @@ fn lit_scene(
             e.mem.set_u32(counter, seen.wrapping_add(1));
         }
         if node != 0 {
-            let pair = e.call(NODE_PAIR, &args![node]).u32();
+            let pair = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004e_6540,
+                crate::cell_refs::methods::teswater_get_offset(e, crate::word_as(node))
+            );
             let point = typed_call!(
                 crate::sky::FAMILY,
                 0x0063_77e0,
@@ -1557,7 +1575,11 @@ fn lit_scene(
             )
             .addr();
             let first_length = point_length(e, point);
-            let pair = e.call(NODE_PAIR, &args![node]).u32();
+            let pair = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004e_6540,
+                crate::cell_refs::methods::teswater_get_offset(e, crate::word_as(node))
+            );
             let point = typed_call!(FAMILY, 0x0092_3000, member_at_d4(e, pair));
             let second_length = point_length(e, point);
             let sum = to_float(f64::from(first_length) + f64::from(second_length));
@@ -1606,15 +1628,7 @@ fn point_length(e: &mut Engine, point: u32) -> f32 {
 
 // ---- The weapon's reparent -------------------------------------------------------------------
 
-/// The reparent's callees: the weapon form's group index and the table it indexes (`00446390`,
-/// `0118a838`), the animation's test and data (`00493830`, `00496940`), the group pack (`005f2370`,
-/// cdecl), the group's loaded test (`00494710`), the model loader (`011c3b3c`) with the model
-/// (`005715d0`) and its KF file list (`00447330`) added to the animation (`00490400`), the dead
-/// test (`005722c0`), `TESObjectREFR::RemoveWeapon` (`00571b50`) and
-/// `MiddleHighProcess::ReparentWeapon` (`00923960`).
-const OBJECT_GROUP_INDEX: u32 = 0x0044_6390;
 const OBJECT_GROUP_TABLE: u32 = 0x0118_a838;
-const ANIMATION_BUSY: u32 = 0x0049_3830;
 const GROUP_LOADED: u32 = 0x0049_4710;
 const MODEL_LOADER: u32 = 0x011c_3b3c;
 const KF_FILE_LIST: u32 = 0x0044_7330;
@@ -1638,12 +1652,21 @@ pub fn update_reparent_weapon(e: &mut Engine, this: Ptr, actor: u32) {
     let change = e.mem.u32(process.wrapping_add(0x114));
     if animation != 0 && change != 0 {
         let form = entry_form(e, change);
-        let index = e.call(OBJECT_GROUP_INDEX, &args![form]).u32();
+        let index = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_6390,
+            crate::cell_refs::methods::modelloader_get_current_weapon(e, crate::word_as(form))
+        ))
+        .u32();
         let kind = e
             .mem
             .u32(OBJECT_GROUP_TABLE.wrapping_add(index.wrapping_mul(4)));
         let animation = e.mem.u32(process.wrapping_add(0x1c0));
-        if !e.call(ANIMATION_BUSY, &args![animation]).bool() {
+        if !typed_call!(
+            crate::forms::FAMILY,
+            0x0049_3830,
+            crate::forms::methods::get_offset_2(e, crate::word_as(animation))
+        ) {
             let animation = e.mem.u32(process.wrapping_add(0x1c0));
             if typed_call!(
                 crate::animation::FAMILY,
@@ -1684,7 +1707,13 @@ pub fn update_reparent_weapon(e: &mut Engine, this: Ptr, actor: u32) {
         }
     }
     let animation = e.mem.u32(process.wrapping_add(0x1c0));
-    if animation != 0 && e.call(ANIMATION_BUSY, &args![animation]).bool() {
+    if animation != 0
+        && typed_call!(
+            crate::forms::FAMILY,
+            0x0049_3830,
+            crate::forms::methods::get_offset_2(e, crate::word_as(animation))
+        )
+    {
         return;
     }
     if typed_call!(

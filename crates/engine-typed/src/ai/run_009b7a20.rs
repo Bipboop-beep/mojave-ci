@@ -25,8 +25,6 @@ const SET_KIND: u32 = 0x004f_15a0;
 /// The class's two vtables (+0 and +0x18), set by the constructor and the destructor.
 const VTABLE: u32 = 0x0108_fa44;
 const SECOND_VTABLE: u32 = 0x0108_fa38;
-/// `004fd420` (`thiscall`, `RET 4`).
-const HAS_FLAG: u32 = 0x004f_d420;
 
 // Typed from 009b7a20
 /// Unnamed in the engine map (`thiscall`, `RET 4`): the scalar deleting destructor. Runs the
@@ -136,7 +134,7 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
 
 // Typed from 009b7c90
 pub fn flag_test(e: &mut Engine, this: Ptr) -> u32 {
-    e.call(HAS_FLAG, &args![this, 0x100u32]).u32()
+    typed_call!(crate::forms::FAMILY, 0x004f_d420, crate::forms::methods::test(e, crate::word_as(this), 0x100u32); registers this, 0x100u32).u32()
 }
 
 /// The object `0044ddc0` is called on (`011f2250`).
@@ -145,9 +143,6 @@ const STATE_OWNER: u32 = 0x011f_2250;
 const FIRST_TEST: u32 = 0x004f_df60;
 /// `0.0` (`double`) the amount is compared with.
 const ZERO_DOUBLE: u32 = 0x0101_2060;
-/// `005de0a0` (`thiscall`, `RET 8`: a flag mask and a value; unit
-/// `fallout shared/tesscriptfunctions`).
-const SET_FLAG: u32 = 0x005d_e0a0;
 
 // Typed from 009b7cc0
 /// Unnamed in the engine map (`thiscall`, no stack word): sets nine flags through
@@ -214,7 +209,7 @@ pub fn set_nine_flags(e: &mut Engine, this: Ptr) {
         {
             continue;
         }
-        e.call(SET_FLAG, &args![this, mask, value]);
+        typed_call!(crate::scripts::FAMILY, 0x005d_e0a0, crate::scripts::methods::tesscriptfunctions_clear_offset_2(e, crate::word_as(this), crate::word_as(mask), crate::word_as(value)); words this, mask, value);
     }
     typed_call!(
         super::FAMILY,
@@ -224,9 +219,6 @@ pub fn set_nine_flags(e: &mut Engine, this: Ptr) {
 }
 
 const NODE_TEST_KEY: u32 = 0x011f_4428;
-/// `00444d00` (`thiscall`, `RET 4`; unit `fallout shared/modelloader`): a flag test
-/// (low byte of `EAX`).
-const TEST_FLAG: u32 = 0x0044_4d00;
 
 // Typed from 009b7e40
 pub fn update_node(e: &mut Engine, this: Ptr) {
@@ -265,7 +257,7 @@ pub fn update_node(e: &mut Engine, this: Ptr) {
             crate::multibound::getters::node_child(e, crate::word_as(node), 0u32)
         ) != 0
         {
-            let value = u32::from(e.call(TEST_FLAG, &args![this, 0x10u32]).u8());
+            let value = u32::from(typed_call!(crate::cell_refs::FAMILY, 0x0044_4d00, crate::cell_refs::methods::modelloader_get_offset_2(e, crate::word_as(this), 0x10u32); registers this, 0x10u32).u8());
             let child = typed_call!(
                 crate::dispatch::FAMILY,
                 0x0043_b4a0,
@@ -288,7 +280,7 @@ pub fn update_node(e: &mut Engine, this: Ptr) {
             crate::multibound::getters::node_child(e, crate::word_as(node), 1u32)
         ) != 0
         {
-            let value = u32::from(e.call(TEST_FLAG, &args![this, 0x10u32]).u8() == 0);
+            let value = u32::from(typed_call!(crate::cell_refs::FAMILY, 0x0044_4d00, crate::cell_refs::methods::modelloader_get_offset_2(e, crate::word_as(this), 0x10u32); registers this, 0x10u32).u8() == 0);
             let child = typed_call!(
                 crate::dispatch::FAMILY,
                 0x0043_b4a0,
@@ -306,7 +298,7 @@ pub fn update_node(e: &mut Engine, this: Ptr) {
             );
         }
     }
-    if e.call(TEST_FLAG, &args![this, 0x10u32]).u8() == 0 {
+    if typed_call!(crate::cell_refs::FAMILY, 0x0044_4d00, crate::cell_refs::methods::modelloader_get_offset_2(e, crate::word_as(this), 0x10u32); registers this, 0x10u32).u8() == 0 {
         return;
     }
     // The frame below `EBP`: offsets are `0x58 - k` for the exe's `[EBP - k]`.

@@ -49,7 +49,6 @@ const TILE_GET_MENU: u32 = 0x00a0_3c90;
 const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
-const LIST_BOX_INITIALIZE: u32 = 0x0075_a0d0;
 const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
 const TILE_IS_VISIBLE: u32 = 0x00a0_40a0;
 const ITEM_GET_HEALTH: u32 = 0x004b_cdb0;
@@ -303,9 +302,15 @@ fn finish_create(e: &mut Engine, root: u32) -> u32 {
     }
     let container = e.mem.u32(me(e).wrapping_add(0x2c));
     let list = me(e).wrapping_add(MOD_LIST);
-    e.call(
-        LIST_BOX_INITIALIZE,
-        &args![list, container, ITEM_TEMPLATE_NAME],
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0075_a0d0,
+        crate::interface::methods::list_box_unsigned_int_initialize(
+            e,
+            crate::word_as(list),
+            crate::word_as(container),
+            crate::word_as(ITEM_TEMPLATE_NAME)
+        )
     );
     let list = me(e).wrapping_add(MOD_LIST);
     typed_call!(

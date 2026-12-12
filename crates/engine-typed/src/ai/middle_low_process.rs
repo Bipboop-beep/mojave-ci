@@ -1350,7 +1350,11 @@ fn update_finish_package(e: &mut Engine, process: u32, actor: u32, package: &mut
     show_procedure_text(e, process, actor, 0x0108_8f00);
     let created = e.mem.u32(process.wrapping_add(CREATED_OBJECT));
     if created != 0 {
-        e.call(0x007b_3fa0, &args![created, 1u32]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x007b_3fa0,
+            crate::interface::methods::racesexmenu_destruct_2(e, crate::word_as(created), 1u32)
+        );
     }
     e.mem.set_u32(process.wrapping_add(CREATED_OBJECT), 0);
     let list = process.wrapping_add(MADE_OBJECTS);
@@ -1359,7 +1363,15 @@ fn update_finish_package(e: &mut Engine, process: u32, actor: u32, package: &mut
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), item);
             if item != 0 {
-                e.call(0x007b_3fa0, &args![item, 1u32]);
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x007b_3fa0,
+                    crate::interface::methods::racesexmenu_destruct_2(
+                        e,
+                        crate::word_as(item),
+                        1u32
+                    )
+                );
             }
             e.call(0x0090_5330, &args![list, slot]);
         });
