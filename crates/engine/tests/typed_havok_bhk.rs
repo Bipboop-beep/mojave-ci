@@ -9,8 +9,12 @@
 //! under test reach through `typed_call!`) run natively on the direct run, and by address on the
 //! run before it.
 
+#[path = "typed_havok/buffered_writer.rs"]
+mod buffered_writer;
 #[path = "typed_havok/members.rs"]
 mod members;
+#[path = "typed_havok/object_count.rs"]
+mod object_count;
 #[path = "typed_havok/serializable.rs"]
 mod serializable;
 use engine as _;
@@ -2338,6 +2342,7 @@ mod blend_area {
     }
 
     fn map_counter(e: &mut Engine) {
+        crate::object_count::install(e);
         e.map(COUNT_CLASS, 4);
         e.set_global(COUNT_CLASS, 10u32);
     }
@@ -2417,6 +2422,7 @@ mod blend_area {
     fn blend_constructor() {
         Diff::new(entry!(0x00c8_1600, blend::fn_00c81600(Ptr) -> Ptr))
             .hk()
+            .goes_by_address(&[0x00a8_0fa0])
             .inputs(&[Input::Word])
             .setup(|e, _| {
                 map_counter(e);
@@ -2439,6 +2445,7 @@ mod blend_area {
         ))
         .hk()
         .goes_by_address(&[0x00aa_1460])
+        .goes_by_address(&[0x00a8_0fc0])
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, c| {
             map_counter(e);
@@ -2457,6 +2464,7 @@ mod blend_area {
         ))
         .hk()
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00a8_0fa0])
         .inputs(&[Input::Of(&[0, 1]), Input::Word])
         .expect_stops(|case| case.word(0) == 1)
         .setup(|e, c| {
@@ -2480,6 +2488,7 @@ mod blend_area {
         Diff::new(entry!(0x00c8_1730, blend::fn_00c81730() -> u32))
             .hk()
             .goes_by_address(&[0x00aa_13e0])
+            .goes_by_address(&[0x00a8_0fa0])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 map_counter(e);
@@ -3282,8 +3291,10 @@ mod add_rotation_area {
     fn constructor_stores_the_vtable_and_the_default_matrix() {
         Diff::new(entry!(0x00c8_ffd0, blend::fn_00c8ffd0(Ptr) -> Ptr))
             .hk()
+            .goes_by_address(&[0x00a8_0fa0])
             .inputs(&[Input::Word])
             .setup(|e, _| {
+                crate::object_count::install(e);
                 default_matrix(e);
                 e.map(COUNT_CLASS, 4);
                 e.set_global(COUNT_CLASS, 10u32);
@@ -3301,8 +3312,10 @@ mod add_rotation_area {
         ))
         .hk()
         .goes_by_address(&[0x00aa_1460])
+        .goes_by_address(&[0x00a8_0fc0])
         .inputs(&[Input::Word, Input::Of(&[0, 1])])
         .setup(|e, c| {
+                crate::object_count::install(e);
 e.map(0x0126_7e60,4);
             e.register(SIZED_DELETE, nothing);
             vec![e.mem.alloc(0x60), c.word(1)]
@@ -3392,9 +3405,11 @@ e.map(0x0126_7e60,4);
         ))
         .hk()
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00a8_0fa0])
         .inputs(&[Input::Of(&[1, 0])])
         .expect_stops(|c| c.word(0) == 0)
         .setup(|e, c| {
+            crate::object_count::install(e);
             default_matrix(e);
             e.map(COUNT_CLASS, 4);
             e.set_global(COUNT_CLASS, 10u32);
@@ -6938,10 +6953,15 @@ mod blend_controller_area {
                 bhk_constraint::bhk_constraint_process_entity_b(Ptr, Ptr, bool) -> bool
             ))
             .hk()
-            .goes_by_address(&[0x00a2_9680])
+            .goes_by_address(&[0x00a2_9680, 0x00cb_1280])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 let (this, entity) = entity_fixture(e);
+                const TEXT: u32 = 0x010c_5e30;
+                route_allocation(e);
+                crate::buffered_writer::install(e);
+                e.map(TEXT, 4);
+                e.mem.set_u32(TEXT, 0x0043_4241);
                 // current -> linked (slots 0x94, 0x9C and 0xC8 live on linked) -> hk object.
                 let linked = slot_object(
                     e,

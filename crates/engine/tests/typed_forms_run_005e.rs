@@ -1378,6 +1378,14 @@ fn note_load_reads_the_typed_chunks() {
     // Type 3: SNAM the speaker, TNAM the topic; a zero tag stops.
     Diff::new(entry!(0x005e_84e0, run_005e::note_load(Ptr, Ptr) -> bool))
         .goes_by_address(&[0x0048_5110])
+        .goes_by_address(&[
+            0x0047_2660,
+            0x0047_26b0,
+            0x0047_26f0,
+            0x0047_27f0,
+            0x005e_9270,
+            0x005e_92d0,
+        ])
         .setup(|e, _| {
             note_load_world(
                 e,
@@ -1400,6 +1408,7 @@ fn note_load_reads_the_typed_chunks() {
     Diff::new(entry!(0x005e_84e0, run_005e::note_load(Ptr, Ptr) -> bool))
         .goes_by_address(&[0x0048_5110])
         .goes_by_address(&[0x0040_1660])
+        .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0])
         .setup(|e, _| {
             note_load_world(
                 e,

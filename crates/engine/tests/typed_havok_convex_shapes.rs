@@ -1467,7 +1467,33 @@ mod convex_list_shape {
             e.register(SLOT_BC, nothing);
             let this = object_with_slots(e, 0x100, &[(0x8c, SLOT_8C), (0xbc, SLOT_BC)]);
             let cinfo = e.mem.alloc(0x40);
-            let data = e.mem.alloc(0x10);
+            const LARGE: u32 = 0x0104_da48;
+            e.map(LARGE, 4);
+            const MAXIMUM_START: u32 = 0x0104_e148;
+            e.map(MAXIMUM_START, 4);
+            e.mem.set_f32(MAXIMUM_START, -3.40282e38);
+            e.set_global(LARGE, f32::MAX);
+            const RADIUS: u32 = 0x10;
+            const REF_SIZE: u32 = 4;
+            const CHILD_SIZE: u32 = 0x60;
+            const GET_AABB: u32 = 0x1c;
+            const BOUNDS: u32 = 0x0900_02c4;
+            const VECTOR: u32 = 0x10;
+            const AXES: u32 = 3;
+            e.register(BOUNDS, |e, a| {
+                let radius = e.mem.f32(a[0] + RADIUS);
+                for axis in 0..AXES {
+                    e.mem.set_f32(a[3] + 4 * axis, -radius);
+                    e.mem.set_f32(a[3] + VECTOR + 4 * axis, radius);
+                }
+                Ret::default()
+            });
+            let data = e.mem.alloc(2 * REF_SIZE);
+            for (slot, radius) in [(0, 0.125), (REF_SIZE, 1.25)] {
+                let child = object_with_slot(e, CHILD_SIZE, GET_AABB, BOUNDS);
+                e.mem.set_f32(child + RADIUS, radius);
+                e.mem.set_u32(data + slot, child);
+            }
             e.mem.set_u32(cinfo + 0x10, data);
             e.mem.set_u32(cinfo + 0x14, 2);
             vec![this, cinfo]

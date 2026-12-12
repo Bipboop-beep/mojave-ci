@@ -266,7 +266,13 @@ fn base_setup(e: &mut Engine, forced: [u32; 5], values: [f64; 5], leaf: &[u8]) -
     for (setting, bits) in SETTINGS.into_iter().zip(forced) {
         e.mem.set_u32(setting + 4, bits);
     }
-    constructor(e, 0x0051_d0d0, 1, 0x38);
+    const TEXTURE_SET_VTABLE: u32 = 0x0102_c04c;
+    const SET_TEXTURE: u32 = 0x94;
+    const TEXTURE_SLOT: u32 = 0x00ff_6094;
+    e.map(TEXTURE_SET_VTABLE + SET_TEXTURE, 4);
+    e.mem
+        .set_u32(TEXTURE_SET_VTABLE + SET_TEXTURE, TEXTURE_SLOT);
+    stand_in(e, TEXTURE_SLOT, 2, |_, _| Ret::default());
     stand_in(e, 0x00b4_f5e0, 0, |e, a| {
         let mut name = e.mem.cstr(a[1]);
         name.extend(e.mem.cstr(a[2]));
@@ -463,9 +469,6 @@ fn model_apply_base_object_names_the_textures() {
         seen.lock().unwrap().push((9, e.mem.cstr(a[1])));
         Ret::default()
     });
-    // The fixture's objects bring their own stand-in for the slot.
-    let set = object(&mut e, 0x38, 0);
-    e.register_double(0x0051_d0d0, move |_, _| set.into_ret());
     let seen = names.clone();
     e.register_double(0x00ff_6094, move |e, a| {
         seen.lock().unwrap().push((a[1], e.mem.cstr(a[2])));

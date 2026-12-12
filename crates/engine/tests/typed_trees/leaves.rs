@@ -11,8 +11,10 @@ const MULTI_SPHERE_INIT: u32 = 0x00cb_7b80;
 const TRANSFORM_INIT: u32 = 0x00c8_c5b0;
 const CAPSULE_INIT: u32 = 0x00ca_b820;
 const CAPSULE_CONSTRUCT: u32 = 0x00d2_2590;
+const PHANTOM_INIT: u32 = 0x00c9_f050;
+const SPHERE_INIT: u32 = 0x0056_ea00;
+const BOX_INIT: u32 = 0x0056_e810;
 const PHANTOM_CONSTRUCT: u32 = 0x0056_e2d0;
-const SPHERE_SHAPE_CONSTRUCT: u32 = 0x0056_e950;
 const BOX_SHAPE_CONSTRUCT: u32 = 0x0056_e610;
 const SET_WORLD_OBJECT: u32 = 0x00c6_b980;
 const WARN: u32 = 0x005b_5e40;
@@ -52,6 +54,8 @@ impl Wrappers for Diff {
                     });
                 }
                 let wrapper = dirty(e, 0x20);
+                const WORLD_OBJECT: u32 = 0x10;
+                e.mem.set_u32(wrapper + WORLD_OBJECT, 0);
                 if callees.is_empty() {
                     const DESTROY: u32 = 0xa4;
                     const OBJECT: u32 = 8;
@@ -86,7 +90,12 @@ impl Wrappers for Diff {
                     array_world(e);
                     capsule_world(e);
                     let info = dirty(e, 0x50);
-                    e.mem.set_f32(info + 4, 0.5);
+                    if init == TRANSFORM_INIT {
+                        let child = e.mem.alloc(0x30);
+                        e.mem.set_u32(info + 4, child);
+                    } else {
+                        e.mem.set_f32(info + 4, 0.5);
+                    }
                     return vec![dirty(e, 0x20), info];
                 }
                 stand_in(e, init, 2, move |e, _| {
@@ -141,10 +150,11 @@ fn leaves_class_constants() {
 
 #[test]
 fn leaves_collision_objects() {
-    const CONSTRUCT_FOR: &[(u32, usize)] = &[(0x00c6_b950, 2)];
-    const DESTRUCT: &[(u32, usize)] = &[(0x00c6_c290, 1)];
+    const CONSTRUCT_FOR: &[(u32, usize)] = &[(0x00a8_10d0, 2)];
+    const DESTRUCT: &[(u32, usize)] = &[(SET_WORLD_OBJECT, 2)];
     Diff::new(entry!(0x0066_b640, tree_collision::construct_collision_object(Ptr) -> Ptr))
-        .of_a_wrapper(&[(0x00c6_b910, 1)])
+        .of_a_wrapper(&[])
+        .goes_by_address(&[0x00a8_0fa0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0066_d3a0, tree_collision::construct_sp_collision_object(Ptr, u32) -> Ptr))
@@ -160,10 +170,12 @@ fn leaves_collision_objects() {
         tree_collision::destruct_p_collision_object(Ptr)
     ))
     .of_a_wrapper(DESTRUCT)
+    .goes_by_address(&[0x00a8_0fc0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0066_d440, tree_collision::delete_sp_collision_object(Ptr, u32) -> Ptr))
         .of_a_wrapper(DESTRUCT)
+        .goes_by_address(&[0x00a8_0fc0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -171,6 +183,7 @@ fn leaves_collision_objects() {
         tree_collision::destruct_sp_collision_object(Ptr)
     ))
     .of_a_wrapper(DESTRUCT)
+    .goes_by_address(&[0x00a8_0fc0])
     .run()
     .assert_same();
 }
@@ -371,6 +384,13 @@ pub(super) fn log_words(e: &mut Engine, tag: u32, at: u32, count: u32) {
     }
 }
 
+fn shape_object(e: &mut Engine, wrapper: u32) -> Ret {
+    const OBJECT: u32 = 8;
+    let child = e.mem.alloc(0x30);
+    e.mem.set_u32(wrapper + OBJECT, child);
+    Ret::default()
+}
+
 /// What `MakeHavokLeaves` calls. The wrappers get a Havok object each, and the stand-ins log what
 /// their infos hold.
 pub(super) fn leaves_world(e: &mut Engine) {
@@ -381,29 +401,19 @@ pub(super) fn leaves_world(e: &mut Engine) {
             (0x0056_e6c0, 1),
             (0x00a5_d3a0, 1),
             (0x0056_e690, 1),
-            (0x0056_ea90, 0),
             (SET_WORLD_OBJECT, 2),
             (WARN, 1),
         ],
     );
-    // The phantom's info is not all zeros: without a shape it keeps the word it has.
-    stand_in(e, 0x0056_e0b0, 0, |e, a| {
-        e.mem.write(a[0], &[0x3c; 0x60]);
-        a[0].into_ret()
+    stand_in(e, PHANTOM_INIT, 1, |e, a| {
+        log_words(e, PHANTOM_INIT, a[1], 2);
+        Ret::default()
     });
-    stand_in(e, PHANTOM_CONSTRUCT, 1, |e, a| {
-        log_words(e, PHANTOM_CONSTRUCT, a[1], 2);
-        (a[0] + 4).into_ret()
-    });
-    stand_in(e, 0x00c6_b950, 2, |_, a| (a[0] + 4).into_ret());
-    stand_in(e, SPHERE_SHAPE_CONSTRUCT, 3, |e, a| {
-        e.mem.set_u32(a[0] + 0xc, a[0] + 0x1001);
-        (a[0] + 4).into_ret()
-    });
-    stand_in(e, BOX_SHAPE_CONSTRUCT, 1, |e, a| {
-        log_words(e, BOX_SHAPE_CONSTRUCT, a[1], 4);
-        e.mem.set_u32(a[0] + 0xc, a[0] + 0x1002);
-        (a[0] + 4).into_ret()
+    stand_in(e, 0x00a8_10d0, 2, |_, a| a[0].into_ret());
+    stand_in(e, SPHERE_INIT, 2, |e, a| shape_object(e, a[0]));
+    stand_in(e, BOX_INIT, 1, |e, a| {
+        log_words(e, BOX_INIT, a[1], 4);
+        shape_object(e, a[0])
     });
     stand_in(e, MULTI_SPHERE_INIT, 1, |e, a| {
         let [vectors, size] = [4, 8].map(|at| e.mem.u32(a[1] + at));
@@ -423,12 +433,9 @@ fn capsule_world(e: &mut Engine) {
     const CAPSULE: u32 = 0x0106_6e2c;
     const TRANSFORM: u32 = 0x0106_6d44;
     const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-    memory_router(e);
-    stand_in(e, TRANSFORM_CONSTRUCT, 2, |e, a| {
-        log_words(e, TRANSFORM_CONSTRUCT, a[2], 0x10);
-        e.mem.set_u32(a[0] + 0x14, 0);
-        a[0].into_ret()
-    });
+    const LOCK_RECORD: u32 = 0x0126_81d4;
+    let lock = e.mem.alloc(0x30);
+    e.mem.set_u32(LOCK_RECORD, lock);
     e.mem.set_u32(TRANSFORM + 0xbc, TRANSFORM_SET_INFO);
     stand_in(e, TRANSFORM_SET_INFO, 1, |e, a| {
         log(e, TRANSFORM_INIT, a[0]);
@@ -484,6 +491,18 @@ pub(super) const LEAVES_LOCALS: &[(u32, usize, u32)] = &[
     (0x0056_e0b0, 0, 0),
     (0x0056_ea90, 0, 0x60),
     (PHANTOM_CONSTRUCT, 1, 0x60),
+    (PHANTOM_INIT, 1, 0x60),
+    (0x0056_e180, 0, 0x18),
+    (0x0056_e1e0, 0, 0x18),
+    (0x0054_07b0, 0, 1),
+    (0x0062_99a0, 0, 0xc),
+    (0x0056_d730, 0, 0x60),
+    (0x0056_d780, 0, 0x60),
+    (0x0056_d7a0, 0, 0x60),
+    (0x0057_c530, 0, 0xc),
+    (0x0057_caf0, 0, 0xc),
+    (0x0057_cb20, 0, 0xc),
+    (BOX_INIT, 1, 0x10),
     (0x0062_2290, 0, 0),
     (0x0062_22c0, 0, 0),
     (0x0055_9450, 0, 4),
@@ -545,6 +564,11 @@ pub(super) const LEAVES_LOCALS: &[(u32, usize, u32)] = &[
     (0x0048_3710, 0, 0xc),
 ];
 
+// A missing child reaches hkReferencedObject::addReference with a null pointer.
+fn missing_child(case: &Case) -> bool {
+    case.word(0) == 1 && matches!(case.word(1), SPHERE | BOX) && case.word(2) == 1
+}
+
 #[test]
 fn leaves_make_havok_leaves() {
     Diff::new(entry!(
@@ -555,6 +579,7 @@ fn leaves_make_havok_leaves() {
     .locals(LEAVES_LOCALS)
     .goes_by_address(&[0x0062_99a0])
     .inputs(LEAVES)
+    .expect_stops(missing_child)
     .float_sweep(FLOAT_SWEEP)
     .setup(leaves_setup)
     .run()
@@ -567,24 +592,23 @@ fn leaves_make_havok_leaves_reaches_every_branch() {
         0x0066_cb40,
         LEAVES,
         leaves_setup,
-        |_| false,
+        missing_child,
         &[
             ("no leaves", |e| logged(e, SET_WORLD_OBJECT).is_empty()),
             ("a sphere", |e| {
-                !logged(e, SPHERE_SHAPE_CONSTRUCT).is_empty()
-                    && !logged(e, TRANSFORM_INIT).is_empty()
-            }),
-            ("a sphere that is not there", |e| {
-                logged(e, TRANSFORM_INIT).get(2) == Some(&0)
+                !logged(e, SPHERE_INIT).is_empty() && !logged(e, TRANSFORM_INIT).is_empty()
             }),
             ("a transform shape that is not there", |e| {
-                !logged(e, SPHERE_SHAPE_CONSTRUCT).is_empty()
-                    && logged(e, TRANSFORM_INIT).is_empty()
+                !logged(e, SPHERE_INIT).is_empty() && logged(e, TRANSFORM_INIT).is_empty()
             }),
-            ("a box", |e| !logged(e, BOX_SHAPE_CONSTRUCT).is_empty()),
+            ("a box", |e| !logged(e, BOX_INIT).is_empty()),
             ("a capsule", |e| !logged(e, CAPSULE_INIT).is_empty()),
             ("another kind", |e| {
-                logged(e, PHANTOM_CONSTRUCT).get(2) == Some(&0x3c3c_3c3c)
+                logged(e, PHANTOM_INIT).get(2) == Some(&0)
+                    && logged(e, SPHERE_INIT).is_empty()
+                    && logged(e, BOX_INIT).is_empty()
+                    && logged(e, CAPSULE_INIT).is_empty()
+                    && logged(e, MULTI_SPHERE_INIT).is_empty()
             }),
             ("three spheres", |e| {
                 logged(e, MULTI_SPHERE_INIT).get(1) == Some(&3)

@@ -4,7 +4,7 @@ const LENGTH: u32 = FORM + 4;
 const FLAGS: u32 = FORM + 8;
 pub(super) const TAG: u32 = 0x258;
 pub(super) const SIZE: u32 = 0x25c;
-const OFFSET: u32 = 0x268;
+pub(super) const OFFSET: u32 = 0x268;
 const FILE: u32 = 0x10;
 const SEEK: u32 = 0x14;
 const SWAPPED: u32 = 0x299;
@@ -32,6 +32,21 @@ pub fn record(e: &mut Engine, file: u32, kind: u32, tags: Vec<u32>, size: u32) {
         kind,
         tags.into_iter().map(|tag| (tag, size)).collect(),
     );
+}
+
+pub(super) fn with_data(e: &mut Engine, file: u32, kind: u32, chunks: &[(u32, Vec<u8>)]) {
+    let layout = chunks
+        .iter()
+        .map(|(tag, bytes)| (*tag, bytes.len() as u32))
+        .collect();
+    stream(e, file, kind, layout);
+    let source = e.mem.u32(file + FILE);
+    let mut at = e.mem.u32(source + BUFFER);
+    for (_, bytes) in chunks {
+        at += HEADER;
+        e.mem.write(at, bytes);
+        at += bytes.len() as u32;
+    }
 }
 
 pub(super) fn stream(e: &mut Engine, file: u32, kind: u32, chunks: Vec<(u32, u32)>) {

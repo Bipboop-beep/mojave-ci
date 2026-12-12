@@ -128,15 +128,11 @@ fn random_float(e: &mut Engine, generator: u32) -> f64 {
 }
 
 fn random_integer(e: &mut Engine, low: u32, high: u32) -> f64 {
-    typed_call!(
+    f64::from(typed_call!(
         crate::ai::FAMILY,
         0x0094_4460,
-        crate::ai::operations::playercharacter_query_in_order(
-            e,
-            crate::word_as(low),
-            crate::word_as(high)
-        ); registers low, high)
-    .f64()
+        crate::ai::operations::playercharacter_query_in_order(e, low as i32, high as i32)
+    ))
 }
 
 // Typed from 0066d7c0

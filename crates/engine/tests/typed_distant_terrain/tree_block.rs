@@ -2165,12 +2165,118 @@ fn runs_tree_load_task_when_the_file_exists_and_task_is_live() {
     assert!(completed.get() > 0);
 }
 
+#[derive(Clone, Default)]
+struct StaticDataFixture {
+    builds: Rc<Cell<u32>>,
+    atlases: Rc<Cell<[u32; 2]>>,
+    completions: Rc<Cell<u32>>,
+}
+
+impl StaticDataFixture {
+    fn install(&self, e: &mut Engine, inputs: [u32; 4]) -> u32 {
+        World::new(e);
+        geometry_services(e, 3, false, self.builds.clone());
+        let failed_size = inputs[3];
+        ni_allocator(e, move |e, size| {
+            if size == failed_size {
+                0
+            } else {
+                storage(e, size)
+            }
+        });
+        install_formatter(e);
+        e.map(0x011c_16bc, 4);
+        for (at, text) in [
+            (0x0106_dddc, b"TreeSwampLOD.dds\0".as_slice()),
+            (0x0106_ddf0, b"DLC4\0".as_slice()),
+            (0x0106_ddf8, b"TreeDeadLOD.dds\0".as_slice()),
+        ] {
+            e.map(at, text.len() as u32);
+            e.mem.write(at, text);
+        }
+        let swamp = inputs[0] == 1;
+        let type_file = inputs[1] == 1;
+        let texture_loaded = inputs[2] == 1;
+        let name = if swamp {
+            b"DLC4PointLookout\0".as_slice()
+        } else {
+            b"Wasteland\0".as_slice()
+        };
+        let world = install_world_name(e, &[name]);
+        let types = type_data(e, Some(2));
+        let file = file_fixture(e, types, self.completions.clone());
+        e.register_double(FILE_FINDER_GET_FILE, move |e, a| {
+            let name = if swamp {
+                "DLC4PointLookout"
+            } else {
+                "Wasteland"
+            };
+            assert_eq!(
+                read_c_string(e, a[0]),
+                format!(r"Data\Meshes\Landscape\LOD\{name}\Trees\TreeTypes.lst")
+            );
+            assert_eq!(&a[1..], &[0, 0x800]);
+            if type_file { file } else { 0 }.into_ret()
+        });
+        let atlases = self.atlases.clone();
+        super::world::no_texture_files(e);
+        e.register_double(super::world::GET_TEXTURE_BY_PATH, move |e, a| {
+            assert_eq!(a[1], TREE_ATLAS_TEXTURE);
+            let texture = if swamp {
+                "TreeSwampLOD.dds"
+            } else {
+                "TreeDeadLOD.dds"
+            };
+            assert_eq!(
+                read_c_string(e, a[0]),
+                format!(r"\Data\Textures\Landscape\Trees\{texture}")
+            );
+            let mut counts = atlases.get();
+            counts[usize::from(swamp)] += 1;
+            atlases.set(counts);
+            if texture_loaded {
+                let texture = shape(e);
+                e.mem.set_u32(a[1], texture.addr());
+            }
+            texture_loaded.into_ret()
+        });
+        e.register_double(PRINT_WARNING, move |_, a| {
+            assert!(!texture_loaded);
+            assert_eq!(a, &[0x0106_dd94]);
+            Ret::default()
+        });
+        const OBJECT_NET_CONSTRUCT: u32 = 0x00a5_c200;
+        e.register(OBJECT_NET_CONSTRUCT, |e, a| {
+            const REFERENCES: u32 = 4;
+            assert_eq!(e.mem.u8(TREE_STATIC_DATA_LOADED), 1);
+            e.mem.set_u32(a[0] + REFERENCES, 2);
+            a[0].into_ret()
+        });
+        world
+    }
+}
+
+#[test]
+fn shared_tree_properties_keep_the_stencil_mode_and_alpha_test() {
+    const ALLOCATE_STATIC_DATA: u32 = 0x006f_77a0;
+    let mut e = Engine::new();
+    let world = StaticDataFixture::default().install(&mut e, [0, 0, 1, 0]);
+    e.call(ALLOCATE_STATIC_DATA, &args![world]);
+    const FLAGS: u32 = 0x18;
+    const THRESHOLD: u32 = 0x1a;
+    const FUNCTION: u16 = 0x1c00;
+    const STENCIL_MODE: u16 = 0xc00;
+    let stencil = e.global::<u32>(TREE_SHARED_STENCIL);
+    let alpha = e.global::<u32>(TREE_SHARED_ALPHA);
+    assert_eq!(e.mem.u16(stencil + FLAGS) & STENCIL_MODE, STENCIL_MODE);
+    assert_eq!(e.mem.u16(alpha + FLAGS) & FUNCTION, 0x1000);
+    assert_eq!(e.mem.u8(alpha + THRESHOLD), 0x80);
+}
+
 #[test]
 fn allocates_static_data_with_world_specific_atlas_and_optional_type_file() {
-    let builds = Rc::new(Cell::new(0));
-    let atlases = Rc::new(Cell::new([0; 2]));
-    let completions = Rc::new(Cell::new(0));
-    let seen = (builds.clone(), atlases.clone(), completions.clone());
+    let seen = StaticDataFixture::default();
+    let fixture = seen.clone();
     Diff::new(entry!(0x006f_77a0, tree_block::allocate_static_data(u32)))
         .with_fixture(tree_reader_diff)
         .family(&engine_typed::sky::SKY)
@@ -2186,96 +2292,13 @@ fn allocates_static_data_with_world_specific_atlas_and_optional_type_file() {
         ])
         .expect_stops(|case| case.word(3) != 0)
         .setup(move |e, case| {
-            World::new(e);
-            geometry_services(e, 3, false, seen.0.clone());
-            let failed_size = case.word(3);
-            ni_allocator(e, move |e, size| {
-                if size == failed_size {
-                    0
-                } else {
-                    storage(e, size)
-                }
-            });
-            install_formatter(e);
-            e.map(0x011c_16bc, 4);
-            for (at, text) in [
-                (0x0106_dddc, b"TreeSwampLOD.dds\0".as_slice()),
-                (0x0106_ddf0, b"DLC4\0".as_slice()),
-                (0x0106_ddf8, b"TreeDeadLOD.dds\0".as_slice()),
-            ] {
-                e.map(at, text.len() as u32);
-                e.mem.write(at, text);
-            }
-            let swamp = case.word(0) == 1;
-            let type_file = case.word(1) == 1;
-            let texture_loaded = case.word(2) == 1;
-            let name = if swamp {
-                b"DLC4PointLookout\0".as_slice()
-            } else {
-                b"Wasteland\0".as_slice()
-            };
-            let world = install_world_name(e, &[name]);
-            let types = type_data(e, Some(2));
-            let file = file_fixture(e, types, seen.2.clone());
-            e.register_double(FILE_FINDER_GET_FILE, move |e, a| {
-                let name = if swamp {
-                    "DLC4PointLookout"
-                } else {
-                    "Wasteland"
-                };
-                assert_eq!(
-                    read_c_string(e, a[0]),
-                    format!(r"Data\Meshes\Landscape\LOD\{name}\Trees\TreeTypes.lst")
-                );
-                assert_eq!(&a[1..], &[0, 0x800]);
-                if type_file { file } else { 0 }.into_ret()
-            });
-            let atlases = seen.1.clone();
-            super::world::no_texture_files(e);
-            e.register_double(super::world::GET_TEXTURE_BY_PATH, move |e, a| {
-                assert_eq!(a[1], TREE_ATLAS_TEXTURE);
-                let texture = if swamp {
-                    "TreeSwampLOD.dds"
-                } else {
-                    "TreeDeadLOD.dds"
-                };
-                assert_eq!(
-                    read_c_string(e, a[0]),
-                    format!(r"\Data\Textures\Landscape\Trees\{texture}")
-                );
-                let mut counts = atlases.get();
-                counts[usize::from(swamp)] += 1;
-                atlases.set(counts);
-                if texture_loaded {
-                    let texture = shape(e);
-                    e.mem.set_u32(a[1], texture.addr());
-                }
-                texture_loaded.into_ret()
-            });
-            e.register_double(PRINT_WARNING, move |_, a| {
-                assert!(!texture_loaded);
-                assert_eq!(a, &[0x0106_dd94]);
-                Ret::default()
-            });
-            const OBJECT_NET_CONSTRUCT: u32 = 0x00a5_c200;
-            e.register(OBJECT_NET_CONSTRUCT, |e, a| {
-                const REFERENCES: u32 = 4;
-                assert_eq!(e.mem.u8(TREE_STATIC_DATA_LOADED), 1);
-                e.mem.set_u32(a[0] + REFERENCES, 2);
-                a[0].into_ret()
-            });
-            e.register_double(0x0043_9360, |e, a| {
-                const FLAGS: u32 = 0xc;
-                assert_eq!(a, &[e.global::<u32>(TREE_SHARED_STENCIL), 3, 0xc00, 10]);
-                e.mem.set_u16(a[0] + FLAGS, 0xc00);
-                Ret::default()
-            });
-            vec![world]
+            let inputs = std::array::from_fn(|i| case.word(i));
+            vec![fixture.install(e, inputs)]
         })
         .run()
         .assert_same();
-    assert!(builds.get() > 0 && completions.get() > 0);
-    assert!(atlases.get().iter().all(|&count| count > 0));
+    assert!(seen.builds.get() > 0 && seen.completions.get() > 0);
+    assert!(seen.atlases.get().iter().all(|&count| count > 0));
 }
 
 fn install_parent(e: &mut Engine, detach: Rc<Cell<u32>>) -> u32 {

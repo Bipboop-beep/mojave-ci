@@ -27,7 +27,7 @@ impl SettingDiff for Diff {
     fn with_setting(self, global: u32, source: Option<u32>) -> Self {
         let diff = self
             .common()
-            .goes_by_address(&[0x0040_e130])
+            .goes_by_address(&[0x0040_e130, 0x0044_f560])
             .family(&game_update::GAME_UPDATE)
             .family(&lockfree::LOCKFREE);
         let diff = if source.is_some() {
@@ -283,12 +283,10 @@ fn setting_from_00fb7510() {
         .assert_same();
     Diff::new(entry!(0x00fb_9520, static_settings::float_setting_1()))
         .with_setting(0x011f_9158, Some(0x0101_8204))
-        .goes_by_address(&[0x0044_f560])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fb_ae00, static_settings::float_setting_2()))
         .with_setting(0x0120_23dc, Some(0x0102_2958))
-        .goes_by_address(&[0x0044_f560])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fb_b7e0, static_settings::add_setting_45()))
@@ -361,12 +359,10 @@ fn setting_from_00fbc2c0() {
         .assert_same();
     Diff::new(entry!(0x00fb_cba0, static_settings::float_setting_3()))
         .with_setting(0x0126_7b10, Some(0x010c_42a8))
-        .goes_by_address(&[0x0044_f560])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fb_cc10, static_settings::float_setting_4()))
         .with_setting(0x0126_7b34, Some(0x010c_42e8))
-        .goes_by_address(&[0x0044_f560])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fb_cd10, static_settings::float_setting_5()))
@@ -479,12 +475,10 @@ fn setting_from_00fbc2c0() {
 fn setting_from_00fbd300() {
     Diff::new(entry!(0x00fb_d300, static_settings::float_setting_31()))
         .with_setting(0x0126_7da4, Some(0x0101_6264))
-        .goes_by_address(&[0x0044_f560])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fb_d330, static_settings::float_setting_32()))
         .with_setting(0x0126_7db0, Some(0x0101_df44))
-        .goes_by_address(&[0x0044_f560])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fb_d360, static_settings::float_setting_33()))

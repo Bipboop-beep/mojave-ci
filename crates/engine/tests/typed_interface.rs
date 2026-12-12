@@ -707,10 +707,22 @@ fn fn_00702330_diff() {
                 e.mem.set_u32(list, 0);
                 e.mem.set_u32(list + NEXT, 0);
             }
+            const OPTIONS: u32 = 0x011d_ab88;
+            const USER_OPTIONS: u32 = 0x011d_ab50;
+            const SAVES: u32 = 0x011d_aae0;
+            const BUFFER: u32 = 4;
+            const SIZE: u32 = 8;
+            const CAPACITY: u32 = 12;
+            for array in [OPTIONS, USER_OPTIONS, SAVES] {
+                for offset in [BUFFER, SIZE, CAPACITY] {
+                    e.mem.set_u32(array + offset, 0);
+                }
+            }
             let fonts = e.mem.alloc(FONT_SLOTS * WORD);
             e.mem.set_u32(FONT_MANAGER_INSTANCE, fonts);
         },
     )
+    .goes_by_address(&[0x0048_3710, 0x0071_8c70, 0x007f_7770])
     .run()
     .assert_same();
 }

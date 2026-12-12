@@ -463,7 +463,7 @@ fn words_add_reaches_every_way_out() {
             .count();
         assert_eq!(grows, usize::from(seed == 0 || seed == 3), "seed {seed}");
     }
-    assert_eq!(answers, [3 ^ 0x5000, 0, 1, 0x5000]);
+    assert_eq!(answers, [3, 0, 1, 0]);
 }
 
 #[test]

@@ -622,6 +622,7 @@ fn manager_update_gates_calls_switches_active_managers_and_keeps_unowned_trees()
     .family(&pathing::PATHING)
     .family(&scene::SCENE)
     .goes_by_address(&[DESTROY_ELEMENTS])
+    .goes_by_address(&[0x0072_6bf0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4]),
         Input::Of(&[0, 1, 2, 3]),

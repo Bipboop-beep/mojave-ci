@@ -9,6 +9,8 @@
 
 #[path = "typed_havok/motion.rs"]
 mod motion;
+#[path = "speedtree/trig_fixture.rs"]
+mod trig_fixture;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -134,15 +136,32 @@ mod character_proxy {
             ) -> Ptr<cp::AhkpCharacterProxy>
         ))
         .family(&engine_typed::havok::HAVOK)
+        .goes_by_address(&[0x00ed_2808])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
-            for (address, value) in [(ZERO, 0.25f32), (ONE, 3.0)] {
+            crate::trig_fixture::install_trig(e);
+            const THREE: u32 = 0x0101_7718;
+            const HALF: u32 = 0x0101_6248;
+            const UP_Y: u32 = 0x34;
+            const PHANTOM: u32 = 0x48;
+            const PROPERTIES: u32 = 0x78;
+            const PROPERTY_COUNT: u32 = PROPERTIES + 4;
+            const PROXY_PROPERTY: u32 = 0x1300;
+            for (address, value) in [(ZERO, 0.25f32), (ONE, 3.0), (THREE, 3.0), (HALF, 0.5)] {
                 e.map(address, 4);
                 e.set_global(address, value);
             }
             let this = e.mem.alloc(0xd0);
             e.mem.set_u32(this + 0xc0, 0x1234);
-            vec![this, 0x7000]
+            let info = e.mem.alloc(0x80);
+            let phantom = e.mem.alloc(0x90);
+            let property = e.mem.alloc(16);
+            e.mem.set_u32(property, PROXY_PROPERTY);
+            e.mem.set_u32(phantom + PROPERTIES, property);
+            e.mem.set_u32(phantom + PROPERTY_COUNT, 1);
+            e.mem.set_u32(info + PHANTOM, phantom);
+            e.mem.set_f32(info + UP_Y, 1.0);
+            vec![this, info]
         })
         .run()
         .assert_same();

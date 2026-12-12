@@ -438,6 +438,7 @@ fn tes_settings_setting_constructors() {
     ))
     .families()
     .goes_by_address(&[0x0040_e130])
+    .goes_by_address(&[0x0044_f600])
     .inputs(&[Input::Flag, Input::F32])
     .setup(|e, case| {
         settings_world(e, case.word(0) != 0);
@@ -516,6 +517,7 @@ fn tes_settings_renderer_destructors_and_singleton() {
 
     Diff::new(entry!(0x0045_d220, tes_settings::renderer_collection_construct(Ptr) -> Ptr))
         .families()
+        .goes_by_address(&[0x0044_f600])
         .setup(|e, _| {
             settings_world(e, true);
             vec![junk(e, 0x114)]

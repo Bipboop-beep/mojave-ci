@@ -11,6 +11,8 @@
 #[path = "typed_havok/box_world.rs"]
 mod box_world;
 
+#[path = "typed_havok/debug_world.rs"]
+mod debug_world;
 #[path = "typed_havok/serializable.rs"]
 mod serializable;
 use engine as _;
@@ -64,8 +66,18 @@ mod controller_area {
     fn route_memory(e: &mut Engine, router: u32) {
         e.map(ROUTER_INDEX, 4);
         e.set_global(ROUTER_INDEX, 7u32);
+        const MONITOR_SLOT: u32 = 0x0126_835c;
+        const END: u32 = 0xc;
+        const CURSOR: u32 = 4;
+        let stream = e.mem.alloc(END + 4);
+        e.mem.set_u32(stream + CURSOR, stream);
+        e.mem.set_u32(stream + END, stream);
+        if !e.mem.is_mapped(MONITOR_SLOT) {
+            e.map(MONITOR_SLOT, 4);
+        }
+        e.set_global(MONITOR_SLOT, 0u32);
         e.register_double(TLS_GET_VALUE, move |_, a| {
-            answer(if a[0] == 7 { router } else { 0 })
+            answer(if a[0] == 7 { router } else { stream })
         });
     }
 
@@ -407,22 +419,39 @@ mod controller_area {
             cc::bhk_character_proxy_integrate(Ptr, u32)
         ))
         .hk()
-        .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0x30])])
+        .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 0x3f80_0000])])
         .setup(|e, c| {
             collector_distance(e);
             let router = e.mem.alloc(0x20);
             let allocator = e.mem.alloc(0x10);
             e.mem.set_u32(router + 0x10, allocator);
             route_memory(e, router);
-            let this = e.mem.alloc(0x40);
+            const CENTISECOND: u32 = 0x0101_3ea4;
+            const PROXY: u32 = 8;
+            const SHAPE_PHANTOM: u32 = 0x30;
+            const MOTION: u32 = 0x18;
+            const MOTION_STATE: u32 = 0xb0;
+            const STEP_DELTA: u32 = 8;
+            for (field, value) in [(CENTISECOND, 0.01_f32), (CAST_TOLERANCE, f32::EPSILON)] {
+                e.map(field, 4);
+                e.set_global(field, value);
+            }
+            let this = e.mem.alloc(0x80);
+            let world = e.mem.alloc(0x30);
+            let step = e.mem.alloc(0x10);
+            e.mem.set_u32(step + STEP_DELTA, c.word(1));
             if c.word(0) != 0 {
-                e.mem.set_u32(this + 8, 0x1234);
+                let proxy = e.mem.alloc(0xc0);
+                let phantom = e.mem.alloc(0x110);
+                e.mem.set_u32(phantom + MOTION, phantom + MOTION_STATE);
+                e.mem.set_u32(proxy + SHAPE_PHANTOM, phantom);
+                e.mem.set_u32(this + PROXY, proxy);
             }
             put_vtable_at(e, 0x7002_0000, &[(0x94, WORLD_GET), (0x98, UN_MARK_SLOT)]);
             e.register(UN_MARK_SLOT, nothing);
             e.mem.set_u32(this, 0x7002_0000);
-            e.register(WORLD_GET, |_, _| answer(0x5000));
-            vec![this, c.word(1)]
+            e.register_double(WORLD_GET, move |_, _| answer(world));
+            vec![this, step]
         })
         .run()
         .assert_same();
@@ -2541,7 +2570,7 @@ mod controller_area {
             let new_world = match case {
                 0 => 0x9000,
                 1 => 0,
-                _ => 0x9100,
+                _ => crate::debug_world::with_color_array(e),
             };
             vec![this, new_world]
         })

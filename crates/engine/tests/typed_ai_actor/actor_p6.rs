@@ -261,11 +261,11 @@ const AI_BY_ADDRESS: &[u32] = &[
 ];
 
 /// The slots the stand-in vtables answer.
-const SLOTS: [u32; 46] = [
+const SLOTS: [u32; 47] = [
     0x8, 0xc, 0x10, 0x14, 0x18, 0x20, 0x28, 0x48, 0x68, 0x6c, 0x9c, 0x148, 0x180, 0x1b8, 0x1d0,
-    0x1dc, 0x1e4, 0x214, 0x21c, 0x224, 0x22c, 0x230, 0x238, 0x28c, 0x2a4, 0x2f4, 0x304, 0x30c,
-    0x310, 0x358, 0x360, 0x394, 0x3ac, 0x3c4, 0x400, 0x404, 0x428, 0x454, 0x4b8, 0x4bc, 0x618,
-    0x628, 0x6e8, 0x6f0, 0x774, 0x778,
+    0x1dc, 0x1e4, 0x214, 0x21c, 0x224, 0x22c, 0x230, 0x238, 0x27c, 0x28c, 0x2a4, 0x2f4, 0x304,
+    0x30c, 0x310, 0x358, 0x360, 0x394, 0x3ac, 0x3c4, 0x400, 0x404, 0x428, 0x454, 0x4b8, 0x4bc,
+    0x618, 0x628, 0x6e8, 0x6f0, 0x774, 0x778,
 ];
 
 /// Floats: ordinary ones, zeros of both signs and a quiet NaN (-1.0 first: the plain case falls).
@@ -331,23 +331,33 @@ fn answer(e: &mut Engine, object: u32, slot: u32, word: u32) {
 
 /// The stand-ins (the [`ACTOR_PARTS`] among them only `apart`), the exe's pages and its constants.
 fn stand_ins(e: &mut Engine, apart: bool) {
+    const GET_TICK_COUNT: u32 = 0x00fd_f060;
+    e.register(GET_TICK_COUNT, |_, _| 0x7812_u32.into_ret());
     e.map(ANSWERS, 0x1000);
     for page in [
         0,
         0x0101_1000,
         0x0101_2000,
         0x0101_6000,
+        0x0101_7000,
         0x0118_a000,
         0x0119_7000,
         0x011c_a000,
         0x011c_d000,
         0x011d_9000,
+        0x011d_f000,
         0x011d_e000,
         0x011e_0000,
         0x011f_2000,
     ] {
         e.map(page, 0x1000);
     }
+    const RANDOM_INITIALIZED: u32 = 0x011c_4b4c;
+    const DRAW_UNSIGNED: u32 = 0x00aa_5230;
+    e.map(RANDOM_INITIALIZED, 4);
+    e.mem.set_u32(RANDOM_INITIALIZED, 1);
+    e.register(DRAW_UNSIGNED, |_, _| Ret::default());
+    e.mem.set_f64(0x0101_7b70, 1000.0);
     e.mem.set_u64(0x0101_2060, 0);
     e.mem.set_u64(0x0101_2070, 1.0f64.to_bits());
     e.mem.set_u64(0x0101_1590, 2.0f64.to_bits());
@@ -834,6 +844,15 @@ fn actor_p6_faction_and_contacts() {
     Diff::new(entry!(0x008b_8f90, actor_p6::controller_contacts(Ptr)))
         .on_actor()
         .goes_by_address(&[0x0081_0660])
+        .goes_by_address(&[
+            0x0043_d4d0,
+            0x0047_6c00,
+            0x004b_5a20,
+            0x0087_adf0,
+            0x0087_cea0,
+            0x0093_44a0,
+            0x00ec_62c0,
+        ])
         .run()
         .assert_same();
     Diff::new(entry!(0x008b_9220, actor_p6::contact_list(Ptr) -> Ptr))

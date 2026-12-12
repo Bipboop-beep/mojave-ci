@@ -54,6 +54,8 @@ pub(super) trait Nodes {
 impl Nodes for Diff {
     fn nodes(self) -> Diff {
         self.trees()
+            // The CRT computes nonnegative square roots inline in the quaternion conversion.
+            .ignore_calls(&[0x00ed_2808, 0x00ec_605d])
             .family(&pathing::PATHING)
             .family(&ai::AI)
             .family(&ai_queries::AI_QUERIES)
@@ -89,6 +91,7 @@ pub(super) fn node_world(e: &mut Engine) {
         0x011c_3000,
         0x011c_5000,
         0x011f_4000,
+        0x0126_7000,
         0x0126_8000,
     ] {
         e.map(page, 0x1000);
@@ -267,7 +270,7 @@ pub(super) fn construct_world(e: &mut Engine) {
         e,
         &[
             (0x00b4_dec0, 2),
-            (0x0051_d000, 2),
+            (0x0051_d020, 4),
             (EXTRA_DATA_FLOATS, 5),
             (0x00a5_bca0, 2),
             (0x00c6_b980, 2),
@@ -335,11 +338,16 @@ fn construct_setup(e: &mut Engine, case: &Case) -> Vec<u32> {
     let model_body = if body == 0 { 0 } else { MODEL_BODY };
     let levels = [case.word(0) as u16, case.word(1) as u16];
     let model = model(e, 3, levels, model_body);
-    stand_in(e, 0x00c6_b910, 1, move |e, a| {
-        if body == 3 {
-            e.mem.set_u32(model + 0x38, OTHER_BODY);
+    const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
+    const REF_OBJECT_COUNT: u32 = 0x011f_4400;
+    const MODEL_BODY_FIELD: u32 = 0x38;
+    stand_in(e, INTERLOCKED_INCREMENT, 1, move |e, a| {
+        if body == 3 && a[0] == REF_OBJECT_COUNT {
+            e.mem.set_u32(model + MODEL_BODY_FIELD, OTHER_BODY);
         }
-        (a[0] + 4).into_ret()
+        let count = e.mem.u32(a[0]).wrapping_add(1);
+        e.mem.set_u32(a[0], count);
+        count.into_ret()
     });
     slot(e, (COLLISION_VTABLE, SLOT_SET_SCENE_NODE), 2, |_, _| {
         Ret::default()
@@ -362,6 +370,7 @@ fn node_construct() {
         tree_node::construct(Ptr<_>, u32, u32) -> Ptr<_>
     ))
     .constructs_node()
+    .goes_by_address(&[0x00a8_0fa0])
     .inputs(CONSTRUCT)
     .setup(construct_setup)
     .expect_stops(construct_stops)

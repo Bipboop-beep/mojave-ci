@@ -7,6 +7,8 @@
 //! is doubled and the addresses the native code reaches with `typed_call!` are listed in
 //! `goes_by_address`.
 
+#[path = "typed_havok/object_count.rs"]
+mod object_count;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -144,8 +146,12 @@ mod collision_object {
         Diff::new(entry!(0x00c6_5830, co::fn_00c65830() -> Ptr))
             .family(&engine_typed::havok::HAVOK)
             .goes_by_address(&[0x00aa_13e0])
+            .goes_by_address(&[0x00a8_0fa0])
             .inputs(&[Input::Of(&[0u32, 1])])
             .setup(|e, c| {
+                crate::object_count::install(e);
+                const OBJECT_COUNT: u32 = 0x0126_7b60;
+                e.map(OBJECT_COUNT, 4);
                 let block = e.mem.alloc(0x14);
                 let succeeds = c.word(0) != 0;
                 e.register_double(OPERATOR_NEW, move |_, _| {
@@ -207,8 +213,12 @@ mod collision_object {
         ))
         .family(&engine_typed::havok::HAVOK)
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00a8_0fa0])
         .inputs(&[Input::Of(&[0u32, 1]), Input::Word])
         .setup(|e, c| {
+            crate::object_count::install(e);
+            const OBJECT_COUNT: u32 = 0x0126_7b60;
+            e.map(OBJECT_COUNT, 4);
             let block = e.mem.alloc(0x14);
             let succeeds = c.word(0) != 0;
             e.register_double(OPERATOR_NEW, move |_, _| {

@@ -34,7 +34,7 @@ mod constraint_manager {
     const DESTRUCT_SLOT: u32 = 0x0900_0000;
     const CLONE_SLOT: u32 = 0x0900_0004;
     const LOAD_SLOT: u32 = 0x0900_0008;
-    const INFO_VTABLE: u32 = 0x00ff_1000;
+    const INFO_VTABLE: u32 = 0x010c_8cc8;
 
     /// The Cinfo vtable: destructor (`+0`), clone (`+4`) and load (`+8`). The clone and load
     /// slots store a fresh data object at `+4` of the Cinfo; the destructor does nothing.

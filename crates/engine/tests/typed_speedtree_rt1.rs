@@ -385,6 +385,7 @@ fn compute() {
     .goes_by_address(LOCKFREE_HELPERS)
     .compute_cases(&[3], Some(reached.clone()))
     .goes_by_address(&[0x00b0_4d40, 0x00b0_8710, 0x00b0_2c90])
+    .goes_by_address(&[0x005c_a4f0])
     .run()
     .assert_same();
     assert!(

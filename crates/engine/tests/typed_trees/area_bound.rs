@@ -387,12 +387,14 @@ fn area_bound_shape_box() {
     .assert_same();
 }
 
+const MAKE_AABB: u32 = 0x00cf_2cb0;
+const WALL_SET_INFO: u32 = 0x00ff_6064;
+
 fn wall_stand_ins(e: &mut Engine) {
     const CLASS: u32 = 0x0103_0864;
     const SET_OBJECT: u32 = 0x8c;
     const SET_INFO: u32 = 0xbc;
     const START_OBJECT: u32 = 0x00a5_d3a0;
-    const MAKE_AABB: u32 = 0x00cf_2cb0;
     const RELEASE: u32 = 0x00c9_05b0;
     const COUNT_PAGE: u32 = 0x0126_8000;
     const PAGE: u32 = 0x1000;
@@ -411,7 +413,8 @@ fn wall_stand_ins(e: &mut Engine) {
         e.mem.set_u32(a[0] + 8, a[1]);
         Ret::default()
     });
-    super::node::slot(e, (CLASS, SET_INFO), 1, |e, a| {
+    e.mem.set_u32(CLASS + SET_INFO, WALL_SET_INFO);
+    stand_in(e, WALL_SET_INFO, 1, |e, a| {
         log(e, PHANTOM_CONSTRUCT, a[0]);
         log_words(e, PHANTOM_CONSTRUCT, a[1], 1);
         log_words(e, PHANTOM_CONSTRUCT, a[1] + 0x20, 8);
@@ -425,8 +428,24 @@ fn wall_stand_ins(e: &mut Engine) {
 /// Locals of the walls' construction, by the callee that gets them.
 fn wall_locals(diff: Diff) -> Diff {
     diff.local_at(INFO_CONSTRUCT, 0, 0x40)
+        .local_at(0x0056_e180, 0, 0x18)
+        .local_at(0x0056_e1e0, 0, 0x18)
+        .local_at(0x0054_07b0, 0, 1)
+        .local_at(ARRAY_CONSTRUCT, 0, 0xc)
+        .local_at(0x0062_9a80, 0, 0xc)
+        .local_at(0x0053_8f40, 0, 0x10)
         .local_at(INFO_DESTRUCT, 0, 0x40)
+        .local_at(0x0056_d780, 0, 0x40)
+        .local_at(0x0056_d7a0, 0, 0x40)
+        .local_at(0x0057_c530, 0, 0xc)
+        .local_at(0x0057_caf0, 0, 0xc)
+        .local_at(0x0057_cb20, 0, 0xc)
+        .local_at(0x004a_4840, 1, 0xc)
+        .local_at(0x0048_3710, 0, 0xc)
         .local_at(PHANTOM_CONSTRUCT, 1, 0x40)
+        .local_at(0x00c9_f890, 1, 0x40)
+        .local_at(MAKE_AABB, 1, 0x20)
+        .local_at(WALL_SET_INFO, 1, 0x40)
         .local_at(0x0062_81a0, 0, 0x20)
         .local_at(0x0062_81a0, 1, 0x20)
         .local_at(0x0062_2290, 0, 4)

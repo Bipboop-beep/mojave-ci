@@ -200,7 +200,6 @@ fn art_world(e: &mut Engine, case: &Case) {
         e,
         &[
             (0x0043_9410, 2),
-            (0x0043_93e0, 2),
             (0x00aa_4060, 2),
             (SET_SHARED_DATA, 2),
             (PRECACHE_GEOMETRY, 5),
@@ -208,8 +207,6 @@ fn art_world(e: &mut Engine, case: &Case) {
     );
     crate::lock_imports(e);
     e.map(0x011f_5000, 0x1000);
-    stand_in(e, 0x0043_91c0, 1, |_, a| (a[0] + 8).into_ret());
-    stand_in(e, 0x00c6_b910, 1, |_, a| a[0].into_ret());
     slot(e, (0x0103_046c, 0x8c), 2, |_, _| Ret::default());
     // A geometry's data: whether it has its additional data (+0x30) and its buffers (+0x34).
     let data = dirty(e, 0x40);
@@ -365,7 +362,13 @@ fn art_create_reaches_every_branch() {
                     && logged(e, TRI_SHAPE_CONSTRUCT).is_empty()
             }),
             ("a second alpha property", |e| {
-                logged(e, 0x0043_91c0).len() >= 2
+                e.call_log
+                    .as_ref()
+                    .unwrap()
+                    .iter()
+                    .filter(|(at, _)| *at == 0x0043_91c0)
+                    .count()
+                    >= 2
             }),
         ],
     );

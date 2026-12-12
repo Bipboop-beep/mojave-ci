@@ -3273,6 +3273,7 @@ fn patrols_copies_and_clears() {
     })
     .ignore_calls(&[NI_POINTER_GET])
     .stack_bytes(REQUEST_BYTES)
+    .goes_by_address(&[0x0076_b610])
     .run()
     .assert_same();
     Diff::new(entry!(0x0090_7510, low_process::copy_level(Ptr, Ptr)))

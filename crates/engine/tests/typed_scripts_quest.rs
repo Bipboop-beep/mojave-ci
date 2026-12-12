@@ -211,6 +211,7 @@ fn scripts_quest_thunks() {
         .assert_same();
     Diff::new(entry!(0x0060_c490, quest::fn_0060c490(Ptr<_>, u32) -> u16))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x0060_8da0])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, case| {
             e.register(0x0060_8da0, |_, a| ret(a[0] ^ a[1]));

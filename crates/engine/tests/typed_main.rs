@@ -1648,6 +1648,15 @@ fn main_entry() {
             0x00b0_0a00,
         ])
         .goes_by_address(&[0x008a_8150])
+        .goes_by_address(&[
+            0x0044_f560,
+            0x0049_fef0,
+            0x0049_ff80,
+            0x004d_e490,
+            0x005e_01b0,
+            0x0078_cfc0,
+            0x0099_0ff0,
+        ])
         .inputs(&[
             Input::Of(&[0]),
             Input::Of(&[0]),
@@ -4456,6 +4465,7 @@ fn main_p2_draw() {
                 0x00ba_3390,
                 0x00c5_2020,
             ])
+            .goes_by_address(&[0x004e_bbc0, 0x0071_4c20, 0x008d_80e0])
             .inputs(&[Input::Word, Input::Word, Input::Word])
             .max_cases(16)
             .setup(move |e, c| {
@@ -4480,6 +4490,7 @@ fn main_p2_draw() {
             0x00b6_30c0,
             0x00b9_88e0,
         ])
+        .goes_by_address(&[0x004e_bbc0, 0x008d_80e0])
         .inputs(&[Input::Word, Input::Word])
         .max_cases(8)
         .setup(|e, c| {
@@ -4747,6 +4758,7 @@ fn main_p2_world_pass() {
             0x00b9_8380,
         ])
         .goes_by_address(&[0x0040_df90, 0x004f_b0b0])
+        .goes_by_address(&[0x008d_80e0])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .max_cases(8)
         .setup(|e, c| {

@@ -1694,10 +1694,11 @@ fn c4_hdr_world(e: &mut Engine) -> (u32, u32) {
     e.mem.set_u32(effect + 0x6c, data);
     let manager = e.mem.alloc(0x10);
     e.register_double(0x004e_3270, move |_, _| manager.into_ret());
-    e.register_double(0x004e_bbc0, move |_, a| {
-        assert_eq!((a[0], a[1]), (manager, 1));
-        effect.into_ret()
-    });
+    const EFFECTS: u32 = 8;
+    const HDR: u32 = 4;
+    let effects = e.mem.alloc(2 * HDR);
+    e.mem.set_u32(manager + EFFECTS, effects);
+    e.mem.set_u32(effects + HDR, effect);
     (manager, effect)
 }
 
@@ -1706,7 +1707,7 @@ fn script_commands_p4_hdr_accessors() {
     // The manager accessors reach the direct index readers through the family.
     Diff::new(entry!(0x005c_9b30, commands::a::fn_005c9b30(Ptr<_>) -> f32))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x004e_bbc0])
+        .goes_by_address(&[0x004e_bbc0, 0x0087_7a30])
         .setup(|e, _| {
             let (manager, _) = c4_hdr_world(e);
             vec![manager]
@@ -1715,6 +1716,7 @@ fn script_commands_p4_hdr_accessors() {
         .assert_same();
     Diff::new(entry!(0x005c_9b70, commands::a::fn_005c9b70(Ptr<_>) -> f32))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x004e_bbc0, 0x0087_7a30])
         .setup(|e, _| {
             let (manager, _) = c4_hdr_world(e);
             vec![manager]
@@ -1723,6 +1725,7 @@ fn script_commands_p4_hdr_accessors() {
         .assert_same();
     Diff::new(entry!(0x005c_9bb0, commands::a::fn_005c9bb0(Ptr<_>) -> f32))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x004e_bbc0, 0x0087_7a30])
         .setup(|e, _| {
             let (manager, _) = c4_hdr_world(e);
             vec![manager]
@@ -1731,6 +1734,7 @@ fn script_commands_p4_hdr_accessors() {
         .assert_same();
     Diff::new(entry!(0x005c_9bf0, commands::a::fn_005c9bf0(Ptr<_>) -> f32))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x004e_bbc0, 0x0087_7a30])
         .setup(|e, _| {
             let (manager, _) = c4_hdr_world(e);
             vec![manager]
@@ -1739,6 +1743,7 @@ fn script_commands_p4_hdr_accessors() {
         .assert_same();
     Diff::new(entry!(0x005c_9c30, commands::a::fn_005c9c30(Ptr<_>) -> f32))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x004e_bbc0, 0x0087_7a30])
         .setup(|e, _| {
             let (manager, _) = c4_hdr_world(e);
             vec![manager]
@@ -1747,6 +1752,7 @@ fn script_commands_p4_hdr_accessors() {
         .assert_same();
     Diff::new(entry!(0x005c_9c70, commands::a::fn_005c9c70(Ptr<_>) -> f32))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x004e_bbc0, 0x0087_7a30])
         .setup(|e, _| {
             let (manager, _) = c4_hdr_world(e);
             vec![manager]
@@ -1755,6 +1761,7 @@ fn script_commands_p4_hdr_accessors() {
         .assert_same();
     Diff::new(entry!(0x005c_9cb0, commands::a::fn_005c9cb0(Ptr<_>) -> f32))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x004e_bbc0, 0x0087_7a30])
         .setup(|e, _| {
             let (manager, _) = c4_hdr_world(e);
             vec![manager]
@@ -1821,7 +1828,7 @@ fn script_commands_p4_print_hdr_params() {
     ))
     .family(&scripts::SCRIPTS)
     .goes_by_address(&[0x004e_3270])
-    .goes_by_address(&[0x004e_bbc0])
+    .goes_by_address(&[0x004e_bbc0, 0x0087_7a30])
     .setup(|e, _| {
         for page in [0x011f_9000, 0x011a_d000] {
             e.map(page, 0x1000);
@@ -1923,6 +1930,7 @@ fn script_commands_p4_controls() {
         .run()
         .assert_same();
     Diff::new(entry!(0x005c_ae30, commands::b::fn_005cae30(commands::ScriptArgs) -> bool))
+        .goes_by_address(&[0x0095_f530])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             c4_player_world(e);
@@ -2841,6 +2849,7 @@ fn script_commands_p4_lock_and_unlock() {
     .goes_by_address(&[0x007a_f430])
     .goes_by_address(&[0x0040_1170, 0x0043_0a90])
     .goes_by_address(&[0x0050_1b40])
+    .goes_by_address(&[0x0043_a210, 0x0056_9160, 0x0057_89b0])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0x10, 0x17]),

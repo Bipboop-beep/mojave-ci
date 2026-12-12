@@ -118,9 +118,9 @@ const COMPONENT_TYPES: [u32; 8] = [
     0x0118_6c74,
     0x0118_68d4,
 ];
-const SLOTS: [u32; 24] = [
+const SLOTS: [u32; 25] = [
     0, 8, 0x10, 0x14, 0x28, 0x2c, 0x48, 0x4c, 0x60, 0x64, 0x68, 0xc8, 0xdc, 0xf0, 0xf8, 0xfc,
-    0x100, 0x108, 0x128, 0x130, 0x134, 0x1a4, 0x1cc, 0x244,
+    0x100, 0x108, 0x128, 0x130, 0x134, 0x1a4, 0x1cc, 0x1f8, 0x244,
 ];
 
 // The unit's globals.
@@ -382,6 +382,7 @@ fn world(e: &mut Engine) {
     e.mem.set_u32(SEEK_END, 2);
     e.register(VT_FN + 0x14, slot_answer::<0x14>);
     e.register(VT_FN + 0x128, slot_answer::<0x128>);
+    e.register(VT_FN + 0x1f8, slot_answer::<0x1f8>);
     for page in [
         0x011c_5000,
         0x011c_3000,
@@ -822,6 +823,16 @@ fn form_list(e: &mut Engine, count: u32, holds: Option<(u32, u32)>) -> u32 {
 
 /// The registries, the save games and the data handler, each there or not, the form listed in the
 /// array when `listed` (2: there and listed, 1: there, 0: no array).
+fn save_load_buffer(e: &mut Engine, first: u32) {
+    const BUFFER: u32 = 0x14;
+    const SAVE_BYTES: u32 = 0x100;
+    let save = e.mem.alloc(0x20);
+    let bytes = e.mem.alloc(SAVE_BYTES);
+    e.mem.set_u32(bytes, first);
+    e.mem.set_u32(save + BUFFER, bytes);
+    e.mem.set_u32(SAVE_LOAD_GAME, save);
+}
+
 fn registries(e: &mut Engine, map: bool, listed: u32, handler: bool, save_games: bool, form: u32) {
     if map {
         let m = self::form(e, 0x7f, 0, 0);
@@ -845,11 +856,7 @@ fn registries(e: &mut Engine, map: bool, listed: u32, handler: bool, save_games:
         e.mem.set_u32(DATA_HANDLER, h);
     }
     if save_games {
-        let s = e.mem.alloc(0x20);
-        const WRITE_BUFFER: u32 = 0x14;
-        let output = e.mem.alloc(0x40);
-        e.mem.set_u32(s + WRITE_BUFFER, output);
-        e.mem.set_u32(SAVE_LOAD_GAME, s);
+        save_load_buffer(e, 0);
         let b = e.mem.alloc(0x20);
         e.mem.set_u32(BGS_SAVE_LOAD_GAME, b);
     }
@@ -970,6 +977,7 @@ fn scalar_deleting_destructor() {
     .goes_by_address(LOCKFREE_HELPERS)
     .forms()
     .goes_by_address(&[0x0084_a7c0])
+    .goes_by_address(&[0x0040_77c0])
     .inputs(&[
         Input::Of(&[0, 1, 3]),
         Input::Of(TEMPORARY),
@@ -991,6 +999,7 @@ fn destructor() {
         .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .goes_by_address(&[0x0084_a7c0])
+        .goes_by_address(&[0x0040_77c0])
         .inputs(&[Input::Of(TEMPORARY), Input::Of(&[1, 2]), Input::Flag])
         .setup(|e, case| vec![dying_form(e, case.word(0), case.word(1), case.word(2) != 0)])
         .goes_by_address(NATIVES_BY_ADDRESS)
@@ -1217,6 +1226,7 @@ fn set_temporary() {
         .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .goes_by_address(&[0x0084_a7c0])
+        .goes_by_address(&[0x0040_77c0])
         .inputs(&[Input::Flag, Input::Of(TEMPORARY), Input::Of(&[0, 2])])
         .setup(|e, case| {
             world(e);
@@ -1568,12 +1578,15 @@ fn load_game_data_old() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .forms()
-    .inputs(&[Input::Of(&[0, 4, 0xffff_ffff])])
+    .inputs(&[Input::Of(&[0, 4, u32::MAX])])
+    .expect_stops(|case| case.word(0) == u32::MAX)
     .setup(|e, case| {
         world(e);
         let f = form(e, 0x20, 0, 0x14);
         registries(e, false, 0, false, true, f);
-        e.mem.set_u32(READ_WORD, 0x1357_9bdf);
+        let save = e.mem.u32(SAVE_LOAD_GAME);
+        const BUFFER: u32 = 0x14;
+        e.mem.set_u32(e.mem.u32(save + BUFFER), 0x1357_9bdf);
         let buffer = e.mem.alloc(8);
         vec![f, buffer, case.word(0)]
     })
@@ -1759,6 +1772,7 @@ fn load_form() {
     Diff::new(entry!(0x0048_5110, tesform::load_form(u32, u32)))
         .goes_by_address(LOCKFREE_HELPERS)
         .forms()
+        .goes_by_address(&[0x0040_3550, 0x0040_77c0, 0x0052_24a0, 0x008d_8ac0])
         .inputs(&[Input::Of(WORDS)])
         .setup(|e, case| {
             world(e);
@@ -1771,7 +1785,7 @@ fn load_form() {
             e.mem.set_u32(source + CURRENT_FORM, tag);
             e.mem.set_u32(source + FLAGS, case.word(0));
             e.mem.set_u32(source + FORM_ID, 0x0100_28ac);
-            vec![form(e, FORM_TYPE as u8, 0, 1), source]
+            vec![form(e, FORM_TYPE, 0, 1), source]
         })
         .run()
         .assert_same();
@@ -3398,6 +3412,7 @@ fn abd_apply_template() {
     .goes_by_address(&[0x005d_43c0])
     .goes_by_address(&[0x0048_3710, 0x0096_a2d0])
     .goes_by_address(&[0x0040_1170])
+    .goes_by_address(&[0x0040_1030, 0x0046_ffb0])
     .inputs(&[
         Input::Of(&APPLY_TEMPLATE_KINDS),
         Input::Of(&APPLY_TEMPLATE_ACTORS),
@@ -4414,11 +4429,10 @@ const AB_IN_PLACE: &[u32] = &[
 ];
 /// The floats the combat formulas answer (`ST0`), a double each.
 const FLOAT_ANSWERS: u32 = 0x0300_5000;
-const FLOAT_CALLEES: [u32; 4] = [
+const FLOAT_CALLEES: [u32; 3] = [
     0x0064_4ce0, // CalcWeaponDamage
     0x0064_7cf0, // the clothing's rating
     0x0064_6360, // CalcArmorRating
-    0x004b_e060, // the armour's base rating
 ];
 /// A text the full name holds (`Abc`).
 const NAME_TEXT: u32 = 0x0300_5100;
@@ -4464,11 +4478,10 @@ fn ab_world(e: &mut Engine) {
     e.register(FLOAT_CALLEES[0], float_answer::<0>);
     e.register(FLOAT_CALLEES[1], float_answer::<1>);
     e.register(FLOAT_CALLEES[2], float_answer::<2>);
-    e.register(FLOAT_CALLEES[3], float_answer::<3>);
-    // 65836 truncates to 300 in the low word. Adding a value just above 2^-21
+    // Adding a value just above 2^-21
     // to the armour's 11 rounds up at 24 bits, but down after a 53-bit sum.
     let rating = f64::from_bits(0x3ea0_0000_0002_0000);
-    for (i, v) in [7.25f64, 3.5, rating, 65836.75].into_iter().enumerate() {
+    for (i, v) in [7.25f64, 3.5, rating].into_iter().enumerate() {
         e.mem.set_f64(FLOAT_ANSWERS + 8 * i as u32, v);
     }
     // LoadString: two characters and a zero into the buffer it is given.
@@ -5094,8 +5107,12 @@ fn ab_get_desirability() {
             ab_world(e);
             let a = actor_base_form(e, 0x2a, 0, 0x0100_0001, 0, false);
             const ARMOR_EXTRA: u32 = 0x17c;
+            const ARMOR_RATING: u32 = 0x178;
+            const HUNDRED: u32 = 0x0101_7a40;
             let item = e.mem.alloc(ARMOR_EXTRA + 4);
             e.mem.set_f32(item + ARMOR_EXTRA, 11.0);
+            e.mem.set_u16(item + ARMOR_RATING, 30_075);
+            e.mem.set_f64(HUNDRED, 100.0);
             e.mem.set_u32(item, VTABLE);
             e.mem.set_u8(item + 4, case.word(0) as u8);
             e.mem.set_u32(item + 0xc, 0x0100_0040);
@@ -5629,9 +5646,19 @@ fn attributes_destruct_biped_model_form() {
     .goes_by_address(LOCKFREE_HELPERS)
     .ab()
     .goes_by_address(&[0x0040_37d0, 0x0048_3710])
+    .goes_by_address(&[0x0040_1030, 0x0046_ffb0, 0x0048_90e0])
     .setup(|e, _| {
         ab_world(e);
-        vec![data(e, 0xdc)]
+        const MODEL_SIZE: u32 = 0x20;
+        const LIST: u32 = 0x18;
+        const FIRST_MODEL: u32 = 0xc;
+        const MODEL_COUNT: u32 = 4;
+        let biped = data(e, 0xdc);
+        for i in 0..MODEL_COUNT {
+            let model = biped + FIRST_MODEL + i * MODEL_SIZE;
+            e.mem.set_u64(model + LIST, 0);
+        }
+        vec![biped]
     })
     .run()
     .assert_same();
@@ -5697,8 +5724,7 @@ fn ai_world(e: &mut Engine) {
         copy_bytes(e, a[1], AI_CHUNK, size);
         ret(1)
     });
-    let save_load = e.mem.alloc(0x20);
-    e.mem.set_u32(SAVE_LOAD_GAME, save_load);
+    save_load_buffer(e, 0x1234_5678);
 }
 
 /// An actor base form (the test vtable) and its `TESAIForm` at +0x90, returned: the class's vtable,
@@ -7491,6 +7517,7 @@ fn ob_bound_object_deleting_destructor() {
         .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .goes_by_address(&[0x0084_a7c0])
+        .goes_by_address(&[0x0040_77c0])
         .inputs(&[Input::Of(TEMPORARY), Input::Flag, Input::Flag])
         .setup(|e, case| {
             ob_world(e);
@@ -7526,6 +7553,7 @@ fn ob_bound_object_destruct() {
         .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .goes_by_address(&[0x0084_a7c0])
+        .goes_by_address(&[0x0040_77c0])
         .inputs(&[Input::Of(TEMPORARY), Input::Of(&[1, 2]), Input::Flag])
         .setup(|e, case| {
             ob_world(e);
@@ -7887,6 +7915,14 @@ fn ob_clone_3d() {
         .goes_by_address(&[0x0045_7ba0, 0x0057_15d0])
         .goes_by_address(&[0x0044_31f0, 0x0044_8a80, 0x009c_dae0])
         .goes_by_address(&[0x0044_4ed0, 0x0044_aed0])
+        .goes_by_address(&[
+            0x0040_c110,
+            0x0043_abf0,
+            0x0044_8a40,
+            0x004a_d050,
+            0x004a_d270,
+            0x0050_0940,
+        ])
         .inputs(&[
             // The form is one of the two special forms.
             Input::Flag,
@@ -8180,6 +8216,7 @@ fn ob_bound_anim_object_deleting_destructor() {
     .goes_by_address(LOCKFREE_HELPERS)
     .ob()
     .goes_by_address(&[0x0084_a7c0])
+    .goes_by_address(&[0x0040_77c0])
     .inputs(&[Input::Of(TEMPORARY), Input::Flag, Input::Flag])
     .setup(|e, case| {
         ob_world(e);
@@ -8268,6 +8305,7 @@ fn ob_bound_tree_object_deleting_destructor() {
     .goes_by_address(LOCKFREE_HELPERS)
     .ob()
     .goes_by_address(&[0x0084_a7c0])
+    .goes_by_address(&[0x0040_77c0])
     .inputs(&[Input::Of(TEMPORARY), Input::Flag, Input::Flag])
     .setup(|e, case| {
         ob_world(e);
@@ -8289,6 +8327,7 @@ fn ob_bound_tree_object_destruct() {
         .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .goes_by_address(&[0x0084_a7c0])
+        .goes_by_address(&[0x0040_77c0])
         .inputs(&[Input::Of(TEMPORARY), Input::Of(&[1, 2])])
         .setup(|e, case| {
             vec![{
@@ -8342,6 +8381,7 @@ fn ob_object_destruct() {
         .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .goes_by_address(&[0x0084_a7c0])
+        .goes_by_address(&[0x0040_77c0])
         .inputs(&[
             Input::Of(TEMPORARY),
             Input::Of(&[1, 2]),
@@ -8439,6 +8479,7 @@ fn ob_register_form_model() {
         .ob()
         .goes_by_address(&[0x0045_a5e0, 0x0057_15d0])
         .goes_by_address(&[0x0066_b0d0])
+        .goes_by_address(&[0x0040_c110])
         .inputs(&[
             // The form: one of the special forms; of type 0x2a; another.
             Input::Of(&[0, 1, 2]),
@@ -9854,6 +9895,7 @@ fn pk_event_action_copy() {
     .goes_by_address(LOCKFREE_HELPERS)
     .pk()
     .goes_by_address(&[0x005a_a0f0, 0x005a_a420, 0x0084_a7c0])
+    .goes_by_address(&[0x0040_77c0])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         package_world(e);
@@ -12314,7 +12356,19 @@ fn pl_doubles(e: &mut Engine) {
         })
     });
     e.register(0x0057_1600, |e, a| pl_float(pl_word(e, a[0] + 0x80)));
-    e.register(0x0056_8e50, |e, a| ret(u32::from(e.mem.u8(a[0] + 0x4d))));
+    const TELEPORT_LINK: u32 = 0x0056_8e50;
+    const HAS_LINK: u32 = 0x4d;
+    let link = e.mem.alloc(0x20);
+    let door = e.mem.alloc(PL_REF_SIZE);
+    e.mem.set_u8(door + HAS_LINK, 1);
+    e.mem.set_u32(link, door);
+    e.register_double(TELEPORT_LINK, move |e, a| {
+        ret(if e.mem.u8(a[0] + HAS_LINK) != 0 {
+            link
+        } else {
+            0
+        })
+    });
     e.register(0x005b_5e40, |e, a| {
         e.mem.set_u32(PL_STATE + 0x40, a[0]);
         ret(0)
@@ -12385,7 +12439,7 @@ fn pl_coord(seed: u32, k: u32) -> u32 {
     .to_bits()
 }
 
-/// The case's shared objects: three world spaces (numbers: only compared), three cells (an
+/// The case's shared objects: three world spaces, three cells (an
 /// interior one first), six base forms (types 0x15 with a box, 0x27 furniture, 0x30, 0x2a, and two
 /// markers), six references (two of them actors with processes, every link among them).
 /// A reference's size, its extra data list (+0x44) and the start location record it holds (+0xe0:
@@ -12419,7 +12473,13 @@ fn pl_base(e: &mut Engine, kind: u32, seed: u32) -> u32 {
 }
 
 fn pl_pool(e: &mut Engine, seed: u32) -> PlPool {
-    let worlds = [0x0101_0e01u32, 0x0101_0e02, 0x0101_0e03];
+    const CELL_MAP: u32 = 0x30;
+    let worlds = std::array::from_fn::<_, 3, _>(|_| {
+        let world = e.mem.alloc(0x100);
+        let map = e.mem.alloc(0x20);
+        e.mem.set_u32(world + CELL_MAP, map);
+        world
+    });
     let mut cells = [0u32; 3];
     for (k, cell) in (0u32..).zip(cells.iter_mut()) {
         let c = e.mem.alloc(0xd0);
@@ -12791,6 +12851,7 @@ fn pl_second_location_coord() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .pl_coord()
+    .goes_by_address(&[0x0054_1ac0, 0x0054_1ae0, 0x0096_04f0])
     .run()
     .assert_same();
 }
@@ -12877,6 +12938,7 @@ fn pl_search_location_coord() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .pl_coord()
+    .goes_by_address(&[0x0054_1ac0, 0x0054_1ae0, 0x0096_04f0])
     .run()
     .assert_same();
 }
@@ -12925,6 +12987,7 @@ fn pl_location_coord() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .pl_coord()
+    .goes_by_address(&[0x0054_1ac0, 0x0054_1ae0, 0x0096_04f0])
     .run()
     .assert_same();
 }
@@ -13016,6 +13079,7 @@ fn pl_subject_at_second_location() {
     .goes_by_address(LOCKFREE_HELPERS)
     .pl_caller()
     .goes_by_address(&[0x0057_1600])
+    .goes_by_address(&[0x0040_1170])
     .max_cases(4096)
     .inputs(&[
         Input::Of(PL_TYPES),
@@ -13095,6 +13159,7 @@ fn pl_target_at_location() {
         .goes_by_address(LOCKFREE_HELPERS)
         .pl_actor_word(&[0, 15, 0xffff_ff00])
         .goes_by_address(&[0x0057_1600])
+        .goes_by_address(&[0x0040_1170])
         .run()
         .assert_same();
 }
@@ -13104,6 +13169,7 @@ fn pl_target_at_second_location() {
     Diff::new(entry!(0x0067_7570, package_place::target_at_second_location(u32, u32, f32) -> bool))
         .goes_by_address(LOCKFREE_HELPERS)
         .pl_some_actor_word(&[0xbf80_0000, 0, 0x4348_0000, 0x7fc0_0000])
+        .goes_by_address(&[0x0054_1ac0, 0x0054_1ae0, 0x0096_04f0])
         .run()
         .assert_same();
 }
@@ -13113,6 +13179,9 @@ fn pl_follow_target() {
     Diff::new(entry!(0x0067_80e0, package_place::follow_target(u32, u32, u8) -> u32))
         .goes_by_address(LOCKFREE_HELPERS)
         .pl_caller()
+        .goes_by_address(&[0x0042_5fd0, 0x0054_1ac0, 0x0054_1ae0])
+        // references_in_range takes the address of the embedded list directly.
+        .ignore_calls(&[0x0096_04f0])
         .max_cases(4096)
         .inputs(&[Input::Of(PL_TYPES), Input::Of(PL_SEEDS), Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -13140,6 +13209,7 @@ fn pl_follow_candidate() {
     Diff::new(entry!(0x0067_84f0, package_place::follow_candidate(u32, u32) -> bool))
         .goes_by_address(LOCKFREE_HELPERS)
         .pl_caller()
+        .goes_by_address(&[0x0042_16f0, 0x0042_1720, 0x005d_43c0])
         .max_cases(1024)
         .inputs(&[
             Input::Of(PL_SEEDS),
@@ -14319,12 +14389,6 @@ const PR_DATA_VTABLES: [u32; 10] = [
 const PR_IN_PLACE: &[u32] = &[0x0041_d8a0, 0x0044_1110, 0x0050_f9a0, 0x0060_ce80];
 /// The target's bodies its typed functions do in place, but `memset`, which the reader calls.
 const PR_TG_IN_PLACE: &[u32] = &[0x0044_ddc0, 0x0040_3550, 0x0084_d030, 0x0063_f790];
-/// A file's own words: its record's form type, its chunk list (tag, size, data) and the chunk it
-/// is at, and the chunk count.
-const PR_FILE_TYPE: u32 = 0x10;
-const PR_FILE_CHUNKS: u32 = 0x14;
-const PR_FILE_AT: u32 = 0x18;
-const PR_FILE_COUNT: u32 = 0x1c;
 /// The package's data object, and the last of its three event actions.
 const PR_DATA_AT: u32 = 0x28;
 const PR_LAST_EVENT_ACTION: u32 = 0x6c;
@@ -14819,44 +14883,10 @@ fn pr_save() {
 /// A file whose record (of form type `form_type`) holds `chunks`, at its first chunk, its chunks
 /// byte-swapped when `swapped`.
 fn pr_file(e: &mut Engine, form_type: u32, chunks: &[(u32, Vec<u8>)], swapped: bool) -> u32 {
-    let file = e.mem.alloc(0x300);
-    let list = e.mem.alloc(12 * chunks.len() as u32 + 12);
-    for (k, (tag, bytes)) in chunks.iter().enumerate() {
-        let data = e.mem.alloc(bytes.len() as u32 + 4);
-        e.mem.write(data, bytes);
-        let at = list + 12 * k as u32;
-        e.mem.set_u32(at, *tag);
-        e.mem.set_u32(at + 4, bytes.len() as u32);
-        e.mem.set_u32(at + 8, data);
-    }
-    e.mem.set_u32(file + PR_FILE_TYPE, form_type);
-    e.mem.set_u32(file + PR_FILE_CHUNKS, list);
-    e.mem.set_u32(file + PR_FILE_COUNT, chunks.len() as u32);
-    e.mem
-        .set_u32(file + 0x25c, chunks.first().map_or(0, |c| c.1.len() as u32));
+    let file = e.mem.alloc(0x410);
     e.mem.set_u8(file + FILE_SWAPPED_AT, u8::from(swapped));
+    chunks::with_data(e, file, form_type, chunks);
     file
-}
-
-/// The current chunk's list entry of `file`, or `None` past the last.
-fn pr_chunk(e: &Engine, file: u32) -> Option<u32> {
-    let at = e.mem.u32(file + PR_FILE_AT);
-    (at < e.mem.u32(file + PR_FILE_COUNT)).then(|| e.mem.u32(file + PR_FILE_CHUNKS) + 12 * at)
-}
-
-/// Copies the current chunk to `to`, which has `room` bytes: a chunk bigger than that gives its
-/// first `room - 1` bytes and a closing NUL.
-fn pr_read(e: &mut Engine, file: u32, to: u32, room: u32) {
-    if let Some(chunk) = pr_chunk(e, file) {
-        let size = e.mem.u32(chunk + 4);
-        let from = e.mem.u32(chunk + 8);
-        if size > room {
-            e.mem.set_u8(to + room - 1, 0);
-            copy_bytes(e, to, from, room - 1);
-        } else {
-            copy_bytes(e, to, from, size);
-        }
-    }
 }
 
 /// The reader's world: the file's doubles over its chunk list, the swaps and constructors by
@@ -14875,10 +14905,6 @@ fn pr_load_world(e: &mut Engine) {
     e.mem.set_u32(VTABLE + 0xe0, PR_FN + 0x2e0);
     e.register(PR_FN + 0x2e0, |e, a| {
         e.mem.set_u32(a[0] + 0x7c, a[1]);
-        ret(0)
-    });
-    e.register(0x0047_2890, |e, a| {
-        pr_read(e, a[0], a[1], a[2]);
         ret(0)
     });
     e.register(0x0050_3210, |e, a| {
@@ -14906,7 +14932,7 @@ fn pr_load_world(e: &mut Engine) {
     e.register(0x0067_cb70, data_from::<6>);
     e.register(0x0068_0960, |_, _| ret(0));
     e.register(0x0067_dd20, |e, a| {
-        let at = e.mem.u32(a[1] + PR_FILE_AT);
+        let at = e.mem.u32(a[1] + chunks::OFFSET);
         e.mem.set_u32(a[0] + 4, 0xdd00 | at);
         ret(0)
     });
@@ -14987,6 +15013,13 @@ fn pr_load() {
         .goes_by_address(&[0x0068_0960])
         .goes_by_address(&[0x0040_7a90])
         .goes_by_address(&[0x007b_3fa0])
+        .goes_by_address(&[
+            0x0040_3550,
+            0x0040_77c0,
+            0x0047_1840,
+            0x0052_24a0,
+            0x008d_8ac0,
+        ])
         .max_cases(1024)
         .inputs(&[
             Input::Of(&[0xff, 0, 1, 0xc, 0xf, 0x10, 0x1c]),
@@ -16022,9 +16055,16 @@ fn av_info_load() {
         0x0067_01a0,
         actorvalue::actor_value_info_load(u32, u32) -> bool
     ))
-    .family(&FORMS)
+    .forms()
     .goes_by_address(&[0x0043_8390])
     .goes_by_address(&[0x006e_cd40])
+    .goes_by_address(&[
+        0x0040_3550,
+        0x0040_77c0,
+        0x0047_1840,
+        0x0052_24a0,
+        0x008d_8ac0,
+    ])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         world(e);
@@ -16032,6 +16072,8 @@ fn av_info_load() {
         let this = e.mem.alloc(AV_SIZE);
         let vtable = e.mem.alloc(0x140);
         e.mem.set_u32(this, vtable);
+        const SET_ID: u32 = 0x128;
+        e.mem.set_u32(vtable + SET_ID, VT_FN + SET_ID);
         e.mem.set_u32(vtable + 0x134, 0x00ab_0134);
         e.mem.set_u32(vtable + 0xe0, 0x00ab_00e0);
         e.register(0x00ab_0134, |_, _| Ret::default());
@@ -16077,6 +16119,13 @@ fn av_info_save() {
             }
             e.mem.set_u32(this + AV_ABBREVIATION, text);
             e.mem.set_u32(text, chars);
+            const DESCRIPTION: u32 = 0x24;
+            const GET_TEXT: u32 = 0x10;
+            let description_table = e.mem.alloc(GET_TEXT + 4);
+            e.mem
+                .set_u32(description_table + GET_TEXT, VT_FN + GET_TEXT);
+            e.mem.set_u32(this + DESCRIPTION, description_table);
+            e.mem.set_u32(SLOT_ANSWERS + GET_TEXT, chars);
             let length = case.word(0);
             e.register_double(0x0040_48e0, move |_, _| ret(length));
             vec![this]
@@ -16166,9 +16215,12 @@ fn container_item_extra_load() {
         .inputs(&[Input::Of(&[COED, CNTO, 0]), Input::Flag, Input::Flag])
         .setup(|e, case| {
             cie_world(e);
-            let file = e.mem.alloc(0x300);
-            e.mem.set_u32(file, case.word(0));
-            e.mem.set_u8(file + FILE_SWAPPED_AT, case.word(1) as u8);
+            const CONTAINER: u32 = 0x1b;
+            let payload = [0x1188_6302u32, 0x0412_5633, 0x3f80_0000]
+                .into_iter()
+                .flat_map(u32::to_le_bytes)
+                .collect();
+            let file = pr_file(e, CONTAINER, &[(case.word(0), payload)], case.word(1) != 0);
             let this = e.mem.alloc(0xc);
             for k in 0..3 {
                 e.mem.set_u32(this + 4 * k, 0x1111_1111 * (k + 1));
@@ -16391,6 +16443,7 @@ fn caravan_card_destruct() {
         .goes_by_address(NATIVES_BY_ADDRESS)
         .goes_by_address(&[0x0048_3710])
         .goes_by_address(&[0x0040_37d0])
+        .goes_by_address(&[0x0048_90e0])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             ob_world(e);
@@ -16411,6 +16464,7 @@ fn caravan_card_scalar_deleting_destructor() {
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x0040_1030, 0x0048_3710])
     .goes_by_address(&[0x0040_37d0])
+    .goes_by_address(&[0x0048_90e0])
     .inputs(&[Input::Of(&[0]), Input::Flag])
     .setup(|e, case| {
         ob_world(e);
@@ -16547,6 +16601,7 @@ fn caravan_component(e: &mut Engine) -> u32 {
     const COMPONENT: u32 = 0x78;
     world(e);
     let base = caravan_card(e);
+    save_load_buffer(e, 0x0821_3465);
     give_casts(e, base, &[TYPE_TES_FORM], &[]);
     base + COMPONENT
 }
@@ -16620,6 +16675,7 @@ fn caravan_thunk_to_the_deleting_destructor() {
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x0040_1030, 0x0048_3710])
     .goes_by_address(&[0x0040_37d0])
+    .goes_by_address(&[0x0048_90e0])
     .inputs(&[Input::Of(&[0]), Input::Flag])
     .setup(|e, case| {
         ob_world(e);
@@ -16769,6 +16825,7 @@ fn globals_destruct() {
         .goes_by_address(NATIVES_BY_ADDRESS)
         .goes_by_address(&[0x0048_3710, 0x0084_a7c0])
         .goes_by_address(&[0x0040_37d0])
+        .goes_by_address(&[0x0040_77c0])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
         .setup(|e, case| {
             let f = dying_form(e, 0, case.word(0), case.word(1) != 0);
@@ -18660,6 +18717,7 @@ fn ls_category_load_save_copy_compare() {
         .goes_by_address(&[0x0048_5110, 0x0048_4ab0, 0x0048_61f0])
         .local_at(0x0047_2890, 1, 0x10)
         .goes_by_address(&[0x0048_3710])
+        .goes_by_address(&[0x0040_3550, 0x0040_77c0, 0x0052_24a0, 0x008d_8ac0])
         .inputs(&[Input::Of(&[0x6b, 0x6a])])
         .setup(|e, case| {
             world(e);

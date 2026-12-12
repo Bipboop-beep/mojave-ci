@@ -11,6 +11,8 @@
 //! world-space getters, the heap, the scrap heap) and the interlocked imports. Everything else runs
 //! translated.
 
+#[path = "speedtree/trig_fixture.rs"]
+mod trig_fixture;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
@@ -218,7 +220,9 @@ fn stand_ins_maps(e: &mut Engine) {
         0x0102_f000,
         0x0103_5000,
         0x0106_b000,
+        0x0109_b000,
         0x010a_2000,
+        0x010f_2000,
         0x011d_e000,
         0x011c_1000,
         0x011c_4000,
@@ -234,6 +238,12 @@ fn stand_ins_maps(e: &mut Engine) {
     ] {
         e.map(page, 0x1000);
     }
+    const BODY_CONTROL_WORD: u32 = 0x010f_2a98;
+    const SECOND_CONTROL_WORD: u32 = 0x010f_2a9a;
+    const EMPTY_NAME: u32 = 0x0109_b220;
+    e.mem.set_u16(BODY_CONTROL_WORD, 0x027f);
+    e.mem.set_u16(SECOND_CONTROL_WORD, 0x137f);
+    e.mem.set_u32(EMPTY_NAME, 0);
     let doubles: [(u32, f64); 9] = [
         (0x0103_56e8, 19.0),
         (0x0101_7a40, 100.0),
@@ -4563,9 +4573,11 @@ fn angle_new() {
             .common()
             .by(base)
             .plain(0x006a_04e0)
+            .goes_by_address(&[0x004e_4470, 0x004e_44b0])
             .inputs(&[Input::F32])
             .setup(|e, case| {
                 stand_ins(e);
+                trig_fixture::install_trig(e);
                 let a = e.mem.alloc(8);
                 vec![a, bits(case, 0)]
             })
@@ -29333,6 +29345,7 @@ fn losm_debug_geometry() {
         .translation_calls_plainly(&[0x006e_1670])
         .goes_by_address(&[0x0060_bef0])
         .goes_by_address(&[0x0068_c9f0])
+        .goes_by_address(&[0x0043_91c0])
         .inputs(&[Input::Of(&[0, 0x4416_0000, 0x7fc0_0000])])
         .setup(|e, case| {
             los22_stubs(e);
@@ -32591,6 +32604,7 @@ fn fn_006d0be0_flee() {
     .ignore_calls(&[0x0042_fd70])
     .goes_by_address(&[0x0045_af00])
     .goes_by_address(&[0x0047_6c00])
+    .goes_by_address(&[0x004e_4470, 0x004e_44b0])
     .inputs(&inputs(&[
         &SOLVER_POINTS,
         &[
@@ -36914,6 +36928,7 @@ fn draw_obstacles() {
         .common()
         .plain(0x006c_5460)
         .goes_by_address(&[0x0068_c9f0])
+        .goes_by_address(&[0x0043_91c0])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1]), Input::Of(&[0, 1])])
         .setup(|e, case| {
             batch24c_stubs(e);
@@ -38473,7 +38488,11 @@ fn pb26_search(e: &mut Engine, found: u32) {
         // node set position
     e.register(0x0055_b980, |e, a| ret(e.mem.u32(a[0] + 0x2c))); // virtual node door
                                                                  // linked door position
-    e.register(0x0056_8e50, |_, _| ret(0x8888)); // position owner
+    const LINKED_DOOR: u32 = 0x0056_8e50;
+    let link = e.mem.alloc(0x20);
+    let linked_door = e.mem.alloc(0x20);
+    e.mem.set_u32(link, linked_door);
+    e.register_double(LINKED_DOOR, move |_, _| ret(link));
     e.register(0x0045_cbc0, |_, _| ret_f(0.0)); // ground height
     e.register(0x0045_0ff0, |_, _| ret(1)); // cell test
                                             // The tasklet manager as a vtable whose slot +0xc answers 0: not on the tasklet thread.
@@ -39011,6 +39030,7 @@ fn pb26_set_teleport_door() {
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x006c_c560)
+    .goes_by_address(&[0x0056_8fa0])
     .inputs(&[Input::Word, Input::Of(&[0, 0x555])]) // the door
     .setup(|e, case| {
         pb26_search(e, 1);
@@ -42930,6 +42950,7 @@ fn collect_navmeshes() {
         .plain(0x006d_8a40)
         .goes_by_address(&[0x0046_4ff0])
         .goes_by_address(&[0x007c_b2e0])
+        .goes_by_address(&[0x007c_b2e0])
         .inputs(&[Input::Of(&[0, 1]), Input::F32, Input::Flag, Input::Flag])
         .max_cases(32)
         .float_sweep(FLOAT_SWEEP)
@@ -42989,6 +43010,7 @@ fn collect_navmeshes() {
     .common()
     .goes_by_address(BATCH24B_BY_ADDRESS)
     .plain(0x006d_8a00)
+    .goes_by_address(&[0x007c_b2e0])
     .inputs(&[Input::Of(&[0, 1]), Input::F32])
     .setup(batch24b_collect_setup)
     .run()
@@ -45606,6 +45628,11 @@ fn loc_print_debug_text() {
         e.mem.set_u32(name, 0x4141_4141);
         let cell_obj = loc_named(e, name);
         let world_obj = loc_named(e, name);
+        const CELL_MAP: u32 = 0x30;
+        const VALUE: u32 = 0x10;
+        let map = e.mem.alloc(VALUE + 4);
+        e.mem.set_u32(map + VALUE, cell_obj);
+        e.mem.set_u32(world_obj + CELL_MAP, map);
         e.mem
             .set_u32(CASE_BLK + 4, if case.word(0) == 3 { cell_obj } else { 0 });
         let info = e.mem.alloc(0x58);
@@ -56750,6 +56777,7 @@ fn pov29_walk_arc() {
         .common()
         .plain(0x006b_1e50)
         .ignore_calls(&[0x0068_f0a0, 0x006a_1440, 0x0068_15c0])
+        .goes_by_address(&[0x004e_4470, 0x004e_44b0])
         .inputs(&inputs(&[
             &[Input::F32],
             &[Input::F32],
@@ -56866,6 +56894,7 @@ fn pov29_write_solution() {
         // but plainly by `006e8fe0`, and the typed side `typed_call!`s it both times: the call
         // counts differ either way, so its words are left out on both sides.
         .ignore_calls(&[0x006e_8f80])
+        .goes_by_address(&[0x004b_13c0, 0x004e_4470, 0x004e_44b0])
         .inputs(&inputs(&[
             &[Input::F32],
             &[Input::F32],
