@@ -1,0 +1,737 @@
+//! Object initialization, teardown, and member access.
+
+use engine_core::{args, entry, AbiFn, Engine, Ptr};
+
+// Typed from 00402bc0
+pub fn tes_bound_object_destruct(e: &mut Engine, this: Ptr) {
+    const OFFSET_30: u32 = 0x30;
+    e.call(0x0040_a140, &args![this.byte_add(OFFSET_30)]);
+    e.call(0x0050_e9f0, &args![this]);
+}
+
+// Typed from 00402c20
+pub fn tes_icon_construct(e: &mut Engine, this: Ptr) -> Ptr {
+    const VTABLE: u32 = 0x0101_1cd4;
+    e.call(0x0048_e270, &args![this]);
+    e.mem.set_u32(this.addr(), VTABLE);
+    this
+}
+
+// Typed from 00402d00
+pub fn tes_full_name_construct(e: &mut Engine, this: Ptr) -> Ptr {
+    const VTABLE: u32 = 0x0101_1d54;
+    const OFFSET_4: u32 = 4;
+    e.call(0x0040_2d30, &args![this]);
+    e.mem.set_u32(this.addr(), VTABLE);
+    e.call(0x0040_37b0, &args![this.byte_add(OFFSET_4)]);
+    this
+}
+
+// Typed from 00402ea0
+pub fn update(e: &mut Engine, this: Ptr) {
+    const FIELD_B8: u32 = 0xb8;
+    const RECORD: u32 = 0xffff_ffff;
+    const FIELD_BC: u32 = 0xbc;
+    const FIELD_C0: u32 = 0xc0;
+    const FIELD_C4: u32 = 0xc4;
+    const FIELD_C8: u32 = 0xc8;
+    let base = this.addr();
+    e.mem.set_u32(base + FIELD_B8, RECORD);
+    e.mem.set_u8(base + FIELD_BC, 0);
+    e.mem.set_u32(base + FIELD_C0, 0);
+    e.mem.set_f32(base + FIELD_C4, 0.0);
+    e.mem.set_u32(base + FIELD_C8, 0);
+    e.call(0x0048_3710, &args![this]);
+}
+
+// Typed from 00402ef0
+pub fn invoke_field_3c(e: &mut Engine, this: Ptr) {
+    const FIELD_3C: u32 = 0x3c;
+    e.call(0x0040_6340, &args![this.addr() + FIELD_3C]);
+    e.call(0x0048_3710, &args![this]);
+}
+
+// Typed from 00403720
+pub fn alchemy_item_data_invoke_swap_word_endian(e: &mut Engine, this: Ptr) {
+    const OFFSET_8: u32 = 8;
+    const FIELD_C: u32 = 0xc;
+    const OFFSET_10: u32 = 0x10;
+    let base = this.addr();
+    e.call(0x0040_1080, &args![base, 0u32]);
+    e.call(0x0040_1080, &args![base + OFFSET_8, 0u32]);
+    e.call(0x0040_1080, &args![base + FIELD_C, 0u32]);
+    e.call(0x0040_1080, &args![base + OFFSET_10, 0u32]);
+}
+
+// Typed from 004037b0
+pub fn calendar_get_date_string(e: &mut Engine, this: Ptr) -> Ptr {
+    e.call(0x0040_3970, &args![this]);
+    this
+}
+
+// Typed from 004037d0
+pub fn destruct(e: &mut Engine, this: Ptr) {
+    e.call(0x0040_37f0, &args![this, 0u32, 0u32]);
+}
+
+// Typed from 00403ba0
+pub fn effect_item_data_initialize_i_area(e: &mut Engine, this: Ptr) -> Ptr {
+    const I_AREA: u32 = 4;
+    const I_DURATION: u32 = 8;
+    const I_RANGE: u32 = 0xc;
+    const I_ACTOR_VALUE: u32 = 0x10;
+    const RECORD: u32 = 0xffff_ffff;
+    e.mem.set_i32(this.addr(), 0);
+    e.mem.set_i32(this.addr() + I_AREA, 0);
+    e.mem.set_i32(this.addr() + I_DURATION, 0);
+    e.mem.set_u32(this.addr() + I_RANGE, 0);
+    e.mem.set_u32(this.addr() + I_ACTOR_VALUE, RECORD);
+    this
+}
+
+// Typed from 00403d50
+pub fn effect_item_destruct(e: &mut Engine, this: Ptr) {
+    const FIELD_1C: u32 = 0x1c;
+    let conditions = e.call(0x0040_9140, &args![this]).u32();
+    e.call(0x0068_0fe0, &args![conditions]);
+    e.call(0x0068_08b0, &args![this.addr() + FIELD_1C]);
+}
+
+// Typed from 00403ee0
+pub fn effectitem_test_p_effect_setting(e: &mut Engine, this: Ptr) -> bool {
+    const P_EFFECT_SETTING: u32 = 0x14;
+    let setting = Ptr::<()>::new(e.mem.u32(this.addr() + P_EFFECT_SETTING));
+    e.call(0x0040_3c60, &args![setting]).bool()
+}
+
+// Typed from 00404650
+pub fn effect_item_get_associated_skill(e: &mut Engine, this: Ptr) -> u32 {
+    const P_EFFECT_SETTING: u32 = 0x14;
+    let setting = Ptr::<()>::new(e.mem.u32(this.addr() + P_EFFECT_SETTING));
+    e.call(0x0070_ec90, &args![setting]).u32()
+}
+
+// Typed from 00404920
+pub fn effectitem_construct(e: &mut Engine, this: Ptr, key: Ptr, value: u32) -> Ptr {
+    const VTABLE: u32 = 0x0101_2120;
+    const OFFSET_8: u32 = 8;
+    const OFFSET_4: u32 = 4;
+    e.mem.set_u32(this.addr(), VTABLE);
+    e.mem.set_u32(this.addr() + OFFSET_8, key.addr());
+    e.mem.set_u32(this.addr() + OFFSET_4, value);
+    this
+}
+
+// Typed from 00404c80
+pub fn effectitem_destruct(e: &mut Engine, this: Ptr) {
+    const VTABLE: u32 = 0x0101_2188;
+    e.mem.set_u32(this.addr(), VTABLE);
+    e.call(0x008d_0360, &args![this]);
+}
+
+// Typed from 00404d00
+pub fn effectitem_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
+    const VTABLE: u32 = 0x0101_2188;
+    const OFFSET_108: u32 = 0x108;
+    const OFFSET_4: u32 = 4;
+    e.mem.set_u32(this.addr(), VTABLE);
+    e.mem.set_u32(this.addr() + OFFSET_108, 0);
+    e.mem.set_u8(this.addr() + OFFSET_4, 0);
+    this
+}
+
+// Typed from 00404d50
+pub fn effectitem_construct_3(e: &mut Engine, this: Ptr, hash_size: u32, copy: u8) -> Ptr {
+    const VTABLE: u32 = 0x0101_21b4;
+    e.call(0x0040_5570, &args![this, hash_size, copy]);
+    e.mem.set_u32(this.addr(), VTABLE);
+    this
+}
+
+// Typed from 00404d80
+pub fn effectitem_query(e: &mut Engine, destination: Ptr, capacity: u32, source: Ptr) -> Ptr {
+    e.call(0x00ec_65a6, &args![destination, capacity, source]);
+    destination
+}
+
+// Typed from 00405370
+pub fn effectitem_destruct_2(e: &mut Engine, this: Ptr) {
+    const VTABLE: u32 = 0x0101_2278;
+    const OFFSET_8: u32 = 8;
+    e.mem.set_u32(this.addr(), VTABLE);
+    e.call(0x0043_8af0, &args![this]);
+    let table = e.mem.u32(this.addr() + OFFSET_8);
+    e.call(0x00aa_10f0, &args![table]);
+}
+
+// Typed from 004098f0
+pub fn create_form_of_type_construct(e: &mut Engine, this: Ptr) -> Ptr {
+    const FIELD_4C: u32 = 0x4c;
+    const FIELD_6C: u32 = 0x6c;
+    const OFFSET_78: u32 = 0x78;
+    const OFFSET_84: u32 = 0x84;
+    const FIELD_8C: u32 = 0x8c;
+    const OFFSET_94: u32 = 0x94;
+    const VTABLE: u32 = 0x0101_3284;
+    const OFFSET_30: u32 = 0x30;
+    const VTABLE_2: u32 = 0x0101_323c;
+    const FIELD_3C: u32 = 0x3c;
+    const VTABLE_3: u32 = 0x0101_3224;
+    const VTABLE_4: u32 = 0x0101_3200;
+    const VTABLE_5: u32 = 0x0101_31e0;
+    const VTABLE_6: u32 = 0x0101_31cc;
+    const VTABLE_7: u32 = 0x0101_31b8;
+    const VTABLE_8: u32 = 0x0101_31a4;
+    const VTABLE_9: u32 = 0x0101_3190;
+    const ARGUMENT_2: u32 = 0x1d;
+    let base = this.addr();
+    e.call(0x0040_2b40, &args![this]);
+    e.call(0x0048_a3d0, &args![base + FIELD_4C]);
+    e.call(0x0040_2c20, &args![base + FIELD_6C]);
+    e.call(0x0048_cc50, &args![base + OFFSET_78]);
+    e.call(0x0048_eac0, &args![base + OFFSET_84]);
+    e.call(0x0047_9320, &args![base + FIELD_8C]);
+    e.call(0x0047_5350, &args![base + OFFSET_94]);
+    e.mem.set_u32(base, VTABLE);
+    e.mem.set_u32(base + OFFSET_30, VTABLE_2);
+    e.mem.set_u32(base + FIELD_3C, VTABLE_3);
+    e.mem.set_u32(base + FIELD_4C, VTABLE_4);
+    e.mem.set_u32(base + FIELD_6C, VTABLE_5);
+    e.mem.set_u32(base + OFFSET_78, VTABLE_6);
+    e.mem.set_u32(base + OFFSET_84, VTABLE_7);
+    e.mem.set_u32(base + FIELD_8C, VTABLE_8);
+    e.mem.set_u32(base + OFFSET_94, VTABLE_9);
+    e.call(0x004f_15a0, &args![this, ARGUMENT_2]);
+    e.call(0x0040_9c40, &args![this]);
+    this
+}
+
+// Typed from 00409b40
+pub fn destruct_2(e: &mut Engine, this: Ptr) {
+    const VTABLE: u32 = 0x0101_3284;
+    const OFFSET_30: u32 = 0x30;
+    const VTABLE_2: u32 = 0x0101_323c;
+    const FIELD_3C: u32 = 0x3c;
+    const VTABLE_3: u32 = 0x0101_3224;
+    const FIELD_4C: u32 = 0x4c;
+    const VTABLE_4: u32 = 0x0101_3200;
+    const FIELD_6C: u32 = 0x6c;
+    const VTABLE_5: u32 = 0x0101_31e0;
+    const OFFSET_78: u32 = 0x78;
+    const VTABLE_6: u32 = 0x0101_31cc;
+    const OFFSET_84: u32 = 0x84;
+    const VTABLE_7: u32 = 0x0101_31b8;
+    const FIELD_8C: u32 = 0x8c;
+    const VTABLE_8: u32 = 0x0101_31a4;
+    const OFFSET_94: u32 = 0x94;
+    const VTABLE_9: u32 = 0x0101_3190;
+    let base = this.addr();
+    e.mem.set_u32(base, VTABLE);
+    e.mem.set_u32(base + OFFSET_30, VTABLE_2);
+    e.mem.set_u32(base + FIELD_3C, VTABLE_3);
+    e.mem.set_u32(base + FIELD_4C, VTABLE_4);
+    e.mem.set_u32(base + FIELD_6C, VTABLE_5);
+    e.mem.set_u32(base + OFFSET_78, VTABLE_6);
+    e.mem.set_u32(base + OFFSET_84, VTABLE_7);
+    e.mem.set_u32(base + FIELD_8C, VTABLE_8);
+    e.mem.set_u32(base + OFFSET_94, VTABLE_9);
+    e.call(0x0040_2ef0, &args![this]);
+    e.call(0x0047_5380, &args![base + OFFSET_94]);
+    e.call(0x0048_eaf0, &args![base + OFFSET_84]);
+    e.call(0x0040_2c40, &args![base + FIELD_6C]);
+    e.call(0x0048_a490, &args![base + FIELD_4C]);
+    e.call(0x0040_2bc0, &args![this]);
+}
+
+// Typed from 00409c40
+pub fn update_2(e: &mut Engine, this: Ptr) {
+    const FIELD_9C: u32 = 0x9c;
+    const RECORD: u32 = 0xffff_ffff;
+    const FIELD_A0: u32 = 0xa0;
+    e.mem.set_u32(this.addr() + FIELD_9C, RECORD);
+    e.mem.set_u8(this.addr() + FIELD_A0, 0);
+    e.call(0x0048_3710, &args![this]);
+}
+
+// Typed from 0040ab50
+pub fn magicitem_initialize_globals_preloaded_count(e: &mut Engine) {
+    const PRELOADED_COUNT: u32 = 0x011c_3438;
+    const OFFSET_1: u32 = 1;
+    let count = e.mem.u32(PRELOADED_COUNT);
+    e.mem.set_u32(PRELOADED_COUNT, count.wrapping_add(OFFSET_1));
+}
+
+// Typed from 0040bed0
+pub fn magicitem_initialize_globals_preloaded_count_2(e: &mut Engine) {
+    const PRELOADED_COUNT: u32 = 0x011c_3438;
+    let count = e.mem.u32(PRELOADED_COUNT);
+    e.mem.set_u32(PRELOADED_COUNT, count.wrapping_sub(1));
+}
+
+// Typed from 0040c0e0
+pub fn construct(e: &mut Engine, this: Ptr, text: u32) -> Ptr {
+    e.call(0x0040_3970, &args![this]);
+    e.call(0x0040_37f0, &args![this, text, 0u32]);
+    this
+}
+
+// Typed from 0040c130
+pub fn wait_for_single_object_ex_invoke_wait(e: &mut Engine, this: Ptr) {
+    const OFFSET_4: u32 = 4;
+    e.call(0x0040_19a0, &args![this.addr().wrapping_add(OFFSET_4)]);
+}
+
+// Typed from 0040e160
+pub fn spellitem_spellitem(e: &mut Engine, this: Ptr) -> Ptr {
+    const VTABLE: u32 = 0x0101_3f8c;
+    const OFFSET_18: u32 = 0x18;
+    const VTABLE_2: u32 = 0x0101_3f44;
+    const OFFSET_24: u32 = 0x24;
+    const VTABLE_3: u32 = 0x0101_3f28;
+    const ARGUMENT_2: u32 = 0x14;
+    let base = this.addr();
+    e.call(0x0040_9190, &args![this]);
+    e.mem.set_u32(base, VTABLE);
+    e.mem.set_u32(base + OFFSET_18, VTABLE_2);
+    e.mem.set_u32(base + OFFSET_24, VTABLE_3);
+    e.call(0x004f_15a0, &args![this, ARGUMENT_2]);
+    e.call(0x0040_e330, &args![this]);
+    this
+}
+
+// Typed from 0040e2c0
+pub fn spell_item_destruct(e: &mut Engine, this: Ptr) {
+    const VTABLE: u32 = 0x0101_3f8c;
+    const OFFSET_18: u32 = 0x18;
+    const VTABLE_2: u32 = 0x0101_3f44;
+    const OFFSET_24: u32 = 0x24;
+    const VTABLE_3: u32 = 0x0101_3f28;
+    let base = this.addr();
+    e.mem.set_u32(base, VTABLE);
+    e.mem.set_u32(base + OFFSET_18, VTABLE_2);
+    e.mem.set_u32(base + OFFSET_24, VTABLE_3);
+    e.call(0x0040_9340, &args![this]);
+    e.call(0x0040_9210, &args![this]);
+}
+
+// Typed from 0040e330
+pub fn spell_item_data_initialize_field_34(e: &mut Engine, this: Ptr) {
+    const OFFSET_34: u32 = 0x34;
+    const OFFSET_38: u32 = 0x38;
+    const RECORD: u32 = 0xffff_ffff;
+    const FIELD_3C: u32 = 0x3c;
+    const OFFSET_40: u32 = 0x40;
+    e.mem.set_u32(this.addr() + OFFSET_34, 0);
+    e.mem.set_u32(this.addr() + OFFSET_38, RECORD);
+    e.mem.set_u32(this.addr() + FIELD_3C, 0);
+    e.mem.set_u8(this.addr() + OFFSET_40, 0);
+}
+
+// Typed from 006824c0
+pub fn bstecreatetask_destruct(e: &mut Engine, this: Ptr) {
+    const NI_TASK_VTABLE: u32 = 0x0106_9674;
+    e.mem.set_u32(this.addr(), NI_TASK_VTABLE);
+    e.call(0x00a5_d3d0, &args![this]);
+}
+
+// Typed from 00682510
+pub fn query_constructor_body(e: &mut Engine, this: Ptr, argument: u32) -> Ptr {
+    e.call(0x0068_2530, &args![this, argument]);
+    this
+}
+
+// Typed from 006826d0
+pub fn invoke(e: &mut Engine, this: Ptr) {
+    let block = e.mem.u32(this.addr());
+    e.call(0x004e_de70, &args![block]);
+}
+
+// Typed from 00682860
+pub fn bs_temp_effect_destructor(e: &mut Engine, this: Ptr) {
+    const BS_TEMP_EFFECT_VTABLE: u32 = 0x0106_9754;
+    const P_CELL: u32 = 0xc;
+    const F_LIFETIME: u32 = 8;
+    const F_AGE: u32 = 0x10;
+    const B_INITIALIZED: u32 = 0x14;
+    e.mem.set_u32(this.addr(), BS_TEMP_EFFECT_VTABLE);
+    e.mem.set_u32(this.addr() + P_CELL, 0);
+    e.mem.set_u32(this.addr() + F_LIFETIME, 0);
+    e.mem.set_u32(this.addr() + F_AGE, 0);
+    e.mem.set_u8(this.addr() + B_INITIALIZED, 0);
+    e.call(0x00a5_d3d0, &args![this]);
+}
+
+// Typed from 00682a30
+pub fn bs_temp_effect_save_game_ov2(e: &mut Engine, this: Ptr, stream: u32) {
+    const OFFSET_8: u32 = 8;
+    const ARGUMENT_3: u32 = 4;
+    const OFFSET_10: u32 = 0x10;
+    const OFFSET_14: u32 = 0x14;
+    e.call(
+        0x0086_5e50,
+        &args![stream, this.addr() + OFFSET_8, ARGUMENT_3, 0u32],
+    );
+    e.call(
+        0x0086_5e50,
+        &args![stream, this.addr() + OFFSET_10, ARGUMENT_3, 0u32],
+    );
+    e.call(
+        0x0086_5e50,
+        &args![stream, this.addr() + OFFSET_14, 1u32, 0u32],
+    );
+}
+
+// Typed from 00682a80
+pub fn bs_temp_effect_load_game_ov2(e: &mut Engine, this: Ptr, stream: u32) {
+    const OFFSET_8: u32 = 8;
+    const ARGUMENT_3: u32 = 4;
+    const OFFSET_10: u32 = 0x10;
+    const OFFSET_14: u32 = 0x14;
+    e.call(
+        0x0086_4980,
+        &args![stream, this.addr() + OFFSET_8, ARGUMENT_3],
+    );
+    e.call(
+        0x0086_4980,
+        &args![stream, this.addr() + OFFSET_10, ARGUMENT_3],
+    );
+    e.call(0x0086_4980, &args![stream, this.addr() + OFFSET_14, 1u32]);
+}
+
+// Typed from 00683460
+pub fn bstempeffectdebris_set_field_21(e: &mut Engine, this: Ptr, force_delete: u32) {
+    const OFFSET_21: u32 = 0x21;
+    e.mem.set_u8(this.addr() + OFFSET_21, (force_delete as u8));
+}
+
+// Typed from 006836f0
+pub fn bstempeffectdebris_construct(e: &mut Engine, this: Ptr) -> Ptr {
+    const VTABLE: u32 = 0x0106_9948;
+    e.call(0x0068_3760, &args![this]);
+    e.mem.set_u32(this.addr(), VTABLE);
+    this
+}
+
+// Typed from 006837b0
+pub fn bstempeffectdebris_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
+    const VTABLE_LIST_BASE: u32 = 0x0106_9968;
+    const FIELD_C: u32 = 0xc;
+    const OFFSET_4: u32 = 4;
+    const OFFSET_8: u32 = 8;
+    let base = this.addr();
+    e.mem.set_u32(base, VTABLE_LIST_BASE);
+    e.mem.set_u32(base + FIELD_C, 0);
+    e.mem.set_u32(base + OFFSET_4, 0);
+    e.mem.set_u32(base + OFFSET_8, 0);
+    this
+}
+
+// Typed from 006837f0
+pub fn bstempeffectdebris_destruct(e: &mut Engine, this: Ptr) {
+    const VTABLE_POINTER_LIST: u32 = 0x0106_9958;
+    e.mem.set_u32(this.addr(), VTABLE_POINTER_LIST);
+    e.call(0x0062_e290, &args![this]);
+    e.call(0x0068_3850, &args![this]);
+}
+
+// Typed from 00685e60
+pub fn bstempeffectgeometrydecal_initialize_field_c(
+    e: &mut Engine,
+    this: Ptr,
+    first: u32,
+    second: u32,
+) {
+    const FIELD_C: u32 = 0xc;
+    const OFFSET_8: u32 = 8;
+    e.mem.set_u32(this.addr() + FIELD_C, first);
+    e.mem.set_u32(this.addr() + OFFSET_8, second);
+}
+
+// Typed from 0068a8d0
+pub fn update_restart_impact_sounds(e: &mut Engine, this: Ptr, impact_data: u32) {
+    const OFFSET_58: u32 = 0x58;
+    e.mem.set_u32(this.addr() + OFFSET_58, impact_data);
+    e.call(0x0068_a600, &args![this]);
+}
+
+// Typed from 0068ab80
+pub fn destruct_3(e: &mut Engine, this: Ptr) {
+    const NI_T_ARRAY_VTABLE: u32 = 0x0106_9d7c;
+    const M_P_BASE: u32 = 4;
+    e.mem.set_u32(this.addr(), NI_T_ARRAY_VTABLE);
+    let elements = e.mem.u32(this.addr() + M_P_BASE);
+    e.call(0x004e_de70, &args![elements]);
+}
+
+// Typed from 0068acb0
+pub fn bstempeffectsimpledecal_get_rtti(_e: &mut Engine, _this: Ptr) -> Ptr {
+    const RTTI: u32 = 0x011d_6bf0;
+    Ptr::<()>::new(RTTI)
+}
+
+// Typed from 0068c9f0
+pub fn bstempeffectsimpledecal_update_mark_changed(e: &mut Engine, this: Ptr, value: f32) {
+    const FIELD_3C: u32 = 0x3c;
+    e.mem.set_f32(this.addr() + FIELD_3C, value);
+    e.call(0x004b_c480, &args![this, 1u32]);
+}
+
+// Typed from 0068eb00
+pub fn bstempeffectsimpledecal_construct(e: &mut Engine, this: Ptr) -> Ptr {
+    const DECAL_VERTEX_ARRAY_VTABLE: u32 = 0x0106_a038;
+    e.mem.set_u32(this.addr(), DECAL_VERTEX_ARRAY_VTABLE);
+    e.call(0x006b_3eb0, &args![this, 0u32, 0u32]);
+    this
+}
+
+// Typed from 0068eb30
+pub fn bstempeffectsimpledecal_destruct(e: &mut Engine, this: Ptr) {
+    const DECAL_VERTEX_ARRAY_VTABLE: u32 = 0x0106_a038;
+    e.mem.set_u32(this.addr(), DECAL_VERTEX_ARRAY_VTABLE);
+    e.call(0x0084_54f0, &args![this, 1u32]);
+}
+
+// Typed from 0080f2f0
+pub fn value_and_conditions_effect_load_game(e: &mut Engine, this: Ptr, word: u32) {
+    const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
+    const FIELD_4C: u32 = 0x4c;
+    const ARGUMENT_3: u32 = 4;
+    e.call(0x0080_2dd0, &args![this, word]);
+    let game = e.mem.u32(SAVE_LOAD_GAME);
+    e.call(
+        0x0085_79e0,
+        &args![game, this.addr() + FIELD_4C, ARGUMENT_3],
+    );
+}
+
+// Typed from 0080f320
+pub fn value_and_conditions_effect_save_game(e: &mut Engine, this: Ptr, buffer: u32) {
+    const FIELD_4C: u32 = 0x4c;
+    const ARGUMENT_3: u32 = 4;
+    e.call(0x0080_6230, &args![this, buffer]);
+    e.call(
+        0x0086_5e50,
+        &args![buffer, this.addr() + FIELD_4C, ARGUMENT_3, 0u32],
+    );
+}
+
+// Typed from 0081be80
+pub fn magic_hit_effect_save_game_ov2(e: &mut Engine, this: Ptr, buffer: u32) {
+    const OFFSET_20: u32 = 0x20;
+    const ARGUMENT_3: u32 = 4;
+    const OFFSET_24: u32 = 0x24;
+    const P_TARGET: u32 = 0x1c;
+    let base = this.addr();
+    e.call(0x0068_2a30, &args![this, buffer]);
+    e.call(
+        0x0086_5e50,
+        &args![buffer, base.wrapping_add(OFFSET_20), ARGUMENT_3, 0u32],
+    );
+    e.call(
+        0x0086_5e50,
+        &args![buffer, base.wrapping_add(OFFSET_24), 1u32, 0u32],
+    );
+    let target = e.mem.u32(this.addr() + P_TARGET);
+    e.call(0x0086_5df0, &args![buffer, target, 0u32]);
+}
+
+// Typed from 0081bed0
+pub fn magic_hit_effect_load_game_ov2(e: &mut Engine, this: Ptr, buffer: u32) {
+    const OFFSET_20: u32 = 0x20;
+    const ARGUMENT_3: u32 = 4;
+    const OFFSET_24: u32 = 0x24;
+    const FIELD_1C: u32 = 0x1c;
+    let base = this.addr();
+    e.call(0x0068_2a80, &args![this, buffer]);
+    e.call(
+        0x0086_4980,
+        &args![buffer, base.wrapping_add(OFFSET_20), ARGUMENT_3],
+    );
+    e.call(
+        0x0086_4980,
+        &args![buffer, base.wrapping_add(OFFSET_24), 1u32],
+    );
+    e.call(0x0086_48e0, &args![buffer, base.wrapping_add(FIELD_1C)]);
+}
+
+// Typed from 00822530
+pub fn magicshaderhiteffect_construct(e: &mut Engine, this: Ptr) -> Ptr {
+    const PARTICLE_ARRAY_VTABLE: u32 = 0x0107_b824;
+    e.mem.set_u32(this.addr(), PARTICLE_ARRAY_VTABLE);
+    e.call(0x0082_2860, &args![this, 0u32, 0u32]);
+    this
+}
+
+// Typed from 00822580
+pub fn magicshaderhiteffect_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
+    const OBJECT_ARRAY_VTABLE: u32 = 0x0107_b838;
+    e.mem.set_u32(this.addr(), OBJECT_ARRAY_VTABLE);
+    e.call(0x0082_2860, &args![this, 0u32, 0u32]);
+    this
+}
+
+// Typed from 00822630
+pub fn magicshaderhiteffect_destruct(e: &mut Engine, this: Ptr) {
+    const STRING_ARRAY_VTABLE: u32 = 0x0107_b84c;
+    e.mem.set_u32(this.addr(), STRING_ARRAY_VTABLE);
+    e.call(0x0084_54f0, &args![this, 1u32]);
+}
+
+// Typed from 00825710
+pub fn value_modifier_effect_construct(
+    e: &mut Engine,
+    this: Ptr,
+    caster: u32,
+    spell: u32,
+    effect: u32,
+) -> Ptr {
+    const NIGHT_EYE_EFFECT_VTABLE: u32 = 0x0107_bd7c;
+    e.call(0x0082_ba60, &args![this, caster, spell, effect]);
+    e.mem.set_u32(this.addr(), NIGHT_EYE_EFFECT_VTABLE);
+    this
+}
+
+// Typed from 008262e0
+pub fn value_modifier_effect_construct_2(
+    e: &mut Engine,
+    this: Ptr,
+    caster: u32,
+    spell: u32,
+    effect: u32,
+) -> Ptr {
+    const PARALYSIS_EFFECT_VTABLE: u32 = 0x0107_bfbc;
+    e.call(0x0082_ba60, &args![this, caster, spell, effect]);
+    e.mem.set_u32(this.addr(), PARALYSIS_EFFECT_VTABLE);
+    this
+}
+
+// Typed from 0082b7b0
+pub fn value_and_conditions_effect_construct(
+    e: &mut Engine,
+    this: Ptr,
+    caster: u32,
+    spell: u32,
+    effect: u32,
+) -> Ptr {
+    const VALUE_AND_CONDITIONS_EFFECT_VTABLE: u32 = 0x0107_c5dc;
+    const E_TARGET_BODY_PART: u32 = 0x4c;
+    const RECORD: u32 = 0xffff_ffff;
+    e.call(0x0082_ba60, &args![this, caster, spell, effect]);
+    e.mem
+        .set_u32(this.addr(), VALUE_AND_CONDITIONS_EFFECT_VTABLE);
+    e.mem.set_u32(this.addr() + E_TARGET_BODY_PART, RECORD);
+    this
+}
+
+// Typed from 0082ba30
+pub fn value_and_conditions_effect_save_game_ov2(e: &mut Engine, this: Ptr, word: u32) {
+    const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
+    const FIELD_4C: u32 = 0x4c;
+    const ARGUMENT_3: u32 = 4;
+    e.call(0x0080_2db0, &args![this, word]);
+    let game = e.mem.u32(SAVE_LOAD_GAME);
+    e.call(
+        0x0085_79b0,
+        &args![game, this.addr() + FIELD_4C, ARGUMENT_3],
+    );
+}
+
+// Typed from 0082cf80
+pub fn vampirism_effect_construct(
+    e: &mut Engine,
+    this: Ptr,
+    caster: u32,
+    spell: u32,
+    effect: u32,
+) -> Ptr {
+    const VAMPIRISM_EFFECT_VTABLE: u32 = 0x0107_c7bc;
+    e.call(0x0080_3d30, &args![this, caster, spell, effect]);
+    e.mem.set_u32(this.addr(), VAMPIRISM_EFFECT_VTABLE);
+    this
+}
+
+// Typed from 0082d110
+pub fn vampirism_effect_init_load_game(e: &mut Engine, this: Ptr, word: u32) {
+    const TYPE_ACTOR: u32 = 0x0118_46d4;
+    const TYPE_CHARACTER: u32 = 0x011a_0f14;
+    e.call(0x0080_5670, &args![this, word]);
+    e.call(
+        0x00ec_43fb,
+        &args![word, 0u32, TYPE_ACTOR, TYPE_CHARACTER, 0u32],
+    );
+}
+
+pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
+    vec![
+        entry!(0x0040_2bc0, tes_bound_object_destruct(Ptr)),
+        entry!(0x0040_2c20, tes_icon_construct(Ptr) -> Ptr),
+        entry!(0x0040_2d00, tes_full_name_construct(Ptr) -> Ptr),
+        entry!(0x0040_2ea0, update(Ptr)),
+        entry!(0x0040_2ef0, invoke_field_3c(Ptr)),
+        entry!(0x0040_3720, alchemy_item_data_invoke_swap_word_endian(Ptr)),
+        entry!(0x0040_37b0, calendar_get_date_string(Ptr) -> Ptr),
+        entry!(0x0040_37d0, destruct(Ptr)),
+        entry!(0x0040_3ba0, effect_item_data_initialize_i_area(Ptr) -> Ptr),
+        entry!(0x0040_3d50, effect_item_destruct(Ptr)),
+        entry!(0x0040_3ee0, effectitem_test_p_effect_setting(Ptr) -> bool),
+        entry!(0x0040_4650, effect_item_get_associated_skill(Ptr) -> u32),
+        entry!(0x0040_4920, effectitem_construct(Ptr, Ptr, u32) -> Ptr),
+        entry!(0x0040_4c80, effectitem_destruct(Ptr)),
+        entry!(0x0040_4d00, effectitem_construct_2(Ptr) -> Ptr),
+        entry!(0x0040_4d50, effectitem_construct_3(Ptr, u32, u8) -> Ptr),
+        entry!(0x0040_4d80, effectitem_query(Ptr, u32, Ptr) -> Ptr),
+        entry!(0x0040_5370, effectitem_destruct_2(Ptr)),
+        entry!(0x0040_98f0, create_form_of_type_construct(Ptr) -> Ptr),
+        entry!(0x0040_9b40, destruct_2(Ptr)),
+        entry!(0x0040_9c40, update_2(Ptr)),
+        entry!(0x0040_ab50, magicitem_initialize_globals_preloaded_count()),
+        entry!(
+            0x0040_bed0,
+            magicitem_initialize_globals_preloaded_count_2()
+        ),
+        entry!(0x0040_c0e0, construct(Ptr, u32) -> Ptr),
+        entry!(0x0040_c130, wait_for_single_object_ex_invoke_wait(Ptr)),
+        entry!(0x0040_e160, spellitem_spellitem(Ptr) -> Ptr),
+        entry!(0x0040_e2c0, spell_item_destruct(Ptr)),
+        entry!(0x0040_e330, spell_item_data_initialize_field_34(Ptr)),
+        entry!(0x0068_24c0, bstecreatetask_destruct(Ptr)),
+        entry!(0x0068_2510, query_constructor_body(Ptr, u32) -> Ptr),
+        entry!(0x0068_26d0, invoke(Ptr)),
+        entry!(0x0068_2860, bs_temp_effect_destructor(Ptr)),
+        entry!(0x0068_2a30, bs_temp_effect_save_game_ov2(Ptr, u32)),
+        entry!(0x0068_2a80, bs_temp_effect_load_game_ov2(Ptr, u32)),
+        entry!(0x0068_3460, bstempeffectdebris_set_field_21(Ptr, u32)),
+        entry!(0x0068_36f0, bstempeffectdebris_construct(Ptr) -> Ptr),
+        entry!(0x0068_37b0, bstempeffectdebris_construct_2(Ptr) -> Ptr),
+        entry!(0x0068_37f0, bstempeffectdebris_destruct(Ptr)),
+        entry!(
+            0x0068_5e60,
+            bstempeffectgeometrydecal_initialize_field_c(Ptr, u32, u32)
+        ),
+        entry!(0x0068_a8d0, update_restart_impact_sounds(Ptr, u32)),
+        entry!(0x0068_ab80, destruct_3(Ptr)),
+        entry!(0x0068_acb0, bstempeffectsimpledecal_get_rtti(Ptr) -> Ptr),
+        entry!(
+            0x0068_c9f0,
+            bstempeffectsimpledecal_update_mark_changed(Ptr, f32)
+        ),
+        entry!(0x0068_eb00, bstempeffectsimpledecal_construct(Ptr) -> Ptr),
+        entry!(0x0068_eb30, bstempeffectsimpledecal_destruct(Ptr)),
+        entry!(0x0080_f2f0, value_and_conditions_effect_load_game(Ptr, u32)),
+        entry!(0x0080_f320, value_and_conditions_effect_save_game(Ptr, u32)),
+        entry!(0x0081_be80, magic_hit_effect_save_game_ov2(Ptr, u32)),
+        entry!(0x0081_bed0, magic_hit_effect_load_game_ov2(Ptr, u32)),
+        entry!(0x0082_2530, magicshaderhiteffect_construct(Ptr) -> Ptr),
+        entry!(0x0082_2580, magicshaderhiteffect_construct_2(Ptr) -> Ptr),
+        entry!(0x0082_2630, magicshaderhiteffect_destruct(Ptr)),
+        entry!(0x0082_5710, value_modifier_effect_construct(Ptr, u32, u32, u32) -> Ptr),
+        entry!(0x0082_62e0, value_modifier_effect_construct_2(Ptr, u32, u32, u32) -> Ptr),
+        entry!(0x0082_b7b0, value_and_conditions_effect_construct(Ptr, u32, u32, u32) -> Ptr),
+        entry!(
+            0x0082_ba30,
+            value_and_conditions_effect_save_game_ov2(Ptr, u32)
+        ),
+        entry!(0x0082_cf80, vampirism_effect_construct(Ptr, u32, u32, u32) -> Ptr),
+        entry!(0x0082_d110, vampirism_effect_init_load_game(Ptr, u32)),
+    ]
+}

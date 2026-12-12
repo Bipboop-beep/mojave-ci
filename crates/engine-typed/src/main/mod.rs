@@ -24,6 +24,7 @@ use engine_core::AbiFn;
 
 pub mod destroy;
 pub mod fields;
+pub mod lifecycle;
 pub mod main_p2;
 pub mod misc_018;
 pub mod records;
@@ -49,6 +50,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     funcs.extend(misc_018::funcs());
     funcs.extend(destroy::funcs());
     funcs.extend(fields::funcs());
+    funcs.extend(lifecycle::funcs());
     funcs.extend(records::funcs());
     funcs
 }

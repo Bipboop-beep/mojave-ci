@@ -59,6 +59,7 @@ pub mod frenzy_effect;
 pub mod hit_effects;
 pub mod ingredient_item;
 pub mod invisibility_effect;
+pub mod lifecycle;
 pub mod light_effect;
 pub mod limb_condition_effect;
 pub mod lock_effect;
@@ -160,6 +161,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(value_modifier_effect::funcs());
     all.extend(destroy::funcs());
     all.extend(fields::funcs());
+    all.extend(lifecycle::funcs());
     all.extend(records::funcs());
     all
 }

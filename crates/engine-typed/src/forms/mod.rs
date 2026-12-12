@@ -202,6 +202,7 @@ pub mod fields;
 pub mod form_components;
 pub mod globals;
 pub mod leveled_list;
+pub mod lifecycle;
 pub mod load_screen;
 pub mod media;
 pub mod object;
@@ -1406,6 +1407,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(fallout_shared::funcs());
     all.extend(destroy::funcs());
     all.extend(fields::funcs());
+    all.extend(lifecycle::funcs());
     all.extend(records::funcs());
     all
 }

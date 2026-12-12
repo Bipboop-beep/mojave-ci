@@ -84,6 +84,7 @@ pub mod interface_cpp_p3;
 pub mod interface_ranges;
 pub mod item_list_box;
 pub mod item_mod_menu;
+pub mod lifecycle;
 pub mod lock_pick_menu;
 pub mod map_menu;
 pub mod map_menu_p2;
@@ -149,6 +150,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(menu_console::funcs());
     all.extend(destroy::funcs());
     all.extend(fields::funcs());
+    all.extend(lifecycle::funcs());
     all.extend(records::funcs());
     all
 }

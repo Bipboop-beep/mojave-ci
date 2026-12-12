@@ -69,6 +69,7 @@ pub mod destroy;
 pub mod extra_list;
 pub mod fields;
 pub mod havok_members;
+pub mod lifecycle;
 pub mod lighting;
 pub mod load_3d;
 pub mod loader_members;
@@ -451,6 +452,7 @@ entry!(0x008d_0360, answers_true(u32) -> bool),
     all.extend(refr_ownership::funcs());
     all.extend(destroy::funcs());
     all.extend(fields::funcs());
+    all.extend(lifecycle::funcs());
     all.extend(records::funcs());
     all
 }

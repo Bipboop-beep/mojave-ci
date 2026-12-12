@@ -1,0 +1,225 @@
+//! Object initialization, teardown, and member access.
+
+use engine_core::{args, entry, AbiFn, Engine, Ptr};
+
+// Typed from 005b5d20
+pub fn tesscriptfunctions_test_process_lists(e: &mut Engine) -> bool {
+    const PROCESS_LISTS: u32 = 0x011e_0e80;
+    e.call(0x0048_3710, &args![PROCESS_LISTS]);
+    true
+}
+
+// Typed from 005b6d20
+pub fn tesscriptfunctions_read_global(e: &mut Engine) -> bool {
+    const SAVE_LOAD_GAME: u32 = 0x011d_df38;
+    let singleton = e.mem.u32(SAVE_LOAD_GAME);
+    e.call(0x0084_8e70, &args![singleton, 0u32, 0u32]);
+    true
+}
+
+// Typed from 005b76d0
+pub fn tesscriptfunctions_test_sky_get_instance(e: &mut Engine) -> bool {
+    let sky = e.call(0x0046_dd00, &args![]).u32();
+    e.call(0x0081_bc50, &args![sky]);
+    true
+}
+
+// Typed from 005b9220
+pub fn tes_read_global(e: &mut Engine) -> bool {
+    const GLOBAL_0011DEA10: u32 = 0x011d_ea10;
+    let tes = e.mem.u32(GLOBAL_0011DEA10);
+    e.call(0x0045_6a60, &args![tes]);
+    true
+}
+
+// Typed from 005b9500
+pub fn tes_read_global_2(e: &mut Engine) -> bool {
+    const GLOBAL_0011DEA10: u32 = 0x011d_ea10;
+    let tes = e.mem.u32(GLOBAL_0011DEA10);
+    e.call(0x0045_6aa0, &args![tes]);
+    true
+}
+
+// Typed from 005b9520
+pub fn tesscriptfunctions_test_interface_toggle_safe_zone(e: &mut Engine) -> bool {
+    const ARGUMENT_1: u32 = 2;
+    e.call(0x0070_38e0, &args![ARGUMENT_1]);
+    true
+}
+
+// Typed from 005b9ed0
+pub fn tesscriptfunctions_test(e: &mut Engine) -> bool {
+    e.call(0x005d_4a40, &args![]);
+    true
+}
+
+// Typed from 005bfd40
+pub fn tesscriptfunctions_test_interface_action(e: &mut Engine) -> bool {
+    e.call(0x0070_5a60, &args![]);
+    true
+}
+
+// Typed from 005c1a00
+pub fn tesscriptfunctions_initialize_field_654(e: &mut Engine, this: Ptr, value: u32, flag: u8) {
+    const OFFSET_654: u32 = 0x654;
+    const OFFSET_658: u32 = 0x658;
+    e.mem.set_u32(this.addr() + OFFSET_654, value);
+    e.mem.set_u8(this.addr() + OFFSET_658, flag);
+}
+
+// Typed from 005c4210
+pub fn tesscriptfunctions_initialize_field_64c(e: &mut Engine, this: Ptr, value: u8) {
+    const FIELD_64C: u32 = 0x64c;
+    const FIELD_64A: u32 = 0x64a;
+    e.mem.set_u8(this.addr() + FIELD_64C, value);
+    e.mem.set_u8(this.addr() + FIELD_64A, value);
+}
+
+// Typed from 005c5420
+pub fn tesscriptfunctions_query_random_object(e: &mut Engine) -> f32 {
+    let object = e.call(0x0047_6c00, &args![]).u32();
+    e.call(0x004d_ff60, &args![object]).f32()
+}
+
+// Typed from 005c5a20
+pub fn tesscriptfunctions_test_shader_manager_dump(e: &mut Engine) -> bool {
+    const PRINT_CALLBACK: u32 = 0x005c_5a00;
+    let previous = e.call(0x005c_5a50, &args![]).u32();
+    e.call(0x005c_5a60, &args![PRINT_CALLBACK]);
+    e.call(0x00b5_57d0, &args![]);
+    e.call(0x005c_5a60, &args![previous]);
+    true
+}
+
+// Typed from 005d8280
+pub fn tesscriptfunctions_test_radio_update(e: &mut Engine) -> bool {
+    e.call(0x0083_2ad0, &args![1u32]);
+    true
+}
+
+// Typed from 005d8790
+pub fn tesscriptfunctions_test_2(e: &mut Engine) -> bool {
+    e.call(0x004e_0870, &args![]);
+    true
+}
+
+// Typed from 005d8920
+pub fn tesscriptfunctions_test_3(e: &mut Engine) -> bool {
+    e.call(0x004d_efb0, &args![]);
+    true
+}
+
+// Typed from 005d8b10
+pub fn tesscriptfunctions_construct(e: &mut Engine, this: Ptr) -> Ptr {
+    const FUNCTOR_BASE_VTABLE: u32 = 0x0103_cf5c;
+    const OFFSET_4: u32 = 4;
+    e.mem.set_u32(this.addr(), FUNCTOR_BASE_VTABLE);
+    e.mem.set_u32(this.addr() + OFFSET_4, 0);
+    this
+}
+
+// Typed from 005dd560
+pub fn tes_npc_clear_head(e: &mut Engine, this: Ptr) {
+    const FIELD_1C4: u32 = 0x1c4;
+    const FIELD_1C8: u32 = 0x1c8;
+    let cleared = e
+        .call(0x0066_b0d0, &args![this.addr() + FIELD_1C4, 0u32])
+        .u32();
+    e.call(0x006e_5cc0, &args![this.addr() + FIELD_1C8, cleared]);
+}
+
+// Typed from 005dd590
+pub fn tesscriptfunctions_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
+    const ARGUMENT_2: u32 = 0x20;
+    const ARGUMENT_3: u32 = 4;
+    const ELEMENT_CONSTRUCT: u32 = 0x0044_9610;
+    const ELEMENT_DESTRUCT: u32 = 0x0044_9680;
+    const OFFSET_94: u32 = 0x94;
+    const FIELD_A4: u32 = 0xa4;
+    const FIELD_B4: u32 = 0xb4;
+    const FIELD_C4: u32 = 0xc4;
+    const FIELD_E4: u32 = 0xe4;
+    const OFFSET_80: u32 = 0x80;
+    const OFFSET_84: u32 = 0x84;
+    const OFFSET_88: u32 = 0x88;
+    const FIELD_8C: u32 = 0x8c;
+    const OFFSET_90: u32 = 0x90;
+    const FIELD_D4: u32 = 0xd4;
+    const FIELD_D5: u32 = 0xd5;
+    const FIELD_E0: u32 = 0xe0;
+    const RECORD: u32 = 0xffff_ffff;
+    let base = this.addr();
+    e.call(
+        0x00ec_782f,
+        &args![
+            base,
+            ARGUMENT_2,
+            ARGUMENT_3,
+            ELEMENT_CONSTRUCT,
+            ELEMENT_DESTRUCT
+        ],
+    );
+    e.call(0x005e_0370, &args![base + OFFSET_94, 0u32, 1u32]);
+    e.call(0x005e_0430, &args![base + FIELD_A4, 0u32, 1u32]);
+    e.call(0x005e_0490, &args![base + FIELD_B4, 0u32, 1u32]);
+    e.call(0x005e_0310, &args![base + FIELD_C4, 0u32, 1u32]);
+    e.call(0x0096_a2d0, &args![base + FIELD_E4]);
+    e.mem.set_u32(base + OFFSET_80, 0);
+    e.mem.set_u32(base + OFFSET_84, 0);
+    e.mem.set_f32(base + OFFSET_88, 0.0);
+    e.mem.set_u32(base + FIELD_8C, 0);
+    e.mem.set_u32(base + OFFSET_90, 0);
+    e.call(0x005e_03d0, &args![base + OFFSET_94]);
+    e.call(0x005e_03d0, &args![base + FIELD_A4]);
+    e.call(0x005e_03d0, &args![base + FIELD_B4]);
+    e.mem.set_u8(base + FIELD_D4, 0);
+    e.mem.set_u8(base + FIELD_D5, 0);
+    e.mem.set_u32(base + FIELD_E0, RECORD);
+    this
+}
+
+// Typed from 005e0190
+pub fn tesscriptfunctions_query_message_set_text(e: &mut Engine, this: Ptr, text: u32) -> Ptr {
+    e.call(0x00c3_3170, &args![this, text]);
+    this
+}
+
+// Typed from 005e02e0
+pub fn tesscriptfunctions_destruct(e: &mut Engine, this: Ptr) {
+    const VTABLE: u32 = 0x0103_d3e8;
+    const OFFSET_4: u32 = 4;
+    e.mem.set_u32(this.addr(), VTABLE);
+    let pointer = e.mem.u32(this.addr() + OFFSET_4);
+    e.call(0x004b_0220, &args![pointer]);
+}
+
+pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
+    vec![
+        entry!(0x005b_5d20, tesscriptfunctions_test_process_lists() -> bool),
+        entry!(0x005b_6d20, tesscriptfunctions_read_global() -> bool),
+        entry!(0x005b_76d0, tesscriptfunctions_test_sky_get_instance() -> bool),
+        entry!(0x005b_9220, tes_read_global() -> bool),
+        entry!(0x005b_9500, tes_read_global_2() -> bool),
+        entry!(0x005b_9520, tesscriptfunctions_test_interface_toggle_safe_zone() -> bool),
+        entry!(0x005b_9ed0, tesscriptfunctions_test() -> bool),
+        entry!(0x005b_fd40, tesscriptfunctions_test_interface_action() -> bool),
+        entry!(
+            0x005c_1a00,
+            tesscriptfunctions_initialize_field_654(Ptr, u32, u8)
+        ),
+        entry!(
+            0x005c_4210,
+            tesscriptfunctions_initialize_field_64c(Ptr, u8)
+        ),
+        entry!(0x005c_5420, tesscriptfunctions_query_random_object() -> f32),
+        entry!(0x005c_5a20, tesscriptfunctions_test_shader_manager_dump() -> bool),
+        entry!(0x005d_8280, tesscriptfunctions_test_radio_update() -> bool),
+        entry!(0x005d_8790, tesscriptfunctions_test_2() -> bool),
+        entry!(0x005d_8920, tesscriptfunctions_test_3() -> bool),
+        entry!(0x005d_8b10, tesscriptfunctions_construct(Ptr) -> Ptr),
+        entry!(0x005d_d560, tes_npc_clear_head(Ptr)),
+        entry!(0x005d_d590, tesscriptfunctions_construct_2(Ptr) -> Ptr),
+        entry!(0x005e_0190, tesscriptfunctions_query_message_set_text(Ptr, u32) -> Ptr),
+        entry!(0x005e_02e0, tesscriptfunctions_destruct(Ptr)),
+    ]
+}

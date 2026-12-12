@@ -166,6 +166,7 @@ pub mod hkpworld_j;
 pub mod hkpworld_k;
 pub mod island_activation;
 pub mod keyframe;
+pub mod lifecycle;
 pub mod maths;
 pub mod mopp;
 pub mod motion;
@@ -1582,6 +1583,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(finish::funcs());
     all.extend(destroy::funcs());
     all.extend(fields::funcs());
+    all.extend(lifecycle::funcs());
     all.extend(records::funcs());
     all
 }

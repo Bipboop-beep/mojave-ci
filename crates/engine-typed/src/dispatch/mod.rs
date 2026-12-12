@@ -71,6 +71,7 @@ pub mod extra;
 pub mod form_words;
 pub mod forward;
 pub mod layout;
+pub mod lifecycle;
 pub mod loaded_refs;
 pub mod math;
 pub mod misc_018;
@@ -334,5 +335,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     ];
     funcs.extend(misc_018::funcs());
     funcs.extend(forward::funcs());
+    funcs.extend(lifecycle::funcs());
     funcs
 }

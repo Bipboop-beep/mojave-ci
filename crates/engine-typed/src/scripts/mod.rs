@@ -52,6 +52,7 @@ pub mod conditions_p2b;
 pub mod dialogue;
 pub mod expression;
 pub mod fields;
+pub mod lifecycle;
 pub mod messages;
 pub mod numbers;
 pub mod quest;
@@ -848,6 +849,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x005b_3cd0, tesscriptcompiler::script_compiler_message_box_compile(u32, u32, u32, Ptr<tesscriptcompiler::CompileData>, u8, u8) -> bool),
     ];
     all.extend(fields::funcs());
+    all.extend(lifecycle::funcs());
     all.extend(command_conditions::funcs());
     all
 }
