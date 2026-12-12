@@ -192,6 +192,7 @@ fn branch_setup(e: &mut Engine, case: u32) -> (u32, u32) {
 fn geometry_create_branches() {
     Diff::new(entry!(0x0066_7470, tree_geometry::create_branches(Ptr<_>)))
         .trees()
+        .goes_by_address(&[0x0096_a610, 0x0096_ae90])
         .inputs(&[Input::Of(BRANCH_CASES)])
         .setup(|e, case| vec![branch_setup(e, case.word(0)).0])
         .run()
@@ -248,6 +249,7 @@ fn geometry_create_branches_reaches_its_branches() {
 fn geometry_create_branches_floats() {
     Diff::new(entry!(0x0066_7470, tree_geometry::create_branches(Ptr<_>)))
         .trees()
+        .goes_by_address(&[0x0096_a610, 0x0096_ae90])
         .inputs(&[
             Input::Of(&[COMPLETE, NO_TANGENTS]),
             Input::F32,

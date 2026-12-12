@@ -41,7 +41,6 @@ const TEXTURE_MANAGER: u32 = 0x011f_91a8;
 const SHADOW_MAPS_SET: u32 = 0x00b6_ee70;
 const SHADOW_PASS_BEGIN: u32 = 0x00b4_f570;
 /// The byte settings (each value at +4): the shadows' switch, the player's flag and the light's add.
-const SETTING_SHADOWS: u32 = 0x011c_74d4;
 const SETTING_KEEP_SAVED: u32 = 0x011c_71dc;
 const SETTING_ADD_OBJECTS: u32 = 0x011c_7664;
 /// The shadow-caster limit's settings (`dword`s): interior and exterior.
@@ -174,7 +173,13 @@ pub fn prepare(e: &mut Engine, this: Ptr) {
         set_shadow_maps(e, limit);
     }
 
-    if e.call(DEPTH_PASSES_WANTED, &args![]).bool() && setting_byte(e, SETTING_SHADOWS) != 0 {
+    if e.call(DEPTH_PASSES_WANTED, &args![]).bool()
+        && typed_call!(
+            crate::main_unit::FAMILY,
+            0x0087_1a10,
+            crate::main_unit::main_p2::fn_00871a10(e)
+        ) != 0
+    {
         e.call(SHADOW_PASS_BEGIN, &args![]);
         let scene = e.global::<u32>(SCENE_NODE_TABLE);
         typed_call!(
@@ -231,7 +236,12 @@ fn casters_and_lights(e: &mut Engine, scene: u32, limit: i32) {
         }
     }
     e.call(LOCK_ACQUIRE, &args![LIST_LOCK, 0u32]);
-    let actors = HIGH_PROCESS_LIST + 0x88;
+    let actors = typed_call!(
+        crate::main_unit::FAMILY,
+        0x0087_1a30,
+        crate::main_unit::main_p2::fn_00871a30(e, Ptr::new(HIGH_PROCESS_LIST))
+    )
+    .addr();
     let count = e.mem.i32(HIGH_PROCESS_LIST + 0x150);
     let mut index = 0i32;
     while index < count && chosen < limit {

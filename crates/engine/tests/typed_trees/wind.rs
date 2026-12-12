@@ -84,13 +84,22 @@ fn wind_callees(e: &mut Engine, speed_at: u32, sway: f32, moves: bool) {
             e.mem.set_u32(speed_at, speed.wrapping_add(0x1234));
         }
     };
-    for (at, factor) in [(SWAY_FIRST, 1.0), (SWAY_SECOND, -0.3)] {
-        stand_in(e, at, 1, move |e, _| {
-            moved(e);
-            let calls = f64::from(calls(e, at, 1));
-            (f64::from(sway) * factor / calls).into_ret()
-        });
+    const TABLE_SIZE: u32 = 0x0102_8338;
+    const TABLE_PERIOD: u32 = 0x011c_a4bc;
+    const TABLE: u32 = 0x011f_4ae0;
+    const ENTRIES: u32 = 512;
+    e.map(TABLE_SIZE, 8);
+    e.map(TABLE_PERIOD, 4);
+    e.map(TABLE, ENTRIES * 4);
+    e.mem.set_f64(TABLE_SIZE, f64::from(ENTRIES));
+    e.mem.set_f32(TABLE_PERIOD, std::f32::consts::TAU);
+    for i in 0..ENTRIES {
+        e.mem.set_u32(TABLE + i * 4, 0x3f00_0000 ^ i);
     }
+    stand_in(e, SWAY_FIRST, 1, move |e, _| {
+        moved(e);
+        (f64::from(sway) / f64::from(calls(e, SWAY_FIRST, 1))).into_ret()
+    });
     for (at, words) in [(SET_WIND_MATRIX, 3), (SET_LEAF_MOVEMENT, 4)] {
         stand_in(e, at, words, move |e, _| {
             moved(e);
@@ -172,11 +181,23 @@ fn wind_update_wind_rounding_by_thread() {
     let [main, other] = ROUNDING_BY_THREAD.map(|control| {
         let (mut e, _, _) = translated(0x0066_58b0, |e| {
             let words = wind_world(e, ROUNDING);
+            e.call_log = Some(Vec::new());
             set_x87_control_word(e, control);
             words
         });
         set_x87_control_word(&mut e, MAIN_THREAD);
-        let logged = [SWAY_FIRST, SWAY_SECOND, SET_LEAF_MOVEMENT].map(|at| logged_words(&e, at));
+        let second: Vec<_> = e
+            .call_log
+            .take()
+            .unwrap()
+            .into_iter()
+            .filter_map(|(at, words)| (at == SWAY_SECOND).then(|| words[0]))
+            .collect();
+        let logged = [
+            logged_words(&e, SWAY_FIRST),
+            second,
+            logged_words(&e, SET_LEAF_MOVEMENT),
+        ];
         (e.global::<u32>(PHASES), logged)
     });
     assert_ne!(main.0, other.0);
@@ -359,6 +380,7 @@ fn wind_update() {
         .local_at(0x00b0_6c10, 1, 0xc)
         // The empty constructor of a point.
         .ignore_calls(&[0x0068_15c0])
+        .goes_by_address(&[SKY_WIND_SPEED])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5]),
             Input::Of(&[0, 1, 0xff00, 0x8000_0080]),

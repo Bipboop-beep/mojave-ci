@@ -482,7 +482,11 @@ pub fn set_variable(e: &mut Engine, this: Ptr, id: u32, value: f64) {
             } else {
                 e.call(FULL_NAME_OF_FORM, &args![form]).u32()
             };
-            let file_name = e.mem.u32(save_load + 0x1c4);
+            let file_name = typed_call!(
+                super::FAMILY,
+                0x005a_9460,
+                super::tesscript::fn_005a9460(e, Ptr::new(save_load))
+            );
             if form != 0 && name != 0 {
                 let format = if reference != 0 {
                     FORMAT_SET_VARIABLE_REF

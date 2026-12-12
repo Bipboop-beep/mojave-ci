@@ -28,7 +28,6 @@ const HIT: u32 = 0x0062_e150;
 const COLLIDABLE_PHANTOM: u32 = 0x004b_5950;
 const COLLIDABLE_BODY: u32 = 0x004b_59f0;
 /// `bhkCharacterController::FindBSReference` (`cdecl(property, object)`).
-const FIND_REFERENCE: u32 = 0x00c6_dec0;
 /// `hkpRootCdPoint`'s constructor and the collision sound record's.
 const CONTACT_CONSTRUCT: u32 = 0x0062_1c40;
 const SOUND_CONSTRUCT: u32 = 0x0062_40d0;
@@ -275,9 +274,15 @@ impl Contact {
         let collidable = self.collidable(e);
         let body = e.call(COLLIDABLE_BODY, &args![collidable]).u32();
         if phantom != 0 {
-            let reference = e
-                .call(FIND_REFERENCE, &args![PROPERTY_REFERENCE, phantom])
-                .u32();
+            let reference = typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_dec0,
+                crate::havok::character_controller::bhk_character_controller_find_bs_reference(
+                    e,
+                    PROPERTY_REFERENCE,
+                    phantom
+                )
+            );
             if reference == 0 {
                 return;
             }

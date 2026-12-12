@@ -13,8 +13,7 @@
 //! frees, a node's and an item's deletes, the trait ids by name, the tile's getters and setters,
 //! the roundings, the strings, the menu's and the interface manager's functions, the audio, the
 //! settings, the inventory and the barter formulas). The family's own functions are called
-//! through `typed_call!`; the three `overridable.tsv` rows of the unit (`007304b0`, `007308e0`,
-//! `00730950`) are always called with `e.call` and keep their extender checks. What the exe calls
+//! through `typed_call!` except for the extender override at `007304b0`. What the exe calls
 //! that is a plain read or store is done in place: a list node's item and next (`006815c0`,
 //! `00726070`), the words at +0/+4/+8/+0xc of an object (`00559450`, `00726070`, `0044ddc0`,
 //! `0084e3a0`), the player's process (`008d8520`) and a list's emptiness (`008256d0`); the
@@ -120,9 +119,6 @@ const ABS_VALUE: u32 = 0x00ec_7d40;
 
 /// The `ListBox<ItemChange_P>` vtable (`01070890`).
 const ITEM_CHANGE_LIST_BOX_VTABLE: u32 = 0x0107_0890;
-/// The `ListBox<ItemChange_P>` destructor (`007308e0`), called by its address: the crash and
-/// leak fixes' repair target part replaces it.
-const ITEM_CHANGE_LIST_BOX_DESTRUCTOR: u32 = 0x0073_08e0;
 /// `004459e0` (`thiscall`, `RET 4`): the item data's deleting call, given 1.
 const ITEM_DATA_DELETE: u32 = 0x0044_59e0;
 /// The byte that keeps item tiles alive when set (`011d8909`).
@@ -367,12 +363,14 @@ pub fn list_box_item_change_list_box(e: &mut Engine, this: Ptr<ListBox>) -> Ptr<
 }
 
 // Typed from 007308e0
-/// The `ListBox<ItemChange_P>` destructor (unnamed in the engine map): the vtable,
-/// `RemoveAll`, the list box handed to `007211c0`, then the embedded list destroyed
-/// (`0046ffb0`). `RemoveAll` is an `overridable.tsv` row: by address.
+/// The repair guard belongs in `RemoveAll`. At `00730919` destruction reaches it before unregistering the list.
 pub fn fn_007308e0(e: &mut Engine, this: Ptr<ListBox>) {
     e.mem.set_u32(this.addr(), ITEM_CHANGE_LIST_BOX_VTABLE);
-    e.call(0x0073_0950, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x0073_0950,
+        list_box_item_change_remove_all(e, this)
+    );
     typed_call!(
         crate::interface::FAMILY,
         0x0072_11c0,
@@ -419,6 +417,7 @@ fn delete_item(
 
 // Typed from 00730950
 pub fn list_box_item_change_remove_all(e: &mut Engine, this: Ptr<ListBox>) {
+    e.keep_repair_target(this.addr());
     let base = this.addr();
     loop {
         let second = e.mem.u32(base + 8);
@@ -1092,8 +1091,16 @@ pub fn fn_0072d0a0(e: &mut Engine, this: Ptr<BarterMenu>) {
         0x0046_ffb0,
         crate::scene::containers::list_destruct(e, crate::word_as(base + 0x10c))
     );
-    e.call(ITEM_CHANGE_LIST_BOX_DESTRUCTOR, &args![base + 0xd8]);
-    e.call(ITEM_CHANGE_LIST_BOX_DESTRUCTOR, &args![base + 0xa8]);
+    typed_call!(
+        super::FAMILY,
+        0x0073_08e0,
+        fn_007308e0(e, Ptr::new(base + 0xd8))
+    );
+    typed_call!(
+        super::FAMILY,
+        0x0073_08e0,
+        fn_007308e0(e, Ptr::new(base + 0xa8))
+    );
     e.call(MENU_DESTRUCT, &args![this]);
 }
 
@@ -3602,7 +3609,7 @@ pub fn list_box_item_change_scalar_deleting_destructor(
     this: Ptr<ListBox>,
     flags: u32,
 ) -> Ptr<ListBox> {
-    e.call(ITEM_CHANGE_LIST_BOX_DESTRUCTOR, &args![this]);
+    typed_call!(super::FAMILY, 0x0073_08e0, fn_007308e0(e, this));
     if flags & 1 != 0 {
         typed_call!(
             crate::draw_f::FAMILY,

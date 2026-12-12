@@ -300,6 +300,7 @@ fn model_apply_base_object() {
         tree_model::apply_base_object(Ptr<_>, Ptr)
     ))
     .trees()
+    .goes_by_address(&[0x0045_68c0])
     .inputs(&[
         // Everything there, no form, no tree, an instance, no texture set and no name.
         Input::Of(&[0, 1, 2, 3, 4, 5]),
@@ -337,6 +338,7 @@ fn model_apply_base_object_floats() {
         tree_model::apply_base_object(Ptr<_>, Ptr)
     ))
     .trees()
+    .goes_by_address(&[0x0045_68c0])
     .inputs(&inputs)
     .max_cases(1)
     .float_sweep(4 * FLOAT_SWEEP)
@@ -598,6 +600,7 @@ fn model_create_geometry() {
         tree_model::create_geometry(Ptr<_>, Ptr)
     ))
     .trees_crt_by_address()
+    .goes_by_address(&[0x0096_a610, 0x0096_ae90])
     .inputs(&[
         Input::Of(CREATE_CASES),
         Input::Of(&[0, 1, 2, 3]),
@@ -622,6 +625,7 @@ fn model_create_geometry_trunk() {
         tree_model::create_geometry(Ptr<_>, Ptr)
     ))
     .trees_crt_by_address()
+    .goes_by_address(&[0x0096_a610, 0x0096_ae90])
     .inputs(&[Input::F32, Input::F32])
     .max_cases(1)
     .float_sweep(FLOAT_SWEEP)

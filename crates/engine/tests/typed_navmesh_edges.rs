@@ -615,6 +615,7 @@ fn rebuild_edge_pairs() {
     // The temporary map's destructor (the exe's call at `0069a640`): the translation calls it
     // plainly, the native code by `typed_call!`.
     .translation_calls_plainly(&[0x0069_b6d0])
+    .goes_by_address(&[0x0097_8bc0])
     .control_words(&TRANSLATED_CENTER_WORDS)
     .inputs(&[Input::Of(&MESHES)])
     .setup(|e, case: &Case| {

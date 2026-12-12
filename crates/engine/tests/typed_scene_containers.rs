@@ -680,6 +680,7 @@ fn object_array_set_at_grow() {
         containers::object_array_set_at_grow(Ptr, u32, Ptr) -> u32
     ))
     .families()
+    .goes_by_address(&[0x0060_bef0])
     .inputs(&[Input::Of(SEEDS), Input::Of(INDEXES), Input::Of(&[0, 2])])
     .setup(|e, case| {
         stand_ins(e);

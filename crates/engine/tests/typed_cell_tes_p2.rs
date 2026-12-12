@@ -865,8 +865,14 @@ fn fn_004585f0_scales_the_from_vector() {
 fn fn_00458620_scales_three_lanes() {
     Diff::new(entry!(0x0045_8620, tes_p2::fn_00458620(Ptr, Ptr) -> Ptr))
         .family(&CELL_REFS)
+        .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
         .goes_by_address(&[0x004a_3c90])
-        .inputs(&[Input::Of(&[0x3f80_0000, 0x4000_0000, 0x4040_0000])])
+        .inputs(&[Input::Of(&[
+            0x3f80_0000,
+            0x4000_0000,
+            0x4040_0000,
+            0x7f80_0001,
+        ])])
         .setup(|e, case| {
             map_common(e);
             put_f32(e, 0x011c_3d18, 1.5);
@@ -886,10 +892,12 @@ fn fn_00458620_scales_three_lanes() {
 fn fn_004586d0_reads_the_first_lane() {
     Diff::new(entry!(0x0045_86d0, tes_p2::fn_004586d0(Ptr) -> f32))
         .family(&CELL_REFS)
+        .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
         .inputs(&[Input::Of(&[
             0x3f80_0000,
             0xbfc0_0000,
             0x7fc0_0000,
+            0x7f80_0001,
             0x8000_0000,
         ])])
         .setup(|e, case| {
@@ -901,10 +909,29 @@ fn fn_004586d0_reads_the_first_lane() {
         .assert_same();
 }
 
+// Passing the f32 through the ABI widens it to ST0 and quiets a signaling NaN
+// even when the native getter omitted the FLD. Inspect its bits before widening.
+#[test]
+fn fn_004586d0_quiets_the_first_lane_before_returning_to_native_code() {
+    let mut e = Engine::new_untyped_for_test();
+    let vector = e.mem.alloc(16);
+    for (input, expected) in [
+        (0x7f80_0001, 0x7fc0_0001),
+        (0xffa0_1234, 0xffe0_1234),
+        (0x8000_0000, 0x8000_0000),
+    ] {
+        e.mem.set_u32(vector, input);
+        let lane = tes_p2::fn_004586d0(&mut e, Ptr::new(vector));
+        assert_eq!(lane.to_bits(), expected);
+        assert_eq!(e.mem.u32(vector), input);
+    }
+}
+
 #[test]
 fn fn_00458700_broadcasts_a_lane() {
     Diff::new(entry!(0x0045_8700, tes_p2::fn_00458700(Ptr, Ptr, i32) -> Ptr))
         .family(&CELL_REFS)
+        .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
         .goes_by_address(&[0x004a_3c90])
         .inputs(&[
             Input::Of(&[0x3f80_0000, 0x4000_0000, 0x4040_0000, 0x4080_0000]),
@@ -927,12 +954,13 @@ fn fn_00458700_broadcasts_a_lane() {
 fn fn_004587d0_scales_a_float() {
     Diff::new(entry!(0x0045_87d0, tes_p2::fn_004587d0(f32) -> f32))
         .family(&CELL_REFS)
+        .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
         .inputs(&[Input::F32])
         .float_sweep(64)
-        .setup(|e, _| {
+        .setup(|e, case| {
             map_common(e);
             put_f32(e, 0x011c_3d18, 1.5);
-            vec![0x3f80_0000]
+            vec![case.f32(0).to_bits()]
         })
         .run()
         .assert_same();

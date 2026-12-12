@@ -308,13 +308,20 @@ fn hit(e: &mut Engine, case: &Case, hit: Hit) -> Vec<u32> {
     e.mem.set_u32(process + 0x138, held);
     e.mem.set_u32(reference + 0x68, process);
 
-    let phantom = dirty(e, 0x10);
+    const PROPERTY_REFERENCE: u32 = 1000;
+    const PROPERTY_DATA: u32 = 0x78;
+    const PROPERTY_COUNT: u32 = 0x7c;
+    let phantom = dirty(e, 0x80);
+    let property = e.mem.alloc(0x10);
+    e.mem.set_u32(phantom + PROPERTY_DATA, property);
+    e.mem.set_u32(phantom + PROPERTY_COUNT, 1);
+    e.mem.set_u32(property, PROPERTY_REFERENCE);
     let held = if hit == WithoutReference {
         0
     } else {
         reference
     };
-    e.mem.set_u32(phantom, held);
+    e.mem.set_u32(property + 8, held);
     let mut linear = bits(case, 12..15);
     let mut angular = bits(case, 15..18);
     linear.push(0);
@@ -385,7 +392,6 @@ fn collector_world(e: &mut Engine, case: &Case) {
     });
     stand_in(e, 0x004b_5950, 1, |e, a| e.mem.u32(a[0] + 0x18).into_ret());
     stand_in(e, 0x004b_59f0, 1, |e, a| e.mem.u32(a[0] + 0x1c).into_ret());
-    stand_in(e, 0x00c6_dec0, 2, |e, a| e.mem.u32(a[1]).into_ret());
 }
 
 fn random_world(e: &mut Engine, case: &Case) {
@@ -521,6 +527,7 @@ const UPDATE_LOCALS: &[(u32, usize, u32)] = &[
     (0x0063_0b40, 0, 0x10),
     (0x0063_0b40, 1, 0),
     (0x0045_86d0, 0, 4),
+    (0x0045_8700, 0, 0x10),
     (0x005d_bf20, 0, 0),
     (0x0062_7920, 0, 0x10),
     (0x0062_7920, 1, 0x10),
@@ -605,7 +612,14 @@ fn contacts_update_reaches_every_branch() {
                 logged(e, CONTACT_ADDED).len() >= 2 * CONTACT_WORDS
             }),
             ("no reference and no controller", |e| {
-                logged(e, 0x00c6_dec0).len() == 4 && logged(e, CONTACT_ADDED).is_empty()
+                e.call_log
+                    .as_ref()
+                    .unwrap()
+                    .iter()
+                    .filter(|(at, _)| *at == 0x00c6_dec0)
+                    .count()
+                    == 2
+                    && logged(e, CONTACT_ADDED).is_empty()
             }),
             ("a body left alone", |e| {
                 let of_characters = logged(e, CONTACT_ADDED).len() / CONTACT_WORDS;

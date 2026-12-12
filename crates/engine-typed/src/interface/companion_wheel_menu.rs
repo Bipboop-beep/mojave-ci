@@ -98,8 +98,6 @@ const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
 /// The debug message printer (`005b5e40`, `cdecl`).
 const DEBUG_MESSAGE: u32 = 0x005b_5e40;
-/// The audio object (`00453a70` in place: the word at `011f6d98`).
-const AUDIO_OBJECT: u32 = 0x011f_6d98;
 /// `BSAudio::GetSoundHandleByName` (`00ad7550`, three
 /// words: out handle, name, flags), `BSSoundHandle::Play` (`00ad8830`, one word),
 /// `BSSoundHandle::FadeOutAndRelease` (`00ad8da0`, one word), `BSSoundHandle::GetDuration`
@@ -260,6 +258,14 @@ fn is_zero(byte: u8) -> u32 {
     u32::from(byte == 0)
 }
 
+fn audio_instance(e: &mut Engine) -> u32 {
+    typed_call!(
+        crate::game_update::FAMILY,
+        0x0045_3a70,
+        crate::game_update::readers::audio(e)
+    )
+}
+
 /// A `BSSoundHandle` copy (`00418900` in place: its word, byte and word).
 #[inline]
 fn copy_sound_handle(e: &mut Engine, to: u32, from: u32) {
@@ -275,7 +281,7 @@ fn copy_sound_handle(e: &mut Engine, to: u32, from: u32) {
 /// destructor.
 fn play_sound(e: &mut Engine, name: u32) {
     e.with_stack(0xc, |e, local| {
-        let audio = e.mem.u32(AUDIO_OBJECT);
+        let audio = audio_instance(e);
         let handle = e
             .call(
                 AUDIO_GET_SOUND_HANDLE_BY_NAME,
@@ -1886,7 +1892,7 @@ fn talk_to(
                 e.vcall(process, 0x288, &args![companion, 1u32]);
             }
         }
-        let audio = e.mem.u32(AUDIO_OBJECT);
+        let audio = audio_instance(e);
         typed_call!(
             crate::audio::FAMILY,
             0x00ad_8780,
@@ -1927,7 +1933,7 @@ fn talk_to(
     if !e.vcall(player_process, 0x3fc, &args![speaker]).bool() {
         return TalkTo::Done;
     }
-    let audio = e.mem.u32(AUDIO_OBJECT);
+    let audio = audio_instance(e);
     typed_call!(
         crate::audio::FAMILY,
         0x00ad_8780,

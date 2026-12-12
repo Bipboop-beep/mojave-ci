@@ -677,6 +677,7 @@ fn area_bound_loaded_bounds() {
     .with(box_locals)
     .trees()
     .local_at(0x0045_89c0, 0, 0x10)
+    .goes_by_address(&[0x0045_89c0, 0x0053_7b30, 0x0062_9ab0])
     .inputs(BOX_INPUTS)
     .float_sweep(4 * FLOAT_SWEEP)
     .ignore_calls(IN_PLACE)
@@ -1026,7 +1027,23 @@ fn touched(e: &mut Engine, case: &Case) -> Vec<u32> {
     e.mem.set_u32(list, bodies[1]);
     e.mem.set_u32(mopp + 8 + 4, list);
     e.mem.set_u16(mopp + 8 + 0xa, 1);
-    stand_in(e, CELL_MOPP, 1, move |_, _| mopp.into_ret());
+    const EXTRAS: u32 = 0x28;
+    const HAVOK: u32 = 1;
+    let list = cell + EXTRAS;
+    let cache = e.tls();
+    let cached_havok = cache + 0x10 + 4 * HAVOK;
+    let extra = if interior == 1 {
+        e.mem.u32(cached_havok)
+    } else {
+        e.mem.alloc(0x14)
+    };
+    e.mem.set_u32(list + 4, extra);
+    e.mem.set_u8(list + 8, 1 << HAVOK);
+    e.mem.set_u8(extra + 4, HAVOK as u8);
+    e.mem.set_u32(extra + 0x10, mopp);
+    e.mem.set_u32(cache + 8, list);
+    e.mem.set_u32(cache + 0xc, e.mem.u32(EXTRA_DIRTY));
+    e.mem.set_u32(cached_havok, extra);
     let slots = e.mem.alloc(4);
     e.mem.set_u32(slots, cell);
     let grid = dirty(e, 0x14);
@@ -1100,7 +1117,23 @@ fn area_bound_update() {
     .with(update_locals)
     .trees()
     .family(&CELL_REFS)
-    .goes_by_address(&[MAP_REMOVE])
+    .goes_by_address(&[
+        MAP_REMOVE,
+        MAP_CONSTRUCT,
+        MAP_GET,
+        MAP_SET,
+        MAP_NEXT,
+        MAP_DESTRUCT,
+        ARRAY_CONSTRUCT,
+        ARRAY_RESERVE,
+        ARRAY_PUSH_BACK,
+        ARRAY_DESTRUCT,
+        SIMPLE_ARRAY_CONSTRUCT,
+        SIMPLE_ARRAY_DESTRUCT,
+        WARP_ACTOR,
+        0x0062_9ab0,
+        0x0062_9f10,
+    ])
     .inputs(UPDATE_INPUTS)
     .float_sweep(FLOAT_SWEEP)
     .ignore_calls(IN_PLACE)

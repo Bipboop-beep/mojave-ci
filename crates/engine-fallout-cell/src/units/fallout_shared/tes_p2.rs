@@ -710,7 +710,7 @@ pub fn fn_00458620(e: &mut Engine, out: Ptr, vector: Ptr) -> Ptr {
 // Translated from 004586d0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Lane 0 of the vector at `this`, as a `float`.
 pub fn fn_004586d0(e: &mut Engine, this: Ptr) -> f32 {
-    e.mem.f32(this.addr())
+    f32::from_bits(x87_quiet_bits(e.mem.u32(this.addr())))
 }
 
 // Translated from 00458700 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -743,8 +743,8 @@ pub fn fn_00458700(e: &mut Engine, this: Ptr, out: Ptr, index: i32) -> Ptr {
 // Translated from 004587d0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `value` times the `float` at `011c3d18` (Havok to game scale), as a `float`.
 pub fn fn_004587d0(e: &mut Engine, value: f32) -> f32 {
-    let scale: f32 = e.global(HAVOK_SCALE);
-    (scale as f64 * value as f64) as f32
+    let scale: u32 = e.global(HAVOK_SCALE);
+    f32::from_bits(x87_mul_store32(scale, value.to_bits()))
 }
 
 // Translated from 004587f0 (decompiled, FalloutNV.exe 1.4.0.525)

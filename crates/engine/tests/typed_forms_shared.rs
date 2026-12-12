@@ -2167,13 +2167,14 @@ fn fs_0057e960_wraps_the_table_index() {
     Diff::new(entry!(0x0057_e960, fallout_shared::table_value(f32) -> f32))
         .goes_by_address(&[0x00ec_62c0])
         .cases()
-        .inputs(&[Input::F32])
+        .inputs(&[Input::F32, Input::Of(&[3, 512])])
+        .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
         .setup(|e, case| {
             e.map(0x0102_8000, 0x1000);
             e.map(0x011c_a000, 0x1000);
             e.map(0x011f_4000, 0x2000);
             e.mem.set_f64(0x0102_8338, 512.0);
-            e.mem.set_f32(0x011c_a4bc, 512.0);
+            e.mem.set_f32(0x011c_a4bc, case.word(1) as f32);
             for i in 0..512u32 {
                 e.mem.set_u32(0x011f_4ae0 + 4 * i, 0x3f00_0000 ^ i);
             }

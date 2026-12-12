@@ -477,6 +477,14 @@ impl Common for Diff {
     fn common(self) -> Diff {
         self.family(&setup::SETUP)
             .goes_by_address(crate::SCENE_HELPERS)
+            .goes_by_address(&[
+                0x0087_09f0,
+                0x0087_1a10,
+                0x0087_1a30,
+                0x0087_2370,
+                0x0087_23d0,
+                0x0087_2930,
+            ])
             .family(&leaf::LEAVES)
             .ignore_calls(READ_IN_PLACE)
             .goes_by_address(&[0x00ba_0110, 0x00a5_9c60])
@@ -930,6 +938,7 @@ fn setup_prepare() {
     // actors, lights and models; the saved object.
     Diff::new(entry!(0x0087_1290, shadows::prepare(Ptr<_>)))
         .common()
+        .goes_by_address(&[0x0087_1a50])
         .inputs(&[
             Input::Of(&[7, 0, 1, 2, 3, 5, 6]),
             Input::Of(&[0, 1, 2, 3]),
@@ -956,6 +965,7 @@ fn setup_frame_target() {
         frame::frame_target(Ptr<_>, u32, u32, u8, u8) -> u32
     ))
     .common()
+    .goes_by_address(&[0x0087_31a0, 0x0087_31d0])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -1148,6 +1158,16 @@ fn setup_world_frame() {
             0x0070_9cb0,
             0x004d_e080,
         ])
+        .goes_by_address(&[
+            0x0087_1a50,
+            0x0087_2e00,
+            0x0087_31a0,
+            0x0087_31d0,
+            0x0087_4c10,
+            0x0087_5110,
+            0x0087_5fd0,
+            0x0087_6850,
+        ])
         .inputs(&[
             Input::Flag,
             Input::Of(&[0, 8, 0x18, 0x1f, 0x48, 0x2a, 0x7f, 0xc5]),
@@ -1191,6 +1211,7 @@ fn setup_world_parts() {
     Diff::new(entry!(0x0087_2b00, world::camera_setup(Ptr<_>) -> u32))
         .common()
         .ignore_calls(&[0x0043_c490])
+        .goes_by_address(&[0x0087_2e00])
         .inputs(&inputs)
         .setup(first_only)
         .run()
@@ -1398,6 +1419,7 @@ fn setup_world_pass() {
     ))
     .common()
     .ignore_calls(&[0x0045_4b30])
+    .goes_by_address(&[0x0045_7070, 0x0045_c4c0, 0x0048_f200])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 1, 2]),

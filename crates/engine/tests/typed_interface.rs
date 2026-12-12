@@ -5551,8 +5551,6 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     // The families converted since hold addresses that a built-in extender, fix or the
     // host registers over, so their family goes by address while one runs.
     ("interface", 0x0073_04b0),
-    ("interface", 0x0073_08e0),
-    ("interface", 0x0073_0950),
     ("scripts", 0x005a_5e70),
     ("scripts", 0x005a_a1a0),
     ("havok", 0x00c6_5a80),

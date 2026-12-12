@@ -18,6 +18,7 @@ use super::FAMILY;
 use engine_core::abi::RetVal;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::{x87_mul_store32, x87_quiet_bits};
 use engine_core::{args, typed_call, Engine};
 
 // The globals, settings and singletons these functions read.
@@ -892,7 +893,7 @@ pub fn fn_00458620(e: &mut Engine, out: Ptr, vector: Ptr) -> Ptr {
 // Typed from 004586d0
 /// Lane 0 of the vector at `this`, as a `float`.
 pub fn fn_004586d0(e: &mut Engine, this: Ptr) -> f32 {
-    e.mem.f32(this.addr())
+    f32::from_bits(x87_quiet_bits(e.mem.u32(this.addr())))
 }
 
 // Typed from 00458700
@@ -931,8 +932,8 @@ pub fn fn_00458700(e: &mut Engine, this: Ptr, out: Ptr, index: i32) -> Ptr {
 // Typed from 004587d0
 /// `value` times the `float` at `011c3d18` (Havok to game scale), as a `float`.
 pub fn fn_004587d0(e: &mut Engine, value: f32) -> f32 {
-    let scale: f32 = e.global(HAVOK_SCALE);
-    crate::native::to_float(f64::from(scale) * f64::from(value))
+    let scale: u32 = e.global(HAVOK_SCALE);
+    f32::from_bits(x87_mul_store32(scale, value.to_bits()))
 }
 
 // Typed from 004587f0

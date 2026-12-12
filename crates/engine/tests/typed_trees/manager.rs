@@ -883,6 +883,7 @@ fn manager_canopy_shadow_reaches() {
 fn manager_clear_canopy_shadow() {
     Diff::new(entry!(0x0066_5860, tree_manager::clear_canopy_shadow()))
         .manager()
+        .goes_by_address(&[0x0045_6800])
         .inputs(&[Input::Of(SHADOWS)])
         .setup(|e, case| {
             canopy_world(e, case.word(0), 0);

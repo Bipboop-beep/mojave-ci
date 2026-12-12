@@ -16,8 +16,6 @@ const STRUPR_S: u32 = 0x00ec_bc5b;
 
 /// The `ListBox<ItemChange_P>` vtable (`01070890`).
 const ITEM_CHANGE_LIST_BOX_VTABLE: u32 = 0x0107_0890;
-/// The `ListBox<ItemChange_P>` destructor (`007308e0`), called by its address: the crash and
-/// leak fixes' repair target part replaces it.
 const ITEM_CHANGE_LIST_BOX_DESTRUCTOR: u32 = 0x0073_08e0;
 /// `ListBoxBase` construction (`007240c0`) and the embedded list's constructor
 /// (`0096a2d0`) and destructor (`0046ffb0`).
@@ -249,6 +247,7 @@ fn delete_item(
 /// `SetTotalListHeight` (`0071ad30`), clears `pHighlightedItem` and
 /// `UpdateHighlightBoxPos` (`0071a740`).
 pub fn list_box_item_change_remove_all(e: &mut Engine, this: Ptr<ListBox>) {
+    e.keep_repair_target(this.addr());
     let base = this.addr();
     loop {
         let second = e.mem.u32(base + 8);
