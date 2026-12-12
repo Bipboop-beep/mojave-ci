@@ -165,13 +165,6 @@ fn ret(eax: u32) -> Ret {
     }
 }
 
-fn ret_f(st0: f64) -> Ret {
-    Ret {
-        st0,
-        ..Ret::default()
-    }
-}
-
 fn slot_answer_at(slot: u32) -> u32 {
     SLOT_ANSWER + slot
 }
@@ -332,7 +325,52 @@ trait Common {
 
 impl Common for Diff {
     fn common(self) -> Diff {
-        self.family(&scripts::SCRIPTS).family(&leaf::LEAVES)
+        self.family(&scripts::SCRIPTS)
+            .family(&leaf::LEAVES)
+            .goes_by_address(&[
+                0x0040_1030,
+                0x0040_1170,
+                0x0041_81e0,
+                0x0043_0830,
+                0x0043_0a10,
+                0x0043_0ae0,
+                0x0044_edb0,
+                0x0045_38a0,
+                0x0045_38c0,
+                0x0045_5620,
+                0x0045_8420,
+                0x0045_c670,
+                0x0046_dd00,
+                0x0047_c850,
+                0x0048_39c0,
+                0x0049_3bb0,
+                0x004b_5fc0,
+                0x004b_5ff0,
+                0x0050_2430,
+                0x0055_8310,
+                0x0055_d310,
+                0x0056_73e0,
+                0x0056_7400,
+                0x0056_f930,
+                0x005a_8080,
+                0x005f_0cc0,
+                0x0066_29f0,
+                0x0066_eac0,
+                0x0086_7da0,
+                0x0088_4dc0,
+                0x0088_b7f0,
+                0x0089_3530,
+                0x0089_3590,
+                0x008a_0d10,
+                0x008b_06d0,
+                0x008c_71b0,
+                0x008d_3110,
+                0x008d_6f30,
+                0x0093_1ed0,
+                0x0095_3c50,
+                0x0096_6c60,
+                0x00ec_62c0,
+            ])
     }
 }
 
@@ -1906,6 +1944,7 @@ fn script_get_is_pleasant_condition_function_is_the_translation() {
         conditions::script_get_is_pleasant_condition_function(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0082_5c00])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1951,6 +1990,7 @@ fn script_get_is_cloudy_condition_function_is_the_translation() {
         conditions::script_get_is_cloudy_condition_function(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0082_5c00])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, case| {
         world(e);

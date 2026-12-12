@@ -268,6 +268,7 @@ fn scripts_locals_free_lists() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1030, 0x0047_02f0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         locals_world(e);
@@ -396,7 +397,7 @@ fn scripts_locals_size() {
     .setup(|e, case| {
         locals_world(e);
         e.mem.set_u32(SAVE_LOAD_GAME, 0x011d_e000);
-        e.mem.set_u32(CONFIG, u32::from(case.word(0)));
+        e.mem.set_u32(CONFIG, case.word(0));
         e.mem.set_u8(CONFIG + 4, case.word(1) as u8);
         e.register(0x0086_2110, |e, _| ret(e.mem.u32(CONFIG)));
         e.register(0x0040_8d60, |_, _| ret(CONFIG + 4));
@@ -489,6 +490,7 @@ fn scripts_numeric_id_words() {
     .assert_same();
     Diff::new(entry!(0x005a_cc90, tesscript::fn_005acc90(u32, u32)))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x0040_1460])
         .inputs(&[Input::Of(&[0, 0x8765_4321, 0xffff_ffff])])
         .setup(|e, case| {
             let id = e.mem.alloc(8);
@@ -638,7 +640,7 @@ fn scripts_script_deleting_destructor() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x005a_a1a0])
+    .goes_by_address(&[0x0040_1030, 0x0046_ffb0, 0x0048_3630])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         second_half_world(e);
@@ -951,6 +953,7 @@ fn scripts_is_pending_reference() {
         tesscript::script_is_pending_enabled_reference(u32) -> bool
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0045_38a0, 0x0045_38c0])
     .inputs(&[Input::Of(&[0, 0x100, 0x200])])
     .setup(|e, case| {
         second_half_world(e);
@@ -964,6 +967,7 @@ fn scripts_is_pending_reference() {
         tesscript::script_is_pending_fade_disabled_reference(u32) -> bool
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0045_38a0, 0x0045_38c0])
     .inputs(&[Input::Of(&[0, 0x100, 0x200])])
     .setup(|e, case| {
         second_half_world(e);
@@ -1447,6 +1451,13 @@ fn scripts_form_save_and_header_chunk() {
         tesscript::fn_005abd90(Ptr<tesscript::Script>)
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[
+        0x0041_4220,
+        0x0048_3710,
+        0x0048_55a0,
+        0x0048_5680,
+        0x0048_5990,
+    ])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.map(CONFIG, 0x1000);
@@ -1466,6 +1477,7 @@ fn scripts_form_save_and_header_chunk() {
         tesscript::script_save_result_script(Ptr<tesscript::Script>)
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0041_4220, 0x0048_5990])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.map(CONFIG, 0x1000);
@@ -2321,7 +2333,7 @@ fn scripts_old_save_format() {
     .setup(|e, case| {
         save_world(e, case.word(0) != 0, 0x75, case.word(1) != 0);
         e.register(0x004f_d3e0, |e, _| ret(e.mem.alloc(0x20)));
-        e.register(0x0048_39c0, |e, a| ret(a[0] + 0x10));
+        e.register(0x0048_39c0, |_e, a| ret(a[0] + 0x10));
         e.register(0x0040_1460, copy_bytes);
         let master = e.mem.alloc(0x54);
         let object = e.mem.alloc(0x10);

@@ -506,15 +506,7 @@ fn scripts_stop_magic_effect() {
         world(e);
         let scenario = case.word(0);
         // The form's model component: a string of 5 bytes when the case says so.
-        answer(
-            e,
-            0,
-            if matches!(scenario, 2 | 3 | 4 | 5) {
-                5
-            } else {
-                0
-            },
-        );
+        answer(e, 0, if matches!(scenario, 2..=5) { 5 } else { 0 });
         e.register(0x0048_cee0, |e, _| ret(answered(e, 0)));
         let path = handler(e, 0, |_, _| ret(0x0050_0000));
         let form = e.mem.alloc(0x40);
@@ -530,7 +522,7 @@ fn scripts_stop_magic_effect() {
         let form_param = if scenario == 0 { 0 } else { form };
         let tls = e.tls();
         e.mem
-            .set_u8(tls + 0x268, u8::from(matches!(scenario, 3 | 4 | 5)));
+            .set_u8(tls + 0x268, u8::from(matches!(scenario, 3..=5)));
         parse(e, scenario != 6, &[form_param, (-1.0f32).to_bits()]);
         script_words(this, 0)
     })
@@ -657,6 +649,7 @@ fn scripts_entity_calls() {
         .assert_same();
     Diff::new(entry!(0x005d_3ce0, commands::fn_005d3ce0(u32, f32)))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x004a_e750])
         .inputs(&[Input::Flag, Input::F32])
         .setup(|e, case| {
             world(e);
@@ -669,6 +662,7 @@ fn scripts_entity_calls() {
         .assert_same();
     Diff::new(entry!(0x005d_3d10, commands::fn_005d3d10(u32) -> u32))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x004a_e750, 0x00ca_86c0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             world(e);
@@ -907,6 +901,7 @@ fn scripts_quest_walkers() {
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
         .translation_calls_plainly(&[0x005d_43c0])
+        .goes_by_address(&[0x0045_5600])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             world(e);
@@ -969,6 +964,7 @@ fn scripts_reference_and_event_commands() {
         entry!(0x005d_4400, commands::script_flush_persistant_actors(commands::ScriptArgs) -> bool),
     )
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0097_6030])
     .inputs(&[Input::Flag, Input::Flag, Input::Word])
     .setup(|e, case| {
         world(e);
@@ -1020,6 +1016,7 @@ fn scripts_reference_and_event_commands() {
     .assert_same();
     Diff::new(entry!(0x005d_4580, commands::fn_005d4580(commands::ScriptArgs) -> bool))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x0079_ffb0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             world(e);
@@ -1061,6 +1058,7 @@ fn scripts_actor_commands() {
     Diff::new(entry!(0x005d_47e0, commands::fn_005d47e0(commands::ScriptArgs) -> bool))
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x008c_0ec0, 0x00ec_43fb])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
             world(e);

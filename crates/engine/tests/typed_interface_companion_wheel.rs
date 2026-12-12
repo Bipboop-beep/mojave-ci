@@ -19,7 +19,7 @@ use engine_typed::interface;
 use engine_typed::interface::companion_wheel_menu::CompanionWheelMenu;
 
 #[path = "typed_interface/arena.rs"]
-mod arena;
+pub mod arena;
 
 /// Every address the native code calls by address (and the translations call): a logging stand-in
 /// in each test's world, unless the interface family itself holds it.

@@ -18,7 +18,7 @@ use engine_typed::interface;
 use engine_typed::interface::caravan_menu::CaravanMenu;
 
 #[path = "typed_interface/arena.rs"]
-mod arena;
+pub mod arena;
 
 /// Every address the native code calls by address (and the translations call): a logging stand-in
 /// in each test's world, unless the interface family itself holds it.
@@ -431,14 +431,10 @@ fn put_caravan(e: &mut Engine, value: u32) {
     });
     // The two integer helpers: a stand-in's arbitrary answer would become an address.
     e.register_double(0x004a_8f20, |_, words| {
-        (words[0].cast_signed().min(words[1].cast_signed()))
-            .cast_unsigned()
-            .into_ret()
+        (words[0] as i32).min(words[1] as i32).into_ret()
     });
     e.register_double(0x0064_7b70, |_, words| {
-        (words[0].cast_signed().max(words[1].cast_signed()))
-            .cast_unsigned()
-            .into_ret()
+        (words[0] as i32).max(words[1] as i32).into_ret()
     });
     // The track info: a direction, a suit and a value below, inside or above 21..26.
     for track in 0..6u32 {
@@ -1296,7 +1292,7 @@ fn caravan_update_betting_ui() {
         &[Arg::Ptr, Arg::Int, Arg::Int],
         &[0, 1, 2, 3],
         put_caravan,
-        400,
+        1200,
     )
     .run()
     .assert_same();

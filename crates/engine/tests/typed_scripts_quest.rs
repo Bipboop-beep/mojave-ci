@@ -301,6 +301,7 @@ fn scripts_quest_fill_templates() {
     .assert_same();
     Diff::new(entry!(0x0060_c2e0, quest::fn_0060c2e0(u32, u32, u32)))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x0065_fd70, 0x0065_fe40])
         .inputs(&[
             Input::Of(&[0, 1, 3]),
             Input::Of(&[0x3f80_0000, 0x7f80_0001, 0xff80_0001]),
@@ -339,6 +340,7 @@ fn scripts_quest_copy_entries() {
         .assert_same();
     Diff::new(entry!(0x0060_c270, quest::fn_0060c270(u32, u32, u32, u32, u32, u32) -> u32))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x0065_fe40])
         .inputs(&[
             Input::Of(&[0x100, 0x108, 0x110, 0x104]),
             Input::Of(&[0x100, 0x0, 0x10c]),
@@ -510,6 +512,7 @@ fn scripts_quest_destructor() {
         .assert_same();
     Diff::new(entry!(0x0060_c840, quest::fn_0060c840(Ptr, u32) -> Ptr))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             e.register(0x0060_f260, |_, _| ret(0));
@@ -521,6 +524,14 @@ fn scripts_quest_destructor() {
     Diff::new(entry!(0x0060_c630, quest::fn_0060c630(Ptr, u32) -> Ptr))
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_1030,
+            0x0046_ffb0,
+            0x0048_3630,
+            0x0059_1300,
+            0x0068_08b0,
+            0x0068_0fe0,
+        ])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             let quest = quest_world(e);

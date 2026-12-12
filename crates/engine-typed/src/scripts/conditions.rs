@@ -2371,7 +2371,12 @@ pub fn script_get_is_pleasant_condition_function(
     result: Ptr,
 ) -> bool {
     // "GetIsPleasant >> %0.2f"
-    sky_weather_flag_share(e, result, fn_0059e7d0, 0x0103_51a4);
+    sky_weather_flag_share(
+        e,
+        result,
+        |e, weather| typed_call!(super::FAMILY, 0x0059_e7d0, fn_0059e7d0(e, weather)),
+        0x0103_51a4,
+    );
     true
 }
 
@@ -2392,7 +2397,12 @@ pub fn script_get_is_cloudy_condition_function(
     result: Ptr,
 ) -> bool {
     // "GetIsCloudy >> %0.2f"
-    sky_weather_flag_share(e, result, fn_0059e8c0, 0x0103_51bc);
+    sky_weather_flag_share(
+        e,
+        result,
+        |e, weather| typed_call!(super::FAMILY, 0x0059_e8c0, fn_0059e8c0(e, weather)),
+        0x0103_51bc,
+    );
     true
 }
 
@@ -2495,7 +2505,9 @@ pub fn script_get_is_snowing_condition_function(
 
 // Typed from 0059ea80
 pub fn fn_0059ea80(e: &mut Engine, sky: Ptr) -> bool {
-    sky_precipitation_active(e, sky, fn_0059eb40)
+    sky_precipitation_active(e, sky, |e, weather| {
+        typed_call!(super::FAMILY, 0x0059_eb40, fn_0059eb40(e, weather))
+    })
 }
 
 // Typed from 0059eb40

@@ -17,7 +17,7 @@ use engine_core::typed::diff::{Diff, Input};
 use engine_typed::interface;
 
 #[path = "typed_interface/arena.rs"]
-mod arena;
+pub mod arena;
 use arena::Arg;
 
 /// Every address the native code calls by address (and the translations call): a logging stand-in

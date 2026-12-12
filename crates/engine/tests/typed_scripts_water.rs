@@ -239,6 +239,7 @@ fn scripts_water_switches() {
         .assert_same();
     Diff::new(entry!(0x005d_2a50, water::fn_005d2a50(commands::ScriptArgs) -> bool))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x0070_ec90])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             water_world(e);
@@ -299,10 +300,12 @@ fn scripts_water_colours() {
         .assert_same();
     Diff::new(entry!(0x005d_3780, water::fn_005d3780(commands::ScriptArgs) -> bool))
         .colour()
+        .goes_by_address(&[0x0043_b4a0, 0x00a5_9d30])
         .run()
         .assert_same();
     Diff::new(entry!(0x005d_3930, water::fn_005d3930(commands::ScriptArgs) -> bool))
         .colour()
+        .goes_by_address(&[0x0043_b4a0, 0x00a5_9d30])
         .run()
         .assert_same();
 }
@@ -364,9 +367,22 @@ fn scripts_modify_water_shader() {
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
         .family(&crt::CRT)
+        .goes_by_address(&[0x0040_8d60, 0x0045_7070, 0x0070_ec90, 0x00a5_9d30])
         .inputs(&[Input::Of(cases), Input::Flag, Input::Flag])
         .setup(|e, case| {
             water_world(e);
+            const PTD_BYTES: u32 = 0x400;
+            const GET_ERROR: u32 = 0x00fd_f094;
+            const SET_ERROR: u32 = 0x00fd_f1dc;
+            const TLS_GET_VALUE: u32 = 0x00fd_f044;
+            const FLS_GETTER: u32 = 0x0e7f_0000;
+            const CRT_INDICES: u32 = 0x011c_1000;
+            e.map(CRT_INDICES, 0x1000);
+            let ptd = e.mem.alloc(PTD_BYTES);
+            e.register(GET_ERROR, |_, _| ret(0));
+            e.register(SET_ERROR, |_, _| ret(0));
+            e.register(TLS_GET_VALUE, |_, _| ret(FLS_GETTER));
+            e.register_double(FLS_GETTER, move |_, _| ret(ptd));
             let (name, value, reference) = MWS[case.word(0) as usize];
             parse(e, !name.is_empty(), name, &[0, value]);
             // The shader property.

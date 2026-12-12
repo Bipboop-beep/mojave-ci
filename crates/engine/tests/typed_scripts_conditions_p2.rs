@@ -56,7 +56,6 @@ const SLOT_FN_BASE: u32 = 0x00fe_0000;
 /// Everything the typed code calls by address (its answers are at `ANSWER_WORDS`). The
 /// game-update and dispatch readers are not here: they run as family members.
 const CALLEES: &[u32] = &[
-    0x0040_1170,
     0x0041_81e0,
     0x0041_ca90,
     0x0041_cb10,
@@ -102,7 +101,6 @@ const CALLEES: &[u32] = &[
     0x0082_2b90,
     0x0082_2d80,
     0x0082_2eb0,
-    0x0086_7ef0,
     0x0087_f9f0,
     0x0088_1510,
     0x008a_16d0,
@@ -394,12 +392,6 @@ fn callee_answer(e: &mut Engine, callee: u32, a: &[u32]) -> Ret {
         ..Ret::default()
     };
     match callee {
-        // The form's type byte, the list's head and a reference's extra list.
-        0x0040_1170 => ret(if a[0] == 0 {
-            0
-        } else {
-            u32::from(e.mem.u8(a[0] + 4))
-        }),
         0x0050_0940 => ret(a[0].wrapping_add(0x18)),
         0x005d_43c0 => ret(a[0].wrapping_add(0x44)),
         // A point subtraction into the second buffer.
@@ -1928,12 +1920,20 @@ fn script_get_day_of_week_condition_function_is_the_translation() {
         conditions::script_get_day_of_week_condition_function(u32, u32, u32, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[0x0086_7ef0])
-    .inputs(&[Input::Of(&[0, 3, 6]), Input::Flag])
+    .with_readers()
+    .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, case| {
         world(e);
         set_trace(e, case.word(1) != 0);
-        set_answer(e, 0x0086_7ef0, case.word(0));
+        const CALENDAR: u32 = 0x011d_e7b8;
+        const DAYS_PASSED: u32 = 0x10;
+        const TES_GLOBAL_GET_VALUE: u32 = 0x0052_6ac0;
+        e.mem.set_u32(CALENDAR + DAYS_PASSED, REF);
+        set_f32_answer(
+            e,
+            TES_GLOBAL_GET_VALUE,
+            [0.0, 3.75, 6.0, 8.0][case.word(0) as usize],
+        );
         vec![0, 0, 0, result(e)]
     })
     .run()
@@ -2357,6 +2357,7 @@ fn script_get_vats_target_height_condition_function_is_the_translation() {
     ))
     .common()
     .family(&dispatch::DISPATCH)
+    .goes_by_address(&[0x0041_81e0, 0x0066_dde0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         world(e);

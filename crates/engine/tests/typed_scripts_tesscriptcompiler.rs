@@ -414,6 +414,13 @@ fn compile_data_constructs_and_destructs() {
         tesscriptcompiler::script_compile_data_destructor(Ptr<tesscriptcompiler::CompileData>)
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1030,
+        0x0046_ffb0,
+        0x005a_e670,
+        0x005a_e6c0,
+        0x005a_e730,
+    ])
     .inputs(&[])
     .setup(|e, _| {
         world(e);
@@ -518,6 +525,17 @@ fn compile_data_get_variable_resolves_words() {
         ) -> bool
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1170,
+        0x0044_a670,
+        0x0048_26d0,
+        0x0056_5730,
+        0x0056_73c0,
+        0x005a_8080,
+        0x005a_fad0,
+        0x00ec_43fb,
+        0x00ec_7ec0,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
         world(e);
@@ -633,6 +651,14 @@ fn compile_reads_the_header_and_initialises_the_script() {
         ) -> bool
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0050_0940,
+        0x005a_af20,
+        0x005a_eed0,
+        0x005a_fa50,
+        0x005a_ff40,
+        0x005b_1180,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         world(e);
@@ -675,6 +701,7 @@ fn compile_respects_the_nvse_seams() {
         ) -> bool
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0050_0940, 0x005a_af20, 0x005a_fa50])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         world(e);
@@ -699,6 +726,16 @@ fn compile_partial_script_names_and_runs_the_compile() {
         tesscriptcompiler::script_compiler_compile_partial_script(Ptr, u32, u32, u32, u32) -> bool
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1460,
+        0x0050_0940,
+        0x0055_b980,
+        0x0056_73c0,
+        0x005a_b7f0,
+        0x005a_e490,
+        0x005a_e5c0,
+        0x005a_eb90,
+    ])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         world(e);
@@ -734,6 +771,15 @@ fn get_next_expression_reads_command_lines() {
         ) -> u32
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0040_1030,
+        0x0040_6d30,
+        0x005a_f310,
+        0x005a_f370,
+        0x005a_f5f0,
+        0x00ec_6130,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, case| {
         world(e);
@@ -790,6 +836,7 @@ fn word_and_line_constructors_clear_their_fields() {
         .assert_same();
     Diff::new(entry!(0x005a_f370, tesscriptcompiler::script_line_script_line(Ptr) -> Ptr))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_3d30])
         .inputs(&[])
         .setup(|e, _| {
             world(e);
@@ -815,6 +862,20 @@ fn get_next_word_reads_plain_quoted_and_reference_words() {
         ) -> u32
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_6d30,
+        0x0044_a670,
+        0x005a_e7a0,
+        0x005a_f5f0,
+        0x005a_fad0,
+        0x005a_fe30,
+        0x005b_1910,
+        0x005b_1b00,
+        0x005b_1b60,
+        0x00ec_43fb,
+        0x00ec_7690,
+        0x00ec_86e1,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         world(e);
@@ -896,6 +957,15 @@ fn get_referenced_object_finds_or_adds_objects() {
         ) -> bool
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0040_1170,
+        0x0040_8a80,
+        0x0048_39c0,
+        0x005a_a3f0,
+        0x005a_fe10,
+        0x00ec_43fb,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, case| {
         world(e);
@@ -995,6 +1065,7 @@ fn valid_variable_names_are_not_forms_or_functions() {
         tesscriptcompiler::script_compiler_is_valid_variable_name(u32) -> bool
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_6d30, 0x005a_f310, 0x005b_1910])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         world(e);
@@ -1129,6 +1200,14 @@ fn replace_variables_and_functions_codes_words() {
         ) -> u32
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0044_a670,
+        0x005a_f310,
+        0x005a_f5f0,
+        0x005a_fad0,
+        0x005b_1120,
+        0x00ec_86e1,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         world(e);
@@ -1273,6 +1352,28 @@ fn compile_line_compiles_each_kind_of_line() {
         ) -> bool
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0040_1460,
+        0x0040_3d30,
+        0x0040_6d30,
+        0x0048_3710,
+        0x0059_3490,
+        0x005a_8080,
+        0x005a_f310,
+        0x005a_f370,
+        0x005a_f5f0,
+        0x005a_fe30,
+        0x005a_feb0,
+        0x005b_1120,
+        0x005b_12c0,
+        0x005b_13e0,
+        0x005b_1570,
+        0x005b_1a90,
+        0x005b_1b60,
+        0x00ec_43fb,
+        0x00ec_67aa,
+    ])
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
     ])])
@@ -1420,6 +1521,19 @@ fn compile_line_respects_its_seams() {
         ) -> bool
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1460,
+        0x0040_3d30,
+        0x0048_3710,
+        0x0059_3490,
+        0x005a_f310,
+        0x005a_f5f0,
+        0x005b_13e0,
+        0x005b_1570,
+        0x005b_1a90,
+        0x005b_1b60,
+        0x00ec_67aa,
+    ])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         world(e);
@@ -1460,6 +1574,15 @@ fn standard_compile_writes_values_and_objects() {
         ) -> bool
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1170,
+        0x0040_1460,
+        0x004b_1230,
+        0x005a_f310,
+        0x005a_f5f0,
+        0x005a_fad0,
+        0x00ec_a6bd,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         world(e);
@@ -1499,6 +1622,7 @@ fn message_box_compile_text_variables_and_time() {
         tesscriptcompiler::fn_005b3ca0(u16, u32, u32, Ptr<tesscriptcompiler::CompileData>) -> bool
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x005b_3cd0])
     .inputs(&[])
     .setup(|e, _| {
         world(e);
@@ -1518,6 +1642,7 @@ fn message_box_compile_text_variables_and_time() {
         tesscriptcompiler::fn_005b3c70(u16, u32, u32, Ptr<tesscriptcompiler::CompileData>) -> bool
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x005b_3cd0])
     .inputs(&[])
     .setup(|e, _| {
         world(e);

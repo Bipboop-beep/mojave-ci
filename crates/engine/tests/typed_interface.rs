@@ -3020,7 +3020,6 @@ fn interface_handle_queued_menu_open_diff() {
             0x0070_9860,
             0x0070_6130,
             0x0070_5ec0,
-            0x0075_5260,
         ],
         QUEUED,
         put_queued,
@@ -5431,11 +5430,13 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     ("interface", 0x0073_08e0),
     ("interface", 0x0073_0950),
     ("scripts", 0x005a_5e70),
+    ("scripts", 0x005a_a1a0),
     ("havok", 0x00c6_5a80),
     ("havok", 0x00d5_3a80),
     ("main", 0x0086_ba60),
     ("main", 0x0086_bae0),
     ("main", 0x0086_c600),
+    ("main", 0x0087_05d0),
     ("main", 0x0087_06b0),
 ];
 
@@ -6864,6 +6865,13 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
     // same extender test as the translation's.
     const KEPT: &[(u32, &str)] = &[
         // The seams inside members the run converted: each typed body keeps its `e.site`.
+        (0x0066_ee50, "forms"),
+        (0x0066_ee72, "forms"),
+        (0x0066_ff57, "forms"),
+        (0x0080_ea39, "magic"),
+        (0x0080_eca8, "magic"),
+        (0x0081_5ee6, "magic"),
+        (0x0081_6519, "magic"),
         (0x00850398, "save"),
         (0x00494e19, "animation"),
         (0x005aeb66, "scripts"),
