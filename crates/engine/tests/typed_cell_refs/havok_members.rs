@@ -70,13 +70,16 @@ fn marks<const MARK: u32>(e: &mut Engine, a: &[u32]) -> Ret {
 /// the identity quaternion (the exe's words on seed 0, distinct ones on the others).
 fn world(e: &mut Engine, seed: u32) {
     crate::locks::install(e);
-    const COLLISION_COUNT: u32 = 0x0126_7b60;
-    e.map(COLLISION_COUNT, 4);
-    e.mem.set_u32(COLLISION_COUNT, seed);
+    const OBJECT_COUNT: u32 = 0x011f_4400;
+    e.map(OBJECT_COUNT, 4);
+    e.set_global(OBJECT_COUNT, 7u32);
+    super::collision_count(e, seed);
     const WORLD_OBJECT: u32 = 0x0103_0394;
     crate::serializable::install(e, WORLD_OBJECT);
     const ENTITY: u32 = 0x0103_02bc;
     crate::serializable::install(e, ENTITY);
+    const RIGID_BODY: u32 = 0x0103_01b4;
+    crate::serializable::install(e, RIGID_BODY);
     e.register(0x00c9_05b0, nothing);
     e.map(0x0126_8000, 0x1000);
     e.map(0x010c_7000, 0x1000);
@@ -350,13 +353,36 @@ fn havok_collision_object_new() {
         havok_members::collision_object_new(Ptr, Ptr) -> Ptr
     ))
     .family(&CELL_REFS)
+    .goes_by_address(&[0x00c6_b950])
     .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 0x0712_3450])])
     .setup(|e, case| {
         world(e, case.word(0));
-        vec![patterned(e, 0x14), case.word(1)]
+        let this = patterned(e, 0x14);
+        const COLLISION_OBJECT: u32 = 0x1c;
+        let scene = if case.word(1) == 0 {
+            0
+        } else {
+            let object = patterned(e, COLLISION_OBJECT + 4);
+            e.mem.set_u32(object + COLLISION_OBJECT, this);
+            object
+        };
+        vec![this, scene]
     })
     .run()
     .assert_same();
+}
+
+fn deleting_object(e: &mut Engine) -> u32 {
+    const HK_OBJECT: u32 = 8;
+    const WORLD_OBJECT: u32 = 0x10;
+    const ACTIONS: u32 = 0x14;
+    const NEXT: u32 = 4;
+    let this = patterned(e, 0x1c);
+    e.mem.set_u32(this + HK_OBJECT, 0);
+    e.mem.set_u32(this + WORLD_OBJECT, 0);
+    e.mem.set_u32(this + ACTIONS, 0);
+    e.mem.set_u32(this + ACTIONS + NEXT, 0);
+    this
 }
 
 /// A scalar deleting destructor's Diff: an object of junk and every flag.
@@ -370,7 +396,7 @@ impl Deleted for Diff {
             .inputs(&[Input::Of(SEEDS), Input::Of(FLAGS)])
             .setup(|e, case| {
                 world(e, case.word(0));
-                let this = patterned(e, 0x1c);
+                let this = deleting_object(e);
                 const OBJECT: u32 = 8;
                 const FRAME: u32 = 0x210;
                 let other = if case.word(0) & 1 == 0 {
@@ -418,6 +444,7 @@ fn havok_rigid_body_delete() {
     ))
     .deleted()
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00c8_e9c0])
     .run()
     .assert_same();
 }
@@ -431,6 +458,7 @@ fn havok_collision_object_delete() {
     .deleted()
     .family(&scene::SCENE)
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00c6_c290])
     .run()
     .assert_same();
 }
@@ -513,7 +541,7 @@ fn the_havok_seeds_reach_every_branch() {
         for &flags in FLAGS {
             let mut e = Engine::new_untyped_for_test();
             world(&mut e, seed);
-            let this = patterned(&mut e, 0x1c);
+            let this = deleting_object(&mut e);
             e.call_log = Some(Vec::new());
             e.call(0x0056_d550, &args![this, flags]);
             let log = e.call_log.take().unwrap_or_default();

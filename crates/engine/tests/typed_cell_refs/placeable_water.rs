@@ -46,7 +46,11 @@ const ROUTER_INDEX_GLOBAL: u32 = 0x0126_8108;
 /// The Havok reference-count lock record (`hkReferencedObject`'s, `012681d4`).
 const REF_LOCK_RECORD: u32 = 0x0126_81d4;
 const RIGID_BODY_VTABLE: u32 = 0x0103_01b4;
-const GLOBAL_PAGES: [u32; 9] = [
+const GLOBAL_PAGES: [u32; 13] = [
+    0x0102_3000,
+    0x010c_6000,
+    0x0102_2000,
+    0x0101_e000,
     0x0101_8000,
     0x0101_3000,
     0x011b_1000,
@@ -83,6 +87,7 @@ const NO_SHAPE_LOGGED: u32 = 2;
 const FLAGS_ADDED: u32 = 3;
 const BODY_FLAGGED: u32 = 4;
 const DROPPED: u32 = 5;
+const CINFO_DROP: u32 = 0x0056_d730;
 const NULL_BODY_LINKED: u32 = 6;
 const STEPS: usize = 7;
 
@@ -266,6 +271,13 @@ fn construct(e: &mut Engine, a: &[u32]) -> Ret {
 }
 
 fn stand_ins(e: &mut Engine) {
+    crate::locks::install(e);
+    const OBJECT_COUNT: u32 = 0x011f_4400;
+    e.map(OBJECT_COUNT, 4);
+    e.set_global(OBJECT_COUNT, 7u32);
+    const MINUS_ONE: u32 = 0x0101_2054;
+    e.map(MINUS_ONE, 4);
+    e.mem.set_f32(MINUS_ONE, -1.0);
     const HALF: u32 = 0x0101_6248;
     e.map(HALF, 4);
     e.mem.set_f32(HALF, 0.5);
@@ -273,6 +285,14 @@ fn stand_ins(e: &mut Engine) {
     for page in GLOBAL_PAGES {
         e.map(page, 0x1000);
     }
+    const FRICTION: u32 = 0x0102_31a8;
+    const RESTITUTION: u32 = 0x010c_608c;
+    const MAX_LINEAR_VELOCITY: u32 = 0x0102_2958;
+    const MAX_ANGULAR_VELOCITY: u32 = 0x010c_60d8;
+    e.mem.set_f32(FRICTION, 0.4);
+    e.mem.set_f32(RESTITUTION, 1.98);
+    e.mem.set_f32(MAX_LINEAR_VELOCITY, 10000.0);
+    e.mem.set_f32(MAX_ANGULAR_VELOCITY, 31.4159);
     e.register(TLS_GET_VALUE, |e, a| {
         ret(if a[0] == e.mem.u32(ROUTER_INDEX_GLOBAL) {
             e.mem.u32(ROUTER_ANSWER)
@@ -386,6 +406,7 @@ fn stand_ins(e: &mut Engine) {
 /// The world of `w` with the water height `height`: the reference.
 fn water_world(e: &mut Engine, w: Water, height: u64) -> u32 {
     stand_ins(e);
+    super::collision_count(e, 7);
     // The caller still passes a null body to SetAVObject on allocation failure.
     e.map(0, 0x1000);
     // The reference-count lock record, with locking off: the shape wrapper's constructor takes a
@@ -469,6 +490,8 @@ fn water_world(e: &mut Engine, w: Water, height: u64) -> u32 {
     // The 3D root with its local rotation, as `Get3D` finds it (the loaded data's +0x14) and as the
     // stand-in slot answers it.
     let node = junk(e, 0x60);
+    const COLLISION_OBJECT: u32 = 0x1c;
+    e.mem.set_u32(node + COLLISION_OBJECT, 0);
     words(
         e,
         node + 0x34,
@@ -523,7 +546,7 @@ impl InitHavokCase for Diff {
             .family(&facegen::FACEGEN)
             // The extra data lookup (the scene family's) and the quaternion (the collision family's,
             // tested with its node below) stand in.
-            .goes_by_address(&[NODE_GET_EXTRA_DATA, QUATERNION_FROM_ROTATION])
+            .goes_by_address(&[NODE_GET_EXTRA_DATA, QUATERNION_FROM_ROTATION, BSX_FLAGS_SET])
             // The cell's Havok world and grid (the game update family's) as their translations: the
             // typed world reads the exterior world in place where the translation reads it through
             // `00559450`, which this function also calls itself, so the read can't be ignored here.
@@ -564,6 +587,7 @@ fn reached(seed: u32) -> [u32; STEPS] {
     e.call_log = Some(Vec::new());
     e.call(INIT_HAVOK, &args![r]);
     let mut counts = std::array::from_fn(|k| e.mem.u32(COUNTS + 4 * k as u32));
+    counts[DROPPED as usize] = super::calls_to(&e, CINFO_DROP);
     counts[NULL_BODY_LINKED as usize] = e
         .call_log
         .unwrap()

@@ -43,7 +43,7 @@ fn world(e: &mut Engine, scenario: u32) -> (u32, u32) {
     e.mem.set_u32(this, own_vtable);
     e.mem.set_u32(this + SPELL, super::BASE_SPELL);
     let effect_item = e.mem.alloc(0x4c);
-    e.mem.set_u32(effect_item + 0x14, 0x9100);
+    super::item_setting(e, effect_item, 7);
     e.mem.set_u32(this + EFFECT, effect_item);
     e.mem.set_f32(this + MAGNITUDE, 3.0);
     let duration: f32 = if scenario & 1 != 0 { 0.0 } else { 5.0 };
@@ -106,13 +106,13 @@ fn construct_copy_and_make() {
     .goes_by_address(&[0x0067_3400])
     .goes_by_address(&[super::SETTING_FLAG])
     .goes_by_address(&[0x0058_6150])
-    .goes_by_address(&[0x0058_6150])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .setup(|e, c| {
         world(e, c.word(0) & 7);
         let this = e.mem.alloc(0x50);
         let effect = e.mem.alloc(0x4c);
         let effect_list = e.mem.alloc(8);
+        super::item_setting(e, effect, 7);
         e.mem.set_u32(effect + 0x1c, effect_list);
         vec![this, c.word(0), super::BASE_SPELL, effect]
     })
@@ -281,6 +281,7 @@ fn save_size_save_and_load_by_version() {
             .assert_same();
         Diff::new(entry!(0x0082_8430, shield::shield_load_game(Ptr, u32)))
             .with_save_version()
+            .goes_by_address(&[0x0085_79e0])
             .inputs(&[])
             .setup(setup)
             .run()

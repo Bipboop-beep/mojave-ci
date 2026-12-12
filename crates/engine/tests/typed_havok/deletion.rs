@@ -14,6 +14,7 @@ enum Base {
     Native,
     Socket,
     Contact,
+    VersionPatchManager,
     Statistics(u32),
     Listener,
     Jump(u32),
@@ -27,7 +28,11 @@ impl DeletionDiff for Diff {
     fn with_delete(self, adjustment: u32, base: Base) -> Self {
         let diff = match base {
             Base::Statistics(_) => self.family(&HAVOK).goes_by_address(&[0x00a2_9680]),
-            Base::Contact | Base::Native | Base::Socket | Base::Listener => self.family(&HAVOK),
+            Base::Contact
+            | Base::Native
+            | Base::VersionPatchManager
+            | Base::Socket
+            | Base::Listener => self.family(&HAVOK),
             Base::Jump(target) | Base::Body(target) => self.goes_by_address(&[target, 0x00c8_5750]),
         };
         diff.inputs(&[Input::Of(&[0, 1, 2, 0xffff_ff81])])
@@ -50,6 +55,7 @@ impl DeletionDiff for Diff {
                     Base::Contact
                     | Base::Native
                     | Base::Socket
+                    | Base::VersionPatchManager
                     | Base::Statistics(_)
                     | Base::Listener => {
                         if matches!(base, Base::Socket) {
@@ -73,6 +79,11 @@ impl DeletionDiff for Diff {
                             for callee in [REMOVE, RELEASE] {
                                 e.register(callee, |_, _| ret(0));
                             }
+                        }
+                        if matches!(base, Base::VersionPatchManager) {
+                            const PATCH_MAP: u32 = 0x18;
+                            const HASH_MOD: u32 = 8;
+                            e.mem.set_u32(this + PATCH_MAP + HASH_MOD, u32::MAX);
                         }
                         if let Base::Statistics(member) = base {
                             const MAP: u32 = 0x20;
@@ -302,8 +313,7 @@ fn deletion_from_00cfcc30() {
     Diff::new(
         entry!(0x00d2_7570,deletion::hkbufferedstreamwriter_deleting_destructor(Ptr,u8) -> Ptr),
     )
-    .family(&HAVOK)
-    .with_delete(0, Base::Body(0x00d2_7520))
+    .with_delete(0, Base::Native)
     .run()
     .assert_same();
     Diff::new(entry!(0x00d2_b710,deletion::hkdefaulterror_deleting_destructor(Ptr,u8) -> Ptr))
@@ -313,8 +323,7 @@ fn deletion_from_00cfcc30() {
     Diff::new(
         entry!(0x00d2_bca0,deletion::hkbufferedstreamreader_deleting_destructor(Ptr,u8) -> Ptr),
     )
-    .family(&HAVOK)
-    .with_delete(0, Base::Body(0x00d2_bc70))
+    .with_delete(0, Base::Native)
     .run()
     .assert_same();
     Diff::new(entry!(0x00d2_be00,deletion::hkstdiostreamreader_deleting_destructor(Ptr,u8) -> Ptr))
@@ -322,8 +331,7 @@ fn deletion_from_00cfcc30() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00d2_bfd0,deletion::hkstdiostreamwriter_deleting_destructor(Ptr,u8) -> Ptr))
-        .family(&HAVOK)
-        .with_delete(0, Base::Body(0x00d2_bfb0))
+        .with_delete(0, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d2_d3b0,deletion::hkcpujobthreadpool_deleting_destructor(Ptr,u8) -> Ptr))
@@ -336,8 +344,7 @@ fn deletion_from_00cfcc30() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00d4_6cc0,deletion::hkarraystreamwriter_deleting_destructor(Ptr,u8) -> Ptr))
-        .family(&HAVOK)
-        .with_delete(0, Base::Body(0x00d4_6c30))
+        .with_delete(0, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d4_8370,deletion::hkpphysicsdataclass_deleting_destructor(Ptr,u8) -> Ptr))
@@ -553,8 +560,8 @@ fn deletion_from_00d67930() {
     Diff::new(
         entry!(0x00db_a580,deletion::hkversionpatchmanager_deleting_destructor(Ptr,u8) -> Ptr),
     )
-    .family(&HAVOK)
-    .with_delete(0, Base::Body(0x00db_85e0))
+    .with_delete(0, Base::VersionPatchManager)
+    .goes_by_address(&[0x00a2_9680])
     .run()
     .assert_same();
     Diff::new(entry!(0x00db_c640,deletion::hkdataobjectnative_deleting_destructor(Ptr,u8) -> Ptr))
@@ -576,8 +583,7 @@ fn deletion_from_00d67930() {
     Diff::new(
         entry!(0x00dc_0f80,deletion::hknativepackfileutils_deleting_destructor(Ptr,u8) -> Ptr),
     )
-    .family(&HAVOK)
-    .with_delete(0, Base::Body(0x00dc_0f20))
+    .with_delete(0, Base::Native)
     .run()
     .assert_same();
     Diff::new(entry!(0x00dc_9a20,deletion::hkdataobjectdict_deleting_destructor_1(Ptr,u8) -> Ptr))

@@ -194,10 +194,14 @@ fn set_child(e: &mut Engine, a: &[u32]) -> Ret {
 }
 
 fn stand_ins(e: &mut Engine) {
-    const ALLOCATE_BUCKETS: u32 = 0x00aa_1070;
-    e.register(ALLOCATE_BUCKETS, |e, a| {
-        super::ret(e.mem.alloc(a[0].max(4)))
-    });
+    super::gamebryo_heap(
+        e,
+        |e, a| {
+            let bytes = e.mem.u32(a[1]).max(4);
+            super::ret(e.mem.alloc(bytes))
+        },
+        super::nothing,
+    );
     const SLOT_PROCESS: u32 = 0x154;
     e.register(R_VT_FN + SLOT_PROCESS, answer_of::<A_BASE_TEST>);
     super::joined_nodes(e);

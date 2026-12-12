@@ -1174,6 +1174,7 @@ fn save_load_and_finish_init() {
     Diff::new(entry!(0x0082_b290, tk::tk_load_game(Ptr, u32)))
         .with_save_version()
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0085_79e0])
         .inputs(&[])
         .setup(setup)
         .run()

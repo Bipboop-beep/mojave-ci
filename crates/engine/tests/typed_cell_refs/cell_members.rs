@@ -122,7 +122,6 @@ const CELL_REFERENCES: u32 = 0xac;
 const CELL_WORD_C0: u32 = 0xc0;
 const A_NAME: u32 = 0xe0;
 const A_INTERIOR_DATA: u32 = 0xe4;
-const A_REGIONS: u32 = 0xe8;
 const A_INTERIOR_NAME: u32 = 0xec;
 /// A region's data list (+0x18) and areas (+0x1c); a data list's item (+0) and next (+4); a
 /// data's flag byte (+4), priority byte (+6), and its slots' answers; an area's id (+0x20) and scale
@@ -969,6 +968,11 @@ fn region_world(e: &mut Engine, seed: u32, data_type: u32) -> Vec<u32> {
     region_stand_ins(e);
     let mut d = Draw(seed.wrapping_mul(0x9e37_79b9) ^ 0x0054_fd70);
     let c = cell(e, &mut d);
+    const REGION_LIST: u32 = 4;
+    const PRESENCE: u32 = 8;
+    let extras = c + CELL_LIST;
+    e.mem.set_u32(extras + LIST_ENTRY, 0);
+    e.mem.set_u8(extras + PRESENCE, 0);
     e.mem.set_u8(
         c + CELL_FLAGS,
         [0x6a, 0x10, 0, 0x6a, 0x10, 0, 0x6a, 1][d.next(8) as usize],
@@ -992,7 +996,13 @@ fn region_world(e: &mut Engine, seed: u32, data_type: u32) -> Vec<u32> {
         }
         list
     };
-    e.mem.set_u32(c + A_REGIONS, regions);
+    if regions != 0 {
+        let entry = extra_data(e, 0, REGION_LIST, 0);
+        const PAYLOAD: u32 = 0xc;
+        e.mem.set_u32(entry + PAYLOAD, regions);
+        e.mem.set_u32(extras + LIST_ENTRY, entry);
+        e.mem.set_u8(extras + PRESENCE, 1 << REGION_LIST);
+    }
     let handler = block(e, 0x20);
     let groups = block(e, 0x20);
     let vt = vtable(e, &[8, 0x18]);
@@ -1057,6 +1067,8 @@ fn scale_based_on_location() {
     .family(&forms::FORMS)
     .goes_by_address(&[0x0074_0940])
     .goes_by_address(&[0x005b_b4d0])
+    .goes_by_address(&[0x0040_1000, 0x0041_bbd0, 0x0041_bce0])
+    .goes_by_address(&[0x0040_3d30])
     .inputs(&[Input::Of(SEEDS), Input::Of(DATA_TYPES)])
     .max_cases(SEEDS.len() * DATA_TYPES.len())
     .setup(|e, case| region_world(e, case.word(0), case.word(1)))

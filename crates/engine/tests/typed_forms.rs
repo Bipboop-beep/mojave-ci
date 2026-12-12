@@ -14885,7 +14885,16 @@ fn pr_save() {
 fn pr_file(e: &mut Engine, form_type: u32, chunks: &[(u32, Vec<u8>)], swapped: bool) -> u32 {
     let file = e.mem.alloc(0x410);
     e.mem.set_u8(file + FILE_SWAPPED_AT, u8::from(swapped));
-    chunks::with_data(e, file, form_type, chunks);
+    let layout = chunks
+        .iter()
+        .map(|(tag, bytes)| (*tag, bytes.len() as u32))
+        .collect();
+    let mut at = chunks::stream(e, file, form_type, layout);
+    for (_, bytes) in chunks {
+        at += chunks::HEADER;
+        e.mem.write(at, bytes);
+        at += bytes.len() as u32;
+    }
     file
 }
 

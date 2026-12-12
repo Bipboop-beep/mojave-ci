@@ -100,6 +100,7 @@ fn world(e: &mut Engine, is_player: bool, damage: f64) -> World {
     e.mem.set_u32(SPELL_VTABLE + 0x18, SPELL_TYPE_FN);
     e.register_double(SPELL_TYPE_FN, |_, _| 4u32.into_ret());
     let effect_list = e.mem.alloc(8);
+    super::item_setting(e, EFFECT_PTR, 0);
     e.mem.set_u32(EFFECT_PTR + 0x1c, effect_list);
     e.register_double(0x0041_a250, |_, _| Ret::default());
     let reference_vtable = e.mem.alloc(0x400);
@@ -192,6 +193,7 @@ fn constructor_copy_and_factory() {
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
     .goes_by_address(&[0x0041_a250])
+    .goes_by_address(&[0x0040_3e60])
     .inputs(&[
         Input::Word,
         Input::Of(&[SPELL_PTR]),
@@ -226,6 +228,7 @@ fn copy_carries_the_fields() {
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
         .goes_by_address(&[0x0040_1000, 0x0041_a250])
+        .goes_by_address(&[0x0040_3e60])
         .inputs(&[])
         .setup(|e, _| {
             world(e, false, 0.0);

@@ -148,7 +148,8 @@ fn world(e: &mut Engine) -> (u32, u32) {
     e.register(SLOT_694_FN, |_, _| Ret::default());
     e.register(SLOT_C4_FN, |_, _| Ret::default());
     e.register(MODEL_FN, |_, _| 0x6700u32.into_ret());
-    e.register(0x0082_5c00, |_, _| 0x6800u32.into_ret());
+    let effect_setting = super::effect_lists::setting(e, 0, 0, 0, 0);
+    e.register_double(0x0082_5c00, move |_, _| effect_setting.into_ret());
     e.register(0x0045_7990, |_, _| 0x10u32.into_ret());
     e.register(0x0040_8820, |_, _| 0.5f64.into_ret());
     e.register(0x005b_9e80, |_, _| 0.5f64.into_ret());
@@ -705,6 +706,7 @@ fn save_size_save_load_and_init() {
     Diff::new(entry!(0x0082_9850, summon::summon_load_game(Ptr, u32)))
         .with_save_version()
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0085_79e0])
         .inputs(&[])
         .setup(setup)
         .run()

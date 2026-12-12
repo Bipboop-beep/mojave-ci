@@ -209,7 +209,17 @@ fn count<const K: u32>(e: &mut Engine, a: &[u32]) -> Ret {
 }
 
 fn counted(e: &Engine, k: u32) -> u32 {
-    e.mem.u32(COUNTS + 4 * k)
+    const ADD: u32 = 0x0055_97d0;
+    const DROP: u32 = 0x0055_9810;
+    const ROTATE: u32 = 0x0057_5700;
+    const LOCK: u32 = 0x0056_9250;
+    match k {
+        LIST_ADDS => super::calls_to(e, ADD),
+        DROPS => super::calls_to(e, DROP),
+        ROTATED => super::calls_to(e, ROTATE),
+        LOCKED_AGAIN => super::calls_to(e, LOCK),
+        _ => e.mem.u32(COUNTS + 4 * k),
+    }
 }
 
 /// A stand-in answering the word at `this + AT`.
@@ -233,6 +243,10 @@ fn push_node(e: &mut Engine, list: u32, item: u32) {
 }
 
 fn stand_ins(e: &mut Engine) {
+    super::next_id_lock(e);
+    const TWO_PI: u32 = 0x0101_ff48;
+    e.map(TWO_PI, 8);
+    e.mem.set_f64(TWO_PI, f64::from(std::f32::consts::TAU));
     super::form_globals(e);
     const EXTRA_DATA: u32 = 0x28;
     e.register(0x0042_1820, |e, a| {
@@ -378,7 +392,6 @@ fn stand_ins(e: &mut Engine) {
     // `GetEncounterZone`'s callees: the extra data's zone (the reference's word), the reference's
     // world space (its word). The parent
     // cell's runs as its translation, the cell's zone stands in above.
-    e.register(0x0042_1c30, of_list::<R_ZONE>);
     e.register(0x0057_5d70, at::<R_WORLD_SPACE>);
     e.register(0x0087_f4a0, at::<R_DEAD>);
     e.register(0x0057_2270, count::<DELETED>);
@@ -418,10 +431,7 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0041_8770, of_list::<R_COUNT>);
     e.register(0x0048_4610, count::<FLAGGED_2000>);
     e.register(0x0048_4580, count::<EMPTIED>);
-    // The marker reference: its block (one a test reference fills, as the stand-ins keep their
-    // words past the exe's 0x68 bytes), its constructor (the shared vtable, no teleport data or
-    // link), its base form set, the owner set on its extra data list (the owner kept) and its
-    // slot 0x48 (the owner set's mark of the change).
+    // The teleport lookup keeps its answer beyond the constructor's 0x68 bytes.
     e.register(0x0040_1000, |e, a| {
         const LIST_NODE_BYTES: u32 = 12;
         if a[0] == LIST_NODE_BYTES {
@@ -432,7 +442,9 @@ fn stand_ins(e: &mut Engine) {
         ret(if n % 3 == 2 {
             0
         } else {
-            junk(e, a[0].max(REF_SIZE))
+            let reference = junk(e, a[0].max(REF_SIZE));
+            e.mem.set_u32(reference + R_TELEPORT, 0);
+            reference
         })
     });
     e.register(0x0041_9700, count::<OWNED>);
@@ -499,7 +511,15 @@ fn base(e: &mut Engine, d: &mut Draw, kind: u8) -> u32 {
     e.mem.set_u32(b, vtable);
     e.mem.set_u8(b + B_TYPE, kind);
     e.mem.set_u32(b + B_TEST, d.next(2));
-    e.mem.set_u32(b + B_DESTRUCTION, 0x0713_0000 + d.next(16));
+    let component = if d.next(16) == 0 {
+        0
+    } else {
+        let component = e.mem.alloc(8);
+        const DATA: u32 = 4;
+        e.mem.set_u32(component + DATA, 0);
+        component
+    };
+    e.mem.set_u32(b + B_DESTRUCTION, component);
     e.mem.set_u32(b + B_ACTOR_FLAG, [0, 8][d.next(2) as usize]);
     e.mem
         .set_u8(b + B_CONTAINER_FLAGS, [0x6d, 2, 0x6f][d.next(3) as usize]);
@@ -703,10 +723,21 @@ fn world(e: &mut Engine, seed: u32, interior: bool) -> World {
     let loader = junk(e, 0x250);
     e.mem
         .set_u32(loader + 0x244, [0, 1, 4, 2][d.next(4) as usize] | 0x100);
+    super::empty_changes_map(e, loader);
     e.set_global(GAME_LOADER, loader);
     let main = cell(e, interior, WORLDS[0]);
     let other = cell(e, true, 0);
     let cells = [other, main];
+    const EXTRA_DATA: u32 = 0x28;
+    e.register_double(0x0042_1c30, move |e, a| {
+        let cell = a[0].wrapping_sub(EXTRA_DATA);
+        if cells.contains(&cell) {
+            ret(e.mem.u32(cell + CELL_ZONE))
+        } else {
+            of_list::<R_ZONE>(e, a)
+        }
+    });
+    e.map(WORLDS[0], 0x1000);
     let count = 1 + d.next(7);
     let refs: Vec<u32> = (0..count)
         .map(|_| {
@@ -1020,6 +1051,7 @@ fn references_in_range_through_doors_rounds_the_room_by_thread() {
 fn reached(seed: u32, interior: bool, f: impl Fn(&mut Engine, &World)) -> [u32; STEPS] {
     let mut e = Engine::new_untyped_for_test();
     let w = world(&mut e, seed, interior);
+    e.call_log = Some(Vec::new());
     f(&mut e, &w);
     std::array::from_fn(|k| counted(&e, k as u32))
 }
@@ -1340,6 +1372,7 @@ fn reattach_references() {
         .goes_by_address(&[0x005d_43c0])
         .goes_by_address(&[0x0042_1820, 0x0046_10d0, 0x0046_1580])
         .goes_by_address(&[0x0040_1170])
+        .goes_by_address(&[0x0047_1c20])
         .inputs(&[
             Input::Of(SEEDS),
             Input::Of(JIP),
@@ -1442,11 +1475,28 @@ fn new_marker_reference() {
     ))
     .walks_case()
     .goes_by_address(&[0x005d_43c0])
+    .goes_by_address(&[
+        0x0040_3d30,
+        0x0041_21b0,
+        0x0046_f070,
+        0x0047_53d0,
+        0x0048_3370,
+        0x0048_46a0,
+    ])
     .inputs(&[Input::Of(SEEDS), Input::Of(SOURCES), Input::Flag])
     .expect_stops(|case| case.word(0) % 3 == 2)
     .setup(|e, case| {
         let w = world(e, case.word(0), case.word(2) != 0);
         without_nulls(e, &w);
+        const REFERENCE_VTABLE: u32 = 0x0102_f55c;
+        const CHECK: u32 = 0xfc;
+        const FALSE: u32 = 0x00ff_abf4;
+        e.map(REFERENCE_VTABLE, CHECK + 4);
+        const MARK_CHANGED: u32 = 0x48;
+        e.mem.set_u32(REFERENCE_VTABLE + CHECK, FALSE);
+        e.mem
+            .set_u32(REFERENCE_VTABLE + MARK_CHANGED, VT_FN + MARK_CHANGED);
+        e.register(FALSE, super::nothing);
         e.mem.set_u32(BLOCKS, case.word(0) % 3);
         let source = match case.word(1) {
             0 => 0,

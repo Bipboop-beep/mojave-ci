@@ -238,6 +238,14 @@ fn counted<const K: u32>(e: &mut Engine, a: &[u32]) -> Ret {
 }
 
 fn counts(e: &Engine, k: u32) -> u32 {
+    const SET_BASE: u32 = 0x0057_5690;
+    if k == C_SET_BASE {
+        return super::calls_to(e, SET_BASE);
+    }
+    const SET_LAND: u32 = 0x0054_70a0;
+    if k == C_SET_LAND {
+        return super::calls_to(e, SET_LAND);
+    }
     e.mem.u32(F_CONTROL + 4 * k)
 }
 
@@ -397,6 +405,7 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0090_5330, remove_item);
     e.register(0x0063_f7b0, pop_front);
     e.register(0x0052_70b0, counted::<C_LOADED_REMOVE>);
+    e.register(F_VT_FN + 0xfc, super::nothing);
     e.register(F_VT_FN + 0x100, answer_of::<R_IS_ACTOR>);
     e.register(0x0093_1850, answer_of::<R_PROCESS>);
     e.register(0x0088_1d10, counted::<C_LEAVE_PROCESS>);
@@ -1009,6 +1018,8 @@ fn ref_world(e: &mut Engine, seed: u32) -> u32 {
         0
     } else {
         let l = block(e, OBJECT_SIZE);
+        let vt = vtable(e);
+        e.mem.set_u32(l, vt);
         e.mem.set_u32(l + GF_ANY, files[d.next(3) as usize]);
         l
     };
@@ -1043,6 +1054,7 @@ fn unload_temp_data() {
         .file_case()
         .goes_by_address(&[0x0084_9730, 0x0084_a700])
         .goes_by_address(&[0x0052_70b0, 0x0063_f7b0])
+        .goes_by_address(&[0x0046_4f60, 0x0047_1c20])
         .inputs(&[Input::Of(REF_SEEDS)])
         .setup(|e, case| vec![ref_world(e, case.word(0))])
         .run()
@@ -1057,6 +1069,7 @@ fn restore_leveled_bases() {
     ))
     .file_case()
     .goes_by_address(&[0x0086_7e30])
+    .goes_by_address(&[0x0047_53d0, 0x0048_46a0])
     .inputs(&[Input::Of(REF_SEEDS), Input::Of(&[0, 0x6b6b_6b6b])])
     .max_cases(REF_SEEDS.len() * 2)
     .setup(|e, case| vec![ref_world(e, case.word(0)), case.word(1)])
@@ -1094,6 +1107,7 @@ fn the_reference_seeds_reach_every_branch() {
         } else {
             e.mem.u32(navs + ARRAY_COUNT)
         };
+        e.call_log = Some(Vec::new());
         e.call(0x0055_08b0, &args![c]);
         for (n, k) in reached.iter_mut().zip(steps) {
             *n += counts(&e, k);
@@ -1111,6 +1125,7 @@ fn the_reference_seeds_reach_every_branch() {
 
         let mut e = Engine::new_untyped_for_test();
         let c = ref_world(&mut e, seed);
+        e.call_log = Some(Vec::new());
         e.call(0x0055_0c60, &args![c, 0u32]);
         restored += counts(&e, C_SET_BASE);
         applied += counts(&e, C_APPLY);

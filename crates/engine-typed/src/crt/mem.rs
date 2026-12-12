@@ -114,14 +114,14 @@ pub fn vec_memzero(e: &mut Engine, dst: u32, _value: u32, size: u32) -> u32 {
 /// Keep runs within both guest pages. At a page fault the completed stores and the
 /// first faulting access must agree with the byte lead-in, MOVSD loop and byte tail.
 fn copy_forward(e: &Engine, mut dst: u32, mut src: u32, mut count: u32) {
-    const WORD: u32 = size_of::<u32>() as u32;
+    const WORD: u32 = u32::BITS / u8::BITS;
     while count != 0 {
         let room = super::page_room(dst).min(super::page_room(src));
         if count <= room {
             movsb(e, dst, src, count);
             return;
         }
-        let bytes = if !dst.is_multiple_of(WORD) || count < WORD {
+        let bytes = if dst & (WORD - 1) != 0 || count < WORD {
             let byte = e.mem.u8(src);
             e.mem.set_u8(dst, byte);
             1

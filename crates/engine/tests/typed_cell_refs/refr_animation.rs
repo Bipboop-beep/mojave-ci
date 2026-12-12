@@ -26,8 +26,8 @@ const REF_WORD: u32 = ANSWERS + 0xf00;
 const IDLE_A_ANSWER: u32 = ANSWERS + 0xf04;
 const IDLE_B_ANSWER: u32 = ANSWERS + 0xf08;
 /// The two idle names' texts (the words the `.data` pointers hold).
-const IDLE_A_TEXT: u32 = 0x0a1d_0001;
-const IDLE_B_TEXT: u32 = 0x0a1d_0002;
+const IDLE_A_TEXT: u32 = 0x0a1d_0010;
+const IDLE_B_TEXT: u32 = 0x0a1d_0020;
 
 const OBJECT_SIZE: u32 = 0x700;
 const SLOT_ANSWERS: u32 = 0x200;
@@ -263,6 +263,7 @@ fn write_buffer(e: &mut Engine, a: &[u32]) -> Ret {
 }
 
 fn stand_ins(e: &mut Engine) {
+    crate::locks::install(e);
     e.register(0x00a5_b690, |_, a| ret(a[0]));
     e.map(0x0109_b220, 4);
     for (i, &(addr, kind)) in (0u32..).zip(CALLEES) {
@@ -477,6 +478,11 @@ fn world(e: &mut Engine, seed: u32) -> u32 {
     e.mem.set_u32(empty, 0);
     for (i, p) in [0, text, empty, text].into_iter().enumerate() {
         e.mem.set_u32(HOLSTER_PREFIXES + 4 * i as u32, p);
+    }
+    const HEADER: u32 = 8;
+    for name in [IDLE_A_TEXT, IDLE_B_TEXT] {
+        e.map(name - HEADER, HEADER);
+        e.mem.set_u32(name - HEADER, 7);
     }
     e.mem.set_u32(NAME_IDLE_A, IDLE_A_TEXT);
     e.mem.set_u32(NAME_IDLE_B, IDLE_B_TEXT);
@@ -752,6 +758,7 @@ fn init_animation() {
         .goes_by_address(&[0x005d_43c0, 0x0075_9450, 0x0098_adb0])
         .goes_by_address(&[0x0040_ab30, 0x0044_7300])
         .goes_by_address(&[0x0047_fd90])
+        .goes_by_address(&[0x0040_19a0, 0x0047_aab0, 0x004c_0bf0])
         .setup(|e, case| vec![animation_world(e, case.word(0))])
         .stack_bytes(0x400)
         .run()

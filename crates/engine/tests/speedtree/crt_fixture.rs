@@ -62,3 +62,25 @@ pub fn install_floor(e: &mut Engine) {
     e.mem.set_u32(FLOOR_CONTROL_WORD, 0x173f);
     e.mem.set_u32(SSE2_AVAILABLE, 0);
 }
+
+/// A single-byte C locale held by the thread and the global locale pointers.
+#[allow(dead_code)]
+pub fn c_locale(e: &mut Engine, block: u32) {
+    const MBCINFO: u32 = 0x68;
+    const LOCINFO: u32 = 0x6c;
+    const CURRENT_MBCINFO: u32 = 0x011c_2218;
+    const CURRENT_LOCINFO: u32 = 0x011c_23f8;
+    const LOCALE_FLAGS: u32 = 0x0126_fdf8;
+    const PAGE: u32 = 0x1000;
+    e.map(block, PAGE);
+    thread_data(e, block);
+    let mb = e.mem.alloc(0x220);
+    let loc = e.mem.alloc(0x100);
+    e.map(CURRENT_MBCINFO, 4);
+    e.map(LOCALE_FLAGS, 4);
+    e.mem.set_u32(block + MBCINFO, mb);
+    e.mem.set_u32(block + LOCINFO, loc);
+    e.mem.set_u32(CURRENT_MBCINFO, mb);
+    e.mem.set_u32(CURRENT_LOCINFO, loc);
+    e.mem.set_u32(LOCALE_FLAGS, 3);
+}

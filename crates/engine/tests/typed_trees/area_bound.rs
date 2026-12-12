@@ -440,6 +440,7 @@ fn wall_locals(diff: Diff) -> Diff {
         .local_at(0x0057_c530, 0, 0xc)
         .local_at(0x0057_caf0, 0, 0xc)
         .local_at(0x0057_cb20, 0, 0xc)
+        .local_at(0x0062_6870, 0, 0xc)
         .local_at(0x004a_4840, 1, 0xc)
         .local_at(0x0048_3710, 0, 0xc)
         .local_at(PHANTOM_CONSTRUCT, 1, 0x40)
@@ -500,6 +501,7 @@ fn area_bound_build_walls() {
     .trees()
     .family(&CELL_REFS)
     .goes_by_address(&[0x005d_be10])
+    .goes_by_address(&[0x0062_99a0])
     .inputs(WALL_INPUTS)
     .float_sweep(2 * FLOAT_SWEEP)
     .ignore_calls(IN_PLACE)
@@ -1168,6 +1170,7 @@ fn area_bound_update() {
         0x0062_9f10,
     ])
     .goes_by_address(&[0x005d_be10, 0x0062_86d0])
+    .goes_by_address(&[0x007c_b2e0])
     .inputs(UPDATE_INPUTS)
     .float_sweep(FLOAT_SWEEP)
     .ignore_calls(IN_PLACE)

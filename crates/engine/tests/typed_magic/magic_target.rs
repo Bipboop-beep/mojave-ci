@@ -187,6 +187,7 @@ fn answers<const WORD: u32>(e: &mut Engine, function: u32) {
 /// The exe's pages and words, the vtables and the stand-ins.
 fn world(e: &mut Engine) {
     super::settings::thread_data(e);
+    super::settings::thread_data(e);
     for page in [
         0x0101_2000,
         0x0101_3000,

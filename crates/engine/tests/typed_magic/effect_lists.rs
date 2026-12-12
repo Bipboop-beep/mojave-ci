@@ -217,7 +217,8 @@ fn world(e: &mut Engine) {
     // The conditions: true unless their first word is odd.
     e.register(0x0068_0c60, |e, a| {
         e.mem.set_u8(a[3], 0x5a);
-        ret(u32::from(e.mem.u32(a[0]) & 1 == 0))
+        let first = e.mem.u32(a[0]);
+        ret(u32::from(first == 0 || e.mem.u32(first) & 1 == 0))
     });
     // The plugin file: the chunk's tag at +0, its data at +4, the chunks moved on at +8.
     e.register(0x0047_26b0, |e, a| ret(e.mem.u32(a[0])));
@@ -340,6 +341,10 @@ pub(super) fn setting(
 ) -> u32 {
     let s = e.mem.alloc(0xb0);
     e.mem.set_u32(s, SETTING_MARK);
+    const NAME: u32 = 0x3c;
+    let text = e.mem.alloc(8);
+    put_string(e, text, b"Effect");
+    e.mem.set_u32(s + NAME, text);
     e.mem.set_u32(s + 0x58, flags);
     e.mem.set_u32(s + 0x5c, has_value);
     e.mem.set_u32(s + 0x60, 0x5c00 + archetype);
@@ -357,7 +362,13 @@ pub(super) fn item(e: &mut Engine, data: [u32; 5], setting: u32, condition: u32,
     }
     e.mem.set_u32(i + 0x14, setting);
     e.mem.set_u32(i + 0x18, (cost as f32).to_bits());
-    e.mem.set_u32(i + 0x1c, condition);
+    const CONDITIONS: u32 = 0x1c;
+    const CONDITION_BYTES: u32 = 0x1c;
+    if condition != 0 {
+        let first = e.mem.alloc(CONDITION_BYTES);
+        e.mem.set_u32(first, condition);
+        e.mem.set_u32(i + CONDITIONS, first);
+    }
     e.mem.set_f64(i + 0x28, cost);
     i
 }
@@ -805,6 +816,7 @@ fn magic_effect_list_copy_from() {
     .magic()
     .goes_by_address(&[0x0063_f7b0])
     .goes_by_address(&[0x0068_08b0, 0x0068_0fe0])
+    .goes_by_address(&[0x0040_3e60, 0x0068_0890])
     .inputs(&[Input::Of(&[0, 2]), Input::Of(VARIANTS), Input::Of(&[0, 1])])
     // Even a failed allocation is passed to AddEffect, which reads the new item's setting.
     .expect_stops(|case| case.word(1) != 0 && case.word(2) != 0)

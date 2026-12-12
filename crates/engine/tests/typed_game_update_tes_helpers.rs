@@ -61,7 +61,7 @@ const CELL_HAVOK_WORLD: u32 = 0x0041_b9a0;
 
 /// The callees that stand in, by index: stand-in `K` counts at `COUNTS + 4K` and answers
 /// `ANSWERS + 4K`.
-const STAND_INS: [u32; 10] = [
+const STAND_INS: [u32; 9] = [
     0x00fd_f05c, // EnterCriticalSection
     0x0082_f1f0, // the leave
     VT_SLOT_8,
@@ -71,12 +71,10 @@ const STAND_INS: [u32; 10] = [
     0x00c6_7430,
     0x0055_7990,
     CELL_HAVOK_WORLD,
-    0x0054_97a0, // the cell's node
 ];
 const WATER_ROOT_SLOT: u32 = 0x011c_7c28;
 const CELL_TOGGLE: u32 = 7;
 const HAVOK_WORLD: u32 = 8;
-const CELL_NODE: u32 = 9;
 /// The `.hkx` suffix the save appends.
 const HKX_SUFFIX: u32 = 0x0101_7cec;
 /// The grid's slot 8, registered here.
@@ -143,7 +141,7 @@ fn world(e: &mut Engine, seed: u32) {
     macro_rules! register {
         ($($k:literal)*) => {$(e.register(STAND_INS[$k], stand_in::<$k>);)*};
     }
-    register!(0 1 2 3 4 5 6 7 8 9);
+    register!(0 1 2 3 4 5 6 7 8);
     for k in 0..STAND_INS.len() as u32 {
         answer(e, k, 0x5100_0000 + 0x100 * (seed & 0xff) + k);
     }
@@ -259,7 +257,7 @@ fn tes_lock_wrappers() {
 
 #[test]
 fn tes_node_updates() {
-    // The grid's side 0 keeps its walk out; the cell's node stands in as none.
+    // The grid's side 0 keeps its walk out; the cell has no loaded data.
     Diff::new(entry!(0x0045_3900, tes_helpers::node_updates(Ptr)))
         .common()
         .ignore_calls(&[0x0084_e3a0])
@@ -268,7 +266,6 @@ fn tes_node_updates() {
         .setup(|e, case| {
             world(e, case.word(0));
             e.mem.set_u8(BORDER_TOGGLE_B, case.word(0) as u8 & 1);
-            answer(e, CELL_NODE, 0);
             let cell = if case.word(1) != 0 {
                 let cell = patterned(e, 0xd0);
                 e.mem.set_u32(cell + 0xc4, 0);
@@ -455,15 +452,17 @@ fn tes_cell_or_grid() {
         .common()
         .goes_by_address(&[0x0045_1010])
         .goes_by_address(&[0x0055_4910])
+        .goes_by_address(&[0x0041_b9a0])
         .inputs(&[
             Input::Of(SEEDS),
-            Input::Of(&[0, 0x0700_0000]),
+            Input::Of(&[0, 1, 2]),
             Input::Of(&[0, 1, 2, 0xff]),
         ])
         .setup(|e, case| {
             world(e, case.word(0));
             e.mem.set_u8(TOGGLE_VALUE, case.word(2) as u8);
-            vec![tes(e, case.word(1))]
+            world_owner(e, case.word(0), case.word(1));
+            vec![e.mem.u32(TES)]
         })
         .run()
         .assert_same();
@@ -472,13 +471,14 @@ fn tes_cell_or_grid() {
         .goes_by_address(&[0x0045_1010])
         .inputs(&[
             Input::Of(SEEDS),
-            Input::Of(&[0, 0x0700_0000]),
+            Input::Of(&[0, 1, 2]),
             Input::Of(&[0, 1, 2, 0xff]),
         ])
         .setup(|e, case| {
             world(e, case.word(0));
             e.mem.set_u8(TOGGLE_VALUE, case.word(2) as u8);
-            vec![tes(e, case.word(1))]
+            world_owner(e, case.word(0), case.word(1));
+            vec![e.mem.u32(TES)]
         })
         .run()
         .assert_same();
@@ -491,6 +491,8 @@ fn world_owner(e: &mut Engine, seed: u32, kind: u32) {
         0
     } else {
         let cell = patterned(e, 0xd0);
+        const LOADED_DATA: u32 = 0xc4;
+        e.mem.set_u32(cell + LOADED_DATA, 0);
         e.mem
             .set_u8(cell + 0x24, if kind == 2 { 0x6b } else { 0x6a });
         cell

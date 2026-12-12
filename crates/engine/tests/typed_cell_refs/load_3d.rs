@@ -37,7 +37,7 @@ const SLOT_ANSWERS: u32 = 0x200;
 /// An object's answers to the callees that answer for the object they are handed: its light's
 /// `NiPointer` (`005725f0`), its light record (`004e8030`) and the record's owner (`004030b0`).
 const LIGHT_ANSWER: u32 = 0x5f0;
-const RECORD_ANSWER: u32 = 0x5f4;
+const CHILDREN: u32 = 0xa0;
 const OWNER_ANSWER: u32 = 0x5f8;
 const PATTERN: u32 = 0x6b6b_6b6b;
 
@@ -223,7 +223,7 @@ const CALLEES: &[(u32, bool, &[Pick])] = &[
     (0x0098_adb0, false, NONE),
     (0x0049_1180, false, NONE),
     (0x0049_3900, false, NONE),
-    (0x0057_22c0, false, SELDOM), // dead
+    (0x0057_22c0, false, BOOL), // dead
     (0x0048_f7f0, false, AN_OBJECT),
     (0x005f_3780, true, FLOATS),
     (0x004a_0c90, false, NONE),
@@ -386,6 +386,8 @@ fn object(e: &mut Engine, vtable: u32) -> u32 {
         e.mem.set_u32(o + at, PATTERN);
     }
     e.mem.set_u32(o, vtable);
+    const GET_RTTI: u32 = 8;
+    e.mem.set_u32(o + SLOT_ANSWERS + GET_RTTI, 0);
     o
 }
 
@@ -399,6 +401,8 @@ const ADDON_KEY: u32 = 0x0102_0304;
 const ADDON_NODE_NAME: u32 = 0x0120_2ddc;
 
 pub(super) fn addon_node_name(e: &mut Engine) {
+    const EMPTY_NAME: u32 = 0x0109_b220;
+    e.map(EMPTY_NAME, 4);
     e.map(ADDON_NODE_NAME, 4);
     let name = e.mem.alloc(4);
 
@@ -407,7 +411,6 @@ pub(super) fn addon_node_name(e: &mut Engine) {
 
 fn load_stand_ins(e: &mut Engine) {
     addon_node_name(e);
-    e.map(0x0109_b220, 4);
     e.register(0x00fd_f05c, |_, _| Ret::default());
     e.register(0x00fd_f100, |_, _| Ret::default());
     e.register(0x00a5_b690, |_, a| ret(a[0]));
@@ -445,7 +448,13 @@ fn load_stand_ins(e: &mut Engine) {
         ret(e.mem.u32(answer_at(member)))
     });
     e.register(0x0057_25f0, |e, a| ret(e.mem.u32(a[0] + LIGHT_ANSWER)));
-    e.register(0x0040_30b0, |e, a| ret(e.mem.u32(a[0] + OWNER_ANSWER)));
+    e.register(0x0040_30b0, |e, a| {
+        ret(if a[0] == 0 {
+            0
+        } else {
+            e.mem.u32(a[0] + OWNER_ANSWER)
+        })
+    });
     // The `NiPointer` constructor and assignment store their object; the release marks the slot.
     for addr in [0x0063_3c90, 0x0066_b0d0] {
         e.register(addr, |e, a| {
@@ -537,6 +546,10 @@ fn vtable(e: &mut Engine, own: &[(u32, u32)]) -> u32 {
 /// A node: its `IsNode` answers itself or 0, its `IsFadeNode` the seed's.
 fn node(e: &mut Engine, d: &mut Draw, vt: u32) -> u32 {
     let n = object(e, vt);
+    let children = e.mem.alloc(4);
+    e.mem.set_u32(n + CHILDREN, children);
+    const CHILD_COUNT: u32 = 0xa6;
+    e.mem.set_u16(n + CHILD_COUNT, 0);
     const EXTRA_DATA: u32 = 0x10;
     const EXTRA_COUNT: u32 = 0x14;
     const EXTRA_NAME: u32 = 8;
@@ -610,6 +623,22 @@ fn light_record(e: &mut Engine, d: &mut Draw, vt: u32) -> u32 {
     record
 }
 
+fn attach_light_record(e: &mut Engine, r: u32, record: u32, vt: u32) {
+    const GET_3D: u32 = 0x1d0;
+    let model = e.mem.u32(r + SLOT_ANSWERS + GET_3D);
+    if model == 0 {
+        return;
+    }
+    let child = object(e, vt);
+    answer(e, child, IS_NODE, child);
+    let list = e.mem.alloc(4);
+    e.mem.set_u32(child + CHILDREN, list);
+    e.mem.set_u32(list, record);
+    let children = e.mem.u32(model + CHILDREN);
+    e.mem.set_u32(children, child);
+    answer(e, record, IS_NODE, 0);
+}
+
 /// A list of none to three nodes of light or water references (a null item now and then), each
 /// with a 3D or none, a light and a light record.
 fn reference_list(e: &mut Engine, d: &mut Draw, vt: u32) -> u32 {
@@ -620,11 +649,13 @@ fn reference_list(e: &mut Engine, d: &mut Draw, vt: u32) -> u32 {
         } else {
             let r = object(e, vt);
             let n = node(e, d, vt);
+            const BASE_FORM: u32 = 0x20;
+            e.mem.set_u32(r + BASE_FORM, 0);
             answer(e, r, 0x1d0, if d.next(4) == 0 { 0 } else { n });
             let l = light(e, d, vt);
             e.mem.set_u32(r + LIGHT_ANSWER, l);
             let record = light_record(e, d, vt);
-            e.mem.set_u32(r + RECORD_ANSWER, record);
+            attach_light_record(e, r, record, vt);
             r
         };
         let list_node = e.mem.alloc(8);
@@ -812,7 +843,7 @@ fn load_world(e: &mut Engine, seed: u32) -> u32 {
     let l = light(e, &mut d, vt);
     e.mem.set_u32(r + LIGHT_ANSWER, l);
     let record = light_record(e, &mut d, vt);
-    e.mem.set_u32(r + RECORD_ANSWER, record);
+    attach_light_record(e, r, record, vt);
     let lit = reference_list(e, &mut d, vt);
     e.mem.set_u32(answer_at(0x0041_f810), lit);
     let water = reference_list(e, &mut d, vt);
@@ -926,6 +957,13 @@ fn tes_object_refr_load_3d() {
         .goes_by_address(&[0x0050_8100, 0x0050_8d70, 0x005d_43c0, 0x0098_adb0])
         .goes_by_address(&[0x0040_ab30, 0x0044_7300, 0x0093_7090, 0x0094_4300])
         .goes_by_address(&[0x0056_5090, 0x0070_58c0, 0x0070_5b10, 0x00a5_bdd0])
+        .goes_by_address(&[
+            0x0043_b4a0,
+            0x0045_23e0,
+            0x0047_6ab0,
+            0x0047_6ae0,
+            0x004c_0bf0,
+        ])
         .inputs(&[
             Input::Of(Box::leak(seeds.into_boxed_slice())),
             Input::Of(&[0, 1, 0x100]),

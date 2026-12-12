@@ -502,6 +502,7 @@ pub(super) const LEAVES_LOCALS: &[(u32, usize, u32)] = &[
     (0x0057_c530, 0, 0xc),
     (0x0057_caf0, 0, 0xc),
     (0x0057_cb20, 0, 0xc),
+    (0x0062_6870, 0, 0xc),
     (BOX_INIT, 1, 0x10),
     (0x0062_2290, 0, 0),
     (0x0062_22c0, 0, 0),
@@ -655,6 +656,7 @@ fn leaves_make_havok_leaves_rounding() {
     ))
     .nodes()
     .locals(LEAVES_LOCALS)
+    .goes_by_address(&[0x0062_99a0])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(ROUNDING)
     .float_sweep(FLOAT_SWEEP)

@@ -297,6 +297,7 @@ fn the_area_collection_adds_the_player() {
     ])
     .goes_by_address(&[0x008d_6f30])
     .goes_by_address(&[0x008d_6f30])
+    .goes_by_address(&[0x0040_3e60])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let w = case.word(0);
@@ -304,6 +305,8 @@ fn the_area_collection_adds_the_player() {
         e.map(0x011d_e000, 0x1000);
         let this = actor_caster(e, false, &[]);
         let item = e.mem.alloc(0x20);
+        super::item_setting(e, item, 0);
+        e.mem.set_u32(item + 4, 10);
         e.mem.set_u32(item + 0xc, 2);
         let spell = object(e, &[]);
         e.mem.set_u32(spell + 0x10, item);
@@ -529,6 +532,16 @@ fn find_targets_ov2_walks_a_projectile() {
     .setup(|e, case| {
         let w = case.word(0);
         constants(e);
+        settings(e, &[(AREA_FACTOR, 1.0)]);
+        const PROCESS_LISTS: u32 = 0x011e_0e80;
+        const HIGH_ACTOR_COUNT: u32 = 4 + 0x20;
+        e.map(PROCESS_LISTS, HIGH_ACTOR_COUNT + 4);
+        e.mem.set_u32(PROCESS_LISTS + HIGH_ACTOR_COUNT, 0);
+        let player = object(e, &[(0x1d0, 0x0300_01d0)]);
+        e.map(PLAYER, 4);
+        e.mem.set_u32(PLAYER, player);
+        e.register_double(0x0300_01d0, ok);
+        e.register_double(0x00ec_43fb, |_, _| ret(0));
         e.register_double(LOCAL_LIST_CONSTRUCT, ok);
         e.register_double(LOCAL_LIST_REMOVE_ALL, ok);
         e.register_double(LOCAL_LIST_DESTRUCT, ok);
@@ -539,15 +552,7 @@ fn find_targets_ov2_walks_a_projectile() {
         e.register_double(0x0080_4bc0, ok);
         e.register_double(0x0080_4cb0, ok);
         e.register_double(0x0069_3d50, ok);
-        let this = object(
-            e,
-            &[
-                (0x2c, 0x0300_002c),
-                (0x3c, 0x0300_003c),
-                (0x4c, 0x0300_004c),
-            ],
-        );
-        e.register_double(0x0300_002c, |_, _| ret(0x5000));
+        let this = actor_caster(e, false, &[(0x3c, 0x0300_003c), (0x4c, 0x0300_004c)]);
         e.register_double(0x0300_003c, |_, _| Ret {
             st0: 0.5,
             ..Ret::default()
@@ -558,8 +563,12 @@ fn find_targets_ov2_walks_a_projectile() {
         let spell = object(e, &[(0x18, 0x3000_0018)]);
         e.register_double(0x3000_0018, move |_, _| ret(if w & 1 != 0 { 0 } else { 2 }));
         let item = e.mem.alloc(0x20);
+        super::item_setting(e, item, 0);
+        e.mem.set_u32(item + 4, 10);
         e.mem.set_u32(item + 0xc, 2);
         e.mem.set_u32(spell + 0x10, item);
+        const EFFECT_ITEM: u32 = 0xc;
+        e.mem.set_u32(active + EFFECT_ITEM, item);
         let reference = object(e, &[(0x19c, 0x0300_019c)]);
         let magic_target = object(e, &[(0, 0x0300_0000)]);
         e.register_double(0x0300_019c, move |_, _| ret(magic_target));

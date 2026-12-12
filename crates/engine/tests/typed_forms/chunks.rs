@@ -8,7 +8,7 @@ pub(super) const OFFSET: u32 = 0x268;
 const FILE: u32 = 0x10;
 const SEEK: u32 = 0x14;
 const SWAPPED: u32 = 0x299;
-const HEADER: u32 = 6;
+pub(super) const HEADER: u32 = 6;
 const WORD: u32 = 4;
 const HANDLE: u32 = 0x24;
 const GOOD: u32 = 0x2c;
@@ -34,22 +34,7 @@ pub fn record(e: &mut Engine, file: u32, kind: u32, tags: Vec<u32>, size: u32) {
     );
 }
 
-pub(super) fn with_data(e: &mut Engine, file: u32, kind: u32, chunks: &[(u32, Vec<u8>)]) {
-    let layout = chunks
-        .iter()
-        .map(|(tag, bytes)| (*tag, bytes.len() as u32))
-        .collect();
-    stream(e, file, kind, layout);
-    let source = e.mem.u32(file + FILE);
-    let mut at = e.mem.u32(source + BUFFER);
-    for (_, bytes) in chunks {
-        at += HEADER;
-        e.mem.write(at, bytes);
-        at += bytes.len() as u32;
-    }
-}
-
-pub(super) fn stream(e: &mut Engine, file: u32, kind: u32, chunks: Vec<(u32, u32)>) {
+pub(super) fn stream(e: &mut Engine, file: u32, kind: u32, chunks: Vec<(u32, u32)>) -> u32 {
     e.map(CACHE_VALUE, 2 * WORD);
     e.map(SEEK_MODE, WORD);
     e.map(RECORD_TAG, WORD);
@@ -91,4 +76,5 @@ pub(super) fn stream(e: &mut Engine, file: u32, kind: u32, chunks: Vec<(u32, u32
         e.mem.set_u32(stream + TRUE_POS, a[1]);
         Ret::default()
     });
+    buffer
 }

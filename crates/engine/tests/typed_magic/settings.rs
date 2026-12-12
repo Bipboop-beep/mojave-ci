@@ -398,8 +398,7 @@ fn world(e: &mut Engine) {
 }
 
 pub(super) fn thread_data(e: &mut Engine) {
-    e.map(PTD, 0x1000);
-    crate::crt_fixture::thread_data(e, PTD);
+    crate::crt_fixture::c_locale(e, PTD);
 }
 
 /// A form of `kind` with form id `id` (+0xc).
@@ -896,11 +895,11 @@ fn magic_set_full_name() {
     Diff::new(entry!(0x0040_8570, setting::set_full_name(Ptr<_>, Ptr)))
         .settings()
         .goes_by_address(&[0x0048_9100])
-        .goes_by_address(&[0x0048_9100])
-        .goes_by_address(&[0x0048_9100])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 4])])
         .setup(|e, c| {
             world(e);
+            const EMPTY_NAME: u32 = 0x0101_fefe;
+            e.map(EMPTY_NAME, 2);
             e.mem.set_u32(FULL_NAME_TEXT, text(c.word(0)));
             let this = effect(e, 1, 1);
             vec![this, text(c.word(1))]

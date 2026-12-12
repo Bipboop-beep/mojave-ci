@@ -139,6 +139,7 @@ fn c_len(e: &Engine, at: u32) -> u32 {
 }
 
 fn stand_ins(e: &mut Engine) {
+    super::next_id_lock(e);
     super::form_globals(e);
     e.map(L_CONTROL, 0x1000);
     for page in [
@@ -347,6 +348,7 @@ fn world(e: &mut Engine, seed: u32) -> World {
     let loader = block(e, OBJECT_SIZE);
     e.mem
         .set_u32(loader + G_FLAG, [0, 0, 1, 0x100][d.next(4) as usize]);
+    super::empty_changes_map(e, loader);
     e.set_global(GAME_LOADER_POINTER, loader);
     e.set_global(DEFAULT_BLEND_TIME, [0.5f32, 1.25][d.next(2) as usize]);
 
@@ -687,6 +689,7 @@ fn create_reference() {
         refr_lifecycle::create_reference(u8, u8) -> u32
     ))
     .lifecycle_case()
+    .goes_by_address(&[0x0040_3d30, 0x0041_21b0, 0x0048_3370])
     .inputs(&[Input::Of(SEEDS), Input::Of(KINDS), Input::Of(BYTES)])
     .max_cases(SEEDS.len() * KINDS.len())
     .setup(|e, c| {

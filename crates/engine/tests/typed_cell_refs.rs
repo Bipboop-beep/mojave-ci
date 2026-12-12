@@ -193,6 +193,46 @@ const DOUBLES: [u32; 17] = [
     0x005e_24d0, // the script run manager's instance
 ];
 
+fn calls_to(e: &Engine, address: u32) -> u32 {
+    e.call_log
+        .as_ref()
+        .unwrap()
+        .iter()
+        .filter(|(at, _)| *at == address)
+        .count() as u32
+}
+
+fn empty_word_map(e: &mut Engine) -> u32 {
+    const WORD: u32 = 4;
+    const HASH: u32 = 0x006c_6a60;
+    const EQUAL: u32 = 0x006b_81d0;
+    const SET: u32 = 0x0086_3840;
+    const ALLOCATE: u32 = 0x00ff_abec;
+    let vt = e.mem.alloc(6 * WORD);
+    e.mem.set_u32(vt + 3 * WORD, SET);
+    e.mem.set_u32(vt + 5 * WORD, ALLOCATE);
+    e.register(ALLOCATE, |e, _| ret(e.mem.alloc(3 * WORD)));
+    e.mem.set_u32(vt + WORD, HASH);
+    e.mem.set_u32(vt + 2 * WORD, EQUAL);
+    let table = e.mem.alloc(WORD);
+    let map = e.mem.alloc(4 * WORD);
+    e.mem.set_u32(map, vt);
+    e.mem.set_u32(map + WORD, 1);
+    e.mem.set_u32(map + 2 * WORD, table);
+    map
+}
+
+fn empty_changes_map(e: &mut Engine, loader: u32) {
+    let map = empty_word_map(e);
+    e.mem.set_u32(loader, map);
+}
+
+fn next_id_lock(e: &mut Engine) {
+    const TIMER: u32 = 0x011c_4000;
+    crate::locks::install(e);
+    e.map(TIMER, 8);
+}
+
 /// The Gamebryo heap behind `00aa13e0` and `00aa1460` (native in the CRT family): the allocator
 /// reference at `011f6080`, through a word to an allocator whose vtable's +4 and +8 are `allocate`
 /// and `free` (thiscall: after the allocator, allocate's first word points at the size; free's are block, 3, size).
@@ -1486,6 +1526,7 @@ fn queued_reference_attach() {
         .family(&leaf::LEAVES)
         .goes_by_address(ATTACH_BY_ADDRESS)
         .ignore_calls(ATTACH_INLINED)
+        .goes_by_address(&[0x00a5_bdd0])
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![attach_world(e, case.word(0), 0x0044_0ba0)])
         .run()
@@ -1505,6 +1546,7 @@ fn character_and_player_attach() {
     .family(&leaf::LEAVES)
     .goes_by_address(ATTACH_BY_ADDRESS)
     .ignore_calls(ATTACH_INLINED)
+    .goes_by_address(&[0x00a5_bdd0])
     .inputs(&[Input::Of(&SEEDS[..24])])
     .setup(|e, case| vec![attach_world(e, case.word(0), 0x0044_1800)])
     .run()
@@ -1515,6 +1557,7 @@ fn character_and_player_attach() {
         .family(&leaf::LEAVES)
         .goes_by_address(ATTACH_BY_ADDRESS)
         .ignore_calls(ATTACH_INLINED)
+        .goes_by_address(&[0x00a5_bdd0])
         .inputs(&[Input::Of(&SEEDS[..24])])
         .setup(|e, case| vec![attach_world(e, case.word(0), 0x0044_1c30)])
         .run()
@@ -1531,6 +1574,7 @@ fn queued_reference_post_process() {
         .family(&leaf::LEAVES)
         .goes_by_address(ATTACH_BY_ADDRESS)
         .ignore_calls(ATTACH_INLINED)
+        .goes_by_address(&[0x00a5_bdd0])
         .inputs(&[
             Input::Of(&SEEDS[..32]),
             Input::Of(&[0x0044_0ba0, 0x0044_1800, 0x0044_1c30, TASK_VT_FN + 0x3c]),
@@ -2842,6 +2886,12 @@ const OBJECT_QUEUE_LOCK: u32 = 0x011f_9ec0;
 const POOL_LINKS: u32 = CONTROL + 0x800;
 const POOL_ELEMENT: u32 = CONTROL + 0x804;
 
+fn collision_count(e: &mut Engine, value: u32) {
+    const COLLISION_COUNT: u32 = 0x0126_7b60;
+    e.map(COLLISION_COUNT, 4);
+    e.mem.set_u32(COLLISION_COUNT, value);
+}
+
 fn form_globals(e: &mut Engine) {
     const FORM_COUNT: u32 = 0x011c_54bc;
     const FORM_TABLE_CHECKED: u32 = 0x011c_54b8;
@@ -2850,6 +2900,9 @@ fn form_globals(e: &mut Engine) {
     e.map(DATA_HANDLER, 4);
     e.mem.set_u32(FORM_COUNT, 1);
     e.mem.set_u8(FORM_TABLE_CHECKED, 1);
+    const FORM_MAP: u32 = 0x011c_54c0;
+    let map = empty_word_map(e);
+    e.set_global(FORM_MAP, map);
 }
 
 fn lighting_stand_ins(e: &mut Engine) {
@@ -4892,6 +4945,13 @@ fn xd_world_with(e: &mut Engine, seed: u32, map_step: bool) -> ExtraWorld {
     use engine_core::extend::jip_patches::{FIXES, INSTALLED};
     use engine_core::extend::{Owner, SiteSlot};
     let w = extra_world_with(e, seed, false);
+    const ZERO_VECTOR: u32 = 0x011f_426c;
+    e.map(ZERO_VECTOR, 12);
+    const COORDINATE_LIMIT: u32 = 0x0103_0ed0;
+    e.map(COORDINATE_LIMIT, 8);
+    e.mem.set_f64(COORDINATE_LIMIT, 4_096_000.0);
+    const NEGATIVE_LIMIT: u32 = 0x0103_0ec8;
+    e.mem.set_f64(NEGATIVE_LIMIT, -4_096_000.0);
     // JIP on: installed with its fixes, installed alone, or its fixes alone, so a seam gated by
     // the other bit shows.
     if w.jip % 3 != 0 {
@@ -5024,6 +5084,30 @@ fn place_kind(e: &mut Engine, w: &ExtraWorld, seed: u32, kind: u32) -> u32 {
     for offset in [0xc, 0x10, 0x14] {
         let word = XD_WORDS[d.next(6) as usize];
         e.mem.set_u32(x + offset, word);
+    }
+    const FRIEND_HITS: u32 = 0x45;
+    if kind == FRIEND_HITS {
+        const DATA: u32 = 0x10;
+        const SIZE: u32 = 0x14;
+        const CAPACITY: u32 = 0x18;
+        const CLOCK: u32 = 0x011f_1bf0;
+        const REMOVE_AFTER: u32 = 0x011c_d580;
+        const ADD_AFTER: u32 = 0x011c_d78c;
+        const VALUE: u32 = 4;
+        const SLOTS: u32 = 4;
+        const WORD: u32 = 4;
+        e.map(CLOCK, WORD);
+        e.set_global(CLOCK, 100.0f32);
+        for (setting, seconds) in [(ADD_AFTER, 1.0f32), (REMOVE_AFTER, 10.0f32)] {
+            e.map(setting + VALUE, WORD);
+            e.set_global(setting + VALUE, seconds);
+        }
+        let stamps = e.mem.alloc(WORD * SLOTS);
+        e.mem.set_f32(stamps, 99.0);
+        e.mem.set_f32(stamps + WORD, 92.0);
+        e.mem.set_u32(x + DATA, stamps);
+        e.mem.set_u32(x + SIZE, d.next(3));
+        e.mem.set_u32(x + CAPACITY, SLOTS);
     }
     let head = e.mem.u32(w.list + 4);
     if place == 1 || head == 0 {
@@ -5253,7 +5337,17 @@ impl XdGetter for Diff {
                     _ => {}
                 }
                 place_kind(e, &w, case.word(0), kind);
-                vec![w.list, case.word(1)]
+                const PATROL_REF_IN_USE: u32 = 0x88;
+                let argument = case.word(1);
+                let value = if kind == PATROL_REF_IN_USE && argument != 0 {
+                    const ID: u32 = 0xc;
+                    let user = e.mem.alloc(ID + 4);
+                    e.mem.set_u32(user + ID, argument);
+                    user
+                } else {
+                    argument
+                };
+                vec![w.list, value]
             })
     }
 
@@ -14859,7 +14953,47 @@ impl XtShapes for Diff {
                 } else {
                     place_kind(e, &w, case.word(0), kind);
                 }
-                vec![w.list, case.word(1), case.word(2)]
+                let base = if case.word(1) == 0 {
+                    0
+                } else {
+                    xo_object(e, 0x88, case.word(1))
+                };
+                form_globals(e);
+                let source = xo_object(e, 0x88, case.word(2));
+                const MOBILE_VTABLE: u32 = 0x0108_a49c;
+                const CHECK: u32 = 0xfc;
+                const SET_CELL: u32 = 0x228;
+                const CHILD_CELL: u32 = 0x18;
+                const PARENT_CELL: u32 = 0x40;
+                const PLAYER_PROCESS: u32 = 0x68;
+                const EMPTY: u32 = 0x00ff_abf0;
+                e.register(EMPTY, nothing);
+
+                const CHILD_VTABLE: u32 = 0x0108_a490;
+                const IS_ACTOR: u32 = 0x100;
+                e.map(CHILD_VTABLE, MOBILE_VTABLE - CHILD_VTABLE + SET_CELL + 4);
+                const PERSIST: u32 = 0x48;
+                e.mem.set_u32(CHILD_VTABLE, EMPTY);
+                for slot in [PERSIST, CHECK, IS_ACTOR, SET_CELL] {
+                    e.mem.set_u32(MOBILE_VTABLE + slot, EMPTY);
+                }
+                let child = walk_vtable(e, &[(0, EMPTY)]);
+                e.mem.set_u32(source + CHILD_CELL, child);
+                e.mem.set_u32(source + PARENT_CELL, 0);
+                const EXTRA_LIST: u32 = 0x44;
+                const EXTRA_BYTES: usize = 0x20;
+                e.mem.write(source + EXTRA_LIST, &[0; EXTRA_BYTES]);
+                let player = e.mem.alloc(PLAYER_PROCESS + 4);
+                e.mem.set_u32(player + PLAYER_PROCESS, 0);
+                e.set_global(PLAYER_POINTER, player);
+                const POSITION: u32 = 0x30;
+                const ROTATION: u32 = 0x24;
+                for offset in [POSITION, ROTATION] {
+                    for axis in 0..3 {
+                        e.mem.set_f32(source + offset + 4 * axis, (axis + 1) as f32);
+                    }
+                }
+                vec![w.list, base, source]
             })
     }
 
@@ -15448,6 +15582,7 @@ fn xt_set_talking_actor() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xt_left_out_pair(0x55)
+    .goes_by_address(&[0x0047_1c20, 0x0047_53d0, 0x0048_3370, 0x0048_46a0])
     .run()
     .assert_same();
 }

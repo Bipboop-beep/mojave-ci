@@ -331,7 +331,19 @@ fn forward_from_00462ec0() {
         .assert_same();
     Diff::new(entry!(0x0046_e850, forward::tesdatahandler_forward_make_path_s(Ptr, u32, Ptr, Ptr, Ptr, Ptr) -> i32)).with_forward(6, 0x00ec_825b, false).run().assert_same();
     Diff::new(entry!(0x0046_fd30, forward::tesdatahandler_forward_mbsicmp(u32, u32) -> i32))
-        .with_forward(2, 0x00ec_858a, false)
+        .family(&DISPATCH)
+        .inputs(&[Input::Of(&[0, 1, 2])])
+        .setup(|e, c| {
+            const BYTES: u32 = 4;
+            const VALUES: [&[u8; 4]; 3] = [b"abc\0", b"abb\0", b"AbD\0"];
+            let first = e.mem.alloc(BYTES);
+            let second = e.mem.alloc(BYTES);
+            e.mem.write(first, b"AbC\0");
+            e.mem.write(second, VALUES[c.word(0) as usize]);
+            const THREAD_DATA: u32 = 0x0520_0000;
+            crate::crt_fixture::c_locale(e, THREAD_DATA);
+            vec![first, second]
+        })
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1873,8 +1885,19 @@ fn forward_from_007d9ec0() {
     .inputs(&[Input::Of(&[0, 0x40])])
     .setup(|e, case| {
         const ARRAY_BYTES: u32 = 0x10;
+        const VTABLE: u32 = 0x0107_ed3c;
+        const FREE_SLOT: u32 = 8;
+        const FREE: u32 = 0x00ff_7080;
         super::stand_ins(e);
-        vec![super::block(e, ARRAY_BYTES, &[0, case.word(0), 3, 8])]
+        e.map(VTABLE, FREE_SLOT + 4);
+        e.mem.set_u32(VTABLE + FREE_SLOT, FREE);
+        e.register(FREE, |_, _| Ret::default());
+        let buffer = if case.word(0) == 0 {
+            0
+        } else {
+            e.mem.alloc(case.word(0))
+        };
+        vec![super::block(e, ARRAY_BYTES, &[0, buffer, 3, 8])]
     })
     .run()
     .assert_same();
@@ -2471,7 +2494,21 @@ fn forward_from_009ed010() {
         .run()
         .assert_same();
     Diff::new(entry!(0x009f_dd50, forward::adjust_and_forward_29(Ptr, u32) -> u32))
-        .with_forward(2, 0x009f_ddd0, false)
+        .family(&DISPATCH)
+        .goes_by_address(&[0x0040_1030])
+        .inputs(&[Input::Of(WORDS)])
+        .setup(|e, c| {
+            const BASE: u32 = 8;
+            const PIN_SIZE: u32 = 0x90;
+            const DEALLOCATE: u32 = 0x00aa_4060;
+            super::stand_ins(e);
+            const OBJECT_COUNT: u32 = 0x011f_3298;
+            e.map(OBJECT_COUNT, 4);
+            e.set_global(OBJECT_COUNT, 2u32);
+            let pin = e.mem.alloc(PIN_SIZE);
+            e.register(DEALLOCATE, |_, _| Ret::default());
+            vec![pin + BASE, c.word(0)]
+        })
         .run()
         .assert_same();
     Diff::new(entry!(0x00a2_2640, forward::forward_to_member_string_set_text(u32) -> u32))

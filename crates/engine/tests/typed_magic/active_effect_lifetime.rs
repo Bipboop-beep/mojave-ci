@@ -86,7 +86,10 @@ fn active_effect_constructs() {
     .family(&leaf::LEAVES)
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0041_a250])
+    .goes_by_address(&[0x0040_3e60])
     .inputs(&[Input::Flag, Input::Word, Input::Flag, Input::Flag])
+    // Both magnitude and duration require an effect, even when the spell is empty.
+    .expect_stops(|c| c.word(2) == 0)
     .setup(|e, c| {
         world(e, c.word(3));
         let this = BLOCK + c.word(0) * 0x200;

@@ -21351,10 +21351,18 @@ fn havok_world_object_link_object() {
             e.map(SETTING, 4);
             e.mem.set_f32(SETTING, 0.75);
             object_count::install(e);
+            const BUILD_TREE: u32 = 0x00cc_a360;
+            e.register(BUILD_TREE, |e, a| {
+                const SHAPE: u32 = 8;
+                let tree = e.mem.alloc(0x20);
+                e.mem.set_u32(a[0] + SHAPE, tree);
+                ret(0)
+            });
             ts_counters(e);
             let linked = if c.word(0) & 1 != 0 {
                 let o = e.mem.alloc(0x20);
-                e.mem.set_u32(o + 8, 0x7777);
+                let shape = e.mem.alloc(0x90);
+                e.mem.set_u32(o + 8, shape);
                 o
             } else {
                 0

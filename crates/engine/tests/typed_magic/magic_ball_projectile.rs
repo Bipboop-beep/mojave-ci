@@ -473,14 +473,31 @@ fn running_total_takes_the_part_away() {
         .assert_same();
 }
 
+fn magic_light(e: &mut Engine) -> u32 {
+    const SHADOW_SCENE_NODE: u32 = 0x0045_0b80;
+    const LIGHT_DATA_DESTRUCT: u32 = 0x0041_8f40;
+    const POINTER_DESTRUCT: u32 = 0x0045_cec0;
+    const SIZE: u32 = 0xc;
+    for callee in [
+        POINTER_ASSIGN,
+        SHADOW_SCENE_NODE,
+        LIGHT_DATA_DESTRUCT,
+        POINTER_DESTRUCT,
+    ] {
+        e.register(callee, ok);
+    }
+    e.mem.alloc(SIZE)
+}
+
 #[test]
 fn deleting_destructor_deletes_when_flagged() {
     Diff::new(entry!(0x0080_fcc0, projectile::fn_0080fcc0(Ptr, u32) -> Ptr))
         .goes_by_address(&[0x0040_1030])
+        .goes_by_address(&[0x0055_9450, 0x0081_c240])
         .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             e.register(DEALLOCATE, ok);
-            vec![0x4000, case.word(1)]
+            vec![magic_light(e), case.word(1)]
         })
         .run()
         .assert_same();
@@ -505,6 +522,14 @@ fn destructor_releases_the_sound_and_the_light() {
     Diff::new(entry!(0x0080_fb30, projectile::fn_0080fb30(Ptr)))
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0040_1030, 0x0040_3e20, 0x0048_3710])
+        .goes_by_address(&[
+            0x0041_8f40,
+            0x0045_0b80,
+            0x0045_cec0,
+            0x0055_9450,
+            0x0066_b0d0,
+            0x0091_85e0,
+        ])
         .inputs(&[Input::Of(&[0, 0x4400])])
         .setup(|e, case| {
             world(e);
@@ -523,7 +548,8 @@ fn destructor_releases_the_sound_and_the_light() {
             settings(e, &[(COUNT_SETTING, 1.0)]);
             e.mem.set_f32(RUNNING_TOTAL, 3.0);
             let this = e.mem.alloc(0x600);
-            e.mem.set_u32(this + 0xc0, case.word(0));
+            let light = if case.word(0) == 0 { 0 } else { magic_light(e) };
+            e.mem.set_u32(this + 0xc0, light);
             vec![this]
         })
         .run()

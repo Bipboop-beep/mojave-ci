@@ -1472,6 +1472,12 @@ mod convex_list_shape {
             const MAXIMUM_START: u32 = 0x0104_e148;
             e.map(MAXIMUM_START, 4);
             e.mem.set_f32(MAXIMUM_START, -3.40282e38);
+            const HALVES: u32 = 0x010c_71d0;
+            const LANES: u32 = 4;
+            e.map(HALVES, 4 * LANES);
+            for lane in 0..LANES {
+                e.mem.set_f32(HALVES + 4 * lane, 0.5);
+            }
             e.set_global(LARGE, f32::MAX);
             const RADIUS: u32 = 0x10;
             const REF_SIZE: u32 = 4;
