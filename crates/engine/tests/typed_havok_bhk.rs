@@ -66,6 +66,15 @@ fn route_memory(e: &mut Engine, router: u32) {
     });
 }
 
+fn clone_source(e: &mut Engine) -> u32 {
+    const COPY_MEMBERS: u32 = 0x00c8_7600;
+    const CREATE_CINFO: u32 = 0x0900_00b4;
+    let cinfo = e.mem.alloc(0x50);
+    e.register(COPY_MEMBERS, nothing);
+    e.register_double(CREATE_CINFO, move |_, _| answer(cinfo));
+    object(e, 0x18, &[(0xb4, CREATE_CINFO)], &[])
+}
+
 /// What every test adds: the family, the call budget.
 trait Hk {
     fn hk(self) -> Diff;
@@ -159,7 +168,7 @@ mod phantom_area {
             e.register(REF_OBJECT_CONSTRUCT, nothing);
             e.register(CLONE_LOCK, nothing);
             e.register(CLONE_UNLOCK, nothing);
-            let this = e.mem.alloc(0x18);
+            let this = clone_source(e);
             vec![this, 0x7700]
         })
         .run()
@@ -171,11 +180,31 @@ mod phantom_area {
     fn swap_setup(e: &mut Engine, flag: u8) -> (u32, u32, u32) {
         let cinfo = e.mem.alloc(0x50);
         e.register_double(0x0900_00b4, move |_, _| answer(cinfo));
-        let this = object(e, 0x18, &[(0xb4, 0x0900_00b4)], &[]);
+        const PREPARE: u32 = 0x00a6_45b0;
+        const LOAD: u32 = 0x00c8_7650;
+        const SAVE: u32 = 0x00c8_7850;
+        const SWAP_ARRAY: u32 = 0x00cf_0930;
+        const DESCRIBE: u32 = 0x0900_00a8;
+        const RELEASE: u32 = 0x0900_00a4;
+        const SAVE_LINK: u32 = 0x0900_0030;
+        for address in [
+            PREPARE, LOAD, SAVE, SWAP_ARRAY, DESCRIBE, RELEASE, SAVE_LINK,
+        ] {
+            e.register(address, nothing);
+        }
+        let router = e.mem.alloc(0x14);
+        route_memory(e, router);
+        e.mem.set_u32(cinfo + 0x14, 0x8000_0000);
+        let this = object(
+            e,
+            0x18,
+            &[(0xb4, 0x0900_00b4), (0xa8, DESCRIBE), (0xa4, RELEASE)],
+            &[],
+        );
         for lane in 0..8u32 {
             e.mem.set_u32(cinfo + 0x20 + 4 * lane, 0x0102_0304 + lane);
         }
-        let stream = e.mem.alloc(0x200);
+        let stream = object(e, 0x200, &[(0x30, SAVE_LINK)], &[]);
         e.mem.set_u8(stream + 0x1e4, flag);
         e.mem.set_u8(stream + 0x1e5, flag);
         (this, stream, cinfo)
@@ -326,7 +355,8 @@ mod phantom_area {
             let this = e.mem.alloc(0x18);
             match c.word(0) {
                 1 => {
-                    e.mem.set_u32(this + 8, 0x4444);
+                    let shape = e.mem.alloc(0x40);
+                    e.mem.set_u32(this + 8, shape);
                 }
                 2 => {
                     e.mem.set_u32(this + 0xc, 0x3030);
@@ -5865,7 +5895,7 @@ mod blend_controller_area {
                 e.register(OBJECT_CONSTRUCT, nothing);
                 let block = if c.word(0) != 0 { e.mem.alloc(0x18) } else { 0 };
                 e.register_double(OPERATOR_NEW, move |_, _| answer(block));
-                let this = e.mem.alloc(0x18);
+                let this = clone_source(e);
                 let thread = e.tls();
                 e.mem.set_u32(thread + SCOPE_WORD, 0x77);
                 vec![this, 0x3000]
@@ -5890,6 +5920,12 @@ mod blend_controller_area {
                 e.mem.set_u32(allocator, 0x7001_1000);
                 route_memory(e, router);
                 e.register(ALLOC_SLOT, |e, a| e.mem.alloc(a[1]).into_ret());
+                const SHAPE_PHANTOM_CONSTRUCT: u32 = 0x00c9_ea40;
+                e.register(SHAPE_PHANTOM_CONSTRUCT, |e, a| {
+                    let bytes = e.mem.bytes(a[2], 0x40);
+                    e.mem.write(a[0] + 0x10, &bytes);
+                    answer(a[0])
+                });
                 e.register(REMOVE_REFERENCE, nothing);
                 e.register(HAVOK_SLOT_8C, nothing);
                 e.register(HAVOK_SLOT_BC, nothing);

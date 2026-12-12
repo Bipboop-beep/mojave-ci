@@ -296,29 +296,22 @@ pub fn remove_overlapping_collidable(e: &mut Engine, this: Ptr, collidable: Ptr)
         }
         index -= 1;
     }
-    if !found {
-        typed_call!(
-            crate::havok::FAMILY,
-            0x00ca_9520,
-            crate::havok::phantom::hkp_phantom_fire_collidable_removed(
-                e,
-                crate::word_as(this),
-                crate::word_as(c),
-                crate::word_as(c & 0xffff_ff00)
-            )
-        );
-        return;
-    }
+    // Both branches push the collidable and only overwrite the low byte.
+    let flag = u8::from(found);
+    let word = (c & !u32::from(u8::MAX)) | u32::from(flag);
     typed_call!(
         crate::havok::FAMILY,
         0x00ca_9520,
         crate::havok::phantom::hkp_phantom_fire_collidable_removed(
             e,
-            crate::word_as(this),
-            crate::word_as(c),
-            crate::word_as((c & 0xffff_ff00) | 1)
-        )
+            Ptr::new(this),
+            c,
+            flag
+        ); words this, c, word
     );
+    if !found {
+        return;
+    }
     let agent = e.mem.u32(e.mem.u32(this + LIST) + (index as u32) * 8);
     if agent != 0 {
         e.with_stack(0x18, |e, local| {

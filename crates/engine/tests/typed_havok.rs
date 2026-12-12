@@ -175,6 +175,12 @@ fn table_word(i: u32) -> u32 {
 }
 
 /// The exe's data these read and the stand-ins.
+fn lower_calls(e: &mut Engine, calls: &[u32]) {
+    for &address in calls {
+        e.register(address, |_, _| Ret::default());
+    }
+}
+
 fn world(e: &mut Engine) {
     e.map(LOG, 0x4000);
     for page in [
@@ -17084,6 +17090,7 @@ fn havok_wheel_constraint_destruct() {
     Diff::new(entry!(0x00cc_5090, wheel_constraint::destruct(Ptr)))
         .hk()
         .setup(|e, _| {
+            lower_calls(e, &[WO_SERIALIZABLE_DESTRUCT]);
             e.map(0x0126_8000, 0x1000);
             e.mem.set_u32(WHEEL_COUNT, 5);
             e.register_double(CONSTRAINT_SERIALIZABLE_KILL, |_, _| Ret::default());
@@ -17110,8 +17117,10 @@ fn havok_wheel_constraint_scalar_deleting_destructor() {
         wheel_constraint::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .hk()
+    .goes_by_address(&[0x00aa_1460])
     .inputs(&[Input::Of(&[0, 1, 0xfe])])
     .setup(|e, c| {
+        lower_calls(e, &[WO_SERIALIZABLE_DESTRUCT]);
         e.map(0x0126_8000, 0x1000);
         e.mem.set_u32(WHEEL_COUNT, 3);
         e.register_double(CONSTRAINT_SERIALIZABLE_KILL, |_, _| Ret::default());
@@ -17187,6 +17196,7 @@ fn havok_wheel_constraint_cinfo_clone_data() {
     .hk()
     .inputs(&[Input::F32Swept(0x3f80_0000), Input::Of(&[0, 1])])
     .setup(|e, c| {
+        lower_calls(e, &[BV_ADD_REFERENCE, BV_REMOVE_REFERENCE]);
         havok_allocator(e);
         e.register_double(WHEEL_DATA_CONSTRUCT, |_, a| ret(a[0]));
         let holder = block(e, 0x20, &[0; 8]);
@@ -17230,6 +17240,7 @@ fn havok_wheel_constraint_create_clone() {
         wheel_constraint::create_clone(Ptr, u32) -> u32
     ))
     .hk()
+    .goes_by_address(&[0x00aa_13e0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         constraint_counters(e);
@@ -17244,8 +17255,14 @@ fn havok_wheel_constraint_create_clone() {
         e.register_double(CONSTRAINT_CONSTRUCT, |_, _| Ret::default());
         e.register_double(CONSTRAINT_CLONE_LOCK, |_, _| Ret::default());
         e.register_double(CONSTRAINT_CLONE_UNLOCK, |_, _| Ret::default());
-        let this = block(e, 0x10, &[0x5555_5555; 4]);
-        vec![this, 0x1234]
+        let cinfo = e.mem.alloc(0x14);
+        const GET_CINFO: u32 = 0x0e03_02b4;
+        let this = object(e, 0x10, &[(0xb4, GET_CINFO)], &[]);
+        e.register_double(GET_CINFO, move |_, _| ret(cinfo + 4));
+        lower_calls(e, &[WO_SERIALIZABLE_COPY]);
+        let context = e.mem.alloc(0x14);
+        e.mem.set_f32(context + 0x10, 1.0);
+        vec![this, context]
     })
     .run()
     .assert_same();
@@ -17260,6 +17277,7 @@ fn havok_wheel_constraint_create_cinfo() {
     .hk()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
+        lower_calls(e, &[BV_ADD_REFERENCE, BV_REMOVE_REFERENCE]);
         // bit 0: a cinfo is already there; bit 1: the holder (+8) is set; bit 2: the
         // allocation fails.
         let existing = c.word(0) & 1 != 0;
@@ -17274,7 +17292,9 @@ fn havok_wheel_constraint_create_cinfo() {
         });
         let this = block(e, 0x10, &[0; 4]);
         if holder {
-            e.mem.set_u32(this + 8, 0x77);
+            let instance = e.mem.alloc(0x20);
+            e.mem.set_u8(instance + 0x1c, 7);
+            e.mem.set_u32(this + 8, instance);
         }
         if existing {
             e.mem.set_u32(this + 0xc, 0x2222);
@@ -17289,11 +17309,15 @@ fn havok_wheel_constraint_create_cinfo() {
 /// A stream whose reader (`+0x24C`) or writer (`+0x250`) endpoint is a double, and a holder with
 /// its data block.
 fn wheel_stream(e: &mut Engine, endpoint: u32, slot: u32, function: u32) -> (u32, u32) {
-    let stream = block(e, 0x300, &[0; 0xc0]);
+    const WRITE_LINK: u32 = 0x0e03_0330;
+    const CREATE_DATA: u32 = 0x0e03_0310;
+    const READ_LINK_IDS: u32 = 0x00a6_4670;
+    lower_calls(e, &[WRITE_LINK, CREATE_DATA, READ_LINK_IDS]);
+    let stream = object(e, 0x300, &[(0x30, WRITE_LINK)], &[]);
+    let holder = object(e, 0x20, &[(0x10, CREATE_DATA)], &[]);
     let object = block(e, 0x20, &[0; 8]);
     e.mem.set_u32(object + slot, function);
     e.mem.set_u32(stream + endpoint, object);
-    let holder = block(e, 0x20, &[0; 8]);
     let data = block(e, 0x160, &[0x1111_1111; 0x58]);
     e.mem.set_u32(holder + 4, data);
     (stream, holder)
@@ -17388,6 +17412,7 @@ fn havok_unary_action_destructor() {
     Diff::new(entry!(0x00c8_6720, unary_action::destructor(Ptr)))
         .hk()
         .setup(|e, _| {
+            lower_calls(e, &[WO_SERIALIZABLE_DESTRUCT]);
             e.map(0x0126_8000, 0x1000);
             e.mem.set_u32(UA_COUNT, 9);
             e.register_double(UA_SERIALIZABLE_KILL, |_, _| Ret::default());
@@ -17599,8 +17624,10 @@ fn havok_unary_action_get_viewer_strings() {
         unary_action::get_viewer_strings(Ptr, u32)
     ))
     .hk()
+    .goes_by_address(&[0x0096_ae90])
     .inputs(&[Input::Of(&[0, 4, 6])])
     .setup(|e, c| {
+        lower_calls(e, &[WO_SERIALIZABLE_GET_VIEWER]);
         world(e);
         e.register_double(UA_VIEWER, |_, _| ret(0x7e57));
         e.register_double(UA_FORMAT, |_, _| Ret::default());
@@ -17628,6 +17655,11 @@ const TS_COUNT_SHAPE: u32 = 0x0126_80f8;
 const TS_COUNT_SPHERE_REP: u32 = 0x0126_8274;
 
 const TS_COUNT_CONVEX: u32 = 0x0126_8250;
+
+const SPHERE_REP_DESTRUCT: u32 = 0x00ca_0540;
+const SPHERE_REP_VIEWER: u32 = 0x00ca_05b0;
+const FLOAT_VIEWER: u32 = 0x00a7_d550;
+const RADIUS_SCALE: u32 = 0x011b_15c0;
 
 const TS_SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
 
@@ -20038,6 +20070,7 @@ fn havok_triangle_shape_destructor() {
     Diff::new(entry!(0x00cc_a8d0, triangle_shape::destructor(Ptr)))
         .hk()
         .setup(|e, _| {
+            lower_calls(e, &[SPHERE_REP_DESTRUCT]);
             e.map(0x0126_8000, 0x1000);
             e.mem.set_u32(TS_COUNT_TRIANGLE, 9);
             e.register_double(TS_SERIALIZABLE_KILL, |_, _| Ret::default());
@@ -20080,8 +20113,10 @@ fn havok_triangle_shape_scalar_deleting_destructor() {
         triangle_shape::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .hk()
+    .goes_by_address(&[0x00aa_1460])
     .inputs(&[Input::Of(&[0, 1, 0xfe])])
     .setup(|e, c| {
+        lower_calls(e, &[SPHERE_REP_DESTRUCT]);
         e.map(0x0126_8000, 0x1000);
         e.mem.set_u32(TS_COUNT_TRIANGLE, 3);
         e.register_double(TS_SERIALIZABLE_KILL, |_, _| Ret::default());
@@ -20119,6 +20154,9 @@ fn havok_triangle_shape_copy_cinfo() {
         .hk()
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
+            e.map(TS_DEFAULT_RADIUS, 4);
+            e.mem.set_f32(TS_DEFAULT_RADIUS, 0.125);
+            lower_calls(e, &[TR_SHAPE_COPY_CINFO]);
             e.register_double(TS_COPY_VECTOR, |e, a| {
                 let row = e.mem.bytes(a[1], 16);
                 e.mem.write(a[0], &row);
@@ -20194,6 +20232,7 @@ fn havok_triangle_shape_load_binary() {
         .hk()
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
+            lower_calls(e, &[TR_SHAPE_LOAD]);
             let (this, _) = triangle_shape(e);
             let cinfo = ts_cinfo_with_vertices(e, this);
             e.mem.set_u32(cinfo + 0x40, 0x55);
@@ -20211,6 +20250,7 @@ fn havok_triangle_shape_save_binary() {
         .hk()
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
+            lower_calls(e, &[TR_SHAPE_SAVE]);
             let (this, _) = triangle_shape(e);
             ts_cinfo_with_vertices(e, this);
             let stream = block(e, 0x300, &[0; 0xc0]);
@@ -20259,6 +20299,7 @@ fn havok_triangle_shape_create_cinfo() {
     .hk()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
+        lower_calls(e, &[TR_SHAPE_COPY_CINFO]);
         // bit 0: a Havok shape; bit 1: the cinfo already exists; bit 2: the pool fails.
         let has_shape = c.word(0) & 1 != 0;
         let existing = c.word(0) & 2 != 0;
@@ -20335,8 +20376,12 @@ fn havok_triangle_shape_get_viewer_strings() {
         triangle_shape::get_viewer_strings(Ptr, u32)
     ))
     .hk()
+    .goes_by_address(&[0x0096_ae90])
     .inputs(&[Input::Of(&[0, 1, 8])])
     .setup(|e, c| {
+        lower_calls(e, &[SPHERE_REP_VIEWER, FLOAT_VIEWER]);
+        e.map(RADIUS_SCALE, 4);
+        e.mem.set_f32(RADIUS_SCALE, 7.0);
         world(e);
         e.mem.set_u32(TS_CLASS_TEXT, 0x1111);
         e.register_double(TS_VIEWER_STRING, |_, a| ret(a[0] + 1));
@@ -20418,7 +20463,9 @@ fn hf_shape(e: &mut Engine) -> (u32, u32) {
     let this = object(e, 0x100, &[(0xb4, HF_SLOT_B4), (0xc4, HF_SLOT_C4)], &[0; 8]);
     e.register_double(HF_SLOT_B4, |e, a| ret(e.mem.u32(a[0] + 0xc)));
     e.register_double(HF_SLOT_C4, |_, _| Ret::default());
-    let havok = e.mem.alloc(0x80);
+    const GET_COLLECTION: u32 = 0x0e06_0110;
+    let havok = object(e, 0x80, &[(0x10, GET_COLLECTION)], &[]);
+    lower_calls(e, &[GET_COLLECTION]);
     e.mem.set_u32(this + 8, havok);
     (this, havok)
 }
@@ -20481,6 +20528,7 @@ fn havok_hf_destructor() {
     Diff::new(entry!(0x00ca_ff80, height_field_bv_tree::destructor(Ptr)))
         .hk()
         .setup(|e, _| {
+            lower_calls(e, &[TR_SHAPE_DESTRUCT, UA_SERIALIZABLE_KILL]);
             e.map(0x0126_8000, 0x1000);
             e.mem.set_u32(HF_COUNT_TRI, 9);
             e.register_double(UA_SERIALIZABLE_KILL, |_, _| Ret::default());
@@ -20500,6 +20548,8 @@ fn havok_hf_copy_members() {
     .hk()
     .setup(|e, _| {
         let (this, _) = hf_shape(e);
+        hf_cinfo_with_words(e, this);
+        lower_calls(e, &[TR_SHAPE_COPY_MEMBERS]);
         vec![this, 0x9999, 0x7777]
     })
     .run()
@@ -20515,6 +20565,7 @@ fn havok_hf_copy_cinfo() {
     .hk()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
+        lower_calls(e, &[TR_SHAPE_COPY_CINFO]);
         // bit 0: a Havok shape; bit 1: a child; bit 2: a description; bit 3: NaN bounds.
         let source = e.mem.alloc(0x80);
         if c.word(0) & 8 != 0 {
@@ -20567,6 +20618,7 @@ fn havok_hf_load_binary() {
     .setup(|e, c| {
         let (this, _) = hf_shape(e);
         hf_cinfo_with_words(e, this);
+        lower_calls(e, &[TR_STREAM_READ, TR_SHAPE_LOAD]);
         let stream = block(e, 0x300, &[0; 0xc0]);
         e.mem.set_u8(stream + 0x1e5, c.word(0) as u8);
         vec![this, stream]
@@ -20586,7 +20638,9 @@ fn havok_hf_save_binary() {
     .setup(|e, c| {
         let (this, _) = hf_shape(e);
         hf_cinfo_with_words(e, this);
-        let stream = block(e, 0x300, &[0; 0xc0]);
+        const SAVE_COLLECTION: u32 = 0x0e06_0130;
+        lower_calls(e, &[SAVE_COLLECTION, TR_SHAPE_SAVE]);
+        let stream = object(e, 0x300, &[(0x30, SAVE_COLLECTION)], &[]);
         e.mem.set_u8(stream + 0x1e4, c.word(0) as u8);
         vec![this, stream]
     })
@@ -20740,6 +20794,7 @@ fn havok_hf_create_cinfo() {
     .hk()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
+        lower_calls(e, &[TR_SHAPE_COPY_CINFO]);
         // bit 0: a Havok shape; bit 1: the cinfo already exists; bit 2: the allocation fails.
         let has_shape = c.word(0) & 1 != 0;
         let existing = c.word(0) & 2 != 0;
@@ -20842,8 +20897,10 @@ fn havok_hf_get_viewer_strings() {
         height_field_bv_tree::get_viewer_strings(Ptr, u32)
     ))
     .hk()
+    .goes_by_address(&[0x0096_ae90])
     .inputs(&[Input::Of(&[0, 1, 8])])
     .setup(|e, c| {
+        lower_calls(e, &[TR_SHAPE_GET_VIEWER]);
         world(e);
         e.mem.set_u32(HF_CLASS_TEXT, 0x1111);
         e.register_double(HF_VIEWER_STRING, |_, a| ret(a[0] + 1));
@@ -21269,8 +21326,16 @@ fn havok_world_object_create_display_geometry() {
         world_object::create_display_geometry(Ptr, u32) -> u32
     ))
     .hk()
+    .goes_by_address(&[0x00a5_ecb0, 0x00aa_13e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
+        const DEFAULT_DEBUG_COLOR: u32 = 0x011a_9b7c;
+        e.map(DEFAULT_DEBUG_COLOR, 16);
+        words(
+            e,
+            DEFAULT_DEBUG_COLOR,
+            &[0x3f00_0000, 0x3f80_0000, 0x3e00_0000, 0x3f80_0000],
+        );
         e.map(WO_EMPTY_STRING, 4);
         e.mem.set_u32(WO_EMPTY_STRING, 0x5000);
         // The failed allocation leaves a null node, whose `+8` is read.
@@ -21418,8 +21483,15 @@ fn havok_world_object_get_viewer_strings() {
         world_object::get_viewer_strings(Ptr, u32)
     ))
     .hk()
+    .goes_by_address(&[0x0096_ae90])
     .inputs(&[Input::Of(&[0, 1, 8])])
     .setup(|e, c| {
+        const LAYER_NAMES: u32 = 0x011b_0810;
+        const VIEWER_BOOL: u32 = 0x00a7_d370;
+        const VIEWER_INT: u32 = 0x00a7_d510;
+        lower_calls(e, &[VIEWER_BOOL, VIEWER_INT]);
+        e.map(0x010c_5000, 0x1000);
+        e.map(LAYER_NAMES, 0x80 * 4);
         world(e);
         e.register_double(WO_SERIALIZABLE_GET_VIEWER, |_, _| Ret::default());
         e.register_double(WO_FORMAT_TEXT, |_, _| Ret::default());
@@ -23319,11 +23391,14 @@ fn havok_env_camera_character_proxy_position() {
     .family(&dispatch::DISPATCH)
     .family(&leaf::LEAVES)
     .translation_calls_plainly(&[0x0062_0b80])
+    .goes_by_address(&[0x0045_8b20])
     .inputs(&[Input::Of(&[0, 1])])
     .max_cases(10)
     .setup(|e, c| {
         e.map(0x011d_e000, 0x1000);
-        let this = block(e, 0x20, &[0x5555_5555; 8]);
+        const UNMARK_READ: u32 = 0x0e07_0094;
+        let this = object(e, 0x20, &[(0x94, UNMARK_READ)], &[0; 7]);
+        e.register(UNMARK_READ, answer_zero);
         e.mem
             .set_u32(this + 8, if c.word(0) == 0 { 0 } else { 0x9000 });
         e.register(0x0045_8b20, |_, _| 0x0126_7e30u32.into_ret());
@@ -23742,9 +23817,12 @@ fn havok_env_cell_mopp_bv_tree_shape_scalar_deleting_destructor() {
         cell_mopp::bv_tree_shape_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .hk()
+    .goes_by_address(&[0x00aa_1460])
     .inputs(&[Input::Word])
     .max_cases(20)
     .setup(|e, c| {
+        hf_counters(e);
+        lower_calls(e, &[TR_SHAPE_DESTRUCT, UA_SERIALIZABLE_KILL]);
         let this = block(e, 0x20, &[0x5555_5555; 8]);
         e.register(0x00aa_1460, |_, _| Ret::default());
         vec![this, c.word(0)]
@@ -23776,9 +23854,11 @@ fn havok_env_cell_mopp_tri_sampled_shape_scalar_deleting_destructor() {
         cell_mopp::tri_sampled_height_field_bv_tree_shape_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .hk()
+    .goes_by_address(&[0x00aa_1460])
     .inputs(&[Input::Word])
     .max_cases(20)
     .setup(|e, c| {
+lower_calls(e,&[TR_SHAPE_DESTRUCT, UA_SERIALIZABLE_KILL]);
         e.map(0x0126_8000, 0x1000);
         e.mem.set_u32(HF_COUNT_TRI, 9);
         e.register_double(UA_SERIALIZABLE_KILL, |_, _| Ret::default());
@@ -23825,6 +23905,14 @@ fn havok_env_decal_caster_init() {
     ))
     .hk()
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x00aa_13e0,
+        0x008c_71b0,
+        0x0059_ce80,
+        0x004a_e750,
+        0x0066_b0d0,
+        0x0056_ea90,
+    ])
     .inputs(&[Input::F32, Input::Word])
     .max_cases(20)
     .setup(|e, c| {

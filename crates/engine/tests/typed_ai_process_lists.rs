@@ -1049,7 +1049,6 @@ fn process_lists_slot_350_pass_and_task() {
 fn process_lists_ragdoll_pass_and_skip_fade_in() {
     Diff::new(entry!(0x0096_cb50, process_lists::ragdoll_pass(Ptr<_>)))
         .common()
-        .ignore_calls(&[0x0096_cc80])
         .inputs(&[Input::Of(&SEEDS)])
         .setup(|e, case| vec![world(e, case.word(0))])
         .run()
@@ -2061,6 +2060,7 @@ fn process_lists_player_flag_set_and_get() {
 fn process_lists_construct() {
     Diff::new(entry!(0x0096_d020, process_lists::construct(Ptr) -> Ptr))
         .common()
+        .goes_by_address(&[0x004e_e810])
         .inputs(&[])
         .setup(|e, _case| {
             log_ready(e);
@@ -2092,6 +2092,7 @@ fn process_lists_construct() {
 fn process_lists_destroy() {
     Diff::new(entry!(0x0096_d290, process_lists::destroy(Ptr)))
         .common()
+        .goes_by_address(&[0x004e_e840, 0x0063_f7b0])
         .inputs(&[])
         .setup(|e, _case| {
             log_ready(e);
@@ -2233,6 +2234,7 @@ fn process_lists_advance_fast_travel_actors() {
     ))
     .common()
     .goes_by_address(&[0x007d_f1f0])
+    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Of(&SEEDS[..32])])
     .setup(|e, case| {
         let lists = world(e, case.word(0));
@@ -3473,6 +3475,7 @@ fn process_lists_p2_effect_lists() {
     ))
     .common()
     .goes_by_address(&[0x004a_4460])
+    .goes_by_address(&[0x004e_e8a0])
     .inputs(&[Input::Of(&SEEDS[..16])])
     .setup(|e, case| {
         let lists = effect_world(e, case.word(0));
@@ -3494,6 +3497,7 @@ fn process_lists_p2_effect_lists() {
         0x0063_3c90,
         0x00ec_43fb,
     ])
+    .goes_by_address(&[0x004e_e8a0, 0x0070_0300])
     .inputs(&[Input::Of(&SEEDS[..16])])
     .setup(|e, case| {
         let lists = effect_world(e, case.word(0));
@@ -3745,6 +3749,7 @@ fn process_lists_p3_shader_hit_effect_sweeps() {
     Diff::new(entry!(0x0097_4e90, process_lists::fn_00974e90(Ptr, u32, u32) -> bool))
         .common()
         .goes_by_address(&[0x004a_4460])
+        .goes_by_address(&[0x0070_43c0])
         .inputs(&[
             Input::Of(&SEEDS[..8]),
             Input::Of(&[0, 1]),
@@ -4013,14 +4018,23 @@ fn muzzle_flash_callees(e: &mut Engine) {
     e.register(0x0040_1000, |e, a| {
         log_words(e, 0xe5, a);
         let memory = e.mem.alloc(a[0].max(4));
-        // The fired flash's enable timer stays positive: `009bb690` returns at once.
-        e.mem.set_u32(memory + 4, 0x3f80_0000);
         ret(memory)
     });
-    e.register(0x009b_acb0, |e, a| {
-        log_words(e, 0xe6, a);
-        ret(a[0])
+    const DURATION: u32 = 0x0050_7e10;
+    const HAS_FLAG: u32 = 0x004f_d420;
+    const INIT_POINTER: u32 = 0x0063_3c90;
+    const ASSIGN_POINTER: u32 = 0x0066_b0d0;
+    e.register(DURATION, |_, _| Ret {
+        st0: 0.25,
+        ..Ret::default()
     });
+    e.register(HAS_FLAG, |_, _| Ret::default());
+    for address in [INIT_POINTER, ASSIGN_POINTER] {
+        e.register(address, |e, a| {
+            e.mem.set_u32(a[0], a[1]);
+            ret(a[0])
+        });
+    }
     e.register(0x005a_e3d0, |e, a| {
         log_words(e, 0xe8, a);
         let item = e.mem.u32(a[1]);
@@ -4028,7 +4042,6 @@ fn muzzle_flash_callees(e: &mut Engine) {
         ret(0)
     });
     e.register(0x008d_9f70, logged::<0xea>);
-    // The flash fired (`009bb690`, native now): its zero double and its early return.
     e.map(0x0101_2000, 0x1000);
     e.mem.set_u64(0x0101_2060, 0.0f64.to_bits());
 }
@@ -4169,6 +4182,7 @@ fn process_lists_p3_actor_loops() {
     // 00977540: every actor of levels 0 and 1, then the player.
     Diff::new(entry!(0x0097_7540, process_lists::fn_00977540(Ptr)))
         .common()
+        .goes_by_address(&[0x0058_db10])
         .inputs(&[Input::Of(&SEEDS[..8])])
         .setup(|e, case| {
             let lists = world(e, case.word(0));
@@ -4462,6 +4476,7 @@ fn process_lists_p3_crime_save_and_load() {
     // 00975b60: the crime state cleared.
     Diff::new(entry!(0x0097_5b60, process_lists::fn_00975b60(Ptr, u32)))
         .common()
+        .goes_by_address(&[0x0063_f7b0])
         .inputs(&[Input::Of(&SEEDS[..8])])
         .setup(|e, case| {
             let lists = world(e, case.word(0));
@@ -4612,6 +4627,7 @@ fn process_lists_p3_dialog_projectiles_and_crimes() {
     // 00975320: a reference removed from the crime lists, or reported to their entries.
     Diff::new(entry!(0x0097_5320, process_lists::fn_00975320(Ptr, u32)))
         .common()
+        .goes_by_address(&[0x0063_f7b0])
         .inputs(&[Input::Of(&SEEDS[..8]), Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let lists = world(e, case.word(0));
@@ -4691,6 +4707,7 @@ fn process_lists_p3_resting_and_flush() {
         process_lists::processlists_flush_non_persistent_actors(Ptr, u32)
     ))
     .common()
+    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Of(&SEEDS[..8]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let lists = world(e, case.word(0));
@@ -4842,6 +4859,7 @@ fn process_lists_p3_effect_task_and_shutdown() {
     Diff::new(entry!(0x0097_5c50, process_lists::fn_00975c50(Ptr, u32)))
         .common()
         .goes_by_address(&[0x004a_4460])
+        .goes_by_address(&[0x004e_e7d0, 0x004e_e8a0])
         .inputs(&[Input::Of(&SEEDS[..8]), Input::Word])
         .setup(|e, case| {
             let lists = effect_world(e, case.word(0));

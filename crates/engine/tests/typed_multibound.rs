@@ -1394,10 +1394,12 @@ const IDENTITY_AXIS: [f32; 9] = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0];
 /// The OBB's real vtable with its `QType` (0x8c), sphere `CheckBound` (0x98) and `GetNiBound`
 /// (0xa4) slots.
 fn obb_vtable(e: &mut Engine, q_type: u32, check_bound: u32, get_ni_bound: u32) {
-    let mut slots = vec![0u32; 0x2c];
+    const SET_ROTATION: usize = 0xb8;
+    let mut slots = vec![0u32; SET_ROTATION / 4 + 1];
     slots[0x8c / 4] = q_type;
     slots[0x98 / 4] = check_bound;
     slots[0xa4 / 4] = get_ni_bound;
+    slots[SET_ROTATION / 4] = VT_FN + 0xb8;
     e.put_vtable(0x0101_e9a4, &slots);
 }
 
@@ -1802,6 +1804,7 @@ fn multibound_obb_geometry() {
     // QPointWithin uses the tolerance.
     Diff::new(entry!(0x00c3_78c0, obb::q_point_within(Ptr, Ptr) -> bool))
         .family(&multibound::MULTIBOUND)
+        .goes_by_address(&[0x00a6_9940])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.map(0x011f_4000, 0x1000);
@@ -1827,6 +1830,7 @@ fn multibound_obb_geometry() {
         obb::make_debug_geom(Ptr, Ptr, Ptr, u32, u32, u32, u32)
     ))
     .family(&multibound::MULTIBOUND)
+    .goes_by_address(&[0x00a7_b850])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         e.map(0x011f_4000, 0x1000);
@@ -2252,6 +2256,7 @@ fn multibound_node_members() {
         node::visible_against_active_occluders(Ptr, u32, u32, u32, Ptr, Ptr) -> bool
     ))
     .family(&multibound::MULTIBOUND)
+    .goes_by_address(&[0x0045_c620])
     .inputs(&[
         Input::Of(&[0, 1, 3, 4]),
         Input::Of(&[0, 1]),
@@ -2353,6 +2358,7 @@ fn multibound_room_members() {
     // OnVisible: the shape state decides whether the children are culled, in the room's mode.
     Diff::new(entry!(0x00c3_9890, room::on_visible(Ptr, Ptr)))
         .family(&multibound::MULTIBOUND)
+        .goes_by_address(&[0x00a5_9e00])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4]),
             Input::Of(&[0, 1, 2, 3]),
@@ -2470,6 +2476,7 @@ fn multibound_room_members() {
     // Viewer strings: the node's, then the class name through a local word.
     Diff::new(entry!(0x00c3_a0c0, room::get_viewer_strings(Ptr, Ptr)))
         .family(&multibound::MULTIBOUND)
+        .goes_by_address(&[0x0096_a610])
         .inputs(&[Input::Flag])
         .setup(|e, _| {
             e.map(0x0120_2000, 0x1000);
@@ -2514,6 +2521,7 @@ fn multibound_room_members() {
         room::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&multibound::MULTIBOUND)
+    .goes_by_address(&[0x00b7_1300])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         e.map(0x0109_b000, 0x1000);
@@ -2748,6 +2756,9 @@ fn multibound_layouts() {
 /// vtable whose slot 0xb8 logs), the orientation (fills the buffer), the half extent, the two
 /// setters; and the `double` 0.01.
 fn room_world(e: &mut Engine, angles: [u32; 3], fails: bool) -> u32 {
+    const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
+    e.map(EMPTY_FIXED_STRING, 4);
+    obb_vtable(e, 0, 0, 0);
     stand_ins(e);
     e.map(0x0101_6000, 0x1000);
     e.mem
@@ -2811,6 +2822,7 @@ fn multibound_make_room() {
         .family(&multibound::MULTIBOUND)
         // The reference's angles (`extra_data`) and the absolute value (`pathing`), stood in for.
         .goes_by_address(&[0x0043_0830, 0x0040_8840, 0x0056_fa00])
+        .goes_by_address(&[0x0066_b0d0, 0x00c5_f570])
         .max_cases(3 * cases.len())
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1, 2])])
         .setup(move |e, c| {
