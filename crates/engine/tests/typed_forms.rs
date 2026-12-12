@@ -287,7 +287,7 @@ const ANSWERED: [u32; 89] = [
     0x0048_9100, // the full name's setter
     0x0096_bbc0, // the iterator's walk
     0x00ec_782f, // the vector constructor iterator
-    0x0047_a1a0, // the destructor iterator's elements: a message icon's,
+    0x0047_a220,
     0x0040_2c40, // an icon's
     0x0048_a490, // and a texture swap model's
     0x0040_37b0, // TESModel's path constructor
@@ -3388,6 +3388,7 @@ fn abd_apply_template() {
     .goes_by_address(&[0x0042_14f0, 0x0042_1c30, 0x0043_d4d0, 0x008d_6f30])
     .goes_by_address(&[0x005a_bf60])
     .goes_by_address(&[0x005d_43c0])
+    .goes_by_address(&[0x0048_3710, 0x0096_a2d0])
     .inputs(&[
         Input::Of(&APPLY_TEMPLATE_KINDS),
         Input::Of(&APPLY_TEMPLATE_ACTORS),
@@ -5586,6 +5587,7 @@ fn attributes_construct_biped_model_form() {
     Diff::new(entry!(0x0048_02f0, attributes::construct_biped_model_form(u32) -> u32))
         .goes_by_address(LOCKFREE_HELPERS)
         .ab()
+        .goes_by_address(&[0x0040_37b0])
         .setup(|e, _| {
             ab_world(e);
             vec![data(e, 0xdc)]
@@ -5599,6 +5601,7 @@ fn attributes_construct_model_rdt_at() {
     Diff::new(entry!(0x0048_03e0, attributes::construct_model_rdt_at(u32) -> u32))
         .goes_by_address(LOCKFREE_HELPERS)
         .ab()
+        .goes_by_address(&[0x0040_37b0])
         .setup(|e, _| {
             ab_world(e);
             vec![data(e, 0x18)]
@@ -5615,6 +5618,7 @@ fn attributes_destruct_biped_model_form() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .ab()
+    .goes_by_address(&[0x0040_37d0, 0x0048_3710])
     .setup(|e, _| {
         ab_world(e);
         vec![data(e, 0xdc)]
@@ -14367,7 +14371,7 @@ fn tg_init_load_game() {
 
 /// The doubles' slots (each at `PR_FN + slot`), the idle collections' and combat styles' vtables.
 const PR_FN: u32 = 0x00ff_a000;
-const PR_IDLE_VT: u32 = 0x0300_7d00;
+const PR_IDLE_VT: u32 = 0x0101_aa98;
 const PR_STYLE_VT: u32 = 0x0300_7e00;
 /// The package data classes' vtables, each given the data doubles' slots: deleting destructor,
 /// copy, compare, save.
@@ -14425,6 +14429,7 @@ fn pr_data_doubles(e: &mut Engine) {
 fn pr_world(e: &mut Engine) {
     pf_world(e);
     pr_data_doubles(e);
+    e.map(PR_IDLE_VT, 0x10);
     e.mem.set_u32(PR_IDLE_VT + 8, PR_FN + 0x108);
     e.mem.set_u32(PR_IDLE_VT + 0xc, PR_FN + 0x10c);
     e.mem.set_u32(PR_STYLE_VT + 0x10c, PR_FN + 0x20c);
@@ -16437,6 +16442,7 @@ fn caravan_card_construct() {
     Diff::new(entry!(0x0059_a370, caravan::card_construct(Ptr) -> Ptr))
         .ob_caller()
         .goes_by_address(&[0x008c_6060])
+        .goes_by_address(&[0x0040_2c20, 0x0040_2d00, 0x0040_37b0])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             ob_world(e);
@@ -16643,6 +16649,14 @@ fn caravan_thunk_to_base_deleting_destructor() {
     .assert_same();
 }
 
+fn caravan_component(e: &mut Engine) -> u32 {
+    const COMPONENT: u32 = 0x78;
+    world(e);
+    let base = caravan_card(e);
+    give_casts(e, base, &[TYPE_TES_FORM], &[]);
+    base + COMPONENT
+}
+
 #[test]
 fn caravan_thunk_to_two_word_function() {
     Diff::new(entry!(
@@ -16650,8 +16664,8 @@ fn caravan_thunk_to_two_word_function() {
         caravan::card_base_two_word_thunk(Ptr, u32, u32) -> u32
     ))
     .forms()
-    .inputs(&[Input::Of(&[0])])
-    .setup(|_, _| vec![0x1000, 5, 6])
+    .inputs(&[Input::Of(&[0, 1, 5])])
+    .setup(|e, c| vec![caravan_component(e), c.word(0), 6])
     .run()
     .assert_same();
 }
@@ -16663,8 +16677,8 @@ fn caravan_thunk_to_value_function() {
         caravan::card_base_value_thunk(Ptr, u32) -> u32
     ))
     .forms()
-    .inputs(&[Input::Of(&[0])])
-    .setup(|_, _| vec![0x1000, 5])
+    .inputs(&[Input::Of(&[0, 1, 5])])
+    .setup(|e, c| vec![caravan_component(e), c.word(0)])
     .run()
     .assert_same();
 }
@@ -16695,9 +16709,9 @@ fn caravan_thunk_to_flag_test() {
     .forms()
     .inputs(&[Input::Of(&[0, 1, 5])])
     .setup(|e, c| {
-        world(e);
+        let component = caravan_component(e);
         e.register(0x0048_e9e0, |_, _| ret(0));
-        vec![caravan_card(e) + 0x78, c.word(0)]
+        vec![component, c.word(0)]
     })
     .run()
     .assert_same();
@@ -18701,6 +18715,7 @@ fn ls_category_construct_destruct() {
     .goes_by_address(NATIVES_BY_ADDRESS)
     .ignore_calls(&[0x0040_77c0])
     .goes_by_address(&[0x0040_1030])
+    .goes_by_address(&[0x0040_37d0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let f = dying_form(e, 0, 1, false);
@@ -18752,6 +18767,7 @@ fn ls_recipe_construct_destruct() {
     .goes_by_address(NATIVES_BY_ADDRESS)
     .ignore_calls(&[0x0068_15c0, 0x0082_56d0])
     .goes_by_address(&[0x0040_1030])
+    .goes_by_address(&[0x0040_37d0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let f = dying_form(e, 0, 1, false);

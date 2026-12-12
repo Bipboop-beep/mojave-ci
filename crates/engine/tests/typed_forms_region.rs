@@ -3687,7 +3687,7 @@ fn record_deleting_destructors_test_only_the_low_flag() {
                 e.mem.set_u32(member, TEST_VTABLE);
                 e.mem
                     .set_u32(this + MEMBER, if case.word(1) == 0 { 0 } else { member });
-                if address == 0x004f_1f40 {
+                if matches!(address, 0x004f_1f40 | 0x004f_50b0) {
                     linked_nodes(e, this + MEMBER, case.word(1));
                 }
                 vec![this, case.word(0)]

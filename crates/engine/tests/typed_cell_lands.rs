@@ -984,14 +984,6 @@ fn float_half(_e: &mut Engine, _a: &[u32]) -> Ret {
     }
 }
 
-/// A lock's constructor: zeroes the three words.
-fn lock_construct(e: &mut Engine, a: &[u32]) -> Ret {
-    for i in 0..3 {
-        e.mem.set_u32(a[0] + 4 * i, 0);
-    }
-    Ret::default()
-}
-
 /// A lock's index check: reads the words so a bad one shows.
 fn lock_check_index(_e: &mut Engine, _a: &[u32]) -> Ret {
     Ret::default()
