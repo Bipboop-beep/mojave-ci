@@ -163,6 +163,7 @@ fn check_will_kill_adds_up_the_spells_effects() {
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0049_5460, 0x007d_f1d0, 0x007d_f1f0])
     .goes_by_address(&[SETTING_HAS_FLAG])
+    .goes_by_address(&[0x0040_3e80])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
         let w = case.word(0);
@@ -254,6 +255,7 @@ fn a_body_gets_the_explosions_impulse() {
         0x00c9_c1d0,
         0x00ec_62c0,
     ])
+    .goes_by_address(&[0x004a_51b0])
     .inputs(&[Input::Flag, Input::F32])
     .setup(|e, case| {
         constants(e);
@@ -450,6 +452,7 @@ fn an_explosion_makes_its_phantom_and_tests_the_actors() {
     ])
     .goes_by_address(&[0x0063_9b20, 0x00c8_5810])
     .goes_by_address(&[SETTING_HAS_FLAG])
+    .goes_by_address(&[0x005d_be10, 0x00c9_f420])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         constants(e);
@@ -524,6 +527,7 @@ fn the_line_of_sight_pick() {
         0x00c8_2870,
     ])
     .goes_by_address(&[0x0081_9250])
+    .goes_by_address(&[0x004a_39f0, 0x005d_be10])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         let w = case.word(0);

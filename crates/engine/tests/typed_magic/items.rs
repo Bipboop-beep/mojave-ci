@@ -371,6 +371,7 @@ fn magic_alchemy_item_save_components() {
     Diff::new(entry!(0x0040_2f10, alchemy_item::save_components(u32)))
         .items()
         .goes_by_address(&[0x0047_9350])
+        .goes_by_address(&[0x0047_a240, 0x0047_b560, 0x0048_e370])
         .inputs(&[Input::Of(&[0, 0x100])])
         .setup(|e, c| {
             world(e);
@@ -482,6 +483,7 @@ fn magic_alchemy_item_init_item() {
     ))
     .items()
     .goes_by_address(&[0x009a_cce0])
+    .goes_by_address(&[0x0048_4ab0])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 1, 2]),
@@ -700,6 +702,7 @@ fn magic_ingredient_item_save_components() {
     Diff::new(entry!(0x0040_9c70, ingredient_item::save_components(u32)))
         .items()
         .goes_by_address(&[0x0047_9350])
+        .goes_by_address(&[0x0048_e370])
         .inputs(&[Input::Of(&[0, 0x100])])
         .setup(|e, c| {
             world(e);
@@ -730,6 +733,7 @@ fn magic_ingredient_item_init_item() {
     // Flag 8 set or not.
     Diff::new(entry!(0x0040_9d40, ingredient_item::init_item(u32)))
         .items()
+        .goes_by_address(&[0x0048_4ab0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             world(e);
@@ -750,6 +754,7 @@ fn magic_effect_archetypes_activate() {
         effect_archetype::activate(u32, u32, u32, u32) -> u32
     ))
     .items()
+    .goes_by_address(&[0x0080_41c0])
     .inputs(&[Input::Flag, Input::Of(&[2, 3]), Input::Flag])
     .setup(|e, c| {
         world(e);

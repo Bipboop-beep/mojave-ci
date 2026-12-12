@@ -509,6 +509,7 @@ fn magic_save() {
         .settings()
         .family(&crt::CRT)
         .goes_by_address(&[0x0040_1500])
+        .goes_by_address(&[0x0048_7010, 0x0048_e370])
         .inputs(&[
             Input::Flag,
             Input::Of(&[0, 0x55, 0xaa, 0xff]),
@@ -648,6 +649,7 @@ fn magic_load() {
         .goes_by_address(&[0x0048_7050])
         .goes_by_address(&[super::CHUNK_SIZE])
         .goes_by_address(&[0x0040_1680])
+        .goes_by_address(&[0x0048_2d50])
         .inputs(&[
             Input::Of(&[0x10, 0x11]),
             Input::Flag,
@@ -893,6 +895,7 @@ fn magic_set_full_name() {
     Diff::new(entry!(0x0040_8570, setting::set_full_name(Ptr<_>, Ptr)))
         .settings()
         .goes_by_address(&[0x0048_9100])
+        .goes_by_address(&[0x0048_9100])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 4])])
         .setup(|e, c| {
             world(e);
@@ -1009,6 +1012,7 @@ fn magic_has_flags() {
 fn magic_flag_pair() {
     Diff::new(entry!(0x0040_86a0, setting::flag_pair(Ptr<_>) -> u32))
         .settings()
+        .goes_by_address(&[0x0058_cba0])
         .inputs(&[Input::Of(&[
             0,
             0x0200_0000,
@@ -1355,6 +1359,7 @@ fn magic_save_size() {
         .settings()
         .family(&engine_typed::game_update::GAME_UPDATE)
         .family(&multibound::MULTIBOUND)
+        .goes_by_address(&[0x0058_cba0])
         .max_cases(2 * 5 * 2 * 2)
         .inputs(&[
             Input::Flag,

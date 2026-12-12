@@ -20503,7 +20503,6 @@ fn havok_hf_copy_members() {
     .setup(|e, _| {
         let (this, _) = hf_shape(e);
         hf_cinfo_with_words(e, this);
-        lower_calls(e, &[TR_SHAPE_COPY_MEMBERS]);
         vec![this, 0x9999, 0x7777]
     })
     .run()
@@ -21100,6 +21099,7 @@ fn havok_world_object_link_object() {
     Diff::new(entry!(0x00c8_59e0, world_object::link_object(Ptr, u32)))
         .hk()
         .goes_by_address(&[0x0065_3290, 0x00aa_13e0])
+        .goes_by_address(&[0x00a8_9af0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 7, 11])])
         .setup(|e, c| {
             let linked = if c.word(0) & 1 != 0 {
@@ -21467,8 +21467,6 @@ const TR_RENORMALIZE_BLOCK: u32 = 0x00cb_2fc0;
 const TR_COPY_VECTOR: u32 = 0x004b_4db0;
 
 const TR_OPERATOR_NEW: u32 = 0x00aa_13e0;
-
-const TR_SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
 
 const TR_STREAM_READ: u32 = 0x00a6_45b0;
 
@@ -22852,6 +22850,7 @@ fn havok_env_camera_caster_construct() {
         0x008c_71b0,
         0x00aa_13e0,
     ])
+    .goes_by_address(&[0x004a_39f0, 0x005d_be10])
     .inputs(&[Input::F32, Input::Word])
     .max_cases(60)
     .setup(|e, c| {
@@ -22910,6 +22909,7 @@ fn havok_env_camera_make_phantoms() {
         0x008c_71b0,
         0x00aa_13e0,
     ])
+    .goes_by_address(&[0x004a_39f0, 0x005d_be10])
     .inputs(&[Input::F32, Input::Word])
     .max_cases(60)
     .setup(|e, c| {
@@ -23564,7 +23564,6 @@ fn create_doubles(e: &mut Engine) {
         0x004b_4d50,
         0x0062_2490,
         0x00ca_fef0,
-        0x0056_e6f0,
         0x0045_cec0,
         0x0062_28e0,
     ] {
@@ -23785,7 +23784,7 @@ fn havok_env_cell_mopp_tri_sampled_shape_scalar_deleting_destructor() {
     .inputs(&[Input::Word])
     .max_cases(20)
     .setup(|e, c| {
-e.map(0x0126_8000,0x1000);e.register(0x00c8_76a0, |_,_| Ret::default());e.register(0x00c8_77b0, |_,_| Ret::default());
+e.register(0x00c8_77b0, |_,_| Ret::default());
         e.map(0x0126_8000, 0x1000);
         e.mem.set_u32(HF_COUNT_TRI, 9);
         e.register(0x00aa_1460, |_, _| Ret::default());
@@ -23839,6 +23838,7 @@ fn havok_env_decal_caster_init() {
         0x0066_b0d0,
         0x0056_ea90,
     ])
+    .goes_by_address(&[0x004a_39f0])
     .inputs(&[Input::F32, Input::Word])
     .max_cases(20)
     .setup(|e, c| {
@@ -24542,6 +24542,7 @@ fn havok_env_contact_point_added() {
         0x0045_87d0,
         0x008c_71b0,
     ])
+    .goes_by_address(&[0x0045_0410, 0x004a_3a20])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_cases(10)
     .setup(|e, c| {
@@ -26972,7 +26973,7 @@ fn havok_rigid_body_ctor_fixed_motion() {
             e.mem.set_u32(cinfo + 0x04, 0);
             e.mem.set_u32(cinfo + 0xb0, c.word(4));
             motion_construct_double(e, 0x00d1_dfa0);
-            for address in [0x00ca_9360, 0x00cc_01c0, 0x00cc_00e0] {
+            for address in [0x00ca_9360, 0x00cc_01c0] {
                 e.register_double(address, |_, _| Ret::default());
             }
             // The six-motion type's constructor (motion type 6), with its vtable's slots.

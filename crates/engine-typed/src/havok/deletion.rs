@@ -42,12 +42,22 @@ pub fn bhkragdollcontroller_deleting_destructor(e: &mut Engine, this: Ptr, flags
 
 // Typed from 00c99fb0
 pub fn hkdebugdisplay_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00c9_9f10)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_9f10,
+        crate::havok::methods::hk_debug_display_destructor(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00c9d160
 pub fn hkpentity_deleting_destructor_1(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00d1_dff0)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d1_dff0,
+        crate::havok::methods::hkp_keyframed_rigid_motion_destruct(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00c9d460
@@ -62,7 +72,12 @@ pub fn hkpentity_deleting_destructor_3(e: &mut Engine, this: Ptr, flags: u8) -> 
 
 // Typed from 00c9e1b0
 pub fn deleting_destructor_1(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00c9_db80)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_db80,
+        crate::havok::fields::hkpboxshape_write_global_u32(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00c9eb00
@@ -87,7 +102,12 @@ pub fn bhkmalleableconstraint_deleting_destructor(e: &mut Engine, this: Ptr, fla
 
 // Typed from 00cb17b0
 pub fn deleting_destructor_2(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00cc_00e0)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_00e0,
+        crate::havok::methods::hk_ostream_destruct(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00cb9220
@@ -96,7 +116,12 @@ pub fn hkplimitedhingeconstraintdata_deleting_destructor(
     this: Ptr,
     flags: u8,
 ) -> Ptr {
-    destroy(e, this, flags, 0x00cb_8b40)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_8b40,
+        crate::havok::methods::hk_referenced_object_destruct(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00cbc520
@@ -116,7 +141,12 @@ pub fn hkphavoksnapshot_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8
 
 // Typed from 00cc9d80
 pub fn bhkmoppbvtreeshape_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00d5_4960)
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00d5_4960,
+        crate::dispatch::methods::hk_scaled_mopp_bv_tree_shape_destruct(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00cd1e40
@@ -161,12 +191,22 @@ pub fn deleting_destructor_4(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
 
 // Typed from 00cfa7a0
 pub fn deleting_destructor_5(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00cf_86d0)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_86d0,
+        crate::havok::fields::install_vtable_3(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00cfcc30
 pub fn deleting_destructor_6(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00cf_c590)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_c590,
+        crate::havok::fields::install_vtable_4(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00cfdae0
@@ -175,7 +215,15 @@ pub fn hkpsimpleconstraintcontactmgr_deleting_destructor_1(
     this: Ptr,
     flags: u8,
 ) -> Ptr {
-    destroy(e, this, flags, 0x00cf_da50)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_da50,
+        crate::havok::methods::hkp_simple_contact_constraint_data_destructor(
+            e,
+            crate::word_as(this)
+        )
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00cfdb10
@@ -219,7 +267,12 @@ pub fn deleting_destructor_8(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
 
 // Typed from 00d0adc0
 pub fn deleting_destructor_9(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00d0_a4f0)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d0_a4f0,
+        crate::havok::methods::hk_kd_tree_destruct(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00d0bbf0
@@ -234,7 +287,12 @@ pub fn hkpsimpleshapephantom_deleting_destructor(e: &mut Engine, this: Ptr, flag
 
 // Typed from 00d262e0
 pub fn hkpsampledheightfieldshape_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00d2_4660)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d2_4660,
+        crate::havok::fields::install_vtable_5(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00d26880
@@ -249,7 +307,12 @@ pub fn hkbufferedstreamwriter_deleting_destructor(e: &mut Engine, this: Ptr, fla
 
 // Typed from 00d2b710
 pub fn hkdefaulterror_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00d2_b6b0)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d2_b6b0,
+        crate::havok::methods::hk_default_error_destruct(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00d2bca0
@@ -259,7 +322,12 @@ pub fn hkbufferedstreamreader_deleting_destructor(e: &mut Engine, this: Ptr, fla
 
 // Typed from 00d2be00
 pub fn hkstdiostreamreader_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00d2_bda0)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d2_bda0,
+        crate::havok::methods::hk_base_object_destruct(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00d2bfd0
@@ -274,7 +342,12 @@ pub fn hkcpujobthreadpool_deleting_destructor(e: &mut Engine, this: Ptr, flags: 
 
 // Typed from 00d2f430
 pub fn hkpmoppagent_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00d2_f380)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d2_f380,
+        crate::havok::methods::hkpmoppagent_destruct(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00d46cc0
@@ -293,7 +366,12 @@ pub fn hkpstoragesampledheightfieldshapeclass_deleting_destructor(
     this: Ptr,
     flags: u8,
 ) -> Ptr {
-    destroy(e, this, flags, 0x00d4_96d0)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d4_96d0,
+        crate::havok::methods::hkpstoragesampledheightfieldshape_destruct(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00d4ad20
@@ -340,17 +418,32 @@ pub fn hkpphysicsdata_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) 
 
 // Typed from 00d4d950
 pub fn deleting_destructor_13(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00d2_b2b0)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d2_b2b0,
+        crate::havok::methods::hkp_unary_action_destructor(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00d4de00
 pub fn hkpspringaction_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00cf_4de0)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_4de0,
+        crate::havok::methods::hkp_binary_action_destruct(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00d4ffd0
 pub fn hkpprismaticconstraintdata_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00d4_f8d0)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d4_f8d0,
+        crate::havok::methods::destructor_00d4f8d0(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00d516f0
@@ -360,12 +453,22 @@ pub fn hkpgenericconstraintdata_deleting_destructor(e: &mut Engine, this: Ptr, f
 
 // Typed from 00d54150
 pub fn hkpballsocketchaindata_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00d5_3e30)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d5_3e30,
+        crate::havok::methods::hkpballsocketchaindata_destruct(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00d54930
 pub fn hkpmoppbvtreeshape_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00d5_43e0)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d5_43e0,
+        crate::havok::methods::hkpmoppbvtreeshape_destruct(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00d57120
@@ -375,7 +478,12 @@ pub fn deleting_destructor_14(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
 
 // Typed from 00d58ce0
 pub fn hkdisplaysphere_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00da_2560)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00da_2560,
+        crate::havok::methods::hk_display_geometry_destructor(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00d5e850
@@ -510,7 +618,12 @@ pub fn hkpconstraintcollisionfilter_deleting_destructor(
 
 // Typed from 00d97100
 pub fn hkpbroadphase_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00d9_70c0)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d9_70c0,
+        crate::havok::methods::hkp_broad_phase_destruct(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00d9ee20
@@ -520,7 +633,12 @@ pub fn deleting_destructor_30(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
 
 // Typed from 00d9fc70
 pub fn deleting_destructor_31(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00d9_fb30)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d9_fb30,
+        crate::havok::fields::install_vtable_8(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00da0860
@@ -615,12 +733,22 @@ pub fn hkdataobjectdict_deleting_destructor_6(e: &mut Engine, this: Ptr, flags: 
 
 // Typed from 00dcca30
 pub fn hkistream_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00dc_c160)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00dc_c160,
+        crate::havok::methods::hk_istream_destruct(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00dcd480
 pub fn deleting_destructor_33(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00d4_bd60)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d4_bd60,
+        crate::havok::methods::hk_array_install_table_and_call(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00dce9e0
@@ -645,12 +773,22 @@ pub fn deleting_destructor_34(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
 
 // Typed from 00dd5de0
 pub fn hkpmoppcachedshapemediator_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00dd_5d90)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_5d90,
+        crate::havok::methods::hkpmoppcachedshapemediator_destruct(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00dd9210
 pub fn deleting_destructor_35(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00dd_91f0)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_91f0,
+        crate::havok::methods::hk_i_archive_destruct(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00dd9580
@@ -660,7 +798,12 @@ pub fn hkprocessfactory_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8
 
 // Typed from 00dda660
 pub fn deleting_destructor_36(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00dd_9d20)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_9d20,
+        crate::havok::methods::hk_base_object_destruct_2(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00ddabb0
@@ -695,7 +838,12 @@ pub fn deleting_destructor_39(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
 
 // Typed from 00ddcd70
 pub fn deleting_destructor_40(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00dd_cc60)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_cc60,
+        crate::havok::methods::hkpworldviewerbase_destruct(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00ddfb40
@@ -713,7 +861,12 @@ pub fn hkppointtopathconstraintdata_deleting_destructor(
     this: Ptr,
     flags: u8,
 ) -> Ptr {
-    destroy(e, this, flags, 0x00de_e7d0)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00de_e7d0,
+        crate::havok::methods::point_to_path_destruct(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00def500
@@ -949,7 +1102,12 @@ pub fn hkpconstrainedsystemfilterclass_deleting_destructor(
     this: Ptr,
     flags: u8,
 ) -> Ptr {
-    destroy(e, this, flags, 0x00e4_6b80)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00e4_6b80,
+        crate::havok::methods::hkpconstrainedsystemfilterclass_destruct(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00dffd50
@@ -1025,7 +1183,12 @@ pub fn hkmemorymeshshapeclass_deleting_destructor(e: &mut Engine, this: Ptr, fla
 
 // Typed from 00e017a0
 pub fn hkxtextureinplaceclass_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00e0_1750)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00e0_1750,
+        crate::havok::methods::hkx_texture_inplace_destruct(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00e019a0
@@ -1095,7 +1258,12 @@ pub fn hkplatformobjectwriter_deleting_destructor(e: &mut Engine, this: Ptr, fla
 
 // Typed from 00e049d0
 pub fn hkobjectcopier_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00e0_3160)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00e0_3160,
+        crate::havok::fields::hk_object_copier_destructor(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00e05090
@@ -1118,12 +1286,22 @@ pub fn hkplinearparametriccurveclass_deleting_destructor_8(
 
 // Typed from 00e05bf0
 pub fn hkmemorystreamreader_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00e0_5bb0)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00e0_5bb0,
+        crate::havok::methods::hk_memory_stream_reader_destructor(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00e066c0
 pub fn hkpmoppcodegenerator_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00e0_6650)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00e0_6650,
+        crate::havok::methods::hkp_mopp_code_generator_destructor(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00e09640
@@ -1132,12 +1310,22 @@ pub fn hkplinearparametriccurveclass_deleting_destructor_9(
     this: Ptr,
     flags: u8,
 ) -> Ptr {
-    destroy(e, this, flags, 0x00e0_9450)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00e0_9450,
+        crate::havok::methods::hkp_mopp_default_assembler_destruct(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00e0ac80
 pub fn deleting_destructor_46(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00e0_9bd0)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00e0_9bd0,
+        crate::havok::fields::hkpmoppdefaultsplitter_write_vtable_base(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00e24f70
@@ -1166,7 +1354,12 @@ pub fn hkplinearparametriccurveclass_deleting_destructor_10(
 
 // Typed from 00e3b4a0
 pub fn hkpstiffspringchaindata_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00e3_b0a0)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00e3_b0a0,
+        crate::havok::methods::hkpstiffspringchaindata_destruct(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00e3c210
@@ -1239,7 +1432,9 @@ pub fn delete_from_secondary_base_1(e: &mut Engine, this: Ptr, flags: u32) -> u3
 
 // Typed from 00cbfc00
 pub fn delete_from_secondary_base_2(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
-    from_secondary_base(e, this, flags, 0x10, 0x00df_f470)
+    const OFFSET: u32 = 0x10;
+    let object = this.addr().wrapping_sub(OFFSET);
+    typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::deleting_destructor_00dff470(e, crate::word_as(object), crate::word_as(flags)); words object, flags).addr()
 }
 
 // Typed from 00cd28a0
@@ -1335,7 +1530,9 @@ pub fn delete_from_secondary_base_9(e: &mut Engine, this: Ptr, flags: u32) -> u3
 
 // Typed from 00d0a1d0
 pub fn delete_from_secondary_base_10(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
-    from_secondary_base(e, this, flags, 0x4, 0x00d0_a1a0)
+    const OFFSET: u32 = 0x4;
+    let object = this.addr().wrapping_sub(OFFSET);
+    typed_call!(crate::havok::FAMILY, 0x00d0_a1a0, crate::havok::methods::construct_4(e, crate::word_as(object), crate::word_as(flags)); words object, flags).addr()
 }
 
 // Typed from 00d0a200
@@ -2652,47 +2849,73 @@ pub fn delete_from_secondary_base_83(e: &mut Engine, this: Ptr, flags: u32) -> u
 
 // Typed from 00df6db0
 pub fn delete_from_secondary_base_84(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
-    from_secondary_base(e, this, flags, 0x4, 0x00df_6dd0)
+    const OFFSET: u32 = 0x4;
+    let object = this.addr().wrapping_sub(OFFSET);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00df_6dd0,
+        crate::havok::methods::destruct_6(e, crate::word_as(object), crate::word_as(flags))
+    )
 }
 
 // Typed from 00df6dc0
 pub fn delete_from_secondary_base_85(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
-    from_secondary_base(e, this, flags, 0x8, 0x00df_6dd0)
+    const OFFSET: u32 = 0x8;
+    let object = this.addr().wrapping_sub(OFFSET);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00df_6dd0,
+        crate::havok::methods::destruct_6(e, crate::word_as(object), crate::word_as(flags))
+    )
 }
 
 // Typed from 00df7190
 pub fn delete_from_secondary_base_86(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
-    from_secondary_base(e, this, flags, 0x4, 0x00df_71d0)
+    const OFFSET: u32 = 0x4;
+    let object = this.addr().wrapping_sub(OFFSET);
+    typed_call!(crate::havok::FAMILY, 0x00df_71d0, crate::havok::methods::deleting_destructor_00df71d0(e, crate::word_as(object), crate::word_as(flags)); words object, flags).addr()
 }
 
 // Typed from 00df71a0
 pub fn delete_from_secondary_base_87(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
-    from_secondary_base(e, this, flags, 0x8, 0x00df_71d0)
+    const OFFSET: u32 = 0x8;
+    let object = this.addr().wrapping_sub(OFFSET);
+    typed_call!(crate::havok::FAMILY, 0x00df_71d0, crate::havok::methods::deleting_destructor_00df71d0(e, crate::word_as(object), crate::word_as(flags)); words object, flags).addr()
 }
 
 // Typed from 00df8930
 pub fn delete_from_secondary_base_88(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
-    from_secondary_base(e, this, flags, 0xc, 0x00df_9470)
+    const OFFSET: u32 = 0xc;
+    let object = this.addr().wrapping_sub(OFFSET);
+    typed_call!(crate::havok::FAMILY, 0x00df_9470, crate::havok::methods::hk_cpu_world_ray_cast_collector_destruct(e, crate::word_as(object), crate::word_as(flags)); words object, flags).addr()
 }
 
 // Typed from 00df8940
 pub fn delete_from_secondary_base_89(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
-    from_secondary_base(e, this, flags, 0x4, 0x00df_9470)
+    const OFFSET: u32 = 0x4;
+    let object = this.addr().wrapping_sub(OFFSET);
+    typed_call!(crate::havok::FAMILY, 0x00df_9470, crate::havok::methods::hk_cpu_world_ray_cast_collector_destruct(e, crate::word_as(object), crate::word_as(flags)); words object, flags).addr()
 }
 
 // Typed from 00df8950
 pub fn delete_from_secondary_base_90(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
-    from_secondary_base(e, this, flags, 0x8, 0x00df_9470)
+    const OFFSET: u32 = 0x8;
+    let object = this.addr().wrapping_sub(OFFSET);
+    typed_call!(crate::havok::FAMILY, 0x00df_9470, crate::havok::methods::hk_cpu_world_ray_cast_collector_destruct(e, crate::word_as(object), crate::word_as(flags)); words object, flags).addr()
 }
 
 // Typed from 00dff440
 pub fn delete_from_secondary_base_93(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
-    from_secondary_base(e, this, flags, 0x8, 0x00df_f470)
+    const OFFSET: u32 = 0x8;
+    let object = this.addr().wrapping_sub(OFFSET);
+    typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::deleting_destructor_00dff470(e, crate::word_as(object), crate::word_as(flags)); words object, flags).addr()
 }
 
 // Typed from 00dff450
 pub fn delete_from_secondary_base_94(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
-    from_secondary_base(e, this, flags, 0xc, 0x00df_f470)
+    const OFFSET: u32 = 0xc;
+    let object = this.addr().wrapping_sub(OFFSET);
+    typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::deleting_destructor_00dff470(e, crate::word_as(object), crate::word_as(flags)); words object, flags).addr()
 }
 
 // Typed from 00dff960

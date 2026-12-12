@@ -16689,7 +16689,6 @@ fn caravan_thunk_to_flag_test() {
     .inputs(&[Input::Of(&[0, 1, 5])])
     .setup(|e, c| {
         let component = caravan_component(e);
-        e.register(0x0048_e9e0, |_, _| ret(0));
         vec![component, c.word(0)]
     })
     .run()

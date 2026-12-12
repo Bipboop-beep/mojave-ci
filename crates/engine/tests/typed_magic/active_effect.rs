@@ -1237,6 +1237,7 @@ fn load_active_effect_makes_it_or_skips_it() {
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[super::SAVE_VERSION])
+    .goes_by_address(&[0x0085_7bd0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         save_world(e, if c.word(0) != 0 { 0x2a } else { 0x29 }, false);

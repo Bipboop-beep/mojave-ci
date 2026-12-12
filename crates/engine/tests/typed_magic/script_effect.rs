@@ -78,7 +78,6 @@ fn world(e: &mut Engine, _locals: bool, version: u32) {
     quiet(
         e,
         &[
-            0x0040_45e0,
             0x0041_af70,
             0x0040_1030,
             0x0040_1000,

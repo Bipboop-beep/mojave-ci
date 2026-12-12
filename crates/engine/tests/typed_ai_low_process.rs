@@ -3223,6 +3223,7 @@ fn acquire_lists_procedures_and_loads() {
         let form = w.pick(&[0x1001, 0x1002, 0x1002, 0x1003, 7]);
         vec![w.process(), form]
     })
+    .goes_by_address(&[0x007b_3fa0])
     .run()
     .assert_same();
     // The time delta's float steps: SSE keeps the first NaN's payload, x87 the larger one's.

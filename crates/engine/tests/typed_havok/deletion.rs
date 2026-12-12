@@ -21,7 +21,10 @@ trait DeletionDiff {
 
 impl DeletionDiff for Diff {
     fn with_delete(self, adjustment: u32, base: Base) -> Self {
-        let diff = self.family(&HAVOK);
+        let diff = match base {
+            Base::Native => self.family(&HAVOK),
+            Base::Jump(target) | Base::Body(target) => self.goes_by_address(&[target]),
+        };
         diff.inputs(&[Input::Of(&[0, 1, 2, 0xffff_ff81])])
             .setup(move |e, c| {
                 agent_world(e);
