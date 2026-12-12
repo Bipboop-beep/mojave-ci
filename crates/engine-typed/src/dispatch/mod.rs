@@ -70,6 +70,7 @@ pub mod extra;
 pub mod form_words;
 pub mod layout;
 pub mod math;
+pub mod misc_018;
 pub mod ray;
 pub mod refs;
 pub mod saveload;
@@ -107,7 +108,7 @@ pub(crate) fn copy_words(e: &mut engine_core::Engine, from: u32, to: u32, count:
 /// The family's functions, by exe address.
 #[rustfmt::skip]
 fn funcs() -> Vec<(u32, AbiFn)> {
-    vec![
+    let mut funcs = vec![
         // The arithmetic.
         entry!(0x0062_c250, math::compose(Ptr<NiTransform>, Ptr<NiTransform>, Ptr<NiTransform>) -> Ptr<NiTransform>),
         entry!(0x004b_4880, math::invert_non_uniform(Ptr<NiTransform>, Ptr<NiTransform>)),
@@ -277,5 +278,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0040_55d0, string_map::string_map_new(Ptr, u32, u8) -> Ptr),
         entry!(0x0040_5600, string_map::map_base_new(Ptr, u32) -> Ptr),
         entry!(0x0040_5630, string_map::hash_map_new(Ptr, u32) -> Ptr),
-    ]
+    ];
+    funcs.extend(misc_018::funcs());
+    funcs
 }

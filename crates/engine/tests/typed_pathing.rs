@@ -61504,3 +61504,2400 @@ fn solver_cover_location_array_add() {
     .run()
     .assert_same();
 }
+
+// ---------------------------------------------------------------------------
+// navmeshrender: NavMeshRender's debug drawing (the navmesh view)
+// ---------------------------------------------------------------------------
+
+use engine_typed::pathing::navmeshrender::NavMeshRender;
+
+/// The navmeshrender functions the translation reaches as plain Rust functions: the typed side
+/// calls them with `typed_call!`, which the comparison leaves out.
+const NAVMESH_RENDER_PLAIN: &[u32] = &[
+    // The x87 helper the translations reach plainly.
+    0x0040_19d0,
+];
+
+/// The plain-call list without the function under test: its own call by address is the
+/// harness's, and both sides have it.
+fn navmesh_render_plain(tested: u32) -> Vec<u32> {
+    NAVMESH_RENDER_PLAIN
+        .iter()
+        .copied()
+        .filter(|c| *c != tested)
+        .collect()
+}
+
+#[test]
+fn navmeshrender_cover_height() {
+    Diff::new(entry!(0x006a_5af0, navmeshrender::cover_height(u32) -> f32))
+        .common()
+        .inputs(&[Input::Word])
+        .setup(|e, case| {
+            e.map(0x0106_b000, 0x1000);
+            e.mem.set_f32(0x0106_b4b8, 16.0);
+            vec![case.word(0)]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn navmeshrender_triangle_vertices() {
+    Diff::new(entry!(
+        0x006a_5b30,
+        navmeshrender::triangle_vertices(Ptr, Ptr, Ptr, Ptr)
+    ))
+    .common()
+    .inputs(&[Input::Word])
+    .setup(|e, case| {
+        let triangle = e.mem.alloc(16);
+        for i in 0..8u32 {
+            e.mem.set_u16(triangle + 2 * i, (case.word(0) ^ i) as u16);
+        }
+        let first = e.mem.alloc(2);
+        let second = e.mem.alloc(2);
+        let third = e.mem.alloc(2);
+        vec![triangle, first, second, third]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmeshrender_triangle_links() {
+    Diff::new(entry!(
+        0x006a_5b70,
+        navmeshrender::triangle_links(Ptr, Ptr, Ptr, Ptr)
+    ))
+    .common()
+    .inputs(&[Input::Word])
+    .setup(|e, case| {
+        let triangle = e.mem.alloc(16);
+        for i in 0..8u32 {
+            e.mem.set_u16(triangle + 2 * i, (case.word(0) ^ i) as u16);
+        }
+        let first = e.mem.alloc(2);
+        let second = e.mem.alloc(2);
+        let third = e.mem.alloc(2);
+        vec![triangle, first, second, third]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmeshrender_triangle_style() {
+    Diff::new(entry!(
+        0x006a_5da0,
+        navmeshrender::triangle_style(Ptr<NavMeshRender>, Ptr) -> u32
+    ))
+    .common()
+    .translation_calls_plainly(&navmesh_render_plain(0x006a_5da0))
+    .inputs(&[
+        Input::Of(&[0]),
+        Input::Of(&[
+            0,
+            0x10,
+            0x40,
+            0x100,
+            0x200,
+            0x400,
+            0x1000,
+            0x2000,
+            0x8000_0000,
+        ]),
+        Input::Of(&[
+            0,
+            0x10,
+            0x40,
+            0x100,
+            0x200,
+            0x400,
+            0x1000,
+            0x2000,
+            0x8000_0000,
+        ]),
+    ])
+    .setup(|e, case| {
+        let triangle = e.mem.alloc(16);
+        e.mem.set_u32(triangle + 0xc, case.word(1) | case.word(2));
+        vec![0, triangle]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmeshrender_byte_array_at() {
+    Diff::new(entry!(0x006a_62f0, navmeshrender::byte_array_at(Ptr, u32) -> u32))
+        .common()
+        .inputs(&[Input::Word, Input::Word])
+        .setup(|e, case| {
+            let array = e.mem.alloc(0x10);
+            e.mem.set_u32(array + 4, case.word(0));
+            vec![array, case.word(1)]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn navmeshrender_nav_mesh_map_base_constructor() {
+    Diff::new(entry!(
+        0x006a_6370,
+        navmeshrender::nav_mesh_map_base_new(Ptr, u32) -> Ptr
+    ))
+    .common()
+    .inputs(&[Input::Of(&[0, 1, 2, 0x25, 0x4000_0000])])
+    .setup(|e, case| {
+        e.register(0x00aa_1070, |e, a| ret(e.mem.alloc(a[0].max(4))));
+        e.register(0x0040_3d30, |e, a| {
+            let bytes = vec![a[1] as u8; a[2] as usize];
+            e.mem.write(a[0], &bytes);
+            Ret::default()
+        });
+        let this = e.mem.alloc(0x10);
+        vec![this, case.word(0)]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmeshrender_cell_map_base_constructor() {
+    Diff::new(entry!(
+        0x006a_64e0,
+        navmeshrender::cell_map_base_new(Ptr, u32) -> Ptr
+    ))
+    .common()
+    .inputs(&[Input::Of(&[0, 1, 2, 0x25, 0x4000_0000])])
+    .setup(|e, case| {
+        e.register(0x00aa_1070, |e, a| ret(e.mem.alloc(a[0].max(4))));
+        e.register(0x0040_3d30, |e, a| {
+            let bytes = vec![a[1] as u8; a[2] as usize];
+            e.mem.write(a[0], &bytes);
+            Ret::default()
+        });
+        let this = e.mem.alloc(0x10);
+        vec![this, case.word(0)]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmeshrender_nav_mesh_map_constructor() {
+    Diff::new(entry!(
+        0x006a_6290,
+        navmeshrender::nav_mesh_map_new(Ptr, u32) -> Ptr
+    ))
+    .common()
+    .inputs(&[Input::Of(&[1, 2, 0x25])])
+    .setup(|e, case| {
+        e.register(0x00aa_1070, |e, a| ret(e.mem.alloc(a[0].max(4))));
+        e.register(0x0040_3d30, |_, _| Ret::default());
+        let this = e.mem.alloc(0x10);
+        vec![this, case.word(0)]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmeshrender_cell_map_constructor() {
+    Diff::new(entry!(
+        0x006a_62c0,
+        navmeshrender::cell_map_new(Ptr, u32) -> Ptr
+    ))
+    .common()
+    .inputs(&[Input::Of(&[1, 2, 0x25])])
+    .setup(|e, case| {
+        e.register(0x00aa_1070, |e, a| ret(e.mem.alloc(a[0].max(4))));
+        e.register(0x0040_3d30, |_, _| Ret::default());
+        let this = e.mem.alloc(0x10);
+        vec![this, case.word(0)]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmeshrender_nav_mesh_map_destructor() {
+    Diff::new(entry!(0x006a_6450, navmeshrender::nav_mesh_map_dtor(Ptr)))
+        .common()
+        .inputs(&[Input::Word])
+        .setup(|e, case| {
+            e.register(0x0043_8af0, |_, _| Ret::default());
+            e.register(0x00aa_10f0, |_, _| Ret::default());
+            let map = e.mem.alloc(0x10);
+            e.mem.set_u32(map + 8, case.word(0));
+            vec![map]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn navmeshrender_cell_map_destructor() {
+    Diff::new(entry!(0x006a_6550, navmeshrender::cell_map_dtor(Ptr)))
+        .common()
+        .inputs(&[Input::Word])
+        .setup(|e, case| {
+            e.register(0x0043_8af0, |_, _| Ret::default());
+            e.register(0x00aa_10f0, |_, _| Ret::default());
+            let map = e.mem.alloc(0x10);
+            e.mem.set_u32(map + 8, case.word(0));
+            vec![map]
+        })
+        .run()
+        .assert_same();
+}
+
+/// The map a deleting destructor test runs on, with its base destructor's callees stood in.
+fn map_for_deleting_destructor(e: &mut Engine, case: &Case) -> Vec<u32> {
+    e.register(0x0043_8af0, |_, _| Ret::default());
+    e.register(0x00aa_10f0, |_, _| Ret::default());
+    e.register(0x0040_1030, |_, a| ret(a[0]));
+    let map = e.mem.alloc(0x10);
+    e.mem.set_u32(map + 8, case.word(0));
+    vec![map, case.word(1)]
+}
+
+#[test]
+fn navmeshrender_nav_mesh_map_scalar_deleting_destructor() {
+    Diff::new(entry!(
+        0x006a_6310,
+        navmeshrender::nav_mesh_map_scalar_deleting_dtor(Ptr, u32) -> Ptr
+    ))
+    .common()
+    .translation_calls_plainly(&navmesh_render_plain(0x006a_6310))
+    .inputs(&[Input::Word, Input::Of(&[0, 1, 2])])
+    .setup(map_for_deleting_destructor)
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmeshrender_cell_map_scalar_deleting_destructor() {
+    Diff::new(entry!(
+        0x006a_6340,
+        navmeshrender::cell_map_scalar_deleting_dtor(Ptr, u32) -> Ptr
+    ))
+    .common()
+    .translation_calls_plainly(&navmesh_render_plain(0x006a_6340))
+    .inputs(&[Input::Word, Input::Of(&[0, 1, 2])])
+    .setup(map_for_deleting_destructor)
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmeshrender_nav_mesh_map_base_scalar_deleting_destructor() {
+    Diff::new(entry!(
+        0x006a_67f0,
+        navmeshrender::nav_mesh_map_base_scalar_deleting_dtor(Ptr, u32) -> Ptr
+    ))
+    .common()
+    .inputs(&[Input::Word, Input::Of(&[0, 1, 2])])
+    .setup(map_for_deleting_destructor)
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmeshrender_cell_map_base_scalar_deleting_destructor() {
+    Diff::new(entry!(
+        0x006a_6820,
+        navmeshrender::cell_map_base_scalar_deleting_dtor(Ptr, u32) -> Ptr
+    ))
+    .common()
+    .inputs(&[Input::Word, Input::Of(&[0, 1, 2])])
+    .setup(map_for_deleting_destructor)
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmeshrender_point_array_constructor() {
+    Diff::new(entry!(
+        0x006a_65e0,
+        navmeshrender::point_array_new(Ptr, u32) -> Ptr
+    ))
+    .common()
+    .inputs(&[Input::Of(&[0, 1, 3, 0x25])])
+    .setup(|e, case| {
+        e.register(0x0049_f990, |e, a| {
+            e.mem.set_u32(a[0] + 4, 0x4000);
+            e.mem.set_u32(a[0] + 8, a[2]);
+            e.mem.set_u32(a[0] + 0xc, a[1]);
+            ret(a[0])
+        });
+        let this = e.mem.alloc(0x10);
+        vec![this, case.word(0)]
+    })
+    .run()
+    .assert_same();
+}
+
+/// The vtable of a `BSSimpleArray` built in a test, its allocate slot a stand-in.
+fn array_vtable(e: &mut Engine) -> u32 {
+    let vt = vtable(e);
+    e.register(VT_FN + 4, |e, a| {
+        ret(e.mem.alloc(a.last().copied().unwrap_or(1).max(1) * 16))
+    });
+    vt
+}
+
+#[test]
+fn navmeshrender_colour_array_base_constructor() {
+    Diff::new(entry!(
+        0x006a_69b0,
+        navmeshrender::colour_array_base_new(Ptr, u32, u32)
+    ))
+    .common()
+    .goes_by_address(&[0x0041_4430])
+    .inputs(&[Input::Of(&[0, 1, 2, 4]), Input::Of(&[0, 1, 2, 4])])
+    .setup(|e, case| {
+        let vt = array_vtable(e);
+        e.map(0x0106_b000, 0x1000);
+        e.register(0x0041_4430, |_, a| ret(a[0]));
+        let this = e.mem.alloc(0x10);
+        e.mem.set_u32(this, vt);
+        vec![this, case.word(0), case.word(1)]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmeshrender_colour_array_constructor() {
+    Diff::new(entry!(
+        0x006a_6610,
+        navmeshrender::colour_array_new(Ptr, u32) -> Ptr
+    ))
+    .common()
+    .goes_by_address(&[0x0041_4430])
+    .translation_calls_plainly(&navmesh_render_plain(0x006a_6610))
+    .inputs(&[Input::Of(&[0, 1, 2, 4])])
+    .setup(|e, case| {
+        let vt = array_vtable(e);
+        e.map(0x0106_b000, 0x1000);
+        e.mem.set_u32(0x0106_b5ac + 4, VT_FN + 4);
+        e.register(0x0041_4430, |_, a| ret(a[0]));
+        let this = e.mem.alloc(0x10);
+        e.mem.set_u32(this, vt);
+        vec![this, case.word(0)]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmeshrender_byte_array_constructor() {
+    Diff::new(entry!(
+        0x006a_67a0,
+        navmeshrender::byte_array_new(Ptr, u32) -> Ptr
+    ))
+    .common()
+    .inputs(&[Input::Of(&[0, 1, 2, 4])])
+    .setup(|e, case| {
+        let vt = vtable(e);
+        e.register(VT_FN + 4, |e, a| ret(e.mem.alloc(a[1].max(1))));
+        e.map(0x0106_b000, 0x1000);
+        e.mem.set_u32(0x0106_b5c0 + 4, VT_FN + 4);
+        let this = e.mem.alloc(0x10);
+        e.mem.set_u32(this, vt);
+        vec![this, case.word(0)]
+    })
+    .run()
+    .assert_same();
+}
+
+/// A `BSSimpleArray` header with a buffer, for the destructor tests.
+fn array_with_buffer(e: &mut Engine) -> u32 {
+    // The array vtable's free slot.
+    e.register(VT_FN + 8, |_, _| Ret::default());
+    e.map(0x0106_b000, 0x1000);
+    for array_vtable in [0x0106_b5acu32, 0x0106_b5c0] {
+        e.mem.set_u32(array_vtable + 8, VT_FN + 8);
+    }
+    let vt = vtable(e);
+    let this = e.mem.alloc(0x10);
+    let buffer = e.mem.alloc(0x40);
+    e.mem.set_u32(this, vt);
+    e.mem.set_u32(this + 4, buffer);
+    e.mem.set_u32(this + 8, 3);
+    e.mem.set_u32(this + 0xc, 4);
+    this
+}
+
+#[test]
+fn navmeshrender_colour_array_destructor() {
+    Diff::new(entry!(0x006a_6640, navmeshrender::colour_array_dtor(Ptr)))
+        .common()
+        .inputs(&[Input::Flag])
+        .setup(|e, case| {
+            e.register(0x0072_ba80, |_, _| Ret::default());
+            let this = array_with_buffer(e);
+            if case.word(0) == 0 {
+                e.mem.set_u32(this + 4, 0);
+            }
+            vec![this]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn navmeshrender_byte_array_destructor() {
+    Diff::new(entry!(0x006a_67d0, navmeshrender::byte_array_dtor(Ptr)))
+        .common()
+        .inputs(&[Input::Flag])
+        .setup(|e, case| {
+            e.register(0x0072_ba80, |_, _| Ret::default());
+            let this = array_with_buffer(e);
+            if case.word(0) == 0 {
+                e.mem.set_u32(this + 4, 0);
+            }
+            vec![this]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn navmeshrender_colour_array_scalar_deleting_destructor() {
+    Diff::new(entry!(
+        0x006a_6850,
+        navmeshrender::colour_array_scalar_deleting_dtor(Ptr, u32) -> Ptr
+    ))
+    .common()
+    .translation_calls_plainly(&navmesh_render_plain(0x006a_6850))
+    .inputs(&[Input::Of(&[0, 1, 2])])
+    .setup(|e, case| {
+        e.register(0x0072_ba80, |_, _| Ret::default());
+        e.register(0x0040_1030, |_, a| ret(a[0]));
+        vec![array_with_buffer(e), case.word(0)]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmeshrender_byte_array_scalar_deleting_destructor() {
+    Diff::new(entry!(
+        0x006a_6880,
+        navmeshrender::byte_array_scalar_deleting_dtor(Ptr, u32) -> Ptr
+    ))
+    .common()
+    .translation_calls_plainly(&navmesh_render_plain(0x006a_6880))
+    .inputs(&[Input::Of(&[0, 1, 2])])
+    .setup(|e, case| {
+        e.register(0x0072_ba80, |_, _| Ret::default());
+        e.register(0x0040_1030, |_, a| ret(a[0]));
+        vec![array_with_buffer(e), case.word(0)]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmeshrender_colour_array_set_size() {
+    Diff::new(entry!(
+        0x006a_6660,
+        navmeshrender::colour_array_set_size(Ptr, u32, bool)
+    ))
+    .common()
+    .goes_by_address(&[0x0041_4430])
+    .inputs(&[
+        Input::Of(&[0, 1, 2, 4]),
+        Input::Of(&[0, 1, 2, 4]),
+        Input::Of(&[0, 1, 2, 4]),
+        Input::Flag,
+    ])
+    .setup(|e, case| {
+        let vt = vtable(e);
+        e.register(VT_FN + 4, |e, a| ret(e.mem.alloc(a[1].max(1) * 16)));
+        e.register(VT_FN + 8, |_, _| Ret::default());
+        e.register(0x009f_6540, |e, a| ret(e.mem.alloc(a[1].max(1) * 16)));
+        e.register(0x0072_ba80, |_, _| Ret::default());
+        e.register(0x0041_4430, |_, a| ret(a[0]));
+        let this = e.mem.alloc(0x10);
+        let buffer = e.mem.alloc(0x100);
+        e.mem.set_u32(this, vt);
+        e.mem.set_u32(this + 4, buffer);
+        // The array's invariant: the size never exceeds the capacity.
+        let capacity = case.word(1);
+        e.mem.set_u32(this + 8, case.word(0).min(capacity));
+        e.mem.set_u32(this + 0xc, capacity);
+        vec![this, case.word(2), case.word(3)]
+    })
+    .run()
+    .assert_same();
+}
+
+/// The doubles `NavMeshRender`'s constructor and destructor run with: the heap, the scene objects'
+/// constructors, the array helpers and the exe constants they read. The renderer's own functions
+/// run for real; so do `NiPointer`'s (the pathing family's) and `deref` (the leaf family's).
+fn navmeshrender_doubles(e: &mut Engine, fail_alloc: bool) {
+    stand_ins(e);
+    for page in [0x0119_c000, 0x011a_9000, 0x0102_6000, 0x011d_6000] {
+        e.map(page, 0x1000);
+    }
+    e.mem.set_u32(0x0119_cb84, ONE);
+    e.mem.set_u32(0x0119_cb90, 0x40e0_0000);
+    e.mem.set_u32(0x0119_cb94, 0x4000_0000);
+    e.mem.set_u32(0x0119_cb98, 0x4120_0000);
+    e.mem.set_u32(0x0119_cb9c, 0x40a0_0000);
+    e.mem.set_u32(0x0102_6994, HALF);
+    e.mem.set_u32(0x0101_6248, HALF);
+    e.mem.set_u32(0x0101_622c, 0x3e80_0000);
+    e.mem.set_u32(0x0101_6264, 0x3f40_0000);
+    e.mem.set_u32(0x0101_7718, 0x4040_0000);
+    e.mem.set_u32(0x0106_b524, HALF);
+    e.mem.set_u32(0x0101_7870, 0x3e80_0000);
+    e.mem.set_u32(0x0106_b4b8, 0x4180_0000);
+    e.mem.set_u32(0x011a_9b7c, ONE);
+    for offset in [
+        0x4ec, 0x4f0, 0x4f4, 0x4f8, 0x4fc, 0x500, 0x504, 0x508, 0x50c,
+    ] {
+        e.mem.set_u32(0x0106_b000 + offset, HALF);
+    }
+    // The two arrays' allocate slots (the colour one is called with a capacity only).
+    e.register(VT_FN + 4, |e, a| {
+        ret(e.mem.alloc(a.last().copied().unwrap_or(1).max(1) * 16))
+    });
+    e.mem.set_u32(0x0106_b5ac + 4, VT_FN + 4);
+    e.mem.set_u32(0x0106_b5c0 + 4, VT_FN + 4);
+    e.register_double(0x00aa_13e0, move |e, a| {
+        if fail_alloc {
+            ret(0)
+        } else {
+            ret(e.mem.alloc(a[0].max(4)))
+        }
+    });
+    e.register(0x00aa_1070, |e, a| ret(e.mem.alloc(a[0].max(4))));
+    e.register(0x0040_3d30, |e, a| {
+        let bytes = vec![a[1] as u8; a[2] as usize];
+        e.mem.write(a[0], &bytes);
+        Ret::default()
+    });
+    e.register(0x00ec_782f, |_, _| Ret::default());
+    e.register(0x004b_29b0, |e, _| ret(e.mem.alloc(0x40)));
+    e.register(0x0063_3c90, |e, a| {
+        e.mem.set_u32(a[0], a[1]);
+        Ret::default()
+    });
+    e.register(0x0066_b0d0, |e, a| {
+        e.mem.set_u32(a[0], a[1]);
+        Ret::default()
+    });
+    e.register(0x0045_cec0, |_, _| Ret::default());
+    for address in [
+        0x0049_ed90,
+        0x004b_c450,
+        0x0068_c9f0,
+        0x0044_1130,
+        0x0043_9410,
+        0x00a5_b230,
+        0x00a7_5650,
+        0x0043_91c0,
+        0x00b6_fc90,
+    ] {
+        e.register(address, |_, a| ret(a.first().copied().unwrap_or(0)));
+    }
+}
+
+#[test]
+fn navmeshrender_render_constructor() {
+    Diff::new(entry!(
+        0x006a_2a20,
+        navmeshrender::nav_mesh_render_new(Ptr<NavMeshRender>) -> Ptr<NavMeshRender>
+    ))
+    .common()
+    .translation_calls_plainly(&navmesh_render_plain(0x006a_2a20))
+    .inputs(&[Input::Flag])
+    .setup(|e, case| {
+        navmeshrender_doubles(e, case.word(0) == 0);
+        vec![e.new_object::<NavMeshRender>().addr()]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmeshrender_init_sdm() {
+    Diff::new(entry!(0x006a_2920, navmeshrender::init_sdm()))
+        .common()
+        .translation_calls_plainly(&navmesh_render_plain(0x006a_2920))
+        .inputs(&[Input::Flag])
+        .setup(|e, case| {
+            navmeshrender_doubles(e, false);
+            e.mem.set_u32(0x011d_6e2c, 0xdead_beef);
+            // `operator new` (the CRT family's) allocates from the memory manager here.
+            let fail = case.word(0) == 0;
+            e.register_double(0x0040_1000, move |e, a| {
+                if fail {
+                    ret(0)
+                } else {
+                    ret(e.mem.alloc(a[0].max(4)))
+                }
+            });
+            vec![]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn navmeshrender_shutdown() {
+    Diff::new(entry!(0x006a_29a0, navmeshrender::shutdown()))
+        .common()
+        .translation_calls_plainly(&navmesh_render_plain(0x006a_29a0))
+        .inputs(&[Input::Flag])
+        .setup(|e, case| {
+            navmeshrender_doubles(e, false);
+            e.register(0x0040_1030, |_, a| ret(a[0]));
+            e.register(0x0043_8af0, |_, _| Ret::default());
+            e.register(0x00aa_10f0, |_, _| Ret::default());
+            let render = e.new_object::<NavMeshRender>();
+            e.mem.set_u32(
+                0x011d_6e2c,
+                if case.word(0) == 0 { 0 } else { render.addr() },
+            );
+            vec![]
+        })
+        .run()
+        .assert_same();
+}
+
+/// Every pointer slot a `NavMeshRender` owns, filled with a heap object, and its maps' buckets.
+fn filled_render(e: &mut Engine, filled: bool) -> Ptr<NavMeshRender> {
+    let render = e.new_object::<NavMeshRender>();
+    if !filled {
+        return render;
+    }
+    let address = render.addr();
+    for off in [0u32, 4, 8, 0x1e8, 0x1ec] {
+        let object = e.mem.alloc(0x10);
+        e.mem.set_u32(address + off, object);
+    }
+    for base in [0x0c, 0x50, 0x94] {
+        for index in 0..0x11 {
+            let object = e.mem.alloc(0x10);
+            e.mem.set_u32(address + base + 4 * index, object);
+        }
+    }
+    let node_buckets = e.mem.alloc(0x94);
+    e.mem.set_u32(address + 0x1f0 + 8, node_buckets);
+    let cell_buckets = e.mem.alloc(0x94);
+    e.mem.set_u32(address + 0x200 + 8, cell_buckets);
+    render
+}
+
+#[test]
+fn navmeshrender_render_destructor() {
+    Diff::new(entry!(
+        0x006a_3580,
+        navmeshrender::render_dtor(Ptr<NavMeshRender>)
+    ))
+    .common()
+    .translation_calls_plainly(&navmesh_render_plain(0x006a_3580))
+    .inputs(&[Input::Flag])
+    .setup(|e, case| {
+        navmeshrender_doubles(e, false);
+        e.register(0x0043_8af0, |_, _| Ret::default());
+        e.register(0x00aa_10f0, |_, _| Ret::default());
+        vec![filled_render(e, case.word(0) == 1).addr()]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmeshrender_render_scalar_deleting_destructor() {
+    Diff::new(entry!(
+        0x006a_29f0,
+        navmeshrender::render_scalar_deleting_dtor(Ptr<NavMeshRender>, u32) -> Ptr<NavMeshRender>
+    ))
+    .common()
+    .translation_calls_plainly(&navmesh_render_plain(0x006a_29f0))
+    .inputs(&[Input::Flag, Input::Of(&[0, 1, 2])])
+    .setup(|e, case| {
+        navmeshrender_doubles(e, false);
+        e.register(0x0043_8af0, |_, _| Ret::default());
+        e.register(0x00aa_10f0, |_, _| Ret::default());
+        e.register(0x0040_1030, |_, a| ret(a[0]));
+        vec![filled_render(e, case.word(0) == 1).addr(), case.word(1)]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmeshrender_set_draw() {
+    Diff::new(entry!(
+        0x006a_36e0,
+        navmeshrender::set_draw(Ptr<NavMeshRender>, u8)
+    ))
+    .common()
+    .inputs(&[Input::Of(&[0, 1])])
+    .setup(|e, case| {
+        stand_ins(e);
+        e.map(0x011d_6000, 0x1000);
+        let root = e.mem.alloc(4);
+        e.mem.set_u32(0x011d_6e5c, root);
+        e.mem.set_u32(root, 0x1234);
+        for address in [
+            0x00a5_a040,
+            0x00a5_9c60,
+            0x0043_d410,
+            0x004d_ef90,
+            0x0043_8af0,
+        ] {
+            e.register(address, |_, _| Ret::default());
+        }
+        let render = e.new_object::<NavMeshRender>();
+        vec![render.addr(), case.word(0)]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmeshrender_set_transparent_overlay() {
+    Diff::new(entry!(
+        0x006a_5ee0,
+        navmeshrender::set_transparent_overlay(Ptr<NavMeshRender>, bool)
+    ))
+    .common()
+    .inputs(&[Input::Flag])
+    .setup(|e, case| {
+        stand_ins(e);
+        e.map(0x011d_6000, 0x1000);
+        let root = e.mem.alloc(4);
+        e.mem.set_u32(0x011d_6e5c, root);
+        e.mem.set_u32(root, 0x1234);
+        e.register(0x0068_c9f0, |_, _| Ret::default());
+        e.register(0x00ba_91a0, |_, _| Ret::default());
+        let render = e.new_object::<NavMeshRender>();
+        for slot in [
+            0x94u32, 0xb0, 0xb4, 0xa4, 0xa8, 0x50, 0x68, 0x58, 0x6c, 0x74, 0x78,
+        ] {
+            e.mem.set_u32(render.addr() + slot, 0x1000 + slot);
+        }
+        vec![render.addr(), case.word(0)]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmeshrender_remove_draw_only_nav_meshes() {
+    Diff::new(entry!(
+        0x006a_5bb0,
+        navmeshrender::remove_draw_only_nav_meshes(Ptr<NavMeshRender>, Ptr)
+    ))
+    .common()
+    .inputs(&[Input::Flag])
+    .setup(|e, case| {
+        stand_ins(e);
+        e.map(0x011d_6000, 0x1000);
+        let root = e.mem.alloc(4);
+        let root_vtable = e.mem.alloc(0x100);
+        e.mem.set_u32(0x011d_6e5c, root);
+        e.mem.set_u32(root, root_vtable);
+        e.mem.set_u32(root_vtable + 0xe8, VT_FN + 0xe8);
+        e.register(VT_FN + 0xe8, |_, _| Ret::default());
+        e.register(0x0066_b0d0, |e, a| {
+            e.mem.set_u32(a[0], a[1]);
+            Ret::default()
+        });
+        e.register(0x0045_cec0, |_, _| Ret::default());
+        e.register(0x0040_5430, |_, _| Ret::default());
+        e.register(0x00a5_a040, |_, _| Ret::default());
+        e.register(0x0043_d410, |_, _| Ret::default());
+        e.register(0x00a5_9c60, |_, _| Ret::default());
+        let render = e.new_object::<NavMeshRender>();
+        let map_vtable = e.mem.alloc(0x20);
+        e.mem.set_u32(map_vtable + 4, VT_FN + 0x104);
+        e.mem.set_u32(map_vtable + 8, VT_FN + 0x108);
+        e.register(VT_FN + 0x104, |_, _| ret(0));
+        e.register(VT_FN + 0x108, |_, a| ret(u32::from(a[1] == 0x1234)));
+        e.mem.set_u32(render.addr() + 0x200, map_vtable);
+        let table = e.mem.alloc(8);
+        e.mem.set_u32(render.addr() + 0x200 + 8, table);
+        let item = e.mem.alloc(0x10);
+        e.mem.set_u32(item + 4, 0x1234);
+        e.mem.set_u32(table, item);
+        vec![
+            render.addr(),
+            if case.word(0) == 0 { 0x1234 } else { 0x5678 },
+        ]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmeshrender_detach_geometry() {
+    Diff::new(entry!(
+        0x006a_61b0,
+        navmeshrender::detach_geometry(Ptr<NavMeshRender>)
+    ))
+    .common()
+    .inputs(&[Input::Flag])
+    .setup(|e, case| {
+        stand_ins(e);
+        e.register(0x0096_11e0, |e, a| ret(e.mem.u32(a[0] + 0x18)));
+        e.register(0x0066_b0d0, |e, a| {
+            e.mem.set_u32(a[0], a[1]);
+            Ret::default()
+        });
+        let render = e.new_object::<NavMeshRender>();
+        let geometry = e.mem.alloc(0x20);
+        e.mem.set_u32(render.addr() + 4, geometry);
+        e.mem.set_u32(render.addr() + 8, geometry);
+        if case.word(0) == 1 {
+            let parent = e.mem.alloc(4);
+            let parent_vtable = e.mem.alloc(0x100);
+            e.mem.set_u32(geometry + 0x18, parent);
+            e.mem.set_u32(parent, parent_vtable);
+            e.mem.set_u32(parent_vtable + 0xe8, VT_FN + 0xe8);
+            e.register(VT_FN + 0xe8, |_, _| Ret::default());
+        }
+        vec![render.addr()]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmeshrender_redraw() {
+    Diff::new(entry!(
+        0x006a_5ca0,
+        navmeshrender::redraw(Ptr<NavMeshRender>)
+    ))
+    .common()
+    .translation_calls_plainly(&navmesh_render_plain(0x006a_5ca0))
+    .inputs(&[Input::Flag, Input::Flag])
+    .setup(|e, case| {
+        stand_ins(e);
+        e.map(0x011d_6000, 0x1000);
+        let root = e.mem.alloc(4);
+        e.mem.set_u32(0x011d_6e5c, root);
+        e.mem.set_u32(root, 0x1234);
+        for address in [
+            0x00a5_a040,
+            0x00a5_9c60,
+            0x0043_d410,
+            0x004d_ef90,
+            0x0043_8af0,
+            0x0042_5fd0,
+            0x0043_d4d0,
+            0x0054_4c30,
+            0x0054_4c60,
+            0x0054_ddd0,
+            0x0058_75a0,
+            0x0055_2ba0,
+        ] {
+            e.register(address, |_, _| ret(0));
+        }
+        e.register(0x0045_7070, |e, _| ret(e.mem.u32(0x011d_ea10 + 0x40)));
+        let tes = e.mem.alloc(0x80);
+        e.mem.set_u32(0x011d_ea10, tes);
+        let cell = e.mem.alloc(0x30);
+        e.mem.set_u32(tes + 0x40, cell);
+        e.register(0x0042_5fd0, |e, a| ret(e.mem.u32(a[0] + 0x24) & 1));
+        e.mem.set_u32(cell + 0x24, case.word(1));
+        e.register(0x0043_d4d0, |_, _| ret(0x011c_63cc));
+        e.map(0x011c_6000, 0x1000);
+        e.mem.set_u32(0x011c_63cc, 3);
+        e.register(0x0054_4c30, |_, _| ret(0u32));
+        e.register(0x0054_4c60, |_, _| ret(0u32));
+        e.register(0x0054_ddd0, |_, _| ret(0x1000));
+        e.register(0x0058_75a0, |_, _| ret(0u32));
+        e.register(0x0055_2ba0, |_, _| ret(0u32));
+        let render = e.new_object::<NavMeshRender>();
+        vec![render.addr()]
+    })
+    .run()
+    .assert_same();
+}
+
+/// The `NiTMap` vtable a renderer's map uses in the builder test: hash, key equals, set value and
+/// new item, each a stand-in.
+fn render_map_vtable(e: &mut Engine) -> u32 {
+    // Past the array slots at `VT_FN`, which the same run also uses.
+    let base = VT_FN + 0x100;
+    let vt = e.mem.alloc(0x40);
+    for slot in (0..0x40).step_by(4) {
+        e.mem.set_u32(vt + slot, base + slot);
+    }
+    e.register(base + 4, |_, _| ret(0));
+    e.register(base + 8, |_, a| ret(u32::from(a[0] == a[1])));
+    e.register(base + 0xc, |e, a| {
+        e.mem.set_u32(a[0] + 8, a[2]);
+        Ret::default()
+    });
+    e.register(base + 0x14, |e, _| ret(e.mem.alloc(0x10)));
+    vt
+}
+
+#[test]
+fn navmeshrender_add_draw_only_nav_meshes() {
+    Diff::new(entry!(
+        0x006a_37a0,
+        navmeshrender::add_draw_only_nav_meshes(Ptr<NavMeshRender>, Ptr, bool)
+    ))
+    .common()
+    .translation_calls_plainly(&navmesh_render_plain(0x006a_37a0))
+    .goes_by_address(&[0x0041_4430])
+    .inputs(&[
+        Input::Flag,            // the cell already has a node
+        Input::Flag,            // update
+        Input::Flag,            // the connection lines
+        Input::Flag,            // the cover boxes
+        Input::Of(&[1, 2, 15]), // the border kind
+    ])
+    .max_cases(48)
+    .setup(|e, case| {
+        let w = world(e);
+        e.map(0x011d_6000, 0x1000);
+        for page in [0x0102_6000, 0x0119_c000] {
+            e.map(page, 0x1000);
+        }
+        e.mem.set_u32(0x0102_6994, HALF);
+        e.mem.set_u32(0x0119_cb84, ONE);
+        e.mem.set_u32(0x0119_cb90, 0x40e0_0000);
+        e.mem.set_u32(0x0119_cb94, 0x4000_0000);
+        e.mem.set_u32(0x0119_cb98, 0x4120_0000);
+        e.mem.set_u32(0x0119_cb9c, 0x40a0_0000);
+        e.mem.set_u32(0x0106_b4b8, 0x4180_0000);
+        // The arrays' allocate slots, called with a capacity only.
+        e.register(VT_FN + 4, |e, a| {
+            ret(e.mem.alloc(a.last().copied().unwrap_or(1).max(1) * 16))
+        });
+        e.mem.set_u32(0x0106_b5ac + 4, VT_FN + 4);
+        e.mem.set_u32(0x0106_b5c0 + 4, VT_FN + 4);
+        for slot in [4u32, 8, 0xc] {
+            e.mem.set_u32(0x0101_e114 + slot, VT_FN + slot);
+        }
+        // The renderer and the root draw node.
+        let render = e.new_object::<NavMeshRender>();
+        let root = e.mem.alloc(4);
+        let root_vtable = e.mem.alloc(0x100);
+        e.mem.set_u32(0x011d_6e5c, root);
+        e.mem.set_u32(root, root_vtable);
+        e.mem.set_u32(root_vtable + 0xdc, VT_FN + 0xdc);
+        e.register(VT_FN + 0xdc, |_, _| Ret::default());
+        // The two drawing switches.
+        e.mem.set_u8(0x011d_6e29, case.word(2) as u8);
+        e.mem.set_u8(0x011d_6e28, case.word(3) as u8);
+        // One cell whose navmesh array holds the world's first mesh.
+        let array = e.mem.alloc(0x10);
+        e.mem.set_u32(array + 4, w.mesh);
+        let cell = e.mem.alloc(8);
+        e.register_double(0x0070_ec90, move |_, _| ret(array));
+        e.register(0x0062_0b80, |_, _| ret(1));
+        e.register_double(0x0046_4f60, move |e, a| {
+            e.mem.set_u32(a[1], w.mesh);
+            ret(a[1])
+        });
+        // The cell map inside the renderer.
+        let map = render.addr() + 0x200;
+        let map_vtable = render_map_vtable(e);
+        let map_table = e.mem.alloc(8);
+        e.mem.set_u32(map, map_vtable);
+        e.mem.set_u32(map + 8, map_table);
+        if case.word(0) == 1 {
+            let item = e.mem.alloc(0x10);
+            e.mem.set_u32(item + 4, cell);
+            let table = e.mem.u32(map + 8);
+            e.mem.set_u32(table, item);
+            e.register(VT_FN + 8, |_, _| ret(1));
+        }
+        // The heap and the scene objects.
+        e.register(0x00aa_13e0, |e, a| ret(e.mem.alloc(a[0].max(4))));
+        e.register(0x00aa_1070, |e, a| ret(e.mem.alloc(a[0].max(4))));
+        e.register(0x0040_3d30, |e, a| {
+            let bytes = vec![a[1] as u8; a[2] as usize];
+            e.mem.write(a[0], &bytes);
+            Ret::default()
+        });
+        e.register_double(0x00a5_ecb0, move |e, a| {
+            e.mem.set_u32(a[0], root_vtable);
+            ret(a[0])
+        });
+        e.register(0x00a7_46e0, |_, a| ret(a[0]));
+        e.register(0x00a7_4410, |_, a| ret(a[0]));
+        e.register(0x0043_8170, |_, _| Ret::default());
+        e.register(0x0043_81b0, |_, _| Ret::default());
+        for address in [
+            0x00a5_b950,
+            0x0044_0460,
+            0x0043_9410,
+            0x00a5_b230,
+            0x0044_1130,
+            0x00a5_a040,
+            0x00a5_9c60,
+            0x0043_d410,
+            0x00ba_91a0,
+            0x004b_6e90,
+            0x00b5_7e30,
+            0x004b_29b0,
+        ] {
+            e.register(address, |_, _| Ret::default());
+        }
+        e.register(0x00c5_5d50, |e, _| ret(e.mem.alloc(0x20)));
+        e.register(0x00c5_6680, |e, _| ret(e.mem.alloc(0x20)));
+        e.register(0x00b6_fc90, |_, a| ret(a[0]));
+        e.register(0x004a_7bd0, |_, _| ret_f(1.0));
+        e.register(0x004a_7800, |_, _| Ret::default());
+        e.register(0x0041_4430, |_, a| ret(a[0]));
+        e.register(0x0040_1050, |_, _| Ret::default());
+        e.register(0x0049_f990, |e, a| {
+            let data = e.mem.alloc(a[1].max(1) * 12);
+            e.mem.set_u32(a[0] + 4, data);
+            e.mem.set_u32(a[0] + 8, a[2]);
+            e.mem.set_u32(a[0] + 0xc, a[1]);
+            ret(a[0])
+        });
+        e.register(0x0049_f1f0, |_, _| Ret::default());
+        e.register(0x009f_6540, |e, a| ret(e.mem.alloc(a[1].max(1) * 16)));
+        e.register(0x0072_ba80, |_, _| Ret::default());
+        e.register(0x0049_f8f0, |_, _| Ret::default());
+        e.register(0x0084_54f0, |_, _| Ret::default());
+        e.register(0x00ec_5fce, |_, _| Ret::default());
+        // The `NiPointer` and `NiPointer<NavMesh>` members' dependencies.
+        e.register(0x0063_3c90, |e, a| {
+            e.mem.set_u32(a[0], a[1]);
+            Ret::default()
+        });
+        e.register(0x0066_b0d0, |e, a| {
+            e.mem.set_u32(a[0], a[1]);
+            Ret::default()
+        });
+        e.register(0x0045_cec0, |_, _| Ret::default());
+        e.register(0x0055_9a40, |e, a| {
+            let value = e.mem.u32(a[1]);
+            e.mem.set_u32(a[0], value);
+            Ret::default()
+        });
+        e.register(0x0042_fb00, |e, a| {
+            e.mem.set_u32(a[0], 0);
+            Ret::default()
+        });
+        e.register(0x0042_f4c0, |e, a| {
+            let value = e.mem.u32(a[1]);
+            e.mem.set_u32(a[0], value);
+            Ret::default()
+        });
+        e.register(0x0046_4ff0, |e, a| {
+            e.mem.set_u32(a[0], a[1]);
+            ret(a[0])
+        });
+        e.register(0x0042_fa40, |_, _| Ret::default());
+        e.register(0x0099_0a60, |e, a| ret(e.mem.u32(a[0] + 0x28 + 8)));
+        // The triangle whose border edges the cover boxes need.
+        let triangles = e.mem.u32(w.mesh + 0x3c);
+        let last = triangles + 3 * 0x10;
+        e.mem
+            .set_u32(last + 0xc, case.word(4) << 22 | 0x30 << 22 | 1);
+        vec![render.addr(), cell, case.word(1)]
+    })
+    .run()
+    .assert_same();
+}
+// ---- NavMeshSearch: the `navmeshsearch` unit (pathfinding-010) ----
+
+#[test]
+fn navmesh_search_center_radius_is_the_float_at_78() {
+    for base in BY_THREAD {
+        Diff::new(entry!(0x006a_78f0, navmesh_search::center_radius(Ptr) -> f32))
+            .common()
+            .by(base)
+            .plain(0x006a_78f0)
+            .inputs(&[Input::F32])
+            .setup(|e, case| {
+                stand_ins(e);
+                let request = e.mem.alloc(0x80);
+                e.mem.set_u32(request + 0x78, bits(case, 0));
+                vec![request]
+            })
+            .run()
+            .assert_same();
+    }
+}
+
+#[test]
+fn navmesh_search_request_center_copies_three_words() {
+    Diff::new(entry!(0x006a_7910, navmesh_search::request_center(Ptr, Ptr) -> Ptr))
+        .common()
+        .plain(0x006a_7910)
+        .inputs(&[Input::Word, Input::Word, Input::Word])
+        .setup(|e, case| {
+            let request = e.mem.alloc(0x80);
+            for i in 0..3u32 {
+                e.mem.set_u32(request + 0x7c + 4 * i, case.word(i as usize));
+            }
+            let out = e.mem.alloc(0xc);
+            vec![request, out]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn navmesh_search_can_swim_is_the_byte_at_9d() {
+    Diff::new(entry!(0x006a_7940, navmesh_search::can_swim(Ptr) -> u8))
+        .common()
+        .plain(0x006a_7940)
+        .inputs(&[Input::Of(&[0, 1, 2, 0x80, 0xff])])
+        .setup(|e, case| {
+            let request = e.mem.alloc(0x80);
+            e.mem.set_u8(request + 0x9d, case.word(0) as u8);
+            vec![request]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn navmesh_search_can_fly_is_the_byte_at_9e() {
+    Diff::new(entry!(0x006a_7960, navmesh_search::can_fly(Ptr) -> u8))
+        .common()
+        .plain(0x006a_7960)
+        .inputs(&[Input::Of(&[0, 1, 2, 0x80, 0xff])])
+        .setup(|e, case| {
+            let request = e.mem.alloc(0x80);
+            e.mem.set_u8(request + 0x9e, case.word(0) as u8);
+            vec![request]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn navmesh_search_try_curved_path_is_the_byte_at_a2() {
+    Diff::new(entry!(0x006a_7980, navmesh_search::try_curved_path(Ptr) -> u8))
+        .common()
+        .plain(0x006a_7980)
+        .inputs(&[Input::Of(&[0, 1, 2, 0x80, 0xff])])
+        .setup(|e, case| {
+            let request = e.mem.alloc(0x80);
+            e.mem.set_u8(request + 0xa2, case.word(0) as u8);
+            vec![request]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn navmesh_search_ignore_locks_is_the_byte_at_a4() {
+    Diff::new(entry!(0x006a_79a0, navmesh_search::ignore_locks(Ptr) -> u8))
+        .common()
+        .plain(0x006a_79a0)
+        .inputs(&[Input::Of(&[0, 1, 2, 0x80, 0xff])])
+        .setup(|e, case| {
+            let request = e.mem.alloc(0x80);
+            e.mem.set_u8(request + 0xa4, case.word(0) as u8);
+            vec![request]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn navmesh_search_static_avoid_array_new_is_empty() {
+    Diff::new(entry!(
+        0x006a_7f60,
+        navmesh_search::static_avoid_array_new(Ptr<_>) -> Ptr<_>
+    ))
+    .common()
+    .setup(|e, _| {
+        stand_ins(e);
+        let array = e.mem.alloc(0x10);
+        for i in 0..4 {
+            e.mem.set_u32(array + 4 * i, 0xdead_beef);
+        }
+        vec![array]
+    })
+    .run()
+    .assert_same();
+}
+
+/// The exe's float and double constants this unit reads, with their values.
+fn navmesh_search_constants(e: &mut Engine) {
+    for page in [0x0102_3000u32, 0x0102_b000, 0x0119_c000] {
+        e.map(page, 0x1000);
+    }
+    e.mem.set_f32(0x0102_31a0, 512.0);
+    e.mem.set_f32(0x0119_cdf8, 1.0);
+    e.mem.set_f32(0x0101_6410, 100.0);
+    e.mem.set_u64(0x0101_6408, (0.01f32 as f64).to_bits());
+    e.mem.set_f32(0x0101_712c, 5.0);
+    e.mem.set_f32(0x0101_e570, 4.0);
+    e.mem.set_f32(0x0102_b3c8, std::f32::consts::PI);
+    e.mem.set_f32(0x0106_b648, -std::f32::consts::PI);
+    e.mem.set_u64(0x0101_ff40, std::f64::consts::PI.to_bits());
+    e.mem.set_u64(0x0101_1588, 0.5f64.to_bits());
+    e.mem.set_u64(0x0102_90b0, 0.25f64.to_bits());
+    e.mem.set_u64(0x0101_2060, 0f64.to_bits());
+    e.mem.set_u64(0x0101_7a40, 100f64.to_bits());
+}
+
+/// The exe's array vtables this unit's constructors store, each slot a stand-in.
+fn navmesh_search_vtables(e: &mut Engine) {
+    for vt in [0x0106_b660u32, 0x0106_b674, 0x0106_b688] {
+        for slot in (0..0x20).step_by(4) {
+            e.mem.set_u32(vt + slot, VT_FN + slot);
+        }
+    }
+}
+
+/// An array with a stand-in vtable, a 0x20-byte buffer, `size` used and `capacity` reserved.
+fn navmesh_search_array(e: &mut Engine, size: u32, capacity: u32) -> u32 {
+    let data = e.mem.alloc(0x20);
+    array(e, data, size, capacity)
+}
+
+#[test]
+fn navmesh_search_static_avoid_array_dtor_frees_the_buffer() {
+    Diff::new(entry!(
+        0x006a_7f90,
+        navmesh_search::static_avoid_array_dtor(Ptr<_>)
+    ))
+    .common()
+    .inputs(&[Input::Flag])
+    .setup(|e, case| {
+        stand_ins(e);
+        navmesh_search_vtables(e);
+        e.register(0x0072_ba80, |_, _| Ret::default());
+        vec![navmesh_search_array(
+            e,
+            if case.word(0) == 0 { 0 } else { 2 },
+            2,
+        )]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmesh_search_static_avoid_array_deleting_dtor_frees_on_bit_0() {
+    Diff::new(entry!(
+        0x006a_7fe0,
+        navmesh_search::static_avoid_array_deleting_dtor(Ptr<_>, u32) -> Ptr<_>
+    ))
+    .common()
+    .translation_calls_plainly(&[0x0040_19d0, 0x006a_7f90])
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .setup(|e, case| {
+        stand_ins(e);
+        navmesh_search_vtables(e);
+        e.register(0x0072_ba80, |_, _| Ret::default());
+        e.register(0x0040_1030, |_, _| Ret::default());
+        vec![navmesh_search_array(e, 1, 1), case.word(0)]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmesh_search_node_array_dtor_frees_the_buffer() {
+    Diff::new(entry!(0x006a_85b0, navmesh_search::node_array_dtor(Ptr<_>)))
+        .common()
+        .inputs(&[Input::Flag])
+        .setup(|e, case| {
+            stand_ins(e);
+            navmesh_search_vtables(e);
+            e.register(0x0072_ba80, |_, _| Ret::default());
+            vec![navmesh_search_array(
+                e,
+                if case.word(0) == 0 { 0 } else { 2 },
+                2,
+            )]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn navmesh_search_node_array_deleting_dtor_frees_on_bit_0() {
+    Diff::new(entry!(
+        0x006a_85d0,
+        navmesh_search::node_array_deleting_dtor(Ptr<_>, u32) -> Ptr<_>
+    ))
+    .common()
+    .translation_calls_plainly(&[0x0040_19d0, 0x006a_85b0])
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .setup(|e, case| {
+        stand_ins(e);
+        navmesh_search_vtables(e);
+        e.register(0x0072_ba80, |_, _| Ret::default());
+        e.register(0x0040_1030, |_, _| Ret::default());
+        vec![navmesh_search_array(e, 1, 1), case.word(0)]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmesh_search_scrap_array_dtor_clears_twice() {
+    Diff::new(entry!(
+        0x006a_8600,
+        navmesh_search::scrap_array_dtor(Ptr<_>)
+    ))
+    .common()
+    .translation_calls_plainly(&[0x0040_19d0, 0x006a_85b0])
+    .inputs(&[Input::Flag])
+    .setup(|e, case| {
+        stand_ins(e);
+        navmesh_search_vtables(e);
+        e.register(0x0072_ba80, |_, _| Ret::default());
+        vec![navmesh_search_array(
+            e,
+            if case.word(0) == 0 { 0 } else { 2 },
+            2,
+        )]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmesh_search_scrap_array_deleting_dtor_frees_on_bit_0() {
+    Diff::new(entry!(
+        0x006a_89d0,
+        navmesh_search::scrap_array_deleting_dtor(Ptr<_>, u32) -> Ptr<_>
+    ))
+    .common()
+    .translation_calls_plainly(&[0x0040_19d0, 0x006a_8600, 0x006a_85b0])
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .setup(|e, case| {
+        stand_ins(e);
+        navmesh_search_vtables(e);
+        e.register(0x0072_ba80, |_, _| Ret::default());
+        e.register(0x0040_1030, |_, _| Ret::default());
+        vec![navmesh_search_array(e, 1, 1), case.word(0)]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmesh_search_node_new_zeroes_the_node() {
+    Diff::new(entry!(
+        0x006a_8700,
+        navmesh_search::node_new(Ptr<_>) -> Ptr<_>
+    ))
+    .common()
+    .setup(|e, _| {
+        let node = e.mem.alloc(0x3c);
+        for i in 0..15 {
+            e.mem.set_u32(node + 4 * i, 0xffff_ffff);
+        }
+        vec![node]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmesh_search_queue_clear_zeroes_the_buckets() {
+    Diff::new(entry!(0x006a_84e0, navmesh_search::queue_clear(Ptr<_>)))
+        .common()
+        .goes_by_address(&[0x0040_3d30])
+        .setup(|e, _| {
+            stand_ins(e);
+            let queue = e.mem.alloc(0x54);
+            for i in 0..0x15 {
+                e.mem.set_u32(queue + 4 * i, 0x6b6b_6b6b);
+            }
+            vec![queue]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn navmesh_search_queue_pop_takes_the_first_bucket_head() {
+    Diff::new(entry!(
+        0x006a_8660,
+        navmesh_search::queue_pop(Ptr<_>) -> Ptr<_>
+    ))
+    .common()
+    .inputs(&[Input::Of(&[0, 1, 2])])
+    .setup(|e, case| {
+        let queue = e.mem.alloc(0x54);
+        if case.word(0) > 0 {
+            let node = e.mem.alloc(0x3c);
+            let next = if case.word(0) > 1 {
+                let next = e.mem.alloc(0x3c);
+                e.mem.set_u32(next + 0x2c, queue + 8);
+                next
+            } else {
+                0
+            };
+            e.mem.set_u32(node + 0x30, next);
+            e.mem.set_u32(node + 0x2c, queue + 8);
+            e.mem.set_u32(queue + 8, node);
+        }
+        vec![queue]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmesh_search_unlink_node_takes_it_out_of_the_list() {
+    Diff::new(entry!(
+        0x006a_8490,
+        navmesh_search::unlink_node(Ptr<_>, Ptr<_>)
+    ))
+    .common()
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .setup(|e, case| {
+        let queue = e.mem.alloc(0x54);
+        let first = e.mem.alloc(0x3c);
+        let middle = e.mem.alloc(0x3c);
+        let last = e.mem.alloc(0x3c);
+        e.mem.set_u32(first + 0x30, middle);
+        e.mem.set_u32(middle + 0x2c, first + 0x30);
+        e.mem.set_u32(middle + 0x30, last);
+        e.mem.set_u32(last + 0x2c, middle + 0x30);
+        let node = match case.word(0) {
+            0 => middle,            // both links
+            1 => first,             // no previous
+            2 => last,              // no next
+            _ => e.mem.alloc(0x3c), // neither
+        };
+        vec![queue, node]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmesh_search_node_heap_new_is_a_7800_scrap_heap() {
+    Diff::new(entry!(0x006a_8380, navmesh_search::node_heap_new(Ptr) -> Ptr))
+        .common()
+        .setup(|e, _| {
+            stand_ins(e);
+            let heap = e.mem.alloc(0x10);
+            vec![heap]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn navmesh_search_node_allocate_makes_and_initialises_a_node() {
+    Diff::new(entry!(
+        0x006a_83a0,
+        navmesh_search::node_allocate(Ptr) -> Ptr<_>
+    ))
+    .common()
+    .translation_calls_plainly(&[0x0040_19d0, 0x006a_8700])
+    .inputs(&[Input::Flag])
+    .setup(|e, case| {
+        stand_ins(e);
+        if case.word(0) == 1 {
+            e.register(0x00aa_54a0, |_, _| ret(0));
+        }
+        let heap = e.mem.alloc(0x10);
+        vec![heap]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmesh_search_queue_add_node_keeps_the_bucket_sorted() {
+    Diff::new(entry!(
+        0x006a_83f0,
+        navmesh_search::queue_add_node(Ptr<_>, Ptr<_>)
+    ))
+    .common()
+    .inputs(&[
+        Input::Of(&[0, 1, 2, 3]),
+        Input::F32Swept(ONE),
+        Input::F32Swept(TWO),
+    ])
+    .setup(|e, case| {
+        stand_ins(e);
+        let queue = e.mem.alloc(0x54);
+        e.mem.set_f32(queue, 100.0);
+        // A list of two nodes in bucket 2 (fitness 10 and 20).
+        let low = e.mem.alloc(0x3c);
+        let high = e.mem.alloc(0x3c);
+        e.mem.set_f32(low, 10.0);
+        e.mem.set_f32(high, 20.0);
+        e.mem.set_u32(queue + 4 + 4 * 2, low);
+        e.mem.set_u32(low + 0x30, high);
+        e.mem.set_u32(high + 0x2c, low + 0x30);
+        let node = e.mem.alloc(0x3c);
+        e.mem.set_f32(node, case.f32(1));
+        e.mem.set_f32(node + 4, case.f32(2));
+        // Bucket 2 when the fitness is 10 to 14.9: variants 0 and 1 land there.
+        if case.word(0) == 1 {
+            e.mem.set_f32(node, 12.0);
+        } else if case.word(0) == 0 {
+            e.mem.set_f32(node, 14.0);
+        } else if case.word(0) == 2 {
+            e.mem.set_f32(node, 5.0);
+        } else {
+            e.mem.set_f32(node, 200.0);
+        }
+        vec![queue, node]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmesh_search_array_new_is_empty() {
+    Diff::new(entry!(
+        0x006a_8a00,
+        navmesh_search::array_new(Ptr<_>) -> Ptr<_>
+    ))
+    .common()
+    .setup(|e, _| {
+        stand_ins(e);
+        let array = e.mem.alloc(0x10);
+        for i in 0..4 {
+            e.mem.set_u32(array + 4 * i, 0xdead_beef);
+        }
+        vec![array]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmesh_search_scrap_array_new_takes_the_thread_heap() {
+    Diff::new(entry!(
+        0x006a_8530,
+        navmesh_search::scrap_array_new(Ptr<_>) -> Ptr<_>
+    ))
+    .common()
+    .translation_calls_plainly(&[0x0040_19d0, 0x006a_8a00])
+    .setup(|e, _| {
+        stand_ins(e);
+        e.register(0x0040_1020, |_, _| ret(0x011f_6238));
+        e.register(0x00aa_42e0, |_, a| ret(a[0] + 1));
+        let array = e.mem.alloc(0x14);
+        for i in 0..5 {
+            e.mem.set_u32(array + 4 * i, 0xdead_beef);
+        }
+        vec![array]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmesh_search_set_max_fitness_goes_to_the_queue() {
+    Diff::new(entry!(
+        0x006a_7d30,
+        navmesh_search::set_max_fitness(Ptr<_>, f32)
+    ))
+    .common()
+    .inputs(&[Input::F32])
+    .setup(|e, case| {
+        stand_ins(e);
+        e.register(0x0052_ce20, |_, _| Ret::default());
+        let queue = e.mem.alloc(0x20a4);
+        vec![queue, bits(case, 0)]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmesh_search_search_reset_empties_the_map_and_queue() {
+    Diff::new(entry!(0x006a_7c40, navmesh_search::search_reset(Ptr<_>)))
+        .common()
+        .goes_by_address(&[0x0040_3d30])
+        .translation_calls_plainly(&[0x0040_19d0, 0x006a_84e0])
+        .setup(|e, _| {
+            stand_ins(e);
+            e.register(0x0099_6800, |_, _| Ret::default());
+            let this = e.mem.alloc(0x20a4);
+            for offset in [0x2048u32, 0x204c, 0x2050] {
+                e.mem.set_u32(this + offset, 5);
+            }
+            for i in 0..0x15 {
+                e.mem.set_u32(this + 0x1ff4 + 4 * i, 0x6b6b_6b6b);
+            }
+            vec![this]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn navmesh_search_search_dtor_destroys_queue_map_and_heap() {
+    Diff::new(entry!(0x006a_7bc0, navmesh_search::search_dtor(Ptr<_>)))
+        .common()
+        .goes_by_address(&[0x0048_3710])
+        .inputs(&[Input::Flag])
+        .setup(|e, _| {
+            stand_ins(e);
+            e.register(0x0098_2610, |_, _| Ret::default());
+            let this = e.mem.alloc(0x20a4);
+            vec![this]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn navmesh_search_search_deleting_dtor_frees_on_bit_0() {
+    Diff::new(entry!(
+        0x006a_7fb0,
+        navmesh_search::search_deleting_dtor(Ptr<_>, u32) -> Ptr<_>
+    ))
+    .common()
+    .goes_by_address(&[0x0048_3710])
+    .translation_calls_plainly(&[0x0040_19d0, 0x006a_7bc0])
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .setup(|e, case| {
+        stand_ins(e);
+        e.register(0x0098_2610, |_, _| Ret::default());
+        e.register(0x0040_1030, |_, _| Ret::default());
+        let this = e.mem.alloc(0x20a4);
+        vec![this, case.word(0)]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmesh_search_nav_search_dtor_destroys_the_door_lock_then_the_base() {
+    Diff::new(entry!(0x006a_6b00, navmesh_search::nav_search_dtor(Ptr<_>)))
+        .common()
+        .goes_by_address(&[0x0048_3710])
+        .translation_calls_plainly(&[0x0040_19d0, 0x006a_7bc0])
+        .setup(|e, _| {
+            stand_ins(e);
+            e.register(0x0050_1e50, |_, _| Ret::default());
+            e.register(0x0098_2610, |_, _| Ret::default());
+            let this = e.mem.alloc(0x20a4);
+            vec![this]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn navmesh_search_nav_search_deleting_dtor_frees_on_bit_0() {
+    Diff::new(entry!(
+        0x006a_6ad0,
+        navmesh_search::nav_search_deleting_dtor(Ptr<_>, u32) -> Ptr<_>
+    ))
+    .common()
+    .goes_by_address(&[0x0048_3710])
+    .translation_calls_plainly(&[0x0040_19d0, 0x006a_6b00, 0x006a_7bc0])
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .setup(|e, case| {
+        stand_ins(e);
+        e.register(0x0050_1e50, |_, _| Ret::default());
+        e.register(0x0098_2610, |_, _| Ret::default());
+        e.register(0x0040_1030, |_, _| Ret::default());
+        let this = e.mem.alloc(0x20a4);
+        vec![this, case.word(0)]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmesh_search_get_or_create_node_creates_updates_or_leaves() {
+    Diff::new(entry!(
+        0x006a_7e00,
+        navmesh_search::get_or_create_node(Ptr<_>, u32, f32, Ptr) -> u32
+    ))
+    .common()
+    .translation_calls_plainly(&[0x0040_19d0, 0x006a_8490, 0x006a_83a0, 0x006a_8700])
+    .inputs(&[Input::Of(&[0, 5, 7, 9]), Input::F32])
+    .setup(|e, case| {
+        stand_ins(e);
+        e.register(0x0099_6840, |_, _| ret(0));
+        let this = e.mem.alloc(0x20a4);
+        // Bucket 0 at +0x14: a chain of two nodes (keys 5 then 7, cost 10).
+        let a = e.mem.alloc(0x3c);
+        let b = e.mem.alloc(0x3c);
+        e.mem.set_f32(a, 1.0);
+        e.mem.set_u32(a + 0x34, 5);
+        e.mem.set_u32(a + 0x38, b);
+        e.mem.set_f32(b, 1.0);
+        e.mem.set_u32(b + 0x34, 7);
+        e.mem.set_u32(this + 0x14, a);
+        // The queue list holds `a`, so the cheaper branch unlinks it.
+        e.mem.set_u32(this + 0x1ff8, a);
+        e.mem.set_u32(a + 0x2c, this + 0x1ff8);
+        let out = e.mem.alloc(4);
+        vec![this, case.word(0), bits(case, 1), out]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmesh_search_add_start_node_creates_queues_and_remembers_it() {
+    Diff::new(entry!(
+        0x006a_7c90,
+        navmesh_search::add_start_node(Ptr<_>, u32, Ptr, f32) -> Ptr<_>
+    ))
+    .common()
+    .translation_calls_plainly(&[
+        0x0040_19d0,
+        0x006a_7e00,
+        0x006a_8490,
+        0x006a_83a0,
+        0x006a_8700,
+        0x006a_83f0,
+    ])
+    .inputs(&[Input::Of(&[0, 5]), Input::F32])
+    .setup(|e, case| {
+        stand_ins(e);
+        e.register(0x0099_6840, |_, _| ret(0));
+        let this = e.mem.alloc(0x20a4);
+        e.mem.set_f32(this + 0x1ff4, 100.0);
+        let existing = e.mem.alloc(0x3c);
+        e.mem.set_f32(existing, 0.5);
+        e.mem.set_u32(existing + 0x34, case.word(0));
+        e.mem.set_u32(this + 0x14, existing);
+        let data = e.mem.alloc(0x14);
+        for i in 0..5 {
+            e.mem.set_u32(data + 4 * i, 0x100 + i);
+        }
+        vec![this, case.word(0), data, bits(case, 1)]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmesh_search_build_path_fills_backwards() {
+    Diff::new(entry!(
+        0x006a_8290,
+        navmesh_search::build_path(Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>) -> bool
+    ))
+    .common()
+    .goes_by_address(&[0x0084_54f0])
+    .translation_calls_plainly(&[0x0040_19d0, 0x006a_8750, 0x006a_8890])
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .setup(|e, case| {
+        stand_ins(e);
+        e.register(0x009a_3c50, |e, a| ret(e.mem.alloc(a[1].max(1) * 0x14)));
+        e.register(0x0072_ba80, |_, _| Ret::default());
+        let this = e.mem.alloc(0x20a4);
+        let count = match case.word(0) {
+            0 => 1,
+            1 => 2,
+            2 => 3,
+            _ => 2,
+        };
+        let mut last = 0;
+        for i in 0..count {
+            let node = e.mem.alloc(0x3c);
+            e.mem.set_u32(node + 0x8, 0xa000 + i);
+            e.mem.set_u16(node + 0xc, i as u16);
+            e.mem.set_u32(node + 0x1c, 0xb000 + i);
+            e.mem.set_u32(node + 0x28, last);
+            last = node;
+        }
+        let nodes_buffer = e.mem.alloc(0x40);
+        let nodes = array(e, nodes_buffer, 0, 4);
+        let links_buffer = e.mem.alloc(0x40);
+        let links = array(e, links_buffer, 0, 4);
+        vec![this, last, nodes, links]
+    })
+    .run()
+    .assert_same();
+}
+
+/// An array of `size` elements with room for `reserved`, a buffer, and a stand-in vtable.
+fn navmesh_search_sized_array(e: &mut Engine, size: u32, reserved: u32) -> u32 {
+    let buffer = if reserved == 0 {
+        0
+    } else {
+        e.mem.alloc(reserved.max(1) * 0x14)
+    };
+    array(e, buffer, size, reserved)
+}
+
+#[test]
+fn navmesh_search_node_array_set_size_grows_and_shrinks() {
+    Diff::new(entry!(
+        0x006a_8750,
+        navmesh_search::node_array_set_size(Ptr<_>, u32, u8)
+    ))
+    .common()
+    .goes_by_address(&[0x0084_54f0])
+    .inputs(&[
+        Input::Of(&[0, 2, 5, 3]),
+        Input::Of(&[0, 3, 8]),
+        Input::Of(&[0, 1]),
+        Input::Flag,
+    ])
+    .setup(|e, case| {
+        stand_ins(e);
+        e.register(0x009a_3c50, |e, a| ret(e.mem.alloc(a[1].max(1) * 0x14)));
+        e.register(0x0072_ba80, |_, _| Ret::default());
+        let size = if case.word(1) == 8 { 6 } else { case.word(2) };
+        let array = navmesh_search_sized_array(e, size, case.word(1));
+        vec![array, case.word(0), case.word(3)]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmesh_search_link_array_set_size_uses_12_byte_elements() {
+    Diff::new(entry!(
+        0x006a_8890,
+        navmesh_search::link_array_set_size(Ptr<_>, u32, u8)
+    ))
+    .common()
+    .goes_by_address(&[0x0084_54f0])
+    .goes_by_address(&[0x00ec_7230])
+    .inputs(&[
+        Input::Of(&[0, 2, 5, 3]),
+        Input::Of(&[0, 3, 8]),
+        Input::Of(&[0, 1]),
+        Input::Flag,
+    ])
+    .setup(|e, case| {
+        stand_ins(e);
+        e.register(0x0072_ba80, |_, _| Ret::default());
+        let size = if case.word(1) == 8 { 6 } else { case.word(2) };
+        let array = navmesh_search_sized_array(e, size, case.word(1));
+        vec![array, case.word(0), case.word(3)]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmesh_search_set_node_data_stores_the_triangle_and_the_scaled_distance() {
+    Diff::new(entry!(
+        0x006a_6ef0,
+        navmesh_search::set_node_data(Ptr<_>, Ptr<_>, Ptr, u16)
+    ))
+    .common()
+    .family(&engine_typed::extra_data::EXTRA_DATA)
+    .translation_calls_plainly(&[0x0040_19d0, 0x006a_6eb0])
+    .inputs(&[
+        Input::F32,
+        Input::F32,
+        Input::F32,
+        Input::F32Swept(ONE),
+        Input::F32Swept(MINUS_ONE),
+        Input::Of(&[0, 1, 2, 3]),
+    ])
+    .setup(|e, case| {
+        let w = world(e);
+        let this = e.mem.alloc(0x20a4);
+        point_at(
+            e,
+            this + 0x2078,
+            [bits(case, 0), bits(case, 1), bits(case, 2)],
+        );
+        let node = e.mem.alloc(0x3c);
+        e.register(0x004f_5d90, |_, _| Ret::default());
+        vec![this, node, w.mesh, u32::from((case.word(5) & 3) as u16)]
+    })
+    .run()
+    .assert_same();
+}
+
+/// A fresh 0x20-byte vtable whose slots 4 and 8 hold registered stand-ins.
+fn navmesh_search_search_vtable(e: &mut Engine, address: u32) -> u32 {
+    let vt = e.mem.alloc(0x20);
+    e.mem.set_u32(vt + 4, address + 4);
+    e.mem.set_u32(vt + 8, address + 8);
+    vt
+}
+
+#[test]
+fn navmesh_search_search_loop_expands_until_a_goal() {
+    Diff::new(entry!(
+        0x006a_8010,
+        navmesh_search::search_loop(Ptr<_>) -> Ptr<_>
+    ))
+    .common()
+    .goes_by_address(&[0x0040_3d30, 0x0084_54f0])
+    .translation_calls_plainly(&[
+        0x0040_19d0,
+        0x006a_8530,
+        0x006a_8a00,
+        0x006a_8660,
+        0x006a_8490,
+        0x006a_83f0,
+        0x006a_8600,
+        0x006a_85b0,
+    ])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
+    .max_cases(6)
+    .setup(|e, case| {
+        stand_ins(e);
+        navmesh_search_vtables(e);
+        e.register(0x0040_1020, |_, _| ret(0x011f_6238));
+        e.register(0x00aa_42e0, |_, a| ret(a[0] + 1));
+        e.register(0x0040_fca0, |_, _| Ret::default());
+        let variant = case.word(0);
+        let this = e.mem.alloc(0x20a4);
+        e.mem.set_f32(this + 0x1ff4, 100.0);
+        let start = e.mem.alloc(0x3c);
+        e.mem.set_f32(start + 4, 9.0);
+        let child = e.mem.alloc(0x3c);
+        e.mem.set_f32(child + 4, 2.0);
+        let goal = e.mem.alloc(0x3c);
+        let vt = navmesh_search_search_vtable(e, 0x00ff_2100);
+        e.mem.set_u32(this, vt);
+        e.register(0x00ff_2104, |_, _| Ret::default());
+        e.register(0x00ff_2108, |_, _| ret(0));
+        match variant {
+            0 => {}
+            1 => {
+                e.register_double(0x00ff_2108, move |_, a| ret((a[1] == goal) as u32));
+                e.mem.set_u32(this + 0x1ff8, goal);
+            }
+            2 => {
+                e.mem.set_u32(this + 0x1ff8, start);
+            }
+            3 => {
+                e.mem.set_u32(start + 0x28, child);
+                e.register_double(0x00ff_2104, move |e, a| {
+                    let buffer = e.mem.alloc(4);
+                    e.mem.set_u32(buffer, child);
+                    e.mem.set_u32(a[2] + 4, buffer);
+                    e.mem.set_u32(a[2] + 8, 1);
+                    Ret::default()
+                });
+                e.mem.set_u32(this + 0x1ff8, start);
+            }
+            4 => {
+                e.register_double(0x00ff_2104, move |e, a| {
+                    let buffer = e.mem.alloc(4);
+                    e.mem.set_u32(buffer, child);
+                    e.mem.set_u32(a[2] + 4, buffer);
+                    e.mem.set_u32(a[2] + 8, 1);
+                    Ret::default()
+                });
+                e.mem.set_u32(this + 0x1ff8, start);
+            }
+            _ => {
+                // 51 queued nodes: the tasklet loop sleeps once.
+                e.mem.set_u8(this + 0x2054, 1);
+                let mut previous = 0u32;
+                for i in 0..51 {
+                    let node = e.mem.alloc(0x3c);
+                    e.mem.set_f32(node + 4, i as f32);
+                    if previous != 0 {
+                        e.mem.set_u32(previous + 0x30, node);
+                        e.mem.set_u32(node + 0x2c, previous + 0x30);
+                    } else {
+                        e.mem.set_u32(node + 0x2c, this + 0x1ff8);
+                        e.mem.set_u32(this + 0x1ff8, node);
+                    }
+                    previous = node;
+                }
+            }
+        }
+        vec![this]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmesh_search_search_returns_the_goal_and_builds_its_path() {
+    Diff::new(entry!(
+        0x006a_7d60,
+        navmesh_search::search(Ptr<_>, Ptr, Ptr, bool) -> bool
+    ))
+    .common()
+    .goes_by_address(&[0x0040_3d30, 0x0084_54f0, 0x0040_fc90, 0x00b0_0a00])
+    .translation_calls_plainly(&[
+        0x0040_19d0,
+        0x006a_8010,
+        0x006a_8530,
+        0x006a_8a00,
+        0x006a_8660,
+        0x006a_8490,
+        0x006a_83f0,
+        0x006a_8600,
+        0x006a_85b0,
+        0x006a_8290,
+        0x006a_8750,
+        0x006a_8890,
+    ])
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .setup(|e, case| {
+        stand_ins(e);
+        e.register(0x0040_fc90, |_, _| ret(0x1234));
+        e.register(0x0040_1020, |_, _| ret(0x011f_6238));
+        e.register(0x00aa_42e0, |_, a| ret(a[0] + 1));
+        e.register(0x009a_3c50, |e, a| ret(e.mem.alloc(a[1].max(1) * 0x14)));
+        e.register(0x0072_ba80, |_, _| Ret::default());
+        let variant = case.word(0);
+        let this = e.mem.alloc(0x20a4);
+        e.mem.set_f32(this + 0x1ff4, 100.0);
+        let vt = navmesh_search_search_vtable(e, 0x00ff_2100);
+        e.mem.set_u32(this, vt);
+        // The tasklet manager: slot 0xc answers "not in a tasklet".
+        let manager_vt = e.mem.alloc(0x20);
+        e.mem.set_u32(manager_vt + 0xc, 0x00ff_220c);
+        e.register(0x00ff_220c, |_, _| ret(0));
+        let manager = e.mem.alloc(4);
+        e.mem.set_u32(manager, manager_vt);
+        e.register_double(0x00b0_0a00, move |_, _| ret(manager));
+        let node = e.mem.alloc(0x3c);
+        e.mem.set_f32(node + 4, 1.0);
+        if variant != 0 {
+            e.mem.set_u32(this + 0x1ff8, node);
+        }
+        if variant == 1 || variant == 3 {
+            e.register_double(0x00ff_2108, move |_, a| ret((a[1] == node) as u32));
+        } else {
+            e.register(0x00ff_2108, |_, _| ret(0));
+        }
+        e.register(0x00ff_2104, |_, _| Ret::default());
+        let nodes_buffer = e.mem.alloc(0x40);
+        let nodes = array(e, nodes_buffer, 0, 4);
+        let links_buffer = e.mem.alloc(0x40);
+        let links = array(e, links_buffer, 0, 4);
+        let allow_partial = u32::from(variant == 2 || variant == 3);
+        vec![this, nodes, links, allow_partial]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmesh_search_get_node_connections_expands_edges() {
+    Diff::new(entry!(
+        0x006a_6fa0,
+        navmesh_search::get_node_connections(Ptr<_>, Ptr<_>, Ptr<_>) -> bool
+    ))
+    .common()
+    .family(&engine_typed::extra_data::EXTRA_DATA)
+    .goes_by_address(&[0x0040_3e20, 0x0048_39c0, 0x0049_5460, 0x0071_9b20])
+    .translation_calls_plainly(&[
+        0x0040_19d0,
+        0x006a_78f0,
+        0x006a_7910,
+        0x006a_78d0,
+        0x006a_79a0,
+        0x006a_7940,
+        0x006a_7960,
+        0x006a_7980,
+        0x006a_7f60,
+        0x006a_7f90,
+        0x006a_6eb0,
+        0x006a_7f50,
+        0x006a_7e00,
+        0x006a_8490,
+        0x006a_83a0,
+        0x006a_8700,
+        0x006a_6ef0,
+        0x006a_7af0,
+    ])
+    .inputs(&[Input::Of(&[
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+    ])])
+    .max_cases(21)
+    .setup(|e, case| {
+        let w = world(e);
+        navmesh_search_constants(e);
+        navmesh_search_vtables(e);
+        e.register(0x004e_44f0, |e, a| {
+            let mut value = e.mem.f32(a[0]);
+            let (minimum, maximum) = (f32::from_bits(a[1]), f32::from_bits(a[2]));
+            if value < minimum {
+                value += maximum - minimum;
+            } else if value > maximum {
+                value -= maximum - minimum;
+            }
+            e.mem.set_f32(a[0], value);
+            Ret::default()
+        });
+        e.register(0x004b_13c0, |_, _| ret_f(0.5));
+        e.register(0x0040_8860, |_, a| ret(a[0] & 0x7fff_ffff));
+        let variant = case.word(0);
+        let search = e.mem.alloc(0x20a4);
+        let request = e.mem.alloc(0xb0);
+        e.mem.set_u32(search + 0x2058, request);
+        let node = e.mem.alloc(0x3c);
+        e.mem.set_u32(node + 8, w.mesh);
+        e.mem.set_u16(node + 0xc, 1);
+        point_at(e, node + 0x10, [ONE, TWO, HALF]);
+        let list = e.mem.alloc(0x10);
+        let list_buffer = e.mem.alloc(0x40);
+        e.mem.set_u32(list + 4, list_buffer);
+        e.register(0x007c_b2e0, |e, a| {
+            let mut buffer = e.mem.u32(a[0] + 4);
+            if buffer == 0 {
+                buffer = e.mem.alloc(0x40);
+                e.mem.set_u32(a[0] + 4, buffer);
+            }
+            let size = e.mem.u32(a[0] + 8);
+            let item = e.mem.u32(a[1]);
+            e.mem.set_u32(buffer + 4 * size, item);
+            e.mem.set_u32(a[0] + 8, size + 1);
+            Ret::default()
+        });
+        e.register(0x0076_b610, |e, a| ret((e.mem.u32(a[0] + 8) == 0) as u32));
+        // The closed door array at +0x68: one record (door id, triangle 2).
+        let door_data = e.mem.alloc(8);
+        e.mem.set_u32(door_data, 0x500);
+        e.mem.set_u16(door_data + 4, 2);
+        let door_vt = vtable(e);
+        e.mem.set_u32(w.mesh + 0x68, door_vt);
+        e.mem.set_u32(w.mesh + 0x68 + 4, door_data);
+        e.mem.set_u32(w.mesh + 0x68 + 8, 1);
+        e.mem.set_u32(w.mesh + 0x68 + 0xc, 1);
+        // Edge info entries (4), so the high-level solution's link lookup stays in bounds.
+        let edge_data = e.mem.alloc(0x30);
+        for i in 0..4 {
+            e.mem.set_u32(edge_data + 0xc * i + 4, w.other_info);
+            e.mem.set_u16(edge_data + 0xc * i + 8, i as u16);
+        }
+        if variant == 17 {
+            // The extra info of edge 0 has type 1.
+            e.mem.set_u32(edge_data + 0xc * 2, 1);
+        }
+        let triangles = e.mem.u32(w.mesh + 0x38 + 4);
+        e.mem.set_u32(w.mesh + 0x48 + 4, edge_data);
+        e.mem.set_u32(w.mesh + 0x48 + 8, 4);
+        e.mem.set_u32(w.mesh + 0x48 + 0xc, 4);
+        // The request: radius, centre, swim/fly/locks/curved flags, lock data, avoid nodes.
+        e.mem.set_f32(
+            request + 0x78,
+            if variant == 3 || variant == 4 {
+                5.0
+            } else {
+                0.0
+            },
+        );
+        let request_center = if variant == 3 {
+            [100f32, 100.0, 0.0]
+        } else {
+            [13.0, 3.0, 0.0]
+        };
+        point_at(e, request + 0x7c, request_center.map(f32::to_bits));
+        e.mem.set_f32(request + 0x68, 5.0);
+        e.mem
+            .set_u8(request + 0x9d, u8::from(variant == 11 || variant == 12));
+        e.mem.set_u8(request + 0x9e, 0);
+        e.mem.set_u8(request + 0xa2, u8::from(variant == 15));
+        e.mem.set_u8(
+            request + 0xa4,
+            u8::from(variant != 6 && variant != 7 && variant != 8),
+        );
+        // The neighbour record: flags per variant.
+        let neighbour_flags = match variant {
+            5 | 6 | 7 | 8 => 0x1000u32,
+            9 => 0x10,
+            10 | 11 => 0x200,
+            12 => 0x200,
+            14 => 0x8000_0000,
+            _ => 0,
+        };
+        e.mem.set_u32(triangles + 2 * 0x10 + 0xc, neighbour_flags);
+        if variant == 12 {
+            e.mem.set_u32(triangles + 1 * 0x10 + 0xc, 0x200);
+        } else {
+            let flagged = u32::from(matches!(variant, 1 | 2 | 16 | 17));
+            e.mem.set_u32(triangles + 1 * 0x10 + 0xc, 0x20 | flagged);
+        }
+        if variant == 20 {
+            // Triangle 1's edge 2 links to itself.
+            e.mem.set_u16(triangles + 1 * 0x10 + 6 + 2 * 2, 1);
+        }
+        // Water on the neighbour's mesh and on its own (triangle 1's record is the same mesh).
+        e.mem.set_u32(
+            w.mesh + 0x24,
+            u32::from(variant == 10 || variant == 11 || variant == 12),
+        );
+        // The static avoid node of variant 14: a 0x28-byte element on triangle 2.
+        if variant == 14 {
+            let avoid_data = e.mem.alloc(0x28);
+            e.mem.set_f32(avoid_data + 0x1c, 2.5);
+            e.mem.set_u16(avoid_data + 0x24, 2);
+            let avoid_vt = vtable(e);
+            e.mem.set_u32(w.mesh + 0xf4, avoid_vt);
+            e.mem.set_u32(w.mesh + 0xf4 + 4, avoid_data);
+            e.mem.set_u32(w.mesh + 0xf4 + 8, 1);
+            e.mem.set_u32(w.mesh + 0xf4 + 0xc, 1);
+        }
+        // The high-level solution (variants 1, 2 and 16): one entry, the neighbour's key, another
+        // word, or the key the edge's entry holds.
+        if variant == 1 || variant == 2 || variant == 16 {
+            let solution = e.mem.alloc(0x10);
+            let data = e.mem.alloc(8);
+            let key = if variant == 16 {
+                w.other_info
+            } else if variant == 1 {
+                (0x3456u32 << 16) | 2
+            } else {
+                ((0x3456u32 << 16) | 2) ^ 1
+            };
+            e.mem.set_u32(data, key);
+            e.mem.set_u32(solution + 4, data);
+            e.mem.set_u32(solution + 8, 1);
+            e.mem.set_u32(search + 0x2088, solution);
+        }
+        // An existing node for the neighbour's key (variants 18 and 19): cheaper (left) or dearer
+        // (taken out of the queue and updated).
+        if variant == 18 || variant == 19 {
+            let existing = e.mem.alloc(0x3c);
+            e.mem
+                .set_f32(existing, if variant == 18 { 0.5 } else { 1000.0 });
+            e.mem.set_u32(existing + 0x34, (0x3456u32 << 16) | 2);
+            e.mem.set_u32(search + 0x14, existing);
+            e.mem.set_u32(search + 0x1ff8, existing);
+            e.mem.set_u32(existing + 0x2c, search + 0x1ff8);
+        }
+        // Bad links matching the node's first edge (variant 13).
+        if variant == 13 {
+            let bad = e.mem.alloc(0x10);
+            let link = e.mem.alloc(0xc);
+            e.mem.set_u32(link, w.mesh);
+            e.mem.set_u16(link + 4, 1);
+            e.mem.set_u32(link + 8, 0);
+            e.mem.set_u32(bad + 4, link);
+            e.mem.set_u32(bad + 8, 1);
+            e.mem.set_u32(search + 0x2084, bad);
+        }
+        // The setting the actor radius is compared with: 1.0.
+        let limit = e.mem.alloc(4);
+        e.mem.set_f32(limit, 1.0);
+        e.register_double(0x0040_3e20, move |_, _| ret(limit));
+        let door_object = e.mem.alloc(0x40);
+        e.register_double(0x0048_39c0, move |_, _| ret(door_object));
+        e.register_double(0x0057_b460, move |_, _| ret(u32::from(variant == 6)));
+        e.register(0x0050_1e80, |_, _| Ret::default());
+        e.register_double(0x0050_2450, move |_, _| {
+            ret(u32::from(variant == 8 || variant == 9))
+        });
+        e.register_double(0x0051_8000, move |_, _| ret(u32::from(variant == 8)));
+        vec![search, node, list]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn navmesh_search_run_search_fills_start_and_goal_and_builds_the_path() {
+    Diff::new(entry!(
+        0x006a_6b70,
+        navmesh_search::run_search(Ptr<_>, Ptr, Ptr, Ptr, Ptr, Ptr, Ptr) -> bool
+    ))
+    .common()
+    .goes_by_address(&[
+        0x0084_54f0,
+        0x0040_3d30,
+        0x0040_fc90,
+        0x00b0_0a00,
+        0x0052_ce20,
+    ])
+    .translation_calls_plainly(&[
+        0x0040_19d0,
+        0x006a_7c40,
+        0x006a_84e0,
+        0x006a_6eb0,
+        0x006a_7d30,
+        0x006a_7c90,
+        0x006a_7e00,
+        0x006a_8490,
+        0x006a_83a0,
+        0x006a_8700,
+        0x006a_83f0,
+        0x006a_7d60,
+        0x006a_8010,
+        0x006a_8530,
+        0x006a_8a00,
+        0x006a_8660,
+        0x006a_8600,
+        0x006a_85b0,
+        0x006a_8290,
+        0x006a_8750,
+        0x006a_8890,
+    ])
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .setup(|e, case| {
+        let w = world(e);
+        navmesh_search_constants(e);
+        navmesh_search_vtables(e);
+        e.register(0x0040_fc90, |_, _| ret(0x1234));
+        e.register(0x0040_1020, |_, _| ret(0x011f_6238));
+        e.register(0x00aa_42e0, |_, a| ret(a[0] + 1));
+        let variant = case.word(0);
+        let this = e.mem.alloc(0x20a4);
+        let request = e.mem.alloc(0xb0);
+        let start = e.mem.alloc(8);
+        e.mem.set_u32(start, w.mesh);
+        e.mem.set_u16(start + 4, 1);
+        let goal = e.mem.alloc(8);
+        e.mem.set_u32(goal, w.mesh);
+        e.mem.set_u16(goal + 4, 2);
+        e.mem.set_f32(this + 0x1ff4, 100.0);
+        // The search's vtable: slot +4 does nothing, slot +8 finds the goal on variant 1 or 3.
+        let vt = navmesh_search_search_vtable(e, 0x00ff_2100);
+        e.mem.set_u32(this, vt);
+        e.register(0x00ff_2104, |_, _| Ret::default());
+        e.register_double(0x00ff_2108, move |_, _| {
+            ret(u32::from(variant == 1 || variant == 3))
+        });
+        // The tasklet manager: slot 0xc answers "not in a tasklet".
+        let manager_vt = e.mem.alloc(0x20);
+        e.mem.set_u32(manager_vt + 0xc, 0x00ff_220c);
+        e.register(0x00ff_220c, |_, _| ret(0));
+        let manager = e.mem.alloc(4);
+        e.mem.set_u32(manager, manager_vt);
+        e.register_double(0x00b0_0a00, move |_, _| ret(manager));
+        e.register(0x0052_ce20, |_, _| Ret::default());
+        // The local array and pointer the high-level solution fills.
+        e.register(0x0042_f7d0, |_, _| Ret::default());
+        e.register(0x0042_fb00, |e, a| {
+            e.mem.set_u32(a[0], 0);
+            Ret::default()
+        });
+        e.register(0x0042_f4c0, |e, a| {
+            e.mem.set_u32(a[0], e.mem.u32(a[1]));
+            Ret::default()
+        });
+        e.register(0x0042_fa40, |_, _| Ret::default());
+        e.register(0x0042_f830, |_, _| Ret::default());
+        e.register(0x009a_3c50, |e, a| ret(e.mem.alloc(a[1].max(1) * 0x14)));
+        e.register(0x0072_ba80, |_, _| Ret::default());
+        // The output arrays and the high-level solution.
+        let nodes_buffer = e.mem.alloc(0x40);
+        let nodes = array(e, nodes_buffer, 0, 4);
+        let links_buffer = e.mem.alloc(0x40);
+        let links = array(e, links_buffer, 0, 4);
+        let solution = if variant >= 2 {
+            let solution = e.mem.alloc(0x10);
+            let data = e.mem.alloc(4);
+            let info = e.mem.alloc(0x58);
+            e.mem.set_u32(data, info);
+            e.mem.set_u32(solution + 4, data);
+            e.mem.set_u32(solution + 8, 1);
+            solution
+        } else {
+            0
+        };
+        vec![this, request, start, goal, nodes, links, solution]
+    })
+    .run()
+    .assert_same();
+}
+
+// === navmesh_search tests ===
