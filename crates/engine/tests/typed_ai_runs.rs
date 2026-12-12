@@ -471,7 +471,6 @@ fn node_fill_sets_only_the_missing_slots() {
 fn object_construct_and_forward_hand_this_on() {
     const ALLOCATE: u32 = 0x0040_1000;
     const FREE: u32 = 0x0040_1030;
-    const INIT: u32 = 0x008d_5590;
     const WORD: u32 = 4;
     Diff::new(entry!(0x008d_4360, run_008d40e0::construct(Ptr) -> Ptr))
         .family(&AI)
@@ -481,10 +480,6 @@ fn object_construct_and_forward_hand_this_on() {
             let succeeds = case.word(0) != 0;
             e.register_double(ALLOCATE, move |e, a| Ret {
                 eax: if succeeds { e.mem.alloc(a[0]) } else { 0 },
-                ..Ret::default()
-            });
-            e.register(INIT, |_, a| Ret {
-                eax: a[0],
                 ..Ret::default()
             });
             vec![e.mem.alloc(WORD)]

@@ -2613,7 +2613,11 @@ fn walk_world(e: &mut Engine, seed: u32) -> u32 {
     let vts = walk_vtables(e);
     let mut d = Draw(seed.wrapping_mul(0x9e37_79b9) ^ 0x6dc0);
     let root = walk_tree(e, &mut d, &vts, 0);
-    if seed % 12 == 7 { 0 } else { root }
+    if seed % 12 == 7 {
+        0
+    } else {
+        root
+    }
 }
 
 /// The bodies the typed walk and `GetProperty` do in place: `004a2c20` and its `00441110`,
@@ -13681,7 +13685,11 @@ fn xs_world(e: &mut Engine, seed: u32, buffered: bool) -> [u32; 3] {
     }
     let pick = |d: &mut Draw| -> u32 {
         let i = d.next(pool.len() as u32 + 1) as usize;
-        if i == 0 { 0 } else { pool[i - 1] }
+        if i == 0 {
+            0
+        } else {
+            pool[i - 1]
+        }
     };
     // The save-load object and its stream.
     let save = e.mem.alloc(0x100);
