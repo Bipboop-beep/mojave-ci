@@ -6,12 +6,13 @@ on:
 permissions:
   contents: read
 concurrency:
-  # A pull request's newer push cancels its older run. On main every commit keeps its own run to
-  # the end (its group is the commit): merges there come closer together than the hour a run
-  # takes, and cancelling the run in progress left main without a finished run for hours, so a
-  # failing test went unseen (2026-11-09).
-  group: ci-${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
-  cancel-in-progress: true
+  # A pull request's newer push cancels its older run. On main a run in progress is never
+  # cancelled: pushes there come closer together than the hour a run takes, and cancelling left
+  # main without a finished run for hours, so a failing test went unseen (2026-11-09). A push
+  # waits for the run in progress instead, and a newer push replaces one still waiting, so main
+  # always finishes a run and tests its newest commit next.
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 # The Windows checks run as parallel jobs: the formatting, every crate's tests but the engine's
 # integration suites, and the lints in one ("workspace"); the engine's integration suites
 # (crates/engine/tests: the typed families' Diff tests and the others) split over the "engine
