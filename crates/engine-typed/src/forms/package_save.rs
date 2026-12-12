@@ -9,8 +9,7 @@
 //! version byte at +0x80 from 0x1f to 0x59), its stream position (`00825c00`, +0x14), the form
 //! being loaded or saved (`004fd3c0` +0x84, `004fd3e0` +0x88), its version byte (`008df040`), the
 //! save size logging flag (`00408d60` on its fixed object: the byte at +4), the created-id test
-//! (`00469860`), the form's id (`0084e3a0`), `PackageLocation`'s and `PackageTarget`'s
-//! constructors (`0067f030`, `0067ff70`) and the form's empty flag clear (`004534f0`). `TESForm`'s
+//! (`00469860`), the form's id (`0084e3a0`) and the form's empty flag clear (`004534f0`). `TESForm`'s
 //! old save and load of a buffer, its `LoadGame`, its lookup by id and the target's save, load,
 //! save size and after-load functions (`package_target`) are typed calls; the
 //! save buffer's save kind and flags reads (`00428110`, `0042ce30`) and their test (`004280f0`) are
@@ -46,10 +45,6 @@ const SAVE_SIZE_LOG: u32 = 0x011d_e4e8;
 const SAVE_BYTES: u32 = 0x0085_79b0;
 const LOAD_BYTES: u32 = 0x0085_79e0;
 const LOG: u32 = 0x005b_5e40;
-/// `operator new` and the location's and target's sizes.
-const OPERATOR_NEW: u32 = 0x0040_1000;
-const LOCATION_SIZE: u32 = 0xc;
-const TARGET_SIZE: u32 = 0x10;
 /// `PackageLocation`'s save size, old save, old load, after-load step, buffered save, load and
 /// init-load.
 const LOCATION_SAVE_SIZE: u32 = 0x0067_f990;
@@ -102,29 +97,6 @@ fn size_logging(e: &Engine) -> bool {
 /// A package with a created id (`00469860`).
 fn has_created_id(e: &Engine, this: u32) -> bool {
     e.mem.u32(at(this, FORM_ID)) >= CREATED_IDS
-}
-
-/// A new location (`0067f030` in place: the byte 3 and two zero words), or 0.
-fn new_location(e: &mut Engine) -> u32 {
-    let block = e.call(OPERATOR_NEW, &args![LOCATION_SIZE]).u32();
-    if block != 0 {
-        e.mem.set_u8(block, 3);
-        e.mem.set_u32(at(block, 4), 0);
-        e.mem.set_u32(at(block, 8), 0);
-    }
-    block
-}
-
-/// A new target (`0067ff70` in place: the byte 2, two zero words and 0.0), or 0.
-fn new_target(e: &mut Engine) -> u32 {
-    let block = e.call(OPERATOR_NEW, &args![TARGET_SIZE]).u32();
-    if block != 0 {
-        e.mem.set_u8(block, 2);
-        for offset in [4, 8, 0xc] {
-            e.mem.set_u32(at(block, offset), 0);
-        }
-    }
-    block
 }
 
 /// The form a save/load record names (`current`: its first word is the form id).
@@ -312,12 +284,12 @@ pub fn load_old(e: &mut Engine, this: u32) {
         );
         let flags = e.mem.u8(parts);
         if flags & 1 != 0 {
-            let made = new_location(e);
+            let made = super::package::new_location(e);
             e.mem.set_u32(at(this, LOCATION), made);
             e.call(LOCATION_LOAD_OLD, &args![made]);
         }
         if flags & 2 != 0 {
-            let made = new_target(e);
+            let made = super::package::new_target(e);
             e.mem.set_u32(at(this, TARGET), made);
             typed_call!(FAMILY, 0x0068_0640, package_target::load_old(e, made));
         }
@@ -507,12 +479,12 @@ pub fn load_game(e: &mut Engine, this: u32, buffer: u32) {
         e.mem.u8(slot.addr())
     });
     if parts & 1 != 0 {
-        let made = new_location(e);
+        let made = super::package::new_location(e);
         e.mem.set_u32(at(this, LOCATION), made);
         e.call(LOCATION_LOAD, &args![made, buffer]);
     }
     if parts & 2 != 0 {
-        let made = new_target(e);
+        let made = super::package::new_target(e);
         e.mem.set_u32(at(this, TARGET), made);
         typed_call!(
             FAMILY,

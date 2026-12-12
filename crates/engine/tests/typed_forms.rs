@@ -8637,9 +8637,15 @@ const PK_OWN_IN_PLACE: &[u32] = &[
     0x0067_2dd0, // a package's second location
 ];
 /// The typed calls into families these tests don't name, doubles on both sides: a reference's
-/// current package (`ai_queries`), the run-once-a-day test (`extra_data`), the
+/// current package and a package's type (`ai_queries`), the run-once-a-day test (`extra_data`), the
 /// calendar's day (`ai`) and the interface's target (`interface`).
-const PK_BY_ADDRESS: &[u32] = &[0x0093_44a0, 0x0041_d8c0, 0x0086_7d60, 0x0070_3180];
+const PK_BY_ADDRESS: &[u32] = &[
+    0x0093_44a0,
+    0x0041_d8c0,
+    0x0086_7d60,
+    0x0070_3180,
+    0x0041_ca90,
+];
 
 /// The name the reference name's double gives a null reference.
 const PK_NO_NAME: u32 = 0x0101_0b10;
@@ -10608,6 +10614,8 @@ const PF_SUBCLASSES: [u32; 7] = [
     0x009e_d030,
 ];
 
+const PACKAGE_QUERIES: &[u32] = &[0x0041_ca90, 0x0055_b980];
+
 /// The one-line bodies of other classes the package functions do in place (see their module
 /// comments): left out of the translations' calls, with no double.
 const PF_IN_PLACE: &[u32] = &[
@@ -10880,6 +10888,7 @@ trait PfCases {
 impl PfCases for Diff {
     fn pf(self) -> Diff {
         self.forms()
+            .goes_by_address(PACKAGE_QUERIES)
             .ignore_calls(PF_IN_PLACE)
             .ignore_calls(TG_IN_PLACE)
             .ignore_calls(TG_OWN_IN_PLACE)
@@ -10898,7 +10907,7 @@ impl PfCases for Diff {
             .filter(|a| !reads.contains(a))
             .collect();
         self.forms()
-            .goes_by_address(&[0x0041_ca90, 0x0055_b980])
+            .goes_by_address(PACKAGE_QUERIES)
             .ignore_calls(&other)
             .ignore_calls(TG_IN_PLACE)
             .ignore_calls(TG_OWN_IN_PLACE)
@@ -14551,7 +14560,7 @@ impl PrCases for Diff {
             .filter(|a| *a != 0x0041_ca90)
             .collect();
         self.forms()
-            .goes_by_address(&[0x0041_ca90])
+            .goes_by_address(PACKAGE_QUERIES)
             .ignore_calls(&in_place)
             .ignore_calls(PK_IN_PLACE)
             .ignore_calls(PR_TG_IN_PLACE)
