@@ -56,8 +56,7 @@ const NORMAL_MAP_SUFFIX: u32 = 0x0101_d7ec;
 const SKIN_MAP_SUFFIX: u32 = 0x0101_d7f4;
 
 /// The callees that stand in.
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
+const STRING_INIT: u32 = 0x0040_3970;
 const STRING_SET: u32 = 0x0040_37f0;
 const STRING_LENGTH: u32 = 0x0040_48e0;
 const STRING_TEXT: u32 = 0x0040_8da0;
@@ -82,7 +81,6 @@ const COMPONENT_BODIES: &[u32] = &[
     0x0048_9040,
     0x0048_9b40,
     0x0048_a470,
-    0x0048_b590,
     0x0048_baf0,
     0x0048_d0d0,
     0x0091_0b10,
@@ -133,9 +131,8 @@ fn world(e: &mut Engine, seed: u32) {
     for callee in COMPONENT_BODIES {
         e.register(*callee, nothing);
     }
-    e.register(STRING_CONSTRUCT, marks::<STRING_CONSTRUCT>);
+    e.register(STRING_INIT, marks::<STRING_INIT>);
     for callee in [
-        STRING_DESTRUCT,
         STRING_SET,
         DEALLOCATE,
         MODEL_DESTRUCT,
@@ -816,7 +813,7 @@ fn texture_construct() {
     .setup(|e, case| {
         world(e, case.word(0));
         e.mem.set_u32(TEXT_ANSWER, case.word(1));
-        e.register(STRING_CONSTRUCT, |e, a| {
+        e.register(STRING_INIT, |e, a| {
             let text = e.mem.u32(TEXT_ANSWER);
             e.mem.set_u32(a[0], text);
             ret(a[0])

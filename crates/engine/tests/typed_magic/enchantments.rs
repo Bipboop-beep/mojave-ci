@@ -27,7 +27,6 @@ const ONE_DOUBLE: u32 = 0x0101_2070;
 /// The callees with stand-ins.
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const FREE: u32 = 0x0040_1030;
-const EFFECT_ITEM_DESTRUCT: u32 = 0x0040_3d50;
 const EFFECT_ITEM_GET_COST: u32 = 0x0040_3f80;
 const MAGIC_ITEM_DESTRUCT: u32 = 0x0040_a140;
 const EXTRA_GET_CAN_NOT_WEAR: u32 = 0x0041_8b10;
@@ -94,7 +93,6 @@ fn world(e: &mut Engine) {
     e.mem.set_f64(ZERO_DOUBLE, 0.0);
     e.mem.set_f64(ONE_DOUBLE, 1.0);
     e.register_double(FREE, |_, _| ret(0));
-    e.register_double(EFFECT_ITEM_DESTRUCT, |_, a| ret(a[0]));
     e.register_double(EFFECT_ITEM_GET_COST, |e, a| Ret {
         st0: f64::from(e.mem.f32(a[0] + 0x18)),
         ..Ret::default()

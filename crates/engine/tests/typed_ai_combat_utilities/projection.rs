@@ -1015,6 +1015,7 @@ fn projected_point_for_target() {
         projection::get_projected_point_for_target(Ptr, Ptr, Ptr, Ptr, Ptr, f32, bool) -> Ptr
     ))
     .proj()
+    .goes_by_address(&[0x005b_9e80])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         // 0: non-actor + lobbed, 1: actor w/o ctrl + high arc w/ gravity (mode 2),
@@ -1139,6 +1140,7 @@ fn projected_point_for_target_ov3() {
         ) -> Ptr
     ))
     .proj()
+    .goes_by_address(&[0x005b_9e80])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Flag,                            // lobbed vs non-lobbed
@@ -1191,6 +1193,7 @@ fn projected_point_for_target_ov4() {
         ) -> Ptr
     ))
     .proj()
+    .goes_by_address(&[0x005b_9e80])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         // 0: straight moving, 1: straight < 1, 2: straight > 8192, 3: straight still,

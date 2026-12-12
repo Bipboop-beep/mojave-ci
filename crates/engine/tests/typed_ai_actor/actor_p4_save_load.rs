@@ -597,6 +597,7 @@ fn world(e: &mut Engine, seed: u32) -> World {
     set_answer(e, STARTS_DEAD, r.pick(&[0, 1]));
     let process_vt = vtable(e);
     set_answer(e, PROCESS_VT, process_vt);
+    super::middle_low_process_slots(e, process_vt);
     // The load buffer's change flags (unaligned, +0x17), and the flags.
     let buffer = e.mem.alloc(0x20);
     e.mem.set_u32(

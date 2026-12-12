@@ -458,6 +458,7 @@ fn misc_arrays_window_procedure() {
     Diff::new(entry!(0x0086_a020, misc_arrays::arrays::fn_0086a020() -> u32))
         .family(&misc_arrays::MISC_ARRAYS)
         .goes_by_address(&[0x0043_c4b0])
+        .goes_by_address(&[0x0043_c4b0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             world(e);

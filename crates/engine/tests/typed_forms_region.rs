@@ -20,7 +20,6 @@ const DATA_SIZE: u32 = 8;
 const DATA_OVERRIDE: u32 = 4;
 const DATA_IGNORE: u32 = 5;
 const DATA_PRIORITY: u32 = 6;
-const WEATHER_LIST_CONSTRUCT: u32 = 0x0058_22c0;
 const ALLOCATE: u32 = 0x00aa_3e40;
 const DEALLOCATE: u32 = 0x00aa_4060;
 const SET_OVERRIDE: u32 = 0x004f_15a0;
@@ -30,13 +29,9 @@ const ITEM_TEST: u32 = 0x0300_1010;
 const ITEM_NODE: u32 = 4;
 const ITEM_COUNT: u32 = 8;
 const ITEM_MODE: u32 = 0xc;
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
 const STRING_SET: u32 = 0x0040_37f0;
 const COMPARE_NO_CASE: u32 = 0x0040_4dc0;
 const TEXTURE_NAME: u32 = 0x0040_8da0;
-const SET_TEXTURE_NAME: u32 = 0x0048_9100;
-const WEATHER_LIST_DESTRUCT: u32 = 0x0058_2320;
 const WEATHER_LIST_MERGE: u32 = 0x0058_25a0;
 const VIRTUAL_DELETE: u32 = 0x0300_1020;
 const VIRTUAL_NAME: u32 = 0x0300_1030;
@@ -3489,14 +3484,12 @@ fn install_record_resources(e: &mut Engine, fail_on: u32) {
         }
         Ret::default()
     });
-    for address in [STRING_CONSTRUCT, STRING_DESTRUCT] {
-        e.register(address, |e, a| {
-            for offset in (0..STRING_SIZE).step_by(WORD_SIZE as usize) {
-                e.mem.set_u32(a[0] + offset, 0);
-            }
-            a[0].into_ret()
-        });
-    }
+    e.register(0x0040_3970, |e, a| {
+        for offset in (0..STRING_SIZE).step_by(WORD_SIZE as usize) {
+            e.mem.set_u32(a[0] + offset, 0);
+        }
+        a[0].into_ret()
+    });
     e.register(STRING_SET, |e, a| {
         e.mem.set_u32(a[0], a[1]);
         e.mem.set_u16(a[0] + WORD_SIZE, 7);
@@ -3514,18 +3507,6 @@ fn install_record_resources(e: &mut Engine, fail_on: u32) {
         .into_ret()
     });
     e.register(STRING_LENGTH, |e, a| e.mem.u16(a[0] + WORD_SIZE).into_ret());
-    e.register(SET_TEXTURE_NAME, |e, a| {
-        if a[0] != 0 {
-            e.mem.set_u32(a[0] + WORD_SIZE, a[1]);
-            e.mem.set_u16(a[0] + WORD_SIZE * 2, u16::from(a[1] != 0));
-        }
-        true.into_ret()
-    });
-    e.register(WEATHER_LIST_DESTRUCT, |e, a| {
-        e.mem.set_u32(a[0], 0);
-        e.mem.set_u32(a[0] + WORD_SIZE, 0);
-        Ret::default()
-    });
     e.register(WEATHER_LIST_MERGE, |e, a| {
         assert_eq!(a[2], 0);
         for offset in [0, WORD_SIZE] {
@@ -3852,11 +3833,7 @@ fn dirty_region(e: &mut Engine, size: u32) -> u32 {
 }
 
 fn install_lists(e: &mut Engine) {
-    e.register(WEATHER_LIST_CONSTRUCT, |e, a| {
-        e.mem.set_u32(a[0], 0);
-        e.mem.set_u32(a[0] + Y, 0);
-        a[0].into_ret()
-    });
+    e.register(0x0058_2780, |_, _| Ret::default());
 }
 
 #[test]

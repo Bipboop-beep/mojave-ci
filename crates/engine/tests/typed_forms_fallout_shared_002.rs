@@ -2011,7 +2011,6 @@ const AC_SAVE_VARIABLE: u32 = 0x0086_5ff0;
 const AC_DETECTION_SAVE: u32 = 0x008d_7070;
 const AC_DETECTION_LOAD: u32 = 0x008d_7140;
 const AC_DETECTION_INIT: u32 = 0x008d_7220;
-const AC_FLOAT_ZERO: u32 = 0x0043_00a0;
 const AC_FLOAT_SET: u32 = 0x0043_5de0;
 const AC_LIST_APPEND: u32 = 0x005a_e3d0;
 const AC_LIST_REMOVE_ITEM: u32 = 0x0090_5330;
@@ -2056,7 +2055,6 @@ fn cause_world(e: &mut Engine) {
             AC_DETECTION_SAVE,
             AC_DETECTION_LOAD,
             AC_DETECTION_INIT,
-            AC_FLOAT_ZERO,
             AC_LIST_APPEND,
             AC_LOAD_DATA,
             AC_LIST_CLEAR,

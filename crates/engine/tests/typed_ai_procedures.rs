@@ -252,6 +252,7 @@ fn attack_melee_construct() {
     const SET_TIME_STAMP: u32 = 0x0043_5de0;
     Diff::new(entry!(0x009c_c0c0, run_009cc0c0::construct(Ptr) -> Ptr))
         .family(&AI)
+        .goes_by_address(&[0x0043_00a0])
         .setup(|e, _| {
             e.map(MINUS_ONE & !0xfff, 0x1000);
             e.mem.set_f32(MINUS_ONE, -1.0);

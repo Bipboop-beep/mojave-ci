@@ -23,6 +23,11 @@ trait MainDiff {
 impl MainDiff for Diff {
     fn with_main_stubs(self) -> Self {
         self.family(&main_unit::MAIN).goes_by_address(&[
+            0x0044_fb00,
+            0x0061_cc40,
+            0x008d_7dc0,
+            0x0049_ed90,
+            0x0054_67c0,
             0x0041_fd00,
             0x0043_c490,
             0x0043_c4b0,
@@ -2143,6 +2148,7 @@ fn idle_queues_and_audio() {
             0x0070_37c0,
             0x0082_f830,
         ])
+        .goes_by_address(&[0x0061_cc40, 0x008d_7dc0])
         .setup(|e, _| {
             world(e);
             e.mem.set_u32(ANSWER, 0x1234);
@@ -2411,6 +2417,7 @@ fn idle_init_scene_graph() {
         ])
         .goes_by_address(&[0x00c4_6970])
         .goes_by_address(&[0x0043_c4b0, 0x004a_1020, 0x004b_c3d0, 0x0054_68d0])
+        .goes_by_address(&[0x0049_ed90, 0x0054_67c0])
         .setup(|e, _| {
             world(e);
             e.mem.set_u32(ANSWER, 0);
@@ -2893,10 +2900,9 @@ fn idle_ai_tasks() {
                     0x007f_a990,
                     0x0054_ae30,
                     0x0045_37b0,
-                    0x0087_a6d0,
                     0x0087_a790,
                     0x0055_2570,
-                    0x0087_a6b0,
+                    0x0086_c600,
                     0x0070_34c0,
                     0x0070_3490,
                     0x0099_1600,

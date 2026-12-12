@@ -17,7 +17,6 @@ use super::calls::{
     QUEUED_FILE_ENTRY_SET_FILE_NAME, RESIZABLE_TRI_SHAPE_CONSTRUCT, SAME_WORD,
     SECURITY_CHECK_COOKIE, SET_DATA_STREAM_COUNT, SET_TREE_SHADER_INSTANCE,
     SHADER_MANAGER_PREPARE_OBJECT, SHADER_PROPERTY_TYPE, SPRINTF_S, TWO_SIDED_PROPERTY_CONSTRUCT,
-    TWO_SIDED_SET_MODE,
 };
 use super::layout::*;
 use super::FAMILY;
@@ -1340,7 +1339,11 @@ pub fn allocate_static_data(e: &mut Engine, world: u32) {
     };
     assign_scene_pointer(e, stencil, object);
     let object = held(e, stencil);
-    e.call(TWO_SIDED_SET_MODE, &args![object, 3u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0049_ee30,
+        crate::dispatch::forward::bgsautowater_forward_5(e, Ptr::new(object), 3u16)
+    );
     let alpha = Ptr::new(TREE_SHARED_ALPHA);
     let block = typed_call!(
         crate::crt::FAMILY,

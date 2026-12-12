@@ -39,7 +39,6 @@ use engine_typed::distant_terrain::calls::{
     QUEUED_FILE_ENTRY_FIND_FILE_ENTRY, QUEUED_FILE_ENTRY_SET_FILE_NAME,
     RESIZABLE_TRI_SHAPE_CONSTRUCT, SECURITY_CHECK_COOKIE, SET_DATA_STREAM_COUNT,
     SHADER_MANAGER_PREPARE_OBJECT, SHADER_PROPERTY_TYPE, TWO_SIDED_PROPERTY_CONSTRUCT,
-    TWO_SIDED_SET_MODE,
 };
 use engine_typed::distant_terrain::layout::{
     SLOT_ATTACH_CHILD, SLOT_DETACH_CHILD, SLOT_FORM_NAME, SLOT_GET_GEOMETRY_BOUND,
@@ -2260,20 +2259,20 @@ fn allocates_static_data_with_world_specific_atlas_and_optional_type_file() {
                     a[0].into_ret()
                 });
             }
-            for (setter, global, offset, expected) in [
-                (TWO_SIDED_SET_MODE, TREE_SHARED_STENCIL, 0xc, 3),
-                (ALPHA_SET_TEST_FUNCTION, TREE_SHARED_ALPHA, 0x18, 4),
-            ] {
-                e.register_double(setter, move |e, a| {
-                    assert_eq!(a, &[e.global::<u32>(global), expected]);
-                    if setter == ALPHA_SET_TEST_FUNCTION {
-                        const THRESHOLD: u32 = 0x1a;
-                        assert_eq!(e.mem.u8(a[0] + THRESHOLD), 0x80);
-                    }
-                    e.mem.set_u8(a[0] + offset, u8::try_from(a[1]).unwrap());
-                    Ret::default()
-                });
-            }
+            e.register_double(0x0043_9360, |e, a| {
+                const FLAGS: u32 = 0xc;
+                assert_eq!(a, &[e.global::<u32>(TREE_SHARED_STENCIL), 3, 0xc00, 10]);
+                e.mem.set_u16(a[0] + FLAGS, 0xc00);
+                Ret::default()
+            });
+            e.register_double(ALPHA_SET_TEST_FUNCTION, |e, a| {
+                const THRESHOLD: u32 = 0x1a;
+                const FLAGS: u32 = 0x18;
+                assert_eq!(a, &[e.global::<u32>(TREE_SHARED_ALPHA), 4]);
+                assert_eq!(e.mem.u8(a[0] + THRESHOLD), 0x80);
+                e.mem.set_u8(a[0] + FLAGS, 4);
+                Ret::default()
+            });
             vec![world]
         })
         .run()

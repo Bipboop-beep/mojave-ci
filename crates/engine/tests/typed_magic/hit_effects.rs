@@ -203,7 +203,7 @@ fn magic_shader_hit_effect_construct() {
         e.mem.map(0x0101_6000, 0x1000);
         e.mem.set_u32(LIFETIME, 2.5f32.to_bits());
         e.register_double(0x0068_27b0, nothing);
-        for addr in [0x0082_2530, 0x0082_2580, 0x0063_3c90, 0x0066_b0d0] {
+        for addr in [0x0063_3c90, 0x0066_b0d0] {
             e.register_double(addr, nothing);
         }
         let this = BLOCK + c.word(0) * 0x100;

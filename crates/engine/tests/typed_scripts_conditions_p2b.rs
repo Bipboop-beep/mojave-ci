@@ -375,6 +375,7 @@ fn script_get_armor_rating_upper_condition_function_is_the_translation() {
     ))
     .common()
     .goes_by_address(&[0x0040_1170])
+    .goes_by_address(&[0x0044_59e0])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -715,6 +716,7 @@ fn script_is_in_dangerous_water_condition_function_is_the_translation() {
     ))
     .common()
     .goes_by_address(&[0x008d_6f30])
+    .goes_by_address(&[0x0058_0060])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);

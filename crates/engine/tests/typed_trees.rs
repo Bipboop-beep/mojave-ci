@@ -236,6 +236,8 @@ fn tree_families(d: Diff) -> Diff {
         .family(&facegen::FACEGEN)
         .family(&magic::MAGIC)
         .family(&draw_f::DRAW_F)
+        .goes_by_address(&[0x0063_3ba0])
+        .goes_by_address(&[0x00ec_6da0, 0x0043_b1d0])
         .family(&leaf::LEAVES)
         // The cast inside `NiDynamicCast`. (`atan2`'s translation calls its dispatcher, `00ed60eb`, by
         // address, so it needs no listing.)
@@ -245,4 +247,15 @@ fn tree_families(d: Diff) -> Diff {
         // The geometry data's flag byte setters (`cell_refs`) and the vector copy (`lockfree`).
         .goes_by_address(&[0x0044_10d0, 0x0044_10f0, 0x0044_d600])
         .max_calls(MAX_CALLS)
+}
+
+fn lock_imports(e: &mut Engine) {
+    stand_in(e, 0x00fd_f1d0, 0, |_, _| 0x1234u32.into_ret());
+    stand_in(e, 0x00fd_f1bc, 3, |e, a| {
+        let old = e.mem.u32(a[0]);
+        if old == a[2] {
+            e.mem.set_u32(a[0], a[1]);
+        }
+        old.into_ret()
+    });
 }

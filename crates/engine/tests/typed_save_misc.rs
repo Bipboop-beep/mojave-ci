@@ -1974,6 +1974,7 @@ fn global_data_0084c330() {
             0x0097_5b60,
             0x0097_5c50,
         ])
+        .goes_by_address(&[0x0066_e910])
         .inputs(&[
             Input::Of(&[0, 1, 2, 4, 5, 6, 8, 9, 10, 11, 12, 1000]),
             Input::Flag,
@@ -2012,6 +2013,7 @@ fn global_data_0084c5a0() {
             0x008d_6f30,
             0x00ec_8d08,
         ])
+        .goes_by_address(&[0x0058_6260, 0x0061_cc40])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             global_singletons(e);

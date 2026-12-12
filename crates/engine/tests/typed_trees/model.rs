@@ -90,11 +90,12 @@ fn model_create_alpha_property() {
                 crate::ni_allocate(e, |_, _| Ret::default());
             }
             stand_in(e, 0x0043_91c0, 1, |_, a| (a[0] + 0x40).into_ret());
-            for setter in [0x0049_ed90, 0x0043_93c0, 0x0043_93e0, 0x0094_db80] {
+            for setter in [0x0043_93e0, 0x0094_db80] {
                 stand_in(e, setter, 2, |_, _| Ret::default());
             }
             vec![]
         })
+        .expect_stops(|case| case.word(0) == 0)
         .run()
         .assert_same();
 }

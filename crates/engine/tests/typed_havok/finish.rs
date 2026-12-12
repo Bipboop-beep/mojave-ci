@@ -77,7 +77,7 @@ fn finish_from_00cf69a0() {
     .run()
     .assert_same();
     Diff::new(entry!(0x00d4_7f40, finish::call_finish_loaded_1(Ptr, u32)))
-        .with_finish(2, Some(0x00d4_8300))
+        .with_finish(2, None)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d4_7f70, finish::call_finish_loaded_2(Ptr, u32)))
@@ -230,7 +230,7 @@ fn finish_from_00dfb390() {
         0x00df_b3d0,
         finish::hk_memory_resource_handle_finish_loaded_object(Ptr, u32)
     ))
-    .with_finish(2, Some(0x00e2_ea20))
+    .with_finish(2, None)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -255,7 +255,7 @@ fn finish_from_00dfb390() {
         0x00df_ba50,
         finish::hka_mesh_binding_finish_loaded(Ptr, u32)
     ))
-    .with_finish(2, Some(0x00e3_4800))
+    .with_finish(2, None)
     .run()
     .assert_same();
     Diff::new(entry!(0x00df_bbf0, finish::call_finish_loaded_4(Ptr, u32)))
@@ -508,7 +508,7 @@ fn finish_from_00dfcb40() {
         0x00df_dd60,
         finish::hkx_attribute_finish_loaded_object(Ptr, u32)
     ))
-    .with_finish(2, Some(0x00e3_f900))
+    .with_finish(2, None)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -522,7 +522,7 @@ fn finish_from_00dfcb40() {
         0x00df_dec0,
         finish::hk_monitor_stream_string_map_string_map_finish_loaded_object(Ptr, u32)
     ))
-    .with_finish(2, Some(0x00e0_bf30))
+    .with_finish(2, None)
     .run()
     .assert_same();
 }
@@ -696,7 +696,7 @@ fn finish_from_00dff170() {
         0x00df_f170,
         finish::hkp_projectile_gun_finish_loaded(Ptr, u32)
     ))
-    .with_finish(2, Some(0x00e4_5010))
+    .with_finish(2, None)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -745,14 +745,14 @@ fn finish_from_00dff170() {
         0x00df_f890,
         finish::hkp_disable_entity_collision_filter_finish_loaded(u32, u32)
     ))
-    .with_finish(2, Some(0x00df_f8d0))
+    .with_finish(2, None)
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00df_fa50,
         finish::hkp_constrained_system_filter_finish_loaded(Ptr, u32)
     ))
-    .with_finish(2, Some(0x00df_fa90))
+    .with_finish(2, None)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -934,7 +934,7 @@ fn finish_from_00e01530() {
         0x00e0_1e20,
         finish::hkx_mesh_finish_loaded(Ptr, u32)
     ))
-    .with_finish(2, Some(0x00e4_ad00))
+    .with_finish(2, None)
     .run()
     .assert_same();
     Diff::new(entry!(0x00e0_1f50, finish::hkx_mesh_section_finish_loaded(Ptr, u32) -> u32))
@@ -945,7 +945,7 @@ fn finish_from_00e01530() {
         0x00e0_20c0,
         finish::hkx_material_shader_set_finish_loaded(Ptr, u32)
     ))
-    .with_finish(2, Some(0x00e4_ae80))
+    .with_finish(2, None)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1010,7 +1010,7 @@ fn finish_from_00e01530() {
         0x00e0_2700,
         finish::hk_align_scene_to_node_options_finish_loaded(Ptr, u32)
     ))
-    .with_finish(2, Some(0x00e4_af80))
+    .with_finish(2, None)
     .run()
     .assert_same();
 }
@@ -1077,7 +1077,7 @@ fn probe_from_00d1f1a0() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00df_b400, finish::hk_memory_resource_handle_probe_vtable() -> u32))
-        .with_probe(Some(0x00e2_ea20))
+        .with_probe(None)
         .run()
         .assert_same();
     Diff::new(entry!(0x00df_b460, finish::hk_memory_resource_container_probe_vtable() -> u32))
@@ -1085,7 +1085,7 @@ fn probe_from_00d1f1a0() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00df_ba80, finish::hka_mesh_binding_probe_vtable() -> u32))
-        .with_probe(Some(0x00e3_4800))
+        .with_probe(None)
         .run()
         .assert_same();
     Diff::new(entry!(0x00df_c7a0, finish::hkp_stiff_spring_chain_data_probe_vtable() -> u32))
@@ -1093,7 +1093,7 @@ fn probe_from_00d1f1a0() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00df_c830, finish::hkp_simple_shape_phantom_probe_vtable() -> u32))
-        .with_probe(Some(0x00df_c850))
+        .with_probe(None)
         .run()
         .assert_same();
     Diff::new(entry!(0x00df_cb70, finish::hkp_powered_chain_data_probe_vtable() -> u32))
@@ -1141,7 +1141,7 @@ fn probe_from_00dfd630() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00df_f1a0, finish::hkp_projectile_gun_probe_vtable() -> u32))
-        .with_probe(Some(0x00e4_5010))
+        .with_probe(None)
         .run()
         .assert_same();
     Diff::new(entry!(0x00df_f310, finish::hkp_mounted_ball_gun_probe_vtable() -> u32))
@@ -1159,11 +1159,11 @@ fn probe_from_00dfd630() {
     Diff::new(
         entry!(0x00df_f8b0, finish::hkp_disable_entity_collision_filter_probe_vtable() -> u32),
     )
-    .with_probe(Some(0x00df_f8d0))
+    .with_probe(None)
     .run()
     .assert_same();
     Diff::new(entry!(0x00df_fa70, finish::hkp_constrained_system_filter_probe_vtable() -> u32))
-        .with_probe(Some(0x00df_fa90))
+        .with_probe(None)
         .run()
         .assert_same();
     Diff::new(entry!(0x00df_fbb0, finish::hkp_ball_gun_probe_vtable() -> u32))
@@ -1179,11 +1179,11 @@ fn probe_from_00dfd630() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00e0_03b0, finish::hkp_caching_shape_phantom_probe_vtable() -> u32))
-        .with_probe(Some(0x00e0_03d0))
+        .with_probe(None)
         .run()
         .assert_same();
     Diff::new(entry!(0x00e0_04d0, finish::hkp_aabb_phantom_probe_vtable() -> u32))
-        .with_probe(Some(0x00e0_04f0))
+        .with_probe(None)
         .run()
         .assert_same();
     Diff::new(
@@ -1218,7 +1218,7 @@ fn probe_from_00dfd630() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00e0_1e50, finish::hkx_mesh_probe_vtable() -> u32))
-        .with_probe(Some(0x00e4_ad00))
+        .with_probe(None)
         .run()
         .assert_same();
 }
@@ -1226,11 +1226,11 @@ fn probe_from_00dfd630() {
 #[test]
 fn probe_from_00e020f0() {
     Diff::new(entry!(0x00e0_20f0, finish::hkx_material_shader_set_probe_vtable() -> u32))
-        .with_probe(Some(0x00e4_ae80))
+        .with_probe(None)
         .run()
         .assert_same();
     Diff::new(entry!(0x00e0_2730, finish::hk_align_scene_to_node_options_probe_vtable() -> u32))
-        .with_probe(Some(0x00e4_af80))
+        .with_probe(None)
         .run()
         .assert_same();
 }

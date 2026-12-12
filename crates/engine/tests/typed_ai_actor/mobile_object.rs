@@ -142,7 +142,7 @@ const PAGES: [u32; 18] = [
 ];
 
 /// The typed calls into families not named here: by address, to their translations or doubles.
-const BY_ADDRESS: [u32; 52] = [
+const BY_ADDRESS: [u32; 55] = [
     0x0045_cbc0,
     0x0056_4930,
     0x0056_7400,
@@ -195,6 +195,9 @@ const BY_ADDRESS: [u32; 52] = [
     0x005d_43c0,
     0x005c_0880,
     0x0061_cc40,
+    0x0057_b1d0,
+    0x0088_b0a0,
+    0x00c6_6300,
 ];
 /// Typed calls the extra data family makes (its talking actor's removal) and the point
 /// difference.
@@ -606,6 +609,7 @@ fn world(e: &mut Engine, v: u32) -> World {
     }
     let process_vt = e.mem.u32(process);
     set_answer(e, T_PROCESS_VT, process_vt);
+    super::middle_low_process_slots(e, process_vt);
     let block = if on(NO_MEMORY) { 0 } else { e.mem.alloc(0x470) };
     set_answer(e, T_NEW, block);
 

@@ -903,6 +903,7 @@ fn script_is_greeting_player_condition_function_is_the_translation() {
         ) -> bool
     ))
     .common()
+    .goes_by_address(&[0x004f_d380])
     .inputs(&[
         Input::Flag,
         Input::Flag,
