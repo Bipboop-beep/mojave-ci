@@ -11,6 +11,9 @@
 //! except the sphere's box, whose translation sums through the x87 at the thread's precision: its
 //! radius and tolerance are ordinary floats.
 
+#[path = "typed_havok/finish.rs"]
+mod finish;
+
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input, MAIN_THREAD, OTHER_THREADS};

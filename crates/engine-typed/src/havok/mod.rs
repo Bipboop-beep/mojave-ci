@@ -128,6 +128,7 @@ pub mod cylinder_shape;
 pub mod decal_caster;
 pub mod deletion;
 pub mod filter;
+pub mod finish;
 pub mod gsk;
 pub mod height_field;
 pub mod height_field_bv_tree;
@@ -1575,5 +1576,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     ];
     all.extend(callbacks::funcs());
     all.extend(deletion::funcs());
+    all.extend(finish::funcs());
     all
 }
