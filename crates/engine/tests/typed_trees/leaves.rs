@@ -400,19 +400,10 @@ const TRANSFORM_CONSTRUCT: u32 = 0x00cf_5990;
 const CAPSULE_SET_INFO: u32 = 0x00ff_e160;
 
 fn capsule_world(e: &mut Engine) {
-    const ROUTER_INDEX: u32 = 0x0126_8108;
-    const TLS_GET_VALUE: u32 = 0x00fd_f044;
     const CAPSULE: u32 = 0x0106_6e2c;
     const TRANSFORM: u32 = 0x0106_6d44;
     const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-    let router = e.mem.alloc(0x14);
-    let allocator = e.mem.alloc(4);
-    let table = e.mem.alloc(8);
-    e.mem.set_u32(ROUTER_INDEX, 7);
-    e.mem.set_u32(router + 0x10, allocator);
-    e.mem.set_u32(allocator, table);
-    e.register_double(TLS_GET_VALUE, move |_, _| router.into_ret());
-    slot(e, (table, 4), 2, |e, a| dirty(e, a[1]).into_ret());
+    memory_router(e);
     stand_in(e, TRANSFORM_CONSTRUCT, 2, |e, a| {
         log_words(e, TRANSFORM_CONSTRUCT, a[2], 0x10);
         e.mem.set_u32(a[0] + 0x14, 0);

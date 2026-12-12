@@ -359,7 +359,7 @@ pub fn load(e: &mut Engine, this: Ptr<EffectItemList>, file: u32, name: u32) {
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0047_26f0,
-        crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+        crate::forms::components::tes_file_next_chunk(e, crate::word_as(file))
     );
     if engine_core::typed_call!(
         crate::magic::FAMILY,

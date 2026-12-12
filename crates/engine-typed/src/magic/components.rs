@@ -137,7 +137,7 @@ pub fn bstempeffectgeometrydecal_update(e: &mut Engine, this: Ptr, index: u32, o
 
 // Typed from 00687d40
 #[allow(clippy::too_many_arguments)]
-pub fn bstempeffectgeometrydecal_invoke_word_at_8(
+pub fn pack_skinned_positions(
     e: &mut Engine,
     this: Ptr,
     source: u32,
@@ -382,7 +382,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0068_5e20, bstempeffectgeometrydecal_update(Ptr, u32, u32)),
         entry!(
             0x0068_7d40,
-            bstempeffectgeometrydecal_invoke_word_at_8(Ptr, u32, u32, u32, u32, u32, u32)
+            pack_skinned_positions(Ptr, u32, u32, u32, u32, u32, u32)
         ),
         entry!(0x0081_bd30, magic_hit_effect_get_save_size(Ptr, u32, u32) -> u16),
         entry!(0x0081_e830, magicprojectile_query_mobile_object_save_size(Ptr, u32) -> u16),

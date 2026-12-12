@@ -9410,18 +9410,6 @@ const XP_SEARCHES_MAX: u32 = 64;
 /// copy and C string constructors and the visited set's destructor.
 const XP_NOTED: &[u32] = &[0x0067_da80, 0x0046_ffb0, 0x0040_47f0, 0x0040_c0e0];
 
-/// A constructor of a list extra data of type `K`: [`built`]'s, with the payload's three words
-/// cleared (an empty inline list, no flags, no timer), as the classes' own constructors leave them.
-fn built_list<const K: u32>(e: &mut Engine, a: &[u32]) -> Ret {
-    let vt = e.mem.u32(XD_VT);
-    e.mem.set_u32(a[0], vt);
-    e.mem.set_u32(a[0] + 4, K);
-    for offset in [8, 0xc, 0x10, 0x14] {
-        e.mem.set_u32(a[0] + offset, 0);
-    }
-    ret(a[0])
-}
-
 /// `NiTMap::GetAt(key, &value)` (`0057c850`): true, with the value byte 1, for a key recorded; the
 /// run stopped past [`XP_SEARCHES_MAX`] searches.
 fn xp_visited_find(e: &mut Engine, a: &[u32]) -> Ret {
@@ -13219,15 +13207,6 @@ fn xs_extra<const A: u32, const K: u32>(e: &mut Engine, a: &[u32]) -> Ret {
         e.mem.set_u32(a[0] + offset, 0);
     }
     built::<K>(e, a)
-}
-
-/// The friend hits' constructor (`00435c40`, type 0x45): [`xs_extra`]'s, its time stamps an empty
-/// array of the world's array vtable (the part 5 file's set size runs on it).
-fn xs_friend_hits_new(e: &mut Engine, a: &[u32]) -> Ret {
-    let made = xs_extra::<0x0043_5c40, 0x45>(e, a);
-    let vt = e.mem.u32(XS_ARRAY_VT);
-    e.mem.set_u32(a[0] + 0xc, vt);
-    made
 }
 
 /// JIP's type 0x27 arm of the buffered save (`0x427F30`, handed the buffer and the extra data):

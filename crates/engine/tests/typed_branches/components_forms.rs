@@ -3149,7 +3149,7 @@ fn slots_from_00471f80() {
     )
     .run()
     .assert_same();
-    Diff::new(entry!(0x0047_26f0, components::bs_file_test_is_compressed(Ptr) -> bool))
+    Diff::new(entry!(0x0047_26f0, components::tes_file_next_chunk(Ptr) -> bool))
         .with_paths(
             &[
                 &[

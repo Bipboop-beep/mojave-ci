@@ -824,16 +824,21 @@ pub fn pack_untransformed(
                 } else {
                     0
                 };
-                let words = args![
-                    skin,
-                    data.addr(),
-                    positions,
-                    normal_out,
-                    0u32,
-                    0u32,
-                    stride(e)
-                ];
-                e.call(PACK_SKINNED_POSITIONS, &words);
+                let output_stride = stride(e);
+                engine_core::typed_call!(
+                    crate::magic::FAMILY,
+                    PACK_SKINNED_POSITIONS,
+                    crate::magic::components::pack_skinned_positions(
+                        e,
+                        Ptr::new(skin),
+                        data.addr(),
+                        positions,
+                        normal_out,
+                        0,
+                        0,
+                        output_stride
+                    )
+                );
             }
         } else {
             if vertices != 0 && parts & 1 != 0 {

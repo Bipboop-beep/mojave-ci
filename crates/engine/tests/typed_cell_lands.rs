@@ -956,20 +956,6 @@ fn fourth_word(e: &mut Engine, a: &[u32]) -> Ret {
     ret(e.mem.u32(a[0] + 0xc))
 }
 
-fn float_512(_e: &mut Engine, _a: &[u32]) -> Ret {
-    Ret {
-        st0: 512.0,
-        ..Ret::default()
-    }
-}
-
-fn float_64(_e: &mut Engine, _a: &[u32]) -> Ret {
-    Ret {
-        st0: 64.0,
-        ..Ret::default()
-    }
-}
-
 fn float_half(_e: &mut Engine, _a: &[u32]) -> Ret {
     Ret {
         st0: 0.5,

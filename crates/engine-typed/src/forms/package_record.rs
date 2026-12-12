@@ -313,7 +313,7 @@ pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
         if !typed_call!(
             crate::forms::FAMILY,
             0x0047_26f0,
-            crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+            crate::forms::components::tes_file_next_chunk(e, crate::word_as(file))
         ) {
             return true;
         }
@@ -569,7 +569,7 @@ fn load_chunk(e: &mut Engine, this: u32, file: u32, chunk: u32) {
             typed_call!(
                 crate::forms::FAMILY,
                 0x0047_26f0,
-                crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+                crate::forms::components::tes_file_next_chunk(e, crate::word_as(file))
             );
             let offset = match chunk {
                 CHUNK_POBA => EVENT_ACTIONS[0],

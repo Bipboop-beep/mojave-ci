@@ -2441,7 +2441,6 @@ mod controller_area {
 
     const HUNDREDTH: u32 = 0x0101_6408;
     const RGB_FROM_FLOATS: u32 = 0x00ca_bb30;
-    const SET_DEBUG_OBJECT_COLOR: u32 = 0x00c6_8e30;
     const DEBUG_ALPHA: u32 = 0x010c_44ac;
     const WORLD_SLOT: u32 = 0x7000_009c;
     const LEAVE_SLOT: u32 = 0x7000_00a0;

@@ -2235,8 +2235,6 @@ mod blend_area {
     const TLS_UPDATE_STATE: u32 = 0x2c0;
     const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
     const SIZED_DELETE: u32 = 0x00aa_1460;
-    const BASE_CONSTRUCT: u32 = 0x00c6_b910;
-    const BASE_DESTRUCTOR: u32 = 0x00c6_c290;
     const COLLISION_COPY: u32 = 0x00c6_57f0;
     const COLLISION_IS_EQUAL: u32 = 0x00c8_7fb0;
     const COLLISION_LOAD_BINARY: u32 = 0x00c6_5800;
@@ -3115,7 +3113,6 @@ mod add_rotation_area {
     const FLOAT_PAIR_TABLE: u32 = 0x011b_06d8;
     const READER: u32 = 0x7000_0011;
     const WRITER: u32 = 0x7000_0010;
-    const BASE_CONSTRUCT: u32 = 0x00c6_b910;
     const COUNT_CLASS: u32 = 0x0126_7e60;
     const RTTI_CLASS: u32 = 0x0126_7e64;
     const COLLISION_COPY: u32 = 0x00c6_57f0;
@@ -3269,7 +3266,7 @@ mod add_rotation_area {
         .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Word, Input::Of(&[0, 1])])
         .setup(|e, c| {
-e.map(0x0126_7e60,4);e.register(0x00c6_c290,nothing);
+e.map(0x0126_7e60,4);
             e.register(SIZED_DELETE, nothing);
             vec![e.mem.alloc(0x60), c.word(1)]
         })
@@ -4342,7 +4339,6 @@ mod blend_controller_area {
         const CLONE_LOCK: u32 = 0x00c8_76f0;
         const CLONE_UNLOCK: u32 = 0x00c8_7700;
         const CONVEX_SPHERE_REP_STRINGS: u32 = 0x00ca_05b0;
-        const SHAPE_COPY_CINFO: u32 = 0x00c8_4e20;
         const SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
         const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
         const CONVEX_CLASS_TEXT: u32 = 0x0126_8254;
@@ -5372,7 +5368,6 @@ mod blend_controller_area {
         const SHAPE_LINK_OBJECT: u32 = 0x00c8_4cc0;
         const SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
         const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
-        const SHAPE_COPY_CINFO: u32 = 0x00c8_4e20;
         const SHAPE_CAN_SHARE: u32 = 0x00c8_4ec0;
         const SHAPE_GET_VIEWER_STRINGS: u32 = 0x00c8_51c0;
         const BASE_REGISTER_STREAMABLES: u32 = 0x00aa_0ad0;

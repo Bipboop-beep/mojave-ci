@@ -34,7 +34,7 @@ fn next_is(e: &mut Engine, file: u32, tag: u32) -> bool {
     if !engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0047_26f0,
-        crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+        crate::forms::components::tes_file_next_chunk(e, crate::word_as(file))
     ) {
         return false;
     }

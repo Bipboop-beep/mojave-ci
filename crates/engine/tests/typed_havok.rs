@@ -10911,13 +10911,7 @@ fn havok_hkpworld_add_constraint() {
             let entity = hw_entity(e, island, &[0x1111_1111], 1, 4);
             e.mem.set_u32(HW_ENTITIES, entity);
             e.mem.set_i32(HW_ENTITY_COUNT, 1);
-            for addr in [
-                0x00c9_0510,
-                0x00d0_6cb0,
-                0x00d0_7470,
-                0x00cb_5570,
-                0x00d0_03c0,
-            ] {
+            for addr in [0x00c9_0510, 0x00d0_6cb0, 0x00cb_5570, 0x00d0_03c0] {
                 e.register(addr, hw_slot);
             }
 
@@ -11185,7 +11179,6 @@ fn havok_hkp_world_add_action() {
             for addr in [
                 0x00c9_0510,
                 0x00d0_6cb0,
-                0x00d0_7470,
                 0x00cb_5570,
                 0x00d0_03c0,
                 0x00cf_7690,
@@ -11403,9 +11396,7 @@ fn havok_hkp_world_add_physics_system() {
             0x00d0_0780,
             0x00d0_7b90,
             0x00cf_3e60,
-            0x00cb_3ca0,
             0x00d0_6cb0,
-            0x00d0_7470,
             0x00d0_03c0,
             0x00cf_7690,
             0x00c9_c040,
@@ -11715,20 +11706,6 @@ fn pair_slot(e: &mut Engine, a: &[u32]) -> Ret {
     ret(0)
 }
 
-/// The agent removal (`00cc1160`): logs its words and shrinks the entry array at
-/// `KNOBS + 0x24`, as removing an agent takes it out of the collidable's list.
-fn world_k_remove_agent_slot(e: &mut Engine, a: &[u32]) -> Ret {
-    for w in a {
-        log(e, 0xcc11, *w);
-    }
-    let entries = e.mem.u32(KNOBS + 0x24);
-    let size = e.mem.u32(entries + 4);
-    if size > 0 {
-        e.mem.set_u32(entries + 4, size - 1);
-    }
-    ret(0)
-}
-
 /// The collision filter's pair test (slot 4): logs its words, writes the answer at `KNOBS +
 /// 0x1c` to the caller's byte and answers that byte's address.
 fn filter_slot(e: &mut Engine, a: &[u32]) -> Ret {
@@ -11852,8 +11829,6 @@ const WORLD_K_FIRE_ENTITY_REMOVED: u32 = 0x00cf_fab0;
 const WORLD_K_COLLIDABLE_RESET_AGENTS: u32 = 0x00d0_8210;
 
 const WORLD_K_REMOVE_DUPLICATE_PAIRS: u32 = 0x00cf_7130;
-
-const WORLD_K_REMOVE_AGENT: u32 = 0x00cc_1160;
 
 const WORLD_K_UPDATE_SHAPE_COLLECTION_FILTER: u32 = 0x00cf_eba0;
 
@@ -12189,9 +12164,7 @@ fn havok_world_update_collision_filter_on_world() {
             let active_data = block(e, 0x10, &[built, 0, 0, 0]);
             e.mem.set_u32(w + 0x28, active_data);
             e.mem.set_i32(w + 0x2c, 1);
-            for at in [WORLD_K_UPDATE_SHAPE_COLLECTION_FILTER, WORLD_K_REMOVE_AGENT] {
-                e.register(at, words_slot);
-            }
+            e.register(WORLD_K_UPDATE_SHAPE_COLLECTION_FILTER, words_slot);
         }
         vec![w, mode, c.word(2)]
     })
@@ -17333,7 +17306,6 @@ const UA_BASE_EQUAL: u32 = 0x00ba_87d0;
 
 const UA_WORLD_ADD: u32 = 0x00c6_b3c0;
 
-
 const UA_ERROR_HANDLER: u32 = 0x0126_8360;
 
 const UA_VIEWER_TEXT: u32 = 0x00a7_d5e0;
@@ -20070,7 +20042,6 @@ fn havok_triangle_shape_copy_cinfo() {
         .setup(|e, c| {
             e.map(TS_DEFAULT_RADIUS, 4);
             e.mem.set_f32(TS_DEFAULT_RADIUS, 0.125);
-            lower_calls(e, &[TR_SHAPE_COPY_CINFO]);
             e.register_double(TS_COPY_VECTOR, |e, a| {
                 let row = e.mem.bytes(a[1], 16);
                 e.mem.write(a[0], &row);
@@ -20212,7 +20183,6 @@ fn havok_triangle_shape_create_cinfo() {
     .hk()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
-        lower_calls(e, &[TR_SHAPE_COPY_CINFO]);
         // bit 0: a Havok shape; bit 1: the cinfo already exists; bit 2: the pool fails.
         let has_shape = c.word(0) & 1 != 0;
         let existing = c.word(0) & 2 != 0;
@@ -20475,7 +20445,6 @@ fn havok_hf_copy_cinfo() {
     .hk()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
-        lower_calls(e, &[TR_SHAPE_COPY_CINFO]);
         // bit 0: a Havok shape; bit 1: a child; bit 2: a description; bit 3: NaN bounds.
         let source = e.mem.alloc(0x80);
         if c.word(0) & 8 != 0 {
@@ -20704,7 +20673,6 @@ fn havok_hf_create_cinfo() {
     .hk()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
-        lower_calls(e, &[TR_SHAPE_COPY_CINFO]);
         // bit 0: a Havok shape; bit 1: the cinfo already exists; bit 2: the allocation fails.
         let has_shape = c.word(0) & 1 != 0;
         let existing = c.word(0) & 2 != 0;
@@ -21432,8 +21400,6 @@ const TR_SHAPE_LINK_OBJECT: u32 = 0x00c8_4cc0;
 const TR_REGISTER: u32 = 0x00aa_0ad0;
 
 const TR_SHAPE_CAN_SHARE: u32 = 0x00c8_4ec0;
-
-const TR_SHAPE_COPY_CINFO: u32 = 0x00c8_4e20;
 
 const TR_SHAPE_GET_VIEWER: u32 = 0x00c8_51c0;
 

@@ -97,7 +97,6 @@ mod convex_shape {
     const COUNT: u32 = 0x0126_8250;
     const SCOPE_WORD: u32 = 0x2b4;
     const SPHERE_REP_STRINGS: u32 = 0x00ca_05b0;
-    const SHAPE_COPY_CINFO: u32 = 0x00c8_4e20;
     const SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
     const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
     const VIEWER_STRING: u32 = 0x00a7_d330;
@@ -449,7 +448,6 @@ mod cylinder_shape {
     use super::*;
     use engine_typed::havok::cylinder_shape;
 
-    const SHAPE_COPY_CINFO: u32 = 0x00c8_4e20;
     const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
     const SPHERE_REP_STRINGS: u32 = 0x00ca_05b0;
     const COPY_VECTOR: u32 = 0x004b_4db0;
@@ -960,7 +958,6 @@ mod convex_list_shape {
     const CLONE_UNLOCK: u32 = 0x00c8_7700;
     const SHAPE_CAN_SHARE: u32 = 0x00c8_4ec0;
     const SHAPE_LINK_OBJECT: u32 = 0x00c8_4cc0;
-    const SHAPE_COPY_CINFO: u32 = 0x00c8_4e20;
     const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
     const SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
     const REGISTER_STREAMABLES: u32 = 0x00aa_0ad0;
@@ -1717,7 +1714,6 @@ mod convex_transform_shape {
     const CLONE_UNLOCK: u32 = 0x00c8_7700;
     const SHAPE_CAN_SHARE: u32 = 0x00c8_4ec0;
     const SHAPE_LINK_OBJECT: u32 = 0x00c8_4cc0;
-    const SHAPE_COPY_CINFO: u32 = 0x00c8_4e20;
     const SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
     const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
     const SPHERE_REP_STRINGS: u32 = 0x00ca_05b0;
@@ -2304,7 +2300,6 @@ mod convex_vertices_shape {
     const POOL_RELEASE: u32 = 0x00aa_4060;
     const CLONE_LOCK: u32 = 0x00c8_76f0;
     const CLONE_UNLOCK: u32 = 0x00c8_7700;
-    const SHAPE_COPY_CINFO: u32 = 0x00c8_4e20;
     const SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
     const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
     const SPHERE_REP_STRINGS: u32 = 0x00ca_05b0;

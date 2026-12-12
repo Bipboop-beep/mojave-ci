@@ -1407,26 +1407,6 @@ fn component_raise_end(e: &mut Engine, this: Ptr) {
     );
 }
 
-fn component_grow_if_full(e: &mut Engine, array: u32, element_size: u32) {
-    const FIELD_8: u32 = 8;
-    const MASK: u32 = 0x3fff_ffff;
-    const FIELD_4: u32 = 4;
-    let allocator = component_allocator(e);
-    let capacity = e.mem.u32(array + FIELD_8) & MASK;
-    if e.mem.u32(array + FIELD_4) == capacity {
-        engine_core::typed_call!(
-            crate::havok::FAMILY,
-            0x00c9_0940,
-            crate::havok::world::reserve_more(
-                e,
-                crate::word_as(allocator),
-                crate::word_as(array),
-                crate::word_as(element_size)
-            )
-        );
-    }
-}
-
 fn component_map_insert_2(e: &mut Engine, map: u32, class: u32, bits: u32) {
     const FIELD_10: u32 = 0x10;
     let router = engine_core::typed_call!(
@@ -7413,7 +7393,7 @@ pub fn save_cstring(e: &mut Engine, archive: Ptr, array: Ptr, text: Ptr, offset:
         crate::havok::fields::hk_oarchive_get_stream_writer(e, crate::word_as(archive))
     );
     let position = e.vcall(writer, SLOT, &args![]).u32();
-    component_grow_if_full(e, array.addr(), ARGUMENT);
+    component_array_grow_if_full(e, array.addr(), ARGUMENT);
     let size = e.mem.u32(array.addr() + FIELD_4);
     let slot = e
         .mem
@@ -7844,7 +7824,7 @@ pub fn hk_memory_resource_handle_add_external_link(e: &mut Engine, this: Ptr, a:
     const FIELD_4: u32 = 4;
     const STRIDE: u32 = 8;
     let array = this.addr() + FIELD_10;
-    component_grow_if_full(e, array, ARGUMENT);
+    component_array_grow_if_full(e, array, ARGUMENT);
     let size = e.mem.u32(array + FIELD_4);
     let slot = e.mem.u32(array).wrapping_add(size.wrapping_mul(STRIDE));
     if slot != 0 {
@@ -7915,7 +7895,7 @@ pub fn hk_memory_resource_container_create_resource(
     e.vcall(handle, SLOT_3, &args![object, class]);
     e.call(0x00c9_0510, &args![handle]);
     let array = this.addr() + FIELD_10;
-    component_grow_if_full(e, array, ARGUMENT_2);
+    component_array_grow_if_full(e, array, ARGUMENT_2);
     let size = e.mem.u32(array + FIELD_4);
     let slot = e.mem.u32(array).wrapping_add(size.wrapping_mul(STRIDE));
     if slot != 0 {

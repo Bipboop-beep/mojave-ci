@@ -820,7 +820,7 @@ pub fn build_walls(e: &mut Engine, this: Ptr<LoadedAreaBound>, cell: u32, bounds
                 typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0056_e550,
-                    crate::cell_refs::components::bhk_aabb_phantom_bhk_aabb_phantom(
+                    crate::cell_refs::components::bhk_aabb_phantom_new(
                         e,
                         crate::word_as(memory),
                         crate::word_as(info)

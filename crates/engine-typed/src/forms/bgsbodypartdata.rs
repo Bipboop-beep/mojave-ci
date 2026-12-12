@@ -466,7 +466,7 @@ pub fn bgs_body_part_data_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             && !typed_call!(
                 crate::forms::FAMILY,
                 0x0047_26f0,
-                crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+                crate::forms::components::tes_file_next_chunk(e, crate::word_as(file))
             )
         {
             break;

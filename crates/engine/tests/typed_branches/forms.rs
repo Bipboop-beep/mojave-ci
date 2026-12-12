@@ -336,7 +336,7 @@ fn conditions_from_00401400() {
 
 #[test]
 fn conditions_from_00472100() {
-    Diff::new(entry!(0x0047_2100, methods::tesfile_address_of_m_currentform(Ptr) -> bool))
+    Diff::new(entry!(0x0047_2100, methods::tes_file_form_is_compressed(Ptr) -> bool))
         .family(&FORMS)
         .with_paths(
             &[

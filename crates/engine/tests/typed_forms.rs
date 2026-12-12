@@ -28,6 +28,8 @@ mod rtti_records;
 #[path = "speedtree/crt_fixture.rs"]
 mod crt_fixture;
 
+#[path = "typed_forms/chunks.rs"]
+mod chunks;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -5615,13 +5617,6 @@ fn attributes_destruct_biped_model_form() {
 
 // ---- TESAIForm (`ai_form`) and TESAnimation (`animation`) ----
 
-/// The words the AI form's and the animation's callees by address answer, one each from
-/// [`AI_ANSWERS`]: the equip type and a file's chunk type. (The package list's operations are
-/// this family's: their own code runs, over the package world.)
-const AI_ANSWERS: u32 = 0x0300_7000;
-const AI_ANSWERED: [u32; 1] = [
-    0x0047_26b0, // a file's chunk type
-];
 /// The animation's vtable: slot 4 (`ClearDataComponent`) holds the class's own function or a
 /// stand-in that answers a word.
 const ANIM_VTABLE: u32 = 0x0300_7100;
@@ -5672,33 +5667,8 @@ const AI_OWN_IN_PLACE: &[u32] = &[
     0x0047_f060, // the training skill's range
 ];
 
-fn ai_answer_at(addr: u32) -> u32 {
-    let index = AI_ANSWERED
-        .iter()
-        .position(|a| *a == addr)
-        .expect("an answered callee");
-    AI_ANSWERS + 4 * index as u32
-}
-
-fn ai_answer<const A: u32>(e: &mut Engine, _: &[u32]) -> Ret {
-    ret(e.mem.u32(ai_answer_at(A)))
-}
-
-fn set_ai_answer(e: &mut Engine, addr: u32, value: u32) {
-    e.mem.set_u32(ai_answer_at(addr), value);
-}
-
-macro_rules! ai_answered {
-    ($e:expr, $($addr:expr),* $(,)?) => {
-        $( $e.register($addr, ai_answer::<{ $addr }>); )*
-    };
-}
-
-/// The package world plus what the AI form and the animation reach: their callees' answers, the
-/// slot stand-in, a chunk read of the case's bytes and the save/load game.
 fn ai_world(e: &mut Engine) {
     package_world(e);
-    ai_answered!(e, 0x0047_26b0);
     e.register(VT_FN + 4, slot_answer::<4>);
     e.register(0x0047_2890, |e, a| {
         let size = e.mem.u32(AI_CHUNK_SIZE);
@@ -6586,9 +6556,8 @@ fn animation_load_names() {
             e.mem.set_u32(AI_CHUNK_SIZE, chunk.len() as u32);
             let file = file(e, false);
             e.mem.set_u32(file + FILE_CHUNK_SIZE_AT, chunk.len() as u32);
-            set_ai_answer(
-                e,
-                0x0047_26b0,
+            e.mem.set_u32(
+                file + chunks::TAG,
                 if case.word(0) == 2 { 0x4d52_4f46 } else { KFFZ },
             );
             let component = if case.word(0) == 1 { 0 } else { this };
@@ -6814,9 +6783,8 @@ const OB_SCALE_AT: u32 = 0x40;
 
 /// The callees answered by a word of their own. `00693ef0`, which sets the reference's flag 0x10,
 /// is a pathing native and runs as it is.
-const OB_ANSWERED: [u32; 41] = [
+const OB_ANSWERED: [u32; 40] = [
     0x0064_df10, // the string's deallocate
-    0x0047_26b0, // the file's current chunk type
     0x0051_0130, // the parent list's removal
     0x0048_95b0, // the form's model path
     0x0048_0e60, // the biped model's
@@ -6998,7 +6966,6 @@ fn ob_world(e: &mut Engine) {
     ob_answered!(
         e,
         0x0064_df10,
-        0x0047_26b0,
         0x0051_0130,
         0x0048_95b0,
         0x0048_0e60,
@@ -7825,9 +7792,11 @@ fn ob_load_bound() {
         ])
         .setup(|e, case| {
             ob_world(e);
-            set_ob_answer(e, 0x0047_26b0, case.word(1));
+
             let file = if case.word(0) != 0 {
                 let f = file(e, true);
+                chunks::record(e, f, 0, vec![], 0);
+                e.mem.set_u32(f + chunks::TAG, case.word(1));
                 e.mem.set_u8(f + FILE_SWAPPED_AT, case.word(2) as u8);
                 f
             } else {
@@ -15997,8 +15966,6 @@ fn av_info_load() {
     .goes_by_address(&[0x0043_8390])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
-        use std::cell::RefCell;
-        use std::rc::Rc;
         world(e);
         av_callees(e);
         let this = e.mem.alloc(AV_SIZE);
@@ -16009,7 +15976,7 @@ fn av_info_load() {
         e.register(0x00ab_0134, |_, _| Ret::default());
         e.register(0x00ab_00e0, |_, _| Ret::default());
         let file = e.mem.alloc(0x410);
-        let _kind = case.word(0);
+        let kind = case.word(0);
         let stream: Vec<(u32, u32)> = match case.word(1) {
             0 => vec![
                 (AV_CHUNK_FULL, 8),
@@ -16019,14 +15986,11 @@ fn av_info_load() {
                 (AV_CHUNK_ANAM, 8),
                 (AV_CHUNK_ICON, 8),
                 (0x1234_5678, 4),
-                (0, 0),
             ],
-            1 => vec![(AV_CHUNK_ANAM, 0), (0, 0)],
-            _ => vec![(0, 0)],
+            1 => vec![(AV_CHUNK_ANAM, 0)],
+            _ => vec![],
         };
-        let chunks = Rc::new(RefCell::new(stream));
-        let _c = chunks.clone();
-        let c = chunks.clone();
+        chunks::stream(e, file, if kind != 0 { 0x59 } else { 0x58 }, stream);
         vec![this, file]
     })
     .run()
@@ -16795,29 +16759,24 @@ fn globals_save() {
 
 #[test]
 fn globals_load() {
-    use std::cell::RefCell;
-    use std::rc::Rc;
     Diff::new(entry!(0x005a_64b0, globals::load(Ptr, Ptr) -> bool))
         .ignore_calls(&[0x0040_1660])
         .goes_by_address(&[0x0048_5110, 0x0048_4ab0])
         .local_at(0x0047_2890, 1, 8)
+        .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0, 0x0047_27f0])
         .inputs(&[Input::Of(&[6, 7]), Input::Flag])
         .setup(|e, case| {
             world(e);
-            let chunks = Rc::new(RefCell::new((
-                vec![0x444e_424f, 0x4d41_4e46, 0x5654_4c46, 0x0101_0101],
-                0usize,
-            )));
-            let _form_type = case.word(0);
-            let _c0 = chunks.clone();
-            let c1 = chunks.clone();
-            e.register(0x0040_1660, |_, _| ret(8));
+            let tags = vec![0x444e_424f, 0x4d41_4e46, 0x5654_4c46, 0x0101_0101];
+            let form_type = case.word(0);
+
             e.register(0x0047_2890, |_, _| Ret::default());
             let f = form(e, 0x20, 0, 1);
             e.mem.set_u32(f, VTABLE);
             e.mem.set_u32(VTABLE + 0xe0, 0x0000_10e0);
             e.register(0x0000_10e0, |_, _| Ret::default());
             let file = file(e, false);
+            chunks::record(e, file, form_type, tags, 8);
             vec![f, file]
         })
         .run()
@@ -17471,50 +17430,51 @@ fn media_media_set_construct() {
 
 #[test]
 fn media_controller_load() {
-    use std::cell::RefCell;
-    use std::rc::Rc;
     Diff::new(entry!(0x0059_63d0, media::controller_load(Ptr, Ptr) -> bool))
         .ignore_calls(&[0x0040_1660])
         .goes_by_address(&[0x0048_5110, 0x0048_4ab0])
         .local_at(0x0047_2890, 1, 0x10)
         .goes_by_address(&[0x0048_7050])
+        .goes_by_address(&[0x0047_26b0, 0x0047_26f0, 0x0047_27f0])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             world(e);
-            let chunks = Rc::new(RefCell::new((
-                vec![
-                    0x4449_4445u32,
-                    0x444e_424f,
-                    0x4c4c_5546,
-                    0x314d_414e,
-                    0x324d_414e,
-                    0x334d_414e,
-                    0x344d_414e,
-                    0x354d_414e,
-                    0x364d_414e,
-                    0x374d_414e,
-                    0x4d41_4e46,
-                    0x4d41_4e52,
-                    0x4d41_4e48,
-                    0x4d41_4e59,
-                    0x4d41_4e57,
-                    0x4d41_4e58,
-                    0x4d41_4e4c,
-                    0x4d41_4e47,
-                    0x4d41_4e5a,
-                ],
-                0usize,
-            )));
-            let _c = chunks.clone();
-            let c1 = chunks.clone();
-            e.register(0x0047_2890, |_, _| Ret::default());
-            e.register(0x0040_1660, |_, _| ret(8));
+            let tags = vec![
+                0x4449_4445u32,
+                0x444e_424f,
+                0x4c4c_5546,
+                0x314d_414e,
+                0x324d_414e,
+                0x334d_414e,
+                0x344d_414e,
+                0x354d_414e,
+                0x364d_414e,
+                0x374d_414e,
+                0x4d41_4e46,
+                0x4d41_4e52,
+                0x4d41_4e48,
+                0x4d41_4e59,
+                0x4d41_4e57,
+                0x4d41_4e58,
+                0x4d41_4e4c,
+                0x4d41_4e47,
+                0x4d41_4e5a,
+            ];
+            e.register(0x0047_2890, |e, a| {
+                if a[2] == 4 {
+                    e.mem.set_u32(a[1], e.mem.u32(a[0] + chunks::TAG));
+                }
+                Ret::default()
+            });
+
             e.register(0x005a_e3d0, |_, _| Ret::default());
             let this = e.mem.alloc(0xc0);
             e.mem.set_u32(this, VTABLE);
             e.mem.set_u32(VTABLE + 0xe0, 0x0000_10e0);
             e.register(0x0000_10e0, |_, _| Ret::default());
-            vec![this, file(e, false)]
+            let file = file(e, false);
+            chunks::record(e, file, 0, tags, 8);
+            vec![this, file]
         })
         .run()
         .assert_same();
@@ -18147,28 +18107,22 @@ fn media_ammo_effect_destructors() {
 
 #[test]
 fn media_ammo_effect_load() {
-    use std::cell::RefCell;
-    use std::rc::Rc;
-    for (_form_type, swap, chunks) in [(0x72u32, 1u32, true), (0x72, 0, true), (0x71, 0, false)] {
+    for (form_type, swap, chunks) in [(0x72u32, 1u32, true), (0x72, 0, true), (0x71, 0, false)] {
         Diff::new(entry!(0x0059_9d70, media::ammo_effect_load(Ptr, Ptr) -> bool))
             .ignore_calls(&[0x0040_1660, 0x0040_1680])
             .goes_by_address(&[0x0048_5110, 0x0048_4ab0, 0x0048_61f0])
             .local_at(0x0047_2890, 1, 0x10)
             .goes_by_address(&[0x0048_7050])
+            .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0])
             .inputs(&[Input::Of(&[0])])
             .setup(move |e, _| {
                 world(e);
-                let queue = Rc::new(RefCell::new((
-                    if chunks {
-                        vec![0x4449_4445u32, 0x444e_424f, 0x4c4c_5546, 0x4154_4144]
-                    } else {
-                        vec![]
-                    },
-                    0usize,
-                )));
-                let _q = queue.clone();
-                let q1 = queue.clone();
-                e.register(0x0040_1660, |_, _| ret(8));
+                let tags = if chunks {
+                    vec![0x4449_4445u32, 0x444e_424f, 0x4c4c_5546, 0x4154_4144]
+                } else {
+                    vec![]
+                };
+
                 e.register(0x0047_2890, |_, _| Ret::default());
                 e.register(0x005a_6b10, |_, _| Ret::default());
                 let this = e.mem.alloc(0x30);
@@ -18176,6 +18130,7 @@ fn media_ammo_effect_load() {
                 e.mem.set_u32(VTABLE + 0xe0, 0x0000_10e0);
                 e.register(0x0000_10e0, |_, _| Ret::default());
                 let file = file(e, false);
+                chunks::record(e, file, form_type, tags, 8);
                 e.mem.set_u32(file + 0x25c, 8);
                 e.mem.set_u8(file + FILE_SWAPPED_AT, swap as u8);
                 vec![this, file]
@@ -18631,8 +18586,6 @@ fn ls_category_save() {
 
 #[test]
 fn ls_category_load_save_copy_compare() {
-    use std::cell::RefCell;
-    use std::rc::Rc;
     Diff::new(entry!(0x005a_7910, load_screen::category_load(Ptr, Ptr) -> bool))
         .forms()
         .ignore_calls(&[0x0040_1660, 0x0040_1680])
@@ -18642,19 +18595,15 @@ fn ls_category_load_save_copy_compare() {
         .inputs(&[Input::Of(&[0x6b, 0x6a])])
         .setup(|e, case| {
             world(e);
-            let chunks = Rc::new(RefCell::new((
-                vec![0x4449_4445u32, 0x444e_424f, 0x4c4c_5546, 0x4154_4144],
-                0usize,
-            )));
-            let _form_type = case.word(0);
-            let _c = chunks.clone();
-            let c1 = chunks.clone();
+            let tags = vec![0x4449_4445u32, 0x444e_424f, 0x4c4c_5546, 0x4154_4144];
+            let form_type = case.word(0);
             e.register(0x0047_2890, |_, _| Ret::default());
             let this = e.mem.alloc(0x28);
             e.mem.set_u32(this, VTABLE);
             e.mem.set_u32(VTABLE + 0xe0, 0x0000_10e0);
             e.register(0x0000_10e0, |_, _| Ret::default());
             let file = file(e, false);
+            chunks::record(e, file, form_type, tags, 8);
             e.mem.set_u32(file + 0x25c, 8);
             e.mem.set_u8(file + FILE_SWAPPED_AT, 1);
             e.register(0x0048_3710, |_, _| Ret::default());
@@ -18741,6 +18690,7 @@ fn globals_load_jip_g52_seam() {
     use engine_core::extend::{jip_patches, Owner, SiteSlot};
     Diff::new(entry!(0x005a_64b0, globals::load(Ptr, Ptr) -> bool))
         .goes_by_address(&[0x0048_5110])
+        .goes_by_address(&[0x0047_2660, 0x0047_26b0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             world(e);
@@ -18752,7 +18702,9 @@ fn globals_load_jip_g52_seam() {
             });
             let form_flag = case.word(1) != 0;
             let f = form(e, 0x20, if form_flag { 0x40 } else { 0 }, 1);
-            vec![f, file(e, false)]
+            let file = file(e, false);
+            chunks::record(e, file, 6, vec![], 0);
+            vec![f, file]
         })
         .run()
         .assert_same();

@@ -7,6 +7,8 @@
 //! doubles for the callees by address that do real work. A callee the exe calls as a one-line body
 //! that the typed code does in place is left out of the translation's calls with `ignore_calls`.
 
+#[path = "typed_forms/chunks.rs"]
+pub mod chunks;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
@@ -225,16 +227,6 @@ fn idle_world(e: &mut Engine) {
         Ret::default()
     });
     // The file the load reads: its tag at +0, chunk size at +4, fix-up byte at +8, data at +0x10.
-    e.register(0x0047_2890, |e, a| {
-        let size = e.mem.u32(a[0] + 4).min(a[2]);
-        for i in 0..size {
-            let b = e.mem.u8(a[0] + 0x10 + i);
-            e.mem.set_u8(a[1] + i, b);
-        }
-        Ret::default()
-    });
-    e.register(0x0040_1660, |e, a| ret(e.mem.u32(a[0] + 4)));
-    e.register(0x0040_1680, |e, a| ret(u32::from(e.mem.u8(a[0] + 8) != 0)));
     e.register(0x007c_b2e0, |e, a| {
         let capacity = e.mem.u32(a[0] + 0xc);
         let value = e.mem.u32(a[1]);
@@ -459,13 +451,7 @@ fn idle_collection_load() {
             let array = if case.word(2) == 0 { 0 } else { e.mem.alloc(8) };
             e.mem.set_u32(this + IC_ARRAY, array);
             e.mem.set_u32(this + IC_TIMER, 0x1111_1111);
-            let file = e.mem.alloc(0x20);
-            e.mem.set_u32(file, case.word(0));
-            e.mem.set_u32(file + 4, case.word(3));
-            // The fix-up byte is its own word, so the swap runs even when the chunk size is
-            // even (the IDLA path needs size == count * 4).
-            e.mem.set_u8(file + 8, case.word(4) as u8);
-            e.mem.set_u32(file + 0x10, 0x0102_0304);
+            let file = idle_chunk(e, case.word(0), case.word(3), case.word(4), 0x0102_0304);
             vec![this, file]
         })
         .run()
@@ -481,10 +467,7 @@ fn idle_collection_load_timer_goes_direct() {
         .inputs(&[Input::Of(&[0x544c_4449]), Input::Of(&[0])])
         .setup(|e, case| {
             let this = e.mem.alloc(0x20);
-            let file = e.mem.alloc(0x20);
-            e.mem.set_u32(file, case.word(0));
-            e.mem.set_u32(file + 4, 4);
-            e.mem.set_u32(file + 0x10, 0x3f80_0000);
+            let file = idle_chunk(e, case.word(0), 4, 0, 0x3f80_0000);
             vec![this, file]
         })
         .run()
@@ -854,6 +837,46 @@ fn manager(e: &mut Engine) -> u32 {
     this
 }
 
+const UNKNOWN_CHUNK: u32 = u32::from_le_bytes(*b"JUNK");
+const FORM_OFFSET: u32 = 0x268;
+const VERSION: u32 = 0x254;
+const SWAPPED: u32 = 0x299;
+const FILE_BYTES: u32 = 0x410;
+
+// Payload and header reads follow the same offset, including repeated tags.
+fn idle_chunk(e: &mut Engine, tag: u32, size: u32, swap: u32, value: u32) -> u32 {
+    let mut data = value.to_le_bytes().to_vec();
+    data.resize(size as usize, 0);
+    let file = chunk_file(e, 0, vec![(tag, data)], swap != 0);
+    e.mem.set_u8(file + SWAPPED, swap as u8);
+    e.mem.set_u32(file + chunks::TAG, tag);
+    e.mem.set_u32(file + chunks::SIZE, size);
+    file
+}
+fn chunk_file(e: &mut Engine, kind: u32, data: Vec<(u32, Vec<u8>)>, swapped: bool) -> u32 {
+    const HEADER: u32 = 6;
+    const READ_CHUNK: u32 = 0x0047_2890;
+    let file = e.mem.alloc(FILE_BYTES);
+    e.mem.set_u8(file + SWAPPED, u8::from(swapped));
+    let headers = data
+        .iter()
+        .map(|(tag, bytes)| (*tag, bytes.len() as u32))
+        .collect();
+    chunks::stream(e, file, kind, headers);
+    e.register_double(READ_CHUNK, move |e, a| {
+        let mut offset = e.mem.u32(a[0] + FORM_OFFSET);
+        for (_, bytes) in &data {
+            if offset == 0 {
+                let count = (a[2] as usize).min(bytes.len());
+                e.mem.write(a[1], &bytes[..count]);
+                return Ret::default();
+            }
+            offset = offset.checked_sub(HEADER + bytes.len() as u32).unwrap();
+        }
+        Ret::default()
+    });
+    file
+}
 fn dom_world(e: &mut Engine) {
     e.map(DOM_INSTANCE, 0x1000);
     e.map(DOM_OBJECT_TABLE, 0x1000);
@@ -893,21 +916,6 @@ fn dom_world(e: &mut Engine) {
     e.register(0x0048_39c0, |_, a| ret(a[0]));
     // The file: form type at +0, chunk size at +4, current and next chunk at +8/+0xc, data at
     // +0x10, the needs-swap word at +0x14.
-    e.register(0x0047_2660, |e, a| ret(e.mem.u32(a[0])));
-    e.register(0x0047_2890, |e, a| {
-        let size = e.mem.u32(a[0] + 4).min(a[2]);
-        for i in 0..size {
-            let b = e.mem.u8(a[0] + 0x10 + i);
-            e.mem.set_u8(a[1] + i, b);
-        }
-        Ret::default()
-    });
-    e.register(0x0047_26f0, |e, a| {
-        let next = e.mem.u32(a[0] + 0xc);
-        e.mem.set_u32(a[0] + 8, next);
-        u32::from(next != 0).into_ret()
-    });
-    e.register(0x0040_1680, |e, a| ret(e.mem.u32(a[0] + 0x14)));
     e.register(0x005b_5e40, |_, _| Ret::default());
     e.register(0x0040_13e0, |e, a| {
         ret(u32::from(e.mem.u8(a[0] + 8) & 8 != 0))
@@ -1049,22 +1057,12 @@ fn dom_load() {
         .setup(|e, case| {
             dom_world(e);
             let this = e.mem.alloc(0xa0);
-            let file = e.mem.alloc(0x20);
-            e.mem.set_u32(file, case.word(1));
-            e.mem.set_u32(file + 4, 0x88);
-            e.mem.set_u32(
-                file + 8,
-                if case.word(0) == 0 {
-                    0x1234
-                } else {
-                    0x4154_4144
-                },
-            );
-            e.mem.set_u32(file + 0xc, 0);
-            e.mem.set_u32(file + 0x14, case.word(2));
-            for i in 0..0x88 {
-                e.mem.set_u8(file + 0x10 + i, (i as u8).wrapping_mul(3));
-            }
+            const DATA: u32 = u32::from_le_bytes(*b"DATA");
+            let tag = if case.word(0) == 0 { 0x1234 } else { DATA };
+            let payload = (0..DOM_OBJECT_COUNT * 4)
+                .map(|i| (i as u8).wrapping_mul(3))
+                .collect();
+            let file = chunk_file(e, case.word(1), vec![(tag, payload)], case.word(2) != 0);
             vec![this, file]
         })
         .run()
@@ -1134,8 +1132,6 @@ fn dom_get_default_object() {
 /// reader over `chunks` (a `DATA` chunk's first byte a percentage, then a model name and a flag
 /// byte).
 fn debris_world(e: &mut Engine, record_type: u32, chunks: Vec<(u32, Vec<u8>)>) -> (u32, u32) {
-    use std::cell::Cell;
-    use std::rc::Rc;
     let this = e.mem.alloc(0x30);
     let vtable = e.mem.alloc(0x140);
     for (slot, target) in [
@@ -1151,27 +1147,7 @@ fn debris_world(e: &mut Engine, record_type: u32, chunks: Vec<(u32, Vec<u8>)>) -
         e.register(target, |_, _| Ret::default());
     }
     e.register(0x0090_0030, |_, _| 0x6000u32.into_ret());
-    let file = e.mem.alloc(8);
-    let list = Rc::new(chunks);
-    let current = Rc::new(Cell::new(0usize));
-    e.register_double(0x0047_2660, move |_, _| record_type.into_ret());
-    let (_l, _c) = (list.clone(), current.clone());
-    let (l, c) = (list.clone(), current.clone());
-    e.register_double(0x0047_26f0, move |_, _| {
-        c.set(c.get() + 1);
-        u32::from(c.get() < l.len()).into_ret()
-    });
-    let (l, c) = (list.clone(), current.clone());
-    e.register_double(0x0040_1660, move |_, _| {
-        (l[c.get()].1.len() as u32).into_ret()
-    });
-    let (l, c) = (list, current);
-    e.register_double(0x0047_2890, move |e, a| {
-        let data = &l[c.get()].1;
-        let n = (a[2] as usize).min(data.len());
-        e.mem.write(a[1], &data[..n]);
-        Ret::default()
-    });
+    let file = chunk_file(e, record_type, chunks, false);
     e.register(0x0040_1000, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
     e.register(0x0040_1030, |_, _| Ret::default());
     e.register(0x0044_a670, |e, a| {
@@ -1202,6 +1178,7 @@ fn debris_load() {
             0x0084_e3a0,
         ])
         .goes_by_address(&[0x0040_1660])
+        .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0])
         .inputs(&[Input::Of(&[0x51, 0x52])])
         .setup(|e, case| {
             let chunks = if case.word(0) == 0x52 {
@@ -1236,6 +1213,7 @@ fn debris_load_warns_without_last_data() {
         ])
         .goes_by_address(&[0x0048_8fd0, 0x0048_8ff0])
         .goes_by_address(&[0x0040_1660])
+        .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0])
         .inputs(&[Input::Of(&[0x52])])
         .setup(|e, _| {
             let (this, file) = debris_world(
@@ -1477,32 +1455,17 @@ fn constructible_object_init_item() {
 /// The record world of `Load`: a file whose chunks are read in order, and an object with the
 /// vtable slots `Load` calls.
 fn co_load_world(e: &mut Engine, chunks: &[(u32, &[u8])]) -> (u32, u32) {
-    use std::cell::Cell;
-    use std::rc::Rc;
     let this = co_object(e);
-    let file = e.mem.alloc(0x40);
-    let list: Vec<(u32, Vec<u8>)> = chunks.iter().map(|(s, d)| (*s, d.to_vec())).collect();
-    let list = Rc::new(list);
-    let position = Rc::new(Cell::new(0usize));
-    let (_l, _p) = (list.clone(), position.clone());
-    let (l, p) = (list.clone(), position.clone());
-    e.register_double(0x0047_26f0, move |_, _| {
-        p.set(p.get() + 1);
-        u32::from(p.get() < l.len()).into_ret()
-    });
-    let (l, p) = (list.clone(), position.clone());
-    e.register_double(0x0040_1660, move |_, _| {
-        (l[p.get()].1.len() as u32).into_ret()
-    });
-    let (l, p) = (list.clone(), position.clone());
-    e.register_double(0x0047_2890, move |e, a| {
-        let data = &l[p.get()].1;
-        let n = (a[2] as usize).min(data.len());
-        e.mem.write(a[1], &data[..n]);
-        Ret::default()
-    });
-    let (_l, _p) = (list, position);
-    e.register(0x0040_3570, |_, _| 0x1_0005u32.into_ret());
+    let file = chunk_file(
+        e,
+        0,
+        chunks
+            .iter()
+            .map(|(tag, data)| (*tag, data.to_vec()))
+            .collect(),
+        false,
+    );
+    e.mem.set_u16(file + VERSION, 5);
     for addr in [
         0x0048_7050,
         0x0048_92d0,
@@ -1538,7 +1501,7 @@ fn constructible_object_load() {
         (0x4454_5344, &[0; 4]),
         (0x4d41_4e52, &[0x11, 0, 0, 0]),
         (0x4d41_4e43, &[0x22, 0, 0, 0]),
-        (0x5858_5858, &[0; 4]),
+        (UNKNOWN_CHUNK, &[0; 4]),
     ];
     Diff::new(entry!(
         0x004f_96f0,
@@ -1548,6 +1511,7 @@ fn constructible_object_load() {
     .goes_by_address(&[0x0040_3570, 0x0048_61f0, 0x0048_7050])
     .goes_by_address(&[0x006e_cd40])
     .goes_by_address(&[0x0040_1660])
+    .goes_by_address(&[0x0047_26b0, 0x0047_26f0, 0x0047_27f0, 0x0047_a290])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _| {
         let (this, file) = co_load_world(e, chunks);
@@ -1565,6 +1529,7 @@ fn constructible_object_load_of_a_null_object() {
     ))
     .goes_by_address(&[0x0048_5110, 0x0048_4ab0])
     .goes_by_address(&[0x0048_7050])
+    .goes_by_address(&[0x0047_26b0, 0x0047_26f0])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _| {
         let (_, file) = co_load_world(
@@ -1660,33 +1625,17 @@ fn head_part_add_extra_part() {
 
 /// The load world: a head part, a file, and the chunk reader over `chunks`.
 fn hp_load_world(e: &mut Engine, form_type: u32, chunks: &[(u32, &[u8])]) -> (u32, u32) {
-    use std::cell::Cell;
-    use std::rc::Rc;
     let part = hp_part(e);
-    let file = e.mem.alloc(0x300);
-    let list: Vec<(u32, Vec<u8>)> = chunks.iter().map(|(s, d)| (*s, d.to_vec())).collect();
-    let list = Rc::new(list);
-    let position = Rc::new(Cell::new(0usize));
-    e.register_double(0x0047_2660, move |_, _| form_type.into_ret());
-    let (_l, _p) = (list.clone(), position.clone());
-    let (l, p) = (list.clone(), position.clone());
-    e.register_double(0x0040_1660, move |_, _| {
-        (l[p.get()].1.len() as u32).into_ret()
-    });
-    let (l, p) = (list.clone(), position.clone());
-    e.register_double(0x0047_2890, move |e, a| {
-        let data = &l[p.get()].1;
-        let n = (a[2] as usize).min(data.len());
-        e.mem.write(a[1], &data[..n]);
-        Ret::default()
-    });
-    let (_l, _p) = (list.clone(), position.clone());
-    let (_, p) = (list, position);
-    e.register_double(0x0047_26f0, move |_, _| {
-        p.set(p.get() + 1);
-        u32::from(p.get() < 0x100).into_ret()
-    });
-    e.register(0x0040_3570, |_, _| 0x1_0005u32.into_ret());
+    let file = chunk_file(
+        e,
+        form_type,
+        chunks
+            .iter()
+            .map(|(tag, data)| (*tag, data.to_vec()))
+            .collect(),
+        false,
+    );
+    e.mem.set_u16(file + VERSION, 5);
     for addr in [
         0x0048_5110,
         0x0048_92d0,
@@ -1717,6 +1666,7 @@ fn head_part_load() {
         .goes_by_address(&[0x0048_5110, 0x005e_7790])
         .goes_by_address(&[0x0040_3570, 0x0048_7050])
         .goes_by_address(&[0x0040_1660])
+        .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0, 0x0047_27f0])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[8, 9])])
         .setup(move |e, case| {
             let chunks = if case.word(1) == 9 && case.word(0) == 0 {
@@ -2126,41 +2076,17 @@ fn ex_load_world(
     chunks: &[(u32, &[u8])],
     swaps: bool,
 ) -> (u32, u32) {
-    use std::cell::Cell;
-    use std::rc::Rc;
     ex_world(e);
     let this = explosion(e);
-    let file = e.mem.alloc(0x40);
-    let list: Vec<(u32, Vec<u8>)> = chunks.iter().map(|(s, d)| (*s, d.to_vec())).collect();
-    let list = Rc::new(list);
-    let position = Rc::new(Cell::new(0usize));
-    e.register_double(0x0047_2660, move |_, _| form_type.into_ret());
-    let (_l, _p) = (list.clone(), position.clone());
-    let (l, p) = (list.clone(), position.clone());
-    e.register_double(0x0047_26f0, move |_, _| {
-        p.set(p.get() + 1);
-        u32::from(p.get() < l.len()).into_ret()
-    });
-    let (l, p) = (list.clone(), position.clone());
-    e.register_double(0x0040_1660, move |_, _| {
-        (l[p.get()].1.len() as u32).into_ret()
-    });
-    let (l, p) = (list.clone(), position.clone());
-    e.register_double(0x0047_2890, move |e, a| {
-        let data = &l[p.get()].1;
-        let n = (a[2] as usize).min(data.len());
-        e.mem.write(a[1], &data[..n]);
-        Ret::default()
-    });
-    let (_l, _p) = (list.clone(), position.clone());
-    let (l, p) = (list, position);
-    e.register_double(0x0047_2840, move |e, a| {
-        let data = &l[p.get()].1;
-        let n = 2.min(data.len());
-        e.mem.write(a[1], &data[..n]);
-        Ret::default()
-    });
-    e.register_double(0x0040_1680, move |_, _| u32::from(swaps).into_ret());
+    let file = chunk_file(
+        e,
+        form_type,
+        chunks
+            .iter()
+            .map(|(tag, data)| (*tag, data.to_vec()))
+            .collect(),
+        swaps,
+    );
     (this, file)
 }
 
@@ -2179,13 +2105,21 @@ fn explosion_load() {
         (0x4d41_4e4d, &[5, 0, 0, 0]),
         (0x4d41_4e49, &[6, 0, 0, 0]),
         (0x4154_4144, &[7; 0x34]),
-        (0x5858_5858, &[0; 4]),
+        (UNKNOWN_CHUNK, &[0; 4]),
     ];
     Diff::new(entry!(0x004f_b0d0, bgs_explosion::load(Ptr, Ptr) -> bool))
         .goes_by_address(&[0x0048_5110, 0x0048_4ab0])
         .goes_by_address(&[0x0048_61f0, 0x0048_7050])
         .goes_by_address(&[0x0048_3170, 0x006e_cd40])
         .goes_by_address(&[0x0040_1660])
+        .goes_by_address(&[
+            0x0040_1680,
+            0x0047_2660,
+            0x0047_26b0,
+            0x0047_26f0,
+            0x0047_27f0,
+            0x0047_2840,
+        ])
         .inputs(&[Input::Of(&[0x51, 0x50]), Input::Flag])
         .setup(move |e, case| {
             let chunks = if case.word(0) == 0x51 { chunks } else { &[] };
@@ -2555,32 +2489,16 @@ fn ez_load_world(
     chunks: &[(u32, &[u8])],
     swaps: bool,
 ) -> (u32, u32) {
-    use std::cell::Cell;
-    use std::rc::Rc;
     let this = ez_zone(e);
-    let file = e.mem.alloc(0x40);
-    let list: Vec<(u32, Vec<u8>)> = chunks.iter().map(|(s, d)| (*s, d.to_vec())).collect();
-    let list = Rc::new(list);
-    let position = Rc::new(Cell::new(0usize));
-    e.register_double(0x0047_2660, move |_, _| form_type.into_ret());
-    let (_l, _p) = (list.clone(), position.clone());
-    let (l, p) = (list.clone(), position.clone());
-    e.register_double(0x0047_26f0, move |_, _| {
-        p.set(p.get() + 1);
-        u32::from(p.get() < l.len()).into_ret()
-    });
-    let (l, p) = (list.clone(), position.clone());
-    e.register_double(0x0040_1660, move |_, _| {
-        (l[p.get()].1.len() as u32).into_ret()
-    });
-    let (l, p) = (list, position);
-    e.register_double(0x0047_2890, move |e, a| {
-        let data = &l[p.get()].1;
-        let n = (a[2] as usize).min(data.len());
-        e.mem.write(a[1], &data[..n]);
-        Ret::default()
-    });
-    e.register_double(0x0040_1680, move |_, _| u32::from(swaps).into_ret());
+    let file = chunk_file(
+        e,
+        form_type,
+        chunks
+            .iter()
+            .map(|(tag, data)| (*tag, data.to_vec()))
+            .collect(),
+        swaps,
+    );
     e.register(0x0050_3210, |e, a| {
         let w = e.mem.u32(a[0]);
         e.mem.set_u32(a[0], w.swap_bytes());
@@ -2602,7 +2520,7 @@ fn encounter_zone_load() {
         (0x4154_4144, &[1, 2, 3, 4, 5, 6, 7, 8]),
         (0x4449_4445, b"MyZone\0"),
         (0x444e_424f, &[]),
-        (0x5858_5858, &[9]),
+        (UNKNOWN_CHUNK, &[9]),
     ];
     Diff::new(entry!(
         0x0052_5d40,
@@ -2610,6 +2528,7 @@ fn encounter_zone_load() {
     ))
     .goes_by_address(&[0x0048_5110, 0x0048_4ab0])
     .goes_by_address(&[0x0040_1660])
+    .goes_by_address(&[0x0040_1680, 0x0047_2660, 0x0047_26b0, 0x0047_26f0])
     .inputs(&[Input::Of(&[0x61, 0x60]), Input::Flag])
     .setup(move |e, case| {
         let chunks = if case.word(0) == 0x61 { chunks } else { &[] };
@@ -3093,33 +3012,16 @@ fn cs_load_world(
     chunks: &[(u32, &[u8])],
     swaps: bool,
 ) -> (u32, u32) {
-    use std::cell::Cell;
-    use std::rc::Rc;
     let this = camera_shot(e);
-    let file = e.mem.alloc(0x40);
-    let list: Vec<(u32, Vec<u8>)> = chunks.iter().map(|(s, d)| (*s, d.to_vec())).collect();
-    let list = Rc::new(list);
-    let position = Rc::new(Cell::new(0usize));
-    e.register_double(0x0047_2660, move |_, _| form_type.into_ret());
-    let (_l, _p) = (list.clone(), position.clone());
-    let (l, p) = (list.clone(), position.clone());
-    e.register_double(0x0047_26f0, move |_, _| {
-        p.set(p.get() + 1);
-        u32::from(p.get() < l.len()).into_ret()
-    });
-    let (l, p) = (list.clone(), position.clone());
-    e.register_double(0x0040_1660, move |_, _| {
-        (l[p.get()].1.len() as u32).into_ret()
-    });
-    let (l, p) = (list.clone(), position.clone());
-    e.register_double(0x0047_2890, move |e, a| {
-        let data = &l[p.get()].1;
-        let n = (a[2] as usize).min(data.len());
-        e.mem.write(a[1], &data[..n]);
-        Ret::default()
-    });
-    let (_l, _p) = (list, position);
-    e.register_double(0x0040_1680, move |_, _| u32::from(swaps).into_ret());
+    let file = chunk_file(
+        e,
+        form_type,
+        chunks
+            .iter()
+            .map(|(tag, data)| (*tag, data.to_vec()))
+            .collect(),
+        swaps,
+    );
     e.register(0x0040_1080, |e, a| {
         let w = e.mem.u32(a[0]);
         e.mem.set_u32(a[0], w.swap_bytes());
@@ -3156,13 +3058,20 @@ fn camera_shot_load() {
         (0x4154_4144, &[0x11; 0x20]),
         // The 0x28-byte data read in place.
         (0x4154_4144, &[0x22; 0x28]),
-        (0x5858_5858, &[0]),
+        (UNKNOWN_CHUNK, &[0]),
     ];
     Diff::new(entry!(0x0058_c090, bgs_camera_shot::load(Ptr, Ptr) -> bool))
         .goes_by_address(&[0x0048_5110, 0x0058_c2e0, 0x0058_c3c0, 0x0040_3d30])
         .goes_by_address(&[0x0048_61f0])
         .goes_by_address(&[0x006e_cd40])
         .goes_by_address(&[0x0040_1660])
+        .goes_by_address(&[
+            0x0040_1680,
+            0x0047_2660,
+            0x0047_26b0,
+            0x0047_26f0,
+            0x0047_27f0,
+        ])
         .inputs(&[Input::Of(&[0x5b, 0x5a]), Input::Flag])
         .setup(move |e, case| {
             let chunks = if case.word(0) == 0x5b { chunks } else { &[] };

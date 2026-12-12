@@ -9,6 +9,8 @@
 //! where their real function is cheap to run, and `goes_by_address` where the test only needs the
 //! translation's answer.
 
+#[path = "typed_forms/chunks.rs"]
+pub mod chunks;
 use engine as _;
 use engine_core::extend::{Hook, Owner, SiteSlot};
 use engine_core::prelude::*;
@@ -838,8 +840,6 @@ fn av_0067_0120_enum_names() {
 
 #[test]
 fn av_0067_01a0_info_load() {
-    use std::cell::RefCell;
-    use std::rc::Rc;
     Diff::new(entry!(
         0x0067_01a0,
         actorvalue::actor_value_info_load(u32, u32) -> bool
@@ -847,6 +847,7 @@ fn av_0067_01a0_info_load() {
     .goes_by_address(&[0x0048_7050])
     .goes_by_address(&[0x0043_8390])
     .goes_by_address(&[0x0040_1660])
+    .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0, 0x0048_2d50])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .goes_by_address(&[0x0048_5110, 0x0048_4ab0])
     .local_at(0x0047_2890, 1, 0x10)
@@ -869,7 +870,7 @@ fn av_0067_01a0_info_load() {
         e.register(0x0043_8390, |_, _| Ret::default());
         e.register(0x0047_2890, |_, _| Ret::default());
         let form_type = if case.word(0) == 0 { 0x58 } else { 0x59 };
-        e.register_double(0x0047_2660, move |_, _| ret(form_type));
+
         let chunks: Vec<u32> = match case.word(0) {
             1 => vec![
                 CHUNK_FULL,
@@ -883,26 +884,16 @@ fn av_0067_01a0_info_load() {
             _ => vec![CHUNK_ANAM],
         };
         let anam_size = if case.word(0) == 2 { 0 } else { 4 };
-        let queue = Rc::new(RefCell::new(chunks));
-        let q = queue.clone();
-        e.register_double(0x0047_26b0, move |_, _| {
-            ret(q.borrow().first().copied().unwrap_or(0))
-        });
-        let q = queue.clone();
-        e.register_double(0x0047_26f0, move |_, _| {
-            q.borrow_mut().remove(0);
-            ret(u32::from(!q.borrow().is_empty()))
-        });
-        let q = queue.clone();
-        e.register_double(0x0040_1660, move |_, _| {
-            let chunk = q.borrow().first().copied().unwrap_or(0);
-            ret(match chunk {
-                CHUNK_EDID => 8,
-                CHUNK_ANAM => anam_size,
-                _ => 8,
+        let file = e.mem.alloc(0x410);
+        let stream = chunks
+            .into_iter()
+            .map(|tag| {
+                let size = if tag == CHUNK_ANAM { anam_size } else { 8 };
+                (tag, size)
             })
-        });
-        vec![this, 0x7000]
+            .collect();
+        chunks::stream(e, file, form_type, stream);
+        vec![this, file]
     })
     .run()
     .assert_same();

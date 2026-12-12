@@ -685,7 +685,7 @@ pub fn load_chunk(e: &mut Engine, this: u32, file: u32, buffer: u32) {
             typed_call!(
                 crate::forms::FAMILY,
                 0x0047_26f0,
-                crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+                crate::forms::components::tes_file_next_chunk(e, crate::word_as(file))
             );
         }
         // EXTRA_NAVMESH_PORTAL: the chunk read whole for the portal's own loader.
@@ -819,7 +819,7 @@ pub fn load_chunk(e: &mut Engine, this: u32, file: u32, buffer: u32) {
             typed_call!(
                 crate::forms::FAMILY,
                 0x0047_26f0,
-                crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+                crate::forms::components::tes_file_next_chunk(e, crate::word_as(file))
             );
             e.call(
                 PACKAGE_EVENT_ACTION_LOAD,
@@ -1157,7 +1157,7 @@ fn load_rooms(e: &mut Engine, this: u32, file: u32) {
         typed_call!(
             crate::forms::FAMILY,
             0x0047_26f0,
-            crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+            crate::forms::components::tes_file_next_chunk(e, crate::word_as(file))
         );
         let room = file_word(e, file);
         add_head(e, data.wrapping_add(8), room);

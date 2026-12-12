@@ -75,10 +75,7 @@ const PAGES: [u32; 9] = [
     M_CONTROL,
 ];
 
-/// The callees by address.
-const CELL_INTERIOR_DATA: u32 = 0x0054_4600;
 const CELL_EXTERIOR_DATA: u32 = 0x0054_45d0;
-const CELL_GET_REGION_LIST: u32 = 0x0054_7110;
 const REGION_DATA_PRIORITY: u32 = 0x005b_b4d0;
 const REGION_AREA_SCALE: u32 = 0x004f_8560;
 const DATA_HANDLER_GROUPS: u32 = 0x0074_0940;

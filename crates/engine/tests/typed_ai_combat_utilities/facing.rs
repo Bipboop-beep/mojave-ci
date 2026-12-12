@@ -755,7 +755,6 @@ fn is_target_in_hit_cone_branches_and_rounding() {
         const AUTO_AIM_ACTOR: u32 = 0xd2c;
         const GET_NODE: u32 = 0x1d0;
         const VT_AIM_NODE: u32 = 0xf000_0100;
-        const VATS_ACTION: u32 = 0x009c_71c0;
         const VATS_PAGE: u32 = 0x011f_2000;
         const ANGLE_PAGE: u32 = 0x0107_7000;
         e.map(VATS_PAGE, 0x1000);

@@ -26,7 +26,6 @@ mod collision_object {
     use super::*;
     use engine_typed::havok::collision_object as co;
 
-    const BASE_CONSTRUCT: u32 = 0x00c6_b910;
     const COPY_MEMBERS: u32 = 0x00c6_ba30;
     const BASE_ADD_VIEWER_STRINGS: u32 = 0x00c6_c430;
     const OPERATOR_NEW: u32 = 0x00aa_13e0;

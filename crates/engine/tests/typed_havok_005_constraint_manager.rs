@@ -30,7 +30,6 @@ mod constraint_manager {
     const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
     const ADD_REFERENCE: u32 = 0x00c9_0510;
     const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-    const TYPE_0_CONSTRUCT: u32 = 0x00cb_9c30;
     const DATA_TYPE_SLOT: u32 = 0x0900_0020;
     const DESTRUCT_SLOT: u32 = 0x0900_0000;
     const CLONE_SLOT: u32 = 0x0900_0004;
@@ -115,7 +114,7 @@ mod constraint_manager {
             e.mem.set_u32(thread + SCOPE_WORD, 0x77);
             e.register(MEMORY_ALLOCATE, |e, a| e.mem.alloc(a[1]).into_ret());
             let constraint_type = c.word(0);
-            for constructor in [0x00cb_9c30u32, 0x009b_a550, 0x00cc_7f10] {
+            for constructor in [0x009b_a550u32, 0x00cc_7f10] {
                 e.register(constructor, |_, a| a[0].into_ret());
             }
             vec![constraint_type]

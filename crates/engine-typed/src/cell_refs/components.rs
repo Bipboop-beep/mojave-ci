@@ -3914,7 +3914,7 @@ pub fn bhk_simple_shape_phantom_scalar_deleting_destructor(
 }
 
 // Typed from 0056e550
-pub fn bhk_aabb_phantom_bhk_aabb_phantom(e: &mut Engine, this: Ptr, cinfo: Ptr) -> Ptr {
+pub fn bhk_aabb_phantom_new(e: &mut Engine, this: Ptr, cinfo: Ptr) -> Ptr {
     const VTABLE_BHK_AABB_PHANTOM: u32 = 0x0103_0864;
     const COUNT_BHK_AABB_PHANTOM: u32 = 0x0126_8244;
     engine_core::typed_call!(
@@ -5135,7 +5135,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0056_e420, bhk_phantom_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x0056_e460, bhk_shape_phantom_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x0056_e4b0, bhk_simple_shape_phantom_scalar_deleting_destructor(Ptr, u32) -> Ptr),
-        entry!(0x0056_e550, bhk_aabb_phantom_bhk_aabb_phantom(Ptr, Ptr) -> Ptr),
+        entry!(0x0056_e550, bhk_aabb_phantom_new(Ptr, Ptr) -> Ptr),
         entry!(0x0056_e5e0, bhk_aabb_phantom_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x0056_e610, bhk_box_shape_bhk_box_shape(Ptr, Ptr) -> Ptr),
         entry!(0x0056_e740, bhk_shape_scalar_deleting_destructor(Ptr, u32) -> Ptr),

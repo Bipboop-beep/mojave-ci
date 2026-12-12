@@ -1239,7 +1239,7 @@ pub fn tesfile_update_form_header_size(e: &mut Engine, this: Ptr) {
     if !engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0047_2100,
-        crate::forms::methods::tesfile_address_of_m_currentform(e, crate::word_as(this))
+        crate::forms::methods::tes_file_form_is_compressed(e, crate::word_as(this))
     ) {
         let file = Ptr::<()>::new(e.mem.u32(this.byte_add(M_P_FILE).addr()));
         component_seek(e, file, position);
@@ -1262,7 +1262,7 @@ pub fn tesfile_update_form_header_size(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 004726f0
-pub fn bs_file_test_is_compressed(e: &mut Engine, this: Ptr) -> bool {
+pub fn tes_file_next_chunk(e: &mut Engine, this: Ptr) -> bool {
     const M_CURRENTFORM: u32 = 0x240;
     const LENGTH: u32 = 4;
     const M_ACTUAL_CHUNK_SIZE: u32 = 0x25c;
@@ -1278,7 +1278,7 @@ pub fn bs_file_test_is_compressed(e: &mut Engine, this: Ptr) -> bool {
     if engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0047_2100,
-        crate::forms::methods::tesfile_address_of_m_currentform(e, crate::word_as(this))
+        crate::forms::methods::tes_file_form_is_compressed(e, crate::word_as(this))
     ) {
         end = engine_core::typed_call!(
             crate::ai::FAMILY,
@@ -1313,7 +1313,7 @@ pub fn bs_file_test_is_compressed(e: &mut Engine, this: Ptr) -> bool {
     if !engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0047_2100,
-        crate::forms::methods::tesfile_address_of_m_currentform(e, crate::word_as(this))
+        crate::forms::methods::tes_file_form_is_compressed(e, crate::word_as(this))
     ) {
         let whence = e.mem.u32(SEEK_MODE);
         let file = Ptr::<()>::new(e.mem.u32(this.byte_add(M_P_FILE).addr()));
@@ -5402,7 +5402,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0047_1e10, tesfile_clear_flag_bit_40(Ptr, bool)),
         entry!(0x0047_1f80, tes_file_tes_rewind(Ptr, u8)),
         entry!(0x0047_2000, tesfile_update_form_header_size(Ptr)),
-        entry!(0x0047_26f0, bs_file_test_is_compressed(Ptr) -> bool),
+        entry!(0x0047_26f0, tes_file_next_chunk(Ptr) -> bool),
         entry!(0x0047_2bc0, tes_file_read_form_header(Ptr) -> bool),
         entry!(0x0047_2fe0, tes_file_add_tes_form(Ptr, Ptr) -> u32),
         entry!(0x0047_3090, tesfile_update_m_saveform(Ptr) -> u32),

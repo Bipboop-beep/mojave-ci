@@ -21,7 +21,7 @@ fn queries_from_0040df50() {
         .assert_same();
     Diff::new(entry!(
         0x0068_7d40,
-        components::bstempeffectgeometrydecal_invoke_word_at_8(Ptr, u32, u32, u32, u32, u32, u32)
+        components::pack_skinned_positions(Ptr, u32, u32, u32, u32, u32, u32)
     ))
     .family(&MAGIC)
     .family(&LEAVES)

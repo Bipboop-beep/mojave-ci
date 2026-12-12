@@ -487,7 +487,7 @@ pub fn tesfile_get_offset(e: &mut Engine, file: Ptr) -> u32 {
 }
 
 // Typed from 00472100
-pub fn tesfile_address_of_m_currentform(e: &mut Engine, this: Ptr) -> bool {
+pub fn tes_file_form_is_compressed(e: &mut Engine, this: Ptr) -> bool {
     const M_CURRENTFORM: u32 = 0x240;
     const RECORD_TAG: u32 = 0x0118_7020;
     const FLAGS: u32 = 8;
@@ -8719,7 +8719,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0046_fe90, tesdatahandler_get(Ptr, u8) -> bool),
         entry!(0x0047_1110, tesfile_set_file_header_info(Ptr, f32)),
         entry!(0x0047_20a0, tesfile_get_offset(Ptr) -> u32),
-        entry!(0x0047_2100, tesfile_address_of_m_currentform(Ptr) -> bool),
+        entry!(0x0047_2100, tes_file_form_is_compressed(Ptr) -> bool),
         entry!(0x0047_24c0, tesfile_query_form_header_size(Ptr) -> u32),
         entry!(0x0047_31c0, tesfile_set_m_flags(Ptr, u32)),
         entry!(0x0047_3210, tesfile_initialize_file_header_info(Ptr, u8)),

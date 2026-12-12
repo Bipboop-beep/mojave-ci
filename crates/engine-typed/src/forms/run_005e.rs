@@ -1105,7 +1105,7 @@ pub fn idle_marker_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         if !typed_call!(
             crate::forms::FAMILY,
             0x0047_26f0,
-            crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+            crate::forms::components::tes_file_next_chunk(e, crate::word_as(file))
         ) {
             break;
         }
@@ -1700,7 +1700,7 @@ pub fn note_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         if !typed_call!(
             crate::forms::FAMILY,
             0x0047_26f0,
-            crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+            crate::forms::components::tes_file_next_chunk(e, crate::word_as(file))
         ) {
             break;
         }
@@ -2720,7 +2720,7 @@ pub fn voice_type_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         if !typed_call!(
             crate::forms::FAMILY,
             0x0047_26f0,
-            crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+            crate::forms::components::tes_file_next_chunk(e, crate::word_as(file))
         ) {
             break;
         }

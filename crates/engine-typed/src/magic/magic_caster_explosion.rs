@@ -380,7 +380,7 @@ pub fn magic_caster_do_explosion(
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0056_e550,
-            crate::cell_refs::components::bhk_aabb_phantom_bhk_aabb_phantom(
+            crate::cell_refs::components::bhk_aabb_phantom_new(
                 e,
                 crate::word_as(phantom),
                 crate::word_as(info)

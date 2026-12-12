@@ -31,8 +31,6 @@ mod collision_box {
     const SIMPLE_SHAPE_PHANTOM_INIT: u32 = 0x00c9_f050;
     const SIMPLE_SHAPE_PHANTOM_GET_VIEWER_STRINGS: u32 = 0x00c9_f270;
     const WORLD_ADD: u32 = 0x00c6_b0a0;
-    const COLOR_FROM_CHARS: u32 = 0x00ca_bb00;
-    const WORLD_SET_DEBUG_OBJECT_COLOR: u32 = 0x00c6_8e30;
     const SET_POSITION: u32 = 0x0062_30f0;
     const NO_EFFECT: u32 = 0x00a2_9680;
     const GET_VIEWER_STRING: u32 = 0x00a7_d330;

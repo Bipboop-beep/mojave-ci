@@ -387,10 +387,38 @@ fn area_bound_shape_box() {
     .assert_same();
 }
 
-/// The walls' construction: each phantom's box is logged, it takes the next of [`NEW_PHANTOMS`],
-/// and its add to the world is logged.
 fn wall_stand_ins(e: &mut Engine) {
-    let vtable = with_slots(e, &[(SLOT_ADD_TO_WORLD, PHANTOM_ADD_TO_WORLD)]);
+    const CLASS: u32 = 0x0103_0864;
+    const SET_OBJECT: u32 = 0x8c;
+    const SET_INFO: u32 = 0xbc;
+    const START_OBJECT: u32 = 0x00a5_d3a0;
+    const MAKE_AABB: u32 = 0x00cf_2cb0;
+    const RELEASE: u32 = 0x00c9_05b0;
+    const COUNT_PAGE: u32 = 0x0126_8000;
+    const PAGE: u32 = 0x1000;
+    e.map(COUNT_PAGE, PAGE);
+    e.map(CLASS, SET_INFO + 4);
+    super::node::memory_router(e);
+    e.register(START_OBJECT, |_, a| a[0].into_ret());
+    e.register(MAKE_AABB, |e, a| {
+        let index = e.mem.u32(NEW_PHANTOMS);
+        e.mem.set_u32(NEW_PHANTOMS, index + 1);
+        let phantom = e.mem.u32(NEW_PHANTOMS + 4 + 4 * (index % 6));
+        if phantom == 0 { a[0] } else { phantom }.into_ret()
+    });
+    e.register(RELEASE, |_, _| Ret::default());
+    super::node::slot(e, (CLASS, SET_OBJECT), 2, |e, a| {
+        e.mem.set_u32(a[0] + 8, a[1]);
+        Ret::default()
+    });
+    super::node::slot(e, (CLASS, SET_INFO), 1, |e, a| {
+        log(e, PHANTOM_CONSTRUCT, a[0]);
+        log_words(e, PHANTOM_CONSTRUCT, a[1], 1);
+        log_words(e, PHANTOM_CONSTRUCT, a[1] + 0x20, 8);
+        Ret::default()
+    });
+    e.mem
+        .set_u32(CLASS + SLOT_ADD_TO_WORLD, PHANTOM_ADD_TO_WORLD);
     stand_in(e, PHANTOM_ADD_TO_WORLD, 2, |_, _| Ret::default());
 }
 

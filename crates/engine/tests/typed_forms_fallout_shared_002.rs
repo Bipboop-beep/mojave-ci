@@ -8,6 +8,8 @@
 //! are doubles, and the functions the native code reaches through `typed_call!` are named
 //! families (`forms` and the leaves), so their real code runs on the direct run.
 
+#[path = "typed_forms/chunks.rs"]
+mod chunks;
 #[path = "typed_forms/entry_point.rs"]
 mod entry_point;
 use engine as _;
@@ -612,13 +614,8 @@ fn bgs_005899f0_acoustic_space_init_item() {
 // bgsaddonnode
 // ---------------------------------------------------------------------------
 
-const FILE_FORM_TYPE: u32 = 0x0047_2660;
-const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const ACTUAL_CHUNK_SIZE: u32 = 0x25c;
-const FILE_CHUNK_DATA: u32 = 0x0047_27f0;
 const FILE_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
-const FILE_SWAPS_ENDIAN: u32 = 0x0040_1680;
-const FILE_TEXTURE_SWAP_WORD: u32 = 0x0040_3570;
 const SWAP_ADDON_DATA: u32 = 0x0051_2810;
 const MODEL_TEXTURE_SWAP_SAVE: u32 = 0x0048_a520;
 const ADD_CHUNK_WORD: u32 = 0x0048_5910;
@@ -636,26 +633,17 @@ fn file_with_chunk(e: &mut Engine, size: u32) -> u32 {
     file
 }
 
-fn file_world(e: &mut Engine, form_type: u32, chunks: Vec<u32>) {
-    use std::cell::RefCell;
-    use std::rc::Rc;
-    let queue = Rc::new(RefCell::new(chunks));
-    e.register_double(FILE_FORM_TYPE, move |_, _| ret(form_type));
-    let _q = queue.clone();
-    let q = queue.clone();
-    e.register_double(FILE_CHUNK_DATA, |e, a| {
-        e.mem.set_u32(a[1], 0x0101_0101);
-        Ret::default()
-    });
+fn file_world(e: &mut Engine, file: u32, form_type: u32, chunks: Vec<u32>) {
+    chunks::record(e, file, form_type, chunks, 6);
     e.register_double(FILE_CHUNK_DATA_SIZED, |e, a| {
-        if a[2] == 8 {
+        if a[2] == 4 {
+            e.mem.set_u32(a[1], 0x0101_0101);
+        } else if a[2] == 8 {
             e.mem.set_u32(a[1], 0x0101);
             e.mem.set_u32(a[1] + 4, 0x0202);
         }
         Ret::default()
     });
-    e.register_double(FILE_SWAPS_ENDIAN, |_, _| false.into_ret());
-    e.register_double(FILE_TEXTURE_SWAP_WORD, |_, _| ret(0));
     e.register_double(SWAP_ADDON_DATA, |e, a| {
         let word = e.mem.u32(a[0]);
         e.mem.set_u32(a[0], word.swap_bytes());
@@ -717,6 +705,7 @@ fn bgs_004f8d50_addon_node_reader() {
     .goes_by_address(&[0x0040_3570, 0x0044_8bf0, 0x0048_5110])
     .goes_by_address(&[0x0040_1660])
     .goes_by_address(&[0x0040_1680])
+    .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0, 0x0047_27f0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let w0 = case.word(0);
@@ -743,8 +732,8 @@ fn bgs_004f8d50_addon_node_reader() {
             ],
             _ => vec![u32::from_le_bytes(*b"DNAM")],
         };
-        file_world(e, if w0 == 3 { 0x59 } else { 0x58 }, chunks);
         let file = file_with_chunk(e, 6);
+        file_world(e, file, if w0 == 3 { 0x59 } else { 0x58 }, chunks);
         vec![this, file]
     })
     .run()
@@ -1109,11 +1098,8 @@ fn bgs_00474fc0_biped_list_compare() {
 const BYTE_SWAP: u32 = 0x0040_1080;
 const STRING_SET: u32 = 0x0040_37f0;
 const CHUNK_DATA: u32 = 0x0047_2890;
-const NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_SWAPPED_AT: u32 = 0x299;
-const FORM_VERSION: u32 = 0x0040_3570;
 const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
-const LOAD_MODEL_TEXTURE_CHUNK: u32 = 0x0048_93e0;
 const CLEAR_MODELS: u32 = 0x005e_3d50;
 const MODEL_PSA_DESTRUCT: u32 = 0x0051_b950;
 const MODEL_DESTRUCT: u32 = 0x0048_9070;
@@ -1177,11 +1163,10 @@ fn bp_005e3fe0_byte_swaps_the_data() {
 
 /// The body part reader's file: a queue of chunk tags, the chunk size 8, the data written to the
 /// buffer, and the form version and byte order from the case.
-fn body_part_file(e: &mut Engine, version: u32, tags: Vec<u32>) {
-    use std::cell::RefCell;
-    use std::rc::Rc;
-    let queue = Rc::new(RefCell::new(tags));
-    let _q = queue.clone();
+fn body_part_file(e: &mut Engine, file: u32, version: u32, tags: Vec<u32>) {
+    const VERSION: u32 = 0x254;
+    e.mem.set_u16(file + VERSION, version as u16);
+    chunks::record(e, file, 0, tags, 8);
     e.register_double(CHUNK_DATA, |e, a| {
         if a[2] == 0 {
             e.mem.set_u32(a[1], 0x1111_1111);
@@ -1189,9 +1174,7 @@ fn body_part_file(e: &mut Engine, version: u32, tags: Vec<u32>) {
         }
         Ret::default()
     });
-    let q = queue.clone();
 
-    e.register_double(FORM_VERSION, move |_, _| ret(version));
     e.register_double(LOAD_MODEL_CHUNK, |_, _| Ret::default());
     e.register_double(STRING_SET, |_, _| Ret::default());
     e.register_double(BYTE_SWAP, |_, _| Ret::default());
@@ -1217,6 +1200,7 @@ fn bp_005e4100_load_reads_the_chunks() {
     const NAM5: u32 = u32::from_le_bytes(*b"NAM5");
     Diff::new(entry!(0x005e_4100, bgsbodypart::bgs_body_part_load(Ptr, Ptr) -> bool))
         .goes_by_address(&[0x0040_1080, 0x0040_3570])
+        .goes_by_address(&[0x0047_1840, 0x00ec_43fb])
         .cases()
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
         .setup(|e, case| {
@@ -1249,9 +1233,16 @@ fn bp_005e4100_load_reads_the_chunks() {
                 _ => (3, false, vec![BPTN]),
             };
             e.mem.set_u8(file + FILE_SWAPPED_AT, u8::from(swapped));
-            body_part_file(e, version, tags);
+            body_part_file(e, file, version, tags);
             let debris_vtable = e.mem.alloc(0x40);
             e.mem.set_u32(this + 0x2c, debris_vtable);
+            const MODEL_NAME: u32 = 0x14;
+            const MODEL_NAME_FN: u32 = 0x0a00_0014;
+            const LOAD_TEXTURE: u32 = 0x0048_9940;
+            e.mem.set_u32(debris_vtable + MODEL_NAME, MODEL_NAME_FN);
+            e.register(MODEL_NAME_FN, |_, _| Ret::default());
+            e.register(RT_DYNAMIC_CAST, |_, _| Ret::default());
+            e.register(LOAD_TEXTURE, |_, _| Ret::default());
             e.mem.set_u32(debris_vtable + 0x18, 0x0a00_0018);
             e.register_double(0x0a00_0018, |_, _| Ret::default());
             vec![this, file]
@@ -1415,9 +1406,7 @@ const BODY_PART_NAME: u32 = 0x0068_38b0;
 const BODY_PART_NODE_NAME: u32 = 0x007f_a950;
 const FORM_FLAG_8_TEST: u32 = 0x0040_13e0;
 const FORM_LOAD_FORM: u32 = 0x0048_5110;
-const FILE_GET_FORM_TYPE: u32 = 0x0047_2660;
 const FILE_GET_CHUNK_BYTES: u32 = 0x0047_2890;
-const FILE_GET_CHUNK_WORD: u32 = 0x0047_27f0;
 const MODEL_LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 const THREAD_WARNING_COUNT: u32 = 0x0046_e8a0;
 const ADD_FORM_TO_DATA_HANDLER: u32 = 0x0046_03b0;
@@ -1593,20 +1582,24 @@ fn bd_005e4c90_init_item() {
 }
 
 /// The body part data reader's file: a queue of chunk tags and a part load answer.
-fn bd_file(e: &mut Engine, form_type: u32, tags: Vec<u32>, part_loads: bool, warnings: Vec<u32>) {
+fn bd_file(
+    e: &mut Engine,
+    file: u32,
+    form_type: u32,
+    tags: Vec<u32>,
+    part_loads: bool,
+    warnings: Vec<u32>,
+) {
     use std::cell::RefCell;
     use std::rc::Rc;
-    let queue = Rc::new(RefCell::new(tags));
+    chunks::record(e, file, form_type, tags, 8);
     let warnings = Rc::new(RefCell::new(warnings));
-    e.register_double(FILE_GET_FORM_TYPE, move |_, _| ret(form_type));
-    let _q = queue.clone();
-    let q = queue.clone();
     e.register_double(FILE_GET_CHUNK_BYTES, |e, a| {
-        e.mem.write(a[1], b"text\0");
-        Ret::default()
-    });
-    e.register_double(FILE_GET_CHUNK_WORD, |e, a| {
-        e.mem.set_u32(a[1], 0x1234);
+        if a[2] == 4 {
+            e.mem.set_u32(a[1], 0x1234);
+        } else {
+            e.mem.write(a[1], b"text\0");
+        }
         Ret::default()
     });
     e.register_double(FORM_LOAD_FORM, |_, _| Ret::default());
@@ -1617,13 +1610,9 @@ fn bd_file(e: &mut Engine, form_type: u32, tags: Vec<u32>, part_loads: bool, war
     });
     e.register_double(AC_OPERATOR_NEW, |e, a| ret(e.mem.alloc(a[0])));
     e.register_double(BODY_PART_CONSTRUCTOR, |_, a| ret(a[0]));
-    let q = queue.clone();
-    e.register_double(BODY_PART_LOAD, move |_, _| {
-        // The part reader consumes its chunks: one tag goes per load here.
-        let mut q = q.borrow_mut();
-        if !q.is_empty() {
-            q.remove(0);
-        }
+    e.register_double(BODY_PART_LOAD, move |e, a| {
+        const NEXT_CHUNK: u32 = 0x0047_26f0;
+        e.call(NEXT_CHUNK, &[a[1]]);
         part_loads.into_ret()
     });
     e.register_double(BODY_PART_DELETE, |_, _| Ret::default());
@@ -1648,18 +1637,19 @@ fn bd_005e4d80_load() {
         ])
         .goes_by_address(&[0x005e_3af0])
         .goes_by_address(&[0x0040_1660])
+        .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0, 0x0047_27f0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, case| {
             let w0 = case.word(0);
             let this = bd_form(e);
             let file = file_with_chunk(e, 8);
             match w0 {
-                0 => bd_file(e, 0x56, vec![], true, vec![]),
-                1 => bd_file(e, 0x57, vec![], true, vec![]),
-                2 => bd_file(e, 0x57, vec![EDID, OBND, MODL, RAGA], true, vec![]),
-                3 => bd_file(e, 0x57, vec![BPTN], false, vec![]),
-                4 => bd_file(e, 0x57, vec![BPTN, BPTN], true, vec![]),
-                _ => bd_file(e, 0x57, vec![BPTN], true, vec![5, 1]),
+                0 => bd_file(e, file, 0x56, vec![], true, vec![]),
+                1 => bd_file(e, file, 0x57, vec![], true, vec![]),
+                2 => bd_file(e, file, 0x57, vec![EDID, OBND, MODL, RAGA], true, vec![]),
+                3 => bd_file(e, file, 0x57, vec![BPTN], false, vec![]),
+                4 => bd_file(e, file, 0x57, vec![BPTN, BPTN], true, vec![]),
+                _ => bd_file(e, file, 0x57, vec![BPTN], true, vec![5, 1]),
             }
             vec![this, file]
         })
@@ -2277,6 +2267,7 @@ fn ac_0066e440_load_game() {
         0x0086_4a60,
         0x0096_a2d0,
     ])
+    .goes_by_address(&[0x0043_5de0])
     .cases()
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
@@ -2303,6 +2294,7 @@ fn ac_0066e640_init_load_game() {
         actorcause::actor_cause_init_load_game(Ptr, u32)
     ))
     .goes_by_address(&[0x0048_39c0, 0x00ec_43fb])
+    .goes_by_address(&[0x008d_7220])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         let w0 = case.word(0);
@@ -2626,24 +2618,20 @@ fn cp_0058a9e0_load() {
         .goes_by_address(&[0x0068_0960])
         .goes_by_address(&[0x0040_1660])
         .goes_by_address(&[0x0040_1680])
+        .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0, 0x0047_27f0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let w0 = case.word(0);
-            use std::cell::RefCell;
-            use std::rc::Rc;
             e.map(0x011c_a000, 0x1000);
             e.mem.set_u32(CP_ROOT_PATHS, 0x9000);
             let this = vtable_object(e, 0x38, &[0xe0, 0x134]);
-            let file = e.mem.alloc(0x40);
+            let file = file_with_chunk(e, 4);
             let tags: Vec<u32> = match w0 {
                 0 => vec![],
                 1 => vec![],
                 _ => vec![OBND, CTDA, DATA, EDID, ANAM, SNAM],
             };
-            let queue = Rc::new(RefCell::new(tags));
-            e.register_double(0x0047_2660, move |_, _| {
-                ret(if w0 == 0 { 0x5b } else { 0x5c })
-            });
+            chunks::record(e, file, if w0 == 0 { 0x5b } else { 0x5c }, tags, 4);
             e.register_double(0x0058_b960, move |_, _| {
                 ret(if w0 == 1 { this } else { 0x5100 })
             });
@@ -2662,11 +2650,10 @@ fn cp_0058a9e0_load() {
                 ],
             );
             e.register_double(CP_CONDITIONS_OF, |_, a| ret(a[0] + 0x18));
-            let _q = queue.clone();
-            let q = queue;
-            e.register_double(0x0047_2890, |_, _| Ret::default());
-            e.register_double(0x0047_27f0, |e, a| {
-                e.mem.set_u32(a[1], 0x0303);
+            e.register_double(0x0047_2890, |e, a| {
+                if a[2] == 4 {
+                    e.mem.set_u32(a[1], 0x0303);
+                }
                 Ret::default()
             });
             e.register_double(0x0040_3d30, |e, a| {

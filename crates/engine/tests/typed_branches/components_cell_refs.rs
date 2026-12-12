@@ -1460,7 +1460,7 @@ fn writes_from_004ed960() {
 
 #[test]
 fn writes_from_0056e550() {
-    Diff::new(entry!(0x0056_e550, components::bhk_aabb_phantom_bhk_aabb_phantom(Ptr, Ptr) -> Ptr))
+    Diff::new(entry!(0x0056_e550, components::bhk_aabb_phantom_new(Ptr, Ptr) -> Ptr))
         .with_paths(
             &[&[
                 Arguments(&[At(0), Sample(1)]),
