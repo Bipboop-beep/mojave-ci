@@ -3466,7 +3466,7 @@ const TEXTURE_POINTER_SET: u32 = 0x0066_b0d0;
 const AV_OBJECT_ATTACH_PROPERTY: u32 = 0x0043_9410;
 const AV_OBJECT_UPDATE_PROPERTIES: u32 = 0x00a5_a040;
 const ALPHA_PROPERTY_CONSTRUCT: u32 = 0x0043_91c0;
-const ALPHA_PROPERTY_SETS: [(u32, u32); 3] = [(0x0043_9340, 6), (0x0043_9390, 0), (0x0049_ed90, 1)];
+const ALPHA_PROPERTY_SETS: [(u32, u32); 2] = [(0x0043_9340, 6), (0x0043_9390, 0)];
 const SHADER_MANAGER_PREPARE_OBJECT: u32 = 0x00b5_7e30;
 /// A node's virtual slot that attaches a child (+0xdc), an object's name slot (+0x130), a texture
 /// object's surface slot (+0x9c).
@@ -4020,6 +4020,11 @@ fn make_properties(e: &mut Engine, shape: u32, texture: u32, color: u32) {
     for (set, value) in ALPHA_PROPERTY_SETS {
         e.call(set, &args![alpha, value]);
     }
+    typed_call!(
+        dispatch::FAMILY,
+        0x0049_ed90,
+        dispatch::forward::bgsautowater_forward(e, crate::word_as(alpha), 1)
+    );
     e.call(AV_OBJECT_ATTACH_PROPERTY, &args![shape, alpha]);
     e.call(SHADER_MANAGER_PREPARE_OBJECT, &args![shape, 0u32, 0u32]);
 }

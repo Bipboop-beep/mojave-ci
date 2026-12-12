@@ -385,11 +385,6 @@ fn world(e: &mut Engine) {
         let r = compare_strings(e, a[0], a[1], true);
         ret(r as u32)
     });
-    e.register(0x0040_8b20, |e, a| {
-        logged(e, 0x8b20, a);
-        let r = compare_strings(e, a[0], a[1], false);
-        ret(r as u32)
-    });
     // The memory manager's allocation behind `operator new` (or its failure), the constructor and
     // the list's add and destructor.
     e.register(0x00aa_3e40, |e, a| {
@@ -1371,7 +1366,7 @@ fn magic_save_size() {
             e.mem.set_u32(0x011d_e45c, save);
             let blocks = c.word(0);
             e.register_double(0x0086_2110, move |_, _| ret(0x6b6b_6b00 | blocks));
-            e.register(0x0040_3e60, |e, a| {
+            e.register(0x0058_cba0, |e, a| {
                 let n = e.mem.u32(FLAG_TESTS);
                 e.mem.set_u32(FLAG_TESTS, n + 1);
                 logged(e, 0x3e60, a);

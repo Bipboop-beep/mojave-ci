@@ -131,7 +131,6 @@ const MATRIX_RESIZE: u32 = 0x0060_b340;
 /// the fill; the pixel data's step; the fixed string, its destructor and text; the source
 /// texture's `Create` and its preferences; the two texture names.
 const OBJECT_CONSTRUCT: u32 = 0x0043_91c0;
-const OBJECT_SET_93C0: u32 = 0x0043_93c0;
 const OBJECT_SET_93E0: u32 = 0x0043_93e0;
 const PIXEL_FORMAT: u32 = 0x011a_a2a0;
 const PIXEL_DATA_PIXELS: u32 = 0x0064_dac0;
@@ -754,10 +753,14 @@ pub fn manager_construct(e: &mut Engine, this: Ptr) -> Ptr {
         };
         let slot = base.wrapping_add(0x1198);
         e.call(POINTER_ASSIGN, &args![slot, object]);
-        for (setter, value) in [(OBJECT_SET_93C0, 1u32), (OBJECT_SET_93E0, 4)] {
-            let object = pointer_get(e, slot);
-            e.call(setter, &args![object, value]);
-        }
+        let object = pointer_get(e, slot);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_93c0,
+            crate::dispatch::forward::ni_alpha_property_set_flag_9(e, Ptr::new(object), 1)
+        );
+        let object = pointer_get(e, slot);
+        e.call(OBJECT_SET_93E0, &args![object, 4u32]);
         let object = pointer_get(e, slot);
         typed_call!(
             crate::ai::FAMILY,

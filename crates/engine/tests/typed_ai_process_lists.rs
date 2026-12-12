@@ -3602,10 +3602,6 @@ fn effect_sweep_callees(e: &mut Engine) {
             ..Ret::default()
         }
     });
-    e.register(0x0054_3c30, |e, a| {
-        log_words(e, 0xc7, a);
-        ret(u32::from(a[0] != 0 && e.mem.u32(a[0] + 0x14) & 1 != 0))
-    });
     e.register(0x0059_bb30, |e, a| {
         log_words(e, 0xc8, a);
         ret(if a[0] == 0 { 0 } else { e.mem.u32(a[0] + 0x30) })
@@ -4902,17 +4898,6 @@ fn process_lists_p3_radiation() {
                 log_words(e, 0x12f, a);
                 Ret {
                     st0: f64::from(a[0] as f32 + a[1] as f32 - a[2] as f32),
-                    ..Ret::default()
-                }
-            });
-            e.register(0x0090_4430, |e, a| {
-                log_words(e, 0x131, a);
-                Ret {
-                    st0: f64::from(if a[0] == 0 {
-                        0.0
-                    } else {
-                        f32::from_bits(e.mem.u32(a[0] + 0x434))
-                    }),
                     ..Ret::default()
                 }
             });

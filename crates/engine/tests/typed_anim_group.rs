@@ -924,7 +924,6 @@ fn anim9_fill_priorities() {
             let name = if name == 0 { text(e, "other") } else { name };
             e.mem.set_u32(tags + 0x14 * index, name);
         }
-        e.register_double(0x0043_b1b0, |e, a| e.mem.u32(a[0]).into_ret());
         e.register_double(0x0040_4dc0, |_, a| u32::from(a[0] != a[1]).into_ret());
         vec![g, sequence]
     })

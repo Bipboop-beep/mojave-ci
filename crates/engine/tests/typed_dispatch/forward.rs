@@ -2103,7 +2103,7 @@ fn forward_from_00905ae0() {
     .with_forward(2, 0x0043_b370, false)
     .run()
     .assert_same();
-    Diff::new(entry!(0x0093_97e0, forward::actor_forward(Ptr) -> u8))
+    Diff::new(entry!(0x0093_97e0, forward::actor_controls_disabled(Ptr) -> u8))
         .with_forward(1, 0x005a_03f0, false)
         .run()
         .assert_same();

@@ -688,7 +688,6 @@ fn tes_set_world_space_switches_the_world() {
         e.register(0x0045_cec0, zero);
         e.register(0x0070_ec90, |_, _| ret(0x9100));
         e.register(0x0052_d3b0, zero);
-        e.register(0x0058_62e0, answer_control_12);
         e.mem.set_u32(CONTROL + 12, case.word(5));
         e.mem.set_u32(0x011d_ea10, this);
         e.mem.set_u8(0x011c_70e9, 1);

@@ -322,7 +322,7 @@ fn world(e: &mut Engine) {
         }
         ret(1)
     });
-    e.register(0x0046_fd30, |e, a| {
+    e.register(0x00ec_858a, |e, a| {
         ret(e.mem.u32(a[0] + 8).wrapping_sub(e.mem.u32(a[1] + 8)))
     });
     // An effect item's name: its first word, in the string given. The string's destructor clears it.
@@ -350,7 +350,7 @@ fn world(e: &mut Engine) {
     });
     // The random number's generator (`00476c00`) and its next value (`00476be0`), the roll.
     e.register(0x0047_6c00, |_, _| ret(0x0047_6c01));
-    e.register(0x0047_6be0, |e, _| ret(e.mem.u32(ROLL)));
+    e.register(0x00aa_5230, |e, _| ret(e.mem.u32(ROLL)));
     e.register(0x004d_5c60, |_, _| ret(0));
     e.register(0x0058_db10, |e, _| ret(e.mem.u32(FOUND_FORM)));
     e.register(0x0048_39c0, |e, _| ret(e.mem.u32(FOUND_FORM)));
@@ -674,7 +674,7 @@ fn update_world(e: &mut Engine) -> u32 {
         }
         ret(0)
     });
-    e.register(0x0040_3e60, |e, a| {
+    e.register(0x0058_cba0, |e, a| {
         ret(u32::from(e.mem.u32(a[0] + 0x8) & a[1] != 0))
     });
     this

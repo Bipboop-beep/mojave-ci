@@ -270,7 +270,7 @@ fn stand_ins(e: &mut Engine) {
     stand_ins_maps(e);
     e.register(0x00fd_f0b4, |_, _| ret(1));
     e.register(0x0050_1e50, |_, _| ret(0));
-    e.register(0x0098_2610, |_, _| ret(0));
+    e.register(0x00aa_5460, |_, _| ret(0));
     // `0068f2e0` (an info's mesh into a slot) is native now: it reads the flags at +8 and the
     // navmesh at +0x54 itself.
     // The heights in and near a triangle: a float from the triangle's index, found for all but every
@@ -27008,7 +27008,7 @@ fn tds_stand_ins(e: &mut Engine) {
     e.register(0x009f_6540, |_, _| ret(0));
     e.register(0x0072_ba80, |_, _| ret(0));
     e.register(0x0048_3710, |_, _| ret(0));
-    e.register(0x0098_2610, |_, _| ret(0));
+    e.register(0x00aa_5460, |_, _| ret(0));
     e.register(0x005e_04c0, |_, _| ret(0));
     e.register(0x005e_04f0, |_, _| ret(0));
     e.register(0x004f_f7e0, |_, _| ret(0));
@@ -30693,7 +30693,7 @@ fn infos_astar_dtor_body() {
         .inputs(&[Input::Of(&[0, 0x0106_c240, 0xdead_beef])])
         .setup(|e, case| {
             stand_ins(e);
-            e.register(0x0098_2610, |e, a| {
+            e.register(0x00aa_5460, |e, a| {
                 log(e, 0x2610, a[0]);
                 ret(0)
             });
@@ -30719,7 +30719,7 @@ fn infos_info_search_dtor_body() {
                 log(e, 0x1e50, a[0]);
                 ret(0)
             });
-            e.register(0x0098_2610, |_, _| ret(0));
+            e.register(0x00aa_5460, |_, _| ret(0));
             let this = e.mem.alloc(0x2088);
             e.mem.set_u32(this, case.word(0));
             vec![this]
@@ -31039,7 +31039,7 @@ fn infos_info_search_scalar_deleting_dtor() {
     .setup(|e, case| {
         stand_ins(e);
         e.register(0x0050_1e50, |_, _| ret(0));
-        e.register(0x0098_2610, |_, _| ret(0));
+        e.register(0x00aa_5460, |_, _| ret(0));
         e.register(0x0040_1030, |e, a| {
             log(e, 0x1030, a[0]);
             ret(0)
@@ -31065,7 +31065,7 @@ fn infos_astar_scalar_deleting_dtor() {
     .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         stand_ins(e);
-        e.register(0x0098_2610, |_, _| ret(0));
+        e.register(0x00aa_5460, |_, _| ret(0));
         e.register(0x0040_1030, |e, a| {
             log(e, 0x1030, a[0]);
             ret(0)
@@ -53105,7 +53105,7 @@ fn b28_astar_dtor() {
         .inputs(&[Input::Word])
         .setup(|e, case| {
             stand_ins(e);
-            e.register(0x0098_2610, |e, a| {
+            e.register(0x00aa_5460, |e, a| {
                 log(e, 0x982610, a[0]);
                 ret(0)
             });
@@ -53449,7 +53449,7 @@ fn b28_dtor_body() {
         .inputs(&[Input::Word])
         .setup(|e, case| {
             stand_ins(e);
-            e.register(0x0098_2610, |e, a| {
+            e.register(0x00aa_5460, |e, a| {
                 log(e, 0x982610, a[0]);
                 ret(0)
             });
@@ -54010,7 +54010,7 @@ fn b28_scalar_deleting_destructor() {
     .setup(|e, case| {
         stand_ins(e);
         b28_new_delete(e);
-        e.register(0x0098_2610, |e, a| {
+        e.register(0x00aa_5460, |e, a| {
             log(e, 0x982610, a[0]);
             ret(0)
         });
@@ -55031,7 +55031,7 @@ fn scalar_delete_setup(e: &mut Engine, case: &Case) -> Vec<u32> {
         log(e, 0x1030, a[0]);
         ret(0)
     });
-    e.register(0x0098_2610, |e, a| {
+    e.register(0x00aa_5460, |e, a| {
         log(e, 0x2610, a[0]);
         ret(0)
     });
@@ -63199,7 +63199,7 @@ fn navmesh_search_search_dtor_destroys_queue_map_and_heap() {
         .inputs(&[Input::Flag])
         .setup(|e, _| {
             stand_ins(e);
-            e.register(0x0098_2610, |_, _| Ret::default());
+            e.register(0x00aa_5460, |_, _| Ret::default());
             let this = e.mem.alloc(0x20a4);
             vec![this]
         })
@@ -63220,7 +63220,7 @@ fn navmesh_search_search_deleting_dtor_frees_on_bit_0() {
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         stand_ins(e);
-        e.register(0x0098_2610, |_, _| Ret::default());
+        e.register(0x00aa_5460, |_, _| Ret::default());
         e.register(0x0040_1030, |_, _| Ret::default());
         let this = e.mem.alloc(0x20a4);
         vec![this, case.word(0)]
@@ -63238,7 +63238,7 @@ fn navmesh_search_nav_search_dtor_destroys_the_door_lock_then_the_base() {
         .setup(|e, _| {
             stand_ins(e);
             e.register(0x0050_1e50, |_, _| Ret::default());
-            e.register(0x0098_2610, |_, _| Ret::default());
+            e.register(0x00aa_5460, |_, _| Ret::default());
             let this = e.mem.alloc(0x20a4);
             vec![this]
         })
@@ -63260,7 +63260,7 @@ fn navmesh_search_nav_search_deleting_dtor_frees_on_bit_0() {
     .setup(|e, case| {
         stand_ins(e);
         e.register(0x0050_1e50, |_, _| Ret::default());
-        e.register(0x0098_2610, |_, _| Ret::default());
+        e.register(0x00aa_5460, |_, _| Ret::default());
         e.register(0x0040_1030, |_, _| Ret::default());
         let this = e.mem.alloc(0x20a4);
         vec![this, case.word(0)]

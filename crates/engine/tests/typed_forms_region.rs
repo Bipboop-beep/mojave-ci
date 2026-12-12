@@ -1592,7 +1592,6 @@ fn weather_update_clears_stale_weather_before_lookup_and_cast() {
             e.mem.set_u32(list + WORD_SIZE, 0);
             e.mem
                 .set_u32(this + REGION_DATA, if case.word(0) == 0 { 0 } else { list });
-            e.register(0x004f_10b0, |_, _| 0x1234_5678u32.into_ret());
             vec![this]
         })
         .run()

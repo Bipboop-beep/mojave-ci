@@ -242,7 +242,7 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x00aa_4060, |_, _| Ret::default());
     e.register(0x0040_6d30, copy_text);
     e.register(0x0040_6d50, append_text);
-    e.register(0x0040_ab30, last_of);
+    e.register(0x00ec_6e30, last_of);
     e.register(0x00ec_7750, find_text);
     // The current sequence's lookup: the found word into the slot, presence as the answer.
     e.register(0x0049_c390, |e, a| {

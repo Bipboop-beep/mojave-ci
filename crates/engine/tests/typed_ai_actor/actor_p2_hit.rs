@@ -249,7 +249,7 @@ fn impact_world(e: &mut Engine, case: &Case) -> Vec<u32> {
     e.register(0x005f_92d0, |_, a| ret(a[1] + 0x3000));
     e.register(0x005f_9b30, word::<SOUND_SET>);
     e.register(0x004e_75d0, word::<RECORD>);
-    e.register(0x0051_1840, |_, a| ret(a[0] + 0x1_0000));
+    e.register(0x0040_8da0, |_, a| ret(a[0] + 0x1_0000));
     e.register(0x00ad_7480, word::<MADE>);
     e.register(0x00ad_8b60, nothing);
     e.register(0x00ad_8830, nothing);

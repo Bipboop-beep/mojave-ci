@@ -2695,7 +2695,6 @@ fn cp_0058a9e0_load() {
                 q.borrow_mut().remove(0);
                 ret(u32::from(!q.borrow().is_empty()))
             });
-            e.register_double(0x0040_1660, |_, _| ret(8));
             e.register_double(0x0047_2890, |_, _| Ret::default());
             e.register_double(0x0047_27f0, |e, a| {
                 e.mem.set_u32(a[1], 0x0303);

@@ -182,7 +182,7 @@ fn stand_ins(e: &mut Engine) {
     for slot in (0..0x20).step_by(4) {
         e.mem.set_u32(0x0106_b1a4 + slot, VT_FN + slot);
     }
-    e.register(0x0040_fca0, |e, a| {
+    e.register(0x00fd_f104, |e, a| {
         // The other owner gives the lock back after a sleep; with `LOG + 0x3ff4` set, only after a
         // `Sleep(1)`, which comes after 10,000 tries (the calls compare in the harness's own log).
         if e.mem.u32(LOG + 0x3ff4) == 0 || a[0] == 1 {
@@ -2282,6 +2282,7 @@ fn word_cc() {
 fn array_clear() {
     Diff::new(entry!(0x0084_54f0, refs::array_clear(Ptr<_>, u8)))
         .common(0x0084_54f0)
+        .goes_by_address(&[0x0072_ba80])
         .inputs(&[Input::Of(&[0x40, 0]), Input::Of(&[1, 0, 0x100])])
         .setup(|e, case| {
             stand_ins(e);
@@ -2311,6 +2312,7 @@ fn order_array_new() {
 fn info_array_drop() {
     Diff::new(entry!(0x0069_af10, refs::info_array_drop(Ptr<_>) -> Ptr<_>))
         .common(0x0069_af10)
+        .goes_by_address(&[0x0072_ba80])
         .inputs(&[Input::Of(&[0x40, 0])])
         .setup(|e, case| {
             stand_ins(e);
@@ -2498,7 +2500,7 @@ fn lock_sleeps_a_millisecond_after_ten_thousand_tries() {
         let mut e = Engine::new_untyped_for_test();
         stand_ins(&mut e);
         // `Sleep`: counts by its argument; the owner lets go at a `Sleep(1)`.
-        e.register(0x0040_fca0, |e, a| {
+        e.register(0x00fd_f104, |e, a| {
             let at = LOG + 0x3f00 + 4 * a[0].min(1);
             e.mem.set_u32(at, e.mem.u32(at) + 1);
             if a[0] == 1 {
@@ -5029,6 +5031,7 @@ fn misc_018_read_setting_ov2() {
         misc_018::game_setting_collection_read_setting_ov2(Ptr<_>, u32, u32) -> u8
     ))
     .family(&dispatch::DISPATCH)
+    .goes_by_address(&[0x0046_4f30])
     .inputs(&[Input::Word, Input::Word])
     .max_cases(16)
     .setup(|e, case| {

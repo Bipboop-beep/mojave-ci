@@ -244,7 +244,8 @@ pub fn ni_alpha_property_set_flag_9(e: &mut Engine, this: Ptr, value: u8) {
             crate::word_as(this),
             crate::word_as(value),
             crate::word_as(ARGUMENT_3)
-        )
+        );
+        words this, value, ARGUMENT_3
     );
 }
 
@@ -268,7 +269,8 @@ pub fn modelloader_forward_2(e: &mut Engine, this: Ptr, set: u8) {
             crate::word_as(this),
             crate::word_as(set),
             crate::word_as(ARGUMENT_3)
-        )
+        );
+        words this, set, ARGUMENT_3
     );
 }
 
@@ -596,7 +598,8 @@ pub fn bgsdestructibleobjectform_forward(e: &mut Engine, this: Ptr, flag: u8) {
             crate::word_as(this),
             crate::word_as(flag),
             crate::word_as(ARGUMENT_3)
-        )
+        );
+        words this, flag, ARGUMENT_3
     );
 }
 
@@ -762,7 +765,8 @@ pub fn bgsautowater_forward(e: &mut Engine, this: Ptr, value: u8) {
             crate::word_as(this),
             crate::word_as(u32::from(value)),
             crate::word_as(1u32)
-        )
+        );
+        words this, u32::from(value), 1u32
     );
 }
 
@@ -821,7 +825,8 @@ pub fn bgsautowater_forward_6(e: &mut Engine, this: Ptr, value: u8) {
             crate::word_as(this),
             crate::word_as(u32::from(value)),
             crate::word_as(ARGUMENT_3)
-        )
+        );
+        words this, u32::from(value), ARGUMENT_3
     );
 }
 
@@ -882,7 +887,8 @@ pub fn bgsdecalmanager_forward_collision_call(e: &mut Engine, _this: Ptr, a: u32
             crate::word_as(ARGUMENT_1),
             crate::word_as(a),
             crate::word_as(b)
-        )
+        );
+        words ARGUMENT_1, a, b
     );
 }
 
@@ -1063,11 +1069,16 @@ pub fn forward_3(e: &mut Engine, this: Ptr) {
 // Typed from 004dcda0
 pub fn renderer_forward_setting_bool_value(e: &mut Engine) -> u32 {
     const B_USE_SHADERS: u32 = 0x011c_726c;
-    u32::from(engine_core::typed_call!(
+    engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0045_4af0,
-        crate::cell_refs::tes::fn_00454af0(e, crate::word_as(B_USE_SHADERS))
-    ))
+        crate::cell_refs::tes::fn_00454af0(
+            e,
+            crate::word_as(B_USE_SHADERS)
+        );
+        registers B_USE_SHADERS
+    )
+    .u32()
 }
 
 // Typed from 004dd130
@@ -1833,7 +1844,7 @@ pub fn tesobjectbook_forward(
     fourth: u32,
     fifth: u32,
 ) -> u32 {
-    u32::from(engine_core::typed_call!(
+    engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0050_f670,
         crate::forms::object::cast_and_call(
@@ -1844,8 +1855,10 @@ pub fn tesobjectbook_forward(
             crate::word_as(u32::from(third)),
             crate::word_as(fourth),
             crate::word_as(fifth)
-        )
-    ))
+        );
+        registers this, first, second, u32::from(third), fourth, fifth
+    )
+    .u32()
 }
 
 // Typed from 00515400
@@ -1938,11 +1951,16 @@ pub fn forward_6(e: &mut Engine, this: Ptr) {
 // Typed from 00517690
 pub fn forward_to_member_package_target_get_targ_type(e: &mut Engine, this: Ptr) -> u32 {
     const OFFSET: u32 = 8;
-    u32::from(engine_core::typed_call!(
+    engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0051_9b00,
-        crate::forms::package_target::targ_type(e, crate::word_as(this.byte_add(OFFSET)))
-    ))
+        crate::forms::package_target::targ_type(
+            e,
+            crate::word_as(this.byte_add(OFFSET))
+        );
+        registers this.byte_add(OFFSET)
+    )
+    .u32()
 }
 
 // Typed from 00519cb0
@@ -2168,7 +2186,8 @@ pub fn tesobjectcell_forward_node_set_flag_bits(e: &mut Engine, this: Ptr, set: 
             crate::word_as(this),
             crate::word_as(set),
             crate::word_as(ARGUMENT_3)
-        )
+        );
+        words this, set, ARGUMENT_3
     );
 }
 
@@ -2183,7 +2202,8 @@ pub fn tesobjectcell_forward_node_set_flag_bits_2(e: &mut Engine, this: Ptr, set
             crate::word_as(this),
             crate::word_as(set),
             crate::word_as(ARGUMENT_3)
-        )
+        );
+        words this, set, ARGUMENT_3
     );
 }
 
@@ -2282,7 +2302,8 @@ pub fn tesobjectrefr_forward_4(e: &mut Engine, this: Ptr, flag: u8) {
             crate::word_as(this),
             crate::word_as(u32::from(flag)),
             crate::word_as(ARGUMENT_3)
-        )
+        );
+        words this, u32::from(flag), ARGUMENT_3
     );
 }
 
@@ -2297,7 +2318,8 @@ pub fn tesobjectrefr_forward_5(e: &mut Engine, this: Ptr, flag: u8) {
             crate::word_as(this),
             crate::word_as(u32::from(flag)),
             crate::word_as(ARGUMENT_3)
-        )
+        );
+        words this, u32::from(flag), ARGUMENT_3
     );
 }
 
@@ -2310,15 +2332,17 @@ pub fn tesobjectrefr_forward_6(e: &mut Engine, value: u32) -> u32 {
 // Typed from 0057acc0
 pub fn tesobjectrefr_forward_7(e: &mut Engine, key: u32) -> u32 {
     const OBJECT_REFERENCE_MAP: u32 = 0x011c_a304;
-    u32::from(engine_core::typed_call!(
+    engine_core::typed_call!(
         crate::ai::FAMILY,
         0x0040_5430,
         crate::ai::combat_threat_map::remove_at(
             e,
             crate::word_as(OBJECT_REFERENCE_MAP),
             crate::word_as(key)
-        )
-    ))
+        );
+        registers OBJECT_REFERENCE_MAP, key
+    )
+    .u32()
 }
 
 // Typed from 0057fef0
@@ -2550,7 +2574,8 @@ pub fn forward_8(e: &mut Engine, this: Ptr, reference: u32, flag: u8) -> u32 {
             crate::word_as(this),
             crate::word_as(reference),
             crate::word_as(u32::from(flag))
-        )
+        );
+        words this, reference, u32::from(flag)
     )
 }
 
@@ -2626,9 +2651,9 @@ pub fn tesscriptfunctions_forward_actor_base_data_set_flag_bit(
             e,
             crate::word_as(this),
             crate::word_as(ACTOR_BASE_FLAG_0X80),
-            crate::word_as(flag),
-            1u8
-        )
+            crate::word_as(flag), 1u8
+        );
+        words this, ACTOR_BASE_FLAG_0X80, flag, 1u32
     );
 }
 
@@ -3217,9 +3242,9 @@ pub fn tesnpc_forward(e: &mut Engine, this: Ptr, argument: u32) -> u32 {
             e,
             crate::word_as(this),
             crate::word_as(argument)
-        )
-    );
-    0
+        );
+        registers this, argument)
+    .u32()
 }
 
 // Typed from 0060af60
@@ -3271,9 +3296,9 @@ pub fn tesnpc_forward_3(e: &mut Engine, this: Ptr, flag: u8) {
             e,
             crate::word_as(this),
             crate::word_as(ARGUMENT_2),
-            crate::word_as(u32::from(flag)),
-            1u8
-        )
+            crate::word_as(u32::from(flag)), 1u8
+        );
+        words this, ARGUMENT_2, u32::from(flag), 1u32
     );
 }
 
@@ -3452,7 +3477,12 @@ pub fn interfacemanager_forward_audio_pause_type(e: &mut Engine, this: Ptr) {
     engine_core::typed_call!(
         crate::audio::FAMILY,
         0x00ad_8510,
-        crate::audio::bsaudio::fn_00ad8510(e, crate::word_as(this), crate::word_as(GLOBAL_2), 1u8)
+        crate::audio::bsaudio::fn_00ad8510(
+            e,
+            crate::word_as(this),
+            crate::word_as(GLOBAL_2), 1u8
+        );
+        words this, GLOBAL_2, 1u32
     );
 }
 
@@ -3465,9 +3495,9 @@ pub fn forward_13(e: &mut Engine, this: Ptr) {
         crate::audio::bsaudio::fn_00ad8510(
             e,
             crate::word_as(this),
-            crate::word_as(ARGUMENT_2),
-            1u8
-        )
+            crate::word_as(ARGUMENT_2), 1u8
+        );
+        words this, ARGUMENT_2, 1u32
     );
 }
 
@@ -3480,23 +3510,25 @@ pub fn forward_14(e: &mut Engine, this: Ptr) {
         crate::audio::bsaudio::fn_00ad8540(
             e,
             crate::word_as(this),
-            crate::word_as(ARGUMENT_2),
-            1u8
-        )
+            crate::word_as(ARGUMENT_2), 1u8
+        );
+        words this, ARGUMENT_2, 1u32
     );
 }
 
 // Typed from 0070f670
 pub fn interfacemanager_forward_to_member(e: &mut Engine, this: Ptr) -> u32 {
     const OFFSET: u32 = 0x1c8;
-    u32::from(engine_core::typed_call!(
+    engine_core::typed_call!(
         crate::interface::FAMILY,
         0x0070_1740,
         crate::interface::hotkeys_wheel::hotkeys_wheel_get_visible(
             e,
             crate::word_as(this.addr().wrapping_add(OFFSET))
-        )
-    ))
+        );
+        registers this.addr().wrapping_add(OFFSET)
+    )
+    .u32()
 }
 
 // Typed from 00718c70
@@ -3628,9 +3660,9 @@ pub fn vatsmenu_forward_audio_pause_type(e: &mut Engine, this: u32) {
         crate::audio::bsaudio::fn_00ad8510(
             e,
             crate::word_as(this),
-            crate::word_as(ARGUMENT_2),
-            0u8
-        )
+            crate::word_as(ARGUMENT_2), 0u8
+        );
+        words this, ARGUMENT_2, 0u32
     );
 }
 
@@ -3643,9 +3675,9 @@ pub fn vatsmenu_forward_audio_resume_type(e: &mut Engine, this: u32) {
         crate::audio::bsaudio::fn_00ad8540(
             e,
             crate::word_as(this),
-            crate::word_as(ARGUMENT_2),
-            0u8
-        )
+            crate::word_as(ARGUMENT_2), 0u8
+        );
+        words this, ARGUMENT_2, 0u32
     );
 }
 
@@ -3969,9 +4001,13 @@ pub fn forward_17(e: &mut Engine, this: Ptr, word: u32) -> u32 {
     engine_core::typed_call!(
         crate::ai::FAMILY,
         0x0093_1cc0,
-        crate::ai::mobile_object::face_reference(e, crate::word_as(this), crate::word_as(word))
-    );
-    0
+        crate::ai::mobile_object::face_reference(
+            e,
+            crate::word_as(this),
+            crate::word_as(word)
+        );
+        registers this, word)
+    .u32()
 }
 
 // Typed from 008c7270
@@ -4192,7 +4228,8 @@ pub fn middle_high_process_cast_ability(
             crate::word_as(caster),
             crate::word_as(spell),
             crate::word_as(u32::from(flag))
-        )
+        );
+        words caster, spell, u32::from(flag)
     );
 }
 
@@ -4214,7 +4251,8 @@ pub fn middle_high_process_transfer_disease(
             crate::word_as(first),
             crate::word_as(second),
             crate::word_as(u32::from(flag))
-        )
+        );
+        words caster, first, second, u32::from(flag)
     );
 }
 
@@ -4270,7 +4308,8 @@ pub fn forward_set_or_clear_flag_mask(e: &mut Engine, this: Ptr, set: u8) {
             crate::word_as(this),
             crate::word_as(set),
             crate::word_as(FLAG_MASK_8000000)
-        )
+        );
+        words this, set, FLAG_MASK_8000000
     );
 }
 
@@ -4281,12 +4320,12 @@ pub fn playercharacter_call_slot_20_2(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 009397e0
-pub fn actor_forward(e: &mut Engine, this: Ptr) -> u8 {
-    u8::from(engine_core::typed_call!(
+pub fn actor_controls_disabled(e: &mut Engine, this: Ptr) -> u8 {
+    engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x005a_03f0,
-        crate::game_update::readers::controls_disabled(e, crate::word_as(this), 1u32)
-    ))
+        crate::game_update::readers::controls_disabled(e, crate::word_as(this), 1u32); registers this, 1u32
+    ).u8()
 }
 
 // Typed from 0093d4f0
@@ -4320,7 +4359,8 @@ pub fn playercharacter_forward_modifier_item_getter(
             crate::word_as(this),
             crate::word_as(first),
             crate::word_as(second)
-        )
+        );
+        words this, first, second
     )
 }
 
@@ -4339,7 +4379,8 @@ pub fn playercharacter_forward_modifier_item_setter(
             crate::word_as(this),
             crate::word_as(first),
             crate::word_as(second)
-        )
+        );
+        words this, first, second
     );
 }
 
@@ -4358,7 +4399,8 @@ pub fn playercharacter_forward_magic_caster_cast_ability(
             crate::word_as(this),
             crate::word_as(ability),
             crate::word_as(flag)
-        )
+        );
+        words this, ability, flag
     );
 }
 
@@ -4379,7 +4421,8 @@ pub fn playercharacter_forward_magic_caster_transfer_disease(
             crate::word_as(first),
             crate::word_as(second),
             crate::word_as(flag)
-        )
+        );
+        words this, first, second, flag
     );
 }
 
@@ -4392,7 +4435,7 @@ pub fn playercharacter_forward_magic_target_add_target(
     third: u32,
     flag: u8,
 ) -> u8 {
-    u8::from(engine_core::typed_call!(
+    engine_core::typed_call!(
         crate::magic::FAMILY,
         0x0082_30f0,
         crate::magic::magic_target_adding::add_target(
@@ -4402,8 +4445,9 @@ pub fn playercharacter_forward_magic_target_add_target(
             crate::word_as(second),
             crate::word_as(third),
             crate::word_as(flag)
-        )
-    ))
+        ); registers this, first, second, third, flag
+    )
+    .u8()
 }
 
 // Typed from 0094fce0
@@ -4446,9 +4490,9 @@ pub fn playercharacter_forward_3(e: &mut Engine) -> u32 {
     engine_core::typed_call!(
         crate::interface::FAMILY,
         0x0070_5800,
-        crate::interface::interface_cpp::fn_00705800(e)
-    );
-    0
+        crate::interface::interface_cpp::fn_00705800(e);
+        registers )
+    .u32()
 }
 
 // Typed from 0096a730
@@ -5521,8 +5565,8 @@ pub fn hkpackednitristripsshape_adjust_and_forward(e: &mut Engine, this: u32, fl
             e,
             crate::word_as(this.wrapping_sub(BASE_ADJUSTMENT)),
             crate::word_as(flags)
-        )
-    )
+        );
+        words this.wrapping_sub(BASE_ADJUSTMENT), flags)
     .addr()
 }
 
@@ -5563,8 +5607,8 @@ pub fn adjust_and_forward_31(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
             e,
             crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)),
             crate::word_as(flags)
-        )
-    )
+        );
+        words this.addr().wrapping_sub(BASE_ADJUSTMENT), flags)
     .addr()
 }
 
@@ -5578,8 +5622,8 @@ pub fn adjust_and_forward_32(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
             e,
             crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)),
             crate::word_as(flags)
-        )
-    )
+        );
+        words this.addr().wrapping_sub(BASE_ADJUSTMENT), flags)
     .addr()
 }
 
@@ -5593,8 +5637,8 @@ pub fn adjust_and_forward_33(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
             e,
             crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)),
             crate::word_as(flags)
-        )
-    )
+        );
+        words this.addr().wrapping_sub(BASE_ADJUSTMENT), flags)
     .addr()
 }
 
@@ -5608,8 +5652,8 @@ pub fn adjust_and_forward_34(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
             e,
             crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)),
             crate::word_as(flags)
-        )
-    )
+        );
+        words this.addr().wrapping_sub(BASE_ADJUSTMENT), flags)
     .addr()
 }
 
@@ -5766,15 +5810,17 @@ pub fn bhk_sp_collision_object_save_binary(e: &mut Engine, this: Ptr, stream: Pt
 
 // Typed from 00cb7630
 pub fn bhk_sp_collision_object_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> u32 {
-    u32::from(engine_core::typed_call!(
+    engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00c8_7fb0,
         crate::havok::collision_object::bhk_collision_object_is_equal(
             e,
             crate::word_as(this),
             crate::word_as(other)
-        )
-    ))
+        );
+        registers this, other
+    )
+    .u32()
 }
 
 // Typed from 00cb8470
@@ -5902,24 +5948,32 @@ pub fn bhk_mopp_bv_tree_shape_link_object(e: &mut Engine, this: Ptr, stream: u32
 
 // Typed from 00cc9ce0
 pub fn bhk_mopp_bv_tree_shape_register_streamables(e: &mut Engine, this: Ptr, stream: u32) -> u32 {
-    u32::from(engine_core::typed_call!(
+    engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00ca_4f40,
         crate::havok::bv_tree_shape::bhk_bv_tree_shape_register_streamables(
             e,
             crate::word_as(this),
             crate::word_as(stream)
-        )
-    ))
+        );
+        registers this, stream
+    )
+    .u32()
 }
 
 // Typed from 00cc9cf0
 pub fn bhk_mopp_bv_tree_shape_is_equal(e: &mut Engine, this: Ptr, other: u32) -> u32 {
-    u32::from(engine_core::typed_call!(
+    engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00c8_bf40,
-        crate::havok::transform_shape::is_equal(e, crate::word_as(this), crate::word_as(other))
-    ))
+        crate::havok::transform_shape::is_equal(
+            e,
+            crate::word_as(this),
+            crate::word_as(other)
+        );
+        registers this, other
+    )
+    .u32()
 }
 
 // Typed from 00cd2460
@@ -7215,11 +7269,12 @@ pub fn forward_to_member_clear_array(e: &mut Engine, this: Ptr, clear: u32) {
 
 // Typed from 00ec3241
 pub fn forward_44(e: &mut Engine) -> u32 {
-    u32::from(engine_core::typed_call!(
+    engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_e56e,
-        crate::crt::misc6::processing_throw(e)
-    ))
+        crate::crt::misc6::processing_throw(e);
+        registers )
+    .u32()
 }
 
 // Typed from 00ec3acf
@@ -8256,7 +8311,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0093_7d50, forward_18(Ptr, u32)),
         entry!(0x0093_8160, forward_set_or_clear_flag_mask(Ptr, u8)),
         entry!(0x0093_9680, playercharacter_call_slot_20_2(Ptr)),
-        entry!(0x0093_97e0, actor_forward(Ptr) -> u8),
+        entry!(0x0093_97e0, actor_controls_disabled(Ptr) -> u8),
         entry!(0x0093_d4f0, playercharacter_forward() -> u8),
         entry!(0x0094_c380, playercharacter_forward_2(Ptr)),
         entry!(0x0094_c640, playercharacter_forward_modifier_item_getter(Ptr, u32, u32) -> f32),

@@ -364,21 +364,20 @@ const DOUBLES_2: &[(u32, &[u32], Kind)] = &[
     (0x0093_79c0, UNREAD, Kind::Moves), // ModifierList::LoadGame
     (0x0093_7b50, UNREAD, Kind::Plain), // ModifierList::SaveGame_ov2
     (0x0093_7c60, UNREAD, Kind::Plain), // ModifierList::LoadGame_ov2
-    (0x0093_7b30, UNREAD, Kind::Plain), // the modifiers' revert forwarder
-    (0x0093_7d50, UNREAD, Kind::Plain), // their buffer revert
-    (0x0093_7030, UNREAD, Kind::Plain), // their destructor
-    (0x0046_ffb0, UNREAD, Kind::Plain), // BSSimpleList's destructor
-    (0x0047_0470, UNREAD, Kind::Plain), // its clear
+    (0x0093_70b0, UNREAD, Kind::Plain),
+    (0x0093_7030, UNREAD, Kind::Plain),  // their destructor
+    (0x0046_ffb0, UNREAD, Kind::Plain),  // BSSimpleList's destructor
+    (0x0047_0470, UNREAD, Kind::Plain),  // its clear
     (0x0090_5330, UNREAD, Kind::Remove), // its remove
-    (0x007b_3fa0, UNREAD, Kind::Plain), // the acquire records' delete
-    (0x009a_5eb0, UNREAD, Kind::Plain), // CombatTimer's save of a buffer
-    (0x009a_5f20, UNREAD, Kind::Plain), // its load
+    (0x007b_3fa0, UNREAD, Kind::Plain),  // the acquire records' delete
+    (0x009a_5eb0, UNREAD, Kind::Plain),  // CombatTimer's save of a buffer
+    (0x009a_5f20, UNREAD, Kind::Plain),  // its load
     (0x0086_5f20, &[0, 0x40, 0x1234], Kind::Plain), // the save buffer's count start
-    (0x0086_5ff0, UNREAD, Kind::Plain), // its count
-    (0x0086_48a0, IDS, Kind::Plain),    // the load buffer's form id
+    (0x0086_5ff0, UNREAD, Kind::Plain),  // its count
+    (0x0086_48a0, IDS, Kind::Plain),     // the load buffer's form id
     (0x0086_4a60, &[0, 1, 2, 3], Kind::Plain), // its count
-    (0x005a_e3d0, UNREAD, Kind::Plain), // BSSimpleList::AddItem
-    (0x004b_1500, FLOATS, Kind::Plain), // the float remainder
+    (0x005a_e3d0, UNREAD, Kind::Plain),  // BSSimpleList::AddItem
+    (0x004b_1500, FLOATS, Kind::Plain),  // the float remainder
 ];
 
 /// The callees `LowProcess`'s functions' translations call and the typed code does in place or

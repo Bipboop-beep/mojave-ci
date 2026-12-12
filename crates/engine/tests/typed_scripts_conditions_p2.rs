@@ -76,7 +76,7 @@ const CALLEES: &[u32] = &[
     0x0049_0310,
     0x0049_85f0,
     0x004b_13c0,
-    0x004a_ae30,
+    0x00c4_b310,
     0x004a_c110,
     0x004f_d3c0,
     0x0050_2430,
@@ -2380,7 +2380,7 @@ fn script_get_vats_target_height_condition_function_is_the_translation() {
         set_answer(e, 0x0041_81e0, BASE);
         set_slot(e, 0x180, BODY_PART_DATA);
         set_answer(e, 0x005e_5130, BODY_PART);
-        set_answer(e, 0x004a_ae30, if scenario == 3 { PART_NODE } else { 0 });
+        set_answer(e, 0x00c4_b310, if scenario == 3 { PART_NODE } else { 0 });
         set_answer(e, 0x0045_bb80, POSITION2);
         e.mem.set_u32(TARGET_NODE + 0x20, TARGET_NODE);
         e.mem.set_f32(TARGET_NODE + 8, 5.5);

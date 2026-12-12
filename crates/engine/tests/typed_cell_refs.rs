@@ -4633,7 +4633,7 @@ const XD_NOTED: &[u32] = &[
     0x0040_7a90,
     0x0043_7240,
     0x0048_fb50,
-    0x0043_8bf0,
+    0x0059_1300,
     0x0058_9500,
     0x007b_3fa0,
     0x005a_bf60,
@@ -7052,7 +7052,6 @@ const XF_NOTED: &[u32] = &[
     0x004a_4e90,
     0x0048_4e60,
     0x0046_1630,
-    0x0043_7730,
     0x0067_c6c0,
     0x0058_f210,
     0x004d_93c0,
@@ -9390,7 +9389,7 @@ const XP_SEARCHES_MAX: u32 = 64;
 /// What the part 3 range calls by address in other units and only counts: the guards' add and
 /// two-word method, the patrol data's destructor body, a simple list's destructor body, the strings'
 /// copy and C string constructors and the visited set's destructor.
-const XP_NOTED: &[u32] = &[0x0067_c670, 0x0046_ffb0, 0x0040_47f0, 0x0040_c0e0];
+const XP_NOTED: &[u32] = &[0x0067_da80, 0x0046_ffb0, 0x0040_47f0, 0x0040_c0e0];
 
 /// A constructor of a list extra data of type `K`: [`built`]'s, with the payload's three words
 /// cleared (an empty inline list, no flags, no timer), as the classes' own constructors leave them.

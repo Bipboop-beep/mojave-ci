@@ -776,34 +776,31 @@ impl Engine {
 /// `typed_call!(FAMILY, ADDR, f(e); words a, b)` is for a callee that takes no parameters and whose
 /// callers push words it never reads (an empty function shared by many signatures): the words are
 /// evaluated, go along by address, as the translations pass them, and stay out of the Rust call.
+///
+/// A thunk that forwards the caller's return registers uses `; registers` with the pushed words.
+/// When the destination goes by address, narrowing its answer to the Rust return type first would
+/// discard bits that the thunk forwards.
 #[macro_export]
 macro_rules! typed_call {
-    ($family:expr, $addr:expr, $($f:ident)::+ ($e:ident) ; words $($w:expr),+ $(,)?) => {{
-        let words = $crate::args![$($w),+];
+    ($family:expr, $addr:expr, $($f:ident)::+ ($e:ident $(, $a:expr)* $(,)?) ; $mode:ident $($w:expr),* $(,)?) => {{
+        let words = $crate::args![$($w),*];
         if $e.typed_direct($family, $addr) {
             if cfg!(debug_assertions) && $e.typed_noting_direct() {
                 $e.typed_note_direct($addr, &words);
             }
             $e.typed_slice_step($addr);
-            $($f)::+($e)
+            $crate::typed_call!(@direct $mode, $($f)::+($e $(, $a)*))
         } else {
-            $crate::abi::RetVal::from_ret($e.call($addr, &words))
+            $crate::typed_call!(@address $mode, $e.call($addr, &words))
         }
     }};
-    // The callee reads fewer words than its callers push: the direct call takes `$a`, the note and
-    // the call by address the pushed `$w`.
-    ($family:expr, $addr:expr, $($f:ident)::+ ($e:ident, $($a:expr),+ $(,)?) ; words $($w:expr),+ $(,)?) => {{
-        let words = $crate::args![$($w),+];
-        if $e.typed_direct($family, $addr) {
-            if cfg!(debug_assertions) && $e.typed_noting_direct() {
-                $e.typed_note_direct($addr, &words);
-            }
-            $e.typed_slice_step($addr);
-            $($f)::+($e, $($a),+)
-        } else {
-            $crate::abi::RetVal::from_ret($e.call($addr, &words))
-        }
+    (@direct words, $value:expr) => { $value };
+    (@address words, $value:expr) => { $crate::abi::RetVal::from_ret($value) };
+    (@direct registers, $value:expr) => {{
+        let result = $value;
+        $crate::abi::RetVal::into_ret(result)
     }};
+    (@address registers, $value:expr) => { $value };
     ($family:expr, $addr:expr, $($f:ident)::+ ($e:ident $(, $a:expr)* $(,)?)) => {
         $crate::typed_call!(@bind $family, $addr, [$($f)::+], $e, [], $($a,)*)
     };
@@ -1102,6 +1099,28 @@ mod tests {
         let off = engine(typed());
         assert!(on.typed_direct(FAMILY, LEAF));
         assert!(!off.typed_direct(FAMILY, LEAF));
+    }
+
+    #[test]
+    fn forwarding_registers_keeps_the_address_result_and_widens_a_direct_answer() {
+        const VALUE: u32 = 0x1234_5678;
+        fn low_byte(_: &mut Engine, value: u8) -> u8 {
+            value
+        }
+        let call = |e: &mut Engine| crate::typed_call!(FAMILY, LEAF, low_byte(e, VALUE.to_le_bytes()[0]); registers VALUE);
+        let mut e = Engine::new_untyped();
+        e.register(LEAF, |_, a| Ret {
+            eax: a[0],
+            edx: !a[0],
+            st0: 1.5,
+        });
+        let result = call(&mut e);
+        assert_eq!((result.eax, result.edx, result.st0), (VALUE, !VALUE, 1.5));
+        e.typed.members.insert(LEAF, FAMILY.bit());
+        e.typed.allowed = FAMILY.bit();
+        e.typed_sync();
+        let direct = call(&mut e);
+        assert_eq!((direct.eax, direct.edx, direct.st0), (0x78, 0, 0.0));
     }
 
     /// `typed_call!`'s `; words` form: the words evaluated once and first, passed by address, left out
