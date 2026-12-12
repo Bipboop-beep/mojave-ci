@@ -34,7 +34,6 @@ const COPY_VECTOR4: u32 = 0x004a_3f10;
 const WORLD_OBJECT_BASE_NEW: u32 = 0x004b_5120;
 const RIGID_BODY_INIT: u32 = 0x00c8_d650;
 const COLLISION_OBJECT_BASE_NEW: u32 = 0x00c6_b950;
-const ENTITY_DESTRUCT: u32 = 0x00c9_d620;
 const RIGID_BODY_DESTRUCT: u32 = 0x00c8_e9c0;
 const NI_COLLISION_OBJECT_DESTRUCT: u32 = 0x00c6_c290;
 const FREE_SIZED: u32 = 0x00aa_1460;
@@ -76,9 +75,7 @@ fn world(e: &mut Engine, seed: u32) {
     e.map(0x0126_8000, 0x1000);
     e.map(0x010c_7000, 0x1000);
     e.map(ROUTER, 0x1000);
-    const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
     const SERIALIZABLE_DESTRUCT: u32 = 0x00c8_77b0;
-    e.register(SERIALIZABLE_KILL, nothing);
     e.register(SERIALIZABLE_DESTRUCT, nothing);
     for (counter, step) in [
         (WORLD_OBJECT_COUNT, 0),
@@ -102,7 +99,6 @@ fn world(e: &mut Engine, seed: u32) {
     }
     for addr in [
         RIGID_BODY_INIT,
-        ENTITY_DESTRUCT,
         RIGID_BODY_DESTRUCT,
         NI_COLLISION_OBJECT_DESTRUCT,
         FREE_SIZED,

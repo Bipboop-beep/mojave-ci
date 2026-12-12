@@ -478,7 +478,6 @@ fn fn_004543a0_reads_a_location_name() {
     .inputs(&[])
     .setup(|e, _| {
         let this = e.mem.alloc(0x100);
-        e.register(0x0040_8da0, |_, a| ret(a[0] + 0x10));
         vec![this]
     })
     .run()
@@ -602,7 +601,6 @@ fn fn_00454b50_reads_a_world_space_name() {
     .inputs(&[])
     .setup(|e, _| {
         let this = e.mem.alloc(0x100);
-        e.register(0x0040_8da0, |_, a| ret(a[0] + 0x10));
         vec![this]
     })
     .run()
@@ -1763,7 +1761,6 @@ fn tes_create_texture_image_makes_or_finds_a_texture() {
             Ret::default()
         });
         e.register(0x0045_6a20, |_, _| ret(1));
-        e.register(0x0043_8170, |_, a| ret(a[0]));
         e.register(0x00a5_fd70, |_, _| ret(0x5300_0000));
         e.register(0x0043_81b0, nothing);
         e.register(0x00a6_1c50, nothing);
@@ -1948,7 +1945,6 @@ fn fn_00454450_leaves_the_interior() {
             );
             e.map(0x7400_0000, 0x1000);
             e.register(0x0058_6170, |_, _| ret(0x7400_0000));
-            e.register(0x0040_8da0, |_, _| ret(0x7400_0000));
             let shadow_node = e.mem.alloc(0x100);
             e.mem.set_u32(0x011f_91c8, shadow_node);
             let pos = position(e, 2048.0, 2048.0);

@@ -152,7 +152,6 @@ fn stand_ins(e: &mut Engine) {
     });
     // The lists' emptying (`00487900`) runs: an entry's delete, and the head's removal, which
     // pulls the next node's item and link into the head.
-    e.register(0x0048_1760, |_, _| Ret::default());
     e.register(0x0063_f7b0, |e, a| {
         let next = e.mem.u32(a[0] + 4);
         let (item, link) = if next == 0 {
@@ -179,17 +178,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0040_e9c0, |e, a| {
         e.mem.set_u32(CONTROL + 4 * C_ARMED, 1);
         ret(e.mem.u32(a[0]) & 1)
-    });
-    e.register(0x0040_e980, |e, a| {
-        count(e, C_EXTRA_COPY);
-        if a[0] == 0 {
-            return Ret::default();
-        }
-        for i in 0..3 {
-            let w = e.mem.u32(a[1] + 4 * i);
-            e.mem.set_u32(a[0] + 4 * i, w);
-        }
-        Ret::default()
     });
     e.register(0x0040_e920, |e, a| {
         ret((e.mem.u32(a[0] + 4) ^ e.mem.u32(a[1] + 4)) & 1)

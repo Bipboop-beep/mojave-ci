@@ -442,7 +442,6 @@ fn stand_ins(e: &mut Engine) {
         ret(e.mem.u32(CONTROLLER_STATE_WORD))
     });
     e.register(0x0054_44c0, |e: &mut Engine, _| ret(e.mem.u32(CELL_TEST)));
-    e.register(0x0095_3c80, |e: &mut Engine, _| ret(e.mem.u32(SLEEP_TEST)));
     e.register(0x0057_5d10, |e: &mut Engine, _| {
         ret(u32::from(e.mem.u8(INTERIOR)))
     });
@@ -459,10 +458,6 @@ fn stand_ins(e: &mut Engine) {
     });
     e.register(0x005f_65d0, |e: &mut Engine, _| {
         ret(e.mem.u32(LIST_CONTAINS_ANSWER))
-    });
-    e.register(0x0099_0890, |e: &mut Engine, a| ret(e.mem.u32(a[0] + 0x20)));
-    e.register(0x0090_3600, |e: &mut Engine, a| {
-        ret(e.mem.u32(e.mem.u32(a[0] + 0x1c) + a[1] * 0x14))
     });
     e.register(0x005a_4320, |e: &mut Engine, a| ret(e.mem.u32(a[0] + 0x10)));
     e.register(0x0043_9ef0, |e: &mut Engine, a| {
@@ -508,16 +503,6 @@ fn stand_ins(e: &mut Engine) {
         let item = e.mem.u32(a[1]);
         e.mem.set_u32(buffer + 4 * count, item);
         e.mem.set_u32(a[0] + 8, count + 1);
-        ret(0)
-    });
-    e.register(0x006b_f8f0, |e: &mut Engine, a| {
-        let count = e.mem.u32(a[0] + 8);
-        let buffer = e.mem.u32(a[0] + 4);
-        for i in a[1]..count - 1 {
-            let next = e.mem.u32(buffer + 4 * (i + 1));
-            e.mem.set_u32(buffer + 4 * i, next);
-        }
-        e.mem.set_u32(a[0] + 8, count - 1);
         ret(0)
     });
     e.register(0x0084_54f0, |e: &mut Engine, a| {
@@ -1803,9 +1788,6 @@ fn pc_p4_sleep_request() {
             answer(e, player, 0x1f4, position);
             e.mem.set_f32(0x0108_4d20, 1.0);
             e.mem.set_f32(0x0101_62c0, 2.5);
-            e.register(0x0095_3c80, |e: &mut Engine, _: &[u32]| {
-                ret(e.mem.u32(SLEEP_953))
-            });
             e.register(0x0057_b0a0, |_: &mut Engine, _: &[u32]| st0(0.0));
             e.mem.set_u32(SLEEP_TEST, 1);
             match reason {

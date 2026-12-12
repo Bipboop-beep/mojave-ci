@@ -460,13 +460,7 @@ fn start3d_builds_the_bolt_between_the_spines() {
             e.register(0x0043_8170, |_, a| ret(a[0]));
             e.register(0x0043_81b0, ok);
             e.register_double(0x0082_2510, move |_, a| ret(u32::from(a[0] == this + 0x50)));
-            for setter in [
-                0x0082_1620,
-                0x0050_7780,
-                0x0050_77a0,
-                0x005f_9b10,
-                0x00bc_2360,
-            ] {
+            for setter in [0x0050_7780, 0x0050_77a0, 0x005f_9b10, 0x00bc_2360] {
                 e.register(setter, ok);
             }
             e.register(0x0041_4430, |e, a| {

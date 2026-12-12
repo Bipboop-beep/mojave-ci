@@ -492,7 +492,6 @@ const UNDER_MEMBERS: &[(u32, u32)] = &[
     (0x006d_1bc0, 0), // its destination's set
     (0x006d_dbe0, 0), // PathingLocation's triangle clear
     (0x006e_2b20, 0), // the request's lock data from the actor
-    (0x0090_57d0, 0), // the message queue's pointer set
     (0x0047_d0b0, 0), // the path manager
     (0x006e_b9d0, 1), // BuildPath: queued
     (0x004e_4470, 0), // the group's angle's sine and cosine

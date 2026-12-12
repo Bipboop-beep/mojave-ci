@@ -204,7 +204,7 @@ const BY_ADDRESS: [u32; 55] = [
 const BY_ADDRESS_BELOW: [u32; 2] = [0x0041_0140, 0x0043_9ef0];
 
 /// Callees that answer nothing.
-const NOTHING: [u32; 45] = [
+const NOTHING: [u32; 44] = [
     0x0066_ca00,
     0x0086_5df0,
     0x0055_a2f0,
@@ -217,7 +217,6 @@ const NOTHING: [u32; 45] = [
     0x0057_b1d0,
     0x00c6_ffc0,
     0x00c7_0c90,
-    0x008e_56b0,
     0x00c6_9ee0,
     0x0088_b0a0,
     0x0056_20e0,
@@ -408,7 +407,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0055_e730, answers::<T_SIZE>);
     e.register(0x0086_7da0, answers_float::<T_HOURS>);
     e.register(0x004b_13c0, answers_double::<T_ANGLE>);
-    e.register(0x0046_16c0, answers::<T_SOUND>);
     e.register(0x0056_b2d0, answers::<T_MODEL>);
     e.register(0x0043_7b90, answers::<T_DELETED>);
     e.register(0x00a5_bdd0, answers::<T_EXTRA>);

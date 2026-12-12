@@ -644,7 +644,7 @@ fn doubles(e: &mut Engine, b: &mut Builder, w: World, cells: [u32; 2], node: u32
         e.register_double(at, |e, a| ret(e.mem.alloc(a[0])));
     }
     e.register_double(0x0067_0b90, |e, _| ret(e.mem.alloc(0x80)));
-    for at in [0x0090_57d0, 0x0066_b0d0, 0x0063_3c90, 0x006e_bf60] {
+    for at in [0x0066_b0d0, 0x0063_3c90, 0x006e_bf60] {
         e.register_double(at, store);
     }
     for at in [0x0055_9a40, 0x006e_bf30] {

@@ -48,8 +48,8 @@ const RESULT: u32 = WORK + 0x5000;
 
 /// The vtable slots the functions call (their stand-ins are at `SLOT_FN_BASE + slot`).
 const SLOTS: &[u32] = &[
-    0x0c, 0xe4, 0xe8, 0xfc, 0x100, 0x130, 0x148, 0x180, 0x19c, 0x1a0, 0x1d0, 0x1e4, 0x1f4, 0x274,
-    0x280, 0x2bc, 0x344, 0x364, 0x36c, 0x40c, 0x448,
+    0x0c, 0xe4, 0xe8, 0xfc, 0x100, 0x130, 0x148, 0x180, 0x19c, 0x1a0, 0x1d0, 0x1e4, 0x1f4, 0x22c,
+    0x274, 0x280, 0x2bc, 0x344, 0x364, 0x36c, 0x40c, 0x448,
 ];
 const SLOT_FN_BASE: u32 = 0x00fe_0000;
 
@@ -107,7 +107,6 @@ const CALLEES: &[u32] = &[
     0x008a_6210,
     0x008a_67f0,
     0x008a_69d0,
-    0x008a_8170,
     0x008a_81e0,
     0x008b_8290,
     0x008b_8e90,
@@ -2507,12 +2506,30 @@ fn script_has_been_eaten_condition_function_is_the_translation() {
         conditions::script_has_been_eaten_condition_function(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
-    .inputs(&[Input::Flag, Input::Flag])
+    .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
         set_trace(e, case.word(1) != 0);
         let reference = reference(e, 0x3b);
-        set_answer(e, 0x008a_8170, case.word(0));
+        const CHECK_REFERENCE: u32 = 0x22c;
+        const EXTRA_LIST: u32 = 0x44;
+        const FLAGS: u32 = 8;
+        const EATEN: u32 = 0x5f;
+        const CACHE_LIST: u32 = 8;
+        const CACHE_ENTRIES: u32 = 0x10;
+        const DIRTY_COUNT: u32 = 0x011c_38e4;
+        const VERSION: u32 = 0x1c;
+        set_slot(e, CHECK_REFERENCE, case.word(2));
+        if case.word(3) != 0 {
+            let list = reference + EXTRA_LIST;
+            let extra = other(e, EATEN);
+            let cache = e.tls();
+            e.map(DIRTY_COUNT & !0xfff, 0x1000);
+            e.mem.set_u32(cache + CACHE_LIST, list);
+            e.mem.set_u32(cache + CACHE_ENTRIES + EATEN * 4, extra);
+            e.mem.set_u8(list + FLAGS + (EATEN >> 3), 1 << (EATEN & 7));
+            e.mem.set_u8(extra + VERSION, case.word(0) as u8);
+        }
         vec![reference, 0, 0, result(e)]
     })
     .run()

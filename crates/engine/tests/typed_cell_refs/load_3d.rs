@@ -147,11 +147,6 @@ const CALLEES: &[(u32, bool, &[Pick])] = &[
     (0x0044_1780, false, NONE),
     (0x0044_17c0, false, NONE),
     (0x0040_f6e0, false, NONE),
-    (
-        0x0057_84b0,
-        false,
-        &[Word(0), Word(1), Word(0x100), Word(0x2ff)],
-    ),
     (0x0047_6ab0, false, NONE),
     (0x0041_b6b0, true, HEALTHS),
     (0x0047_5400, false, AN_OBJECT),
@@ -180,7 +175,6 @@ const CALLEES: &[(u32, bool, &[Pick])] = &[
     (0x00b5_5b80, false, NONE),
     (0x0045_0f90, false, NONE),
     (0x0056_8e50, false, MAYBE_OBJECT), // the door's teleport
-    (0x0043_a2b0, false, MAYBE_OBJECT),
     (0x0044_0490, false, NONE),
     (0x0060_56f0, false, NONE),
     (0x00a5_a040, false, NONE),
@@ -232,7 +226,6 @@ const CALLEES: &[(u32, bool, &[Pick])] = &[
     (0x0041_f810, false, NONE),         // the lit-water and water-light lists, set by the world
     (0x0041_f7e0, false, NONE),
     (0x0043_7f90, false, NONE),
-    (0x0055_d6d0, false, NONE),
 ];
 
 /// The reference's scale and a creature base form's (`GetScale` reads both), and `TESNPC`'s scale.

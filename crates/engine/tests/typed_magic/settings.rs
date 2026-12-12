@@ -394,11 +394,6 @@ fn world(e: &mut Engine) {
             ret(e.mem.alloc(a[1]))
         }
     });
-    e.register(0x0040_7020, |e, a| {
-        log(e, 0x7020, a[0]);
-        set_kind(e, a[0], TYPE_EFFECT);
-        ret(a[0])
-    });
     e.register(0x0040_9060, |e, a| logged(e, 0x9060, a));
     e.register(0x0046_ffb0, |e, a| logged(e, 0xffb0, a));
     // The C runtime's thread data, as `__getptd_noexit` (the crt family's) finds it: the FLS getter

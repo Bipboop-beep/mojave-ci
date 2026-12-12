@@ -472,19 +472,13 @@ fn object_construct_and_forward_hand_this_on() {
     Diff::new(entry!(0x008d_4360, run_008d40e0::construct(Ptr) -> Ptr))
         .family(&AI)
         .inputs(&[Input::Of(&[0x1000, 0x2000])])
-        .setup(|e, case| {
-            e.register(0x008d_5020, |_, _| Ret::default());
-            vec![case.word(0)]
-        })
+        .setup(|_e, case| vec![case.word(0)])
         .run()
         .assert_same();
     Diff::new(entry!(0x008d_4380, run_008d40e0::forward(Ptr)))
         .family(&AI)
         .inputs(&[Input::Of(&[0x1000, 0x2000])])
-        .setup(|e, case| {
-            e.register(0x008d_50a0, |_, _| Ret::default());
-            vec![case.word(0)]
-        })
+        .setup(|_e, case| vec![case.word(0)])
         .run()
         .assert_same();
 }

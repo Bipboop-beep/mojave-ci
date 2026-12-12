@@ -327,7 +327,6 @@ fn weapon_world(e: &mut Engine, scenario: u32) -> Vec<u32> {
     e.register(0x004c_0c30, nothing);
     e.register(0x0040_3e20, answer::<W_SETTING_FLOAT>);
     e.register(0x0040_4010, float_max);
-    e.register(0x0095_0b00, |_, _| ret(0x6400));
     e.register(0x004a_b230, answer::<W_PLAYER_NODE>);
     e.register(0x008a_5340, answer::<W_WEAPON_POSITION>);
     e.register(0x0045_bb80, answer::<W_NODE_POSITION>);
@@ -337,7 +336,6 @@ fn weapon_world(e: &mut Engine, scenario: u32) -> Vec<u32> {
     e.register(0x004a_0bd0, vec_neg);
     e.register(0x004e_af60, answer::<W_THIRD_PERSON>);
     e.register(0x0084_d030, |_, _| ret_f(8.0));
-    e.register(0x0095_0a10, |_, _| ret(0x5500));
     e.register(0x0049_1040, |_, _| ret(0x5600));
     e.register(0x0048_f7f0, answer::<W_STEP>);
     e.register(0x0045_bc00, answer::<W_NODE_CHILD>);

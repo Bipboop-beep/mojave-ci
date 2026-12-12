@@ -67,8 +67,6 @@ const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const BIPED_ICON_PATH: u32 = 0x0048_0ef0;
 const COUNTED_WORDS_RELEASE: u32 = 0x0048_9620;
 const MODEL_DESTRUCT: u32 = 0x0048_9070;
-/// `LEVELED_OBJECT`'s deleting destructor, called on each script-added entry.
-const LEVELED_OBJECT_DELETE: u32 = 0x0048_1760;
 const LIST_DESTRUCT: u32 = 0x0046_ffb0;
 const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
@@ -78,7 +76,6 @@ const SAVE_BUFFER_WRITE: u32 = 0x0086_5e50;
 const LOAD_BUFFER_READ: u32 = 0x0086_4980;
 /// The components' `InitializeDataComponent` and `ClearDataComponent` bodies.
 const COMPONENT_BODIES: &[u32] = &[
-    0x0048_9040,
     0x0048_9b40,
     0x0048_a470,
     0x0048_baf0,
@@ -136,7 +133,6 @@ fn world(e: &mut Engine, seed: u32) {
         STRING_SET,
         DEALLOCATE,
         MODEL_DESTRUCT,
-        LEVELED_OBJECT_DELETE,
         LIST_DESTRUCT,
         SAVE_BUFFER_WRITE,
         LOAD_BUFFER_READ,

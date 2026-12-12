@@ -128,13 +128,10 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0042_e930, list_set::<L_CAUSE>);
     e.register(0x0043_b230, |e, a| ret(e.mem.u32(a[0] + 0xc)));
     e.register(0x0056_8e50, answer_of::<A_LINK>);
-    e.register(0x0056_8680, answer_of::<A_FURNITURE>);
     e.register(0x0057_5d70, answer_of::<A_WORLD>);
     e.register(0x0087_f9f0, answer_of::<A_LEVEL>);
     e.register(0x008d_6f30, |e, a| ret(e.mem.u32(a[0] + CELL)));
     e.register(0x0054_6a40, |e, a| ret(e.mem.u32(a[0] + C_OWNER)));
-    e.register(0x0054_6aa0, |e, a| ret(e.mem.u32(a[0] + C_GLOBAL)));
-    e.register(0x0054_6ac0, |e, a| ret(e.mem.u32(a[0] + C_RANK)));
     e.register(0x0054_6c20, |e, a| ret(e.mem.u32(a[0] + C_ZONE)));
     e.register(0x0096_11e0, |e, a| ret(e.mem.u32(a[0] + 0x18)));
     e.register(0x0052_6190, |e, a| ret(e.mem.u32(a[0] + Z_FALLBACK)));

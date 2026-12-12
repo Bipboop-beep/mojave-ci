@@ -5250,7 +5250,6 @@ fn m18_screen_world(e: &mut Engine) {
     e.mem.set_f32(0x0101_62c0, 2.0);
     e.register_double(0x0070_52f0, |_, _| Ret::default());
     e.register_double(0x004d_e490, |_, _| ret(0x0c00_0000));
-    e.register_double(0x0087_98e0, |_, _| Ret::default());
     e.register_double(0x0040_1000, |e, a| e.mem.alloc(a[0]).into_ret());
     e.register_double(0x0040_1030, |_, _| Ret::default());
     e.register_double(0x00b0_0900, |e, a| {

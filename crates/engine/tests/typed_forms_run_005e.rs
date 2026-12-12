@@ -324,8 +324,6 @@ fn body_part_construct_builds_the_part() {
         e.mem.set_u32(DEFAULT_TRIPLE + 4, 22);
         e.mem.set_u32(DEFAULT_TRIPLE + 8, 33);
         e.register(0x0040_37b0, |_, _| Ret::default());
-        const MODEL_INITIALIZE: u32 = 0x0048_9040;
-        e.register(MODEL_INITIALIZE, |_, _| Ret::default());
         e.register(0x0040_3d30, |_, _| Ret::default());
         const MODEL_VTABLE: u32 = 0x0101_cf44;
         e.put_vtable(MODEL_VTABLE, &[0x0090_0000]);
@@ -2377,10 +2375,8 @@ fn creature_sounds_pick_rolls_the_chance() {
             e.mem.set_u32(this + 8, first);
         }
         let roll = case.word(1);
-        const RANDOM_OBJECT: u32 = 0x0047_6c00;
         const RANDOM_NEXT: u32 = 0x0047_6be0;
-        let generator = e.mem.alloc(4);
-        e.register_double(RANDOM_OBJECT, move |_, _| ret(generator));
+        let _generator = e.mem.alloc(4);
         e.register_double(RANDOM_NEXT, move |_, _| ret(roll));
         vec![this, case.word(0)]
     })

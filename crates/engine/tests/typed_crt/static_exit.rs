@@ -145,7 +145,6 @@ impl ExitDiff for Diff {
                     0x0048_3710,
                     0x00af_c720,
                     0x00b6_6f20,
-                    0x00b7_9930,
                 ] {
                     e.register(destructor, |_, _| ret(0));
                 }

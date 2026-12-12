@@ -10727,10 +10727,6 @@ fn pf_doubles(e: &mut Engine) {
         e.mem.set_u32(a[0], 0x0dea_d000 | a[1]);
         ret(a[0])
     });
-    e.register(0x0067_f110, |e, a| {
-        e.mem.set_u32(a[0] + 8, 0xdead_0000);
-        ret(a[0])
-    });
     e.register(0x0067_f4d0, |e, a| {
         for k in 0..3 {
             let w = e.mem.u32(a[1] + 4 * k);
@@ -10740,11 +10736,6 @@ fn pf_doubles(e: &mut Engine) {
     });
     e.register(0x007b_3fa0, |e, a| {
         e.mem.set_u32(a[0] + 0xc, 0xdead_0000 | a[1]);
-        ret(a[0])
-    });
-    e.register(0x0067_caa0, |e, a| {
-        e.mem.set_u32(a[0], PF_DATA_VTABLE);
-        e.mem.set_u32(a[0] + 8, 0);
         ret(a[0])
     });
     for constructor in PF_SUBCLASSES {
@@ -14438,7 +14429,6 @@ fn pr_world(e: &mut Engine) {
         let differs = pr_words_differ(e, a, &[0, 4, 8]).eax;
         ret(differs | 0x100)
     });
-    e.register(0x0067_dbf0, |e, a| pr_words_differ(e, a, &[0, 8]));
     e.register(0x0056_9b80, |e, a| ret(e.mem.u32(a[0])));
 }
 
@@ -14830,7 +14820,7 @@ fn pr_save() {
             pr_world(e);
             record_buffer(e);
             e.mem.set_u8(BIG_ENDIAN, case.word(2) as u8);
-            for callee in [0x0067_f6c0, 0x0068_0910, 0x0067_dc80] {
+            for callee in [0x0067_f6c0, 0x0068_0910] {
                 e.register(callee, |_, _| ret(0));
             }
             let p = pr_package(e, case.word(0), case.word(1));
@@ -14955,10 +14945,6 @@ fn pr_load_world(e: &mut Engine) {
         }
         ret(a[0])
     });
-    e.register(0x0067_f110, |e, a| {
-        e.mem.set_u32(a[0], 0xdead);
-        ret(0)
-    });
     // The data built by address: the vtable, a zero target word, then the words at +8 on.
     fn data_from<const N: u32>(e: &mut Engine, a: &[u32]) -> Ret {
         e.mem.set_u32(a[0], PF_DATA_VTABLE);
@@ -14969,7 +14955,6 @@ fn pr_load_world(e: &mut Engine) {
         ret(a[0])
     }
     e.register(0x0067_b210, data_from::<6>);
-    e.register(0x0067_c040, data_from::<1>);
     e.register(0x0067_cc20, data_from::<5>);
     e.register(0x0067_cb70, data_from::<6>);
     e.register(0x0068_0960, |_, _| ret(0));
@@ -15229,18 +15214,12 @@ fn av_callees(e: &mut Engine) {
         0x0040_1290,
         0x0043_8390,
         0x0047_26b0,
-        0x0048_2d50,
         0x0048_e3d0,
-        0x0048_7010,
         0x0048_2cb0,
-        0x0048_e370,
     ] {
         e.register(address, |_, _| Ret::default());
     }
     e.register(0x005d_1260, |_, _| ret(0));
-    e.register(0x004a_8f20, |_, a| {
-        ret((a[0] as i32).min(a[1] as i32) as u32)
-    });
 }
 
 #[test]

@@ -6648,7 +6648,6 @@ fn race_world(e: &mut Engine) -> u32 {
     for i in 0..0x100 {
         e.mem.set_u32(0x0119_9fbc + 4 * i, 0x0100 + i);
     }
-    e.register(0x005d_9fb0, |_, a| (0x0c00 + a[1]).into_ret());
     e.register(0x0065_21e0, |_, _| 0x0defu32.into_ret());
     e.register(0x0065_29a0, |_, _| Ret::default());
     e.register(0x0065_21f0, |_, _| Ret::default());

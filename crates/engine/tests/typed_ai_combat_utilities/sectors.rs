@@ -45,7 +45,6 @@ const WEAPON_PROJECTILE: u32 = 0x0052_5a90;
 const PROJECTILE_EXPLOSION: u32 = 0x004f_d3c0;
 const EXPLOSION_GET_RADIUS: u32 = 0x0047_7900;
 const POINT_CROSS: u32 = 0x004b_3800;
-const EDGE_WIDE_FLAG: u32 = 0x0098_2be0;
 const COMBAT_PLAN_CONTAINS_ACTION: u32 = 0x0098_1940;
 const WEAPON_IS_RANGED: u32 = 0x004c_0c30;
 const WORLD_LOCATION_IS_LOADED: u32 = 0x0052_7a00;
@@ -382,7 +381,6 @@ fn calculate_cover_positions() {
         super::actor_dimension(e, actor, 0, 4.0);
         let height_flag = case.word(0) & 1;
         e.register_double(0x006e_4820, move |_, _| ret_u(height_flag));
-        e.register(EDGE_WIDE_FLAG, |_, _| ret_u(0));
 
         let left = e.mem.alloc(12);
         let right = e.mem.alloc(12);
@@ -419,7 +417,6 @@ fn calculate_cover_edge_positions() {
         super::actor_dimension(e, actor, 0, 6.5);
         let height_flag = case.word(0) & 1;
         e.register_double(0x006e_4820, move |_, _| ret_u(height_flag));
-        e.register(EDGE_WIDE_FLAG, |_, _| ret_u(1));
 
         let left = e.mem.alloc(12);
         let right = e.mem.alloc(12);
@@ -467,7 +464,7 @@ fn calculate_cover_edge_positions_for_radius() {
         // `radius + 16.0`: `1e-6` differs between 24-bit and 53-bit before `fstp dword` when directed rounding is active.
         let radius = if mode == 1 { 1e-6f32 } else { 4.0f32 };
         let height_is_2 = u32::from(mode >= 5);
-        let edge_wide = u32::from(mode == 3);
+        let _edge_wide = u32::from(mode == 3);
         if mode == 4 {
             e.mem.set_u8(info + 4, 1);
             e.mem.set_u8(info + 5, 1);
@@ -476,7 +473,6 @@ fn calculate_cover_edge_positions_for_radius() {
         }
 
         e.register_double(0x006e_4820, move |_, _| ret_u(height_is_2));
-        e.register_double(EDGE_WIDE_FLAG, move |_, _| ret_u(edge_wide));
         args![radius, edge, info, left, right].to_vec()
     })
     .run();

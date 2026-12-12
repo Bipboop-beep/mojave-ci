@@ -138,7 +138,6 @@ fn world(e: &mut Engine, seed: u32) {
     e.mem.set_u32(GRID_POINTER, 0);
     e.map(CONTROL, 0x2000);
     e.mem.set_u32(LOCALE_CHANGED, 0);
-    e.register(0x0045_1010, |e, _| ret(e.mem.u32(EXTERIOR_WORLD)));
     let exterior = e.mem.alloc(0x18);
     e.mem.set_u8(exterior + 0x16, (seed & 1) as u8);
     e.mem

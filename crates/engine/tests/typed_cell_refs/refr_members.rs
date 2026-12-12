@@ -289,7 +289,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0046_9860, |_, a| ret(u32::from(a[1] >= 0xff00_0000)));
     e.register(0x0050_ebf0, |e, a| float_ret(e.mem.u32(a[0] + B_BOUND)));
     e.register(0x0056_4e60, answer_of::<A_LARGE_1>);
-    e.register(0x0044_4ed0, answer_of::<A_LARGE_2>);
     e.register(0x0063_3c90, |e, a| {
         e.mem.set_u32(a[0], a[1]);
         ret(a[0])

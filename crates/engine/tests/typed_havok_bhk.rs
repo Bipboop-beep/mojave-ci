@@ -103,7 +103,6 @@ mod phantom_area {
     const SCOPE_WORD: u32 = 0x2b4;
     const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
     const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
-    const KILL: u32 = 0x00c8_76a0;
     const PHANTOM_DESTRUCTOR: u32 = 0x00c9_f3b0;
     const CLONE_LOCK: u32 = 0x00c8_76f0;
     const CLONE_UNLOCK: u32 = 0x00c8_7700;
@@ -136,7 +135,6 @@ mod phantom_area {
         .inputs(&[Input::Word])
         .setup(|e, _| {
             counters(e);
-            e.register(KILL, nothing);
             e.register(PHANTOM_DESTRUCTOR, nothing);
             vec![e.mem.alloc(0x18)]
         })
@@ -191,13 +189,10 @@ mod phantom_area {
         const PREPARE: u32 = 0x00a6_45b0;
         const LOAD: u32 = 0x00c8_7650;
         const SAVE: u32 = 0x00c8_7850;
-        const SWAP_ARRAY: u32 = 0x00cf_0930;
         const DESCRIBE: u32 = 0x0900_00a8;
         const RELEASE: u32 = 0x0900_00a4;
         const SAVE_LINK: u32 = 0x0900_0030;
-        for address in [
-            PREPARE, LOAD, SAVE, SWAP_ARRAY, DESCRIBE, RELEASE, SAVE_LINK,
-        ] {
+        for address in [PREPARE, LOAD, SAVE, DESCRIBE, RELEASE, SAVE_LINK] {
             e.register(address, nothing);
         }
         let router = e.mem.alloc(0x14);
@@ -497,7 +492,6 @@ mod actions_area {
     use engine_typed::havok::actions;
 
     const SCOPE_WORD: u32 = 0x2b4;
-    const KILL: u32 = 0x00c8_76a0;
     const SERIALIZABLE_DESTRUCTOR: u32 = 0x00c8_77b0;
     const REF_OBJECT_LINK: u32 = 0x00c8_7c90;
     const WORLD_ADD_ACTION: u32 = 0x00c6_b3c0;
@@ -509,16 +503,12 @@ mod actions_area {
     const STRINGS_GROW: u32 = 0x0096_ad30;
     const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
-    const SERIALIZABLE_LOAD_BINARY: u32 = 0x00c8_7650;
-    const SERIALIZABLE_LINK_OBJECT: u32 = 0x00c8_7670;
     const SERIALIZABLE_COPY_MEMBERS: u32 = 0x00c8_7600;
     const SERIALIZABLE_SAVE_BINARY: u32 = 0x00c8_7850;
     const STREAM_LOAD_LINK_ID: u32 = 0x00a6_45b0;
     const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
     const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
     const BASE_IS_EQUAL: u32 = 0x00ba_87d0;
-    const HK_SET_ENTITY_A: u32 = 0x00cf_4ce0;
-    const HK_SET_ENTITY_B: u32 = 0x00cf_4d30;
     const BASE_REGISTER_STREAMABLES: u32 = 0x00a8_1fe0;
     const BINARY_ACTION_CLASS_NAME_POINTER: u32 = 0x0126_8198;
     const COUNT_BINARY_ACTION: u32 = 0x0126_8194;
@@ -558,7 +548,6 @@ mod actions_area {
             .setup(|e, _| {
                 e.map(COUNT_ACTION, 4);
                 e.set_global(COUNT_ACTION, 3u32);
-                e.register(KILL, nothing);
                 e.register(SERIALIZABLE_DESTRUCTOR, nothing);
                 vec![e.mem.alloc(0x20)]
             })
@@ -730,7 +719,6 @@ mod actions_area {
                 e.map(counter, 4);
                 e.set_global(counter, 5u32);
             }
-            e.register(KILL, nothing);
             e.register(SERIALIZABLE_DESTRUCTOR, nothing);
             vec![e.mem.alloc(0x20)]
         })
@@ -751,7 +739,6 @@ mod actions_area {
             e.mem.set_u32(cinfo + 4, 7);
             e.mem.set_u32(cinfo + 8, 8);
             e.register(STREAM_LOAD_LINK_ID, nothing);
-            e.register(SERIALIZABLE_LOAD_BINARY, nothing);
             let stream = e.mem.alloc(0x40);
             vec![this, stream]
         })
@@ -831,7 +818,6 @@ mod actions_area {
             e.register_double(STREAM_GET_OBJECT_FROM_LINK_ID, move |_, _| {
                 answer(queue.borrow_mut().pop().unwrap())
             });
-            e.register(SERIALIZABLE_LINK_OBJECT, nothing);
             let (this, _, _) = binary_action(e, 0, 0);
             let stream = e.mem.alloc(0x40);
             vec![this, stream]
@@ -899,7 +885,6 @@ mod actions_area {
         .hk()
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
-            e.register(HK_SET_ENTITY_A, nothing);
             let this = if c.word(0) == 0 { 0 } else { e.mem.alloc(0x20) };
             if c.word(0) == 1 {
                 let block = e.mem.alloc(0x20);
@@ -918,7 +903,6 @@ mod actions_area {
         .hk()
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
-            e.register(HK_SET_ENTITY_B, nothing);
             let this = if c.word(0) == 0 { 0 } else { e.mem.alloc(0x20) };
             if c.word(0) == 1 {
                 let block = e.mem.alloc(0x20);
@@ -1030,7 +1014,6 @@ mod actions_area {
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(|e, c| {
                 e.register(WORLD_REMOVE_ACTION, |_, _| answer(0x102));
-                e.register(HK_SET_ENTITY_B, nothing);
                 let hk_world = e.mem.alloc(0x400);
                 let this = object(e, 0x30, &[(0x94, 0x0900_0094), (0xa0, 0x0900_00a0)], &[]);
                 e.register_double(0x0900_0094, move |_, _| answer(hk_world));
@@ -1097,7 +1080,6 @@ mod actions_area {
             e.map(counter, 4);
             e.set_global(counter, 10u32);
         }
-        e.register(KILL, nothing);
         e.register(SERIALIZABLE_DESTRUCTOR, nothing);
     }
 
@@ -1252,7 +1234,6 @@ mod actions_area {
             let stream = e.mem.alloc(0x200);
             e.mem.set_u8(stream + 0x1e5, c.word(0) as u8);
             e.register(STREAM_LOAD_LINK_ID, nothing);
-            e.register(SERIALIZABLE_LOAD_BINARY, nothing);
             vec![this, stream]
         })
         .run()
@@ -1436,7 +1417,6 @@ mod constraints_area {
     const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
     const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
     const MEMORY_FREE: u32 = 0x00aa_4060;
-    const KILL: u32 = 0x00c8_76a0;
     const CLONE_LOCK: u32 = 0x00c8_76f0;
     const CLONE_UNLOCK: u32 = 0x00c8_7700;
 
@@ -1456,7 +1436,6 @@ mod constraints_area {
     const CHAIN_COPY_MEMBERS: u32 = 0x00d5_3a80;
     const CHAIN_CINFO_SAVE_BINARY: u32 = 0x00d5_3360;
     const CHAIN_CINFO_LOAD_BINARY: u32 = 0x00d5_3200;
-    const CHAIN_DATA_CONSTRUCT: u32 = 0x00d5_3d90;
     const CHAIN_DATA_ADD_PAIR: u32 = 0x00d5_3d30;
     const STREAM_LOAD_VECTORS: u32 = 0x00cf_0f40;
     const STREAM_SAVE_VECTORS: u32 = 0x00cf_0cf0;
@@ -1507,7 +1486,6 @@ mod constraints_area {
         .inputs(&[Input::Word])
         .setup(|e, _| {
             map_counters(e);
-            e.register(KILL, nothing);
             e.register(SERIALIZABLE_DESTRUCT, nothing);
             vec![e.mem.alloc(0x18)]
         })
@@ -1826,7 +1804,6 @@ mod constraints_area {
         .setup(|e, _| {
             e.map(COUNT_CHAIN_CLASS, 4);
             e.set_global(COUNT_CHAIN_CLASS, 10u32);
-            e.register(KILL, nothing);
             e.register(CHAIN_DESTRUCTOR, nothing);
             vec![e.mem.alloc(0x18)]
         })
@@ -1891,7 +1868,6 @@ mod constraints_area {
         .setup(|e, c| {
             e.map(COUNT_CHAIN_CLASS, 4);
             e.set_global(COUNT_CHAIN_CLASS, 10u32);
-            e.register(KILL, nothing);
             e.register(CHAIN_DESTRUCTOR, nothing);
             e.register(0x00aa_1460, nothing);
             vec![e.mem.alloc(0x18), c.word(1)]
@@ -1994,7 +1970,6 @@ mod constraints_area {
             e.mem.set_u32(word, 0x55);
             let block = e.mem.alloc(0x60);
             route_allocation(e, block);
-            e.register(CHAIN_DATA_CONSTRUCT, |_, a| answer(a[0]));
             let this = e.mem.alloc(0x40);
             if c.word(0) == 1 {
                 e.mem.set_u32(this + 4, 0x1234);
@@ -2116,7 +2091,6 @@ mod constraints_area {
             e.mem.set_u32(wrapper + 4, source);
             let block = e.mem.alloc(0x60);
             route_allocation(e, block);
-            e.register(CHAIN_DATA_CONSTRUCT, |_, a| answer(a[0]));
             e.register(ADD_REFERENCE, nothing);
             e.register(REMOVE_REFERENCE, nothing);
             let destination = if c.word(0) == 0 { 0 } else { e.mem.alloc(0x40) };
@@ -2271,7 +2245,6 @@ mod blend_area {
     const INTERN_STRING: u32 = 0x00a5_b690;
     const EMPTY_STRING: u32 = 0x0109_b220;
     const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-    const MODE_PREDICATE: u32 = 0x00c8_cce0;
     const EMPTY_MARKER: u32 = 0x00a2_9680;
     const GET_CONTROLLER: u32 = 0x00a5_c570;
     const FLOAT_PAIR_TABLE: u32 = 0x011b_06d8;
@@ -3026,10 +2999,6 @@ mod blend_area {
             .inputs(&[Input::Word, Input::Word, Input::Word, Input::Flag])
             .setup(move |e, c| {
                 set_state(e, 0);
-                e.register(MODE_PREDICATE, |e, a| {
-                    let mode = e.mem.u32(a[0]) as i32;
-                    answer(u32::from(mode > 0 && (mode < 4 || mode == 6)))
-                });
                 e.register_double(RTTI_CAST, move |_, a| {
                     answer(if given != 0 && a[1] == RTTI_MOTION_OBJECT {
                         a[0]
@@ -4367,7 +4336,6 @@ mod blend_controller_area {
         const SCOPE_WORD: u32 = 0x2b4;
         const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
         const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
-        const KILL: u32 = 0x00c8_76a0;
         const CLONE_LOCK: u32 = 0x00c8_76f0;
         const CLONE_UNLOCK: u32 = 0x00c8_7700;
         const CONVEX_SPHERE_REP_STRINGS: u32 = 0x00ca_05b0;
@@ -4376,7 +4344,6 @@ mod blend_controller_area {
         const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
         const CONVEX_CLASS_TEXT: u32 = 0x0126_8254;
         const CONVEX_RADIUS_SCALE: u32 = 0x011b_15c0;
-        const SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
         const HK_BOX_SHAPE_CONSTRUCT: u32 = 0x00c9_ddb0;
         const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
         const COPY_VECTOR: u32 = 0x004b_4db0;
@@ -4426,9 +4393,7 @@ mod blend_controller_area {
             .inputs(&[Input::Word])
             .setup(|e, _| {
                 map_counters(e);
-                e.register(KILL, nothing);
                 e.map(0x0126_8000, 0x1000);
-                e.register(0x00c8_76a0, |_, _| Ret::default());
                 e.register(0x00c8_77b0, |_, _| Ret::default());
                 vec![e.mem.alloc(0x14)]
             })
@@ -4484,7 +4449,6 @@ mod blend_controller_area {
                 for lane in 0..4u32 {
                     e.mem.set_f32(cinfo + 0x10 + 4 * lane, 1.0 + lane as f32);
                 }
-                e.register(SHAPE_COPY_MEMBERS, nothing);
                 let this = object(e, 0x40, &[(0xb4, SLOT_B4)], &[]);
                 let process = e.mem.alloc(0x20);
                 e.mem.set_f32(process + 0x10, f32::from_bits(c.word(0)));
@@ -4754,10 +4718,7 @@ mod blend_controller_area {
         const OPERATOR_NEW: u32 = 0x00aa_13e0;
         const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
         const MEMORY_FREE: u32 = 0x00aa_4060;
-        const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
-        const SERIALIZABLE_LOAD_BINARY: u32 = 0x00c8_7650;
         const SERIALIZABLE_COPY_MEMBERS: u32 = 0x00c8_7600;
-        const SERIALIZABLE_LINK_OBJECT: u32 = 0x00c8_7670;
         const SERIALIZABLE_DESTRUCT: u32 = 0x00c8_77b0;
         const CONSTRAINT_TYPE_NAME: u32 = 0x00cf_4790;
         const VIEWER_STRING_TEXT: u32 = 0x00a7_d5e0;
@@ -4903,10 +4864,7 @@ mod blend_controller_area {
             ))
             .hk()
             .inputs(&[Input::Word, Input::Word])
-            .setup(|e, _| {
-                e.register(SERIALIZABLE_LOAD_BINARY, nothing);
-                vec![0x1000, 0x2000]
-            })
+            .setup(|_e, _| vec![0x1000, 0x2000])
             .run()
             .assert_same();
         }
@@ -4921,7 +4879,6 @@ mod blend_controller_area {
             .inputs(&[Input::Word])
             .setup(|e, _| {
                 counters(e);
-                e.register(SERIALIZABLE_KILL, nothing);
                 e.register(SERIALIZABLE_DESTRUCT, nothing);
                 vec![e.mem.alloc(0x10)]
             })
@@ -4954,7 +4911,6 @@ mod blend_controller_area {
                     Ret::default()
                 });
                 put_vtable_at(e, 0x7001_3000, &[(0xb4, CREATE_CINFO_SLOT)]);
-                e.register(SERIALIZABLE_LINK_OBJECT, nothing);
                 e.register(STREAM_STEP_LINK_ARRAY, nothing);
                 e.register(STREAM_GET_LINK_OBJECT, nothing);
                 let this = e.mem.alloc(0x10);
@@ -4999,7 +4955,6 @@ mod blend_controller_area {
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, c| {
                 counters(e);
-                e.register(SERIALIZABLE_KILL, nothing);
                 e.register(SERIALIZABLE_DESTRUCT, nothing);
                 e.register(0x00aa_1460, nothing);
                 vec![e.mem.alloc(0x10), c.word(0)]
@@ -5411,13 +5366,10 @@ mod blend_controller_area {
         const CREATE_CINFO_SLOT: u32 = 0x7000_00b4;
         const STREAM_SLOT: u32 = 0x7000_0030;
         const DELETE_SLOT: u32 = 0x7000_0004;
-        const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
         const SHAPE_LINK_OBJECT: u32 = 0x00c8_4cc0;
         const SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
         const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
-        const SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
         const SHAPE_COPY_CINFO: u32 = 0x00c8_4e20;
-        const SHAPE_LINK: u32 = 0x00c8_4e50;
         const SHAPE_CAN_SHARE: u32 = 0x00c8_4ec0;
         const SHAPE_GET_VIEWER_STRINGS: u32 = 0x00c8_51c0;
         const BASE_REGISTER_STREAMABLES: u32 = 0x00aa_0ad0;
@@ -5483,9 +5435,7 @@ mod blend_controller_area {
             .setup(|e, _| {
                 e.map(BV_TREE_SHAPE_COUNT, 4);
                 e.set_global(BV_TREE_SHAPE_COUNT, 3u32);
-                e.register(SERIALIZABLE_KILL, nothing);
                 e.map(0x0126_8000, 0x1000);
-                e.register(0x00c8_76a0, |_, _| Ret::default());
                 e.register(0x00c8_77b0, |_, _| Ret::default());
                 vec![e.mem.alloc(0x14)]
             })
@@ -5536,7 +5486,6 @@ mod blend_controller_area {
                     0
                 };
                 e.register_double(0x7000_0048, move |_, _| answer(copy));
-                e.register(SHAPE_COPY_MEMBERS, nothing);
                 vec![tree.this, e.mem.alloc(0x10), 0x3000]
             })
             .run()
@@ -5713,7 +5662,6 @@ mod blend_controller_area {
                 e.register(DELETE_SLOT, nothing);
                 e.register(INTERLOCKED_INCREMENT, nothing);
                 e.register_double(INTERLOCKED_DECREMENT, |_, _| answer(1));
-                e.register(SHAPE_LINK, nothing);
                 vec![tree.this, c.word(0)]
             })
             .run()
@@ -5769,7 +5717,6 @@ mod blend_controller_area {
         type RayOutput = Ptr<csp::HkpWorldRayCastOutput>;
 
         const SCOPE_WORD: u32 = 0x2b4;
-        const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
         const SHAPE_PHANTOM_GET_VIEWER_STRINGS: u32 = 0x00c9_ed30;
         const CLONE_LOCK: u32 = 0x00c8_76f0;
         const CLONE_UNLOCK: u32 = 0x00c8_7700;
@@ -5830,9 +5777,7 @@ mod blend_controller_area {
             .inputs(&[Input::Word])
             .setup(|e, _| {
                 map_counters(e);
-                e.register(SERIALIZABLE_KILL, nothing);
                 e.map(0x0126_8000, 0x1000);
-                e.register(0x00c8_76a0, nothing);
                 e.register(0x00c9_f3b0, nothing);
                 vec![e.mem.alloc(0x18)]
             })
@@ -6097,7 +6042,6 @@ mod blend_controller_area {
         const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
         const SERIALIZABLE_DESTRUCT: u32 = 0x00c8_77b0;
         const SERIALIZABLE_GET_VIEWER_STRINGS: u32 = 0x00c8_78c0;
-        const REF_OBJECT_SET_HK_OBJECT: u32 = 0x00c8_7c50;
         const REF_OBJECT_LINK: u32 = 0x00c8_7c90;
         const NI_OBJECT_IS_EQUAL: u32 = 0x00ba_87d0;
         const NI_OBJECT_REGISTER_STREAMABLES: u32 = 0x00a8_1fe0;
@@ -6105,18 +6049,15 @@ mod blend_controller_area {
         const STREAM_BEFORE_LINKS: u32 = 0x00a6_3460;
         const STREAM_READ_LINK_IDS: u32 = 0x00a6_4670;
         const MAP_LOOKUP: u32 = 0x00a5_3c30;
-        const CONSTRAINT_INSTANCE_CONSTRUCT: u32 = 0x00cf_3ea0;
         const WORLD_ADD: u32 = 0x00c6_b320;
         const WORLD_REMOVE: u32 = 0x00c6_8d50;
         const PROCESS_ENTITY_GUARD: u32 = 0x00a2_9680;
         const OSTREAM_CONSTRUCT: u32 = 0x00cc_0500;
         const OSTREAM_WRITE_TEXT: u32 = 0x00cc_01c0;
-        const OSTREAM_DESTRUCT: u32 = 0x00cc_00e0;
         const REPORT_SINK: u32 = 0x0126_8360;
         const MOTOR1_CONSTRUCT: u32 = 0x00cf_4190;
         const MOTOR1_LOAD: u32 = 0x00cf_41c0;
         const MOTOR1_SAVE: u32 = 0x00cf_4260;
-        const MOTOR2_CONSTRUCT: u32 = 0x00cf_43b0;
         const MOTOR3_LOAD: u32 = 0x00cf_4600;
         const MOTOR3_SAVE: u32 = 0x00cf_4670;
         const CONSTRAINT_TYPE_NAME: u32 = 0x00cf_4790;
@@ -6811,7 +6752,7 @@ mod blend_controller_area {
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(|e, c| {
                 reference_doubles(e);
-                quiet(e, &[REF_OBJECT_SET_HK_OBJECT]);
+
                 let holder = e.mem.alloc(0x100);
                 e.mem.set_u32(holder + 0x94, 5);
                 let entity = e.mem.alloc(0x20);
@@ -6850,7 +6791,6 @@ mod blend_controller_area {
             .setup(|e, c| {
                 reference_doubles(e);
                 route_allocation(e);
-                e.register(CONSTRAINT_INSTANCE_CONSTRUCT, |_, a| answer(a[0]));
                 let this = slot_object(e, &[(0x8c, 0x0900_000d), (0xbc, 0x0900_000e)]);
                 quiet(e, &[0x0900_000d, 0x0900_000e]);
                 let cinfo = e.mem.alloc(0x20);
@@ -6955,10 +6895,7 @@ mod blend_controller_area {
                 e.mem.set_u32(donor + 0x2c, 0x5678_9abc);
                 e.mem.set_u32(this + 0x34, donor);
                 // The report machinery.
-                quiet(
-                    e,
-                    &[OSTREAM_CONSTRUCT, OSTREAM_WRITE_TEXT, OSTREAM_DESTRUCT],
-                );
+                quiet(e, &[OSTREAM_CONSTRUCT, OSTREAM_WRITE_TEXT]);
                 let sink = slot_object(e, &[(0xc, 0x0900_0018)]);
                 quiet(e, &[0x0900_0018]);
                 e.map(REPORT_SINK, 4);
@@ -7057,9 +6994,7 @@ mod blend_controller_area {
                 reference_doubles(e);
                 let (stream, reader, _) = stream_fixture(e);
                 route_allocation(e);
-                for construct in [MOTOR1_CONSTRUCT, MOTOR2_CONSTRUCT, 0x00d8_6220] {
-                    e.register(construct, |_, a| answer(a[0]));
-                }
+                e.register(MOTOR1_CONSTRUCT, |_, a| answer(a[0]));
                 quiet(e, &[MOTOR1_LOAD, MOTOR3_LOAD]);
                 e.mem.set_u32(reader + 0x10, c.word(0));
                 vec![0, stream]

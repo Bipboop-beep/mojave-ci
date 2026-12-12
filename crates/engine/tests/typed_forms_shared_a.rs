@@ -46,8 +46,6 @@ const SAVE_BUFFER: u32 = 0x011c_54cc;
 const SAVE_BUFFER_SIZE: u32 = 0x011c_54d0;
 const BIG_ENDIAN: u32 = 0x011c_54ba;
 const PAGE: u32 = 0x1000;
-/// The random generator's static object.
-const RANDOM_OBJECT: u32 = 0x011c_4180;
 
 /// The test vtables' slot functions.
 const VT_LIST: u32 = 0x0400_2000;
@@ -224,7 +222,6 @@ fn world(e: &mut Engine, seed: u32) {
     e.register(SLOT_DIFFERENCE_FN, |e, _| word(knob(e, DIFFERENCE_ANSWER)));
     e.register(SLOT_CAN_ADD_FN, |e, _| word(knob(e, CAN_ADD_ANSWER)));
     e.register(SLOT_ADD_CHANGE_FN, nothing);
-    e.register(0x0047_6c00, |_, _| word(RANDOM_OBJECT));
     e.register(0x0047_6be0, random);
     e.register(0x0040_1000, |e, a| {
         if knob(e, NEW_FAILS) != 0 {
@@ -271,7 +268,6 @@ fn world(e: &mut Engine, seed: u32) {
         0x0046_ffb0,
         0x0047_0470,
         0x0090_5820,
-        0x0048_1760,
         0x0048_1680,
         0x0048_18e0,
         0x0048_2040,

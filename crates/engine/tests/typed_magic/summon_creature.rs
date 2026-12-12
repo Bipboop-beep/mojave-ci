@@ -235,7 +235,6 @@ fn world(e: &mut Engine) -> (u32, u32) {
             0x005c_53f0,
             0x0057_5830,
             0x0056_4930,
-            0x0080_6da0,
         ],
     );
     e.call_log = Some(vec![]);

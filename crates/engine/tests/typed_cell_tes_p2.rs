@@ -120,15 +120,6 @@ fn child_at_control(e: &mut Engine, a: &[u32]) -> Ret {
     ret(if a[1] == 1 { e.mem.u32(CONTROL + 8) } else { 0 })
 }
 
-/// `CONTROL + 4` when the argument is `CONTROL` (a shape's data for its geometry), else 0.
-fn shape_of_geometry(e: &mut Engine, a: &[u32]) -> Ret {
-    ret(if a[0] == e.mem.u32(CONTROL) {
-        e.mem.u32(CONTROL + 4)
-    } else {
-        0
-    })
-}
-
 /// Copies the 16 bytes at the second argument to the first (a `hkVector4` copy).
 fn copy_vector(e: &mut Engine, a: &[u32]) -> Ret {
     for i in 0..4u32 {
@@ -253,7 +244,6 @@ fn make_new_geom_data_copies_or_installs_the_geometry() {
             e.mem.set_u32(CONTROL, geometry);
             e.mem.set_u32(CONTROL + 4, object);
             e.mem.set_u32(CONTROL + 8, 0x7200);
-            e.register(0x0054_95f0, shape_of_geometry);
             e.register(0x0063_3c90, store_second_in_first);
             e.register(0x0045_cec0, zero);
             e.register(0x0066_b0d0, store_second_in_first);
@@ -678,11 +668,9 @@ fn tes_set_world_space_switches_the_world() {
         e.register(0x0052_6270, zero);
         e.register(0x0067_33e0, |_, _| ret(0x8800));
         e.register(0x0058_eeb0, zero);
-        e.register(0x0045_0d80, zero);
         e.register(0x0070_43c0, zero);
         e.register(0x0070_9d20, zero);
         e.mem.set_u8(CONTROL + 0x100, case.word(4) as u8);
-        e.register(0x0040_8da0, |_, _| ret(CONTROL + 0x100));
         e.register(0x0040_4eb0, zero);
         e.register(0x0040_4ee0, zero);
         e.register(0x0063_3c90, store_second_in_first);
@@ -1281,7 +1269,6 @@ fn tes_init_models_to_load_walks_the_grid() {
         e.register(0x004f_d3e0, answer_control_8);
         e.register(0x0058_5b30, answer_control_12);
         e.register(0x0046_1c20, answer_control_16);
-        e.register(0x0045_0fb0, answer_control_20);
         e.register(0x005a_e380, two);
         e.register(0x0070_5e80, answer_control_28);
         e.register(0x0045_1530, answer_control_24);
@@ -2979,7 +2966,6 @@ fn tes_test_cell_logs_and_loads() {
         e.mem.set_u32(CONTROL + 0x40, 0);
         e.mem.set_u32(CONTROL + 0x44, 0x1000);
         e.register(0x0045_7fe0, tick);
-        e.register(0x0040_8da0, answer_control);
         e.register(0x0084_e3a0, read_c);
         e.register(0x0040_fbe0, zero);
         e.register(0x0042_5fd0, answer_control_4);
@@ -3046,7 +3032,6 @@ fn tes_run_cell_test_walks_the_world_spaces() {
                 e.register(0x0068_15c0, same_first);
                 e.register(0x0072_6070, read_4);
                 e.register(0x0084_e3a0, read_c);
-                e.register(0x0040_8da0, zero);
                 e.register(0x0043_d4d0, setting_value);
                 e.register(0x0058_75a0, zero);
                 e.register(0x0058_5b30, zero);

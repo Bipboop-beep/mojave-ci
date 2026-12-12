@@ -150,7 +150,6 @@ fn magic_hit_effect_construct() {
                 2.5f32.to_bits()
             },
         );
-        e.register_double(0x0068_27b0, nothing);
         let this = BLOCK + c.word(0) * 0x100;
         for i in 0..10 {
             e.mem.set_u32(this + 4 * i, 0xffff_ffff);
@@ -175,7 +174,6 @@ fn magic_model_hit_effect_construct() {
         e.mem.map(BLOCK, 0x1000);
         e.mem.map(0x0101_6000, 0x1000);
         e.mem.set_u32(LIFETIME, 2.5f32.to_bits());
-        e.register_double(0x0068_27b0, nothing);
         for addr in [0x0063_3c90, 0x0066_b0d0, 0x0044_dee0] {
             e.register_double(addr, nothing);
         }
@@ -202,7 +200,6 @@ fn magic_shader_hit_effect_construct() {
         e.mem.map(BLOCK, 0x1000);
         e.mem.map(0x0101_6000, 0x1000);
         e.mem.set_u32(LIFETIME, 2.5f32.to_bits());
-        e.register_double(0x0068_27b0, nothing);
         for addr in [0x0063_3c90, 0x0066_b0d0] {
             e.register_double(addr, nothing);
         }

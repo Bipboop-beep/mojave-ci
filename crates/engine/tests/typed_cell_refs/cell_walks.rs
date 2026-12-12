@@ -274,7 +274,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0056_8e50, at::<R_TELEPORT>);
     e.register(0x0071_7e50, |_, a| ret(a[0] + T_POSITION));
     e.register(0x0043_a320, at::<T_WORLD>);
-    e.register(0x0043_a2b0, at::<T_CELL>);
     // The land, its height (`(land, point, out)`) and the cell's water height.
     e.register(0x0054_6fb0, at::<CELL_LAND>);
     e.register(0x0053_f180, |e, a| {
@@ -363,7 +362,6 @@ fn stand_ins(e: &mut Engine) {
     });
     // The reattach check.
     e.register(0x0086_7e30, |e, _| ret(e.mem.u32(NOW)));
-    e.register(0x0054_6af0, at::<CELL_DETACH>);
     e.register(0x0054_6b10, |e, a| {
         count::<DETACH_CLEARED>(e, a);
         e.mem.set_u32(a[0] + CELL_DETACH, a[1] | a[2]);
@@ -378,7 +376,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0088_1c90, |e, a| {
         ret(e.mem.u32(a[0] + R_TIME_OK) & u32::from(a[1] == e.mem.u32(NOW)))
     });
-    e.register(0x0057_7de0, at::<R_HELD>);
     e.register(0x0047_5400, at::<B_DESTRUCTION>);
     e.register(0x0047_7090, count::<DESTROYED>);
     // `GetEncounterZone`'s callees: the extra data's zone (the reference's word), the reference's

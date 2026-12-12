@@ -3179,7 +3179,6 @@ fn cp_0058b730_remove_child() {
                 let block = e.mem.alloc(0x18);
                 e.mem.set_u32(this + 0x2c, block);
             }
-            e.register_double(0x0058_b680, |_, _| ret(3));
             e.register_double(0x0058_b6c0, |_, _| Ret::default());
             vec![this, if w0 == 0 { 0 } else { 0x9000 }]
         })

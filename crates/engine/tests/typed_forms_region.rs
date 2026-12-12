@@ -13,7 +13,6 @@ mod rtti_records;
 mod trig_fixture;
 
 const ROUNDING_BY_THREAD: [u16; 2] = [MAIN_THREAD, OTHER_THREADS];
-const SET_X: u32 = 0x0052_ce20;
 const POINT_SIZE: u32 = 8;
 const Y: u32 = 4;
 const DATA_SIZE: u32 = 8;
@@ -31,7 +30,6 @@ const ITEM_COUNT: u32 = 8;
 const ITEM_MODE: u32 = 0xc;
 const STRING_SET: u32 = 0x0040_37f0;
 const COMPARE_NO_CASE: u32 = 0x0040_4dc0;
-const TEXTURE_NAME: u32 = 0x0040_8da0;
 const WEATHER_LIST_MERGE: u32 = 0x0058_25a0;
 const VIRTUAL_DELETE: u32 = 0x0300_1020;
 const VIRTUAL_NAME: u32 = 0x0300_1030;
@@ -54,7 +52,6 @@ const LIST_CONTAINS: u32 = 0x005f_65d0;
 const VIRTUAL_COPY: u32 = 0x0300_1040;
 const OBJECT_GETTER: u32 = 0x0300_1050;
 const PARENT_GETTER: u32 = 0x0300_1060;
-const STRING_LENGTH: u32 = 0x0040_48e0;
 const LIST_VALUE: u32 = 0x10;
 const LIST_OWNS: u32 = 0xc;
 const COPY_VALUE: u32 = 0xc;
@@ -85,7 +82,6 @@ const REGION_PAIR_COUNT: u32 = 9;
 const REGION_PAIR_SIZE: u32 = 8;
 const SWAP_WORD: u32 = 0x0050_3210;
 const HEADER_PRIORITY: u32 = 0x005b_b4d0;
-const SAVE_TEXTURE: u32 = 0x0048_e370;
 const SAVE_WEATHER: u32 = 0x0058_2380;
 const CAST_FORM: u32 = 0x0118_3028;
 const CAST_LIST_FORM: u32 = 0x0118_6350;
@@ -244,7 +240,6 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
     const VECTORS: u32 = 0x0053_d2e0;
     let setup = |e: &mut Engine, case: &engine_core::typed::diff::Case| {
         install_region_lists(e, 0);
-        install_x_setter(e);
         trig_fixture::install_trig(e);
         const CRT_THREAD_SIZE: u32 = 0x214;
         const MATHERR_SKIP: u32 = 0x011c_2b60;
@@ -771,7 +766,6 @@ fn derived_data_fixture(e: &mut Engine, mode: u32, count: u32, kind: u32, point:
     const REGION_LIST_VTABLE: u32 = 0x0102_40a0;
     const DATA_KIND: u32 = 0x1c;
     install_region_lists(e, u32::from(mode == 16));
-    install_x_setter(e);
     e.map(REGION_PAIRS, REGION_PAIR_COUNT * REGION_PAIR_SIZE);
     e.put_vtable(REGION_LIST_VTABLE, &[0x004f_6480]);
     let mut slots = [0; 8];
@@ -1425,7 +1419,6 @@ fn region_initialization_resolves_world_and_visits_data_until_empty() {
             e.mem
                 .set_u32(this + MEMBER, flags | if case.word(0) == 0 { 8 } else { 0 });
             e.register_double(0x0054_9580, |_, _| true.into_ret());
-            e.register(0x0058_6280, |_, _| Ret::default());
             vec![this]
         })
         .run()
@@ -1900,7 +1893,6 @@ fn player_region_list_is_embedded_and_world_change_notifies_only_active_worlds()
             e.mem.set_u8(tes + TESTING, case.word(2) as u8);
             let region = dirty_region(e, 0x24);
             e.mem.set_u32(region + FLAGS, case.word(1) * ACTIVE);
-            e.register(0x0058_6280, |_, _| Ret::default());
             vec![region, case.word(0)]
         })
         .run()
@@ -2143,7 +2135,6 @@ fn point_copy_handles_existing_and_allocated_targets_and_allocation_failure() {
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             install_record_resources(e, u32::from(case.word(0) == 2));
-            install_x_setter(e);
             let source = dirty_point(e);
             e.mem.set_u32(source, 0xff80_0001);
             e.mem.set_f32(source + Y, -19.25);
@@ -2575,7 +2566,6 @@ fn region_savers_keep_header_bytes_swap_order_and_optional_map_name() {
                     e.mem.set_u32(a[0], e.mem.u32(a[0]).swap_bytes());
                     Ret::default()
                 });
-                e.register(STRING_LENGTH, |e, a| e.mem.u16(a[0] + WORD_SIZE).into_ret());
                 let name = dirty_region(e, STRING_SIZE);
                 e.mem.write(name, b"Arid\0");
                 e.mem.set_u32(this + MEMBER, name);
@@ -2583,9 +2573,7 @@ fn region_savers_keep_header_bytes_swap_order_and_optional_map_name() {
                     this + MEMBER + WORD_SIZE,
                     if case.word(0) == 0 { 0 } else { 4 },
                 );
-                for address in [SAVE_TEXTURE, SAVE_WEATHER] {
-                    e.register(address, |_, _| Ret::default());
-                }
+                e.register(SAVE_WEATHER, |_, _| Ret::default());
                 if address == 0x004f_20b0 {
                     region_list(e, this + MEMBER, case.word(1));
                 } else if address == 0x004f_17c0 {
@@ -3429,7 +3417,6 @@ fn region_sound_construction_and_string_size_keep_member_offsets_and_overflow() 
         .record()
         .inputs(&[Input::Of(&[0, 7, u32::MAX])])
         .setup(|e, case| {
-            e.register(STRING_LENGTH, |e, a| e.mem.u32(a[0]).into_ret());
             let this = dirty_region(e, RECORD_SIZE);
             e.mem.set_u32(this, case.word(0));
             vec![this]
@@ -3498,15 +3485,6 @@ fn install_record_resources(e: &mut Engine, fail_on: u32) {
     e.register(COMPARE_NO_CASE, |_, a| {
         (if a[0] == a[1] { 0 } else { -1i32 }).into_ret()
     });
-    e.register(TEXTURE_NAME, |e, a| {
-        if a[0] == 0 {
-            0
-        } else {
-            e.mem.u32(a[0] + WORD_SIZE)
-        }
-        .into_ret()
-    });
-    e.register(STRING_LENGTH, |e, a| e.mem.u16(a[0] + WORD_SIZE).into_ret());
     e.register(WEATHER_LIST_MERGE, |e, a| {
         assert_eq!(a[2], 0);
         for offset in [0, WORD_SIZE] {
@@ -4098,13 +4076,6 @@ fn dirty_point(e: &mut Engine) -> u32 {
     point
 }
 
-fn install_x_setter(e: &mut Engine) {
-    e.register(SET_X, |e, args| {
-        e.mem.set_u32(args[0], args[1]);
-        Ret::default()
-    });
-}
-
 #[test]
 fn set_second_float_preserves_first_word_and_quiets_nan() {
     Diff::new(entry!(0x004f_5d90, region::set_second_float(Ptr, f32)))
@@ -4122,10 +4093,7 @@ fn construct_point_initializes_both_coordinates() {
         .family(&FORMS)
         .family(&leaf::LEAVES)
         .control_words(&ROUNDING_BY_THREAD)
-        .setup(|e, _| {
-            install_x_setter(e);
-            vec![dirty_point(e)]
-        })
+        .setup(|e, _| vec![dirty_point(e)])
         .run()
         .assert_same();
 }
@@ -4137,7 +4105,6 @@ fn construct_point_from_floats_quiets_both_coordinates() {
         .family(&leaf::LEAVES)
         .control_words(&ROUNDING_BY_THREAD)
         .setup(|e, _| {
-            install_x_setter(e);
             let source = dirty_point(e);
             e.mem.set_u32(source, 0xff80_0001);
             e.mem.set_u32(source + Y, 0x7f80_0100);
@@ -4154,10 +4121,7 @@ fn construct_point_at_preserves_coordinate_order() {
         .family(&leaf::LEAVES)
         .control_words(&ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0x4020_0000, 0xff80_0001])])
-        .setup(|e, case| {
-            install_x_setter(e);
-            vec![dirty_point(e), case.word(0), 0x8000_0000]
-        })
+        .setup(|e, case| vec![dirty_point(e), case.word(0), 0x8000_0000])
         .run()
         .assert_same();
 }

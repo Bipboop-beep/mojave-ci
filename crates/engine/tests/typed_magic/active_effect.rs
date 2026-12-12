@@ -882,7 +882,6 @@ pub(super) fn save_world(e: &mut Engine, version: u8, blocks: bool) {
     // The made hit effects answer the slots the loads call on them.
     e.map(0x0101_6000, 0x1000);
     e.mem.set_f32(0x0101_6970, f32::MAX);
-    e.register_double(0x0068_27b0, |_, a| ret(a[0]));
     for vtable in [0x0107_b24c, 0x0107_b70c] {
         e.map(vtable, 0xdc);
         e.mem.set_u32(vtable + 0xd8, LOAD_D8);

@@ -488,7 +488,6 @@ fn walked_world(e: &mut Engine, seed: u32, detach: u32) -> u32 {
     });
     e.mem.set_u32(DETACH_TIME, detach);
     e.register(0x0086_7e30, |_, _| ret(NOW));
-    e.register(0x0054_6af0, |e, _| ret(e.mem.u32(DETACH_TIME)));
     e.register(0x0054_6c20, |_, _| ret(0));
     e.register(0x0052_6100, |_, _| ret(ZONE_DELAY));
     e.register(0x0054_6b10, counted::<DETACH_CLEARED>);
@@ -912,7 +911,6 @@ fn queue_doubles(e: &mut Engine) {
     e.register(0x0044_0e50, constructor::<1>);
     e.register(0x0044_1440, constructor::<2>);
     e.register(0x0044_1920, constructor::<3>);
-    e.register(0x0043_fd40, constructor::<4>);
     // The memory manager's allocation: a block, or none when the world says so. `operator new`
     // (`00401000`) is native in the CRT family, so its allocation stands in (its getter runs as
     // itself on both sides).
@@ -4667,7 +4665,6 @@ fn xd_compare(e: &mut Engine, a: &[u32]) -> Ret {
 /// wrapper and the byte swap in place (`00401080`), both the C runtime's, run as themselves.
 const XD_NOTED: &[u32] = &[
     0x0040_7a90,
-    0x0043_7240,
     0x0048_fb50,
     0x0059_1300,
     0x0058_9500,
@@ -4677,7 +4674,6 @@ const XD_NOTED: &[u32] = &[
     0x0043_a160,
     0x0043_a810,
     0x0043_8bb0,
-    0x0043_8df0,
     0x0067_c650,
     0x0067_c6f0,
     0x0058_efd0,
@@ -16735,9 +16731,6 @@ fn xo_shared_stand_ins(e: &mut Engine) {
     e.register(XO_FN_EMPTY, |_, _| Ret::default());
     for offset in (0..0x1000).step_by(4) {
         e.mem.set_u32(0x0101_6000 + offset, XO_FN_EMPTY);
-    }
-    for addr in [0x0043_a860, 0x0043_8e40] {
-        e.register(addr, xo_data_compare);
     }
     // The buoy data's compare: 1, as its body answers.
     e.register(0x0040_1290, |_, _| ret(1));

@@ -7,12 +7,10 @@ const OBJECT_BYTES: u32 = 0x90;
 const SIZE: u32 = 4;
 const AFTER_DESTRUCTION: u16 = 0x8123;
 const ALLOCATOR: u32 = 0x10;
-const VIEWER_BASE: u32 = 0x00dd_cc60;
 
 #[derive(Clone, Copy)]
 enum Base {
     Body(u32),
-    Viewer,
     Native,
     Jump(u32),
 }
@@ -39,13 +37,12 @@ impl DeletionDiff for Diff {
                             ret(0x8910)
                         });
                     }
-                    Base::Viewer => e.register(VIEWER_BASE, |_, _| ret(0)),
                     Base::Native => {
                         for helper in [
                             0x00c9_05b0,
                             0x00c9_9590,
                             0x00dd_f240,
-                            VIEWER_BASE,
+                            0x00cd_2210,
                             0x00de_f160,
                         ] {
                             e.register(helper, |_, _| ret(0));
@@ -401,7 +398,7 @@ fn deletion_from_00d67930() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_a1f0,deletion::deleting_destructor_29(Ptr,u8) -> Ptr))
-        .with_delete(0, Base::Viewer)
+        .with_delete(0, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_a8b0,deletion::hkpmidphaseviewer_deleting_destructor(Ptr,u8) -> Ptr))
@@ -555,7 +552,7 @@ fn deletion_from_00dca720() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00dd_cd70,deletion::deleting_destructor_40(Ptr,u8) -> Ptr))
-        .with_delete(0, Base::Body(0x00dd_cc60))
+        .with_delete(0, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00dd_fb40,deletion::hkstreamstatisticscollector_deleting_destructor(Ptr,u8) -> Ptr)).with_delete(0,
@@ -1135,19 +1132,19 @@ fn adjustment_from_00d691b0() {
     Diff::new(entry!(0x00d6_9ae0,deletion::hkpconstraintviewer_delete_from_secondary_base_3(Ptr,u32) -> u32)).with_delete(0x28,
         Base::Body(0x00d6_9920)).run().assert_same();
     Diff::new(entry!(0x00d6_a1b0,deletion::delete_from_secondary_base_66(Ptr,u32) -> u32))
-        .with_delete(0x8, Base::Viewer)
+        .with_delete(0x8, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_a1c0,deletion::delete_from_secondary_base_67(Ptr,u32) -> u32))
-        .with_delete(0x28, Base::Viewer)
+        .with_delete(0x28, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_a1d0,deletion::delete_from_secondary_base_68(Ptr,u32) -> u32))
-        .with_delete(0x2c, Base::Viewer)
+        .with_delete(0x2c, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_a1e0,deletion::delete_from_secondary_base_69(Ptr,u32) -> u32))
-        .with_delete(0x20, Base::Viewer)
+        .with_delete(0x20, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_a880,deletion::hkpmidphaseviewer_delete_from_secondary_base_1(Ptr,u32) -> u32)).with_delete(0x20,
@@ -1205,11 +1202,11 @@ fn adjustment_from_00ddc830() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00dd_cd50,deletion::delete_from_secondary_base_77(Ptr,u32) -> u32))
-        .with_delete(0x20, Base::Body(0x00dd_cc60))
+        .with_delete(0x20, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00dd_cd60,deletion::delete_from_secondary_base_78(Ptr,u32) -> u32))
-        .with_delete(0x8, Base::Body(0x00dd_cc60))
+        .with_delete(0x8, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00de_3040,deletion::delete_from_secondary_base_79(Ptr,u32) -> u32))

@@ -60,7 +60,6 @@ const ANGLE_DIFFERENCE: u32 = 0x004b_15e0;
 
 /// Extra non-native callees reached inside `009a88e0` / `009a9a20` during cross-chunk tests.
 const ASIN: u32 = 0x004b_54c0;
-const ACTOR_FLAG_579670: u32 = 0x0057_9670;
 const CONTAINS_ACTION: u32 = 0x0098_1940;
 const GET_Z_ANGLE_FROM_VECTOR: u32 = 0x004b_13c0;
 
@@ -265,7 +264,6 @@ fn setup_world(e: &mut Engine) {
     e.register(ASIN, |_, a| {
         ret_f(f32::from_bits(a[0]).clamp(-1.0, 1.0).asin())
     });
-    e.register(ACTOR_FLAG_579670, |_, _| ret(0));
     e.register(CONTAINS_ACTION, |e, a| {
         ret(u32::from(e.mem.u32(ACTION_FLAG_SLOT) == a[1]))
     });

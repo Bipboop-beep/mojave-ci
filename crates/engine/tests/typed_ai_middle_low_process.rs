@@ -323,7 +323,6 @@ const UNDER_MEMBERS: &[(u32, u32)] = &[
     (0x006d_61e0, 0), // its avoid nodes
     (0x006d_dbe0, 0), // PathingLocation's triangle clear
     (0x006e_2b20, 0), // the request's lock data from the actor
-    (0x0090_57d0, 0), // the message queue's pointer set
     (0x0047_d0b0, 0), // the path manager
     (0x006e_b9d0, 1), // BuildPath: queued
     (0x0042_2700, 0), // the followers extra (`Actor`'s package re-evaluation's)

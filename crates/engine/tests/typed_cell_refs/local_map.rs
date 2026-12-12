@@ -137,13 +137,10 @@ const PAGES: [u32; 15] = [
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const CULLING_BASE_NEW: u32 = 0x00a6_9400;
-const RENDER_TARGET_HOLDER: u32 = 0x004a_0e90;
 
 const TEXTURE_MANAGER_CREATE: u32 = 0x00b6_e110;
 const TEXTURE_MANAGER_CREATE_SHARED: u32 = 0x00b6_d370;
 const TEXTURE_MANAGER_RETURN: u32 = 0x00b6_da10;
-const WATER_MAIN_PASS: u32 = 0x004e_9510;
-const WATER_NODE: u32 = 0x004e_7ff0;
 const SET_RENDER_TARGET: u32 = 0x00b6_b8d0;
 const SET_RENDER_TARGET_GROUP: u32 = 0x00b6_b7d0;
 const END_MAIN_PASS: u32 = 0x00b6_b790;
@@ -501,12 +498,9 @@ fn stand_ins(e: &mut Engine, parents: bool) {
     e.register(VT_FN + 0xa4, count::<UPDATED>);
     e.register(VT_FN + 0xdc, count::<ATTACHED>);
     e.register(VT_FN + 0xe8, count::<DETACHED>);
-    e.register(RENDER_TARGET_HOLDER, |e, _| ret(e.mem.u32(MAP + 0x38)));
     e.register(TEXTURE_MANAGER_CREATE, answer::<FIRST_ANSWER>);
     e.register(TEXTURE_MANAGER_CREATE_SHARED, answer::<SECOND_ANSWER>);
     e.register(TEXTURE_MANAGER_RETURN, count::<RETURNED>);
-    e.register(WATER_MAIN_PASS, answer::<MAIN_PASS_ANSWER>);
-    e.register(WATER_NODE, answer::<WATER_ANSWER>);
     e.register(SET_RENDER_TARGET, count::<MAIN_TARGET>);
     e.register(SET_RENDER_TARGET_GROUP, count::<OTHER_TARGET>);
     e.register(END_MAIN_PASS, nothing);

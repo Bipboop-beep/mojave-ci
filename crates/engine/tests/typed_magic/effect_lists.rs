@@ -218,17 +218,6 @@ fn world(e: &mut Engine) {
         let setting = e.mem.u32(a[0] + 0x14);
         ret(e.mem.u32(setting + 0x58) & 1)
     });
-    e.register(0x0040_4730, |e, a| {
-        if a[0] == 0 {
-            return ret(0);
-        }
-        let setting = e.mem.u32(a[0] + 0x14);
-        ret(u32::from(setting == e.mem.u32(USAGE_MONITOR)))
-    });
-    e.register(0x0040_45e0, |e, a| {
-        let setting = e.mem.u32(a[0] + 0x14);
-        ret(e.mem.u32(setting + 0x60))
-    });
     e.register(0x0040_42a0, |e, a| {
         ret(u32::from(e.mem.u32(a[0]) != e.mem.u32(a[1])))
     });
