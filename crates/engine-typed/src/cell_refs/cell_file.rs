@@ -121,7 +121,6 @@ const CELL_BEFORE_UNLOAD: u32 = 0x0055_76c0;
 const CELL_GET_LAND: u32 = 0x0054_6fb0;
 const CELL_SET_LAND: u32 = 0x0054_70a0;
 const CELL_DROP_TYPE_23: u32 = 0x0055_8ba0;
-const FORM_FLAG_40000000_TEST: u32 = 0x0045_2440;
 /// The list's removal of an item (`(node, &item)`) and of its head.
 const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 const LIST_POP_FRONT: u32 = 0x0063_f7b0;
@@ -683,7 +682,7 @@ fn unload_reference(e: &mut Engine, cell: u32, reference: u32) {
         let base = base_form(e, reference);
         if e.mem.u8(base.wrapping_add(FORM_TYPE)) == FORM_TYPE_23 {
             let base = base_form(e, reference);
-            if e.call(FORM_FLAG_40000000_TEST, &args![base]).bool() {
+            if super::base_is_cell_water(e, base) {
                 e.call(CELL_DROP_TYPE_23, &args![cell, reference]);
             }
         }

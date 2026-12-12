@@ -181,6 +181,7 @@ const ARRAY_COUNT: u32 = 8;
 /// save drop, the multibound family's nav meshes, the scene family's scope and the pathing family's
 /// nav mesh removal. Each has its own test; here they run as their translations or stand-ins.
 const BY_ADDRESS: &[u32] = &[
+    0x0045_2440,
     0x0042_5fd0,
     0x0054_4c30,
     0x0054_4c60,

@@ -347,3 +347,54 @@ fn grid_checks_slots_and_looks_up_missing_cells() {
         .run()
         .assert_same();
 }
+
+#[test]
+fn unload_one_searches_past_pinned_cells_only_indoors() {
+    const GRID: u32 = 8;
+    const GRID_RESET: u32 = 0x00ff_4008;
+    const RESET_SLOT: u32 = 8;
+    const RESET_FIRST: u32 = 0x0045_1570;
+    const SET_FLAG: u32 = 0x0045_1520;
+    const WORLD_SIZE: u32 = 0x100;
+    Diff::new(entry!(0x0045_3a80, buffers::unload_one(u32) -> bool))
+        .pass(compare)
+        .inputs(&[
+            Input::Flag,
+            Input::Of(&[0, A, B]),
+            Input::Of(&[0, 1, 2, 3, 4, 5]),
+            Input::Flag,
+        ])
+        .setup(|e, case| {
+            let idle = exterior(e, PLAIN);
+            let loaded = exterior(e, LOADED);
+            let pinned = exterior(e, PLAIN);
+            let slots = match case.word(2) {
+                0 => [0, 0, 0, 0, 0, 0],
+                1 => [loaded, 0, pinned, idle, 0, 0],
+                2 => [0, 0, 0, 0, idle, loaded],
+                3 => [0, 0, 0, 0, idle, pinned],
+                4 => [0, 0, 0, 0, idle, 0],
+                _ => [idle, 0, 0, 0, 0, 0],
+            };
+            let current = if case.word(0) == 0 { 0 } else { A };
+            let t = setup(e, current, &[case.word(1), 0, current], &slots);
+            let g = super::grid(e, SIDE, &[]);
+            let vt = e.mem.alloc(RESET_SLOT + WORD);
+            e.mem.set_u32(vt + RESET_SLOT, GRID_RESET);
+            e.mem.set_u32(g, vt);
+            e.mem.set_u32(t + GRID, g);
+            for f in [GRID_RESET, RESET_FIRST, SET_FLAG] {
+                e.register(f, |_, _| Ret::default());
+            }
+            if case.word(3) != 0 {
+                let w = e.mem.alloc(WORLD_SIZE);
+                let manager = e.mem.alloc(WORLD_SIZE);
+                e.mem.set_u32(w + TERRAIN, manager);
+                e.mem.set_u32(t + WORLD, w);
+            }
+            e.register_double(PINNED, move |_, a| ret(u32::from(a[0] == pinned)));
+            vec![t]
+        })
+        .run()
+        .assert_same();
+}

@@ -60,7 +60,7 @@ const CELL_HAVOK_WORLD: u32 = 0x0041_b9a0;
 
 /// The callees that stand in, by index: stand-in `K` counts at `COUNTS + 4K` and answers
 /// `ANSWERS + 4K`.
-const STAND_INS: [u32; 19] = [
+const STAND_INS: [u32; 18] = [
     0x00fd_f05c, // EnterCriticalSection
     0x0082_f1f0, // the leave
     0x0045_1570,
@@ -73,7 +73,6 @@ const STAND_INS: [u32; 19] = [
     0x0055_49d0,
     0x004b_ae20,
     0x00c6_7430,
-    0x0045_4380,
     0x004b_aca0,
     0x004e_7ff0,
     0x0055_7990,
@@ -81,10 +80,10 @@ const STAND_INS: [u32; 19] = [
     0x0054_97a0, // the cell's node
     VT_SLOT_8,
 ];
-const WATER_NODE: u32 = 14;
-const CELL_TOGGLE: u32 = 15;
-const HAVOK_WORLD: u32 = 16;
-const CELL_NODE: u32 = 17;
+const WATER_NODE: u32 = 13;
+const CELL_TOGGLE: u32 = 14;
+const HAVOK_WORLD: u32 = 15;
+const CELL_NODE: u32 = 16;
 /// The `.hkx` suffix the save appends.
 const HKX_SUFFIX: u32 = 0x0101_7cec;
 /// The grid's slot 8, registered here.
@@ -144,7 +143,7 @@ fn world(e: &mut Engine, seed: u32) {
     macro_rules! register {
         ($($k:literal)*) => {$(e.register(STAND_INS[$k], stand_in::<$k>);)*};
     }
-    register!(0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18);
+    register!(0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17);
     for k in 0..STAND_INS.len() as u32 {
         answer(e, k, 0x5100_0000 + 0x100 * (seed & 0xff) + k);
     }
@@ -479,7 +478,8 @@ fn world_owner(e: &mut Engine, seed: u32, kind: u32) {
     };
     let tes = tes(e, cell);
     e.mem.set_u32(TES, tes);
-    let worlds = [0, 0x0780_0000 + seed];
+    const WORLD_SIZE: u32 = 0x20;
+    let worlds = [0, patterned(e, WORLD_SIZE)];
     answer(e, HAVOK_WORLD, worlds[(seed & 1) as usize]);
     e.mem
         .set_u32(EXTERIOR_WORLD, worlds[((seed >> 1) & 1) as usize]);
@@ -789,6 +789,17 @@ fn tes_grid_cell() {
             e.mem.set_u32(tes + 8, grid);
             vec![tes, case.word(0), case.word(1)]
         })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn world_toggle_writes_one_byte() {
+    const WORLD_SIZE: u32 = 0x20;
+    Diff::new(entry!(0x0045_4380, tes_helpers::set_world_toggle(u32, u8)))
+        .common()
+        .inputs(&[Input::Of(ANSWER_WORDS)])
+        .setup(|e, case| vec![patterned(e, WORLD_SIZE), case.word(0)])
         .run()
         .assert_same();
 }

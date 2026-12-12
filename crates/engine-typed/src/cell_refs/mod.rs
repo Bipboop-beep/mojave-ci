@@ -8,7 +8,7 @@
 //! the exe makes about ten calls by address of its own besides the work it hands on (the model
 //! loader's queue, the 3D's attach): the game loader's flag (`0042ce10`), the reference's extra
 //! data list (`005d43c0`, twice), `Script::InitActionList` (`005ac190`), the save object's test
-//! (`0047c850`), the form type (`00401170`) and the base form's flag test (`00452440`), and the
+//! (`0047c850`), the form type (`00401170`), and the
 //! virtual calls the reference's class answers with a constant body (its slots 0x100, 0x224 and the
 //! 3D at 0x1d0).
 //!
@@ -252,8 +252,6 @@ const CELL_ATTACH_REFERENCE_3D: u32 = 0x0054_8880;
 /// The base form type whose flag `0x40000000` (the word at +0x48, `00452440` through `00452460` and
 /// `00624700`) keeps its reference's 3D from being attached here.
 const FORM_TYPE_23: u8 = 0x23;
-const FORM_FLAGS_48: u32 = 0x48;
-const FORM_FLAG_NO_ATTACH: u32 = 0x4000_0000;
 /// The step for a cell loaded with the flag set, and the cell's state (`cCellState = 6`).
 const CELL_AFTER_ATTACH: u32 = 0x0055_35f0;
 const CELL_SET_STATE: u32 = 0x0045_12a0;
@@ -460,7 +458,7 @@ fn bring_up(e: &mut Engine, cell: u32, item: u32, priority: u32) {
         let base = base_form(e, item);
         if e.mem.u8(base.wrapping_add(4)) == FORM_TYPE_23 {
             let base = base_form(e, item);
-            if e.mem.u32(base.wrapping_add(FORM_FLAGS_48)) & FORM_FLAG_NO_ATTACH != 0 {
+            if base_is_cell_water(e, base) {
                 attach = false;
             }
         }
@@ -506,4 +504,12 @@ pub fn kind_3d_to_40_or_69(e: &mut Engine, this: u32) -> bool {
 /// classes (`Actor`, `Character`, `Creature`, `PlayerCharacter`), among others.
 pub fn answers_true(_e: &mut Engine, _this: u32) -> bool {
     true
+}
+
+fn base_is_cell_water(e: &mut Engine, base: u32) -> bool {
+    typed_call!(
+        game_update::FAMILY,
+        0x0045_2440,
+        game_update::tes_cells::is_cell_water(e, base)
+    )
 }

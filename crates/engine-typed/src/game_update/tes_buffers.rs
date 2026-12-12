@@ -6,6 +6,7 @@ use super::tes_helpers::{
 };
 use super::{cell_frame, cells, frame, tes_cells, tes_settings, FAMILY, GRIDS_TO_LOAD};
 use crate::{cell_refs, crt, distant_terrain, multibound};
+use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine, Ptr};
 
 const SETTING_UINT: u32 = 0x0045_03f0;
@@ -333,15 +334,8 @@ pub fn unload_exteriors(e: &mut Engine, tes: u32, keep_loaded: u8, world: u32) -
         if EXTERIOR.read(e, tes, index) == 0 {
             continue;
         }
-        if keep_loaded != 0 {
-            let cell = EXTERIOR.read(e, tes, index);
-            if typed_call!(
-                cell_refs::FAMILY,
-                0x0045_11e0,
-                cell_refs::attach::is_cell_loaded(e, tes, cell, 1)
-            ) {
-                continue;
-            }
+        if keep_loaded != 0 && loaded_exterior(e, tes, index) {
+            continue;
         }
         let cell = EXTERIOR.read(e, tes, index);
         if e.call(PINNED, &args![cell]).bool() {
@@ -364,12 +358,7 @@ pub fn unload_exteriors(e: &mut Engine, tes: u32, keep_loaded: u8, world: u32) -
         count += 1;
     }
     if EXTERIOR.read(e, tes, 0) == 0 && world_space(e, tes) != 0 && terrain_manager(e, tes) != 0 {
-        let manager = terrain_manager(e, tes);
-        typed_call!(
-            distant_terrain::FAMILY,
-            0x006f_ce00,
-            distant_terrain::terrain_manager::unload_root(e, Ptr::new(manager))
-        );
+        unload_terrain(e, tes);
     }
     count
 }
@@ -393,4 +382,129 @@ pub fn remove_interior(e: &mut Engine, tes: u32, cell: u32) {
     let last = setting_word(e, INTERIOR.capacity).wrapping_sub(1);
     INTERIOR.write(e, tes, last, 0);
     typed_call!(FAMILY, 0x0045_2e50, tes_cells::dirty_grid_string(e, tes));
+}
+
+fn take_interior(e: &mut Engine, tes: u32, keep_current: bool) -> u32 {
+    let last = setting_word(e, INTERIOR.capacity).wrapping_sub(1) as i32;
+    for i in (0..=last).rev() {
+        let index = i as u32;
+        if INTERIOR.read(e, tes, index) == 0 {
+            continue;
+        }
+        if keep_current {
+            let slot = INTERIOR.slot(e, tes, index);
+            let current = current_interior(e, tes);
+            if e.mem.u32(slot) == current {
+                continue;
+            }
+        }
+        let cell = INTERIOR.read(e, tes, index);
+        INTERIOR.write(e, tes, index, 0);
+        return cell;
+    }
+    0
+}
+
+fn loaded_side(e: &mut Engine, tes: u32) -> u32 {
+    let grid = super::tes_helpers::tes_grid(e, tes);
+    typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, grid))
+}
+
+fn loaded_square(e: &mut Engine, tes: u32) -> u32 {
+    loaded_side(e, tes).wrapping_mul(loaded_side(e, tes))
+}
+
+fn loaded_exterior(e: &mut Engine, tes: u32, index: u32) -> bool {
+    let cell = EXTERIOR.read(e, tes, index);
+    typed_call!(
+        cell_refs::FAMILY,
+        0x0045_11e0,
+        cell_refs::attach::is_cell_loaded(e, tes, cell, 1)
+    )
+}
+
+fn take_exterior(e: &mut Engine, tes: u32, index: u32) -> Option<u32> {
+    if loaded_exterior(e, tes, index) {
+        return None;
+    }
+    let cell = EXTERIOR.read(e, tes, index);
+    if e.call(PINNED, &args![cell]).bool() {
+        return None;
+    }
+    let victim = EXTERIOR.read(e, tes, index);
+    EXTERIOR.write(e, tes, index, 0);
+    Some(victim)
+}
+
+fn take_beyond_grid(e: &mut Engine, tes: u32, lower: u32, inside: bool) -> u32 {
+    let mut i = setting_word(e, EXTERIOR.capacity).wrapping_sub(1);
+    while i >= lower {
+        if EXTERIOR.read(e, tes, i) != 0 {
+            let cell = take_exterior(e, tes, i);
+            // 00453baf exits even on a pinned cell. 00453c61 continues searching.
+            if !inside || cell.is_some() {
+                return cell.unwrap_or_default();
+            }
+        }
+        i = i.wrapping_sub(1);
+    }
+    0
+}
+
+fn eviction_candidate(e: &mut Engine, tes: u32) -> u32 {
+    if current_interior(e, tes) == 0 {
+        let cell = take_interior(e, tes, false);
+        if cell != 0 {
+            return cell;
+        }
+        typed_call!(FAMILY, 0x0045_4fc0, sort_exteriors(e, tes));
+        let lower = loaded_square(e, tes);
+        return take_beyond_grid(e, tes, lower, false);
+    }
+
+    let lower = loaded_square(e, tes);
+    let cell = take_beyond_grid(e, tes, lower, true);
+    if cell != 0 {
+        return cell;
+    }
+    let cell = take_interior(e, tes, true);
+    if cell != 0 {
+        return cell;
+    }
+    for i in 0..lower {
+        if EXTERIOR.read(e, tes, i) == 0 {
+            continue;
+        }
+        if let Some(cell) = take_exterior(e, tes, i) {
+            typed_call!(
+                FAMILY,
+                0x0045_3940,
+                super::tes_helpers::grid_reset(e, Ptr::new(tes))
+            );
+            return cell;
+        }
+    }
+    0
+}
+
+// Typed from 00453a80
+pub fn unload_one(e: &mut Engine, tes: u32) -> bool {
+    let victim = eviction_candidate(e, tes);
+    if victim == 0 {
+        return false;
+    }
+    unload(e, victim);
+    if EXTERIOR.read(e, tes, 0) == 0 && world_space(e, tes) != 0 {
+        unload_terrain(e, tes);
+    }
+    true
+}
+
+fn unload_terrain(e: &mut Engine, tes: u32) {
+    let manager = terrain_manager(e, tes);
+    typed_call!(
+        distant_terrain::FAMILY,
+        0x006f_ce00,
+        distant_terrain::terrain_manager::unload_root(e, Ptr::new(manager))
+    );
 }

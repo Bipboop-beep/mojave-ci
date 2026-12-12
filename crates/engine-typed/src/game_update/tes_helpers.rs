@@ -67,8 +67,6 @@ const EXTERIOR_WORLD: u32 = 0x011c_a0d8;
 const PATH_SIZE: u32 = 0x104;
 const HKX_SUFFIX: u32 = 0x0101_7cec;
 const WORLD_SAVE: u32 = 0x00c6_7430;
-/// The world's toggle (`thiscall(world, byte)`).
-const WORLD_TOGGLE: u32 = 0x0045_4380;
 /// The flag byte `00456c80` stores.
 const WORLD_FLAG: u32 = 0x011c_3c0d;
 /// `TES`'s byte at +0x60 and the grid's member `00456cb0` hands it to.
@@ -325,7 +323,7 @@ pub fn toggle_world(e: &mut Engine, _this: Ptr) {
     let world = current_world(e);
     let old = u8::from(flag == 0);
     if world != 0 {
-        e.call(WORLD_TOGGLE, &args![world, u32::from(old)]);
+        typed_call!(FAMILY, 0x0045_4380, set_world_toggle(e, world, old));
     }
     typed_call!(FAMILY, 0x0045_6c90, set_ragdoll_byte(e, old));
 }
@@ -490,4 +488,10 @@ pub(super) fn setting_address(e: &mut Engine, setting: u32) -> u32 {
 pub(super) fn setting_word(e: &mut Engine, setting: u32) -> u32 {
     let value = setting_address(e, setting);
     e.mem.u32(value)
+}
+
+// Typed from 00454380
+pub fn set_world_toggle(e: &mut Engine, world: u32, value: u8) {
+    const TOGGLE: u32 = 0x15;
+    e.mem.set_u8(world.wrapping_add(TOGGLE), value);
 }

@@ -50,8 +50,6 @@ const SLOT_POSITION: u32 = 0x1f4;
 /// `bhkRigidBody`'s slot the box body is flagged through, with 1.
 const SLOT_BODY_FLAG: u32 = 0xe4;
 const BODY_FLAG: u32 = 1;
-/// Whether the base object is a water type whose body is the cell's box (`thiscall(form)`, `AL`).
-const BASE_IS_CELL_WATER: u32 = 0x0045_2440;
 /// `bhkBoxShape`'s constructor (`thiscall(this, half extents, radius)`) and its size.
 const BOX_SHAPE_NEW: u32 = 0x00c9_ddb0;
 const BOX_SHAPE_SIZE: u32 = 0x30;
@@ -425,7 +423,7 @@ pub fn init_havok_for_placeable_water(e: &mut Engine, this: u32) {
     let base = base_form(e, this);
     e.with_stack(FRAME + FRAME_ALIGN, |e, frame| {
         let ebp = (frame.addr() + FRAME + FRAME_ALIGN - 1) & !(FRAME_ALIGN - 1);
-        if e.call(BASE_IS_CELL_WATER, &args![base]).bool() {
+        if super::base_is_cell_water(e, base) {
             cell_box(e, ebp, this, world);
         } else {
             own_shape(e, ebp, this, world);

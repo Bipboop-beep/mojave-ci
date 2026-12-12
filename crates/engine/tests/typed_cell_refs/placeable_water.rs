@@ -540,7 +540,7 @@ impl InitHavokCase for Diff {
             // The cell's Havok world and grid (the game update family's) as their translations: the
             // typed world reads the exterior world in place where the translation reads it through
             // `00559450`, which this function also calls itself, so the read can't be ignored here.
-            .goes_by_address(&[0x0045_43c0, 0x0054_4c30, 0x0054_4c60])
+            .goes_by_address(&[BASE_IS_CELL_WATER, 0x0045_43c0, 0x0054_4c30, 0x0054_4c60])
             // What the dispatch family's translations call plainly: the Havok scale (`004a3e00`'s) and the
             // holder's lock, unlock and lock address (`0043b560`'s).
             .translation_calls_plainly(&[0x004a_3e90, 0x0043_b5b0, 0x0043_b5f0, 0x0043_b5d0])
