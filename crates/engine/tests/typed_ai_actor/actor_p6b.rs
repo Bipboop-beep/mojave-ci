@@ -69,7 +69,6 @@ const HAS_FOLLOWER: u32 = 8;
 const PACKAGE: u32 = 9;
 const EXTRA_PACKAGE: u32 = 10;
 const BASE: u32 = 11;
-const COMMAND_FORM: u32 = 12;
 const OTHER_TEST: u32 = 13;
 const COMMAND_TEST: u32 = 14;
 const CRIME_LIST: u32 = 15;
@@ -205,7 +204,7 @@ fn stand_ins(e: &mut Engine) {
         0x004e_af60 => THIRD_PERSON, 0x0052_4d10 => PLAYER_TEST, 0x0055_2490 => RAGDOLL_ACTIVE,
         0x00c7_8090 => RAGDOLL_BUSY, 0x005f_4d60 => STATE_TEST, 0x005f_2420 => GROUP_KIND,
         0x0049_1040 => SUB_OBJECT, 0x0042_2550 => HAS_FOLLOWER, 0x0093_44a0 => PACKAGE,
-        0x0041_cb10 => EXTRA_PACKAGE, 0x0041_81e0 => BASE, 0x005f_9b50 => COMMAND_FORM,
+        0x0041_cb10 => EXTRA_PACKAGE, 0x0041_81e0 => BASE,
         0x0047_bcf0 => OTHER_TEST, 0x005f_65d0 => COMMAND_TEST, 0x0041_cf00 => CRIME_LIST,
         0x0067_a380 => PACK_FLAG, 0x0067_ac50 => BEHAVIOR_FLAG, 0x00a5_9d30 => PROPERTY,
         0x0045_7990 => LENGTH, 0x004b_3890 => LINE, 0x008d_6f30 => CELL, 0x0045_43c0 => PHYSICS,
@@ -614,10 +613,14 @@ fn actor_p6_combat_and_commands() {
             e.mem.set_u32(w.other + 0x12c, case.word(0));
             answer(e, w.actor, 0x218, case.word(1));
             set_answer(e, OTHER_TEST, case.word(3));
-            let base = e.mem.alloc(0x40);
+            const COMMAND_FORM: u32 = 0x158;
+            let base = e.mem.alloc(COMMAND_FORM + 4);
             set_answer(e, BASE, base);
             let form = e.mem.alloc(0x40);
-            set_answer(e, COMMAND_FORM, if case.word(4) == 0 { 0 } else { form });
+            e.mem.set_u32(
+                base + COMMAND_FORM,
+                if case.word(4) == 0 { 0 } else { form },
+            );
             set_answer(e, COMMAND_TEST, case.word(5));
             vec![w.actor, w.other, case.word(2)]
         },

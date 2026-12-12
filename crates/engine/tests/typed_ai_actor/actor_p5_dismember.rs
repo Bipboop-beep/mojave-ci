@@ -159,7 +159,6 @@ const PROXY: u32 = 0x04;
 const PROXY_OWNER: u32 = 0x05;
 const EXPLOSION: u32 = 0x06;
 const SCALE: u32 = 0x07;
-const FACTOR: u32 = 0x08;
 const PATH_OWNER: u32 = 0x09;
 const HAS_PATH: u32 = 0x0a;
 const MODEL: u32 = 0x0b;
@@ -235,7 +234,7 @@ fn stand_ins(e: &mut Engine) {
     macro_rules! logged_float_at {
         ($($a:literal => $t:literal),* $(,)?) => { $( e.register($a, logged_float::<$t>); )* };
     }
-    logged_float_at!(0x0056_7400 => 0x07, 0x009b_0bd0 => 0x08, 0x009b_88c0 => 0x0e);
+    logged_float_at!(0x0056_7400 => 0x07, 0x009b_88c0 => 0x0e);
     macro_rules! gives_back_at {
         ($($a:literal => $t:literal, $i:literal),* $(,)?) => {
             $( e.register($a, gives_back::<$t, $i>); )*
@@ -478,8 +477,9 @@ fn world(e: &mut Engine, seed: u32) -> World {
     set_answer(e, EXPLOSION, r.pick(&[0, 0x88]));
     let scale = r.pick(&FLOATS);
     set_answer(e, SCALE, scale);
+    const FACTOR: u32 = 0x74;
     let factor = r.pick(&[0x3f80_0000, 0x4040_0000, 0xbf00_0000, 0]);
-    set_answer(e, FACTOR, factor);
+    e.mem.set_u32(parts[0] + FACTOR, factor);
     set_answer(e, PATH_OWNER, path_owner);
     set_answer(e, HAS_PATH, r.pick(&[0, 1, 1]));
     set_answer(e, MODEL, r.pick(&[0, 0x30d1, 0x30d1]));

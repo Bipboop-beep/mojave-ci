@@ -457,6 +457,7 @@ fn actor_p2_frame_process_forwarders() {
         actor_p2_frame::process_after_light(Ptr<_>) -> u32
     ))
     .ai(&[0x0041_8250])
+    .goes_by_address(&[0x005d_43c0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[1, 0])])
     .setup(|e, case| {
@@ -517,6 +518,7 @@ fn actor_p2_frame_3d_position() {
     ))
     .ai(POSITION_BY_ADDRESS)
     .ignore_calls(&[0x0043_0830])
+    .goes_by_address(&[0x005d_43c0])
     .inputs(&[Input::Of(&POSITION_CASES)])
     .setup(|e, case| {
         let s = case.word(0);

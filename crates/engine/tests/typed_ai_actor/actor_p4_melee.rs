@@ -226,7 +226,6 @@ mod tag {
     pub const HANDLE: u32 = 118;
     pub const REFERENCE_3D: u32 = 119;
     pub const GUN_TYPE: u32 = 126;
-    pub const NAME_SOUND: u32 = 127;
     pub const NODE: u32 = 128;
     pub const COMPOSED: u32 = 129;
     pub const COLLIDER: u32 = 130;
@@ -309,7 +308,7 @@ fn stand_ins(e: &mut Engine) {
         0x00ad_89e0 => 139,
         0x0043_fcd0 => tag::REFERENCE_3D, 0x0064_66e0 => tag::FLOAT_A, 0x00cb_9650 => 121,
         0x00c6_a350 => 122, 0x0043_d410 => 123, 0x00a5_9c60 => 124, 0x0062_b660 => 125,
-        0x0047_9430 => tag::GUN_TYPE, 0x009a_cce0 => tag::NAME_SOUND, 0x004a_ae30 => tag::NODE,
+        0x0047_9430 => tag::GUN_TYPE, 0x004a_ae30 => tag::NODE,
         0x0064_47f0 => tag::FLOAT_B, 0x0064_63e0 => tag::FLOAT_A, 0x0047_6a80 => 132,
         0x004b_4880 => 133, 0x004b_5260 => tag::COLLIDER, 0x006f_a820 => 134,
         0x0062_40d0 => 135, 0x0083_7550 => 136, 0x0070_c440 => tag::CONTROLLER,
@@ -434,7 +433,8 @@ fn world(e: &mut Engine, seed: u32) -> World {
     // The held item and the weapon forms (the word +0x15c is the bound weapon).
     let form = e.mem.alloc(0x200);
     e.mem.set_u32(form + 0x15c, r.pick(&[0, 0x77]));
-    let item = e.mem.alloc(0x10);
+    const ITEM_SOUND: u32 = 0xc8;
+    let item = e.mem.alloc(ITEM_SOUND + 4);
     e.mem.set_u32(item + 8, form);
     answer(e, process, 0x148, if bit(seed, 2) { item } else { 0 });
     let unarmed = e.mem.alloc(0x200);
@@ -618,7 +618,7 @@ fn world(e: &mut Engine, seed: u32) -> World {
     set_answer(e, tag::IS_CREATURE, r.pick(&[0, 1]));
     let sound = object(e, 0x10);
     answer(e, sound, 0x130, 0x0108_4dd4);
-    set_answer(e, tag::NAME_SOUND, r.pick(&[sound, 0]));
+    e.mem.set_u32(item + ITEM_SOUND, r.pick(&[sound, 0]));
 
     // The explosion's record: target +4, source +8, strength +0x14, radii +0x30, points +0x38 and
     // +0x44; the radii's floats +0x1a8 and +0x1b8 and the offset the subtraction fills.

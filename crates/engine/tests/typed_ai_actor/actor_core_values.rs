@@ -184,7 +184,7 @@ fn stand_ins(e: &mut Engine, crt: bool) {
     }
     answering_at!(
         0x0041_81e0 => 0x01, 0x005d_43c0 => 0x02, 0x0042_16f0 => 0x03, 0x0041_8a80 => 0x04,
-        0x005f_bf20 => 0x06, 0x0040_8d60 => 0x07, 0x005a_29b0 => 0x08, 0x005f_0c40 => 0x09,
+        0x005f_bf20 => 0x06, 0x0040_8d60 => 0x07, 0x005f_0c40 => 0x09,
         0x005f_0ba0 => 0x0a, 0x004d_1360 => 0x0c, 0x0046_1580 => 0x0e,
         0x0056_af00 => 0x0f, 0x005f_0cc0 => 0x10, 0x0041_0220 => 0x11, 0x005d_2780 => 0x12,
         0x0064_8a10 => 0x14, 0x004a_c110 => 0x15, 0x0048_cee0 => 0x16,
@@ -376,7 +376,8 @@ fn world(e: &mut Engine, seed: u32, crt: bool) -> World {
     let setting = e.mem.alloc(8);
     e.mem.set_u8(setting, r.pick(&[0, 0, 1]) as u8);
     set_answer(e, SETTING_BYTE, setting);
-    set_answer(e, 0x08, r.pick(&[0, 0, 5]));
+    const LAST_IDLE: u32 = 0x10c;
+    e.mem.set_u32(actor + LAST_IDLE, r.pick(&[0, 0, 5]));
     let extra = e.mem.alloc(0x10);
     e.mem.set_u8(extra + 0xc, 0x2c);
     set_answer(e, EXTRA_DATA, r.pick(&[0, extra]));

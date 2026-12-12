@@ -133,7 +133,6 @@ const MATRIX_RESIZE: u32 = 0x0060_b340;
 const OBJECT_CONSTRUCT: u32 = 0x0043_91c0;
 const OBJECT_SET_93C0: u32 = 0x0043_93c0;
 const OBJECT_SET_93E0: u32 = 0x0043_93e0;
-const OBJECT_SET_DB80: u32 = 0x0094_db80;
 const PIXEL_FORMAT: u32 = 0x011a_a2a0;
 const PIXEL_DATA_PIXELS: u32 = 0x0064_dac0;
 const FILL: u32 = 0x0040_3d30;
@@ -752,14 +751,16 @@ pub fn manager_construct(e: &mut Engine, this: Ptr) -> Ptr {
         };
         let slot = base.wrapping_add(0x1198);
         e.call(POINTER_ASSIGN, &args![slot, object]);
-        for (setter, value) in [
-            (OBJECT_SET_93C0, 1u32),
-            (OBJECT_SET_93E0, 4),
-            (OBJECT_SET_DB80, 0x64),
-        ] {
+        for (setter, value) in [(OBJECT_SET_93C0, 1u32), (OBJECT_SET_93E0, 4)] {
             let object = pointer_get(e, slot);
             e.call(setter, &args![object, value]);
         }
+        let object = pointer_get(e, slot);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0094_db80,
+            crate::ai::fields::playercharacter_write_u8_at_1a(e, Ptr::new(object), 100u8)
+        );
 
         let (data, pixels) = new_pixel_data(e);
         e.call(FILL, &args![pixels, 0x80u32, 0x1000u32]);

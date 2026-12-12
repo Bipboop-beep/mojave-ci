@@ -359,6 +359,7 @@ impl FacingDiffExt for Diff {
             // own rounding/call differences (`047f` `-0.0`, `normalize` `f32`, `005f_2440`,
             // `00ed_27c5`) don't mask `facing` results.
             .goes_by_address(&[
+                WEAPON_VALUE_6447F0,
                 0x0040_1050,
                 0x0040_3d30,
                 0x0040_8840,
