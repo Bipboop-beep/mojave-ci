@@ -223,7 +223,16 @@ pub fn fn_0056eab0(e: &mut Engine, this: Ptr) {
         e.vcall(body, 0xdc, &args![f.at(-0x250)]);
         e.vcall(body, 0xe0, &args![f.at(-0x260)]);
         let node = node_of(e, me);
-        e.call(0x00c8_5c10, &args![body, node, 0u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_5c10,
+            crate::havok::world_object::set_av_object(
+                e,
+                crate::word_as(body),
+                crate::word_as(node),
+                0u32
+            )
+        );
         e.vcall(body, 0x9c, &args![world]);
         // the collision object tying the body to the node
         let object = e.call(NI_OPERATOR_NEW, &args![0x14u32]).u32();
@@ -341,8 +350,17 @@ pub fn fn_0056f140(e: &mut Engine, this: Ptr) {
         // the wrapping shape
         let object = e.call(HAVOK_ALLOCATE, &args![0x1cu32]).u32();
         let wrapped = if object != 0 {
-            e.call(0x00c9_d990, &args![object, box_shape, companion])
-                .u32()
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c9_d990,
+                crate::havok::bv_shape::construct(
+                    e,
+                    crate::word_as(object),
+                    crate::word_as(box_shape),
+                    crate::word_as(companion)
+                )
+            )
+            .addr()
         } else {
             0
         };
@@ -435,7 +453,16 @@ pub fn fn_0056f140(e: &mut Engine, this: Ptr) {
         e.call(NODE_ADD_EXTRA_DATA, &args![node, flags]);
         e.call(0x00c6_b980, &args![collision_object, body]);
         let node = node_of(e, me);
-        e.call(0x00c8_5c10, &args![body, node, 0u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_5c10,
+            crate::havok::world_object::set_av_object(
+                e,
+                crate::word_as(body),
+                crate::word_as(node),
+                0u32
+            )
+        );
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0056_d2c0,

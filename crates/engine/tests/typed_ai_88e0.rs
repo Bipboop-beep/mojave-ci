@@ -277,6 +277,7 @@ fn globals(e: &mut Engine) {
         0x0102_36e0, // 1024
         0x0119_6d6c, // limb names
         0x011f_2250, // holder
+        0x0126_7e30, // zero vector
         0x0126_8434, // hinge count
         0x0126_8188, // constraint count
     ] {
@@ -406,16 +407,55 @@ fn fields_of_scene(s: &Scene) -> (u32, u32, u32) {
     (s.children, s.clone, s.skin)
 }
 
+const COLLISION: u32 = 0x1ec;
+
+fn prepare_limb_cast(e: &mut Engine) {
+    const CONSTRUCT_COLLECTOR: u32 = 0x004a_3a70;
+    const RECORD_HIT: u32 = 0x7110_0000;
+    const RAY_HIT: u32 = 0x7e14;
+    const WORLD_SHAPE: u32 = 0x004a_e6a0;
+    const IS_BIPED: u32 = 0x0062_4070;
+    const COLLISION_OBJECT: u32 = 0x0043_b610;
+    const IS_KIND_OF: u32 = 0x0043_b300;
+    const HIT_RESULT: u32 = 0x0056_09f0;
+    e.register_double(CONSTRUCT_COLLECTOR, |e, a| {
+        let vtable = e.mem.alloc(4);
+        e.mem.set_u32(vtable, RECORD_HIT);
+        e.mem.set_u32(a[0], vtable);
+        const HIT_COUNT: u32 = 0x14;
+        e.mem.set_u32(a[0] + HIT_COUNT, e.mem.u32(RAY_HIT));
+        ret(a[0])
+    });
+    e.register(COLLISION_OBJECT, |e, a| ret(e.mem.u32(a[0] + COLLISION)));
+    e.register(WORLD_SHAPE, |_, a| ret(a[0]));
+    e.register(IS_BIPED, |_, _| ret(1));
+    e.register(IS_KIND_OF, |_, _| ret(0));
+    e.register(HIT_RESULT, |e, _| ret(e.mem.u32(RAY_HIT)));
+    stub(
+        e,
+        &[
+            RECORD_HIT,
+            0x0056_ded0,
+            0x0063_2ca0,
+            0x004a_3d20,
+            0x00c7_f690,
+            0x0063_2c30,
+            0x0063_2c60,
+            0x00c8_55f0,
+        ],
+    );
+}
+
 fn cut_doubles(e: &mut Engine) {
     globals(e);
+    const DATA_HANDLER: u32 = 0x011c_3f2c;
+    const RELEASE_REFERENCE: u32 = 0x0057_4400;
+    e.map(DATA_HANDLER & !0xfff, 0x1000);
+    e.register(RELEASE_REFERENCE, |_, _| ret(0));
     e.register(0x0042_ce10, |_, _| ret(0));
-    e.register(0x0082_56d0, |e, a| ret(u32::from(e.mem.u32(a[0]) == 0)));
-    e.register(0x0068_15c0, |_, a| ret(a[0]));
     e.register(0x0057_3090, |e, a| ret(e.mem.u32(a[0] + 0x1e0)));
     e.register(0x005d_43c0, |_, a| ret(a[0] + 0x100));
     e.register(0x0042_e8c0, |_, a| ret(a[0]));
-    e.register(0x0044_ddc0, |e, a| ret(e.mem.u32(a[0] + 8)));
-    e.register(0x0087_7a30, |e, a| ret(e.mem.u32(a[0] + 4) + 4 * a[1]));
     e.register(0x0043_8170, |_, a| ret(a[0]));
     e.register(0x00a5_d2c0, |e, a| ret(e.mem.u32(a[0] + 0x1e4)));
     e.register(0x0043_b480, |_, _| ret(1));
@@ -428,14 +468,13 @@ fn cut_doubles(e: &mut Engine) {
     e.register(0x0043_f8d0, |_, a| ret(a[1]));
     e.register(0x0045_bb20, |_, a| ret(a[1]));
     e.register(0x0043_9ef0, |_, a| ret(a[1]));
-    e.register(0x009c_5ba0, |e, _| ret(e.mem.u32(0x7e14)));
+    prepare_limb_cast(e);
     e.register(0x004a_3a20, |_, _| ret(0x99));
     e.register(0x008c_71b0, |_, a| ret(a[0]));
     const BLEND_SETTING: u32 = 0x011c_e1d0;
     const SETTING_DATA: u32 = 4;
     e.mem.set_f32(BLEND_SETTING + SETTING_DATA, 1.0);
     e.register(0x009b_7010, |_, a| ret(a[1]));
-    e.register(0x007a_f430, |e, _| ret(e.mem.u32(0x7e00)));
     e.register(0x0070_c440, |_, a| ret(a[1]));
     e.register(0x0087_4480, |_, _| ret(0));
     e.register(0x005d_be10, |_, _| ret(0x0b));
@@ -450,7 +489,6 @@ fn cut_doubles(e: &mut Engine) {
         ret(0)
     });
     e.register(0x0046_0140, |_, a| ret(a[0] + 0x10));
-    e.register(0x0072_6070, |_, _| ret(1));
     e.register(0x004a_46b0, |_, _| ret(0x7e60));
     e.register(0x0069_6c30, |e, a| {
         let bytes = e.mem.bytes(a[1], 0x60);
@@ -503,7 +541,6 @@ fn cut_doubles(e: &mut Engine) {
     stub(
         e,
         &[
-            0x009b_c8f0,
             0x0043_81b0,
             0x004a_d050,
             0x004a_d240,
@@ -527,10 +564,8 @@ fn cut_doubles(e: &mut Engine) {
             0x004a_3da0,
             0x007f_68a0,
             0x004a_3f70,
-            0x004a_3a70,
             0x004a_3bc0,
             0x0057_5830,
-            0x009b_f470,
             0x005d_e0a0,
             0x00c6_a3d0,
             0x00c6_a0b0,
@@ -579,7 +614,13 @@ fn scene(e: &mut Engine) -> Scene {
     const PROCESS: u32 = 0x68;
     const GET_LIMB: u32 = 0x6d0;
     const EMPTY_LIMB: u32 = 0x7100_06d0;
-    let process = object(e, &[(GET_LIMB, EMPTY_LIMB)]);
+    const GET_CONTROLLER: u32 = 0x28c;
+    const NO_CONTROLLER: u32 = 0x7100_028c;
+    let process = object(
+        e,
+        &[(GET_LIMB, EMPTY_LIMB), (GET_CONTROLLER, NO_CONTROLLER)],
+    );
+    e.register(NO_CONTROLLER, |_, _| ret(0));
     e.register(EMPTY_LIMB, |_, _| ret(0));
     e.mem.set_u32(actor + PROCESS, process);
     e.mem.set_u32(actor + 0x1f4, 1);
@@ -594,7 +635,15 @@ fn scene(e: &mut Engine) -> Scene {
     e.mem.set_u32(limb + 0x1e4, clone);
     let skin = e.mem.alloc(0x200);
     e.mem.set_u32(clone + 0x1fc, skin);
-    let skin_child = e.mem.alloc(0x100);
+    const TRANSFORM: u32 = 0x7100_00f4;
+    const WORLD_OFFSET: u32 = 0x200;
+    let collision = e.mem.alloc(WORLD_OFFSET + 0x40);
+    let world_table = e.mem.alloc(0xf8);
+    e.mem.set_u32(collision + WORLD_OFFSET, world_table);
+    e.mem.set_u32(world_table + 0xf4, TRANSFORM);
+    e.register(TRANSFORM, |_, _| ret(0));
+    e.mem.set_u32(clone + COLLISION, collision);
+    let skin_child = object(e, &[(0xc, 0x700c)]);
     e.mem.set_u32(skin + 0x1e8, skin_child);
     // The dismemberment extra: an array at `+0x20` (count at `+0x28`) of one entry for
     // part 3.
@@ -625,26 +674,57 @@ const CUT_TYPED: &[u32] = &[
     0x0040_3e20,
     0x0041_81e0,
     0x0069_ef80,
-    0x0082_56d0,
-    0x0068_15c0,
-    0x0072_6070,
-    0x007a_f430,
-    0x0044_ddc0,
-    0x0087_7a30,
     0x009b_a320,
     0x009b_a3d0,
     0x009b_a410,
-    0x0041_6870,
-    0x00ed_5abb,
     0x008c_71b0,
+    0x0042_ce10,
+    0x0042_e8c0,
+    0x0043_b300,
+    0x0043_b480,
+    0x0043_b4a0,
+    0x0043_b4d0,
+    0x0043_b4f0,
+    0x0043_b610,
+    0x0043_d410,
+    0x0044_0460,
+    0x0044_0490,
+    0x0045_0f90,
+    0x0045_43c0,
+    0x0045_8820,
+    0x0045_bb20,
+    0x0045_bc00,
+    0x0046_0140,
+    0x0046_1130,
+    0x0047_6a80,
+    0x0049_10d0,
+    0x004a_0bd0,
+    0x004a_0c10,
+    0x004a_3e00,
+    0x004a_e6a0,
+    0x004a_e750,
+    0x0056_f930,
+    0x0059_ce80,
+    0x0062_4070,
+    0x0069_6c30,
+    0x006f_a820,
+    0x0087_4480,
+    0x008b_42e0,
+    0x008d_6f30,
+    0x00a5_9c60,
+    0x00aa_13e0,
+    0x00c8_9ac0,
+    0x00c8_9dd0,
 ];
 
 #[test]
 fn cut_limb_paths() {
     Diff::new(entry!(0x009b_90b0, run_009b88e0::cut_limb(Ptr)))
         .family(&AI)
+        .family(&engine_core::typed::leaf::LEAVES)
         .goes_by_address(CUT_TYPED)
         .ignore_calls(&[0x0043_0830])
+        .goes_by_address(&[0x0040_1170, 0x0040_8d60, 0x0046_9860, 0x0053_d280])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             cut_doubles(e);
@@ -672,12 +752,16 @@ fn cut_limb_paths() {
 fn cut_limb_cuts() {
     Diff::new(entry!(0x009b_90b0, run_009b88e0::cut_limb(Ptr)))
         .family(&AI)
+        .family(&engine_core::typed::leaf::LEAVES)
         .goes_by_address(CUT_TYPED)
         .ignore_calls(&[0x0043_0830])
         .setup(|e, _| {
             cut_doubles(e);
             let s = scene(e);
-            e.mem.set_u32(0x7e00, s.this);
+            const PROJECTILE_HOLDER: u32 = 0x011f_2250;
+            const CURRENT_PROJECTILE: u32 = 0x20;
+            e.mem
+                .set_u32(PROJECTILE_HOLDER + CURRENT_PROJECTILE, s.this);
             // The first hinge ray hits, and the limb has a placed child: the hinge, the
             // second ray and the stuck loop run.
             e.mem.set_u32(0x7e14, 1);

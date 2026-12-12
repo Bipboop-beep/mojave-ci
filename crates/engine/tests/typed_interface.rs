@@ -1459,7 +1459,7 @@ fn fn_00704690_diff() {
         0x0070_4690,
         interface::interface_cpp::fn_00704690(u32)
     ))
-    .in_arena(&[Arg::Word], CALLEES, &[0x007b_7890])
+    .in_arena(&[Arg::Word], CALLEES, &[])
     // The translation reports an error through the empty `0040fbe0`; the native body answers it
     // in place. Not in the arena's global list: `menu_console`'s test calls `0040fbe0` for real.
     .ignore_calls(&[0x0040_fbe0])
@@ -1825,7 +1825,7 @@ fn fn_00705830_diff() {
     ))
     // The lock pick menu's creation (native) asks its class id through a plain Rust call in
     // the translation.
-    .in_arena(&[Arg::Word, Arg::Word, Arg::Byte], CALLEES, &[0x0078_e080])
+    .in_arena(&[Arg::Word, Arg::Word, Arg::Byte], CALLEES, &[])
     .run()
     .assert_same();
 }
@@ -7083,7 +7083,7 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x0041_d212, "extra_data"),
         (0x0041_d25a, "extra_data"),
         (0x0042_7f30, "extra_data"),
-        (0x0084_5558, "misc"),
+        (0x0084_5558, "save"),
         (0x0042_c328, "extra_data"),
         (0x0048_3669, "forms"),
         (0x0059_56bc, "forms"),
@@ -13442,6 +13442,10 @@ fn put_count_one(e: &mut Engine, _: u32) {
 /// Puts the barter menu singleton on the test's object 3, so the functions that read it
 /// through the global reach a real menu with the world's vtable.
 fn put_barter(e: &mut Engine, _: u32) {
+    const FORM_LIST: u32 = 0x011c_54c4;
+    const FORM_TABLE_CHECKED: u32 = 0x011c_54b8;
+    e.mem.set_u32(FORM_LIST, 0);
+    e.mem.set_u8(FORM_TABLE_CHECKED, 1);
     let me = arena::object(3);
     e.mem.set_u32(0x011d_8fa4, me);
     // Both list boxes empty (their embedded lists' first words), so a walk of one ends at once and
@@ -13970,7 +13974,8 @@ fn barter_menu_complete_transaction_diff() {
         )
     ))
     .in_arena_and(&[Arg::Object], CALLEES, &[], &[0], put_barter)
-    .goes_by_address(&[0x0042_1400, 0x0047_0470, 0x005a_3370])
+    .goes_by_address(&[0x0042_1400, 0x0047_0470, 0x005a_3370, 0x0044_0da0])
+    .max_calls(400)
     .run()
     .assert_same();
 }
@@ -14115,7 +14120,7 @@ fn ranges_fn_007002d0_diff() {
     Diff::new(
         engine_core::entry!(0x0070_02d0, interface::interface_ranges::fn_007002d0(Ptr) -> Ptr),
     )
-    .in_arena(&[Arg::Ptr], RANGES_CALLEES, &[0x0070_0560])
+    .in_arena(&[Arg::Ptr], RANGES_CALLEES, &[])
     .run()
     .assert_same();
 }
@@ -14133,7 +14138,7 @@ fn ranges_fn_00700300_diff() {
 #[test]
 fn ranges_fn_00700480_diff() {
     Diff::new(engine_core::entry!(0x0070_0480, interface::interface_ranges::fn_00700480(Ptr, u32, u32) -> Ptr))
-        .in_arena(&[Arg::Ptr, Arg::Word, Arg::Word], RANGES_CALLEES, &[0x0070_0560])
+        .in_arena(&[Arg::Ptr, Arg::Word, Arg::Word], RANGES_CALLEES, &[])
         .run()
         .assert_same();
 }
@@ -14143,7 +14148,7 @@ fn ranges_fn_007004b0_diff() {
     Diff::new(
         engine_core::entry!(0x0070_04b0, interface::interface_ranges::fn_007004b0(Ptr, u32) -> Ptr),
     )
-    .in_arena(&[Arg::Ptr, Arg::Word], RANGES_CALLEES, &[0x0070_04e0])
+    .in_arena(&[Arg::Ptr, Arg::Word], RANGES_CALLEES, &[])
     .run()
     .assert_same();
 }
@@ -14175,7 +14180,7 @@ fn ranges_fn_00700530_diff() {
     Diff::new(
         engine_core::entry!(0x0070_0530, interface::interface_ranges::fn_00700530(Ptr, u32) -> Ptr),
     )
-    .in_arena(&[Arg::Ptr, Arg::Word], RANGES_CALLEES, &[0x0070_0500])
+    .in_arena(&[Arg::Ptr, Arg::Word], RANGES_CALLEES, &[])
     .run()
     .assert_same();
 }
@@ -14236,7 +14241,7 @@ fn ranges_fn_007021b0_diff() {
     Diff::new(
         engine_core::entry!(0x0070_21b0, interface::interface_ranges::fn_007021b0(Ptr, u32) -> Ptr),
     )
-    .in_arena(&[Arg::Object, Arg::Word], RANGES_CALLEES, &[0x0070_2220])
+    .in_arena(&[Arg::Object, Arg::Word], RANGES_CALLEES, &[])
     .run()
     .assert_same();
 }
@@ -14273,7 +14278,7 @@ fn ranges_fn_007043c0_diff() {
 #[test]
 fn ranges_fn_007043d0_diff() {
     Diff::new(engine_core::entry!(0x0070_43d0, interface::interface_ranges::fn_007043d0() -> u8))
-        .in_arena(&[], RANGES_CALLEES, &[0x0070_4400])
+        .in_arena(&[], RANGES_CALLEES, &[])
         .run()
         .assert_same();
 }
@@ -14292,7 +14297,7 @@ fn ranges_fn_00704420_diff() {
         0x0070_4420,
         interface::interface_ranges::fn_00704420(u8)
     ))
-    .in_arena(&[Arg::Byte], RANGES_CALLEES, &[0x0070_4450])
+    .in_arena(&[Arg::Byte], RANGES_CALLEES, &[])
     .run()
     .assert_same();
 }
@@ -14344,7 +14349,7 @@ fn ranges_fn_007060a0_diff() {
     Diff::new(
         engine_core::entry!(0x0070_60a0, interface::interface_ranges::fn_007060a0(Ptr, u32) -> Ptr),
     )
-    .in_arena(&[Arg::Ptr, Arg::Word], RANGES_CALLEES, &[0x0070_60d0])
+    .in_arena(&[Arg::Ptr, Arg::Word], RANGES_CALLEES, &[])
     .run()
     .assert_same();
 }
@@ -14394,7 +14399,7 @@ fn ranges_fn_007315e0_diff() {
     Diff::new(
         engine_core::entry!(0x0073_15e0, interface::interface_ranges::fn_007315e0(Ptr) -> Ptr),
     )
-    .in_arena(&[Arg::Ptr], RANGES_CALLEES, &[0x0073_16d0, 0x0073_16f0])
+    .in_arena(&[Arg::Ptr], RANGES_CALLEES, &[])
     .run()
     .assert_same();
 }
@@ -14706,7 +14711,7 @@ fn repair_scalar_deleting_destructor_diff() {
         0x007b_74d0,
         interface::repair_services_menu::repair_services_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
-    .in_arena(&[Arg::Ptr, Arg::Word], REPAIR_CALLEES, &[0x007b_7500])
+    .in_arena(&[Arg::Ptr, Arg::Word], REPAIR_CALLEES, &[])
     .run()
     .assert_same();
 }
@@ -14745,12 +14750,7 @@ fn repair_create_diff() {
         0x007b_7570,
         interface::repair_services_menu::repair_services_menu_create(u32) -> u32
     ))
-    .in_arena_after(
-        &[Arg::Word],
-        REPAIR_CALLEES,
-        &[0x007b_7890, 0x007b_78a0, 0x007b_8b30],
-        put_repair_menu,
-    )
+    .in_arena_after(&[Arg::Word], REPAIR_CALLEES, &[], put_repair_menu)
     // The translation reports an error through the empty `0040fbe0`; the native body answers it
     // in place. Not in the arena's global list: `menu_console`'s test calls `0040fbe0` for real.
     .ignore_calls(&[0x0040_fbe0])
@@ -14833,7 +14833,7 @@ fn repair_do_click_diff() {
     .in_arena(
         &[Arg::Ptr, Arg::RepairServicesId, Arg::Word],
         REPAIR_CALLEES,
-        &[0x007b_7f70, 0x007b_8b30, 0x007b_78e0],
+        &[],
     )
     .run()
     .assert_same();
@@ -14856,7 +14856,7 @@ fn repair_all_func_diff() {
         0x007b_82c0,
         interface::repair_services_menu::repair_services_menu_repair_all_func(u32, u32)
     ))
-    .in_arena(&[Arg::Word, Arg::Word], REPAIR_CALLEES, &[0x007b_7f70])
+    .in_arena(&[Arg::Word, Arg::Word], REPAIR_CALLEES, &[])
     .run()
     .assert_same();
 }
@@ -14966,7 +14966,7 @@ fn roulette_scalar_deleting_destructor_diff() {
         0x007b_8f70,
         interface::roulette_menu::roulette_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
-    .in_arena(&[Arg::Object, Arg::Word], ROULETTE_CALLEES, &[0x007b_9020])
+    .in_arena(&[Arg::Object, Arg::Word], ROULETTE_CALLEES, &[])
     .run()
     .assert_same();
 }
@@ -15255,7 +15255,7 @@ fn roulette_set_bet_diff() {
     .in_arena_after(
         &[Arg::Object, Arg::Small],
         ROULETTE_CALLEES,
-        &[0x007b_f530, 0x007b_f840],
+        &[],
         put_roulette_bets,
     )
     .run()
@@ -15271,7 +15271,7 @@ fn roulette_remove_bet_diff() {
     .in_arena_after(
         &[Arg::Object, Arg::Small],
         ROULETTE_CALLEES,
-        &[0x007b_f480, 0x007b_f840],
+        &[],
         put_roulette_bets,
     )
     .run()
@@ -15332,20 +15332,10 @@ fn roulette_do_click_diff() {
     .in_arena_after(
         &[Arg::Object, Arg::BetClick, Arg::Bet],
         ROULETTE_CALLEES,
-        &[
-            0x007b_9480,
-            0x007b_ed70,
-            0x007b_f150,
-            0x007b_f390,
-            0x007b_f480,
-            0x007b_f530,
-            0x007b_f670,
-            0x007b_f710,
-            0x007b_f840,
-        ],
+        &[],
         put_roulette_click,
     )
-    .max_calls(3000)
+    .max_calls(400)
     .run()
     .assert_same();
 }
@@ -15392,15 +15382,7 @@ fn put_roulette_idle_other(e: &mut Engine, words: &[u32]) {
 }
 
 /// The idle's plain callees: the family's own functions its native calls through `typed_call!`.
-const ROULETTE_IDLE_PLAIN: &[u32] = &[
-    0x007b_9480,
-    0x007b_f390,
-    0x007b_f570,
-    0x007b_f710,
-    0x007b_f7a0,
-    0x007b_f840,
-    0x007b_f9e0,
-];
+const ROULETTE_IDLE_PLAIN: &[u32] = &[];
 
 #[test]
 fn roulette_do_idle_spin_diff() {
@@ -15493,12 +15475,7 @@ fn roulette_prepare_3d_elements_diff() {
         0x007b_94c0,
         interface::roulette_menu::roulette_menu_prepare_3d_elements(Ptr)
     ))
-    .in_arena_after(
-        &[Arg::Object],
-        ROULETTE_CALLEES,
-        &[0x007b_9c40, 0x007b_f7a0, 0x007b_f840],
-        put_bet_tiles,
-    )
+    .in_arena_after(&[Arg::Object], ROULETTE_CALLEES, &[], put_bet_tiles)
     .max_calls(4000)
     .run()
     .assert_same();
@@ -15525,16 +15502,7 @@ fn roulette_create_diff() {
     .in_arena_after(
         &[Arg::Word, Arg::Int, Arg::Int, Arg::Int],
         ROULETTE_CALLEES,
-        &[
-            0x007b_94c0,
-            0x007b_9c40,
-            0x007b_f9e0,
-            0x007b_c820,
-            0x007b_c830,
-            0x007b_f710,
-            0x007b_f7a0,
-            0x007b_f840,
-        ],
+        &[],
         put_roulette_create,
     )
     .max_calls(4000)
@@ -15594,11 +15562,7 @@ fn quantity_menu_create_diff() {
         0x007a_ba00,
         interface::quantity_menu::quantity_menu_create(i32, u32, u32) -> u32
     ))
-    .in_arena(
-        &[Arg::Int, Arg::Word, Arg::Word],
-        CALLEES,
-        &[0x007a_bda0, 0x007a_bdb0],
-    )
+    .in_arena(&[Arg::Int, Arg::Word, Arg::Word], CALLEES, &[])
     .max_cases(32)
     .run()
     .assert_same();
@@ -15624,7 +15588,7 @@ fn quantity_menu_do_click_diff() {
     .in_arena_and(
         &[Arg::Ptr, Arg::Small, Arg::Word],
         CALLEES,
-        &[0x007a_bdf0, 0x0070_7af0],
+        &[0x0070_7af0],
         &[0, 1],
         |e, jip| {
             // The result callback a stand-in, and the open menu an object: the callback branch
@@ -15708,7 +15672,7 @@ fn player_name_entry_menu_deleting_destructor_diff() {
             Ptr, u32
         ) -> Ptr
     ))
-    .in_arena(&[Arg::Ptr, Arg::Word], CALLEES, &[0x007a_b7a0])
+    .in_arena(&[Arg::Ptr, Arg::Word], CALLEES, &[])
     .run()
     .assert_same();
 }
@@ -15730,7 +15694,7 @@ fn player_name_entry_menu_do_idle_diff() {
         0x007a_b7e0,
         interface::player_name_entry_menu::player_name_entry_menu_do_idle(Ptr)
     ))
-    .in_arena(&[Arg::Ptr], CALLEES, &[0x007a_b7c0])
+    .in_arena(&[Arg::Ptr], CALLEES, &[])
     .run()
     .assert_same();
 }
@@ -15766,7 +15730,7 @@ fn hotkeys_wheel_set_visible_diff() {
         0x0070_1760,
         interface::hotkeys_wheel::hotkeys_wheel_set_visible(Ptr, bool)
     ))
-    .in_arena(&[Arg::Ptr, Arg::Byte], CALLEES, &[0x0070_17b0])
+    .in_arena(&[Arg::Ptr, Arg::Byte], CALLEES, &[])
     .run()
     .assert_same();
 }
@@ -15789,7 +15753,7 @@ fn hotkeys_wheel_fn_007019e0_diff() {
         0x0070_19e0,
         interface::hotkeys_wheel::fn_007019e0(Ptr, u32)
     ))
-    .in_arena(&[Arg::Ptr, Arg::Ptr], CALLEES, &[0x0070_17b0])
+    .in_arena(&[Arg::Ptr, Arg::Ptr], CALLEES, &[])
     .max_cases(32)
     .run()
     .assert_same();
@@ -15801,7 +15765,7 @@ fn hotkeys_wheel_move_highlight_diff() {
         0x0070_1bd0,
         interface::hotkeys_wheel::hotkeys_wheel_move_highlight(Ptr, i32) -> i32
     ))
-    .in_arena(&[Arg::Ptr, Arg::Small], CALLEES, &[0x0070_1e00])
+    .in_arena(&[Arg::Ptr, Arg::Small], CALLEES, &[])
     .max_cases(32)
     .run()
     .assert_same();
@@ -16444,7 +16408,7 @@ fn repair_menu_do_click_diff() {
     .in_arena_and(
         &[Arg::Object, Arg::RepairId, Arg::Word],
         CALLEES,
-        &[0x007b_5d80, 0x007b_7020, 0x007b_6aa0],
+        &[],
         &[0, 1],
         |e, jip| {
             // The repair list's vtable: the arena's stand-ins.
@@ -16533,42 +16497,36 @@ fn repair_menu_init_repair_menu_diff() {
         interface::repair_menu::repair_menu_init_repair_menu(u32)
     ))
     // The update it calls is a plain Rust call in the translation.
-    .in_arena_and(
-        &[Arg::Word],
-        CALLEES,
-        &[0x007b_6aa0],
-        &[0, 0x18, 0x28],
-        |e, kind| {
-            // The broken item's form: the item argument's +8 (every word value is mapped), or
-            // the global when the item is 0, and its form-type byte selects the armour (0x18),
-            // the weapon (0x28) or the plain branch. Its other words are zero, so the update's
-            // inventory walk of the form reads zeros.
-            let form = arena::object(80);
-            for off in (0..0x200u32).step_by(4) {
-                e.mem.set_u32(form + off, 0);
-            }
-            e.mem.set_u8(form + 4, kind as u8);
-            // Only the object argument's form word is written: the small words' +8 lies in
-            // the null page, which the engine's null pointers read.
-            e.mem.set_u32(arena::object(5) + 8, form);
-            e.mem.set_u32(0x011d_a760, form);
-            // The open menu is an arena object: its vtable's slots are stand-ins, not a data
-            // word that could be a family member's address. The platform swap is off, so the
-            // gamepad flag is false without reading the random words behind it.
-            e.mem.set_u32(0x011d_a75c, arena::object(3));
-            // The repair list's vtable: the arena's stand-ins.
-            e.mem.set_u32(arena::object(3) + 0x5c, arena::VTABLES);
-            e.mem.set_u8(0x011d_8a84, 0);
-            e.register_double(0x004b_71d0, |_, _| Ret::default());
-            // The tutorial message shown and the interface's sound helper: doubles, so their own
-            // walks of the random world stay out.
-            e.register_double(0x0071_8630, |_, _| Ret::default());
-            // The interface manager is not ready: the show/hide helper returns at once, as its
-            // translation does.
-            let manager = e.mem.u32(0x011d_8a80);
-            e.mem.set_u8(manager, 0);
-        },
-    )
+    .in_arena_and(&[Arg::Word], CALLEES, &[], &[0, 0x18, 0x28], |e, kind| {
+        // The broken item's form: the item argument's +8 (every word value is mapped), or
+        // the global when the item is 0, and its form-type byte selects the armour (0x18),
+        // the weapon (0x28) or the plain branch. Its other words are zero, so the update's
+        // inventory walk of the form reads zeros.
+        let form = arena::object(80);
+        for off in (0..0x200u32).step_by(4) {
+            e.mem.set_u32(form + off, 0);
+        }
+        e.mem.set_u8(form + 4, kind as u8);
+        // Only the object argument's form word is written: the small words' +8 lies in
+        // the null page, which the engine's null pointers read.
+        e.mem.set_u32(arena::object(5) + 8, form);
+        e.mem.set_u32(0x011d_a760, form);
+        // The open menu is an arena object: its vtable's slots are stand-ins, not a data
+        // word that could be a family member's address. The platform swap is off, so the
+        // gamepad flag is false without reading the random words behind it.
+        e.mem.set_u32(0x011d_a75c, arena::object(3));
+        // The repair list's vtable: the arena's stand-ins.
+        e.mem.set_u32(arena::object(3) + 0x5c, arena::VTABLES);
+        e.mem.set_u8(0x011d_8a84, 0);
+        e.register_double(0x004b_71d0, |_, _| Ret::default());
+        // The tutorial message shown and the interface's sound helper: doubles, so their own
+        // walks of the random world stay out.
+        e.register_double(0x0071_8630, |_, _| Ret::default());
+        // The interface manager is not ready: the show/hide helper returns at once, as its
+        // translation does.
+        let manager = e.mem.u32(0x011d_8a80);
+        e.mem.set_u8(manager, 0);
+    })
     .max_cases(32)
     .run()
     .assert_same();
@@ -16656,11 +16614,7 @@ fn lock_pick_menu_create_diff() {
         0x0078_db00,
         interface::lock_pick_menu::lock_pick_menu_create(u32, u32, u32) -> u32
     ))
-    .in_arena(
-        &[Arg::Word, Arg::Word, Arg::Word],
-        CALLEES,
-        &[0x0078_e080, 0x0078_e1c0, 0x0079_1000],
-    )
+    .in_arena(&[Arg::Word, Arg::Word, Arg::Word], CALLEES, &[])
     .goes_by_address(&[0x0044_ddc0])
     .max_cases(32)
     .run()
@@ -16673,7 +16627,7 @@ fn lock_pick_menu_prepare_3d_elements_diff() {
         0x0078_e1c0,
         interface::lock_pick_menu::lock_pick_menu_prepare_3d_elements(Ptr)
     ))
-    .in_arena_and(&[Arg::Object], CALLEES, &[0x0078_e900], &[0], |e, _| {
+    .in_arena_and(&[Arg::Object], CALLEES, &[], &[0], |e, _| {
         // The node, sequence and controller helpers stand in (answering nothing): their real
         // code follows the world's random words.
         for at in [
@@ -16687,7 +16641,6 @@ fn lock_pick_menu_prepare_3d_elements_diff() {
             0x0047_aab0,
             0x0047_b220,
             0x0048_fef0,
-            0x0074_08d0,
             0x00a6_d2d0,
             0x0084_d030,
             0x00b5_ca70,
@@ -16699,7 +16652,6 @@ fn lock_pick_menu_prepare_3d_elements_diff() {
             0x0071_2e60,
             0x0050_7700,
             0x00a7_01b0,
-            0x0073_3fd0,
             0x0057_dd70,
         ] {
             e.register_double(at, |_, _| Ret::default());
@@ -16727,7 +16679,6 @@ fn lock_pick_menu_create_3d_camera_diff() {
             0x0071_2e60,
             0x0050_7700,
             0x00a7_01b0,
-            0x0073_3fd0,
             0x0057_dd70,
         ] {
             e.register_double(at, |_, _| Ret::default());
@@ -16756,14 +16707,7 @@ fn lock_pick_menu_do_idle_diff() {
     .in_arena_and(
         &[Arg::Object],
         CALLEES,
-        &[
-            0x0078_e080,
-            0x0078_e0d0,
-            0x0079_08f0,
-            0x0079_0df0,
-            0x0079_0f40,
-            0x0079_1000,
-        ],
+        &[0x0078_e0d0],
         &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
         |e, state| {
             // Each lock state in turn, without a lock target: the states' branches all run and
@@ -16838,28 +16782,22 @@ fn lock_pick_menu_rotate_lockpick_diff() {
         0x0079_08f0,
         interface::lock_pick_menu::lock_pick_menu_rotate_lockpick(Ptr)
     ))
-    .in_arena_and(
-        &[Arg::Object],
-        CALLEES,
-        &[0x0079_0df0],
-        &[0, 1],
-        |e, jip| {
-            // The gamepad's turn, so the dead zone's seam is reached.
-            e.register_double(0x004b_71d0, |_, _| Ret {
-                eax: 1,
-                ..Ret::default()
-            });
-            // JIP's D04 seam at 0x790966: with JIP installed and a handler answering the address
-            // of the dead zone's double (100.0), the axis is cleared by it; the exe's own double
-            // is a NaN, which clears nothing.
-            if jip == 1 {
-                e.set_jip_patches(engine_core::extend::jip_patches::INSTALLED);
-                e.on_site_for_test(0x0079_0966, |_, _| Some(arena::object(60)));
-                e.mem.set_u64(arena::object(60), 100.0f64.to_bits());
-                e.mem.set_u64(0x0107_18f0, f64::NAN.to_bits());
-            }
-        },
-    )
+    .in_arena_and(&[Arg::Object], CALLEES, &[], &[0, 1], |e, jip| {
+        // The gamepad's turn, so the dead zone's seam is reached.
+        e.register_double(0x004b_71d0, |_, _| Ret {
+            eax: 1,
+            ..Ret::default()
+        });
+        // JIP's D04 seam at 0x790966: with JIP installed and a handler answering the address
+        // of the dead zone's double (100.0), the axis is cleared by it; the exe's own double
+        // is a NaN, which clears nothing.
+        if jip == 1 {
+            e.set_jip_patches(engine_core::extend::jip_patches::INSTALLED);
+            e.on_site_for_test(0x0079_0966, |_, _| Some(arena::object(60)));
+            e.mem.set_u64(arena::object(60), 100.0f64.to_bits());
+            e.mem.set_u64(0x0107_18f0, f64::NAN.to_bits());
+        }
+    })
     .run()
     .assert_same();
 }

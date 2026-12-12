@@ -8,11 +8,14 @@
 //! answers that write what the code reads back), and the exe's float constants where the code
 //! reads them.
 
+#[path = "typed_ai_projectile/world.rs"]
+pub mod projectile_world;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::leaf;
 use engine_typed::ai::{run_009b30b0, run_009baee0, AI};
+use projectile_world::Common;
 
 fn ret(eax: u32) -> Ret {
     Ret {
@@ -94,11 +97,11 @@ fn flame_scalar_deleting_destructor() {
         0x009b_3130,
         run_009b30b0::flame_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
-    .family(&AI)
+    .with_projectile()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
-        stub(e, &[0x009b_c470, RELEASE]);
-        let this = e.mem.alloc(0x20);
+        let this = projectile_world::subclass(e);
+        stub(e, &[RELEASE]);
         vec![this, case.word(0)]
     })
     .run()
@@ -128,14 +131,13 @@ fn havok_object_scalar_deleting_destructor() {
 
 #[test]
 fn flame_construct() {
-    const PROJECTILE_CONSTRUCT: u32 = 0x009b_bc70;
     const SET_KIND: u32 = 0x004f_15a0;
     Diff::new(entry!(0x009b_3160, run_009b30b0::flame_construct(Ptr, u8) -> Ptr))
-        .family(&AI)
+        .with_projectile()
         .inputs(&[Input::Of(&[0, 1, 0x101])])
         .setup(|e, case| {
-            stub(e, &[PROJECTILE_CONSTRUCT, SET_KIND]);
-            let this = e.mem.alloc(0x160);
+            let this = projectile_world::subclass(e);
+            stub(e, &[SET_KIND]);
             e.mem.write(this + 0x150, &[0xcd; 8]);
             vec![this, case.word(0)]
         })
@@ -145,29 +147,18 @@ fn flame_construct() {
 
 #[test]
 fn flame_construct_with() {
-    const PROJECTILE_CONSTRUCT_WITH: u32 = 0x009b_bef0;
     const SET_KIND: u32 = 0x004f_15a0;
     Diff::new(entry!(
         0x009b_31f0,
         run_009b30b0::flame_construct_with(Ptr, u32, u32, u32, u32, u32, u32, f32, f32) -> Ptr
     ))
-    .family(&AI)
+    .with_projectile()
     .inputs(&[Input::F32, Input::F32])
     .setup(|e, case| {
-        stub(e, &[PROJECTILE_CONSTRUCT_WITH, SET_KIND]);
-        let this = e.mem.alloc(0x160);
+        let this = projectile_world::subclass(e);
+        stub(e, &[SET_KIND]);
         e.mem.write(this + 0x150, &[0xcd; 8]);
-        vec![
-            this,
-            1,
-            2,
-            3,
-            4,
-            5,
-            6,
-            case.f32(0).to_bits(),
-            case.f32(1).to_bits(),
-        ]
+        projectile_world::launch(e, this, case.f32(0), case.f32(1))
     })
     .run()
     .assert_same();
@@ -176,12 +167,12 @@ fn flame_construct_with() {
 #[test]
 fn flame_set_flags() {
     const SET_FLAG: u32 = 0x005d_e0a0;
-    const PROJECTILE_INITIALIZE: u32 = 0x009b_da10;
     Diff::new(entry!(0x009b_32b0, run_009b30b0::flame_set_flags(Ptr)))
-        .family(&AI)
+        .with_projectile()
         .setup(|e, _| {
-            stub(e, &[SET_FLAG, PROJECTILE_INITIALIZE]);
-            vec![e.mem.alloc(4)]
+            let this = projectile_world::subclass(e);
+            stub(e, &[SET_FLAG]);
+            vec![this]
         })
         .run()
         .assert_same();
@@ -256,20 +247,18 @@ fn flame_update_rotation() {
 #[test]
 fn flame_clear_impacts() {
     const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
-    const PROJECTILE_CLEAR_IMPACTS: u32 = 0x009c_2ff0;
     const RELEASE: u32 = 0x0040_1030;
     Diff::new(entry!(0x009b_3400, run_009b30b0::flame_clear_impacts(Ptr)))
-        .family(&AI)
-        .family(&leaf::LEAVES)
+        .with_projectile()
         .setup(|e, _| {
+            let this = projectile_world::subclass(e);
             e.register(LIST_REMOVE_HEAD, |e, a| {
                 e.mem.set_u32(a[0], 0);
                 e.mem.set_u32(a[0] + 4, 0);
                 Ret::default()
             });
-            e.register(PROJECTILE_CLEAR_IMPACTS, |_, _| Ret::default());
+
             e.register(RELEASE, |_, _| Ret::default());
-            let this = e.mem.alloc(0x160);
             e.map(0x5000, 0x1000);
             e.mem.set_u32(this + 0x88, 0x5000);
             e.mem.set_u8(this + 0x90, 1);

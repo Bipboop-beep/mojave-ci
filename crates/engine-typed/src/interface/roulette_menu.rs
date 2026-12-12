@@ -95,7 +95,6 @@ const VALID_RADIUS: u32 = 0x3f94;
 const SPECIAL_RADIUS: u32 = 0x3f98;
 const NUMBER_STRIP: u32 = 0x3e7c;
 
-const NODE_DETACH: u32 = 0x0057_2160;
 const MENU_DESTRUCT: u32 = 0x00a1_c520;
 /// `Tile::SetFloat` reached from the tile alpha helper.
 const TILE_ALPHA_SLOT: u32 = 0xfa9;
@@ -510,7 +509,11 @@ pub fn fn_007b9020(e: &mut Engine, this: Ptr) {
         crate::scene_node::lists::queue_all_removals(e, crate::word_as(scene))
     );
     let node = model(e);
-    e.call(NODE_DETACH, &args![node]);
+    typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_2160,
+        crate::refr_3d::queries::fn_00572160(e, crate::word_as(node))
+    );
     typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,

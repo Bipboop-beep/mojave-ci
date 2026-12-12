@@ -7,12 +7,15 @@
 //! The world of each test: the objects of the classes with their vtables, the doubles of the
 //! callees (plain answers that write what the code reads back), and the exe's globals mapped.
 
+#[path = "typed_ai_projectile/world.rs"]
+pub mod projectile_world;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::leaf;
 use engine_typed::ai::run_009ba550::{HkConstraintCinfo, MissileProjectile, MuzzleFlash};
 use engine_typed::ai::{run_009ba550, AI};
+use projectile_world::Common;
 
 fn ret(eax: u32) -> Ret {
     Ret {
@@ -161,10 +164,11 @@ fn missile_save() {
         0x009b_aaa0,
         run_009ba550::missile_projectile_save_game(Ptr<MissileProjectile>, Ptr)
     ))
-    .family(&AI)
+    .with_projectile()
     .setup(|e, _| {
-        stub(e, &[0x009c_4ff0, 0x0086_5e50]);
-        vec![e.new_object::<MissileProjectile>().addr(), 0x4000]
+        let this = projectile_world::subclass(e);
+        stub(e, &[0x0086_5e50]);
+        vec![this, projectile_world::buffer(e)]
     })
     .run()
     .assert_same();
@@ -176,10 +180,12 @@ fn missile_load() {
         0x009b_aad0,
         run_009ba550::missile_projectile_load_game(Ptr<MissileProjectile>, Ptr)
     ))
-    .family(&AI)
+    .with_projectile()
+    .goes_by_address(&[0x00ec_43fb])
     .setup(|e, _| {
-        stub(e, &[0x009c_52f0, 0x0086_4980]);
-        vec![e.new_object::<MissileProjectile>().addr(), 0x4000]
+        let this = projectile_world::subclass(e);
+        stub(e, &[0x0086_4980]);
+        vec![this, projectile_world::buffer(e)]
     })
     .run()
     .assert_same();
@@ -187,15 +193,15 @@ fn missile_load() {
 
 #[test]
 fn missile_init_load_game() {
-    const BASE: u32 = 0x009c_5740;
     Diff::new(entry!(
         0x009b_ab00,
         run_009ba550::missile_projectile_init_load_game(Ptr<MissileProjectile>, u32)
     ))
-    .family(&AI)
+    .with_projectile()
     .setup(|e, _| {
-        e.register(BASE, |_, _| Ret::default());
-        vec![e.new_object::<MissileProjectile>().addr(), 0x77]
+        let this = projectile_world::subclass(e);
+
+        vec![this, projectile_world::buffer(e)]
     })
     .run()
     .assert_same();
@@ -203,22 +209,23 @@ fn missile_init_load_game() {
 
 #[test]
 fn missile_finish_load_game() {
-    const BASE: u32 = 0x009c_5870;
     Diff::new(entry!(
         0x009b_ab20,
         run_009ba550::missile_projectile_finish_load_game(Ptr<MissileProjectile>, u32)
     ))
-    .family(&AI)
+    .with_projectile()
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
-        e.register(BASE, |_, _| Ret::default());
-        let this = e.new_object::<MissileProjectile>();
-        let table = e.mem.alloc(0x200);
-        e.mem.set_u32(table + 0x1d0, 0x7200);
-        e.mem.set_u32(this.addr(), table);
-        let answers = case.word(0) != 0;
-        e.register_double(0x7200, move |_, _| ret(if answers { 0x1234 } else { 0 }));
-        vec![this.addr(), 0x55]
+        let this = projectile_world::subclass(e);
+
+        let this = Ptr::<MissileProjectile>::new(this);
+        let node = if case.word(0) == 0 {
+            0
+        } else {
+            projectile_world::object(e, 0x200)
+        };
+        projectile_world::answer(e, this.addr(), 0x1d0, node);
+        vec![this.addr(), projectile_world::buffer(e)]
     })
     .run()
     .assert_same();
@@ -226,17 +233,17 @@ fn missile_finish_load_game() {
 
 #[test]
 fn missile_revert() {
-    const BASE: u32 = 0x009c_58e0;
     Diff::new(entry!(
         0x009b_ab70,
         run_009ba550::missile_projectile_revert(Ptr<MissileProjectile>, u32)
     ))
-    .family(&AI)
+    .with_projectile()
     .setup(|e, _| {
-        e.register(BASE, |_, _| Ret::default());
-        let this = e.new_object::<MissileProjectile>();
+        let this = projectile_world::subclass(e);
+
+        let this = Ptr::<MissileProjectile>::new(this);
         e.set(this, MissileProjectile::eImpactResult, 4);
-        vec![this.addr(), 0x66]
+        vec![this.addr(), projectile_world::buffer(e)]
     })
     .run()
     .assert_same();

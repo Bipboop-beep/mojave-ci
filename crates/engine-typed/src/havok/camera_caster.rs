@@ -205,8 +205,16 @@ pub fn make_camera_phantoms(e: &mut Engine, this: Ptr, radius: f32, filter: u32)
             horse_info,
             this.addr().wrapping_add(HORSE_PHANTOM),
         );
-        e.call(0x0056_ea90, &args![horse_info]);
-        e.call(0x0056_ea90, &args![player_info]);
+        typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0056_ea90,
+            crate::refr_3d::collision::fn_0056ea90(e, crate::word_as(horse_info))
+        );
+        typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0056_ea90,
+            crate::refr_3d::collision::fn_0056ea90(e, crate::word_as(player_info))
+        );
     });
 }
 

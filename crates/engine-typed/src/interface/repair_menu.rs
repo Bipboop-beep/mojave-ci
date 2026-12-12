@@ -760,12 +760,6 @@ fn repaired_fraction(e: &mut Engine, item: u32, extra: u32) -> u32 {
     x87_store32(limited)
 }
 
-/// A count as the exe reads it: the low word, signed.
-#[allow(clippy::cast_possible_truncation)]
-fn low_word_signed(value: u32) -> i32 {
-    i32::from(value as u16 as i16)
-}
-
 /// The broken item.
 fn broken_item(e: &Engine) -> u32 {
     e.global::<u32>(BROKEN_ITEM)
@@ -858,11 +852,7 @@ pub fn repair_menu_repair_item(e: &mut Engine, _this: Ptr, item: u32) {
             0
         };
         e.mem.set_u32(new_slot, list);
-        let count = low_word_signed(u32::from(typed_call!(
-            crate::extra_data::FAMILY,
-            0x0041_8770,
-            crate::extra_data::access::count(e, crate::word_as(old))
-        )));
+        let count = super::stack_count(e, old);
         typed_call!(
             crate::extra_data::FAMILY,
             0x0041_2380,
@@ -872,11 +862,7 @@ pub fn repair_menu_repair_item(e: &mut Engine, _this: Ptr, item: u32) {
                 crate::word_as(old)
             )
         );
-        typed_call!(
-            crate::extra_data::FAMILY,
-            0x0041_9ad0,
-            crate::extra_data::access::set_count(e, crate::word_as(list), crate::word_as(1u32))
-        );
+        super::set_stack_count(e, list, 1);
         typed_call!(
             crate::extra_data::FAMILY,
             0x0041_9970,
@@ -895,15 +881,7 @@ pub fn repair_menu_repair_item(e: &mut Engine, _this: Ptr, item: u32) {
             crate::sky::runs::pop_first_node(e, crate::word_as(lists))
         );
         if count > 1 {
-            typed_call!(
-                crate::extra_data::FAMILY,
-                0x0041_9ad0,
-                crate::extra_data::access::set_count(
-                    e,
-                    crate::word_as(old),
-                    crate::word_as(count - 1)
-                )
-            );
+            super::set_stack_count(e, old, count - 1);
         }
         let mut stacked = false;
         let mut node = e.mem.u32(entry);
@@ -919,21 +897,9 @@ pub fn repair_menu_repair_item(e: &mut Engine, _this: Ptr, item: u32) {
                     .bool()
                 {
                     let other = e.mem.u32(node);
-                    let other_count = low_word_signed(u32::from(typed_call!(
-                        crate::extra_data::FAMILY,
-                        0x0041_8770,
-                        crate::extra_data::access::count(e, crate::word_as(other))
-                    )));
+                    let other_count = super::stack_count(e, other);
                     let other = e.mem.u32(node);
-                    typed_call!(
-                        crate::extra_data::FAMILY,
-                        0x0041_9ad0,
-                        crate::extra_data::access::set_count(
-                            e,
-                            crate::word_as(other),
-                            crate::word_as(other_count + 1)
-                        )
-                    );
+                    super::set_stack_count(e, other, other_count + 1);
                     let slot = node;
                     let broken = broken_item(e);
                     let lists = e.mem.u32(broken);

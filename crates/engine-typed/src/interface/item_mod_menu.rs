@@ -421,11 +421,7 @@ pub fn item_mod_menu_item_mod_item(e: &mut Engine, _this: Ptr, item: u32) -> boo
         let mut fitted = false;
         let weapon = word_at_8(e, mod_item(e));
         let mod_object = word_at_8(e, item);
-        let count = i32::from(typed_call!(
-            crate::extra_data::FAMILY,
-            0x0041_8770,
-            crate::extra_data::access::count(e, crate::word_as(old_extra))
-        ) as i16);
+        let count = super::stack_count(e, old_extra);
         typed_call!(
             crate::extra_data::FAMILY,
             0x0041_2380,
@@ -435,15 +431,7 @@ pub fn item_mod_menu_item_mod_item(e: &mut Engine, _this: Ptr, item: u32) -> boo
                 crate::word_as(old_extra)
             )
         );
-        typed_call!(
-            crate::extra_data::FAMILY,
-            0x0041_9ad0,
-            crate::extra_data::access::set_count(
-                e,
-                crate::word_as(new_extra),
-                crate::word_as(1u32)
-            )
-        );
+        super::set_stack_count(e, new_extra, 1);
         let list = word_at_0(e, mod_item(e));
         typed_call!(
             crate::sky::FAMILY,
@@ -451,15 +439,7 @@ pub fn item_mod_menu_item_mod_item(e: &mut Engine, _this: Ptr, item: u32) -> boo
             crate::sky::runs::pop_first_node(e, crate::word_as(list))
         );
         if count > 1 {
-            typed_call!(
-                crate::extra_data::FAMILY,
-                0x0041_9ad0,
-                crate::extra_data::access::set_count(
-                    e,
-                    crate::word_as(old_extra),
-                    crate::word_as(count - 1)
-                )
-            );
+            super::set_stack_count(e, old_extra, count - 1);
         }
         let mut slot = 0u8;
         for bit in [1u8, 2, 4] {
@@ -517,21 +497,9 @@ pub fn item_mod_menu_item_mod_item(e: &mut Engine, _this: Ptr, item: u32) -> boo
             };
             if same {
                 let other = node_item(e, node);
-                let other_count = typed_call!(
-                    crate::extra_data::FAMILY,
-                    0x0041_8770,
-                    crate::extra_data::access::count(e, crate::word_as(other))
-                ) as i16;
+                let other_count = super::stack_count(e, other);
                 let other = node_item(e, node);
-                typed_call!(
-                    crate::extra_data::FAMILY,
-                    0x0041_9ad0,
-                    crate::extra_data::access::set_count(
-                        e,
-                        crate::word_as(other),
-                        crate::word_as(i32::from(other_count).wrapping_add(1))
-                    )
-                );
+                super::set_stack_count(e, other, other_count + 1);
                 let list = word_at_0(e, mod_item(e));
                 e.call(LIST_ADD_OBJECT, &args![list, node]);
                 merged = true;

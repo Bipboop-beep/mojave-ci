@@ -16,6 +16,8 @@
 //! callee outside the AI family are stand-ins that log their words; the AI family's callees and the
 //! leaf tests run on both sides.
 
+#[path = "typed_ai/locks.rs"]
+mod locks;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -420,26 +422,7 @@ fn stand_ins(e: &mut Engine) {
     e.register(ENABLE_CHILDREN, logged::<0x3e>);
     e.register(0x008f_eb60, logged::<0x3f>);
     e.register(0x0046_ffb0, logged::<0x06>);
-    // The imports the locks ask: `GetCurrentThreadId`, `InterlockedCompareExchange`,
-    // `InterlockedIncrement` and `InterlockedDecrement`.
-    e.register(0x00fd_f1d0, |_, _| ret(0x1234));
-    e.register(0x00fd_f1bc, |e, a| {
-        let old = e.mem.u32(a[0]);
-        if old == a[2] {
-            e.mem.set_u32(a[0], a[1]);
-        }
-        ret(old)
-    });
-    e.register(0x00fd_f1c0, |e, a| {
-        let n = e.mem.u32(a[0]).wrapping_add(1);
-        e.mem.set_u32(a[0], n);
-        ret(n)
-    });
-    e.register(0x00fd_f1c4, |e, a| {
-        let n = e.mem.u32(a[0]).wrapping_sub(1);
-        e.mem.set_u32(a[0], n);
-        ret(n)
-    });
+    locks::install(e);
     e.mem.set_u32(0x0101_6970, f32::MAX.to_bits());
 }
 

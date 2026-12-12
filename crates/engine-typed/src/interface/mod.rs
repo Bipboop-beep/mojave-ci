@@ -176,3 +176,21 @@ pub(crate) fn low_dword_signed(value: i64) -> i32 {
 pub(crate) fn bits(value: i32) -> u32 {
     value as u32
 }
+
+fn stack_count(e: &mut engine_core::Engine, list: u32) -> i32 {
+    let count = engine_core::typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_8770,
+        crate::extra_data::access::count(e, list)
+    );
+    i32::from(i16::from_le_bytes(count.to_le_bytes()))
+}
+
+// MOVSX and the adjustment precede the full dword push even though SetCount reads AX.
+fn set_stack_count(e: &mut engine_core::Engine, list: u32, count: i32) {
+    engine_core::typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_9ad0,
+        crate::extra_data::access::set_count(e, list, crate::word_as(count)); words list, count
+    );
+}

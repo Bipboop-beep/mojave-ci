@@ -665,7 +665,6 @@ const NODE_TRANSLATE: u32 = 0x0043_c490;
 const POINT_EQUALS: u32 = 0x0043_90c0;
 /// `NiMatrix3::TransformVertices` (cdecl, five words) and `TESObjectREFR::GetOrientation`.
 const TRANSFORM_VERTICES: u32 = 0x00a5_82f0;
-const GET_ORIENTATION: u32 = 0x0056_fa00;
 const POINT_SCALE: u32 = 0x0045_bb20;
 const POINT_ADD: u32 = 0x0043_9e90;
 
@@ -1064,7 +1063,16 @@ fn update_world(e: &mut Engine, this: Ptr, point: u32, time: u32) {
                 e.global::<u32>(0x011f_21f0)
             };
             e.with_stack(0x24, |e, matrix| {
-                let rotation = e.call(GET_ORIENTATION, &args![reference, matrix]).u32();
+                let rotation = typed_call!(
+                    crate::refr_3d::FAMILY,
+                    0x0056_fa00,
+                    crate::refr_3d::collision::tes_object_refr_get_orientation(
+                        e,
+                        crate::word_as(reference),
+                        crate::word_as(matrix)
+                    )
+                )
+                .addr();
                 e.call(
                     TRANSFORM_VERTICES,
                     &args![rotation, ZERO_POINT, 1u32, copy, point],

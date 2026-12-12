@@ -256,9 +256,9 @@ pub fn sun_update(e: &mut Engine, this: Ptr, seconds: f32) {
     if e.call(REFERENCE_IS_INTERIOR, &args![reference]).bool()
         && (cell == 0
             || !engine_core::typed_call!(
-                crate::cell_refs::FAMILY,
+                crate::game_update::FAMILY,
                 0x0045_4b10,
-                crate::cell_refs::tes::fn_00454b10(e, crate::word_as(cell))
+                crate::game_update::tes_cells::shows_sky(e, crate::word_as(cell))
             ))
     {
         typed_call!(FAMILY, 0x0082_9e00, sun_set_hit_effect(e, this, 0));
@@ -528,9 +528,9 @@ pub fn sun_damage(e: &mut Engine, this: Ptr) -> f64 {
     if e.call(REFERENCE_IS_INTERIOR, &args![reference]).bool()
         && (cell == 0
             || !engine_core::typed_call!(
-                crate::cell_refs::FAMILY,
+                crate::game_update::FAMILY,
                 0x0045_4b10,
-                crate::cell_refs::tes::fn_00454b10(e, crate::word_as(cell))
+                crate::game_update::tes_cells::shows_sky(e, crate::word_as(cell))
             ))
     {
         return 0.0;

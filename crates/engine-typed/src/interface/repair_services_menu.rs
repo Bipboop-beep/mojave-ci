@@ -924,11 +924,7 @@ pub fn repair_services_menu_repair_item(e: &mut Engine, this: Ptr, item: u32) {
             0
         };
         e.mem.set_u32(new_slot, list);
-        let count = i32::from(crate::crt::low_half(u32::from(typed_call!(
-            crate::extra_data::FAMILY,
-            0x0041_8770,
-            crate::extra_data::access::count(e, crate::word_as(old))
-        ))) as i16);
+        let count = super::stack_count(e, old);
         typed_call!(
             crate::extra_data::FAMILY,
             0x0041_2380,
@@ -938,11 +934,7 @@ pub fn repair_services_menu_repair_item(e: &mut Engine, this: Ptr, item: u32) {
                 crate::word_as(old)
             )
         );
-        typed_call!(
-            crate::extra_data::FAMILY,
-            0x0041_9ad0,
-            crate::extra_data::access::set_count(e, crate::word_as(list), crate::word_as(1u32))
-        );
+        super::set_stack_count(e, list, 1);
         typed_call!(
             crate::extra_data::FAMILY,
             0x0041_9970,
@@ -953,15 +945,7 @@ pub fn repair_services_menu_repair_item(e: &mut Engine, this: Ptr, item: u32) {
             )
         );
         if count > 1 {
-            typed_call!(
-                crate::extra_data::FAMILY,
-                0x0041_9ad0,
-                crate::extra_data::access::set_count(
-                    e,
-                    crate::word_as(old),
-                    crate::word_as(count - 1)
-                )
-            );
+            super::set_stack_count(e, old, count - 1);
         }
         let mut stacked = false;
         let mut node = e.mem.u32(entry);
@@ -981,21 +965,9 @@ pub fn repair_services_menu_repair_item(e: &mut Engine, this: Ptr, item: u32) {
                     .bool()
                 {
                     let other = services_node_item(e, node);
-                    let other_count = i32::from(crate::crt::low_half(u32::from(typed_call!(
-                        crate::extra_data::FAMILY,
-                        0x0041_8770,
-                        crate::extra_data::access::count(e, crate::word_as(other))
-                    ))) as i16);
+                    let other_count = super::stack_count(e, other);
                     let other = services_node_item(e, node);
-                    typed_call!(
-                        crate::extra_data::FAMILY,
-                        0x0041_9ad0,
-                        crate::extra_data::access::set_count(
-                            e,
-                            crate::word_as(other),
-                            crate::word_as(other_count + 1)
-                        )
-                    );
+                    super::set_stack_count(e, other, other_count + 1);
                     stacked = true;
                 }
             }

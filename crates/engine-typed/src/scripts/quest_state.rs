@@ -230,9 +230,9 @@ pub fn quest_init_item(e: &mut Engine, this: Ptr) {
         node = node_next(e, node);
     }
     let enabled = u8::from(typed_call!(
-        crate::cell_refs::FAMILY,
+        crate::game_update::FAMILY,
         0x0045_5620,
-        crate::cell_refs::tes::fn_00455620(e, crate::word_as(this))
+        crate::game_update::scripts::quest_running(e, crate::word_as(this))
     ));
     typed_call!(FAMILY, 0x0060_cd00, quest_set_data_bit_4(e, this, enabled));
     typed_call!(

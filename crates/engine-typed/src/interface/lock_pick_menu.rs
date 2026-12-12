@@ -281,7 +281,6 @@ const KARMA_SETTING: u32 = 0x011c_de20;
 const STICK_SCALE: u32 = 0x0102_9790;
 const NODE_SLOT_DETACH_CHILD: u32 = 0xe8;
 /// thiscall on a node: removes its lights (`00572160`).
-const NODE_CLEAN_UP_572160: u32 = 0x0057_2160;
 const MENU_DESTROY: u32 = 0x00a1_c520;
 
 fn tile_at(e: &Engine, base: u32, index: u32) -> u32 {
@@ -432,7 +431,11 @@ pub fn fn_0078e0f0(e: &mut Engine, this: Ptr) {
     let model = lock_model(e);
     e.vcall(root, NODE_SLOT_DETACH_CHILD, &args![model]);
     let model = lock_model(e);
-    e.call(NODE_CLEAN_UP_572160, &args![model]);
+    typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_2160,
+        crate::refr_3d::queries::fn_00572160(e, crate::word_as(model))
+    );
     typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,

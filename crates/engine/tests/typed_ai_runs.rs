@@ -281,7 +281,6 @@ fn timed_rotation_globals_read_and_write() {
         .assert_same();
 }
 
-const ACTOR_FORM_WORD: u32 = 0x0087_f4c0;
 const BASE_PART: u32 = 0x0061_3a20;
 const BS_STRISTR: u32 = 0x004b_75a0;
 const REFERENCE_GET_SCALE: u32 = 0x0056_7400;
@@ -299,6 +298,7 @@ fn child_test_reads_the_flag_the_part_names_and_the_height() {
     Diff::new(entry!(0x008d_40e0, run_008d40e0::is_child(Ptr, u8) -> bool))
         .family(&AI)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0041_81e0, 0x0056_7400, 0x005f_0cc0])
         .inputs(&[Input::Of(&CHILD_VARIANTS)])
         .setup(|e, case| {
             let variant = case.word(0);
@@ -341,10 +341,10 @@ fn child_test_reads_the_flag_the_part_names_and_the_height() {
                 );
                 e.mem.set_u32(base + 0x10 + 4 * index, part);
             }
-            e.register(ACTOR_FORM_WORD, |_, _| Ret {
-                eax: 0x55,
-                ..Ret::default()
-            });
+            const BASE: u32 = 0x20;
+            const NPC: u8 = 0x2a;
+            e.mem.set_u32(actor + BASE, base);
+            e.mem.set_u8(base + 4, NPC);
             e.register(BASE_PART, |e, a| Ret {
                 eax: e.mem.u32(a[0] + 0x10 + 4 * a[2]),
                 ..Ret::default()
@@ -405,13 +405,16 @@ const FILL_VARIANTS: [u32; 32] = {
 fn node_fill_sets_only_the_missing_slots() {
     Diff::new(entry!(0x008d_4210, run_008d40e0::fill_missing_nodes(Ptr)))
         .family(&AI)
+        .goes_by_address(&[0x0045_cd60, 0x0065_3270, 0x0086_76d0])
         .inputs(&[Input::Of(&FILL_VARIANTS)])
         .setup(|e, case| {
             let variant = case.word(0);
             let this = e.mem.alloc(0x100);
             let vt = e.mem.alloc(0x600);
             e.mem.set_u32(this, vt);
-            e.register(0x008c_1270, |_, _| Ret::default());
+            e.mem.set_u32(vt + 0x20c, 0x00bb_020c);
+            e.register(0x00bb_020c, |_, _| Ret::default());
+            e.register(0x0086_76d0, |_, _| Ret::default());
             for slot in [0x440u32, 0x43c] {
                 let target = 0x00bb_0000 + slot;
                 e.register(target, |_, _| Ret::default());
@@ -424,6 +427,8 @@ fn node_fill_sets_only_the_missing_slots() {
             e.mem.set_u32(vt + 0x1d0, 0x00bb_01d0);
             let process = e.mem.alloc(0x100);
             let pvt = e.mem.alloc(0x800);
+            const LEVEL: u32 = 0x28;
+            e.mem.set_u32(process + LEVEL, 1);
             e.mem.set_u32(process, pvt);
             e.mem
                 .set_u32(this + 0x68, if variant & 2 != 0 { process } else { 0 });
@@ -441,15 +446,10 @@ fn node_fill_sets_only_the_missing_slots() {
                 e.register(target, |_, _| Ret::default());
                 e.mem.set_u32(pvt + slot, target);
             }
-            for (address, word) in [
-                (0x008d_3f70u32, 0x70u32),
-                (0x008d_3f80, 0x80),
-                (0x008d_3f90, 0x90),
-            ] {
-                e.register_double(address, move |_, _| Ret {
-                    eax: word,
-                    ..Ret::default()
-                });
+            const ANIMATION_WORDS: u32 = 0x011c_6240;
+            e.map(ANIMATION_WORDS, 12);
+            for (offset, word) in [(0, 0x70), (4, 0x80), (8, 0x90)] {
+                e.mem.set_u32(ANIMATION_WORDS + offset, word);
             }
             e.register(0x004a_de00, |_, a| Ret {
                 eax: a[1] + 1,
@@ -883,6 +883,7 @@ fn deleting_destructors_close_members_and_delete_on_bit_zero() {
         .assert_same();
     Diff::new(entry!(0x008c_77c0, run_008c7790::destroy(u32)))
         .family(&AI)
+        .goes_by_address(&[0x0055_a2d0])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             for address in [0x0055_a2d0, 0x00aa_63c0] {
@@ -894,6 +895,7 @@ fn deleting_destructors_close_members_and_delete_on_bit_zero() {
         .assert_same();
     Diff::new(entry!(0x008c_7830, run_008c7790::delete_second(u32, u32) -> u32))
         .family(&AI)
+        .goes_by_address(&[0x0040_1030, 0x0055_a2d0])
         .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             for address in [0x0055_a2d0, 0x00aa_63c0, 0x0052_d240, 0x0040_1030] {
@@ -905,6 +907,7 @@ fn deleting_destructors_close_members_and_delete_on_bit_zero() {
         .assert_same();
     Diff::new(entry!(0x008c_7860, run_008c7790::destroy_second(u32)))
         .family(&AI)
+        .goes_by_address(&[0x0055_a2d0])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             for address in [0x0055_a2d0, 0x00aa_63c0, 0x0052_d240] {
@@ -1085,7 +1088,6 @@ fn sequence_world(e: &mut Engine, optional: bool, jip: bool) -> u32 {
         0x0096_bcd0,
         0x0096_c330,
         0x0096_db30,
-        0x008d_0600,
         0x0096_c7c0,
         0x0096_cb50,
         0x0096_d520,
@@ -1144,7 +1146,6 @@ fn the_three_sequences_call_their_steps_in_order() {
                 0x0086_fd70,
                 0x008c_79e0,
                 0x008c_7d80,
-                0x008d_0600,
                 0x0096_bcd0,
                 0x0096_c330,
                 0x0096_c7c0,
@@ -1155,6 +1156,7 @@ fn the_three_sequences_call_their_steps_in_order() {
                 0x0096_db30,
                 0x0097_84c0,
             ])
+            .goes_by_address(&[0x008d_0600])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(move |e, case| {
                 sequence_world(e, case.word(0) != 0, jip);
@@ -1165,6 +1167,24 @@ fn the_three_sequences_call_their_steps_in_order() {
             .assert_same();
         Diff::new(entry!(0x008c_7da0, run_008c7790::sequence_2()))
             .goes_by_address(&[0x008c_80d0])
+            .goes_by_address(&[
+                0x0040_8d60,
+                0x0045_37b0,
+                0x0045_5640,
+                0x005a_9d60,
+                0x006c_0720,
+                0x006c_3640,
+                0x0071_3d80,
+                0x0086_fd70,
+                0x008c_79e0,
+                0x008c_7a70,
+                0x0096_bcd0,
+                0x0096_c7c0,
+                0x0096_cca0,
+                0x0096_cda0,
+                0x0096_d520,
+                0x0097_84c0,
+            ])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(move |e, case| {
                 sequence_world(e, case.word(0) != 0, jip);
@@ -1175,6 +1195,19 @@ fn the_three_sequences_call_their_steps_in_order() {
             .assert_same();
         Diff::new(entry!(0x008c_7f50, run_008c7790::sequence_3()))
             .goes_by_address(&[0x008c_80d0])
+            .goes_by_address(&[
+                0x0045_3550,
+                0x0045_37b0,
+                0x0045_3850,
+                0x005a_9d60,
+                0x0071_3d80,
+                0x008c_79e0,
+                0x008c_7a70,
+                0x008d_0600,
+                0x0096_c330,
+                0x0096_cb50,
+                0x0096_db30,
+            ])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(move |e, case| {
                 sequence_world(e, case.word(0) != 0, jip);
@@ -1190,6 +1223,7 @@ fn the_three_sequences_call_their_steps_in_order() {
 
 const LISTENER_ARROW: u32 = 0x650;
 const PLAYER_WORD: u32 = 0x011d_ea3c;
+const PLAYER_TARGET: u32 = 0x638;
 
 #[test]
 fn listener_constructor_destructor_and_thunk() {
@@ -1198,6 +1232,7 @@ fn listener_constructor_destructor_and_thunk() {
         run_008d10e0::construct_listener(Ptr, u32, u32) -> Ptr
     ))
     .family(&AI)
+    .goes_by_address(&[0x00c7_41e0])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, case| {
         e.register(0x00c7_41e0, |_, _| Ret::default());
@@ -1211,10 +1246,11 @@ fn listener_constructor_destructor_and_thunk() {
         run_008d10e0::delete_listener(Ptr, u32) -> Ptr
     ))
     .family(&AI)
+    .goes_by_address(&[0x00c7_05c0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         e.register(0x00c7_05c0, |_, _| Ret::default());
-        e.register(0x0087_e9b0, |_, _| Ret::default());
+        e.register(0x0055_3380, |_, _| Ret::default());
         let this = e.mem.alloc(0x654);
         vec![this, case.word(0)]
     })
@@ -1222,6 +1258,7 @@ fn listener_constructor_destructor_and_thunk() {
     .assert_same();
     Diff::new(entry!(0x008d_1160, run_008d10e0::destroy_listener(Ptr)))
         .family(&AI)
+        .goes_by_address(&[0x00c7_05c0])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             e.register(0x00c7_05c0, |_, _| Ret::default());
@@ -1234,10 +1271,11 @@ fn listener_constructor_destructor_and_thunk() {
         run_008d10e0::move_this_thunk(Ptr, u32) -> u32
     ))
     .family(&AI)
+    .goes_by_address(&[0x00c7_05c0])
     .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         e.register(0x00c7_05c0, |_, _| Ret::default());
-        e.register(0x0087_e9b0, |_, _| Ret::default());
+        e.register(0x0055_3380, |_, _| Ret::default());
         vec![case.word(0), case.word(1)]
     })
     .run()
@@ -1279,10 +1317,20 @@ fn contact_reset_walks_the_entry_list() {
         run_008d10e0::reset_contacts(Ptr, u32, u32)
     ))
     .family(&AI)
+    .goes_by_address(&[
+        0x0043_b4d0,
+        0x0043_b540,
+        0x0056_f930,
+        0x0080_7080,
+        0x0080_7770,
+        0x008c_71b0,
+        0x00c7_fa90,
+    ])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         e.map(0x011d_e000, 0x1000);
-        e.set_global(PLAYER_WORD, 0x9a7e);
+        let player = e.mem.alloc(0x63c);
+        e.mem.set_u32(PLAYER_WORD, player);
         let list = e.mem.alloc(0x50);
         let entries = e.mem.alloc(0x40 * 4);
         e.mem.set_u32(list + 0x48, entries);
@@ -1317,10 +1365,10 @@ fn contact_reset_walks_the_entry_list() {
         e.register(0x00c7_fa90, |_, a| a[0].into_ret());
         e.register(0x0056_f930, |_, _| 0x5e5eu32.into_ret());
         let matching = case.word(0) != 0;
-        e.register_double(0x0089_f4e0, move |_, _| Ret {
-            eax: if matching { 0x5e5e } else { 0x9999 },
-            ..Ret::default()
-        });
+        e.mem.set_u32(
+            player + PLAYER_TARGET,
+            if matching { 0x5e5e } else { 0x9999 },
+        );
         e.register(0x0080_7080, |_, _| Ret {
             eax: 0x7e10,
             ..Ret::default()
@@ -1341,9 +1389,10 @@ fn contact_reset_walks_the_entry_list() {
 fn contact_world(e: &mut Engine, variant: u32) -> Vec<u32> {
     e.map(0x011d_e000, 0x2000);
     e.mem.set_u32(0x011d_fc9c, 0x42);
-    e.set_global(PLAYER_WORD, 0x9a7e);
+    let player = e.mem.alloc(0x63c);
+    e.mem.set_u32(PLAYER_WORD, player);
     let body = e.mem.alloc(0x100);
-    let arrow = e.mem.alloc(0x100);
+    let arrow = arrow_without_node(e, ARROW_SLOTS);
     let point = e.mem.alloc(0x10);
     let normal = e.mem.alloc(0x10);
     // The actor, its process and their vtables.
@@ -1409,10 +1458,7 @@ fn contact_world(e: &mut Engine, variant: u32) -> Vec<u32> {
         eax: e.mem.u32(a[0]) >> 16,
         ..Ret::default()
     });
-    e.register(0x0089_f4e0, |_, _| Ret {
-        eax: 0x5e5e,
-        ..Ret::default()
-    });
+    e.mem.set_u32(player + PLAYER_TARGET, 0x5e5e);
     for address in [0x0045_8620, 0x004a_3970] {
         e.register(address, |_, _| Ret::default());
     }
@@ -1430,7 +1476,6 @@ fn contact_world(e: &mut Engine, variant: u32) -> Vec<u32> {
     for address in [
         0x0052_5340,
         0x0043_9180,
-        0x008c_fad0,
         0x009e_e040,
         0x004f_9bf0,
         0x0081_5870,
@@ -1446,10 +1491,12 @@ fn contact_world(e: &mut Engine, variant: u32) -> Vec<u32> {
         ..Ret::default()
     });
     // The actor hit (008cba30) has its own test; this one keeps its contact.
-    e.register(0x008a_ce90, |_, _| Ret {
-        eax: 1,
-        ..Ret::default()
-    });
+    const PROCESS_FLAGS: u32 = 0x2c;
+    const FLAGS: u32 = 0x44;
+    const GHOST: u32 = 0x1000_0000;
+    let flags = e.mem.alloc(FLAGS + 4);
+    e.mem.set_u32(process + PROCESS_FLAGS, flags);
+    e.mem.set_u32(flags + FLAGS, GHOST);
     e.register(0x004b_59f0, |_, _| Ret {
         eax: 0x0b0b,
         ..Ret::default()
@@ -1469,6 +1516,18 @@ fn contact_hit_checks_the_owner_and_dispatches() {
     ))
     .family(&AI)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0043_9180,
+        0x0043_9e90,
+        0x0043_b540,
+        0x0045_7880,
+        0x0045_7990,
+        0x0045_8620,
+        0x0056_f930,
+        0x008c_71b0,
+        0x00c7_fa90,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .setup(|e, case| contact_world(e, case.word(0)))
     .max_cases(16)
@@ -1481,6 +1540,19 @@ fn arrow_contact_passes_a_flying_arrows_contact() {
     Diff::new(entry!(0x008d_14e0, run_008d10e0::arrow_contact(Ptr, u32)))
         .family(&AI)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_1000,
+            0x0043_9180,
+            0x0043_9e90,
+            0x0043_b540,
+            0x0045_7880,
+            0x0045_7990,
+            0x0045_8620,
+            0x0046_0140,
+            0x0056_f930,
+            0x008c_71b0,
+            0x00c7_fa90,
+        ])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]),
             Input::Of(&[0, 1, 2]),
@@ -2124,6 +2196,13 @@ fn point(e: &mut Engine, x: f32, y: f32, z: f32) -> u32 {
 }
 
 /// An object of `size` bytes whose vtable sends slot `n` to `base + n`.
+fn arrow_without_node(e: &mut Engine, base: u32) -> u32 {
+    const GET_3D: u32 = 0x1d0;
+    let arrow = slots_object(e, 0xc8, base);
+    e.register(base + GET_3D, |_, _| Ret::default());
+    arrow
+}
+
 fn slots_object(e: &mut Engine, size: u32, base: u32) -> u32 {
     let this = e.mem.alloc(size);
     let table = e.mem.alloc(0x800);
@@ -2148,11 +2227,12 @@ fn arrow_constructor_builds_its_process_and_counts() {
     Diff::new(entry!(0x008c_ab20, run_008caa70::construct(Ptr) -> Ptr))
         .family(&AI)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Of(&[0, 4])])
         .setup(|e, case| {
             e.map(0x011a_0000, 0x60000);
             e.mem.set_u32(ARROW_COUNT, 4);
-            e.register(0x0092_eb50, |_, _| Ret::default());
+            e.register(0x0055_a2f0, |_, _| Ret::default());
             e.register(0x0046_a010, |_, _| Ret::default());
             e.register(0x008d_7510, |_, _| Ret {
                 eax: 0x7500,
@@ -2169,6 +2249,10 @@ fn arrow_constructor_builds_its_process_and_counts() {
         .assert_same();
 }
 
+#[path = "typed_ai_projectile/mobile.rs"]
+mod mobile;
+use mobile::mobile_base_destruction;
+
 /// The world of the destructor: the arrow, its record and the objects the record names. Bits
 /// of the variant: 0 a record, 1 a 3D, 2 needs the load finish, 3 a collidee, 4 the record type
 /// 1 instead of 0, 5 the data handler's byte.
@@ -2179,6 +2263,18 @@ fn arrow_destructor_releases_the_list_force_and_record() {
     Diff::new(entry!(0x008c_ac60, run_008caa70::destroy(Ptr)))
         .family(&AI)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_1030,
+            0x0040_77c0,
+            0x0040_fba0,
+            0x0040_fbf0,
+            0x0042_26e0,
+            0x0043_fcd0,
+            0x0046_10f0,
+            0x005b_e5c0,
+            0x005d_e0f0,
+            0x006f_a820,
+        ])
         .inputs(&[Input::Of(&DESTRUCTOR_VARIANTS)])
         .setup(|e, case| {
             let variant = case.word(0);
@@ -2230,8 +2326,7 @@ fn arrow_destructor_releases_the_list_force_and_record() {
                 eax: variant >> 5 & 1,
                 ..Ret::default()
             });
-            e.register(0x0092_ed60, |_, _| Ret::default());
-            e.register(0x0092_ec40, |_, _| Ret::default());
+            mobile_base_destruction(e);
             e.register(0x0040_1030, |_, _| Ret::default());
             vec![this]
         })
@@ -2247,6 +2342,17 @@ fn arrow_deleting_destructor_frees_only_with_bit_0() {
     ))
     .family(&AI)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1030,
+        0x0040_77c0,
+        0x0040_fba0,
+        0x0040_fbf0,
+        0x0042_26e0,
+        0x0043_fcd0,
+        0x0046_10f0,
+        0x005b_e5c0,
+        0x005d_e0f0,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         e.map(0x011a_0000, 0x60000);
@@ -2256,8 +2362,7 @@ fn arrow_deleting_destructor_frees_only_with_bit_0() {
         e.register(0x0043_fcd0, |_, _| Ret::default());
         e.register(0x0057_02e0, |_, _| Ret::default());
         e.register(0x0042_26e0, |_, _| Ret::default());
-        e.register(0x0092_ed60, |_, _| Ret::default());
-        e.register(0x0092_ec40, |_, _| Ret::default());
+        mobile_base_destruction(e);
         e.register(0x0040_1030, |_, _| Ret::default());
         vec![this, case.word(1)]
     })
@@ -2900,6 +3005,30 @@ fn place_controller_builds_or_places_the_controller() {
     ))
     .family(&AI)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_7860,
+        0x0045_43c0,
+        0x004b_ae00,
+        0x0063_3c90,
+        0x0066_ef20,
+        0x0081_0510,
+        0x0081_0530,
+        0x0081_0550,
+        0x0081_0570,
+        0x0081_0590,
+        0x0081_05c0,
+        0x0081_05e0,
+        0x0081_0610,
+        0x0081_0640,
+        0x0081_0660,
+        0x0081_06b0,
+        0x008d_6f30,
+        0x00aa_13e0,
+        0x00c6_d7a0,
+        0x00c6_da50,
+        0x00c6_de10,
+        0x00c7_0c90,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1]), Input::F32])
     .setup(|e, case| {
         map_controller_data(e);
@@ -2952,7 +3081,6 @@ fn place_controller_builds_or_places_the_controller() {
             0x0081_0550,
             0x0066_ef20,
             0x0040_7860,
-            0x008a_c890,
             0x0081_0510,
             0x0085_7230,
             0x0081_05c0,
@@ -3205,13 +3333,22 @@ fn hit_ground_record_records_and_casts() {
     ))
     .family(&AI)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0043_9180,
+        0x0043_9e90,
+        0x0045_7880,
+        0x0045_7990,
+        0x004f_9bf0,
+        0x0081_5870,
+    ])
     .inputs(&[Input::Of(&KINDS), Input::Of(&[0, 1])])
     .setup(|e, case| {
         map_arrow_data(e);
         e.mem.set_u32(0x011d_ea10, 0x7e5);
         let kind = case.word(0);
         let shooter_on = case.word(1) != 0;
-        let this = slots_object(e, 0xc8, ARROW_SLOTS);
+        let this = arrow_without_node(e, ARROW_SLOTS);
         e.mem.set_f32(this + 0xb4, 6.0);
         e.register(0x0040_1000, |e, a| Ret {
             eax: e.mem.alloc(a[0]),
@@ -3228,7 +3365,6 @@ fn hit_ground_record_records_and_casts() {
             ..Ret::default()
         });
         e.register(0x0043_9090, |_, _| Ret::default());
-        e.register(0x008c_fad0, |_, _| Ret::default());
         e.register(0x0045_7990, |_, _| Ret {
             st0: 12.0,
             ..Ret::default()
@@ -3244,7 +3380,6 @@ fn hit_ground_record_records_and_casts() {
                 eax: 0x7000,
                 ..Ret::default()
             });
-            e.register(0x008d_0600, |_, _| Ret::default());
             let caster_table = e.mem.alloc(0x100);
             for slot in (0..0x100).step_by(4) {
                 e.mem.set_u32(caster_table + slot, OTHER_SLOTS + slot);
@@ -3298,6 +3433,36 @@ fn hit_target_records_lodges_or_drops_the_arrow() {
     // The native looking getter (00931d70) does in its body what the
     // translation calls 00430830 for.
     .ignore_calls(&[0x0043_0830])
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0040_3e20,
+        0x0043_9e90,
+        0x0043_9ef0,
+        0x0043_b300,
+        0x0043_b4d0,
+        0x0043_b4f0,
+        0x0043_b610,
+        0x0043_d410,
+        0x0043_d4d0,
+        0x0043_fcd0,
+        0x0045_bb20,
+        0x0045_bb80,
+        0x0046_1130,
+        0x0047_6a80,
+        0x0048_7f50,
+        0x0049_3bb0,
+        0x004a_0c10,
+        0x004a_3e00,
+        0x004a_e6a0,
+        0x004a_e750,
+        0x004b_4500,
+        0x004b_46a0,
+        0x004b_4880,
+        0x0053_d280,
+        0x0056_0d30,
+        0x006f_a820,
+        0x00a5_9c60,
+    ])
     .inputs(&[Input::Of(&HIT_VARIANTS)])
     .max_cases(32)
     .setup(|e, case| {
@@ -3331,7 +3496,6 @@ fn hit_target_records_lodges_or_drops_the_arrow() {
             ..Ret::default()
         });
         for address in [
-            0x008a_5300,
             0x005d_43c0,
             0x005a_c750,
             0x004a_0c90,
@@ -3345,8 +3509,6 @@ fn hit_target_records_lodges_or_drops_the_arrow() {
             0x004b_46a0,
             0x0048_7f50,
             0x004a_3e00,
-            0x008a_50f0,
-            0x008a_50d0,
             0x0062_40d0,
             0x00c7_f690,
             0x0063_2ca0,
@@ -3433,10 +3595,6 @@ fn hit_target_records_lodges_or_drops_the_arrow() {
             .set_u32(chance, if variant & 0x80 != 0 { 100 } else { 0 });
         e.register_double(0x0043_d4d0, move |_, _| Ret {
             eax: chance,
-            ..Ret::default()
-        });
-        e.register_double(0x009a_6ae0, move |_, _| Ret {
-            eax: u32::from(variant & 8 != 0),
             ..Ret::default()
         });
         e.register_double(0x0043_6aa0, move |_, _| Ret {
@@ -3622,18 +3780,26 @@ fn remove_arrows_drops_or_deletes_matching_arrows() {
 fn revert_frees_the_record_on_the_test() {
     Diff::new(entry!(0x008c_f740, run_008ce180::revert(Ptr, u32)))
         .family(&AI)
+        .goes_by_address(&[
+            0x0040_1030,
+            0x0045_34f0,
+            0x0047_c850,
+            0x0048_3710,
+            0x0057_1b50,
+        ])
         .inputs(&[Input::Of(&[0, 1]), Input::Word])
         .setup(|e, case| {
             e.map(0x011d_e000, 0x1000);
             e.mem.set_u32(0x011d_e45c, 0x5a1e);
-            e.register(0x0093_2750, |_, _| Ret::default());
             e.register(0x0040_1030, |_, _| Ret::default());
             let holds = case.word(0);
             e.register_double(0x0055_f5b0, move |_, _| Ret {
                 eax: holds,
                 ..Ret::default()
             });
-            let this = e.mem.alloc(0xc8);
+            const REVERT_REFERENCE: u32 = 0x0055_f240;
+            e.register(REVERT_REFERENCE, |_, _| Ret::default());
+            let this = arrow_without_node(e, ARROW_SLOTS);
             if holds != 0 {
                 e.mem.set_u32(this + 0x88, 0x0c0c);
             }
@@ -3656,8 +3822,8 @@ fn process_world(e: &mut Engine, level: u32) -> u32 {
         ..Ret::default()
     });
     for address in [
-        0x0096_d470,
-        0x0096_d450,
+        0x0096_aaf0,
+        0x0096_a970,
         0x7400_0004,
         0x7400_0048,
         0x7400_0000,
@@ -3674,6 +3840,7 @@ fn move_to_high_replaces_the_process() {
     Diff::new(entry!(0x008c_f7a0, run_008ce180::move_to_high(Ptr) -> bool))
         .family(&AI)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_1000, 0x0096_aaf0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             let this = process_world(e, case.word(0));
@@ -3699,6 +3866,7 @@ fn move_to_middle_high_replaces_the_process() {
     ))
     .family(&AI)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1000, 0x0096_aaf0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         let this = process_world(e, case.word(0));
@@ -3721,10 +3889,11 @@ fn move_to_middle_high_replaces_the_process() {
 fn load_3d_names_the_loaded_node() {
     Diff::new(entry!(0x008c_fa40, run_008ce180::load_3d(Ptr, u32) -> u32))
         .family(&AI)
+        .goes_by_address(&[0x0056_b2d0])
         .inputs(&[Input::Of(&[0, 1]), Input::Word])
         .setup(|e, case| {
             let node_answers = case.word(0);
-            e.register_double(0x0093_35b0, move |e, _| Ret {
+            e.register_double(0x0056_b2d0, move |e, _| Ret {
                 eax: if node_answers != 0 {
                     e.mem.alloc(0x20)
                 } else {
@@ -3738,7 +3907,7 @@ fn load_3d_names_the_loaded_node() {
             });
             e.register(0x00a5_b950, |_, _| Ret::default());
             e.register(0x0043_81b0, |_, _| Ret::default());
-            vec![0x5000, case.word(1)]
+            vec![arrow_without_node(e, ARROW_SLOTS), case.word(1)]
         })
         .run()
         .assert_same();
@@ -3752,6 +3921,7 @@ fn init_load_game_resolves_the_saved_ids() {
     ))
     .family(&AI)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0048_39c0, 0x0096_aaf0, 0x00ec_43fb])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Word, Input::Word])
     .max_cases(16)
     .setup(|e, case| {
@@ -3766,7 +3936,7 @@ fn init_load_game_resolves_the_saved_ids() {
             e.mem.set_u32(record + 0x28, 0x0c01);
             e.mem.set_u32(this + 0x88, record);
         }
-        e.register(0x0093_2490, |_, _| Ret::default());
+        e.register(0x0055_f5f0, |_, _| Ret::default());
         e.register(0x0048_39c0, |_, a| Ret {
             eax: a[0] + 0x1000,
             ..Ret::default()
@@ -3775,8 +3945,8 @@ fn init_load_game_resolves_the_saved_ids() {
             eax: a[0] + 0x10,
             ..Ret::default()
         });
-        e.register(0x0096_d470, |_, _| Ret::default());
-        e.register(0x0096_d450, |_, _| Ret::default());
+        e.register(0x0096_aaf0, |_, _| Ret::default());
+        e.register(0x0096_a970, |_, _| Ret::default());
         vec![this, case.word(1), case.word(2)]
     })
     .run()
@@ -3791,6 +3961,7 @@ fn finish_init_load_game_defers_finishes_or_drops() {
     ))
     .family(&AI)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1030, 0x0043_fcd0, 0x00ec_43fb])
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, // A record with both form flags and no 3D: the drop path.
         0x09,
@@ -3829,7 +4000,8 @@ fn finish_init_load_game_defers_finishes_or_drops() {
             ..Ret::default()
         });
         e.register(0x7600_0000 + 0xc4, |_, _| Ret::default());
-        e.register(0x0093_2520, |_, _| Ret::default());
+        e.register(0x00ec_43fb, |_, _| Ret::default());
+        e.register(0x0055_f780, |_, _| Ret::default());
         e.register(0x0085_f710, |_, _| Ret::default());
         e.register_double(0x008d_f040, move |_, _| Ret {
             eax: if variant & 0x40 != 0 { 0x55 } else { 0x1f },
@@ -3883,12 +4055,13 @@ fn get_save_size_counts_the_saved_bytes() {
     ))
     .family(&AI)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_8d60, 0x004f_d3e0])
     .inputs(&[Input::Of(&VARIANTS), Input::Word])
     .setup(|e, case| {
         let variant = case.word(0);
         map_save_data(e, variant & 4 != 0);
-        e.register(0x0093_1ff0, |_, _| Ret {
-            eax: 0x100,
+        e.register(0x0055_e730, |_, _| Ret {
+            eax: 0xff,
             ..Ret::default()
         });
         e.register_double(0x008d_f040, move |_, _| Ret {
@@ -3918,11 +4091,21 @@ fn save_game_writes_the_arrow() {
     Diff::new(entry!(0x008c_e610, run_008ce180::save_game(Ptr, u32)))
         .family(&AI)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_8d60,
+            0x0043_fcd0,
+            0x0048_39c0,
+            0x0048_4ce0,
+            0x0048_4d20,
+            0x004f_d3e0,
+            0x0082_5c00,
+            0x00a6_df40,
+        ])
         .inputs(&[Input::Of(&VARIANTS), Input::Word])
         .setup(|e, case| {
             let variant = case.word(0);
             map_save_data(e, variant & 2 != 0);
-            e.register(0x0093_2070, |_, _| Ret::default());
+            e.register(0x0055_e940, |_, _| Ret::default());
             e.register_double(0x008d_f040, |_, _| Ret {
                 eax: 0x55,
                 ..Ret::default()
@@ -4000,11 +4183,19 @@ fn load_game_reads_the_arrow_back() {
     Diff::new(entry!(0x008c_eb50, run_008ce180::load_game(Ptr, u32, u32)))
         .family(&AI)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_1000,
+            0x0040_3d30,
+            0x0048_4d00,
+            0x0048_4d40,
+            0x004f_0180,
+            0x0082_5c00,
+        ])
         .inputs(&[Input::Of(&VARIANTS), Input::Word, Input::Word])
         .setup(|e, case| {
             let variant = case.word(0);
             map_save_data(e, false);
-            e.register(0x0093_20e0, |_, _| Ret::default());
+            e.register(0x0055_ec40, |_, _| Ret::default());
             e.register(0x0085_7bd0, |_, _| Ret::default());
             e.register(0x004f_0180, |_, _| Ret::default());
             e.register(0x0040_3d30, |e, a| {
@@ -4030,6 +4221,7 @@ fn load_game_reads_the_arrow_back() {
             // The record's type is 1, so its collidee and the two halves are read:
             // high 0x0003, low 0xfffe (sign-extended).
             let values: Vec<u32> = vec![
+                0xff, // no saved process
                 0x424c_4f4b,
                 0x30,
                 1,
@@ -4072,7 +4264,7 @@ fn load_game_reads_the_arrow_back() {
                 let shared = shared.clone();
                 e.register_double(callee, move |e, a| (shared.borrow_mut())(e, a));
             }
-            let this = slots_object(e, 0xc8, 0x7600_0000);
+            let this = arrow_without_node(e, 0x7600_0000);
             vec![this, case.word(1), case.word(2)]
         })
         .run()

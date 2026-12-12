@@ -102,7 +102,6 @@ const COLLECTOR_RESULT: u32 = 0x0062_1210;
 const RESULT_HAS_HIT: u32 = 0x0056_09f0;
 const PHANTOM_REMOVE: u32 = 0x00c9_f420;
 const PHANTOM_DESTROY: u32 = 0x00c9_eec0;
-const PHANTOM_INFO_DESTROY: u32 = 0x0056_ea90;
 /// `TESObjectREFR::GetRelevantWaterHeight` (engine map, `0057b0a0`): a float in `ST0`.
 const REFERENCE_WATER_HEIGHT: u32 = 0x0057_b0a0;
 /// The pick helpers (thiscall): constructor (`004a3c20`), `008c71b0` (one word),
@@ -948,7 +947,11 @@ pub fn summon_fits(e: &mut Engine, this: Ptr, _unused: u32, spot: u32) -> bool {
             )
         );
         e.call(PHANTOM_DESTROY, &args![phantom]);
-        e.call(PHANTOM_INFO_DESTROY, &args![info]);
+        engine_core::typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0056_ea90,
+            crate::refr_3d::collision::fn_0056ea90(e, crate::word_as(info))
+        );
         summon_fits
     })
 }

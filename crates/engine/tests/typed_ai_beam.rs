@@ -6,10 +6,13 @@
 //! The world of each test: the nodes with their vtables, the doubles of the callees (plain
 //! answers that write what the code reads back), and the exe's constants mapped.
 
+#[path = "typed_ai_projectile/world.rs"]
+pub mod projectile_world;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::ai::{run_009ab9c0, AI};
+use projectile_world::Common;
 
 fn ret(eax: u32) -> Ret {
     Ret {
@@ -28,9 +31,7 @@ fn st0(value: f64) -> Ret {
 #[test]
 fn beam_impact() {
     const SHOOTER: u32 = 0x004181e0;
-    const IMPACT_ALLOWED: u32 = 0x009c2c80;
     const HAS_FLAG: u32 = 0x00444d00;
-    const ADD_IMPACT: u32 = 0x009bf5a0;
     const RELEASE_0X88: u32 = 0x00470470;
     const POINT_FROM: u32 = 0x00439ef0;
     const POINT_LENGTH: u32 = 0x00457990;
@@ -39,26 +40,30 @@ fn beam_impact() {
         0x009a_b9c0,
         run_009ab9c0::beam_impact(Ptr, u32, u32, u32, u32, u32, u32) -> bool
     ))
-    .family(&AI)
+    .with_projectile()
+    .goes_by_address(&[0x0047_0470])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
+        let this = projectile_world::subclass(e);
         let allowed = case.word(0) == 0;
-        e.register(SHOOTER, |_, _| ret(0x55));
-        e.register_double(IMPACT_ALLOWED, move |_, _| ret(u32::from(allowed)));
+        let base = projectile_world::object(e, 0x100);
+        e.register_double(SHOOTER, move |_, _| ret(base));
+
         e.register(HAS_FLAG, |_, _| ret(0));
-        e.register(ADD_IMPACT, |_, _| ret(1));
+
         e.register(RELEASE_0X88, |_, _| Ret::default());
         e.register(POINT_FROM, |_, a| ret(a[1]));
         e.register(POINT_LENGTH, |_, _| st0(2.5));
         e.register(SET_LENGTH, |_, _| Ret::default());
-        let this = e.mem.alloc(0xa0);
-        e.put_vtable(0x7000, &vec![0x7100; 0x1f8 / 4]);
-        e.mem.set_u32(0x7000 + 0x1f4, 0x71f4);
-        e.register(0x71f4, |_, _| ret(0x4444));
-        e.mem.set_u32(this, 0x7000);
         e.mem.set_u32(this + 0x98, 1);
         e.mem.set_u8(this + 0x90, 1);
-        vec![this, 1, 2, 3, 4, 5, 6]
+        let reference = if allowed {
+            0
+        } else {
+            projectile_world::actor(e)
+        };
+        let point = projectile_world::point_object(e, [1.0, 2.0, 3.0]);
+        vec![this, reference, point, point, 0, 0, 0]
     })
     .run()
     .assert_same();
@@ -70,10 +75,11 @@ fn forward_first() {
         0x009a_bef0,
         run_009ab9c0::forward_projectile_first(Ptr, Ptr)
     ))
-    .family(&AI)
+    .with_projectile()
     .setup(|e, _| {
-        e.register(0x009c_5870, |_, _| Ret::default());
-        vec![0x1000, 0x2000]
+        let this = projectile_world::subclass(e);
+
+        vec![this, projectile_world::buffer(e)]
     })
     .run()
     .assert_same();
@@ -85,10 +91,11 @@ fn forward_second() {
         0x009a_bf10,
         run_009ab9c0::forward_projectile_second(Ptr, Ptr)
     ))
-    .family(&AI)
+    .with_projectile()
     .setup(|e, _| {
-        e.register(0x009c_58e0, |_, _| Ret::default());
-        vec![0x1000, 0x2000]
+        let this = projectile_world::subclass(e);
+
+        vec![this, projectile_world::buffer(e)]
     })
     .run()
     .assert_same();

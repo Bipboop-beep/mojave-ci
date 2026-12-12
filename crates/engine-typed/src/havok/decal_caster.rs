@@ -30,7 +30,6 @@ const RECORD_CONSTRUCT: u32 = 0x0056_e090;
 /// `0056e120` (unnamed in the engine map): `thiscall`, plain `RET`; run on `record + 0x20`.
 const RECORD_MEMBER_CONSTRUCT: u32 = 0x0056_e120;
 /// `0056ea90` (unnamed in the engine map): `thiscall`, plain `RET`; the record's destructor.
-const RECORD_DESTRUCT: u32 = 0x0056_ea90;
 /// `004a39f0` (unnamed in the engine map): `thiscall`, `RET 4`; run on that word.
 const FILTER_SET_LAYER: u32 = 0x004a_39f0;
 /// `0056e2d0` (Ghidra names it `bhkSimpleShapePhantom::bhkSimpleShapePhantom`, unconfirmed):
@@ -149,7 +148,11 @@ pub fn decal_caster_init(e: &mut Engine, this: Ptr, radius: f32, source: u32) {
                 0xffff_fd47u32
             )
         );
-        e.call(RECORD_DESTRUCT, &args![record]);
+        typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0056_ea90,
+            crate::refr_3d::collision::fn_0056ea90(e, crate::word_as(record))
+        );
     });
 }
 

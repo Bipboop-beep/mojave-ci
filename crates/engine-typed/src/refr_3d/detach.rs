@@ -208,7 +208,16 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
                 crate::game_update::cell_frame::cell_havok_world(e, crate::word_as(cell))
             );
             let listener = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, world));
-            e.call(0x0061_f890, &args![listener, me, 1u32]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x0061_f890,
+                crate::havok::acoustic_space::cancel_removal(
+                    e,
+                    crate::word_as(listener),
+                    crate::word_as(me),
+                    true
+                )
+            );
         }
     }
     // TESObjectREFR::pParentCell (Xbox PDB) +0x40
@@ -302,7 +311,15 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
                     crate::extra_data::rooms::room(e, crate::word_as(linked_extra))
                 );
                 if room != 0 {
-                    e.call(0x00c3_9ad0, &args![room, multibound]);
+                    typed_call!(
+                        crate::multibound::FAMILY,
+                        0x00c3_9ad0,
+                        crate::multibound::room::remove_occluder(
+                            e,
+                            crate::word_as(room),
+                            crate::word_as(multibound)
+                        )
+                    );
                 } else {
                     e.call(0x00c5_aec0, &args![registry, multibound]);
                 }

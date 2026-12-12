@@ -593,9 +593,9 @@ fn kind_0x12_property(e: &mut Engine, child: u32) -> u32 {
 fn scale_child(e: &mut Engine, this: Ptr<Precipitation>, child: u32, property: u32, factor: u32) {
     let data = e.call(0x0054_95f0, &args![child]).u32();
     let count = i32::from(typed_call!(
-        crate::cell_refs::FAMILY,
+        crate::game_update::FAMILY,
         0x0045_67e0,
-        crate::cell_refs::tes::fn_004567e0(e, crate::word_as(data))
+        crate::game_update::tes_cells::data_face_count(e, crate::word_as(data))
     ));
     let divisor = e.call(0x005f_5f80, &args![property]).i32();
     // `CDQ; IDIV`: a zero divisor faults in the exe as here.

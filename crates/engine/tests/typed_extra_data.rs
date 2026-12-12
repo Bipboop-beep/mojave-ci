@@ -46,6 +46,7 @@ fn audio_marker_data_load() {
         extra_data::audio_marker::load(u32, u32) -> bool
     ))
     .local_at(GET_CHUNK_WORD, 1, 4)
+    .goes_by_address(&[0x0048_7050])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]), Input::Flag])
     .setup(|e, case| {
         let chunks: Vec<u32> = match case.word(0) {

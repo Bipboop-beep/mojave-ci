@@ -44,7 +44,6 @@ const CINFO_CONSTRUCT: u32 = 0x00c8_f510;
 const CINFO_DESTRUCT: u32 = 0x0056_d730;
 const CINFO_SET_FIRST_FLOAT: u32 = 0x0050_7610;
 const CINFO_SET_SECOND_FLOAT: u32 = 0x0050_76c0;
-const CINFO_SET_PACKED_WORD: u32 = 0x0056_f0f0;
 /// The word `Create` passes as the second argument of `SetAVObject`.
 const SET_AV_OBJECT_ARGUMENT: u32 = 0x011f_4a20;
 /// `bhkRefObject::bhkRefObject` (engine map).
@@ -233,7 +232,11 @@ pub fn cell_mopp_create(
             pack3(e, Ptr::new(color_word), 0x11, 1, 0)
         );
         let color = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, color_word));
-        e.call(CINFO_SET_PACKED_WORD, &args![cinfo, color]);
+        typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0056_f0f0,
+            crate::refr_3d::collision::fn_0056f0f0(e, crate::word_as(cinfo), crate::word_as(color))
+        );
 
         for index in 0..count {
             let object = e.mem.u32(av_objects.wrapping_add(index.wrapping_mul(4)));

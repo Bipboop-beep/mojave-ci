@@ -25,13 +25,25 @@ fn stub(e: &mut Engine, addrs: &[u32]) {
 }
 
 #[test]
-fn thunk() {
-    const TARGET: u32 = 0x008d_1130;
+fn context_destructor_adjusts_the_controller_pointer() {
+    const CONTEXT: u32 = 0x3e0;
+    const DESTROY_CONTROLLER: u32 = 0x00c7_05c0;
+    const RELEASE: u32 = 0x0055_3380;
     Diff::new(entry!(0x009c_6a20, run_009c6490::forward_deleting_destructor(Ptr, u32) -> u32))
         .family(&AI)
-        .setup(|e, _| {
-            e.register(TARGET, |_, a| ret(a[0]));
-            vec![0x2000, 1]
+        .goes_by_address(&[DESTROY_CONTROLLER])
+        .inputs(&[Input::Of(&[0, 1, 2, 3])])
+        .setup(|e, case| {
+            let this = e.mem.alloc(0x654);
+            e.register_double(DESTROY_CONTROLLER, move |_, a| {
+                assert_eq!(a[0], this);
+                Ret::default()
+            });
+            e.register_double(RELEASE, move |_, a| {
+                assert_eq!(a[0], this);
+                Ret::default()
+            });
+            vec![this + CONTEXT, case.word(0)]
         })
         .run()
         .assert_same();
@@ -39,19 +51,16 @@ fn thunk() {
 
 #[test]
 fn vats_object_construct() {
-    const BASE_CONSTRUCTOR: u32 = 0x0096_a2d0;
     const MEMBER_CONSTRUCTOR_A: u32 = 0x0063_3c90;
     const MEMBER_CONSTRUCTOR_B: u32 = 0x0066_b0d0;
     const CLEARED_GLOBAL: u32 = 0x011f_21b8;
     Diff::new(entry!(0x009c_6a30, run_009c6490::construct(Ptr) -> Ptr))
         .family(&AI)
+        .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
         .setup(|e, _| {
             e.map(CLEARED_GLOBAL & !0xfff, 0x1000);
             e.mem.set_u32(CLEARED_GLOBAL, 0x55);
-            stub(
-                e,
-                &[BASE_CONSTRUCTOR, MEMBER_CONSTRUCTOR_A, MEMBER_CONSTRUCTOR_B],
-            );
+            stub(e, &[MEMBER_CONSTRUCTOR_A, MEMBER_CONSTRUCTOR_B]);
             let this = e.mem.alloc(0x50);
             for i in 0..0x13u32 {
                 e.mem.set_u32(this + i * 4, 0xffff_ffff);

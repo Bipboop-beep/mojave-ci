@@ -143,7 +143,6 @@ const ADD_VELOCITY: u32 = 0x0062_b8d0;
 /// The point `0x011f426c` (three words) the code copies as a zero point.
 const ZERO_POINT: u32 = 0x011f_426c;
 /// `TESObjectREFR::SetLight` (`005726e0`, engine map; `RET 8`).
-const SET_LIGHT: u32 = 0x0057_26e0;
 /// `009c43e0` (unnamed, `projectile`): `thiscall`, two words (`RET 8`); a `bool`.
 const PROJECTILE_COLLIDE: u32 = 0x009c_43e0;
 /// `0047c850` (unnamed): `thiscall` on the object at `0x011de45c`; a `bool`.
@@ -1245,7 +1244,16 @@ pub fn multiply_vector(e: &mut Engine, this: Ptr, other: u32) {
 pub fn set_light(e: &mut Engine, this: Ptr) {
     let clear = e.call(HAS_FLAG, &args![this, 0x200u32]).u8() == 0;
     let node = e.vcall(this.addr(), 0x1d0, &[]).u32();
-    e.call(SET_LIGHT, &args![this, node, u32::from(clear)]);
+    typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_26e0,
+        crate::refr_3d::queries::tes_object_refr_set_light(
+            e,
+            crate::word_as(this),
+            crate::word_as(node),
+            crate::word_as(u32::from(clear))
+        )
+    );
 }
 
 // Typed from 009b4700

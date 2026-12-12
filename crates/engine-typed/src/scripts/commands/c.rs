@@ -52,7 +52,6 @@ const REMOVE_ADDON_NODES: u32 = 0x0057_8300;
 const SET_ROTATE: u32 = 0x0043_fa80;
 /// `TESObjectREFR::GetOrientation` (Xbox PDB), `thiscall` (`NiMatrix3`
 /// buffer): returns the buffer.
-const GET_ORIENTATION: u32 = 0x0056_fa00;
 /// `bhkNiCollisionObject::ResetSim` (Xbox PDB), `cdecl` (`object, 1`).
 const RESET_SIM: u32 = 0x00c6_bd00;
 /// `TESObjectREFR::SetLocationOnReference` (Xbox PDB), `thiscall` (the
@@ -82,7 +81,6 @@ const REQUEST_POSITION_PLAYER: u32 = 0x0093_be30;
 const SCRIPT_ERROR: u32 = 0x005b_5e40;
 /// `thiscall` on a reference (unnamed, the unit): whether the
 /// reference can be moved by a script.
-const CAN_BE_MOVED: u32 = 0x0057_2c80;
 /// `thiscall` on the data handler (unnamed; `form
 /// ID`): whether the form ID is in a loaded file.
 const DATA_HANDLER_HAS_FORM_ID: u32 = 0x0046_9860;
@@ -329,7 +327,13 @@ fn float_sum_bits(word: u32, addend: f32) -> u32 {
 /// the offsets as `float` bits, the target 0 when nothing is to be moved.
 fn move_to_prologue(e: &mut Engine, a: ScriptArgs) -> Option<(u32, [u32; 3])> {
     let [target, x, y, z] = parse_into(e, a, [0, 0, 0, 0])?;
-    if !a.this_obj.is_null() && !e.call(CAN_BE_MOVED, &args![a.this_obj]).bool() {
+    if !a.this_obj.is_null()
+        && !typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_2c80,
+            crate::refr_3d::queries::fn_00572c80(e, crate::word_as(a.this_obj))
+        )
+    {
         if echo_enabled(e) {
             let name = e.vcall(a.this_obj.addr(), 0x130, &args![]).u32();
             console_print(e, &[FORMAT_CANNOT_BE_MOVED, name]);
@@ -1075,7 +1079,16 @@ pub fn script_move_to_function_base(
                         )
                     );
                     e.with_stack(MATRIX_SIZE, |e, matrix| {
-                        let orientation = e.call(GET_ORIENTATION, &args![reference, matrix]).u32();
+                        let orientation = typed_call!(
+                            crate::refr_3d::FAMILY,
+                            0x0056_fa00,
+                            crate::refr_3d::collision::tes_object_refr_get_orientation(
+                                e,
+                                crate::word_as(reference),
+                                crate::word_as(matrix)
+                            )
+                        )
+                        .addr();
                         e.call(SET_ROTATE, &args![node, orientation]);
                     });
                     e.call(RESET_SIM, &args![node, 1u32]);

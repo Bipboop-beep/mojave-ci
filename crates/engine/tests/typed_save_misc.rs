@@ -2324,6 +2324,7 @@ fn global_data_0084d160() {
         0x0063_3c90,
         0x0084_d050,
     ])
+    .goes_by_address(&[0x0063_f790])
     .setup(|e, _| {
         global_singletons(e);
         for address in [

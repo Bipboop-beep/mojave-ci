@@ -1946,7 +1946,11 @@ pub fn fn_0086bee0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 0086bf10
 pub fn fn_0086bf10(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0070_0650, &args![this]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0070_0650,
+        crate::interface::interface_ranges::fn_00700650(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags)
 }
 

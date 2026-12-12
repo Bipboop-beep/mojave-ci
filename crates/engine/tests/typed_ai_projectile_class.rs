@@ -8,11 +8,14 @@
 //! answers that write what the code reads back), the exe's globals mapped, and thread-local
 //! answers for the node's slots.
 
+#[path = "typed_ai_projectile/world.rs"]
+pub mod projectile_world;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::leaf;
 use engine_typed::ai::{run_009b7a20, AI};
+use projectile_world::Common;
 
 fn ret(eax: u32) -> Ret {
     Ret {
@@ -36,7 +39,6 @@ fn stub(e: &mut Engine, addrs: &[u32]) {
 
 #[test]
 fn deleting_destructor() {
-    const BASE_DESTRUCT: u32 = 0x009bc470;
     const OPERATOR_DELETE: u32 = 0x0040_1030;
     const BASE_OBJECT: u32 = 0x004181e0;
     const GET_NODE: u32 = 0x0043fcd0;
@@ -45,20 +47,11 @@ fn deleting_destructor() {
         0x009b_7a20,
         run_009b7a20::deleting_destructor(Ptr, u32) -> Ptr
     ))
-    .family(&AI)
+    .with_projectile()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
-        stub(
-            e,
-            &[
-                BASE_DESTRUCT,
-                OPERATOR_DELETE,
-                BASE_OBJECT,
-                GET_NODE,
-                HAS_FLAG,
-            ],
-        );
-        let this = e.mem.alloc(0x160);
+        let this = projectile_world::subclass(e);
+        stub(e, &[OPERATOR_DELETE, BASE_OBJECT, GET_NODE, HAS_FLAG]);
         vec![this, case.word(0)]
     })
     .run()
@@ -67,30 +60,19 @@ fn deleting_destructor() {
 
 #[test]
 fn construct_with() {
-    const BASE_CONSTRUCTOR: u32 = 0x009bbef0;
     const SET_KIND: u32 = 0x004f_15a0;
     Diff::new(entry!(
         0x009b_7af0,
         run_009b7a20::construct_with(Ptr, u32, u32, u32, u32, u32, u32, f32, f32) -> Ptr
     ))
-    .family(&AI)
+    .with_projectile()
     .inputs(&[Input::F32, Input::F32])
     .setup(|e, case| {
-        stub(e, &[BASE_CONSTRUCTOR, SET_KIND]);
-        let this = e.mem.alloc(0x160);
+        let this = projectile_world::subclass(e);
+        stub(e, &[SET_KIND]);
         e.mem.set_u8(this + 0x154, 9);
         e.mem.set_u32(this + 0x158, 0xffff_ffff);
-        vec![
-            this,
-            1,
-            2,
-            3,
-            4,
-            5,
-            6,
-            case.f32(0).to_bits(),
-            case.f32(1).to_bits(),
-        ]
+        projectile_world::launch(e, this, case.f32(0), case.f32(1))
     })
     .run()
     .assert_same();
@@ -98,14 +80,13 @@ fn construct_with() {
 
 #[test]
 fn construct() {
-    const PROJECTILE_CONSTRUCT: u32 = 0x009bbc70;
     const SET_KIND: u32 = 0x004f_15a0;
     Diff::new(entry!(0x009b_7a50, run_009b7a20::construct(Ptr, u8) -> Ptr))
-        .family(&AI)
+        .with_projectile()
         .inputs(&[Input::Of(&[0, 1, 0x301])])
         .setup(|e, case| {
-            stub(e, &[PROJECTILE_CONSTRUCT, SET_KIND]);
-            let this = e.mem.alloc(0x160);
+            let this = projectile_world::subclass(e);
+            stub(e, &[SET_KIND]);
             e.mem.write(this + 0x150, &[0xcd; 0x10]);
             vec![this, case.word(0)]
         })
@@ -117,19 +98,21 @@ fn construct() {
 fn destruct() {
     const BASE_OBJECT: u32 = 0x004181e0;
     const GET_NODE: u32 = 0x0043fcd0;
-    const BASE_DESTRUCTOR: u32 = 0x009bc470;
     Diff::new(entry!(0x009b_7bc0, run_009b7a20::destruct(Ptr)))
-        .family(&AI)
+        .with_projectile()
         .inputs(&[Input::Of(&[0, 0x101])])
         .setup(|e, case| {
+            let this = projectile_world::subclass(e);
             let flag = case.word(0);
-            e.register_double(BASE_OBJECT, |_, _| ret(0x5000));
+            let base = projectile_world::object(e, 0x100);
+            e.register_double(BASE_OBJECT, move |_, _| ret(base));
             e.register_double(0x004f_d420, move |_, _| ret(flag));
             e.register(GET_NODE, |_, _| ret(0x7000));
-            e.register(BASE_DESTRUCTOR, |_, _| Ret::default());
+
             e.put_vtable(0x7300, &[0; 0x40]);
             e.mem.set_u32(0x7000, 0x7300);
             e.mem.set_u32(0x7300 + 0x9c, 0x7100);
+            e.mem.set_u32(0x7300 + 0xc, 0x7200);
             // The entry the node gives back; its owner (word +0x18) is read by the AI
             // family's native at 009611e0.
             let entry = e.mem.alloc(0x20);
@@ -139,9 +122,7 @@ fn destruct() {
             e.mem.set_u32(0x0800, 0x7000);
             e.mem.set_u32(0x7000 + 0xe8, 0x7200);
             e.register(0x7200, |_, _| Ret::default());
-            e.map(0x011c_6278 & !0xfff, 0x1000);
             e.mem.set_u32(0x011c_6278, 0x66);
-            let this = e.mem.alloc(0x160);
             vec![this]
         })
         .run()
@@ -223,20 +204,21 @@ fn set_nine_flags() {
 fn set_nine_flags_diff() {
     const STATE_OWNER: u32 = 0x011f_2250;
     Diff::new(entry!(0x009b_7cc0, run_009b7a20::set_nine_flags(Ptr)))
-        .family(&AI)
-        .family(&leaf::LEAVES)
+        .with_projectile()
         .inputs(&[Input::Of(&[0, 4])])
         .setup(|e, case| {
-            e.map(0x0101_2060 & !0xfff, 0x1000);
-            e.map(STATE_OWNER & !0xfff, 0x1000);
+            let this = projectile_world::subclass(e);
             e.mem.set_u32(STATE_OWNER + 8, case.word(0));
-            e.register(0x0041_81e0, |_, _| ret(0x5000));
+            const AMOUNT: u32 = 0x64;
+            let base = e.mem.alloc(0x100);
+            e.mem.set_f32(base + AMOUNT, 1.0);
+            e.register_double(0x0041_81e0, move |_, _| ret(base));
+            e.register(0x004f_d420, |_, _| ret(1));
             e.register(0x004f_df60, |_, _| ret(2));
-            e.register(0x009a_7f80, |_, _| ret(1));
-            e.register(0x0096_6980, |_, _| st0(1.0));
+
             e.register(0x005d_e0a0, |_, _| Ret::default());
-            e.register(0x009b_da10, |_, _| Ret::default());
-            vec![e.mem.alloc(0x20)]
+
+            vec![this]
         })
         .run()
         .assert_same();
