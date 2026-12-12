@@ -74,16 +74,16 @@ pub fn tree_update_flag(e: &mut Engine) -> u8 {
 
 // Typed from 00452490
 pub fn clean_up_unused_textures(e: &mut Engine, tes: u32, force: u8) {
-    if typed_call!(FAMILY, 0x0045_2540, purge_permitted(e, tes)) == 0 {
+    if typed_call!(FAMILY, 0x0045_2540, purge_permitted(e, tes); inline) == 0 {
         return;
     }
-    typed_call!(FAMILY, 0x0045_2510, lock_cleanup(e));
+    typed_call!(FAMILY, 0x0045_2510, lock_cleanup(e); inline);
     typed_call!(
         scene::FAMILY,
         0x0066_4cd0,
         scene::tree_manager::clear_models(e, 1)
     );
-    if typed_call!(FAMILY, 0x0045_24f0, allow_unused_purge(e, tes)) != 0 || force != 0 {
+    if typed_call!(FAMILY, 0x0045_24f0, allow_unused_purge(e, tes); inline) != 0 || force != 0 {
         typed_call!(
             render::FAMILY,
             0x00a6_1cd0,
@@ -95,7 +95,7 @@ pub fn clean_up_unused_textures(e: &mut Engine, tes: u32, force: u8) {
         0x0066_4cd0,
         scene::tree_manager::clear_models(e, 1)
     );
-    typed_call!(FAMILY, 0x0045_2530, unlock_cleanup(e));
+    typed_call!(FAMILY, 0x0045_2530, unlock_cleanup(e); inline);
 }
 
 // Typed from 004524f0

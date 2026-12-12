@@ -249,7 +249,7 @@ pub fn fn_00878200(e: &mut Engine, scope: Ptr<FreeScope>) {
         e.call(PAIR_END, &[]);
     }
     let limit = e.get(scope, FreeScope::saved_limit);
-    e.call(0x0087_81e0, &args![limit]);
+    e.inline_helper().call(0x0087_81e0, &args![limit]);
     if e.get(scope, FreeScope::pair_started) != 0 {
         let object = e.call(PAIR_OBJECT, &[]).u32();
         e.call(PAIR_OBJECT_END, &args![object]);

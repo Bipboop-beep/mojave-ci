@@ -226,9 +226,9 @@ pub fn fn_00878160(
     }
     e.set(scope, FreeScope::pair_started, first_flag);
     e.set(scope, FreeScope::second_flag, second_flag);
-    let limit = typed_call!(FAMILY, 0x0087_81f0, fn_008781f0(e));
+    let limit = typed_call!(FAMILY, 0x0087_81f0, fn_008781f0(e); inline);
     e.set(scope, FreeScope::saved_limit, limit);
-    typed_call!(FAMILY, 0x0087_81e0, fn_008781e0(e, LIMIT_WHILE_OPEN));
+    typed_call!(FAMILY, 0x0087_81e0, fn_008781e0(e, LIMIT_WHILE_OPEN); inline);
     typed_call!(
         crate::interface::FAMILY,
         0x0070_3980,
@@ -251,7 +251,7 @@ pub fn fn_00878200(e: &mut Engine, scope: Ptr<FreeScope>) {
         );
     }
     let limit = e.get(scope, FreeScope::saved_limit);
-    typed_call!(FAMILY, 0x0087_81e0, fn_008781e0(e, limit));
+    typed_call!(FAMILY, 0x0087_81e0, fn_008781e0(e, limit); inline);
     if e.get(scope, FreeScope::pair_started) != 0 {
         let object = typed_call!(
             crate::cell_refs::FAMILY,

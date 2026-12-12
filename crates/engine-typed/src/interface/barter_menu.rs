@@ -3756,7 +3756,7 @@ pub fn fn_007315b0(e: &mut Engine, this: Ptr<ListBox>) -> u32 {
 
 // Typed from 0072fa60
 pub fn fn_0072fa60(e: &mut Engine, value: i32) -> i32 {
-    typed_call!(super::FAMILY, 0x0072_fa80, fn_0072fa80(e, value))
+    typed_call!(super::FAMILY, 0x0072_fa80, fn_0072fa80(e, value); inline)
 }
 
 // Typed from 0072fa80

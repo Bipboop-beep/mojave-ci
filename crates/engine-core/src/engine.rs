@@ -418,7 +418,7 @@ impl InlineHelper<'_> {
     /// Like [`Engine::call`], including replacements, the stack and diagnostics.
     /// Only this edge costs no slice step. Calls inside it still take their own steps.
     pub fn call(self, addr: u32, args: &[u32]) -> Ret {
-        self.0.call_full(addr, args, false)
+        self.0.dispatch(addr, args, false)
     }
 }
 
@@ -1103,7 +1103,7 @@ impl Engine {
     /// registered function runs its row of the atexit-destructor table
     /// ([`crate::static_exit`]) if it has one.
     pub fn call(&mut self, addr: u32, args: &[u32]) -> Ret {
-        self.dispatch(addr, args)
+        self.dispatch(addr, args, true)
     }
 
     /// Route a formerly plain Rust helper through the function table without
@@ -1122,7 +1122,7 @@ impl Engine {
     /// [`Engine::call_full`]. So the fast path keeps few registers across the call (on Windows
     /// every register a function uses anywhere is saved on entry).
     #[inline(always)]
-    fn dispatch(&mut self, addr: u32, args: &[u32]) -> Ret {
+    fn dispatch(&mut self, addr: u32, args: &[u32], step: bool) -> Ret {
         debug_assert_eq!(
             self.diagnosing(),
             self.diagnosing_each(),
@@ -1131,11 +1131,10 @@ impl Engine {
         );
         if let Some(f) = self.cached(addr) {
             if !self.diagnosing() {
-                // With the thread host's hook the slice counts down by one (`None`: used up, 0);
-                // without it the slice stays as it is.
+                // A plain helper used to spend no step even at an exhausted slice.
                 let left = self
                     .slice_left
-                    .checked_sub(u64::from(self.slice_hook.is_some()));
+                    .checked_sub(u64::from(step && self.slice_hook.is_some()));
                 match left {
                     Some(left) if self.call_stack.len() < self.call_stack.capacity() => {
                         self.slice_left = left;
@@ -1149,7 +1148,7 @@ impl Engine {
                 }
             }
         }
-        self.call_full(addr, args, true)
+        self.call_full(addr, args, step)
     }
 
     /// [`Engine::call`] of `addr` with `words`, except that where the call would run `expect` (the
@@ -1199,7 +1198,7 @@ impl Engine {
                 }
             }
         }
-        self.dispatch(addr, words)
+        self.dispatch(addr, words, true)
     }
 
     /// [`Engine::dispatch`]'s fast path when the slice is used up: the hook (which starts the
@@ -1554,7 +1553,7 @@ impl Engine {
             [a, b, c, d] => ([this, a, b, c, d], 5),
             _ => return self.vcall_long(target, this, args),
         };
-        self.dispatch(target, &words[..n])
+        self.dispatch(target, &words[..n], true)
     }
 
     /// [`Engine::vcall`] with more than four arguments, once the target is read.
@@ -2931,12 +2930,14 @@ mod tests {
     }
 
     #[test]
-    fn an_inline_helper_honours_replacement_and_tracing_without_slicing() {
+    fn an_inline_helper_honours_replacement_and_tracing_without_spending_a_step() {
         const HELPER: u32 = 0x0040_3000;
         let mut e = Engine::new();
         e.register(HELPER, |_, _| Ret::default());
         e.slice_left = 7;
         assert_eq!(e.inline_helper().call(HELPER, &[]).eax, 0);
+        assert_eq!(e.slice_left, 7);
+        e.slice_hook = Some(|_, _| panic!("unexpected handoff"));
         e.register_double(HELPER, |e, words| {
             assert_eq!(e.call_stack, [HELPER]);
             Ret {

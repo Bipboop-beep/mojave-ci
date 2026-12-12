@@ -823,7 +823,8 @@ pub fn fallout_audio_update_region_sounds(e: &mut Engine) {
         return;
     }
     if player != 0 {
-        e.call(0x0082_ea80, &engine_core::args![Ptr::<()>::new(player)]);
+        e.inline_helper()
+            .call(0x0082_ea80, &engine_core::args![Ptr::<()>::new(player)]);
     }
     if !e.call(IS_TOP_MENU_ID, &args![0x3f5u32]).bool() {
         let tes: u32 = e.global(TES);
