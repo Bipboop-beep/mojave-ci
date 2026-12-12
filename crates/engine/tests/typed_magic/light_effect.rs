@@ -135,6 +135,7 @@ fn copy_constructs_in_a_new_block() {
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0040_1000, 0x0063_3c90, 0x0066_b0d0])
         .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0])
+        .goes_by_address(&[0x0040_3e60])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let made = case.word(0) != 0;
@@ -404,6 +405,7 @@ fn create_constructs_or_answers_null() {
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0040_1000, 0x0063_3c90, 0x0066_b0d0])
         .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0])
+        .goes_by_address(&[0x0040_3e60])
         .inputs(&[Input::Flag, Input::Word, Input::Word, Input::Word])
         .max_cases(16)
         .setup(|e, case| {

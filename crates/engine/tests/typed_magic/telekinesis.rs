@@ -752,6 +752,7 @@ fn object_word_getters() {
     Diff::new(entry!(0x0082_aeb0, tk::tk_object_word_18_passed(Ptr) -> u32))
         .family(&magic::MAGIC)
         .goes_by_address(&[0x004a_e750, 0x0096_11e0])
+        .goes_by_address(&[0x004b_5a80])
         .inputs(&[])
         .setup(|e, _| {
             world(e);
@@ -1059,6 +1060,7 @@ fn update_follows_the_controls_and_the_countdown() {
             0x0096_11e0,
             0x00a2_4660,
         ])
+        .goes_by_address(&[0x004b_5a80])
         .inputs(&[Input::Of(words), Input::F32])
         .setup(|e, c| {
             world(e);
@@ -1164,6 +1166,7 @@ fn save_load_and_finish_init() {
     Diff::new(entry!(0x0082_b200, tk::tk_save_game(Ptr, u32)))
         .with_save_version()
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0085_79b0])
         .inputs(&[])
         .setup(setup)
         .run()

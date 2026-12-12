@@ -20,7 +20,7 @@ use engine_typed::{
 };
 
 use super::world::{
-    append_word, crt_thread, decrement, ni_allocator, shape, storage, World, APPEND_WORD, TREE_ID,
+    crt_thread, decrement, ni_allocator, shape, storage, World, APPEND_WORD, TREE_ID,
 };
 use crate::world::slot_index;
 use crate::world::{
@@ -31,14 +31,13 @@ use crate::world::{
 };
 use engine_typed::distant_terrain::calls::{
     ADDITIONAL_DATA_SET_BLOCK, ADDITIONAL_DATA_SET_BLOCK_COUNT, ADDITIONAL_DATA_SET_STREAM,
-    ALPHA_SET_TEST_FUNCTION, BOUND_CONSTRUCT, BS_FILE_READ, DESTROY_ELEMENTS,
-    DISTANT_TREE_CONSTRUCT, FILE_FINDER_GET_FILE, FILE_FINDER_GET_FILE_OV2,
-    GEOMETRY_DATA_SET_SHARED, NI_ALPHA_PROPERTY_CONSTRUCT, NI_AV_OBJECT_ATTACH_PROPERTY,
+    BOUND_CONSTRUCT, BS_FILE_READ, DESTROY_ELEMENTS, DISTANT_TREE_CONSTRUCT, FILE_FINDER_GET_FILE,
+    FILE_FINDER_GET_FILE_OV2, GEOMETRY_DATA_SET_SHARED, NI_AV_OBJECT_ATTACH_PROPERTY,
     NI_TRI_SHAPE_DATA_CONSTRUCT, PRINT_WARNING, QUEUED_FILE_CANCEL, QUEUED_FILE_CHECK_FINISHED,
     QUEUED_FILE_DONE, QUEUED_FILE_ENTRY_CONSTRUCT, QUEUED_FILE_ENTRY_DESTRUCT,
     QUEUED_FILE_ENTRY_FIND_FILE_ENTRY, QUEUED_FILE_ENTRY_SET_FILE_NAME,
     RESIZABLE_TRI_SHAPE_CONSTRUCT, SECURITY_CHECK_COOKIE, SET_DATA_STREAM_COUNT,
-    SHADER_MANAGER_PREPARE_OBJECT, SHADER_PROPERTY_TYPE, TWO_SIDED_PROPERTY_CONSTRUCT,
+    SHADER_MANAGER_PREPARE_OBJECT, SHADER_PROPERTY_TYPE,
 };
 use engine_typed::distant_terrain::layout::{
     SLOT_ATTACH_CHILD, SLOT_DETACH_CHILD, SLOT_FORM_NAME, SLOT_GET_GEOMETRY_BOUND,
@@ -124,8 +123,6 @@ fn releases_static_geometry_and_textures() {
 
 #[test]
 fn hides_existing_instances_and_queues_missing_ones() {
-    let queued = Rc::new(Cell::new(0));
-    let seen = queued.clone();
     Diff::new(entry!(
         0x006f_9230,
         tree_block::hide_instance(Ptr<BGSDistantTreeBlock>, u32, u8)
@@ -134,31 +131,41 @@ fn hides_existing_instances_and_queues_missing_ones() {
     .family(&leaf::LEAVES)
     .family(&dispatch::DISPATCH)
     .family(&pathing::PATHING)
+    .local_at(APPEND_WORD, 1, 4)
     .inputs(&[
         Input::Of(&[TREE_ID, TREE_ID + 7]),
         Input::Of(&[1, 0, 0x100]),
     ])
-    .setup(move |e, case| {
+    .setup(|e, case| {
         let block = World::new(e).trees[0];
-        let id = case.word(0);
-        let queue = case.word(1);
-        let seen = seen.clone();
-        e.register_double(APPEND_WORD, move |e, a| {
-            assert_ne!(id, TREE_ID);
-            assert_ne!(queue as u8, 0);
-            assert_eq!(
-                a[0],
-                block.addr() + BGSDistantTreeBlock::trees_queued_to_hide.off
-            );
-            assert_eq!(e.mem.u32(a[1]), id);
-            seen.set(seen.get() + 1);
-            append_word(e, a)
-        });
-        vec![block.addr(), id, queue]
+        vec![block.addr(), case.word(0), case.word(1)]
     })
     .run()
     .assert_same();
-    assert!(queued.get() > 0);
+}
+
+#[test]
+fn only_missing_trees_with_the_queue_flag_append_their_id() {
+    const HIDE: u32 = 0x006f_9230;
+    for id in [TREE_ID, TREE_ID + 7] {
+        for flag in [1u32, 0, 0x100] {
+            let mut e = Engine::new();
+            let block = World::new(&mut e).trees[0];
+            let queue = block.at(BGSDistantTreeBlock::trees_queued_to_hide);
+            e.call_log = Some(Vec::new());
+            e.call(HIDE, &args![block, id, flag]);
+            let log = e.call_log.take().unwrap();
+            let mut appends = log.iter().filter(|(target, _)| *target == APPEND_WORD);
+            let queued = id != TREE_ID && flag as u8 != 0;
+            assert_eq!(e.get(queue, SimpleArray::size), u32::from(queued));
+            if queued {
+                assert_eq!(appends.next().unwrap().1[0], queue.addr());
+                let data = e.get(queue, SimpleArray::data);
+                assert_eq!(e.mem.u32(data), id);
+            }
+            assert!(appends.next().is_none());
+        }
+    }
 }
 
 #[test]
@@ -2018,6 +2025,7 @@ fn reads_empty_single_and_multitype_files_with_split_groups() {
         tree_block::read_tree_block(Ptr<BGSDistantTreeBlock>, u32)
     ))
     .with_fixture(tree_reader_diff)
+    .goes_by_address(&[0x0072_6bf0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(move |e, case| {
         let this = World::new(e).trees[0];
@@ -2066,6 +2074,7 @@ fn adds_to_available_groups_or_creates_groups_at_capacity() {
     .with_fixture(tree_io_diff)
     .family(&extra_data::EXTRA_DATA)
     .ignore_calls(&[0x0040_1020])
+    .goes_by_address(&[0x0072_6bf0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[1, 2, 3]),
@@ -2115,6 +2124,7 @@ fn runs_tree_load_task_when_the_file_exists_and_task_is_live() {
         tree_block::run_load_task(Ptr<BGSDistantTreeBlockLoadTask>)
     ))
     .with_fixture(tree_reader_diff)
+    .goes_by_address(&[0x0072_6bf0])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(move |e, case| {
         let world = World::new(e);
@@ -2247,29 +2257,17 @@ fn allocates_static_data_with_world_specific_atlas_and_optional_type_file() {
                 assert_eq!(a, &[0x0106_dd94]);
                 Ret::default()
             });
-            for (constructor, size) in [
-                (TWO_SIDED_PROPERTY_CONSTRUCT, 0x24),
-                (NI_ALPHA_PROPERTY_CONSTRUCT, 0x1c),
-            ] {
-                e.register_double(constructor, move |e, a| {
-                    assert_eq!(e.mem.u8(TREE_STATIC_DATA_LOADED), 1);
-                    e.mem.set_u32(a[0] + 4, 2);
-                    e.mem.set_u32(a[0] + 8, size);
-                    a[0].into_ret()
-                });
-            }
+            const OBJECT_NET_CONSTRUCT: u32 = 0x00a5_c200;
+            e.register(OBJECT_NET_CONSTRUCT, |e, a| {
+                const REFERENCES: u32 = 4;
+                assert_eq!(e.mem.u8(TREE_STATIC_DATA_LOADED), 1);
+                e.mem.set_u32(a[0] + REFERENCES, 2);
+                a[0].into_ret()
+            });
             e.register_double(0x0043_9360, |e, a| {
                 const FLAGS: u32 = 0xc;
                 assert_eq!(a, &[e.global::<u32>(TREE_SHARED_STENCIL), 3, 0xc00, 10]);
                 e.mem.set_u16(a[0] + FLAGS, 0xc00);
-                Ret::default()
-            });
-            e.register_double(ALPHA_SET_TEST_FUNCTION, |e, a| {
-                const THRESHOLD: u32 = 0x1a;
-                const FLAGS: u32 = 0x18;
-                assert_eq!(a, &[e.global::<u32>(TREE_SHARED_ALPHA), 4]);
-                assert_eq!(e.mem.u8(a[0] + THRESHOLD), 0x80);
-                e.mem.set_u8(a[0] + FLAGS, 4);
                 Ret::default()
             });
             vec![world]
@@ -2466,7 +2464,7 @@ fn add_queued_ids(e: &mut Engine, block: Ptr<BGSDistantTreeBlock>, count: u32) {
             e.mem
                 .set_u32(id.addr(), if i % 2 == 0 { TREE_ID } else { TREE_ID + i });
             let queue = block.at(BGSDistantTreeBlock::trees_queued_to_hide);
-            append_word(e, &[queue.addr(), id.addr()]);
+            e.call(APPEND_WORD, &args![queue, id]);
         }
     });
 }

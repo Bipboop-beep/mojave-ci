@@ -8,6 +8,8 @@
 #[path = "typed_havok/box_world.rs"]
 mod box_world;
 
+#[path = "typed_havok/debug_world.rs"]
+mod debug_world;
 #[path = "typed_havok/serializable.rs"]
 mod serializable;
 use engine as _;
@@ -76,7 +78,7 @@ mod collision_box {
             let scenario = c.word(0);
             let this = e.mem.alloc(0x20);
             e.mem.set_u8(this + 0x1c, u8::from(scenario == 2));
-            let world = e.mem.alloc(0x10);
+            let world = crate::debug_world::with_color_array(e);
             e.mem.set_u32(world + 8, 1);
             let table = e.mem.alloc(0xa4);
             e.mem.set_u32(this, table);

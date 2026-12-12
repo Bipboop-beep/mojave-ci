@@ -94,6 +94,8 @@ const CHUNK_FLOAT_AT: u32 = 0x0300_3030;
 /// The test vtable's RTTI records (a class that finds nothing).
 const RECORDS: u32 = 0x0300_4000;
 const TYPE_TES_FORM: u32 = 0x0118_3028;
+const TYPE_TEXTURE_SWAP: u32 = 0x0118_31c4;
+const TYPE_BIPED_MODEL: u32 = 0x0118_3978;
 const TYPE_BASE_FORM_COMPONENT: u32 = 0x0118_3040;
 const TYPE_TES_OBJECT_REFR: u32 = 0x0118_41cc;
 const TYPE_TES_ACTOR_BASE_DATA: u32 = 0x0118_6cb4;
@@ -208,7 +210,7 @@ const SAVE_KIND_AT: u32 = 0x17;
 const HANDLER_NO_IDS: u32 = 0x620;
 
 /// Every callee answered by a word of its own.
-const ANSWERED: [u32; 82] = [
+const ANSWERED: [u32; 78] = [
     0x0047_0470, // the source file list's destructor
     0x0046_ffb0, // and its wrapper
     0x0048_6b80, // the form array's remove
@@ -218,7 +220,7 @@ const ANSWERED: [u32; 82] = [
     0x0040_5430, // a map's remove
     0x0084_4700, // a map's set
     0x0046_96f0, // the data handler's id removal
-    0x0085_6c70, // TESSaveLoadGame's change removal
+    0x0085_5220, // remove a change by form ID
     0x0085_a410, // and its form removal
     0x0084_a7c0, // BGSSaveLoadGame's change removal
     0x0084_a690, // its add-change
@@ -252,12 +254,10 @@ const ANSWERED: [u32; 82] = [
     0x0041_af50, // the actor base data's callee
     0x0041_21b0, // the actor base data's callee
     0x0046_23f0, // the actor base data's callee
-    0x0048_1680, // the actor base data's callee
     0x0086_2110, // the actor base data's callee
     0x0042_16d0, // the leveled creature's test (the cell references' `0056afc0`'s)
     0x0088_4f80, // the actor base data's callee
     0x0042_1750, // the leveled creature's set (the cell references' `0056b020`'s)
-    0x0057_5690, // the actor base data's callee
     0x0041_0220, // the script extra's lookup (the cell references' `InitScript`'s)
     0x0040_4eb0, // the memory context's entry and exit (`InitScript`'s)
     0x0040_4ee0,
@@ -286,11 +286,9 @@ const ANSWERED: [u32; 82] = [
     0x00ec_782f, // the vector constructor iterator
     0x0047_a220,
     0x0040_2c40, // an icon's
-    0x0048_a490, // and a texture swap model's
     0x0040_37b0, // TESModel's path constructor
     0x0048_04d0, // TESBipedModelForm::InitializeDataComponent
     0x0048_0570, // and ClearDataComponent
-    0x0048_9070, // TESModelRDT's destructor's callee
 ];
 
 fn ret(eax: u32) -> Ret {
@@ -455,7 +453,7 @@ fn world(e: &mut Engine) {
         0x0040_5430,
         0x0084_4700,
         0x0046_96f0,
-        0x0085_6c70,
+        0x0085_5220,
         0x0085_a410,
         0x0084_a7c0,
         0x0084_a690,
@@ -599,6 +597,8 @@ fn world(e: &mut Engine) {
 
 /// Every type the code casts from or to.
 const CAST_TYPES: &[u32] = &[
+    TYPE_TEXTURE_SWAP,
+    TYPE_BIPED_MODEL,
     TYPE_TES_FORM,
     TYPE_BASE_FORM_COMPONENT,
     TYPE_TES_OBJECT_REFR,
@@ -1762,7 +1762,16 @@ fn load_form() {
         .inputs(&[Input::Of(WORDS)])
         .setup(|e, case| {
             world(e);
-            vec![form(e, 0x20, 0, 1), case.word(0)]
+            const CURRENT_FORM: u32 = 0x240;
+            const FLAGS: u32 = CURRENT_FORM + 8;
+            const FORM_ID: u32 = CURRENT_FORM + 12;
+            const FORM_TYPE: u32 = 0x20;
+            let source = file(e, true);
+            let tag = e.mem.u32(FORM_ENUM_TABLE + 12 * FORM_TYPE + 8);
+            e.mem.set_u32(source + CURRENT_FORM, tag);
+            e.mem.set_u32(source + FLAGS, case.word(0));
+            e.mem.set_u32(source + FORM_ID, 0x0100_28ac);
+            vec![form(e, FORM_TYPE as u8, 0, 1), source]
         })
         .run()
         .assert_same();
@@ -2810,12 +2819,10 @@ fn actor_world(e: &mut Engine) {
         0x0041_af50,
         0x0041_21b0,
         0x0046_23f0,
-        0x0048_1680,
         0x0086_2110,
         0x0042_16d0,
         0x0088_4f80,
         0x0042_1750,
-        0x0057_5690,
         0x0041_0220,
         0x0040_4eb0,
         0x0040_4ee0,
@@ -4448,11 +4455,9 @@ fn ab_world(e: &mut Engine) {
         0x0096_bbc0,
         0x00ec_782f,
         0x0047_a220,
-        0x0048_a490,
         0x0040_37b0,
         0x0048_04d0,
         0x0048_0570,
-        0x0048_9070,
     ] {
         register_answer(e, address);
     }
@@ -6800,7 +6805,7 @@ const OB_SCALE_AT: u32 = 0x40;
 
 /// The callees answered by a word of their own. `00693ef0`, which sets the reference's flag 0x10,
 /// is a pathing native and runs as it is.
-const OB_ANSWERED: [u32; 40] = [
+const OB_ANSWERED: [u32; 39] = [
     0x0064_df10, // the string's deallocate
     0x0051_0130, // the parent list's removal
     0x0048_95b0, // the form's model path
@@ -6823,7 +6828,6 @@ const OB_ANSWERED: [u32; 40] = [
     0x0044_8a80, // the property name
     0x00a5_bdd0, // the extra data
     0x0044_8a40, // its test
-    0x0048_b310, // the texture swap test
     0x0056_9410, // the emittance test
     0x0055_d520, // the reference's name
     0x004a_d050, // the clone process's constructor
@@ -6996,7 +7000,6 @@ fn ob_world(e: &mut Engine) {
         0x0044_8a80,
         0x00a5_bdd0,
         0x0044_8a40,
-        0x0048_b310,
         0x0056_9410,
         0x0055_d520,
         0x004a_d050,
@@ -7960,6 +7963,7 @@ fn ob_clone_3d() {
             }
             let bits = case.word(7);
             let bit = |i: u32| (bits >> i) & 1;
+            const HAS_TEXTURE_SWAP: u32 = 0x0048_b310;
             for (i, callee) in [
                 0x0050_d4a0,
                 0x004b_5bf0,
@@ -7967,14 +7971,22 @@ fn ob_clone_3d() {
                 0x0047_a520,
                 0x0062_c3c0,
                 0x0044_8a40,
-                0x0048_b310,
+                HAS_TEXTURE_SWAP,
                 0x0056_9410,
                 0x0096_11e0,
             ]
             .into_iter()
             .enumerate()
             {
-                set_ob_answer(e, callee, bit(i as u32));
+                let present = bit(i as u32);
+                if callee == HAS_TEXTURE_SWAP {
+                    const SWAPS: u32 = 0x18;
+                    let model = ob_object(e, VTABLE);
+                    e.mem.set_u32(model + SWAPS, present * model);
+                    give_casts(e, this, &[TYPE_TES_FORM], &[(TYPE_TEXTURE_SWAP, model)]);
+                } else {
+                    set_ob_answer(e, callee, present);
+                }
             }
             let child = ob_object(e, VTABLE);
             set_ob_answer(e, 0x0043_b4a0, child);

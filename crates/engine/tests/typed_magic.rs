@@ -2,6 +2,9 @@
 //! against its translation, one file per group of the family's units under `typed_magic/`. The
 //! family's row is `Threads::Both`, so each comparison runs under both control words.
 
+#[allow(dead_code)]
+#[path = "speedtree/crt_fixture.rs"]
+mod crt_fixture;
 use engine as _;
 use engine_core::typed::diff::Diff;
 use engine_core::{Engine, Ret};

@@ -1750,6 +1750,7 @@ fn hkp_mopp_code_scalar_deleting_destructor_frees() {
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0044_edb0, 0x00c8_5750])
     .goes_by_address(&[0x0048_3710])
+    .goes_by_address(&[0x0048_3710])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         map_unit(e);
@@ -1980,6 +1981,7 @@ fn fn_00538fb0_destructs_the_mopp_code() {
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0044_edb0, 0x00c8_5750])
+        .goes_by_address(&[0x0048_3710])
         .goes_by_address(&[0x0048_3710])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, _| {
@@ -2257,6 +2259,7 @@ fn tes_object_land_make_land_tri_strips_builds_a_quadrant() {
         0x0044_0460,
         0x00aa_13e0,
     ])
+    .goes_by_address(&[0x0040_19a0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         map_unit(e);
@@ -2325,6 +2328,7 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
             0x00aa_13e0,
         ])
         .goes_by_address(&[0x0062_1e60, 0x0062_1f60])
+        .goes_by_address(&[0x0040_19a0])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             map_unit(e);

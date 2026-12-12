@@ -666,10 +666,51 @@ fn fn_00702330_diff() {
         0x0070_2330,
         interface::interface_cpp::fn_00702330()
     ))
-    .in_arena_after(&[], CALLEES, &[], |e, _| {
-        const DEBUG_TEXT_INSTANCE: u32 = 0x011f_33a8;
-        e.mem.set_u32(DEBUG_TEXT_INSTANCE, 0);
-    })
+    .in_arena_after(
+        &[],
+        CALLEES,
+        &[0x0071_e3b0, 0x0071_e3e0, 0x0071_e3f0],
+        |e, _| {
+            const DEBUG_TEXT_INSTANCE: u32 = 0x011f_33a8;
+            const FONT_MANAGER_INSTANCE: u32 = 0x011f_33f8;
+            e.mem.set_u32(DEBUG_TEXT_INSTANCE, 0);
+            const TEXT_TABLE: u32 = 0x011f_32f4;
+            const TRAIT_MAP: u32 = 0x011f_3308;
+            const XML_HASH: u32 = 0x011f_34e0;
+            const PARSED_HASH: u32 = 0x011f_34f4;
+            const BUCKET_COUNT: u32 = 4;
+            const BUCKETS: u32 = 8;
+            const ENTRY_COUNT: u32 = 12;
+            for map in [TEXT_TABLE, TRAIT_MAP, XML_HASH, PARSED_HASH] {
+                let single = e.mem.alloc(WORD);
+                e.mem.set_u32(map + BUCKET_COUNT, 1);
+                e.mem.set_u32(map + BUCKETS, single);
+                e.mem.set_u32(map + ENTRY_COUNT, 0);
+            }
+            const FADE_CONTROLS_LIST: u32 = 0x011f_3348;
+            const TEXTURE_ENTRY_LIST: u32 = 0x011f_3350;
+            const NEXT: u32 = 4;
+            const FONT_SLOTS: u32 = 8;
+            const WORD: u32 = 4;
+            const MANAGER: u32 = 0x011d_8a80;
+            const MANAGER_SIZE: u32 = 0x580;
+            const MENU_MANAGER: u32 = 0x011d_8d54;
+            let old = e.mem.u32(MANAGER);
+            if old != 0 {
+                let manager = e.mem.alloc(MANAGER_SIZE);
+                e.mem.set_u8(manager, e.mem.u8(old));
+                e.mem.set_u32(MANAGER, manager);
+            }
+            let menu = e.mem.alloc(WORD);
+            e.mem.set_u32(MENU_MANAGER, menu);
+            for list in [FADE_CONTROLS_LIST, TEXTURE_ENTRY_LIST] {
+                e.mem.set_u32(list, 0);
+                e.mem.set_u32(list + NEXT, 0);
+            }
+            let fonts = e.mem.alloc(FONT_SLOTS * WORD);
+            e.mem.set_u32(FONT_MANAGER_INSTANCE, fonts);
+        },
+    )
     .run()
     .assert_same();
 }
@@ -1376,20 +1417,30 @@ fn fn_00703fd0_diff() {
     .assert_same();
 }
 
-fn put_message_entries(e: &mut Engine, count: u32) {
-    const START_INDEX: u32 = 0x011d_a4f4;
-    const ENTRIES: u32 = 0x011d_a53c;
+fn put_menu_objects(e: &mut Engine, array: u32, count: u32) {
     const BUFFER: u32 = 4;
     const COUNT: u32 = 8;
     const RESERVED: u32 = 12;
     const WORD: u32 = 4;
-    let slot = e.mem.alloc(WORD);
-    e.mem.set_u32(slot, arena::object(61));
-    e.mem.set_u32(START_INDEX, 0);
-    e.mem.set_u32(ENTRIES + BUFFER, slot);
-    e.mem.set_u32(ENTRIES + COUNT, count);
-    e.mem.set_u32(ENTRIES + RESERVED, 1);
+    const FIRST: u32 = 61;
+    let capacity = count.max(1);
+    let slot = e.mem.alloc(WORD * capacity);
+    for i in 0..capacity {
+        e.mem.set_u32(slot + WORD * i, arena::object(FIRST + i));
+    }
+    e.mem.set_u32(array + BUFFER, slot);
+    e.mem.set_u32(array + COUNT, count);
+    e.mem.set_u32(array + RESERVED, capacity);
 }
+
+fn put_message_entries(e: &mut Engine, count: u32) {
+    const START_INDEX: u32 = 0x011d_a4f4;
+    const ENTRIES: u32 = 0x011d_a53c;
+    e.mem.set_u32(START_INDEX, 0);
+    put_menu_objects(e, ENTRIES, count);
+}
+
+const MESSAGE_PLAIN_CALLS: &[u32] = &[0x0070_7af0, 0x0070_5100, 0x0070_94f0, 0x0070_9a90];
 
 #[test]
 fn fn_00703fe0_diff() {
@@ -1400,10 +1451,11 @@ fn fn_00703fe0_diff() {
     .in_arena_and(
         &[Arg::Byte],
         CALLEES,
-        &[0x0070_7af0],
+        MESSAGE_PLAIN_CALLS,
         &[0, 1],
         put_message_entries,
     )
+    .goes_by_address(&[0x0043_d4d0])
     .run()
     .assert_same();
 }
@@ -1908,12 +1960,23 @@ fn interface_last_minute_update_diff() {
         0x0070_58e0,
         interface::interface_cpp::interface_last_minute_update()
     ))
-    .in_arena_after(&[], CALLEES, &[0x0070_6d90], |e, _| {
+    .in_arena_and(&[], CALLEES, &[0x0070_6d90], &[0, 1, 2], |e, count| {
+        const UPDATE_ARRAY: u32 = 0x011d_8b44;
+        put_menu_objects(e, UPDATE_ARRAY, count);
         const FADE_CONTROLS_LIST: u32 = 0x011f_3348;
         const NEXT: u32 = 4;
         e.mem.set_u32(FADE_CONTROLS_LIST, 0);
         e.mem.set_u32(FADE_CONTROLS_LIST + NEXT, 0);
     })
+    .goes_by_address(&[
+        0x0043_d4d0,
+        0x0045_38a0,
+        0x0045_38c0,
+        0x0071_3d80,
+        0x0071_3d90,
+        0x0076_b610,
+        0x007f_a950,
+    ])
     .run()
     .assert_same();
 }
@@ -2303,7 +2366,7 @@ fn fn_00705dd0_diff() {
 #[test]
 fn interface_create_loading_menu_diff() {
     Diff::new(engine_core::entry!(0x0070_5e00, interface::interface_cpp_p2::interface_create_loading_menu(u32, u8) -> u32))
-        .in_arena_and(&[Arg::Word, Arg::Byte], CALLEES, &[0x0070_7af0], &[0, 1], put_message_entries)
+        .in_arena_and(&[Arg::Word, Arg::Byte], CALLEES, MESSAGE_PLAIN_CALLS, &[0, 1], put_message_entries)
         .run()
         .assert_same();
 }
@@ -2314,7 +2377,14 @@ fn interface_close_loading_menu_diff() {
         0x0070_5e30,
         interface::interface_cpp_p2::interface_close_loading_menu()
     ))
-    .in_arena_and(&[], CALLEES, &[0x0070_7af0], &[0, 1], put_message_entries)
+    .in_arena_and(
+        &[],
+        CALLEES,
+        MESSAGE_PLAIN_CALLS,
+        &[0, 1],
+        put_message_entries,
+    )
+    .goes_by_address(&[0x0043_d4d0])
     .run()
     .assert_same();
 }
@@ -12624,6 +12694,13 @@ fn map_menu_fn_0079ffb0_diff() {
     .goes_by_address(&[0x0087_9d90])
     .goes_by_address(&[0x005e_b7e0])
     .goes_by_address(&[0x0054_95f0])
+    .goes_by_address(&[
+        0x0043_91c0,
+        0x0043_9340,
+        0x0043_9390,
+        0x0047_7ba0,
+        0x0051_7fd0,
+    ])
     .run()
     .assert_same();
 }

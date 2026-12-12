@@ -23,8 +23,7 @@ use crate::world::{
 use engine_typed::distant_terrain::calls::BYTE_AT_29;
 use engine_typed::distant_terrain::calls::{
     BYTE_AT_20, BYTE_AT_6, CLEAR_TREES_QUEUED_TO_HIDE, DESTROY_ELEMENTS, FILE_FINDER_GET_FILE,
-    LIGHTING_DIFFUSE_TEXTURE, MODEL_LOADER_QUEUE_TEXTURE, PRINT_WARNING, TASK_MANAGER_CANCEL_TASK,
-    WORLD_GET_CELL,
+    MODEL_LOADER_QUEUE_TEXTURE, PRINT_WARNING, TASK_MANAGER_CANCEL_TASK, WORLD_GET_CELL,
 };
 
 /// The file finder (`011f81dc`).
@@ -999,13 +998,11 @@ fn start_morph_seed(e: &mut Engine, case: u32) -> Vec<u32> {
         slots[slot_index(SLOT_PROPERTY_KIND)] = property_kind;
         e.put_vtable(vtable, &slots);
         e.mem.set_u32(property.addr(), vtable);
-        e.register(property_kind, |_, _| 3u32.into_ret());
         let replacement = world.chunks[2];
         e.set(replacement, BGSTerrainChunk::mesh, mesh);
-        e.register_double(LIGHTING_DIFFUSE_TEXTURE, move |e, words| {
+        e.register_double(property_kind, move |e, _| {
             e.set(world.root, BGSTerrainNode::chunk, replacement);
-            let table = e.mem.u32(words[0] + 0xac);
-            e.mem.u32(table).into_ret()
+            3u32.into_ret()
         });
         for offset in [0xac, 0xb0] {
             let texture = storage(e, 0x20);

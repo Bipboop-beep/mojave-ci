@@ -18,6 +18,8 @@ mod members;
 #[path = "typed_havok/serializable.rs"]
 mod serializable;
 
+#[path = "typed_havok/debug_world.rs"]
+mod debug_world;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input, MAIN_THREAD, OTHER_THREADS};
@@ -8667,6 +8669,7 @@ fn hkpworld_c_unlock_world_diff() {
         .inputs(&[Input::Of(&[0, 1, 0x7fff_ffff, 0x8000_0000, 0xffff_ffff])])
         .setup(|e, c| {
             world(e);
+            members::reference_lock(e);
             let this = block(e, 0x350, &[0; 0xd4]);
             e.mem.set_i32(this + 0xbc, c.word(0) as i32);
             vec![this]
@@ -8704,6 +8707,7 @@ fn hkpworld_c_step_simulation_time_diff() {
     .inputs(&[Input::F32Swept(HALF), Input::Of(&[0, 1, 0xffff_ffff])])
     .setup(|e, c| {
         world(e);
+        members::reference_lock(e);
         e.register(0x00c9_0490, answer_zero);
         let simulation = object(e, 0x20, &[], &[0x1234_5678]);
         let this = block(e, 0x350, &[0; 0xd4]);
@@ -9363,6 +9367,7 @@ fn havok_step_delta_time() {
     .max_cases(80)
     .setup(|e, c| {
         batch_world(e);
+        members::reference_lock(e);
         e.register(0x00d0_1d20, words_slot);
         e.register(0x00c9_0490, words_slot);
         let world = hk_world(e);
@@ -9644,6 +9649,8 @@ fn havok_add_entity_action() {
         let world = block(e, 0x40, &[0x2222_2222; 16]);
         let entity_island = block(e, 0x60, &[0x3333_3333; 24]);
         let action_island = block(e, 0x60, &[0x4444_4444; 24]);
+        reserve_island_actions(e, entity_island);
+        reserve_island_actions(e, action_island);
         e.mem.set_u16(action_island + 0x20, c.word(1) as u16);
         let first_entity = block(e, 0x20, &[0x5555_5555; 8]);
         let first_entities = block(e, 4, &[first_entity]);
@@ -9712,14 +9719,16 @@ fn havok_step_multithreaded() {
     .assert_same();
 }
 
+const POINTER_BYTES: u32 = 4;
+
 fn empty_physics_system(e: &mut Engine) -> u32 {
     const SYSTEM_BYTES: u32 = 0x44;
     const BODIES: u32 = 8;
     const CONSTRAINTS: u32 = 0x14;
     const ACTIONS: u32 = 0x20;
     const PHANTOMS: u32 = 0x2c;
-    const POINTER_BYTES: u32 = 4;
     const CAPACITY: u32 = 8;
+    hk_router(e);
     e.register(0x00c9_0510, answer_zero);
     let system = e.mem.alloc(SYSTEM_BYTES);
     for field in [BODIES, CONSTRAINTS, ACTIONS, PHANTOMS] {
@@ -9787,7 +9796,6 @@ fn havok_add_island_phantoms() {
     const PHANTOM_SIZE: u32 = 0x114;
     const BORDER_LIST: u32 = 0x18;
     const BORDER_SLOTS: u32 = 6;
-    const POINTER_BYTES: u32 = 4;
     Diff::new(entry!(
         0x00c9_2950,
         hkpworld_e::add_island_phantoms(Ptr, Ptr)
@@ -9861,7 +9869,8 @@ fn havok_build_physics_systems() {
         e.mem.set_u32(world + W_INACTIVE_ISLANDS, inactive);
         e.mem
             .set_i32(world + W_INACTIVE_SIZE, inactive_count as i32);
-        let phantoms = block(e, 4, &[0x0bad_0007]);
+        let phantom = block(e, 8, &[0, 0x0001_0010]);
+        let phantoms = block(e, POINTER_BYTES, &[phantom]);
         e.mem.set_u32(world + 0x110, phantoms);
         e.mem.set_u32(world + 0x114, 1);
         let systems_data = block(e, 0x20, &[0x5555_5555; 8]);
@@ -9947,6 +9956,7 @@ fn havok_create_and_add_constraint_instance() {
         e.register(0x00fd_f05c, |_, _| Ret::default());
         e.register(0x00fd_f060, |_, _| Ret::default());
         batch_world(e);
+        members::reference_lock(e);
         const INSTANCE_TABLE: u32 = 0x010c_c040;
         const SLOT_KIND: u32 = 0x18;
         e.map(INSTANCE_TABLE + SLOT_KIND, 4);
@@ -11160,8 +11170,16 @@ fn hw_entity(e: &mut Engine, island: u32, entries: &[u32], size: u16, capacity: 
 
 /// A simulation island (0x40 bytes): its word +0x20 says it is a real one (`0`) or not
 /// (`0xffff`), its owner is at +0x18.
+fn reserve_island_actions(e: &mut Engine, island: u32) {
+    const ACTIONS: u32 = 0x38;
+    const CAPACITY: u32 = 4;
+    let data = e.mem.alloc(CAPACITY * POINTER_BYTES);
+    words(e, island + ACTIONS, &[data, 0, CAPACITY]);
+}
+
 fn hw_island(e: &mut Engine, real: bool, owner: u32) -> u32 {
-    let island = block(e, 0x40, &[0; 0x10]);
+    let island = e.mem.alloc(0x48);
+    reserve_island_actions(e, island);
     e.mem
         .set_u16(island.wrapping_add(0x20), if real { 0 } else { 0xffff });
     e.mem.set_u32(island.wrapping_add(0x18), owner);
@@ -17649,7 +17667,7 @@ fn havok_unary_action_process_entity() {
         .hk()
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, c| {
-            world(e);
+            agent_world(e);
             let mode = c.word(0);
             let target = object(
                 e,
@@ -22530,7 +22548,12 @@ fn havok_env_hit_caster_add() {
                 object(e, 0x10, &[], &[])
             };
             e.mem.set_u32(caster + 0x3a0, phantom);
-            vec![caster, c.word(0)]
+            let world = if c.word(0) != 0 {
+                debug_world::with_color_array(e)
+            } else {
+                0
+            };
+            vec![caster, world]
         })
         .run()
         .assert_same();
@@ -24050,8 +24073,19 @@ fn havok_env_decal_assign_phantom_name() {
     .inputs(&[Input::Word])
     .max_cases(20)
     .setup(|e, c| {
+        agent_world(e);
+        const NAME: u32 = 0x74;
+        const ALLOCATE: u32 = 0x00ff_4014;
+        const ALLOCATOR: u32 = 0x10;
+        let router = hk_router(e);
+        let heap = object(e, 8, &[(4, ALLOCATE)], &[]);
+        e.register(ALLOCATE, |e, a| ret(e.mem.alloc(a[1])));
+        e.mem.set_u32(router + ALLOCATOR, heap);
         let this = block(e, 0x400, &[0x5555_5555; 0x100]);
-        vec![this, c.word(0)]
+        let text = block(e, 8, &[c.word(0), 0]);
+        e.mem
+            .set_u32(this + NAME, if c.word(0) == 1 { text } else { 0 });
+        vec![this, if c.word(0) == 0 { 0 } else { text }]
     })
     .run()
     .assert_same();
@@ -24210,7 +24244,12 @@ fn havok_env_decal_caster_add() {
         e.mem.set_u32(this + 0x3a0, held);
         e.register(0x004a_e750, |e, a| e.mem.u32(a[0]).into_ret());
         e.register(0x0062_1480, |_, a| a[0].into_ret());
-        vec![this, c.word(0)]
+        let world = if c.word(0) != 0 {
+            debug_world::with_color_array(e)
+        } else {
+            0
+        };
+        vec![this, world]
     })
     .run()
     .assert_same();
@@ -27213,7 +27252,9 @@ fn havok_rigid_body_clone() {
             e.mem.set_u8(this + 0xe9, 0xff);
             e.mem.set_u8(this + 0x19c, 1);
             e.mem.set_u8(this + 0x19d, 2);
-            e.mem.set_u32(this + 0x74, 0x1235);
+            const NAME: u32 = 0x74;
+            let name = block(e, 8, &[0x7972_7241, 0]);
+            e.mem.set_u32(this + NAME, name | 1);
             e.mem.set_u32(this + 0xc, 0x42);
             let motion = block(e, 0x60, &[0; 0x18]);
             e.mem.set_u32(motion, motion);

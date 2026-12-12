@@ -272,6 +272,7 @@ fn open_effect_constructor_and_factory() {
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
     .goes_by_address(&[0x0041_a250])
+    .goes_by_address(&[0x0040_3e60])
     .inputs(&[
         Input::Word,
         Input::Of(&[super::BASE_SPELL]),

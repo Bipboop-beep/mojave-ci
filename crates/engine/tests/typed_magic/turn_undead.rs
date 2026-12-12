@@ -141,6 +141,7 @@ fn constructor_and_factory() {
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
     .goes_by_address(&[0x0041_a250])
+    .goes_by_address(&[0x0040_3e60])
     .inputs(&[
         Input::Word,
         Input::Of(&[super::BASE_SPELL]),
@@ -194,6 +195,7 @@ fn copy_carries_turned_and_fills_the_copy() {
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
         .goes_by_address(&[0x0040_1000, 0x0041_a250])
+        .goes_by_address(&[0x0040_3e60])
         .inputs(&[])
         .setup(|e, _| {
             super::base_effect(e);
@@ -290,6 +292,7 @@ fn save_and_load_the_turned_byte() {
     Diff::new(entry!(0x0082_b780, turn::turn_undead_load_game(Ptr, u32)))
         .family(&magic::MAGIC)
         .goes_by_address(&[super::SAVE_VERSION])
+        .goes_by_address(&[0x0085_79e0])
         .inputs(&[])
         .setup(setup)
         .run()

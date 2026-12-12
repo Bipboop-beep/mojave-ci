@@ -203,6 +203,7 @@ fn copy_makes_a_new_effect_and_copies_its_data() {
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0040_1000])
     .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0])
+    .goes_by_address(&[0x0040_3e60])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         world(e);

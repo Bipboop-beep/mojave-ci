@@ -21,10 +21,9 @@ use crate::world::{
 };
 use engine_typed::distant_terrain::calls::{
     ADD_DISTANT_WATER, BS_SHADER_PROPERTY_SET_FLAG, BS_STREAM_DESTRUCT, BS_STREAM_LOAD,
-    DEFER_RELEASE, FIXED_STRING_DESTRUCT, GEOMETRY_SET_CONSISTENCY, LIGHTING_DIFFUSE_TEXTURE,
-    LIGHTING_NORMAL_MAP, MODEL_LOADER_QUEUE_TEXTURE, MULTI_BOUND_AABB_CONSTRUCT,
-    MULTI_BOUND_CONSTRUCT, MULTI_BOUND_SET_DATA, MULTI_BOUND_SET_SHAPE, NI_OBJECT_NET_SET_NAME,
-    PRINT_WARNING, QUEUED_FILE_CHECK_FINISHED, QUEUED_FILE_ENTRY_CONSTRUCT,
+    DEFER_RELEASE, GEOMETRY_SET_CONSISTENCY, MODEL_LOADER_QUEUE_TEXTURE,
+    MULTI_BOUND_AABB_CONSTRUCT, MULTI_BOUND_CONSTRUCT, MULTI_BOUND_SET_DATA,
+    NI_OBJECT_NET_SET_NAME, PRINT_WARNING, QUEUED_FILE_CHECK_FINISHED, QUEUED_FILE_ENTRY_CONSTRUCT,
     QUEUED_FILE_ENTRY_FIND_FILE_ENTRY, QUEUED_FILE_ENTRY_GET_FILE, QUEUED_FILE_ENTRY_SET_FILE_NAME,
     REMOVE_DISTANT_WATER, RENDERER_AFTER_QUEUE, SHADER_MANAGER_PREPARE_OBJECT,
     SHAPE_ENABLE_ALL_SEGMENTS, SPRINTF, STREAM_CONSTRUCT, STREAM_ROOT, STREAM_ROOT_COUNT,
@@ -173,10 +172,6 @@ fn load_finish_names_present_parts_or_clears_canceled_results() {
         const EMPTY_NAME: u32 = 0x0109_b220;
         e.map(EMPTY_NAME, 4);
         e.register(0x00a5_b690, |_, a| a[0].into_ret());
-        e.register(FIXED_STRING_DESTRUCT, |e, a| {
-            e.mem.set_u32(a[0], 0);
-            Ret::default()
-        });
         e.register(SPRINTF, |e, a| {
             for (i, word) in a[1..].iter().enumerate() {
                 e.mem.set_u32(a[0] + i as u32 * 4, *word);
@@ -332,8 +327,13 @@ pub(super) fn put_lighting(e: &mut Engine, chunk: Ptr<BGSTerrainChunk>, class: u
     e.mem.set_u32(list_node, 0);
     e.mem.set_u32(list_node + 8, property.addr());
     e.mem.set_u32(mesh.addr() + 0x24, list_node);
-    e.register(LIGHTING_DIFFUSE_TEXTURE, |_, _| 0x1131u32.into_ret());
-    e.register(LIGHTING_NORMAL_MAP, |_, _| 0x2262u32.into_ret());
+    const DIFFUSE: u32 = 0xac;
+    const NORMAL: u32 = 0xb0;
+    for (field, texture) in [(DIFFUSE, 0x1131), (NORMAL, 0x2262)] {
+        let table = storage(e, 4);
+        e.mem.set_u32(table, texture);
+        e.mem.set_u32(property.addr() + field, table);
+    }
     property
 }
 
@@ -842,10 +842,10 @@ fn attach_fixture(e: &mut Engine, w: &World, water_bounds: Rc<Cell<usize>>) {
         e.mem.write(a[0] + 0xc, &bytes);
         Ret::default()
     });
-    e.register(MULTI_BOUND_CONSTRUCT, |_, a| a[0].into_ret());
-    e.register(MULTI_BOUND_SET_SHAPE, |e, a| {
-        e.mem.set_u32(a[0] + 0xc, a[1]);
-        Ret::default()
+    e.register(MULTI_BOUND_CONSTRUCT, |e, a| {
+        const SHAPE: u32 = 0xc;
+        e.mem.set_u32(a[0] + SHAPE, 0);
+        a[0].into_ret()
     });
     e.register(MULTI_BOUND_SET_DATA, |e, a| {
         e.mem.set_u32(a[0] + 0xac, a[1]);

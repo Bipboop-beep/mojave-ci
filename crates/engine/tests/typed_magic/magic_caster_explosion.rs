@@ -264,6 +264,7 @@ fn a_body_gets_the_explosions_impulse() {
     ])
     .goes_by_address(&[0x004a_51b0])
     .goes_by_address(&[0x004a_51b0])
+    .goes_by_address(&[0x0040_3e60])
     .inputs(&[Input::Flag, Input::F32])
     .setup(|e, case| {
         constants(e);
@@ -359,6 +360,7 @@ fn an_actor_explosion_pushes_or_knocks_down() {
         0x00ec_62c0,
     ])
     .goes_by_address(&[0x005b_6f70])
+    .goes_by_address(&[0x0040_3e60])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         let w = case.word(0);

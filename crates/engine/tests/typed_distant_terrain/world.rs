@@ -29,7 +29,7 @@ pub const NORMAL_MAP_PATH: u32 = 0x0106_e140;
 /// The chunk's mesh path format (`0106e0c8`, read from the exe).
 pub const MESH_PATH: u32 = 0x0106_e0c8;
 pub const MESH_PATH_FORMAT: &[u8] = b"Data\\Meshes\\Landscape\\LOD\\%s\\%s.Level%i.X%i.Y%i.NIF";
-pub const APPEND_WORD: u32 = 0x007c_b2e0;
+pub use engine_typed::distant_terrain::calls::ARRAY_APPEND_WORD as APPEND_WORD;
 
 /// The C runtime's thread block in the C locale, for the crt natives that read it (`sprintf`,
 /// `_ismbblead`): the FLS getter in the TLS slot hands it out, and `GetLastError` and
@@ -573,29 +573,6 @@ fn remove_list(e: &mut Engine, head: u32, value: u32) {
     }
 }
 
-pub fn append_word(e: &mut Engine, a: &[u32]) -> Ret {
-    let array = Ptr::new(a[0]);
-    let len = e.get(array, SimpleArray::size);
-    let capacity = e.get(array, SimpleArray::capacity);
-    let mut data = e.get(array, SimpleArray::data);
-    if len == capacity {
-        let new_capacity = capacity.saturating_mul(2).max(1);
-        let new_data = storage(e, 4 * new_capacity);
-        for i in 0..len {
-            e.mem.set_u32(new_data + 4 * i, e.mem.u32(data + 4 * i));
-        }
-        if data != 0 {
-            e.mem.free(data);
-        }
-        e.set(array, SimpleArray::data, new_data);
-        e.set(array, SimpleArray::capacity, new_capacity);
-        data = new_data;
-    }
-    e.mem.set_u32(data + 4 * len, e.mem.u32(a[1]));
-    e.set(array, SimpleArray::size, len + 1);
-    len.into_ret()
-}
-
 pub fn decrement(e: &mut Engine, a: &[u32]) -> Ret {
     let count = e.mem.u32(a[0]).wrapping_sub(1);
     e.mem.set_u32(a[0], count);
@@ -626,7 +603,6 @@ fn install_services(e: &mut Engine) {
         remove_list(e, a[0], e.mem.u32(a[1]));
         Ret::default()
     });
-    e.register(APPEND_WORD, append_word);
     e.register(AS_NODE, |_, a| a[0].into_ret());
     e.register(AS_SHAPE, |_, a| a[0].into_ret());
     e.register(NOT_NODE, |_, _| 0u32.into_ret());

@@ -772,6 +772,7 @@ fn parallel_arrays() {
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0065_8930])
+        .goes_by_address(&[0x009e_98d0])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             world(e);
@@ -1046,6 +1047,7 @@ fn shader_settings_apply() {
         .family(&main_unit::MAIN)
         .goes_by_address(&[0x0040_3e20, 0x004e_3270])
         .goes_by_address(&[0x0045_0410, 0x005b_9f80])
+        .goes_by_address(&[0x004e_bbc0])
         .setup(|e, _| {
             world(e);
             e.mem.set_u8(0x011f_941e, 1);
@@ -1549,6 +1551,13 @@ fn main_entry() {
             0x006e_cd40,
         ])
         .goes_by_address(&[0x008a_8150])
+        .goes_by_address(&[
+            0x0044_f560,
+            0x0049_ff80,
+            0x004d_e490,
+            0x005e_01b0,
+            0x0099_0ff0,
+        ])
         .inputs(&[
             Input::Of(&[0]),
             Input::Of(&[0]),
@@ -4389,6 +4398,7 @@ fn main_p2_draw() {
                 0x00ba_3390,
                 0x00c5_2020,
             ])
+            .goes_by_address(&[0x004e_bbc0, 0x008d_80e0])
             .inputs(&[Input::Word, Input::Word, Input::Flag])
             .max_cases(16)
             .setup(move |e, c| {
@@ -4658,6 +4668,7 @@ fn main_p2_world_pass() {
             0x00b9_7e30,
             0x00b9_8380,
         ])
+        .goes_by_address(&[0x008d_80e0])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             p2_world(e);

@@ -29,6 +29,9 @@
 //! [`the_seeds_reach_every_branch`] checks, on the translations, that the seeds take each deep
 //! branch.
 
+#[allow(dead_code)]
+#[path = "speedtree/crt_fixture.rs"]
+mod crt_fixture;
 #[path = "typed_ai/locks.rs"]
 mod locks;
 use engine as _;
@@ -1450,6 +1453,14 @@ impl World {
             e.mem.set_u32(o + 0x1c, flags);
             let procedure = self.pick(&[0, 1, 6, 7, 0xd, 0xd, 0xe, 0x11, 5, 0xff, 0x1c]);
             e.mem.set_u8(o + 0x20, procedure as u8);
+            const PATROL: u32 = 0xd;
+            const DATA: u32 = 0x28;
+            const REPEATS: u32 = 4;
+            if procedure == PATROL {
+                let data = e.mem.alloc(REPEATS + 1);
+                e.mem.set_u8(data + REPEATS, (flags & 4 != 0).into());
+                e.mem.set_u32(o + DATA, data);
+            }
             let target = self.one_of(&[0, LOCATION, LOCATION]);
             e.mem.set_u32(o + 0x30, target);
             for at in [0x50, 0x54, 0x70, 0x74] {
@@ -1483,6 +1494,9 @@ impl World {
 
     fn seed_globals(&mut self, e: &mut Engine) {
         locks::install(e);
+        const THREAD_FIELDS: u32 = 0x100;
+        let thread = e.mem.alloc(THREAD_FIELDS);
+        crt_fixture::thread_data(e, thread);
         for page in [
             0x011d_6000,
             0x011d_7000,
@@ -2974,6 +2988,13 @@ fn procedure_steps() {
             words
         })
         .ignore_calls(&[NI_POINTER_GET])
+        .goes_by_address(&[
+            0x004f_1540,
+            0x0067_5920,
+            0x0072_6bf0,
+            0x0076_1540,
+            0x0076_b610,
+        ])
         .run()
         .assert_same();
 }
@@ -3103,6 +3124,7 @@ fn packages() {
     ))
     .in_world(&MOST, |w| w.process_actor_package())
     .goes_by_address(&[0x0067_5920, 0x0076_b610])
+    .goes_by_address(&[0x004f_1540, 0x0072_6bf0, 0x0076_1540])
     .run()
     .assert_same();
 }
@@ -3116,6 +3138,7 @@ fn doors() {
         .assert_same();
     Diff::new(entry!(0x0090_d480, low_process::lock_door(Ptr, Ptr) -> bool))
         .in_world(&MOST, |w| w.door_actor())
+        .goes_by_address(&[0x0056_9140])
         .run()
         .assert_same();
 }
@@ -3213,6 +3236,13 @@ fn patrols_copies_and_clears() {
         .ignore_calls(&[NI_POINTER_GET])
         .allow_nan_payloads()
         .stack_bytes(REQUEST_BYTES)
+        .goes_by_address(&[
+            0x004f_1540,
+            0x0067_5920,
+            0x0072_6bf0,
+            0x0076_1540,
+            0x0076_b610,
+        ])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -3229,6 +3259,7 @@ fn patrols_copies_and_clears() {
     .ignore_calls(&[NI_POINTER_GET])
     .allow_nan_payloads()
     .stack_bytes(REQUEST_BYTES)
+    .goes_by_address(&[0x0076_b610])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -4749,6 +4780,7 @@ fn followers_locations_and_travels() {
         words.extend([w.objects[7], time]);
         words
     })
+    .goes_by_address(&[0x0076_b610])
     .run()
     .assert_same();
     Diff::new(entry!(

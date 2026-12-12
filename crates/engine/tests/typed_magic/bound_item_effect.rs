@@ -201,6 +201,7 @@ fn copy_copies_items_and_queues_the_cached_models() {
     .goes_by_address(&[0x0040_1000, 0x0048_cee0, 0x00ec_43fb])
     .goes_by_address(&[0x0041_a250, 0x0082_5c00])
     .goes_by_address(&[0x005f_5f80])
+    .goes_by_address(&[0x0040_3e60])
     .setup(|e, _| {
         let this = rig(e);
         e.register(0x0040_1000, |e, a| e.mem.alloc(a[0]).into_ret());
@@ -243,6 +244,7 @@ fn fn_008085f0_allocates_and_constructs() {
     .goes_by_address(&[0x0040_1000])
     .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0, 0x0082_5c00])
     .goes_by_address(&[0x005f_5f80])
+    .goes_by_address(&[0x0040_3e60])
     .inputs(&[Input::Word, Input::Word, Input::Word, Input::Flag])
     .max_cases(32)
     .setup(|e, case| {

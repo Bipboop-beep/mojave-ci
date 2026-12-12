@@ -22,12 +22,12 @@ use crate::world::{
 };
 use engine_typed::distant_terrain::calls::{
     ALPHA_PROPERTY_TYPE, BS_SHADER_MANAGER_GET_SHADER, BS_STREAM_DESTRUCT, BS_STREAM_LOAD,
-    BYTE_AT_24, FILE_EXISTS, LOD_OBJECTS_OBJECT, MODEL_LOADER_QUEUE_TEXTURE,
-    NI_ALPHA_PROPERTY_CONSTRUCT, NI_AV_OBJECT_ATTACH_PROPERTY, NI_AV_OBJECT_REMOVE_PROPERTY,
-    NI_POINTER_DIFFERS, PRINT_WARNING, QUEUED_FILE_CANCEL, QUEUED_FILE_ENTRY_CONSTRUCT,
-    QUEUED_FILE_ENTRY_DESTRUCT, QUEUED_FILE_ENTRY_FIND_FILE_ENTRY, QUEUED_FILE_ENTRY_GET_FILE,
-    QUEUED_FILE_ENTRY_SET_FILE_NAME, RENDERER_AFTER_QUEUE, SHADER_PROPERTY_TYPE, STREAM_CONSTRUCT,
-    STREAM_ROOT, TASK_MANAGER_CANCEL_TASK, TASK_PRIORITY, WORLD_GET_CELL_FROM_WORLD_COORD,
+    BYTE_AT_24, FILE_EXISTS, MODEL_LOADER_QUEUE_TEXTURE, NI_AV_OBJECT_ATTACH_PROPERTY,
+    NI_AV_OBJECT_REMOVE_PROPERTY, NI_POINTER_DIFFERS, PRINT_WARNING, QUEUED_FILE_CANCEL,
+    QUEUED_FILE_ENTRY_CONSTRUCT, QUEUED_FILE_ENTRY_DESTRUCT, QUEUED_FILE_ENTRY_FIND_FILE_ENTRY,
+    QUEUED_FILE_ENTRY_GET_FILE, QUEUED_FILE_ENTRY_SET_FILE_NAME, RENDERER_AFTER_QUEUE,
+    SHADER_PROPERTY_TYPE, STREAM_CONSTRUCT, STREAM_ROOT, TASK_MANAGER_CANCEL_TASK, TASK_PRIORITY,
+    WORLD_GET_CELL,
 };
 use engine_typed::distant_terrain::layout::{
     SLOT_AS_SEGMENTED_TRI_SHAPE, SLOT_ATTACH_CHILD, SLOT_CLONE_PROPERTY, SLOT_DETACH_CHILD,
@@ -411,6 +411,7 @@ fn updates_stinger_visibility_for_loaded_cells_and_skips_empty_children() {
     .family(&multibound::MULTIBOUND)
     .family(&draw::DRAW)
     .family(&cell_refs::CELL_REFS)
+    .goes_by_address(&[0x0040_6d90])
     .setup(move |e, _| {
         let world = World::new(e);
         let children = std::array::from_fn::<_, 3, _>(|_| shape(e));
@@ -436,10 +437,12 @@ fn updates_stinger_visibility_for_loaded_cells_and_skips_empty_children() {
         let replacement = storage(e, 0xa0);
         e.mem.set_u32(replacement + 0x88, space);
         let seen = seen.clone();
-        e.register_double(WORLD_GET_CELL_FROM_WORLD_COORD, move |e, a| {
-            assert_eq!(a[0], space);
-            let point = std::array::from_fn(|i| e.mem.u32(a[1] + 4 * i as u32));
-            let i = POSITIONS.iter().position(|&bits| bits == point).unwrap();
+        let mut next = 0;
+        e.register_double(WORLD_GET_CELL, move |e, a| {
+            let i = next;
+            next += 1;
+            let [x, y] = [[1i32, -1i32], [1, 4], [1, -1]][i];
+            assert_eq!(a, &[space, x as u32, y as u32]);
             let mut visits = seen.get();
             visits[i] += 1;
             seen.set(visits);
@@ -1518,7 +1521,8 @@ fn detaches_normal_and_stinger_children_and_unlists_the_block() {
             BGSTerrainNode::manager,
             replacement_manager,
         );
-        e.register_double(LOD_OBJECTS_OBJECT, move |_, _| parent.into_ret());
+        const LOD_OBJECTS: u32 = 0x011d_8690;
+        e.set_global(LOD_OBJECTS, parent.addr());
         e.register_double(DETACH_CHILD, move |e, words| {
             if words[1] != 0 {
                 e.mem.set_u32(words[1] + 0x18, 0);
@@ -1691,12 +1695,13 @@ fn install_prepare_services(e: &mut Engine, rendered: Rc<Cell<usize>>) {
     });
     e.register(PROPERTY_KIND, |e, a| e.mem.u32(a[0] + 0x10).into_ret());
     e.register(CLONE_PROPERTY, clone_fixture_property);
-    e.register(NI_ALPHA_PROPERTY_CONSTRUCT, |e, a| {
-        let vtable = storage(e, 0x90);
-        e.mem.set_u32(vtable + SLOT_PROPERTY_KIND, PROPERTY_KIND);
-        e.mem.set_u32(a[0], vtable);
+    const ALPHA_VTABLE: u32 = 0x0101_62dc;
+    const OBJECT_NET_CONSTRUCT: u32 = 0x00a5_c200;
+    e.map(ALPHA_VTABLE + SLOT_PROPERTY_KIND, 4);
+    e.mem
+        .set_u32(ALPHA_VTABLE + SLOT_PROPERTY_KIND, PROPERTY_KIND);
+    e.register(OBJECT_NET_CONSTRUCT, |e, a| {
         e.mem.set_u32(a[0] + 0x10, 0);
-        e.mem.set_u16(a[0] + 0x18, 0);
         a[0].into_ret()
     });
     e.register(NI_AV_OBJECT_ATTACH_PROPERTY, |e, a| {
