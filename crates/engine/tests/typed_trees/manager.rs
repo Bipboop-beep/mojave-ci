@@ -854,6 +854,7 @@ fn canopy_world(e: &mut Engine, shadow: u32, refused: u32) {
 fn manager_canopy_shadow() {
     Diff::new(entry!(0x0066_5610, tree_manager::canopy_shadow() -> u32))
         .manager()
+        .goes_by_address(&[0x00a7_c190])
         .inputs(&[Input::Of(SHADOWS), Input::Of(&[0, 0x74])])
         .setup(|e, case| {
             canopy_world(e, case.word(0), case.word(1));

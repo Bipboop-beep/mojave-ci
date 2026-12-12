@@ -57,7 +57,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 /// `ListBox<ItemChange_P>`'s constructor (`00730810`) and destructor (`007308e0`), `operator
 /// delete` (`00401030`).
 const MENU_DESTRUCTOR: u32 = 0x00a1_c520;
-const LIST_BOX_DESTRUCTOR: u32 = 0x0073_08e0;
 /// Interface functions: the interface manager (`004b7210`), its tile reader (`00586150`),
 /// `Tile::ReadFile` (`RET 4`), `Tile::GetMenu`, `Tile::GetMenuByClass` (`cdecl`),
 /// `Menu::SetMenuTile` (`RET 8`), `Tile::GetMaximumDepth` (`ST0`),
@@ -316,9 +315,13 @@ pub fn repair_services_menu_scalar_deleting_destructor(
 pub fn fn_007b7500(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), SERVICES_MENU_VTABLE);
     e.set_global(SERVICES_MENU, 0u32);
-    e.call(
-        LIST_BOX_DESTRUCTOR,
-        &args![this.addr().wrapping_add(REPAIR_LIST)],
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0073_08e0,
+        crate::interface::barter_menu::fn_007308e0(
+            e,
+            crate::word_as(this.addr().wrapping_add(REPAIR_LIST))
+        )
     );
     e.call(MENU_DESTRUCTOR, &args![this]);
 }

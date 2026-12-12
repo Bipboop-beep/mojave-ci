@@ -138,6 +138,7 @@ fn wind_world(e: &mut Engine, wind: Wind) -> Vec<u32> {
 fn wind_update_wind() {
     Diff::new(entry!(0x0066_58b0, tree_wind::update_wind(Ptr<_>)))
         .manager()
+        .goes_by_address(&[0x00bb_1390])
         .inputs(&[
             Input::F32,
             Input::F32Swept(0x3f33_3333),
@@ -173,6 +174,7 @@ fn wind_update_wind_rounding_by_thread() {
     for control in ROUNDING_BY_THREAD {
         Diff::new(entry!(0x0066_58b0, tree_wind::update_wind(Ptr<_>)))
             .manager()
+            .goes_by_address(&[0x00bb_1390])
             .control_words(&[control])
             .setup(|e, _| wind_world(e, ROUNDING))
             .run()
@@ -381,6 +383,7 @@ fn wind_update() {
         // The empty constructor of a point.
         .ignore_calls(&[0x0068_15c0])
         .goes_by_address(&[SKY_WIND_SPEED])
+        .goes_by_address(&[0x00bb_1390])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5]),
             Input::Of(&[0, 1, 0xff00, 0x8000_0080]),

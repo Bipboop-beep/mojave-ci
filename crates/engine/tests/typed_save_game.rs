@@ -1274,6 +1274,7 @@ fn game_00846f30() {
     Diff::new(entry!(0x00846f30, save::game::bgssaveloadgame_bgssaveloadgame(Ptr) -> Ptr))
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_1000, 0x0040_3d30, 0x0084_b4b0, 0x0084_b570])
+        .goes_by_address(&[0x0084_5550])
         .setup(|e, _| {
             world(e);
             for address in [
@@ -1937,6 +1938,7 @@ fn game_00848e70() {
     Diff::new(entry!(0x00848e70, save::game::fn_00848e70(Ptr, Ptr, Ptr)))
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_1000, 0x004b_9ba0])
+        .goes_by_address(&[0x0084_5550])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             world(e);

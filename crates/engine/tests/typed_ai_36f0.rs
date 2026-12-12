@@ -358,12 +358,47 @@ fn multiply_vector() {
 
 #[test]
 fn set_light() {
+    const HAS_FLAG: u32 = 0x0044_4d00;
+    const GET_NODE: u32 = 0x71d0;
+    const NODE_SLOT: u32 = 0x1d0;
+    const FIND_LIGHT: u32 = 0x004a_ae30;
+    const OFF_NAME: u32 = 0x0103_0e54;
+    const ON_NAME: u32 = 0x0103_0e48;
+    const FLAG: u32 = 4;
+    const NODE: u32 = 8;
+    const OBJECT_FLAGS: u32 = 0x30;
+    const CULLED: u32 = 1;
     Diff::new(entry!(0x009b_46c0, run_009b36f0::set_light(Ptr)))
-        .setup(|e, _| {
-            stub(e, &[0x0057_26e0]);
-            e.register(0x0044_4d00, |_, _| ret(0));
-            e.register(0x71d0, |_, _| ret(0x0d00));
-            let this = object(e, &[(0x1d0, 0x71d0)]);
+        .family(&AI)
+        .family(&engine_typed::refr_3d::REFR_3D)
+        .family(&engine_typed::scene::SCENE)
+        .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
+        .setup(|e, c| {
+            let this = object(e, &[(NODE_SLOT, GET_NODE)]);
+            e.mem.set_u32(this + FLAG, 0x100 | c.word(0));
+            if c.word(1) != 0 {
+                let node = e.mem.alloc(8);
+                e.mem.set_u32(this + NODE, node);
+                for (offset, slot) in [(0, 2), (4, 3)] {
+                    if c.word(slot) != 0 {
+                        let light = e.mem.alloc(OBJECT_FLAGS + 4);
+                        e.mem.set_u32(node + offset, light);
+                        e.mem.set_u32(
+                            light + OBJECT_FLAGS,
+                            0x1122_3300 | if offset == 0 { CULLED } else { 0 },
+                        );
+                    }
+                }
+            }
+            e.register(HAS_FLAG, |e, a| ret(e.mem.u32(a[0] + FLAG)));
+            e.register(GET_NODE, |e, a| ret(e.mem.u32(a[0] + NODE)));
+            e.register(FIND_LIGHT, |e, a| {
+                ret(match a[1] {
+                    OFF_NAME => e.mem.u32(a[0]),
+                    ON_NAME => e.mem.u32(a[0] + 4),
+                    _ => unreachable!(),
+                })
+            });
             vec![this]
         })
         .run()

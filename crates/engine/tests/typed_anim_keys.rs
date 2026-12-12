@@ -116,11 +116,17 @@ fn rot_keys_of(e: &mut Engine, case: &Case, first: usize, size: u32, spread: f32
 
 /// What every test adds to its comparison: the family and the float sweep.
 trait Common {
+    fn with_tangents(self) -> Diff;
     fn common(self) -> Diff;
     fn inserting_keys(self) -> Diff;
 }
 
 impl Common for Diff {
+    fn with_tangents(self) -> Diff {
+        self.family(&engine_typed::geometry::GEOMETRY)
+            .goes_by_address(&[QUATERNION_LOG])
+    }
+
     fn inserting_keys(self) -> Diff {
         self.common().family(&engine_typed::crt::CRT)
     }
@@ -961,15 +967,12 @@ fn bd_constants(e: &mut Engine) {
     e.mem.set_u32(0x0101_6248, 0.5f32.to_bits());
 }
 
-/// The doubles of the quaternion helpers the rotation tangents call that are not this family's:
-/// the logarithm, the exponential, the sum and the difference. Each answers its result buffer
-/// (the family's own inverse, product and scaling run for real on both sides).
+const QUATERNION_LOG: u32 = 0x00a6_dc90;
+
 fn bd_quaternion_doubles(e: &mut Engine) {
-    for address in [0x00a6_dc90, 0x00a8_8970] {
+    for address in [QUATERNION_LOG, 0x00a8_8970] {
         e.register(address, |_, a| a[0].into_ret());
     }
-    e.register(0x00a6_db70, |_, a| a[1].into_ret());
-    e.register(0x00a6_dba0, |_, a| a[1].into_ret());
 }
 
 /// A reference-counted object with count `count`, its deleting function (vtable +4) a double.
@@ -1641,6 +1644,7 @@ fn bd_rotation_key_derive() {
             run_00a2bde0::tcb_rot_key_derive(u32, u32, u32)
         ))
         .common()
+        .with_tangents()
         .control_words(&[word])
         .inputs(&BD_FLOATS8)
         .setup(move |e, case| {
@@ -1681,6 +1685,7 @@ fn bd_rotation_keys_fill() {
             run_00a2bde0::tcb_rot_keys_fill(u32, u32, u32)
         ))
         .common()
+        .with_tangents()
         .control_words(&[word])
         .inputs(&[
             Input::Of(&[1, 2, 3]),
@@ -1781,6 +1786,7 @@ fn bd_key_inserts() {
         run_00a2bde0::tcb_rot_key_insert(f32, u32, u32) -> bool
     ))
     .inserting_keys()
+    .with_tangents()
     .goes_by_address(&[0x0040_1050])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
     .setup(bd_insert_setup(0x40, 0x00a2_89b0, 7))

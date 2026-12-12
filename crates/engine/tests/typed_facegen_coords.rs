@@ -111,6 +111,7 @@ fn facegen_coords_sum() {
     .ignore_calls(&IGNORED)
     // The translation copies a single source plainly; the typed sum through `typed_call!`.
     .translation_calls_plainly(&[0x0065_29a0])
+    .family(&engine_typed::scripts::SCRIPTS)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4]),
         // The second block's length against the first's: the same, 3 or 20 longer, one shorter.

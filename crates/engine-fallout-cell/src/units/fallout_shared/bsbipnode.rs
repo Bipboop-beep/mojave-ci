@@ -232,7 +232,7 @@ pub fn ni_av_object_update_object_controllers(
     data: Ptr,
     properties: u8,
 ) {
-    if properties != 0 && fn_004f0000(e, this) {
+    if properties != 0 && e.call(0x004f_0000, &args![this]).bool() {
         let list = this.addr().wrapping_add(0x24);
         e.with_stack(4, |e, position| {
             let head = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, list));

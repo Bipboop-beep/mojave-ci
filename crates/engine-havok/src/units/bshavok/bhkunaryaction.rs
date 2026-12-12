@@ -708,7 +708,7 @@ mod tests {
             eax: e.mem.u32(a[0] + 0x60),
             ..Ret::default()
         });
-        quiet(&mut e, &[0x0900_0301, WORLD_ADD]);
+        quiet(&mut e, &[0x0900_0301, 0x00c8_6940, WORLD_ADD]);
         let havok = e.mem.alloc(0x40);
         e.mem.set_u32(this + 8, havok);
         let world = e.mem.alloc(0x40);
@@ -718,7 +718,13 @@ mod tests {
         assert!(e.call(0x00c8_6ab0, &args![this, world]).bool());
         assert_eq!(
             order(&e),
-            vec![0x00c8_6ab0, 0x0900_0300, 0x0900_0301, WORLD_ADD]
+            vec![
+                0x00c8_6ab0,
+                0x0900_0300,
+                0x0900_0301,
+                0x00c8_6940,
+                WORLD_ADD
+            ]
         );
         assert_eq!(calls_to(&e, WORLD_ADD), vec![vec![world, havok]]);
         assert_eq!(scope(&mut e), 0x77);

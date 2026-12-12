@@ -284,7 +284,7 @@ pub fn ni_bool_interpolator_create_clone(
         e.set(clone, NiBoolInterpolator::m_spBoolData, 0);
         e.set(clone, NiBoolInterpolator::m_uiLastIdx, 0);
     }
-    fn_00a53480(e, this, clone, cloning);
+    e.call(0x00a5_3480, &args![this, clone, cloning]);
     clone
 }
 

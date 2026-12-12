@@ -43,7 +43,6 @@ const REPAIR_LIST: u32 = 0x5c;
 const TRAIT_0XFA9: i32 = 0xfa9;
 
 /// The list box's destructor body.
-const LIST_BOX_DESTRUCTOR: u32 = 0x0073_08e0;
 /// `Tile::TextToTrait` (cdecl, one word).
 const TILE_TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 /// `Tile::RemoveFadeControl` (`this`, trait).
@@ -242,7 +241,11 @@ pub fn fn_007b5770(e: &mut Engine, this: Ptr) {
     let tile = e.mem.u32(this.addr().wrapping_add(0x48));
     e.call(TILE_REMOVE_FADE_CONTROL, &args![tile, TRAIT_0XFA9]);
     e.set_global(REPAIR_MENU, 0u32);
-    e.call(LIST_BOX_DESTRUCTOR, &args![this.byte_add(REPAIR_LIST)]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0073_08e0,
+        crate::interface::barter_menu::fn_007308e0(e, crate::word_as(this.byte_add(REPAIR_LIST)))
+    );
     e.call(MENU_DESTRUCTOR, &args![this]);
 }
 

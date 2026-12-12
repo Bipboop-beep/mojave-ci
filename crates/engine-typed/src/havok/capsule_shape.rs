@@ -35,9 +35,6 @@ const CLONE_UNLOCK: u32 = 0x00c8_7700;
 /// The memory manager (`011f6238`), allocating through `00aa3e40` (thiscall, size).
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
-/// Constructor of the Havok capsule (`00d22590`, thiscall on the new block, three stack words:
-/// the two end points and the radius).
-const HAVOK_CAPSULE_CONSTRUCT: u32 = 0x00d2_2590;
 /// Constructor of the capsule's display geometry (`00d22dc0`, thiscall on the new block, five
 /// stack words: the two end points, the radius, 6 and 1; the engine map does not name it).
 const DISPLAY_CAPSULE_CONSTRUCT: u32 = 0x00d2_2dc0;
@@ -366,12 +363,17 @@ pub fn bhk_capsule_shape_init(
     let block = e.vcall(allocator, 4, &args![0x40u32]).u32();
     e.mem.set_u16(block + 4, 0x40);
     let radius = x87_quiet_bits(radius.to_bits());
-    let capsule = e
-        .call(
-            HAVOK_CAPSULE_CONSTRUCT,
-            &args![block, vertex_a, vertex_b, radius],
+    let capsule = typed_call!(
+        FAMILY,
+        0x00d2_2590,
+        super::hkp_capsule_shape::construct(
+            e,
+            Ptr::new(block),
+            vertex_a,
+            vertex_b,
+            f32::from_bits(radius)
         )
-        .u32();
+    );
     e.vcall(this.addr(), 0x8c, &args![capsule]);
     e.call(REMOVE_REFERENCE, &args![capsule]);
     leave_scope(e, scope);

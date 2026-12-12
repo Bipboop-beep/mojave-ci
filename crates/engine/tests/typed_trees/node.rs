@@ -45,6 +45,7 @@ const MINUS_HALF_PI: u32 = 0x0101_6b78;
 pub(super) trait Nodes {
     /// The families the tree node's code reaches.
     fn nodes(self) -> Diff;
+    fn constructs_node(self) -> Diff;
     /// The words of calls that point to locals, each with how much the callee finds there
     /// ([`Diff::local_at`]).
     fn locals(self, words: &[(u32, usize, u32)]) -> Diff;
@@ -58,6 +59,10 @@ impl Nodes for Diff {
             .family(&ai_queries::AI_QUERIES)
             .family(&cell_refs::CELL_REFS)
             .family(&setup::SETUP)
+    }
+
+    fn constructs_node(self) -> Diff {
+        self.nodes().goes_by_address(&[EXTRA_DATA_FLOATS])
     }
 
     fn locals(self, words: &[(u32, usize, u32)]) -> Diff {
@@ -242,6 +247,8 @@ fn maybe_counted(e: &mut Engine, references: u32) -> u32 {
     }
 }
 
+const EXTRA_DATA_FLOATS: u32 = 0x0064_04b0;
+
 /// What `BSTreeNode`'s constructor calls.
 pub(super) fn construct_world(e: &mut Engine) {
     logging(
@@ -249,7 +256,7 @@ pub(super) fn construct_world(e: &mut Engine) {
         &[
             (0x00b4_dec0, 2),
             (0x0051_d000, 2),
-            (0x0064_04b0, 5),
+            (EXTRA_DATA_FLOATS, 5),
             (0x00a5_bca0, 2),
             (0x00c6_b980, 2),
             (0x004a_ff00, 3),
@@ -343,7 +350,7 @@ fn node_construct() {
         0x0066_b120,
         tree_node::construct(Ptr<_>, u32, u32) -> Ptr<_>
     ))
-    .nodes()
+    .constructs_node()
     .inputs(CONSTRUCT)
     .setup(construct_setup)
     .expect_stops(construct_stops)

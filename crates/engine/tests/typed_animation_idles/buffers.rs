@@ -23,8 +23,7 @@ use engine_typed::animation::{buffers, helpers::Animation};
 
 /// The buffer's variable start (`00865f20`) and end (`00865ff0`), the load buffer's variable
 /// count (`00864a60`), form id (`008648a0`) and its found test (`008648e0`), the form index's
-/// append (`00865570`) and the sequence's save into a buffer (`004efc90`): none of them native.
-const SEQUENCE_SAVE_TO_BUFFER: u32 = 0x004e_fc90;
+/// append (`00865570`).
 /// The scene's next collision object (`00c802d0`), whose stand-in finds none.
 const FIND_NEXT_COLLISION_OBJECT: u32 = 0x00c8_02d0;
 /// The vtable slots the buffer's owner test (0x8), the load buffer's owner test (0xc), the
@@ -41,7 +40,7 @@ const BIPED_ANSWER: u32 = CTRL + 0x8c;
 const BUFFER_OWNER: u32 = CTRL + 0x94;
 
 /// The world for the buffer tests: the idle save's world plus the buffer's and process's
-/// answers, the variable and form index stand-ins, and the sequence's buffer save.
+/// answers, and the variable and form index stand-ins.
 fn world_for(e: &mut Engine) {
     idle_save::world_with_buffers(e);
     // The save/load game object the form index's map hangs off (its map stays nil, so a
@@ -96,10 +95,6 @@ fn world_for(e: &mut Engine) {
     e.register(VT_FN + 0x1e8, |e, a| {
         log_call(e, VT_FN + 0x1e8, a);
         ret(e.mem.u32(BIPED_ANSWER))
-    });
-    e.register(SEQUENCE_SAVE_TO_BUFFER, |e, a| {
-        log_call(e, SEQUENCE_SAVE_TO_BUFFER, a);
-        ret(0)
     });
     e.register(FIND_NEXT_COLLISION_OBJECT, |e, a| {
         log_call(e, FIND_NEXT_COLLISION_OBJECT, a);

@@ -389,6 +389,7 @@ fn transform_interp_is_equal() {
         0x00a3_f8d0,
         transform_interp::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
+    .goes_by_address(&[0x00c8_5800])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),
@@ -559,6 +560,7 @@ fn transform_interp_get_sequence_interpolator() {
         0x00a3_fd10,
         transform_interp::get_sequence_interpolator(Ptr<_>, f32, f32) -> u32
     ))
+    .goes_by_address(&[0x00a3_f930])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),
@@ -803,6 +805,7 @@ fn transform_interp_create_clone() {
         0x00a4_0460,
         transform_interp::create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
+    .family(&engine_typed::animation::ANIMATION)
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         world(e);

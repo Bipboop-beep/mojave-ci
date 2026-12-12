@@ -601,6 +601,7 @@ fn model_create_geometry() {
     ))
     .trees_crt_by_address()
     .goes_by_address(&[0x0096_a610, 0x0096_ae90])
+    .goes_by_address(&[0x0063_f790, 0x00a7_5dc0])
     .inputs(&[
         Input::Of(CREATE_CASES),
         Input::Of(&[0, 1, 2, 3]),
@@ -626,6 +627,7 @@ fn model_create_geometry_trunk() {
     ))
     .trees_crt_by_address()
     .goes_by_address(&[0x0096_a610, 0x0096_ae90])
+    .goes_by_address(&[0x0063_f790, 0x00a7_5dc0])
     .inputs(&[Input::F32, Input::F32])
     .max_cases(1)
     .float_sweep(FLOAT_SWEEP)

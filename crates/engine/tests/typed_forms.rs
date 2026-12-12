@@ -10617,9 +10617,7 @@ const PF_IN_PLACE: &[u32] = &[
     0x0046_9860, // the created-id test
     0x0051_9b00, // a target's type
     0x0044_ddc0, // its value
-    0x0067_ff70, // its constructor
     0x0067_8ca0, // a location's type
-    0x0067_f030, // its constructor
     0x0044_1b00, // the flag 0x0020_0000's getter
     0x0067_33e0, // the word at +0x48's getter
     0x0067_3400, // and setter
@@ -10869,6 +10867,7 @@ trait PfCases {
     fn pf(self) -> Diff;
     fn pf_caller(self) -> Diff;
     fn pf_locations(self) -> Diff;
+    fn pf_reads(self, reads: &[u32]) -> Diff;
     fn pf_getter(self) -> Diff;
     fn pf_setter(self) -> Diff;
     fn pf_packages(self) -> Diff;
@@ -10887,18 +10886,20 @@ impl PfCases for Diff {
         self.pf().ignore_calls(PF_OWN_IN_PLACE)
     }
     fn pf_locations(self) -> Diff {
-        const READS: &[u32] = &[0x0041_ca90, 0x0055_b980, 0x0067_8ca0];
+        self.pf_reads(&[0x0041_ca90, 0x0055_b980, 0x0067_8ca0])
+            .ignore_calls(PF_OWN_IN_PLACE)
+    }
+    fn pf_reads(self, reads: &[u32]) -> Diff {
         let other: Vec<_> = PF_IN_PLACE
             .iter()
             .copied()
-            .filter(|a| !READS.contains(a))
+            .filter(|a| !reads.contains(a))
             .collect();
         self.forms()
             .goes_by_address(&[0x0041_ca90, 0x0055_b980])
             .ignore_calls(&other)
             .ignore_calls(TG_IN_PLACE)
             .ignore_calls(TG_OWN_IN_PLACE)
-            .ignore_calls(PF_OWN_IN_PLACE)
     }
     /// A flag getter: each flag word.
     fn pf_getter(self) -> Diff {
@@ -10918,8 +10919,7 @@ impl PfCases for Diff {
     }
     /// A package of each type.
     fn pf_packages(self) -> Diff {
-        self.pf()
-            .inputs(&[Input::Of(PF_TYPES), Input::Of(PF_SEEDS)])
+        self.inputs(&[Input::Of(PF_TYPES), Input::Of(PF_SEEDS)])
             .setup(|e, case| {
                 pf_world(e);
                 vec![pf_package(e, case.word(0), case.word(1))]
@@ -10937,8 +10937,7 @@ impl PfCases for Diff {
     }
     /// A package of each type and a location or target to set (none, or a new one).
     fn pf_packages_and_location(self) -> Diff {
-        self.pf()
-            .inputs(&[Input::Of(PF_TYPES), Input::Of(PF_SEEDS), Input::Flag])
+        self.inputs(&[Input::Of(PF_TYPES), Input::Of(PF_SEEDS), Input::Flag])
             .setup(|e, case| {
                 pf_world(e);
                 let p = pf_package(e, case.word(0), case.word(1));
@@ -11436,6 +11435,7 @@ fn pf_construct() {
 fn pf_reset() {
     Diff::new(entry!(0x0067_09d0, package::reset(u32)))
         .goes_by_address(LOCKFREE_HELPERS)
+        .pf()
         .pf_packages()
         .run()
         .assert_same();
@@ -11555,7 +11555,8 @@ const PF_NEW_TYPES: &[u32] = &[
 fn pf_set_pack_type() {
     Diff::new(entry!(0x0067_0fc0, package::set_pack_type(u32, i32)))
         .goes_by_address(LOCKFREE_HELPERS)
-        .pf_caller()
+        .pf_reads(&[0x0041_ca90, 0x0055_b980])
+        .ignore_calls(PF_OWN_IN_PLACE)
         .max_cases(2560)
         .inputs(&[
             Input::Of(PF_TYPES),
@@ -11574,7 +11575,8 @@ fn pf_set_pack_type() {
 fn pf_set_pack_type_without_memory() {
     Diff::new(entry!(0x0067_0fc0, package::set_pack_type(u32, i32)))
         .goes_by_address(LOCKFREE_HELPERS)
-        .pf_caller()
+        .pf_reads(&[0x0041_ca90, 0x0055_b980])
+        .ignore_calls(PF_OWN_IN_PLACE)
         .inputs(&[Input::Of(&[1, 2, 8, 0xd, 0xf, 0x10])])
         .setup(|e, case| {
             pf_world(e);
@@ -11681,6 +11683,7 @@ fn pf_set_specific_flag_20_clear() {
 fn pf_set_location() {
     Diff::new(entry!(0x0067_1d30, package::set_location(u32, u32)))
         .goes_by_address(LOCKFREE_HELPERS)
+        .pf()
         .pf_packages_and_location()
         .run()
         .assert_same();
@@ -11690,6 +11693,7 @@ fn pf_set_location() {
 fn pf_set_second_location() {
     Diff::new(entry!(0x0067_1e10, package::set_second_location(u32, u32)))
         .goes_by_address(LOCKFREE_HELPERS)
+        .pf_reads(&[0x0041_ca90])
         .pf_packages_and_location()
         .run()
         .assert_same();
@@ -11699,6 +11703,7 @@ fn pf_set_second_location() {
 fn pf_dialogue_say_to() {
     Diff::new(entry!(0x0067_2710, package::dialogue_say_to(u32) -> u8))
         .goes_by_address(LOCKFREE_HELPERS)
+        .pf()
         .pf_packages()
         .run()
         .assert_same();
@@ -11708,6 +11713,7 @@ fn pf_dialogue_say_to() {
 fn pf_dialogue_topic() {
     Diff::new(entry!(0x0067_2760, package::dialogue_topic(u32) -> u32))
         .goes_by_address(LOCKFREE_HELPERS)
+        .pf()
         .pf_packages()
         .run()
         .assert_same();
@@ -11717,6 +11723,7 @@ fn pf_dialogue_topic() {
 fn pf_dialogue_do_not_control_target() {
     Diff::new(entry!(0x0067_27b0, package::dialogue_do_not_control_target(u32) -> u8))
         .goes_by_address(LOCKFREE_HELPERS)
+        .pf()
         .pf_packages()
         .run()
         .assert_same();
@@ -11726,6 +11733,7 @@ fn pf_dialogue_do_not_control_target() {
 fn pf_dialogue_no_headtrack() {
     Diff::new(entry!(0x0067_2800, package::dialogue_no_headtrack(u32) -> u8))
         .goes_by_address(LOCKFREE_HELPERS)
+        .pf()
         .pf_packages()
         .run()
         .assert_same();
@@ -11776,6 +11784,7 @@ fn pf_acquire_radius() {
 fn pf_initial_target_count() {
     Diff::new(entry!(0x0067_2930, package::initial_target_count(u32) -> i32))
         .goes_by_address(LOCKFREE_HELPERS)
+        .pf()
         .pf_packages()
         .run()
         .assert_same();
@@ -11827,6 +11836,7 @@ fn pf_set_dialogue_fov() {
 fn pf_use_weapon_data() {
     Diff::new(entry!(0x0067_2d10, package::use_weapon_data(u32) -> u32))
         .goes_by_address(LOCKFREE_HELPERS)
+        .pf_reads(&[0x0041_ca90])
         .pf_packages()
         .run()
         .assert_same();
@@ -11864,6 +11874,7 @@ fn pf_search_location() {
 fn pf_set_target() {
     Diff::new(entry!(0x0067_2fc0, package::set_target(u32, u32)))
         .goes_by_address(LOCKFREE_HELPERS)
+        .pf()
         .pf_packages_and_location()
         .run()
         .assert_same();
@@ -12009,7 +12020,18 @@ const PF_INIT_TYPES: &[u32] = &[0, 3, 9, 0xc, 0xd, 0xe];
 fn pf_init_item() {
     Diff::new(entry!(0x0067_4930, package::init_item(u32)))
         .goes_by_address(LOCKFREE_HELPERS)
-        .pf_locations()
+        .forms()
+        .goes_by_address(&[
+            0x0040_13e0,
+            0x0041_ca90,
+            0x0055_b980,
+            0x005f_36f0,
+            0x0067_33e0,
+            0x0068_0a20,
+            0x0087_eaa0,
+        ])
+        .ignore_calls(&[0x0044_ddc0, 0x0040_3550, 0x0084_d030, 0x0063_f790])
+        .ignore_calls(TG_OWN_IN_PLACE)
         .local_at(0x0048_5d50, 0, 4)
         .max_cases(1024)
         .inputs(&[
@@ -12128,7 +12150,7 @@ const PL_IN_PLACE: &[u32] = &[
 ];
 /// The family's own one-line bodies callers do in place: the second location's read and radius,
 /// the created flag's test. Listed only in callers' tests.
-const PL_OWN_IN_PLACE: &[u32] = &[0x0067_2dd0, 0x0067_5670, 0x0067_4d40];
+const PL_OWN_IN_PLACE: &[u32] = &[0x0067_4d40];
 /// Other families' typed callees the tests answer with doubles: the extra data's start location
 /// (the record the reference's start location's world, cell and position come from), package and
 /// pointer, the interface's picked reference, the current package.
@@ -12692,7 +12714,7 @@ trait PlCases {
 
 impl PlCases for Diff {
     fn pl(self) -> Diff {
-        self.pf()
+        self.pf_reads(&[0x0041_ca90, 0x0055_b980])
             .family(&PATHING)
             .translation_calls_plainly(&[0x0040_19d0])
             .ignore_calls(&[0x00ec_6054])
@@ -12838,7 +12860,6 @@ fn pl_second_location_radius() {
     Diff::new(entry!(0x0067_5670, package_place::second_location_radius(u32) -> u32))
         .goes_by_address(LOCKFREE_HELPERS)
         .pl()
-        .ignore_calls(&[0x0067_2dd0])
         .inputs(&[Input::Of(PL_TYPES), Input::Of(PL_SEEDS)])
         .setup(|e, case| {
             let (_, package, _) = pl_case(e, case.word(0), case.word(1));
@@ -14522,8 +14543,14 @@ trait PrCases {
 
 impl PrCases for Diff {
     fn pr(self) -> Diff {
+        let in_place: Vec<_> = PF_IN_PLACE
+            .iter()
+            .copied()
+            .filter(|a| *a != 0x0041_ca90)
+            .collect();
         self.forms()
-            .ignore_calls(PF_IN_PLACE)
+            .goes_by_address(&[0x0041_ca90])
+            .ignore_calls(&in_place)
             .ignore_calls(PK_IN_PLACE)
             .ignore_calls(PR_TG_IN_PLACE)
             .ignore_calls(TG_OWN_IN_PLACE)

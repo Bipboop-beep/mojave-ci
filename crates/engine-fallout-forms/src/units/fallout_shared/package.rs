@@ -813,7 +813,7 @@ pub fn tes_package_set_pack_type(e: &mut Engine, this: Ptr<TESPackage>, new_type
     if new_type == 0x11 {
         new_type = 0;
     }
-    if new_type == pack_type(e, this) {
+    if new_type == i32::from(e.get(this, TESPackage::cPackType)) {
         return;
     }
     // Delete the old data object (scalar deleting destructor, flag 1).
@@ -1280,8 +1280,8 @@ pub fn tes_package_init_item(e: &mut Engine, this: Ptr<TESPackage>) {
         let second = Object::new(e.call(0x0067_2dd0, &args![this]).u32());
         e.call(LOCATION_INIT_ITEM, &args![second, this]);
     }
-    if !fn_00671d10(e, this).is_null() {
-        let target = fn_00671d10(e, this);
+    if !Object::new(e.call(0x0067_1d10, &args![this]).u32()).is_null() {
+        let target = Object::new(e.call(0x0067_1d10, &args![this]).u32());
         e.call(TARGET_INIT_ITEM, &args![target, this]);
     }
     if e.call(GET_CONDITIONS, &args![this]).u32() != 0 {
@@ -1390,11 +1390,11 @@ pub fn tes_package_init_item(e: &mut Engine, this: Ptr<TESPackage>) {
             }
         }
         0xe if e.call(0x0067_4d20, &args![this]).bool() => {
-            if fn_00671d10(e, this).is_null() {
+            if Object::new(e.call(0x0067_1d10, &args![this]).u32()).is_null() {
                 let made = new_target(e);
                 e.call(0x0067_2fc0, &args![this, made]);
             }
-            let target = fn_00671d10(e, this);
+            let target = Object::new(e.call(0x0067_1d10, &args![this]).u32());
             e.call(TARGET_SET_TYPE, &args![target, 3u32]);
         }
         _ => {}
@@ -5134,7 +5134,8 @@ mod tests {
         e.set(p, TESPackage::pPackData, Ptr::new(data));
         log_on(&mut e);
         e.call(0x00670fc0, &args![p, 3i32]);
-        assert!(sequence(&e).is_empty());
+        // 00671001 reads the signed byte at +0x20 before the early exit.
+        assert_eq!(e.call_log.as_ref().unwrap().len(), 1);
         assert_eq!(e.get(p, TESPackage::pPackData).addr(), data);
         // Type 0x11 counts as 0.
         let q = package(&mut e, 0);

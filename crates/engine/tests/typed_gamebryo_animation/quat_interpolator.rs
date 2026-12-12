@@ -254,6 +254,7 @@ fn quat_interpolator_save_binary() {
         quat_interpolator::save_binary(Ptr, Ptr)
     ))
     .family(&ANIMATION)
+    .goes_by_address(&[0x00a6_e4a0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         world(e);
@@ -276,6 +277,7 @@ fn quat_interpolator_is_equal() {
         0x00a4_8a50,
         quat_interpolator::is_equal(Ptr, Ptr) -> bool
     ))
+    .goes_by_address(&[0x00c8_5800])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),

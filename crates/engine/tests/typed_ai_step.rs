@@ -277,7 +277,6 @@ fn stand_ins(e: &mut Engine) {
         (0x0040_1030, logged::<0x51>),
         (0x0057_25f0, logged::<0x54>),
         (0x004e_6540, logged::<0x58>),
-        (0x006377e0, logged::<0x59>),
         // The reparent's.
         (0x0044_6390, logged::<0x60>),
         (0x0049_3830, logged::<0x61>),
@@ -634,12 +633,17 @@ fn world(e: &mut Engine, seed: u32, real_slots: bool) -> World {
     let value = r.pick(&[0, e.mem.alloc(0x20)]);
     set_answer(e, 0x56, value);
     set_answer(e, 0x57, r.pick(&FLOATS));
-    let point = e.mem.alloc(0x10);
-    for i in 0..3 {
-        e.mem.set_u32(point + 4 * i, r.pick(&SMALL));
+    const FIRST: u32 = 0xc8;
+    const SECOND: u32 = 0xd4;
+    const VECTOR_BYTES: u32 = 3 * 4;
+    let pair = e.mem.alloc(SECOND + VECTOR_BYTES);
+    let mut second = Rng(u64::from(seed) | 0x1_0000_0000);
+    for component in (0..VECTOR_BYTES).step_by(4) {
+        e.mem.set_u32(pair + FIRST + component, r.pick(&SMALL));
+        e.mem
+            .set_u32(pair + SECOND + component, second.pick(&SMALL));
     }
-    set_answer(e, 0x58, point);
-    set_answer(e, 0x59, point);
+    set_answer(e, 0x58, pair);
     set_answer(e, 0x5a, r.pick(&FLOATS[..4]));
     let light = e.mem.alloc(0x10);
     set_answer(e, 0x5b, r.pick(&[0, light, light]));
@@ -915,6 +919,8 @@ const BY_ADDRESS: &[u32] = &[
     0x0051_e2a0,
     0x0053_7bd0,
     0x0087_ac00,
+    0x0059_8040,
+    0x005c_cb20,
 ];
 
 /// The common part of every test here.
@@ -928,6 +934,7 @@ impl Common for Diff {
     fn common(self) -> Diff {
         self.family(&AI)
             .family(&leaf::LEAVES)
+            .family(&engine_typed::sky::SKY)
             .goes_by_address(BY_ADDRESS)
             .ignore_calls(IN_PLACE)
             .max_calls(8000)
@@ -1168,6 +1175,7 @@ fn step_update_flashes() {
     // (00978917) passes it.
     Diff::new(entry!(0x0097_8890, actor_step::update_flashes(Ptr<_>, f32)))
         .family(&leaf::LEAVES)
+        .family(&engine_typed::sky::SKY)
         .goes_by_address(BY_ADDRESS)
         .goes_by_address(&[0x009b_b080])
         .ignore_calls(IN_PLACE)

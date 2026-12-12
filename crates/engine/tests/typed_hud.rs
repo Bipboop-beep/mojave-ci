@@ -650,6 +650,7 @@ fn update_compass_diff() {
         hud::compass::update_compass(Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>)
     ))
     .families()
+    .goes_by_address(&[0x0059_5d10, 0x005c_bb70])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 1, 2, 0x3c, 0x5e, 0x3ff]),

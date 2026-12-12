@@ -509,6 +509,7 @@ mod tests {
             PHANTOM_CONSTRUCT,
             POINTER_ASSIGN,
             HOLDER_GET,
+            0x0062_2f20,
             POINTER_GET,
             SET_MULTI_LAYER_COLLISION,
             RECORD_DESTRUCT,
@@ -526,7 +527,13 @@ mod tests {
         e.call(0x0062_2f20, &args![0x4000u32, 0x99u32]);
         assert_eq!(
             order(&e),
-            vec![POINTER_GET, POINTER_SCOPE, NAME_ASSIGN, POINTER_SCOPE]
+            vec![
+                POINTER_GET,
+                POINTER_SCOPE,
+                0x0062_2f60,
+                NAME_ASSIGN,
+                POINTER_SCOPE
+            ]
         );
         assert_eq!(calls(&e, NAME_ASSIGN), vec![vec![0x7074, 0x99]]);
         assert_eq!(calls(&e, POINTER_SCOPE), vec![vec![0x4000], vec![0x4000]]);
@@ -563,11 +570,15 @@ mod tests {
         let mut e = rig();
         let this = object(&mut e, &[(8, 0x0600_1008)]);
         e.call(0x0062_2f80, &args![this, 1u32, 2u32, f32::NAN]);
-        assert_eq!(order(&e)[0], HOLDER_GET, "the NaN went to 00623310 first");
+        assert_eq!(
+            &order(&e)[..2],
+            &[0x0062_3310, HOLDER_GET],
+            "the NaN went to 00623310 first"
+        );
         let mut e = rig();
         let this = object(&mut e, &[(8, 0x0600_1008)]);
         e.call(0x0062_2f80, &args![this, 1u32, 2u32, 3.0f32]);
-        assert_eq!(order(&e)[0], HOLDER_GET);
+        assert_eq!(&order(&e)[..2], &[0x0062_3310, HOLDER_GET]);
     }
 
     #[test]

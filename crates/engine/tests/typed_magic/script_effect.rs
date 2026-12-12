@@ -316,12 +316,15 @@ fn save_size_save_and_load_by_version() {
             .assert_same();
         Diff::new(entry!(0x0082_7d30, script::script_load_game(Ptr, u32)))
             .family(&magic::MAGIC)
+            .goes_by_address(&[0x005a_9950, 0x005a_bf60])
+            .goes_by_address(&[0x005a_9950, 0x005a_bf60])
             .inputs(&[Input::Flag])
             .setup(setup)
             .run()
             .assert_same();
         Diff::new(entry!(0x0082_7de0, script::script_revert(Ptr, u32)))
             .family(&magic::MAGIC)
+            .goes_by_address(&[0x0045_34f0, 0x005a_9d00])
             .inputs(&[Input::Flag])
             .setup(setup)
             .run()
@@ -360,6 +363,8 @@ fn buffered_save_and_load() {
                 0x005a_9f20,
             ])
             .family(&magic::MAGIC)
+            .goes_by_address(&[0x005a_bf60])
+            .goes_by_address(&[0x005a_bf60])
             .inputs(&[])
             .setup(move |e, _| {
                 world(e, locals, 0x50);

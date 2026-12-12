@@ -11,7 +11,7 @@ const FORWARD: [Input; 1] = [Input::Of(&[0x100, 2, 0xffff_ffff])];
 /// A forwarding function's call: an object at the first argument, the target registered to
 /// answer the object's word, and `arity` words in all. Most targets are the family's own members
 /// (the base classes' streaming and comparisons), so the tests name no family: each forwarder runs
-/// native on one side and translated on the other, into the stand-in. Six forwarders reach their
+/// native on one side and translated on the other, into the stand-in. Some forwarders reach their
 /// target with `typed_call!`; their tests send that target by address, where it runs translated
 /// on both sides on to the stand-in.
 fn forward(e: &mut Engine, case: &Case, target: u32, arity: u32) -> Vec<u32> {
@@ -34,13 +34,13 @@ fn forwards_arguments_and_result() {
     Diff::new(entry!(0x00a4_4cf0, forwarding::bs_frustum_fov_controller_is_equal(Ptr, Ptr) -> bool)).inputs(&FORWARD).goes_by_address(&[0x00a5_7c10]).setup(|e, case| forward(e, case, 0x00a3_9030, 2)).run().assert_same();
     Diff::new(entry!(0x00a9_5ca0, forwarding::bs_grab_ik_note_link_object(Ptr, Ptr))).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a7_24d0, 2)).run().assert_same();
     Diff::new(entry!(0x00a3_5840, forwarding::bs_multi_target_tread_transf_controller_load_binary(Ptr, Ptr))).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a2_f910, 2)).run().assert_same();
-    Diff::new(entry!(0x00a3_5870, forwarding::bs_multi_target_tread_transf_controller_save_binary(Ptr, Ptr))).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00c2_7120, 2)).run().assert_same();
-    Diff::new(entry!(0x00a3_5880, forwarding::bs_multi_target_tread_transf_controller_is_equal(Ptr, Ptr) -> bool)).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00c2_83f0, 2)).run().assert_same();
+    Diff::new(entry!(0x00a3_5870, forwarding::bs_multi_target_tread_transf_controller_save_binary(Ptr, Ptr))).inputs(&FORWARD).goes_by_address(&[0x00c2_7120]).setup(|e, case| forward(e, case, 0x00c2_7120, 2)).run().assert_same();
+    Diff::new(entry!(0x00a3_5880, forwarding::bs_multi_target_tread_transf_controller_is_equal(Ptr, Ptr) -> bool)).inputs(&FORWARD).goes_by_address(&[0x00c2_83f0]).setup(|e, case| forward(e, case, 0x00c2_83f0, 2)).run().assert_same();
     Diff::new(entry!(0x00a4_3a70, forwarding::bs_rot_accum_transf_interpolator_load_binary(Ptr, Ptr))).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a3_f7b0, 2)).run().assert_same();
     Diff::new(entry!(0x00a4_3a80, forwarding::bs_rot_accum_transf_interpolator_register_streamables(Ptr, Ptr) -> bool)).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a3_f870, 2)).run().assert_same();
     Diff::new(entry!(0x00a4_3a90, forwarding::bs_rot_accum_transf_interpolator_save_binary(Ptr, Ptr))).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a3_f8a0, 2)).run().assert_same();
     Diff::new(entry!(0x00a4_3aa0, forwarding::bs_rot_accum_transf_interpolator_is_equal(Ptr, Ptr) -> bool)).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a3_f8d0, 2)).run().assert_same();
-    Diff::new(entry!(0x00a4_3340, forwarding::bs_tread_transf_interpolator_is_equal(Ptr, Ptr) -> bool)).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00c8_5800, 2)).run().assert_same();
+    Diff::new(entry!(0x00a4_3340, forwarding::bs_tread_transf_interpolator_is_equal(Ptr, Ptr) -> bool)).inputs(&FORWARD).goes_by_address(&[0x00c8_5800]).setup(|e, case| forward(e, case, 0x00c8_5800, 2)).run().assert_same();
     Diff::new(entry!(0x00a4_0aa0, forwarding::fn_00a40aa0(Ptr, Ptr, Ptr))).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a3_7510, 3)).run().assert_same();
     Diff::new(entry!(0x00a5_7c00, forwarding::ni_bool_interp_controller_save_binary(Ptr, Ptr))).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a3_9010, 2)).run().assert_same();
     Diff::new(entry!(0x00a5_7c10, forwarding::ni_bool_interp_controller_is_equal(Ptr, Ptr) -> bool)).inputs(&FORWARD).setup(|e, case| forward(e, case, 0x00a3_9030, 2)).run().assert_same();

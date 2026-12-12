@@ -4547,6 +4547,7 @@ const XD_IN_PLACE: &[u32] = &[
 trait ExtraDataCase {
     fn extra_data_case(self) -> Diff;
     fn extra_data_case_but(self, own: u32) -> Diff;
+    fn extra_data_calls(self, included: &[u32]) -> Diff;
 }
 
 impl ExtraDataCase for Diff {
@@ -4559,7 +4560,15 @@ impl ExtraDataCase for Diff {
 
     /// For a function the family does in place where others call it: its own address is not ignored.
     fn extra_data_case_but(self, own: u32) -> Diff {
-        let others: Vec<u32> = XD_IN_PLACE.iter().copied().filter(|&a| a != own).collect();
+        self.extra_data_calls(&[own])
+    }
+
+    fn extra_data_calls(self, included: &[u32]) -> Diff {
+        let others: Vec<u32> = XD_IN_PLACE
+            .iter()
+            .copied()
+            .filter(|a| !included.contains(a))
+            .collect();
         self.extra_list_case()
             .family(&EXTRA_DATA)
             .ignore_calls(&others)
@@ -9791,7 +9800,7 @@ impl XpShapes for Diff {
     /// (list) with a dropped item list of references whose base forms have type 0x28 or another,
     /// a null item among them in some seeds.
     fn xp_dropped(self) -> Diff {
-        self.extra_data_case()
+        self.extra_data_calls(&[0x0040_1170, 0x0068_15c0, 0x0072_6070])
             .inputs(&[Input::Of(EXTRA_SEEDS)])
             .setup(|e, case| {
                 let w = xd_world(e, case.word(0));
@@ -20834,6 +20843,7 @@ fn xd_cell_objects_scalar_deleting_destructors() {
     .extra_data_case()
     .ignore_calls(&[0x0066_b0d0, 0x0045_cec0])
     .goes_by_address(&[0x0040_1030])
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Flag])
     .setup(xd_cell_deleter_setup)
     .run()
@@ -20843,6 +20853,7 @@ fn xd_cell_objects_scalar_deleting_destructors() {
         extra_data::cell_objects::fn_0040f2a0(u32, u32) -> u32
     ))
     .extra_data_case()
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Flag])
     .setup(|e, case| {
         xd_cell_world(e);

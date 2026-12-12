@@ -32,12 +32,18 @@ fn ret(eax: u32) -> Ret {
 }
 
 /// The exe's data and the callees' stand-ins.
+pub(super) fn construct_base(e: &mut Engine) {
+    e.map(INITIAL_LAST_TIME, 4);
+    e.mem.set_u32(INITIAL_LAST_TIME, 0x7f7f_ffff);
+    e.register(NI_OBJECT_CONSTRUCT, |_, _| Ret::default());
+}
+
 fn world(e: &mut Engine) {
     for page in [0x0101_5000, 0x0109_a000, 0x011f_4000] {
         e.map(page, 0x1000);
     }
     e.mem.set_u32(RTTI, 0x0155_0000);
-    e.register(NI_OBJECT_CONSTRUCT, |_, _| Ret::default());
+    construct_base(e);
     e.register(NI_OBJECT_DESTRUCT, |_, _| Ret::default());
     e.register(NI_OBJECT_GET_VIEWER_STRINGS, |_, _| Ret::default());
     e.register(NI_SIZED_DELETE, |_, _| Ret::default());

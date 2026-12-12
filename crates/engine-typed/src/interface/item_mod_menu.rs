@@ -69,7 +69,6 @@ const KNOB_TIME_SETTING: u32 = 0x011d_b358;
 const LAST_ROW: u32 = 0x011d_9fd0;
 
 const MENU_DESTRUCTOR: u32 = 0x00a1_c520;
-const LIST_BOX_DESTRUCTOR: u32 = 0x0073_08e0;
 /// `ItemChange`'s object (`0044ddc0` is done in place), `GetWorn`, `SetIsModding` and
 /// `RemoveIsModding`.
 const ITEM_GET_WORN: u32 = 0x004b_ddd0;
@@ -850,7 +849,11 @@ pub fn item_mod_menu_destructor(e: &mut Engine, this: Ptr) {
     let tile = e.mem.u32(this.addr().wrapping_add(0x48));
     e.call(TILE_REMOVE_FADE_CONTROL, &args![tile, TRAIT_0XFA9]);
     e.set_global(ITEM_MOD_MENU, 0u32);
-    e.call(LIST_BOX_DESTRUCTOR, &args![this.byte_add(MOD_LIST)]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0073_08e0,
+        crate::interface::barter_menu::fn_007308e0(e, crate::word_as(this.byte_add(MOD_LIST)))
+    );
     e.call(MENU_DESTRUCTOR, &args![this]);
 }
 

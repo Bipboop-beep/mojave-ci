@@ -31,14 +31,16 @@ pub fn ret(eax: u32) -> Ret {
 
 /// The leaf family is always active in this world.
 pub fn native(address: u32) -> bool {
-    static LEAVES: std::sync::LazyLock<std::collections::BTreeSet<u32>> =
-        std::sync::LazyLock::new(|| {
+    static LEAVES: std::sync::OnceLock<std::collections::BTreeSet<u32>> =
+        std::sync::OnceLock::new();
+    LEAVES
+        .get_or_init(|| {
             (leaf::LEAVES.funcs)()
                 .into_iter()
                 .map(|(at, _)| at)
                 .collect()
-        });
-    LEAVES.contains(&address)
+        })
+        .contains(&address)
 }
 
 /// The exe's data the functions read: the whole data range is mapped.
@@ -54,15 +56,16 @@ pub fn world(e: &mut Engine) {
 }
 
 fn install(e: &mut Engine, subclasses: bool) {
-    static MEMBERS: std::sync::LazyLock<std::collections::BTreeSet<u32>> =
-        std::sync::LazyLock::new(|| (AI.funcs)().into_iter().map(|(at, _)| at).collect());
+    static MEMBERS: std::sync::OnceLock<std::collections::BTreeSet<u32>> =
+        std::sync::OnceLock::new();
+    let members = MEMBERS.get_or_init(|| (AI.funcs)().into_iter().map(|(at, _)| at).collect());
     map_data(e);
     for &address in CALLEES {
         // Not the batch's own functions: in its test each is the function under test, which the
         // harness puts in place itself.
         if !native(address)
             && !BATCH.contains(&address)
-            && !(subclasses && MEMBERS.contains(&address))
+            && !(subclasses && members.contains(&address))
         {
             e.register(address, |_, _| Ret::default());
         }

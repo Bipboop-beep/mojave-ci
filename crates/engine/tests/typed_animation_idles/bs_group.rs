@@ -6,7 +6,7 @@
 //! `bAnimateDoorPhysics:General` setting.
 //!
 //! The world is the idle runtime's. What stands in beyond it: the sequence base constructor,
-//! the sequence destruct, the bip nodes' update, the animation's group clear and kill and the
+//! the animation's group clear and kill and the
 //! manager's deactivate-all and activate (the game's code), the sequence's begin and end times
 //! (their cells), the node's world translation and the INI collection's instance getter, each
 //! logged with its words.
@@ -18,12 +18,9 @@ use engine_core::typed::diff::{Diff, Input};
 use engine_typed::animation::bs_group;
 use engine_typed::animation::helpers::Animation;
 
-/// The sequence base constructor, the sequence destruct, the bip nodes' update, the group
-/// clear and kill, the manager's deactivate-all and activate, the begin and end times, the
+/// The sequence base constructor, the group clear and kill, the manager's deactivate-all and activate, the begin and end times, the
 /// node's world translation and the INI collection's getter.
 const SEQUENCE_BASE_CONSTRUCT: u32 = 0x00a3_16a0;
-const SEQUENCE_DESTRUCT: u32 = 0x004e_eb00;
-const BIP_NODE_UPDATE_BIP_ONLY: u32 = 0x004e_fe80;
 const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
 const SEQUENCE_BEGIN_TIME: u32 = 0x0075_9450;
 const SEQUENCE_END_TIME: u32 = 0x0050_8100;
@@ -45,14 +42,6 @@ fn world_for(e: &mut Engine) {
     e.map(0x011c_1000, 0x1000);
     e.register(SEQUENCE_BASE_CONSTRUCT, |e, a| {
         log_call(e, SEQUENCE_BASE_CONSTRUCT, a);
-        ret(0)
-    });
-    e.register(SEQUENCE_DESTRUCT, |e, a| {
-        log_call(e, SEQUENCE_DESTRUCT, a);
-        ret(0)
-    });
-    e.register(BIP_NODE_UPDATE_BIP_ONLY, |e, a| {
-        log_call(e, BIP_NODE_UPDATE_BIP_ONLY, a);
         ret(0)
     });
     e.register(MANAGER_ACTIVATE, |e, a| {
@@ -130,7 +119,7 @@ fn group_sequence_deleting_destructor_deletes_when_asked() {
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         world_for(e);
-        vec![dirty(e, 0x78), case.word(0)]
+        vec![e.mem.alloc(0x78), case.word(0)]
     })
     .run()
     .assert_same();

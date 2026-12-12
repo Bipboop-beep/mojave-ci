@@ -328,7 +328,7 @@ fn art_create() {
         0x0066_9fd0,
         tree_art::create_art(Ptr<_>, f32) -> Ptr
     ))
-    .nodes()
+    .constructs_node()
     .locals(ART_LOCALS)
     .locals(LEAVES_LOCALS)
     .inputs(ART)
@@ -404,7 +404,7 @@ fn art_create_rounding() {
         0x0066_9fd0,
         tree_art::create_art(Ptr<_>, f32) -> Ptr
     ))
-    .nodes()
+    .constructs_node()
     .locals(ART_LOCALS)
     .locals(LEAVES_LOCALS)
     .control_words(&ROUNDING_BY_THREAD)

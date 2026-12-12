@@ -479,6 +479,7 @@ fn point3_interp_is_equal() {
     // The base's answer; the points equal or not; data on this (bit 0) and the other (bit 1); the
     // data's own equality answer.
     Diff::new(entry!(0x00a4_9a80, point3_interp::is_equal(Ptr, Ptr) -> bool))
+        .goes_by_address(&[0x00c8_5800])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 1]),
@@ -539,6 +540,7 @@ fn point3_interp_create_clone() {
         0x00a4_9b30,
         point3_interp::create_clone(Ptr, Ptr) -> Ptr
     ))
+    .family(&engine_typed::animation::ANIMATION)
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),
@@ -548,7 +550,7 @@ fn point3_interp_create_clone() {
         world(e);
         // The member copy writes through a null clone when the allocation fails, as in the exe.
         e.map(0, 0x1000);
-        e.register(0x00a3_ca10, |_, _| Ret::default());
+        super::interpolator::construct_base(e);
         e.register(0x00aa_0ab0, |_, _| Ret::default());
         let block = block(e, 0x20, &[0xcdcd_cdcd; 8]);
         let ok = case.word(0);

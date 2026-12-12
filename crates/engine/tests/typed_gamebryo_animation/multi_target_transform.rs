@@ -160,6 +160,7 @@ fn is_equal_compares_the_counts_and_the_targets() {
         multi_target_transform::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&ANIMATION)
+    .goes_by_address(&[0x00c2_83f0])
     .inputs(&[
         Input::Flag,              // the time-controller comparison
         Input::Of(&[0, 1, 2]),    // our count
@@ -680,6 +681,7 @@ fn save_binary_writes_the_count_then_each_target_link() {
         multi_target_transform::save_binary(Ptr, Ptr)
     ))
     .family(&ANIMATION)
+    .goes_by_address(&[0x00c2_7120])
     .inputs(&[Input::Of(&[0, 1, 3])])
     .setup(|e, case| {
         e.register(TIME_CONTROLLER_SAVE_BINARY, |_, _| Ret::default());

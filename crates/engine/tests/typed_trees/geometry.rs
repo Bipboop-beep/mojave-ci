@@ -193,6 +193,7 @@ fn geometry_create_branches() {
     Diff::new(entry!(0x0066_7470, tree_geometry::create_branches(Ptr<_>)))
         .trees()
         .goes_by_address(&[0x0096_a610, 0x0096_ae90])
+        .goes_by_address(&[0x00a7_5dc0])
         .inputs(&[Input::Of(BRANCH_CASES)])
         .setup(|e, case| vec![branch_setup(e, case.word(0)).0])
         .run()
@@ -250,6 +251,7 @@ fn geometry_create_branches_floats() {
     Diff::new(entry!(0x0066_7470, tree_geometry::create_branches(Ptr<_>)))
         .trees()
         .goes_by_address(&[0x0096_a610, 0x0096_ae90])
+        .goes_by_address(&[0x00a7_5dc0])
         .inputs(&[
             Input::Of(&[COMPLETE, NO_TANGENTS]),
             Input::F32,
@@ -432,6 +434,7 @@ fn geometry_create_leaves() {
         tree_geometry::create_leaves(Ptr<_>, Ptr)
     ))
     .trees_crt_by_address()
+    .goes_by_address(&[0x0063_f790])
     .inputs(&[Input::Of(LEAF_CASES)])
     .setup(|e, case| {
         let (model, form, _) = leaf_setup(e, case.word(0));
@@ -498,6 +501,7 @@ fn geometry_create_leaves_floats() {
         tree_geometry::create_leaves(Ptr<_>, Ptr)
     ))
     .trees_crt_by_address()
+    .goes_by_address(&[0x0063_f790])
     .inputs(&[
         Input::Of(&[COMPLETE, LAST_PAIR_DIFFERS]),
         Input::F32,

@@ -806,6 +806,7 @@ fn audio_00831e20() {
 fn audio_0082fb70() {
     Diff::new(entry!(0x0082fb70, audio::media::fn_0082fb70()))
         .media_world()
+        .goes_by_address(&[0x0059_5cb0, 0x0059_7990])
         .inputs(&[Input::Of(&[
             0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
             24, 25, 26, 27, 28, 29, 30, 31,

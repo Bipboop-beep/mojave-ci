@@ -6,10 +6,9 @@
 //! actor starts after).
 //!
 //! The world is the idle runtime's (the root's `idle_world` and `runtime_stand_ins`) with the
-//! settings page added. What stands in beyond it: the sequence interpolator clear, the queued
+//! settings page added. What stands in beyond it: the queued
 //! model test and pop front, the model release, the manager's palette get, the palette reset,
-//! the controller removal, the manager's deactivate-all and activate, the sequence retarget and
-//! prepare, the fixed string's `c_str`, the sequence-to-group helper, the group's byte speed,
+//! the controller removal, the manager's activation, the fixed string's `c_str`, the sequence-to-group helper, the group's byte speed,
 //! the process slots, the clear group and the objects' run-time type
 //! and clear slots, each logging its words. The dynamic casts, the controllers' walks, the
 //! settings and the anim action run as themselves.
@@ -32,14 +31,11 @@ const RTTI_CONTROLLER_SECOND: u32 = 0x011f_36e4;
 const RTTI_PALETTE_KIND: u32 = 0x011f_4a04;
 
 /// The callees that are not native, so each needs a stand-in.
-const SEQUENCE_CLEAR_INTERPOLATORS: u32 = 0x004e_fa50;
 const MODEL_QUEUE_NOT_EMPTY: u32 = 0x0049_3830;
 const KF_MODEL_RELEASE: u32 = 0x0043_bac0;
 const SIMPLE_LIST_POP_FRONT: u32 = 0x0063_f7b0;
 const PALETTE_OBJECT_RESET: u32 = 0x00a6_e960;
 const REMOVE_CONTROLLER: u32 = 0x00a5_c480;
-const SEQUENCE_RETARGET: u32 = 0x004e_edd0;
-const SEQUENCE_PREPARE: u32 = 0x004e_ee00;
 const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
 const FIXED_STRING_CSTR: u32 = 0x0043_b1b0;
 const WEAPON_SELECTOR: u32 = 0x390;
@@ -55,7 +51,7 @@ const SETTING_MOVEMENT_SCALE: u32 = 0x011c_5728;
 /// The double 30.0 the group's byte speed divides by (`0101db88`).
 const DOUBLE_THIRTY: u32 = 0x0101_db88;
 /// The stand-in vtables' field an object's run-time type sits in.
-const RTTI_FIELD: u32 = 0x40;
+const RTTI_FIELD: u32 = 0x70;
 
 pub(super) fn controller_stand_ins(e: &mut Engine) {
     e.register(VT_FN + 8, |e, a| {
@@ -84,7 +80,7 @@ fn world_for(e: &mut Engine) {
     ] {
         e.mem.set_u32(rtti + 4, 0);
     }
-    // The objects' run-time type (the slot 8 answer reads the caller's +0x40), a node's own
+    // The objects' run-time type (the slot 8 answer reads the caller's type field), a node's own
     // node (slot 0xc), a controller's clear (slot 0xc8), the process's anim action (+0x3e4)
     // and held object (+0x3e8).
     controller_stand_ins(e);
@@ -103,10 +99,6 @@ fn world_for(e: &mut Engine) {
     e.register(VT_FN + 0x3e8, |e, a| {
         log_call(e, VT_FN + 0x3e8, a);
         ret(e.mem.u32(HELD_ANSWER))
-    });
-    e.register(SEQUENCE_CLEAR_INTERPOLATORS, |e, a| {
-        log_call(e, SEQUENCE_CLEAR_INTERPOLATORS, a);
-        ret(0)
     });
     e.register(MODEL_QUEUE_NOT_EMPTY, |e, a| {
         log_call(e, MODEL_QUEUE_NOT_EMPTY, a);
@@ -151,14 +143,6 @@ fn world_for(e: &mut Engine) {
         }
         ret(0)
     });
-    e.register(SEQUENCE_RETARGET, |e, a| {
-        log_call(e, SEQUENCE_RETARGET, a);
-        ret(0)
-    });
-    e.register(SEQUENCE_PREPARE, |e, a| {
-        log_call(e, SEQUENCE_PREPARE, a);
-        ret(0)
-    });
     e.register(FIXED_STRING_CSTR, |e, a| {
         log_call(e, FIXED_STRING_CSTR, a);
         ret(e.mem.u32(a[0]))
@@ -188,7 +172,7 @@ fn vtable(e: &mut Engine, slots: u32) -> u32 {
 }
 
 /// An object of `size` bytes whose vtable is the stand-in's and whose run-time type cell
-/// (+0x40) is `rtti`.
+/// is `rtti`.
 fn rtti_object(e: &mut Engine, size: u32, rtti: u32) -> u32 {
     let object = dirty(e, size.max(RTTI_FIELD + 4));
     let vt = vtable(e, 0xd0);
@@ -270,6 +254,7 @@ fn clear_blend_interps_walks_the_manager_and_the_queue() {
     Diff::new(entry!(0x0049_9080, clear::clear_blend_interps(Ptr<_>)))
         .runtime()
         .translation_calls_plainly(&[0x0065_3290])
+        .goes_by_address(&[0x0063_f7b0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             world_for(e);
@@ -382,13 +367,24 @@ fn reload_targets_reaims_the_manager_sequences() {
                     // The palette (its kind cast), the root with the two controllers and the
                     // sequence (its name starts with `__`, so the attach is skipped).
                     let palette = rtti_object(e, 0x20, RTTI_PALETTE_KIND);
+                    const INVALID_BLEND_INDEX: u32 = 0x0109_6968;
+                    e.map(0x0109_6000, 0x1000);
+                    e.mem.set_u8(INVALID_BLEND_INDEX, u8::MAX);
+                    const PALETTE_ITEM_COUNT: u32 = 0x14;
+                    e.mem.set_u32(palette + PALETTE_ITEM_COUNT, 0);
                     let first = controller_at(e, RTTI_CONTROLLER_FIRST);
                     let second = controller_at(e, RTTI_CONTROLLER_SECOND);
                     e.mem.set_u32(first + 0x30, second);
                     let root = node_at(e, first, &[]);
                     let name = text(e, "__skipped");
-                    let sequence = sequence_at(e, RTTI_ANIM_GROUP_SEQUENCE, name, 7);
+                    let table = vtable(e, 0xd0);
+                    let sequence = super::group_data::sequence_with_tags(e, 7, table);
+                    e.mem
+                        .set_u32(sequence + RTTI_FIELD, RTTI_ANIM_GROUP_SEQUENCE);
+                    e.mem.set_u32(sequence + 8, name);
+                    e.mem.set_u32(sequence + 0x74, sequence);
                     let manager = manager_at(e, &[sequence], palette);
+                    e.mem.set_u32(sequence + 0x40, manager);
                     let animation = animation_at(e, manager, root);
                     e.mem.set_u32(animation + 0xe0, sequence);
                     animation

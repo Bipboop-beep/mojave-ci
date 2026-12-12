@@ -749,6 +749,7 @@ fn facegen_head_get_compressed_image() {
     .family(&leaf::LEAVES)
     .ignore_calls(&IMAGE_IGNORED)
     .goes_by_address(&[0x0045_4af0])
+    .goes_by_address(&[0x00a7_c190])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&RANGES),

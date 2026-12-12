@@ -60,7 +60,7 @@ const CELL_HAVOK_WORLD: u32 = 0x0041_b9a0;
 
 /// The callees that stand in, by index: stand-in `K` counts at `COUNTS + 4K` and answers
 /// `ANSWERS + 4K`.
-const STAND_INS: [u32; 18] = [
+const STAND_INS: [u32; 15] = [
     0x00fd_f05c, // EnterCriticalSection
     0x0082_f1f0, // the leave
     0x0045_1570,
@@ -69,21 +69,18 @@ const STAND_INS: [u32; 18] = [
     0x008d_7dc0,
     0x00af_e0d0,
     0x0055_4910,
-    0x004b_ad40,
     0x0055_49d0,
-    0x004b_ae20,
     0x00c6_7430,
-    0x004b_aca0,
     0x004e_7ff0,
     0x0055_7990,
     CELL_HAVOK_WORLD,
     0x0054_97a0, // the cell's node
     VT_SLOT_8,
 ];
-const WATER_NODE: u32 = 13;
-const CELL_TOGGLE: u32 = 14;
-const HAVOK_WORLD: u32 = 15;
-const CELL_NODE: u32 = 16;
+const WATER_NODE: u32 = 10;
+const CELL_TOGGLE: u32 = 11;
+const HAVOK_WORLD: u32 = 12;
+const CELL_NODE: u32 = 13;
 /// The `.hkx` suffix the save appends.
 const HKX_SUFFIX: u32 = 0x0101_7cec;
 /// The grid's slot 8, registered here.
@@ -140,10 +137,15 @@ fn world(e: &mut Engine, seed: u32) {
     }
     e.map(CONTROL, 0x2000);
     e.mem.set_u32(LOCALE_CHANGED, 0);
+    e.register(0x0045_1010, |e, _| ret(e.mem.u32(EXTERIOR_WORLD)));
+    let exterior = e.mem.alloc(0x18);
+    e.mem.set_u8(exterior + 0x16, (seed & 1) as u8);
+    e.mem
+        .set_u32(EXTERIOR_WORLD, if seed == 0 { 0 } else { exterior });
     macro_rules! register {
         ($($k:literal)*) => {$(e.register(STAND_INS[$k], stand_in::<$k>);)*};
     }
-    register!(0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17);
+    register!(0 1 2 3 4 5 6 7 8 9 10 11 12 13 14);
     for k in 0..STAND_INS.len() as u32 {
         answer(e, k, 0x5100_0000 + 0x100 * (seed & 0xff) + k);
     }
@@ -157,6 +159,7 @@ impl Common for Diff {
     fn common(self) -> Diff {
         self.family(&GAME_UPDATE)
             .family(&leaf::LEAVES)
+            .family(&multibound::MULTIBOUND)
             .ignore_calls(IN_PLACE)
     }
 }
@@ -175,6 +178,9 @@ fn tes(e: &mut Engine, interior: u32) -> u32 {
     let tes = patterned(e, 0x100);
     e.mem.set_u32(tes + 0x34, interior);
     let grid = grid_object(e);
+    let slots = e.mem.alloc(4);
+    e.mem.set_u32(grid + 0xc, 1);
+    e.mem.set_u32(grid + 0x10, slots);
     e.mem.set_u32(tes + 8, grid);
     tes
 }
@@ -256,7 +262,6 @@ fn tes_node_updates() {
     // The grid's side 0 keeps its walk out; the cell's node stands in as none.
     Diff::new(entry!(0x0045_3900, tes_helpers::node_updates(Ptr)))
         .common()
-        .family(&multibound::MULTIBOUND)
         .ignore_calls(&[0x0084_e3a0])
         .inputs(&[Input::Of(SEEDS), Input::Flag])
         .setup(|e, case| {
@@ -331,7 +336,6 @@ fn tes_reset() {
         .family(&draw::DRAW)
         .family(&dispatch::DISPATCH)
         .family(&scene::SCENE)
-        .family(&multibound::MULTIBOUND)
         .family(&engine_typed::cell_refs::CELL_REFS)
         .family(&engine_typed::ai::AI)
         .inputs(&[
@@ -671,7 +675,6 @@ fn tes_show_kind() {
         tes_helpers::show_kind(Ptr, i32, u8, u8)
     ))
     .common()
-    .family(&multibound::MULTIBOUND)
     .family(&dispatch::DISPATCH)
     .family(&scene::SCENE)
     .inputs(&[
@@ -778,7 +781,6 @@ fn tes_set_kind_flag() {
 fn tes_grid_cell() {
     Diff::new(entry!(0x0045_7050, tes_helpers::grid_cell(Ptr, u32, u32) -> u32))
         .common()
-        .family(&multibound::MULTIBOUND)
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 2, 3, 0xffff_ffff])])
         .setup(|e, case| {
             world(e, 0);

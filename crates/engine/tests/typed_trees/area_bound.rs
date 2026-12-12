@@ -421,6 +421,7 @@ fn wall_locals(diff: Diff) -> Diff {
         .local_at(0x0062_81a0, 0, 0x20)
         .local_at(0x0062_81a0, 1, 0x20)
         .local_at(0x0062_2290, 0, 4)
+        .local_at(0x0062_22c0, 0, 4)
         .local_at(0x004b_4d50, 0, 0x10)
         .local_at(0x004a_3f10, 0, 0x10)
         .local_at(0x004a_3f10, 1, 0x10)

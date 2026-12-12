@@ -1242,6 +1242,7 @@ fn fn_00453550_updates_the_world() {
             0x0097_5080,
             0x00a5_9c60,
         ])
+        .goes_by_address(&[0x0062_3640])
         .inputs(&[Input::F32])
         .setup(|e, case| {
             let this = grid_world(e);
@@ -1397,6 +1398,7 @@ fn fn_004571c0_picks_and_asks_the_loaded_cells() {
     ))
     .family(&CELL_REFS)
     .goes_by_address(&[0x0043_d4d0, 0x004b_a490, 0x005f_36f0])
+    .goes_by_address(&[0x0070_5fc0])
     .inputs(&[Input::Of(&[0, CONTROL]), Input::Flag])
     .setup(|e, case| {
         let this = grid_world(e);
@@ -1903,6 +1905,7 @@ fn fn_00454450_leaves_the_interior() {
             0x0097_5f90,
             0x00a5_a040,
         ])
+        .goes_by_address(&[0x004b_a7d0])
         .inputs(&[Input::Flag])
         .setup(|e, _| {
             let this = grid_world(e);

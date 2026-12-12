@@ -15,6 +15,15 @@ use engine_core::{entry, Engine};
 use engine_typed::draw::tri_shapes;
 use engine_typed::process;
 
+trait ShapeDiff {
+    fn shapes(self) -> Diff;
+}
+impl ShapeDiff for Diff {
+    fn shapes(self) -> Diff {
+        self.common().goes_by_address(MARKED)
+    }
+}
+
 const SEEDS: &[u32] = &[0, 1, 2, 3];
 const FLAGS: &[u32] = &[0, 1, 2, 3, 0xffff_fffe, 0xffff_ffff];
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
@@ -282,7 +291,7 @@ fn receiver(_: &mut Engine, c: &Case) -> Vec<u32> {
 #[test]
 fn resizable_rtti() {
     Diff::new(entry!(0x00a8_6d20, tri_shapes::resizable_rtti() -> u32))
-        .common()
+        .shapes()
         .inputs(&[Input::Word])
         .setup(receiver)
         .run()
@@ -292,7 +301,7 @@ fn resizable_rtti() {
 #[test]
 fn segmented_rtti() {
     Diff::new(entry!(0x00a8_6fe0, tri_shapes::segmented_rtti() -> u32))
-        .common()
+        .shapes()
         .inputs(&[Input::Word])
         .setup(receiver)
         .run()
@@ -302,7 +311,7 @@ fn segmented_rtti() {
 #[test]
 fn accumulator_rtti() {
     Diff::new(entry!(0x00aa_0b00, tri_shapes::accumulator_rtti() -> u32))
-        .common()
+        .shapes()
         .inputs(&[Input::Word])
         .setup(receiver)
         .run()
@@ -315,7 +324,7 @@ fn resizable_world_bound() {
         0x00a8_6d30,
         tri_shapes::resizable_world_bound(Ptr<_>) -> u32
     ))
-    .common()
+    .shapes()
     .inputs(&[Input::Word])
     .setup(|_, c| vec![c.word(0)])
     .run()
@@ -328,7 +337,7 @@ fn resizable_link_object() {
         0x00a8_6d40,
         tri_shapes::resizable_link_object(Ptr<_>, Ptr<_>)
     ))
-    .common()
+    .shapes()
     .inputs(THUNK_INPUTS)
     .setup(thunk_words)
     .run()
@@ -341,7 +350,7 @@ fn resizable_register_streamables() {
         0x00a8_7190,
         tri_shapes::resizable_register_streamables(Ptr<_>, Ptr<_>) -> bool
     ))
-    .common()
+    .shapes()
     .inputs(THUNK_INPUTS)
     .setup(thunk_words)
     .run()
@@ -354,7 +363,7 @@ fn resizable_is_equal() {
         0x00a8_77f0,
         tri_shapes::resizable_is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
-    .common()
+    .shapes()
     .inputs(THUNK_INPUTS)
     .setup(thunk_words)
     .run()
@@ -367,7 +376,7 @@ fn resizable_set_local_bound() {
         0x00a8_6d50,
         tri_shapes::resizable_set_local_bound(Ptr<_>, u32, u32, u32, u32)
     ))
-    .common()
+    .shapes()
     .inputs(&[
         Input::Of(SEEDS),
         Input::Of(&[0x4100_0001, 0x7f80_0001]),
@@ -395,7 +404,7 @@ fn resizable_delete() {
         0x00a8_6da0,
         tri_shapes::resizable_delete(Ptr<_>, u32) -> Ptr<_>
     ))
-    .common()
+    .shapes()
     .inputs(&[Input::Of(SEEDS), Input::Of(FLAGS)])
     .setup(|e, c| {
         world(e, c.word(0), false);
@@ -411,7 +420,7 @@ fn segmented_delete() {
         0x00a8_7290,
         tri_shapes::segmented_delete(Ptr<_>, u32) -> Ptr<_>
     ))
-    .common()
+    .shapes()
     .inputs(&[
         Input::Of(SEEDS),
         Input::Of(FLAGS),
@@ -431,7 +440,7 @@ fn accumulator_delete() {
         0x00aa_0b10,
         tri_shapes::accumulator_delete(Ptr<_>, u32) -> Ptr<_>
     ))
-    .common()
+    .shapes()
     .inputs(&[Input::Of(SEEDS), Input::Of(FLAGS)])
     .setup(|e, c| {
         world(e, c.word(0), false);
@@ -447,7 +456,7 @@ fn resizable_new_with_data() {
         0x00a8_6dd0,
         tri_shapes::resizable_new_with_data(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
-    .common()
+    .shapes()
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, c| {
         world(e, c.word(0), false);
@@ -463,7 +472,7 @@ fn resizable_render_immediate() {
         0x00a8_6e00,
         tri_shapes::resizable_render_immediate(Ptr<_>, Ptr<_>)
     ))
-    .common()
+    .shapes()
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, c| {
         world(e, c.word(0), false);
@@ -480,7 +489,7 @@ fn resizable_only_render_immediate() {
         0x00a8_6e40,
         tri_shapes::resizable_only_render_immediate(Ptr<_>, Ptr<_>)
     ))
-    .common()
+    .shapes()
     .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 1, 2]), Input::Of(&[0, 2])])
     .setup(|e, c| {
         world(e, c.word(0), false);
@@ -505,7 +514,7 @@ fn resizable_create_clone() {
         0x00a8_6e80,
         tri_shapes::resizable_create_clone(Ptr<_>, Ptr<_>) -> u32
     ))
-    .common()
+    .shapes()
     .inputs(&[Input::Of(SEEDS), Input::Flag])
     // A failed allocation stores the count through null: a fault both sides make.
     .expect_stops(|c| c.word(1) != 0)
@@ -523,7 +532,7 @@ fn resizable_save_binary() {
         0x00a8_6ed0,
         tri_shapes::resizable_save_binary(Ptr<_>, Ptr<_>)
     ))
-    .common()
+    .shapes()
     .inputs(&[Input::Of(SEEDS)])
     .setup(count_stream_words)
     .run()
@@ -536,7 +545,7 @@ fn resizable_load_binary() {
         0x00a8_6f10,
         tri_shapes::resizable_load_binary(Ptr<_>, Ptr<_>)
     ))
-    .common()
+    .shapes()
     .inputs(&[Input::Of(SEEDS)])
     .setup(count_stream_words)
     .run()
@@ -549,7 +558,7 @@ fn resizable_viewer_strings() {
         0x00a8_6f50,
         tri_shapes::resizable_viewer_strings(Ptr<_>, Ptr<_>)
     ))
-    .common()
+    .shapes()
     .family(&process::PROCESS)
     .inputs(&[Input::Of(SEEDS), Input::Of(&[1, 2, 8])])
     .setup(|e, c| {
@@ -568,7 +577,7 @@ fn resizable_update_world_bound() {
         0x00c1_a4a0,
         tri_shapes::resizable_update_world_bound(Ptr<_>)
     ))
-    .common()
+    .shapes()
     .inputs(&[Input::Of(SEEDS), Input::Flag])
     .setup(|e, c| {
         world(e, c.word(0), false);
@@ -585,7 +594,7 @@ fn resizable_update_world_bound() {
 #[test]
 fn enable_segment() {
     Diff::new(entry!(0x00a8_6ff0, tri_shapes::enable_segment(Ptr<_>, u32)))
-        .common()
+        .shapes()
         .inputs(SWITCH_INPUTS)
         .setup(switch_words)
         .run()
@@ -598,7 +607,7 @@ fn disable_segment() {
         0x00a8_7020,
         tri_shapes::disable_segment(Ptr<_>, u32)
     ))
-    .common()
+    .shapes()
     .inputs(SWITCH_INPUTS)
     .setup(switch_words)
     .run()
@@ -611,7 +620,7 @@ fn segmented_render_immediate() {
         0x00a8_7120,
         tri_shapes::segmented_render_immediate(Ptr<_>, Ptr<_>)
     ))
-    .common()
+    .shapes()
     .inputs(&[
         Input::Of(&[1, 3, 5]),
         Input::Of(&[0, 0b10110, 0b11111]),
@@ -632,7 +641,7 @@ fn segmented_render_immediate() {
 #[test]
 fn segmented_new() {
     Diff::new(entry!(0x00a8_7140, tri_shapes::segmented_new() -> u32))
-        .common()
+        .shapes()
         .inputs(&[Input::Of(SEEDS), Input::Flag])
         .setup(|e, c| {
             world(e, c.word(0), c.word(1) != 0);
@@ -650,7 +659,7 @@ fn segmented_copy_members() {
         0x00a8_71a0,
         tri_shapes::segmented_copy_members(Ptr<_>, Ptr<_>, Ptr<_>)
     ))
-    .common()
+    .shapes()
     .inputs(&[
         Input::Of(SEEDS),
         Input::Of(&[0, 1, 3, 5, u32::MAX]),
@@ -672,7 +681,7 @@ fn segmented_create_clone() {
         0x00a8_7340,
         tri_shapes::segmented_create_clone(Ptr<_>, Ptr<_>) -> u32
     ))
-    .common()
+    .shapes()
     .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 3, u32::MAX]), Input::Flag])
     .expect_stops(|c| c.word(2) != 0)
     .setup(|e, c| {
@@ -691,7 +700,7 @@ fn segmented_load_binary() {
         0x00a8_73b0,
         tri_shapes::segmented_load_binary(Ptr<_>, Ptr<_>)
     ))
-    .common()
+    .shapes()
     .inputs(&[
         Input::Of(&[0, 1, 3, 4]),
         Input::Of(&[2, u32::MAX]),
@@ -712,7 +721,7 @@ fn segmented_save_binary() {
         0x00a8_7520,
         tri_shapes::segmented_save_binary(Ptr<_>, Ptr<_>)
     ))
-    .common()
+    .shapes()
     .inputs(&[Input::Of(&[0, 1, 3, 5]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         world(e, c.word(1), false);
@@ -782,7 +791,7 @@ fn segmented_viewer_strings() {
         0x00a8_7620,
         tri_shapes::segmented_viewer_strings(Ptr<_>, Ptr<_>)
     ))
-    .common()
+    .shapes()
     .family(&process::PROCESS)
     .inputs(&[
         Input::Of(&[0, 1, 4, 6, u32::MAX]),
@@ -802,7 +811,7 @@ fn segmented_viewer_strings() {
 #[test]
 fn enable_all_segments() {
     Diff::new(entry!(0x00a8_72d0, tri_shapes::enable_all_segments(Ptr<_>)))
-        .common()
+        .shapes()
         .inputs(&[
             Input::Of(&[1, 2, 5]),
             Input::Of(&[0, 0b10110]),

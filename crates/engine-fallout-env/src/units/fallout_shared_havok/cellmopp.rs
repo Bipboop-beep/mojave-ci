@@ -554,8 +554,12 @@ mod tests {
             e.call_log.as_ref().unwrap(),
             &vec![
                 (0x0062_1dc0, vec![this.addr()]),
+                (0x0062_1e60, vec![this.addr()]),
+                (0x0062_1e80, vec![this.addr()]),
+                (0x0062_1ef0, vec![this.addr()]),
                 (LIST_COUNT, vec![this.addr() + 8]),
                 (LIST_REMOVE_ALL, vec![this.addr() + 8]),
+                (0x0062_1e40, vec![this.addr() + 8]),
                 (LIST_DESTRUCT, vec![this.addr() + 8]),
                 (BASE_DESTRUCT, vec![this.addr()]),
             ]
@@ -580,7 +584,16 @@ mod tests {
         e.register(LIST_REMOVE_ALL, |_, _| ret(0));
         e.call(0x0062_1e60, &args![0x5000u32]);
         // An empty array has no owner, so only the emptying follows.
-        assert_eq!(logged(&e), vec![0x0062_1e60, LIST_COUNT, LIST_REMOVE_ALL]);
+        assert_eq!(
+            logged(&e),
+            vec![
+                0x0062_1e60,
+                0x0062_1e80,
+                0x0062_1ef0,
+                LIST_COUNT,
+                LIST_REMOVE_ALL
+            ]
+        );
         assert_eq!(calls_to(&e, LIST_REMOVE_ALL), vec![vec![0x5008]]);
     }
 
@@ -721,6 +734,8 @@ mod tests {
                 CINFO_SET_SMALL_INTEGER,
                 SETTING_VALUE_ADDRESS,
                 CINFO_SET_SECOND_FLOAT,
+                0x0062_2290,
+                0x0062_22c0,
                 POINTER_GET,
                 CINFO_SET_PACKED_WORD,
                 // The only object, 0x9000.
@@ -732,15 +747,19 @@ mod tests {
                 GET_OBJECT_FORM,
                 EXTENTS_UPDATE_RANGE,
                 ALLOCATE,
+                0x0062_2310,
+                0x0062_2390,
                 REF_OBJECT_CONSTRUCT,
                 TRI_SAMPLED_SHAPE_INIT,
                 SMART_POINTER_SET,
                 POINTER_GET,
                 GET_SHAPE_WORD,
+                0x0062_22f0,
                 ALLOCATE,
                 RIGID_BODY_CONSTRUCT,
                 SET_AV_OBJECT,
                 SMART_POINTER_SET,
+                0x0062_27b0,
                 LIST_SET_AT,
                 SMART_POINTER_RELEASE,
                 SMART_POINTER_RELEASE,
@@ -836,6 +855,7 @@ mod tests {
             e.call_log.as_ref().unwrap(),
             &vec![
                 (0x0062_2310, vec![this, 0xc1c1]),
+                (0x0062_2390, vec![this]),
                 (REF_OBJECT_CONSTRUCT, vec![this]),
                 (TRI_SAMPLED_SHAPE_INIT, vec![this, 0xc1c1]),
             ]

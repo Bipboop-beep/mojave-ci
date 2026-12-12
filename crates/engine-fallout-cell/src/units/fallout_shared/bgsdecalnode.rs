@@ -850,6 +850,8 @@ mod tests {
             vec![
                 0x004e_e560,
                 POINTER_CONSTRUCT,
+                0x004e_e5d0,
+                0x004e_e4f0,
                 POINTER_CONSTRUCT,
                 LIST_REMOVE,
                 POINTER_DESTRUCT,
@@ -1021,6 +1023,8 @@ mod tests {
             vec![
                 0x004e_e8a0,
                 POINTER_ASSIGN,
+                0x004e_e360,
+                0x004e_e840,
                 LIST_CLEAR,
                 POINTER_DESTRUCT,
                 FREE

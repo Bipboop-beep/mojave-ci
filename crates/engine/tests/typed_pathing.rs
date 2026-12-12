@@ -1187,7 +1187,33 @@ const PLAIN: &[(u32, &[u32])] = &[
 
 /// The other families' natives the pathing code calls with `typed_call!` and these tests stand in
 /// for: the form type (`dispatch`) and the C runtime's byte swap and `floor` wrappers.
-const OTHER_FAMILIES: &[u32] = &[0x0040_1080, 0x0040_1170, 0x0040_6cc0, 0x0040_6ce0];
+const OTHER_FAMILIES: &[u32] = &[
+    0x0040_1080,
+    0x0040_1170,
+    0x0040_6cc0,
+    0x0040_6ce0,
+    0x0043_8660,
+    0x0043_8690,
+    0x004b_0680,
+    0x004e_e360,
+    0x004e_e810,
+    0x004e_e840,
+    0x0050_1d20,
+    0x0050_1e50,
+    0x0050_1e80,
+    0x0050_2630,
+    0x005e_0ad0,
+    0x005e_0b60,
+    0x005e_f650,
+    0x005e_f6a0,
+    0x005e_fdd0,
+    0x0063_9aa0,
+    0x0082_2780,
+    0x0082_2820,
+    0x0082_2860,
+    0x0082_28f0,
+    0x008c_dd90,
+];
 
 trait Common {
     fn common(self) -> Diff;
@@ -3853,6 +3879,7 @@ fn static_queue_pop() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .family(&pathing::PATHING)
+    .goes_by_address(&[0x0082_28f0])
     .inputs(&[
         Input::Of(&[0, 1, 256]),
         Input::Of(&[0, 255, 0x4000_0000]),
@@ -7121,6 +7148,7 @@ fn ssl_copy_new() {
         // The base copy constructor's `typed_call!`s of the leaf family.
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0051_b840, 0x0051_b860, 0x0051_b8e0])
+        .goes_by_address(&[0x0050_2630])
         .inputs(&[Input::Word])
         .setup(move |e, case| {
             // `006e3fb0` (`close_point_copy_new`) is a pathing member now: it runs for real; its
@@ -7155,6 +7183,7 @@ fn ssl_copy_to() {
         .family(&pathing::PATHING)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0051_b840, 0x0051_b860, 0x0051_b8e0])
+        .goes_by_address(&[0x0050_2630])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             vec![
@@ -7391,6 +7420,7 @@ fn los_request_copy_new() {
     .family(&pathing::PATHING)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0051_b840, 0x0051_b860, 0x0051_b8e0])
+    .goes_by_address(&[0x0050_2630])
     .inputs(&[Input::Word, Input::Word, Input::Word, Input::Word])
     .setup(|e, case| {
         req_stand_ins(e);
@@ -32769,7 +32799,6 @@ fn fn_006d2c80_covered_move() {
             ret(0)
         });
         e.register_double(VT_FN + 0x10, |_, _| ret(0)); // GetType 0: the base solver
-        e.register_double(0x0043_8660, |_, a| ret(a[0]));
         e.register_double(0x0049_f1c0, |_, a| ret(a[0]));
         e.register_double(0x0050_7610, |_, _| ret(0));
 

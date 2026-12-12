@@ -362,6 +362,7 @@ fn property_delete() {
     // The flags (bit 0 frees); lights in the list or none.
     Diff::new(entry!(0x00b7_1760, property::delete(Ptr<_>, u32) -> Ptr<_>))
         .light_list()
+        .goes_by_address(&[0x00ba_a0e0])
         .inputs(&[Input::Of(&[0, 1, 3]), Input::Flag])
         .setup(|e, case| {
             light_list_world(e);

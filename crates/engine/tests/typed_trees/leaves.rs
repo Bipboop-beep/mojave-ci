@@ -65,9 +65,9 @@ impl Wrappers for Diff {
                     (a[0] + 4).into_ret()
                 });
                 e.mem.set_u32(count, case.word(0));
-                if init == CAPSULE_INIT {
+                if init == CAPSULE_INIT || init == TRANSFORM_INIT {
                     capsule_world(e);
-                    let info = dirty(e, 0x30);
+                    let info = dirty(e, 0x50);
                     e.mem.set_f32(info + 4, 0.5);
                     return vec![dirty(e, 0x20), info];
                 }
@@ -164,7 +164,7 @@ fn leaves_delete_shapes() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0066_d620, tree_collision::delete_transform_shape(Ptr, u32) -> Ptr))
-        .of_a_wrapper(&[(0x00c8_bed0, 1)])
+        .of_a_wrapper(&[(0x00c8_76a0, 1), (0x00c8_4c50, 1)])
         .run()
         .assert_same();
     Diff::new(entry!(0x0066_d740, tree_collision::delete_capsule(Ptr, u32) -> Ptr))
@@ -392,21 +392,18 @@ pub(super) fn leaves_world(e: &mut Engine) {
         e.mem.set_u32(a[0] + 8, a[0] + 0x1003);
         Ret::default()
     });
-    stand_in(e, TRANSFORM_INIT, 1, |e, a| {
-        log_words(e, TRANSFORM_INIT, a[1], 2);
-        log_words(e, TRANSFORM_INIT, a[1] + 0x10, 0x10);
-        e.mem.set_u32(a[0] + 8, a[0] + 0x1004);
-        Ret::default()
-    });
     capsule_world(e);
 }
 
+const TRANSFORM_SET_INFO: u32 = 0x00ff_e164;
+const TRANSFORM_CONSTRUCT: u32 = 0x00cf_5990;
 const CAPSULE_SET_INFO: u32 = 0x00ff_e160;
 
 fn capsule_world(e: &mut Engine) {
     const ROUTER_INDEX: u32 = 0x0126_8108;
     const TLS_GET_VALUE: u32 = 0x00fd_f044;
-    const VTABLE: u32 = 0x0106_6e2c;
+    const CAPSULE: u32 = 0x0106_6e2c;
+    const TRANSFORM: u32 = 0x0106_6d44;
     const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
     let router = e.mem.alloc(0x14);
     let allocator = e.mem.alloc(4);
@@ -416,17 +413,30 @@ fn capsule_world(e: &mut Engine) {
     e.mem.set_u32(allocator, table);
     e.register_double(TLS_GET_VALUE, move |_, _| router.into_ret());
     slot(e, (table, 4), 2, |e, a| dirty(e, a[1]).into_ret());
-    stand_in(e, CAPSULE_CONSTRUCT, 1, |e, a| {
-        log_words(e, CAPSULE_CONSTRUCT, a[1], 4);
-        log_words(e, CAPSULE_CONSTRUCT, a[2], 4);
-        log(e, CAPSULE_CONSTRUCT, a[3]);
+    stand_in(e, TRANSFORM_CONSTRUCT, 2, |e, a| {
+        log_words(e, TRANSFORM_CONSTRUCT, a[2], 0x10);
+        e.mem.set_u32(a[0] + 0x14, 0);
         a[0].into_ret()
     });
-    slot(e, (VTABLE, 0x8c), 2, |e, a| {
-        e.mem.set_u32(a[0] + 8, a[1]);
+    e.mem.set_u32(TRANSFORM + 0xbc, TRANSFORM_SET_INFO);
+    stand_in(e, TRANSFORM_SET_INFO, 1, |e, a| {
+        log(e, TRANSFORM_INIT, a[0]);
+        log_words(e, TRANSFORM_INIT, a[1], 2);
+        log_words(e, TRANSFORM_INIT, a[1] + 0x10, 0x10);
         Ret::default()
     });
-    e.mem.set_u32(VTABLE + 0xbc, CAPSULE_SET_INFO);
+    for vtable in [CAPSULE, TRANSFORM] {
+        slot(e, (vtable, 0x8c), 2, move |e, a| {
+            if vtable == CAPSULE {
+                const VERTICES: u32 = 0x20;
+                const BOTH_ENDPOINTS: u32 = 2 * 4;
+                log_words(e, CAPSULE_CONSTRUCT, a[1] + VERTICES, BOTH_ENDPOINTS);
+            }
+            e.mem.set_u32(a[0] + 8, a[1]);
+            Ret::default()
+        });
+    }
+    e.mem.set_u32(CAPSULE + 0xbc, CAPSULE_SET_INFO);
     stand_in(e, CAPSULE_SET_INFO, 1, |e, a| {
         log_words(e, CAPSULE_INIT, a[1], 2);
         Ret::default()
@@ -463,6 +473,7 @@ pub(super) const LEAVES_LOCALS: &[(u32, usize, u32)] = &[
     (0x0056_ea90, 0, 0x60),
     (PHANTOM_CONSTRUCT, 1, 0x60),
     (0x0062_2290, 0, 0),
+    (0x0062_22c0, 0, 0),
     (0x0055_9450, 0, 4),
     // A collision object.
     (0x00b0_a2a0, 2, 0),
@@ -481,8 +492,12 @@ pub(super) const LEAVES_LOCALS: &[(u32, usize, u32)] = &[
     (0x0056_e120, 0, 0x40),
     (0x0066_d590, 1, 8),
     (TRANSFORM_INIT, 1, 8),
+    (TRANSFORM_SET_INFO, 1, 8),
+    (TRANSFORM_CONSTRUCT, 2, 0x40),
     (0x0066_d6a0, 1, 8),
     (CAPSULE_INIT, 1, 8),
+    (CAPSULE_CONSTRUCT, 1, 0x10),
+    (CAPSULE_CONSTRUCT, 2, 0x10),
     (CAPSULE_SET_INFO, 1, 8),
     (0x0066_d490, 1, 0x10),
     (MULTI_SPHERE_INIT, 1, 0x10),

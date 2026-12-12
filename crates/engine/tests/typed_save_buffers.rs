@@ -963,6 +963,7 @@ fn sub_buffer_00864b00_loads_an_animation() {
     .family(&engine_typed::save::SAVE)
     .goes_by_address(&[0x007a_f430, 0x0084_e3a0])
     .goes_by_address(&[0x0040_1000, 0x0040_1030, 0x0040_1460, 0x0070_37c0])
+    .goes_by_address(&[0x0081_db60])
     .setup(|e, _| {
         e.map(0x011d_df38, 4);
         e.set_global::<u32>(0x011d_df38, 0);
@@ -992,6 +993,7 @@ fn sub_buffer_00864c50_loads_a_char_controller() {
     .family(&engine_typed::save::SAVE)
     .goes_by_address(&[0x0084_e3a0])
     .goes_by_address(&[0x0040_1000, 0x0040_1030, 0x0040_1460, 0x0070_37c0])
+    .goes_by_address(&[0x0081_db60])
     .setup(|e, _| {
         e.map(0x011d_df38, 4);
         e.set_global::<u32>(0x011d_df38, 0);
@@ -1018,6 +1020,7 @@ fn sub_buffer_00864d80_loads_havok_data() {
     .family(&engine_typed::save::SAVE)
     .goes_by_address(&[0x0084_e3a0])
     .goes_by_address(&[0x0040_1000, 0x0040_1030, 0x0040_1460, 0x0070_37c0])
+    .goes_by_address(&[0x0081_db60])
     .setup(|e, _| {
         e.map(0x011d_df38, 4);
         e.set_global::<u32>(0x011d_df38, 0);

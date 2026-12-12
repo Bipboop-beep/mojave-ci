@@ -632,6 +632,8 @@ const BY_ADDRESS: &[u32] = &[
     0x0081_8b10,
     0x0086_7950,
     0x0086_7da0,
+    0x005e_39b0,
+    0x0047_02f0,
 ];
 
 /// The common part of every test here, and the world every Diff runs over.
@@ -650,6 +652,7 @@ impl Common for Diff {
     fn common(self) -> Diff {
         self.family(&AI)
             .family(&leaf::LEAVES)
+            .family(&engine_typed::sky::SKY)
             .goes_by_address(BY_ADDRESS)
             .ignore_calls(IN_PLACE)
             .max_calls(4000)

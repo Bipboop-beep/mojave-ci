@@ -715,7 +715,9 @@ mod movement_tests {
             vec![
                 0x00cc_acf0,
                 CLONE_LOCK,
+                0x00cc_aa80,
                 OPERATOR_NEW,
+                0x00cc_a950,
                 BASE_CONSTRUCT,
                 0x0900_0101,
                 CLONE_UNLOCK

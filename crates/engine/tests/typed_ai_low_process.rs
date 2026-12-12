@@ -845,6 +845,7 @@ const TEAMMATE: u32 = 0x18d;
 
 /// The typed callees of families this test does not run, so they stand in on both sides.
 const BY_ADDRESS: &[u32] = &[
+    0x0063_f7b0,
     0x006d_2c00,
     0x0048_3710,
     0x0041_81e0,

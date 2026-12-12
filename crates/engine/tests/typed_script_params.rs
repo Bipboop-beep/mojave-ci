@@ -404,6 +404,7 @@ fn script_params_delete_locals() {
     ))
     .common()
     .goes_by_address(&[0x0040_1030, 0x0047_02f0])
+    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         world(e);

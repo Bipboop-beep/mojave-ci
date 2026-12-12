@@ -286,6 +286,7 @@ fn quat_blend_save_binary() {
     // The quaternion's four floats.
     Diff::new(entry!(0x00a554e0, quat_blend::save_binary(Ptr, Ptr)))
         .qb()
+        .goes_by_address(&[0x00a6_e4a0])
         .inputs(&[Input::F32, Input::F32, Input::F32, Input::F32])
         .setup(|e, c| {
             stand_ins(e);

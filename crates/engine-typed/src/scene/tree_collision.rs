@@ -199,6 +199,12 @@ fn construct_shape(
                 Ptr::new(info)
             )
         );
+    } else if init == TRANSFORM_INIT {
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_c5b0,
+            crate::havok::transform_shape::init(e, this, info)
+        );
     } else {
         e.call(init, &args![this, info]);
     }

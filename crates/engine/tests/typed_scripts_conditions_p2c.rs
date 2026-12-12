@@ -709,6 +709,7 @@ fn script_get_is_used_item_equip_type_condition_function_is_the_translation() {
         ) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0047_9430])
     .inputs(&[Input::Flag, Input::Of(&[0, 2]), Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1649,6 +1650,7 @@ fn script_get_challenge_completed_condition_function_is_the_translation() {
         ) -> bool
     ))
     .common()
+    .goes_by_address(&[0x005a_6150])
     .inputs(&[Input::Flag, Input::Of(&[0, 0xffff_ffff]), Input::Flag])
     .setup(|e, case| {
         world(e);

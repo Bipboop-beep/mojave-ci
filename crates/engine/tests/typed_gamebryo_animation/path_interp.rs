@@ -660,6 +660,7 @@ fn path_interp_is_equal() {
         path_interp::is_equal(Ptr, Ptr) -> bool
     ))
     .translation_calls_plainly(&[0x00a3_dd00])
+    .goes_by_address(&[0x00c8_5800])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1, 2, 3]),

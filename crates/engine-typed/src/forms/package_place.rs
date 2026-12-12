@@ -65,8 +65,6 @@ use engine_core::{args, typed_call, Engine};
 /// The package's fields: procedure type, type, data object, location, target; the dialogue
 /// package object's stored reference (type 0x1c).
 const PROCEDURE: u32 = 0x18;
-const PACK_TYPE: u32 = 0x20;
-const DATA: u32 = 0x28;
 const LOCATION: u32 = 0x2c;
 const TARGET: u32 = 0x30;
 const DIALOGUE_STORED_REFERENCE: u32 = 0x9c;
@@ -171,30 +169,9 @@ fn at(base: u32, offset: u32) -> u32 {
     base.wrapping_add(offset)
 }
 
-/// The package type (`0041ca90`).
-fn pack_type(e: &Engine, this: u32) -> i32 {
-    i32::from(e.mem.i8(at(this, PACK_TYPE)))
-}
-
 /// The package's target (`00671d10`).
 fn target_of(e: &Engine, this: u32) -> u32 {
     e.mem.u32(at(this, TARGET))
-}
-
-/// The second location's read (`00672dd0`): the data object's location word for the types that
-/// have one.
-fn held_second_location(e: &Engine, this: u32) -> u32 {
-    let data = e.mem.u32(at(this, DATA));
-    if data == 0 {
-        return 0;
-    }
-    let offset = match pack_type(e, this) {
-        0xf | 0x1c => 0xc,
-        1 | 2 | 3 | 8 | 9 => 4,
-        0x10 => 8,
-        _ => return 0,
-    };
-    e.mem.u32(at(data, offset))
 }
 
 /// A location's type (`00678ca0`, the signed byte).
@@ -342,8 +319,8 @@ fn chosen_reference(e: &mut Engine, this: u32, actor: u32, slot: u32) -> Option<
 
 /// The second-location getters' fallback for the location types 4 and 5: the player running a
 /// type 0x1c package with a stored reference.
-fn player_dialogue_reference(e: &Engine, this: u32, actor: u32) -> Option<u32> {
-    if actor != e.mem.u32(PLAYER) || pack_type(e, this) != 0x1c {
+fn player_dialogue_reference(e: &mut Engine, this: u32, actor: u32) -> Option<u32> {
+    if actor != e.mem.u32(PLAYER) || package::read_pack_type(e, this) != 0x1c {
         return None;
     }
     let held = e.mem.u32(at(this, DIALOGUE_STORED_REFERENCE));
@@ -408,7 +385,7 @@ fn warn_and_actor_point(e: &mut Engine, actor: u32, text: u32) -> [u32; 3] {
 /// 5 that of the reference the actor's process chose (or the actor), else the player's dialogue
 /// reference's, 6 the linked reference's; no second location or type 2 the actor's start location's.
 pub fn second_location_world(e: &mut Engine, this: u32, actor: u32) -> u32 {
-    let location = held_second_location(e, this);
+    let location = package::read_second_location(e, this);
     if location == 0 || location_type(e, location) == 2 {
         if actor != 0 {
             return typed_call!(
@@ -453,7 +430,7 @@ pub fn second_location_world(e: &mut Engine, this: u32, actor: u32) -> u32 {
 /// actor's (the first location's process slot), the linked reference's; else the start location's
 /// interior cell.
 pub fn second_location_cell(e: &mut Engine, this: u32, actor: u32) -> u32 {
-    let location = held_second_location(e, this);
+    let location = package::read_second_location(e, this);
     if location == 0 || location_type(e, location) == 2 {
         if actor != 0 {
             return typed_call!(
@@ -495,7 +472,7 @@ pub fn second_location_cell(e: &mut Engine, this: u32, actor: u32) -> u32 {
 /// grid corner, the actor's point, the chosen reference's or the actor's, the player's dialogue
 /// reference's, the linked reference's; else the start location's. Returns `out`.
 pub fn second_location_coord(e: &mut Engine, this: u32, out: u32, actor: u32) -> u32 {
-    let location = held_second_location(e, this);
+    let location = package::read_second_location(e, this);
     let mut point = point_at(e, DEFAULT_POINT);
     if location == 0 || location_type(e, location) == 2 {
         if actor != 0 {
@@ -546,7 +523,7 @@ pub fn second_location_coord(e: &mut Engine, this: u32, out: u32, actor: u32) ->
 // Typed from 00675670
 /// The second location's radius (`0067f1c0` in place), 0 without one.
 pub fn second_location_radius(e: &mut Engine, this: u32) -> u32 {
-    match held_second_location(e, this) {
+    match package::read_second_location(e, this) {
         0 => 0,
         location => location_radius(e, location),
     }
@@ -557,7 +534,7 @@ pub fn second_location_radius(e: &mut Engine, this: u32) -> u32 {
 /// or for the types 2 and 3, the location's reference for 0, the chosen reference (or the actor)
 /// for 4 and 5, the linked reference for 6; 0 otherwise.
 pub fn second_location_reference(e: &mut Engine, this: u32, actor: u32) -> u32 {
-    let location = held_second_location(e, this);
+    let location = package::read_second_location(e, this);
     if location == 0 || location_type(e, location) == 2 {
         return actor;
     }
@@ -577,7 +554,7 @@ pub fn second_location_reference(e: &mut Engine, this: u32, actor: u32) -> u32 {
 /// Whether the search location is the package's own location.
 fn searches_own_location(e: &mut Engine, this: u32) -> bool {
     let search = typed_call!(FAMILY, 0x0067_2f20, package::search_location(e, this));
-    search == e.mem.u32(at(this, LOCATION))
+    search == package::primary_location(e, this)
 }
 
 // Typed from 006757e0
@@ -645,7 +622,7 @@ pub fn compute_initial_target(e: &mut Engine, this: u32, actor: u32) -> u32 {
 /// reference's or the actor's, the linked reference's (else the actor's); no location or type 2 the
 /// start location's, set from the current location first when the actor has none.
 pub fn location_world(e: &mut Engine, this: u32, actor: u32) -> u32 {
-    let location = e.mem.u32(at(this, LOCATION));
+    let location = package::primary_location(e, this);
     if location == 0 || location_type(e, location) == 2 {
         if actor == 0 {
             return 0;
@@ -698,7 +675,7 @@ pub fn location_world(e: &mut Engine, this: u32, actor: u32) -> u32 {
 // Typed from 00675c20
 /// `TESPackage::GetLocationCell` (Xbox PDB): as [`location_world`], for the cell.
 pub fn location_cell(e: &mut Engine, this: u32, actor: u32) -> u32 {
-    let location = e.mem.u32(at(this, LOCATION));
+    let location = package::primary_location(e, this);
     if location == 0 || location_type(e, location) == 2 {
         if actor == 0 {
             return 0;
@@ -755,7 +732,7 @@ pub fn location_cell(e: &mut Engine, this: u32, actor: u32) -> u32 {
 /// one); no location or type 2 the start location's (set from the current location first when the
 /// actor's extra data has none). Returns `out`.
 pub fn location_coord(e: &mut Engine, this: u32, out: u32, actor: u32) -> u32 {
-    let location = e.mem.u32(at(this, LOCATION));
+    let location = package::primary_location(e, this);
     let mut point = point_at(e, DEFAULT_POINT);
     if location == 0 || location_type(e, location) == 2 {
         if actor != 0 {
@@ -821,7 +798,7 @@ pub fn location_coord(e: &mut Engine, this: u32, out: u32, actor: u32) -> u32 {
 /// `TESPackage::GetLocationReference` (Xbox PDB): as [`second_location_reference`], for the own
 /// location (the chosen reference from the first location's process slot).
 pub fn location_reference(e: &mut Engine, this: u32, actor: u32) -> u32 {
-    let location = e.mem.u32(at(this, LOCATION));
+    let location = package::primary_location(e, this);
     if location == 0 || location_type(e, location) == 2 {
         return actor;
     }
@@ -843,7 +820,7 @@ pub fn location_reference(e: &mut Engine, this: u32, actor: u32) -> u32 {
 /// reference whose base form has the form type 0x15 and whose own radius is zero, half the
 /// smallest side of the base form's bound box, truncated; otherwise the location's own radius.
 pub fn location_radius_for(e: &mut Engine, this: u32, actor: u32) -> i32 {
-    let location = e.mem.u32(at(this, LOCATION));
+    let location = package::primary_location(e, this);
     if location == 0 {
         return 0;
     }
@@ -891,11 +868,10 @@ pub fn location_radius_for(e: &mut Engine, this: u32, actor: u32) -> i32 {
 
 /// The second location's radius done in place (`00675670`: the second location's read and its
 /// radius, both one-line bodies).
-fn second_radius(e: &Engine, this: u32) -> i32 {
-    match held_second_location(e, this) {
-        0 => 0,
-        location => i32::from_ne_bytes(location_radius(e, location).to_ne_bytes()),
-    }
+fn second_radius(e: &mut Engine, this: u32) -> i32 {
+    i32::from_ne_bytes(
+        typed_call!(FAMILY, 0x0067_5670, second_location_radius(e, this)).to_ne_bytes(),
+    )
 }
 
 /// The default radius setting.
@@ -1066,7 +1042,7 @@ fn second_location_test(
     }
     let mut furniture_check = furniture_check != 0;
     let subject_actor = if is_actor(e, subject) { subject } else { 0 };
-    let location = held_second_location(e, this);
+    let location = package::read_second_location(e, this);
     if location == 0 {
         return true;
     }
@@ -1123,7 +1099,7 @@ fn second_location_test(
     if radius == 0 {
         radius = default_radius(e);
     }
-    if pack_type(e, this) == 5 && subject_cell != 0 {
+    if package::read_pack_type(e, this) == 5 && subject_cell != 0 {
         let subject_at = e.vcall(subject, SLOT_POSITION, &args![]).u32();
         let second_height = e.with_stack(12, |e, buffer| {
             let made = typed_call!(
@@ -1208,7 +1184,7 @@ fn own_location_test(
     {
         furniture_check = true;
     }
-    let location = e.mem.u32(at(this, LOCATION));
+    let location = package::primary_location(e, this);
     if location != 0
         && location_type(e, location) == 3
         && !e.vcall(subject, SLOT_ACTOR_290, &args![]).bool()
@@ -1447,7 +1423,7 @@ pub fn target_at_location(e: &mut Engine, this: u32, actor: u32, extra: i32) -> 
     if !target_shares_location(e, this, actor, target) {
         return false;
     }
-    let location = e.mem.u32(at(this, LOCATION));
+    let location = package::primary_location(e, this);
     if location != 0 {
         if let Some(answer) = location_decides(e, location, actor, target) {
             return answer;
@@ -1483,7 +1459,7 @@ pub fn target_at_second_location(e: &mut Engine, this: u32, actor: u32, radius: 
     if !target_shares_location(e, this, actor, target) {
         return false;
     }
-    let location = held_second_location(e, this);
+    let location = package::read_second_location(e, this);
     if location != 0 {
         if let Some(answer) = location_decides(e, location, actor, target) {
             return answer;
@@ -1492,6 +1468,9 @@ pub fn target_at_second_location(e: &mut Engine, this: u32, actor: u32, radius: 
     let mut radius = radius;
     if radius < 0.0 {
         let mut worked_out = second_radius(e, this);
+        if worked_out == 0 {
+            second_radius(e, this);
+        }
         if worked_out == 0 && location != 0 {
             let reference = typed_call!(
                 FAMILY,
@@ -1525,9 +1504,9 @@ pub fn target_at_second_location(e: &mut Engine, this: u32, actor: u32, radius: 
 /// reference 10; zero becomes the default radius setting. 0 without that location.
 pub fn radius_actor_to_location(e: &mut Engine, this: u32, actor: u32, second: u8) -> f32 {
     let location = if second != 0 {
-        held_second_location(e, this)
+        package::read_second_location(e, this)
     } else {
-        e.mem.u32(at(this, LOCATION))
+        package::primary_location(e, this)
     };
     if location == 0 {
         return 0.0;
@@ -1570,8 +1549,13 @@ pub fn radius_actor_to_location(e: &mut Engine, this: u32, actor: u32, second: u
 /// bound, plus the actor's reach adjustment for base form types other than 0x15, 0x1b, 0x20 and
 /// 0x21; zero becomes the default radius setting. (The location `second` picks is read and not
 /// used: one-line bodies, so nothing is done.)
-pub fn radius_actor_to_ref_target(e: &mut Engine, this: u32, actor: u32, _second: u8) -> f32 {
+pub fn radius_actor_to_ref_target(e: &mut Engine, this: u32, actor: u32, second: u8) -> f32 {
     let mut radius: i32 = 0;
+    if second != 0 {
+        package::read_second_location(e, this);
+    } else {
+        package::primary_location(e, this);
+    }
     let actor_as_actor = if is_actor(e, actor) { actor } else { 0 };
     let target = heading_for(e, actor);
     if target != 0 {
@@ -1587,7 +1571,7 @@ pub fn radius_actor_to_ref_target(e: &mut Engine, this: u32, actor: u32, _second
                 extra_data::packages::package(e, list)
             );
             let extra_target = if extra != 0 { target_of(e, extra) } else { 0 };
-            if pack_type(e, this) == 0x1c && extra != 0 && extra_target != 0 {
+            if package::read_pack_type(e, this) == 0x1c && extra != 0 && extra_target != 0 {
                 radius = e.mem.i32(at(extra_target, 8));
             } else {
                 let own = target_of(e, this);
@@ -1754,11 +1738,11 @@ fn type_0_procedure(e: &Engine, this: u32) -> Option<i32> {
 
 /// Package type 1: -1 without a target; 7 when the second location is of type 6, or of type 0, 4
 /// or 5 holding a reference, object or object type; else 0x2d.
-fn type_1_procedure(e: &Engine, this: u32) -> i32 {
+fn type_1_procedure(e: &mut Engine, this: u32) -> i32 {
     if target_of(e, this) == 0 {
         return -1;
     }
-    let location = held_second_location(e, this);
+    let location = package::read_second_location(e, this);
     if location == 0 {
         return 0x2d;
     }
@@ -1842,7 +1826,7 @@ fn fixed_procedure(kind: i32) -> i32 {
 /// invalid package message into a line that is dropped, then becomes 0 and the package type 6
 /// (`SetPackType`). Not done: the stack cookie check.
 pub fn calculate_procedure_type(e: &mut Engine, this: u32, reference: u32) {
-    let procedure = match pack_type(e, this) {
+    let procedure = match package::read_pack_type(e, this) {
         0 => type_0_procedure(e, this),
         1 => Some(type_1_procedure(e, this)),
         2 => Some(type_2_procedure(e, this, reference)),
@@ -1967,8 +1951,7 @@ pub fn follow_target(e: &mut Engine, this: u32, actor: u32, flag: u8) -> u32 {
     // `00674d40` in place: the flag 0x800 (created).
     if result != 0 && is_actor(e, result) && e.mem.u32(at(this, 0x1c)) & 0x800 == 0 {
         let player = e.mem.u32(PLAYER);
-        let kind = pack_type(e, this);
-        if kind == 1 || kind == 7 {
+        if package::read_pack_type(e, this) == 1 || package::read_pack_type(e, this) == 7 {
             if result == player {
                 let process = process_of(e, actor);
                 let chosen = e.vcall(process, SLOT_PROCESS_52C, &args![]).u32();
@@ -1997,7 +1980,7 @@ pub fn follow_target(e: &mut Engine, this: u32, actor: u32, flag: u8) -> u32 {
                     crate::word_as(actor)
                 )
             );
-        } else if kind == 2 && result != player {
+        } else if package::read_pack_type(e, this) == 2 && result != player {
             typed_call!(
                 crate::ai::FAMILY,
                 0x008b_c790,
@@ -2041,7 +2024,7 @@ pub fn follow_candidate(e: &mut Engine, reference: u32, context: u32) -> bool {
                 0x0093_44a0,
                 ai_queries::queries::current_package(e, reference)
             );
-            if package != 0 && pack_type(e, package) == 1 {
+            if package != 0 && package::read_pack_type(e, package) == 1 {
                 return false;
             }
             if (typed_call!(

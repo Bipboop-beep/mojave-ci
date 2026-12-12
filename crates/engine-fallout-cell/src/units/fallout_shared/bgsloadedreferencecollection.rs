@@ -1159,7 +1159,12 @@ mod tests {
         assert_ne!(table, 0);
         assert_eq!(
             log(&e),
-            vec![(TABLE_ALLOCATE, vec![0x94]), (MEMSET, vec![table, 0, 0x94])]
+            vec![
+                (0x0052_7770, vec![map.addr(), 0x25]),
+                (0x0052_77d0, vec![map.addr(), 0x25]),
+                (TABLE_ALLOCATE, vec![0x94]),
+                (MEMSET, vec![table, 0, 0x94])
+            ]
         );
     }
 
@@ -1175,8 +1180,11 @@ mod tests {
         assert_eq!(
             log(&e),
             vec![
+                (0x0052_6b70, vec![this]),
                 (MAP_CLEAR, vec![this]),
+                (0x0052_7840, vec![this]),
                 (MAP_CLEAR, vec![this]),
+                (0x0052_78a0, vec![this]),
                 (MAP_CLEAR, vec![this]),
                 (TABLE_FREE, vec![table]),
                 (OPERATOR_DELETE, vec![this]),
@@ -1196,7 +1204,14 @@ mod tests {
         assert_eq!(e.mem.u32(map.addr()), NI_T_MAP_VTABLE);
         assert_eq!(e.mem.u32(map.addr() + 4), 7);
         let table = e.mem.u32(map.addr() + 8);
-        assert_eq!(log(&e)[1], (MEMSET, vec![table, 0, 28]));
+        assert_eq!(
+            log(&e),
+            vec![
+                (0x0052_77d0, vec![map.addr(), 7]),
+                (TABLE_ALLOCATE, vec![28]),
+                (MEMSET, vec![table, 0, 28])
+            ]
+        );
         e.call_log = Some(vec![]);
         assert_eq!(
             ni_t_map_reference_scalar_deleting_destructor(&mut e, map, 1),
@@ -1214,7 +1229,11 @@ mod tests {
         );
         assert_eq!(
             log(&e),
-            vec![(MAP_CLEAR, vec![map.addr()]), (TABLE_FREE, vec![table])]
+            vec![
+                (0x0052_78a0, vec![map.addr()]),
+                (MAP_CLEAR, vec![map.addr()]),
+                (TABLE_FREE, vec![table])
+            ]
         );
         ni_t_map_base_reference_scalar_deleting_destructor(&mut e, map, 1);
         assert_eq!(

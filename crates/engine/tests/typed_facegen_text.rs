@@ -32,6 +32,7 @@ use engine_typed::facegen::{self, text};
 /// Natives of other families this file's typed code reaches with `typed_call!`; their own
 /// differential tests run them.
 const BATCH_NATIVES: &[u32] = &[
+    0x0040_1030,
     0x0040_6ce0,
     0x0040_6d30,
     0x0040_6d50,
@@ -1398,6 +1399,7 @@ fn facegen_text_table_insert() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
+    .family(&engine_typed::interface::INTERFACE)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4]),
         Input::Of(&[0, 1, 2]),
@@ -1448,6 +1450,7 @@ fn facegen_text_table_insert_n() {
     .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
     .goes_by_address(&[SAME_WORD])
+    .family(&engine_typed::interface::INTERFACE)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4]),
         Input::Of(&[0, 1, 2]),
@@ -2235,6 +2238,7 @@ fn facegen_text_read_csv_file() {
         .family(&facegen::FACEGEN)
         .goes_by_address(&[SAME_WORD])
         // The file (missing for the file-exists test, or not opening), the table's state.
+        .family(&engine_typed::interface::INTERFACE)
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag, Input::Of(&[0, 2])])
         .setup(|e, case: &Case| {
             world(e);

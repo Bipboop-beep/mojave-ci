@@ -8,6 +8,8 @@
 //! are doubles, and the functions the native code reaches through `typed_call!` are named
 //! families (`forms` and the leaves), so their real code runs on the direct run.
 
+#[path = "typed_forms/entry_point.rs"]
+mod entry_point;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -60,12 +62,9 @@ const RUN_AND_GUN: u32 = 0x011d_5f88;
 const RESTORE_RATE: u32 = 0x011d_5ff4;
 const WEAPON_BYTE_F4: u32 = 0x0044_6390;
 const WEAPON_FLOAT_138: u32 = 0x0082_1660;
-const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 const ENTRY_ACTOR: u32 = 0x011d_ea3c;
 const DEFAULT_WEAPON: u32 = 0x011c_a278;
 
-/// Maps action points' globals and tables, the setting accessors and the weapon getters; the
-/// entry point doubles the cost it is given.
 fn ap_world(e: &mut Engine) {
     for page in [0x0119_b000, 0x011d_5000, 0x011d_e000, 0x011c_a000] {
         e.map(page, 0x1000);
@@ -78,12 +77,6 @@ fn ap_world(e: &mut Engine) {
     e.register_double(WEAPON_FLOAT_138, |e, a| {
         st0(f64::from(e.mem.f32(a[0] + 0x138)))
     });
-    e.register_double(HANDLE_ENTRY_POINT, |e, a| {
-        let cost = e.mem.f32(a[3]);
-        e.mem.set_f32(a[3], cost * 2.0);
-        Ret::default()
-    });
-    e.mem.set_u32(ENTRY_ACTOR, 0x0bad_0001);
     e.mem.set_u32(DEFAULT_WEAPON, 0x0bad_0002);
 }
 
@@ -171,15 +164,27 @@ fn ap_0066dce0_weapon_cost() {
     ))
     .goes_by_address(&[0x0040_3e20])
     .cases()
-    .inputs(&[Input::Of(&[0, 1, 2])])
+    .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, case| {
         let w0 = case.word(0);
         ap_world(e);
         ap_costs(e, 30.0);
+        let weapon = e.mem.alloc(0x140);
+        let filter = if w0 == 0 {
+            e.mem.u32(DEFAULT_WEAPON)
+        } else {
+            weapon
+        };
+        let actor = entry_point::actor(e, 0x28, filter, case.word(1) != 0, |e, a| {
+            let cost = e.mem.u32(a[3]);
+            let old = e.mem.f32(cost);
+            e.mem.set_f32(cost, old * 2.0);
+            Ret::default()
+        });
+        e.mem.set_u32(ENTRY_ACTOR, actor);
         if w0 == 0 {
             return vec![0];
         }
-        let weapon = e.mem.alloc(0x140);
         e.mem.set_u8(weapon + 0xf4, 4);
         if w0 == 2 {
             // Bit 3 at +0x12C: the weapon's own float, a signalling NaN.
@@ -1130,6 +1135,7 @@ const PRINT_MESSAGE: u32 = 0x005b_5e40;
 fn bp_005e3c60_destructor() {
     Diff::new(entry!(0x005e_3c60, bgsbodypart::fn_005e3c60(Ptr)))
         .goes_by_address(&[0x0051_b950])
+        .goes_by_address(&[0x005e_3d50])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             quiet(
@@ -1569,6 +1575,7 @@ fn bd_005e4c90_init_item() {
         0x0048_4e60,
         0x0048_5d50,
     ])
+    .goes_by_address(&[0x005e_3d80])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let w0 = case.word(0);
@@ -1664,6 +1671,7 @@ fn bd_005e4d80_load() {
             0x005e_50c0,
             0x0068_38b0,
         ])
+        .goes_by_address(&[0x005e_3af0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, case| {
             let w0 = case.word(0);
@@ -2093,6 +2101,7 @@ fn ac_0066deb0_constructor() {
 fn ac_0066df40_destructor() {
     Diff::new(entry!(0x0066_df40, actorcause::fn_0066df40(Ptr)))
         .goes_by_address(&[0x0040_1030, 0x0042_ce10, 0x0047_02f0])
+        .goes_by_address(&[0x0063_f7b0])
         .cases()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
@@ -2232,6 +2241,7 @@ fn ac_0066e100_clear_actor() {
         0x0066_e100,
         actorcause::actor_cause_clear_actor(u32)
     ))
+    .goes_by_address(&[0x005c_a4f0])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _| {
         cause_world(e);
@@ -2260,6 +2270,7 @@ fn ac_0066e100_clear_actor() {
 fn ac_0066e200_reset() {
     Diff::new(entry!(0x0066_e200, actorcause::fn_0066e200(Ptr)))
         .goes_by_address(&[0x0040_1030, 0x0047_02f0])
+        .goes_by_address(&[0x0063_f7b0])
         .cases()
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -2364,6 +2375,7 @@ fn ac_0066e810_init_load_list() {
         actorcause::actor_cause_init_load_actor_causes_list(u32)
     ))
     .goes_by_address(&[0x0047_d3d0])
+    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _| {
         cause_world(e);
@@ -2637,6 +2649,7 @@ fn cp_0058a9e0_load() {
             0x0050_0940,
             0x0058_b960,
         ])
+        .goes_by_address(&[0x0068_0960])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let w0 = case.word(0);
@@ -2719,6 +2732,7 @@ fn cp_0058ad90_init_item() {
         0x0089_1170,
         0x00ec_43fb,
     ])
+    .goes_by_address(&[0x0063_f7b0, 0x0068_0a20])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         let w0 = case.word(0);
@@ -2946,6 +2960,7 @@ fn cp_0058a680_copy() {
             0x0089_1170,
             0x00ec_43fb,
         ])
+        .goes_by_address(&[0x0068_0a70])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             let w0 = case.word(0);
@@ -2987,6 +3002,7 @@ fn cp_0058a750_compare() {
             0x00ec_43fb,
             0x00ec_4835,
         ])
+        .goes_by_address(&[0x0068_0b70])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(|e, case| {
             let w0 = case.word(0);
@@ -3084,6 +3100,7 @@ fn cp_0058ac10_save() {
             0x005f_36f0,
             0x0089_1170,
         ])
+        .goes_by_address(&[0x0068_0910])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let w0 = case.word(0);

@@ -494,6 +494,7 @@ fn do_idle_diff() {
         .families()
         .goes_by_address(&[0x008b_c700])
         .goes_by_address(&[0x0045_8030, 0x0096_7090])
+        .goes_by_address(&[0x0059_5d10, 0x005c_bb50])
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[0, 1, 2]),

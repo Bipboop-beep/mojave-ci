@@ -2356,6 +2356,7 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
             0x00a7_ee30,
             0x00aa_13e0,
         ])
+        .goes_by_address(&[0x0062_1e60, 0x0062_1f60])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             map_unit(e);

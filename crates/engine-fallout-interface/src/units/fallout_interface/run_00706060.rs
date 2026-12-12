@@ -99,6 +99,7 @@ mod n059_tests {
         assert_eq!(
             log,
             vec![
+                (0x0070_60d0, vec![0x5000]),
                 (NI_POINTER_DESTRUCT, vec![0x50e4]),
                 (RENDERED_MENU_DESTRUCT, vec![0x5000]),
                 (FREE, vec![0x5000]),
