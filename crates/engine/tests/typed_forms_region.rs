@@ -3459,10 +3459,6 @@ impl RegionDiff for Diff {
 
 fn install_record_resources(e: &mut Engine, fail_on: u32) {
     install_lists(e);
-    // The failed texture allocation still passes the string at null + WORD_SIZE.
-    if fail_on != 0 {
-        e.map(0, 0x1000);
-    }
     let mut allocations = 0;
     e.register_double(ALLOCATE, move |e, a| {
         allocations += 1;
@@ -3511,6 +3507,14 @@ fn install_record_resources(e: &mut Engine, fail_on: u32) {
     e.put_vtable(TEST_VTABLE, &slots);
 }
 
+fn install_texture_resources(e: &mut Engine, fail_on: u32) {
+    install_record_resources(e, fail_on);
+    // The failed texture allocation still passes the string at null + WORD_SIZE.
+    if fail_on != 0 {
+        e.map(0, 0x1000);
+    }
+}
+
 fn record_source(e: &mut Engine) -> u32 {
     let source = dirty_region(e, RECORD_SIZE);
     e.mem.set_u32(source, TEST_VTABLE);
@@ -3539,7 +3543,7 @@ fn record_constructors_initialize_only_their_own_members() {
         diff.record()
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, case| {
-                install_record_resources(e, case.word(0));
+                install_texture_resources(e, case.word(0));
                 vec![dirty_region(e, RECORD_SIZE)]
             })
     };
@@ -3563,7 +3567,7 @@ fn record_copy_constructors_keep_source_aliasing_and_allocation_failures() {
         diff.record()
             .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
             .setup(|e, case| {
-                install_record_resources(e, case.word(0));
+                install_texture_resources(e, case.word(0));
                 let source = record_source(e);
                 let this = if case.word(1) == 0 {
                     dirty_region(e, RECORD_SIZE)
@@ -3599,7 +3603,7 @@ fn record_copies_handle_outer_and_inner_allocation_failures() {
         diff.record()
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(|e, case| {
-                install_record_resources(e, case.word(0));
+                install_texture_resources(e, case.word(0));
                 vec![record_source(e)]
             })
     };
@@ -3670,7 +3674,7 @@ fn record_deleting_destructors_test_only_the_low_flag() {
                 e.mem.set_u32(member, TEST_VTABLE);
                 e.mem
                     .set_u32(this + MEMBER, if case.word(1) == 0 { 0 } else { member });
-                if address == 0x004f_1f40 {
+                if matches!(address, 0x004f_1f40 | 0x004f_50b0) {
                     linked_nodes(e, this + MEMBER, case.word(1));
                 }
                 vec![this, case.word(0)]

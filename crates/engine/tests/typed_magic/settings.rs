@@ -892,6 +892,7 @@ fn magic_set_full_name() {
     // The current name (none, "Fire", "fire", "Frost") against the new one (none, "Fire", "Water").
     Diff::new(entry!(0x0040_8570, setting::set_full_name(Ptr<_>, Ptr)))
         .settings()
+        .goes_by_address(&[0x0048_9100])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 4])])
         .setup(|e, c| {
             world(e);
@@ -1287,6 +1288,7 @@ fn magic_create_effect() {
     ))
     .settings()
     .goes_by_address(&[0x0040_7800, 0x008d_8500])
+    .goes_by_address(&[0x0048_9100, 0x005a_8060])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -1324,6 +1326,7 @@ fn magic_create_default_effects() {
     Diff::new(entry!(0x0040_8f60, collection::create_default_effects()))
         .settings()
         .goes_by_address(&[0x0040_7800, 0x008d_8500])
+        .goes_by_address(&[0x0048_9100, 0x005a_8060])
         .inputs(&[Input::Of(&[0, 1, 0x20, 0x15, 0x3f])])
         .setup(|e, c| {
             world(e);
