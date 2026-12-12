@@ -2394,16 +2394,18 @@ pub fn fn_00452480(e: &mut Engine) -> u8 {
 /// `00a61cd0`) when `bAllowUnusedPurge` (`004524f0`) or `force` is set,
 /// flushes again and releases the lock (`00452530`).
 pub fn tes_clean_up_unused_textures(e: &mut Engine, this: Ptr<TES>, force: u8) {
-    if e.call(0x0045_2540, &args![this]).u8() == 0 {
+    // The loading menu tries CLEANUP_LOCK on wake. Counting the local helpers
+    // as extra steps can wake it during the purge and lose a redraw.
+    if e.inline_helper().call(0x0045_2540, &args![this]).u8() == 0 {
         return;
     }
-    e.call(0x0045_2510, &args![]);
+    e.inline_helper().call(0x0045_2510, &args![]);
     e.call(0x0066_4cd0, &args![1u32]);
-    if e.call(0x0045_24f0, &args![this]).u8() != 0 || force != 0 {
+    if e.inline_helper().call(0x0045_24f0, &args![this]).u8() != 0 || force != 0 {
         e.call(0x00a6_1cd0, &args![]);
     }
     e.call(0x0066_4cd0, &args![1u32]);
-    e.call(0x0045_2530, &args![]);
+    e.inline_helper().call(0x0045_2530, &args![]);
 }
 
 // Translated from 004524f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -9074,6 +9076,22 @@ mod tests {
         );
         let tes: Ptr<TES> = e.new_object();
         (e, tes)
+    }
+
+    #[test]
+    fn texture_cleanup_steps_only_the_lock_flush_purge_and_release_calls() {
+        const LOCK: u32 = 0x0040_fbf0;
+        const FLUSH: u32 = 0x0066_4cd0;
+        const PURGE: u32 = 0x00a6_1cd0;
+        const RELEASE: u32 = 0x0040_fba0;
+        thread_local! {
+            static STEPS: RefCell<Vec<u32>> = const { RefCell::new(Vec::new()) };
+        }
+        let (mut e, tes) = cleanup_engine(0, 0);
+        e.slice_left = 0;
+        e.slice_hook = Some(|_, addr| STEPS.with_borrow_mut(|steps| steps.push(addr)));
+        tes_clean_up_unused_textures(&mut e, tes, 1);
+        assert_eq!(STEPS.take(), [LOCK, FLUSH, PURGE, FLUSH, RELEASE]);
     }
 
     #[test]

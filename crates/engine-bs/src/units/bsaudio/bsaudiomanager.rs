@@ -1713,7 +1713,10 @@ pub fn fn_00adb1a0(
         in_audio_context(e, |e| {
             let section = this.addr() + 0xac;
             enter_section(e, section);
-            let message = e.call(0x00ad_ad60, &args![this]).ptr::<BSSoundMessage>();
+            let message = e
+                .inline_helper()
+                .call(0x00ad_ad60, &args![this])
+                .ptr::<BSSoundMessage>();
             if !message.is_null() {
                 // The smart-pointer temporary built from the argument.
                 e.with_stack(4, |e, temporary| {
@@ -2148,7 +2151,7 @@ pub fn bs_audio_manager_fade_out(
     value: u32,
     time: u32,
 ) {
-    e.call(
+    e.inline_helper().call(
         0x00ad_b1a0,
         &args![this, 0x09, id, 0, value, 0, time as f32, 0.0f32, 0.0f32],
     );

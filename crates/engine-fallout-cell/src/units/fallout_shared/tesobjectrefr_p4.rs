@@ -3991,7 +3991,8 @@ pub fn tes_object_refr_set_parent_cell(e: &mut Engine, this: Ptr<TESObjectREFR>,
             e.mem.set_f32(loaded + 8, height);
         }
         if me == player(e) {
-            e.call(0x0057_5c90, &engine_core::args![0u8]);
+            e.inline_helper()
+                .call(0x0057_5c90, &engine_core::args![0u8]);
         }
     }
     if is_actor(e, me) && typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, me)) != 0 {

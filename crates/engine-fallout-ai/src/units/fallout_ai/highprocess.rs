@@ -1302,7 +1302,8 @@ pub fn low_process_set_locked_location(e: &mut Engine, this: Ptr<LowProcess>, on
 // Translated from 008d80a0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `LowProcess::GetAlert` (Xbox PDB) tests flag bit 0x08.
 pub fn low_process_get_alert(e: &mut Engine, this: Ptr<LowProcess>) -> bool {
-    e.call(0x008d_7e60, &engine_core::args![this, FLAG_ALERT])
+    e.inline_helper()
+        .call(0x008d_7e60, &engine_core::args![this, FLAG_ALERT])
         .bool()
 }
 

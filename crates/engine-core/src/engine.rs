@@ -411,6 +411,17 @@ pub const TRACE_KEEP: usize = 4000;
 /// call, oldest first.
 pub type Trace = std::collections::VecDeque<(u32, Vec<u32>, u32)>;
 
+/// One dispatch of a helper that ran as part of its caller's translation.
+pub struct InlineHelper<'a>(&'a mut Engine);
+
+impl InlineHelper<'_> {
+    /// Like [`Engine::call`], including replacements, the stack and diagnostics.
+    /// Only this edge costs no slice step. Calls inside it still take their own steps.
+    pub fn call(self, addr: u32, args: &[u32]) -> Ret {
+        self.0.call_full(addr, args, false)
+    }
+}
+
 impl Default for Engine {
     fn default() -> Self {
         Self::new()
@@ -1095,6 +1106,12 @@ impl Engine {
         self.dispatch(addr, args)
     }
 
+    /// Route a formerly plain Rust helper through the function table without
+    /// moving a pending thread wake earlier in the translated work.
+    pub fn inline_helper(&mut self) -> InlineHelper<'_> {
+        InlineHelper(self)
+    }
+
     /// [`Engine::call`]'s body, also inlined into [`Engine::vcall`].
     ///
     /// The fast path: a plain function in the cache, no diagnostic on, the time slice not used
@@ -1132,7 +1149,7 @@ impl Engine {
                 }
             }
         }
-        self.call_full(addr, args)
+        self.call_full(addr, args, true)
     }
 
     /// [`Engine::call`] of `addr` with `words`, except that where the call would run `expect` (the
@@ -1348,7 +1365,7 @@ impl Engine {
     /// the function table: what the fast path ([`Engine::dispatch`]) leaves out.
     #[cold]
     #[inline(never)]
-    fn call_full(&mut self, addr: u32, args: &[u32]) -> Ret {
+    fn call_full(&mut self, addr: u32, args: &[u32], step: bool) -> Ret {
         // Every call takes this path while a diagnostic is on: typed calls go by address from
         // here on, so the diagnostic sees them ([`crate::typed`]).
         if self.typed.any_allowed() {
@@ -1358,7 +1375,7 @@ impl Engine {
             log.push((addr, args.to_vec()));
         }
         if let Some(f) = self.cached(addr) {
-            return self.run(addr, args, Ok(f));
+            return self.run(addr, args, Ok(f), step);
         }
         if crate::profile::on() {
             crate::profile::cache_miss();
@@ -1369,7 +1386,7 @@ impl Engine {
             && self.funcs.contains_key(&addr)
         {
             // Registered on another thread's engine since this one last looked.
-            return self.call_full(addr, args);
+            return self.call_full(addr, args, step);
         }
         let Some(f) = self.funcs.get(&addr).copied() else {
             if let Some(row) = crate::static_exit::row(addr) {
@@ -1392,20 +1409,16 @@ impl Engine {
             }
             Callable::Double => Err(Rc::clone(&self.doubles[&addr])),
         };
-        self.run(addr, args, f)
+        self.run(addr, args, f, step)
     }
 
     /// The rest of [`Engine::call`] once the callee is found: the budget, the profile, the
     /// call stack, the call itself and the trace. A double is the one registered when the call
     /// began: a hook that registers another at `addr` changes the next call, not this one.
     #[inline(always)]
-    fn run(&mut self, addr: u32, args: &[u32], f: Result<AbiFn, Double>) -> Ret {
-        if let Some(hook) = self.slice_hook {
-            if self.slice_left == 0 {
-                hook(self, addr);
-            } else {
-                self.slice_left -= 1;
-            }
+    fn run(&mut self, addr: u32, args: &[u32], f: Result<AbiFn, Double>, step: bool) -> Ret {
+        if step {
+            self.typed_slice_step(addr);
         }
         if let Some(budget) = &mut self.call_budget {
             if *budget == 0 {
@@ -2915,6 +2928,50 @@ mod tests {
             (&full.0, &full.1, full.2, full.3),
             (&by_call.0, &by_call.1, by_call.2, 0)
         );
+    }
+
+    #[test]
+    fn an_inline_helper_honours_replacement_and_tracing_without_slicing() {
+        const HELPER: u32 = 0x0040_3000;
+        let mut e = Engine::new();
+        e.register(HELPER, |_, _| Ret::default());
+        e.slice_left = 7;
+        assert_eq!(e.inline_helper().call(HELPER, &[]).eax, 0);
+        e.register_double(HELPER, |e, words| {
+            assert_eq!(e.call_stack, [HELPER]);
+            Ret {
+                eax: words[0] + 1,
+                ..Ret::default()
+            }
+        });
+        e.set_trace(Some(Default::default()));
+        assert_eq!(e.inline_helper().call(HELPER, &[4]).eax, 5);
+        assert_eq!(e.take_trace().unwrap(), [(HELPER, vec![4], 5)]);
+        assert!(e.call_stack.is_empty());
+        assert_eq!(e.slice_left, 7);
+    }
+
+    #[test]
+    fn only_the_nested_call_spends_the_slice_or_runs_its_hook() {
+        const HELPER: u32 = 0x0040_3000;
+        const NESTED: u32 = 0x0040_3010;
+        let mut e = Engine::new();
+        e.register(HELPER, |e, args| e.call(NESTED, args));
+        e.register(NESTED, |e, _| {
+            assert_eq!(e.call_stack, [HELPER, NESTED]);
+            Ret::default()
+        });
+        e.slice_hook = Some(|e, addr| {
+            assert_eq!(addr, NESTED);
+            assert_eq!(e.call_stack, [HELPER]);
+            e.slice_left = e.slice_len;
+        });
+        e.slice_len = 2;
+        e.slice_left = 1;
+        e.inline_helper().call(HELPER, &[]);
+        assert_eq!(e.slice_left, 0);
+        e.inline_helper().call(HELPER, &[]);
+        assert_eq!(e.slice_left, e.slice_len);
     }
 
     /// The trace keeps the last `trace_keep` returned calls with their words, oldest first.
