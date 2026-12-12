@@ -1646,6 +1646,16 @@ fn adjustment_from_00ddc830() {
 #[test]
 fn adjustment_from_00dffb30() {
     check_delete(
+        Diff::new(entry!(0x00df_cfc0, deletion::adjust_and_delete_00dfcfc0(Ptr, u32) -> Ptr)),
+        0x10,
+        Base::Body(0x00df_cfd0),
+    );
+    check_delete(
+        Diff::new(entry!(0x00df_bd70, deletion::adjust_and_delete_00dfbd70(Ptr, u32) -> Ptr)),
+        0x8,
+        Base::Native,
+    );
+    check_delete(
         Diff::new(entry!(0x00df_fb30,deletion::adjust_and_delete_00dffb30(Ptr,u32) -> u32)),
         0x8,
         Base::Body(0x00e4_6b80),

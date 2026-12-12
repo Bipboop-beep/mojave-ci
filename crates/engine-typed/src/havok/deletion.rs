@@ -2444,6 +2444,30 @@ pub fn adjust_and_delete_00dff9a0(e: &mut Engine, this: Ptr, flags: u32) -> u32 
     .addr()
 }
 
+// Typed from 00dfbd70
+pub fn adjust_and_delete_00dfbd70(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+    const OFFSET: u32 = 0x8;
+    let object = Ptr::new(this.addr().wrapping_sub(OFFSET));
+    typed_call!(
+        FAMILY,
+        0x00df_bd40,
+        deleting_destructor_00dfbd40(e, object, crate::crt::low_byte(flags));
+        words object, flags
+    )
+}
+
+// Typed from 00dfcfc0
+pub fn adjust_and_delete_00dfcfc0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+    const OFFSET: u32 = 0x10;
+    let object = Ptr::new(this.addr().wrapping_sub(OFFSET));
+    typed_call!(
+        FAMILY,
+        0x00df_d080,
+        deleting_destructor_00dfd080(e, object, crate::crt::low_byte(flags));
+        words object, flags
+    )
+}
+
 // Typed from 00dffb30
 pub fn adjust_and_delete_00dffb30(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
     const OFFSET: u32 = 0x8;
@@ -2935,6 +2959,8 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00df_f990, adjust_and_delete_00dff990(Ptr,u32) -> u32),
         entry!(0x00df_f9a0, adjust_and_delete_00dff9a0(Ptr,u32) -> u32),
         entry!(0x00df_fb00, deleting_destructor_00dffb00(Ptr,u8) -> Ptr),
+        entry!(0x00df_bd70, adjust_and_delete_00dfbd70(Ptr, u32) -> Ptr),
+        entry!(0x00df_cfc0, adjust_and_delete_00dfcfc0(Ptr, u32) -> Ptr),
         entry!(0x00df_fb30, adjust_and_delete_00dffb30(Ptr,u32) -> u32),
         entry!(0x00df_fb40, adjust_and_delete_00dffb40(Ptr,u32) -> u32),
         entry!(0x00df_fb50, adjust_and_delete_00dffb50(Ptr,u32) -> u32),

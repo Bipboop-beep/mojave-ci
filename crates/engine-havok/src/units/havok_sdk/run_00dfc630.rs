@@ -206,8 +206,10 @@ pub fn fn_00dfcf60(e: &mut Engine, this: Ptr, mode: u32) -> Ptr {
 // Translated from 00dfcfc0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Thunk: moves `this` back by `0x10` (`SUB ECX,0x10`) and jumps to the deleting destructor
 /// `00dfd080` (`RET 4`); the caller gets its `EAX`, `this - 0x10`. The class is unconfirmed.
-pub fn fn_00dfcfc0(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    deleting_destructor_00dfd080(e, Ptr::new(this.addr().wrapping_sub(0x10)), flags)
+pub fn fn_00dfcfc0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+    const OFFSET: u32 = 0x10;
+    let object = this.addr().wrapping_sub(OFFSET);
+    e.call(0x00df_d080, &args![object, flags]).ptr()
 }
 
 // Translated from 00dfcfd0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -799,7 +801,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00dfd120, return_constant_00dfd120() -> u32),
         entry!(0x00df_c850, fn_00dfc850(Ptr, u32) -> Ptr),
         entry!(0x00df_cf60, fn_00dfcf60(Ptr, u32) -> Ptr),
-        entry!(0x00df_cfc0, fn_00dfcfc0(Ptr, u8) -> Ptr),
+        entry!(0x00df_cfc0, fn_00dfcfc0(Ptr, u32) -> Ptr),
         entry!(0x00df_cfd0, fn_00dfcfd0(Ptr)),
         entry!(0x00df_c570, fn_00dfc570()),
         entry!(0x00df_c580, fn_00dfc580()),
@@ -1237,9 +1239,10 @@ mod tests_a05 {
         e.register(0x00df_cfd0, |_, _| Ret::default());
         e.call_log = Some(vec![]);
         let this = e.mem.alloc(0x20) + 0x10;
-        let got = e.call(0x00df_cfc0, &args![this, 0u32]).u32();
+        let got = e.call(0x00df_cfc0, &args![this, 0xffff_ff80u32]).u32();
         assert_eq!(got, this - 0x10);
         let log = e.call_log.take().unwrap();
+        assert_eq!(log[1], (0x00df_d080, vec![got, 0xffff_ff80]));
         let calls: Vec<_> = log.iter().filter(|(a, _)| *a == 0x00df_cfd0).collect();
         assert_eq!(calls.len(), 1);
         assert_eq!(calls[0].1, vec![this - 0x10]);
