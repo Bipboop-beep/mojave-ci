@@ -18364,6 +18364,7 @@ mod tests {
 
     /// An actor, a target and an acquire object for `fn_008987f0`.
     fn reaction_setup(e: &mut Engine) -> (Ptr<Actor>, Ptr<Actor>, Ptr) {
+        stub(e, ACTOR_GET_DETECTION_LEVEL_AGAINST_ACTOR, 0);
         let actor = actor_with(
             e,
             &[
