@@ -69,6 +69,7 @@ use crate::culling::layout::{NiAVObject, NiMatrix3, NiNode, NiPoint3, NiTransfor
 pub mod decal_node;
 pub mod extra;
 pub mod form_words;
+pub mod forward;
 pub mod layout;
 pub mod loaded_refs;
 pub mod math;
@@ -332,5 +333,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0040_5630, string_map::hash_map_new(Ptr, u32) -> Ptr),
     ];
     funcs.extend(misc_018::funcs());
+    funcs.extend(forward::funcs());
     funcs
 }

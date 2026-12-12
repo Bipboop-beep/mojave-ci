@@ -10,6 +10,9 @@
 //! height of an actor, D3DX's inverse, the arrays' element destructors and set-ups, the square root)
 //! and the imports (interlocked operations, the thread id, `Sleep`). Everything else runs translated.
 
+#[path = "typed_dispatch/forward.rs"]
+mod forward;
+
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input, Value};
