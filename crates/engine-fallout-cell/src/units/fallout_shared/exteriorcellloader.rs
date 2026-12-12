@@ -1138,9 +1138,9 @@ mod tests {
                 0x0052_8800,
             ]
         );
-        assert_eq!(log[2].1[0], 0x0600_0800);
-        assert_eq!(log[4].1, vec![task]);
-        assert_eq!(log[6].1, vec![task]);
+        assert_eq!(log[3].1[0], 0x0600_0800);
+        assert_eq!(log[5].1, vec![task]);
+        assert_eq!(log[7].1, vec![task]);
     }
 
     #[test]
@@ -1172,8 +1172,8 @@ mod tests {
                 0x0052_8800,
             ]
         );
-        assert_eq!(log[5].1, vec![task]);
-        assert_eq!(log[7].1, vec![task]);
+        assert_eq!(log[6].1, vec![task]);
+        assert_eq!(log[8].1, vec![task]);
     }
 
     /// [`one_task_walk`] with the task in `state`, the real state test (`005287e0`), a count of the

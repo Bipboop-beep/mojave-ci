@@ -1496,6 +1496,7 @@ mod b028_tests {
         assert_eq!(
             log[1..],
             [
+                (0x005e_6c60, vec![this, 0]),
                 (OPERATOR_DELETE, vec![0x7000]),
                 (0x005a_a1a0, vec![this + 8]),
                 (0x005e_6470, vec![this])

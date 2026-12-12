@@ -2750,7 +2750,8 @@ mod tests {
         let log = e.call_log.take().unwrap();
         assert_eq!(log[1], (0x0084_4a90, vec![this]));
         assert_eq!(log[2], (MAP_INITIALIZER, vec![this, 0, 0]));
-        assert_eq!(log[3], (MAP_INITIALIZER, vec![this + 0x10, 0, 0]));
+        assert_eq!(log[3], (0x0084_4a90, vec![this + 0x10]));
+        assert_eq!(log[4], (MAP_INITIALIZER, vec![this + 0x10, 0, 0]));
         assert_eq!(e.mem.u32(this), 0x0107_ed08);
         assert_eq!(e.mem.u32(this + 0x10), 0x0107_ed08);
     }
