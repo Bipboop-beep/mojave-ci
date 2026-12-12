@@ -426,7 +426,12 @@ fn capsule_world(e: &mut Engine) {
         Ret::default()
     });
     for vtable in [CAPSULE, TRANSFORM] {
-        slot(e, (vtable, 0x8c), 2, |e, a| {
+        slot(e, (vtable, 0x8c), 2, move |e, a| {
+            if vtable == CAPSULE {
+                const VERTICES: u32 = 0x20;
+                const BOTH_ENDPOINTS: u32 = 2 * 4;
+                log_words(e, CAPSULE_CONSTRUCT, a[1] + VERTICES, BOTH_ENDPOINTS);
+            }
             e.mem.set_u32(a[0] + 8, a[1]);
             Ret::default()
         });
@@ -468,6 +473,7 @@ pub(super) const LEAVES_LOCALS: &[(u32, usize, u32)] = &[
     (0x0056_ea90, 0, 0x60),
     (PHANTOM_CONSTRUCT, 1, 0x60),
     (0x0062_2290, 0, 0),
+    (0x0062_22c0, 0, 0),
     (0x0055_9450, 0, 4),
     // A collision object.
     (0x00b0_a2a0, 2, 0),
