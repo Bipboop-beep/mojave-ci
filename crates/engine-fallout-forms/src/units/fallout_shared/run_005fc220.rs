@@ -245,7 +245,7 @@ pub fn fn_005fc860(e: &mut Engine, this: Ptr) {
         let at = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
         let rank = e.mem.u32(at);
         if rank != 0 {
-            fn_005fc8d0(e, Ptr::new(rank), 1);
+            e.call(0x005f_c8d0, &engine_core::args![Ptr::<()>::new(rank), 1u32]);
         }
         let list = e.call(RANK_LIST, &args![this]).u32();
         e.call(NODE_REMOVE, &args![list]);

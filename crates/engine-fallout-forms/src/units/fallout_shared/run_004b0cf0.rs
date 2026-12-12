@@ -116,7 +116,7 @@ pub fn fn_004b0eb0(e: &mut Engine, this: Ptr) {
 pub fn fn_004b0ef0(e: &mut Engine, this: Ptr) {
     let count = this.addr().wrapping_add(8);
     if e.call(0x0040_19a0, &args![count]).u32() == 0 && !this.is_null() {
-        fn_004b0f40(e, this, 1);
+        e.call(0x004b_0f40, &engine_core::args![this, 1u32]);
     }
 }
 

@@ -366,7 +366,7 @@ pub fn spawn_part_model(
             let factor = f64::from(typed_call!(
                 FAMILY,
                 0x009b_0bd0,
-                super::fields::read_f32_009b0bd0(e, crate::word_as(part))
+                super::fields::explosion_read_f32_at_74(e, crate::word_as(part))
             ));
             let value = x87_quiet_bits(x87_store32(x87_mul(factor, scale)));
             let count = u32::from(typed_call!(

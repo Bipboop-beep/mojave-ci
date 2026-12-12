@@ -252,7 +252,7 @@ fn release_optimal_locals(
     typed_call!(
         crate::forms::FAMILY,
         0x004f_f7e0,
-        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(goal_location))
+        crate::forms::fields::write_save_game_vtable(e, crate::word_as(goal_location))
     );
     typed_call!(
         crate::extra_data::FAMILY,
@@ -652,12 +652,12 @@ pub fn fn_006d0be0(
                 typed_call!(
                     crate::forms::FAMILY,
                     0x004f_f7e0,
-                    crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(second_copy))
+                    crate::forms::fields::write_save_game_vtable(e, crate::word_as(second_copy))
                 );
                 typed_call!(
                     crate::forms::FAMILY,
                     0x004f_f7e0,
-                    crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(first_copy))
+                    crate::forms::fields::write_save_game_vtable(e, crate::word_as(first_copy))
                 );
             }
         }
@@ -667,7 +667,7 @@ pub fn fn_006d0be0(
         typed_call!(
             crate::forms::FAMILY,
             0x004f_f7e0,
-            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(goal_location))
+            crate::forms::fields::write_save_game_vtable(e, crate::word_as(goal_location))
         );
         e.call(NODE_ARRAY_B_DESTRUCT, &args![goal_nodes]);
         typed_call!(
@@ -941,7 +941,7 @@ pub fn fn_006d1520(
         typed_call!(
             crate::forms::FAMILY,
             0x004f_f7e0,
-            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+            crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
         );
         index
     })
@@ -1165,7 +1165,7 @@ pub fn fn_006d1660(
             typed_call!(
                 crate::forms::FAMILY,
                 0x004f_f7e0,
-                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location_addr))
+                crate::forms::fields::write_save_game_vtable(e, crate::word_as(location_addr))
             );
             e.call(REQUEST_COPY_DESTRUCT, &args![copy]);
         }
@@ -1262,7 +1262,10 @@ pub fn fn_006d1660(
                     typed_call!(
                         crate::forms::FAMILY,
                         0x004f_f7e0,
-                        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(new_location))
+                        crate::forms::fields::write_save_game_vtable(
+                            e,
+                            crate::word_as(new_location)
+                        )
                     );
                 }
             }
@@ -2421,18 +2424,25 @@ pub fn fn_006d2c80(
                     typed_call!(
                         crate::forms::FAMILY,
                         0x0061_3fb0,
-                        crate::forms::fields::write_u8_00613fb0(e, crate::word_as(request), 1u8)
+                        crate::forms::fields::tesrace_write_u8_at_e1(
+                            e,
+                            crate::word_as(request),
+                            1u8
+                        )
                     );
                     e.call(SOLUTION_DESTRUCT, &args![result]);
                     typed_call!(
                         crate::forms::FAMILY,
                         0x004f_f7e0,
-                        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(cover_target))
+                        crate::forms::fields::write_save_game_vtable(
+                            e,
+                            crate::word_as(cover_target)
+                        )
                     );
                     typed_call!(
                         crate::forms::FAMILY,
                         0x004f_f7e0,
-                        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(next))
+                        crate::forms::fields::write_save_game_vtable(e, crate::word_as(next))
                     );
                     typed_call!(
                         FAMILY,
@@ -2445,7 +2455,7 @@ pub fn fn_006d2c80(
                     typed_call!(
                         crate::forms::FAMILY,
                         0x004f_f7e0,
-                        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(previous))
+                        crate::forms::fields::write_save_game_vtable(e, crate::word_as(previous))
                     );
                     scope_leave(e, timer);
                     return true;
@@ -2454,7 +2464,7 @@ pub fn fn_006d2c80(
                 typed_call!(
                     crate::forms::FAMILY,
                     0x004f_f7e0,
-                    crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(cover_target))
+                    crate::forms::fields::write_save_game_vtable(e, crate::word_as(cover_target))
                 );
             }
             index += 1;
@@ -2470,7 +2480,7 @@ pub fn fn_006d2c80(
             typed_call!(
                 crate::forms::FAMILY,
                 0x004f_f7e0,
-                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(next))
+                crate::forms::fields::write_save_game_vtable(e, crate::word_as(next))
             );
         }
 
@@ -2498,7 +2508,7 @@ pub fn fn_006d2c80(
         typed_call!(
             crate::forms::FAMILY,
             0x0061_3fb0,
-            crate::forms::fields::write_u8_00613fb0(e, crate::word_as(request), 1u8)
+            crate::forms::fields::tesrace_write_u8_at_e1(e, crate::word_as(request), 1u8)
         );
         typed_call!(
             FAMILY,
@@ -2508,7 +2518,7 @@ pub fn fn_006d2c80(
         typed_call!(
             crate::forms::FAMILY,
             0x004f_f7e0,
-            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(previous))
+            crate::forms::fields::write_save_game_vtable(e, crate::word_as(previous))
         );
         scope_leave(e, timer);
         true

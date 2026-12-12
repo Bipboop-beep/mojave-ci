@@ -255,7 +255,7 @@ pub fn make_decal_list(e: &mut Engine, this: u32) {
         typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_2c60,
-            crate::cell_refs::fields::read_u32_004a2c60(e)
+            crate::cell_refs::fields::bgsdecalmanager_read_skin_node_value(e)
         )
     } else {
         typed_call!(crate::dispatch::FAMILY, 0x004e_e440, default_node_value(e))

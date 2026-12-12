@@ -112,8 +112,16 @@ pub fn differs_from(e: &mut Engine, this: u32, form: u32) -> bool {
 /// Thunk: moves `this` back by 0x30 and jumps to the deleting destructor `0051b1d0`
 /// (`run_0051af50.rs`), passing its stack word on; returns what it returns.
 pub fn thunk_to_deleting_destructor_1(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    e.call(0x0051_b1d0, &args![this.wrapping_sub(0x30), flags])
-        .u32()
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0051_b1d0,
+        crate::forms::destroy::scalar_deleting_destructor_46(
+            e,
+            crate::word_as(this.wrapping_sub(0x30)),
+            crate::word_as(flags)
+        )
+    )
+    .addr()
 }
 
 // Typed from 0051b6e0
@@ -2431,7 +2439,10 @@ pub fn set_extra_flag_2(e: &mut Engine, this: u32, set: u8) {
         let list = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(this)
+            )
         );
         extra = typed_call!(
             crate::cell_refs::FAMILY,
@@ -2463,7 +2474,10 @@ pub fn set_extra_flag_2(e: &mut Engine, this: u32, set: u8) {
             let list = typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_43c0,
-                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                    e,
+                    crate::word_as(this)
+                )
             );
             typed_call!(
                 crate::cell_refs::FAMILY,
@@ -2533,7 +2547,10 @@ pub fn set_extra_flag_8(e: &mut Engine, this: u32, set: u8) {
         let list = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(this)
+            )
         );
         extra = typed_call!(
             crate::cell_refs::FAMILY,
@@ -2561,7 +2578,10 @@ pub fn set_extra_flag_8(e: &mut Engine, this: u32, set: u8) {
             let list = typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_43c0,
-                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                    e,
+                    crate::word_as(this)
+                )
             );
             typed_call!(
                 crate::cell_refs::FAMILY,
@@ -3015,7 +3035,7 @@ fn place_cell_points(e: &mut Engine, ebp: u32) {
     let renderer = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::read_u32_0043c4b0(e)
+        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
     );
     let width = narrow(f64::from(typed_call!(
         crate::scene::FAMILY,
@@ -3025,7 +3045,7 @@ fn place_cell_points(e: &mut Engine, ebp: u32) {
     let renderer = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::read_u32_0043c4b0(e)
+        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
     );
     let height = narrow(f64::from(typed_call!(
         crate::scene::FAMILY,
@@ -3043,7 +3063,7 @@ fn place_cell_points(e: &mut Engine, ebp: u32) {
     let fov = f64::from(typed_call!(
         crate::ai::FAMILY,
         0x0099_e040,
-        crate::ai::fields::read_f32_0099e040(e, crate::word_as(camera))
+        crate::ai::fields::combatstate_read_f32_at_bc(e, crate::word_as(camera))
     ));
     let angle = narrow(
         fov * e.global::<f64>(DEGREES_TO_RADIANS) * e.global::<f64>(HALF)
@@ -5215,7 +5235,7 @@ pub fn save_radiation_stage(e: &mut Engine, this: u32) {
     if (typed_call!(
         crate::forms::FAMILY,
         0x0040_1500,
-        crate::forms::fields::read_u8_00401500(e)
+        crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
         e.call(SWAP_DATA, &args![data]);
@@ -5228,7 +5248,7 @@ pub fn save_radiation_stage(e: &mut Engine, this: u32) {
     if (typed_call!(
         crate::forms::FAMILY,
         0x0040_1500,
-        crate::forms::fields::read_u8_00401500(e)
+        crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
         e.call(SWAP_DATA, &args![data]);

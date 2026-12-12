@@ -176,7 +176,7 @@ pub fn fn_004997f0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) -> u16 {
     if typed_call!(
         crate::ai::FAMILY,
         0x008d_f040,
-        crate::ai::fields::read_u8_008df040(e, crate::word_as(save))
+        crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(save))
     ) >= 0x40
     {
         size = size.wrapping_add(1);
@@ -357,7 +357,7 @@ pub fn animation_save_game(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
             if typed_call!(
                 crate::ai::FAMILY,
                 0x008d_f040,
-                crate::ai::fields::read_u8_008df040(e, crate::word_as(save))
+                crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(save))
             ) >= 0x40
             {
                 e.call(SAVE_WRITE, &args![save, flag, 1u32]);
@@ -386,7 +386,7 @@ pub fn animation_save_game(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
         if typed_call!(
             crate::ai::FAMILY,
             0x008d_f040,
-            crate::ai::fields::read_u8_008df040(e, crate::word_as(save))
+            crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(save))
         ) >= 0x40
             && e.mem.u8(flag) == 0
         {
@@ -427,7 +427,7 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
                 let record = typed_call!(
                     crate::forms::FAMILY,
                     0x004f_d3c0,
-                    crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(save))
+                    crate::forms::fields::read_u32_at_84(e, crate::word_as(save))
                 );
                 if record != 0 {
                     let record_id = e.mem.u32(record);
@@ -451,7 +451,7 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
                     let version = typed_call!(
                         crate::ai::FAMILY,
                         0x008d_f040,
-                        crate::ai::fields::read_u8_008df040(e, crate::word_as(save))
+                        crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(save))
                     ) as u32;
                     e.call(
                         LOG,
@@ -561,7 +561,7 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
         if typed_call!(
             crate::ai::FAMILY,
             0x008d_f040,
-            crate::ai::fields::read_u8_008df040(e, crate::word_as(save))
+            crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(save))
         ) < 0x4c
         {
             let time = e.get(this, Animation::time);
@@ -594,7 +594,7 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
         if typed_call!(
             crate::ai::FAMILY,
             0x008d_f040,
-            crate::ai::fields::read_u8_008df040(e, crate::word_as(save))
+            crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(save))
         ) >= 0x40
         {
             e.call(SAVE_READ, &args![save, flag, 1u32]);
@@ -634,7 +634,7 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
                     let end = f64::from(typed_call!(
                         crate::forms::FAMILY,
                         0x0050_8100,
-                        crate::forms::fields::read_f32_00508100(e, crate::word_as(sequence))
+                        crate::forms::fields::read_f32_at_30(e, crate::word_as(sequence))
                     ));
                     let fade = to_float(end * double_constant(e, DOUBLE_THREE_QUARTERS));
                     e.call(LIGHT_FADE, &args![object, 1u32, fade]);
@@ -646,7 +646,7 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
             if typed_call!(
                 crate::ai::FAMILY,
                 0x008d_f040,
-                crate::ai::fields::read_u8_008df040(e, crate::word_as(save))
+                crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(save))
             ) >= 0x40
                 && !found
             {
@@ -671,7 +671,7 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
         let record = typed_call!(
             crate::forms::FAMILY,
             0x004f_d3c0,
-            crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(save))
+            crate::forms::fields::read_u32_at_84(e, crate::word_as(save))
         );
         let expected = (block_length as u32).wrapping_add(block_start);
         if record != 0 {
@@ -714,7 +714,7 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
             let version = typed_call!(
                 crate::ai::FAMILY,
                 0x008d_f040,
-                crate::ai::fields::read_u8_008df040(e, crate::word_as(save))
+                crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(save))
             ) as u32;
             e.call(
                 LOG,
@@ -730,7 +730,7 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
             let version = typed_call!(
                 crate::ai::FAMILY,
                 0x008d_f040,
-                crate::ai::fields::read_u8_008df040(e, crate::word_as(save))
+                crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(save))
             ) as u32;
             e.call(
                 LOG,

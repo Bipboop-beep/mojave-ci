@@ -273,7 +273,7 @@ pub fn game_setting_collection_read_setting_ov2(
 ) -> u8 {
     let mut read = 0;
     typed_call!(FAMILY, 0x004f_8a60, fn_004f8a60(e, this, file));
-    let key = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::identity_00464f30(e, crate::word_as(name)); words name, 0u32);
+    let key = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(name)); words name, 0u32);
     let setting = e.call(COLLECTION_FIND_SETTING, &args![this, key]).u32();
     if setting != 0 {
         read = e.vcall(this.addr(), 0x14, &args![setting]).u8();

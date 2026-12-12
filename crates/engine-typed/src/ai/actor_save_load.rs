@@ -783,7 +783,7 @@ fn set_up_worn_items(e: &mut Engine, this: Ptr) {
             && typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0044_1b00,
-                crate::cell_refs::fields::read_u32_00441b00(e, crate::word_as(package))
+                crate::cell_refs::fields::modelloader_test_bit_21_at_1c(e, crate::word_as(package))
             )),
     );
     if npc != 0 {
@@ -818,7 +818,7 @@ pub fn revert_game(e: &mut Engine, this: Ptr, flags: u32) {
     if typed_call!(
         crate::cell_refs::FAMILY,
         0x0055_f5b0,
-        crate::cell_refs::fields::read_u32_0055f5b0(e, crate::word_as(save_load))
+        crate::cell_refs::fields::tes_save_load_game_read_u32_at_48(e, crate::word_as(save_load))
     ) {
         let animation = if this.addr() == e.mem.u32(PLAYER) {
             let first_person = player_animation(e, 1);
@@ -866,7 +866,7 @@ pub fn revert_game(e: &mut Engine, this: Ptr, flags: u32) {
     if typed_call!(
         crate::cell_refs::FAMILY,
         0x0055_f5b0,
-        crate::cell_refs::fields::read_u32_0055f5b0(e, crate::word_as(save_load))
+        crate::cell_refs::fields::tes_save_load_game_read_u32_at_48(e, crate::word_as(save_load))
     ) {
         typed_call!(FAMILY, 0x008a_5530, actor_alert::face_fade(e, this));
         let face = typed_call!(
@@ -1242,7 +1242,7 @@ fn attach_effect(e: &mut Engine, this: Ptr, holder: u32) {
         || (typed_call!(
             crate::forms::FAMILY,
             0x0052_5420,
-            crate::forms::fields::read_u8_00525420(e)
+            crate::forms::fields::tesobjectweap_read_global_u8(e)
         ) != 0)
     {
         return;
@@ -1263,7 +1263,11 @@ fn attach_effect(e: &mut Engine, this: Ptr, holder: u32) {
     typed_call!(
         FAMILY,
         0x006e_cd40,
-        super::fields::write_u32_006ecd40(e, crate::word_as(holder), crate::word_as(light))
+        super::fields::combatprocedureattackmelee_write_u32_at_4(
+            e,
+            crate::word_as(holder),
+            crate::word_as(light)
+        )
     );
 }
 
@@ -1297,7 +1301,10 @@ pub fn keeps_state_on_load(e: &mut Engine, this: Ptr, flags: u32) -> bool {
                     && engine_core::abi::RetVal::into_ret(typed_call!(
                         crate::magic::FAMILY,
                         0x0068_a810,
-                        crate::magic::fields::read_u32_0068a810(e, crate::word_as(reanimate))
+                        crate::magic::fields::bstempeffectparticle_read_u32_at_4c(
+                            e,
+                            crate::word_as(reanimate)
+                        )
                     ))
                     .i32()
                         < 0x1e

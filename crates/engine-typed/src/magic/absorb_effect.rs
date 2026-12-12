@@ -575,7 +575,7 @@ pub fn absorb_effect_start3_d(e: &mut Engine, this: Ptr) {
     let name = typed_call!(
         crate::cell_refs::FAMILY,
         0x0044_8a80,
-        crate::cell_refs::fields::read_u32_00448a80(e)
+        crate::cell_refs::fields::modelloader_read_addon_node_name(e)
     );
     let node = member(e, this, 0x4c);
     let mut flags = typed_call!(
@@ -598,7 +598,7 @@ pub fn absorb_effect_start3_d(e: &mut Engine, this: Ptr) {
         let name = typed_call!(
             crate::cell_refs::FAMILY,
             0x0044_8a80,
-            crate::cell_refs::fields::read_u32_00448a80(e)
+            crate::cell_refs::fields::modelloader_read_addon_node_name(e)
         );
         let node = member(e, this, 0x4c);
         e.call(ADD_EXTRA_DATA, &args![node, name, flags]);

@@ -924,7 +924,9 @@ pub fn subclass_textures(e: &mut Engine, this: Ptr, state: Ptr) {
                 typed_call!(
                     crate::havok::FAMILY,
                     0x00d3_dd00,
-                    crate::havok::callbacks::ignore_00d3dd00(e, this, property, a, b, c)
+                    crate::havok::callbacks::hkpspheretriangleagent_empty_callback(
+                        e, this, property, a, b, c
+                    )
                 );
             }
         }

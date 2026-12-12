@@ -723,7 +723,7 @@ fn draw_table(e: &mut Engine) {
     let renderer = engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::read_u32_0043c4b0(e)
+        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
     );
     e.call(RENDERER_BEGIN, &args![renderer, 0u32, 4u32]);
     let object = engine_core::typed_call!(
@@ -1362,7 +1362,7 @@ pub fn black_jack_menu_init_casino_data(e: &mut Engine, this: Ptr) -> bool {
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0050_4e60,
-            crate::forms::fields::member_address_00504e60(e, crate::word_as(casino))
+            crate::forms::fields::member_address_at_1e8(e, crate::word_as(casino))
         )
     };
     let d = data(e);
@@ -2452,7 +2452,7 @@ pub fn black_jack_menu_create(
         let data = engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0050_4e60,
-            crate::forms::fields::member_address_00504e60(e, crate::word_as(casino))
+            crate::forms::fields::member_address_at_1e8(e, crate::word_as(casino))
         );
         let record = e.global::<u32>(BET_DATA);
         if e.mem.i32(record + 4) >= e.mem.i32(data + 0x28) {
@@ -3257,7 +3257,7 @@ fn sequence_length(e: &mut Engine, sequence: u32) -> f64 {
     f64::from(engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0050_8100,
-        crate::forms::fields::read_f32_00508100(e, crate::word_as(sequence))
+        crate::forms::fields::read_f32_at_30(e, crate::word_as(sequence))
     ))
 }
 
@@ -3921,7 +3921,7 @@ fn idle_collect(e: &mut Engine, this: Ptr, ebp: u32) {
     let data = engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0050_4e60,
-        crate::forms::fields::member_address_00504e60(e, crate::word_as(casino))
+        crate::forms::fields::member_address_at_1e8(e, crate::word_as(casino))
     );
     let limit = e.mem.i32(data + 0x28);
     let record = e.global::<u32>(BET_DATA);

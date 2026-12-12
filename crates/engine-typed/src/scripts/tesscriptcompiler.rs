@@ -174,7 +174,6 @@ const LIST_ADD_TAIL: u32 = 0x0090_5820;
 const VARIABLE_LIST_OF: u32 = 0x005a_8080;
 const REF_OBJECT_LIST_OF: u32 = 0x005d_43c0;
 const LINE_LIST_OF: u32 = 0x0061_3790;
-const VARIABLE_DELETE: u32 = 0x0061_cb30;
 
 const ISALNUM: u32 = 0x00ec_89e9;
 const STRICMP: u32 = 0x0040_4dc0;
@@ -293,7 +292,15 @@ fn empty_list_with(e: &mut Engine, this: u32, list_of: u32, how: ItemDelete) {
             }
             ItemDelete::Variable => {
                 if item != 0 {
-                    e.call(VARIABLE_DELETE, &args![item, 1u32]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0061_cb30,
+                        crate::forms::destroy::testopicinfo_scalar_deleting_destructor_1(
+                            e,
+                            crate::word_as(item),
+                            1u32
+                        )
+                    );
                 }
             }
         }
@@ -648,11 +655,11 @@ fn script_error(e: &mut Engine, data: Ptr, format: u32, rest: &[u32]) {
         );
         if word_at(e, base, 8) == 1 {
             let text = string_text(e, string);
-            let message = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::identity_00464f30(e, crate::word_as(text)); words text, 0u32);
+            let message = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text, 0u32);
             e.call(CONSOLE_PRINT, &args![message]);
         } else {
             let text = string_text(e, string);
-            let message = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::identity_00464f30(e, crate::word_as(text)); words text, 0u32);
+            let message = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text, 0u32);
             e.call(SCRIPT_LOG, &args![message]);
         }
         // Seam: JIP's script runner reads the message here (`LogCompileError`, its call at
@@ -709,7 +716,7 @@ fn compile_body(e: &mut Engine, this: Ptr, script: u32, data: Ptr<CompileData>) 
             typed_call!(
                 crate::interface::FAMILY,
                 0x007f_7c90,
-                crate::interface::fields::write_u8_007f7c90(e, crate::word_as(script), 0u8)
+                crate::interface::fields::write_u8_at_2a(e, crate::word_as(script), 0u8)
             );
         }
         Some(0) => return false,
@@ -752,7 +759,7 @@ fn compile_body(e: &mut Engine, this: Ptr, script: u32, data: Ptr<CompileData>) 
             let lines = typed_call!(
                 crate::forms::FAMILY,
                 0x0061_3790,
-                crate::forms::fields::member_address_00613790(e, crate::word_as(data))
+                crate::forms::fields::tesrace_member_address_at_50(e, crate::word_as(data))
             )
             .addr();
             if lines == 0 || list_is_empty(e, lines) {
@@ -780,7 +787,7 @@ fn compile_body(e: &mut Engine, this: Ptr, script: u32, data: Ptr<CompileData>) 
     let mut node = typed_call!(
         crate::forms::FAMILY,
         0x0061_3790,
-        crate::forms::fields::member_address_00613790(e, crate::word_as(data))
+        crate::forms::fields::tesrace_member_address_at_50(e, crate::word_as(data))
     )
     .addr();
     while node != 0 && !list_is_empty(e, node) {
@@ -815,7 +822,7 @@ fn compile_body(e: &mut Engine, this: Ptr, script: u32, data: Ptr<CompileData>) 
     typed_call!(
         crate::interface::FAMILY,
         0x007f_7c90,
-        crate::interface::fields::write_u8_007f7c90(e, crate::word_as(script), 1u8)
+        crate::interface::fields::write_u8_at_2a(e, crate::word_as(script), 1u8)
     );
     true
 }
@@ -876,7 +883,10 @@ pub fn script_compiler_compile_partial_script(
             let list = typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_43c0,
-                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(source))
+                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                    e,
+                    crate::word_as(source)
+                )
             );
             typed_call!(
                 crate::scripts::FAMILY,
@@ -1092,7 +1102,7 @@ pub fn script_compiler_get_next_expression(
             let lines = typed_call!(
                 crate::forms::FAMILY,
                 0x0061_3790,
-                crate::forms::fields::member_address_00613790(e, crate::word_as(data))
+                crate::forms::fields::tesrace_member_address_at_50(e, crate::word_as(data))
             )
             .addr();
             e.call(LIST_ADD_TAIL, &args![lines, slot]);
@@ -1588,7 +1598,10 @@ pub fn script_compile_data_get_referenced_object(
         let list = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(this)
+            )
         );
         e.call(LIST_ADD_TAIL, &args![list, slot]);
     });
@@ -1627,7 +1640,7 @@ pub fn script_compile_data_get_referenced_object_ov2(
     let mut node = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     while node != 0 && !list_is_empty(e, node) && at < index {
         at = at.wrapping_add(1);
@@ -1694,7 +1707,7 @@ pub fn script_compiler_verify_blocks(e: &mut Engine, _this: Ptr, data: Ptr<Compi
     let mut node = typed_call!(
         crate::forms::FAMILY,
         0x0061_3790,
-        crate::forms::fields::member_address_00613790(e, crate::word_as(data))
+        crate::forms::fields::tesrace_member_address_at_50(e, crate::word_as(data))
     )
     .addr();
     while node != 0 && !list_is_empty(e, node) {
@@ -1741,7 +1754,7 @@ pub fn script_compiler_count_block_lines(
     let mut node = typed_call!(
         crate::forms::FAMILY,
         0x0061_3790,
-        crate::forms::fields::member_address_00613790(e, crate::word_as(data))
+        crate::forms::fields::tesrace_member_address_at_50(e, crate::word_as(data))
     )
     .addr();
     while node != 0 && !list_is_empty(e, node) && !done {
@@ -1794,7 +1807,7 @@ pub fn script_compiler_count_if_lines(
     let mut node = typed_call!(
         crate::forms::FAMILY,
         0x0061_3790,
-        crate::forms::fields::member_address_00613790(e, crate::word_as(data))
+        crate::forms::fields::tesrace_member_address_at_50(e, crate::word_as(data))
     )
     .addr();
     while node != 0 && !list_is_empty(e, node) && !done {

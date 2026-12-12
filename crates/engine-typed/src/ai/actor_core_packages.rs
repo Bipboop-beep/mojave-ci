@@ -85,7 +85,7 @@ fn extra_package(e: &mut Engine, actor: u32) -> u32 {
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(actor))
     );
     typed_call!(
         extra_data::FAMILY,
@@ -496,7 +496,7 @@ pub fn move_to_navmesh_point(e: &mut Engine, this: Ptr, force: bool) -> bool {
             typed_call!(
                 crate::forms::FAMILY,
                 0x004f_f7e0,
-                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(pathing_location))
+                crate::forms::fields::write_save_game_vtable(e, crate::word_as(pathing_location))
             );
         }
         let player = e.mem.u32(PLAYER);

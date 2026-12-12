@@ -1544,7 +1544,10 @@ pub fn fn_00759760(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn fn_00759780(e: &mut Engine) {
     let manager = e.global::<u32>(TEXT_MANAGER_SINGLETON);
     if manager != 0 {
-        fn_007597c0(e, Ptr::new(manager), 1);
+        e.call(
+            0x0075_97c0,
+            &engine_core::args![Ptr::<()>::new(manager), 1u32],
+        );
     }
     e.set_global(TEXT_MANAGER_SINGLETON, 0u32);
 }

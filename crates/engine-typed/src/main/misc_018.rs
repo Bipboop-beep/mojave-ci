@@ -210,7 +210,7 @@ pub fn fn_00878160(
         let object = typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_c4b0,
-            crate::cell_refs::fields::read_u32_0043c4b0(e)
+            crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
         );
         e.call(PAIR_OBJECT_BEGIN, &args![object]);
     }
@@ -246,7 +246,7 @@ pub fn fn_00878200(e: &mut Engine, scope: Ptr<FreeScope>) {
         let object = typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_c4b0,
-            crate::cell_refs::fields::read_u32_0043c4b0(e)
+            crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
         );
         e.call(PAIR_OBJECT_END, &args![object]);
     }
@@ -309,7 +309,10 @@ pub fn fn_008782b0(e: &mut Engine) {
             if typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0052_9ea0,
-                crate::cell_refs::fields::read_u8_00529ea0(e, crate::word_as(object))
+                crate::cell_refs::fields::imagespacemodifierinstance_read_u8_at_20(
+                    e,
+                    crate::word_as(object)
+                )
             ) != 0
                 && e.call(LOOKUP_040C, &args![0x40cu32]).u32() == 0
             {
@@ -461,7 +464,7 @@ pub fn fn_00878860(e: &mut Engine, name: u32) {
         let device = typed_call!(
             crate::cell_refs::FAMILY,
             0x004d_c020,
-            crate::cell_refs::fields::read_u32_004dc020(e, crate::word_as(renderer))
+            crate::cell_refs::fields::renderer_read_u32_at_288(e, crate::word_as(renderer))
         )
         .addr();
         let holder = e.vcall(renderer, 0xd4, &args![]).u32();
@@ -520,13 +523,13 @@ pub fn fn_00878860(e: &mut Engine, name: u32) {
             let height = engine_core::abi::RetVal::into_ret(typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004d_c200,
-                crate::cell_refs::fields::read_i32_004dc200(e)
+                crate::cell_refs::fields::renderer_read_render_height(e)
             ))
             .u32();
             let width = engine_core::abi::RetVal::into_ret(typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004d_c1f0,
-                crate::cell_refs::fields::read_i32_004dc1f0(e)
+                crate::cell_refs::fields::renderer_read_render_width(e)
             ))
             .u32();
             typed_call!(
@@ -565,7 +568,7 @@ pub fn fn_00878860(e: &mut Engine, name: u32) {
             < typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004d_c200,
-                crate::cell_refs::fields::read_i32_004dc200(e)
+                crate::cell_refs::fields::renderer_read_render_height(e)
             )
         {
             typed_call!(
@@ -661,7 +664,7 @@ fn write_bitmap(e: &mut Engine, pixel_data: u32, file: u32, header: u32, written
     let height = engine_core::abi::RetVal::into_ret(typed_call!(
         crate::cell_refs::FAMILY,
         0x004d_c200,
-        crate::cell_refs::fields::read_i32_004dc200(e)
+        crate::cell_refs::fields::renderer_read_render_height(e)
     ))
     .u32();
     let pixel_size = typed_call!(
@@ -1081,7 +1084,7 @@ pub fn screenshot_take_save_game_screen_shot(
         let rendering_system = typed_call!(
             crate::cell_refs::FAMILY,
             0x004e_a970,
-            crate::cell_refs::fields::constant_004ea970(e)
+            crate::cell_refs::fields::teswater_return_constant_2(e)
         );
         typed_call!(
             crate::shader::FAMILY,
@@ -1091,7 +1094,7 @@ pub fn screenshot_take_save_game_screen_shot(
         let device = typed_call!(
             crate::cell_refs::FAMILY,
             0x004d_c020,
-            crate::cell_refs::fields::read_u32_004dc020(e, crate::word_as(renderer))
+            crate::cell_refs::fields::renderer_read_u32_at_288(e, crate::word_as(renderer))
         )
         .addr();
         let description_owner = e.vcall(renderer, RENDERER_SLOT_DESCRIPTION, &[]).u32();
@@ -1149,12 +1152,12 @@ pub fn screenshot_take_save_game_screen_shot(
         let numerator = typed_call!(
             crate::cell_refs::FAMILY,
             0x004d_c200,
-            crate::cell_refs::fields::read_i32_004dc200(e)
+            crate::cell_refs::fields::renderer_read_render_height(e)
         );
         let denominator = typed_call!(
             crate::cell_refs::FAMILY,
             0x004d_c1f0,
-            crate::cell_refs::fields::read_i32_004dc1f0(e)
+            crate::cell_refs::fields::renderer_read_render_width(e)
         );
         let ratio = to_float(f64::from(numerator) / f64::from(denominator));
         let height_now = e.mem.i32(height.addr());
@@ -1189,7 +1192,7 @@ pub fn screenshot_take_save_game_screen_shot(
         if typed_call!(
             crate::scripts::FAMILY,
             0x005b_b4d0,
-            crate::scripts::fields::read_u8_005bb4d0(e, crate::word_as(main_object))
+            crate::scripts::fields::tesscriptfunctions_read_u8_at_6(e, crate::word_as(main_object))
         ) != 0
         {
             e.call(PLAYER_METHOD_9466D0, &args![player, 0.0f32, 1u32]);
@@ -1197,7 +1200,7 @@ pub fn screenshot_take_save_game_screen_shot(
         let rendering_system = typed_call!(
             crate::cell_refs::FAMILY,
             0x004e_a970,
-            crate::cell_refs::fields::constant_004ea970(e)
+            crate::cell_refs::fields::teswater_return_constant_2(e)
         );
         typed_call!(
             crate::shader::FAMILY,
@@ -1212,7 +1215,7 @@ pub fn screenshot_take_save_game_screen_shot(
         let rendering_system = typed_call!(
             crate::cell_refs::FAMILY,
             0x004e_a970,
-            crate::cell_refs::fields::constant_004ea970(e)
+            crate::cell_refs::fields::teswater_return_constant_2(e)
         );
         typed_call!(
             crate::shader::FAMILY,
@@ -1227,7 +1230,7 @@ pub fn screenshot_take_save_game_screen_shot(
         let rendering_system = typed_call!(
             crate::cell_refs::FAMILY,
             0x004e_a970,
-            crate::cell_refs::fields::constant_004ea970(e)
+            crate::cell_refs::fields::teswater_return_constant_2(e)
         );
         typed_call!(
             crate::shader::FAMILY,

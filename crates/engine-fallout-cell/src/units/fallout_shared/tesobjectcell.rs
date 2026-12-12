@@ -723,7 +723,7 @@ pub fn fn_00541810(e: &mut Engine, this: Ptr<TESObjectCELL>) {
         }
         let nav_meshes = e.get(this, TESObjectCELL::pNavMeshes);
         if !nav_meshes.is_null() {
-            fn_00541a30(e, nav_meshes, 1);
+            e.call(0x0054_1a30, &engine_core::args![nav_meshes, 1u32]);
             e.set(this, TESObjectCELL::pNavMeshes, Ptr::NULL);
         }
         let region_list: Ptr = e
@@ -2908,7 +2908,7 @@ pub fn fn_00545030(e: &mut Engine, this: Ptr<TESObjectCELL>) {
     }
     let loaded = loaded_data(e, this);
     if !loaded.is_null() {
-        fn_005451d0(e, loaded, 1);
+        e.call(0x0054_51d0, &engine_core::args![loaded, 1u32]);
     }
     e.set(this, TESObjectCELL::pLoadedData, Ptr::NULL);
 }

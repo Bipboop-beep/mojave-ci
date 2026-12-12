@@ -148,7 +148,10 @@ pub fn fn_0049fef0(e: &mut Engine) -> Ptr<BGSDecalManager> {
 pub fn fn_0049ff80(e: &mut Engine) {
     let instance: u32 = e.global(INSTANCE);
     if instance != 0 {
-        fn_0049ffc0(e, Ptr::new(instance), 1);
+        e.call(
+            0x0049_ffc0,
+            &engine_core::args![Ptr::<()>::new(instance), 1u32],
+        );
     }
     e.set_global(INSTANCE, 0u32);
 }

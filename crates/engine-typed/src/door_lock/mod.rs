@@ -590,7 +590,7 @@ pub fn actor_lock_data_actor_lock_data(
     let extra = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(actor))
     );
     let inventory = typed_call!(
         crate::extra_data::FAMILY,

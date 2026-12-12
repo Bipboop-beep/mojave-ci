@@ -232,7 +232,7 @@ pub fn pathing_find_closest_point_on_navmesh(
             typed_call!(
                 crate::forms::FAMILY,
                 0x004f_f7e0,
-                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+                crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
             );
             scope_leave(e, timer);
             return true;
@@ -276,7 +276,7 @@ pub fn pathing_find_closest_point_on_navmesh(
                 typed_call!(
                     crate::forms::FAMILY,
                     0x004f_f7e0,
-                    crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+                    crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
                 );
                 scope_leave(e, timer);
                 return true;
@@ -290,7 +290,7 @@ pub fn pathing_find_closest_point_on_navmesh(
         typed_call!(
             crate::forms::FAMILY,
             0x004f_f7e0,
-            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+            crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
         );
         scope_leave(e, timer);
         false
@@ -403,7 +403,7 @@ fn find_point_on_nav_mesh<R: Real>(
             typed_call!(
                 crate::forms::FAMILY,
                 0x004f_f7e0,
-                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+                crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
             );
             return true;
         }
@@ -441,7 +441,7 @@ fn find_point_on_nav_mesh<R: Real>(
                 typed_call!(
                     crate::forms::FAMILY,
                     0x004f_f7e0,
-                    crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+                    crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
                 );
                 return false;
             }
@@ -467,7 +467,7 @@ fn find_point_on_nav_mesh<R: Real>(
         typed_call!(
             crate::forms::FAMILY,
             0x004f_f7e0,
-            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+            crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
         );
         true
     })
@@ -938,7 +938,7 @@ pub fn fn_006d74c0(
                 typed_call!(
                     crate::forms::FAMILY,
                     0x004f_f7e0,
-                    crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(place))
+                    crate::forms::fields::write_save_game_vtable(e, crate::word_as(place))
                 );
             }
             true

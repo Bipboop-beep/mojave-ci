@@ -70,7 +70,7 @@ fn save_version(e: &mut Engine) -> i32 {
     i32::from(engine_core::typed_call!(
         crate::ai::FAMILY,
         0x008d_f040,
-        crate::ai::fields::read_u8_008df040(e, crate::word_as(shield_save_game))
+        crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(shield_save_game))
     ))
 }
 
@@ -268,7 +268,7 @@ pub fn shield_modify_additional_actor_value(e: &mut Engine, this: Ptr, actor: u3
         || engine_core::typed_call!(
             crate::magic::FAMILY,
             0x0068_a810,
-            crate::magic::fields::read_u32_0068a810(e, crate::word_as(this))
+            crate::magic::fields::bstempeffectparticle_read_u32_at_4c(e, crate::word_as(this))
         ) == SKIPPED_ACTOR_VALUE
     {
         return;
@@ -278,7 +278,7 @@ pub fn shield_modify_additional_actor_value(e: &mut Engine, this: Ptr, actor: u3
         let index = engine_core::typed_call!(
             crate::magic::FAMILY,
             0x0068_a810,
-            crate::magic::fields::read_u32_0068a810(e, crate::word_as(this))
+            crate::magic::fields::bstempeffectparticle_read_u32_at_4c(e, crate::word_as(this))
         );
         e.vcall(actor, ACTOR_SLOT_3B4, &args![index, amount]);
         return;
@@ -291,7 +291,7 @@ pub fn shield_modify_additional_actor_value(e: &mut Engine, this: Ptr, actor: u3
     let index = engine_core::typed_call!(
         crate::magic::FAMILY,
         0x0068_a810,
-        crate::magic::fields::read_u32_0068a810(e, crate::word_as(this))
+        crate::magic::fields::bstempeffectparticle_read_u32_at_4c(e, crate::word_as(this))
     );
     e.vcall(actor, slot, &args![index, amount, 0u32]);
 }

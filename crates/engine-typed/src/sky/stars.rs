@@ -357,7 +357,7 @@ pub fn stars_update(e: &mut Engine, this: Ptr, sky: u32, seconds: u32) {
     let at = typed_call!(
         crate::forms::FAMILY,
         0x0057_eef0,
-        crate::forms::fields::member_address_0057eef0(e, crate::word_as(sky))
+        crate::forms::fields::teswaterform_member_address_at_84(e, crate::word_as(sky))
     )
     .addr();
     e.with_stack(0xc, |e, position| {

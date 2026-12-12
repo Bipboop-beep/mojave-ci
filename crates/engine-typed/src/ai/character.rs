@@ -56,7 +56,6 @@ const TYPE_BOUND_OBJECT: u32 = 0x0118_3108;
 const TYPE_ARMOUR: u32 = 0x0118_3a34;
 const TYPE_CLOTHING: u32 = 0x0118_6fcc;
 const GET_WORN_ITEM: u32 = 0x004c_8c10;
-const RELEASE_WORN_ITEM: u32 = 0x0044_59e0;
 /// A worn item's threshold, rating and value (in ST0).
 const WORN_ITEM_THRESHOLD: u32 = 0x004b_e0b0;
 const WORN_ITEM_RATING: u32 = 0x004b_df90;
@@ -270,7 +269,7 @@ fn add_worn_armour(e: &mut Engine, this: Ptr, total: u32, per_item: u32) {
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     let changes = typed_call!(
         extra_data::FAMILY,
@@ -304,7 +303,15 @@ fn add_worn_armour(e: &mut Engine, this: Ptr, total: u32, per_item: u32) {
             e.mem.set_u32(field(this, total), to_float(sum).to_bits());
             seen.push(armour);
         }
-        e.call(RELEASE_WORN_ITEM, &args![item, 1u32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_59e0,
+            crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                e,
+                crate::word_as(item),
+                1u32
+            )
+        );
     }
 }
 
@@ -673,7 +680,11 @@ fn start_target_package(
         forms::package::set_location(e, package, location)
     );
     if location != 0 {
-        e.call(0x0067_0b30, &args![location, 1u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0067_0b30,
+            crate::forms::destroy::package_location_destructor(e, crate::word_as(location), 1u32)
+        );
     }
     let block = typed_call!(
         crate::crt::FAMILY,
@@ -701,7 +712,7 @@ fn start_target_package(
     typed_call!(
         FAMILY,
         0x0098_4f60,
-        super::fields::write_u32_00984f60(e, crate::word_as(package), crate::word_as(target_flag))
+        super::fields::write_u32_at_18(e, crate::word_as(package), crate::word_as(target_flag))
     );
     let package_target = typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, package));
     typed_call!(
@@ -735,7 +746,10 @@ fn start_target_package(
         let list = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(this)
+            )
         );
         typed_call!(
             extra_data::FAMILY,
@@ -807,7 +821,7 @@ pub fn clothing_value(e: &mut Engine, this: Ptr) -> f32 {
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     let changes = typed_call!(
         extra_data::FAMILY,
@@ -837,7 +851,15 @@ pub fn clothing_value(e: &mut Engine, this: Ptr) -> f32 {
                 let sum = f64::from(e.mem.f32(base_at)) + product;
                 total = to_float(sum + f64::from(total));
             }
-            e.call(RELEASE_WORN_ITEM, &args![item, 1u32]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_59e0,
+                crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                    e,
+                    crate::word_as(item),
+                    1u32
+                )
+            );
         }
     }
     if f64::from(total) > e.mem.f64(CLOTHING_CAP_COMPARE) {
@@ -896,7 +918,7 @@ pub fn forward_8aa210(e: &mut Engine, this: Ptr, argument: u32) {
     if typed_call!(
         crate::cell_refs::FAMILY,
         0x0055_f5b0,
-        crate::cell_refs::fields::read_u32_0055f5b0(e, crate::word_as(object))
+        crate::cell_refs::fields::tes_save_load_game_read_u32_at_48(e, crate::word_as(object))
     ) {
         store_minus_one(e, this, ARMOR_RATING);
         store_minus_one(e, this, ARMOR_THRESHOLD);
@@ -1309,7 +1331,7 @@ pub fn update(e: &mut Engine, this: Ptr, delta: f32) {
         let value = typed_call!(
             crate::forms::FAMILY,
             0x0050_8100,
-            crate::forms::fields::read_f32_00508100(e, crate::word_as(element))
+            crate::forms::fields::read_f32_at_30(e, crate::word_as(element))
         );
         let name_source = e.call(0x00a4_1590, &args![entry]).u32();
         e.with_stack(4, |e, name| {

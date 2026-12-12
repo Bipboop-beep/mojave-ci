@@ -369,7 +369,7 @@ fn texture_manager(e: &mut Engine) -> u32 {
     typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_0ea0,
-        crate::cell_refs::fields::read_u32_004a0ea0(e)
+        crate::cell_refs::fields::bgsdecalmanager_read_texture_manager(e)
     )
 }
 
@@ -595,7 +595,7 @@ fn draw_picture(e: &mut Engine, this: u32, camera: u32, frame: Ptr) {
     typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_1020,
-        crate::cell_refs::fields::write_u32_004a1020(
+        crate::cell_refs::fields::bgsdecalmanager_write_u32_at_194(
             e,
             crate::word_as(object),
             crate::word_as(scene_node)
@@ -607,7 +607,7 @@ fn draw_picture(e: &mut Engine, this: u32, camera: u32, frame: Ptr) {
     typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_1040,
-        crate::cell_refs::fields::write_u32_004a1040(
+        crate::cell_refs::fields::bgsdecalmanager_write_u32_at_19c(
             e,
             crate::word_as(object),
             crate::word_as(ACCUMULATOR_MODE)
@@ -947,7 +947,7 @@ fn take_picture(e: &mut Engine, this: u32, camera_slot: u32, picture: u32) {
     typed_call!(
         crate::forms::FAMILY,
         0x004e_20b0,
-        crate::forms::fields::write_u8_004e20b0(e, 0u8)
+        crate::forms::fields::write_water_byte_7b4(e, 0u8)
     );
     pointer_init(e, picture, 0);
     let camera = held(e, camera_slot);
@@ -959,7 +959,7 @@ fn take_picture(e: &mut Engine, this: u32, camera_slot: u32, picture: u32) {
     typed_call!(
         crate::forms::FAMILY,
         0x004e_20b0,
-        crate::forms::fields::write_u8_004e20b0(e, crate::word_as(u32::from(fade)))
+        crate::forms::fields::write_water_byte_7b4(e, crate::word_as(u32::from(fade)))
     );
 }
 

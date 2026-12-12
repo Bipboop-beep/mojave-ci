@@ -1377,7 +1377,7 @@ pub fn fn_00459100(e: &mut Engine, this: Ptr<TES>) -> u16 {
     let list = typed_call!(
         crate::forms::FAMILY,
         0x0050_d100,
-        crate::forms::fields::member_address_0050d100(e, crate::word_as(this))
+        crate::forms::fields::teslight_member_address_at_9c(e, crate::word_as(this))
     );
     size = size.wrapping_add(4);
     let count = e.call(LIST_COUNT, &args![list]).u32();
@@ -1385,7 +1385,7 @@ pub fn fn_00459100(e: &mut Engine, this: Ptr<TES>) -> u16 {
     if typed_call!(
         crate::ai::FAMILY,
         0x008d_f040,
-        crate::ai::fields::read_u8_008df040(e, crate::word_as(save_load))
+        crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(save_load))
     ) >= 0x32
     {
         size = size.wrapping_add(4);
@@ -1573,7 +1573,7 @@ pub fn tes_save_game(e: &mut Engine, this: Ptr<TES>) {
         let mut node = typed_call!(
             crate::forms::FAMILY,
             0x0050_d100,
-            crate::forms::fields::member_address_0050d100(e, crate::word_as(this))
+            crate::forms::fields::teslight_member_address_at_9c(e, crate::word_as(this))
         );
         let count = e.call(LIST_COUNT, &args![node]).u32();
         e.mem.set_u32(count_cell, count);
@@ -1595,7 +1595,7 @@ pub fn tes_save_game(e: &mut Engine, this: Ptr<TES>) {
         if typed_call!(
             crate::ai::FAMILY,
             0x008d_f040,
-            crate::ai::fields::read_u8_008df040(e, crate::word_as(save_load))
+            crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(save_load))
         ) >= 0x32
         {
             e.call(SAVE_BUFFER_WRITE, &args![save_load, SAVE_EXTRA_WORD, 4u32]);
@@ -2223,7 +2223,10 @@ pub fn tes_preload_addon_nodes(e: &mut Engine, this: Ptr<TES>) {
                         let first = typed_call!(
                             crate::magic::FAMILY,
                             0x0068_a830,
-                            crate::magic::fields::read_u32_0068a830(e, crate::word_as(node))
+                            crate::magic::fields::bstempeffectparticle_read_u32_at_50(
+                                e,
+                                crate::word_as(node)
+                            )
                         );
                         typed_call!(
                             crate::magic::FAMILY,

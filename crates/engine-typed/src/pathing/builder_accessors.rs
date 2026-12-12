@@ -50,12 +50,12 @@ pub fn ray_cast_request_drop(e: &mut Engine, this: u32) {
     typed_call!(
         crate::forms::FAMILY,
         0x004f_f7e0,
-        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(this + 0x30))
+        crate::forms::fields::write_save_game_vtable(e, crate::word_as(this + 0x30))
     );
     typed_call!(
         crate::forms::FAMILY,
         0x004f_f7e0,
-        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(this + 0x08))
+        crate::forms::fields::write_save_game_vtable(e, crate::word_as(this + 0x08))
     );
 }
 

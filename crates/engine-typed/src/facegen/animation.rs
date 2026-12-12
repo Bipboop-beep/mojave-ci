@@ -141,7 +141,6 @@ const POINT_EQUAL: u32 = 0x0043_90c0;
 const POINT_NOT_EQUAL: u32 = 0x0043_9090;
 /// The tag `InitSDM` makes (`00438170`) and `KillSDM` deletes (`004b9900`).
 const TAG_CONSTRUCT: u32 = 0x0043_8170;
-const TAG_DELETE: u32 = 0x004b_9900;
 
 /// The class's vtable, its tag (`pTag`) and the tag's text, the eye-tracking switch, the quaternion
 /// the rotation is compared with, the head-track rest point.
@@ -439,7 +438,15 @@ pub fn init_sdm(e: &mut Engine) {
 pub fn kill_sdm(e: &mut Engine) {
     let tag: u32 = e.global(TAG);
     if tag != 0 {
-        e.call(TAG_DELETE, &args![tag, 1u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004b_9900,
+            crate::forms::destroy::globalfunc_scalar_deleting_destructor(
+                e,
+                crate::word_as(tag),
+                1u32
+            )
+        );
     }
     e.set_global(TAG, 0u32);
 }

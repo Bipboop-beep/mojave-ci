@@ -188,7 +188,10 @@ pub fn fn_00990ff0(e: &mut Engine) {
     e.call(0x0098_3940, &args![]);
     let manager = e.global::<u32>(COMBAT_MANAGER);
     if manager != 0 {
-        fn_00991050(e, Ptr::new(manager), 1);
+        e.call(
+            0x0099_1050,
+            &engine_core::args![Ptr::<()>::new(manager), 1u32],
+        );
     }
     e.set_global(COMBAT_MANAGER, 0u32);
 }
@@ -279,7 +282,10 @@ pub fn fn_00991310(e: &mut Engine, this: Ptr<CombatManager>, per_group_call: u8)
             if per_group_call != 0 {
                 e.call(0x0098_6b70, &args![group]);
             }
-            fn_009914d0(e, Ptr::new(group), 1);
+            e.call(
+                0x0099_14d0,
+                &engine_core::args![Ptr::<()>::new(group), 1u32],
+            );
         }
         index += 1;
     }
@@ -368,7 +374,10 @@ pub fn fn_00991600(e: &mut Engine, this: Ptr<CombatManager>, skip_member_pass: u
         for index in 0..count {
             let group = group_at(e, manager, index);
             if group != 0 && e.call(GROUP_PREDICATE, &args![group]).bool() {
-                fn_009914d0(e, Ptr::new(group), 1);
+                e.call(
+                    0x0099_14d0,
+                    &engine_core::args![Ptr::<()>::new(group), 1u32],
+                );
                 e.with_stack(4, |e, null_slot| {
                     e.mem.set_u32(null_slot.addr(), 0);
                     e.call(0x0096_ae90, &args![manager, index, null_slot]);

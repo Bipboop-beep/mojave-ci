@@ -103,7 +103,6 @@ const ENTERED_TEXT: u32 = 0x011d_aed8;
 const SURGERY_STATIC_POINTERS: [u32; 3] = [0x011d_adb4, 0x011d_ade8, 0x011d_ae5c];
 
 /// A healing option's inventory item delete (`004459e0`, thiscall with a flag).
-const ITEM_DELETE: u32 = 0x0044_59e0;
 /// The 8-byte list's destructor and clear (thiscall; its constructor is [`empty_list`]).
 const LIST_DESTRUCT: u32 = 0x0046_ffb0;
 /// The text edit menu's editor destructor, and `BSString`'s set (string, text, length).
@@ -492,7 +491,15 @@ pub fn fn_0071f4a0(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn fn_0071f4e0(e: &mut Engine, this: Ptr) {
     let item = e.mem.u32(this.addr().wrapping_add(8));
     if item != 0 {
-        e.call(ITEM_DELETE, &args![item, 1u32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_59e0,
+            crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                e,
+                crate::word_as(item),
+                1u32
+            )
+        );
     }
 }
 

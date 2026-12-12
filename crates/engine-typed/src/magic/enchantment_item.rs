@@ -290,11 +290,11 @@ pub fn differs(e: &mut Engine, this: u32, other: u32) -> bool {
     if engine_core::typed_call!(
         crate::ai::FAMILY,
         0x009e_32d0,
-        crate::ai::fields::read_u32_009e32d0(e, crate::word_as(other))
+        crate::ai::fields::detailedactorpathhandler_read_u32_at_38(e, crate::word_as(other))
     ) != engine_core::typed_call!(
         crate::ai::FAMILY,
         0x009e_32d0,
-        crate::ai::fields::read_u32_009e32d0(e, crate::word_as(form))
+        crate::ai::fields::detailedactorpathhandler_read_u32_at_38(e, crate::word_as(form))
     ) {
         return true;
     }
@@ -331,12 +331,16 @@ pub fn copy_from(e: &mut Engine, this: u32, other: u32) {
     let charge = engine_core::typed_call!(
         crate::ai::FAMILY,
         0x009e_32d0,
-        crate::ai::fields::read_u32_009e32d0(e, crate::word_as(other))
+        crate::ai::fields::detailedactorpathhandler_read_u32_at_38(e, crate::word_as(other))
     );
     engine_core::typed_call!(
         crate::magic::FAMILY,
         0x0040_e500,
-        crate::magic::fields::write_u32_0040e500(e, crate::word_as(form), crate::word_as(charge))
+        crate::magic::fields::spellitem_write_u32_at_38(
+            e,
+            crate::word_as(form),
+            crate::word_as(charge)
+        )
     );
     let cost = engine_core::typed_call!(
         crate::sky::FAMILY,

@@ -778,7 +778,10 @@ fn add_door_connection(
     let extra = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(destination))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+            e,
+            crate::word_as(destination)
+        )
     );
     let portal = typed_call!(
         extra_data::FAMILY,

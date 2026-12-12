@@ -1150,7 +1150,7 @@ pub fn race_sex_menu_destructor(e: &mut Engine, this: Ptr<RaceSexMenu>) {
     for index in 0..0x14u32 {
         let list = e.mem.u32(base + 0x28 + 4 * index);
         if list != 0 {
-            fn_007ac700(e, Ptr::new(list), 1);
+            e.call(0x007a_c700, &engine_core::args![Ptr::<()>::new(list), 1u32]);
         }
     }
     e.call(SIMPLE_ARRAY_CLEAR, &args![base + 0xdc, 1u32]);

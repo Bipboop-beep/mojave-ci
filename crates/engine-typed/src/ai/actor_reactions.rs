@@ -104,7 +104,7 @@ fn set_action_flag(e: &mut Engine, this: u32, target: u32, flag: u32) {
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     e.call(0x005a_c750, &args![target, list, flag]);
 }
@@ -824,7 +824,7 @@ pub fn reapply_dialogue_package(e: &mut Engine, this: Ptr) {
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     remove_talking_actor(e, list);
     // Each callback can replace the process. These three slots load +0x68 directly.
@@ -858,7 +858,10 @@ pub fn reapply_dialogue_package(e: &mut Engine, this: Ptr) {
                 let list = typed_call!(
                     crate::scripts::FAMILY,
                     0x005d_43c0,
-                    crate::scripts::fields::member_address_005d43c0(e, crate::word_as(holder))
+                    crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                        e,
+                        crate::word_as(holder)
+                    )
                 );
                 remove_talking_actor(e, list);
             }

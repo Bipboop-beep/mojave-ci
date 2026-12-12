@@ -656,7 +656,10 @@ pub fn add_for_reference(e: &mut Engine, this: u32, reference: u32, container: u
         let extra_list = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(reference))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(reference)
+            )
         );
         typed_call!(
             extra_data::FAMILY,

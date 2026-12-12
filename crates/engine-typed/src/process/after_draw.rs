@@ -225,7 +225,7 @@ pub fn merge_detection_lists(e: &mut Engine, this: Ptr, owner: Ptr) {
             typed_call!(
                 crate::ai::FAMILY,
                 0x008f_6630,
-                crate::ai::fields::write_u8_008f6630(e, crate::word_as(package), 1u8)
+                crate::ai::fields::highprocess_write_u8_at_c5(e, crate::word_as(package), 1u8)
             );
         }
     }

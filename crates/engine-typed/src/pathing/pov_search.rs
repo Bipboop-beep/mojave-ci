@@ -1350,12 +1350,12 @@ pub fn dtor_body(e: &mut Engine, this: Ptr) {
     typed_call!(
         crate::forms::FAMILY,
         0x004f_f7e0,
-        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(base + 0x20b0))
+        crate::forms::fields::write_save_game_vtable(e, crate::word_as(base + 0x20b0))
     );
     typed_call!(
         crate::forms::FAMILY,
         0x004f_f7e0,
-        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(base + 0x2088))
+        crate::forms::fields::write_save_game_vtable(e, crate::word_as(base + 0x2088))
     );
     e.call(0x006a_1700, &args![base + POVS]);
     e.call(0x006a_14e0, &args![base + ALL_POVS]);
@@ -1954,12 +1954,12 @@ pub fn run_pov_search(
             typed_call!(
                 crate::forms::FAMILY,
                 0x004f_f7e0,
-                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(ebp - 0x9c))
+                crate::forms::fields::write_save_game_vtable(e, crate::word_as(ebp - 0x9c))
             );
             typed_call!(
                 crate::forms::FAMILY,
                 0x004f_f7e0,
-                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(ebp - 0x74))
+                crate::forms::fields::write_save_game_vtable(e, crate::word_as(ebp - 0x74))
             );
             index = index.wrapping_add(1);
         }

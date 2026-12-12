@@ -74,7 +74,7 @@ pub fn save_data(e: &mut Engine, this: u32) {
     if (typed_call!(
         crate::forms::FAMILY,
         0x0040_1500,
-        crate::forms::fields::read_u8_00401500(e)
+        crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
         e.call(SWAP_WORD, &args![data]);
@@ -88,7 +88,7 @@ pub fn save_data(e: &mut Engine, this: u32) {
     if (typed_call!(
         crate::forms::FAMILY,
         0x0040_1500,
-        crate::forms::fields::read_u8_00401500(e)
+        crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
         e.call(SWAP_WORD, &args![data]);

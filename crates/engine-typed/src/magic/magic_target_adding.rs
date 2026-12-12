@@ -170,7 +170,10 @@ pub fn check_add_effect(
         let extra_list = engine_core::typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(stats))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(stats)
+            )
         );
         let item = item_of(e, effect);
         let setting = item_setting(e, item);
@@ -249,7 +252,7 @@ fn log_refusal(
     if !(engine_core::typed_call!(
         crate::scripts::FAMILY,
         0x005b_9210,
-        crate::scripts::fields::read_u8_005b9210(e)
+        crate::scripts::fields::tesscriptfunctions_read_magic_stats_flag(e)
     ) != 0)
     {
         return;
@@ -471,7 +474,7 @@ fn add_copy(
     if (engine_core::typed_call!(
         crate::scripts::FAMILY,
         0x005b_9210,
-        crate::scripts::fields::read_u8_005b9210(e)
+        crate::scripts::fields::tesscriptfunctions_read_magic_stats_flag(e)
     ) != 0)
     {
         log_added(e, stats, spell, copy);

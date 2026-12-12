@@ -560,7 +560,15 @@ fn check_equipment(e: &mut Engine, this: Ptr) {
                 return;
             }
             if worn != 0 {
-                e.call(0x0044_59e0, &args![worn, 1u32]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0044_59e0,
+                    crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                        e,
+                        crate::word_as(worn),
+                        1u32
+                    )
+                );
             }
         }
     } else if changes != 0
@@ -761,7 +769,10 @@ pub fn finish_load_game(e: &mut Engine, this: Ptr, buffer: u32) {
             let list = typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_43c0,
-                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                    e,
+                    crate::word_as(this)
+                )
             );
             let data = typed_call!(
                 extra_data::FAMILY,
@@ -1007,7 +1018,10 @@ pub fn package_offers_services(e: &mut Engine, this: Ptr) -> bool {
         let list = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(this)
+            )
         );
         package = typed_call!(
             extra_data::FAMILY,
@@ -1035,7 +1049,7 @@ pub fn is_in_combatant_faction(e: &mut Engine, this: Ptr) -> bool {
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     let changes = typed_call!(
         extra_data::FAMILY,

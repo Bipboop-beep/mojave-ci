@@ -87,7 +87,6 @@ const INTERPOLATION: u32 = 0x011c_d354;
 const WORLD_SPACE: u32 = 0x0057_5d70;
 /// The slot the speeds weigh; the worn item's delete.
 const ARMOR_SLOT: u32 = 2;
-const ITEM_RELEASE: u32 = 0x0044_59e0;
 
 /// A float in memory as `FLD dword` loads it (a signalling NaN quieted).
 fn fld(e: &Engine, at: u32) -> f64 {
@@ -947,7 +946,15 @@ fn weights(e: &mut Engine, actor: u32) -> Weights {
         0
     };
     if armor != 0 {
-        e.call(ITEM_RELEASE, &args![armor, 1u32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_59e0,
+            crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                e,
+                crate::word_as(armor),
+                1u32
+            )
+        );
     }
     let owner = if actor == 0 {
         0

@@ -84,7 +84,10 @@ pub fn set_location(e: &mut Engine, this: Ptr, location: u32) {
         typed_call!(
             crate::scripts::FAMILY,
             0x005d_10f0,
-            crate::scripts::fields::read_f32_005d10f0(e, crate::word_as(controller))
+            crate::scripts::fields::tesscriptfunctions_read_f32_at_544(
+                e,
+                crate::word_as(controller)
+            )
         );
         typed_call!(
             crate::task_queue::FAMILY,
@@ -863,7 +866,7 @@ pub fn is_in_faction(e: &mut Engine, this: Ptr, faction: u32) -> bool {
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     let changes = typed_call!(
         extra_data::FAMILY,

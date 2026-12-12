@@ -87,7 +87,11 @@ pub fn copy_component(e: &mut Engine, this: u32, other: u32) {
     typed_call!(
         crate::ai::FAMILY,
         0x006e_cd40,
-        crate::ai::fields::write_u32_006ecd40(e, crate::word_as(this), crate::word_as(equip_type))
+        crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+            e,
+            crate::word_as(this),
+            crate::word_as(equip_type)
+        )
     );
 }
 

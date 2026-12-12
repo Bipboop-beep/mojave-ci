@@ -193,7 +193,7 @@ pub fn stage_item_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             let offset = typed_call!(
                 crate::forms::FAMILY,
                 0x0046_7bb0,
-                crate::forms::fields::read_u32_00467bb0(e, crate::word_as(file))
+                crate::forms::fields::tesdatahandler_read_u32_at_264(e, crate::word_as(file))
             );
             e.mem.set_u32(this.addr() + RECORD_OFFSET, offset);
             e.call(FILE_GET_CHUNK_DATA, &args![file, this, 1u32]);
@@ -239,7 +239,7 @@ fn load_referenced_object(e: &mut Engine, this: Ptr, file: Ptr, field: u32) {
         let list = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
                 e,
                 crate::word_as(this.addr() + RESULT_SCRIPT)
             )
@@ -344,7 +344,7 @@ pub fn stage_item_init_item(e: &mut Engine, this: Ptr, quest: Ptr, stage: Ptr) {
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0057_bd60,
-            crate::cell_refs::fields::write_u32_0057bd60(
+            crate::cell_refs::fields::tesobjectrefr_write_u32_at_70(
                 e,
                 crate::word_as(this),
                 crate::word_as(found)
@@ -479,7 +479,7 @@ pub fn stage_item_set_done(e: &mut Engine, this: Ptr, force: u8) {
     let extra = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(player))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(player))
     );
     let locals = typed_call!(
         crate::extra_data::FAMILY,

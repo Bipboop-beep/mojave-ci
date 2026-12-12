@@ -262,7 +262,6 @@ const OBJECT_VERTEX_COUNT: u32 = 0x0045_6650;
 /// (`004b9900`).
 const FOD_TEXT: u32 = 0x0105_f3c0;
 const NAME_CONSTRUCT: u32 = 0x0043_8170;
-const NAME_DELETING_DESTRUCTOR: u32 = 0x004b_9900;
 
 // Typed from 00660690
 /// `BSFaceGenMorph`'s constructor body (`thiscall`): its vtable. Answers `this`.
@@ -575,7 +574,7 @@ fn make_statistical(e: &mut Engine, collection: u32, index: u32, slot: u32, mess
             statistical_entry(e, Ptr::new(collection), index)
         );
         let name = e.call(ENTRY_NAME, &args![entry]).u32();
-        let text = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::identity_00464f30(e, crate::word_as(name)); words name, 0u32);
+        let text = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(name)); words name, 0u32);
         e.call(PRINT, &args![message, text]);
         let old = e.mem.u32(slot);
         if old != 0 {
@@ -895,7 +894,15 @@ pub fn make_extra_data_name(e: &mut Engine) {
 pub fn destroy_extra_data_name(e: &mut Engine) {
     let name = e.mem.u32(EXTRA_DATA_NAME);
     if name != 0 {
-        e.call(NAME_DELETING_DESTRUCTOR, &args![name, 1u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004b_9900,
+            crate::forms::destroy::globalfunc_scalar_deleting_destructor(
+                e,
+                crate::word_as(name),
+                1u32
+            )
+        );
     }
     e.mem.set_u32(EXTRA_DATA_NAME, 0);
 }

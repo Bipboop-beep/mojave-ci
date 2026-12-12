@@ -436,7 +436,10 @@ fn listener_destruct(e: &mut Engine, this: Ptr) {
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0055_4650,
-        crate::cell_refs::fields::write_u32_00554650(e, crate::word_as(base.wrapping_add(4)))
+        crate::cell_refs::fields::tesobjectcell_write_entity_listener_vtable(
+            e,
+            crate::word_as(base.wrapping_add(4))
+        )
     );
     e.call(BASE_DESTRUCT, &args![base]);
 }

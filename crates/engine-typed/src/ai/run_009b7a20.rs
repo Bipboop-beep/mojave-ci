@@ -321,7 +321,7 @@ pub fn update_node(e: &mut Engine, this: Ptr) {
         let transform = typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_c490,
-            crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(node))
+            crate::cell_refs::fields::modelloader_member_address_at_58(e, crate::word_as(node))
         )
         .addr();
         typed_call!(
@@ -392,12 +392,12 @@ pub fn update_node(e: &mut Engine, this: Ptr) {
     let limit = f64::from(typed_call!(
         crate::forms::FAMILY,
         0x0050_8070,
-        crate::forms::fields::read_f32_00508070(e, crate::word_as(this))
+        crate::forms::fields::read_f32_at_110(e, crate::word_as(this))
     ));
     let elapsed = f64::from(typed_call!(
         super::FAMILY,
         0x0097_9260,
-        super::fields::read_f32_00979260(e, crate::word_as(this))
+        super::fields::read_f32_at_d4(e, crate::word_as(this))
     ));
     if elapsed < limit {
         typed_call!(

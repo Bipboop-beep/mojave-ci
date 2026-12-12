@@ -364,7 +364,10 @@ fn free_page(e: &mut Engine, buttons: u32, texts: u32) {
     while i < array_size(e, buttons) {
         let button = element(e, buttons, i);
         if button != 0 {
-            fn_00791a80(e, Ptr::new(button), 1);
+            e.call(
+                0x0079_1a80,
+                &engine_core::args![Ptr::<()>::new(button), 1u32],
+            );
         }
         i += 1;
     }

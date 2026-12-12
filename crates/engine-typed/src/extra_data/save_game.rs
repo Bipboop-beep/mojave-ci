@@ -992,7 +992,7 @@ fn save_version(e: &mut Engine) -> u8 {
     typed_call!(
         crate::ai::FAMILY,
         0x008d_f040,
-        crate::ai::fields::read_u8_008df040(e, crate::word_as(save))
+        crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(save))
     )
 }
 

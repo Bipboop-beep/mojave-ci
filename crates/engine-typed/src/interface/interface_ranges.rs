@@ -384,7 +384,6 @@ const TYPE_TES_MODEL_TEXTURE_SWAP: u32 = 0x0118_31c4;
 /// The model loader at `011c3b3c` and its release by name (`0045a5e0`, `thiscall`: the name).
 const MODEL_LOADER: u32 = 0x011c_3b3c;
 /// The item change's scalar deleting destructor (`004459e0`, `thiscall`: flags).
-const ITEM_DELETE: u32 = 0x0044_59e0;
 
 // Typed from 00701500
 pub fn fn_00701500(e: &mut Engine, this: Ptr) {
@@ -435,7 +434,15 @@ pub fn fn_00701520(e: &mut Engine, _unused_this: Ptr) {
             }
         }
         if item != 0 {
-            e.call(ITEM_DELETE, &args![item, 1u32]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_59e0,
+                crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                    e,
+                    crate::word_as(item),
+                    1u32
+                )
+            );
         }
     }
 }

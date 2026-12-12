@@ -2221,7 +2221,7 @@ pub fn fn_00478600(e: &mut Engine, this: Ptr<BGSDestructibleObjectForm>) {
 pub fn fn_00478690(e: &mut Engine, this: Ptr<BGSDestructibleObjectForm>) {
     let data = e.get(this, BGSDestructibleObjectForm::pData);
     if !data.is_null() {
-        fn_004753a0(e, data, 1);
+        e.call(0x0047_53a0, &engine_core::args![data, 1u32]);
     }
     e.set(this, BGSDestructibleObjectForm::pData, Ptr::NULL);
 }

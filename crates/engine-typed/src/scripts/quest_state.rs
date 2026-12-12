@@ -195,14 +195,14 @@ pub fn quest_init_item(e: &mut Engine, this: Ptr) {
     let conditions = typed_call!(
         crate::forms::FAMILY,
         0x005f_5760,
-        crate::forms::fields::member_address_005f5760(e, crate::word_as(this))
+        crate::forms::fields::member_address_at_54(e, crate::word_as(this))
     )
     .addr();
     if conditions != 0 {
         let conditions = typed_call!(
             crate::forms::FAMILY,
             0x005f_5760,
-            crate::forms::fields::member_address_005f5760(e, crate::word_as(this))
+            crate::forms::fields::member_address_at_54(e, crate::word_as(this))
         )
         .addr();
         typed_call!(
@@ -214,7 +214,7 @@ pub fn quest_init_item(e: &mut Engine, this: Ptr) {
     let mut node = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     while node != 0 && !node_is_empty(e, node) {
         let stage = node_item(e, node);
@@ -284,7 +284,7 @@ pub fn tes_quest_save(e: &mut Engine, this: Ptr) {
     if (typed_call!(
         crate::forms::FAMILY,
         0x0040_1500,
-        crate::forms::fields::read_u8_00401500(e)
+        crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
         typed_call!(
@@ -306,7 +306,7 @@ pub fn tes_quest_save(e: &mut Engine, this: Ptr) {
     if (typed_call!(
         crate::forms::FAMILY,
         0x0040_1500,
-        crate::forms::fields::read_u8_00401500(e)
+        crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
         typed_call!(
@@ -318,14 +318,14 @@ pub fn tes_quest_save(e: &mut Engine, this: Ptr) {
     let conditions = typed_call!(
         crate::forms::FAMILY,
         0x005f_5760,
-        crate::forms::fields::member_address_005f5760(e, crate::word_as(this))
+        crate::forms::fields::member_address_at_54(e, crate::word_as(this))
     )
     .addr();
     if conditions != 0 {
         let conditions = typed_call!(
             crate::forms::FAMILY,
             0x005f_5760,
-            crate::forms::fields::member_address_005f5760(e, crate::word_as(this))
+            crate::forms::fields::member_address_at_54(e, crate::word_as(this))
         )
         .addr();
         typed_call!(
@@ -337,7 +337,7 @@ pub fn tes_quest_save(e: &mut Engine, this: Ptr) {
     let mut node = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     while node != 0 && !node_is_empty(e, node) {
         let stage = node_item(e, node);
@@ -444,7 +444,7 @@ pub fn quest_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 typed_call!(
                     crate::ai::FAMILY,
                     0x006e_cd40,
-                    crate::ai::fields::write_u32_006ecd40(
+                    crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
                         e,
                         crate::word_as(base + 0x18),
                         crate::word_as(script)
@@ -571,7 +571,10 @@ pub fn quest_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 let list = typed_call!(
                     crate::scripts::FAMILY,
                     0x005d_43c0,
-                    crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+                    crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                        e,
+                        crate::word_as(this)
+                    )
                 );
                 e.call(LIST_INSERT, &args![list, stage_cell]);
             }
@@ -660,7 +663,7 @@ pub fn quest_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     typed_call!(
                         crate::forms::FAMILY,
                         0x005f_5760,
-                        crate::forms::fields::member_address_005f5760(e, crate::word_as(this))
+                        crate::forms::fields::member_address_at_54(e, crate::word_as(this))
                     )
                     .addr()
                 };
@@ -728,7 +731,7 @@ pub fn tes_quest_set_stage_done(e: &mut Engine, this: Ptr, stage: u8) -> bool {
     let mut node = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     while node != 0 && !node_is_empty(e, node) {
         let item = node_item(e, node);
@@ -788,7 +791,7 @@ pub fn tes_quest_stage_done_byte(e: &mut Engine, this: Ptr, stage: u8) -> u8 {
     let mut node = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     while node != 0 && !node_is_empty(e, node) {
         let item = node_item(e, node);
@@ -802,7 +805,7 @@ pub fn tes_quest_stage_done_byte(e: &mut Engine, this: Ptr, stage: u8) -> u8 {
             return typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_c960,
-                crate::scripts::fields::read_u8_005dc960(e, crate::word_as(item))
+                crate::scripts::fields::tesscriptfunctions_read_u8_at_1(e, crate::word_as(item))
             );
         }
         node = node_next(e, node);
@@ -816,14 +819,14 @@ pub fn tes_quest_raise_current_stage(e: &mut Engine, this: Ptr) {
     let mut node = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     while node != 0 && !node_is_empty(e, node) {
         let stage = node_item(e, node);
         if (typed_call!(
             crate::scripts::FAMILY,
             0x005d_c960,
-            crate::scripts::fields::read_u8_005dc960(e, crate::word_as(stage))
+            crate::scripts::fields::tesscriptfunctions_read_u8_at_1(e, crate::word_as(stage))
         ) != 0)
         {
             let number = typed_call!(
@@ -997,7 +1000,7 @@ pub fn quest_stage_mark_done(e: &mut Engine, this: Ptr, quest: Ptr, force: u8) {
             if (typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_c960,
-                crate::scripts::fields::read_u8_005dc960(e, crate::word_as(this))
+                crate::scripts::fields::tesscriptfunctions_read_u8_at_1(e, crate::word_as(this))
             ) != 0)
                 && (quest.is_null()
                     || !typed_call!(FAMILY, 0x0060_d5e0, quest_data_bit_3(e, quest)))

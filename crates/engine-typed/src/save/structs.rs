@@ -688,7 +688,7 @@ pub fn fn_00853a30(e: &mut Engine, path: Ptr) {
         typed_call!(
             crate::ai::FAMILY,
             0x0098_4f60,
-            crate::ai::fields::write_u32_00984f60(e, crate::word_as(stats), crate::word_as(file))
+            crate::ai::fields::write_u32_at_18(e, crate::word_as(stats), crate::word_as(file))
         );
         typed_call!(FAMILY, 0x0085_3b90, fn_00853b90(e, stats));
         typed_call!(

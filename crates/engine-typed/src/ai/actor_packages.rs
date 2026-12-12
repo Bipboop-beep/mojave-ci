@@ -163,7 +163,7 @@ fn install_package(e: &mut Engine, actor: u32, package: u32, flag: u32) {
     typed_call!(
         FAMILY,
         0x0098_4f60,
-        super::fields::write_u32_00984f60(e, crate::word_as(package), crate::word_as(flag))
+        super::fields::write_u32_at_18(e, crate::word_as(package), crate::word_as(flag))
     );
     let process = acquire(e, actor);
     e.vcall(process, 0x28, &[]);
@@ -574,7 +574,10 @@ fn change_package(e: &mut Engine, this: Ptr) {
             let list = typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_43c0,
-                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(follower))
+                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                    e,
+                    crate::word_as(follower)
+                )
             );
             typed_call!(
                 extra_data::FAMILY,
@@ -617,7 +620,10 @@ fn change_package(e: &mut Engine, this: Ptr) {
         let list = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(actor)
+            )
         );
         e.call(SET_ACTION_FLAG, &args![editor, list, 0x800u32]);
         let process = acquire(e, actor);
@@ -630,7 +636,7 @@ fn change_package(e: &mut Engine, this: Ptr) {
             || typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0044_1b00,
-                crate::cell_refs::fields::read_u32_00441b00(e, crate::word_as(old))
+                crate::cell_refs::fields::modelloader_test_bit_21_at_1c(e, crate::word_as(old))
             ))
     {
         let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, actor));
@@ -846,7 +852,11 @@ pub fn start_package_at_self(e: &mut Engine, this: Ptr) {
         forms::package::set_location(e, package, location)
     );
     if location != 0 {
-        e.call(0x0067_0b30, &args![location, 1u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0067_0b30,
+            crate::forms::destroy::package_location_destructor(e, crate::word_as(location), 1u32)
+        );
     }
     install_package(e, actor, package, 0x15);
 }

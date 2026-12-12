@@ -92,7 +92,6 @@ const TES_BIPED_MODEL_FORM_FILLS_BIPED_SLOT: u32 = 0x0048_0af0;
 /// `ItemChange::DeleteAllExtra` (`004bc780`).
 const ITEM_CHANGE_DELETE_ALL_EXTRA: u32 = 0x004b_c780;
 /// `004459e0` (thiscall: one word; with 1 here, an item change's deleting destructor).
-const DELETE: u32 = 0x0044_59e0;
 /// `ItemChange::ItemChange` (`004bc550`, thiscall: form, count).
 const ITEM_CHANGE_CONSTRUCTOR: u32 = 0x004b_c550;
 /// `ItemChange::ItemChange_ov2` (`004bc650`, thiscall: the item change to copy).
@@ -251,7 +250,15 @@ fn release_item_change(e: &mut Engine, change: u32, extra: u32) {
     }
     e.call(ITEM_CHANGE_DELETE_ALL_EXTRA, &args![change]);
     if change != 0 {
-        e.call(DELETE, &args![change, 1u32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_59e0,
+            crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                e,
+                crate::word_as(change),
+                1u32
+            )
+        );
     }
 }
 
@@ -942,7 +949,10 @@ pub fn fn_00808a30(e: &mut Engine, this: Ptr<BoundItemEffect>) {
                     let list = typed_call!(
                         crate::scripts::FAMILY,
                         0x005d_43c0,
-                        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+                        crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                            e,
+                            crate::word_as(actor)
+                        )
                     );
                     let changes = e
                         .call(EXTRA_DATA_LIST_GET_CONTAINER_CHANGES, &args![list])
@@ -985,7 +995,10 @@ pub fn fn_00808a30(e: &mut Engine, this: Ptr<BoundItemEffect>) {
                     if typed_call!(
                         crate::forms::FAMILY,
                         0x004b_ca60,
-                        crate::forms::fields::read_u32_004bca60(e, crate::word_as(extra))
+                        crate::forms::fields::inventorychanges_read_u32_at_4(
+                            e,
+                            crate::word_as(extra)
+                        )
                     ) {
                         let lists =
                             typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, worn));
@@ -994,7 +1007,15 @@ pub fn fn_00808a30(e: &mut Engine, this: Ptr<BoundItemEffect>) {
                 }
                 let copied = copy_item_change(e, worn);
                 e.mem.set_u32(displaced_item(this, index), copied);
-                e.call(DELETE, &args![worn, 1u32]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0044_59e0,
+                    crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                        e,
+                        crate::word_as(worn),
+                        1u32
+                    )
+                );
             }
             let block = typed_call!(
                 crate::crt::FAMILY,
@@ -1254,7 +1275,10 @@ pub fn bound_item_effect_finish(e: &mut Engine, this: Ptr<BoundItemEffect>) {
                     let list = typed_call!(
                         crate::scripts::FAMILY,
                         0x005d_43c0,
-                        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+                        crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                            e,
+                            crate::word_as(actor)
+                        )
                     );
                     let changes = e
                         .call(EXTRA_DATA_LIST_GET_CONTAINER_CHANGES, &args![list])
@@ -1279,7 +1303,15 @@ pub fn bound_item_effect_finish(e: &mut Engine, this: Ptr<BoundItemEffect>) {
                         );
                     }
                     if now_worn != 0 {
-                        e.call(DELETE, &args![now_worn, 1u32]);
+                        typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x0044_59e0,
+                            crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                                e,
+                                crate::word_as(now_worn),
+                                1u32
+                            )
+                        );
                     }
                 }
                 if e.get(this, BoundItemEffect::bWornCached) != 0
@@ -1556,7 +1588,15 @@ pub fn bound_item_effect_load_game(e: &mut Engine, this: Ptr<BoundItemEffect>, a
             if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, change)) == 0 {
                 let change = e.mem.u32(displaced_item(this, index));
                 if change != 0 {
-                    e.call(DELETE, &args![change, 1u32]);
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0044_59e0,
+                        crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                            e,
+                            crate::word_as(change),
+                            1u32
+                        )
+                    );
                 }
                 e.mem.set_u32(displaced_item(this, index), 0);
             }
@@ -1585,7 +1625,15 @@ fn replace_old_item_change(e: &mut Engine, slot: u32) {
     let copied = copy_item_change(e, change);
     let old = e.mem.u32(slot);
     if old != 0 {
-        e.call(DELETE, &args![old, 1u32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_59e0,
+            crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                e,
+                crate::word_as(old),
+                1u32
+            )
+        );
     }
     e.mem.set_u32(slot, copied);
 }
@@ -1686,7 +1734,10 @@ pub fn bound_item_effect_init_load_game(e: &mut Engine, this: Ptr<BoundItemEffec
         let list = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(actor)
+            )
         );
         let changes = e
             .call(EXTRA_DATA_LIST_GET_CONTAINER_CHANGES, &args![list])

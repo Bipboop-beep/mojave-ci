@@ -105,7 +105,7 @@ fn set_capacity(
         typed_call!(
             crate::interface::FAMILY,
             0x0072_ba80,
-            crate::interface::fields::ignore_0072ba80(
+            crate::interface::fields::recipemenu_empty_callback(
                 e,
                 crate::word_as(this.addr()),
                 crate::word_as(count.wrapping_mul(stride).wrapping_add(buffer)),

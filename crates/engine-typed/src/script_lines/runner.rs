@@ -918,7 +918,7 @@ fn evaluate_set(e: &mut Engine, at: &Line) -> bool {
             typed_call!(
                 crate::forms::FAMILY,
                 0x0046_dce0,
-                crate::forms::fields::write_f32_0046dce0(
+                crate::forms::fields::tesdatahandler_write_f32_at_24(
                     e,
                     crate::word_as(global),
                     crate::word_as(single)
@@ -1095,7 +1095,7 @@ fn report_through_string(e: &mut Engine, words: &[u32]) {
             SCRIPT_LOG
         };
         let characters = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, string));
-        let text = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::identity_00464f30(e, crate::word_as(characters)); words characters, 0u32);
+        let text = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(characters)); words characters, 0u32);
         e.call(printer, &args![text]);
         e.call(STRING_DESTRUCT, &args![string]);
     });

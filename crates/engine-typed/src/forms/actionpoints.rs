@@ -109,7 +109,7 @@ pub fn action_points_get_weapon_attack_action_points(e: &mut Engine, weapon: Ptr
             x87_quiet(typed_call!(
                 crate::magic::FAMILY,
                 0x0082_1660,
-                crate::magic::fields::read_f32_00821660(e, crate::word_as(weapon))
+                crate::magic::fields::magicshaderhiteffect_read_f32_at_138(e, crate::word_as(weapon))
             ))
         } else {
             x87_quiet(typed_call!(FAMILY, 0x0066_dc70, fn_0066dc70(e, action)))

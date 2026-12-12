@@ -68,7 +68,6 @@ const REMOVE_HOTKEY_ITEM: u32 = 0x004b_f330;
 const SET_HOTKEY_ITEM: u32 = 0x004b_f800;
 const ITEM_FULL_NAME: u32 = 0x004b_e2d0;
 const ITEM_GET_WORN: u32 = 0x004b_ddd0;
-const ENTRY_DESTROY: u32 = 0x0044_59e0;
 const GET_EQUIP_TYPE_ICON_FILENAME: u32 = 0x0047_9540;
 const GET_BIPED_MODEL: u32 = 0x0048_1090;
 const MODEL_LOAD_FILE: u32 = 0x0044_7080;
@@ -347,7 +346,15 @@ pub fn hotkeys_wheel_update_hotkey_list(e: &mut Engine, this: Ptr) {
             for index in 0..HOTKEY_COUNT {
                 let entry = e.mem.u32(entries.wrapping_add(4 * index));
                 if entry != 0 {
-                    e.call(ENTRY_DESTROY, &args![entry, 1u32]);
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0044_59e0,
+                        crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                            e,
+                            crate::word_as(entry),
+                            1u32
+                        )
+                    );
                 }
             }
             typed_call!(
@@ -423,7 +430,15 @@ pub fn fn_007019e0(e: &mut Engine, this: Ptr, entry: u32) {
     e.mem
         .set_u8(this.addr().wrapping_add(B_SELECTING_HOTKEY), 0);
     if old != 0 {
-        e.call(ENTRY_DESTROY, &args![old, 1u32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_59e0,
+            crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                e,
+                crate::word_as(old),
+                1u32
+            )
+        );
     }
 }
 
@@ -618,7 +633,15 @@ pub fn fn_00701e80(e: &mut Engine, this: Ptr) {
     e.vcall(acquire, 0x580, &args![1u32, 0u32, 0u32]);
     let player: u32 = e.global(PLAYER);
     e.vcall(player, 0x3c4, &args![]);
-    e.call(ENTRY_DESTROY, &args![entry, 1u32]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_59e0,
+        crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+            e,
+            crate::word_as(entry),
+            1u32
+        )
+    );
 }
 
 // Typed from 00702140

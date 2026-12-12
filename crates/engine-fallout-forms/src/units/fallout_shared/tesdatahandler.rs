@@ -1355,7 +1355,7 @@ pub fn fn_0045d970(e: &mut Engine, this: Ptr<TESDataHandler>) {
     fn_0045dfa0(e, this);
     let object_list = e.get(this, TESDataHandler::pObjectList);
     if !object_list.is_null() {
-        fn_0045df10(e, object_list, 1);
+        e.call(0x0045_df10, &engine_core::args![object_list, 1u32]);
     }
     let region_list = e.get(this, TESDataHandler::pRegionList);
     if !region_list.is_null() {
@@ -1365,12 +1365,18 @@ pub fn fn_0045d970(e: &mut Engine, this: Ptr<TESDataHandler>) {
     e.call(OPERATOR_DELETE, &args![region_data_manager]);
     let idle_manager: u32 = e.global(IDLE_MANAGER);
     if idle_manager != 0 {
-        fn_0045df40(e, Ptr::new(idle_manager), 1);
+        e.call(
+            0x0045_df40,
+            &engine_core::args![Ptr::<()>::new(idle_manager), 1u32],
+        );
     }
     e.set_global(IDLE_MANAGER, 0u32);
     let camera_path_manager: u32 = e.global(CAMERA_PATH_MANAGER);
     if camera_path_manager != 0 {
-        fn_0045df70(e, Ptr::new(camera_path_manager), 1);
+        e.call(
+            0x0045_df70,
+            &engine_core::args![Ptr::<()>::new(camera_path_manager), 1u32],
+        );
     }
     e.set_global(CAMERA_PATH_MANAGER, 0u32);
     let all_forms: u32 = e.global(ALL_FORMS_MAP);
@@ -1642,7 +1648,7 @@ pub fn tes_data_handler_clear_data(e: &mut Engine, this: Ptr<TESDataHandler>) ->
         }
         let active_file = e.get(this, TESDataHandler::pActiveFile);
         if !active_file.is_null() {
-            fn_004601a0(e, active_file, 1);
+            e.call(0x0046_01a0, &engine_core::args![active_file, 1u32]);
         }
         e.set(this, TESDataHandler::pActiveFile, Ptr::NULL);
         e.set(this, TESDataHandler::iNextID, 0x800);
@@ -3163,7 +3169,7 @@ fn scan_data_directory(e: &mut Engine, this: Ptr<TESDataHandler>, directory: Ptr
                 node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, last));
             }
             if file != 0 {
-                fn_004601a0(e, Ptr::new(file), 1);
+                e.call(0x0046_01a0, &engine_core::args![Ptr::<()>::new(file), 1u32]);
             }
         } else {
             last = node;
@@ -3642,7 +3648,7 @@ pub fn fn_00463070(e: &mut Engine, this: Ptr<TESDataHandler>, flag: u8) -> bool 
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         } else {
             if file != 0 {
-                fn_004601a0(e, Ptr::new(file), 1);
+                e.call(0x0046_01a0, &engine_core::args![Ptr::<()>::new(file), 1u32]);
             }
             if previous == 0 {
                 e.call(LIST_REMOVE_HEAD, &args![node]);

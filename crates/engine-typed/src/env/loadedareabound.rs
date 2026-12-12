@@ -289,7 +289,7 @@ pub fn loaded_area_bound_find_warp_location(
                 && u32::from(typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0045_0fd0,
-                    crate::cell_refs::fields::read_u8_00450fd0(e, crate::word_as(found))
+                    crate::cell_refs::fields::tes_read_u8_at_26(e, crate::word_as(found))
                 )) == 6
             {
                 copy_point(e, out.addr(), candidate);
@@ -319,7 +319,7 @@ pub fn loaded_area_bound_find_warp_location(
                 let body = typed_call!(
                     crate::ai::FAMILY,
                     0x0098_4230,
-                    crate::ai::fields::member_address_00984230(e, crate::word_as(body))
+                    crate::ai::fields::run_member_address_at_b0(e, crate::word_as(body))
                 )
                 .addr();
                 e.call(TRANSFORM_POINT, &args![transform, body + addend]);

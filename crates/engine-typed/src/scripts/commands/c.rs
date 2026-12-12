@@ -661,7 +661,10 @@ pub fn fn_005cc4f0(e: &mut Engine, a: ScriptArgs) -> bool {
         let list = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(actor)
+            )
         );
         e.call(SET_ACTION_FLAG, &args![current, list, 0x800u32]);
         let process = saved_acquire_object(e, actor);
@@ -672,7 +675,7 @@ pub fn fn_005cc4f0(e: &mut Engine, a: ScriptArgs) -> bool {
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(actor))
     );
     e.call(SET_ACTION_FLAG, &args![package, list, 0x200u32]);
     let process = saved_acquire_object(e, actor);
@@ -810,7 +813,10 @@ pub fn fn_005cc7c0(e: &mut Engine, a: ScriptArgs) -> bool {
             let list = typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_43c0,
-                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                    e,
+                    crate::word_as(actor)
+                )
             );
             let package_extra = typed_call!(
                 crate::extra_data::FAMILY,
@@ -820,13 +826,19 @@ pub fn fn_005cc7c0(e: &mut Engine, a: ScriptArgs) -> bool {
             let list = typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_43c0,
-                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                    e,
+                    crate::word_as(actor)
+                )
             );
             e.call(SET_ACTION_FLAG, &args![package_extra, list, 0x400u32]);
             let list = typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_43c0,
-                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                    e,
+                    crate::word_as(actor)
+                )
             );
             typed_call!(
                 crate::extra_data::FAMILY,
@@ -837,7 +849,10 @@ pub fn fn_005cc7c0(e: &mut Engine, a: ScriptArgs) -> bool {
             let list = typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_43c0,
-                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                    e,
+                    crate::word_as(actor)
+                )
             );
             e.call(SET_ACTION_FLAG, &args![package, list, 0x400u32]);
             let process = saved_acquire_object(e, actor);

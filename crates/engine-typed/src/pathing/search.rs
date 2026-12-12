@@ -299,13 +299,13 @@ pub fn is_goal(e: &mut Engine, this: Ptr<AStarSearch>, node: Ptr) -> bool {
                 let t = f64::from(typed_call!(
                     crate::ai::FAMILY,
                     0x009b_0bd0,
-                    crate::ai::fields::read_f32_009b0bd0(e, crate::word_as(request))
+                    crate::ai::fields::explosion_read_f32_at_74(e, crate::word_as(request))
                 ));
                 let quarter = double_global(e, QUARTER);
                 let t2 = f64::from(typed_call!(
                     crate::ai::FAMILY,
                     0x009b_0bd0,
-                    crate::ai::fields::read_f32_009b0bd0(e, crate::word_as(request))
+                    crate::ai::fields::explosion_read_f32_at_74(e, crate::word_as(request))
                 ));
                 // FLD xy; FCOMPP against the limit: on when below.
                 let below = if float_precision() {
@@ -653,7 +653,7 @@ pub fn remove_entries_12(e: &mut Engine, array: Ptr<SimpleArray>, index: u32, co
     typed_call!(
         crate::interface::FAMILY,
         0x0072_ba80,
-        crate::interface::fields::ignore_0072ba80(
+        crate::interface::fields::recipemenu_empty_callback(
             e,
             crate::word_as(array),
             crate::word_as(gap),
@@ -1440,7 +1440,7 @@ pub fn element_28_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(
         crate::forms::FAMILY,
         0x004f_f7e0,
-        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(this))
+        crate::forms::fields::write_save_game_vtable(e, crate::word_as(this))
     );
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);

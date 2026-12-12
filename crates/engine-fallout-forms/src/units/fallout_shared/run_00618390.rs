@@ -172,7 +172,10 @@ pub fn fn_006186d0(e: &mut Engine, this: Ptr) {
                 index += 1;
             }
             if entry != 0 {
-                fn_00618890(e, Ptr::new(entry), 1);
+                e.call(
+                    0x0061_8890,
+                    &engine_core::args![Ptr::<()>::new(entry), 1u32],
+                );
             }
             e.call(NODE_REMOVE, &args![list]);
         }

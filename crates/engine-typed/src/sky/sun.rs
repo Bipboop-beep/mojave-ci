@@ -145,7 +145,7 @@ pub fn accumulator_float(e: &mut Engine, this: Ptr) -> f32 {
         engine_core::x87::x87_store32(f64::from(typed_call!(
             crate::forms::FAMILY,
             0x0050_8050,
-            crate::forms::fields::read_f32_00508050(e, crate::word_as(accumulator))
+            crate::forms::fields::read_f32_at_44(e, crate::word_as(accumulator))
         )))
     } else {
         0.0f32.to_bits()

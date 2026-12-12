@@ -161,7 +161,7 @@ pub fn append_virtual_node(
         typed_call!(
             crate::forms::FAMILY,
             0x004f_f7e0,
-            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+            crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
         );
         index
     })
@@ -392,7 +392,7 @@ pub fn find_closest_point_on_navmesh(
             typed_call!(
                 crate::forms::FAMILY,
                 0x004f_f7e0,
-                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+                crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
             );
             scope_leave(e, timer);
             result

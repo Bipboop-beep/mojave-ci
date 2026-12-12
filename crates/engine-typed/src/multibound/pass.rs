@@ -731,7 +731,7 @@ fn release_queued(e: &mut Engine, held: u32) {
     let list = typed_call!(
         crate::forms::FAMILY,
         0x0051_4f30,
-        crate::forms::fields::member_address_00514f30(e, crate::word_as(object))
+        crate::forms::fields::tesobjectbook_member_address_at_c0(e, crate::word_as(object))
     );
     e.with_stack(4, |e, position| {
         let start = pointer_at(e, list);
@@ -741,7 +741,7 @@ fn release_queued(e: &mut Engine, held: u32) {
             let list = typed_call!(
                 crate::forms::FAMILY,
                 0x0051_4f30,
-                crate::forms::fields::member_address_00514f30(e, crate::word_as(object))
+                crate::forms::fields::tesobjectbook_member_address_at_c0(e, crate::word_as(object))
             );
             let address = typed_call!(
                 crate::scene::FAMILY,

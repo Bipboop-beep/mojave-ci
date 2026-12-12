@@ -505,7 +505,7 @@ pub fn hacking_menu_destructor(e: &mut Engine, this: Ptr<HackingMenu>) {
     for i in 0..IO_LINE_COUNT {
         let line = e.mem.u32(base + IO_LINES + 4 * i);
         if line != 0 {
-            fn_00765b50(e, Ptr::new(line), 1);
+            e.call(0x0076_5b50, &engine_core::args![Ptr::<()>::new(line), 1u32]);
         }
     }
     let colors = e.call(SYSTEM_COLOR_GET_INSTANCE, &args![]).u32();
@@ -2495,7 +2495,7 @@ pub fn hacking_menu_make_password_file(e: &mut Engine, this: Ptr<HackingMenu>) {
         if line == 0 {
             break;
         }
-        fn_00765b50(e, Ptr::new(line), 1);
+        e.call(0x0076_5b50, &engine_core::args![Ptr::<()>::new(line), 1u32]);
         i += 1;
     }
     e.call(MEMSET, &args![base + IO_LINES, 0u32, 0xb8u32]);

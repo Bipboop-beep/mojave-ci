@@ -388,7 +388,7 @@ pub fn update_from_node(e: &mut Engine, this: Ptr<PathBuilder>, index: u32, poin
                 typed_call!(
                     crate::forms::FAMILY,
                     0x004f_f7e0,
-                    crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+                    crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
                 );
                 return -1;
             }
@@ -401,7 +401,7 @@ pub fn update_from_node(e: &mut Engine, this: Ptr<PathBuilder>, index: u32, poin
                 typed_call!(
                     crate::forms::FAMILY,
                     0x004f_f7e0,
-                    crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+                    crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
                 );
                 return -1;
             }
@@ -413,7 +413,7 @@ pub fn update_from_node(e: &mut Engine, this: Ptr<PathBuilder>, index: u32, poin
             typed_call!(
                 crate::forms::FAMILY,
                 0x004f_f7e0,
-                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+                crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
             );
             2
         })

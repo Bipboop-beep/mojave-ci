@@ -255,7 +255,7 @@ fn release_furniture(e: &mut Engine, high: u32, process: u32, target: u32) {
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0056_8ab0,
-        crate::cell_refs::fields::write_u8_00568ab0(e, crate::word_as(marker), 0u8)
+        crate::cell_refs::fields::tesobjectrefr_write_u8_at_e(e, crate::word_as(marker), 0u8)
     );
     let marker = e.vcall(process, 0x4d4, &[]).u32();
     e.call(0x0098_ddd0, &args![marker, FURNITURE_ARGUMENT]);
@@ -282,7 +282,7 @@ fn forget_flee_target(e: &mut Engine, high: u32, target: u32) {
         typed_call!(
             crate::ai::FAMILY,
             0x0099_4ef0,
-            crate::ai::fields::write_u32_00994ef0(e, crate::word_as(flee), 0u32)
+            crate::ai::fields::write_u32_at_a4(e, crate::word_as(flee), 0u32)
         );
     }
     typed_call!(
@@ -340,7 +340,7 @@ fn clear_head_track(e: &mut Engine, high: u32, process: u32, target: u32) {
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0057_bd60,
-            crate::cell_refs::fields::write_u32_0057bd60(e, crate::word_as(high), 0u32)
+            crate::cell_refs::fields::tesobjectrefr_write_u32_at_70(e, crate::word_as(high), 0u32)
         );
         if process != 0 {
             e.vcall(process, 0x310, &args![0u32]);
@@ -467,7 +467,11 @@ fn forget_in_array_actor(e: &mut Engine, high: u32, list: u32, target: u32, flag
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0057_bd60,
-                crate::cell_refs::fields::write_u32_0057bd60(e, crate::word_as(high), 0u32)
+                crate::cell_refs::fields::tesobjectrefr_write_u32_at_70(
+                    e,
+                    crate::word_as(high),
+                    0u32
+                )
             );
         }
         if flag != 0 {
@@ -531,7 +535,11 @@ fn forget_in_temp_actor(e: &mut Engine, high: u32, list: u32, target: u32, array
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0057_bd60,
-                crate::cell_refs::fields::write_u32_0057bd60(e, crate::word_as(high), 0u32)
+                crate::cell_refs::fields::tesobjectrefr_write_u32_at_70(
+                    e,
+                    crate::word_as(high),
+                    0u32
+                )
             );
         }
         let package = current_package(e, high);
@@ -589,7 +597,11 @@ pub fn null_out_target_ref(e: &mut Engine, this: Ptr, target: u32, flag: u8) {
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0057_bd60,
-            crate::cell_refs::fields::write_u32_0057bd60(e, crate::word_as(player), 0u32)
+            crate::cell_refs::fields::tesobjectrefr_write_u32_at_70(
+                e,
+                crate::word_as(player),
+                0u32
+            )
         );
     }
     if actor_process(e, player) != 0 {
@@ -894,7 +906,11 @@ pub fn reference_destructed(e: &mut Engine, this: Ptr, target: u32) {
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0057_bd60,
-                crate::cell_refs::fields::write_u32_0057bd60(e, crate::word_as(player), 0u32)
+                crate::cell_refs::fields::tesobjectrefr_write_u32_at_70(
+                    e,
+                    crate::word_as(player),
+                    0u32
+                )
             );
         }
     }

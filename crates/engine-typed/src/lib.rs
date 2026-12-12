@@ -66,6 +66,7 @@ pub mod shader;
 pub mod sky;
 pub mod speedtree;
 pub mod task_queue;
+pub mod wrapped;
 
 /// A word as the typed callee's parameter reads it ([`engine_core::abi::Arg::take`]): what a call by address passes,
 /// so a pointer goes as its address and a flag as its low byte.
@@ -134,7 +135,7 @@ macro_rules! image {
 /// its tests read (a family left out here is never registered; the repository hygiene test
 /// `every_declared_family_is_provided` finds a `pub static .. : Family` of any crate that no list
 /// or `provide` call names).
-pub static FAMILIES: [&engine_core::typed::Family; 49] = [
+pub static FAMILIES: [&engine_core::typed::Family; 50] = [
     &crate::lockfree::LOCKFREE,
     &crate::culling::CULLING,
     &crate::pathing::PATHING,
@@ -183,6 +184,7 @@ pub static FAMILIES: [&engine_core::typed::Family; 49] = [
     &crate::nimain::NIMAIN,
     &crate::door_lock::DOOR_LOCK,
     &crate::sky::SKY,
+    &crate::wrapped::WRAPPED,
     &crate::refr_3d::REFR_3D,
 ];
 
@@ -209,7 +211,7 @@ mod tests {
     use engine_core::typed::{parse_switch, Family, Mode};
 
     /// This crate's families, in the order `units::funcs` provides them.
-    fn families() -> [&'static Family; 49] {
+    fn families() -> [&'static Family; 50] {
         crate::FAMILIES
     }
 
@@ -225,7 +227,7 @@ mod tests {
     /// magic on its tests (2026-12-05), distant_terrain on its tests (2026-12-06), task_queue and
     /// misc_arrays on their tests (2026-12-06),
     /// audio on its tests (2026-12-07), main on its tests (2026-12-07), game_sound, refr_3d and env on their tests
-    /// (2026-12-08);
+    /// (2026-12-08), and garbage, nimain, door_lock, sky and wrapped on their differential tests;
     /// `NV_TYPED=off` or `<family>:off` turns one off.
     #[test]
     fn families_past_their_gate_are_on_by_default() {
@@ -286,6 +288,7 @@ mod tests {
                 "nimain",
                 "door_lock",
                 "sky",
+                "wrapped",
                 "refr_3d"
             ]
         );

@@ -3956,7 +3956,10 @@ pub fn fn_00445370(e: &mut Engine, this: Ptr<ModelLoader>, name: u32, remove: u8
             let kf_map = e.get(this, ModelLoader::pKFModelMap);
             e.vcall(kf_map.addr(), 0x14, &args![name]);
             if model != 0 {
-                fn_00443240(e, Ptr::new(model), 1);
+                e.call(
+                    0x0044_3240,
+                    &engine_core::args![Ptr::<()>::new(model), 1u32],
+                );
             }
         }
     });

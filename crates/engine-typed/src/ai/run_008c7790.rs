@@ -318,7 +318,7 @@ pub fn sequence_1(e: &mut Engine) {
     let byte = typed_call!(
         crate::scripts::FAMILY,
         0x005c_42d0,
-        crate::scripts::fields::read_u8_005c42d0(e)
+        crate::scripts::fields::tesscriptfunctions_read_global_u8_2(e)
     );
     let object = e.mem.u32(OBJECT_A);
     e.call(STEP_A_WITH_BYTE, &args![object, byte as u32]);
@@ -438,7 +438,7 @@ pub fn sequence_2(e: &mut Engine) {
     let byte = typed_call!(
         crate::scripts::FAMILY,
         0x005c_42d0,
-        crate::scripts::fields::read_u8_005c42d0(e)
+        crate::scripts::fields::tesscriptfunctions_read_global_u8_2(e)
     );
     let object = e.mem.u32(OBJECT_A);
     e.call(STEP_A_WITH_BYTE, &args![object, byte as u32]);

@@ -31,6 +31,7 @@ use super::actor_ammo::setting as setting_float;
 use super::actor_dialogue::allocate as operator_new;
 use super::actor_dialogue::target_holder as target_of;
 use super::actor_melee::audio;
+use super::actor_p2_equip::extra_list as extras_of;
 use super::actor_p2_update::nothing as release;
 use super::actor_package::package_type;
 use super::actor_update::list_next as next_of;
@@ -205,15 +206,6 @@ fn sound_handle_copy(e: &mut Engine, handle: u32, source: u32) -> u32 {
         extra_data::FAMILY,
         0x0041_8900,
         extra_data::access::sound_handle_copy(e, handle, source)
-    )
-}
-
-/// `TESObjectREFR::GetExtraDataList`-like `005d43c0`: the reference's extra data list.
-fn extras_of(e: &mut Engine, reference: u32) -> u32 {
-    typed_call!(
-        crate::scripts::FAMILY,
-        0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(reference))
     )
 }
 
@@ -671,7 +663,7 @@ pub fn stop_current_dialogue(e: &mut Engine, this: Ptr) {
             if !typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0057_9200,
-                crate::cell_refs::fields::read_u8_00579200(e, crate::word_as(topic))
+                crate::cell_refs::fields::tesobjectrefr_test_bit_3_at_25(e, crate::word_as(topic))
             ) {
                 e.call(0x0061_f170, &args![topic, 1u32, this]);
             }
@@ -733,13 +725,13 @@ pub fn talking_activator_form(e: &mut Engine, this: Ptr, _unused_1: u32, output:
     if typed_call!(
         crate::forms::FAMILY,
         0x0051_6bf0,
-        crate::forms::fields::read_u32_00516bf0(e, crate::word_as(form))
+        crate::forms::fields::tesobjectcont_read_u32_at_90(e, crate::word_as(form))
     ) != 0
     {
         typed_call!(
             crate::forms::FAMILY,
             0x0051_6bf0,
-            crate::forms::fields::read_u32_00516bf0(e, crate::word_as(form))
+            crate::forms::fields::tesobjectcont_read_u32_at_90(e, crate::word_as(form))
         )
     } else {
         this
@@ -862,7 +854,15 @@ pub fn start_conversation(
         e.call(0x0067_f3c0, &args![location, target]);
         set_location(e, package, location);
         if location != 0 {
-            e.call(0x0067_0b30, &args![location, 1u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0067_0b30,
+                crate::forms::destroy::package_location_destructor(
+                    e,
+                    crate::word_as(location),
+                    1u32
+                )
+            );
         }
         let package_target = match operator_new(e, 0x10) {
             0 => 0,
@@ -879,7 +879,7 @@ pub fn start_conversation(
         typed_call!(
             FAMILY,
             0x0098_4f60,
-            super::fields::write_u32_00984f60(e, crate::word_as(package), 10u32)
+            super::fields::write_u32_at_18(e, crate::word_as(package), 10u32)
         );
         let first = target_of(e, package);
         typed_call!(
@@ -1056,7 +1056,7 @@ pub fn start_package_dialogue(e: &mut Engine, this: Ptr, source: Ptr) -> bool {
     typed_call!(
         FAMILY,
         0x0098_4f60,
-        super::fields::write_u32_00984f60(e, crate::word_as(package), 10u32)
+        super::fields::write_u32_at_18(e, crate::word_as(package), 10u32)
     );
     let process = process_of(e, this);
     e.vcall(process, 0x28, &[]);
@@ -1064,7 +1064,7 @@ pub fn start_package_dialogue(e: &mut Engine, this: Ptr, source: Ptr) -> bool {
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0057_bd60,
-        crate::cell_refs::fields::write_u32_0057bd60(
+        crate::cell_refs::fields::tesobjectrefr_write_u32_at_70(
             e,
             crate::word_as(this),
             crate::word_as(target)
@@ -1091,7 +1091,7 @@ pub fn start_package_dialogue(e: &mut Engine, this: Ptr, source: Ptr) -> bool {
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0057_bd60,
-            crate::cell_refs::fields::write_u32_0057bd60(
+            crate::cell_refs::fields::tesobjectrefr_write_u32_at_70(
                 e,
                 crate::word_as(target),
                 crate::word_as(this)
@@ -1418,7 +1418,7 @@ fn face_action(e: &mut Engine, this: u32, face: u32, node: u32, amount: i32) {
     if !(typed_call!(
         crate::scripts::FAMILY,
         0x005b_7470,
-        crate::scripts::fields::read_u8_005b7470(e)
+        crate::scripts::fields::tesscriptfunctions_read_emotions_flag(e)
     ) != 0)
     {
         e.vcall(face, 0xb4, &args![0.0f32, 1u32, 0u32, 0u32, 0u32, 0u32]);
@@ -1611,7 +1611,7 @@ fn finish_topic(e: &mut Engine, this: u32) {
         && !typed_call!(
             crate::cell_refs::FAMILY,
             0x0057_9200,
-            crate::cell_refs::fields::read_u8_00579200(e, crate::word_as(topic))
+            crate::cell_refs::fields::tesobjectrefr_test_bit_3_at_25(e, crate::word_as(topic))
         )
     {
         e.call(0x0061_f170, &args![topic, 1u32, this]);

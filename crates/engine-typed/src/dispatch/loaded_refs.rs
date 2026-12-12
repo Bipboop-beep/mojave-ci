@@ -159,7 +159,10 @@ fn extra_data_of(e: &mut Engine, reference: u32, extra_type: u8) -> u32 {
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(reference))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+            e,
+            crate::word_as(reference)
+        )
     );
     typed_call!(
         crate::dispatch::FAMILY,
@@ -798,7 +801,10 @@ fn next_loaded_reference(
             let list = typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_43c0,
-                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(reference))
+                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                    e,
+                    crate::word_as(reference)
+                )
             );
             let changes = typed_call!(
                 crate::extra_data::FAMILY,

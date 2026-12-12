@@ -707,7 +707,15 @@ fn delete_item(e: &mut Engine, this: Ptr, second: bool, item: u32) {
     if typed_call!(super::FAMILY, 0x0072_42c0, fn_007242c0(e, this, 1)) {
         let data = e.mem.u32(item_of(e, at, second).wrapping_add(ITEM_DATA));
         if data != 0 {
-            e.call(ITEM_DELETE, &args![data, 1u32]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_59e0,
+                crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                    e,
+                    crate::word_as(data),
+                    1u32
+                )
+            );
         }
     }
     let item = item_of(e, at, second);

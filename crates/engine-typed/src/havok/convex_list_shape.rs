@@ -542,7 +542,7 @@ pub fn bhk_convex_list_shape_copy_cinfo(e: &mut Engine, this: Ptr, cinfo: u32) {
         typed_call!(
             crate::havok::FAMILY,
             0x00d5_e0c0,
-            crate::havok::fields::read_u8_00d5e0c0(e, crate::word_as(list))
+            crate::havok::fields::read_u8_at_40(e, crate::word_as(list))
         )
     };
     e.mem.set_u8(cinfo + 8, flag);

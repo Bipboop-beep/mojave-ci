@@ -126,7 +126,6 @@ const TYPE_TESTOPIC: u32 = 0x0118_4720;
 /// `TESObjectREFR::GetInventoryItem` (`00576260`, two words) and the entry's deleting
 /// destructor (`004459e0`, one word).
 const GET_INVENTORY_ITEM: u32 = 0x0057_6260;
-const INVENTORY_ENTRY_DELETE: u32 = 0x0044_59e0;
 /// `CompanionWheelMenu::Do_UseStim` (`00756490`, `thiscall`): the stimpak button's use, kept a
 /// call because the crash and leak fixes replace it.
 const DO_USE_STIM: u32 = 0x0075_6490;
@@ -1181,7 +1180,7 @@ pub fn companion_wheel_menu_set_button_context_text(
                 let entry = stimpak_entry(e);
                 if entry != 0 {
                     count = e.mem.u32(entry.wrapping_add(4));
-                    e.call(INVENTORY_ENTRY_DELETE, &args![entry, 1u32]);
+                    typed_call!(crate::cell_refs::FAMILY, 0x0044_59e0, crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(e, crate::word_as(entry), 1u32));
                 }
                 let second = setting_string(e, STIMPAK_COUNT_SETTING);
                 let first = setting_string(e, STIMPAK_SETTING);
@@ -1372,7 +1371,10 @@ pub fn companion_wheel_menu_run_follower_command_script(
         let extra = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(companion))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(companion)
+            )
         );
         let locals = typed_call!(
             crate::extra_data::FAMILY,

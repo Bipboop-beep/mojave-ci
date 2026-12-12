@@ -98,7 +98,7 @@ fn take_request(e: &mut Engine, this: u32, request: u32) {
     let base_range = f64::from(typed_call!(
         crate::ai::FAMILY,
         0x009b_0bd0,
-        crate::ai::fields::read_f32_009b0bd0(e, crate::word_as(request))
+        crate::ai::fields::explosion_read_f32_at_74(e, crate::word_as(request))
     ));
     e.mem.set_u32(this + BASE_DISTANCE, x87_store32(base_range));
     let outer = f64::from(typed_call!(
@@ -109,7 +109,7 @@ fn take_request(e: &mut Engine, this: u32, request: u32) {
     let base_range = f64::from(typed_call!(
         crate::ai::FAMILY,
         0x009b_0bd0,
-        crate::ai::fields::read_f32_009b0bd0(e, crate::word_as(request))
+        crate::ai::fields::explosion_read_f32_at_74(e, crate::word_as(request))
     ));
     e.mem
         .set_u32(this + FAR_DISTANCE, x87_store32(x87_add(base_range, outer)));
@@ -121,7 +121,7 @@ fn take_request(e: &mut Engine, this: u32, request: u32) {
     let base_range = f64::from(typed_call!(
         crate::ai::FAMILY,
         0x009b_0bd0,
-        crate::ai::fields::read_f32_009b0bd0(e, crate::word_as(request))
+        crate::ai::fields::explosion_read_f32_at_74(e, crate::word_as(request))
     ));
     e.mem.set_u32(
         this + NEAR_DISTANCE,
@@ -141,7 +141,7 @@ fn destroy_locations(e: &mut Engine, locations: &[u32]) {
         typed_call!(
             crate::forms::FAMILY,
             0x004f_f7e0,
-            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(*location))
+            crate::forms::fields::write_save_game_vtable(e, crate::word_as(*location))
         );
     }
 }
@@ -165,7 +165,10 @@ pub fn sl_point_dtor(e: &mut Engine, this: Ptr) {
     typed_call!(
         crate::forms::FAMILY,
         0x004f_f7e0,
-        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(this.addr() + TARGET_LOCATION))
+        crate::forms::fields::write_save_game_vtable(
+            e,
+            crate::word_as(this.addr() + TARGET_LOCATION)
+        )
     );
     typed_call!(
         crate::pathing::FAMILY,

@@ -165,7 +165,10 @@ pub fn revert(e: &mut Engine, this: Ptr, flags: u32) {
     if typed_call!(
         crate::cell_refs::FAMILY,
         0x0055_f5b0,
-        crate::cell_refs::fields::read_u32_0055f5b0(e, crate::word_as(save_load_game))
+        crate::cell_refs::fields::tes_save_load_game_read_u32_at_48(
+            e,
+            crate::word_as(save_load_game)
+        )
     ) {
         let record = e.mem.u32(at + COLLISION);
         if record != 0 {
@@ -301,7 +304,7 @@ fn save_version(e: &mut Engine) -> u32 {
     u32::from(typed_call!(
         super::FAMILY,
         0x008d_f040,
-        super::fields::read_u8_008df040(e, crate::word_as(save_load_game))
+        super::fields::highprocess_read_u8_at_80(e, crate::word_as(save_load_game))
     ))
 }
 
@@ -930,7 +933,7 @@ fn report_load(e: &mut Engine, value: Option<u32>, line: u32, long: u32, short: 
     let record = typed_call!(
         crate::forms::FAMILY,
         0x004f_d3c0,
-        crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(save_load_game))
+        crate::forms::fields::read_u32_at_84(e, crate::word_as(save_load_game))
     );
     let mut words = vec![];
     if record == 0 {
@@ -1103,7 +1106,7 @@ pub fn load_game(e: &mut Engine, this: Ptr, first: u32, second: u32) {
             let record = typed_call!(
                 crate::forms::FAMILY,
                 0x004f_d3c0,
-                crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(save_load_game))
+                crate::forms::fields::read_u32_at_84(e, crate::word_as(save_load_game))
             );
             if record != 0 {
                 let form_id = e.mem.u32(record);

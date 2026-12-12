@@ -192,12 +192,12 @@ fn remake_flight_sound(e: &mut Engine, this: Ptr) {
     let form = typed_call!(
         crate::forms::FAMILY,
         0x004f_d400,
-        crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+        crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
     );
     let sound = typed_call!(
         crate::forms::FAMILY,
         0x004f_d3c0,
-        crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(form))
+        crate::forms::fields::read_u32_at_84(e, crate::word_as(form))
     );
     let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, sound));
     if e.call(SOUND_HANDLE_IS_VALID, &args![handle]).bool() {
@@ -231,12 +231,12 @@ fn has_flight_sound(e: &mut Engine, this: Ptr) -> bool {
     let form = typed_call!(
         crate::forms::FAMILY,
         0x004f_d400,
-        crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+        crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
     );
     typed_call!(
         crate::forms::FAMILY,
         0x004f_d3c0,
-        crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(form))
+        crate::forms::fields::read_u32_at_84(e, crate::word_as(form))
     ) != 0
 }
 
@@ -287,12 +287,12 @@ pub fn magic_fog_projectile_constructor(
     let form = typed_call!(
         crate::forms::FAMILY,
         0x004f_d400,
-        crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+        crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
     );
     let speed = f64::from(typed_call!(
         crate::ai::FAMILY,
         0x009b_0bd0,
-        crate::ai::fields::read_f32_009b0bd0(e, crate::word_as(form))
+        crate::ai::fields::explosion_read_f32_at_74(e, crate::word_as(form))
     ));
     let speed = x87_store32(x87_mul(setting_load(e, SPEED_SETTING), speed));
     e.mem.set_u32(base.wrapping_add(0x88), speed);
@@ -437,7 +437,10 @@ pub fn fn_00819890(e: &mut Engine, this: Ptr, node: u32) {
                 let value = f64::from(typed_call!(
                     crate::interface::FAMILY,
                     0x0075_9450,
-                    crate::interface::fields::read_f32_00759450(e, crate::word_as(emitter))
+                    crate::interface::fields::computersmenu_read_f32_at_2c(
+                        e,
+                        crate::word_as(emitter)
+                    )
                 ));
                 let value = x87_store32(x87_mul(value, x87_m32(rate)));
                 typed_call!(
@@ -465,7 +468,7 @@ pub fn fn_00819890(e: &mut Engine, this: Ptr, node: u32) {
                 typed_call!(
                     crate::ai::FAMILY,
                     0x0098_adb0,
-                    crate::ai::fields::write_f32_0098adb0(
+                    crate::ai::fields::combatgroup_write_f32_at_48(
                         e,
                         crate::word_as(spawner),
                         crate::word_as(value)
@@ -848,7 +851,7 @@ fn build_fog_controller(e: &mut Engine, this: Ptr, info: Ptr, world: u32) -> u32
     let flag = typed_call!(
         crate::forms::FAMILY,
         0x0052_5420,
-        crate::forms::fields::read_u8_00525420(e)
+        crate::forms::fields::tesobjectweap_read_global_u8(e)
     );
     typed_call!(
         crate::magic::FAMILY,
@@ -1199,7 +1202,7 @@ pub fn magic_fog_projectile_save_game(e: &mut Engine, this: Ptr, buffer: u32) {
         if typed_call!(
             crate::ai::FAMILY,
             0x008d_f040,
-            crate::ai::fields::read_u8_008df040(e, crate::word_as(manager))
+            crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(manager))
         ) < 0x71
         {
             return;
@@ -1348,7 +1351,7 @@ pub fn fn_0081afa0(e: &mut Engine, this: Ptr, buffer: u32, version: u32) {
         if typed_call!(
             crate::ai::FAMILY,
             0x008d_f040,
-            crate::ai::fields::read_u8_008df040(e, crate::word_as(manager))
+            crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(manager))
         ) < 0x71
         {
             return;
@@ -1461,7 +1464,7 @@ pub fn magic_fog_projectile_init_load_game(e: &mut Engine, this: Ptr, buffer: u3
         let form = typed_call!(
             crate::forms::FAMILY,
             0x004f_d400,
-            crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+            crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
         );
         if e.call(PROJECTILE_LIGHT, &args![form]).u32() == 0 {
             return;
@@ -1477,7 +1480,7 @@ pub fn magic_fog_projectile_init_load_game(e: &mut Engine, this: Ptr, buffer: u3
             let form = typed_call!(
                 crate::forms::FAMILY,
                 0x004f_d400,
-                crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+                crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
             );
             let light_form = e.call(PROJECTILE_LIGHT, &args![form]).u32();
             let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, light_form));
@@ -1501,7 +1504,7 @@ pub fn magic_fog_projectile_init_load_game(e: &mut Engine, this: Ptr, buffer: u3
     if typed_call!(
         crate::ai::FAMILY,
         0x008d_f040,
-        crate::ai::fields::read_u8_008df040(e, crate::word_as(manager))
+        crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(manager))
     ) < 0x71
     {
         return;

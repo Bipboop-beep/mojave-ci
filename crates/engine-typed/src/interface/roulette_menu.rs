@@ -836,7 +836,7 @@ pub fn fn_007bf530(e: &mut Engine, this: Ptr, index: u32) -> bool {
     let translate = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c490,
-        crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(node))
+        crate::cell_refs::fields::modelloader_member_address_at_58(e, crate::word_as(node))
     )
     .addr();
     let height = x87_load32(e.mem.u32(translate.wrapping_add(8)));
@@ -1046,7 +1046,7 @@ pub fn roulette_menu_set_bet_chip(e: &mut Engine, this: Ptr) {
     let translate = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c490,
-        crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(node))
+        crate::cell_refs::fields::modelloader_member_address_at_58(e, crate::word_as(node))
     )
     .addr();
     let x = e.mem.u32(translate);
@@ -1181,7 +1181,7 @@ pub fn roulette_menu_set_bet(e: &mut Engine, this: Ptr, index: u32) -> bool {
         let translate = typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_c490,
-            crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(cursor))
+            crate::cell_refs::fields::modelloader_member_address_at_58(e, crate::word_as(cursor))
         )
         .addr();
         let x = e.mem.u32(translate);
@@ -1258,7 +1258,10 @@ pub fn roulette_menu_remove_bet(e: &mut Engine, this: Ptr, index: u32) -> bool {
                 let translate = typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0043_c490,
-                    crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(chip))
+                    crate::cell_refs::fields::modelloader_member_address_at_58(
+                        e,
+                        crate::word_as(chip)
+                    )
                 )
                 .addr();
                 let height = x87_quiet_bits(e.mem.u32(translate.wrapping_add(8)));
@@ -2058,7 +2061,7 @@ fn idle_spin(e: &mut Engine, this: Ptr) {
     let length = f64::from(typed_call!(
         crate::forms::FAMILY,
         0x0050_8100,
-        crate::forms::fields::read_f32_00508100(e, crate::word_as(sequence))
+        crate::forms::fields::read_f32_at_30(e, crate::word_as(sequence))
     ));
     let two: f64 = e.global(TWO_DOUBLE);
     let half = x87_div(length, two);
@@ -2074,7 +2077,7 @@ fn idle_spin(e: &mut Engine, this: Ptr) {
         let translate = typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_c490,
-            crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(cursor))
+            crate::cell_refs::fields::modelloader_member_address_at_58(e, crate::word_as(cursor))
         )
         .addr();
         let x = e.mem.u32(translate);
@@ -2099,7 +2102,7 @@ fn idle_spin(e: &mut Engine, this: Ptr) {
     let length = f64::from(typed_call!(
         crate::forms::FAMILY,
         0x0050_8100,
-        crate::forms::fields::read_f32_00508100(e, crate::word_as(sequence))
+        crate::forms::fields::read_f32_at_30(e, crate::word_as(sequence))
     ));
     let time = x87_load32(e.global::<u32>(SPIN_TIME));
     if time > length {
@@ -2363,7 +2366,7 @@ fn idle_payout(e: &mut Engine, this: Ptr, other: i32) {
     let limits = typed_call!(
         crate::forms::FAMILY,
         0x0050_4e60,
-        crate::forms::fields::member_address_00504e60(e, crate::word_as(casino))
+        crate::forms::fields::member_address_at_1e8(e, crate::word_as(casino))
     );
     let limit = e.mem.u32(limits.wrapping_add(0x28)) as i32;
     let data = e.global::<u32>(CASINO_DATA);
@@ -2463,7 +2466,7 @@ fn idle_betting(e: &mut Engine, this: Ptr, x: u32, y: u32) {
             let translate = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_c490,
-                crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(chip))
+                crate::cell_refs::fields::modelloader_member_address_at_58(e, crate::word_as(chip))
             )
             .addr();
             let height = x87_quiet_bits(e.mem.u32(translate.wrapping_add(8)));
@@ -3472,7 +3475,7 @@ pub fn roulette_menu_create(
     let limits = typed_call!(
         crate::forms::FAMILY,
         0x0050_4e60,
-        crate::forms::fields::member_address_00504e60(e, crate::word_as(casino))
+        crate::forms::fields::member_address_at_1e8(e, crate::word_as(casino))
     );
     let data = e.global::<u32>(CASINO_DATA);
     if e.mem.u32(data.wrapping_add(4)) as i32 >= e.mem.u32(limits.wrapping_add(0x28)) as i32 {

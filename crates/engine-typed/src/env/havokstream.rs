@@ -423,7 +423,7 @@ pub fn havok_error_set_enabled(e: &mut Engine, this: Ptr<HavokError>, id: u32, e
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0056_09f0,
-            crate::cell_refs::fields::read_i8_005609f0(e, crate::word_as(temp))
+            crate::cell_refs::fields::tesobjectrefr_read_i8(e, crate::word_as(temp))
         )
     });
     if on {
@@ -475,7 +475,7 @@ pub fn havok_error_message(
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0056_09f0,
-                crate::cell_refs::fields::read_i8_005609f0(e, crate::word_as(hk_bool))
+                crate::cell_refs::fields::tesobjectrefr_read_i8(e, crate::word_as(hk_bool))
             )
         });
         if !enabled {
@@ -618,7 +618,7 @@ pub fn havok_error_assert_message(
         let handler = typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_bd00,
-            crate::cell_refs::fields::read_u32_0043bd00(e)
+            crate::cell_refs::fields::modelloader_read_message_sink_2(e)
         );
         let answer = e.vcall(handler, 0xc, &args![shown, line, buffer]).i32();
         if answer == 5 {

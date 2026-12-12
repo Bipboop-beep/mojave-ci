@@ -615,7 +615,7 @@ pub fn tes_object_land_initialize_statics(e: &mut Engine) {
         typed_call!(
             crate::ai::FAMILY,
             0x0098_4f60,
-            crate::ai::fields::write_u32_00984f60(
+            crate::ai::fields::write_u32_at_18(
                 e,
                 crate::word_as(land_texture),
                 crate::word_as(texture_set)
@@ -2111,7 +2111,7 @@ pub fn tes_object_land_load_vertices_into_arrays(e: &mut Engine, this: u32) -> b
             typed_call!(
                 crate::forms::FAMILY,
                 0x0046_7bb0,
-                crate::forms::fields::read_u32_00467bb0(e, crate::word_as(file))
+                crate::forms::fields::tesdatahandler_read_u32_at_264(e, crate::word_as(file))
             )
         };
     } else {
@@ -2798,7 +2798,7 @@ pub fn fn_005374f0(e: &mut Engine, this: u32) {
                         let renderer = typed_call!(
                             crate::cell_refs::FAMILY,
                             0x0043_c4b0,
-                            crate::cell_refs::fields::read_u32_0043c4b0(e)
+                            crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
                         );
                         let task = typed_call!(FAMILY, 0x0053_7bd0, fn_00537bd0(e, scheduler));
                         e.vcall(
@@ -2891,7 +2891,7 @@ fn is_big_endian(e: &mut Engine) -> bool {
     (typed_call!(
         crate::forms::FAMILY,
         0x0040_1500,
-        crate::forms::fields::read_u8_00401500(e)
+        crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
 }
 
@@ -3569,7 +3569,7 @@ pub fn fn_00538d70(e: &mut Engine, this: u32) -> u32 {
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0054_07b0,
-        crate::cell_refs::fields::write_u8_005407b0(
+        crate::cell_refs::fields::tesland_write_u8(
             e,
             crate::word_as(this.wrapping_add(0x2c)),
             crate::word_as(2u32)

@@ -124,7 +124,7 @@ fn own_zone(e: &mut Engine, zone: u32) -> bool {
             != typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0054_6a90,
-                crate::cell_refs::fields::read_u32_00546a90(e)
+                crate::cell_refs::fields::tesobjectcell_read_owner_excluded_form(e)
             )
 }
 

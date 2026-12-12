@@ -58,7 +58,11 @@ pub fn fn_0080b640(e: &mut Engine, this: Ptr, argument: u32) -> bool {
     typed_call!(
         crate::ai::FAMILY,
         0x0040_1290,
-        crate::ai::fields::constant_00401290(e, crate::word_as(this), crate::word_as(argument))
+        crate::ai::fields::detailedactorpathhandler_return_true(
+            e,
+            crate::word_as(this),
+            crate::word_as(argument)
+        )
     )
 }
 

@@ -121,7 +121,10 @@ pub fn fn_004f9e30(e: &mut Engine, this: Ptr) {
         if entry != 0 {
             let name = e.mem.u32(entry + 4);
             e.call(0x0040_1030, &args![name]);
-            fn_004f9ec0(e, Ptr::new(entry), 1);
+            e.call(
+                0x004f_9ec0,
+                &engine_core::args![Ptr::<()>::new(entry), 1u32],
+            );
         }
         e.call(0x0063_f7b0, &args![head]);
     }

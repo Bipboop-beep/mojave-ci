@@ -89,7 +89,7 @@ fn swaps(e: &mut Engine) -> bool {
     (typed_call!(
         crate::forms::FAMILY,
         0x0040_1500,
-        crate::forms::fields::read_u8_00401500(e)
+        crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
 }
 
@@ -642,7 +642,7 @@ fn set_size(
         typed_call!(
             crate::interface::FAMILY,
             0x0072_ba80,
-            crate::interface::fields::ignore_0072ba80(
+            crate::interface::fields::recipemenu_empty_callback(
                 e,
                 crate::word_as(this),
                 crate::word_as(at),

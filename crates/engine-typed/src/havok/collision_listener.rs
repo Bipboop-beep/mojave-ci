@@ -211,7 +211,7 @@ pub fn process_damage_queue(e: &mut Engine, this: Ptr) {
                 if u8::from(typed_call!(
                     crate::forms::FAMILY,
                     0x0047_7ba0,
-                    crate::forms::fields::read_u32_00477ba0(e, crate::word_as(reference))
+                    crate::forms::fields::test_bit_23_at_8(e, crate::word_as(reference))
                 )) != 0
                     && typed_call!(
                         leaf::FAMILY,
@@ -311,12 +311,12 @@ fn queue_damage(
         || u8::from(typed_call!(
             crate::cell_refs::FAMILY,
             0x0045_2370,
-            crate::cell_refs::fields::read_u32_00452370(e, crate::word_as(target))
+            crate::cell_refs::fields::tes_test_bit_24_at_8(e, crate::word_as(target))
         )) == 0
         || u8::from(typed_call!(
             crate::forms::FAMILY,
             0x0047_7ba0,
-            crate::forms::fields::read_u32_00477ba0(e, crate::word_as(target))
+            crate::forms::fields::test_bit_23_at_8(e, crate::word_as(target))
         )) != 0
         || e.vcall(target, 0x224, &[]).u8() != 0
     {

@@ -1252,7 +1252,7 @@ pub fn magic_caster_find_targets_ov2(
         let form = typed_call!(
             crate::forms::FAMILY,
             0x004f_d400,
-            crate::forms::fields::read_u32_004fd400(e, crate::word_as(projectile))
+            crate::forms::fields::read_u32_at_a0(e, crate::word_as(projectile))
         );
         let no_explosion = typed_call!(
             crate::magic::FAMILY,

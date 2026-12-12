@@ -100,7 +100,7 @@ pub fn tes_object_refr_set_3d(e: &mut Engine, this: Ptr, new_node: u32, log_unlo
         if typed_call!(
             crate::cell_refs::FAMILY,
             0x0045_2370,
-            crate::cell_refs::fields::read_u32_00452370(e, crate::word_as(me))
+            crate::cell_refs::fields::tes_test_bit_24_at_8(e, crate::word_as(me))
         ) {
             let extra = extra_list(e, me);
             let health = f64::from(typed_call!(
@@ -176,7 +176,10 @@ pub fn tes_object_refr_set_3d(e: &mut Engine, this: Ptr, new_node: u32, log_unlo
                 let translate = typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0043_c490,
-                    crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(node))
+                    crate::cell_refs::fields::modelloader_member_address_at_58(
+                        e,
+                        crate::word_as(node)
+                    )
                 )
                 .addr();
                 super::copy_words(e, f.at(-0x4c), translate, 3);
@@ -191,7 +194,10 @@ pub fn tes_object_refr_set_3d(e: &mut Engine, this: Ptr, new_node: u32, log_unlo
                 scale = typed_call!(
                     crate::ai::FAMILY,
                     0x009c_dae0,
-                    crate::ai::fields::read_f32_009cdae0(e, crate::word_as(node))
+                    crate::ai::fields::combatprocedureattackmelee_read_f32_at_64(
+                        e,
+                        crate::word_as(node)
+                    )
                 );
             }
             let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, old));
@@ -664,7 +670,7 @@ pub fn fn_00570ec0(e: &mut Engine, this: Ptr) -> bool {
     u32::from(typed_call!(
         crate::cell_refs::FAMILY,
         0x0045_0fd0,
-        crate::cell_refs::fields::read_u8_00450fd0(e, crate::word_as(this))
+        crate::cell_refs::fields::tes_read_u8_at_26(e, crate::word_as(this))
     )) == 1
 }
 
@@ -843,7 +849,7 @@ fn attach_creature_models(e: &mut Engine, me: u32, base: u32, node: u32) {
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0044_1b00,
-                crate::cell_refs::fields::read_u32_00441b00(e, crate::word_as(package))
+                crate::cell_refs::fields::modelloader_test_bit_21_at_1c(e, crate::word_as(package))
             );
         }
     }

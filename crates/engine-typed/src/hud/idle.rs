@@ -466,7 +466,7 @@ fn target(e: &mut Engine, this: u32) {
             if u8::from(typed_call!(
                 crate::forms::FAMILY,
                 0x0047_7ba0,
-                crate::forms::fields::read_u32_00477ba0(e, crate::word_as(enemy))
+                crate::forms::fields::test_bit_23_at_8(e, crate::word_as(enemy))
             )) == 0
                 && e.mem.u8(ENEMY_IN_VATS) != 0
                 && !prompt_hides_health_bar(e)

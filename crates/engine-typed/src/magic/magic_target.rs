@@ -1050,7 +1050,7 @@ pub fn check_addiction(e: &mut Engine, this: Ptr<MagicTarget>, item: u32) -> boo
     let chance = engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0064_4a50,
-        crate::forms::fields::read_f32_00644a50(e, crate::word_as(item))
+        crate::forms::fields::combatformulas_read_f32_at_c4(e, crate::word_as(item))
     );
     let chance = x87_quiet_bits(chance.to_bits());
     if alchemy_item::addiction(e, Ptr::new(item)) == 0

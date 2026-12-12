@@ -677,7 +677,7 @@ pub fn update_temp_first_person(e: &mut Engine, this: u32) {
             let data = typed_call!(
                 crate::forms::FAMILY,
                 0x0050_4e60,
-                crate::forms::fields::member_address_00504e60(e, crate::word_as(form))
+                crate::forms::fields::member_address_at_1e8(e, crate::word_as(form))
             );
             if typed_call!(
                 forms::FAMILY,

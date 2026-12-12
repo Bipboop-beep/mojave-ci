@@ -865,12 +865,12 @@ pub fn sequence_length(e: &mut Engine, sequence: Ptr) -> f32 {
     let begin = typed_call!(
         crate::interface::FAMILY,
         0x0075_9450,
-        crate::interface::fields::read_f32_00759450(e, crate::word_as(sequence))
+        crate::interface::fields::computersmenu_read_f32_at_2c(e, crate::word_as(sequence))
     );
     let end = typed_call!(
         crate::forms::FAMILY,
         0x0050_8100,
-        crate::forms::fields::read_f32_00508100(e, crate::word_as(sequence))
+        crate::forms::fields::read_f32_at_30(e, crate::word_as(sequence))
     );
     narrow(f64::from(end) - f64::from(begin))
 }
@@ -1068,7 +1068,7 @@ pub fn manager_accum_root(e: &mut Engine, this: Ptr) -> Ptr {
                 return engine_core::abi::RetVal::into_ret(typed_call!(
                     crate::forms::FAMILY,
                     0x005f_5f80,
-                    crate::forms::fields::read_u32_005f5f80(e, crate::word_as(sequence))
+                    crate::forms::fields::read_u32_at_60_2(e, crate::word_as(sequence))
                 ))
                 .ptr();
             }
@@ -1264,7 +1264,7 @@ pub fn init_group_speed(e: &mut Engine, this: Ptr, group: Ptr) {
                 let accum = typed_call!(
                     crate::forms::FAMILY,
                     0x005f_5f80,
-                    crate::forms::fields::read_u32_005f5f80(e, crate::word_as(sequence))
+                    crate::forms::fields::read_u32_at_60_2(e, crate::word_as(sequence))
                 );
                 if target != accum {
                     index += 1;
@@ -1278,13 +1278,16 @@ pub fn init_group_speed(e: &mut Engine, this: Ptr, group: Ptr) {
                 let begin = typed_call!(
                     crate::interface::FAMILY,
                     0x0075_9450,
-                    crate::interface::fields::read_f32_00759450(e, crate::word_as(sequence))
+                    crate::interface::fields::computersmenu_read_f32_at_2c(
+                        e,
+                        crate::word_as(sequence)
+                    )
                 );
                 let sequence = e.mem.u32(sequence_ref.addr());
                 let end = typed_call!(
                     crate::forms::FAMILY,
                     0x0050_8100,
-                    crate::forms::fields::read_f32_00508100(e, crate::word_as(sequence))
+                    crate::forms::fields::read_f32_at_30(e, crate::word_as(sequence))
                 );
                 e.with_stack(0x80, |e, records| {
                     let (start, finish, difference) =
@@ -2946,7 +2949,7 @@ pub fn update_movement_no_world_update(e: &mut Engine, this: Ptr, actor: Ptr) {
     let translation = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c490,
-        crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(child))
+        crate::cell_refs::fields::modelloader_member_address_at_58(e, crate::word_as(child))
     )
     .addr();
     let height_before = e.mem.f32(translation + 8);
@@ -2967,7 +2970,7 @@ pub fn update_movement_no_world_update(e: &mut Engine, this: Ptr, actor: Ptr) {
     let translation = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c490,
-        crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(child))
+        crate::cell_refs::fields::modelloader_member_address_at_58(e, crate::word_as(child))
     )
     .addr();
     let height_after = e.mem.f32(translation + 8);
@@ -4640,7 +4643,7 @@ fn reload_loop_flag(e: &mut Engine, weapon: u32) -> bool {
     (typed_call!(
         crate::forms::FAMILY,
         0x0049_38c0,
-        crate::forms::fields::read_u8_004938c0(e, crate::word_as(weapon))
+        crate::forms::fields::run_read_u8_at_384(e, crate::word_as(weapon))
     ) != 0)
 }
 
@@ -5080,12 +5083,12 @@ fn update_slot_stage(
                         let end = f64::from(typed_call!(
                             crate::forms::FAMILY,
                             0x0050_8100,
-                            crate::forms::fields::read_f32_00508100(e, crate::word_as(sequence))
+                            crate::forms::fields::read_f32_at_30(e, crate::word_as(sequence))
                         ));
                         let begin = f64::from(typed_call!(
                             crate::interface::FAMILY,
                             0x0075_9450,
-                            crate::interface::fields::read_f32_00759450(
+                            crate::interface::fields::computersmenu_read_f32_at_2c(
                                 e,
                                 crate::word_as(sequence)
                             )

@@ -427,7 +427,7 @@ pub fn grid_cell_array_clear_canopy_shadow_mask_texture(e: &mut Engine, this: u3
         let manager = typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_0ea0,
-            crate::cell_refs::fields::read_u32_004a0ea0(e)
+            crate::cell_refs::fields::bgsdecalmanager_read_texture_manager(e)
         );
         e.call(RETURN_RENDERED_TEXTURE, &args![manager, texture]);
         typed_call!(

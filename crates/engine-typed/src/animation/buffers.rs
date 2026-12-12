@@ -456,13 +456,13 @@ pub fn fn_0049b050(e: &mut Engine, this: Ptr<Animation>, buffer: Ptr) {
             let end = f64::from(typed_call!(
                 crate::forms::FAMILY,
                 0x0050_8100,
-                crate::forms::fields::read_f32_00508100(e, crate::word_as(sequence))
+                crate::forms::fields::read_f32_at_30(e, crate::word_as(sequence))
             ));
             let total = to_float(end + begin as f64);
             typed_call!(
                 crate::ai::FAMILY,
                 0x0098_adb0,
-                crate::ai::fields::write_f32_0098adb0(
+                crate::ai::fields::combatgroup_write_f32_at_48(
                     e,
                     crate::word_as(sequence),
                     crate::word_as(total)

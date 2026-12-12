@@ -83,13 +83,16 @@ pub fn destroy_mover(e: &mut Engine, this: Ptr) {
     if typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     ) != 0
     {
         let extra = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(this)
+            )
         );
         let changes = typed_call!(
             crate::extra_data::FAMILY,
@@ -515,7 +518,7 @@ pub fn is_pathing_failed(e: &mut Engine, this: Ptr) -> u32 {
     u32::from(typed_call!(
         FAMILY,
         0x0097_f2f0,
-        super::fields::read_u8_0097f2f0(e, crate::word_as(mover))
+        super::fields::read_u8_at_70(e, crate::word_as(mover))
     ))
 }
 

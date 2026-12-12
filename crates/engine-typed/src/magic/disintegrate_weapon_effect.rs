@@ -91,7 +91,7 @@ pub fn disintegrate_weapon_effect_start(e: &mut Engine, this: Ptr) {
     if (typed_call!(
         crate::scripts::FAMILY,
         0x005b_6f70,
-        crate::scripts::fields::read_u8_005b6f70(e)
+        crate::scripts::fields::tesscriptfunctions_read_verbose_messages(e)
     ) != 0)
     {
         let magnitude = f64::from(typed_call!(

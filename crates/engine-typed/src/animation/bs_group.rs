@@ -161,7 +161,10 @@ pub fn animation_update_bip_only(
             let translation = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_c490,
-                crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(accum_root))
+                crate::cell_refs::fields::modelloader_member_address_at_58(
+                    e,
+                    crate::word_as(accum_root)
+                )
             )
             .addr();
             for i in 0..3u32 {
@@ -214,18 +217,18 @@ fn sequence_target(e: &mut Engine, sequence: u32, weight: f32) -> f32 {
     let end = f64::from(typed_call!(
         crate::forms::FAMILY,
         0x0050_8100,
-        crate::forms::fields::read_f32_00508100(e, crate::word_as(sequence))
+        crate::forms::fields::read_f32_at_30(e, crate::word_as(sequence))
     ));
     let begin = f64::from(typed_call!(
         crate::interface::FAMILY,
         0x0075_9450,
-        crate::interface::fields::read_f32_00759450(e, crate::word_as(sequence))
+        crate::interface::fields::computersmenu_read_f32_at_2c(e, crate::word_as(sequence))
     ));
     let span = to_float(x87_sub(end, begin));
     let begin = f64::from(typed_call!(
         crate::interface::FAMILY,
         0x0075_9450,
-        crate::interface::fields::read_f32_00759450(e, crate::word_as(sequence))
+        crate::interface::fields::computersmenu_read_f32_at_2c(e, crate::word_as(sequence))
     ));
     if float_precision() {
         weighted_target::<f32>(begin, span, weight)
@@ -283,7 +286,7 @@ pub fn fn_0049bdc0(e: &mut Engine, this: Ptr<Animation>, weight: f32) {
             let begin = f64::from(typed_call!(
                 crate::interface::FAMILY,
                 0x0075_9450,
-                crate::interface::fields::read_f32_00759450(e, crate::word_as(sequence))
+                crate::interface::fields::computersmenu_read_f32_at_2c(e, crate::word_as(sequence))
             ));
             let time = e.get(this, Animation::time);
             let moment = to_float(x87_add(begin, x87_m32(time.to_bits())));
@@ -345,7 +348,7 @@ pub fn fn_0049bf10(e: &mut Engine, weight: f32, manager: Ptr, sequence: Ptr) {
         let begin = f64::from(typed_call!(
             crate::interface::FAMILY,
             0x0075_9450,
-            crate::interface::fields::read_f32_00759450(e, crate::word_as(sequence))
+            crate::interface::fields::computersmenu_read_f32_at_2c(e, crate::word_as(sequence))
         ));
         let moment = to_float(x87_add(begin, seconds));
         sequence_update_to(e, sequence, moment);

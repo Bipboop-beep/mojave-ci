@@ -94,7 +94,7 @@ pub fn is_equal(e: &mut Engine, this: Ptr, other: u32) -> u32 {
     u32::from(engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00c9_a420,
-        crate::havok::callbacks::constant_00c9a420(e, this.addr(), other)
+        crate::havok::callbacks::return_false(e, this.addr(), other)
     ))
 }
 

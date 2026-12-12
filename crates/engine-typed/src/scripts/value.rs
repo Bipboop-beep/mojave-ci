@@ -26,7 +26,6 @@ const GLOBAL_VALUE_OF: u32 = 0x0052_6ac0;
 const EXTRA_LIST_REFERENCE_POINTER: u32 = 0x0041_c8d0;
 const INVENTORY_ITEM_OF: u32 = 0x0057_6260;
 const ITEM_SCRIPT_LOCALS: u32 = 0x004b_dea0;
-const RELEASE_ITEM: u32 = 0x0044_59e0;
 /// `Script::ParseParameters`, by address: a built-in extender wraps it (ADR-0016).
 const PARSE_PARAMETERS: u32 = 0x005a_ccb0;
 /// The script log, the "variable not found" format, `"UNKNOWN"` and the line being run.
@@ -156,7 +155,7 @@ pub fn referenced_object(e: &mut Engine, this: Ptr, index: u32, locals: u32) -> 
     let mut node = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     while node != 0 {
         if list_is_empty(e, node) || position >= index {
@@ -306,7 +305,7 @@ pub fn read_operand(
                         let list = typed_call!(
                             crate::scripts::FAMILY,
                             0x005d_43c0,
-                            crate::scripts::fields::member_address_005d43c0(
+                            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
                                 e,
                                 crate::word_as(holder)
                             )
@@ -315,7 +314,7 @@ pub fn read_operand(
                             let list = typed_call!(
                                 crate::scripts::FAMILY,
                                 0x005d_43c0,
-                                crate::scripts::fields::member_address_005d43c0(
+                                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
                                     e,
                                     crate::word_as(holder)
                                 )
@@ -327,7 +326,7 @@ pub fn read_operand(
                             let item = e.call(INVENTORY_ITEM_OF, &args![pointer, key, id]).u32();
                             if item != 0 {
                                 locals_to_use = e.call(ITEM_SCRIPT_LOCALS, &args![item]).u32();
-                                e.call(RELEASE_ITEM, &args![item, 1u32]);
+                                typed_call!(crate::cell_refs::FAMILY, 0x0044_59e0, crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(e, crate::word_as(item), 1u32));
                             }
                         } else {
                             locals_to_use = typed_call!(

@@ -80,13 +80,13 @@ pub fn fn_0086a020(e: &mut Engine) -> u32 {
     if typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::read_u32_0043c4b0(e)
+        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
     ) != 0
     {
         let loader = typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_c4b0,
-            crate::cell_refs::fields::read_u32_0043c4b0(e)
+            crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
         );
         e.vcall(loader, 0x8c, &args![]);
     }
@@ -264,7 +264,10 @@ pub fn fn_0086a0a0(e: &mut Engine, window: u32, message: u32, wparam: u32, lpara
                 typed_call!(
                     crate::scripts::FAMILY,
                     0x005b_6cb0,
-                    crate::scripts::fields::write_u8_005b6cb0(e, crate::word_as(main))
+                    crate::scripts::fields::tesscriptfunctions_write_u8_at_1(
+                        e,
+                        crate::word_as(main)
+                    )
                 );
             }
             default_window_proc(e, window, message, wparam, lparam)
@@ -273,7 +276,7 @@ pub fn fn_0086a0a0(e: &mut Engine, window: u32, message: u32, wparam: u32, lpara
             if typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004d_c1e0,
-                crate::cell_refs::fields::read_u32_004dc1e0(e)
+                crate::cell_refs::fields::renderer_read_render_window(e)
             ) == window
             {
                 return 1;
@@ -394,13 +397,13 @@ pub fn fn_00869f30(e: &mut Engine, kind: u32) {
     if typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::read_u32_0043c4b0(e)
+        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
     ) != 0
     {
         let loader = typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_c4b0,
-            crate::cell_refs::fields::read_u32_0043c4b0(e)
+            crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
         );
         typed_call!(
             crate::dispatch::FAMILY,

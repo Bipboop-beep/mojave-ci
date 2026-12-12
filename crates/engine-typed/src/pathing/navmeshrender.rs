@@ -861,7 +861,7 @@ pub fn redraw(e: &mut Engine, this: Ptr<NavMeshRender>) {
             let render = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0055_2ba0,
-                crate::cell_refs::fields::read_u32_00552ba0(e)
+                crate::cell_refs::fields::tesobjectcell_read_render_singleton(e)
             );
             typed_call!(
                 FAMILY,
@@ -1292,7 +1292,7 @@ pub fn colour_array_set_size(e: &mut Engine, this: Ptr, new_size: u32, shrink: b
         typed_call!(
             crate::interface::FAMILY,
             0x0072_ba80,
-            crate::interface::fields::ignore_0072ba80(
+            crate::interface::fields::recipemenu_empty_callback(
                 e,
                 crate::word_as(this),
                 crate::word_as(new_size.wrapping_shl(4).wrapping_add(buffer)),

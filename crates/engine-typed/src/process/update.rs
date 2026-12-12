@@ -329,7 +329,6 @@ pub fn first_action_kind(e: &mut Engine, this: Ptr) -> u32 {
 const CRIME_LISTS: u32 = 0x44;
 const CRIME_SHOULD_BE_REMOVED: u32 = 0x009e_b8a0;
 const CRIME_CLEAR_KNOW_LIST: u32 = 0x009e_ba30;
-const CRIME_DELETE: u32 = 0x008f_25e0;
 const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 
 // Typed from 009723f0
@@ -353,7 +352,15 @@ pub fn update_crimes(e: &mut Engine, this: Ptr) {
                     e.mem.u32(local.addr())
                 });
                 if left != 0 {
-                    e.call(CRIME_DELETE, &args![left, 1u32]);
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x008f_25e0,
+                        crate::ai::destroy::highprocess_scalar_deleting_destructor_2(
+                            e,
+                            crate::word_as(left),
+                            1u32
+                        )
+                    );
                 }
                 node = head;
             } else {

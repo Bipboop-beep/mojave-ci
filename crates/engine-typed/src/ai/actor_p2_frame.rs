@@ -637,7 +637,7 @@ pub fn update_3d_position(e: &mut Engine, this: Ptr) {
     let lists = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     let dismembered = typed_call!(
         extra_data::FAMILY,
@@ -712,7 +712,7 @@ pub fn process_after_light(e: &mut Engine, this: Ptr) -> u32 {
     let lists = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     typed_call!(
         extra_data::FAMILY,

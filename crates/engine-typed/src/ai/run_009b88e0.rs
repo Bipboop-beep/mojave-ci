@@ -216,7 +216,7 @@ pub fn process_impacts(e: &mut Engine, this: Ptr) -> bool {
             let total = f64::from(typed_call!(
                 super::FAMILY,
                 0x0097_9260,
-                super::fields::read_f32_00979260(e, crate::word_as(this))
+                super::fields::read_f32_at_d4(e, crate::word_as(this))
             ));
             let rate = f64::from(typed_call!(
                 super::FAMILY,
@@ -234,7 +234,7 @@ pub fn process_impacts(e: &mut Engine, this: Ptr) -> bool {
             let limit = f64::from(typed_call!(
                 crate::forms::FAMILY,
                 0x0064_4660,
-                crate::forms::fields::read_f32_00644660(e, crate::word_as(this))
+                crate::forms::fields::combatformulas_read_f32_at_e0(e, crate::word_as(this))
             ));
             go = if limit <= e.global::<f64>(ZERO) {
                 true
@@ -242,7 +242,7 @@ pub fn process_impacts(e: &mut Engine, this: Ptr) -> bool {
                 let bound = f64::from(typed_call!(
                     crate::forms::FAMILY,
                     0x0050_8070,
-                    crate::forms::fields::read_f32_00508070(e, crate::word_as(this))
+                    crate::forms::fields::read_f32_at_110(e, crate::word_as(this))
                 ));
                 x87_load32(left) < bound
             };
@@ -945,7 +945,7 @@ fn cut_limb_body(e: &mut Engine, this: Ptr, in_vats: bool) -> CutEnd {
     let extra_list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(actor))
     );
     let extra = typed_call!(
         crate::extra_data::FAMILY,
@@ -1410,12 +1410,12 @@ fn hinge_and_test(
     let full = f64::from(typed_call!(
         super::FAMILY,
         0x0097_9260,
-        super::fields::read_f32_00979260(e, crate::word_as(this))
+        super::fields::read_f32_at_d4(e, crate::word_as(this))
     ));
     let used = f64::from(typed_call!(
         crate::forms::FAMILY,
         0x0050_8070,
-        crate::forms::fields::read_f32_00508070(e, crate::word_as(this))
+        crate::forms::fields::read_f32_at_110(e, crate::word_as(this))
     ));
     let length = x87_store32(x87_sub(full, used));
     let end = at(0x8e0);

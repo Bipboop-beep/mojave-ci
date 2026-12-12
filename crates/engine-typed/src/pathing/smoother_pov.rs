@@ -1083,12 +1083,12 @@ pub fn side_povs(e: &mut Engine, this: Ptr) {
         typed_call!(
             crate::forms::FAMILY,
             0x004f_f7e0,
-            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(l.at(0x64)))
+            crate::forms::fields::write_save_game_vtable(e, crate::word_as(l.at(0x64)))
         );
         typed_call!(
             crate::forms::FAMILY,
             0x004f_f7e0,
-            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(l.at(0x8c)))
+            crate::forms::fields::write_save_game_vtable(e, crate::word_as(l.at(0x8c)))
         );
     });
 }
@@ -1688,7 +1688,7 @@ pub fn write_solution(e: &mut Engine, this: Ptr, retry_failed: u8) {
                 typed_call!(
                     crate::forms::FAMILY,
                     0x004f_f7e0,
-                    crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(l.at(0xac)))
+                    crate::forms::fields::write_save_game_vtable(e, crate::word_as(l.at(0xac)))
                 );
             }
             if e.mem.u8(s + UNDER_WATER) != 0 {
@@ -1735,7 +1735,7 @@ pub fn write_solution(e: &mut Engine, this: Ptr, retry_failed: u8) {
             typed_call!(
                 crate::forms::FAMILY,
                 0x004f_f7e0,
-                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(l.at(0x48)))
+                crate::forms::fields::write_save_game_vtable(e, crate::word_as(l.at(0x48)))
             );
             i += 1;
         }
@@ -1744,7 +1744,7 @@ pub fn write_solution(e: &mut Engine, this: Ptr, retry_failed: u8) {
         if !(typed_call!(
             crate::forms::FAMILY,
             0x0050_5c00,
-            crate::forms::fields::read_u8_00505c00(e, crate::word_as(request))
+            crate::forms::fields::read_u8_at_99(e, crate::word_as(request))
         ) != 0)
         {
             return;
@@ -1761,7 +1761,7 @@ pub fn write_solution(e: &mut Engine, this: Ptr, retry_failed: u8) {
         let heading = f64::from(typed_call!(
             crate::forms::FAMILY,
             0x0050_7e10,
-            crate::forms::fields::read_f32_00507e10(e, crate::word_as(request))
+            crate::forms::fields::read_f32_at_8c(e, crate::word_as(request))
         )) as f32;
         let difference = (f64::from(heading) - f64::from(heading_to)) as f32;
         e.mem.set_f32(l.at(0xdc), difference);
@@ -1869,7 +1869,7 @@ fn add_crossing(e: &mut Engine, s: u32, l: Frame) {
     typed_call!(
         crate::forms::FAMILY,
         0x004f_f7e0,
-        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(l.at(0xf0)))
+        crate::forms::fields::write_save_game_vtable(e, crate::word_as(l.at(0xf0)))
     );
 }
 
@@ -4089,7 +4089,7 @@ pub fn link_set_size(e: &mut Engine, this: Ptr, count: u32, shrink: u8) {
         typed_call!(
             crate::interface::FAMILY,
             0x0072_ba80,
-            crate::interface::fields::ignore_0072ba80(
+            crate::interface::fields::recipemenu_empty_callback(
                 e,
                 crate::word_as(this),
                 crate::word_as(first),

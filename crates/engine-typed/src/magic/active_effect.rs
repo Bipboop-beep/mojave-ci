@@ -176,7 +176,7 @@ pub(super) fn save_version(e: &mut Engine) -> u8 {
     typed_call!(
         crate::ai::FAMILY,
         0x008d_f040,
-        crate::ai::fields::read_u8_008df040(e, crate::word_as(game))
+        crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(game))
     )
 }
 
@@ -396,7 +396,7 @@ pub(super) fn load_block_start(
         let record = typed_call!(
             crate::forms::FAMILY,
             0x004f_d3c0,
-            crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(game))
+            crate::forms::fields::read_u32_at_84(e, crate::word_as(game))
         );
         if record != 0 {
             let id = e.mem.u32(record);
@@ -433,7 +433,7 @@ pub(super) fn load_block_check(e: &mut Engine, start: u32, size_slot: u32, file:
     let record = typed_call!(
         crate::forms::FAMILY,
         0x004f_d3c0,
-        crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(game))
+        crate::forms::fields::read_u32_at_84(e, crate::word_as(game))
     );
     let expected = |e: &Engine| u32::from(e.mem.u16(size_slot)).wrapping_add(start);
     if record != 0 {
@@ -934,7 +934,7 @@ pub fn fn_00804560(e: &mut Engine, this: Ptr<ActiveEffect>, seconds: f32) {
                             0x007d_f1d0,
                             crate::interface::stats_menu::fn_007df1d0(e, crate::word_as(this))
                         );
-                        if typed_call!(crate::magic::FAMILY, 0x0040_df90, crate::magic::fields::constant_0040df90(e); words setting)
+                        if typed_call!(crate::magic::FAMILY, 0x0040_df90, crate::magic::fields::return_zero_1(e); words setting)
                             == 0
                         {
                             break 'start;
@@ -2176,7 +2176,7 @@ pub fn active_effect_load_game_ov2(e: &mut Engine, this: Ptr<ActiveEffect>, buff
             typed_call!(
                 crate::ai::FAMILY,
                 0x0098_4f60,
-                crate::ai::fields::write_u32_00984f60(
+                crate::ai::fields::write_u32_at_18(
                     e,
                     crate::word_as(hit_effect),
                     crate::word_as(this)

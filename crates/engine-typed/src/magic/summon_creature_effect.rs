@@ -870,7 +870,7 @@ pub fn summon_fits(e: &mut Engine, this: Ptr, _unused: u32, spot: u32) -> bool {
         let summon_fits = if engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0056_09f0,
-            crate::cell_refs::fields::read_i8_005609f0(e, crate::word_as(result))
+            crate::cell_refs::fields::tesobjectrefr_read_i8(e, crate::word_as(result))
         ) {
             e.call(PHANTOM_REMOVE, &args![phantom]);
             if shape != 0 {
@@ -933,7 +933,7 @@ pub fn summon_fits(e: &mut Engine, this: Ptr, _unused: u32, spot: u32) -> bool {
                 !engine_core::typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0056_09f0,
-                    crate::cell_refs::fields::read_i8_005609f0(e, crate::word_as(result))
+                    crate::cell_refs::fields::tesobjectrefr_read_i8(e, crate::word_as(result))
                 )
             }
         };

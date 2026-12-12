@@ -272,7 +272,15 @@ pub fn worn_weapon_value(e: &mut Engine, this: Ptr) -> f32 {
             form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, worn));
             let item_health = e.call(0x004b_cdb0, &args![worn, 1u32]).f64();
             health = x87_store32(x87_div(item_health, double_at(e, ITEM_HEALTH_DIVISOR)));
-            e.call(0x0044_59e0, &args![worn, 1u32]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_59e0,
+                crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                    e,
+                    crate::word_as(worn),
+                    1u32
+                )
+            );
         }
     }
     let base = if actor == 0 {
@@ -569,7 +577,10 @@ pub fn is_ghost(e: &mut Engine, this: Ptr) -> u8 {
         let list = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(actor)
+            )
         );
         u8::from(typed_call!(
             extra_data::FAMILY,
@@ -588,7 +599,7 @@ pub fn set_ghost(e: &mut Engine, this: Ptr, ghost: u8) {
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(actor))
     );
     typed_call!(
         extra_data::FAMILY,
@@ -776,7 +787,7 @@ fn leave_furniture(e: &mut Engine, actor: u32, process: u32) {
     let marker_index = u32::from(typed_call!(
         crate::forms::FAMILY,
         0x0050_94b0,
-        crate::forms::fields::read_u8_005094b0(e, crate::word_as(marker))
+        crate::forms::fields::tesfurniture_read_u8_at_e(e, crate::word_as(marker))
     ));
     let furniture = e.vcall(process, 0x4c8, &args![]).u32();
     let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, furniture));
@@ -799,7 +810,7 @@ fn leave_furniture(e: &mut Engine, actor: u32, process: u32) {
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0056_8ab0,
-        crate::cell_refs::fields::write_u8_00568ab0(e, crate::word_as(marker), 0u8)
+        crate::cell_refs::fields::tesobjectrefr_write_u8_at_e(e, crate::word_as(marker), 0u8)
     );
     let marker = e.vcall(process, 0x4d4, &args![]).u32();
     e.call(0x0098_ddd0, &args![marker, ZERO_POINT]);
@@ -867,7 +878,7 @@ fn path_to_spot(e: &mut Engine, base: u32, leader: u32, travelled: u32) {
     typed_call!(
         crate::forms::FAMILY,
         0x004f_f7e0,
-        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+        crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
     );
     typed_call!(FAMILY, 0x008a_d8f0, set_byte_9b(e, Ptr::new(request), 1));
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, found_b));
@@ -961,7 +972,10 @@ pub fn move_group(
             let extra_list = typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_43c0,
-                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(item))
+                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                    e,
+                    crate::word_as(item)
+                )
             );
             let followers = typed_call!(
                 dispatch::FAMILY,
@@ -1235,7 +1249,11 @@ pub fn start_search_package(
         forms::package::set_location(e, package, location)
     );
     if location != 0 {
-        e.call(0x0067_0b30, &args![location, 1u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0067_0b30,
+            crate::forms::destroy::package_location_destructor(e, crate::word_as(location), 1u32)
+        );
     }
     typed_call!(
         forms::FAMILY,
@@ -1260,7 +1278,7 @@ pub fn start_search_package(
     typed_call!(
         FAMILY,
         0x0098_4f60,
-        super::fields::write_u32_00984f60(e, crate::word_as(package), 0x21u32)
+        super::fields::write_u32_at_18(e, crate::word_as(package), 0x21u32)
     );
     let package_target = typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, package));
     typed_call!(
@@ -1423,7 +1441,7 @@ pub fn pick_up_sound_name(e: &mut Engine, _this: Ptr, item: Ptr, up: u8, flag: u
             if typed_call!(
                 FAMILY,
                 0x009a_cce0,
-                super::fields::read_u32_009acce0(e, crate::word_as(item))
+                super::fields::explosion_read_u32_at_c8(e, crate::word_as(item))
             )
             .addr()
                 == 0
@@ -1433,7 +1451,7 @@ pub fn pick_up_sound_name(e: &mut Engine, _this: Ptr, item: Ptr, up: u8, flag: u
             let sound = typed_call!(
                 FAMILY,
                 0x009a_cce0,
-                super::fields::read_u32_009acce0(e, crate::word_as(item))
+                super::fields::explosion_read_u32_at_c8(e, crate::word_as(item))
             )
             .addr();
             return e.vcall(sound, 0x130, &args![]).u32();

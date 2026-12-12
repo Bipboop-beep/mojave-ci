@@ -94,7 +94,7 @@ pub fn count_steps(e: &mut Engine, _reference: Ptr, form: Ptr, _param2: u32, res
             let data = typed_call!(
                 crate::forms::FAMILY,
                 0x0050_4e60,
-                crate::forms::fields::member_address_00504e60(e, crate::word_as(form))
+                crate::forms::fields::member_address_at_1e8(e, crate::word_as(form))
             );
             let threshold = e.mem.i32(data + THRESHOLD);
             let at = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
@@ -294,7 +294,10 @@ pub fn copy(e: &mut Engine, this: Ptr, source: u32) {
     let kind = typed_call!(
         crate::cell_refs::FAMILY,
         0x0052_9ea0,
-        crate::cell_refs::fields::read_u8_00529ea0(e, crate::word_as(other))
+        crate::cell_refs::fields::imagespacemodifierinstance_read_u8_at_20(
+            e,
+            crate::word_as(other)
+        )
     );
     e.mem.set_u8(this.addr() + TYPE, kind);
     let value = e.call(GLOBAL_VALUE_OF, &args![other]).f64();
@@ -325,12 +328,15 @@ pub fn compare(e: &mut Engine, this: Ptr, form: u32) -> bool {
     let mine = typed_call!(
         crate::cell_refs::FAMILY,
         0x0052_9ea0,
-        crate::cell_refs::fields::read_u8_00529ea0(e, crate::word_as(this))
+        crate::cell_refs::fields::imagespacemodifierinstance_read_u8_at_20(e, crate::word_as(this))
     );
     let theirs = typed_call!(
         crate::cell_refs::FAMILY,
         0x0052_9ea0,
-        crate::cell_refs::fields::read_u8_00529ea0(e, crate::word_as(other))
+        crate::cell_refs::fields::imagespacemodifierinstance_read_u8_at_20(
+            e,
+            crate::word_as(other)
+        )
     );
     if mine != theirs {
         return true;

@@ -142,7 +142,7 @@ fn container_changes(e: &mut Engine, actor: u32) -> u32 {
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(actor))
     );
     typed_call!(
         extra_data::FAMILY,
@@ -403,7 +403,7 @@ pub fn damage_equipment(e: &mut Engine, this: Ptr, entry: Ptr, amount: f32, _unu
         && !typed_call!(
             crate::forms::FAMILY,
             0x0047_bcf0,
-            crate::forms::fields::read_u8_0047bcf0(e, crate::word_as(weapon))
+            crate::forms::fields::test_bit_7_at_100(e, crate::word_as(weapon))
         )
     {
         return 0;
@@ -428,7 +428,7 @@ pub fn damage_equipment(e: &mut Engine, this: Ptr, entry: Ptr, amount: f32, _unu
     if (typed_call!(
         crate::scripts::FAMILY,
         0x005b_6f70,
-        crate::scripts::fields::read_u8_005b6f70(e)
+        crate::scripts::fields::tesscriptfunctions_read_verbose_messages(e)
     ) != 0)
         && armor != 0
     {
@@ -496,7 +496,7 @@ pub fn damage_equipment(e: &mut Engine, this: Ptr, entry: Ptr, amount: f32, _unu
         || typed_call!(
             crate::forms::FAMILY,
             0x0046_e8c0,
-            crate::forms::fields::read_u8_0046e8c0(e, crate::word_as(weapon))
+            crate::forms::fields::tesdatahandler_test_bit_5_at_100(e, crate::word_as(weapon))
         );
     if removed {
         remove_destroyed_weapon(e, this, entry, weapon);
@@ -644,7 +644,7 @@ fn drop_destroyed_weapon(e: &mut Engine, this: Ptr, entry: Ptr, weapon: u32, arm
             let projectile = typed_call!(
                 crate::forms::FAMILY,
                 0x004f_d3c0,
-                crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(ammo))
+                crate::forms::fields::read_u32_at_84(e, crate::word_as(ammo))
             );
             let mut words = vec![projectile, 0, 0, cell];
             for word in 0..3 {
@@ -744,7 +744,7 @@ pub fn item_weight(e: &mut Engine, this: Ptr, item: Ptr) -> u32 {
     if (typed_call!(
         crate::forms::FAMILY,
         0x0052_5420,
-        crate::forms::fields::read_u8_00525420(e)
+        crate::forms::fields::tesobjectweap_read_global_u8(e)
     ) != 0)
     {
         return 5;
@@ -757,7 +757,7 @@ pub fn item_weight(e: &mut Engine, this: Ptr, item: Ptr) -> u32 {
         let weight = f64::from(typed_call!(
             crate::magic::FAMILY,
             0x0082_1660,
-            crate::magic::fields::read_f32_00821660(e, crate::word_as(form))
+            crate::magic::fields::magicshaderhiteffect_read_f32_at_138(e, crate::word_as(form))
         ));
         return middle_low_process::truncate(e, weight);
     }

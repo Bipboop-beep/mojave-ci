@@ -433,7 +433,7 @@ pub fn get_weapon_reach(e: &mut Engine, actor: Ptr, weapon: Ptr) -> f32 {
     let value = engine_core::abi::RetVal::into_ret(typed_call!(
         crate::forms::FAMILY,
         0x0064_47f0,
-        crate::forms::fields::read_f32_006447f0(e, crate::word_as(weapon))
+        crate::forms::fields::combatformulas_read_f32_at_fc(e, crate::word_as(weapon))
     ))
     .st0;
     let reach = e

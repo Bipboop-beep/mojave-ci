@@ -94,7 +94,7 @@ pub fn constructor(e: &mut Engine, this: Ptr) -> Ptr {
         typed_call!(
             crate::ai::FAMILY,
             0x0040_1290,
-            crate::ai::fields::constant_00401290(
+            crate::ai::fields::detailedactorpathhandler_return_true(
                 e,
                 crate::word_as(this),
                 crate::word_as(EDITOR_ID)

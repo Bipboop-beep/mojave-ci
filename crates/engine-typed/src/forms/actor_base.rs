@@ -619,7 +619,10 @@ pub fn get_desirability(e: &mut Engine, this: u32, form: u32) -> f32 {
                 let extra = f64::from(typed_call!(
                     crate::forms::FAMILY,
                     0x004b_e180,
-                    crate::forms::fields::read_f32_004be180(e, crate::word_as(armor))
+                    crate::forms::fields::inventorychanges_read_f32_at_17c(
+                        e,
+                        crate::word_as(armor)
+                    )
                 ));
                 return stored(x87_add(extra, rating));
             }

@@ -479,7 +479,7 @@ pub fn distant_block_dtor(e: &mut Engine, this: Ptr) {
     if (typed_call!(
         crate::scripts::FAMILY,
         0x005b_b4d0,
-        crate::scripts::fields::read_u8_005bb4d0(e, crate::word_as(owner))
+        crate::scripts::fields::tesscriptfunctions_read_u8_at_6(e, crate::word_as(owner))
     ) != 0)
     {
         typed_call!(

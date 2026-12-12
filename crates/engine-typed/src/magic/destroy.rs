@@ -3,7 +3,7 @@ use crate::draw_f::memory::{release_after_destruction, Storage};
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 // Typed from 00402c60
-pub fn destroy_00402c60(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn scalar_deleting_destructor_2(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x0040_2bc0;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
@@ -24,14 +24,14 @@ pub fn setting_t_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u3
 }
 
 // Typed from 00404b40
-pub fn destroy_00404b40(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn effectitem_scalar_deleting_destructor_1(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x0040_4b70;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00404ca0
-pub fn destroy_00404ca0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn effectitem_scalar_deleting_destructor_2(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x0040_4c00;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
@@ -45,63 +45,67 @@ pub fn setting_collection_scalar_deleting_destructor(e: &mut Engine, this: Ptr, 
 }
 
 // Typed from 00405200
-pub fn destroy_00405200(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn effectitem_scalar_deleting_destructor_3(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x0040_4da0;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 004053a0
-pub fn destroy_004053a0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn ni_t_map_base_scalar_deleting_destructor_1(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x0040_5370;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 004053d0
-pub fn destroy_004053d0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn ni_t_map_scalar_deleting_destructor_1(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x0040_5310;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00405400
-pub fn destroy_00405400(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn ni_t_string_template_map_scalar_deleting_destructor(
+    e: &mut Engine,
+    this: Ptr,
+    flags: u32,
+) -> Ptr {
     const DESTRUCTOR: u32 = 0x0040_5250;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00407200
-pub fn destroy_00407200(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn scalar_deleting_destructor_3(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x0040_7230;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00409b10
-pub fn destroy_00409b10(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn scalar_deleting_destructor_4(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x0040_9b40;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 0040e290
-pub fn destroy_0040e290(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn spellitem_scalar_deleting_destructor_1(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x0040_e2c0;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 0058e890
-pub fn destroy_0058e890(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn spellitem_scalar_deleting_destructor_2(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x0058_e8c0;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 005e9830
-pub fn destroy_005e9830(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn spellitem_scalar_deleting_destructor_3(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x005e_9860;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
@@ -116,7 +120,7 @@ pub fn ni_task_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32)
 }
 
 // Typed from 006826a0
-pub fn destroy_006826a0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn run_scalar_deleting_destructor_8(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x0068_26f0;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
@@ -143,14 +147,22 @@ pub fn bs_temp_effect_debris_scalar_deleting_destructor(
 }
 
 // Typed from 00683710
-pub fn destroy_00683710(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn bstempeffectdebris_scalar_deleting_destructor_1(
+    e: &mut Engine,
+    this: Ptr,
+    flags: u32,
+) -> Ptr {
     const DESTRUCTOR: u32 = 0x0068_3740;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00683780
-pub fn destroy_00683780(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn bstempeffectdebris_scalar_deleting_destructor_2(
+    e: &mut Engine,
+    this: Ptr,
+    flags: u32,
+) -> Ptr {
     const DESTRUCTOR: u32 = 0x0068_37f0;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
@@ -201,14 +213,14 @@ pub fn bs_temp_effect_particle_scalar_deleting_destructor(
 }
 
 // Typed from 0068abe0
-pub fn destroy_0068abe0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn scalar_deleting_destructor_64(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x0068_ab80;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 0068ac10
-pub fn destroy_0068ac10(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn scalar_deleting_destructor_65(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x0068_ab60;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
@@ -227,7 +239,11 @@ pub fn bstempeffectsimpledecal_scalar_deleting_destructor(
 }
 
 // Typed from 0068eb50
-pub fn destroy_0068eb50(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn bstempeffectsimpledecal_scalar_deleting_destructor_1(
+    e: &mut Engine,
+    this: Ptr,
+    flags: u32,
+) -> Ptr {
     const DESTRUCTOR: u32 = 0x0068_eb30;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
@@ -267,35 +283,35 @@ pub fn magic_shader_hit_effect_scalar_deleting_destructor(
 
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
-        entry!(0x0040_2c60, destroy_00402c60(Ptr, u32) -> Ptr),
+        entry!(0x0040_2c60, scalar_deleting_destructor_2(Ptr, u32) -> Ptr),
         entry!(0x0040_49a0, setting_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x0040_49d0, setting_t_scalar_deleting_destructor(Ptr, u32) -> Ptr),
-        entry!(0x0040_4b40, destroy_00404b40(Ptr, u32) -> Ptr),
-        entry!(0x0040_4ca0, destroy_00404ca0(Ptr, u32) -> Ptr),
+        entry!(0x0040_4b40, effectitem_scalar_deleting_destructor_1(Ptr, u32) -> Ptr),
+        entry!(0x0040_4ca0, effectitem_scalar_deleting_destructor_2(Ptr, u32) -> Ptr),
         entry!(0x0040_4cd0, setting_collection_scalar_deleting_destructor(Ptr, u32) -> Ptr),
-        entry!(0x0040_5200, destroy_00405200(Ptr, u32) -> Ptr),
-        entry!(0x0040_53a0, destroy_004053a0(Ptr, u32) -> Ptr),
-        entry!(0x0040_53d0, destroy_004053d0(Ptr, u32) -> Ptr),
-        entry!(0x0040_5400, destroy_00405400(Ptr, u32) -> Ptr),
-        entry!(0x0040_7200, destroy_00407200(Ptr, u32) -> Ptr),
-        entry!(0x0040_9b10, destroy_00409b10(Ptr, u32) -> Ptr),
-        entry!(0x0040_e290, destroy_0040e290(Ptr, u32) -> Ptr),
-        entry!(0x0058_e890, destroy_0058e890(Ptr, u32) -> Ptr),
-        entry!(0x005e_9830, destroy_005e9830(Ptr, u32) -> Ptr),
+        entry!(0x0040_5200, effectitem_scalar_deleting_destructor_3(Ptr, u32) -> Ptr),
+        entry!(0x0040_53a0, ni_t_map_base_scalar_deleting_destructor_1(Ptr, u32) -> Ptr),
+        entry!(0x0040_53d0, ni_t_map_scalar_deleting_destructor_1(Ptr, u32) -> Ptr),
+        entry!(0x0040_5400, ni_t_string_template_map_scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(0x0040_7200, scalar_deleting_destructor_3(Ptr, u32) -> Ptr),
+        entry!(0x0040_9b10, scalar_deleting_destructor_4(Ptr, u32) -> Ptr),
+        entry!(0x0040_e290, spellitem_scalar_deleting_destructor_1(Ptr, u32) -> Ptr),
+        entry!(0x0058_e890, spellitem_scalar_deleting_destructor_2(Ptr, u32) -> Ptr),
+        entry!(0x005e_9830, spellitem_scalar_deleting_destructor_3(Ptr, u32) -> Ptr),
         entry!(0x0068_2490, ni_task_scalar_deleting_destructor(Ptr, u32) -> Ptr),
-        entry!(0x0068_26a0, destroy_006826a0(Ptr, u32) -> Ptr),
+        entry!(0x0068_26a0, run_scalar_deleting_destructor_8(Ptr, u32) -> Ptr),
         entry!(0x0068_2830, bs_temp_effect_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x0068_2ad0, bs_temp_effect_debris_scalar_deleting_destructor(Ptr, u32) -> Ptr),
-        entry!(0x0068_3710, destroy_00683710(Ptr, u32) -> Ptr),
-        entry!(0x0068_3780, destroy_00683780(Ptr, u32) -> Ptr),
+        entry!(0x0068_3710, bstempeffectdebris_scalar_deleting_destructor_1(Ptr, u32) -> Ptr),
+        entry!(0x0068_3780, bstempeffectdebris_scalar_deleting_destructor_2(Ptr, u32) -> Ptr),
         entry!(0x0068_38d0, bs_temp_effect_geometry_decal_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x0068_85a0, ni_skin_instance_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x0068_85e0, bs_dismember_skin_instance_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x0068_8f90, bs_temp_effect_particle_scalar_deleting_destructor(Ptr, u32) -> Ptr),
-        entry!(0x0068_abe0, destroy_0068abe0(Ptr, u32) -> Ptr),
-        entry!(0x0068_ac10, destroy_0068ac10(Ptr, u32) -> Ptr),
+        entry!(0x0068_abe0, scalar_deleting_destructor_64(Ptr, u32) -> Ptr),
+        entry!(0x0068_ac10, scalar_deleting_destructor_65(Ptr, u32) -> Ptr),
         entry!(0x0068_ace0, bstempeffectsimpledecal_scalar_deleting_destructor(Ptr, u32) -> Ptr),
-        entry!(0x0068_eb50, destroy_0068eb50(Ptr, u32) -> Ptr),
+        entry!(0x0068_eb50, bstempeffectsimpledecal_scalar_deleting_destructor_1(Ptr, u32) -> Ptr),
         entry!(0x0081_b6d0, magic_hit_effect_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x0081_c600, magic_model_hit_effect_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x0081_f320, magic_shader_hit_effect_scalar_deleting_destructor(Ptr, u32) -> Ptr),

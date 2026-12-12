@@ -232,7 +232,7 @@ pub fn weapon_position(e: &mut Engine, this: Ptr, result: Ptr, keep_world: u8) -
         let base = typed_call!(
             crate::forms::FAMILY,
             0x0064_47f0,
-            crate::forms::fields::read_f32_006447f0(e, crate::word_as(form))
+            crate::forms::fields::combatformulas_read_f32_at_fc(e, crate::word_as(form))
         );
         e.call(0x0064_63e0, &args![base]).f32()
     } else {
@@ -351,7 +351,7 @@ fn face_for_emotion_8(e: &mut Engine, actor: u32, face: u32) {
     if (typed_call!(
         crate::scripts::FAMILY,
         0x005b_7470,
-        crate::scripts::fields::read_u8_005b7470(e)
+        crate::scripts::fields::tesscriptfunctions_read_emotions_flag(e)
     ) != 0)
     {
         face_mood_from_dialogue(e, actor, face);
@@ -645,14 +645,14 @@ pub fn speech_update(e: &mut Engine, this: Ptr, delta: f32, speaker: Ptr, notify
         typed_call!(
             FAMILY,
             0x009c_9900,
-            super::fields::write_u8_009c9900(e, crate::word_as(mover), 1u8)
+            super::fields::vats_write_u8_at_76(e, crate::word_as(mover), 1u8)
         );
         e.vcall(actor, 0x348, &[x87_quiet_bits(delta.to_bits()), 0]);
         let mover = e.mem.u32(actor.wrapping_add(MOVER));
         typed_call!(
             FAMILY,
             0x009c_9900,
-            super::fields::write_u8_009c9900(e, crate::word_as(mover), 0u8)
+            super::fields::vats_write_u8_at_76(e, crate::word_as(mover), 0u8)
         );
     }
 
@@ -790,7 +790,7 @@ pub fn set_havok_weapon(e: &mut Engine, this: Ptr) -> u32 {
         (typed_call!(
             crate::cell_refs::FAMILY,
             0x0055_2490,
-            crate::cell_refs::fields::read_u8_00552490(e, crate::word_as(ragdoll))
+            crate::cell_refs::fields::tesobjectcell_read_u8_at_41(e, crate::word_as(ragdoll))
         ) != 0)
     };
     typed_call!(

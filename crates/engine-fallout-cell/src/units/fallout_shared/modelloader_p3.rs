@@ -454,7 +454,10 @@ pub fn model_loader_queue_creature_parts(
                 MODEL_LOADER_QUEUE_PARTS,
                 &args![this, queued, key, parent, actor],
             );
-            fn_004459e0(e, Ptr::new(first), 1);
+            e.call(
+                0x0044_59e0,
+                &engine_core::args![Ptr::<()>::new(first), 1u32],
+            );
         }
         let second = e
             .call(INVENTORY_FIND_SECOND, &args![changes, creature, 0u32])
@@ -465,7 +468,10 @@ pub fn model_loader_queue_creature_parts(
                 MODEL_LOADER_QUEUE_PARTS,
                 &args![this, queued, key, parent, actor],
             );
-            fn_004459e0(e, Ptr::new(second), 1);
+            e.call(
+                0x0044_59e0,
+                &engine_core::args![Ptr::<()>::new(second), 1u32],
+            );
         }
     });
 }

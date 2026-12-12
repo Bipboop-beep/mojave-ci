@@ -690,7 +690,7 @@ fn explosion_and_debris(e: &mut Engine, this: u32, part_data: u32, transform: u3
         let part_scale = f64::from(typed_call!(
             crate::forms::FAMILY,
             0x0064_47b0,
-            crate::forms::fields::read_f32_006447b0(e, crate::word_as(part_data))
+            crate::forms::fields::combatformulas_read_f32_at_84(e, crate::word_as(part_data))
         ));
         let scale = x87_quiet_bits(x87_store32(x87_mul(part_scale, actor_scale)));
         let count = typed_call!(FAMILY, 0x008b_6220, part_byte_78(e, Ptr::new(part_data)));
@@ -731,7 +731,7 @@ fn sound_effects(
         typed_call!(
             crate::forms::FAMILY,
             0x004f_d400,
-            crate::forms::fields::read_u32_004fd400(e, crate::word_as(part_data))
+            crate::forms::fields::read_u32_at_a0(e, crate::word_as(part_data))
         )
     };
     let sound = if kind != 0 {
@@ -1056,7 +1056,7 @@ pub fn update_dismembered_limb_vel(e: &mut Engine, this: Ptr) {
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     let record = typed_call!(
         extra_data::FAMILY,
@@ -1120,7 +1120,7 @@ pub fn clear_dismembered_limbs(e: &mut Engine, this: Ptr) {
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     typed_call!(
         extra_data::FAMILY,
@@ -1240,7 +1240,7 @@ pub fn create_dismembered_limbs(e: &mut Engine, this: Ptr) {
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     let record = typed_call!(
         extra_data::FAMILY,

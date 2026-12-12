@@ -257,7 +257,7 @@ pub fn update(e: &mut Engine, this: Ptr<LoadedAreaBound>, cell: u32, grid: Ptr<G
             if !typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0056_09f0,
-                crate::cell_refs::fields::read_i8_005609f0(e, crate::word_as(empty.u32()))
+                crate::cell_refs::fields::tesobjectrefr_read_i8(e, crate::word_as(empty.u32()))
             ) {
                 touch_wall(e, this, wall, moves, overlaps, frame);
             }

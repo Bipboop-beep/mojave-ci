@@ -350,7 +350,7 @@ pub fn scale_geometry(e: &mut Engine, _this: Ptr, node: u32, factor: f32) {
     let argument = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::read_u32_0043c4b0(e)
+        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
     );
     e.vcall(node, 0xd8, &args![argument]);
 }
@@ -377,7 +377,7 @@ pub fn fit_tree(e: &mut Engine, this: Ptr, node: u32, length: f32, size: f32) {
         let translate = typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_c490,
-            crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(node))
+            crate::cell_refs::fields::modelloader_member_address_at_58(e, crate::word_as(node))
         )
         .addr();
         let words = e.mem.bytes(translate, 0xc);

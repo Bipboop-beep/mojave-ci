@@ -234,7 +234,10 @@ pub fn contact_listener(e: &mut Engine, this: Ptr, _unused_1: u32, hit: u32) {
                 let list = typed_call!(
                     crate::scripts::FAMILY,
                     0x005d_43c0,
-                    crate::scripts::fields::member_address_005d43c0(e, crate::word_as(target))
+                    crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                        e,
+                        crate::word_as(target)
+                    )
                 );
                 e.call(SET_ACTION_FLAG, &args![projectile, list, 0x80u32]);
                 if typed_call!(
@@ -246,7 +249,10 @@ pub fn contact_listener(e: &mut Engine, this: Ptr, _unused_1: u32, hit: u32) {
                     let list = typed_call!(
                         crate::scripts::FAMILY,
                         0x005d_43c0,
-                        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(target))
+                        crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                            e,
+                            crate::word_as(target)
+                        )
                     );
                     let script = typed_call!(
                         crate::scene::FAMILY,

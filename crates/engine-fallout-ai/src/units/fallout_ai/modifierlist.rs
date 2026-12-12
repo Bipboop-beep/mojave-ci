@@ -180,7 +180,10 @@ pub fn modifier_list_delete_all_modifiers(e: &mut Engine, this: Ptr<ModifierList
     if e.get(this, ModifierList::pFastModifiers) != 0 {
         let collection = e.get(this, ModifierList::pFastModifiers);
         if collection != 0 {
-            fn_00937130(e, Ptr::new(collection), 1);
+            e.call(
+                0x0093_7130,
+                &engine_core::args![Ptr::<()>::new(collection), 1u32],
+            );
         }
         e.set(this, ModifierList::pFastModifiers, 0);
     }

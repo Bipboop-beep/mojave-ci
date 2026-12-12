@@ -113,7 +113,7 @@ fn destruct_effect(e: &mut Engine, this: Ptr<ActiveEffect>) {
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0098_4f60,
-            crate::ai::fields::write_u32_00984f60(e, crate::word_as(hit), 0u32)
+            crate::ai::fields::write_u32_at_18(e, crate::word_as(hit), 0u32)
         );
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }

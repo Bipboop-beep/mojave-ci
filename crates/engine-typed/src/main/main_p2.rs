@@ -124,7 +124,7 @@ fn mt_set_stage(e: &mut Engine, thread: u32, stage: u32) {
     let system = typed_call!(
         crate::cell_refs::FAMILY,
         0x004e_a970,
-        crate::cell_refs::fields::constant_004ea970(e)
+        crate::cell_refs::fields::teswater_return_constant_2(e)
     );
     typed_call!(
         crate::shader::FAMILY,
@@ -143,7 +143,7 @@ fn mt_advance_stage(e: &mut Engine, thread: u32, stage: u32) {
     let system = typed_call!(
         crate::cell_refs::FAMILY,
         0x004e_a970,
-        crate::cell_refs::fields::constant_004ea970(e)
+        crate::cell_refs::fields::teswater_return_constant_2(e)
     );
     typed_call!(
         crate::shader::FAMILY,
@@ -416,7 +416,7 @@ pub fn fn_008707c0(e: &mut Engine, this: Ptr, target: u32, flag: u8) {
     let renderer = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::read_u32_0043c4b0(e)
+        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
     );
     let byte_flag = e.call(0x004d_c310, &args![]).u8();
     let menu = typed_call!(
@@ -649,7 +649,7 @@ pub fn fn_00870a00(e: &mut Engine, this: Ptr, target: u32, skip_world: u8) {
     let renderer = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::read_u32_0043c4b0(e)
+        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
     );
     let global_91ac = typed_call!(
         crate::game_update::FAMILY,
@@ -898,12 +898,12 @@ pub fn main_update_offscreen_interface(e: &mut Engine, _this: Ptr) {
             let renderer = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_c4b0,
-                crate::cell_refs::fields::read_u32_0043c4b0(e)
+                crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
             );
             let factory = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004a_0ea0,
-                crate::cell_refs::fields::read_u32_004a0ea0(e)
+                crate::cell_refs::fields::bgsdecalmanager_read_texture_manager(e)
             );
             let target = e
                 .call(
@@ -1055,13 +1055,13 @@ pub fn fn_00871d10(e: &mut Engine, this: Ptr, x: i32, y: i32) -> bool {
         let height = typed_call!(
             crate::cell_refs::FAMILY,
             0x004d_c200,
-            crate::cell_refs::fields::read_i32_004dc200(e)
+            crate::cell_refs::fields::renderer_read_render_height(e)
         );
         let fraction_y = to_float(f64::from(y) / f64::from(height));
         let width = typed_call!(
             crate::cell_refs::FAMILY,
             0x004d_c1f0,
-            crate::cell_refs::fields::read_i32_004dc1f0(e)
+            crate::cell_refs::fields::renderer_read_render_width(e)
         );
         let fraction_x = to_float(f64::from(x) / f64::from(width));
         typed_call!(
@@ -1113,7 +1113,7 @@ pub fn main_render_menu_background(e: &mut Engine, this: Ptr) {
         let renderer = typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_c4b0,
-            crate::cell_refs::fields::read_u32_0043c4b0(e)
+            crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
         );
         e.call(0x004a_0370, &args![renderer]);
         typed_call!(
@@ -1124,7 +1124,7 @@ pub fn main_render_menu_background(e: &mut Engine, this: Ptr) {
         let system = typed_call!(
             crate::cell_refs::FAMILY,
             0x004e_a970,
-            crate::cell_refs::fields::constant_004ea970(e)
+            crate::cell_refs::fields::teswater_return_constant_2(e)
         );
         typed_call!(
             crate::shader::FAMILY,
@@ -1137,19 +1137,19 @@ pub fn main_render_menu_background(e: &mut Engine, this: Ptr) {
             let factory = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004a_0ea0,
-                crate::cell_refs::fields::read_u32_004a0ea0(e)
+                crate::cell_refs::fields::bgsdecalmanager_read_texture_manager(e)
             );
             e.call(0x00b6_da10, &args![factory, target]);
         }
         let renderer = typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_c4b0,
-            crate::cell_refs::fields::read_u32_0043c4b0(e)
+            crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
         );
         let factory = typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_0ea0,
-            crate::cell_refs::fields::read_u32_004a0ea0(e)
+            crate::cell_refs::fields::bgsdecalmanager_read_texture_manager(e)
         );
         let new_target = e
             .call(
@@ -1170,7 +1170,7 @@ pub fn main_render_menu_background(e: &mut Engine, this: Ptr) {
         let renderer = typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_c4b0,
-            crate::cell_refs::fields::read_u32_0043c4b0(e)
+            crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
         );
         let group = e.vcall(renderer, 0xc8, &args![]).u32();
         let target = pointer_get(e, MENU_TARGET_POINTER);
@@ -1181,7 +1181,7 @@ pub fn main_render_menu_background(e: &mut Engine, this: Ptr) {
             let renderer = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_c4b0,
-                crate::cell_refs::fields::read_u32_0043c4b0(e)
+                crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
             );
             let group = e.vcall(renderer, 0xc8, &args![]).u32();
             let target = pointer_get(e, MENU_TARGET_POINTER);
@@ -1194,7 +1194,7 @@ pub fn main_render_menu_background(e: &mut Engine, this: Ptr) {
             let renderer = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_c4b0,
-                crate::cell_refs::fields::read_u32_0043c4b0(e)
+                crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
             );
             let group = e.vcall(renderer, 0xc8, &args![]).u32();
             let target = pointer_get(e, MENU_TARGET_POINTER);
@@ -1210,7 +1210,7 @@ pub fn main_render_menu_background(e: &mut Engine, this: Ptr) {
             let renderer = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_c4b0,
-                crate::cell_refs::fields::read_u32_0043c4b0(e)
+                crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
             );
             let group = e.vcall(renderer, 0xc8, &args![]).u32();
             let target = pointer_get(e, MENU_TARGET_POINTER);
@@ -1278,7 +1278,7 @@ pub fn main_render_menu_background(e: &mut Engine, this: Ptr) {
                 typed_call!(crate::scene::FAMILY, 0x004a_0fd0, crate::scene::frame::set_accumulator(e, crate::word_as(at), crate::word_as(accumulator)));
                 let indexed = typed_call!(crate::multibound::FAMILY, 0x0045_0b80, crate::multibound::getters::shadow_scene_node(e, 1u32));
                 let accumulator = pointer_get(e, this.addr() + MAIN_MENU_ACCUM);
-                typed_call!(crate::cell_refs::FAMILY, 0x004a_1020, crate::cell_refs::fields::write_u32_004a1020(e, crate::word_as(accumulator), crate::word_as(indexed)));
+                typed_call!(crate::cell_refs::FAMILY, 0x004a_1020, crate::cell_refs::fields::bgsdecalmanager_write_u32_at_194(e, crate::word_as(accumulator), crate::word_as(indexed)));
                 let menu = typed_call!(crate::interface::FAMILY, 0x0070_7ad0, crate::interface::interface_cpp_p2::interface_get_current_rendered_menu(e));
                 let cell = typed_call!(crate::scene::FAMILY, 0x0055_85e0, crate::scene::frame::held_at_8(e, crate::word_as(menu)));
                 e.call(0x00b6_bee0, &args![scene, cell, at]);
@@ -1300,7 +1300,7 @@ pub fn main_render_menu_background(e: &mut Engine, this: Ptr) {
         let system = typed_call!(
             crate::cell_refs::FAMILY,
             0x004e_a970,
-            crate::cell_refs::fields::constant_004ea970(e)
+            crate::cell_refs::fields::teswater_return_constant_2(e)
         );
         typed_call!(
             crate::shader::FAMILY,
@@ -1326,7 +1326,7 @@ pub fn main_render_menu_background(e: &mut Engine, this: Ptr) {
         let renderer = typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_c4b0,
-            crate::cell_refs::fields::read_u32_0043c4b0(e)
+            crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
         );
         e.call(0x004a_03c0, &args![renderer]);
         e.mem.set_u8(this.addr() + MAIN_RENDERING_MENU, 0);
@@ -1441,14 +1441,14 @@ fn resize_window_to_display(e: &mut Engine) {
         let width = engine_core::abi::RetVal::into_ret(typed_call!(
             crate::cell_refs::FAMILY,
             0x004d_c1f0,
-            crate::cell_refs::fields::read_i32_004dc1f0(e)
+            crate::cell_refs::fields::renderer_read_render_width(e)
         ))
         .u32();
         e.mem.set_u32(rect + 8, width);
         let height = engine_core::abi::RetVal::into_ret(typed_call!(
             crate::cell_refs::FAMILY,
             0x004d_c200,
-            crate::cell_refs::fields::read_i32_004dc200(e)
+            crate::cell_refs::fields::renderer_read_render_height(e)
         ))
         .u32();
         e.mem.set_u32(rect + 12, height);
@@ -1619,7 +1619,7 @@ pub fn fn_00872940(e: &mut Engine, this: Ptr, target: u32) {
     let renderer = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::read_u32_0043c4b0(e)
+        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
     );
     let global_91ac = typed_call!(
         crate::game_update::FAMILY,
@@ -1934,7 +1934,7 @@ pub fn fn_00876850(
         let factory = typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_0ea0,
-            crate::cell_refs::fields::read_u32_004a0ea0(e)
+            crate::cell_refs::fields::bgsdecalmanager_read_texture_manager(e)
         );
         e.call(0x00b6_da10, &args![factory, render_target]);
     }
@@ -1961,7 +1961,7 @@ pub fn fn_00876850(
     let device = typed_call!(
         crate::cell_refs::FAMILY,
         0x004d_c020,
-        crate::cell_refs::fields::read_u32_004dc020(e, crate::word_as(decal))
+        crate::cell_refs::fields::renderer_read_u32_at_288(e, crate::word_as(decal))
     )
     .addr();
     e.vcall(device, 0x1a0, &args![0u32]);
@@ -1969,7 +1969,7 @@ pub fn fn_00876850(
     if typed_call!(
         crate::magic::FAMILY,
         0x0068_3a60,
-        crate::magic::fields::read_u32_00683a60(e)
+        crate::magic::fields::bstempeffectgeometrydecal_read_global_u32(e)
     ) != 0
     {
         e.call(0x0071_4900, &args![]);
@@ -2217,7 +2217,7 @@ pub fn main_init_start_cell(e: &mut Engine, cell_name: u32, position: u32) {
             cell = e.call(0x0046_1ae0, &args![handler, cell_name]).u32();
         } else {
             let text = pooled_text(e, 0x011d_ed5c);
-            let parsed = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::identity_00464f30(e, crate::word_as(text)); words text, 0u32);
+            let parsed = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text, 0u32);
             let handler = data_handler(e);
             cell = e.call(0x0046_1ae0, &args![handler, parsed]).u32();
         }
@@ -2228,7 +2228,7 @@ pub fn main_init_start_cell(e: &mut Engine, cell_name: u32, position: u32) {
                 e.mem.set_u32(out_x, 0);
                 e.mem.set_u32(out_y, 0);
                 let text = pooled_text(e, 0x011d_ed5c);
-                let parsed = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::identity_00464f30(e, crate::word_as(text)); words text, 0u32);
+                let parsed = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text, 0u32);
                 let handler = data_handler(e);
                 let space = e
                     .call(0x0046_1cf0, &args![handler, parsed, out_x, out_y])
@@ -2284,7 +2284,7 @@ pub fn main_init_start_cell(e: &mut Engine, cell_name: u32, position: u32) {
             }
         {
             let text = pooled_text(e, 0x011d_ee8c);
-            let parsed = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::identity_00464f30(e, crate::word_as(text)); words text, 0u32);
+            let parsed = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text, 0u32);
             let x = engine_core::abi::RetVal::into_ret(typed_call!(
                 crate::crt::FAMILY,
                 0x00ec_a6d3,
@@ -2292,7 +2292,7 @@ pub fn main_init_start_cell(e: &mut Engine, cell_name: u32, position: u32) {
             ))
             .u32();
             let text = pooled_text(e, 0x011d_ebc4);
-            let parsed = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::identity_00464f30(e, crate::word_as(text)); words text, 0u32);
+            let parsed = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text, 0u32);
             let y = engine_core::abi::RetVal::into_ret(typed_call!(
                 crate::crt::FAMILY,
                 0x00ec_a6d3,
@@ -2617,7 +2617,7 @@ pub fn main_kill_menu_bg_texture(e: &mut Engine, _this: Ptr) {
         let manager = typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_0ea0,
-            crate::cell_refs::fields::read_u32_004a0ea0(e)
+            crate::cell_refs::fields::bgsdecalmanager_read_texture_manager(e)
         );
         e.call(0x00b6_da10, &args![manager, texture]);
         typed_call!(
@@ -2695,7 +2695,7 @@ fn renderer_color_applies(e: &mut Engine) -> bool {
     let renderer = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::read_u32_0043c4b0(e)
+        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
     );
     if e.vcall(renderer, 0xcc, &args![]).u32() == 0 {
         return true;
@@ -2703,12 +2703,12 @@ fn renderer_color_applies(e: &mut Engine) -> bool {
     let first = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::read_u32_0043c4b0(e)
+        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
     );
     let second = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::read_u32_0043c4b0(e)
+        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
     );
     let wanted = e.vcall(second, 0xc8, &args![]).u32();
     e.vcall(first, 0xcc, &args![]).u32() == wanted
@@ -2952,7 +2952,7 @@ fn draw_rest_in(
                 typed_call!(crate::animation::FAMILY, 0x0063_3c90, crate::animation::queued::pointer_init(e, crate::word_as(pointer_a), crate::word_as(accumulator)));
                 e.call(0x00c4_f270, &args![target, 1u32]);
                 let property = {
-                    let zero_arg = typed_call!(crate::magic::FAMILY, 0x0040_df90, crate::magic::fields::constant_0040df90(e));
+                    let zero_arg = typed_call!(crate::magic::FAMILY, 0x0040_df90, crate::magic::fields::return_zero_1(e));
                     let screen = rendered_menu_screen(e);
                     typed_call!(crate::cell_refs::FAMILY, 0x00a5_9d30, crate::cell_refs::scenegraph::get_property(e, crate::word_as(screen), crate::word_as(zero_arg)))
                 };
@@ -3015,7 +3015,7 @@ fn draw_rest_in(
             let camera = pointer_get(e, this_addr + 0xa0);
             typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(camera), crate::word_as(accumulator)); words camera, accumulator, 0u32);
             typed_call!(crate::draw::FAMILY, 0x004e_ced0, crate::draw::group_c::release_color_write(e, 1u32));
-            let group = typed_call!(crate::cell_refs::FAMILY, 0x0043_c490, crate::cell_refs::fields::member_address_0043c490(e, engine_core::Ptr::new(0x011e_0e80))).addr();
+            let group = typed_call!(crate::cell_refs::FAMILY, 0x0043_c490, crate::cell_refs::fields::modelloader_member_address_at_58(e, engine_core::Ptr::new(0x011e_0e80))).addr();
             if group != 0 && u8::from(typed_call!(crate::scene::FAMILY, 0x004a_4460, crate::scene::frame::list_is_empty(e, crate::word_as(group)))) == 0 {
                 typed_call!(
                     leaf::FAMILY,
@@ -3023,7 +3023,7 @@ fn draw_rest_in(
                     leaf::point3_new(e, zero, 0u32, 0u32, 0u32)
                 );
                 let player_value = player(e);
-                if typed_call!(crate::interface::FAMILY, 0x0077_21a0, crate::interface::fields::read_u32_007721a0(e, crate::word_as(player_value))).addr() != 0 {
+                if typed_call!(crate::interface::FAMILY, 0x0077_21a0, crate::interface::fields::hudmainmenu_read_u32_at_e34(e, crate::word_as(player_value))).addr() != 0 {
                     let player_value = player(e);
                     if u8::from(typed_call!(crate::ai::FAMILY, 0x008a_8870, crate::ai::actor_ammo::is_reload_action(e, crate::word_as(player_value)))) == 0
                         && u8::from(typed_call!(crate::game_update::FAMILY, 0x0052_5430, crate::game_update::readers::word_8_set(e, 0x011f_2250u32))) == 0
@@ -3031,7 +3031,7 @@ fn draw_rest_in(
                         let other = e.mem.u32(0x011e_07d0);
                         let other_member = typed_call!(crate::draw::FAMILY, 0x0045_bb80, crate::draw::packet::world_translate(e, crate::word_as(other)));
                         let player_value = player(e);
-                        let held = typed_call!(crate::interface::FAMILY, 0x0077_21a0, crate::interface::fields::read_u32_007721a0(e, crate::word_as(player_value))).addr();
+                        let held = typed_call!(crate::interface::FAMILY, 0x0077_21a0, crate::interface::fields::hudmainmenu_read_u32_at_e34(e, crate::word_as(player_value))).addr();
                         let held_member = typed_call!(crate::draw::FAMILY, 0x0045_bb80, crate::draw::packet::world_translate(e, crate::word_as(held)));
                         let result = typed_call!(crate::pathing::FAMILY, 0x0043_9ef0, crate::pathing::point::subtract(e, crate::word_as(held_member), crate::word_as(out_a), crate::word_as(other_member))).addr();
                         for k in 0..3 {
@@ -3115,7 +3115,7 @@ fn draw_rest_in(
             typed_call!(crate::scene::FAMILY, 0x00a5_9c60, crate::scene::walk::update(e, crate::word_as(node), crate::word_as(temp)));
             e.call(0x0054_6780, &args![node, 0u32]);
             let owner = typed_call!(crate::ai::FAMILY, 0x0096_11e0, crate::ai::actor_frame::word_at_18(e, crate::word_as(root_child)));
-            let position = typed_call!(crate::cell_refs::FAMILY, 0x0043_c490, crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(owner))).addr();
+            let position = typed_call!(crate::cell_refs::FAMILY, 0x0043_c490, crate::cell_refs::fields::modelloader_member_address_at_58(e, crate::word_as(owner))).addr();
             let words = [
                 e.mem.u32(position),
                 e.mem.u32(position + 4),
@@ -3251,7 +3251,7 @@ fn menu_pass_in(e: &mut Engine, this: Ptr) {
     typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_1020,
-        crate::cell_refs::fields::write_u32_004a1020(
+        crate::cell_refs::fields::bgsdecalmanager_write_u32_at_194(
             e,
             crate::word_as(accumulator),
             crate::word_as(indexed)
@@ -3450,8 +3450,8 @@ fn rendered_menu_pass_in(e: &mut Engine, this: Ptr, interface_arg: u32) {
             e.mem.set_u32(color + 4 * k, word);
         }
         if e.global::<u8>(0x011f_9426) != 0 {
-            let first = typed_call!(crate::cell_refs::FAMILY, 0x0043_c4b0, crate::cell_refs::fields::read_u32_0043c4b0(e));
-            let second = typed_call!(crate::cell_refs::FAMILY, 0x0043_c4b0, crate::cell_refs::fields::read_u32_0043c4b0(e));
+            let first = typed_call!(crate::cell_refs::FAMILY, 0x0043_c4b0, crate::cell_refs::fields::modelloader_read_default_texture_setting(e));
+            let second = typed_call!(crate::cell_refs::FAMILY, 0x0043_c4b0, crate::cell_refs::fields::modelloader_read_default_texture_setting(e));
             let wanted = e.vcall(second, 0xc8, &args![]).u32();
             if e.vcall(first, 0xcc, &args![]).u32() == wanted {
                 typed_call!(crate::scene::FAMILY, 0x0071_2e60, crate::scene::frame::set_viewport(e, crate::word_as(scene), crate::word_as(CONSTANT_COLOR)));
@@ -3463,7 +3463,7 @@ fn rendered_menu_pass_in(e: &mut Engine, this: Ptr, interface_arg: u32) {
         typed_call!(crate::scene::FAMILY, 0x004a_0fd0, crate::scene::frame::set_accumulator(e, crate::word_as(target), crate::word_as(accumulator)));
         let indexed = typed_call!(crate::multibound::FAMILY, 0x0045_0b80, crate::multibound::getters::shadow_scene_node(e, 0u32));
         let accumulator = pointer_get(e, this_addr + MAIN_FIRST_PERSON_ACCUM);
-        typed_call!(crate::cell_refs::FAMILY, 0x004a_1020, crate::cell_refs::fields::write_u32_004a1020(e, crate::word_as(accumulator), crate::word_as(indexed)));
+        typed_call!(crate::cell_refs::FAMILY, 0x004a_1020, crate::cell_refs::fields::bgsdecalmanager_write_u32_at_194(e, crate::word_as(accumulator), crate::word_as(indexed)));
         e.call(ACCUMULATE_SCENE, &args![scene, menu_screen, target]);
         let accumulator = pointer_get(e, this_addr + MAIN_FIRST_PERSON_ACCUM);
         typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(scene), crate::word_as(accumulator)); words scene, accumulator, 0u32);
@@ -3471,7 +3471,7 @@ fn rendered_menu_pass_in(e: &mut Engine, this: Ptr, interface_arg: u32) {
         e.call(0x00b6_3b90, &args![accumulator, 6u32]);
         typed_call!(crate::scene::FAMILY, 0x004a_0fd0, crate::scene::frame::set_accumulator(e, crate::word_as(target), engine_core::Ptr::new(0)));
         typed_call!(crate::draw::FAMILY, 0x004e_ced0, crate::draw::group_c::release_color_write(e, 1u32));
-        let zero_arg = typed_call!(crate::magic::FAMILY, 0x0040_df90, crate::magic::fields::constant_0040df90(e));
+        let zero_arg = typed_call!(crate::magic::FAMILY, 0x0040_df90, crate::magic::fields::return_zero_1(e));
         let screen = rendered_menu_screen(e);
         let property = typed_call!(crate::cell_refs::FAMILY, 0x00a5_9d30, crate::cell_refs::scenegraph::get_property(e, crate::word_as(screen), crate::word_as(zero_arg)));
         if property != 0 {
@@ -3665,7 +3665,10 @@ pub fn fn_00875fd0(
                 if u8::from(typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0056_21d0,
-                    crate::cell_refs::fields::read_u32_005621d0(e, crate::word_as(camera_owner))
+                    crate::cell_refs::fields::tesobjectrefr_test_bit_2_at_244(
+                        e,
+                        crate::word_as(camera_owner)
+                    )
                 )) == 0
                     && e.mem.u8(this_addr + MAIN_RENDERING_MENU) == 0
                 {
@@ -3726,7 +3729,7 @@ pub fn fn_00875fd0(
             let factory = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004a_0ea0,
-                crate::cell_refs::fields::read_u32_004a0ea0(e)
+                crate::cell_refs::fields::bgsdecalmanager_read_texture_manager(e)
             );
             e.call(0x00b6_da10, &args![factory, held]);
             typed_call!(
@@ -3825,7 +3828,10 @@ pub fn main_draw_world_mt_setup_1st_person(e: &mut Engine, this: Ptr) {
             && typed_call!(
                 crate::scripts::FAMILY,
                 0x005b_b4d0,
-                crate::scripts::fields::read_u8_005bb4d0(e, crate::word_as(main_object))
+                crate::scripts::fields::tesscriptfunctions_read_u8_at_6(
+                    e,
+                    crate::word_as(main_object)
+                )
             ) == 0
         {
             e.with_stack(0x100, |e, frame| {
@@ -3866,7 +3872,10 @@ pub fn main_draw_world_mt_setup_1st_person(e: &mut Engine, this: Ptr) {
                 let value = typed_call!(
                     crate::forms::FAMILY,
                     0x0064_47f0,
-                    crate::forms::fields::read_f32_006447f0(e, crate::word_as(root_child))
+                    crate::forms::fields::combatformulas_read_f32_at_fc(
+                        e,
+                        crate::word_as(root_child)
+                    )
                 );
                 let camera = pointer_get(e, this_addr + 0xa0);
                 e.call(0x0050_7700, &args![camera, value]);
@@ -3942,7 +3951,10 @@ pub fn main_draw_world_mt_setup_1st_person(e: &mut Engine, this: Ptr) {
                 if typed_call!(
                     crate::interface::FAMILY,
                     0x0077_21a0,
-                    crate::interface::fields::read_u32_007721a0(e, crate::word_as(player_value))
+                    crate::interface::fields::hudmainmenu_read_u32_at_e34(
+                        e,
+                        crate::word_as(player_value)
+                    )
                 )
                 .addr()
                     != 0
@@ -3963,7 +3975,7 @@ pub fn main_draw_world_mt_setup_1st_person(e: &mut Engine, this: Ptr) {
                         let held = typed_call!(
                             crate::interface::FAMILY,
                             0x0077_21a0,
-                            crate::interface::fields::read_u32_007721a0(
+                            crate::interface::fields::hudmainmenu_read_u32_at_e34(
                                 e,
                                 crate::word_as(player_value)
                             )
@@ -4000,7 +4012,10 @@ pub fn main_draw_world_mt_setup_1st_person(e: &mut Engine, this: Ptr) {
                 let position = typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0043_c490,
-                    crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(node))
+                    crate::cell_refs::fields::modelloader_member_address_at_58(
+                        e,
+                        crate::word_as(node)
+                    )
                 )
                 .addr();
                 for k in 0..3 {
@@ -4131,7 +4146,7 @@ pub fn main_draw_world_mt_setup_1st_person(e: &mut Engine, this: Ptr) {
             let system = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004e_a970,
-                crate::cell_refs::fields::constant_004ea970(e)
+                crate::cell_refs::fields::teswater_return_constant_2(e)
             );
             typed_call!(
                 crate::shader::FAMILY,
@@ -4748,7 +4763,7 @@ pub fn fn_00876ad0(e: &mut Engine, buffer: u32) {
             let target = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004d_c110,
-                crate::cell_refs::fields::constant_004dc110(e)
+                crate::cell_refs::fields::renderer_return_constant_1(e)
             );
             typed_call!(
                 crate::crt::FAMILY,
@@ -4779,7 +4794,7 @@ pub fn fn_00876ad0(e: &mut Engine, buffer: u32) {
             let target = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004d_c110,
-                crate::cell_refs::fields::constant_004dc110(e)
+                crate::cell_refs::fields::renderer_return_constant_1(e)
             );
             typed_call!(
                 crate::crt::FAMILY,
@@ -4795,7 +4810,7 @@ pub fn fn_00876ad0(e: &mut Engine, buffer: u32) {
         let source = typed_call!(
             crate::cell_refs::FAMILY,
             0x004d_c110,
-            crate::cell_refs::fields::constant_004dc110(e)
+            crate::cell_refs::fields::renderer_return_constant_1(e)
         );
         typed_call!(
             crate::crt::FAMILY,

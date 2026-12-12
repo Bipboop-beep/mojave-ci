@@ -399,7 +399,7 @@ pub fn clouds_update(e: &mut Engine, this: Ptr, sky: u32, time: f32) {
                 let percent = f64::from(typed_call!(
                     crate::forms::FAMILY,
                     0x0064_47d0,
-                    crate::forms::fields::read_f32_006447d0(e, crate::word_as(sky))
+                    crate::forms::fields::combatformulas_read_f32_at_f4(e, crate::word_as(sky))
                 ));
                 typed_call!(
                     crate::forms::FAMILY,
@@ -476,7 +476,7 @@ fn update_layer_motion(
         let state = typed_call!(
             crate::forms::FAMILY,
             0x0050_d100,
-            crate::forms::fields::member_address_0050d100(e, crate::word_as(geometry))
+            crate::forms::fields::teslight_member_address_at_9c(e, crate::word_as(geometry))
         );
         typed_call!(
             dispatch::FAMILY,
@@ -538,13 +538,13 @@ fn update_layer_motion(
         let percent = f64::from(typed_call!(
             crate::forms::FAMILY,
             0x0064_47d0,
-            crate::forms::fields::read_f32_006447d0(e, crate::word_as(sky))
+            crate::forms::fields::combatformulas_read_f32_at_f4(e, crate::word_as(sky))
         ));
         speed = x87_store32(x87_mul(percent, x87_m32(speed)));
         let percent = f64::from(typed_call!(
             crate::forms::FAMILY,
             0x0064_47d0,
-            crate::forms::fields::read_f32_006447d0(e, crate::word_as(sky))
+            crate::forms::fields::combatformulas_read_f32_at_f4(e, crate::word_as(sky))
         ));
         let rest = x87_sub(1.0, percent);
         let scale = typed_call!(

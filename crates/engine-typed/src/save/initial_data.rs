@@ -785,7 +785,10 @@ pub fn bgs_save_load_initial_data_save_initial_data(
             let list = typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_43c0,
-                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(form))
+                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                    e,
+                    crate::word_as(form)
+                )
             );
             let havok_data = typed_call!(
                 crate::extra_data::FAMILY,
@@ -861,7 +864,10 @@ fn save_created_reference(e: &mut Engine, buffer: u32, reference: u32, flags: u3
         let list = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(reference))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(reference)
+            )
         );
         let original = typed_call!(
             crate::extra_data::FAMILY,
@@ -1137,7 +1143,10 @@ fn load_created_reference(
                 let list = typed_call!(
                     crate::scripts::FAMILY,
                     0x005d_43c0,
-                    crate::scripts::fields::member_address_005d43c0(e, crate::word_as(reference))
+                    crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                        e,
+                        crate::word_as(reference)
+                    )
                 );
                 typed_call!(
                     crate::extra_data::FAMILY,
@@ -1470,7 +1479,10 @@ pub fn bgs_save_load_initial_data_create_reference(
                 let list = typed_call!(
                     crate::scripts::FAMILY,
                     0x005d_43c0,
-                    crate::scripts::fields::member_address_005d43c0(e, crate::word_as(reference))
+                    crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                        e,
+                        crate::word_as(reference)
+                    )
                 );
                 let original = typed_call!(
                     crate::extra_data::FAMILY,

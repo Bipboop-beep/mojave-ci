@@ -218,7 +218,7 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 typed_call!(
                     crate::ai::FAMILY,
                     0x006e_cd40,
-                    crate::ai::fields::write_u32_006ecd40(
+                    crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
                         e,
                         crate::word_as(base + IMAGE_SPACE_FORM),
                         crate::word_as(id)
@@ -501,7 +501,7 @@ pub fn save(e: &mut Engine, this: Ptr) {
     if (typed_call!(
         crate::forms::FAMILY,
         0x0040_1500,
-        crate::forms::fields::read_u8_00401500(e)
+        crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
         typed_call!(FAMILY, 0x0058_c3c0, swap_data(e, Ptr::new(base + DATA)));
@@ -519,7 +519,7 @@ pub fn save(e: &mut Engine, this: Ptr) {
     if (typed_call!(
         crate::forms::FAMILY,
         0x0040_1500,
-        crate::forms::fields::read_u8_00401500(e)
+        crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
         typed_call!(FAMILY, 0x0058_c3c0, swap_data(e, Ptr::new(base + DATA)));
@@ -891,7 +891,7 @@ pub fn init_camera(e: &mut Engine, this: Ptr, target: u32, blend_mode: u32) {
         let position = typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_c490,
-            crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(node))
+            crate::cell_refs::fields::modelloader_member_address_at_58(e, crate::word_as(node))
         )
         .addr();
         if e.call(POINT_EQUALS, &args![position, ZERO_POINT]).bool() {
@@ -1017,7 +1017,7 @@ pub fn update(e: &mut Engine, this: Ptr, time: u32) {
     let translate = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c490,
-        crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(node))
+        crate::cell_refs::fields::modelloader_member_address_at_58(e, crate::word_as(node))
     )
     .addr();
     copy_point(e, CAMERA_POSITION, translate);
@@ -1081,7 +1081,7 @@ fn update_world(e: &mut Engine, this: Ptr, point: u32, time: u32) {
         if typed_call!(
             crate::forms::FAMILY,
             0x0058_ccd0,
-            crate::forms::fields::read_u32_0058ccd0(e, crate::word_as(this))
+            crate::forms::fields::test_bit_0_at_44_1(e, crate::word_as(this))
         ) {
             let by_target = typed_call!(FAMILY, 0x0058_d4f0, flag_4_clear(e, this))
                 && e.mem.u32(base + TARGET_REF) != 0
@@ -1215,7 +1215,7 @@ fn update_world(e: &mut Engine, this: Ptr, point: u32, time: u32) {
     let renderer = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::read_u32_0043c4b0(e)
+        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
     );
     let width = typed_call!(
         crate::scene::FAMILY,
@@ -1225,7 +1225,7 @@ fn update_world(e: &mut Engine, this: Ptr, point: u32, time: u32) {
     let renderer = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::read_u32_0043c4b0(e)
+        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
     );
     let height = typed_call!(
         crate::scene::FAMILY,

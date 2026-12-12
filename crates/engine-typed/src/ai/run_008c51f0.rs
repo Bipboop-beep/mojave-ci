@@ -133,7 +133,10 @@ pub fn dispel_summon_effects(e: &mut Engine, this: Ptr) -> bool {
                     typed_call!(
                         crate::magic::FAMILY,
                         0x0068_a810,
-                        crate::magic::fields::read_u32_0068a810(e, crate::word_as(summon))
+                        crate::magic::fields::bstempeffectparticle_read_u32_at_4c(
+                            e,
+                            crate::word_as(summon)
+                        )
                     )
                 } else {
                     0

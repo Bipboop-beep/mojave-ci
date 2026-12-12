@@ -669,7 +669,7 @@ fn warp_to_navmesh(
         typed_call!(
             crate::forms::FAMILY,
             0x004f_f7e0,
-            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(at(0x1a8)))
+            crate::forms::fields::write_save_game_vtable(e, crate::word_as(at(0x1a8)))
         );
     }
     set_location(e, object, at(0x128));
@@ -1478,7 +1478,10 @@ pub fn drop_to_temp_change_list(e: &mut Engine, this: Ptr, _unused: u32) {
             let next = typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_43c0,
-                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(value))
+                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                    e,
+                    crate::word_as(value)
+                )
             );
             typed_call!(
                 extra_data::FAMILY,
@@ -1783,7 +1786,7 @@ pub fn sync_controller_world(e: &mut Engine, this: Ptr, _unused: u32) {
             let lookup = u32::from(typed_call!(
                 crate::forms::FAMILY,
                 0x0050_94b0,
-                crate::forms::fields::read_u8_005094b0(e, crate::word_as(source))
+                crate::forms::fields::tesfurniture_read_u8_at_e(e, crate::word_as(source))
             ));
             let selected = e.vcall(second, 0x4c8, &[]).u32();
             if e.vcall(third, 0x2b4, &args![selected, lookup]).bool() {
@@ -2386,7 +2389,7 @@ pub fn reset_from_flags(e: &mut Engine, this: Ptr, flags: u32) {
     if !typed_call!(
         crate::cell_refs::FAMILY,
         0x0055_f5b0,
-        crate::cell_refs::fields::read_u32_0055f5b0(e, crate::word_as(save_load))
+        crate::cell_refs::fields::tes_save_load_game_read_u32_at_48(e, crate::word_as(save_load))
     ) {
         return;
     }
@@ -2505,7 +2508,7 @@ pub fn finish_load_ov2(e: &mut Engine, this: Ptr, buffer: Ptr) {
         if typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_7b90,
-            crate::cell_refs::fields::read_u32_00437b90(e, crate::word_as(object))
+            crate::cell_refs::fields::extradataobjects_test_u32_at_8(e, crate::word_as(object))
         ) {
             delete_process_locked(e, object);
         } else if loaded_3d(e, object) == 0 && object != e.mem.u32(PLAYER) && high_level(e, object)
@@ -2529,7 +2532,10 @@ pub fn finish_load_ov2(e: &mut Engine, this: Ptr, buffer: Ptr) {
         let extra = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(object))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(object)
+            )
         );
         if typed_call!(
             extra_data::FAMILY,
@@ -2550,7 +2556,7 @@ pub fn finish_load_ov2(e: &mut Engine, this: Ptr, buffer: Ptr) {
         && !typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_7b90,
-            crate::cell_refs::fields::read_u32_00437b90(e, crate::word_as(object))
+            crate::cell_refs::fields::extradataobjects_test_u32_at_8(e, crate::word_as(object))
         )
     {
         let desired = e.call(0x0093_34b0, &args![object]).i32();

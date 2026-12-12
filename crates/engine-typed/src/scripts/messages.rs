@@ -213,7 +213,7 @@ fn show_message_part(e: &mut Engine, a: ScriptArgs, form: u32, string: u32) -> b
         let text = typed_call!(
             crate::forms::FAMILY,
             0x0046_4f30,
-            crate::forms::fields::identity_00464f30(e, crate::word_as(text))
+            crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text))
         );
         // Nineteen words: text, 0, title, the answer callback, 0, 0x17, two 0.0 floats, the ten
         // texts, 0.
@@ -258,7 +258,7 @@ fn show_message_part(e: &mut Engine, a: ScriptArgs, form: u32, string: u32) -> b
         let text = typed_call!(
             crate::forms::FAMILY,
             0x0046_4f30,
-            crate::forms::fields::identity_00464f30(e, crate::word_as(text))
+            crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text))
         );
         e.call(SHOW_PLAIN, &args![text, 0u32, name, 0u32, time, 0u32]);
     }

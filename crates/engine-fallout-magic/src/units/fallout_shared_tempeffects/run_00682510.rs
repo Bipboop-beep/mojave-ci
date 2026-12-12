@@ -135,7 +135,7 @@ pub fn fn_006826f0(e: &mut Engine, this: Ptr) {
     fn_00682740(e, array);
     let next = e.mem.u32(this.addr() + 8);
     if next != 0 {
-        fn_006826a0(e, Ptr::new(next), 1);
+        e.call(0x0068_26a0, &engine_core::args![Ptr::<()>::new(next), 1u32]);
     }
 }
 

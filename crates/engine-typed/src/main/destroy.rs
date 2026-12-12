@@ -25,35 +25,35 @@ pub fn ni_t_map_base_debug_text_page_scalar_deleting_destructor(
 }
 
 // Typed from 0082eeb0
-pub fn destroy_0082eeb0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn falloutaudio_scalar_deleting_destructor_1(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x0082_ef50;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 0082efe0
-pub fn destroy_0082efe0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn falloutaudio_scalar_deleting_destructor_2(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x0082_efb0;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 0082f210
-pub fn destroy_0082f210(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn scalar_deleting_destructor_68(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x0082_f260;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00831f80
-pub fn destroy_00831f80(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn scalar_deleting_destructor_69(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x0083_1fb0;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00837480
-pub fn destroy_00837480(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn scalar_deleting_destructor_70(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x0083_73f0;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
@@ -95,11 +95,11 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
         entry!(0x0080_2b50, ni_t_map_debug_text_page_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x0080_2c80, ni_t_map_base_debug_text_page_scalar_deleting_destructor(Ptr, u32) -> Ptr),
-        entry!(0x0082_eeb0, destroy_0082eeb0(Ptr, u32) -> Ptr),
-        entry!(0x0082_efe0, destroy_0082efe0(Ptr, u32) -> Ptr),
-        entry!(0x0082_f210, destroy_0082f210(Ptr, u32) -> Ptr),
-        entry!(0x0083_1f80, destroy_00831f80(Ptr, u32) -> Ptr),
-        entry!(0x0083_7480, destroy_00837480(Ptr, u32) -> Ptr),
+        entry!(0x0082_eeb0, falloutaudio_scalar_deleting_destructor_1(Ptr, u32) -> Ptr),
+        entry!(0x0082_efe0, falloutaudio_scalar_deleting_destructor_2(Ptr, u32) -> Ptr),
+        entry!(0x0082_f210, scalar_deleting_destructor_68(Ptr, u32) -> Ptr),
+        entry!(0x0083_1f80, scalar_deleting_destructor_69(Ptr, u32) -> Ptr),
+        entry!(0x0083_7480, scalar_deleting_destructor_70(Ptr, u32) -> Ptr),
         entry!(0x0083_b610, ni_t_pointer_map_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x0083_b740, ni_t_map_base_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x0084_3440, bgs_reconstruct_forms_in_all_files_map_scalar_deleting_destructor(Ptr, u32) -> Ptr),

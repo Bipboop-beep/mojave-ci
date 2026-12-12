@@ -3410,7 +3410,7 @@ pub fn fn_004e5140(
             if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, list)) == 0 {
                 let group = e.get(this, TESWaterSystem::pLODWaterGroup);
                 if !group.is_null() {
-                    fn_004e52c0(e, group.addr(), 1);
+                    e.call(0x004e_52c0, &engine_core::args![group.addr(), 1u32]);
                 }
                 e.set(this, TESWaterSystem::pLODWaterGroup, Ptr::new(0));
             }
@@ -3523,7 +3523,7 @@ pub fn tes_water_system_remove_placeable_water(
                         {
                             list_remove_position(e, groups, group_cursor);
                             if !group.is_null() {
-                                fn_004e52c0(e, group.addr(), 1);
+                                e.call(0x004e_52c0, &engine_core::args![group.addr(), 1u32]);
                             }
                         }
                         if e.call(LIST_IS_EMPTY, &args![groups]).bool() {

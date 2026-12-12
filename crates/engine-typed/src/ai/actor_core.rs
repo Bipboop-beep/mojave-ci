@@ -176,7 +176,10 @@ pub fn construct(e: &mut Engine, this: Ptr, add_to_lists: u8) -> Ptr {
     typed_call!(
         crate::forms::FAMILY,
         0x005f_78e0,
-        crate::forms::fields::write_u32_005f78e0(e, crate::word_as(actor.wrapping_add(0xa4)))
+        crate::forms::fields::tescreature_install_vtable(
+            e,
+            crate::word_as(actor.wrapping_add(0xa4))
+        )
     );
     typed_call!(
         FAMILY,
@@ -388,7 +391,7 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(actor))
     );
     typed_call!(
         extra_data::FAMILY,
@@ -797,7 +800,7 @@ pub fn create_ragdoll_instance(
     let basis = typed_call!(
         crate::cell_refs::FAMILY,
         0x004e_a950,
-        crate::cell_refs::fields::member_address_004ea950(e, crate::word_as(controller))
+        crate::cell_refs::fields::sky_member_address_at_60(e, crate::word_as(controller))
     );
     typed_call!(
         scene::FAMILY,
@@ -916,7 +919,10 @@ fn start_iks(e: &mut Engine, actor: u32, node: u32, frame: u32) {
             if typed_call!(
                 crate::scripts::FAMILY,
                 0x005b_a540,
-                crate::scripts::fields::read_u8_005ba540(e, crate::word_as(controller))
+                crate::scripts::fields::tesscriptfunctions_read_u8_at_b1(
+                    e,
+                    crate::word_as(controller)
+                )
             ) == 0
             {
                 report(e, actor, LOOK_IK_ERROR);
@@ -929,7 +935,11 @@ fn start_iks(e: &mut Engine, actor: u32, node: u32, frame: u32) {
         typed_call!(
             crate::scripts::FAMILY,
             0x005c_6b40,
-            crate::scripts::fields::write_u8_005c6b40(e, crate::word_as(controller), 1u8)
+            crate::scripts::fields::tesscriptfunctions_write_u8_at_240(
+                e,
+                crate::word_as(controller),
+                1u8
+            )
         );
         let controller = ragdoll(e, actor);
         typed_call!(
@@ -948,7 +958,7 @@ fn start_iks(e: &mut Engine, actor: u32, node: u32, frame: u32) {
     if typed_call!(
         crate::scripts::FAMILY,
         0x005b_a180,
-        crate::scripts::fields::read_u8_005ba180(e, crate::word_as(controller))
+        crate::scripts::fields::tesscriptfunctions_read_u8_at_220(e, crate::word_as(controller))
     ) == 0
         && typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array)) != 0
     {
@@ -958,7 +968,7 @@ fn start_iks(e: &mut Engine, actor: u32, node: u32, frame: u32) {
     if typed_call!(
         crate::scripts::FAMILY,
         0x005b_a360,
-        crate::scripts::fields::read_u8_005ba360(e, crate::word_as(controller))
+        crate::scripts::fields::tesscriptfunctions_read_u8_at_21d(e, crate::word_as(controller))
     ) != 0
     {
         typed_call!(
@@ -1366,7 +1376,7 @@ pub fn add_default_inventory(e: &mut Engine, this: Ptr) {
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(actor))
     );
     let changes = typed_call!(
         extra_data::FAMILY,

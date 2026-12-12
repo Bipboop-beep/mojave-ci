@@ -264,7 +264,10 @@ pub fn fn_005c9790(e: &mut Engine, a: ScriptArgs) -> bool {
         let extra_list = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(actor)
+            )
         );
         typed_call!(
             crate::extra_data::FAMILY,
@@ -317,7 +320,7 @@ pub fn fn_005c98e0(e: &mut Engine, a: ScriptArgs) -> bool {
     let extra_list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(actor))
     );
     typed_call!(
         crate::extra_data::FAMILY,

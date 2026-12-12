@@ -30,16 +30,19 @@ fn arguments(count: usize, seed: u32) -> Vec<u32> {
     (0..count).map(|i| seed.rotate_left(i as u32)).collect()
 }
 
-fn check_values(diff: Diff, argc: usize, float: bool) {
-    inputs(diff, float)
-        .setup(move |_, c| arguments(argc, c.word(0)))
-        .run()
-        .assert_same();
+trait FieldDiff {
+    fn with_values(self, argc: usize, float: bool) -> Self;
+    fn with_global(self, argc: usize, address: u32, float: bool) -> Self;
+    fn with_object(self, argc: usize, position: usize, offset: u32, float: bool) -> Self;
 }
 
-fn check_global(diff: Diff, argc: usize, address: u32, float: bool) {
-    inputs(diff, float)
-        .setup(move |e, c| {
+impl FieldDiff for Diff {
+    fn with_values(self, argc: usize, float: bool) -> Self {
+        inputs(self, float).setup(move |_, c| arguments(argc, c.word(0)))
+    }
+
+    fn with_global(self, argc: usize, address: u32, float: bool) -> Self {
+        inputs(self, float).setup(move |e, c| {
             e.map(address - WORD, 3 * WORD);
             e.mem.set_u32(address - WORD, GUARD);
             e.mem
@@ -47,13 +50,10 @@ fn check_global(diff: Diff, argc: usize, address: u32, float: bool) {
             e.mem.set_u32(address + WORD, !GUARD);
             arguments(argc, c.word(0))
         })
-        .run()
-        .assert_same();
-}
+    }
 
-fn check_object(diff: Diff, argc: usize, position: usize, offset: u32, float: bool) {
-    inputs(diff, float)
-        .setup(move |e, c| {
+    fn with_object(self, argc: usize, position: usize, offset: u32, float: bool) -> Self {
+        inputs(self, float).setup(move |e, c| {
             let object = e.mem.alloc(offset + 3 * WORD) + WORD;
             let at = object + offset;
             e.mem.set_u32(at - WORD, GUARD);
@@ -67,8 +67,7 @@ fn check_object(diff: Diff, argc: usize, position: usize, offset: u32, float: bo
             args[position] = object;
             args
         })
-        .run()
-        .assert_same();
+    }
 }
 
 #[path = "typed_fields/ai.rs"]
@@ -87,3 +86,5 @@ mod magic;
 mod misc;
 #[path = "typed_fields/scripts.rs"]
 mod scripts;
+#[path = "typed_fields/wrapped.rs"]
+mod wrapped;

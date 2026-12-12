@@ -82,7 +82,6 @@ const PROCESS_LISTS_ACTOR_NODE: u32 = 0x0096_e290;
 const PACKAGE_0X18_UPDATE: u32 = 0x009f_84d0;
 const PACKAGE_0X16_UPDATE: u32 = 0x009f_1350;
 const GROUP_METHOD_9869A0: u32 = 0x0098_69a0;
-const ENTRY_DESTROY: u32 = 0x008f_25e0;
 const LIST_REMOVE: u32 = 0x0090_5330;
 
 const ITEM_CHANGE_CONSTRUCTOR: u32 = 0x004b_c550;
@@ -101,7 +100,6 @@ const PACKAGE_SET_FLAG_4: u32 = 0x0082_6b90;
 const PACKAGE_LOCATION_CONSTRUCTOR: u32 = 0x0067_f030;
 const PACKAGE_LOCATION_METHOD_67F140: u32 = 0x0067_f140;
 const SET_LOC_REFERENCE: u32 = 0x0067_f3c0;
-const PACKAGE_LOCATION_DESTRUCTOR: u32 = 0x0067_0b30;
 const PACKAGE_TARGET_CONSTRUCTOR: u32 = 0x0067_ff70;
 const PACKAGE_TARGET_DESTRUCTOR: u32 = 0x007b_3fa0;
 const PROCESS_LISTS_QUEUE_TARGET: u32 = 0x0097_3710;
@@ -411,7 +409,7 @@ pub fn fn_00967b70(e: &mut Engine, this: Ptr<PlayerCharacter>, entry: Ptr) -> bo
             || !typed_call!(
                 crate::forms::FAMILY,
                 0x0047_bcf0,
-                crate::forms::fields::read_u8_0047bcf0(e, crate::word_as(form))
+                crate::forms::fields::test_bit_7_at_100(e, crate::word_as(form))
             )
         {
             usable = false;
@@ -699,7 +697,15 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
                     } else if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item))
                         == candidate
                     {
-                        e.call(ENTRY_DESTROY, &args![item, 1u32]);
+                        typed_call!(
+                            super::FAMILY,
+                            0x008f_25e0,
+                            super::destroy::highprocess_scalar_deleting_destructor_2(
+                                e,
+                                crate::word_as(item),
+                                1u32
+                            )
+                        );
                         remove = true;
                     }
                     if remove {
@@ -739,7 +745,10 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
                 typed_call!(
                     crate::scripts::FAMILY,
                     0x005c_1ae0,
-                    crate::scripts::fields::write_u8_005c1ae0(e, crate::word_as(target))
+                    crate::scripts::fields::tesscriptfunctions_write_u8_at_125_1(
+                        e,
+                        crate::word_as(target)
+                    )
                 );
             }
             member_index += 1;
@@ -966,7 +975,7 @@ pub fn player_character_add_rock_it_ammo(
                     typed_call!(
                         super::FAMILY,
                         0x006e_cd40,
-                        super::fields::write_u32_006ecd40(
+                        super::fields::combatprocedureattackmelee_write_u32_at_4(
                             e,
                             crate::word_as(item),
                             crate::word_as(total)
@@ -1004,7 +1013,7 @@ pub fn player_character_add_rock_it_ammo(
                         typed_call!(
                             super::FAMILY,
                             0x006e_cd40,
-                            super::fields::write_u32_006ecd40(
+                            super::fields::combatprocedureattackmelee_write_u32_at_4(
                                 e,
                                 crate::word_as(item),
                                 crate::word_as(total)
@@ -1050,7 +1059,7 @@ pub fn player_character_add_rock_it_ammo(
                     typed_call!(
                         super::FAMILY,
                         0x006e_cd40,
-                        super::fields::write_u32_006ecd40(
+                        super::fields::combatprocedureattackmelee_write_u32_at_4(
                             e,
                             crate::word_as(item),
                             crate::word_as(total)
@@ -1113,7 +1122,7 @@ pub fn player_character_remove_rock_it_ammo(
                         typed_call!(
                             super::FAMILY,
                             0x006e_cd40,
-                            super::fields::write_u32_006ecd40(
+                            super::fields::combatprocedureattackmelee_write_u32_at_4(
                                 e,
                                 crate::word_as(item),
                                 (held - remaining) as u32
@@ -1173,7 +1182,7 @@ pub fn player_character_remove_rock_it_ammo(
                             typed_call!(
                                 super::FAMILY,
                                 0x006e_cd40,
-                                super::fields::write_u32_006ecd40(
+                                super::fields::combatprocedureattackmelee_write_u32_at_4(
                                     e,
                                     crate::word_as(item),
                                     (held - remaining) as u32
@@ -1333,7 +1342,11 @@ fn build_package(e: &mut Engine, kind: u32, word: u32, this: u32, reference: u32
         crate::forms::package::set_location(e, crate::word_as(package), crate::word_as(location))
     );
     if location != 0 {
-        e.call(PACKAGE_LOCATION_DESTRUCTOR, &args![location, 1u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0067_0b30,
+            crate::forms::destroy::package_location_destructor(e, crate::word_as(location), 1u32)
+        );
     }
     let target = new_object(e, 0x10, PACKAGE_TARGET_CONSTRUCTOR);
     typed_call!(
@@ -1347,7 +1360,7 @@ fn build_package(e: &mut Engine, kind: u32, word: u32, this: u32, reference: u32
     typed_call!(
         super::FAMILY,
         0x0098_4f60,
-        super::fields::write_u32_00984f60(e, crate::word_as(package), crate::word_as(word))
+        super::fields::write_u32_at_18(e, crate::word_as(package), crate::word_as(word))
     );
     let object = typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, package));
     typed_call!(
@@ -1480,7 +1493,7 @@ pub fn fn_009697c0(e: &mut Engine, this: Ptr<PlayerCharacter>, value: u8) {
         0x0040_3df0,
         crate::game_update::readers::setting_string(e, crate::word_as(SETTING_TODDLER_TEXT))
     );
-    let text = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::identity_00464f30(e, crate::word_as(text)); words text, 0u32);
+    let text = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text, 0u32);
     let animation = typed_call!(
         crate::game_update::FAMILY,
         0x0095_0a60,
@@ -1773,7 +1786,7 @@ pub fn player_character_update_hardcore_mode(e: &mut Engine, this: Ptr<PlayerCha
         typed_call!(
             super::FAMILY,
             0x0095_90d0,
-            super::fields::write_u8_009590d0(e, crate::word_as(this), 0u8)
+            super::fields::playercharacter_write_u8_at_e39(e, crate::word_as(this), 0u8)
         );
     }
     let passed_49 = to_float(
@@ -1862,7 +1875,7 @@ pub fn player_character_set_hardcore(
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     let extra = typed_call!(
         crate::extra_data::FAMILY,
@@ -1880,7 +1893,7 @@ pub fn player_character_set_hardcore(
         typed_call!(
             crate::scripts::FAMILY,
             0x005d_e9b0,
-            crate::scripts::fields::write_u8_005de9b0(e, crate::word_as(this))
+            crate::scripts::fields::tesscriptfunctions_write_u8_at_e38(e, crate::word_as(this))
         );
         if !e.call(GLOBAL_FLAG_7D6E60, &args![]).bool() {
             for value in [0x49u32, 0x4b, 0x4a] {

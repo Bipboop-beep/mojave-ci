@@ -220,7 +220,7 @@ fn say_to_actor(
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0057_bd60,
-                crate::cell_refs::fields::write_u32_0057bd60(
+                crate::cell_refs::fields::tesobjectrefr_write_u32_at_70(
                     e,
                     crate::word_as(target),
                     crate::word_as(speaker)
@@ -302,7 +302,10 @@ fn say_to_actor(
             let flags = typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_43c0,
-                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(speaker))
+                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                    e,
+                    crate::word_as(speaker)
+                )
             );
             e.call(SCRIPT_SET_ACTION_FLAG, &args![topic, flags, 0x40000u32]);
             typed_call!(
@@ -315,7 +318,7 @@ fn say_to_actor(
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0057_bd60,
-            crate::cell_refs::fields::write_u32_0057bd60(
+            crate::cell_refs::fields::tesobjectrefr_write_u32_at_70(
                 e,
                 crate::word_as(speaker),
                 crate::word_as(target)
@@ -569,7 +572,7 @@ pub fn fn_005c8a50(e: &mut Engine, a: ScriptArgs) -> bool {
                         let flags = typed_call!(
                             crate::scripts::FAMILY,
                             0x005d_43c0,
-                            crate::scripts::fields::member_address_005d43c0(
+                            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
                                 e,
                                 crate::word_as(actor)
                             )
@@ -594,7 +597,10 @@ pub fn fn_005c8a50(e: &mut Engine, a: ScriptArgs) -> bool {
                 let flags = typed_call!(
                     crate::scripts::FAMILY,
                     0x005d_43c0,
-                    crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+                    crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                        e,
+                        crate::word_as(actor)
+                    )
                 );
                 e.call(SCRIPT_SET_ACTION_FLAG, &args![topic, flags, 0x40000u32]);
                 let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));

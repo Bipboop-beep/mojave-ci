@@ -201,7 +201,7 @@ pub fn fn_00c92290(
         engine_core::typed_call!(
             super::FAMILY,
             0x00d0_5de0,
-            super::callbacks::ignore_00d05de0(e, Ptr::new(job))
+            super::callbacks::empty_callback_5(e, Ptr::new(job))
         );
         let tree = e.mem.u32(at.wrapping_add(KDTREE_MANAGER));
         if tree != 0 && e.vcall(tree, 0x10, &args![]).bool() {

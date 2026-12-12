@@ -692,7 +692,7 @@ pub fn hit_actor(e: &mut Engine, this: Ptr, _body: Ptr) -> bool {
     let own = f64::from(typed_call!(
         super::FAMILY,
         0x009c_dae0,
-        super::fields::read_f32_009cdae0(e, crate::word_as(node))
+        super::fields::combatprocedureattackmelee_read_f32_at_64(e, crate::word_as(node))
     ));
     let other = f64::from(typed_call!(
         FAMILY,
@@ -1505,7 +1505,7 @@ pub fn place_controller(e: &mut Engine, this: Ptr, shooter: Ptr, value: f32) {
             let flag = typed_call!(
                 crate::forms::FAMILY,
                 0x0052_5420,
-                crate::forms::fields::read_u8_00525420(e)
+                crate::forms::fields::tesobjectweap_read_global_u8(e)
             );
             typed_call!(
                 crate::magic::FAMILY,
@@ -1851,7 +1851,10 @@ fn update_flight(e: &mut Engine, this: Ptr, node: u32, seconds_bits: u32) -> boo
                     let location = typed_call!(
                         crate::cell_refs::FAMILY,
                         0x0043_c490,
-                        crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(node))
+                        crate::cell_refs::fields::modelloader_member_address_at_58(
+                            e,
+                            crate::word_as(node)
+                        )
                     )
                     .addr();
                     e.call(SET_LOCATION_ON_REFERENCE, &args![this, location]);
@@ -2239,7 +2242,10 @@ fn actor_hit(
     let collidee_word = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(collidee))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+            e,
+            crate::word_as(collidee)
+        )
     );
     let item = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this));
     e.call(HIT_ACTOR, &args![item, collidee_word, 0x100u32]);

@@ -217,7 +217,10 @@ pub(super) fn extra_list(e: &mut Engine, reference: u32) -> u32 {
     typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(reference))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+            e,
+            crate::word_as(reference)
+        )
     )
 }
 
@@ -455,7 +458,7 @@ fn load_body(e: &mut Engine, this: u32, flag: u8, loading: bool, frame: Ptr, ent
     if typed_call!(
         crate::cell_refs::FAMILY,
         0x0045_2370,
-        crate::cell_refs::fields::read_u32_00452370(e, crate::word_as(this))
+        crate::cell_refs::fields::tes_test_bit_24_at_8(e, crate::word_as(this))
     ) && held(e, slot) != 0
     {
         set_up_destruction(e, this, slot);
@@ -531,7 +534,7 @@ fn set_up_destruction(e: &mut Engine, this: u32, slot: u32) {
     if typed_call!(
         crate::forms::FAMILY,
         0x0050_8d70,
-        crate::forms::fields::read_u32_00508d70(e, crate::word_as(this))
+        crate::forms::fields::test_bit_13_at_8(e, crate::word_as(this))
     ) {
         let node = held(e, slot);
         if e.call(NODE_HAVOK_TEST, &args![node]).bool() {
@@ -570,7 +573,7 @@ fn set_up_3d(e: &mut Engine, this: u32, addon: u8, loading: bool, frame: Ptr, en
         let step = if typed_call!(
             crate::cell_refs::FAMILY,
             0x0044_8a20,
-            crate::cell_refs::fields::read_u32_00448a20(e, crate::word_as(this))
+            crate::cell_refs::fields::modelloader_test_bit_7_at_8(e, crate::word_as(this))
         ) {
             ADDON_STEP_TRUE
         } else {
@@ -834,17 +837,21 @@ fn set_up_actor(e: &mut Engine, actor: u32, creature: u32, loading: bool, frame:
         let time = typed_call!(
             crate::forms::FAMILY,
             0x0050_8100,
-            crate::forms::fields::read_f32_00508100(e, crate::word_as(section))
+            crate::forms::fields::read_f32_at_30(e, crate::word_as(section))
         );
         typed_call!(
             crate::ai::FAMILY,
             0x0098_adb0,
-            crate::ai::fields::write_f32_0098adb0(e, crate::word_as(section), crate::word_as(time))
+            crate::ai::fields::combatgroup_write_f32_at_48(
+                e,
+                crate::word_as(section),
+                crate::word_as(time)
+            )
         );
         let time = typed_call!(
             crate::forms::FAMILY,
             0x0050_8100,
-            crate::forms::fields::read_f32_00508100(e, crate::word_as(section))
+            crate::forms::fields::read_f32_at_30(e, crate::word_as(section))
         );
         typed_call!(
             crate::animation::FAMILY,

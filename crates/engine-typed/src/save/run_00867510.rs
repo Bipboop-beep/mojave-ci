@@ -187,7 +187,7 @@ pub fn fn_00867890(e: &mut Engine, this: Ptr<Calendar>) {
     typed_call!(
         crate::forms::FAMILY,
         0x0046_dce0,
-        crate::forms::fields::write_f32_0046dce0(
+        crate::forms::fields::tesdatahandler_write_f32_at_24(
             e,
             crate::word_as(days_passed),
             crate::word_as(total_days)

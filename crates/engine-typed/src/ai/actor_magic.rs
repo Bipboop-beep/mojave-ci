@@ -127,7 +127,6 @@ const SPELL_LIST_REMOVE: u32 = 0x0048_d8d0;
 const FIRST_NODE: u32 = 0x0071_7e50;
 const INVENTORY_CHANGES: u32 = 0x004b_f220;
 const WORN_ITEM: u32 = 0x004c_8c10;
-const DELETE_WORN_ITEM: u32 = 0x0044_59e0;
 
 /// A double constant of the exe (a memory operand of an x87 instruction).
 fn double_at(e: &Engine, at: u32) -> f64 {
@@ -272,7 +271,15 @@ fn for_each_worn_enchantment(
         let enchantment = if part != 0 { next_node(e, part) } else { 0 };
         visit(e, worn, enchantment);
         if worn != 0 {
-            e.call(DELETE_WORN_ITEM, &args![worn, 1u32]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_59e0,
+                crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                    e,
+                    crate::word_as(worn),
+                    1u32
+                )
+            );
         }
     }
 }
@@ -359,7 +366,10 @@ pub fn eat(e: &mut Engine, this: Ptr, item: Ptr, extra: Ptr, consume_now: bool) 
         let list = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(this)
+            )
         );
         {
             // JIP LN NVSE's MarkScriptEvent reads this call's caller's first stack word.
@@ -500,7 +510,7 @@ pub fn cast_on_hit(
                     typed_call!(
                         crate::forms::FAMILY,
                         0x004f_d3c0,
-                        crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(source_base))
+                        crate::forms::fields::read_u32_at_84(e, crate::word_as(source_base))
                     )
                 } else {
                     0
@@ -690,7 +700,15 @@ pub fn cast_permanent_magic(e: &mut Engine, this: Ptr, from_worn_items: bool) {
                 }
             }
             if worn != 0 {
-                e.call(DELETE_WORN_ITEM, &args![worn, 1u32]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0044_59e0,
+                    crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                        e,
+                        crate::word_as(worn),
+                        1u32
+                    )
+                );
             }
         }
     }
@@ -912,7 +930,7 @@ pub fn caster_check_cast(e: &mut Engine, this: Ptr) {
         let hashed = engine_core::abi::RetVal::into_ret(typed_call!(
             crate::magic::FAMILY,
             0x0040_ca30,
-            crate::magic::fields::constant_0040ca30(e, crate::word_as(skill))
+            crate::magic::fields::return_constant_1(e, crate::word_as(skill))
         ))
         .u32();
         let player = player(e);
@@ -1113,13 +1131,13 @@ pub fn caster_step(e: &mut Engine, this: Ptr) {
                 let end = f64::from(typed_call!(
                     crate::forms::FAMILY,
                     0x0050_8120,
-                    crate::forms::fields::read_f32_00508120(e, crate::word_as(interpolator))
+                    crate::forms::fields::read_f32_at_34(e, crate::word_as(interpolator))
                 ));
                 // `FCOMP` with the end, `TEST AH, 5`, `JP`: below it (not a NaN).
                 if f64::from(typed_call!(
                     crate::forms::FAMILY,
                     0x0050_8100,
-                    crate::forms::fields::read_f32_00508100(e, crate::word_as(interpolator))
+                    crate::forms::fields::read_f32_at_30(e, crate::word_as(interpolator))
                 )) < end
                 {
                     e.vcall(item, 0xf0, &args![index]);
@@ -1174,7 +1192,7 @@ pub fn caster_start_target(e: &mut Engine, this: Ptr, target: Ptr) {
         && !(typed_call!(
             crate::forms::FAMILY,
             0x0052_5420,
-            crate::forms::fields::read_u8_00525420(e)
+            crate::forms::fields::tesobjectweap_read_global_u8(e)
         ) != 0)
     {
         if e.mem.u32(light_at) != 0 {
@@ -1198,7 +1216,11 @@ pub fn caster_start_target(e: &mut Engine, this: Ptr, target: Ptr) {
         typed_call!(
             FAMILY,
             0x006e_cd40,
-            super::fields::write_u32_006ecd40(e, crate::word_as(caster), crate::word_as(light))
+            super::fields::combatprocedureattackmelee_write_u32_at_4(
+                e,
+                crate::word_as(caster),
+                crate::word_as(light)
+            )
         );
     }
     let node = typed_call!(
@@ -1228,7 +1250,7 @@ pub fn caster_start_target(e: &mut Engine, this: Ptr, target: Ptr) {
         typed_call!(
             FAMILY,
             0x0098_adb0,
-            super::fields::write_f32_0098adb0(
+            super::fields::combatgroup_write_f32_at_48(
                 e,
                 crate::word_as(interpolator),
                 crate::word_as(fade)
@@ -1238,7 +1260,7 @@ pub fn caster_start_target(e: &mut Engine, this: Ptr, target: Ptr) {
             let value = f64::from(typed_call!(
                 crate::forms::FAMILY,
                 0x0050_8100,
-                crate::forms::fields::read_f32_00508100(e, crate::word_as(interpolator))
+                crate::forms::fields::read_f32_at_30(e, crate::word_as(interpolator))
             ));
             let scaled = x87_store32(x87_mul(value, double_at(e, LIGHT_SCALE)));
             let light = e.mem.u32(light_at);
@@ -1518,7 +1540,7 @@ pub fn target_apply_effect(
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(actor))
     );
     let mark = e.mark_caller(engine_core::extend::Hook::OnHitEvent, 0x008c_49b7);
     e.call(SET_ACTION_FLAG, &args![caster_actor, list, 0x80u32]);
@@ -1591,7 +1613,7 @@ pub fn effect_added(e: &mut Engine, this: Ptr, effect: Ptr) {
             0x007d_f1d0,
             interface::stats_menu::fn_007df1d0(e, effect)
         );
-        typed_call!(crate::magic::FAMILY, 0x0040_df90, crate::magic::fields::constant_0040df90(e); words part)
+        typed_call!(crate::magic::FAMILY, 0x0040_df90, crate::magic::fields::return_zero_1(e); words part)
     };
     let key_now = key(e);
     if key_now != 0 {
@@ -1676,7 +1698,7 @@ pub fn target_process_slot_5cc(e: &mut Engine, this: Ptr, effect: Ptr) {
         0x007d_f1d0,
         interface::stats_menu::fn_007df1d0(e, effect)
     );
-    if typed_call!(crate::magic::FAMILY, 0x0040_df90, crate::magic::fields::constant_0040df90(e); words part)
+    if typed_call!(crate::magic::FAMILY, 0x0040_df90, crate::magic::fields::return_zero_1(e); words part)
         != 0
     {
         let process = e.mem.u32(process_at);
@@ -1826,7 +1848,10 @@ pub fn update_alpha(e: &mut Engine, this: Ptr) {
         let list = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(this)
+            )
         );
         let extra = typed_call!(
             extra_data::FAMILY,
@@ -2047,7 +2072,7 @@ pub fn set_refraction(e: &mut Engine, this: Ptr, enabled: u8, value: f32) {
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     if list != 0 {
         let value = f32::from_bits(x87_quiet_bits(value.to_bits()));
@@ -2066,7 +2091,7 @@ pub fn is_refractive(e: &mut Engine, this: Ptr) -> bool {
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     list != 0
         && typed_call!(

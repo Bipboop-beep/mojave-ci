@@ -751,7 +751,7 @@ pub fn magic_caster_explode_actor(
             && (typed_call!(
                 crate::scripts::FAMILY,
                 0x005b_6f70,
-                crate::scripts::fields::read_u8_005b6f70(e)
+                crate::scripts::fields::tesscriptfunctions_read_verbose_messages(e)
             ) != 0)
         {
             let name = e.call(ACTOR_NAME, &args![actor]).u32();

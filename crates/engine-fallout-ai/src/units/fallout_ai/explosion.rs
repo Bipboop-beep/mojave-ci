@@ -239,7 +239,10 @@ pub fn fn_009ac5a0(e: &mut Engine, this: Ptr) {
         let value = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, targets));
         let record = e.mem.u32(value);
         if record != 0 {
-            fn_009ac910(e, Ptr::new(record), 1);
+            e.call(
+                0x009a_c910,
+                &engine_core::args![Ptr::<()>::new(record), 1u32],
+            );
         }
         e.call(0x0063_f7b0, &args![targets]);
     }
@@ -2574,7 +2577,10 @@ pub fn fn_009b2790(e: &mut Engine, this: Ptr, value: u32) {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
         let target = e.mem.u32(slot);
         if target != 0 {
-            fn_009ac910(e, Ptr::new(target), 1);
+            e.call(
+                0x009a_c910,
+                &engine_core::args![Ptr::<()>::new(target), 1u32],
+            );
         }
         e.call(0x0063_f7b0, &args![list]);
     }
