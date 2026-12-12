@@ -209,8 +209,6 @@ fn stand_ins(e: &mut Engine) {
     // NODE_GET_EXTRA_DATA: returns the bound pointer from CONTROL.
     e.register(0x00a5_bdd0, |e, _| ret(e.mem.u32(BOUND)));
 
-    // MATRIX_FROM_EULER / MATRIX_TO_EULER: answer 0 (identity).
-    e.register(0x00a5_9540, |_, _| ret(0));
     e.register(0x00a5_92c0, |_, _| ret(0));
 
     // 0x0050_ea90: name string getter (returns pointer from CONTROL).
@@ -1200,15 +1198,24 @@ fn collision_fn_0056f700() {
 
 #[test]
 fn collision_tes_object_refr_get_orientation() {
+    const ROUNDING_BY_THREAD: [u16; 2] = [0x007f, 0x027f];
     Diff::new(entry!(
         0x0056_fa00,
         collision::tes_object_refr_get_orientation(Ptr, Ptr) -> Ptr
     ))
     .in_world()
-    .inputs(&[Input::Of(SEEDS)])
+    .control_words(&ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(SEEDS), Input::Flag])
     .setup(|e, case| {
+        const ROLL: u32 = ANGLES + 4;
+        const HEADING: u32 = ROLL + 4;
+        const MATRIX_BYTES: u32 = 9 * 4;
         let r = world(e, case.word(0));
-        let out = e.mem.alloc(9 * 4);
+        e.mem.set_u32(r + R_IS_ACTOR, case.word(1));
+        e.mem.set_f32(r + ANGLES, 0.125);
+        e.mem.set_f32(r + ROLL, -0.75);
+        e.mem.set_f32(r + HEADING, 1.5);
+        let out = e.mem.alloc(MATRIX_BYTES);
         vec![r, out]
     })
     .run()
