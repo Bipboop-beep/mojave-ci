@@ -1110,16 +1110,13 @@ fn detection_diff() -> Diff {
     // pair reaction are other families' (by address).
     Diff::new(entry!(0x0096_c330, process_lists::detection_pass(Ptr<_>)))
         .common()
-        .goes_by_address(&[0x0040_fbf0, 0x0040_fba0, 0x0042_e800, 0x0048_c1b0])
+        .goes_by_address(&[0x0040_fbf0, 0x0040_fba0, 0x0041_81e0, 0x0042_e800, 0x0048_c1b0])
         .ignore_calls(&[
             0x0043_d4d0,
             0x0084_d030,
             0x0040_ebd0,
             0x0047_c850,
             0x0049_3bb0,
-            0x0041_81e0,
-            0x005d_43c0,
-            0x005d_8a70,
         ])
 }
 

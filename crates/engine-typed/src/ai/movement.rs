@@ -77,12 +77,15 @@ pub fn set_location(e: &mut Engine, this: Ptr, location: u32) {
         e.call(0x0087_cee0, &args![controller]);
         e.call(0x00c6_e030, &args![controller]);
     }
-    let loaded = e.mem.u32(this.addr().wrapping_add(LOADED_DATA));
-    if loaded != 0 {
-        let node = e.mem.u32(loaded.wrapping_add(0x14));
-        if node != 0 {
-            e.call(0x0044_0460, &args![node, location]);
-        }
+    let data = this.addr().wrapping_add(LOADED_DATA);
+    let node = |e: &mut Engine| {
+        const NODE: u32 = 0x14;
+        let slot = e.mem.u32(data).wrapping_add(NODE);
+        typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot))
+    };
+    if e.mem.u32(data) != 0 && node(e) != 0 {
+        let target = node(e);
+        e.call(0x0044_0460, &args![target, location]);
     }
 }
 
