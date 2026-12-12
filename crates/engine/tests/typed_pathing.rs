@@ -22675,6 +22675,7 @@ fn pb_build() {
     // subtree goes.
     .ignore_calls(&[0x006b_7850, 0x0084_e3a0, 0x0085_3130, 0x0046_4f30])
     .goes_by_address(&[0x0040_3d30, 0x0040_fc90, 0x0048_3710])
+    .goes_by_address(&[0x0073_cb80])
     .inputs(&[
         Input::Of(&[0, 7]),    // from info
         Input::Of(&[0, 7]),    // to info
@@ -24704,10 +24705,7 @@ fn slp_request_case(e: &mut Engine, case: &Case) -> [u32; 6] {
     const MAX_DISTANCE: u32 = 0xb4;
     let [this, request, start, end, nodes, links, _] = search_run_case(e, case.word(3));
     e.register(0x009a_3d00, |_, _| Ret::default());
-    for vt in [0x0106_b88c, 0x0106_b8b4] {
-        e.mem.set_u32(vt + 4, VT_FN + 4);
-        e.mem.set_u32(vt + 8, VT_FN + 8);
-    }
+    search_scrap_arrays(e);
     let goal = e.mem.alloc(0x28);
     for i in 0..10u32 {
         e.mem.set_u32(goal + 4 * i, 0x5a5a_0000 + i);
@@ -24732,6 +24730,7 @@ fn slp_run_c220() {
         // translation calls `009a3d00` for them (twice with 0, 0).
         .ignore_calls(&[0x009a_3d00])
         .translation_calls_plainly(&[0x0040_19d0, 0x006a_6eb0])
+        .goes_by_address(&[0x0040_1020, 0x0040_3d30, 0x0040_fc90, 0x00b0_0a00])
         .inputs(SLP_RUN_INPUTS)
         .setup(|e, case| slp_request_case(e, case)[..4].to_vec())
         .run()
@@ -27547,10 +27546,21 @@ fn tds_search_vtable(e: &mut Engine, search: u32, gather: u32, goal: u32) {
 }
 
 /// A tasklet manager whose slot +0xC answers `sliced`.
+fn search_scrap_arrays(e: &mut Engine) {
+    const NODES: u32 = 0x0106_b88c;
+    const LINKS: u32 = 0x0106_b8b4;
+    for vt in [NODES, LINKS] {
+        e.mem.set_u32(vt + 4, VT_FN + 4);
+        e.mem.set_u32(vt + 8, VT_FN + 8);
+    }
+}
+
 fn single_node_search(e: &mut Engine, this: u32, goal: u32) {
     const GET_THREAD: u32 = 0x0040_fc90;
     const GATHER: u32 = 0x00ff_2104;
     const IS_GOAL: u32 = 0x00ff_2108;
+    b22_scrap_heap(e);
+    search_scrap_arrays(e);
     tds_manager(e, 0);
     e.register(GET_THREAD, |_, _| ret(0x1234));
     let vt = navmesh_search_search_vtable(e, 0x00ff_2100);
@@ -27703,6 +27713,7 @@ fn tds_build_node_path() {
                 }
             }
             let path = e.mem.alloc(0x40);
+            embed_array(e, path, 0, 0, 0);
             tds_link_vtable(e, path + 0x10);
             vec![
                 search,
@@ -31372,8 +31383,8 @@ fn mc_build_node_path_case(e: &mut Engine, case: &Case) -> (u32, u32, u32, u32, 
     e.mem.set_u16(goal + 0x24, 1);
     e.mem
         .set_u8(goal + 0x26, if case.word(0) == 0 { 2 } else { 0 });
-    let nodes = e.mem.alloc(0x10);
-    let links = e.mem.alloc(0x10);
+    let nodes = array(e, 0, 0, 0);
+    let links = array(e, 0, 0, 0);
     (this, request, start, goal, nodes, links)
 }
 
@@ -31398,6 +31409,7 @@ fn mc_build_node_path() {
     .local_at(0x0042_fdc0, 1, 4)
     .local_at(0x0042_fd70, 0, 4)
     .local_at(0x0042_fda0, 0, 4)
+    .goes_by_address(&[0x0040_1020, 0x0040_3d30, 0x0040_fc90, 0x00b0_0a00])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         let (this, request, start, goal, nodes, links) = mc_build_node_path_case(e, case);
@@ -31413,7 +31425,6 @@ fn mc_search_point_case(e: &mut Engine, case: &Case) -> (u32, u32, u32, u32, u32
     let w = world(e);
     b22_globals(e);
     b22_array_release(e);
-    b22_scrap_heap(e);
     e.mem.set_u32(LOG + 0x500, case.word(1));
     e.register(0x009a_3d00, |_, _| ret(0));
     let this = mc_search(e);
@@ -31424,7 +31435,7 @@ fn mc_search_point_case(e: &mut Engine, case: &Case) -> (u32, u32, u32, u32, u32
     e.mem.set_u16(start + 4, 2);
     point_at(e, start + 8, [ONE, TWO, HALF]);
     let point = point(e, [TEN, EIGHT, TWO]);
-    let goal = e.mem.alloc(8);
+    let goal = e.mem.alloc(0x14);
     if case.word(0) == 0 {
         e.mem.set_u32(goal, w.other);
         e.mem.set_u16(goal + 4, 0);
@@ -31456,6 +31467,7 @@ fn mc_search_point() {
     // `GetCenter`'s translation calls `GetTriangle`/`GetVertex` plainly, where the typed one
     // calls them by address; in this chain they are only reached through `GetCenter`.
     .ignore_calls(&[0x0055_82f0, 0x0055_82d0, 0x0055_8dd0])
+    .goes_by_address(&[0x0040_1020, 0x0040_fc90, 0x00b0_0a00])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1]), Input::F32])
     .setup(|e, case| {
         let (this, out, unused, start, point, goal, max_dist) = mc_search_point_case(e, case);
@@ -32760,6 +32772,7 @@ fn fn_006d2c80_covered_move() {
         0x006f_3c80,
     ])
     .ignore_calls(&[0x0042_fd70])
+    .goes_by_address(&[0x005a_4320, 0x0073_cb80])
     .inputs(&inputs(&[
         &SOLVER_POINTS,
         &[
@@ -38368,6 +38381,7 @@ fn pb26_build_teleport_door_path() {
     .plain(0x006c_9b20)
     .translation_calls_plainly(&tds_plain(0x006f_3460))
     .goes_by_address(&[0x0040_3d30, 0x0040_fc90, 0x0048_3710])
+    .goes_by_address(&[0x0045_af00, 0x0073_cb80])
     .inputs(&[Input::Of(&[1, 0])]) // the door search's answer
     .setup(|e, case| {
         let (this, request, _) = pb26_builder(e, &[0, 0], 0, 1);
@@ -47262,6 +47276,13 @@ fn slos_build_stubs(e: &mut Engine) {
     });
 }
 
+fn search_result_array(e: &mut Engine, present: u32) -> u32 {
+    const NODE_SIZE: u32 = 0x14;
+    let size = present & 1;
+    let data = if size == 0 { 0 } else { e.mem.alloc(NODE_SIZE) };
+    array(e, data, size, size)
+}
+
 #[test]
 fn slos_build_node_path() {
     Diff::new(entry!(
@@ -47280,9 +47301,10 @@ fn slos_build_node_path() {
     .local_at(0x0046_4ff0, 0, 4)
     .local_at(0x0042_f4c0, 1, 4)
     .local_at(0x0042_fa40, 0, 4)
+    .goes_by_address(&[0x0040_1020, 0x0040_fc90, 0x00b0_0a00])
     .inputs(&[
-        Input::Word,
-        Input::Word,
+        Input::Flag,
+        Input::Flag,
         Input::Word,
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),
@@ -47322,7 +47344,9 @@ fn slos_build_node_path() {
         e.mem.set_u32(request + 0x34, goal_vt);
         // `006a9540` answers the destination (+0x34); give it the goal location's fields.
         point_at(e, request + 0x38, [TWO, TWO, TWO]);
-        vec![this, request, start, cw(case, 0), cw(case, 1)]
+        let nodes = search_result_array(e, cw(case, 0));
+        let links = search_result_array(e, cw(case, 1));
+        vec![this, request, start, nodes, links]
     })
     .goes_by_address(&[0x00aa_13e0])
     .run()
@@ -47553,8 +47577,9 @@ fn sflee_build_node_path() {
     .translation_calls_plainly(&[0x0068_f1d0, 0x0068_f200, 0x0068_f2c0])
     .allow_nan_payloads() // 004579e0 picks another NaN than the x87
     .float_ulps(1) // the typed length rounds to f32 where the exe keeps the sqrt ST0 wider
+    .goes_by_address(&[0x0040_1020, 0x0040_fc90, 0x00b0_0a00])
     .inputs(&[
-        Input::Word,
+        Input::Flag,
         Input::Word,
         Input::Word,
         Input::Of(&[0, 1]),
@@ -47581,7 +47606,8 @@ fn sflee_build_node_path() {
         point_at(e, start + 8, [ONE, ONE, ONE]);
         let path_data = e.mem.alloc(0x40);
         let path = array(e, path_data, cw(case, 7), 4);
-        vec![this, request, start, path, cw(case, 0)]
+        let links = search_result_array(e, cw(case, 0));
+        vec![this, request, start, path, links]
     })
     .run()
     .assert_same();

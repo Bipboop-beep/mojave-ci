@@ -42,8 +42,7 @@ use super::FAMILY;
 use super::{answers_true, base_form, init_action_list, is_actor, kind_test, script, slot_3d};
 use super::{
     CELL_ATTACH_REFERENCE_3D, CELL_LOAD_3D, FORM_TYPE_23, GAME_LOADER_FLAGS, GAME_LOADER_POINTER,
-    PROCESS_LISTS, REFERENCE_EXTRA_LIST, RT_DYNAMIC_CAST,
-    SCRIPT_SET_ACTION_FLAG, SLOT_KIND_STEP,
+    PROCESS_LISTS, REFERENCE_EXTRA_LIST, RT_DYNAMIC_CAST, SCRIPT_SET_ACTION_FLAG, SLOT_KIND_STEP,
 };
 use crate::{dispatch, draw, game_update, slot_target};
 use engine_core::extend::jip_patches::{NPC_PERKS, NPC_WEAPON_MODS};

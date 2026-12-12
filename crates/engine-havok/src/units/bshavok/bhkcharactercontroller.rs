@@ -1655,7 +1655,8 @@ pub fn fn_00c6df60(e: &mut Engine, this: Ptr, created: Ptr) -> u32 {
         let allocator = e.mem.u32(router + 0x10);
         let block = e.vcall(allocator, 4, &args![0xc0u32]).u32();
         let info = if block != 0 {
-            e.call(0x00c6_da50, &engine_core::args![Ptr::<()>::new(block), 1u8]).u32()
+            e.call(0x00c6_da50, &engine_core::args![Ptr::<()>::new(block), 1u8])
+                .u32()
         } else {
             0
         };
@@ -1689,7 +1690,13 @@ pub fn fn_00c6e030(e: &mut Engine, this: Ptr) {
 /// object; the empty lock call brackets it.
 pub fn fn_00c6e050(e: &mut Engine, this: Ptr<Ctl>, key: u32, value: i32) {
     let phantom = e.get(this, Ctl::spShapePhantom);
-    if phantom == 0 || e.call(0x00c6_d8a0, &engine_core::args![Ptr::<()>::new(phantom), key]).bool() {
+    if phantom == 0
+        || e.call(
+            0x00c6_d8a0,
+            &engine_core::args![Ptr::<()>::new(phantom), key],
+        )
+        .bool()
+    {
         return;
     }
     let hk = e.mem.u32(phantom + 8);
@@ -2229,7 +2236,9 @@ fn is_step(e: &mut Engine, this: Ptr<Ctl>, point: u32, f: u32) -> bool {
     let mut result = false;
     if body != 0 {
         let terrain_shape = e.mem.u32(collidable_b);
-        let terrain = e.call(0x00c6_ead0, &engine_core::args![terrain_shape]).u32();
+        let terrain = e
+            .call(0x00c6_ead0, &engine_core::args![terrain_shape])
+            .u32();
         let hk = hk_of(e, terrain);
         if hk != 0 {
             let key = e.mem.i32(point + 0x4c);
@@ -2278,7 +2287,10 @@ fn step_test(
     e.mem.set_f32(f + 0x30, radius);
     copy_words(e, f + 0xb0, point, 4);
     let contact_z = e.mem.f32(point + 8);
-    e.call(0x00c6_e300, &engine_core::args![this, Ptr::<()>::new(f + 0x60)]);
+    e.call(
+        0x00c6_e300,
+        &engine_core::args![this, Ptr::<()>::new(f + 0x60)],
+    );
     let zero = f32::from_bits(e.global::<u32>(FLOAT_ZERO));
     if e.get(this, Ctl::iFlags) & 1 != 0 {
         let contact = load4(e, f + 0xb0);
@@ -2344,7 +2356,11 @@ fn step_test(
         }
     }
     let key = e.mem.i32(point + 0x4c);
-    let container = if key != -1 { e.call(0x00c6_ead0, &engine_core::args![shape]).u32() } else { 0 };
+    let container = if key != -1 {
+        e.call(0x00c6_ead0, &engine_core::args![shape]).u32()
+    } else {
+        0
+    };
     if container != 0 {
         capsule_against_triangle(e, this, f, body, container, key as u32)
     } else {
@@ -2459,7 +2475,12 @@ fn ray_against_body(
         }
         key = candidate;
     }
-    e.call(0x00c6_d7e0, &engine_core::args![shape, 1u8, u8::from(stepped), key as i32]).u8() == 0
+    e.call(
+        0x00c6_d7e0,
+        &engine_core::args![shape, 1u8, u8::from(stepped), key as i32],
+    )
+    .u8()
+        == 0
 }
 
 // Translated from 00c6f280 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2755,7 +2776,10 @@ pub fn bhk_character_controller_check_inside_of_object(e: &mut Engine, this: Ptr
             SET_ROTATED_DIR,
             &args![f + 0x50, rotation_owner.wrapping_add(0xb0), f + 0x50],
         );
-        e.call(0x00c6_e300, &engine_core::args![this, Ptr::<()>::new(f + 0x60)]);
+        e.call(
+            0x00c6_e300,
+            &engine_core::args![this, Ptr::<()>::new(f + 0x60)],
+        );
         let position = load4(e, f + 0x60);
         let direction = load4(e, f + 0x50);
         let end: [f32; 4] = std::array::from_fn(|lane| position[lane] + direction[lane]);
@@ -3209,14 +3233,24 @@ pub fn fn_00c705c0(e: &mut Engine, this: Ptr<Ctl>) {
 /// Thunk from the listener base (`this - 0x410`) to the scalar deleting destructor
 /// `00c70c60`.
 pub fn fn_00c70810(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    e.call(0x00c7_0c60, &engine_core::args![Ptr::<()>::new(this.addr().wrapping_sub(LISTENER)), flags]).ptr::<()>().cast()
+    e.call(
+        0x00c7_0c60,
+        &engine_core::args![Ptr::<()>::new(this.addr().wrapping_sub(LISTENER)), flags],
+    )
+    .ptr::<()>()
+    .cast()
 }
 
 // Translated from 00c70820 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Thunk from the `hkpCharacterContext` base (`this - 0x3E0`) to the scalar deleting
 /// destructor `00c70c60`.
 pub fn fn_00c70820(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    e.call(0x00c7_0c60, &engine_core::args![Ptr::<()>::new(this.addr().wrapping_sub(0x3e0)), flags]).ptr::<()>().cast()
+    e.call(
+        0x00c7_0c60,
+        &engine_core::args![Ptr::<()>::new(this.addr().wrapping_sub(0x3e0)), flags],
+    )
+    .ptr::<()>()
+    .cast()
 }
 
 // Translated from 00c70830 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3722,7 +3756,11 @@ fn process_constraints(e: &mut Engine, ctl: Ptr<Ctl>, manifold: u32, input: u32,
         let body = collidable_owner(e, collidable, 1);
         let filter = e.mem.u32(collidable + 0x1c);
         let flags = e.get(ctl, Ctl::iFlags);
-        if (flags >> 16) & 1 != 0 && flags & 0x20_0000 != 0 && e.call(0x00c6_def0, &engine_core::args![body]).bool() && body != 0 {
+        if (flags >> 16) & 1 != 0
+            && flags & 0x20_0000 != 0
+            && e.call(0x00c6_def0, &engine_core::args![body]).bool()
+            && body != 0
+        {
             let reference = e.mem.u32(body + 0xc);
             if reference != 0 {
                 record_impact(e, ctl, f, point, reference);
@@ -3858,12 +3896,18 @@ fn foot_capsules(e: &mut Engine, ctl: Ptr<Ctl>, f: u32) -> bool {
         return false;
     }
     let transform = hk + 0xb0;
-    e.call(0x00c6_d620, &engine_core::args![Ptr::<()>::new(first), transform, f + slot::FOOT_0]);
+    e.call(
+        0x00c6_d620,
+        &engine_core::args![Ptr::<()>::new(first), transform, f + slot::FOOT_0],
+    );
     let second = e.mem.u32(e.mem.u32(list + 0x18) + 0x20);
     if second == 0 || e.mem.u32(second + 0xc) != 5 {
         return false;
     }
-    e.call(0x00c6_d620, &engine_core::args![Ptr::<()>::new(second), transform, f + slot::FOOT_1]);
+    e.call(
+        0x00c6_d620,
+        &engine_core::args![Ptr::<()>::new(second), transform, f + slot::FOOT_1],
+    );
     let radius = x87_quiet(e.mem.f32(second + 0x10));
     e.mem.set_f32(f + slot::RADIUS, radius);
     let factor: f64 = e.global(FOOT_RADIUS_FACTOR);
@@ -3930,7 +3974,8 @@ fn record_impact(e: &mut Engine, ctl: Ptr<Ctl>, f: u32, point: u32, reference: u
         .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0x28u32])
         .u32();
     let item = if block != 0 {
-        e.call(0x00c6_d9f0, &engine_core::args![Ptr::<()>::new(block)]).u32()
+        e.call(0x00c6_d9f0, &engine_core::args![Ptr::<()>::new(block)])
+            .u32()
     } else {
         0
     };
@@ -3955,7 +4000,10 @@ fn record_impact(e: &mut Engine, ctl: Ptr<Ctl>, f: u32, point: u32, reference: u
 /// never used.
 fn probe_support_bodies(e: &mut Engine, ctl: Ptr<Ctl>, f: u32, point: u32) {
     use constraint_frame as slot;
-    e.call(0x00c6_e300, &engine_core::args![ctl, Ptr::<()>::new(f + slot::POSITION)]);
+    e.call(
+        0x00c6_e300,
+        &engine_core::args![ctl, Ptr::<()>::new(f + slot::POSITION)],
+    );
     let raised =
         (e.get(ctl, Ctl::fStepHeight) as f64 + e.mem.f32(f + slot::POSITION + 8) as f64) as f32;
     e.mem.set_f32(f + slot::POSITION + 8, raised);
@@ -4197,7 +4245,9 @@ fn decide_support(
     let mut support = true;
     let max_slope = e.get(ctl, Ctl::fMaxSlope);
     if max_slope > normal_z {
-        if e.call(0x00c6_eb00, &engine_core::args![ctl, Ptr::<()>::new(point)]).bool() {
+        if e.call(0x00c6_eb00, &engine_core::args![ctl, Ptr::<()>::new(point)])
+            .bool()
+        {
             if e.get(ctl, Ctl::iFlags) & 0x1800 == 0 {
                 e.mem.set_f32(plane + 0x2c, 0.0);
             }
@@ -4220,7 +4270,10 @@ fn decide_support(
                     .mem
                     .u32(input + 0x48)
                     .wrapping_add(count.wrapping_mul(0x40));
-                e.call(0x00c6_d670, &engine_core::args![Ptr::<()>::new(extra), Ptr::<()>::new(plane)]);
+                e.call(
+                    0x00c6_d670,
+                    &engine_core::args![Ptr::<()>::new(extra), Ptr::<()>::new(plane)],
+                );
                 copy_words(e, extra + 0x10, f + slot::ZERO, 4);
                 e.mem.set_f32(extra + 8, 0.0);
                 let normal = normalized(e, load4(e, extra));
@@ -4581,13 +4634,33 @@ fn measure_and_build(e: &mut Engine, this: Ptr<Ctl>, info: u32, f: u32) {
     let second = me + Ctl::spShapes.off + 4;
     if e.mem.u8(info + 0x96) != 0 {
         if e.global::<u32>(STATIC_NI_POINTER) == 0 {
-            let shape = e.call(0x00c7_0de0, &engine_core::args![Ptr::<()>::new(f + frame::A), Ptr::<()>::new(f + frame::B), radius, step]).u32();
+            let shape = e
+                .call(
+                    0x00c7_0de0,
+                    &engine_core::args![
+                        Ptr::<()>::new(f + frame::A),
+                        Ptr::<()>::new(f + frame::B),
+                        radius,
+                        step
+                    ],
+                )
+                .u32();
             e.call(NI_POINTER_ASSIGN, &args![STATIC_NI_POINTER, shape]);
         }
         let holder = controller_shape_seam(e, me, info, f).unwrap_or(STATIC_NI_POINTER);
         e.call(NI_POINTER_COPY, &args![second, holder]);
     } else {
-        let shape = e.call(0x00c7_0de0, &engine_core::args![Ptr::<()>::new(f + frame::A), Ptr::<()>::new(f + frame::B), radius, step]).u32();
+        let shape = e
+            .call(
+                0x00c7_0de0,
+                &engine_core::args![
+                    Ptr::<()>::new(f + frame::A),
+                    Ptr::<()>::new(f + frame::B),
+                    radius,
+                    step
+                ],
+            )
+            .u32();
         e.call(NI_POINTER_ASSIGN, &args![second, shape]);
     }
 }
@@ -4738,7 +4811,11 @@ fn lying_capsules(
     e.mem.set_u32(info + 0xb0, 0);
     let block = e.call(HEAP_ALLOCATE, &args![0x14u32]).u32();
     let shape = if block != 0 {
-        e.call(0x00c6_d290, &engine_core::args![Ptr::<()>::new(block), list]).u32()
+        e.call(
+            0x00c6_d290,
+            &engine_core::args![Ptr::<()>::new(block), list],
+        )
+        .u32()
     } else {
         0
     };
@@ -4808,7 +4885,12 @@ fn build_collision_box(e: &mut Engine, this: Ptr<Ctl>, info: u32, f: u32) {
     let offset = 0x10u8.wrapping_sub(block as u8 & 0xf);
     let block = block.wrapping_add(u32::from(offset));
     e.mem.set_u8(block.wrapping_sub(1), offset);
-    let collision_box = e.call(0x00c6_d1e0, &engine_core::args![Ptr::<()>::new(block), cinfo, me]).u32();
+    let collision_box = e
+        .call(
+            0x00c6_d1e0,
+            &engine_core::args![Ptr::<()>::new(block), cinfo, me],
+        )
+        .u32();
     assign_ni_pointer(e, me + Ctl::spCollisionBox.off, collision_box);
     free_array_buffer(e, cinfo + 0xc, 8);
 }
@@ -4873,7 +4955,10 @@ pub fn bhk_character_controller_move_as_projectile(e: &mut Engine, this: Ptr<Ctl
                 offset += 0x70;
             }
         }
-        e.call(0x00c6_e390, &engine_core::args![this, Ptr::<()>::new(input)]);
+        e.call(
+            0x00c6_e390,
+            &engine_core::args![this, Ptr::<()>::new(input)],
+        );
         e.call(ALL_COLLECTOR_DESTRUCT, &args![collector]);
     });
 }
@@ -5036,7 +5121,9 @@ fn move_controller(e: &mut Engine, this: Ptr<Ctl>, p: u32, f: u32) -> u32 {
     e.set(this, Ctl::eSupportLayer, 0);
     let turn = e.mem.f32(p + 0xc);
     let time = e.mem.f32(p);
-    let turned = e.call(0x00c6_cc10, &engine_core::args![this, turn, time]).f32();
+    let turned = e
+        .call(0x00c6_cc10, &engine_core::args![this, turn, time])
+        .f32();
     e.mem.set_f32(f + 0x20, turned);
     e.mem.set_f32(p + 0xc, turned);
     e.call(
@@ -5090,7 +5177,10 @@ fn move_controller(e: &mut Engine, this: Ptr<Ctl>, p: u32, f: u32) -> u32 {
     }
     let flags = e.get(this, Ctl::iFlags);
     if (flags >> 0x19) & 1 != 0 || (flags >> 0x1a) & 1 != 0 || flags & 1 != 0 {
-        e.call(0x00c6_e420, &engine_core::args![this, Ptr::<()>::new(f + 0x60)]);
+        e.call(
+            0x00c6_e420,
+            &engine_core::args![this, Ptr::<()>::new(f + 0x60)],
+        );
     }
     let forward = rotate_by(e, load4(e, f + 0x90), load4(e, f + 0x60));
     let current = load4(e, me + Ctl::ForwardVec.off);
@@ -5152,7 +5242,10 @@ fn move_controller(e: &mut Engine, this: Ptr<Ctl>, p: u32, f: u32) -> u32 {
 fn move_in_state_four(e: &mut Engine, this: Ptr<Ctl>, p: u32, f: u32) {
     let me = this.addr();
     profile_record(e, PROFILE_UPDATE_STATE);
-    e.call(0x00c6_e300, &engine_core::args![this, Ptr::<()>::new(f + 0x70)]);
+    e.call(
+        0x00c6_e300,
+        &engine_core::args![this, Ptr::<()>::new(f + 0x70)],
+    );
     e.call(COPY_POINT, &args![f + 0x50, f + 0x70]);
     for o in [0, 4, 8] {
         // `FADD dword` (`00c731f9`, `00c7320e`, `00c73219`).
@@ -5254,7 +5347,10 @@ fn move_on_ground(
     } else {
         e.mem
             .set_u32(proxy.wrapping_add(0xac), if large { 1 } else { 4 });
-        e.call(0x00c6_cf30, &engine_core::args![this.cast::<()>(), me + Ctl::StepInfo.off]);
+        e.call(
+            0x00c6_cf30,
+            &engine_core::args![this.cast::<()>(), me + Ctl::StepInfo.off],
+        );
         e.mem.set_u32(proxy.wrapping_add(0xac), 4);
     }
     let body: u32 = e.global(BEST_SUPPORT_BODY);
@@ -5405,7 +5501,10 @@ fn check_support(e: &mut Engine, this: Ptr<Ctl>, f: u32) {
     let flags = e.get(this, Ctl::iFlags) & 0xffff_f9ff;
     e.set(this, Ctl::iFlags, flags | 0x1_0000);
     e.call(0x00c6_e820, &engine_core::args![this]);
-    e.call(0x00c6_cef0, &engine_core::args![this.cast::<()>(), f + 0x80, me + Ctl::m_supportedState.off]);
+    e.call(
+        0x00c6_cef0,
+        &engine_core::args![this.cast::<()>(), f + 0x80, me + Ctl::m_supportedState.off],
+    );
     let flags = e.get(this, Ctl::iFlags);
     e.set(this, Ctl::iFlags, flags & 0xfffe_ffff);
     let mut supported =
@@ -5488,7 +5587,11 @@ pub fn bhk_character_controller_init(e: &mut Engine, this: Ptr<Ctl>, info: u32) 
             e.mem.set_u32(cinfo + 4, hk);
             let block = e.call(HEAP_ALLOCATE, &args![0x18u32]).u32();
             let phantom = if block != 0 {
-                e.call(0x00c6_d040, &engine_core::args![Ptr::<()>::new(block), cinfo]).u32()
+                e.call(
+                    0x00c6_d040,
+                    &engine_core::args![Ptr::<()>::new(block), cinfo],
+                )
+                .u32()
             } else {
                 0
             };

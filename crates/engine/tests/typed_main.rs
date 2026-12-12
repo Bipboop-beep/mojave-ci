@@ -909,6 +909,7 @@ fn main_global_wrappers() {
         .assert_same();
     Diff::new(entry!(0x0086bf10, unit::fn_0086bf10(Ptr, u32) -> Ptr))
         .family(&main_unit::MAIN)
+        .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             world(e);
@@ -1746,6 +1747,17 @@ const RUN_MAIN_TYPED: &[u32] = &[
 ];
 
 /// The simple globals and settings of the idle batch, each compared on its own.
+fn compare_byte_setting(diff: Diff) {
+    diff.family(&main_unit::MAIN)
+        .goes_by_address(&[0x0040_8d60])
+        .setup(|e, _| {
+            world(e);
+            Vec::new()
+        })
+        .run()
+        .assert_same();
+}
+
 #[test]
 fn idle_globals_and_settings() {
     // 0086d470: the object-LOD root global.
@@ -1857,66 +1869,13 @@ fn idle_globals_and_settings() {
         })
         .run()
         .assert_same();
-    // The byte-setting getters.
-    Diff::new(entry!(0x0086e540, unit::fn_0086e540() -> u8))
-        .family(&main_unit::MAIN)
-        .goes_by_address(&[0x0040_8d60])
-        .setup(|e, _| {
-            world(e);
-            Vec::new()
-        })
-        .run()
-        .assert_same();
-    Diff::new(entry!(0x0086e560, unit::fn_0086e560() -> u8))
-        .family(&main_unit::MAIN)
-        .goes_by_address(&[0x0040_8d60])
-        .setup(|e, _| {
-            world(e);
-            Vec::new()
-        })
-        .run()
-        .assert_same();
-    Diff::new(entry!(0x0086e580, unit::fn_0086e580() -> u8))
-        .family(&main_unit::MAIN)
-        .goes_by_address(&[0x0040_8d60])
-        .setup(|e, _| {
-            world(e);
-            Vec::new()
-        })
-        .run()
-        .assert_same();
-    Diff::new(entry!(0x0086e5a0, unit::fn_0086e5a0() -> u8))
-        .family(&main_unit::MAIN)
-        .setup(|e, _| {
-            world(e);
-            Vec::new()
-        })
-        .run()
-        .assert_same();
-    Diff::new(entry!(0x0086e5c0, unit::fn_0086e5c0() -> u8))
-        .family(&main_unit::MAIN)
-        .setup(|e, _| {
-            world(e);
-            Vec::new()
-        })
-        .run()
-        .assert_same();
-    Diff::new(entry!(0x0086e5e0, unit::fn_0086e5e0() -> u8))
-        .family(&main_unit::MAIN)
-        .setup(|e, _| {
-            world(e);
-            Vec::new()
-        })
-        .run()
-        .assert_same();
-    Diff::new(entry!(0x0086e600, unit::fn_0086e600() -> u8))
-        .family(&main_unit::MAIN)
-        .setup(|e, _| {
-            world(e);
-            Vec::new()
-        })
-        .run()
-        .assert_same();
+    compare_byte_setting(Diff::new(entry!(0x0086e540, unit::fn_0086e540() -> u8)));
+    compare_byte_setting(Diff::new(entry!(0x0086e560, unit::fn_0086e560() -> u8)));
+    compare_byte_setting(Diff::new(entry!(0x0086e580, unit::fn_0086e580() -> u8)));
+    compare_byte_setting(Diff::new(entry!(0x0086e5a0, unit::fn_0086e5a0() -> u8)));
+    compare_byte_setting(Diff::new(entry!(0x0086e5c0, unit::fn_0086e5c0() -> u8)));
+    compare_byte_setting(Diff::new(entry!(0x0086e5e0, unit::fn_0086e5e0() -> u8)));
+    compare_byte_setting(Diff::new(entry!(0x0086e600, unit::fn_0086e600() -> u8)));
     // The byte and word globals of the idle update.
     Diff::new(entry!(0x0086ef30, unit::fn_0086ef30()))
         .family(&main_unit::MAIN)
@@ -3805,6 +3764,7 @@ fn main_p2_frame_helpers() {
     Diff::new(entry!(0x0087_1d10, main_p2::fn_00871d10(Ptr, i32, i32) -> bool))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0070_2360, 0x0070_2450, 0x0070_3080])
         .inputs(&[Input::Word, Input::Of(&[100, 0]), Input::Of(&[50, 0])])
         .setup(|e, c| {
             p2_world(e);
@@ -3825,6 +3785,7 @@ fn main_p2_frame_helpers() {
     Diff::new(entry!(0x0087_2570, main_p2::fn_00872570(u8) -> u8))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0070_ec90, 0x00b4_f5c0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             p2_world(e);
@@ -3854,6 +3815,7 @@ fn main_p2_frame_helpers() {
     Diff::new(entry!(0x0087_2430, main_p2::fn_00872430(Ptr, u32, u32) -> u8))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_6d30, 0x0040_6d50, 0x00ec_9a47, 0x00ec_c104])
         .inputs(&[Input::Word, Input::Of(&[0, 1])])
         .setup(|e, c| {
             p2_world(e);
@@ -4305,6 +4267,17 @@ fn main_p2_draw() {
     Diff::new(entry!(0x0087_2940, main_p2::fn_00872940(Ptr, u32)))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0045_c670,
+            0x004e_3270,
+            0x0066_29f0,
+            0x0070_2680,
+            0x0087_2ad0,
+            0x0087_6830,
+            0x0087_6a00,
+            0x00b6_30c0,
+            0x00b9_88e0,
+        ])
         .inputs(&[Input::Word, Input::Word])
         .max_cases(8)
         .setup(|e, c| {
@@ -4475,6 +4448,23 @@ fn main_p2_world_pass() {
     Diff::new(entry!(0x0087_5bf0, main_p2::fn_00875bf0(Ptr)))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0041_4430,
+            0x0045_0b80,
+            0x0045_c670,
+            0x004a_0fd0,
+            0x004e_ced0,
+            0x0066_29f0,
+            0x0070_5990,
+            0x0070_7ad0,
+            0x0071_2e60,
+            0x0071_4a60,
+            0x008b_6200,
+            0x00b4_f450,
+            0x00b6_c0d0,
+            0x00b9_7e30,
+            0x00b9_8380,
+        ])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             p2_world(e);
@@ -4496,6 +4486,20 @@ fn main_p2_world_pass() {
     ))
     .family(&main_unit::MAIN)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_4eb0,
+        0x0040_4ee0,
+        0x0041_4430,
+        0x0042_ce10,
+        0x0045_c670,
+        0x0066_29f0,
+        0x0070_2360,
+        0x0070_2870,
+        0x0070_5a00,
+        0x0070_5e80,
+        0x0070_79b0,
+        0x0071_2e60,
+    ])
     .inputs(&[
         Input::Word,
         Input::Word,
@@ -4514,6 +4518,30 @@ fn main_p2_world_pass() {
     Diff::new(entry!(0x0087_61e0, main_p2::fn_008761e0(Ptr, u32, u32)))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0043_d410,
+            0x0045_0b80,
+            0x0045_c670,
+            0x0047_6a80,
+            0x004a_0d10,
+            0x004a_0fd0,
+            0x004b_c320,
+            0x004e_ced0,
+            0x0055_85e0,
+            0x0066_29f0,
+            0x0070_5a00,
+            0x0070_7ad0,
+            0x0071_2e60,
+            0x0071_4a60,
+            0x007f_a950,
+            0x008b_6200,
+            0x008c_51c0,
+            0x0096_7ae0,
+            0x00a5_9d30,
+            0x00b6_c0d0,
+            0x00b9_7e30,
+            0x00b9_8380,
+        ])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .max_cases(8)
         .setup(|e, c| {
