@@ -23,6 +23,9 @@ use engine_typed::{crt, scene};
 /// vtable, whether `EffectItem::Load` succeeds, the form the lookup finds, the JIP seams' answers.
 const CONFIG: u32 = 0x0300_0000;
 const ALLOCATION_FAILS: u32 = CONFIG;
+const FAIL_ALL: u32 = 1;
+const FAIL_ITEM: u32 = 2;
+const EFFECT_ITEM_BYTES: u32 = 0x24;
 const MEDICINE: u32 = CONFIG + 4;
 const FOOD: u32 = CONFIG + 8;
 const ITEM_LOADS: u32 = CONFIG + 0xc;
@@ -185,7 +188,8 @@ fn world(e: &mut Engine) {
     // The memory manager's allocation (`operator new`'s, native in the CRT family) and
     // `operator delete`.
     e.register(0x00aa_3e40, |e, a| {
-        if e.mem.u32(ALLOCATION_FAILS) != 0 {
+        let failure = e.mem.u32(ALLOCATION_FAILS);
+        if failure == FAIL_ALL || (failure == FAIL_ITEM && a[1] == EFFECT_ITEM_BYTES) {
             ret(0)
         } else {
             ret(e.mem.alloc(a[1]))
@@ -566,6 +570,8 @@ fn magic_status_list_delete() {
 fn magic_effect_list_load() {
     // The chunk (CTDA, EFID, another), the effect read last (none, plain, hostile), whether the form
     // is a setting (none, a setting, another form), the allocation fails, the item loads, a name.
+    const EFID: u32 = 1;
+    const VALID_SETTING: u32 = 1;
     Diff::new(entry!(
         0x0040_5760,
         list::load(Ptr<list::EffectItemList>, u32, u32)
@@ -585,11 +591,14 @@ fn magic_effect_list_load() {
         Input::Of(&[0, 1, 2]),
         Input::Of(&[0, 1, 2]),
         Input::Of(&[0, 1, 2]),
-        Input::Of(&[0, 1]),
+        Input::Of(&[0, FAIL_ALL, FAIL_ITEM]),
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),
     ])
     .max_cases(1000)
+    // The failed load copies the setting name for a warning. At 004038e1 the copy
+    // writes to the null buffer if this second allocation also fails.
+    .expect_stops(|c| c.word(0) == EFID && c.word(2) == VALID_SETTING && c.word(3) == FAIL_ALL)
     .setup(|e, case| {
         world(e);
         cast(e);
