@@ -23,7 +23,6 @@ const VALUE_MODIFIER_EFFECT_START: u32 = 0x0082_c000;
 const VALUE_MODIFIER_EFFECT_UPDATE: u32 = 0x0082_c660;
 /// `ValueModifierEffect::Finish` (`0082c810`).
 const VALUE_MODIFIER_EFFECT_FINISH: u32 = 0x0082_c810;
-/// `CombatController::StartCalmed` (`009807d0`).
 
 /// The effect's target as an actor (`00822b40` of `0059bb30`), null without a target.
 pub(super) fn target_actor(e: &mut Engine, this: u32) -> u32 {

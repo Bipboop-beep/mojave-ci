@@ -5444,7 +5444,7 @@ pub fn combat_group_load_game(e: &mut Engine, this: Ptr<CombatGroup>, buffer: Pt
     for index in 0..count {
         let slot = e.call(CLUSTER_AT, &args![clusters, index]).u32();
         let memory = e.call(OPERATOR_NEW_SMALL, &args![0x14u32]).u32();
-        let cluster = if memory == 0 {
+        let cluster: Ptr = if memory == 0 {
             Ptr::NULL
         } else {
             e.call(0x0098_dc00, &engine_core::args![Ptr::<()>::new(memory)])

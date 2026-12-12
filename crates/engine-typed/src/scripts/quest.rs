@@ -102,11 +102,6 @@ const CHANGE_QUEST_FLAGS: u32 = 2;
 
 const SCRIPT_LOCALS_DELETE: u32 = 0x0041_af70;
 
-/// The destructors `TESQuest`'s takes down: the editor ID string
-/// (`004037d0`), the condition list (`006808b0`), the two lists (`0046ffb0`),
-/// `TESFullName` (`00591300`), `TESIcon` (`00402c40`) and `TESForm`
-/// (`00483630`), all `thiscall` with no stack words.
-
 /// `""` in `.rdata` (`01011584`).
 const EMPTY_TEXT: u32 = 0x0101_1584;
 

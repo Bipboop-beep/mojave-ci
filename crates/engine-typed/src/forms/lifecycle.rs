@@ -13,15 +13,7 @@ pub fn extra_cell3_d_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const ARGUMENT_2: u32 = 2;
     const EXTRA_CELL_3D_VTABLE: u32 = 0x0101_4204;
     const FIELD_C: u32 = 0xc;
-    engine_core::typed_call!(
-        crate::cell_refs::FAMILY,
-        0x0040_ec80,
-        crate::cell_refs::extra_list::extra_data_new(
-            e,
-            crate::word_as(this),
-            crate::word_as(ARGUMENT_2)
-        )
-    );
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0040_ec80, crate::cell_refs::extra_list::extra_data_new(e, crate::word_as(this), crate::word_as(ARGUMENT_2)); words this, ARGUMENT_2);
     e.mem.set_u32(this.addr(), EXTRA_CELL_3D_VTABLE);
     engine_core::typed_call!(
         crate::animation::FAMILY,
@@ -69,14 +61,10 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 00449c50
-pub fn destruct(e: &mut Engine, this: Ptr) {
+pub fn clear_string_on_destruction(e: &mut Engine, this: Ptr) {
     const VTABLE: u32 = 0x0101_72dc;
     e.mem.set_u32(this.addr(), VTABLE);
-    engine_core::typed_call!(
-        crate::lockfree::FAMILY,
-        0x0044_c480,
-        crate::lockfree::map::clear(e, crate::word_as(this), 1u8)
-    );
+    engine_core::typed_call!(crate::lockfree::FAMILY, 0x0044_c480, crate::lockfree::map::clear(e, crate::word_as(this), 1u8); words this, 1u32);
     engine_core::typed_call!(
         crate::lockfree::FAMILY,
         0x0044_c1e0,
@@ -88,11 +76,7 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
 pub fn destruct_2(e: &mut Engine, this: Ptr) {
     const VTABLE: u32 = 0x0101_732c;
     e.mem.set_u32(this.addr(), VTABLE);
-    engine_core::typed_call!(
-        crate::lockfree::FAMILY,
-        0x0044_c480,
-        crate::lockfree::map::clear(e, crate::word_as(this), 1u8)
-    );
+    engine_core::typed_call!(crate::lockfree::FAMILY, 0x0044_c480, crate::lockfree::map::clear(e, crate::word_as(this), 1u8); words this, 1u32);
     engine_core::typed_call!(
         crate::lockfree::FAMILY,
         0x0044_c3f0,
@@ -104,11 +88,7 @@ pub fn destruct_2(e: &mut Engine, this: Ptr) {
 pub fn destruct_3(e: &mut Engine, this: Ptr) {
     const VTABLE: u32 = 0x0101_737c;
     e.mem.set_u32(this.addr(), VTABLE);
-    engine_core::typed_call!(
-        crate::lockfree::FAMILY,
-        0x0044_c480,
-        crate::lockfree::map::clear(e, crate::word_as(this), 1u8)
-    );
+    engine_core::typed_call!(crate::lockfree::FAMILY, 0x0044_c480, crate::lockfree::map::clear(e, crate::word_as(this), 1u8); words this, 1u32);
     engine_core::typed_call!(
         crate::lockfree::FAMILY,
         0x0044_cae0,
@@ -272,11 +252,8 @@ pub fn tesdatahandler_query_topic_info_list_function(
 // Typed from 00461960
 pub fn tesdatahandler_query_cell_array_count(e: &mut Engine, this: Ptr) -> u32 {
     const ARRAY_INTERIOR_CELLS: u32 = 0x1dc;
-    u32::from(engine_core::typed_call!(
-        crate::dispatch::FAMILY,
-        0x0099_38b0,
-        crate::dispatch::scene::esize(e, crate::word_as(this.byte_add(ARRAY_INTERIOR_CELLS)))
-    ))
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x0099_38b0, crate::dispatch::scene::esize(e, crate::word_as(this.byte_add(ARRAY_INTERIOR_CELLS))); registers this.byte_add(ARRAY_INTERIOR_CELLS))
+        .u32()
 }
 
 // Typed from 00462230
@@ -489,7 +466,7 @@ pub fn bgs_clip_rounds_form_construct(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 004750e0
-pub fn destruct_4(e: &mut Engine, this: Ptr) {
+pub fn bgs_clip_rounds_form_destruct(e: &mut Engine, this: Ptr) {
     const VTABLE: u32 = 0x0101_a644;
     e.mem.set_u32(this.addr(), VTABLE);
     engine_core::typed_call!(
@@ -591,11 +568,7 @@ pub fn bgsdestructibleobjectform_construct_3(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn bgsdestructibleobjectform_destruct(e: &mut Engine, this: Ptr) {
     const VTABLE: u32 = 0x0101_a8e8;
     e.mem.set_u32(this.addr(), VTABLE);
-    engine_core::typed_call!(
-        crate::dispatch::FAMILY,
-        0x0084_54f0,
-        crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8)
-    );
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x0084_54f0, crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8); words this, 1u32);
 }
 
 // Typed from 004792c0
@@ -751,7 +724,7 @@ pub fn bgs_repair_item_list_construct(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 0047b880
-pub fn destruct_5(e: &mut Engine, this: Ptr) {
+pub fn bgs_repair_item_list_destruct(e: &mut Engine, this: Ptr) {
     const VTABLE: u32 = 0x0101_ade8;
     e.mem.set_u32(this.addr(), VTABLE);
     engine_core::typed_call!(
@@ -1039,11 +1012,7 @@ pub fn bgssceneinfo_construct(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn bgssceneinfo_destruct_3(e: &mut Engine, this: Ptr) {
     const SCENE_DATA_ARRAY_VTABLE: u32 = 0x0101_edac;
     e.mem.set_u32(this.addr(), SCENE_DATA_ARRAY_VTABLE);
-    engine_core::typed_call!(
-        crate::dispatch::FAMILY,
-        0x0084_54f0,
-        crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8)
-    );
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x0084_54f0, crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8); words this, 1u32);
 }
 
 // Typed from 004aa680
@@ -1087,16 +1056,7 @@ pub fn tex_user_data_construct(e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 004aff00
 pub fn construct_2(e: &mut Engine, this: Ptr, first: u32, second: u32) -> Ptr {
     const VTABLE: u32 = 0x0101_fbd4;
-    engine_core::typed_call!(
-        crate::scene::FAMILY,
-        0x004b_0260,
-        crate::scene::containers::object_array_new(
-            e,
-            crate::word_as(this),
-            crate::word_as(first),
-            crate::word_as(second)
-        )
-    );
+    engine_core::typed_call!(crate::scene::FAMILY, 0x004b_0260, crate::scene::containers::object_array_new(e, crate::word_as(this), crate::word_as(first), crate::word_as(second)); words this, first, second);
     e.mem.set_u32(this.addr(), VTABLE);
     this
 }
@@ -1701,11 +1661,7 @@ pub fn construct_6(e: &mut Engine, this: Ptr) {
 
 // Typed from 004fedc0
 pub fn bgstalkingactivator_query_form_call_4011_d0(e: &mut Engine, this: Ptr) -> u32 {
-    u32::from(engine_core::typed_call!(
-        crate::dispatch::FAMILY,
-        0x0040_11d0,
-        crate::dispatch::form_words::flag_20000(e, crate::word_as(this))
-    ))
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_11d0, crate::dispatch::form_words::flag_20000(e, crate::word_as(this)); registers this).u32()
 }
 
 // Typed from 004ffaa0
@@ -2364,11 +2320,7 @@ pub fn create_form_of_type_construct_8(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(base + OFFSET_74, VTABLE_6);
     e.mem.set_u32(base + FIELD_7C, VTABLE_7);
     e.call(0x004f_15a0, &args![base + FIELD_C, ARGUMENT_2]);
-    engine_core::typed_call!(
-        crate::forms::FAMILY,
-        0x0048_4ab0,
-        crate::forms::tesform::set_flag_8(e, crate::word_as(base + FIELD_C), true)
-    );
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(base + FIELD_C), true); words base + FIELD_C, 1u32);
     this
 }
 
@@ -2470,11 +2422,7 @@ pub fn create_form_of_type_construct_9(e: &mut Engine, this: Ptr) -> Ptr {
         0x0050_8f70,
         crate::forms::lifecycle::construct_9(e, crate::word_as(this))
     );
-    engine_core::typed_call!(
-        crate::forms::FAMILY,
-        0x0048_4ab0,
-        crate::forms::tesform::set_flag_8(e, crate::word_as(this), true)
-    );
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
     this
 }
 
@@ -2653,11 +2601,7 @@ pub fn create_form_of_type_construct_11(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(base + FIELD_8C, VTABLE_9);
     e.mem.set_u32(base + FIELD_9C, VTABLE_10);
     e.call(0x004f_15a0, &args![this, ARGUMENT_2]);
-    engine_core::typed_call!(
-        crate::forms::FAMILY,
-        0x0048_4ab0,
-        crate::forms::tesform::set_flag_8(e, crate::word_as(this), true)
-    );
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
     this
 }
 
@@ -2734,11 +2678,7 @@ pub fn create_form_of_type_construct_12(e: &mut Engine, this: Ptr) -> Ptr {
         0x0048_3710,
         crate::dispatch::refs::nothing_1(e, crate::word_as(this))
     );
-    engine_core::typed_call!(
-        crate::forms::FAMILY,
-        0x0048_4ab0,
-        crate::forms::tesform::set_flag_8(e, crate::word_as(this), true)
-    );
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
     this
 }
 
@@ -2852,11 +2792,7 @@ pub fn create_form_of_type_construct_13(e: &mut Engine, this: Ptr) -> Ptr {
         0x0048_3710,
         crate::dispatch::refs::nothing_1(e, crate::word_as(this))
     );
-    engine_core::typed_call!(
-        crate::forms::FAMILY,
-        0x0048_4ab0,
-        crate::forms::tesform::set_flag_8(e, crate::word_as(this), true)
-    );
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
     this
 }
 
@@ -3010,11 +2946,7 @@ pub fn create_form_of_type_construct_15(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(base, VTABLE);
     e.mem.set_u32(base + OFFSET_30, VTABLE_2);
     e.call(0x004f_15a0, &args![this, ARGUMENT_2]);
-    engine_core::typed_call!(
-        crate::forms::FAMILY,
-        0x0048_4ab0,
-        crate::forms::tesform::set_flag_8(e, crate::word_as(this), true)
-    );
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
     this
 }
 
@@ -3181,11 +3113,7 @@ pub fn create_form_of_type_construct_16(e: &mut Engine, this: Ptr) -> Ptr {
         0x0051_0710,
         crate::forms::lifecycle::update_field_74(e, crate::word_as(this))
     );
-    engine_core::typed_call!(
-        crate::forms::FAMILY,
-        0x0048_4ab0,
-        crate::forms::tesform::set_flag_8(e, crate::word_as(this), true)
-    );
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
     this
 }
 
@@ -3759,12 +3687,7 @@ pub fn tesobjectcont_initialize_field_98(e: &mut Engine, this: Ptr) {
 pub fn tesobjectcont_query_field_c(e: &mut Engine, this: Ptr) -> u32 {
     const FIELD_C: u32 = 0xc;
     let lock = e.mem.u32(this.addr() + FIELD_C);
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-        crate::extra_data::FAMILY,
-        0x0043_0a90,
-        crate::extra_data::objects::lock_set_locked(e, crate::word_as(lock), false)
-    ))
-    .u32()
+    engine_core::typed_call!(crate::extra_data::FAMILY, 0x0043_0a90, crate::extra_data::objects::lock_set_locked(e, crate::word_as(lock), false); registers lock, 0u32).u32()
 }
 
 // Typed from 005173e0
@@ -3981,11 +3904,7 @@ pub fn create_form_of_type_construct_21(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(base + OFFSET_94, VTABLE_10);
     e.mem.set_u32(base + FIELD_A4, VTABLE_11);
     e.call(0x004f_15a0, &args![this, ARGUMENT_2]);
-    engine_core::typed_call!(
-        crate::forms::FAMILY,
-        0x0048_4ab0,
-        crate::forms::tesform::set_flag_8(e, crate::word_as(this), true)
-    );
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
     this
 }
 
@@ -4196,11 +4115,7 @@ pub fn create_form_of_type_construct_22(e: &mut Engine, this: Ptr) -> Ptr {
         0x0051_a980,
         crate::forms::fields::write_u32_at_a8(e, crate::word_as(this))
     );
-    engine_core::typed_call!(
-        crate::forms::FAMILY,
-        0x0048_4ab0,
-        crate::forms::tesform::set_flag_8(e, crate::word_as(this), true)
-    );
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
     this
 }
 
@@ -4412,19 +4327,8 @@ pub fn tesobjectweap_query_rt_dynamic_cast(
             0u32
         )
     );
-    u32::from(engine_core::typed_call!(
-        crate::forms::FAMILY,
-        0x0050_f670,
-        crate::forms::object::cast_and_call(
-            e,
-            crate::word_as(this),
-            crate::word_as(first),
-            crate::word_as(object),
-            crate::word_as(flag),
-            crate::word_as(third),
-            crate::word_as(fourth)
-        )
-    ))
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0050_f670, crate::forms::object::cast_and_call(e, crate::word_as(this), crate::word_as(first), crate::word_as(object), crate::word_as(flag), crate::word_as(third), crate::word_as(fourth)); registers this, first, object, flag, third, fourth)
+    .u32()
 }
 
 // Typed from 00527b70
@@ -4581,11 +4485,7 @@ pub fn teslandtexture_teslandtexture(e: &mut Engine, this: Ptr) -> Ptr {
         crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(base + OFFSET_20))
     );
     e.call(0x004f_15a0, &args![this, ARGUMENT_2]);
-    engine_core::typed_call!(
-        crate::forms::FAMILY,
-        0x0048_4ab0,
-        crate::forms::tesform::set_flag_8(e, crate::word_as(this), true)
-    );
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0054_0d80,
@@ -5813,11 +5713,7 @@ pub fn tesloadscreen_tesloadscreen(e: &mut Engine, this: Ptr) -> Ptr {
         crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(base + OFFSET_38))
     );
     e.call(0x004f_15a0, &args![this, ARGUMENT_2]);
-    engine_core::typed_call!(
-        crate::forms::FAMILY,
-        0x0048_4ab0,
-        crate::forms::tesform::set_flag_8(e, crate::word_as(this), true)
-    );
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
     e.mem.set_u32(base + OFFSET_34, 0);
     this
 }
@@ -6044,11 +5940,7 @@ pub fn bgsentrypointfunction_clear(e: &mut Engine, this: Ptr) {
     const FIELD_5C: u32 = 0x5c;
     const OFFSET_8: u32 = 8;
     e.mem.set_u16(this.addr() + FIELD_5C, 0);
-    engine_core::typed_call!(
-        crate::forms::FAMILY,
-        0x0048_4ab0,
-        crate::forms::tesform::set_flag_8(e, crate::word_as(this.addr() + OFFSET_8), false)
-    );
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this.addr() + OFFSET_8), false); words this.addr() + OFFSET_8, 0u32);
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0048_4490,
@@ -6319,22 +6211,14 @@ pub fn destruct_24(e: &mut Engine, this: Ptr) {
 pub fn bgsragdoll_destruct(e: &mut Engine, this: Ptr) {
     const LOOK_IK_ARRAY_VTABLE: u32 = 0x0104_730c;
     e.mem.set_u32(this.addr(), LOOK_IK_ARRAY_VTABLE);
-    engine_core::typed_call!(
-        crate::dispatch::FAMILY,
-        0x0084_54f0,
-        crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8)
-    );
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x0084_54f0, crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8); words this, 1u32);
 }
 
 // Typed from 005ef3b0
 pub fn bgsragdoll_destruct_2(e: &mut Engine, this: Ptr) {
     const GRAB_IK_ARRAY_VTABLE: u32 = 0x0104_7320;
     e.mem.set_u32(this.addr(), GRAB_IK_ARRAY_VTABLE);
-    engine_core::typed_call!(
-        crate::dispatch::FAMILY,
-        0x0084_54f0,
-        crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8)
-    );
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x0084_54f0, crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8); words this, 1u32);
 }
 
 // Typed from 005effc0
@@ -7063,11 +6947,7 @@ pub fn tesnpc_destruct(e: &mut Engine, this: Ptr) {
 pub fn tesnpc_destruct_2(e: &mut Engine, this: Ptr) {
     const VTABLE_BS_SIMPLE_ARRAY: u32 = 0x0104_ab04;
     e.mem.set_u32(this.addr(), VTABLE_BS_SIMPLE_ARRAY);
-    engine_core::typed_call!(
-        crate::dispatch::FAMILY,
-        0x0084_54f0,
-        crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8)
-    );
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x0084_54f0, crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8); words this, 1u32);
 }
 
 // Typed from 0060bdd0
@@ -7205,17 +7085,7 @@ pub fn interface_initialize_globals(e: &mut Engine) {
 
 // Typed from 00616640
 pub fn tesreputation_load_game(e: &mut Engine, this: Ptr, first: u32, second: u32) -> u32 {
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-        crate::forms::FAMILY,
-        0x0048_4c50,
-        crate::forms::tesform::load_game(
-            e,
-            crate::word_as(this),
-            crate::word_as(first),
-            crate::word_as(second)
-        )
-    ))
-    .u32()
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4c50, crate::forms::tesform::load_game(e, crate::word_as(this), crate::word_as(first), crate::word_as(second)); registers this, first, second).u32()
 }
 
 // Typed from 00616d70
@@ -7928,7 +7798,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0040_ec00, extra_cell3_d_construct(Ptr) -> Ptr),
         entry!(0x0043_00a0, initialize(Ptr) -> Ptr),
         entry!(0x0043_8bb0, construct(Ptr) -> Ptr),
-        entry!(0x0044_9c50, destruct(Ptr)),
+        entry!(0x0044_9c50, clear_string_on_destruction(Ptr)),
         entry!(0x0044_9d60, destruct_2(Ptr)),
         entry!(0x0044_9ec0, destruct_3(Ptr)),
         entry!(0x0044_fae0, initialize_critical_section_construct(Ptr) -> Ptr),
@@ -7974,7 +7844,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0047_4d10, base_form_component_construct(Ptr) -> Ptr),
         entry!(0x0047_4d40, base_form_component_destruct(Ptr)),
         entry!(0x0047_50b0, bgs_clip_rounds_form_construct(Ptr) -> Ptr),
-        entry!(0x0047_50e0, destruct_4(Ptr)),
+        entry!(0x0047_50e0, bgs_clip_rounds_form_destruct(Ptr)),
         entry!(0x0047_51d0, bgsdestructibleobjectform_construct(Ptr) -> Ptr),
         entry!(0x0047_5350, bgs_destructible_object_form_construct(Ptr) -> Ptr),
         entry!(0x0047_5380, bgs_destructible_object_form_destruct(Ptr)),
@@ -7996,7 +7866,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
             bgs_pickup_putdown_sounds_initialize_data_component(Ptr)
         ),
         entry!(0x0047_b850, bgs_repair_item_list_construct(Ptr) -> Ptr),
-        entry!(0x0047_b880, destruct_5(Ptr)),
+        entry!(0x0047_b880, bgs_repair_item_list_destruct(Ptr)),
         entry!(0x0047_bd40, bgs_touch_spell_form_initialize_field_4(Ptr)),
         entry!(0x0048_1610, tes_container_tes_container(Ptr) -> Ptr),
         entry!(0x0048_18b0, tescontainer_construct(Ptr) -> Ptr),

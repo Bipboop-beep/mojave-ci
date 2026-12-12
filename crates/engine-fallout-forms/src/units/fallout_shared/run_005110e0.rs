@@ -416,7 +416,7 @@ pub fn fn_005111e0(e: &mut Engine, this: Ptr, form: u32) -> bool {
                 &engine_core::args![Ptr::<()>::new(other), Ptr::<()>::new(strings)],
             )
             .ptr();
-        let mine = e
+        let mine: Ptr = e
             .call(
                 0x0051_10e0,
                 &engine_core::args![this, Ptr::<()>::new(strings + 8)],

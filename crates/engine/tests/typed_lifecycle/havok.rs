@@ -24,7 +24,7 @@ fn fields_from_00c66300() {
         lifecycle::bhkragdollcontroller_initialize_field_4(u32, Ptr, u32, u32)
     ))
     .family(&HAVOK)
-    .with_method(&[Word, Object(0xa), Word, Word], &[], &[], false)
+    .with_method(&[Word, Object(0xc), Word, Word], &[], &[], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x00c7_fb20, lifecycle::bhkutilfunctions_install_table(Ptr) -> u32))
@@ -63,19 +63,19 @@ fn fields_from_00c66300() {
     .with_method(&[Object(0x1c), Word], &[], &[], false)
     .run()
     .assert_same();
-    Diff::new(entry!(0x00cd_4260, lifecycle::construct_3(u32) -> u32))
+    Diff::new(entry!(0x00cd_4260, lifecycle::construct_character_state_1(u32) -> u32))
         .family(&HAVOK)
-        .with_method(&[Object(8)], &[], &[], false)
+        .with_method(&[Object(0xa)], &[], &[], false)
         .run()
         .assert_same();
-    Diff::new(entry!(0x00cd_44c0, lifecycle::construct_4(u32) -> u32))
+    Diff::new(entry!(0x00cd_44c0, lifecycle::construct_character_state_5(u32) -> u32))
         .family(&HAVOK)
-        .with_method(&[Object(8)], &[], &[], false)
+        .with_method(&[Object(0xa)], &[], &[], false)
         .run()
         .assert_same();
-    Diff::new(entry!(0x00cd_47e0, lifecycle::construct_5(u32) -> u32))
+    Diff::new(entry!(0x00cd_47e0, lifecycle::construct_character_state_0(u32) -> u32))
         .family(&HAVOK)
-        .with_method(&[Object(9)], &[], &[], false)
+        .with_method(&[Object(0xc)], &[], &[], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00cf_7060, lifecycle::install_table(Ptr)))
@@ -109,14 +109,14 @@ fn fields_from_00c66300() {
         .with_method(&[Object(0xc)], &[], &[], false)
         .run()
         .assert_same();
-    Diff::new(entry!(0x00d0_81d0, lifecycle::hkp_linked_collidable_get_collision_entries_deterministic_unchecked(Ptr) -> Ptr)).family(&HAVOK).with_method(&[Word], &[], &[], false).run().assert_same();
-    Diff::new(entry!(0x00d0_81e0, lifecycle::hkp_linked_collidable_get_collision_entries_deterministic_unchecked_ov2(Ptr) -> Ptr)).family(&HAVOK).with_method(&[Word], &[], &[], false).run().assert_same();
+    Diff::new(entry!(0x00d0_81d0, lifecycle::hkp_linked_collidable_get_collision_entries_deterministic_unchecked(Ptr) -> Ptr)).family(&HAVOK).with_method(&[Object(0x54)], &[], &[], false).run().assert_same();
+    Diff::new(entry!(0x00d0_81e0, lifecycle::hkp_linked_collidable_get_collision_entries_deterministic_unchecked_ov2(Ptr) -> Ptr)).family(&HAVOK).with_method(&[Object(0x54)], &[], &[], false).run().assert_same();
     Diff::new(entry!(
         0x00d0_8560,
         lifecycle::hkpaabbtreeworldmanager_initialize_field_48(Ptr)
     ))
     .family(&HAVOK)
-    .with_method(&[Object(0x6a)], &[], &[], false)
+    .with_method(&[Object(0x6d)], &[], &[], false)
     .run()
     .assert_same();
 }
@@ -141,12 +141,12 @@ fn fields_from_00d21ce0() {
     .assert_same();
     Diff::new(entry!(0x00d2_bd00, lifecycle::hk_stdio_stream_reader_is_ok(Ptr, u32) -> u32))
         .family(&HAVOK)
-        .with_method(&[Object(0x11), Object(1)], &[], &[], false)
+        .with_method(&[Object(0x14), Object(1)], &[], &[], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d3_6bb0, lifecycle::hkplistagent_initialize(Ptr)))
         .family(&HAVOK)
-        .with_method(&[Object(0x12)], &[], &[], false)
+        .with_method(&[Object(0x15)], &[], &[], false)
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -154,7 +154,7 @@ fn fields_from_00d21ce0() {
         lifecycle::hkplistagent_initialize_2(Ptr)
     ))
     .family(&HAVOK)
-    .with_method(&[Object(0x12)], &[], &[], false)
+    .with_method(&[Object(0x15)], &[], &[], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x00d3_fce0, lifecycle::initialize(Ptr)))
@@ -164,17 +164,17 @@ fn fields_from_00d21ce0() {
         .assert_same();
     Diff::new(entry!(0x00d4_00f0, lifecycle::initialize_2(Ptr)))
         .family(&HAVOK)
-        .with_method(&[Object(0x31)], &[], &[], false)
+        .with_method(&[Object(0x34)], &[], &[], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d4_08e0, lifecycle::initialize_3(Ptr)))
         .family(&HAVOK)
-        .with_method(&[Object(0x12)], &[], &[], false)
+        .with_method(&[Object(0x15)], &[], &[], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d4_1ec0, lifecycle::initialize_4(Ptr)))
         .family(&HAVOK)
-        .with_method(&[Object(0x31)], &[], &[], false)
+        .with_method(&[Object(0x34)], &[], &[], false)
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -259,7 +259,7 @@ fn fields_from_00d21ce0() {
         lifecycle::hkpgskfagent_initialize_create_agent_function(Ptr)
     ))
     .family(&HAVOK)
-    .with_method(&[Object(0x12)], &[], &[], false)
+    .with_method(&[Object(0x15)], &[], &[], false)
     .run()
     .assert_same();
 }
@@ -268,7 +268,7 @@ fn fields_from_00d21ce0() {
 fn fields_from_00dc5d30() {
     Diff::new(entry!(0x00dc_5d30, lifecycle::tagfile_reader_construct(u32) -> u32))
         .family(&HAVOK)
-        .with_method(&[Object(8)], &[], &[], false)
+        .with_method(&[Object(0xa)], &[], &[], false)
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -307,7 +307,7 @@ fn fields_from_00dc5d30() {
         lifecycle::point_to_path_get_constraint_info(Ptr, u32)
     ))
     .family(&HAVOK)
-    .with_method(&[Word, Object(0x18)], &[], &[], false)
+    .with_method(&[Object(0x10), Object(0x18)], &[], &[], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x00e0_59d0, lifecycle::hk_memory_stream_reader_set_mark(Ptr, u32) -> u32))
@@ -317,7 +317,7 @@ fn fields_from_00dc5d30() {
         .assert_same();
     Diff::new(entry!(0x00e2_47a0, lifecycle::hkgpmesh_get_field_4(u32) -> u32))
         .family(&HAVOK)
-        .with_method(&[Object(0x10)], &[], &[], false)
+        .with_method(&[Object(0x14)], &[], &[], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00e4_8a80, lifecycle::install_table_3(Ptr)))
@@ -357,7 +357,7 @@ fn construction_from_00c66540() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00c6_7fc0, lifecycle::bhkworld_construct(Ptr) -> Ptr))
-        .with_method(&[Object(4)], &[], &[0x00c8_5770], false)
+        .with_method(&[Object(8)], &[], &[0x00c8_5770], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00c6_7fe0, lifecycle::bhkworld_destruct(Ptr) -> Ptr))
@@ -366,7 +366,7 @@ fn construction_from_00c66540() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00c9_0830, lifecycle::destruct_2(Ptr) -> Ptr))
-        .with_method(&[Object(0x16)], &[], &[0x00cf_6da0, 0x00cf_6d30], false)
+        .with_method(&[Object(0x1c)], &[], &[0x00cf_6da0, 0x00cf_6d30], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00ca_9a80, lifecycle::bhkmalleableconstraint_construct(Ptr) -> Ptr))
@@ -392,7 +392,12 @@ fn construction_from_00c66540() {
         .assert_same();
     Diff::new(entry!(0x00cd_06a0, lifecycle::hk_thread_memory_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_method(&[Object(4), Word], &[], &[0x00d2_c7a0, 0x00cb_f1a0], false).run().assert_same();
     Diff::new(entry!(0x00ce_4a20, lifecycle::hkaskeletonmapper_copy_construct(Ptr, Ptr) -> Ptr))
-        .with_method(&[Object(8), Word], &[], &[0x00ce_5310, 0x00ce_4ae0], false)
+        .with_method(
+            &[Object(0x14), Word],
+            &[],
+            &[0x00ce_5310, 0x00ce_4ae0],
+            false,
+        )
         .run()
         .assert_same();
     Diff::new(entry!(0x00cf_3f40, lifecycle::construct_empty_instance(Ptr, u8) -> Ptr))
@@ -419,17 +424,17 @@ fn construction_from_00c66540() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00d0_65e0, lifecycle::physics_system_construct(Ptr) -> Ptr))
-        .with_method(&[Object(0x41)], &[], &[0x00cb_0b80], false)
+        .with_method(&[Object(0x44)], &[], &[0x00cb_0b80], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d0_6f50, lifecycle::hk_statistics_collector_constructor(Ptr, u32) -> Ptr))
         .family(&HAVOK)
-        .with_method(&[Object(0x11), Word], &[], &[], false)
+        .with_method(&[Object(0x14), Word], &[], &[], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d0_a2d0, lifecycle::construct_7(Ptr, u32, u8) -> Ptr))
         .with_method(
-            &[Object(0x22), Word, Word],
+            &[Object(0x25), Word, Word],
             &[],
             &[0x00c9_3820, 0x00c9_3860],
             false,
@@ -437,7 +442,7 @@ fn construction_from_00c66540() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00d0_b180, lifecycle::construct_8(Ptr) -> Ptr))
-        .with_method(&[Object(0x14)], &[], &[0x00d9_e860], false)
+        .with_method(&[Object(0x18)], &[], &[0x00d9_e860], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d1_07b0, lifecycle::hk_referenced_object_construct(Ptr) -> Ptr))
@@ -457,14 +462,14 @@ fn construction_from_00d107d0() {
     Diff::new(
         entry!(0x00d1_e160, lifecycle::hkp_fixed_rigid_motion_construct(Ptr, Ptr, Ptr) -> Ptr),
     )
-    .with_method(&[Object(9), Word, Word], &[], &[0x00d1_dfa0], false)
+    .with_method(&[Object(0xc), Word, Word], &[], &[0x00d1_dfa0], false)
     .run()
     .assert_same();
     Diff::new(
         entry!(0x00d1_f730, lifecycle::hkp_shape_phantom_construct(Ptr, u32, u32, u32) -> Ptr),
     )
     .with_method(
-        &[Object(0x16d), Word, Word, Word],
+        &[Object(0x170), Word, Word, Word],
         &[],
         &[0x00c9_ea40],
         false,
@@ -475,14 +480,14 @@ fn construction_from_00d107d0() {
         entry!(0x00d2_1410, lifecycle::hkp_shape_collection_constructor(Ptr, u32, u8) -> Ptr),
     )
     .family(&HAVOK)
-    .with_method(&[Object(0x16), Word, Word], &[], &[], false)
+    .with_method(&[Object(0x19), Word, Word], &[], &[], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x00d2_1930, lifecycle::hkp_thin_box_motion_construct(Ptr, u32, u32) -> Ptr))
-        .with_method(&[Object(9), Word, Word], &[], &[0x00d1_e690], false)
+        .with_method(&[Object(0xc), Word, Word], &[], &[0x00d1_e690], false)
         .run()
         .assert_same();
-    Diff::new(entry!(0x00d2_6b50, lifecycle::hkptrisampledheightfieldbvtreeshape_construct(Ptr, Ptr, u8) -> Ptr)).with_method(&[Object(0x21), Word, Word], &[], &[0x00c9_0510], false).run().assert_same();
+    Diff::new(entry!(0x00d2_6b50, lifecycle::hkptrisampledheightfieldbvtreeshape_construct(Ptr, Ptr, u8) -> Ptr)).with_method(&[Object(0x24), Word, Word], &[], &[0x00c9_0510], false).run().assert_same();
     Diff::new(entry!(0x00d2_cda0, lifecycle::hkcpujobthreadpool_initialize(Ptr) -> Ptr))
         .with_method(&[Object(0x30)], &[], &[0x00d8_7910, 0x00d0_4350], false)
         .run()
@@ -514,7 +519,7 @@ fn construction_from_00d107d0() {
         .assert_same();
     Diff::new(entry!(0x00d4_ff60, lifecycle::hkpprismaticconstraintdata_initialize(Ptr) -> Ptr))
         .family(&HAVOK)
-        .with_method(&[Object(0xb6)], &[], &[], false)
+        .with_method(&[Object(0xb8)], &[], &[], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d5_44f0, lifecycle::hkpmoppbvtreeshape_construct(Ptr, Ptr, Ptr) -> Ptr))
@@ -527,18 +532,18 @@ fn construction_from_00d107d0() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_0830, lifecycle::hk_oarchive_constructor(Ptr, Ptr, u8) -> Ptr))
-        .with_method(&[Object(0xd), Word, Word], &[], &[0x00c9_0510], false)
+        .with_method(&[Object(0x10), Word, Word], &[], &[0x00c9_0510], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d6_2ef0, lifecycle::hkp_world_viewer_base_construct(Ptr, Ptr, u8) -> Ptr))
-        .with_method(&[Object(0x29), Word, Word], &[], &[0x00dd_ccb0], false)
+        .with_method(&[Object(0x2c), Word, Word], &[], &[0x00dd_ccb0], false)
         .run()
         .assert_same();
     Diff::new(
         entry!(0x00d6_3280, lifecycle::hkp_world_memory_viewer_construct(Ptr, u32, Ptr) -> Ptr),
     )
     .with_method(
-        &[Object(0x24), Word, Word],
+        &[Object(0x2c), Word, Word],
         &[],
         &[0x00dd_ccb0, 0x00dd_f170],
         false,
@@ -586,7 +591,7 @@ fn construction_from_00d682d0() {
     .assert_same();
     Diff::new(entry!(0x00d7_33e0, lifecycle::construct_9(Ptr) -> Ptr))
         .family(&HAVOK)
-        .with_method(&[Object(9)], &[], &[], false)
+        .with_method(&[Object(0xc)], &[], &[], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d8_73b0, lifecycle::hkclassmemberaccessor_initialize_field_4(Ptr, u32, u32) -> Ptr)).family(&HAVOK).with_method(&[Object(8), Word, Word], &[], &[], false).run().assert_same();
@@ -636,7 +641,12 @@ fn construction_from_00d682d0() {
         .assert_same();
     Diff::new(entry!(0x00dc_1680, lifecycle::hk_structure_layout_hk_structure_layout_ov2(Ptr, Ptr) -> Ptr)).family(&HAVOK).with_method(&[Object(4), Object(4)], &[], &[], false).run().assert_same();
     Diff::new(entry!(0x00dd_51a0, lifecycle::hkpmoppcompiler_construct(Ptr, Ptr) -> Ptr))
-        .with_method(&[Object(8), Word], &[], &[0x00dd_5150, 0x00dd_5170], false)
+        .with_method(
+            &[Object(0xc), Word],
+            &[],
+            &[0x00dd_5150, 0x00dd_5170],
+            false,
+        )
         .run()
         .assert_same();
     Diff::new(entry!(0x00dd_fb70, lifecycle::hkp_shape_display_builder_environment_constructor(Ptr) -> Ptr)).family(&HAVOK).with_method(&[Object(8)], &[], &[], false).run().assert_same();
@@ -664,7 +674,7 @@ fn construction_from_00d682d0() {
 fn construction_from_00df8910() {
     Diff::new(entry!(0x00df_8910, lifecycle::initialize_field_14(Ptr, Ptr) -> Ptr))
         .family(&HAVOK)
-        .with_method(&[Object(0x15), Object(1)], &[], &[], false)
+        .with_method(&[Object(0x18), Object(1)], &[], &[], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00df_c850, lifecycle::hk_array_construct(Ptr, u32) -> Ptr))
@@ -689,7 +699,7 @@ fn construction_from_00df8910() {
         .with_method(&[Object(0xdc), Word], &[], &[0x00cd_2c50], false)
         .run()
         .assert_same();
-    Diff::new(entry!(0x00e0_1140, lifecycle::hkp_compressed_sampled_height_field_shape_get_triangle_flip_impl(Ptr, Ptr) -> Ptr)).family(&HAVOK).with_method(&[Object(0x6d), Object(1)], &[], &[], false).run().assert_same();
+    Diff::new(entry!(0x00e0_1140, lifecycle::hkp_compressed_sampled_height_field_shape_get_triangle_flip_impl(Ptr, Ptr) -> Ptr)).family(&HAVOK).with_method(&[Object(0x70), Object(1)], &[], &[], false).run().assert_same();
     Diff::new(entry!(0x00e0_2ef0, lifecycle::hk_offset_only_stream_writer_constructor(Ptr) -> Ptr))
         .family(&HAVOK)
         .with_method(&[Object(0x10)], &[], &[], false)
@@ -710,7 +720,7 @@ fn construction_from_00df8910() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00e2_ea20, lifecycle::hkresourcehandle_construct(Ptr, u32) -> Ptr))
-        .with_method(&[Object(4), Word], &[], &[0x00cb_0a70], false)
+        .with_method(&[Object(0x10), Word], &[], &[0x00cb_0a70], false)
         .run()
         .assert_same();
     Diff::new(
@@ -724,7 +734,7 @@ fn construction_from_00df8910() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00e3_4800, lifecycle::hk_string_ptr_construct_2(Ptr, u32) -> Ptr))
-        .with_method(&[Object(4), Word], &[], &[0x00cb_0a70], false)
+        .with_method(&[Object(0x10), Word], &[], &[0x00cb_0a70], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00e3_f8e0, lifecycle::hkx_attribute_hkx_attribute(Ptr) -> Ptr))
@@ -748,7 +758,7 @@ fn construction_from_00df8910() {
         entry!(0x00e4_7400, lifecycle::hkp_linear_parametric_curve_is_closed_loop(Ptr, Ptr) -> Ptr),
     )
     .family(&HAVOK)
-    .with_method(&[Object(0xd), Object(1)], &[], &[], false)
+    .with_method(&[Object(0x10), Object(1)], &[], &[], false)
     .run()
     .assert_same();
 }
@@ -761,7 +771,7 @@ fn callbacks_from_00c66560() {
         .assert_same();
     Diff::new(entry!(0x00c6_8150, lifecycle::bhkworld_destruct_2(Ptr)))
         .family(&HAVOK)
-        .with_method(&[Word], &[], &[0x00ec_5fce, 0x00fd_f058], false)
+        .with_method(&[Object(0x1c)], &[], &[0x00ec_5fce, 0x00fd_f058], false)
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -777,7 +787,7 @@ fn callbacks_from_00c66560() {
         lifecycle::bhkragdollcontroller_update_memory_deallocate(u32, Ptr)
     ))
     .family(&HAVOK)
-    .with_method(&[Word, Object(0xa)], &[], &[0x00aa_4060], false)
+    .with_method(&[Word, Object(0xc)], &[], &[0x00aa_4060], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x00c8_1550, lifecycle::destruct(Ptr)))
@@ -1076,7 +1086,7 @@ fn callbacks_from_00cb3c80() {
     )
     .run()
     .assert_same();
-    Diff::new(entry!(0x00cd_0c50, lifecycle::hk_leak_detect_allocator_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_method(&[Word, Word], &[], &[0x00fd_f058, 0x00cb_f1a0], false).run().assert_same();
+    Diff::new(entry!(0x00cd_0c50, lifecycle::hk_leak_detect_allocator_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_method(&[Object(0x1c), Word], &[], &[0x00fd_f058, 0x00cb_f1a0], false).run().assert_same();
     Diff::new(entry!(
         0x00cd_2de0,
         lifecycle::bhk_shape_collection_destructor(Ptr)
@@ -1094,7 +1104,7 @@ fn callbacks_from_00cb3c80() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00cd_a8d0, lifecycle::hka_pose_get_synced_pose_model_space(Ptr) -> u32))
-        .with_method(&[Word], &[], &[0x00cd_a340], false)
+        .with_method(&[Object(0x14)], &[], &[0x00cd_a340], false)
         .run()
         .assert_same();
 }
@@ -1106,7 +1116,7 @@ fn callbacks_from_00cdb0a0() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00cd_b290, lifecycle::hka_pose_get_synced_pose_local_space(Ptr) -> u32))
-        .with_method(&[Word], &[], &[0x00cd_a690], false)
+        .with_method(&[Object(8)], &[], &[0x00cd_a690], false)
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1127,7 +1137,7 @@ fn callbacks_from_00cdb0a0() {
         0x00ce_29e0,
         lifecycle::hkaskeletonmapper_destruct(Ptr)
     ))
-    .with_method(&[Object(4)], &[], &[0x00ce_5370], false)
+    .with_method(&[Object(0x14)], &[], &[0x00ce_5370], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x00cf_45d0, lifecycle::construct_6(u32) -> u32))
@@ -1165,11 +1175,11 @@ fn callbacks_from_00cdb0a0() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00d0_8550, lifecycle::hkpaabbtreeworldmanager_clear(Ptr) -> u32))
-        .with_method(&[Object(0x6a)], &[], &[0x00cb_1a60], false)
+        .with_method(&[Object(0x6d)], &[], &[0x00cb_1a60], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d0_a270, lifecycle::invoke_field_10(Ptr, u32)))
-        .with_method(&[Object(0x14), Word], &[], &[0x00d9_7710], false)
+        .with_method(&[Object(0x14), Object(0x14)], &[], &[0x00d9_7710], false)
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1196,14 +1206,14 @@ fn callbacks_from_00cdb0a0() {
     Diff::new(
         entry!(0x00d2_cd80, lifecycle::hkcpujobthreadpool_query_semaphore_construct(Ptr) -> Ptr),
     )
-    .with_method(&[Word], &[], &[0x00d0_4350], false)
+    .with_method(&[Object(8)], &[], &[0x00d0_4350], false)
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00d3_3850,
         lifecycle::hkpconvexlistagent_update_machine_clear_and_destroy(Ptr, u32)
     ))
-    .with_method(&[Object(0x85), Word], &[], &[0x00da_42b0], false)
+    .with_method(&[Object(0x88), Word], &[], &[0x00da_42b0], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x00d3_67b0, lifecycle::update(Ptr)))
@@ -1218,7 +1228,12 @@ fn callbacks_from_00d368a0() {
         0x00d3_68a0,
         lifecycle::hkp_list_agent_calc_content_statistics(Ptr, Ptr, u32)
     ))
-    .with_method(&[Word, Object(0xc), Word], &[], &[0x00d9_7250], false)
+    .with_method(
+        &[Object(0x14), Object(0xc), Word],
+        &[],
+        &[0x00d9_7250],
+        false,
+    )
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1239,19 +1254,19 @@ fn callbacks_from_00d368a0() {
         0x00d4_78e0,
         lifecycle::hk_type_info_registry_register_type_info(Ptr, u32)
     ))
-    .with_method(&[Word, Object(4)], &[], &[0x00d8_74d0], false)
+    .with_method(&[Object(0xc), Object(4)], &[], &[0x00d8_74d0], false)
     .run()
     .assert_same();
-    Diff::new(entry!(0x00d4_7c40, lifecycle::hk_vtable_class_registry_get_class_from_virtual_instance(Ptr, u32) -> u32)).with_method(&[Word, Object(4)], &[], &[0x00cb_1930], false).run().assert_same();
+    Diff::new(entry!(0x00d4_7c40, lifecycle::hk_vtable_class_registry_get_class_from_virtual_instance(Ptr, u32) -> u32)).with_method(&[Object(0xc), Object(4)], &[], &[0x00cb_1930], false).run().assert_same();
     Diff::new(entry!(0x00d4_8300, lifecycle::hk_string_ptr_query_field_4(Ptr, u32) -> Ptr))
-        .with_method(&[Word, Word], &[], &[0x00cb_0a70], false)
+        .with_method(&[Object(8), Word], &[], &[0x00cb_0a70], false)
         .run()
         .assert_same();
     Diff::new(entry!(
         0x00d5_e940,
         lifecycle::hksolverallocator_destruct(Ptr)
     ))
-    .with_method(&[Object(4)], &[], &[0x00fd_f058, 0x00cb_f1a0], false)
+    .with_method(&[Object(0x128)], &[], &[0x00fd_f058, 0x00cb_f1a0], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1297,11 +1312,11 @@ fn callbacks_from_00d368a0() {
         0x00d6_3340,
         lifecycle::hkpworldmemoryviewer_destruct(Ptr)
     ))
-    .with_method(&[Object(0x24)], &[], &[0x00dd_f240, 0x00dd_cc60], false)
+    .with_method(&[Object(0x2c)], &[], &[0x00dd_f240, 0x00dd_cc60], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x00d6_9a20, lifecycle::construct_one_geometry_drawer(Ptr) -> Ptr))
-        .with_method(&[Word], &[], &[0x00de_4470, 0x00de_4a80], false)
+        .with_method(&[Object(0xd4)], &[], &[0x00de_4470, 0x00de_4a80], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d8_73f0, lifecycle::hk_class_member_query_member_get_struct_class(u32, u32) -> u32)).with_method(&[Object(8), Word], &[], &[0x00d8_6910, 0x00d8_73b0], false).run().assert_same();
@@ -1384,7 +1399,7 @@ fn callbacks_from_00db7c90() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00dd_9130, lifecycle::hk_i_archive_construct(u32, u32, u32) -> u32))
-        .with_method(&[Object(0xd), Word, Word], &[], &[0x00c9_0510], false)
+        .with_method(&[Object(0x10), Word, Word], &[], &[0x00c9_0510], false)
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1398,18 +1413,18 @@ fn callbacks_from_00db7c90() {
         0x00dd_f050,
         lifecycle::hkstreamstatisticscollector_clear(Ptr)
     ))
-    .with_method(&[Object(0x1c)], &[], &[0x00cb_1a60], false)
+    .with_method(&[Object(0x24)], &[], &[0x00cb_1a60], false)
     .run()
     .assert_same();
     Diff::new(entry!(
         0x00df_b490,
         lifecycle::hk_memory_resource_handle_external_link_cleanup_loaded_object(Ptr)
     ))
-    .with_method(&[Word], &[], &[0x00cb_0c00], false)
+    .with_method(&[Object(8)], &[], &[0x00cb_0c00], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x00df_dab0, lifecycle::query_field_4(Ptr) -> u32))
-        .with_method(&[Word], &[], &[0x00cb_0c00], false)
+        .with_method(&[Object(8)], &[], &[0x00cb_0c00], false)
         .run()
         .assert_same();
     Diff::new(
@@ -1419,13 +1434,13 @@ fn callbacks_from_00db7c90() {
     .run()
     .assert_same();
     Diff::new(entry!(0x00e0_bf20, lifecycle::hk_monitor_stream_string_map_string_map(Ptr) -> Ptr))
-        .with_method(&[Word], &[], &[0x00cb_0a60], false)
+        .with_method(&[Object(0xc)], &[], &[0x00cb_0a60], false)
         .run()
         .assert_same();
     Diff::new(
         entry!(0x00e0_bf30, lifecycle::hkmonitorstreamanalyzer_query_field_8(Ptr, u32) -> Ptr),
     )
-    .with_method(&[Word, Word], &[], &[0x00cb_0a70], false)
+    .with_method(&[Object(0xc), Word], &[], &[0x00cb_0a70], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x00e3_f900, lifecycle::query(u32, u32) -> u32))
@@ -1452,11 +1467,11 @@ fn callbacks_from_00db7c90() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00e4_af60, lifecycle::construct_12(Ptr) -> u32))
-        .with_method(&[Object(8)], &[], &[0x00cb_0a60], false)
+        .with_method(&[Object(0x18)], &[], &[0x00cb_0a60], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00e4_af80, lifecycle::construct_13(Ptr, u32) -> u32))
-        .with_method(&[Object(4), Word], &[], &[0x00cb_0a70], false)
+        .with_method(&[Object(0x18), Word], &[], &[0x00cb_0a70], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00e4_e400, lifecycle::hk_array_construct_5(Ptr) -> u32))

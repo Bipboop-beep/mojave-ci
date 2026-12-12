@@ -18,7 +18,6 @@ const PLACEMENT: u32 = 0x006e_6da0;
 const SIMPLE_ARRAY_VTABLE: u32 = 0x0107_ed50;
 /// The destructor `00845230` runs.
 const SCRAP_ARRAY_DESTRUCTOR: u32 = 0x0084_4ff0;
-/// Runs `0096a2d0` on `this + 8`.
 
 // Typed from 00845230
 /// The scalar deleting destructor of the `BSScrapArray<OffsetData,1024>` vtable: runs the

@@ -328,11 +328,7 @@ pub fn dialogmenu_construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_f32(this.addr() + F_SAVED_SCROLLBAR_VALUE, 0.0);
     e.mem.set_f32(this.addr() + F_SAVED_HIGHLIGHT_INDEX, 0.0);
     e.mem.set_f32(this.addr() + F_TOTAL_LIST_HEIGHT, 0.0);
-    engine_core::typed_call!(
-        crate::interface::FAMILY,
-        0x007a_1950,
-        crate::interface::map_menu::fn_007a1950(e, crate::word_as(this), 0u8, 1u8)
-    );
+    engine_core::typed_call!(crate::interface::FAMILY, 0x007a_1950, crate::interface::map_menu::fn_007a1950(e, crate::word_as(this), 0u8, 1u8); words this, 0u32, 1u32);
     engine_core::typed_call!(
         crate::interface::FAMILY,
         0x0072_1130,
@@ -429,11 +425,7 @@ pub fn list_box_base_construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_f32(this.addr() + F_SAVED_SCROLLBAR_VALUE, 0.0);
     e.mem.set_f32(this.addr() + F_SAVED_HIGHLIGHT_INDEX, 0.0);
     e.mem.set_f32(this.addr() + F_TOTAL_LIST_HEIGHT, 0.0);
-    engine_core::typed_call!(
-        crate::interface::FAMILY,
-        0x007a_1950,
-        crate::interface::map_menu::fn_007a1950(e, crate::word_as(this), 0u8, 1u8)
-    );
+    engine_core::typed_call!(crate::interface::FAMILY, 0x007a_1950, crate::interface::map_menu::fn_007a1950(e, crate::word_as(this), 0u8, 1u8); words this, 0u32, 1u32);
     engine_core::typed_call!(
         crate::interface::FAMILY,
         0x0072_1130,
@@ -522,11 +514,7 @@ pub fn loadingmenu_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn loadingmenu_destruct_2(e: &mut Engine, this: Ptr) {
     const CANDIDATE_ARRAY_VTABLE: u32 = 0x0107_410c;
     e.mem.set_u32(this.addr(), CANDIDATE_ARRAY_VTABLE);
-    engine_core::typed_call!(
-        crate::dispatch::FAMILY,
-        0x0084_54f0,
-        crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8)
-    );
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x0084_54f0, crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8); words this, 1u32);
 }
 
 // Typed from 00795dc0
@@ -611,11 +599,7 @@ pub fn messagemenu_construct(e: &mut Engine, this: u32) -> u32 {
 pub fn messagemenu_destruct(e: &mut Engine, this: u32) {
     const ENTRY_ARRAY_VTABLE: u32 = 0x0107_5794;
     e.mem.set_u32(this, ENTRY_ARRAY_VTABLE);
-    engine_core::typed_call!(
-        crate::dispatch::FAMILY,
-        0x0084_54f0,
-        crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8)
-    );
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x0084_54f0, crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8); words this, 1u32);
 }
 
 // Typed from 007ab610
@@ -774,11 +758,7 @@ pub fn startmenu_destruct(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn startmenu_destruct_2(e: &mut Engine, this: Ptr) {
     const OPTION_ARRAY_VTABLE: u32 = 0x0107_71d8;
     e.mem.set_u32(this.addr(), OPTION_ARRAY_VTABLE);
-    engine_core::typed_call!(
-        crate::dispatch::FAMILY,
-        0x0084_54f0,
-        crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8)
-    );
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x0084_54f0, crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8); words this, 1u32);
 }
 
 // Typed from 007da010
@@ -797,11 +777,7 @@ pub fn startmenu_construct(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn bs_simple_array_destruct_2(e: &mut Engine, this: Ptr) {
     const USER_OPTION_ARRAY_VTABLE: u32 = 0x0107_71ec;
     e.mem.set_u32(this.addr(), USER_OPTION_ARRAY_VTABLE);
-    engine_core::typed_call!(
-        crate::dispatch::FAMILY,
-        0x0084_54f0,
-        crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8)
-    );
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x0084_54f0, crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8); words this, 1u32);
 }
 
 // Typed from 007da090

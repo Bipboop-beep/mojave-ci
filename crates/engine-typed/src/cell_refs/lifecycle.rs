@@ -1550,11 +1550,7 @@ pub fn tesobjectrefr_construct(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn tesobjectrefr_invoke_lock_set_locked(e: &mut Engine, this: Ptr) {
     const FIELD_C: u32 = 0xc;
     let record = e.mem.u32(this.addr() + FIELD_C);
-    engine_core::typed_call!(
-        crate::extra_data::FAMILY,
-        0x0043_0a90,
-        crate::extra_data::objects::lock_set_locked(e, crate::word_as(record), true)
-    );
+    engine_core::typed_call!(crate::extra_data::FAMILY, 0x0043_0a90, crate::extra_data::objects::lock_set_locked(e, crate::word_as(record), true); words record, 1u32);
 }
 
 // Typed from 0056df00
@@ -1620,15 +1616,7 @@ pub fn tesobjectrefr_construct_2(e: &mut Engine, this: Ptr, wrapped: u32) -> Ptr
     const RECORD_TYPE_0X6D: u32 = 0x6d;
     const VTABLE_SAY_TO_RECORD: u32 = 0x0103_0f14;
     const FIELD_C: u32 = 0xc;
-    engine_core::typed_call!(
-        crate::cell_refs::FAMILY,
-        0x0040_ec80,
-        crate::cell_refs::extra_list::extra_data_new(
-            e,
-            crate::word_as(this),
-            crate::word_as(RECORD_TYPE_0X6D)
-        )
-    );
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0040_ec80, crate::cell_refs::extra_list::extra_data_new(e, crate::word_as(this), crate::word_as(RECORD_TYPE_0X6D)); words this, RECORD_TYPE_0X6D);
     e.mem.set_u32(this.addr(), VTABLE_SAY_TO_RECORD);
     e.mem.set_u32(this.addr() + FIELD_C, wrapped);
     this

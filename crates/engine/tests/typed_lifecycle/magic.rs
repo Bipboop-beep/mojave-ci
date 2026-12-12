@@ -7,7 +7,7 @@ fn callbacks_from_00402bc0() {
         0x0040_2bc0,
         lifecycle::tes_bound_object_destruct(Ptr)
     ))
-    .with_method(&[Word], &[], &[0x0040_a140, 0x0050_e9f0], false)
+    .with_method(&[Object(0x34)], &[], &[0x0040_a140, 0x0050_e9f0], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x0040_2ea0, lifecycle::update(Ptr)))
@@ -16,7 +16,7 @@ fn callbacks_from_00402bc0() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0040_2ef0, lifecycle::invoke_field_3c(Ptr)))
-        .with_method(&[Word], &[], &[0x0040_6340, 0x0048_3710], false)
+        .with_method(&[Object(0x40)], &[], &[0x0040_6340, 0x0048_3710], false)
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -24,7 +24,7 @@ fn callbacks_from_00402bc0() {
         lifecycle::alchemy_item_data_invoke_swap_word_endian(Ptr)
     ))
     .family(&MAGIC)
-    .with_method(&[Word], &[], &[0x0040_1080], false)
+    .with_method(&[Object(0x14)], &[], &[0x0040_1080], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x0040_37b0, lifecycle::calendar_get_date_string(Ptr) -> Ptr))
@@ -37,7 +37,7 @@ fn callbacks_from_00402bc0() {
         .assert_same();
     Diff::new(entry!(0x0040_3d50, lifecycle::effect_item_destruct(Ptr)))
         .with_method(
-            &[Word],
+            &[Object(0x20)],
             &[],
             &[0x0040_9140, 0x0068_0fe0, 0x0068_08b0],
             false,
@@ -86,7 +86,7 @@ fn callbacks_from_00402bc0() {
         .assert_same();
     Diff::new(entry!(0x0040_9c40, lifecycle::update_2(Ptr)))
         .family(&MAGIC)
-        .with_method(&[Object(0xa1)], &[], &[0x0048_3710], false)
+        .with_method(&[Object(0xa4)], &[], &[0x0048_3710], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x0040_c0e0, lifecycle::construct(Ptr, u32) -> Ptr))
@@ -98,7 +98,7 @@ fn callbacks_from_00402bc0() {
         lifecycle::wait_for_single_object_ex_invoke_wait(Ptr)
     ))
     .family(&MAGIC)
-    .with_method(&[Word], &[], &[0x0040_19a0], false)
+    .with_method(&[Object(8)], &[], &[0x0040_19a0], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x0040_e2c0, lifecycle::spell_item_destruct(Ptr)))
@@ -128,7 +128,7 @@ fn callbacks_from_00682860() {
         lifecycle::bs_temp_effect_destructor(Ptr)
     ))
     .family(&MAGIC)
-    .with_method(&[Object(0x15)], &[], &[0x00a5_d3d0], false)
+    .with_method(&[Object(0x18)], &[], &[0x00a5_d3d0], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -136,7 +136,7 @@ fn callbacks_from_00682860() {
         lifecycle::bs_temp_effect_save_game_ov2(Ptr, u32)
     ))
     .family(&MAGIC)
-    .with_method(&[Word, Word], &[], &[0x0086_5e50], false)
+    .with_method(&[Object(0x18), Word], &[], &[0x0086_5e50], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -144,7 +144,7 @@ fn callbacks_from_00682860() {
         lifecycle::bs_temp_effect_load_game_ov2(Ptr, u32)
     ))
     .family(&MAGIC)
-    .with_method(&[Word, Word], &[], &[0x0086_4980], false)
+    .with_method(&[Object(0x18), Word], &[], &[0x0086_4980], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -187,7 +187,7 @@ fn callbacks_from_00682860() {
         lifecycle::value_and_conditions_effect_load_game(Ptr, u32)
     ))
     .with_method(
-        &[Word, Word],
+        &[Object(0x50), Word],
         &[0x011d_e45c],
         &[0x0080_2dd0, 0x0085_79e0],
         false,
@@ -198,7 +198,12 @@ fn callbacks_from_00682860() {
         0x0080_f320,
         lifecycle::value_and_conditions_effect_save_game(Ptr, u32)
     ))
-    .with_method(&[Word, Word], &[], &[0x0080_6230, 0x0086_5e50], false)
+    .with_method(
+        &[Object(0x50), Word],
+        &[],
+        &[0x0080_6230, 0x0086_5e50],
+        false,
+    )
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -206,7 +211,7 @@ fn callbacks_from_00682860() {
         lifecycle::magic_hit_effect_save_game_ov2(Ptr, u32)
     ))
     .with_method(
-        &[Object(0x20), Word],
+        &[Object(0x28), Word],
         &[],
         &[0x0068_2a30, 0x0086_5e50, 0x0086_5df0],
         false,
@@ -218,7 +223,7 @@ fn callbacks_from_00682860() {
         lifecycle::magic_hit_effect_load_game_ov2(Ptr, u32)
     ))
     .with_method(
-        &[Word, Word],
+        &[Object(0x28), Word],
         &[],
         &[0x0068_2a80, 0x0086_4980, 0x0086_48e0],
         false,
@@ -238,7 +243,7 @@ fn callbacks_from_00682860() {
         lifecycle::value_and_conditions_effect_save_game_ov2(Ptr, u32)
     ))
     .with_method(
-        &[Word, Word],
+        &[Object(0x50), Word],
         &[0x011d_e45c],
         &[0x0080_2db0, 0x0085_79b0],
         false,
@@ -262,7 +267,7 @@ fn construction_from_00402c20() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0040_2d00, lifecycle::tes_full_name_construct(Ptr) -> Ptr))
-        .with_method(&[Object(4)], &[], &[0x0040_2d30, 0x0040_37b0], false)
+        .with_method(&[Object(8)], &[], &[0x0040_2d30, 0x0040_37b0], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x0040_3ba0, lifecycle::effect_item_data_initialize_i_area(Ptr) -> Ptr))
@@ -378,7 +383,7 @@ fn fields_from_0040e330() {
         lifecycle::spell_item_data_initialize_field_34(Ptr)
     ))
     .family(&MAGIC)
-    .with_method(&[Object(0x41)], &[], &[], false)
+    .with_method(&[Object(0x44)], &[], &[], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -386,7 +391,7 @@ fn fields_from_0040e330() {
         lifecycle::bstempeffectdebris_set_field_21(Ptr, u32)
     ))
     .family(&MAGIC)
-    .with_method(&[Object(0x22), Word], &[], &[], false)
+    .with_method(&[Object(0x25), Word], &[], &[], false)
     .run()
     .assert_same();
     Diff::new(entry!(

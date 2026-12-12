@@ -8,7 +8,7 @@ fn callbacks_from_0044b730() {
         lifecycle::lock_free_map_decrement_count(Ptr)
     ))
     .family(&AI)
-    .with_method(&[Word], &[], &[0x0040_19a0], false)
+    .with_method(&[Object(0x1c)], &[], &[0x0040_19a0], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x0044_bb90, lifecycle::lipsyncbackgroundmanager_test_in_order(Ptr, u32, u32) -> bool)).family(&AI).with_method(&[Word, Word, Word], &[], &[0x0044_9f80, 0x0044_c8e0], false).run().assert_same();
@@ -17,7 +17,7 @@ fn callbacks_from_0044b730() {
         lifecycle::lock_free_map_increment_count(Ptr)
     ))
     .family(&AI)
-    .with_method(&[Word], &[], &[0x0040_b460], false)
+    .with_method(&[Object(0x1c)], &[], &[0x0040_b460], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -62,14 +62,19 @@ fn callbacks_from_0044b730() {
         lifecycle::ailineartaskthread_invoke_store_word(Ptr, u32, u32)
     ))
     .family(&AI)
-    .with_method(&[Word, Word, Word], &[], &[0x0053_7e90, 0x005e_0b50], false)
+    .with_method(
+        &[Object(0xc), Word, Word],
+        &[],
+        &[0x0053_7e90, 0x005e_0b50],
+        false,
+    )
     .run()
     .assert_same();
     Diff::new(entry!(
         0x008c_83a0,
         lifecycle::bs_xenon_tasklet_data_destruct(Ptr)
     ))
-    .with_method(&[Word], &[], &[0x008c_a480, 0x00b0_0ec0], false)
+    .with_method(&[Object(0x20)], &[], &[0x008c_a480, 0x00b0_0ec0], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -154,7 +159,7 @@ fn callbacks_from_0044b730() {
     ))
     .family(&AI)
     .with_method(
-        &[Word],
+        &[Object(0x54)],
         &[],
         &[0x0052_d240, 0x0055_a2d0, 0x00aa_63c0],
         false,
@@ -169,7 +174,7 @@ fn callbacks_from_008ca350() {
         0x008c_a350,
         lifecycle::ai_task_message_pool_destructor(Ptr)
     ))
-    .with_method(&[Object(4)], &[], &[0x00ec_5fce, 0x008c_a3c0], false)
+    .with_method(&[Object(0x10)], &[], &[0x00ec_5fce, 0x008c_a3c0], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -258,7 +263,7 @@ fn callbacks_from_008ca350() {
     .assert_same();
     Diff::new(entry!(0x008d_55b0, lifecycle::clear(u32)))
         .family(&AI)
-        .with_method(&[Object(9)], &[], &[0x0064_8b50], false)
+        .with_method(&[Object(0xc)], &[], &[0x0064_8b50], false)
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -266,12 +271,12 @@ fn callbacks_from_008ca350() {
         lifecycle::invoke_buffer_write(u32, u32)
     ))
     .family(&AI)
-    .with_method(&[Word, Word], &[], &[0x0086_5e50], false)
+    .with_method(&[Object(8), Word], &[], &[0x0086_5e50], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x008d_56f0, lifecycle::invoke_buffer_read(u32, u32)))
         .family(&AI)
-        .with_method(&[Word, Word], &[], &[0x0086_4980], false)
+        .with_method(&[Object(8), Word], &[], &[0x0086_4980], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x008d_5720, lifecycle::clear_2(u32, u32)))
@@ -296,7 +301,7 @@ fn callbacks_from_008ca350() {
         lifecycle::highprocess_invoke_load_bytes(Ptr, Ptr)
     ))
     .with_method(
-        &[Word, Word],
+        &[Object(0x1c), Word],
         &[],
         &[0x0086_4980, 0x009a_5ff0, 0x0086_48e0],
         false,
@@ -322,7 +327,7 @@ fn callbacks_from_008ca350() {
         .run()
         .assert_same();
     Diff::new(entry!(0x008d_f9b0, lifecycle::ni_ref_object_destruct(Ptr)))
-        .with_method(&[Word], &[], &[0x0049_6910, 0x0090_55c0], false)
+        .with_method(&[Object(0x18)], &[], &[0x0049_6910, 0x0090_55c0], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x008f_3fe0, lifecycle::highprocess_test(Ptr, u32, u32) -> bool))
@@ -352,7 +357,7 @@ fn callbacks_from_008f4000() {
         lifecycle::middlehighprocess_deferred_hide_limb(Ptr)
     ))
     .family(&AI)
-    .with_method(&[Word], &[], &[0x0045_cec0], false)
+    .with_method(&[Object(0x10)], &[], &[0x0045_cec0], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x0093_6fd0, lifecycle::copy_construct(u32, u32) -> u32))
@@ -374,7 +379,7 @@ fn callbacks_from_008f4000() {
         lifecycle::playercharacter_invoke_field_1c(Ptr)
     ))
     .family(&AI)
-    .with_method(&[Word], &[], &[0x0052_72b0], false)
+    .with_method(&[Object(0x20)], &[], &[0x0052_72b0], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x0095_0610, lifecycle::playercharacter_update_f_fov(Ptr, f32) -> f32))
@@ -391,7 +396,7 @@ fn callbacks_from_008f4000() {
         0x0095_3f80,
         lifecycle::player_character_set_is_a_murderer(Ptr)
     ))
-    .with_method(&[Object(0x6d9)], &[], &[0x008b_ff70], false)
+    .with_method(&[Object(0x6dc)], &[], &[0x008b_ff70], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -416,7 +421,7 @@ fn callbacks_from_008f4000() {
         0x0097_8f70,
         lifecycle::beam_projectile_destruct(Ptr)
     ))
-    .with_method(&[Word], &[], &[0x0045_cec0, 0x009b_c470], false)
+    .with_method(&[Object(0x154)], &[], &[0x0045_cec0, 0x009b_c470], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -441,7 +446,7 @@ fn callbacks_from_008f4000() {
     .assert_same();
     Diff::new(entry!(0x0097_e3e0, lifecycle::combat_planner_destruct(Ptr)))
         .with_method(
-            &[Object(4)],
+            &[Object(0x20cc)],
             &[],
             &[0x0099_5830, 0x0099_5910, 0x00aa_5460, 0x0098_2530],
             false,
@@ -538,7 +543,7 @@ fn callbacks_from_00980770() {
         lifecycle::combatcontroller_destruct_2(Ptr)
     ))
     .family(&AI)
-    .with_method(&[Object(4)], &[], &[0x0048_3710, 0x0098_2610], false)
+    .with_method(&[Object(0x1ff8)], &[], &[0x0048_3710, 0x0098_2610], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -564,7 +569,7 @@ fn callbacks_from_00980770() {
         lifecycle::combatgroup_call_member_save_bytes(Ptr, Ptr, u32)
     ))
     .family(&AI)
-    .with_method(&[Word, Word, Word], &[], &[0x0086_5e50], false)
+    .with_method(&[Object(0x14), Word, Word], &[], &[0x0086_5e50], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -572,16 +577,16 @@ fn callbacks_from_00980770() {
         lifecycle::combatgroup_call_member_load_bytes(Ptr, Ptr, u32)
     ))
     .family(&AI)
-    .with_method(&[Word, Word, Word], &[], &[0x0086_4980], false)
+    .with_method(&[Object(0x14), Word, Word], &[], &[0x0086_4980], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x0098_63b0, lifecycle::combatgroup_destruct(Ptr)))
-        .with_method(&[Word], &[], &[0x0098_f560], false)
+        .with_method(&[Object(0x2c)], &[], &[0x0098_f560], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x0098_dc20, lifecycle::combatgroup_construct_2(Ptr) -> Ptr))
         .family(&AI)
-        .with_method(&[Word], &[], &[0x0097_ede0], false)
+        .with_method(&[Object(8)], &[], &[0x0097_ede0], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x0098_ed60, lifecycle::combatgroup_destruct_2(Ptr)))
@@ -620,7 +625,7 @@ fn callbacks_from_0098f540() {
         .assert_same();
     Diff::new(entry!(0x0098_fda0, lifecycle::construct_5(Ptr) -> Ptr))
         .family(&AI)
-        .with_method(&[Word], &[], &[0x0097_ede0, 0x0043_00a0], false)
+        .with_method(&[Object(0x14)], &[], &[0x0097_ede0, 0x0043_00a0], false)
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -655,7 +660,7 @@ fn callbacks_from_0098f540() {
         lifecycle::ni_t_map_actor_int64_delete_item(Ptr, Ptr)
     ))
     .family(&AI)
-    .with_method(&[Word, Object(0x10)], &[], &[0x006b_8310], false)
+    .with_method(&[Object(0x10), Object(0x10)], &[], &[0x006b_8310], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x0099_3cd0, lifecycle::combatmanager_query_operator_new(Ptr) -> u32))
@@ -714,28 +719,38 @@ fn callbacks_from_0098f540() {
         0x009a_2d20,
         lifecycle::combatstate_invoke_save_data(Ptr, u32)
     ))
-    .with_method(&[Word, Word], &[], &[0x0086_5e50, 0x009a_5f90], false)
+    .with_method(&[Object(8), Word], &[], &[0x0086_5e50, 0x009a_5f90], false)
     .run()
     .assert_same();
     Diff::new(entry!(
         0x009a_2d50,
         lifecycle::combatstate_invoke_load_data(Ptr, u32)
     ))
-    .with_method(&[Word, Word], &[], &[0x0086_4980, 0x009a_5ff0], false)
+    .with_method(&[Object(8), Word], &[], &[0x0086_4980, 0x009a_5ff0], false)
     .run()
     .assert_same();
     Diff::new(entry!(
         0x009a_2d80,
         lifecycle::combatstate_invoke_world_location_save(Ptr, u32)
     ))
-    .with_method(&[Word, Word], &[], &[0x0052_7b70, 0x009a_5f90], false)
+    .with_method(
+        &[Object(0x14), Word],
+        &[],
+        &[0x0052_7b70, 0x009a_5f90],
+        false,
+    )
     .run()
     .assert_same();
     Diff::new(entry!(
         0x009a_2db0,
         lifecycle::combatstate_invoke_world_location_load(Ptr, u32)
     ))
-    .with_method(&[Word, Word], &[], &[0x0052_7ba0, 0x009a_5ff0], false)
+    .with_method(
+        &[Object(0x14), Word],
+        &[],
+        &[0x0052_7ba0, 0x009a_5ff0],
+        false,
+    )
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -744,7 +759,7 @@ fn callbacks_from_0098f540() {
     ))
     .family(&AI)
     .with_method(
-        &[Object(8), Word],
+        &[Object(0x20), Word],
         &[],
         &[0x0086_5e50, 0x0086_5df0, 0x0052_7b70],
         false,
@@ -761,7 +776,7 @@ fn callbacks_from_009a31b0() {
     ))
     .family(&AI)
     .with_method(
-        &[Word, Word],
+        &[Object(0x20), Word],
         &[],
         &[0x0086_4980, 0x0086_48e0, 0x0052_7ba0],
         false,
@@ -802,7 +817,7 @@ fn callbacks_from_009a31b0() {
     .assert_same();
     Diff::new(entry!(0x009a_3d90, lifecycle::query_clear_float(Ptr) -> Ptr))
         .family(&AI)
-        .with_method(&[Word], &[], &[0x0043_00a0], false)
+        .with_method(&[Object(8)], &[], &[0x0043_00a0], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x009a_4420, lifecycle::ni_t_map_base_destruct(Ptr)))
@@ -820,7 +835,7 @@ fn callbacks_from_009a31b0() {
         .assert_same();
     Diff::new(entry!(0x009a_a4b0, lifecycle::invoke_fill_bytes(Ptr)))
         .family(&AI)
-        .with_method(&[Word], &[], &[0x0040_3d30], false)
+        .with_method(&[Object(0x54)], &[], &[0x0040_3d30], false)
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -828,7 +843,7 @@ fn callbacks_from_009a31b0() {
         lifecycle::combatworldstate_invoke_memcpy(Ptr, Ptr)
     ))
     .family(&AI)
-    .with_method(&[Word, Word], &[], &[0x0040_1460], false)
+    .with_method(&[Object(0x54), Object(0x54)], &[], &[0x0040_1460], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -836,7 +851,7 @@ fn callbacks_from_009a31b0() {
         lifecycle::explosion_invoke_field_8(Ptr)
     ))
     .family(&AI)
-    .with_method(&[Word], &[], &[0x0047_0470, 0x0046_ffb0], false)
+    .with_method(&[Object(0xc)], &[], &[0x0047_0470, 0x0046_ffb0], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x009a_fed0, lifecycle::explosion_query_in_order(Ptr) -> Ptr))
@@ -846,7 +861,7 @@ fn callbacks_from_009a31b0() {
         .assert_same();
     Diff::new(entry!(0x009b_2e30, lifecycle::explosion_query_field_c(Ptr, u32) -> Ptr))
         .family(&AI)
-        .with_method(&[Word, Word], &[], &[0x0062_e230], false)
+        .with_method(&[Object(0x10), Word], &[], &[0x0062_e230], false)
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -870,7 +885,7 @@ fn callbacks_from_009a31b0() {
     ))
     .family(&AI)
     .with_method(
-        &[Object(0x18), Word],
+        &[Object(0x1c), Word],
         &[],
         &[0x0099_6ed0, 0x0086_5df0, 0x0086_5e50],
         false,
@@ -883,7 +898,7 @@ fn callbacks_from_009a31b0() {
     ))
     .family(&AI)
     .with_method(
-        &[Object(0x18), Word],
+        &[Object(0x1c), Word],
         &[],
         &[
             0x0099_6ef0,
@@ -974,12 +989,22 @@ fn callbacks_from_009cc040() {
         .assert_same();
     Diff::new(entry!(0x009d_5fb0, lifecycle::save_game_2(Ptr, u32)))
         .family(&AI)
-        .with_method(&[Word, Word], &[], &[0x0099_6ed0, 0x0086_5e50], false)
+        .with_method(
+            &[Object(0x18), Word],
+            &[],
+            &[0x0099_6ed0, 0x0086_5e50],
+            false,
+        )
         .run()
         .assert_same();
     Diff::new(entry!(0x009d_5ff0, lifecycle::load_game_2(Ptr, u32)))
         .family(&AI)
-        .with_method(&[Word, Word], &[], &[0x0099_6ef0, 0x0086_4980], false)
+        .with_method(
+            &[Object(0x18), Word],
+            &[],
+            &[0x0099_6ef0, 0x0086_4980],
+            false,
+        )
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -993,7 +1018,7 @@ fn callbacks_from_009cc040() {
         0x009d_6ba0,
         lifecycle::combatproceduremove_destruct(Ptr)
     ))
-    .with_method(&[Object(4)], &[], &[0x0045_cec0, 0x009c_a6c0], false)
+    .with_method(&[Object(0x5c)], &[], &[0x0045_cec0, 0x009c_a6c0], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1044,7 +1069,7 @@ fn callbacks_from_009cc040() {
         lifecycle::combat_procedure_search_load_game(Ptr, u32)
     ))
     .with_method(
-        &[Word, Word],
+        &[Object(0x40), Word],
         &[],
         &[
             0x0099_6ef0,
@@ -1070,7 +1095,7 @@ fn callbacks_from_009cc040() {
     ))
     .family(&AI)
     .with_method(
-        &[Object(0x14), Word],
+        &[Object(0x18), Word],
         &[],
         &[0x0099_6ed0, 0x0086_5df0, 0x0086_5e50],
         false,
@@ -1083,7 +1108,7 @@ fn callbacks_from_009cc040() {
     ))
     .family(&AI)
     .with_method(
-        &[Object(0x14), Word],
+        &[Object(0x18), Word],
         &[],
         &[
             0x0099_6ef0,
@@ -1113,7 +1138,7 @@ fn callbacks_from_009dac80() {
     ))
     .family(&AI)
     .with_method(
-        &[Object(0x14), Word],
+        &[Object(0x18), Word],
         &[],
         &[
             0x0099_6ef0,
@@ -1139,7 +1164,7 @@ fn callbacks_from_009dac80() {
         lifecycle::actor_path_handler_destruct(Ptr)
     ))
     .family(&AI)
-    .with_method(&[Object(4)], &[], &[0x0045_cec0], false)
+    .with_method(&[Object(0x14)], &[], &[0x0045_cec0], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1173,7 +1198,7 @@ fn callbacks_from_009dac80() {
     Diff::new(entry!(0x009e_c700, lifecycle::tes_package_destruct(Ptr)))
         .family(&AI)
         .with_method(
-            &[Object(4)],
+            &[Object(0x84)],
             &[],
             &[0x0047_0470, 0x0046_ffb0, 0x0067_08b0],
             false,
@@ -1190,7 +1215,12 @@ fn callbacks_from_009dac80() {
         lifecycle::tes_package_save_game(Ptr, u32)
     ))
     .family(&AI)
-    .with_method(&[Word, Word], &[], &[0x0067_97c0, 0x0086_5e50], false)
+    .with_method(
+        &[Object(0x84), Word],
+        &[],
+        &[0x0067_97c0, 0x0086_5e50],
+        false,
+    )
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1198,7 +1228,12 @@ fn callbacks_from_009dac80() {
         lifecycle::tes_package_load_game(Ptr, u32)
     ))
     .family(&AI)
-    .with_method(&[Word, Word], &[], &[0x0067_98c0, 0x0086_4980], false)
+    .with_method(
+        &[Object(0x84), Word],
+        &[],
+        &[0x0067_98c0, 0x0086_4980],
+        false,
+    )
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1220,7 +1255,7 @@ fn callbacks_from_009dac80() {
     ))
     .family(&AI)
     .with_method(
-        &[Object(0xc), Word],
+        &[Object(0x14), Word],
         &[],
         &[0x0086_5e50, 0x0086_5df0],
         false,
@@ -1232,7 +1267,12 @@ fn callbacks_from_009dac80() {
         lifecycle::guard_actor_package_data_load_game(Ptr, u32)
     ))
     .family(&AI)
-    .with_method(&[Word, Word], &[], &[0x0086_4980, 0x0086_48e0], false)
+    .with_method(
+        &[Object(0x14), Word],
+        &[],
+        &[0x0086_4980, 0x0086_48e0],
+        false,
+    )
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1254,7 +1294,7 @@ fn callbacks_from_009dac80() {
     Diff::new(entry!(0x009f_67b0, lifecycle::search_package_destruct(Ptr)))
         .family(&AI)
         .with_method(
-            &[Object(4)],
+            &[Object(0x198)],
             &[],
             &[0x006d_ae90, 0x006d_ad70, 0x0067_08b0],
             false,
@@ -1266,7 +1306,7 @@ fn callbacks_from_009dac80() {
         lifecycle::tes_package_invoke_package_save(Ptr)
     ))
     .family(&AI)
-    .with_method(&[Word], &[], &[0x0067_9120, 0x0048_4ce0], false)
+    .with_method(&[Object(0x8c)], &[], &[0x0067_9120, 0x0048_4ce0], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1274,7 +1314,7 @@ fn callbacks_from_009dac80() {
         lifecycle::spectatorpackage_load_game(Ptr)
     ))
     .family(&AI)
-    .with_method(&[Word], &[], &[0x0067_9340, 0x0048_4d00], false)
+    .with_method(&[Object(0x8c)], &[], &[0x0067_9340, 0x0048_4d00], false)
     .run()
     .assert_same();
 }
@@ -1297,7 +1337,7 @@ fn fields_from_004a9950() {
         lifecycle::ni_tmap_base_set_value(Ptr, Ptr, u32, u8)
     ))
     .family(&AI)
-    .with_method(&[Word, Object(9), Word, Word], &[], &[], false)
+    .with_method(&[Word, Object(0xc), Word, Word], &[], &[], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1320,7 +1360,7 @@ fn fields_from_004a9950() {
         entry!(0x008d_81a0, lifecycle::middle_high_process_get_should_check_magic_node(Ptr) -> u8),
     )
     .family(&AI)
-    .with_method(&[Object(0x169)], &[], &[], false)
+    .with_method(&[Object(0x16c)], &[], &[], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1336,7 +1376,7 @@ fn fields_from_004a9950() {
         lifecycle::middle_high_process_set_anim_action_success(Ptr, i16)
     ))
     .family(&AI)
-    .with_method(&[Object(0x22c), Word], &[], &[], false)
+    .with_method(&[Object(0x22e), Word], &[], &[], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1396,24 +1436,24 @@ fn fields_from_004a9950() {
         entry!(0x0093_a5d0, lifecycle::playercharacter_get_b_ai_controlled_to_pos(Ptr) -> u8),
     )
     .family(&AI)
-    .with_method(&[Object(0x799)], &[], &[], false)
+    .with_method(&[Object(0x79c)], &[], &[], false)
     .run()
     .assert_same();
     Diff::new(
         entry!(0x0093_a640, lifecycle::playercharacter_get_b_ai_controlled_from_pos(Ptr) -> u8),
     )
     .family(&AI)
-    .with_method(&[Object(0x79a)], &[], &[], false)
+    .with_method(&[Object(0x79d)], &[], &[], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x0094_4340, lifecycle::playercharacter_get_b_block_activate(Ptr) -> u8))
         .family(&AI)
-        .with_method(&[Object(0x682)], &[], &[], false)
+        .with_method(&[Object(0x685)], &[], &[], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x0094_4360, lifecycle::playercharacter_get_b_can_wait(Ptr) -> u8))
         .family(&AI)
-        .with_method(&[Object(0x66f)], &[], &[], false)
+        .with_method(&[Object(0x672)], &[], &[], false)
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1421,7 +1461,7 @@ fn fields_from_004a9950() {
         lifecycle::initialize_field_14(Ptr, Ptr)
     ))
     .family(&AI)
-    .with_method(&[Object(0x16), Object(2)], &[], &[], false)
+    .with_method(&[Object(0x19), Object(5)], &[], &[], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1515,7 +1555,7 @@ fn construction_from_00844560() {
     Diff::new(entry!(0x008c_9bd0, lifecycle::ai_task_thread_constructor(Ptr, u32) -> Ptr))
         .family(&AI)
         .with_method(
-            &[Object(0x50), Word],
+            &[Object(0x54), Word],
             &[],
             &[0x00aa_6360, 0x0086_c6a0, 0x00c8_5770],
             false,
@@ -1578,7 +1618,7 @@ fn construction_from_00844560() {
         .assert_same();
     Diff::new(entry!(0x0090_6690, lifecycle::lipsyncbackgroundmanager_construct_2(Ptr) -> Ptr))
         .family(&AI)
-        .with_method(&[Object(0xd)], &[], &[], false)
+        .with_method(&[Object(0x10)], &[], &[], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x0090_6f60, lifecycle::construct_2(Ptr) -> Ptr))
@@ -1588,12 +1628,12 @@ fn construction_from_00844560() {
         .assert_same();
     Diff::new(entry!(0x0091_39b0, lifecycle::middlehighprocess_construct(Ptr) -> Ptr))
         .family(&AI)
-        .with_method(&[Object(0x12)], &[], &[0x0052_8cb0], false)
+        .with_method(&[Object(0x18)], &[], &[0x0052_8cb0], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x0092_c950, lifecycle::construct_3(Ptr) -> Ptr))
         .with_method(
-            &[Object(4)],
+            &[Object(0xbc)],
             &[],
             &[0x0090_6dc0, 0x0093_7000, 0x0061_cc40],
             false,
@@ -1794,7 +1834,7 @@ fn construction_from_0097d1c0() {
         .assert_same();
     Diff::new(entry!(0x0097_e330, lifecycle::combat_planner_construct(Ptr) -> Ptr))
         .with_method(
-            &[Object(0x205c)],
+            &[Object(0x20cc)],
             &[],
             &[
                 0x0098_2480,
@@ -1836,7 +1876,7 @@ fn construction_from_0097d1c0() {
     Diff::new(entry!(0x0098_2480, lifecycle::combatcontroller_construct_2(Ptr) -> Ptr))
         .family(&AI)
         .with_method(
-            &[Object(0x2055)],
+            &[Object(0x2058)],
             &[],
             &[0x006b_9400, 0x006b_3de0, 0x006b_9470],
             false,
@@ -1845,7 +1885,7 @@ fn construction_from_0097d1c0() {
         .assert_same();
     Diff::new(entry!(0x0098_3080, lifecycle::combat_cover_map_construct(Ptr) -> Ptr))
         .with_method(
-            &[Object(4)],
+            &[Object(0x18)],
             &[],
             &[0x0098_3670, 0x0063_3c90, 0x00aa_5fc0],
             false,
@@ -2040,7 +2080,12 @@ fn construction_from_00985100() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0099_5780, lifecycle::combatplanner_construct(Ptr, u32, u32, u32) -> Ptr))
-        .with_method(&[Object(0xc), Word, Word, Word], &[], &[0x0099_5760], false)
+        .with_method(
+            &[Object(0x10), Word, Word, Word],
+            &[],
+            &[0x0099_5760],
+            false,
+        )
         .run()
         .assert_same();
     Diff::new(entry!(0x0099_66c0, lifecycle::combatplanner_construct_2(Ptr, u32, u32) -> Ptr))
@@ -2128,24 +2173,24 @@ fn construction_from_009a3750() {
     Diff::new(
         entry!(0x009d_a720, lifecycle::combat_procedure_switch_weapon_construct(Ptr, u32) -> Ptr),
     )
-    .with_method(&[Object(0x15), Word], &[], &[0x009c_a680], false)
+    .with_method(&[Object(0x18), Word], &[], &[0x009c_a680], false)
     .run()
     .assert_same();
     Diff::new(
         entry!(0x009d_aa10, lifecycle::combat_procedure_use_combat_item_construct(Ptr, u32) -> Ptr),
     )
-    .with_method(&[Object(0x15), Word], &[], &[0x009c_a680], false)
+    .with_method(&[Object(0x18), Word], &[], &[0x009c_a680], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x009d_fd70, lifecycle::actor_path_handler_construct(Ptr, u32, u32) -> Ptr))
         .family(&AI)
-        .with_method(&[Object(0xc), Word, Word], &[], &[0x0063_3c90], false)
+        .with_method(&[Object(0x14), Word, Word], &[], &[0x0063_3c90], false)
         .run()
         .assert_same();
-    Diff::new(entry!(0x009d_fe40, lifecycle::actor_path_handler_construct_2(Ptr, u32, u32, u32, u32) -> Ptr)).family(&AI).with_method(&[Object(0xc), Word, Word, Word, Word], &[], &[0x0055_9a40, 0x0063_3c90], false).run().assert_same();
+    Diff::new(entry!(0x009d_fe40, lifecycle::actor_path_handler_construct_2(Ptr, u32, u32, u32, u32) -> Ptr)).family(&AI).with_method(&[Object(0x14), Word, Word, Word, Word], &[], &[0x0055_9a40, 0x0063_3c90], false).run().assert_same();
     Diff::new(entry!(0x009e_2690, lifecycle::detailedactorpathhandler_construct(Ptr, u32) -> Ptr))
         .family(&AI)
-        .with_method(&[Object(0xb), Word], &[], &[0x006c_d650], false)
+        .with_method(&[Object(0xe), Word], &[], &[0x006c_d650], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x009e_9bb0, lifecycle::construct_7(Ptr, u32, u32) -> Ptr))
@@ -2154,11 +2199,11 @@ fn construction_from_009a3750() {
         .assert_same();
     Diff::new(entry!(0x009e_a770, lifecycle::virtual_actor_path_handler_construct(Ptr, u32, u32, u32, u32) -> Ptr)).with_method(&[Object(0x20), Word, Word, Word, Word], &[], &[0x009d_fe40], true).run().assert_same();
     Diff::new(entry!(0x009e_c5d0, lifecycle::tes_package_construct(Ptr) -> Ptr))
-        .with_method(&[Object(4)], &[], &[0x0067_07c0, 0x0096_a2d0], false)
+        .with_method(&[Object(0x84)], &[], &[0x0067_07c0, 0x0096_a2d0], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x009f_0900, lifecycle::construct_8(Ptr) -> Ptr))
-        .with_method(&[Object(0x10)], &[], &[0x0067_d920, 0x0096_a2d0], false)
+        .with_method(&[Object(0x14)], &[], &[0x0067_d920, 0x0096_a2d0], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x009f_27a0, lifecycle::guard_actor_package_data_construct(Ptr) -> Ptr))
@@ -2168,7 +2213,7 @@ fn construction_from_009a3750() {
         .assert_same();
     Diff::new(entry!(0x009f_29a0, lifecycle::patrol_actor_package_data_construct(Ptr) -> Ptr))
         .family(&AI)
-        .with_method(&[Object(0x1c)], &[], &[0x0067_d920, 0x005e_04c0], false)
+        .with_method(&[Object(0x20)], &[], &[0x0067_d920, 0x005e_04c0], false)
         .run()
         .assert_same();
 }

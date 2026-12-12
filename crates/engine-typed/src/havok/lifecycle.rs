@@ -785,7 +785,7 @@ pub fn bhk_shape_collection_destructor(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00cd4260
-pub fn construct_3(e: &mut Engine, this: u32) -> u32 {
+pub fn construct_character_state_1(e: &mut Engine, this: u32) -> u32 {
     const OFFSET_6: u32 = 6;
     const VTABLE: u32 = 0x010c_b398;
     e.mem.set_u16(this + OFFSET_6, 1);
@@ -794,7 +794,7 @@ pub fn construct_3(e: &mut Engine, this: u32) -> u32 {
 }
 
 // Typed from 00cd44c0
-pub fn construct_4(e: &mut Engine, this: u32) -> u32 {
+pub fn construct_character_state_5(e: &mut Engine, this: u32) -> u32 {
     const OFFSET_6: u32 = 6;
     const VTABLE: u32 = 0x010c_b3c4;
     e.mem.set_u16(this + OFFSET_6, 1);
@@ -803,7 +803,7 @@ pub fn construct_4(e: &mut Engine, this: u32) -> u32 {
 }
 
 // Typed from 00cd47e0
-pub fn construct_5(e: &mut Engine, this: u32) -> u32 {
+pub fn construct_character_state_0(e: &mut Engine, this: u32) -> u32 {
     const OFFSET_6: u32 = 6;
     const VTABLE: u32 = 0x010c_b3f0;
     const OFFSET_8: u32 = 8;
@@ -3793,9 +3793,9 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         ),
         entry!(0x00cd_0c50, hk_leak_detect_allocator_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x00cd_2de0, bhk_shape_collection_destructor(Ptr)),
-        entry!(0x00cd_4260, construct_3(u32) -> u32),
-        entry!(0x00cd_44c0, construct_4(u32) -> u32),
-        entry!(0x00cd_47e0, construct_5(u32) -> u32),
+        entry!(0x00cd_4260, construct_character_state_1(u32) -> u32),
+        entry!(0x00cd_44c0, construct_character_state_5(u32) -> u32),
+        entry!(0x00cd_47e0, construct_character_state_0(u32) -> u32),
         entry!(0x00cd_a4b0, hka_pose_access_synced_pose_model_space(Ptr) -> u32),
         entry!(0x00cd_a8d0, hka_pose_get_synced_pose_model_space(Ptr) -> u32),
         entry!(0x00cd_b0a0, hkapose_query_sync_local_space(Ptr) -> u32),

@@ -22,7 +22,6 @@ use engine_core::{args, typed_call, Engine, Ptr};
 /// `NiTArray<const char*>`'s vtable and the allocator of its data (`0096afc0`, cdecl).
 const ARRAY_VTABLE: u32 = 0x0103_d418;
 const ALLOCATE_DATA: u32 = 0x0096_afc0;
-/// The string constructor at +0x18 of a `ScriptVariable` (`004037b0`).
 
 // Typed from 005e0830
 /// Sets the name (`004f8ac0` with `name`), then calls the object's vtable +0x18 with `flag` and
@@ -2258,7 +2257,6 @@ const CHALLENGE_DESCRIPTION_VTABLE: u32 = 0x0104_88f0;
 const CHALLENGE_MODEL_VTABLE: u32 = 0x0104_88dc;
 const CHALLENGE_ICON_VTABLE: u32 = 0x0104_88bc;
 const CHALLENGE_DATA_VTABLE: u32 = 0x0104_88a8;
-/// The six component constructors and destructors of a challenge.
 
 // Typed from 005f4d60
 /// Whether the animation group type of the `u16` at +0x10 (`005f2440`) is 0xE4 or 0xEC to 0xEF

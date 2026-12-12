@@ -265,6 +265,14 @@ pub fn fn_008705d0(e: &mut Engine, this: Ptr) {
     );
 }
 
+fn active_task_queue(e: &mut Engine) -> engine_core::Ptr {
+    engine_core::Ptr::new(typed_call!(
+        crate::ai::FAMILY,
+        0x0045_37b0,
+        crate::ai::actor_update::current_object(e)
+    ))
+}
+
 // Typed from 00870610
 /// An idle-time step: delayed script actions (`005aa720`); with more than one thread, three
 /// methods (`0087a710`, `0087a850`, `0087a6f0`) of the object in the global `0x011df1a8`;
@@ -279,19 +287,23 @@ pub fn fn_00870610(e: &mut Engine, _this: Ptr) {
     );
     tail_mark(TailMark::DelayedScripts);
     if setting_dword(e, SETTING_THREADS) > 1 {
-        for (method, mark) in [
-            (0x0087_a710, TailMark::QueueEndInput),
-            (0x0087_a850, TailMark::QueueDrain),
-            (0x0087_a6f0, TailMark::QueueBeginInput),
-        ] {
-            let object = typed_call!(
-                crate::ai::FAMILY,
-                0x0045_37b0,
-                crate::ai::actor_update::current_object(e)
-            );
-            e.call(method, &args![object]);
-            tail_mark(mark);
-        }
+        let queue = active_task_queue(e);
+        typed_call!(
+            super::FAMILY,
+            0x0087_a710,
+            super::lifecycle::end_secondary_queue_input(e, queue)
+        );
+        tail_mark(TailMark::QueueEndInput);
+        let queue = active_task_queue(e);
+        e.call(0x0087_a850, &args![queue]);
+        tail_mark(TailMark::QueueDrain);
+        let queue = active_task_queue(e);
+        typed_call!(
+            super::FAMILY,
+            0x0087_a6f0,
+            super::lifecycle::begin_secondary_queue_input(e, queue)
+        );
+        tail_mark(TailMark::QueueBeginInput);
     }
     typed_call!(
         crate::interface::FAMILY,

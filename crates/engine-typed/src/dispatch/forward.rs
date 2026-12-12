@@ -493,7 +493,7 @@ pub fn modelloader_forward_3(e: &mut Engine, this: Ptr) {
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0044_9c50,
-        crate::forms::lifecycle::destruct(e, crate::word_as(this))
+        crate::forms::lifecycle::clear_string_on_destruction(e, crate::word_as(this))
     );
 }
 

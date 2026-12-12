@@ -20,7 +20,6 @@ layout! {
 
 /// `LoadGameSizeFromFile` / `LoadGameSizeFromBuffer`.
 const LOAD_SIZE_FROM_FILE: u32 = 0x0084_5e50;
-/// `008a8150` (thiscall `(load_form_buffer, byte)`).
 
 fn buffer(e: &Engine, this: Ptr<BGSUnloadedFormBuffer>) -> u32 {
     e.get(this, BGSUnloadedFormBuffer::pBuffer)

@@ -48,8 +48,6 @@ const LIST_HEAD: u32 = 0x0059_bb30;
 const LIST_COUNT: u32 = 0x005a_e380;
 const LIST_ADD: u32 = 0x005a_e3d0;
 const LIST_FIND: u32 = 0x005f_65d0;
-/// The thunks' targets: the card base's deleting destructor, and the functions its other base
-/// sub-objects' slots hold (a two-word function, a one-word one, the 16-bit sum and the flag test).
 
 // Typed from 0059a370
 /// `TESCaravanCard`'s constructor: the base and member constructors by address, the vtables, the

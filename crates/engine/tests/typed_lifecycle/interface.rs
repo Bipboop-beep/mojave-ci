@@ -25,7 +25,7 @@ fn callbacks_from_0070a8e0() {
         lifecycle::interfacemanager_destruct(Ptr)
     ))
     .family(&INTERFACE)
-    .with_method(&[Word], &[], &[0x0040_37d0], false)
+    .with_method(&[Object(0xc)], &[], &[0x0040_37d0], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -33,7 +33,7 @@ fn callbacks_from_0070a8e0() {
         lifecycle::interfacemanager_invoke_string_set(Ptr, u32)
     ))
     .family(&INTERFACE)
-    .with_method(&[Word, Word], &[], &[0x0043_8390], false)
+    .with_method(&[Object(0xc), Word], &[], &[0x0043_8390], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x0071_8d90, lifecycle::interfacemanager_query(Ptr) -> Ptr))
@@ -46,16 +46,17 @@ fn callbacks_from_0070a8e0() {
         lifecycle::interfacemanager_destruct_2(Ptr)
     ))
     .family(&INTERFACE)
-    .with_method(&[Object(4)], &[], &[0x0040_37d0], false)
+    .with_method(&[Object(8)], &[], &[0x0040_37d0], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x0072_78c0, lifecycle::recipemenu_query_string_text(u32, u32) -> i32))
         .family(&INTERFACE)
-        .with_method(
-            &[Object(4), Object(4)],
+        .with_values(
+            &[Object(WORD), Object(WORD)],
             &[],
             &[0x0040_8da0, 0x0046_9880],
             false,
+            ADDRESSES,
         )
         .run()
         .assert_same();
@@ -78,7 +79,7 @@ fn callbacks_from_0070a8e0() {
     ))
     .family(&INTERFACE)
     .with_method(
-        &[Word],
+        &[Object(0x24)],
         &[],
         &[0x0047_0470, 0x0046_ffb0, 0x0040_37d0],
         false,
@@ -143,7 +144,7 @@ fn callbacks_from_0070a8e0() {
         .assert_same();
     Diff::new(entry!(0x0078_d420, lifecycle::loadingmenu_destruct(Ptr)))
         .family(&INTERFACE)
-        .with_method(&[Object(4)], &[], &[0x0055_a2d0, 0x00aa_63c0], false)
+        .with_method(&[Object(0x40)], &[], &[0x0055_a2d0, 0x00aa_63c0], false)
         .run()
         .assert_same();
 }
@@ -160,7 +161,7 @@ fn callbacks_from_0078d8b0() {
         lifecycle::love_tester_button_destruct(Ptr)
     ))
     .family(&INTERFACE)
-    .with_method(&[Word], &[], &[0x0066_b0d0, 0x0045_cec0], false)
+    .with_method(&[Object(0xc)], &[], &[0x0066_b0d0, 0x0045_cec0], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -168,7 +169,7 @@ fn callbacks_from_0078d8b0() {
         lifecycle::messagemenu_message_menu_entry(Ptr)
     ))
     .family(&INTERFACE)
-    .with_method(&[Object(0xc)], &[], &[0x0040_1030, 0x0040_37d0], false)
+    .with_method(&[Object(0x34)], &[], &[0x0040_1030, 0x0040_37d0], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x007a_b230, lifecycle::messagemenu_query_allocator_copy(u32, u32) -> u32))
@@ -229,7 +230,7 @@ fn callbacks_from_0078d8b0() {
         0x007d_74c0,
         lifecycle::list_box_option_sort(Ptr, u32)
     ))
-    .with_method(&[Word, Word], &[], &[0x0083_fd60, 0x007d_8f10], false)
+    .with_method(&[Object(8), Word], &[], &[0x0083_fd60, 0x007d_8f10], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x007d_9ff0, lifecycle::startmenu_destruct_2(Ptr)))
@@ -264,7 +265,7 @@ fn callbacks_from_0078d8b0() {
         .assert_same();
     Diff::new(entry!(0x007f_6900, lifecycle::vatsmenu_vats_target(u32) -> u32))
         .family(&INTERFACE)
-        .with_method(&[Word], &[], &[0x0096_a2d0], false)
+        .with_method(&[Object(0xc)], &[], &[0x0096_a2d0], false)
         .run()
         .assert_same();
 }
@@ -276,12 +277,12 @@ fn callbacks_from_007fbeb0() {
         lifecycle::ni_pointer_update_pointer_set(u32, u8, u32)
     ))
     .family(&INTERFACE)
-    .with_method(&[Object(0x1fd), Word, Word], &[], &[0x0066_b0d0], false)
+    .with_method(&[Object(0x200), Word, Word], &[], &[0x0066_b0d0], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x0080_0170, lifecycle::fovatseffectmanager_construct(Ptr) -> Ptr))
         .family(&INTERFACE)
-        .with_method(&[Word], &[], &[0x0063_3c90], false)
+        .with_method(&[Object(8)], &[], &[0x0063_3c90], false)
         .run()
         .assert_same();
 }
@@ -290,7 +291,7 @@ fn callbacks_from_007fbeb0() {
 fn construction_from_0070b5d0() {
     Diff::new(entry!(0x0070_b5d0, lifecycle::tile_image_construct(Ptr) -> Ptr))
         .with_method(
-            &[Object(0x45)],
+            &[Object(0x48)],
             &[],
             &[0x0070_9860, 0x0063_3c90, 0x0066_b0d0],
             true,
@@ -316,7 +317,7 @@ fn construction_from_0070b5d0() {
     .assert_same();
     Diff::new(entry!(0x0076_42f0, lifecycle::dialogmenu_construct(Ptr) -> Ptr))
         .with_method(
-            &[Object(0x2e)],
+            &[Object(0x30)],
             &[],
             &[0x0072_40c0, 0x0096_a2d0, 0x007a_1950, 0x0072_1130],
             true,
@@ -329,7 +330,7 @@ fn construction_from_0070b5d0() {
         .assert_same();
     Diff::new(entry!(0x0078_6bb0, lifecycle::list_box_base_construct(Ptr) -> Ptr))
         .with_method(
-            &[Object(0x2e)],
+            &[Object(0x30)],
             &[],
             &[0x0072_40c0, 0x0096_a2d0, 0x007a_1950, 0x0072_1130],
             true,
@@ -375,7 +376,7 @@ fn construction_from_0070b5d0() {
         .assert_same();
     Diff::new(entry!(0x007d_a240, lifecycle::start_menu_video_res_video_res(Ptr) -> Ptr))
         .family(&INTERFACE)
-        .with_method(&[Object(0xc)], &[], &[0x0040_37b0], false)
+        .with_method(&[Object(0xe)], &[], &[0x0040_37b0], false)
         .run()
         .assert_same();
     Diff::new(entry!(0x007e_7a80, lifecycle::trait_select_menu_construct(Ptr) -> Ptr))

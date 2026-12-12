@@ -152,11 +152,7 @@ pub fn tesscriptfunctions_test_shader_manager_dump(e: &mut Engine) -> bool {
 
 // Typed from 005d8280
 pub fn tesscriptfunctions_test_radio_update(e: &mut Engine) -> bool {
-    engine_core::typed_call!(
-        crate::audio::FAMILY,
-        0x0083_2ad0,
-        crate::audio::radio::fallout_radio_update(e, 1u8)
-    );
+    engine_core::typed_call!(crate::audio::FAMILY, 0x0083_2ad0, crate::audio::radio::fallout_radio_update(e, 1u8); words 1u32);
     true
 }
 

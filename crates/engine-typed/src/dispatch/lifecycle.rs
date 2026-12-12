@@ -166,11 +166,7 @@ pub fn destruct_4(e: &mut Engine, this: Ptr) {
 pub fn bs_simple_array_destruct(e: &mut Engine, this: Ptr) {
     const ARRAY_VTABLE: u32 = 0x0107_ed50;
     e.mem.set_u32(this.addr(), ARRAY_VTABLE);
-    engine_core::typed_call!(
-        crate::dispatch::FAMILY,
-        0x0084_54f0,
-        crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8)
-    );
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x0084_54f0, crate::dispatch::refs::array_clear(e, crate::word_as(this), 1u8); words this, 1u32);
 }
 
 // Typed from 0084b720
@@ -1030,16 +1026,7 @@ pub fn tall_grass_tri_shape_query_bound_update(e: &mut Engine, this: Ptr) -> u32
     const LOCAL_BOUND: u32 = 0xc8;
     const OFFSET_68: u32 = 0x68;
     let world = e.mem.u32(this.addr() + WORLD_BOUND);
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-        crate::culling::FAMILY,
-        0x00a7_fdd0,
-        crate::culling::update::bound_update(
-            e,
-            crate::word_as(world),
-            crate::word_as(this.addr() + LOCAL_BOUND),
-            crate::word_as(this.addr() + OFFSET_68)
-        )
-    ))
+    engine_core::typed_call!(crate::culling::FAMILY, 0x00a7_fdd0, crate::culling::update::bound_update(e, crate::word_as(world), crate::word_as(this.addr() + LOCAL_BOUND), crate::word_as(this.addr() + OFFSET_68)); registers world, this.addr() + LOCAL_BOUND, this.addr() + OFFSET_68)
     .u32()
 }
 
@@ -1266,23 +1253,13 @@ pub fn destruct_9(e: &mut Engine, this: Ptr) {
 // Typed from 00ec3277
 pub fn query_mutex_lock(e: &mut Engine, this: Ptr) -> u32 {
     let section = e.mem.u32(this.addr());
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-        crate::dispatch::FAMILY,
-        0x00ec_3aef,
-        crate::dispatch::forward::mtxlock(e, crate::word_as(section))
-    ))
-    .u32()
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x00ec_3aef, crate::dispatch::forward::mtxlock(e, crate::word_as(section)); registers section).u32()
 }
 
 // Typed from 00ec3280
 pub fn query_mutex_unlock(e: &mut Engine, this: Ptr) -> u32 {
     let section = e.mem.u32(this.addr());
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-        crate::dispatch::FAMILY,
-        0x00ec_3aff,
-        crate::dispatch::forward::mtxunlock(e, crate::word_as(section))
-    ))
-    .u32()
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x00ec_3aff, crate::dispatch::forward::mtxunlock(e, crate::word_as(section)); registers section).u32()
 }
 
 // Typed from 00ec34d4
@@ -1726,15 +1703,7 @@ pub fn initialize_globals_13(e: &mut Engine) {
     const ARGUMENT_1_2: u32 = 0x00fd_c660;
     e.mem.set_u16(GLOBAL, 0);
     e.mem.set_u32(GLOBAL_2, 0);
-    engine_core::typed_call!(
-        crate::speedtree::FAMILY,
-        0x00b0_7f20,
-        crate::speedtree::speedtreert::resize_wind_matrices(
-            e,
-            crate::word_as(ARGUMENT_1),
-            crate::word_as(ARGUMENT_2)
-        )
-    );
+    engine_core::typed_call!(crate::speedtree::FAMILY, 0x00b0_7f20, crate::speedtree::speedtreert::resize_wind_matrices(e, crate::word_as(ARGUMENT_1), crate::word_as(ARGUMENT_2)); words ARGUMENT_1, ARGUMENT_2);
     engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_658f,
