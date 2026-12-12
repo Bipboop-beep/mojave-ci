@@ -99,6 +99,8 @@ fn stand_ins(e: &mut Engine) {
         0x0100_0000u32,
         0x0101_1000,
         0x0101_2000,
+        0x0101_3000,
+        0x011b_1000,
         0x0101_5000,
         0x0101_6000,
         0x0103_0000,
@@ -149,8 +151,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x005d_43c0, |e, a| ret(e.mem.u32(a[0] + 0x44)));
     // FORM_TYPE: returns the byte at `form + 4`.
     e.register(0x0040_1170, |e, a| ret(e.mem.u8(a[0] + 4) as u32));
-    // GET_PARENT_CELL: returns the word at `refr + 0x40`.
-    e.register(0x008d_6f30, |e, a| ret(e.mem.u32(a[0] + 0x40)));
     // GET_3D: returns the word at `refr + 0x64`.
     e.register(0x0043_fcd0, |e, a| ret(e.mem.u32(a[0] + 0x64)));
     // NODE_PARENT: returns the word at `node + 0x18`.
@@ -158,13 +158,12 @@ fn stand_ins(e: &mut Engine) {
 
     // No-op callees.
     e.register(0x00ca_0660, nothing);
-    e.register(0x00aa_1460, nothing); // NI_OPERATOR_DELETE
+    // NI_OPERATOR_DELETE
     e.register(0x0044_5570, nothing); // CANCEL_REFERENCE
     e.register(0x00a5_bca0, nothing); // NODE_ADD_EXTRA_DATA
     e.register(0x00a5_9c60, nothing); // NODE_UPDATE
 
-    // Allocation callees.
-    e.register(0x00aa_13e0, |e, a| ret(e.mem.alloc(a[0].max(16)))); // NI_OPERATOR_NEW
+    // NI_OPERATOR_NEW
     e.register(0x0056_d280, |e, a| ret(e.mem.alloc(a[0].max(16)))); // HAVOK_ALLOCATE
 
     // GET_PRIMITIVE: returns the word at `extra_list + 0x20`.
@@ -181,13 +180,7 @@ fn stand_ins(e: &mut Engine) {
         ret(a[0])
     });
 
-    // MATRIX_CONSTRUCTOR: copies 12 words (3x3 matrix + 3-vector) from source to dest.
-    e.register(0x0047_6a80, |e, a| {
-        for i in 0..12 {
-            e.mem.set_u32(a[0] + 4 * i, e.mem.u32(a[1] + 4 * i));
-        }
-        ret(a[0])
-    });
+    e.register(0x0047_6a80, constructed);
 
     // QUATERNION_CONSTRUCTOR: zeroes out 4 words.
     e.register(0x0062_40d0, |e, a| {
@@ -236,10 +229,6 @@ fn stand_ins(e: &mut Engine) {
     // 0x0047_7ba0: IsDead on the reference (returns 0 = not dead).
     e.register(0x0047_7ba0, |_, _| ret(0));
 
-    e.register(0x00ec_6054, |_, a| {
-        ret_f(f64::from_bits(u64::from(a[0]) | u64::from(a[1]) << 32).sqrt())
-    });
-
     // 0x0042_5fd0: is interior cell (answers from CONTROL).
     e.register(0x0042_5fd0, |e, _| ret(e.mem.u32(IS_INTERIOR)));
     // 0x0054_ddd0: get world space of cell (answers from CONTROL).
@@ -262,8 +251,6 @@ fn stand_ins(e: &mut Engine) {
 
     // 0x0055_d520: name getter (answers from CONTROL).
     e.register(0x0055_d520, |e, _| ret(e.mem.u32(NAME_STR)));
-    // 0x00ec_7750: string compare (returns 1 = not equal).
-    e.register(0x00ec_7750, |_, _| ret(1));
     // 0x005b_5e40: error handler (no-op).
     e.register(0x005b_5e40, nothing);
 
@@ -350,8 +337,6 @@ fn stand_ins(e: &mut Engine) {
     // 0x0041_ae30: extra list's light clear (no-op).
     e.register(0x0041_ae30, nothing);
 
-    // 0x0040_1000: heap allocation (returns allocated block).
-    e.register(0x0040_1000, |e, a| ret(e.mem.alloc(a[0].max(16))));
     // 0x0063_3c90: stores `a[1]` at address `a[0]` (the "old node" holder).
     e.register(0x0063_3c90, |e, a| {
         e.mem.set_u32(a[0], a[1]);
@@ -454,7 +439,7 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0040_30b0, |_, _| ret(0));
     e.register(0x00a5_9d30, |_, _| ret(0));
     e.register(0x0057_c730, nothing);
-    e.register(0x0045_43c0, |_, _| ret(0));
+    e.register(0x0045_43c0, |e, a| ret(e.mem.u32(a[0] + CELL_WORLD)));
     e.register(0x0061_f890, nothing);
     e.register(0x004e_52f0, nothing);
     e.register(0x0054_5360, nothing);
@@ -496,7 +481,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0057_9ac0, nothing);
 
     // A successful cast yields the model subobject. Its GetModel slot returns a path.
-    e.register(0x00ec_43fb, |_, a| ret(a[0]));
     e.register(0x0048_0db0, nothing);
     e.register(0x0042_e250, nothing);
     e.register(VT_FN + 0x14, |_, a| ret(a[0] + 8));
@@ -796,6 +780,23 @@ fn setup_globals(e: &mut Engine, d: &mut Draw) {
 
 /// The world of a seed: stand-ins + globals + one reference.
 fn world(e: &mut Engine, seed: u32) -> u32 {
+    e.register(0x00ec_6054, |_, a| {
+        ret_f(f64::from_bits(u64::from(a[0]) | u64::from(a[1]) << 32).sqrt())
+    });
+
+    // 0x00ec_7750: string compare (returns 1 = not equal).
+    e.register(0x00ec_7750, |_, _| ret(1));
+    e.register(0x00ec_43fb, |_, a| ret(a[0]));
+    // 0x0040_1000: heap allocation (returns allocated block).
+    e.register(0x0040_1000, |e, a| ret(e.mem.alloc(a[0].max(16))));
+    // Allocation callees.
+    e.register(0x00aa_13e0, |e, a| ret(e.mem.alloc(a[0].max(16))));
+    e.register(0x00aa_1460, nothing); // GET_PARENT_CELL: returns the word at `refr + 0x40`.
+    e.register(0x008d_6f30, |e, a| ret(e.mem.u32(a[0] + 0x40)));
+    reference_world(e, seed)
+}
+
+fn reference_world(e: &mut Engine, seed: u32) -> u32 {
     stand_ins(e);
     let mut d = Draw(seed.wrapping_mul(0x9e37_79b9) ^ 0x5bd1);
     setup_globals(e, &mut d);
@@ -835,6 +836,7 @@ impl ReferenceDiff for Diff {
                 0x0040_4eb0,
                 0x0040_4ee0,
                 0x0040_77c0,
+                0x0041_3fc0,
                 0x0041_8250,
                 0x0041_8280,
                 0x0041_8520,
@@ -849,6 +851,7 @@ impl ReferenceDiff for Diff {
                 0x0041_f810,
                 0x0041_f840,
                 0x0042_0770,
+                0x0042_11a0,
                 0x0042_26e0,
                 0x0042_2bc0,
                 0x0042_ce10,
@@ -860,6 +863,7 @@ impl ReferenceDiff for Diff {
                 0x0044_4850,
                 0x0045_0b80,
                 0x0045_34f0,
+                0x0045_43c0,
                 0x0045_ce60,
                 0x0045_cec0,
                 0x0046_9860,
@@ -870,6 +874,7 @@ impl ReferenceDiff for Diff {
                 0x0049_9080,
                 0x0049_9160,
                 0x004a_0c10,
+                0x004a_3e90,
                 0x004a_e750,
                 0x0050_ea90,
                 0x0050_ebf0,
@@ -877,6 +882,13 @@ impl ReferenceDiff for Diff {
                 0x0056_5670,
                 0x0056_c7d0,
                 0x0056_c880,
+                0x0056_d230,
+                0x0056_d2c0,
+                0x0056_d300,
+                0x0056_d320,
+                0x0056_d360,
+                0x0056_d380,
+                0x0056_d580,
                 0x0057_0f00,
                 0x0057_25f0,
                 0x005a_c190,
@@ -940,6 +952,178 @@ fn collision_fn_0056ea90() {
         .in_world()
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![world(e, case.word(0))])
+        .run()
+        .assert_same();
+}
+
+const CELL: u32 = 0x40;
+const CELL_WORLD: u32 = 0x30;
+const EXTRA_PRIMITIVE: u32 = 0x20;
+const EXTRA_LAYER: u32 = 0x34;
+const SPHERE: u32 = 2;
+const PLANE: u32 = 3;
+const BOX: u32 = 1;
+const PLANE_WIDTH: u32 = 0x0101_3ea4;
+const BOX_RADIUS: u32 = 0x011b_153c;
+const RADIUS_X: u32 = 0x18;
+const THREE_FLOATS: u32 = 3 * 4;
+const DEFAULT_LAYER: u32 = 3;
+const SHAPE_OBJECT: u32 = 8;
+const BODY_WORLD: u32 = 0x9c;
+const BODY_TRANSLATE: u32 = 0xdc;
+const BODY_ROTATE: u32 = 0xe0;
+const FILTER_WORD: u32 = 0x20;
+const SHAPE_WORD: u32 = 4;
+const BODY_SLOTS: u32 = VT_FN + 0x1400;
+
+fn constructed(_: &mut Engine, a: &[u32]) -> Ret {
+    ret(a[0])
+}
+
+fn collision_body(e: &mut Engine, world: u32, filter: u32) {
+    const BODY_SIZE: u32 = 0x40;
+    const VTABLE_SIZE: u32 = BODY_ROTATE + 4;
+    let body = e.mem.alloc(BODY_SIZE);
+    let table = e.mem.alloc(VTABLE_SIZE);
+    e.mem.set_u32(body, table);
+    for slot in [BODY_WORLD, BODY_TRANSLATE, BODY_ROTATE] {
+        e.mem.set_u32(table + slot, BODY_SLOTS + slot);
+        e.register(BODY_SLOTS + slot, nothing);
+    }
+    e.register_double(BODY_SLOTS + BODY_WORLD, move |_, a| {
+        assert_eq!(a, &[body, world]);
+        Ret::default()
+    });
+    e.register_double(0x0056_d2c0, move |_, a| {
+        assert_eq!(a, &[world, body]);
+        Ret::default()
+    });
+    e.register_double(0x0056_d380, move |e, a| {
+        let cinfo = a[1];
+        assert_eq!(e.mem.u32(cinfo), filter);
+        if filter != WRAPPED_FILTER {
+            assert_eq!(e.mem.u32(cinfo + FILTER_WORD), filter);
+            assert_eq!(
+                e.mem.u32(cinfo + FILTER_WORD + SHAPE_WORD),
+                e.mem.u32(cinfo + SHAPE_WORD)
+            );
+        }
+        ret(body)
+    });
+}
+
+const WRAPPED_FILTER: u32 = 0x5_0015;
+const PRIMITIVE_FILTER: u32 = 0x3_0000;
+
+fn collision_world(e: &mut Engine, kind: u32, layer: u32, wrapped: bool) -> u32 {
+    const PRIMITIVE_BYTES: u32 = 0x30;
+    const KIND: u32 = 4;
+    const CELL_BYTES: u32 = 0x40;
+    const WORLD_BYTES: u32 = 0x40;
+    const HALF_EXTENTS: [f32; 3] = [1.5, 2.5, 3.5];
+    let r = with_base(e, kind);
+    let cell = e.mem.alloc(CELL_BYTES);
+    let world = e.mem.alloc(WORLD_BYTES);
+    let node = scene_node(e, r);
+    e.mem.set_u32(r + R_NODE, node);
+    e.mem.set_u32(r + R_3D_NODE, node);
+    e.mem.set_u32(r + CELL, cell);
+    e.mem.set_u32(cell + CELL_WORLD, world);
+    let extra = e.mem.u32(r + R_EXTRA_LIST);
+    let primitive = e.mem.alloc(PRIMITIVE_BYTES);
+    e.mem.set_u32(extra + EXTRA_PRIMITIVE, primitive);
+    e.mem.set_u32(primitive + KIND, kind);
+    for (offset, x) in [0, 4, 8].into_iter().zip(HALF_EXTENTS) {
+        e.mem.set_f32(primitive + RADIUS_X + offset, x);
+    }
+    if layer != DEFAULT_LAYER {
+        let data = e.mem.alloc(4);
+        e.mem.set_u32(data, layer);
+        e.mem.set_u32(extra + EXTRA_LAYER, data);
+    }
+    e.set_global(PLANE_WIDTH, 0.04f32);
+    e.set_global(BOX_RADIUS, 0.5f32);
+    e.register(0x0042_11a0, |e, a| ret(e.mem.u32(a[0] + EXTRA_LAYER)));
+    e.register(0x0041_3fc0, |e, a| {
+        let data = e.mem.bytes(a[0] + RADIUS_X, THREE_FLOATS);
+        e.mem.write(a[1], &data);
+        ret(a[1])
+    });
+    e.register(0x004a_3e90, |_, a| {
+        ret_f(f64::from(f32::from_bits(a[0])) * 2.0)
+    });
+    e.register(0x004a_e750, |_, a| {
+        ret(if a[0] == 0 { 0 } else { a[0] + SHAPE_OBJECT })
+    });
+    for address in [
+        0x0056_e610,
+        0x0056_e950,
+        0x00c4_2f70,
+        0x0056_d580,
+        0x00c9_ddb0,
+        0x00c9_d990,
+    ] {
+        e.register(address, constructed);
+    }
+    for address in [
+        0x0056_ded0,
+        0x0056_7490,
+        0x0056_d230,
+        0x00c8_f510,
+        0x0056_d360,
+        0x0051_9230,
+        0x00c8_5c10,
+        0x00c6_b980,
+        0x0056_d730,
+        0x0056_d610,
+        0x0056_d300,
+        0x0056_d320,
+    ] {
+        e.register(address, nothing);
+    }
+    collision_body(
+        e,
+        world,
+        if wrapped {
+            WRAPPED_FILTER
+        } else {
+            PRIMITIVE_FILTER | layer
+        },
+    );
+    r
+}
+
+#[test]
+fn collision_primitive_uses_the_world_and_layer() {
+    const OTHER_LAYER: u32 = 7;
+    Diff::new(entry!(0x0056_eab0, collision::fn_0056eab0(Ptr)))
+        .in_world()
+        .inputs(&[
+            Input::Of(&[BOX, SPHERE, PLANE, 0]),
+            Input::Of(&[DEFAULT_LAYER, OTHER_LAYER]),
+        ])
+        .setup(|e, c| vec![collision_world(e, c.word(0), c.word(1), false)])
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn collision_wrapper_builds_the_companion_and_adds_the_body() {
+    const ALLOCATE: u32 = 0x0056_d280;
+    const BOX_BYTES: u32 = 0x30;
+    const COMPANION_BYTES: u32 = 0x10;
+    const WRAPPER_BYTES: u32 = 0x1c;
+    Diff::new(entry!(0x0056_f140, collision::fn_0056f140(Ptr)))
+        .in_world()
+        .inputs(&[Input::Of(&[0, BOX_BYTES, COMPANION_BYTES, WRAPPER_BYTES])])
+        .setup(|e, c| {
+            let r = collision_world(e, BOX, DEFAULT_LAYER, true);
+            let fail = c.word(0);
+            e.register_double(ALLOCATE, move |e, a| {
+                ret(if a[0] == fail { 0 } else { e.mem.alloc(a[0]) })
+            });
+            vec![r]
+        })
         .run()
         .assert_same();
 }
@@ -1654,6 +1838,164 @@ fn queries_fn_00572c80() {
         .in_world()
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![with_base(e, case.word(0))])
+        .run()
+        .assert_same();
+}
+fn model_answer(e: &mut Engine, address: u32, result: u32) {
+    e.register_double(address, move |_, _| ret(result));
+}
+
+fn attachment_node(e: &mut Engine, parent: u32, child: u32) -> u32 {
+    const FIND_CHILD: u32 = 0x9c;
+    const ATTACH: u32 = 0xdc;
+    const TABLE_BYTES: u32 = ATTACH + 4;
+    let node = scene_node(e, parent);
+    let table = e.mem.alloc(TABLE_BYTES);
+    e.mem.set_u32(node, table);
+    e.mem.set_u32(table + FIND_CHILD, VT_FN + FIND_CHILD);
+    e.mem.set_u32(table + ATTACH, VT_FN + ATTACH);
+    model_answer(e, VT_FN + FIND_CHILD, child);
+    model_answer(e, VT_FN + ATTACH, 0);
+    node
+}
+
+fn creature_package(e: &mut Engine, base: u32) {
+    const PACKAGES: u32 = 0x114;
+    const FILE_BYTES: u32 = 0x40;
+    const MODEL_PATH: u32 = 0x14;
+    const NEXT: u32 = 4;
+    const LINK_BYTES: u32 = NEXT + 4;
+    const MODEL_SLOT: u32 = VT_FN + MODEL_PATH;
+    let path = e.mem.alloc(FILE_BYTES);
+    e.mem.set_cstr(path, b"meshes\\creatures\\body.nif");
+    let model = base_form(e, 0, 0);
+    model_answer(e, MODEL_SLOT, path);
+    model_answer(e, 0x0042_e250, model);
+    let mut next = e.mem.alloc(LINK_BYTES);
+    for filename in [b"head.nif".as_slice(), b"tail.nif"] {
+        let file = e.mem.alloc(FILE_BYTES);
+        e.mem.set_cstr(file, filename);
+        let link = e.mem.alloc(LINK_BYTES);
+        e.mem.set_u32(link, file);
+        e.mem.set_u32(link + NEXT, next);
+        next = link;
+    }
+    e.register_double(0x0071_7e50, move |_, a| {
+        assert_eq!(a[0], base + PACKAGES);
+        ret(next)
+    });
+    e.register(0x0040_ab30, |e, a| {
+        let slash = e
+            .mem
+            .cstr(a[0])
+            .iter()
+            .rposition(|&c| u32::from(c) == a[1])
+            .unwrap();
+        ret(a[0] + u32::try_from(slash).unwrap())
+    });
+}
+
+fn creature_models(e: &mut Engine, mode: u32, package: u32) -> u32 {
+    const CREATURE: u8 = 0x2b;
+    const LOADED: u32 = 0x64;
+    const MODEL_BYTES: u32 = 0x40;
+    const MISSING: u32 = 0;
+    const MORPHER: u32 = 2;
+    const SKINNED: u32 = 3;
+    const CHILD: u32 = 4;
+    const COPY: u32 = 0x0045_7ba0;
+    const ASSIGN: u32 = 0x0066_b0d0;
+    let r = reference_world(e, 0);
+    e.mem.set_u32(r + R_IS_ACTOR, 1);
+    let base = base_form(e, CREATURE, 0);
+    e.mem.set_u32(r + BASE_FORM, base);
+    e.mem.set_u32(r + R_BASE_FORM, base);
+    let parent = attachment_node(e, 0, 0);
+    let child = if mode == CHILD {
+        attachment_node(e, 0, 0)
+    } else {
+        0
+    };
+    let node = attachment_node(e, parent, child);
+    e.mem.set_u32(r + LOADED, node);
+    e.mem.set_u32(r + R_NODE, node);
+    creature_package(e, base);
+    const PROCESS: u32 = 0x68;
+    const RUNNING_PACKAGE: u32 = 0x27c;
+    const PACKAGE_QUERY: u32 = VT_FN + 0x400 + RUNNING_PACKAGE;
+    let process = e.mem.u32(r + PROCESS);
+    let table = e.mem.u32(process);
+    e.mem.set_u32(table + RUNNING_PACKAGE, PACKAGE_QUERY);
+    model_answer(e, PACKAGE_QUERY, package);
+    model_answer(e, 0x004b_5bf0, u32::from(mode == MORPHER));
+    model_answer(e, 0x0049_10d0, u32::from(mode >= SKINNED));
+    let model = e.mem.alloc(MODEL_BYTES);
+    let cloned = e.mem.alloc(MODEL_BYTES);
+    let copied = e.mem.alloc(MODEL_BYTES);
+    model_answer(e, COPY, copied);
+    model_answer(e, 0x00a5_d2c0, cloned);
+    e.register(ASSIGN, |e, a| {
+        e.mem.set_u32(a[0], a[1]);
+        ret(a[0])
+    });
+    for call in [
+        0x0044_1b00,
+        0x005f_a0a0,
+        0x004a_d050,
+        0x0043_8170,
+        0x0043_81b0,
+        0x004a_de40,
+        0x004a_e250,
+        0x004a_d270,
+    ] {
+        e.register(call, nothing);
+    }
+    let loads = e.mem.alloc(4);
+    e.register_double(0x0044_7080, move |e, a| {
+        let index = e.mem.u32(loads);
+        let expected = [
+            b"meshes\\creatures\\tail.nif",
+            b"meshes\\creatures\\head.nif",
+        ];
+        assert_eq!(e.mem.cstr(a[1]), expected[index as usize]);
+        assert_eq!(a[2..], [3, 1, 0, 0, 0]);
+        e.mem.set_u32(loads, index + 1);
+        ret(if mode == MISSING { 0 } else { model })
+    });
+    r
+}
+
+#[test]
+fn creature_model_attachments_walk_the_package_and_select_a_parent() {
+    Diff::new(entry!(0x0057_10c0, set_3d::fn_005710c0(Ptr) -> bool))
+        .in_world()
+        .family(&engine_typed::crt::CRT)
+        .family(&engine_typed::ai_queries::AI_QUERIES)
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0, CONTROL])])
+        .setup(|e, case| vec![creature_models(e, case.word(0), case.word(1))])
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn worn_models_require_an_npc_biped() {
+    const NPC: u8 = 0x2a;
+    const UPDATE_MODELS: u32 = 0x0060_5d70;
+    Diff::new(entry!(0x0057_10c0, set_3d::fn_005710c0(Ptr) -> bool))
+        .in_world()
+        .inputs(&[Input::Of(&[0, CONTROL]), Input::Of(&[0, CONTROL])])
+        .setup(|e, case| {
+            let r = actor(e, 0);
+            let form = base_form(e, NPC, 0);
+            e.mem.set_u32(r + BASE_FORM, form);
+            e.mem.set_u32(r + R_BIPED, case.word(0));
+            e.mem.set_u32(r + R_ANIMATION, case.word(1));
+            e.register_double(UPDATE_MODELS, move |_, a| {
+                assert_eq!(a, [form, r]);
+                ret(0)
+            });
+            vec![r]
+        })
         .run()
         .assert_same();
 }
