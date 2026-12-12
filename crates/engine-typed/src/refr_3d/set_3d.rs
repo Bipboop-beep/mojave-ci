@@ -231,7 +231,12 @@ pub fn tes_object_refr_set_3d(e: &mut Engine, this: Ptr, new_node: u32, log_unlo
                 let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, old));
                 e.call(0x0086_8660, &args![node]);
             }
-            let held_by_loader = e.call(0x0045_23e0, &args![me, 4u32]).bool();
+            const HELD_BY_LOADER: u32 = 4;
+            let held_by_loader = typed_call!(
+                crate::game_update::FAMILY,
+                0x0045_23e0,
+                crate::game_update::tes_cells::reference_has_flags(e, me, HELD_BY_LOADER)
+            );
             typed_call!(
                 crate::scene::FAMILY,
                 0x0066_b0d0,
