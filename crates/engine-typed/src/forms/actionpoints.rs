@@ -23,8 +23,6 @@ const RUN_AND_GUN_MULT: u32 = 0x011d_5f88;
 const RESTORE_RATE: u32 = 0x011d_5ff4;
 /// Returns the signed byte at +0xF4 of the weapon (`00446390`, fastcall).
 const WEAPON_BYTE_F4: u32 = 0x0044_6390;
-/// `BGSEntryPoint::HandleEntryPoint` (`005e58f0`, cdecl).
-const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 /// The entry point number `0066dce0` passes.
 const ENTRY_POINT_NUMBER: u32 = 0x28;
 /// The actor `0066dce0` passes to the entry point (`011dea3c`, read as a word; other units name it
@@ -123,8 +121,8 @@ pub fn action_points_get_weapon_attack_action_points(e: &mut Engine, weapon: Ptr
         let actor: u32 = e.global(ENTRY_POINT_ACTOR);
         typed_call!(
             FAMILY,
-            HANDLE_ENTRY_POINT,
-            super::bgs_entry_point::handle_entry_point(e, ENTRY_POINT_NUMBER, Ptr::new(actor), &[form, cost.addr()]);
+            0x005e_58f0,
+            super::bgs_entry_point::handle_entry_point_words(e, &args![ENTRY_POINT_NUMBER, actor, form, cost]);
             words ENTRY_POINT_NUMBER, actor, form, cost
         );
         x87_quiet(e.mem.f32(cost.addr()))
