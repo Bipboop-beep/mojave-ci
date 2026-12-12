@@ -790,8 +790,6 @@ const VALUE_FORM_GET_FORM_VALUE: u32 = 0x0048_e8a0;
 const OWNER_VALUE_SETTING: u32 = 0x011d_0f78;
 /// `TESObjectWEAP::GetFormClipRounds` (takes a flag).
 const WEAPON_GET_FORM_CLIP_ROUNDS: u32 = 0x004f_e160;
-/// `00944460` (cdecl, two arguments: 0 and the clip rounds): ammunition
-/// count to give.
 /// `bhkNiCollisionObject::ResetSim` (cdecl, world and flag).
 const RESET_SIM: u32 = 0x00c6_bd00;
 /// `Actor` virtual slot `0x3c4` (no arguments).
@@ -3287,7 +3285,6 @@ const PROCESS_SLOT_25C: u32 = 0x25c;
 const FLEE_PACKAGE_CONSTRUCT: u32 = 0x009f_0e00;
 /// `FleePackage::AddAvoidedRef`.
 const FLEE_PACKAGE_ADD_AVOIDED_REF: u32 = 0x009f_1310;
-/// `FleePackage::FindTeleportDoor` (actor, avoided reference).
 /// Process virtual slots used by `fn_00897de0`: `0xe4` returns a `float`,
 /// `0xe8` takes one, `0x710` takes the actor.
 const PROCESS_SLOT_E4: u32 = 0xe4;
@@ -3656,7 +3653,6 @@ const SPECIAL_IDLE_STATE_OBJECT: u32 = 0x011f_2250;
 /// Third word of an animation group table entry (+0xc), indexed by the
 /// global transform's group number.
 const ANIM_GROUP_TABLE_KIND: u32 = 0x0119_77e4;
-/// `RandomFloat` (cdecl: low, high `float`s; result in ST0).
 /// `100.0f`-style upper bound the random roll uses (`float`).
 const RANDOM_ROLL_MAX: u32 = 0x0101_6410;
 /// Game settings (objects whose `float` `00403e20` returns a pointer to).
@@ -7031,8 +7027,6 @@ const ACTOR_REACH_WORKER: u32 = 0x009a_60e0;
 const REACH_MULTIPLIER_SETTING: u32 = 0x011c_e194;
 /// `0097f6d0`: thiscall on the combat controller, taking one flag.
 const CONTROLLER_SET_FLAG: u32 = 0x0097_f6d0;
-/// `Actor::GetEssential` (Xbox PDB).
-/// `00579220`: thiscall on the reference, takes a `float` and a flag.
 /// The setting object whose value the fatigue is compared with.
 const FATIGUE_SETTING: u32 = 0x011c_e118;
 /// Process virtual slot `0x72c`: reacts to damage (attacker, amount).
@@ -9185,7 +9179,6 @@ const VATS_GET_CURRENT_ACTION: u32 = 0x009c_71c0;
 /// The RTTI type descriptor of `MagicItem` (the class the default object
 /// number 5 is cast to).
 const RTTI_TYPE_MAGIC_ITEM: u32 = 0x0118_3140;
-/// `MiscStatManager::Increment` (Xbox PDB), cdecl.
 /// Offset of the magic caster embedded in an `Actor`.
 const ACTOR_MAGIC_CASTER_OFFSET: u32 = 0x88;
 /// Magic caster virtual slot `0x40`.
@@ -9806,13 +9799,9 @@ fn cast_weapon_spell(e: &mut Engine, this: Ptr<Actor>, caster: u32) {
         );
     }
 }
-/// `HitData::HitData` (Xbox PDB): thiscall on the memory, returns it.
 /// `HitData::Copy` (Xbox PDB): thiscall on the destination, taking the
 /// source.
 const HIT_DATA_COPY: u32 = 0x009b_4ec0;
-/// `HitData::InitializeHitData_ov2` (Xbox PDB), cdecl: the hit data, the
-/// attacker, the target, the weapon entry, the attack flag byte and the
-/// source reference.
 /// `TESObjectWEAP::GetNumProjectiles` (Xbox PDB): thiscall, a byte result.
 const WEAPON_GET_NUM_PROJECTILES: u32 = 0x0052_5b20;
 /// `ImpactMixer::PlayWeaponBlock` (Xbox PDB), cdecl: the weapon type, the
@@ -14045,7 +14034,6 @@ const SETTING_INT_11CD480: u32 = 0x011c_d480;
 /// Settings object whose integer is the head turn limit in degrees while the
 /// animation flags `0x30` are set (`0x011cda1c`).
 const SETTING_INT_11CDA1C: u32 = 0x011c_da1c;
-/// `GetZAngleFromVector` (Xbox PDB), cdecl: the vector; returns a `float`.
 /// `004b15e0`, cdecl: the heading, the angle and a pointer to a `float`;
 /// returns a `float` angle difference.
 const ANGLE_DIFFERENCE: u32 = 0x004b_15e0;
@@ -16770,17 +16758,14 @@ const VECTOR_COPY_553FC0: u32 = 0x0055_3fc0;
 const RAGDOLL_BODY_C762F0: u32 = 0x00c7_62f0;
 /// `004a3f70`: thiscall on a structure, takes a word.
 const OBJECT_FN_4A3F70: u32 = 0x004a_3f70;
-/// `004a3f40`: thiscall on a structure, takes a vector.
 /// Slot `0xc8` of the ragdoll controller's pick object.
 const PICK_SLOT_C8: u32 = 0xc8;
 /// `bhkPickData::GethkRigidBody` (Xbox PDB).
 const PICK_DATA_GET_RIGID_BODY: u32 = 0x00c6_6fd0;
-/// `004b5a20`: cdecl, the reference of a rigid body.
 /// `0062aea0`: thiscall, constructs a structure.
 const OBJECT_CONSTRUCT_62AEA0: u32 = 0x0062_aea0;
 /// `005dbf20`: thiscall on a structure, takes a `float`.
 const OBJECT_FN_5DBF20: u32 = 0x005d_bf20;
-/// `00541c80`: thiscall, returns a sound handle-like object.
 /// `GetTickCount` (the import slot).
 const IMPORT_GET_TICK_COUNT: u32 = 0x00fd_f060;
 /// Deadline (a tick count) before which the combat dialogue is not started
@@ -16790,7 +16775,6 @@ const HIT_BARK_DEADLINE: u32 = 0x011d_f684;
 const SETTING_BARK_DELAY_UPPER: u32 = 0x011d_f70c;
 /// Setting (`0x011df73c`): the lower delay in seconds.
 const SETTING_BARK_DELAY_LOWER: u32 = 0x011d_f73c;
-/// `00944460`: cdecl, a random number between two bounds.
 
 // Typed from 0089a760
 pub fn actor_hit_me(e: &mut Engine, this: Ptr<Actor>, hit: Ptr<HitData>, kind: u8) {

@@ -309,7 +309,6 @@ pub fn growth_size(_e: &mut Engine, size: u32) -> u32 {
 /// `011f5b04`: the held interface-manager object; its busy byte at +0x1b0.
 const HELD_INTERFACE_OBJECT: u32 = 0x011f_5b04;
 const BUSY: u32 = 0x1b0;
-/// `00714900` (no arguments) and `00714960` (`cdecl`, one word).
 
 // Typed from 00a819e0
 /// When the object at `011f5b04` exists, runs its virtual slot `+0x9c`, then, when the
@@ -547,7 +546,6 @@ const SHUTDOWN_NAMES: [u32; 73] = [
     0x0109_ef48,
     0x0109_ef84,
 ];
-/// The last call of the shutdown, reached with a `JMP`.
 
 // Typed from 00a8a280
 /// The NiMain module's shutdown (no arguments): when `011f5b80` is set, clears it, passes

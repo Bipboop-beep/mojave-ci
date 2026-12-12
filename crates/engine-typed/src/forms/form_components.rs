@@ -21,8 +21,6 @@ use crate::{crt, magic};
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine, Ptr};
 
-/// `TESFile::GetTESChunk` (Xbox PDB) and `TESFile::GetChunkData` (buffer, maximum size, 0 for
-/// none).
 const FILE_CHUNK_DATA: u32 = 0x0047_2890;
 /// The chunk `FULL`.
 const CHUNK_FULL: u32 = 0x4c4c_5546;

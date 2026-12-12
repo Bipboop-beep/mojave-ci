@@ -494,8 +494,6 @@ const UNDER_MEMBERS: &[(u32, u32)] = &[
     (0x006e_2b20, 0), // the request's lock data from the actor
     (0x0047_d0b0, 0), // the path manager
     (0x006e_b9d0, 1), // BuildPath: queued
-    (0x004e_4470, 0), // the group's angle's sine and cosine
-    (0x004e_44b0, 0),
     (0x0042_2700, 0), // the followers extra
 ];
 

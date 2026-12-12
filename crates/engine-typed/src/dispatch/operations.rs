@@ -676,7 +676,7 @@ pub fn c_media_sample_get_u32_5(e: &mut Engine, this: Ptr, start: Ptr, end: Ptr)
 // Typed from 009fa7e0
 pub fn c_media_sample_get_u32_6(e: &mut Engine, this: Ptr) -> u32 {
     const ARGUMENT: u32 = 4;
-    (u32::from(!e.mem.u8(this.addr().wrapping_add(ARGUMENT))) >> 0) & 1
+    u32::from(!e.mem.u8(this.addr().wrapping_add(ARGUMENT))) & 1
 }
 
 // Typed from 009fa820

@@ -74,7 +74,6 @@ const ITEM_SET_IS_MODDING: u32 = 0x004b_db40;
 /// `GetObjectInList` (`this`, object, flag, flag); `GetInventoryChanges` is above.
 const GET_OBJECT_IN_LIST: u32 = 0x004b_fba0;
 const SIMPLE_LIST_REMOVE: u32 = 0x0090_5330;
-/// `MiscStatManager::Increment` (cdecl).
 /// The health rounding `00476b20` (cdecl float) and the damage rounding `004bd510`
 /// (value, step).
 const ROUND_TO_MULTIPLE: u32 = 0x004b_d510;

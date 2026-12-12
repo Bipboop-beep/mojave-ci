@@ -568,11 +568,6 @@ fn is_actor_using_melee() {
         e.register_double(0x0070_31c0, move |_, _| ret_u(wpn_ret));
         setup_actor_weapon(e, actor, wpn_ret);
         e.register_double(0x0064_50c0, move |_, _| ret_u(is_melee));
-        e.register_double(COMBAT_PLAN_CONTAINS_ACTION, move |_, a| {
-            ret_u(u32::from(
-                (mode == 5 && a[1] == 7) || (mode == 6 && a[1] == 8),
-            ))
-        });
         args![actor].to_vec()
     })
     .run();
@@ -872,15 +867,6 @@ fn assign_melee_attack_sectors() {
                 ret_u(unflagged_obj)
             } else {
                 ret_u(0)
-            }
-        });
-        e.register_double(COMBAT_PLAN_CONTAINS_ACTION, move |_, a| {
-            if mode == 2 {
-                ret_u(0)
-            } else if a[0] == c3 {
-                ret_u(u32::from(a[1] == 8))
-            } else {
-                ret_u(u32::from(a[1] == 7))
             }
         });
         // Pick an angle whose product with `57.2957763671875` distinguishes 24-bit vs 53-bit.

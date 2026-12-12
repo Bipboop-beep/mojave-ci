@@ -6060,7 +6060,6 @@ mod blend_controller_area {
         const WORLD_REMOVE: u32 = 0x00c6_8d50;
         const PROCESS_ENTITY_GUARD: u32 = 0x00a2_9680;
         const OSTREAM_CONSTRUCT: u32 = 0x00cc_0500;
-        const OSTREAM_WRITE_TEXT: u32 = 0x00cc_01c0;
         const REPORT_SINK: u32 = 0x0126_8360;
         const MOTOR1_CONSTRUCT: u32 = 0x00cf_4190;
         const MOTOR1_LOAD: u32 = 0x00cf_41c0;
@@ -6908,7 +6907,7 @@ mod blend_controller_area {
                 e.mem.set_u32(donor + 0x2c, 0x5678_9abc);
                 e.mem.set_u32(this + 0x34, donor);
                 // The report machinery.
-                quiet(e, &[OSTREAM_CONSTRUCT, OSTREAM_WRITE_TEXT]);
+                quiet(e, &[OSTREAM_CONSTRUCT]);
                 let sink = slot_object(e, &[(0xc, 0x0900_0018)]);
                 quiet(e, &[0x0900_0018]);
                 e.map(REPORT_SINK, 4);

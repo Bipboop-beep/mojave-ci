@@ -39,8 +39,6 @@ const SHAPE_CAN_SHARE: u32 = 0x00c8_4ec0;
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const STREAM_GET_LINK_COUNT: u32 = 0x00a6_3460;
 const STREAM_READ_LINK_IDS: u32 = 0x00a6_4670;
-/// The Havok list shape's constructor (`00d5e750`, `(array, count)`), and its flag getter
-/// (`00d5e0c0`, a byte at `+0x40`).
 /// `hkReferencedObject::removeReference` (`00c905b0`).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// Imports: `InterlockedIncrement` and `InterlockedDecrement` (stdcall, one argument).

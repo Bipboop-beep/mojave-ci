@@ -481,7 +481,6 @@ fn deleting_destructor_deletes_when_flagged() {
         .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
-            e.register(MAGIC_LIGHT_DESTRUCTOR, ok);
             e.register(DEALLOCATE, ok);
             vec![0x4000, case.word(1)]
         })
@@ -1077,7 +1076,6 @@ fn init_load_game_remakes_the_light() {
             Ret::default()
         });
         e.register(ALLOCATE, |_, _| ret(0x4400));
-        e.register(MAGIC_LIGHT_CONSTRUCTOR, |_, a| ret(a[0]));
         e.register(FIXED_STRING_CONSTRUCT, |_, a| ret(a[0]));
         e.register(FIND_SEQUENCE, |_, _| ret(0x8900));
         e.register(SEQUENCE_SECOND_FLOAT, |_, _| st0(4.0));

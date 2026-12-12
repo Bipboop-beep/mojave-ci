@@ -17,8 +17,6 @@ const ZONE_TARGET_NEXT: u32 = 0x0062_0180;
 const ZONE_TARGET_NODE_REMOVE: u32 = 0x0062_06d0;
 /// `006207a0`: looks one pointer up in the member at the target's +0x10 (`RET 4`).
 const ZONE_TARGET_LIST_FIND: u32 = 0x0062_07a0;
-/// Block allocator (`00553300`), cdecl, one size word.
-/// `0057b730`: looks a key up in the zone entry list that starts at `this + 0x14` (`RET 4`).
 /// `00620760` (`run_00620230.rs`): sets up the node at `entry + 0x10` (`RET 8`).
 const ZONE_ENTRY_SET: u32 = 0x0062_0760;
 /// `00620230` (`run_00620230.rs`): the scalar deleting destructor of a zone target node (`RET 4`).

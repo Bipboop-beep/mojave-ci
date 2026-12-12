@@ -125,9 +125,6 @@ const TEST_OBJECTS_CREATE_SPHERE: u32 = 0x00c5_6680;
 const SLOT_ATTACH_CHILD: u32 = 0xdc;
 const SLOT_DETACH_CHILD: u32 = 0xe8;
 const NI_T_MAP_REMOVE_ALL: u32 = 0x0043_8af0;
-/// `BSSimpleArray` helpers: the point array constructor body, the destructor body shared by all
-/// instances, the reallocation, the element construction/destruction of `BSSimpleArray<NiColorA>`
-/// and the point array's destructor.
 const SIMPLE_ARRAY_REALLOCATE: u32 = 0x009f_6540;
 /// The vtables of the classes built here.
 const VTABLE_NAV_MESH_NODE_MAP: u32 = 0x0106_b52c;

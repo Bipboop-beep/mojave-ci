@@ -409,9 +409,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0056_8cb0, |e: &mut Engine, _| {
         ret(e.mem.f32(RADIUS_VALUE).to_bits())
     });
-    e.register(0x0098_65b0, |e: &mut Engine, _| {
-        ret(e.mem.u32(TARGET_ANSWER))
-    });
     e.register(0x0099_1e80, |e: &mut Engine, _| {
         ret(e.mem.u32(CREATED_GROUP))
     });

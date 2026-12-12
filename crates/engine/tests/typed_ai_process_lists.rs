@@ -2105,9 +2105,7 @@ fn process_lists_destroy() {
             });
             e.register(0x0055_a2d0, logged::<0x8c>);
             e.register(0x0090_5e50, logged::<0x8d>);
-            e.register(0x008c_9430, logged::<0x8e>);
             e.register(0x004e_e840, logged::<0x8f>);
-            e.register(0x0096_a950, logged::<0x90>);
             let lists = e.mem.alloc(0x10400);
             for i in 0..5u32 {
                 let crime = e.mem.alloc(0x10);
@@ -4032,7 +4030,6 @@ fn muzzle_flash_callees(e: &mut Engine) {
         append(e, a[0], item);
         ret(0)
     });
-    e.register(0x009b_adc0, logged::<0xea>);
     e.map(0x0101_2000, 0x1000);
     e.mem.set_u64(0x0101_2060, 0.0f64.to_bits());
 }
@@ -4853,7 +4850,6 @@ fn process_lists_p3_effect_task_and_shutdown() {
             e.map(0x011d_6000, 0x1000);
             e.register(0x004e_e920, logged::<0x112>);
             e.register(0x004e_e7d0, logged::<0x113>);
-            e.register(0x0049_fef0, logged::<0x114>);
             e.register(0x004a_42a0, logged::<0x115>);
             vec![lists, case.word(1)]
         })

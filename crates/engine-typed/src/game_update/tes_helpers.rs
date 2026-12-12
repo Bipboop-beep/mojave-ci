@@ -45,7 +45,6 @@ const DUMP_WORD: u32 = 0x011f_4500;
 /// `FileFinder`'s instance and its `Exist` (`thiscall`, `RET 0x10`).
 const FILE_FINDER: u32 = 0x011f_81dc;
 const FILE_FINDER_EXIST: u32 = 0x00af_e0d0;
-/// The interior cell's and the grid's members `00456a60` and `00456aa0` dispatch to.
 const CELL_TOGGLE_SETTING: u32 = 0x0055_49d0;
 /// The byte settings `00456aa0` toggles and `00456c90` stores; a byte setting's value is at +4
 /// (`00408d60`).

@@ -40,9 +40,6 @@ const COPY_VECTOR: u32 = 0x004b_4db0;
 /// Two unnamed cdecl helpers: `(out, matrix)` writes 36 bytes (nine floats) for the 4x4
 /// matrix (`00624b10`), and `(out, source)` writes 12 bytes (three floats, `00458620`).
 const MATRIX_TO_ROTATION: u32 = 0x0062_4b10;
-/// The Havok transform shape constructor (`00cf5990`, `ECX` = the block, two stack words:
-/// the child, the address of the four transform rows) and `hkReferencedObject::
-/// removeReference` (`00c905b0`).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const FIXED_STRING_CREATE: u32 = 0x00a5_b690;
 const SET_NAME: u32 = 0x00a5_b950;

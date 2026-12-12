@@ -16,7 +16,6 @@ use engine_core::{args, typed_call, Engine};
 const PLACEMENT: u32 = 0x006e_6da0;
 /// The `BSSimpleArray<OffsetData,1024>` vtable stored by `00845430`.
 const SIMPLE_ARRAY_VTABLE: u32 = 0x0107_ed50;
-/// The destructor `00845230` runs.
 
 // Typed from 00845230
 /// The scalar deleting destructor of the `BSScrapArray<OffsetData,1024>` vtable: runs the

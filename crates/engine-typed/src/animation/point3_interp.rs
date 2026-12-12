@@ -60,7 +60,6 @@ const STREAM_RESOLVE_LINK_ID: u32 = 0x00a6_4620;
 const POS_DATA_GUARANTEE_KEYS: u32 = 0x00a4_8f70;
 const POS_DATA_GET_SEQUENCE_DATA: u32 = 0x00a4_9140;
 const BASE_GET_SEQUENCE_INTERPOLATOR: u32 = 0x00a5_7050;
-/// `00439090` (`thiscall` on a point, the other's address): nonzero when the two differ.
 /// `NiGetViewerString` (`00a7d330`), its pointer overload (`00a7d5a0`), `NiPoint3`'s
 /// (`00a59af0`) and the viewer-string array's grow (`0096ad30`) and store (`0096ae90`).
 const VIEWER_STRING: u32 = 0x00a7_d330;

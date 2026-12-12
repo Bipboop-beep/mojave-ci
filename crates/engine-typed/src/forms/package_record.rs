@@ -76,8 +76,6 @@ const CHUNK_PLDT: u32 = 0x5444_4c50;
 const CHUNK_PSDT: u32 = 0x5444_5350;
 const CHUNK_PKPT: u32 = 0x5450_4b50;
 
-/// The file's form type, chunk type, step to the next chunk (false when none is left), one-word
-/// read and read of `size` bytes (each `ECX` = the file).
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_READ: u32 = 0x0047_2890;
 /// The most the `EDID` read takes.

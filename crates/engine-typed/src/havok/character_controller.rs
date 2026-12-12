@@ -345,9 +345,6 @@ pub fn bhk_character_proxy_check_support(e: &mut Engine, this: Ptr, first: u32, 
     );
 }
 
-/// `hkpCharacterProxy::integrateWithCollectors` (`00cafbd0`), the point collector's
-/// `handleCollisions` (`00cd32b0`) and destructor (`00cd3490`).
-
 // Typed from 00c6cf30
 pub fn bhk_character_proxy_integrate(e: &mut Engine, this: Ptr, step_info: u32) {
     typed_call!(

@@ -62,7 +62,6 @@ const BOLT_GLOBAL: u32 = 0x011a_e61c;
 const AIM_DISABLED: u32 = 0x011d_c55c;
 /// The player (`011dea3c`).
 const PLAYER: u32 = 0x011d_ea3c;
-/// `009185e0` the projectile's caster; `MobileObject::GetCharController` (`009306d0`).
 const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
 const CELL_WATER_HEIGHT: u32 = 0x0054_71e0;
 const CELL_ROOT_NODE: u32 = 0x0054_97a0;

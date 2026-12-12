@@ -230,7 +230,6 @@ const PIPBOY_KNOB: u32 = 0x007f_86f0;
 const TRIGGER_BURST: u32 = 0x007f_b150;
 /// The names' compare (`00404dc0`, cdecl).
 const COMPARE_NAMES: u32 = 0x0040_4dc0;
-/// The effect items: `GetMagnitude` and `GetDuration` (thiscall).
 /// The perk list's sort, `UpdatePerks` adds with.
 const PERK_SORT: u32 = 0x007e_04e0;
 /// `AddItem`'s callees: `Tile::GetMenu`, `Menu::RenderTemplate` (thiscall: parent, template, 0),

@@ -13,8 +13,6 @@ use engine_core::{args, Engine};
 const RENDERER: u32 = 0x011f_9508;
 const DECLARATION_CREATE: u32 = 0x00e7_6700;
 const SHADER_CONSTRUCT: u32 = 0x00ba_53f0;
-/// `BSShaderTextureSet`'s constructor (`0051d0d0`), the base `LinkObject` (`00a950c0`) and the base
-/// `RegisterStreamables` (`00a99e40`).
 const BASE_LINK_OBJECT: u32 = 0x00a9_50c0;
 const REGISTER_STREAMABLES: u32 = 0x00a9_9e40;
 

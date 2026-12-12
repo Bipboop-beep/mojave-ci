@@ -37,7 +37,6 @@ const POINT_ARRAY_VTABLE: u32 = 0x0101_e114;
 /// elements (`cdecl`), and `NiTMallocInterface`'s release (`cdecl(block)`).
 const MALLOC_ALLOCATE: u32 = 0x0096_afc0;
 const NEW_ALLOCATE: u32 = 0x005e_0ba0;
-/// `NiTLargeArray::SetAtGrow` (`thiscall(index, item address)`).
 /// The large array of words: its block (+4), its size (+0xc) and its count of non-null words
 /// (+0x10).
 const WORDS_BLOCK: u32 = 0x4;
@@ -49,7 +48,6 @@ const ADD_NODE_HEAD: u32 = 0x0049_fa20;
 const NODE_ALLOCATOR: u32 = 8;
 /// The node's value.
 const NODE_VALUE: u32 = 8;
-/// `BSSimpleArray`'s set-up (`thiscall(this, 0, 0)`).
 /// The character proxy's lock, an empty body in this build (`thiscall(this)`).
 const PROXY_LOCK: u32 = 0x00a2_9680;
 /// `SetAt`'s function-local empty `NiPointer`, its guard word (bit 0: made) and the empty

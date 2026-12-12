@@ -100,7 +100,6 @@ const DOOR_LOCK: u32 = 0x0048_39c0;
 const CAN_UNLOCK: u32 = 0x0050_2450;
 /// `006c9900`: the request's actor.
 const REQUEST_ACTOR: u32 = 0x006c_9900;
-/// `TESObjectDOOR::IsMinimalUse` (`00518000`).
 /// The cost factor (float, `01016410`) of a minimal-use door.
 const DOOR_COST: u32 = 0x0101_6410;
 /// `00403e20`: the address of a setting's value; the setting at `011d6ef0`.

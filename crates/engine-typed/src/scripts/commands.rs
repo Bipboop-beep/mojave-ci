@@ -39,7 +39,6 @@ const RTTI_TES_VALUE_FORM: u32 = 0x0118_6b6c;
 
 /// `thiscall` on a reference: the name of the reference (the full name of its base form).
 const GET_REFERENCE_NAME: u32 = 0x0055_d520;
-/// `thiscall` on that slot: when it holds a non-null value, calls `0040c130` on it.
 /// `ModelLoader::FindModel` (Xbox PDB), `thiscall` on the model loader (`path, key slot`): `AL`.
 const MODEL_LOADER_FIND_MODEL: u32 = 0x0044_72a0;
 /// `ModelLoader::QueueModel` (Xbox PDB), `thiscall` (`path, 5, 0, 0, 1, 0, 0`).
@@ -62,8 +61,6 @@ const IMAGE_SPACE_MODIFIER_TRIGGER: u32 = 0x0052_99a0;
 const REFERENCE_UNLOAD_3D: u32 = 0x0055_f970;
 /// `cdecl` (`owner, 0x1156, reference, double`).
 const SEND_REFERENCE_EVENT: u32 = 0x0087_a8b0;
-/// `cdecl` (`object, block, callback`), `00c68ec0`.
-/// `thiscall` (`state`) on a quest target.
 /// `cdecl` (`float`; `004dc2d0`): the renderer's value set.
 const RENDERER_SET_VALUE: u32 = 0x004d_c2d0;
 /// `ImageSpaceEffectHDR::ClearAdaptedLight` (Xbox PDB), `cdecl`, no arguments.

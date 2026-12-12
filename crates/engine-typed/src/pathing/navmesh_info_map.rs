@@ -84,7 +84,6 @@ const NI_POINTER_DESTRUCT: u32 = 0x0042_fa40;
 const INFO_NAV_MESH: u32 = 0x0069_0860;
 /// `TESForm::GetFile` (`00484e60`; `thiscall`, `RET 4`: the index).
 const FORM_GET_FILE: u32 = 0x0048_4e60;
-/// `TESFile::GetMaster` (`00471c20`; `ECX` only): bit 0 of the word at +0x3E8.
 /// `00484020` (`thiscall`, `RET 4`, `tesform`): the comparison `006b6910` falls back on.
 const FORM_COMPARE: u32 = 0x0048_4020;
 /// `0047c850` (`ECX` only): returns 0 in AL.

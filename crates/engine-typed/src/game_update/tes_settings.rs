@@ -47,7 +47,6 @@ const INI_SETTING_VTABLE: u32 = 0x0101_7720;
 const RENDERER_SETTING_VTABLE: u32 = 0x0101_84fc;
 const RENDERER_COLLECTION_VTABLE: u32 = 0x0101_8508;
 const SETTING_DESTRUCT: u32 = 0x0040_4950;
-/// The INI setting collection's singleton getter and constructor.
 const RENDERER_COLLECTION_INSTANCE: u32 = 0x011f_35a4;
 const RENDERER_COLLECTION_SIZE: u32 = 0x114;
 /// A collection's slots that add (+4) and remove (+8) a setting.

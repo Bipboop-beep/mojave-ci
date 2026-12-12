@@ -264,9 +264,6 @@ fn setup_world(e: &mut Engine) {
     e.register(ASIN, |_, a| {
         ret_f(f32::from_bits(a[0]).clamp(-1.0, 1.0).asin())
     });
-    e.register(CONTAINS_ACTION, |e, a| {
-        ret(u32::from(e.mem.u32(ACTION_FLAG_SLOT) == a[1]))
-    });
     e.register(GET_Z_ANGLE_FROM_VECTOR, |e, a| {
         let p = a[0];
         let x = f64::from(e.mem.f32(p));

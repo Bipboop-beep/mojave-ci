@@ -17,9 +17,6 @@ use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet;
 use engine_core::Engine;
 
-/// `00cd5530` (cdecl, `(destination, a, b)`): the product of two 3-row matrices, row `i` of
-/// the destination being `b[i].x * a[0] + b[i].y * a[1] + b[i].z * a[2]`.
-/// `00cd55a0` (cdecl, one argument): inverts the symmetric 3-row matrix it is given.
 /// The float the diagonal of each block is kept above (`2^-23`).
 const EPSILON: u32 = 0x0104_da4c;
 /// The double added to the first word of the output header (`2^-23`).

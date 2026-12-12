@@ -101,8 +101,6 @@ fn world(e: &mut Engine, is_player: bool, damage: f64) -> World {
     e.register_double(SPELL_TYPE_FN, |_, _| 4u32.into_ret());
     let effect_list = e.mem.alloc(8);
     e.mem.set_u32(EFFECT_PTR + 0x1c, effect_list);
-    e.register_double(0x0040_4390, |_, _| 25i32.into_ret());
-    e.register_double(0x0040_44d0, |_, _| 3i32.into_ret());
     e.register_double(0x0041_a250, |_, _| Ret::default());
     let reference_vtable = e.mem.alloc(0x400);
     e.mem.set_u32(reference_vtable + SLOT_POSITION, POSITION_FN);
@@ -164,7 +162,6 @@ fn world(e: &mut Engine, is_player: bool, damage: f64) -> World {
         e.mem.set_u32(a[0] + 4, 0);
         a[0].into_ret()
     });
-    e.register(0x0040_3ea0, |e, a| e.mem.u32(a[0] + 0x1c).into_ret());
     quiet(
         e,
         &[

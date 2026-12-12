@@ -241,7 +241,6 @@ fn stand_ins(e: &mut Engine) {
     // The constructors: the block they were handed, its first word the flag they were handed.
     for constructor in [
         0x0092_eb50,
-        0x0055_a2f0,
         0x008d_1f40,
         0x008d_4500,
         0x009b_7a50,

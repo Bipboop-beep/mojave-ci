@@ -310,8 +310,6 @@ const CURSOR_MODEL_PATH: u32 = 0x0107_5ff8;
 const SHADOW_SUFFIX: u32 = 0x0107_0944;
 const CURSOR_FADE_LEAVE: u32 = 0x0104_ef80;
 const RESTING_HEIGHT: u32 = 0x0102_caf8;
-/// `00944460` (`cdecl`, two words: a random number in a range) and
-/// `MiscStatManager::Increment` (`004d5c60`, `cdecl`).
 
 /// `pTiles[index]`.
 fn tile(e: &Engine, this: u32, index: u32) -> u32 {

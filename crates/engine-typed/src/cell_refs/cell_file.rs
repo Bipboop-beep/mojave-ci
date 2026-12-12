@@ -72,9 +72,6 @@ const FORM_TYPE: u32 = 4;
 const FORM_TYPE_CELL: u32 = 0x39;
 const FORM_TYPE_LAND: u32 = 0x42;
 
-/// `TESFile`'s calls: whether it is a master (`GetMaster`'s flag), `SetOffset(offset)`,
-/// `NextForm(1)`, the skip of a group, the current form's type, `FindForm(form)` and the file a
-/// thread may read (`(file)`).
 const FILE_SET_OFFSET: u32 = 0x0047_23a0;
 const FILE_NEXT_FORM: u32 = 0x0047_2150;
 const FILE_FIND_FORM: u32 = 0x0047_34d0;
@@ -83,8 +80,6 @@ const FILE_THREAD_SAFE_FILE: u32 = 0x0047_39b0;
 const FILE_FORM_WANTED: u32 = 0x0047_3ff0;
 /// `TESWorldSpace::FindCellInFile` (Xbox PDB) `(world space, file, x, y)`: overridable.
 const WORLD_SPACE_FIND_CELL_IN_FILE: u32 = 0x0058_54f0;
-/// `TESObjectCELL::IsFormCellChild` (Xbox PDB) `cdecl(record)`, and the cdecl test of a form type
-/// the cell holds under it.
 const CELL_CHILD_TYPE_TEST: u32 = 0x0055_48a0;
 const CELL_SLOT_AFTER_TEMP_DATA: u32 = 0x88;
 /// The cell's state from which a file that cannot be read does not fail the load.
@@ -122,7 +117,6 @@ const MOVE_TO_EDITOR_LOCATION: u32 = 0x0056_1ef0;
 /// The player (a global) and the garbage collector's add (`cdecl(reference)`).
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
 const GARBAGE_COLLECTOR_ADD: u32 = 0x0086_7f90;
-/// The array's element into a `NiPointer` `(array, pointer, index)` and the pointer's object.
 /// The profile scope around the nav meshes' walk: its kind, mode, source file and line.
 const SCOPE_KIND: u32 = 0x2e;
 const SCOPE_MODE: u8 = 1;
@@ -142,7 +136,6 @@ const SLOT_BASE_TEST: u32 = 0xf8;
 const SLOT_BASE_10: u32 = 0x10;
 const SLOT_REFERENCE_22C: u32 = 0x22c;
 const SLOT_SET_3D: u32 = 0x1cc;
-/// `TESObjectREFR::SetObjectReference` (Xbox PDB) `(reference, base form)`.
 /// The base form's `TESActorBaseData` (+0x30).
 const ACTOR_BASE_DATA: u32 = 0x30;
 

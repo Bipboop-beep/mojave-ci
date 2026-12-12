@@ -101,7 +101,6 @@ const CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef50;
 const CHALLENGE_CHANCE: u32 = 0x0064_8ea0;
 const CHALLENGE_VALUE: u32 = 0x0064_8f60;
 const EXPERIENCE_POINTS: u32 = 0x0067_05b0;
-/// `004d5c60`: increments a misc stat.
 /// The no-failure-info message (`0107dd28`), `0061f220`, `0061aef0` and `00935920`.
 const NO_FAILURE_INFO_MESSAGE: u32 = 0x0107_dd28;
 const INFO_CHALLENGE_DONE: u32 = 0x0061_f220;

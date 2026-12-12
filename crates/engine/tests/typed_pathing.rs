@@ -349,12 +349,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x00ec_6054, |_, a| {
         ret_f(f64::from_bits(u64::from(a[0]) | u64::from(a[1]) << 32).sqrt())
     });
-    e.register(0x004e_4470, |_, a| {
-        ret_f(f64::from(f32::from_bits(a[0])).sin())
-    });
-    e.register(0x004e_44b0, |_, a| {
-        ret_f(f64::from(f32::from_bits(a[0])).cos())
-    });
     // The request's radius.
     e.register(0x009b_0bd0, |e, a| {
         ret_f(f64::from(f32::from_bits(e.mem.u32(a[0] + 0x74))))
@@ -13634,10 +13628,6 @@ fn om_deep_stubs(e: &mut Engine) {
     e.register(0x00a5_ecb0, |e, a| {
         log(e, 0x00a5_ecb0, a[0]);
         log(e, 0x00a5_ecb0 + 1, a[1]);
-        ret(a[0])
-    });
-    e.register(0x0043_91c0, |e, a| {
-        log(e, 0x0043_91c0, a[0]);
         ret(a[0])
     });
     e.register(0x0049_ed90, |e, a| {
@@ -28785,10 +28775,6 @@ fn los22_stubs(e: &mut Engine) {
         log(e, 0xdc, a[1]);
         ret(0)
     });
-    e.register(0x0043_91c0, |e, a| {
-        log(e, 0x91c0, a[0]);
-        ret(a[0])
-    });
     e.register(0x0063_3c90, |e, a| {
         log(e, 0x3c90, a[0]);
         e.mem.set_u32(a[0], a[1]);
@@ -38344,11 +38330,7 @@ fn pb26_search(e: &mut Engine, found: u32) {
         // last tangent
         // node set position
     e.register(0x0055_b980, |e, a| ret(e.mem.u32(a[0] + 0x2c))); // virtual node door
-    e.register(0x0056_8fa0, |e, _| {
-        let p = e.mem.alloc(0xc);
-        point_at(e, p, [ONE, TWO, HALF]);
-        ret(p)
-    }); // linked door position
+                                                                 // linked door position
     e.register(0x0056_8e50, |_, _| ret(0x8888)); // position owner
     e.register(0x0045_cbc0, |_, _| ret_f(0.0)); // ground height
     e.register(0x0045_0ff0, |_, _| ret(1)); // cell test

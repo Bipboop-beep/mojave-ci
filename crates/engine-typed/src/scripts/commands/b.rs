@@ -36,10 +36,6 @@ const IS_WAITING_CONDITION: u32 = 0x005a_0e80;
 /// `Script::IsIdlePlayingConditionFunction` (Xbox PDB), same arguments.
 const IS_IDLE_PLAYING_CONDITION: u32 = 0x005a_0f10;
 
-/// `thiscall` on the player (unnamed; `set, mask`): adds the bits of `mask`
-/// to the byte at `+0x680` of the player (when `set` is non-zero) or removes
-/// them (when zero) and passes the result to
-/// `PlayerCharacter::SetControlsDisabled` (Xbox PDB).
 /// `VATS::GetCount` (the engine map's name; the body walks a node list and
 /// counts the nodes whose data pointer is non-null).
 const LIST_COUNT_NON_EMPTY: u32 = 0x005a_e380;

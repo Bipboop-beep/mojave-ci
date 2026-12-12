@@ -11,8 +11,6 @@ use super::{tesform, FAMILY};
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine, Ptr};
 
-/// `TESFile::GetTESForm`: the record type byte.
-/// `TESFile::GetTESChunk`, `NextChunk`, the chunk size and the chunk data reader.
 const NEXT_CHUNK: u32 = 0x0047_26f0;
 const GET_CHUNK_DATA: u32 = 0x0047_2890;
 /// `TESModel::LoadModelChunk`.

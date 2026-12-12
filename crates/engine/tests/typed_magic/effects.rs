@@ -321,13 +321,11 @@ fn value_modifier_effect_constructor() {
     .inputs(&[Input::Word, Input::Flag, Input::Flag])
     .setup(|e, c| {
         super::base_effect(e);
-        e.register_double(0x0040_4390, |_, _| 7i32.into_ret());
         let has_second = c.word(1) != 0;
         let has_flag = c.word(2) != 0;
         e.register_double(0x0058_6150, move |_, _| {
             if has_second { 0x2au32 } else { u32::MAX }.into_ret()
         });
-        e.register(0x0040_3ea0, |_, _| 0x10u32.into_ret());
         e.register_double(0x0040_3e60, move |_, a| {
             u32::from(a[1] == 0x100 && has_flag).into_ret()
         });

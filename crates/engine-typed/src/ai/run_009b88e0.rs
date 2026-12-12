@@ -363,9 +363,6 @@ const GET_DISMEMBERED: u32 = 0x0057_3090;
 /// `index` (`RET 4`).
 /// The table of limb node names (`0x01196d6c`, one word per part).
 const LIMB_NAMES: u32 = 0x0119_6d6c;
-/// `004ad050` / `004ad240` (unnamed, `bipedanim`): `thiscall`, one float (`RET 4`);
-/// construct and set the cloning-process local. `004ad270` destroys it
-/// (`NiCloningProcess::~NiCloningProcess`, engine map).
 /// `NiObject::Clone` (`00a5d2c0`, Xbox PDB): `thiscall`, one word (`RET 4`).
 const CLONE: u32 = 0x00a5_d2c0;
 const ATTACH_TO_SKELETON: u32 = 0x004a_de40;
@@ -416,8 +413,6 @@ const CONTROLLER_FILTER: u32 = 0x0070_c440;
 const DEBUG_LINE: u32 = 0x004b_3890;
 const DEBUG_TIME_SETTING: u32 = 0x011f_210c;
 const TES: u32 = 0x011d_ea10;
-/// `004b59f0` / `004b5a80` (unnamed, `globalfunc`): `cdecl`, one word each.
-/// `00517630` (unnamed): `thiscall`; the body's motion type.
 /// `00cbe240` (unnamed, `hkphingeconstraintdata`): `thiscall`, four words (`RET 0x10`).
 const HINGE_SET_FRAMES: u32 = 0x00cb_e240;
 /// `004b5120` (unnamed, `globalfunc`): the base constructor (`ECX` only).

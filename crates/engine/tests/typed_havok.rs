@@ -4451,7 +4451,6 @@ fn havok_qs_from_transform() {
         .max_cases(30)
         .setup(|e, c| {
             batch_world(e);
-            e.register(0x00cb_26e0, words_slot);
             let transform = block(e, 0x40, &played_n(c, 0, 1, 16));
             let this = block(e, 0x30, &[0x7777_7777; 12]);
             vec![this, transform]
@@ -11820,7 +11819,6 @@ fn havok_world_get_closest_points() {
             let more = block(e, 0x10, &[shape, 0, tag, 0]);
             e.mem.set_u32(KNOBS + 0x40 + 4 * k as u32, more);
         }
-        e.register(0x00d1_d4a0, tree_query_slot);
         e.register(0x00d1_b850, tree_query_slot);
         let broad_phase = object(e, 0x10, &[(0x44, 0x00ff_4100)], &[0]);
         e.register(0x00ff_4100, broad_phase_slot);
@@ -15102,7 +15100,6 @@ fn havok_dict_k_hk_data_world_dict_destruct() {
         e.register(0x00d8_7410, |_, _| ret(0));
         e.register(0x00d8_7440, |_, _| ret(0));
         e.register(0x00d8_7480, |_, _| ret(0));
-        e.register(0x00cb_1a90, dict_k_noop);
         e.register(0x00a2_9680, dict_k_noop);
         e.register(0x00d8_77d0, dict_k_noop);
         vec![this]
@@ -17552,7 +17549,6 @@ fn havok_unary_action_process_entity() {
             e.register_double(0x0e04_0400, |_, _| Ret::default());
             e.set_global(UA_ERROR_HANDLER, handler);
             e.register_double(UA_OSTREAM_CONSTRUCT, |_, _| Ret::default());
-            e.register_double(UA_OSTREAM_APPEND, |_, _| Ret::default());
             let (this, _, _) = unary_action(e, 0);
             let entity = e.mem.u32(e.mem.u32(this + 8) + 0x18);
             let _ = entity;
@@ -21121,10 +21117,6 @@ fn havok_world_object_link_object() {
                 ret(if ok { a[0] } else { 0 })
             });
             e.register_double(WO_HEAP_ALLOCATE, |e, a| ret(e.mem.alloc(a[0])));
-            e.register_double(WO_MOPP_CONSTRUCT, |e, a| {
-                e.mem.set_u32(a[0] + 8, 0x9999);
-                ret(a[0])
-            });
             let cinfo = e.mem.alloc(0x20);
             e.register_double(WO_SLOT_B4, move |_, _| ret(cinfo));
             let this = object(e, 0x100, &[(0xb4, WO_SLOT_B4)], &[0; 8]);
@@ -21852,7 +21844,6 @@ fn havok_transform_shape_init() {
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             havok_allocator(e);
-            e.register_double(TR_HK_TRANSFORM_CONSTRUCT, |_, a| ret(a[0]));
             e.register_double(TR_REMOVE_REFERENCE, |_, _| Ret::default());
             let this = object(
                 e,
@@ -23888,7 +23879,6 @@ fn havok_env_decal_name_phantom() {
             e.mem.set_u32(this + 0x3a0, c.word(0));
             e.register(0x004a_e750, |e, a| e.mem.u32(a[0]).into_ret());
             e.register(0x00a2_9680, |_, _| Ret::default());
-            e.register(0x00cb_0c10, |_, _| Ret::default());
             vec![this, c.word(1)]
         })
         .run()
@@ -23906,7 +23896,6 @@ fn havok_env_decal_assign_phantom_name() {
     .max_cases(20)
     .setup(|e, c| {
         let this = block(e, 0x400, &[0x5555_5555; 0x100]);
-        e.register(0x00cb_0c10, |_, _| Ret::default());
         vec![this, c.word(0)]
     })
     .run()

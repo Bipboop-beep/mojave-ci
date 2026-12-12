@@ -629,7 +629,6 @@ fn doubles(e: &mut Engine, b: &mut Builder, w: World, cells: [u32; 2], node: u32
             e.mem.u32(handler_vtable + offset),
         );
     }
-    e.register_double(0x0090_5580, this);
     let location_vtable = e.mem.u32(w.mover + 0x44);
 
     for &(at, from) in ANSWERS {

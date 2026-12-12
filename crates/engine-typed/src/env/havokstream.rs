@@ -21,9 +21,6 @@ use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// `00cb1fb0` (unnamed in the engine map): the base body the wrapper forwards to; `thiscall`,
-/// `this` plus one stack word (`RET 4`).
-
 /// `strstr` (`00ec7750`), `hkString::strCasecmp` (`00cb0fe0`), `hkString::strRchr`
 /// (`00cb1150`) and `hkString::strDup` (`00cb1410`), all cdecl.
 const STRSTR: u32 = 0x00ec_7750;

@@ -643,9 +643,6 @@ fn file_world(e: &mut Engine, form_type: u32, chunks: Vec<u32>) {
     let queue = Rc::new(RefCell::new(chunks));
     e.register_double(FILE_FORM_TYPE, move |_, _| ret(form_type));
     let q = queue.clone();
-    e.register_double(FILE_CHUNK_TYPE, move |_, _| {
-        ret(q.borrow().first().copied().unwrap_or(0))
-    });
     let q = queue.clone();
     e.register_double(FILE_NEXT_CHUNK, move |_, _| {
         let mut q = q.borrow_mut();
@@ -1195,9 +1192,6 @@ fn body_part_file(e: &mut Engine, version: u32, tags: Vec<u32>) {
     use std::rc::Rc;
     let queue = Rc::new(RefCell::new(tags));
     let q = queue.clone();
-    e.register_double(CHUNK_TAG, move |_, _| {
-        ret(q.borrow().first().copied().unwrap_or(0))
-    });
     e.register_double(CHUNK_DATA, |e, a| {
         if a[2] == 0 {
             e.mem.set_u32(a[1], 0x1111_1111);
@@ -1626,9 +1620,6 @@ fn bd_file(e: &mut Engine, form_type: u32, tags: Vec<u32>, part_loads: bool, war
     let warnings = Rc::new(RefCell::new(warnings));
     e.register_double(FILE_GET_FORM_TYPE, move |_, _| ret(form_type));
     let q = queue.clone();
-    e.register_double(FILE_GET_CHUNK, move |_, _| {
-        ret(q.borrow().first().copied().unwrap_or(0))
-    });
     let q = queue.clone();
     e.register_double(FILE_NEXT_CHUNK, move |_, _| {
         let mut q = q.borrow_mut();
@@ -2461,10 +2452,6 @@ fn af_00643ff0_follow_radius_fudge() {
         e.register_double(0x0043_d4d0, |_, a| ret(a[0] + 4));
         e.register_double(0x008b_e1b0, |_, _| st0(2.0));
         e.register_double(0x0067_87e0, |_, _| st0(3.0));
-        e.register_double(0x0064_4400, |e, a| {
-            e.mem.set_u32(a[0] + 8, a[1]);
-            Ret::default()
-        });
         let buffer = e.mem.alloc(0x80);
         e.register_double(0x0055_8dd0, move |_, a| ret(buffer + a[1] * 0x10));
         e.register_double(0x006c_8980, |_, _| Ret::default());
@@ -2704,9 +2691,6 @@ fn cp_0058a9e0_load() {
             );
             e.register_double(CP_CONDITIONS_OF, |_, a| ret(a[0] + 0x18));
             let q = queue.clone();
-            e.register_double(0x0047_26b0, move |_, _| {
-                ret(q.borrow().first().copied().unwrap_or(0))
-            });
             let q = queue;
             e.register_double(0x0047_26f0, move |_, _| {
                 q.borrow_mut().remove(0);
@@ -3185,7 +3169,6 @@ fn cp_0058b730_remove_child() {
                 let block = e.mem.alloc(0x18);
                 e.mem.set_u32(this + 0x2c, block);
             }
-            e.register_double(0x0058_b6c0, |_, _| Ret::default());
             vec![this, if w0 == 0 { 0 } else { 0x9000 }]
         })
         .run()
@@ -3344,7 +3327,6 @@ fn af_006442b0_array_constructor() {
         .inputs(&[Input::Of(&[0, 3])])
         .setup(|e, case| {
             let w0 = case.word(0);
-            e.register_double(0x0064_4400, |_, _| Ret::default());
             vec![e.mem.alloc(0x10), w0]
         })
         .run()

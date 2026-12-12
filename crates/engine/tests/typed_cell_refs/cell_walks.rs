@@ -313,12 +313,6 @@ fn stand_ins(e: &mut Engine) {
         words(e, a[0], &[0, 0, 0]);
         ret(a[0])
     });
-    e.register(0x0055_97d0, |e, a| {
-        count::<LIST_ADDS>(e, a);
-        let item = e.mem.u32(a[1]);
-        push_node(e, a[0], item);
-        Ret::default()
-    });
     e.register(0x0049_c680, |e, a| {
         let wanted = e.mem.u32(a[1]);
         let mut node = e.mem.u32(a[0]);
@@ -329,11 +323,6 @@ fn stand_ins(e: &mut Engine) {
     });
     e.register(0x0055_9c30, |e, a| {
         count::<CLEARS>(e, a);
-        e.mem.set_u32(a[0], 0);
-        Ret::default()
-    });
-    e.register(0x0055_9810, |e, a| {
-        count::<DROPS>(e, a);
         e.mem.set_u32(a[0], 0);
         Ret::default()
     });
@@ -396,7 +385,6 @@ fn stand_ins(e: &mut Engine) {
         words(e, LAST + 4 * ROTATED, &a[1..4]);
         Ret::default()
     });
-    e.register(0x0056_9250, count::<LOCKED_AGAIN>);
     // The dropped item list's pop: the next node's words into the head, or the head emptied.
     e.register(0x0063_f7b0, |e, a| {
         count::<POPPED>(e, a);
@@ -439,16 +427,6 @@ fn stand_ins(e: &mut Engine) {
         } else {
             junk(e, a[0].max(REF_SIZE))
         })
-    });
-    e.register(0x0055_a2f0, |e, a| {
-        let vt = e.mem.u32(REF_VT);
-        e.mem.set_u32(a[0], vt);
-        e.mem.set_u32(a[0] + R_TELEPORT, 0);
-        ret(a[0])
-    });
-    e.register(0x0057_5690, |e, a| {
-        e.mem.set_u32(LAST + 4 * OWNED + 0x80, a[1]);
-        Ret::default()
     });
     e.register(0x0041_9700, count::<OWNED>);
     e.register(VT_FN + 0x48, count::<MARKED_CHANGED>);

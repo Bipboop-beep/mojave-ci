@@ -36,8 +36,6 @@ const BASE_GET_VIEWER_STRINGS: u32 = 0x00a5_8200;
 /// `NiColor::LoadBinary` (`00a59be0`) and `NiColor::SaveBinary` (`00a69780`): three floats.
 const COLOR_LOAD_BINARY: u32 = 0x00a5_9be0;
 const COLOR_SAVE_BINARY: u32 = 0x00a6_9780;
-/// `00439090` (`thiscall (point; other)`, no engine map name): the negation of `004390c0`'s answer
-/// on the two points; by its use here, true when they differ.
 /// `NiGetViewerString` (`00a7d330`) and its unsigned overload (`00a7d510`); the viewer-string
 /// array's grow (`0096ad30`) and store (`0096ae90`).
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;

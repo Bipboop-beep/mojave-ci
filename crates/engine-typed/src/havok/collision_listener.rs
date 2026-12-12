@@ -21,10 +21,6 @@ const PROPERTY_SOUND_LEVEL: u32 = 0x0057_7bf0;
 
 /// `hkpContactListener`'s vtable (its RTTI name).
 const CONTACT_LISTENER_VTABLE: u32 = 0x0104_dd7c;
-/// `004b59f0`, `004b5a20`, `0044ddc0`, `0056f930`
-/// (`TESObjectREFR::FindReferenceFor3D`, engine map): the steps from a
-/// collision body to the reference it belongs to; `004b5a80` gives the
-/// body's object.
 /// Settings: `fMinSoundVel:Audio` (read through `00450410`) and
 /// `fPhysicsDamageSpeedMin` (through `00403e20`).
 const F_MIN_SOUND_VEL: u32 = 0x011c_c270;

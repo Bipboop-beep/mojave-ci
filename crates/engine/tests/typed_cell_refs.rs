@@ -907,10 +907,6 @@ fn queue_doubles(e: &mut Engine) {
     for addr in [0x0052_8b60, MAP_VT_FN + 0x10] {
         e.register(addr, map_add);
     }
-    e.register(0x0044_1b20, constructor::<0>);
-    e.register(0x0044_0e50, constructor::<1>);
-    e.register(0x0044_1440, constructor::<2>);
-    e.register(0x0044_1920, constructor::<3>);
     // The memory manager's allocation: a block, or none when the world says so. `operator new`
     // (`00401000`) is native in the CRT family, so its allocation stands in (its getter runs as
     // itself on both sides).
@@ -1348,12 +1344,6 @@ fn attach_stand_ins(e: &mut Engine) {
         Ret::default()
     });
     // ModelLoader::LoadAddonNodes (loader, reference, node), counted.
-    e.register(0x0044_89b0, |e, a| {
-        e.mem.set_u32(A_ADDON_NODES, e.mem.u32(A_ADDON_NODES) + 1);
-        e.mem.set_u32(A_ADDON_NODES + 4, a[1]);
-        e.mem.set_u32(A_ADDON_NODES + 8, a[2]);
-        Ret::default()
-    });
     // TES's load of the reference (`00451ef0`, this family's) runs as itself: the reference's slot
     // 0x224 says so (its type 0x3d, or the stand-in's word), so the load hands it to its slot 0x308,
     // which counts and moves the reference into the world's other cell when the world says so.
@@ -4672,7 +4662,6 @@ const XD_NOTED: &[u32] = &[
     0x005a_bf60,
     0x005b_5e40,
     0x0043_a160,
-    0x0043_a810,
     0x0043_8bb0,
     0x0067_c650,
     0x0067_c6f0,
@@ -7090,7 +7079,6 @@ const XF_NOTED: &[u32] = &[
     0x004d_93c0,
     0x0043_a420,
     0x0043_8c10,
-    0x0043_8f90,
     0x0058_9560,
     0x0067_dc80,
     0x007d_6bb0,
@@ -7131,7 +7119,7 @@ fn xf_stand_ins(e: &mut Engine) {
     }
     // `CheckEnableParentLoop` (`0056aac0`, this family's) runs as itself: its visited set stands
     // in, its answer the byte it writes, a coin.
-    for addr in [0x0057_c470, 0x0084_d310, 0x0057_c8d0] {
+    for addr in [0x0084_d310] {
         e.register(addr, nothing);
     }
     e.register(0x0057_c850, |e, a| {
@@ -11640,7 +11628,7 @@ fn xp_guard_two_words() {
 /// hits' `AddHit` and `GetHitCount`, the saved buffers' warning, `DeleteBuffer` and loaders, the
 /// flags record's member, the actor cause's handle, the destructors of `ExtraLock`,
 /// `ExtraTeleport`, `ExtraScript`, `ExtraTresPassPackage` and `ExtraHeadingTarget`).
-const XQ_NOTED: &[u32] = &[0x0043_5d40, 0x0043_5e20, 0x0084_5cc0, 0x0043_5c10];
+const XQ_NOTED: &[u32] = &[0x0043_5d40, 0x0084_5cc0, 0x0043_5c10];
 
 /// The part 4 range's stand-ins (`xd_stand_ins` holds them): the counted callees and the
 /// constructors of the saved animation and havok data and the friend hits, each giving its type.
@@ -14579,7 +14567,6 @@ fn xt_stand_ins(e: &mut Engine, map_step: bool) {
     if map_step {
         e.register(0x006b_7f20, xt_water_lookup);
     }
-    e.register(0x0043_7ab0, |e, a| ret((a[1] ^ e.mem.u32(a[0] + 0xc)) & 1));
     e.register(0x00aa_1070, |e, a| ret(junk(e, a[0].max(4))));
     e.register(0x0076_1540, xt_add_slot);
     // The reference counts' interlocked increment and decrement (the imports the dispatch family's

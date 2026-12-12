@@ -394,7 +394,6 @@ fn tes_cancel_exterior_cell_loads_calls_the_loader() {
         map_common(e);
         let loader = e.mem.alloc(0x20);
         e.set_global(0x011c_9618, loader);
-        e.register(0x0052_8540, nothing);
         let this = tes_object(e);
         vec![this]
     })
@@ -1762,7 +1761,6 @@ fn tes_create_texture_image_makes_or_finds_a_texture() {
         });
         e.register(0x0045_6a20, |_, _| ret(1));
         e.register(0x00a5_fd70, |_, _| ret(0x5300_0000));
-        e.register(0x0043_81b0, nothing);
         e.register(0x00a6_1c50, nothing);
         e.register(0x005b_5e40, nothing);
         e.mem.set_u32(0x011a_9598, 0);

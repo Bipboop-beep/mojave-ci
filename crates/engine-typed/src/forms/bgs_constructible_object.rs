@@ -28,7 +28,6 @@ const MISSING_ITEM_LIST_FORMAT: u32 = 0x0102_4780;
 /// "MASTERFILE: Could not find created item (%08X) on constructible object '%s' (%08X)."
 const MISSING_CREATED_ITEM_FORMAT: u32 = 0x0102_4728;
 
-/// `TESFile::GetTESChunk`, `NextChunk`, the chunk size and the chunk data readers.
 const NEXT_CHUNK: u32 = 0x0047_26f0;
 const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 /// `TESModel::LoadModelChunk`.

@@ -60,8 +60,6 @@ const CHAR_CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
 /// `PlayerCharacter::CheckForQuestTargetUpdate` (Xbox PDB), `thiscall`
 /// (`reference`).
 const CHECK_FOR_QUEST_TARGET_UPDATE: u32 = 0x0095_2c30;
-/// `PlayerCharacter::RequestPositionPlayer` (Xbox PDB), `thiscall`
-/// (`request`).
 /// The error report of the unit (`005b5e40`, `cdecl`,
 /// format first).
 const SCRIPT_ERROR: u32 = 0x005b_5e40;
@@ -85,14 +83,9 @@ const SET_OPEN_STATE: u32 = 0x0047_aec0;
 const GET_LOCK: u32 = 0x0056_9160;
 /// `TESObjectREFR::AddLock` (Xbox PDB), `thiscall`.
 const ADD_LOCK: u32 = 0x0056_90a0;
-/// `TESObjectREFR::AddLockChange` (Xbox PDB), `thiscall`.
 /// `thiscall` on a reference (unnamed, the unit): the door
 /// teleport data, or 0.
 const GET_DOOR_TELEPORT_DATA: u32 = 0x0056_8e50;
-/// `DoorTeleportData::SetConnectedCellsPublic` (Xbox PDB), `thiscall`
-/// (`reference, public`).
-/// `thiscall` (unnamed, the unit) on the terminal form (`reference,
-/// level`).
 /// `BGSTerminal::LockOut` (Xbox PDB), `cdecl` (`reference, 0`).
 const TERMINAL_LOCK_OUT: u32 = 0x0050_1930;
 /// `thiscall` on a reference (unnamed, the unit): its full name.

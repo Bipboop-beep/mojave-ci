@@ -121,7 +121,6 @@ const TLS_GET_VALUE: u32 = 0x00fd_f044;
 const ALLOCATE: u32 = 0x00aa_13e0;
 const BASE_IS_CELL_WATER: u32 = 0x0045_2440;
 const BOX_SHAPE_NEW: u32 = 0x00c9_ddb0;
-const MATERIAL_NEW: u32 = 0x0056_d5f0;
 const CINFO_NEW: u32 = 0x00c8_f510;
 const CINFO_DROP: u32 = 0x0056_d730;
 const COPY_VECTOR4: u32 = 0x004a_3f10;
@@ -295,7 +294,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(BASE_IS_CELL_WATER, |e, _| ret(e.mem.u32(IS_CELL_WATER)));
     for addr in [
         BOX_SHAPE_NEW,
-        MATERIAL_NEW,
         QUATERNION_NEW,
         COLLISION_OBJECT_BASE_NEW,
         BSX_FLAGS_NEW,
@@ -340,7 +338,6 @@ fn stand_ins(e: &mut Engine) {
         }
         ret(a[0])
     });
-    e.register(CINFO_DROP, count::<DROPPED>);
     // The rotation from the node's quaternion: its lanes in reverse.
     e.register(QUATERNION_FROM_NODE, |e, a| {
         for i in 0..4 {

@@ -135,7 +135,6 @@ const STRING_COMPARE_NO_CASE: u32 = 0x0040_4dc0;
 const STRING_COMPARE_N_NO_CASE: u32 = 0x00ec_7ec0;
 /// Number of characters of a cell's name to compare.
 const CELL_GET_NAME_LENGTH: u32 = 0x0047_4cb0;
-/// `[this + 0x94]`: the voice type of a voice-source form.
 
 /// `GetInCell`'s cache: the last reference, cell and result (`float`).
 const IN_CELL_CACHE_REFERENCE: u32 = 0x011c_aaf4;

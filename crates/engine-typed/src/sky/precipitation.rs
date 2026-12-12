@@ -27,7 +27,6 @@ const ANGLE_TABLE_SECOND: u32 = 0x011f_4ae0;
 /// The `NiObject` base constructor (`00a5d3a0`) and the `NiAdditionalGeometryData` vtable.
 const NI_OBJECT_CONSTRUCTOR: u32 = 0x00a5_d3a0;
 const ADDITIONAL_GEOMETRY_DATA_VTABLE: u32 = 0x0102_e274;
-/// `00540830` (`RET 8`) and `005e03d0` on the member at +0x1c.
 const MEMBER_INIT: u32 = 0x005e_03d0;
 /// The random helpers' doubles: divisor (`01029790`), factor (`01011590`) and addend (`0101a6b0`).
 const RANDOM_DIVISOR: u32 = 0x0102_9790;

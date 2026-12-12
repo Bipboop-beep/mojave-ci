@@ -653,7 +653,6 @@ pub fn show_body_part(e: &mut Engine, part: u32, object: u32) {
 const HEAD_PART_VTABLE: u32 = 0x0104_64b4;
 const HEAD_PART_BASE_VTABLE: u32 = 0x0104_64a0;
 const HEAD_PART_MODEL_VTABLE: u32 = 0x0104_647c;
-/// The type-9 form's component constructors and destructors.
 /// Sets the form's type (`004f15a0`).
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
 /// The list accessors the destructor empties through.
@@ -760,8 +759,6 @@ pub fn head_part_destruct(e: &mut Engine, this: Ptr) {
 /// `BGSIdleMarker`'s vtable and its idle collection's (by their RTTI).
 const IDLE_MARKER_VTABLE: u32 = 0x0104_664c;
 const IDLE_MARKER_COLLECTION_VTABLE: u32 = 0x0104_6638;
-/// The file's chunk readers: the current chunk's tag, the next chunk, the data and its sized
-/// form, the chunk's size and whether ids need fixing up.
 const NEXT_CHUNK: u32 = 0x0047_26f0;
 const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 /// The form vtable slots the load calls: the editor id read and the bounds load.
@@ -1323,7 +1320,6 @@ const CHUNK_ONAM: u32 = 0x4d41_4e4f;
 const CHUNK_XNAM: u32 = 0x4d41_4e58;
 const CHUNK_SNAM: u32 = 0x4d41_4e53;
 const CHUNK_TNAM: u32 = 0x4d41_4e54;
-/// The form's chunk readers the note's load uses.
 const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 const LOAD_TEXTURE_CHUNK: u32 = 0x0048_e3d0;
 const LIST_INSERT: u32 = 0x005a_e3d0;
@@ -2557,7 +2553,6 @@ const STRING_ASSIGN: u32 = 0x0040_37f0;
 const VOICE_TYPE_VTABLE: u32 = 0x0104_733c;
 /// The cast `005f02a0` and `005f02f0` do (`01186318`, `.?AVBGSVoiceType@@`).
 const VOICE_TYPE_TYPE: u32 = 0x0118_6318;
-/// The file's form type and chunk readers, and the form's load.
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 /// The chunk tags of a voice type.

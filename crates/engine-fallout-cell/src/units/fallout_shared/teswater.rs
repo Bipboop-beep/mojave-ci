@@ -2557,7 +2557,6 @@ fn update_water_form_for_reference(e: &mut Engine, this: Ptr<TESWaterSystem>, re
 /// A `float` getter of a water form that the texture scroll multiplies by
 /// the time step (`this` is the form).
 type ScrollCoefficient = fn(&mut Engine, Ptr<TESWaterForm>) -> f32;
-/// `sinf` / `cosf` as `fn_004e44b0` / `fn_004e4470`.
 
 /// The scrolling and noise render of `fn_004e3d60`, for the first reference
 /// of a water form in an update: scrolls the form's three texture rows by

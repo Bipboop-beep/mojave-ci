@@ -19,7 +19,6 @@ const ENTRY_COUNT: u32 = 0xc;
 const COPIES_KEYS: u32 = 0x10;
 /// The bucket array's allocator (`cdecl(size)`).
 const ALLOCATE: u32 = 0x00aa_1070;
-/// The map's destructor body (`thiscall`).
 /// The bit of the deleting destructor's flags that frees the object.
 const DELETE_FLAG: u32 = 1;
 

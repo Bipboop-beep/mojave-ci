@@ -22,8 +22,6 @@ use super::FAMILY;
 
 /// Sets the cinfo on the Havok proxy (`00cac9a0`, one stack argument).
 const COPY_INFO_TO_PROXY: u32 = 0x00ca_c9a0;
-/// `hkpCharacterProxy` base constructor (`00cada70`, takes the cinfo) and destructor
-/// (`00cadb00`).
 const HKP_CHARACTER_PROXY_DESTRUCT: u32 = 0x00ca_db00;
 /// `hkpEntity` / `hkpPhantom` listener removal (`00c9c670`, `00d07c10`): the listener
 /// is the single stack argument.

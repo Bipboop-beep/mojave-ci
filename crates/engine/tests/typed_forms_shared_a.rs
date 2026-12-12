@@ -254,7 +254,6 @@ fn world(e: &mut Engine, seed: u32) {
         word(engine_core::x87::fistp_chop(value) as u32)
     });
     e.register(0x0042_f5d0, |_, _| word(SAVE_AREA));
-    e.register(0x0047_26b0, |e, _| word(knob(e, CHUNK_TYPE)));
     e.register(0x0047_2890, |e, a| {
         e.mem.write(a[1], b"Name\0");
         Ret::default()
@@ -268,7 +267,6 @@ fn world(e: &mut Engine, seed: u32) {
         0x0046_ffb0,
         0x0047_0470,
         0x0090_5820,
-        0x0048_1680,
         0x0048_18e0,
         0x0048_2040,
         0x0048_1fd0,

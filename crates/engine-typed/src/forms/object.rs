@@ -69,7 +69,6 @@ const DEFAULT_BOUND: u32 = 0x011c_9124;
 const BIG_ENDIAN: u32 = 0x011c_54ba;
 /// A file's byte that says its current chunk is byte-swapped (`00401680`).
 const FILE_SWAPPED_AT: u32 = 0x299;
-/// The file's current chunk type and its chunk read (`thiscall` on the file).
 const FILE_READ_CHUNK: u32 = 0x0047_2890;
 /// `operator new(size)` and `operator delete(ptr)`.
 const OPERATOR_NEW: u32 = 0x0040_1000;
@@ -106,7 +105,6 @@ const LOADER_FIND: u32 = 0x0044_72a0;
 const LOADER_ADD: u32 = 0x0044_7010;
 /// A model holder's constructor, destructor and set.
 const HOLDER_CONSTRUCT: u32 = 0x0063_3c90;
-/// The clone's process object: its constructor (with the scale) and destructor, 0x1c bytes.
 const PROCESS_SIZE: u32 = 0x1c;
 /// The scene graph's clone.
 const SCENE_CLONE: u32 = 0x00a5_d2c0;

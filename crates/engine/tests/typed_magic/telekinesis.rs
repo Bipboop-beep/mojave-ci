@@ -620,7 +620,6 @@ fn world(e: &mut Engine) {
     e.register(0x0070_3390, |_, _| 0u32.into_ret());
     e.register(0x0082_5c00, |_, _| 0x6800u32.into_ret());
     e.register(0x0058_6150, |_, _| 0u32.into_ret());
-    e.register(0x0040_3ea0, |_, _| 0x21u32.into_ret());
     e.register(0x0040_3e60, |_, _| 0u32.into_ret());
     e.register(0x004a_e750, |_, a| (a[0] + 0x10).into_ret());
     e.register(0x00c9_c540, |_, _| Ret::default());
@@ -652,7 +651,6 @@ fn world(e: &mut Engine) {
             COPY_DATA_FN,
             ACTOR_SLOT_2C_FN,
             PROCESS_SLOT_FN,
-            0x0082_bbe0,
             0x0082_c000,
             0x0082_c660,
             0x0082_c810,

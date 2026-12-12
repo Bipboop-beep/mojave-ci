@@ -86,7 +86,6 @@ const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_BGS_RAGDOLL: u32 = 0x0118_614c;
 const TYPE_BGS_BODY_PART_DATA: u32 = 0x0118_61bc;
 
-/// `TESModel` destructor body (`thiscall`, `00489070`).
 /// `__RTDynamicCast(object, 0, source type, target type, 0)`.
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// The message function the loaders call (`cdecl`, format and words; its body returns 0 in this
@@ -101,13 +100,10 @@ const FORM_SET_EDITOR_ID_SLOT: u32 = 0x134;
 const FORM_LOAD_OBJECT_BOUND_SLOT: u32 = 0xe0;
 const FORM_SLOT_128: u32 = 0x128;
 const FORM_SET_ALTERED_SLOT: u32 = 0xc8;
-/// `TESFile::GetTESForm` (Xbox PDB): the form type of the record being read.
-/// `TESFile::GetTESChunk` (Xbox PDB): the current chunk's code, 0 at the end.
 /// Moves to the next chunk (`AL`: true while there is one), `thiscall`.
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 /// `TESFile::GetChunkData_ov3` (Xbox PDB): `thiscall` (file, buffer, size).
 const FILE_GET_CHUNK_BYTES: u32 = 0x0047_2890;
-/// `TESFile::GetChunkData` (Xbox PDB): `thiscall` (file, pointer to a word).
 /// `TESModel::LoadModelChunk` (Xbox PDB), `cdecl` (model, file).
 const MODEL_LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 /// A per-thread warning counter (`cdecl`, no arguments: the word at `+0x2B8` of the thread's TLS
@@ -117,7 +113,6 @@ const THREAD_WARNING_COUNT: u32 = 0x0046_e8a0;
 const ADD_FORM_TO_DATA_HANDLER: u32 = 0x0046_03b0;
 /// Appends the word at the pointer to a list (`thiscall` (list, pointer), `005ae3d0`).
 const LIST_APPEND: u32 = 0x005a_e3d0;
-/// `thiscall` on an object: a pointer derived from it (`0043fad0`).
 /// The `index`-th child getters of the limb functions (`thiscall` (container, index), `0043b4a0`
 /// for hiding, `0045bc00` for showing) and the child count (`thiscall`, `0043b480`).
 const CHILD_AT_FOR_HIDE: u32 = 0x0043_b4a0;

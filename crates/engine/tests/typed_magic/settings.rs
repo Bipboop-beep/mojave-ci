@@ -372,13 +372,6 @@ fn world(e: &mut Engine) {
     }
     // The full name's copy (the text from `FULL_NAME_TEXT`), the string's destructor and setter,
     // and the two compares.
-    e.register(0x0040_46b0, |e, a| {
-        logged(e, 0x46b0, a);
-        let text = e.mem.u32(FULL_NAME_TEXT);
-        e.mem.set_u32(a[1], text);
-        e.mem.set_u32(a[1] + 4, 0x0005_0005);
-        ret(a[1])
-    });
     e.register(0x0048_9100, |e, a| logged(e, 0x9100, a));
     e.register(0x0040_4dc0, |e, a| {
         logged(e, 0x4dc0, a);

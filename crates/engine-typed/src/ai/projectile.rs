@@ -936,9 +936,6 @@ pub fn fn_009c3f90(
     });
 }
 
-/// `004e44b0` and `004e4470` (cdecl(`float`), ST0): the cosine and the sine
-/// the circle of [`fn_009c3f90`] is built from (names not in the exe).
-
 // Typed from 009c43e0
 pub fn fn_009c43e0(e: &mut Engine, this: Ptr<Projectile>, target: u32, silent: u32) -> bool {
     let silent = low_byte(silent);

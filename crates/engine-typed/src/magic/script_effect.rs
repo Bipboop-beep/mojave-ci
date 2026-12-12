@@ -43,9 +43,6 @@ const VERSION_SIZED_LOCALS: i32 = 0x2a;
 /// `ActiveEffect::GetSaveSize` (`00804f80`), `::SaveGame` (`008050d0`), `::LoadGame`
 /// (`00805330`), `::LoadGame_ov2` (`00806420`) (thiscall, one word each).
 const ACTIVE_EFFECT_GET_SAVE_SIZE: u32 = 0x0080_4f80;
-/// The save game object's write (`008579b0`) and read (`008579e0`) of raw bytes (thiscall, two
-/// words: address, size), and its skip (`00857bd0`, one word: a byte count added to its
-/// position at +0x14).
 
 /// The save game object's version byte, as the exe compares it (`MOVZX`, signed `CMP`).
 fn save_version(e: &mut Engine) -> i32 {

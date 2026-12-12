@@ -86,7 +86,6 @@ const MENU_432_TYPE: u32 = 0x0119_f45c;
 const SPECIAL_BOOK_MENU_CLOSE: u32 = 0x007c_6120;
 /// `007917a0`, no arguments: the close function for menu id `0x432`.
 const MENU_432_CLOSE: u32 = 0x0079_17a0;
-/// `004a4040`: returns a flag that decides whether menu `0x3f5` is closed.
 /// Byte set to 1 while `CloseAllSupportMenus` runs.
 const CLOSING_SUPPORT_MENUS: u32 = 0x011d_8909;
 /// The loading menu object (0 when none).
@@ -95,7 +94,6 @@ const LOADING_MENU: u32 = 0x011d_a0c0;
 const LOADING_MENU_CREATE: u32 = 0x0078_8cc0;
 /// The pointer to the game's save object (`011de45c`).
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
-/// Writes `(pointer, size)` bytes into the save game (`008579b0`).
 /// The manager's sub-object at `+0x4d4`: `007187a0` writes a string into a
 /// buffer, `00718890` takes one.
 const MANAGER_SUBOBJECT: u32 = 0x4d4;
@@ -1822,7 +1820,6 @@ pub fn interface_copy_or_deep_copy_node(e: &mut Engine, node: u32) -> u32 {
 
 /// `InterfaceManager::IsInPipboyMenu` (Xbox PDB), static, returns a byte.
 const MANAGER_IS_IN_PIPBOY_MENU: u32 = 0x0071_78a0;
-/// `InterfaceManager::IsCurrentRenderedMenuTopmost` (Xbox PDB), static.
 /// Trait ids of a menu tile that `Interface::IsRenderedMenu` reads
 /// (truncated to integers): the first is compared with `0x70`, the second
 /// with `0x421`, `0x41f` and `0x40c`.
@@ -1955,8 +1952,6 @@ const ROUND_DIVIDE: u32 = 0x004b_d510;
 const ROUND_FLOAT: u32 = 0x0047_6b20;
 /// `CombatFormulas::CalcArmorRating` (Xbox PDB), `cdecl`: integer, `float`.
 const CALC_ARMOR_RATING: u32 = 0x0064_6360;
-/// `004be060` and `004be180` on an armor form: the two values (`ST0`) whose
-/// truncation `CalcArmorRating` takes.
 /// Source and target type descriptors of the armor cast, and the three
 /// pointer globals to the game settings that title the armor cell.
 const ARMOR_CAST_SOURCE: u32 = 0x0118_3108;

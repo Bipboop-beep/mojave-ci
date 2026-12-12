@@ -13,8 +13,6 @@ use engine_core::{args, typed_call, Engine};
 const CHUNK_SLSD: u32 = 0x4453_4c53;
 /// `sizeof(SCRIPT_LOCAL)` (Xbox PDB), the bytes `Load` reads.
 const SCRIPT_LOCAL_SIZE: u32 = 0x18;
-/// The file reader: chunk type (`004726b0`), chunk data (`00472890`: buffer, size) and its
-/// byte-swap flag (`00401680`).
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
 const SWAP_8_BYTES: u32 = 0x0047_17f0;
 /// The thread's console-echo byte.

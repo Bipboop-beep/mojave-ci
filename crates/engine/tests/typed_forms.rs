@@ -553,11 +553,6 @@ fn world(e: &mut Engine) {
         e.mem.set_u32(a[1], word);
         ret(0)
     });
-    e.register(SAVE_LOAD_LOAD_DATA, |e, a| {
-        let word = e.mem.u32(READ_WORD);
-        e.mem.set_u32(a[1], word);
-        ret(0)
-    });
     e.register(FORM_NAME_KEY, |e, a| ret(e.mem.u32(a[0] + 0x30)));
     e.register(LIST_POP_NODE, |e, a| {
         pop_node(e, a[0]);
@@ -2855,16 +2850,8 @@ fn actor_world(e: &mut Engine) {
         }
         e.mem.set_u32(save_load + SL_POSITION, at + n);
     }
-    e.register(0x0085_79b0, |e, a| {
-        advance(e, a[1], a[2], true);
-        ret(0)
-    });
     e.register(0x0085_7a10, |e, a| {
         advance(e, a[1], a[2], true);
-        ret(0)
-    });
-    e.register(0x0085_79e0, |e, a| {
-        advance(e, a[1], a[2], false);
         ret(0)
     });
     e.register(0x0085_7aa0, |e, a| {
@@ -12326,14 +12313,8 @@ fn pl_doubles(e: &mut Engine) {
             _ => 0,
         })
     });
-    e.register(0x0067_f220, |e, a| {
-        let w = pl_word(e, a[0] + 4);
-        e.mem.set_u8(a[3], ((w >> 9) & 1) as u8);
-        ret((w >> 8) & 1)
-    });
     e.register(0x0057_1600, |e, a| pl_float(pl_word(e, a[0] + 0x80)));
     e.register(0x0056_8e50, |e, a| ret(u32::from(e.mem.u8(a[0] + 0x4d))));
-    e.register(0x0056_8fa0, |_, a| ret(a[0] + 0x70));
     e.register(0x005b_5e40, |e, a| {
         e.mem.set_u32(PL_STATE + 0x40, a[0]);
         ret(0)
@@ -13644,40 +13625,10 @@ fn ps_world(e: &mut Engine, seed: u32) {
     }
     // The raw save and load move the stream position by the size (the load from a pattern, with
     // the BLOK tag where the seed says so).
-    e.register(0x0085_79b0, |e, a| {
-        let p = e.mem.u32(a[0] + 0x14);
-        e.mem.set_u32(a[0] + 0x14, p.wrapping_add(a[2]));
-        e.mem
-            .set_u32(a[0] + 0x20, e.mem.u32(a[0] + 0x20) ^ e.mem.u32(a[1]));
-        ret(0)
-    });
     let tag: u32 = pick(seed, 5, &[0x424c_4f4b, 0x424c_4f4b, 0x1234_5678]);
     e.mem.set_u32(PL_STATE + 0x54, tag);
     e.mem
         .set_u32(PL_STATE + 0x58, pick(seed, 6, &[19, 23, 27, 0x20, 2]));
-    e.register(0x0085_79e0, |e, a| {
-        let tag = e.mem.u32(PL_STATE + 0x54);
-        let length = e.mem.u32(PL_STATE + 0x58) as u16;
-        let p = e.mem.u32(a[0] + 0x14);
-        for k in 0..a[2] {
-            let byte = if a[2] == 4 && k < 4 && e.mem.u32(a[0] + 0x24) == 0 {
-                tag.to_le_bytes()[k as usize]
-            } else {
-                (p.wrapping_add(k).wrapping_mul(0x3b) >> 2) as u8
-            };
-            e.mem.set_u8(a[1] + k, byte);
-        }
-        if a[2] == 2 {
-            // The block length: what is read for some parts, more or less for the others.
-            e.mem.set_u16(a[1], length);
-        }
-        if a[2] == 1 {
-            e.mem.set_u8(a[1], (p & 7) as u8);
-        }
-        e.mem.set_u32(a[0] + 0x24, 1);
-        e.mem.set_u32(a[0] + 0x14, p.wrapping_add(a[2]));
-        ret(0)
-    });
     e.register(0x0086_5e50, |e, a| {
         e.mem
             .set_u32(a[0] + 4, e.mem.u32(a[0] + 4).wrapping_add(a[2]));
@@ -14923,10 +14874,6 @@ fn pr_load_world(e: &mut Engine) {
         e.mem.set_u32(a[0] + 0x7c, a[1]);
         ret(0)
     });
-    e.register(0x0047_2660, |e, a| ret(e.mem.u32(a[0] + PR_FILE_TYPE)));
-    e.register(0x0047_26b0, |e, a| {
-        ret(pr_chunk(e, a[0]).map_or(0, |chunk| e.mem.u32(chunk)))
-    });
     e.register(0x0047_26f0, |e, a| {
         let at = e.mem.u32(a[0] + PR_FILE_AT) + 1;
         e.mem.set_u32(a[0] + PR_FILE_AT, at);
@@ -14942,10 +14889,6 @@ fn pr_load_world(e: &mut Engine) {
     e.register(0x0047_2890, |e, a| {
         pr_read(e, a[0], a[1], a[2]);
         ret(0)
-    });
-    e.register(0x0047_27f0, |e, a| {
-        pr_read(e, a[0], a[1], 4);
-        ret(1)
     });
     e.register(0x0050_3210, |e, a| {
         let w = e.mem.u32(a[0]);
@@ -15230,7 +15173,6 @@ fn av_callees(e: &mut Engine) {
         0x0043_8390,
         0x0047_26b0,
         0x0048_e3d0,
-        0x0048_2cb0,
     ] {
         e.register(address, |_, _| Ret::default());
     }
@@ -16105,9 +16047,6 @@ fn av_info_load() {
         e.register(0x00ab_00e0, |_, _| Ret::default());
         let file = e.mem.alloc(0x410);
         let kind = case.word(0);
-        e.register_double(0x0047_2660, move |_, _| {
-            ret(if kind != 0 { 0x59 } else { 0x58 })
-        });
         let stream: Vec<(u32, u32)> = match case.word(1) {
             0 => vec![
                 (AV_CHUNK_FULL, 8),
@@ -16124,11 +16063,6 @@ fn av_info_load() {
         };
         let chunks = Rc::new(RefCell::new(stream));
         let c = chunks.clone();
-        e.register_double(0x0047_26b0, move |e, _| {
-            let (tag, size) = c.borrow().first().copied().unwrap_or((0, 0));
-            e.mem.set_u32(file + 0x25c, size);
-            ret(tag)
-        });
         let c = chunks.clone();
         e.register_double(0x0047_26f0, move |_, _| {
             c.borrow_mut().remove(0);
@@ -16208,7 +16142,6 @@ const TYPE_TES_GLOBAL: u32 = 0x0118_3ad4;
 /// +0 and whose byte order is at +0x299, the two record swaps and the extra's default test.
 fn cie_world(e: &mut Engine) {
     world(e);
-    e.register(0x0047_26b0, |e, a| ret(e.mem.u32(a[0])));
     e.register(0x005a_6b10, |e, a| {
         for k in 0..3 {
             let w = e.mem.u32(a[0] + 4 * k);
@@ -16409,7 +16342,6 @@ fn caravan_card(e: &mut Engine) -> u32 {
         0x0040_3970,
         0x0040_37f0,
         0x0040_2c40,
-        0x0048_a490,
     ] {
         e.register(a, |_, _| Ret::default());
     }
@@ -16560,9 +16492,7 @@ fn caravan_deck_copy() {
             e.register(0x005a_e3d0, |_, _| Ret::default());
             e.register(0x0040_1170, |_, _| ret(0x99));
             e.register(0x004f_15a0, |_, _| Ret::default());
-            for a in [0x0047_c050u32, 0x0047_c070] {
-                e.register_double(a, |_, _| Ret::default());
-            }
+            e.register_double(0x0047_c070, |_, _| Ret::default());
             vec![this, source]
         })
         .run()
@@ -16920,12 +16850,7 @@ fn globals_load() {
                 0usize,
             )));
             let form_type = case.word(0);
-            e.register_double(0x0047_2660, move |_, _| ret(form_type));
             let c0 = chunks.clone();
-            e.register_double(0x0047_26b0, move |_, _| {
-                let c = c0.borrow();
-                ret(c.0.get(c.1).copied().unwrap_or(0))
-            });
             let c1 = chunks.clone();
             e.register_double(0x0047_26f0, move |_, _| {
                 let mut c = c1.borrow_mut();
@@ -16934,7 +16859,6 @@ fn globals_load() {
             });
             e.register(0x0040_1660, |_, _| ret(8));
             e.register(0x0047_2890, |_, _| Ret::default());
-            e.register(0x0047_27f0, |_, _| Ret::default());
             let f = form(e, 0x20, 0, 1);
             e.mem.set_u32(f, VTABLE);
             e.mem.set_u32(VTABLE + 0xe0, 0x0000_10e0);
@@ -17628,10 +17552,6 @@ fn media_controller_load() {
                 0usize,
             )));
             let c = chunks.clone();
-            e.register_double(0x0047_26b0, move |_, _| {
-                let c = c.borrow();
-                ret(c.0.get(c.1).copied().unwrap_or(0))
-            });
             let c1 = chunks.clone();
             e.register_double(0x0047_26f0, move |_, _| {
                 let mut c = c1.borrow_mut();
@@ -17639,11 +17559,6 @@ fn media_controller_load() {
                 ret(u32::from(c.1 < c.0.len()))
             });
             let c2 = chunks.clone();
-            e.register_double(0x0047_27f0, move |e, a| {
-                let c = c2.borrow();
-                e.mem.set_u32(a[1], c.0[c.1]);
-                Ret::default()
-            });
             e.register(0x0047_2890, |_, _| Ret::default());
             e.register(0x0040_1660, |_, _| ret(8));
             e.register(0x005a_e3d0, |_, _| Ret::default());
@@ -18303,12 +18218,7 @@ fn media_ammo_effect_load() {
                     },
                     0usize,
                 )));
-                e.register_double(0x0047_2660, move |_, _| ret(form_type));
                 let q = queue.clone();
-                e.register_double(0x0047_26b0, move |_, _| {
-                    let q = q.borrow();
-                    ret(q.0.get(q.1).copied().unwrap_or(0))
-                });
                 let q1 = queue.clone();
                 e.register_double(0x0047_26f0, move |_, _| {
                     let mut q = q1.borrow_mut();
@@ -18794,12 +18704,7 @@ fn ls_category_load_save_copy_compare() {
                 0usize,
             )));
             let form_type = case.word(0);
-            e.register_double(0x0047_2660, move |_, _| ret(form_type));
             let c = chunks.clone();
-            e.register_double(0x0047_26b0, move |_, _| {
-                let c = c.borrow();
-                ret(c.0.get(c.1).copied().unwrap_or(0))
-            });
             let c1 = chunks.clone();
             e.register_double(0x0047_26f0, move |_, _| {
                 let mut c = c1.borrow_mut();
@@ -18901,8 +18806,6 @@ fn globals_load_jip_g52_seam() {
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             world(e);
-            e.register_double(0x0047_2660, |_, _| ret(6));
-            e.register_double(0x0047_26b0, |_, _| ret(0));
             e.register_double(0x0047_26f0, |_, _| ret(0));
             if case.word(0) != 0 {
                 e.set_jip_patches(jip_patches::FIXES);

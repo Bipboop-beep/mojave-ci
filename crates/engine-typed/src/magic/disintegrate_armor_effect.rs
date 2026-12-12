@@ -39,7 +39,6 @@ const DISINTEGRATE_ARMOR_EFFECT_VTABLE: u32 = 0x0107_9f2c;
 const EFFECT_TARGET: u32 = 0x0059_bb30;
 /// `Actor::GetRandomWornArmor` (`0089d8b0`, thiscall: one word).
 const ACTOR_GET_RANDOM_WORN_ARMOR: u32 = 0x0089_d8b0;
-/// `ItemChange::GetFullName` (`004be2d0`).
 /// `0055d520` (thiscall on the actor, no stack words; unnamed, the reference unit): its
 /// name.
 const ACTOR_NAME: u32 = 0x0055_d520;

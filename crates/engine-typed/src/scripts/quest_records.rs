@@ -168,8 +168,6 @@ pub fn quest_target_destructor(e: &mut Engine, this: Ptr) {
 /// The target's fields: the flags byte (+0), the target reference (+0xc) and the conditions (+4).
 const TARGET_FLAGS: u32 = 0;
 const TARGET_REFERENCE: u32 = 0xc;
-/// The file reader: chunk type (`004726b0`), chunk data (`00472890`), byte-swap flag
-/// (`00401680`), the `memset` wrapper (`00403d30`) and the target data's swap (`00503210`).
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
 const SWAP_TARGET_DATA: u32 = 0x0050_3210;
 /// The `QSTA` chunk tag, as the little-endian word the file reader returns.

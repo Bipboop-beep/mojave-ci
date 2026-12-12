@@ -102,7 +102,6 @@ const LOOKUP_FORM: u32 = 0x0048_39c0;
 const DOOR_LOCK_CAN_UNLOCK: u32 = 0x0050_2450;
 /// `006c9900(request)`: the address of the request's lock data.
 const REQUEST_LOCK_DATA: u32 = 0x006c_9900;
-/// `TESObjectDOOR::IsMinimalUse` (`00518000`).
 /// The cost of a minimal-use door (`float` `100.0`, `01016410`).
 const MINIMAL_USE_DOOR_COST: u32 = 0x0101_6410;
 /// `00403e20(setting)`: the address of a setting's float; the setting `011d6ef0`.

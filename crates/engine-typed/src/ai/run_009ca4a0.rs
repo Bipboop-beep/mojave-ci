@@ -11,8 +11,6 @@ use super::FAMILY;
 use engine_core::ptr::Ptr;
 use engine_core::{typed_call, Engine};
 
-/// `HitData::HitData` (`009b4d90`, Xbox PDB): `ECX` only.
-
 // Typed from 009ca4a0
 /// Unnamed in the engine map (`ECX` only): the constructor; initializes the fields
 /// (`009ca500`) and returns `this`.

@@ -50,8 +50,6 @@ const NI_ALLOC: u32 = 0x00aa_1070;
 /// `NiTriShape::NiTriShape` (`00a74410`, nine words) and the `NiNode` constructor
 /// (`00a5ecb0`).
 const NI_TRI_SHAPE_CONSTRUCTOR: u32 = 0x00a7_4410;
-/// The alpha property: its constructor (`004391c0`, 0x1C bytes) and setters
-/// (`0049ed90` with 1, `00439340` with 6, `00439390` with 0).
 /// `NiAVObject::AttachProperty` (`00439410`) and `GetProperty` (`00a59d30`).
 const ATTACH_PROPERTY: u32 = 0x0043_9410;
 /// `BSShaderData::BSShaderData` (`00baf3c0`) and `BSShaderData::Convert`

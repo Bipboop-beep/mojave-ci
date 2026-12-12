@@ -124,9 +124,6 @@ const STATISTICS_COUNT: u32 = 0x0065_7a30;
 const STATISTICS_ENTRY: u32 = 0x0065_7a50;
 const MATRIX_FIRST_DIMENSION: u32 = 0x0096_11e0;
 const MATRIX_SECOND_DIMENSION: u32 = 0x0044_1110;
-/// The 0x1c-byte object at +0x1198 and its three setters; the pixel data, its format and pixels;
-/// the fill; the pixel data's step; the fixed string, its destructor and text; the source
-/// texture's `Create` and its preferences; the two texture names.
 const PIXEL_FORMAT: u32 = 0x011a_a2a0;
 const PIXEL_DATA_PIXELS: u32 = 0x0064_dac0;
 const FILL: u32 = 0x0040_3d30;

@@ -124,7 +124,6 @@ const CONTAINER_MENU_TYPE: u32 = 0x0119_f758;
 const BOOK_MENU_TYPE: u32 = 0x0119_f400;
 const BOUND_OBJECT_TYPE: u32 = 0x0118_3108;
 const BOOK_TYPE: u32 = 0x0118_a650;
-/// The flag `ReloadMenu` reads first (`004a4040`: the object at `011daac0` asked through `004a4080`).
 /// `InterfaceManager::NewTimer` (cdecl: menu, float).
 const NEW_TIMER: u32 = 0x0071_64c0;
 /// The menus' creators `ReloadMenu` calls that no family types.

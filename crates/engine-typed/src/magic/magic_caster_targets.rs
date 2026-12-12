@@ -1436,9 +1436,6 @@ pub fn magic_caster_find_targets_ov2(
     });
 }
 
-/// `009185e0` (`thiscall`): the projectile's magic caster; `004fd400` its base form;
-/// `004086a0` (`thiscall`): the projectile form's kind.
-
 /// [`magic_caster_get_touch_target`]'s test of one candidate against the best so far.
 #[allow(clippy::too_many_arguments)]
 fn consider_touch_candidate(

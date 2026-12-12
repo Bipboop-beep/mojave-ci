@@ -24,7 +24,6 @@ const STRSTR: u32 = 0x00ec_7750;
 const COLLECTOR_CONSTRUCT: u32 = 0x0062_d350;
 const COLLECTOR_DESTRUCT: u32 = 0x0062_d4b0;
 const HIT: u32 = 0x0062_e150;
-/// A collidable's phantom and its rigid body (both `cdecl`, null when it is the other).
 /// `bhkCharacterController::FindBSReference` (`cdecl(property, object)`).
 /// `hkpRootCdPoint`'s constructor and the collision sound record's.
 const CONTACT_CONSTRUCT: u32 = 0x0062_1c40;

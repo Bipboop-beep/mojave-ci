@@ -401,7 +401,6 @@ mod controller_area {
             let allocator = e.mem.alloc(0x10);
             e.mem.set_u32(router + 0x10, allocator);
             route_memory(e, router);
-            e.register(INTEGRATE_WITH_COLLECTORS, nothing);
             let this = e.mem.alloc(0x40);
             if c.word(0) != 0 {
                 e.mem.set_u32(this + 8, 0x1234);

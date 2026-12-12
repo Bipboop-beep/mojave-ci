@@ -58,7 +58,6 @@ const FORM_FLAG_800: u32 = 0x800;
 const FORM_FLAG_20: u32 = 0x20;
 /// A model's root node (a counted pointer at +0xc).
 const MODEL_NODE: u32 = 0xc;
-/// `ModelLoader::LoadAddonNodes` (`(loader, reference, node)`).
 /// The loader's map of queued references (+8), its slot 0x14 and the lock-free family's removal it
 /// holds for the loader's map.
 const QUEUED_MAP: u32 = 8;

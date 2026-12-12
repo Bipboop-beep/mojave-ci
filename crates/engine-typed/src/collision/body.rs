@@ -10,9 +10,6 @@ use crate::{culling, dispatch, havok, slot_target};
 use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
 
-/// The object test (`0047b470`) and the motion type test (`00c8cce0`), by address. The hard
-/// keyframe (`00c8e160`), the quaternion's normalisation (`005611c0`), the body's velocities set
-/// (`00561690`, `005617c0`) and its world (`00c87a40`): the Havok family's, directly.
 /// The Havok lock (`01267b80`: owner, count), the zero vector (`01267e30`), the velocity epsilon
 /// (`01017d00`) and the absolute-value mask (`01017d10`).
 const LOCK: u32 = 0x0126_7b80;

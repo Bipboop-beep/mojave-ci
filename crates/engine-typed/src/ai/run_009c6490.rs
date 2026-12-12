@@ -25,8 +25,6 @@ const CLEAR_DATA: u32 = 0x009c_6ba0;
 const VATS_GLOBAL: u32 = 0x011f_21b8;
 
 const COPY_POINT_MODEL: u32 = 0x004a_3970;
-/// `004b5950` / `004b5a80` (unnamed, `globalfunc`): `cdecl`, one word each; a collidable's
-/// object and its havok body.
 /// `Script::SetActionFlag` (`005ac750`, Xbox PDB): `cdecl`, three words.
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
 /// `0043b300` (unnamed): `cdecl` (an `NiRTTI`, an object); whether the object is of that

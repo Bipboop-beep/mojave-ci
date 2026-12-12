@@ -121,8 +121,6 @@ const HUNDRED: u32 = 0x0101_7a40;
 
 /// The `TESSaveLoadGame` pointer (`011de45c`).
 const SAVE_LOAD_GAME_POINTER: u32 = 0x011d_e45c;
-/// `008579b0` (thiscall on the save-load game: address, size): writes bytes.
-/// `008579e0` (thiscall on the save-load game: address, size): reads bytes.
 /// `TESSaveLoadGame::SaveNumericID` (`00857a10`, address, size).
 const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 /// `TESSaveLoadGame::LoadNumericID` (`00857aa0`, address, size).

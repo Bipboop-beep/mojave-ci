@@ -9,8 +9,6 @@ use engine_core::{typed_call, Engine};
 
 use super::FAMILY;
 
-/// Callees.
-
 // Typed from 006c0190
 /// `bhkObstacleDeactivationListener::entityDeactivatedCallback` (Xbox PDB): for an entity with
 /// user data, `006c1c90` on the manager with that data.

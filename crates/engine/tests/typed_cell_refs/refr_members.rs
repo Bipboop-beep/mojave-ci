@@ -250,10 +250,6 @@ fn stand_ins(e: &mut Engine) {
             e.mem.u32(a[0] + A_CAST)
         })
     });
-    e.register(0x0057_c470, |e, a| {
-        e.mem.set_u32(a[0], a[1]);
-        Ret::default()
-    });
     e.register(0x0084_d310, |e, a| {
         count(e, C_VISITED_ADD);
         let n = e.mem.u32(a[0] + 4);
@@ -261,10 +257,6 @@ fn stand_ins(e: &mut Engine) {
         Ret::default()
     });
     e.register(0x0057_c850, visited_test);
-    e.register(0x0057_c8d0, |e, a| {
-        e.mem.set_u32(a[0] + 8, 0xd00d);
-        Ret::default()
-    });
     e.register(0x0045_bad0, |e, a| {
         ret(u32::from(e.mem.u32(a[1] + A_RTTI) == a[0]))
     });

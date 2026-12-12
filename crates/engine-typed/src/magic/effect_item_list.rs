@@ -106,7 +106,6 @@ const ARCHETYPE_HAS_FLAG: u32 = 0x0040_3c80;
 const COST_ROUND: u32 = 0x0040_4040;
 /// Cdecl (text, ...): the warning print.
 const PRINT_WARNING: u32 = 0x005b_5e40;
-/// `TESFile` (thiscall): the current chunk's tag, its data (into a buffer) and the next chunk.
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 /// `__RTDynamicCast` and the descriptors of `TESForm` and `EffectSetting`.
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;

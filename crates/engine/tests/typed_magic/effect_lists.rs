@@ -193,31 +193,7 @@ fn world(e: &mut Engine) {
     });
     e.register(0x0040_1030, |_, _| ret(0));
     // The effect item: its destructor body, constructor, copy, accessors and load.
-    e.register(0x0040_3b30, |e, a| {
-        for k in 0..9 {
-            e.mem.set_u32(a[0] + 4 * k, 0);
-        }
-        e.mem.set_u32(a[0] + 0x14, a[1]);
-        ret(a[0])
-    });
-    e.register(0x0040_3ca0, |e, a| {
-        for k in 0..9 {
-            let w = e.mem.u32(a[1] + 4 * k);
-            e.mem.set_u32(a[0] + 4 * k, w);
-        }
-        ret(a[0])
-    });
-    e.register(0x0040_4390, |e, a| ret(e.mem.u32(a[0])));
-    e.register(0x0040_4420, |e, a| ret(e.mem.u32(a[0] + 4)));
-    e.register(0x0040_44d0, |e, a| ret(e.mem.u32(a[0] + 8)));
     // A null effect (a failed allocation's copy) is neither hostile nor the usage monitor.
-    e.register(0x0040_4710, |e, a| {
-        if a[0] == 0 {
-            return ret(0);
-        }
-        let setting = e.mem.u32(a[0] + 0x14);
-        ret(e.mem.u32(setting + 0x58) & 1)
-    });
     e.register(0x0040_42a0, |e, a| {
         ret(u32::from(e.mem.u32(a[0]) != e.mem.u32(a[1])))
     });
@@ -231,24 +207,12 @@ fn world(e: &mut Engine) {
     e.register(0x0040_4120, |e, a| {
         ret(if a[0] == 0 { 0 } else { e.mem.u32(ITEM_LOADS) })
     });
-    e.register(0x0040_4670, |e, a| {
-        let item = a[0];
-        let name = STRINGS + 0x100 + (item & 0xff);
-        put_string(e, name, b"Named");
-        e.mem.set_u32(a[1], name);
-        ret(a[1])
-    });
     // The effect setting: its flags, actor value, archetype and name.
     e.register(0x0040_3e60, |e, a| {
         ret(u32::from(e.mem.u32(a[0] + 0x58) & a[1] != 0))
     });
-    e.register(0x0040_3c60, |e, a| ret(e.mem.u32(a[0] + 0x5c)));
     e.register(0x0058_6150, |e, a| ret(e.mem.u32(a[0] + 0x9c)));
     e.register(0x0040_3c80, |_, a| ret(u32::from(a[0] & a[1] != 0)));
-    e.register(0x0040_46b0, |e, a| {
-        e.mem.set_u32(a[1], STRINGS + 0x20);
-        ret(a[1])
-    });
     e.register(0x005b_5e40, |_, _| ret(0));
     // The conditions: true unless their first word is odd.
     e.register(0x0068_0c60, |e, a| {

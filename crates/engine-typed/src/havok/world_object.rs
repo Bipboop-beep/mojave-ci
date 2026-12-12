@@ -42,7 +42,6 @@ const STREAM_GET_LINKED_OBJECT: u32 = 0x00a6_3430;
 const RTTI_THIS: u32 = 0x0126_81c0;
 const RTTI_LINKED_FIRST: u32 = 0x0126_82e8;
 const RTTI_LINKED_SECOND: u32 = 0x0126_82dc;
-/// `bhkMoppBvTreeShape::bhkMoppBvTreeShape` (`00cca4e0`, `(this, shape)`, answers `this`).
 /// The stream call `LoadBinary` makes first (`00a645b0`, `this` = the stream, no argument).
 const STREAM_PREPARE: u32 = 0x00a6_45b0;
 /// The display node `CreateDisplayGeometry` builds: its size, constructor (`00a5ecb0`,

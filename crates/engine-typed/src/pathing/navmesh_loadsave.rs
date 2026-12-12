@@ -105,14 +105,10 @@ const INFO_ARRAY_24: u32 = 0x24;
 const INFO_ARRAY_34: u32 = 0x34;
 
 // Callees outside this unit.
-/// `TESFile`: whether the file's data must be byte-swapped (`+0x299`).
-/// `TESFile::GetTESForm` (engine map): the form type byte of the record.
-/// `TESFile::GetTESChunk` (engine map): the current chunk's type.
 /// `TESFile`: moves to the next chunk, false at the end of the record.
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 /// `TESFile::GetChunkData` (engine map, `_ov3`): `(buffer, size)`.
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
-/// `TESFile::GetMaster` (engine map).
 /// Byte-swaps the `u16` at the address (cdecl, second word unused).
 const SWAP_U16: u32 = 0x0040_7a90;
 /// Byte-swaps three `u32` (a point).

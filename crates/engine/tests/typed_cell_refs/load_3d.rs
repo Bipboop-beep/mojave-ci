@@ -155,7 +155,6 @@ const CALLEES: &[(u32, bool, &[Pick])] = &[
     (0x0047_7560, false, BOOL),
     (0x0042_2c20, false, NONE),
     (0x0047_6f50, false, BOOL),
-    (0x0057_a3c0, false, NONE),
     (0x0057_1630, false, AN_OBJECT),    // the model
     (0x00ec_43fb, false, MAYBE_OBJECT), // its cast to the texture swap
     (0x0048_afe0, false, NONE),

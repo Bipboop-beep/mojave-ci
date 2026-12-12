@@ -28,7 +28,6 @@ const CHUNK_CNAM: u32 = 0x4d41_4e43;
 const CHUNK_BNAM: u32 = 0x4d41_4e42;
 const CHUNK_MNAM: u32 = 0x4d41_4e4d;
 const CHUNK_NNAM: u32 = 0x4d41_4e4e;
-/// The file's current chunk, the move to the next one, a chunk's word, and the full name's load.
 const NEXT_CHUNK: u32 = 0x0047_26f0;
 
 /// Moves to the next chunk and checks its tag.

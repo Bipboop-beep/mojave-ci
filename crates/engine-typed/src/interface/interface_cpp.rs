@@ -2288,7 +2288,6 @@ const PENDING_MENU_ARGUMENT: u32 = 0x011d_8960;
 const PENDING_RACE_SEX: u32 = 5;
 /// The counter `0043d4d0` finds on `011c3ea4`: its `+4`.
 const MENU_COUNTER: u32 = 0x011c_3ea8;
-/// Methods of the manager the thin wrappers forward to.
 const MANAGER_CALL_A: u32 = 0x0071_33f0;
 const MANAGER_CALL_B: u32 = 0x0071_7e30;
 

@@ -32,8 +32,6 @@ const STORE_WHOLE_NUMBER: u32 = 0x005a_4340;
 
 /// `TESObjectREFR::GetMapMarkerData` (Xbox PDB), `thiscall`.
 const GET_MAP_MARKER_DATA: u32 = 0x0056_9060;
-/// `MapMarkerData::GetVisible` (Xbox PDB), `thiscall`.
-/// `MapMarkerData::GetTravelLoc` (Xbox PDB), `thiscall`.
 /// `MapMarkerData::SetVisible` (Xbox PDB), `thiscall` (`bool`).
 const MAP_MARKER_SET_VISIBLE: u32 = 0x0044_de40;
 /// `MapMarkerData::SetTravelLoc` (Xbox PDB), `thiscall` (`bool`).

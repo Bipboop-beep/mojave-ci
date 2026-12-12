@@ -4217,9 +4217,6 @@ pub fn word_source(e: &mut Engine) -> u32 {
 // run_00590d00: the message form, BGSMusicType and BGSRadiationStage (forms-029)
 // ---------------------------------------------------------------------------
 
-/// The 0x10-byte item constructor `00590b60` (the message unit), its text copy `00501c10` and
-/// comparison `00501c30` (`thiscall`, one word), and its conditions' copy `00680a70` (`thiscall`,
-/// two words) and comparison `00680b70` (`thiscall`, one word) (the condition unit).
 const MSG_CONDITIONS_DIFFER: u32 = 0x0068_0b70;
 const LIST_COUNT: u32 = 0x005a_e380;
 const LIST_ADD: u32 = 0x005a_e3d0;
@@ -4234,10 +4231,6 @@ const CONCAT_FORMAT: u32 = 0x0101_996c;
 const MP3_EXTENSION: u32 = 0x0103_3ad8;
 const MUSIC_TYPE_SOURCE: u32 = 0x0103_3ae0;
 
-/// `TESFile` chunk reading: the record's form type byte (`00472660`), the current chunk's type
-/// (`004726b0`, 0 at the end), the step to the next chunk (`004726f0`, false at the end), the
-/// chunk's size (`00401660`), the chunk's data into a buffer (`004727f0`, one word) or with a size
-/// (`00472890`, two words), and whether the file needs its words swapped (`00401680`).
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 
@@ -4256,7 +4249,6 @@ const RADIATION_STAGES: u32 = 0x011c_a880;
 /// Allocates an array of `n` pointers (`004024e0`, `cdecl`, one word).
 const ALLOCATE_POINTERS: u32 = 0x0040_24e0;
 
-/// A random integer in `[low, high]` (`00944460`, `cdecl`, two words).
 /// The music type's and radiation stage's type descriptors: `.?AVBGSMusicType@@`
 /// (`011840fc`) and `.?AVBGSRadiationStage@@` (`01186180`).
 const TYPE_MUSIC_TYPE: u32 = 0x0118_40fc;

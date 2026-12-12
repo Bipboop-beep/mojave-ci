@@ -26,8 +26,6 @@ const F_TIMER: u32 = 0xc;
 /// The `BaseFormComponent` and `BGSIdleCollection` type descriptors (`01183040`, `011869f8`).
 const TYPE_BASE_FORM_COMPONENT: u32 = 0x0118_3040;
 const TYPE_BGS_IDLE_COLLECTION: u32 = 0x0118_69f8;
-/// `004726b0` (`TESFile::GetTESChunk`), `004727f0` (`GetChunkData`, `RET 4`) and `00472890`
-/// (`GetChunkData` with a size, `RET 8`).
 const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 /// `__RTDynamicCast`'s type descriptors for the cast to a `BGSIdleCollection` (`01183028`,
 /// `01186a18`).

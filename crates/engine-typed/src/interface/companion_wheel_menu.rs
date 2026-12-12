@@ -125,7 +125,6 @@ const GET_INVENTORY_ITEM: u32 = 0x0057_6260;
 /// `CompanionWheelMenu::Do_UseStim` (`00756490`, `thiscall`): the stimpak button's use, kept a
 /// call because the crash and leak fixes replace it.
 const DO_USE_STIM: u32 = 0x0075_6490;
-/// `ItemChange::GetFullName` (engine map, `004be2d0`).
 /// The bounded formatter (`00406d00`, `cdecl`: buffer, size, format, ...).
 const FORMAT_STRING: u32 = 0x0040_6d00;
 /// `TESTopic::GetMatchingInfo` (`0061a720`, two words), `TESTopicInfo::GetResultScript`

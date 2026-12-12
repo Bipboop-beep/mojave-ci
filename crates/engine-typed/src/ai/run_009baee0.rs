@@ -25,7 +25,6 @@ const LOAD_FILE: u32 = 0x0044_7080;
 const CLONE: u32 = 0x00a5_d680;
 /// `0062bc10` (`cdecl`, one word; engine map `TESHavokUtilities::RemoveHavokFromSceneGraph`).
 const REMOVE_HAVOK: u32 = 0x0062_bc10;
-/// `009bb7f0` (`thiscall`, no stack word; unit `fallout/ai/combat/muzzleflash`).
 /// `00a6d2d0` (`cdecl`, one word; engine map `NiTimeController::StartAnimations`).
 const START_ANIMATIONS: u32 = 0x00a6_d2d0;
 /// The game time `float` (`011c3c08`) and the `double` subtracted from it (`01090008`).

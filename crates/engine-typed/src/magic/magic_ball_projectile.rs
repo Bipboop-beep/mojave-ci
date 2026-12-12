@@ -60,8 +60,6 @@ const RUNNING_TOTAL: u32 = 0x011d_c778;
 const TOTAL_PART: u32 = 0x0040_4010;
 /// The player (`011dea3c`).
 const PLAYER: u32 = 0x011d_ea3c;
-/// `009185e0` (`thiscall`): the projectile's magic caster; its slot +0x2C answers the
-/// caster's reference.
 const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
 const CELL_WATER_HEIGHT: u32 = 0x0054_71e0;
 /// The save/load manager (`011de45c`), its version byte (`008df040`), its word save
@@ -91,10 +89,6 @@ const SIXTY: u32 = 0x0101_2638;
 const ZERO: u32 = 0x0101_2060;
 const EIGHT: u32 = 0x0102_40b0;
 const LOWEST_FLOAT: u32 = 0x0101_5f5c;
-/// `MagicLight` functions: the destructor body `0081c240`, `MagicLight::MagicLight`
-/// (`0081bf80`, `RET 8`), the update `0081c320` (`RET 4`), `MagicLight::Fade` (`0081c470`,
-/// `RET 8`), `MagicLight::Transfer` (`0081c4a0`, `RET 4`), `00621b00` (`ST0`) and `00621b20`
-/// (`RET 4`, a `float`).
 const MAGIC_LIGHT_UPDATE: u32 = 0x0081_c320;
 const MAGIC_LIGHT_GET_FLOAT: u32 = 0x0062_1b00;
 const MAGIC_LIGHT_SET_FLOAT: u32 = 0x0062_1b20;

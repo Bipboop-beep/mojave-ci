@@ -62,7 +62,6 @@ const CAMERA_IN_SOUND: u32 = 0x0103_2998;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TES_FORM_DESCRIPTOR: u32 = 0x0118_3028;
 const CAMERA_SHOT_DESCRIPTOR: u32 = 0x0118_6334;
-/// The file's form type, chunk, next chunk, chunk size, word data, sized data and swap test.
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 

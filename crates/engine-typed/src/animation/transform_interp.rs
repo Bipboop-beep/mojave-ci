@@ -100,7 +100,6 @@ const DATA_SET_SCALE_KEYS: u32 = 0x00a4_e3b0;
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
-/// `00439090` (`thiscall` on a point, the other point): whether the points differ.
 /// The interpolator's virtual slot the posed test asks first (`thiscall`, the channel word; a
 /// non-zero answer means the channel is not posed).
 const SLOT_CHANNEL_KEYED: u32 = 0xe0;

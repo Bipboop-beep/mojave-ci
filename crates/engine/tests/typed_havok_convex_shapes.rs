@@ -1442,7 +1442,6 @@ mod convex_list_shape {
             mark_scope(e);
             let allocator = install_allocator(e);
             let _ = allocator;
-            e.register(HK_LIST_CONSTRUCT, |_, a| answer(a[0] + 0x100));
             e.register(REMOVE_REFERENCE, nothing);
             e.register(SLOT_8C, nothing);
             e.register(SLOT_BC, nothing);

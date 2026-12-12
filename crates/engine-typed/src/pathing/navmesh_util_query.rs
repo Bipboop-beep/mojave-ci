@@ -33,7 +33,6 @@ const ARRAY_SET_RESERVED_SIZE: u32 = 0x0084_b5c0;
 const ARRAY_ADD_DWORD: u32 = 0x007c_b2e0;
 /// `NiPoint3::operator%` (`this`, out, other), not native anywhere.
 const POINT3_CROSS: u32 = 0x004b_3800;
-/// `RandomFloat(min, max)` (cdecl).
 
 /// `BSSimpleArray::iSize` (`0044ddc0`).
 #[inline(always)]

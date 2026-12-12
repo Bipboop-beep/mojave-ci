@@ -2199,9 +2199,6 @@ pub fn update_flashes(e: &mut Engine, this: Ptr, delta: f32) {
     }
 }
 
-/// `Actor::GetFireNode`'s callees: the player's current 3D (`00950be0`), `Actor::GetCurrentWeapon`
-/// (`008a1710`), the weapon's fire node (`00525700`) and the node found by name (`004aae30`) with
-/// the name "ProjectileNode" (`0102cb10`).
 const PROJECTILE_NODE_NAME: u32 = 0x0102_cb10;
 
 // Typed from 008be0a0

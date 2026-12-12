@@ -141,7 +141,6 @@ fn vats_command_construct() {
         .goes_by_address(&[0x0040_1000])
         .setup(|e, _| {
             e.register(OPERATOR_NEW, |e, a| ret(e.mem.alloc(a[0])));
-            e.register(HIT_DATA_CONSTRUCT, |_, a| ret(a[0]));
             let this = e.mem.alloc(0x28);
             e.mem.write(this, &[0xcd; 0x28]);
             vec![this]
@@ -161,7 +160,6 @@ fn vats_command_initialize() {
         .setup(|e, case| {
             if case.word(0) != 0 {
                 e.register(OPERATOR_NEW, |e, a| ret(e.mem.alloc(a[0])));
-                e.register(HIT_DATA_CONSTRUCT, |_, a| ret(a[0]));
             } else {
                 e.register(OPERATOR_NEW, |_, _| Ret::default());
             }

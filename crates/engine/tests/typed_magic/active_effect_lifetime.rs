@@ -44,8 +44,6 @@ fn install_spell(e: &mut Engine, kind: u32) {
     e.mem.set_u32(SPELL_VTABLE + 0x18, SPELL_SLOT);
     e.register_double(SPELL_SLOT, move |_, _| ret(kind));
     e.register_double(0x0041_a250, nothing);
-    e.register_double(0x0040_4390, |_, _| ret(25));
-    e.register_double(0x0040_44d0, |_, _| ret((-3i32) as u32));
 }
 
 /// A live spell and effect item for a subclass constructor or factory.

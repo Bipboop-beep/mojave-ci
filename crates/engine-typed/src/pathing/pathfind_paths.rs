@@ -66,12 +66,8 @@ const LOCATION_RESOLVE_NAVMESH_INFO: u32 = 0x006d_d6f0;
 const LOW_PATH_SEARCH_RUN: u32 = 0x006b_8c50;
 /// `ECX` = low-path search: destructor.
 const LOW_PATH_SEARCH_DESTRUCT: u32 = 0x006b_8420;
-/// `ECX` = array of navmesh info pointers: constructor.
-/// `ECX` = info array: destructor.
 /// `ECX` = info array, stack (address of the pointer): appends it.
 const INFO_ARRAY_ADD: u32 = 0x007c_b2e0;
-/// `ECX` = array of reference pointers: constructor.
-/// `ECX` = reference array: destructor.
 /// `ECX` = location: the word at +0x10 (its navmesh info, `0044edb0`).
 const LOCATION_NAVMESH_INFO_FIELD: u32 = 0x0044_edb0;
 /// `ECX` = navmesh info: the second value the low path records.
@@ -92,7 +88,6 @@ const POINT3_CROSS: u32 = 0x004b_3800;
 const POINT3_NORMALIZE: u32 = 0x004a_0c10;
 /// `ECX` = point, stack (other): `NiPoint3::operator==` (exact `float` comparison, `0043_90c0`).
 const POINT3_EQUALS: u32 = 0x0043_90c0;
-/// `ECX` = point, stack (other): `NiPoint3::operator!=` (`00439090`).
 /// `ECX` = request: the address of its `Origin` location (+0x0C).
 const REQUEST_ORIGIN: u32 = 0x0048_d150;
 /// `cdecl (navmesh list)`: fills the list.

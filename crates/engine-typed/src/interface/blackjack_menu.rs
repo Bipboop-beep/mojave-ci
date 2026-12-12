@@ -818,8 +818,6 @@ const PLAY_BET_LABELS: [u32; 5] = [
     0x011d_37f8,
     0x011d_33fc,
 ];
-/// The random index (`00944460`, cdecl: the low and high bounds), `abs` (`00ec7d40`,
-/// cdecl) and the card destructor (`00914ae0`).
 /// A hand list's empty test (`008256d0`, a `bool`), its adds: `00726c60` and
 /// `005ae3d0` (`RET 4`, the address of the item word) and `00905820` (`RET 4`).
 const LIST_ADD_EMPTY: u32 = 0x0072_6c60;
@@ -3355,9 +3353,6 @@ const GAIN_FORMAT: u32 = 0x0107_0d8c;
 /// the casino's quest (`00504e40`) and `0060c9c0` (`RET 4`) on it.
 const CONTAINER_ADD: u32 = 0x0048_18e0;
 const CONTAINER_GIVE: u32 = 0x0048_21a0;
-/// `MiscStatManager::Increment` (`004d5c60`, cdecl), `_ftol2` (`00ec62c0`, `ST0`), 0.51
-/// (`01070d18`), 0.5 (`01011588`) and 0.25 (`010290b0`), `double`s; the hand list's
-/// clear (`00470470`); `"%s %d %s%s"` (`01070d0c`) and `"%s"` (`01019f08`).
 const ROUNDING_0_51: u32 = 0x0107_0d18;
 const HALF_DOUBLE: u32 = 0x0101_1588;
 const QUARTER_DOUBLE: u32 = 0x0102_90b0;

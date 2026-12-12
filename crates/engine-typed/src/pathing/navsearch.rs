@@ -27,7 +27,6 @@ const NODE_ARRAY_SETUP: u32 = 0x009a_3d00;
 /// The scale `006ad3b0` applies first (`011d7054`) and `0.25` (`010290b0`, a double).
 const SCALE: u32 = 0x011d_7054;
 const QUARTER: u32 = 0x0102_90b0;
-/// `004e4430` (`cdecl`, one float, `ST0`): rounding up.
 const POV_NODE_ARRAY_NEW: u32 = 0x006b_35c0;
 const POV_LINK_ARRAY_NEW: u32 = 0x006b_3610;
 const EDGE_VERT_ARRAY_NEW: u32 = 0x006b_36e0;

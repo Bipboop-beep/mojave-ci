@@ -3575,7 +3575,7 @@ const SET_TILE_TEXTURE: u32 = 0x00bb_7a10;
 const TEXTURE_POINTER_SET: u32 = 0x0066_b0d0;
 const AV_OBJECT_ATTACH_PROPERTY: u32 = 0x0043_9410;
 const AV_OBJECT_UPDATE_PROPERTIES: u32 = 0x00a5_a040;
-const ALPHA_PROPERTY_SETS: [(u32, u32); 2] = [(0x0043_9340, 6), (0x0043_9390, 0)];
+const ALPHA_BLEND_MODE: u16 = 6;
 const SHADER_MANAGER_PREPARE_OBJECT: u32 = 0x00b5_7e30;
 /// A node's virtual slot that attaches a child (+0xdc), an object's name slot (+0x130), a texture
 /// object's surface slot (+0x9c).
@@ -4145,9 +4145,20 @@ fn make_properties(e: &mut Engine, shape: u32, texture: u32, color: u32) {
     } else {
         0
     };
-    for (set, value) in ALPHA_PROPERTY_SETS {
-        e.call(set, &args![alpha, value]);
-    }
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_9340,
+        crate::cell_refs::operations::ni_alpha_property_set_field_1(
+            e,
+            Ptr::new(alpha),
+            ALPHA_BLEND_MODE
+        )
+    );
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_9390,
+        crate::cell_refs::operations::ni_alpha_property_set_field_5(e, Ptr::new(alpha), 0)
+    );
     typed_call!(
         dispatch::FAMILY,
         0x0049_ed90,

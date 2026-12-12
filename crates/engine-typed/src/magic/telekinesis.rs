@@ -17,7 +17,6 @@ use engine_core::typed::leaf;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_TES_OBJECT_REFR: u32 = 0x0118_41cc;
 const TYPE_MAGIC_PROJECTILE: u32 = 0x011a_0e88;
-/// `004b5950`, `004b59f0` and `004b5a80` (`cdecl`, one word).
 /// The player (`011dea3c`) and `0089f4e0` on it (`thiscall`: its word +0x638).
 const PLAYER: u32 = 0x011d_ea3c;
 const DRAW_SPELL_CONTACT: u32 = 0x011d_baa4;
@@ -37,8 +36,6 @@ const TES: u32 = 0x011d_ea10;
 /// The floats 5.0 (`0101712c`) and 50.0 (`0101b268`) the debug marker is made with.
 const MARKER_SIZE: u32 = 0x0101_712c;
 const MARKER_TIME: u32 = 0x0101_b268;
-/// `009185e0` (`thiscall`: the word at +0x94) and `MagicCaster::GetCasterAsActor`
-/// (`00815410`).
 /// `1.0f` and `0.0f` as `FLD1` / `FLDZ` push them.
 const ONE_BITS: u32 = 0x3f80_0000;
 const ZERO_BITS: u32 = 0;

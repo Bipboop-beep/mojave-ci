@@ -76,9 +76,6 @@ const PERSIST_TEST_ACTOR: u32 = 0x0055_e200;
 /// (`00471c20`), and the globals they are asked of.
 const DATA_HANDLER_POINTER: u32 = 0x011c_3f2c;
 const SAVE_GAME_POINTER: u32 = 0x011d_e45c;
-/// `SetRefPersists`' calls by address: the world space's add and remove (the world from the cell's
-/// `GetWorldSpace`, `0054ddd0`, after its persistent flag, `005516c0`, both this family's); the
-/// reference's slots 0x48 and 0xc8 (each with 1).
 const SLOT_SET_CHANGED: u32 = 0x48;
 const SLOT_C8: u32 = 0xc8;
 /// The map `00565670` removes a key from (`00405430`), a global object.
@@ -130,7 +127,6 @@ const BACKSLASH: u32 = 0x5c;
 /// The form type names (3 words a type, the name first).
 const TYPE_NAME_TABLE: u32 = 0x0118_7004;
 const TYPE_NAME_STRIDE: u32 = 12;
-/// The skeleton of an actor (`008a1760`), the light test and set (`004c0bf0`, `005726e0`).
 /// The character path: the biped's part removal, the 3D's reset, the animation's load of the KF
 /// list, the base form's value and animation set (+0xc4) with its KF test, its package (`00717e50`)
 /// and the special animations, the creature's 3D.

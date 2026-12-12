@@ -150,7 +150,6 @@ const CONTACT_SHAPE: u32 = 0x0062_1a90;
 const SET_MOTION: u32 = 0x00c6_a350;
 /// `00624020` (unnamed): `thiscall`; a collidable's word.
 const COLLIDABLE_WORD: u32 = 0x0062_4020;
-/// `004b59f0` / `004b5a20` (unnamed, `globalfunc`): `cdecl`, one word each.
 
 /// `004a3c20` (unnamed): constructs the ray-cast input local (`ECX` only).
 const RAY_CONSTRUCT: u32 = 0x004a_3c20;
@@ -165,16 +164,12 @@ const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
 /// `0070c440` (unnamed): `thiscall`, one word (`RET 4`); the controller's filter word
 /// (returns its address).
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
-/// `004a4240`, `009a7c40`, `00645ce0` (unnamed): floats in `ST0` (no stack words; the
-/// second on the shooter, the third on `this`).
 const OWN_VALUE: u32 = 0x0064_5ce0;
 /// `004a3f70`, `004a3da0`, `007f68a0`, `004a3fb0` (unnamed): `thiscall`, one word each
 /// (`RET 4`); set the ray's filter, start, end and collector.
 const RAY_SET_FILTER: u32 = 0x004a_3f70;
 const RAY_SET_START: u32 = 0x004a_3da0;
 const RAY_SET_END: u32 = 0x007f_68a0;
-/// `hkpAllRayHitCollector`'s constructor (`004a3a70`) and destructor (`004a3bc0`), Xbox
-/// PDB (`ECX` only).
 /// `009c0d80` (unnamed, `projectile`): `cdecl`, six words; a word.
 const RAY_HIT_TEST: u32 = 0x009c_0d80;
 /// The float `FLT_MAX` (`0x01016970`).

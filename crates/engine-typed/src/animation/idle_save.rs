@@ -16,11 +16,6 @@ use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine};
 
-/// The save game's writer, reader and skip (`008579b0`, `008579e0`, `00857bd0`), the form id
-/// write and read (`00857a10`, `00857aa0`), the block test (`00862110`), the record being
-/// written or read (`004fd3e0`, `004fd3c0`), the byte at +0x80 of the save (`008df040`), the
-/// diagnostics setting's byte address (`00408d60` of `011de4e8`), the runtime cast (`00ec43fb`)
-/// with the form and idle form type descriptors, and the log (`005b5e40`).
 const SAVE_FORM_ID: u32 = 0x0085_7a10;
 const LOAD_FORM_ID: u32 = 0x0085_7aa0;
 const SAVE_USES_BLOCKS: u32 = 0x0086_2110;

@@ -42,7 +42,6 @@ const ERROR_REPORTER: u32 = 0x0126_8360;
 /// The assertion text and the file name the constructor reports with line 0x149.
 const ASSERT_MESSAGE: u32 = 0x010c_78d0;
 const ASSERT_FILE: u32 = 0x010c_78b0;
-/// `hkStringPtr::operator=` (`00cb0c10`, `this`, `(string)`).
 /// The constant address `getAabb` (shape slot 0x1C) takes as its first argument.
 const SHAPE_TRANSFORM: u32 = 0x0126_8370;
 /// Floats and doubles of the exe's data read below.

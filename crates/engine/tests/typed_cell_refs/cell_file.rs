@@ -350,13 +350,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0058_54f0, counted::<C_FIND_CELL>);
     e.register(0x0047_3ff0, |_, a| ret(u32::from(a[0] & 0x10 == 0)));
     // The records the cell holds, and the types it holds under it.
-    e.register(0x0055_4810, |e, a| {
-        let tag = e.mem.u32(a[0]);
-        ret(u32::from(matches!(
-            tag,
-            TAG_GRUP | TAG_REFR | TAG_ACHR | TAG_LAND
-        )))
-    });
     e.register(0x0055_48a0, |_, a| {
         ret(u32::from(matches!(a[0], TYPE_REFR | TYPE_ACHR | TYPE_LAND)))
     });
@@ -462,11 +455,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0042_16f0, answer_of::<L_ORIGINAL>);
     e.register(0x0088_1c90, |e, a| {
         ret(e.mem.u32(a[0] + R_TIME_OK) & u32::from(a[1] == e.mem.u32(TIME_NOW)))
-    });
-    e.register(0x0057_5690, |e, a| {
-        counted::<C_SET_BASE>(e, a);
-        e.mem.set_u32(a[0] + R_BASE, a[1]);
-        Ret::default()
     });
     e.register(0x0042_1750, counted::<C_LEVELED>);
     e.register(0x0047_cdb0, |e, a| {

@@ -37,9 +37,6 @@ const TYPE_CAMERA_PATH: u32 = 0x0118_c268;
 const TYPE_CAMERA_SHOT: u32 = 0x0118_6334;
 /// `005b5e40` (`cdecl`, variadic): writes a warning.
 const WARN: u32 = 0x005b_5e40;
-/// `BSStringT` constructor, characters and destructor (`004037b0`, `00559450`, `004037d0`).
-/// The `TESFile` reading functions: form type, `TESForm::LoadForm`, chunk type, chunk size,
-/// chunk data (`RET 8`), chunk data (`RET 4`), next chunk, byte order.
 const FILE_CHUNK_DATA: u32 = 0x0047_2890;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 /// Chunk words.
@@ -58,7 +55,6 @@ const FORM_DUPLICATE: u32 = 0x0048_67a0;
 const ARRAY_SET_SIZE: u32 = 0x0086_4280;
 /// The child's virtual slot that duplicates it (`RET 8`: the byte and the map).
 const SLOT_DUPLICATE: u32 = 0x40;
-/// `0058b6c0` (`ECX` = path, `RET 4`): removes the child at an index.
 /// The path's data byte (+0x28) and child array (+0x2C).
 const DATA_OFFSET: u32 = 0x28;
 const CHILDREN_OFFSET: u32 = 0x2c;

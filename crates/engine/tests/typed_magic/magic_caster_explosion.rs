@@ -268,7 +268,6 @@ fn a_body_gets_the_explosions_impulse() {
             ],
         );
         e.register_double(FTOL, |_, _| ret(2));
-        e.register_double(EFFECT_ITEM_GET_AREA, |_, _| ret(4));
         let positive = case.word(0) != 0;
         e.register_double(EXPLOSION_FORCE, move |_, _| {
             st0(if positive { 5.0 } else { 0.0 })
@@ -358,7 +357,6 @@ fn an_actor_explosion_pushes_or_knocks_down() {
             ],
         );
         e.register_double(FTOL, |_, _| ret(2));
-        e.register_double(EFFECT_ITEM_GET_AREA, |_, _| ret(4));
         e.register_double(EXPLOSION_FORCE, |_, _| st0(2.0));
         let actor = object(
             e,
@@ -462,9 +460,6 @@ fn an_explosion_makes_its_phantom_and_tests_the_actors() {
         let flagged = case.word(0) != 0;
         e.register_double(EFFECT_ITEM_SETTING, |_, _| ret(0x4444));
         e.register_double(SETTING_HAS_FLAG, move |_, _| ret(u32::from(flagged)));
-        e.register_double(EFFECT_ITEM_GET_AREA, |_, _| ret(4));
-        e.register_double(EFFECT_ITEM_GET_MAGNITUDE, |_, _| ret(3));
-        e.register_double(EFFECT_ITEM_GET_DURATION, |_, _| ret(2));
         e.register_double(FTOL, |_, _| ret(2));
         e.register_double(SETTING_BASE_COST, |_, _| st0(1.0));
         e.register_double(GET_MAGIC_EFFECT_COST, |_, _| st0(7.0));

@@ -32,11 +32,6 @@ const MISSING_SOUND_FORMAT: u32 = 0x0102_4394;
 /// the record reader hands out.
 const MASTER_PARTICLE_SYSTEM_COUNT: u32 = 0x011c_8054;
 
-/// `TESFile` chunk reading: the record's form type byte (`00472660`), the current chunk's type
-/// (`004726b0`, 0 at the end), the step to the next chunk (`004726f0`, false at the end), the
-/// chunk's size (`00401660`), the chunk's data into a buffer (`004727f0`, one word) or with a size
-/// (`00472890`, two words), whether the file needs its words swapped (`00401680`), and the `u16`
-/// the texture-swap chunk passes on (`00403570`).
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 

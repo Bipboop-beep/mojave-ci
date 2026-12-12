@@ -404,8 +404,6 @@ pub fn world_cast_ray(e: &mut Engine, this: Ptr, input: u32, collector: u32) {
     agents::profile_record(e, LABEL_END);
 }
 
-/// The all-hits collector's constructor and destructor (`004a3a70`, `004a3bc0`).
-
 // Typed from 00ca1c50
 /// `bhkRagdollPenetrationUtil::castRay` (`thiscall(this, &result, phantom, &from, &to, &point,
 /// &normal)`): an all-hits collector (a 0x31c-byte local) and a ray (a 48-byte local, filter info

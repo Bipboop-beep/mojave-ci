@@ -66,7 +66,6 @@ const DEALLOCATE: u32 = 0x00aa_4060;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const BIPED_ICON_PATH: u32 = 0x0048_0ef0;
 const COUNTED_WORDS_RELEASE: u32 = 0x0048_9620;
-const MODEL_DESTRUCT: u32 = 0x0048_9070;
 const LIST_DESTRUCT: u32 = 0x0046_ffb0;
 const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
@@ -132,7 +131,6 @@ fn world(e: &mut Engine, seed: u32) {
     for callee in [
         STRING_SET,
         DEALLOCATE,
-        MODEL_DESTRUCT,
         LIST_DESTRUCT,
         SAVE_BUFFER_WRITE,
         LOAD_BUFFER_READ,

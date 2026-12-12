@@ -29,8 +29,6 @@ const OBJECT_TABLE: u32 = 0x0118_c360;
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
 const EDITOR_ID: u32 = 0x0103_2da4;
 const JG_SEAM: u32 = 0x0058_d7bc;
-/// `TESFile`'s form type (`00472660`), chunk (`004726b0`), sized data (`00472890`) and next
-/// chunk (`004726f0`).
 const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 const NEXT_CHUNK: u32 = 0x0047_26f0;
 /// `00401680` (`ECX` = file): whether the file's data needs its byte order swapped.

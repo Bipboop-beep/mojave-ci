@@ -37,8 +37,6 @@ const GLOBAL_TYPE_SHORT: u8 = 0x73;
 const STRING_SET: u32 = 0x0040_37f0;
 /// `TESForm::cFormType`'s setter (`004f15a0`).
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
-/// The form type and chunk helpers of the record reader and writer, and the file's chunk
-/// operations (its type, next chunk, chunk data, data sized, size and swapped-words byte).
 const FILE_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 /// The file's actual chunk size (+0x25C): the one-line body `00401660`, done here in place.

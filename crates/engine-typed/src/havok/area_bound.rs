@@ -22,15 +22,11 @@ const SIMD_REAL_CONSTRUCT: u32 = 0x005d_bf20;
 const VECTOR_SET: u32 = 0x004b_4d50;
 const VECTOR_COPY: u32 = 0x004a_3f10;
 const SIMPLE_ARRAY_ADD: u32 = 0x007c_b2e0;
-/// `bhkAabbPhantom`: its construction info's constructor and destructor, its size and constructor.
 const PHANTOM_SIZE: u32 = 0x18;
 const PHANTOM_CONSTRUCT: u32 = 0x0056_e550;
-/// `bhkWorld`'s `hkpWorld`, an island's bodies and a world's broad phase.
 const ISLAND_BODIES: u32 = 0x0062_4700;
 const TRANSFORM_CONSTRUCT: u32 = 0x0056_ded0;
 const ARRAY_IS_EMPTY: u32 = 0x0062_e120;
-/// A collidable's rigid body, its phantom (both `cdecl`, null when it is the other), and a body's
-/// `bhkRigidBody`.
 /// `TESHavokUtilities::FindCollidableRef` and a body's motion type.
 const FIND_COLLIDABLE_REF: u32 = 0x0062_b4e0;
 /// `LoadedAreaBound`'s members outside this module.

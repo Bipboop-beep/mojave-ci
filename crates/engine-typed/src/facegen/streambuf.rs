@@ -33,7 +33,6 @@ const OPERATOR_DELETE: u32 = 0x0040_1030;
 const LOCALE_INIT: u32 = 0x00ec_36a6;
 /// `_Locinfo_ctor(this, name)` and `_Locinfo_dtor(this)` (cdecl).
 const LOCINFO_CTOR: u32 = 0x00ec_3740;
-/// A new facet's registration for destruction at exit (cdecl: the facet).
 /// `bad_cast(message)` (thiscall), its message, its throw information and `_CxxThrowException`.
 const BAD_CAST_CTOR: u32 = 0x00ec_79c4;
 const MESSAGE_BAD_CAST: u32 = 0x010a_31b4;

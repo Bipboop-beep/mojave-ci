@@ -292,7 +292,6 @@ fn stand_ins(e: &mut Engine) {
         (0x0057_8060, logged::<0x71>),
         (0x0057_8170, logged::<0x72>),
         (0x009b_b8a0, logged::<0x73>),
-        (0x009b_adc0, logged::<0x75>),
         (0x0052_4d10, logged::<0x77>),
         (0x0054_97a0, logged::<0x79>),
         // The thread test's (`008c7aa0`, typed): the queue's test, the gate, the thread and the
@@ -307,7 +306,6 @@ fn stand_ins(e: &mut Engine) {
         (0x0052_5700, logged::<0x7f>),
         (0x005b_5e40, logged::<0x80>),
         (0x00a5_9c60, logged::<0x81>),
-        (0x0095_0be0, logged::<0x82>),
         (0x004a_ae30, logged::<0x83>),
         // The fade's.
         (0x005c_cb20, logged::<0x90>),

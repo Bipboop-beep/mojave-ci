@@ -37,9 +37,6 @@ const SCRIPTABLE_INIT_ITEM: u32 = 0x0048_cd90;
 const ICON_LOAD_CHUNK: u32 = 0x0048_e3d0;
 /// The INI setting object (`011cb81c`) read through `00408d60` (its +4, a bool).
 const SETTING_OBJECT: u32 = 0x011c_b81c;
-/// The file reader: record type (`00472660`), chunk type (`004726b0`), chunk size
-/// (`00401660`), chunk data (`00472890`), a dword (`004727f0`), next chunk (`004726f0`) and
-/// the byte-swap flag (`00401680`).
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 /// The stage item list of a stage (`00717e50`), the item's script (`0048d150`) and the script's

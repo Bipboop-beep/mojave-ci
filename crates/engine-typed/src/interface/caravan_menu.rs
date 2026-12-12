@@ -63,7 +63,6 @@ const TILE_GET_MENU_BY_CLASS: u32 = 0x00a0_9030;
 const CARD_LIST_ADD: u32 = 0x005a_e3d0;
 /// `Controls::ClearUserActions` (`this` only).
 const CONTROLS_CLEAR_USER_ACTIONS: u32 = 0x00a2_53d0;
-/// The word at +0xb4 of a card (`008d80e0`, `this` only).
 /// Sets an object's local translation (`this`, x, y, z): `004bc1f0`.
 const SET_LOCAL_TRANSLATE: u32 = 0x004b_c1f0;
 /// The lift of a selected track's cards (`float` 3.0 at `01017718`).
@@ -105,7 +104,6 @@ const ALT_PLACE: u32 = 0x0107_1ac0;
 
 /// `iAnte` (Xbox PDB): the bet.
 const ANTE: u32 = 0xae8;
-/// `IncrementPCMiscStat` (cdecl, one word).
 /// `BSAudio::GetSoundHandleByName` (`this`, handle slot, name, flags).
 const SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
 /// `BSSoundHandle::Play` (`this`, one word): `00ad8830`.
@@ -3091,7 +3089,6 @@ const FORFEIT_YES_SETTING: u32 = 0x011d_34f8;
 const FORFEIT_NO_SETTING: u32 = 0x011d_3684;
 /// `CaravanMenu::CancelConfirmFunc`, the message box callback.
 const CANCEL_CONFIRM_CALLBACK: u32 = 0x0074_a270;
-/// `InterfaceManager::ClearMenuButton` (cdecl, one word).
 /// The address of a form's texture name (`0050d100`: `this + 0x9c`).
 const TEXTURE_NAME_ADDRESS: u32 = 0x0050_d100;
 /// The format and prefix the texture path is built with (`%s%s`, `Textures\`).

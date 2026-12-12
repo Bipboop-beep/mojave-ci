@@ -172,7 +172,6 @@ fn world(e: &mut Engine) -> (u32, u32) {
     e.mem.set_u32(created + 0x68, created + 0x100);
     e.mem.set_u32(created + 0x100, vtable);
     e.register_double(0x0046_98a0, move |_, _| created.into_ret());
-    e.register(0x0040_46b0, |_, a| a[1].into_ret());
     e.register(0x005b_5e40, |_, _| Ret::default());
     e.register(0x0055_d520, |_, _| 0x6d00u32.into_ret());
     e.register(0x0057_5d70, |_, _| 0x6e00u32.into_ret());

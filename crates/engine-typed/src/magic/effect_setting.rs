@@ -100,9 +100,6 @@ const FLAG_PAIR_LOW: u32 = 0x0400_0000;
 const MODEL_SAVE: u32 = 0x0048_91d0;
 const TEXTURE_LOAD: u32 = 0x0048_e3d0;
 const MODEL_LOAD: u32 = 0x0048_92d0;
-/// `TESFile`: the form's type (`GetTESForm`), the chunk's signature (`GetTESChunk`), four bytes of
-/// chunk data (`GetChunkData`), sized chunk data (`GetChunkData_ov3`), the next chunk (bool), the
-/// chunk's size and whether the file needs an endian swap.
 const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 const NEXT_CHUNK: u32 = 0x0047_26f0;
 /// `__RTDynamicCast(object, vfdelta, source, target, isReference)` and the type descriptors of
@@ -120,8 +117,6 @@ pub(super) const LIST_ADD: u32 = 0x005a_e3d0;
 const LIST_COUNT: u32 = 0x005a_e380;
 /// Whether any bit of `mask` is set in `data.iFlags` (+0x58): `0058cba0(effect, mask)`.
 pub(super) const TEST_DATA_FLAGS: u32 = 0x0058_cba0;
-/// The full name copied into a string (`004046b0(form, out)`), the string's destructor, the string
-/// setter, and the two comparisons `StrCmp` picks from (`cdecl(text, other)`).
 const COMPARE_NO_CASE: u32 = 0x0040_4dc0;
 const COMPARE_CASE_SENSITIVE: u32 = 0x0040_8b20;
 /// The effect flag test `00403e60(effect, mask)` and the archetype getter.

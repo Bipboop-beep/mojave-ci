@@ -38,8 +38,6 @@ const MEMORY_FREE: u32 = 0x0040_1030;
 const POINT3_DEFAULT_CONSTRUCTOR: u32 = 0x0068_15c0;
 /// `ECX` = array: constructs the `BSSimpleArray<PathingCoverLocation>`.
 const COVER_LOCATION_ARRAY_CONSTRUCT: u32 = 0x006d_ae60;
-/// No arguments, `float` in `ST0`: a random angle.
-/// `cdecl (min, max)`, `float` in `ST0`: a random number in the range.
 /// `cdecl (angle)`, `float` in `ST0`: one of the two trigonometric functions of an angle in
 /// radians; `004e44b0` and `004e44d0` apply the same one.
 const ANGLE_SIN: u32 = 0x004e_44d0;

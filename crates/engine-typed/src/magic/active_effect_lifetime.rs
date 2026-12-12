@@ -19,8 +19,6 @@ const PERSISTENT_SOUND: u32 = 0x30;
 const SOUND_HANDLE_IS_VALID: u32 = 0x00ad_8ce0;
 const SOUND_HANDLE_STOP: u32 = 0x00ad_88f0;
 const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
-/// `EffectItem::GetMagnitude` and `EffectItem::GetDuration` (Xbox PDB names of `00404390` and
-/// `004044d0`), integers.
 
 // Typed from 00803d30
 pub fn construct(

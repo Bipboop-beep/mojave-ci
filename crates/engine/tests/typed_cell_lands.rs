@@ -1385,7 +1385,6 @@ fn fn_00537130_destructs_the_loaded_data() {
             map_unit(e);
             e.register(0x0045_cec0, nothing);
             e.register(0x00ec_5fce, nothing);
-            e.register(0x0054_09b0, nothing);
             vec![loaded(e)]
         })
         .run()
@@ -1403,7 +1402,6 @@ fn fn_00537100_frees_the_loaded_data_when_asked() {
             map_unit(e);
             e.register(0x0045_cec0, nothing);
             e.register(0x00ec_5fce, nothing);
-            e.register(0x0054_09b0, nothing);
             e.register(0x0040_1030, nothing);
             vec![loaded(e), case.word(0)]
         })
@@ -1430,7 +1428,6 @@ fn tes_object_land_un_load_vertices_frees_the_loaded_data() {
         e.register(0x00c9_05b0, nothing);
         e.register(0x0045_cec0, nothing);
         e.register(0x00ec_5fce, nothing);
-        e.register(0x0054_09b0, nothing);
         let this = land(e);
         if case.word(0) != 0 {
             let data = loaded(e);
@@ -1584,7 +1581,6 @@ fn ni_additional_geometry_data_ni_additional_geometry_data_constructs() {
     .setup(|e, case| {
         map_unit(e);
         e.register(0x00a5_d3a0, nothing);
-        e.register(0x0054_0830, nothing);
         e.register(0x005e_03d0, nothing);
         vec![e.mem.alloc(0x40), case.word(0)]
     })
@@ -1756,7 +1752,6 @@ fn hkp_mopp_code_scalar_deleting_destructor_frees() {
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         map_unit(e);
-        e.register(0x0054_08e0, nothing);
         let allocator_vtable = vtable(e, 0x20, &[(8, 0x00e0_0600)]);
         let allocator = e.mem.alloc(0x20);
         e.mem.set_u32(allocator, allocator_vtable);
@@ -1992,7 +1987,6 @@ fn fn_00538fb0_destructs_the_mopp_code() {
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, _| {
             map_unit(e);
-            e.register(0x0054_08e0, nothing);
             vec![e.mem.alloc(0x40)]
         })
         .run()
@@ -2278,7 +2272,6 @@ fn tes_object_land_make_land_tri_strips_builds_a_quadrant() {
         e.register(0x0044_0460, nothing);
         e.register(0x0040_6d00, format_string);
         e.register(0x00a5_b950, nothing);
-        e.register(0x0043_81b0, nothing);
         let this = land(e);
         let data = loaded(e);
         e.mem.set_u32(this + 0x28, data);
@@ -2354,7 +2347,6 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
             e.register(0x0044_0460, nothing);
             e.register(0x0040_6d00, format_string);
             e.register(0x00a5_b950, nothing);
-            e.register(0x0043_81b0, nothing);
             e.register(0x0045_c9a0, |e, a| {
                 ret(e
                     .mem

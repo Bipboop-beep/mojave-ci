@@ -96,8 +96,6 @@ const SPAWNER_SPREAD: u32 = 0x0079_2760;
 /// reference flag `00440d80`.
 const POINT_DIFFERENCE: u32 = 0x0043_9ef0;
 const VECTOR4_SET: u32 = 0x0055_32a0;
-/// `MagicLight` functions: `MagicLight::MagicLight` (`0081bf80`), `Fade` (`0081c470`),
-/// `Transfer` (`0081c4a0`), the update (`0081c320`), `00621b00` / `00621b20`.
 const MAGIC_LIGHT_UPDATE: u32 = 0x0081_c320;
 const MAGIC_LIGHT_GET_FLOAT: u32 = 0x0062_1b00;
 const MAGIC_LIGHT_SET_FLOAT: u32 = 0x0062_1b20;

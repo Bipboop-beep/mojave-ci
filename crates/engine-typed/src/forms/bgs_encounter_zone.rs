@@ -58,7 +58,6 @@ const GAME_TIME_OBJECT: u32 = 0x011d_e7b8;
 
 /// Stores the form type byte at +4 (JIP LN may replace it).
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
-/// The file's form type, chunk, next chunk, chunk bytes, chunk size and byte-swap test.
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_GET_CHUNK_BYTES: u32 = 0x0047_2890;
 const SWAP_WORD: u32 = 0x0050_3210;

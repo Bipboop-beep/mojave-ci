@@ -53,7 +53,6 @@ const BODY_FLAG: u32 = 1;
 /// `bhkBoxShape`'s constructor (`thiscall(this, half extents, radius)`) and its size.
 const BOX_SHAPE_NEW: u32 = 0x00c9_ddb0;
 const BOX_SHAPE_SIZE: u32 = 0x30;
-/// The shape's material (`thiscall(this)`) and its size.
 const MATERIAL_SIZE: u32 = 0x10;
 const SHAPE_WRAPPER_SIZE: u32 = 0x1c;
 /// `bhkRigidBodyCinfo`: its constructor and destructor (`thiscall(this)`), its collision filter

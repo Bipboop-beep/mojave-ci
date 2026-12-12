@@ -25,7 +25,6 @@ const STREAM_OBJECT: u32 = 0x0043_b200;
 const NODE_TYPE: u32 = 0x011f_4428;
 const LOAD_FAILED_MESSAGE: u32 = 0x0104_f1e8;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
-/// `Model::Model`, `Model::~Model` and the model's root.
 /// The root's vtable slots: detach a child (+0xE8, one word) and attach a child (+0xDC,
 /// child and 1).
 const NODE_SLOT_DETACH_CHILD: u32 = 0xe8;
@@ -46,8 +45,6 @@ const FADE_FRACTION: u32 = 0x0101_1588;
 const VISIBLE_ALPHA: u32 = 0x0101_2060;
 /// The child's vtable slot answering its geometry (+0x18, no words).
 const CHILD_SLOT_GEOMETRY: u32 = 0x18;
-/// `thiscall (point, other)`: a comparison of two points (the negation of `004390c0`'s
-/// answer).
 const CALENDAR: u32 = 0x011d_e7b8;
 /// The `double` 24.0 (hours per day) and the `double` factor of the rotation.
 const HOURS_PER_DAY: u32 = 0x0103_56d8;

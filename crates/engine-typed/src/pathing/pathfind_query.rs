@@ -47,7 +47,6 @@ const LOCATION_SET_NAVMESH_INFO: u32 = 0x006d_d3e0;
 const LOCATION_SET_TRIANGLE: u32 = 0x006d_d4d0;
 /// `ECX` = location, stack (position): `PathingLocation::SetLocation` (Xbox PDB).
 const LOCATION_SET_POSITION: u32 = 0x006d_d460;
-/// `cdecl (min, max)`, `float` in `ST0`: a random number in the range.
 /// `ECX` = navmesh, stack (point, radius, out): whether it finds a point near `point` and stores
 /// it in `out`.
 const NAVMESH_PROBE_A: u32 = 0x0069_7c10;

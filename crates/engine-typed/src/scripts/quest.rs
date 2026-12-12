@@ -105,8 +105,6 @@ const SCRIPT_LOCALS_DELETE: u32 = 0x0041_af70;
 /// `""` in `.rdata` (`01011584`).
 const EMPTY_TEXT: u32 = 0x0101_1584;
 
-/// `MiscStatManager::Increment` (`004d5c60`, `cdecl`: the statistic),
-/// `HUDMainMenu::ShowQuestName` (`0077a480`, `cdecl`: the quest).
 const SHOW_QUEST_NAME: u32 = 0x0077_a480;
 
 /// The function-static null `NiPointer` `0060c120` compares with

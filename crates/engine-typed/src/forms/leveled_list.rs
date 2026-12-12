@@ -73,8 +73,6 @@ const SLOT_MAX_LEVEL_DIFFERENCE: u32 = 0x18;
 const LEVELED_TYPES: [u32; 4] = [0x2c, 0x2d, 0x34, 0x4c];
 const FORM_TYPE: u32 = 4;
 const FORM_LEVELED_LIST: u32 = 0x30;
-/// `TESContainer`: its constructor, destructor, add (form, count, extra), the counts' multiply and
-/// the merge of another one; 0xc bytes on the stack.
 const CONTAINER_ADD: u32 = 0x0048_18e0;
 const CONTAINER_MULTIPLY: u32 = 0x0048_2040;
 const CONTAINER_MERGE: u32 = 0x0048_1fd0;

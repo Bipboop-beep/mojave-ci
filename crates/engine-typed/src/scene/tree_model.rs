@@ -61,7 +61,6 @@ const LEAVES_FOLDER: u32 = 0x0106_6784;
 const NORMAL_MAP_SUFFIX: u32 = 0x0101_f6b8;
 /// `BSShaderManager::GetModifiedTextureFilename` (`cdecl(out, name, suffix, flag)`).
 const MODIFIED_TEXTURE_NAME: u32 = 0x00b4_f5e0;
-/// `BSShaderTextureSet`'s constructor and its `SetTexture(index, name)` slot.
 const SET_TEXTURE: u32 = 0x94;
 /// The `TES` object's pointer, `TES::CreateTextureImage` and
 /// `TESObjectTREE::GetBillboardTextureFilename`.

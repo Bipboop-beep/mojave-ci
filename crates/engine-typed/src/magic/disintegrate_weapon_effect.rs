@@ -17,7 +17,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// `0059bb30` (thiscall): the effect's target (+0x24).
 const EFFECT_TARGET: u32 = 0x0059_bb30;
-/// `ItemChange::GetFullName` (`004be2d0`).
 /// `0055d520` (thiscall on the actor, no stack words; unnamed, the reference unit): its
 /// name.
 const ACTOR_NAME: u32 = 0x0055_d520;

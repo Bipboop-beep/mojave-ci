@@ -25,8 +25,6 @@ const ALLOCATE_ARRAY: u32 = 0x00aa_1070;
 /// The empty constructor of the points and colours, which the vector constructor iterator runs.
 const POINT_CONSTRUCT: u32 = 0x0068_15c0;
 
-/// `NiTArray<u32>`: constructor (`this, size, growth`), `Add(&value)`, destructor.
-
 const SHAPE_DATA_CONSTRUCT: u32 = 0x00a7_b630;
 pub(super) const SHAPE_CONSTRUCT: u32 = 0x00a7_4480;
 /// `NiGeometryData`'s setters: the consistency and the additional

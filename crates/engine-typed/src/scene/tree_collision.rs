@@ -34,13 +34,11 @@ const BOX_SHAPE_CONSTRUCT: u32 = 0x0056_e610;
 const PHANTOM_CONSTRUCT: u32 = 0x0056_e2d0;
 /// The constructors of the shape infos' bases; the convex one sets the default convex radius.
 const SHAPE_INFO_CONSTRUCT: u32 = 0x004b_5020;
-/// `hkTransform`'s constructor and identity.
 /// `hkVector4`'s constructors, its set, and a copy lane by lane.
 const VECTOR_CONSTRUCT: u32 = 0x004b_4fa0;
 const VECTOR_CONSTRUCT_FROM: u32 = 0x0055_32a0;
 const VECTOR_SET: u32 = 0x004b_4ff0;
 const VECTOR_COPY_LANES: u32 = 0x004b_4db0;
-/// Whether a boolean setting has a value.
 /// The game's warning (`cdecl(message)`).
 const WARN: u32 = 0x005b_5e40;
 

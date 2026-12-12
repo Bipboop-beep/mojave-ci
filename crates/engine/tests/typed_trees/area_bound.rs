@@ -403,14 +403,6 @@ fn wall_stand_ins(e: &mut Engine) {
         a[0].into_ret()
     });
     stand_in(e, PHANTOM_ADD_TO_WORLD, 2, |_, _| Ret::default());
-    e.register_double(INFO_CONSTRUCT, |e, a| {
-        e.mem.write(a[0], &[DIRTY; 0x40]);
-        a[0].into_ret()
-    });
-    e.register_double(INFO_DESTRUCT, |e, a| {
-        log_words(e, INFO_DESTRUCT, a[0] + 0x20, 8);
-        Ret::default()
-    });
 }
 
 /// Locals of the walls' construction, by the callee that gets them.

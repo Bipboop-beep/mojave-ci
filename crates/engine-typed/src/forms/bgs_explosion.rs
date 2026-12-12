@@ -70,7 +70,6 @@ const TYPE_BGS_IMPACT_DATA_SET: u32 = 0x0118_62dc;
 const TYPE_TES_BOUND_OBJECT: u32 = 0x0118_3108;
 const TYPE_BGS_EXPLOSION: u32 = 0x0118_620c;
 
-/// Destructor bodies of the model, the full name and the bound object.
 /// Writes the data block's defaults and swaps its byte order.
 const DATA_DEFAULTS: u32 = 0x004f_aa20;
 const DATA_ENDIAN: u32 = 0x004f_aaa0;
@@ -87,8 +86,6 @@ const ENCHANTABLE_INIT_ITEM: u32 = 0x0048_3210;
 const MODEL_SAVE: u32 = 0x0048_91d0;
 /// `TESModel::LoadModelChunk`.
 const MODEL_LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
-/// The file's form type, chunk, next chunk, chunk bytes, chunk word, chunk short, chunk size
-/// and byte-swap test.
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_GET_CHUNK_BYTES: u32 = 0x0047_2890;
 /// Queues a model for loading.
@@ -100,7 +97,6 @@ const IMPACT_INDEX_FOR_MATERIAL: u32 = 0x0058_e8f0;
 const IMPACT_DATA_SET_GET: u32 = 0x0058_e9d0;
 /// `TESBoundObject::Clone3D`.
 const BOUND_OBJECT_CLONE3D: u32 = 0x0050_ee50;
-/// The cloning process's constructor and destructor and `NiObject::Clone`.
 const NI_OBJECT_CLONE: u32 = 0x00a5_d2c0;
 /// `NiCloningProcess` is 0x1C bytes on the stack of `Clone3D`.
 const CLONING_PROCESS_SIZE: u32 = 0x1c;

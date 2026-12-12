@@ -70,7 +70,6 @@ fn world(e: &mut Engine, scenario: u32) -> (u32, u32) {
     e.register_double(0x0040_3e60, move |_, a| {
         u32::from(a[1] == 2 && scenario & 4 != 0).into_ret()
     });
-    e.register(0x0040_3ea0, |_, _| 0x21u32.into_ret());
     e.register(0x0067_3400, |e, a| {
         e.mem.set_u32(a[0] + 0x48, a[1]);
         Ret::default()
@@ -84,7 +83,6 @@ fn world(e: &mut Engine, scenario: u32) -> (u32, u32) {
         ACTOR_39C_FN,
         ACTOR_3AC_FN,
         COPY_DATA_FN,
-        0x0082_bbe0,
         0x0082_c000,
         0x0082_c660,
         0x0082_c810,

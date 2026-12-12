@@ -40,8 +40,6 @@ const CLOUD_SPEED_SETTING: u32 = 0x011c_ca6c;
 const LAYER_OFFSETS: u32 = 0x011f_f8b4;
 /// `1.0 / 255.0` (`double`, `010231e8`).
 const ONE_OVER_255: u32 = 0x0102_31e8;
-/// `BSStringT<char>`: constructor (`004037b0`), destructor (`004037d0`), set (`00438390`),
-/// append (`00404820`).
 /// `BSShaderManager::GetTexture` (`00b55840`, `cdecl`, five words).
 const SHADER_MANAGER_GET_TEXTURE: u32 = 0x00b5_5840;
 /// The empty `NiFixedString` (`011f49e0`).

@@ -47,7 +47,6 @@ const DISPLAY_STRING: u32 = 0x0083_d8b0;
 const RESPONSE_BUILT_SITE: u32 = 0x0083_d413;
 /// `TESTopic::GetOwnerTopic` (engine map, `0061a310`, `cdecl`, one word).
 const GET_OWNER_TOPIC: u32 = 0x0061_a310;
-/// `00616f40` (`thiscall`, five words): fills the voice file name.
 /// The save/load singleton holder (`011de45c`) and its `thiscall` write (`008579b0`) and read
 /// (`008579e0`), both (address, size).
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;

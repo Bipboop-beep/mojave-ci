@@ -156,18 +156,6 @@ fn region_loading_dispatches_all_chunks_and_restarts_cleanup_after_removal() {
             }
             let file = dirty_region(e, 0x410);
             e.mem.set_u32(file + MEMBER, 0);
-            e.register_double(0x0047_2660, move |_, _| {
-                (if mode == 1 { 0x36u32 } else { 0x37 }).into_ret()
-            });
-            e.register_double(GET_CHUNK, move |e, a| {
-                let index = e.mem.u32(a[0] + MEMBER) as usize;
-                (if mode == 2 {
-                    0
-                } else {
-                    TAGS.get(index).copied().unwrap_or(0)
-                })
-                .into_ret()
-            });
             e.register_double(0x0047_26f0, move |e, a| {
                 let index = e.mem.u32(a[0] + MEMBER) + 1;
                 e.mem.set_u32(a[0] + MEMBER, index);
@@ -181,11 +169,7 @@ fn region_loading_dispatches_all_chunks_and_restarts_cleanup_after_removal() {
                 }
                 Ret::default()
             });
-            e.register(READ_WORD, |e, a| {
-                e.mem.set_u32(a[1], 0x123);
-                Ret::default()
-            });
-            for address in [0x0047_2f60, 0x0054_9580, 0x0058_6280] {
+            for address in [0x0054_9580, 0x0058_6280] {
                 e.register(address, |_, _| Ret::default());
             }
             e.register_double(0x004f_81e0, move |e, a| {
@@ -311,9 +295,6 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
         );
         let cell = dirty_region(e, 0x30);
         e.mem.set_u8(cell + 0x24, u8::from(scenario == 3));
-        e.register_double(GET_CELL, move |_, _| {
-            (if scenario == 2 { 0 } else { cell }).into_ret()
-        });
         e.register_double(GET_LAND, move |_, _| cell.into_ret());
         e.register_double(WATER, move |_, _| {
             (if scenario == 14 {
@@ -511,7 +492,6 @@ fn sound_load_handles_every_tag_swaps_resolves_ids_and_discards_missing_sounds()
             None
         });
         let swaps = case.word(2);
-        e.register_double(GET_CHUNK, move |_, _| chunk.into_ret());
         e.mem.set_u8(file + FILE_SWAPPED_AT, swaps.to_le_bytes()[0]);
         e.register(0x0047_1a10, |_, _| 0u32.into_ret());
         let size = match mode {
@@ -521,10 +501,6 @@ fn sound_load_handles_every_tag_swaps_resolves_ids_and_discards_missing_sounds()
             _ => SOUND_RECORD_SIZE * 3 + 1,
         };
         e.mem.set_u32(file + ACTUAL_CHUNK_SIZE, size);
-        e.register_double(READ_WORD, move |e, a| {
-            e.mem.set_u32(a[1], if mode == 0 { 0 } else { 0x45aa_1234 });
-            Ret::default()
-        });
         e.register_double(READ_CHUNK, move |e, a| {
             for index in 0..a[2] / WORD_SIZE {
                 e.mem.set_u32(
@@ -634,16 +610,6 @@ fn battle_media_picker_keeps_vanilla_selection_and_honors_the_entry_seam() {
             let this = sound_io_fixture(e, case.word(0), false, 0);
             let mode = case.word(1);
             let mut draw = 0;
-            e.register_double(0x0094_4460, move |_, a| {
-                assert_eq!(a, &[0, 3]);
-                draw += 1;
-                (if mode == 0 || (mode == 2 && draw == 2) {
-                    0u32
-                } else {
-                    1
-                })
-                .into_ret()
-            });
             e.register(0x0090_5330, |e, a| {
                 remove_list_item(e, a[0], e.mem.u32(a[1]));
                 Ret::default()
@@ -1001,7 +967,6 @@ fn grass_data_loading_checks_tag_size_and_allocation_and_keeps_only_valid_object
             } else {
                 GRASS_CHUNK
             };
-            e.register_double(GET_CHUNK, move |_, _| tag.into_ret());
             let size = match case.word(0) {
                 2 => 7,
                 3 => 0,
@@ -1091,11 +1056,6 @@ fn full_mask_reuses_cache_or_fills_every_pixel_channel_before_creating_the_prope
                 a[0].into_ret()
             });
             let mut draws = 0;
-            e.register_double(RANDOM_FLOAT, move |_, a| {
-                assert_eq!(a, &[0, 255.0f32.to_bits()]);
-                draws += 1;
-                (f64::from((draws * 17) % 256) + 0.75).into_ret()
-            });
             e.register(0x0043_8170, |e, a| {
                 e.mem.set_u32(a[0], a[1]);
                 a[0].into_ret()
@@ -1450,8 +1410,8 @@ fn region_game_save_counts_empty_and_nonempty_nodes_and_rounds_values() {
             }
             e.mem
                 .set_u32(tes + 0x1d8, if case.word(0) == 3 { 0 } else { owner });
-            for at in [0x0085_79b0, 0x0085_7a10] {
-                e.register(at, |e, a| {
+            {
+                e.register(0x0085_7a10, |e, a| {
                     let offset = e.mem.u32(a[0]);
                     let mut bytes = vec![0; a[2] as usize];
                     e.mem.read(a[1], &mut bytes);
@@ -1489,7 +1449,6 @@ fn point_loader_checks_size_and_updates_all_four_bounds() {
 
             let size = case.word(0);
             let tag = if case.word(1) == 2 { 0 } else { 0x444c_5052u32 };
-            e.register_double(GET_CHUNK, move |_, _| tag.into_ret());
             let file = region_file(e, size);
             let mode = case.word(1);
             e.register_double(READ_CHUNK, move |e, a| {
@@ -1744,7 +1703,6 @@ fn imposter_insert_and_load_walk_ids_and_preserve_duplicates() {
                 } else {
                     IMPOSTER_CHUNK
                 };
-                e.register_double(GET_CHUNK, move |_, _| tag.into_ret());
                 let file = region_file(e, size);
                 e.register(READ_CHUNK, |e, a| {
                     for index in 0..a[2] / WORD_SIZE {
@@ -1842,7 +1800,6 @@ fn manager_load_dispatches_each_chunk_and_keeps_current_data() {
                     e.mem.set_u32(a[0] + MEMBER, a[1]);
                     Ret::default()
                 });
-                e.register_double(GET_CHUNK, move |_, _| tag.into_ret());
                 let swaps = case.word(1);
                 e.register_double(READ_CHUNK, move |e, a| {
                     e.mem
@@ -2684,7 +2641,6 @@ fn map_and_landscape_loaders_keep_their_different_unknown_chunk_results() {
             .inputs(&[Input::Of(&[0, ICON, MAP_CHUNK]), Input::Of(&[0, 1, 13])])
             .setup(|e, case| {
                 install_record_resources(e, 0);
-                e.register(GET_CHUNK, |e, a| e.mem.u32(a[0]).into_ret());
 
                 e.register(READ_CHUNK, |e, a| {
                     assert_eq!(a[2], 0);
@@ -3473,12 +3429,6 @@ fn install_record_resources(e: &mut Engine, fail_on: u32) {
             e.mem.set_u32(a[1], RELEASED);
         }
         Ret::default()
-    });
-    e.register(0x0040_3970, |e, a| {
-        for offset in (0..STRING_SIZE).step_by(WORD_SIZE as usize) {
-            e.mem.set_u32(a[0] + offset, 0);
-        }
-        a[0].into_ret()
     });
     e.register(STRING_SET, |e, a| {
         e.mem.set_u32(a[0], a[1]);

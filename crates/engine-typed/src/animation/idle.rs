@@ -18,7 +18,6 @@ use engine_core::{args, typed_call, Engine};
 /// The idle's vtable and the `NiRefObject` count its constructor and destructor keep, the
 /// pointer helpers of the KF model and the vector of add-on objects, and the two-byte strings.
 const VTABLE_ANIM_IDLE: u32 = 0x0101_dcd8;
-/// `KFModel`'s `NiPointer` helpers (`0044afe0`, `0044b070`, `0044b030`).
 /// `NiPointer`'s constructor from a pointer (`00633c90`, this family's) and set (`0066b0d0`,
 /// the scene family's).
 /// `BSFixedString`'s constructor, destructor and format (`004037b0`, `004037d0`, `00406f60`),

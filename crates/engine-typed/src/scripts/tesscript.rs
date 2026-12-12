@@ -1369,7 +1369,6 @@ const REFERENCE_DISABLE: u32 = 0x0057_4400;
 const FADE_ENABLED_BYTE: u32 = 0x011a_d7b4;
 /// `0.0` as a double.
 const ZERO_DOUBLE: u32 = 0x0101_2060;
-/// `TESObjectREFR::TESObjectREFR(block)`.
 
 /// Runs `body` with the pending-reference critical section held
 /// (`004538a0(cs, 0)` ... `004538c0(cs)`).
@@ -2445,10 +2444,6 @@ pub fn fn_005ab930(e: &mut Engine, source: u32, destination: u32, _unused_0: u32
 
 // ---- Loading and saving the script record ------------------------------------------------------
 
-/// `TESFile` methods (`this` the file): the type of the current record (`00472660`), the next
-/// chunk's type (`004726b0`, zero at the end), the advance to the next chunk (`004726f0`), the
-/// chunk size (`00401660`), `GetChunkData(&value)` (`004727f0`), `GetChunkData(buffer, size)`
-/// (`00472890`), the big-endian flag (`00401680`) and the file name (`00891170`).
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
 /// Chunk types of a script record, as little-endian words of their four letters.

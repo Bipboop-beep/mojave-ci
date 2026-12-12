@@ -60,7 +60,6 @@ const WORLD_OBJECT: u32 = 0x011d_ea10;
 const PLAYER_OBJECT: u32 = 0x011d_ea3c;
 /// The 3 floats at `0x011f426c` (a zero vector the code resets nodes to).
 const ZERO_VECTOR: u32 = 0x011f_426c;
-/// The scene object `008d80e0` returns for the root.
 /// Reads a node's flag byte (`00456610`).
 /// The `NiPointer` global `0x011deb38`: the offscreen render target of the 1st-person pass.
 const FIRST_PERSON_TARGET_POINTER: u32 = 0x011d_eb38;

@@ -243,7 +243,6 @@ const NOTHING: [u32; 44] = [
     0x0055_f780,
     0x0055_f240,
     0x0057_1b50,
-    0x0085_79b0,
     0x00ad_8b60,
     0x00ad_8f20,
     0x00ad_8830,
@@ -408,7 +407,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0093_34b0, answers::<T_DESIRED>);
     e.register(0x0055_e730, answers::<T_SIZE>);
     e.register(0x0086_7da0, answers_float::<T_HOURS>);
-    e.register(0x004b_13c0, answers_double::<T_ANGLE>);
     e.register(0x0056_b2d0, answers::<T_MODEL>);
     e.register(0x0043_7b90, answers::<T_DELETED>);
     e.register(0x00a5_bdd0, answers::<T_EXTRA>);
@@ -424,7 +422,6 @@ fn stand_ins(e: &mut Engine) {
         ret(old)
     });
     interlocked_counts(e);
-    e.register(0x0085_79e0, read_level);
     e.register(0x00ad_7480, make_sound);
     e.register(0x00ad_73b0, make_sound);
     // The temporary change list's search: always there, so nothing is pushed.

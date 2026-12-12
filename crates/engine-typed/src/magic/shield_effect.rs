@@ -22,9 +22,6 @@ const DURATION: u32 = 0x20;
 const CASTER: u32 = 0x28;
 const SPELL_TYPE: u32 = 0x2c;
 
-/// `00403ea0` (thiscall on an `EffectItem`): an actor value index (-1 when
-/// `00403ee0` says it has none).
-/// `ValueModifierEffect::CopyData` (engine map, `0082bbe0`; thiscall, one word).
 /// `ValueModifierEffect::Start`, `::Update` (one float), `::Finish` (engine map, `0082c000`,
 /// `0082c660`, `0082c810`; thiscall).
 const VALUE_MODIFIER_EFFECT_START: u32 = 0x0082_c000;

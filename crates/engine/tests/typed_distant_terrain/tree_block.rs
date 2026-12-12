@@ -1746,9 +1746,8 @@ fn geometry_services(e: &mut Engine, max: u32, allocation_fails: bool, builds: R
     });
     install_free(e);
     const NI_OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
-    const MEMBER_CONSTRUCT: u32 = 0x0054_0830;
     const MEMBER_RESET: u32 = 0x005e_03d0;
-    for callee in [NI_OBJECT_CONSTRUCT, MEMBER_CONSTRUCT, MEMBER_RESET] {
+    for callee in [NI_OBJECT_CONSTRUCT, MEMBER_RESET] {
         e.register(callee, |_, a| a[0].into_ret());
     }
     for (callee, offset) in [

@@ -8,7 +8,6 @@ use crate::scene;
 use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
 
-/// Callees.
 const SCRAP_BASE_DESTRUCTOR: u32 = 0x0069_b1d0;
 const FLOAT_ARRAY_CONSTRUCT: u32 = 0x006d_c2f0;
 const MEMORY_MANAGER_OF: u32 = 0x0040_1020;

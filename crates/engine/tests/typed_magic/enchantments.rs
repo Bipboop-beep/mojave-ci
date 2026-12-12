@@ -97,7 +97,6 @@ fn world(e: &mut Engine) {
         st0: f64::from(e.mem.f32(a[0] + 0x18)),
         ..Ret::default()
     });
-    e.register_double(MAGIC_ITEM_DESTRUCT, |_, _| ret(0));
     e.register_double(EXTRA_GET_CAN_NOT_WEAR, |e, a| ret(e.mem.u32(a[0]) & 1));
 }
 

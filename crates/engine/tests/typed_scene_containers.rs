@@ -105,7 +105,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(MEMORY_ALLOCATE, allocates::<1>);
     e.register(MALLOC_ALLOCATE, allocates::<0>);
     e.register(NEW_ALLOCATE, allocates::<0>);
-    e.register(LARGE_ARRAY_SET_AT_GROW, |_, a| ret(a[1] ^ 0x5000));
     e.register(LIST_COUNT_OR_ZERO, |_, a| ret(a[0].rotate_left(8) ^ 0x77));
     e.register(ELEMENT_DIFFERS, |e, a| {
         ret(u32::from(e.mem.u32(a[0]) != e.mem.u32(a[1])) | 0x1234_5600)

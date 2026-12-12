@@ -766,7 +766,6 @@ const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
 const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 /// The print function a missing vendor or menu is reported with (`005b5e40`, cdecl).
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
-/// `DialogMenu::ServiceStart` (`00763ff0`) and `ServiceEnd` (`007640a0`, cdecl).
 const DIALOG_SERVICE_END: u32 = 0x0076_40a0;
 /// The tutorial message shower (`00718630`, `this` = interface + 0x4d4, `RET 0xc`).
 const SHOW_TUTORIAL: u32 = 0x0071_8630;
@@ -781,7 +780,6 @@ const GET_BARTER_MULTIPLIERS: u32 = 0x0064_9050;
 /// `InterfaceManager::PlayMenuSound` (`00717280`, cdecl) and `Interface::PlayMenuSound`
 /// (`00706f30`, cdecl).
 const MANAGER_PLAY_MENU_SOUND: u32 = 0x0071_7280;
-/// `PlayerCharacter::UpdatePlayer3d` (`00950030`).
 /// `TESTopic::GetTopic` (`0061a2d0`, cdecl, two words).
 const GET_TOPIC: u32 = 0x0061_a2d0;
 const CONSOLE_PRINT: u32 = 0x0070_3c00;
@@ -794,9 +792,6 @@ const FORMAT_TEXT: u32 = 0x0040_6d00;
 /// `InventoryChanges::GetItemGroup` (`004d4b00`, `RET 8`).
 const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 const GET_ITEM_GROUP: u32 = 0x004d_4b00;
-/// `ItemChange::GetFullName` (`004be2d0`), the item's object (`0044ddc0`),
-/// `ItemChange::ItemChange` (`004bc550`, `RET 8`), `ItemChange::GetItemValue`
-/// (`004bd400`, `ST0`).
 const ITEM_CHANGE_CONSTRUCT: u32 = 0x004b_c550;
 const ITEM_GET_VALUE: u32 = 0x004b_d400;
 /// `005ae3d0` (`thiscall`, `RET 4`): adds the word at the given address to a list.
@@ -815,10 +810,6 @@ const CAST_TARGET_TYPE: u32 = 0x0118_3158;
 /// `TESValueForm::GetFormValue` (`0048e8a0`, cdecl) and `BGSEquipType::GetEquipType`
 /// (`00479430`, cdecl).
 const GET_FORM_VALUE: u32 = 0x0048_e8a0;
-/// `TESObjectREFR`'s constructor (`0055a2f0`) and destructor (`0055a430`), the setters
-/// `00567ad0`, `TESObjectREFR::SetGlobal` (`00567b50`), `00567bd0`,
-/// `TESObjectREFR::SetObjectReference` (`00575690`), and `TESObjectREFR::IsAnOwner`
-/// (`005785e0`, `RET 8`).
 const REFERENCE_DESTRUCT: u32 = 0x0055_a430;
 const REFERENCE_IS_AN_OWNER: u32 = 0x0057_85e0;
 /// `00905330` (`thiscall`, `RET 4`) on the item's extra list: removes an entry.

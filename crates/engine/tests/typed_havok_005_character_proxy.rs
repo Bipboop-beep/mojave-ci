@@ -135,7 +135,6 @@ mod character_proxy {
         .family(&engine_typed::havok::HAVOK)
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
-            e.register(HKP_CHARACTER_PROXY_CONSTRUCT, nothing);
             for (address, value) in [(ZERO, 0.25f32), (ONE, 3.0)] {
                 e.map(address, 4);
                 e.set_global(address, value);
@@ -336,7 +335,6 @@ mod character_proxy {
             e.map(HAVOK_ERROR_OBJECT, 4);
             e.mem.set_u32(HAVOK_ERROR_OBJECT, reporter);
             e.register(0x0900_0040, nothing);
-            e.register(HKP_CHARACTER_PROXY_CONSTRUCT, nothing);
             e.register(0x00ca_bec0, nothing);
             e.register(REMOVE_REFERENCE, nothing);
             let proxy = object_with_slots(

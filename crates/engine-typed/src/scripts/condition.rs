@@ -351,7 +351,6 @@ pub fn condition_evaluate(e: &mut Engine, this: Ptr, subject: u32, target: u32, 
 const RUN_ON_REFERENCE: u32 = 0x18;
 const PARAMS: u32 = 0xc;
 const ITEM_SIZE: u32 = 0x1c;
-/// `TESFile::GetTESChunk` (`004726b0`) and the `CTDA` chunk tag.
 const CHUNK_CTDA: u32 = 0x4144_5443;
 /// The list append (`00905820`, `ECX` = head node, one stack word: the address of the item
 /// pointer).

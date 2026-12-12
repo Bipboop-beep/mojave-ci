@@ -71,7 +71,6 @@ const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 /// reference list, float list).
 const STATIONS_IN_RANGE: u32 = 0x004f_f1a0;
 const AUDIO_TIME: u32 = 0x0063_d040;
-/// A random number in a range (cdecl: low, high).
 /// A setting's value address (`ECX` = the setting).
 const SETTING_VALUE_ADDRESS: u32 = 0x0043_d4d0;
 /// `TESDataHandler::GetSound_ov2` (`this`, editor id).

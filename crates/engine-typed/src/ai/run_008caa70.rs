@@ -327,7 +327,6 @@ const SPEED: u32 = 0x98;
 
 /// The forward axis vector at `011a9478` (0, 1, 0 in the file's data).
 const FORWARD_AXIS: u32 = 0x011a_9478;
-/// `00439090` (`thiscall(a, b)`): whether the vector at `a` passes its test against `b`.
 /// The frame timer object `0084d030` reads (`011f6394`).
 const FRAME_TIMER: u32 = 0x011f_6394;
 

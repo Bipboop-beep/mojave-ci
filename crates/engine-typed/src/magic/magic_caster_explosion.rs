@@ -38,12 +38,6 @@ const EXPLOSION_FORCE: u32 = 0x0064_9300;
 const FORCE_LIMIT_SETTING: u32 = 0x011d_1884;
 const FORCE_SCALE_SETTING: u32 = 0x011d_1b8c;
 
-/// The phantom: `0056e4e0` / `0056d730` construct / destroy its info (0x20 bytes), the
-/// `00416870` point setter, `00439e90` (`RET 8`, a sum into an out point), `004a3e00`
-/// (`cdecl`: a four-float copy), `005dbe10` (the default layer), `00622290` (`RET 0xC`),
-/// `bhkAabbPhantom::bhkAabbPhantom` (`0056e550`, `RET 4`) and its destructor (`00c9f530`),
-/// `bhkWorldObject::Add` (`00c85810`, `RET 4`), `bhkPhantom::Remove` (`00c9f420`), the
-/// proxy list's entry (`00629ab0`, `RET 4`) and its reference (`004b59f0`, `cdecl`).
 const FILTER_INFO: u32 = 0x0062_2290;
 const AABB_PHANTOM_CONSTRUCT: u32 = 0x0056_e550;
 

@@ -48,7 +48,6 @@ const MATRIX_ROWS: u32 = 0x0096_11e0;
 const MATRIX_COLUMNS: u32 = 0x0044_1110;
 /// `FR2MatrixVTC<float>::operator=` (`thiscall`: the source), which the copy calls by address.
 const MATRIX_ASSIGN: u32 = 0x0065_81e0;
-/// The storage's resize in the assignment (`thiscall`: the count) and `memcpy` (cdecl).
 const MEMCPY: u32 = 0x0040_1460;
 /// The float vector's clear (`thiscall`).
 const VECTOR_CLEAR: u32 = 0x0044_a0a0;

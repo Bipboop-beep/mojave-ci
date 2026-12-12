@@ -23,7 +23,6 @@ const WATER_SYSTEM_DISABLE: u32 = 0x004e_6620;
 const WATER_SYSTEM_TOGGLE_LOD: u32 = 0x004e_6370;
 /// `BGSAutoWater::GeneratePlaceableWaterForCell` (Xbox PDB), `cdecl` (`cell`).
 const GENERATE_PLACEABLE_WATER_FOR_CELL: u32 = 0x0049_c860;
-/// `thiscall` (`004de2d0`, `value`): sets the value byte of a global object.
 /// `thiscall` on a four-float colour (`red, green, blue, alpha`): fills the colour and returns it.
 const COLOUR_CONSTRUCT: u32 = 0x0041_4430;
 /// `__stricmp` through `00404dc0` (`cdecl`, `a, b`): 0 when the strings are equal ignoring case.

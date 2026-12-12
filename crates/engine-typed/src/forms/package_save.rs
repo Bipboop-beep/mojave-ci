@@ -41,7 +41,6 @@ const LOADING_FORM: u32 = 0x84;
 const SAVING_FORM: u32 = 0x88;
 /// The save size logging flag's object (its byte at +4).
 const SAVE_SIZE_LOG: u32 = 0x011d_e4e8;
-/// The raw save and load (`this` = the save/load object: address, size), the logger.
 const LOG: u32 = 0x005b_5e40;
 /// `PackageLocation`'s save size, old save, old load, after-load step, buffered save, load and
 /// init-load.

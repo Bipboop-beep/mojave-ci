@@ -10,7 +10,6 @@ use engine_core::prelude::*;
 
 /// `ValueModifierEffect`'s vtable (RTTI `.?AVValueModifierEffect@@`).
 const VALUE_MODIFIER_EFFECT_VTABLE: u32 = 0x0107_c68c;
-/// The effect item's actor value (`00403ea0`, thiscall on the effect item).
 /// `ValueModifierEffect::eWhichActorValue` (Xbox PDB), +0x48.
 const WHICH_ACTOR_VALUE: u32 = 0x48;
 /// `ActiveEffect::fMagnitude` (Xbox PDB), +0x1C.

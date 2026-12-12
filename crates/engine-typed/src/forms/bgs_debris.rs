@@ -12,8 +12,6 @@ use crate::draw_f;
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine, Ptr};
 
-/// `TESFile::GetTESForm`: the record type byte.
-/// `TESFile::GetTESChunk`: 0 at the end.
 /// Moves to the next chunk; false when there is none.
 const NEXT_CHUNK: u32 = 0x0047_26f0;
 /// `TESFile::GetChunkData_ov3`: buffer and size.

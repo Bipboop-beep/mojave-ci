@@ -19,8 +19,6 @@ use crate::{cell_refs, forms};
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, typed_call, Engine, Ptr};
 
-/// The file's readers (`TESFile`, Xbox PDB): the current chunk's name, its data as one word, its
-/// data into a buffer, the next chunk, the file's name.
 const GET_CHUNK_DATA: u32 = 0x0047_2890;
 const SKIP_CHUNK: u32 = 0x0047_26f0;
 const FILE_NAME: u32 = 0x0089_1170;

@@ -112,7 +112,6 @@ const CAST_HEALTH_FORM: u32 = 0x0118_6c3c;
 /// The list box's `RemoveAll` slot, a health form's health slot.
 const REMOVE_ALL_SLOT: u32 = 0x1c;
 const HEALTH_SLOT: u32 = 0x10;
-/// The sorts' callees: `ItemChange::GetFullName` (thiscall) and the names' compare (cdecl).
 /// The word setting's vtable and the collection the interface settings are added to (`004de490`,
 /// its add the vtable's `+4`).
 const SETTING_VTABLE: u32 = 0x0102_2738;

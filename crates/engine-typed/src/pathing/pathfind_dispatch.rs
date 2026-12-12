@@ -38,7 +38,6 @@ const TIMER_SCOPE_DESTROY: u32 = 0x0040_4ee0;
 /// The timer kind the solver passes.
 const TIMER_SCOPE_KIND: u32 = 0x2d;
 const PATHFIND_SOURCE_FILE_NAME: u32 = 0x0106_cb70;
-/// `ECX` = the base solver's member at +0x14: destructor.
 
 /// Copies `count` words from `source` to `destination`.
 fn copy_words(e: &mut Engine, destination: u32, source: u32, count: u32) {

@@ -6,9 +6,6 @@ use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine};
 
-/// The file reader: chunk type (`004726b0`), chunk size (`00401660`), chunk data (`00472890`),
-/// a dword (`004727f0`), next chunk (`004726f0`), byte-swap flag (`00401680`) and the record's
-/// offset (`00467bb0`).
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const CURRENT_SCRIPT_VARIABLE: u32 = 0x011c_b8ec;

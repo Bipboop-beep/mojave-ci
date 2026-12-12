@@ -31,8 +31,6 @@ const MISSING_OWNER_MESSAGE: u32 = 0x0101_4168;
 const MISSING_GLOBAL_MESSAGE: u32 = 0x0101_4100;
 /// The target's byte order (`00401500` reads the byte at `011c54ba`).
 const BIG_ENDIAN: u32 = 0x011c_54ba;
-/// The file's current chunk, a chunk read (the byte order is the byte at +0x299, which
-/// `00401680` reads), the `COED` and `CNTO` swaps and the default test.
 const READ_BYTES: u32 = 0x0047_2890;
 const FILE_BIG_ENDIAN: u32 = 0x299;
 const SWAP_COED: u32 = 0x005a_6b10;

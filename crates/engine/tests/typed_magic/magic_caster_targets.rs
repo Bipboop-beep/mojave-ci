@@ -136,7 +136,6 @@ fn find_targets_in_area_walks_the_reference_list() {
         let w = case.word(0);
         settings(e, &[(AREA_FACTOR, 2.0)]);
         e.register_double(FTOL, |_, _| ret(2));
-        e.register_double(EFFECT_ITEM_GET_AREA, |_, _| ret(4));
         let this = actor_caster(e, w & 0x40 != 0, &[]);
         let actor = if w & 0x40 != 0 {
             this.wrapping_sub(0x88)
@@ -306,9 +305,6 @@ fn the_area_collection_adds_the_player() {
         let this = actor_caster(e, false, &[]);
         let item = e.mem.alloc(0x20);
         e.mem.set_u32(item + 0xc, 2);
-        e.register_double(EFFECT_ITEM_GET_AREA, move |_, _| {
-            ret(if w & 1 != 0 { 5 } else { 0 })
-        });
         let spell = object(e, &[]);
         e.mem.set_u32(spell + 0x10, item);
         let spell_item = object(e, &[]);
@@ -536,7 +532,6 @@ fn find_targets_ov2_walks_a_projectile() {
         e.register_double(LOCAL_LIST_CONSTRUCT, ok);
         e.register_double(LOCAL_LIST_REMOVE_ALL, ok);
         e.register_double(LOCAL_LIST_DESTRUCT, ok);
-        e.register_double(EFFECT_ITEM_GET_AREA, |_, _| ret(0));
         e.register_double(GET_COSTLIEST_EFFECT, |_, _| ret(0));
         e.register_double(0x0040_86a0, |_, _| ret(3));
         e.register_double(0x004f_d400, |_, _| ret(0x4444));

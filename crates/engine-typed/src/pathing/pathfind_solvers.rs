@@ -139,9 +139,6 @@ const NAVMESH_LIST_FILL: u32 = 0x006d_91d0;
 /// `cdecl (request, distance, flag)`: whether a covered move for the request's destination is
 /// possible.
 const COVERED_MOVE_CHECK: u32 = 0x0099_d480;
-/// `cdecl (angle)`, `float` in `ST0`: one of the two trigonometric functions of an angle in
-/// radians; `004e44d0` applies the same one.
-/// `cdecl (angle)`, `float` in `ST0`: the other one; `004e4490` applies it.
 
 /// `double` `2.0`.
 const TWO: u32 = 0x0101_1590;

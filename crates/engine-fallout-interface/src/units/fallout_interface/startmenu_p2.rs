@@ -3476,7 +3476,6 @@ type ListBoxQuery = fn(&mut Engine, Ptr<ListBoxLayout>) -> bool;
 type ListBoxAction = fn(&mut Engine, Ptr<ListBoxLayout>);
 /// A list box's `NumUnfiltered`.
 type ListBoxCount = fn(&mut Engine, Ptr<ListBoxLayout>) -> i32;
-/// A list box's selection function `(list, tile) -> bool`.
 
 /// The trait id of a function-local static: `Tile::AddUserTrait(name, -1)`
 /// the first time (the guard bit is set before the call), the cached id

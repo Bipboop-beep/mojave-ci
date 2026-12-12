@@ -322,15 +322,7 @@ fn world(e: &mut Engine) {
         }
         ret(1)
     });
-    e.register(0x00ec_858a, |e, a| {
-        ret(e.mem.u32(a[0] + 8).wrapping_sub(e.mem.u32(a[1] + 8)))
-    });
     // An effect item's name: its first word, in the string given. The string's destructor clears it.
-    e.register(0x0040_4670, |e, a| {
-        let name = 0x4e00_0000 | e.mem.u32(a[0]);
-        e.mem.set_u32(a[1], name);
-        ret(a[1])
-    });
     e.register(0x0055_d520, |_, a| ret(a[0] ^ 0x4e4e_0000));
     e.register(0x005a_c750, |_, _| ret(0));
     // Two effect items exclude each other when their first words are the same (a byte, as above).

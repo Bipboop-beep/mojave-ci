@@ -46,8 +46,6 @@ fn world(e: &mut Engine, _locals: bool, version: u32) {
     e.mem.set_u32(SPELL_VTABLE + 0x18, SPELL_TYPE_FN);
     e.register_double(SPELL_TYPE_FN, |_, _| 6u32.into_ret());
     e.mem.set_u32(EFFECT_PTR + 0x1c, EFFECT_LIST);
-    e.register_double(0x0040_4390, |_, _| 25i32.into_ret());
-    e.register_double(0x0040_44d0, |_, _| 3i32.into_ret());
     e.register_double(0x0041_a250, |_, _| Ret::default());
     // The sound handle the destructor checks and destroys: always invalid.
     e.register(0x00ad_8ce0, |_, _| 0u32.into_ret());

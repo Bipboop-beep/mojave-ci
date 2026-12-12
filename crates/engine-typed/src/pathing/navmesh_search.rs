@@ -104,8 +104,6 @@ const FIND_PREDICATE: u32 = 0x009a_3830;
 const DOOR_TEST_57B460: u32 = 0x0057_b460;
 /// `00502450(lock, actor lock data, door, &flag)`: `DoorLock::CanActorUnlockDoorLock`.
 const DOOR_LOCK_CAN_UNLOCK: u32 = 0x0050_2450;
-/// `00518000(base form)`: `TESObjectDOOR::IsMinimalUse` (map name).
-/// `004b13c0(vector)` (cdecl): `GetZAngleFromVector` (map name), in ST0.
 /// `004e44f0(&value, minimum, maximum)` (cdecl): `BSWrap` (map name).
 const BS_WRAP: u32 = 0x004e_44f0;
 /// `007cb2e0(array, &item)`: appends the word at `item` to the array.

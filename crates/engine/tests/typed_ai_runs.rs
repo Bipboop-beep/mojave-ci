@@ -3265,16 +3265,11 @@ fn hit_ground_record_records_and_casts() {
             e.register(OTHER_SLOTS + 0x48, |_, _| Ret::default());
             e.register(0x0081_5870, |_, _| Ret::default());
             e.mem.set_u32(this + 0xa8, 0x00e0_0000);
-            e.register(0x009e_e040, |_, _| Ret {
-                eax: 0x00e1_0000,
-                ..Ret::default()
-            });
             e.register(0x004f_9bf0, |_, _| Ret {
                 eax: 0x00e2_0000,
                 ..Ret::default()
             });
         } else {
-            e.register(0x009e_e040, |_, _| Ret::default());
             e.register(0x004f_9bf0, |_, _| Ret::default());
         }
         e.mem.set_u32(this + 0x20, 0x1a00);

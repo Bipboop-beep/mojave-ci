@@ -64,7 +64,6 @@ const ANIM_SEQUENCE_BASE_VTABLE: u32 = 0x0101_d8e8;
 
 const MODEL_LIST_CLEAR: u32 = 0x0048_9b40;
 const WEIGHT_FORM_INITIALIZE: u32 = 0x0091_0b10;
-/// `TESModel`'s destructor body and the counted word array's release.
 const COUNTED_WORDS_RELEASE: u32 = 0x0048_9620;
 /// The leveled list's removal of its script-added entries.
 /// The biped model form's icon path (cdecl: form, which).

@@ -21,9 +21,6 @@ const REFERENCE: u32 = 0x58;
 const THROW: u32 = 0x5c;
 const FIRST_UPDATE: u32 = 0x5d;
 
-/// `0082bbe0` (named `ValueModifierEffect::CopyData` in the engine map): the base body the
-/// wrapper forwards to; thiscall, `this` plus one stack word (`RET 4`).
-/// `004b5a80` (cdecl, one word).
 /// The player (`PlayerCharacter *`).
 const PLAYER: u32 = 0x011d_ea3c;
 /// The save/load singleton (pointer global).

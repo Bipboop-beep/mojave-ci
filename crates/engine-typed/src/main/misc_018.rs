@@ -431,7 +431,6 @@ const SYSTEM_FILE_DESTRUCT: u32 = 0x00b0_0950;
 /// The interface message and its float (2.0).
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const MESSAGE_SECONDS: u32 = 0x0101_62c0;
-/// The settings object and the after-screenshot function.
 /// The size of the BMP file and information headers.
 const BMP_HEADER_SIZE: u32 = 0x36;
 /// The screenshot's frame.

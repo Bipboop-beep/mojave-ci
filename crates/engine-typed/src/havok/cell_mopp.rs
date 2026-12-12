@@ -60,7 +60,6 @@ const LIST_DESTRUCT: u32 = 0x0062_2780;
 const LIST_SET_AT: u32 = 0x0062_28e0;
 /// `00621480`: what the owner lookup returns for the first body's +0x94 value.
 const OWNER_LOOKUP: u32 = 0x0062_1480;
-/// `bhkBvTreeShape::FindShapeCollection` target.
 
 // Typed from 00621d90
 pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {

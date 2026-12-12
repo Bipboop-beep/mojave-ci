@@ -25,7 +25,6 @@ const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
 const POSITION: u32 = 0x14;
 const VERSION: u32 = 0x80;
 const LOADING_RECORD: u32 = 0x84;
-/// The stream's write and read of bytes, and its numeric ids (`thiscall(save, at, 4)`).
 const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 /// The debug switches setting, whose value byte (+4) turns the size messages on.

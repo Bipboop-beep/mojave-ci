@@ -101,7 +101,6 @@ const BASE_SPELL_LIST: u32 = 0x7c;
 const ALCHEMY_9C: u32 = 0x9c;
 
 const EFFECT_TARGET: u32 = 0x0059_bb30;
-/// An effect item's actor value (thiscall), [`NO_ACTOR_VALUE`] without one.
 /// `SpellDispelData`'s constructor (thiscall).
 /// Lists (thiscall): the removal of an item (its address), and the address `+4`.
 const LIST_REMOVE: u32 = 0x0090_5330;
@@ -112,7 +111,6 @@ const TYPE_ACTOR: u32 = 0x0118_46d4;
 const TYPE_IMAGE_SPACE_MODIFIER: u32 = 0x0118_62b8;
 /// The HUD message (cdecl: text, word, word, sound, seconds, byte), which an extender may replace.
 const SHOW_HUD_MESSAGE: u32 = 0x0070_52f0;
-/// Cdecl: the random number and the count of a misc stat.
 const MODIFIER_TRIGGER: u32 = 0x0052_99a0;
 const MODIFIER_TRIGGER_IF_NOT_ACTIVE: u32 = 0x0052_9ae0;
 

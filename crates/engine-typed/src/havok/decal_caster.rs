@@ -24,13 +24,9 @@ const ZERO: u32 = 0x0101_2060;
 /// `0056e950` (Ghidra names it `bhkSphereShape::bhkSphereShape`, unconfirmed): `thiscall`,
 /// `RET 8`, a `float` and a flag.
 const SPHERE_SHAPE_CONSTRUCT: u32 = 0x0056_e950;
-/// `0056e090` (unnamed in the engine map): `thiscall`, plain `RET`; constructs the 0x60-byte
-/// record `00622d60` keeps on its stack.
-/// `0056e120` (unnamed in the engine map): `thiscall`, plain `RET`; run on `record + 0x20`.
 /// `0056e2d0` (Ghidra names it `bhkSimpleShapePhantom::bhkSimpleShapePhantom`, unconfirmed):
 /// `thiscall`, `RET 4`.
 const PHANTOM_CONSTRUCT: u32 = 0x0056_e2d0;
-/// `00cb0c10` (unnamed in the engine map): `thiscall`, `RET 4`; run on `object + 0x74`.
 /// `006219f0` (unnamed in the engine map): `thiscall`, `RET 4`.
 const RECORD_CONSUME: u32 = 0x0062_19f0;
 /// `00cabb00` (Ghidra names it `hkColor::rgbFromChars`, unconfirmed): cdecl, four words.

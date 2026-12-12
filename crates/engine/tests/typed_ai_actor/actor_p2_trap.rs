@@ -344,7 +344,6 @@ fn weapon_world(e: &mut Engine, scenario: u32) -> Vec<u32> {
     e.register(0x0043_b4a0, |_, _| ret(0x6600));
     e.register(0x00a5_bdd0, answer::<W_EXTRA>);
     e.register(0x004a_b220, |_, _| ret(0x6700));
-    e.register(0x0094_4460, |_, _| ret(1));
     e.register(0x0047_6b70, second);
     e.register(0x0040_6cc0, |_, _| ret_f(77.0));
     e.register(0x00ec_62c0, |_, _| ret(77));

@@ -21,8 +21,6 @@ const ARRAY_FREE: u32 = 0x00aa_10f0;
 /// `operator delete` (`00401030`, the draw family's).
 /// `NiTMapBase::RemoveAll` (`00438af0`).
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
-/// The list helpers `0049c0b0` runs on the map's node lists: `NiTList::Find` (`0049c680`, the
-/// dispatch family's) and `NiTList::Remove` (`0049c5d0`, not native).
 
 // Typed from 0049c050
 /// The constructor of `NiTPointerMap<unsigned short, AnimSequenceBase*>` (`pAnimSequenceMap`'s

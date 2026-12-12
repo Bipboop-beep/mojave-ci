@@ -24,12 +24,10 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
 /// `BGSBodyPart`'s vtable.
 const BODY_PART_VTABLE: u32 = 0x0104_5404;
-/// `TESModel`'s destructor (`(model)`).
 /// `BSStringT<char>`'s destructor (`(string)`).
 /// `BSStringT<char>`'s setter `(string, text, 0)`.
 const STRING_SET: u32 = 0x0040_37f0;
 
-/// `TESFile::GetTESChunk` (Xbox PDB): the current chunk's tag.
 /// `TESFile::GetChunkData` (Xbox PDB, `_ov3`): `(file, buffer, size)`.
 const CHUNK_DATA: u32 = 0x0047_2890;
 /// Moves to the next chunk; `false` at the end of the record.
@@ -53,7 +51,6 @@ const DEFAULT_DEBRIS_SCALE: u32 = 0x0101_e2bc;
 const MODEL_LOADER: u32 = 0x011c_3b3c;
 const QUEUE_MODEL: u32 = 0x0044_3d30;
 
-/// The first word of a geometry (its skin instance).
 /// Cast to `BSDismemberSkinInstance` (cdecl `(rtti, object)`, null for a null object).
 const DYNAMIC_CAST: u32 = 0x0065_3270;
 /// `BSDismemberSkinInstance`'s `NiRTTI`.

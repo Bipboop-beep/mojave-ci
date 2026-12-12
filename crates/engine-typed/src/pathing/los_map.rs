@@ -194,7 +194,6 @@ const UINT_ARRAY_ADD: u32 = 0x007c_b2e0;
 
 /// `00a5ecb0` (`thiscall`, `RET 4`): the `NiNode` constructor (child count).
 const NODE_CONSTRUCT: u32 = 0x00a5_ecb0;
-/// `004391c0` (`thiscall`): the constructor of the first property (0x1C bytes).
 /// `00633c90` (`thiscall`, `RET 4`): an `NiPointer` from a pointer; `0045cec0`: its destructor.
 const NI_POINTER_FROM: u32 = 0x0063_3c90;
 const NI_POINTER_RELEASE: u32 = 0x0045_cec0;
