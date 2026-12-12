@@ -4,6 +4,7 @@
 //! save buffer's accessors, the target's vtable slot and the allocator. The leaf family's list
 //! and word helpers run as the game's.
 
+use super::SavedEffect;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::typed::leaf;
@@ -17,7 +18,7 @@ const CASTER: u32 = 0x28;
 const TARGET_SLOT_REFERENCE: u32 = 0x4;
 const REFERENCE_FN: u32 = 0x0ef3_0000;
 const SAVE_GAME: u32 = 0x011d_e45c;
-const SAVE_VERSION: u32 = 0x008d_f040;
+const SAVE_VERSION: u32 = super::SAVE_VERSION;
 const SAVE_GAME_FLAG: u32 = 0x0047_c850;
 const ACTIVE_EFFECT_TARGET: u32 = 0x0059_bb30;
 
@@ -301,22 +302,21 @@ fn save_size_save_and_load_by_version() {
             vec![effect(e, c.word(0) != 0), 9]
         };
         Diff::new(entry!(0x0082_7c20, script::script_get_save_size(Ptr, u32) -> u16))
-            .family(&magic::MAGIC)
+            .with_save_version()
             .goes_by_address(&[0x005a_94f0])
-            .goes_by_address(&[0x008d_f040])
             .inputs(&[Input::Flag])
             .setup(setup)
             .run()
             .assert_same();
         Diff::new(entry!(0x0082_7ca0, script::script_save_game(Ptr, u32)))
-            .family(&magic::MAGIC)
+            .with_save_version()
             .goes_by_address(&[0x005a_94f0, 0x005a_9670, 0x0082_5c00])
             .inputs(&[Input::Flag])
             .setup(setup)
             .run()
             .assert_same();
         Diff::new(entry!(0x0082_7d30, script::script_load_game(Ptr, u32)))
-            .family(&magic::MAGIC)
+            .with_save_version()
             .goes_by_address(&[0x005a_9950, 0x005a_bf60])
             .goes_by_address(&[0x005a_9950, 0x005a_bf60])
             .inputs(&[Input::Flag])
@@ -324,7 +324,7 @@ fn save_size_save_and_load_by_version() {
             .run()
             .assert_same();
         Diff::new(entry!(0x0082_7de0, script::script_revert(Ptr, u32)))
-            .family(&magic::MAGIC)
+            .with_save_version()
             .goes_by_address(&[0x0045_34f0, 0x005a_9d00])
             .inputs(&[Input::Flag])
             .setup(setup)

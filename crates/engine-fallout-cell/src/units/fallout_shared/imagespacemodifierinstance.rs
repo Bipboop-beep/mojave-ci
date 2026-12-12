@@ -2042,6 +2042,8 @@ mod tests {
         assert_eq!(
             recorded(&mut e),
             vec![
+                (0x0052_9ea0, vec![current]),
+                (0x0052_9ea0, vec![next]),
                 (NI_POINTER_ASSIGN_FROM, vec![this + 0x28, this + 0x10]),
                 (CLOCK_NOW, vec![]),
                 (NI_POINTER_ASSIGN, vec![this + 0x10, new_target]),

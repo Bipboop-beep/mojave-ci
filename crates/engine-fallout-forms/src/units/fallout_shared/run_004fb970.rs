@@ -171,8 +171,9 @@ mod tests {
         e.call_log = Some(vec![]);
         e.call(0x004f_b990, &args![this, other]);
         let log = e.call_log.take().unwrap();
-        assert_eq!(log.len(), 2);
-        assert_eq!(log[1], (HANDLE_OBJECT, vec![this.addr(), other.addr()]));
+        assert_eq!(log.len(), 3);
+        assert_eq!(log[1], (0x004f_b970, vec![other.addr()]));
+        assert_eq!(log[2], (HANDLE_OBJECT, vec![this.addr(), other.addr()]));
     }
 
     #[test]
@@ -198,8 +199,9 @@ mod tests {
         e.call_log = Some(vec![]);
         e.call(0x004f_b990, &args![this, other]);
         let log = e.call_log.take().unwrap();
-        assert_eq!(log[1], (0x0900_0014, vec![owner + 0x3c]));
-        assert_eq!(log[2], (TAKE_ANSWER, vec![0x7777, 0x4242]));
+        assert_eq!(log[1], (0x004f_b970, vec![other.addr()]));
+        assert_eq!(log[2], (0x0900_0014, vec![owner + 0x3c]));
+        assert_eq!(log[3], (TAKE_ANSWER, vec![0x7777, 0x4242]));
         assert!(!log.iter().any(|(a, _)| *a == HANDLE_OBJECT));
     }
 

@@ -1176,6 +1176,7 @@ fn count_block_and_if_lines() {
         ) -> i32
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0046_4f30, 0x0061_3790])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         world(e);

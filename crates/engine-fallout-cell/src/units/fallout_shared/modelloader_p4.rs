@@ -1704,6 +1704,7 @@ mod tests {
             call_order(&e),
             vec![
                 0x0044_ac40,
+                0x0044_ada0,
                 TASK_TRY_SET_STATE,
                 TASK_ADD_REFERENCE,
                 TASK_MANAGER_REMOVE,
@@ -2031,8 +2032,13 @@ mod tests {
         assert_eq!(e.mem.i32(file.addr()), 0);
         let order = call_order(&e);
         assert_eq!(
-            &order[order.len() - 3..],
-            &[LEAVE_CRITICAL_SECTION, LOADED_FILE_DESTRUCT, NI_FREE]
+            &order[order.len() - 4..],
+            &[
+                LEAVE_CRITICAL_SECTION,
+                0x0044_b1f0,
+                LOADED_FILE_DESTRUCT,
+                NI_FREE
+            ]
         );
         assert_eq!(
             calls_to(&e, NI_FREE),
@@ -2202,8 +2208,10 @@ mod tests {
             assert_eq!(e.mem.u32(this.addr() + 0x18), 0);
             // The base part first, the member, the guard around the rest.
             let order = call_order(&e);
-            assert_eq!(order[1], QUEUE_MEMBER_CONSTRUCT);
-            assert_eq!(order[2], SCOPE_GUARD_ENTER);
+            assert_eq!(
+                &order[1..4],
+                &[0x0044_d7f0, QUEUE_MEMBER_CONSTRUCT, SCOPE_GUARD_ENTER]
+            );
             assert_eq!(*order.last().unwrap(), SCOPE_GUARD_LEAVE);
             let enter = &calls_to(&e, SCOPE_GUARD_ENTER)[0];
             assert_eq!(
@@ -2562,7 +2570,10 @@ mod tests {
             e.mem.set_u32(this.addr() + 0x10, 0x5555);
             e.call_log = Some(vec![]);
             e.call(body, &args![this]);
-            assert_eq!(call_order(&e), vec![body, QUEUE_CLEAR, MEMORY_FREE]);
+            assert_eq!(
+                call_order(&e),
+                vec![body, QUEUE_CLEAR, MEMORY_FREE, 0x0044_b4b0]
+            );
             assert_eq!(calls_to(&e, QUEUE_CLEAR), vec![vec![this.addr(), 1]]);
             assert_eq!(calls_to(&e, MEMORY_FREE), vec![vec![0x5555]]);
             // The base table ends up in the object.

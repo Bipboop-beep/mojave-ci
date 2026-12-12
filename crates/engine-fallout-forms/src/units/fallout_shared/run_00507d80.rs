@@ -586,7 +586,10 @@ mod tests {
         assert_eq!(r, 0.25);
         let log = e.call_log.take().unwrap();
         let order: Vec<u32> = log.iter().map(|(a, _)| *a).skip(1).collect();
-        assert_eq!(order, vec![getters[0], getters[1], getters[2]]);
+        assert_eq!(
+            order,
+            vec![getters[0], getters[1], 0x0050_8100, 0x0050_8120, getters[2]]
+        );
     }
 
     #[test]
@@ -611,6 +614,7 @@ mod tests {
                 0x0050_7da0,
                 0x008d_01e0,
                 0x0064_4930,
+                0x0050_7e10,
                 0x006c_a4e0,
                 0x0051_b8e0
             ]

@@ -1221,6 +1221,7 @@ mod b020_tests {
             calls(&mut e, 0x0057_ef10),
             vec![
                 (STRING_SET, vec![base + 0x74, 0, 0]),
+                (0x0057_eef0, vec![base]),
                 (0x0057_e9c0, vec![base + 0x84]),
             ]
         );

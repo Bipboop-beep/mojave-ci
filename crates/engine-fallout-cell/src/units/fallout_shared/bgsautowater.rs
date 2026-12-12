@@ -2626,10 +2626,13 @@ mod tests {
         double(&mut e, FREE);
         ni_stencil_property_scalar_deleting_destructor(&mut e, Ptr::new(0x1000), 0);
         assert_eq!(e.mem.u32(0x1000), 0x0101_e07c);
-        assert_eq!(e.call_log.as_ref().unwrap(), &[(0x0043_92c0, vec![0x1000])]);
+        assert_eq!(
+            e.call_log.as_ref().unwrap(),
+            &[(0x0049_ed70, vec![0x1000]), (0x0043_92c0, vec![0x1000])]
+        );
         e.call_log = Some(vec![]);
         ni_stencil_property_scalar_deleting_destructor(&mut e, Ptr::new(0x1000), 1);
-        assert_eq!(e.call_log.as_ref().unwrap()[1], (FREE, vec![0x1000, 0x24]));
+        assert_eq!(e.call_log.as_ref().unwrap()[2], (FREE, vec![0x1000, 0x24]));
     }
 
     macro_rules! setter_test {
@@ -3092,7 +3095,14 @@ mod tests {
         double(&mut e, 0x0049_faf0);
         double(&mut e, ARRAY_FREE);
         nested_point3_array_scalar_deleting_destructor(&mut e, Ptr::new(0x1000), 1);
-        assert_eq!(e.call_log.as_ref().unwrap()[1], (ARRAY_FREE, vec![0x1000]));
+        assert_eq!(
+            e.call_log.unwrap(),
+            [
+                (0x0049_f670, vec![0x1000]),
+                (0x0049_faf0, vec![0x1000, 1]),
+                (ARRAY_FREE, vec![0x1000])
+            ]
+        );
     }
 
     #[test]

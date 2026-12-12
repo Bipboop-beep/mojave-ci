@@ -2760,6 +2760,7 @@ mod tests {
             order,
             vec![
                 0x0077_fb50,
+                0x0077_fb80,
                 UPDATE_LIST_DESTRUCTOR,
                 WHEEL_DESTRUCTOR,
                 LIST_BOX_DESTRUCTOR,

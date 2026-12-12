@@ -25,7 +25,6 @@ pub(super) const ALPHA_CONSTRUCT: u32 = 0x0043_91c0;
 pub(super) const ALPHA_SET_BLENDING: u32 = 0x0049_ed90;
 pub(super) const ALPHA_SET_TESTING: u32 = 0x0043_93c0;
 pub(super) const ALPHA_SET_TEST_MODE: u32 = 0x0043_93e0;
-pub(super) const ALPHA_SET_TEST_REFERENCE: u32 = 0x0094_db80;
 
 /// `BSTreeModel`'s vtable.
 pub(super) const MODEL_VTABLE: u32 = 0x0106_6768;
@@ -105,7 +104,7 @@ pub(super) const TWO: u32 = 0x0101_1590;
 pub(super) const TYPE_INSTANCE: u32 = 2;
 /// `NiAlphaProperty::TEST_GREATER`, and the alpha a tree's texels are tested against.
 pub(super) const TEST_GREATER: u32 = 4;
-pub(super) const TREE_TEST_REFERENCE: u32 = 0x54;
+const TREE_TEST_REFERENCE: u32 = 0x54;
 
 image! {
     /// `BSTreeModel` (Xbox PDB), an `NiRefObject`.
@@ -689,6 +688,18 @@ pub fn construct_pointer(e: &mut Engine, this: Ptr) -> Ptr {
     )
 }
 
+pub(super) fn set_test_reference(e: &mut Engine, property: u32) {
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0094_db80,
+        crate::ai::fields::playercharacter_write_u8_at_1a(
+            e,
+            crate::word_as(property),
+            crate::word_as(TREE_TEST_REFERENCE)
+        )
+    );
+}
+
 // Typed from 006698f0
 /// `BSTreeModel::CreateAlphaProperty` (`cdecl`, no words): alpha testing without blending. The exe
 /// sets up the property even when its allocation failed.
@@ -706,15 +717,7 @@ pub fn create_alpha_property(e: &mut Engine) -> Ptr {
     e.call(ALPHA_SET_BLENDING, &args![property, 0u32]);
     e.call(ALPHA_SET_TESTING, &args![property, 1u32]);
     e.call(ALPHA_SET_TEST_MODE, &args![property, TEST_GREATER]);
-    typed_call!(
-        crate::ai::FAMILY,
-        0x0094_db80,
-        crate::ai::fields::playercharacter_write_u8_at_1a(
-            e,
-            crate::word_as(property),
-            crate::word_as(TREE_TEST_REFERENCE)
-        )
-    );
+    set_test_reference(e, property);
     Ptr::new(property)
 }
 

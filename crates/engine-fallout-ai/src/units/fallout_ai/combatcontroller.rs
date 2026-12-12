@@ -4489,7 +4489,10 @@ mod tests {
             e.call(0x0098_0550, &args![this]);
         });
         let order: Vec<u32> = log.iter().skip(1).map(|(a, _)| *a).collect();
-        assert_eq!(order, [0x0098_0790, 0x0099_3f70, OPERATOR_DELETE]);
+        assert_eq!(
+            order,
+            [0x0098_0790, 0x0097_fc40, 0x0099_3f70, OPERATOR_DELETE]
+        );
         assert!(e.get(this, CombatController::pCombatPlan).is_null());
     }
 

@@ -17,6 +17,44 @@ use engine_typed::shader::layout::NiTArray;
 const CONFIG: u32 = 0x0300_0000;
 /// The answer a stand-in reads.
 const ANSWER: u32 = CONFIG;
+trait MainDiff {
+    fn with_main_stubs(self) -> Self;
+}
+impl MainDiff for Diff {
+    fn with_main_stubs(self) -> Self {
+        self.family(&main_unit::MAIN).goes_by_address(&[
+            0x0041_fd00,
+            0x0043_c490,
+            0x0043_c4b0,
+            0x0044_6ef0,
+            0x004a_0ea0,
+            0x004a_1020,
+            0x004a_1040,
+            0x004b_c3d0,
+            0x004d_c020,
+            0x004d_c110,
+            0x004d_c1e0,
+            0x004d_c1f0,
+            0x004d_c200,
+            0x004e_9530,
+            0x004e_a970,
+            0x0052_5420,
+            0x0052_9ea0,
+            0x0054_68d0,
+            0x0055_2ba0,
+            0x0056_21d0,
+            0x005c_5a60,
+            0x005d_c960,
+            0x0068_3a60,
+            0x006e_cd40,
+            0x007c_fd00,
+            GET_CONTROLS,
+            0x0095_0090,
+        ])
+    }
+}
+
+const GET_CONTROLS: u32 = 0x007f_df30;
 const SLOT_FN: u32 = 0x00ff_6000;
 
 /// The data ranges the unit reads: the string pool, the game's globals and the import slots.
@@ -178,7 +216,7 @@ fn world(e: &mut Engine) {
             0x0078_cfc0,
             0x0078_d020,
             0x007d_6bd0,
-            0x007f_df30,
+            GET_CONTROLS,
             0x007f_fe00,
             0x0080_26b0,
             0x0082_5c00,
@@ -749,7 +787,7 @@ fn parallel_arrays() {
 fn main_global_wrappers() {
     // 0086bce0: a call on the object at 011f81dc, or nothing when it is absent.
     Diff::new(entry!(0x0086bce0, unit::fn_0086bce0(u32)))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .goes_by_address(&[0x00af_dda0])
         .inputs(&[Input::Word])
         .setup(|e, c| {
@@ -766,7 +804,7 @@ fn main_global_wrappers() {
         .assert_same();
     // 0086bd00: destroys the object at 011f81dc through its deleting destructor, or nothing.
     Diff::new(entry!(0x0086bd00, unit::fn_0086bd00()))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .goes_by_address(&[0x0040_1030])
         .goes_by_address(&[0x00af_dcf0])
         .setup(|e, _| {
@@ -778,7 +816,7 @@ fn main_global_wrappers() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0086bd00, unit::fn_0086bd00()))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .setup(|e, _| {
             world(e);
             e.mem.set_u32(0x011f_81dc, 0);
@@ -788,7 +826,7 @@ fn main_global_wrappers() {
         .assert_same();
     // 0086bd40: runs the body, frees when bit 0 of flags is set, returns this.
     Diff::new(entry!(0x0086bd40, unit::fn_0086bd40(Ptr, u32) -> Ptr))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .goes_by_address(&[0x0040_1030, 0x00af_dcf0])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -799,7 +837,7 @@ fn main_global_wrappers() {
         .assert_same();
     // 0086bd70: stores the address into the global through 0086bd90.
     Diff::new(entry!(0x0086bd70, unit::fn_0086bd70()))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .setup(|e, _| {
             world(e);
             Vec::new()
@@ -808,7 +846,7 @@ fn main_global_wrappers() {
         .assert_same();
     // 0086bda0: state 1 or 2 becomes 3.
     Diff::new(entry!(0x0086bda0, unit::fn_0086bda0(Ptr)))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             world(e);
@@ -820,7 +858,7 @@ fn main_global_wrappers() {
         .assert_same();
     // 0086bdd0: calls 00438af0 on the object at 011dd948.
     Diff::new(entry!(0x0086bdd0, unit::fn_0086bdd0()))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .setup(|e, _| {
             world(e);
             Vec::new()
@@ -829,7 +867,7 @@ fn main_global_wrappers() {
         .assert_same();
     // 0086bdf0: object present and its method's answer.
     Diff::new(entry!(0x0086bdf0, unit::fn_0086bdf0() -> u8))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .setup(|e, _| {
             world(e);
             e.mem.set_u32(0x011d_a0c4, 0);
@@ -839,7 +877,7 @@ fn main_global_wrappers() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0086bdf0, unit::fn_0086bdf0() -> u8))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .setup(|e, _| {
             world(e);
             let object = e.mem.alloc(0x10);
@@ -850,7 +888,7 @@ fn main_global_wrappers() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0086bdf0, unit::fn_0086bdf0() -> u8))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .setup(|e, _| {
             world(e);
             let object = e.mem.alloc(0x10);
@@ -862,7 +900,7 @@ fn main_global_wrappers() {
         .assert_same();
     // 0086be30: deletes the object at 011ccb78 through slot 0 and clears the global.
     Diff::new(entry!(0x0086be30, unit::fn_0086be30(u32)))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .inputs(&[Input::Word])
         .setup(|e, c| {
             world(e);
@@ -877,7 +915,7 @@ fn main_global_wrappers() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0086be30, unit::fn_0086be30(u32)))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .inputs(&[Input::Word])
         .setup(|e, c| {
             world(e);
@@ -888,7 +926,7 @@ fn main_global_wrappers() {
         .assert_same();
     // 0086beb0: three calls on three objects.
     Diff::new(entry!(0x0086beb0, unit::fn_0086beb0()))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .goes_by_address(&[0x0066_b0d0])
         .setup(|e, _| {
             world(e);
@@ -898,7 +936,7 @@ fn main_global_wrappers() {
         .assert_same();
     // 0086bee0 / 0086bf10 / 0086bf40: deleting destructors of three classes.
     Diff::new(entry!(0x0086bee0, unit::fn_0086bee0(Ptr, u32) -> Ptr))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0, 1])])
         .setup(|e, c| {
@@ -908,7 +946,7 @@ fn main_global_wrappers() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0086bf10, unit::fn_0086bf10(Ptr, u32) -> Ptr))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .goes_by_address(&[0x0040_1030])
         .goes_by_address(&[0x0070_0650])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0, 1])])
@@ -930,7 +968,7 @@ fn main_global_wrappers() {
 #[test]
 fn shader_init() {
     Diff::new(entry!(0x0086bf70, unit::main_shader_init()))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_8d60])
         .setup(|e, _| {
@@ -1098,7 +1136,7 @@ fn task_queues() {
 fn message_box() {
     // The no-message-boxes setting answers without showing anything.
     Diff::new(entry!(0x0086a580, unit::fn_0086a580(u32, u32, u32) -> i32))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .goes_by_address(&[0x0040_8d60])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0]), Input::Of(&[0, 2, 3, 4])])
         .setup(|e, c| {
@@ -1110,7 +1148,7 @@ fn message_box() {
         .assert_same();
     // The warning menu opens.
     Diff::new(entry!(0x0086a580, unit::fn_0086a580(u32, u32, u32) -> i32))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .goes_by_address(&[0x0040_3df0, 0x0040_8d60, 0x0044_edb0, 0x0087_7720])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0]), Input::Of(&[0, 2, 3, 4])])
         .setup(|e, c| {
@@ -1130,7 +1168,7 @@ fn message_box() {
         .assert_same();
     // The warning menu fails to open.
     Diff::new(entry!(0x0086a580, unit::fn_0086a580(u32, u32, u32) -> i32))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .goes_by_address(&[0x0040_3df0, 0x0040_8d60, 0x0044_edb0, 0x0087_7720])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0]), Input::Of(&[0, 2, 3, 4])])
         .setup(|e, c| {
@@ -1150,7 +1188,7 @@ fn message_box() {
         .assert_same();
     // No warning menu: the Windows box shows.
     Diff::new(entry!(0x0086a580, unit::fn_0086a580(u32, u32, u32) -> i32))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .goes_by_address(&[0x0040_8d60, 0x0044_edb0])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0]), Input::Of(&[0, 2, 3, 4])])
         .setup(|e, c| {
@@ -1165,7 +1203,7 @@ fn message_box() {
         .assert_same();
     // No warning menu and the Windows box suppressed.
     Diff::new(entry!(0x0086a580, unit::fn_0086a580(u32, u32, u32) -> i32))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .goes_by_address(&[0x0040_8d60])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0]), Input::Of(&[0, 2, 3, 4])])
         .setup(|e, c| {
@@ -1186,7 +1224,7 @@ fn message_box() {
 #[test]
 fn main_object_constructor() {
     Diff::new(entry!(0x0086c160, unit::main_main(Ptr, u32, u32) -> Ptr))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .family(&leaf::LEAVES)
         .goes_by_address(&[
             0x0040_4eb0,
@@ -1225,7 +1263,7 @@ fn main_object_constructor() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0086c160, unit::main_main(Ptr, u32, u32) -> Ptr))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .family(&leaf::LEAVES)
         .goes_by_address(&[
             0x0040_4eb0,
@@ -1336,6 +1374,14 @@ fn main_entry() {
             0x00af_dc60,
             0x00af_f100,
             0x00b0_0a00,
+        ])
+        .goes_by_address(&[
+            0x0043_c4b0,
+            0x004d_c020,
+            0x004d_c110,
+            0x005d_c960,
+            0x0068_3a60,
+            0x006e_cd40,
         ])
         .inputs(&[
             Input::Of(&[0]),
@@ -1452,6 +1498,14 @@ fn main_entry() {
             0x00af_dc60,
             0x00af_f100,
             0x00b0_0a00,
+        ])
+        .goes_by_address(&[
+            0x0043_c4b0,
+            0x004d_c020,
+            0x004d_c110,
+            0x005d_c960,
+            0x0068_3a60,
+            0x006e_cd40,
         ])
         .inputs(&[
             Input::Of(&[0]),
@@ -1748,6 +1802,12 @@ const RUN_MAIN_TYPED: &[u32] = &[
     0x0086_bb20,
     0x0086_bc10,
     0x0086_bd00,
+    0x0043_c4b0,
+    0x004d_c020,
+    0x004d_c110,
+    0x005d_c960,
+    0x0068_3a60,
+    0x006e_cd40,
 ];
 
 /// The simple globals and settings of the idle batch, each compared on its own.
@@ -2103,7 +2163,7 @@ trait MainDestructor {
 }
 impl MainDestructor for Diff {
     fn with_destructor_world(self) -> Diff {
-        self.family(&main_unit::MAIN)
+        self.with_main_stubs()
             .family(&leaf::LEAVES)
             .goes_by_address(&[
                 0x0040_1030,
@@ -2126,7 +2186,7 @@ fn main_object_for_teardown(e: &mut Engine, processors: u32) -> u32 {
     e.mem.set_u32(0x011d_ea3c, player);
     let helper = object(e, 0x40);
     e.register(0x00af_5820, nothing);
-    e.register_double(0x007f_df30, move |_: &mut Engine, _: &[u32]| ret(helper));
+    e.register_double(GET_CONTROLS, move |_: &mut Engine, _: &[u32]| ret(helper));
     for address in [
         0x00a2_2e10,
         0x0048_3710,
@@ -2165,6 +2225,7 @@ fn idle_main_destructor() {
     for processors in [1u32, 2] {
         Diff::new(entry!(0x0086c880, unit::fn_0086c880(Ptr)))
             .with_destructor_world()
+            .goes_by_address(&[GET_CONTROLS])
             .setup(move |e, _| vec![main_object_for_teardown(e, processors)])
             .run()
             .assert_same();
@@ -2349,6 +2410,7 @@ fn idle_init_scene_graph() {
             0x00b4_f5c0,
         ])
         .goes_by_address(&[0x00c4_6970])
+        .goes_by_address(&[0x0043_c4b0, 0x004a_1020, 0x004b_c3d0, 0x0054_68d0])
         .setup(|e, _| {
             world(e);
             e.mem.set_u32(ANSWER, 0);
@@ -2563,7 +2625,7 @@ fn idle_light_settings() {
     ];
     for case in 0..4u32 {
         Diff::new(entry!(0x0086efe0, unit::fn_0086efe0(Ptr)))
-            .family(&main_unit::MAIN)
+            .with_main_stubs()
             .goes_by_address(&[0x0040_3e20])
             .goes_by_address(&[0x004f_d3e0, 0x0058_6390])
             .goes_by_address(&[0x0042_5fd0, 0x008d_6f30])
@@ -2630,7 +2692,7 @@ fn idle_menu_list_walk() {
 fn idle_timer_update() {
     for menu in [0u8, 1] {
         Diff::new(entry!(0x0086f260, unit::fn_0086f260(Ptr)))
-            .family(&main_unit::MAIN)
+            .with_main_stubs()
             .family(&leaf::LEAVES)
             .goes_by_address(&[0x0040_3e20, 0x0040_8d60, 0x0084_d030])
             .setup(move |e, _| {
@@ -2690,7 +2752,7 @@ fn idle_timer_values() {
 fn idle_poll_controls() {
     for case in 0..4u32 {
         Diff::new(entry!(0x0086f390, unit::main_on_idle_poll_controls(Ptr)))
-            .family(&main_unit::MAIN)
+            .with_main_stubs()
             .family(&leaf::LEAVES)
             .goes_by_address(&[0x0070_9bc0])
             .goes_by_address(&[0x0070_2680])
@@ -2701,7 +2763,7 @@ fn idle_poll_controls() {
                 let player = object(e, 0x100);
                 e.mem.set_u32(0x011d_ea3c, player);
                 let controls = object(e, 0x100);
-                e.register_double(0x007f_df30, move |_: &mut Engine, _: &[u32]| ret(controls));
+                e.register_double(GET_CONTROLS, move |_: &mut Engine, _: &[u32]| ret(controls));
                 stub(
                     e,
                     &[
@@ -2959,6 +3021,13 @@ fn idle_frame_update() {
             ])
             .goes_by_address(&[0x0071_3d80])
             .goes_by_address(&[0x008c_78c0, 0x008c_7990, 0x008c_80e0])
+            .goes_by_address(&[
+                0x0044_6ef0,
+                0x004a_0ea0,
+                0x0055_2ba0,
+                0x0068_3a60,
+                0x0095_0090,
+            ])
             .setup(move |e, _| {
                 world(e);
                 e.mem.set_u32(ANSWER, 0);
@@ -2984,7 +3053,7 @@ fn idle_frame_update() {
                 let scene = object(e, 0x100);
                 let object_word = object(e, 0x100);
                 e.register_double(0x00af_2640, move |_: &mut Engine, _: &[u32]| ret(system));
-                e.register_double(0x007f_df30, move |_: &mut Engine, _: &[u32]| ret(controls));
+                e.register_double(GET_CONTROLS, move |_: &mut Engine, _: &[u32]| ret(controls));
                 e.register_double(0x0070_5990, move |_: &mut Engine, _: &[u32]| ret(pipboy));
                 e.register_double(0x006f_f580, move |_: &mut Engine, _: &[u32]| ret(helper));
                 e.register_double(0x004a_0ea0, move |_: &mut Engine, _: &[u32]| ret(manager));
@@ -3161,6 +3230,13 @@ fn idle_render_half() {
                 0x00ba_30f0,
                 0x00ba_3130,
             ])
+            .goes_by_address(&[
+                0x0043_c4b0,
+                0x004a_0ea0,
+                0x004e_9530,
+                0x004e_a970,
+                GET_CONTROLS,
+            ])
             .setup(move |e, _| {
                 world(e);
                 e.mem.set_u32(ANSWER, case);
@@ -3188,7 +3264,7 @@ fn idle_render_half() {
                 let manager = object(e, 0x100);
                 e.register_double(0x004a_0ea0, move |_: &mut Engine, _: &[u32]| ret(manager));
                 let controls = object(e, 0x100);
-                e.register_double(0x007f_df30, move |_: &mut Engine, _: &[u32]| ret(controls));
+                e.register_double(GET_CONTROLS, move |_: &mut Engine, _: &[u32]| ret(controls));
                 e.register(0x0044_ddc0, |e: &mut Engine, a: &[u32]| {
                     ret(e.mem.u32(a[0] + 8))
                 });
@@ -3723,7 +3799,7 @@ fn main_p2_arrays() {
 fn main_p2_frame_helpers() {
     for threads in [1u32, 2] {
         Diff::new(entry!(0x0087_05d0, main_p2::fn_008705d0(Ptr)))
-            .family(&main_unit::MAIN)
+            .with_main_stubs()
             .family(&leaf::LEAVES)
             .goes_by_address(&[
                 0x0043_d4d0,
@@ -3746,7 +3822,7 @@ fn main_p2_frame_helpers() {
             .assert_same();
     }
     Diff::new(entry!(0x0087_0610, main_p2::fn_00870610(Ptr)))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .family(&leaf::LEAVES)
         .goes_by_address(&[
             0x0043_d4d0,
@@ -3768,7 +3844,7 @@ fn main_p2_frame_helpers() {
         .assert_same();
     for active in [0u8, 1] {
         Diff::new(entry!(0x0087_1c90, main_p2::main_set_active(Ptr, u8)))
-            .family(&main_unit::MAIN)
+            .with_main_stubs()
             .family(&leaf::LEAVES)
             .goes_by_address(&[0x0040_8d60])
             .inputs(&[Input::Word])
@@ -3781,20 +3857,20 @@ fn main_p2_frame_helpers() {
             .assert_same();
     }
     Diff::new(entry!(0x0087_1c90, main_p2::main_set_active(Ptr, u8)))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_8d60])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             p2_world(e);
             e.mem.set_u8(0x011d_eed8, 1);
-            e.register(0x007f_df30, |_: &mut Engine, _: &[u32]| ret(CONFIG));
+            e.register(GET_CONTROLS, |_: &mut Engine, _: &[u32]| ret(CONFIG));
             vec![e.mem.alloc(0x10), 0]
         })
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_1d10, main_p2::fn_00871d10(Ptr, i32, i32) -> bool))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0070_2360, 0x0070_2450, 0x0070_3080])
         .inputs(&[Input::Word, Input::Of(&[100, 0]), Input::Of(&[50, 0])])
@@ -3805,7 +3881,7 @@ fn main_p2_frame_helpers() {
             let window = if c.word(0) & 1 != 0 { 0x1234 } else { 0 };
             e.register_double(0x00fd_f2fc, move |_: &mut Engine, _: &[u32]| ret(window));
             e.register(0x0070_2360, |_: &mut Engine, _: &[u32]| ret(1));
-            e.register(0x007f_df30, |_: &mut Engine, _: &[u32]| ret(CONFIG));
+            e.register(GET_CONTROLS, |_: &mut Engine, _: &[u32]| ret(CONFIG));
             e.register(0x0071_1e00, |_: &mut Engine, _: &[u32]| ret(1));
             e.register(0x0070_2450, |_: &mut Engine, _: &[u32]| ret(0));
             e.register(0x004d_c200, |_: &mut Engine, _: &[u32]| ret(0x400));
@@ -3815,7 +3891,7 @@ fn main_p2_frame_helpers() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_2570, main_p2::fn_00872570(u8) -> u8))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0070_ec90, 0x00b4_f5c0])
         .inputs(&[Input::Of(&[0, 1])])
@@ -3829,7 +3905,7 @@ fn main_p2_frame_helpers() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_2780, main_p2::fn_00872780(Ptr) -> u8))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .family(&leaf::LEAVES)
         .inputs(&[Input::Word])
         .setup(|e, c| {
@@ -3845,7 +3921,7 @@ fn main_p2_frame_helpers() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_2430, main_p2::fn_00872430(Ptr, u32, u32) -> u8))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_6d30, 0x0040_6d50, 0x00ec_9a47, 0x00ec_c104])
         .inputs(&[Input::Word, Input::Of(&[0, 1])])
@@ -3864,7 +3940,7 @@ fn main_p2_frame_helpers() {
 #[test]
 fn main_p2_teardown() {
     Diff::new(entry!(0x0087_7430, main_p2::main_kill_menu_bg_texture(Ptr)))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x004e_3270, 0x0066_b0d0])
         .inputs(&[Input::Word])
@@ -3879,7 +3955,7 @@ fn main_p2_teardown() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_74a0, main_p2::fn_008774a0(Ptr, u8)))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .family(&leaf::LEAVES)
         .goes_by_address(&[
             0x0040_1000,
@@ -3915,7 +3991,7 @@ fn main_p2_teardown() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7730, main_p2::main_init_sky()))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .family(&leaf::LEAVES)
         .goes_by_address(&[
             0x0040_4eb0,
@@ -3938,7 +4014,7 @@ fn main_p2_teardown() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7950, main_p2::fn_00877950() -> u32))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_1000])
         .setup(|e, _| {
@@ -3948,7 +4024,7 @@ fn main_p2_teardown() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7960, main_p2::fn_00877960()))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_1000])
         .setup(|e, _| {
@@ -4106,7 +4182,7 @@ fn main_p2_queues() {
 fn main_p2_draw() {
     // 008706b0 with the byte clear: the frame 00870bd0.
     Diff::new(entry!(0x0087_06b0, main_p2::fn_008706b0(Ptr, u32, u8, u8)))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .family(&leaf::LEAVES)
         .goes_by_address(&[
             0x0045_0b80,
@@ -4129,7 +4205,7 @@ fn main_p2_draw() {
         .assert_same();
     // 008706b0 with the menu background: the frame 008707c0.
     Diff::new(entry!(0x0087_06b0, main_p2::fn_008706b0(Ptr, u32, u8, u8)))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .family(&leaf::LEAVES)
         .goes_by_address(&[
             0x0043_d4d0,
@@ -4188,7 +4264,7 @@ fn main_p2_draw() {
     // 008707c0: the menu-background sequence, without and with the pipboy up.
     for pipboy in [0u32, 1] {
         Diff::new(entry!(0x0087_07c0, main_p2::fn_008707c0(Ptr, u32, u8)))
-            .family(&main_unit::MAIN)
+            .with_main_stubs()
             .family(&leaf::LEAVES)
             .goes_by_address(&[
                 0x0043_d4d0,
@@ -4243,7 +4319,7 @@ fn main_p2_draw() {
     // 00870a00: the frame with the byte set, the world drawn or skipped.
     for skip in [0u32, 1] {
         Diff::new(entry!(0x0087_0a00, main_p2::fn_00870a00(Ptr, u32, u8)))
-            .family(&main_unit::MAIN)
+            .with_main_stubs()
             .family(&leaf::LEAVES)
             .goes_by_address(&[
                 0x0040_4eb0,
@@ -4297,7 +4373,7 @@ fn main_p2_draw() {
     }
     // 00872940: the interface-only frame.
     Diff::new(entry!(0x0087_2940, main_p2::fn_00872940(Ptr, u32)))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .family(&leaf::LEAVES)
         .goes_by_address(&[
             0x0045_c670,
@@ -4347,7 +4423,7 @@ fn main_p2_world_pass() {
         0x0087_4c10,
         main_p2::main_draw_world_mt_setup_1st_person(Ptr)
     ))
-    .family(&main_unit::MAIN)
+    .with_main_stubs()
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x0040_4eb0,
@@ -4375,7 +4451,7 @@ fn main_p2_world_pass() {
         0x0087_4c10,
         main_p2::main_draw_world_mt_setup_1st_person(Ptr)
     ))
-    .family(&main_unit::MAIN)
+    .with_main_stubs()
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x0040_4eb0,
@@ -4408,7 +4484,7 @@ fn main_p2_world_pass() {
         0x0087_4b90,
         main_p2::fn_00874b90(Ptr, u32, u32, u8, u32)
     ))
-    .family(&main_unit::MAIN)
+    .with_main_stubs()
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x004e_ced0, 0x0071_4ae0, 0x00b9_7fa0, 0x00b9_8380])
     .inputs(&[
@@ -4432,7 +4508,7 @@ fn main_p2_world_pass() {
         0x0087_5110,
         main_p2::fn_00875110(Ptr, u32, u32, u32, u32)
     ))
-    .family(&main_unit::MAIN)
+    .with_main_stubs()
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x0040_4eb0,
@@ -4478,7 +4554,7 @@ fn main_p2_world_pass() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0087_5bf0, main_p2::fn_00875bf0(Ptr)))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .family(&leaf::LEAVES)
         .goes_by_address(&[
             0x0041_4430,
@@ -4516,7 +4592,7 @@ fn main_p2_world_pass() {
         0x0087_5fd0,
         main_p2::fn_00875fd0(Ptr, u32, u32, u32, u32)
     ))
-    .family(&main_unit::MAIN)
+    .with_main_stubs()
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x0040_4eb0,
@@ -4548,7 +4624,7 @@ fn main_p2_world_pass() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0087_61e0, main_p2::fn_008761e0(Ptr, u32, u32)))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .family(&leaf::LEAVES)
         .goes_by_address(&[
             0x0043_d410,
@@ -4599,7 +4675,7 @@ fn main_p2_world_pass() {
 #[test]
 fn main_p2_setup() {
     Diff::new(entry!(0x0087_2e00, main_p2::fn_00872e00(Ptr) -> Ptr))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0063_3c90, 0x00a6_9400])
         .inputs(&[Input::Word])
@@ -4610,7 +4686,7 @@ fn main_p2_setup() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_2f00, main_p2::bs_fade_node_culler_scalar_deleting_destructor(Ptr, u32) -> Ptr))
- .family(&main_unit::MAIN)
+ .with_main_stubs()
  .family(&leaf::LEAVES)
  .goes_by_address(&[0x0040_1030, 0x00a6_93e0])
  .goes_by_address(&[0x0040_6d30, 0x0040_6d50, 0x00ec_bf05])
@@ -4625,7 +4701,7 @@ fn main_p2_setup() {
         0x0087_6850,
         main_p2::fn_00876850(Ptr, u32, u32, u32, u32)
     ))
-    .family(&main_unit::MAIN)
+    .with_main_stubs()
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x0045_c670,
@@ -4652,7 +4728,7 @@ fn main_p2_setup() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0087_6a70, main_p2::fn_00876a70(u32, u32)))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .family(&leaf::LEAVES)
         .inputs(&[Input::Word, Input::Word])
         .max_cases(16)
@@ -4663,7 +4739,7 @@ fn main_p2_setup() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_6ad0, main_p2::fn_00876ad0(u32)))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_6d30, 0x0040_6d50, 0x00ec_bf05])
         .inputs(&[Input::Of(&[0, 1])])
@@ -4679,7 +4755,7 @@ fn main_p2_setup() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_6d20, main_p2::main_init_archive()))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .family(&leaf::LEAVES)
         .goes_by_address(&[
             0x0040_3df0,
@@ -4929,7 +5005,7 @@ fn misc_018_memory_level_manager() {
 #[test]
 fn misc_018_free_scope() {
     Diff::new(entry!(0x0087_81e0, misc_018::fn_008781e0(u32)))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .inputs(&[Input::Word])
         .setup(|e, c| {
             e.map(0x011a_95fc, 4);
@@ -4938,7 +5014,7 @@ fn misc_018_free_scope() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_81f0, misc_018::fn_008781f0() -> u32))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .inputs(&[])
         .setup(|e, _| {
             e.map(0x011a_95fc, 4);
@@ -4951,7 +5027,7 @@ fn misc_018_free_scope() {
         0x0087_8160,
         misc_018::fn_00878160(Ptr<_>, u8, u8, u8)
     ))
-    .family(&main_unit::MAIN)
+    .with_main_stubs()
     .goes_by_address(&[0x0065_2160, 0x0070_3980])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, c| {
@@ -4962,7 +5038,7 @@ fn misc_018_free_scope() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0087_8200, misc_018::fn_00878200(Ptr<_>)))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .goes_by_address(&[0x0065_2190])
         .inputs(&[Input::Word])
         .setup(|e, c| {
@@ -4982,7 +5058,7 @@ fn misc_018_free_scope() {
 #[test]
 fn misc_018_memory_helpers() {
     Diff::new(entry!(0x0087_82b0, misc_018::fn_008782b0()))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .goes_by_address(&[
             0x0065_2110,
             0x0065_2160,
@@ -5008,7 +5084,7 @@ fn misc_018_memory_helpers() {
         .assert_same();
     // The player's byte clear: no object lookup at all.
     Diff::new(entry!(0x0087_82b0, misc_018::fn_008782b0()))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .goes_by_address(&[0x0065_2160, 0x0065_2190, 0x0070_3980, 0x0087_8250])
         .inputs(&[])
         .setup(|e, _| {
@@ -5026,7 +5102,7 @@ fn misc_018_memory_helpers() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_8340, misc_018::fn_00878340(Ptr) -> u8))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .inputs(&[Input::Word])
         .setup(|e, c| {
             let object = e.mem.alloc(0x800);
@@ -5036,7 +5112,7 @@ fn misc_018_memory_helpers() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_8360, misc_018::fn_00878360(Ptr) -> u8))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .inputs(&[Input::Word, Input::Word])
         .max_cases(64)
         .setup(|e, c| {
@@ -5048,7 +5124,7 @@ fn misc_018_memory_helpers() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_83a0, misc_018::fn_008783a0(Ptr) -> u32))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .inputs(&[])
         .setup(|e, _| {
             e.register_double(0x0044_fb00, |_, a| ret(a[0] + 1));
@@ -5057,7 +5133,7 @@ fn misc_018_memory_helpers() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_83c0, misc_018::fn_008783c0(Ptr, u32) -> Ptr<_>))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .goes_by_address(&[0x0087_84b0])
         .inputs(&[Input::Word])
         .setup(|e, c| {
@@ -5186,7 +5262,7 @@ fn m18_screen_world(e: &mut Engine) {
 #[test]
 fn misc_018_screenshot() {
     Diff::new(entry!(0x0087_9940, misc_018::fn_00879940(Ptr) -> Ptr<_>))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .goes_by_address(&[0x0040_3d30])
         .inputs(&[Input::Word])
         .setup(|e, _| {
@@ -5197,7 +5273,7 @@ fn misc_018_screenshot() {
         .assert_same();
 
     Diff::new(entry!(0x0087_8860, misc_018::fn_00878860(u32)))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .family(&leaf::LEAVES)
         .goes_by_address(&[
             0x0040_1000,
@@ -5219,7 +5295,7 @@ fn misc_018_screenshot() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_8860, misc_018::fn_00878860(u32)))
-        .family(&main_unit::MAIN)
+        .with_main_stubs()
         .family(&leaf::LEAVES)
         .goes_by_address(&[
             0x0040_1000,
@@ -5522,6 +5598,7 @@ fn misc_018_take_save_game_screenshot() {
             0x0063_3c90,
             0x00ba_2f30,
         ])
+        .goes_by_address(&[0x004d_c020, 0x004e_a970])
         .control_words(&[engine_core::typed::OTHER_THREADS])
         .inputs(&[])
         .setup(move |e, _| {

@@ -1483,6 +1483,7 @@ fn scripts_form_save_and_header_chunk() {
     ))
     .family(&scripts::SCRIPTS)
     .goes_by_address(&[0x0041_4220, 0x0048_5990])
+    .goes_by_address(&[0x0040_1500])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.map(CONFIG, 0x1000);

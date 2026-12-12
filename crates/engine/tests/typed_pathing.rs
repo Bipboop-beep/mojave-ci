@@ -49,6 +49,8 @@ const VT_FN: u32 = 0x00ff_2000;
 /// The log the stand-ins write (a count, then `(tag, word)` pairs).
 const LOG: u32 = 0x0300_0000;
 /// The most calls one run makes here is a few hundred.
+const EMPTY_ARRAY_CALLBACK: u32 = 0x0072_ba80;
+const RESET_VTABLE: u32 = 0x004f_f7e0;
 const MAX_CALLS: usize = 5_000;
 /// Swept cases per float test.
 const FLOAT_SWEEP: usize = 32;
@@ -87,7 +89,7 @@ fn gamebryo_heap(e: &mut Engine, allocate: AbiFn, free: AbiFn) {
 fn task_data_delete_args(e: &mut Engine, case: &Case) -> Vec<u32> {
     // `006ac010` (`array_clear_sized`) and the edge array's destructor `006cf230` are pathing
     // members now: they run for real, and on the zeroed array (no data) they return at once.
-    for callee in [0x004f_f7e0, 0x0040_1030] {
+    for callee in [RESET_VTABLE, 0x0040_1030] {
         e.register(callee, |_, _| ret(0));
     }
     vec![e.mem.alloc(0x60), case.word(0)]
@@ -98,6 +100,7 @@ fn task_data_request_delete() {
     Diff::new(entry!(0x006e_9f60, pathing::task_data::request_delete(Ptr, u32) -> Ptr))
         .goes_by_address(LOCKFREE_HELPERS)
         .family(&pathing::PATHING)
+        .goes_by_address(&[RESET_VTABLE])
         .inputs(&[Input::Of(&[0, 1, 2, 3, u32::MAX])])
         .setup(task_data_delete_args)
         .run()
@@ -1219,7 +1222,7 @@ const OTHER_FAMILIES: &[u32] = &[
     0x0044_dee0,
     0x0046_0340,
     0x0046_4f30,
-    0x004f_f7e0,
+    RESET_VTABLE,
     0x0050_5c00,
     0x0050_7e10,
     0x0050_8050,
@@ -1229,7 +1232,7 @@ const OTHER_FAMILIES: &[u32] = &[
     0x005d_43c0,
     0x0061_3fb0,
     0x006e_cd40,
-    0x0072_ba80,
+    EMPTY_ARRAY_CALLBACK,
     0x0097_9260,
     0x0098_4230,
     0x0099_62d0,
@@ -3243,7 +3246,7 @@ fn build_pending() {
             let setting = e.mem.alloc(4);
             e.register_double(0x0040_3e20, move |_, _| ret(setting));
             e.register(0x0040_4010, |_, a| ret(a[0].max(a[1])));
-            e.register(0x004f_f7e0, |_, _| ret(0));
+            e.register(RESET_VTABLE, |_, _| ret(0));
             let origin = e.mem.alloc(0x30);
             e.register_double(0x0048_d150, move |_, _| ret(origin));
             // The ray cast's construct, build and destructor (`006e61a0` / `006e6320` /
@@ -3498,6 +3501,7 @@ fn remove_entries_12() {
     .goes_by_address(LOCKFREE_HELPERS)
     .family(&pathing::PATHING)
     .family(&engine_typed::crt::CRT)
+    .goes_by_address(&[EMPTY_ARRAY_CALLBACK])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Flag])
     .setup(|e, case| {
         let data = e.mem.alloc(8 * 12);
@@ -3514,7 +3518,7 @@ fn remove_entries_12() {
         ][case.word(0) as usize];
         if case.word(1) != 0 {
             // Change the header at each call boundary to exercise the original's reloads.
-            e.register(0x0072_ba80, |e, args| {
+            e.register(EMPTY_ARRAY_CALLBACK, |e, args| {
                 let replacement = e.mem.alloc(10 * 12);
                 e.mem.set_u32(args[0] + 4, replacement);
                 e.mem.set_u32(args[0] + 8, 10);
@@ -3667,13 +3671,14 @@ fn location_array_drop() {
     Diff::new(entry!(0x006a_bfc0, search::location_array_drop(Ptr<_>)))
         .goes_by_address(LOCKFREE_HELPERS)
         .family(&pathing::PATHING)
+        .goes_by_address(&[RESET_VTABLE])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             stand_ins(e);
             // Observe the frees through the vtable installed by the destructor.
             e.mem.set_u32(0x0106_b91c + 8, VT_FN + 8);
-            e.register(0x004f_f7e0, |e, args| {
-                log(e, 0x004f_f7e0, args[0]);
+            e.register(RESET_VTABLE, |e, args| {
+                log(e, RESET_VTABLE, args[0]);
                 ret(0)
             });
             let buffer = if case.word(0) == 0 {
@@ -5093,7 +5098,7 @@ fn location_cell() {
 }
 
 fn ray_array_storage(e: &mut Engine, case: &Case) -> u32 {
-    e.register(0x0072_ba80, |_, _| ret(0));
+    e.register(EMPTY_ARRAY_CALLBACK, |_, _| ret(0));
     // The arrays' vtables live in the exe's data.
     e.map(0x0106_d000, 0x1000);
     for vtable in [0x0106_d650, 0x0106_d664] {
@@ -5133,6 +5138,7 @@ fn ray_request_array_destruct() {
     .goes_by_address(LOCKFREE_HELPERS)
     .family(&pathing::PATHING)
     .family(&engine_typed::dispatch::DISPATCH)
+    .goes_by_address(&[EMPTY_ARRAY_CALLBACK])
     .inputs(&[Input::Flag])
     .setup(|e, case| vec![ray_array_storage(e, case)])
     .run()
@@ -5148,6 +5154,7 @@ fn ray_request_array_delete() {
     .goes_by_address(LOCKFREE_HELPERS)
     .family(&pathing::PATHING)
     .family(&engine_typed::dispatch::DISPATCH)
+    .goes_by_address(&[EMPTY_ARRAY_CALLBACK])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| vec![ray_array_storage(e, case), case.word(1)])
     .run()
@@ -5178,6 +5185,7 @@ fn ray_result_array_destruct() {
     .goes_by_address(LOCKFREE_HELPERS)
     .family(&pathing::PATHING)
     .family(&engine_typed::dispatch::DISPATCH)
+    .goes_by_address(&[EMPTY_ARRAY_CALLBACK])
     .inputs(&[Input::Flag])
     .setup(|e, case| vec![ray_array_storage(e, case)])
     .run()
@@ -5193,6 +5201,7 @@ fn ray_result_array_delete() {
     .goes_by_address(LOCKFREE_HELPERS)
     .family(&pathing::PATHING)
     .family(&engine_typed::dispatch::DISPATCH)
+    .goes_by_address(&[EMPTY_ARRAY_CALLBACK])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| vec![ray_array_storage(e, case), case.word(1)])
     .run()
@@ -7122,6 +7131,7 @@ fn ssl_scalar_deleting_destructor() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .family(&pathing::PATHING)
+    .goes_by_address(&[RESET_VTABLE])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.register(0x00aa_1460, |_, _| Ret::default());
@@ -7172,6 +7182,7 @@ fn ssl_copy_new() {
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0051_b840, 0x0051_b860, 0x0051_b8e0])
         .goes_by_address(&[0x0050_2630])
+        .goes_by_address(&[0x009b_0bd0])
         .inputs(&[Input::Word])
         .setup(move |e, case| {
             // `006e3fb0` (`close_point_copy_new`) is a pathing member now: it runs for real; its
@@ -7207,6 +7218,7 @@ fn ssl_copy_to() {
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0051_b840, 0x0051_b860, 0x0051_b8e0])
         .goes_by_address(&[0x0050_2630])
+        .goes_by_address(&[0x009b_0bd0])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             vec![
@@ -7356,7 +7368,7 @@ fn los_request_external_stubs(e: &mut Engine) {
         0x0049_f1f0,
         0x0069_cfe0,
         0x0049_f8f0,
-        0x0072_ba80,
+        EMPTY_ARRAY_CALLBACK,
         0x0086_5e50,
         0x0086_5f60,
         0x0086_4980,
@@ -7405,6 +7417,7 @@ fn los_request_scalar_deleting_destructor() {
     .goes_by_address(LOCKFREE_HELPERS)
     .family(&pathing::PATHING)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[RESET_VTABLE])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         req_stand_ins(e);
@@ -7444,6 +7457,7 @@ fn los_request_copy_new() {
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0051_b840, 0x0051_b860, 0x0051_b8e0])
     .goes_by_address(&[0x0050_2630])
+    .goes_by_address(&[0x0097_9260, 0x009b_0bd0])
     .inputs(&[Input::Word, Input::Word, Input::Word, Input::Word])
     .setup(|e, case| {
         req_stand_ins(e);
@@ -7562,6 +7576,7 @@ fn cover_scalar_deleting_destructor() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .family(&pathing::PATHING)
+    .goes_by_address(&[RESET_VTABLE])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.register(0x00aa_1460, |_, _| Ret::default());
@@ -10650,8 +10665,8 @@ fn combat_cover_location_destruct() {
     .inputs(&[Input::Word])
     .setup(|e, case| {
         stand_ins(e);
-        e.register(0x004f_f7e0, |e, a| {
-            log(e, 0x004f_f7e0, a[0]);
+        e.register(RESET_VTABLE, |e, a| {
+            log(e, RESET_VTABLE, a[0]);
             ret(0)
         });
         let this = e.mem.alloc(0x78);
@@ -10712,7 +10727,7 @@ fn cover_array_stubs(e: &mut Engine) {
         ret(e.mem.alloc(a[1].max(4)))
     });
     // 0072ba80: destroy a range of path entries.
-    e.register(0x0072_ba80, |e, a| {
+    e.register(EMPTY_ARRAY_CALLBACK, |e, a| {
         log(e, 0xba80, a[0]);
         log(e, 0xba81, a[1]);
         log(e, 0xba82, a[2]);
@@ -11404,8 +11419,8 @@ fn cover_location_destruct() {
     .inputs(&[Input::Word])
     .setup(|e, case| {
         stand_ins(e);
-        e.register(0x004f_f7e0, |e, a| {
-            log(e, 0x004f_f7e0, a[0]);
+        e.register(RESET_VTABLE, |e, a| {
+            log(e, RESET_VTABLE, a[0]);
             ret(0)
         });
         let this = e.mem.alloc(0x54);
@@ -11490,8 +11505,8 @@ fn combat_cover_location_scalar_deleting_dtor() {
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, case| {
         stand_ins(e);
-        e.register(0x004f_f7e0, |e, a| {
-            log(e, 0x004f_f7e0, a[0]);
+        e.register(RESET_VTABLE, |e, a| {
+            log(e, RESET_VTABLE, a[0]);
             ret(0)
         });
         e.register(0x0040_1030, |e, a| {
@@ -12160,8 +12175,8 @@ fn ray_cast_request_drop() {
         stand_ins(e);
         // The edge array's destructor `006cf230` is a pathing member now: it runs for real, and
         // on the zeroed array (no data) its release `008454f0` returns at once.
-        e.register(0x004f_f7e0, |e, a| {
-            log(e, 0x004f_f7e0, a[0]);
+        e.register(RESET_VTABLE, |e, a| {
+            log(e, RESET_VTABLE, a[0]);
             ret(0)
         });
         vec![e.mem.alloc(0x60)]
@@ -16932,7 +16947,7 @@ fn bounds_stubs(e: &mut Engine) {
             0x0049_f990,
             0x0084_54f0,
             0x005e_fc90,
-            0x0072_ba80,
+            EMPTY_ARRAY_CALLBACK,
             0x0049_f8f0,
             0x0069_cfe0,
             0x0040_1030,
@@ -18711,7 +18726,7 @@ fn element_28_delete() {
         .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             stand_ins(e);
-            e.register(0x004f_f7e0, |_, _| Ret::default());
+            e.register(RESET_VTABLE, |_, _| Ret::default());
             e.register(0x0040_1030, |_, _| Ret::default());
             vec![e.mem.alloc(0x28), case.word(1)]
         })
@@ -18731,7 +18746,7 @@ fn destruct_elements_28() {
     .inputs(&[Input::Word, Input::Word, Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         stand_ins(e);
-        e.register(0x004f_f7e0, |_, _| Ret::default());
+        e.register(RESET_VTABLE, |_, _| Ret::default());
         e.register(0x0040_1030, |_, _| Ret::default());
         vec![case.word(0), case.word(1), case.word(2)]
     })
@@ -18749,7 +18764,7 @@ fn array_clear_sized() {
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 0x2000])])
         .setup(|e, case| {
             stand_ins(e);
-            e.register(0x004f_f7e0, |_, _| Ret::default());
+            e.register(RESET_VTABLE, |_, _| Ret::default());
             e.register(0x0040_1030, |_, _| Ret::default());
             let a = array(e, case.word(1), 2, 4);
             vec![a, case.word(0)]
@@ -18964,7 +18979,7 @@ fn element_delete_0510() {
         .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             stand_ins(e);
-            e.register(0x004f_f7e0, |_, _| Ret::default());
+            e.register(RESET_VTABLE, |_, _| Ret::default());
             e.register(0x0040_1030, |_, _| Ret::default());
             vec![e.mem.alloc(0x18), case.word(1)]
         })
@@ -19487,7 +19502,7 @@ fn destruct_22d0() {
         .inputs(&[Input::Word])
         .setup(|e, _| {
             stand_ins(e);
-            e.register(0x004f_f7e0, |_, _| Ret::default());
+            e.register(RESET_VTABLE, |_, _| Ret::default());
             vec![e.mem.alloc(0x3c)]
         })
         .run()
@@ -19877,7 +19892,7 @@ fn hide_delete() {
         .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             stand_ins(e);
-            e.register(0x004f_f7e0, |_, _| Ret::default());
+            e.register(RESET_VTABLE, |_, _| Ret::default());
             e.register(0x00aa_1460, |_, _| Ret::default());
             vec![e.mem.alloc(0xdc), case.word(1)]
         })
@@ -19915,7 +19930,7 @@ fn hide_dtor() {
         .inputs(&[Input::Word])
         .setup(|e, _| {
             stand_ins(e);
-            e.register(0x004f_f7e0, |_, _| Ret::default());
+            e.register(RESET_VTABLE, |_, _| Ret::default());
             vec![e.mem.alloc(0xdc)]
         })
         .run()
@@ -20333,7 +20348,7 @@ fn destruct_fe30() {
         ])
         .setup(|e, case| {
             stand_ins(e);
-            e.register(0x004f_f7e0, |_, _| Ret::default());
+            e.register(RESET_VTABLE, |_, _| Ret::default());
             vec![case.word(0), case.word(1), case.word(2)]
         })
         .run()
@@ -20381,7 +20396,7 @@ fn destruct_ff20() {
         ])
         .setup(|e, case| {
             stand_ins(e);
-            e.register(0x004f_f7e0, |_, _| Ret::default());
+            e.register(RESET_VTABLE, |_, _| Ret::default());
             vec![case.word(0), case.word(1), case.word(2)]
         })
         .run()
@@ -20445,7 +20460,7 @@ fn set_size_cff60() {
         .setup(|e, case| {
             stand_ins(e);
             e.register(0x005e_fa80, |_, _| Ret::default());
-            e.register(0x004f_f7e0, |_, _| Ret::default());
+            e.register(RESET_VTABLE, |_, _| Ret::default());
             e.map(0x2000, 0x1000);
             for i in 0..0x400 {
                 e.mem.set_u32(0x2000 + 4 * i, 0x2828_0000 + i);
@@ -20476,7 +20491,7 @@ fn set_size_d01d0() {
         ])
         .setup(|e, case| {
             stand_ins(e);
-            e.register(0x0072_ba80, |_, _| Ret::default());
+            e.register(EMPTY_ARRAY_CALLBACK, |_, _| Ret::default());
             e.register(0x00ec_7230, memmove);
             e.map(0x2000, 0x1000);
             for i in 0..0x400 {
@@ -22303,7 +22318,7 @@ fn ms_case(
         log(e, 0x54f1, a[1]);
         ret(0)
     });
-    e.register(0x0072_ba80, |e, a| {
+    e.register(EMPTY_ARRAY_CALLBACK, |e, a| {
         log(e, 0xba80, a[0]);
         ret(0)
     });
@@ -22789,7 +22804,7 @@ fn pb_update() {
         pb26_search(e, 1);
         let count = case.word(2);
         e.register_double(0x008b_6800, move |_, _| ret(count));
-        for addr in [0x006d_d0d0, 0x004f_f7e0] {
+        for addr in [0x006d_d0d0, RESET_VTABLE] {
             e.register(addr, |_, _| Ret::default());
         }
         // The virtual nodes' buffer: the element accessor `006e8f40` runs for real (the
@@ -22820,7 +22835,7 @@ fn pb_remove_last() {
         stand_ins(e);
         // `006cf000` is a pathing member now: it runs for real. The array has the test vtable;
         // the element destructor `006d32c0` and the range move `006a2270` stand in.
-        e.register(0x004f_f7e0, |_, _| Ret::default());
+        e.register(RESET_VTABLE, |_, _| Ret::default());
         let solution = e.mem.alloc(0x44);
         let vt = vtable(e);
         e.mem.set_u32(solution + 0x20, vt);
@@ -22845,7 +22860,7 @@ fn pb_remove_at() {
     .setup(|e, case| {
         stand_ins(e);
         // Remove the first, middle or last element of a populated pathing-node array.
-        e.register(0x004f_f7e0, |_, _| Ret::default());
+        e.register(RESET_VTABLE, |_, _| Ret::default());
         let solution = e.mem.alloc(0x44);
         let vt = vtable(e);
         e.mem.set_u32(solution + 0x20, vt);
@@ -22955,23 +22970,23 @@ const RC_LOCALS: [LocalAt; 8] = [
 fn rc_ins(e: &mut Engine) {
     stand_ins(e);
     for addr in [
-        0x004f_f7e0, // the location destructor
-        0x0040_1030, // operator delete
-        0x006d_d6f0, // the location's navmesh-info resolve
-        0x004a_39f0, // the filter's mark with 0x26
-        0x0059_ce80, // the filter's mark with 3
-        0x0055_3380, // the aligned free
-        0x004a_3f70, // the pick data's filter
-        0x0050_0a20, // the pick data's cache
-        0x0059_ceb0, // the pick data's collector
-        0x0062_a2b0, // the pick result's reset
-        0x0062_a290, // the collector's reset
-        0x004a_3da0, // the cast's from
-        0x004a_3eb0, // the cast's to
-        0x0043_7c10, // the AABB constructor
-        0x0055_33c0, // the world's lock
-        0x005e_0b60, // the cache's free
-        0x0072_ba80, // the edges' destroy
+        RESET_VTABLE,         // the location destructor
+        0x0040_1030,          // operator delete
+        0x006d_d6f0,          // the location's navmesh-info resolve
+        0x004a_39f0,          // the filter's mark with 0x26
+        0x0059_ce80,          // the filter's mark with 3
+        0x0055_3380,          // the aligned free
+        0x004a_3f70,          // the pick data's filter
+        0x0050_0a20,          // the pick data's cache
+        0x0059_ceb0,          // the pick data's collector
+        0x0062_a2b0,          // the pick result's reset
+        0x0062_a290,          // the collector's reset
+        0x004a_3da0,          // the cast's from
+        0x004a_3eb0,          // the cast's to
+        0x0043_7c10,          // the AABB constructor
+        0x0055_33c0,          // the world's lock
+        0x005e_0b60,          // the cache's free
+        EMPTY_ARRAY_CALLBACK, // the edges' destroy
     ] {
         e.register(addr, |_, _| Ret::default());
     }
@@ -23065,7 +23080,7 @@ fn rc_ins(e: &mut Engine) {
         let buffer = e.mem.u32(a[0] + 4);
         if buffer != 0 {
             let count = e.mem.u32(a[0] + 8);
-            e.call(0x0072_ba80, &[a[0], buffer, count]);
+            e.call(EMPTY_ARRAY_CALLBACK, &[a[0], buffer, count]);
             if a[1] != 0 {
                 e.vcall(a[0], 8, &[buffer]);
                 e.mem.set_u32(a[0] + 4, 0);
@@ -24252,7 +24267,7 @@ fn ea_collect() {
                 Ret::default()
             });
             // The word-element destroy and move `0069add0` calls, stood in.
-            e.register(0x0072_ba80, |e, a| {
+            e.register(EMPTY_ARRAY_CALLBACK, |e, a| {
                 log(e, 0xba80, a[1]);
                 log(e, 0xba81, a[2]);
                 Ret::default()
@@ -24693,7 +24708,7 @@ fn slp_dtor_c1b0() {
         .inputs(&[Input::Word])
         .setup(|e, _| {
             stand_ins(e);
-            e.register(0x004f_f7e0, |_, _| Ret::default());
+            e.register(RESET_VTABLE, |_, _| Ret::default());
             vec![e.mem.alloc(0x2110)]
         })
         .run()
@@ -24712,7 +24727,7 @@ fn slp_delete_c180() {
         .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             stand_ins(e);
-            e.register(0x004f_f7e0, |_, _| Ret::default());
+            e.register(RESET_VTABLE, |_, _| Ret::default());
             e.register(0x0040_1030, |_, _| Ret::default());
             vec![e.mem.alloc(0x2110), case.word(1)]
         })
@@ -25438,11 +25453,11 @@ fn sol_stubs(e: &mut Engine) {
         },
     );
     // Placement new answers its second word.
-    e.register(0x004f_f7e0, |e, a| {
+    e.register(RESET_VTABLE, |e, a| {
         log(e, 0x4ff7e0, a[0]);
         ret(0)
     });
-    e.register(0x0072_ba80, |e, a| {
+    e.register(EMPTY_ARRAY_CALLBACK, |e, a| {
         log(e, 0x72ba80, a[0]);
         ret(0)
     });
@@ -27030,12 +27045,12 @@ fn tds_stand_ins(e: &mut Engine) {
     e.register(0x00aa_42e0, |_, a| ret(a[0].wrapping_add(1)));
     e.register(0x0099_6840, |_, _| ret(0));
     e.register(0x009f_6540, |_, _| ret(0));
-    e.register(0x0072_ba80, |_, _| ret(0));
+    e.register(EMPTY_ARRAY_CALLBACK, |_, _| ret(0));
     e.register(0x0048_3710, |_, _| ret(0));
     e.register(0x0098_2610, |_, _| ret(0));
     e.register(0x005e_04c0, |_, _| ret(0));
     e.register(0x005e_04f0, |_, _| ret(0));
-    e.register(0x004f_f7e0, |_, _| ret(0));
+    e.register(RESET_VTABLE, |_, _| ret(0));
     e.register(0x0058_6400, |_, _| ret(0));
     e.register(0x0040_fc90, |_, _| ret(5));
     e.register(0x0040_fca0, |_, _| ret(0));
@@ -27600,7 +27615,7 @@ fn single_node_search(e: &mut Engine, this: u32, goal: u32) {
     navmesh_search_constants(e);
     navmesh_search_vtables(e);
     e.register(0x009a_3c50, |e, a| ret(e.mem.alloc(a[1].max(1) * 0x14)));
-    e.register(0x0072_ba80, |_, _| Ret::default());
+    e.register(EMPTY_ARRAY_CALLBACK, |_, _| Ret::default());
 }
 
 fn tds_manager(e: &mut Engine, sliced: u32) {
@@ -28725,10 +28740,10 @@ fn los22_stubs(e: &mut Engine) {
         (0x00aa_62c0, 0x62c0),
         (0x0049_68b0, 0x68b0),
         (0x0049_6910, 0x6910),
-        (0x004f_f7e0, 0xf7e0),
+        (RESET_VTABLE, 0xf7e0),
         (0x0060_0ab0, 0x0ab0),
         (0x0084_b5c0, 0xb5c0),
-        (0x0072_ba80, 0xba80),
+        (EMPTY_ARRAY_CALLBACK, 0xba80),
         (0x005e_f650, 0xf650),
     ] {
         e.register_double(addr, move |e, a| {
@@ -32269,7 +32284,7 @@ fn fn_006d0b80() {
 /// getters (`0099e040`, `0048ee50`, floats in ST0).
 fn solver_stubs(e: &mut Engine) {
     scope_stubs(e);
-    e.register_double(0x004f_f7e0, |e, a| {
+    e.register_double(RESET_VTABLE, |e, a| {
         e.map(0, 0x1000); // a null pointer's read at +4 lands here and both sides continue
         log(e, 0x4ff7e0, a[0]);
         ret(0)
@@ -33117,8 +33132,8 @@ fn pathing_cover_location_dtor_32c0() {
         .inputs(&[Input::Word])
         .setup(|e, case| {
             stand_ins(e);
-            e.register_double(0x004f_f7e0, |e, a| {
-                log(e, 0x004f_f7e0, a[0]);
+            e.register_double(RESET_VTABLE, |e, a| {
+                log(e, RESET_VTABLE, a[0]);
                 ret(0)
             });
             let this = e.mem.alloc(0x54);
@@ -33170,8 +33185,8 @@ fn combat_cover_location_delete_3370() {
     .inputs(&inputs1(&[Input::Of(&[0, 1, 2, 3, u32::MAX])]))
     .setup(|e, case| {
         stand_ins(e);
-        e.register_double(0x004f_f7e0, |e, a| {
-            log(e, 0x004f_f7e0, a[0]);
+        e.register_double(RESET_VTABLE, |e, a| {
+            log(e, RESET_VTABLE, a[0]);
             ret(0)
         });
         e.register_double(0x0040_1030, |e, a| {
@@ -33195,8 +33210,8 @@ fn combat_cover_location_dtor_33a0() {
         .inputs(&[Input::Word])
         .setup(|e, case| {
             stand_ins(e);
-            e.register_double(0x004f_f7e0, |e, a| {
-                log(e, 0x004f_f7e0, a[0]);
+            e.register_double(RESET_VTABLE, |e, a| {
+                log(e, RESET_VTABLE, a[0]);
                 ret(0)
             });
             let this = e.mem.alloc(0x78);
@@ -33671,7 +33686,7 @@ fn safe_straight_line_path_point() {
         // its own address), the location destruct, the scale (1.0), the minimum-distance
         // store, the request origin, and the resolve that fails the solver's origin.
         e.register_double(0x006d_cd70, |_, a| ret(a[0]));
-        e.register_double(0x004f_f7e0, |_, _| ret(0));
+        e.register_double(RESET_VTABLE, |_, _| ret(0));
         e.register_double(0x0056_7400, |_, _| ret_f(1.0));
         e.register_double(0x0050_7610, |e, a| {
             e.mem.set_f32(a[0] + 0xb0, f32::from_bits(a[1]));
@@ -34514,7 +34529,7 @@ fn query_stand_ins(e: &mut Engine, info: u32) {
     });
     // `ResolveToClosestNavmeshAndTriangle`: QFLAGS bit 1.
     e.register_double(0x006d_dc00, |e, _| ret((e.mem.u32(QFLAGS) >> 1) & 1));
-    e.register_double(0x004f_f7e0, |_, _| ret(0));
+    e.register_double(RESET_VTABLE, |_, _| ret(0));
     // Copies the position (+4) to `out`.
     e.register_double(0x005c_3420, |e, a| {
         for i in 0..3 {
@@ -36543,6 +36558,18 @@ fn run_update_cycle() {
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006c_39c0)
+        .goes_by_address(&[
+            0x0042_5fd0,
+            0x0043_d410,
+            0x0045_7070,
+            0x0054_4c30,
+            0x0054_4c60,
+            0x0054_ddd0,
+            0x0055_2bb0,
+            0x0070_ec90,
+            0x00a5_9c60,
+            0x00a5_a040,
+        ])
         .inputs(&[Input::Of(&[0, 1]), Input::Word, Input::Flag])
         .setup(|e, case| {
             batch24c_stubs(e);
@@ -38233,7 +38260,7 @@ fn pb26_search(e: &mut Engine, found: u32) {
         ret(a[0])
     }); // construct from point and location
     e.register(0x006d_d460, |_, _| Ret::default()); // set position
-    e.register(0x004f_f7e0, |_, _| Ret::default()); // location destruct
+    e.register(RESET_VTABLE, |_, _| Ret::default()); // location destruct
     e.register(0x0071_9b20, |_, _| ret(u32::MAX)); // array find: none
                                                    // The bool array find `006cf700` is a pathing member: it runs for real.
     e.register(0x0084_54f0, |_, _| Ret::default()); // array clear
@@ -38326,7 +38353,7 @@ fn pb26_search(e: &mut Engine, found: u32) {
     e.register(0x009a_3910, |e, a| ret(e.mem.u32(a[0] + 0xc) * 2 + 4)); // grown capacity
     e.register(0x0086_9600, |e, a| ret(e.mem.u32(a[0] + 0xc) / 2 + 1)); // shrunk capacity
                                                                         // pathing node range move
-    e.register(0x0072_ba80, |_, _| Ret::default()); // space range destruct
+    e.register(EMPTY_ARRAY_CALLBACK, |_, _| Ret::default()); // space range destruct
     e.register(0x009f_6540, |_, _| Ret::default()); // link array reallocate
                                                     // The segment array's append `006cf4c0` is a pathing member: it runs for real.
                                                     // bool scrap array add
@@ -39331,7 +39358,7 @@ fn pb26_reserve_spaces() {
     .inputs(&[Input::Word, Input::Of(&[2, 4, 5])]) // the count
     .setup(|e, case| {
         stand_ins(e);
-        e.register(0x0072_ba80, |_, _| Ret::default()); // SPACE_RANGE_DESTRUCT
+        e.register(EMPTY_ARRAY_CALLBACK, |_, _| Ret::default()); // SPACE_RANGE_DESTRUCT
         let data = e.mem.alloc(0xc * 4);
         vec![array(e, data, 3, 4), case.word(1)]
     })
@@ -39352,7 +39379,7 @@ fn pb26_reserve_links() {
     .inputs(&[Input::Word, Input::Of(&[2, 4, 5])]) // the count
     .setup(|e, case| {
         stand_ins(e);
-        e.register(0x0072_ba80, |_, _| Ret::default()); // SPACE_RANGE_DESTRUCT
+        e.register(EMPTY_ARRAY_CALLBACK, |_, _| Ret::default()); // SPACE_RANGE_DESTRUCT
         e.register(0x009f_6540, |_, _| Ret::default()); // LINK_ARRAY_REALLOCATE
         let data = e.mem.alloc(0x10 * 4);
         vec![array(e, data, 3, 4), case.word(1)]
@@ -39445,7 +39472,7 @@ fn pb_remove_node() {
         stand_ins(e);
         // The element destructor `006d32c0` stands in; the range move `006a2270` runs
         // translated, its moves through the stand-in `memmove`.
-        e.register(0x004f_f7e0, |_, _| Ret::default());
+        e.register(RESET_VTABLE, |_, _| Ret::default());
         e.register(0x00ec_7230, memmove);
         e.map(0x2000, 0x1000);
         for i in 0..0x400 {
@@ -39473,7 +39500,7 @@ fn pb_clear_nodes() {
         stand_ins(e);
         // The element destructor `006d32c0` stands in (the range destructor `006cff20` runs for
         // real and reaches it).
-        e.register(0x004f_f7e0, |_, _| Ret::default());
+        e.register(RESET_VTABLE, |_, _| Ret::default());
         e.map(0x2000, 0x1000);
         for i in 0..0x400 {
             e.mem.set_u32(0x2000 + 4 * i, 0x2c2c_0000 + i);
@@ -42480,7 +42507,7 @@ fn batch24b_location_stubs(e: &mut Engine, resolve_ok: u32) {
         }
         ret(a[0])
     });
-    e.register(0x004f_f7e0, |_, _| ret(0));
+    e.register(RESET_VTABLE, |_, _| ret(0));
     e.register(0x0046_4ff0, |e, a| {
         e.mem.set_u32(a[0], a[1]);
         ret(a[0])
@@ -43320,7 +43347,7 @@ fn batch24b_array_stubs(e: &mut Engine, _case: &Case) {
     e.register(0x009a_3910, |_, _| ret(8));
     e.register(0x009f_6540, |_, _| Ret::default());
     e.register(0x0086_9600, |_, _| ret(2));
-    e.register(0x0072_ba80, |e, a| {
+    e.register(EMPTY_ARRAY_CALLBACK, |e, a| {
         log(e, 0xba80, a[2]);
         Ret::default()
     });
@@ -46325,15 +46352,15 @@ fn req_stand_ins(e: &mut Engine) {
 /// The request base's untyped callees, stubbed.
 fn req_base_stubs(e: &mut Engine) {
     for a in [
-        0x0049_68b0, // NiRefObject ctor
-        0x0054_0720, // ActorLockData ctor
-        0x0050_2630, // lock data copy
-        0x0050_2670, // lock data from actor
-        0x004f_f7e0, // PathingLocation dtor body
-        0x0049_6910, // NiRefObject dtor body
-        0x0084_54f0, // BSSimpleArray release
-        0x00aa_1460, // sized operator delete
-        0x0040_1030, // operator delete
+        0x0049_68b0,  // NiRefObject ctor
+        0x0054_0720,  // ActorLockData ctor
+        0x0050_2630,  // lock data copy
+        0x0050_2670,  // lock data from actor
+        RESET_VTABLE, // PathingLocation dtor body
+        0x0049_6910,  // NiRefObject dtor body
+        0x0084_54f0,  // BSSimpleArray release
+        0x00aa_1460,  // sized operator delete
+        0x0040_1030,  // operator delete
     ] {
         e.register(a, |_, _| ret(0));
     }
@@ -47059,7 +47086,7 @@ fn req_avoid_array_set_size() {
     ])
     .setup(|e, case| {
         req_stand_ins(e);
-        for a in [0x0072_ba80, 0x0084_54f0] {
+        for a in [EMPTY_ARRAY_CALLBACK, 0x0084_54f0] {
             e.register(a, |_, _| ret(0));
         }
         // The typed 006e3c90/006e3d30 run for real: placement new answers its slot, memmove copies.
@@ -47298,7 +47325,7 @@ fn slos_build_stubs(e: &mut Engine) {
     e.register(0x004a_8f20, |e, a| {
         ret((a[0] & 0xff) & e.mem.u32(CASE0 + 32))
     });
-    e.register(0x004f_f7e0, |_, _| ret(0));
+    e.register(RESET_VTABLE, |_, _| ret(0));
     // For the goal-node resolution: not formless, and a holder-new that stores its object.
     e.register(0x0046_4ff0, |e, a| {
         e.mem.set_u32(a[0], a[1]);
@@ -50027,7 +50054,7 @@ fn heap(e: &mut Engine) {
 /// exe's array vtables the clear's vtable call reads (`0106b1a4`, `0106b1b8`, `0106b1cc`, not in
 /// `stand_ins`' list).
 fn array_clear_stand_ins(e: &mut Engine) {
-    e.register(0x0072_ba80, |e, a| {
+    e.register(EMPTY_ARRAY_CALLBACK, |e, a| {
         log(e, 0xba80, a[1]);
         log(e, 0xba81, a[2]);
         ret(0)
@@ -50183,7 +50210,7 @@ fn sa_remove_words() {
     .inputs(&[Input::Of(&[0, 1, 2, 5]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         stand_ins(e);
-        e.register(0x0072_ba80, |e, a| {
+        e.register(EMPTY_ARRAY_CALLBACK, |e, a| {
             log(e, 0xba80, a[1]);
             log(e, 0xba81, a[2]);
             ret(0)
@@ -52225,7 +52252,7 @@ fn oc_collect_outer_portals() {
         e.register(0x0076_b610, |e, a| ret(u32::from(e.mem.u32(a[0] + 8) == 0)));
         e.register(0x0072_9970, |_, _| ret(0));
         e.register(0x0086_9600, |_, _| ret(8));
-        e.register(0x0072_ba80, |_, _| ret(0));
+        e.register(EMPTY_ARRAY_CALLBACK, |_, _| ret(0));
         vec![this, list]
     })
     .run()
@@ -52249,7 +52276,7 @@ fn oc_edge_handle_remove() {
     .setup(|e, case| {
         stand_ins(e);
         e.register(0x0086_9600, |_, _| ret(8));
-        e.register(0x0072_ba80, |_, _| ret(0));
+        e.register(EMPTY_ARRAY_CALLBACK, |_, _| ret(0));
         let array = e.mem.alloc(0x10);
         let array_vt = vtable(e);
         e.mem.set_u32(array, array_vt);
@@ -52596,7 +52623,7 @@ fn oc_split_nav_mesh() {
                 0x0071_9b20,
                 0x0072_9970,
                 0x0086_9600,
-                0x0072_ba80,
+                EMPTY_ARRAY_CALLBACK,
                 0x0040_1970,
             ] {
                 e.register(address, |_, _| ret(0));
@@ -56307,7 +56334,7 @@ fn pov29_stubs(e: &mut Engine, _found: &Cell<bool>) {
         log(e, 0xd010, a[0]);
         ret(a[0])
     });
-    e.register(0x004f_f7e0, |_, _| ret(0));
+    e.register(RESET_VTABLE, |_, _| ret(0));
     e.register(0x009a_3830, |e, a| {
         ret(u32::from(e.mem.u32(a[0]) == e.mem.u32(a[1])))
     });
@@ -57681,7 +57708,7 @@ fn nls_load_doubles(e: &mut Engine) {
         0x0040_1460, // free, memcpy
         0x005a_8040,
         // 0x006b6990 (the info map's attach/remove) is a batch-32a native member now.
-        0x0072_ba80, // the element destructor
+        EMPTY_ARRAY_CALLBACK, // the element destructor
         0x009f_6540,
         0x005e_f6a0, // the reallocate calls
         0x0064_4490,
@@ -57822,7 +57849,7 @@ fn nls_u16_set_size() {
     ])
     .setup(|e, case| {
         stand_ins(e);
-        for a in [0x0072_ba80, 0x005e_f6a0, 0x005e_f650] {
+        for a in [EMPTY_ARRAY_CALLBACK, 0x005e_f6a0, 0x005e_f650] {
             e.register(a, |_, _| Ret::default());
         }
         e.map(0x2000, 0x1000);
@@ -58466,7 +58493,7 @@ fn nls_vertex_set_size() {
         Input::Of(&[0, 1]),
         Input::Of(&[0, 4, 8]),
     ])
-    .setup(|e, case| nls_set_size_setup(e, case, &[0x0072_ba80], false))
+    .setup(|e, case| nls_set_size_setup(e, case, &[EMPTY_ARRAY_CALLBACK], false))
     .run()
     .assert_same();
 }
@@ -58536,7 +58563,14 @@ fn nls_triangle_set_size() {
         Input::Of(&[0, 1]),
         Input::Of(&[0, 4, 8]),
     ])
-    .setup(|e, case| nls_set_size_setup(e, case, &[0x009f_6540, 0x0064_4490, 0x0072_ba80], false))
+    .setup(|e, case| {
+        nls_set_size_setup(
+            e,
+            case,
+            &[0x009f_6540, 0x0064_4490, EMPTY_ARRAY_CALLBACK],
+            false,
+        )
+    })
     .run()
     .assert_same();
 }
@@ -58592,7 +58626,7 @@ fn nls_edge_info_set_size() {
         Input::Of(&[0, 1]),
         Input::Of(&[0, 4, 8]),
     ])
-    .setup(|e, case| nls_set_size_setup(e, case, &[0x0072_ba80], true))
+    .setup(|e, case| nls_set_size_setup(e, case, &[EMPTY_ARRAY_CALLBACK], true))
     .run()
     .assert_same();
 }
@@ -58662,7 +58696,7 @@ fn nls_door_portal_set_size() {
         Input::Of(&[0, 1]),
         Input::Of(&[0, 4, 8]),
     ])
-    .setup(|e, case| nls_set_size_setup(e, case, &[0x0072_ba80], true))
+    .setup(|e, case| nls_set_size_setup(e, case, &[EMPTY_ARRAY_CALLBACK], true))
     .run()
     .assert_same();
 }
@@ -58803,7 +58837,7 @@ fn nls_copy_into_other() {
         for a in [
             0x0069_dd50, // the grid copy
             0x0063_3c90, // the NiPointer construct
-            0x0072_ba80,
+            EMPTY_ARRAY_CALLBACK,
             0x009f_6540,
             0x0064_4490,
             0x005e_f650, // the constructs
@@ -58882,7 +58916,7 @@ fn nls_int_array_dtor() {
     ])
     .setup(|e, case| {
         stand_ins(e);
-        e.register(0x0072_ba80, |_, _| Ret::default());
+        e.register(EMPTY_ARRAY_CALLBACK, |_, _| Ret::default());
         e.map(0x2000, 0x1000);
         let data = if case.word(0) == 0 { 0 } else { 0x2000 };
         let size = case.word(1);
@@ -58971,7 +59005,7 @@ fn nls_int_array_delete() {
     .setup(|e, case| {
         stand_ins(e);
         e.register(0x0040_1030, |_, _| Ret::default());
-        e.register(0x0072_ba80, |_, _| Ret::default());
+        e.register(EMPTY_ARRAY_CALLBACK, |_, _| Ret::default());
         e.map(0x2000, 0x1000);
         let data = if case.word(1) == 0 { 0 } else { 0x2000 };
         let size = case.word(2);
@@ -59485,7 +59519,7 @@ fn nls_copy_vertices() {
     .goes_by_address(&[0x0084_54f0])
     .plain(0x0069_4e30)
     .inputs(&[Input::Of(&[0, 2, 5])]) // the element count
-    .setup(|e, case| nls_copy_setup(e, case, &[0x0072_ba80]))
+    .setup(|e, case| nls_copy_setup(e, case, &[EMPTY_ARRAY_CALLBACK]))
     .run()
     .assert_same();
 }
@@ -59568,7 +59602,7 @@ fn nls_copy_triangles() {
     .goes_by_address(&[0x0084_54f0])
     .plain(0x0069_4ea0)
     .inputs(&[Input::Of(&[0, 2, 5])]) // the element count
-    .setup(|e, case| nls_copy_setup(e, case, &[0x009f_6540, 0x0064_4490, 0x0072_ba80]))
+    .setup(|e, case| nls_copy_setup(e, case, &[0x009f_6540, 0x0064_4490, EMPTY_ARRAY_CALLBACK]))
     .run()
     .assert_same();
 }
@@ -59843,7 +59877,7 @@ fn nls_copy_edge_infos() {
     .goes_by_address(&[0x0084_54f0, 0x00ec_7230])
     .plain(0x0069_4f20)
     .inputs(&[Input::Of(&[0, 2, 5])]) // the element count
-    .setup(|e, case| nls_copy_setup(e, case, &[0x0072_ba80]))
+    .setup(|e, case| nls_copy_setup(e, case, &[EMPTY_ARRAY_CALLBACK]))
     .run()
     .assert_same();
 }
@@ -59925,7 +59959,7 @@ fn nls_copy_unsigned_shorts() {
         stand_ins(e);
         e.register(0x005e_f6a0, |_, _| Ret::default());
         e.register(0x005e_f650, |_, _| Ret::default());
-        e.register(0x0072_ba80, |_, _| Ret::default());
+        e.register(EMPTY_ARRAY_CALLBACK, |_, _| Ret::default());
         e.register(0x005e_eda0, |e, a| ret(e.mem.u32(a[0] + 4) + a[1] * 2));
         let src_data = e.mem.alloc(0x100);
         for i in 0..0x40u32 {
@@ -60179,7 +60213,7 @@ fn nls_copy_closed_doors() {
     .goes_by_address(&[0x0084_54f0])
     .plain(0x0069_5040)
     .inputs(&[Input::Of(&[0, 2, 5])]) // the element count
-    .setup(|e, case| nls_copy_setup(e, case, &[0x0072_ba80]))
+    .setup(|e, case| nls_copy_setup(e, case, &[EMPTY_ARRAY_CALLBACK]))
     .run()
     .assert_same();
 }
@@ -60846,7 +60880,7 @@ fn append_virtual_node() {
             log(e, 0xd6f0, a[1]);
             ret(1)
         });
-        e.register(0x004f_f7e0, |e, a| {
+        e.register(RESET_VTABLE, |e, a| {
             log(e, 0xf7e0, a[0]);
             ret(0)
         });
@@ -61334,7 +61368,7 @@ fn solver_get_nav_mesh_z_for_location() {
             e.mem.write(a[1], &bytes);
             ret(a[1])
         });
-        e.register(0x004f_f7e0, |_, _| ret(0));
+        e.register(RESET_VTABLE, |_, _| ret(0));
         vec![w.location + 4, cell, world_space, out]
     })
     .run()
@@ -61950,7 +61984,7 @@ fn navmeshrender_colour_array_destructor() {
         .common()
         .inputs(&[Input::Flag])
         .setup(|e, case| {
-            e.register(0x0072_ba80, |_, _| Ret::default());
+            e.register(EMPTY_ARRAY_CALLBACK, |_, _| Ret::default());
             let this = array_with_buffer(e);
             if case.word(0) == 0 {
                 e.mem.set_u32(this + 4, 0);
@@ -61967,7 +62001,7 @@ fn navmeshrender_byte_array_destructor() {
         .common()
         .inputs(&[Input::Flag])
         .setup(|e, case| {
-            e.register(0x0072_ba80, |_, _| Ret::default());
+            e.register(EMPTY_ARRAY_CALLBACK, |_, _| Ret::default());
             let this = array_with_buffer(e);
             if case.word(0) == 0 {
                 e.mem.set_u32(this + 4, 0);
@@ -61989,7 +62023,7 @@ fn navmeshrender_colour_array_scalar_deleting_destructor() {
     .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
-        e.register(0x0072_ba80, |_, _| Ret::default());
+        e.register(EMPTY_ARRAY_CALLBACK, |_, _| Ret::default());
         e.register(0x0040_1030, |_, a| ret(a[0]));
         vec![array_with_buffer(e), case.word(0)]
     })
@@ -62008,7 +62042,7 @@ fn navmeshrender_byte_array_scalar_deleting_destructor() {
     .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
-        e.register(0x0072_ba80, |_, _| Ret::default());
+        e.register(EMPTY_ARRAY_CALLBACK, |_, _| Ret::default());
         e.register(0x0040_1030, |_, a| ret(a[0]));
         vec![array_with_buffer(e), case.word(0)]
     })
@@ -62035,7 +62069,7 @@ fn navmeshrender_colour_array_set_size() {
         e.register(VT_FN + 4, |e, a| ret(e.mem.alloc(a[1].max(1) * 16)));
         e.register(VT_FN + 8, |_, _| Ret::default());
         e.register(0x009f_6540, |e, a| ret(e.mem.alloc(a[1].max(1) * 16)));
-        e.register(0x0072_ba80, |_, _| Ret::default());
+        e.register(EMPTY_ARRAY_CALLBACK, |_, _| Ret::default());
         e.register(0x0041_4430, |_, a| ret(a[0]));
         let this = e.mem.alloc(0x10);
         let buffer = e.mem.alloc(0x100);
@@ -62648,7 +62682,7 @@ fn navmeshrender_add_draw_only_nav_meshes() {
         });
         e.register(0x0049_f1f0, |_, _| Ret::default());
         e.register(0x009f_6540, |e, a| ret(e.mem.alloc(a[1].max(1) * 16)));
-        e.register(0x0072_ba80, |_, _| Ret::default());
+        e.register(EMPTY_ARRAY_CALLBACK, |_, _| Ret::default());
         e.register(0x0049_f8f0, |_, _| Ret::default());
         e.register(0x0084_54f0, |_, _| Ret::default());
         e.register(0x00ec_5fce, |_, _| Ret::default());
@@ -62856,7 +62890,7 @@ fn navmesh_search_static_avoid_array_dtor_frees_the_buffer() {
     .setup(|e, case| {
         stand_ins(e);
         navmesh_search_vtables(e);
-        e.register(0x0072_ba80, |_, _| Ret::default());
+        e.register(EMPTY_ARRAY_CALLBACK, |_, _| Ret::default());
         vec![navmesh_search_array(
             e,
             if case.word(0) == 0 { 0 } else { 2 },
@@ -62880,7 +62914,7 @@ fn navmesh_search_static_avoid_array_deleting_dtor_frees_on_bit_0() {
     .setup(|e, case| {
         stand_ins(e);
         navmesh_search_vtables(e);
-        e.register(0x0072_ba80, |_, _| Ret::default());
+        e.register(EMPTY_ARRAY_CALLBACK, |_, _| Ret::default());
         e.register(0x0040_1030, |_, _| Ret::default());
         vec![navmesh_search_array(e, 1, 1), case.word(0)]
     })
@@ -62896,7 +62930,7 @@ fn navmesh_search_node_array_dtor_frees_the_buffer() {
         .setup(|e, case| {
             stand_ins(e);
             navmesh_search_vtables(e);
-            e.register(0x0072_ba80, |_, _| Ret::default());
+            e.register(EMPTY_ARRAY_CALLBACK, |_, _| Ret::default());
             vec![navmesh_search_array(
                 e,
                 if case.word(0) == 0 { 0 } else { 2 },
@@ -62920,7 +62954,7 @@ fn navmesh_search_node_array_deleting_dtor_frees_on_bit_0() {
     .setup(|e, case| {
         stand_ins(e);
         navmesh_search_vtables(e);
-        e.register(0x0072_ba80, |_, _| Ret::default());
+        e.register(EMPTY_ARRAY_CALLBACK, |_, _| Ret::default());
         e.register(0x0040_1030, |_, _| Ret::default());
         vec![navmesh_search_array(e, 1, 1), case.word(0)]
     })
@@ -62940,7 +62974,7 @@ fn navmesh_search_scrap_array_dtor_clears_twice() {
     .setup(|e, case| {
         stand_ins(e);
         navmesh_search_vtables(e);
-        e.register(0x0072_ba80, |_, _| Ret::default());
+        e.register(EMPTY_ARRAY_CALLBACK, |_, _| Ret::default());
         vec![navmesh_search_array(
             e,
             if case.word(0) == 0 { 0 } else { 2 },
@@ -62964,7 +62998,7 @@ fn navmesh_search_scrap_array_deleting_dtor_frees_on_bit_0() {
     .setup(|e, case| {
         stand_ins(e);
         navmesh_search_vtables(e);
-        e.register(0x0072_ba80, |_, _| Ret::default());
+        e.register(EMPTY_ARRAY_CALLBACK, |_, _| Ret::default());
         e.register(0x0040_1030, |_, _| Ret::default());
         vec![navmesh_search_array(e, 1, 1), case.word(0)]
     })
@@ -63375,7 +63409,7 @@ fn navmesh_search_build_path_fills_backwards() {
     .setup(|e, case| {
         stand_ins(e);
         e.register(0x009a_3c50, |e, a| ret(e.mem.alloc(a[1].max(1) * 0x14)));
-        e.register(0x0072_ba80, |_, _| Ret::default());
+        e.register(EMPTY_ARRAY_CALLBACK, |_, _| Ret::default());
         let this = e.mem.alloc(0x20a4);
         let count = match case.word(0) {
             0 => 1,
@@ -63429,7 +63463,7 @@ fn navmesh_search_node_array_set_size_grows_and_shrinks() {
     .setup(|e, case| {
         stand_ins(e);
         e.register(0x009a_3c50, |e, a| ret(e.mem.alloc(a[1].max(1) * 0x14)));
-        e.register(0x0072_ba80, |_, _| Ret::default());
+        e.register(EMPTY_ARRAY_CALLBACK, |_, _| Ret::default());
         let size = if case.word(1) == 8 { 6 } else { case.word(2) };
         let array = navmesh_search_sized_array(e, size, case.word(1));
         vec![array, case.word(0), case.word(3)]
@@ -63455,7 +63489,7 @@ fn navmesh_search_link_array_set_size_uses_12_byte_elements() {
     ])
     .setup(|e, case| {
         stand_ins(e);
-        e.register(0x0072_ba80, |_, _| Ret::default());
+        e.register(EMPTY_ARRAY_CALLBACK, |_, _| Ret::default());
         let size = if case.word(1) == 8 { 6 } else { case.word(2) };
         let array = navmesh_search_sized_array(e, size, case.word(1));
         vec![array, case.word(0), case.word(3)]
@@ -63607,7 +63641,7 @@ fn navmesh_search_search_returns_the_goal_and_builds_its_path() {
         e.register(0x0040_1020, |_, _| ret(0x011f_6238));
         e.register(0x00aa_42e0, |_, a| ret(a[0] + 1));
         e.register(0x009a_3c50, |e, a| ret(e.mem.alloc(a[1].max(1) * 0x14)));
-        e.register(0x0072_ba80, |_, _| Ret::default());
+        e.register(EMPTY_ARRAY_CALLBACK, |_, _| Ret::default());
         let variant = case.word(0);
         let this = e.mem.alloc(0x20a4);
         e.mem.set_f32(this + 0x1ff4, 100.0);
@@ -63888,7 +63922,7 @@ fn search_run_case(e: &mut Engine, variant: u32) -> [u32; 7] {
     e.register(0x0042_fa40, |_, _| Ret::default());
     e.register(0x0042_f830, |_, _| Ret::default());
     e.register(0x009a_3c50, |e, a| ret(e.mem.alloc(a[1].max(1) * 0x14)));
-    e.register(0x0072_ba80, |_, _| Ret::default());
+    e.register(EMPTY_ARRAY_CALLBACK, |_, _| Ret::default());
     // The output arrays and the high-level solution.
     let nodes_buffer = e.mem.alloc(0x40);
     let nodes = array(e, nodes_buffer, 0, 4);

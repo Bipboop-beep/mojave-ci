@@ -168,6 +168,7 @@ fn facegen_image_destructors() {
         .family(&facegen::FACEGEN)
         .family(&leaf::LEAVES)
         .ignore_calls(&IGNORED)
+        .goes_by_address(&[0x0044_dee0])
         .inputs(&[Input::Of(&[0, 1, 6])])
         .setup(|e, case: &Case| {
             stand_ins(e);
@@ -182,6 +183,7 @@ fn facegen_image_destructors() {
     .family(&facegen::FACEGEN)
     .family(&leaf::LEAVES)
     .ignore_calls(&IGNORED)
+    .goes_by_address(&[0x0044_dee0])
     .inputs(&[Input::Of(&[0, 3]), Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case: &Case| {
         stand_ins(e);
@@ -279,6 +281,7 @@ fn facegen_image_colour_vector() {
         .family(&facegen::FACEGEN)
         .family(&leaf::LEAVES)
         .ignore_calls(&IGNORED)
+        .goes_by_address(&[0x0044_dee0])
         .inputs(&[Input::Of(&[3, 0, 1, 2, 4, 5, 6])])
         .setup(|e, case: &Case| {
             stand_ins(e);

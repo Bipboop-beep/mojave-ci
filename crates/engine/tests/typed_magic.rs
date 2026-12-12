@@ -3,7 +3,19 @@
 //! family's row is `Threads::Both`, so each comparison runs under both control words.
 
 use engine as _;
+use engine_core::typed::diff::Diff;
 use engine_core::{Engine, Ret};
+use engine_typed::magic;
+
+trait SavedEffect {
+    fn with_save_version(self) -> Self;
+}
+
+impl SavedEffect for Diff {
+    fn with_save_version(self) -> Self {
+        self.family(&magic::MAGIC).goes_by_address(&[SAVE_VERSION])
+    }
+}
 
 const ROUNDING_BY_THREAD: [u16; 5] = [0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 
@@ -40,6 +52,8 @@ fn block(e: &mut Engine, size: u32, words: &[u32]) -> u32 {
     at
 }
 
+const SAVE_VERSION: u32 = 0x008d_f040;
+const DELETE_ITEM: u32 = 0x0044_59e0;
 const ACTOR_TARGET: u32 = 0x94;
 const TARGET_IS_ACTOR: u32 = 0xc;
 

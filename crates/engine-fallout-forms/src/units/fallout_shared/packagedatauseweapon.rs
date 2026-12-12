@@ -1505,7 +1505,11 @@ mod n038_tests {
             let (result, log) = run(&mut e, 0x0067_d940, &[this, flags]);
             assert_eq!(result.u32(), this);
             assert_eq!(e.mem.u32(this), ACTOR_PACKAGE_DATA_VTABLE);
-            assert_eq!(log.len(), usize::from(frees));
+            let mut expected = vec![(0x0067_d970, vec![this])];
+            if frees {
+                expected.push((FREE, vec![this]));
+            }
+            assert_eq!(log, expected);
         }
     }
 }

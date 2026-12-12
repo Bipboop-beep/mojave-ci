@@ -5097,9 +5097,11 @@ mod tests {
             CELL_DETACH_STEP_A,
             CELL_DETACH_STEP_B,
             CELL_SET_STATE,
+            0x0055_2da0,
             CELL_SET_TERRAIN_UPDATE,
             CELL_CLEAR_LOADED_STATE,
             CELL_SET_ATTACHED_FLAG,
+            0x0055_2ba0,
             NAV_MESH_RENDER_REMOVE,
             FORM_ID,
             FORM_HAS_CHANGES,
@@ -6568,7 +6570,13 @@ mod tests {
             e.mem.set_u32(at, 0xdead);
             start_log(&mut e);
             e.call(entry, &args![at]);
-            assert_eq!(calls(&e), vec![(LISTENER_MEMBER_DESTRUCT, vec![at + 0x0c])]);
+            assert_eq!(
+                calls(&e),
+                vec![
+                    (LISTENER_MEMBER_DESTRUCT, vec![at + 0x0c]),
+                    (0x0055_4650, vec![at])
+                ]
+            );
             assert_eq!(e.mem.u32(at), ENTITY_LISTENER_VTABLE);
         }
     }
@@ -6583,11 +6591,14 @@ mod tests {
         e.mem.set_u32(at, 0);
         start_log(&mut e);
         assert_eq!(e.call(0x0055_4670, &args![at, 0u32]).u32(), at);
-        assert!(calls(&e).is_empty());
+        assert_eq!(calls(&e), vec![(0x0055_4650, vec![at])]);
         assert_eq!(e.mem.u32(at), ENTITY_LISTENER_VTABLE);
         start_log(&mut e);
         assert_eq!(e.call(0x0055_4670, &args![at, 3u32]).u32(), at);
-        assert_eq!(calls(&e), vec![(DEALLOCATE_BLOCK, vec![at])]);
+        assert_eq!(
+            calls(&e),
+            vec![(0x0055_4650, vec![at]), (DEALLOCATE_BLOCK, vec![at])]
+        );
     }
 
     #[test]

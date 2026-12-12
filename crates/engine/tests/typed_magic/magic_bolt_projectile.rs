@@ -162,7 +162,7 @@ const SAVE_DATA: u32 = 0x0048_4ce0;
 const LOAD_DATA: u32 = 0x0048_4d00;
 const SAVE_ID: u32 = 0x0048_4d20;
 const LOAD_ID: u32 = 0x0048_4d40;
-const SAVE_VERSION: u32 = 0x008d_f040;
+const SAVE_VERSION: u32 = super::SAVE_VERSION;
 const SAVE_WORD: u32 = 0x0085_79b0;
 const LOAD_WORD: u32 = 0x0085_79e0;
 const RESERVE_COUNT: u32 = 0x0082_5c00;
@@ -1114,7 +1114,7 @@ fn controller_setup_runs_the_steps_in_the_bolt_order() {
 #[test]
 fn save_size_counts_segments() {
     Diff::new(entry!(0x0081_4590, bolt::fn_00814590(Ptr, u32) -> u16))
-        .goes_by_address(&[0x008d_f040])
+        .goes_by_address(&[super::SAVE_VERSION])
         .inputs(&[Input::Of(&[0x2f, 0x30, 0x71]), Input::Flag])
         .setup(|e, case| {
             let version = case.word(0) as u8;
@@ -1145,7 +1145,7 @@ fn save_writes_the_segment_ids() {
             0x0056_f930,
             0x0082_5c00,
         ])
-        .goes_by_address(&[0x0043_c490, 0x008d_f040])
+        .goes_by_address(&[0x0043_c490, super::SAVE_VERSION])
         .inputs(&[Input::Of(&[0x2f, 0x30, 0x71]), Input::Flag])
         .setup(|e, case| {
             let version = case.word(0) as u8;
@@ -1192,7 +1192,7 @@ fn load_reads_the_record_and_the_ids() {
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0081_4aa0])
         .goes_by_address(&[0x0040_1000, 0x0048_4d00, 0x0048_4d40])
-        .goes_by_address(&[0x008d_f040])
+        .goes_by_address(&[super::SAVE_VERSION])
         .inputs(&[Input::Of(&[0x2f, 0x30]), Input::Flag])
         .setup(|e, case| {
             let version = case.word(0) as u8;

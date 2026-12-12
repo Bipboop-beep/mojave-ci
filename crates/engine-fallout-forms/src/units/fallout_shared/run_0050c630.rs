@@ -241,7 +241,10 @@ mod b023_tests {
         e.call(0x0050_c990, &[this]);
         assert_eq!(
             calls(&mut e, 0x0050_c990),
-            vec![(0x0040_3d30, vec![this + 0x9c, 0, 0x18])]
+            vec![
+                (0x0050_c9e0, vec![this, 0]),
+                (0x0040_3d30, vec![this + 0x9c, 0, 0x18])
+            ]
         );
         assert_eq!(e.mem.u32(this + 0xb8), 0);
         assert_eq!(e.mem.f32(this + 0xb4), 1.0);

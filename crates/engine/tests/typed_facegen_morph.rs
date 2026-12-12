@@ -538,6 +538,7 @@ fn facegen_morph_head() {
         morph::head_construct(Ptr<_>, u32) -> Ptr<_>
     ))
     .common()
+    .goes_by_address(&[0x0046_4f30])
     .inputs(&[
         Input::Of(&[7, 0, 1, 3]),
         Input::Of(&[5, 0, 1]),

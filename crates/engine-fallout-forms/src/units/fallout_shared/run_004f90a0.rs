@@ -472,8 +472,9 @@ mod tests {
         e.call_log = Some(vec![]);
         assert_eq!(e.call(0x004f_91b0, &args![this]).u32(), this.addr());
         let log = e.call_log.take().unwrap();
-        assert_eq!(log[1], (EXTRA_DATA_CONSTRUCT, vec![this.addr(), 0x0abc]));
-        assert_eq!(log[2], (SOUND_HANDLE_CONSTRUCT, vec![this.addr() + 0xc]));
+        assert_eq!(log[1], (0x004f_9230, vec![]));
+        assert_eq!(log[2], (EXTRA_DATA_CONSTRUCT, vec![this.addr(), 0x0abc]));
+        assert_eq!(log[3], (SOUND_HANDLE_CONSTRUCT, vec![this.addr() + 0xc]));
         assert_eq!(e.mem.u32(this.addr()), SOUND_HANDLE_EXTRA_VTABLE);
     }
 
@@ -569,11 +570,13 @@ mod tests {
         let this = Ptr::<()>::new(e.mem.alloc(0x18));
         e.call_log = Some(vec![]);
         e.call(0x004f_9240, &args![this, 0u32]);
-        assert_eq!(e.call_log.take().unwrap().len(), 4);
+        let log = e.call_log.take().unwrap();
+        assert_eq!(log[1], (0x004f_9270, vec![this.addr()]));
+        assert_eq!(log.len(), 5);
         e.call_log = Some(vec![]);
         assert_eq!(e.call(0x004f_9240, &args![this, 1u32]).u32(), this.addr());
         let log = e.call_log.take().unwrap();
-        assert_eq!(log[4], (FREE_SIZED, vec![this.addr(), 0x18]));
+        assert_eq!(log[5], (FREE_SIZED, vec![this.addr(), 0x18]));
     }
 
     #[test]
@@ -648,11 +651,13 @@ mod tests {
         let this = Ptr::<()>::new(e.mem.alloc(0xc4));
         e.call_log = Some(vec![]);
         e.call(0x004f_9480, &args![this, 0u32]);
-        assert_eq!(e.call_log.take().unwrap().len(), 3);
+        let log = e.call_log.take().unwrap();
+        assert_eq!(log[1], (0x004f_94b0, vec![this.addr()]));
+        assert_eq!(log.len(), 4);
         e.call_log = Some(vec![]);
         assert_eq!(e.call(0x004f_9480, &args![this, 1u32]).u32(), this.addr());
         assert_eq!(
-            e.call_log.take().unwrap()[3],
+            e.call_log.take().unwrap()[4],
             (OPERATOR_DELETE, vec![this.addr()])
         );
     }

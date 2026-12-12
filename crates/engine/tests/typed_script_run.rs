@@ -559,6 +559,7 @@ fn scripts_set_variable_and_action_flags() {
     // not.
     Diff::new(entry!(0x005a_9290, run::set_variable(Ptr<_>, u32, f64)))
         .common()
+        .goes_by_address(&[0x004f_d3c0])
         .inputs(&[
             Input::Of(&[1, 2]),
             Input::Flag,

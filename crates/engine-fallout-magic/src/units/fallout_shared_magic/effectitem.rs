@@ -1787,9 +1787,19 @@ mod tests {
         e.register(0x0040_1030, |_, _| Ret::default());
         e.call_log = Some(vec![]);
         setting_scalar_deleting_destructor(&mut e, this, 0);
-        assert!(e.call_log.as_ref().unwrap().is_empty());
+        assert_eq!(
+            e.call_log.take().unwrap(),
+            vec![(0x0040_4950, vec![this.addr()])]
+        );
+        e.call_log = Some(vec![]);
         setting_scalar_deleting_destructor(&mut e, this, 1);
-        assert_eq!(e.call_log.unwrap(), vec![(0x0040_1030, vec![this.addr()])]);
+        assert_eq!(
+            e.call_log.unwrap(),
+            vec![
+                (0x0040_4950, vec![this.addr()]),
+                (0x0040_1030, vec![this.addr()])
+            ]
+        );
     }
 
     fn collection_doubles(e: &mut Engine) -> u32 {
@@ -1973,7 +1983,10 @@ mod tests {
         );
         assert_eq!(
             e.call_log.take().unwrap(),
-            vec![(0x008d_0360, vec![this.addr()])]
+            vec![
+                (0x0040_4c80, vec![this.addr()]),
+                (0x008d_0360, vec![this.addr()])
+            ]
         );
     }
 

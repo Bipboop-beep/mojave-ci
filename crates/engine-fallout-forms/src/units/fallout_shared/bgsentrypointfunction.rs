@@ -1483,6 +1483,7 @@ mod b028_tests {
         assert_eq!(
             log[1..],
             [
+                (0x005e_6420, vec![this]),
                 (0x005a_a0f0, vec![this + 8]),
                 (0x0048_4ab0, vec![this + 8, 0]),
                 (0x0048_4490, vec![this + 8]),
@@ -1498,7 +1499,8 @@ mod b028_tests {
             log[1..],
             [
                 (OPERATOR_DELETE, vec![0x7000]),
-                (0x005a_a1a0, vec![this + 8])
+                (0x005a_a1a0, vec![this + 8]),
+                (0x005e_6470, vec![this])
             ]
         );
     }

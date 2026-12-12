@@ -144,7 +144,7 @@ const SAVE_DATA: u32 = 0x0048_4ce0;
 const LOAD_DATA: u32 = 0x0048_4d00;
 const SAVE_ID: u32 = 0x0048_4d20;
 const LOAD_ID: u32 = 0x0048_4d40;
-const SAVE_VERSION: u32 = 0x008d_f040;
+const SAVE_VERSION: u32 = super::SAVE_VERSION;
 const SAVE_WORD: u32 = 0x0085_79b0;
 const LOAD_WORD: u32 = 0x0085_79e0;
 const RESERVE_COUNT: u32 = 0x0082_5c00;
@@ -682,7 +682,7 @@ fn save_and_load_the_records() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0048_4ce0, 0x0048_4d20, 0x0081_0fd0, 0x0082_5c00])
-    .goes_by_address(&[0x008d_f040])
+    .goes_by_address(&[super::SAVE_VERSION])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let version_old = case.word(0) != 0;
@@ -724,7 +724,7 @@ fn load_reads_the_records() {
         .goes_by_address(&[0x0081_9830])
         .goes_by_address(&[0x0040_1000, 0x0040_1460, 0x0048_4d00, 0x0048_4d40])
         .goes_by_address(&[0x0081_aa80])
-        .goes_by_address(&[0x008d_f040])
+        .goes_by_address(&[super::SAVE_VERSION])
         .inputs(&[Input::Of(&[0x2f, 0x71]), Input::Flag])
         .setup(|e, case| {
             let version = case.word(0) as u8;
@@ -790,7 +790,7 @@ fn init_load_game_resolves_the_records() {
         0x0081_0fd0,
         0x008d_6f30,
     ])
-    .goes_by_address(&[0x004f_d400, 0x008d_f040])
+    .goes_by_address(&[0x004f_d400, super::SAVE_VERSION])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let has_node = case.word(0) != 0;

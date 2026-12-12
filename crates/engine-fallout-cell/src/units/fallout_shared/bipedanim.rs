@@ -4509,7 +4509,13 @@ mod tests {
             this,
             Ptr::new(0x6666),
         );
-        assert_eq!(log(&mut e), vec![(GET_EXTRA_DATA, vec![0x7000, 0x9900])]);
+        assert_eq!(
+            log(&mut e),
+            vec![
+                (0x004a_b220, vec![]),
+                (GET_EXTRA_DATA, vec![0x7000, 0x9900])
+            ]
+        );
     }
 
     #[test]

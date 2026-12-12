@@ -419,7 +419,8 @@ trait Common {
 
 impl Common for Diff {
     fn common(self) -> Diff {
-        self.family(&FACE)
+        self.goes_by_address(&[0x008d_8660, 0x009d_7c60])
+            .family(&FACE)
             .family(&engine_typed::multibound::MULTIBOUND)
             .family(&leaf::LEAVES)
             .allow_nan_payloads()

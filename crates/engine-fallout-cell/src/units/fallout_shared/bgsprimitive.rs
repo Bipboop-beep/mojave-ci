@@ -1851,10 +1851,10 @@ mod b008_tests {
 
     #[test]
     fn destructors_free_their_sizes() {
-        for (address, size) in [
-            (0x004a_7060u32, 0x24u32),
-            (0x004a_6110, 0xfc),
-            (0x004a_7bf0, 0x1c),
+        for (address, destructor, size) in [
+            (0x004a_7060u32, 0x004a_7c20, 0x24u32),
+            (0x004a_6110, 0x004a_7090, 0xfc),
+            (0x004a_7bf0, 0x004a_7c20, 0x1c),
         ] {
             let mut e = engine(false);
             e.register(NI_OBJECT_DESTRUCT, |_, _| Ret::default());
@@ -1864,13 +1864,17 @@ mod b008_tests {
             assert_eq!(
                 calls(&mut e),
                 vec![
+                    (destructor, vec![0x600]),
                     (NI_OBJECT_DESTRUCT, vec![0x600]),
                     (SIZED_FREE, vec![0x600, size])
                 ]
             );
             e.call_log = Some(vec![]);
             e.call(address, &args![0x600u32, 0u32]);
-            assert_eq!(calls(&mut e), vec![(NI_OBJECT_DESTRUCT, vec![0x600])]);
+            assert_eq!(
+                calls(&mut e),
+                vec![(destructor, vec![0x600]), (NI_OBJECT_DESTRUCT, vec![0x600])]
+            );
         }
         let mut e = engine(false);
         e.register(DESTRUCT_004A4BD0, |_, _| Ret::default());

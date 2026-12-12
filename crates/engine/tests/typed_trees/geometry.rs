@@ -194,6 +194,7 @@ fn geometry_create_branches() {
         .trees()
         .goes_by_address(&[0x0096_a610, 0x0096_ae90])
         .goes_by_address(&[0x00a7_5dc0])
+        .goes_by_address(&[0x0043_b1d0])
         .inputs(&[Input::Of(BRANCH_CASES)])
         .setup(|e, case| vec![branch_setup(e, case.word(0)).0])
         .run()
@@ -252,6 +253,7 @@ fn geometry_create_branches_floats() {
         .trees()
         .goes_by_address(&[0x0096_a610, 0x0096_ae90])
         .goes_by_address(&[0x00a7_5dc0])
+        .goes_by_address(&[0x0043_b1d0])
         .inputs(&[
             Input::Of(&[COMPLETE, NO_TANGENTS]),
             Input::F32,
@@ -660,6 +662,7 @@ fn geometry_create_billboard() {
         tree_geometry::create_billboard(Ptr<_>, Ptr)
     ))
     .trees_crt_by_address()
+    .goes_by_address(&[0x0043_c4b0, 0x0094_db80])
     .inputs(&[Input::Of(BILLBOARD_CASES), Input::Of(SHADER_TYPES)])
     .setup(|e, case| {
         let words = billboard_setup(e, case.word(0), case.word(1));

@@ -82,7 +82,8 @@ fn levels(word: u32) -> &'static [(bool, bool)] {
 }
 
 /// Whether the exe goes on with a null pointer: without a node, where it sets the shader of a geometry
-/// it could not allocate, and where a base model's branches have no shader property to pack them.
+/// or sets the test reference of a missing alpha property, and where a base model's
+/// branches have no shader property to pack them.
 fn art_stops(case: &Case) -> bool {
     let with_data = |word: u32| {
         let made = !matches!(word, NO_DATA | NO_PROPERTIES);
@@ -100,6 +101,7 @@ fn art_stops(case: &Case) -> bool {
         && match case.word(4) {
             1 => true,
             2 => unpacked || (without_shader + 1..=geometries).contains(&2),
+            3 => unpacked || geometries >= 2,
             _ => unpacked,
         }
 }
@@ -204,7 +206,6 @@ fn art_world(e: &mut Engine, case: &Case) {
             (0x0043_93c0, 2),
             (0x0049_ed90, 2),
             (0x0043_93e0, 2),
-            (0x0094_db80, 2),
             (0x00aa_4060, 2),
             (SET_ADDITIONAL_DATA, 2),
             (PRECACHE_GEOMETRY, 5),
@@ -254,7 +255,8 @@ fn art_world(e: &mut Engine, case: &Case) {
     let vtable = e.mem.alloc(0xf0);
     e.mem.set_u32(vtable + 0xec, PRECACHE_GEOMETRY);
     e.mem.set_u32(renderer, vtable);
-    stand_in(e, 0x0043_c4b0, 0, move |_, _| renderer.into_ret());
+    const RENDERER: u32 = 0x011f_4748;
+    e.mem.set_u32(RENDERER, renderer);
 }
 
 fn art_setup(e: &mut Engine, case: &Case) -> Vec<u32> {
@@ -375,8 +377,8 @@ fn art_create_reaches_every_branch() {
                 !logged(e, PRECACHE_GEOMETRY).is_empty()
                     && logged(e, TRI_SHAPE_CONSTRUCT).is_empty()
             }),
-            ("a missing alpha property", |e| {
-                logged(e, 0x0049_ed90).contains(&0)
+            ("a second alpha property", |e| {
+                logged(e, 0x0049_ed90).len() >= 4
             }),
         ],
     );

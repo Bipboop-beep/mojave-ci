@@ -43,7 +43,7 @@ fn deleting_destructor_deletes_and_frees() {
         e.mem
             .set_u32(this + 0x48, if case.word(1) != 0 { 0x4800 } else { 0 });
         e.register(0x0040_1030, ok);
-        e.register(0x0044_59e0, ok);
+        e.register(super::DELETE_ITEM, ok);
         super::active_effect_lifetime::stop_sound(e, true);
         vec![this, case.word(0)]
     })
@@ -63,7 +63,7 @@ fn destructor_deletes_the_armor() {
         let this = e.mem.alloc(0x4c);
         e.mem
             .set_u32(this + 0x48, if case.word(0) != 0 { 0x4800 } else { 0 });
-        e.register(0x0044_59e0, ok);
+        e.register(super::DELETE_ITEM, ok);
         super::active_effect_lifetime::stop_sound(e, true);
         vec![this]
     })
@@ -106,6 +106,7 @@ fn start_damages_a_worn_armor_and_reports_it() {
     .family(&engine_typed::animation::ANIMATION)
     .goes_by_address(&[0x0082_2b40])
     .goes_by_address(&[0x005b_6f70])
+    .goes_by_address(&[super::DELETE_ITEM])
     .control_words(&super::ROUNDING_BY_THREAD)
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::F32])
     .max_cases(64)
@@ -130,7 +131,7 @@ fn start_damages_a_worn_armor_and_reports_it() {
         e.register_double(0x004b_e2d0, |_, _| ret(0x6100));
         e.register_double(0x0055_d520, |_, _| ret(0x6200));
         e.register(0x0070_3c00, ok);
-        e.register(0x0044_59e0, ok);
+        e.register(super::DELETE_ITEM, ok);
         vec![super::effect_with_magnitude(e, 0x4c, magnitude)]
     })
     .run()
@@ -144,14 +145,14 @@ fn save_size_adds_the_slot_from_version_0x37() {
         effect::disintegrate_armor_effect_get_save_size(Ptr<DisintegrateArmorEffect>, u32) -> u16
     ))
     .goes_by_address(&[0x0080_4f80])
-    .goes_by_address(&[0x008d_f040])
+    .goes_by_address(&[super::SAVE_VERSION])
     .inputs(&[Input::Of(&[0x36, 0x37]), Input::Word])
     .setup(|e, case| {
         let version = case.word(0) as u8;
         e.map(0x011d_e000, 0x1000);
         let game = e.mem.alloc(0x100);
         e.set_global(0x011d_e45c, game);
-        e.register_double(0x008d_f040, move |_, _| version.into_ret());
+        e.register_double(super::SAVE_VERSION, move |_, _| version.into_ret());
         e.register_double(0x0080_4f80, |_, _| 0x20u16.into_ret());
         vec![e.mem.alloc(0x4c), case.word(1)]
     })
@@ -167,7 +168,7 @@ fn save_game_writes_the_first_filled_slot() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0080_50d0])
-    .goes_by_address(&[0x008d_f040])
+    .goes_by_address(&[super::SAVE_VERSION])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let has_armor = case.word(0) != 0;
@@ -175,7 +176,7 @@ fn save_game_writes_the_first_filled_slot() {
         e.map(0x011d_e000, 0x1000);
         let game = e.mem.alloc(0x100);
         e.set_global(0x011d_e45c, game);
-        e.register_double(0x008d_f040, |_, _| 0x37u8.into_ret());
+        e.register_double(super::SAVE_VERSION, |_, _| 0x37u8.into_ret());
         e.register(0x0080_50d0, ok);
         let scratch = e.mem.alloc(4);
         e.register_double(0x0085_79b0, move |e, a| {
@@ -204,7 +205,8 @@ fn load_game_finds_the_worn_item_of_the_slot() {
         effect::disintegrate_armor_effect_load_game(Ptr<DisintegrateArmorEffect>, u32)
     ))
     .goes_by_address(&[0x0080_5330])
-    .goes_by_address(&[0x005d_43c0, 0x008d_f040])
+    .goes_by_address(&[0x005d_43c0, super::SAVE_VERSION])
+    .goes_by_address(&[super::DELETE_ITEM])
     .inputs(&[Input::Of(&[0xffff_ffff, 5]), Input::Flag])
     .setup(|e, case| {
         let saved = case.word(0);
@@ -212,7 +214,7 @@ fn load_game_finds_the_worn_item_of_the_slot() {
         e.map(0x011d_e000, 0x1000);
         let game = e.mem.alloc(0x100);
         e.set_global(0x011d_e45c, game);
-        e.register_double(0x008d_f040, |_, _| 0x37u8.into_ret());
+        e.register_double(super::SAVE_VERSION, |_, _| 0x37u8.into_ret());
         e.register(0x0080_5330, ok);
         e.register_double(0x0085_79e0, move |e, a| {
             e.mem.set_u32(a[1], saved);
@@ -223,7 +225,7 @@ fn load_game_finds_the_worn_item_of_the_slot() {
             ret(if has_changes { 0x3100 } else { 0 })
         });
         e.register_double(0x004c_8c10, |_, _| ret(0x4900));
-        e.register(0x0044_59e0, ok);
+        e.register(super::DELETE_ITEM, ok);
         vec![e.mem.alloc(0x4c), 0x7100]
     })
     .run()

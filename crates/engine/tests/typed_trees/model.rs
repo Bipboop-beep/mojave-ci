@@ -82,6 +82,7 @@ fn model_construct_pointer() {
 fn model_create_alpha_property() {
     Diff::new(entry!(0x0066_98f0, tree_model::create_alpha_property() -> Ptr))
         .trees()
+        .goes_by_address(&[0x0094_db80])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             world(e);
@@ -602,6 +603,7 @@ fn model_create_geometry() {
     .trees_crt_by_address()
     .goes_by_address(&[0x0096_a610, 0x0096_ae90])
     .goes_by_address(&[0x0063_f790, 0x00a7_5dc0])
+    .goes_by_address(&[0x0043_b1d0, 0x0043_c4b0, 0x0094_db80])
     .inputs(&[
         Input::Of(CREATE_CASES),
         Input::Of(&[0, 1, 2, 3]),
@@ -628,6 +630,7 @@ fn model_create_geometry_trunk() {
     .trees_crt_by_address()
     .goes_by_address(&[0x0096_a610, 0x0096_ae90])
     .goes_by_address(&[0x0063_f790, 0x00a7_5dc0])
+    .goes_by_address(&[0x0043_b1d0, 0x0043_c4b0, 0x0094_db80])
     .inputs(&[Input::F32, Input::F32])
     .max_cases(1)
     .float_sweep(FLOAT_SWEEP)
