@@ -411,7 +411,7 @@ pub const TRACE_KEEP: usize = 4000;
 /// call, oldest first.
 pub type Trace = std::collections::VecDeque<(u32, Vec<u32>, u32)>;
 
-/// One dispatch of a helper that ran as part of its caller's translation.
+/// One dispatch of a helper whose slice cost is included in its caller's.
 pub struct InlineHelper<'a>(&'a mut Engine);
 
 impl InlineHelper<'_> {
@@ -1106,8 +1106,8 @@ impl Engine {
         self.dispatch(addr, args, true)
     }
 
-    /// Route a formerly plain Rust helper through the function table without
-    /// moving a pending thread wake earlier in the translated work.
+    /// Dispatch an inline helper without spending a slice step at this call site.
+    /// Its typed counterpart must use `typed_call!(...; inline)` at the same site.
     pub fn inline_helper(&mut self) -> InlineHelper<'_> {
         InlineHelper(self)
     }
@@ -1131,7 +1131,8 @@ impl Engine {
         );
         if let Some(f) = self.cached(addr) {
             if !self.diagnosing() {
-                // A plain helper used to spend no step even at an exhausted slice.
+                // None means a stepped call has exhausted the slice. An inline helper
+                // keeps Some(0) so its next stepped call still meets the hook.
                 let left = self
                     .slice_left
                     .checked_sub(u64::from(step && self.slice_hook.is_some()));

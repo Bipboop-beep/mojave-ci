@@ -99,6 +99,41 @@ fn cleanup(diff: Diff) -> Diff {
 }
 
 #[test]
+fn cleanup_preserves_slice_steps() {
+    use std::cell::RefCell;
+
+    const CLEANUP: u32 = 0x0045_2490;
+    const ACQUIRE: u32 = 0x0040_fbf0;
+    const FLUSH: u32 = 0x0066_4cd0;
+    const PURGE: u32 = 0x00a6_1cd0;
+    const RELEASE: u32 = 0x0040_fba0;
+    thread_local! {
+        static STEPS: RefCell<Vec<u32>> = const { RefCell::new(Vec::new()) };
+    }
+    for spec in ["off", "game_update"] {
+        let mut e = Engine::new_untyped_for_test();
+        e.typed_apply_for_test(&[&GAME_UPDATE], spec);
+        cleanup_world(&mut e, 0, 0);
+        for addr in [ACQUIRE, FLUSH, PURGE, RELEASE] {
+            e.register(addr, |_, _| Ret::default());
+        }
+        assert_eq!(
+            e.typed_direct(GAME_UPDATE.id, CLEANUP),
+            spec == "game_update"
+        );
+        let tes = object(&mut e, ALLOW, 0);
+        e.slice_left = 0;
+        e.slice_hook = Some(|_, addr| STEPS.with_borrow_mut(|steps| steps.push(addr)));
+        e.call(CLEANUP, &[tes, 1]);
+        assert_eq!(
+            STEPS.take(),
+            [CLEANUP, ACQUIRE, FLUSH, PURGE, FLUSH, RELEASE],
+            "{spec}"
+        );
+    }
+}
+
+#[test]
 fn cleanup_uses_both_purge_gates() {
     Diff::new(entry!(
         0x0045_2490,

@@ -9103,11 +9103,9 @@ mod tests {
         const FLUSH: u32 = 0x0066_4cd0;
         const PURGE: u32 = 0x00a6_1cd0;
         const LOCK_WORDS: u32 = 2;
-        // Acquire, thread id and compare-exchange (each wrapper and import),
-        // then the post-acquire call. One flush and the purge follow.
-        const ACQUIRE: u64 = 1 + 2 + 2 + 1;
-        const BEFORE_POLL: u64 = ACQUIRE + 1 + 1;
-        for (steps, can_redraw) in [(BEFORE_POLL, false), (BEFORE_POLL + 1, true)] {
+        const ACQUIRE: u32 = 0x0040_fbf0;
+        const RELEASE: u32 = 0x0040_fba0;
+        for can_redraw in [false, true] {
             let mut e = Engine::new();
             let imports = [
                 (THREAD_ID, "GetCurrentThreadId"),
@@ -9127,8 +9125,15 @@ mod tests {
                 assert_ne!(e.mem.u32(CLEANUP_LOCK), 0);
                 e.call(THREAD_ID, &[])
             });
+            // Measure the real lock path. Only the first flush and entry to
+            // the purge spend steps between acquisition and the platform call.
+            thread_host::start_slicing(&mut e, u64::MAX);
+            e.call(ACQUIRE, &[CLEANUP_LOCK, 0]);
+            let acquire_steps = u64::MAX - e.slice_left;
+            e.call(RELEASE, &[CLEANUP_LOCK]);
+            let before_poll = acquire_steps + 1 + 1;
             let worker = thread_host::create(&mut e, 0, TRY_REDRAW_LOCK, 0, false);
-            thread_host::start_slicing(&mut e, steps);
+            thread_host::start_slicing(&mut e, before_poll + u64::from(can_redraw));
             e.kernel.threads.wake_pending = true;
             tes_clean_up_unused_textures(&mut e, tes, 1);
             // The first platform call outside the lock lets a pending redraw run.
