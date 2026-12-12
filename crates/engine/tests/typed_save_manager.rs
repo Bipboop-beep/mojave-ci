@@ -4,6 +4,10 @@
 #[path = "typed_save/pending.rs"]
 mod pending;
 
+#[path = "typed_save/names.rs"]
+mod names;
+use names::{names_world, text, SaveNames};
+
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -329,12 +333,6 @@ fn save_00852060() {
         .assert_same();
 }
 
-fn text(e: &mut Engine, s: &str) -> u32 {
-    let p = e.mem.alloc(s.len() as u32 + 1);
-    e.mem.set_cstr(p, s.as_bytes());
-    p
-}
-
 #[test]
 fn save_00850bf0() {
     Diff::new(entry!(0x00850bf0, save::manager::fn_00850bf0(Ptr)))
@@ -392,31 +390,10 @@ fn save_00851230() {
         .assert_same();
 }
 
-/// The save-name constants and the string helpers the name checks reach.
-fn names_world(e: &mut Engine) {
-    e.map(0x0107_f000, 0x1000);
-    e.mem.set_cstr(0x0107_fae0, b"autosave");
-    e.mem.set_cstr(0x0107_fad4, b"quicksave");
-    e.mem.set_cstr(0x0107_faec, b"systemsave");
-    e.register(0x0044_a670, |e, a| ret(e.mem.cstr(a[0]).len() as u32));
-    e.register(0x0045_64f0, |e, a| {
-        let left = e.mem.cstr(a[0]);
-        let right = e.mem.cstr(a[1]);
-        let n = a[2] as usize;
-        let order = left.iter().take(n).cmp(right.iter().take(n));
-        ret(match order {
-            core::cmp::Ordering::Less => (-1i32) as u32,
-            core::cmp::Ordering::Equal => 0,
-            core::cmp::Ordering::Greater => 1,
-        })
-    });
-}
-
 #[test]
 fn save_00851a20() {
     Diff::new(entry!(0x00851a20, save::manager::fn_00851a20(Ptr, Ptr) -> bool))
-        .family(&save::SAVE)
-        .goes_by_address(&[0x0044_a670, 0x0045_64f0])
+        .checking_name()
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             names_world(e);
@@ -435,8 +412,7 @@ fn save_00851a20() {
 #[test]
 fn save_00851a60() {
     Diff::new(entry!(0x00851a60, save::manager::fn_00851a60(Ptr, Ptr) -> bool))
-        .family(&save::SAVE)
-        .goes_by_address(&[0x0044_a670, 0x0045_64f0])
+        .checking_name()
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             names_world(e);
@@ -455,8 +431,7 @@ fn save_00851a60() {
 #[test]
 fn save_00851b00() {
     Diff::new(entry!(0x00851b00, save::manager::fn_00851b00(Ptr, Ptr) -> bool))
-        .goes_by_address(&[0x0085_1cd0, 0x0085_1d10])
-        .goes_by_address(&[0x0044_a670, 0x0045_64f0])
+        .checking_name()
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             names_world(e);

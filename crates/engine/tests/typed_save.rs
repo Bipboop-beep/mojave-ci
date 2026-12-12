@@ -1505,6 +1505,7 @@ fn global_data_0084cbd0_print_entry() {
         .run()
         .assert_same();
     Diff::new((0x0084_cbd0, save::global_data::print_entry as AbiFn))
+        .goes_by_address(&[0x00ec_be60])
         .inputs(&[
             Input::Of(&[0x0107_0000]),
             Input::Word,
@@ -1740,6 +1741,7 @@ fn savegame_buffer_00865ee0_save_data() {
         save::savegame_buffer::bgs_save_game_buffer_save_data(Ptr, u32, u32, u32)
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0086_5e50, 0x00a6_df40])
     .inputs(&[Input::Word, Input::Word, Input::Word, Input::Word])
     .setup(|e, case| {
         stand_ins(e);
@@ -1783,6 +1785,7 @@ fn global_map_scalar_deleting_destructors() {
         0x0084d270,
         save::global_data::ni_t_map_global_bool_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
+    .goes_by_address(&[0x0040_1030, 0x0084_d3f0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 0xffff_fffe])])
     .setup(global_map_destructor_words)
     .run()
@@ -1791,6 +1794,7 @@ fn global_map_scalar_deleting_destructors() {
         0x0084d480,
         save::global_data::ni_t_map_base_global_bool_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
+    .goes_by_address(&[0x0040_1030, 0x0084_d450])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 0xffff_fffe])])
     .setup(global_map_destructor_words)
     .run()
@@ -1949,6 +1953,30 @@ fn game_00849730_unload_form() {
         save::game::bgssaveloadgame_unload_form(Ptr, Ptr, bool)
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1170,
+        0x0040_4eb0,
+        0x0040_4ee0,
+        0x0042_26e0,
+        0x0042_5fd0,
+        0x0042_8110,
+        0x0042_ce10,
+        0x0050_f9c0,
+        0x0084_5a80,
+        0x0084_7cd0,
+        0x0084_7dd0,
+        0x0084_9a50,
+        0x0084_9a70,
+        0x0084_9a90,
+        0x0084_eb80,
+        0x0085_1110,
+        0x0085_2c00,
+        0x0086_59c0,
+        0x0086_5ad0,
+        0x0086_6570,
+        0x008d_6f30,
+        0x009a_4250,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
     .setup(unload_form_words)
     .run()
@@ -2000,6 +2028,14 @@ fn global_data_0084c490_save_location_data() {
         save::global_data::bgs_save_load_global_data_save_location_data(u32)
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0043_6aa0,
+        0x004f_d3e0,
+        0x0084_c580,
+        0x0086_5df0,
+        0x0086_5e50,
+        0x008d_6f30,
+    ])
     .inputs(&[
         Input::Word,
         Input::Of(&[0, 0x6000]),
@@ -2086,6 +2122,18 @@ fn global_data_0084be40_load_global_data() {
         save::global_data::bgs_save_load_global_data_load_global_data(u32, u32) -> bool
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0045_34f0,
+        0x0045_95e0,
+        0x0046_dd00,
+        0x0066_e750,
+        0x0070_6860,
+        0x0083_68b0,
+        0x0084_c5a0,
+        0x0084_cd40,
+        0x0084_d070,
+        0x0097_5930,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 1000, 99])])
     .setup(|e, case| {
         global_data_world(e);
@@ -2177,6 +2225,18 @@ fn global_data_0084bcd0_save_global_data() {
         save::global_data::bgs_save_load_global_data_save_global_data(u32, u32) -> bool
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0045_34f0,
+        0x0045_9490,
+        0x0046_dd00,
+        0x0066_e6d0,
+        0x0070_66d0,
+        0x0083_66e0,
+        0x0084_c490,
+        0x0084_cc90,
+        0x0084_cf30,
+        0x0097_5840,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 1000, 99])])
     .setup(|e, case| {
         global_data_world(e);

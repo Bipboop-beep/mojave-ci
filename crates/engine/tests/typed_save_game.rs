@@ -220,6 +220,7 @@ fn game_0084b490() {
 fn game_0084b4b0() {
     Diff::new(entry!(0x0084b4b0, save::game::fn_0084b4b0(Ptr, u32) -> Ptr))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0084_b650])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             world(e);
@@ -382,6 +383,7 @@ fn game_0084b750() {
 fn game_0084b9c0() {
     Diff::new(entry!(0x0084b9c0, save::game::fn_0084b9c0(Ptr)))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0084_ba20])
         .setup(|e, _| {
             world(e);
             e.register(0x0043_8af0, ret_zero);
@@ -427,6 +429,7 @@ fn game_0084bb30() {
 fn game_0084ba50() {
     Diff::new(entry!(0x0084ba50, save::game::fn_0084ba50(Ptr) -> u32))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0084_bb30])
         .setup(|e, _| {
             world(e);
             vec![e.mem.alloc(0x20)]
@@ -485,6 +488,7 @@ fn game_0084bad0() {
 fn game_0084bb00() {
     Diff::new(entry!(0x0084bb00, save::game::fn_0084bb00(Ptr, u32) -> Ptr))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_1030, 0x0084_ba20])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             world(e);
@@ -943,6 +947,7 @@ fn game_00849ca0() {
 fn game_00849cc0() {
     Diff::new(entry!(0x00849cc0, save::game::fn_00849cc0(Ptr, u32) -> bool))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0084_9ce0])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             world(e);
@@ -1037,6 +1042,7 @@ fn game_0084a740() {
 fn game_0084a780() {
     Diff::new(entry!(0x0084a780, save::game::fn_0084a780(Ptr, Ptr, u32)))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0084_5a80, 0x0084_a740])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             world(e);
@@ -1384,6 +1390,7 @@ fn game_00847480() {
 fn game_00847500() {
     Diff::new(entry!(0x00847500, save::game::fn_00847500()))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0084_7540])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             world(e);
@@ -1400,6 +1407,7 @@ fn game_00847500() {
 fn game_00847540() {
     Diff::new(entry!(0x00847540, save::game::fn_00847540(Ptr, u32) -> Ptr))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_1030, 0x0084_71f0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             world(e);
@@ -1523,6 +1531,7 @@ fn game_0084a9c0() {
         save::game::bgssaveloadgame_clear_form_id(Ptr, u32)
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0048_39c0, 0x0084_a880])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         world(e);
@@ -1613,18 +1622,6 @@ fn compiled_file_name(e: &mut Engine, a: &[u32]) -> Ret {
 fn load_count_byte(e: &mut Engine, a: &[u32]) -> Ret {
     e.mem
         .set_u8(a[1], u8::try_from(e.mem.u32(ANSWER) & 0xff).unwrap());
-    ret(0)
-}
-
-fn load_name(e: &mut Engine, a: &[u32]) -> Ret {
-    let which = e.mem.u32(ANSWER + 8);
-    e.mem.set_u32(ANSWER + 8, which + 1);
-    let name: &[u8] = if which % 2 == 0 {
-        b"plugin.esm"
-    } else {
-        b"other.esm"
-    };
-    e.mem.set_cstr(a[1], name);
     ret(0)
 }
 
@@ -1740,6 +1737,26 @@ fn game_00847850() {
         save::game::bgssaveloadgame_save_game(Ptr, Ptr)
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x004b_9ba0,
+        0x006b_7f20,
+        0x0084_5d00,
+        0x0084_6330,
+        0x0084_6400,
+        0x0084_6440,
+        0x0084_6e00,
+        0x0084_7590,
+        0x0084_7d00,
+        0x0084_7d50,
+        0x0084_7d70,
+        0x0084_7d90,
+        0x0084_7dd0,
+        0x0084_e0d0,
+        0x0085_1110,
+        0x0085_1120,
+        0x0086_59c0,
+        0x0086_6200,
+    ])
     .setup(|e, _| {
         world(e);
         for address in [
@@ -1793,6 +1810,35 @@ fn game_00847df0() {
     Diff::new(entry!(0x00847df0, save::game::bgssaveloadgame_load_game(Ptr, Ptr, bool) -> bool))
         .family(&leaf::LEAVES)
         .goes_by_address(pending::CELL_QUERIES)
+        .goes_by_address(&[
+            0x0040_1000,
+            0x0084_54f0,
+            0x0084_5d20,
+            0x0084_6300,
+            0x0084_6400,
+            0x0084_6440,
+            0x0084_6490,
+            0x0084_6e70,
+            0x0084_7660,
+            0x0084_7d50,
+            0x0084_8ca0,
+            0x0084_8d10,
+            0x0084_8d30,
+            0x0084_8df0,
+            0x0084_8e10,
+            0x0084_8e70,
+            0x0084_a5b0,
+            0x0084_bc20,
+            0x0084_c270,
+            0x0084_e190,
+            0x0084_e2c0,
+            0x0085_0b40,
+            0x0085_0c20,
+            0x0085_1120,
+            0x0085_2b60,
+            0x0086_7a20,
+            0x00b6_0040,
+        ])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             world(e);
@@ -1974,6 +2020,13 @@ fn game_00849b10() {
         save::game::bgssaveloadgame_load_cell(Ptr, Ptr)
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0042_ce10,
+        0x0084_95d0,
+        0x0084_9c00,
+        0x0084_9c80,
+        0x0085_2d20,
+    ])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         world(e);
@@ -1998,6 +2051,7 @@ fn game_00849d00() {
     Diff::new(entry!(0x00849d00, save::game::bgssaveloadgame_check_initial_data(Ptr, Ptr, Ptr, Ptr) -> u32))
         .family(&leaf::LEAVES)
         // 5 and 6 are the created and moved kinds; the rest take the second half.
+        .goes_by_address(&[0x0042_8110, 0x0042_ce30, 0x0044_edb0, 0x0084_5760, 0x0084_8d90, 0x0084_9280, 0x0084_e610, 0x0086_65b0])
         .inputs(&[Input::Of(&[5, 6, 0, 1, 2, 3, 4, 7])])
         .setup(|e, c| {
             world(e);
@@ -2161,6 +2215,7 @@ fn process_value(_e: &mut Engine, _a: &[u32]) -> Ret {
 fn game_0084a840() {
     Diff::new(entry!(0x0084a840, save::game::fn_0084a840(Ptr)))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0084_8ca0, 0x0084_8e70, 0x0084_a5b0, 0x0084_c270])
         .setup(|e, _| {
             world(e);
             e.register(0x0084_c270, ret_zero);

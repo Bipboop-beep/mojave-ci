@@ -50,13 +50,6 @@ fn slot(e: &mut Engine, a: &[u32]) -> Ret {
     ret(e.mem.u32(ANSWER))
 }
 
-/// Registers [`slot`] at each address.
-fn answering(e: &mut Engine, addresses: &[u32]) {
-    for address in addresses {
-        e.register(*address, slot);
-    }
-}
-
 /// A vtable whose slots are stand-ins, and an object with it.
 fn object(e: &mut Engine, size: u32, slots: &[u32]) -> u32 {
     let vtable = e.mem.alloc(0x200);
@@ -886,6 +879,22 @@ fn structs_00853b90() {
             0x0085_3de0,
             0x0085_4c10,
         ])
+        .goes_by_address(&[
+            0x0044_edb0,
+            0x0048_39c0,
+            0x004b_9ba0,
+            0x006b_7f20,
+            0x0084_7db0,
+            0x0084_7dd0,
+            0x0084_9220,
+            0x0084_b450,
+            0x0084_bcd0,
+            0x0086_59c0,
+            0x0086_5b10,
+            0x0086_63e0,
+            0x0086_6450,
+            0x008a_81c0,
+        ])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             world(e);
@@ -916,6 +925,7 @@ fn structs_00853b90() {
             });
             let form = object(e, 0x60, &[0x54]);
             e.mem.set_u32(form + 0xc, 0x500);
+            e.mem.set_u8(form + 4, 0x28);
             e.register_double(0x7100_0054, move |e, a| {
                 e.mem.set_u32(a[1], 0xcc);
                 Ret::default()
@@ -927,7 +937,6 @@ fn structs_00853b90() {
                 (0x0086_63e0, 0x30),
                 (0x0084_9220, 0x77),
                 (0x0084_7db0, 0),
-                (0x0040_1170, 0x28),
                 (0x0086_5ad0, 0),
                 (0x0050_f9c0, 0),
                 (0x0086_5c10, 0),
