@@ -1350,10 +1350,14 @@ mod tests {
         assert!(fn_0098fdf0(&mut e, 2).is_null());
     }
 
-    fn check_constructor(construct: StrategyConstructor, vtable: u32) {
+    fn check_constructor(construct: u32, vtable: u32) {
         let mut e = engine();
         let s = e.new_object::<CombatGroupStrategy>();
-        assert_eq!(construct(&mut e, s, 9), s);
+        assert_eq!(
+            e.call(construct, &args![s, 9u32])
+                .ptr::<CombatGroupStrategy>(),
+            s
+        );
         assert_eq!(e.mem.u32(s.addr()), vtable);
         assert_eq!(e.get(s, CombatGroupStrategy::eType), 9);
     }
@@ -1365,7 +1369,7 @@ mod tests {
 
     #[test]
     fn base_constructor() {
-        check_constructor(fn_0098ffb0, VTABLE_STRATEGY);
+        check_constructor(0x0098_ffb0, VTABLE_STRATEGY);
     }
 
     #[test]

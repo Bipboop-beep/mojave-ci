@@ -665,7 +665,7 @@ fn trap_world(e: &mut Engine, scenario: u32) -> Vec<u32> {
     e.register(0x0043_9e90, vec_add);
     e.register(0x0043_9ef0, vec_sub);
     e.register(0x0045_8620, vec_copy);
-    e.register(0x009b_4d90, first);
+    e.register(0x009b_4dc0, nothing);
     e.register(0x0040_4eb0, nothing);
     e.register(0x0040_4ee0, nothing);
     e.register(0x0087_f260, answer::<T_EFFECTS_ALLOWED>);

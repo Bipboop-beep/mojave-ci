@@ -270,7 +270,7 @@ fn base(e: &mut Engine) -> Base {
         ($($a:literal)*) => { $( e.register($a, stand::<$a>); )* };
     }
     stands!(0x005e_3fa0 0x00ad_73b0 0x00ad_8830 0x00ad_9060 0x00ad_bfd0 0x0040_48e0 0x0054_baf0
-        0x00ad_8ce0 0x009e_f530 0x009e_e040 0x008d_80e0 0x0090_6050 0x0049_8910
+        0x00ad_8ce0 0x009e_f530 0x009e_e040 0x0090_6050 0x0049_8910
         0x0085_a2e0 0x0057_bd40 0x0057_ad20 0x005d_43c0 0x0057_9200 0x0061_f170 0x005a_c750
         0x0057_4900 0x0051_6bf0 0x0083_b850 0x0083_b9a0 0x009e_dd80 0x0082_6b40
         0x0082_6b90 0x0067_f030 0x0067_f3c0 0x0067_0b30 0x007b_3fa0
@@ -343,6 +343,8 @@ fn actor(e: &mut Engine) -> u32 {
 }
 
 /// A package of procedure type `kind`.
+const TARGET_ACTOR: u32 = 0xb4;
+
 fn package(e: &mut Engine, kind: u8) -> u32 {
     let package = object(e);
     e.mem.set_u8(package + 0x20, kind);
@@ -457,7 +459,7 @@ fn mobile_object_dialogue_conversation_end_and_stop() {
             set_answer(e, 0x00ad_8ce0, u32::from(bit(v, 0x10)));
             let (starter, target) = (actor(e), actor(e));
             set_answer(e, 0x009e_e040, starter);
-            set_answer(e, 0x008d_80e0, target);
+            e.mem.set_u32(conversation + TARGET_ACTOR, target);
             for speaker in [starter, target] {
                 on(e, speaker, 0x100, u32::from(bit(v, 0x20)));
                 on(e, speaker, 0x1e4, 0x0061_0000);
@@ -1049,7 +1051,8 @@ fn mobile_object_dialogue_callback_finish_and_counts() {
             if bit(v, 0x40_0000) {
                 set_answer(e, 0x005e_3fc0, 0x0083_0000);
             }
-            set_answer(e, 0x008d_80e0, 0x0084_0000);
+            e.mem.set_u32(current + TARGET_ACTOR, 0x0084_0000);
+            e.mem.set_u32(saved + TARGET_ACTOR, 0x0084_0000);
             set_answer(e, 0x009e_e040, 0x0085_0000);
             vec![b.this]
         })
