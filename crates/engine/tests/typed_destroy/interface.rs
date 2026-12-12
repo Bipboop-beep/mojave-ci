@@ -15,7 +15,6 @@ fn destroy_from_0070a100() {
     Diff::new(entry!(0x0070_ad80, destroy::interfacemanager_scalar_deleting_destructor_1(Ptr, u32) -> Ptr))
             .family(&INTERFACE).with_destroy(0x0063_1a50).run().assert_same();
     Diff::new(entry!(0x0070_b690, destroy::tile_image_scalar_deleting_destructor(Ptr, u32) -> Ptr))
-        .family(&INTERFACE)
         .with_destroy(0x0070_b6c0)
         .run()
         .assert_same();
@@ -37,7 +36,6 @@ fn destroy_from_0070a100() {
     Diff::new(
         entry!(0x0075_3380, destroy::char_gen_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&INTERFACE)
     .with_destroy(0x0075_33b0)
     .run()
     .assert_same();
@@ -54,7 +52,6 @@ fn destroy_from_0070a100() {
     Diff::new(
         entry!(0x0075_b240, destroy::container_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&INTERFACE)
     .with_destroy(0x0075_b270)
     .run()
     .assert_same();
@@ -111,7 +108,6 @@ fn destroy_from_0070a100() {
     Diff::new(
         entry!(0x0077_fb50, destroy::inventory_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&INTERFACE)
     .with_destroy(0x0077_fb80)
     .run()
     .assert_same();
@@ -147,7 +143,6 @@ fn destroy_from_00788770() {
     Diff::new(
         entry!(0x007a_8ae0, destroy::message_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&INTERFACE)
     .with_destroy(0x007a_8b10)
     .run()
     .assert_same();
@@ -168,14 +163,12 @@ fn destroy_from_00788770() {
     Diff::new(
         entry!(0x007a_c700, destroy::racesexmenu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&INTERFACE)
     .with_destroy(0x007b_3af0)
     .run()
     .assert_same();
     Diff::new(
         entry!(0x007b_fbd0, destroy::sleep_wait_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&INTERFACE)
     .with_destroy(0x007b_fc00)
     .run()
     .assert_same();
@@ -214,14 +207,12 @@ fn destroy_from_00788770() {
         .run()
         .assert_same();
     Diff::new(entry!(0x007e_68e0, destroy::trait_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr))
-        .family(&INTERFACE)
         .with_destroy(0x007e_6910)
         .run()
         .assert_same();
     Diff::new(
         entry!(0x007e_7b00, destroy::trait_select_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&INTERFACE)
     .with_destroy(0x007e_7b30)
     .run()
     .assert_same();

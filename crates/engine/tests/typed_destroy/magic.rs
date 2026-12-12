@@ -108,7 +108,7 @@ fn destroy_from_00402c60() {
     .with_destroy(0x00a8_5580)
     .run()
     .assert_same();
-    Diff::new(entry!(0x0068_85e0, destroy::bs_dismember_skin_instance_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&MAGIC).with_destroy(0x0068_8610).run().assert_same();
+    Diff::new(entry!(0x0068_85e0, destroy::bs_dismember_skin_instance_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0068_8610).run().assert_same();
 }
 
 #[test]
@@ -132,6 +132,6 @@ fn destroy_from_00688f90() {
     .with_destroy(0x0081_b7b0)
     .run()
     .assert_same();
-    Diff::new(entry!(0x0081_c600, destroy::magic_model_hit_effect_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&MAGIC).with_destroy(0x0081_c810).run().assert_same();
+    Diff::new(entry!(0x0081_c600, destroy::magic_model_hit_effect_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0081_c810).run().assert_same();
     Diff::new(entry!(0x0081_f320, destroy::magic_shader_hit_effect_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&MAGIC).with_destroy(0x0081_f770).run().assert_same();
 }

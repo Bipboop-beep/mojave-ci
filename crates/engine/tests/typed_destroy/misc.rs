@@ -21,7 +21,6 @@ fn destroy_from_00802b50() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0082_f210, destroy::scalar_deleting_destructor_68(Ptr, u32) -> Ptr))
-        .family(&MAIN)
         .with_destroy(0x0082_f260)
         .run()
         .assert_same();

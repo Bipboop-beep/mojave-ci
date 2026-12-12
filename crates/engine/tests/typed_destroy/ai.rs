@@ -212,7 +212,7 @@ fn destroy_from_00993c70() {
     .with_destroy(0x009a_3ef0)
     .run()
     .assert_same();
-    Diff::new(entry!(0x009a_3fb0, destroy::combat_target_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&AI).with_destroy(0x009a_3db0).run().assert_same();
+    Diff::new(entry!(0x009a_3fb0, destroy::combat_target_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x009a_3db0).run().assert_same();
     Diff::new(entry!(0x009a_42c0, destroy::ni_tmap_actor_combat_target_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x009a_4420).run().assert_same();
     Diff::new(entry!(0x009a_44b0, destroy::ni_tmap_base_actor_combat_target_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x009a_4480).run().assert_same();
     Diff::new(
@@ -283,7 +283,6 @@ fn destroy_from_009ed0a0() {
     Diff::new(
         entry!(0x009e_dd50, destroy::dialogue_package_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&AI)
     .with_destroy(0x009e_df40)
     .run()
     .assert_same();
@@ -311,11 +310,10 @@ fn destroy_from_009ed0a0() {
     .run()
     .assert_same();
     Diff::new(entry!(0x009f_8db0, destroy::bs_simple_array_spectator_threat_info_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x009f_8b10).run().assert_same();
-    Diff::new(entry!(0x009f_9180, destroy::spectator_threat_info_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&AI).with_destroy(0x009f_6c90).run().assert_same();
+    Diff::new(entry!(0x009f_9180, destroy::spectator_threat_info_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x009f_6c90).run().assert_same();
     Diff::new(
         entry!(0x009f_9220, destroy::trespass_package_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&AI)
     .with_destroy(0x009f_9450)
     .run()
     .assert_same();
