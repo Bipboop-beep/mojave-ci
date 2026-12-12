@@ -297,21 +297,24 @@ pub fn fn_0066ee10(e: &mut Engine, index: u32) -> bool {
 }
 
 // Typed from 0066ee50
-/// Runs the actor value's modified callback (+0x54) when it has one.
-///
-/// The seam before the callback (`0x66EE72`, ADR-0016): JIP LN NVSE's DamageActorValue hook,
-/// asked with the owner, the actor value, both values' bits and the last word; it runs the
-/// health and crippled-limb events and then makes the call itself, passing the values' bits as
-/// they are (no x87 load): an answer does that. While the hook has no user: one load.
+/// JohnnyGuitar can change the callback even if the actor value initially has none.
+/// JIP receives the original float words before the normal path quiets signaling NaNs.
 pub fn fn_0066ee50(e: &mut Engine, owner: u32, index: u32, old: f32, delta: f32, extra: u32) {
     let info = info_of(e, index);
     if info == 0 {
         return;
     }
-    let callback = e.mem.u32(at(info, MODIFIED_CALLBACK));
-    if callback == 0 {
+    if e.jg_events() {
+        let callback = e.mem.u32(at(info, MODIFIED_CALLBACK));
+        e.site(
+            0x0066_ee50,
+            &[owner, index, old.to_bits(), delta.to_bits(), callback],
+        );
+    }
+    if e.mem.u32(at(info, MODIFIED_CALLBACK)) == 0 {
         return;
     }
+    let callback = e.mem.u32(at(info, MODIFIED_CALLBACK));
     if e.hook_users(Hook::DamageActorValue) != 0 {
         let (old, delta) = (old.to_bits(), delta.to_bits());
         if e.site(0x0066_ee72, &[owner, index, old, delta, extra])

@@ -1307,11 +1307,11 @@ fn set_flag_4000000() {
 
 #[test]
 fn set_listed_flag() {
-    Diff::new(entry!(0x0048_4730, tesform::set_listed_flag(u32, bool)))
+    Diff::new(entry!(0x0048_4730, tesform::set_listed_flag(u32, u8)))
         .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[
-            Input::Flag,
+            Input::Of(&[0, 1, 2, 0xff]),
             Input::Of(&[0, 2, 0x4000, 0x4002]),
             Input::Of(&[0, 1, 2]),
         ])
@@ -15145,13 +15145,26 @@ fn av_min_max(e: &mut Engine) {
 /// The doubles of the constructor's callees outside this family (the family's own run as they
 /// are), and the small ones other tests of the unit share.
 fn av_callees(e: &mut Engine) {
+    const ACTOR_VALUE_FORMAT: u32 = 0x0106_79d0;
+    crt_printf(e);
+    for page in [
+        0x0101_1000,
+        0x0101_a000,
+        0x0104_4000,
+        0x0104_c000,
+        0x0105_a000,
+        0x0105_f000,
+        0x0106_7000,
+    ] {
+        e.map(page, 0x1000);
+    }
+    e.mem.write(ACTOR_VALUE_FORMAT, b"AV%s\0");
     // The form-type table, checked already (the world has its packed words).
     e.mem.set_u8(0x011c_54b8, 1);
     for address in [
         0x0040_2d00,
         0x0048_2c80,
         0x0040_2c20,
-        0x0040_6d00,
         0x0040_1290,
         0x0043_8390,
         0x0047_26b0,
@@ -15557,6 +15570,54 @@ fn av_modified_callback() {
 }
 
 #[test]
+fn av_change_event_can_install_or_remove_the_callback() {
+    use engine_core::extend::{Owner, SiteSlot};
+    const CHANGE_EVENT: u32 = 0x0066_ee50;
+    const INDEX: u32 = 6;
+    const CALLBACK: u32 = 0x00ab_0054;
+    const OWNER: u32 = 1;
+    const OLD: u32 = 0x7f80_1234;
+    const DELTA: u32 = 0x8000_0000;
+    const EXTRA: u32 = 9;
+    Diff::new(entry!(
+        0x0066_ee50,
+        actorvalue::fn_0066ee50(u32, u32, f32, f32, u32)
+    ))
+    .forms()
+    .inputs(&[Input::Flag, Input::Flag, Input::Flag])
+    .setup(|e, case| {
+        world(e);
+        av_lookup(e);
+        e.map(SEAM_SEEN, 0x1000);
+        let info = av_info(e, INDEX, AV_SIZE);
+        e.mem.set_u32(
+            info + AV_CALLBACK,
+            if case.word(1) != 0 { CALLBACK } else { 0 },
+        );
+        const REPLACE: u32 = SEAM_SEEN + 4;
+        e.mem
+            .set_u32(REPLACE, if case.word(2) != 0 { CALLBACK } else { 0 });
+        e.set_jg_events(case.word(0) != 0);
+        e.register(CALLBACK, |_, a| {
+            assert_eq!(a, &[OWNER, INDEX, OLD | 0x0040_0000, DELTA, EXTRA]);
+            Ret::default()
+        });
+        e.on_site(SiteSlot::new(Owner::JohnnyGuitar, CHANGE_EVENT), |e, a| {
+            let info = e.mem.u32(AV_INFOS + 4 * INDEX);
+            let current = e.mem.u32(info + AV_CALLBACK);
+            assert_eq!(a, &[OWNER, INDEX, OLD, DELTA, current]);
+            e.mem.set_u32(SEAM_SEEN, 1);
+            let replacement = e.mem.u32(REPLACE);
+            e.mem.set_u32(info + AV_CALLBACK, replacement);
+            Some(1)
+        });
+        vec![OWNER, INDEX, OLD, DELTA, EXTRA]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
 fn av_clamp_damage_modifier() {
     // The actor value: flag 0x20 (1) or not (2); the delta: any float, NaN and negative included.
     Diff::new(entry!(
@@ -15609,6 +15670,7 @@ fn av_owner_clamped_actor_value() {
         actorvalue::actor_value_owner_get_clamped_actor_value(u32, u32) -> i32
     ))
     .forms()
+    .translation_calls_plainly(&[0x00ed_4563])
     .inputs(&[Input::Of(&[3, 4, 5])])
     .setup(|e, case| {
         world(e);
@@ -15712,7 +15774,10 @@ fn av_register_info() {
             e.mem.set_u32(AV_INFOS + 4 * index, 0x1234);
         }
         e.mem.set_u32(NEW_FAILS, case.word(2));
-        let mut words = vec![index, 0x2000, 0, 0x8009, 1, 2, 3, case.word(1)];
+        const NAME: u32 = 0x2000;
+        e.map(NAME, 0x1000);
+        e.mem.write(NAME, b"Test\0");
+        let mut words = vec![index, NAME, 0, 0x8009, 1, 2, 3, case.word(1)];
         if case.word(1) == 2 {
             words.extend_from_slice(&[0x10, 0x13]);
         }
@@ -15868,6 +15933,11 @@ fn av_info_construct() {
         use engine_core::extend::{Owner, SiteSlot};
         world(e);
         av_callees(e);
+        if case.word(1) != 0 {
+            let name = case.word(1);
+            e.map(name, 0x1000);
+            e.mem.write(name, b"SpeedMult\0");
+        }
         if case.word(2) != 0 {
             e.on_site(SiteSlot::new(Owner::JohnnyGuitar, 0x0066_ff57), |_, _| {
                 Some(0)
@@ -15952,6 +16022,7 @@ fn av_info_load() {
         actorvalue::actor_value_info_load(u32, u32) -> bool
     ))
     .family(&FORMS)
+    .ignore_calls(&[0x0040_1660])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         use std::cell::RefCell;

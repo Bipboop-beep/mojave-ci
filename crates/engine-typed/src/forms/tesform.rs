@@ -714,8 +714,8 @@ pub fn set_flag_4000000(e: &mut Engine, this: u32, on: bool) {
 /// Flag 2, with the form array kept in step: clearing a set flag takes the form's entry out of the
 /// array; setting a clear flag on a form that is not temporary adds it to an existing array that
 /// does not list it yet.
-pub fn set_listed_flag(e: &mut Engine, this: u32, on: bool) {
-    if on {
+pub fn set_listed_flag(e: &mut Engine, this: u32, on: u8) {
+    if on != 0 {
         let list = e.mem.u32(FORM_LIST);
         if !has_flag_2(e, this)
             && !is_temporary(e, this)

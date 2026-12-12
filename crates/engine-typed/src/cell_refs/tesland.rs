@@ -3648,7 +3648,7 @@ pub fn fn_00539010(e: &mut Engine, this: u32, flag: u8) {
     typed_call!(
         crate::forms::FAMILY,
         0x0048_4730,
-        crate::forms::tesform::set_listed_flag(e, crate::word_as(this), crate::word_as(flag))
+        crate::forms::tesform::set_listed_flag(e, this, flag)
     );
     let cell = e.mem.u32(this.wrapping_add(TESObjectLAND::pParentCell.off));
     if flag != 0 && cell != 0 {
