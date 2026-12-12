@@ -384,6 +384,7 @@ fn wind_update() {
         .ignore_calls(&[0x0068_15c0])
         .goes_by_address(&[SKY_WIND_SPEED])
         .goes_by_address(&[0x00bb_1390])
+        .goes_by_address(&[0x0045_0570])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5]),
             Input::Of(&[0, 1, 0xff00, 0x8000_0080]),

@@ -8312,7 +8312,7 @@ mod tests {
         });
         assert_eq!(addresses(&log), vec![0x0045_1ef0, 0x0300_0224, 0x0300_0308]);
         returns(&mut e, 0x0300_0224, 0);
-        returns(&mut e, 0x0300_0220, 1);
+        returns(&mut e, 0x0300_0220, 0x0045_1da0, 1);
         let log = run_logged(&mut e, |e| {
             e.call(0x0045_1ef0, &args![tes, refr, cell, 0u32, 1u8]);
         });
@@ -8341,6 +8341,7 @@ mod tests {
                 // The base form and its type.
                 REFERENCE_GET_BASE_FORM,
                 FORM_GET_TYPE,
+                0x0045_1e40,
                 // Whether to load it (`fn_00451e40`).
                 REFERENCE_GET_BASE_FORM,
                 FORM_GET_TYPE,

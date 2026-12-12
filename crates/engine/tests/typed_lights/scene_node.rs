@@ -2198,6 +2198,7 @@ fn scene_node_pre_on_visible() {
     Diff::new(entry!(0x00b5_e870, visible::pre_on_visible(Ptr<_>, u32)))
         .node()
         .goes_by_address(&VISIBLE_CROSS)
+        .goes_by_address(&[0x005b_f7b0])
         .inputs(&seeds_and(&[
             Input::Flag,
             Input::Of(&[0, 1, 2]),

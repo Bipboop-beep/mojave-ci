@@ -1219,6 +1219,7 @@ fn save_00851b40() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_6d30])
+    .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         ops_world(e);
@@ -1522,6 +1523,7 @@ fn save_00850a90() {
     Diff::new(entry!(0x00850a90, save::manager_ops::fn_00850a90(Ptr)))
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0045_3850])
+        .goes_by_address(&[0x0040_48e0])
         .setup(|e, _| {
             let manager = save_world(e);
             e.mem.set_u8(manager + 0x11, 1);
@@ -1654,6 +1656,7 @@ fn save_008503b0() {
         0x0084_e250,
     ])
     .goes_by_address(&[0x0056_21d0])
+    .goes_by_address(&[0x0045_1010])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         let manager = save_world(e);
@@ -1693,6 +1696,7 @@ fn save_00851330() {
             0x0084_6b10,
             0x0096_a2d0,
         ])
+        .goes_by_address(&[0x007d_6950, 0x0084_ff30])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             ops_world(e);
@@ -1920,6 +1924,14 @@ fn save_00852080() {
         0x00af_2640,
     ])
     .goes_by_address(&[0x0040_fca0])
+    .goes_by_address(&[
+        0x0075_f8c0,
+        0x007d_5140,
+        0x007d_5160,
+        0x007d_5180,
+        0x007d_6970,
+        0x0085_2700,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         ops_world(e);

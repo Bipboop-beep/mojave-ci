@@ -192,6 +192,7 @@ fn flame_update_rotation() {
     ))
     .family(&AI)
     .goes_by_address(&[0x0043_b300, 0x0043_d410, 0x0046_1130, 0x0087_4480])
+    .goes_by_address(&[0x004d_7d50])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         e.map(EXTENT_SCALE & !0xfff, 0x1000);
@@ -276,6 +277,7 @@ fn object_entry() {
     Diff::new(entry!(0x009b_aee0, run_009baee0::object_entry(Ptr) -> u32))
         .family(&AI)
         .goes_by_address(&[0x006a_b360])
+        .goes_by_address(&[0x004f_d420])
         .inputs(&[Input::Of(&[0, 0x5000, 0x5100])])
         .setup(|e, case| {
             e.register(HAS_FLAG, |_, a| {
@@ -295,6 +297,7 @@ fn flag_test() {
     const HAS_FLAG: u32 = 0x004f_d420;
     Diff::new(entry!(0x009b_af30, run_009baee0::flag_test(Ptr) -> u32))
         .family(&AI)
+        .goes_by_address(&[0x004f_d420])
         .inputs(&[Input::Of(&[0x5000, 0x6000])])
         .setup(|e, case| {
             e.register(HAS_FLAG, |_, a| ret(a[0] + a[1]));

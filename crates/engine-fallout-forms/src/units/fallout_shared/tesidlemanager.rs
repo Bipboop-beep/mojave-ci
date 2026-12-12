@@ -2052,7 +2052,7 @@ mod n085_tests {
         for flags in [0u32, 1] {
             let mut e = Engine::new();
             e.register(OPERATOR_DELETE, |_, _| Ret::default());
-            e.register(0x0060_0d90, |_, _| Ret::default());
+
             e.register(MAP_REMOVE_ALL, |_, _| Ret::default());
             e.register(MAP_FREE, |_, _| Ret::default());
             let map = e.mem.alloc(0x14);
@@ -2063,10 +2063,10 @@ mod n085_tests {
             assert_eq!(e.call(0x0060_0ee0, &args![map, flags]).u32(), map);
             assert_eq!(e.mem.u32(map), NI_T_MAP_BASE_VTABLE);
             assert_eq!(e.call(0x0060_0f10, &args![map, flags]).u32(), map);
-            assert_eq!(calls(&e, MAP_REMOVE_ALL).len(), 3);
+            assert_eq!(calls(&e, MAP_REMOVE_ALL).len(), 5);
             e.mem.set_u8(map + 0x10, 0);
             assert_eq!(e.call(0x0060_0f40, &args![map, flags]).u32(), map);
-            assert_eq!(calls(&e, MAP_REMOVE_ALL).len(), 5);
+            assert_eq!(calls(&e, MAP_REMOVE_ALL).len(), 7);
             assert_eq!(calls(&e, OPERATOR_DELETE).len(), 4 * flags as usize);
         }
     }

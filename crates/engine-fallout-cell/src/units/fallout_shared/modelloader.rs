@@ -8540,6 +8540,7 @@ mod tests {
             call_order(&e),
             vec![
                 0x0043_d090,
+                0x0043_d100,
                 REF_MAP_DELETE,
                 NI_POINTER_DESTRUCT,
                 NI_STREAM_DESTRUCT
@@ -11312,7 +11313,12 @@ mod tests {
         e.call(0x0043_f2f0, &args![this]);
         assert_eq!(
             call_order(&e),
-            vec![0x0043_f2f0, TEST_FLAG_BIT_1, QUEUED_FILE_CHECK_FINISHED]
+            vec![
+                0x0043_f2f0,
+                0x0043_fab0,
+                TEST_FLAG_BIT_1,
+                QUEUED_FILE_CHECK_FINISHED
+            ]
         );
         assert_eq!(
             calls_to(&e, QUEUED_FILE_CHECK_FINISHED),

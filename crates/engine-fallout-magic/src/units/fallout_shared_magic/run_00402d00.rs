@@ -174,6 +174,7 @@ mod destructor_tests {
         assert_eq!(
             log,
             vec![
+                (0x0040_2ef0, vec![this]),
                 (0x0040_6340, vec![this + 0x3c]),
                 (0x0048_3710, vec![this]),
                 (0x0040_2c40, vec![this + 0xcc]),

@@ -299,10 +299,11 @@ mod tests {
         assert!(r.bool());
         let log = e.call_log.take().unwrap();
         let buffer = e.get(string, BSStringT::pString);
-        assert_eq!(log[2], (0x0040_39a0, vec![string.addr()]));
-        assert_eq!(log[3], (ALLOCATE, vec![6]));
-        assert_eq!(log[4], (MEMCPY, vec![buffer, text, 6]));
-        assert_eq!(log[5], (DEALLOCATE, vec![0x5000]));
+        assert_eq!(log[2], (0x0040_3940, vec![5, 0]));
+        assert_eq!(log[3], (0x0040_39a0, vec![string.addr()]));
+        assert_eq!(log[4], (ALLOCATE, vec![6]));
+        assert_eq!(log[5], (MEMCPY, vec![buffer, text, 6]));
+        assert_eq!(log[6], (DEALLOCATE, vec![0x5000]));
         assert_eq!(e.mem.bytes(buffer, 6), b"hello\0".to_vec());
         assert_eq!(e.get(string, BSStringT::sMaxLen), 5);
         assert_eq!(e.get(string, BSStringT::sLen), 5);
@@ -317,8 +318,9 @@ mod tests {
         e.call_log = Some(vec![]);
         assert!(e.call(0x0040_37f0, &args![string, text, 9u32]).bool());
         let log = e.call_log.take().unwrap();
-        assert_eq!(log[2], (0x0040_39a0, vec![string.addr()]));
-        assert_eq!(log[3], (ALLOCATE, vec![10]));
+        assert_eq!(log[2], (0x0040_3940, vec![2, 9]));
+        assert_eq!(log[3], (0x0040_39a0, vec![string.addr()]));
+        assert_eq!(log[4], (ALLOCATE, vec![10]));
         assert!(!log.iter().any(|c| c.0 == DEALLOCATE));
         assert_eq!(e.get(string, BSStringT::sMaxLen), 9);
         assert_eq!(e.get(string, BSStringT::sLen), 2);
@@ -345,8 +347,9 @@ mod tests {
         assert!(e.call(0x0040_37f0, &args![string, text, 0u32]).bool());
         let log = e.call_log.take().unwrap();
         assert!(!log.iter().any(|c| c.0 == ALLOCATE || c.0 == DEALLOCATE));
-        assert_eq!(log[2], (0x0040_39a0, vec![string.addr()]));
-        assert_eq!(log[3], (MEMCPY, vec![buffer, text, 4]));
+        assert_eq!(log[2], (0x0040_3940, vec![3, 0]));
+        assert_eq!(log[3], (0x0040_39a0, vec![string.addr()]));
+        assert_eq!(log[4], (MEMCPY, vec![buffer, text, 4]));
         assert_eq!(e.get(string, BSStringT::pString), buffer);
         assert_eq!(e.get(string, BSStringT::sMaxLen), 8, "capacity unchanged");
         assert_eq!(e.get(string, BSStringT::sLen), 3);
@@ -367,8 +370,9 @@ mod tests {
         e.call_log = Some(vec![]);
         assert!(!e.call(0x0040_37f0, &args![string, 0u32, 0u32]).bool());
         let log = e.call_log.take().unwrap();
-        assert_eq!(log[1], (0x0040_39a0, vec![string.addr()]));
-        assert_eq!(log[2], (DEALLOCATE, vec![0x5000]));
+        assert_eq!(log[1], (0x0040_3940, vec![0, 0]));
+        assert_eq!(log[2], (0x0040_39a0, vec![string.addr()]));
+        assert_eq!(log[3], (DEALLOCATE, vec![0x5000]));
         assert_eq!(e.get(string, BSStringT::pString), 0);
         assert_eq!(e.get(string, BSStringT::sMaxLen), 0);
         assert_eq!(e.get(string, BSStringT::sLen), 0);
@@ -492,7 +496,8 @@ mod tests {
         e.call_log = Some(vec![]);
         e.call(0x0040_3790, &args![0x1000u32]);
         let log = e.call_log.take().unwrap();
-        let addresses: Vec<u32> = log[1..].iter().map(|c| c.1[0]).collect();
+        assert_eq!(log[1], (0x0040_3720, vec![0x10b8]));
+        let addresses: Vec<u32> = log[2..].iter().map(|c| c.1[0]).collect();
         assert_eq!(addresses, vec![0x10b8, 0x10c0, 0x10c4, 0x10c8]);
     }
 

@@ -23,6 +23,17 @@ trait MainDiff {
 impl MainDiff for Diff {
     fn with_main_stubs(self) -> Self {
         self.family(&main_unit::MAIN).goes_by_address(&[
+            0x0044_6e10,
+            0x004a_0e90,
+            0x004b_c3f0,
+            0x004d_c310,
+            0x004e_9510,
+            0x0052_4c90,
+            0x005b_9b00,
+            0x005e_0830,
+            0x0071_48c0,
+            0x007f_ae70,
+            0x00b4_f510,
             0x0044_fb00,
             0x0061_cc40,
             0x008d_7dc0,
@@ -463,6 +474,7 @@ fn main_global_setters() {
 /// The float-setting getters (one call each) and the context getter.
 #[test]
 fn main_float_getters() {
+    const FLOAT_GETTER: &[u32] = &[0x0045_0410];
     Diff::new(entry!(0x0086c0c0, unit::fn_0086c0c0() -> f32))
         .family(&main_unit::MAIN)
         .setup(|e, _| {
@@ -470,6 +482,7 @@ fn main_float_getters() {
             e.mem.set_u32(0x011c_72a0, 1.5f32.to_bits());
             Vec::new()
         })
+        .goes_by_address(FLOAT_GETTER)
         .run()
         .assert_same();
     Diff::new(entry!(0x0086c0d0, unit::fn_0086c0d0() -> f32))
@@ -479,6 +492,7 @@ fn main_float_getters() {
             e.mem.set_u32(0x011c_774c, 2.5f32.to_bits());
             Vec::new()
         })
+        .goes_by_address(FLOAT_GETTER)
         .run()
         .assert_same();
     Diff::new(entry!(0x0086c0e0, unit::fn_0086c0e0() -> f32))
@@ -488,6 +502,7 @@ fn main_float_getters() {
             e.mem.set_u32(0x011c_7314, 3.5f32.to_bits());
             Vec::new()
         })
+        .goes_by_address(FLOAT_GETTER)
         .run()
         .assert_same();
     Diff::new(entry!(0x0086c0f0, unit::fn_0086c0f0() -> f32))
@@ -497,6 +512,7 @@ fn main_float_getters() {
             e.mem.set_u32(0x011c_768c, 4.5f32.to_bits());
             Vec::new()
         })
+        .goes_by_address(FLOAT_GETTER)
         .run()
         .assert_same();
     Diff::new(entry!(0x0086c100, unit::fn_0086c100() -> f32))
@@ -506,6 +522,7 @@ fn main_float_getters() {
             e.mem.set_u32(0x011c_7758, 5.5f32.to_bits());
             Vec::new()
         })
+        .goes_by_address(FLOAT_GETTER)
         .run()
         .assert_same();
     Diff::new(entry!(0x0086c110, unit::fn_0086c110() -> f32))
@@ -515,6 +532,7 @@ fn main_float_getters() {
             e.mem.set_u32(0x011c_75bc, 6.5f32.to_bits());
             Vec::new()
         })
+        .goes_by_address(FLOAT_GETTER)
         .run()
         .assert_same();
     Diff::new(entry!(0x0086c120, unit::fn_0086c120() -> f32))
@@ -524,6 +542,7 @@ fn main_float_getters() {
             e.mem.set_u32(0x011c_7458, 7.5f32.to_bits());
             Vec::new()
         })
+        .goes_by_address(FLOAT_GETTER)
         .run()
         .assert_same();
     Diff::new(entry!(0x0086c130, unit::fn_0086c130() -> f32))
@@ -533,6 +552,7 @@ fn main_float_getters() {
             e.mem.set_u32(0x011c_74a0, 8.5f32.to_bits());
             Vec::new()
         })
+        .goes_by_address(FLOAT_GETTER)
         .run()
         .assert_same();
     // 0086a820: the warning menu's context word.
@@ -543,6 +563,7 @@ fn main_float_getters() {
             e.mem.set_u32(0x011f_638c, 0x1234_5678);
             Vec::new()
         })
+        .goes_by_address(FLOAT_GETTER)
         .run()
         .assert_same();
     // 0086a830: ignores both words and answers 0.
@@ -553,6 +574,7 @@ fn main_float_getters() {
             world(e);
             vec![c.word(0), c.word(1)]
         })
+        .goes_by_address(FLOAT_GETTER)
         .run()
         .assert_same();
 }
@@ -976,6 +998,7 @@ fn shader_init() {
         .with_main_stubs()
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_8d60])
+        .goes_by_address(&[0x0045_0410])
         .setup(|e, _| {
             world(e);
             e.mem.set_u8(0x011d_ed68, 0x5a);
@@ -994,6 +1017,7 @@ fn shader_settings_apply() {
     Diff::new(entry!(0x0086c010, unit::fn_0086c010()))
         .family(&main_unit::MAIN)
         .goes_by_address(&[0x0040_3e20, 0x004e_3270])
+        .goes_by_address(&[0x0045_0410, 0x005b_9f80])
         .setup(|e, _| {
             world(e);
             e.mem.set_u8(0x011f_941e, 0);
@@ -1019,6 +1043,7 @@ fn shader_settings_apply() {
     Diff::new(entry!(0x0086c010, unit::fn_0086c010()))
         .family(&main_unit::MAIN)
         .goes_by_address(&[0x0040_3e20, 0x004e_3270])
+        .goes_by_address(&[0x0045_0410, 0x005b_9f80])
         .setup(|e, _| {
             world(e);
             e.mem.set_u8(0x011f_941e, 1);
@@ -1784,6 +1809,14 @@ fn main_world(e: &mut Engine) {
 /// The addresses `run_main` reaches with `typed_call!`: the family's direct branch is covered by
 /// its own tests, so these go by address in `main`'s test, where the old stubs stay.
 const RUN_MAIN_TYPED: &[u32] = &[
+    0x0044_6e10,
+    0x004d_a4d0,
+    0x004d_c560,
+    0x004d_c590,
+    0x004e_2190,
+    0x007d_6bd0,
+    0x007f_fe00,
+    0x0086_7090,
     0x004f_b090,
     0x0052_6eb0,
     0x0070_05d0,
@@ -2298,6 +2331,7 @@ fn idle_init_tes() {
             .goes_by_address(&[0x0043_d4d0])
             .goes_by_address(&[0x0052_6e10])
             .goes_by_address(&[0x0086_d490])
+            .goes_by_address(&[0x0045_03f0])
             .inputs(&[Input::Word])
             .goes_by_address(&[
                 0x0086_d470,
@@ -2426,6 +2460,7 @@ fn idle_init_scene_graph() {
         .goes_by_address(&[0x0043_c4b0, 0x004a_1020, 0x004b_c3d0, 0x0054_68d0])
         .goes_by_address(&[0x0049_ed90, 0x0054_67c0])
         .goes_by_address(&[0x0049_ed90, 0x0054_67c0])
+        .goes_by_address(&[0x0043_8170, 0x004b_c3f0, 0x004b_c400])
         .setup(|e, _| {
             world(e);
             e.mem.set_u32(ANSWER, 0);
@@ -2521,6 +2556,7 @@ fn idle_init_scene_graph() {
 /// The screen-element forwarders (0086e3f0, e420, e460, e4b0).
 #[test]
 fn idle_screen_forwarders() {
+    const IDLE_SCREEN: &[u32] = &[0x0054_95f0];
     Diff::new(entry!(0x0086e3f0, unit::fn_0086e3f0(Ptr, u16, u16, u32) -> u32))
         .family(&main_unit::MAIN)
         .inputs(&[Input::Of(&[0]), Input::Word, Input::Word, Input::Word])
@@ -2532,6 +2568,7 @@ fn idle_screen_forwarders() {
             });
             vec![e.mem.alloc(0x20), c.word(0), c.word(1), c.word(2)]
         })
+        .goes_by_address(IDLE_SCREEN)
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -2560,6 +2597,7 @@ fn idle_screen_forwarders() {
             c.f32(5).to_bits(),
         ]
     })
+    .goes_by_address(IDLE_SCREEN)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2590,6 +2628,7 @@ fn idle_screen_forwarders() {
             c.f32(6).to_bits(),
         ]
     })
+    .goes_by_address(IDLE_SCREEN)
     .run()
     .assert_same();
     Diff::new(entry!(0x0086e4b0, unit::fn_0086e4b0(Ptr)))
@@ -2600,6 +2639,7 @@ fn idle_screen_forwarders() {
             e.register(0x00a8_7900, nothing);
             vec![e.mem.alloc(0x20)]
         })
+        .goes_by_address(IDLE_SCREEN)
         .run()
         .assert_same();
 }
@@ -2610,6 +2650,7 @@ fn idle_object_check() {
     for case in 0..3u32 {
         Diff::new(entry!(0x0086efa0, unit::fn_0086efa0() -> u8))
             .family(&main_unit::MAIN)
+            .goes_by_address(&[0x004a_4080])
             .setup(move |e, _| {
                 world(e);
                 let object = if case == 0 { 0 } else { e.mem.alloc(0x20) };
@@ -2886,6 +2927,7 @@ fn idle_ai_tasks() {
             0x0097_81d0,
         ])
         .goes_by_address(&[0x0045_37b0, 0x0055_2570, 0x0096_c970])
+        .goes_by_address(&[0x007f_a990])
         .setup(move |e, _| {
             world(e);
             e.mem.set_u32(0x011c_3ea4, processors);
@@ -3046,6 +3088,7 @@ fn idle_frame_update() {
                 0x0068_3a60,
                 0x0095_0090,
             ])
+            .goes_by_address(&[0x004e_1610, 0x0052_4c90, 0x0071_4a00])
             .setup(move |e, _| {
                 world(e);
                 e.mem.set_u32(ANSWER, 0);
@@ -3255,6 +3298,7 @@ fn idle_render_half() {
                 0x004e_a970,
                 GET_CONTROLS,
             ])
+            .goes_by_address(&[0x004d_c310])
             .setup(move |e, _| {
                 world(e);
                 e.mem.set_u32(ANSWER, case);
@@ -3716,6 +3760,7 @@ fn main_p2_constructors() {
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0044_f650])
+        .goes_by_address(&[0x0044_f650])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             p2_world(e);
@@ -3914,6 +3959,7 @@ fn main_p2_frame_helpers() {
         .with_main_stubs()
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0070_ec90, 0x00b4_f5c0])
+        .goes_by_address(&[0x0044_6e10])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             p2_world(e);
@@ -3996,6 +4042,7 @@ fn main_p2_teardown() {
             0x00ad_8780,
             0x00b4_f5c0,
         ])
+        .goes_by_address(&[0x007d_6bd0])
         .inputs(&[Input::Word, Input::Of(&[0, 1])])
         .setup(|e, c| {
             p2_world(e);
@@ -4025,6 +4072,7 @@ fn main_p2_teardown() {
             0x00a5_a040,
             0x00b5_aac0,
         ])
+        .goes_by_address(&[0x0045_05a0])
         .setup(|e, _| {
             p2_world(e);
             let sun = object(e, 0x40);
@@ -4134,6 +4182,7 @@ fn main_p2_queues() {
     Diff::new(entry!(0x0087_7cc0, main_p2::fn_00877cc0(Ptr, u32) -> bool))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x007b_3fa0])
         .inputs(&[Input::Word, Input::Word])
         .max_cases(64)
         .setup(|e, c| {
@@ -4732,6 +4781,7 @@ fn main_p2_setup() {
         0x00b6_30c0,
         0x00b9_88e0,
     ])
+    .goes_by_address(&[0x004a_0e90, 0x00b4_f510])
     .inputs(&[
         Input::Word,
         Input::Of(&[0, 1]),
@@ -4990,6 +5040,7 @@ fn misc_018_memory_level_manager() {
     Diff::new(entry!(0x0087_8080, misc_018::fn_00878080(Ptr<_>, u32)))
         .family(&main_unit::MAIN)
         .goes_by_address(&[0x0040_1020])
+        .goes_by_address(&[0x0044_b130])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             let level_manager = e.mem.alloc(0x2c);
@@ -5011,6 +5062,7 @@ fn misc_018_memory_level_manager() {
     // The lock taken: nothing else runs.
     Diff::new(entry!(0x0087_8080, misc_018::fn_00878080(Ptr<_>, u32)))
         .family(&main_unit::MAIN)
+        .goes_by_address(&[0x0044_b130])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             let level_manager = e.mem.alloc(0x2c);
@@ -5268,7 +5320,21 @@ fn m18_screen_world(e: &mut Engine) {
     e.map(0x0101_62c0, 4);
     e.mem.set_f32(0x0101_62c0, 2.0);
     e.register_double(0x0070_52f0, |_, _| Ret::default());
-    e.register_double(0x004d_e490, |_, _| ret(0x0c00_0000));
+    const SETTINGS: u32 = 0x004d_e490;
+    const SET_NAME: u32 = 0x004f_8ac0;
+    const QUERY: u32 = 0x18;
+    const END: u32 = 0x1c;
+    const RESULT: u32 = 0x20;
+    const WORD: u32 = 4;
+    let settings = e.mem.alloc(WORD);
+    let table = e.mem.alloc(RESULT + WORD);
+    e.mem.set_u32(settings, table);
+    for slot in [QUERY, END, RESULT] {
+        e.mem.set_u32(table + slot, table + slot);
+        e.register(table + slot, |_, _| ret(1));
+    }
+    e.register(SET_NAME, |_, _| Ret::default());
+    e.register_double(SETTINGS, move |_, _| ret(settings));
     e.register_double(0x0040_1000, |e, a| e.mem.alloc(a[0]).into_ret());
     e.register_double(0x0040_1030, |_, _| Ret::default());
     e.register_double(0x00b0_0900, |e, a| {
@@ -5382,6 +5448,7 @@ fn misc_018_xapi() {
     .family(&main_unit::MAIN)
     .goes_by_address(&[0x0040_6d30, 0x0040_6d50])
     .goes_by_address(&[0x0084_ff30])
+    .goes_by_address(&[0x0084_fec0])
     .inputs(&[
         Input::Word,
         Input::Word,
@@ -5622,6 +5689,7 @@ fn misc_018_take_save_game_screenshot() {
             0x00ba_2f30,
         ])
         .goes_by_address(&[0x004d_c020, 0x004e_a970])
+        .goes_by_address(&[0x0043_8170, 0x004b_c3f0])
         .control_words(&[engine_core::typed::OTHER_THREADS])
         .inputs(&[])
         .setup(move |e, _| {

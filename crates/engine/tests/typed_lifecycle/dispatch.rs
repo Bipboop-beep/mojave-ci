@@ -728,7 +728,7 @@ fn globals_from_0086d580() {
         .with_method(&[], &[], &[], false)
         .run()
         .assert_same();
-    Diff::new(entry!(0x00cc_1280, lifecycle::return_constant_00cc1280() -> u32))
+    Diff::new(entry!(0x00cc_1280, lifecycle::get_static_object_address() -> u32))
         .family(&DISPATCH)
         .with_method(&[], &[], &[], false)
         .run()

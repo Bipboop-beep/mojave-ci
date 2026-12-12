@@ -1145,6 +1145,7 @@ fn scene_node_new() {
     // The initial size.
     Diff::new(entry!(0x00a5_ecb0, node::node_new(Ptr<_>, u32) -> Ptr<_>))
         .nodes(0x00a5_ecb0)
+        .goes_by_address(&[0x004a_ff00])
         .inputs(&[Input::Of(&[0, 1, 0x10000])])
         .setup(|e, case| {
             world(e);

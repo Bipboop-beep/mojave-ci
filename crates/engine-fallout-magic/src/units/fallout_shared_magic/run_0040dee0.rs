@@ -216,8 +216,9 @@ mod tests {
         e.call_log = Some(vec![]);
         assert_eq!(e.call(0x0040e0b0, &[s, 0x55, 0x3f80_0000]).u32(), s);
         let log = e.call_log.take().unwrap();
-        assert_eq!(log[1].0, GAME_SETTINGS);
-        assert_eq!(log[2], (0x0090_1000, vec![collection, s]));
+        assert_eq!(log[1], (0x0040_e130, vec![s, 0x55, 0x3f80_0000]));
+        assert_eq!(log[2].0, GAME_SETTINGS);
+        assert_eq!(log[3], (0x0090_1000, vec![collection, s]));
         assert_eq!(e.mem.u32(s + 8), 0x55);
     }
 

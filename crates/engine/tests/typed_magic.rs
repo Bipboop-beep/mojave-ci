@@ -19,6 +19,17 @@ impl SavedEffect for Diff {
 
 const ROUNDING_BY_THREAD: [u16; 5] = [0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 
+fn reference_counter(e: &mut Engine) {
+    const REF_OBJECT_COUNT: u32 = 0x011f_4400;
+    const INCREMENT: u32 = 0x00fd_f1c0;
+    e.map(REF_OBJECT_COUNT, 4);
+    e.register(INCREMENT, |e, a| {
+        let n = e.mem.u32(a[0]).wrapping_add(1);
+        e.mem.set_u32(a[0], n);
+        ret(n)
+    });
+}
+
 fn effect_with_magnitude(e: &mut Engine, size: u32, magnitude: f32) -> u32 {
     const MAGNITUDE: u32 = 0x1c;
     let effect = e.mem.alloc(size);

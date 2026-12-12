@@ -401,6 +401,7 @@ fn fn_005a2e20_is_the_translation() {
     ))
     .common()
     .goes_by_address(&[0x0041_8660])
+    .goes_by_address(&[0x0048_2720])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -427,6 +428,7 @@ fn script_get_cell_ownership_condition_function_is_the_translation() {
         ) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0048_2720])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -446,6 +448,7 @@ fn fn_005a2f60_is_the_translation() {
     ))
     .common()
     .goes_by_address(&[0x0049_97b0])
+    .goes_by_address(&[0x0048_2720])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -466,6 +469,7 @@ fn script_is_running_condition_function_is_the_translation() {
     ))
     .common()
     .goes_by_address(&[0x0088_4730])
+    .goes_by_address(&[0x0048_2720])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -486,6 +490,7 @@ fn script_get_friend_hit_condition_function_is_the_translation() {
     ))
     .common()
     .goes_by_address(&[0x0042_2640])
+    .goes_by_address(&[0x0048_2720])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -508,6 +513,7 @@ fn script_is_in_combat_condition_function_is_the_translation() {
     ))
     .common()
     .goes_by_address(&[0x0049_3bb0, 0x0095_3c50])
+    .goes_by_address(&[0x0048_2720])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -531,6 +537,7 @@ fn script_is_in_interior_condition_function_is_the_translation() {
     ))
     .common()
     .goes_by_address(&[0x0042_5fd0, 0x008d_6f30])
+    .goes_by_address(&[0x0048_2720])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1037,6 +1044,7 @@ fn fn_005a3c90_is_the_translation() {
     ))
     .common()
     .goes_by_address(&[0x008a_5270])
+    .goes_by_address(&[0x0058_cba0])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1322,6 +1330,7 @@ fn fn_005a4240_is_the_translation() {
         conditions_p2::fn_005a4240(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0099_0890])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);

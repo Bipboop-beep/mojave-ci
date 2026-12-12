@@ -12989,6 +12989,10 @@ mod tests {
     #[test]
     fn a_key_press_becomes_a_character_or_an_editing_code() {
         let mut e = world();
+        e.register(KEY_REPEAT_RESET, |e, a| {
+            fn_007166f0(e, Ptr::new(a[0]), a[1]);
+            Ret::default()
+        });
         let m = manager(&mut e);
         e.set(m, InterfaceManager::bShiftDown, 1);
         returns(&mut e, CONTROLS_GET, 0xc0de);

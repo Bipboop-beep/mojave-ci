@@ -243,6 +243,7 @@ mod states {
             states::bhk_character_state_jumping_update(Ptr, Ptr)
         ))
         .goes_by_address(&[0x0045_8620, 0x00c6_e300, 0x00cb_c510, 0x00ec_6040])
+        .goes_by_address(&[0x00ca_c950])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .goes_by_address(&[UPDATE_STATE])
         .setup(|e, c| vec![e.mem.alloc(0x20), jump(e, c.word(0))])
@@ -969,6 +970,7 @@ mod capsule_shape {
             cs::bhk_capsule_shape_destructor(Ptr<cs::BhkCapsuleShape>)
         ))
         .goes_by_address(&[0x00c9_fb00])
+        .goes_by_address(&[0x00c8_76a0])
         .setup(|e, _| {
             data(e);
             e.register(SERIALIZABLE_KILL, nothing);
@@ -1002,6 +1004,7 @@ mod capsule_shape {
             0x00ca_ad90,
             cs::bhk_capsule_shape_constructor(Ptr<cs::BhkCapsuleShape>) -> Ptr
         ))
+        .goes_by_address(&[0x00c8_7c30])
         .setup(|e, _| {
             data(e);
             e.register(OBJECT_CONSTRUCT, nothing);
@@ -1062,6 +1065,7 @@ mod capsule_shape {
             cs::bhk_capsule_shape_create_object() -> Ptr
         ))
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00c8_7c30])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             data(e);
@@ -1087,6 +1091,7 @@ mod capsule_shape {
             0x00ca_aea0,
             cs::bhk_capsule_shape_copy_members(Ptr<cs::BhkCapsuleShape>, Ptr, Ptr)
         ))
+        .goes_by_address(&[0x00c8_4df0])
         .inputs(&[Input::F32])
         .setup(|e, c| {
             data(e);
@@ -1292,6 +1297,7 @@ mod capsule_shape {
                 f32,
             ) -> Ptr
         ))
+        .goes_by_address(&[0x00c8_7c30])
         .inputs(&[Input::F32])
         .goes_by_address(&[0x00ca_b0e0])
         .setup(|e, c| {

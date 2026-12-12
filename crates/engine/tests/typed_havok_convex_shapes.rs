@@ -7,6 +7,10 @@
 //! Havok threads' control words. Callees outside the family are doubled; a callee that is a
 //! family member runs for real, as it does in play, so its own callees are doubled too.
 
+#[path = "typed_havok/cloning.rs"]
+mod cloning;
+#[path = "typed_havok/serializable.rs"]
+mod serializable;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -114,6 +118,9 @@ mod convex_shape {
         .hk()
         .inputs(&[Input::Word])
         .setup(|e, _| {
+            const CONVEX_SHAPE: u32 = 0x0103_0a24;
+            serializable::install(e, CONVEX_SHAPE);
+
             e.map(COUNT, 4);
             e.set_global(COUNT, 4u32);
             e.map(0x0126_8000, 0x1000);
@@ -291,6 +298,9 @@ mod convex_sweep_shape {
         .hk()
         .inputs(&[Input::Word])
         .setup(|e, _| {
+            const CONVEX_SWEEP_SHAPE: u32 = 0x010c_aaf4;
+            serializable::install(e, CONVEX_SWEEP_SHAPE);
+
             e.map(COUNT_CONVEX, 4);
             e.set_global(COUNT_CONVEX, 4u32);
             e.map(0x0126_8000, 0x1000);
@@ -434,6 +444,9 @@ mod convex_sweep_shape {
         .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
+            const CONVEX_SWEEP_SHAPE: u32 = 0x010c_aaf4;
+            serializable::install(e, CONVEX_SWEEP_SHAPE);
+
             e.map(COUNT_CONVEX, 4);
             e.set_global(COUNT_CONVEX, 4u32);
             e.map(0x0126_8000, 0x1000);
@@ -571,6 +584,9 @@ mod cylinder_shape {
         .hk()
         .inputs(&[Input::Word])
         .setup(|e, _| {
+            const CYLINDER_SHAPE: u32 = 0x010c_a834;
+            serializable::install(e, CYLINDER_SHAPE);
+
             e.map(COUNTERS[3], 4);
             e.set_global(COUNTERS[3], 3u32);
             e.map(0x0126_8250, 4);
@@ -609,6 +625,9 @@ mod cylinder_shape {
         .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
+            const CYLINDER_SHAPE: u32 = 0x010c_a834;
+            serializable::install(e, CYLINDER_SHAPE);
+
             e.map(COUNTERS[3], 4);
             e.set_global(COUNTERS[3], 3u32);
             e.map(0x0126_8250, 4);
@@ -722,7 +741,9 @@ mod cylinder_shape {
                 1 => e.mem.set_f32(context + 0x10, 3.0),
                 _ => e.mem.set_u32(context + 0x10, 0x7fc0_0000),
             }
-            vec![this, 0x55u32, context]
+            cloning::copy_members(e);
+            let clone = cloning::clone_receiver(e, this);
+            vec![this, clone, context]
         })
         .run()
         .assert_same();
@@ -1141,6 +1162,9 @@ mod convex_list_shape {
         .hk()
         .inputs(&[Input::Word])
         .setup(|e, _| {
+            const CONVEX_LIST_SHAPE: u32 = 0x010c_abdc;
+            serializable::install(e, CONVEX_LIST_SHAPE);
+
             e.map(COUNT_CONVEX_LIST, 4);
             e.set_global(COUNT_CONVEX_LIST, 9u32);
             e.map(COUNT_CONVEX, 4);
@@ -1242,6 +1266,9 @@ mod convex_list_shape {
         .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
+            const CONVEX_LIST_SHAPE: u32 = 0x010c_abdc;
+            serializable::install(e, CONVEX_LIST_SHAPE);
+
             e.map(COUNT_CONVEX_LIST, 4);
             e.set_global(COUNT_CONVEX_LIST, 9u32);
             e.map(COUNT_CONVEX, 4);
@@ -1306,7 +1333,9 @@ mod convex_list_shape {
             }
             e.register(0x0900_0300, |e, a| answer(e.mem.u32(a[0] + 0x34)));
             e.register(0x0900_0301, |e, a| answer(e.mem.u32(a[0] + 0x30)));
-            vec![this, c.word(2), c.word(2)]
+            cloning::copy_members(e);
+            let clone = cloning::clone_receiver(e, this);
+            vec![this, clone, c.word(2)]
         })
         .run()
         .assert_same();
@@ -1832,6 +1861,9 @@ mod convex_transform_shape {
         .hk()
         .inputs(&[Input::Word])
         .setup(|e, _| {
+            const CONVEX_TRANSFORM_SHAPE: u32 = 0x010c_aa0c;
+            serializable::install(e, CONVEX_TRANSFORM_SHAPE);
+
             e.map(COUNT_CONVEX_TRANSFORM, 4);
             e.set_global(COUNT_CONVEX_TRANSFORM, 9u32);
             e.map(COUNT_CONVEX, 4);
@@ -1940,7 +1972,9 @@ mod convex_transform_shape {
                     e.mem.set_u32(cinfo + 0x40, 0x7f80_0002);
                 }
             }
-            vec![this, 0x9999u32, process]
+            cloning::copy_members(e);
+            let clone = cloning::clone_receiver(e, this);
+            vec![this, clone, process]
         })
         .run()
         .assert_same();
@@ -2290,6 +2324,9 @@ mod convex_transform_shape {
         .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
+            const CONVEX_TRANSFORM_SHAPE: u32 = 0x010c_aa0c;
+            serializable::install(e, CONVEX_TRANSFORM_SHAPE);
+
             e.map(COUNT_CONVEX_TRANSFORM, 4);
             e.set_global(COUNT_CONVEX_TRANSFORM, 9u32);
             e.map(COUNT_CONVEX, 4);
@@ -2435,6 +2472,9 @@ mod convex_vertices_shape {
         .hk()
         .inputs(&[Input::Word])
         .setup(|e, _| {
+            const CONVEX_VERTICES_SHAPE: u32 = 0x010c_a924;
+            serializable::install(e, CONVEX_VERTICES_SHAPE);
+
             e.map(COUNT_CONVEX_VERTICES, 4);
             e.set_global(COUNT_CONVEX_VERTICES, 9u32);
             e.map(COUNT_CONVEX, 4);
@@ -2530,7 +2570,9 @@ mod convex_vertices_shape {
                     e.mem.set_u32(vertices, 0x7f80_0002);
                 }
             }
-            vec![this, 0x9999u32, process]
+            cloning::copy_members(e);
+            let clone = cloning::clone_receiver(e, this);
+            vec![this, clone, process]
         })
         .run()
         .assert_same();
@@ -2910,6 +2952,9 @@ mod convex_vertices_shape {
         .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
+            const CONVEX_VERTICES_SHAPE: u32 = 0x010c_a924;
+            serializable::install(e, CONVEX_VERTICES_SHAPE);
+
             e.map(COUNT_CONVEX_VERTICES, 4);
             e.set_global(COUNT_CONVEX_VERTICES, 9u32);
             e.map(COUNT_CONVEX, 4);

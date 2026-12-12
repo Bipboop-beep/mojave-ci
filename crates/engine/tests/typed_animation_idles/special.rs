@@ -6,7 +6,7 @@
 
 use super::{
     actor_at, animation_at, block, idle_at, idle_form_at, log_call, ret, text, vtable, Runtime,
-    ANIM_ACTION, CTRL, IDLE_FORM_BYTE_ANSWER, IDLE_SEQUENCE_ANSWER, VATS_OBJECT, VT_FN,
+    ANIM_ACTION, CTRL, IDLE_SEQUENCE_ANSWER, VATS_OBJECT, VT_FN,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -331,7 +331,6 @@ fn started_idle_world(e: &mut Engine, animation: u32, at: u32) {
     let group = group_at(e, 1);
     let kf = super::installed_model(e, animation, group);
     let sequence = e.mem.u32(kf + 4);
-    e.mem.set_u32(IDLE_FORM_BYTE_ANSWER, 0);
     e.mem.set_u32(IDLE_SEQUENCE_ANSWER, sequence);
     let form = block(e, 0x40, &[]);
     let idle = idle_at(e, 1, 0, 0, 0);

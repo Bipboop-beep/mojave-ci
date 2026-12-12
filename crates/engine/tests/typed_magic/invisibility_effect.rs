@@ -104,6 +104,7 @@ fn copy_constructs_in_a_new_block() {
         .goes_by_address(&[0x0040_1000])
         .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0, 0x0082_5c00])
         .goes_by_address(&[super::SETTING_FLAG])
+        .goes_by_address(&[0x0058_6150])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let made = case.word(0) != 0;
@@ -146,6 +147,7 @@ fn start_fades_by_value_and_player() {
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0082_2b40, 0x00ec_43fb])
         .goes_by_address(&[0x005b_9b00])
+        .goes_by_address(&[0x005b_9b00])
         .inputs(&[Input::Word, Input::Flag, Input::Flag, Input::Of(&[3, 4])])
         .max_cases(64)
         .setup(|e, case| {
@@ -176,6 +178,7 @@ fn finish_fades_back_and_makes_the_hit_effect() {
             0x00aa_13e0,
             0x00ec_43fb,
         ])
+        .goes_by_address(&[0x005b_9b00])
         .goes_by_address(&[0x005b_9b00])
         .inputs(&[
             Input::Of(&[0, 0xffff_ffff]),
@@ -238,6 +241,7 @@ fn finish_init_load_game_fades_or_updates() {
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x008c_4640])
     .goes_by_address(&[0x005b_9b00])
+    .goes_by_address(&[0x005b_9b00])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         let (this, actor) = rig(e, 0, case.word(1) != 0, case.word(2) != 0, 3);
@@ -255,6 +259,7 @@ fn revert_fades_or_updates() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0045_34f0, 0x008c_4640])
+    .goes_by_address(&[0x005b_9b00])
     .goes_by_address(&[0x005b_9b00])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {

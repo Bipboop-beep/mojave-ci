@@ -318,7 +318,6 @@ fn ua_init_world(e: &mut Engine, c: [u32; 6]) -> Vec<u32> {
     });
     e.register(UA_SLOT_FN, noted);
     e.register(0x0067_77b0, ua_counted::<0>);
-    e.register(0x0043_a9f0, ua_counted::<1>);
     e.register(0x0063_f7b0, xs_remove_head);
     e.register(0x0090_5330, ua_remove_after);
     e.mem.set_u32(UA_VERSION, 0x6b6b_6b00 | c[2]);
@@ -335,7 +334,9 @@ fn ua_init_world(e: &mut Engine, c: [u32; 6]) -> Vec<u32> {
     ua_extra(e, w.list, 0x19, &[object, 0x6b6b_6b6b, id]);
     let followers = ua_nodes(e, items);
     ua_extra(e, w.list, 0x1d, &[followers]);
-    ua_extra(e, w.list, 0x2b, &[0x6b6b_2b2b]);
+    let teleport = e.mem.alloc(0x20);
+    e.mem.set_u32(teleport, id);
+    ua_extra(e, w.list, 0x2b, &[teleport]);
     let head = ua_extra(e, w.list, 0x3a, &[0, 0]);
     let rest = ua_nodes(e, items.get(1..).unwrap_or(&[]));
     e.mem

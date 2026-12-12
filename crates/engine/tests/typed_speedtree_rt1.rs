@@ -577,6 +577,7 @@ fn load_tree() {
     .local_at(CXX_THROW, 0, 0xc)
     .local_at(0x00ec_78f1, 0, 0xc)
     .ignore_calls(STRING_IN_PLACE)
+    .goes_by_address(&[0x00ec_78e0])
     .run()
     .assert_same();
 }
@@ -682,6 +683,7 @@ fn load_tree_from_memory() {
     .local_at(0x00b0_ecf0, 4, 1)
     .local_at(FORMAT, 0, 0x1c)
     .ignore_calls(STRING_IN_PLACE)
+    .goes_by_address(&[0x00ec_78e0])
     .run()
     .assert_same();
     assert_eq!(reached.get(), (1 << 2) | (1 << 3));

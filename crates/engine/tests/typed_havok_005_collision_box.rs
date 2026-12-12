@@ -8,6 +8,8 @@
 #[path = "typed_havok/box_world.rs"]
 mod box_world;
 
+#[path = "typed_havok/serializable.rs"]
+mod serializable;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -53,6 +55,9 @@ mod collision_box {
         .family(&engine_typed::havok::HAVOK)
         .inputs(&[Input::Word])
         .setup(|e, _| {
+            const SIMPLE_PHANTOM: u32 = 0x0103_05dc;
+            serializable::install(e, SIMPLE_PHANTOM);
+
             e.map(0x0126_8000, 0x1000);
             e.register(0x00c9_f3b0, nothing);
             vec![e.mem.alloc(0x20)]

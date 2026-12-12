@@ -134,7 +134,7 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
 
 // Typed from 009b7c90
 pub fn flag_test(e: &mut Engine, this: Ptr) -> u32 {
-    typed_call!(crate::forms::FAMILY, 0x004f_d420, crate::forms::methods::test(e, crate::word_as(this), 0x100u32); registers this, 0x100u32).u32()
+    typed_call!(crate::forms::FAMILY, 0x004f_d420, crate::forms::methods::has_flags(e, crate::word_as(this), 0x100u32); registers this, 0x100u32).u32()
 }
 
 /// The object `0044ddc0` is called on (`011f2250`).

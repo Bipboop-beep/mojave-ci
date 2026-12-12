@@ -810,6 +810,7 @@ fn script_get_los_condition_function_is_the_translation() {
     ))
     .common()
     .goes_by_address(&[0x0063_f790])
+    .goes_by_address(&[0x0044_4ed0, 0x004a_39f0, 0x004a_3a20])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -1276,6 +1277,7 @@ fn script_same_race_condition_function_is_the_translation() {
         conditions::script_same_race_condition_function(Ptr<_>, Ptr<_>, u32, Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x004a_c110])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1404,6 +1406,7 @@ fn script_get_item_count_condition_function_is_the_translation() {
         conditions::script_get_item_count_condition_function(Ptr<_>, Ptr<_>, u32, Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x00ec_7d40])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(move |e, case| {
         world(e);
@@ -2425,6 +2428,7 @@ fn script_get_is_race_condition_function_is_the_translation() {
         conditions::script_get_is_race_condition_function(Ptr<_>, Ptr<_>, u32, Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x004a_c110])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, case| {
         world(e);

@@ -65,6 +65,7 @@ fn bool_interp_controller_construct() {
         0x00a3_8e00,
         bool_interp_controller::fn_00a38e00(Ptr<_>) -> u32
     ))
+    .goes_by_address(&[0x00a2_f8c0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         e.register(INTERP_CONTROLLER_CONSTRUCT, |_, _| Ret::default());

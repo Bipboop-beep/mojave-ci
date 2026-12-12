@@ -116,6 +116,7 @@ fn fs_0051b6d0_thunk_to_the_deleting_destructor() {
 fn fs_0051b6e0_constructs_the_tree() {
     Diff::new(entry!(0x0051_b6e0, fallout_shared::construct_tree(u32) -> u32))
         .goes_by_address(&[0x0050_f7a0, 0x0051_b930, 0x0051_b970])
+        .goes_by_address(&[0x0047_5350])
         .cases()
         .setup(|e, _| {
             e.map(0x0101_0000, 0x20000);
@@ -280,6 +281,7 @@ fn fs_0051b950_destroys_the_member() {
 fn fs_0051b9d0_destructs_the_tree() {
     Diff::new(entry!(0x0051_b9d0, fallout_shared::destruct_tree(u32)))
         .goes_by_address(&[0x0048_3710, 0x0050_f7f0, 0x0051_b950, 0x0051_b990])
+        .goes_by_address(&[0x0047_5380])
         .cases()
         .setup(|e, _| {
             for address in [
@@ -549,6 +551,20 @@ fn fs_0051d770_constructs_the_weapon() {
             0x0050_e820,
             0x0051_ddf0,
         ])
+        .goes_by_address(&[
+            0x0040_2c20,
+            0x0040_2d00,
+            0x0040_37b0,
+            0x0047_48f0,
+            0x0047_4d10,
+            0x0047_50b0,
+            0x0047_5350,
+            0x0047_9320,
+            0x0047_a130,
+            0x0047_b4f0,
+            0x0047_b850,
+            0x004f_9d90,
+        ])
         .cases()
         .setup(|e, _| {
             e.map(0x0101_0000, 0x10000);
@@ -676,6 +692,15 @@ fn fs_0051db00_destructs_the_weapon() {
             0x0059_1300,
         ])
         .goes_by_address(&[0x0040_2c40])
+        .goes_by_address(&[
+            0x0040_37d0,
+            0x0047_4d40,
+            0x0047_50e0,
+            0x0047_5380,
+            0x0047_a1a0,
+            0x0047_b520,
+            0x0047_b880,
+        ])
         .cases()
         .setup(|e, _| {
             weapon_world(e);
@@ -733,6 +758,7 @@ fn fs_00525c00_thunks_to_0051dad0() {
 #[test]
 fn fs_00525c10_thunks_to_00523080() {
     Diff::new(entry!(0x0052_5c10, fallout_shared::thunk_to_3080(u32, u32)))
+        .goes_by_address(&[0x0052_3080])
         .cases()
         .inputs(&[Input::Of(&[0x84, 0x1000]), Input::Of(&[0, 1, 0x77])])
         .setup(|e, case| {
@@ -751,6 +777,7 @@ fn fs_00525c10_thunks_to_00523080() {
 #[test]
 fn fs_00525c20_thunks_to_00523020() {
     Diff::new(entry!(0x0052_5c20, fallout_shared::thunk_to_3020(u32, u32) -> u16))
+        .goes_by_address(&[0x0052_3020])
         .cases()
         .inputs(&[Input::Of(&[0x84, 0x1000]), Input::Of(&[0, 1, 0x1234])])
         .setup(|e, case| {
@@ -771,6 +798,7 @@ fn fs_00525c30_thunks_to_005230b0() {
         0x0052_5c30,
         fallout_shared::thunk_to_30b0(u32, u32, u32)
     ))
+    .goes_by_address(&[0x0052_30b0])
     .cases()
     .inputs(&[
         Input::Of(&[0x84, 0x1000]),
@@ -910,6 +938,7 @@ fn fs_0052aa80_compares_the_first_word() {
 fn fs_0052aaa0_constructs_the_climate() {
     Diff::new(entry!(0x0052_aaa0, fallout_shared::construct_climate(u32) -> u32))
         .goes_by_address(&[0x0048_3370, 0x0048_8f50, 0x0052_ac20])
+        .goes_by_address(&[0x0058_22c0])
         .cases()
         .setup(|e, _| {
             for address in [
@@ -958,6 +987,7 @@ fn fs_0052ab50_deletes_the_climate() {
 fn fs_0052ab80_destructs_the_climate() {
     Diff::new(entry!(0x0052_ab80, fallout_shared::destruct_climate(u32)))
         .goes_by_address(&[0x0048_3630, 0x0048_3710, 0x00ec_5fce])
+        .goes_by_address(&[0x0058_2320])
         .cases()
         .setup(|e, _| {
             for address in [
@@ -1003,6 +1033,7 @@ fn fs_0052ac50_keeps_the_top_bits() {
         0x0052_ac50,
         fallout_shared::set_climate_flag_bits(u32, u32)
     ))
+    .goes_by_address(&[0x004a_8f20])
     .cases()
     .inputs(&[Input::Of(&[0, 3, 0x1234, 0xffff_ffff])])
     .setup(|e, case| {
@@ -1567,6 +1598,7 @@ fn fs_00555f60_updates_a_cell() {
         0x0087_9940,
         0x0087_9ad0,
     ])
+    .goes_by_address(&[0x0054_4440])
     .cases()
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
@@ -1650,6 +1682,7 @@ fn fs_0055a240_deletes_the_object() {
 #[test]
 fn fs_0055a270_constructs_the_member() {
     Diff::new(entry!(0x0055_a270, fallout_shared::construct_member(u32) -> u32))
+        .goes_by_address(&[0x0054_acf0])
         .cases()
         .setup(|e, _| {
             e.register(0x0054_acf0, |e, a| {
@@ -1969,6 +2002,7 @@ fn fs_0057cc10_frees_through_slot_10() {
 fn fs_0057cc40_removes_the_tail() {
     Diff::new(entry!(0x0057_cc40, fallout_shared::remove_tail(u32, u32) -> u32))
         .goes_by_address(&[0x0045_cec0, 0x0055_9a40])
+        .goes_by_address(&[0x004a_4930])
         .cases()
         .inputs(&[Input::Of(&[1, 2])])
         .setup(|e, case| {
@@ -2725,6 +2759,7 @@ fn fs_00591170_destroys_the_members() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0068_08b0])
+    .goes_by_address(&[0x0040_37d0])
     .setup(|e, _| {
         e.register(0x0068_08b0, |e, a| {
             e.mem.set_u32(a[0], 0x1111_2222);
@@ -2804,6 +2839,7 @@ fn fs_005912d0_constructs_the_component() {
     Diff::new(entry!(0x0059_12d0, fallout_shared::construct_music_component(u32) -> u32))
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_2d30])
+        .goes_by_address(&[0x0040_37b0])
         .setup(|e, _| {
             e.register(0x0040_2d30, |e, a| {
                 e.mem.set_u32(a[0] + 8, 1);
@@ -2884,6 +2920,7 @@ fn fs_00591300_destroys_the_string() {
         fallout_shared::destruct_music_component(u32)
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_37d0])
     .setup(|e, _| {
         e.register(0x0040_37d0, |e, a| {
             e.mem.set_u32(a[0], 0x1234);
@@ -2957,6 +2994,7 @@ fn fs_00591410_inits_the_music_type() {
     Diff::new(entry!(0x0059_1410, fallout_shared::music_init_item(u32)))
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_13e0, 0x0048_4ab0, 0x0048_cee0, 0x0059_17b0])
+        .goes_by_address(&[0x0040_8da0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, case| {
             let scenario = case.word(0);
@@ -3060,6 +3098,7 @@ fn fs_005917b0_scans_the_folder() {
             0x0059_1a00,
             0x0059_1a20,
         ])
+        .goes_by_address(&[0x0040_8da0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             e.register(0x0040_4eb0, |e, a| {
@@ -3393,6 +3432,7 @@ fn fs_00591ec0_reads_the_radiation_chunks() {
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0048_4ab0, 0x0048_5110, 0x0048_61f0, 0x0050_0940])
         .goes_by_address(&[0x0040_1660])
+        .goes_by_address(&[0x0040_1680, 0x0046_2230])
         .setup(|e, _| {
             e.register(0x0048_5110, |e, a| {
                 e.mem.set_u32(a[0] + 0x14, a[1]);
@@ -3572,6 +3612,7 @@ fn fs_00591e10_saves_the_radiation_stage() {
         0x0050_f9a0,
     ])
     .goes_by_address(&[0x0040_1500])
+    .goes_by_address(&[0x0046_2230])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         for target in [
@@ -3646,6 +3687,7 @@ fn fs_00591e10_saves_a_stage_without_a_record_form() {
 fn fs_00591a40_picks_a_file() {
     Diff::new(entry!(0x0059_1a40, fallout_shared::music_file_to_play(u32) -> u32))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_8da0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(|e, case| {
             let scenario = case.word(0);
@@ -3696,6 +3738,7 @@ fn fs_00590d20_copies_a_message() {
             0x0086_cf00,
         ])
         .goes_by_address(&[0x0063_9b40, 0x0068_0a70])
+        .goes_by_address(&[0x0050_1c10, 0x0059_0b60])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             // A failed item allocation leaves the null item's fields at 0 and 8.

@@ -184,7 +184,8 @@ trait Faces {
 
 impl Faces for Diff {
     fn faces(self) -> Diff {
-        self.family(&facegen::FACEGEN)
+        self.goes_by_address(&[0x0043_8170, 0x0045_0410, 0x005c_5420])
+            .family(&facegen::FACEGEN)
             .family(&leaf::LEAVES)
             .family(&dispatch::DISPATCH)
             .family(&game_update::GAME_UPDATE)

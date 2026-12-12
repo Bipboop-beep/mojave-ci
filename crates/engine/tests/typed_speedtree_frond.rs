@@ -524,6 +524,7 @@ fn parse_settings_and_textures() {
             e.mem.write(data, &bytes);
             vec![at, file]
         })
+        .goes_by_address(&[0x00ec_78e0])
         .run()
         .assert_same();
 }
@@ -684,6 +685,7 @@ fn compute_builds_levels_for_blades_and_cross_sections() {
         .translation_calls_plainly(&[0x00b3_2880, 0x00b3_2de0])
         .ignore_calls(&[0x00b3_3bd0, 0x00b3_4d90, 0x00b3_4450, 0x00b1_7f50])
         .local_at(0x00b3_36a0, 0, 0x18)
+        .goes_by_address(&[0x00ec_78e0])
         .inputs(&[Input::Of(&[0, 1, 7, 8]), Input::Flag])
         .setup(|e, c| {
             world(e);
@@ -1299,6 +1301,7 @@ fn insert_guide_copies_handles_each_tail_length() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .frond()
+    .goes_by_address(&[0x00ec_78e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, c| {
         world(e);
@@ -1417,6 +1420,7 @@ fn reserve_textures_resets_all_storage_words() {
     Diff::new(entry!(0x00b1_f920, frondengine::reserve_textures(Ptr, u32) -> bool))
         .goes_by_address(LOCKFREE_HELPERS)
         .frond()
+        .goes_by_address(&[0x00ec_78e0])
         .inputs(&[Input::Of(&[0, 1, 3, 0x05d1_745e])])
         .setup(|e, c| {
             world(e);

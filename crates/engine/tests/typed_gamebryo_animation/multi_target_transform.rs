@@ -616,6 +616,7 @@ fn create_clone_makes_an_empty_controller_and_copies_into_it() {
     ))
     .translation_calls_plainly(&[0x00a3_0070])
     .goes_by_address(&[0x00a3_0070, 0x00a2_feb0])
+    .goes_by_address(&[0x00a2_f8c0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         array_doubles(e, true);

@@ -41,6 +41,8 @@
 //! its type bitmap, the thread's cache, the extra data lock and JIP's head site, the extra data's
 //! delete and the reference lists' destructors standing in; its constructors run on junk.
 
+#[path = "typed_havok/serializable.rs"]
+mod serializable;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
@@ -487,6 +489,7 @@ fn walked_world(e: &mut Engine, seed: u32, detach: u32) -> u32 {
         ret(u32::from(e.mem.u32(a[0] + 0x244) & 2 != 0))
     });
     e.mem.set_u32(DETACH_TIME, detach);
+    e.register(0x0042_1820, |e, _| ret(e.mem.u32(DETACH_TIME)));
     e.register(0x0086_7e30, |_, _| ret(NOW));
     e.register(0x0054_6c20, |_, _| ret(0));
     e.register(0x0052_6100, |_, _| ret(ZONE_DELAY));
@@ -564,11 +567,12 @@ fn references_after_load() {
     .goes_by_address(&[0x0040_b460, 0x008d_6f30])
     // The reattach check's ask of the game loader's flag (the extra data family's).
     .goes_by_address(&[0x0042_ce10])
-    .goes_by_address(&[0x0042_ce10])
     .ignore_calls(QUEUE_INLINED)
+    .goes_by_address(&[0x0052_8cb0])
     // Read in place: the game loader's flag, the extra list, the form type, and the cell's list.
     .ignore_calls(&[0x0042_ce10, 0x005d_43c0, 0x0040_1170, 0x0096_04f0])
     .goes_by_address(&[0x0086_7e30, 0x0096_f400])
+    .goes_by_address(&[0x0063_3c90])
     .inputs(&[Input::Of(SEEDS), Input::Flag])
     .setup(|e, case| vec![world(e, case.word(0)), case.word(1)])
     .run()
@@ -594,10 +598,12 @@ fn references_after_load_with_the_list_in_sight() {
     .goes_by_address(&[0x0048_4e60, 0x0042_26e0, 0x0042_1c30])
     .goes_by_address(&[0x0042_ce10])
     .ignore_calls(QUEUE_INLINED)
+    .goes_by_address(&[0x0052_8cb0])
     .ignore_calls(&[0x0042_ce10, 0x005d_43c0, 0x0040_1170, 0x0096_04f0])
     .goes_by_address(&[0x0086_7e30, 0x0096_f400])
     .goes_by_address(&[0x0052_6100])
     .goes_by_address(&[0x005d_43c0])
+    .goes_by_address(&[0x0042_1820, 0x0046_10d0, 0x0063_3c90])
     .inputs(&[Input::Of(SEEDS), Input::Of(DETACHES), Input::Flag])
     .max_cases(SEEDS.len() * 4)
     .setup(|e, case| vec![walked_world(e, case.word(0), case.word(1)), case.word(2)])
@@ -820,7 +826,13 @@ const MAP_LAST_FLAG: u32 = 0xc;
 const MAP_PAIRS: u32 = 0x10;
 
 /// The test's task: its vtable, count (+8), key (+0x10), then what its doubles keep.
-const TASK_KIND: u32 = 0x2c;
+const TASK_TABLES: [u32; 5] = [
+    0x0101_6d7c,
+    0x0101_6c5c,
+    0x0101_6cec,
+    0x0101_6d34,
+    0x0101_6ba4,
+];
 const TASK_NEW_PRIORITY: u32 = 0x30;
 const TASK_QUEUED: u32 = 0x34;
 const TASK_DELETED: u32 = 0x38;
@@ -856,21 +868,24 @@ fn map_add(e: &mut Engine, a: &[u32]) -> Ret {
     ret(1)
 }
 
-/// A task as a constructor leaves it: the task vtable, no count, the priority in its key's byte 2
-/// (bytes 0, 1 and 3 other words, as a real key keeps: the priority's setter `004405d0` replaces
-/// byte 2 alone).
-fn new_task(e: &mut Engine, block: u32, kind: u32, reference: u32, priority: u32) {
-    let vt = e.mem.alloc(0x40);
+fn install_task_slots(e: &mut Engine, vt: u32) {
     for slot in [0, 0x1c, 0x20] {
         e.mem.set_u32(vt + slot, TASK_VT_FN + slot);
     }
+}
+
+/// A task as a constructor leaves it: the task vtable, no count, the priority in its key's byte 2
+/// (bytes 0, 1 and 3 other words, as a real key keeps: the priority's setter `004405d0` replaces
+/// byte 2 alone).
+fn new_task(e: &mut Engine, block: u32, reference: u32, priority: u32) {
+    let vt = e.mem.alloc(0x40);
+    install_task_slots(e, vt);
     e.mem.set_u32(block, vt);
     e.mem.set_u32(block + 8, 0);
     e.mem
         .set_u32(block + 0x10, (priority & 0xff) << 16 | 0x5a00_1234);
     e.mem.set_u32(block + 0x14, 0x8000_0001);
     e.mem.set_u32(block + 0x28, reference);
-    e.mem.set_u32(block + TASK_KIND, kind);
 }
 
 fn queue_stand_ins(e: &mut Engine) {
@@ -900,6 +915,16 @@ fn queue_doubles(e: &mut Engine) {
     for addr in [0x0052_8b60, MAP_VT_FN + 0x10] {
         e.register(addr, map_add);
     }
+    const BASE_CONSTRUCTOR: u32 = 0x00c3_c590;
+    const TABLE_SIZE: u32 = 0x24;
+    for table in TASK_TABLES {
+        e.map(table, TABLE_SIZE);
+        install_task_slots(e, table);
+    }
+    e.register(BASE_CONSTRUCTOR, |e, a| {
+        new_task(e, a[0], 0, a[1]);
+        ret(a[0])
+    });
     // The memory manager's allocation: a block, or none when the world says so. `operator new`
     // (`00401000`) is native in the CRT family, so its allocation stands in (its getter runs as
     // itself on both sides).
@@ -999,7 +1024,7 @@ fn queue_world(e: &mut Engine, seed: u32, later: u32) -> Vec<u32> {
         } else {
             priority + 7
         };
-        new_task(e, task, 9, r, byte);
+        new_task(e, task, r, byte);
         e.mem.set_u32(task + 8, 1);
         e.mem.set_u32(queued + MAP_PAIRS, r);
         e.mem.set_u32(queued + MAP_PAIRS + 4, task);
@@ -1048,6 +1073,8 @@ fn model_loader_queue_reference() {
     ])
     .goes_by_address(&[0x0042_ce10])
     .ignore_calls(QUEUE_INLINED)
+    .goes_by_address(&[0x0052_8cb0])
+    .goes_by_address(&[0x0063_3c90])
     .inputs(&[Input::Of(SEEDS), Input::Flag])
     .setup(|e, case| queue_world(e, case.word(0), case.word(1)))
     .run()
@@ -1118,8 +1145,11 @@ fn the_queue_seeds_reach_every_branch() {
                 continue;
             }
             let task = e.mem.u32(queued + MAP_PAIRS + 8 * (count - 1) + 4);
-            hit(["player", "tree", "npc", "creature", "other"]
-                [e.mem.u32(task + TASK_KIND) as usize]);
+            let kind = TASK_TABLES
+                .iter()
+                .position(|&table| table == e.mem.u32(task))
+                .unwrap();
+            hit(["player", "tree", "npc", "creature", "other"][kind]);
             if e.mem.u32(later_map + MAP_LAST_FLAG) != 0 {
                 hit("later map");
             } else if e.mem.u32(task + TASK_QUEUED) != 0 {
@@ -1164,7 +1194,7 @@ fn the_queue_seeds_reach_every_branch() {
 /// A task of the queue's doubles, its count `count`.
 fn counted_task(e: &mut Engine, count: u32) -> u32 {
     let t = e.mem.alloc(0x48);
-    new_task(e, t, 4, 0, 0x32);
+    new_task(e, t, 0, 0x32);
     e.mem.set_u32(t + 8, count);
     t
 }
@@ -2107,18 +2137,14 @@ fn scene_world(e: &mut Engine, seed: u32, flag: u32) -> Vec<u32> {
 /// cast's sizes, the two empty bodies, the reference's flag tests, the
 /// source's node, the node's parent.
 const SCENE_INLINED: &[u32] = &[
-    0x0040_1170,
     0x0042_ce10,
     0x0043_0830,
     0x0045_2480,
     0x0045_bb80,
     0x0048_3710,
     0x0045_34f0,
-    0x0056_4e60,
     0x0056_51e0,
     0x005d_43c0,
-    0x005d_8710,
-    0x0096_11e0,
 ];
 
 #[test]
@@ -2162,10 +2188,18 @@ fn tes_load_reference() {
     // The shadow scene node's queue lock (the dispatch family's) and list node pool (the draw F
     // family's), and `InitScript`'s extra data lookup (the dispatch family's).
     .goes_by_address(&[0x0040_fbf0, 0x0043_a010, 0x0041_0220])
+    .goes_by_address(&[
+        0x0040_1170,
+        0x0056_4e60,
+        0x0056_4e40,
+        0x005d_8710,
+        0x0096_11e0,
+    ])
     .ignore_calls(SCENE_INLINED)
     // What the walk does in place.
     .ignore_calls(WALK_INLINED)
     .goes_by_address(&[0x005a_bf60, 0x0096_f400])
+    .goes_by_address(&[0x0056_51e0, 0x0056_5210])
     .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 1, 0x100])])
     .setup(|e, case| scene_world(e, case.word(0), case.word(1)))
     .run()
@@ -2580,11 +2614,7 @@ fn walk_world(e: &mut Engine, seed: u32) -> u32 {
     let vts = walk_vtables(e);
     let mut d = Draw(seed.wrapping_mul(0x9e37_79b9) ^ 0x6dc0);
     let root = walk_tree(e, &mut d, &vts, 0);
-    if seed % 12 == 7 {
-        0
-    } else {
-        root
-    }
+    if seed % 12 == 7 { 0 } else { root }
 }
 
 /// The bodies the typed walk and `GetProperty` do in place: `004a2c20` and its `00441110`,
@@ -4650,11 +4680,9 @@ const XD_NOTED: &[u32] = &[
     0x0048_fb50,
     0x0059_1300,
     0x0058_9500,
-    0x007b_3fa0,
     0x005a_bf60,
     0x005b_5e40,
     0x0043_a160,
-    0x0043_8bb0,
     0x0067_c650,
     0x0067_c6f0,
     0x0058_efd0,
@@ -4683,14 +4711,17 @@ fn xd_stand_ins_with(e: &mut Engine, map_step: bool) {
     for &addr in XD_NOTED {
         e.register(addr, noted);
     }
+    const MAP_MARKER_CONSTRUCT: u32 = 0x0043_8bb0;
     const AUDIO_MARKER_CONSTRUCT: u32 = 0x0058_9450;
     let marker_table = e.mem.alloc(0x10);
     e.mem.set_u32(marker_table + 8, AUDIO_MARKER_COPY_BASE);
     e.register(AUDIO_MARKER_COPY_BASE, noted);
-    e.register_double(AUDIO_MARKER_CONSTRUCT, move |e, a| {
-        e.mem.set_u32(a[0], marker_table);
-        ret(a[0])
-    });
+    for ctor in [AUDIO_MARKER_CONSTRUCT, MAP_MARKER_CONSTRUCT] {
+        e.register_double(ctor, move |e, a| {
+            e.mem.set_u32(a[0], marker_table);
+            ret(a[0])
+        });
+    }
     e.register(XD_COMPARE_FN, xd_compare);
     macro_rules! constructors {
         ($($addr:expr => $kind:expr),* $(,)?) => { $( e.register($addr, built::<$kind>); )* };
@@ -6489,6 +6520,7 @@ fn xd_add_extra_copy() {
     .extra_data_case()
     .goes_by_address(&[0x0053_7e90, 0x0096_a2d0])
     .goes_by_address(&[0x0040_1030, 0x0063_f7b0, 0x0066_b0d0])
+    .goes_by_address(&[0x0040_48e0])
     .max_cases(1600)
     .inputs(&[Input::Of(XD_COPY_KINDS), Input::Of(EXTRA_SEEDS)])
     .setup(|e, case| {
@@ -13588,7 +13620,7 @@ fn xs_stand_ins(e: &mut Engine) {
     with!(xs_coin: 0x0042_5fd0);
     with!(xs_pick: 0x0085_a240, 0x0047_7bc0, 0x0097_24e0, 0x0066_e330, 0x004b_f220);
     with!(xs_object: 0x008c_6ca0, 0x0067_0b90, 0x0047_d130);
-    with!(xs_built: 0x0043_a160, 0x0043_7c10, 0x0060_1170, 0x005f_7230);
+    with!(xs_built: 0x0043_a160, 0x0060_1170, 0x005f_7230);
     macro_rules! extras {
         ($($a:expr => $k:expr),* $(,)?) => { $( e.register($a, xs_extra::<$a, $k>); )* };
     }
@@ -13678,11 +13710,7 @@ fn xs_world(e: &mut Engine, seed: u32, buffered: bool) -> [u32; 3] {
     }
     let pick = |d: &mut Draw| -> u32 {
         let i = d.next(pool.len() as u32 + 1) as usize;
-        if i == 0 {
-            0
-        } else {
-            pool[i - 1]
-        }
+        if i == 0 { 0 } else { pool[i - 1] }
     };
     // The save-load object and its stream.
     let save = e.mem.alloc(0x100);
@@ -13996,6 +14024,7 @@ fn xs_save_game_buffered() {
         0x0086_5f60,
         0x0086_5ff0,
     ])
+    .goes_by_address(&[0x0040_47f0])
     .run()
     .assert_same();
 }
@@ -14024,6 +14053,7 @@ fn xs_load_game_buffered() {
         0x0086_cf00,
     ])
     .goes_by_address(&[0x0063_f7b0])
+    .goes_by_address(&[0x0047_7ce0, 0x009a_4320])
     .run()
     .assert_same();
 }
@@ -14075,6 +14105,7 @@ fn xs_clean_up_loaded() {
     .goes_by_address(BATCH_NATIVES)
     .xs_buffered()
     .goes_by_address(&[0x005a_a090])
+    .goes_by_address(&[0x0047_7ce0])
     .run()
     .assert_same();
 }
@@ -14177,6 +14208,7 @@ fn xs_save_game_buffered_jip_arm() {
         0x0086_5f60,
         0x0086_5ff0,
     ])
+    .goes_by_address(&[0x0040_47f0])
     .max_cases(XS_SEEDS.len())
     .inputs(&[Input::Of(XS_SEEDS)])
     .setup(|e, case| {
@@ -14213,6 +14245,7 @@ fn xs_load_game_buffered_jip_arm() {
         0x0086_cf00,
     ])
     .goes_by_address(&[0x0063_f7b0])
+    .goes_by_address(&[0x0047_7ce0, 0x009a_4320])
     .max_cases(XS_SEEDS.len())
     .inputs(&[Input::Of(XS_SEEDS)])
     .setup(|e, case| {
@@ -14246,6 +14279,7 @@ fn the_save_and_load_worlds_reach_every_branch() {
                 xs_world(&mut e, seed, buffered)
             };
             xs_reach_stand_ins(&mut e);
+            e.call_log = Some(vec![]);
             e.mem.set_u32(XS_FIRST_KIND, first_kind);
             let mut gates = xs_gates(&e, function, list, buffer, first_kind);
             match function {
@@ -14263,7 +14297,15 @@ fn the_save_and_load_worlds_reach_every_branch() {
                     ));
                 }
             }
-            (xs_hits(&e), xf_lines(&e), gates)
+            let mut calls = xs_hits(&e);
+            calls.extend(
+                e.call_log
+                    .take()
+                    .unwrap()
+                    .into_iter()
+                    .map(|(address, _)| address),
+            );
+            (calls, xf_lines(&e), gates)
         }));
         match ran {
             Ok((h, l, g)) => {
@@ -14477,6 +14519,7 @@ fn xs_load_game_buffered_leveled_creature() {
         0x0086_cf00,
     ])
     .goes_by_address(&[0x0063_f7b0])
+    .goes_by_address(&[0x0047_7ce0, 0x009a_4320])
     .max_cases(XS_SEEDS.len())
     .inputs(&[Input::Of(XS_SEEDS)])
     .setup(|e, case| {
@@ -16936,11 +16979,11 @@ impl XoShapes for Diff {
                     }
                     0 => {
                         let objects = [0, xo_object(e, 0x40, 0), xo_object(e, 0x40, 0)];
-                        if kind == 0x90 {
-                            const AUDIO_MARKER_COMPARE_BASE: u32 = 0x00ff_031c;
+                        if matches!(kind, 0x90 | 0x2c) {
+                            const MARKER_COMPARE_BASE: u32 = 0x00ff_031c;
                             let table = e.mem.alloc(0x10);
-                            e.mem.set_u32(table + 0xc, AUDIO_MARKER_COMPARE_BASE);
-                            e.register(AUDIO_MARKER_COMPARE_BASE, xo_data_compare);
+                            e.mem.set_u32(table + 0xc, MARKER_COMPARE_BASE);
+                            e.register(MARKER_COMPARE_BASE, xo_data_compare);
                             e.mem.set_u32(objects[1], table);
                             e.mem.set_u32(objects[2], table);
                             e.mem.set_u32(objects[2] + 0x24, 1);

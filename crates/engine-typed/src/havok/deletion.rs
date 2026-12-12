@@ -441,7 +441,7 @@ pub fn hkpprismaticconstraintdata_deleting_destructor(e: &mut Engine, this: Ptr,
     typed_call!(
         crate::havok::FAMILY,
         0x00d4_f8d0,
-        crate::havok::methods::destructor_00d4f8d0(e, crate::word_as(this))
+        crate::havok::methods::destroy_prismatic_constraint_data(e, crate::word_as(this))
     );
     release_storage(e, this, flags)
 }
@@ -671,7 +671,7 @@ pub fn hkbinarypackfilewriter_deleting_destructor(e: &mut Engine, this: Ptr, fla
     typed_call!(
         FAMILY,
         0x00db_c6e0,
-        super::lifecycle::destructor_00dbc6e0(e, this)
+        super::lifecycle::destroy_binary_packfile_writer(e, this)
     );
     release_storage(e, this, flags)
 }
@@ -1434,7 +1434,7 @@ pub fn delete_from_secondary_base_1(e: &mut Engine, this: Ptr, flags: u32) -> u3
 pub fn delete_from_secondary_base_2(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
     const OFFSET: u32 = 0x10;
     let object = this.addr().wrapping_sub(OFFSET);
-    typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::deleting_destructor_00dff470(e, crate::word_as(object), crate::word_as(flags)); words object, flags).addr()
+    typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::delete_six_interface_object(e, crate::word_as(object), crate::word_as(flags)); words object, flags).addr()
 }
 
 // Typed from 00cd28a0
@@ -2873,14 +2873,14 @@ pub fn delete_from_secondary_base_85(e: &mut Engine, this: Ptr, flags: u32) -> u
 pub fn delete_from_secondary_base_86(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
     const OFFSET: u32 = 0x4;
     let object = this.addr().wrapping_sub(OFFSET);
-    typed_call!(crate::havok::FAMILY, 0x00df_71d0, crate::havok::methods::deleting_destructor_00df71d0(e, crate::word_as(object), crate::word_as(flags)); words object, flags).addr()
+    typed_call!(crate::havok::FAMILY, 0x00df_71d0, crate::havok::methods::delete_four_interface_object(e, crate::word_as(object), crate::word_as(flags)); words object, flags).addr()
 }
 
 // Typed from 00df71a0
 pub fn delete_from_secondary_base_87(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
     const OFFSET: u32 = 0x8;
     let object = this.addr().wrapping_sub(OFFSET);
-    typed_call!(crate::havok::FAMILY, 0x00df_71d0, crate::havok::methods::deleting_destructor_00df71d0(e, crate::word_as(object), crate::word_as(flags)); words object, flags).addr()
+    typed_call!(crate::havok::FAMILY, 0x00df_71d0, crate::havok::methods::delete_four_interface_object(e, crate::word_as(object), crate::word_as(flags)); words object, flags).addr()
 }
 
 // Typed from 00df8930
@@ -2908,14 +2908,14 @@ pub fn delete_from_secondary_base_90(e: &mut Engine, this: Ptr, flags: u32) -> u
 pub fn delete_from_secondary_base_93(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
     const OFFSET: u32 = 0x8;
     let object = this.addr().wrapping_sub(OFFSET);
-    typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::deleting_destructor_00dff470(e, crate::word_as(object), crate::word_as(flags)); words object, flags).addr()
+    typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::delete_six_interface_object(e, crate::word_as(object), crate::word_as(flags)); words object, flags).addr()
 }
 
 // Typed from 00dff450
 pub fn delete_from_secondary_base_94(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
     const OFFSET: u32 = 0xc;
     let object = this.addr().wrapping_sub(OFFSET);
-    typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::deleting_destructor_00dff470(e, crate::word_as(object), crate::word_as(flags)); words object, flags).addr()
+    typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::delete_six_interface_object(e, crate::word_as(object), crate::word_as(flags)); words object, flags).addr()
 }
 
 // Typed from 00dff960

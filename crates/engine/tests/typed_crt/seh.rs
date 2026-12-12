@@ -531,6 +531,7 @@ fn local_unwind4_handler() {
         seh::local_unwind4_handler(u32, u32, u32, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00ec_408c])
     .inputs(&[
         Input::Of(&[2, 0, 4, 6, 1, 8]),
         Input::Of(LEVELS4),
@@ -585,6 +586,7 @@ const FLAGS4: &[u32] = &[0, 2, 0x20, 0x40, 0x100];
 fn except_handler4() {
     Diff::new(entry!(0x00ec_c8e0, seh::except_handler4(u32, u32, u32, u32) -> u32))
         .common()
+        .goes_by_address(&[0x00ec_408c])
         .inputs(&[
             Input::Of(FLAGS4),
             Input::Of(&[3, 2, 0, TOP4]),
@@ -641,6 +643,7 @@ fn local_unwind2_handler() {
         seh::local_unwind2_handler(u32, u32, u32, u32, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00ec_408c])
     .inputs(&[
         Input::Of(&[2, 0, 4, 6, 1, 8]),
         Input::Of(LEVELS3),

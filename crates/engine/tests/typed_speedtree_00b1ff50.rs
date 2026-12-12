@@ -394,6 +394,7 @@ fn insert_vertices() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
+    .goes_by_address(&[0x00ec_78e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), Input::Flag])
     .expect_stops(|c| matches!(c.word(0), 1 | 10))
     .setup(|e, c| {
@@ -445,6 +446,7 @@ fn insert_guide_vectors() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
+    .goes_by_address(&[0x00ec_78e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), Input::Flag])
     .expect_stops(|c| matches!(c.word(0), 1 | 10))
     .setup(|e, c| {
@@ -496,6 +498,7 @@ fn insert_textures() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
+    .goes_by_address(&[0x00ec_78e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), Input::Flag])
     .expect_stops(|c| matches!(c.word(0), 1 | 10))
     .setup(|e, c| {
@@ -547,6 +550,7 @@ fn insert_vectors() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
+    .goes_by_address(&[0x00ec_78e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), Input::Flag])
     .expect_stops(|c| matches!(c.word(0), 1 | 10))
     .setup(|e, c| {
@@ -598,6 +602,7 @@ fn insert_float_vectors() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
+    .goes_by_address(&[0x00ec_78e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), Input::Flag])
     .expect_stops(|c| matches!(c.word(0), 1 | 10))
     .setup(|e, c| {
@@ -1679,6 +1684,7 @@ fn buy_words() {
     Diff::new(entry!(0x00b1_7e90, branch_sort::buy_words(Ptr, u32) -> bool))
         .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
+        .goes_by_address(&[0x00ec_78e0])
         .inputs(&[Input::Of(&[0, 1, 3, 0x4000_0000])])
         .expect_stops(|c| c.word(0) > 0x3fff_ffff)
         .setup(|e, c| {

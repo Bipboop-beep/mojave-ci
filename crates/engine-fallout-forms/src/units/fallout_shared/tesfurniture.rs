@@ -1410,6 +1410,7 @@ mod tests {
                 RT_DYNAMIC_CAST,
                 0x7300_0214,
                 FORCE_TEMP_THIRD_PERSON,
+                0x0050_98c0,
                 0x7300_0418
             ]
         );

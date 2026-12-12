@@ -455,6 +455,7 @@ fn script_get_is_playable_race_condition_function_is_the_translation() {
     .common()
     .goes_by_address(&[0x0040_1170])
     .goes_by_address(&[0x004a_c110])
+    .goes_by_address(&[0x004a_c110])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -568,6 +569,7 @@ fn fn_0059f750_is_the_translation() {
     ))
     .common()
     .goes_by_address(&[0x0040_1170])
+    .goes_by_address(&[0x004a_c110])
     .goes_by_address(&[0x004a_c110])
     .inputs(&[Input::Word, Input::Flag, Input::Flag])
     .setup(|e, case| {
@@ -971,6 +973,7 @@ fn script_get_unconscious_condition_function_is_the_translation() {
     ))
     .common()
     .goes_by_address(&[0x0043_7bd0])
+    .goes_by_address(&[0x0043_7bd0])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -996,6 +999,7 @@ fn script_get_restrained_condition_function_is_the_translation() {
         conditions::script_get_restrained_condition_function(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0043_7bf0])
     .goes_by_address(&[0x0043_7bf0])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
@@ -1023,6 +1027,7 @@ fn script_get_random_percent_condition_function_is_the_translation() {
     ))
     .common()
     .goes_by_address(&[0x0047_6c00])
+    .goes_by_address(&[0x0047_6c00])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1039,6 +1044,7 @@ fn script_get_random_percent_condition_function_is_the_translation() {
 fn fn_005a00a0_is_the_translation() {
     Diff::new(entry!(0x005a_00a0, conditions::fn_005a00a0(u32) -> u32))
         .common()
+        .goes_by_address(&[0x0047_6c00])
         .goes_by_address(&[0x0047_6c00])
         .inputs(&[Input::Of(&[0, 1, 100, 0xffff_ffff])])
         .setup(|e, case| {
@@ -1404,6 +1410,7 @@ fn script_get_weapon_anim_type_condition_function_is_the_translation() {
     .common()
     .goes_by_address(&[0x0040_1170])
     .goes_by_address(&[0x0044_6390])
+    .goes_by_address(&[0x0044_6390])
     .inputs(&[Input::Flag, Input::Flag, Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1643,6 +1650,7 @@ fn fn_005a1210_is_the_translation() {
     ))
     .common()
     .goes_by_address(&[0x0041_ca90, 0x0093_44a0, 0x0096_11e0])
+    .goes_by_address(&[0x0098_1990])
     .goes_by_address(&[0x0098_1990])
     .inputs(&[
         Input::Flag,
@@ -2514,6 +2522,7 @@ fn script_has_been_eaten_condition_function_is_the_translation() {
         conditions::script_has_been_eaten_condition_function(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x008a_8170])
     .goes_by_address(&[0x008a_8170])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {

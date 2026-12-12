@@ -270,6 +270,7 @@ fn next_replaces_the_selected_slot_or_throws_without_a_seed() {
     Diff::new(entry!(0x00b4_33a0, random::random_next(Ptr) -> f32))
         .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
+        .goes_by_address(&[0x00ec_78e0])
         .inputs(&[Input::Of(&[0, 1, 282_475_249])])
         .setup(|e, c| {
             random_world(e);
@@ -287,6 +288,7 @@ fn seed_fills_every_shuffle_slot_and_rejects_out_of_range_values() {
     Diff::new(entry!(0x00b4_3510, random::random_set(f64)))
         .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
+        .goes_by_address(&[0x00ec_78e0])
         .inputs(&[Input::F64])
         .setup(|e, c| {
             random_world(e);
@@ -317,6 +319,7 @@ fn distribution_build_walks_the_density_at_the_threads_precision() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
+    .goes_by_address(&[0x00ec_78e0])
     .inputs(&[
         Input::Of(&[0, 49, 50, 55, 59, 60]),
         Input::Flag,
@@ -707,6 +710,7 @@ fn random_destructor_load_and_empty_index_check() {
     Diff::new(entry!(0x00b4_3490, random::random_load(Ptr, u32, u32, u32)))
         .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
+        .goes_by_address(&[0x00ec_78e0])
         .setup(|e, _| {
             random_world(e);
             args![0u32, 1u32, 2u32, 3u32].to_vec()
@@ -1496,6 +1500,7 @@ fn vector_insert_moves_the_tail_or_reallocates_using_the_growth_rule() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .speedtree()
+    .goes_by_address(&[0x00ec_78e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, c| {
         spline_world(e);
@@ -1926,6 +1931,7 @@ fn map_insert_rebalances_left_right_and_double_rotations() {
     Diff::new(entry!(0x00b3_ac00, spline::fn_00b3ac00(Ptr, Ptr, u32, u32, Ptr) -> Ptr))
         .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
+        .goes_by_address(&[0x00ec_78e0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, c| {
             spline_world(e);
@@ -2066,6 +2072,7 @@ fn map_erase_covers_sentinel_interior_leaf_and_range_paths() {
     Diff::new(entry!(0x00b3_bd80, spline::fn_00b3bd80(Ptr, Ptr, u32, u32) -> Ptr))
         .goes_by_address(LOCKFREE_HELPERS)
         .speedtree()
+        .goes_by_address(&[0x00ec_78e0])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]),
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]),

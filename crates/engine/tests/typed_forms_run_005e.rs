@@ -74,6 +74,7 @@ fn construct_array() {
         0x005e_0a30,
         run_005e::construct_array(Ptr, u16, u16) -> Ptr
     ))
+    .goes_by_address(&[0x0096_afc0])
     .inputs(&[Input::Of(&[0, 1, 3, 0xffff]), Input::Of(&[0, 2, 0x8000])])
     .setup(|e, case| {
         e.register(0x0096_afc0, |_, a| ret(0x5000 + a[0]));
@@ -181,6 +182,7 @@ fn construct_script_variable() {
         run_005e::construct_script_variable(Ptr) -> Ptr
     ))
     .family(&FORMS)
+    .goes_by_address(&[0x0040_37b0])
     .setup(|e, _| {
         e.register(0x0040_37b0, |_, _| Ret::default());
         let this = e.mem.alloc(0x20);
@@ -216,6 +218,7 @@ fn copy_script_variable() {
         run_005e::copy_script_variable(Ptr, u32) -> Ptr
     ))
     .family(&FORMS)
+    .goes_by_address(&[0x0040_37b0, 0x0043_8470])
     .inputs(&[
         Input::Of(&[0, 1, 0xffff_ffff]),
         Input::Of(&[0, 0x8000_0000, 0x7ff0_0000, 0x3ff0_0000]),
@@ -318,6 +321,7 @@ fn body_part_construct_builds_the_part() {
     .ignore_calls(&[0x0040_2d30])
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_3d30])
+    .goes_by_address(&[0x0040_37b0])
     .setup(|e, _| {
         e.map(0x011f_4000, 0x1000);
         e.mem.set_u32(DEFAULT_TRIPLE, 11);
@@ -589,6 +593,7 @@ fn head_part_construct_builds_the_object() {
     ))
     .goes_by_address(&[0x005e_7440])
     .goes_by_address(&[0x0048_3370, 0x0048_a3d0, 0x0096_a2d0])
+    .goes_by_address(&[0x0040_2d00])
     .setup(|e, _| {
         // TESForm's constructor is a stand-in here (its own test runs it): the constructors and
         // the form type are doubles, and the flag clearer is a batch member going by address.
@@ -746,6 +751,7 @@ fn idle_marker_construct_builds_the_object() {
         run_005e::idle_marker_construct(Ptr) -> Ptr
     ))
     .goes_by_address(&[0x0050_e820])
+    .goes_by_address(&[0x0047_9790])
     .setup(|e, _| {
         for callee in [0x0050_e820, 0x0047_9790, 0x004f_15a0] {
             e.register(callee, |_, _| Ret::default());
@@ -763,6 +769,7 @@ fn idle_marker_thunk_moves_this_back() {
         0x005e_7a80,
         run_005e::idle_marker_thunk(Ptr, u32) -> u32
     ))
+    .goes_by_address(&[0x005e_7370])
     .inputs(&[Input::Of(&[0x2000, 0x2024]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         e.register(0x005e_7370, |_, a| ret(a[0] ^ a[1]));
@@ -807,6 +814,7 @@ fn part_flag_set_tests_bit_0() {
 fn idle_marker_destruct_runs_the_bases() {
     Diff::new(entry!(0x005e_7b40, run_005e::idle_marker_destruct(Ptr)))
         .goes_by_address(&[0x0050_e9f0])
+        .goes_by_address(&[0x0047_97c0])
         .setup(|e, _| {
             for callee in [0x0047_97c0, 0x0050_e9f0] {
                 e.register(callee, |_, _| Ret::default());
@@ -918,6 +926,7 @@ fn idle_marker_load_reads_every_chunk() {
         0x0067_ff10,
         0x0067_ffa0,
     ])
+    .goes_by_address(&[0x0040_1680])
     .setup(|e, _| {
         load_world(
             e,
@@ -1011,6 +1020,7 @@ fn note_make_fade_node_names_the_node() {
         run_005e::note_make_fade_node(Ptr, u32) -> u32
     ))
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x0043_8170])
     .inputs(&[Input::Word, Input::Flag])
     .setup(|e, case| {
         let mut slots = vec![0u32; 0x4e];
@@ -1041,6 +1051,7 @@ fn note_construct_builds_the_object() {
     Diff::new(entry!(0x005e_8060, run_005e::note_construct(Ptr) -> Ptr))
         .goes_by_address(&[0x005e_8240])
         .goes_by_address(&[0x0048_8f50, 0x0050_e820, 0x0096_a2d0])
+        .goes_by_address(&[0x0040_2c20, 0x0040_2d00, 0x0047_b4f0])
         .setup(|e, _| {
             for callee in [
                 0x0050_e820,
@@ -1099,6 +1110,7 @@ fn note_destruct_runs_the_bases_in_reverse() {
         .goes_by_address(&[0x005e_8270])
         .goes_by_address(&[0x0046_ffb0, 0x0050_e9f0, 0x0059_1300])
         .goes_by_address(&[0x0040_2c40])
+        .goes_by_address(&[0x0047_b520])
         .setup(|e, _| {
             for callee in [
                 0x005e_8270,
@@ -1131,6 +1143,7 @@ fn note_write_saves_the_components_and_the_list() {
             0x0048_cee0,
             0x004f_adc0,
         ])
+        .goes_by_address(&[0x0040_8da0, 0x0047_b560, 0x0048_7010, 0x0048_e370])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 0xff])])
         .setup(|e, case| {
             for callee in [
@@ -1257,6 +1270,7 @@ fn note_load_reads_the_common_chunks() {
         .goes_by_address(&[0x0040_3550, 0x0048_5110, 0x0048_7050])
         .goes_by_address(&[0x006e_cd40])
         .goes_by_address(&[0x0040_1660])
+        .goes_by_address(&[0x0048_9100])
         .setup(|e, _| {
             note_load_world(
                 e,
@@ -1298,6 +1312,7 @@ fn note_load_reads_the_typed_chunks() {
     // Type 1: TNAM is the description; SNAM is ignored.
     Diff::new(entry!(0x005e_84e0, run_005e::note_load(Ptr, Ptr) -> bool))
         .goes_by_address(&[0x0048_5110])
+        .goes_by_address(&[0x0048_2d50])
         .setup(|e, _| {
             note_load_world(
                 e,
@@ -1317,6 +1332,7 @@ fn note_load_reads_the_typed_chunks() {
     // Type 2: a texture chunk goes to the image.
     Diff::new(entry!(0x005e_84e0, run_005e::note_load(Ptr, Ptr) -> bool))
         .goes_by_address(&[0x0048_5110])
+        .goes_by_address(&[0x0048_e3b0])
         .setup(|e, _| {
             note_load_world(
                 e,
@@ -1417,6 +1433,7 @@ fn note_mark_and_clear_read_set_the_flag() {
 #[test]
 fn note_thunk_moves_this_back() {
     Diff::new(entry!(0x005e_9520, run_005e::note_thunk(Ptr, u32) -> u32))
+        .goes_by_address(&[0x005e_8140])
         .inputs(&[Input::Of(&[0x1030, 0x1000]), Input::Of(&[0, 1])])
         .setup(|e, case| {
             e.register(0x005e_8140, |_, a| ret(a[0] ^ a[1]));
@@ -1473,6 +1490,7 @@ fn quest_objective_construct_builds_the_members() {
         run_005e::quest_objective_construct(Ptr) -> Ptr
     ))
     .goes_by_address(&[0x0096_a2d0])
+    .goes_by_address(&[0x0040_37b0, 0x005e_c1b0])
     .setup(|e, _| {
         for addr in [0x0040_37b0, 0x0096_a2d0, 0x005e_c1b0] {
             e.register(addr, |_, _| Ret::default());
@@ -1819,6 +1837,7 @@ fn challenge_construct_builds_the_object() {
     Diff::new(entry!(0x005f_4e00, run_005e::challenge_construct(Ptr) -> Ptr))
         .goes_by_address(&[0x005f_4fd0])
         .goes_by_address(&[0x0048_2c50, 0x0048_3370, 0x0048_cc50])
+        .goes_by_address(&[0x0040_2c20, 0x0040_2d00, 0x0047_a130])
         .setup(|e, _| {
             for callee in [
                 0x0048_3370,
@@ -1871,6 +1890,7 @@ fn challenge_destruct_restores_the_vtables() {
     Diff::new(entry!(0x005f_4f10, run_005e::challenge_destruct(Ptr)))
         .goes_by_address(&[0x0048_3630, 0x0048_3710, 0x0059_1300])
         .goes_by_address(&[0x0040_2c40])
+        .goes_by_address(&[0x0047_a1a0])
         .setup(|e, _| {
             for callee in [
                 0x0048_3710,
@@ -1961,6 +1981,7 @@ fn voice_type_editor_id_setters() {
 fn voice_type_destructor_and_deleting_destructor() {
     Diff::new(entry!(0x005f_00d0, run_005e::voice_type_destruct(Ptr)))
         .goes_by_address(&[0x0048_3630, 0x0048_3710])
+        .goes_by_address(&[0x0040_37d0])
         .setup(|e, _| {
             for callee in [0x0048_3710, 0x0040_37d0, 0x0048_3630] {
                 e.register(callee, |_, _| Ret::default());
@@ -2375,6 +2396,9 @@ fn creature_sounds_pick_rolls_the_chance() {
             e.mem.set_u32(this + 8, first);
         }
         let roll = case.word(1);
+        const GUARD: u32 = 0x011c_4b4c;
+        e.map(GUARD, 4);
+        e.mem.set_u32(GUARD, 1);
         const RANDOM_NEXT: u32 = 0x0047_6be0;
         let _generator = e.mem.alloc(4);
         e.register_double(RANDOM_NEXT, move |_, _| ret(roll));

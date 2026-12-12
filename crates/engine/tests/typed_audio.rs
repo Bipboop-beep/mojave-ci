@@ -434,6 +434,7 @@ fn thread_world(e: &mut Engine) {
 fn audio_0082f6c0() {
     Diff::new(entry!(0x0082f6c0, audio::media::fn_0082f6c0(Ptr)))
         .media_world()
+        .goes_by_address(&[0x0082_f760])
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, c| {
             world(e);
@@ -454,6 +455,7 @@ fn audio_0082f950() {
         audio::media::fam_thread_vector_deleting_destructor(Ptr, u32) -> u32
     ))
     .media_world()
+    .goes_by_address(&[0x0082_f760])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         world(e);
@@ -594,6 +596,7 @@ fn audio_0082f7b0() {
         audio::media::fam_thread_thread_proc(Ptr) -> u32
     ))
     .media_world()
+    .goes_by_address(&[0x00c8_0240])
     .inputs(&[Input::Of(&[0, 2])])
     .setup(|e, c| {
         world(e);
@@ -645,6 +648,7 @@ fn audio_0082f010() {
     Diff::new(entry!(0x0082f010, audio::media::fn_0082f010(Ptr, Ptr) -> Ptr))
         .media_world()
         .goes_by_address(&[0x0082_f240])
+        .goes_by_address(&[0x0044_fae0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
             world(e);
@@ -764,6 +768,7 @@ fn audio_008304f0() {
 fn audio_00831de0() {
     Diff::new(entry!(0x00831de0, audio::media::fn_00831de0(Ptr) -> bool))
         .media_world()
+        .goes_by_address(&[0x0083_1e00])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             world(e);
@@ -939,6 +944,7 @@ fn audio_00830b30() {
     .media_world()
     .goes_by_address(&[0x0082_f240])
     .goes_by_address(&[0x0040_4d30, 0x004d_d130])
+    .goes_by_address(&[0x0044_fae0, 0x0083_1e00])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         world(e);

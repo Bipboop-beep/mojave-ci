@@ -450,6 +450,7 @@ fn contact() {
             0x00c7_fa90,
         ])
         .goes_by_address(&[0x004a_3a40])
+        .goes_by_address(&[0x004a_3a40])
         .inputs(&[Input::Flag, Input::Of(MASKS)])
         .setup(|e, c| {
             let bits = c.word(1);
@@ -770,6 +771,7 @@ fn constructor_destructors_and_factory() {
     .goes_by_address(&[0x0041_a250, 0x0063_3c90, 0x0066_b0d0, 0x0082_5c00])
     .goes_by_address(&[super::SETTING_FLAG])
     .goes_by_address(&[0x0058_6150])
+    .goes_by_address(&[0x0058_6150])
     .inputs(&[
         Input::Word,
         Input::Of(&[super::BASE_SPELL]),
@@ -822,6 +824,7 @@ fn constructor_destructors_and_factory() {
             0x0082_5c00,
         ])
         .goes_by_address(&[super::SETTING_FLAG])
+        .goes_by_address(&[0x0058_6150])
         .inputs(&[
             Input::Word,
             Input::Of(&[super::BASE_SPELL]),
@@ -849,6 +852,7 @@ fn copy_makes_a_new_effect_and_fills_it() {
             0x0082_5c00,
         ])
         .goes_by_address(&[super::SETTING_FLAG])
+        .goes_by_address(&[0x0058_6150])
         .goes_by_address(&[0x0058_6150])
         .inputs(&[])
         .setup(|e, _| {
@@ -927,6 +931,7 @@ fn create_spring_with_and_without_an_object() {
             0x0097_3fd0,
             0x00aa_13e0,
         ])
+        .goes_by_address(&[0x0096_1280])
         .goes_by_address(&[0x0096_1280])
         .inputs(&[Input::Of(words)])
         .setup(|e, c| {
@@ -1106,6 +1111,7 @@ fn finish_lets_go_and_ends_the_hit_effect() {
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x004a_e750, 0x007d_f1d0, 0x0096_11e0, 0x0097_4a50])
         .goes_by_address(&[0x0096_1280])
+        .goes_by_address(&[0x0096_1280])
         .inputs(&[Input::Of(words)])
         .setup(|e, c| {
             world(e);
@@ -1122,6 +1128,7 @@ fn finish_lets_go_and_ends_the_hit_effect() {
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x004a_e750, 0x0096_11e0])
+        .goes_by_address(&[0x0096_1280])
         .inputs(&[Input::Of(words)])
         .setup(|e, c| {
             world(e);

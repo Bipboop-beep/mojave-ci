@@ -554,6 +554,7 @@ fn attacker_firing_location() {
         projection::get_attacker_firing_location(Ptr, Ptr) -> Ptr
     ))
     .proj()
+    .goes_by_address(&[0x0044_6390])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         // 0: non-actor, 1: actor w/o ranged weapon (fallback), 2: actor w/o acquire obj + node,
@@ -746,6 +747,7 @@ fn target_firing_z_offset() {
         projection::get_target_firing_z_offset(Ptr, u32, bool) -> f32
     ))
     .proj()
+    .goes_by_address(&[0x0057_9670])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         // 0: non-actor, 1: normal actor, 2: sneaking actor, 3: vt +0x230, 4: flag 579670, 5: vt +0x22c
@@ -783,6 +785,7 @@ fn target_firing_location() {
         projection::get_target_firing_location(Ptr, Ptr, u32) -> Ptr
     ))
     .proj()
+    .goes_by_address(&[0x0057_9670])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Flag,                 // actor vs non-actor
@@ -1014,6 +1017,7 @@ fn projected_point_for_target() {
     ))
     .proj()
     .goes_by_address(&[0x005b_9e80])
+    .goes_by_address(&[0x004f_d420, 0x0057_9670])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         // 0: non-actor + lobbed, 1: actor w/o ctrl + high arc w/ gravity (mode 2),
@@ -1101,6 +1105,7 @@ fn projected_point_for_target_ov2() {
         projection::get_projected_point_for_target_ov2(Ptr, Ptr, Ptr, Ptr, Ptr, f32, bool) -> Ptr
     ))
     .proj()
+    .goes_by_address(&[0x004f_d420])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Flag, // lobbed vs straight
@@ -1139,6 +1144,7 @@ fn projected_point_for_target_ov3() {
     ))
     .proj()
     .goes_by_address(&[0x005b_9e80])
+    .goes_by_address(&[0x004f_d420])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Flag,                            // lobbed vs non-lobbed

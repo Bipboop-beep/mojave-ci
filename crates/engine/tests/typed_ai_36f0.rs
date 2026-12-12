@@ -189,6 +189,7 @@ fn particle_size() {
     Diff::new(entry!(0x009b_3da0, run_009b36f0::particle_size(u32) -> f32))
         .goes_by_address(&[0x009b_3da0])
         .goes_by_address(&[0x0043_b300, 0x0043_b480, 0x0043_b4a0])
+        .goes_by_address(&[0x004d_7d50])
         .setup(|e, _| {
             e.map(ZERO & !0xfff, 0x1000);
             e.mem.set_u64(ZERO, 0);
@@ -311,6 +312,7 @@ fn grenade_set_flags() {
     Diff::new(entry!(0x009b_40d0, run_009b36f0::grenade_set_flags(Ptr)))
         .goes_by_address(&[0x0041_81e0, 0x0097_5300, 0x009b_da10])
         .goes_by_address(&[0x004f_d360, 0x005d_e080])
+        .goes_by_address(&[0x0044_4d00, 0x005d_e0a0])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
             let [has, first, second, third] =
@@ -375,6 +377,7 @@ fn set_light() {
         .family(&engine_typed::refr_3d::REFR_3D)
         .family(&engine_typed::scene::SCENE)
         .goes_by_address(&[0x004a_ae30])
+        .goes_by_address(&[0x0044_4d00])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, c| {
             let this = object(e, &[(NODE_SLOT, GET_NODE)]);
@@ -546,6 +549,7 @@ fn grenade_update() {
             0x00ad_7480,
         ])
         .goes_by_address(&[0x0051_1840])
+        .goes_by_address(&[0x0044_4d00, 0x005d_be10, 0x0068_a7d0])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
             constants(e);
@@ -640,6 +644,7 @@ fn grenade_impact() {
         0x009b_f5a0,
         0x009c_2c80,
     ])
+    .goes_by_address(&[0x00c8_cce0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         constants(e);
@@ -903,6 +908,7 @@ fn ray_test() {
             0x009c_3f90,
         ])
         .goes_by_address(&[0x0050_8070, 0x0097_9260])
+        .goes_by_address(&[0x004a_39f0, 0x004a_3fb0, 0x005d_be10])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             constants(e);

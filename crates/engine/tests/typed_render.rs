@@ -822,6 +822,7 @@ fn render_passes() {
         passes::render_passes(u32, u32, u32, u32, u32, u32, u32) -> u32
     ))
     .common(true)
+    .goes_by_address(&[0x005b_f7b0])
     .inputs(&[
         Input::Of(&[0x10, 7, 8, 9, 0xf]),
         Input::Of(&[0, 1, 0x101]),

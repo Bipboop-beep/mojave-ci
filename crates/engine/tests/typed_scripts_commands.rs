@@ -401,6 +401,7 @@ fn scripts_parameter_wrappers() {
 fn scripts_tiny_helpers() {
     Diff::new(entry!(0x005d_2780, commands::fn_005d2780(Ptr<_>) -> u8))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x0046_1580])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             world(e);
@@ -613,6 +614,7 @@ fn scripts_actor_flag_command() {
     Diff::new(entry!(0x005d_26b0, commands::fn_005d26b0(commands::ScriptArgs) -> bool))
         .family(&scripts::SCRIPTS)
         .goes_by_address(&[0x0041_81e0, 0x0042_1600, 0x0042_16b0, 0x00ec_43fb])
+        .goes_by_address(&[0x0046_1580])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
             world(e);

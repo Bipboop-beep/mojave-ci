@@ -8,7 +8,7 @@ use engine_typed::scene::tree_manager;
 
 const TREES_SETTING: u32 = 0x011d_5cec;
 /// The model's path length, which `0048cee0` (the forms family's) asks of the path string.
-const MODEL_PATH_LENGTH: u32 = 0x0040_48e0;
+const MODEL_PATH_LENGTH: u32 = 0x30 + 4 + 4;
 const TREE_SEED: u32 = 0x0056_92d0;
 const REFERENCE_SCALE: u32 = 0x0056_7400;
 const NAME_CONSTRUCT: u32 = 0x0043_8170;
@@ -95,9 +95,10 @@ fn create_world(e: &mut Engine, source: Source, has_reference: bool, scale: f32)
     if source == Source::TreesOff {
         e.mem.set_u8(TREES_SETTING, 0);
     }
-    stand_in(e, MODEL_PATH_LENGTH, 1, move |_, _| {
-        u32::from(source != Source::NotPresent).into_ret()
-    });
+    e.mem.set_u16(
+        form + MODEL_PATH_LENGTH,
+        u16::from(source != Source::NotPresent),
+    );
 
     // The model comes from the singleton, the background-loaded tree from `this`.
     let found = (source == Source::Background).then(|| tree_node(e));
@@ -157,6 +158,7 @@ fn create_tree() {
     ))
     .creating()
     .goes_by_address(&[0x0043_b1d0])
+    .goes_by_address(&[0x0043_8170, 0x0082_f1f0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]),
         Input::Flag,
@@ -249,6 +251,7 @@ fn create_tree_of_a_form() {
         .creating()
         // The form's type, read in place.
         .ignore_calls(&[0x0040_1170])
+        .goes_by_address(&[0x0043_8170, 0x0082_f1f0])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4]),
             Input::Flag,

@@ -36,6 +36,7 @@ fn create_clone_builds_the_controller_or_copies_into_nothing() {
     ))
     .family(&ANIMATION)
     .goes_by_address(&[0x00a5_7620])
+    .goes_by_address(&[0x00a5_7640])
     .inputs(&[Input::Flag, Input::Word])
     .setup(|e, case| {
         let object = e.mem.alloc(0x38);
@@ -73,6 +74,7 @@ fn create_object_builds_the_controller() {
         alpha_controller::create_object() -> Ptr<_>
     ))
     .family(&ANIMATION)
+    .goes_by_address(&[0x00a5_7640])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let object = e.mem.alloc(0x38);

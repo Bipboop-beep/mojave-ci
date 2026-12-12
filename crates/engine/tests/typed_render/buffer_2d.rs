@@ -368,6 +368,7 @@ fn create_with_data() {
         buffer_2d::create_with_data(u32, u32, Ptr) -> Ptr<_>
     ))
     .family(&render::RENDER)
+    .goes_by_address(&[0x00a5_f860])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         let vtable = stand_ins(e, 0);

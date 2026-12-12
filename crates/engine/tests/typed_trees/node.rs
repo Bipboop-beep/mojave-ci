@@ -259,7 +259,6 @@ pub(super) fn construct_world(e: &mut Engine) {
             (EXTRA_DATA_FLOATS, 5),
             (0x00a5_bca0, 2),
             (0x00c6_b980, 2),
-            (0x004a_ff00, 3),
         ],
     );
     e.mem.set_u32(NODE_VTABLE + 0xf4, 0x00a5_ee30);
@@ -372,7 +371,15 @@ fn node_construct_reaches_every_branch() {
             }),
             ("no levels", |e| logged(e, 0x00ec_782f).is_empty()),
             ("no billboard node", |e| logged(e, 0x0051_cf00).is_empty()),
-            ("one part missing", |e| logged(e, 0x004a_ff00).len() == 3),
+            ("one part missing", |e| {
+                e.call_log
+                    .as_ref()
+                    .unwrap()
+                    .iter()
+                    .filter(|(at, _)| *at == 0x004a_ff00)
+                    .count()
+                    == 1
+            }),
             ("no collision", |e| logged(e, 0x00c6_b980).is_empty()),
             ("the model's body", |e| {
                 logged(e, 0x00c6_b980).get(1) == Some(&MODEL_BODY)
@@ -516,7 +523,6 @@ fn part_node(e: &mut Engine, moved: u32, targets: [u32; 2]) -> u32 {
 fn add_level_setup(e: &mut Engine, case: &Case, levels: u32, parent_slot: u32) -> Vec<u32> {
     const COUNTS: [u16; 2] = [2, 3];
     node_world(e);
-    logging(e, &[(0x0040_37b0, 0), (0x0040_37d0, 0)]);
     let model = match case.word(1) {
         0 => 0,
         kind => {

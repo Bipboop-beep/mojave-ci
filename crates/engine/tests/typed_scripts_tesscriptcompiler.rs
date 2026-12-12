@@ -395,6 +395,7 @@ fn compile_data_constructs_and_destructs() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_3d30, 0x005a_aee0, 0x0096_a2d0])
+    .goes_by_address(&[0x0040_37b0])
     .inputs(&[])
     .setup(|e, _| {
         world(e);
@@ -417,6 +418,7 @@ fn compile_data_constructs_and_destructs() {
         0x005a_e6c0,
         0x005a_e730,
     ])
+    .goes_by_address(&[0x0040_37d0])
     .inputs(&[])
     .setup(|e, _| {
         world(e);
@@ -629,6 +631,7 @@ fn script_error_prints_to_the_console_or_the_log() {
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0046_4f30])
     .goes_by_address(&[VSPRINTF])
+    .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -788,6 +791,7 @@ fn get_next_expression_reads_command_lines() {
     ])
     .goes_by_address(&[0x0046_4f30, 0x0061_3790])
     .goes_by_address(&[VSPRINTF])
+    .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, case| {
         world(e);
@@ -886,6 +890,7 @@ fn get_next_word_reads_plain_quoted_and_reference_words() {
     ])
     .goes_by_address(&[0x0046_4f30])
     .goes_by_address(&[VSPRINTF])
+    .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         world(e);
@@ -932,6 +937,7 @@ fn verify_referenced_object_list_needs_a_form_or_variable() {
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0046_4f30])
     .goes_by_address(&[VSPRINTF])
+    .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         world(e);
@@ -979,6 +985,7 @@ fn get_referenced_object_finds_or_adds_objects() {
         0x00ec_43fb,
     ])
     .goes_by_address(&[0x005d_43c0])
+    .goes_by_address(&[0x0050_0910])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, case| {
         world(e);
@@ -1128,6 +1135,7 @@ fn verify_blocks_checks_begin_and_end() {
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0046_4f30, 0x0061_3790])
     .goes_by_address(&[VSPRINTF])
+    .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         world(e);
@@ -1158,6 +1166,7 @@ fn count_block_and_if_lines() {
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0046_4f30, 0x0061_3790])
     .goes_by_address(&[VSPRINTF])
+    .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         world(e);
@@ -1184,6 +1193,7 @@ fn count_block_and_if_lines() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0046_4f30, 0x0061_3790, VSPRINTF])
+    .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         world(e);
@@ -1229,6 +1239,7 @@ fn replace_variables_and_functions_codes_words() {
     ])
     .goes_by_address(&[0x0046_4f30])
     .goes_by_address(&[VSPRINTF])
+    .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         world(e);
@@ -1398,6 +1409,7 @@ fn compile_line_compiles_each_kind_of_line() {
     .goes_by_address(&[0x005e_28b0])
     .goes_by_address(&[0x0046_4f30])
     .goes_by_address(&[VSPRINTF])
+    .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
     ])])
@@ -1560,6 +1572,7 @@ fn compile_line_respects_its_seams() {
     ])
     .goes_by_address(&[0x0046_4f30])
     .goes_by_address(&[VSPRINTF])
+    .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         world(e);
@@ -1611,6 +1624,7 @@ fn standard_compile_writes_values_and_objects() {
     ])
     .goes_by_address(&[0x0046_4f30])
     .goes_by_address(&[VSPRINTF])
+    .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         world(e);
@@ -1740,6 +1754,7 @@ fn message_box_compile_text_variables_and_time() {
     .goes_by_address(&[0x005a_f310, 0x005a_f5f0, 0x005a_fad0])
     .goes_by_address(&[0x0046_4f30])
     .goes_by_address(&[VSPRINTF])
+    .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         world(e);

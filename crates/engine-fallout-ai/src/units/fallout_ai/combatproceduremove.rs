@@ -2219,6 +2219,7 @@ mod tests {
             let (result, calls) = rig.run(0x009d_6b70, &args![t, flags]);
             assert_eq!(result.u32(), t);
             let mut expected = vec![
+                (0x009d_6ba0, vec![t]),
                 (SMART_POINTER_DESTRUCT, vec![t + 0x58]),
                 (BASE_DESTRUCT, vec![t]),
             ];

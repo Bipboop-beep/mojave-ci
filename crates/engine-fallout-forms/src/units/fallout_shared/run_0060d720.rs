@@ -1853,11 +1853,12 @@ mod tests_n042 {
         assert_eq!(e.mem.u32(this + 0x5c), 0x4401);
         assert_eq!(e.mem.u8(this + 0x60), 0);
         let rest: Log = log.into_iter().filter(|c| c.0 != QUEST_FLAGS).collect();
-        let tail: Vec<_> = rest[rest.len() - 5..].to_vec();
+        let tail: Vec<_> = rest[rest.len() - 6..].to_vec();
         assert_eq!(
             tail,
             vec![
                 (QUEST_RESET_LIST, vec![this]),
+                (0x0060_d8d0, vec![this]),
                 (0x0060_c9c0, vec![this, 1]),
                 (0x0060_ca30, vec![this, 0]),
                 (0x0060_caf0, vec![this, 0]),

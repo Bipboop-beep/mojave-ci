@@ -955,6 +955,7 @@ fn collision_bhk_sphere_shape_scalar_deleting_destructor() {
         collision::bhk_sphere_shape_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .in_world()
+    .goes_by_address(&[0x00ca_0660])
     .inputs(&[Input::Of(SEEDS), Input::Flag])
     .setup(|e, case| {
         let r = world(e, case.word(0));
@@ -1212,6 +1213,7 @@ fn collision_fn_0056f6b0() {
 fn collision_fn_0056f700() {
     Diff::new(entry!(0x0056_f700, collision::fn_0056f700(Ptr)))
         .in_world()
+        .goes_by_address(&[0x0044_4ed0])
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![world(e, case.word(0))])
         .run()
@@ -1393,6 +1395,7 @@ fn set_3d_tes_object_refr_set_3d() {
     ))
     .in_world()
     .goes_by_address(&[0x0045_23e0])
+    .goes_by_address(&[0x0057_84b0])
     .inputs(&[Input::Of(SEEDS), Input::Flag, Input::Of(&[0u32, 1, 2])])
     .setup(|e, case| {
         let r = world(e, case.word(0));
@@ -1767,6 +1770,7 @@ fn queries_tes_object_refr_is_dead() {
         queries::tes_object_refr_is_dead(Ptr, u32) -> bool
     ))
     .in_world()
+    .goes_by_address(&[0x0048_73d0])
     .inputs(&[Input::Of(SEEDS), Input::Flag])
     .setup(|e, case| vec![world(e, case.word(0)), case.word(1)])
     .run()
@@ -2116,6 +2120,7 @@ fn creature_model_attachments_walk_the_package_and_select_a_parent() {
         .in_world()
         .family(&engine_typed::crt::CRT)
         .family(&engine_typed::ai_queries::AI_QUERIES)
+        .goes_by_address(&[0x0043_8170, 0x005f_a0a0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0, CONTROL])])
         .setup(|e, case| vec![creature_models(e, case.word(0), case.word(1))])
         .run()

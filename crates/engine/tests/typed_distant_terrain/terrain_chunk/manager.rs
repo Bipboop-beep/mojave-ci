@@ -11,8 +11,8 @@ use super::{storage, World};
 use crate::world::free_allocation;
 use crate::world::{MEMORY_MANAGER_ALLOCATE, MEMORY_MANAGER_FREE};
 use engine_typed::distant_terrain::calls::{
-    ARRAY_REMOVE_AT, ARRAY_SET_AT, ARRAY_SET_SIZE, BS_FILE_READ, CLEAR_NODE_EFFECTS,
-    DESTROY_ELEMENTS, FILE_FINDER_GET_FILE, INIT_DISTANT_TEXTURE_BLENDING, LOADED_GRID_WORLD_RECT,
+    ARRAY_SET_AT, ARRAY_SET_SIZE, BS_FILE_READ, CLEAR_NODE_EFFECTS, DESTROY_ELEMENTS,
+    FILE_FINDER_GET_FILE, INIT_DISTANT_TEXTURE_BLENDING, LOADED_GRID_WORLD_RECT,
     POINTER_ARRAY_CONSTRUCT, POINTER_ARRAY_DESTRUCT, SCENE_GRAPH_FINISH,
     SET_VIEWPORT_CENTER_AND_EXTENTS,
 };
@@ -111,16 +111,6 @@ fn install_array_services(e: &mut Engine) {
         e.mem.set_u32(data + 4 * a[1], word);
         Ret::default()
     });
-    e.register(ARRAY_REMOVE_AT, |e, a| {
-        let count = e.mem.u32(a[0] + 8);
-        let data = e.mem.u32(a[0] + 4);
-        for i in a[1]..count - a[2] {
-            let from = e.mem.u32(data + 4 * (i + a[2]));
-            e.mem.set_u32(data + 4 * i, from);
-        }
-        e.mem.set_u32(a[0] + 8, count - a[2]);
-        Ret::default()
-    });
 }
 
 fn file_fixture(e: &mut Engine, mode: u32) {
@@ -179,6 +169,7 @@ fn manager_loads_settings_and_creates_only_the_missing_roots() {
     .family(&scene::SCENE)
     .translation_calls_plainly(&[0x0040_19d0])
     .ignore_calls(&[0x00ec_6054])
+    .goes_by_address(&[0x004a_ff00])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let w = World::new(e);

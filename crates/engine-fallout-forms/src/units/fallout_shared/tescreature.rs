@@ -2554,9 +2554,10 @@ mod start_value_tests {
         assert_eq!(bytes(0x131), 0xcd);
         assert_eq!(bytes(0x15d), 0xcd);
         assert_eq!(log[0], (0x0047_dd50, vec![c + 0x30, 0x40, 1, 0]));
-        assert_eq!(log[1], (0x0047_dd50, vec![c + 0x30, 0x200, 1, 0]));
-        assert_eq!(log[2], (0x006e_cd40, vec![c + 0xb0, 0x32]));
-        assert_eq!(log.len(), 3);
+        assert_eq!(log[1], (0x005f_7b50, vec![c + 0x30, 0, 0]));
+        assert_eq!(log[2], (0x0047_dd50, vec![c + 0x30, 0x200, 1, 0]));
+        assert_eq!(log[3], (0x006e_cd40, vec![c + 0xb0, 0x32]));
+        assert_eq!(log.len(), 4);
     }
 
     #[test]

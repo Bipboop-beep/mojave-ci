@@ -1238,7 +1238,7 @@ fn callbacks_from_009dac80() {
     .assert_same();
     Diff::new(entry!(
         0x009e_e060,
-        lifecycle::dialoguepackage_invoke_rt_dynamic_cast(Ptr, u32)
+        lifecycle::dialoguepackage_invoke_rt_cast(Ptr, u32)
     ))
     .family(&AI)
     .with_method(&[Word, Word], &[], &[0x0067_3290, 0x00ec_43fb], false)

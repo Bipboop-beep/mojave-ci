@@ -2150,7 +2150,7 @@ fn slots_from_00802260() {
         )
         .run()
         .assert_same();
-    Diff::new(entry!(0x00d5_a4e0, methods::deleting_destructor_00d5a4e0(Ptr, u8) -> Ptr))
+    Diff::new(entry!(0x00d5_a4e0, methods::destroy_and_free_sized_block(Ptr, u8) -> Ptr))
         .family(&DISPATCH)
         .with_paths(
             &[

@@ -218,6 +218,7 @@ fn saved_controller_restores_or_skips_sequence() {
         0x0049_a1c0,
         save_game::fn_0049a1c0(Ptr<Animation>, Ptr)
     ))
+    .goes_by_address(&[0x0081_c470])
     .control_words(&super::ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LOOKUPS), Input::Flag])
     .setup(|e, c| {

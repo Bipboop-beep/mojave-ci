@@ -189,7 +189,7 @@ fn stand_ins(e: &mut Engine) {
     }
     logged_at!(
         0x0041_81e0 => 0x01, 0x005f_0bf0 => 0x02, 0x005f_0b50 => 0x03, 0x005f_0c40 => 0x04,
-        0x0098_18e0 => 0x06, 0x0049_1040 => 0x07, 0x0067_a480 => 0x09, 0x008d_6f30 => 0x0b,
+        0x0049_1040 => 0x07, 0x0067_a480 => 0x09, 0x008d_6f30 => 0x0b,
         0x0077_38c0 => 0x0e, 0x0043_7bf0 => 0x0f, 0x0067_8610 => 0x16,
     );
     macro_rules! logged_float_at {
@@ -541,6 +541,7 @@ fn steps_anim_action() {
         actor_steps::set_block(Ptr<_>, u8) -> bool
     ))
     .on_world_with_process(&[Input::Of(&BOOLS)], |w, case| vec![w.actor, case.word(1)])
+    .goes_by_address(&[0x0054_07b0])
     .run()
     .assert_same();
 }
@@ -640,6 +641,7 @@ fn steps_player() {
         actor_steps::would_talk_to_player(Ptr<_>, Ptr<_>) -> bool
     ))
     .on_world_with_process(&[], |w, _| vec![w.player, w.actor])
+    .goes_by_address(&[0x0043_7bf0])
     .run()
     .assert_same();
     Diff::new(entry!(

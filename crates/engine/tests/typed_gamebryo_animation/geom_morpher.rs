@@ -872,6 +872,7 @@ fn scalar_deleting_destructor_deletes_on_bit_0() {
 fn create_object_constructs_a_controller() {
     Diff::new(entry!(0x00a3_b550, geom_morpher::create_object() -> Ptr))
         .family(&ANIMATION)
+        .goes_by_address(&[0x00a2_f8c0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let success = case.word(0);
@@ -1129,6 +1130,7 @@ fn create_clone_copies_the_members() {
     ))
     .family(&ANIMATION)
     .goes_by_address(&[0x00a2_f8a0])
+    .goes_by_address(&[0x00a2_f8c0])
     .inputs(&[Input::Flag])
     .goes_by_address(&[MORPH_COUNT])
     .setup(|e, case| {

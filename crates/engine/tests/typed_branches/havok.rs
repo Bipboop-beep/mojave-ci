@@ -477,7 +477,7 @@ fn writes_from_00d0b250() {
         .with_paths(&[&[Arguments(&[At(0), Sample(1)]), Region(0, 0x24)]], false)
         .run()
         .assert_same();
-    Diff::new(entry!(0x00d2_bbd0, methods::construct_buffer_00d2bbd0(Ptr, u32) -> Ptr))
+    Diff::new(entry!(0x00d2_bbd0, methods::construct_stream_buffer(Ptr, u32) -> Ptr))
         .with_paths(
             &[&[
                 Arguments(&[At(0), Sample(1)]),
@@ -948,7 +948,7 @@ fn writes_from_00d68b90() {
         )
         .run()
         .assert_same();
-    Diff::new(entry!(0x00da_2eb0, methods::is_digit_00da2eb0(u32, u32) -> u32))
+    Diff::new(entry!(0x00da_2eb0, methods::socket_is_digit(u32, u32) -> u32))
         .family(&HAVOK)
         .with_paths(&[&[Arguments(&[Sample(0), At(1)]), Region(1, 1)]], false)
         .run()
@@ -3769,25 +3769,28 @@ fn conditions_from_00d49350() {
         )
         .run()
         .assert_same();
-    Diff::new(entry!(0x00d4_f8d0, methods::destructor_00d4f8d0(Ptr)))
-        .with_paths(
+    Diff::new(entry!(
+        0x00d4_f8d0,
+        methods::destroy_prismatic_constraint_data(Ptr)
+    ))
+    .with_paths(
+        &[
             &[
-                &[
-                    Arguments(&[At(0)]),
-                    Region(0, 0xb0),
-                    Set32(Member(0, 0xac), Bits(1)),
-                    Answer(0x00c9_05b0, &[Sample(3)]),
-                ],
-                &[
-                    Arguments(&[At(0)]),
-                    Region(0, 0xb0),
-                    Set32(Member(0, 0xac), Zero),
-                ],
+                Arguments(&[At(0)]),
+                Region(0, 0xb0),
+                Set32(Member(0, 0xac), Bits(1)),
+                Answer(0x00c9_05b0, &[Sample(3)]),
             ],
-            false,
-        )
-        .run()
-        .assert_same();
+            &[
+                Arguments(&[At(0)]),
+                Region(0, 0xb0),
+                Set32(Member(0, 0xac), Zero),
+            ],
+        ],
+        false,
+    )
+    .run()
+    .assert_same();
     Diff::new(entry!(0x00d5_0c00, methods::hkpgenericconstraintdata_construct(Ptr, u32) -> Ptr))
         .with_paths(
             &[
@@ -10683,7 +10686,7 @@ fn slots_from_00d98360() {
     )
     .run()
     .assert_same();
-    Diff::new(entry!(0x00da_2de0, methods::open_socket_00da2de0(Ptr) -> bool))
+    Diff::new(entry!(0x00da_2de0, methods::open_bsd_socket(Ptr) -> bool))
         .family(&HAVOK)
         .with_paths(
             &[&[
@@ -11428,7 +11431,7 @@ fn slots_from_00dd9160() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00de_e6c0, methods::hk_geometry_processing_internals_nearest_feature_policy_scalar_deleting_destructor(Ptr, u8) -> Ptr)).with_paths(&[&[Arguments(&[At(0), Bits(1)]), Region(0,4), Region(3,0x14), Region(4,4), Set32(Member(3,0x10),At(4)), Answer(0x00c8_5750, &[At(3)]), Slot(4,8, &[Sample(5)])], &[Arguments(&[At(0), Zero]), Region(0,4)]], false).run().assert_same();
-    Diff::new(entry!(0x00df_71d0, methods::deleting_destructor_00df71d0(Ptr, u8) -> Ptr))
+    Diff::new(entry!(0x00df_71d0, methods::delete_four_interface_object(Ptr, u8) -> Ptr))
         .with_paths(
             &[
                 &[
@@ -11446,7 +11449,7 @@ fn slots_from_00dd9160() {
         )
         .run()
         .assert_same();
-    Diff::new(entry!(0x00df_8960, methods::deleting_destructor_00df8960(Ptr, u8) -> Ptr))
+    Diff::new(entry!(0x00df_8960, methods::delete_world_raycast_job(Ptr, u8) -> Ptr))
         .with_paths(
             &[
                 &[
@@ -11520,7 +11523,7 @@ fn slots_from_00df9470() {
     Diff::new(entry!(0x00df_c2c0, methods::hkp_tyremarks_wheel_scalar_deleting_destructor(Ptr, u8) -> Ptr)).with_paths(&[&[Arguments(&[At(0), Zero]), Region(0,0x1c), Region(3,0x14), Region(4,4), Set32(Member(3,0x10),At(4)), Set32(Member(0,0x18),Zero), Answer(0x00c8_5750, &[At(3)]), Slot(4,0x10, &[Sample(8)])], &[Arguments(&[At(0), Zero]), Region(0,0x1c), Region(3,0x14), Set32(Member(3,0x10),Bits(0x3434_0000)), Set32(Member(0,0x18),Bits(0x8000_0000)), Answer(0x00c8_5750, &[At(3)])], &[Arguments(&[At(0), Bits(1)]), Region(0,0x1c), Region(3,0x14), Region(9,0x14), Region(10,4), Set32(Member(3,0x10),Bits(0x3434_0000)), Set32(Member(0,0x18),Bits(0x8000_0000)), Set32(Member(9,0x10),At(10)), Answer(0x00c8_5750, &[At(3), At(9)]), Slot(10,8, &[Sample(12)])]], false).run().assert_same();
     Diff::new(entry!(0x00df_d130, methods::hkp_multi_ray_shape_scalar_deleting_destructor(Ptr, u8) -> Ptr)).with_paths(&[&[Arguments(&[At(0), Zero]), Region(2,0x14), Region(0,0x1c), Region(3,4), Set32(Member(2,0x10),At(3)), Set32(Member(0,0x18),Zero), Answer(0x00c8_5750, &[At(2)]), Slot(3,0x10, &[Sample(7)])], &[Arguments(&[At(0), Zero]), Region(2,0x14), Region(0,0x1c), Set32(Member(2,0x10),Bits(0x3433_0000)), Set32(Member(0,0x18),Bits(0x8000_0000)), Answer(0x00c8_5750, &[At(2)])], &[Arguments(&[At(0), Bits(1)]), Region(2,0x14), Region(0,0x1c), Region(9,0x14), Region(10,4), Set32(Member(2,0x10),Bits(0x3433_0000)), Set32(Member(0,0x18),Bits(0x8000_0000)), Set32(Member(9,0x10),At(10)), Answer(0x00c8_5750, &[At(2), At(9)]), Slot(10,8, &[Sample(12)])]], false).run().assert_same();
     Diff::new(entry!(0x00df_ee20, methods::hkp_vehicle_default_steering_scalar_deleting_destructor(Ptr, u8) -> Ptr)).with_paths(&[&[Arguments(&[At(0), Zero]), Region(2,0x14), Region(0,0x1c), Region(3,4), Set32(Member(2,0x10),At(3)), Set32(Member(0,0x18),Zero), Answer(0x00c8_5750, &[At(2)]), Slot(3,0x10, &[Sample(7)])], &[Arguments(&[At(0), Zero]), Region(2,0x14), Region(0,0x1c), Set32(Member(2,0x10),Bits(0x3433_0000)), Set32(Member(0,0x18),Bits(0x8000_0000)), Answer(0x00c8_5750, &[At(2)])], &[Arguments(&[At(0), Bits(1)]), Region(2,0x14), Region(0,0x1c), Region(9,0x14), Region(11,4), Set32(Member(2,0x10),Bits(0x3433_0000)), Set32(Member(0,0x18),Bits(0x8000_0000)), Set32(Member(9,0x10),At(11)), Answer(0x00c8_5750, &[At(2), At(9)]), Slot(11,8, &[Sample(12)])]], false).run().assert_same();
-    Diff::new(entry!(0x00df_f470, methods::deleting_destructor_00dff470(Ptr, u8) -> Ptr))
+    Diff::new(entry!(0x00df_f470, methods::delete_six_interface_object(Ptr, u8) -> Ptr))
         .with_paths(
             &[
                 &[
@@ -12048,7 +12051,7 @@ fn slots_from_00e3f920() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00e4_afa0, methods::hk_align_scene_to_node_options_scalar_deleting_destructor(Ptr, u8) -> Ptr)).with_paths(&[&[Arguments(&[At(0), Bits(1)]), Region(0,6), Region(4,0x14), Region(5,4), Set32(Member(4,0x10),At(5)), Answer(0x00cb_0c00, &[Sample(2)]), Answer(0x00c8_5750, &[At(4)]), Slot(5,8, &[Sample(7)])], &[Arguments(&[At(0), Zero]), Region(0,4), Answer(0x00cb_0c00, &[Sample(2)])]], false).run().assert_same();
-    Diff::new(entry!(0x00e4_e3c0, methods::deleting_destructor_00e4e3c0(Ptr, u8) -> Ptr))
+    Diff::new(entry!(0x00e4_e3c0, methods::delete_kd_tree_raycast_job(Ptr, u8) -> Ptr))
         .with_paths(
             &[
                 &[
@@ -12331,7 +12334,7 @@ fn queries_from_00d070e0() {
     )
     .run()
     .assert_same();
-    Diff::new(entry!(0x00d2_bc10, methods::destruct_buffer_00d2bc10(Ptr)))
+    Diff::new(entry!(0x00d2_bc10, methods::destruct_stream_buffer(Ptr)))
         .with_paths(
             &[&[
                 Arguments(&[At(0)]),
@@ -12680,7 +12683,7 @@ fn queries_from_00d9a4c0() {
         )
         .run()
         .assert_same();
-    Diff::new(entry!(0x00db_d720, methods::section_array_bytes_00dbd720(u32) -> u32))
+    Diff::new(entry!(0x00db_d720, methods::packfile_section_array_bytes(u32) -> u32))
         .family(&HAVOK)
         .with_paths(&[&[Arguments(&[At(0)]), Region(0, 8)]], false)
         .run()

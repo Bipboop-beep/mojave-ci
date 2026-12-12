@@ -629,6 +629,7 @@ fn caravan_scalar_deleting_destructor() {
             -> Ptr<CaravanMenu>
     ))
     .in_caravan(&[Arg::Ptr, Arg::Word], &[0, 1, 2, 3], put_caravan, 5000)
+    .goes_by_address(&[0x0046_faf0])
     .max_cases(1)
     .run()
     .assert_same();
@@ -1022,6 +1023,7 @@ fn caravan_prepare_caravan_data() {
         interface::caravan_menu::caravan_menu_prepare_caravan_data(Ptr<CaravanMenu>) -> bool
     ))
     .in_caravan(&[Arg::Ptr], &[0, 1, 2, 3], put_caravan, 4000)
+    .goes_by_address(&[0x00ec_6f20])
     .run()
     .assert_same();
 }
@@ -1060,6 +1062,7 @@ fn caravan_load_new_bill() {
         interface::caravan_menu::caravan_menu_load_new_bill(Ptr<CaravanMenu>, i32)
     ))
     .in_caravan(&[Arg::Ptr, Arg::Int], &[0, 1, 2, 3], put_caravan, 400)
+    .goes_by_address(&[0x0043_8170, 0x004a_8f20])
     .run()
     .assert_same();
 }
@@ -1071,6 +1074,7 @@ fn caravan_load_new_coin() {
         interface::caravan_menu::fn_0074fc00(Ptr<CaravanMenu>, i32)
     ))
     .in_caravan(&[Arg::Ptr, Arg::Int], &[0, 1, 2, 3], put_caravan, 400)
+    .goes_by_address(&[0x0043_8170, 0x004a_8f20])
     .run()
     .assert_same();
 }
@@ -1098,6 +1102,7 @@ fn caravan_handle_track_selection() {
         put_caravan,
         400,
     )
+    .goes_by_address(&[0x0040_8da0, 0x004a_8f20, 0x0064_7b70])
     .run()
     .assert_same();
 }
@@ -1153,6 +1158,7 @@ fn caravan_item_select_callback() {
         interface::caravan_menu::caravan_menu_item_select_callback(i32)
     ))
     .in_caravan(&[Arg::Int], &[0, 1, 2, 3], put_caravan, 4000)
+    .goes_by_address(&[0x0043_8170, 0x004a_8f20, 0x0064_7b70])
     .run()
     .assert_same();
 }
@@ -1191,6 +1197,7 @@ fn caravan_pay_ante() {
         interface::caravan_menu::fn_0074cc70(Ptr<CaravanMenu>, u8)
     ))
     .in_caravan(&[Arg::Ptr, Arg::Byte], &[0, 1, 2, 3], put_caravan, 4000)
+    .goes_by_address(&[0x0048_1610])
     .run()
     .assert_same();
 }
@@ -1202,6 +1209,7 @@ fn caravan_prepare_results_menu() {
         interface::caravan_menu::caravan_menu_prepare_results_menu(Ptr<CaravanMenu>)
     ))
     .in_caravan(&[Arg::Ptr], &[0, 1, 2, 3], put_caravan, 4000)
+    .goes_by_address(&[0x0048_1610])
     .run()
     .assert_same();
 }
@@ -1233,6 +1241,7 @@ fn caravan_show_selected_card() {
         interface::caravan_menu::fn_0074df90(Ptr<CaravanMenu>)
     ))
     .in_caravan(&[Arg::Menu], &[0, 1, 2, 3], put_caravan, 4000)
+    .goes_by_address(&[0x0040_8da0])
     .run()
     .assert_same();
 }
@@ -1249,6 +1258,7 @@ fn caravan_show_track_card() {
         put_caravan,
         400,
     )
+    .goes_by_address(&[0x0040_8da0])
     .run()
     .assert_same();
 }
@@ -1299,6 +1309,7 @@ fn caravan_update_betting_ui() {
         put_caravan,
         1200,
     )
+    .goes_by_address(&[0x004a_8f20, 0x0064_7b70])
     .run()
     .assert_same();
 }
@@ -1315,6 +1326,7 @@ fn caravan_update_game_hand_textures() {
         put_caravan,
         400,
     )
+    .goes_by_address(&[0x0040_8da0])
     .run()
     .assert_same();
 }
@@ -1335,6 +1347,7 @@ fn caravan_swap_deck_building_textures() {
         put_caravan,
         4000,
     )
+    .goes_by_address(&[0x0040_8da0])
     .run()
     .assert_same();
 }
@@ -1348,6 +1361,7 @@ fn caravan_destructor() {
         interface::caravan_menu::caravan_menu_destructor(Ptr<CaravanMenu>)
     ))
     .in_caravan(&[Arg::Ptr], &[0, 1, 2, 3], put_caravan, 20000)
+    .goes_by_address(&[0x0046_faf0])
     .run()
     .assert_same();
 }
@@ -1358,7 +1372,16 @@ fn caravan_render_scene() {
         0x00740f30,
         interface::caravan_menu::caravan_menu_render_scene()
     ))
-    .in_caravan(&[], &[0, 1, 2, 3], put_caravan, 4000)
+    .in_caravan(
+        &[],
+        &[0, 1, 2, 3],
+        |e, value| {
+            put_caravan(e, value);
+            const SCENE: u32 = 0x011f_4748;
+            e.mem.set_u32(SCENE, 0);
+        },
+        4000,
+    )
     .goes_by_address(&[0x0057_dd70])
     .run()
     .assert_same();
@@ -1376,6 +1399,7 @@ fn caravan_select_track_card() {
         put_caravan,
         400,
     )
+    .goes_by_address(&[0x0040_8da0])
     .run()
     .assert_same();
 }
@@ -1387,6 +1411,7 @@ fn caravan_prepare_ante_menu() {
         interface::caravan_menu::caravan_menu_prepare_ante_menu(Ptr<CaravanMenu>)
     ))
     .in_caravan(&[Arg::Ptr], &[0, 1, 2, 3], put_caravan, 4000)
+    .goes_by_address(&[0x0043_8170, 0x004a_8f20, 0x0064_7b70, 0x009a_4320])
     .run()
     .assert_same();
 }
@@ -1408,6 +1433,7 @@ fn caravan_prepare_shared_3d_elements() {
     ))
     .in_caravan(&[Arg::Ptr], &[0, 1, 2, 3], put_caravan, 400)
     .goes_by_address(&[0x0048_fef0, 0x00a5_ecb0, 0x00aa_13e0])
+    .goes_by_address(&[0x0043_8170])
     .run()
     .assert_same();
 }
@@ -1419,6 +1445,7 @@ fn caravan_prepare_deck_menu() {
         interface::caravan_menu::caravan_menu_prepare_deck_menu(Ptr<CaravanMenu>)
     ))
     .in_caravan(&[Arg::Ptr], &[0, 1, 2, 3], put_caravan, 4000)
+    .goes_by_address(&[0x0043_8170, 0x004a_8f20])
     .run()
     .assert_same();
 }

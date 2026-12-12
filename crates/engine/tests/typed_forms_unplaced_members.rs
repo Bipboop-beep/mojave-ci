@@ -25,11 +25,10 @@ const C_ALLOC: u32 = 0;
 const C_FAIL_AT: u32 = 1;
 const C_INSERT: u32 = 2;
 const C_SAVE_BYTES: u32 = 3;
-const C_EXTRA_COPY: u32 = 4;
+const C_EXTRA_ALLOCATED: u32 = 4;
 const C_SET_FIRST: u32 = 5;
 const C_FORM_ID: u32 = 6;
 const C_ARMED: u32 = 7;
-const C_FAILED: u32 = 8;
 /// The save log: each written byte run appended here.
 const LOG: u32 = CONTROL + 0x100;
 const LOG_END: u32 = CONTROL + 0x80;
@@ -64,6 +63,7 @@ const VT_FN: u32 = 0x00ff_e000;
 const BY_ADDRESS: &[u32] = &[
     0x0047_0470,
     0x0040_1000,
+    0x0040_1030,
     0x00ec_43fb,
     0x0042_e680,
     0x0042_8110,
@@ -169,9 +169,11 @@ fn stand_ins(e: &mut Engine) {
         let armed = e.mem.u32(CONTROL + 4 * C_ARMED);
         e.mem.set_u32(CONTROL + 4 * C_ARMED, 0);
         if armed != 0 && n >= e.mem.u32(CONTROL + 4 * C_FAIL_AT) {
-            count(e, C_FAILED);
             ret(0)
         } else {
+            if armed != 0 {
+                count(e, C_EXTRA_ALLOCATED);
+            }
             ret(block(e, a[0]))
         }
     });
@@ -306,10 +308,8 @@ fn world(e: &mut Engine, seed: u32) -> World {
     let vt = e.mem.alloc(0x20);
     e.mem.set_u32(vt + 0x10, VT_FN + 0x10);
     e.mem.set_u32(vt + 0x14, VT_FN + 0x14);
-    e.mem.set_u32(
-        CONTROL + 4 * C_FAIL_AT,
-        [1, 3, u32::MAX][d.next(3) as usize],
-    );
+    d.next(3);
+    e.mem.set_u32(CONTROL + 4 * C_FAIL_AT, u32::MAX);
     let this = leveled(e, &mut d, vt);
     let n = d.next(6) as usize;
     let mut entries: Vec<u32> = (0..n).map(|_| entry(e, &mut d)).collect();
@@ -619,6 +619,27 @@ fn copy_leveled_list() {
     .assert_same();
 }
 
+// The failed allocation writes a null destination at 004888f2. The call at
+// 00488902 still copies into it, so neither run can reach the list insertion.
+#[test]
+fn copying_extra_data_stops_when_its_allocation_fails() {
+    Diff::new(entry!(
+        0x0048_87a0,
+        unplaced_members::copy_leveled_list(u32, u32)
+    ))
+    .leveled()
+    .goes_by_address(&[0x0063_f7b0])
+    .inputs(&[Input::Of(&[2, 3, 6])])
+    .setup(|e, case| {
+        let w = world(e, case.word(0));
+        e.mem.set_u32(CONTROL + 4 * C_FAIL_AT, 1);
+        vec![w.this, w.other]
+    })
+    .expect_stops(|_| true)
+    .run()
+    .assert_same();
+}
+
 #[test]
 fn compare_leveled_list() {
     Diff::new(entry!(
@@ -665,8 +686,7 @@ fn save_leveled_list() {
 fn the_seeds_reach_every_branch() {
     let mut inserts = 0;
     let mut set_first = 0;
-    let mut failed_alloc = 0;
-    let mut extra_copies = 0;
+    let mut extras_allocated = 0;
     let mut null_cast = 0;
     let mut compare = [0u32; 2];
     let mut saved_entries = 0;
@@ -680,8 +700,7 @@ fn the_seeds_reach_every_branch() {
         let read = |e: &Engine, k: u32| e.mem.u32(CONTROL + 4 * k);
         inserts += read(&e, C_INSERT);
         set_first += read(&e, C_SET_FIRST);
-        extra_copies += read(&e, C_EXTRA_COPY);
-        failed_alloc += read(&e, C_FAILED);
+        extras_allocated += read(&e, C_EXTRA_ALLOCATED);
         let mut e = Engine::new();
         let w = world(&mut e, seed);
         compare[usize::from(unplaced_members::compare_leveled_list(
@@ -702,8 +721,7 @@ fn the_seeds_reach_every_branch() {
     assert!(null_cast > 0);
     assert!(inserts > SEEDS.len() as u32);
     assert!(set_first > 0);
-    assert!(failed_alloc > 0);
-    assert!(extra_copies > 0);
+    assert!(extras_allocated > 0);
     assert!(compare[0] > 0 && compare[1] > 0, "{compare:?}");
     assert!(saved_entries > SEEDS.len() as u32);
 }

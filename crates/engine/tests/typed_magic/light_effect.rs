@@ -597,6 +597,7 @@ fn attach_light_builds_places_and_attaches_the_light() {
         .goes_by_address(&[0x005e_3fc0, 0x00a7_d670])
         .goes_by_address(&[0x004f_d380])
         .goes_by_address(&[0x0050_dd20])
+        .goes_by_address(&[0x0050_dd20])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4]),
             Input::Of(&[0, jip_patches::FIXES | jip_patches::INSTALLED]),

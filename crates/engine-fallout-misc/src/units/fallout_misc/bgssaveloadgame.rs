@@ -5153,7 +5153,7 @@ mod tests {
         assert!(
             log[..looked]
                 .iter()
-                .all(|c| [0x005f_36f0, 0x0055_9450].contains(&c.0)),
+                .all(|c| [0x0045_1010, 0x005f_36f0, 0x0055_9450].contains(&c.0)),
             "nothing of the load's own before: {:x?}",
             &log[..looked]
         );

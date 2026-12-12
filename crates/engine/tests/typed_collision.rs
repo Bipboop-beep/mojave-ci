@@ -537,6 +537,7 @@ fn collision_ni_to_hk() {
     // object and motion type tests; floats.
     Diff::new(entry!(0x00c6_5b00, body::ni_to_hk(Ptr<_>)))
         .common()
+        .goes_by_address(&[0x00c8_cce0])
         .inputs(&inputs(&[
             &[
                 Input::Of(&[0, 1, 2]),
@@ -561,6 +562,7 @@ fn collision_ni_to_hk() {
     // pair of velocities, each test; floats.
     Diff::new(entry!(0x00c6_5b00, body::ni_to_hk(Ptr<_>)))
         .common()
+        .goes_by_address(&[0x00c8_cce0])
         .inputs(&inputs(&[
             &[
                 Input::Flag,
@@ -592,6 +594,7 @@ fn collision_ni_to_hk() {
     Diff::new(entry!(0x00c6_5b00, body::ni_to_hk(Ptr<_>)))
         .common()
         .goes_by_address(&[0x00c8_d0f0])
+        .goes_by_address(&[0x00c8_cce0])
         .inputs(&inputs(&[
             &[
                 Input::Flag,
@@ -680,6 +683,7 @@ fn collision_ni_to_hk_jip_fixed_body() {
     // 0x101; the Havok world set or not; the move bit; the node's floats.
     Diff::new(entry!(0x00c6_5b00, body::ni_to_hk(Ptr<_>)))
         .common()
+        .goes_by_address(&[0x00c8_cce0])
         .inputs(&inputs(&[
             &[
                 Input::Of(&[0, INSTALLED, FIXES, FIXES | INSTALLED]),

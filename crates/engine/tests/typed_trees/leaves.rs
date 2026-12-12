@@ -51,7 +51,24 @@ impl Wrappers for Diff {
                         (a[0] + 4).into_ret()
                     });
                 }
-                vec![dirty(e, 0x20), case.word(0)]
+                let wrapper = dirty(e, 0x20);
+                if callees.is_empty() {
+                    const DESTROY: u32 = 0xa4;
+                    const OBJECT: u32 = 8;
+                    e.mem.set_u32(wrapper + OBJECT, 0);
+                    for table in [
+                        0x0106_6c5c,
+                        0x0106_6d44,
+                        0x0106_6e2c,
+                        0x0103_0a24,
+                        0x0103_0b0c,
+                        0x0103_0bf4,
+                    ] {
+                        slot(e, (table, DESTROY), 2, |_, _| Ret::default());
+                    }
+                    stand_in(e, 0x00c8_77b0, 1, |_, _| Ret::default());
+                }
+                vec![wrapper, case.word(0)]
             })
     }
 
@@ -66,6 +83,7 @@ impl Wrappers for Diff {
                 });
                 e.mem.set_u32(count, case.word(0));
                 if init == CAPSULE_INIT || init == TRANSFORM_INIT {
+                    array_world(e);
                     capsule_world(e);
                     let info = dirty(e, 0x50);
                     e.mem.set_f32(info + 4, 0.5);
@@ -160,15 +178,15 @@ fn leaves_collision_objects() {
 #[test]
 fn leaves_delete_shapes() {
     Diff::new(entry!(0x0066_d520, tree_collision::delete_multi_sphere(Ptr, u32) -> Ptr))
-        .of_a_wrapper(&[(0x00cb_78b0, 1)])
+        .of_a_wrapper(&[])
         .run()
         .assert_same();
     Diff::new(entry!(0x0066_d620, tree_collision::delete_transform_shape(Ptr, u32) -> Ptr))
-        .of_a_wrapper(&[(0x00c8_76a0, 1), (0x00c8_4c50, 1)])
+        .of_a_wrapper(&[])
         .run()
         .assert_same();
     Diff::new(entry!(0x0066_d740, tree_collision::delete_capsule(Ptr, u32) -> Ptr))
-        .of_a_wrapper(&[(0x00c8_76a0, 1), (0x00ca_0540, 1)])
+        .of_a_wrapper(&[])
         .run()
         .assert_same();
 }
@@ -180,7 +198,7 @@ fn leaves_construct_shapes() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0066_d590, tree_collision::construct_transform_shape(Ptr, u32) -> Ptr))
-        .constructs_a_shape([0x0056_e6f0, TRANSFORM_INIT, 0x0126_81b0])
+        .constructs_a_shape([0x00a5_d3a0, TRANSFORM_INIT, 0x0126_81b0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0066_d6a0, tree_collision::construct_capsule(Ptr, u32) -> Ptr))
@@ -228,13 +246,15 @@ fn array_world(e: &mut Engine) {
         }
         block.into_ret()
     });
+    slot(e, (vtable, 4), 2, |e, a| dirty(e, a[1]).into_ret());
     let allocator = dirty(e, 8);
     e.mem.set_u32(allocator, vtable);
-    stand_in(e, 0x004a_4840, 0, move |e, a| {
-        let byte = u32::from(e.mem.u8(a[0]));
-        log(e, 0x004a_4840, byte);
-        allocator.into_ret()
-    });
+    let router = e.mem.alloc(0x14);
+    e.mem.set_u32(router + 0x10, allocator);
+    const ROUTER_INDEX: u32 = 0x0126_8108;
+    const TLS_GET_VALUE: u32 = 0x00fd_f044;
+    e.mem.set_u32(ROUTER_INDEX, 7);
+    e.register_double(TLS_GET_VALUE, move |_, _| router.into_ret());
 }
 
 /// How many vectors the array holds, its room beyond them, and whether it owns its block.
@@ -359,7 +379,7 @@ pub(super) fn leaves_world(e: &mut Engine) {
         e,
         &[
             (0x0056_e6c0, 1),
-            (0x0056_e6f0, 1),
+            (0x00a5_d3a0, 1),
             (0x0056_e690, 1),
             (0x0056_ea90, 0),
             (SET_WORLD_OBJECT, 2),
@@ -367,7 +387,7 @@ pub(super) fn leaves_world(e: &mut Engine) {
         ],
     );
     // The phantom's info is not all zeros: without a shape it keeps the word it has.
-    stand_in(e, 0x0056_e090, 0, |e, a| {
+    stand_in(e, 0x0056_e0b0, 0, |e, a| {
         e.mem.write(a[0], &[0x3c; 0x60]);
         a[0].into_ret()
     });
@@ -400,19 +420,9 @@ const TRANSFORM_CONSTRUCT: u32 = 0x00cf_5990;
 const CAPSULE_SET_INFO: u32 = 0x00ff_e160;
 
 fn capsule_world(e: &mut Engine) {
-    const ROUTER_INDEX: u32 = 0x0126_8108;
-    const TLS_GET_VALUE: u32 = 0x00fd_f044;
     const CAPSULE: u32 = 0x0106_6e2c;
     const TRANSFORM: u32 = 0x0106_6d44;
     const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-    let router = e.mem.alloc(0x14);
-    let allocator = e.mem.alloc(4);
-    let table = e.mem.alloc(8);
-    e.mem.set_u32(ROUTER_INDEX, 7);
-    e.mem.set_u32(router + 0x10, allocator);
-    e.mem.set_u32(allocator, table);
-    e.register_double(TLS_GET_VALUE, move |_, _| router.into_ret());
-    slot(e, (table, 4), 2, |e, a| dirty(e, a[1]).into_ret());
     stand_in(e, TRANSFORM_CONSTRUCT, 2, |e, a| {
         log_words(e, TRANSFORM_CONSTRUCT, a[2], 0x10);
         e.mem.set_u32(a[0] + 0x14, 0);
@@ -470,6 +480,7 @@ fn leaves_setup(e: &mut Engine, case: &Case) -> Vec<u32> {
 pub(super) const LEAVES_LOCALS: &[(u32, usize, u32)] = &[
     // The phantom's info and the filter word.
     (0x0056_e090, 0, 0),
+    (0x0056_e0b0, 0, 0),
     (0x0056_ea90, 0, 0x60),
     (PHANTOM_CONSTRUCT, 1, 0x60),
     (0x0062_2290, 0, 0),
@@ -502,6 +513,8 @@ pub(super) const LEAVES_LOCALS: &[(u32, usize, u32)] = &[
     (0x0066_d490, 1, 0x10),
     (MULTI_SPHERE_INIT, 1, 0x10),
     // Vectors.
+    (0x0056_e2a0, 0, 0),
+    (0x0056_e140, 0, 0),
     (0x004b_4fa0, 0, 0),
     (0x004b_4fc0, 0, 0),
     (0x004b_4ff0, 0, 0),

@@ -117,6 +117,7 @@ mod collision_object {
             0x00c8_7fa0,
             co::bhk_collision_object_register_streamables(Ptr, Ptr) -> u32
         ))
+        .goes_by_address(&[0x00c6_b730])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             e.register(0x00c6_b730, |_, _| answer(1));
@@ -128,6 +129,7 @@ mod collision_object {
             0x00c8_7fb0,
             co::bhk_collision_object_is_equal(Ptr, Ptr) -> u8
         ))
+        .goes_by_address(&[0x00c6_b760])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             e.register(0x00c6_b760, |_, _| answer(1));
@@ -295,6 +297,7 @@ mod collision_object {
             co::bhk_collision_object_set_motion_type(Ptr<co::BhkCollisionObject>, u32, Ptr, bool)
         ))
         .goes_by_address(&[0x0040_fbf0, 0x00a2_9680])
+        .goes_by_address(&[0x00c8_cce0])
         .inputs(&[
             Input::Of(&[0u32, 1, 2, 3]),
             Input::Of(&[4u32, 1, 5]),
