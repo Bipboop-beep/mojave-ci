@@ -1238,6 +1238,7 @@ fn actor_frame_tests_and_getters() {
         actor_frame::base_allows_knock_down(Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0046_1580])
     .inputs(&[Input::Of(&SEEDS[..16])])
     .setup(|e, case| vec![world(e, case.word(0), false).actor + 0x30])
     .run()

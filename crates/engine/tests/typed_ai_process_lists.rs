@@ -895,6 +895,7 @@ fn process_lists_update_high() {
     ))
     .level_0(&SEEDS, 256)
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x0040_1170, 0x0052_4c90])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1078,6 +1079,12 @@ fn process_lists_ragdoll_pass_and_skip_fade_in() {
             const LEVEL_ZERO: u32 = 6;
             const HIGH_PROCESS_BYTES: u32 = 0x400;
             let lists = world(e, case.word(0));
+            const REFRACTION: u32 = 0x011f_9180;
+            const GET_ALPHA: u32 = 0x5ac;
+            const SET_ALPHA: u32 = 0x41c;
+            e.map(REFRACTION, 1);
+            e.register(VT_FN + GET_ALPHA, slot_float::<GET_ALPHA>);
+            e.register(VT_FN + SET_ALPHA, slot::<SET_ALPHA>);
             let elements = e.mem.u32(lists + 8);
             for index in 0..LEVEL_ZERO {
                 let actor = e.mem.u32(elements + 4 * index);
@@ -1518,6 +1525,7 @@ fn process_lists_remove_excess_dead() {
     ))
     .common()
     .ignore_calls(EXCESS_DEAD_IN_PLACE)
+    .goes_by_address(&[0x0040_1170])
     .inputs(&[
         Input::Of(&SEEDS),
         Input::Of(&[0x3c88_8889, 0x7fc0_0000, 0xbf80_0000]),
@@ -2086,6 +2094,7 @@ fn process_lists_construct() {
     Diff::new(entry!(0x0096_d020, process_lists::construct(Ptr) -> Ptr))
         .common()
         .goes_by_address(&[0x004e_e810])
+        .goes_by_address(&[0x0090_6160])
         .inputs(&[])
         .setup(|e, _case| {
             const TLS_ALLOC: u32 = 0x00fd_f048;
@@ -4599,6 +4608,8 @@ fn process_lists_p3_dialog_projectiles_and_crimes() {
     .setup(|e, case| {
         let lists = world(e, case.word(0));
         e.map(0x011c_a000, 0x1000);
+        const DISABLE: u32 = 0x0057_4400;
+        e.register(DISABLE, logged::<0xf2>);
         e.register(VT_FN + 0xc4, slot::<0xc4>);
         e.register(0x00ec_43fb, |e, a| {
             log_words(e, 0xee, a);

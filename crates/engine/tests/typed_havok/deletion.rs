@@ -12,6 +12,7 @@ const ALLOCATOR: u32 = 0x10;
 enum Base {
     Body(u32),
     Native,
+    Listener,
     Jump(u32),
 }
 
@@ -22,7 +23,7 @@ trait DeletionDiff {
 impl DeletionDiff for Diff {
     fn with_delete(self, adjustment: u32, base: Base) -> Self {
         let diff = match base {
-            Base::Native => self.family(&HAVOK),
+            Base::Native | Base::Listener => self.family(&HAVOK),
             Base::Jump(target) | Base::Body(target) => self.goes_by_address(&[target, 0x00c8_5750]),
         };
         diff.inputs(&[Input::Of(&[0, 1, 2, 0xffff_ff81])])
@@ -42,7 +43,13 @@ impl DeletionDiff for Diff {
                             ret(0x8910)
                         });
                     }
-                    Base::Native => {
+                    Base::Native | Base::Listener => {
+                        if matches!(base, Base::Listener) {
+                            const WORLD: u32 = 0x1c;
+                            const LISTENERS_END: u32 = 0x140;
+                            let world = e.mem.alloc(LISTENERS_END);
+                            e.mem.set_u32(this + WORLD, world);
+                        }
                         for helper in [
                             0x00c9_05b0,
                             0x00c9_9590,
@@ -225,7 +232,7 @@ fn deletion_from_00cfcc30() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00d0_adc0,deletion::deleting_destructor_9(Ptr,u8) -> Ptr))
-        .with_delete(0, Base::Native)
+        .with_delete(0, Base::Listener)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d0_bbf0,deletion::deleting_destructor_10(Ptr,u8) -> Ptr))
@@ -608,7 +615,7 @@ fn deletion_from_00dca720() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00dd_a660,deletion::deleting_destructor_36(Ptr,u8) -> Ptr))
-        .with_delete(0, Base::Body(0x00dd_9d20))
+        .with_delete(0, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00dd_abb0,deletion::deleting_destructor_37(Ptr,u8) -> Ptr))
@@ -1033,12 +1040,12 @@ fn adjustment_from_00ca4510() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00d0_ada0,deletion::delete_from_secondary_base_15(Ptr,u32) -> u32))
-        .with_delete(0x14, Base::Native)
+        .with_delete(0x14, Base::Listener)
         .goes_by_address(&[0x00d0_adc0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00d0_adb0,deletion::delete_from_secondary_base_16(Ptr,u32) -> u32))
-        .with_delete(0x18, Base::Native)
+        .with_delete(0x18, Base::Listener)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d0_b1c0,deletion::delete_from_secondary_base_17(Ptr,u32) -> u32))
@@ -1399,7 +1406,7 @@ fn adjustment_from_00d691b0() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00dd_a650,deletion::delete_from_secondary_base_73(Ptr,u32) -> u32))
-        .with_delete(0x8, Base::Body(0x00dd_9d20))
+        .with_delete(0x8, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00dd_bec0,deletion::delete_from_secondary_base_74(Ptr,u32) -> u32))

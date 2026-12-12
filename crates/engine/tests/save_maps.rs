@@ -513,7 +513,7 @@ fn cleanup_world(e: &mut Engine, w: World) -> u32 {
         };
         let cell = form(e, vtable, id, f, world_of(c));
         if c >= w.buffered && c < w.buffered + w.interior {
-            e.mem.set_u8(cell + 0x34, 1);
+            e.mem.set_u8(cell + INTERIOR, 1);
         }
         cells_made.push(cell);
         // Stored cells: initial data kind 2 (0x10000000), 1 (0x20000000) or 3 (neither) in turn.

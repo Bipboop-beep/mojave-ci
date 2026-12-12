@@ -9854,6 +9854,10 @@ fn havok_create_and_add_constraint_instance() {
         e.register(0x00fd_f05c, |_, _| Ret::default());
         e.register(0x00fd_f060, |_, _| Ret::default());
         batch_world(e);
+        const INSTANCE_TABLE: u32 = 0x010c_c040;
+        const SLOT_KIND: u32 = 0x18;
+        e.map(INSTANCE_TABLE + SLOT_KIND, 4);
+        e.mem.set_u32(INSTANCE_TABLE + SLOT_KIND, VT_FN + 0x20);
         e.map(0x0bad_0000, 0x1000);
         let allocator = e.mem.u32(LOG + 0x3f10);
         e.mem.set_u32(allocator + 4, KNOBS + 0x200);
@@ -12116,6 +12120,7 @@ fn havok_world_remove_entity_batch() {
         hkpworld_k::remove_entity_batch(Ptr, u32, i32)
     ))
     .allow_nan_payloads()
+    .goes_by_address(&[0x00cb_4740, 0x00d0_1a80])
     .max_calls(MAX_CALLS)
     .inputs(&[
         Input::Of(&[0, 1]),
