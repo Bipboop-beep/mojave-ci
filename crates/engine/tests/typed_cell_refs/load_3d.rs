@@ -84,7 +84,14 @@ const BATCH_NATIVES: &[u32] = &[
 
 /// The game update family's functions these tests reach through `typed_call!`: their own tests run
 /// them, so here they go by address.
-const NATIVES_BY_ADDRESS: &[u32] = &[0x0045_ce40];
+const NATIVES_BY_ADDRESS: &[u32] = &[
+    0x0045_ce40,
+    0x0057_0f70,
+    0x0057_10c0,
+    0x0057_15d0,
+    0x0057_1630,
+    0x0057_22c0,
+];
 
 /// The answers of a test: false, true, and two words whose low byte decides (`AL`).
 const BOOL: &[Pick] = &[Word(0), Word(1), Word(0x100), Word(0xab01)];

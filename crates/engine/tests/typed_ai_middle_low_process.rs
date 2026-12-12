@@ -490,7 +490,8 @@ fn scripted_calls() -> impl Iterator<Item = (u32, u32, Kind)> {
     DOUBLES
         .iter()
         .enumerate()
-        .filter_map(|(k, &(addr, _, kind))| (kind != Kind::Typed).then(|| (addr, block(k), kind)))
+        .filter(|(_, (_, _, kind))| *kind != Kind::Typed)
+        .map(|(k, &(addr, _, kind))| (addr, block(k), kind))
 }
 
 /// The index of the double at `addr`: the first list's, then the second's.
