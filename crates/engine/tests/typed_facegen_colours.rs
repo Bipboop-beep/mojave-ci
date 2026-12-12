@@ -457,6 +457,7 @@ fn facegen_colours_iterators() {
         .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .family(&leaf::LEAVES)
+        .family(&engine_typed::scripts::SCRIPTS)
         .inputs(&kinds)
         .setup(one)
         .run()
@@ -465,6 +466,7 @@ fn facegen_colours_iterators() {
         .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .family(&leaf::LEAVES)
+        .family(&engine_typed::scripts::SCRIPTS)
         .inputs(&kinds)
         .setup(one)
         .run()
@@ -473,6 +475,7 @@ fn facegen_colours_iterators() {
         .goes_by_address(BATCH_NATIVES)
         .family(&facegen::FACEGEN)
         .family(&leaf::LEAVES)
+        .family(&engine_typed::scripts::SCRIPTS)
         .inputs(&kinds)
         .setup(one)
         .run()
@@ -484,6 +487,7 @@ fn facegen_colours_iterators() {
     .goes_by_address(BATCH_NATIVES)
     .family(&facegen::FACEGEN)
     .family(&leaf::LEAVES)
+    .family(&engine_typed::scripts::SCRIPTS)
     .inputs(&[kinds[0], Input::Of(&[0, 0x1234])])
     .setup(|e, case: &Case| {
         counters(e);

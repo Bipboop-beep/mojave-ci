@@ -5,6 +5,8 @@
 
 use engine as _;
 
+#[path = "typed_nimain/math_world.rs"]
+mod math_world;
 #[path = "typed_nimain/palette.rs"]
 mod palette;
 #[path = "typed_nimain/particle_meshes.rs"]

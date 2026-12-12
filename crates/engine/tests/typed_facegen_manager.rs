@@ -1124,6 +1124,7 @@ fn manager_construction() {
     .goes_by_address(BATCH_NATIVES)
     .family(&leaf::LEAVES)
     .goes_by_address(UNIT)
+    .goes_by_address(&[0x00a7_c190])
     .inputs(&[Input::Of(&[1, 2, 0]), Input::Of(&[0, 1, 2])])
     .setup(|e, case: &Case| {
         world(e);

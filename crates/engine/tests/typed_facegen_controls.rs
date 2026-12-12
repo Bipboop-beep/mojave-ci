@@ -287,6 +287,7 @@ impl Face for Diff {
     fn face(self) -> Diff {
         self.family(&facegen::FACEGEN)
             .family(&leaf::LEAVES)
+            .family(&engine_typed::scripts::SCRIPTS)
             .goes_by_address(MATRIX_VECTOR)
             .max_calls(400_000)
     }
