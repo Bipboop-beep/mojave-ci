@@ -946,6 +946,18 @@ const OTHER_FAMILIES: &[u32] = &[
     0x00b5_ca70,
     0x0044_31f0,
     0x0044_59e0,
+    0x0040_46f0,
+    0x0040_8b20,
+    0x0043_b1b0,
+    0x0046_9880,
+    0x0049_ed90,
+    0x004a_ae30,
+    0x004c_69f0,
+    0x004e_de70,
+    0x0058_6210,
+    0x0061_74b0,
+    0x0061_e760,
+    0x00ee_6dc2,
 ];
 
 /// The world's settings for a Diff of the family.

@@ -17836,6 +17836,7 @@ fn set_camera_data() {
         camera::set_camera_data(Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>)
     ))
     .draw_common_at(0x00e6_c780)
+    .goes_by_address(&[0x00ee_6e34])
     .inputs(&[
         // The skip byte, the clip plane's flag, the eye's flag, an orthographic frustum, a flipped render state.
         Input::Of(TWO_WAYS),

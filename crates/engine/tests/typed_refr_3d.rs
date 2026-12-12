@@ -829,6 +829,8 @@ impl ReferenceDiff for Diff {
             .family(&engine_typed::pathing::PATHING)
             .translation_calls_plainly(&[0x0040_19d0])
             .goes_by_address(&[
+                0x0040_ab30,
+                0x004a_ae30,
                 0x0040_1000,
                 0x0040_1170,
                 0x0040_4eb0,

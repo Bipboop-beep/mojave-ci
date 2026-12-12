@@ -195,6 +195,7 @@ fn unload_clears_the_shader_properties_of_both_meshes() {
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0066_b0d0])
         .goes_by_address(&[0x0043_8390, 0x00a5_9d30])
+        .goes_by_address(&[0x0043_b1b0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let moon = e.mem.alloc(0x18);
@@ -787,6 +788,7 @@ fn clouds_file_name_assign_sets_the_string() {
     Diff::new(entry!(0x0063_4900, clouds::file_name_assign(Ptr, u32)))
         .family(&SKY)
         .goes_by_address(&[0x0043_8390])
+        .goes_by_address(&[0x0043_b1b0])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             e.register(0x0043_b1b0, |e, a| e.mem.u32(a[0]).into_ret());
@@ -862,6 +864,7 @@ fn clouds_remove_textures_touches_sky_properties() {
         .family(&SKY)
         .goes_by_address(&[NI_POINTER_ASSIGN, NI_POINTER_GET, CLOUDS_DYNAMIC_CAST])
         .goes_by_address(&[0x0043_8390, 0x00a5_9d30])
+        .goes_by_address(&[0x0043_b1b0])
         .inputs(&[Input::Of(&[0, 1, 3])])
         .setup(|e, case| {
             quiet_all(
@@ -1105,6 +1108,7 @@ fn clouds_update_moves_blends_and_hides_the_layers() {
             0x00a5_9d30,
         ])
         .goes_by_address(&[0x0064_47d0])
+        .goes_by_address(&[0x0043_b1b0, 0x0064_47d0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(|e, case| clouds_update_rig(e, case.word(0)))
         .run()
@@ -1536,6 +1540,7 @@ fn stars_update_fades_and_turns_the_field() {
             0x00a5_9d30,
         ])
         .goes_by_address(&[0x0057_eef0])
+        .goes_by_address(&[0x0057_eef0])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Word])
         .setup(|e, case| {
             let scenario = case.word(0);
@@ -1743,6 +1748,7 @@ fn moon_initialize_builds_the_quads_and_nodes() {
             0x0049_02f0,
             0x00a5_9d30,
         ])
+        .goes_by_address(&[0x0049_ed90])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let mode = match case.word(0) {
@@ -2066,6 +2072,7 @@ fn atmosphere_initialize_makes_the_quad_and_sets_the_fog() {
     ])
     .goes_by_address(&[0x0043_b230, 0x0049_02f0])
     .goes_by_address(&[0x0043_c490])
+    .goes_by_address(&[0x0043_c490])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let scenario = case.word(0);
@@ -2166,6 +2173,7 @@ fn atmosphere_update_sets_the_fog_and_the_camera() {
     ])
     .goes_by_address(&[0x008d_0600, 0x009a_5480, 0x009c_1a50])
     .goes_by_address(&[0x0050_d100, 0x005b_fbd0])
+    .goes_by_address(&[0x0049_ed90, 0x004e_45e0, 0x0050_d100, 0x005b_fbd0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6]), Input::F32])
     .setup(|e, case| {
         let scenario = case.word(0);
@@ -2912,6 +2920,7 @@ fn sun_accumulator_float() {
         .family(&SKY)
         .goes_by_address(&[0x0055_9450, 0x0040_4eb0, 0x0040_4ee0])
         .goes_by_address(&[0x0050_8050])
+        .goes_by_address(&[0x0050_8050])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             quiet_all(e, &[0x0040_4eb0, 0x0040_4ee0]);
@@ -3108,6 +3117,7 @@ fn precipitation_update_reloads_and_scales() {
         0x006e_5cc0,
         0x00a5_9d30,
     ])
+    .goes_by_address(&[0x005f_5f80, 0x0064_47d0])
     .goes_by_address(&[0x005f_5f80, 0x0064_47d0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
@@ -3745,6 +3755,7 @@ fn precipitation_child_builder_quads_with_a_box_emitter() {
     ))
     .family(&SKY)
     .goes_by_address(BUILD_GOES_BY_ADDRESS)
+    .goes_by_address(&[0x004a_7bd0, 0x0050_81b0, 0x0075_9450])
     .inputs(&[Input::Of(&[1])])
     .setup(|e, case| {
         let scene = build_scene(e, 0, BUILD_BOX_RTTI);
@@ -3762,6 +3773,7 @@ fn precipitation_child_builder_model_with_a_sphere_emitter() {
     ))
     .family(&SKY)
     .goes_by_address(BUILD_GOES_BY_ADDRESS)
+    .goes_by_address(&[0x004a_7bd0, 0x0050_81b0, 0x0075_9450])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, case| {
         let scene = build_scene(e, BUILD_MODEL_NODE_RTTI, BUILD_SPHERE_RTTI);
@@ -3805,6 +3817,7 @@ fn precipitation_child_builder_cylinder_and_mesh_emitters() {
     ))
     .family(&SKY)
     .goes_by_address(BUILD_GOES_BY_ADDRESS)
+    .goes_by_address(&[0x004a_7bd0, 0x0050_81b0, 0x0075_9450])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, case| {
         let scene = build_scene(e, 0, BUILD_CYLINDER_RTTI);
