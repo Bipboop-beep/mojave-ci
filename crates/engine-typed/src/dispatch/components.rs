@@ -359,10 +359,8 @@ pub fn e_outofmemory_query_e_outofmemory(e: &mut Engine, this: Ptr, source: Ptr)
                 crate::word_as(this)
             )
         );
-        if {
-            let hr = e.call(0x009f_9bb0, &args![this, source]).u32();
-            (i32::from_ne_bytes(hr.to_ne_bytes())) < 0
-        } {
+        let hr = e.call(0x009f_9bb0, &args![this, source]).i32();
+        if hr < 0 {
             return E_OUTOFMEMORY;
         }
     }
@@ -1596,235 +1594,92 @@ pub fn read_global_2(e: &mut Engine) {
     component_four_floats(e, RECORD, RECORD_2);
 }
 
+fn initialize_packed_record(e: &mut Engine, record: u32, value: u32, high: u8) {
+    const WORD: u32 = 4;
+    const HIGH_SHIFT: u32 = 24;
+    const HIGH: u32 = 0xff00_0000;
+    const MIDDLE: u32 = 0x00f0_0000;
+    const LOW: u32 = 0x000f_ffff;
+    let flags = record + WORD;
+    component_bits_or(e, record, 0, value);
+    component_bits_or(e, flags, !HIGH, u32::from(high) << HIGH_SHIFT);
+    component_bits_or(e, flags, !MIDDLE, 0);
+    component_bits_or(e, flags, !LOW, 0);
+}
+
 // Typed from 00fb8060
 pub fn initialize_globals_record(e: &mut Engine) {
     const RECORD: u32 = 0x011f_7184;
-    const RECORD_2: u32 = 0x011f_7188;
-    const ARGUMENT: u32 = 0x00ff_ffff;
-    const ARGUMENT_2: u32 = 0xff;
-    const ARGUMENT_3: u32 = 0x18;
-    const RECORD_3: u32 = 0xff0f_ffff;
-    const ARGUMENT_4: u32 = 0xf;
-    const ARGUMENT_5: u32 = 0x14;
-    const RECORD_4: u32 = 0xfff0_0000;
-    const ARGUMENT_6: u32 = 0x000f_ffff;
-    let eax = 0u32;
-    component_bits_or(e, RECORD, 0, eax);
-    component_bits_or(e, RECORD_2, ARGUMENT, (0 & ARGUMENT_2) << ARGUMENT_3);
-    component_bits_or(e, RECORD_2, RECORD_3, (0 & ARGUMENT_4) << ARGUMENT_5);
-    component_bits_or(e, RECORD_2, RECORD_4, (0 & ARGUMENT_6) << 0);
+    initialize_packed_record(e, RECORD, 0u32, 0);
 }
 
 // Typed from 00fb80d0
 pub fn initialize_globals_record_2(e: &mut Engine) {
     const RECORD: u32 = 0x011f_718c;
-    const RECORD_2: u32 = 0x011f_7190;
-    const ARGUMENT: u32 = 0x00ff_ffff;
-    const ARGUMENT_2: u32 = 0xff;
-    const ARGUMENT_3: u32 = 0x18;
-    const RECORD_3: u32 = 0xff0f_ffff;
-    const ARGUMENT_4: u32 = 0xf;
-    const ARGUMENT_5: u32 = 0x14;
-    const RECORD_4: u32 = 0xfff0_0000;
-    const ARGUMENT_6: u32 = 0x000f_ffff;
-    let eax = 0u32;
-    component_bits_or(e, RECORD, 0, eax);
-    component_bits_or(e, RECORD_2, ARGUMENT, (1 & ARGUMENT_2) << ARGUMENT_3);
-    component_bits_or(e, RECORD_2, RECORD_3, (0 & ARGUMENT_4) << ARGUMENT_5);
-    component_bits_or(e, RECORD_2, RECORD_4, (0 & ARGUMENT_6) << 0);
+    initialize_packed_record(e, RECORD, 0u32, 1);
 }
 
 // Typed from 00fb8140
 pub fn initialize_globals_record_3(e: &mut Engine) {
     const RECORD: u32 = 0x011f_7194;
-    const RECORD_2: u32 = 0x011f_7198;
-    const ARGUMENT: u32 = 0x00ff_ffff;
-    const ARGUMENT_2: u32 = 0xff;
-    const ARGUMENT_3: u32 = 0x18;
-    const RECORD_3: u32 = 0xff0f_ffff;
-    const ARGUMENT_4: u32 = 0xf;
-    const ARGUMENT_5: u32 = 0x14;
-    const RECORD_4: u32 = 0xfff0_0000;
-    const ARGUMENT_6: u32 = 0x000f_ffff;
-    let eax = 1u32;
-    component_bits_or(e, RECORD, 0, eax);
-    component_bits_or(e, RECORD_2, ARGUMENT, (0 & ARGUMENT_2) << ARGUMENT_3);
-    component_bits_or(e, RECORD_2, RECORD_3, (0 & ARGUMENT_4) << ARGUMENT_5);
-    component_bits_or(e, RECORD_2, RECORD_4, (0 & ARGUMENT_6) << 0);
+    initialize_packed_record(e, RECORD, 1u32, 0);
 }
 
 // Typed from 00fb81b0
 pub fn initialize_globals_3(e: &mut Engine) {
-    const VALUE: u32 = 2;
     const RECORD: u32 = 0x011f_719c;
-    const RECORD_2: u32 = 0x011f_71a0;
-    const ARGUMENT: u32 = 0x00ff_ffff;
-    const ARGUMENT_2: u32 = 0xff;
-    const ARGUMENT_3: u32 = 0x18;
-    const RECORD_3: u32 = 0xff0f_ffff;
-    const ARGUMENT_4: u32 = 0xf;
-    const ARGUMENT_5: u32 = 0x14;
-    const RECORD_4: u32 = 0xfff0_0000;
-    const ARGUMENT_6: u32 = 0x000f_ffff;
-    let eax = VALUE;
-    component_bits_or(e, RECORD, 0, eax);
-    component_bits_or(e, RECORD_2, ARGUMENT, (0 & ARGUMENT_2) << ARGUMENT_3);
-    component_bits_or(e, RECORD_2, RECORD_3, (0 & ARGUMENT_4) << ARGUMENT_5);
-    component_bits_or(e, RECORD_2, RECORD_4, (0 & ARGUMENT_6) << 0);
+    const VALUE: u32 = 2;
+    initialize_packed_record(e, RECORD, VALUE, 0);
 }
 
 // Typed from 00fb8230
 pub fn initialize_globals_record_4(e: &mut Engine) {
     const RECORD: u32 = 0x011f_7250;
-    const RECORD_2: u32 = 0x011f_7254;
-    const ARGUMENT: u32 = 0x00ff_ffff;
-    const ARGUMENT_2: u32 = 0xff;
-    const ARGUMENT_3: u32 = 0x18;
-    const RECORD_3: u32 = 0xff0f_ffff;
-    const ARGUMENT_4: u32 = 0xf;
-    const ARGUMENT_5: u32 = 0x14;
-    const RECORD_4: u32 = 0xfff0_0000;
-    const ARGUMENT_6: u32 = 0x000f_ffff;
-    let eax = 0u32;
-    component_bits_or(e, RECORD, 0, eax);
-    component_bits_or(e, RECORD_2, ARGUMENT, (0 & ARGUMENT_2) << ARGUMENT_3);
-    component_bits_or(e, RECORD_2, RECORD_3, (0 & ARGUMENT_4) << ARGUMENT_5);
-    component_bits_or(e, RECORD_2, RECORD_4, (0 & ARGUMENT_6) << 0);
+    initialize_packed_record(e, RECORD, 0u32, 0);
 }
 
 // Typed from 00fb82a0
 pub fn initialize_globals_record_5(e: &mut Engine) {
     const RECORD: u32 = 0x011f_7258;
-    const RECORD_2: u32 = 0x011f_725c;
-    const ARGUMENT: u32 = 0x00ff_ffff;
-    const ARGUMENT_2: u32 = 0xff;
-    const ARGUMENT_3: u32 = 0x18;
-    const RECORD_3: u32 = 0xff0f_ffff;
-    const ARGUMENT_4: u32 = 0xf;
-    const ARGUMENT_5: u32 = 0x14;
-    const RECORD_4: u32 = 0xfff0_0000;
-    const ARGUMENT_6: u32 = 0x000f_ffff;
-    let eax = 0u32;
-    component_bits_or(e, RECORD, 0, eax);
-    component_bits_or(e, RECORD_2, ARGUMENT, (1 & ARGUMENT_2) << ARGUMENT_3);
-    component_bits_or(e, RECORD_2, RECORD_3, (0 & ARGUMENT_4) << ARGUMENT_5);
-    component_bits_or(e, RECORD_2, RECORD_4, (0 & ARGUMENT_6) << 0);
+    initialize_packed_record(e, RECORD, 0u32, 1);
 }
 
 // Typed from 00fb8310
 pub fn initialize_globals_record_6(e: &mut Engine) {
     const RECORD: u32 = 0x011f_7260;
-    const RECORD_2: u32 = 0x011f_7264;
-    const ARGUMENT: u32 = 0x00ff_ffff;
-    const ARGUMENT_2: u32 = 0xff;
-    const ARGUMENT_3: u32 = 0x18;
-    const RECORD_3: u32 = 0xff0f_ffff;
-    const ARGUMENT_4: u32 = 0xf;
-    const ARGUMENT_5: u32 = 0x14;
-    const RECORD_4: u32 = 0xfff0_0000;
-    const ARGUMENT_6: u32 = 0x000f_ffff;
-    let eax = 1u32;
-    component_bits_or(e, RECORD, 0, eax);
-    component_bits_or(e, RECORD_2, ARGUMENT, (0 & ARGUMENT_2) << ARGUMENT_3);
-    component_bits_or(e, RECORD_2, RECORD_3, (0 & ARGUMENT_4) << ARGUMENT_5);
-    component_bits_or(e, RECORD_2, RECORD_4, (0 & ARGUMENT_6) << 0);
+    initialize_packed_record(e, RECORD, 1u32, 0);
 }
 
 // Typed from 00fb8380
 pub fn initialize_globals_4(e: &mut Engine) {
-    const VALUE: u32 = 2;
     const RECORD: u32 = 0x011f_7268;
-    const RECORD_2: u32 = 0x011f_726c;
-    const ARGUMENT: u32 = 0x00ff_ffff;
-    const ARGUMENT_2: u32 = 0xff;
-    const ARGUMENT_3: u32 = 0x18;
-    const RECORD_3: u32 = 0xff0f_ffff;
-    const ARGUMENT_4: u32 = 0xf;
-    const ARGUMENT_5: u32 = 0x14;
-    const RECORD_4: u32 = 0xfff0_0000;
-    const ARGUMENT_6: u32 = 0x000f_ffff;
-    let eax = VALUE;
-    component_bits_or(e, RECORD, 0, eax);
-    component_bits_or(e, RECORD_2, ARGUMENT, (0 & ARGUMENT_2) << ARGUMENT_3);
-    component_bits_or(e, RECORD_2, RECORD_3, (0 & ARGUMENT_4) << ARGUMENT_5);
-    component_bits_or(e, RECORD_2, RECORD_4, (0 & ARGUMENT_6) << 0);
+    const VALUE: u32 = 2;
+    initialize_packed_record(e, RECORD, VALUE, 0);
 }
 
 // Typed from 00fb8400
 pub fn initialize_globals_record_7(e: &mut Engine) {
     const RECORD: u32 = 0x011f_727c;
-    const RECORD_2: u32 = 0x011f_7280;
-    const ARGUMENT: u32 = 0x00ff_ffff;
-    const ARGUMENT_2: u32 = 0xff;
-    const ARGUMENT_3: u32 = 0x18;
-    const RECORD_3: u32 = 0xff0f_ffff;
-    const ARGUMENT_4: u32 = 0xf;
-    const ARGUMENT_5: u32 = 0x14;
-    const RECORD_4: u32 = 0xfff0_0000;
-    const ARGUMENT_6: u32 = 0x000f_ffff;
-    let eax = 0u32;
-    component_bits_or(e, RECORD, 0, eax);
-    component_bits_or(e, RECORD_2, ARGUMENT, (0 & ARGUMENT_2) << ARGUMENT_3);
-    component_bits_or(e, RECORD_2, RECORD_3, (0 & ARGUMENT_4) << ARGUMENT_5);
-    component_bits_or(e, RECORD_2, RECORD_4, (0 & ARGUMENT_6) << 0);
+    initialize_packed_record(e, RECORD, 0u32, 0);
 }
 
 // Typed from 00fb8470
 pub fn initialize_globals_record_8(e: &mut Engine) {
     const RECORD: u32 = 0x011f_7284;
-    const RECORD_2: u32 = 0x011f_7288;
-    const ARGUMENT: u32 = 0x00ff_ffff;
-    const ARGUMENT_2: u32 = 0xff;
-    const ARGUMENT_3: u32 = 0x18;
-    const RECORD_3: u32 = 0xff0f_ffff;
-    const ARGUMENT_4: u32 = 0xf;
-    const ARGUMENT_5: u32 = 0x14;
-    const RECORD_4: u32 = 0xfff0_0000;
-    const ARGUMENT_6: u32 = 0x000f_ffff;
-    let eax = 0u32;
-    component_bits_or(e, RECORD, 0, eax);
-    component_bits_or(e, RECORD_2, ARGUMENT, (1 & ARGUMENT_2) << ARGUMENT_3);
-    component_bits_or(e, RECORD_2, RECORD_3, (0 & ARGUMENT_4) << ARGUMENT_5);
-    component_bits_or(e, RECORD_2, RECORD_4, (0 & ARGUMENT_6) << 0);
+    initialize_packed_record(e, RECORD, 0u32, 1);
 }
 
 // Typed from 00fb84e0
 pub fn initialize_globals_record_9(e: &mut Engine) {
     const RECORD: u32 = 0x011f_728c;
-    const RECORD_2: u32 = 0x011f_7290;
-    const ARGUMENT: u32 = 0x00ff_ffff;
-    const ARGUMENT_2: u32 = 0xff;
-    const ARGUMENT_3: u32 = 0x18;
-    const RECORD_3: u32 = 0xff0f_ffff;
-    const ARGUMENT_4: u32 = 0xf;
-    const ARGUMENT_5: u32 = 0x14;
-    const RECORD_4: u32 = 0xfff0_0000;
-    const ARGUMENT_6: u32 = 0x000f_ffff;
-    let eax = 1u32;
-    component_bits_or(e, RECORD, 0, eax);
-    component_bits_or(e, RECORD_2, ARGUMENT, (0 & ARGUMENT_2) << ARGUMENT_3);
-    component_bits_or(e, RECORD_2, RECORD_3, (0 & ARGUMENT_4) << ARGUMENT_5);
-    component_bits_or(e, RECORD_2, RECORD_4, (0 & ARGUMENT_6) << 0);
+    initialize_packed_record(e, RECORD, 1u32, 0);
 }
 
 // Typed from 00fb8550
 pub fn initialize_globals_5(e: &mut Engine) {
-    const VALUE: u32 = 2;
     const RECORD: u32 = 0x011f_7294;
-    const RECORD_2: u32 = 0x011f_7298;
-    const ARGUMENT: u32 = 0x00ff_ffff;
-    const ARGUMENT_2: u32 = 0xff;
-    const ARGUMENT_3: u32 = 0x18;
-    const RECORD_3: u32 = 0xff0f_ffff;
-    const ARGUMENT_4: u32 = 0xf;
-    const ARGUMENT_5: u32 = 0x14;
-    const RECORD_4: u32 = 0xfff0_0000;
-    const ARGUMENT_6: u32 = 0x000f_ffff;
-    let eax = VALUE;
-    component_bits_or(e, RECORD, 0, eax);
-    component_bits_or(e, RECORD_2, ARGUMENT, (0 & ARGUMENT_2) << ARGUMENT_3);
-    component_bits_or(e, RECORD_2, RECORD_3, (0 & ARGUMENT_4) << ARGUMENT_5);
-    component_bits_or(e, RECORD_2, RECORD_4, (0 & ARGUMENT_6) << 0);
+    const VALUE: u32 = 2;
+    initialize_packed_record(e, RECORD, VALUE, 0);
 }
 
 // Typed from 00fbcb40

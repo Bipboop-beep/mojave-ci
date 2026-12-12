@@ -789,11 +789,11 @@ pub fn fn_00870a00(e: &mut Engine, this: Ptr, target: u32, skip_world: u8) {
         });
     }
     timed(Column::LightUpdate, || {
-        engine_core::abi::RetVal::into_ret(typed_call!(
+        typed_call!(
             crate::interface::FAMILY,
             0x0071_4c20,
             crate::interface::components::interfacemanager_update_render_state_2(e, 1u32)
-        ))
+        )
     });
     if typed_call!(FAMILY, 0x0087_09f0, fn_008709f0(e)) != 0 {
         timed(Column::Interface, || {

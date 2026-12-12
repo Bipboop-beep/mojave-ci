@@ -187,8 +187,6 @@ fn pushed_float(e: &Engine, addr: u32) -> u32 {
     x87_quiet_bits(e.global::<u32>(addr))
 }
 
-/// A strategy subclass constructor (`this`, type).
-
 // Translated from 0098fdf0 (decompiled, FalloutNV.exe 1.4.0.525)
 // Translation incomplete: 0098fdf0 - the compiler's exception-unwinding frame (FS:[0]) is not translated
 /// Mapped to `CombatGroupStrategy::InitGroupStrategies` (Xbox PDB name of
