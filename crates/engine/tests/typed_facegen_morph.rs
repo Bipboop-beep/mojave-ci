@@ -723,6 +723,7 @@ fn facegen_morph_extra_data() {
     ))
     .common()
     .goes_by_address(&[0x0053_4550])
+    .goes_by_address(&[0x0054_95f0])
     .inputs(&[
         Input::Of(&[3, 0, 1, 2]),
         Input::Of(&[1, 0]),
@@ -793,6 +794,7 @@ fn extra_data(e: &mut Engine, with_points: bool) -> u32 {
 fn facegen_morph_extra_data_name() {
     Diff::new(entry!(0x0066_2760, morph::make_extra_data_name()))
         .common()
+        .goes_by_address(&[0x0043_8170])
         .inputs(&[Input::Flag])
         .setup(|e, case: &Case| {
             world(e);

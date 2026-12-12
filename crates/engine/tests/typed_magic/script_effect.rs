@@ -39,12 +39,18 @@ fn quiet(e: &mut Engine, callees: &[u32]) {
 /// reference and a save object with `version`.
 fn world(e: &mut Engine, _locals: bool, version: u32) {
     e.map(0x011d_e000, 0x1000);
+    const ARCHETYPE_FLAGS: u32 = 0x0118_3328;
+    e.map(ARCHETYPE_FLAGS, 4);
     // The base constructor: the spell's type slot, the effect item's numbers and list, and the
     // sound handle.
     e.map(0x0320_0000, 0x1000);
     e.mem.set_u32(SPELL_PTR, SPELL_VTABLE);
     e.mem.set_u32(SPELL_VTABLE + 0x18, SPELL_TYPE_FN);
     e.register_double(SPELL_TYPE_FN, |_, _| 6u32.into_ret());
+    const SETTING: u32 = 0x14;
+    const SCRIPT_FLAGS: u32 = 0x98;
+    let setting = e.mem.alloc(SCRIPT_FLAGS + 4);
+    e.mem.set_u32(EFFECT_PTR + SETTING, setting);
     e.mem.set_u32(EFFECT_PTR + 0x1c, EFFECT_LIST);
     e.register_double(0x0041_a250, |_, _| Ret::default());
     // The sound handle the destructor checks and destroys: always invalid.
@@ -121,6 +127,7 @@ fn constructor_and_factory() {
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
     .goes_by_address(&[0x0041_a250])
+    .goes_by_address(&[0x0082_5c00])
     .inputs(&[
         Input::Word,
         Input::Of(&[SPELL_PTR]),
@@ -139,6 +146,7 @@ fn constructor_and_factory() {
             .family(&magic::MAGIC)
             .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
             .goes_by_address(&[0x0040_1000, 0x0041_a250])
+            .goes_by_address(&[0x0082_5c00])
             .inputs(&[
                 Input::Word,
                 Input::Of(&[SPELL_PTR]),
@@ -190,6 +198,7 @@ fn copy_constructs_a_copy_and_lets_it_take_the_data() {
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
         .goes_by_address(&[0x0040_1000, 0x0041_a250])
+        .goes_by_address(&[0x0082_5c00])
         .inputs(&[Input::Flag])
         .setup(|e, _c| {
             world(e, false, 0x50);

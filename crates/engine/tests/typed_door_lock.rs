@@ -167,6 +167,7 @@ fn door_lock_constructor_and_destructor() {
         0x0056_79f0,
         0x008d_6f30,
     ])
+    .goes_by_address(&[0x0043_a2b0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         world(e);
@@ -215,6 +216,7 @@ fn door_lock_set_from_door_ref() {
         0x0056_79f0,
         0x008d_6f30,
     ])
+    .goes_by_address(&[0x0043_a2b0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Flag])
     .setup(|e, case| {
         world(e);

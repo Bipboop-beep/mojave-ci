@@ -61,6 +61,7 @@ fn convert_path_controller_links_the_interpolator() {
         old_animation_converter::convert_path_controller(Ptr<_>)
     ))
     .family(&ANIMATION)
+    .goes_by_address(&[0x00a2_f8c0])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 1, 2]),

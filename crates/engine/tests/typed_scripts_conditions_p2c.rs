@@ -1342,6 +1342,7 @@ fn fn_005a5bd0_is_the_translation() {
         conditions_p2b::fn_005a5bd0(u32, Ptr<_>, u32, Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0040_8da0])
     .inputs(&[Input::Flag, Input::Of(&[0, 0x3fc0_0000]), Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1361,6 +1362,7 @@ fn fn_005a5c40_is_the_translation() {
         conditions_p2b::fn_005a5c40(u32, Ptr<_>, u32, Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0040_8da0])
     .inputs(&[Input::Flag, Input::Of(&[0, 0x3fc0_0000]), Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1380,6 +1382,7 @@ fn fn_005a5cb0_is_the_translation() {
         conditions_p2b::fn_005a5cb0(u32, Ptr<_>, u32, Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0040_8da0])
     .inputs(&[Input::Flag, Input::Of(&[0, 0x85]), Input::Flag])
     .setup(|e, case| {
         world(e);

@@ -30,7 +30,6 @@ use engine_typed::animation::{
 /// field write and read (`00865e50`, `00864980`).
 const SAVE_WRITE: u32 = 0x0085_79b0;
 const SAVE_READ: u32 = 0x0085_79e0;
-const SAVE_SKIP: u32 = 0x0085_7bd0;
 const SAVE_FORM_ID: u32 = 0x0085_7a10;
 const LOAD_FORM_ID: u32 = 0x0085_7aa0;
 const SAVE_USES_BLOCKS: u32 = 0x0086_2110;
@@ -126,14 +125,6 @@ pub(super) fn world_with_buffers(e: &mut Engine) {
         log_call(e, LOAD_FORM_ID, a);
         take_from_stream(e, a[0], a[1], a[2]);
         ret(e.mem.u8(FORM_ID_FOUND) as u32)
-    });
-    // The skip moves the position; the block test, the record and the save's byte answer from
-    // their cells.
-    e.register(SAVE_SKIP, |e, a| {
-        log_call(e, SAVE_SKIP, a);
-        let position = e.mem.u32(a[0] + 0x14);
-        e.mem.set_u32(a[0] + 0x14, position.wrapping_add(a[1]));
-        ret(0)
     });
     e.register(SAVE_USES_BLOCKS, |e, a| {
         log_call(e, SAVE_USES_BLOCKS, a);

@@ -652,6 +652,7 @@ fn threat_constructors_and_destructors() {
         ) -> Ptr<combat_threat_map::CombatThreat>
     ))
     .ctm()
+    .goes_by_address(&[0x0043_00a0, 0x0043_5de0])
     .inputs(&[
         Input::Of(&[0, 0x1234]),
         Input::Of(&[0x3f80_0000, 0x7f80_0001, 0x8000_0000]),
@@ -678,6 +679,7 @@ fn threat_constructors_and_destructors() {
             -> Ptr<combat_threat_map::CombatThreat>
     ))
     .ctm()
+    .goes_by_address(&[0x0043_00a0, 0x0043_5de0])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         base_world(e, c.word(0));
@@ -794,6 +796,7 @@ fn threat_linear_velocity_all_paths() {
     .ctm()
     // `actor_frame::process_char_controller` (`008d8480`) reads `+0x138` in place on the typed side.
     .ignore_calls(&[0x0055_9450])
+    .goes_by_address(&[0x0043_5de0, 0x0044_4d00])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]),
         Input::Of(&[0, 1]), // process uses char_controller fast-path 0x008d8480 vs vcall
@@ -1165,6 +1168,7 @@ fn filtering_and_adding_threats() {
     ))
     .ctm()
     .goes_by_address(&[0x004f_d360])
+    .goes_by_address(&[0x0043_00a0, 0x0043_5de0, 0x0044_4d00, 0x004f_d420])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]),
@@ -1237,6 +1241,7 @@ fn filtering_and_adding_threats() {
         )
     ))
     .ctm()
+    .goes_by_address(&[0x0043_00a0, 0x0043_5de0])
     .inputs(&[
         Input::Of(&[1, 2, 5]),
         Input::Of(&[0x40a0_0000, 0x7f80_0001]),
@@ -1448,6 +1453,7 @@ fn map_queries_and_save_load() {
         combat_threat_map::load_game(Ptr<combat_threat_map::CombatThreatMap>, Ptr)
     ))
     .ctm()
+    .goes_by_address(&[0x0043_00a0, 0x0043_5de0])
     .inputs(&[Input::Of(&[0, 2, 3])])
     .setup(|e, c| {
         base_world(e, c.word(0));
@@ -1604,6 +1610,7 @@ fn non_empty_loop_counts_and_direct_entrypoints() {
         )
     ))
     .ctm()
+    .goes_by_address(&[0x0043_00a0, 0x0043_5de0])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         base_world(e, c.word(0));

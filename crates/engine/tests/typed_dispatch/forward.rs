@@ -1270,7 +1270,13 @@ fn forward_from_0058eb10() {
     .with_forward(1, 0x004d_e2d0, false)
     .run()
     .assert_same();
-    Diff::new(entry!(0x005c_0880, forward::tesscriptfunctions_forward_to_member_controller_part_value(Ptr) -> u32)).with_forward(1, 0x00ca_9600, false).run().assert_same();
+    Diff::new(entry!(0x005c_0880, forward::tesscriptfunctions_forward_to_member_controller_part_value(Ptr) -> u32)).family(&DISPATCH).inputs(&[Input::Of(WORDS)]).setup(|e,c|{
+    const CONTROLLER:u32=0x3e0;
+    const FIELD:u32=0x10;
+    let this=e.mem.alloc(CONTROLLER+FIELD+4);
+    e.mem.set_u32(this+CONTROLLER+FIELD,c.word(0));
+    vec![this]
+}).run().assert_same();
     Diff::new(entry!(0x005c_53d0, forward::tesscriptfunctions_forward_ring_y(f32) -> f32))
         .with_forward(1, 0x004e_44b0, true)
         .run()
@@ -1908,7 +1914,15 @@ fn forward_from_00844500() {
         0x0086_40e0,
         forward::ni_t_large_primitive_array_forward_array_destruct_body(Ptr)
     ))
-    .with_forward(1, 0x0086_4100, false)
+    .family(&DISPATCH)
+    .inputs(&[Input::Of(WORDS)])
+    .setup(|e, c| {
+        const BUFFER: u32 = 4;
+        let this = e.mem.alloc(BUFFER + 4);
+        e.mem.set_u32(this + BUFFER, c.word(0));
+        e.register(0x00aa_10f0, |_, _| Ret::default());
+        vec![this]
+    })
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2507,7 +2521,18 @@ fn forward_from_00be08b0() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00c0_4950, forward::forward_36(Ptr) -> u32))
-        .with_forward(1, 0x00b4_f510, false)
+        .family(&DISPATCH)
+        .inputs(&[Input::Of(WORDS)])
+        .setup(|e, c| {
+            const HELD_TEXTURE: u32 = 0x011f_949c;
+            const MANAGER: u32 = 0x011f_91a8;
+            e.map(HELD_TEXTURE, 4);
+            e.map(MANAGER, 4);
+            e.mem.set_u32(HELD_TEXTURE, c.word(0));
+            e.mem.set_u32(MANAGER, !c.word(0));
+            e.register(0x00b6_da10, |_, _| Ret::default());
+            vec![BASE]
+        })
         .run()
         .assert_same();
     Diff::new(entry!(0x00c1_a390, forward::tall_grass_tri_strips_forward_strips_create_clone(Ptr, u32) -> u32)).with_forward(2, 0x00a7_1db0, false).run().assert_same();

@@ -635,6 +635,7 @@ mod tests {
             assert_eq!(
                 log,
                 vec![
+                    (0x0054_0dc0, vec![t]),
                     (GRASS_LIST, vec![t]),
                     (LIST_REMOVE_ALL, vec![t + 0x20]),
                     (0x0046_ffb0, vec![t + 0x20]),

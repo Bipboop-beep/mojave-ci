@@ -152,6 +152,7 @@ fn anim_note_receiver_destructor() {
     ))
     .goes_by_address(&[OPERATOR_DELETE])
     .goes_by_address(&[0x0065_8930])
+    .goes_by_address(&[0x004b_07b0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         array_world(e);
@@ -179,6 +180,7 @@ fn anim_note_receiver_scalar_deleting_destructor() {
     ))
     .goes_by_address(&[OPERATOR_DELETE])
     .goes_by_address(&[0x0065_8930])
+    .goes_by_address(&[0x004b_07b0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         array_world(e);
@@ -219,6 +221,7 @@ fn anim_note_receiver_destroy_array() {
         0x004b_05b0,
         animation::anim_note_receiver::destroy_array(Ptr)
     ))
+    .goes_by_address(&[0x004b_07b0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.register(ARRAY_DESTRUCT, |_, _| Ret::default());

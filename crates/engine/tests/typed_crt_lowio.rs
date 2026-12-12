@@ -999,6 +999,7 @@ fn tsopen_nolock_arguments() {
         lowio::tsopen_nolock(Ptr, Ptr, Ptr, u32, u32, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00ee_6236])
     .inputs(ARGUMENTS)
     .setup(arguments(false))
     .run()
@@ -1012,6 +1013,7 @@ fn wtsopen_nolock_arguments() {
         lowio::wtsopen_nolock(Ptr, Ptr, Ptr, u32, u32, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00ee_6236])
     .inputs(ARGUMENTS)
     .setup(arguments(true))
     .run()
@@ -1025,6 +1027,7 @@ fn tsopen_nolock_failures() {
         lowio::tsopen_nolock(Ptr, Ptr, Ptr, u32, u32, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00ee_6236])
     .inputs(FAILURES)
     .setup(failures(false))
     .run()
@@ -1038,6 +1041,7 @@ fn wtsopen_nolock_failures() {
         lowio::wtsopen_nolock(Ptr, Ptr, Ptr, u32, u32, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00ee_6236])
     .inputs(FAILURES)
     .setup(failures(true))
     .run()
@@ -1051,6 +1055,7 @@ fn tsopen_nolock_ctrl_z() {
         lowio::tsopen_nolock(Ptr, Ptr, Ptr, u32, u32, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00ee_6236])
     .inputs(CTRL_Z)
     .setup(ctrl_z(false))
     .run()
@@ -1064,6 +1069,7 @@ fn wtsopen_nolock_ctrl_z() {
         lowio::wtsopen_nolock(Ptr, Ptr, Ptr, u32, u32, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00ee_6236])
     .inputs(CTRL_Z)
     .setup(ctrl_z(true))
     .run()
@@ -1077,6 +1083,7 @@ fn tsopen_nolock_marks() {
         lowio::tsopen_nolock(Ptr, Ptr, Ptr, u32, u32, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00ee_6236])
     .inputs(MARKS)
     .max_cases(600)
     .setup(marks(false))
@@ -1091,6 +1098,7 @@ fn wtsopen_nolock_marks() {
         lowio::wtsopen_nolock(Ptr, Ptr, Ptr, u32, u32, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00ee_6236])
     .inputs(MARKS)
     .max_cases(600)
     .setup(marks(true))

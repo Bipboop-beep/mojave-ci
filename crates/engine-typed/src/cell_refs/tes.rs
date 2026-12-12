@@ -160,11 +160,10 @@ const PLAYER_SLOT_FADE_OBJECT: u32 = 0x1d0;
 
 /// The exterior Havok world (`00451010`): the first word of the `NiPointer<bhkWorldM>` at the global address.
 fn havok_world(e: &mut Engine) -> u32 {
-    const EXTERIOR_WORLD: u32 = 0x011c_a0d8;
     typed_call!(
-        leaf::FAMILY,
-        0x0055_9450,
-        leaf::word_at_0(e, EXTERIOR_WORLD)
+        FAMILY,
+        0x0045_1010,
+        super::methods::tes_read_global_exterior_world(e)
     )
 }
 

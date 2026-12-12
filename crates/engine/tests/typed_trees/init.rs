@@ -293,6 +293,7 @@ fn init_as_instance() {
     ))
     .manager()
     .speed_trees()
+    .goes_by_address(&[0x0082_f1f0])
     .inputs(&[
         Input::Of(&[5, 0, 1, 2, 3, 4]),
         Input::Of(&[3, 0, 1]),
@@ -478,14 +479,9 @@ pub(super) fn tree_files(e: &mut Engine, loading: Loading, leaf_maps: u32, sizes
         a[2].into_ret()
     });
     e.mem.set_cstr(0x0106_68a0, b"trees\\");
-    stand_in(e, TEXTURES_CONSTRUCT, 1, |e, a| {
-        e.mem.write(a[0], &[0x3c; 0x1c]);
-        a[0].into_ret()
-    });
     stand_ins(
         e,
         &[
-            (TEXTURES_DESTRUCT, 1),
             (WARN, 2),
             (SPEED_TREE_DESTRUCT, 1),
             (0x00fd_f05c, 1),

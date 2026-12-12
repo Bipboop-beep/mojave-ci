@@ -341,6 +341,7 @@ fn vector_storage_counts() {
     Diff::new(entry!(0x00b1_fbe0, vector_storage::buy_triples(Ptr, u32) -> bool))
         .goes_by_address(LOCKFREE_HELPERS)
         .strings()
+        .goes_by_address(&[0x00ec_78e0])
         .inputs(&[Input::Of(&[0, 3, 0x1555_5556])])
         .setup(storage_setup)
         .expect_stops(|c| c.word(0) > 3)
@@ -349,6 +350,7 @@ fn vector_storage_counts() {
     Diff::new(entry!(0x00b1_f590, vector_storage::buy_records(Ptr, u32) -> bool))
         .goes_by_address(LOCKFREE_HELPERS)
         .strings()
+        .goes_by_address(&[0x00ec_78e0])
         .inputs(&[Input::Of(&[0, 3, 0x0aaa_aaab])])
         .setup(storage_setup)
         .expect_stops(|c| c.word(0) > 3)
@@ -357,6 +359,7 @@ fn vector_storage_counts() {
     Diff::new(entry!(0x00b1_eb00, vector_storage::buy_nested_records(Ptr, u32) -> bool))
         .goes_by_address(LOCKFREE_HELPERS)
         .strings()
+        .goes_by_address(&[0x00ec_78e0])
         .inputs(&[Input::Of(&[0, 3, 0x0492_4925])])
         .setup(storage_setup)
         .expect_stops(|c| c.word(0) > 3)
@@ -365,6 +368,7 @@ fn vector_storage_counts() {
     Diff::new(entry!(0x00b2_e080, vector_storage::buy_string_records(Ptr, u32) -> bool))
         .goes_by_address(LOCKFREE_HELPERS)
         .strings()
+        .goes_by_address(&[0x00ec_78e0])
         .inputs(&[Input::Of(&[0, 3, 0x030c_30c4])])
         .setup(storage_setup)
         .expect_stops(|c| c.word(0) > 3)
@@ -1021,6 +1025,7 @@ fn wind_chunk() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .strings()
+    .goes_by_address(&[0x00ec_78e0])
     .max_cases(32)
     .inputs(&[Input::Of(FILE_TOKENS), Input::F32])
     .setup(|e, c| {
@@ -1067,6 +1072,7 @@ fn shadow_chunk() {
     .goes_by_address(LOCKFREE_HELPERS)
     .strings()
     .family(&crt::CRT)
+    .goes_by_address(&[0x00ec_78e0])
     .inputs(&[Input::Flag, Input::F32])
     .setup(|e, c| {
         world(e);
@@ -1309,6 +1315,7 @@ fn lighting_chunk() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .strings()
+    .goes_by_address(&[0x00ec_78e0])
     .max_cases(32)
     .inputs(&[Input::Flag, Input::F32])
     .setup(|e, c| {
@@ -1439,6 +1446,7 @@ fn leaf_chunks() {
     .goes_by_address(LOCKFREE_HELPERS)
     .strings()
     .family(&crt::CRT)
+    .goes_by_address(&[0x00ec_78e0])
     .max_cases(32)
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::F32])
     .setup(|e, c| {

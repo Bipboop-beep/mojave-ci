@@ -39,6 +39,10 @@ const BATCH_NATIVES: &[u32] = &[
     0x0040_ab30,
     0x0043_7730,
     0x0043_b1b0,
+    0x0040_37b0,
+    0x0040_37d0,
+    0x0043_faf0,
+    0x0054_95f0,
 ];
 
 /// This module's functions, under the face family's id.

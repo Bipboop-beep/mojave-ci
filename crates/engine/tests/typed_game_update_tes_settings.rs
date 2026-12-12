@@ -420,6 +420,7 @@ fn tes_settings_setting_constructors() {
 
     Diff::new(entry!(0x0045_cfe0, tes_settings::ini_setting_word(Ptr, Ptr, u32) -> Ptr))
         .families()
+        .goes_by_address(&[0x0040_4920])
         .inputs(&[Input::Of(&[0x1ff, 0, 0x8000_0001])])
         .setup(|e, case| {
             settings_world(e, true);
@@ -434,6 +435,7 @@ fn tes_settings_setting_constructors() {
         tes_settings::renderer_setting_float(Ptr, Ptr, f32) -> Ptr
     ))
     .families()
+    .goes_by_address(&[0x0040_e130])
     .inputs(&[Input::Flag, Input::F32])
     .setup(|e, case| {
         settings_world(e, case.word(0) != 0);

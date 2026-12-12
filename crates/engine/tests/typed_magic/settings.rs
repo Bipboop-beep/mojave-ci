@@ -278,6 +278,8 @@ fn world(e: &mut Engine) {
     Rtti::name_types(e, &types);
     let mut rtti = Rtti::new(e, RECORDS, 0x700);
     let finds_nothing = rtti.class(e, &[], &[TYPE_FORM]);
+    const EFFECT_VTABLE: u32 = 0x0101_2834;
+    e.put_vtable(EFFECT_VTABLE, &slots);
     e.put_vtable(vtable(TYPE_OTHER), &slots);
     Rtti::give(e, vtable(TYPE_OTHER), finds_nothing);
     for (kind, descriptor) in CAST_TYPES {
@@ -388,6 +390,12 @@ fn world(e: &mut Engine) {
             ret(e.mem.alloc(a[1]))
         }
     });
+    for ctor in [0x0048_3370, 0x0048_8f50, 0x0048_2c50] {
+        e.register(ctor, |_, a| ret(a[0]));
+    }
+    e.register(0x0096_a2d0, |_, _| ret(0));
+    const EMPTY_VALUE: u32 = 0x0120_2800;
+    e.map(EMPTY_VALUE, 4);
     e.register(0x0040_9060, |e, a| logged(e, 0x9060, a));
     e.register(0x0046_ffb0, |e, a| logged(e, 0xffb0, a));
     // The C runtime's thread data, as `__getptd_noexit` (the crt family's) finds it: the FLS getter
@@ -461,6 +469,7 @@ impl Settings for Diff {
             .family(&leaf::LEAVES)
             .family(&dispatch::DISPATCH)
             .goes_by_address(FORMS_BY_ADDRESS)
+            .goes_by_address(&[0x0040_3e20])
             .max_calls(2_000)
     }
     fn counter(self, at: u32) -> Diff {
@@ -502,6 +511,7 @@ fn magic_save() {
         .settings()
         .family(&crt::CRT)
         .goes_by_address(&[0x0040_1500])
+        .goes_by_address(&[0x0048_7010, 0x0048_e370])
         .goes_by_address(&[0x0048_7010, 0x0048_e370])
         .inputs(&[
             Input::Flag,
@@ -642,6 +652,7 @@ fn magic_load() {
         .goes_by_address(&[0x0048_7050])
         .goes_by_address(&[super::CHUNK_SIZE])
         .goes_by_address(&[0x0040_1680])
+        .goes_by_address(&[0x0048_2d50])
         .goes_by_address(&[0x0048_2d50])
         .inputs(&[
             Input::Of(&[0x10, 0x11]),
@@ -889,6 +900,7 @@ fn magic_set_full_name() {
         .settings()
         .goes_by_address(&[0x0048_9100])
         .goes_by_address(&[0x0048_9100])
+        .goes_by_address(&[0x0048_9100])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 4])])
         .setup(|e, c| {
             world(e);
@@ -1005,6 +1017,7 @@ fn magic_has_flags() {
 fn magic_flag_pair() {
     Diff::new(entry!(0x0040_86a0, setting::flag_pair(Ptr<_>) -> u32))
         .settings()
+        .goes_by_address(&[0x0058_cba0])
         .goes_by_address(&[0x0058_cba0])
         .inputs(&[Input::Of(&[
             0,
@@ -1286,6 +1299,14 @@ fn magic_create_effect() {
     .settings()
     .goes_by_address(&[0x0040_7800, 0x008d_8500])
     .goes_by_address(&[0x0048_9100, 0x005a_8060])
+    .goes_by_address(&[
+        0x0040_2d30,
+        0x0048_2c50,
+        0x0048_3370,
+        0x0048_8f50,
+        0x0048_e270,
+        0x0096_a2d0,
+    ])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -1324,6 +1345,14 @@ fn magic_create_default_effects() {
         .settings()
         .goes_by_address(&[0x0040_7800, 0x008d_8500])
         .goes_by_address(&[0x0048_9100, 0x005a_8060])
+        .goes_by_address(&[
+            0x0040_2d30,
+            0x0048_2c50,
+            0x0048_3370,
+            0x0048_8f50,
+            0x0048_e270,
+            0x0096_a2d0,
+        ])
         .inputs(&[Input::Of(&[0, 1, 0x20, 0x15, 0x3f])])
         .setup(|e, c| {
             world(e);
@@ -1352,6 +1381,7 @@ fn magic_save_size() {
         .settings()
         .family(&engine_typed::game_update::GAME_UPDATE)
         .family(&multibound::MULTIBOUND)
+        .goes_by_address(&[0x0058_cba0])
         .goes_by_address(&[0x0058_cba0])
         .max_cases(2 * 5 * 2 * 2)
         .inputs(&[

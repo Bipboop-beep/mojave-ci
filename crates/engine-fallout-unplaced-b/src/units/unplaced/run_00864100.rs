@@ -70,13 +70,17 @@ mod tests_n077 {
         e.call_log = Some(vec![]);
         assert_eq!(e.call(0x0086_4130, &args![this, 0u32]).u32(), this);
         let log = e.call_log.take().unwrap();
-        assert_eq!(log[1..], [(FREE_HELD_BLOCK, vec![0x6000])]);
+        assert_eq!(
+            log[1..],
+            [(0x0086_4100, vec![this]), (FREE_HELD_BLOCK, vec![0x6000])]
+        );
         e.call_log = Some(vec![]);
         e.call(0x0086_4130, &args![this, 1u32]);
         let log = e.call_log.take().unwrap();
         assert_eq!(
             log[1..],
             [
+                (0x0086_4100, vec![this]),
                 (FREE_HELD_BLOCK, vec![0x6000]),
                 (OPERATOR_DELETE, vec![this])
             ]

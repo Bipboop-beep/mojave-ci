@@ -939,6 +939,7 @@ fn setup_prepare() {
     Diff::new(entry!(0x0087_1290, shadows::prepare(Ptr<_>)))
         .common()
         .goes_by_address(&[0x0087_1a50])
+        .goes_by_address(&[0x005b_f7b0, 0x00b4_f570])
         .inputs(&[
             Input::Of(&[7, 0, 1, 2, 3, 5, 6]),
             Input::Of(&[0, 1, 2, 3]),
@@ -1170,6 +1171,18 @@ fn setup_world_frame() {
         ])
         .goes_by_address(&[0x004f_b0b0])
         .goes_by_address(&[0x004e_2120, 0x0068_3a60])
+        .goes_by_address(&[
+            0x004a_d0c0,
+            0x004a_d1d0,
+            0x004d_c310,
+            0x004e_2190,
+            0x004e_9510,
+            0x005b_9b00,
+            0x005b_f7b0,
+            0x0071_48c0,
+            0x008d_6f50,
+            0x00b4_f540,
+        ])
         .inputs(&[
             Input::Flag,
             Input::Of(&[0, 8, 0x18, 0x1f, 0x48, 0x2a, 0x7f, 0xc5]),
@@ -1208,6 +1221,7 @@ fn setup_world_parts() {
         .common()
         .goes_by_address(&[0x00a8_1a80])
         .goes_by_address(&[0x0068_3a60])
+        .goes_by_address(&[0x0071_4a00])
         .inputs(&inputs)
         .setup(first_only)
         .run()
@@ -1216,6 +1230,7 @@ fn setup_world_parts() {
         .common()
         .ignore_calls(&[0x0043_c490])
         .goes_by_address(&[0x0087_2e00])
+        .goes_by_address(&[0x008d_6f50])
         .inputs(&inputs)
         .setup(first_only)
         .run()
@@ -1224,6 +1239,7 @@ fn setup_world_parts() {
         .common()
         .goes_by_address(&[0x004e_2120])
         .goes_by_address(&[0x004e_2120])
+        .goes_by_address(&[0x004e_2190])
         .inputs(&inputs)
         .setup(first_only)
         .run()
@@ -1427,6 +1443,7 @@ fn setup_world_pass() {
     .ignore_calls(&[0x0045_4b30])
     .goes_by_address(&[0x0045_7070, 0x0045_c4c0, 0x0048_f200])
     .goes_by_address(&[0x004f_b0b0, 0x008c_80e0, 0x009b_4440])
+    .goes_by_address(&[0x004a_0eb0, 0x009d_9f20])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 1, 2]),
@@ -1731,12 +1748,14 @@ fn setup_overlay_passes() {
         overlay::texture_group(Ptr<_>, u32, u32, u32)
     ))
     .common()
+    .goes_by_address(&[0x004e_9510])
     .inputs(&inputs)
     .setup(main_and(4))
     .run()
     .assert_same();
     Diff::new(entry!(0x0087_5e40, overlay::water_pass(Ptr<_>, u32, u32)))
         .common()
+        .goes_by_address(&[0x004a_d0c0, 0x004a_d1d0])
         .inputs(&inputs)
         .setup(main_and(3))
         .run()

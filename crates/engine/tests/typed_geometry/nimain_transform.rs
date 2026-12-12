@@ -194,6 +194,7 @@ fn texture_transform_differs() {
         nimain_transform::transform_differs(Ptr, Ptr) -> u32
     ))
     .family(&geometry::GEOMETRY)
+    .goes_by_address(&[0x0051_c330])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, c| {
         e.register_double(POINT_DIFFERS, |e, a| (e.mem.u32(a[0]) & 0x101).into_ret());

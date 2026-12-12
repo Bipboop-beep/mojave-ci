@@ -185,6 +185,7 @@ fn crt_get_environment_strings_a() {
 fn setargv() {
     Diff::new(entry!(0x00ed_d92c, misc9::setargv() -> u32))
         .by_address()
+        .goes_by_address(&[0x00ed_417e])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4]),
             Input::Of(&[0, 1, 2]),

@@ -1021,6 +1021,7 @@ fn update_restore_values() {
         actor_update::restore_health(Ptr<_>, f32)
     ))
     .on_world(&[Input::Of(&TIMES)], |w, case| vec![w.actor, case.word(1)])
+    .goes_by_address(&[0x0057_9670])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1096,6 +1097,7 @@ fn update_magic() {
     .on_world(&[Input::Of(&BOOLS), Input::Of(&BOOLS)], |w, case| {
         vec![w.actor, case.word(1), case.word(2)]
     })
+    .goes_by_address(&[0x0057_9670])
     .max_cases(384)
     .run()
     .assert_same();
@@ -1109,6 +1111,7 @@ fn update_timed_update() {
         // translation calls it.
         .ignore_calls(&[0x0045_cd60])
         .goes_by_address(&[0x005d_43c0])
+        .goes_by_address(&[0x0068_a7d0])
         .max_cases(384)
         .run()
         .assert_same();

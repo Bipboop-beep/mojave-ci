@@ -1209,6 +1209,7 @@ fn scripts_buffer_differs() {
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x005a_8080])
     .goes_by_address(&[0x005e_29a0])
+    .goes_by_address(&[0x0040_48e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .setup(|e, case| {
         second_half_world(e);
@@ -1380,6 +1381,7 @@ fn scripts_copy_reference_objects() {
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_1000])
+        .goes_by_address(&[0x0040_37b0, 0x0050_1c10])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             second_half_world(e);
@@ -1408,6 +1410,7 @@ fn scripts_reference_object_copy() {
         ) -> Ptr<tesscript::ScriptReferencedObject>
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0040_37b0, 0x0050_1c10])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         e.register(0x0040_37b0, |_, _| ret(0));
@@ -1732,6 +1735,7 @@ fn scripts_script_load() {
     ])
     .goes_by_address(&[0x005e_28b0])
     .goes_by_address(&[0x0040_1660])
+    .goes_by_address(&[0x0040_1680, 0x0050_0910])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .setup(|e, case| {
         second_half_world(e);
@@ -1826,6 +1830,7 @@ fn scripts_copy_result_script() {
     .goes_by_address(&[0x005e_2910])
     .goes_by_address(&[0x0063_f7b0])
     .goes_by_address(&[STRING_DESTRUCT])
+    .goes_by_address(&[0x0040_37b0, 0x0050_1c10])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         second_half_world(e);
@@ -1895,6 +1900,7 @@ fn scripts_script_init() {
     .goes_by_address(&[0x005e_2910, 0x005e_29a0, 0x0063_f7b0])
     .goes_by_address(&[VARIABLE_DELETE])
     .goes_by_address(&[STRING_DESTRUCT])
+    .goes_by_address(&[0x0040_37b0, 0x0040_48e0, 0x0050_1c10])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         second_half_world(e);

@@ -134,6 +134,7 @@ fn flag_test() {
     const HAS_FLAG: u32 = 0x004fd420;
     Diff::new(entry!(0x009b_7c90, run_009b7a20::flag_test(Ptr) -> u32))
         .family(&AI)
+        .goes_by_address(&[0x004f_d420])
         .inputs(&[Input::Of(&[0x5000, 0x6000])])
         .setup(|e, case| {
             e.register(HAS_FLAG, |_, a| ret(a[0] + a[1]));
@@ -261,6 +262,7 @@ fn update_node() {
             0x009b_f470,
         ])
         .goes_by_address(&[0x0043_c490, 0x0050_8070, 0x0097_9260])
+        .goes_by_address(&[0x0044_4d00])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.map(0x0101_2060 & !0xfff, 0x1000);

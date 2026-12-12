@@ -951,6 +951,7 @@ fn game_sound_00af0400() {
         game_sound::sound::io_procedure(u32, u32, u32, u32) -> u32
     ))
     .sound()
+    .goes_by_address(&[0x00aa_1d10])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5]),
         Input::Of(&[0, 1, 2]),
@@ -1000,6 +1001,7 @@ fn game_sound_00af1e00() {
         game_sound::sound::open_reader(Ptr, u32) -> u8
     ))
     .sound()
+    .goes_by_address(&[0x00aa_1d10])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0, 1, 2]),
@@ -1210,6 +1212,7 @@ fn game_sound_00aebff0() {
         game_sound::sound::open_ogg(Ptr) -> u32
     ))
     .sound()
+    .goes_by_address(&[0x00aa_1d10])
     .inputs(&[
         Input::Of(&[0, 1, 0x0400_3000, 0x0240_1000, 0x0010_0002, 0x0600_0001]),
         Input::Of(&[0, 1, 2]),
@@ -1443,6 +1446,7 @@ fn winmm(e: &mut Engine) {
 fn game_sound_00aeb270() {
     Diff::new(entry!(0x00aeb270, game_sound::sound::open(Ptr) -> u32))
         .sound()
+        .goes_by_address(&[0x00aa_1d10])
         .inputs(&[
             Input::Of(&[
                 0,

@@ -334,7 +334,8 @@ trait Common {
 
 impl Common for Diff {
     fn common(self) -> Diff {
-        self.family(&facegen::FACEGEN)
+        self.goes_by_address(&[0x0045_0410, 0x0049_ec60, 0x0054_95f0, 0x0060_7310])
+            .family(&facegen::FACEGEN)
             .family(&engine_typed::multibound::MULTIBOUND)
             .family(&leaf::LEAVES)
             .ignore_calls(&PER_VERTEX)

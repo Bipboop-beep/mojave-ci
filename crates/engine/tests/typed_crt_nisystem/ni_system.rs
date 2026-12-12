@@ -653,6 +653,7 @@ fn message_box() {
 fn mem_stream_construct() {
     Diff::new(entry!(0x00aa_2ff0, ni_system::mem_stream_construct(Ptr) -> Ptr))
         .family(&CRT)
+        .goes_by_address(&[0x00aa_1d10])
         .inputs(&[Input::Of(&[0, 0x0571_3800])])
         .setup(|e, case| {
             world(e);

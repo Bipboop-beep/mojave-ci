@@ -203,6 +203,7 @@ fn create_clone_copies_the_members() {
         light_dimmer::create_clone(Ptr<_>, Ptr<_>) -> u32
     ))
     .goes_by_address(&[0x00a5_7620])
+    .goes_by_address(&[0x00a5_7640])
     .inputs(&[Input::Flag, Input::Word])
     .setup(|e, case| {
         // A failed allocation is a null object the member copy writes through.
@@ -233,6 +234,7 @@ fn create_clone_copies_the_members() {
 fn create_object_builds_the_controller() {
     // The allocation succeeds or fails.
     Diff::new(entry!(0x00a4_d0d0, light_dimmer::create_object() -> u32))
+        .goes_by_address(&[0x00a5_7640])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let success = case.word(0) != 0;

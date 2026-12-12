@@ -87,6 +87,7 @@ fn av_0066e950_get_actor_value_name() {
         0x0066_e950,
         actorvalue::actor_value_get_actor_value_name(u32) -> u32
     ))
+    .goes_by_address(&[0x0040_8da0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .goes_by_address(&[0x0044_a670])
     .setup(|e, case| {
@@ -139,6 +140,7 @@ fn av_0066e9f0_get_actor_value_icon() {
         0x0066_e9f0,
         actorvalue::actor_value_get_actor_value_icon(u32) -> u32
     ))
+    .goes_by_address(&[0x0040_8da0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         world(e);
@@ -570,6 +572,7 @@ fn av_0066efe0_register_one() {
         actorvalue::register_actor_value_variadic as AbiFn,
     ))
     .goes_by_address(&[0x0040_1000])
+    .goes_by_address(&[0x004a_8f20])
     .inputs(&[Input::Of(&[0, 1, 2, 4, 5, 6, 8])])
     .goes_by_address(&[0x0066_fe40])
     .setup(|e, case| {
@@ -745,6 +748,7 @@ fn av_0066fe40_construct_actor_value_info() {
     .goes_by_address(&[0x0048_2c50])
     .goes_by_address(&[0x0043_8390])
     .goes_by_address(&[0x0040_1290])
+    .goes_by_address(&[0x0040_2c20, 0x0040_2d00, 0x0040_37b0])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .goes_by_address(&[0x0066_fdf0, 0x0048_3370, 0x0048_5c10])
     .local_at(0x0040_6d00, 0, 0x64)
@@ -809,6 +813,7 @@ fn av_0067_0080_destructor() {
     Diff::new(entry!(0x0067_0080, actorvalue::fn_00670080(u32)))
         .goes_by_address(&[0x0059_1300, 0x0048_3630])
         .goes_by_address(&[0x0040_2c40])
+        .goes_by_address(&[0x0040_37d0])
         .setup(|e, _| {
             let this = e.mem.alloc(0xc4);
             e.register(0x0059_1300, |_, _| Ret::default());
@@ -824,6 +829,7 @@ fn av_0067_0080_destructor() {
 #[test]
 fn av_0067_0120_enum_names() {
     Diff::new((0x0067_0120, actorvalue::set_enum_names_variadic as AbiFn))
+        .goes_by_address(&[0x004a_8f20])
         .inputs(&[Input::Of(&[0, 1, 2, 10, 11, 12])])
         .setup(|e, case| {
             let info = e.mem.alloc(0xc4);
@@ -902,6 +908,7 @@ fn av_0067_01a0_info_load() {
 #[test]
 fn av_0067_03b0_info_save() {
     Diff::new(entry!(0x0067_03b0, actorvalue::actor_value_info_save(u32)))
+        .goes_by_address(&[0x0040_48e0, 0x0048_7010, 0x0048_e370])
         .inputs(&[Input::Of(&[0, 3])])
         .goes_by_address(&[0x0048_55a0, 0x0048_56f0, 0x0048_5680, 0x0055_9450])
         .setup(|e, case| {

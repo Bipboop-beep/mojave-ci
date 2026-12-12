@@ -637,6 +637,7 @@ fn save_size_counts_the_displaced_items() {
     ))
     .goes_by_address(&[super::SAVE_VERSION])
     .goes_by_address(&[0x0080_6da0])
+    .goes_by_address(&[0x0080_6da0])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let this = rig(e);

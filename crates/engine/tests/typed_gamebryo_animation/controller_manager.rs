@@ -919,6 +919,7 @@ fn default_av_object_palette_construct_builds_the_map() {
         controller_manager::default_av_object_palette_construct(Ptr, Ptr, u32) -> Ptr
     ))
     .family(&ANIMATION)
+    .goes_by_address(&[0x00a6_e960])
     .inputs(&[Input::Of(&[0x4f, 1, 0])])
     .setup(|e, case| {
         e.register(0x00a5_d3a0, |_, _| Ret::default());
@@ -998,6 +999,7 @@ fn controller_manager_construct_with_target_sets_the_target_and_makes_a_palette(
         controller_manager::controller_manager_construct_with_target(Ptr, Ptr, u8) -> Ptr
     ))
     .family(&ANIMATION)
+    .goes_by_address(&[0x00a6_e960])
     .inputs(&[Input::Of(&[0, 3]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         counting(e);
@@ -1282,6 +1284,7 @@ fn controller_manager_register_streamables_registers_sequences_and_palette() {
         controller_manager::controller_manager_register_streamables(Ptr, Ptr) -> bool
     ))
     .family(&ANIMATION)
+    .goes_by_address(&[0x00a6_e960])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         silent_counting(e);

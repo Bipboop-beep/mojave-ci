@@ -1571,6 +1571,7 @@ mod tests {
 
     fn dtor_calls(this: u32) -> Vec<Call> {
         vec![
+            (0x0052_95c0, vec![this]),
             (NI_POINTER_ASSIGN, vec![this + 0x10, 0]),
             (NI_POINTER_DESTRUCT, vec![this + 0x10]),
             (NI_OBJECT_DESTRUCT, vec![this]),
@@ -1661,7 +1662,7 @@ mod tests {
         e.mem.set_u32(this + 0x10, 0x5555);
         record(&mut e);
         e.call(0x005295c0, &args![this]);
-        assert_eq!(recorded(&mut e), dtor_calls(this));
+        assert_eq!(recorded(&mut e), dtor_calls(this)[1..]);
         assert_eq!(e.mem.u32(this), BASE_VTABLE);
         assert_eq!(e.mem.u32(this + 0x10), 0);
     }
@@ -1704,8 +1705,8 @@ mod tests {
         record(&mut e);
         assert_eq!(e.call(0x00529660, &args![this, 1u32]).u32(), this);
         let log = recorded(&mut e);
-        assert_eq!(log.len(), 6);
-        assert_eq!(log[5], (OPERATOR_DELETE_SIZED, vec![this, 0x30]));
+        assert_eq!(log.len(), 7);
+        assert_eq!(log[6], (OPERATOR_DELETE_SIZED, vec![this, 0x30]));
         record(&mut e);
         e.call(0x00529660, &args![this, 0u32]);
         assert!(calls_to(&recorded(&mut e), OPERATOR_DELETE_SIZED).is_empty());

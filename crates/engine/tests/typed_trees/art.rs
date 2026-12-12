@@ -22,11 +22,11 @@ const TRUNK_WIDTH: u32 = 0x4c;
 
 const TRI_STRIPS_CONSTRUCT: u32 = 0x00a7_1cc0;
 const TRI_SHAPE_CONSTRUCT: u32 = 0x00a7_4480;
-const MODEL_DATA: u32 = 0x0054_95f0;
+const MODEL_DATA: u32 = 0xb8;
 const FREE_RENDER_PASSES: u32 = 0x00ba_a000;
 const LOAD_TEXTURE_SET: u32 = 0x00b6_6ad0;
 const PREPARE_OBJECT: u32 = 0x00b5_7e30;
-const SET_ADDITIONAL_DATA: u32 = 0x0053_9ef0;
+const SET_SHARED_DATA: u32 = 0x00a6_7260;
 const CREATE_TREE_BODY: u32 = 0x00c8_1380;
 const UPDATE: u32 = 0x00a5_9c90;
 const PRECACHE_GEOMETRY: u32 = 0x00ff_5200;
@@ -81,7 +81,7 @@ fn levels(word: u32) -> &'static [(bool, bool)] {
     }
 }
 
-/// Whether the exe goes on with a null pointer: without a node, where it sets the shader of a geometry
+/// Whether the exe goes on with a null pointer: without a node, where it reads geometry data
 /// or sets the test reference of a missing alpha property, and where a base model's
 /// branches have no shader property to pack them.
 fn art_stops(case: &Case) -> bool {
@@ -93,15 +93,12 @@ fn art_stops(case: &Case) -> bool {
             .count()
     };
     let branches = with_data(case.word(1));
-    let set_shader = if case.word(0) == 2 { branches } else { 0 };
     let geometries = branches + with_data(case.word(2));
-    let without_shader = branches - set_shader;
     let unpacked = case.word(0) != 2 && case.word(1) == 1;
     case.word(0) != 3
         && match case.word(4) {
             1 => true,
-            2 => unpacked || (without_shader + 1..=geometries).contains(&2),
-            3 => unpacked || geometries >= 2,
+            2 | 3 => unpacked || geometries >= 2,
             _ => unpacked,
         }
 }
@@ -205,7 +202,7 @@ fn art_world(e: &mut Engine, case: &Case) {
             (0x0043_9410, 2),
             (0x0043_93e0, 2),
             (0x00aa_4060, 2),
-            (SET_ADDITIONAL_DATA, 2),
+            (SET_SHARED_DATA, 2),
             (PRECACHE_GEOMETRY, 5),
         ],
     );
@@ -214,15 +211,6 @@ fn art_world(e: &mut Engine, case: &Case) {
     stand_in(e, 0x0043_91c0, 1, |_, a| (a[0] + 8).into_ret());
     stand_in(e, 0x00c6_b910, 1, |_, a| a[0].into_ret());
     slot(e, (0x0103_046c, 0x8c), 2, |_, _| Ret::default());
-    for construct in [TRI_STRIPS_CONSTRUCT, TRI_SHAPE_CONSTRUCT] {
-        stand_in(e, construct, 2, |e, a| {
-            let geometry = a[0] + 0x10;
-            e.mem.set_u32(geometry + 4, 0);
-            geometry.into_ret()
-        });
-    }
-    stand_in(e, 0x00b5_5560, 1, |_, a| (a[0] + 0x1000).into_ret());
-    stand_in(e, PACK_GEOMETRY, 2, |_, a| (a[0] ^ a[1]).into_ret());
     // A geometry's data: whether it has its additional data (+0x30) and its buffers (+0x34).
     let data = dirty(e, 0x40);
     for (bit, at) in [(1, 0x30), (2, 0x34)] {
@@ -233,7 +221,16 @@ fn art_world(e: &mut Engine, case: &Case) {
         };
         e.mem.set_u32(data + at, word);
     }
-    stand_in(e, MODEL_DATA, 1, move |_, _| data.into_ret());
+    for construct in [TRI_STRIPS_CONSTRUCT, TRI_SHAPE_CONSTRUCT] {
+        stand_in(e, construct, 2, move |e, a| {
+            let geometry = a[0] + 0x10;
+            e.mem.set_u32(geometry + MODEL_DATA, data);
+            e.mem.set_u32(geometry + 4, 0);
+            geometry.into_ret()
+        });
+    }
+    stand_in(e, 0x00b5_5560, 1, |_, a| (a[0] + 0x1000).into_ret());
+    stand_in(e, PACK_GEOMETRY, 2, |_, a| (a[0] ^ a[1]).into_ret());
     stand_in(e, CREATE_TREE_BODY, 2, |e, _| counted(e, 1).into_ret());
     stand_in(e, UPDATE, 1, |e, a| {
         log_words(e, UPDATE, a[1], 2);
@@ -358,7 +355,7 @@ fn art_create_reaches_every_branch() {
                 logged(e, PREPARE_OBJECT).len() == 6
             }),
             ("branches packed twice", |e| {
-                logged(e, SET_ADDITIONAL_DATA).len() == 8
+                logged(e, SET_SHARED_DATA).len() == 8
             }),
             ("branches of an instance", |e| {
                 !logged(e, TRI_STRIPS_CONSTRUCT).is_empty() && logged(e, PREPARE_OBJECT).is_empty()

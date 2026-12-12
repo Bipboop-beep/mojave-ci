@@ -164,7 +164,7 @@ fn conditions_from_00403940() {
         )
         .run()
         .assert_same();
-    Diff::new(entry!(0x0040_9fd0, methods::magic_item_test_dynamic_cast(Ptr, u32) -> bool))
+    Diff::new(entry!(0x0040_9fd0, methods::magic_item_test_cast(Ptr, u32) -> bool))
         .family(&MAGIC)
         .with_paths(
             &[
@@ -188,7 +188,7 @@ fn conditions_from_00403940() {
         .assert_same();
     Diff::new(entry!(
         0x0040_a040,
-        methods::magic_item_update_dynamic_cast(Ptr, u32)
+        methods::magic_item_update_cast(Ptr, u32)
     ))
     .with_paths(
         &[
@@ -880,7 +880,7 @@ fn queries_from_00403e80() {
         )
         .run()
         .assert_same();
-    Diff::new(entry!(0x0082_d060, methods::vampirismeffect_test_rt_dynamic_cast(Ptr, u32) -> bool))
+    Diff::new(entry!(0x0082_d060, methods::vampirismeffect_test_rt_cast(Ptr, u32) -> bool))
         .family(&MAGIC)
         .with_paths(
             &[&[

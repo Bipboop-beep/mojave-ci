@@ -36,6 +36,7 @@ fn stub(e: &mut Engine, addrs: &[u32]) {
 #[test]
 fn flag_800() {
     Diff::new(entry!(0x009b_88e0, run_009b88e0::flag_800(Ptr) -> u32))
+        .goes_by_address(&[0x004f_d420])
         .setup(|e, _| {
             e.register(0x004f_d420, |_, a| ret(a[0] + a[1]));
             vec![0x5000]
@@ -103,6 +104,7 @@ fn advance_state() {
     Diff::new(entry!(0x009b_8a20, run_009b88e0::advance_state(Ptr)))
         .goes_by_address(&[LIST_EMPTY])
         .goes_by_address(&[0x0041_81e0, 0x009b_7c90])
+        .goes_by_address(&[0x0044_4d00, 0x004f_d420, 0x009d_9f00])
         .inputs(&[
             Input::Of(&[0, 1, 3, 7]),
             Input::Flag,
@@ -208,6 +210,7 @@ fn process_impacts() {
         .goes_by_address(&[LIST_EMPTY, 0x007a_f430])
         .goes_by_address(&[0x0040_8840, 0x0044_1110, 0x0096_69c0, 0x009c_1b70])
         .goes_by_address(&[0x0050_8070, 0x0064_4660, 0x0097_9260])
+        .goes_by_address(&[0x0044_4d00])
         .inputs(&[
             Input::Flag,
             Input::Of(&[1, 2, 5]),
@@ -315,6 +318,7 @@ fn bounce() {
             0x0069_ef80,
             0x00a5_9c60,
         ])
+        .goes_by_address(&[0x0057_3ed0, 0x005d_be10, 0x005d_e0a0, 0x009d_9f00])
         .inputs(&[Input::Of(&[0, 1])])
         .goes_by_address(&[
             0x0082_56d0,
@@ -725,6 +729,14 @@ fn cut_limb_paths() {
         .ignore_calls(&[0x0043_0830])
         .goes_by_address(&[0x0040_1170, 0x0040_8d60, 0x0046_9860, 0x0053_d280])
         .goes_by_address(&[0x0056_09f0, 0x005d_43c0])
+        .goes_by_address(&[
+            0x0043_8170,
+            0x004a_3a20,
+            0x004a_3fb0,
+            0x004a_d240,
+            0x005d_e0a0,
+            0x00c8_55f0,
+        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             cut_doubles(e);
@@ -756,6 +768,16 @@ fn cut_limb_cuts() {
         .goes_by_address(CUT_TYPED)
         .ignore_calls(&[0x0043_0830])
         .goes_by_address(&[0x0050_8070, 0x0056_09f0, 0x005d_43c0])
+        .goes_by_address(&[
+            0x0043_8170,
+            0x004a_39f0,
+            0x004a_3fb0,
+            0x004a_46b0,
+            0x004a_d240,
+            0x004b_5120,
+            0x005d_be10,
+            0x00c8_55f0,
+        ])
         .setup(|e, _| {
             cut_doubles(e);
             let s = scene(e);
@@ -798,6 +820,7 @@ fn hinge_helpers() {
     Diff::new(entry!(0x009b_a410, run_009b88e0::hinge_constraint_construct(Ptr, u32) -> Ptr))
         .family(&AI)
         .goes_by_address(&[0x00c8_9dd0])
+        .goes_by_address(&[0x004b_5120])
         .setup(|e, _| {
             e.map(0x0126_8434 & !0xfff, 0x1000);
             e.map(0x0126_8188 & !0xfff, 0x1000);
@@ -810,6 +833,7 @@ fn hinge_helpers() {
         .assert_same();
     // The base constraint alone.
     Diff::new(entry!(0x009b_a4a0, run_009b88e0::constraint_construct(Ptr) -> Ptr))
+        .goes_by_address(&[0x004b_5120])
         .setup(|e, _| {
             e.map(0x0126_8188 & !0xfff, 0x1000);
             e.mem.set_u32(0x0126_8188, 7);

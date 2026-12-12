@@ -673,6 +673,7 @@ fn bit_vector_too_long_throws_the_length_error_payload() {
     .family(&crt::CRT)
     .ignore_calls(LENGTH_ERROR_IN_PLACE)
     .expect_stops(|_| true)
+    .goes_by_address(&[0x00ec_78e0])
     .inputs(&[Input::Flag])
     .setup(move |e, case| {
         e.map(0x0101_7000, 0x1000);
@@ -712,6 +713,7 @@ fn throw_vector_too_long_matches() {
         .family(&crt::CRT)
         .ignore_calls(LENGTH_ERROR_IN_PLACE)
         .expect_stops(|_| true)
+        .goes_by_address(&[0x00ec_78e0])
         .setup(|e, _| {
             e.map(0x0101_7000, 0x1000);
             e.mem.write(VECTOR_TOO_LONG_TEXT, b"vector<T> too long\0");

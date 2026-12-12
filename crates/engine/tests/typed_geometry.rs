@@ -1109,6 +1109,7 @@ fn update() {
         .family(&geometry::GEOMETRY)
         .goes_by_address(crate::SCENE_HELPERS)
         .goes_by_address(&[0x00a3_6250])
+        .goes_by_address(&[0x0071_4a00])
         .max_calls(MAX_CALLS)
         .inputs(&[
             Input::Of(&[1, 0]),

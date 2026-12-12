@@ -1042,6 +1042,7 @@ fn controller_setup_runs_the_steps_in_the_bolt_order() {
         .goes_by_address(&[CONTROLLER_INFO_SET_WORLD])
         .goes_by_address(&[0x0057_b1d0])
         .goes_by_address(&[0x004a_3a20])
+        .goes_by_address(&[0x004a_3a20])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
             let has_world = case.word(0) != 0;
@@ -1265,6 +1266,7 @@ fn init_load_game_finds_the_target_and_restarts_the_sound() {
     .goes_by_address(&[0x0081_2220])
     .goes_by_address(&[0x0048_39c0, 0x0057_0f70, 0x0066_b0d0, 0x008d_6f30])
     .goes_by_address(&[0x004f_d3c0, 0x004f_d400])
+    .goes_by_address(&[0x0081_ea40])
     .goes_by_address(&[0x0081_ea40])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {

@@ -35,7 +35,6 @@ fn beam_impact() {
     const RELEASE_0X88: u32 = 0x00470470;
     const POINT_FROM: u32 = 0x00439ef0;
     const POINT_LENGTH: u32 = 0x00457990;
-    const SET_LENGTH: u32 = 0x009795c0;
     Diff::new(entry!(
         0x009a_b9c0,
         run_009ab9c0::beam_impact(Ptr, u32, u32, u32, u32, u32, u32) -> bool
@@ -54,7 +53,6 @@ fn beam_impact() {
         e.register(RELEASE_0X88, |_, _| Ret::default());
         e.register(POINT_FROM, |_, a| ret(a[1]));
         e.register(POINT_LENGTH, |_, _| st0(2.5));
-        e.register(SET_LENGTH, |_, _| Ret::default());
         e.mem.set_u32(this + 0x98, 1);
         e.mem.set_u8(this + 0x90, 1);
         let reference = if allowed {
@@ -136,6 +134,7 @@ fn scale_geometry_particle_system() {
         0x0053_7b10,
         0x0063_9b20,
     ])
+    .goes_by_address(&[0x004d_7d50, 0x0054_95f0])
     .inputs(&[Input::F32])
     .setup(|e, case| {
         scale_doubles(e);
@@ -179,6 +178,7 @@ fn scale_geometry_locked_points() {
         0x0053_7b10,
         0x0065_b390,
     ])
+    .goes_by_address(&[0x0054_95f0])
     .inputs(&[Input::F32])
     .setup(|e, case| {
         scale_doubles(e);
@@ -234,6 +234,7 @@ fn scale_geometry_arrays() {
         0x0055_b980,
     ])
     .goes_by_address(&[0x0043_c4b0])
+    .goes_by_address(&[0x0054_95f0])
     .inputs(&[Input::F32])
     .setup(|e, _| {
         scale_doubles(e);
@@ -309,6 +310,7 @@ fn fit_tree() {
         0x0053_7b10,
     ])
     .goes_by_address(&[0x0043_c490])
+    .goes_by_address(&[0x0054_95f0])
     .inputs(&[Input::F32, Input::F32])
     .setup(|e, case| {
         tree_doubles(e);
@@ -326,6 +328,7 @@ fn mark_changed() {
     Diff::new(entry!(0x009a_be40, run_009ab9c0::mark_changed(Ptr, u32)))
         .family(&AI)
         .goes_by_address(&[0x0043_b300, 0x0043_b480, 0x0043_b4a0])
+        .goes_by_address(&[0x0054_95f0])
         .setup(|e, _| {
             tree_doubles(e);
             let geometry = object(e, RTTI_NI_GEOMETRY);

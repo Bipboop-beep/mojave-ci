@@ -585,6 +585,7 @@ mod tests {
         assert_eq!(
             calls_after(&mut e, 0x0059_b940),
             vec![
+                (0x0059_b9c0, vec![deck]),
                 (0x0047_0470, vec![0x6000]),
                 (0x0040_3d30, vec![deck + 0x28, 0, 4]),
                 (0x0059_1300, vec![deck + 0x18]),

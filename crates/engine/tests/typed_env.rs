@@ -257,6 +257,7 @@ fn init_havok_system_builds_the_singletons() {
         ])
         .goes_by_address(&[0x0056_09f0])
         .goes_by_address(&[0x004a_dd50])
+        .goes_by_address(&[0x004a_4840, 0x00cb_0db0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             world(e);
@@ -447,6 +448,7 @@ fn havok_error_constructor_disables_the_start_up_reports() {
     .family(&engine_core::typed::leaf::LEAVES)
     .goes_by_address(&[0x0040_6d50, 0x0053_8ef0])
     .goes_by_address(&[0x0056_09f0])
+    .goes_by_address(&[0x004a_4840])
     .setup(|e, _| {
         world(e);
         put_exe_strings(e);
@@ -909,6 +911,7 @@ fn the_error_deleting_destructor_frees_with_bit_zero() {
     .family(&facegen::FACEGEN)
     .goes_by_address(&[0x0053_8eb0, 0x00a2_9680, 0x00c8_5750])
     .goes_by_address(&[0x0056_d6c0])
+    .goes_by_address(&[0x004a_4840, 0x0057_c530])
     .inputs(&[Input::Of(&[0, 1, 3])])
     .setup(|e, c| {
         world(e);
@@ -932,6 +935,7 @@ fn the_error_destructor_frees_the_report_names_and_the_containers() {
     .family(&facegen::FACEGEN)
     .goes_by_address(&[0x00a2_9680, 0x00c8_5750])
     .goes_by_address(&[0x0056_d6c0])
+    .goes_by_address(&[0x004a_4840, 0x0057_c530])
     .setup(|e, _| {
         world(e);
         container_doubles(e);
@@ -947,6 +951,7 @@ fn fn_00625bd0_destroys_the_map() {
     Diff::new(entry!(0x00625bd0, env::havokstream::fn_00625bd0(Ptr)))
         .family(&env::ENV)
         .goes_by_address(&[0x00a2_9680])
+        .goes_by_address(&[0x004a_4840])
         .setup(|e, _| {
             world(e);
             container_doubles(e);
@@ -1054,6 +1059,7 @@ fn disable_report_appends_the_base_name_and_line() {
     ))
     .family(&env::ENV)
     .goes_by_address(&[0x0040_6d50])
+    .goes_by_address(&[0x004a_4840])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         world(e);
@@ -1336,6 +1342,7 @@ fn the_reader_tell_forwards_to_its_file() {
         ) -> u32
     ))
     .family(&env::ENV)
+    .goes_by_address(&[0x0047_20a0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         world(e);
@@ -1486,6 +1493,7 @@ fn fn_006263f0_releases_the_old_factory() {
 fn fn_00626420_appends_with_the_container_allocator() {
     Diff::new(entry!(0x00626420, env::havokstream::fn_00626420(Ptr, u32)))
         .family(&env::ENV)
+        .goes_by_address(&[0x004a_4840])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             world(e);
@@ -1561,6 +1569,7 @@ fn fn_006264f0_clears_and_deallocates() {
     Diff::new(entry!(0x006264f0, env::havokstream::fn_006264f0(Ptr)))
         .family(&env::ENV)
         .goes_by_address(&[0x00a2_9680])
+        .goes_by_address(&[0x004a_4840])
         .setup(|e, _| {
             world(e);
             container_doubles(e);
@@ -1742,6 +1751,7 @@ fn warp_actor_seam_skips_or_builds_the_point_and_clears_the_controller_flag() {
         0x0093_06d0,
     ])
     .goes_by_address(&[0x0098_4230])
+    .goes_by_address(&[0x0043_7c10])
     .inputs(&[
         Input::Of(&[0, engine_core::extend::jip_patches::INSTALLED]),
         Input::Of(&[0, 1, 2, 3]),
@@ -1892,6 +1902,7 @@ fn find_warp_location_takes_each_source_in_turn() {
         0x006d_97b0,
     ])
     .goes_by_address(&[0x0045_0fd0, 0x0098_4230])
+    .goes_by_address(&[0x0043_7c10])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .setup(|e, c| {
         let scenario = c.word(0);
@@ -2022,6 +2033,7 @@ fn array_append_wrapper_keeps_the_value_for_the_copy() {
     ))
     .family(&env::ENV)
     .goes_by_address(&[0x00c9_0940])
+    .goes_by_address(&[0x004a_4840])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         let array = e.mem.alloc(12);
@@ -2071,6 +2083,7 @@ fn array_reserve_wrapper_keeps_the_size_for_reserve() {
     ))
     .family(&env::ENV)
     .goes_by_address(&[0x00c9_08c0])
+    .goes_by_address(&[0x004a_4840])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         let array = e.mem.alloc(12);
@@ -2169,6 +2182,7 @@ fn helper_destructor_releases_the_array_then_the_base() {
     Diff::new(entry!(0x00629b40, env::loadedareabound::fn_00629b40(Ptr)))
         .family(&env::ENV)
         .goes_by_address(&[0x0048_3710])
+        .goes_by_address(&[0x004a_4840])
         .setup(|e, _| {
             let helper = e.mem.alloc(16);
             e.register(0x004a_4840, |_, _| 0x1234u32.into_ret());
@@ -2517,6 +2531,7 @@ fn simple_array_scalar_destructor_obeys_the_delete_flag() {
 fn array_release_wrapper_passes_the_converted_pointer() {
     Diff::new(entry!(0x0062a080, env::loadedareabound::fn_0062a080(Ptr)))
         .family(&env::ENV)
+        .goes_by_address(&[0x004a_4840])
         .setup(|e, _| {
             let array = e.mem.alloc(12);
             e.register(0x004a_4840, |_, _| 0x1234u32.into_ret());

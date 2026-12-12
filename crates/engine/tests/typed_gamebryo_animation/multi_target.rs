@@ -149,6 +149,7 @@ fn find_link_answers_the_first_matching_target() {
 fn factory_builds_the_controller() {
     Diff::new(entry!(0x00a3_59d0, multi_target::create() -> Ptr))
         .family(&ANIMATION)
+        .goes_by_address(&[0x00a2_f8c0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             if case.word(0) == 0 {
@@ -175,6 +176,7 @@ fn clone_copies_the_base_members() {
     Diff::new(entry!(0x00a3_5a10, multi_target::create_clone(Ptr, Ptr) -> Ptr))
         .family(&ANIMATION)
         .goes_by_address(&[0x00a2_f8a0])
+        .goes_by_address(&[0x00a2_f8c0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             if case.word(0) == 0 {

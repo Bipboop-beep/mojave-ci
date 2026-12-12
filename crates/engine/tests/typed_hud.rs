@@ -222,6 +222,7 @@ trait Families {
 impl Families for Diff {
     fn families(self) -> Diff {
         self.family(&hud::HUD)
+            .goes_by_address(&[0x0077_f9c0])
             .family(&dispatch::DISPATCH)
             .family(&pathing::PATHING)
             .family(&crt::CRT)
@@ -651,6 +652,7 @@ fn update_compass_diff() {
     ))
     .families()
     .goes_by_address(&[0x0059_5d10, 0x005c_bb70])
+    .goes_by_address(&[0x0095_2ba0])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 1, 2, 0x3c, 0x5e, 0x3ff]),

@@ -623,7 +623,8 @@ mod tests {
         assert_eq!(e.call(0x00d5_ed70, &args![this, 1u32]).u32(), this);
         let log = e.call_log.take().unwrap();
         assert_eq!(e.mem.u32(this), VTABLE);
-        let calls: Vec<_> = log.iter().skip(1).collect();
+        assert_eq!(log[1], (0x00d5_e940, vec![this]));
+        let calls = &log[2..];
         assert_eq!(calls.len(), 2);
         assert_eq!(calls[0].0, DELETE_CRITICAL_SECTION);
         assert_eq!(calls[0].1, vec![this + 0x124]);

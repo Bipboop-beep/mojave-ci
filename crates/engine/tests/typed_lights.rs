@@ -2617,6 +2617,7 @@ mod scene_light {
         ))
         .own()
         .family(&engine_typed::culling::CULLING)
+        .goes_by_address(&[0x00aa_0ff0])
         .inputs(&[
             Input::Flag,
             Input::Flag,
@@ -3272,6 +3273,7 @@ mod scene_light {
                 // The map setter (the scene node family's): its stand-in stores the map.
                 0x00b5_aee0,
             ])
+            .goes_by_address(&[0x005b_f7b0])
             .inputs(&[
                 Input::Flag,
                 Input::Flag,
@@ -3391,6 +3393,7 @@ mod scene_light {
             ))
             .frustum()
             .goes_by_address(&[0x00b6_c0d0, 0x004e_9bb0, 0x00ee_6de0])
+            .goes_by_address(&[0x004e_ba20])
             .inputs(&[
                 Input::Of(&[0, 1, 2]),
                 Input::Flag,

@@ -547,6 +547,7 @@ fn blackjack_scalar_deleting_destructor_diff() {
         0x00b5_d180,
         0x00ec_5fce,
     ])
+    .goes_by_address(&[0x0050_4e00])
     .run()
     .assert_same();
 }
@@ -758,6 +759,7 @@ fn blackjack_unnamed_0073ab40_diff() {
     ))
     .in_blackjack(&[Arg::Object], &[0], put_blackjack, 800)
     .goes_by_address(&[0x0040_3df0, 0x0044_a670, 0x00a0_1350])
+    .goes_by_address(&[0x0040_8da0])
     .run()
     .assert_same();
 }
@@ -881,6 +883,7 @@ fn blackjack_do_idle_diff() {
         0x00a5_9c60,
         0x00a5_9d30,
     ])
+    .goes_by_address(&[0x0040_8da0, 0x0091_4ae0])
     .run()
     .assert_same();
 }
@@ -903,6 +906,7 @@ fn blackjack_unnamed_00731800_diff() {
         0x00b5_d180,
         0x00ec_5fce,
     ])
+    .goes_by_address(&[0x0050_4e00])
     .run()
     .assert_same();
 }
@@ -978,6 +982,7 @@ fn blackjack_unnamed_007393f0_diff() {
     ))
     .in_blackjack(&[Arg::Object], &[0], put_blackjack, 2000)
     .goes_by_address(&[0x0063_3c90, 0x006e_5cc0])
+    .goes_by_address(&[0x0091_4ae0])
     .run()
     .assert_same();
 }
@@ -995,6 +1000,7 @@ fn blackjack_unnamed_00739090_diff() {
         1000,
     )
     .goes_by_address(&[0x0063_3c90, 0x006e_5cc0])
+    .goes_by_address(&[0x0091_4ae0, 0x00ec_7d40])
     .run()
     .assert_same();
 }
@@ -1031,6 +1037,7 @@ fn blackjack_init_casino_data_diff() {
         0x0063_3c90,
         0x006e_5cc0,
     ])
+    .goes_by_address(&[0x0040_8da0, 0x0050_4e00, 0x0050_4e20, 0x0091_4ae0])
     .run()
     .assert_same();
 }

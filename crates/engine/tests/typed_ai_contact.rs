@@ -309,6 +309,7 @@ fn contact_listener_casts_a_ray_for_a_collision_box() {
         0x009c_19e0,
         0x009c_5ba0,
     ])
+    .goes_by_address(&[0x004a_3fb0, 0x004a_46b0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         doubles(e);

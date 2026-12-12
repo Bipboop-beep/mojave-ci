@@ -2502,7 +2502,7 @@ fn callbacks_from_00516070() {
     )
     .run()
     .assert_same();
-    Diff::new(entry!(0x0052_5750, lifecycle::tesobjectweap_query_rt_dynamic_cast(Ptr, u32, u32, u8, u32, u32) -> u32)).with_method(&[Word, Word, Word, Word, Word, Word], &[], &[0x00ec_43fb, 0x0050_f670], false).run().assert_same();
+    Diff::new(entry!(0x0052_5750, lifecycle::tesobjectweap_query_rt_cast(Ptr, u32, u32, u8, u32, u32) -> u32)).with_method(&[Word, Word, Word, Word, Word, Word], &[], &[0x00ec_43fb, 0x0050_f670], false).run().assert_same();
 }
 
 #[test]

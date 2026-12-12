@@ -35,7 +35,7 @@ const STATE: u32 = 0x150;
 
 // Typed from 009b88e0
 pub fn flag_800(e: &mut Engine, this: Ptr) -> u32 {
-    typed_call!(crate::forms::FAMILY, 0x004f_d420, crate::forms::methods::test(e, crate::word_as(this), 0x800u32); registers this, 0x800u32).u32()
+    typed_call!(crate::forms::FAMILY, 0x004f_d420, crate::forms::methods::has_flags(e, crate::word_as(this), 0x800u32); registers this, 0x800u32).u32()
 }
 
 // Typed from 009ba350
@@ -127,7 +127,7 @@ pub fn advance_state(e: &mut Engine, this: Ptr) {
         if typed_call!(
             crate::forms::FAMILY,
             0x004f_d420,
-            crate::forms::methods::test(e, crate::word_as(object), 0x10u32)
+            crate::forms::methods::has_flags(e, crate::word_as(object), 0x10u32)
         ) || typed_call!(
             crate::dispatch::FAMILY,
             0x009d_9f00,

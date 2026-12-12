@@ -1666,7 +1666,7 @@ fn conditions_from_00577de0() {
         )
         .run()
         .assert_same();
-    Diff::new(entry!(0x0057_9620, methods::tesobjectrefr_query_dynamic_cast(u32) -> u32))
+    Diff::new(entry!(0x0057_9620, methods::tesobjectrefr_query_cast(u32) -> u32))
         .family(&CELL_REFS)
         .with_paths(
             &[

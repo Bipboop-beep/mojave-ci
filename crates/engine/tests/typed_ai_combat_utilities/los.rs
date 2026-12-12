@@ -455,6 +455,7 @@ fn make_flat_ref(e: &mut Engine, pos: [f32; 3], z_min: f32, z_max: f32) -> u32 {
 fn is_projectile_lobbed_checks_flag_one() {
     Diff::new(entry!(0x009a_7f80, los::is_projectile_lobbed(Ptr) -> bool))
         .los_families()
+        .goes_by_address(&[0x004f_d420])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             map_globals_and_math(e);
@@ -675,6 +676,7 @@ fn compute_projectile_angle_for_offset_branches() {
         los::compute_projectile_angle_for_offset(Ptr, PointArg, f32, bool) -> f32
     ))
     .los_families()
+    .goes_by_address(&[0x004f_d420])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Flag,
@@ -708,6 +710,7 @@ fn compute_projectile_time_branches_with_rounding() {
     ))
     .los_families()
     .goes_by_address(&[0x005b_9e80])
+    .goes_by_address(&[0x004f_d420])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(const { &[0.0f32.to_bits(), 9.81f32.to_bits()] }),
@@ -742,6 +745,7 @@ fn compute_projectile_max_range_branches_with_rounding() {
         los::compute_projectile_max_range(Ptr, f32) -> f32
     ))
     .los_families()
+    .goes_by_address(&[0x004f_d420])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Flag,
@@ -777,6 +781,7 @@ fn calculate_los_branches_and_target_hit() {
         los::calculate_los(Ptr, Ptr, Ptr, Ptr, u32, u32) -> bool
     ))
     .los_families()
+    .goes_by_address(&[0x004a_39f0])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0, 1, 2]),
@@ -824,6 +829,7 @@ fn calculate_projectile_los_straight_and_arc_segments() {
     ))
     .los_families()
     .goes_by_address(&[0x004a_3fb0])
+    .goes_by_address(&[0x004a_39f0, 0x004a_3a20, 0x004a_46b0, 0x004f_d420])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5]),
@@ -939,6 +945,7 @@ fn check_projectile_arc_null_and_valid_paths() {
     ))
     .los_families()
     .goes_by_address(&[0x004a_3fb0])
+    .goes_by_address(&[0x004a_39f0, 0x004a_3a20, 0x004f_d420])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0, 1, 2]),
@@ -987,6 +994,7 @@ fn check_projectile_arc_ov2_straight_and_arc_attempts() {
     ))
     .los_families()
     .goes_by_address(&[0x004a_3fb0, 0x005b_9e80])
+    .goes_by_address(&[0x004a_39f0, 0x004a_3a20, 0x004a_46b0, 0x004f_d420])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0, 1, 2]),

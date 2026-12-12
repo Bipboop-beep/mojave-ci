@@ -400,6 +400,7 @@ fn lod_chunk() {
     .goes_by_address(LOCKFREE_HELPERS)
     .string_families()
     .family(&SPEEDTREE)
+    .goes_by_address(&[0x00ec_78e0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         world_naming_crt(e);
@@ -449,6 +450,7 @@ fn parse_error_lifetime() {
         .goes_by_address(LOCKFREE_HELPERS)
         .string_families()
         .family(&SPEEDTREE)
+        .goes_by_address(&[0x00ec_78e0])
         .inputs(&[Input::Of(&[0, 1, 0x100, 0x101])])
         .setup(move |e, c| setup(e, c, 0x00b0_9480))
         .run()
@@ -457,6 +459,7 @@ fn parse_error_lifetime() {
         .goes_by_address(LOCKFREE_HELPERS)
         .string_families()
         .family(&SPEEDTREE)
+        .goes_by_address(&[0x00ec_78e0])
         .inputs(&[Input::Of(&[0, 1, 0x100, 0x101])])
         .setup(move |e, c| setup(e, c, 0x00b0_96a0))
         .run()
@@ -499,6 +502,7 @@ fn wind_chunk() {
     .goes_by_address(LOCKFREE_HELPERS)
     .string_families()
     .family(&SPEEDTREE)
+    .goes_by_address(&[0x00ec_78e0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         world_naming_crt(e);
@@ -526,6 +530,7 @@ fn embedded_texture_chunk() {
     .goes_by_address(LOCKFREE_HELPERS)
     .string_families()
     .family(&SPEEDTREE)
+    .goes_by_address(&[0x00ec_78e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(move |e, c| {
         world_naming_crt(e);
@@ -715,6 +720,7 @@ fn collision_chunk() {
     .goes_by_address(LOCKFREE_HELPERS)
     .string_families()
     .family(&SPEEDTREE)
+    .goes_by_address(&[0x00ec_78e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         world_naming_crt(e);
@@ -1513,6 +1519,7 @@ fn projected_shadow() {
     .goes_by_address(LOCKFREE_HELPERS)
     .string_families()
     .family(&SPEEDTREE)
+    .goes_by_address(&[0x00ec_78e0])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         world_naming_crt(e);
@@ -1762,6 +1769,7 @@ fn composite_map() {
     .goes_by_address(LOCKFREE_HELPERS)
     .string_families()
     .family(&SPEEDTREE)
+    .goes_by_address(&[0x00ec_78e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
         world_naming_crt(e);

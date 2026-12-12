@@ -576,6 +576,7 @@ fn calendar_00867970_formats_the_date_string() {
     ))
     .goes_by_address(&[0x0086_7c60, 0x0086_7d20])
     .goes_by_address(&[0x0086_7d60])
+    .goes_by_address(&[0x0040_37b0, 0x0040_37d0, 0x0040_47f0])
     .setup(|e, _| {
         calendar_engine(e);
         e.register_double(0x0040_37b0, |_, _| Ret::default());
@@ -608,6 +609,7 @@ fn calendar_00867970_defaults_without_globals() {
     ))
     .goes_by_address(&[0x0086_7c60, 0x0086_7d20])
     .goes_by_address(&[0x0086_7d60])
+    .goes_by_address(&[0x0040_37b0, 0x0040_37d0, 0x0040_47f0])
     .setup(|e, _| {
         calendar_engine(e);
         e.register_double(0x0040_37b0, |_, _| Ret::default());
@@ -882,6 +884,7 @@ fn array_00845260_allocates_the_pair() {
 #[test]
 fn array_008452e0_initializes_the_pair() {
     Diff::new(entry!(0x008452e0, run_00845230::fn_008452e0(Ptr) -> Ptr))
+        .goes_by_address(&[0x007f_6900])
         .setup(|e, _| {
             e.register_double(0x007f_6900, |e, a| {
                 e.mem.set_u32(a[0] + 8, 0);
@@ -1028,6 +1031,7 @@ fn header_0084dda0_loads_the_screenshot() {
         0x00aa_13e0,
     ])
     .goes_by_address(&[0x0043_b1b0])
+    .goes_by_address(&[0x0043_8170])
     .setup(|e, _| {
         e.map(0x011a_a2e8, 0x44);
         e.mem.set_u32(0x011a_a2e8, 0xdead_beef);
@@ -1067,6 +1071,7 @@ fn header_0084dda0_skips_construction_when_the_allocation_fails() {
         0x00aa_13e0,
     ])
     .goes_by_address(&[0x0043_b1b0])
+    .goes_by_address(&[0x0043_8170])
     .setup(|e, _| {
         e.map(0x011a_a2e8, 0x44);
         let log: Log = Default::default();
@@ -1452,6 +1457,7 @@ fn history_0084df30_destructs() {
         history::bgs_save_load_history_destruct(Ptr<engine_core::types::BSSimpleArray>)
     ))
     .goes_by_address(&[0x0084_df90])
+    .goes_by_address(&[0x0082_2630])
     .setup(|e, _| {
         e.register_double(0x0084_df90, |e, a| {
             e.mem.set_u32(a[0] + 8, 0);
@@ -1638,6 +1644,7 @@ fn history_0084e250_rewinds() {
         history::bgs_save_load_history_rewind(Ptr<engine_core::types::BSSimpleArray>, u32)
     ))
     .goes_by_address(&[0x0040_1030, 0x0062_0b80, 0x006a_7ad0])
+    .goes_by_address(&[0x009a_4320])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         e.register_double(0x0062_0b80, |_, _| ret(4));
@@ -1896,6 +1903,7 @@ fn unloaded_00866480_creates_the_load_form_buffer() {
         0x0086_43b0,
         0x0086_47f0,
     ])
+    .goes_by_address(&[0x008a_8150])
     .setup(|e, _| {
         e.register_double(0x0086_6430, |_, _| ret(1));
         e.register_double(0x0040_1000, |e, a| e.mem.alloc(a[0]).into_ret());
@@ -2533,6 +2541,7 @@ fn initial_0084eb80_saves_the_initial_data() {
         0x008d_6f30,
     ])
     .goes_by_address(&[0x005d_43c0])
+    .goes_by_address(&[0x0054_6af0])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         initial_engine(e);
@@ -2692,6 +2701,7 @@ fn initial_0084f8e0_creates_the_reference() {
     ))
     .goes_by_address(&[0x007a_f430])
     .goes_by_address(&[0x0040_1170, 0x0046_9860, 0x0048_39c0, 0x0056_5480])
+    .goes_by_address(&[0x0046_a010])
     .setup(|e, _| {
         initial_engine(e);
         e.set_global(0x011c3f2c, 0x0c00_0000u32);

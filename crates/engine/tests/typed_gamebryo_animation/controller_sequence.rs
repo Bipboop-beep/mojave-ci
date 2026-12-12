@@ -1525,6 +1525,7 @@ fn controller_sequence_process_clone() {
         controller_sequence::ni_controller_sequence_process_clone(Ptr<_>, Ptr<_>)
     ))
     .family(&animation::ANIMATION)
+    .goes_by_address(&[0x00a5_f860])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),

@@ -2338,6 +2338,7 @@ fn script_commands_p4_show_quest_targets() {
     ])
     .goes_by_address(&[0x0040_1170, 0x0055_8dd0])
     .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
+    .goes_by_address(&[0x0095_2ba0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         e.map(0x011d_e000, 0x1000);
@@ -2644,6 +2645,7 @@ fn script_commands_p4_quest_log_commands() {
             0x0096_a2d0,
             0x00ec_a903,
         ])
+        .goes_by_address(&[0x0040_8da0, 0x004b_1050])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.map(0x0118_9000, 0x1000);
@@ -2808,6 +2810,7 @@ fn script_commands_p4_lock_and_unlock() {
         .goes_by_address(&[0x007a_f430])
         // The level: inside the clamp, above it, and negative.
         .goes_by_address(&[0x0040_1170, 0x0043_0a90, 0x0057_2d30])
+        .goes_by_address(&[0x0050_18b0])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0x10, 0x17]),
@@ -2831,6 +2834,7 @@ fn script_commands_p4_lock_and_unlock() {
     )
     .goes_by_address(&[0x007a_f430])
     .goes_by_address(&[0x0040_1170, 0x0043_0a90])
+    .goes_by_address(&[0x0050_1b40])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0x10, 0x17]),
@@ -3211,6 +3215,7 @@ fn script_commands_p4_move_base() {
         0x0093_06d0,
         0x0097_2840,
     ])
+    .goes_by_address(&[0x0057_5770])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
         let player = c4_move_world(e);
@@ -3272,6 +3277,7 @@ fn script_commands_p4_move_to_commands() {
         0x0057_2c80,
         0x008d_6f30,
     ])
+    .goes_by_address(&[0x0057_5770])
     .inputs(&[
         Input::Of(&[0, 2, 1]),
         Input::Flag,
@@ -3348,6 +3354,7 @@ fn script_commands_p4_move_to_fade() {
             0x0093_1850,
             0x0097_2840,
         ])
+        .goes_by_address(&[0x0057_5770])
         .inputs(&[
             Input::Flag,
             Input::Flag,
@@ -3418,6 +3425,7 @@ fn script_commands_p4_move_to_quest_target() {
         0x0070_3da0,
         0x008d_6f30,
     ])
+    .goes_by_address(&[0x0095_2ba0])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 5])])
     .setup(|e, case| {
         let player = c4_move_world(e);
@@ -3546,6 +3554,7 @@ fn script_commands_p4_remaining_commands() {
         commands::c::script_select_player_spell_function(commands::ScriptArgs) -> bool
     ))
     .goes_by_address(&[0x00ec_43fb])
+    .goes_by_address(&[0x0040_8da0, 0x0094_c8e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, case| {
         e.map(0x011d_e000, 0x1000);
@@ -4048,6 +4057,7 @@ fn scripts_stage_item_deleting_destructor_frees_on_bit_0() {
         0x0068_08b0,
         0x0082_56d0,
     ])
+    .goes_by_address(&[0x007b_3fa0])
     .inputs(&[Input::Of(&[0, 1]), Input::Word])
     .setup(|e, case| {
         destructor_doubles(e);
@@ -4072,6 +4082,7 @@ fn scripts_stage_item_destructor_destroys_its_parts() {
         0x0068_08b0,
         0x0082_56d0,
     ])
+    .goes_by_address(&[0x007b_3fa0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         destructor_doubles(e);
@@ -4309,6 +4320,7 @@ fn scripts_condition_evaluate_runs_the_item() {
         0x0068_2320,
         0x0082_5c00,
     ])
+    .goes_by_address(&[0x005e_b680])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5]),
         Input::Flag,
@@ -4729,6 +4741,7 @@ fn scripts_condition_initializes_every_item() {
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0041_3f40])
+    .goes_by_address(&[0x005e_b680])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 0x5000])])
     .setup(|e, case| {
         e.map(0x0119_0910, 0x1000);
@@ -4932,6 +4945,7 @@ fn scripts_condition_is_true_ov2_groups_and_filters() {
         0x0068_2320,
         0x0082_5c00,
     ])
+    .goes_by_address(&[0x005e_b680])
     .inputs(&[Input::Of(shapes), Input::Of(&[0, 0x400]), Input::Flag])
     .setup(|e, case| {
         // The whole function table, every entry an item uses with the condition function.
@@ -5104,6 +5118,7 @@ fn scripts_condition_item_resolves_its_reference_and_global() {
         0x0048_5d50,
         0x0089_1170,
     ])
+    .goes_by_address(&[0x005e_b680])
     .inputs(&[
         Input::Of(&[0, 0x8000]),
         Input::Of(&[0, 0x55]),
@@ -5340,6 +5355,7 @@ fn scripts_stage_item_init_item_resolves_after_the_script() {
     ])
     .goes_by_address(&[0x0057_bd60])
     .goes_by_address(&[0x0057_bd60])
+    .goes_by_address(&[0x0043_b2b0])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 2, 3])])
     .setup(|e, case| {
         let item = e.mem.alloc(0x74);
@@ -5399,6 +5415,7 @@ fn scripts_stage_item_set_done_logs_and_runs() {
         0x0086_7d20,
         0x0086_7d60,
     ])
+    .goes_by_address(&[0x0095_29d0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 5]), Input::Flag])
     .setup(|e, case| {
         for (address, delta) in [(0x00fd_f1c0, 1u32), (0x00fd_f1c4, u32::MAX)] {
@@ -5657,6 +5674,7 @@ fn scripts_quest_saves_its_components_and_lists() {
         ])
         .goes_by_address(&[0x0040_1500, 0x005f_5760])
         .goes_by_address(&[0x0040_1500, 0x005f_5760])
+        .goes_by_address(&[0x0048_7010, 0x0048_e370])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let quest = quest_world(e, 0x7400_0048);
@@ -6054,6 +6072,7 @@ fn scripts_stage_init_items_runs_each_item() {
         0x0048_4e60,
         0x0048_d150,
     ])
+    .goes_by_address(&[0x0043_b2b0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let stage = e.mem.alloc(0xc);
@@ -6174,6 +6193,7 @@ fn scripts_vats_value_condition_covers_the_values() {
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0070_3d50])
+    .goes_by_address(&[0x0044_6390, 0x0058_cba0])
     .inputs(&[
         Input::Of(&[
             0,
@@ -6488,6 +6508,7 @@ fn scripts_show_message_builds_the_text_and_shows_it() {
     .goes_by_address(&[0x0046_4f30])
     .goes_by_address(&[0x0046_4f30])
     .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
+    .goes_by_address(&[0x0040_48e0, 0x0040_8da0])
     .inputs(&[
         Input::Flag,
         Input::Flag,

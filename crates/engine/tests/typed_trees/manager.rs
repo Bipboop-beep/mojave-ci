@@ -206,7 +206,6 @@ pub(super) fn manager_world(e: &mut Engine) {
     stand_ins(
         e,
         &[
-            (0x0066_6050, 2),
             (0x00aa_10f0, 1),
             // The lock's enter and leave (the game update family's) run: `EnterCriticalSection`
             // and the leave they call stand in.
@@ -380,6 +379,7 @@ fn full_manager(e: &mut Engine, map: bool, models: bool) -> u32 {
 fn manager_destruct() {
     Diff::new(entry!(0x0066_4740, tree_manager::destruct(Ptr<_>)))
         .manager()
+        .goes_by_address(&[0x0082_f1f0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| vec![full_manager(e, case.word(0) != 0, case.word(1) != 0)])
         .run()
@@ -393,6 +393,7 @@ fn manager_delete() {
         tree_manager::delete(Ptr<_>, u32) -> Ptr<_>
     ))
     .manager()
+    .goes_by_address(&[0x0082_f1f0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 0x100])])
     .setup(|e, case| vec![full_manager(e, true, true), case.word(0)])
     .run()
@@ -403,6 +404,7 @@ fn manager_delete() {
 fn manager_destroy() {
     Diff::new(entry!(0x0066_4940, tree_manager::destroy()))
         .manager()
+        .goes_by_address(&[0x0082_f1f0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             full_manager(e, true, true);
@@ -430,6 +432,7 @@ fn manager_create() {
     Diff::new(entry!(0x0066_4870, tree_manager::create(u8)))
         .manager()
         .ignore_calls(LOCK_FREE_IN_PLACE)
+        .goes_by_address(&[0x0082_f1f0])
         .inputs(&[
             Input::Of(&[0, 1, 0xff00, 0x8000_0080]),
             Input::Flag,
@@ -631,6 +634,7 @@ fn manager_model() {
         tree_manager::model(Ptr<_>, u32, u32, u32)
     ))
     .manager()
+    .goes_by_address(&[0x0082_f1f0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 5]),
         Input::Of(&[0x7ff, 0x7fe, 0]),
@@ -707,6 +711,7 @@ fn clear_world(e: &mut Engine, references: Option<&[u32]>) -> u32 {
 fn manager_clear_models() {
     Diff::new(entry!(0x0066_4cd0, tree_manager::clear_models(u8)))
         .manager()
+        .goes_by_address(&[0x0082_f1f0])
         .inputs(&[
             Input::Of(&[0, 1, 0xff00, 0x8000_0080]),
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
@@ -882,6 +887,7 @@ fn manager_canopy_shadow() {
     Diff::new(entry!(0x0066_5610, tree_manager::canopy_shadow() -> u32))
         .manager()
         .goes_by_address(&[0x00a7_c190])
+        .goes_by_address(&[0x0043_8170])
         .inputs(&[Input::Of(SHADOWS), Input::Of(&[0, 0x74])])
         .setup(|e, case| {
             canopy_world(e, case.word(0), case.word(1));

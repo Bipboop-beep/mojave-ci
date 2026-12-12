@@ -40,7 +40,13 @@ use engine_typed::forms::FORMS;
 
 /// Natives of other families this file's typed code reaches with `typed_call!`; their own
 /// differential tests run them.
-const BATCH_NATIVES: &[u32] = &[0x0044_d670, 0x0043_b1d0, 0x0044_dee0];
+const BATCH_NATIVES: &[u32] = &[
+    0x0044_d670,
+    0x0043_b1d0,
+    0x0044_dee0,
+    0x0060_b860,
+    0x0060_b980,
+];
 
 /// `FR2MatrixVTC<float>`'s constructor (`thiscall`) and resize (`thiscall`: rows, columns).
 const MATRIX_CONSTRUCT: u32 = 0x0044_9610;

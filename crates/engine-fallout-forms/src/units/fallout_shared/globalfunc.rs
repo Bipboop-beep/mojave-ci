@@ -5590,6 +5590,7 @@ mod tests {
             order,
             vec![
                 0x004b_5040,
+                0x004b_5120,
                 BHK_REF_OBJECT_CONSTRUCT,
                 BHK_MOUSE_SPRING_ACTION_INIT
             ]

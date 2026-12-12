@@ -594,7 +594,20 @@ pub fn billboard_callees(e: &mut Engine, case: u32, kind: u32) {
         e.mem.set_u32(shape + 0xc0, shader);
         shape.into_ret()
     });
-    constructor(e, LIGHTING_CONSTRUCT, 1, 0x104);
+    const LIGHTING_VTABLE: u32 = 0x010b_8330;
+    const BASE_CONSTRUCT: u32 = 0x00b6_6f50;
+    e.map(LIGHTING_VTABLE, 0x104);
+    let sample = object(e, 0x104, 0);
+    let table = e.mem.u32(sample);
+    for slot in [4, 0xe4, 0x100] {
+        e.mem
+            .set_u32(LIGHTING_VTABLE + slot, e.mem.u32(table + slot));
+    }
+    stand_in(e, BASE_CONSTRUCT, 1, |e, a| {
+        e.mem.set_u32(a[0] + 4, 0);
+        e.mem.set_u32(a[0] + 8, a[0] + 0x11);
+        a[0].into_ret()
+    });
     stand_in(e, 0x0043_91c0, 1, |e, _| object(e, 0x1c, 0).into_ret());
     for setter in [0x0043_93e0, 0x0094_db80] {
         stand_in(e, setter, 2, |_, _| Ret::default());
