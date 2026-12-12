@@ -542,8 +542,8 @@ pub fn low_process_get_locked_location(e: &mut Engine, this: Ptr) -> bool {
 
 // Typed from 008d80a0
 pub fn low_process_get_alert(e: &mut Engine, this: Ptr) -> bool {
-    const FLAG_ALERT: u32 = 8;
-    engine_core::typed_call!(super::FAMILY, 0x008d_7e60, super::records::get_low_process_m_u_flags(e, crate::word_as(this), crate::word_as(FLAG_ALERT)); words this, FLAG_ALERT)
+    const FLAG_ALERT: u8 = 8;
+    engine_core::typed_call!(super::FAMILY,0x008d_7e60,super::records::get_low_process_m_u_flags(e,this,FLAG_ALERT); inline)
 }
 
 // Typed from 008d80e0

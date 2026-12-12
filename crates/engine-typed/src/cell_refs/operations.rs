@@ -2152,10 +2152,7 @@ pub fn modelloader_invoke_current_thread_id(e: &mut Engine, this: Ptr) {
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0044_6f70,
-            crate::cell_refs::lifecycle::modelloader_invoke_clone_thread_call_first(
-                e,
-                crate::word_as(this)
-            )
+            crate::cell_refs::lifecycle::modelloader_invoke_clone_thread_call_first(e,this); inline
         );
     }
 }

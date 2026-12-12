@@ -252,3 +252,72 @@ mod components_misc;
 
 #[path = "typed_branches/components_scripts.rs"]
 mod components_scripts;
+
+/// Record every dispatch that consumes a stepped thread's time slice.
+fn slice_steps(e: &mut Engine, addr: u32, args: &[u32]) -> (Ret, Vec<u32>) {
+    use std::cell::RefCell;
+    thread_local! { static STEPS: RefCell<Vec<u32>> = const { RefCell::new(Vec::new()) }; }
+    e.slice_left = 0;
+    e.slice_hook = Some(|_, at| STEPS.with_borrow_mut(|steps| steps.push(at)));
+    let result = e.call(addr, args);
+    e.slice_hook = None;
+    (result, STEPS.take())
+}
+
+#[test]
+fn checking_alert_spends_only_the_callers_step() {
+    use engine_typed::ai::AI;
+    const GET_ALERT: u32 = 0x008d_80a0;
+    const FLAGS: u32 = 0x30;
+    const ALERT: u8 = 8;
+    for spec in ["off", "ai"] {
+        let mut e = Engine::new_untyped_for_test();
+        e.typed_apply_for_test(&[&AI], spec);
+        assert_eq!(e.typed_direct(AI.id, GET_ALERT), spec == "ai");
+        let process = e.mem.alloc(FLAGS + 1);
+        for flags in [0, ALERT] {
+            e.mem.set_u8(process + FLAGS, flags);
+            let (answer, steps) = slice_steps(&mut e, GET_ALERT, &[process]);
+            assert_eq!(answer.bool(), flags != 0);
+            assert_eq!(steps, [GET_ALERT], "{spec}");
+        }
+    }
+}
+
+#[test]
+fn clone_thread_keeps_the_calls_inside_the_inline_helper_stepped() {
+    use engine_typed::cell_refs::CELL_REFS;
+    const CHECK_THREAD: u32 = 0x0044_6f40;
+    const THREAD_ID: u32 = 0x0044_ddc0;
+    const CURRENT_THREAD: u32 = 0x0040_fc90;
+    const RELEASE_FIRST: u32 = 0x0044_2600;
+    const READ_SEMAPHORE: u32 = 0x0055_9450;
+    const RELEASE: u32 = 0x0044_2550;
+    const WAIT_SECOND: u32 = 0x0044_2510;
+    const WAIT: u32 = 0x0044_24e0;
+    const ID: u32 = 8;
+    for spec in ["off", "cell_refs"] {
+        let mut e = Engine::new_untyped_for_test();
+        e.typed_apply_for_test(&[&CELL_REFS], spec);
+        assert_eq!(
+            e.typed_direct(CELL_REFS.id, CHECK_THREAD),
+            spec == "cell_refs"
+        );
+        for callee in [CURRENT_THREAD, RELEASE, WAIT] {
+            e.register(callee, |_, _| Ret::default());
+        }
+        let thread = e.mem.alloc(0x20);
+        for id in [0, 1] {
+            e.mem.set_u32(thread + ID, id);
+            let mut expected = vec![CHECK_THREAD, THREAD_ID, CURRENT_THREAD];
+            if id != 0 {
+                expected.extend([RELEASE_FIRST, READ_SEMAPHORE, RELEASE, WAIT_SECOND, WAIT]);
+            }
+            assert_eq!(
+                slice_steps(&mut e, CHECK_THREAD, &[thread]).1,
+                expected,
+                "{spec}"
+            );
+        }
+    }
+}
