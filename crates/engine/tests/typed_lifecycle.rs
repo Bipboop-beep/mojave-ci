@@ -146,8 +146,8 @@ mod interface;
 #[path = "typed_lifecycle/magic.rs"]
 mod magic;
 
-#[path = "typed_lifecycle/main.rs"]
-mod main;
+#[path = "typed_lifecycle/misc.rs"]
+mod misc;
 
 #[path = "typed_lifecycle/scripts.rs"]
 mod scripts;
