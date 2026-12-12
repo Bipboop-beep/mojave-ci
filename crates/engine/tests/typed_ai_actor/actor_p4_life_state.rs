@@ -314,14 +314,8 @@ fn stand_ins(e: &mut Engine) {
         log_words(e, 0x67, a);
         ret(e.mem.u32(a[0] - 0x44 + FOLLOWERS_AT))
     });
-    // The list of the moved actors: its constructor empties it, the first insert sets the head's
+    // The list of the moved actors: the first insert sets the head's
     // item, the search walks it and the insert after a node links a new one.
-    e.register(0x0096_a2d0, |e, a| {
-        log_words(e, 0x68, a);
-        e.mem.set_u32(a[0], 0);
-        e.mem.set_u32(a[0] + 4, 0);
-        ret(a[0])
-    });
     e.register(0x005a_e3d0, |e, a| {
         log_words(e, 0x69, a);
         let item = e.mem.u32(a[1]);
@@ -696,6 +690,11 @@ const BY_ADDRESS: &[u32] = &[
     0x0040_fc90,
     0x0044_edb0,
     0x0093_44a0,
+    0x005a_c6a0,
+    0x0062_9670,
+    0x0087_b190,
+    0x0087_b650,
+    0x00c9_bdf0,
 ];
 
 /// The mover omits the empty debug function.

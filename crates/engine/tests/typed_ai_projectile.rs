@@ -294,7 +294,17 @@ const BATCH: &[u32] = &[
 
 impl Common for Diff {
     fn common(self) -> Diff {
-        self.family(&leaf::LEAVES).goes_by_address(BATCH)
+        self.family(&leaf::LEAVES)
+            .goes_by_address(BATCH)
+            .goes_by_address(CALLEES)
+            .goes_by_address(&[
+                0x0040_1000,
+                0x0043_b610,
+                0x0045_11e0,
+                0x004a_e6a0,
+                0x0081_0fd0,
+                0x00ec_43fb,
+            ])
     }
 }
 
@@ -310,11 +320,9 @@ const CALLEES: &[u32] = &[
     0x0040_8da0,
     0x0040_ebd0,
     0x0040_fba0,
-    0x0040_fbe0,
     0x0040_fbf0,
     0x0041_3f40,
     0x0041_4430,
-    0x0041_6870,
     0x0041_81e0,
     0x0041_8900,
     0x0041_a250,
@@ -352,7 +360,6 @@ const CALLEES: &[u32] = &[
     0x0044_5750,
     0x0044_59e0,
     0x0044_6390,
-    0x0044_ddc0,
     0x0044_edb0,
     0x0045_0b80,
     0x0045_18e0,
@@ -374,7 +381,6 @@ const CALLEES: &[u32] = &[
     0x0045_8e20,
     0x0045_bb20,
     0x0045_bb80,
-    0x0045_cd60,
     0x0045_cd80,
     0x0045_cec0,
     0x0046_0140,
@@ -450,7 +456,6 @@ const CALLEES: &[u32] = &[
     0x004b_59d0,
     0x004b_59f0,
     0x004b_5a80,
-    0x004b_6190,
     0x004b_61d0,
     0x004b_6ae0,
     0x004b_6b60,
@@ -493,7 +498,6 @@ const CALLEES: &[u32] = &[
     0x0055_32a0,
     0x0055_3300,
     0x0055_3b90,
-    0x0055_9450,
     0x0055_af90,
     0x0055_d520,
     0x0056_09f0,
@@ -514,7 +518,6 @@ const CALLEES: &[u32] = &[
     0x0057_57a0,
     0x0057_57d0,
     0x0057_5830,
-    0x0057_6d30,
     0x0057_8060,
     0x0057_8170,
     0x0057_84b0,
@@ -572,7 +575,6 @@ const CALLEES: &[u32] = &[
     0x0066_e330,
     0x0066_ef20,
     0x0067_33e0,
-    0x0068_15c0,
     0x0068_38b0,
     0x0068_90b0,
     0x0068_a7d0,
@@ -590,8 +592,6 @@ const CALLEES: &[u32] = &[
     0x0070_ec90,
     0x0071_6440,
     0x0071_7e50,
-    0x0072_6070,
-    0x007a_f430,
     0x007f_68a0,
     0x007f_6a20,
     0x0080_0190,
@@ -610,12 +610,10 @@ const CALLEES: &[u32] = &[
     0x0081_2870,
     0x0081_f1e0,
     0x0082_1640,
-    0x0082_56d0,
     0x0082_5c00,
     0x0082_ee10,
     0x0084_5cc0,
     0x0084_d030,
-    0x0084_e3a0,
     0x0085_7230,
     0x0086_48a0,
     0x0086_48e0,
@@ -656,7 +654,6 @@ const CALLEES: &[u32] = &[
     0x008c_dd90,
     0x008d_6f30,
     0x008d_7510,
-    0x008d_8520,
     0x008d_8b80,
     0x0090_5330,
     0x0092_eb50,
@@ -1590,7 +1587,7 @@ fn launch_constructor_divides_weapon_damage_by_projectile_count() {
         if shooter != 0 {
             let process = object(e, 0x200);
             e.mem.set_u32(shooter + 0x68, process);
-            stub(e, 0x008d_8520, process);
+
             let item = object(e, 0x20);
             stub(e, 0x7E00_0030, item);
             set_slot(e, process, 0x148, 0x7E00_0030);
@@ -1731,7 +1728,7 @@ fn projectile_start_in_the_world() {
             e.set(this, Projectile::pWeaponSource, 0x5000);
             let process = object(e, 0x200);
             e.set(this, Projectile::pCurrentProcess, process);
-            stub(e, 0x0045_cd60, 0);
+            e.mem.set_u32(process + 0x28, 0);
             vec![this.addr()]
         })
         .max_cases(16)
@@ -1917,7 +1914,7 @@ fn alarms_the_desired_target_of_a_shot() {
             stub_float(e, 0x0088_5bd0, 5.0);
             e.mem.set_f32(0x011c_ed88 + 4, 2.0);
             let process = object(e, 0x200);
-            stub(e, 0x008d_8520, process);
+            e.mem.set_u32(target + 0x68, process);
             vec![this.addr()]
         })
         .run()
@@ -2879,7 +2876,7 @@ fn positions_the_projectiles_havok_body() {
             let this = projectile(e);
             let process = object(e, 0x200);
             e.set(this, Projectile::pCurrentProcess, process);
-            stub(e, 0x0045_cd60, 0);
+            e.mem.set_u32(process + 0x28, 0);
             stub(e, 0x7E00_0010, 0x9000);
             set_slot(e, this.addr(), 0x1d0, 0x7E00_0010);
             stub(e, 0x008d_6f30, 0x5000);

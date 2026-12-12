@@ -884,6 +884,15 @@ const BY_ADDRESS: &[u32] = &[
     0x0041_81e0,
     0x0047_c850,
     0x004e_af60,
+    0x0045_af00,
+    0x0049_1040,
+    0x0049_4390,
+    0x0049_5be0,
+    0x0086_5e50,
+    0x0086_48e0,
+    0x0086_4980,
+    0x0087_b190,
+    0x0087_b650,
 ];
 
 /// The common part of every Diff here, and the worlds it runs over: the seed first, then the other

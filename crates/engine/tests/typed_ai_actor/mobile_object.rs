@@ -142,7 +142,7 @@ const PAGES: [u32; 18] = [
 ];
 
 /// The typed calls into families not named here: by address, to their translations or doubles.
-const BY_ADDRESS: [u32; 33] = [
+const BY_ADDRESS: [u32; 42] = [
     0x0045_cbc0,
     0x0056_4930,
     0x0056_7400,
@@ -176,22 +176,27 @@ const BY_ADDRESS: [u32; 33] = [
     0x0040_1030,
     0x0066_ca00,
     0x00a5_bdd0,
+    0x0086_7da0,
+    0x00ad_7480,
+    0x00c6_d4b0,
+    0x00c6_ffc0,
+    0x00c7_0c90,
+    0x0062_9670,
+    0x0081_0660,
+    0x00ad_73b0,
+    0x00c6_d7a0,
 ];
 /// Typed calls the extra data family makes (its talking actor's removal) and the point
 /// difference.
 const BY_ADDRESS_BELOW: [u32; 2] = [0x0041_0140, 0x0043_9ef0];
 
 /// Callees that answer nothing.
-const NOTHING: [u32; 50] = [
+const NOTHING: [u32; 45] = [
     0x0066_ca00,
     0x0086_5df0,
     0x0055_a2f0,
     0x0055_a430,
-    0x0096_f400,
     0x0057_6760,
-    0x0096_d470,
-    0x0096_d450,
-    0x009c_4c80,
     0x009b_28a0,
     0x0052_4d70,
     0x00c6_d4b0,
@@ -229,7 +234,6 @@ const NOTHING: [u32; 50] = [
     0x00ad_8f20,
     0x00ad_8830,
     0x00ad_89e0,
-    0x0049_02f0,
     0x0056_4930,
     0x0057_5770,
     0x0041_0140,

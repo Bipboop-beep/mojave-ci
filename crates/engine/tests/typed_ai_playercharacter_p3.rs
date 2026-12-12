@@ -158,7 +158,9 @@ struct World {
 fn world(e: &mut Engine, seed: u32) -> World {
     stand_ins(e);
     let player = e.mem.alloc(0xe50);
+    const VALUE_OWNER: u32 = 0xa4;
     let own_vt = e.mem.alloc(2 * VT_SLOTS);
+    e.mem.set_u32(player + VALUE_OWNER, own_vt);
     e.mem.set_u32(player, own_vt);
     let vt = e.mem.u32(player);
     for at in (0..VT_SLOTS).step_by(4) {
@@ -433,24 +435,13 @@ const CALLEES: &[u32] = &[
     0x0084_d030,
     0x0084_d310,
     0x0087_7720,
-    0x0088_b880,
-    0x008a_0d10,
-    0x008b_0dd0,
-    0x008b_bc10,
-    0x008c_17c0,
     0x008d_6970,
     0x008d_80e0,
     0x008d_8b80,
     0x0090_5330,
-    0x0093_1d30,
-    0x0093_1e50,
     0x0093_ccd0,
     0x0095_0a60,
     0x0096_8670,
-    0x009a_6e90,
-    0x009a_7d50,
-    0x009a_8f00,
-    0x009c_3f50,
     0x009c_71c0,
     0x009e_9d00,
     0x009e_a360,
@@ -492,14 +483,16 @@ fn stand_ins(e: &mut Engine) {
     slots!(0x0 0xc 0x10 0x20 0x24 0x100 0x148 0x180 0x1d0 0x1e4 0x1f4 0x22c 0x2bc 0x454);
 }
 
-/// The common part of every test here: this family and the leaf family on, nothing by address.
+/// The common part of every test here: this family and the leaf family on, and the scripted calls.
 trait Common {
     fn common(self) -> Diff;
 }
 
 impl Common for Diff {
     fn common(self) -> Diff {
-        self.family(&AI).family(&leaf::LEAVES)
+        self.family(&AI)
+            .family(&leaf::LEAVES)
+            .goes_by_address(CALLEES)
     }
 }
 
@@ -805,6 +798,7 @@ fn pc_p3_perk_lists() {
         playercharacter_p3::fn_00963790(Ptr<_>, u32, u8, u8)
     ))
     .common()
+    .goes_by_address(&[0x005e_58f0])
     .inputs(&[
         Input::Of(&SEEDS),
         Input::Of(&[0, 7]),
@@ -813,6 +807,10 @@ fn pc_p3_perk_lists() {
     ])
     .setup(|e, case| {
         let w = world(e, case.word(0));
+        e.map(0x011d_0000, 0x1000);
+        e.register(0x0040_1000, |e, a| ret(e.mem.alloc(a[0])));
+        e.register(0x005e_58f0, generic);
+        e.register(0x0040_3e20, |_, a| ret(a[0] + 4));
         let companion = (case.word(3) & 1) as u8;
         let at = w.player + if companion != 0 { 0xad4 } else { 0x87c };
         if case.word(2) != 0 {
@@ -1161,11 +1159,7 @@ fn pc_p3_image_space_updates() {
         if case.word(1) == 0 {
             e.mem.set_u32(w.player + 0x5ec, 0);
         }
-        e.mem.set_u32(ANSWERS + 4 * 0x3e, case.word(0) & 1);
-        e.register(0x008b_bc10, |e: &mut Engine, a| {
-            log_words(e, 0x509, a);
-            ret(e.mem.u32(ANSWERS + 4 * 0x3e))
-        });
+        answer(e, w.process, 0x404, case.word(0) & 1);
         e.register(0x0084_d030, |e: &mut Engine, a| {
             log_words(e, 0x50a, a);
             Ret {
@@ -1557,12 +1551,6 @@ fn pc_p3_perceived_notes() {
         let w = world(e, case.word(0));
         e.mem.set_u32(ANSWERS + 4 * 0x3e, case.word(0) % 3);
         e.mem.set_u8(w.actor + 0x18d, (case.word(0) & 1) as u8);
-        e.register(0x008a_0d10, |e: &mut Engine, a| {
-            log_words(e, 0x515, a);
-            e.mem
-                .set_u8(a[3], (e.mem.u32(ANSWERS + 4 * 0x3e) & 0xff) as u8);
-            ret(e.mem.u32(ANSWERS + 4 * 0x3e))
-        });
         vec![w.player, if case.word(1) != 0 { w.actor } else { 0 }]
     })
     .run()

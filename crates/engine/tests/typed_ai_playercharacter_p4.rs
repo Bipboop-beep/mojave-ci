@@ -341,15 +341,7 @@ const CALLEES: &[u32] = &[
     0x0084_54f0,
     0x0086_7950,
     0x0086_7ea0,
-    0x008a_6ce0,
-    0x008a_8060,
     0x008a_8170,
-    0x008b_06d0,
-    0x008b_73f0,
-    0x008b_78c0,
-    0x008b_cbd0,
-    0x008b_ffc0,
-    0x008d_3fa0,
     0x008f_25e0,
     0x0090_3600,
     0x0090_5330,
@@ -425,10 +417,6 @@ fn stand_ins(e: &mut Engine) {
     });
     e.register(0x0098_65b0, |e: &mut Engine, _| {
         ret(e.mem.u32(TARGET_ANSWER))
-    });
-    e.register(0x008b_06d0, |e: &mut Engine, a| {
-        e.mem.set_u32(a[3], 0x1234_5678);
-        ret(e.mem.u32(ATTACK_ANSWER))
     });
     e.register(0x0099_1e80, |e: &mut Engine, _| {
         ret(e.mem.u32(CREATED_GROUP))
@@ -603,6 +591,14 @@ impl Common for Diff {
     fn common(self) -> Diff {
         self.family(&AI)
             .family(&leaf::LEAVES)
+            .goes_by_address(CALLEES)
+            .goes_by_address(&[
+                0x0041_8520,
+                0x0041_cf00,
+                0x0043_6aa0,
+                0x0043_fcd0,
+                0x0093_44a0,
+            ])
             // The process array's accessors, which the now-native ProcessLists calls reach.
             .goes_by_address(&[0x005d_e0f0, 0x005b_e5c0, 0x0096_8670])
     }
@@ -1391,10 +1387,6 @@ fn pc_p4_combat_clean_up() {
         e.register(0x009e_32d0, |e: &mut Engine, a| {
             ret(if a[0] == 0 { 0 } else { e.mem.u32(a[0] + 0x38) })
         });
-        e.register(0x008b_cc60, |e: &mut Engine, a| {
-            e.mem.set_u32(a[1], 0);
-            ret(0)
-        });
         e.register(0x0043_5e00, |e: &mut Engine, a| Ret {
             st0: f64::from(e.mem.f32(a[0])),
             ..Ret::default()
@@ -1452,10 +1444,6 @@ fn pc_p4_combat_clean_up() {
             e.mem.set_u32(a[0] + 0x10, count.saturating_sub(1));
             Ret::default()
         });
-        e.register(0x008b_ffc0, |e: &mut Engine, a: &[u32]| {
-            log_words(e, 0x511, a);
-            ret(u32::from(e.mem.u8(a[0] + 0x40) & 1))
-        });
         vec![player]
     })
     .run()
@@ -1464,7 +1452,7 @@ fn pc_p4_combat_clean_up() {
 
 /// The player and its process with the slots the package starters use, and a package whose
 /// target object sits at +0x30.
-fn package_world(e: &mut Engine, seed: u32) -> (u32, u32) {
+fn package_world(e: &mut Engine, level: u32) -> (u32, u32) {
     let player = new_player(e);
     let process = new_process(e);
     e.mem.set_u32(player + 0x68, process);
@@ -1475,7 +1463,15 @@ fn package_world(e: &mut Engine, seed: u32) -> (u32, u32) {
         log_words(e, 0x520, a);
         ret(package)
     });
-    (player, process)
+    let reference = object(e, 0x400);
+    let own = new_process(e);
+    e.mem.set_u32(reference + 0x68, own);
+    e.mem.set_u32(own + 0x28, level);
+    e.register(0x0067_77b0, |e, a| {
+        log_words(e, 0x521, a);
+        ret(0)
+    });
+    (player, reference)
 }
 
 #[test]
@@ -1485,19 +1481,20 @@ fn pc_p4_package_starters() {
         playercharacter_p4::fn_00969260(Ptr<_>, u32, u32, u32, u8)
     ))
     .common()
+    .goes_by_address(&[0x0067_77b0])
     .inputs(&[
         Input::Of(&SEEDS),
-        Input::Of(&[0x5555, 0x6666]),
+        Input::Of(&[1, 2]),
         Input::Of(&[0x11, 0x22]),
         Input::Of(&[0x33, 0x44]),
         Input::Flag,
     ])
     .setup(|e, case| {
         stand_ins(e);
-        let (player, _) = package_world(e, case.word(0));
+        let (player, reference) = package_world(e, case.word(1));
         vec![
             player,
-            case.word(1),
+            reference,
             case.word(2),
             case.word(3),
             case.word(4) & 1,
@@ -1511,16 +1508,17 @@ fn pc_p4_package_starters() {
         playercharacter_p4::fn_009694d0(Ptr<_>, u32)
     ))
     .common()
-    .inputs(&[Input::Of(&SEEDS), Input::Of(&[0x5555, 0x6666])])
+    .goes_by_address(&[0x0067_77b0])
+    .inputs(&[Input::Of(&SEEDS), Input::Of(&[1, 2])])
     .setup(|e, case| {
         stand_ins(e);
-        let (player, _) = package_world(e, case.word(0));
+        let (player, reference) = package_world(e, case.word(1));
         let early = case.word(0) & 1;
         e.register_double(0x008a_8170, move |e: &mut Engine, a: &[u32]| {
             log_words(e, 0x522, a);
             ret(early)
         });
-        vec![player, case.word(1)]
+        vec![player, reference]
     })
     .run()
     .assert_same();

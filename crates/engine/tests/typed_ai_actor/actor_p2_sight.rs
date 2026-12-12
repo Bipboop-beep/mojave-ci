@@ -555,6 +555,10 @@ const POINTS: [Look; 8] = [
 
 /// The sight calculations run the real scale and reach other families by address.
 const SIGHT_BY_ADDRESS: &[u32] = &[
+    0x0059_ce80,
+    0x0059_ceb0,
+    0x0059_cee0,
+    0x005f_36f0,
     0x007a_f430,
     0x0040_1170,
     0x0040_3e20,
@@ -606,7 +610,7 @@ fn sight_stand_ins(e: &mut Engine) {
         0x006d_3b00 => NOTHING,
     );
     e.register(0x0057_23b0, double::<DISTANCE>);
-    e.register(0x0045_8420, per_ray::<HITS>);
+    e.register(0x0055_3ee0, per_ray::<HITS>);
     e.register(0x0063_2ce0, per_ray::<BLOCKED>);
     // What the callers read back: the setting's value, the reference's and an object's position,
     // the base form, the process word +0x28 and +0x68, the vector's constructor, the word store,
@@ -726,7 +730,11 @@ fn sight_world(e: &mut Engine, look: &Look) -> (u32, u32, u32) {
     }
     e.mem.set_u8(OVERRIDE, look.override_flag);
     e.mem.set_u32(RAY_COUNTER, 0);
-    e.mem.set_u32(TES, 0x7000);
+    const CURRENT_CELL: u32 = 0x34;
+    let world = e.mem.alloc(0x40);
+    let cell = e.mem.alloc(4);
+    e.mem.set_u32(world + CURRENT_CELL, cell);
+    e.mem.set_u32(TES, world);
     e.mem.set_u32(BOX_MARGIN, 0x3fc0_0000);
     e.mem.set_u32(SCALE_NUMERATOR, HUNDRED);
     e.mem.set_u32(VIEW_CONE_SETTING + 4, 0x42b4_0000);

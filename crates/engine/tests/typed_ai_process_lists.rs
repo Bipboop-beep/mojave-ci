@@ -266,12 +266,6 @@ fn stand_ins(e: &mut Engine) {
         log_words(e, 0x59, a);
         ret(e.mem.alloc(a[0].max(4)))
     });
-    e.register(0x0096_a2d0, |e, a| {
-        log_words(e, 0x5a, a);
-        e.mem.set_u32(a[0], 0);
-        e.mem.set_u32(a[0] + 4, 0);
-        ret(a[0])
-    });
     e.register(0x0090_5820, |e, a| {
         log_words(e, 0x5b, a);
         let item = e.mem.u32(a[1]);
@@ -307,13 +301,7 @@ fn stand_ins(e: &mut Engine) {
         log_words(e, 0x60, a);
         ret(TASKLET_BYTE)
     });
-    e.register(0x0097_8ae0, |e, a| {
-        log_words(e, 0x61, a);
-        let block = e.mem.alloc(0x40);
-        e.mem.set_u32(a[0] + 4, block);
-        e.mem.set_u32(a[0] + 8, 0);
-        ret(a[0])
-    });
+    scrap_array_callees(e);
     e.register(0x007c_b2e0, |e, a| {
         let item = e.mem.u32(a[1]);
         log_words(e, 0x62, &[a[0], item]);
@@ -323,7 +311,6 @@ fn stand_ins(e: &mut Engine) {
         e.mem.set_u32(a[0] + 8, n + 1);
         ret(0)
     });
-    e.register(0x0097_8b60, logged::<0x0d>);
     e.register(0x0087_cf10, logged::<0x0e>);
     e.register(0x00c4_4c90, logged::<0x0f>);
     // The ragdoll controller's test (its first word), the node's test, the dialogue with the
@@ -343,7 +330,6 @@ fn stand_ins(e: &mut Engine) {
     // The movement pass: the milliseconds, the process's move and the two other objects' moves.
     e.register(0x0082_5c00, logged::<0x25>);
     e.register(0x008e_51b0, logged::<0x26>);
-    e.register(0x009b_ec10, logged::<0x27>);
     e.register(0x009a_e580, logged::<0x28>);
     // The detection pass: the distance to the player (the float at the actor's +0xf0), the test
     // before the check, the fader's alpha, the random spread (half the upper end), the reaction
@@ -380,14 +366,6 @@ fn stand_ins(e: &mut Engine) {
         log_words(e, 0x69, a);
         ret(a[0] + 4)
     });
-    // The actors close to the player: the compare of two actors' distances (+0xf0).
-    e.register(0x0097_0ee0, |e, a| {
-        log_words(e, 0x6d, a);
-        let (x, y) = (e.mem.f32(a[0] + 0xf0), e.mem.f32(a[1] + 0xf0));
-        ret(if x < y { 0xffff_ffff } else { u32::from(x > y) })
-    });
-    e.register(0x0096_6f20, logged::<0x32>);
-    e.register(0x0096_7350, logged::<0x33>);
     e.register(0x008c_8bb0, logged::<0x34>);
     // The temporary change list: whether it holds the actor, the desired level.
     e.register(0x005f_65d0, logged::<0x35>);
@@ -779,7 +757,30 @@ impl Common for Diff {
         self.family(&AI)
             .family(&leaf::LEAVES)
             .family(&CELL_REFS)
-            .goes_by_address(&[ENABLE_CHILDREN, 0x0040_6d70])
+            .goes_by_address(&[
+                0x0040_1020,
+                0x0040_1030,
+                0x0040_1460,
+                0x0040_3d30,
+                0x0040_3e20,
+                0x0040_fba0,
+                0x0040_fbf0,
+                0x0043_8b90,
+                0x0046_ffb0,
+                0x0047_02f0,
+                0x0047_0470,
+                0x0049_3930,
+                0x0055_a2d0,
+                0x006a_7ad0,
+                0x006b_3eb0,
+                0x0082_5c00,
+                0x0084_54f0,
+                0x0086_c6a0,
+                0x0096_aaf0,
+                0x009a_3910,
+                ENABLE_CHILDREN,
+                0x0040_6d70,
+            ])
             .goes_by_address(&[
                 0x0042_2480,
                 0x0049_3bb0,
@@ -3655,6 +3656,27 @@ fn array_object(e: &mut Engine, size: u32, capacity: u32) -> u32 {
 }
 
 /// The stand-ins the scrap array helpers reach.
+fn scrap_array_callees(e: &mut Engine) {
+    e.register(0x0040_1020, |e, a| {
+        log_words(e, 0xd3, a);
+        ret(e.mem.alloc(0x10))
+    });
+    e.register(0x00aa_42e0, |e, a| {
+        log_words(e, 0xd4, a);
+        ret(e.mem.alloc(0x10))
+    });
+    e.register(0x006b_3eb0, |e, a| {
+        log_words(e, 0xd5, a);
+        let block = e.mem.alloc(0x40);
+        e.mem.set_u32(a[0] + 4, block);
+        e.mem.set_u32(a[0] + 8, 0);
+        ret(0)
+    });
+    e.register(0x006b_3f40, logged::<0xd6>);
+    e.register(0x0084_54f0, logged::<0xd7>);
+    e.register(0x008c_1cb0, logged::<0xd9>);
+}
+
 fn array_callees(e: &mut Engine) {
     e.map(LOG, 0x4000);
     e.register(VT_FN + 4, slot::<4>);
@@ -3667,19 +3689,7 @@ fn array_callees(e: &mut Engine) {
         ret(8)
     });
     e.register(0x006d_c590, logged::<0xd2>);
-    e.register(0x0040_1020, |e, a| {
-        log_words(e, 0xd3, a);
-        ret(e.mem.alloc(0x10))
-    });
-    e.register(0x00aa_42e0, |e, a| {
-        log_words(e, 0xd4, a);
-        ret(e.mem.alloc(0x10))
-    });
-    e.register(0x006b_3eb0, logged::<0xd5>);
-    e.register(0x006b_3f40, logged::<0xd6>);
-    e.register(0x0084_54f0, logged::<0xd7>);
-    e.register(0x008c_1c00, logged::<0xd8>);
-    e.register(0x008c_1cb0, logged::<0xd9>);
+    scrap_array_callees(e);
     e.register(0x0040_1030, logged::<0xda>);
     e.register(0x00aa_54a0, |e, a| {
         log_words(e, 0xdb, a);
@@ -3896,7 +3906,6 @@ fn muzzle_flash_callees(e: &mut Engine) {
         log_words(e, 0xe6, a);
         ret(a[0])
     });
-    e.register(0x0056_4db0, logged::<0xe7>);
     e.register(0x005a_e3d0, |e, a| {
         log_words(e, 0xe8, a);
         let item = e.mem.u32(a[1]);

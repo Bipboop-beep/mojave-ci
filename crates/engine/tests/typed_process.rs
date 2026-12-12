@@ -204,6 +204,15 @@ trait Common {
 impl Common for Diff {
     fn common(self) -> Diff {
         self.family(&process::PROCESS)
+            .goes_by_address(&[
+                0x005a_c740,
+                0x0086_7c60,
+                0x0086_7d20,
+                0x0086_7da0,
+                0x0092_f190,
+                0x0096_a2d0,
+                0x0097_7cb0,
+            ])
             .family(&dispatch::DISPATCH)
             .family(&multibound::MULTIBOUND)
             .family(&leaf::LEAVES)

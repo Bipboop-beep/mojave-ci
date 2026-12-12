@@ -126,6 +126,11 @@ const BY_ADDRESS: &[u32] = &[
     0x0093_44a0,
     0x00a5_9d30,
     0x00ba_8ab0,
+    0x0045_8e20,
+    0x0048_f7f0,
+    0x0049_1040,
+    0x0059_ce80,
+    0x0081_9a70,
 ];
 
 fn ret(eax: u32) -> Ret {
@@ -208,7 +213,7 @@ fn stand_ins(e: &mut Engine) {
         0x0045_8e20 => NOTHING, 0x0047_eb90 => NOTHING, 0x0049_bdc0 => NOTHING,
         0x0056_1500 => NOTHING, 0x0059_ce80 => NOTHING, 0x005b_a130 => NOTHING,
         0x0081_9a70 => NOTHING, 0x008f_e8f0 => NOTHING, 0x008f_e960 => NOTHING,
-        0x0090_5330 => NOTHING, 0x0097_21f0 => NOTHING, 0x0097_f820 => NOTHING,
+        0x0090_5330 => NOTHING, 0x0097_f820 => NOTHING,
         0x004a_0c90 => NOTHING, 0x004a_39f0 => NOTHING, 0x004a_3a70 => NOTHING,
         0x004a_3bc0 => NOTHING, 0x004a_3c20 => NOTHING, 0x004a_3da0 => NOTHING,
         0x004a_3eb0 => NOTHING, 0x004a_3f70 => NOTHING, 0x00ba_8ab0 => NOTHING,

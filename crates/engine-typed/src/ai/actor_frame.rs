@@ -1355,7 +1355,7 @@ fn death_section(e: &mut Engine, actor: u32, animation: u32) {
             crate::word_as(0xffff_ffffu32),
             0.0f32,
             crate::word_as(0xffff_ffffu32)
-        )
+        ); words animation, 0x14u32, 0xe0u32, u32::MAX, 0.0f32, u32::MAX
     );
     let entry = typed_call!(
         crate::animation::FAMILY,

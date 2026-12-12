@@ -51,7 +51,8 @@ const PLAYER_ALPHA_SCALE: u32 = 0x011a_3b38;
 const WORN_SLOT_TABLE: u32 = 0x011a_337c;
 const HIT_SHADER_3584: u32 = 0x011c_3584;
 const HIT_SHADER_3580: u32 = 0x011c_3580;
-const PAGES: [u32; 7] = [
+const PAGES: [u32; 8] = [
+    0x011e_0000,
     0x0101_2000,
     0x0101_6000,
     0x0101_d000,
@@ -122,6 +123,11 @@ const BY_ADDRESS: &[u32] = &[
     0x0082_5c00,
     0x0095_0a60,
     0x00ec_43fb,
+    0x0048_f7f0,
+    0x0053_7bd0,
+    0x0080_4b30,
+    0x0080_4b60,
+    0x0081_5870,
 ];
 
 /// What a stand-in answers: `word` in `EAX`, and as a float in `ST0`.
@@ -281,8 +287,6 @@ stand_ins!(
     0x0095_0a60,
     0x0095_d0b0,
     0x0096_2030,
-    0x0097_3fd0,
-    0x0097_4e90,
     0x0098_adb0,
     0x00aa_13e0,
     0x00b6_8770,
@@ -519,7 +523,6 @@ fn world(e: &mut Engine, variant: u32) -> World {
         (0x0082_5c00, resolved),
         (0x0095_0a60, anim),
         (0x0095_d0b0, bit(yes)),
-        (0x0097_4e90, 1),
         (0x00aa_13e0, block(e, &[])),
         (0x008c_1f80, 1),
     ] {

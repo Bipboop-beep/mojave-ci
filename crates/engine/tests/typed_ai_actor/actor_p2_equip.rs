@@ -123,7 +123,6 @@ const STAND_INS: &[(u32, u32)] = &[
     (0x0041_0220, T_HEALTH_DATA),
     (0x0048_73d0, T_FORM_HEALTH),
     (0x004c_0bf0, T_USE),
-    (0x0096_27f0, T_ZERO),
     (0x0094_62c0, T_ZERO),
     (0x0044_6390, T_GROUP),
     (0x004b_da70, T_ONE),
@@ -195,6 +194,7 @@ const STAND_INS: &[(u32, u32)] = &[
 /// The stand-ins at addresses of the claim's other pieces' members (`actor_magic.rs`, `actor_p3.rs`
 /// on) and one callee outside the family: a test with them does not name the AI family.
 const SIBLING_STAND_INS: &[(u32, u32)] = &[
+    (0x0096_27f0, T_ZERO),
     (0x008b_be00, T_ZERO),
     (0x008a_cba0, T_ZERO),
     (0x008c_1940, T_ZERO),
@@ -277,6 +277,9 @@ const BY_ADDRESS: &[u32] = &[
     0x0043_9e90,
     0x0095_0a60,
     0x005f_2440,
+    0x0049_6080,
+    0x0096_27f0,
+    0x0049_4740,
 ];
 
 fn ret(eax: u32) -> Ret {
