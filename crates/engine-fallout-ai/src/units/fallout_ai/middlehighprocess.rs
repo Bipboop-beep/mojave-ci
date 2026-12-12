@@ -1448,7 +1448,7 @@ pub fn middle_high_process_destructor(e: &mut Engine, this: Ptr<MiddleHighProces
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, p + 0x1b0));
         let limb = e.mem.u32(slot);
         if limb != 0 {
-            fn_00914ab0(e, Ptr::new(limb), 1);
+            e.call(0x0091_4ab0, &engine_core::args![Ptr::<()>::new(limb), 1u32]);
         }
         e.call(LIST_REMOVE_HEAD, &args![p + 0x1b0]);
     }
@@ -1817,7 +1817,7 @@ pub fn middle_high_process_resolve_equipment_queue(
         }
         if done {
             if item != 0 {
-                fn_00915790(e, Ptr::new(item), 1);
+                e.call(0x0091_5790, &engine_core::args![Ptr::<()>::new(item), 1u32]);
             }
             e.call(LIST_REMOVE_HEAD, &args![node]);
         } else {
@@ -1906,7 +1906,7 @@ pub fn middle_high_process_remove_queued_item(
         let item = node_item(e, node);
         if item != 0 && word(e, item, 0) == object && extra == word(e, item, 4) {
             cancel_queued_file(e, item);
-            fn_00915790(e, Ptr::new(item), 1);
+            e.call(0x0091_5790, &engine_core::args![Ptr::<()>::new(item), 1u32]);
             e.with_stack(4, |e, local| {
                 e.mem.set_u32(local.addr(), item);
                 let list = word(e, p, 0x230);
@@ -1999,7 +1999,7 @@ pub fn middle_high_process_remove_all_queued_items(e: &mut Engine, this: Ptr<Mid
         let item = node_item(e, node);
         if item != 0 {
             cancel_queued_file(e, item);
-            fn_00915790(e, Ptr::new(item), 1);
+            e.call(0x0091_5790, &engine_core::args![Ptr::<()>::new(item), 1u32]);
         }
         e.call(LIST_REMOVE_HEAD, &args![node]);
     }

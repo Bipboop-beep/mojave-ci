@@ -515,12 +515,12 @@ fn picked(e: &mut Engine, package: u32, reference: u32, current: u32) {
     );
     if target == reference {
         let name = e.vcall(package, SLOT_NAME, &[]).u32();
-        let package_name = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::identity_00464f30(e, crate::word_as(name)); words name, 0u32);
+        let package_name = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(name)); words name, 0u32);
         let kind = package_type(e, package) as u32;
         let kind_text = e
             .mem
             .u32(PACKAGE_TYPE_NAMES.wrapping_add(kind.wrapping_mul(4)));
-        let kind_name = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::identity_00464f30(e, crate::word_as(kind_text)); words kind_text, 0u32);
+        let kind_name = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(kind_text)); words kind_text, 0u32);
         let reference_name = e.call(REFERENCE_NAME, &args![reference]).u32();
         e.with_stack(LINE_SIZE, |e, line| {
             e.call(

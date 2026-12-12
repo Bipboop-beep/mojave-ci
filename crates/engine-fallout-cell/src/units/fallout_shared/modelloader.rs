@@ -2579,7 +2579,7 @@ pub fn fn_0043d5b0(e: &mut Engine, this: Ptr<QueuedTreeBillboard>) {
     e.mem.set_u32(this.addr(), QUEUED_TREE_BILLBOARD_VTABLE);
     let data = e.get(this, QueuedTreeBillboard::pBillboardData);
     if !data.is_null() {
-        fn_0043d640(e, data.cast(), 1);
+        e.call(0x0043_d640, &engine_core::args![data.cast::<()>(), 1u32]);
     }
     fn_0043bf80(e, this.cast());
 }

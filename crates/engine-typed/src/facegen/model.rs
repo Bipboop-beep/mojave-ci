@@ -663,7 +663,7 @@ fn strip_geometry(e: &mut Engine, this: Ptr, keep_properties: u8) {
         let property = typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_f340,
-            crate::cell_refs::fields::constant_004af340(e)
+            crate::cell_refs::fields::bipedanim_return_constant_1(e)
         );
         let geometry = model_geometry(e, this);
         e.call(REMOVE_PROPERTY, &args![geometry, property]);
@@ -1104,7 +1104,7 @@ pub fn extra_data_new(e: &mut Engine, this: Ptr, model: u32) -> Ptr {
     let name = typed_call!(
         crate::forms::FAMILY,
         0x0060_7340,
-        crate::forms::fields::read_u32_00607340(e)
+        crate::forms::fields::tesnpc_read_global_u32_2(e)
     );
     e.call(EXTRA_DATA_CONSTRUCT, &args![base, name]);
     e.mem.set_u32(base, MODEL_EXTRA_DATA_VTABLE);

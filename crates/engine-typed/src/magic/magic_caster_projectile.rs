@@ -115,7 +115,7 @@ pub fn magic_caster_fire_projectile(e: &mut Engine, this: Ptr) {
             let speed = f64::from(typed_call!(
                 crate::ai::FAMILY,
                 0x009b_0bd0,
-                crate::ai::fields::read_f32_009b0bd0(e, crate::word_as(setting))
+                crate::ai::fields::explosion_read_f32_at_74(e, crate::word_as(setting))
             ));
             let speed = x87_store32(x87_mul(setting_load(e, SPEED_SETTING), speed));
             let aim = e
@@ -180,7 +180,7 @@ pub fn magic_caster_fire_projectile(e: &mut Engine, this: Ptr) {
                 x87_store32(f64::from(typed_call!(
                     crate::ai::FAMILY,
                     0x009b_0bd0,
-                    crate::ai::fields::read_f32_009b0bd0(e, crate::word_as(setting))
+                    crate::ai::fields::explosion_read_f32_at_74(e, crate::word_as(setting))
                 )))
             } else {
                 1.0f32.to_bits()

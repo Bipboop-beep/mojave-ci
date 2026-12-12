@@ -140,7 +140,10 @@ pub fn fn_00527f40(e: &mut Engine) {
     const LOADER: u32 = 0x011c_9618;
     let loader = e.global::<u32>(LOADER);
     if loader != 0 {
-        fn_00527f90(e, Ptr::new(loader), 1);
+        e.call(
+            0x0052_7f90,
+            &engine_core::args![Ptr::<()>::new(loader), 1u32],
+        );
         e.set_global(LOADER, 0u32);
     }
 }

@@ -31,7 +31,7 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
     typed_call!(
         super::FAMILY,
         0x009c_a6c0,
-        super::fields::write_u32_009ca6c0(e, crate::word_as(this))
+        super::fields::combat_procedure_write_procedure_vtable(e, crate::word_as(this))
     );
 }
 

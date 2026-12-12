@@ -264,7 +264,7 @@ fn swap_data_for_save(e: &mut Engine, data: Ptr) {
     if (typed_call!(
         crate::forms::FAMILY,
         0x0040_1500,
-        crate::forms::fields::read_u8_00401500(e)
+        crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
         typed_call!(FAMILY, 0x0040_78c0, swap_data(e, data));
@@ -1094,13 +1094,21 @@ pub fn copy_from(e: &mut Engine, this: Ptr<EffectSetting>, source: Ptr) {
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0044_2a80,
-        crate::cell_refs::fields::write_u32_00442a80(e, crate::word_as(this), crate::word_as(word))
+        crate::cell_refs::fields::modelloader_write_u32_at_78(
+            e,
+            crate::word_as(this),
+            crate::word_as(word)
+        )
     );
     let word = typed_call!(FAMILY, 0x0040_7840, enchant_effect(e, Ptr::new(setting)));
     typed_call!(
         crate::forms::FAMILY,
         0x004f_ebd0,
-        crate::forms::fields::write_u32_004febd0(e, crate::word_as(this), crate::word_as(word))
+        crate::forms::fields::bgstalkingactivator_write_u32_at_7c(
+            e,
+            crate::word_as(this),
+            crate::word_as(word)
+        )
     );
     copy_word(e, this, setting, 0x004f_b070, 0x008a_c890);
     copy_word(e, this, setting, 0x004f_d3c0, 0x004f_b090);

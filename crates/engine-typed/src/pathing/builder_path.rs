@@ -389,7 +389,7 @@ pub fn build_segment(e: &mut Engine, this: Ptr<PathBuilder>, first: u32, last: u
             typed_call!(
                 crate::forms::FAMILY,
                 0x004f_f7e0,
-                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(local))
+                crate::forms::fields::write_save_game_vtable(e, crate::word_as(local))
             );
         }
         let mut index = 0u32;
@@ -567,12 +567,12 @@ impl AttemptLocals {
         typed_call!(
             crate::forms::FAMILY,
             0x004f_f7e0,
-            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(self.goal_copy))
+            crate::forms::fields::write_save_game_vtable(e, crate::word_as(self.goal_copy))
         );
         typed_call!(
             crate::forms::FAMILY,
             0x004f_f7e0,
-            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(self.start_copy))
+            crate::forms::fields::write_save_game_vtable(e, crate::word_as(self.start_copy))
         );
         e.call(TRIANGLE_ARRAY_A_DESTRUCT, &args![self.extra_triangles]);
         e.call(TRIANGLE_ARRAY_C_DESTRUCT, &args![self.path_triangles]);
@@ -722,7 +722,7 @@ pub fn build_navmesh_part(
             && !(typed_call!(
                 crate::forms::FAMILY,
                 0x0050_5c00,
-                crate::forms::fields::read_u8_00505c00(e, crate::word_as(req))
+                crate::forms::fields::read_u8_at_99(e, crate::word_as(req))
             ) != 0)
             && !(typed_call!(
                 crate::pathing::FAMILY,
@@ -852,7 +852,7 @@ pub fn build_navmesh_part(
                             typed_call!(
                                 crate::forms::FAMILY,
                                 0x004f_f7e0,
-                                crate::forms::fields::write_u32_004ff7e0(
+                                crate::forms::fields::write_save_game_vtable(
                                     e,
                                     crate::word_as(reached_end)
                                 )
@@ -877,7 +877,7 @@ pub fn build_navmesh_part(
                         typed_call!(
                             crate::forms::FAMILY,
                             0x004f_f7e0,
-                            crate::forms::fields::write_u32_004ff7e0(
+                            crate::forms::fields::write_save_game_vtable(
                                 e,
                                 crate::word_as(reached_end)
                             )
@@ -905,7 +905,10 @@ pub fn build_navmesh_part(
                     typed_call!(
                         crate::forms::FAMILY,
                         0x004f_f7e0,
-                        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(reached_end))
+                        crate::forms::fields::write_save_game_vtable(
+                            e,
+                            crate::word_as(reached_end)
+                        )
                     );
                     locals.destroy(e);
                     e.call(TRIANGLE_ARRAY_A_DESTRUCT, &args![search_triangles]);
@@ -919,7 +922,7 @@ pub fn build_navmesh_part(
                 typed_call!(
                     crate::forms::FAMILY,
                     0x004f_f7e0,
-                    crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(reached_end))
+                    crate::forms::fields::write_save_game_vtable(e, crate::word_as(reached_end))
                 );
             }
             let node_count = e.call(SOLUTION_CURRENT_NODE_COUNT, &args![sol]).u32();
@@ -1004,7 +1007,7 @@ pub fn build_navmesh_part(
                     typed_call!(
                         crate::forms::FAMILY,
                         0x004f_f7e0,
-                        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(local))
+                        crate::forms::fields::write_save_game_vtable(e, crate::word_as(local))
                     );
                     index += 1;
                 }
@@ -1099,7 +1102,7 @@ pub fn build_plain_segment(e: &mut Engine, this: Ptr<PathBuilder>, first: u32, l
             typed_call!(
                 crate::forms::FAMILY,
                 0x004f_f7e0,
-                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(copy))
+                crate::forms::fields::write_save_game_vtable(e, crate::word_as(copy))
             );
             index = index.wrapping_add(1);
         }

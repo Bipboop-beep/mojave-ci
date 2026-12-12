@@ -1641,7 +1641,15 @@ pub fn interface_load_model_file(e: &mut Engine, path: u32, loaded_by_loader: u3
         }
         let previous = e.mem.u32(TEMP_MODEL);
         if previous != 0 {
-            e.call(0x0044_31f0, &args![previous, 1u32]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_31f0,
+                crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_10(
+                    e,
+                    crate::word_as(previous),
+                    1u32
+                )
+            );
         }
         let block = e.call(OPERATOR_NEW, &args![0x10u32]).u32();
         let model = if block != 0 {
@@ -1668,7 +1676,15 @@ pub fn interface_load_model_file(e: &mut Engine, path: u32, loaded_by_loader: u3
 pub fn interface_clear_temp_model(e: &mut Engine) {
     let model = e.mem.u32(TEMP_MODEL);
     if model != 0 {
-        e.call(0x0044_31f0, &args![model, 1u32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_31f0,
+            crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_10(
+                e,
+                crate::word_as(model),
+                1u32
+            )
+        );
     }
     e.mem.set_u32(TEMP_MODEL, 0);
 }

@@ -216,7 +216,7 @@ pub fn set_size(e: &mut Engine, this: u32, new_size: u32, shrink: u8) {
             typed_call!(
                 crate::interface::FAMILY,
                 0x0072_ba80,
-                crate::interface::fields::ignore_0072ba80(
+                crate::interface::fields::recipemenu_empty_callback(
                     e,
                     crate::word_as(this),
                     crate::word_as(slot_at(buffer, new_size)),

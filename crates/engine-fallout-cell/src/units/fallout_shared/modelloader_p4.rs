@@ -478,7 +478,7 @@ pub fn fn_0044b180(e: &mut Engine, this: Ptr) {
         &args![Ptr::<()>::new(LOADED_FILE_LOCK)],
     );
     if e.mem.u32(this.addr()) == 0 {
-        fn_0044b1f0(e, this, 1);
+        e.call(0x0044_b1f0, &engine_core::args![this, 1u32]);
     }
 }
 

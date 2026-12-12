@@ -237,7 +237,7 @@ pub fn impact_entry_of_explosion(e: &mut Engine, this: Ptr, material: u32) -> u3
     if typed_call!(
         crate::forms::FAMILY,
         0x0051_6bf0,
-        crate::forms::fields::read_u32_00516bf0(e, crate::word_as(this))
+        crate::forms::fields::tesobjectcont_read_u32_at_90(e, crate::word_as(this))
     ) == 0
     {
         return 0;
@@ -245,7 +245,7 @@ pub fn impact_entry_of_explosion(e: &mut Engine, this: Ptr, material: u32) -> u3
     let set = typed_call!(
         crate::forms::FAMILY,
         0x0051_6bf0,
-        crate::forms::fields::read_u32_00516bf0(e, crate::word_as(this))
+        crate::forms::fields::tesobjectcont_read_u32_at_90(e, crate::word_as(this))
     );
     typed_call!(
         FAMILY,
@@ -394,7 +394,7 @@ pub fn init_item(e: &mut Engine, this: Ptr) {
     let sound = typed_call!(
         crate::forms::FAMILY,
         0x004f_d3c0,
-        crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(this))
+        crate::forms::fields::read_u32_at_84(e, crate::word_as(this))
     );
     if sound != 0 {
         let (_, form) = resolve_form(e, this.addr(), sound, TYPE_TES_SOUND);
@@ -406,13 +406,17 @@ pub fn init_item(e: &mut Engine, this: Ptr) {
         typed_call!(
             crate::forms::FAMILY,
             0x004f_ebf0,
-            crate::forms::fields::write_u32_004febf0(e, crate::word_as(this), crate::word_as(form))
+            crate::forms::fields::bgstalkingactivator_write_u32_at_94(
+                e,
+                crate::word_as(this),
+                crate::word_as(form)
+            )
         );
     }
     let set = typed_call!(
         crate::forms::FAMILY,
         0x0051_6bf0,
-        crate::forms::fields::read_u32_00516bf0(e, crate::word_as(this))
+        crate::forms::fields::tesobjectcont_read_u32_at_90(e, crate::word_as(this))
     );
     if set != 0 {
         let (id, form) = resolve_form(e, this.addr(), set, TYPE_BGS_IMPACT_DATA_SET);
@@ -420,7 +424,7 @@ pub fn init_item(e: &mut Engine, this: Ptr) {
         if typed_call!(
             crate::forms::FAMILY,
             0x0051_6bf0,
-            crate::forms::fields::read_u32_00516bf0(e, crate::word_as(this))
+            crate::forms::fields::tesobjectcont_read_u32_at_90(e, crate::word_as(this))
         ) == 0
         {
             let (name, form_id) = name_and_id(e, this.addr());
@@ -499,7 +503,7 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 typed_call!(
                     crate::ai::FAMILY,
                     0x006e_cd40,
-                    crate::ai::fields::write_u32_006ecd40(
+                    crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
                         e,
                         crate::word_as(object + ENCHANTABLE),
                         crate::word_as(id)
@@ -556,7 +560,7 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 typed_call!(
                     crate::forms::FAMILY,
                     0x0048_3170,
-                    crate::forms::fields::write_u16_00483170(
+                    crate::forms::fields::tesenchantableform_write_u16_at_8(
                         e,
                         crate::word_as(object + ENCHANTABLE),
                         crate::word_as(amount)
@@ -568,7 +572,7 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 typed_call!(
                     crate::ai::FAMILY,
                     0x006e_cd40,
-                    crate::ai::fields::write_u32_006ecd40(
+                    crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
                         e,
                         crate::word_as(object + IMAGE_SPACE_MODIFIABLE),
                         crate::word_as(id)
@@ -627,7 +631,7 @@ pub fn save(e: &mut Engine, this: Ptr) {
     let sound1 = typed_call!(
         crate::forms::FAMILY,
         0x004f_d3c0,
-        crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(this))
+        crate::forms::fields::read_u32_at_84(e, crate::word_as(this))
     );
     let id = id_of(e, this.addr(), GET_SOUND1);
     typed_call!(FAMILY, 0x004f_b090, set_word_84(e, this, id));
@@ -636,12 +640,16 @@ pub fn save(e: &mut Engine, this: Ptr) {
     typed_call!(
         crate::forms::FAMILY,
         0x004f_ebf0,
-        crate::forms::fields::write_u32_004febf0(e, crate::word_as(this), crate::word_as(id))
+        crate::forms::fields::bgstalkingactivator_write_u32_at_94(
+            e,
+            crate::word_as(this),
+            crate::word_as(id)
+        )
     );
     let impact = typed_call!(
         crate::forms::FAMILY,
         0x0051_6bf0,
-        crate::forms::fields::read_u32_00516bf0(e, crate::word_as(this))
+        crate::forms::fields::tesobjectcont_read_u32_at_90(e, crate::word_as(this))
     );
     let id = id_of(e, this.addr(), GET_IMPACT_DATA_SET);
     typed_call!(FAMILY, 0x004f_b0b0, set_word_90(e, this, id));
@@ -649,7 +657,7 @@ pub fn save(e: &mut Engine, this: Ptr) {
     if (typed_call!(
         crate::forms::FAMILY,
         0x0040_1500,
-        crate::forms::fields::read_u8_00401500(e)
+        crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
         e.call(DATA_ENDIAN, &args![object + DATA]);
@@ -667,7 +675,7 @@ pub fn save(e: &mut Engine, this: Ptr) {
     if (typed_call!(
         crate::forms::FAMILY,
         0x0040_1500,
-        crate::forms::fields::read_u8_00401500(e)
+        crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
         e.call(DATA_ENDIAN, &args![object + DATA]);
@@ -682,7 +690,11 @@ pub fn save(e: &mut Engine, this: Ptr) {
     typed_call!(
         crate::forms::FAMILY,
         0x004f_ebf0,
-        crate::forms::fields::write_u32_004febf0(e, crate::word_as(this), crate::word_as(sound2))
+        crate::forms::fields::bgstalkingactivator_write_u32_at_94(
+            e,
+            crate::word_as(this),
+            crate::word_as(sound2)
+        )
     );
     typed_call!(FAMILY, 0x004f_b0b0, set_word_90(e, this, impact));
 
@@ -744,7 +756,7 @@ pub fn copy(e: &mut Engine, this: Ptr, other: u32) {
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0057_bd60,
-        crate::cell_refs::fields::write_u32_0057bd60(
+        crate::cell_refs::fields::tesobjectrefr_write_u32_at_70(
             e,
             crate::word_as(this),
             crate::word_as(placed)
@@ -871,7 +883,7 @@ pub fn clone3d(e: &mut Engine, this: Ptr, reference: u32, flag: u8) -> u32 {
     if !(typed_call!(
         crate::forms::FAMILY,
         0x004f_b970,
-        crate::forms::fields::read_u8_004fb970(e, crate::word_as(reference))
+        crate::forms::fields::read_u8_at_d9(e, crate::word_as(reference))
     ) != 0)
     {
         return e

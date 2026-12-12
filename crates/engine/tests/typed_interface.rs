@@ -5547,6 +5547,11 @@ const BUILT_AROUND_WRAPS: &[&str] = &["script_lines"];
 /// the host's dialogue topic index registers over it (`crates/host/src/topic_index.rs` says the
 /// family then goes by address), JIP LN's dialogue patch wraps it (`patch_rows/dialogue.rs`).
 const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
+    // The host and extenders replace these four entries in the wrapped family.
+    ("wrapped", 0x0043_c3b0),
+    ("wrapped", 0x0045_12a0),
+    ("wrapped", 0x005b_5e40),
+    ("wrapped", 0x008d_9300),
     ("topic_search", 0x0061_a310),
     // The families converted since hold addresses that a built-in extender, fix or the
     // host registers over, so their family goes by address while one runs.

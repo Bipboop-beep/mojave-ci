@@ -240,7 +240,7 @@ pub fn load_queued_sub_buffers(e: &mut Engine, this: Ptr, kind: i32) {
                             let list = typed_call!(
                                 crate::scripts::FAMILY,
                                 0x005d_43c0,
-                                crate::scripts::fields::member_address_005d43c0(
+                                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
                                     e,
                                     crate::word_as(reference)
                                 )
@@ -265,7 +265,7 @@ pub fn load_queued_sub_buffers(e: &mut Engine, this: Ptr, kind: i32) {
                         let list = typed_call!(
                             crate::scripts::FAMILY,
                             0x005d_43c0,
-                            crate::scripts::fields::member_address_005d43c0(
+                            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
                                 e,
                                 crate::word_as(reference)
                             )

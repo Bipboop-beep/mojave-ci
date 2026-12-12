@@ -141,7 +141,7 @@ pub fn node_reach(e: &mut Engine, request: u32, node: u32) -> f32 {
         typed_call!(
             crate::ai::FAMILY,
             0x009b_0bd0,
-            crate::ai::fields::read_f32_009b0bd0(e, crate::word_as(request))
+            crate::ai::fields::explosion_read_f32_at_74(e, crate::word_as(request))
         )
     }
 }
@@ -263,7 +263,7 @@ pub fn direct_line(e: &mut Engine, this: Ptr<PathBuilder>, start: u32, goal: u32
                     typed_call!(
                         crate::forms::FAMILY,
                         0x004f_f7e0,
-                        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(*location))
+                        crate::forms::fields::write_save_game_vtable(e, crate::word_as(*location))
                     );
                 }
                 return false;
@@ -278,7 +278,7 @@ pub fn direct_line(e: &mut Engine, this: Ptr<PathBuilder>, start: u32, goal: u32
             typed_call!(
                 crate::forms::FAMILY,
                 0x004f_f7e0,
-                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(*location))
+                crate::forms::fields::write_save_game_vtable(e, crate::word_as(*location))
             );
         }
         true
@@ -589,7 +589,7 @@ pub fn closest_triangle_point(
                 let radius = typed_call!(
                     crate::ai::FAMILY,
                     0x009b_0bd0,
-                    crate::ai::fields::read_f32_009b0bd0(e, crate::word_as(req))
+                    crate::ai::fields::explosion_read_f32_at_74(e, crate::word_as(req))
                 );
                 let point = location_point(e, location, f.at(-0x78));
                 let navmesh = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
@@ -718,7 +718,7 @@ pub fn closest_triangle_point(
             typed_call!(
                 crate::forms::FAMILY,
                 0x004f_f7e0,
-                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+                crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
             );
             return false;
         }
@@ -738,13 +738,13 @@ pub fn closest_triangle_point(
         typed_call!(
             crate::forms::FAMILY,
             0x004f_f7e0,
-            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(local))
+            crate::forms::fields::write_save_game_vtable(e, crate::word_as(local))
         );
         e.call(INFO_LIST_DESTRUCT, &args![list]);
         typed_call!(
             crate::forms::FAMILY,
             0x004f_f7e0,
-            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+            crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
         );
         true
     })
@@ -1112,7 +1112,7 @@ pub fn entry_location(
             typed_call!(
                 crate::forms::FAMILY,
                 0x004f_f7e0,
-                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(local))
+                crate::forms::fields::write_save_game_vtable(e, crate::word_as(local))
             );
             e.call(NAV_HOLDER_RELEASE, &args![holder]);
             return true;
@@ -1176,7 +1176,7 @@ pub fn entry_location(
         typed_call!(
             crate::forms::FAMILY,
             0x004f_f7e0,
-            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(local))
+            crate::forms::fields::write_save_game_vtable(e, crate::word_as(local))
         );
         e.call(PORTAL_ARRAY_DESTRUCT, &args![portals]);
         e.call(NAV_HOLDER_RELEASE, &args![holder]);
@@ -1284,7 +1284,7 @@ pub fn exit_location(
             typed_call!(
                 crate::forms::FAMILY,
                 0x004f_f7e0,
-                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(local))
+                crate::forms::fields::write_save_game_vtable(e, crate::word_as(local))
             );
             e.call(NAV_HOLDER_RELEASE, &args![holder]);
             return true;
@@ -1343,7 +1343,7 @@ pub fn exit_location(
         typed_call!(
             crate::forms::FAMILY,
             0x004f_f7e0,
-            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(local))
+            crate::forms::fields::write_save_game_vtable(e, crate::word_as(local))
         );
         e.call(PORTAL_ARRAY_DESTRUCT, &args![portals]);
         e.call(NAV_HOLDER_RELEASE, &args![holder]);

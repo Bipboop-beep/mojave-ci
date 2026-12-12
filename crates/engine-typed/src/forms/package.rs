@@ -112,7 +112,6 @@ const CONDITIONS_SIZE: u32 = 8;
 /// another (`CopyComponent`) and comparing with one.
 const IDLE_COLLECTION_SIZE: u32 = 0x10;
 const IDLE_COLLECTION_CONSTRUCT: u32 = 0x0047_9790;
-const IDLE_COLLECTION_DELETE: u32 = 0x0067_0b60;
 const SLOT_COPY_COMPONENT: u32 = 8;
 const SLOT_IDLE_COMPARE: u32 = 0xc;
 /// The data object's slots copying another and comparing with one; the combat style's comparison
@@ -130,7 +129,6 @@ const LOCATION_TYPE_LINKED_REFERENCE: i32 = 6;
 const LINKED_REFERENCE: u32 = 0x0056_9b80;
 /// `PackageLocation`: its size, deleting destructor (flags) and copy (source, 0).
 const LOCATION_SIZE: u32 = 0xc;
-const LOCATION_DELETE: u32 = 0x0067_0b30;
 const LOCATION_COPY: u32 = 0x0067_f4d0;
 /// The location type for which the search location is the package's own location.
 const LOCATION_TYPE_SEVEN: i32 = 7;
@@ -302,7 +300,11 @@ fn replace_location(e: &mut Engine, slot: u32, source: u32) {
     if source == 0 {
         let old = e.mem.u32(slot);
         if old != 0 {
-            e.call(LOCATION_DELETE, &args![old, 1u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0067_0b30,
+                crate::forms::destroy::package_location_destructor(e, crate::word_as(old), 1u32)
+            );
         }
         e.mem.set_u32(slot, 0);
     } else {
@@ -549,7 +551,15 @@ pub fn set_pack_type(e: &mut Engine, this: u32, new_type: i32) {
         let location = new_location(e);
         typed_call!(FAMILY, 0x0067_1e10, set_second_location(e, this, location));
         if location != 0 {
-            e.call(LOCATION_DELETE, &args![location, 1u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0067_0b30,
+                crate::forms::destroy::package_location_destructor(
+                    e,
+                    crate::word_as(location),
+                    1u32
+                )
+            );
         }
     }
 }
@@ -882,7 +892,15 @@ pub fn set_idle_collection(e: &mut Engine, this: u32, source: u32) {
     if source == 0 {
         let current = e.mem.u32(field);
         if current != 0 {
-            e.call(IDLE_COLLECTION_DELETE, &args![current, 1u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0067_0b60,
+                crate::forms::destroy::scalar_deleting_destructor_63(
+                    e,
+                    crate::word_as(current),
+                    1u32
+                )
+            );
         }
         e.mem.set_u32(field, 0);
         return;
@@ -1278,8 +1296,15 @@ pub fn init_item(e: &mut Engine, this: u32) {
                 .u32();
             (resolved, style)
         });
-        const SET_STYLE: u32 = 0x0067_3400;
-        e.call(SET_STYLE, &args![this, style]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0067_3400,
+            crate::ai::fields::low_process_set_second_generic_location(
+                e,
+                crate::word_as(this),
+                crate::word_as(style)
+            )
+        );
         if read_combat_style(e, this) == 0 {
             let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
             let name = e.vcall(this, SLOT_FORM_NAME, &[]).u32();
@@ -1288,8 +1313,15 @@ pub fn init_item(e: &mut Engine, this: u32) {
     }
 
     for (action, kind) in EVENT_ACTIONS.into_iter().zip(0u32..) {
-        const SET_KIND: u32 = 0x0041_fd00;
-        e.call(SET_KIND, &args![at(this, action), kind]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0041_fd00,
+            crate::magic::fields::non_actor_magic_caster_set_current_spell(
+                e,
+                crate::word_as(at(this, action)),
+                crate::word_as(kind)
+            )
+        );
     }
     for action in EVENT_ACTIONS {
         e.call(EVENT_ACTION_INIT_ITEM, &args![at(this, action), this]);
@@ -1327,7 +1359,15 @@ pub fn init_item(e: &mut Engine, this: u32) {
                 e.call(LOCATION_SET_TYPE, &args![made, LOCATION_TYPE_SIX]);
                 typed_call!(FAMILY, 0x0067_1d30, set_location(e, this, made));
                 if made != 0 {
-                    e.call(LOCATION_DELETE, &args![made, 1u32]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0067_0b30,
+                        crate::forms::destroy::package_location_destructor(
+                            e,
+                            crate::word_as(made),
+                            1u32
+                        )
+                    );
                 }
             }
         }

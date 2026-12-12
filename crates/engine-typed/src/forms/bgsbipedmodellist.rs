@@ -214,7 +214,11 @@ pub fn bgs_biped_model_list_copy_component(e: &mut Engine, this: Ptr, other: Ptr
     typed_call!(
         crate::ai::FAMILY,
         0x006e_cd40,
-        crate::ai::fields::write_u32_006ecd40(e, crate::word_as(this), crate::word_as(list))
+        crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+            e,
+            crate::word_as(this),
+            crate::word_as(list)
+        )
     );
 }
 

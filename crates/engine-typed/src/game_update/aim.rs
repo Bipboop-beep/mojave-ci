@@ -481,7 +481,10 @@ fn in_frame(e: &mut Engine, f: Frame, this: u32) {
         let at = typed_call!(
             crate::scripts::FAMILY,
             0x005d_f5b0,
-            crate::scripts::fields::member_address_005df5b0(e, crate::word_as(this))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_de0(
+                e,
+                crate::word_as(this)
+            )
         )
         .addr();
         copy_words(e, at, origin, 3);

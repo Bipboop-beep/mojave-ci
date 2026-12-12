@@ -928,7 +928,7 @@ pub fn map_menu_calculate_player_marker_space(
                 typed_call!(
                     crate::forms::FAMILY,
                     0x004f_f7e0,
-                    crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(temporary))
+                    crate::forms::fields::write_save_game_vtable(e, crate::word_as(temporary))
                 );
                 let root = field(e, at, ROOT_SPACE);
                 if e.call(0x006d_e250, &args![Ptr::<()>::new(location)]).bool()
@@ -940,7 +940,7 @@ pub fn map_menu_calculate_player_marker_space(
                     typed_call!(
                         crate::forms::FAMILY,
                         0x004f_f7e0,
-                        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+                        crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
                     );
                     break;
                 }
@@ -948,7 +948,7 @@ pub fn map_menu_calculate_player_marker_space(
             typed_call!(
                 crate::forms::FAMILY,
                 0x004f_f7e0,
-                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+                crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
             );
             node = next(e, node);
         }
@@ -2544,7 +2544,7 @@ fn add_door_marker(e: &mut Engine, at: u32, reference: u32) {
     if typed_call!(
         crate::forms::FAMILY,
         0x0047_7ba0,
-        crate::forms::fields::read_u32_00477ba0(e, crate::word_as(reference))
+        crate::forms::fields::test_bit_23_at_8(e, crate::word_as(reference))
     ) || e.call(REFERENCE_SKIPPED_B, &args![reference]).bool()
         || door == 0
         || e.call(DOOR_SKIPPED, &args![door]).bool()
@@ -2934,7 +2934,7 @@ pub fn map_menu_update_companion_markers(e: &mut Engine, this: Ptr) {
     let mut node = typed_call!(
         crate::forms::FAMILY,
         0x005e_b7e0,
-        crate::forms::fields::member_address_005eb7e0(e, crate::word_as(player))
+        crate::forms::fields::bgsperk_member_address_at_5fc(e, crate::word_as(player))
     );
     while node != 0 {
         let companion = item(e, node);

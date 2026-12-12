@@ -115,7 +115,7 @@ pub fn shader_hit_distance_test(e: &mut Engine, reference: u32, flag: u8) -> boo
         && !engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0047_7ba0,
-            crate::forms::fields::read_u32_00477ba0(e, crate::word_as(reference))
+            crate::forms::fields::test_bit_23_at_8(e, crate::word_as(reference))
         )
     {
         if flag == 0 {

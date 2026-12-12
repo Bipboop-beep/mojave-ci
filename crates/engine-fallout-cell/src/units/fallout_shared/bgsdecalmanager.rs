@@ -947,7 +947,10 @@ pub fn fn_004a03f0(e: &mut Engine, this: Ptr<BGSDecalManager>) {
             fn_004a2d50(e, Ptr::new(emitter));
             if e.call(EMITTER_FINISHED, &args![emitter]).bool() {
                 e.call(EMITTER_LIST_REMOVE, &args![emitters, node]);
-                fn_004a0490(e, Ptr::new(emitter), 1);
+                e.call(
+                    0x004a_0490,
+                    &engine_core::args![Ptr::<()>::new(emitter), 1u32],
+                );
             }
         }
     });

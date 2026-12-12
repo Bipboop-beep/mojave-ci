@@ -213,7 +213,7 @@ pub fn fn_004d5570(e: &mut Engine, data: u32, size: u32) -> u32 {
     let mut anim = 0u32;
     let fail = |e: &mut Engine, anim: u32| {
         if anim != 0 {
-            lip_synch_anim_scalar_deleting_destructor(e, Ptr::new(anim), 1);
+            e.call(0x004d_5850, &engine_core::args![Ptr::<()>::new(anim), 1u32]);
         }
         0
     };

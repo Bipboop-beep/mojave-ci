@@ -441,7 +441,10 @@ pub fn fn_004a4340(e: &mut Engine, this: Ptr<BGSDecalManager>) {
             e.call(OCCLUSION_QUERY_RELEASE, &args![query, zero_word, 1u32]);
             let query = e.mem.u32(decal + 0x1c);
             if query != 0 {
-                fn_004a4410(e, Ptr::new(query), 1);
+                e.call(
+                    0x004a_4410,
+                    &engine_core::args![Ptr::<()>::new(query), 1u32],
+                );
             }
             e.mem.set_u32(decal + 0x1c, 0);
         }

@@ -951,7 +951,7 @@ pub fn fn_0058ac10(e: &mut Engine, this: Ptr) {
         if typed_call!(
             crate::forms::FAMILY,
             0x0040_1500,
-            crate::forms::fields::read_u8_00401500(e)
+            crate::forms::fields::read_byte_order_flag(e)
         ) != 0
         {
             e.call(SWAP_ANAM, &args![ids]);
@@ -969,7 +969,7 @@ pub fn fn_0058ac10(e: &mut Engine, this: Ptr) {
         if typed_call!(
             crate::forms::FAMILY,
             0x0040_1500,
-            crate::forms::fields::read_u8_00401500(e)
+            crate::forms::fields::read_byte_order_flag(e)
         ) != 0
         {
             e.call(SWAP_ANAM, &args![ids]);
@@ -979,7 +979,7 @@ pub fn fn_0058ac10(e: &mut Engine, this: Ptr) {
     if typed_call!(
         crate::forms::FAMILY,
         0x0040_1500,
-        crate::forms::fields::read_u8_00401500(e)
+        crate::forms::fields::read_byte_order_flag(e)
     ) != 0
     {
         typed_call!(
@@ -996,7 +996,7 @@ pub fn fn_0058ac10(e: &mut Engine, this: Ptr) {
     if typed_call!(
         crate::forms::FAMILY,
         0x0040_1500,
-        crate::forms::fields::read_u8_00401500(e)
+        crate::forms::fields::read_byte_order_flag(e)
     ) != 0
     {
         typed_call!(

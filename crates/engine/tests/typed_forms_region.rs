@@ -1896,16 +1896,21 @@ fn player_region_list_is_embedded_and_world_change_notifies_only_active_worlds()
         .assert_same();
     Diff::new(entry!(0x004f_1260, region::set_world_space(Ptr, u32)))
         .record()
+        .family(&engine_typed::cell_refs::CELL_REFS)
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1]), Input::Of(&[0, 1])])
         .setup(|e, case| {
             const TES: u32 = 0x011c_3f2c;
             e.map(TES, WORD_SIZE);
-            e.set_global(TES, 0x1234_5678u32);
-            let active = case.word(1);
-            let testing = case.word(2);
-            e.register_double(0x0054_9580, move |_, _| active.into_ret());
+            const TESTING: u32 = 0x620;
+            const FLAGS: u32 = 8;
+            const ACTIVE: u32 = 0x40;
+            let tes = e.mem.alloc(TESTING + 1);
+            e.set_global(TES, tes);
+            e.mem.set_u8(tes + TESTING, case.word(2) as u8);
+            let region = dirty_region(e, 0x24);
+            e.mem.set_u32(region + FLAGS, case.word(1) * ACTIVE);
             e.register(0x0058_6280, |_, _| Ret::default());
-            vec![dirty_region(e, 0x24), case.word(0)]
+            vec![region, case.word(0)]
         })
         .run()
         .assert_same();

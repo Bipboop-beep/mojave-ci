@@ -234,7 +234,7 @@ pub fn combat_style(e: &mut Engine, this: Ptr) -> u32 {
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(actor))
     );
     let mut style = typed_call!(
         extra_data::FAMILY,
@@ -275,7 +275,7 @@ pub fn set_combat_style(e: &mut Engine, this: Ptr, style: u32) {
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(actor))
     );
     typed_call!(
         extra_data::FAMILY,
@@ -323,7 +323,7 @@ pub fn set_has_been_eaten(e: &mut Engine, this: Ptr, value: u8) {
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(actor))
     );
     let mut extra = typed_call!(
         dispatch::FAMILY,
@@ -335,7 +335,10 @@ pub fn set_has_been_eaten(e: &mut Engine, this: Ptr, value: u8) {
         let list = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(actor)
+            )
         );
         typed_call!(
             extra_data::FAMILY,
@@ -345,7 +348,10 @@ pub fn set_has_been_eaten(e: &mut Engine, this: Ptr, value: u8) {
         let list = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(actor)
+            )
         );
         extra = typed_call!(
             dispatch::FAMILY,
@@ -477,7 +483,7 @@ pub fn slot_3e8_after_test(
     typed_call!(
         crate::forms::FAMILY,
         0x0049_38c0,
-        crate::forms::fields::read_u8_004938c0(e, crate::word_as(first))
+        crate::forms::fields::run_read_u8_at_384(e, crate::word_as(first))
     );
     e.vcall(this.addr(), 0x3e8, &args![first, second, u32::from(third)])
         .bool()
@@ -793,7 +799,11 @@ pub fn reload(e: &mut Engine, this: Ptr, weapon: u32, mode: i32, flag: u8) -> bo
         typed_call!(
             FAMILY,
             0x006e_cd40,
-            super::fields::write_u32_006ecd40(e, crate::word_as(change), crate::word_as(count))
+            super::fields::combatprocedureattackmelee_write_u32_at_4(
+                e,
+                crate::word_as(change),
+                crate::word_as(count)
+            )
         );
         if mode == 1 {
             let mut group_id = engine_core::abi::RetVal::into_ret(typed_call!(
@@ -809,7 +819,7 @@ pub fn reload(e: &mut Engine, this: Ptr, weapon: u32, mode: i32, flag: u8) -> bo
             if (typed_call!(
                 crate::forms::FAMILY,
                 0x0049_38c0,
-                crate::forms::fields::read_u8_004938c0(e, crate::word_as(weapon))
+                crate::forms::fields::run_read_u8_at_384(e, crate::word_as(weapon))
             ) != 0)
             {
                 group_id = group_id.wrapping_sub(0x17);
@@ -862,7 +872,15 @@ pub fn reload(e: &mut Engine, this: Ptr, weapon: u32, mode: i32, flag: u8) -> bo
         }
     }
     if item != 0 {
-        e.call(0x0044_59e0, &args![item, 1u32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_59e0,
+            crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                e,
+                crate::word_as(item),
+                1u32
+            )
+        );
     }
     reloaded
 }
@@ -974,7 +992,11 @@ pub fn use_ammo(e: &mut Engine, this: Ptr, amount: u32) -> u32 {
     typed_call!(
         FAMILY,
         0x006e_cd40,
-        super::fields::write_u32_006ecd40(e, crate::word_as(change), crate::word_as(left))
+        super::fields::combatprocedureattackmelee_write_u32_at_4(
+            e,
+            crate::word_as(change),
+            crate::word_as(left)
+        )
     );
     if e.call(SHOULD_USE_AMMO, &args![actor, weapon]).bool() {
         let change = slot(e, 0x14c);
@@ -991,7 +1013,11 @@ pub fn use_ammo(e: &mut Engine, this: Ptr, amount: u32) -> u32 {
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0056_0cf0,
-                crate::cell_refs::fields::write_f32_00560cf0(e, crate::word_as(drain), 0.0f32)
+                crate::cell_refs::fields::tesobjectrefr_write_f32_at_8(
+                    e,
+                    crate::word_as(drain),
+                    0.0f32
+                )
             );
         }
         let mut regenerated = false;

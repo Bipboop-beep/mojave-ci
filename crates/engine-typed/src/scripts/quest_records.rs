@@ -53,7 +53,7 @@ pub fn stage_find_item(e: &mut Engine, this: Ptr, value: u8) -> u32 {
             && u32::from(typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_c980,
-                crate::scripts::fields::read_u8_005dc980(e, crate::word_as(item))
+                crate::scripts::fields::tesscriptfunctions_read_u8_at_64(e, crate::word_as(item))
             )) & 0xff
                 == u32::from(value)
         {
@@ -294,7 +294,10 @@ pub fn quest_target_get_reference(e: &mut Engine, this: Ptr, follow: u8) -> Ptr 
         let extra = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(reference))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(reference)
+            )
         );
         let pointed = typed_call!(
             crate::extra_data::FAMILY,

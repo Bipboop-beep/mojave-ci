@@ -601,7 +601,7 @@ pub fn fn_00501050(e: &mut Engine, this: Ptr<BGSTerminal>) {
         let item = e.mem.u32(item_at);
         e.call(LIST_REMOVE_FIRST, &args![list]);
         if item != 0 {
-            fn_005010c0(e, Ptr::new(item), 1);
+            e.call(0x0050_10c0, &engine_core::args![Ptr::<()>::new(item), 1u32]);
         }
     }
 }

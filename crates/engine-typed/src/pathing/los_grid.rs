@@ -691,7 +691,10 @@ pub fn grid_map_dtor(e: &mut Engine, this: Ptr<LosGridMap>) {
     typed_call!(
         crate::forms::FAMILY,
         0x004f_f7e0,
-        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(this.byte_add(GRID_MAP_CENTER)))
+        crate::forms::fields::write_save_game_vtable(
+            e,
+            crate::word_as(this.byte_add(GRID_MAP_CENTER))
+        )
     );
     typed_call!(FAMILY, 0x006e_0f90, table_dtor(e, this.byte_add(8)));
     e.call(REF_OBJECT_DESTRUCT, &args![this]);
@@ -1284,7 +1287,7 @@ pub fn char_array_set_size(e: &mut Engine, this: Ptr, size: u32, shrink: u8) {
         typed_call!(
             crate::interface::FAMILY,
             0x0072_ba80,
-            crate::interface::fields::ignore_0072ba80(
+            crate::interface::fields::recipemenu_empty_callback(
                 e,
                 crate::word_as(this),
                 crate::word_as(at),

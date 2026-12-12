@@ -293,7 +293,7 @@ fn grid_steps_cell(e: &mut Engine, pending: GridStepsCell) -> Option<u32> {
         && typed_call!(
             crate::cell_refs::FAMILY,
             0x0045_0fd0,
-            crate::cell_refs::fields::read_u8_00450fd0(e, crate::word_as(cell))
+            crate::cell_refs::fields::tes_read_u8_at_26(e, crate::word_as(cell))
         ) == 5)
         .then_some(cell)
 }
@@ -762,7 +762,10 @@ pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, fl
                 typed_call!(
                     crate::magic::FAMILY,
                     0x0068_a830,
-                    crate::magic::fields::read_u32_0068a830(e, crate::word_as(world))
+                    crate::magic::fields::bstempeffectparticle_read_u32_at_50(
+                        e,
+                        crate::word_as(world)
+                    )
                 );
             }
             if far {
@@ -1125,7 +1128,7 @@ pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
                         if typed_call!(
                             crate::cell_refs::FAMILY,
                             0x0045_0fd0,
-                            crate::cell_refs::fields::read_u8_00450fd0(e, crate::word_as(cell))
+                            crate::cell_refs::fields::tes_read_u8_at_26(e, crate::word_as(cell))
                         ) == 5
                         {
                             let flag = (loading_menu_visible == 0) as u8;
@@ -1170,7 +1173,7 @@ pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0045_1520,
-            crate::cell_refs::fields::write_u8_00451520(e, 1u8)
+            crate::cell_refs::fields::tes_write_grid_flag_1(e, 1u8)
         );
         typed_call!(
             crate::scene::FAMILY,
@@ -2269,7 +2272,7 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0045_1590,
-            crate::cell_refs::fields::write_u8_00451590(e, 0u8)
+            crate::cell_refs::fields::tes_write_grid_flag_2(e, 0u8)
         );
         let point_words = [
             e.mem.u32(point.addr()),
@@ -2297,7 +2300,7 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0045_1590,
-        crate::cell_refs::fields::write_u8_00451590(e, 1u8)
+        crate::cell_refs::fields::tes_write_grid_flag_2(e, 1u8)
     );
     if !typed_call!(
         crate::game_update::FAMILY,

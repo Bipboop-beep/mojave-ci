@@ -856,7 +856,7 @@ pub fn uninitialized_copy_a(
 /// with the address and the byte the exe's frame left (`0043b1d0` reads only its first word; 0
 /// here).
 pub fn unwrap(e: &mut Engine, iterator: u32) -> u32 {
-    typed_call!(crate::cell_refs::FAMILY, 0x0043_b1d0, crate::cell_refs::fields::read_u32_0043b1d0(e, crate::word_as(iterator)); words iterator, 0u32)
+    typed_call!(crate::cell_refs::FAMILY, 0x0043_b1d0, crate::cell_refs::fields::modelloader_read_u32(e, crate::word_as(iterator)); words iterator, 0u32)
 }
 
 // Typed from 0065fe60

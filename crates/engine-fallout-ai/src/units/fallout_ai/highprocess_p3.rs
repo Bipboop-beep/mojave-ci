@@ -13159,7 +13159,10 @@ pub fn fn_008f21f0(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
                 &args![PROCESS_LISTS_GLOBAL, crime],
             );
             if crime != 0 {
-                fn_008f25e0(e, Ptr::new(crime), 1);
+                e.call(
+                    0x008f_25e0,
+                    &engine_core::args![Ptr::<()>::new(crime), 1u32],
+                );
             }
             let extra_list = e.call(REFERENCE_EXTRA_DATA, &args![actor]).u32();
             list = e

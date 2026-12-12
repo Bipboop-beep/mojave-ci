@@ -67,7 +67,7 @@ pub fn fn_00571760(e: &mut Engine, this: Ptr, item: u32) {
         if typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_d010,
-            crate::cell_refs::fields::read_u8_004ad010(e, crate::word_as(item))
+            crate::cell_refs::fields::bipedanim_test_bit_2_at_100(e, crate::word_as(item))
         ) && me == e.global::<u32>(GLOBAL_PLAYER)
             && (!typed_call!(
                 crate::game_update::FAMILY,
@@ -78,7 +78,7 @@ pub fn fn_00571760(e: &mut Engine, this: Ptr, item: u32) {
             let hook = typed_call!(
                 crate::forms::FAMILY,
                 0x0050_4e60,
-                crate::forms::fields::member_address_00504e60(e, crate::word_as(item))
+                crate::forms::fields::member_address_at_1e8(e, crate::word_as(item))
             );
             typed_call!(
                 crate::interface::FAMILY,
@@ -160,7 +160,7 @@ pub fn fn_00571760(e: &mut Engine, this: Ptr, item: u32) {
                 && typed_call!(
                     crate::forms::FAMILY,
                     0x0046_e8c0,
-                    crate::forms::fields::read_u8_0046e8c0(e, crate::word_as(item))
+                    crate::forms::fields::tesdatahandler_test_bit_5_at_100(e, crate::word_as(item))
                 )
             {
                 drawn = 1;
@@ -294,7 +294,15 @@ pub fn tes_object_refr_remove_weapon(e: &mut Engine, this: Ptr) {
         let entry = e.call(0x004c_8c10, &args![changes, 5u32, 0u32]).u32();
         if entry != 0 {
             worn_form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, entry));
-            e.call(0x0044_59e0, &args![entry, 1u32]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_59e0,
+                crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                    e,
+                    crate::word_as(entry),
+                    1u32
+                )
+            );
         }
     }
     let player = e.global::<u32>(GLOBAL_PLAYER);

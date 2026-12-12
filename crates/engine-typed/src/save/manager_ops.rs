@@ -507,7 +507,7 @@ pub fn bgssaveloadmanager_save_game(
         if typed_call!(
             crate::cell_refs::FAMILY,
             0x0056_21d0,
-            crate::cell_refs::fields::read_u32_005621d0(e, crate::word_as(game))
+            crate::cell_refs::fields::tesobjectrefr_test_bit_2_at_244(e, crate::word_as(game))
         ) {
             typed_call!(
                 crate::save::FAMILY,
@@ -942,7 +942,7 @@ pub fn fn_00850c20(e: &mut Engine, _unused_this: Ptr) {
     let multithreaded = typed_call!(
         crate::scripts::FAMILY,
         0x005b_b4d0,
-        crate::scripts::fields::read_u8_005bb4d0(e, crate::word_as(audio))
+        crate::scripts::fields::tesscriptfunctions_read_u8_at_6(e, crate::word_as(audio))
     );
     // `BSAudio::SetMultiThreaded(0)`, ten flushes, then the old setting back.
     let audio = typed_call!(
@@ -1110,13 +1110,13 @@ pub fn fn_00850d60(e: &mut Engine, _unused_this: Ptr) {
         typed_call!(
             crate::interface::FAMILY,
             0x007d_0bd0,
-            crate::interface::fields::write_u8_007d0bd0(e, crate::word_as(start_menu), 1u8)
+            crate::interface::fields::startmenu_write_u8_at_88(e, crate::word_as(start_menu), 1u8)
         );
         let start_menu = e.call(0x00a2_5920, &args![]).u32();
         typed_call!(
             crate::interface::FAMILY,
             0x007d_0bb0,
-            crate::interface::fields::write_u8_007d0bb0(e, crate::word_as(start_menu))
+            crate::interface::fields::startmenu_write_u8_at_87(e, crate::word_as(start_menu))
         );
     }
     let fade = typed_call!(

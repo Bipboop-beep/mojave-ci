@@ -689,7 +689,7 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
     typed_call!(
         crate::forms::FAMILY,
         0x004f_f7e0,
-        crate::forms::fields::write_u32_004ff7e0(
+        crate::forms::fields::write_save_game_vtable(
             e,
             crate::word_as(m.wrapping_add(FAILED_DESTINATION))
         )
@@ -1169,7 +1169,7 @@ pub fn fill_request(
         typed_call!(
             crate::forms::FAMILY,
             0x004f_f7e0,
-            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+            crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
         );
     });
 }
@@ -2659,7 +2659,7 @@ fn unstick_in_frame(e: &mut Engine, this: Ptr, frame: u32) {
         typed_call!(
             crate::forms::FAMILY,
             0x004f_f7e0,
-            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+            crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
         );
     }
     if !stuck {
@@ -2691,7 +2691,7 @@ fn replace_and_place(e: &mut Engine, this: Ptr, actor: u32, player: u32, frame: 
     typed_call!(
         crate::forms::FAMILY,
         0x004f_f7e0,
-        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+        crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
     );
     let radius = fpu_copy(e.mem.f32(FAILURE_TARGET_RADIUS));
     set_request_float(e, request, 0x74, radius);

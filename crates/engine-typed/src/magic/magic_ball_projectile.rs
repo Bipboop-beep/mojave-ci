@@ -249,7 +249,11 @@ pub(super) fn start_sequence(e: &mut Engine, manager: u32, sequence: u32, max_ad
     typed_call!(
         crate::ai::FAMILY,
         0x0098_adb0,
-        crate::ai::fields::write_f32_0098adb0(e, crate::word_as(sequence), crate::word_as(lowest))
+        crate::ai::fields::combatgroup_write_f32_at_48(
+            e,
+            crate::word_as(sequence),
+            crate::word_as(lowest)
+        )
     );
 }
 
@@ -299,12 +303,12 @@ fn restart_flight_sound(e: &mut Engine, this: Ptr) {
     let form = typed_call!(
         crate::forms::FAMILY,
         0x004f_d400,
-        crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+        crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
     );
     if typed_call!(
         crate::forms::FAMILY,
         0x004f_d3c0,
-        crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(form))
+        crate::forms::fields::read_u32_at_84(e, crate::word_as(form))
     ) == 0
     {
         return;
@@ -312,12 +316,12 @@ fn restart_flight_sound(e: &mut Engine, this: Ptr) {
     let form = typed_call!(
         crate::forms::FAMILY,
         0x004f_d400,
-        crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+        crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
     );
     let sound = typed_call!(
         crate::forms::FAMILY,
         0x004f_d3c0,
-        crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(form))
+        crate::forms::fields::read_u32_at_84(e, crate::word_as(form))
     );
     let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, sound));
     let handle = this.addr().wrapping_add(0xb4);
@@ -396,12 +400,12 @@ pub fn magic_ball_projectile_constructor(
     let form = typed_call!(
         crate::forms::FAMILY,
         0x004f_d400,
-        crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+        crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
     );
     let speed = f64::from(typed_call!(
         crate::ai::FAMILY,
         0x009b_0bd0,
-        crate::ai::fields::read_f32_009b0bd0(e, crate::word_as(form))
+        crate::ai::fields::explosion_read_f32_at_74(e, crate::word_as(form))
     ));
     let scale = typed_call!(
         crate::game_update::FAMILY,
@@ -801,7 +805,7 @@ fn build_controller(e: &mut Engine, this: Ptr, info: Ptr, world: u32) -> u32 {
     let flag = typed_call!(
         crate::forms::FAMILY,
         0x0052_5420,
-        crate::forms::fields::read_u8_00525420(e)
+        crate::forms::fields::tesobjectweap_read_global_u8(e)
     );
     typed_call!(FAMILY, 0x0081_0610, fn_00810610(e, Ptr::new(made), flag));
     typed_call!(FAMILY, 0x0081_05e0, fn_008105e0(e, Ptr::new(made), 1));
@@ -982,12 +986,12 @@ pub fn fn_008106d0(e: &mut Engine, this: Ptr, time: f32) {
                     let first = f64::from(typed_call!(
                         crate::forms::FAMILY,
                         0x0050_8120,
-                        crate::forms::fields::read_f32_00508120(e, crate::word_as(sequence))
+                        crate::forms::fields::read_f32_at_34(e, crate::word_as(sequence))
                     ));
                     let second = f64::from(typed_call!(
                         crate::forms::FAMILY,
                         0x0050_8100,
-                        crate::forms::fields::read_f32_00508100(e, crate::word_as(sequence))
+                        crate::forms::fields::read_f32_at_30(e, crate::word_as(sequence))
                     ));
                     // FCOMP / TEST AH,5 / JNP: finished when the second is below.
                     second < first
@@ -1357,7 +1361,7 @@ pub fn fn_00810aa0(
                 let length = f64::from(typed_call!(
                     crate::forms::FAMILY,
                     0x0050_8100,
-                    crate::forms::fields::read_f32_00508100(e, crate::word_as(sequence))
+                    crate::forms::fields::read_f32_at_30(e, crate::word_as(sequence))
                 ));
                 let fade = x87_store32(x87_mul(length, e.mem.f64(THREE_QUARTERS)));
                 e.call(MAGIC_LIGHT_FADE, &args![light, 0u32, fade]);
@@ -1367,7 +1371,7 @@ pub fn fn_00810aa0(
     let form = typed_call!(
         crate::forms::FAMILY,
         0x004f_d400,
-        crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+        crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
     );
     if typed_call!(
         crate::ai::FAMILY,
@@ -1379,7 +1383,7 @@ pub fn fn_00810aa0(
         let form = typed_call!(
             crate::forms::FAMILY,
             0x004f_d400,
-            crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+            crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
         );
         let sound = typed_call!(
             crate::ai::FAMILY,
@@ -1468,7 +1472,7 @@ pub fn fn_00811070(e: &mut Engine, this: Ptr, buffer: u32) -> u16 {
     if typed_call!(
         crate::ai::FAMILY,
         0x008d_f040,
-        crate::ai::fields::read_u8_008df040(e, crate::word_as(manager))
+        crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(manager))
     ) < 100
     {
         size = size.wrapping_add(4);
@@ -1509,7 +1513,7 @@ pub fn fn_00811110(e: &mut Engine, this: Ptr, buffer: u32) {
     if typed_call!(
         crate::ai::FAMILY,
         0x008d_f040,
-        crate::ai::fields::read_u8_008df040(e, crate::word_as(manager))
+        crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(manager))
     ) < 100
     {
         typed_call!(
@@ -1586,7 +1590,7 @@ pub fn fn_008111e0(e: &mut Engine, this: Ptr, buffer: u32, version: u32) {
     if typed_call!(
         crate::ai::FAMILY,
         0x008d_f040,
-        crate::ai::fields::read_u8_008df040(e, crate::word_as(manager))
+        crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(manager))
     ) < 100
     {
         typed_call!(
@@ -1682,7 +1686,7 @@ pub fn magic_ball_projectile_init_load_game(e: &mut Engine, this: Ptr, buffer: u
         let form = typed_call!(
             crate::forms::FAMILY,
             0x004f_d400,
-            crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+            crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
         );
         if e.call(PROJECTILE_LIGHT, &args![form]).u32() == 0 {
             return;
@@ -1698,7 +1702,7 @@ pub fn magic_ball_projectile_init_load_game(e: &mut Engine, this: Ptr, buffer: u
             let form = typed_call!(
                 crate::forms::FAMILY,
                 0x004f_d400,
-                crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+                crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
             );
             let light_form = e.call(PROJECTILE_LIGHT, &args![form]).u32();
             let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, light_form));
@@ -1723,7 +1727,7 @@ pub fn magic_ball_projectile_init_load_game(e: &mut Engine, this: Ptr, buffer: u
         let length = f64::from(typed_call!(
             crate::forms::FAMILY,
             0x0050_8100,
-            crate::forms::fields::read_f32_00508100(e, crate::word_as(sequence))
+            crate::forms::fields::read_f32_at_30(e, crate::word_as(sequence))
         ));
         let fade = x87_store32(x87_mul(length, e.mem.f64(THREE_QUARTERS)));
         let light = e.mem.u32(base.wrapping_add(0xc0));

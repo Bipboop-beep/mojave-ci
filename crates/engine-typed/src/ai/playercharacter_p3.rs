@@ -239,7 +239,7 @@ pub fn fn_00962880(e: &mut Engine, _this: Ptr<PlayerCharacter>) {
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(player))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(player))
     );
     let extra = typed_call!(
         crate::dispatch::FAMILY,
@@ -804,7 +804,7 @@ fn add_gun_wobble(e: &mut Engine, this: Ptr<PlayerCharacter>, frame: u32) {
         let form_part = typed_call!(
             crate::forms::FAMILY,
             0x0050_4e60,
-            crate::forms::fields::member_address_00504e60(e, crate::word_as(weapon))
+            crate::forms::fields::member_address_at_1e8(e, crate::word_as(weapon))
         );
         if typed_call!(
             crate::forms::FAMILY,
@@ -1102,7 +1102,7 @@ pub fn fn_00963a50(e: &mut Engine, this: Ptr<PlayerCharacter>, form: Ptr, compan
     let extra = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(player))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(player))
     );
     let container = e
         .call(EXTRA_LIST_GET_CONTAINER_CHANGES, &args![extra])
@@ -1597,7 +1597,7 @@ pub fn player_character_get_terminal_access(
     let note = typed_call!(
         crate::forms::FAMILY,
         0x004f_d400,
-        crate::forms::fields::read_u32_004fd400(e, crate::word_as(form))
+        crate::forms::fields::read_u32_at_a0(e, crate::word_as(form))
     );
     if typed_call!(FAMILY, 0x00966c10, fn_00966c10(e, this, note)) {
         return 0;
@@ -2374,7 +2374,7 @@ fn light_target(e: &mut Engine) -> u32 {
     let owner = typed_call!(
         super::FAMILY,
         0x0093_ccd0,
-        super::fields::read_u32_0093ccd0(e)
+        super::fields::playercharacter_read_global_u32_1(e)
     );
     if owner != 0 {
         owner + 0x18
@@ -2500,7 +2500,7 @@ pub fn player_character_update_menu_mode_button(
                             let caster = typed_call!(
                                 super::FAMILY,
                                 0x0093_ccd0,
-                                super::fields::read_u32_0093ccd0(e)
+                                super::fields::playercharacter_read_global_u32_1(e)
                             );
                             e.vcall(this.addr() + MAGIC_CASTER_OFFSET, 0, &args![caster, 0u32]);
                         }
@@ -2777,7 +2777,7 @@ fn aim_offsets_in_frame(
         if typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_d010,
-            crate::cell_refs::fields::read_u8_004ad010(e, crate::word_as(weapon))
+            crate::cell_refs::fields::bipedanim_test_bit_2_at_100(e, crate::word_as(weapon))
         ) {
             let weapon = current_weapon(e, this);
             if !typed_call!(
@@ -3178,7 +3178,7 @@ fn aim_offsets_in_frame(
     } else if (typed_call!(
         crate::forms::FAMILY,
         0x0052_4d10,
-        crate::forms::fields::read_u8_00524d10(e, crate::word_as(this))
+        crate::forms::fields::tesobjectweap_read_u8_at_64b(e, crate::word_as(this))
     ) != 0)
     {
         setting_float(e, AIM_LIMIT_THIRD_PERSON_SETTING)

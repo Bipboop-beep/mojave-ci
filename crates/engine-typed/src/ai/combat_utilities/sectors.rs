@@ -100,7 +100,7 @@ fn scale_ranges_by_object(e: &mut Engine, object: u32, minimum: u32, optimal: u3
     let opt_factor = f64::from(typed_call!(
         crate::forms::FAMILY,
         0x0050_8050,
-        crate::forms::fields::read_f32_00508050(e, crate::word_as(object))
+        crate::forms::fields::read_f32_at_44(e, crate::word_as(object))
     ));
     let opt_scaled = x87_mul(opt_factor, x87_m32(e.mem.u32(optimal)));
     e.mem.set_u32(optimal, x87_store32(opt_scaled));
@@ -174,7 +174,7 @@ pub fn combat_utilities_compute_optimal_weapon_ranges(
     let object = typed_call!(
         crate::ai::FAMILY,
         0x0098_0070,
-        crate::ai::fields::read_u32_00980070(e, crate::word_as(controller))
+        crate::ai::fields::combatcontroller_read_u32_at_f4(e, crate::word_as(controller))
     );
     if weapon.is_null() {
         scale_ranges_by_object(e, object, minimum, optimal);
@@ -187,19 +187,19 @@ pub fn combat_utilities_compute_optimal_weapon_ranges(
     let min_val = f64::from(typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_0db0,
-        crate::cell_refs::fields::read_f32_004a0db0(e, crate::word_as(weapon))
+        crate::cell_refs::fields::bgsdecalmanager_read_f32_at_120(e, crate::word_as(weapon))
     ));
     e.mem.set_u32(minimum, x87_store32(min_val));
     let opt_val = f64::from(typed_call!(
         crate::forms::FAMILY,
         0x0064_6f50,
-        crate::forms::fields::read_f32_00646f50(e, crate::word_as(weapon))
+        crate::forms::fields::combatformulas_read_f32_at_124(e, crate::word_as(weapon))
     ));
     e.mem.set_u32(optimal, x87_store32(opt_val));
     if !typed_call!(
         crate::forms::FAMILY,
         0x0064_7790,
-        crate::forms::fields::read_u32_00647790(e, crate::word_as(weapon))
+        crate::forms::fields::combatformulas_test_bit_5_at_12c(e, crate::word_as(weapon))
     ) {
         scale_ranges_by_object(e, object, minimum, optimal);
     }
@@ -211,7 +211,7 @@ pub fn combat_utilities_compute_optimal_weapon_ranges(
     let actor = typed_call!(
         crate::ai::FAMILY,
         0x0097_ae90,
-        crate::ai::fields::read_u32_0097ae90(e, crate::word_as(controller))
+        crate::ai::fields::combatactions_read_u32_at_bc(e, crate::word_as(controller))
     );
     let projectile = e.call(WEAPON_PROJECTILE, &args![weapon, actor]).ptr();
     if projectile.is_null() {
@@ -235,7 +235,7 @@ pub fn combat_utilities_compute_optimal_weapon_ranges(
     let explosion = typed_call!(
         crate::forms::FAMILY,
         0x004f_d3c0,
-        crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(projectile))
+        crate::forms::fields::read_u32_at_84(e, crate::word_as(projectile))
     );
     if explosion != 0 {
         let radius_bits = x87_store32(e.call(EXPLOSION_GET_RADIUS, &args![explosion]).f64());
@@ -290,7 +290,7 @@ pub fn calculate_cover_edge_positions(
     let actor = typed_call!(
         crate::ai::FAMILY,
         0x0097_ae90,
-        crate::ai::fields::read_u32_0097ae90(e, crate::word_as(controller))
+        crate::ai::fields::combatactions_read_u32_at_bc(e, crate::word_as(controller))
     );
     let radius_bits = x87_store32(f64::from(typed_call!(
         crate::ai::FAMILY,

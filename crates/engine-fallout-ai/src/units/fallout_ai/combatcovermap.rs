@@ -649,7 +649,10 @@ pub fn fn_00983520(e: &mut Engine, this: Ptr, owner: u32, second: u32) {
             if fn_00982ff0(e, Ptr::new(location), owner, second) {
                 let location = e.mem.u32(out.addr());
                 if location != 0 {
-                    fn_00983250(e, Ptr::new(location), 1);
+                    e.call(
+                        0x0098_3250,
+                        &engine_core::args![Ptr::<()>::new(location), 1u32],
+                    );
                 }
                 let key = e.mem.u32(second + 0x68);
                 e.call(MAP_REMOVE_AT, &args![this, key]);

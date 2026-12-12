@@ -194,7 +194,7 @@ pub(crate) fn extra_list(e: &mut Engine, refr: u32) -> u32 {
     typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(refr))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(refr))
     )
 }
 

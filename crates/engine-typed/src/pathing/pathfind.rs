@@ -257,7 +257,7 @@ pub fn find_closest_reachable_location(
         typed_call!(
             crate::forms::FAMILY,
             0x004f_f7e0,
-            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(moved))
+            crate::forms::fields::write_save_game_vtable(e, crate::word_as(moved))
         );
         typed_call!(
             FAMILY,
@@ -304,7 +304,7 @@ pub fn refresh_los_grid_map(
             let radius = typed_call!(
                 crate::forms::FAMILY,
                 0x0050_8050,
-                crate::forms::fields::read_f32_00508050(e, crate::word_as(grid_map))
+                crate::forms::fields::read_f32_at_44(e, crate::word_as(grid_map))
             );
             let grid_map = held(e, slot);
             let center = typed_call!(
@@ -2039,7 +2039,7 @@ pub fn navmesh_z_for_location(
         typed_call!(
             crate::forms::FAMILY,
             0x004f_f7e0,
-            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+            crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
         );
         found
     })
@@ -2121,7 +2121,7 @@ fn destroy_locations(e: &mut Engine, locations: &[u32]) {
         typed_call!(
             crate::forms::FAMILY,
             0x004f_f7e0,
-            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(*location))
+            crate::forms::fields::write_save_game_vtable(e, crate::word_as(*location))
         );
     }
 }
@@ -2829,7 +2829,7 @@ pub fn profile_pathing(e: &mut Engine, cell: Ptr, position: Ptr, mode: u32, coun
             typed_call!(
                 crate::forms::FAMILY,
                 0x004f_f7e0,
-                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+                crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
             );
             e.call(NAV_HOLDER_RELEASE, &args![holder]);
             return 0.0;
@@ -3035,7 +3035,7 @@ pub fn profile_pathing(e: &mut Engine, cell: Ptr, position: Ptr, mode: u32, coun
                     typed_call!(
                         crate::forms::FAMILY,
                         0x004f_f7e0,
-                        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(target))
+                        crate::forms::fields::write_save_game_vtable(e, crate::word_as(target))
                     );
                 }
                 _ => {}
@@ -3050,7 +3050,7 @@ pub fn profile_pathing(e: &mut Engine, cell: Ptr, position: Ptr, mode: u32, coun
         typed_call!(
             crate::forms::FAMILY,
             0x004f_f7e0,
-            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+            crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
         );
         e.call(NAV_HOLDER_RELEASE, &args![holder]);
         0.0
@@ -3305,7 +3305,7 @@ pub fn path_array_reserve(e: &mut Engine, this: Ptr, capacity: u32) {
         typed_call!(
             crate::interface::FAMILY,
             0x0072_ba80,
-            crate::interface::fields::ignore_0072ba80(
+            crate::interface::fields::recipemenu_empty_callback(
                 e,
                 crate::word_as(this),
                 crate::word_as(capacity.wrapping_mul(0x14).wrapping_add(buffer)),
@@ -3361,7 +3361,7 @@ pub fn path_array_remove(e: &mut Engine, this: Ptr, index: u32, count: u32, shri
         typed_call!(
             crate::interface::FAMILY,
             0x0072_ba80,
-            crate::interface::fields::ignore_0072ba80(
+            crate::interface::fields::recipemenu_empty_callback(
                 e,
                 crate::word_as(this),
                 crate::word_as(index.wrapping_mul(0x14).wrapping_add(buffer)),
@@ -3393,7 +3393,7 @@ pub fn path_array_remove(e: &mut Engine, this: Ptr, index: u32, count: u32, shri
         typed_call!(
             crate::interface::FAMILY,
             0x0072_ba80,
-            crate::interface::fields::ignore_0072ba80(
+            crate::interface::fields::recipemenu_empty_callback(
                 e,
                 crate::word_as(this),
                 crate::word_as(index.wrapping_mul(0x14).wrapping_add(buffer)),

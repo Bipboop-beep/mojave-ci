@@ -164,7 +164,7 @@ pub fn atmosphere_initialize(e: &mut Engine, this: Ptr, parent: u32, fog: u32) {
         let word = typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_c490,
-            crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(node))
+            crate::cell_refs::fields::modelloader_member_address_at_58(e, crate::word_as(node))
         )
         .addr();
         let quad = pointer_get(e, base + 0x14);
@@ -354,7 +354,7 @@ pub fn atmosphere_update(e: &mut Engine, this: Ptr, sky: u32, time: f32) {
                     typed_call!(
                         crate::forms::FAMILY,
                         0x0050_d100,
-                        crate::forms::fields::member_address_0050d100(e, crate::word_as(sky))
+                        crate::forms::fields::teslight_member_address_at_9c(e, crate::word_as(sky))
                     )
                 },
                 FOG_COLOR_A,
@@ -405,7 +405,7 @@ pub fn atmosphere_update(e: &mut Engine, this: Ptr, sky: u32, time: f32) {
             typed_call!(
                 crate::scripts::FAMILY,
                 0x005b_fbd0,
-                crate::scripts::fields::write_f32_005bfbd0(
+                crate::scripts::fields::tesscriptfunctions_write_f32_at_60(
                     e,
                     crate::word_as(fog),
                     crate::word_as(x87_store32(power))

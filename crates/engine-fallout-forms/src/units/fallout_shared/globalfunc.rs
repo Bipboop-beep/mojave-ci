@@ -3547,7 +3547,10 @@ pub fn fn_004b8cf0(e: &mut Engine) {
         }
         let object: u32 = e.global(global);
         if object != 0 {
-            fn_004b9900(e, Ptr::new(object), 1);
+            e.call(
+                0x004b_9900,
+                &engine_core::args![Ptr::<()>::new(object), 1u32],
+            );
         }
     }
 }

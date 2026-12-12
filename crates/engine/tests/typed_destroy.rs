@@ -29,21 +29,26 @@ fn allocator(e: &mut Engine) {
         });
     }
 }
-fn check_destroy(diff: Diff, body: u32) {
-    diff.family(&DRAW_F)
-        .family(&CRT)
-        .inputs(&[Input::Of(&[0, 1, 2, 3, 0xffff_fffe, u32::MAX])])
-        .setup(move |e, c| {
-            allocator(e);
-            e.register_double(body, |e, a| {
-                e.mem.set_u32(a[0], BODY_MARK);
-                Ret::default()
-            });
-            vec![e.mem.alloc(WORD), c.word(0)]
-        })
-        .run()
-        .assert_same();
+trait DestroyDiff {
+    fn with_destroy(self, body: u32) -> Self;
 }
+
+impl DestroyDiff for Diff {
+    fn with_destroy(self, body: u32) -> Self {
+        self.family(&DRAW_F)
+            .family(&CRT)
+            .inputs(&[Input::Of(&[0, 1, 2, 3, 0xffff_fffe, u32::MAX])])
+            .setup(move |e, c| {
+                allocator(e);
+                e.register_double(body, |e, a| {
+                    e.mem.set_u32(a[0], BODY_MARK);
+                    Ret::default()
+                });
+                vec![e.mem.alloc(WORD), c.word(0)]
+            })
+    }
+}
+
 #[path = "typed_destroy/ai.rs"]
 mod ai;
 #[path = "typed_destroy/cell_refs.rs"]

@@ -72,7 +72,6 @@ const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 /// `InventoryChanges::GetWornItem`: `this` the changes and (slot, 0).
 const INVENTORY_GET_WORN_ITEM: u32 = 0x004c_8c10;
 /// Destructor with a delete flag: `this` the `ItemChange`, flag 1.
-const ITEM_CHANGE_DESTROY: u32 = 0x0044_59e0;
 /// Armor test: `2` for an armor with a flag set, else 0.
 const ARMOR_GET_CLASS_FLAG: u32 = 0x0051_4410;
 
@@ -298,7 +297,15 @@ pub fn script_get_armor_rating_upper_condition_function(
                         set_result(e, result, 1.0);
                     }
                 }
-                e.call(ITEM_CHANGE_DESTROY, &args![worn, 1u32]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0044_59e0,
+                    crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                        e,
+                        crate::word_as(worn),
+                        1u32
+                    )
+                );
             }
         }
     }
@@ -322,7 +329,10 @@ pub fn fn_005a2e20(e: &mut Engine, reference: Ptr, form: Ptr, _param2: u32, resu
         let list = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(reference))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(reference)
+            )
         );
         if engine_core::abi::RetVal::into_ret(typed_call!(
             crate::extra_data::FAMILY,
@@ -437,7 +447,7 @@ pub fn script_get_friend_hit_condition_function(
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(actor))
     );
     let count = engine_core::abi::RetVal::into_ret(typed_call!(
         crate::extra_data::FAMILY,
@@ -990,7 +1000,7 @@ pub fn fn_005a3b90(e: &mut Engine, reference: Ptr, value: u32, _param2: u32, res
             if typed_call!(
                 crate::forms::FAMILY,
                 0x0051_6bf0,
-                crate::forms::fields::read_u32_00516bf0(e, crate::word_as(base))
+                crate::forms::fields::tesobjectcont_read_u32_at_90(e, crate::word_as(base))
             ) == value
             {
                 set_result(e, result, 1.0);
@@ -1243,7 +1253,10 @@ pub fn script_get_killer_object_condition_function(
             let list = typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_43c0,
-                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                    e,
+                    crate::word_as(actor)
+                )
             );
             let extra = e
                 .call(EXTRA_LIST_GET_DISMEMBERMENT_EXTRA, &args![list])

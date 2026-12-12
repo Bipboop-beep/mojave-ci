@@ -7032,7 +7032,7 @@ pub fn fn_007f6920(e: &mut Engine) {
             e.call(LIST_0063F7B0, &args![target + 8]);
         }
         if target != 0 {
-            fn_007f69d0(e, target, 1);
+            e.call(0x007f_69d0, &engine_core::args![target, 1u32]);
         }
         e.call(LIST_0063F7B0, &args![LIST_011DB150]);
     }

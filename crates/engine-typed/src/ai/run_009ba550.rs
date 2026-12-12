@@ -643,7 +643,7 @@ pub fn muzzle_flash_construct(
     let duration = typed_call!(
         crate::forms::FAMILY,
         0x0050_7e10,
-        crate::forms::fields::read_f32_00507e10(e, crate::word_as(projectile))
+        crate::forms::fields::read_f32_at_8c(e, crate::word_as(projectile))
     );
     e.set(this, MuzzleFlash::fDurationTimer, duration);
     typed_call!(

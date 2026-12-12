@@ -141,7 +141,10 @@ pub fn fn_0097aa40(e: &mut Engine) {
     for kind in 0..ACTION_KINDS {
         let action: u32 = e.global(ACTIONS + 4 * kind);
         if action != 0 {
-            fn_0097ab00(e, Ptr::new(action), 1);
+            e.call(
+                0x0097_ab00,
+                &engine_core::args![Ptr::<()>::new(action), 1u32],
+            );
         }
     }
     for index in 0..LIST_COUNT {

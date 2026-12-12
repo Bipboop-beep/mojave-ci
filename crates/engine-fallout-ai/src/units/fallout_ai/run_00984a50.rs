@@ -32,7 +32,7 @@ pub fn fn_00984a90(e: &mut Engine) {
     for kind in 0..0x10u32 {
         let goal: u32 = e.global(GOALS + 4 * kind);
         if goal != 0 {
-            fn_00984af0(e, Ptr::new(goal), 1);
+            e.call(0x0098_4af0, &engine_core::args![Ptr::<()>::new(goal), 1u32]);
         }
     }
 }

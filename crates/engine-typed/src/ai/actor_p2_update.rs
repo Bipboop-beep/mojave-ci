@@ -28,6 +28,7 @@
 //! pushed to the timed update, the position's z, the controller's values, the dry height).
 
 use super::actor_ammo::group_type;
+use super::actor_core_values::extra_list;
 use super::actor_dialogue::setting as setting_bits;
 use super::actor_frame::process_of;
 use super::actor_melee::audio;
@@ -227,15 +228,6 @@ fn indexed_float(e: &mut Engine, base: u32, index: u32) -> u32 {
         dispatch::math::lane(e, Ptr::new(base), index)
     );
     e.mem.u32(at.addr())
-}
-
-/// The actor's extra data list (`005d43c0`).
-fn extra_list(e: &mut Engine, actor: u32) -> u32 {
-    typed_call!(
-        crate::scripts::FAMILY,
-        0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
-    )
 }
 
 /// The empty call `00483710` (a profiling scope's or a sound handle's end).
@@ -912,7 +904,7 @@ fn start_weapon_attack_sound(e: &mut Engine, f: &Frame) {
             && !(typed_call!(
                 crate::forms::FAMILY,
                 0x0052_4d10,
-                crate::forms::fields::read_u8_00524d10(e, crate::word_as(f.player))
+                crate::forms::fields::tesobjectweap_read_u8_at_64b(e, crate::word_as(f.player))
             ) != 0)
         {
             flags |= 0x4_0000;
@@ -1395,7 +1387,7 @@ fn controller_mode_step(
         && !(typed_call!(
             crate::forms::FAMILY,
             0x0052_4d10,
-            crate::forms::fields::read_u8_00524d10(e, crate::word_as(player))
+            crate::forms::fields::tesobjectweap_read_u8_at_64b(e, crate::word_as(player))
         ) != 0)
     {
         CONTROLLER_VALUE_PLAYER
@@ -1723,7 +1715,7 @@ fn water_effects(e: &mut Engine, f: &Frame, in_water: bool, wading: bool, creatu
     let layers = engine_core::abi::RetVal::into_ret(typed_call!(
         crate::interface::FAMILY,
         0x0077_8950,
-        crate::interface::fields::read_u32_00778950(e, crate::word_as(kind))
+        crate::interface::fields::hudmainmenu_read_u32_at_188(e, crate::word_as(kind))
     ))
     .i32();
     if layers <= 0 {

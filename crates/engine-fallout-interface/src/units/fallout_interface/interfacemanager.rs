@@ -1369,7 +1369,7 @@ pub fn interface_manager_initialize(e: &mut Engine, phase: i32, flag: u8) {
 pub fn fn_0070a0b0(e: &mut Engine) {
     let manager: Ptr<InterfaceManager> = Ptr::new(e.global(MANAGER_SINGLETON));
     if !manager.is_null() {
-        interface_manager_scalar_deleting_destructor(e, manager, 1);
+        e.call(0x0070_a100, &engine_core::args![manager, 1u32]);
         e.set_global(MANAGER_SINGLETON, 0u32);
     }
 }
@@ -1660,7 +1660,10 @@ pub fn interface_manager_destruct(e: &mut Engine, this: Ptr<InterfaceManager>) {
     fn_0070aca0(e);
     let view_caster = e.get(this, InterfaceManager::pViewCaster);
     if view_caster != 0 {
-        fn_0070ad80(e, Ptr::new(view_caster), 1);
+        e.call(
+            0x0070_ad80,
+            &engine_core::args![Ptr::<()>::new(view_caster), 1u32],
+        );
     }
     e.call(FREE_TIMERS, &args![this]);
     e.call(MENU_FREE_XML_ARCHIVE, &args![]);

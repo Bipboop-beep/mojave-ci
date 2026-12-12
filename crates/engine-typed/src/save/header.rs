@@ -135,12 +135,12 @@ pub fn bgssaveloadheader_save_header(e: &mut Engine, file: Ptr) {
         let numerator = typed_call!(
             crate::cell_refs::FAMILY,
             0x004d_c200,
-            crate::cell_refs::fields::read_i32_004dc200(e)
+            crate::cell_refs::fields::renderer_read_render_height(e)
         );
         let denominator = typed_call!(
             crate::cell_refs::FAMILY,
             0x004d_c1f0,
-            crate::cell_refs::fields::read_i32_004dc1f0(e)
+            crate::cell_refs::fields::renderer_read_render_width(e)
         );
         let ratio = x87_div(f64::from(numerator), f64::from(denominator));
         let limit: f64 = e.global(RATIO_LIMIT);
@@ -223,12 +223,12 @@ pub fn bgssaveloadheader_save_header(e: &mut Engine, file: Ptr) {
             let numerator = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004d_c200,
-                crate::cell_refs::fields::read_i32_004dc200(e)
+                crate::cell_refs::fields::renderer_read_render_height(e)
             );
             let denominator = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x004d_c1f0,
-                crate::cell_refs::fields::read_i32_004dc1f0(e)
+                crate::cell_refs::fields::renderer_read_render_width(e)
             );
             let ratio = x87_store32(x87_div(f64::from(numerator), f64::from(denominator)));
             let height = e.mem.i32(base + FRAME_HEIGHT);
@@ -591,7 +591,7 @@ pub fn fn_0084dab0(e: &mut Engine, file: Ptr, entry: Ptr) {
                 typed_call!(
                     crate::magic::FAMILY,
                     0x0040_e500,
-                    crate::magic::fields::write_u32_0040e500(
+                    crate::magic::fields::spellitem_write_u32_at_38(
                         e,
                         crate::word_as(entry),
                         crate::word_as(size)
@@ -758,7 +758,7 @@ pub fn fn_0084dab0(e: &mut Engine, file: Ptr, entry: Ptr) {
                 typed_call!(
                     crate::ai::FAMILY,
                     0x0098_4f60,
-                    crate::ai::fields::write_u32_00984f60(
+                    crate::ai::fields::write_u32_at_18(
                         e,
                         crate::word_as(entry),
                         crate::word_as(text)

@@ -1354,7 +1354,7 @@ pub fn fn_006d62e0(e: &mut Engine, request: Ptr, results: Ptr) -> u32 {
         let capacity = typed_call!(
             crate::ai::FAMILY,
             0x009a_cce0,
-            crate::ai::fields::read_u32_009acce0(e, crate::word_as(request))
+            crate::ai::fields::explosion_read_u32_at_c8(e, crate::word_as(request))
         )
         .addr();
         e.call(COVER_RESULTS_RESERVE, &args![results, capacity]);
@@ -1419,12 +1419,12 @@ pub fn fn_006d62e0(e: &mut Engine, request: Ptr, results: Ptr) -> u32 {
         let distance = f64::from(typed_call!(
             crate::ai::FAMILY,
             0x0099_e040,
-            crate::ai::fields::read_f32_0099e040(e, crate::word_as(request))
+            crate::ai::fields::combatstate_read_f32_at_bc(e, crate::word_as(request))
         ));
         let distance_again = f64::from(typed_call!(
             crate::ai::FAMILY,
             0x0099_e040,
-            crate::ai::fields::read_f32_0099e040(e, crate::word_as(request))
+            crate::ai::fields::combatstate_read_f32_at_bc(e, crate::word_as(request))
         ));
         let maximum_squared = to_float(distance_again * distance);
         e.mem.set_f32(at(-0x30), maximum_squared);
@@ -1437,7 +1437,7 @@ pub fn fn_006d62e0(e: &mut Engine, request: Ptr, results: Ptr) -> u32 {
         let reach = typed_call!(
             crate::ai::FAMILY,
             0x0099_e040,
-            crate::ai::fields::read_f32_0099e040(e, crate::word_as(request))
+            crate::ai::fields::combatstate_read_f32_at_bc(e, crate::word_as(request))
         );
         let origin = e.call(REQUEST_ORIGIN, &args![request]).u32();
         e.call(NEARBY_NAVMESHES_FILL_B, &args![origin, reach, navmeshes]);
@@ -1657,7 +1657,7 @@ pub fn fn_006d62e0(e: &mut Engine, request: Ptr, results: Ptr) -> u32 {
                 let allowed = f64::from(typed_call!(
                     crate::forms::FAMILY,
                     0x0064_4a50,
-                    crate::forms::fields::read_f32_00644a50(e, crate::word_as(request))
+                    crate::forms::fields::combatformulas_read_f32_at_c4(e, crate::word_as(request))
                 ));
                 if allowed < height {
                     continue;
@@ -1901,7 +1901,7 @@ pub fn fn_006d62e0(e: &mut Engine, request: Ptr, results: Ptr) -> u32 {
                     let limit = typed_call!(
                         crate::ai::FAMILY,
                         0x009a_cce0,
-                        crate::ai::fields::read_u32_009acce0(e, crate::word_as(request))
+                        crate::ai::fields::explosion_read_u32_at_c8(e, crate::word_as(request))
                     )
                     .addr();
                     typed_call!(

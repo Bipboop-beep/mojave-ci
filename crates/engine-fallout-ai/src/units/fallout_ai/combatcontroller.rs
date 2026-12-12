@@ -542,7 +542,7 @@ pub fn fn_0097d770(e: &mut Engine, this: Ptr<CombatController>) {
     }
     let state = e.get(this, CombatController::pCombatState);
     if !state.is_null() {
-        fn_0097d960(e, state, 1);
+        e.call(0x0097_d960, &engine_core::args![state, 1u32]);
     }
     e.call(0x0045_34f0, &args![this, 1u32]);
 
@@ -1262,7 +1262,7 @@ pub fn fn_0097fb80(e: &mut Engine, this: Ptr<CombatController>) {
         fn_0097e330(e, planner);
         let plan = e.call(PLANNER_PLAN, &args![planner, this, 1u32]).u32();
         if plan != 0 {
-            fn_0097fc40(e, Ptr::new(plan), 1);
+            e.call(0x0097_fc40, &engine_core::args![Ptr::<()>::new(plan), 1u32]);
         }
         fn_0097e3e0(e, planner);
     });
@@ -1654,7 +1654,7 @@ pub fn fn_00980550(e: &mut Engine, this: Ptr<CombatController>) {
     e.call(0x0098_0790, &args![this]);
     let plan = e.get(this, CombatController::pCombatPlan);
     if !plan.is_null() {
-        fn_0097fc40(e, plan, 1);
+        e.call(0x0097_fc40, &engine_core::args![plan, 1u32]);
     }
     e.set(this, CombatController::pCombatPlan, Ptr::NULL);
 }

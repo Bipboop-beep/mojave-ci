@@ -50,7 +50,6 @@ const LIST_ADD: u32 = 0x005a_e3d0;
 const LIST_FIND: u32 = 0x005f_65d0;
 /// The thunks' targets: the card base's deleting destructor, and the functions its other base
 /// sub-objects' slots hold (a two-word function, a one-word one, the 16-bit sum and the flag test).
-const CARD_BASE_DELETING_DESTRUCTOR: u32 = 0x0059_af90;
 const TWO_WORD_THUNK_TARGET: u32 = 0x0061_6640;
 const VALUE_THUNK_TARGET: u32 = 0x0059_adb0;
 const FLAG_THUNK_TARGET: u32 = 0x0059_b850;
@@ -320,11 +319,16 @@ pub fn deck_differs(e: &mut Engine, this: Ptr, form: u32) -> bool {
 // Typed from 0059bf40
 /// Thunk: `this` moved back by 0x3c, jumping to `0059af90` (a scalar deleting destructor).
 pub fn card_base_deleting_destructor_thunk(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
-    e.call(
-        CARD_BASE_DELETING_DESTRUCTOR,
-        &args![this.addr().wrapping_sub(0x3c), flags],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0059_af90,
+        crate::forms::destroy::tescaravan_scalar_deleting_destructor(
+            e,
+            crate::word_as(this.addr().wrapping_sub(0x3c)),
+            crate::word_as(flags)
+        )
     )
-    .u32()
+    .addr()
 }
 
 // Typed from 0059bf50

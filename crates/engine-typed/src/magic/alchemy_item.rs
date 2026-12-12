@@ -175,7 +175,7 @@ fn consumption_sound(e: &mut Engine, object: Ptr<AlchemyItem>) -> u32 {
     typed_call!(
         crate::ai::FAMILY,
         0x009a_cce0,
-        crate::ai::fields::read_u32_009acce0(e, crate::word_as(object))
+        crate::ai::fields::explosion_read_u32_at_c8(e, crate::word_as(object))
     )
     .addr()
 }
@@ -190,7 +190,7 @@ fn save_swaps_bytes(e: &mut Engine) -> bool {
     (typed_call!(
         crate::forms::FAMILY,
         0x0040_1500,
-        crate::forms::fields::read_u8_00401500(e)
+        crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
 }
 
@@ -443,7 +443,7 @@ pub fn load_chunk(e: &mut Engine, this: u32, file: Ptr<TESFile>, chunk: u32) {
             typed_call!(
                 crate::ai::FAMILY,
                 0x006e_cd40,
-                crate::ai::fields::write_u32_006ecd40(
+                crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
                     e,
                     crate::word_as(this.wrapping_add(SCRIPT)),
                     crate::word_as(id)
@@ -462,7 +462,7 @@ pub fn load_chunk(e: &mut Engine, this: u32, file: Ptr<TESFile>, chunk: u32) {
             typed_call!(
                 crate::ai::FAMILY,
                 0x006e_cd40,
-                crate::ai::fields::write_u32_006ecd40(
+                crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
                     e,
                     crate::word_as(this.wrapping_add(EQUIP_TYPE)),
                     crate::word_as(id)
@@ -474,7 +474,7 @@ pub fn load_chunk(e: &mut Engine, this: u32, file: Ptr<TESFile>, chunk: u32) {
             typed_call!(
                 crate::ai::FAMILY,
                 0x006e_cd40,
-                crate::ai::fields::write_u32_006ecd40(
+                crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
                     e,
                     crate::word_as(this.wrapping_add(SOUNDS)),
                     crate::word_as(id)

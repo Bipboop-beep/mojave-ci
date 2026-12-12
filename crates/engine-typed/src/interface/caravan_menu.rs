@@ -1174,7 +1174,7 @@ pub fn fn_00753140(e: &mut Engine, this: Ptr) {
     engine_core::typed_call!(
         crate::interface::FAMILY,
         0x0072_ba80,
-        crate::interface::fields::ignore_0072ba80(
+        crate::interface::fields::recipemenu_empty_callback(
             e,
             crate::word_as(this),
             crate::word_as(last),
@@ -2472,7 +2472,7 @@ fn place_at_selected_height(
     let translate = engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c490,
-        crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(selected))
+        crate::cell_refs::fields::modelloader_member_address_at_58(e, crate::word_as(selected))
     )
     .addr();
     let y = x87_quiet_bits(e.mem.u32(translate + 4));
@@ -2489,7 +2489,7 @@ pub fn caravan_menu_select_deck_card(e: &mut Engine, this: Ptr<CaravanMenu>, des
         let translate = engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_c490,
-            crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(selected))
+            crate::cell_refs::fields::modelloader_member_address_at_58(e, crate::word_as(selected))
         )
         .addr();
         let z = x87_load32(e.mem.u32(translate + 8));
@@ -3317,7 +3317,7 @@ pub fn fn_0074af70(e: &mut Engine, this: Ptr<CaravanMenu>, slot: u32) {
         if engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0050_d100,
-            crate::forms::fields::member_address_0050d100(e, crate::word_as(card))
+            crate::forms::fields::teslight_member_address_at_9c(e, crate::word_as(card))
         ) == 0
         {
             return;
@@ -4070,7 +4070,7 @@ fn move_deck_object(e: &mut Engine, object: u32, keep_xy: bool, z_bits: u32) {
         let translate = engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_c490,
-            crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(object))
+            crate::cell_refs::fields::modelloader_member_address_at_58(e, crate::word_as(object))
         )
         .addr();
         (
@@ -4199,7 +4199,7 @@ pub fn caravan_menu_swap_deck_building_textures(
             if engine_core::typed_call!(
                 crate::forms::FAMILY,
                 0x0050_d100,
-                crate::forms::fields::member_address_0050d100(e, crate::word_as(deck_card))
+                crate::forms::fields::teslight_member_address_at_9c(e, crate::word_as(deck_card))
             ) != 0
             {
                 Some([
@@ -5171,7 +5171,7 @@ fn caravan_menu_render_scene_in(e: &mut Engine) {
     let owner = engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::read_u32_0043c4b0(e)
+        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
     );
     e.call(RENDER_CLEAR, &args![owner, 0u32, 4u32]);
     let holder = typed_call!(

@@ -392,7 +392,7 @@ pub fn idle_load(
                     let record = typed_call!(
                         crate::forms::FAMILY,
                         0x004f_d3c0,
-                        crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(save))
+                        crate::forms::fields::read_u32_at_84(e, crate::word_as(save))
                     );
                     if record != 0 {
                         let record_id = e.mem.u32(record);
@@ -416,7 +416,7 @@ pub fn idle_load(
                         let version = typed_call!(
                             crate::ai::FAMILY,
                             0x008d_f040,
-                            crate::ai::fields::read_u8_008df040(e, crate::word_as(save))
+                            crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(save))
                         ) as u32;
                         e.call(
                             LOG,
@@ -478,7 +478,7 @@ pub fn idle_load(
             let record = typed_call!(
                 crate::forms::FAMILY,
                 0x004f_d3c0,
-                crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(save))
+                crate::forms::fields::read_u32_at_84(e, crate::word_as(save))
             );
             let expected = (length as u32).wrapping_add(block_start);
             if record != 0 {
@@ -521,7 +521,7 @@ pub fn idle_load(
                 let version = typed_call!(
                     crate::ai::FAMILY,
                     0x008d_f040,
-                    crate::ai::fields::read_u8_008df040(e, crate::word_as(save))
+                    crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(save))
                 ) as u32;
                 e.call(
                     LOG,
@@ -537,7 +537,7 @@ pub fn idle_load(
                 let version = typed_call!(
                     crate::ai::FAMILY,
                     0x008d_f040,
-                    crate::ai::fields::read_u8_008df040(e, crate::word_as(save))
+                    crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(save))
                 ) as u32;
                 e.call(
                     LOG,

@@ -134,7 +134,7 @@ fn current_time_bits(e: &mut Engine) -> u32 {
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_5dd0,
-        crate::cell_refs::fields::read_f32_00435dd0(e)
+        crate::cell_refs::fields::extradataobjects_read_hit_clock(e)
     )
     .to_bits()
 }
@@ -1085,7 +1085,7 @@ pub fn add_threat_from_ref(e: &mut Engine, this: Ptr<CombatThreatMap>, reference
     let sub = typed_call!(
         crate::forms::FAMILY,
         0x004f_d3c0,
-        crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(base))
+        crate::forms::fields::read_u32_at_84(e, crate::word_as(base))
     );
     if e.call(HAS_EXPLOSION_CAPABILITY, &args![base]).u8() == 0 || sub == 0 {
         return;

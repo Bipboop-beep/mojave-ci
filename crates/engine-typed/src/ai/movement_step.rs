@@ -221,7 +221,7 @@ pub fn step(e: &mut Engine, this: Ptr, delta: f32, _unused: u32) {
         let flag = typed_call!(
             crate::forms::FAMILY,
             0x0052_5420,
-            crate::forms::fields::read_u8_00525420(e)
+            crate::forms::fields::tesobjectweap_read_global_u8(e)
         );
         typed_call!(
             crate::magic::FAMILY,
@@ -461,7 +461,7 @@ fn dead_ragdoll(e: &mut Engine, actor: u32, collision: u32) {
         && (typed_call!(
             crate::cell_refs::FAMILY,
             0x0055_2490,
-            crate::cell_refs::fields::read_u8_00552490(e, crate::word_as(ragdoll))
+            crate::cell_refs::fields::tesobjectcell_read_u8_at_41(e, crate::word_as(ragdoll))
         ) != 0)
     {
         let ragdoll = e.mem.u32(actor.wrapping_add(RAGDOLL));
@@ -555,12 +555,12 @@ fn dead_ragdoll(e: &mut Engine, actor: u32, collision: u32) {
                 let value = typed_call!(
                     crate::forms::FAMILY,
                     0x0050_8100,
-                    crate::forms::fields::read_f32_00508100(e, crate::word_as(entry))
+                    crate::forms::fields::read_f32_at_30(e, crate::word_as(entry))
                 );
                 typed_call!(
                     FAMILY,
                     0x0098_adb0,
-                    super::fields::write_f32_0098adb0(
+                    super::fields::combatgroup_write_f32_at_48(
                         e,
                         crate::word_as(entry),
                         crate::word_as(value)
@@ -569,7 +569,7 @@ fn dead_ragdoll(e: &mut Engine, actor: u32, collision: u32) {
                 let value = typed_call!(
                     crate::forms::FAMILY,
                     0x0050_8100,
-                    crate::forms::fields::read_f32_00508100(e, crate::word_as(entry))
+                    crate::forms::fields::read_f32_at_30(e, crate::word_as(entry))
                 );
                 typed_call!(
                     crate::animation::FAMILY,
@@ -699,12 +699,12 @@ fn resync_collision(e: &mut Engine, actor: u32, skeleton: u32, key: u32, second:
                 let upper = typed_call!(
                     FAMILY,
                     0x009a_1260,
-                    super::fields::read_f32_009a1260(e, crate::word_as(target))
+                    super::fields::combatstate_read_f32_at_c8(e, crate::word_as(target))
                 );
                 let lower = typed_call!(
                     crate::forms::FAMILY,
                     0x0064_4a50,
-                    crate::forms::fields::read_f32_00644a50(e, crate::word_as(target))
+                    crate::forms::fields::combatformulas_read_f32_at_c4(e, crate::word_as(target))
                 );
                 let clamped = e.with_stack(4, |e, slot| {
                     e.mem.set_f32(slot.addr(), value);

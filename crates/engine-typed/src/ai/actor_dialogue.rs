@@ -85,7 +85,7 @@ fn record_talking_actor(e: &mut Engine, talker: u32, form: u32) -> u32 {
     let extra = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(talker))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(talker))
     );
     typed_call!(
         extra_data::FAMILY,
@@ -95,7 +95,7 @@ fn record_talking_actor(e: &mut Engine, talker: u32, form: u32) -> u32 {
     let extra = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(talker))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(talker))
     );
     typed_call!(
         extra_data::FAMILY,
@@ -177,7 +177,7 @@ pub fn set_talker(e: &mut Engine, this: Ptr, talker: Ptr, out: Ptr) -> u32 {
     let extra = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(talker))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(talker))
     );
     typed_call!(
         extra_data::FAMILY,
@@ -188,7 +188,7 @@ pub fn set_talker(e: &mut Engine, this: Ptr, talker: Ptr, out: Ptr) -> u32 {
     let extra = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(talker))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(talker))
     );
     let talking = typed_call!(
         extra_data::FAMILY,
@@ -203,13 +203,13 @@ pub fn set_talker(e: &mut Engine, this: Ptr, talker: Ptr, out: Ptr) -> u32 {
         if typed_call!(
             crate::forms::FAMILY,
             0x0051_6bf0,
-            crate::forms::fields::read_u32_00516bf0(e, crate::word_as(form))
+            crate::forms::fields::tesobjectcont_read_u32_at_90(e, crate::word_as(form))
         ) != 0
         {
             result = typed_call!(
                 crate::forms::FAMILY,
                 0x0051_6bf0,
-                crate::forms::fields::read_u32_00516bf0(e, crate::word_as(form))
+                crate::forms::fields::tesobjectcont_read_u32_at_90(e, crate::word_as(form))
             );
         }
     }
@@ -339,7 +339,7 @@ pub fn start_conversation(e: &mut Engine, this: Ptr, source: u32) -> bool {
     typed_call!(
         FAMILY,
         0x0098_4f60,
-        super::fields::write_u32_00984f60(e, crate::word_as(package), 10u32)
+        super::fields::write_u32_at_18(e, crate::word_as(package), 10u32)
     );
     let location = typed_call!(
         ai_queries::FAMILY,
@@ -457,7 +457,7 @@ pub fn start_conversation(e: &mut Engine, this: Ptr, source: u32) -> bool {
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0057_bd60,
-        crate::cell_refs::fields::write_u32_0057bd60(
+        crate::cell_refs::fields::tesobjectrefr_write_u32_at_70(
             e,
             crate::word_as(actor),
             crate::word_as(partner)
@@ -487,7 +487,7 @@ pub fn start_conversation(e: &mut Engine, this: Ptr, source: u32) -> bool {
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0057_bd60,
-                crate::cell_refs::fields::write_u32_0057bd60(
+                crate::cell_refs::fields::tesobjectrefr_write_u32_at_70(
                     e,
                     crate::word_as(partner),
                     crate::word_as(actor)
@@ -719,7 +719,7 @@ fn scripted_package_run(
     typed_call!(
         FAMILY,
         0x0098_4f60,
-        super::fields::write_u32_00984f60(e, crate::word_as(package), 10u32)
+        super::fields::write_u32_at_18(e, crate::word_as(package), 10u32)
     );
     let holder = target_holder(e, package);
     typed_call!(
@@ -746,7 +746,7 @@ fn scripted_package_run(
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0057_bd60,
-        crate::cell_refs::fields::write_u32_0057bd60(
+        crate::cell_refs::fields::tesobjectrefr_write_u32_at_70(
             e,
             crate::word_as(actor),
             crate::word_as(partner)
@@ -781,7 +781,7 @@ fn scripted_package_run(
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0057_bd60,
-            crate::cell_refs::fields::write_u32_0057bd60(
+            crate::cell_refs::fields::tesobjectrefr_write_u32_at_70(
                 e,
                 crate::word_as(partner),
                 crate::word_as(actor)
@@ -959,7 +959,7 @@ pub fn iron_sights_group(e: &mut Engine, _this: Ptr, animation: u32, base: i32, 
         let value = f64::from(typed_call!(
             crate::forms::FAMILY,
             0x0050_8070,
-            crate::forms::fields::read_f32_00508070(e, crate::word_as(item))
+            crate::forms::fields::read_f32_at_110(e, crate::word_as(item))
         ));
         let zero = f64::from_bits(e.mem.u64(ZERO_DOUBLE));
         if matches!(

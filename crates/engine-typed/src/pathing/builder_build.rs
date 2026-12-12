@@ -532,12 +532,12 @@ pub fn build_nav_mesh_info_path_in_space(
             typed_call!(
                 crate::forms::FAMILY,
                 0x004f_f7e0,
-                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(goal))
+                crate::forms::fields::write_save_game_vtable(e, crate::word_as(goal))
             );
             typed_call!(
                 crate::forms::FAMILY,
                 0x004f_f7e0,
-                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(start))
+                crate::forms::fields::write_save_game_vtable(e, crate::word_as(start))
             );
             return false;
         }
@@ -590,12 +590,12 @@ pub fn build_nav_mesh_info_path_in_space(
             typed_call!(
                 crate::forms::FAMILY,
                 0x004f_f7e0,
-                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(goal))
+                crate::forms::fields::write_save_game_vtable(e, crate::word_as(goal))
             );
             typed_call!(
                 crate::forms::FAMILY,
                 0x004f_f7e0,
-                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(start))
+                crate::forms::fields::write_save_game_vtable(e, crate::word_as(start))
             );
             result
         };

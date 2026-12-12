@@ -60,7 +60,10 @@ pub fn fn_00475220(e: &mut Engine, this: Ptr) {
         let array = e.mem.u32(base + 8);
         let element = e.mem.u32(array.wrapping_add(index.wrapping_mul(4)));
         if element != 0 {
-            fn_004752e0(e, Ptr::new(element), 1);
+            e.call(
+                0x0047_52e0,
+                &engine_core::args![Ptr::<()>::new(element), 1u32],
+            );
         }
         index += 1;
     }

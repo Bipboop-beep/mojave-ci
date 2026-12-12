@@ -328,7 +328,10 @@ pub fn ai_formulas_get_follow_radius_fudge_for_multiple_followers(
         let process = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(leader))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(leader)
+            )
         );
         typed_call!(
             crate::dispatch::FAMILY,

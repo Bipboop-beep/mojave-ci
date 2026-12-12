@@ -83,10 +83,10 @@ pub fn report_error(e: &mut Engine, this: Ptr, script: Ptr, format: u32, rest: V
     e.with_stack(0x108, |e, buffer| {
         e.call(VSPRINTF, &args![buffer, format, list]);
         if engine_core::typed_call!(crate::scripts::FAMILY, 0x005e_23f0, console_echo(e)) != 0 {
-            let text = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::identity_00464f30(e, crate::word_as(buffer)); words buffer, 0u32);
+            let text = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(buffer)); words buffer, 0u32);
             e.call(CONSOLE_PRINT, &args![text]);
         } else {
-            let text = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::identity_00464f30(e, crate::word_as(buffer)); words buffer, 0u32);
+            let text = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(buffer)); words buffer, 0u32);
             e.call(SCRIPT_LOG, &args![text]);
         }
     });

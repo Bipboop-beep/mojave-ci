@@ -585,7 +585,7 @@ pub fn fn_008325b0(e: &mut Engine, radio: u32, on: u8) {
                 station = typed_call!(
                     crate::forms::FAMILY,
                     0x004f_d3c0,
-                    crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(base))
+                    crate::forms::fields::read_u32_at_84(e, crate::word_as(base))
                 );
             }
         }
@@ -958,7 +958,7 @@ pub fn fn_00832cb0(e: &mut Engine, reference: u32, other: u32) -> u32 {
         let form = typed_call!(
             crate::forms::FAMILY,
             0x004f_d3c0,
-            crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(base))
+            crate::forms::fields::read_u32_at_84(e, crate::word_as(base))
         );
         if form == 0 {
             delete_entry(e);
@@ -1953,7 +1953,7 @@ fn start_response(e: &mut Engine, station: u32) {
         if !typed_call!(
             crate::cell_refs::FAMILY,
             0x0057_9200,
-            crate::cell_refs::fields::read_u8_00579200(e, crate::word_as(info))
+            crate::cell_refs::fields::tesobjectrefr_test_bit_3_at_25(e, crate::word_as(info))
         ) {
             let reference = e.mem.u32(station);
             let conversation = e.mem.u32(station + 4);
@@ -3706,7 +3706,7 @@ pub fn fn_00836470(e: &mut Engine, this: Ptr, _unused_1: u32) {
                     typed_call!(
                         crate::forms::FAMILY,
                         0x004f_d3c0,
-                        crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(form))
+                        crate::forms::fields::read_u32_at_84(e, crate::word_as(form))
                     ) == 0
                 } else {
                     false

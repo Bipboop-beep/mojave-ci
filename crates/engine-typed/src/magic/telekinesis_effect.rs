@@ -903,7 +903,7 @@ pub fn tk_get_save_size(e: &mut Engine, this: Ptr, word: u32) -> u16 {
     if engine_core::typed_call!(
         crate::ai::FAMILY,
         0x008d_f040,
-        crate::ai::fields::read_u8_008df040(e, crate::word_as(game))
+        crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(game))
     ) >= 0x40
     {
         size = size.wrapping_add(4).wrapping_add(4);
@@ -936,7 +936,7 @@ pub fn tk_save_game(e: &mut Engine, this: Ptr, word: u32) {
     if engine_core::typed_call!(
         crate::ai::FAMILY,
         0x008d_f040,
-        crate::ai::fields::read_u8_008df040(e, crate::word_as(game))
+        crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(game))
     ) >= 0x40
     {
         let game = e.global::<u32>(SAVE_LOAD_GAME);
@@ -973,7 +973,7 @@ pub fn tk_load_game(e: &mut Engine, this: Ptr, word: u32) {
     if engine_core::typed_call!(
         crate::ai::FAMILY,
         0x008d_f040,
-        crate::ai::fields::read_u8_008df040(e, crate::word_as(game))
+        crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(game))
     ) >= 0x40
     {
         let game = e.global::<u32>(SAVE_LOAD_GAME);

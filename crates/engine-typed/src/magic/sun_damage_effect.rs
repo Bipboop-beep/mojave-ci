@@ -82,7 +82,7 @@ fn save_version(e: &mut Engine) -> i32 {
     i32::from(engine_core::typed_call!(
         crate::ai::FAMILY,
         0x008d_f040,
-        crate::ai::fields::read_u8_008df040(e, crate::word_as(sun_save_game))
+        crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(sun_save_game))
     ))
 }
 
@@ -125,7 +125,7 @@ fn blended_water_value(e: &mut Engine, object: u32) -> u32 {
         let weight = x87_store32(f64::from(engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0064_47d0,
-            crate::forms::fields::read_f32_006447d0(e, crate::word_as(object))
+            crate::forms::fields::combatformulas_read_f32_at_f4(e, crate::word_as(object))
         )));
         value = x87_store32(x87_mul(x87_load32(value), x87_m32(weight)));
         // FLD weight; FLD1; FSUBRP: 1.0 - weight, stored as a `double`.
@@ -437,11 +437,7 @@ pub fn sun_set_hit_effect(e: &mut Engine, this: Ptr, on: u8) {
             engine_core::typed_call!(
                 crate::ai::FAMILY,
                 0x0098_4f60,
-                crate::ai::fields::write_u32_00984f60(
-                    e,
-                    crate::word_as(effect),
-                    crate::word_as(base)
-                )
+                crate::ai::fields::write_u32_at_18(e, crate::word_as(effect), crate::word_as(base))
             );
         } else if effect != 0 {
             e.vcall(effect, 0, &args![1u32]);
@@ -463,7 +459,7 @@ pub fn sun_set_hit_effect(e: &mut Engine, this: Ptr, on: u8) {
         engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0098_4f60,
-            crate::ai::fields::write_u32_00984f60(e, crate::word_as(hit_effect), 0u32)
+            crate::ai::fields::write_u32_at_18(e, crate::word_as(hit_effect), 0u32)
         );
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }

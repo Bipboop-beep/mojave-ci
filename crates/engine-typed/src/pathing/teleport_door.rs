@@ -346,7 +346,7 @@ pub fn node_array_set_size(e: &mut Engine, this: Ptr, size: u32, shrink: bool) {
         typed_call!(
             crate::interface::FAMILY,
             0x0072_ba80,
-            crate::interface::fields::ignore_0072ba80(
+            crate::interface::fields::recipemenu_empty_callback(
                 e,
                 crate::word_as(this),
                 crate::word_as(start),
@@ -602,7 +602,7 @@ pub fn teleport_door_search_dtor(e: &mut Engine, this: Ptr) {
     typed_call!(
         crate::forms::FAMILY,
         0x004f_f7e0,
-        crate::forms::fields::write_u32_004ff7e0(
+        crate::forms::fields::write_save_game_vtable(
             e,
             crate::word_as(this.addr() + TeleportDoorSearch::start_location.off)
         )

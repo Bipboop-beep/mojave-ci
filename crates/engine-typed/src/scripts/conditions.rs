@@ -94,7 +94,6 @@ const REF_GET_INVENTORY_ITEM: u32 = 0x0057_6260;
 /// `ItemChange::GetScriptLocals`.
 const ITEM_CHANGE_GET_SCRIPT_LOCALS: u32 = 0x004b_dea0;
 /// Destructor with a delete flag: `this` the `ItemChange`, flag 1.
-const ITEM_CHANGE_DESTROY: u32 = 0x0044_59e0;
 /// `ScriptLocals::GetVariable`: `this` and (variable, 0), the value in ST0.
 const SCRIPT_LOCALS_GET_VARIABLE: u32 = 0x005a_9140;
 /// True when the singly linked list starting at `this` holds the item whose address is the argument.
@@ -904,7 +903,7 @@ fn get_los_player_case(e: &mut Engine, player: Ptr, target: Ptr, result: Ptr) {
         let origin = typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_c490,
-            crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(tes_cell))
+            crate::cell_refs::fields::modelloader_member_address_at_58(e, crate::word_as(tes_cell))
         )
         .addr();
         for i in 0..3 {
@@ -1092,7 +1091,10 @@ pub fn fn_0059cf00(e: &mut Engine, this: Ptr) {
     typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_3ae0,
-        crate::cell_refs::fields::write_u32_004a3ae0(e, crate::word_as(this))
+        crate::cell_refs::fields::bgsdecalmanager_write_collector_base_vtable(
+            e,
+            crate::word_as(this)
+        )
     );
 }
 
@@ -2084,7 +2086,10 @@ pub fn fn_0059e1a0(e: &mut Engine, _reference: Ptr, form: Ptr, variable: u32, re
         let extra_list = engine_core::abi::RetVal::into_ret(typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(form))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(form)
+            )
         ))
         .ptr::<()>();
         let carried_by = e
@@ -2101,7 +2106,10 @@ pub fn fn_0059e1a0(e: &mut Engine, _reference: Ptr, form: Ptr, variable: u32, re
             let extra_list = engine_core::abi::RetVal::into_ret(typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_43c0,
-                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(form))
+                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                    e,
+                    crate::word_as(form)
+                )
             ))
             .ptr::<()>();
             let owner = e
@@ -2116,7 +2124,15 @@ pub fn fn_0059e1a0(e: &mut Engine, _reference: Ptr, form: Ptr, variable: u32, re
                 locals = e.call(ITEM_CHANGE_GET_SCRIPT_LOCALS, &args![item]).ptr();
             }
             if !item.is_null() {
-                e.call(ITEM_CHANGE_DESTROY, &args![item, 1u32]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0044_59e0,
+                    crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                        e,
+                        crate::word_as(item),
+                        1u32
+                    )
+                );
             }
         }
     } else if form_type == FORM_TYPE_QUEST {
@@ -2376,7 +2392,7 @@ fn sky_weather_flag_share(
         typed_call!(
             crate::forms::FAMILY,
             0x0064_47d0,
-            crate::forms::fields::read_f32_006447d0(e, crate::word_as(sky))
+            crate::forms::fields::combatformulas_read_f32_at_f4(e, crate::word_as(sky))
         ) as f64
     } else {
         0.0
@@ -2392,7 +2408,7 @@ fn sky_weather_flag_share(
         1.0 - typed_call!(
             crate::forms::FAMILY,
             0x0064_47d0,
-            crate::forms::fields::read_f32_006447d0(e, crate::word_as(sky))
+            crate::forms::fields::combatformulas_read_f32_at_f4(e, crate::word_as(sky))
         ) as f64
     } else {
         0.0
@@ -2521,7 +2537,7 @@ pub fn fn_0059e950(e: &mut Engine, sky: Ptr) -> bool {
         typed_call!(
             crate::cell_refs::FAMILY,
             0x004e_d270,
-            crate::cell_refs::fields::read_u8_004ed270(e, crate::word_as(weather))
+            crate::cell_refs::fields::teswater_test_bit_2_at_eb(e, crate::word_as(weather))
         )
     })
 }
@@ -2581,7 +2597,7 @@ pub fn script_get_weather_percent_condition_function(
     let percent = typed_call!(
         crate::forms::FAMILY,
         0x0064_47d0,
-        crate::forms::fields::read_f32_006447d0(e, crate::word_as(sky))
+        crate::forms::fields::combatformulas_read_f32_at_f4(e, crate::word_as(sky))
     );
     set_result(e, result, percent as f64);
     if trace_enabled(e) {
@@ -3451,7 +3467,10 @@ pub fn script_get_is_id_condition_function(
             let extra_list = engine_core::abi::RetVal::into_ret(typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_43c0,
-                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(reference))
+                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                    e,
+                    crate::word_as(reference)
+                )
             ))
             .ptr::<()>();
             let mut base = e
@@ -3491,7 +3510,10 @@ pub fn script_is_in_list_condition_function(
         let extra_list = engine_core::abi::RetVal::into_ret(typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(reference))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(reference)
+            )
         ))
         .ptr::<()>();
         let mut base = e
@@ -3658,7 +3680,7 @@ pub fn script_get_used_item_level_condition_function(
     let level = engine_core::abi::RetVal::into_ret(typed_call!(
         crate::forms::FAMILY,
         0x0060_0910,
-        crate::forms::fields::read_u32_00600910(e)
+        crate::forms::fields::tesidlemanager_read_used_item_level(e)
     ))
     .i32();
     set_result(e, result, level as f64);
@@ -3681,7 +3703,7 @@ pub fn script_get_used_item_activate_condition_function(
     if (typed_call!(
         crate::forms::FAMILY,
         0x0060_0930,
-        crate::forms::fields::read_u8_00600930(e)
+        crate::forms::fields::tesidlemanager_read_used_item_activate(e)
     ) != 0)
     {
         set_result(e, result, 1.0);
@@ -4700,7 +4722,7 @@ pub fn fn_005a1770(
                 let number = engine_core::abi::RetVal::into_ret(typed_call!(
                     crate::forms::FAMILY,
                     0x004f_d3c0,
-                    crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(package))
+                    crate::forms::fields::read_u32_at_84(e, crate::word_as(package))
                 ))
                 .i32();
                 set_result(e, result, number as f64);
@@ -4841,7 +4863,7 @@ pub fn script_can_have_flames_condition_function(
         let name = typed_call!(
             crate::cell_refs::FAMILY,
             0x0044_8a80,
-            crate::cell_refs::fields::read_u32_00448a80(e)
+            crate::cell_refs::fields::modelloader_read_addon_node_name(e)
         );
         let node = e
             .vcall(reference.addr(), VSLOT_REF_GET_NODE, &args![])
@@ -4944,7 +4966,10 @@ pub fn script_get_is_current_package_condition_function(
             let list = engine_core::abi::RetVal::into_ret(typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_43c0,
-                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                    e,
+                    crate::word_as(actor)
+                )
             ))
             .ptr::<()>();
             if typed_call!(
@@ -4956,7 +4981,10 @@ pub fn script_get_is_current_package_condition_function(
                 let list = engine_core::abi::RetVal::into_ret(typed_call!(
                     crate::scripts::FAMILY,
                     0x005d_43c0,
-                    crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+                    crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                        e,
+                        crate::word_as(actor)
+                    )
                 ))
                 .ptr::<()>();
                 current = engine_core::abi::RetVal::into_ret(typed_call!(
@@ -5039,7 +5067,7 @@ pub fn script_is_pca_murderer_condition_function(
     let murderer = typed_call!(
         crate::ai::FAMILY,
         0x0095_3f60,
-        crate::ai::fields::read_u8_00953f60(e, crate::word_as(player))
+        crate::ai::fields::playercharacter_read_u8_at_6d8(e, crate::word_as(player))
     );
     set_result(e, result, if murderer { 1.0 } else { 0.0 });
     if trace_enabled(e) {
@@ -5265,7 +5293,7 @@ pub fn script_get_destroyed_condition_function(
         && typed_call!(
             crate::forms::FAMILY,
             0x0047_7ba0,
-            crate::forms::fields::read_u32_00477ba0(e, crate::word_as(reference))
+            crate::forms::fields::test_bit_23_at_8(e, crate::word_as(reference))
         )
     {
         set_result(e, result, 1.0);

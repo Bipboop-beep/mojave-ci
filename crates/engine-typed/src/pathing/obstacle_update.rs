@@ -291,18 +291,21 @@ pub fn update(e: &mut Engine, this: Ptr) {
                     let render = typed_call!(
                         crate::cell_refs::FAMILY,
                         0x0055_2ba0,
-                        crate::cell_refs::fields::read_u32_00552ba0(e)
+                        crate::cell_refs::fields::tesobjectcell_read_render_singleton(e)
                     );
                     if (typed_call!(
                         crate::cell_refs::FAMILY,
                         0x0055_2bb0,
-                        crate::cell_refs::fields::read_u8_00552bb0(e, crate::word_as(render))
+                        crate::cell_refs::fields::tesobjectcell_read_u8_at_210(
+                            e,
+                            crate::word_as(render)
+                        )
                     ) != 0)
                     {
                         let render = typed_call!(
                             crate::cell_refs::FAMILY,
                             0x0055_2ba0,
-                            crate::cell_refs::fields::read_u32_00552ba0(e)
+                            crate::cell_refs::fields::tesobjectcell_read_render_singleton(e)
                         );
                         typed_call!(
                             crate::pathing::FAMILY,
@@ -401,18 +404,18 @@ pub fn run_update_cycle(e: &mut Engine, this: Ptr) {
     let render = typed_call!(
         crate::cell_refs::FAMILY,
         0x0055_2ba0,
-        crate::cell_refs::fields::read_u32_00552ba0(e)
+        crate::cell_refs::fields::tesobjectcell_read_render_singleton(e)
     );
     if (typed_call!(
         crate::cell_refs::FAMILY,
         0x0055_2bb0,
-        crate::cell_refs::fields::read_u8_00552bb0(e, crate::word_as(render))
+        crate::cell_refs::fields::tesobjectcell_read_u8_at_210(e, crate::word_as(render))
     ) != 0)
     {
         let render = typed_call!(
             crate::cell_refs::FAMILY,
             0x0055_2ba0,
-            crate::cell_refs::fields::read_u32_00552ba0(e)
+            crate::cell_refs::fields::tesobjectcell_read_render_singleton(e)
         );
         typed_call!(
             crate::pathing::FAMILY,

@@ -213,7 +213,7 @@ fn model_scale(e: &mut Engine, model: u32) -> f64 {
     f64::from(typed_call!(
         crate::ai::FAMILY,
         0x009c_dae0,
-        crate::ai::fields::read_f32_009cdae0(e, crate::word_as(model))
+        crate::ai::fields::combatprocedureattackmelee_read_f32_at_64(e, crate::word_as(model))
     ))
 }
 
@@ -583,7 +583,7 @@ fn shares_model(e: &mut Engine, this: u32, reference: u32, source: u32, flag: &m
         let property_name = typed_call!(
             crate::cell_refs::FAMILY,
             0x0044_8a80,
-            crate::cell_refs::fields::read_u32_00448a80(e)
+            crate::cell_refs::fields::modelloader_read_addon_node_name(e)
         );
         let extra = e.call(0x00a5_bdd0, &args![source, property_name]).u32();
         if extra != 0 && e.call(0x0044_8a40, &args![extra]).bool() {
@@ -650,7 +650,15 @@ fn clone_scaled(
             let current = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, model));
             e.call(HOLDER_SET, &args![model, 0u32]);
             if current != 0 {
-                e.call(0x0044_31f0, &args![current, 1u32]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0044_31f0,
+                    crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_10(
+                        e,
+                        crate::word_as(current),
+                        1u32
+                    )
+                );
             }
         }
         let second_process = e.mem.alloc(PROCESS_SIZE);

@@ -361,7 +361,7 @@ pub fn get_ref_persists(e: &mut Engine, this: u32) -> bool {
         if !(typed_call!(
             crate::cell_refs::FAMILY,
             0x0045_16b0,
-            crate::cell_refs::fields::read_u8_004516b0(e, crate::word_as(handler))
+            crate::cell_refs::fields::tes_data_handler_read_u8_at_61a(e, crate::word_as(handler))
         ) != 0)
         {
             let save = e.global::<u32>(SAVE_GAME_POINTER);
@@ -812,12 +812,16 @@ fn start_sequence(e: &mut Engine, manager: u32, sequence: u32) -> f32 {
     typed_call!(
         crate::ai::FAMILY,
         0x0098_adb0,
-        crate::ai::fields::write_f32_0098adb0(e, crate::word_as(sequence), crate::word_as(most))
+        crate::ai::fields::combatgroup_write_f32_at_48(
+            e,
+            crate::word_as(sequence),
+            crate::word_as(most)
+        )
     );
     typed_call!(
         crate::interface::FAMILY,
         0x0075_9450,
-        crate::interface::fields::read_f32_00759450(e, crate::word_as(sequence))
+        crate::interface::fields::computersmenu_read_f32_at_2c(e, crate::word_as(sequence))
     )
 }
 

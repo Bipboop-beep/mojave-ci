@@ -322,7 +322,10 @@ pub fn bgs_save_load_global_data_save_globals(e: &mut Engine, buffer: u32) {
                 && !typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0054_9580,
-                    crate::cell_refs::fields::read_u32_00549580(e, crate::word_as(global))
+                    crate::cell_refs::fields::tesobjectcell_test_bit_6_at_8(
+                        e,
+                        crate::word_as(global)
+                    )
                 )
             {
                 typed_call!(
@@ -1491,13 +1494,16 @@ pub fn bgs_save_load_global_data_load_globals(e: &mut Engine, buffer: u32) {
                 if !typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0054_9580,
-                    crate::cell_refs::fields::read_u32_00549580(e, crate::word_as(global))
+                    crate::cell_refs::fields::tesobjectcell_test_bit_6_at_8(
+                        e,
+                        crate::word_as(global)
+                    )
                 ) {
                     let value = x87_quiet_bits(e.mem.u32(value_at));
                     typed_call!(
                         crate::forms::FAMILY,
                         0x0046_dce0,
-                        crate::forms::fields::write_f32_0046dce0(
+                        crate::forms::fields::tesdatahandler_write_f32_at_24(
                             e,
                             crate::word_as(global),
                             crate::word_as(value)
@@ -1540,7 +1546,7 @@ pub fn bgs_save_load_global_data_load_globals(e: &mut Engine, buffer: u32) {
             if !typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0054_9580,
-                crate::cell_refs::fields::read_u32_00549580(e, crate::word_as(global))
+                crate::cell_refs::fields::tesobjectcell_test_bit_6_at_8(e, crate::word_as(global))
             ) {
                 let global = e.mem.u32(key_at);
                 e.call(RECONSTRUCT_ADD_FORM, &args![reconstruct, global, 0u32]);

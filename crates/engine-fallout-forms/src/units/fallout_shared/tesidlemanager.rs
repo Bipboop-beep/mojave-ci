@@ -763,7 +763,7 @@ pub fn fn_005ffd20(e: &mut Engine, this: Ptr) {
         delete_forms(e, root + ROOT_LOOSE_IDLE_ARRAY);
         release_file_lists(e, root, false);
         if root != 0 {
-            fn_005fff90(e, Ptr::new(root), 1);
+            e.call(0x005f_ff90, &engine_core::args![Ptr::<()>::new(root), 1u32]);
         }
     });
     let array = this.addr() + MANAGER_LOADED_IDLE_ARRAY;

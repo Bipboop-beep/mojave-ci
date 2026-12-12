@@ -1117,7 +1117,10 @@ pub fn fn_00718bf0(e: &mut Engine) {
     e.call(0x0071_9010, &args![manager]);
     let manager = e.global::<u32>(SYSTEM_COLOR_MANAGER_INSTANCE);
     if manager != 0 {
-        fn_00718c40(e, Ptr::new(manager), 1);
+        e.call(
+            0x0071_8c40,
+            &engine_core::args![Ptr::<()>::new(manager), 1u32],
+        );
     }
     e.set_global(SYSTEM_COLOR_MANAGER_INSTANCE, 0u32);
 }

@@ -1371,17 +1371,21 @@ fn death_section(e: &mut Engine, actor: u32, animation: u32) {
         let value = typed_call!(
             crate::forms::FAMILY,
             0x0050_8100,
-            crate::forms::fields::read_f32_00508100(e, crate::word_as(entry))
+            crate::forms::fields::read_f32_at_30(e, crate::word_as(entry))
         );
         typed_call!(
             FAMILY,
             0x0098_adb0,
-            super::fields::write_f32_0098adb0(e, crate::word_as(entry), crate::word_as(value))
+            super::fields::combatgroup_write_f32_at_48(
+                e,
+                crate::word_as(entry),
+                crate::word_as(value)
+            )
         );
         let value = typed_call!(
             crate::forms::FAMILY,
             0x0050_8100,
-            crate::forms::fields::read_f32_00508100(e, crate::word_as(entry))
+            crate::forms::fields::read_f32_at_30(e, crate::word_as(entry))
         );
         typed_call!(
             crate::animation::FAMILY,

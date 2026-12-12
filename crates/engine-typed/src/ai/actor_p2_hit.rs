@@ -458,12 +458,18 @@ pub fn impact_sounds(e: &mut Engine, this: Ptr, impact: Ptr) {
             first = typed_call!(
                 crate::magic::FAMILY,
                 0x0068_a810,
-                crate::magic::fields::read_u32_0068a810(e, crate::word_as(set_entry))
+                crate::magic::fields::bstempeffectparticle_read_u32_at_4c(
+                    e,
+                    crate::word_as(set_entry)
+                )
             );
             second = typed_call!(
                 crate::magic::FAMILY,
                 0x0068_a830,
-                crate::magic::fields::read_u32_0068a830(e, crate::word_as(set_entry))
+                crate::magic::fields::bstempeffectparticle_read_u32_at_50(
+                    e,
+                    crate::word_as(set_entry)
+                )
             );
         }
         let at = vector_words(e, position);
@@ -483,7 +489,10 @@ pub fn impact_sounds(e: &mut Engine, this: Ptr, impact: Ptr) {
                 let first = typed_call!(
                     crate::magic::FAMILY,
                     0x0068_a810,
-                    crate::magic::fields::read_u32_0068a810(e, crate::word_as(set_entry))
+                    crate::magic::fields::bstempeffectparticle_read_u32_at_4c(
+                        e,
+                        crate::word_as(set_entry)
+                    )
                 );
                 if first != 0 {
                     play_impact_sound(e, handle, scratch, first, distance, at);
@@ -491,7 +500,10 @@ pub fn impact_sounds(e: &mut Engine, this: Ptr, impact: Ptr) {
                 let second = typed_call!(
                     crate::magic::FAMILY,
                     0x0068_a830,
-                    crate::magic::fields::read_u32_0068a830(e, crate::word_as(set_entry))
+                    crate::magic::fields::bstempeffectparticle_read_u32_at_50(
+                        e,
+                        crate::word_as(set_entry)
+                    )
                 );
                 if second != 0 {
                     play_impact_sound(e, handle, scratch, second, distance, at);
@@ -673,7 +685,7 @@ fn run_hit_effects(e: &mut Engine, frame_pointer: u32, this: Ptr, damage: f32, h
         let default_source = typed_call!(
             crate::scripts::FAMILY,
             0x005c_02f0,
-            crate::scripts::fields::read_u32_005c02f0(e)
+            crate::scripts::fields::tesscriptfunctions_read_global_u32(e)
         );
         entry = e
             .call(SOUND_SET_ENTRY, &args![default_source, material])
@@ -846,7 +858,7 @@ fn hit_is_visible(e: &mut Engine, actor: u32, target: u32, position: u32, differ
     if (typed_call!(
         crate::forms::FAMILY,
         0x0052_5420,
-        crate::forms::fields::read_u8_00525420(e)
+        crate::forms::fields::tesobjectweap_read_global_u8(e)
     ) != 0)
     {
         return true;
@@ -941,7 +953,7 @@ fn second_hit_decal(
         typed_call!(
             crate::forms::FAMILY,
             0x004f_d400,
-            crate::forms::fields::read_u32_004fd400(e, crate::word_as(part))
+            crate::forms::fields::read_u32_at_a0(e, crate::word_as(part))
         )
     } else {
         0

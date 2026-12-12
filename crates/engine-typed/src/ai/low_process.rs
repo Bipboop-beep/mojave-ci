@@ -2666,7 +2666,7 @@ pub fn load_package_from_extra_data(e: &mut Engine, this: Ptr, actor: Ptr) {
         typed_call!(
             FAMILY,
             0x006e_cd40,
-            super::fields::write_u32_006ecd40(
+            super::fields::combatprocedureattackmelee_write_u32_at_4(
                 e,
                 crate::word_as(process.wrapping_add(4)),
                 crate::word_as(data)
@@ -3859,7 +3859,6 @@ const FORM_MATCHES_OBJECT_TYPE: u32 = 0x0067_9e00;
 const REFERENCE_ITEM_COUNT: u32 = 0x0057_5590;
 const REFERENCE_ITEM_AT: u32 = 0x0057_54a0;
 const ITEM_WORN: u32 = 0x004b_ddd0;
-const ITEM_DELETE: u32 = 0x0044_59e0;
 /// The list add (`00905820`, `thiscall` on the list, one stack word: the item's address).
 const OBJECT_LIST_ADD: u32 = 0x0090_5820;
 /// The base form type whose references the searches walk like actors (a container).
@@ -3965,7 +3964,15 @@ pub fn location_callback(e: &mut Engine, reference: u32, actor: u32) -> bool {
                 add_targeted(e, process, reference);
             }
         }
-        e.call(ITEM_DELETE, &args![item, 1u32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_59e0,
+            crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                e,
+                crate::word_as(item),
+                1u32
+            )
+        );
     }
     false
 }
@@ -4751,7 +4758,7 @@ pub fn process_guard(e: &mut Engine, this: Ptr, actor: Ptr) {
         typed_call!(
             FAMILY,
             0x006e_cd40,
-            super::fields::write_u32_006ecd40(e, crate::word_as(data), 0u32)
+            super::fields::combatprocedureattackmelee_write_u32_at_4(e, crate::word_as(data), 0u32)
         );
         e.vcall(actor, 0x418, &[]);
         return;
@@ -5570,12 +5577,12 @@ pub fn patrol_travel_step(e: &mut Engine, this: Ptr, actor: Ptr, data: Ptr, time
                 typed_call!(
                     crate::forms::FAMILY,
                     0x004f_f7e0,
-                    crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(to))
+                    crate::forms::fields::write_save_game_vtable(e, crate::word_as(to))
                 );
                 typed_call!(
                     crate::forms::FAMILY,
                     0x004f_f7e0,
-                    crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(from))
+                    crate::forms::fields::write_save_game_vtable(e, crate::word_as(from))
                 );
                 length
             })
@@ -5653,7 +5660,7 @@ fn start_guard_travel(
         typed_call!(
             FAMILY,
             0x006e_cd40,
-            super::fields::write_u32_006ecd40(e, crate::word_as(data), 1u32)
+            super::fields::combatprocedureattackmelee_write_u32_at_4(e, crate::word_as(data), 1u32)
         );
         e.call(PATHING_REQUEST_DESTRUCT, &args![request]);
     });
@@ -5805,17 +5812,17 @@ fn escort_path_distances(e: &mut Engine, process: u32, actor: u32, running: u32)
         typed_call!(
             crate::forms::FAMILY,
             0x004f_f7e0,
-            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(from_target))
+            crate::forms::fields::write_save_game_vtable(e, crate::word_as(from_target))
         );
         typed_call!(
             crate::forms::FAMILY,
             0x004f_f7e0,
-            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(to_location))
+            crate::forms::fields::write_save_game_vtable(e, crate::word_as(to_location))
         );
         typed_call!(
             crate::forms::FAMILY,
             0x004f_f7e0,
-            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(from_actor))
+            crate::forms::fields::write_save_game_vtable(e, crate::word_as(from_actor))
         );
         (e.mem.u32(distances), e.mem.u32(distances + 4))
     })
@@ -5952,7 +5959,15 @@ pub fn process_escort(e: &mut Engine, this: Ptr, actor: u32) {
     {
         add_to_procedure_index_running_slot(e, process, actor, 1);
         if item != 0 {
-            e.call(ITEM_DELETE, &args![item, 1u32]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_59e0,
+                crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                    e,
+                    crate::word_as(item),
+                    1u32
+                )
+            );
         }
         return;
     }
@@ -6047,7 +6062,15 @@ pub fn process_escort(e: &mut Engine, this: Ptr, actor: u32) {
         }
     }
     if item != 0 {
-        e.call(ITEM_DELETE, &args![item, 1u32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_59e0,
+            crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                e,
+                crate::word_as(item),
+                1u32
+            )
+        );
     }
 }
 
@@ -6391,7 +6414,7 @@ pub fn acquire_callback(e: &mut Engine, reference: u32, actor: u32) -> bool {
             if typed_call!(
                 crate::interface::FAMILY,
                 0x0073_b460,
-                crate::interface::fields::read_u8_0073b460(e, crate::word_as(base_form))
+                crate::interface::fields::bookmenu_test_bit_1_at_c0(e, crate::word_as(base_form))
             ) =>
         {
             wanted = false
@@ -6468,7 +6491,15 @@ pub fn acquire_callback(e: &mut Engine, reference: u32, actor: u32) -> bool {
                     list_add(e, records, entry);
                 }
             } else {
-                e.call(ITEM_DELETE, &args![held, 1u32]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0044_59e0,
+                    crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                        e,
+                        crate::word_as(held),
+                        1u32
+                    )
+                );
             }
             node = e.mem.u32(node.wrapping_add(4));
         }
@@ -6496,7 +6527,15 @@ pub fn acquire_callback(e: &mut Engine, reference: u32, actor: u32) -> bool {
                 }
             }
         }
-        e.call(ITEM_DELETE, &args![item, 1u32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_59e0,
+            crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                e,
+                crate::word_as(item),
+                1u32
+            )
+        );
     }
     false
 }

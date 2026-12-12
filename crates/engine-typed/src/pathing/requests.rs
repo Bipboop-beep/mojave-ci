@@ -43,7 +43,10 @@ pub fn destruct_22d0(e: &mut Engine, this: Ptr) {
     typed_call!(
         crate::forms::FAMILY,
         0x004f_f7e0,
-        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(this.addr().wrapping_add(4)))
+        crate::forms::fields::write_save_game_vtable(
+            e,
+            crate::word_as(this.addr().wrapping_add(4))
+        )
     );
 }
 
@@ -447,7 +450,10 @@ pub fn hide_dtor(e: &mut Engine, this: Ptr<PathingRequestHide>) {
     typed_call!(
         crate::forms::FAMILY,
         0x004f_f7e0,
-        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(this.addr() + THREAT_LOCATION))
+        crate::forms::fields::write_save_game_vtable(
+            e,
+            crate::word_as(this.addr() + THREAT_LOCATION)
+        )
     );
     e.call(REQUEST_DESTRUCT_HIDE, &args![this]);
 }
@@ -473,7 +479,7 @@ pub fn hide_copy_new(
     let location_ = typed_call!(
         crate::ai::FAMILY,
         0x0098_4230,
-        crate::ai::fields::member_address_00984230(e, crate::word_as(other))
+        crate::ai::fields::run_member_address_at_b0(e, crate::word_as(other))
     )
     .addr();
     typed_call!(
@@ -978,12 +984,12 @@ pub fn request_dtor(e: &mut Engine, this: Ptr) {
     typed_call!(
         crate::forms::FAMILY,
         0x004f_f7e0,
-        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(base + 0x34))
+        crate::forms::fields::write_save_game_vtable(e, crate::word_as(base + 0x34))
     );
     typed_call!(
         crate::forms::FAMILY,
         0x004f_f7e0,
-        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(base + 0xc))
+        crate::forms::fields::write_save_game_vtable(e, crate::word_as(base + 0xc))
     );
     e.call(REF_OBJECT_DESTRUCT, &args![this]);
 }
@@ -1039,7 +1045,7 @@ pub fn request_copy_to(e: &mut Engine, this: Ptr, other: Ptr) {
     let target_radius = st0_float(f64::from(typed_call!(
         crate::ai::FAMILY,
         0x009b_0bd0,
-        crate::ai::fields::read_f32_009b0bd0(e, crate::word_as(this))
+        crate::ai::fields::explosion_read_f32_at_74(e, crate::word_as(this))
     )));
     e.call(SET_TARGET_RADIUS, &args![other, target_radius]);
     e.with_stack(0xc, |e, center| {
@@ -1170,7 +1176,7 @@ pub fn fill_from_actor(e: &mut Engine, this: Ptr, actor: u32) {
         typed_call!(
             crate::forms::FAMILY,
             0x004f_f7e0,
-            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(local))
+            crate::forms::fields::write_save_game_vtable(e, crate::word_as(local))
         );
     });
     let size = f64::from(typed_call!(
@@ -1704,7 +1710,7 @@ pub fn avoid_array_set_size(e: &mut Engine, this: Ptr, size: u32, shrink: u8) {
         typed_call!(
             crate::interface::FAMILY,
             0x0072_ba80,
-            crate::interface::fields::ignore_0072ba80(
+            crate::interface::fields::recipemenu_empty_callback(
                 e,
                 crate::word_as(this),
                 crate::word_as(at),

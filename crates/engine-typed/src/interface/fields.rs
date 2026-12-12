@@ -3,7 +3,7 @@
 use engine_core::{entry, AbiFn, Engine, Ptr};
 
 // Typed from 0070a900
-pub fn write_u8_0070a900(e: &mut Engine, this: Ptr, value: u8) {
+pub fn interfacemanager_write_u8_at_32(e: &mut Engine, this: Ptr, value: u8) {
     const FIELD: u32 = 0x32;
     e.mem.set_u8(this.addr().wrapping_add(FIELD), value);
 }
@@ -21,43 +21,43 @@ pub fn tile_image_get_type_name(_e: &mut Engine, _this: Ptr) -> u32 {
 }
 
 // Typed from 0070ec50
-pub fn read_u8_0070ec50(e: &mut Engine, this: Ptr) -> u8 {
+pub fn interfacemanager_read_u8_at_162(e: &mut Engine, this: Ptr) -> u8 {
     const FIELD: u32 = 0x162;
     e.mem.u8(this.addr().wrapping_add(FIELD))
 }
 
 // Typed from 0070edc0
-pub fn read_u8_0070edc0(e: &mut Engine, this: Ptr) -> u8 {
+pub fn interfacemanager_read_u8_at_d54(e: &mut Engine, this: Ptr) -> u8 {
     const FIELD: u32 = 0xd54;
     e.mem.u8(this.addr().wrapping_add(FIELD))
 }
 
 // Typed from 00713d70
-pub fn constant_00713d70(_e: &mut Engine) -> u32 {
+pub fn interfacemanager_return_constant(_e: &mut Engine) -> u32 {
     const UPDATE_LOCK: u32 = 0x011f_3330;
     UPDATE_LOCK
 }
 
 // Typed from 00713ee0
-pub fn write_u8_00713ee0(e: &mut Engine, this: Ptr) {
+pub fn interfacemanager_write_u8_at_34(e: &mut Engine, this: Ptr) {
     const FIELD: u32 = 0x34;
     e.mem.set_u8(this.addr().wrapping_add(FIELD), 0);
 }
 
 // Typed from 00716440
-pub fn read_f32_00716440(e: &mut Engine) -> f32 {
+pub fn interfacemanager_read_timer_rate(e: &mut Engine) -> f32 {
     const TIMER_RATE: u32 = 0x011a_c3a0;
     e.mem.f32(TIMER_RATE)
 }
 
 // Typed from 00717890
-pub fn read_i32_00717890(e: &mut Engine) -> i32 {
-    const INTEGER_011A0190: u32 = 0x011a_0190;
-    e.mem.i32(INTEGER_011A0190)
+pub fn interfacemanager_read_integer(e: &mut Engine) -> i32 {
+    const INTEGER: u32 = 0x011a_0190;
+    e.mem.i32(INTEGER)
 }
 
 // Typed from 00719b00
-pub fn read_u8_00719b00(e: &mut Engine, this: Ptr) -> bool {
+pub fn interfacemanager_test_bit_2_at_66d(e: &mut Engine, this: Ptr) -> bool {
     const FIELD: u32 = 0x66d;
     const MASK: u8 = 4;
     e.mem.u8(this.addr().wrapping_add(FIELD)) & MASK != 0
@@ -70,19 +70,19 @@ pub fn recipe_menu_get_class(_e: &mut Engine, _this: Ptr) -> u32 {
 }
 
 // Typed from 00726f10
-pub fn constant_00726f10(_e: &mut Engine) -> u32 {
+pub fn recipemenu_return_constant_1(_e: &mut Engine) -> u32 {
     const CATEGORY_ARRAY: u32 = 0x011d_8f08;
     CATEGORY_ARRAY
 }
 
 // Typed from 007273e0
-pub fn constant_007273e0(_e: &mut Engine) -> u32 {
+pub fn recipemenu_return_constant_2(_e: &mut Engine) -> u32 {
     const RECIPE_MENU_CLASS: u32 = 0x435;
     RECIPE_MENU_CLASS
 }
 
 // Typed from 0072ba80
-pub fn ignore_0072ba80(_e: &mut Engine, _this: Ptr, _address: u32, _count: u32) {}
+pub fn recipemenu_empty_callback(_e: &mut Engine, _this: Ptr, _address: u32, _count: u32) {}
 
 // Typed from 0073acf0
 pub fn book_menu_get_class(_e: &mut Engine, _this: Ptr) -> u32 {
@@ -91,14 +91,14 @@ pub fn book_menu_get_class(_e: &mut Engine, _this: Ptr) -> u32 {
 }
 
 // Typed from 0073b460
-pub fn read_u8_0073b460(e: &mut Engine, book: u32) -> bool {
+pub fn bookmenu_test_bit_1_at_c0(e: &mut Engine, book: u32) -> bool {
     const FIELD: u32 = 0xc0;
     const MASK: u8 = 2;
     e.mem.u8(book.wrapping_add(FIELD)) & MASK != 0
 }
 
 // Typed from 00753760
-pub fn constant_00753760(_e: &mut Engine) -> u32 {
+pub fn chargenmenu_return_constant(_e: &mut Engine) -> u32 {
     const CHAR_GEN_MENU_CLASS: u32 = 0x418;
     CHAR_GEN_MENU_CLASS
 }
@@ -110,47 +110,47 @@ pub fn computers_menu_get_class(_e: &mut Engine, _this: Ptr) -> u32 {
 }
 
 // Typed from 00757e20
-pub fn constant_00757e20(_e: &mut Engine) -> u32 {
+pub fn computersmenu_return_constant(_e: &mut Engine) -> u32 {
     const COMPUTERS_MENU_CLASS: u32 = 0x421;
     COMPUTERS_MENU_CLASS
 }
 
 // Typed from 00757e80
-pub fn read_u8_00757e80(e: &mut Engine, this: Ptr) -> bool {
+pub fn computersmenu_test_bit_2_at_a5(e: &mut Engine, this: Ptr) -> bool {
     const FIELD: u32 = 0xa5;
     const MASK: u8 = 4;
     e.mem.u8(this.addr().wrapping_add(FIELD)) & MASK != 0
 }
 
 // Typed from 00758390
-pub fn read_u8_00758390(e: &mut Engine, this: Ptr) -> bool {
+pub fn computersmenu_test_bit_1_at_74(e: &mut Engine, this: Ptr) -> bool {
     const FIELD: u32 = 0x74;
     const MASK: u8 = 2;
     e.mem.u8(this.addr().wrapping_add(FIELD)) & MASK != 0
 }
 
 // Typed from 00758a60
-pub fn read_u8_00758a60(e: &mut Engine, this: Ptr) -> bool {
+pub fn computersmenu_test_bit_2_at_74(e: &mut Engine, this: Ptr) -> bool {
     const FIELD: u32 = 0x74;
     const MASK: u8 = 4;
     e.mem.u8(this.addr().wrapping_add(FIELD)) & MASK != 0
 }
 
 // Typed from 00759450
-pub fn read_f32_00759450(e: &mut Engine, this: Ptr) -> f32 {
+pub fn computersmenu_read_f32_at_2c(e: &mut Engine, this: Ptr) -> f32 {
     const FIELD: u32 = 0x2c;
     engine_core::x87::x87_quiet(e.mem.f32(this.addr().wrapping_add(FIELD)))
 }
 
 // Typed from 00759540
-pub fn read_u8_00759540(e: &mut Engine, this: Ptr) -> bool {
+pub fn computersmenu_test_bit_3_at_a5(e: &mut Engine, this: Ptr) -> bool {
     const FIELD: u32 = 0xa5;
     const MASK: u8 = 8;
     e.mem.u8(this.addr().wrapping_add(FIELD)) & MASK != 0
 }
 
 // Typed from 00759d80
-pub fn read_u8_00759d80(e: &mut Engine, this: Ptr) -> u8 {
+pub fn computersmenu_read_u8_at_29(e: &mut Engine, this: Ptr) -> u8 {
     const FIELD: u32 = 0x29;
     e.mem.u8(this.addr().wrapping_add(FIELD))
 }
@@ -162,13 +162,13 @@ pub fn container_menu_get_class(_e: &mut Engine, _this: Ptr) -> u32 {
 }
 
 // Typed from 0075b700
-pub fn constant_0075b700(_e: &mut Engine) -> u32 {
+pub fn containermenu_return_constant(_e: &mut Engine) -> u32 {
     const CONTAINER_MENU_CLASS: u32 = 0x3f0;
     CONTAINER_MENU_CLASS
 }
 
 // Typed from 0075cc70
-pub fn member_address_0075cc70(_e: &mut Engine, this: Ptr) -> u32 {
+pub fn containermenu_member_address_at_df4(_e: &mut Engine, this: Ptr) -> u32 {
     const OFFSET: u32 = 0xdf4;
     this.addr().wrapping_add(OFFSET)
 }
@@ -180,15 +180,15 @@ pub fn credits_menu_get_class(_e: &mut Engine, _this: Ptr) -> u32 {
 }
 
 // Typed from 0075f5f0
-pub fn constant_0075f5f0(_e: &mut Engine) -> u32 {
+pub fn creditsmenu_return_constant(_e: &mut Engine) -> u32 {
     const CREDITS_MENU_CLASS: u32 = 0x417;
     CREDITS_MENU_CLASS
 }
 
 // Typed from 00761460
-pub fn write_u8_00761460(e: &mut Engine, value: u8) {
-    const FLAG_011DCFA5: u32 = 0x011d_cfa5;
-    e.mem.set_u8(FLAG_011DCFA5, value);
+pub fn creditsmenu_write_global_u8(e: &mut Engine, value: u8) {
+    const FLAG: u32 = 0x011d_cfa5;
+    e.mem.set_u8(FLAG, value);
 }
 
 // Typed from 007618f0
@@ -198,13 +198,13 @@ pub fn dialog_menu_get_class(_e: &mut Engine, _this: Ptr) -> u32 {
 }
 
 // Typed from 007620e0
-pub fn constant_007620e0(_e: &mut Engine) -> u32 {
+pub fn dialogmenu_return_constant(_e: &mut Engine) -> u32 {
     const DIALOG_MENU_CLASS: u32 = 0x3f1;
     DIALOG_MENU_CLASS
 }
 
 // Typed from 00762130
-pub fn write_u8_00762130(e: &mut Engine, this: Ptr, value: u8) {
+pub fn dialogmenu_write_u8_at_e2(e: &mut Engine, this: Ptr, value: u8) {
     const FIELD: u32 = 0xe2;
     e.mem.set_u8(this.addr().wrapping_add(FIELD), value);
 }
@@ -216,7 +216,7 @@ pub fn hacking_menu_get_class(_e: &mut Engine, _this: Ptr) -> u32 {
 }
 
 // Typed from 00766a40
-pub fn constant_00766a40(_e: &mut Engine) -> u32 {
+pub fn hackingmenu_return_constant(_e: &mut Engine) -> u32 {
     const HACKING_MENU_CLASS: u32 = 0x41f;
     HACKING_MENU_CLASS
 }
@@ -228,31 +228,31 @@ pub fn hud_main_menu_get_class(_e: &mut Engine, _this: Ptr) -> u32 {
 }
 
 // Typed from 007700d0
-pub fn write_u8_007700d0(e: &mut Engine, this: Ptr, visible: u8) {
+pub fn hudmainmenu_write_u8_at_91(e: &mut Engine, this: Ptr, visible: u8) {
     const FIELD: u32 = 0x91;
     e.mem.set_u8(this.addr().wrapping_add(FIELD), visible);
 }
 
 // Typed from 007721a0
-pub fn read_u32_007721a0(e: &mut Engine, object: Ptr) -> Ptr {
+pub fn hudmainmenu_read_u32_at_e34(e: &mut Engine, object: Ptr) -> Ptr {
     const FIELD: u32 = 0xe34;
     Ptr::new(e.mem.u32(object.addr().wrapping_add(FIELD)))
 }
 
 // Typed from 007735b0
-pub fn read_u8_007735b0(e: &mut Engine, player: Ptr) -> u8 {
+pub fn hudmainmenu_read_u8_at_5f8(e: &mut Engine, player: Ptr) -> u8 {
     const FIELD: u32 = 0x5f8;
     e.mem.u8(player.addr().wrapping_add(FIELD))
 }
 
 // Typed from 00778950
-pub fn read_u32_00778950(e: &mut Engine, this: Ptr) -> u32 {
+pub fn hudmainmenu_read_u32_at_188(e: &mut Engine, this: Ptr) -> u32 {
     const FIELD: u32 = 0x188;
     e.mem.u32(this.addr().wrapping_add(FIELD))
 }
 
 // Typed from 00778970
-pub fn read_u32_00778970(e: &mut Engine, this: Ptr) -> u32 {
+pub fn hudmainmenu_read_u32_at_18c(e: &mut Engine, this: Ptr) -> u32 {
     const FIELD: u32 = 0x18c;
     e.mem.u32(this.addr().wrapping_add(FIELD))
 }
@@ -264,13 +264,13 @@ pub fn inventory_menu_get_class(_e: &mut Engine, _this: Ptr) -> u32 {
 }
 
 // Typed from 0077ff80
-pub fn constant_0077ff80(_e: &mut Engine) -> u32 {
+pub fn inventorymenu_return_constant(_e: &mut Engine) -> u32 {
     const INVENTORY_MENU_CLASS: u32 = 0x3ea;
     INVENTORY_MENU_CLASS
 }
 
 // Typed from 00780be0
-pub fn write_u8_00780be0(e: &mut Engine, this: Ptr, value: u8) {
+pub fn inventorymenu_write_u8_at_13(e: &mut Engine, this: Ptr, value: u8) {
     const FIELD: u32 = 0x13;
     e.mem.set_u8(this.addr().wrapping_add(FIELD), value);
 }
@@ -282,7 +282,7 @@ pub fn level_up_menu_get_class(_e: &mut Engine, _this: Ptr) -> u32 {
 }
 
 // Typed from 00785180
-pub fn constant_00785180(_e: &mut Engine) -> u32 {
+pub fn levelupmenu_return_constant(_e: &mut Engine) -> u32 {
     const LEVEL_UP_MENU_CLASS: u32 = 0x403;
     LEVEL_UP_MENU_CLASS
 }
@@ -294,37 +294,37 @@ pub fn loading_menu_get_class(_e: &mut Engine, _this: Ptr) -> u32 {
 }
 
 // Typed from 00788a90
-pub fn write_u8_00788a90(e: &mut Engine, value: u8) {
+pub fn loadingmenu_write_switch_byte(e: &mut Engine, value: u8) {
     const SWITCH_BYTE: u32 = 0x011d_cfb2;
     e.mem.set_u8(SWITCH_BYTE, value);
 }
 
 // Typed from 00788aa0
-pub fn read_u8_00788aa0(e: &mut Engine) -> u8 {
+pub fn loadingmenu_read_switch_byte(e: &mut Engine) -> u8 {
     const SWITCH_BYTE: u32 = 0x011d_cfb2;
     e.mem.u8(SWITCH_BYTE)
 }
 
 // Typed from 00788f20
-pub fn constant_00788f20(_e: &mut Engine) -> u32 {
+pub fn loadingmenu_return_constant(_e: &mut Engine) -> u32 {
     const LOADING_MENU_CLASS: u32 = 0x3ef;
     LOADING_MENU_CLASS
 }
 
 // Typed from 0078a930
-pub fn read_u8_0078a930(e: &mut Engine) -> bool {
+pub fn loadingmenu_read_list_locked(e: &mut Engine) -> bool {
     const LIST_LOCKED: u32 = 0x011c_abb8;
     e.mem.u8(LIST_LOCKED) != 0
 }
 
 // Typed from 00791740
-pub fn constant_00791740(_e: &mut Engine) -> u32 {
+pub fn lovetestermenu_return_constant(_e: &mut Engine) -> u32 {
     const MENU_ID: u32 = 0x432;
     MENU_ID
 }
 
 // Typed from 00792780
-pub fn write_u8_00792780(e: &mut Engine, this: Ptr, value: u8) {
+pub fn lovetestermenu_write_u8_at_30(e: &mut Engine, this: Ptr, value: u8) {
     const FIELD: u32 = 0x30;
     e.mem.set_u8(this.addr().wrapping_add(FIELD), value);
 }
@@ -336,15 +336,15 @@ pub fn message_menu_get_class(_e: &mut Engine, _this: Ptr) -> u32 {
 }
 
 // Typed from 007a8de0
-pub fn constant_007a8de0(_e: &mut Engine) -> u32 {
+pub fn messagemenu_return_constant(_e: &mut Engine) -> u32 {
     const RESULT: u32 = 0x3e9;
     RESULT
 }
 
 // Typed from 007aa6a0
-pub fn write_u8_007aa6a0(e: &mut Engine, value: u8) {
-    const STATE_FLAG_01202D54: u32 = 0x0120_2d54;
-    e.mem.set_u8(STATE_FLAG_01202D54, value);
+pub fn messagemenu_write_state_flag(e: &mut Engine, value: u8) {
+    const STATE_FLAG: u32 = 0x0120_2d54;
+    e.mem.set_u8(STATE_FLAG, value);
 }
 
 // Typed from 007ac4f0
@@ -354,31 +354,31 @@ pub fn race_sex_menu_get_class(_e: &mut Engine, _this: Ptr) -> u32 {
 }
 
 // Typed from 007ac9c0
-pub fn constant_007ac9c0(_e: &mut Engine) -> u32 {
+pub fn get_class_return_constant(_e: &mut Engine) -> u32 {
     const RACE_SEX_MENU_CLASS: u32 = 0x40c;
     RACE_SEX_MENU_CLASS
 }
 
 // Typed from 007adcc0
-pub fn write_u8_007adcc0(e: &mut Engine, this: Ptr, value: u8) {
+pub fn racesexmenu_write_u8_at_75d(e: &mut Engine, this: Ptr, value: u8) {
     const FIELD: u32 = 0x75d;
     e.mem.set_u8(this.addr().wrapping_add(FIELD), value);
 }
 
 // Typed from 007b2550
-pub fn write_u8_007b2550(e: &mut Engine, this: u32, value: u8) {
+pub fn racesexmenu_write_u8_at_e4(e: &mut Engine, this: u32, value: u8) {
     const FIELD: u32 = 0xe4;
     e.mem.set_u8(this.wrapping_add(FIELD), value);
 }
 
 // Typed from 007b3720
-pub fn write_u32_007b3720(e: &mut Engine, this: u32, value: u32) {
+pub fn racesexmenu_write_u32_at_1d8(e: &mut Engine, this: u32, value: u32) {
     const FIELD: u32 = 0x1d8;
     e.mem.set_u32(this.wrapping_add(FIELD), value);
 }
 
 // Typed from 007b8f10
-pub fn read_u32_007b8f10(e: &mut Engine, this: Ptr) -> u32 {
+pub fn read_u32_at_630(e: &mut Engine, this: Ptr) -> u32 {
     const FIELD: u32 = 0x630;
     e.mem.u32(this.addr().wrapping_add(FIELD))
 }
@@ -396,13 +396,13 @@ pub fn slot_machine_menu_get_class(_e: &mut Engine, _this: Ptr) -> u32 {
 }
 
 // Typed from 007c1440
-pub fn constant_007c1440(_e: &mut Engine) -> u32 {
+pub fn slotmachinemenu_return_constant(_e: &mut Engine) -> u32 {
     const RESULT: u32 = 0x438;
     RESULT
 }
 
 // Typed from 007c6110
-pub fn constant_007c6110(_e: &mut Engine) -> u32 {
+pub fn specialbookmenu_return_constant(_e: &mut Engine) -> u32 {
     const SPECIAL_BOOK_MENU_CLASS: u32 = 0x424;
     SPECIAL_BOOK_MENU_CLASS
 }
@@ -414,90 +414,90 @@ pub fn start_menu_get_class(_e: &mut Engine, _this: Ptr) -> u32 {
 }
 
 // Typed from 007cc6d0
-pub fn constant_007cc6d0(_e: &mut Engine) -> u32 {
+pub fn startmenu_return_constant(_e: &mut Engine) -> u32 {
     const HELP_MENU_CLASS: u32 = 0x423;
     HELP_MENU_CLASS
 }
 
 // Typed from 007ce690
-pub fn write_u32_007ce690(e: &mut Engine, this: Ptr) {
+pub fn start_menu_option_write_vtable_option(e: &mut Engine, this: Ptr) {
     const VTABLE_OPTION: u32 = 0x0107_6ee0;
     e.mem.set_u32(this.addr(), VTABLE_OPTION);
 }
 
 // Typed from 007cfd00
-pub fn read_u8_007cfd00(e: &mut Engine, this: Ptr) -> u8 {
+pub fn startmenu_read_u8_at_49(e: &mut Engine, this: Ptr) -> u8 {
     const FIELD: u32 = 0x49;
     e.mem.u8(this.addr().wrapping_add(FIELD))
 }
 
 // Typed from 007d0b90
-pub fn write_u8_007d0b90(e: &mut Engine, this: Ptr) {
+pub fn startmenu_write_u8_at_2(e: &mut Engine, this: Ptr) {
     const FIELD: u32 = 2;
     e.mem.set_u8(this.addr().wrapping_add(FIELD), 1);
 }
 
 // Typed from 007d0bb0
-pub fn write_u8_007d0bb0(e: &mut Engine, this: Ptr) {
+pub fn startmenu_write_u8_at_87(e: &mut Engine, this: Ptr) {
     const FIELD: u32 = 0x87;
     e.mem.set_u8(this.addr().wrapping_add(FIELD), 1);
 }
 
 // Typed from 007d0bd0
-pub fn write_u8_007d0bd0(e: &mut Engine, this: Ptr, value: u8) {
+pub fn startmenu_write_u8_at_88(e: &mut Engine, this: Ptr, value: u8) {
     const FIELD: u32 = 0x88;
     e.mem.set_u8(this.addr().wrapping_add(FIELD), value);
 }
 
 // Typed from 007d1240
-pub fn write_u32_007d1240(e: &mut Engine, this: Ptr, value: u32) {
+pub fn startmenu_write_u32_at_7b8(e: &mut Engine, this: Ptr, value: u32) {
     const FIELD: u32 = 0x7b8;
     e.mem.set_u32(this.addr().wrapping_add(FIELD), value);
 }
 
 // Typed from 007d1320
-pub fn write_u32_007d1320(e: &mut Engine, this: Ptr, value: u32) {
+pub fn startmenu_write_u32_at_7c0(e: &mut Engine, this: Ptr, value: u32) {
     const FIELD: u32 = 0x7c0;
     e.mem.set_u32(this.addr().wrapping_add(FIELD), value);
 }
 
 // Typed from 007d1340
-pub fn read_u32_007d1340(e: &mut Engine, this: Ptr) -> u32 {
+pub fn startmenu_read_u32_at_7c0(e: &mut Engine, this: Ptr) -> u32 {
     const FIELD: u32 = 0x7c0;
     e.mem.u32(this.addr().wrapping_add(FIELD))
 }
 
 // Typed from 007d3170
-pub fn read_u8_007d3170(e: &mut Engine, this: Ptr) -> u8 {
+pub fn startmenu_read_u8_at_85(e: &mut Engine, this: Ptr) -> u8 {
     const FIELD: u32 = 0x85;
     e.mem.u8(this.addr().wrapping_add(FIELD))
 }
 
 // Typed from 007d5f10
-pub fn read_u32_007d5f10(e: &mut Engine, this: Ptr) -> bool {
+pub fn startmenu_read_u32(e: &mut Engine, this: Ptr) -> bool {
     e.mem.u32(this.addr()) != 0
 }
 
 // Typed from 007d5f30
-pub fn read_u32_007d5f30(e: &mut Engine, this: Ptr) -> bool {
+pub fn startmenu_read_u32_at_4(e: &mut Engine, this: Ptr) -> bool {
     const FIELD: u32 = 4;
     e.mem.u32(this.addr().wrapping_add(FIELD)) != 0
 }
 
 // Typed from 007d6100
-pub fn read_u32_007d6100(e: &mut Engine, this: Ptr) -> u32 {
+pub fn startmenu_read_u32_at_18f4(e: &mut Engine, this: Ptr) -> u32 {
     const FIELD: u32 = 0x18f4;
     e.mem.u32(this.addr().wrapping_add(FIELD))
 }
 
 // Typed from 007e1970
-pub fn constant_007e1970(_e: &mut Engine) -> u32 {
+pub fn surgerymenu_return_constant(_e: &mut Engine) -> u32 {
     const SURGERY_MENU_CLASS: u32 = 0x41e;
     SURGERY_MENU_CLASS
 }
 
 // Typed from 007e6580
-pub fn write_u8_007e6580(e: &mut Engine, this: Ptr, value: u8) {
+pub fn write_u8_at_22(e: &mut Engine, this: Ptr, value: u8) {
     const FIELD: u32 = 0x22;
     e.mem.set_u8(this.addr().wrapping_add(FIELD), value);
 }
@@ -509,7 +509,7 @@ pub fn trait_menu_get_class(_e: &mut Engine, _this: Ptr) -> u32 {
 }
 
 // Typed from 007e6dc0
-pub fn constant_007e6dc0(_e: &mut Engine) -> u32 {
+pub fn traitmenu_return_constant(_e: &mut Engine) -> u32 {
     const TRAIT_MENU_CLASS: u32 = 0x43c;
     TRAIT_MENU_CLASS
 }
@@ -521,37 +521,42 @@ pub fn trait_select_menu_get_class(_e: &mut Engine, _this: Ptr) -> u32 {
 }
 
 // Typed from 007e7d90
-pub fn constant_007e7d90(_e: &mut Engine) -> u32 {
+pub fn traitselectmenu_return_constant(_e: &mut Engine) -> u32 {
     const TRAIT_SELECT_MENU_CLASS: u32 = 0x434;
     TRAIT_SELECT_MENU_CLASS
 }
 
 // Typed from 007e8e60
-pub fn constant_007e8e60(_e: &mut Engine, _this: Ptr, _unused_0: u32, _unused_1: u32) -> bool {
+pub fn tutorialmenu_return_false(
+    _e: &mut Engine,
+    _this: Ptr,
+    _unused_0: u32,
+    _unused_1: u32,
+) -> bool {
     false
 }
 
 // Typed from 007eb8c0
-pub fn constant_007eb8c0(_e: &mut Engine) -> u32 {
+pub fn vatsmenu_return_constant(_e: &mut Engine) -> u32 {
     const RESULT: u32 = 0x420;
     RESULT
 }
 
 // Typed from 007f4810
-pub fn read_u8_007f4810(e: &mut Engine, this: u32) -> u8 {
+pub fn vatsmenu_read_u8_at_2b4(e: &mut Engine, this: u32) -> u8 {
     const FIELD: u32 = 0x2b4;
     e.mem.u8(this.wrapping_add(FIELD))
 }
 
 // Typed from 007f5190
-pub fn read_u32_007f5190(e: &mut Engine, this: u32) -> bool {
+pub fn vatsmenu_test_bit_11_at_12c(e: &mut Engine, this: u32) -> bool {
     const FIELD: u32 = 0x12c;
     const MASK: u32 = 0x800;
     e.mem.u32(this.wrapping_add(FIELD)) & MASK != 0
 }
 
 // Typed from 007f7c90
-pub fn write_u8_007f7c90(e: &mut Engine, this: Ptr, value: u8) {
+pub fn write_u8_at_2a(e: &mut Engine, this: Ptr, value: u8) {
     const FIELD: u32 = 0x2a;
     e.mem.set_u8(this.addr().wrapping_add(FIELD), value);
 }
@@ -564,98 +569,98 @@ pub fn controls_get_instance(e: &mut Engine) -> u32 {
 
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
-        entry!(0x0070_a900, write_u8_0070a900(Ptr, u8)),
+        entry!(0x0070_a900, interfacemanager_write_u8_at_32(Ptr, u8)),
         entry!(0x0070_b670, tile_image_get_type(Ptr) -> u32),
         entry!(0x0070_b680, tile_image_get_type_name(Ptr) -> u32),
-        entry!(0x0070_ec50, read_u8_0070ec50(Ptr) -> u8),
-        entry!(0x0070_edc0, read_u8_0070edc0(Ptr) -> u8),
-        entry!(0x0071_3d70, constant_00713d70() -> u32),
-        entry!(0x0071_3ee0, write_u8_00713ee0(Ptr)),
-        entry!(0x0071_6440, read_f32_00716440() -> f32),
-        entry!(0x0071_7890, read_i32_00717890() -> i32),
-        entry!(0x0071_9b00, read_u8_00719b00(Ptr) -> bool),
+        entry!(0x0070_ec50, interfacemanager_read_u8_at_162(Ptr) -> u8),
+        entry!(0x0070_edc0, interfacemanager_read_u8_at_d54(Ptr) -> u8),
+        entry!(0x0071_3d70, interfacemanager_return_constant() -> u32),
+        entry!(0x0071_3ee0, interfacemanager_write_u8_at_34(Ptr)),
+        entry!(0x0071_6440, interfacemanager_read_timer_rate() -> f32),
+        entry!(0x0071_7890, interfacemanager_read_integer() -> i32),
+        entry!(0x0071_9b00, interfacemanager_test_bit_2_at_66d(Ptr) -> bool),
         entry!(0x0072_6f00, recipe_menu_get_class(Ptr) -> u32),
-        entry!(0x0072_6f10, constant_00726f10() -> u32),
-        entry!(0x0072_73e0, constant_007273e0() -> u32),
-        entry!(0x0072_ba80, ignore_0072ba80(Ptr, u32, u32)),
+        entry!(0x0072_6f10, recipemenu_return_constant_1() -> u32),
+        entry!(0x0072_73e0, recipemenu_return_constant_2() -> u32),
+        entry!(0x0072_ba80, recipemenu_empty_callback(Ptr, u32, u32)),
         entry!(0x0073_acf0, book_menu_get_class(Ptr) -> u32),
-        entry!(0x0073_b460, read_u8_0073b460(u32) -> bool),
-        entry!(0x0075_3760, constant_00753760() -> u32),
+        entry!(0x0073_b460, bookmenu_test_bit_1_at_c0(u32) -> bool),
+        entry!(0x0075_3760, chargenmenu_return_constant() -> u32),
         entry!(0x0075_7a10, computers_menu_get_class(Ptr) -> u32),
-        entry!(0x0075_7e20, constant_00757e20() -> u32),
-        entry!(0x0075_7e80, read_u8_00757e80(Ptr) -> bool),
-        entry!(0x0075_8390, read_u8_00758390(Ptr) -> bool),
-        entry!(0x0075_8a60, read_u8_00758a60(Ptr) -> bool),
-        entry!(0x0075_9450, read_f32_00759450(Ptr) -> f32),
-        entry!(0x0075_9540, read_u8_00759540(Ptr) -> bool),
-        entry!(0x0075_9d80, read_u8_00759d80(Ptr) -> u8),
+        entry!(0x0075_7e20, computersmenu_return_constant() -> u32),
+        entry!(0x0075_7e80, computersmenu_test_bit_2_at_a5(Ptr) -> bool),
+        entry!(0x0075_8390, computersmenu_test_bit_1_at_74(Ptr) -> bool),
+        entry!(0x0075_8a60, computersmenu_test_bit_2_at_74(Ptr) -> bool),
+        entry!(0x0075_9450, computersmenu_read_f32_at_2c(Ptr) -> f32),
+        entry!(0x0075_9540, computersmenu_test_bit_3_at_a5(Ptr) -> bool),
+        entry!(0x0075_9d80, computersmenu_read_u8_at_29(Ptr) -> u8),
         entry!(0x0075_b200, container_menu_get_class(Ptr) -> u32),
-        entry!(0x0075_b700, constant_0075b700() -> u32),
-        entry!(0x0075_cc70, member_address_0075cc70(Ptr) -> u32),
+        entry!(0x0075_b700, containermenu_return_constant() -> u32),
+        entry!(0x0075_cc70, containermenu_member_address_at_df4(Ptr) -> u32),
         entry!(0x0075_f1c0, credits_menu_get_class(Ptr) -> u32),
-        entry!(0x0075_f5f0, constant_0075f5f0() -> u32),
-        entry!(0x0076_1460, write_u8_00761460(u8)),
+        entry!(0x0075_f5f0, creditsmenu_return_constant() -> u32),
+        entry!(0x0076_1460, creditsmenu_write_global_u8(u8)),
         entry!(0x0076_18f0, dialog_menu_get_class(Ptr) -> u32),
-        entry!(0x0076_20e0, constant_007620e0() -> u32),
-        entry!(0x0076_2130, write_u8_00762130(Ptr, u8)),
+        entry!(0x0076_20e0, dialogmenu_return_constant() -> u32),
+        entry!(0x0076_2130, dialogmenu_write_u8_at_e2(Ptr, u8)),
         entry!(0x0076_5870, hacking_menu_get_class(Ptr) -> u32),
-        entry!(0x0076_6a40, constant_00766a40() -> u32),
+        entry!(0x0076_6a40, hackingmenu_return_constant() -> u32),
         entry!(0x0076_bdc0, hud_main_menu_get_class(Ptr) -> u32),
-        entry!(0x0077_00d0, write_u8_007700d0(Ptr, u8)),
-        entry!(0x0077_21a0, read_u32_007721a0(Ptr) -> Ptr),
-        entry!(0x0077_35b0, read_u8_007735b0(Ptr) -> u8),
-        entry!(0x0077_8950, read_u32_00778950(Ptr) -> u32),
-        entry!(0x0077_8970, read_u32_00778970(Ptr) -> u32),
+        entry!(0x0077_00d0, hudmainmenu_write_u8_at_91(Ptr, u8)),
+        entry!(0x0077_21a0, hudmainmenu_read_u32_at_e34(Ptr) -> Ptr),
+        entry!(0x0077_35b0, hudmainmenu_read_u8_at_5f8(Ptr) -> u8),
+        entry!(0x0077_8950, hudmainmenu_read_u32_at_188(Ptr) -> u32),
+        entry!(0x0077_8970, hudmainmenu_read_u32_at_18c(Ptr) -> u32),
         entry!(0x0077_fb40, inventory_menu_get_class(Ptr) -> u32),
-        entry!(0x0077_ff80, constant_0077ff80() -> u32),
-        entry!(0x0078_0be0, write_u8_00780be0(Ptr, u8)),
+        entry!(0x0077_ff80, inventorymenu_return_constant() -> u32),
+        entry!(0x0078_0be0, inventorymenu_write_u8_at_13(Ptr, u8)),
         entry!(0x0078_4b80, level_up_menu_get_class(Ptr) -> u32),
-        entry!(0x0078_5180, constant_00785180() -> u32),
+        entry!(0x0078_5180, levelupmenu_return_constant() -> u32),
         entry!(0x0078_8730, loading_menu_get_class(Ptr) -> u32),
-        entry!(0x0078_8a90, write_u8_00788a90(u8)),
-        entry!(0x0078_8aa0, read_u8_00788aa0() -> u8),
-        entry!(0x0078_8f20, constant_00788f20() -> u32),
-        entry!(0x0078_a930, read_u8_0078a930() -> bool),
-        entry!(0x0079_1740, constant_00791740() -> u32),
-        entry!(0x0079_2780, write_u8_00792780(Ptr, u8)),
+        entry!(0x0078_8a90, loadingmenu_write_switch_byte(u8)),
+        entry!(0x0078_8aa0, loadingmenu_read_switch_byte() -> u8),
+        entry!(0x0078_8f20, loadingmenu_return_constant() -> u32),
+        entry!(0x0078_a930, loadingmenu_read_list_locked() -> bool),
+        entry!(0x0079_1740, lovetestermenu_return_constant() -> u32),
+        entry!(0x0079_2780, lovetestermenu_write_u8_at_30(Ptr, u8)),
         entry!(0x007a_8aa0, message_menu_get_class(Ptr) -> u32),
-        entry!(0x007a_8de0, constant_007a8de0() -> u32),
-        entry!(0x007a_a6a0, write_u8_007aa6a0(u8)),
+        entry!(0x007a_8de0, messagemenu_return_constant() -> u32),
+        entry!(0x007a_a6a0, messagemenu_write_state_flag(u8)),
         entry!(0x007a_c4f0, race_sex_menu_get_class(Ptr) -> u32),
-        entry!(0x007a_c9c0, constant_007ac9c0() -> u32),
-        entry!(0x007a_dcc0, write_u8_007adcc0(Ptr, u8)),
-        entry!(0x007b_2550, write_u8_007b2550(u32, u8)),
-        entry!(0x007b_3720, write_u32_007b3720(u32, u32)),
-        entry!(0x007b_8f10, read_u32_007b8f10(Ptr) -> u32),
+        entry!(0x007a_c9c0, get_class_return_constant() -> u32),
+        entry!(0x007a_dcc0, racesexmenu_write_u8_at_75d(Ptr, u8)),
+        entry!(0x007b_2550, racesexmenu_write_u8_at_e4(u32, u8)),
+        entry!(0x007b_3720, racesexmenu_write_u32_at_1d8(u32, u32)),
+        entry!(0x007b_8f10, read_u32_at_630(Ptr) -> u32),
         entry!(0x007b_fbc0, sleep_wait_menu_get_class(Ptr) -> u32),
         entry!(0x007c_0800, slot_machine_menu_get_class(Ptr) -> u32),
-        entry!(0x007c_1440, constant_007c1440() -> u32),
-        entry!(0x007c_6110, constant_007c6110() -> u32),
+        entry!(0x007c_1440, slotmachinemenu_return_constant() -> u32),
+        entry!(0x007c_6110, specialbookmenu_return_constant() -> u32),
         entry!(0x007c_b4d0, start_menu_get_class(Ptr) -> u32),
-        entry!(0x007c_c6d0, constant_007cc6d0() -> u32),
-        entry!(0x007c_e690, write_u32_007ce690(Ptr)),
-        entry!(0x007c_fd00, read_u8_007cfd00(Ptr) -> u8),
-        entry!(0x007d_0b90, write_u8_007d0b90(Ptr)),
-        entry!(0x007d_0bb0, write_u8_007d0bb0(Ptr)),
-        entry!(0x007d_0bd0, write_u8_007d0bd0(Ptr, u8)),
-        entry!(0x007d_1240, write_u32_007d1240(Ptr, u32)),
-        entry!(0x007d_1320, write_u32_007d1320(Ptr, u32)),
-        entry!(0x007d_1340, read_u32_007d1340(Ptr) -> u32),
-        entry!(0x007d_3170, read_u8_007d3170(Ptr) -> u8),
-        entry!(0x007d_5f10, read_u32_007d5f10(Ptr) -> bool),
-        entry!(0x007d_5f30, read_u32_007d5f30(Ptr) -> bool),
-        entry!(0x007d_6100, read_u32_007d6100(Ptr) -> u32),
-        entry!(0x007e_1970, constant_007e1970() -> u32),
-        entry!(0x007e_6580, write_u8_007e6580(Ptr, u8)),
+        entry!(0x007c_c6d0, startmenu_return_constant() -> u32),
+        entry!(0x007c_e690, start_menu_option_write_vtable_option(Ptr)),
+        entry!(0x007c_fd00, startmenu_read_u8_at_49(Ptr) -> u8),
+        entry!(0x007d_0b90, startmenu_write_u8_at_2(Ptr)),
+        entry!(0x007d_0bb0, startmenu_write_u8_at_87(Ptr)),
+        entry!(0x007d_0bd0, startmenu_write_u8_at_88(Ptr, u8)),
+        entry!(0x007d_1240, startmenu_write_u32_at_7b8(Ptr, u32)),
+        entry!(0x007d_1320, startmenu_write_u32_at_7c0(Ptr, u32)),
+        entry!(0x007d_1340, startmenu_read_u32_at_7c0(Ptr) -> u32),
+        entry!(0x007d_3170, startmenu_read_u8_at_85(Ptr) -> u8),
+        entry!(0x007d_5f10, startmenu_read_u32(Ptr) -> bool),
+        entry!(0x007d_5f30, startmenu_read_u32_at_4(Ptr) -> bool),
+        entry!(0x007d_6100, startmenu_read_u32_at_18f4(Ptr) -> u32),
+        entry!(0x007e_1970, surgerymenu_return_constant() -> u32),
+        entry!(0x007e_6580, write_u8_at_22(Ptr, u8)),
         entry!(0x007e_68a0, trait_menu_get_class(Ptr) -> u32),
-        entry!(0x007e_6dc0, constant_007e6dc0() -> u32),
+        entry!(0x007e_6dc0, traitmenu_return_constant() -> u32),
         entry!(0x007e_7ac0, trait_select_menu_get_class(Ptr) -> u32),
-        entry!(0x007e_7d90, constant_007e7d90() -> u32),
-        entry!(0x007e_8e60, constant_007e8e60(Ptr, u32, u32) -> bool),
-        entry!(0x007e_b8c0, constant_007eb8c0() -> u32),
-        entry!(0x007f_4810, read_u8_007f4810(u32) -> u8),
-        entry!(0x007f_5190, read_u32_007f5190(u32) -> bool),
-        entry!(0x007f_7c90, write_u8_007f7c90(Ptr, u8)),
+        entry!(0x007e_7d90, traitselectmenu_return_constant() -> u32),
+        entry!(0x007e_8e60, tutorialmenu_return_false(Ptr, u32, u32) -> bool),
+        entry!(0x007e_b8c0, vatsmenu_return_constant() -> u32),
+        entry!(0x007f_4810, vatsmenu_read_u8_at_2b4(u32) -> u8),
+        entry!(0x007f_5190, vatsmenu_test_bit_11_at_12c(u32) -> bool),
+        entry!(0x007f_7c90, write_u8_at_2a(Ptr, u8)),
         entry!(0x007f_df30, controls_get_instance() -> u32),
     ]
 }

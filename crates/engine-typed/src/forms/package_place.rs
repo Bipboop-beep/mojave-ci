@@ -1843,7 +1843,7 @@ pub fn calculate_procedure_type(e: &mut Engine, this: u32, reference: u32) {
         return;
     }
     let name = e.vcall(this, SLOT_FORM_NAME, &args![]).u32();
-    let text = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::identity_00464f30(e, crate::word_as(name)); words name, 0u32);
+    let text = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(name)); words name, 0u32);
     e.with_stack(INVALID_LINE_SIZE, |e, line| {
         e.call(SPRINTF, &args![line, TEXT_INVALID_PACKAGE, text]);
     });

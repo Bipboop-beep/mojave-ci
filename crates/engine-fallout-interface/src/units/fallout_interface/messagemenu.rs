@@ -1458,7 +1458,10 @@ pub fn fn_007aa480(e: &mut Engine) {
         let element = e.call(ARRAY_ELEMENT_ALIAS, &args![ENTRY_LIST, index]).u32();
         let entry = e.mem.u32(element);
         if entry != 0 {
-            fn_007aa500(e, Ptr::new(entry), 1);
+            e.call(
+                0x007a_a500,
+                &engine_core::args![Ptr::<()>::new(entry), 1u32],
+            );
         }
         index += 1;
     }
@@ -1491,7 +1494,10 @@ pub fn message_menu_clear_message_queue_head(e: &mut Engine) {
         let element = e.call(ARRAY_ELEMENT_ALIAS, &args![ENTRY_LIST, index]).u32();
         let entry = e.mem.u32(element);
         if entry != 0 {
-            fn_007aa500(e, Ptr::new(entry), 1);
+            e.call(
+                0x007a_a500,
+                &engine_core::args![Ptr::<()>::new(entry), 1u32],
+            );
         }
         let index = e.global::<u32>(START_INDEX);
         e.call(ARRAY_REMOVE, &args![ENTRY_LIST, index, 1u32]);
@@ -1530,7 +1536,10 @@ pub fn fn_007aa5c0(e: &mut Engine) {
             let element = e.call(ARRAY_ELEMENT_ALIAS, &args![ENTRY_LIST, index]).u32();
             let entry = e.mem.u32(element);
             if entry != 0 {
-                fn_007aa500(e, Ptr::new(entry), 1);
+                e.call(
+                    0x007a_a500,
+                    &engine_core::args![Ptr::<()>::new(entry), 1u32],
+                );
             }
             e.call(ARRAY_REMOVE, &args![ENTRY_LIST, index, 1u32]);
             index = index.wrapping_sub(1);

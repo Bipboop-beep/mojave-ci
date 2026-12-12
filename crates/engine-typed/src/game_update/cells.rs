@@ -249,7 +249,7 @@ fn reference_sound(e: &mut Engine, reference: u32) {
         || typed_call!(
             crate::forms::FAMILY,
             0x0047_7ba0,
-            crate::forms::fields::read_u32_00477ba0(e, crate::word_as(reference))
+            crate::forms::fields::test_bit_23_at_8(e, crate::word_as(reference))
         )
         || !typed_call!(FAMILY, 0x0055_3bb0, sound_record_flag(e, reference))
     {
@@ -531,7 +531,7 @@ fn mark_cell(e: &mut Engine, this: u32, x: u32, y: u32, operation: u32, flag: u3
             let context = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_8220,
-                crate::cell_refs::fields::constant_00438220(e)
+                crate::cell_refs::fields::extradataobjects_return_constant(e)
             );
             let target = typed_call!(
                 cell_refs::FAMILY,

@@ -1097,7 +1097,7 @@ fn rebuild_head(e: &mut Engine, process: u32, actor: u32, flags: u8, node: u32) 
     let face = typed_call!(
         crate::scripts::FAMILY,
         0x005d_9f90,
-        crate::scripts::fields::read_u32_005d9f90(e, crate::word_as(actor))
+        crate::scripts::fields::tesscriptfunctions_read_u32_at_1b4(e, crate::word_as(actor))
     );
     let (first, second) = e.with_stack(8, |e, out| {
         let at = out.addr();
@@ -1492,7 +1492,7 @@ fn lit_scene(
     let node = typed_call!(
         FAMILY,
         0x009b_0900,
-        super::fields::read_u32_009b0900(e, crate::word_as(scene))
+        super::fields::explosion_read_u32_at_e0(e, crate::word_as(scene))
     )
     .addr();
     e.mem.set_u32(counter, 0);
@@ -1824,7 +1824,7 @@ pub fn flash_update(e: &mut Engine, this: Ptr, elapsed: f32, reference: Ptr) {
         let reload = to_float(f64::from(typed_call!(
             crate::forms::FAMILY,
             0x0050_7e10,
-            crate::forms::fields::read_f32_00507e10(e, crate::word_as(projectile))
+            crate::forms::fields::read_f32_at_8c(e, crate::word_as(projectile))
         )));
         e.mem.set_u32(at, reload.to_bits());
         let reset = x87_quiet_bits(e.mem.u32(ENABLE_TIMER_RESET));
@@ -1922,7 +1922,7 @@ fn position_in_frame(
         let parent = if (typed_call!(
             crate::forms::FAMILY,
             0x0052_4d10,
-            crate::forms::fields::read_u8_00524d10(e, crate::word_as(player))
+            crate::forms::fields::tesobjectweap_read_u8_at_64b(e, crate::word_as(player))
         ) != 0)
         {
             actor_frame::reference_3d(e, player)
@@ -1986,7 +1986,7 @@ fn position_in_frame(
         let first_person = (typed_call!(
             crate::forms::FAMILY,
             0x0052_4d10,
-            crate::forms::fields::read_u8_00524d10(e, crate::word_as(player))
+            crate::forms::fields::tesobjectweap_read_u8_at_64b(e, crate::word_as(player))
         ) != 0);
         let player_animation = |e: &mut Engine| {
             if first_person {
@@ -2103,7 +2103,7 @@ pub fn flash_fire(e: &mut Engine, this: Ptr) {
     let duration = to_float(f64::from(typed_call!(
         crate::forms::FAMILY,
         0x0050_7e10,
-        crate::forms::fields::read_f32_00507e10(e, crate::word_as(projectile))
+        crate::forms::fields::read_f32_at_8c(e, crate::word_as(projectile))
     )));
     e.mem
         .set_u32(flash.wrapping_add(FLASH_DURATION), duration.to_bits());
@@ -2114,7 +2114,6 @@ pub fn flash_fire(e: &mut Engine, this: Ptr) {
 /// (`00905330`, the value's address) and the flash's deleting destructor (`008d9f70`).
 const LISTS_FLASHES: u32 = 0x68;
 const LIST_REMOVE: u32 = 0x0090_5330;
-const FLASH_DELETE: u32 = 0x008d_9f70;
 
 // Typed from 00978890
 /// The process lists' own muzzle flashes updated (`thiscall(lists, delta)`, `RET 4`): each flash
@@ -2150,7 +2149,15 @@ pub fn update_flashes(e: &mut Engine, this: Ptr, delta: f32) {
                     e.mem.set_u32(local.addr(), item);
                     e.call(LIST_REMOVE, &args![list, local]);
                 });
-                e.call(FLASH_DELETE, &args![item, 1u32]);
+                typed_call!(
+                    FAMILY,
+                    0x008d_9f70,
+                    super::destroy::muzzle_flash_scalar_deleting_destructor(
+                        e,
+                        crate::word_as(item),
+                        1u32
+                    )
+                );
             }
         }
         if !remove && first {

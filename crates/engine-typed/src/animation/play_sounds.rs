@@ -108,7 +108,7 @@ pub fn play_sounds(e: &mut Engine, sequence: Ptr, actor: Ptr) -> bool {
     let other = f64::from(typed_call!(
         crate::forms::FAMILY,
         0x0050_8100,
-        crate::forms::fields::read_f32_00508100(e, crate::word_as(sequence))
+        crate::forms::fields::read_f32_at_30(e, crate::word_as(sequence))
     ));
     fpu_compare(other, end) & 0x41 != 0
 }
@@ -120,7 +120,7 @@ fn keys(e: &mut Engine, sequence: Ptr, actor: Ptr, at: &dyn Fn(u32) -> u32) {
         let value = f64::from(typed_call!(
             crate::forms::FAMILY,
             0x0050_7b00,
-            crate::forms::fields::read_f32_00507b00(e, crate::word_as(sequence))
+            crate::forms::fields::teseffectshader_read_f32_at_4c(e, crate::word_as(sequence))
         ));
         x87_store32(value)
     };

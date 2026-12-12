@@ -93,11 +93,11 @@ fn double_at(e: &Engine, at: u32) -> f64 {
 }
 
 /// The reference's extra data list (`005d43c0`).
-fn extra_list(e: &mut Engine, actor: u32) -> u32 {
+pub(super) fn extra_list(e: &mut Engine, actor: u32) -> u32 {
     typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(actor))
     )
 }
 
@@ -372,7 +372,10 @@ pub fn base_byte_90(e: &mut Engine, this: Ptr) -> u32 {
     u32::from(typed_call!(
         crate::scripts::FAMILY,
         0x005b_b4d0,
-        crate::scripts::fields::read_u8_005bb4d0(e, crate::word_as(base.wrapping_add(0x90)))
+        crate::scripts::fields::tesscriptfunctions_read_u8_at_6(
+            e,
+            crate::word_as(base.wrapping_add(0x90))
+        )
     ))
 }
 
@@ -1190,7 +1193,7 @@ pub fn difficulty_adjust_health_modifier(
     let difficulty = typed_call!(
         crate::scripts::FAMILY,
         0x005b_e4d0,
-        crate::scripts::fields::read_u32_005be4d0(e, crate::word_as(player))
+        crate::scripts::fields::tesscriptfunctions_read_u32_at_7b8(e, crate::word_as(player))
     );
     let factor = e.call(0x0064_8cb0, &args![difficulty, 0x10u32, flag]).f64();
     f32::from_bits(x87_mul_store32(modifier, x87_store32(factor)))

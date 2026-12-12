@@ -138,7 +138,7 @@ pub fn copy_new(
     let search_radius = typed_call!(
         crate::ai::FAMILY,
         0x0097_9260,
-        crate::ai::fields::read_f32_00979260(e, crate::word_as(source))
+        crate::ai::fields::read_f32_at_d4(e, crate::word_as(source))
     );
     e.with_stack(0xc, |e, center| {
         let copy = typed_call!(

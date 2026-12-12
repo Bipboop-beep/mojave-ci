@@ -36,8 +36,6 @@ const SETTING_DANGEROUS_PROJECTILE_EXPLOSION_DAMAGE: u32 = 0x011c_f3f0;
 const SETTING_DANGEROUS_PROJECTILE_EXPLOSION_RADIUS: u32 = 0x011c_ea74;
 const SETTING_DEBUG_COMBAT_PROJECTILE_LOS_TIME: u32 = 0x011f_1c24;
 
-/// External non-native callees and overridable `00525a90`.
-
 const CONTROLLER_FACTOR_508050: u32 = 0x0050_8050;
 const WEAPON_MIN_RANGE: u32 = 0x004a_0db0;
 const WEAPON_OPTIMAL_RANGE: u32 = 0x0064_6f50;
@@ -62,6 +60,11 @@ const PROJECTILE_SPEED: u32 = 0x0069_ef80;
 
 /// Native callees in other families reached by `sectors` via `typed_call!`.
 const NATIVES_BY_ADDRESS: &[u32] = &[
+    CONTROLLER_FACTOR_508050,
+    WEAPON_MIN_RANGE,
+    WEAPON_OPTIMAL_RANGE,
+    WEAPON_IGNORE_RANGE_MULT,
+    PROJECTILE_EXPLOSION,
     0x0040_1050,
     0x0040_3d30,
     0x0040_3e20,
@@ -258,9 +261,13 @@ fn compute_optimal_weapon_ranges() {
         install_float_helpers(e);
         let mode = case.word(0);
 
-        let controller = e.mem.alloc(0x20);
+        const CONTROLLER_ACTOR: u32 = 0xbc;
+        const CONTROLLER_OBJECT: u32 = 0xf4;
+        let controller = e.mem.alloc(CONTROLLER_OBJECT + 4);
         let object = e.mem.alloc(0x40);
         let actor = e.mem.alloc(0x20);
+        e.mem.set_u32(controller + CONTROLLER_ACTOR, actor);
+        e.mem.set_u32(controller + CONTROLLER_OBJECT, object);
         let min_out = e.mem.alloc(4);
         let opt_out = e.mem.alloc(4);
         let max_out = e.mem.alloc(4);

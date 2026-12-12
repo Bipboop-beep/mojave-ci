@@ -1210,7 +1210,7 @@ pub fn info_in_world(e: &mut Engine, this: Ptr, world: Ptr, key: u32) -> u32 {
         let hashed = typed_call!(
             crate::forms::FAMILY,
             0x0046_4f30,
-            crate::forms::fields::identity_00464f30(e, crate::word_as(key))
+            crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(key))
         );
         let map = e.mem.u32(map_slot.addr());
         if e.call(MAP_LOOKUP, &args![map, hashed, info_slot]).u8() == 0 {

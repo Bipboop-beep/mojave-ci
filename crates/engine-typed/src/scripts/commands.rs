@@ -559,7 +559,10 @@ pub fn fn_005d26b0(e: &mut Engine, a: ScriptArgs) -> bool {
             let list = typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_43c0,
-                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                    e,
+                    crate::word_as(actor)
+                )
             );
             typed_call!(
                 crate::extra_data::FAMILY,
@@ -570,7 +573,10 @@ pub fn fn_005d26b0(e: &mut Engine, a: ScriptArgs) -> bool {
             let list = typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_43c0,
-                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                    e,
+                    crate::word_as(actor)
+                )
             );
             typed_call!(
                 crate::extra_data::FAMILY,
@@ -649,7 +655,7 @@ pub fn script_reset_3d_state_function(e: &mut Engine, a: ScriptArgs) -> bool {
         let list = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, a.this_obj.addr())
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, a.this_obj.addr())
         );
         typed_call!(
             crate::extra_data::FAMILY,
@@ -659,7 +665,7 @@ pub fn script_reset_3d_state_function(e: &mut Engine, a: ScriptArgs) -> bool {
         let list = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, a.this_obj.addr())
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, a.this_obj.addr())
         );
         typed_call!(
             crate::extra_data::FAMILY,
@@ -1014,7 +1020,10 @@ pub fn script_complete_all_quest_stages(e: &mut Engine, a: ScriptArgs) -> bool {
         let mut stage_node = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(quest))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(quest)
+            )
         );
         while stage_node != 0 {
             if list_is_empty(e, stage_node) {

@@ -2029,7 +2029,7 @@ pub fn ammo_effects_apply(e: &mut Engine, kind: u32, effects: u32, value: f32) -
         let amount = x87_store32(f64::from(typed_call!(
             crate::interface::FAMILY,
             0x0075_9450,
-            crate::interface::fields::read_f32_00759450(e, crate::word_as(effect))
+            crate::interface::fields::computersmenu_read_f32_at_2c(e, crate::word_as(effect))
         )));
         if effect_kind != kind {
             continue;

@@ -124,7 +124,10 @@ pub fn fn_0061cad0(e: &mut Engine, this: Ptr) {
     while response != 0 {
         let next = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, response));
         if response != 0 {
-            fn_0061cb30(e, Ptr::new(response), 1);
+            e.call(
+                0x0061_cb30,
+                &engine_core::args![Ptr::<()>::new(response), 1u32],
+            );
         }
         response = next;
     }
@@ -978,7 +981,7 @@ pub fn tes_topic_info_clear_data(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(RESULT_SCRIPTS_INFO, 0);
     let data = e.mem.u32(this.addr() + 0x38);
     if data != 0 {
-        fn_0061d110(e, Ptr::new(data), 1);
+        e.call(0x0061_d110, &engine_core::args![Ptr::<()>::new(data), 1u32]);
     }
 }
 
@@ -1352,7 +1355,7 @@ pub fn fn_0061e180(e: &mut Engine, this: Ptr, value: u32) {
     if e.mem.u32(base + 0x38) != 0 {
         let data = e.mem.u32(base + 0x38);
         if data != 0 {
-            fn_0061d110(e, Ptr::new(data), 1);
+            e.call(0x0061_d110, &engine_core::args![Ptr::<()>::new(data), 1u32]);
         }
         e.mem.set_u32(base + 0x38, 0);
     }

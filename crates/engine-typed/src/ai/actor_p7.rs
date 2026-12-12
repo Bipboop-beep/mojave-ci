@@ -136,7 +136,6 @@ const PACKAGE_SET_FLAG_4: u32 = 0x0082_6b90;
 /// the package target's deleting destructor (`007b3fa0`).
 const PACKAGE_LOCATION_CONSTRUCTOR: u32 = 0x0067_f030;
 const SET_LOC_REFERENCE: u32 = 0x0067_f3c0;
-const PACKAGE_LOCATION_DESTRUCTOR: u32 = 0x0067_0b30;
 const PACKAGE_TARGET_DESTRUCTOR: u32 = 0x007b_3fa0;
 /// The comparison `008c1680` searches the member array with.
 const ARRAY_COMPARE_CALLBACK: u32 = 0x009a_3830;
@@ -324,7 +323,7 @@ fn add_to_crime_list(e: &mut Engine, victim: u32, crime: u32) {
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(victim))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(victim))
     );
     typed_call!(crate::extra_data::FAMILY, 0x0041_ce50, crate::extra_data::packages::add_to_player_crime_list(e, crate::word_as(list), crate::word_as(crime)); words list, crime, hour);
 }
@@ -373,7 +372,7 @@ fn begin_witness_line(e: &mut Engine, victim: u32, crime: u32, witness: u32, top
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0057_bd60,
-        crate::cell_refs::fields::write_u32_0057bd60(
+        crate::cell_refs::fields::tesobjectrefr_write_u32_at_70(
             e,
             crate::word_as(witness),
             crate::word_as(speaker)
@@ -474,7 +473,11 @@ fn locate_package(e: &mut Engine, package: u32, record: u32, reference: u32) {
         forms::package::set_location(e, package, location)
     );
     if location != 0 {
-        e.call(PACKAGE_LOCATION_DESTRUCTOR, &args![location, 1u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0067_0b30,
+            crate::forms::destroy::package_location_destructor(e, crate::word_as(location), 1u32)
+        );
     }
 }
 
@@ -670,7 +673,10 @@ pub fn start_alarm(
         let list = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(actor)
+            )
         );
         package = typed_call!(
             extra_data::FAMILY,
@@ -830,7 +836,7 @@ fn build_alarm_package(
     typed_call!(
         FAMILY,
         0x0098_4f60,
-        super::fields::write_u32_00984f60(e, crate::word_as(alarm), 0xbu32)
+        super::fields::write_u32_at_18(e, crate::word_as(alarm), 0xbu32)
     );
     clear_target_type(e, alarm);
     let aimed = place_of(e, record, reference);
@@ -891,7 +897,7 @@ fn start_target_package(
     typed_call!(
         FAMILY,
         0x0098_4f60,
-        super::fields::write_u32_00984f60(e, crate::word_as(package), crate::word_as(procedure))
+        super::fields::write_u32_at_18(e, crate::word_as(package), crate::word_as(procedure))
     );
     clear_target_type(e, package);
     aim_package(e, package, target);
@@ -1131,7 +1137,7 @@ pub fn steal_alarm(
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0057_bd60,
-        crate::cell_refs::fields::write_u32_0057bd60(
+        crate::cell_refs::fields::tesobjectrefr_write_u32_at_70(
             e,
             crate::word_as(actor),
             crate::word_as(speaker)
@@ -1177,7 +1183,7 @@ pub fn is_angry_with_player(e: &mut Engine, this: Ptr) -> bool {
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(actor))
     );
     let crimes = typed_call!(
         extra_data::FAMILY,
@@ -1701,7 +1707,10 @@ pub fn is_actor_of_faction(e: &mut Engine, reference: Ptr, form: Ptr, actor: Ptr
         let list = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(as_actor))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(as_actor)
+            )
         );
         let changes = typed_call!(
             extra_data::FAMILY,

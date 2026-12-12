@@ -10,7 +10,7 @@ pub fn interface_manager_scalar_deleting_destructor(e: &mut Engine, this: Ptr, f
 }
 
 // Typed from 0070ad80
-pub fn destroy_0070ad80(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn interfacemanager_scalar_deleting_destructor_1(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x0063_1a50;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
@@ -24,28 +24,28 @@ pub fn tile_image_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u
 }
 
 // Typed from 00718c40
-pub fn destroy_00718c40(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn interfacemanager_scalar_deleting_destructor_2(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x0071_8c70;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00719200
-pub fn destroy_00719200(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn interfacemanager_scalar_deleting_destructor_3(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x0071_9230;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00719290
-pub fn destroy_00719290(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn interfacemanager_scalar_deleting_destructor_4(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x0071_92c0;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00719360
-pub fn destroy_00719360(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn interfacemanager_scalar_deleting_destructor_5(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x0071_9390;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
@@ -73,7 +73,11 @@ pub fn computers_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flag
 }
 
 // Typed from 007597c0
-pub fn destroy_007597c0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn animating_text_manager_scalar_deleting_destructor(
+    e: &mut Engine,
+    this: Ptr,
+    flags: u32,
+) -> Ptr {
     const DESTRUCTOR: u32 = 0x0075_97f0;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
@@ -105,7 +109,7 @@ pub fn credits_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags:
 }
 
 // Typed from 00761510
-pub fn destroy_00761510(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn creditsmenu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x0076_14a0;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
@@ -133,7 +137,11 @@ pub fn hacking_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags:
 }
 
 // Typed from 00765b50
-pub fn destroy_00765b50(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn hacking_menu_terminal_io_scalar_deleting_destructor(
+    e: &mut Engine,
+    this: Ptr,
+    flags: u32,
+) -> Ptr {
     const DESTRUCTOR: u32 = 0x0076_b560;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
@@ -147,7 +155,7 @@ pub fn hud_main_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags
 }
 
 // Typed from 0077f9d0
-pub fn destroy_0077f9d0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn hudmainmenu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x0077_f9a0;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
@@ -204,7 +212,7 @@ pub fn bs_simple_array_tes_load_screen_scalar_deleting_destructor(
 }
 
 // Typed from 00791a80
-pub fn destroy_00791a80(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn love_tester_button_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x0079_5dc0;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
@@ -218,7 +226,7 @@ pub fn message_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags:
 }
 
 // Typed from 007aa500
-pub fn destroy_007aa500(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn messagemenu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x007a_8960;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
@@ -243,7 +251,7 @@ pub fn race_sex_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags
 }
 
 // Typed from 007ac700
-pub fn destroy_007ac700(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn racesexmenu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x007b_3af0;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
@@ -271,7 +279,7 @@ pub fn start_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u
 }
 
 // Typed from 007cb580
-pub fn destroy_007cb580(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn startmenu_scalar_deleting_destructor_1(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x007c_b560;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
@@ -289,7 +297,7 @@ pub fn start_menu_user_option_scalar_deleting_destructor(
 }
 
 // Typed from 007d8e80
-pub fn destroy_007d8e80(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn startmenu_scalar_deleting_destructor_2(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x007d_6f80;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
@@ -329,7 +337,7 @@ pub fn bs_simple_array_user_option_ptr_scalar_deleting_destructor(
 }
 
 // Typed from 007da0c0
-pub fn destroy_007da0c0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn scalar_deleting_destructor_66(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x007d_a0f0;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
@@ -350,21 +358,21 @@ pub fn trait_select_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, f
 }
 
 // Typed from 007f69d0
-pub fn destroy_007f69d0(e: &mut Engine, this: u32, flags: u32) -> u32 {
+pub fn vatsmenu_scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> u32 {
     const DESTRUCTOR: u32 = 0x007f_6a00;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, Ptr::new(this), flags, Storage::Operator).addr()
 }
 
 // Typed from 007f7cb0
-pub fn destroy_007f7cb0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn fo_pipboy_manager_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x007f_7ce0;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 007face0
-pub fn destroy_007face0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+pub fn scalar_deleting_destructor_67(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const DESTRUCTOR: u32 = 0x007f_ad10;
     e.call(DESTRUCTOR, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
@@ -373,52 +381,52 @@ pub fn destroy_007face0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
         entry!(0x0070_a100, interface_manager_scalar_deleting_destructor(Ptr, u32) -> Ptr),
-        entry!(0x0070_ad80, destroy_0070ad80(Ptr, u32) -> Ptr),
+        entry!(0x0070_ad80, interfacemanager_scalar_deleting_destructor_1(Ptr, u32) -> Ptr),
         entry!(0x0070_b690, tile_image_scalar_deleting_destructor(Ptr, u32) -> Ptr),
-        entry!(0x0071_8c40, destroy_00718c40(Ptr, u32) -> Ptr),
-        entry!(0x0071_9200, destroy_00719200(Ptr, u32) -> Ptr),
-        entry!(0x0071_9290, destroy_00719290(Ptr, u32) -> Ptr),
-        entry!(0x0071_9360, destroy_00719360(Ptr, u32) -> Ptr),
+        entry!(0x0071_8c40, interfacemanager_scalar_deleting_destructor_2(Ptr, u32) -> Ptr),
+        entry!(0x0071_9200, interfacemanager_scalar_deleting_destructor_3(Ptr, u32) -> Ptr),
+        entry!(0x0071_9290, interfacemanager_scalar_deleting_destructor_4(Ptr, u32) -> Ptr),
+        entry!(0x0071_9360, interfacemanager_scalar_deleting_destructor_5(Ptr, u32) -> Ptr),
         entry!(0x0072_6f20, recipe_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x0075_3380, char_gen_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x0075_7a20, computers_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
-        entry!(0x0075_97c0, destroy_007597c0(Ptr, u32) -> Ptr),
+        entry!(0x0075_97c0, animating_text_manager_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x0075_aa20, list_box_terminal_menu_item_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x0075_b240, container_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x0075_f1d0, credits_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
-        entry!(0x0076_1510, destroy_00761510(Ptr, u32) -> Ptr),
+        entry!(0x0076_1510, creditsmenu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x0076_1930, dialog_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x0076_4e10, list_box_int_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x0076_58b0, hacking_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
-        entry!(0x0076_5b50, destroy_00765b50(Ptr, u32) -> Ptr),
+        entry!(0x0076_5b50, hacking_menu_terminal_io_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x0076_be00, hud_main_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
-        entry!(0x0077_f9d0, destroy_0077f9d0(Ptr, u32) -> Ptr),
+        entry!(0x0077_f9d0, hudmainmenu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x0077_fb50, inventory_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x0078_4bc0, level_up_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x0078_79c0, list_box_bgs_perk_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x0078_8770, loading_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x0078_d3f0, loading_menu_thread_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x0078_d8d0, bs_simple_array_tes_load_screen_scalar_deleting_destructor(Ptr, u32) -> Ptr),
-        entry!(0x0079_1a80, destroy_00791a80(Ptr, u32) -> Ptr),
+        entry!(0x0079_1a80, love_tester_button_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x007a_8ae0, message_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
-        entry!(0x007a_a500, destroy_007aa500(Ptr, u32) -> Ptr),
+        entry!(0x007a_a500, messagemenu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x007a_b5c0, bs_simple_array_message_menu_entry_scalar_deleting_destructor(u32, u32) -> u32),
         entry!(0x007a_c530, race_sex_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
-        entry!(0x007a_c700, destroy_007ac700(Ptr, u32) -> Ptr),
+        entry!(0x007a_c700, racesexmenu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x007b_fbd0, sleep_wait_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x007c_0840, slot_machine_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x007c_b510, start_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
-        entry!(0x007c_b580, destroy_007cb580(Ptr, u32) -> Ptr),
+        entry!(0x007c_b580, startmenu_scalar_deleting_destructor_1(Ptr, u32) -> Ptr),
         entry!(0x007d_64a0, start_menu_user_option_scalar_deleting_destructor(Ptr, u32) -> Ptr),
-        entry!(0x007d_8e80, destroy_007d8e80(Ptr, u32) -> Ptr),
+        entry!(0x007d_8e80, startmenu_scalar_deleting_destructor_2(Ptr, u32) -> Ptr),
         entry!(0x007d_8eb0, list_box_file_entry_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x007d_9fc0, bs_simple_array_option_ptr_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x007d_a040, bs_simple_array_user_option_ptr_scalar_deleting_destructor(Ptr, u32) -> Ptr),
-        entry!(0x007d_a0c0, destroy_007da0c0(Ptr, u32) -> Ptr),
+        entry!(0x007d_a0c0, scalar_deleting_destructor_66(Ptr, u32) -> Ptr),
         entry!(0x007e_68e0, trait_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x007e_7b00, trait_select_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
-        entry!(0x007f_69d0, destroy_007f69d0(u32, u32) -> u32),
-        entry!(0x007f_7cb0, destroy_007f7cb0(Ptr, u32) -> Ptr),
-        entry!(0x007f_ace0, destroy_007face0(Ptr, u32) -> Ptr),
+        entry!(0x007f_69d0, vatsmenu_scalar_deleting_destructor(u32, u32) -> u32),
+        entry!(0x007f_7cb0, fo_pipboy_manager_scalar_deleting_destructor(Ptr, u32) -> Ptr),
+        entry!(0x007f_ace0, scalar_deleting_destructor_67(Ptr, u32) -> Ptr),
     ]
 }

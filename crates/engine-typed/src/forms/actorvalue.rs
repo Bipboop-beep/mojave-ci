@@ -1049,7 +1049,7 @@ pub fn fn_0066fe40(e: &mut Engine, this: u32, id: u32, name: u32) -> u32 {
                 typed_call!(
                     crate::ai::FAMILY,
                     0x0040_1290,
-                    crate::ai::fields::constant_00401290(
+                    crate::ai::fields::detailedactorpathhandler_return_true(
                         e,
                         crate::word_as(this),
                         crate::word_as(buffer)

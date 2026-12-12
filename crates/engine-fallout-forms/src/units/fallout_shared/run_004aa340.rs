@@ -284,7 +284,10 @@ pub fn fn_004aa5d0(e: &mut Engine, this: Ptr<BGSTextureUseMap>) {
     let map = this.at(BGSTextureUseMap::UserMap);
     for_each_entry(e, map.cast(), |e, _, value| {
         if value != 0 {
-            fn_004aa650(e, Ptr::new(value), 1);
+            e.call(
+                0x004a_a650,
+                &engine_core::args![Ptr::<()>::new(value), 1u32],
+            );
         }
     });
     e.call(MAP_REMOVE_ALL, &args![map]);

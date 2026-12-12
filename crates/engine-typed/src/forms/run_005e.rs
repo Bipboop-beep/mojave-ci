@@ -496,7 +496,7 @@ pub fn resolve_loaded_ids(e: &mut Engine, this: Ptr, file: Ptr) {
     let id = typed_call!(
         crate::forms::FAMILY,
         0x004f_d400,
-        crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+        crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
     );
     if id != 0 {
         let form = resolve_form_id(e, file, id, TYPE_BGS_IMPACT_DATA_SET);
@@ -508,7 +508,7 @@ pub fn resolve_loaded_ids(e: &mut Engine, this: Ptr, file: Ptr) {
         typed_call!(
             crate::ai::FAMILY,
             0x0099_4ef0,
-            crate::ai::fields::write_u32_00994ef0(e, crate::word_as(this), crate::word_as(form))
+            crate::ai::fields::write_u32_at_a4(e, crate::word_as(this), crate::word_as(form))
         );
     }
 }
@@ -1408,7 +1408,7 @@ pub fn note_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 typed_call!(
                     crate::ai::FAMILY,
                     0x006e_cd40,
-                    crate::ai::fields::write_u32_006ecd40(
+                    crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
                         e,
                         crate::word_as(base.wrapping_add(0x60)),
                         crate::word_as(sound)
@@ -2072,8 +2072,16 @@ pub fn move_grab_entries(e: &mut Engine, _this: Ptr, destination: u32, source: u
 /// A thunk: the deleting destructor at `005edac0` with `this` moved back by 0x18 and the flags
 /// passed on; its answer (EAX).
 pub fn grab_thunk(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
-    e.call(0x005e_dac0, &args![this.addr().wrapping_sub(0x18), flags])
-        .u32()
+    typed_call!(
+        crate::forms::FAMILY,
+        0x005e_dac0,
+        crate::forms::destroy::scalar_deleting_destructor_56(
+            e,
+            crate::word_as(this.addr().wrapping_sub(0x18)),
+            crate::word_as(flags)
+        )
+    )
+    .addr()
 }
 
 // Typed from 005efbc0
@@ -2428,7 +2436,7 @@ pub fn voice_type_write(e: &mut Engine, this: Ptr) {
     if (typed_call!(
         crate::forms::FAMILY,
         0x0040_1500,
-        crate::forms::fields::read_u8_00401500(e)
+        crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
         typed_call!(
@@ -2450,7 +2458,7 @@ pub fn voice_type_write(e: &mut Engine, this: Ptr) {
     if (typed_call!(
         crate::forms::FAMILY,
         0x0040_1500,
-        crate::forms::fields::read_u8_00401500(e)
+        crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
         typed_call!(

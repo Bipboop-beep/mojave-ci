@@ -61,7 +61,7 @@ fn fix_up_if_set(e: &mut Engine, local: u32) {
     if typed_call!(
         crate::forms::FAMILY,
         0x0040_1500,
-        crate::forms::fields::read_u8_00401500(e)
+        crate::forms::fields::read_byte_order_flag(e)
     ) != 0
     {
         typed_call!(
@@ -239,7 +239,7 @@ pub fn save_fixed_part(e: &mut Engine, this: Ptr, data: u32) {
         if typed_call!(
             crate::forms::FAMILY,
             0x0040_1500,
-            crate::forms::fields::read_u8_00401500(e)
+            crate::forms::fields::read_byte_order_flag(e)
         ) != 0
         {
             for i in 0..3 {

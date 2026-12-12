@@ -187,7 +187,7 @@ pub fn add_debug_sphere(e: &mut Engine, this: Ptr) {
         let divisor = f64::from(engine_core::typed_call!(
             crate::ai::FAMILY,
             0x009c_dae0,
-            crate::ai::fields::read_f32_009cdae0(e, crate::word_as(object))
+            crate::ai::fields::combatprocedureattackmelee_read_f32_at_64(e, crate::word_as(object))
         ));
         let radius = x87_store32(x87_div(product, divisor));
         let sphere = e
@@ -280,7 +280,7 @@ pub fn save_size(e: &mut Engine, this: Ptr, argument: u32) -> u16 {
     if i32::from(engine_core::typed_call!(
         crate::ai::FAMILY,
         0x008d_f040,
-        crate::ai::fields::read_u8_008df040(e, crate::word_as(save_game))
+        crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(save_game))
     )) >= 0x71
     {
         size = size.wrapping_add(4);

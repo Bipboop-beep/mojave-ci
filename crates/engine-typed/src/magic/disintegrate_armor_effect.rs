@@ -35,7 +35,6 @@ image! {
 /// `DisintegrateArmorEffect`'s vtable (stored by its destructor).
 const DISINTEGRATE_ARMOR_EFFECT_VTABLE: u32 = 0x0107_9f2c;
 /// `004459e0` (thiscall: one word; with 1 here, an item change's deleting destructor).
-const DELETE_ITEM_CHANGE: u32 = 0x0044_59e0;
 /// `0059bb30` (thiscall): the effect's target (+0x24).
 const EFFECT_TARGET: u32 = 0x0059_bb30;
 /// `Actor::GetRandomWornArmor` (`0089d8b0`, thiscall: one word).
@@ -87,7 +86,15 @@ pub fn fn_0080d210(e: &mut Engine, this: Ptr<DisintegrateArmorEffect>) {
     e.mem.set_u32(this.addr(), DISINTEGRATE_ARMOR_EFFECT_VTABLE);
     let armor = e.get(this, DisintegrateArmorEffect::pArmor);
     if armor != 0 {
-        e.call(DELETE_ITEM_CHANGE, &args![armor, 1u32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_59e0,
+            crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                e,
+                crate::word_as(armor),
+                1u32
+            )
+        );
     }
     typed_call!(
         crate::magic::FAMILY,
@@ -163,7 +170,7 @@ pub fn disintegrate_armor_effect_start(e: &mut Engine, this: Ptr<DisintegrateArm
     if (typed_call!(
         crate::scripts::FAMILY,
         0x005b_6f70,
-        crate::scripts::fields::read_u8_005b6f70(e)
+        crate::scripts::fields::tesscriptfunctions_read_verbose_messages(e)
     ) != 0)
     {
         let magnitude = f64::from(typed_call!(
@@ -181,7 +188,15 @@ pub fn disintegrate_armor_effect_start(e: &mut Engine, this: Ptr<DisintegrateArm
     }
     let armor = e.get(this, DisintegrateArmorEffect::pArmor);
     if armor != 0 {
-        e.call(DELETE_ITEM_CHANGE, &args![armor, 1u32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_59e0,
+            crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                e,
+                crate::word_as(armor),
+                1u32
+            )
+        );
     }
 }
 
@@ -277,7 +292,10 @@ pub fn disintegrate_armor_effect_load_game(
         let list = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(argument))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(argument)
+            )
         );
         let changes = e
             .call(EXTRA_DATA_LIST_GET_CONTAINER_CHANGES, &args![list])
@@ -293,7 +311,15 @@ pub fn disintegrate_armor_effect_load_game(
         }
         let armor = e.get(this, DisintegrateArmorEffect::pArmor);
         if armor != 0 {
-            e.call(DELETE_ITEM_CHANGE, &args![armor, 1u32]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_59e0,
+                crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                    e,
+                    crate::word_as(armor),
+                    1u32
+                )
+            );
         }
     });
 }

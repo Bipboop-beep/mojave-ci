@@ -134,7 +134,7 @@ pub fn path_array_set_reserved_size(e: &mut Engine, this: Ptr<SimpleArray>, capa
         engine_core::typed_call!(
             crate::interface::FAMILY,
             0x0072_ba80,
-            crate::interface::fields::ignore_0072ba80(
+            crate::interface::fields::recipemenu_empty_callback(
                 e,
                 crate::word_as(this),
                 crate::word_as(capacity.wrapping_mul(0x14).wrapping_add(buffer)),

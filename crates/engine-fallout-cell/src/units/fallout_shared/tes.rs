@@ -949,7 +949,10 @@ pub fn fn_00450770(e: &mut Engine, this: Ptr<TES>) {
 
     let model_loader: u32 = e.global(MODEL_LOADER);
     if model_loader != 0 {
-        fn_00450b90(e, Ptr::new(model_loader), 1);
+        e.call(
+            0x0045_0b90,
+            &engine_core::args![Ptr::<()>::new(model_loader), 1u32],
+        );
     }
     e.set_global(MODEL_LOADER, 0u32);
     let io_manager: u32 = e.global(IO_MANAGER);
@@ -959,7 +962,10 @@ pub fn fn_00450770(e: &mut Engine, this: Ptr<TES>) {
     e.set_global(IO_MANAGER, 0u32);
     let task_manager: u32 = e.global(PARALLEL_TASK_MANAGER);
     if task_manager != 0 {
-        fn_00450bc0(e, Ptr::new(task_manager), 1);
+        e.call(
+            0x0045_0bc0,
+            &engine_core::args![Ptr::<()>::new(task_manager), 1u32],
+        );
     }
     e.set_global(PARALLEL_TASK_MANAGER, 0u32);
     let grid_cells = e.get(this, TES::pGridCellA);
@@ -968,7 +974,10 @@ pub fn fn_00450770(e: &mut Engine, this: Ptr<TES>) {
     }
     let save_load: u32 = e.global(SAVE_LOAD_GAME);
     if save_load != 0 {
-        fn_00450bf0(e, Ptr::new(save_load), 1);
+        e.call(
+            0x0045_0bf0,
+            &engine_core::args![Ptr::<()>::new(save_load), 1u32],
+        );
     }
     e.set_global(SAVE_LOAD_GAME, 0u32);
     e.call(0x0084_7500, &args![]);
@@ -1104,7 +1113,7 @@ pub fn fn_00450c50(e: &mut Engine, this: Ptr<TES>) {
 pub fn fn_00450d00(e: &mut Engine, this: Ptr<TES>) {
     let water_system = e.get(this, TES::pWaterSystem);
     if !water_system.is_null() {
-        fn_00450d50(e, water_system, 1);
+        e.call(0x0045_0d50, &engine_core::args![water_system, 1u32]);
     }
     e.set(this, TES::pWaterSystem, Ptr::NULL);
 }

@@ -58,7 +58,7 @@ pub fn object_byte(e: &mut Engine, this: Ptr) -> u8 {
         u8::from(typed_call!(
             crate::cell_refs::FAMILY,
             0x0056_09f0,
-            crate::cell_refs::fields::read_i8_005609f0(e, crate::word_as(filled))
+            crate::cell_refs::fields::tesobjectrefr_read_i8(e, crate::word_as(filled))
         ))
     });
     typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words this);
@@ -295,7 +295,7 @@ pub fn ray(
         if !typed_call!(
             crate::cell_refs::FAMILY,
             0x0056_09f0,
-            crate::cell_refs::fields::read_i8_005609f0(e, crate::word_as(result))
+            crate::cell_refs::fields::tesobjectrefr_read_i8(e, crate::word_as(result))
         ) {
             return false;
         }

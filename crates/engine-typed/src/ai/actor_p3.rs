@@ -81,7 +81,6 @@ const ITEM_CHANGE_HAS_MOD_EFFECT_ACTIVE: u32 = 0x004b_da70;
 const ITEM_CHANGE_GET_WORN: u32 = 0x004b_ddd0;
 /// Scalar deleting destructor of the inventory entry objects the code gets
 /// from `Actor` virtual slot `0x3bc` and `GetInventoryItem` (flag 1 = delete).
-const ENTRY_DELETE: u32 = 0x0044_59e0;
 /// Clears the list returned by `ProcessLists` (the temporary list's
 /// `RemoveAll`).
 /// Scalar deleting destructor of that temporary list (flag 1 = delete).
@@ -161,7 +160,7 @@ fn extra_data_list_of(e: &mut Engine, refr: Ptr) -> Ptr {
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(refr))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(refr))
     ))
     .ptr()
 }
@@ -203,7 +202,15 @@ fn first_extra_data_list(e: &mut Engine, entry: Ptr) -> Ptr {
 /// Deletes an inventory entry object, if there is one.
 fn delete_entry(e: &mut Engine, entry: Ptr) {
     if !entry.is_null() {
-        e.call(ENTRY_DELETE, &args![entry, 1u32]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_59e0,
+            crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                e,
+                crate::word_as(entry),
+                1u32
+            )
+        );
     }
 }
 
@@ -618,7 +625,7 @@ pub fn fn_00891e00(e: &mut Engine, this: Ptr<Actor>, refr: Ptr, count: u32, flag
     if engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0046_0250,
-        crate::forms::fields::read_u32_00460250(e, crate::word_as(refr))
+        crate::forms::fields::tesdatahandler_test_bit_0_at_8(e, crate::word_as(refr))
     ) || typed_call!(
         forms::FAMILY,
         0x0048_4e60,
@@ -1101,7 +1108,7 @@ pub fn fn_008929a0(
             let start = engine_core::typed_call!(
                 crate::forms::FAMILY,
                 0x0050_8100,
-                crate::forms::fields::read_f32_00508100(e, crate::word_as(sequence))
+                crate::forms::fields::read_f32_at_30(e, crate::word_as(sequence))
             ) as f64;
             let length = engine_core::typed_call!(
                 crate::sky::FAMILY,
@@ -2937,7 +2944,6 @@ const PACKAGE_LOCATION_SET_CELL: u32 = 0x0067_f410;
 /// `0067f1f0`: sets a radius on a package location.
 const PACKAGE_LOCATION_SET_RADIUS: u32 = 0x0067_f1f0;
 /// `PackageLocation::~PackageLocation` (flag 1 deletes).
-const PACKAGE_LOCATION_DESTROY: u32 = 0x0067_0b30;
 /// `PackageTarget` destructor with delete flag (`007b3fa0`).
 const PACKAGE_TARGET_DESTROY: u32 = 0x007b_3fa0;
 /// Process virtual slot `0x28` (no arguments).
@@ -2969,7 +2975,11 @@ fn give_package_actor_location(e: &mut Engine, package: Ptr, actor: Ptr<Actor>) 
         forms::package::set_location(e, word_as(package), word_as(location))
     );
     if !location.is_null() {
-        e.call(PACKAGE_LOCATION_DESTROY, &args![location, 1u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_0b30,
+            crate::forms::destroy::package_location_destructor(e, crate::word_as(location), 1u32)
+        );
     }
 }
 
@@ -3022,7 +3032,7 @@ pub fn fn_00897bd0(e: &mut Engine, this: Ptr<Actor>, _unused_1: u32) {
     engine_core::typed_call!(
         FAMILY,
         0x0098_4f60,
-        super::fields::write_u32_00984f60(e, crate::word_as(package), 0x29u32)
+        super::fields::write_u32_at_18(e, crate::word_as(package), 0x29u32)
     );
     let package_target = typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, package))
         .into_ret()
@@ -3352,7 +3362,7 @@ pub fn fn_00897de0(
         engine_core::typed_call!(
             crate::scripts::FAMILY,
             0x005d_0b80,
-            crate::scripts::fields::write_u8_005d0b80(e, crate::word_as(flee), 0u8)
+            crate::scripts::fields::tesscriptfunctions_write_u8_at_80(e, crate::word_as(flee), 0u8)
         );
         typed_call!(
             forms::FAMILY,
@@ -3362,18 +3372,14 @@ pub fn fn_00897de0(
         engine_core::typed_call!(
             FAMILY,
             0x0099_4ef0,
-            super::fields::write_u32_00994ef0(
-                e,
-                crate::word_as(flee),
-                crate::word_as(location_ref)
-            )
+            super::fields::write_u32_at_a4(e, crate::word_as(flee), crate::word_as(location_ref))
         );
     } else if !cell.is_null() {
         e.call(PACKAGE_LOCATION_SET_CELL, &args![location, cell]);
         engine_core::typed_call!(
             crate::scripts::FAMILY,
             0x005d_0b80,
-            crate::scripts::fields::write_u8_005d0b80(e, crate::word_as(flee), 0u8)
+            crate::scripts::fields::tesscriptfunctions_write_u8_at_80(e, crate::word_as(flee), 0u8)
         );
         typed_call!(
             forms::FAMILY,
@@ -3424,7 +3430,11 @@ pub fn fn_00897de0(
         }
     }
     if !location.is_null() {
-        e.call(PACKAGE_LOCATION_DESTROY, &args![location, 1u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_0b30,
+            crate::forms::destroy::package_location_destructor(e, crate::word_as(location), 1u32)
+        );
     }
 
     if arg_2 == 0 {
@@ -3437,7 +3447,7 @@ pub fn fn_00897de0(
     engine_core::typed_call!(
         FAMILY,
         0x0098_4f60,
-        super::fields::write_u32_00984f60(e, crate::word_as(flee), 0x13u32)
+        super::fields::write_u32_at_18(e, crate::word_as(flee), 0x13u32)
     );
     engine_core::typed_call!(
         crate::magic::FAMILY,
@@ -3650,7 +3660,7 @@ fn play_dry_fire_sound(e: &mut Engine, this: Ptr<Actor>, weapon_form: Ptr, playe
             let flags_and_position = (engine_core::typed_call!(
                 crate::forms::FAMILY,
                 0x0052_4d10,
-                crate::forms::fields::read_u8_00524d10(e, crate::word_as(player))
+                crate::forms::fields::tesobjectweap_read_u8_at_64b(e, crate::word_as(player))
             ) != 0);
             let (sound_flags, with_position) = if flags_and_position {
                 (0x102u32, true)
@@ -6440,7 +6450,7 @@ fn queued_action_draw_or_sheathe(
                 let name = engine_core::typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0044_8a80,
-                    crate::cell_refs::fields::read_u32_00448a80(e)
+                    crate::cell_refs::fields::modelloader_read_addon_node_name(e)
                 );
                 let extra = typed_call!(
                     scene::FAMILY,
@@ -7030,7 +7040,7 @@ pub fn actor_handle_blocked_attack(
     if (engine_core::typed_call!(
         crate::scripts::FAMILY,
         0x005b_6f70,
-        crate::scripts::fields::read_u8_005b6f70(e)
+        crate::scripts::fields::tesscriptfunctions_read_verbose_messages(e)
     ) != 0)
     {
         let this_name = e.call(REFR_GET_NAME, &args![this]).u32();
@@ -7058,7 +7068,7 @@ pub fn fn_008990f0(e: &mut Engine, this: Ptr<Actor>) -> u32 {
         let raw = engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0064_47f0,
-            crate::forms::fields::read_f32_006447f0(e, crate::word_as(weapon_form))
+            crate::forms::fields::combatformulas_read_f32_at_fc(e, crate::word_as(weapon_form))
         );
         e.call(CALC_WEAPON_REACH, &args![raw]).f32()
     } else {
@@ -7306,7 +7316,7 @@ pub fn fn_0089f580(e: &mut Engine, this: Ptr<Actor>) {
         if engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0046_e8c0,
-            crate::forms::fields::read_u8_0046e8c0(e, crate::word_as(form))
+            crate::forms::fields::tesdatahandler_test_bit_5_at_100(e, crate::word_as(form))
         ) {
             return;
         }
@@ -7818,7 +7828,7 @@ pub fn fn_0089fb80(e: &mut Engine, this: Ptr<Actor>, flag: u8) {
             && engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0044_1b00,
-                crate::cell_refs::fields::read_u32_00441b00(e, crate::word_as(package))
+                crate::cell_refs::fields::modelloader_test_bit_21_at_1c(e, crate::word_as(package))
             )
         {
             apply = 0;
@@ -7966,7 +7976,7 @@ pub fn fn_0089fcf0(
             if engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0044_1b00,
-                crate::cell_refs::fields::read_u32_00441b00(e, crate::word_as(held))
+                crate::cell_refs::fields::modelloader_test_bit_21_at_1c(e, crate::word_as(held))
             ) {
                 let item = e.vcall(this.addr(), ACTOR_SLOT_3BC, &args![6u32]).u32();
                 if item != 0 {
@@ -9607,7 +9617,7 @@ pub fn actor_combat_hit(
         || engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_7b90,
-            crate::cell_refs::fields::read_u32_00437b90(e, crate::word_as(target))
+            crate::cell_refs::fields::extradataobjects_test_u32_at_8(e, crate::word_as(target))
         )
     {
         return;
@@ -9800,7 +9810,7 @@ pub fn actor_combat_hit(
                 if engine_core::typed_call!(
                     crate::forms::FAMILY,
                     0x004f_d3c0,
-                    crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(base))
+                    crate::forms::fields::read_u32_at_84(e, crate::word_as(base))
                 ) != 0
                 {
                     let hit_data = hit_data_of(e, holder);
@@ -9972,7 +9982,10 @@ pub fn actor_combat_hit(
             && !engine_core::typed_call!(
                 crate::forms::FAMILY,
                 0x0046_e8c0,
-                crate::forms::fields::read_u8_0046e8c0(e, crate::word_as(weapon_form))
+                crate::forms::fields::tesdatahandler_test_bit_5_at_100(
+                    e,
+                    crate::word_as(weapon_form)
+                )
             )
         {
             let hit_data = hit_data_of(e, holder);
@@ -10003,7 +10016,7 @@ pub fn actor_combat_hit(
                 && (engine_core::typed_call!(
                     crate::forms::FAMILY,
                     0x0052_4cd0,
-                    crate::forms::fields::read_u8_00524cd0(e, crate::word_as(data))
+                    crate::forms::fields::tesobjectweap_read_u8_at_d(e, crate::word_as(data))
                 ) != 0)
             {
                 let hit_data = hit_data_of(e, holder);
@@ -10686,7 +10699,7 @@ fn award_experience(e: &mut Engine, this: Ptr<Actor>, attacker: Ptr<Actor>, play
     let multiplier = engine_core::typed_call!(
         crate::scripts::FAMILY,
         0x005b_e4d0,
-        crate::scripts::fields::read_u32_005be4d0(e, crate::word_as(player))
+        crate::scripts::fields::tesscriptfunctions_read_u32_at_7b8(e, crate::word_as(player))
     );
     let scaled = e.call(SCALE_EXPERIENCE, &args![points, multiplier]).f32();
     let rounded = f64::from(engine_core::typed_call!(
@@ -10709,7 +10722,7 @@ fn play_death_voice(e: &mut Engine, ebp: u32, this: Ptr<Actor>, attacker: Ptr<Ac
         && (engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0052_5420,
-            crate::forms::fields::read_u8_00525420(e)
+            crate::forms::fields::tesobjectweap_read_global_u8(e)
         ) != 0);
     if near {
         let distance = engine_core::typed_call!(
@@ -11732,7 +11745,7 @@ fn kill_actor(
     if (engine_core::typed_call!(
         crate::scripts::FAMILY,
         0x005b_6f70,
-        crate::scripts::fields::read_u8_005b6f70(e)
+        crate::scripts::fields::tesscriptfunctions_read_verbose_messages(e)
     ) != 0)
     {
         let name = e.call(REFR_GET_NAME, &args![this]).u32();
@@ -11834,7 +11847,7 @@ pub fn actor_stop_combat(e: &mut Engine, this: Ptr<Actor>, other: Ptr<Actor>) {
             if (engine_core::typed_call!(
                 crate::scripts::FAMILY,
                 0x005b_6f70,
-                crate::scripts::fields::read_u8_005b6f70(e)
+                crate::scripts::fields::tesscriptfunctions_read_verbose_messages(e)
             ) != 0)
             {
                 let name = e.call(REFR_GET_NAME, &args![this]).u32();
@@ -11849,7 +11862,10 @@ pub fn actor_stop_combat(e: &mut Engine, this: Ptr<Actor>, other: Ptr<Actor>) {
             let extra = engine_core::typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_43c0,
-                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                    e,
+                    crate::word_as(this)
+                )
             );
             e.call(SCRIPT_SET_ACTION_FLAG, &args![this, extra, 0x40u32]);
             e.set(this, Actor::eQueuedattack, 0xff);
@@ -12457,13 +12473,24 @@ fn detection_level_against_actor(
         0
     };
     if armor != 0 {
-        e.call(ENTRY_DELETE, &args![armor, 1u32]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_59e0,
+            crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                e,
+                crate::word_as(armor),
+                1u32
+            )
+        );
     }
     if armor_form != 0 {
         if engine_core::typed_call!(
             crate::forms::FAMILY,
             0x004c_0bd0,
-            crate::forms::fields::read_u8_004c0bd0(e, crate::word_as(armor_form + 0x70))
+            crate::forms::fields::inventorychanges_test_bit_7_at_8(
+                e,
+                crate::word_as(armor_form + 0x70)
+            )
         ) {
             let bonus = typed_call!(
                 multibound::FAMILY,
@@ -12476,7 +12503,7 @@ fn detection_level_against_actor(
         } else if engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0051_4450,
-            crate::forms::fields::read_u8_00514450(e, crate::word_as(armor_form + 0x70))
+            crate::forms::fields::test_bit_3_at_8(e, crate::word_as(armor_form + 0x70))
         ) {
             let bonus = typed_call!(
                 multibound::FAMILY,
@@ -12499,7 +12526,7 @@ fn detection_level_against_actor(
     let word_472380 = engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0047_2380,
-        crate::forms::fields::read_u32_00472380(e, crate::word_as(other))
+        crate::forms::fields::tesfile_read_u32_at_150(e, crate::word_as(other))
     );
     let seen_now = (e.mem.u8(seen.addr()) != 0) as u32;
     let mut byte_4938e0 = typed_call!(
@@ -12953,7 +12980,10 @@ pub fn actor_set_life_state(e: &mut Engine, this: Ptr<Actor>, state: u32) {
         let extra = engine_core::typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(this)
+            )
         );
         let changes = typed_call!(
             extra_data::FAMILY,
@@ -12978,7 +13008,10 @@ pub fn actor_set_life_state(e: &mut Engine, this: Ptr<Actor>, state: u32) {
             let extra = engine_core::typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_43c0,
-                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                    e,
+                    crate::word_as(this)
+                )
             );
             typed_call!(
                 extra_data::FAMILY,
@@ -12990,7 +13023,10 @@ pub fn actor_set_life_state(e: &mut Engine, this: Ptr<Actor>, state: u32) {
             let extra = engine_core::typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_43c0,
-                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                    e,
+                    crate::word_as(this)
+                )
             );
             typed_call!(
                 extra_data::FAMILY,
@@ -13690,7 +13726,7 @@ fn head_tracking_controller_blocks(e: &mut Engine, this: Ptr<Actor>) -> bool {
     let time = f64::from(engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0050_8100,
-        crate::forms::fields::read_f32_00508100(e, crate::word_as(value))
+        crate::forms::fields::read_f32_at_30(e, crate::word_as(value))
     ));
     time >= e.global::<f64>(NINETY)
 }
@@ -13754,7 +13790,10 @@ pub fn fn_008a2d40(e: &mut Engine, this: Ptr<Actor>) -> u32 {
                     let extra = engine_core::typed_call!(
                         crate::scripts::FAMILY,
                         0x005d_43c0,
-                        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+                        crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                            e,
+                            crate::word_as(this)
+                        )
                     );
                     if typed_call!(
                         extra_data::FAMILY,
@@ -13776,7 +13815,7 @@ pub fn fn_008a2d40(e: &mut Engine, this: Ptr<Actor>) -> u32 {
                             let extra = engine_core::typed_call!(
                                 crate::scripts::FAMILY,
                                 0x005d_43c0,
-                                crate::scripts::fields::member_address_005d43c0(
+                                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
                                     e,
                                     crate::word_as(this)
                                 )
@@ -14510,7 +14549,7 @@ pub fn fn_008a3c50(e: &mut Engine, this: Ptr<Actor>, _unused_1: u32) {
     if !(engine_core::typed_call!(
         crate::scripts::FAMILY,
         0x005b_7470,
-        crate::scripts::fields::read_u8_005b7470(e)
+        crate::scripts::fields::tesscriptfunctions_read_emotions_flag(e)
     ) != 0)
     {
         e.vcall(
@@ -15459,7 +15498,6 @@ const SOUND_HANDLE_PLAY_AFTER: u32 = 0x00ad_8870;
 /// (`0x011cd0bc`).
 const SETTING_11CD0BC: u32 = 0x011c_d0bc;
 /// `LipSynchAnim::~LipSynchAnim` (Xbox PDB): takes the delete flag.
-const LIP_SYNC_DESTRUCT: u32 = 0x004d_5850;
 /// Bytes of the actor: `+0x7c` and `+0x7d`.
 const ACTOR_BYTE_7C: u32 = 0x7c;
 
@@ -15953,7 +15991,15 @@ fn say_line(
     if lip_sync != 0 {
         let acquire = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, this));
         if lip_sync != e.vcall(acquire, ACQUIRE_OBJECT_SLOT_748, &args![]).u32() {
-            e.call(LIP_SYNC_DESTRUCT, &args![lip_sync, 1u32]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004d_5850,
+                crate::cell_refs::destroy::lip_synch_anim_scalar_deleting_destructor(
+                    e,
+                    crate::word_as(lip_sync),
+                    1u32
+                )
+            );
         }
         let acquire = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, this));
         e.vcall(acquire, ACQUIRE_OBJECT_SLOT_380, &args![0u32]);
@@ -16489,7 +16535,10 @@ fn hit_me_start(e: &mut Engine, s: &mut HitMe) -> bool {
             let extra = engine_core::typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_43c0,
-                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                    e,
+                    crate::word_as(this)
+                )
             );
             base = typed_call!(
                 extra_data::FAMILY,
@@ -16590,7 +16639,15 @@ fn damage_worn_armor(e: &mut Engine, this: Ptr<Actor>, item: u32, hit: Ptr<HitDa
             ACTOR_SLOT_DAMAGE_EQUIPMENT,
             &args![item, damage, 0u32],
         );
-        e.call(ENTRY_DELETE, &args![item, 1u32]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_59e0,
+            crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                e,
+                crate::word_as(item),
+                1u32
+            )
+        );
     }
 }
 
@@ -16603,7 +16660,7 @@ fn hit_me_report_attack(e: &mut Engine, s: &mut HitMe) {
     let extra = engine_core::typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     e.call(SCRIPT_SET_ACTION_FLAG, &args![aggressor, extra, 0x80u32]);
     let weapon = s.weapon(e);
@@ -16611,7 +16668,10 @@ fn hit_me_report_attack(e: &mut Engine, s: &mut HitMe) {
         let extra = engine_core::typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(this)
+            )
         );
         e.call(SCRIPT_SET_ACTION_FLAG, &args![weapon, extra, 0x100u32]);
         if aggressor != 0
@@ -16668,7 +16728,10 @@ fn hit_me_report_attack(e: &mut Engine, s: &mut HitMe) {
         let extra = engine_core::typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(this)
+            )
         );
         let default_weapon = e.global::<u32>(DEFAULT_WEAPON_FORM);
         e.call(
@@ -16822,7 +16885,7 @@ fn hit_me_debug_lines(e: &mut Engine, s: &mut HitMe) {
     if !(engine_core::typed_call!(
         crate::scripts::FAMILY,
         0x005b_6f70,
-        crate::scripts::fields::read_u8_005b6f70(e)
+        crate::scripts::fields::tesscriptfunctions_read_verbose_messages(e)
     ) != 0)
         || aggressor == 0
     {
@@ -16888,7 +16951,10 @@ fn hit_me_player_statistics(e: &mut Engine, s: &mut HitMe) {
         let extra = engine_core::typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(this)
+            )
         );
         base = typed_call!(
             extra_data::FAMILY,
@@ -17212,7 +17278,7 @@ fn hit_me_kill_effect(e: &mut Engine, s: &mut HitMe) {
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0047_6c70,
-            crate::forms::fields::write_u32_00476c70(
+            crate::forms::fields::bgsdestructibleobjectform_write_u32_at_e0(
                 e,
                 crate::word_as(reference),
                 crate::word_as(weapon)
@@ -17336,7 +17402,7 @@ fn hit_me_limb_damage(e: &mut Engine, s: &mut HitMe) {
                     let percent = engine_core::typed_call!(
                         crate::forms::FAMILY,
                         0x0064_7ac0,
-                        crate::forms::fields::read_u8_00647ac0(e, crate::word_as(part))
+                        crate::forms::fields::run_read_u8_at_62(e, crate::word_as(part))
                     );
                     let share = f64::from(percent) * e.global::<f64>(ONE_HUNDREDTH);
                     let maximum = e.vcall(this.addr() + 0xa4, 0x00, &args![0x10u32]).i32();
@@ -17602,7 +17668,10 @@ fn hit_me_death(e: &mut Engine, s: &mut HitMe) {
             let extra = engine_core::typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_43c0,
-                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(source))
+                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                    e,
+                    crate::word_as(source)
+                )
             );
             attacker_base = typed_call!(
                 extra_data::FAMILY,
@@ -17814,7 +17883,7 @@ fn hit_me_death(e: &mut Engine, s: &mut HitMe) {
         if (engine_core::typed_call!(
             crate::scripts::FAMILY,
             0x005b_6f70,
-            crate::scripts::fields::read_u8_005b6f70(e)
+            crate::scripts::fields::tesscriptfunctions_read_verbose_messages(e)
         ) != 0)
         {
             let aggressor_name = e.call(REFR_GET_NAME, &args![aggressor]).u32();
@@ -18205,7 +18274,7 @@ fn hit_me_ragdoll_impulse(e: &mut Engine, s: &mut HitMe, ready: bool) {
         || !(engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0055_2490,
-            crate::cell_refs::fields::read_u8_00552490(e, crate::word_as(ragdoll))
+            crate::cell_refs::fields::tesobjectcell_read_u8_at_41(e, crate::word_as(ragdoll))
         ) != 0)
         || typed_call!(FAMILY, 0x0089_d670, fn_0089d670(e, Ptr::new(ragdoll)))
             .into_ret()
@@ -18426,7 +18495,7 @@ fn hit_me_player_feedback(e: &mut Engine, s: &mut HitMe) {
                 f64::from(engine_core::typed_call!(
                     crate::interface::FAMILY,
                     0x0071_6440,
-                    crate::interface::fields::read_f32_00716440(e)
+                    crate::interface::fields::interfacemanager_read_timer_rate(e)
                 )),
                 e.global::<f64>(THOUSAND_DOUBLE),
             );
@@ -18446,7 +18515,7 @@ fn hit_me_player_feedback(e: &mut Engine, s: &mut HitMe) {
                 f64::from(engine_core::typed_call!(
                     crate::interface::FAMILY,
                     0x0071_6440,
-                    crate::interface::fields::read_f32_00716440(e)
+                    crate::interface::fields::interfacemanager_read_timer_rate(e)
                 )),
                 e.global::<f64>(THOUSAND_DOUBLE),
             );
@@ -18496,7 +18565,10 @@ fn hit_me_finish(e: &mut Engine, s: &mut HitMe) {
             let extra = engine_core::typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_43c0,
-                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                    e,
+                    crate::word_as(this)
+                )
             );
             base = typed_call!(
                 extra_data::FAMILY,

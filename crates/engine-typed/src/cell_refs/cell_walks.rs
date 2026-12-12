@@ -719,7 +719,7 @@ pub fn door_references_near(e: &mut Engine, this: u32, point: u32, radius: f32, 
             && !typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_7b90,
-                crate::cell_refs::fields::read_u32_00437b90(e, crate::word_as(item))
+                crate::cell_refs::fields::extradataobjects_test_u32_at_8(e, crate::word_as(item))
             )
         {
             let base = base_form(e, item);
@@ -1139,7 +1139,7 @@ fn reset_reference(e: &mut Engine, cell: u32, item: u32, now: u32, zone: u32, d:
             && typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0045_2370,
-                crate::cell_refs::fields::read_u32_00452370(e, crate::word_as(item))
+                crate::cell_refs::fields::tes_test_bit_24_at_8(e, crate::word_as(item))
             )
         {
             let base = base_form(e, item);
@@ -1298,7 +1298,7 @@ pub fn marker_takes_items(e: &mut Engine, this: u32, target: u32) {
                 typed_call!(
                     crate::forms::FAMILY,
                     0x0046_f070,
-                    crate::forms::fields::read_u32_0046f070(e, crate::word_as(base))
+                    crate::forms::fields::tesdatahandler_test_bit_1_at_a8(e, crate::word_as(base))
                 )
             } else {
                 e.call(CONTAINER_HOLDS_TYPE, &args![u32::from(kind)]).bool()
@@ -1371,7 +1371,7 @@ fn sync_child(e: &mut Engine, child: u32) {
     if !(typed_call!(
         crate::cell_refs::FAMILY,
         0x0055_2490,
-        crate::cell_refs::fields::read_u8_00552490(e, crate::word_as(part))
+        crate::cell_refs::fields::tesobjectcell_read_u8_at_41(e, crate::word_as(part))
     ) != 0)
     {
         return;
@@ -1380,7 +1380,7 @@ fn sync_child(e: &mut Engine, child: u32) {
     if (typed_call!(
         crate::cell_refs::FAMILY,
         0x0055_24b0,
-        crate::cell_refs::fields::read_u8_005524b0(e, crate::word_as(part))
+        crate::cell_refs::fields::tesobjectcell_read_u8_at_8c(e, crate::word_as(part))
     ) != 0)
         || e.call(NODE_FLAG_100000, &args![child]).bool()
         || typed_call!(

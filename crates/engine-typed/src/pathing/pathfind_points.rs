@@ -175,7 +175,7 @@ pub fn pathing_find_safe_straight_line_path_point(
         typed_call!(
             crate::forms::FAMILY,
             0x004f_f7e0,
-            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(origin_location))
+            crate::forms::fields::write_save_game_vtable(e, crate::word_as(origin_location))
         );
         let destination_location = at(-0x148);
         let result = e
@@ -196,7 +196,7 @@ pub fn pathing_find_safe_straight_line_path_point(
         typed_call!(
             crate::forms::FAMILY,
             0x004f_f7e0,
-            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(destination_location))
+            crate::forms::fields::write_save_game_vtable(e, crate::word_as(destination_location))
         );
 
         // The origin's extent, from the first reference's own bounds.

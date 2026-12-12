@@ -266,7 +266,7 @@ pub fn fn_009a4120(e: &mut Engine, this: Ptr, target: u32, attacker: u32) {
                 if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, data)) == 1 {
                     let data = e.mem.u32(found.addr());
                     if data != 0 {
-                        fn_009a3fb0(e, Ptr::new(data), 1);
+                        e.call(0x009a_3fb0, &engine_core::args![Ptr::<()>::new(data), 1u32]);
                     }
                     e.call(MAP_REMOVE_AT, &args![this, target]);
                 } else {
@@ -292,7 +292,7 @@ pub fn fn_009a41e0(e: &mut Engine, this: Ptr, target: u32) {
         e.call(MAP_REMOVE_AT, &args![this, target]);
         let data = e.mem.u32(found.addr());
         if data != 0 {
-            fn_009a3fb0(e, Ptr::new(data), 1);
+            e.call(0x009a_3fb0, &engine_core::args![Ptr::<()>::new(data), 1u32]);
         }
     });
 }

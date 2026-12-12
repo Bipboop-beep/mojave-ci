@@ -634,19 +634,19 @@ pub fn lock_pick_menu_rotate_lock(e: &mut Engine, this: Ptr, extra: u32) {
         let begin = f64::from(typed_call!(
             crate::interface::FAMILY,
             0x0075_9450,
-            crate::interface::fields::read_f32_00759450(e, crate::word_as(rotate))
+            crate::interface::fields::computersmenu_read_f32_at_2c(e, crate::word_as(rotate))
         ));
         let rotate = e.mem.u32(base + LOCK_ROTATE_ANIM);
         let end = f64::from(typed_call!(
             crate::forms::FAMILY,
             0x0050_8100,
-            crate::forms::fields::read_f32_00508100(e, crate::word_as(rotate))
+            crate::forms::fields::read_f32_at_30(e, crate::word_as(rotate))
         ));
         let rotate = e.mem.u32(base + LOCK_ROTATE_ANIM);
         let begin_again = f64::from(typed_call!(
             crate::interface::FAMILY,
             0x0075_9450,
-            crate::interface::fields::read_f32_00759450(e, crate::word_as(rotate))
+            crate::interface::fields::computersmenu_read_f32_at_2c(e, crate::word_as(rotate))
         ));
         let phase = x87_store32(x87_add(
             x87_mul(x87_sub(end, begin_again), x87_m32(share)),
@@ -2227,7 +2227,7 @@ fn seconds_reached(e: &mut Engine, sequence: u32) -> bool {
     let end = f64::from(typed_call!(
         crate::forms::FAMILY,
         0x0050_8100,
-        crate::forms::fields::read_f32_00508100(e, crate::word_as(sequence))
+        crate::forms::fields::read_f32_at_30(e, crate::word_as(sequence))
     ));
     let seconds = x87_load32(e.global::<u32>(STATE_SECONDS));
     // `TEST AH,1`: the state goes on unless the seconds are below the end (or a NaN).
@@ -2472,7 +2472,7 @@ fn idle_intro(e: &mut Engine, idle: &Idle) {
     let point = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c490,
-        crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(keyhole))
+        crate::cell_refs::fields::modelloader_member_address_at_58(e, crate::word_as(keyhole))
     )
     .addr();
     e.with_stack(0xc, |e, copy| {
@@ -3008,18 +3008,18 @@ fn idle_bending(e: &mut Engine, idle: &Idle) {
             let begin = f64::from(typed_call!(
                 crate::interface::FAMILY,
                 0x0075_9450,
-                crate::interface::fields::read_f32_00759450(e, crate::word_as(bend))
+                crate::interface::fields::computersmenu_read_f32_at_2c(e, crate::word_as(bend))
             ));
             let worn = x87_sub(1.0, x87_load32(e.mem.u32(base + PICK_HEALTH)));
             let end = f64::from(typed_call!(
                 crate::forms::FAMILY,
                 0x0050_8100,
-                crate::forms::fields::read_f32_00508100(e, crate::word_as(bend))
+                crate::forms::fields::read_f32_at_30(e, crate::word_as(bend))
             ));
             let begin_again = f64::from(typed_call!(
                 crate::interface::FAMILY,
                 0x0075_9450,
-                crate::interface::fields::read_f32_00759450(e, crate::word_as(bend))
+                crate::interface::fields::computersmenu_read_f32_at_2c(e, crate::word_as(bend))
             ));
             let phase = x87_store32(x87_add(x87_mul(x87_sub(end, begin_again), worn), begin));
             typed_call!(

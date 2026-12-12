@@ -174,7 +174,7 @@ pub fn add_faction_change(e: &mut Engine, this: Ptr, argument: u32) {
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(actor))
     );
     let mut changes = typed_call!(
         extra_data::FAMILY,
@@ -185,7 +185,10 @@ pub fn add_faction_change(e: &mut Engine, this: Ptr, argument: u32) {
         let list = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(actor)
+            )
         );
         typed_call!(
             extra_data::FAMILY,
@@ -195,7 +198,10 @@ pub fn add_faction_change(e: &mut Engine, this: Ptr, argument: u32) {
         let list = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(actor)
+            )
         );
         changes = typed_call!(
             extra_data::FAMILY,
@@ -964,7 +970,10 @@ pub fn combat_value_modified(e: &mut Engine, owner: Ptr) {
             typed_call!(
                 crate::scripts::FAMILY,
                 0x005c_1ae0,
-                crate::scripts::fields::write_u8_005c1ae0(e, crate::word_as(state))
+                crate::scripts::fields::tesscriptfunctions_write_u8_at_125_1(
+                    e,
+                    crate::word_as(state)
+                )
             );
         }
         let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
@@ -1472,7 +1481,7 @@ fn player_view(e: &mut Engine, actor: u32, sights: u8) {
         let object = typed_call!(
             crate::forms::FAMILY,
             0x0050_4e60,
-            crate::forms::fields::member_address_00504e60(e, crate::word_as(object))
+            crate::forms::fields::member_address_at_1e8(e, crate::word_as(object))
         );
         if typed_call!(
             crate::forms::FAMILY,
@@ -1486,14 +1495,14 @@ fn player_view(e: &mut Engine, actor: u32, sights: u8) {
         let first = typed_call!(
             crate::cell_refs::FAMILY,
             0x0057_37e0,
-            crate::cell_refs::fields::read_u8_005737e0(e, crate::word_as(player))
+            crate::cell_refs::fields::tesobjectrefr_read_u8_at_64c(e, crate::word_as(player))
         );
         let player = e.mem.u32(PLAYER);
         if first
             != typed_call!(
                 crate::forms::FAMILY,
                 0x0052_4d10,
-                crate::forms::fields::read_u8_00524d10(e, crate::word_as(player))
+                crate::forms::fields::tesobjectweap_read_u8_at_64b(e, crate::word_as(player))
             )
         {
             return;
@@ -1664,7 +1673,7 @@ pub fn start_use_weapon_package(
     typed_call!(
         FAMILY,
         0x0098_4f60,
-        super::fields::write_u32_00984f60(e, crate::word_as(package), 0x2cu32)
+        super::fields::write_u32_at_18(e, crate::word_as(package), 0x2cu32)
     );
     e.call(0x0082_6b40, &args![package, 1u32]);
     let location = new_package_location(e);
@@ -1675,7 +1684,11 @@ pub fn start_use_weapon_package(
         forms::package::set_location(e, package, location)
     );
     if location != 0 {
-        e.call(0x0067_0b30, &args![location, 1u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0067_0b30,
+            crate::forms::destroy::package_location_destructor(e, crate::word_as(location), 1u32)
+        );
     }
     let block = typed_call!(crt::FAMILY, 0x0040_1000, crt::crt_a::operator_new(e, 0x10)).addr();
     let target = if block != 0 {
@@ -1743,7 +1756,15 @@ pub fn start_use_weapon_package(
                 forms::package::set_second_location(e, package, second)
             );
             if second != 0 {
-                e.call(0x0067_0b30, &args![second, 1u32]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0067_0b30,
+                    crate::forms::destroy::package_location_destructor(
+                        e,
+                        crate::word_as(second),
+                        1u32
+                    )
+                );
             }
         }
         let data = typed_call!(
@@ -1903,7 +1924,7 @@ pub fn start_greeting_player(e: &mut Engine, this: Ptr, other: u32) {
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0057_bd60,
-            crate::cell_refs::fields::write_u32_0057bd60(
+            crate::cell_refs::fields::tesobjectrefr_write_u32_at_70(
                 e,
                 crate::word_as(actor),
                 crate::word_as(player)

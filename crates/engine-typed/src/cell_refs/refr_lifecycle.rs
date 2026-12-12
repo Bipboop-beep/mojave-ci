@@ -280,37 +280,37 @@ pub fn restart_sequence(e: &mut Engine, this: u32, manager: u32, name: u32, time
             < f64::from(typed_call!(
                 crate::interface::FAMILY,
                 0x0075_9450,
-                crate::interface::fields::read_f32_00759450(e, crate::word_as(sequence))
+                crate::interface::fields::computersmenu_read_f32_at_2c(e, crate::word_as(sequence))
             ))
         {
             record_time = to_float(f64::from(typed_call!(
                 crate::interface::FAMILY,
                 0x0075_9450,
-                crate::interface::fields::read_f32_00759450(e, crate::word_as(sequence))
+                crate::interface::fields::computersmenu_read_f32_at_2c(e, crate::word_as(sequence))
             )));
             offset = -e.global::<f32>(FLOAT_MAX);
         } else if f64::from(time)
             > f64::from(typed_call!(
                 crate::forms::FAMILY,
                 0x0050_8100,
-                crate::forms::fields::read_f32_00508100(e, crate::word_as(sequence))
+                crate::forms::fields::read_f32_at_30(e, crate::word_as(sequence))
             ))
         {
             record_time = to_float(f64::from(typed_call!(
                 crate::forms::FAMILY,
                 0x0050_8100,
-                crate::forms::fields::read_f32_00508100(e, crate::word_as(sequence))
+                crate::forms::fields::read_f32_at_30(e, crate::word_as(sequence))
             )));
             offset = to_float(f64::from(typed_call!(
                 crate::forms::FAMILY,
                 0x0050_8100,
-                crate::forms::fields::read_f32_00508100(e, crate::word_as(sequence))
+                crate::forms::fields::read_f32_at_30(e, crate::word_as(sequence))
             )));
         }
         typed_call!(
             crate::ai::FAMILY,
             0x0098_adb0,
-            crate::ai::fields::write_f32_0098adb0(
+            crate::ai::fields::combatgroup_write_f32_at_48(
                 e,
                 crate::word_as(sequence),
                 crate::word_as(offset)
@@ -641,7 +641,7 @@ pub fn reference_kind(e: &mut Engine, this: u32) -> u32 {
             match engine_core::abi::RetVal::into_ret(typed_call!(
                 crate::forms::FAMILY,
                 0x004f_d4f0,
-                crate::forms::fields::read_u32_004fd4f0(e, crate::word_as(base))
+                crate::forms::fields::read_u32_at_60_1(e, crate::word_as(base))
             ))
             .i32()
             {

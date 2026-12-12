@@ -766,7 +766,7 @@ pub fn get_projected_point_for_target(
         let explosion = typed_call!(
             crate::forms::FAMILY,
             0x004f_d3c0,
-            crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(projectile))
+            crate::forms::fields::read_u32_at_84(e, crate::word_as(projectile))
         );
         let mut fast = false;
         if typed_call!(

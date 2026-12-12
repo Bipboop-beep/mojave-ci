@@ -120,7 +120,6 @@ const ABS_VALUE: u32 = 0x00ec_7d40;
 /// The `ListBox<ItemChange_P>` vtable (`01070890`).
 const ITEM_CHANGE_LIST_BOX_VTABLE: u32 = 0x0107_0890;
 /// `004459e0` (`thiscall`, `RET 4`): the item data's deleting call, given 1.
-const ITEM_DATA_DELETE: u32 = 0x0044_59e0;
 /// The byte that keeps item tiles alive when set (`011d8909`).
 const KEEP_ITEM_TILES: u32 = 0x011d_8909;
 /// Tile functions (the tile unit): `Tile::AddUserTrait` (`cdecl`), `Tile::TextToTrait`
@@ -404,7 +403,15 @@ fn delete_item(
         let entry = item(e);
         let data = e.mem.u32(entry + 4);
         if data != 0 {
-            e.call(ITEM_DATA_DELETE, &args![data, 1u32]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_59e0,
+                crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                    e,
+                    crate::word_as(data),
+                    1u32
+                )
+            );
         }
     }
     let entry = item(e);
@@ -1046,7 +1053,15 @@ fn delete_list_items(e: &mut Engine, mut node: u32) {
     while walk_item(e, node) != 0 {
         let item = node_item(e, node);
         if item != 0 {
-            e.call(ITEM_DATA_DELETE, &args![item, 1u32]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_59e0,
+                crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                    e,
+                    crate::word_as(item),
+                    1u32
+                )
+            );
         }
         node = next_node(e, node);
     }
@@ -1634,7 +1649,15 @@ fn refresh_group(
         } else {
             let item = node_item(e, node);
             if item != 0 {
-                e.call(ITEM_DATA_DELETE, &args![item, 1u32]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0044_59e0,
+                    crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                        e,
+                        crate::word_as(item),
+                        1u32
+                    )
+                );
             }
         }
         node = next_node(e, node);
@@ -2089,7 +2112,7 @@ pub fn barter_menu_player_first_pass_filter_func(e: &mut Engine, item: u32) -> b
         && !typed_call!(
             crate::forms::FAMILY,
             0x0047_bcf0,
-            crate::forms::fields::read_u8_0047bcf0(e, crate::word_as(type_28))
+            crate::forms::fields::test_bit_7_at_100(e, crate::word_as(type_28))
         )
     {
         return true;
@@ -2098,7 +2121,7 @@ pub fn barter_menu_player_first_pass_filter_func(e: &mut Engine, item: u32) -> b
         && !typed_call!(
             crate::forms::FAMILY,
             0x004c_94d0,
-            crate::forms::fields::read_u8_004c94d0(e, crate::word_as(type_29))
+            crate::forms::fields::inventorychanges_test_bit_1_at_ac(e, crate::word_as(type_29))
         )
     {
         return true;
@@ -2201,7 +2224,7 @@ pub fn barter_menu_vendor_first_pass_filter_func(e: &mut Engine, item: u32) -> b
         && !typed_call!(
             crate::forms::FAMILY,
             0x0047_bcf0,
-            crate::forms::fields::read_u8_0047bcf0(e, crate::word_as(type_28))
+            crate::forms::fields::test_bit_7_at_100(e, crate::word_as(type_28))
         )
     {
         return true;
@@ -2210,7 +2233,7 @@ pub fn barter_menu_vendor_first_pass_filter_func(e: &mut Engine, item: u32) -> b
         && !typed_call!(
             crate::forms::FAMILY,
             0x004c_94d0,
-            crate::forms::fields::read_u8_004c94d0(e, crate::word_as(type_29))
+            crate::forms::fields::inventorychanges_test_bit_1_at_ac(e, crate::word_as(type_29))
         )
     {
         return true;
@@ -3060,7 +3083,15 @@ pub fn barter_menu_remove_transact_item(e: &mut Engine, this: Ptr<BarterMenu>, c
         e.call(EXTRA_REMOVE, &args![list, local]);
         let entry = e.mem.u32(local.addr());
         if entry != 0 {
-            e.call(ITEM_DATA_DELETE, &args![entry, 1u32]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_59e0,
+                crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                    e,
+                    crate::word_as(entry),
+                    1u32
+                )
+            );
         }
     });
 }
@@ -3099,7 +3130,7 @@ fn complete_transaction_body(e: &mut Engine, this: Ptr<BarterMenu>, base: u32) {
     let extras = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(vendor))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(vendor))
     );
     let buyer = if typed_call!(
         crate::extra_data::FAMILY,
@@ -3111,7 +3142,10 @@ fn complete_transaction_body(e: &mut Engine, this: Ptr<BarterMenu>, base: u32) {
         let extras = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(vendor))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(vendor)
+            )
         );
         typed_call!(
             crate::extra_data::FAMILY,
@@ -3156,7 +3190,15 @@ fn complete_transaction_body(e: &mut Engine, this: Ptr<BarterMenu>, base: u32) {
             &args![handler, item, count, vendor],
         );
         if item != 0 {
-            e.call(ITEM_DATA_DELETE, &args![item, 1u32]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_59e0,
+                crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                    e,
+                    crate::word_as(item),
+                    1u32
+                )
+            );
         }
         node = next_node(e, node);
     }
@@ -3186,7 +3228,15 @@ fn complete_transaction_body(e: &mut Engine, this: Ptr<BarterMenu>, base: u32) {
             &args![object, extra, count, 0u32, 0u32, buyer, 0u32, 0u32, 1u32, 0u32],
         );
         if item != 0 {
-            e.call(ITEM_DATA_DELETE, &args![item, 1u32]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_59e0,
+                crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                    e,
+                    crate::word_as(item),
+                    1u32
+                )
+            );
         }
         node = next_node(e, node);
     }

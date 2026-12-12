@@ -346,7 +346,7 @@ pub fn unsigned_short_set_size(e: &mut Engine, this: Ptr<SimpleArray>, count: u3
         typed_call!(
             crate::interface::FAMILY,
             0x0072_ba80,
-            crate::interface::fields::ignore_0072ba80(
+            crate::interface::fields::recipemenu_empty_callback(
                 e,
                 crate::word_as(this),
                 crate::word_as(first),
@@ -1137,7 +1137,7 @@ pub fn flags_800_20_follow_up(e: &mut Engine, this: Ptr<NavMesh>) {
         let flag = u8::from(typed_call!(
             crate::forms::FAMILY,
             0x0046_0340,
-            crate::forms::fields::read_u32_00460340(e, crate::word_as(map))
+            crate::forms::fields::tesdatahandler_test_bit_1_at_8(e, crate::word_as(map))
         ));
         e.call(MESH_CLEAR, &args![mesh, false]);
         let map = nav_mesh_info_map(e);

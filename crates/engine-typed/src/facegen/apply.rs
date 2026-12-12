@@ -884,7 +884,7 @@ pub fn morph_pass(e: &mut Engine, this: Ptr, force: u8) {
             if (typed_call!(
                 crate::forms::FAMILY,
                 0x0052_5420,
-                crate::forms::fields::read_u8_00525420(e)
+                crate::forms::fields::tesobjectweap_read_global_u8(e)
             ) != 0)
             {
                 let quarter: f64 = e.global(at::QUARTER);

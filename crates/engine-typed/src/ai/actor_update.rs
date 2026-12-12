@@ -710,7 +710,7 @@ pub fn randomly_play_special_idles(e: &mut Engine, this: Ptr, actor: Ptr) {
         let list = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(a))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(a))
         );
         package = typed_call!(
             extra_data::FAMILY,
@@ -1278,7 +1278,7 @@ fn timed_update_body(e: &mut Engine, frame: u32, this: Ptr, time: f32) {
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(actor))
     );
     typed_call!(
         extra_data::FAMILY,
@@ -1289,7 +1289,10 @@ fn timed_update_body(e: &mut Engine, frame: u32, this: Ptr, time: f32) {
         let list = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(actor)
+            )
         );
         typed_call!(
             extra_data::FAMILY,

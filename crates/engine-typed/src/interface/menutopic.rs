@@ -780,7 +780,7 @@ pub fn menu_topic_manager_load_next_topic_list(e: &mut Engine, this: Ptr<MenuTop
         let object = typed_call!(
             crate::ai::FAMILY,
             0x009e_32d0,
-            crate::ai::fields::read_u32_009e32d0(e, crate::word_as(info))
+            crate::ai::fields::detailedactorpathhandler_read_u32_at_38(e, crate::word_as(info))
         );
         typed_call!(
             crate::extra_data::FAMILY,
@@ -792,7 +792,7 @@ pub fn menu_topic_manager_load_next_topic_list(e: &mut Engine, this: Ptr<MenuTop
         typed_call!(
             crate::forms::FAMILY,
             0x0046_4e30,
-            crate::forms::fields::member_address_00464e30(e, crate::word_as(player))
+            crate::forms::fields::tesdatahandler_member_address_at_6a8(e, crate::word_as(player))
         )
         .addr()
     };
@@ -897,7 +897,10 @@ pub fn menu_topic_manager_fill_topic_list(
                 let extra = typed_call!(
                     crate::scripts::FAMILY,
                     0x005d_43c0,
-                    crate::scripts::fields::member_address_005d43c0(e, crate::word_as(speaker))
+                    crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                        e,
+                        crate::word_as(speaker)
+                    )
                 );
                 let general = typed_call!(
                     crate::extra_data::FAMILY,
@@ -992,7 +995,10 @@ pub fn menu_topic_manager_fill_topic_list(
                     let extra = typed_call!(
                         crate::scripts::FAMILY,
                         0x005d_43c0,
-                        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(speaker))
+                        crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                            e,
+                            crate::word_as(speaker)
+                        )
                     );
                     typed_call!(
                         crate::extra_data::FAMILY,

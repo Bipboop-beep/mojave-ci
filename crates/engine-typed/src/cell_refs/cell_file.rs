@@ -371,7 +371,7 @@ pub fn load_all_temp_data(e: &mut Engine, this: u32) -> bool {
         } else if i32::from(typed_call!(
             crate::cell_refs::FAMILY,
             0x0045_0fd0,
-            crate::cell_refs::fields::read_u8_00450fd0(e, crate::word_as(this))
+            crate::cell_refs::fields::tes_read_u8_at_26(e, crate::word_as(this))
         )) <= CELL_STATE_LOADED
             && !is_interior(e, this)
         {

@@ -234,7 +234,7 @@ pub fn los_build_node_path(
         let target = typed_call!(
             crate::ai::FAMILY,
             0x0098_4230,
-            crate::ai::fields::member_address_00984230(e, crate::word_as(request))
+            crate::ai::fields::run_member_address_at_b0(e, crate::word_as(request))
         )
         .addr();
         if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, target)) == 0 {
@@ -249,20 +249,20 @@ pub fn los_build_node_path(
             let target = typed_call!(
                 crate::ai::FAMILY,
                 0x0098_4230,
-                crate::ai::fields::member_address_00984230(e, crate::word_as(request))
+                crate::ai::fields::run_member_address_at_b0(e, crate::word_as(request))
             )
             .addr();
             let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, target));
             let float = f64::from(typed_call!(
                 crate::forms::FAMILY,
                 0x0050_8050,
-                crate::forms::fields::read_f32_00508050(e, crate::word_as(object))
+                crate::forms::fields::read_f32_at_44(e, crate::word_as(object))
             ));
             let float = x87_store32(float);
             let target = typed_call!(
                 crate::ai::FAMILY,
                 0x0098_4230,
-                crate::ai::fields::member_address_00984230(e, crate::word_as(request))
+                crate::ai::fields::run_member_address_at_b0(e, crate::word_as(request))
             )
             .addr();
             let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, target));
@@ -288,7 +288,7 @@ pub fn los_build_node_path(
         let target = typed_call!(
             crate::ai::FAMILY,
             0x0098_4230,
-            crate::ai::fields::member_address_00984230(e, crate::word_as(request))
+            crate::ai::fields::run_member_address_at_b0(e, crate::word_as(request))
         )
         .addr();
         let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, target));
@@ -406,7 +406,7 @@ pub fn los_build_node_path(
         typed_call!(
             crate::forms::FAMILY,
             0x004f_f7e0,
-            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+            crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
         );
         typed_call!(
             extra_data::FAMILY,
@@ -545,7 +545,7 @@ fn los_connection(e: &mut Engine, this: u32, ebp: u32, node: u32, connections: u
     let range = f64::from(typed_call!(
         crate::ai::FAMILY,
         0x0097_9260,
-        crate::ai::fields::read_f32_00979260(e, crate::word_as(request))
+        crate::ai::fields::read_f32_at_d4(e, crate::word_as(request))
     ));
     let zero: f64 = e.global(ZERO);
     if range != zero {
@@ -576,13 +576,13 @@ fn los_connection(e: &mut Engine, this: u32, ebp: u32, node: u32, connections: u
         let first = f64::from(typed_call!(
             crate::ai::FAMILY,
             0x0097_9260,
-            crate::ai::fields::read_f32_00979260(e, crate::word_as(request))
+            crate::ai::fields::read_f32_at_d4(e, crate::word_as(request))
         ));
         let request = e.mem.u32(this + CURRENT_REQUEST);
         let second = f64::from(typed_call!(
             crate::ai::FAMILY,
             0x0097_9260,
-            crate::ai::fields::read_f32_00979260(e, crate::word_as(request))
+            crate::ai::fields::read_f32_at_d4(e, crate::word_as(request))
         ));
         if x87_mul(second, first) < squared {
             return;
@@ -806,13 +806,13 @@ pub fn los_is_goal_node(e: &mut Engine, this: Ptr, node: Ptr) -> bool {
                 let first = f64::from(typed_call!(
                     crate::forms::FAMILY,
                     0x0064_4a50,
-                    crate::forms::fields::read_f32_00644a50(e, crate::word_as(request))
+                    crate::forms::fields::combatformulas_read_f32_at_c4(e, crate::word_as(request))
                 ));
                 let request = e.mem.u32(base + CURRENT_REQUEST);
                 let second = f64::from(typed_call!(
                     crate::forms::FAMILY,
                     0x0064_4a50,
-                    crate::forms::fields::read_f32_00644a50(e, crate::word_as(request))
+                    crate::forms::fields::combatformulas_read_f32_at_c4(e, crate::word_as(request))
                 ));
                 if x87_mul(second, first) > horizontal {
                     if e.mem.u32(base + FIRST_IGNORED_GOAL) == 0 {

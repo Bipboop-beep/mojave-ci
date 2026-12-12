@@ -219,12 +219,12 @@ pub fn build_detailed_path(
                 typed_call!(
                     crate::forms::FAMILY,
                     0x004f_f7e0,
-                    crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(far_copy))
+                    crate::forms::fields::write_save_game_vtable(e, crate::word_as(far_copy))
                 );
                 typed_call!(
                     crate::forms::FAMILY,
                     0x004f_f7e0,
-                    crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(near_copy))
+                    crate::forms::fields::write_save_game_vtable(e, crate::word_as(near_copy))
                 );
             }
         }
@@ -232,7 +232,7 @@ pub fn build_detailed_path(
             && (typed_call!(
                 crate::forms::FAMILY,
                 0x0050_5c00,
-                crate::forms::fields::read_u8_00505c00(e, crate::word_as(req))
+                crate::forms::fields::read_u8_at_99(e, crate::word_as(req))
             ) != 0)
         {
             let last_loaded = typed_call!(
@@ -291,7 +291,7 @@ pub fn build_detailed_path(
                         let value = typed_call!(
                             crate::forms::FAMILY,
                             0x0050_7e10,
-                            crate::forms::fields::read_f32_00507e10(e, crate::word_as(req))
+                            crate::forms::fields::read_f32_at_8c(e, crate::word_as(req))
                         );
                         e.call(
                             BUILD_LAST_TANGENT,
@@ -301,18 +301,21 @@ pub fn build_detailed_path(
                         typed_call!(
                             crate::forms::FAMILY,
                             0x004f_f7e0,
-                            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(end_copy))
+                            crate::forms::fields::write_save_game_vtable(
+                                e,
+                                crate::word_as(end_copy)
+                            )
                         );
                     }
                     typed_call!(
                         crate::forms::FAMILY,
                         0x004f_f7e0,
-                        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(far_copy))
+                        crate::forms::fields::write_save_game_vtable(e, crate::word_as(far_copy))
                     );
                     typed_call!(
                         crate::forms::FAMILY,
                         0x004f_f7e0,
-                        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(near_copy))
+                        crate::forms::fields::write_save_game_vtable(e, crate::word_as(near_copy))
                     );
                 }
             }
@@ -606,14 +609,14 @@ pub fn segment_start_location(
                     typed_call!(
                         crate::forms::FAMILY,
                         0x004f_f7e0,
-                        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+                        crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
                     );
                     return 1;
                 }
                 typed_call!(
                     crate::forms::FAMILY,
                     0x004f_f7e0,
-                    crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+                    crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
                 );
             }
         }
@@ -689,14 +692,14 @@ pub fn segment_end_location(
                     typed_call!(
                         crate::forms::FAMILY,
                         0x004f_f7e0,
-                        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+                        crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
                     );
                     return 1;
                 }
                 typed_call!(
                     crate::forms::FAMILY,
                     0x004f_f7e0,
-                    crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+                    crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
                 );
             }
         }
@@ -755,12 +758,12 @@ pub fn segment_end_location(
                     let first = f64::from(typed_call!(
                         crate::ai::FAMILY,
                         0x009b_0bd0,
-                        crate::ai::fields::read_f32_009b0bd0(e, crate::word_as(req))
+                        crate::ai::fields::explosion_read_f32_at_74(e, crate::word_as(req))
                     ));
                     let second = f64::from(typed_call!(
                         crate::ai::FAMILY,
                         0x009b_0bd0,
-                        crate::ai::fields::read_f32_009b0bd0(e, crate::word_as(req))
+                        crate::ai::fields::explosion_read_f32_at_74(e, crate::word_as(req))
                     ));
                     let height = f64::from(e.mem.f32(f.at(-0x70)));
                     if second * first > planar
@@ -805,7 +808,7 @@ pub fn segment_end_location(
                         typed_call!(
                             crate::forms::FAMILY,
                             0x004f_f7e0,
-                            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(local))
+                            crate::forms::fields::write_save_game_vtable(e, crate::word_as(local))
                         );
                         return 1;
                     }
@@ -991,7 +994,7 @@ pub fn build_path_to_valid_nav_mesh_triangle(
             typed_call!(
                 crate::forms::FAMILY,
                 0x004f_f7e0,
-                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(closest))
+                crate::forms::fields::write_save_game_vtable(e, crate::word_as(closest))
             );
             result
         }
@@ -1178,12 +1181,12 @@ pub fn pull_end_onto_edge(
             let first_radius = f64::from(typed_call!(
                 crate::ai::FAMILY,
                 0x009b_0bd0,
-                crate::ai::fields::read_f32_009b0bd0(e, crate::word_as(req))
+                crate::ai::fields::explosion_read_f32_at_74(e, crate::word_as(req))
             ));
             let second_radius = f64::from(typed_call!(
                 crate::ai::FAMILY,
                 0x009b_0bd0,
-                crate::ai::fields::read_f32_009b0bd0(e, crate::word_as(req))
+                crate::ai::fields::explosion_read_f32_at_74(e, crate::word_as(req))
             ));
             if second_radius * first_radius > planar {
                 let offset = typed_call!(
@@ -1261,7 +1264,7 @@ pub fn pull_end_onto_edge(
                         typed_call!(
                             crate::forms::FAMILY,
                             0x004f_f7e0,
-                            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(local))
+                            crate::forms::fields::write_save_game_vtable(e, crate::word_as(local))
                         );
                         e.call(0x0042_fa40, &args![holder]);
                         return true;

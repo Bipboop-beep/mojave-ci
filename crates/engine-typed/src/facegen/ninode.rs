@@ -556,7 +556,7 @@ pub fn update_morphing(e: &mut Engine, this: Ptr, update: u32) {
         && !(typed_call!(
             crate::ai::FAMILY,
             0x009d_7c60,
-            crate::ai::fields::read_u8_009d7c60(e, crate::word_as(this))
+            crate::ai::fields::read_u8_at_e1(e, crate::word_as(this))
         ) != 0)
         && x87_load32(e.mem.u32(update)) > e.mem.f64(ZERO)
     {

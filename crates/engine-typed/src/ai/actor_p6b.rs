@@ -121,7 +121,7 @@ fn mark_crime_elements(e: &mut Engine, holder: u32, flag: u32) {
     let mut element = typed_call!(
         FAMILY,
         0x009e_32d0,
-        super::fields::read_u32_009e32d0(e, crate::word_as(holder))
+        super::fields::detailedactorpathhandler_read_u32_at_38(e, crate::word_as(holder))
     );
     while element != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, element))
     {
@@ -252,7 +252,7 @@ pub fn add_run_once_package(e: &mut Engine, this: Ptr, package: u32, flag: u8) {
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     typed_call!(
         extra_data::FAMILY,
@@ -269,7 +269,7 @@ pub fn add_follower(e: &mut Engine, this: Ptr, follower: u32) {
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     typed_call!(
         extra_data::FAMILY,
@@ -286,7 +286,7 @@ pub fn has_follower(e: &mut Engine, this: Ptr, follower: u32) -> u8 {
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     u8::from(typed_call!(
         extra_data::FAMILY,
@@ -333,7 +333,7 @@ pub fn could_be_following(e: &mut Engine, this: Ptr, other: u32) -> bool {
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(actor))
     );
     let package = typed_call!(
         extra_data::FAMILY,
@@ -366,7 +366,7 @@ pub fn can_be_commanded(e: &mut Engine, this: Ptr, other: Ptr, force: u8) -> boo
             || typed_call!(
                 crate::forms::FAMILY,
                 0x0047_bcf0,
-                crate::forms::fields::read_u8_0047bcf0(e, crate::word_as(other))
+                crate::forms::fields::test_bit_7_at_100(e, crate::word_as(other))
             );
     }
     let base = base_form(e, this.addr());
@@ -416,7 +416,7 @@ pub fn clear_crime_marks(e: &mut Engine, this: Ptr) {
     let extra = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     let mut node = typed_call!(
         extra_data::FAMILY,
@@ -451,7 +451,7 @@ pub fn add_crime(e: &mut Engine, this: Ptr, crime: Ptr) {
     let extra = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     typed_call!(crate::extra_data::FAMILY, 0x0041_ce50, crate::extra_data::packages::add_to_player_crime_list(e, crate::word_as(extra), crate::word_as(crime)); words extra, crime, stamp);
     mark_crime_elements(e, crime.addr(), 1);
@@ -560,7 +560,7 @@ fn first_person_player(e: &mut Engine, actor: u32) -> bool {
         && !(typed_call!(
             crate::forms::FAMILY,
             0x0052_4d10,
-            crate::forms::fields::read_u8_00524d10(e, crate::word_as(player))
+            crate::forms::fields::tesobjectweap_read_u8_at_64b(e, crate::word_as(player))
         ) != 0)
 }
 
@@ -762,7 +762,7 @@ pub fn ragdoll_update(e: &mut Engine, this: Ptr, update: u8, _unused: u32) -> bo
             && (typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0055_2490,
-                crate::cell_refs::fields::read_u8_00552490(e, crate::word_as(ragdoll))
+                crate::cell_refs::fields::tesobjectcell_read_u8_at_41(e, crate::word_as(ragdoll))
             ) != 0)
             && typed_call!(FAMILY, 0x008b_d5c0, ease_out(e, Ptr::new(ragdoll))) == 0
         {
@@ -772,7 +772,7 @@ pub fn ragdoll_update(e: &mut Engine, this: Ptr, update: u8, _unused: u32) -> bo
         && (!(typed_call!(
             crate::cell_refs::FAMILY,
             0x0055_2490,
-            crate::cell_refs::fields::read_u8_00552490(e, crate::word_as(ragdoll))
+            crate::cell_refs::fields::tesobjectcell_read_u8_at_41(e, crate::word_as(ragdoll))
         ) != 0)
             || (typed_call!(
                 FAMILY,
@@ -783,7 +783,7 @@ pub fn ragdoll_update(e: &mut Engine, this: Ptr, update: u8, _unused: u32) -> bo
         let active = (typed_call!(
             crate::cell_refs::FAMILY,
             0x0055_2490,
-            crate::cell_refs::fields::read_u8_00552490(e, crate::word_as(ragdoll))
+            crate::cell_refs::fields::tesobjectcell_read_u8_at_41(e, crate::word_as(ragdoll))
         ) != 0);
         e.call(0x00c7_a8d0, &args![ragdoll]);
         if !active {
@@ -943,7 +943,7 @@ pub fn fade_skins(e: &mut Engine, this: Ptr, node: Ptr, alpha: f32) {
         let kind = engine_core::abi::RetVal::into_ret(typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_8220,
-            crate::cell_refs::fields::constant_00438220(e)
+            crate::cell_refs::fields::extradataobjects_return_constant(e)
         ))
         .i32();
         let property = typed_call!(

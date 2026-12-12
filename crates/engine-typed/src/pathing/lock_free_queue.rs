@@ -121,7 +121,10 @@ pub fn new(e: &mut Engine, this: Ptr, capacity: u32, delete_batch_size: u32) -> 
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0044_d7f0,
-        crate::cell_refs::fields::write_u32_0044d7f0(e, crate::word_as(this))
+        crate::cell_refs::fields::modelloader_write_interfaced_class_vtable_2(
+            e,
+            crate::word_as(this)
+        )
     );
     e.mem.set_u32(this.addr(), LOCK_FREE_QUEUE_VTABLE);
     typed_call!(
@@ -220,7 +223,10 @@ pub fn dtor(e: &mut Engine, this: Ptr) {
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0044_b4b0,
-        crate::cell_refs::fields::write_u32_0044b4b0(e, crate::word_as(this))
+        crate::cell_refs::fields::modelloader_write_interfaced_class_vtable_1(
+            e,
+            crate::word_as(this)
+        )
     );
 }
 
@@ -409,7 +415,11 @@ pub fn retire_node(e: &mut Engine, this: Ptr, node: u32) {
     typed_call!(
         crate::ai::FAMILY,
         0x006e_cd40,
-        crate::ai::fields::write_u32_006ecd40(e, crate::word_as(node), crate::word_as(previous))
+        crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+            e,
+            crate::word_as(node),
+            crate::word_as(previous)
+        )
     );
     e.mem.set_u32(this.addr() + P_DELETE_HEAD, node);
     let count = e.mem.u32(this.addr() + I_DELETE_COUNT).wrapping_add(1);

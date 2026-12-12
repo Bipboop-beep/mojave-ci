@@ -98,7 +98,7 @@ pub fn associated_item_effect_construct(
     let item = engine_core::typed_call!(
         crate::forms::FAMILY,
         0x005f_5f80,
-        crate::forms::fields::read_u32_005f5f80(e, crate::word_as(setting))
+        crate::forms::fields::read_u32_at_60_2(e, crate::word_as(setting))
     );
     e.mem.set_u32(this.addr().wrapping_add(0x48), item);
     this

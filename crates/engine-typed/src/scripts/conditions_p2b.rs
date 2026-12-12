@@ -385,7 +385,10 @@ pub fn script_get_actor_crime_player_enemy_condition_function(
         let list = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(actor)
+            )
         );
         if typed_call!(
             crate::extra_data::FAMILY,
@@ -396,7 +399,10 @@ pub fn script_get_actor_crime_player_enemy_condition_function(
             let list = typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_43c0,
-                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                    e,
+                    crate::word_as(actor)
+                )
             );
             let crimes = typed_call!(
                 crate::extra_data::FAMILY,

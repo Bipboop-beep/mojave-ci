@@ -270,14 +270,14 @@ pub fn cell_key_of(e: &mut Engine, info: Ptr) -> u32 {
         typed_call!(
             crate::forms::FAMILY,
             0x0046_4f30,
-            crate::forms::fields::identity_00464f30(e, crate::word_as(object))
+            crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(object))
         )
     } else {
         let word = e.mem.u32(info.addr() + 0xc);
         typed_call!(
             crate::forms::FAMILY,
             0x0046_4f30,
-            crate::forms::fields::identity_00464f30(e, crate::word_as(word))
+            crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(word))
         )
     }
 }
@@ -296,7 +296,7 @@ pub fn interior_array(e: &mut Engine, this: Ptr, cell: Ptr) -> u32 {
         let cell_key = typed_call!(
             crate::forms::FAMILY,
             0x0046_4f30,
-            crate::forms::fields::identity_00464f30(e, crate::word_as(cell))
+            crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(cell))
         );
         let inner = e.mem.u32(inner_slot);
         if !map_get(e, inner, cell_key, array_slot) {
@@ -1232,7 +1232,7 @@ pub fn update(e: &mut Engine, this: Ptr) -> u8 {
     if u8::from(typed_call!(
         crate::forms::FAMILY,
         0x0046_0340,
-        crate::forms::fields::read_u32_00460340(e, crate::word_as(this))
+        crate::forms::fields::tesdatahandler_test_bit_1_at_8(e, crate::word_as(this))
     )) == 0
     {
         return 1;
@@ -1302,7 +1302,10 @@ pub fn update(e: &mut Engine, this: Ptr) -> u8 {
                 if u8::from(typed_call!(
                     crate::forms::FAMILY,
                     0x0046_0340,
-                    crate::forms::fields::read_u32_00460340(e, crate::word_as(nav_mesh))
+                    crate::forms::fields::tesdatahandler_test_bit_1_at_8(
+                        e,
+                        crate::word_as(nav_mesh)
+                    )
                 )) != 0
                 {
                     let nav_mesh = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, mesh));
@@ -1373,7 +1376,7 @@ pub fn save(e: &mut Engine, this: Ptr) {
             if typed_call!(
                 crate::forms::FAMILY,
                 0x0040_1500,
-                crate::forms::fields::read_u8_00401500(e)
+                crate::forms::fields::read_byte_order_flag(e)
             ) != 0
             {
                 typed_call!(

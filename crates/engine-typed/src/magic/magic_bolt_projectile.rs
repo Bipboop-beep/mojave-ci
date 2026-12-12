@@ -390,7 +390,7 @@ fn play_impact_sound(e: &mut Engine, this: Ptr) {
     let form = typed_call!(
         crate::forms::FAMILY,
         0x004f_d400,
-        crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+        crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
     );
     let sound = typed_call!(
         crate::ai::FAMILY,
@@ -594,12 +594,12 @@ pub fn magic_bolt_projectile_constructor(
     let form = typed_call!(
         crate::forms::FAMILY,
         0x004f_d400,
-        crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+        crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
     );
     let speed = f64::from(typed_call!(
         crate::ai::FAMILY,
         0x009b_0bd0,
-        crate::ai::fields::read_f32_009b0bd0(e, crate::word_as(form))
+        crate::ai::fields::explosion_read_f32_at_74(e, crate::word_as(form))
     ));
     let scale = typed_call!(
         crate::game_update::FAMILY,
@@ -656,7 +656,7 @@ pub fn magic_bolt_projectile_constructor(
         let form = typed_call!(
             crate::forms::FAMILY,
             0x004f_d400,
-            crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+            crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
         );
         let cloned = e.call(MAGIC_PROJECTILE_CLONE_3D, &args![form]).u32();
         typed_call!(
@@ -720,23 +720,23 @@ pub fn magic_bolt_projectile_constructor(
         let form = typed_call!(
             crate::forms::FAMILY,
             0x004f_d400,
-            crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+            crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
         );
         if typed_call!(
             crate::forms::FAMILY,
             0x004f_d3c0,
-            crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(form))
+            crate::forms::fields::read_u32_at_84(e, crate::word_as(form))
         ) != 0
         {
             let form = typed_call!(
                 crate::forms::FAMILY,
                 0x004f_d400,
-                crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+                crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
             );
             let sound = typed_call!(
                 crate::forms::FAMILY,
                 0x004f_d3c0,
-                crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(form))
+                crate::forms::fields::read_u32_at_84(e, crate::word_as(form))
             );
             let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, sound));
             let handle = base.wrapping_add(0xc8);
@@ -1002,7 +1002,7 @@ pub fn magic_bolt_projectile_init_3d(e: &mut Engine, this: Ptr) {
     let key = typed_call!(
         crate::cell_refs::FAMILY,
         0x0044_8a80,
-        crate::cell_refs::fields::read_u32_00448a80(e)
+        crate::cell_refs::fields::modelloader_read_addon_node_name(e)
     );
     let node = typed_call!(
         leaf::FAMILY,
@@ -1029,7 +1029,7 @@ pub fn magic_bolt_projectile_init_3d(e: &mut Engine, this: Ptr) {
         let key = typed_call!(
             crate::cell_refs::FAMILY,
             0x0044_8a80,
-            crate::cell_refs::fields::read_u32_00448a80(e)
+            crate::cell_refs::fields::modelloader_read_addon_node_name(e)
         );
         let node = typed_call!(
             leaf::FAMILY,
@@ -1447,7 +1447,7 @@ pub fn fn_00812b60(e: &mut Engine, this: Ptr, time: f32) {
     let translate = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c490,
-        crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(node))
+        crate::cell_refs::fields::modelloader_member_address_at_58(e, crate::word_as(node))
     )
     .addr();
     let head = read_point(e, translate);
@@ -1898,7 +1898,7 @@ pub fn fn_008133f0(
         let translate = typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_c490,
-            crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(node))
+            crate::cell_refs::fields::modelloader_member_address_at_58(e, crate::word_as(node))
         )
         .addr();
         let head = read_point(e, translate);
@@ -1970,7 +1970,7 @@ pub fn fn_008133f0(
         let model = typed_call!(
             crate::forms::FAMILY,
             0x004f_d400,
-            crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+            crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
         )
         .wrapping_add(0x18);
         if e.vcall(model, 0x14, &[]).u32() == 0 {
@@ -2008,7 +2008,7 @@ pub fn fn_008133f0(
         let model = typed_call!(
             crate::forms::FAMILY,
             0x004f_d400,
-            crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+            crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
         )
         .wrapping_add(0x18);
         let path = e.vcall(model, 0x14, &[]).u32();
@@ -2050,7 +2050,7 @@ pub fn fn_008133f0(
     let form = typed_call!(
         crate::forms::FAMILY,
         0x004f_d400,
-        crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+        crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
     );
     if typed_call!(
         crate::ai::FAMILY,
@@ -2456,7 +2456,7 @@ fn build_controller(e: &mut Engine, this: Ptr, info: Ptr, world: u32) -> u32 {
     let flag = typed_call!(
         crate::forms::FAMILY,
         0x0052_5420,
-        crate::forms::fields::read_u8_00525420(e)
+        crate::forms::fields::tesobjectweap_read_global_u8(e)
     );
     typed_call!(
         crate::magic::FAMILY,
@@ -2508,7 +2508,7 @@ pub fn fn_00814590(e: &mut Engine, this: Ptr, buffer: u32) -> u16 {
     if typed_call!(
         crate::ai::FAMILY,
         0x008d_f040,
-        crate::ai::fields::read_u8_008df040(e, crate::word_as(manager))
+        crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(manager))
     ) >= 0x30
     {
         size = size.wrapping_add(0xc);
@@ -2526,7 +2526,7 @@ pub fn fn_00814590(e: &mut Engine, this: Ptr, buffer: u32) -> u16 {
     if typed_call!(
         crate::ai::FAMILY,
         0x008d_f040,
-        crate::ai::fields::read_u8_008df040(e, crate::word_as(manager))
+        crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(manager))
     ) >= 0x71
     {
         size = size.wrapping_add(4);
@@ -2561,14 +2561,14 @@ pub fn fn_00814670(e: &mut Engine, this: Ptr, buffer: u32) {
         if typed_call!(
             crate::ai::FAMILY,
             0x008d_f040,
-            crate::ai::fields::read_u8_008df040(e, crate::word_as(manager))
+            crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(manager))
         ) >= 0x30
         {
             let node = projectile_node(e, this);
             let world = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_c490,
-                crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(node))
+                crate::cell_refs::fields::modelloader_member_address_at_58(e, crate::word_as(node))
             )
             .addr();
             let words = read_point(e, world);
@@ -2705,7 +2705,7 @@ pub fn fn_00814670(e: &mut Engine, this: Ptr, buffer: u32) {
     if typed_call!(
         crate::ai::FAMILY,
         0x008d_f040,
-        crate::ai::fields::read_u8_008df040(e, crate::word_as(manager))
+        crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(manager))
     ) >= 0x71
     {
         typed_call!(
@@ -2753,7 +2753,7 @@ pub fn fn_00814870(e: &mut Engine, this: Ptr, buffer: u32, version: u32) {
     if typed_call!(
         crate::ai::FAMILY,
         0x008d_f040,
-        crate::ai::fields::read_u8_008df040(e, crate::word_as(manager))
+        crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(manager))
     ) >= 0x30
     {
         typed_call!(
@@ -2786,7 +2786,7 @@ pub fn fn_00814870(e: &mut Engine, this: Ptr, buffer: u32, version: u32) {
     if typed_call!(
         crate::ai::FAMILY,
         0x008d_f040,
-        crate::ai::fields::read_u8_008df040(e, crate::word_as(manager))
+        crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(manager))
     ) < 0x30
     {
         let player = e.mem.u32(PLAYER);
@@ -2855,7 +2855,7 @@ pub fn fn_00814870(e: &mut Engine, this: Ptr, buffer: u32, version: u32) {
     if typed_call!(
         crate::ai::FAMILY,
         0x008d_f040,
-        crate::ai::fields::read_u8_008df040(e, crate::word_as(manager))
+        crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(manager))
     ) >= 0x71
     {
         typed_call!(
@@ -2942,12 +2942,12 @@ pub fn magic_bolt_projectile_init_load_game(e: &mut Engine, this: Ptr, buffer: u
     let form = typed_call!(
         crate::forms::FAMILY,
         0x004f_d400,
-        crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+        crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
     );
     if typed_call!(
         crate::forms::FAMILY,
         0x004f_d3c0,
-        crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(form))
+        crate::forms::fields::read_u32_at_84(e, crate::word_as(form))
     ) == 0
     {
         return;
@@ -2955,12 +2955,12 @@ pub fn magic_bolt_projectile_init_load_game(e: &mut Engine, this: Ptr, buffer: u
     let form = typed_call!(
         crate::forms::FAMILY,
         0x004f_d400,
-        crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+        crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
     );
     let sound = typed_call!(
         crate::forms::FAMILY,
         0x004f_d3c0,
-        crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(form))
+        crate::forms::fields::read_u32_at_84(e, crate::word_as(form))
     );
     let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, sound));
     let handle = base.wrapping_add(0xc8);
@@ -3026,7 +3026,7 @@ pub fn magic_bolt_projectile_collide(
     let form = typed_call!(
         crate::forms::FAMILY,
         0x004f_d400,
-        crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+        crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
     );
     if typed_call!(
         crate::ai::FAMILY,

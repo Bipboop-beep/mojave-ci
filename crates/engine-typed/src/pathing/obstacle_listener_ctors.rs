@@ -41,7 +41,10 @@ pub fn removal_listener_drop(e: &mut Engine, this: Ptr) {
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0055_4650,
-        crate::cell_refs::fields::write_u32_00554650(e, crate::word_as(this))
+        crate::cell_refs::fields::tesobjectcell_write_entity_listener_vtable(
+            e,
+            crate::word_as(this)
+        )
     );
 }
 

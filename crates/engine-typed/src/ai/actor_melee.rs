@@ -896,7 +896,15 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                 }
                 for item in [chest, hands] {
                     if item != 0 {
-                        e.call(0x0044_59e0, &args![item, 1u32]);
+                        typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x0044_59e0,
+                            crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                                e,
+                                crate::word_as(item),
+                                1u32
+                            )
+                        );
                     }
                 }
             }
@@ -1006,13 +1014,19 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                 let list = typed_call!(
                     crate::scripts::FAMILY,
                     0x005d_43c0,
-                    crate::scripts::fields::member_address_005d43c0(e, crate::word_as(hit_ref))
+                    crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                        e,
+                        crate::word_as(hit_ref)
+                    )
                 );
                 e.call(SET_ACTION_FLAG, &args![this, list, 0x80u32]);
                 let list = typed_call!(
                     crate::scripts::FAMILY,
                     0x005d_43c0,
-                    crate::scripts::fields::member_address_005d43c0(e, crate::word_as(hit_ref))
+                    crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                        e,
+                        crate::word_as(hit_ref)
+                    )
                 );
                 let owner = if weapon_form != 0 {
                     weapon_form
@@ -1282,7 +1296,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                         let radius = stored(f64::from(typed_call!(
                             crate::forms::FAMILY,
                             0x0050_8100,
-                            crate::forms::fields::read_f32_00508100(e, crate::word_as(impact))
+                            crate::forms::fields::read_f32_at_30(e, crate::word_as(impact))
                         )));
                         let cell = parent_cell(e, actor);
                         e.call(
@@ -1300,7 +1314,10 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                 && typed_call!(
                     crate::magic::FAMILY,
                     0x0068_a810,
-                    crate::magic::fields::read_u32_0068a810(e, crate::word_as(impact))
+                    crate::magic::fields::bstempeffectparticle_read_u32_at_4c(
+                        e,
+                        crate::word_as(impact)
+                    )
                 ) != 0
             {
                 play_impact_sound(e, impact, IMPACT_SOUND_A, handle, sound_a, contact);
@@ -1309,7 +1326,10 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                 && typed_call!(
                     crate::magic::FAMILY,
                     0x0068_a830,
-                    crate::magic::fields::read_u32_0068a830(e, crate::word_as(impact))
+                    crate::magic::fields::bstempeffectparticle_read_u32_at_50(
+                        e,
+                        crate::word_as(impact)
+                    )
                 ) != 0
             {
                 play_impact_sound(e, impact, IMPACT_SOUND_B, handle, sound_b, contact);
@@ -1333,7 +1353,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                     if typed_call!(
                         crate::forms::FAMILY,
                         0x0047_7ba0,
-                        crate::forms::fields::read_u32_00477ba0(e, crate::word_as(hit_ref))
+                        crate::forms::fields::test_bit_23_at_8(e, crate::word_as(hit_ref))
                     ) && actor == e.mem.u32(PLAYER)
                     {
                         let strength = f32::from_bits(quiet_at(e, HIT_SHAKE_STRENGTH));
@@ -1407,7 +1427,15 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                                 0u32
                             ],
                         );
-                        e.call(0x0044_59e0, &args![armor, 1u32]);
+                        typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x0044_59e0,
+                            crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                                e,
+                                crate::word_as(armor),
+                                1u32
+                            )
+                        );
                     } else {
                         e.call(
                             0x0083_7520,
@@ -1461,7 +1489,10 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                 let list = typed_call!(
                     crate::scripts::FAMILY,
                     0x005d_43c0,
-                    crate::scripts::fields::member_address_005d43c0(e, crate::word_as(hit_ref))
+                    crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                        e,
+                        crate::word_as(hit_ref)
+                    )
                 );
                 if list != 0 {
                     e.call(SET_ACTION_FLAG, &args![hit_ref, list, 0x1000_0000u32]);
@@ -1557,7 +1588,7 @@ pub fn eye_vector(e: &mut Engine, this: Ptr, position: Ptr, direction: Ptr, offs
         if (typed_call!(
             crate::forms::FAMILY,
             0x0052_4d10,
-            crate::forms::fields::read_u8_00524d10(e, crate::word_as(player))
+            crate::forms::fields::tesobjectweap_read_u8_at_64b(e, crate::word_as(player))
         ) != 0)
         {
             e.with_stack(0x10, |e, scratch| {

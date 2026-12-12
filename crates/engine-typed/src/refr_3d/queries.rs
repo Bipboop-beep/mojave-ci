@@ -92,7 +92,7 @@ pub fn tes_object_refr_is_dead(e: &mut Engine, this: Ptr, _unused_1: u32) -> boo
         typed_call!(
             crate::forms::FAMILY,
             0x0047_7ba0,
-            crate::forms::fields::read_u32_00477ba0(e, crate::word_as(me))
+            crate::forms::fields::test_bit_23_at_8(e, crate::word_as(me))
         )
     }
 }
@@ -415,7 +415,7 @@ pub fn fn_005728c0(e: &mut Engine, this: Ptr, spell_effect: u8) {
             shadow = u8::from(typed_call!(
                 crate::forms::FAMILY,
                 0x0050_dd90,
-                crate::forms::fields::read_u32_0050dd90(e, crate::word_as(base))
+                crate::forms::fields::test_bit_0_at_a8(e, crate::word_as(base))
             ));
         }
     }

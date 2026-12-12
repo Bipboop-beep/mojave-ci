@@ -497,7 +497,7 @@ pub fn idle_start(e: &mut Engine, this: Ptr<Animation>) -> bool {
         let delay = typed_call!(
             crate::forms::FAMILY,
             0x004d_8a00,
-            crate::forms::fields::read_u16_004d8a00(e, crate::word_as(form))
+            crate::forms::fields::read_u16_at_3c(e, crate::word_as(form))
         );
         if delay > 0 {
             let item = typed_call!(
@@ -516,7 +516,7 @@ pub fn idle_start(e: &mut Engine, this: Ptr<Animation>) -> bool {
                 let delay = typed_call!(
                     crate::forms::FAMILY,
                     0x004d_8a00,
-                    crate::forms::fields::read_u16_004d8a00(e, crate::word_as(form))
+                    crate::forms::fields::read_u16_at_3c(e, crate::word_as(form))
                 );
                 e.mem.set_f32(item + 4, delay as f32);
                 e.call(

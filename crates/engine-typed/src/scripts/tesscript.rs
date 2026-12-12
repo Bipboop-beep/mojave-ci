@@ -232,7 +232,7 @@ fn file_version(e: &mut Engine) -> u8 {
     typed_call!(
         crate::ai::FAMILY,
         0x008d_f040,
-        crate::ai::fields::read_u8_008df040(e, crate::word_as(save_load))
+        crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(save_load))
     )
 }
 
@@ -399,7 +399,7 @@ pub fn fn_005a9480(e: &mut Engine, this: Ptr<ScriptLocals>, variable_id: u32) ->
     let mut node = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(master))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(master))
     );
     while node != 0 {
         let object = list_item(e, node);
@@ -600,7 +600,7 @@ fn loading_form(e: &mut Engine) -> (u32, u32) {
     let header = typed_call!(
         crate::forms::FAMILY,
         0x004f_d3c0,
-        crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(save_load))
+        crate::forms::fields::read_u32_at_84(e, crate::word_as(save_load))
     );
     let form = if header != 0 {
         let header_id = e.mem.u32(header);
@@ -1071,7 +1071,6 @@ const SCRIPT_VTABLE: u32 = 0x0103_7094;
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
 /// The deleting destructor of a variable list item (`0061cb30(item, flags)`) and the body of a
 /// referenced object's destructor (`007d9ec0(item)`).
-const SCRIPT_VARIABLE_DELETE: u32 = 0x0061_cb30;
 const SCRIPT_REFERENCED_OBJECT_DESTRUCT: u32 = 0x007d_9ec0;
 /// `Script` methods the copy of a result script reaches: `SetCompileData(size, data)`, the copies
 /// of its referenced objects and variables and `SetText(text)`.
@@ -1200,7 +1199,15 @@ pub fn fn_005aa2e0(e: &mut Engine, this: Ptr<Script>) {
     while list != 0 && !list_is_empty(e, list) {
         let item = list_item(e, list);
         if item != 0 {
-            e.call(SCRIPT_VARIABLE_DELETE, &args![item, 1u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0061_cb30,
+                crate::forms::destroy::testopicinfo_scalar_deleting_destructor_1(
+                    e,
+                    crate::word_as(item),
+                    1u32
+                )
+            );
         }
         typed_call!(
             crate::sky::FAMILY,
@@ -1219,7 +1226,7 @@ pub fn fn_005aa350(e: &mut Engine, this: Ptr<Script>) {
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     while list != 0 && !list_is_empty(e, list) {
         let item = list_item(e, list);
@@ -1280,12 +1287,12 @@ pub fn script_copy_result_script(e: &mut Engine, this: Ptr<Script>, other: Ptr<S
     let own_refs = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     let other_refs = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(other))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(other))
     );
     typed_call!(
         FAMILY,
@@ -1860,12 +1867,18 @@ pub fn script_init(e: &mut Engine, this: Ptr<Script>, buffer: Ptr<ScriptCompileD
         let own_refs = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(this)
+            )
         );
         let other_refs = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(buffer))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(buffer)
+            )
         );
         typed_call!(
             FAMILY,
@@ -1964,12 +1977,12 @@ pub fn fn_005ab040(e: &mut Engine, this: Ptr<Script>, buffer: Ptr<ScriptCompileD
     let mut other = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(buffer))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(buffer))
     );
     let mut own = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     if e.call(LIST_COUNT, &args![other]).u32() != e.call(LIST_COUNT, &args![own]).u32() {
         return true;
@@ -2095,12 +2108,12 @@ pub fn script_compare_result_scripts(
     let mut other_node = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(other))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(other))
     );
     let mut own_node = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     while other_node != 0 && own_node != 0 {
         let own_item = list_item(e, own_node);
@@ -2156,7 +2169,10 @@ pub fn script_init_item(e: &mut Engine, this: Ptr<Script>, source: Ptr) {
         let mut node = typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
-            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                e,
+                crate::word_as(this)
+            )
         );
         let mut previous = 0u32;
         let file = typed_call!(
@@ -2519,7 +2535,10 @@ pub fn script_load(e: &mut Engine, this: Ptr<Script>, file: Ptr) -> bool {
                 let list = typed_call!(
                     crate::scripts::FAMILY,
                     0x005d_43c0,
-                    crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+                    crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+                        e,
+                        crate::word_as(this)
+                    )
                 );
                 list_add_tail(e, list, object);
             }
@@ -2561,7 +2580,7 @@ fn swap_header_if_needed(e: &mut Engine, this: Ptr<Script>) {
     if (typed_call!(
         crate::forms::FAMILY,
         0x0040_1500,
-        crate::forms::fields::read_u8_00401500(e)
+        crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
         typed_call!(

@@ -486,7 +486,7 @@ pub fn fn_0060c7d0(e: &mut Engine, this: Ptr) {
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     if list != 0 {
         while !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list)) {
@@ -559,7 +559,7 @@ pub fn fn_0060c760(e: &mut Engine, this: Ptr) {
     let conditions = typed_call!(
         crate::forms::FAMILY,
         0x005f_5760,
-        crate::forms::fields::member_address_005f5760(e, crate::word_as(this))
+        crate::forms::fields::member_address_at_54(e, crate::word_as(this))
     )
     .addr();
     typed_call!(

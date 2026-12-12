@@ -155,7 +155,7 @@ pub fn fn_004d5d50(e: &mut Engine) {
     for index in 0..MISC_STAT_COUNT as i32 {
         let stat = e.mem.u32(stat_slot(index));
         if stat != 0 {
-            fn_004d5dd0(e, Ptr::new(stat), 1);
+            e.call(0x004d_5dd0, &engine_core::args![Ptr::<()>::new(stat), 1u32]);
         }
     }
     e.call(FILL_BYTES, &args![MISC_STAT_TABLE, 0u32, 0xacu32]);

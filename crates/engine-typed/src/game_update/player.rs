@@ -450,7 +450,7 @@ fn update_levelup(e: &mut Engine, this: u32, status_slot: u32) {
     let progression = typed_call!(
         crate::forms::FAMILY,
         0x0046_4e10,
-        crate::forms::fields::member_address_00464e10(e, crate::word_as(this))
+        crate::forms::fields::tesdatahandler_member_address_at_878(e, crate::word_as(this))
     )
     .addr();
     if e.call(0x008d_51f0, &args![progression]).bool()
@@ -462,13 +462,13 @@ fn update_levelup(e: &mut Engine, this: u32, status_slot: u32) {
         && !(typed_call!(
             crate::scripts::FAMILY,
             0x005c_7870,
-            crate::scripts::fields::read_u8_005c7870(e, crate::word_as(this))
+            crate::scripts::fields::tesscriptfunctions_read_u8_at_75c(e, crate::word_as(this))
         ) != 0)
     {
         let progression = typed_call!(
             crate::forms::FAMILY,
             0x0046_4e10,
-            crate::forms::fields::member_address_00464e10(e, crate::word_as(this))
+            crate::forms::fields::tesdatahandler_member_address_at_878(e, crate::word_as(this))
         )
         .addr();
         e.call(0x008d_5210, &args![progression]);
@@ -736,7 +736,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             let ratio = f64::from(typed_call!(
                 crate::interface::FAMILY,
                 0x0071_6440,
-                crate::interface::fields::read_f32_00716440(e)
+                crate::interface::fields::interfacemanager_read_timer_rate(e)
             ));
             // `FLD1; FDIVRP` at the thread's precision, then `FSTP` (twice rounded below the float's range).
             let speed = f32::from_bits(x87_store32(x87_div(1.0, ratio)));
@@ -916,7 +916,10 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 && typed_call!(
                     crate::ai::FAMILY,
                     0x0094_42c0,
-                    crate::ai::fields::read_u32_009442c0(e, crate::word_as(combat_state))
+                    crate::ai::fields::playercharacter_test_bit_12_at_12c(
+                        e,
+                        crate::word_as(combat_state)
+                    )
                 )
                 && !byte(e, this.wrapping_add(F_NIGHT_VISION))
                 && dark
@@ -1011,7 +1014,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             let object = typed_call!(
                 crate::interface::FAMILY,
                 0x007b_8f10,
-                crate::interface::fields::read_u32_007b8f10(e, crate::word_as(handler))
+                crate::interface::fields::read_u32_at_630(e, crate::word_as(handler))
             );
             typed_call!(
                 crate::ai::FAMILY,
@@ -1192,7 +1195,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             typed_call!(
                 crate::forms::FAMILY,
                 0x0051_9020,
-                crate::forms::fields::write_u32_00519020(e, crate::word_as(this), 0u32)
+                crate::forms::fields::write_u32_at_688(e, crate::word_as(this), 0u32)
             );
             break 'update;
         }
@@ -3297,12 +3300,12 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                     let first = f64::from(typed_call!(
                         crate::interface::FAMILY,
                         0x0071_6440,
-                        crate::interface::fields::read_f32_00716440(e)
+                        crate::interface::fields::interfacemanager_read_timer_rate(e)
                     ));
                     let second = f64::from(typed_call!(
                         crate::ai::FAMILY,
                         0x0094_43f0,
-                        crate::ai::fields::read_f32_009443f0(e)
+                        crate::ai::fields::playercharacter_read_global_f32(e)
                     ));
                     if first == second
                         && !byte(e, this.wrapping_add(F_TEMP_THIRD_PERSON))
@@ -3314,7 +3317,10 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                         && !(typed_call!(
                             crate::ai::FAMILY,
                             0x0095_0090,
-                            crate::ai::fields::read_u8_00950090(e, crate::word_as(this))
+                            crate::ai::fields::playercharacter_read_vanity_active(
+                                e,
+                                crate::word_as(this)
+                            )
                         ) != 0)
                         && !byte(e, this.wrapping_add(F_THIRD_PERSON))
                         && e.mem.u8(this.wrapping_add(F_WANT_THIRD_PERSON))
@@ -3347,7 +3353,10 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                     if (typed_call!(
                         crate::ai::FAMILY,
                         0x0095_0090,
-                        crate::ai::fields::read_u8_00950090(e, crate::word_as(this))
+                        crate::ai::fields::playercharacter_read_vanity_active(
+                            e,
+                            crate::word_as(this)
+                        )
                     ) != 0)
                         || byte(e, this.wrapping_add(F_THIRD_PERSON))
                     {
@@ -3831,7 +3840,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
         let value = typed_call!(
             crate::forms::FAMILY,
             0x0050_8070,
-            crate::forms::fields::read_f32_00508070(e, crate::word_as(animation_third_person))
+            crate::forms::fields::read_f32_at_110(e, crate::word_as(animation_third_person))
         );
         e.call(0x004c_0c90, &args![animation_first_person, value]);
         // Seam (JohnnyGuitar's `HandlePreRenderEvent`, `WriteRelCall(0x943748, ..)` over the
@@ -4057,7 +4066,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                             typed_call!(
                                 crate::ai::FAMILY,
                                 0x006e_cd40,
-                                crate::ai::fields::write_u32_006ecd40(
+                                crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
                                     e,
                                     crate::word_as(list),
                                     crate::word_as(next)

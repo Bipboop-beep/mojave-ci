@@ -264,7 +264,11 @@ pub fn covered_move_copy_to(
     typed_call!(
         crate::forms::FAMILY,
         0x0061_3fb0,
-        crate::forms::fields::write_u8_00613fb0(e, crate::word_as(dest), crate::word_as(finished))
+        crate::forms::fields::tesrace_write_u8_at_e1(
+            e,
+            crate::word_as(dest),
+            crate::word_as(finished)
+        )
     );
     let unreachable = typed_call!(FAMILY, 0x006e_4f90, unreachable_array_4f90(e, dest));
     typed_call!(

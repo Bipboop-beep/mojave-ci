@@ -229,7 +229,7 @@ fn reload(e: &mut Engine, actor: u32, hurt: u8, replacement: u32) {
         let path = typed_call!(
             crate::forms::FAMILY,
             0x0046_4f30,
-            crate::forms::fields::identity_00464f30(e, crate::word_as(setting))
+            crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(setting))
         );
         let animation = typed_call!(
             game_update::FAMILY,
@@ -381,7 +381,7 @@ fn locomotion_lists(
         && (typed_call!(
             crate::main_unit::FAMILY,
             0x0083_97d0,
-            crate::main_unit::fields::read_u8_008397d0(e, crate::word_as(player(e)))
+            crate::main_unit::fields::impactmixer_read_u8_at_7c6(e, crate::word_as(player(e)))
         ) != 0)
         && model_path != 0
     {
@@ -583,7 +583,7 @@ pub fn refresh_locomotion(e: &mut Engine, this: Ptr, force: u8) {
         typed_call!(
             crate::main_unit::FAMILY,
             0x0083_97d0,
-            crate::main_unit::fields::read_u8_008397d0(e, crate::word_as(player(e)))
+            crate::main_unit::fields::impactmixer_read_u8_at_7c6(e, crate::word_as(player(e)))
         )
     } else {
         0

@@ -273,7 +273,7 @@ pub fn dialogue_item_run_result(e: &mut Engine, this: Ptr<DialogueItem>, value: 
         || u8::from(typed_call!(
             crate::cell_refs::FAMILY,
             0x0057_9200,
-            crate::cell_refs::fields::read_u8_00579200(e, crate::word_as(info))
+            crate::cell_refs::fields::tesobjectrefr_test_bit_3_at_25(e, crate::word_as(info))
         )) != 0
     {
         return;

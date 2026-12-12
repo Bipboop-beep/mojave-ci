@@ -475,7 +475,7 @@ fn add_edge_nodes(
     typed_call!(
         crate::forms::FAMILY,
         0x004f_f7e0,
-        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(l(0x90)))
+        crate::forms::fields::write_save_game_vtable(e, crate::word_as(l(0x90)))
     );
     typed_call!(
         crate::extra_data::FAMILY,
@@ -573,7 +573,7 @@ pub fn destruct(e: &mut Engine, this: Ptr<PathingSearchRayCast>) {
     typed_call!(
         crate::forms::FAMILY,
         0x004f_f7e0,
-        crate::forms::fields::write_u32_004ff7e0(
+        crate::forms::fields::write_save_game_vtable(
             e,
             crate::word_as(this.at(PathingSearchRayCast::goal_location))
         )
@@ -581,7 +581,7 @@ pub fn destruct(e: &mut Engine, this: Ptr<PathingSearchRayCast>) {
     typed_call!(
         crate::forms::FAMILY,
         0x004f_f7e0,
-        crate::forms::fields::write_u32_004ff7e0(
+        crate::forms::fields::write_save_game_vtable(
             e,
             crate::word_as(this.at(PathingSearchRayCast::start_location))
         )
@@ -1062,7 +1062,7 @@ pub fn remove_edge(e: &mut Engine, this: Ptr<SimpleArray>, index: u32, shrink: b
         typed_call!(
             crate::interface::FAMILY,
             0x0072_ba80,
-            crate::interface::fields::ignore_0072ba80(
+            crate::interface::fields::recipemenu_empty_callback(
                 e,
                 crate::word_as(this),
                 crate::word_as(old.wrapping_add(offset)),
@@ -1090,7 +1090,7 @@ pub fn remove_edge(e: &mut Engine, this: Ptr<SimpleArray>, index: u32, shrink: b
         typed_call!(
             crate::interface::FAMILY,
             0x0072_ba80,
-            crate::interface::fields::ignore_0072ba80(
+            crate::interface::fields::recipemenu_empty_callback(
                 e,
                 crate::word_as(this),
                 crate::word_as(buffer.wrapping_add(offset)),

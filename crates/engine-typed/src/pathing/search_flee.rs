@@ -695,7 +695,7 @@ pub fn flee_is_goal_node(
             == typed_call!(
                 crate::ai::FAMILY,
                 0x0099_62d0,
-                crate::ai::fields::read_u32_009962d0(e, crate::word_as(this))
+                crate::ai::fields::combatplanner_read_u32_at_2050(e, crate::word_as(this))
             )
         {
             return false;

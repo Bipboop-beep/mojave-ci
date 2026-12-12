@@ -419,7 +419,7 @@ pub fn forget_referenced_objects(e: &mut Engine, this: Ptr) {
     let mut node = typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     while node != 0 && !list_is_empty(e, node) {
         let object = list_item(e, node);
@@ -472,7 +472,7 @@ pub fn set_variable(e: &mut Engine, this: Ptr, id: u32, value: f64) {
         let header = typed_call!(
             crate::forms::FAMILY,
             0x004f_d3c0,
-            crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(save_load))
+            crate::forms::fields::read_u32_at_84(e, crate::word_as(save_load))
         );
         if header != 0 {
             let header_id = e.mem.u32(header);

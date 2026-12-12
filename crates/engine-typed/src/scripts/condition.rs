@@ -944,7 +944,7 @@ pub fn condition_item_save(e: &mut Engine, this: Ptr) {
         if typed_call!(
             crate::forms::FAMILY,
             0x0040_1500,
-            crate::forms::fields::read_u8_00401500(e)
+            crate::forms::fields::read_byte_order_flag(e)
         ) != 0
         {
             typed_call!(
@@ -966,7 +966,7 @@ pub fn condition_item_save(e: &mut Engine, this: Ptr) {
         if typed_call!(
             crate::forms::FAMILY,
             0x0040_1500,
-            crate::forms::fields::read_u8_00401500(e)
+            crate::forms::fields::read_byte_order_flag(e)
         ) != 0
         {
             typed_call!(

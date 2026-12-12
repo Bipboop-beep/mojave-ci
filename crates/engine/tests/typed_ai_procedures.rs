@@ -46,7 +46,6 @@ fn release_object() {
 
 #[test]
 fn be_in_cover_destruct() {
-    const BASE_DESTRUCT: u32 = 0x009c_a6c0;
     Diff::new(entry!(0x009d_2550, run_009d2520::destruct(Ptr)))
         .family(&AI)
         .setup(|e, _| {
@@ -60,7 +59,6 @@ fn be_in_cover_destruct() {
 
 #[test]
 fn be_in_cover_scalar_deleting_destructor() {
-    const BASE_DESTRUCT: u32 = 0x009c_a6c0;
     const OPERATOR_DELETE: u32 = 0x0040_1030;
     Diff::new(entry!(
         0x009d_2520,
@@ -70,7 +68,7 @@ fn be_in_cover_scalar_deleting_destructor() {
     .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
-        stub(e, &[BASE_DESTRUCT, OPERATOR_DELETE]);
+        stub(e, &[OPERATOR_DELETE]);
         let this = e.mem.alloc(8);
         vec![this, case.word(0)]
     })
@@ -218,7 +216,6 @@ fn attack_low_get_type() {
 
 #[test]
 fn attack_low_destruct() {
-    const BASE_DESTRUCT: u32 = 0x009c_a6c0;
     Diff::new(entry!(0x009c_bb50, run_009cbad0::destruct(Ptr)))
         .family(&AI)
         .setup(|e, _| {
@@ -231,7 +228,6 @@ fn attack_low_destruct() {
 
 #[test]
 fn attack_low_scalar_deleting_destructor() {
-    const BASE_DESTRUCT: u32 = 0x009c_a6c0;
     const OPERATOR_DELETE: u32 = 0x0040_1030;
     Diff::new(entry!(
         0x009c_bb20,
@@ -241,7 +237,7 @@ fn attack_low_scalar_deleting_destructor() {
     .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
-        stub(e, &[BASE_DESTRUCT, OPERATOR_DELETE]);
+        stub(e, &[OPERATOR_DELETE]);
         let this = e.mem.alloc(8);
         vec![this, case.word(0)]
     })
@@ -288,7 +284,6 @@ fn attack_melee_construct() {
 
 #[test]
 fn attack_melee_destruct() {
-    const BASE_DESTRUCT: u32 = 0x009c_a6c0;
     Diff::new(entry!(0x009c_c220, run_009cc0c0::destruct(Ptr)))
         .family(&AI)
         .setup(|e, _| {
@@ -301,7 +296,6 @@ fn attack_melee_destruct() {
 
 #[test]
 fn attack_melee_scalar_deleting_destructor() {
-    const BASE_DESTRUCT: u32 = 0x009c_a6c0;
     const OPERATOR_DELETE: u32 = 0x0040_1030;
     Diff::new(entry!(
         0x009c_c1f0,
@@ -311,7 +305,7 @@ fn attack_melee_scalar_deleting_destructor() {
     .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
-        stub(e, &[BASE_DESTRUCT, OPERATOR_DELETE]);
+        stub(e, &[OPERATOR_DELETE]);
         let this = e.mem.alloc(8);
         vec![this, case.word(0)]
     })
@@ -342,7 +336,6 @@ fn attack_ranged_construct() {
 
 #[test]
 fn attack_ranged_destruct() {
-    const BASE_DESTRUCT: u32 = 0x009c_a6c0;
     Diff::new(entry!(0x009d_0980, run_009d0890::destruct(Ptr)))
         .family(&AI)
         .setup(|e, _| {
@@ -355,7 +348,6 @@ fn attack_ranged_destruct() {
 
 #[test]
 fn attack_ranged_scalar_deleting_destructor() {
-    const BASE_DESTRUCT: u32 = 0x009c_a6c0;
     const OPERATOR_DELETE: u32 = 0x0040_1030;
     Diff::new(entry!(
         0x009d_0950,
@@ -365,7 +357,7 @@ fn attack_ranged_scalar_deleting_destructor() {
     .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
-        stub(e, &[BASE_DESTRUCT, OPERATOR_DELETE]);
+        stub(e, &[OPERATOR_DELETE]);
         let this = e.mem.alloc(8);
         vec![this, case.word(0)]
     })

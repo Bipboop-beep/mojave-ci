@@ -97,7 +97,7 @@ pub fn frame_begin(e: &mut Engine, _this: Ptr) {
     if typed_call!(
         crate::magic::FAMILY,
         0x0068_3a60,
-        crate::magic::fields::read_u32_00683a60(e)
+        crate::magic::fields::bstempeffectgeometrydecal_read_global_u32(e)
     ) != 0
     {
         if e.call(0x0071_4a00, &args![]).bool() {
@@ -681,7 +681,7 @@ pub fn water_stages(e: &mut Engine, _this: Ptr) {
             typed_call!(
                 crate::forms::FAMILY,
                 0x004e_2120,
-                crate::forms::fields::write_u8_004e2120(e, crate::word_as(reflection), 0u8)
+                crate::forms::fields::write_u8_at_167(e, crate::word_as(reflection), 0u8)
             );
             e.set_global(0x011f_f8c4, 0u8);
             let world = e.mem.u32(WORLD);

@@ -27,7 +27,7 @@ pub fn fn_00837410(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(node.wrapping_add(4), 0);
         let node = e.mem.u32(head);
         if node != 0 {
-            fn_00837480(e, Ptr::new(node), 1);
+            e.call(0x0083_7480, &engine_core::args![Ptr::<()>::new(node), 1u32]);
         }
         e.mem.set_u32(head, next);
     }

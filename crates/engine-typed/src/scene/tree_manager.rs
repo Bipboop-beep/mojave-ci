@@ -334,7 +334,7 @@ pub fn destruct(e: &mut Engine, this: Ptr<BSTreeManager>) {
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0045_1520,
-        crate::cell_refs::fields::write_u8_00451520(e, 1u8)
+        crate::cell_refs::fields::tes_write_grid_flag_1(e, 1u8)
     );
     typed_call!(
         crate::forms::FAMILY,

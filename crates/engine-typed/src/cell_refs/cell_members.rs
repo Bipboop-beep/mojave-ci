@@ -427,7 +427,7 @@ pub fn scale_based_on_location(
             let priority = i32::from(typed_call!(
                 crate::scripts::FAMILY,
                 0x005b_b4d0,
-                crate::scripts::fields::read_u8_005bb4d0(e, crate::word_as(data))
+                crate::scripts::fields::tesscriptfunctions_read_u8_at_6(e, crate::word_as(data))
             ));
             if priority <= best_priority {
                 node = node_next(e, node);
@@ -465,7 +465,7 @@ pub fn scale_based_on_location(
             best_priority = i32::from(typed_call!(
                 crate::scripts::FAMILY,
                 0x005b_b4d0,
-                crate::scripts::fields::read_u8_005bb4d0(e, crate::word_as(data))
+                crate::scripts::fields::tesscriptfunctions_read_u8_at_6(e, crate::word_as(data))
             ));
         }
         if !data_passes_query(e, data, query) {
@@ -569,7 +569,7 @@ pub fn set_lowest_process_to_middle_low(e: &mut Engine, this: u32, flag: u8) {
         let mut node = typed_call!(
             crate::ai::FAMILY,
             0x0096_04f0,
-            crate::ai::fields::member_address_009604f0(e, crate::word_as(this))
+            crate::ai::fields::playercharacter_member_address_at_ac(e, crate::word_as(this))
         )
         .addr();
         while node != 0 && node_item(e, node) != 0 {

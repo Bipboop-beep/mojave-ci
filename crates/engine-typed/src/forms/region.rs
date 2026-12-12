@@ -1373,7 +1373,7 @@ fn priority(e: &mut Engine, data: Ptr) -> i32 {
     i32::from(typed_call!(
         crate::scripts::FAMILY,
         0x005b_b4d0,
-        crate::scripts::fields::read_u8_005bb4d0(e, crate::word_as(data))
+        crate::scripts::fields::tesscriptfunctions_read_u8_at_6(e, crate::word_as(data))
     ))
 }
 
@@ -2179,7 +2179,7 @@ pub fn set_world_space(e: &mut Engine, this: Ptr, world: u32) {
         || !typed_call!(
             crate::cell_refs::FAMILY,
             0x0054_9580,
-            crate::cell_refs::fields::read_u32_00549580(e, crate::word_as(this))
+            crate::cell_refs::fields::tesobjectcell_test_bit_6_at_8(e, crate::word_as(this))
         )
     {
         return;
@@ -2188,7 +2188,7 @@ pub fn set_world_space(e: &mut Engine, this: Ptr, world: u32) {
     if !(typed_call!(
         crate::forms::FAMILY,
         0x0048_2f20,
-        crate::forms::fields::read_u8_00482f20(e, crate::word_as(tes))
+        crate::forms::fields::tesdescription_read_u8_at_620(e, crate::word_as(tes))
     ) != 0)
     {
         let world = e.mem.u32(this.addr().wrapping_add(WORLD_SPACE));
@@ -2760,7 +2760,7 @@ pub fn save_data(e: &mut Engine, this: Ptr) {
         let priority = typed_call!(
             crate::scripts::FAMILY,
             0x005b_b4d0,
-            crate::scripts::fields::read_u8_005bb4d0(e, crate::word_as(this))
+            crate::scripts::fields::tesscriptfunctions_read_u8_at_6(e, crate::word_as(this))
         );
         e.mem
             .set_u8(header.addr().wrapping_add(HEADER_PRIORITY_BYTE), priority);

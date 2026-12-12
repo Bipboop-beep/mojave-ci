@@ -427,12 +427,12 @@ pub fn ray_test(e: &mut Engine, this: Ptr) -> bool {
         let full = f64::from(typed_call!(
             super::FAMILY,
             0x0097_9260,
-            super::fields::read_f32_00979260(e, crate::word_as(this))
+            super::fields::read_f32_at_d4(e, crate::word_as(this))
         ));
         let used = f64::from(typed_call!(
             crate::forms::FAMILY,
             0x0050_8070,
-            crate::forms::fields::read_f32_00508070(e, crate::word_as(this))
+            crate::forms::fields::read_f32_at_110(e, crate::word_as(this))
         ));
         let length = x87_store32(x87_sub(full, used));
         let scaled = e

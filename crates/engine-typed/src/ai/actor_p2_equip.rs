@@ -142,7 +142,6 @@ const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
 const PLAYER_GET_BIPED: u32 = 0x0095_0b00;
 const INVENTORY_WORN_ITEM: u32 = 0x004c_8c10;
 const BIPED_CLEAR_SLOT: u32 = 0x004a_aff0;
-const ITEM_RELEASE: u32 = 0x0044_59e0;
 const FORM_WEAPON_MOD_KIND: u32 = 0x004b_d880;
 const INVENTORY_APPLY_EQUIP: u32 = 0x004b_ffe0;
 const NPC_INIT_WORN_OBJECT: u32 = 0x0060_61b0;
@@ -164,11 +163,14 @@ fn signed(word: u32) -> i32 {
 }
 
 /// The reference's extra data list (`005d43c0`, by address).
-fn extra_list(e: &mut Engine, reference: u32) -> u32 {
+pub(super) fn extra_list(e: &mut Engine, reference: u32) -> u32 {
     typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
-        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(reference))
+        crate::scripts::fields::tesscriptfunctions_member_address_at_44(
+            e,
+            crate::word_as(reference)
+        )
     )
 }
 
@@ -894,7 +896,7 @@ pub fn put_in_chair_bed_quick(
     let marker_number = u32::from(typed_call!(
         crate::forms::FAMILY,
         0x0050_94b0,
-        crate::forms::fields::read_u8_005094b0(e, crate::word_as(at))
+        crate::forms::fields::tesfurniture_read_u8_at_e(e, crate::word_as(at))
     ));
     e.with_stack(0x60, |e, frame| {
         let matrix = frame.addr();
@@ -973,7 +975,7 @@ pub fn put_in_chair_bed_quick(
         let marker_number = u32::from(typed_call!(
             crate::forms::FAMILY,
             0x0050_94b0,
-            crate::forms::fields::read_u8_005094b0(e, crate::word_as(at))
+            crate::forms::fields::tesfurniture_read_u8_at_e(e, crate::word_as(at))
         ));
         let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
         let height = e
@@ -1441,7 +1443,15 @@ pub fn add_worn_item(e: &mut Engine, this: Ptr, item: Ptr, count: i32, extra: Pt
                     }
                 }
                 if worn != 0 {
-                    e.call(ITEM_RELEASE, &args![worn, 1u32]);
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0044_59e0,
+                        crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(
+                            e,
+                            crate::word_as(worn),
+                            1u32
+                        )
+                    );
                 }
             }
         }
