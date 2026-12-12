@@ -91,9 +91,10 @@ fn category(e: &Engine, group: u32) -> u32 {
 }
 
 /// The type's name (the type table's +0).
-fn type_name(e: &Engine, group: u32) -> u32 {
+fn type_name(e: &mut Engine, group: u32) -> u32 {
+    let kind = typed_call!(FAMILY, 0x005f_2440, type_of(e, crate::crt::low_half(group)));
     e.mem
-        .u32(TYPE_NAMES.wrapping_add((group & 0xff).wrapping_mul(TYPE_ROW)))
+        .u32(TYPE_NAMES.wrapping_add(kind.wrapping_mul(TYPE_ROW)))
 }
 
 /// A note's address.
@@ -602,8 +603,11 @@ pub fn speed(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
 
 // Typed from 005f4cc0
 /// Whether a group id's type is 0, 1 or 0xaa (`cdecl(group)`).
-pub fn is_idle_type(_e: &mut Engine, group: u16) -> bool {
-    matches!(u32::from(group) & 0xff, 0 | 1 | 0xaa)
+pub fn is_idle_type(e: &mut Engine, group: u16) -> bool {
+    matches!(
+        typed_call!(FAMILY, 0x005f_2440, type_of(e, group)),
+        0 | 1 | 0xaa
+    )
 }
 
 // Typed from 005f4d00

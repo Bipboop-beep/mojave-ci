@@ -351,25 +351,32 @@ pub fn add_dropped_item(e: &mut Engine, this: u32, dropper: u32) {
 }
 
 // Typed from 0041df00
-/// The first reference of the dropped item list whose base form (+0x20, `007af430` in place) has
-/// form type 0x28 (`00401170` in place); 0 without the list, at its first null item, or with no
+/// The first reference of the dropped item list whose base form (+0x20, `007af430`) has
+/// form type 0x28 (`00401170`); 0 without the list, at its first null item, or with no
 /// match.
 pub fn first_dropped_of_type_28(e: &mut Engine, this: u32) -> u32 {
+    use engine_core::typed::leaf;
     let extra = first_of_kind(e, this, KIND_DROPPED_ITEM_LIST);
     if extra == 0 {
         return 0;
     }
     let mut node = extra.wrapping_add(EXTRA_PAYLOAD);
     while node != 0 {
-        let item = e.mem.u32(node);
+        let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
+        let item = e.mem.u32(slot);
         if item == 0 {
             return 0;
         }
-        let form = word_at(e, item, 0x20);
-        if e.mem.u8(form.wrapping_add(4)) == FORM_TYPE_DROPPED_MATCH {
+        let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, item));
+        let kind = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_1170,
+            crate::dispatch::form_words::byte_at_4(e, engine_core::Ptr::new(form))
+        );
+        node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
+        if kind == FORM_TYPE_DROPPED_MATCH {
             return item;
         }
-        node = e.mem.u32(node.wrapping_add(4));
     }
     0
 }

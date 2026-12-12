@@ -4551,6 +4551,7 @@ const XD_IN_PLACE: &[u32] = &[
 trait ExtraDataCase {
     fn extra_data_case(self) -> Diff;
     fn extra_data_case_but(self, own: u32) -> Diff;
+    fn extra_data_calls(self, included: &[u32]) -> Diff;
 }
 
 impl ExtraDataCase for Diff {
@@ -4563,7 +4564,15 @@ impl ExtraDataCase for Diff {
 
     /// For a function the family does in place where others call it: its own address is not ignored.
     fn extra_data_case_but(self, own: u32) -> Diff {
-        let others: Vec<u32> = XD_IN_PLACE.iter().copied().filter(|&a| a != own).collect();
+        self.extra_data_calls(&[own])
+    }
+
+    fn extra_data_calls(self, included: &[u32]) -> Diff {
+        let others: Vec<u32> = XD_IN_PLACE
+            .iter()
+            .copied()
+            .filter(|a| !included.contains(a))
+            .collect();
         self.extra_list_case()
             .family(&EXTRA_DATA)
             .ignore_calls(&others)
@@ -6836,13 +6845,12 @@ fn the_part_2_worlds_reach_every_branch() {
 // ---- The extra data family's loader, InitItem and save writer ----------------------------------
 
 /// What the loader, `InitItem` and the save writer do in place beside the family's own: the file's
-/// chunk size and byte-swap flag, a form's type and id, a reference's extra list, a simple list's
+/// chunk size and byte-swap flag, a form's id, a reference's extra list, a simple list's
 /// emptiness and item store, the map marker's flags and reputation, the audio marker's controller
 /// and its store, the big-endian flag, the distant data's point constructor.
 const XF_IN_PLACE: &[u32] = &[
     0x0040_1660,
     0x0040_1680,
-    0x0040_1170,
     0x0084_e3a0,
     0x005d_43c0,
     0x0082_56d0,
@@ -7350,7 +7358,10 @@ fn xf_load_chunk() {
         extra_data::load::load_chunk(u32, u32, u32)
     ))
     .goes_by_address(BATCH_NATIVES)
-    .xf_case()
+    .extra_data_case_but(0x0040_1170)
+    .family(&engine_typed::pathing::PATHING)
+    .ignore_calls(XF_IN_PLACE)
+    .goes_by_address(XF_FORMS)
     .goes_by_address(&[0x0096_a2d0])
     .max_cases(XF_LOAD_SEEDS.len() * XF_CHUNKS.len())
     .inputs(&[Input::Of(XF_LOAD_SEEDS), Input::Of(XF_CHUNKS)])
@@ -9783,7 +9794,7 @@ impl XpShapes for Diff {
     /// (list) with a dropped item list of references whose base forms have type 0x28 or another,
     /// a null item among them in some seeds.
     fn xp_dropped(self) -> Diff {
-        self.extra_data_case()
+        self.extra_data_calls(&[0x0040_1170, 0x0068_15c0, 0x0072_6070])
             .inputs(&[Input::Of(EXTRA_SEEDS)])
             .setup(|e, case| {
                 let w = xd_world(e, case.word(0));

@@ -214,11 +214,23 @@ fn special_render_of(e: &mut Engine, list: u32) -> u32 {
     )
 }
 
-/// Whether the save buffer's form (`+0x20`, `007af430` in place) is a form of type 0x23
-/// (`00401170`'s byte at +4, in place).
-fn buffer_form_is_0x23(e: &Engine, buffer: u32) -> bool {
-    let form = word_at(e, buffer, 0x20);
-    form != 0 && e.mem.u8(form.wrapping_add(4)) == 0x23
+fn buffer_form_is_0x23(e: &mut Engine, buffer: u32) -> bool {
+    let get_form = |e: &mut Engine| {
+        typed_call!(
+            engine_core::typed::leaf::FAMILY,
+            0x007a_f430,
+            engine_core::typed::leaf::word_at_20(e, buffer)
+        )
+    };
+    if get_form(e) == 0 {
+        return false;
+    }
+    let form = get_form(e);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1170,
+        crate::dispatch::form_words::byte_at_4(e, Ptr::new(form))
+    ) == 0x23
 }
 
 /// `BSSimpleList::AddHead` of one item, through a local.
