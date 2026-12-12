@@ -14780,7 +14780,12 @@ mod tests {
         e.call(0x0054_08e0, &args![array]);
         assert_eq!(
             called(&mut e),
-            vec![HK_ARRAY_ALLOCATOR, HK_ARRAY_CLEAR, FORM_BASE_DESTRUCT]
+            vec![
+                0x0054_0ad0,
+                HK_ARRAY_ALLOCATOR,
+                HK_ARRAY_CLEAR,
+                FORM_BASE_DESTRUCT
+            ]
         );
     }
 

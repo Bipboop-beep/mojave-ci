@@ -33,7 +33,7 @@ const RTTI_PALETTE_KIND: u32 = 0x011f_4a04;
 /// The callees that are not native, so each needs a stand-in.
 const SIMPLE_LIST_POP_FRONT: u32 = 0x0063_f7b0;
 const REMOVE_CONTROLLER: u32 = 0x00a5_c480;
-const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
+const SEQUENCE_ACTIVATE: u32 = 0x00a3_4f20;
 const WEAPON_SELECTOR: u32 = 0x390;
 const CURRENT_WEAPON: u32 = 0x148;
 const IRON_SIGHTS: u32 = 0x404;
@@ -54,8 +54,8 @@ pub(super) fn controller_stand_ins(e: &mut Engine) {
         log_call(e, VT_FN + 8, a);
         ret(e.mem.u32(a[0] + RTTI_FIELD))
     });
-    e.register(MANAGER_ACTIVATE, |e, a| {
-        log_call(e, MANAGER_ACTIVATE, a);
+    e.register(SEQUENCE_ACTIVATE, |e, a| {
+        log_call(e, SEQUENCE_ACTIVATE, a);
         ret(0)
     });
 }

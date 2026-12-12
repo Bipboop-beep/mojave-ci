@@ -4017,9 +4017,15 @@ mod tests {
     /// An engine where every outside callee is a do-nothing double, the
     /// accessors have their real bodies and the `NiPointer` functions work.
     fn load_engine() -> Engine {
+        load_engine_with(&[])
+    }
+
+    fn load_engine_with(real: &[u32]) -> Engine {
         let mut e = Engine::new();
         map_globals(&mut e);
-        stub(&mut e, OUTSIDE_CALLEES);
+        for &address in OUTSIDE_CALLEES.iter().filter(|a| !real.contains(a)) {
+            stub(&mut e, &[address]);
+        }
         for slot in REFR_SLOTS {
             stub(&mut e, &[slot_double(*slot)]);
         }
@@ -5455,7 +5461,7 @@ mod tests {
     /// optional collision filter, and an orientation that is the identity
     /// matrix when `identity`.
     fn trigger_scene(kind: u32, filter: Option<u32>, identity: bool) -> TriggerScene {
-        let mut e = load_engine();
+        let mut e = load_engine_with(&[0x0056_d730]);
         e.map(0x0126_8000, 0x1000);
         install_vector_math(&mut e);
         e.set_global(0x0101_2054, -1.0f32);

@@ -244,6 +244,11 @@ const WEAPON_SCENARIOS: [u32; 7] = [0, 1, 2, 3, 4, 5, 6];
 
 fn weapon_world(e: &mut Engine, scenario: u32) -> Vec<u32> {
     pages(e);
+    const RANDOM_INITIALIZED: u32 = 0x011c_4b4c;
+    const DRAW_UNSIGNED: u32 = 0x00aa_5230;
+    e.map(RANDOM_INITIALIZED, 4);
+    e.mem.set_u32(RANDOM_INITIALIZED, 1);
+    e.register(DRAW_UNSIGNED, nothing);
     e.mem.set_f32(0x0101_62c0, 2.0);
     e.mem.set_f32(0x0101_e570, 255.0);
     e.mem.set_f32(0x0101_e574, 0.5);
@@ -415,6 +420,17 @@ fn actor_p2_trap_weapon_hit_decals() {
     .goes_by_address(&[0x0059_8040, 0x008d_01e0])
     .goes_by_address(&[0x004a_b220, 0x004f_d400])
     .goes_by_address(&[0x004a_3fe0, 0x0095_0a10, 0x0095_0b00])
+    .goes_by_address(&[
+        0x0043_81b0,
+        0x0047_6b70,
+        0x004a_40a0,
+        0x004a_40c0,
+        0x004a_40e0,
+        0x004a_4140,
+        0x004a_4180,
+        0x004a_4220,
+        0x004a_4240,
+    ])
     .inputs(&[Input::Of(&WEAPON_SCENARIOS)])
     .setup(|e, case| {
         let scenario = case.word(0);
@@ -732,6 +748,7 @@ fn actor_p2_trap_do_trap() {
     ])
     .stack_bytes(0x80)
     .goes_by_address(&[0x005d_43c0])
+    .goes_by_address(&[0x004b_59f0, 0x004b_5a80, 0x009b_4d90])
     .inputs(&[Input::Of(&TRAP_SCENARIOS)])
     .setup(|e, case| trap_world(e, case.word(0)))
     .run()

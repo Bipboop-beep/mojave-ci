@@ -69,6 +69,10 @@ fn marks<const MARK: u32>(e: &mut Engine, a: &[u32]) -> Ret {
 /// The world of a seed: the stand-ins, the counters (the last seed at `u32::MAX`, so they wrap) and
 /// the identity quaternion (the exe's words on seed 0, distinct ones on the others).
 fn world(e: &mut Engine, seed: u32) {
+    super::thread_doubles(e);
+    const COLLISION_COUNT: u32 = 0x0126_7b60;
+    e.map(COLLISION_COUNT, 4);
+    e.mem.set_u32(COLLISION_COUNT, seed);
     const WORLD_OBJECT: u32 = 0x0103_0394;
     crate::serializable::install(e, WORLD_OBJECT);
     const ENTITY: u32 = 0x0103_02bc;

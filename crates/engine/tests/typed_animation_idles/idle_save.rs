@@ -3,15 +3,9 @@
 //! selector, the whole idle's block-form save and load, and the buffer forms' field writes and
 //! reads.
 //!
-//! The save game's writer, reader, skip, form id write and read, block test and record read are
-//! the game's own code, stood in here: the writer copies its bytes to the save's stream position
-//! (the word at +0x14, kept inside the `SAVE_STREAM` page) and moves it, the reader writes the
-//! next word of the test's list and moves the position the same way, so the positions, the
-//! patched block lengths and the end-versus-length checks see the same stream on both sides. The
-//! sequence itself uses this stream. The map entry's
-//! two slots (the sequence it holds at 0x10, the index of a sequence in it at 0x18) and the
-//! actor's type name slot answer from cells, and the form id lookup finds nothing (the forms'
-//! map stays empty), so a load that reads a form id takes the unknown-form path.
+//! The native reader and writer share one mapped stream. The comparison observes both its
+//! contents and the cursor, including the lengths patched after each block. The form id
+//! callbacks consume that stream too. The form map is empty, so a load that reads a form id takes the unknown-form path.
 
 use super::{
     actor_at, animation_at, block, dirty, idle_at, log_call, ret, vtable, words, Runtime, CTRL,
@@ -24,22 +18,13 @@ use engine_typed::animation::{
     idle_save,
 };
 
-/// The save game's writer, reader and skip (`008579b0`, `008579e0`, `00857bd0`), the form id
-/// write and read (`00857a10`, `00857aa0`), the block test (`00862110`), the record being
-/// written or read (`004fd3c0`), the byte at +0x80 of the save (`008df040`), the buffer forms'
-/// field write and read (`00865e50`, `00864980`).
-const SAVE_WRITE: u32 = 0x0085_79b0;
-const SAVE_READ: u32 = 0x0085_79e0;
 const SAVE_FORM_ID: u32 = 0x0085_7a10;
 const LOAD_FORM_ID: u32 = 0x0085_7aa0;
 const SAVE_USES_BLOCKS: u32 = 0x0086_2110;
 const SAVE_BUFFER_FIELD: u32 = 0x0086_5e50;
 const LOAD_BUFFER_FIELD: u32 = 0x0086_4980;
 
-/// The cells past the runtime's: the reads the load stand-ins hand out, the map entry's two
-/// answers and the actor's type name.
-const READS_POINTER: u32 = CTRL + 0x60;
-const READ_INDEX: u32 = CTRL + 0x64;
+const STREAM: u32 = SAVE_STREAM + 0x100;
 const ENTRY_SEQUENCE_ANSWER: u32 = CTRL + 0x68;
 pub(super) const ENTRY_INDEX_ANSWER: u32 = CTRL + 0x6c;
 const TYPE_NAME_ANSWER: u32 = CTRL + 0x70;
@@ -55,28 +40,14 @@ pub(super) fn copy_to_stream(e: &mut Engine, save: u32, at: u32, size: u32) {
     e.mem.set_u32(save + 0x14, position.wrapping_add(size));
 }
 
-/// Writes the low `size` bytes of the reads list's next words to `at` (a read of more than 4
-/// bytes takes more than one word), then moves the save's position by `size`.
-pub(super) fn take_from_stream(e: &mut Engine, save: u32, at: u32, size: u32) {
-    let mut index = e.mem.u32(READ_INDEX);
-    let base = e.mem.u32(READS_POINTER);
-    let mut done = 0u32;
-    while done < size {
-        let word = e.mem.u32(base + 4 * index);
-        index += 1;
-        let take = (size - done).min(4);
-        for k in 0..take {
-            e.mem.set_u8(at + done + k, (word >> (8 * k)) as u8);
-        }
-        done += take;
-    }
-    e.mem.set_u32(READ_INDEX, index);
+fn take_from_stream(e: &mut Engine, save: u32, at: u32, size: u32) {
     let position = e.mem.u32(save + 0x14);
+    for k in 0..size {
+        e.mem.set_u8(at + k, e.mem.u8(position + k));
+    }
     e.mem.set_u32(save + 0x14, position.wrapping_add(size));
 }
 
-/// The world for the save tests: the base world, the save game's stream position, the reads list
-/// and the save stand-ins.
 pub(super) fn world_for(e: &mut Engine) {
     world_with_buffers(e);
     // The buffer forms' field write only moves the buffer's position; the read takes the next
@@ -98,27 +69,10 @@ pub(super) fn world_with_buffers(e: &mut Engine) {
     super::world_for(e);
     // The save game's object: its position word at +0x14 starts inside the stream's page.
     let save = e.mem.u32(SAVE_GAME_OBJECT);
-    e.mem.set_u32(save + 0x14, SAVE_STREAM + 0x100);
-    // The reads the load stand-ins hand out, empty until a test fills the list.
-    let reads = e.mem.alloc(0x60);
-    e.mem.set_u32(READS_POINTER, reads);
-    e.mem.set_u32(READ_INDEX, 0);
-    // The writer and the form id's write copy their bytes to the position and move it; the
-    // reader and the form id's read take the next word the same way, the read answering whether
-    // the id was found.
-    e.register(SAVE_WRITE, |e, a| {
-        log_call(e, SAVE_WRITE, a);
-        copy_to_stream(e, a[0], a[1], a[2]);
-        ret(0)
-    });
+    e.mem.set_u32(save + 0x14, STREAM);
     e.register(SAVE_FORM_ID, |e, a| {
         log_call(e, SAVE_FORM_ID, a);
         copy_to_stream(e, a[0], a[1], a[2]);
-        ret(0)
-    });
-    e.register(SAVE_READ, |e, a| {
-        log_call(e, SAVE_READ, a);
-        take_from_stream(e, a[0], a[1], a[2]);
         ret(0)
     });
     e.register(LOAD_FORM_ID, |e, a| {
@@ -155,14 +109,12 @@ pub(super) fn set_version(e: &mut Engine, version: u32) {
 
 pub(super) fn save_game_at(e: &mut Engine) -> u32 {
     let save = e.mem.u32(SAVE_GAME_OBJECT);
-    e.mem.set_u32(save + 0x14, SAVE_STREAM + 0x100);
+    e.mem.set_u32(save + 0x14, STREAM);
     save
 }
 
-/// Fills the reads list with `reads` and resets the index.
 pub(super) fn reads(e: &mut Engine, list: &[u32]) {
-    words(e, e.mem.u32(READS_POINTER), list);
-    e.mem.set_u32(READ_INDEX, 0);
+    words(e, STREAM, list);
 }
 
 /// The map of 5 buckets (its vtable the executable's) holding one entry at `key`.
@@ -204,7 +156,7 @@ fn save_buffer_writes_the_three_fields() {
         e.mem.set_u32(idle + 0xc, 0x5566_7788);
         e.mem.set_u32(idle + 0x14, 0x99aa_bbcc);
         let buffer = dirty(e, 0x20);
-        e.mem.set_u32(buffer + 0x14, SAVE_STREAM + 0x100);
+        e.mem.set_u32(buffer + 0x14, STREAM);
         vec![idle, buffer, 0]
     })
     .run()
@@ -237,7 +189,7 @@ fn load_buffer_reads_the_fields_and_starts_a_state_2_idle() {
         e.mem.set_u32(idle + 0x10, kf);
         reads(e, &[case.word(0), 0x5566_7788, 0x99aa_bbcc]);
         let buffer = dirty(e, 0x20);
-        e.mem.set_u32(buffer + 0x14, SAVE_STREAM + 0x100);
+        e.mem.set_u32(buffer + 0x14, STREAM);
         vec![idle, buffer, animation]
     })
     .run()
@@ -514,7 +466,7 @@ fn load_state_in_state_2_starts_the_entrys_sequence() {
         let idle = idle_at(e, 2, 1, 0, 0);
         let kf = super::installed_model(e, animation, group);
         e.mem.set_u32(idle + 0x10, kf);
-        reads(e, &[2, 1, 3, 1, 1]);
+        reads(e, &[2, 1, 3, 0x0101]);
         vec![idle, 1.0f32.to_bits(), animation]
     })
     .run()
@@ -684,7 +636,9 @@ fn load_of_a_block_checks_its_tag_and_length() {
         save_game_at(e);
         e.mem.set_u32(USES_BLOCKS_ANSWER, 1);
         set_version(e, 0x40);
-        reads(e, &[case.word(0), 6, 0]);
+        e.mem.set_u32(STREAM, case.word(0));
+        e.mem.set_u16(STREAM + 4, 6);
+        e.mem.set_u32(STREAM + 6, 0);
         let animation = animation_at(e);
         let actor = actor_at(e, animation);
         vec![actor, animation, 1.0f32.to_bits()]

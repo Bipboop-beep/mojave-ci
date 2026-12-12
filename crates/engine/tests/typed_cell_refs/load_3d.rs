@@ -288,7 +288,6 @@ const INIT_ANIMATION_CALLEES: &[u32] = &[
     0x0056_1d90,
     0x0084_a6d0,
     0x0047_aec0,
-    0x0043_81b0,
     0x0047_a520,
     0x0048_fef0,
     0x0047_aab0,
@@ -364,11 +363,15 @@ fn answer(e: &mut Engine, object: u32, slot: u32, value: u32) {
 const ADDON_KEY: u32 = 0x0102_0304;
 const ADDON_NODE_NAME: u32 = 0x0120_2ddc;
 
-fn load_stand_ins(e: &mut Engine) {
+pub(super) fn addon_node_name(e: &mut Engine) {
     e.map(ADDON_NODE_NAME, 4);
     let name = e.mem.alloc(4);
 
     e.mem.set_u32(ADDON_NODE_NAME, name);
+}
+
+fn load_stand_ins(e: &mut Engine) {
+    addon_node_name(e);
     e.map(0x0109_b220, 4);
     e.register(0x00fd_f05c, |_, _| Ret::default());
     e.register(0x00fd_f100, |_, _| Ret::default());

@@ -456,7 +456,11 @@ mod havok_a04_tests {
         let log = e.call_log.take().unwrap();
         assert_eq!(
             log[1..],
-            [(MEMORY_ROUTER, vec![]), (0x00d5_e210, vec![this, 1])]
+            [
+                (0x00d5_e6e0, vec![this, source, 0]),
+                (MEMORY_ROUTER, vec![]),
+                (0x00d5_e210, vec![this, 1])
+            ]
         );
     }
 

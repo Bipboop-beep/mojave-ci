@@ -5427,7 +5427,8 @@ mod tests {
         // The 00553520 wrapper runs the same destructor.
         start_log(&mut e);
         e.call(0x0055_3520, &args![cinfo]);
-        assert_eq!(calls(&e).len(), 4);
+        assert_eq!(calls(&e)[0], (0x0055_3540, vec![cinfo]));
+        assert_eq!(&calls(&e)[1..], log);
     }
 
     #[test]
@@ -6587,6 +6588,9 @@ mod tests {
             ];
             if entry != 0x0055_45f0 {
                 expected.insert(0, (0x0055_45f0, vec![at]));
+            }
+            if entry == 0x0055_45b0 {
+                expected.insert(0, (0x0055_45d0, vec![at]));
             }
             assert_eq!(calls(&e), expected);
             assert_eq!(e.mem.u32(at), ENTITY_LISTENER_VTABLE);
@@ -9180,6 +9184,8 @@ mod tests {
                 CONTROLLER_UPDATE,
                 TICK_COUNT,
                 RENDER_FRAME_STEP,
+                0x0055_8690,
+                0x0055_7d50,
                 LIST_NODE_ITEM_ADDRESS,
                 LIST_NODE_ITEM_ADDRESS,
                 TICK_COUNT,
@@ -9510,6 +9516,7 @@ mod tests {
                 .map(|(address, words)| (*address, words[0] - at))
                 .collect::<Vec<_>>(),
             vec![
+                (0x0055_7d50, 0),
                 (LIST_NODE_ITEM_ADDRESS, 0x1c),
                 (LIST_NODE_ITEM_ADDRESS, 0x28)
             ]
@@ -9525,7 +9532,7 @@ mod tests {
         start_log(&mut e);
         e.call(0x0055_86c0, &args![0u32]);
         assert_eq!(e.global::<u32>(LAST_RENDER_FAILURE_CELL), 0);
-        assert_eq!(calls(&e), vec![]);
+        assert_eq!(calls(&e), vec![(0x0055_86e0, vec![0])]);
     }
 
     /// The record of a render failure and the doubles `SaveRenderFailureData`

@@ -6987,8 +6987,9 @@ mod tests {
         });
         fn_009b0c90(&mut e, Ptr::new(0x1000), Ptr::new(0x9000));
         let log = e.call_log.unwrap();
-        assert_eq!(log.len(), 9);
-        assert_eq!(log[4].0, 0x009b_0d30);
+        assert_eq!(log.len(), 10);
+        assert_eq!(log[2].0, 0x009b_0cf0);
+        assert_eq!(log[5].0, 0x009b_0d30);
     }
 
     #[test]
@@ -9187,7 +9188,10 @@ mod tests {
             e.call_log = Some(vec![]);
             fn_009b2e90(&mut e, Ptr::new(0), count, 9);
             fn_009b2e00(&mut e, Ptr::new(0), count);
-            assert!(e.call_log.unwrap().is_empty());
+            assert_eq!(
+                e.call_log.unwrap(),
+                vec![(0x009b_2e90, vec![0, count as u32, 0])]
+            );
         }
         for explicit_state in [false, true] {
             let mut e = list_engine();

@@ -7667,7 +7667,15 @@ mod tests {
         e.call_log = Some(vec![]);
         e.call(0x0043_c4c0, &args![0x0001_2340u32, Ptr::<()>::new(out)]);
         assert_eq!(e.mem.u32(out), 0);
-        assert_eq!(call_order(&e)[1..], [NI_POINTER_ASSIGN, TEXTURE_MAP_FIND]);
+        assert_eq!(
+            call_order(&e)[1..],
+            [
+                NI_POINTER_ASSIGN,
+                0x0043_c4f0,
+                0x0043_c530,
+                TEXTURE_MAP_FIND
+            ]
+        );
         assert_eq!(
             calls_to(&e, TEXTURE_MAP_FIND),
             vec![vec![MAP_OBJECT, 0x1234 % 1001, 0x0001_2340, out]]
@@ -8863,6 +8871,7 @@ mod tests {
                 0x0043_d640,
                 TREE_BILLBOARD_DATA_DESTRUCT,
                 MEMORY_FREE,
+                0x0043_bf80,
                 NI_POINTER_DESTRUCT,
                 QUEUED_FILE_ENTRY_DESTRUCT
             ]
@@ -9292,6 +9301,7 @@ mod tests {
             call_order(&e),
             vec![
                 0x0043_d8f0,
+                0x0043_c830,
                 MODEL_POINTER_RELEASE,
                 QUEUED_FILE_ENTRY_DESTRUCT
             ]
@@ -10091,6 +10101,7 @@ mod tests {
             vec![
                 0x0043_e630,
                 NI_POINTER_DESTRUCT,
+                0x0043_e1b0,
                 KF_POINTER_RELEASE,
                 QUEUED_FILE_ENTRY_DESTRUCT
             ]
@@ -10326,7 +10337,12 @@ mod tests {
         e.call(0x0043_e920, &args![this]);
         assert_eq!(
             call_order(&e),
-            vec![0x0043_e920, KF_POINTER_RELEASE, QUEUED_FILE_ENTRY_DESTRUCT]
+            vec![
+                0x0043_e920,
+                0x0043_e1b0,
+                KF_POINTER_RELEASE,
+                QUEUED_FILE_ENTRY_DESTRUCT
+            ]
         );
     }
 

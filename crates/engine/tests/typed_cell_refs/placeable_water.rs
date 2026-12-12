@@ -266,6 +266,9 @@ fn construct(e: &mut Engine, a: &[u32]) -> Ret {
 }
 
 fn stand_ins(e: &mut Engine) {
+    const HALF: u32 = 0x0101_6248;
+    e.map(HALF, 4);
+    e.mem.set_f32(HALF, 0.5);
     e.map(CONTROL, 0x1000);
     for page in GLOBAL_PAGES {
         e.map(page, 0x1000);

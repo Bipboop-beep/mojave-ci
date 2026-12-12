@@ -142,7 +142,7 @@ const PAGES: [u32; 18] = [
 ];
 
 /// The typed calls into families not named here: by address, to their translations or doubles.
-const BY_ADDRESS: [u32; 57] = [
+const BY_ADDRESS: [u32; 60] = [
     0x0045_cbc0,
     0x0056_4930,
     0x0056_7400,
@@ -200,6 +200,9 @@ const BY_ADDRESS: [u32; 57] = [
     0x00c6_6300,
     0x004a_3a20,
     0x0057_5770,
+    0x0055_a2f0,
+    0x005c_0860,
+    0x0040_1460,
 ];
 /// Typed calls the extra data family makes (its talking actor's removal) and the point
 /// difference.
@@ -677,7 +680,20 @@ fn world(e: &mut Engine, v: u32) -> World {
     let handler = e.mem.alloc(0x700);
     e.mem.set_u8(handler + 0x61d, u8::from(on(YES)));
     e.set_global(DATA_HANDLER, handler);
-    let save_load = e.mem.alloc(0x10);
+    const FLOAT_REMAINDER: u32 = 0x004b_1520;
+    e.register(FLOAT_REMAINDER, |_, a| {
+        ret_f(f64::from(f32::from_bits(a[0]) % f32::from_bits(a[1])))
+    });
+    const FULL_TURN: u32 = 0x0101_ff48;
+    const TURN_FLOAT: u32 = 0x0101_ff50;
+    e.map(FULL_TURN, 12);
+    e.mem.set_f64(FULL_TURN, std::f64::consts::TAU);
+    e.mem.set_f32(TURN_FLOAT, std::f32::consts::TAU);
+    const CURSOR: u32 = 0x14;
+    const STREAM_SIZE: u32 = 0x1000;
+    let save_load = e.mem.alloc(0x100);
+    let stream = e.mem.alloc(STREAM_SIZE);
+    e.mem.set_u32(save_load + CURSOR, stream);
     e.set_global(SAVE_LOAD_GAME, save_load);
     let bgs = e.mem.alloc(0x300);
     e.mem.set_u32(bgs + 0x244, yes << 1);

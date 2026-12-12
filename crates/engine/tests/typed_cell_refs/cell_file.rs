@@ -322,6 +322,8 @@ fn pop_front(e: &mut Engine, a: &[u32]) -> Ret {
 }
 
 fn stand_ins(e: &mut Engine) {
+    const DESTRUCTIBLE_COMPONENT: u32 = 0x0047_5400;
+    e.register(DESTRUCTIBLE_COMPONENT, |_, _| Ret::default());
     for page in PAGES {
         e.map(page, 0x1000);
     }
@@ -515,6 +517,8 @@ fn cell(e: &mut Engine, d: &mut Draw, seed: u32) -> u32 {
     );
     e.mem.set_u32(c + CELL_X, 0x0000_0010 + d.next(8));
     e.mem.set_u32(c + CELL_Y, 0xffff_fff0 - d.next(8));
+    const LAND: u32 = 0x4c;
+    e.mem.set_u32(c + LAND, 0);
     e.mem.set_u32(c + CELL_NAV_MESHES, 0);
     e.mem.set_u32(c + CELL_LIST, 0);
     e.mem.set_u32(c + CELL_LIST + 4, 0);
@@ -700,6 +704,7 @@ fn find_in_master_file() {
         cell_file::find_in_master_file(u32, u32) -> bool
     ))
     .on_cell_and_file()
+    .goes_by_address(&[0x0047_1c20, 0x0047_2660])
     .run()
     .assert_same();
 }
@@ -709,6 +714,7 @@ fn load_all_temp_data() {
     Diff::new(entry!(0x0055_0340, cell_file::load_all_temp_data(u32) -> bool))
         .file_case()
         .goes_by_address(&[0x0084_9cc0])
+        .goes_by_address(&[0x0047_1c20, 0x0047_3660])
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![file_world(e, case.word(0), false).cell])
         .run()
@@ -733,6 +739,7 @@ fn load_temp_data_from_file() {
     ))
     .on_cell_and_file()
     .goes_by_address(&[0x0084_9cc0])
+    .goes_by_address(&[0x0047_1c20, 0x0047_3660])
     .run()
     .assert_same();
 }
@@ -795,6 +802,7 @@ fn find_land_data_in_file() {
         cell_file::find_land_data_in_file(u32) -> bool
     ))
     .on_closed_file()
+    .goes_by_address(&[0x0047_2660, 0x0047_3660])
     .run()
     .assert_same();
 }
@@ -1005,6 +1013,7 @@ fn ref_world(e: &mut Engine, seed: u32) -> u32 {
         l
     };
     e.mem.set_u32(c + CELL_LAND, land);
+    e.mem.set_u32(c + 0x4c, land);
     if d.next(4) != 0 {
         let array = block(e, 0x10);
         let n = d.next(5);

@@ -623,6 +623,7 @@ mod tests {
     /// vtable.
     fn check_derived_constructor(
         construct: fn(&mut Engine, Ptr<NiTArray>, u16, u16) -> Ptr<NiTArray>,
+        base: u32,
         vtable: u32,
         allocate: u32,
     ) {
@@ -634,7 +635,10 @@ mod tests {
         assert_eq!(e.get(this, NiTArray::m_usMaxSize), 3);
         assert_eq!(e.get(this, NiTArray::m_usGrowBy), 1);
         assert_eq!(e.get(this, NiTArray::m_pBase), 0x5000);
-        assert_eq!(log(&e), vec![(allocate, vec![3])]);
+        assert_eq!(
+            log(&e),
+            vec![(base, vec![this.addr(), 3, 1]), (allocate, vec![3])]
+        );
     }
 
     /// An array destructor: vtable stored, element block freed.
@@ -666,34 +670,31 @@ mod tests {
         assert_eq!(log(&e), vec![(SIMPLE_ARRAY_CLEAR, vec![this.addr(), 1])]);
     }
 
-    /// A scalar deleting destructor: `first` is the first callee it makes;
-    /// the object is freed only when bit 0 of the flags is set.
-    fn check_deleting(first: u32, run: impl Fn(&mut Engine, Ptr, u32) -> Ptr) {
+    fn check_deleting(chain: &[u32], run: impl Fn(&mut Engine, Ptr, u32) -> Ptr) {
         let stubs = [
-            first,
+            *chain.last().unwrap(),
             FREE_ELEMENT_BLOCK,
             SIMPLE_ARRAY_CLEAR,
             OPERATOR_DELETE,
         ];
-        let mut e = engine(&stubs);
-        let this = Ptr::new(e.mem.alloc(0x20));
-        assert_eq!(run(&mut e, this, 1), this);
-        let calls = log(&e);
-        assert_eq!(calls.first().unwrap().0, first);
-        assert_eq!(calls.last().unwrap(), &(OPERATOR_DELETE, vec![this.addr()]));
-
-        let mut e = engine(&stubs);
-        let this = Ptr::new(e.mem.alloc(0x20));
-        assert_eq!(run(&mut e, this, 2), this);
-        assert!(log(&e)
-            .iter()
-            .all(|(address, _)| *address != OPERATOR_DELETE));
-        assert_eq!(log(&e).first().unwrap().0, first);
+        for flags in [1, 2] {
+            let mut e = engine(&stubs);
+            let this = Ptr::new(e.mem.alloc(0x20));
+            assert_eq!(run(&mut e, this, flags), this);
+            let calls = log(&e);
+            let addresses: Vec<_> = calls.iter().map(|c| c.0).collect();
+            assert!(addresses.starts_with(chain), "{addresses:08x?}");
+            if flags & 1 != 0 {
+                assert_eq!(calls.last().unwrap(), &(OPERATOR_DELETE, vec![this.addr()]));
+            } else {
+                assert!(!addresses.contains(&OPERATOR_DELETE));
+            }
+        }
     }
 
     #[test]
     fn t005e0310_base_then_vtable() {
-        check_derived_constructor(fn_005e0310, VTABLE_0103D3F0, ALLOCATE_POINTERS);
+        check_derived_constructor(fn_005e0310, 0x005e_08e0, VTABLE_0103D3F0, ALLOCATE_POINTERS);
     }
 
     #[test]
@@ -703,7 +704,7 @@ mod tests {
 
     #[test]
     fn t005e0370_base_then_vtable() {
-        check_derived_constructor(fn_005e0370, VTABLE_0103D400, ALLOCATE_ELEMENTS);
+        check_derived_constructor(fn_005e0370, 0x005e_0950, VTABLE_0103D400, ALLOCATE_ELEMENTS);
     }
 
     #[test]
@@ -740,7 +741,7 @@ mod tests {
 
     #[test]
     fn t005e0430_base_then_vtable() {
-        check_derived_constructor(fn_005e0430, VTABLE_0103D410, ALLOCATE_ELEMENTS);
+        check_derived_constructor(fn_005e0430, 0x005e_09c0, VTABLE_0103D410, ALLOCATE_ELEMENTS);
     }
 
     #[test]
@@ -833,60 +834,60 @@ mod tests {
 
     #[test]
     fn t005e0620_deleting_destructor() {
-        check_deleting(DESTRUCTOR_005E02E0, fn_005e0620);
+        check_deleting(&[DESTRUCTOR_005E02E0], fn_005e0620);
     }
 
     #[test]
     fn t005e0650_deleting_destructor() {
-        check_deleting(DESTRUCTOR_005DD810, fn_005e0650);
+        check_deleting(&[DESTRUCTOR_005DD810], fn_005e0650);
     }
 
     #[test]
     fn t005e0680_deleting_destructor() {
-        check_deleting(FREE_ELEMENT_BLOCK, |e, this, flags| {
+        check_deleting(&[0x005e_0340, FREE_ELEMENT_BLOCK], |e, this, flags| {
             fn_005e0680(e, this.cast(), flags)
         });
     }
 
     #[test]
     fn t005e06b0_deleting_destructor() {
-        check_deleting(DESTRUCTOR_005DD7B0, fn_005e06b0);
+        check_deleting(&[DESTRUCTOR_005DD7B0], fn_005e06b0);
     }
 
     #[test]
     fn t005e06e0_deleting_destructor() {
-        check_deleting(FREE_ELEMENT_BLOCK, |e, this, flags| {
+        check_deleting(&[0x005e_03a0, FREE_ELEMENT_BLOCK], |e, this, flags| {
             fn_005e06e0(e, this.cast(), flags)
         });
     }
 
     #[test]
     fn t005e0710_deleting_destructor() {
-        check_deleting(DESTRUCTOR_005DD7D0, fn_005e0710);
+        check_deleting(&[DESTRUCTOR_005DD7D0], fn_005e0710);
     }
 
     #[test]
     fn t005e0740_deleting_destructor() {
-        check_deleting(FREE_ELEMENT_BLOCK, |e, this, flags| {
+        check_deleting(&[0x005e_0460, FREE_ELEMENT_BLOCK], |e, this, flags| {
             fn_005e0740(e, this.cast(), flags)
         });
     }
 
     #[test]
     fn t005e0770_deleting_destructor() {
-        check_deleting(DESTRUCTOR_005DD7F0, fn_005e0770);
+        check_deleting(&[DESTRUCTOR_005DD7F0], fn_005e0770);
     }
 
     #[test]
     fn t005e07a0_deleting_destructor() {
-        check_deleting(SIMPLE_ARRAY_CLEAR, |e, this, flags| {
+        check_deleting(&[0x005e_04f0, SIMPLE_ARRAY_CLEAR], |e, this, flags| {
             bs_simple_array_tes_object_refr_p_1024_scalar_deleting_destructor(e, this.cast(), flags)
         });
     }
 
     #[test]
     fn t005e07d0_deleting_destructor() {
-        check_deleting(SIMPLE_ARRAY_CLEAR, |e, this, flags| {
+        check_deleting(&[0x005e_0540, SIMPLE_ARRAY_CLEAR], |e, this, flags| {
             bs_simple_array_nav_mesh_info_const_p_1024_scalar_deleting_destructor(
                 e,
                 this.cast(),
@@ -897,7 +898,7 @@ mod tests {
 
     #[test]
     fn t005e0800_deleting_destructor() {
-        check_deleting(SIMPLE_ARRAY_CLEAR, |e, this, flags| {
+        check_deleting(&[0x005e_0590, SIMPLE_ARRAY_CLEAR], |e, this, flags| {
             bs_simple_array_tesnpc_p_1024_scalar_deleting_destructor(e, this.cast(), flags)
         });
     }

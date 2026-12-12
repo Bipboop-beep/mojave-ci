@@ -281,6 +281,14 @@ const BY_ADDRESS: &[u32] = &[
     0x005b_a130,
     0x005b_a310,
     0x005b_a4f0,
+    0x0047_6b70,
+    0x0048_1680,
+    0x0055_3300,
+    0x0055_a2f0,
+    0x0043_81b0,
+    0x0072_6bf0,
+    0x0076_1540,
+    0x0087_a730,
 ];
 
 /// The stand-ins (each tag answers its word) and the exe's pages.
@@ -343,7 +351,7 @@ fn stand_ins(e: &mut Engine) {
         0x005b_a360 => 0x62, 0x005e_ee10 => 0x64, 0x004a_3a20 => 0x65,
         0x0040_6d30 => 0x66, 0x0040_6d50 => 0x67, 0x0043_8170 => 0x68, 0x0063_3c90 => 0x69,
         0x0043_b1b0 => 0x6a, 0x00c7_b1f0 => 0x6b, 0x0045_cec0 => 0x6c, 0x0043_81b0 => 0x6d,
-        0x00c7_5ad0 => 0x6e, 0x0070_c440 => 0x6f, 0x005e_ede0 => 0x87,
+        0x00c7_5ad0 => 0x6e, 0x0070_c440 => 0x6f,
         0x0056_9b80 => 0x70, 0x0067_77b0 => 0x71, 0x0067_4d70 => 0x73,
         0x0045_34f0 => 0x74, 0x0049_3bb0 => 0x75,
         0x0044_1110 => 0x78, 0x0048_1610 => 0x79, 0x0047_ded0 => 0x7a, 0x0048_7f70 => 0x7b,
@@ -375,6 +383,18 @@ fn stand_ins(e: &mut Engine) {
         e.register(constructor, returns_this);
     }
     e.register(0x005d_43c0, extra_list);
+    const INIT_FOOT_ARRAY: u32 = 0x005e_ede0;
+    e.register(INIT_FOOT_ARRAY, |e, a| {
+        const DATA: u32 = 4;
+        const COUNT: u32 = 8;
+        const CAPACITY: u32 = 12;
+        const NODE_LIMIT: u32 = 16;
+        let entries = e.mem.alloc(NODE_LIMIT * 4);
+        e.mem.set_u32(a[0] + DATA, entries);
+        e.mem.set_u32(a[0] + COUNT, 0);
+        e.mem.set_u32(a[0] + CAPACITY, NODE_LIMIT);
+        ret(a[0])
+    });
     e.register(0x005e_5320, walk_start);
     e.register(0x0063_f7b0, walk_step);
     e.register(0x0040_ab30, last_slash);

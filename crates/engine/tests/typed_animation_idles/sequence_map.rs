@@ -442,6 +442,7 @@ fn list_remove_item_unlinks_the_node() {
         sequence_map::list_remove_item(Ptr<_>, Ptr<_>) -> u32
     ))
     .common()
+    .goes_by_address(&[0x0049_c5d0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 0x1234]), Input::Of(&[1, 3, 5])])
     .setup(|e, case| {
         world(e);

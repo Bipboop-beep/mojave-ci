@@ -266,6 +266,7 @@ const BY_ADDRESS: &[u32] = &[
     0x0067_8ca0,
     0x0043_7bd0,
     0x0043_7bf0,
+    0x0087_a730,
 ];
 
 fn stand_ins(e: &mut Engine) {

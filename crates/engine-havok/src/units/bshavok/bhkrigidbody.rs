@@ -4324,6 +4324,7 @@ mod tests {
             order(&e),
             [
                 0x00c8_e9c0,
+                0x00c8_da40,
                 ACTION_LIST_CLEAR,
                 ENTITY_KILL,
                 ACTION_LIST_DESTRUCT,

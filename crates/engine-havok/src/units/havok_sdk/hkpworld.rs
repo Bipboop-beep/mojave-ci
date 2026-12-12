@@ -1514,7 +1514,7 @@ pub fn fn_00c92760(e: &mut Engine, out: Ptr, world: Ptr<HkpWorld>, system: Ptr) 
 }
 
 // Translated from 00c927c0 (decompiled, FalloutNV.exe 1.4.0.525)
-// Translation incomplete: 00c927c0 - takes ESI (the physics system) and EDI (the world) as register inputs, which have no uniform-ABI form; translated as a Rust function with them as parameters and not registered.
+// The caller passes the physics system in ESI and the world in EDI.
 /// Unnamed fragment outlined from `00c929e0`: runs `00c926a0` and `00c92760` on the world
 /// into a local flag, then stores the second flag (active islands present) in the byte at
 /// +0x40 of the physics system.
@@ -5651,6 +5651,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         ),
         entry!(0x00c9_26a0, fn_00c926a0(Ptr, Ptr<HkpWorld>, Ptr) -> Ptr),
         entry!(0x00c9_2760, fn_00c92760(Ptr, Ptr<HkpWorld>, Ptr) -> Ptr),
+        entry!(0x00c9_27c0, fn_00c927c0(Ptr, Ptr<HkpWorld>)),
         entry!(0x00c9_27f0, fn_00c927f0(Ptr, Ptr)),
         entry!(0x00c9_28c0, fn_00c928c0(Ptr<HkpWorld>, Ptr)),
         entry!(0x00c9_29e0, fn_00c929e0(Ptr<HkpWorld>) -> Ptr),

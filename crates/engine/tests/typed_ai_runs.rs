@@ -472,6 +472,7 @@ fn object_construct_and_forward_hand_this_on() {
     const ALLOCATE: u32 = 0x0040_1000;
     const FREE: u32 = 0x0040_1030;
     const WORD: u32 = 4;
+    const REQUIRED_LEVEL: u32 = 0x0064_8b50;
     Diff::new(entry!(0x008d_4360, run_008d40e0::construct(Ptr) -> Ptr))
         .family(&AI)
         .goes_by_address(&[ALLOCATE])
@@ -480,6 +481,10 @@ fn object_construct_and_forward_hand_this_on() {
             let succeeds = case.word(0) != 0;
             e.register_double(ALLOCATE, move |e, a| Ret {
                 eax: if succeeds { e.mem.alloc(a[0]) } else { 0 },
+                ..Ret::default()
+            });
+            e.register(REQUIRED_LEVEL, |_, a| Ret {
+                eax: a[0] + 1,
                 ..Ret::default()
             });
             vec![e.mem.alloc(WORD)]
@@ -1353,6 +1358,7 @@ fn contact_reset_walks_the_entry_list() {
         0x008c_71b0,
         0x00c7_fa90,
     ])
+    .goes_by_address(&[0x004b_59f0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         e.map(0x011d_e000, 0x1000);
@@ -1550,6 +1556,7 @@ fn contact_hit_checks_the_owner_and_dispatches() {
         0x00c7_fa90,
     ])
     .goes_by_address(&[0x004a_3a20])
+    .goes_by_address(&[0x004b_5950, 0x004b_59f0, 0x004b_5a80])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .setup(|e, case| contact_world(e, case.word(0)))
     .max_cases(16)
@@ -1576,6 +1583,7 @@ fn arrow_contact_passes_a_flying_arrows_contact() {
             0x00c7_fa90,
         ])
         .goes_by_address(&[0x004a_3a20])
+        .goes_by_address(&[0x004b_5950, 0x004b_59f0, 0x004b_5a80])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]),
             Input::Of(&[0, 1, 2]),
@@ -1697,6 +1705,7 @@ fn ray_walks_the_node_tree_and_scales_the_distance() {
     .goes_by_address(ray::CALLEES)
     .goes_by_address(&[0x0046_1130, 0x0062_0b80])
     .goes_by_address(&[0x0056_09f0])
+    .goes_by_address(&[0x004a_3d20])
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 16, 32, 64, 128, 256, 512,
     ])])
@@ -2129,6 +2138,7 @@ fn arrow_constructor_builds_its_process_and_counts() {
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_1000])
         .goes_by_address(&[0x0046_a010])
+        .goes_by_address(&[0x0055_a2f0])
         .inputs(&[Input::Of(&[0, 4])])
         .setup(|e, case| {
             e.map(0x011a_0000, 0x60000);
@@ -2356,6 +2366,7 @@ fn bounce_builds_or_updates_a_bounce_record() {
         .family(&AI)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_1000])
+        .goes_by_address(&[0x0043_9090])
         .inputs(&[Input::Of(&VARIANTS)])
         .setup(|e, case| {
             let variant = case.word(0);
@@ -2772,6 +2783,7 @@ fn hit_fall_takes_the_actor_controller_group() {
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0062_0b80, 0x0062_2290])
     .goes_by_address(&[0x0057_3ed0])
+    .goes_by_address(&[0x004b_5a20])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         map_arrow_data(e);
@@ -2936,6 +2948,7 @@ fn place_controller_builds_or_places_the_controller() {
     .goes_by_address(&[0x0052_5420])
     .goes_by_address(&[0x0085_7230])
     .goes_by_address(&[0x004a_3a20, 0x0057_b1d0])
+    .goes_by_address(&[0x0055_3300, 0x0056_e950])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1]), Input::F32])
     .setup(|e, case| {
         map_controller_data(e);
@@ -3249,6 +3262,7 @@ fn hit_ground_record_records_and_casts() {
         0x004f_9bf0,
         0x0081_5870,
     ])
+    .goes_by_address(&[0x0043_9090])
     .inputs(&[Input::Of(&KINDS), Input::Of(&[0, 1])])
     .setup(|e, case| {
         map_arrow_data(e);
@@ -3366,6 +3380,7 @@ fn hit_target_records_lodges_or_drops_the_arrow() {
         0x00a5_9c60,
     ])
     .goes_by_address(&[0x0056_09f0, 0x005d_43c0])
+    .goes_by_address(&[0x004a_3d20, 0x004b_5a20])
     .inputs(&[Input::Of(&HIT_VARIANTS)])
     .max_cases(32)
     .setup(|e, case| {
@@ -3796,6 +3811,7 @@ fn load_3d_names_the_loaded_node() {
         .family(&AI)
         .goes_by_address(&[0x0056_b2d0])
         .goes_by_address(&[0x0043_8170])
+        .goes_by_address(&[0x0043_81b0])
         .inputs(&[Input::Of(&[0, 1]), Input::Word])
         .setup(|e, case| {
             let node_answers = case.word(0);
@@ -4016,6 +4032,7 @@ fn save_game_writes_the_arrow() {
             0x00a6_df40,
         ])
         .goes_by_address(&[0x004a_8b00])
+        .goes_by_address(&[0x0085_79b0])
         .inputs(&[Input::Of(&VARIANTS), Input::Word])
         .setup(|e, case| {
             let variant = case.word(0);
@@ -4104,6 +4121,7 @@ fn load_game_reads_the_arrow_back() {
         ])
         .goes_by_address(&[0x004f_d3c0])
         .goes_by_address(&[0x0085_7bd0])
+        .goes_by_address(&[0x0085_79e0])
         .inputs(&[Input::Of(&VARIANTS), Input::Word, Input::Word])
         .setup(|e, case| {
             let variant = case.word(0);

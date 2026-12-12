@@ -48,7 +48,6 @@ const TEXTURE_HOLDER: u32 = 0x011f_9508;
 const WATER_ROOT: u32 = 0x011c_7c28;
 const FIRST_ANSWER: u32 = MAP + 8;
 const SECOND_ANSWER: u32 = MAP + 0xc;
-const EFFECT_ANSWER: u32 = MAP + 0x10;
 const LAND_ANSWER: u32 = MAP + 0x14;
 const HEIGHTS_ELSEWHERE: u32 = MAP + 0x18;
 const LOWEST: u32 = MAP + 0x1c;
@@ -679,7 +678,14 @@ fn picture_world(e: &mut Engine, p: Picture, parents: bool) -> [u32; 2] {
     e.mem
         .set_u8(scene_root + SCENE_NODE_FLAG, p.scene_node_flag);
     e.mem.set_u32(SHADOW_SCENE_NODES, scene_root);
-    e.mem.set_u32(IMAGE_SPACE_MANAGER, 0x0718_0000);
+    const EFFECT_KIND: u32 = 0xe;
+    const MANAGER: u32 = 0x0718_0000;
+    const EFFECTS: u32 = MANAGER + 0x100;
+    const EFFECT: u32 = 0x0719_0000;
+    e.map(MANAGER, 0x1000);
+    e.mem.set_u32(MANAGER + 8, EFFECTS);
+    e.mem.set_u32(EFFECTS + 4 * EFFECT_KIND, EFFECT);
+    e.mem.set_u32(IMAGE_SPACE_MANAGER, MANAGER);
     let accumulator = if p.accumulator {
         object(e, vtable, 1)
     } else {
@@ -730,7 +736,7 @@ fn picture_world(e: &mut Engine, p: Picture, parents: bool) -> [u32; 2] {
     e.mem.set_u32(RENDERER, renderer);
     e.mem
         .set_u32(renderer + RENDER_PASS, u32::from(p.main_pass & 0xff == 0));
-    e.mem.set_u32(EFFECT_ANSWER, 0x0719_0000);
+
     e.mem.set_u32(LAND_ANSWER, 0x071a_0000);
     e.mem.set_u32(HEIGHTS_ELSEWHERE, u32::from(p.elsewhere));
     let (lowest, highest) = HEIGHTS[p.heights];

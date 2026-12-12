@@ -603,6 +603,7 @@ fn references_after_load_with_the_list_in_sight() {
     .goes_by_address(&[0x0052_6100])
     .goes_by_address(&[0x005d_43c0])
     .goes_by_address(&[0x0042_1820, 0x0046_10d0, 0x0063_3c90])
+    .goes_by_address(&[0x0042_5fd0, 0x0047_1c20])
     .inputs(&[Input::Of(SEEDS), Input::Of(DETACHES), Input::Flag])
     .max_cases(SEEDS.len() * 4)
     .setup(|e, case| vec![walked_world(e, case.word(0), case.word(1)), case.word(2)])
@@ -780,7 +781,6 @@ fn kind_3d_to_40_or_69() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .family(&CELL_REFS)
-    .ignore_calls(&[0x0040_1170])
     .inputs(&[Input::Of(KINDS)])
     .setup(|e, case| {
         let r = e.mem.alloc(0x10);
@@ -1350,6 +1350,7 @@ const A_MOVE_TO: u32 = A_CONTROL + 0x34;
 const A_ATTACHED_BY_SLOT: u32 = A_CONTROL + 0x38;
 
 fn attach_stand_ins(e: &mut Engine) {
+    load_3d::addon_node_name(e);
     queue_stand_ins(e);
     e.map(A_CONTROL, 0x1000);
     // The cell's lock: its depth kept, and the cells it was taken and let go for.
@@ -2842,7 +2843,7 @@ const POOL_ELEMENT: u32 = CONTROL + 0x804;
 /// What the queue meets: the interlocked imports and the current thread (plainly), the list node
 /// pool (`0043a010`: a fresh node with the world's words, as a pool node left with words in it
 /// would be) and the objects' delete.
-fn lighting_stand_ins(e: &mut Engine) {
+fn thread_doubles(e: &mut Engine) {
     e.register(0x00fd_f1c0, |e, a| {
         let n = e.mem.u32(a[0]).wrapping_add(1);
         e.mem.set_u32(a[0], n);
@@ -2861,6 +2862,20 @@ fn lighting_stand_ins(e: &mut Engine) {
         ret(old)
     });
     e.register(0x00fd_f1d0, |_, _| ret(LOCK_THREAD));
+}
+
+fn form_globals(e: &mut Engine) {
+    const FORM_COUNT: u32 = 0x011c_54bc;
+    const FORM_TABLE_CHECKED: u32 = 0x011c_54b8;
+    const DATA_HANDLER: u32 = 0x011c_3f2c;
+    e.map(FORM_TABLE_CHECKED, 8);
+    e.map(DATA_HANDLER, 4);
+    e.mem.set_u32(FORM_COUNT, 1);
+    e.mem.set_u8(FORM_TABLE_CHECKED, 1);
+}
+
+fn lighting_stand_ins(e: &mut Engine) {
+    thread_doubles(e);
     e.register(0x0043_a010, |e, _| {
         let node = e.mem.alloc(0xc);
         let links = e.mem.u32(POOL_LINKS);
@@ -3294,7 +3309,6 @@ fn reference_has_container() {
     .goes_by_address(BATCH_NATIVES)
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
-    .ignore_calls(&[0x0040_1170])
     .inputs(&[Input::Of(&[
         0, 0x1a, 0x1b, 0x1c, 0x29, 0x2a, 0x2b, 0x2c, 0xff, 0x100,
     ])])
@@ -4730,10 +4744,9 @@ fn xd_stand_ins_with(e: &mut Engine, map_step: bool) {
         ($($addr:expr => $kind:expr),* $(,)?) => { $( e.register($addr, built::<$kind>); )* };
     }
     constructors! {
-        0x0043_5ec0 => 0x46, 0x0043_61e0 => 0x7d, 0x0043_6300 => 0x8a,
+        0x0043_61e0 => 0x7d, 0x0043_6300 => 0x8a,
         0x0043_6420 => 0x83, 0x0043_6540 => 0x86, 0x0043_5fa0 => 0x4c,
         0x0043_60c0 => 0x4f, 0x0043_6660 => 0x87, 0x0040_ec00 => 0x02,
-        0x0043_5920 => 0x39,
     }
     xe_stand_ins(e);
     xp_stand_ins(e);
@@ -13589,7 +13602,7 @@ fn xs_stand_ins(e: &mut Engine) {
         0x005a_8bc0, 0x005a_bf60, 0x005a_a090, 0x0047_5920, 0x0047_59a0, 0x0040_a1e0, 0x0082_54c0,
         0x0040_a250, 0x0082_5550, 0x0080_6a10, 0x0080_6a90, 0x0080_6b00, 0x0080_6b50, 0x0083_fb10,
         0x0040_3970, 0x0083_fbe0, 0x0083_5fe0, 0x0040_37d0, 0x0040_37f0,
-        0x0047_7ce0, 0x0084_aa30, 0x008b_6820, 0x008b_6ae0, 0x008a_dc50, 0x0057_5690,
+        0x0047_7ce0, 0x0084_aa30, 0x008b_6820, 0x008b_6ae0, 0x008a_dc50,
         0x004d_1440, 0x004d_1610, 0x004d_1960, 0x0067_77b0, 0x009e_b9c0, 0x0093_6a20, 0x0047_e340,
         0x0047_cdb0,
     );
@@ -13602,7 +13615,6 @@ fn xs_stand_ins(e: &mut Engine) {
     }
     extras! {
         0x0082_5a10 => 0x32, 0x0082_5ea0 => 0x33,
-        0x0043_5920 => 0x39,
         0x0043_6ac0 => 0x55, 0x0043_6cb0 => 0x5e,
         0x0043_7440 => 0x73, 0x0043_7690 => 0x75,
         0x0043_7c40 => 0x8b,

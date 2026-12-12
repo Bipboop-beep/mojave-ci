@@ -223,6 +223,10 @@ const BY_ADDRESS: &[u32] = &[
     0x0043_8170,
     0x004b_5400,
     0x007b_3fa0,
+    0x0043_81b0,
+    0x0082_6b40,
+    0x00c7_4820,
+    0x00c7_4870,
 ];
 
 /// The AI family's members the bodies handing on to the mover, the replacement locomotion and the
@@ -391,6 +395,10 @@ struct World {
 /// A world of `seed`, for a Diff that leaves the AI family out when `apart`.
 fn world(e: &mut Engine, seed: u32, apart: bool) -> World {
     stand_ins(e, apart);
+    super::mobile_object::interlocked_counts(e);
+    const HIT_GATE: u32 = 0x011c_3ea8;
+    e.map(HIT_GATE, 4);
+    e.mem.set_u32(HIT_GATE, 1);
     let mut r = Rng(0x9e37_79b9_7f4a_7c15 ^ u64::from(seed).wrapping_mul(0x2545_f491));
     let actor = object(e, 0xf00);
     let process = object(e, 0x800);

@@ -625,8 +625,9 @@ mod n079_tests {
             e.call_log = Some(vec![]);
             let answer = e.call(0x00af_e7b0, &[0x3000, 0x5000]).u32();
             let log = e.call_log.take().unwrap();
-            assert_eq!(log[1], (MEMSET, vec![0x5000, 0, 8]));
-            assert_eq!(log[2], (FIND_ARCHIVE, vec![0x3000, 0xffff]));
+            assert_eq!(log[1], (0x00af_e7d0, vec![0x3000, 0x5000, 0xffff]));
+            assert_eq!(log[2], (MEMSET, vec![0x5000, 0, 8]));
+            assert_eq!(log[3], (FIND_ARCHIVE, vec![0x3000, 0xffff]));
             if archive != 0 {
                 assert_eq!(answer, 0x4445);
             } else {

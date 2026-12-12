@@ -1348,6 +1348,7 @@ mod tests {
         assert_eq!(
             log.iter().map(|(address, _)| *address).collect::<Vec<_>>(),
             [
+                0x0052_7fc0,
                 0x0052_8c70,
                 0x006e_bde0,
                 0x0052_8cb0,
@@ -1758,10 +1759,16 @@ mod tests {
         let log = e.call_log.take().unwrap();
         assert_eq!(
             log.iter().map(|(a, _)| *a).collect::<Vec<_>>(),
-            [0x0054_5cf0, 0x0054_6fb0, 0x0045_1cd0, 0x0055_71a0]
+            [
+                0x0052_8620,
+                0x0054_5cf0,
+                0x0054_6fb0,
+                0x0045_1cd0,
+                0x0055_71a0
+            ]
         );
         // 00527ccb-00527cd4: QueueReferences is called on the cell, not on its +0xc word.
-        assert_eq!(log[3].1, vec![cell.addr(), 1]);
+        assert_eq!(log[4].1, vec![cell.addr(), 1]);
     }
 
     /// 00528731: the water setting's byte is read through 00408d60's answer with no null

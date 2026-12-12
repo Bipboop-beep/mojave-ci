@@ -1526,6 +1526,7 @@ mod tests {
             [
                 0x00ca6990,
                 CLONE_LOCK,
+                0x00ca_6670,
                 OPERATOR_NEW,
                 REF_OBJECT_CONSTRUCTOR,
                 0x7000_00c4,

@@ -139,6 +139,7 @@ fn c_len(e: &Engine, at: u32) -> u32 {
 }
 
 fn stand_ins(e: &mut Engine) {
+    super::form_globals(e);
     e.map(L_CONTROL, 0x1000);
     for page in [
         0x011c_3000,
@@ -558,6 +559,7 @@ fn restart_sequence() {
     .goes_by_address(&[0x0048_fef0])
     .goes_by_address(&[0x0050_8100, 0x0075_9450, 0x0098_adb0])
     .goes_by_address(&[0x0043_b1b0])
+    .goes_by_address(&[0x0047_aab0])
     .inputs(&[
         Input::Of(SEEDS),
         Input::Of(MANAGERS),
@@ -602,6 +604,7 @@ fn load_controller_manager() {
     .goes_by_address(&[0x0048_fef0, 0x0086_49a0, 0x0086_4a60])
     .goes_by_address(&[0x004e_eb00, 0x004e_fd10, 0x0063_9aa0])
     .goes_by_address(&[0x0040_8b20, 0x0043_b1b0])
+    .goes_by_address(&[0x0047_aab0])
     .run()
     .assert_same();
 }

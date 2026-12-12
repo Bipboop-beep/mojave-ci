@@ -5290,6 +5290,7 @@ mod tests {
                 WORLD_SPACE_RELEASE_CELL,
                 CELL_CLEAR_REFERENCES,
                 CELL_ERASE,
+                0x0054_1b00,
                 EXTRA_LIST_REMOVE_NON_PERSISTENT,
                 CELL_IS_INTERIOR,
                 DEALLOCATE, // pCellData

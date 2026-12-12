@@ -1798,6 +1798,7 @@ mod constructor_tests {
             }),
             (0x0097_bfe0, 0x0108_cc54, {
                 vec![
+                    (0x0097_bbd0, vec![t, k]),
                     (0x0097_9bd0, vec![t, k]),
                     (0x0097_ade0, vec![t, 0x12, 0x11]),
                     (0x0098_4390, vec![t, 0xa, 0xffff_0018]),

@@ -165,6 +165,13 @@ fn build(e: &mut Engine, seed: u32, at: u32, args: &[Arg]) -> Vec<u32> {
             e.register(*callee, stand_in);
         }
     }
+    const COMBAT_HIT: u32 = 0x0089_9cb0;
+    const ALLOCATE: u32 = 0x0040_1000;
+    if at == COMBAT_HIT {
+        e.register_double(ALLOCATE, move |e, a| {
+            eax(if seed % 4 == 0 { 0 } else { e.mem.alloc(a[0]) })
+        });
+    }
     for callee in ANSWER_A_BOOL {
         e.register(*callee, stand_in_bool);
     }
@@ -538,6 +545,18 @@ pub const GOES_BY_ADDRESS: &[u32] = &[
     0x0052_4c90,
     0x0057_90b0,
     0x0057_90d0,
+    0x0047_6b70,
+    0x004b_13c0,
+    0x004d_5c60,
+    0x0054_6a40,
+    0x0057_ace0,
+    0x0057_ad20,
+    0x0057_bd40,
+    0x0082_6b40,
+    0x0082_6b90,
+    0x0057_3090,
+    0x0087_adf0,
+    0x0087_cea0,
 ];
 
 const CALLEES: &[u32] = &[

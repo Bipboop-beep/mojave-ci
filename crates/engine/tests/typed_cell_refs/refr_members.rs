@@ -194,6 +194,10 @@ fn set_child(e: &mut Engine, a: &[u32]) -> Ret {
 }
 
 fn stand_ins(e: &mut Engine) {
+    const ALLOCATE_BUCKETS: u32 = 0x00aa_1070;
+    e.register(ALLOCATE_BUCKETS, |e, a| {
+        super::ret(e.mem.alloc(a[0].max(4)))
+    });
     const SLOT_PROCESS: u32 = 0x154;
     e.register(R_VT_FN + SLOT_PROCESS, answer_of::<A_BASE_TEST>);
     super::joined_nodes(e);
@@ -662,6 +666,7 @@ fn set_merchant_container() {
         refr_members::set_merchant_container(u32, u32)
     ))
     .with_other()
+    .goes_by_address(&[0x0047_1c20])
     .run()
     .assert_same();
 }
@@ -681,6 +686,7 @@ fn set_enable_state_parent() {
         refr_members::set_enable_state_parent(u32, u32)
     ))
     .with_other()
+    .goes_by_address(&[0x0047_1c20])
     .run()
     .assert_same();
 }
@@ -743,6 +749,7 @@ fn add_dropped_item() {
         refr_members::add_dropped_item(u32, u32)
     ))
     .members_case()
+    .goes_by_address(&[0x0047_1c20])
     .inputs(&[Input::Of(SEEDS), Input::Of(PICKS), Input::Of(PICKS)])
     .max_cases(SEEDS.len() * PICKS.len() * PICKS.len())
     .setup(|e, case| {

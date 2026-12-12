@@ -327,6 +327,7 @@ fn actor_p2_sight_view_cone() {
     .family(&DISPATCH)
     .family(&PATHING)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x004b_13c0])
     .inputs(&[
         Input::Of(&[ONE, HALF, QUIET_NAN]),
         Input::Of(&[QUARTER, MINUS_THREE_QUARTERS, HALF, QUIET_NAN]),

@@ -125,7 +125,8 @@ const CALLEES: &[(u32, Kind)] = &[
     (0x0042_26e0, Bits),
     (0x0047_1c20, Bits),
     (0x0042_5fd0, Bits),
-    (0x0058_7ff0, Fixed(NONE)),
+    (0x0054_8230, Fixed(NONE)),
+    (0x0054_ca90, Fixed(NONE)),
     (0x0040_5430, Bits),
     (0x00ec_43fb, Fixed(MAYBE_OBJECT)),
     (0x004b_f220, Fixed(&[Word(0), Object, Object, Object])),
@@ -149,7 +150,6 @@ const CALLEES: &[(u32, Kind)] = &[
     (0x0056_1d90, Bits),
     (0x0084_a6d0, Bits),
     (0x0047_aec0, Bits),
-    (0x0043_81b0, Fixed(NONE)),
     (0x0047_aa40, Fixed(NONE)),
     (0x0048_fef0, Fixed(NONE)),
     (0x0049_5d20, Fixed(AN_OBJECT)),
@@ -202,6 +202,7 @@ const BY_ADDRESS: &[u32] = &[
     0x0047_c850,
     0x0042_26e0,
     0x0042_5fd0,
+    0x0040_77c0,
     0x0043_b230,
     0x0043_0830,
     0x0057_cbe0,
@@ -553,8 +554,11 @@ fn world(e: &mut Engine, seed: u32) -> u32 {
     } else {
         let c = object(e, vt);
         e.mem.set_u32(c + 8, [0, 0x400][d.next(2) as usize]);
-        e.mem
-            .set_u32(c + 0xc0, [0x0d00_0010, 0x0d00_0020][d.next(2) as usize]);
+        const CELL_WORLD: u32 = 0xc0;
+        const WORLD_PERSISTENT_CELL: u32 = 0x34;
+        let world = [WORLD_SPACE + 0x10, WORLD_SPACE + 0x20][d.next(2) as usize];
+        e.mem.set_u32(c + CELL_WORLD, world);
+        e.mem.set_u32(world + WORLD_PERSISTENT_CELL, c);
         c
     };
     e.mem.set_u32(r + 0x18 + SLOT_ANSWERS, cell);

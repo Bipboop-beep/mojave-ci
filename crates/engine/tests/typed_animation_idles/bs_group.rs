@@ -11,7 +11,7 @@
 //! (their cells), the node's world translation and the INI collection's instance getter, each
 //! logged with its words.
 
-use super::{block, dirty, log_call, ret, Runtime, CTRL, ROUNDING_BY_THREAD, ZERO_VECTOR};
+use super::{block, dirty, log_call, ret, Runtime, ROUNDING_BY_THREAD, ZERO_VECTOR};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::animation::bs_group;
@@ -20,8 +20,9 @@ use engine_typed::animation::helpers::Animation;
 /// The sequence base constructor, the group clear and kill, the manager's deactivate-all and activate, the begin and end times, the
 /// node's world translation and the INI collection's getter.
 const SEQUENCE_BASE_CONSTRUCT: u32 = 0x00a3_16a0;
-const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
-const INI_COLLECTION_INSTANCE: u32 = 0x0044_f560;
+const SEQUENCE_ACTIVATE: u32 = 0x00a3_4f20;
+const ENSURE_COLLECTION: u32 = 0x0044_f570;
+const INI_COLLECTION_INSTANCE: u32 = 0x011f_96a0;
 /// The play group's call (`00494740`), stood in by the runtime's world; the lip driver's start
 /// needs it to store the new sequence into slot 3, so this module re-registers it.
 /// The `Animation` fields the tail's tests touch: slot 3's sequence, the time, the lip time,
@@ -39,8 +40,8 @@ fn world_for(e: &mut Engine) {
         log_call(e, SEQUENCE_BASE_CONSTRUCT, a);
         ret(0)
     });
-    e.register(MANAGER_ACTIVATE, |e, a| {
-        log_call(e, MANAGER_ACTIVATE, a);
+    e.register(SEQUENCE_ACTIVATE, |e, a| {
+        log_call(e, SEQUENCE_ACTIVATE, a);
         ret(0)
     });
 }
@@ -458,14 +459,13 @@ fn special_idle_auto_builds_the_setting() {
             e.map(0x011c_4000, 0x1000);
             e.map(0x0127_1000, 0x1000);
             super::exit_path(e);
-            // The INI collection: a fresh object whose add slot (4) is a stand-in; its
-            // address goes into a cell the getter's stand-in answers from.
             let vtable = block(e, 8, &[super::VT_FN, super::VT_FN + 4]);
             let collection = block(e, 0x10, &[vtable]);
-            e.mem.set_u32(CTRL + 0x70, collection);
-            e.register(INI_COLLECTION_INSTANCE, |e, a| {
-                log_call(e, INI_COLLECTION_INSTANCE, a);
-                ret(e.mem.u32(CTRL + 0x70))
+            e.map(INI_COLLECTION_INSTANCE, 4);
+            e.mem.set_u32(INI_COLLECTION_INSTANCE, collection);
+            e.register(ENSURE_COLLECTION, |e, a| {
+                log_call(e, ENSURE_COLLECTION, a);
+                ret(0)
             });
             e.register(super::VT_FN + 4, |e, a| {
                 log_call(e, super::VT_FN + 4, a);

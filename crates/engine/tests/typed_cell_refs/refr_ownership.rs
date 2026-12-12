@@ -218,14 +218,26 @@ fn world(e: &mut Engine, seed: u32) -> World {
         let cell = if d.next(3) == 0 {
             0
         } else {
-            let c = block(e, 0x20);
+            const WORLD_SPACE: u32 = 0xc0;
+            const CELL_EXTRA: u32 = 0x28;
+            let c = block(e, WORLD_SPACE + 4);
+            e.mem.set_u32(c + WORLD_SPACE, 0);
             e.mem
                 .set_u32(c + C_OWNER, [0, forms[0], forms[1]][d.next(3) as usize]);
             e.mem
                 .set_u32(c + C_GLOBAL, [0, 0x0c00_0001][d.next(2) as usize]);
             e.mem
                 .set_u32(c + C_RANK, [u32::MAX, 2, 0xffff_fffe][d.next(3) as usize]);
-            e.mem.set_u32(c + C_ZONE, zone(&mut d));
+            let zone_id = zone(&mut d);
+            e.mem.set_u32(c + C_ZONE, zone_id);
+            for (list, field) in [
+                (L_ZONE, C_ZONE),
+                (L_RANK, C_RANK),
+                (L_OWNER, C_OWNER),
+                (L_GLOBAL, C_GLOBAL),
+            ] {
+                e.mem.set_u32(c + CELL_EXTRA + list, e.mem.u32(c + field));
+            }
             c
         };
         e.mem.set_u32(b + CELL, cell);
@@ -376,6 +388,7 @@ fn owner() {
     Diff::new(entry!(0x0056_7790, refr_ownership::owner(u32) -> u32))
         .goes_by_address(BATCH_NATIVES)
         .on_reference()
+        .goes_by_address(&[0x0046_10d0])
         .run()
         .assert_same();
 }
@@ -385,6 +398,7 @@ fn is_part_of_evil_faction() {
     Diff::new(entry!(0x0056_78a0, refr_ownership::is_part_of_evil_faction(u32) -> bool))
         .goes_by_address(BATCH_NATIVES)
         .on_reference()
+        .goes_by_address(&[0x0046_10d0])
         .run()
         .assert_same();
 }
@@ -405,6 +419,7 @@ fn ownership_rank() {
         .goes_by_address(BATCH_NATIVES)
         .on_reference()
         .goes_by_address(&[0x0046_10d0])
+        .goes_by_address(&[0x0042_5fd0])
         .run()
         .assert_same();
 }
@@ -423,6 +438,8 @@ fn encounter_zone() {
     Diff::new(entry!(0x0056_7d20, refr_ownership::encounter_zone(u32) -> u32))
         .goes_by_address(BATCH_NATIVES)
         .on_reference()
+        .goes_by_address(&[0x0046_10d0])
+        .goes_by_address(&[0x0042_5fd0])
         .run()
         .assert_same();
 }
@@ -432,6 +449,8 @@ fn cell_encounter_zone() {
     Diff::new(entry!(0x0056_7d90, refr_ownership::cell_encounter_zone(u32) -> u32))
         .goes_by_address(BATCH_NATIVES)
         .on_reference()
+        .goes_by_address(&[0x0046_10d0])
+        .goes_by_address(&[0x0042_5fd0])
         .run()
         .assert_same();
 }
@@ -566,6 +585,7 @@ fn calc_level() {
         .goes_by_address(BATCH_NATIVES)
         .with(BYTES)
         .goes_by_address(&[0x0052_6190])
+        .goes_by_address(&[0x0042_5fd0, 0x0046_10d0])
         .run()
         .assert_same();
 }

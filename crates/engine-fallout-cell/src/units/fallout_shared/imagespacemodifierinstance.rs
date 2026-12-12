@@ -1705,8 +1705,9 @@ mod tests {
         record(&mut e);
         assert_eq!(e.call(0x00529660, &args![this, 1u32]).u32(), this);
         let log = recorded(&mut e);
-        assert_eq!(log.len(), 7);
-        assert_eq!(log[6], (OPERATOR_DELETE_SIZED, vec![this, 0x30]));
+        assert_eq!(log.len(), 8);
+        assert_eq!(log[0], (0x0052_9690, vec![this]));
+        assert_eq!(log[7], (OPERATOR_DELETE_SIZED, vec![this, 0x30]));
         record(&mut e);
         e.call(0x00529660, &args![this, 0u32]);
         assert!(calls_to(&recorded(&mut e), OPERATOR_DELETE_SIZED).is_empty());
@@ -2151,6 +2152,18 @@ mod tests {
         assert_eq!(e.mem.u32(this + 0x2c), 2);
     }
 
+    fn temp_dtor_calls(this: u32, address: u32) -> Vec<Call> {
+        let mut calls = Vec::new();
+        if address != 0x0052_a040 {
+            if !matches!(address, 0x0052_a8f0 | 0x0052_a650) {
+                calls.push((0x0052_a650, vec![this]));
+            }
+            calls.push((0x0052_a040, vec![this]));
+        }
+        calls.extend(dtor_calls(this));
+        calls
+    }
+
     #[test]
     fn temp_family_destructors_free_their_own_sizes() {
         for (address, size) in [
@@ -2163,12 +2176,16 @@ mod tests {
             let this = e.mem.alloc(size);
             record(&mut e);
             assert_eq!(e.call(address, &args![this, 1u32]).u32(), this);
-            let mut expected = dtor_calls(this);
+            let mut expected = temp_dtor_calls(this, address);
             expected.push((OPERATOR_DELETE_SIZED, vec![this, size]));
             assert_eq!(recorded(&mut e), expected, "{address:08x}");
             record(&mut e);
             e.call(address, &args![this, 0u32]);
-            assert_eq!(recorded(&mut e), dtor_calls(this), "{address:08x}");
+            assert_eq!(
+                recorded(&mut e),
+                temp_dtor_calls(this, address),
+                "{address:08x}"
+            );
         }
     }
 
@@ -2179,7 +2196,11 @@ mod tests {
             let this = e.mem.alloc(0x20);
             record(&mut e);
             e.call(address, &args![this]);
-            assert_eq!(recorded(&mut e), dtor_calls(this), "{address:08x}");
+            assert_eq!(
+                recorded(&mut e),
+                temp_dtor_calls(this, address),
+                "{address:08x}"
+            );
         }
     }
 

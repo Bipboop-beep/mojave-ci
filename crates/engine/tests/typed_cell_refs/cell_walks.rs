@@ -233,6 +233,7 @@ fn push_node(e: &mut Engine, list: u32, item: u32) {
 }
 
 fn stand_ins(e: &mut Engine) {
+    super::form_globals(e);
     const EXTRA_DATA: u32 = 0x28;
     e.register(0x0042_1820, |e, a| {
         ret(e.mem.u32(a[0] - EXTRA_DATA + CELL_DETACH))
@@ -422,6 +423,10 @@ fn stand_ins(e: &mut Engine) {
     // link), its base form set, the owner set on its extra data list (the owner kept) and its
     // slot 0x48 (the owner set's mark of the change).
     e.register(0x0040_1000, |e, a| {
+        const LIST_NODE_BYTES: u32 = 12;
+        if a[0] == LIST_NODE_BYTES {
+            return ret(e.mem.alloc(LIST_NODE_BYTES));
+        }
         let n = e.mem.u32(BLOCKS);
         e.mem.set_u32(BLOCKS, n + 1);
         ret(if n % 3 == 2 {
@@ -951,6 +956,7 @@ fn references_in_range_through_doors() {
     ))
     .walks_case()
     .goes_by_address(&[0x0048_f200])
+    .goes_by_address(&[0x0047_05c0, 0x0048_3710])
     .inputs(&[
         Input::Of(SEEDS),
         Input::Of(LIMITS),
@@ -983,6 +989,7 @@ fn references_in_range_through_doors_rounds_the_room_by_thread() {
         ))
         .walks_case()
         .goes_by_address(&[0x0048_f200])
+        .goes_by_address(&[0x0047_05c0, 0x0048_3710])
         .control_words(&[control])
         .inputs(&[Input::Of(SEEDS), Input::Flag])
         .setup(|e, case| {
@@ -1062,6 +1069,7 @@ fn range_walk_seeds_reach_every_branch() {
 fn visited_cells_drop() {
     Diff::new(entry!(0x0054_da00, cell_walks::visited_cells_drop(u32)))
         .walks_case()
+        .goes_by_address(&[0x0048_3710])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             stand_ins(e);

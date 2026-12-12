@@ -687,6 +687,7 @@ mod tests {
             vec![
                 0x00cc3d60,
                 CLONE_LOCK,
+                0x00cc_3b30,
                 OPERATOR_NEW,
                 BASE_CONSTRUCT,
                 0x0900_0101,

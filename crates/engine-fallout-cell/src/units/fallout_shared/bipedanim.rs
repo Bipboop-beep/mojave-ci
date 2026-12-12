@@ -4158,6 +4158,10 @@ mod tests {
     /// and the `NiPointer` functions keep the pointer in their four bytes),
     /// with the exe pages the translations read mapped.
     fn engine() -> Engine {
+        engine_with(&[])
+    }
+
+    fn engine_with(real: &[u32]) -> Engine {
         let mut e = Engine::new();
         for (start, length) in [
             (0x0101_6000u32, 0x1000u32),
@@ -4171,7 +4175,7 @@ mod tests {
         ] {
             e.map(start, length);
         }
-        for &address in CALLEES {
+        for &address in CALLEES.iter().filter(|a| !real.contains(a)) {
             e.register(address, |_, _| Ret::default());
         }
         e.register(MEMSET, |e, a| {
@@ -6774,7 +6778,7 @@ mod tests {
 
     #[test]
     fn attaching_a_geometry_binds_its_bones_to_the_objects_found() {
-        let mut e = engine();
+        let mut e = engine_with(&[FN_004ADDA0]);
         let (data, table, _, _) = bone_scene(&mut e);
         let geometry = geometry_object(&mut e, &[(0xdc, 0)]);
         let parent = object_with_slots(&mut e, &[(0xdc, 0)]);
@@ -6870,7 +6874,7 @@ mod tests {
 
     #[test]
     fn children_that_are_not_geometries_are_moved_out_of_the_node() {
-        let mut e = engine();
+        let mut e = engine_with(&[FN_004ADE20]);
         names_are(&mut e);
         let node = node_object(&mut e, &[(0x18, 0), (0xe8, 0)]);
         let moved_child = node_object(&mut e, &[(0x18, 0)]);
@@ -6924,7 +6928,7 @@ mod tests {
 
     #[test]
     fn a_child_that_is_a_geometry_is_attached_with_the_callers_flag() {
-        let mut e = engine();
+        let mut e = engine_with(&[FN_004ADDA0]);
         names_are(&mut e);
         let node = node_object(&mut e, &[(0x18, 0), (0xe8, 0)]);
         let child = geometry_object(&mut e, &[]);
@@ -7593,7 +7597,7 @@ mod tests {
 
     #[test]
     fn queueing_through_a_fresh_handle_builds_and_destroys_it() {
-        let mut e = engine();
+        let mut e = engine_with(&[FN_004AEE60]);
         let this = biped(&mut e);
         let model = block(&mut e, 0x40);
         set_slot(&mut e, this, 2, 0x1111, model, 0);

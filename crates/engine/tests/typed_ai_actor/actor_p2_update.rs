@@ -225,7 +225,7 @@ const STAND_INS: [u32; 116] = [
 
 /// The `typed_call!`s outside the leaves: the AI family's (run as their translations here, or
 /// stand-ins) and the other families' (stand-ins, or getters run as their translations).
-const BY_ADDRESS: [u32; 108] = [
+const BY_ADDRESS: [u32; 110] = [
     0x0045_cbc0,
     0x0049_64d0,
     0x0049_8910,
@@ -334,6 +334,8 @@ const BY_ADDRESS: [u32; 108] = [
     0x0088_b0a0,
     0x0043_7bd0,
     0x0068_a7d0,
+    0x004a_4240,
+    0x0054_7770,
 ];
 
 /// The scenarios.

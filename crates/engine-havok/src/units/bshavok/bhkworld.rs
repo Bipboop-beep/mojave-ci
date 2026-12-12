@@ -6977,7 +6977,8 @@ mod tests {
                 0x0400_900c,
                 TLS_GET_VALUE,
                 0x00cb_0da0,
-                0x0400_9124
+                0x0400_9124,
+                0x00c6_88b0,
             ]
         );
         assert_eq!(calls_to(&seen, 0x00cb_0da0), [[0x0abc_0000]]);

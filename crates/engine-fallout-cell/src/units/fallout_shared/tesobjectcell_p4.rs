@@ -1257,17 +1257,23 @@ mod tests {
 
     #[test]
     fn scalar_deleting_destructor_of_the_form_reference_map() {
-        scalar_deleting(
+        deleting_chain(
             0x0055_8e20,
             &[MAP_REMOVE_ALL, MAP_BASE_DESTRUCT_FORM_REFERENCE],
+            &[
+                0x0055_9020,
+                MAP_REMOVE_ALL,
+                MAP_BASE_DESTRUCT_FORM_REFERENCE,
+            ],
         );
     }
 
     #[test]
     fn scalar_deleting_destructor_of_the_multi_bound_map() {
-        scalar_deleting(
+        deleting_chain(
             0x0055_8e50,
             &[MAP_REMOVE_ALL, MAP_BASE_DESTRUCT_MULTI_BOUND],
+            &[0x0055_91d0, MAP_REMOVE_ALL, MAP_BASE_DESTRUCT_MULTI_BOUND],
         );
     }
 
@@ -1570,6 +1576,7 @@ mod tests {
         assert_eq!(
             calls(&log),
             vec![
+                (0x0055_9bc0, vec![map]),
                 (fake(MAP_SLOT_CLEAR_VALUE), vec![map, first]),
                 (fake(MAP_SLOT_CLEAR_VALUE), vec![map, second]),
                 (SCRAP_HEAP_DESTRUCT, vec![map + 0x14]),
@@ -1656,7 +1663,13 @@ mod tests {
         e.call_log = Some(vec![]);
         e.call(0x0055_97d0, &args![list, element]);
         let log = e.call_log.take().unwrap();
-        assert_eq!(calls(&log), vec![(LIST_ALLOCATE_NODE, vec![list])]);
+        assert_eq!(
+            calls(&log),
+            vec![
+                (LIST_ALLOCATE_NODE, vec![list]),
+                (0x0055_9a70, vec![list, node])
+            ]
+        );
         assert_eq!(e.mem.u32(node + 8), 0xabcd);
         assert_eq!(e.mem.u32(list), node);
         assert_eq!(e.mem.u32(list + 4), node);
@@ -1724,6 +1737,7 @@ mod tests {
         assert_eq!(
             calls(&log),
             vec![
+                (0x0055_9c30, vec![list]),
                 (0x0055_9c90, vec![list, node]),
                 (LIST_FREE_NODE, vec![list + 8, node]),
                 (LIST_OWNER_BASE_DESTRUCT, vec![list]),
@@ -1784,7 +1798,7 @@ mod tests {
         deleting_chain(
             0x0055_99d0,
             &[SCRAP_HEAP_DESTRUCT],
-            &[SCRAP_HEAP_DESTRUCT, 0x0055_96a0],
+            &[0x0055_96e0, SCRAP_HEAP_DESTRUCT, 0x0055_96a0],
         );
     }
 
@@ -1889,9 +1903,14 @@ mod tests {
             NI_T_MAP_REFERENCE_REFERENCE_VTABLE,
             MAP_BASE_DESTRUCT_REFERENCE_REFERENCE,
         );
-        scalar_deleting(
+        deleting_chain(
             0x0055_9cf0,
             &[MAP_REMOVE_ALL, MAP_BASE_DESTRUCT_REFERENCE_REFERENCE],
+            &[
+                0x0055_9d90,
+                MAP_REMOVE_ALL,
+                MAP_BASE_DESTRUCT_REFERENCE_REFERENCE,
+            ],
         );
     }
 
@@ -1922,6 +1941,7 @@ mod tests {
             0x0055_9e80,
             &[MAP_REMOVE_ALL, DEALLOCATE_MANAGED],
             &[
+                0x0055_9f90,
                 MAP_REMOVE_ALL,
                 0x0055_9ff0,
                 MAP_REMOVE_ALL,
@@ -2031,6 +2051,7 @@ mod tests {
         assert_eq!(
             calls(&log),
             vec![
+                (0x0055_a160, vec![map]),
                 (ALLOCATE, vec![0x14]),
                 (0x0055_a220, vec![block]),
                 (ITEM_ALLOCATOR_CONSTRUCT, vec![block])

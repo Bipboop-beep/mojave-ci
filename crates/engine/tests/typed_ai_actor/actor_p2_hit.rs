@@ -618,6 +618,15 @@ fn actor_p2_hit_hit_effects_and_the_g120_seam_match_the_translation() {
         0x004a_46b0,
         0x0052_4c90,
     ])
+    .goes_by_address(&[
+        0x004a_3a70,
+        0x004a_3bc0,
+        0x004a_4100,
+        0x004a_4140,
+        0x004a_4180,
+        0x004a_41e0,
+        0x004a_4220,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_cases(8)
     .stack_bytes(0x80)
