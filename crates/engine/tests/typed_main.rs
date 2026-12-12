@@ -4650,7 +4650,7 @@ fn main_p2_world_pass() {
             0x00b9_7e30,
             0x00b9_8380,
         ])
-        .goes_by_address(&[0x004f_b0b0])
+        .goes_by_address(&[0x0040_df90, 0x004f_b0b0])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .max_cases(8)
         .setup(|e, c| {
