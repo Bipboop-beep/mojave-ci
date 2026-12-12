@@ -747,22 +747,6 @@ fn bsaudio_00ad7c00() {
 }
 
 #[test]
-fn bsaudio_00ad7c30() {
-    Diff::new(entry!(
-        0x00ad7c30,
-        audio::bsaudio::fn_00ad7c30(Ptr<BSAudio>)
-    ))
-    .doubled()
-    .setup(|e, _| {
-        world(e);
-        let audio = e.new_object::<BSAudio>();
-        vec![audio.addr()]
-    })
-    .run()
-    .assert_same();
-}
-
-#[test]
 fn bsaudio_00ad7c50() {
     Diff::new(entry!(
         0x00ad7c50,

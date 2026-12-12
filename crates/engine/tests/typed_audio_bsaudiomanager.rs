@@ -637,6 +637,11 @@ fn world(e: &mut Engine) {
 /// the two message indexes set.
 fn manager(e: &mut Engine) -> Ptr<BSAudioManager> {
     let this = e.new_object::<BSAudioManager>();
+    init_manager(e, this);
+    this
+}
+
+fn init_manager(e: &mut Engine, this: Ptr<BSAudioManager>) {
     for offset in [0x54u32, 0x64, 0x74, 0x84] {
         map_construct(e, this.addr() + offset, 4);
     }
@@ -644,13 +649,17 @@ fn manager(e: &mut Engine) -> Ptr<BSAudioManager> {
     e.mem.set_u32(this.addr() + 0x08, 1); // the processing list index
     e.mem.set_u32(this.addr() + 0x180, 1); // the next sound id
     e.mem.set_u32(AUDIO_OBJECT + 5, 1);
-    this
 }
 
 /// A manager object with four queued free messages.
 fn queue_world(e: &mut Engine) -> Ptr<BSAudioManager> {
     world(e);
     let this = manager(e);
+    fill_messages(e, this);
+    this
+}
+
+fn fill_messages(e: &mut Engine, this: Ptr<BSAudioManager>) {
     let mut head = 0;
     for _ in 0..4 {
         let message = e.mem.alloc(0x20);
@@ -659,7 +668,6 @@ fn queue_world(e: &mut Engine) -> Ptr<BSAudioManager> {
     }
     e.mem.set_u32(this.addr() + 0x24 + 8, head);
     e.mem.set_u32(this.addr() + 0x24, 4);
-    this
 }
 
 /// A sound-state record at `address` (the map's value) holding `id`, a volume, a duration and
@@ -2362,6 +2370,30 @@ fn bsaudiomanager_00adc0d0() {
         let this = queued(e, c.word(2));
         e.mem.set_f64(0x0101_7b70, 1000.0);
         vec![this.addr(), c.word(0), c.f32(1).to_bits()]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn volume_change_reaches_the_audio_managers_queue() {
+    use audio::bsaudio::BSAudio;
+    const MANAGER_OBJECT: u32 = 0x011f_6ef0;
+    const ENABLED: u32 = 5;
+    Diff::new(entry!(
+        0x00ad_7c30,
+        audio::bsaudio::notify_volume_change(Ptr<BSAudio>)
+    ))
+    .family(&audio::AUDIO)
+    .inputs(&[Input::Flag])
+    .setup(|e, case| {
+        world(e);
+        let manager = Ptr::new(MANAGER_OBJECT);
+        init_manager(e, manager);
+        fill_messages(e, manager);
+        e.mem
+            .set_u8(AUDIO_OBJECT + ENABLED, u8::from(case.word(0) != 0));
+        vec![AUDIO_OBJECT]
     })
     .run()
     .assert_same();

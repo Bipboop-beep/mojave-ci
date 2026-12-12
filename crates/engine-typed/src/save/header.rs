@@ -3,14 +3,13 @@
 //! title, level, location, play time, then the screenshot's pixels) and read back (the magic
 //! check, the size-dependent block, the width and height, and the pixels skipped); the entry fill
 //! from a header and the screenshot image loader.
-//!
-//! Each function keeps the translation's body and call structure. Integer and pointer work only:
-//! every function is exact.
 
 use super::FAMILY;
+use crate::crt;
 use engine_core::layout;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
+use engine_core::x87::{x87_div, x87_m32, x87_mul, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
 layout! {
@@ -22,80 +21,23 @@ layout! {
     }
 }
 
-/// The global pointer to the magic string every save file starts with.
 const HEADER_MAGIC: u32 = 0x011a_2224;
-/// The save/load manager pointer (`011de134`).
 const SAVE_LOAD_MANAGER: u32 = 0x011d_e134;
-/// The player character pointer.
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
-/// `_strlen` (cdecl).
-const STRLEN: u32 = 0x00ec_6130;
-/// `00408b20`: compares two strings (0 when equal).
 const STRCMP: u32 = 0x0040_8b20;
-/// `00403d30` and `00ec61c0`: fill a buffer with a byte (buffer, byte, count).
-const MEMSET_SMALL: u32 = 0x0040_3d30;
-const MEMSET: u32 = 0x00ec_61c0;
-/// `00406d30`: copies a string into a sized buffer; `00406d50`: appends.
-const STRING_COPY: u32 = 0x0040_6d30;
-const STRING_APPEND: u32 = 0x0040_6d50;
-/// `00403df0`: the string value of a setting.
-const SETTING_STRING: u32 = 0x0040_3df0;
-/// `00408d60`: the address of a setting's value.
 const SETTING_VALUE_ADDRESS: u32 = 0x0040_8d60;
-/// `_ftol2_sse` (`00ec62c0`): truncates a `double` (two words) to an integer.
-const FTOL: u32 = 0x00ec_62c0;
-/// `BGSSaveGameBuffer` constructor, destructor, `Save`, `SaveData` and `SaveString`.
-const WRITER_CONSTRUCT: u32 = 0x0086_5bd0;
-const WRITER_DESTRUCT: u32 = 0x0086_5c10;
-const WRITER_SAVE: u32 = 0x0086_5c40;
-const WRITER_SAVE_DATA: u32 = 0x0086_5e50;
-const WRITER_SAVE_STRING: u32 = 0x0086_5e70;
-/// `BGSSaveLoadFile::Write`/`Read`/`GetFilePosition`/`SeekSet`/`SeekCurrent`.
-const FILE_WRITE: u32 = 0x0084_6330;
-const FILE_READ: u32 = 0x0084_6300;
-const FILE_POSITION: u32 = 0x0084_6400;
-const FILE_SEEK_SET: u32 = 0x0084_6440;
-const FILE_SEEK_CURRENT: u32 = 0x0084_6490;
-/// `BGSLoadGameBuffer` constructor / attach / raw read / string read / destructor.
-const READER_CONSTRUCT: u32 = 0x0086_46b0;
-const READER_ATTACH: u32 = 0x0086_4740;
-const READER_LOAD_RAW: u32 = 0x0086_4980;
-const READER_LOAD_STRING: u32 = 0x0086_49a0;
-const READER_DESTRUCT: u32 = 0x0086_46f0;
-/// The header size getter (`0066d730`).
-const HEADER_SIZE_GETTER: u32 = 0x0066_d730;
-/// The full header size; the readers treat it specially.
 const FULL_HEADER_SIZE: u32 = 0x30;
-/// `00424940`: the manager's "no real screenshot" byte.
-const NO_SCREENSHOT_FLAG: u32 = 0x0042_4940;
-/// `004dc200` / `004dc1f0`: the ratio that decides the screenshot size.
 const SCREEN_NUMERATOR: u32 = 0x004d_c200;
 const SCREEN_DENOMINATOR: u32 = 0x004d_c1f0;
-/// The `double` the ratio is compared with.
 const RATIO_LIMIT: u32 = 0x0101_de30;
-/// Location name and play time getters.
-const GET_LOCATION_NAME: u32 = 0x0085_1b40;
-const GET_PLAY_TIME: u32 = 0x0085_1bf0;
-/// Player name, title and level.
 const PLAYER_NAME: u32 = 0x0055_d520;
-const PLAYER_TITLE: u32 = 0x0047_e0e0;
-const PLAYER_LEVEL: u32 = 0x0087_f9f0;
-/// Settings: the game name, the screenshot directory and the screenshot-enabled object.
 const GAME_NAME_SETTING: u32 = 0x011c_3cb4;
 const SCREENSHOT_DIRECTORY_SETTING: u32 = 0x011c_3f74;
 const SCREENSHOT_ENABLED_SETTING: u32 = 0x011d_e2fc;
-/// The string appended after the file name in the screenshot path.
 const SCREENSHOT_EXTENSION: u32 = 0x0107_f794;
-/// `TakeSaveGameScreenShot` (`(width pointer, height pointer, path)`).
 const TAKE_SCREENSHOT: u32 = 0x0087_8f60;
-/// `0064dac0`: the address of a pixel data object's pixels.
-const PIXEL_DATA_POINTER: u32 = 0x0064_dac0;
-/// The default name text when the header block starts with a bar.
 const DEFAULT_NAME: u32 = 0x0101_8348;
-/// `operator new` (cdecl: size).
-const OPERATOR_NEW: u32 = 0x00aa_13e0;
 
-/// The screenshot size: 0x200 square when the ratio is below the limit, else 0x1b0.
 const LARGE_SIZE: u32 = 0x200;
 const SMALL_SIZE: u32 = 0x1b0;
 
@@ -119,30 +61,83 @@ const TEXT_SIZE: u32 = 0x104;
 /// `BGSSaveLoadHeader::SaveHeader` (Xbox PDB): writes the header of `file`.
 pub fn bgssaveloadheader_save_header(e: &mut Engine, file: Ptr) {
     let magic = e.global::<u32>(HEADER_MAGIC);
-    let length = e.call(STRLEN, &args![magic]).u32();
-    e.call(FILE_WRITE, &args![file, magic, length]);
+    let length = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_6130,
+        crate::crt::string::strlen(e, crate::word_as(magic))
+    );
+    typed_call!(
+        crate::save::FAMILY,
+        0x0084_6330,
+        crate::save::save_file::file_write(
+            e,
+            crate::word_as(file),
+            crate::word_as(magic),
+            crate::word_as(length)
+        )
+    );
     e.with_stack(FRAME_SIZE, |e, frame| {
         let base = frame.addr();
         let writer = base + FRAME_WRITER;
-        e.call(WRITER_CONSTRUCT, &args![writer]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5bd0,
+            crate::save::savegame_buffer::construct(e, crate::word_as(writer))
+        );
         let manager = e.global::<u32>(SAVE_LOAD_MANAGER);
         let save_data = |e: &mut Engine, address: u32, size: u32| {
-            e.call(WRITER_SAVE_DATA, &args![writer, address, size, 0u32]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_5e50,
+                crate::save::savegame_buffer::save_bytes(
+                    e,
+                    crate::word_as(writer),
+                    crate::word_as(address),
+                    crate::word_as(size),
+                    0u32
+                )
+            );
         };
 
-        let version = e.call(HEADER_SIZE_GETTER, &args![manager]).u32();
+        let version = typed_call!(
+            crate::scene::FAMILY,
+            0x0066_d730,
+            crate::scene::tree_collision::capsule_info_size(e, crate::word_as(manager))
+        );
         e.mem.set_u32(base + FRAME_VERSION_WORD, version);
         save_data(e, base + FRAME_VERSION_WORD, 4);
 
         let name_block = base + FRAME_NAME_BLOCK;
-        e.call(MEMSET_SMALL, &args![name_block, 0u32, 0x40u32]);
-        let game_name = e.call(SETTING_STRING, &args![GAME_NAME_SETTING]).u32();
-        e.call(STRING_APPEND, &args![name_block, 0x40u32, game_name]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_3d30,
+            crate::crt::mem::memset_wrapper(
+                e,
+                crate::word_as(name_block),
+                crate::word_as(0u32),
+                0x40u32
+            )
+        );
+        let game_name = typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_3df0,
+            crate::game_update::readers::setting_string(e, crate::word_as(GAME_NAME_SETTING))
+        );
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_6d50,
+            crate::crt::game_wrappers::strcat_s(
+                e,
+                crate::word_as(name_block),
+                0x40u32,
+                crate::word_as(game_name)
+            )
+        );
         save_data(e, name_block, 0x40);
 
         let numerator = e.call(SCREEN_NUMERATOR, &[]).i32();
         let denominator = e.call(SCREEN_DENOMINATOR, &[]).i32();
-        let ratio = f64::from(numerator) / f64::from(denominator);
+        let ratio = x87_div(f64::from(numerator), f64::from(denominator));
         let limit: f64 = e.global(RATIO_LIMIT);
         let size = if ratio < limit {
             LARGE_SIZE
@@ -154,22 +149,63 @@ pub fn bgssaveloadheader_save_header(e: &mut Engine, file: Ptr) {
 
         let path = base + FRAME_PATH;
         e.mem.set_u8(path, 0);
-        e.call(MEMSET, &args![path + 1, 0u32, 0x103u32]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_61c0,
+            crate::crt::mem::memset(e, crate::word_as(path + 1), 0u32, 0x103u32)
+        );
         let enabled = e
             .call(SETTING_VALUE_ADDRESS, &args![SCREENSHOT_ENABLED_SETTING])
             .u32();
         if e.mem.u8(enabled) != 0 {
-            let directory = e
-                .call(SETTING_STRING, &args![SCREENSHOT_DIRECTORY_SETTING])
-                .u32();
-            e.call(STRING_COPY, &args![path, TEXT_SIZE, directory]);
+            let directory = typed_call!(
+                crate::game_update::FAMILY,
+                0x0040_3df0,
+                crate::game_update::readers::setting_string(
+                    e,
+                    crate::word_as(SCREENSHOT_DIRECTORY_SETTING)
+                )
+            );
+            typed_call!(
+                crate::crt::FAMILY,
+                0x0040_6d30,
+                crate::crt::game_wrappers::strcpy_s(
+                    e,
+                    crate::word_as(path),
+                    crate::word_as(TEXT_SIZE),
+                    crate::word_as(directory)
+                )
+            );
             let name = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, file));
-            e.call(STRING_APPEND, &args![path, TEXT_SIZE, name]);
-            e.call(STRING_APPEND, &args![path, TEXT_SIZE, SCREENSHOT_EXTENSION]);
+            typed_call!(
+                crate::crt::FAMILY,
+                0x0040_6d50,
+                crate::crt::game_wrappers::strcat_s(
+                    e,
+                    crate::word_as(path),
+                    crate::word_as(TEXT_SIZE),
+                    crate::word_as(name)
+                )
+            );
+            typed_call!(
+                crate::crt::FAMILY,
+                0x0040_6d50,
+                crate::crt::game_wrappers::strcat_s(
+                    e,
+                    crate::word_as(path),
+                    crate::word_as(TEXT_SIZE),
+                    crate::word_as(SCREENSHOT_EXTENSION)
+                )
+            );
         }
 
         let mut pixel_data = 0u32;
-        if e.call(NO_SCREENSHOT_FLAG, &args![manager]).u8() == 0 {
+        if typed_call!(
+            crate::extra_data::FAMILY,
+            0x0042_4940,
+            crate::extra_data::classes::byte_at_c(e, crate::word_as(manager))
+        ) == 0
+        {
             pixel_data = e
                 .call(
                     TAKE_SCREENSHOT,
@@ -179,12 +215,14 @@ pub fn bgssaveloadheader_save_header(e: &mut Engine, file: Ptr) {
         } else {
             let numerator = e.call(SCREEN_NUMERATOR, &[]).i32();
             let denominator = e.call(SCREEN_DENOMINATOR, &[]).i32();
-            #[allow(clippy::cast_possible_truncation)] // The ratio as the exe keeps it, a float.
-            let ratio = (f64::from(numerator) / f64::from(denominator)) as f32;
+            let ratio = x87_store32(x87_div(f64::from(numerator), f64::from(denominator)));
             let height = e.mem.i32(base + FRAME_HEIGHT);
-            let scaled = e
-                .call(FTOL, &args![f64::from(height) * f64::from(ratio)])
-                .u32();
+            let product = x87_mul(f64::from(height), x87_m32(ratio));
+            let scaled = crt::low_word(typed_call!(
+                crt::FAMILY,
+                0x00ec_62c0,
+                crt::math::ftol2_sse(e, product)
+            ));
             e.mem.set_u32(base + FRAME_HEIGHT, scaled);
         }
         save_data(e, base + FRAME_WIDTH, 4);
@@ -196,37 +234,132 @@ pub fn bgssaveloadheader_save_header(e: &mut Engine, file: Ptr) {
 
         let player = e.global::<u32>(PLAYER_POINTER);
         let player_name = e.call(PLAYER_NAME, &args![player]).u32();
-        e.call(WRITER_SAVE_STRING, &args![writer, player_name, 0u32]);
-        let title = e.call(PLAYER_TITLE, &args![player]).u32();
-        e.call(WRITER_SAVE_STRING, &args![writer, title, 0u32]);
-        let level = e.call(PLAYER_LEVEL, &args![player]).u16();
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e70,
+            crate::save::savegame_buffer::save_string(
+                e,
+                crate::word_as(writer),
+                crate::word_as(player_name),
+                0u32
+            )
+        );
+        let title = typed_call!(
+            crate::forms::FAMILY,
+            0x0047_e0e0,
+            crate::forms::actor_base_data::karmic_title(e, crate::word_as(player))
+        );
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e70,
+            crate::save::savegame_buffer::save_string(
+                e,
+                crate::word_as(writer),
+                crate::word_as(title),
+                0u32
+            )
+        );
+        let level = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::ai::FAMILY,
+            0x0087_f9f0,
+            crate::ai::actor_core_values::base_calculated_level(e, crate::word_as(player))
+        ))
+        .u16();
         e.mem.set_u32(base + FRAME_LEVEL_WORD, u32::from(level));
         save_data(e, base + FRAME_LEVEL_WORD, 4);
 
         let location = base + FRAME_LOCATION;
-        e.call(GET_LOCATION_NAME, &args![manager, location]);
-        e.call(WRITER_SAVE_STRING, &args![writer, location, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0085_1b40,
+            crate::save::manager_ops::bgssaveloadmanager_get_player_location_name(
+                e,
+                crate::word_as(manager),
+                crate::word_as(location)
+            )
+        );
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e70,
+            crate::save::savegame_buffer::save_string(
+                e,
+                crate::word_as(writer),
+                crate::word_as(location),
+                0u32
+            )
+        );
         let play_time = base + FRAME_PLAY_TIME;
-        e.call(GET_PLAY_TIME, &args![manager, play_time, 1u32]);
-        e.call(WRITER_SAVE_STRING, &args![writer, play_time, 0u32]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0085_1bf0,
+            crate::save::manager_ops::bgssaveloadmanager_get_play_time_string(
+                e,
+                crate::word_as(manager),
+                crate::word_as(play_time),
+                true
+            )
+        );
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5e70,
+            crate::save::savegame_buffer::save_string(
+                e,
+                crate::word_as(writer),
+                crate::word_as(play_time),
+                0u32
+            )
+        );
 
-        e.call(WRITER_SAVE, &args![writer, file]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5c40,
+            crate::save::savegame_buffer::save(e, crate::word_as(writer), crate::word_as(file))
+        );
 
         let width = e.mem.u32(base + FRAME_WIDTH);
         let height = e.mem.u32(base + FRAME_HEIGHT);
         let byte_count = width.wrapping_mul(height).wrapping_mul(3);
-        if e.call(NO_SCREENSHOT_FLAG, &args![manager]).u8() == 0 {
-            let pixels = e
-                .call(PIXEL_DATA_POINTER, &args![pixel_data, 0u32, 0u32])
-                .u32();
-            e.call(FILE_WRITE, &args![file, pixels, byte_count]);
+        if typed_call!(
+            crate::extra_data::FAMILY,
+            0x0042_4940,
+            crate::extra_data::classes::byte_at_c(e, crate::word_as(manager))
+        ) == 0
+        {
+            let pixels = typed_call!(
+                crate::facegen::FAMILY,
+                0x0064_dac0,
+                crate::facegen::image::pixel_bytes(e, crate::word_as(pixel_data), 0u32, 0u32)
+            );
+            typed_call!(
+                crate::save::FAMILY,
+                0x0084_6330,
+                crate::save::save_file::file_write(
+                    e,
+                    crate::word_as(file),
+                    crate::word_as(pixels),
+                    crate::word_as(byte_count)
+                )
+            );
         } else {
-            e.call(FILE_WRITE, &args![file, 0u32, byte_count]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0084_6330,
+                crate::save::save_file::file_write(
+                    e,
+                    crate::word_as(file),
+                    0u32,
+                    crate::word_as(byte_count)
+                )
+            );
         }
         if pixel_data != 0 {
             e.vcall(pixel_data, 0, &args![1u32]);
         }
-        e.call(WRITER_DESTRUCT, &args![writer]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0086_5c10,
+            crate::save::savegame_buffer::destruct(e, crate::word_as(writer))
+        );
     });
 }
 
@@ -237,9 +370,26 @@ pub fn bgssaveloadheader_load_header(e: &mut Engine, file: Ptr) -> u32 {
     let magic = e.global::<u32>(HEADER_MAGIC);
     e.with_stack(0x110, |e, buffer| {
         e.mem.set_u8(buffer.addr(), 0);
-        e.call(MEMSET, &args![buffer.addr() + 1, 0u32, 0x103u32]);
-        let length = e.call(STRLEN, &args![magic]).u32();
-        let read = e.call(FILE_READ, &args![file, buffer, length]).u32();
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_61c0,
+            crate::crt::mem::memset(e, crate::word_as(buffer.addr() + 1), 0u32, 0x103u32)
+        );
+        let length = typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_6130,
+            crate::crt::string::strlen(e, crate::word_as(magic))
+        );
+        let read = typed_call!(
+            crate::save::FAMILY,
+            0x0084_6300,
+            crate::save::save_file::file_read(
+                e,
+                crate::word_as(file),
+                crate::word_as(buffer),
+                crate::word_as(length)
+            )
+        );
         if read == 0 {
             return 0;
         }
@@ -247,14 +397,35 @@ pub fn bgssaveloadheader_load_header(e: &mut Engine, file: Ptr) -> u32 {
             return u32::MAX;
         }
         e.with_stack(0x10, |e, reader| {
-            e.call(READER_CONSTRUCT, &args![reader]);
-            e.call(READER_ATTACH, &args![reader, file]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_46b0,
+                crate::save::load_game_buffer::construct(e, crate::word_as(reader))
+            );
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_4740,
+                crate::save::load_game_buffer::bgs_load_game_buffer_load(
+                    e,
+                    crate::word_as(reader),
+                    crate::word_as(file)
+                )
+            );
             e.with_stack(0x80, |e, scratch| {
                 let header_size = scratch.addr();
                 let name_block = scratch.addr() + 0x10;
                 let width = scratch.addr() + 0x8;
                 let height = scratch.addr() + 0xc;
-                e.call(READER_LOAD_RAW, &args![reader, header_size, 4u32]);
+                typed_call!(
+                    crate::save::FAMILY,
+                    0x0086_4980,
+                    crate::save::load_game_buffer::load_raw(
+                        e,
+                        crate::word_as(reader),
+                        crate::word_as(header_size),
+                        4u32
+                    )
+                );
                 if e.mem.u32(header_size) == FULL_HEADER_SIZE {
                     let current = typed_call!(
                         FAMILY,
@@ -262,21 +433,69 @@ pub fn bgssaveloadheader_load_header(e: &mut Engine, file: Ptr) -> u32 {
                         fn_0084da90(e, reader.cast::<BGSLoadGameBuffer>())
                     );
                     if e.mem.i8(current.wrapping_add(4)) != 0x7c {
-                        e.call(READER_LOAD_RAW, &args![reader, name_block, 0x40u32]);
+                        typed_call!(
+                            crate::save::FAMILY,
+                            0x0086_4980,
+                            crate::save::load_game_buffer::load_raw(
+                                e,
+                                crate::word_as(reader),
+                                crate::word_as(name_block),
+                                0x40u32
+                            )
+                        );
                     }
                 } else {
-                    e.call(READER_LOAD_RAW, &args![reader, name_block, 0x40u32]);
+                    typed_call!(
+                        crate::save::FAMILY,
+                        0x0086_4980,
+                        crate::save::load_game_buffer::load_raw(
+                            e,
+                            crate::word_as(reader),
+                            crate::word_as(name_block),
+                            0x40u32
+                        )
+                    );
                 }
-                e.call(READER_LOAD_RAW, &args![reader, width, 4u32]);
-                e.call(READER_LOAD_RAW, &args![reader, height, 4u32]);
+                typed_call!(
+                    crate::save::FAMILY,
+                    0x0086_4980,
+                    crate::save::load_game_buffer::load_raw(
+                        e,
+                        crate::word_as(reader),
+                        crate::word_as(width),
+                        4u32
+                    )
+                );
+                typed_call!(
+                    crate::save::FAMILY,
+                    0x0086_4980,
+                    crate::save::load_game_buffer::load_raw(
+                        e,
+                        crate::word_as(reader),
+                        crate::word_as(height),
+                        4u32
+                    )
+                );
                 let pixel_bytes = e
                     .mem
                     .u32(width)
                     .wrapping_mul(e.mem.u32(height))
                     .wrapping_mul(3);
-                e.call(FILE_SEEK_CURRENT, &args![file, pixel_bytes]);
+                typed_call!(
+                    crate::save::FAMILY,
+                    0x0084_6490,
+                    crate::save::save_file::seek_current(
+                        e,
+                        crate::word_as(file),
+                        crate::word_as(pixel_bytes)
+                    )
+                );
                 let size = e.mem.u32(header_size);
-                e.call(READER_DESTRUCT, &args![reader]);
+                typed_call!(
+                    crate::save::FAMILY,
+                    0x0086_46f0,
+                    crate::save::load_game_buffer::fn_008646f0(e, crate::word_as(reader))
+                );
                 size
             })
         })
@@ -295,18 +514,47 @@ pub fn fn_0084da90(e: &mut Engine, this: Ptr<BGSLoadGameBuffer>) -> u32 {
 /// Fills the list entry `entry` from the header of `file`, handing each field to one of the
 /// entry's setters.
 pub fn fn_0084dab0(e: &mut Engine, file: Ptr, entry: Ptr) {
-    e.call(FILE_SEEK_SET, &args![file, 0u32]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0084_6440,
+        crate::save::save_file::seek_set(e, crate::word_as(file), 0u32)
+    );
     let magic = e.global::<u32>(HEADER_MAGIC);
     e.with_stack(0x110, |e, buffer| {
         e.mem.set_u8(buffer.addr(), 0);
-        let length = e.call(STRLEN, &args![magic]).u32();
-        e.call(FILE_READ, &args![file, buffer, length]);
+        let length = typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_6130,
+            crate::crt::string::strlen(e, crate::word_as(magic))
+        );
+        typed_call!(
+            crate::save::FAMILY,
+            0x0084_6300,
+            crate::save::save_file::file_read(
+                e,
+                crate::word_as(file),
+                crate::word_as(buffer),
+                crate::word_as(length)
+            )
+        );
         if e.call(STRCMP, &args![buffer, magic]).u32() != 0 {
             return;
         }
         e.with_stack(0x10, |e, reader| {
-            e.call(READER_CONSTRUCT, &args![reader]);
-            e.call(READER_ATTACH, &args![reader, file]);
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_46b0,
+                crate::save::load_game_buffer::construct(e, crate::word_as(reader))
+            );
+            typed_call!(
+                crate::save::FAMILY,
+                0x0086_4740,
+                crate::save::load_game_buffer::bgs_load_game_buffer_load(
+                    e,
+                    crate::word_as(reader),
+                    crate::word_as(file)
+                )
+            );
             e.with_stack(0x80, |e, scratch| {
                 let header_size = scratch.addr();
                 let width = scratch.addr() + 0x4;
@@ -314,7 +562,16 @@ pub fn fn_0084dab0(e: &mut Engine, file: Ptr, entry: Ptr) {
                 let third_word = scratch.addr() + 0xc;
                 let fourth_word = scratch.addr() + 0x10;
                 let name_block = scratch.addr() + 0x20;
-                e.call(READER_LOAD_RAW, &args![reader, header_size, 4u32]);
+                typed_call!(
+                    crate::save::FAMILY,
+                    0x0086_4980,
+                    crate::save::load_game_buffer::load_raw(
+                        e,
+                        crate::word_as(reader),
+                        crate::word_as(header_size),
+                        4u32
+                    )
+                );
                 let size = e.mem.u32(header_size);
                 e.call(0x0040_e500, &args![entry, size]);
                 if size == FULL_HEADER_SIZE {
@@ -330,7 +587,16 @@ pub fn fn_0084dab0(e: &mut Engine, file: Ptr, entry: Ptr) {
                             entry_set_name_block(e, entry, DEFAULT_NAME)
                         );
                     } else {
-                        e.call(READER_LOAD_RAW, &args![reader, name_block, 0x40u32]);
+                        typed_call!(
+                            crate::save::FAMILY,
+                            0x0086_4980,
+                            crate::save::load_game_buffer::load_raw(
+                                e,
+                                crate::word_as(reader),
+                                crate::word_as(name_block),
+                                0x40u32
+                            )
+                        );
                         typed_call!(
                             FAMILY,
                             0x0084_dd70,
@@ -338,41 +604,158 @@ pub fn fn_0084dab0(e: &mut Engine, file: Ptr, entry: Ptr) {
                         );
                     }
                 } else {
-                    e.call(READER_LOAD_RAW, &args![reader, name_block, 0x40u32]);
+                    typed_call!(
+                        crate::save::FAMILY,
+                        0x0086_4980,
+                        crate::save::load_game_buffer::load_raw(
+                            e,
+                            crate::word_as(reader),
+                            crate::word_as(name_block),
+                            0x40u32
+                        )
+                    );
                     typed_call!(
                         FAMILY,
                         0x0084_dd70,
                         entry_set_name_block(e, entry, name_block)
                     );
                 }
-                e.call(READER_LOAD_RAW, &args![reader, width, 4u32]);
-                e.call(READER_LOAD_RAW, &args![reader, height, 4u32]);
+                typed_call!(
+                    crate::save::FAMILY,
+                    0x0086_4980,
+                    crate::save::load_game_buffer::load_raw(
+                        e,
+                        crate::word_as(reader),
+                        crate::word_as(width),
+                        4u32
+                    )
+                );
+                typed_call!(
+                    crate::save::FAMILY,
+                    0x0086_4980,
+                    crate::save::load_game_buffer::load_raw(
+                        e,
+                        crate::word_as(reader),
+                        crate::word_as(height),
+                        4u32
+                    )
+                );
                 e.mem.set_u32(third_word, 0);
-                e.call(READER_LOAD_RAW, &args![reader, third_word, 4u32]);
+                typed_call!(
+                    crate::save::FAMILY,
+                    0x0086_4980,
+                    crate::save::load_game_buffer::load_raw(
+                        e,
+                        crate::word_as(reader),
+                        crate::word_as(third_word),
+                        4u32
+                    )
+                );
                 let third = e.mem.u32(third_word);
-                e.call(0x0040_3550, &args![entry, third]);
-                let text = e.call(READER_LOAD_STRING, &args![reader, 0u32]).u32();
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0040_3550,
+                    crate::cell_refs::extra_list::set_next(
+                        e,
+                        crate::word_as(entry),
+                        crate::word_as(third)
+                    )
+                );
+                let text = typed_call!(
+                    crate::save::FAMILY,
+                    0x0086_49a0,
+                    crate::save::load_game_buffer::bgs_load_game_buffer_load_string(
+                        e,
+                        crate::word_as(reader),
+                        0u32
+                    )
+                );
                 e.call(0x0041_fd00, &args![entry, text]);
-                let text = e.call(READER_LOAD_STRING, &args![reader, 0u32]).u32();
+                let text = typed_call!(
+                    crate::save::FAMILY,
+                    0x0086_49a0,
+                    crate::save::load_game_buffer::bgs_load_game_buffer_load_string(
+                        e,
+                        crate::word_as(reader),
+                        0u32
+                    )
+                );
                 e.call(0x0043_7730, &args![entry, text]);
                 // 0084dca8: CMP [size],0x2f / JLE, a signed test of the word in memory.
                 if e.mem.i32(header_size) > 0x2f {
                     e.mem.set_u32(fourth_word, 0);
-                    e.call(READER_LOAD_RAW, &args![reader, fourth_word, 4u32]);
+                    typed_call!(
+                        crate::save::FAMILY,
+                        0x0086_4980,
+                        crate::save::load_game_buffer::load_raw(
+                            e,
+                            crate::word_as(reader),
+                            crate::word_as(fourth_word),
+                            4u32
+                        )
+                    );
                     let fourth = e.mem.u32(fourth_word);
-                    e.call(0x0050_f9a0, &args![entry, fourth]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0050_f9a0,
+                        crate::forms::object::set_previous(
+                            e,
+                            crate::word_as(entry),
+                            crate::word_as(fourth)
+                        )
+                    );
                 }
-                let text = e.call(READER_LOAD_STRING, &args![reader, 0u32]).u32();
+                let text = typed_call!(
+                    crate::save::FAMILY,
+                    0x0086_49a0,
+                    crate::save::load_game_buffer::bgs_load_game_buffer_load_string(
+                        e,
+                        crate::word_as(reader),
+                        0u32
+                    )
+                );
                 e.call(0x0060_0ab0, &args![entry, text]);
-                let text = e.call(READER_LOAD_STRING, &args![reader, 0u32]).u32();
+                let text = typed_call!(
+                    crate::save::FAMILY,
+                    0x0086_49a0,
+                    crate::save::load_game_buffer::bgs_load_game_buffer_load_string(
+                        e,
+                        crate::word_as(reader),
+                        0u32
+                    )
+                );
                 e.call(0x0098_4f60, &args![entry, text]);
                 let width_value = e.mem.u32(width);
-                e.call(0x0050_f9c0, &args![entry, width_value]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0050_f9c0,
+                    crate::forms::object::set_word_20(
+                        e,
+                        crate::word_as(entry),
+                        crate::word_as(width_value)
+                    )
+                );
                 let height_value = e.mem.u32(height);
-                e.call(0x0070_37c0, &args![entry, height_value]);
-                let position = e.call(FILE_POSITION, &args![file]).u32();
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0070_37c0,
+                    crate::dispatch::refs::set_date(
+                        e,
+                        crate::word_as(entry),
+                        crate::word_as(height_value)
+                    )
+                );
+                let position = typed_call!(
+                    crate::save::FAMILY,
+                    0x0084_6400,
+                    crate::save::save_file::get_file_position(e, crate::word_as(file))
+                );
                 e.call(0x0061_cc40, &args![entry, position]);
-                e.call(READER_DESTRUCT, &args![reader]);
+                typed_call!(
+                    crate::save::FAMILY,
+                    0x0086_46f0,
+                    crate::save::load_game_buffer::fn_008646f0(e, crate::word_as(reader))
+                );
             });
         });
     });
@@ -381,9 +764,15 @@ pub fn fn_0084dab0(e: &mut Engine, file: Ptr, entry: Ptr) {
 // Typed from 0084dd70
 /// Copies the text `source` into the entry's 0x40-byte block at +0x3c.
 pub fn entry_set_name_block(e: &mut Engine, this: Ptr, source: u32) {
-    e.call(
-        STRING_COPY,
-        &args![this.addr().wrapping_add(0x3c), 0x40u32, source],
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_6d30,
+        crate::crt::game_wrappers::strcpy_s(
+            e,
+            crate::word_as(this.addr().wrapping_add(0x3c)),
+            0x40u32,
+            crate::word_as(source)
+        )
     );
 }
 
@@ -393,7 +782,6 @@ const IMAGE_FORMAT: u32 = 0x011a_a2e8;
 const IMAGE_FORMAT_SIZE: u32 = 0x44;
 const IMAGE_OBJECT_SIZE: u32 = 0x74;
 const IMAGE_CONSTRUCT: u32 = 0x00a7_c190;
-const RECORD_CONSTRUCT: u32 = 0x004f_31d0;
 const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 const FIXED_STRING_TEXT: u32 = 0x0043_b1b0;
 const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
@@ -410,14 +798,22 @@ pub fn load_header_screenshot(
     width: u32,
     height: u32,
 ) -> u32 {
-    e.call(FILE_SEEK_SET, &args![file, position]);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0084_6440,
+        crate::save::save_file::seek_set(e, crate::word_as(file), crate::word_as(position))
+    );
     e.with_stack(0x80, |e, frame| {
         let format = frame.addr();
         let record = frame.addr() + 0x50;
         let name = frame.addr() + 0x60;
         let description = e.mem.bytes(IMAGE_FORMAT, IMAGE_FORMAT_SIZE);
         e.mem.write(format, &description);
-        let block = e.call(OPERATOR_NEW, &args![IMAGE_OBJECT_SIZE]).u32();
+        let block = typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_13e0,
+            crate::crt::ni_file::allocate(e, crate::word_as(IMAGE_OBJECT_SIZE))
+        );
         let image = if block != 0 {
             e.call(
                 IMAGE_CONSTRUCT,
@@ -427,10 +823,27 @@ pub fn load_header_screenshot(
         } else {
             0
         };
-        let pixels = e.call(PIXEL_DATA_POINTER, &args![image, 0u32, 0u32]).u32();
+        let pixels = typed_call!(
+            crate::facegen::FAMILY,
+            0x0064_dac0,
+            crate::facegen::image::pixel_bytes(e, crate::word_as(image), 0u32, 0u32)
+        );
         let byte_count = width.wrapping_mul(height).wrapping_mul(3);
-        e.call(FILE_READ, &args![file, pixels, byte_count]);
-        e.call(RECORD_CONSTRUCT, &args![record]);
+        typed_call!(
+            crate::save::FAMILY,
+            0x0084_6300,
+            crate::save::save_file::file_read(
+                e,
+                crate::word_as(file),
+                crate::word_as(pixels),
+                crate::word_as(byte_count)
+            )
+        );
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_31d0,
+            crate::forms::region::construct_format_prefs(e, crate::word_as(record))
+        );
         e.mem.set_u32(record, 2);
         e.mem.set_u32(record + 4, 0);
         e.mem.set_u32(record + 8, 0);

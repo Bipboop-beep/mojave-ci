@@ -181,7 +181,7 @@ pub fn bgssaveloadheader_save_header(e: &mut Engine, file: Ptr<BGSSaveLoadFile>)
 
         let numerator = e.call(SCREEN_NUMERATOR, &[]).i32();
         let denominator = e.call(SCREEN_DENOMINATOR, &[]).i32();
-        let ratio = numerator as f64 / denominator as f64;
+        let ratio = x87_div(f64::from(numerator), f64::from(denominator));
         let limit: f64 = e.global(RATIO_LIMIT);
         let size = if ratio < limit {
             LARGE_SIZE
@@ -218,9 +218,10 @@ pub fn bgssaveloadheader_save_header(e: &mut Engine, file: Ptr<BGSSaveLoadFile>)
         } else {
             let numerator = e.call(SCREEN_NUMERATOR, &[]).i32();
             let denominator = e.call(SCREEN_DENOMINATOR, &[]).i32();
-            let ratio = (numerator as f64 / denominator as f64) as f32;
+            let ratio = x87_store32(x87_div(f64::from(numerator), f64::from(denominator)));
             let height = e.mem.i32(base + FRAME_HEIGHT);
-            let scaled = e.call(FTOL, &args![height as f64 * ratio as f64]).u32();
+            let product = x87_mul(f64::from(height), x87_m32(ratio));
+            let scaled = e.call(FTOL, &args![product]).u32();
             e.mem.set_u32(base + FRAME_HEIGHT, scaled);
         }
         save_data(e, base + FRAME_WIDTH, 4);
@@ -853,6 +854,10 @@ mod tests {
         recording(&mut e, &log, SETTING_STRING, 0x6300);
         recording(&mut e, &log, HEADER_SIZE_GETTER, 0x30);
         recording(&mut e, &log, NO_SCREENSHOT_FLAG, u32::from(no_screenshot));
+        e.register(FTOL, |_, a| {
+            let value = f64::from_bits(u64::from(a[0]) | u64::from(a[1]) << 32);
+            word_ret(value as i32 as u32)
+        });
         recording(&mut e, &log, SCREEN_NUMERATOR, numerator);
         recording(&mut e, &log, SCREEN_DENOMINATOR, 100);
         recording(&mut e, &log, PIXEL_DATA_POINTER, 0x7000);
@@ -935,10 +940,6 @@ mod tests {
     fn save_header_without_a_screenshot_scales_the_height_and_writes_a_null_buffer() {
         // 30/100 = 0.3 < 1.5: size 0x200; the height becomes trunc(512 * 0.3f32).
         let (mut e, log) = save_engine(true, 30);
-        e.register(FTOL, |_, a| {
-            let value = f64::from_bits(u64::from(a[0]) | u64::from(a[1]) << 32);
-            word_ret(value as i32 as u32)
-        });
         let file = e.mem.alloc(8);
         e.call(0x0084_d4b0, &[file]);
         let calls = log.borrow();
@@ -952,6 +953,26 @@ mod tests {
         // No pixel data object: nothing is destroyed through a vtable.
         assert!(!calls.iter().any(|c| c.0 == 0x0c00_0100));
         assert!(!calls.iter().any(|c| c.0 == PIXEL_DATA_POINTER));
+    }
+
+    #[test]
+    fn save_header_rounds_the_stored_ratio_product_before_truncation() {
+        use engine_core::x87::{control_word, set_control_word};
+        const BYTES_PER_PIXEL: u32 = 3;
+        const ROUNDING_BY_THREAD: [(u16, u32); 2] = [(0x007f, 360), (0x027f, 359)];
+        for (word, height) in ROUNDING_BY_THREAD {
+            let (mut e, log) = save_engine(true, 5);
+            recording(&mut e, &log, SCREEN_DENOMINATOR, 6);
+            e.mem.set_f64(RATIO_LIMIT, 0.75);
+            let file = e.mem.alloc(8);
+            let previous = control_word();
+            set_control_word(word);
+            e.call(0x0084_d4b0, &[file]);
+            set_control_word(previous);
+            let calls = log.borrow();
+            let pixels = calls.iter().rfind(|call| call.0 == FILE_WRITE).unwrap();
+            assert_eq!(pixels.1, [file, 0, SMALL_SIZE * height * BYTES_PER_PIXEL]);
+        }
     }
 
     #[test]

@@ -11,11 +11,6 @@ use crate::image;
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// `BSAudioManager::QInstance` (`00ad9060`, the singleton getter the translation calls
-/// `MANAGER_INSTANCE`).
-const MANAGER_INSTANCE: u32 = 0x00ad_9060;
-/// `BSAudioManager::VolumeChanged` (`00adc160`).
-const MANAGER_VOLUME_CHANGED: u32 = 0x00ad_c160;
 /// The TLS word the SEH-framed audio methods set to [`AUDIO_CONTEXT_VALUE`] while they run.
 const AUDIO_TLS_CONTEXT: u32 = 0x2b4;
 const AUDIO_CONTEXT_VALUE: u32 = 0xb;
@@ -59,7 +54,12 @@ fn in_audio_context<R>(e: &mut Engine, body: impl FnOnce(&mut Engine) -> R) -> R
 
 /// The audio manager singleton.
 fn manager(e: &mut Engine) -> u32 {
-    e.call(MANAGER_INSTANCE, &[]).u32()
+    typed_call!(
+        crate::audio::FAMILY,
+        0x00ad_9060,
+        crate::audio::bsaudiomanager::bs_audio_manager_q_instance(e)
+    )
+    .addr()
 }
 
 /// A channel volume of the manager (the PC offsets are in the translation: master 0x140,
@@ -70,10 +70,18 @@ fn volume(e: &mut Engine, offset: u32) -> f32 {
     e.mem.f32(p + offset)
 }
 
+fn queue_volume_change(e: &mut Engine, manager: Ptr<super::bsaudiomanager::BSAudioManager>) {
+    typed_call!(
+        FAMILY,
+        0x00ad_c160,
+        super::bsaudiomanager::bs_audio_manager_volume_changed(e, manager)
+    );
+}
+
 fn set_volume(e: &mut Engine, offset: u32, value: f32) {
     let p = manager(e);
     e.mem.set_f32(p + offset, value);
-    e.call(MANAGER_VOLUME_CHANGED, &args![p]);
+    queue_volume_change(e, Ptr::new(p));
 }
 
 /// The dialogue wrappers: the default listener point captured first, then a command 13
@@ -83,9 +91,21 @@ fn dialogue_command(e: &mut Engine, enabled: u32) {
     let y = e.global::<u32>(DEFAULT_LISTENER_POSITION + 4);
     let z = e.global::<u32>(DEFAULT_LISTENER_POSITION + 8);
     let p = manager(e);
-    e.call(
+    typed_call!(
+        crate::audio::FAMILY,
         0x00ad_b1a0,
-        &args![p, 13u32, enabled, 0u32, 0u32, 0u32, x, y, z],
+        crate::audio::bsaudiomanager::fn_00adb1a0(
+            e,
+            crate::word_as(p),
+            13u32,
+            crate::word_as(enabled),
+            0u32,
+            0u32,
+            0u32,
+            crate::word_as(x),
+            crate::word_as(y),
+            crate::word_as(z)
+        )
     );
 }
 
@@ -102,8 +122,6 @@ pub fn bs_audio_un_pause_all_of_type(e: &mut Engine, this: Ptr<BSAudio>) {
 }
 
 // Typed from 00ad7020
-/// `BSAudio::Init` (Xbox PDB): applies the enable setting, initializes the synchronization
-/// timer and starts the audio thread when selected.
 pub fn bs_audio_init(e: &mut Engine, this: Ptr<BSAudio>, _unused_1: u32) {
     in_audio_context(e, |e| {
         if e.global::<u8>(AUDIO_ENABLED_SETTING) == 0 {
@@ -113,7 +131,14 @@ pub fn bs_audio_init(e: &mut Engine, this: Ptr<BSAudio>, _unused_1: u32) {
             e.call(0x00ae_a150, &args![this.addr() + 0x14]);
             if e.get(this, BSAudio::bMultiThread) != 0 {
                 let p = manager(e);
-                e.call(0x00ad_9f30, &args![p]);
+                typed_call!(
+                    crate::audio::FAMILY,
+                    0x00ad_9f30,
+                    crate::audio::bsaudiomanager::bs_audio_manager_start_audio_thread(
+                        e,
+                        crate::word_as(p)
+                    )
+                );
             }
             e.set(this, BSAudio::bInitialized, 1);
         }
@@ -128,18 +153,27 @@ pub fn bs_audio_shutdown(e: &mut Engine, this: Ptr<BSAudio>) {
         if e.get(this, BSAudio::bAudioEnabled) != 0 {
             if e.get(this, BSAudio::bMultiThread) != 0 {
                 let p = manager(e);
-                e.call(0x00ad_a0f0, &args![p]);
+                typed_call!(
+                    crate::audio::FAMILY,
+                    0x00ad_a0f0,
+                    crate::audio::bsaudiomanager::bs_audio_manager_stop_audio_thread(
+                        e,
+                        crate::word_as(p)
+                    )
+                );
             }
             e.set(this, BSAudio::bInitialized, 0);
             let p = manager(e);
-            e.call(0x00ad_9870, &args![p]);
+            typed_call!(
+                crate::audio::FAMILY,
+                0x00ad_9870,
+                crate::audio::bsaudiomanager::bs_audio_manager_shutdown(e, crate::word_as(p))
+            );
         }
     });
 }
 
 // Typed from 00ad7230
-/// `BSAudio::SetMultiThreaded` (Xbox PDB): changes the audio thread state only when audio is
-/// enabled and the setting permits enabling threads.
 pub fn bs_audio_set_multi_threaded(e: &mut Engine, this: Ptr<BSAudio>, enabled: u8) {
     in_audio_context(e, |e| {
         if e.get(this, BSAudio::bAudioEnabled) == 0
@@ -150,18 +184,30 @@ pub fn bs_audio_set_multi_threaded(e: &mut Engine, this: Ptr<BSAudio>, enabled: 
         let current = e.get(this, BSAudio::bMultiThread);
         if enabled != 0 && current == 0 {
             let p = manager(e);
-            e.call(0x00ad_9f30, &args![p]);
+            typed_call!(
+                crate::audio::FAMILY,
+                0x00ad_9f30,
+                crate::audio::bsaudiomanager::bs_audio_manager_start_audio_thread(
+                    e,
+                    crate::word_as(p)
+                )
+            );
         } else if enabled == 0 && current != 0 {
             let p = manager(e);
-            e.call(0x00ad_a020, &args![p]);
+            typed_call!(
+                crate::audio::FAMILY,
+                0x00ad_a020,
+                crate::audio::bsaudiomanager::bs_audio_manager_suspend_audio_thread(
+                    e,
+                    crate::word_as(p)
+                )
+            );
         }
         e.set(this, BSAudio::bMultiThread, enabled);
     });
 }
 
 // Typed from 00ad73b0
-/// `BSAudio::GetSoundHandleByNumericID` (Xbox PDB): fills and returns the caller's 12-byte
-/// handle through the audio manager.
 pub fn bs_audio_get_sound_handle_by_numeric_id(
     e: &mut Engine,
     _this: Ptr<BSAudio>,
@@ -210,8 +256,6 @@ pub fn bs_audio_get_sound_handle_by_name(
 }
 
 // Typed from 00ad7620
-/// `BSAudio::SpawnSoundReference` (Xbox PDB): gets a numeric handle, positions and plays it,
-/// then copies its three populated fields out.
 #[allow(clippy::too_many_arguments)] // The exe ABI has seven stack arguments.
 pub fn bs_audio_spawn_sound_reference(
     e: &mut Engine,
@@ -244,7 +288,15 @@ pub fn bs_audio_spawn_sound_reference(
 pub fn fn_00ad7740(e: &mut Engine, _this: Ptr<BSAudio>, update_flag: u8) {
     in_audio_context(e, |e| {
         let p = manager(e);
-        e.call(0x00ad_a1d0, &args![p, update_flag]);
+        typed_call!(
+            crate::audio::FAMILY,
+            0x00ad_a1d0,
+            crate::audio::bsaudiomanager::bs_audio_manager_update(
+                e,
+                crate::word_as(p),
+                crate::word_as(update_flag)
+            )
+        );
     });
 }
 
@@ -253,7 +305,16 @@ pub fn fn_00ad7740(e: &mut Engine, _this: Ptr<BSAudio>, update_flag: u8) {
 pub fn fn_00ad77f0(e: &mut Engine, _this: Ptr<BSAudio>, value: f32, flag: u32) {
     in_audio_context(e, |e| {
         let p = manager(e);
-        e.call(0x00ad_a300, &args![p, value, flag]);
+        typed_call!(
+            crate::audio::FAMILY,
+            0x00ad_a300,
+            crate::audio::bsaudiomanager::fn_00ada300(
+                e,
+                crate::word_as(p),
+                crate::word_as(value),
+                crate::word_as(flag)
+            )
+        );
     });
 }
 
@@ -261,7 +322,17 @@ pub fn fn_00ad77f0(e: &mut Engine, _this: Ptr<BSAudio>, value: f32, flag: u32) {
 /// `BSAudio::PositionListener` (Xbox PDB): passes a point by value.
 pub fn bs_audio_position_listener(e: &mut Engine, _this: Ptr<BSAudio>, x: f32, y: f32, z: f32) {
     let p = manager(e);
-    e.call(0x00ad_ef80, &args![p, x, y, z]);
+    typed_call!(
+        crate::audio::FAMILY,
+        0x00ad_ef80,
+        crate::audio::bsaudiomanager::bs_audio_manager_position_listener(
+            e,
+            crate::word_as(p),
+            crate::word_as(x),
+            crate::word_as(y),
+            crate::word_as(z)
+        )
+    );
 }
 
 // Typed from 00ad78e0
@@ -281,8 +352,6 @@ pub fn fn_00ad78e0(e: &mut Engine, this: Ptr<BSAudio>, result: Ptr) -> Ptr {
 }
 
 // Typed from 00ad7940
-/// `BSAudio::OrientListener` (Xbox PDB): passes two by-value points as addresses to the
-/// listener's `SetOrientation` virtual slot.
 #[allow(clippy::too_many_arguments)] // The exe ABI passes six coordinate words.
 pub fn bs_audio_orient_listener(
     e: &mut Engine,
@@ -312,7 +381,15 @@ pub fn bs_audio_orient_listener(
 /// `BSAudio::SetListenerUnderwater` (Xbox PDB): forwards the low byte.
 pub fn bs_audio_set_listener_underwater(e: &mut Engine, _this: Ptr<BSAudio>, underwater: u8) {
     let p = manager(e);
-    e.call(0x00ad_eff0, &args![p, underwater]);
+    typed_call!(
+        crate::audio::FAMILY,
+        0x00ad_eff0,
+        crate::audio::bsaudiomanager::bs_audio_manager_set_listener_underwater(
+            e,
+            crate::word_as(p),
+            crate::word_as(underwater)
+        )
+    );
 }
 
 // Typed from 00ad79b0
@@ -398,14 +475,12 @@ pub fn bs_audio_set_radio_volume(e: &mut Engine, _this: Ptr<BSAudio>, value: f32
 
 // Typed from 00ad7c30
 /// Calls `BSAudioManager::VolumeChanged` without changing a field.
-pub fn fn_00ad7c30(e: &mut Engine, _this: Ptr<BSAudio>) {
+pub fn notify_volume_change(e: &mut Engine, _this: Ptr<BSAudio>) {
     let p = manager(e);
-    e.call(MANAGER_VOLUME_CHANGED, &args![p]);
+    queue_volume_change(e, Ptr::new(p));
 }
 
 // Typed from 00ad7c50
-/// Reads the PC manager's listener-underwater byte at +0x175 (Xbox PDB; the setter at
-/// `00adeff0` confirms the PC offset).
 pub fn fn_00ad7c50(e: &mut Engine, _this: Ptr<BSAudio>) -> u8 {
     let p = manager(e);
     e.mem.u8(p + 0x175)
@@ -504,7 +579,16 @@ pub fn bs_audio_get_debug_string(e: &mut Engine, _this: Ptr<BSAudio>, page: u32)
 pub fn bs_audio_precache(e: &mut Engine, _this: Ptr<BSAudio>, name: Ptr, flags: u32) {
     in_audio_context(e, |e| {
         let p = manager(e);
-        e.call(0x00add570, &args![p, name, flags]);
+        typed_call!(
+            crate::audio::FAMILY,
+            0x00ad_d570,
+            crate::audio::bsaudiomanager::bs_audio_manager_precache(
+                e,
+                crate::word_as(p),
+                crate::word_as(name),
+                crate::word_as(flags)
+            )
+        );
     });
 }
 
@@ -513,7 +597,16 @@ pub fn bs_audio_precache(e: &mut Engine, _this: Ptr<BSAudio>, name: Ptr, flags: 
 pub fn bs_audio_precache_ov2(e: &mut Engine, _this: Ptr<BSAudio>, numeric_id: u32, flags: u32) {
     in_audio_context(e, |e| {
         let p = manager(e);
-        e.call(0x00add630, &args![p, numeric_id, flags]);
+        typed_call!(
+            crate::audio::FAMILY,
+            0x00ad_d630,
+            crate::audio::bsaudiomanager::bs_audio_manager_precache_ov2(
+                e,
+                crate::word_as(p),
+                crate::word_as(numeric_id),
+                crate::word_as(flags)
+            )
+        );
     });
 }
 
@@ -528,7 +621,17 @@ pub fn bs_audio_precache_ov3(
 ) {
     in_audio_context(e, |e| {
         let p = manager(e);
-        e.call(0x00add6f0, &args![p, filename, flags, extra]);
+        typed_call!(
+            crate::audio::FAMILY,
+            0x00ad_d6f0,
+            crate::audio::bsaudiomanager::bs_audio_manager_precache_ov3(
+                e,
+                crate::word_as(p),
+                crate::word_as(filename),
+                crate::word_as(flags),
+                crate::word_as(extra)
+            )
+        );
     });
 }
 
@@ -572,35 +675,81 @@ pub fn fn_00ad83d0(e: &mut Engine, _this: Ptr<BSAudio>) -> u8 {
 /// `BSAudio::MuteType` (Xbox PDB): forwards all three words.
 pub fn bs_audio_mute_type(e: &mut Engine, _this: Ptr<BSAudio>, mask: u32, value: u32, extra: u32) {
     let p = manager(e);
-    e.call(0x00adca20, &args![p, mask, value, extra]);
+    typed_call!(
+        crate::audio::FAMILY,
+        0x00ad_ca20,
+        crate::audio::bsaudiomanager::bs_audio_manager_mute_all_of_type(
+            e,
+            crate::word_as(p),
+            crate::word_as(mask),
+            crate::word_as(value),
+            crate::word_as(extra)
+        )
+    );
 }
 
 // Typed from 00ad84b0
 /// Forwards both words to the manager.
 pub fn fn_00ad84b0(e: &mut Engine, _this: Ptr<BSAudio>, mask: u32, value: u32) {
     let p = manager(e);
-    e.call(0x00adcaa0, &args![p, mask, value]);
+    typed_call!(
+        crate::audio::FAMILY,
+        0x00ad_caa0,
+        crate::audio::bsaudiomanager::fn_00adcaa0(
+            e,
+            crate::word_as(p),
+            crate::word_as(mask),
+            crate::word_as(value)
+        )
+    );
 }
 
 // Typed from 00ad84e0
 /// `BSAudio::KillAllOfType` (Xbox PDB): manager forwarding.
 pub fn bs_audio_kill_all_of_type(e: &mut Engine, _this: Ptr<BSAudio>, mask: u32, value: u32) {
     let p = manager(e);
-    e.call(0x00adcd00, &args![p, mask, value]);
+    typed_call!(
+        crate::audio::FAMILY,
+        0x00ad_cd00,
+        crate::audio::bsaudiomanager::bs_audio_manager_kill_all_of_type(
+            e,
+            crate::word_as(p),
+            crate::word_as(mask),
+            crate::word_as(value)
+        )
+    );
 }
 
 // Typed from 00ad8510
 /// Forwards the mask and zero-extended low byte.
 pub fn fn_00ad8510(e: &mut Engine, _this: Ptr<BSAudio>, mask: u32, enabled: u8) {
     let p = manager(e);
-    e.call(0x00adcb20, &args![p, mask, enabled]);
+    typed_call!(
+        crate::audio::FAMILY,
+        0x00ad_cb20,
+        crate::audio::bsaudiomanager::fn_00adcb20(
+            e,
+            crate::word_as(p),
+            crate::word_as(mask),
+            crate::word_as(enabled)
+        )
+    );
 }
 
 // Typed from 00ad8540
 /// Forwards the mask and zero-extended low byte.
 pub fn fn_00ad8540(e: &mut Engine, _this: Ptr<BSAudio>, mask: u32, enabled: u8) {
     let p = manager(e);
-    e.call(0x00adcc10, &args![p, mask, enabled]);
+    typed_call!(
+        crate::audio::FAMILY,
+        0x00ad_cc10,
+        crate::audio::bsaudiomanager::fn_00adcc10(
+            e,
+            crate::word_as(p),
+            crate::word_as(mask),
+            crate::word_as(enabled)
+        )
+    );
 }
 
 // Typed from 00ad8570
@@ -613,7 +762,17 @@ pub fn bs_audio_stop_moving_sounds(
     flags: u32,
 ) {
     let p = manager(e);
-    e.call(0x00adb690, &args![p, source, value, flags]);
+    typed_call!(
+        crate::audio::FAMILY,
+        0x00ad_b690,
+        crate::audio::bsaudiomanager::bs_audio_manager_stop_moving_sounds(
+            e,
+            crate::word_as(p),
+            crate::word_as(source),
+            crate::word_as(value),
+            crate::word_as(flags)
+        )
+    );
 }
 
 // Typed from 00ad85a0
@@ -629,7 +788,6 @@ pub fn bs_audio_exit_dialogue(e: &mut Engine, _this: Ptr<BSAudio>) {
 }
 
 // Typed from 00ad8700
-/// Calls the optional synchronization callback, then updates timer flag bit 0.
 pub fn fn_00ad8700(e: &mut Engine, this: Ptr<BSAudio>) {
     let callback = e.get(this, BSAudio::pfnSynchPausedCallback);
     if callback != 0 {
@@ -641,7 +799,6 @@ pub fn fn_00ad8700(e: &mut Engine, this: Ptr<BSAudio>) {
 }
 
 // Typed from 00ad8740
-/// Calls the optional synchronization callback, then updates timer flag bit 0.
 pub fn fn_00ad8740(e: &mut Engine, this: Ptr<BSAudio>) {
     let callback = e.get(this, BSAudio::pfnSynchUnPausedCallback);
     if callback != 0 {
@@ -663,7 +820,7 @@ pub fn fn_00ad87d0(e: &mut Engine, this: Ptr) {
         // FLD1 is an instruction constant, not an executable data read.
         e.mem.set_f32(this.addr() + offset, 1.0);
     }
-    e.call(MANAGER_VOLUME_CHANGED, &args![this]);
+    queue_volume_change(e, this.cast());
 }
 
 /// This module's typed functions, by exe address.
@@ -697,7 +854,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00ad7ba0, fn_00ad7ba0(Ptr<BSAudio>, f32)),
         entry!(0x00ad7bd0, fn_00ad7bd0(Ptr<BSAudio>, f32)),
         entry!(0x00ad7c00, bs_audio_set_radio_volume(Ptr<BSAudio>, f32)),
-        entry!(0x00ad7c30, fn_00ad7c30(Ptr<BSAudio>)),
+        entry!(0x00ad7c30, notify_volume_change(Ptr<BSAudio>)),
         entry!(0x00ad7c50, fn_00ad7c50(Ptr<BSAudio>) -> u8),
         entry!(0x00ad7c80, fn_00ad7c80(Ptr<BSAudio>) -> f32),
         entry!(0x00ad7cb0, fn_00ad7cb0(Ptr<BSAudio>) -> f32),

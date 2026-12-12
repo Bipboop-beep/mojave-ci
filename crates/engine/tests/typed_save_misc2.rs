@@ -1264,18 +1264,22 @@ fn header_0084d4b0_saves_the_header() {
 
 #[test]
 fn header_0084d4b0_saves_without_a_screenshot() {
+    const ROUNDING_BY_THREAD: [u16; 5] = [0x007f, 0x027f, 0x067f, 0x0a7f, 0x0e7f];
+    const RATIO_LIMIT: u32 = 0x0101_de30;
+    const SCREEN_DENOMINATOR: u32 = 0x004d_c1f0;
     Diff::new(entry!(
         0x0084d4b0,
         header::bgssaveloadheader_save_header(Ptr)
     ))
     .goes_by_address(&[0x0068_15c0, 0x0044_ddc0])
-    .setup(|e, _| {
+    .control_words(&ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(&[3, 5, 6, 8, 10, 30]), Input::Of(&[4, 6, 100])])
+    .setup(|e, case| {
         let log: Log = Default::default();
-        header_save_engine(e, &log, true, 30);
-        e.register_double(0x00ec_62c0, |_, a| {
-            let value = f64::from_bits(u64::from(a[0]) | u64::from(a[1]) << 32);
-            ret(value as i32 as u32)
-        });
+        header_save_engine(e, &log, true, case.word(0));
+        let denominator = case.word(1);
+        e.register_double(SCREEN_DENOMINATOR, move |_, _| ret(denominator));
+        e.mem.set_f64(RATIO_LIMIT, 0.75);
         let file = e.mem.alloc(8);
         vec![file]
     })

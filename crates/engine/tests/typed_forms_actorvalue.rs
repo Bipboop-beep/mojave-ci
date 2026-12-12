@@ -400,37 +400,72 @@ fn av_0066ee50_modified_callback_seam() {
     .assert_same();
 }
 
+const ROUNDING_BY_THREAD: [u16; 8] = [
+    0x007f, 0x027f, 0x047f, 0x067f, 0x087f, 0x0a7f, 0x0c7f, 0x0e7f,
+];
+
+fn damage_source(e: &mut Engine, flags: u32, first: f64, second: f64) -> u32 {
+    const FLAGS: u32 = 0x44;
+    const VTABLE: u32 = 0x0207_0000;
+    const BASE: u32 = 0x0090_0004;
+    const MODIFIER: u32 = 0x0090_0014;
+    world(e);
+    let entry = info(e, 0);
+    e.mem.set_u32(entry + FLAGS, flags);
+    e.put_vtable(VTABLE, &[0, BASE, 0, 0, 0, MODIFIER]);
+    e.register_double(BASE, move |_, _| st0(first));
+    e.register_double(MODIFIER, move |_, _| st0(second));
+    let owner = e.mem.alloc(4);
+    e.mem.set_u32(owner, VTABLE);
+    owner
+}
+
 #[test]
 fn av_0066eea0_clamp_damage_modifier() {
     Diff::new(entry!(
         0x0066_eea0,
         actorvalue::actor_value_check_clamp_damage_modifier(u32, u32, f32) -> f32
     ))
+    .family(&FORMS)
+    .family(&engine_typed::magic::MAGIC)
     .inputs(&[Input::Of(&[0, 0x20]), Input::F32])
     .float_sweep(48)
     .setup(|e, case| {
-        world(e);
-        e.mem.set_u32(SCRATCH, case.word(0));
-        e.mem.set_f32(SCRATCH + 4, 10.0);
-        e.mem.set_f32(SCRATCH + 8, -4.0);
-        e.put_vtable(0x0207_0000, &[0, 0x0090_0004, 0, 0, 0, 0x0090_0014]);
-        e.register(0x0090_0004, |e, _| st0(f64::from(e.mem.f32(SCRATCH + 4))));
-        e.register(0x0090_0014, |e, _| st0(f64::from(e.mem.f32(SCRATCH + 8))));
-        e.register(HAS_FLAG, |e, a| {
-            ret(u32::from(e.mem.u32(SCRATCH) & a[1] != 0))
-        });
-        let owner = e.mem.alloc(4);
-        e.mem.set_u32(owner, 0x0207_0000);
-        let words = case.words();
-        vec![owner, words[0], words[1]]
+        let owner = damage_source(e, case.word(0), 10.0, -4.0);
+        vec![owner, 0, case.word(1)]
     })
     .run()
     .assert_same();
 }
 
-// ---------------------------------------------------------------------------
-// The owner's clamped values and the float clamp
-// ---------------------------------------------------------------------------
+#[test]
+fn damage_modifier_rounds_the_sum_before_comparing_the_delta() {
+    // At 0066eef1 the first virtual's ST0 is spilled to a double. The next
+    // virtual can put the sum just above the midpoint between two floats.
+    const HALF_ULP: f64 = 1.0 / (1u64 << 24) as f64;
+    const RESIDUE: f64 = 1.0 / (1u64 << 54) as f64;
+    const TERMS: [(f64, f64); 4] = [
+        (1.0 + HALF_ULP, RESIDUE),
+        (1.0, HALF_ULP),
+        (1.0 + HALF_ULP, -RESIDUE),
+        (1.0, -HALF_ULP / 2.0),
+    ];
+    Diff::new(entry!(
+        0x0066_eea0,
+        actorvalue::actor_value_check_clamp_damage_modifier(u32, u32, f32) -> f32
+    ))
+    .family(&FORMS)
+    .family(&engine_typed::magic::MAGIC)
+    .control_words(&ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .setup(|e, case| {
+        let (first, second) = TERMS[case.word(0) as usize];
+        let owner = damage_source(e, 0x20, first, second);
+        vec![owner, 0, (-2.0f32).to_bits()]
+    })
+    .run()
+    .assert_same();
+}
 
 #[test]
 fn av_0066ef20_clamped_actor_value() {
