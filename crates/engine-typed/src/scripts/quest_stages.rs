@@ -10,7 +10,6 @@ use engine_core::{args, typed_call, Engine};
 /// a dword (`004727f0`), next chunk (`004726f0`), byte-swap flag (`00401680`) and the record's
 /// offset (`00467bb0`).
 const FILE_CHUNK_TYPE: u32 = 0x0047_26b0;
-const FILE_CHUNK_SIZE: u32 = 0x0040_1660;
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
 const FILE_GET_CHUNK_DWORD: u32 = 0x0047_27f0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
@@ -119,7 +118,11 @@ pub fn stage_item_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
         }
         CHUNK_SCDA => {
-            let size = e.call(FILE_CHUNK_SIZE, &args![file]).u32();
+            let size = typed_call!(
+                crate::forms::FAMILY,
+                0x0040_1660,
+                crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
+            );
             e.with_stack(size, |e, buffer| {
                 typed_call!(
                     crate::crt::FAMILY,
@@ -179,7 +182,14 @@ pub fn stage_item_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 );
                 e.call(LIST_INSERT, &args![list, CURRENT_SCRIPT_VARIABLE]);
             } else if e.global::<u32>(CURRENT_SCRIPT_VARIABLE) != 0 {
-                let size = e.call(FILE_CHUNK_SIZE, &args![file]).u32();
+                let size = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1660,
+                    crate::forms::records::get_tes_file_m_actual_chunk_size(
+                        e,
+                        crate::word_as(file)
+                    )
+                );
                 e.with_stack(size, |e, buffer| {
                     e.call(FILE_GET_CHUNK_DATA, &args![file, buffer, 0x200u32]);
                     let variable: u32 = e.global(CURRENT_SCRIPT_VARIABLE);
@@ -569,7 +579,14 @@ pub fn stage_item_get_log_entry(e: &mut Engine, this: Ptr, quest: u32) -> u32 {
             }
             if chunk == CHUNK_CNAM {
                 if marked {
-                    let size = e.call(FILE_CHUNK_SIZE, &args![file]).u32();
+                    let size = typed_call!(
+                        crate::forms::FAMILY,
+                        0x0040_1660,
+                        crate::forms::records::get_tes_file_m_actual_chunk_size(
+                            e,
+                            crate::word_as(file)
+                        )
+                    );
                     e.with_stack(size, |e, buffer| {
                         e.call(FILE_GET_CHUNK_DATA, &args![file, buffer, size]);
                         e.call(STRING_SET, &args![LOG_ENTRY_TEXT, buffer, 0u32]);

@@ -276,7 +276,16 @@ pub fn tes_object_refr_set_light(e: &mut Engine, _this: Ptr, node: u32, flag: u8
     if node == 0 {
         return;
     }
-    let off = e.call(0x004a_ae30, &args![node, 0x0103_0e54u32]).u32();
+    let off = typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_ae30,
+        crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+            e,
+            crate::word_as(node),
+            engine_core::Ptr::new(0x0103_0e54)
+        )
+    )
+    .addr();
     if off != 0 {
         typed_call!(
             crate::scene::FAMILY,
@@ -288,7 +297,16 @@ pub fn tes_object_refr_set_light(e: &mut Engine, _this: Ptr, node: u32, flag: u8
             )
         );
     }
-    let on = e.call(0x004a_ae30, &args![node, 0x0103_0e48u32]).u32();
+    let on = typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_ae30,
+        crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+            e,
+            crate::word_as(node),
+            engine_core::Ptr::new(0x0103_0e48)
+        )
+    )
+    .addr();
     if on != 0 {
         typed_call!(
             crate::scene::FAMILY,

@@ -1348,7 +1348,7 @@ pub fn fn_005c4b30(
         let mut angle = (start as f64 * step) as f32;
         for _ in 0..8 {
             let radius = e.global::<f32>(RING_RADIUS);
-            let y = fn_005c53d0(e, angle);
+            let y = e.call(0x005c_53d0, &engine_core::args![angle]).f32();
             let x = e.call(RING_X, &args![angle]).f32();
             let direction_vector = frame + PLACE_RING_DIRECTION;
             let scaled = frame + PLACE_RING_SCALED;

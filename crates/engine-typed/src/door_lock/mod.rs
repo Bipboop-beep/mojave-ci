@@ -449,7 +449,11 @@ pub fn fn_00502310(
         0
     };
     class != 0
-        && e.call(0x005f_6e60, &args![class]).bool()
+        && typed_call!(
+            crate::forms::FAMILY,
+            0x005f_6e60,
+            crate::forms::records::tes_class_is_guard(e, crate::word_as(class))
+        )
         && e.get(data, ActorLockData::bIsAlarmed) != 0
 }
 

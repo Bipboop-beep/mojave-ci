@@ -44,8 +44,6 @@ const SCALE: u32 = 0x0101_1590;
 const SCALE_FLIPPED: u32 = 0x0106_d4c8;
 const NEGATIVE_SIDE: u32 = 0x0101_2054;
 const TWO_TO_32: u32 = 0x0109_9378;
-/// `D3DXVec4Transform`, `D3DXVec3Normalize`, `D3DXVec3TransformCoord`, `D3DXMatrixMultiply` (their imports).
-const VEC4_TRANSFORM: u32 = 0x00ee_6e34;
 const VEC3_NORMALIZE: u32 = 0x00ee_6dec;
 const VEC3_TRANSFORM_COORD: u32 = 0x00ee_6df8;
 const MATRIX_MULTIPLY: u32 = 0x00ee_6de0;
@@ -264,7 +262,16 @@ pub fn set_camera_data(
             let height = x87_quiet_bits(e.global::<u32>(CLIP_HEIGHT));
             e.set_global(l + 0x30, height);
             capture::own_image_read(e, t.wrapping_add(VIEW), 0x40, |e, view| {
-                e.call(VEC4_TRANSFORM, &args![l + 0x48, l + 0x58, view]);
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00ee_6e34,
+                    crate::dispatch::forward::forward_71(
+                        e,
+                        crate::word_as(l + 0x48),
+                        crate::word_as(l + 0x58),
+                        crate::word_as(view)
+                    )
+                );
                 e.call(VEC3_NORMALIZE, &args![l + 0x48, l + 0x48]);
                 e.call(VEC3_TRANSFORM_COORD, &args![l + 0x38, l + 0x28, view]);
             });

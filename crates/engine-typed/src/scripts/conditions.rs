@@ -3119,7 +3119,6 @@ const ACTOR_IS_CONTINUING_PACKAGE_FOR_PC: u32 = 0x008a_69d0;
 const ANIMATION_SPECIAL_IDLE_DONE_PLAYING: u32 = 0x0049_85f0;
 const BODY_PART_DATA_GET_BODY_PART: u32 = 0x005e_5130;
 const CELL_IS_OWNED_BY: u32 = 0x0054_6ca0;
-const CLASS_IS_GUARD: u32 = 0x005f_6e60;
 const COMBAT_CONTROLLER_IS_FLEEING: u32 = 0x0098_1990;
 const COLLISION_GET_FACE_UP: u32 = 0x00c6_b7b0;
 const COLLISION_GET_LEFT_UP: u32 = 0x00c6_b860;
@@ -4536,7 +4535,11 @@ pub fn script_is_guard_condition_function(
                 crate::ai::actor_step::fire_node(e, crate::word_as(npc))
             ))
             .ptr::<()>();
-            if e.call(CLASS_IS_GUARD, &args![class]).bool() {
+            if typed_call!(
+                crate::forms::FAMILY,
+                0x005f_6e60,
+                crate::forms::records::tes_class_is_guard(e, crate::word_as(class))
+            ) {
                 set_result(e, result, 1.0);
             }
         }

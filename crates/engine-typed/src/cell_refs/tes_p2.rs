@@ -63,7 +63,6 @@ const BS_TEMP_NODE_RTTI: u32 = 0x0120_2e00;
 const LIST_COUNT: u32 = 0x005a_e380;
 const USE_SAVE_GAME_BLOCKS: u32 = 0x0086_2110;
 const ABSOLUTE_VALUE: u32 = 0x00ec_7d40;
-const WATER_SYSTEM_SET_TEXTURE: u32 = 0x0052_d3b0;
 
 /// Reads `uGridsToLoad`, one call per use as the code does.
 fn grids_to_load(e: &mut Engine) -> u32 {
@@ -720,7 +719,7 @@ pub fn tes_set_world_space(e: &mut Engine, this: Ptr<TES>, world_space: Ptr) {
                     0x0070_ec90,
                     crate::multibound::getters::word_at_64(e, crate::word_as(tes_object))
                 );
-                e.call(WATER_SYSTEM_SET_TEXTURE, &args![water, loaded]);
+                typed_call!(crate::dispatch::FAMILY, 0x0052_d3b0, crate::dispatch::forward::tesimagespacemodifier_forward_to_member_pointer_assign(e, crate::word_as(water), crate::word_as(loaded)));
                 typed_call!(
                     crate::dispatch::FAMILY,
                     0x0045_cec0,
@@ -739,9 +738,24 @@ pub fn tes_set_world_space(e: &mut Engine, this: Ptr<TES>, world_space: Ptr) {
             0x0070_ec90,
             crate::multibound::getters::word_at_64(e, crate::word_as(tes_object))
         );
-        e.call(WATER_SYSTEM_SET_TEXTURE, &args![water, 0u32]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0052_d3b0,
+            crate::dispatch::forward::tesimagespacemodifier_forward_to_member_pointer_assign(
+                e,
+                crate::word_as(water),
+                0u32
+            )
+        );
     }
-    let known = e.call(0x0058_62e0, &args![world_space]).bool();
+    let known = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0058_62e0,
+        crate::cell_refs::records::tes_world_space_c_flags_bit_5_set(
+            e,
+            crate::word_as(world_space)
+        )
+    );
     typed_call!(FAMILY, 0x0045_83f0, fn_004583f0(e, u8::from(!known)));
 }
 
@@ -2561,7 +2575,7 @@ pub fn fn_0045a600(e: &mut Engine, this: Ptr<TES>) {
         let mut node = typed_call!(FAMILY, 0x0045_a730, fn_0045a730(e, Ptr::new(handler)));
         while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
             let entry = list_node_item(e, node);
-            if e.call(0x0058_0080, &args![entry]).u32() != 0 {
+            if typed_call!(crate::dispatch::FAMILY, 0x0058_0080, crate::dispatch::forward::teswaterform_forward_to_member_texture_name_length(e, crate::word_as(entry))) != 0 {
                 e.with_stack(4, |e, texture| {
                     typed_call!(
                         crate::animation::FAMILY,
@@ -2572,7 +2586,7 @@ pub fn fn_0045a600(e: &mut Engine, this: Ptr<TES>) {
                             engine_core::Ptr::new(0)
                         )
                     );
-                    let name = e.call(0x0058_00a0, &args![entry]).u32();
+                    let name = typed_call!(crate::dispatch::FAMILY, 0x0058_00a0, crate::dispatch::forward::teswaterform_forward_to_member_string_text_or_empty(e, crate::word_as(entry)));
                     let tes: u32 = e.global(TES_OBJECT);
                     typed_call!(
                         crate::cell_refs::FAMILY,
@@ -2587,7 +2601,7 @@ pub fn fn_0045a600(e: &mut Engine, this: Ptr<TES>) {
                         )
                     );
                     let loaded = ni_pointer_get(e, texture);
-                    e.call(0x0058_00c0, &args![entry, loaded]);
+                    typed_call!(crate::dispatch::FAMILY, 0x0058_00c0, crate::dispatch::forward::teswaterform_forward_to_member_pointer_assign(e, crate::word_as(entry), crate::word_as(loaded)));
                     typed_call!(
                         crate::dispatch::FAMILY,
                         0x0045_cec0,

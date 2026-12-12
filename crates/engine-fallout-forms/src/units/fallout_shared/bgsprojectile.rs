@@ -932,7 +932,8 @@ pub fn fn_004fde40(
         return false;
     }
     let base = e.call(GET_BASE_FORM, &args![projectile]).u32();
-    if fn_004fdf20(e, Ptr::new(base))
+    if e.call(0x004f_df20, &engine_core::args![Ptr::<()>::new(base)])
+        .bool()
         && !e
             .call(REFERENCE_FLAGS_TEST, &args![projectile, 0x200u32])
             .bool()
@@ -942,7 +943,9 @@ pub fn fn_004fde40(
         return true;
     }
     let base = e.call(GET_BASE_FORM, &args![projectile]).u32();
-    if fn_004fdf40(e, Ptr::new(base)) {
+    if e.call(0x004f_df40, &engine_core::args![Ptr::<()>::new(base)])
+        .bool()
+    {
         return e
             .call(
                 BOUND_OBJECT_APPLY,

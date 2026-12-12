@@ -243,7 +243,16 @@ pub fn weapon_position(e: &mut Engine, this: Ptr, result: Ptr, keep_world: u8) -
         e.vcall(process_of(e, actor), 0x190, &[biped]).u32()
     } else {
         let name = e.mem.u32(WEAPON_NODE_NAME);
-        e.call(0x004a_ae30, &args![root, name]).u32()
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_ae30,
+            crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                e,
+                crate::word_as(root),
+                crate::word_as(name)
+            )
+        )
+        .addr()
     };
     if node == 0 {
         copy_words(e, result.addr(), ZERO_POINT, 3);
@@ -613,7 +622,11 @@ pub fn speech_update(e: &mut Engine, this: Ptr, delta: f32, speaker: Ptr, notify
             speaking = false;
             e.mem.set_u8(actor.wrapping_add(SPEAKING_DONE), 0);
         }
-        let flag = e.call(0x0054_3c30, &args![speaker]).u8();
+        let flag = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_3c30,
+            crate::cell_refs::records::get_tes_object_cell_c_cell_flags(e, crate::word_as(speaker))
+        );
         typed_call!(FAMILY, 0x008a_5cf0, set_use_emotion(e, this, flag));
         if speaking && e.mem.u8(actor.wrapping_add(SOUND_FILE_DONE)) != 0 {
             start_speech(e, actor, speaker, handle, notify);
@@ -852,7 +865,16 @@ pub fn set_havok_weapon_mode(e: &mut Engine, this: Ptr, mode: u8) -> u32 {
         return 0;
     }
     let name = typed_call!(FAMILY, 0x0089_1350, actor_p2_items::node_key(e));
-    let node = e.call(0x004a_de00, &args![root, name]).u32();
+    let node = typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_de00,
+        crate::dispatch::forward::ni_fixed_string_forward_get_object_by_name(
+            e,
+            crate::word_as(root),
+            crate::word_as(name)
+        )
+    )
+    .addr();
     if node == 0 {
         return 0;
     }

@@ -57,7 +57,9 @@ pub fn fn_00407000(e: &mut Engine, buffer: Ptr, format: Ptr, arguments: Ptr) -> 
 // Translation incomplete: 00406f90 - the /GS stack-cookie check (00ec408c) is not translated.
 pub fn fn_00406f90(e: &mut Engine, this: Ptr, format: Ptr, arguments: Ptr) -> u32 {
     e.with_stack(0x400, |e, buffer| {
-        let count = fn_00407000(e, buffer, format, arguments);
+        let count = e
+            .call(0x0040_7000, &engine_core::args![buffer, format, arguments])
+            .u32();
         e.call(STRING_ASSIGN, &args![this, buffer, 0u32]);
         count
     })

@@ -272,7 +272,12 @@ pub fn bs_temp_effect_debris_destructor(e: &mut Engine, this: Ptr) {
             e.vcall(owner, 0xe8, &args![node]);
         }
     }
-    if fn_00683480(e, Ptr::new(0x011c_3ea4), 1) {
+    if e.call(
+        0x0068_3480,
+        &engine_core::args![Ptr::<()>::new(0x011c_3ea4), 1u32],
+    )
+    .bool()
+    {
         let node = debris_node(e, this);
         e.call(0x00c6_a270, &args![node, 1u32, 1u32, 0u32]);
         let node = debris_node(e, this);

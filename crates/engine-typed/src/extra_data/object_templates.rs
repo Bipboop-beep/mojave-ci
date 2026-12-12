@@ -26,7 +26,6 @@ const BUCKETS_FREE: u32 = 0x00aa_10f0;
 /// (`004039c0`).
 const STRING_INIT: u32 = 0x0040_37f0;
 const STRING_LENGTH: u32 = 0x0040_48e0;
-const STRING_CAPACITY: u32 = 0x0040_39a0;
 const STRING_SET_CAPACITY: u32 = 0x0040_3a00;
 const STRING_SET_LENGTH: u32 = 0x0040_39c0;
 
@@ -183,7 +182,11 @@ pub fn bs_map_scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u32) 
 // Typed from 00438470
 pub fn bs_string_t_set(e: &mut Engine, this: u32, other: u32) -> bool {
     let mut length = e.call(STRING_LENGTH, &args![other]).u32();
-    let capacity = e.call(STRING_CAPACITY, &args![this]).u32();
+    let capacity = typed_call!(
+        crate::magic::FAMILY,
+        0x0040_39a0,
+        crate::magic::records::get_bs_string_t_s_max_len(e, crate::word_as(this))
+    );
     if length > capacity {
         let old = e.mem.u32(this);
         let buffer = typed_call!(

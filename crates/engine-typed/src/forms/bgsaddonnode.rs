@@ -40,7 +40,6 @@ const MASTER_PARTICLE_SYSTEM_COUNT: u32 = 0x011c_8054;
 const FILE_FORM_TYPE: u32 = 0x0047_2660;
 const FILE_CHUNK_TYPE: u32 = 0x0047_26b0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
-const FILE_CHUNK_SIZE: u32 = 0x0040_1660;
 const FILE_CHUNK_DATA: u32 = 0x0047_27f0;
 const FILE_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 const FILE_SWAPS_ENDIAN: u32 = 0x0040_1680;
@@ -68,8 +67,6 @@ const MASTER_INDEX: u32 = 0x5c;
 /// `TESModelTextureSwap::Save` (Xbox PDB name of `0048a520`; `RET 0xc`: the model, texture and
 /// texture-swap chunk signatures).
 const MODEL_TEXTURE_SWAP_SAVE: u32 = 0x0048_a520;
-/// `00512810` (`ECX` = the four `ADDON_DATA` bytes): swaps their byte order.
-const SWAP_ADDON_DATA: u32 = 0x0051_2810;
 /// The size of the `ADDON_DATA` bytes saved in the `DNAM` chunk.
 const ADDON_DATA_SIZE: u32 = 4;
 
@@ -166,7 +163,14 @@ pub fn fn_004f8d50(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 e.call(0x0048_92d0, &args![model, file]);
             }
             CHUNK_EDID => {
-                let size = e.call(FILE_CHUNK_SIZE, &args![file]).u32();
+                let size = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1660,
+                    crate::forms::records::get_tes_file_m_actual_chunk_size(
+                        e,
+                        crate::word_as(file)
+                    )
+                );
                 // `__alloca_probe_16` (`00ec5ec0`): the buffer on the stack.
                 e.with_stack((size.wrapping_add(15) & !15).max(16), |e, text| {
                     e.call(FILE_CHUNK_DATA_SIZED, &args![file, text, 0x200u32]);
@@ -180,7 +184,14 @@ pub fn fn_004f8d50(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 e.vcall(this.addr(), 0xe0, &args![file]);
             }
             CHUNK_MODS => {
-                let size = e.call(FILE_CHUNK_SIZE, &args![file]).u32();
+                let size = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1660,
+                    crate::forms::records::get_tes_file_m_actual_chunk_size(
+                        e,
+                        crate::word_as(file)
+                    )
+                );
                 // `__alloca_probe_16` (`00ec5ec0`): the buffer on the stack.
                 e.with_stack((size.wrapping_add(15) & !15).max(16), |e, data| {
                     e.call(FILE_CHUNK_DATA_SIZED, &args![file, data, size]);
@@ -206,7 +217,14 @@ pub fn fn_004f8d50(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     &args![file, this.addr() + DATA, 4u32],
                 );
                 if e.call(FILE_SWAPS_ENDIAN, &args![file]).bool() {
-                    e.call(SWAP_ADDON_DATA, &args![this.addr() + DATA]);
+                    typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0051_2810,
+                        crate::dispatch::forward::tesobjectarma_forward_swap_word16(
+                            e,
+                            crate::word_as(this.addr() + DATA)
+                        )
+                    );
                 }
                 if typed_call!(
                     crate::cell_refs::FAMILY,
@@ -277,7 +295,11 @@ pub fn bgs_addon_node_save(e: &mut Engine, this: Ptr) {
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0
     {
-        e.call(SWAP_ADDON_DATA, &args![data]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0051_2810,
+            crate::dispatch::forward::tesobjectarma_forward_swap_word16(e, crate::word_as(data))
+        );
     }
     typed_call!(
         crate::forms::FAMILY,
@@ -295,7 +317,11 @@ pub fn bgs_addon_node_save(e: &mut Engine, this: Ptr) {
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0
     {
-        e.call(SWAP_ADDON_DATA, &args![data]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0051_2810,
+            crate::dispatch::forward::tesobjectarma_forward_swap_word16(e, crate::word_as(data))
+        );
     }
     typed_call!(
         crate::forms::FAMILY,

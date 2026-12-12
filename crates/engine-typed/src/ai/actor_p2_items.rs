@@ -80,12 +80,9 @@ const INVENTORY_QUERY_ITEM: u32 = 0x004c_7400;
 const INVENTORY_QUERY_BASE: u32 = 0x004c_6f60;
 const INVENTORY_GET_BEST_FOOD: u32 = 0x004c_afe0;
 const UPDATE_DAMAGE_STAGE_NODES: u32 = 0x0047_6ec0;
-const FIND_NODE_BY_VALUE: u32 = 0x004a_de00;
-const FIND_NODE_BY_NAME: u32 = 0x004a_ae30;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const FORM_FLAG_TEST: u32 = 0x004c_0bf0;
 const WEAPON_AMMO_FOR_ACTOR: u32 = 0x0052_5a90;
-const AMMO_FLAG_TEST: u32 = 0x004f_d360;
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 const ITEM_GET_HEALTH: u32 = 0x004b_cdb0;
 const ITEM_SET_HEALTH: u32 = 0x004b_d030;
@@ -173,7 +170,11 @@ fn ammo_of(e: &mut Engine, weapon: u32, actor: u32) -> u32 {
 fn explosive(e: &mut Engine, weapon: u32, actor: u32) -> bool {
     e.call(FORM_FLAG_TEST, &args![weapon]).bool() && ammo_of(e, weapon, actor) != 0 && {
         let ammo = ammo_of(e, weapon, actor);
-        e.call(AMMO_FLAG_TEST, &args![ammo]).bool()
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x004f_d360,
+            crate::dispatch::forward::forward_4(e, crate::word_as(ammo))
+        )
     }
 }
 
@@ -323,11 +324,29 @@ pub fn update_weapon_condition_effects(e: &mut Engine, this: Ptr, force: u8) {
 /// first updated for each found (the exe passes the first node for both).
 fn update_condition_nodes(e: &mut Engine, root: u32, condition: u32) {
     let key = typed_call!(FAMILY, 0x0089_1350, node_key(e));
-    let node = e.call(FIND_NODE_BY_VALUE, &args![root, key]).u32();
+    let node = typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_de00,
+        crate::dispatch::forward::ni_fixed_string_forward_get_object_by_name(
+            e,
+            crate::word_as(root),
+            crate::word_as(key)
+        )
+    )
+    .addr();
     if node != 0 {
         e.call(UPDATE_DAMAGE_STAGE_NODES, &args![node, condition]);
     }
-    let backpack = e.call(FIND_NODE_BY_NAME, &args![root, BACKPACK_NAME]).u32();
+    let backpack = typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_ae30,
+        crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+            e,
+            crate::word_as(root),
+            crate::word_as(BACKPACK_NAME)
+        )
+    )
+    .addr();
     if backpack != 0 {
         e.call(UPDATE_DAMAGE_STAGE_NODES, &args![node, condition]);
     }

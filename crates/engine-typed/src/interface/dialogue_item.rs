@@ -35,9 +35,6 @@ layout! {
 
 const LIST_ADD: u32 = 0x0090_5820;
 const ITERATOR_DESTRUCTOR: u32 = 0x0061_f440;
-/// `TESTopicInfo::CloneResponseList` (engine map, `0061e760`, `thiscall`, one word: the
-/// iterator to fill).
-const CLONE_RESPONSE_LIST: u32 = 0x0061_e760;
 /// The `BSStringT<char>` destructor `004037d0` (`thiscall`).
 const STRING_DESTRUCTOR: u32 = 0x0040_37d0;
 const ADD_TOPIC_LIST: u32 = 0x0061_f150;
@@ -160,7 +157,15 @@ pub fn dialogue_item_constructor(
             0x0044_dee0,
             crate::forms::fields::construct_zero_word(e, crate::word_as(iterator))
         );
-        e.call(CLONE_RESPONSE_LIST, &args![info, iterator]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0061_e760,
+            crate::dispatch::forward::spellitem_forward(
+                e,
+                crate::word_as(info),
+                crate::word_as(iterator)
+            )
+        );
         let mut node = word_at_0(e, iterator);
         while node != 0 {
             let block = typed_call!(

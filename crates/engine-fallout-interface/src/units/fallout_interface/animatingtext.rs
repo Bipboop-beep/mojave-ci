@@ -188,14 +188,14 @@ pub fn animating_text_update(e: &mut Engine, this: Ptr<AnimatingText>) {
 /// Unnamed in the engine map (`thiscall`): whether animation type 1 (the
 /// typing animation) is on (`007000f0`).
 pub fn fn_007000b0(e: &mut Engine, this: Ptr<AnimatingText>) -> bool {
-    fn_007000f0(e, this, 1)
+    e.call(0x0070_00f0, &engine_core::args![this, 1u32]).bool()
 }
 
 // Translated from 007000d0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Unnamed in the engine map (`thiscall`): whether animation type 2 (the
 /// flashing) is on (`007000f0`).
 pub fn fn_007000d0(e: &mut Engine, this: Ptr<AnimatingText>) -> bool {
-    fn_007000f0(e, this, 2)
+    e.call(0x0070_00f0, &engine_core::args![this, 2u32]).bool()
 }
 
 // Translated from 007000f0 (decompiled, FalloutNV.exe 1.4.0.525)

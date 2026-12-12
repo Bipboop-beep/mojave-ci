@@ -242,7 +242,7 @@ pub fn fn_00991130(e: &mut Engine, this: Ptr<CombatManager>) {
 pub fn fn_00991150(e: &mut Engine, this: Ptr<CombatManager>) {
     fn_00991310(e, this, 0);
     e.call(0x0045_cec0, &args![this.addr() + 0x38]);
-    fn_00991130(e, this);
+    e.call(0x0099_1130, &engine_core::args![this]);
 }
 
 // Translated from 009911c0 (decompiled, FalloutNV.exe 1.4.0.525)

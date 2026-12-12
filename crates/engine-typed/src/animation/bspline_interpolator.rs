@@ -80,7 +80,6 @@ const SLOT_DELETE_THIS: u32 = 0x04;
 /// The base `RegisterStreamables` (`00a81fe0`), `IsEqual` (`00ba87d0`) and `SaveBinary`
 /// (`00a724d0`); `thiscall`, one word each.
 const BASE_REGISTER_STREAMABLES: u32 = 0x00a8_1fe0;
-const BASE_IS_EQUAL: u32 = 0x00ba_87d0;
 const BASE_SAVE_BINARY: u32 = 0x00a7_24d0;
 /// `NiInterpolator::GetViewerStrings` (`00a570b0`; `thiscall`, one word).
 const INTERPOLATOR_GET_VIEWER_STRINGS: u32 = 0x00a5_70b0;
@@ -313,7 +312,11 @@ pub fn is_equal(
     this: Ptr<NiBSplineInterpolator>,
     other: Ptr<NiBSplineInterpolator>,
 ) -> bool {
-    if !e.call(BASE_IS_EQUAL, &args![this, other]).bool() {
+    if !typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ba_87d0,
+        crate::dispatch::forward::forward_34(e, crate::word_as(this), crate::word_as(other))
+    ) {
         return false;
     }
     let start = x87_load32(e.get(this, NiBSplineInterpolator::m_fStartTime));

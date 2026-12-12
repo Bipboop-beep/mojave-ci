@@ -57,13 +57,8 @@ const SET_CONSISTENCY: u32 = 0x00a6_7050;
 const HAIR_MORPH_APPLY: u32 = 0x0066_2460;
 /// The `double` 0.0.
 const ZERO: u32 = 0x0101_2060;
-/// `strcpy_s` (cdecl: buffer, size, text), `strrchr`, `strchr`, `sprintf_s` (cdecl: buffer, size,
-/// format, words), `strcat` (cdecl), the plain string copy `004046f0` (cdecl: buffer, text).
-const STRRCHR: u32 = 0x0040_ab30;
-const STRCHR: u32 = 0x0043_b9d0;
 const SPRINTF_S: u32 = 0x0040_6d00;
 const STRCAT: u32 = 0x00ec_6380;
-const STRCPY: u32 = 0x0040_46f0;
 /// `BSStringT`: its constructor, destructor, set (`thiscall`: text, 0) and format (cdecl: string,
 /// format, words).
 const STRING_CONSTRUCT: u32 = 0x0040_37b0;
@@ -318,7 +313,16 @@ fn file_for(
             0x0040_6d30,
             crate::crt::game_wrappers::strcpy_s(e, Ptr::new(stem), 0x104u32, Ptr::new(name))
         );
-        let dot = e.call(STRRCHR, &args![stem, 0x2eu32]).u32();
+        let dot = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_ab30,
+            crate::dispatch::forward::magicitem_forward_crt_strrchr(
+                e,
+                crate::word_as(stem),
+                0x2eu32
+            )
+        )
+        .addr();
         if dot == 0 {
             return 0;
         }
@@ -380,7 +384,16 @@ pub fn nearest_detail_file(e: &mut Engine, result: u32, sex: i32, age: u8, name:
             0x0040_6d30,
             crate::crt::game_wrappers::strcpy_s(e, Ptr::new(stem), 0x104u32, Ptr::new(name))
         );
-        let dot = e.call(STRRCHR, &args![stem, 0x2eu32]).u32();
+        let dot = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_ab30,
+            crate::dispatch::forward::magicitem_forward_crt_strrchr(
+                e,
+                crate::word_as(stem),
+                0x2eu32
+            )
+        )
+        .addr();
         if dot == 0 {
             return 0;
         }
@@ -434,7 +447,16 @@ fn cut_name(e: &mut Engine, out: u32, name: u32, cut: u32) -> Option<u32> {
             0x0040_6d30,
             crate::crt::game_wrappers::strcpy_s(e, Ptr::new(copy), 0x104u32, Ptr::new(name))
         );
-        let at = e.call(STRRCHR, &args![copy, cut]).u32();
+        let at = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_ab30,
+            crate::dispatch::forward::magicitem_forward_crt_strrchr(
+                e,
+                crate::word_as(copy),
+                crate::word_as(cut)
+            )
+        )
+        .addr();
         if at == 0 {
             return None;
         }
@@ -478,11 +500,31 @@ pub fn low_lod_file(e: &mut Engine, out: u32, name: u32) -> u32 {
                 0x0040_6d30,
                 crate::crt::game_wrappers::strcpy_s(e, Ptr::new(copy), 0x104u32, Ptr::new(name))
             );
-            if e.call(STRCHR, &args![copy, 0x5fu32]).u32() != 0 {
+            if typed_call!(
+                crate::dispatch::FAMILY,
+                0x0043_b9d0,
+                crate::dispatch::forward::modelloader_forward_strchr(
+                    e,
+                    crate::word_as(copy),
+                    crate::word_as(0x5fu32)
+                )
+            )
+            .addr()
+                != 0
+            {
                 e.call(STRING_SET, &args![out, copy, 0u32]);
                 name
             } else {
-                let dot = e.call(STRRCHR, &args![copy, 0x2eu32]).u32();
+                let dot = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0040_ab30,
+                    crate::dispatch::forward::magicitem_forward_crt_strrchr(
+                        e,
+                        crate::word_as(copy),
+                        0x2eu32
+                    )
+                )
+                .addr();
                 if dot == 0 {
                     name
                 } else {
@@ -825,7 +867,15 @@ fn queue_from_data(e: &mut Engine, npc: u32, data: u32, a2: u32, a3: u32) {
 /// `"FaceGenHair"` and the "NoHat"/"Hat" suffix of `hat` (the first one outside 0 and 1) in
 /// `buffer` (`004046f0`, `strcat`; cdecl, two words). Answers `buffer`.
 pub fn hair_name(e: &mut Engine, buffer: u32, hat: i32) -> u32 {
-    e.call(STRCPY, &args![buffer, HAIR_NAME]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_46f0,
+        crate::dispatch::forward::effectitem_forward_2(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(HAIR_NAME)
+        )
+    );
     let index = if (0..2).contains(&hat) { hat as u32 } else { 0 };
     let suffix = e.mem.u32(HAT_SUFFIXES.wrapping_add(index * 4));
     e.call(STRCAT, &args![buffer, suffix]);

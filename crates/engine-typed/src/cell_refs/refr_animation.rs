@@ -100,7 +100,6 @@ const SLOT_AS_NODE: u32 = 0xc;
 const SET_ANIMATION: u32 = 0x0057_2e50;
 const LOG_MESSAGE: u32 = 0x005b_5e40;
 const STRRCHR: u32 = 0x00ec_6e30;
-const STRRCHR_WRAPPER: u32 = 0x0040_ab30;
 const STRSTR: u32 = 0x00ec_7750;
 const SPRINTF: u32 = 0x00ec_623a;
 const ANIMATION_SIZE: u32 = 0x13c;
@@ -191,7 +190,6 @@ const CONTROLLER_RECORD: u32 = 0x011f_36bc;
 /// and its root list, the weapon index and the two tables it indexes.
 const MODEL_LOADER: u32 = 0x011c_3b3c;
 const BUILD_KF_FILE_LIST: u32 = 0x0044_7330;
-const BUILD_FILE_LIST: u32 = 0x0044_7300;
 const COPY_FILENAME_LIST: u32 = 0x0044_7850;
 const IDLE_MANAGER: u32 = 0x011c_b6a0;
 const ROOT_FILENAME_LIST: u32 = 0x0060_0700;
@@ -745,7 +743,16 @@ fn character_animation(
                 0x0040_6d30,
                 crate::crt::game_wrappers::strcpy_s(e, Ptr::new(path), PATH_SIZE, Ptr::new(model))
             );
-            let slash = e.call(STRRCHR_WRAPPER, &args![path, BACKSLASH]).u32();
+            let slash = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_ab30,
+                crate::dispatch::forward::magicitem_forward_crt_strrchr(
+                    e,
+                    crate::word_as(path),
+                    crate::word_as(BACKSLASH)
+                )
+            )
+            .addr();
             if slash != 0 {
                 e.mem.set_u8(slash, 0);
                 let package = e
@@ -1177,7 +1184,17 @@ fn add_holster_and_death_files(e: &mut Engine, this: u32, path: u32, slash: u32,
                 crate::refr_3d::set_3d::tes_object_refr_get_model(e, crate::word_as(this))
             );
             let loader = e.global::<u32>(MODEL_LOADER);
-            e.call(BUILD_FILE_LIST, &args![loader, path, model, list]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0044_7300,
+                crate::dispatch::forward::model_loader_build_file_list(
+                    e,
+                    crate::word_as(loader),
+                    crate::word_as(path),
+                    crate::word_as(model),
+                    crate::word_as(list)
+                )
+            );
         }
     }
     let room = PATH_SIZE.wrapping_sub(slash.wrapping_sub(path));
@@ -1192,7 +1209,17 @@ fn add_holster_and_death_files(e: &mut Engine, this: u32, path: u32, slash: u32,
         crate::refr_3d::set_3d::tes_object_refr_get_model(e, crate::word_as(this))
     );
     let loader = e.global::<u32>(MODEL_LOADER);
-    e.call(BUILD_FILE_LIST, &args![loader, path, model, list]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0044_7300,
+        crate::dispatch::forward::model_loader_build_file_list(
+            e,
+            crate::word_as(loader),
+            crate::word_as(path),
+            crate::word_as(model),
+            crate::word_as(list)
+        )
+    );
 }
 
 // Typed from 00566970
@@ -1289,7 +1316,16 @@ pub fn build_kf_file_list(e: &mut Engine, this: u32, selector: u32) -> u32 {
                             Ptr::new(model)
                         )
                     );
-                    let slash = e.call(STRRCHR_WRAPPER, &args![path, BACKSLASH]).u32();
+                    let slash = typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0040_ab30,
+                        crate::dispatch::forward::magicitem_forward_crt_strrchr(
+                            e,
+                            crate::word_as(path),
+                            crate::word_as(BACKSLASH)
+                        )
+                    )
+                    .addr();
                     let room = PATH_SIZE.wrapping_sub(slash.wrapping_sub(path));
                     typed_call!(
                         crate::crt::FAMILY,
@@ -1307,9 +1343,17 @@ pub fn build_kf_file_list(e: &mut Engine, this: u32, selector: u32) -> u32 {
                         crate::refr_3d::set_3d::tes_object_refr_get_model(e, crate::word_as(this))
                     );
                     let loader = e.global::<u32>(MODEL_LOADER);
-                    list = e
-                        .call(BUILD_FILE_LIST, &args![loader, path, model, 0u32])
-                        .u32();
+                    list = typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0044_7300,
+                        crate::dispatch::forward::model_loader_build_file_list(
+                            e,
+                            crate::word_as(loader),
+                            crate::word_as(path),
+                            crate::word_as(model),
+                            0u32
+                        )
+                    );
                     add_holster_and_death_files(e, this, path, slash, list);
                 });
             }
@@ -1339,7 +1383,16 @@ pub fn build_kf_file_list(e: &mut Engine, this: u32, selector: u32) -> u32 {
                             Ptr::new(model)
                         )
                     );
-                    let slash = e.call(STRRCHR_WRAPPER, &args![path, BACKSLASH]).u32();
+                    let slash = typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0040_ab30,
+                        crate::dispatch::forward::magicitem_forward_crt_strrchr(
+                            e,
+                            crate::word_as(path),
+                            crate::word_as(BACKSLASH)
+                        )
+                    )
+                    .addr();
                     let room = PATH_SIZE
                         .wrapping_sub(slash.wrapping_sub(path))
                         .wrapping_sub(1);
@@ -1398,9 +1451,17 @@ pub fn build_kf_file_list(e: &mut Engine, this: u32, selector: u32) -> u32 {
                             )
                         );
                         let loader = e.global::<u32>(MODEL_LOADER);
-                        list = e
-                            .call(BUILD_FILE_LIST, &args![loader, full, short, 0u32])
-                            .u32();
+                        list = typed_call!(
+                            crate::dispatch::FAMILY,
+                            0x0044_7300,
+                            crate::dispatch::forward::model_loader_build_file_list(
+                                e,
+                                crate::word_as(loader),
+                                crate::word_as(full),
+                                crate::word_as(short),
+                                0u32
+                            )
+                        );
                         typed_call!(
                             crate::crt::FAMILY,
                             0x0040_6d30,
@@ -1411,7 +1472,16 @@ pub fn build_kf_file_list(e: &mut Engine, this: u32, selector: u32) -> u32 {
                                 Ptr::new(PATH_FULL_MALE_IDLE)
                             )
                         );
-                        let slash = e.call(STRRCHR_WRAPPER, &args![full, BACKSLASH]).u32();
+                        let slash = typed_call!(
+                            crate::dispatch::FAMILY,
+                            0x0040_ab30,
+                            crate::dispatch::forward::magicitem_forward_crt_strrchr(
+                                e,
+                                crate::word_as(full),
+                                crate::word_as(BACKSLASH)
+                            )
+                        )
+                        .addr();
                         add_holster_and_death_files(e, this, full, slash, list);
                     });
                 });

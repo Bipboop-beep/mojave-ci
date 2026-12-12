@@ -69,10 +69,7 @@ const ANIM_SEQUENCE_BASE_VTABLE: u32 = 0x0101_d8e8;
 /// The classes' `InitializeDataComponent` and `ClearDataComponent` bodies.
 const MODEL_INITIALIZE: u32 = 0x0048_9040;
 const MODEL_LIST_CLEAR: u32 = 0x0048_9b40;
-const TEXTURE_SWAP_INITIALIZE: u32 = 0x0048_a470;
 const PRODUCE_FORM_INITIALIZE: u32 = 0x0048_b590;
-const REACTION_FORM_CLEAR: u32 = 0x0048_baf0;
-const SPELL_LIST_CLEAR: u32 = 0x0048_d0d0;
 const WEIGHT_FORM_INITIALIZE: u32 = 0x0091_0b10;
 /// `TESModel`'s destructor body and the counted word array's release.
 const MODEL_DESTRUCT: u32 = 0x0048_9070;
@@ -323,7 +320,14 @@ pub fn texture_swap_construct(e: &mut Engine, this: u32) -> u32 {
     typed_call!(FAMILY, 0x0048_8f50, model_construct(e, this));
     e.mem.set_u32(this, TEXTURE_SWAP_VTABLE);
     construct_list(e, at(this, TEXTURE_SWAP_LIST));
-    e.call(TEXTURE_SWAP_INITIALIZE, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0048_a470,
+        crate::dispatch::forward::tes_model_texture_swap_initialize_data_component(
+            e,
+            crate::word_as(this)
+        )
+    );
     this
 }
 
@@ -381,7 +385,11 @@ pub fn reaction_form_construct(e: &mut Engine, this: u32) -> u32 {
 /// `TESReactionForm`'s destructor: its vtable, `ClearDataComponent`, then its list's destructor.
 pub fn reaction_form_destruct(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, REACTION_FORM_VTABLE);
-    e.call(REACTION_FORM_CLEAR, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0048_baf0,
+        crate::dispatch::forward::tes_reaction_form_clear_data_component(e, crate::word_as(this))
+    );
     typed_call!(
         scene::FAMILY,
         0x0046_ffb0,
@@ -501,7 +509,11 @@ pub fn spell_list_construct(e: &mut Engine, this: u32) -> u32 {
 /// destructors.
 pub fn spell_list_destruct(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, SPELL_LIST_VTABLE);
-    e.call(SPELL_LIST_CLEAR, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0048_d0d0,
+        crate::dispatch::forward::tes_spell_list_clear_data_component(e, crate::word_as(this))
+    );
     typed_call!(
         scene::FAMILY,
         0x0046_ffb0,

@@ -36,7 +36,6 @@ const CELL_INIT_STATICS: u32 = 0x0054_1b80;
 const CELL_STATICS_TEARDOWN: u32 = 0x0054_1c00;
 const KILL_ALL_FLAG_OWNER: u32 = 0x011c_3f2c;
 const SINGLETON_GET: u32 = 0x0045_1010;
-const SINGLETON_SET: u32 = 0x0045_1570;
 const RETURN_RENDERED_TEXTURE: u32 = 0x00b6_da10;
 const CELL_MOVE_EXTERIOR_WORLD: u32 = 0x0055_46a0;
 const CELL_ATTACH_TO_WORLD: u32 = 0x0055_2970;
@@ -422,7 +421,11 @@ pub fn fn_004bae20(e: &mut Engine, this: u32, flag: u8) {
 pub fn grid_cell_array_clear_canopy_shadow_mask_texture(e: &mut Engine, this: u32) {
     let slot = this.wrapping_add(RENDERED_TEXTURE);
     if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot)) != 0 {
-        e.call(SINGLETON_SET, &args![0u32]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0045_1570,
+            crate::dispatch::forward::tes_forward(e, 0u32)
+        );
         let texture = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
         let manager = typed_call!(
             crate::cell_refs::FAMILY,

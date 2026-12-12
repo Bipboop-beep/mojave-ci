@@ -120,10 +120,6 @@ pub(super) const TYPE_ALCHEMY_ITEM: u32 = 0x0118_30cc;
 const LOG: u32 = 0x005b_5e40;
 const MISSING_ADDICTION_ITEM: u32 = 0x0101_1dd0;
 const MISSING_CONSUMPTION_SOUND: u32 = 0x0101_1d80;
-/// The file's chunk readers: its size (`00401660`, the word at +0x25c), the chunk into a buffer
-/// (`00472890`, thiscall: buffer, size) and the chunk's one word (`004727f0`, thiscall: its
-/// address).
-const CHUNK_SIZE: u32 = 0x0040_1660;
 const READ_CHUNK: u32 = 0x0047_2890;
 const READ_CHUNK_WORD: u32 = 0x0047_27f0;
 /// The components' chunk loads (cdecl: component, file): model, texture, message icon,
@@ -419,7 +415,11 @@ pub fn load_chunk(e: &mut Engine, this: u32, file: Ptr<TESFile>, chunk: u32) {
             e.call(MODEL_LOAD, &args![component(this, MODEL), file]);
         }
         TAG_MODS => {
-            let size = e.call(CHUNK_SIZE, &args![file]).u32();
+            let size = typed_call!(
+                crate::forms::FAMILY,
+                0x0040_1660,
+                crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
+            );
             e.with_stack(size.wrapping_add(15) & !15, |e, buffer| {
                 e.call(READ_CHUNK, &args![file, buffer, size]);
                 let version = typed_call!(FAMILY, 0x0040_3570, form_version(e, file));

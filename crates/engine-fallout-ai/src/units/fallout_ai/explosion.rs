@@ -1278,7 +1278,7 @@ pub fn fn_009ae5d0(e: &mut Engine, this: Ptr, _unused_1: u32) {
         let base = e.call(0x0041_81e0, &args![this]).u32();
         let base_expiration = e.call(0x004e_3cc0, &args![base]).f32();
         if base_expiration < now {
-            fn_009ac9a0(e, this);
+            e.call(0x009a_c9a0, &engine_core::args![this]);
         }
     }
 }
@@ -2722,7 +2722,7 @@ pub fn fn_009b2940(e: &mut Engine, this: Ptr) -> bool {
                         }
                         index = index.wrapping_add(1);
                     }
-                    fn_009b2db0(e, collector);
+                    e.call(0x009b_2db0, &engine_core::args![collector]);
                 });
             }
         }
@@ -3549,8 +3549,13 @@ pub fn explosion_apply_effects(e: &mut Engine, this: Ptr) {
         let debug_level_slot = e.call(0x0043_d4d0, &args![0x011d_0a78u32]).u32();
         if e.mem.i32(debug_level_slot) > 1 {
             let mut index = 0;
-            while index < fn_009afc50(e, frame.point(0x40)) as i32 {
-                let records = fn_009afc30(e, frame.point(0x40));
+            while index
+                < e.call(0x009a_fc50, &engine_core::args![frame.point(0x40)])
+                    .u32() as i32
+            {
+                let records = e
+                    .call(0x009a_fc30, &engine_core::args![frame.point(0x40)])
+                    .ptr();
                 let row = records
                     .addr()
                     .wrapping_add((index as u32).wrapping_mul(0x70));
@@ -3580,8 +3585,14 @@ pub fn explosion_apply_effects(e: &mut Engine, this: Ptr) {
 
         let mut found = false;
         let mut index = 0;
-        while !found && index < fn_009afc50(e, frame.point(0x40)) as i32 {
-            let records = fn_009afc30(e, frame.point(0x40));
+        while !found
+            && index
+                < e.call(0x009a_fc50, &engine_core::args![frame.point(0x40)])
+                    .u32() as i32
+        {
+            let records = e
+                .call(0x009a_fc30, &engine_core::args![frame.point(0x40)])
+                .ptr();
             let row = records
                 .addr()
                 .wrapping_add((index as u32).wrapping_mul(0x70));
@@ -3599,7 +3610,7 @@ pub fn explosion_apply_effects(e: &mut Engine, this: Ptr) {
         if e.mem.u8(object + 0xd5) != 0 && e.mem.u8(object + 0xd6) == 0 {
             explosion_process_targets(e, this);
         }
-        fn_009afc10(e, frame.point(0x40));
+        e.call(0x009a_fc10, &engine_core::args![frame.point(0x40)]);
         fn_009b2d30(e, frame.point(0x28));
     });
 }

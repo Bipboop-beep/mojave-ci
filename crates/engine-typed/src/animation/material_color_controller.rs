@@ -48,7 +48,6 @@ const NAME_EMISSIVE: u32 = 0x0109_89f0;
 /// (`00a57d10`), `NiGetViewerString` (`00a7d330`) and the viewer-string array's grow
 /// (`0096ad30`) and store (`0096ae90`).
 const TIME_CONTROLLER_DESTRUCT: u32 = 0x00a6_d290;
-const BASE_COPY_MEMBERS: u32 = 0x00a5_7620;
 const BASE_LINK_OBJECT: u32 = 0x00a5_7630;
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const STREAM_SKIP_LINK: u32 = 0x00a6_45b0;
@@ -287,7 +286,16 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> u32 {
         e.mem.set_u32(object, VTABLE);
         e.mem.set_u16(object.wrapping_add(COLOR_SELECTOR), 0);
     }
-    e.call(BASE_COPY_MEMBERS, &args![this, object, cloning]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a5_7620,
+        crate::dispatch::forward::forward_28(
+            e,
+            crate::word_as(this),
+            crate::word_as(object),
+            crate::word_as(cloning)
+        )
+    );
     let selector = e.mem.u16(this.addr().wrapping_add(COLOR_SELECTOR));
     e.mem.set_u16(object.wrapping_add(COLOR_SELECTOR), selector);
     object

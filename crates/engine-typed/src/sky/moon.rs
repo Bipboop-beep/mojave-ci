@@ -53,7 +53,6 @@ const NI_TRI_SHAPE_CONSTRUCTOR: u32 = 0x00a7_4410;
 /// The alpha property: its constructor (`004391c0`, 0x1C bytes) and setters
 /// (`0049ed90` with 1, `00439340` with 6, `00439390` with 0).
 const ALPHA_PROPERTY_CONSTRUCTOR: u32 = 0x0043_91c0;
-const ALPHA_SET_ONE: u32 = 0x0049_ed90;
 const ALPHA_SET_BLEND: u32 = 0x0043_9340;
 const ALPHA_SET_TEST: u32 = 0x0043_9390;
 /// `NiAVObject::AttachProperty` (`00439410`) and `GetProperty` (`00a59d30`).
@@ -568,7 +567,11 @@ pub fn moon_initialize(e: &mut Engine, this: Ptr, root: Ptr, _unused_2: u32) {
                 animation::queued::pointer_init(e, held, Ptr::new(alpha))
             );
             let property = pointer_get(e, held.addr());
-            e.call(ALPHA_SET_ONE, &args![property, 1u32]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0049_ed90,
+                crate::dispatch::forward::bgsautowater_forward(e, crate::word_as(property), 1u8)
+            );
             let property = pointer_get(e, held.addr());
             e.call(ALPHA_SET_BLEND, &args![property, 6u32]);
             let property = pointer_get(e, held.addr());

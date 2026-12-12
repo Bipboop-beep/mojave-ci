@@ -30,8 +30,6 @@ const ANIMATION_PLAY_GROUP: u32 = 0x0049_4740;
 /// The anim group's id (`0047d3b0`) and the idle form's byte and word (`005ff770`,
 /// `004d8a00`).
 const IDLE_FORM_BYTE: u32 = 0x005f_f770;
-/// The idle form an idle plays (`0055b980`) and the idle's actor set (`008d7dc0`).
-const IDLE_SET_ACTOR: u32 = 0x008d_7dc0;
 /// The idle's play type (`0084e3a0`, a leaf) and the word the idle's state is set with
 /// (`00403550`).
 /// The sequence state (`008041a0`) and the controller manager's remove (`00a2ec50`).
@@ -378,7 +376,15 @@ pub fn idle_start_on_actor(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) -> 
     }
     let current = Animation::spAnimIdle.off;
     let idle = idle_in(e, this, current);
-    e.call(IDLE_SET_ACTOR, &args![idle, actor]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x008d_7dc0,
+        crate::ai::records::low_process_set_item_being_used(
+            e,
+            crate::word_as(idle),
+            crate::word_as(actor)
+        )
+    );
     let idle = idle_in(e, this, current);
     let sequence = typed_call!(
         crate::animation::FAMILY,

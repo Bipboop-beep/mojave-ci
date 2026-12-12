@@ -52,7 +52,6 @@ const SLOT_CHANNEL_QUERY: u32 = 0xe0;
 /// holds as [`forwarding::bs_grab_ik_note_link_object`]).
 const BASE_CONSTRUCTOR: u32 = 0x00a3_ca10;
 const BASE_DESTRUCTOR: u32 = 0x00a3_ca30;
-const BASE_COPY_MEMBERS: u32 = 0x00aa_0ab0;
 const BASE_REGISTER_STREAMABLES: u32 = 0x00aa_0ad0;
 /// The memory manager (`011f6238`) with its allocate and free, the compiler's vector constructor
 /// iterator, the stream's fixed-string and link-id functions and `NiQuatTransform`'s stream
@@ -430,7 +429,16 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 pub fn copy_members(e: &mut Engine, this: Ptr, dest: Ptr, cloning: Ptr) {
     let this = this.addr();
     let dest = dest.addr();
-    e.call(BASE_COPY_MEMBERS, &args![this, dest, cloning]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_0ab0,
+        crate::dispatch::forward::forward_30(
+            e,
+            crate::word_as(this),
+            crate::word_as(dest),
+            crate::word_as(cloning)
+        )
+    );
     let old_links = word(e, dest.wrapping_add(LINKS));
     if old_links != 0 {
         delete_link_array(e, old_links);

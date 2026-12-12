@@ -151,7 +151,6 @@ const FILE_GET_TES_FORM: u32 = 0x0047_2660;
 const FILE_GET_CHUNK: u32 = 0x0047_26b0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
-const FILE_GET_CHUNK_SIZE: u32 = 0x0040_1660;
 const FILE_NEEDS_SWAP: u32 = 0x0040_1680;
 const FILE_GET_ACTIVE: u32 = 0x0047_1d60;
 const FILE_GET_THREAD_SAFE_FILE: u32 = 0x0047_39b0;
@@ -1723,7 +1722,11 @@ fn read_vertex_texture_chunk(
     state: &mut ChunkState,
 ) {
     if state.quadrant >= 0 && state.layer >= 0 {
-        let size = e.call(FILE_GET_CHUNK_SIZE, &args![file]).u32();
+        let size = typed_call!(
+            crate::forms::FAMILY,
+            0x0040_1660,
+            crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
+        );
         if size % 8 == 0 {
             let entries = typed_call!(
                 crate::crt::FAMILY,
@@ -1783,7 +1786,11 @@ fn read_vertex_texture_chunk(
 
 /// The `MPCD` chunk: the Havok MOPP code.
 fn read_mopp_chunk(e: &mut Engine, this: u32, file: u32) {
-    let size = e.call(FILE_GET_CHUNK_SIZE, &args![file]).u32();
+    let size = typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1660,
+        crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
+    );
     let code = typed_call!(
         crate::crt::FAMILY,
         0x0040_1000,

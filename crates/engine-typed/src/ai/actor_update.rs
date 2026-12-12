@@ -541,7 +541,7 @@ pub fn is_at_point(
         );
         if !force_height_window
             && controller != 0
-            && e.call(0x005c_0880, &args![controller]).u32() != 0
+            && typed_call!(crate::dispatch::FAMILY, 0x005c_0880, crate::dispatch::forward::tesscriptfunctions_forward_to_member_controller_part_value(e, crate::word_as(controller))) != 0
         {
             e.mem.set_u32(delta.wrapping_add(8), 0);
         } else {
@@ -1227,7 +1227,14 @@ fn timed_update_body(e: &mut Engine, frame: u32, this: Ptr, time: f32) {
         let owner = actor.wrapping_add(VALUE_OWNER);
         if e.vcall(owner, 8, &args![0x33u32]).i32() > 0 && e.vcall(actor, 0x1e4, &[]).u32() != 0 {
             let animation = e.vcall(actor, 0x1e4, &[]).u32();
-            let speed = e.call(0x004e_3d00, &args![animation]).f64();
+            let speed = f64::from(typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004e_3d00,
+                crate::cell_refs::records::get_tes_water_form_f_underwater_fog_dist_near(
+                    e,
+                    crate::word_as(animation)
+                )
+            ));
             elapsed = x87_store32(x87_mul(speed, x87_m32(elapsed)));
         }
         let mover = e.mem.u32(actor.wrapping_add(MOVER));
@@ -1310,7 +1317,14 @@ fn timed_update_body(e: &mut Engine, frame: u32, this: Ptr, time: f32) {
                 0x005e_39b0,
                 crate::forms::run_005e::map_sound_flags(e, crate::word_as(first))
             ) | 2;
-            let file_name = e.call(0x0051_1840, &args![sound]).u32();
+            let file_name = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0051_1840,
+                crate::dispatch::forward::forward_to_member_get_location_name(
+                    e,
+                    crate::word_as(sound)
+                )
+            );
             let audio = typed_call!(
                 game_update::FAMILY,
                 0x0045_3a70,

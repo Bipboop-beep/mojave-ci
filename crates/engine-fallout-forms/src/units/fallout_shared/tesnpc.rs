@@ -1675,7 +1675,7 @@ pub fn fn_00604ba0(e: &mut Engine, this: Ptr, template: Ptr) {
             let height = e.call(0x0094_4300, &args![source]).f32();
             e.call(0x0094_42e0, &args![npc, height]);
             let weight = tesnpc_get_weight(e, Ptr::new(source));
-            fn_006053f0(e, npc, weight);
+            e.call(0x0060_53f0, &engine_core::args![npc, weight]);
             let class = e.call(NPC_GET_CLASS, &args![source]).u32();
             e.call(NPC_SET_CLASS, &args![npc, class]);
             let karma = e.vcall(base_data, 0x64, &args![]).f32();
@@ -2457,7 +2457,7 @@ pub fn tesnpc_load(e: &mut Engine, this: Ptr<TESNPC>, file: Ptr) -> bool {
                 if eyes.is_null() {
                     log_missing_form(e, this, MESSAGE_NO_EYES, id);
                 } else {
-                    fn_00603200(e, this, eyes);
+                    e.call(0x0060_3200, &engine_core::args![this, eyes]);
                 }
             }
             TAG_FNAM => {
@@ -2473,7 +2473,7 @@ pub fn tesnpc_load(e: &mut Engine, this: Ptr<TESNPC>, file: Ptr) -> bool {
                 if hair.is_null() {
                     log_missing_form(e, this, MESSAGE_NO_HAIR, id);
                 } else {
-                    fn_006031e0(e, this, hair);
+                    e.call(0x0060_31e0, &engine_core::args![this, hair]);
                 }
             }
             TAG_LNAM => {
@@ -4726,7 +4726,10 @@ pub fn fn_0060aeb0(e: &mut Engine, this: Ptr, argument: u32) {
             e.call(0x0096_ae90, &args![owner, 0u32, cell]);
         }
         let object = e.mem.u32(cell.addr());
-        fn_0060af60(e, Ptr::new(object), argument as u16);
+        e.call(
+            0x0060_af60,
+            &engine_core::args![Ptr::<()>::new(object), argument as u16],
+        );
     });
 }
 
@@ -6125,7 +6128,10 @@ pub fn fn_0060bba0(e: &mut Engine, first: u32, last: u32, destination_end: u32) 
 pub fn fn_0060bc10(e: &mut Engine, first: u32, count: u32, value: u32, allocator: u32) {
     with_argument_words(e, &[first], 0, |e, words| {
         let tag = overload_tag(e, &[words, words]);
-        fn_0060bed0(e, first, count, value, allocator, tag, 0);
+        e.call(
+            0x0060_bed0,
+            &engine_core::args![first, count, value, allocator, tag, 0u32],
+        );
     });
 }
 

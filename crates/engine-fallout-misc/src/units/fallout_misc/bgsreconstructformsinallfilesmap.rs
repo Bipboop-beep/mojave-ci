@@ -1867,7 +1867,7 @@ pub fn bgs_reconstruct_forms_in_file_map_reconstruct_forms(
             }
         }
         e.set_global(RECONSTRUCT_CELL, 0u32);
-        fn_00843220(e, Ptr::new(offsets));
+        e.call(0x0084_3220, &engine_core::args![Ptr::<()>::new(offsets)]);
     });
 }
 
@@ -1956,7 +1956,7 @@ pub fn fn_008431c0(e: &mut Engine, this: Ptr, first: u32, second: u32) -> u32 {
 /// The `BGSOffsetDataArray` scalar deleting destructor (unnamed in the engine map): `00843220`,
 /// then frees `this` with bit 0 of `flags`. Answers `this`.
 pub fn fn_008431f0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00843220(e, this);
+    e.call(0x0084_3220, &engine_core::args![this]);
     free_if(e, this, flags)
 }
 

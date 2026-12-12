@@ -74,7 +74,6 @@ const MAP_ADD_SLOT: u32 = 0x10;
 const MAP_REMOVE_SLOT: u32 = 0x14;
 /// The clone thread's object and the call made on it.
 const CLONE_THREAD: u32 = 0x28;
-const CLONE_THREAD_CALL: u32 = 0x0044_2630;
 /// The IO task base's vtable, its cleared words and the count of live tasks.
 const TASK_VTABLE: u32 = 0x0101_7138;
 const TASK_CLEARED: [u32; 4] = [8, 0xc, 0x10, 0x14];
@@ -234,7 +233,11 @@ pub fn texture_map_find(e: &mut Engine, this: u32, name: u32) -> u32 {
 /// `00442630` on the clone thread's object (`thiscall`).
 pub fn clone_thread_call(e: &mut Engine, this: u32) {
     let thread = e.mem.u32(this.wrapping_add(CLONE_THREAD));
-    e.call(CLONE_THREAD_CALL, &args![thread]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_2630,
+        crate::cell_refs::records::set_background_clone_thread_b_exit(e, crate::word_as(thread))
+    );
 }
 
 // Typed from 00449050

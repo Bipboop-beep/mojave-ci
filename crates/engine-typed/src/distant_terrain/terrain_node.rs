@@ -48,7 +48,6 @@ const ONE_HALF_FLOAT: u32 = 0x0101_6248;
 const FOUR: u32 = 0x0101_db80;
 const ROOT_MORPH_START: u32 = 0x0102_efc4;
 const TIMER_OBJECT: u32 = 0x011f_6394;
-const SCENE_NODE_FLAG: u32 = 0x0054_67c0;
 const TREE_LEVEL: u32 = 8;
 
 fn child(e: &Engine, this: Ptr<BGSTerrainNode>, index: u32) -> Ptr<BGSTerrainNode> {
@@ -697,9 +696,25 @@ fn refresh_chunk(e: &mut Engine, this: Ptr<BGSTerrainNode>) {
         0x0055_85e0,
         scene::frame::held_at_8(e, Ptr::new(manager))
     );
-    e.call(SCENE_NODE_FLAG, &args![root, 0u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0054_67c0,
+        crate::dispatch::forward::tesobjectcell_forward_node_set_flag_bits(
+            e,
+            crate::word_as(root),
+            false
+        )
+    );
     e.vcall(root, SLOT_UPDATE_WORLD_BOUND, &args![]);
-    e.call(SCENE_NODE_FLAG, &args![root, 1u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0054_67c0,
+        crate::dispatch::forward::tesobjectcell_forward_node_set_flag_bits(
+            e,
+            crate::word_as(root),
+            true
+        )
+    );
 }
 
 // Typed from 006fdfc0

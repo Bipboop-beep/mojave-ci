@@ -1497,7 +1497,11 @@ pub fn fn_00872570(e: &mut Engine, release: u8) -> u8 {
             crate::main_unit::unit::fn_0086bdf0(e)
         ) != 0)
         {
-            e.call(0x0040_fca0, &args![5u32]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_fca0,
+                crate::dispatch::forward::forward_sleep_import(e, 5u32)
+            );
         }
         let movie_player = e.mem.u32(0x0126_fac4);
         if e.call(0x00ec_17c0, &args![movie_player]).bool() {
@@ -2957,7 +2961,7 @@ fn draw_rest_in(
                     typed_call!(crate::cell_refs::FAMILY, 0x00a5_9d30, crate::cell_refs::scenegraph::get_property(e, crate::word_as(screen), crate::word_as(zero_arg)))
                 };
                 if property != 0 {
-                    e.call(0x0049_ed90, &args![property, 0u32]);
+                    typed_call!(crate::dispatch::FAMILY, 0x0049_ed90, crate::dispatch::forward::bgsautowater_forward(e, crate::word_as(property), 0u8));
                 }
                 let menu = typed_call!(crate::interface::FAMILY, 0x0070_7ad0, crate::interface::interface_cpp_p2::interface_get_current_rendered_menu(e));
                 e.call(SET_SCREEN_TEXTURE, &args![menu, 0u32]);
@@ -3475,7 +3479,7 @@ fn rendered_menu_pass_in(e: &mut Engine, this: Ptr, interface_arg: u32) {
         let screen = rendered_menu_screen(e);
         let property = typed_call!(crate::cell_refs::FAMILY, 0x00a5_9d30, crate::cell_refs::scenegraph::get_property(e, crate::word_as(screen), crate::word_as(zero_arg)));
         if property != 0 {
-            e.call(0x0049_ed90, &args![property, 1u32]);
+            typed_call!(crate::dispatch::FAMILY, 0x0049_ed90, crate::dispatch::forward::bgsautowater_forward(e, crate::word_as(property), 1u8));
             e.call(0x0043_9340, &args![property, 6u32]);
             e.call(0x0043_9390, &args![property, 0u32]);
             let screen = rendered_menu_screen(e);
@@ -3515,7 +3519,7 @@ fn rendered_menu_pass_in(e: &mut Engine, this: Ptr, interface_arg: u32) {
         let menu = typed_call!(crate::interface::FAMILY, 0x0070_7ad0, crate::interface::interface_cpp_p2::interface_get_current_rendered_menu(e));
         e.call(SET_SCREEN_TEXTURE, &args![menu, 0u32]);
         if property != 0 {
-            e.call(0x0049_ed90, &args![property, 0u32]);
+            typed_call!(crate::dispatch::FAMILY, 0x0049_ed90, crate::dispatch::forward::bgsautowater_forward(e, crate::word_as(property), 0u8));
         }
         typed_call!(crate::scene::FAMILY, 0x0071_2e60, crate::scene::frame::set_viewport(e, crate::word_as(scene), crate::word_as(color)));
         let player_value = player(e);
@@ -4253,7 +4257,11 @@ pub fn fn_008774a0(e: &mut Engine, this: Ptr, call_interface_step: u8) {
         0x0070_37c0,
         crate::dispatch::refs::set_date(e, crate::word_as(world), 0x7fff_ffffu32)
     );
-    e.call(0x0061_cc40, &args![world, 0x7fff_ffffu32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0061_cc40,
+        crate::forms::records::set_tes_response_p_next(e, crate::word_as(world), 0x7fff_ffffu32)
+    );
     let manager = typed_call!(
         crate::pathing::FAMILY,
         0x006c_0720,
@@ -4373,8 +4381,20 @@ pub fn main_init_sky(e: &mut Engine) {
             } else {
                 0
             };
-            e.call(0x0049_ed90, &args![property, 1u32]);
-            e.call(0x0049_ede0, &args![property, 2u32]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0049_ed90,
+                crate::dispatch::forward::bgsautowater_forward(e, crate::word_as(property), 1u8)
+            );
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0049_ede0,
+                crate::dispatch::forward::bgsautowater_forward_3(
+                    e,
+                    crate::word_as(property),
+                    crate::word_as(2u32)
+                )
+            );
             typed_call!(
                 crate::forms::FAMILY,
                 0x0050_f9a0,

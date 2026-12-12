@@ -16,7 +16,6 @@ const CLOCK_FRAME_SECONDS: u32 = 0x0084_d030;
 const CLOCK_OBJECT: u32 = 0x011f_6394;
 const SPIN_LOCK_LOCK: u32 = 0x0040_fbf0;
 const SPIN_LOCK_UNLOCK: u32 = 0x0040_fba0;
-const SLEEP: u32 = 0x0040_fca0;
 const SETTING_VALUE_ADDRESS: u32 = 0x0040_8d60;
 const ARRAY_CLEAR: u32 = 0x0084_54f0;
 const OBSTACLE_TASK_FINISH: u32 = 0x006c_85e0;
@@ -136,7 +135,11 @@ fn wait_for_tasks(e: &mut Engine, this: Ptr) {
         if processed == background {
             return;
         }
-        e.call(SLEEP, &args![0u32]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_fca0,
+            crate::dispatch::forward::forward_sleep_import(e, 0u32)
+        );
     }
 }
 

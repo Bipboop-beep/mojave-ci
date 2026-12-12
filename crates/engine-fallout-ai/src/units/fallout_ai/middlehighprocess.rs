@@ -2340,7 +2340,7 @@ pub fn middle_high_process_process_activate(
             close = e.vcall(package, 0x144, &args![actor, 0u32]).bool();
         }
     }
-    if !close && fn_00915ef0(e, this, actor) == 0 {
+    if !close && e.call(0x0091_5ef0, &engine_core::args![this, actor]).u8() == 0 {
         let state = e.vcall(actor, 0x214, &[]).u32();
         if state == 4 || e.vcall(actor, 0x214, &[]).u32() == 9 {
             e.vcall(actor, 0x418, &[]);
@@ -2413,7 +2413,7 @@ pub fn middle_high_process_process_activate(
             close = e.vcall(package, 0x144, &args![actor, 0u32]).bool();
         }
     }
-    if !close && fn_00915ef0(e, this, actor) == 0 {
+    if !close && e.call(0x0091_5ef0, &engine_core::args![this, actor]).u8() == 0 {
         return false;
     }
     if !e.call(ACTOR_IS_PATHING_COMPLETE, &args![actor]).bool() {
@@ -2421,16 +2421,18 @@ pub fn middle_high_process_process_activate(
     }
     let current = e.vcall(p, 0x22c, &[]).u32();
     let is_dialogue = e.call(PACKAGE_TYPE, &args![current]).u32() == 0x1c;
-    if is_dialogue && fn_00915ef0(e, this, actor) != 0 {
+    if is_dialogue && e.call(0x0091_5ef0, &engine_core::args![this, actor]).u8() != 0 {
         e.vcall(actor, 0x288, &[]);
         return false;
     }
     let saved = word(e, p, 0x40);
     if advance_procedure != 0 {
-        if fn_00915ef0(e, this, actor) == 0 && !e.call(PACKAGE_FLAG_4, &args![package]).bool() {
+        if e.call(0x0091_5ef0, &engine_core::args![this, actor]).u8() == 0
+            && !e.call(PACKAGE_FLAG_4, &args![package]).bool()
+        {
             e.vcall(p, 0x288, &args![actor, 1u32]);
         }
-        if fn_00915ef0(e, this, actor) == 0 {
+        if e.call(0x0091_5ef0, &engine_core::args![this, actor]).u8() == 0 {
             let target = word(e, p, 0x40);
             if e.call(REFERENCE_IS_FURNITURE, &args![target]).bool() {
                 if let Some(result) = activate_furniture(e, p, actor, true) {
@@ -2457,7 +2459,7 @@ pub fn middle_high_process_process_activate(
                 }
             }
         }
-    } else if fn_00915ef0(e, this, actor) == 0 {
+    } else if e.call(0x0091_5ef0, &engine_core::args![this, actor]).u8() == 0 {
         let target = word(e, p, 0x40);
         if e.call(REFERENCE_IS_FURNITURE, &args![target]).bool() {
             if let Some(result) = activate_furniture(e, p, actor, false) {
@@ -2485,7 +2487,7 @@ pub fn middle_high_process_process_activate(
     }
     e.mem.set_u32(p + 0x64, 0);
     e.vcall(p, 0x12c, &args![0u32]);
-    fn_00915ef0(e, this, actor) == 0
+    e.call(0x0091_5ef0, &engine_core::args![this, actor]).u8() == 0
 }
 
 /// Whether `actor`'s combat controller (slot 0x428) has `other` as a
@@ -3125,7 +3127,7 @@ pub fn middle_high_process_process_sleep(e: &mut Engine, this: Ptr<MiddleHighPro
         if word(e, p, 0x140) != 0 {
             e.vcall(p, 0x7c8, &args![actor, 0u32]);
         }
-        if fn_00915ef0(e, this, actor) != 0 {
+        if e.call(0x0091_5ef0, &engine_core::args![this, actor]).u8() != 0 {
             e.mem.set_u32(p + 0x140, 0);
             e.call(CLEAR_FURNITURE_MARKER, &args![p]);
         }
@@ -3230,7 +3232,7 @@ pub fn middle_high_process_process_eat(
         if word(e, p, 0x140) != 0 {
             e.vcall(p, 0x7c8, &args![actor, 0u32]);
         }
-        if fn_00915ef0(e, this, actor) != 0 {
+        if e.call(0x0091_5ef0, &engine_core::args![this, actor]).u8() != 0 {
             e.vcall(p, 0x84, &args![actor]);
         }
     }
@@ -4217,7 +4219,7 @@ pub fn middle_high_process_process_travel(
     } else {
         e.call(ACTOR_IS_PATHING_COMPLETE, &args![actor]).bool()
             && !package_reached(e, running, actor)
-            && fn_00915ef0(e, this, actor) == 0
+            && e.call(0x0091_5ef0, &engine_core::args![this, actor]).u8() == 0
     };
     if go {
         e.call(ACTOR_SET_MOVE_MODE, &args![actor, move_mode]);
@@ -4273,7 +4275,7 @@ pub fn middle_high_process_process_travel(
     } else {
         package_reached(e, running, actor)
     };
-    if arrived || fn_00915ef0(e, this, actor) != 0 {
+    if arrived || e.call(0x0091_5ef0, &engine_core::args![this, actor]).u8() != 0 {
         if !e.vcall(p, 0x1bc, &[]).bool() {
             if e.call(PACKAGE_FLAG_20, &args![running]).bool() {
                 enumerate_near_actor(e, actor, TRAVEL_SEARCH_CALLBACK_A);
@@ -4325,7 +4327,10 @@ pub fn middle_high_process_process_travel(
         } else {
             false
         };
-        if faces && fn_00915ef0(e, this, actor) == 0 && e.vcall(actor, 0x214, &[]).u32() == 0 {
+        if faces
+            && e.call(0x0091_5ef0, &engine_core::args![this, actor]).u8() == 0
+            && e.vcall(actor, 0x214, &[]).u32() == 0
+        {
             let heading = if location != 0 {
                 let data = e.call(REFERENCE_PLUS_24, &args![location]).u32();
                 x87_quiet(e.mem.f32(data + 8))
@@ -4339,7 +4344,8 @@ pub fn middle_high_process_process_travel(
         }
         e.vcall(p, 0x294, &args![actor]);
         if advance != 0
-            && (fn_00915ef0(e, this, actor) == 0 || !e.call(PACKAGE_FLAG_4, &args![running]).bool())
+            && (e.call(0x0091_5ef0, &engine_core::args![this, actor]).u8() == 0
+                || !e.call(PACKAGE_FLAG_4, &args![running]).bool())
         {
             e.vcall(p, 0x288, &args![actor, 1u32]);
         }
@@ -8149,11 +8155,11 @@ pub fn middle_high_process_process_buy_object(
         let package = e.vcall(p, 0x22c, &[]).u32();
         e.vcall(package, 0x144, &args![actor, 0u32]).bool()
     };
-    if close || fn_00915ef0(e, this, actor) != 0 {
+    if close || e.call(0x0091_5ef0, &engine_core::args![this, actor]).u8() != 0 {
         if !e.call(ACTOR_IS_PATHING_COMPLETE, &args![actor]).bool() {
             e.vcall(p, 0x294, &args![actor]);
         }
-        if fn_00915ef0(e, this, actor) == 0 {
+        if e.call(0x0091_5ef0, &engine_core::args![this, actor]).u8() == 0 {
             make_purchase(e, p, actor);
         }
         let entry = word(e, p, 0x64);

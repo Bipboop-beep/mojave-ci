@@ -197,7 +197,11 @@ pub fn second_base_height(e: &mut Engine, this: Ptr) -> f32 {
         x87_store32(x87_mul(difference, double_at(e, HEIGHT_FACTOR)))
     } else {
         let player = e.mem.u32(PLAYER);
-        let player_value = e.call(0x0070_c3b0, &args![player]).f64();
+        let player_value = f64::from(typed_call!(
+            crate::main_unit::FAMILY,
+            0x0070_c3b0,
+            crate::main_unit::records::get_player_character_f_eye_height(e, crate::word_as(player))
+        ));
         let scale = f64::from(typed_call!(
             crate::cell_refs::FAMILY,
             0x0056_7400,

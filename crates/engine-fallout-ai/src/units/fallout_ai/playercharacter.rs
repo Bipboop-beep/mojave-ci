@@ -625,7 +625,7 @@ pub fn bs_simple_array_item_change_remove(
 /// The engine map names it `PlayerCharacter::StartAim` (Xbox PDB); the body
 /// only calls [`fn_00815360`].
 pub fn fn_00815340(e: &mut Engine, this: Ptr) {
-    fn_00815360(e, this);
+    e.call(0x0081_5360, &engine_core::args![this]);
 }
 
 // Translated from 00815360 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2672,7 +2672,7 @@ pub fn player_character_fast_travel(e: &mut Engine, this: Ptr<PlayerCharacter>, 
         }
     });
     e.call(0x0097_3ee0, &args![PROCESS_LISTS, destination]);
-    if fn_0093d4f0(e) != 0 {
+    if e.call(0x0093_d4f0, &[]).u8() != 0 {
         e.call(0x0045_aee0, &args![tes, 0u32]);
     }
     if e.call(0x0065_2110, &args![]).u32() != 0 {
@@ -2704,7 +2704,7 @@ pub fn player_character_fast_travel(e: &mut Engine, this: Ptr<PlayerCharacter>, 
     e.set(this, PlayerCharacter::iSleepTime, 0);
     let sky = e.call(0x0046_dd00, &args![]).u32();
     e.call(0x0063_e8f0, &args![sky, 0u32]);
-    if fn_0093d4f0(e) != 0 {
+    if e.call(0x0093_d4f0, &[]).u8() != 0 {
         e.call(0x0045_aee0, &args![tes, 1u32]);
     }
     e.call(0x0048_3710, &args![PROCESS_LISTS]);
@@ -6309,8 +6309,8 @@ pub fn player_character_construct(
         e.call(0x0096_d470, &args![PROCESS_LISTS, this, key]);
 
         let caster_base: Ptr<MagicCasterBase> = Ptr::new(t + MAGIC_CASTER_BASE);
-        fn_00939800(e, caster_base, 0);
-        fn_00939840(e, caster_base, 0);
+        e.call(0x0093_9800, &engine_core::args![caster_base, 0u32]);
+        e.call(0x0093_9840, &engine_core::args![caster_base, 0u32]);
 
         let effects = new_list(e);
         e.set(this, PlayerCharacter::pActiveEffectList, Ptr::new(effects));
@@ -11326,7 +11326,7 @@ fn first_person_camera(e: &mut Engine, this: Ptr<PlayerCharacter>, frame: &mut C
         && e.call(0x0062_1440, &args![caster]).u32() != 0
         && typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS_OBJECT)) != 4
     {
-        fn_0094c380(e, Ptr::new(caster));
+        e.call(0x0094_c380, &engine_core::args![Ptr::<()>::new(caster)]);
     }
 }
 

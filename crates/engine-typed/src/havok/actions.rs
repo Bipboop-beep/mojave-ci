@@ -177,8 +177,6 @@ const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 /// Lookup in the cloning process's map (`00a53c30`, `this` = the map, `(key, out)`, answers a
 /// byte).
 const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
-/// The base class's equality test (`00ba87d0`, a jump to `00a5d470`; `(this, other)`).
-const BASE_IS_EQUAL: u32 = 0x00ba_87d0;
 /// `hkpBinaryAction::setEntityA` (`00cf4ce0`, unconfirmed name) and `setEntityB` (Xbox PDB):
 /// `(action, body)`.
 const HK_SET_ENTITY_A: u32 = 0x00cf_4ce0;
@@ -297,7 +295,11 @@ pub fn bhk_binary_action_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
 
 // Typed from 00c8a980
 pub fn bhk_binary_action_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !e.call(BASE_IS_EQUAL, &args![this, other]).bool() {
+    if !typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ba_87d0,
+        crate::dispatch::forward::forward_34(e, crate::word_as(this), crate::word_as(other))
+    ) {
         return false;
     }
     let same_a = entity_of(e, this.addr(), 0x18) == entity_of(e, other.addr(), 0x18);
@@ -451,8 +453,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 const REF_OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
 /// `bhkBinaryAction`: the unnamed cinfo copy (`00c8a800`, `(this, cinfo)`) and clone lock.
 const BINARY_ACTION_COPY_CINFO: u32 = 0x00c8_a800;
-const CLONE_LOCK: u32 = 0x00c8_76f0;
-const CLONE_UNLOCK: u32 = 0x00c8_7700;
 /// `hkpAngularDashpotAction::hkpAngularDashpotAction` (Xbox PDB):
 /// `(this, bodyA, bodyB, 0)`; answers the constructed object.
 const HKP_ANGULAR_DASHPOT_CONSTRUCT: u32 = 0x00d4_dbe0;
@@ -584,10 +584,18 @@ pub fn fn_00cc42a0(e: &mut Engine) -> u32 {
 
 // Typed from 00cc4340
 pub fn bhk_angular_dashpot_action_create_clone(e: &mut Engine, this: Ptr, process: u32) -> u32 {
-    e.call(CLONE_LOCK, &args![]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_76f0,
+        crate::dispatch::forward::bhk_serializable_clone_crit_lock(e)
+    );
     let clone = construct_dashpot_action(e);
     e.vcall(this.addr(), 0xd0, &args![clone, process]);
-    e.call(CLONE_UNLOCK, &args![]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_7700,
+        crate::dispatch::forward::bhk_serializable_clone_crit_unlock(e)
+    );
     clone
 }
 

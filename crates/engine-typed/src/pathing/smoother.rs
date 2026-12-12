@@ -35,7 +35,6 @@ const UNIQUE_VERT_SCRAP_DTOR_BODY: u32 = 0x006f_26f0;
 const BOUNDS_EDGE_DTOR_BODY: u32 = 0x006f_27f0;
 const BOUNDS_EDGE_SCRAP_DTOR_BODY: u32 = 0x006f_2810;
 const LOCATION_SCRAP_DTOR_BODY: u32 = 0x006f_2bb0;
-const SCRAP_HEAP_DTOR_BODY: u32 = 0x0098_2610;
 /// `0069b940` (`thiscall`, `RET 8`: reserve, size): an array's initialisation.
 const ARRAY_B_INIT: u32 = 0x0069_b940;
 
@@ -167,7 +166,11 @@ pub fn smoother_dtor_d220(e: &mut Engine, this: Ptr) {
     e.call(BOUNDS_EDGE_SCRAP_DTOR_BODY, &args![base + 0x68]);
     e.call(UNIQUE_VERT_SCRAP_DTOR_BODY, &args![base + 0x54]);
     e.call(UNIQUE_VERT_SCRAP_DTOR_BODY, &args![base + 0x40]);
-    e.call(SCRAP_HEAP_DTOR_BODY, &args![base + 0x30]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0098_2610,
+        crate::dispatch::forward::run_forward_5(e, crate::word_as(base + 0x30))
+    );
 }
 
 // Typed from 006ed4e0

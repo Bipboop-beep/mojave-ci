@@ -4845,11 +4845,8 @@ pub fn highest_notice_value(e: &mut Engine, this: Ptr, reference: u32, skip_foll
 }
 
 const SPACE_OF: u32 = 0x0057_5ca0;
-const LOCATION_TYPE: u32 = 0x0067_8ca0;
 const DOOR_OR_CELL_REFERENCE: u32 = 0x0056_9b80;
 const IS_FURNITURE: u32 = 0x0056_8680;
-const CAN_SLEEP_ON: u32 = 0x0050_9420;
-const CAN_SIT_ON: u32 = 0x0050_93f0;
 const PUT_ACTOR_IN: u32 = 0x0088_d2f0;
 const SET_POSITION: u32 = 0x0057_5830;
 const AFTER_PLACEMENT: u32 = 0x0056_2020;
@@ -4984,7 +4981,15 @@ pub fn place_actors_in_beds_or_chairs(e: &mut Engine, this: Ptr) {
                 crate::ai_queries::queries::location_reference(e, crate::word_as(location))
             );
         }
-        if location != 0 && e.call(LOCATION_TYPE, &args![location]).u32() == 6 {
+        if location != 0
+            && engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::forms::FAMILY,
+                0x0067_8ca0,
+                crate::forms::records::package_location_get_loc_type(e, crate::word_as(location))
+            ))
+            .u32()
+                == 6
+        {
             location_reference = e.call(DOOR_OR_CELL_REFERENCE, &args![actor]).u32();
         }
         if location_reference == 0 {
@@ -5013,7 +5018,11 @@ pub fn place_actors_in_beds_or_chairs(e: &mut Engine, this: Ptr) {
                 location_reference
             };
             let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, chosen));
-            if e.call(CAN_SLEEP_ON, &args![base]).bool() {
+            if typed_call!(
+                crate::forms::FAMILY,
+                0x0050_9420,
+                crate::forms::records::tes_furniture_can_sleep_on(e, crate::word_as(base))
+            ) {
                 sleep = 1;
             }
             marker_index = first_free_marker(e, chosen);
@@ -5045,7 +5054,11 @@ pub fn place_actors_in_beds_or_chairs(e: &mut Engine, this: Ptr) {
                 {
                     let base =
                         typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, furniture));
-                    if e.call(CAN_SLEEP_ON, &args![base]).bool() {
+                    if typed_call!(
+                        crate::forms::FAMILY,
+                        0x0050_9420,
+                        crate::forms::records::tes_furniture_can_sleep_on(e, crate::word_as(base))
+                    ) {
                         marker_index = first_free_marker(e, furniture);
                         if marker_index == -1
                             || !marker_usable(e, furniture, marker_index, marker_data)
@@ -5106,7 +5119,11 @@ pub fn place_actors_in_beds_or_chairs(e: &mut Engine, this: Ptr) {
                 {
                     let base =
                         typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, furniture));
-                    if e.call(CAN_SIT_ON, &args![base]).bool() {
+                    if typed_call!(
+                        crate::forms::FAMILY,
+                        0x0050_93f0,
+                        crate::forms::records::tes_furniture_can_sit_on(e, crate::word_as(base))
+                    ) {
                         marker_index = first_free_marker(e, furniture);
                         if marker_index == -1
                             || !marker_usable(e, furniture, marker_index, marker_data)
@@ -5741,7 +5758,18 @@ pub fn fn_00974b80(e: &mut Engine, this: Ptr, worldspace: u32, name: u32) {
                 0x0055_b980,
                 crate::ai_queries::queries::word_at_2c(e, crate::word_as(effect))
             );
-            if e.call(0x0040_8b20, &args![effect_name, name]).u32() == 0 {
+            if engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_8b20,
+                crate::dispatch::forward::forward_strcmp(
+                    e,
+                    crate::word_as(effect_name),
+                    crate::word_as(name)
+                )
+            ))
+            .u32()
+                == 0
+            {
                 typed_call!(
                     crate::forms::FAMILY,
                     0x0046_1310,
@@ -5812,7 +5840,14 @@ pub fn processlists_find_and_cleanup_weapon_shader_hit_effect(
                 0x0097_4d90,
                 movement::byte_at_28(e, Ptr::new(effect))
             ) != 0
-            && !e.call(0x0054_3c30, &args![effect]).bool()
+            && !(typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_3c30,
+                crate::cell_refs::records::get_tes_object_cell_c_cell_flags(
+                    e,
+                    crate::word_as(effect)
+                )
+            ) != 0)
         {
             if typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, effect)) == shader
                 && found == 0
@@ -6000,7 +6035,14 @@ pub fn processlists_kill_all_projectiles(e: &mut Engine, this: Ptr) {
                                 0x0041_81e0,
                                 crate::extra_data::access::save_form(e, crate::word_as(projectile))
                             );
-                            if e.call(0x005d_e080, &args![inner]).bool() {
+                            if typed_call!(
+                                crate::dispatch::FAMILY,
+                                0x005d_e080,
+                                crate::dispatch::forward::tesscriptfunctions_forward_form_flag_test(
+                                    e,
+                                    crate::word_as(inner)
+                                )
+                            ) {
                                 kill = false;
                             }
                         }
@@ -6945,7 +6987,14 @@ pub fn fn_009777a0(e: &mut Engine, this: Ptr) {
                         crate::game_update::readers::setting_float(e, 0x011c_d874u32)
                     );
                     if f64::from(e.mem.f32(address)) < f64::from(amount) {
-                        let level = e.call(0x0090_4430, &args![process]).f32();
+                        let level = typed_call!(
+                            FAMILY,
+                            0x0090_4430,
+                            super::records::get_high_process_f_highest_radiation(
+                                e,
+                                crate::word_as(process)
+                            )
+                        );
                         if level < amount {
                             if typed_call!(
                                 FAMILY,
@@ -6998,7 +7047,14 @@ pub fn fn_009777a0(e: &mut Engine, this: Ptr) {
                             );
                         }
                     }
-                    let level = e.call(0x0090_4430, &args![process]).f32();
+                    let level = typed_call!(
+                        FAMILY,
+                        0x0090_4430,
+                        super::records::get_high_process_f_highest_radiation(
+                            e,
+                            crate::word_as(process)
+                        )
+                    );
                     e.vcall(process, 0x768, &args![level]);
                 }
                 let player = player(e);
@@ -7025,7 +7081,14 @@ pub fn fn_009777a0(e: &mut Engine, this: Ptr) {
                 }
                 if player != 0
                     && amount > 0.0
-                    && e.call(0x0090_4430, &args![process]).f32() < amount
+                    && typed_call!(
+                        FAMILY,
+                        0x0090_4430,
+                        super::records::get_high_process_f_highest_radiation(
+                            e,
+                            crate::word_as(process)
+                        )
+                    ) < amount
                 {
                     typed_call!(
                         FAMILY,
@@ -7036,7 +7099,14 @@ pub fn fn_009777a0(e: &mut Engine, this: Ptr) {
                 if amount > maximum {
                     maximum = amount;
                 }
-                let level = e.call(0x0090_4430, &args![process]).f32();
+                let level = typed_call!(
+                    FAMILY,
+                    0x0090_4430,
+                    super::records::get_high_process_f_highest_radiation(
+                        e,
+                        crate::word_as(process)
+                    )
+                );
                 e.vcall(process, 0x768, &args![level]);
             }
         });

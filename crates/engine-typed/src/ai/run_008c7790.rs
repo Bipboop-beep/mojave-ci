@@ -18,10 +18,6 @@ const WAIT_FOR_SINGLE_OBJECT: u32 = 0x00fd_f1c8;
 const DESTROY_MEMBER: u32 = 0x0052_d240;
 /// `00aa63c0` (a thiscall method): the destructor of the object's base part.
 const DESTROY_BASE: u32 = 0x00aa_63c0;
-/// `008c7490` (a method on a slot's worker): its body calls the wait wrapper `004424e0`.
-const WORKER_WAIT: u32 = 0x008c_7490;
-/// `008c9fb0` (a method on a slot's worker): its body calls the semaphore release wrapper.
-const WORKER_RELEASE: u32 = 0x008c_9fb0;
 /// The byte `00713d90` returns (set by `008c78c0`, cleared by `008c7990`).
 const WORKERS_RUNNING: u32 = 0x011d_fa19;
 /// The byte `008c7bc0` returns and `008c80e0` sets.
@@ -247,7 +243,14 @@ pub fn reset(e: &mut Engine, this: u32) {
     for i in 0..2 {
         let worker = e.mem.u32(this + i * 4);
         if worker != 0 {
-            e.call(WORKER_RELEASE, &args![worker]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x008c_9fb0,
+                crate::dispatch::forward::ai_task_thread_release_semaphore(
+                    e,
+                    crate::word_as(worker)
+                )
+            );
         }
     }
 }
@@ -258,7 +261,7 @@ pub fn stop(e: &mut Engine, this: u32) {
     for i in 0..2 {
         let worker = e.mem.u32(this + i * 4);
         if worker != 0 {
-            e.call(WORKER_WAIT, &args![worker]);
+            typed_call!(crate::dispatch::FAMILY, 0x008c_7490, crate::dispatch::forward::ailineartaskthreadmanager_forward_to_member_semaphore_wait(e, crate::word_as(worker)));
         }
     }
     e.set_global::<u8>(WORKERS_RUNNING, 0);

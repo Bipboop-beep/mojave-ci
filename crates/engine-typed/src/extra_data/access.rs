@@ -96,10 +96,6 @@ const EXTRA_WEAPON_ATTACK_SOUND_INIT: u32 = 0x0043_6540;
 /// (`004f15a0`, `thiscall(extra, type)`).
 const EXTRA_LIGHT_INIT: u32 = 0x0043_08f0;
 const SET_EXTRA_TYPE: u32 = 0x004f_15a0;
-/// What the setters run on the data they replace or delete: the map marker and audio marker data's
-/// destructors (`this`), the audio buoy marker data's scalar deleting destructor (`this`, flags)
-/// and the reference's `SetTargeted(bool)`.
-const MAP_MARKER_DATA_DROP: u32 = 0x0043_8bf0;
 const AUDIO_MARKER_DATA_DROP: u32 = 0x0058_9500;
 const AUDIO_BUOY_MARKER_DATA_DELETE: u32 = 0x007b_3fa0;
 
@@ -810,7 +806,11 @@ pub fn set_map_marker(e: &mut Engine, this: u32, data: u32) -> u32 {
 /// The map marker data's scalar deleting destructor: `00438bf0`, then `operator delete` with bit 0
 /// of `flags`. Answers `this`.
 pub fn map_marker_data_delete(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    e.call(MAP_MARKER_DATA_DROP, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_8bf0,
+        crate::dispatch::forward::forward_remove_all(e, crate::word_as(this))
+    );
     free_when(e, this, flags)
 }
 

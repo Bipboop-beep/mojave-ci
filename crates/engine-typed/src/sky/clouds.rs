@@ -60,7 +60,6 @@ const SHADER_MANAGER_GET_TEXTURE: u32 = 0x00b5_5840;
 /// text (`0043b1b0`).
 const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
-const FIXED_STRING_TEXT: u32 = 0x0043_b1b0;
 /// The empty `NiFixedString` (`011f49e0`).
 const EMPTY_FIXED_STRING_OBJECT: u32 = 0x011f_49e0;
 
@@ -723,7 +722,11 @@ pub fn base_map_assign(e: &mut Engine, this: Ptr, texture: u32) {
 // Typed from 00634900
 /// `TextureFilename` (`+0x74`) set from the fixed string's text.
 pub fn file_name_assign(e: &mut Engine, this: Ptr, name: u32) {
-    let text = e.call(FIXED_STRING_TEXT, &args![name]).u32();
+    let text = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_b1b0,
+        crate::dispatch::forward::modelloader_forward(e, crate::word_as(name))
+    );
     typed_call!(
         crate::extra_data::FAMILY,
         0x0043_8390,

@@ -10,7 +10,6 @@ use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine, Ptr};
 
 const SETTING_UINT: u32 = 0x0045_03f0;
-const PINNED: u32 = 0x0055_7090;
 const ATTACHING: u32 = 0x0045_23c0;
 const GRID_X: u32 = 0x24;
 const GRID_Y: u32 = 0x28;
@@ -196,7 +195,11 @@ pub fn unload_interiors(e: &mut Engine, tes: u32, keep_current: u8) -> i32 {
             }
         }
         let cell = INTERIOR.read(e, tes, index);
-        if !e.call(PINNED, &args![cell]).bool() {
+        if !typed_call!(
+            crate::dispatch::FAMILY,
+            0x0055_7090,
+            crate::dispatch::forward::tesobjectcell_forward_to_member(e, crate::word_as(cell))
+        ) {
             let victim = INTERIOR.read(e, tes, index);
             unload(e, victim);
             INTERIOR.write(e, tes, index, 0);
@@ -338,7 +341,11 @@ pub fn unload_exteriors(e: &mut Engine, tes: u32, keep_loaded: u8, world: u32) -
             continue;
         }
         let cell = EXTERIOR.read(e, tes, index);
-        if e.call(PINNED, &args![cell]).bool() {
+        if typed_call!(
+            crate::dispatch::FAMILY,
+            0x0055_7090,
+            crate::dispatch::forward::tesobjectcell_forward_to_member(e, crate::word_as(cell))
+        ) {
             continue;
         }
         if world != 0 {
@@ -428,7 +435,11 @@ fn take_exterior(e: &mut Engine, tes: u32, index: u32) -> Option<u32> {
         return None;
     }
     let cell = EXTERIOR.read(e, tes, index);
-    if e.call(PINNED, &args![cell]).bool() {
+    if typed_call!(
+        crate::dispatch::FAMILY,
+        0x0055_7090,
+        crate::dispatch::forward::tesobjectcell_forward_to_member(e, crate::word_as(cell))
+    ) {
         return None;
     }
     let victim = EXTERIOR.read(e, tes, index);

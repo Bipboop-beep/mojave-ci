@@ -80,7 +80,6 @@ const DATA_ENDIAN: u32 = 0x004f_aaa0;
 const GET_SOUND1: u32 = 0x004f_d3c0;
 const GET_SOUND2: u32 = 0x0091_85e0;
 const GET_IMPACT_DATA_SET: u32 = 0x0051_6bf0;
-const GET_IMPACT_PLACED_OBJECT: u32 = 0x004f_d380;
 /// The message function.
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// The image space modifiable and enchantable components' `InitItem`.
@@ -100,7 +99,6 @@ const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_GET_CHUNK_BYTES: u32 = 0x0047_2890;
 const FILE_GET_CHUNK_WORD: u32 = 0x0047_27f0;
 const FILE_GET_CHUNK_SHORT: u32 = 0x0047_2840;
-const FILE_CHUNK_SIZE: u32 = 0x0040_1660;
 const FILE_SWAPS: u32 = 0x0040_1680;
 /// Queues a model for loading.
 const QUEUE_MODEL: u32 = 0x0044_3d30;
@@ -530,7 +528,14 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             CHUNK_EDID => {
                 // The game takes a stack buffer as large as the chunk and reads at most 0x200
                 // bytes into it.
-                let size = e.call(FILE_CHUNK_SIZE, &args![file]).u32();
+                let size = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1660,
+                    crate::forms::records::get_tes_file_m_actual_chunk_size(
+                        e,
+                        crate::word_as(file)
+                    )
+                );
                 let buffer = e.mem.alloc(size.max(1));
                 e.call(FILE_GET_CHUNK_BYTES, &args![file, buffer, 0x200u32]);
                 e.vcall(object, FORM_SET_EDITOR_ID_SLOT, &args![buffer]);
@@ -698,8 +703,23 @@ pub fn save(e: &mut Engine, this: Ptr) {
     );
     typed_call!(FAMILY, 0x004f_b0b0, set_word_90(e, this, impact));
 
-    if e.call(GET_IMPACT_PLACED_OBJECT, &args![this]).u32() != 0 {
-        let placed = e.call(GET_IMPACT_PLACED_OBJECT, &args![this]).u32();
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004f_d380,
+        crate::cell_refs::records::tes_world_space_get_parent_world_simple(e, crate::word_as(this))
+    )
+    .addr()
+        != 0
+    {
+        let placed = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004f_d380,
+            crate::cell_refs::records::tes_world_space_get_parent_world_simple(
+                e,
+                crate::word_as(this)
+            )
+        )
+        .addr();
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, placed));
         typed_call!(
             FAMILY,
@@ -752,7 +772,15 @@ pub fn copy(e: &mut Engine, this: Ptr, other: u32) {
             crate::word_as(DATA_SIZE)
         )
     );
-    let placed = e.call(GET_IMPACT_PLACED_OBJECT, &args![source]).u32();
+    let placed = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004f_d380,
+        crate::cell_refs::records::tes_world_space_get_parent_world_simple(
+            e,
+            crate::word_as(source)
+        )
+    )
+    .addr();
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0057_bd60,
@@ -798,8 +826,21 @@ pub fn compare(e: &mut Engine, this: Ptr, other: u32) -> bool {
     {
         return true;
     }
-    let mine = e.call(GET_IMPACT_PLACED_OBJECT, &args![this]).u32();
-    let theirs = e.call(GET_IMPACT_PLACED_OBJECT, &args![target]).u32();
+    let mine = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004f_d380,
+        crate::cell_refs::records::tes_world_space_get_parent_world_simple(e, crate::word_as(this))
+    )
+    .addr();
+    let theirs = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004f_d380,
+        crate::cell_refs::records::tes_world_space_get_parent_world_simple(
+            e,
+            crate::word_as(target)
+        )
+    )
+    .addr();
     mine != theirs
 }
 

@@ -32,7 +32,6 @@ const BASE_FINISH: u32 = 0x0082_c810;
 const BASE_FINISH_INIT_LOAD_GAME: u32 = 0x0082_cd10;
 const SHOW_ATTRIBUTE_REDUCTION_MESSAGE: u32 = 0x0082_be10;
 const CHECK_ADJUST_NO_NEGATIVE_MAGNITUDE: u32 = 0x0082_ce70;
-const SETTING_HAS_FLAG: u32 = 0x0040_3e60;
 /// The `double` 0.0 (`01012060`) the magnitude (+0x20) is compared with.
 const DOUBLE_ZERO: u32 = 0x0101_2060;
 const TARGET_OF: u32 = 0x0059_bb30;
@@ -134,7 +133,11 @@ fn is_detrimental(e: &mut Engine, this: Ptr) -> bool {
         0x0082_5c00,
         crate::scene::frame::word_at_14(e, crate::word_as(item))
     );
-    e.call(SETTING_HAS_FLAG, &args![setting, 2u32]).bool()
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_3e60,
+        crate::dispatch::forward::effectitem_forward(e, crate::word_as(setting), 2u32)
+    )
 }
 
 /// The caster as an actor (0 without a caster).

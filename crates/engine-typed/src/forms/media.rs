@@ -216,7 +216,15 @@ pub fn controller_update(e: &mut Engine, this: Ptr, flag: u8) -> u8 {
         );
         match faction_reaction_seam(e, faction, default_object) {
             Some(reaction) => reaction,
-            None => e.call(0x005f_d3b0, &args![faction, default_object]).u32(),
+            None => typed_call!(
+                crate::dispatch::FAMILY,
+                0x005f_d3b0,
+                crate::dispatch::forward::tesfaction_forward_to_member(
+                    e,
+                    crate::word_as(faction),
+                    crate::word_as(default_object)
+                )
+            ),
         }
     } else {
         0
@@ -817,7 +825,14 @@ pub fn media_set_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(base, 0x0103_42ec);
     e.mem.set_u32(base + 0x18, 0x0103_42d8);
     for track in [0x98u32, 0x88, 0x78, 0x68, 0x58, 0x48] {
-        e.call(0x007d_9ec0, &args![base + track]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x007d_9ec0,
+            crate::dispatch::forward::startmenu_forward_string_destruct(
+                e,
+                crate::word_as(base + track)
+            )
+        );
     }
     typed_call!(
         crate::forms::FAMILY,
@@ -1517,7 +1532,6 @@ const AMMO_EFFECT_TYPE: u32 = 0x0118_6474;
 /// A track's string: set (`004037f0`), copy (`004047f0`), compare (`00408a80`) and destructor
 /// (`007d9ec0`).
 const STRING_COPY: u32 = 0x0040_47f0;
-const STRING_DESTROY: u32 = 0x007d_9ec0;
 
 /// Puts a track passed by value (its four words) into a stack block for `f`, as the exe has it in
 /// its argument area.
@@ -1619,7 +1633,11 @@ pub fn track_assign(e: &mut Engine, this: Ptr, text: u32, lengths: u32, volume: 
         e.mem.set_u32(base + 8, value);
         let value = x87_quiet_bits(e.mem.u32(track + 0xc));
         e.mem.set_u32(base + 0xc, value);
-        e.call(STRING_DESTROY, &args![track]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x007d_9ec0,
+            crate::dispatch::forward::startmenu_forward_string_destruct(e, crate::word_as(track))
+        );
     });
 }
 
@@ -1714,7 +1732,14 @@ pub fn track_differs(
             let mine = x87_load32(e.mem.u32(base + offset));
             let theirs = x87_load32(e.mem.u32(track + offset));
             if theirs != mine {
-                e.call(STRING_DESTROY, &args![track]);
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x007d_9ec0,
+                    crate::dispatch::forward::startmenu_forward_string_destruct(
+                        e,
+                        crate::word_as(track)
+                    )
+                );
                 return true;
             }
         }
@@ -1730,7 +1755,11 @@ pub fn track_differs(
             )
         ))
         .u32();
-        e.call(STRING_DESTROY, &args![track]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x007d_9ec0,
+            crate::dispatch::forward::startmenu_forward_string_destruct(e, crate::word_as(track))
+        );
         order == 0
     })
 }

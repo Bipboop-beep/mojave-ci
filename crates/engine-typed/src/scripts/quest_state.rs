@@ -46,7 +46,6 @@ const SETTING_OBJECT: u32 = 0x011c_b81c;
 /// the byte-swap flag (`00401680`).
 const FILE_RECORD_TYPE: u32 = 0x0047_2660;
 const FILE_CHUNK_TYPE: u32 = 0x0047_26b0;
-const FILE_CHUNK_SIZE: u32 = 0x0040_1660;
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
 const FILE_GET_CHUNK_DWORD: u32 = 0x0047_27f0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
@@ -57,7 +56,6 @@ const STAGE_ITEM_LIST: u32 = 0x0071_7e50;
 const OBJECTIVE_INIT_ITEM: u32 = 0x005e_c210;
 const OBJECTIVE_SAVE: u32 = 0x005e_c280;
 const OBJECTIVE_LOAD: u32 = 0x005e_c370;
-const OBJECTIVE_SET_OWNER: u32 = 0x0043_7730;
 /// The list insertion (`00905820`, this = the list, one stack word: the address of the item
 /// pointer).
 const LIST_INSERT: u32 = 0x0090_5820;
@@ -426,7 +424,14 @@ pub fn quest_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         }
         match chunk {
             CHUNK_EDID => {
-                let size = e.call(FILE_CHUNK_SIZE, &args![file]).u32();
+                let size = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1660,
+                    crate::forms::records::get_tes_file_m_actual_chunk_size(
+                        e,
+                        crate::word_as(file)
+                    )
+                );
                 let buffer = e.mem.alloc(size);
                 buffers.push(buffer);
                 e.call(FILE_GET_CHUNK_DATA, &args![file, buffer, 0x200u32]);
@@ -491,7 +496,15 @@ pub fn quest_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     crate::scripts::commands::fn_005d43e0(e, crate::word_as(this))
                 );
                 e.call(LIST_INSERT, &args![list, objective_cell]);
-                e.call(OBJECTIVE_SET_OWNER, &args![objective, this]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_7730,
+                    crate::cell_refs::records::set_extra_say_to_topic_info_p_topic(
+                        e,
+                        crate::word_as(objective),
+                        crate::word_as(this)
+                    )
+                );
             }
             CHUNK_QSTA => {
                 e.mem.set_u32(stage_cell, 0);
@@ -534,7 +547,15 @@ pub fn quest_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         crate::scripts::commands::fn_005d43e0(e, crate::word_as(this))
                     );
                     e.call(LIST_INSERT, &args![list, objective_cell]);
-                    e.call(OBJECTIVE_SET_OWNER, &args![objective, this]);
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0043_7730,
+                        crate::cell_refs::records::set_extra_say_to_topic_info_p_topic(
+                            e,
+                            crate::word_as(objective),
+                            crate::word_as(this)
+                        )
+                    );
                 }
                 let objective = e.mem.u32(objective_cell);
                 let targets = typed_call!(
@@ -919,7 +940,12 @@ pub fn quest_stage_load_data(e: &mut Engine, this: Ptr, file: Ptr) {
     if e.call(FILE_CHUNK_TYPE, &args![file]).u32() != CHUNK_INDX {
         return;
     }
-    if e.call(FILE_CHUNK_SIZE, &args![file]).u32() == 8 {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1660,
+        crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
+    ) == 8
+    {
         let buffer = e.mem.alloc(8);
         e.call(FILE_GET_CHUNK_DATA, &args![file, buffer, 8u32]);
         let done = e.mem.u8(buffer + 1);

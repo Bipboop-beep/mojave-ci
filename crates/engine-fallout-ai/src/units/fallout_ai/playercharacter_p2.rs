@@ -755,7 +755,7 @@ pub fn fn_0094c7a0(e: &mut Engine, this: Ptr<PlayerCharacter>, spell: Ptr) -> u8
         } else {
             spell.addr().wrapping_add(0x18)
         };
-        if interface == fn_0094c8c0(e, this) {
+        if interface == e.call(0x0094_c8c0, &engine_core::args![this]).u32() {
             player_character_set_selected_spell(e, this, 0);
         }
     }
@@ -6830,7 +6830,7 @@ pub fn fn_00958fc0(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32) {
         e.set_global(SAVED_FORM_011E0784, 0u32);
         e.set_global(SAVED_FORM_011E078C, 0u32);
         player_character_stop_vanity_mode(e, this.cast());
-        fn_00950010(e, this, 0);
+        e.call(0x0095_0010, &engine_core::args![this, 0u8]);
         e.call(LIST_CLEAR, &args![0x011e_0ae8u32]);
         let progress = e.mem.u32(player + 0x210);
         e.call(0x0080_61b0, &args![progress, this]);
@@ -8078,7 +8078,7 @@ pub fn fn_0095c9c0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
     e.mem.set_u32(player + 0x1f0, 0);
     player_character_remove_player_map_marker(e, this);
     e.mem.set_u32(player + 0x604, 0);
-    fn_00950010(e, this, 0);
+    e.call(0x0095_0010, &engine_core::args![this, 0u8]);
     // The list at +0x60c: free the objects, then the list itself.
     while e.mem.u32(player + 0x60c) != 0 {
         let list = e.mem.u32(player + 0x60c);

@@ -1666,7 +1666,7 @@ pub fn vats_menu_close(e: &mut Engine) {
     }
     if e.mem.u8(vats_menu(e) + 0xfb) == 0 {
         let audio = e.call(AUDIO_INSTANCE, &[]).u32();
-        fn_007ec380(e, audio);
+        e.call(0x007e_c380, &engine_core::args![audio]);
     }
     let menu = vats_menu(e);
     e.mem.set_u8(menu + 0xfb, 1);
@@ -7919,7 +7919,7 @@ fn create_body(e: &mut Engine, frame: Ptr) -> bool {
         .call(ADD_USER_TRAIT, &args![TEXT_IMAGE_WIDTH, 0xffff_ffffu32])
         .u32();
     let audio = e.call(AUDIO_INSTANCE, &[]).u32();
-    fn_007eb8a0(e, audio);
+    e.call(0x007e_b8a0, &engine_core::args![audio]);
 
     // 007ea15c: the action points.
     let parent = e.call(GET_MENU_BY_CLASS, &args![0x420u32]).u32();

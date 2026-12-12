@@ -235,7 +235,9 @@ pub fn fn_005113f0(
         let sound = e.call(FORM_SOUND, &args![at]).u32();
         let flags = extra_flags | 0x4000_0102;
         let named = e.call(FORM_SOUND, &args![at]).u32();
-        let name = fn_00511840(e, Ptr::new(named));
+        let name = e
+            .call(0x0051_1840, &engine_core::args![Ptr::<()>::new(named)])
+            .u32();
         e.with_stack(0xc, |e, handle| {
             let audio = e.call(AUDIO_INSTANCE, &[]).u32();
             e.call(

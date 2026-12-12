@@ -53,7 +53,6 @@ const HK_VECTOR_COPY: u32 = 0x004a_3c90;
 const CLOCK_OBJECT: u32 = 0x011f_6394;
 const CLOCK_MILLISECONDS: u32 = 0x0082_5c00;
 const CRITICAL_SECTION_CTOR: u32 = 0x0044_fae0;
-const CRITICAL_SECTION_DTOR: u32 = 0x0044_fb00;
 const MAP_CTOR: u32 = 0x006c_5fc0;
 const MAP_DTOR: u32 = 0x006c_6350;
 const TASK_MAP_CTOR: u32 = 0x006c_60a0;
@@ -681,7 +680,11 @@ pub fn manager_delete(e: &mut Engine, this: Ptr) {
         scene::containers::list_destruct(e, Ptr::new(base + QUEUED_REFS_TO_ADD))
     );
     e.call(MAP_DTOR, &args![base + FORM_ID_MAP]);
-    e.call(CRITICAL_SECTION_DTOR, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0044_fb00,
+        crate::dispatch::forward::forward_delete_critical_section(e, crate::word_as(this))
+    );
 }
 
 // Typed from 006c0720

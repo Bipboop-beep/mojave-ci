@@ -492,7 +492,11 @@ pub fn menu_console_dump_textures(e: &mut Engine, this: Ptr<MenuConsole>) {
             let _ = word_at_24(e, texture);
             let name = e.vcall(texture, 0x9c, &args![]).u32();
             // The name characters are written into the buffer (`0043b1b0`).
-            e.call(0x0043_b1b0, &args![name]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x0043_b1b0,
+                crate::dispatch::forward::modelloader_forward(e, crate::word_as(name))
+            );
             let length = engine_core::typed_call!(
                 crate::forms::FAMILY,
                 0x0044_a670,

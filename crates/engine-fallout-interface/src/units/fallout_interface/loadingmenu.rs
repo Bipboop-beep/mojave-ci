@@ -2962,7 +2962,13 @@ pub fn loading_menu_show_changes(e: &mut Engine) {
         decals_end(e);
         return;
     }
-    if fn_0078d1d0(e, Ptr::new(REDRAW_SECTION)) == 0 {
+    if e.call(
+        0x0078_d1d0,
+        &engine_core::args![Ptr::<()>::new(REDRAW_SECTION)],
+    )
+    .i32()
+        == 0
+    {
         e.call(SECTION_UNLOCK, &args![section]);
         decals_end(e);
         return;

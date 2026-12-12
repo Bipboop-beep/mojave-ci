@@ -49,7 +49,6 @@ const TEXT_RELEASE_CAST: u32 = 0x0107_ace0;
 /// sound form; `00933010` (`thiscall`, `RET 0x10`): plays a sound on the actor into a handle;
 /// the handle's destructor `00483710`.
 const OBJECT_SOUND_TEST: u32 = 0x0040_8da0;
-const OBJECT_SOUND: u32 = 0x0051_1840;
 /// The spell's name into a string (`0040bef0`, `RET 8`), and the string's destructor
 /// (`004037d0`).
 const SPELL_NAME: u32 = 0x0040_bef0;
@@ -346,7 +345,14 @@ pub fn magic_caster_release_cast(e: &mut Engine, this: Ptr, source: u32) -> bool
                     != 0
                 && ingredient == 0
             {
-                let sound = e.call(OBJECT_SOUND, &args![object]).u32();
+                let sound = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0051_1840,
+                    crate::dispatch::forward::forward_to_member_get_location_name(
+                        e,
+                        crate::word_as(object)
+                    )
+                );
                 typed_call!(
                     crate::ai::FAMILY,
                     0x0093_3010,

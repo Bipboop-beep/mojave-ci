@@ -322,9 +322,6 @@ const START_MENU_CLOSE: u32 = 0x007c_e7a0;
 const ENTER_RENDERED_MENU: u32 = 0x0071_81d0;
 const POP_FROM_ENTER_STACK: u32 = 0x0071_4fd0;
 const ADD_TO_ENTER_STACK: u32 = 0x0071_4d90;
-/// `004046f0(buffer, text)` copies a string (`cdecl`); `00438390` on a string local assigns it a
-/// character pointer; `BSstristr` (`cdecl`) and `sprintf` (`cdecl`).
-const STRING_COPY: u32 = 0x0040_46f0;
 const STRING_STRISTR: u32 = 0x004b_75a0;
 const SPRINTF: u32 = 0x00ec_623a;
 /// `Controls::Poll` (Xbox PDB), on the controls object.
@@ -1304,7 +1301,15 @@ pub fn interface_get_control_push_text_for(
     }
     let text = in_place::setting_text(e, setting);
     if text != 0 {
-        e.call(STRING_COPY, &args![buffer, text]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_46f0,
+            crate::dispatch::forward::effectitem_forward_2(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(text)
+            )
+        );
     }
     if with_label == 0 {
         return;

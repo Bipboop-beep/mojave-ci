@@ -40,7 +40,6 @@ const NAME_COLOR_DATA: u32 = 0x0109_6f0c;
 /// The base-class methods.
 const KEY_BASED_INTERPOLATOR_CONSTRUCTOR: u32 = 0x00a3_ca10;
 const KEY_BASED_INTERPOLATOR_DESTRUCTOR: u32 = 0x00a3_ca30;
-const BASE_COPY_MEMBERS: u32 = 0x00aa_0ab0;
 const BASE_REGISTER_STREAMABLES: u32 = 0x00aa_0ad0;
 const BASE_GET_SEQUENCE_INTERPOLATOR: u32 = 0x00a5_7050;
 const BASE_GET_VIEWER_STRINGS: u32 = 0x00a3_cbf0;
@@ -414,7 +413,16 @@ pub fn update(e: &mut Engine, this: Ptr, time: f32, _target: Ptr, value: Ptr) ->
 pub fn copy_members(e: &mut Engine, this: Ptr, destination: Ptr, cloning: u32) {
     let source = this.addr();
     let destination = destination.addr();
-    e.call(BASE_COPY_MEMBERS, &args![this, destination, cloning]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_0ab0,
+        crate::dispatch::forward::forward_30(
+            e,
+            crate::word_as(this),
+            crate::word_as(destination),
+            crate::word_as(cloning)
+        )
+    );
     copy_color(
         e,
         destination.wrapping_add(COLOR_VALUE),

@@ -51,7 +51,6 @@ const EFFECT_ITEM_GET_AREA: u32 = 0x0040_4420;
 const EFFECT_ITEM_IS_HOSTILE: u32 = 0x0040_4710;
 const EFFECT_ITEM_GET_RAW_COST: u32 = 0x0040_3f00;
 const EFFECT_ITEM_ACTOR_VALUE: u32 = 0x0040_3ea0;
-const SETTING_HAS_FLAG: u32 = 0x0040_3e60;
 const SPELL_HAS_FLAG: u32 = 0x0040_e210;
 const ALCHEMY_HAS_FLAG: u32 = 0x0040_29d0;
 const DISTANCE_BETWEEN_FACING_ACTORS: u32 = 0x009a_64d0;
@@ -62,8 +61,6 @@ const AT_LEAST: u32 = 0x004b_d510;
 const ALCHEMY_MAGNITUDE_SCALE: u32 = 0x008b_ebb0;
 const ALCHEMY_DURATION_SCALE: u32 = 0x008b_ec80;
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
-const ANGLE_FIRST: u32 = 0x005b_9e80;
-const ANGLE_SECOND: u32 = 0x005c_53d0;
 const GET_AV_EFFECT: u32 = 0x0040_a300;
 const START_EFFECT_SHADER: u32 = 0x0068_90b0;
 const SET_IDLE: u32 = 0x0068_9920;
@@ -580,7 +577,15 @@ pub fn magic_caster_find_targets(
                                 e.mem.set_u32(second.addr(), 0.0f32.to_bits());
                                 let value = x87_quiet_bits(value.to_bits());
                                 let has = |e: &mut Engine, bit: u32| {
-                                    e.call(SETTING_HAS_FLAG, &args![flags, bit]).bool()
+                                    typed_call!(
+                                        crate::dispatch::FAMILY,
+                                        0x0040_3e60,
+                                        crate::dispatch::forward::effectitem_forward(
+                                            e,
+                                            crate::word_as(flags),
+                                            crate::word_as(bit)
+                                        )
+                                    )
                                 };
                                 'computed: {
                                     if !has(e, 0x80) && !has(e, 0x100) {
@@ -785,9 +790,15 @@ pub fn magic_caster_find_targets(
                         0x0082_5c00,
                         crate::scene::frame::word_at_14(e, crate::word_as(touch_effect))
                     );
-                    if e.call(SETTING_HAS_FLAG, &args![setting, 0x2000_0000u32])
-                        .bool()
-                    {
+                    if typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0040_3e60,
+                        crate::dispatch::forward::effectitem_forward(
+                            e,
+                            crate::word_as(setting),
+                            0x2000_0000u32
+                        )
+                    ) {
                         let target = if center != 0 {
                             center.wrapping_add(0x94)
                         } else {
@@ -902,14 +913,22 @@ fn area_effect_shader(
             crate::extra_data::objects::angles_of(e, crate::word_as(center))
         );
         let negated = x87_quiet_bits(e.mem.u32(angles)) ^ 0x8000_0000;
-        let first = x87_store32(e.call(ANGLE_FIRST, &args![negated]).f64());
+        let first = x87_store32(f64::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x005b_9e80,
+            crate::dispatch::forward::tesscriptfunctions_forward(e, crate::word_as(negated))
+        )));
         let angles = typed_call!(
             crate::extra_data::FAMILY,
             0x0043_0830,
             crate::extra_data::objects::angles_of(e, crate::word_as(center))
         );
         let negated = x87_quiet_bits(e.mem.u32(angles)) ^ 0x8000_0000;
-        let second = e.call(ANGLE_SECOND, &args![negated]).f64();
+        let second = f64::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x005c_53d0,
+            crate::dispatch::forward::tesscriptfunctions_forward_ring_y(e, crate::word_as(negated))
+        ));
         let second = x87_store32(-second);
         typed_call!(
             leaf::FAMILY,
@@ -1290,9 +1309,15 @@ pub fn magic_caster_find_targets_ov2(
                     0x0082_5c00,
                     crate::scene::frame::word_at_14(e, crate::word_as(costliest))
                 );
-                if e.call(SETTING_HAS_FLAG, &args![setting, 0x2000_0000u32])
-                    .bool()
-                {
+                if typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0040_3e60,
+                    crate::dispatch::forward::effectitem_forward(
+                        e,
+                        crate::word_as(setting),
+                        0x2000_0000u32
+                    )
+                ) {
                     let target = if reference != 0 {
                         reference.wrapping_add(0x94)
                     } else {

@@ -194,7 +194,7 @@ pub fn ni_alpha_property_construct(
     e.call(0x0049_ed90, &args![this, 0u32]);
     ni_alpha_property_set_field_1(e, this, 6);
     ni_alpha_property_set_field_5(e, this, 7);
-    ni_alpha_property_set_flag_9(e, this, 0);
+    e.call(0x0043_93c0, &engine_core::args![this, 0u8]);
     ni_alpha_property_set_field_10(e, this, 0);
     e.call(0x0094_db80, &args![this, 0u32]);
     this
@@ -259,7 +259,7 @@ pub fn ni_alpha_property_scalar_deleting_destructor(
 // Translated from 00439320 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Runs the `NiAlphaProperty` base destructor chain.
 pub fn ni_alpha_property_destruct(e: &mut Engine, this: Ptr<NiAlphaProperty>) {
-    ni_property_destruct(e, this.cast());
+    e.call(0x0043_92c0, &engine_core::args![this.cast::<()>()]);
 }
 
 // Translated from 00439340 (decompiled, FalloutNV.exe 1.4.0.525)

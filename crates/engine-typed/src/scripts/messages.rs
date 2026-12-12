@@ -47,7 +47,6 @@ const CALLBACK_ON: u32 = 0x0095_ee60;
 const CALLBACK_OFF: u32 = 0x0095_ee70;
 /// The holder of the box's extra word (`004c69f0` on `011d38b8`).
 const EXTRA_WORD_HOLDER: u32 = 0x011d_38b8;
-const EXTRA_WORD: u32 = 0x004c_69f0;
 
 // Typed from 005b4550
 /// A script command body (the eight words of [`ScriptArgs`], answer in `AL`): parses its
@@ -70,7 +69,14 @@ pub fn show_text_box(e: &mut Engine, a: ScriptArgs) -> bool {
         } else {
             CALLBACK_OFF
         };
-        let word = e.call(EXTRA_WORD, &args![EXTRA_WORD_HOLDER]).u32();
+        let word = typed_call!(
+            crate::dispatch::FAMILY,
+            0x004c_69f0,
+            crate::dispatch::forward::inventorychanges_forward_string_object_to_chars(
+                e,
+                crate::word_as(EXTRA_WORD_HOLDER)
+            )
+        );
         e.call(
             SHOW_BOX,
             &args![text, 0u32, 0u32, callback, 1u32, 0u32, 0.0f32, 0.0f32, word, 0u32],

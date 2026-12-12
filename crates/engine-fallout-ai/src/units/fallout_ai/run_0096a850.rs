@@ -47,7 +47,7 @@ pub fn fn_0096a930(e: &mut Engine, this: Ptr) {
 /// passes only `ECX` on. `0096a930` is a function of this unit and returns nothing (see its
 /// own doc).
 pub fn fn_0096a950(e: &mut Engine, this: Ptr) {
-    fn_0096a930(e, this);
+    e.call(0x0096_a930, &engine_core::args![this]);
 }
 
 /// This unit's translated functions, by exe address.

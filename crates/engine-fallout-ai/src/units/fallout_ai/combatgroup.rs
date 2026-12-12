@@ -2237,7 +2237,7 @@ pub fn combat_group_merge_group(
         }
         index += 1;
     }
-    let state = fn_00987800(e, other);
+    let state = i8::from_ne_bytes([e.call(0x0098_7800, &engine_core::args![other]).u8()]);
     if state != -1 {
         e.set(this, CombatGroup::cCombatMusicState, state);
     }
@@ -5530,7 +5530,9 @@ pub fn combat_group_load_game(e: &mut Engine, this: Ptr<CombatGroup>, buffer: Pt
         let count = e.call(LOAD_SIZED_VALUE, &args![buffer]).u32();
         fn_0098f2f0(e, locations.cast(), count, 1);
         for index in 0..count {
-            let entry = fn_0098ebc0(e, locations, index);
+            let entry = e
+                .call(0x0098_ebc0, &engine_core::args![locations, index])
+                .u32();
             let entry = Ptr::<CombatSearchLocation>::new(entry);
             e.call(WORLD_LOCATION_LOAD, &args![entry, buffer]);
             load_field(e, buffer, entry, CombatSearchLocation::fScore.off, 4);

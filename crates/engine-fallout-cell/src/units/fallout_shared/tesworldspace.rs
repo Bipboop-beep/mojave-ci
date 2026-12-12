@@ -977,7 +977,7 @@ pub fn fn_00583560(e: &mut Engine, this: Ptr<TESWorldSpace>, file: Ptr) -> bool 
     // An empty cell map (and a world space that keeps cells) is replaced.
     let map = e.get(this, TESWorldSpace::pCellMap);
     let count = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, map));
-    if count == 0 && !fn_005861b0(e, this) {
+    if count == 0 && !e.call(0x0058_61b0, &engine_core::args![this]).bool() {
         let map = e.get(this, TESWorldSpace::pCellMap);
         if !map.is_null() {
             e.vcall(map.addr(), 0, &args![1u32]);
@@ -1025,7 +1025,7 @@ fn load_chunk(e: &mut Engine, this: Ptr<TESWorldSpace>, file: Ptr, chunk: u32) {
         }
         CHUNK_LOD_WATER_HEIGHT => {
             let bits = read_chunk_word(e, file);
-            fn_00584150(e, this, f32::from_bits(bits));
+            e.call(0x0058_4150, &engine_core::args![this, f32::from_bits(bits)]);
         }
         CHUNK_IMPACT_FIRST | CHUNK_IMPACT_SECOND => {
             if e.get(this, TESWorldSpace::pImpactSwap).is_null() {
@@ -1327,8 +1327,12 @@ pub fn fn_00584170(e: &mut Engine, this: Ptr<TESWorldSpace>) {
         ADD_CHUNK_ARRAY,
         &args![CHUNK_MAX_COORDS, this.addr() + 0xA8, 2u32],
     );
-    if !fn_00586150(e, this).is_null() {
-        let music = fn_00586150(e, this);
+    if !e
+        .call(0x0058_6150, &engine_core::args![this])
+        .ptr::<()>()
+        .is_null()
+    {
+        let music: Ptr = e.call(0x0058_6150, &engine_core::args![this]).ptr();
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, music));
         e.call(ADD_CHUNK_U32, &args![CHUNK_MUSIC_TYPE, id]);
     }
@@ -1415,7 +1419,7 @@ pub fn tes_world_space_init_item(e: &mut Engine, this: Ptr<TESWorldSpace>) {
                 MSG_ENCOUNTER_ZONE_NAMED,
                 MSG_ENCOUNTER_ZONE_ID,
             );
-            fn_00584bc0(e, this, Ptr::new(form));
+            e.call(0x0058_4bc0, &engine_core::args![this, Ptr::<()>::new(form)]);
         }
         let water = e.get(this, TESWorldSpace::pWorldWater).addr();
         if water != 0 {
@@ -1677,7 +1681,7 @@ pub fn fn_00584fa0(e: &mut Engine, this: Ptr<TESWorldSpace>, source: Ptr) {
     let lod_water = fn_005860c0(e, source);
     e.call(SET_LOD_WATER, &args![this, lod_water]);
     let height = e.call(GET_LOD_WATER_HEIGHT, &args![source]).f32();
-    fn_00584150(e, this, height);
+    e.call(0x0058_4150, &engine_core::args![this, height]);
     let land = e.get(source, TESWorldSpace::fDefaultLandHeight);
     e.set(this, TESWorldSpace::fDefaultLandHeight, land);
     let water_height = e.get(source, TESWorldSpace::fDefaultWaterHeight);
@@ -1690,7 +1694,7 @@ pub fn fn_00584fa0(e: &mut Engine, this: Ptr<TESWorldSpace>, source: Ptr) {
         MEMCPY,
         &args![this.addr() + 0x90, source.addr() + 0x90, 0xCu32],
     );
-    let music = fn_00586150(e, source);
+    let music: Ptr = e.call(0x0058_6150, &engine_core::args![source]).ptr();
     e.call(SET_MUSIC_TYPE, &args![this, music]);
     let own_map = e.get(this, TESWorldSpace::pCellMap);
     e.call(MAP_REMOVE_ALL, &args![own_map]);
@@ -1789,7 +1793,9 @@ pub fn fn_00585250(e: &mut Engine, this: Ptr<TESWorldSpace>, other: Ptr) -> bool
     {
         return true;
     }
-    if fn_00586150(e, this) != fn_00586150(e, other) {
+    if e.call(0x0058_6150, &engine_core::args![this]).ptr::<()>()
+        != e.call(0x0058_6150, &engine_core::args![other]).ptr()
+    {
         return true;
     }
     if e.vcall(this.addr() + 0xD4, 0xC, &args![other.addr() + 0xD4])
@@ -2511,10 +2517,10 @@ pub fn fn_00586480(e: &mut Engine, this: Ptr<TESWorldSpace>) {
     e.call(SET_CLIMATE, &args![this, 0u32]);
     e.call(SET_WATER, &args![this, 0u32]);
     e.call(SET_LOD_WATER, &args![this, 0u32]);
-    fn_00584150(e, this, 0.0);
+    e.call(0x0058_4150, &engine_core::args![this, 0.0f32]);
     let land_height = e.global::<f32>(RESET_LAND_HEIGHT);
-    fn_00586110(e, this, land_height);
-    fn_00586130(e, this, 0.0);
+    e.call(0x0058_6110, &engine_core::args![this, land_height]);
+    e.call(0x0058_6130, &engine_core::args![this, 0.0f32]);
     e.call(TEXTURE_SET_NAME, &args![this.addr() + 0x24, 0u32]);
     e.call(MEMSET, &args![this.addr() + 0x80, 0u32, 0x10u32]);
 }
@@ -2628,7 +2634,7 @@ fn location_name(
         e.call(BSSTRING_SET, &args![out, name, 0u32]);
     }
     if e.call(BSSTRING_LENGTH, &args![out]).u32() == 0 {
-        let text = fn_00586980(e).addr();
+        let text = e.call(0x0058_6980, &[]).u32();
         e.call(BSSTRING_SET, &args![out, text, 0u32]);
     }
     let cached = typed_call!(
@@ -3782,7 +3788,7 @@ pub fn fn_00588c80(e: &mut Engine, this: Ptr<TESWorldSpace>) {
 /// flag at all, else true when some region entry of this world space has a
 /// region in its list that contains the point.
 pub fn fn_00588d10(e: &mut Engine, this: Ptr<TESWorldSpace>, point: Ptr) -> bool {
-    if !tes_world_space_get_has_border_region(e, this) {
+    if !e.call(0x0058_6260, &engine_core::args![this]).bool() {
         return true;
     }
     let x = e.mem.u32(point.addr());

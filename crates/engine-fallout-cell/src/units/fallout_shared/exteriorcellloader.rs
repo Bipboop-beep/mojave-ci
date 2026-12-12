@@ -128,7 +128,8 @@ pub fn fn_00527eb0(e: &mut Engine) {
         let loader = if allocation == 0 {
             0
         } else {
-            fn_00527e30(e, Ptr::new(allocation)).addr()
+            e.call(0x0052_7e30, &engine_core::args![Ptr::<()>::new(allocation)])
+                .u32()
         };
         e.set_global(LOADER, loader);
     }

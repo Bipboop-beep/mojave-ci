@@ -316,7 +316,15 @@ pub fn actor_move(e: &mut Engine, this: Ptr, delta: f32, movement: u32, flags: u
     let excess = fall - threshold;
     let multiplier = e.mem.u32(setting(FALL_MULTIPLIER));
     let exponent = e.mem.f32(setting(FALL_EXPONENT));
-    let power = e.call(0x004d_d130, &args![excess, exponent]).f64();
+    let power = f64::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x004d_d130,
+        crate::dispatch::forward::renderer_forward_powf(
+            e,
+            crate::word_as(excess),
+            crate::word_as(exponent)
+        )
+    ));
     // `004dd150` ends `FSTP float` / `FLD float`: the power is an exact float, and a float times a
     // float stored as a float (`FMUL dword`) is the same at either precision.
     #[allow(clippy::cast_possible_truncation)]
@@ -340,7 +348,14 @@ pub fn actor_move(e: &mut Engine, this: Ptr, delta: f32, movement: u32, flags: u
         && e.call(0x0057_5d70, &args![this]).u32() != 0
     {
         let world = e.call(0x0057_5d70, &args![this]).u32();
-        hurt = e.call(0x0058_6320, &args![world]).bool();
+        hurt = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0058_6320,
+            crate::cell_refs::records::tes_world_space_c_flags_bit_6_clear(
+                e,
+                crate::word_as(world)
+            )
+        );
     }
     if hurt
         && (e.vcall(actor, 0x360, &[]).bool()

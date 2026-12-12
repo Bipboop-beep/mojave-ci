@@ -33,9 +33,6 @@ const SERIALIZABLE_LINK_OBJECT: u32 = 0x00c8_7670;
 const SERIALIZABLE_LOAD_BINARY: u32 = 0x00c8_7650;
 const SERIALIZABLE_SAVE_BINARY: u32 = 0x00c8_7850;
 const SERIALIZABLE_GET_VIEWER_STRINGS: u32 = 0x00c8_78c0;
-/// `NiObject::IsEqual` (`00ba87d0`, a jump to `00a5d470`), `(this, other)`, and the
-/// `RegisterStreamables` thunk (`00a81fe0`, a jump to `00a5d2f0`; `(this, stream)`).
-const NI_OBJECT_IS_EQUAL: u32 = 0x00ba_87d0;
 const NI_OBJECT_REGISTER_STREAMABLES: u32 = 0x00a8_1fe0;
 /// `bhkWorld::Add` (`00c6b0a0`, `this` = the world, `(havok object)`).
 const WORLD_ADD: u32 = 0x00c6_b0a0;
@@ -147,7 +144,11 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
 
 // Typed from 00c85800
 pub fn is_equal(e: &mut Engine, this: Ptr, other: u32) -> u8 {
-    e.call(NI_OBJECT_IS_EQUAL, &args![this, other]).u8()
+    u8::from(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ba_87d0,
+        crate::dispatch::forward::forward_34(e, crate::word_as(this), crate::word_as(other))
+    ))
 }
 
 // Typed from 00c85810

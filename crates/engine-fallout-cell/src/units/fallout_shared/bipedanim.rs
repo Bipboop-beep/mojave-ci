@@ -873,11 +873,18 @@ pub fn biped_anim_biped_anim(
 /// `root`, then looks up the five bones by name; a bone found (and a node)
 /// gets flag bit 0 and its node stored, one that is missing is logged.
 pub fn biped_anim_init_root(e: &mut Engine, this: Ptr<BipedAnim>, root: Ptr) {
-    let root_node = fn_004aae30(e, root, Ptr::new(ROOT_NODE_NAME));
+    let root_node = e
+        .call(
+            0x004a_ae30,
+            &engine_core::args![root, Ptr::<()>::new(ROOT_NODE_NAME)],
+        )
+        .ptr();
     e.set(this, BipedAnim::root, root_node);
     for index in 0..BONE_COUNT {
         let name = e.global::<u32>(BONE_NAMES + 4 * index);
-        let found = fn_004aae30(e, root, Ptr::new(name));
+        let found = e
+            .call(0x004a_ae30, &engine_core::args![root, Ptr::<()>::new(name)])
+            .ptr();
         let handle = stack_alloc(e, 4);
         ni_pointer_new(e, handle, found);
         let mut is_node = false;
@@ -1236,7 +1243,12 @@ pub fn biped_anim_remove_biped_weapon(e: &mut Engine, this: Ptr<BipedAnim>) {
         let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, requester));
         reload_targets_unless_blocked(e, this, requester, process, 0);
         let root = e.get(this, BipedAnim::root);
-        let backpack = fn_004aae30(e, root, Ptr::new(BACKPACK_NAME));
+        let backpack: Ptr = e
+            .call(
+                0x004a_ae30,
+                &engine_core::args![root, Ptr::<()>::new(BACKPACK_NAME)],
+            )
+            .ptr();
         if !backpack.is_null() {
             let parent = e.call(NODE_PARENT, &args![backpack]).u32();
             e.vcall(parent, 0xe8, &args![backpack]);
@@ -2072,7 +2084,12 @@ pub fn biped_anim_apply_skinned_objects(
             let attachment = stack_alloc(e, 4);
             ni_pointer_new(e, attachment, Ptr::NULL);
             let root = e.get(this, BipedAnim::root);
-            let found = fn_004aae30(e, root, Ptr::new(SKIN_ATTACHMENT_NAME));
+            let found = e
+                .call(
+                    0x004a_ae30,
+                    &engine_core::args![root, Ptr::<()>::new(SKIN_ATTACHMENT_NAME)],
+                )
+                .ptr();
             if !found.is_null() {
                 ni_pointer_assign(e, attachment, found);
             } else {
@@ -2468,7 +2485,12 @@ pub fn biped_anim_attach_to_skeleton(
                     continue;
                 }
                 let name = e.call(NAME_FIELD, &args![item]).u32();
-                let found = fn_004ade00(e, skeleton, Ptr::new(name));
+                let found = e
+                    .call(
+                        0x004a_de00,
+                        &engine_core::args![skeleton, Ptr::<()>::new(name)],
+                    )
+                    .ptr();
                 if !found.is_null() {
                     fn_004adda0(e, data, index, found);
                     continue;
@@ -2590,7 +2612,7 @@ pub fn biped_anim_attach_to_parent(
     _unused_5: u32,
 ) {
     let mut extra: Ptr = Ptr::NULL;
-    let mut parent = Ptr::NULL;
+    let mut parent: Ptr = Ptr::NULL;
     if !source.is_null() {
         let key: Ptr = e.call(0x004a_e780, &[]).ptr();
         extra = e.call(GET_EXTRA_DATA, &args![source, key]).ptr();
@@ -2611,7 +2633,12 @@ pub fn biped_anim_attach_to_parent(
             e.call(LOG, &args![EXTRA_NOT_STRING_FORMAT, name]);
         } else {
             let field = e.call(STRING_EXTRA_TEXT, &args![text_extra]).u32();
-            parent = fn_004ade00(e, root, Ptr::new(field));
+            parent = e
+                .call(
+                    0x004a_de00,
+                    &engine_core::args![root, Ptr::<()>::new(field)],
+                )
+                .ptr();
             if parent.is_null() {
                 let reference = e.call(FIND_REFERENCE_FOR_3D, &args![root]).ptr::<()>();
                 let mut scabbard = false;
@@ -2648,7 +2675,12 @@ pub fn biped_anim_attach_to_parent(
         stack_free(e, record);
         let scene = e.call(SHADOW_SCENE_NODE, &args![0u32]).u32();
         e.call(SHADOW_ADD_OBJECT, &args![scene, node]);
-        let scabbard_node = fn_004aae30(e, node, Ptr::new(SCABBARD_NODE_NAME));
+        let scabbard_node: Ptr = e
+            .call(
+                0x004a_ae30,
+                &engine_core::args![node, Ptr::<()>::new(SCABBARD_NODE_NAME)],
+            )
+            .ptr();
         if !scabbard_node.is_null() {
             e.vcall(parent.addr(), 0xdc, &args![scabbard_node, 1u32]);
             e.call(NOTIFY_ATTACHED, &args![parent, 1u32]);
@@ -2656,7 +2688,12 @@ pub fn biped_anim_attach_to_parent(
             fn_004add70(e, node);
         }
     }
-    let backpack = fn_004aae30(e, node, Ptr::new(BACKPACK_NAME));
+    let backpack: Ptr = e
+        .call(
+            0x004a_ae30,
+            &engine_core::args![node, Ptr::<()>::new(BACKPACK_NAME)],
+        )
+        .ptr();
     if !backpack.is_null() {
         let player = e.global::<u32>(PLAYER);
         let player_node = e.call(PLAYER_NODE, &args![player, 1u32]).u32();
@@ -2677,7 +2714,12 @@ pub fn biped_anim_attach_to_parent(
                     .ptr::<()>();
                 if !text_extra.is_null() {
                     let field = e.call(STRING_EXTRA_TEXT, &args![text_extra]).u32();
-                    parent = fn_004ade00(e, root, Ptr::new(field));
+                    parent = e
+                        .call(
+                            0x004a_de00,
+                            &engine_core::args![root, Ptr::<()>::new(field)],
+                        )
+                        .ptr();
                     if !parent.is_null() {
                         e.vcall(parent.addr(), 0xdc, &args![backpack, 1u32]);
                     }
@@ -3061,12 +3103,14 @@ pub fn biped_anim_load_and_attach_add_on(
         if !skinned && e.vcall(copy.addr(), 0x0c, &[]).u32() != 0 {
             let above = e.call(NODE_PARENT, &args![copy]).ptr::<()>();
             if above.is_null() {
-                let mut bone_node = Ptr::NULL;
+                let mut bone_node: Ptr = Ptr::NULL;
                 if slot != 0xffff_ffff {
                     let bone_index = e.global::<u32>(SLOT_BONES + 4 * slot);
                     if bone_index != 0xffff_ffff {
                         let name = e.global::<u32>(BONE_NAMES + 4 * bone_index);
-                        bone_node = fn_004aae30(e, root, Ptr::new(name));
+                        bone_node = e
+                            .call(0x004a_ae30, &engine_core::args![root, Ptr::<()>::new(name)])
+                            .ptr();
                     }
                 }
                 if !bone_node.is_null() {
@@ -3390,7 +3434,7 @@ pub fn fn_004afad0(e: &mut Engine, this: Ptr) {
     let text = e.mem.u32(this.addr());
     if text != 0 {
         let size = e.mem.u16(this.addr().wrapping_add(4)) as u32 + 1;
-        fn_004afb00(e, text, size);
+        e.call(0x004a_fb00, &engine_core::args![text, size]);
     }
 }
 

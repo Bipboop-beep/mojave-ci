@@ -180,7 +180,6 @@ const ZERO_RECORD_STEP: u32 = 0x00a5_9c60;
 const INIT_VERTICES: u32 = 0x006b_3eb0;
 const INIT_NODES: u32 = 0x006b_3f40;
 const EMPTY_DTOR: u32 = 0x0048_3710;
-const NODE_HEAP_DTOR: u32 = 0x0098_2610;
 const NODE_MAP_CTOR: u32 = 0x006b_3de0;
 const QUEUE_CTOR: u32 = 0x006b_9470;
 const THREAD_ID: u32 = 0x0040_fc90;
@@ -218,7 +217,6 @@ const COLOUR: u32 = 0x0041_4430;
 const CREATE_SPHERE: u32 = 0x00c5_6680;
 const SET_TRANSLATE: u32 = 0x0044_0460;
 const PROPERTY_CTOR: u32 = 0x0043_91c0;
-const PROPERTY_SET: u32 = 0x0049_ed90;
 const ATTACH_PROPERTY: u32 = 0x0043_9410;
 const NO_LIGHTING: u32 = 0x004b_6e90;
 const PREPARE_OBJECT: u32 = 0x00b5_7e30;
@@ -1258,7 +1256,11 @@ pub fn astar_dtor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(base, ASTAR_SEARCH_VTABLE);
     e.call(EMPTY_DTOR, &args![base + SEARCH_QUEUE]);
     e.call(EMPTY_DTOR, &args![base + SEARCH_NODE_MAP]);
-    e.call(NODE_HEAP_DTOR, &args![base + 4]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0098_2610,
+        crate::dispatch::forward::run_forward_5(e, crate::word_as(base + 4))
+    );
 }
 
 // Typed from 006a16d0
@@ -1777,7 +1779,11 @@ fn draw_pov(e: &mut Engine, ebp: u32, lists: u32, list: u32, index: u32) {
         0
     };
     e.mem.set_u32(ebp - 0x38, property);
-    e.call(PROPERTY_SET, &args![property, 1u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0049_ed90,
+        crate::dispatch::forward::bgsautowater_forward(e, crate::word_as(property), 1u8)
+    );
     let object = e.call(FIRST_WORD, &args![pointer]).u32();
     e.call(ATTACH_PROPERTY, &args![object, property]);
     let object = e.call(FIRST_WORD, &args![pointer]).u32();
@@ -2538,7 +2544,6 @@ const SCRAP_HOLDER: u32 = 0x0040_1020;
 const SCRAP_HEAP: u32 = 0x00aa_42e0;
 const QUEUE_POP: u32 = 0x006b_4350;
 const QUEUE_PUSH: u32 = 0x006b_3e10;
-const YIELD: u32 = 0x0040_fca0;
 
 /// The batch's own functions, called by address so the differential runs log them.
 const CONSTRUCT_POV_ARRAYS: u32 = 0x006a_2000;
@@ -2999,7 +3004,11 @@ pub fn search_loop(e: &mut Engine, this: Ptr) -> u32 {
                 ticks = ticks.wrapping_add(1);
                 if ticks == 0x32 {
                     ticks = 0;
-                    e.call(YIELD, &args![0u32]);
+                    typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0040_fca0,
+                        crate::dispatch::forward::forward_sleep_import(e, 0u32)
+                    );
                 }
             }
             previous = e.mem.u32(base + LAST_NODE);

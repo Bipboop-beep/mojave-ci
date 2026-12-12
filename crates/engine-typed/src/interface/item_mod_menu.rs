@@ -128,7 +128,6 @@ const DESCRIPTION_FLOAT: u32 = 0x0102_3cd8;
 const LANGUAGE_SETTING: u32 = 0x011c_3cb4;
 const LANGUAGE_DEFAULT: u32 = 0x0101_8348;
 const LABEL_CHILD_NAME: u32 = 0x0107_3c6c;
-const STRING_COMPARE: u32 = 0x0040_8b20;
 /// The word at +0 (a string's characters, a list's head), at +4 (a count, a next node) and at +8
 /// (an item's object) of an object, done in place.
 #[inline]
@@ -780,9 +779,15 @@ pub fn item_mod_menu_update(e: &mut Engine) {
             node = word_at_4(e, node);
         }
         let language = setting_string(e, LANGUAGE_SETTING);
-        if e.call(STRING_COMPARE, &args![language, LANGUAGE_DEFAULT])
-            .i32()
-            != 0
+        if typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_8b20,
+            crate::dispatch::forward::forward_strcmp(
+                e,
+                crate::word_as(language),
+                crate::word_as(LANGUAGE_DEFAULT)
+            )
+        ) != 0
         {
             relabel(e);
         }

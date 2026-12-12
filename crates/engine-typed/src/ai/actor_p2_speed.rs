@@ -185,7 +185,15 @@ pub fn anim_kind_or_controller_state_2(e: &mut Engine, this: Ptr) -> bool {
         }
     }
     let controller = typed_call!(FAMILY, 0x0093_06d0, mobile_object::char_controller(e, this));
-    controller != 0 && e.call(0x005c_0880, &args![controller]).u32() == 2
+    controller != 0
+        && typed_call!(
+            crate::dispatch::FAMILY,
+            0x005c_0880,
+            crate::dispatch::forward::tesscriptfunctions_forward_to_member_controller_part_value(
+                e,
+                crate::word_as(controller)
+            )
+        ) == 2
 }
 
 // Typed from 00884aa0

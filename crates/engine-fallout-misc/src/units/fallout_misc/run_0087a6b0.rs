@@ -96,7 +96,7 @@ pub fn fn_0087a730(e: &mut Engine, this: Ptr<TaskQueueInterface>) -> bool {
     let queue = e
         .get(this, TaskQueueInterface::pQueue)
         .cast::<BSPackedTaskQueue>();
-    if fn_0087a770(e, queue) {
+    if e.call(0x0087_a770, &engine_core::args![queue]).bool() {
         return false;
     }
     !e.call(QUEUE_IS_PROCESSING, &args![queue]).bool()

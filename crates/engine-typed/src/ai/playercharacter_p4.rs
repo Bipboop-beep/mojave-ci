@@ -113,7 +113,6 @@ const GLOBAL_FLAG_7D6E60: u32 = 0x007d_6e60;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const SLEEP_TEST_953C80: u32 = 0x0095_3c80;
 const REFERENCE_IS_INTERIOR: u32 = 0x0057_5d10;
-const CONTROLLER_STATE: u32 = 0x005c_0880;
 const CELL_TEST_5444C0: u32 = 0x0054_44c0;
 const SLEEP_TEST_944360: u32 = 0x0094_4360;
 const FURNITURE_TEST_5098E0: u32 = 0x0050_98e0;
@@ -1970,7 +1969,15 @@ pub fn fn_00969fa0(e: &mut Engine, this: Ptr<PlayerCharacter>) {
         0x0093_06d0,
         super::mobile_object::char_controller(e, crate::word_as(the_player))
     );
-    if e.call(CONTROLLER_STATE, &args![controller]).u32() == 1 {
+    if typed_call!(
+        crate::dispatch::FAMILY,
+        0x005c_0880,
+        crate::dispatch::forward::tesscriptfunctions_forward_to_member_controller_part_value(
+            e,
+            crate::word_as(controller)
+        )
+    ) == 1
+    {
         show_message(e, MESSAGE_FIFTH);
         return;
     }
@@ -1979,7 +1986,15 @@ pub fn fn_00969fa0(e: &mut Engine, this: Ptr<PlayerCharacter>) {
         0x0093_06d0,
         super::mobile_object::char_controller(e, crate::word_as(the_player))
     );
-    if e.call(CONTROLLER_STATE, &args![controller]).u32() == 2 {
+    if typed_call!(
+        crate::dispatch::FAMILY,
+        0x005c_0880,
+        crate::dispatch::forward::tesscriptfunctions_forward_to_member_controller_part_value(
+            e,
+            crate::word_as(controller)
+        )
+    ) == 2
+    {
         show_message(e, MESSAGE_FIFTH);
         return;
     }

@@ -68,7 +68,6 @@ const PICK_BEST_ANIMATION: u32 = 0x0049_5740;
 const PLAY_GROUP: u32 = 0x0049_4740;
 const ITEM_KIND: u32 = 0x0044_6390;
 const WEAPON_NODE_NAME: u32 = 0x008d_6970;
-const FIND_NODE: u32 = 0x004a_ae30;
 const SET_COLLISION_OBJECT: u32 = 0x0062_bc90;
 const TO_EULER_ANGLES: u32 = 0x00a5_92c0;
 const FROM_EULER_ANGLES: u32 = 0x00a5_9540;
@@ -1063,7 +1062,16 @@ pub fn scale_weapon_node(e: &mut Engine, this: Ptr) {
             dispatch::scene::reference_3d(e, this)
         )
         .addr();
-        let node = e.call(FIND_NODE, &args![root, name]).u32();
+        let node = typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_ae30,
+            crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                e,
+                crate::word_as(root),
+                crate::word_as(name)
+            )
+        )
+        .addr();
         if node == 0 {
             return;
         }

@@ -317,7 +317,6 @@ const AUDIO: u32 = 0x011f_6d98;
 const STRING_DESTRUCT: u32 = 0x0040_37d0;
 const STRING_FORMAT: u32 = 0x0040_6f60;
 const BUFFER_FORMAT: u32 = 0x0040_6d00;
-const COMPARE: u32 = 0x0040_8b20;
 const PLAYER_MESSAGE: u32 = 0x0057_8870;
 const SET_TAB_KNOB_POSITION: u32 = 0x007f_a0f0;
 const SET_CURRENT_FOCUS_TARGET: u32 = 0x0071_5860;
@@ -826,7 +825,18 @@ pub fn map_menu_update_menu(e: &mut Engine) {
         let tile = map_tile(e, singleton(e), 0);
         set_text(e, tile, 0xfc4, characters);
         let language = in_place::setting_text(e, LANGUAGE_SETTING);
-        if e.call(COMPARE, &args![language, ENGLISH_TEXT]).u32() != 0 {
+        if engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_8b20,
+            crate::dispatch::forward::forward_strcmp(
+                e,
+                crate::word_as(language),
+                crate::word_as(ENGLISH_TEXT)
+            )
+        ))
+        .u32()
+            != 0
+        {
             for (index, entries) in TITLE_ROWS {
                 for (entry, name) in entries.into_iter().zip(TITLE_NAMES) {
                     let title = in_place::setting_text(e, entry);
@@ -1688,7 +1698,15 @@ pub fn fn_0079b820(e: &mut Engine, first: u32, second: u32) -> i32 {
             .u32(first.wrapping_add(4))
             .wrapping_add(CHALLENGE_NAME),
     );
-    e.call(COMPARE, &args![first_name, second_name]).i32()
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_8b20,
+        crate::dispatch::forward::forward_strcmp(
+            e,
+            crate::word_as(first_name),
+            crate::word_as(second_name)
+        )
+    )
 }
 
 // Typed from 0079b8e0
@@ -1852,7 +1870,15 @@ pub fn fn_0079bd70(e: &mut Engine, first: u32, second: u32) -> i32 {
     let second_name = e.call(STATION_NAME, &args![station]).u32();
     let station = e.mem.u32(first.wrapping_add(4));
     let first_name = e.call(STATION_NAME, &args![station]).u32();
-    e.call(COMPARE, &args![first_name, second_name]).i32()
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_8b20,
+        crate::dispatch::forward::forward_strcmp(
+            e,
+            crate::word_as(first_name),
+            crate::word_as(second_name)
+        )
+    )
 }
 
 // Typed from 0079bea0

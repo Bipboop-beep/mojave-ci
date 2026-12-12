@@ -39,9 +39,6 @@ const SLOT_POSITION: u32 = 0x1f4;
 /// `"SpecialIdle_SummonEffect"` (`0107c308`) and `"Hit"` (`0103275c`).
 const SPECIAL_IDLE_SUMMON_EFFECT: u32 = 0x0107_c308;
 const HIT: u32 = 0x0103_275c;
-/// `005b9e80` and `005c53d0` (cdecl, one float each; answers in `ST0`).
-const DIRECTION_ANGLE_A: u32 = 0x005b_9e80;
-const DIRECTION_ANGLE_B: u32 = 0x005c_53d0;
 /// The float the direction is scaled by (`0101e6ec`; also the smallest bound size).
 const SMALLEST_BOUND_SCALE: u32 = 0x0101_e6ec;
 /// `006890b0` (cdecl, twelve words): makes a temporary particle
@@ -138,7 +135,6 @@ const SAVE_WRITE: u32 = 0x0085_79b0;
 const SAVE_READ: u32 = 0x0085_79e0;
 /// The magic target's vtable slot +8 (no stack words): its effect list.
 const SLOT_ACTIVE_EFFECT_LIST: u32 = 0x8;
-const SETTING_HAS_FLAG: u32 = 0x0040_3e60;
 /// The float the oldest search starts from (`01015f5c`).
 const START_ELAPSED: u32 = 0x0101_5f5c;
 /// `0043d4d0` (thiscall): the address of a setting's value (+4); the setting at `011d171c`
@@ -346,10 +342,24 @@ pub fn summon_start(e: &mut Engine, this: Ptr) {
             copy_point(e, base + APPEAR_LOCATION, spot);
         }
         let angle = -x87_load32(e.mem.u32(base + APPEAR_ROTATION + 8));
-        let first = e.call(DIRECTION_ANGLE_A, &args![x87_store32(angle)]).f64();
+        let first = f64::from(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x005b_9e80,
+            crate::dispatch::forward::tesscriptfunctions_forward(
+                e,
+                crate::word_as(x87_store32(angle))
+            )
+        ));
         let first = x87_store32(first);
         let angle = -x87_load32(e.mem.u32(base + APPEAR_ROTATION + 8));
-        let second = e.call(DIRECTION_ANGLE_B, &args![x87_store32(angle)]).f64();
+        let second = f64::from(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x005c_53d0,
+            crate::dispatch::forward::tesscriptfunctions_forward_ring_y(
+                e,
+                crate::word_as(x87_store32(angle))
+            )
+        ));
         let second = x87_store32(-second);
         let point = typed_call!(
             leaf::FAMILY,
@@ -1208,8 +1218,11 @@ pub fn summon_limit_player_creatures(e: &mut Engine, _this: Ptr) {
             crate::magic::FAMILY,
             0x0040_64b0,
             crate::magic::effect_item_list::archetype_flagged(e, crate::word_as(setting))
-        ) && e.call(SETTING_HAS_FLAG, &args![setting, 0x40000u32]).bool()
-        {
+        ) && engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_3e60,
+            crate::dispatch::forward::effectitem_forward(e, crate::word_as(setting), 0x40000u32)
+        ) {
             count = count.wrapping_add(1);
             let elapsed = engine_core::typed_call!(
                 crate::pathing::FAMILY,

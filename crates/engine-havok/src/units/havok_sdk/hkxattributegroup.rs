@@ -124,7 +124,7 @@ pub fn hkx_attribute_group_get_quaternion_value(
     report: u8,
     out: Ptr,
 ) -> u32 {
-    let attribute = fn_00e5c670(e, this, name);
+    let attribute = e.call(0x00e5_c670, &engine_core::args![this, name]).u32();
     if attribute != 0 {
         let value = e.mem.u32(attribute + 8);
         copy_16(e, value, out.addr());
@@ -147,7 +147,7 @@ pub fn hkx_attribute_group_get_matrix_value(
     report: u8,
     out: Ptr,
 ) -> u32 {
-    let attribute = fn_00e5c690(e, this, name);
+    let attribute = e.call(0x00e5_c690, &engine_core::args![this, name]).u32();
     if attribute != 0 {
         let value = e.mem.u32(attribute + 8);
         for row in 0..4 {

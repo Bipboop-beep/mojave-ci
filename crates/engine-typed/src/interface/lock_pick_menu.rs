@@ -121,7 +121,6 @@ const TILE_TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
 const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
 const PRINT_FORMATTED: u32 = 0x0040_6d00;
-const COMPARE_STRINGS: u32 = 0x0040_8b20;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 const GET_LOCK_LEVEL: u32 = 0x0056_91b0;
 /// The audio object (`BSAudio::GetInstance`: the word at `011f6d98`), the sound lookup and play.
@@ -1210,8 +1209,16 @@ fn create_contents(e: &mut Engine, root: u32, target: u32, level: u32, flag: u32
         )
     );
     let language = in_place::setting_text(e, LANGUAGE_SETTING);
-    if e.call(COMPARE_STRINGS, &args![language, LANGUAGE_TEXT])
-        .u32()
+    if engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_8b20,
+        crate::dispatch::forward::forward_strcmp(
+            e,
+            crate::word_as(language),
+            crate::word_as(LANGUAGE_TEXT)
+        )
+    ))
+    .u32()
         != 0
     {
         for (setting, name) in CAPTIONS {

@@ -9,8 +9,6 @@ use engine_core::{args, Engine};
 
 /// The RTTI record the class answers (`01200508`).
 const RTTI: u32 = 0x0120_0508;
-/// `00e80570` (`thiscall`, no stack words; answers a bool in `AL`).
-const INITIALIZE: u32 = 0x00e8_0570;
 /// The thread block's allocation context word (+0x2b4), set to 0x1c while the shader
 /// initializes.
 const TLS_CONTEXT: u32 = 0x2b4;
@@ -32,7 +30,13 @@ pub fn tall_grass_initialize(e: &mut Engine, this: Ptr) -> bool {
     let saved = e.mem.u32(at);
     e.mem.set_u32(at, CONTEXT_VALUE);
     let result = (|| {
-        if !e.call(INITIALIZE, &args![this]).bool() {
+        if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00e8_0570,
+            crate::dispatch::forward::forward_shader_interface_initialize(e, crate::word_as(this))
+        ))
+        .bool()
+        {
             return false;
         }
         for slot in [0x12cu32, 0x134, 0x130] {

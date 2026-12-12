@@ -890,7 +890,7 @@ pub fn fn_00541c80(e: &mut Engine, object: Ptr) -> u32 {
     if object.is_null() {
         0
     } else {
-        fn_00541cb0(e, object)
+        e.call(0x0054_1cb0, &engine_core::args![object]).u32()
     }
 }
 
@@ -1843,7 +1843,9 @@ pub fn tes_object_cell_copy(e: &mut Engine, this: Ptr<TESObjectCELL>, source: Pt
     let data = e.get(this, TESObjectCELL::pCellData);
     e.call(DEALLOCATE, &args![data]);
     e.set(this, TESObjectCELL::pCellData, Ptr::NULL);
-    let flags = fn_00543c30(e, source_cell.cast());
+    let flags = e
+        .call(0x0054_3c30, &engine_core::args![source_cell.cast::<()>()])
+        .u8();
     e.call(CELL_SET_CELL_FLAGS, &args![this, flags as u32]);
     let height = e
         .mem
@@ -1906,7 +1908,10 @@ pub fn fn_00543c50(e: &mut Engine, this: Ptr<TESObjectCELL>, other: Ptr) -> bool
     {
         return true;
     }
-    if fn_00543c30(e, this) as i8 != fn_00543c30(e, other_cell.cast()) as i8 {
+    if e.call(0x0054_3c30, &engine_core::args![this]).u8() as i8
+        != e.call(0x0054_3c30, &engine_core::args![other_cell.cast::<()>()])
+            .u8() as i8
+    {
         return true;
     }
     let other_inheritance = e.call(CELL_GET_INHERITANCE_FLAGS, &args![other_cell]).u32();
@@ -2161,7 +2166,8 @@ pub fn tes_object_cell_set_temp_public(e: &mut Engine, this: Ptr<TESObjectCELL>,
 /// Whether cell flag 0x20 (`00502180`) or cell flag 0x40 (`fn_00544420`) is
 /// set.
 pub fn fn_005443e0(e: &mut Engine, this: Ptr<TESObjectCELL>) -> bool {
-    e.call(CELL_FLAG_20, &args![this]).bool() || fn_00544420(e, this)
+    e.call(CELL_FLAG_20, &args![this]).bool()
+        || e.call(0x0054_4420, &engine_core::args![this]).bool()
 }
 
 // Translated from 00544420 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3502,7 +3508,7 @@ pub(crate) fn attach_child(e: &mut Engine, parent: Ptr, child: Ptr) {
 /// setters, in this order.
 pub(crate) fn prepare_node(e: &mut Engine, node: Ptr) {
     fn_00546780(e, node, 1);
-    fn_005467c0(e, node, true);
+    e.call(0x0054_67c0, &engine_core::args![node, true]);
 }
 
 // Translated from 00545a30 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3638,7 +3644,7 @@ pub fn tes_object_cell_load_3d(e: &mut Engine, this: Ptr<TESObjectCELL>) -> Ptr 
         root = new_ni_node(e);
         e.call(NODE_SET_TRANSLATION, &args![root, ZERO_VECTOR]);
         e.call(NODE_SET_ROTATION, &args![root, IDENTITY_MATRIX]);
-        fn_005467c0(e, root, true);
+        e.call(0x0054_67c0, &engine_core::args![root, true]);
         fn_00546780(e, root, 1);
         // Child 0.
         let node = new_ni_node(e);
@@ -3649,7 +3655,7 @@ pub fn tes_object_cell_load_3d(e: &mut Engine, this: Ptr<TESObjectCELL>) -> Ptr 
         // Child 1, the parent of the two markers.
         let parent = new_ni_node(e);
         prepare_node(e, parent);
-        fn_005468b0(e, parent, true);
+        e.call(0x0054_68b0, &engine_core::args![parent, true]);
         let flag = fn_005468f0(e, 1);
         e.call(NODE_SET_FLAG, &args![parent, flag]);
         attach_child(e, root, parent);
@@ -3866,8 +3872,8 @@ pub fn fn_00546970(e: &mut Engine, this: Ptr<TESObjectCELL>) {
     e.call(CELL_SET_STATE, &args![this, 1u32]);
     fn_00545030(e, this);
     e.call(EXTRA_LIST_RESET_TYPE_1, &args![list, 0u32]);
-    fn_00546a00(e, this);
-    fn_00546a20(e, this);
+    e.call(0x0054_6a00, &engine_core::args![this]);
+    e.call(0x0054_6a20, &engine_core::args![this]);
     e.call(CELL_SET_STATE, &args![this, 0u32]);
     e.set(this, TESObjectCELL::bCellDetached, false);
 }

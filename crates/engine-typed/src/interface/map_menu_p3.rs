@@ -276,7 +276,6 @@ const AFTER_NOTE_SOUND: u32 = 0x0076_24c0;
 const SOUND_HANDLE_TEST: u32 = 0x0076_b780;
 const SOUND_NODE_EMPTY: u32 = 0x0076_a3b0;
 const SOUND_NODE_CONSTRUCT: u32 = 0x0076_b900;
-const PIPBOY_READY: u32 = 0x007f_aef0;
 const PIPBOY_MOVE_KNOB: u32 = 0x007f_8610;
 const MANAGER_STATE_TEST: u32 = 0x004b_71d0;
 const NOTE_SET_READ: u32 = 0x005e_9300;
@@ -293,7 +292,6 @@ const REMOVE_PLAYER_MAP_MARKER: u32 = 0x0095_2f90;
 const REQUEST_POSITION_PLAYER: u32 = 0x0093_be30;
 const ALLOCATE: u32 = 0x0040_1000;
 const BS_STRISTR: u32 = 0x004b_75a0;
-const REFERENCE_SKIPPED: u32 = 0x0058_6210;
 const ADJUST_MAP_MARKER_COORD: u32 = 0x0058_8e40;
 const ADJUST_FOR_NORTH_ROTATION: u32 = 0x0055_5b10;
 const FORM_TEXT: u32 = 0x0058_6440;
@@ -726,7 +724,15 @@ pub fn map_menu_do_idle(e: &mut Engine, this: Ptr) {
             0 => {
                 if e.mem.u8(setting_value(LOCAL_STEP_SETTING)) != 0 {
                     let pipboy = get_pipboy(e);
-                    if e.call(PIPBOY_READY, &args![pipboy]).bool() {
+                    if (typed_call!(
+                        crate::interface::FAMILY,
+                        0x007f_aef0,
+                        crate::interface::records::get_fo_rendered_menu_b_menu_rendering(
+                            e,
+                            crate::word_as(pipboy)
+                        )
+                    ) != 0)
+                    {
                         let menu = singleton(e);
                         e.mem.set_u32(menu.wrapping_add(NEXT_LOCAL_GRID), 0);
                         for _ in 0..0x19 {
@@ -907,7 +913,14 @@ pub fn map_menu_calculate_player_marker_space(
             let skip = name == 0
                 || e.mem.u8(name) == 0
                 || e.call(BS_STRISTR, &args![name, TEST_TEXT]).u32() == name
-                || e.call(REFERENCE_SKIPPED, &args![marker]).bool();
+                || typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0058_6210,
+                    crate::cell_refs::records::tes_world_space_c_flags_bit_1_set(
+                        e,
+                        crate::word_as(marker)
+                    )
+                );
             if !skip {
                 e.call(ADJUST_MAP_MARKER_COORD, &args![marker, point, 1u32]);
                 let made = e
@@ -3439,7 +3452,6 @@ const INTERIOR_FILE_FORMAT: u32 = 0x0107_54ac;
 const EXTERIOR_DIRECTORY_FORMAT: u32 = 0x0107_5490;
 const EXTERIOR_FILE_FORMAT: u32 = 0x0107_5468;
 const TEXTURE_TABLE: u32 = 0x011f_4418;
-const SAVE_TEXTURE_JUMP: u32 = 0x00ee_6dc2;
 const SELF_CONSTRUCTOR: u32 = 0x0068_15c0;
 const COLOR_CONSTRUCTOR: u32 = 0x004a_7800;
 const ALLOCATE_GEOMETRY: u32 = 0x00aa_1070;
@@ -4111,7 +4123,17 @@ fn save_local_map_texture(
         );
         // The slot (+0x9c) reads no stack word; the import takes four words.
         let target = e.vcall(object, SURFACE_SLOT, &args![]).u32();
-        e.call(SAVE_TEXTURE_JUMP, &args![file, 3u32, target, 0u32]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ee_6dc2,
+            crate::dispatch::forward::forward_65(
+                e,
+                crate::word_as(file),
+                3u32,
+                crate::word_as(target),
+                0u32
+            )
+        );
     });
 }
 

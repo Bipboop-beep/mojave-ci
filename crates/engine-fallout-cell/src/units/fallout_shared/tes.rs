@@ -1377,7 +1377,7 @@ pub fn fn_004512c0(e: &mut Engine, this: Ptr<TES>, pos: Ptr, reload: u8) {
         let grid_cells = e.get(this, TES::pGridCellA);
         e.vcall(grid_cells.addr(), 0x8, &args![]);
         e.call(0x0045_1520, &engine_core::args![1u8]);
-        fn_00451570(e, 0);
+        e.call(0x0045_1570, &engine_core::args![0u32]);
         let world_space = e.get(this, TES::pWorldSpace);
         let terrain = e.call(GET_TERRAIN_MANAGER, &args![world_space]).u32();
         e.call(0x006f_ce00, &args![terrain]);
@@ -3155,7 +3155,7 @@ pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
             e.call(HAVOK_WORLD_DROP_COUNT_18, &args![world, 0u32]);
         }
         drop(havok_timed);
-        fn_00451570(e, 0);
+        e.call(0x0045_1570, &engine_core::args![0u32]);
         e.call(0x0045_1520, &engine_core::args![1u8]);
         e.call(SCOPE_GUARD_DTOR, &args![guard]);
     });

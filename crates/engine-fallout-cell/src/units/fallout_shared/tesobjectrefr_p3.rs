@@ -1928,7 +1928,7 @@ pub fn fn_0056d6e0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 // Translated from 0056d710 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Destructor body: [`fn_0056d6c0`] on `this`.
 pub fn fn_0056d710(e: &mut Engine, this: Ptr) {
-    fn_0056d6c0(e, this);
+    e.call(0x0056_d6c0, &engine_core::args![this]);
 }
 
 // Translated from 0056d730 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1951,7 +1951,7 @@ pub fn fn_0056d750(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 // Translated from 0056d780 (decompiled, FalloutNV.exe 1.4.0.525)
 /// [`fn_0056d7a0`] on `this`.
 pub fn fn_0056d780(e: &mut Engine, this: Ptr) {
-    fn_0056d7a0(e, this);
+    e.call(0x0056_d7a0, &engine_core::args![this]);
 }
 
 // Translated from 0056d7a0 (decompiled, FalloutNV.exe 1.4.0.525)

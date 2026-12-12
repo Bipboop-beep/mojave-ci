@@ -285,8 +285,8 @@ pub fn attach_point_pair_ctor(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr
     e.mem.set_u32(this.addr(), empty);
     let empty = e.global::<u32>(FIXED_STRING_EMPTY);
     e.mem.set_u32(this.addr() + 4, empty);
-    attach_point_pair_set_first(e, this, first);
-    attach_point_pair_set_second(e, this, second);
+    e.call(0x00c6_4da0, &engine_core::args![this, first]);
+    e.call(0x00c6_4dc0, &engine_core::args![this, second]);
     this
 }
 

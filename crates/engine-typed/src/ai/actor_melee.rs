@@ -584,7 +584,14 @@ fn play_impact_sound(
 ) {
     let flags_source = e.call(getter, &args![impact]).u32();
     let name_object = e.call(getter, &args![impact]).u32();
-    let file = e.call(0x0051_1840, &args![name_object]).u32();
+    let file = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0051_1840,
+        crate::dispatch::forward::forward_to_member_get_location_name(
+            e,
+            crate::word_as(name_object)
+        )
+    );
     let audio = audio(e);
     let found = e
         .call(
@@ -1071,8 +1078,26 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                 let size = stored(e.call(0x0047_6b70, &args![low, high]).f64());
                 let decal = e.call(0x0062_2a70, &args![size, 1u32]).u32();
                 e.call(0x0062_33c0, &args![decal, 0u32]);
-                e.call(0x004a_1a10, &args![decal, 8u32, 0u32]);
-                e.call(0x004a_1a10, &args![decal, 0x1du32, 0u32]);
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x004a_1a10,
+                    crate::dispatch::forward::bgsdecalmanager_forward_collision_call(
+                        e,
+                        crate::word_as(decal),
+                        8u32,
+                        0u8
+                    )
+                );
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x004a_1a10,
+                    crate::dispatch::forward::bgsdecalmanager_forward_collision_call(
+                        e,
+                        crate::word_as(decal),
+                        0x1du32,
+                        0u8
+                    )
+                );
                 let decal_cell = parent_cell(e, actor);
                 let decal_world = if decal_cell == 0 {
                     0

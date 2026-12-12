@@ -585,7 +585,12 @@ fn queue_skeleton_animations(
         let file_part = e.call(STRRCHR, &args![full, BACKSLASH]).u32();
         let room = PATH_BUFFER_SIZE.wrapping_sub(file_part.wrapping_sub(full.addr()));
         e.call(STRING_COPY, &args![file_part, room, MTIDLE_FILE]);
-        let list = model_loader_build_file_list(e, this, full.addr(), model_path.addr(), 0);
+        let list = e
+            .call(
+                0x0044_7300,
+                &engine_core::args![this, full.addr(), model_path.addr(), 0u32],
+            )
+            .u32();
         queue_and_delete_list(e, this, list, key, parent);
         let armed = e.vcall(actor.addr(), 0x100, &args![]).bool();
         if armed && e.call(ACTOR_GET_CURRENT_WEAPON, &args![actor]).u32() != 0 {
@@ -598,14 +603,23 @@ fn queue_skeleton_animations(
             if prefix != 0 && e.mem.i8(prefix) != 0 {
                 for format in [HOLSTER_FORMAT, POWER_ARMOR_HOLSTER_FORMAT] {
                     e.call(SPRINTF, &args![file_part, format, prefix]);
-                    let list =
-                        model_loader_build_file_list(e, this, full.addr(), model_path.addr(), 0);
+                    let list = e
+                        .call(
+                            0x0044_7300,
+                            &engine_core::args![this, full.addr(), model_path.addr(), 0u32],
+                        )
+                        .u32();
                     queue_and_delete_list(e, this, list, key, parent);
                 }
             }
         }
         e.call(STRING_COPY, &args![file_part, room, DEATH_FILE]);
-        let list = model_loader_build_file_list(e, this, full.addr(), model_path.addr(), 0);
+        let list = e
+            .call(
+                0x0044_7300,
+                &engine_core::args![this, full.addr(), model_path.addr(), 0u32],
+            )
+            .u32();
         queue_and_delete_list(e, this, list, key, parent);
     });
 }
@@ -1699,7 +1713,12 @@ fn build_kf_file_list_from_disk(e: &mut Engine, this: Ptr, path: u32, locomotion
         }
         let room = PATH_BUFFER_SIZE - (separator - pattern.addr());
         e.call(STRING_COPY, &args![separator, room, KF_WILDCARD]);
-        let mut list = model_loader_build_file_list(e, this, pattern.addr(), path, 0);
+        let mut list = e
+            .call(
+                0x0044_7300,
+                &engine_core::args![this, pattern.addr(), path, 0u32],
+            )
+            .u32();
         if locomotion && e.call(STRLEN, &args![path]).u32() != 0 {
             e.with_stack(PATH_BUFFER_SIZE, |e, directory| {
                 e.call(STRING_COPY, &args![directory, PATH_BUFFER_SIZE, path]);
@@ -1715,10 +1734,17 @@ fn build_kf_file_list_from_disk(e: &mut Engine, this: Ptr, path: u32, locomotion
                 );
                 e.call(STRING_COPY, &args![separator, room, LOCOMOTION_KF_WILDCARD]);
                 if list == 0 {
-                    list =
-                        model_loader_build_file_list(e, this, pattern.addr(), directory.addr(), 0);
+                    list = e
+                        .call(
+                            0x0044_7300,
+                            &engine_core::args![this, pattern.addr(), directory.addr(), 0u32],
+                        )
+                        .u32();
                 } else {
-                    model_loader_build_file_list(e, this, pattern.addr(), directory.addr(), list);
+                    e.call(
+                        0x0044_7300,
+                        &engine_core::args![this, pattern.addr(), directory.addr(), list],
+                    );
                 }
                 e.call(STRING_CONCAT, &args![name_end, name_room, HURT_DIRECTORY]);
                 e.call(STRING_CONCAT, &args![name_end, name_room, IDLE_ANIMS_WORD]);
@@ -1726,8 +1752,12 @@ fn build_kf_file_list_from_disk(e: &mut Engine, this: Ptr, path: u32, locomotion
                     STRING_COPY,
                     &args![separator, room, LOCOMOTION_HURT_KF_WILDCARD],
                 );
-                let hurt =
-                    model_loader_build_file_list(e, this, pattern.addr(), directory.addr(), 0);
+                let hurt = e
+                    .call(
+                        0x0044_7300,
+                        &engine_core::args![this, pattern.addr(), directory.addr(), 0u32],
+                    )
+                    .u32();
                 if hurt != 0 {
                     let manager = e.global::<u32>(IDLE_MANAGER);
                     e.call(ADD_ROOT_IDLE_ARRAY, &args![manager, directory, hurt, 1u32]);

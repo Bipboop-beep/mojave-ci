@@ -35,12 +35,10 @@ const LEAVE_CRITICAL_SECTION: u32 = 0x0082_f1f0;
 pub(super) const DATA_HANDLER: u32 = 0x011c_3f2c;
 /// The grid's slot `00453940` calls (no stack words) and the two `cdecl` setters after it.
 const GRID_SLOT_8: u32 = 0x08;
-const RESET_FIRST: u32 = 0x0045_1570;
 /// The integer setting `00453980` answers.
 pub(super) const LOADED_CELLS_SETTING: u32 = 0x011c_3c90;
 /// `004539a0`'s callees by address.
 pub(super) const UNLOAD_CELL: u32 = 0x0046_2290;
-const CLEAR_ITEM: u32 = 0x008d_7dc0;
 /// `TES`'s byte `004539a0` sets last.
 const TES_BYTE_B4: u32 = 0xb4;
 /// The word `00456510` answers.
@@ -153,7 +151,11 @@ pub fn grid_reset(e: &mut Engine, this: Ptr) {
     }
     let grid = tes_grid(e, this.addr());
     e.vcall(grid, GRID_SLOT_8, &[]);
-    e.call(RESET_FIRST, &args![0u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_1570,
+        crate::dispatch::forward::tes_forward(e, 0u32)
+    );
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0045_1520,
@@ -214,7 +216,15 @@ pub fn reset(e: &mut Engine, this: Ptr, first: u8, second: u8) {
         tes_buffers::unload_interiors(e, this.addr(), first)
     );
     if first == 0 && second == 0 {
-        e.call(CLEAR_ITEM, &args![this, 0u32]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008d_7dc0,
+            crate::ai::records::low_process_set_item_being_used(
+                e,
+                crate::word_as(this),
+                engine_core::Ptr::new(0)
+            )
+        );
     }
     e.mem.set_u8(this.addr().wrapping_add(TES_BYTE_B4), 1);
 }

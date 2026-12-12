@@ -75,7 +75,6 @@ const NI_INTERPOLATOR_LOAD_BINARY: u32 = 0x00a8_8a40;
 const NI_INTERPOLATOR_GET_VIEWER_STRINGS: u32 = 0x00a5_70b0;
 const KEY_BASED_COPY_MEMBERS: u32 = 0x00aa_1000;
 const BASE_REGISTER_STREAMABLES: u32 = 0x00a8_1fe0;
-const BASE_IS_EQUAL: u32 = 0x00ba_87d0;
 const BASE_SAVE_BINARY: u32 = 0x00a7_24d0;
 const NI_OBJECT_PROCESS_CLONE: u32 = 0x00a5_d430;
 const NI_OBJECT_CLONE: u32 = 0x00a5_d680;
@@ -407,7 +406,11 @@ pub fn register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> bool {
 /// same transform (`NiQuatTransform::operator==`), and per interpolator both or neither, this
 /// one's `IsEqual` the other's.
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !e.call(BASE_IS_EQUAL, &args![this, other]).bool() {
+    if !engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ba_87d0,
+        crate::dispatch::forward::forward_34(e, crate::word_as(this), crate::word_as(other))
+    ) {
         return false;
     }
     let this = this.addr();

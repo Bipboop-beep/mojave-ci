@@ -472,7 +472,15 @@ fn legs_locomotion(e: &mut Engine, actor: u32, value: f32, previous: f32, change
 fn limb_message(e: &mut Engine, actor: u32, index: i32) {
     e.with_stack(200, |e, limb_text| {
         e.with_stack(500, |e, message| {
-            e.call(0x0040_46f0, &args![limb_text, 0x0101_1584u32]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_46f0,
+                crate::dispatch::forward::effectitem_forward_2(
+                    e,
+                    crate::word_as(limb_text),
+                    engine_core::Ptr::new(0x0101_1584)
+                )
+            );
             let base = typed_call!(
                 extra_data::FAMILY,
                 0x0041_81e0,
@@ -1032,7 +1040,14 @@ pub fn surprised_message(e: &mut Engine, owner: Ptr, _unused: u32, threshold: f3
     };
     if answered != 0 && !above {
         let time = moved_float(e, MESSAGE_TIME);
-        let message = e.call(0x004c_69f0, &args![0x011d_4618u32]).u32();
+        let message = typed_call!(
+            crate::dispatch::FAMILY,
+            0x004c_69f0,
+            crate::dispatch::forward::inventorychanges_forward_string_object_to_chars(
+                e,
+                engine_core::Ptr::new(0x011d_4618)
+            )
+        );
         e.call(
             0x0070_52f0,
             &args![message, 0u32, 0x0104_9638u32, 0u32, time, 0u32],
@@ -1271,7 +1286,16 @@ pub fn set_iron_sights(e: &mut Engine, this: Ptr, sights: u8, force: u8, skip_if
             );
             if e.mem.u8(setting) != 0 {
                 let node = player_first_person(e);
-                let found = e.call(0x004a_ae30, &args![node, SIGHTING_NODE_NAME]).u32();
+                let found = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x004a_ae30,
+                    crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                        e,
+                        crate::word_as(node),
+                        crate::word_as(SIGHTING_NODE_NAME)
+                    )
+                )
+                .addr();
                 let player = e.mem.u32(PLAYER);
                 typed_call!(
                     FAMILY,

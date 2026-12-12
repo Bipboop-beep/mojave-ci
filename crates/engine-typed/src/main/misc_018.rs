@@ -264,8 +264,6 @@ const PLAYER_POINTER: u32 = 0x011d_ea3c;
 const LOOKUP_040C: u32 = 0x00a0_9030;
 /// A call on the object with one word.
 const OBJECT_ACTION: u32 = 0x0065_0a30;
-/// Called on the address `this + 0x14`.
-const MEMBER_CALL: u32 = 0x0044_fb00;
 /// Opens the file (thiscall on `this + 4`: the name and three constants).
 const FILE_OPEN: u32 = 0x00b0_0900;
 /// The vtable the file object installs.
@@ -353,8 +351,15 @@ pub fn fn_00878360(e: &mut Engine, this: Ptr) -> u8 {
 // Typed from 008783a0
 /// Calls `0044fb00` on `this + 0x14` and returns what it returns.
 pub fn fn_008783a0(e: &mut Engine, this: Ptr) -> u32 {
-    e.call(MEMBER_CALL, &args![this.addr().wrapping_add(0x14)])
-        .u32()
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0044_fb00,
+        crate::dispatch::forward::forward_delete_critical_section(
+            e,
+            crate::word_as(this.addr().wrapping_add(0x14))
+        )
+    );
+    0
 }
 
 // Typed from 008783c0

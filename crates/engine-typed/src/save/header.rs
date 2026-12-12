@@ -24,7 +24,6 @@ layout! {
 const HEADER_MAGIC: u32 = 0x011a_2224;
 const SAVE_LOAD_MANAGER: u32 = 0x011d_e134;
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
-const STRCMP: u32 = 0x0040_8b20;
 const FULL_HEADER_SIZE: u32 = 0x30;
 const RATIO_LIMIT: u32 = 0x0101_de30;
 const PLAYER_NAME: u32 = 0x0055_d520;
@@ -408,7 +407,18 @@ pub fn bgssaveloadheader_load_header(e: &mut Engine, file: Ptr) -> u32 {
         if read == 0 {
             return 0;
         }
-        if e.call(STRCMP, &args![buffer, magic]).u32() != 0 {
+        if engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_8b20,
+            crate::dispatch::forward::forward_strcmp(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(magic)
+            )
+        ))
+        .u32()
+            != 0
+        {
             return u32::MAX;
         }
         e.with_stack(0x10, |e, reader| {
@@ -552,7 +562,18 @@ pub fn fn_0084dab0(e: &mut Engine, file: Ptr, entry: Ptr) {
                 crate::word_as(length)
             )
         );
-        if e.call(STRCMP, &args![buffer, magic]).u32() != 0 {
+        if engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_8b20,
+            crate::dispatch::forward::forward_strcmp(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(magic)
+            )
+        ))
+        .u32()
+            != 0
+        {
             return;
         }
         e.with_stack(0x10, |e, reader| {
@@ -711,7 +732,15 @@ pub fn fn_0084dab0(e: &mut Engine, file: Ptr, entry: Ptr) {
                         0u32
                     )
                 );
-                e.call(0x0043_7730, &args![entry, text]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_7730,
+                    crate::cell_refs::records::set_extra_say_to_topic_info_p_topic(
+                        e,
+                        crate::word_as(entry),
+                        crate::word_as(text)
+                    )
+                );
                 // 0084dca8: CMP [size],0x2f / JLE, a signed test of the word in memory.
                 if e.mem.i32(header_size) > 0x2f {
                     e.mem.set_u32(fourth_word, 0);
@@ -789,7 +818,15 @@ pub fn fn_0084dab0(e: &mut Engine, file: Ptr, entry: Ptr) {
                     0x0084_6400,
                     crate::save::save_file::get_file_position(e, crate::word_as(file))
                 );
-                e.call(0x0061_cc40, &args![entry, position]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0061_cc40,
+                    crate::forms::records::set_tes_response_p_next(
+                        e,
+                        crate::word_as(entry),
+                        crate::word_as(position)
+                    )
+                );
                 typed_call!(
                     crate::save::FAMILY,
                     0x0086_46f0,
@@ -821,7 +858,6 @@ const IMAGE_FORMAT: u32 = 0x011a_a2e8;
 const IMAGE_FORMAT_SIZE: u32 = 0x44;
 const IMAGE_OBJECT_SIZE: u32 = 0x74;
 const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
-const FIXED_STRING_TEXT: u32 = 0x0043_b1b0;
 const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 const IMAGE_NAME: u32 = 0x0107_f79c;
 const IMAGE_FINISH: u32 = 0x00a5_ff10;
@@ -895,7 +931,11 @@ pub fn load_header_screenshot(
         e.mem.set_u32(record + 4, 0);
         e.mem.set_u32(record + 8, 0);
         e.call(FIXED_STRING_CONSTRUCT, &args![name, IMAGE_NAME]);
-        let text = e.call(FIXED_STRING_TEXT, &args![name]).u32();
+        let text = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b1b0,
+            crate::dispatch::forward::modelloader_forward(e, crate::word_as(name))
+        );
         let result = e.call(IMAGE_FINISH, &args![image, text, record]).u32();
         e.call(FIXED_STRING_DESTRUCT, &args![name]);
         result

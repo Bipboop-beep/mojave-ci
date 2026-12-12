@@ -326,7 +326,9 @@ pub fn combat_action_can_execute(
     }
     e.with_stack(4, |e, out| {
         e.mem.set_u32(out.addr(), 0xffff_ffff);
-        if fn_00979f50(e, this, 1, out.addr()) {
+        if e.call(0x0097_9f50, &engine_core::args![this, 1u32, out.addr()])
+            .bool()
+        {
             let value = e.mem.u32(out.addr());
             let planner = e.call(CONTROLLER_PLANNER, &args![controller]).u32();
             fn_00979f70(e, Ptr::new(planner), value);

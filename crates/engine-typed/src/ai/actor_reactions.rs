@@ -596,7 +596,16 @@ pub fn init_lighting_property(e: &mut Engine, this: Ptr, node: Ptr) {
     if first == 0 {
         return;
     }
-    let mut chosen = e.call(0x004a_ae30, &args![node, 0x0101_f724u32]).u32();
+    let mut chosen = typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_ae30,
+        crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+            e,
+            crate::word_as(node),
+            engine_core::Ptr::new(0x0101_f724)
+        )
+    )
+    .addr();
     if chosen == 0 {
         let mut index = 0u32;
         loop {
@@ -616,7 +625,11 @@ pub fn init_lighting_property(e: &mut Engine, this: Ptr, node: Ptr) {
                     0x0041_3f40,
                     extra_data::records::plane_center(e, child)
                 );
-                let name = e.call(0x0043_b1b0, &args![name_holder]).u32();
+                let name = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0043_b1b0,
+                    crate::dispatch::forward::modelloader_forward(e, crate::word_as(name_holder))
+                );
                 if name != 0
                     && typed_call!(
                         crt::FAMILY,

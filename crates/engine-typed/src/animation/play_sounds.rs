@@ -28,10 +28,7 @@ const FLOAT_MAX: u32 = 0x0102_3850;
 const PLAYER: u32 = 0x011d_ea3c;
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 const DEFAULT_POSITION: u32 = 0x011f_426c;
-const STRCHR: u32 = 0x0043_b9d0;
-const COPY_STRING: u32 = 0x0040_46f0;
 const KEY_TEXT: u32 = 0x0071_7e50;
-const FIXED_STRING_CHARS: u32 = 0x0043_b1b0;
 const SOUND_BY_NAME: u32 = 0x0046_16c0;
 const ACTOR_NODE: u32 = 0x1d0;
 const PLAY_HIT_SHADER: u32 = 0x0096_2290;
@@ -170,7 +167,11 @@ fn keys(e: &mut Engine, sequence: Ptr, actor: Ptr, at: &dyn Fn(u32) -> u32) {
     while index < e.mem.u32(count_slot) {
         let key = text_keys.wrapping_add(index.wrapping_mul(8));
         let text_handle = e.call(KEY_TEXT, &args![key]).u32();
-        let text = e.call(FIXED_STRING_CHARS, &args![text_handle]).u32();
+        let text = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b1b0,
+            crate::dispatch::forward::modelloader_forward(e, crate::word_as(text_handle))
+        );
         if text != 0 {
             key_play(e, actor, key, text, begin, end, wrapped, at);
         }
@@ -268,13 +269,30 @@ fn key_play(
         {
             let buffer = at(0x84);
             e.mem.set_u8(buffer, 0);
-            let carriage_return = e.call(STRCHR, &args![text, 0xdu32]).u32();
+            let carriage_return = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0043_b9d0,
+                crate::dispatch::forward::modelloader_forward_strchr(
+                    e,
+                    crate::word_as(text),
+                    crate::word_as(0xdu32)
+                )
+            )
+            .addr();
             if carriage_return != 0 {
                 e.mem.set_u8(carriage_return, 0);
             }
             let rest = text.wrapping_add(0x10);
             if e.mem.u8(rest) != 0 && e.mem.u8(rest.wrapping_add(1)) != 0 {
-                e.call(COPY_STRING, &args![buffer, rest.wrapping_add(1)]);
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0040_46f0,
+                    crate::dispatch::forward::effectitem_forward_2(
+                        e,
+                        crate::word_as(buffer),
+                        crate::word_as(rest.wrapping_add(1))
+                    )
+                );
             }
             if carriage_return != 0 {
                 e.mem.set_u8(carriage_return, 0xd);
@@ -325,13 +343,39 @@ fn key_play(
     let name = at(0x4c);
     e.mem.set_u8(name, 0);
     if play {
-        let carriage_return = e.call(STRCHR, &args![text, 0xdu32]).u32();
+        let carriage_return = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b9d0,
+            crate::dispatch::forward::modelloader_forward_strchr(
+                e,
+                crate::word_as(text),
+                crate::word_as(0xdu32)
+            )
+        )
+        .addr();
         if carriage_return != 0 {
             e.mem.set_u8(carriage_return, 0);
         }
-        space = e.call(STRCHR, &args![text.wrapping_add(7), 0x20u32]).u32();
+        space = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b9d0,
+            crate::dispatch::forward::modelloader_forward_strchr(
+                e,
+                crate::word_as(text.wrapping_add(7)),
+                crate::word_as(0x20u32)
+            )
+        )
+        .addr();
         if space != 0 {
-            e.call(COPY_STRING, &args![name, space.wrapping_add(1)]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_46f0,
+                crate::dispatch::forward::effectitem_forward_2(
+                    e,
+                    crate::word_as(name),
+                    crate::word_as(space.wrapping_add(1))
+                )
+            );
             e.mem.set_u8(space, 0);
         }
         let data_handler = e.mem.u32(DATA_HANDLER);

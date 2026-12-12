@@ -530,7 +530,13 @@ pub fn missile_projectile_revert(e: &mut Engine, this: Ptr<MissileProjectile>, a
 
 // Typed from 009baba0
 pub fn missile_predicate(e: &mut Engine, this: Ptr<MissileProjectile>) -> bool {
-    e.get(this, MissileProjectile::eImpactResult) == 4 || e.call(0x0097_8f10, &args![this]).bool()
+    e.get(this, MissileProjectile::eImpactResult) == 4
+        || engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0097_8f10,
+            crate::dispatch::forward::forward_21(e, crate::word_as(this))
+        ))
+        .bool()
 }
 
 // Typed from 009babe0

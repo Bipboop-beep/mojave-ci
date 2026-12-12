@@ -64,7 +64,6 @@ const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 /// `ResetTimeExtrema`, `LoadBinary` and `GetViewerStrings`; the blend interpolator's member copy.
 const TIME_CONTROLLER_DESTRUCT: u32 = 0x00a6_d290;
 const TIME_CONTROLLER_PROCESS_CLONE: u32 = 0x00a6_d0c0;
-const TIME_CONTROLLER_COPY_MEMBERS: u32 = 0x00a2_f8a0;
 const INTERP_CONTROLLER_CONSTRUCT: u32 = 0x00a2_f8c0;
 const INTERP_CONTROLLER_RESET_TIME_EXTREMA: u32 = 0x00a2_f8f0;
 const INTERP_CONTROLLER_LOAD_BINARY: u32 = 0x00a2_f910;
@@ -534,9 +533,15 @@ pub fn create_pose_interpolator(e: &mut Engine, this: Ptr, index: u16) -> Ptr {
 /// `this` being the source: the `NiTimeController` copy, the destination's interpolator array
 /// made for the source's count, then each source interpolator copied into the destination's.
 pub fn copy_members(e: &mut Engine, this: Ptr, destination: Ptr, process: Ptr) {
-    e.call(
-        TIME_CONTROLLER_COPY_MEMBERS,
-        &args![this, destination, process],
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a2_f8a0,
+        crate::dispatch::forward::forward_27(
+            e,
+            crate::word_as(this),
+            crate::word_as(destination),
+            crate::word_as(process)
+        )
     );
     let count = e.mem.u16(this.addr().wrapping_add(COUNT));
     typed_call!(FAMILY, 0x00a2_feb0, create_arrays(e, destination, count));

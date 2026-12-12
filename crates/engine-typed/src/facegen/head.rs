@@ -106,7 +106,6 @@ const FACE_GEN_MODEL_SOURCE_FILE: u32 = 0x0106_5b00;
 /// vector's begin iterator and the iterator's element; `GetCompressedImage` and its arguments.
 const IMAGE_CONSTRUCT: u32 = 0x0064_ccf0;
 const IMAGE_SET_WIDTH: u32 = 0x0070_37c0;
-const IMAGE_SET_HEIGHT: u32 = 0x0061_cc40;
 const IMAGE_COLORS: u32 = 0x0064_d880;
 const IMAGE_RESIZE: u32 = 0x0064_db50;
 const VECTOR_BEGIN: u32 = 0x0044_a170;
@@ -992,7 +991,15 @@ pub fn apply_coordinate_texturing(
     let image = pointer_get(e, image_pointer);
     e.call(IMAGE_SET_WIDTH, &args![image, width]);
     let image = pointer_get(e, image_pointer);
-    e.call(IMAGE_SET_HEIGHT, &args![image, height]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0061_cc40,
+        crate::forms::records::set_tes_response_p_next(
+            e,
+            crate::word_as(image),
+            crate::word_as(height)
+        )
+    );
     let image = pointer_get(e, image_pointer);
     let colors = e.call(IMAGE_COLORS, &args![image]).u32();
     e.call(

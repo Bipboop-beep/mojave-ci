@@ -449,7 +449,6 @@ const SUM_OF_TWO: u32 = 0x0069_f900;
 const NODE_ARRAY_LAST: u32 = 0x006c_ed90;
 const RECORD_FROM_HANDLE: u32 = 0x006c_4350;
 const ADD_RECORD: u32 = 0x006c_f4c0;
-const FLOAT_18: u32 = 0x004a_7bd0;
 const OBSTACLE_AT: u32 = 0x006a_1400;
 const PATHING_LOCATION_CONSTRUCT: u32 = 0x006d_d010;
 const FIND_POINT_NEAR: u32 = 0x006d_4570;
@@ -846,7 +845,14 @@ fn obstacle_pov(
     let position = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, obstacle));
     copy3(e, pov + POV_CENTER, position);
     e.mem.set_f32(pov + POV_COST, cost);
-    let mut radius = e.call(FLOAT_18, &args![obstacle]).f64();
+    let mut radius = f64::from(typed_call!(
+        crate::ai::FAMILY,
+        0x004a_7bd0,
+        crate::ai::records::virtual_actor_path_handler_get_distance_traveled(
+            e,
+            crate::word_as(obstacle)
+        )
+    ));
     if let Some(factor) = scale {
         radius *= f64_at(e, factor);
     }
@@ -936,7 +942,14 @@ pub fn avoid_node_povs(e: &mut Engine, this: Ptr) {
                 copy3(e, pov + POV_CENTER, position);
                 set_cost_factor_one(e, pov);
                 let node = e.call(NAVMESH_AVOID_NODE, &args![navmesh, j]).u32();
-                let radius = e.call(FLOAT_18, &args![node]).f64();
+                let radius = f64::from(typed_call!(
+                    crate::ai::FAMILY,
+                    0x004a_7bd0,
+                    crate::ai::records::virtual_actor_path_handler_get_distance_traveled(
+                        e,
+                        crate::word_as(node)
+                    )
+                ));
                 let walker = request_radius(e, s);
                 e.mem.set_f32(
                     pov + POV_RADIUS,
@@ -3478,7 +3491,6 @@ const NODE_HEAP_INIT: u32 = 0x006a_1f70;
 const NODE_MAP_CTOR: u32 = 0x006b_3de0;
 const QUEUE_CTOR: u32 = 0x006b_9470;
 const MAP_DTOR: u32 = 0x0048_3710;
-const NODE_HEAP_DTOR: u32 = 0x0098_2610;
 const QUEUE_REMOVE: u32 = 0x006a_1fb0;
 const BUCKET_INDEX: u32 = 0x0099_6840;
 const NODE_HEAP_ALLOC: u32 = 0x006a_1f90;
@@ -3495,7 +3507,6 @@ const LINK_PART_COPY: u32 = 0x0069_85f0;
 const EDGE_VERT_ARRAY_DTOR_BODY: u32 = 0x006b_3710;
 const NAVMESH_ARRAY_DTOR_BODY: u32 = 0x006b_3830;
 const THREAD_VALUE: u32 = 0x0040_fc90;
-const SLEEP: u32 = 0x0040_fca0;
 const MEMORY_MANAGER: u32 = 0x0040_1020;
 const THREAD_SCRAP_HEAP: u32 = 0x00aa_42e0;
 const ARRAY_SIZE: u32 = 0x0044_ddc0;
@@ -3652,7 +3663,11 @@ pub fn astar_dtor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(p, ASTAR_SEARCH_VTABLE);
     e.call(MAP_DTOR, &args![p + SEARCH_QUEUE]);
     e.call(MAP_DTOR, &args![p + NODE_MAP]);
-    e.call(NODE_HEAP_DTOR, &args![p + NODE_HEAP]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0098_2610,
+        crate::dispatch::forward::run_forward_5(e, crate::word_as(p + NODE_HEAP))
+    );
 }
 
 // Typed from 006b32f0
@@ -3857,7 +3872,11 @@ fn search_loop(e: &mut Engine, this: Ptr, queue: Ptr, scrap: Ptr) -> u32 {
             steps += 1;
             if steps == 0x32 {
                 steps = 0;
-                e.call(SLEEP, &args![0u32]);
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0040_fca0,
+                    crate::dispatch::forward::forward_sleep_import(e, 0u32)
+                );
             }
         }
         last = e.mem.u32(p + LAST_SEARCHED_NODE);

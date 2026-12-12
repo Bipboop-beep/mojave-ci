@@ -2766,9 +2766,6 @@ const CREATE_LABELS: [(u32, u32, i32); 11] = [
     (0x011d_4ef4, 0xa0, TRAIT_STRING),
 ];
 
-/// `UpdateAll`'s callees: the strings' compare (`00408b20`, cdecl), the setting it reads and the text
-/// it is compared with.
-const COMPARE_TEXT: u32 = 0x0040_8b20;
 const LANGUAGE_SETTING: u32 = 0x011c_3cb4;
 const COMPARED_TEXT: u32 = 0x0101_8348;
 /// `UpdateAll`'s labels: the menu's tiles and the settings they show.
@@ -3758,7 +3755,18 @@ pub fn stats_menu_update_all(e: &mut Engine, this: Ptr) {
     );
     typed_call!(super::FAMILY, 0x007d_f920, fn_007df920(e, this));
     let setting = in_place::setting_text(e, LANGUAGE_SETTING);
-    if e.call(COMPARE_TEXT, &args![setting, COMPARED_TEXT]).u32() == 0 {
+    if engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_8b20,
+        crate::dispatch::forward::forward_strcmp(
+            e,
+            crate::word_as(setting),
+            crate::word_as(COMPARED_TEXT)
+        )
+    ))
+    .u32()
+        == 0
+    {
         return;
     }
     for (offset, setting) in UPDATE_ALL_LABELS {

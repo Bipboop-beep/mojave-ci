@@ -941,7 +941,7 @@ pub fn fn_004406b0(e: &mut Engine, this: Ptr<AttachDistant3DTask>) {
         NI_POINTER_DESTRUCT,
         &args![this.byte_add(AttachDistant3DTask::spNode.off)],
     );
-    fn_00440640(e, this.cast());
+    e.call(0x0044_0640, &engine_core::args![this.cast::<()>()]);
 }
 
 // Translated from 00440710 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2807,7 +2807,7 @@ pub fn model_loader_output_model_map_contents(
                     });
                 }
             }
-            fn_004431d0(e, iterator);
+            e.call(0x0044_31d0, &engine_core::args![iterator]);
         });
     }
     let kf_map = e.get(this, ModelLoader::pKFModelMap);
@@ -2841,7 +2841,7 @@ pub fn model_loader_output_model_map_contents(
                     });
                 }
             }
-            fn_00443220(e, iterator);
+            e.call(0x0044_3220, &engine_core::args![iterator]);
         });
     }
 }

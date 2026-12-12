@@ -642,7 +642,11 @@ pub fn cutter_dtor(e: &mut Engine, this: Ptr) {
     }
     e.call(0x006b_fad0, &args![base + 0x30]);
     e.call(0x006b_f890, &args![base + 0x1c]);
-    e.call(0x0098_2610, &args![base + 0xc]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0098_2610,
+        crate::dispatch::forward::run_forward_5(e, crate::word_as(base + 0xc))
+    );
     e.call(0x0045_cec0, &args![base + 4]);
 }
 

@@ -3265,7 +3265,9 @@ fn fire_debug_box(e: &mut Engine, shot: &Fire) {
     let frame = shot.frame;
     let pointer = frame + FIRE_DEBUG_POINTER;
     let word = e.call(ACTOR_WORD_40, &args![shot.actor]).u32();
-    let holder = fn_00524cf0(e, Ptr::new(word));
+    let holder = e
+        .call(0x0052_4cf0, &engine_core::args![Ptr::<()>::new(word)])
+        .u32();
     if holder == 0 {
         return;
     }

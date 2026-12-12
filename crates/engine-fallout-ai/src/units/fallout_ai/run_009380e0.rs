@@ -32,7 +32,7 @@ pub fn fn_009380e0(e: &mut Engine, object: Ptr) {
     if object.is_null() {
         return;
     }
-    fn_00938160(e, object, 1);
+    e.call(0x0093_8160, &engine_core::args![object, 1u8]);
     if e.vcall(object.addr(), SLOT_CONTAINER, &args![]).u32() == 0 {
         return;
     }

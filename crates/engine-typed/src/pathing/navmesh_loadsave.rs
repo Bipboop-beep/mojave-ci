@@ -105,8 +105,6 @@ const INFO_ARRAY_24: u32 = 0x24;
 const INFO_ARRAY_34: u32 = 0x34;
 
 // Callees outside this unit.
-/// `TESFile`: the chunk's data size (`+0x25c`).
-const FILE_CHUNK_SIZE: u32 = 0x0040_1660;
 /// `TESFile`: whether the file's data must be byte-swapped (`+0x299`).
 const FILE_NEEDS_SWAP: u32 = 0x0040_1680;
 /// `TESFile::GetTESForm` (engine map): the form type byte of the record.
@@ -560,7 +558,11 @@ fn load_extra_edge_info_chunk(
     old_portals: u32,
 ) {
     let infos = this.addr() + MESH_EXTRA_EDGE_INFO;
-    let size = e.call(FILE_CHUNK_SIZE, &args![file]).u32();
+    let size = typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1660,
+        crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
+    );
     let buffer = e.call(ALLOCATE, &args![size]).u32();
     e.call(FILE_GET_CHUNK_DATA, &args![file, buffer, size]);
     let mut cursor = buffer;
@@ -650,7 +652,11 @@ fn load_chunk(
     let swap = |e: &mut Engine| e.call(FILE_NEEDS_SWAP, &args![file]).bool();
     match chunk {
         CHUNK_EDID => {
-            let size = e.call(FILE_CHUNK_SIZE, &args![file]).u32();
+            let size = typed_call!(
+                crate::forms::FAMILY,
+                0x0040_1660,
+                crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
+            );
             // `_alloca_probe_16`: the block is padded so that its size is 4 modulo 16 (the
             // return address completes the 16).
             let padded = size.wrapping_add(4u32.wrapping_sub(size) & 0xf);
@@ -738,7 +744,11 @@ fn load_chunk(
             }
         }
         CHUNK_NVGD => {
-            let size = e.call(FILE_CHUNK_SIZE, &args![file]).u32();
+            let size = typed_call!(
+                crate::forms::FAMILY,
+                0x0040_1660,
+                crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
+            );
             let buffer = e.call(ALLOCATE, &args![size]).u32();
             e.call(FILE_GET_CHUNK_DATA, &args![file, buffer, size]);
             let loaded = e

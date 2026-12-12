@@ -113,7 +113,6 @@ const MOBILE_FINISH_INIT_LOAD: u32 = 0x0093_2b70;
 /// The modifier list's save, load and revert of the buffer format.
 const MODIFIERS_SAVE: u32 = 0x0093_7b50;
 const MODIFIERS_LOAD: u32 = 0x0093_7c60;
-const MODIFIERS_REVERT: u32 = 0x0093_7d50;
 /// `operator new`, the list's append (`005ae3d0`), `__RTDynamicCast` and the reference's extra
 /// data list (`005d43c0`).
 const LIST_APPEND: u32 = 0x005a_e3d0;
@@ -933,10 +932,26 @@ pub fn revert(e: &mut Engine, this: Ptr, buffer: u32) {
         );
     }
     if flags_have(e, buffer, 0x80_0000) {
-        e.call(MODIFIERS_REVERT, &args![field(this, MODIFIERS_A), buffer]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0093_7d50,
+            crate::dispatch::forward::forward_18(
+                e,
+                crate::word_as(field(this, MODIFIERS_A)),
+                crate::word_as(buffer)
+            )
+        );
     }
     if flags_have(e, buffer, 0x40_0000) {
-        e.call(MODIFIERS_REVERT, &args![field(this, MODIFIERS_B), buffer]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0093_7d50,
+            crate::dispatch::forward::forward_18(
+                e,
+                crate::word_as(field(this, MODIFIERS_B)),
+                crate::word_as(buffer)
+            )
+        );
     }
     mover_call(e, this, 0x38, buffer);
     if flags_have(e, buffer, 0x400) {

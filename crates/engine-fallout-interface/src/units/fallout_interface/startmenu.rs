@@ -636,7 +636,10 @@ pub fn fn_007cb5b0(e: &mut Engine, this: Ptr<StartMenu>) {
     e.call(SAVE_LOAD_LIST_DESTRUCTOR, &args![this.byte_add(0x174)]);
     e.call(DOWNLOADS_LIST_DESTRUCTOR, &args![this.byte_add(0x144)]);
     for offset in [0x114, 0xe4, 0xb4, 0x84] {
-        fn_007cb560(e, this.byte_add(offset).cast());
+        e.call(
+            0x007c_b560,
+            &engine_core::args![this.byte_add(offset).cast::<()>()],
+        );
     }
     e.call(MENU_BASE_DESTRUCTOR, &args![this]);
 }
@@ -4068,7 +4071,7 @@ pub fn fn_007d19c0(e: &mut Engine, option: Ptr) {
         let value = range_value(min, max, ratio);
         e.call(FLOAT_SINK, &args![value]);
     } else {
-        let current = fn_007d1b30(e);
+        let current = e.call(0x007d_1b30, &[]).f32();
         // The difference is stored as a double (FSTP qword), the divisor is
         // formed on the x87 stack.
         let diff = f64::from(current) - f64::from(setting_float(e, SETTING_MINIMUM_011DAB98));
@@ -4524,17 +4527,17 @@ pub fn fn_007d2fc0(e: &mut Engine, option: Ptr) {
         }
     } else {
         e.call(INTERFACE_MANAGER_GETTER, &args![]);
-        let value = fn_007d30d0(e);
+        let value = e.call(0x007d_30d0, &[]).u8();
         e.mem.set_u32(option.addr() + 0x14, u32::from(value == 0));
         e.call(INTERFACE_MANAGER_GETTER, &args![]);
-        let value = fn_007d30d0(e);
+        let value = e.call(0x007d_30d0, &[]).u8();
         let main = e.global::<u32>(MAIN_OBJECT);
         let target = e.call(INPUT_OBJECT_GETTER, &args![main]).u32();
         e.call(FN_005407B0, &args![target, u32::from(value)]);
         let main = e.global::<u32>(MAIN_OBJECT);
         e.call(INPUT_OBJECT_GETTER, &args![main]);
         e.call(INTERFACE_MANAGER_GETTER, &args![]);
-        let value = fn_007d30d0(e);
+        let value = e.call(0x007d_30d0, &[]).u8();
         fn_007d30b0(e, u8::from(value == 0));
         e.mem.set_u32(option.addr() + 0x18, 1);
     }

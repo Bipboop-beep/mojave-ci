@@ -1109,7 +1109,11 @@ pub fn fn_00670080(e: &mut Engine, this: u32) {
     e.mem.set_u32(at(base, 0x24), 0x0106_79fc);
     e.mem.set_u32(at(base, 0x2c), 0x0106_79dc);
     e.call(0x0040_37d0, &args![at(base, ABBREVIATION)]);
-    e.call(0x0040_2c40, &args![at(base, ICON)]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_2c40,
+        crate::dispatch::forward::forward_texture_destruct(e, crate::word_as(at(base, ICON)))
+    );
     typed_call!(
         FAMILY,
         0x0059_1300,

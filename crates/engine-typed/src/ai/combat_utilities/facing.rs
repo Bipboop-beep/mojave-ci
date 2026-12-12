@@ -10,8 +10,6 @@ use engine_core::x87::{
 };
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// `004aae30` (cdecl: node, name): finds a named child node.
-const FIND_NODE: u32 = 0x004a_ae30;
 /// `ClampAngle` (`004b1480`, cdecl, one float).
 const CLAMP_ANGLE: u32 = 0x004b_1480;
 /// `GetUnclampedZAngleFromVector` (`004b1550`, cdecl, one `NiPoint3*`).
@@ -533,7 +531,16 @@ pub fn is_target_in_hit_cone(e: &mut Engine, actor: Ptr, target: Ptr, angle_out:
                 0x0095_0bb0,
                 super::super::actor_update::player_3d(e, Ptr::new(player), 0u8)
             );
-            let node = e.call(FIND_NODE, &args![root, PROJECTILE_NODE_NAME]).u32();
+            let node = typed_call!(
+                crate::dispatch::FAMILY,
+                0x004a_ae30,
+                crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                    e,
+                    crate::word_as(root),
+                    crate::word_as(PROJECTILE_NODE_NAME)
+                )
+            )
+            .addr();
             e.mem.set_u32(local(0x2c), node);
             let flt_min = f32::from_bits(x87_quiet_bits(e.mem.u32(FLOAT_FLT_MIN)));
             let player: u32 = e.global(PLAYER_CHARACTER);

@@ -910,7 +910,7 @@ pub fn fn_005dc1b0(e: &mut Engine, a: ScriptArgs) -> bool {
     let value = f32::from_bits(value_bits);
     if flag != 0 {
         let value = clamp_to_unit(e, value);
-        let result = fn_005dc270(e, value) as f64;
+        let result = e.call(0x005d_c270, &engine_core::args![value]).f32() as f64;
         let degrees = result * e.global::<f64>(RADIANS_TO_DEGREES);
         e.mem.set_f64(a.result.addr(), degrees);
     } else {
@@ -937,7 +937,7 @@ pub fn fn_005dc290(e: &mut Engine, a: ScriptArgs) -> bool {
     };
     let value = f32::from_bits(value_bits);
     if flag != 0 {
-        let result = fn_005dc330(e, value) as f64;
+        let result = e.call(0x005d_c330, &engine_core::args![value]).f32() as f64;
         let degrees = result * e.global::<f64>(RADIANS_TO_DEGREES);
         e.mem.set_f64(a.result.addr(), degrees);
     } else {
@@ -1551,8 +1551,14 @@ pub fn fn_005dd6f0(e: &mut Engine, this: Ptr) {
     e.call(LIST_DESTRUCT, &args![base + 0xe4]);
     e.call(ARRAY_C4_DESTRUCT_WRAPPER, &args![base + 0xc4]);
     e.call(ARRAY_B4_DESTRUCT_WRAPPER, &args![base + 0xb4]);
-    fn_005dd7d0(e, Ptr::new(base + 0xa4));
-    fn_005dd7b0(e, Ptr::new(base + 0x94));
+    e.call(
+        0x005d_d7d0,
+        &engine_core::args![Ptr::<()>::new(base + 0xa4)],
+    );
+    e.call(
+        0x005d_d7b0,
+        &engine_core::args![Ptr::<()>::new(base + 0x94)],
+    );
     e.call(
         VECTOR_DESTRUCT,
         &args![base, 0x20u32, 4u32, ELEMENT_DESTRUCT],
@@ -1863,7 +1869,9 @@ fn visit_reference(e: &mut Engine, this_obj: u32, reference: u32) {
         }
     }
     let base_form = e.call(REFERENCE_BASE_FORM, &args![reference]).u32();
-    if fn_005de080(e, Ptr::new(base_form)) {
+    if e.call(0x005d_e080, &engine_core::args![Ptr::<()>::new(base_form)])
+        .bool()
+    {
         fn_005de0a0(e, Ptr::new(reference), FLAG_SET_BY_LOOP, 1);
     }
 }
@@ -2549,7 +2557,9 @@ pub fn script_get_dlc_count_function(e: &mut Engine, a: ScriptArgs) -> bool {
         return false;
     }
     let utility = e.call(SYSTEM_UTILITY_INSTANCE, &args![]).u32();
-    let dlc = fn_005dfa10(e, Ptr::new(utility));
+    let dlc = e
+        .call(0x005d_fa10, &engine_core::args![Ptr::<()>::new(utility)])
+        .u32();
     let list = e.call(DLC_LIST_HEAD, &args![dlc]).u32();
     let count = if list != 0 {
         e.call(LIST_COUNT_NON_NULL, &args![list]).u32() as f64
@@ -2591,7 +2601,9 @@ pub fn script_is_dlc_installed_function(e: &mut Engine, a: ScriptArgs) -> bool {
             return false;
         }
         let utility = e.call(SYSTEM_UTILITY_INSTANCE, &args![]).u32();
-        let dlc = fn_005dfa10(e, Ptr::new(utility));
+        let dlc = e
+            .call(0x005d_fa10, &engine_core::args![Ptr::<()>::new(utility)])
+            .u32();
         let mut node = e.call(DLC_LIST_HEAD, &args![dlc]).u32();
         e.with_stack(200, |e, text| {
             e.call(SPRINTF_S, &args![text, 200u32, MSG_CHECKING_DLC, name]);

@@ -105,12 +105,8 @@ const ITEM_CONSTRUCT: u32 = 0x0040_3b30;
 const ITEM_COPY: u32 = 0x0040_3ca0;
 /// `TESCondition::IsTrue_ov2` (thiscall: object, word, address of a result byte, word): `AL`.
 const CONDITION_IS_TRUE: u32 = 0x0068_0c60;
-/// An effect setting (thiscall): a flag of a mask (`AL`), its name into a string, whether it has an
-/// actor value, the actor value (`+0x9c`) and the archetype (`+0x98`).
-const SETTING_HAS_FLAG: u32 = 0x0040_3e60;
 const SETTING_NAME: u32 = 0x0040_46b0;
 pub(super) const SETTING_HAS_ACTOR_VALUE: u32 = 0x0040_3c60;
-const SETTING_ACTOR_VALUE: u32 = 0x0058_6150;
 pub(super) const SETTING_ARCHETYPE: u32 = 0x0081_0fd0;
 /// Cdecl (archetype, mask): whether the archetype's row has a flag of the mask.
 const ARCHETYPE_HAS_FLAG: u32 = 0x0040_3c80;
@@ -347,7 +343,11 @@ pub fn load(e: &mut Engine, this: Ptr<EffectItemList>, file: u32, name: u32) {
     };
     e.call(FILE_NEXT_CHUNK, &args![file]);
     if e.call(SETTING_HAS_ACTOR_VALUE, &args![setting]).bool() {
-        e.call(SETTING_ACTOR_VALUE, &args![setting]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0058_6150,
+            crate::cell_refs::records::get_tes_world_space_p_music_type(e, crate::word_as(setting))
+        );
     }
     if e.call(ITEM_LOAD, &args![item, file, name]).bool() {
         typed_call!(FAMILY, 0x0040_5d20, add_effect(e, this, item));
@@ -460,7 +460,16 @@ pub fn effect_score(
             ) == archetype
                 && (actor_value == ANY_ACTOR_VALUE
                     || !e.call(SETTING_HAS_ACTOR_VALUE, &args![setting]).bool()
-                    || e.call(SETTING_ACTOR_VALUE, &args![setting]).u32() == actor_value)
+                    || engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0058_6150,
+                        crate::cell_refs::records::get_tes_world_space_p_music_type(
+                            e,
+                            crate::word_as(setting)
+                        )
+                    )
+                    .addr()
+                        == actor_value)
                 && (range == ANY_RANGE || item_range(e, item) == range)
             {
                 let duration = if e.call(ITEM_GET_DURATION, &args![item]).i32() > 0 {
@@ -470,10 +479,15 @@ pub fn effect_score(
                 };
                 let magnitude = e.call(ITEM_GET_MAGNITUDE, &args![item]).i32();
                 let value = x87_store32(f64::from(magnitude.wrapping_mul(duration)));
-                let sum = if e
-                    .call(SETTING_HAS_FLAG, &args![setting, DETRIMENTAL_FLAG])
-                    .bool()
-                {
+                let sum = if engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0040_3e60,
+                    crate::dispatch::forward::effectitem_forward(
+                        e,
+                        crate::word_as(setting),
+                        crate::word_as(DETRIMENTAL_FLAG)
+                    )
+                ) {
                     x87_sub(x87_load32(total), x87_m32(value))
                 } else {
                     x87_add(x87_load32(total), x87_m32(value))
@@ -540,7 +554,15 @@ pub fn item_setting_flagged(e: &mut Engine, this: Ptr<EffectItem>) -> bool {
 // Typed from 00405e60
 /// Whether an effect setting has [`LEFT_OUT_FLAG`] (`00403e60`).
 pub fn setting_flagged(e: &mut Engine, this: Ptr) -> bool {
-    e.call(SETTING_HAS_FLAG, &args![this, LEFT_OUT_FLAG]).bool()
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_3e60,
+        crate::dispatch::forward::effectitem_forward(
+            e,
+            crate::word_as(this),
+            crate::word_as(LEFT_OUT_FLAG)
+        )
+    )
 }
 
 /// `HasTargetEffect`, `HasTouchEffect` and `00406090`: whether an effect of range `range` is not
@@ -612,7 +634,16 @@ pub fn has_effect_with_flag(e: &mut Engine, this: Ptr<EffectItemList>, mask: u32
         let item = cursor_item(e, cursor);
         if item != 0 {
             let setting = item_setting(e, item);
-            if e.call(SETTING_HAS_FLAG, &args![setting, mask]).bool() && !left_out(e, item) {
+            if engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_3e60,
+                crate::dispatch::forward::effectitem_forward(
+                    e,
+                    crate::word_as(setting),
+                    crate::word_as(mask)
+                )
+            ) && !left_out(e, item)
+            {
                 found = true;
             }
         }
@@ -876,7 +907,15 @@ pub fn build_menu_string(e: &mut Engine, this: Ptr<EffectItemList>, text: u32, s
             if listed {
                 let item = node_item(e, node);
                 let setting = item_setting(e, item);
-                if e.call(SETTING_HAS_FLAG, &args![setting, NAMED_FLAG]).bool() {
+                if engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0040_3e60,
+                    crate::dispatch::forward::effectitem_forward(
+                        e,
+                        crate::word_as(setting),
+                        crate::word_as(NAMED_FLAG)
+                    )
+                ) {
                     let item = node_item(e, node);
                     let name = e
                         .call(ITEM_GET_EFFECT_NAME, &args![item, name_string])

@@ -38,14 +38,12 @@ const KEY_SIZE: u32 = 0x14;
 /// `NiKeyBasedInterpolator`'s constructor and member copy (`00a3ca10`, `00aa0ab0`) and
 /// `NiObject::IsEqual` (`00c85800`).
 const KEY_BASED_CONSTRUCT: u32 = 0x00a3_ca10;
-const KEY_BASED_COPY_MEMBERS: u32 = 0x00aa_0ab0;
 /// `NiFloatData::GuaranteeKeysAtStartAndEnd` (`00a3cc40`) and `GetSequenceData` (`00a3ce20`);
 /// `NiInterpolator::GetSequenceInterpolator` (`00a57050`); `007fc2b0`, the `NiPointer` assignment
 /// at +0x10.
 const FLOAT_DATA_GUARANTEE_KEYS: u32 = 0x00a3_cc40;
 const FLOAT_DATA_GET_SEQUENCE_DATA: u32 = 0x00a3_ce20;
 const INTERPOLATOR_GET_SEQUENCE_INTERPOLATOR: u32 = 0x00a5_7050;
-const SET_POINTER_AT_0X10: u32 = 0x007f_c2b0;
 /// `NiStream::ResolveLinkID` (`00a64620`) and `NiNew` (`00aa13e0`).
 const STREAM_RESOLVE_LINK_ID: u32 = 0x00a6_4620;
 /// `InterlockedIncrement` and `InterlockedDecrement` (import slots).
@@ -300,7 +298,15 @@ pub fn get_sequence_interpolator(e: &mut Engine, this: Ptr, start: f32, end: f32
         e.mem.set_u32(slot.addr(), 0);
         e.call(FLOAT_DATA_GET_SEQUENCE_DATA, &args![data, start, end, slot]);
         let sequence = e.mem.u32(slot.addr());
-        e.call(SET_POINTER_AT_0X10, &args![copy, sequence]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x007f_c2b0,
+            crate::dispatch::forward::forenderedmenu_forward_to_member_pointer_set(
+                e,
+                crate::word_as(copy),
+                crate::word_as(sequence)
+            )
+        );
         let sequence = e.mem.u32(slot.addr());
         e.mem.set_u32(copy.wrapping_add(LAST_INDEX), 0);
         if sequence != 0 {
@@ -315,7 +321,16 @@ pub fn get_sequence_interpolator(e: &mut Engine, this: Ptr, start: f32, end: f32
 /// destination, the cloning process): the `NiKeyBasedInterpolator` member copy (`00aa0ab0`), then
 /// the value (an x87 copy), the float data (a `NiPointer` assignment) and the last index.
 pub fn copy_members(e: &mut Engine, this: Ptr, destination: Ptr, cloning: u32) {
-    e.call(KEY_BASED_COPY_MEMBERS, &args![this, destination, cloning]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_0ab0,
+        crate::dispatch::forward::forward_30(
+            e,
+            crate::word_as(this),
+            crate::word_as(destination),
+            crate::word_as(cloning)
+        )
+    );
     let t = this.addr();
     let d = destination.addr();
     let value = e.mem.u32(t.wrapping_add(VALUE));

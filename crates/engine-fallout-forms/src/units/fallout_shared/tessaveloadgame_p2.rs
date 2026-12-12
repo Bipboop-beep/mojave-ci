@@ -1887,7 +1887,7 @@ pub fn fn_00863f30(
     this: Ptr<NiTLargePrimitiveArray>,
     flags: u32,
 ) -> Ptr<NiTLargePrimitiveArray> {
-    fn_008640e0(e, this);
+    e.call(0x0086_40e0, &engine_core::args![this]);
     if flags & 1 != 0 {
         delete(e, this.addr());
     }

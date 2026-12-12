@@ -255,9 +255,6 @@ pub fn fn_00700300(e: &mut Engine, this: Ptr) -> u32 {
 /// `NiTArray<BGSMenuPacker::PackedMenu *, ...>` (RTTI).
 const PRIMITIVE_ARRAY_VTABLE: u32 = 0x0106_e8d4;
 const ARRAY_VTABLE: u32 = 0x0106_e8dc;
-/// `004ede70` (cdecl, one word): frees an array's block; `0096afc0` (cdecl, one word: the element
-/// count): allocates one.
-const FREE_BLOCK: u32 = 0x004e_de70;
 const ALLOCATE_BLOCK: u32 = 0x0096_afc0;
 /// Three 0x1c-byte records from `011d8830` (a byte at +0, words at +8 and +0xc, an object at
 /// +0x10 reset by `0066b0d0`, `thiscall` with one word).
@@ -298,7 +295,11 @@ pub fn fn_007004e0(e: &mut Engine, this: Ptr) {
 pub fn fn_00700500(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), ARRAY_VTABLE);
     let block = e.mem.u32(this.addr().wrapping_add(4));
-    e.call(FREE_BLOCK, &args![block]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x004e_de70,
+        crate::dispatch::forward::forward_free(e, crate::word_as(block))
+    );
 }
 
 // Typed from 00700530
@@ -1410,7 +1411,6 @@ const PERK_ACTIVATION_ARRAY_VTABLE: u32 = 0x0107_57a8;
 const PLAYER_NAME_ENTRY_MENU_VTABLE: u32 = 0x0107_57fc;
 const CAST_SOURCE_TYPE: u32 = 0x0118_3108;
 const CAST_TARGET_TYPE: u32 = 0x0118_3a1c;
-const TEXT_ENTRY_OBJECT: u32 = 0x004c_69f0;
 const TEXT_ENTRY_OWNER: u32 = 0x011d_3b38;
 const OPEN_TEXT_ENTRY: u32 = 0x007e_6320;
 const NAME_CHECK: u32 = 0x007a_b820;
@@ -1464,7 +1464,14 @@ pub fn fn_007ab690(e: &mut Engine, this: Ptr) -> Ptr {
         );
         let form = e.mem.u32(this.addr().wrapping_add(0x28));
         let name = in_place::string_text(e, form.wrapping_add(0xd0));
-        let object = e.call(TEXT_ENTRY_OBJECT, &args![TEXT_ENTRY_OWNER]).u32();
+        let object = typed_call!(
+            crate::dispatch::FAMILY,
+            0x004c_69f0,
+            crate::dispatch::forward::inventorychanges_forward_string_object_to_chars(
+                e,
+                crate::word_as(TEXT_ENTRY_OWNER)
+            )
+        );
         e.call(OPEN_TEXT_ENTRY, &args![object, name, NAME_CHECK]);
     } else {
         e.call(TAKE_NAME, &args![this, 0u32]);

@@ -648,7 +648,7 @@ pub fn combat_group_strategy_flank_execute(
 ) {
     let melee = fn_00990a60(e, data);
     for index in 0..melee {
-        let entry = fn_00990a80(e, data, index).addr();
+        let entry = e.call(0x0099_0a80, &engine_core::args![data, index]).u32();
         let member = e.mem.u32(entry + 4);
         e.call(GROUP_SET_ASSIGNMENT, &args![group, member, 1u32]);
     }
@@ -664,7 +664,7 @@ pub fn combat_group_strategy_flank_execute(
         combat_group_data_sort_ranged_members(e, data);
         let mut index = ranged.wrapping_sub(flankers);
         while index < ranged {
-            let entry = fn_00990aa0(e, data, index).addr();
+            let entry = e.call(0x0099_0aa0, &engine_core::args![data, index]).u32();
             let member = e.mem.u32(entry + 4);
             e.call(GROUP_SET_ASSIGNMENT, &args![group, member, 1u32]);
             index += 1;
@@ -883,7 +883,7 @@ pub fn combat_group_strategy_advance_can_execute(
     }
     let count = fn_00990890(e, data.cast());
     for index in 0..count {
-        let entry = fn_00990aa0(e, data, index).addr();
+        let entry = e.call(0x0099_0aa0, &engine_core::args![data, index]).u32();
         let actor = e.mem.u32(entry);
         let combat = e.vcall(actor, ACTOR_SLOT_COMBAT, &[]).u32();
         let target = e.call(COMBAT_TARGET_OF, &args![combat]).u32();
@@ -920,7 +920,9 @@ pub fn combat_group_strategy_advance_execute(
 ) {
     let mut index = 0i32;
     while index < fn_00990890(e, data.cast()) as i32 {
-        let entry = fn_00990aa0(e, data, index as u32).addr();
+        let entry = e
+            .call(0x0099_0aa0, &engine_core::args![data, index as u32])
+            .u32();
         let member = e.mem.u32(entry + 4);
         e.call(GROUP_SET_ASSIGNMENT, &args![group, member, 4u32]);
         index += 1;

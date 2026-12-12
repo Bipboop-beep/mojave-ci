@@ -842,8 +842,6 @@ const EXTRA_REMOVE: u32 = 0x0090_5330;
 /// `BGSEntryPoint::HandleEntryPoint` (`005e58f0`, cdecl, variadic).
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 const ROUND_PAIR: u32 = 0x004b_d510;
-/// `00469880` (cdecl, two strings): the string comparison `SortFunc` answers.
-const STRING_COMPARE: u32 = 0x0046_9880;
 /// `ItemChange::GetWorn` (`004bddd0`, `thiscall`, `RET 4`) on the item (the trait it
 /// sets is `"_IsEquipped"`).
 const ITEM_IS_EQUIPPED: u32 = 0x004b_ddd0;
@@ -888,7 +886,6 @@ const CAPS_DOWN_SOUND: u32 = 0x0107_0868;
 /// `00408b20` (cdecl, two strings).
 const LANGUAGE_SETTING: u32 = 0x011c_3cb4;
 const ENGLISH_TEXT: u32 = 0x0101_8348;
-const COMPARE_NAME: u32 = 0x0040_8b20;
 /// The display name of a reference (`0055d520`, `thiscall`).
 const REFERENCE_NAME: u32 = 0x0055_d520;
 /// The byte that asks `DoIdle` for a list refresh (`011d8fc0`; its name is not
@@ -2500,8 +2497,15 @@ pub fn barter_menu_sort_func(e: &mut Engine, first: u32, second: u32) -> i32 {
         crate::dispatch::tile::get_string(e, crate::word_as(first_tile), crate::word_as(0xfc4u32))
     )
     .addr();
-    e.call(STRING_COMPARE, &args![first_text, second_text])
-        .i32()
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0046_9880,
+        crate::dispatch::forward::tesdatahandler_forward_mbscmp(
+            e,
+            crate::word_as(first_text),
+            crate::word_as(second_text)
+        )
+    )
 }
 
 // Typed from 0072f120
@@ -3357,7 +3361,17 @@ pub fn barter_menu_set_filter_mode_title(e: &mut Engine, this: Ptr<BarterMenu>, 
         e.get(this, BarterMenu::eVendorFilterMode)
     };
     let language = in_place::setting_text(e, LANGUAGE_SETTING);
-    let foreign = e.call(COMPARE_NAME, &args![language, ENGLISH_TEXT]).u32() != 0;
+    let foreign = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_8b20,
+        crate::dispatch::forward::forward_strcmp(
+            e,
+            crate::word_as(language),
+            crate::word_as(ENGLISH_TEXT)
+        )
+    ))
+    .u32()
+        != 0;
     // The frame below `EBP`: the buffer is at `EBP - 0x110`.
     e.with_stack(0x104, |e, buffer| {
         let buffer = buffer.addr();

@@ -44,7 +44,6 @@ const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
 const USE_SAVE_GAME_BLOCKS: u32 = 0x0086_2110;
 const BLOCK_HEADER_SIZE: u32 = 4 + 2;
 const COUNT_SIZE: u32 = 4;
-const HAS_FLAG: u32 = 0x0040_3e60;
 const SAVED_FLAG: u32 = 0x0020_0000;
 /// The debug switches setting, a record's flags (+5) and name slot, and the report's messages.
 const DEBUG_SWITCH: u32 = 0x011d_e4e8;
@@ -278,7 +277,16 @@ pub fn save_size(e: &mut Engine) -> u32 {
         if item == 0 {
             break;
         }
-        if e.call(HAS_FLAG, &args![item, SAVED_FLAG]).u8() != 0 {
+        if u8::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_3e60,
+            crate::dispatch::forward::effectitem_forward(
+                e,
+                crate::word_as(item),
+                crate::word_as(SAVED_FLAG)
+            )
+        )) != 0
+        {
             size = size.wrapping_add(4);
         }
         node = node_next(e, node);

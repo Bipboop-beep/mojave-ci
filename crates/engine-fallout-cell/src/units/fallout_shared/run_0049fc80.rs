@@ -121,7 +121,10 @@ pub fn fn_0049fe20(e: &mut Engine, this: Ptr<BGSDecalManager>) {
     e.call(NI_POINTER_RELEASE, &args![base + 0x24]);
     e.call(NI_POINTER_RELEASE, &args![base + 0x20]);
     e.call(0x004a_1a30, &args![base + 0x14]);
-    fn_0049fe00(e, Ptr::new(base + 0x08));
+    e.call(
+        0x0049_fe00,
+        &engine_core::args![Ptr::<()>::new(base + 0x08)],
+    );
     e.call(NI_POINTER_RELEASE, &args![base]);
 }
 

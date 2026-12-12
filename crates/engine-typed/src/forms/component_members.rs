@@ -42,7 +42,6 @@ const MALE: u32 = 0;
 /// A `TESTexture`'s file name test (`0048cee0`), its text or `""` (`00408da0`), and a message
 /// icon's text (`0047a300`).
 const TEXT_OR_EMPTY: u32 = 0x0040_8da0;
-const MESSAGE_ICON_TEXT: u32 = 0x0047_a300;
 const FIND_SUBSTRING: u32 = 0x00ec_7750;
 /// The container list (its head node at +4), the new list's size, and an item's key (+4).
 const CONTAINER_LIST: u32 = 4;
@@ -149,7 +148,11 @@ pub fn message_icon_text(e: &mut Engine, this: u32, sex: u32) -> u32 {
     if named == 0 && sex == FEMALE {
         sex = MALE;
     }
-    e.call(MESSAGE_ICON_TEXT, &args![member(sex)]).u32()
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0047_a300,
+        crate::dispatch::forward::bgsmessageicon_forward_to_member(e, crate::word_as(member(sex)))
+    )
 }
 
 // Typed from 004812d0

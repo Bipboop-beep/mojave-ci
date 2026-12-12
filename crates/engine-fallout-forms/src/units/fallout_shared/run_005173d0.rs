@@ -82,7 +82,8 @@ pub fn fn_00517690(e: &mut Engine, this: Ptr) -> u32 {
 /// (`this + 0xe0`).
 pub fn fn_00517670(e: &mut Engine, this: Ptr) -> u32 {
     let member = e.call(PLUS_E0, &args![this]).u32();
-    fn_00517690(e, Ptr::new(member))
+    e.call(0x0051_7690, &engine_core::args![Ptr::<()>::new(member)])
+        .u32()
 }
 
 // Translated from 00517630 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -112,7 +113,7 @@ pub fn fn_00517500(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(base + 0x5c, 0x0102_b1ac);
     e.mem.set_u32(base + 0x68, 0x0102_b198);
     e.mem.set_u32(base + 0x70, 0x0102_b188);
-    fn_00517610(e, this);
+    e.call(0x0051_7610, &engine_core::args![this]);
     e.call(0x0046_ffb0, &args![base + 0x88]);
     e.call(0x0047_5380, &args![base + 0x68]);
     e.call(0x0048_a490, &args![base + 0x3c]);

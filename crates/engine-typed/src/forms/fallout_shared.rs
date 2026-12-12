@@ -179,7 +179,11 @@ pub fn construct_tree(e: &mut Engine, this: u32) -> u32 {
 // Typed from 0051b990
 /// A forwarder: hands `this` to `00402c40`, which forwards it to `0048e2e0`; returns nothing.
 pub fn forward_to_tree_base(e: &mut Engine, this: u32) {
-    e.call(0x0040_2c40, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_2c40,
+        crate::dispatch::forward::forward_texture_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0051b930
@@ -756,7 +760,11 @@ pub fn destruct_weapon(e: &mut Engine, this: u32) {
         0x0048_e7d0,
         super::component_parts::value_form_destruct(e, at(this, 0x84))
     );
-    e.call(0x0040_2c40, &args![at(this, 0x5c)]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_2c40,
+        crate::dispatch::forward::forward_texture_destruct(e, crate::word_as(at(this, 0x5c)))
+    );
     e.call(0x0048_a490, &args![at(this, 0x3c)]);
     typed_call!(
         crate::forms::FAMILY,
@@ -4017,7 +4025,6 @@ const STRING_TEXT: u32 = 0x0040_8da0;
 const FILE_FORM_TYPE: u32 = 0x0047_2660;
 const FILE_CHUNK_TYPE: u32 = 0x0047_26b0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
-const FILE_CHUNK_SIZE: u32 = 0x0040_1660;
 const FILE_CHUNK_DATA: u32 = 0x0047_27f0;
 const FILE_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 const FILE_SWAPS_ENDIAN: u32 = 0x0040_1680;
@@ -4367,7 +4374,14 @@ pub fn music_load(e: &mut Engine, this: u32, file: u32) -> bool {
                 e.mem.set_f32(at(this, 0x24), x87_quiet(value));
             }
             CHUNK_EDID => {
-                let size = e.call(FILE_CHUNK_SIZE, &args![file]).u32();
+                let size = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1660,
+                    crate::forms::records::get_tes_file_m_actual_chunk_size(
+                        e,
+                        crate::word_as(file)
+                    )
+                );
                 e.with_stack((size.wrapping_add(15) & !15).max(16), |e, text| {
                     e.call(FILE_CHUNK_DATA_SIZED, &args![file, text.addr(), 0x200u32]);
                     e.vcall(this, 0x134, &args![text.addr()]);
@@ -4377,7 +4391,14 @@ pub fn music_load(e: &mut Engine, this: u32, file: u32) -> bool {
                 e.vcall(this, 0xe0, &args![file]);
             }
             CHUNK_FNAM => {
-                let size = e.call(FILE_CHUNK_SIZE, &args![file]).u32();
+                let size = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1660,
+                    crate::forms::records::get_tes_file_m_actual_chunk_size(
+                        e,
+                        crate::word_as(file)
+                    )
+                );
                 e.with_stack((size.wrapping_add(15) & !15).max(16), |e, text| {
                     e.call(FILE_CHUNK_DATA_SIZED, &args![file, text.addr(), 0u32]);
                     e.vcall(at(this, 0x18), 0x10, &args![text.addr()]);
@@ -4691,7 +4712,14 @@ pub fn radiation_stage_load(e: &mut Engine, this: u32, file: u32) -> bool {
                 );
             }
             CHUNK_EDID => {
-                let size = e.call(FILE_CHUNK_SIZE, &args![file]).u32();
+                let size = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1660,
+                    crate::forms::records::get_tes_file_m_actual_chunk_size(
+                        e,
+                        crate::word_as(file)
+                    )
+                );
                 e.with_stack((size.wrapping_add(15) & !15).max(16), |e, text| {
                     e.call(FILE_CHUNK_DATA_SIZED, &args![file, text.addr(), 0x200u32]);
                     e.vcall(this, 0x134, &args![text.addr()]);
@@ -5124,7 +5152,15 @@ pub fn compare_music_type(e: &mut Engine, this: u32, form: u32) -> bool {
 
 // Typed from 00591a00
 pub fn construct_file_entry(e: &mut Engine, this: u32, value: u32) -> u32 {
-    e.call(0x0040_46f0, &args![this, value]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_46f0,
+        crate::dispatch::forward::effectitem_forward_2(
+            e,
+            crate::word_as(this),
+            crate::word_as(value)
+        )
+    );
     this
 }
 

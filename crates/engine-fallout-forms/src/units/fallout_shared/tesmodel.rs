@@ -180,7 +180,7 @@ pub fn tes_model_initialize_data_component(e: &mut Engine, this: Ptr<TESModel>) 
 // Translation incomplete: 00489070 - the FS:[0] exception frame (destroys the members if a step throws) is not translated
 pub fn tes_model_destruct(e: &mut Engine, this: Ptr<TESModel>) {
     e.set(this, TESModel::vtable, TES_MODEL_VTABLE);
-    fn_004890e0(e, this.cast());
+    e.call(0x0048_90e0, &engine_core::args![this.cast::<()>()]);
     e.call(TEXTURE_LIST_CLEAR, &args![this.addr() + 0xc]);
     e.call(STRING_DESTRUCT, &args![this.addr() + 4]);
 }
@@ -440,7 +440,9 @@ pub fn fn_00489860(
 /// Whether bit 8 (0x100) is set in the word at `this + 0xc`
 /// (`004898c0`).
 pub fn fn_004898a0(e: &mut Engine, this: Ptr) -> bool {
-    fn_004898c0(e, this, 0x100) != 0
+    e.call(0x0048_98c0, &engine_core::args![this, 0x100u32])
+        .u32()
+        != 0
 }
 
 // Translated from 004898c0 (decompiled, FalloutNV.exe 1.4.0.525)

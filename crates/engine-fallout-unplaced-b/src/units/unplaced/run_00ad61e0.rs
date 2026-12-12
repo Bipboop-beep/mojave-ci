@@ -117,7 +117,7 @@ pub fn fn_00ad61e0(e: &mut Engine, this: u32, other: u32) -> u32 {
             .wrapping_add(e.mem.u32(other + VECTOR_FIRST));
         let first = e.mem.u32(this + VECTOR_FIRST);
         let other_first = e.mem.u32(other + VECTOR_FIRST);
-        fn_00ad6690(e, other_first, middle, first);
+        e.call(0x00ad_6690, &engine_core::args![other_first, middle, first]);
         let last = e.mem.u32(this + VECTOR_LAST);
         let other_last = e.mem.u32(other + VECTOR_LAST);
         let end = fn_00ad68c0(e, middle, other_last, last, this + VECTOR_ALLOCATOR, 0, 0);

@@ -386,12 +386,15 @@ pub fn fn_00995830(e: &mut Engine, _this: Ptr) {
     loop {
         let owner = e.mem.u32(OBJECT_POINTER_011F1958);
         let object = e.call(0x0096_11e0, &args![owner]).u32();
-        if !fn_00995870(e, Ptr::new(object)) {
+        if !e
+            .call(0x0099_5870, &engine_core::args![Ptr::<()>::new(object)])
+            .bool()
+        {
             break;
         }
         let owner = e.mem.u32(OBJECT_POINTER_011F1958);
         let object = e.call(0x0096_11e0, &args![owner]).u32();
-        fn_00995890(e, Ptr::new(object));
+        e.call(0x0099_5890, &engine_core::args![Ptr::<()>::new(object)]);
     }
 }
 

@@ -766,8 +766,6 @@ const SEQUENCE_GET_SCALED_TIME: u32 = 0x004e_ec60;
 /// `005f2b60`: animation worker taking the actor, two `float`s and the
 /// sequence (`RET 0x10`).
 const ANIMATION_APPLY_TIME_RANGE: u32 = 0x005f_2b60;
-/// Message text source (`this` = [`MESSAGE_SOURCE`], no arguments).
-const MESSAGE_TEXT: u32 = 0x004c_69f0;
 /// The `this` of [`MESSAGE_TEXT`].
 const MESSAGE_SOURCE: u32 = 0x011d_3264;
 /// `007052f0` (cdecl, 6 words): shows a message: text, 0, icon path, 0,
@@ -1042,7 +1040,14 @@ pub fn fn_008929a0(
             != -1
         && worn
     {
-        let text = e.call(MESSAGE_TEXT, &args![MESSAGE_SOURCE]).u32();
+        let text = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x004c_69f0,
+            crate::dispatch::forward::inventorychanges_forward_string_object_to_chars(
+                e,
+                crate::word_as(MESSAGE_SOURCE)
+            )
+        );
         let duration: f32 = e.global(MESSAGE_DURATION);
         e.call(
             SHOW_MESSAGE,
@@ -1659,8 +1664,6 @@ const GLOBAL_11DEA0C: u32 = 0x011d_ea0c;
 const PACKAGE_SLOT_13C: u32 = 0x13c;
 /// Reference call taking a `float` (here `FLT_MAX`).
 const REFR_FLOAT_CALL: u32 = 0x0057_5770;
-/// `PackageLocation::GetLocType`.
-const PACKAGE_LOCATION_GET_LOC_TYPE: u32 = 0x0067_8ca0;
 /// `TESObjectREFR::MoveRefToNewSpace` (cdecl: reference, cell, world).
 const MOVE_REF_TO_NEW_SPACE: u32 = 0x0057_3800;
 /// `-1.0` (`float`).
@@ -1752,8 +1755,15 @@ pub fn actor_init_package_locations(e: &mut Engine, this: Ptr<Actor>, use_rememb
                 )
                 .into_ret()
                 .ptr::<()>();
-                e.call(PACKAGE_LOCATION_GET_LOC_TYPE, &args![location])
-                    .u32()
+                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0067_8ca0,
+                    crate::forms::records::package_location_get_loc_type(
+                        e,
+                        crate::word_as(location)
+                    )
+                ))
+                .u32()
                     == 1
             };
             if !location_is_current
@@ -3528,8 +3538,6 @@ const RTTI_TYPE_IDLE_TARGET: u32 = 0x0118_6a18;
 const REFR_GET_INVENTORY_ITEM: u32 = 0x0057_6260;
 /// Weapon call (`005224c0`): the weapon's sound set object, or 0.
 const WEAPON_SOUND_SET: u32 = 0x0052_24c0;
-/// `00511840`: file name of a sound set object.
-const SOUND_SET_FILE_NAME: u32 = 0x0051_1840;
 /// `BSSoundHandle::IsValid`.
 const SOUND_HANDLE_IS_VALID: u32 = 0x00ad_8ce0;
 /// `BSSoundHandle::Play` (flag).
@@ -3541,8 +3549,6 @@ const PROCESS_SLOT_3F4: u32 = 0x3f4;
 /// `BGSEntryPoint::HandleEntryPoint` (cdecl: entry point, actor, weapon,
 /// pointer to the value).
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
-/// Weapon `float` accessor (`004e4620`).
-const WEAPON_FLOAT: u32 = 0x004e_4620;
 /// `TESObjectWEAP::GetAttackSpeed` (mod effect flag; `float` in ST0).
 const WEAPON_GET_ATTACK_SPEED: u32 = 0x0064_6020;
 /// Animation call taking a `float` speed (`004c0c90`).
@@ -3670,7 +3676,14 @@ fn play_dry_fire_sound(e: &mut Engine, this: Ptr<Actor>, weapon_form: Ptr, playe
             let temp = Ptr::<()>::new(frame + if with_position { 0x6c } else { 0x60 });
             let sound_set = e.call(WEAPON_SOUND_SET, &args![weapon_form]).u32();
             let sound_set_again = e.call(WEAPON_SOUND_SET, &args![weapon_form]).ptr::<()>();
-            let file_name = e.call(SOUND_SET_FILE_NAME, &args![sound_set_again]).u32();
+            let file_name = engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x0051_1840,
+                crate::dispatch::forward::forward_to_member_get_location_name(
+                    e,
+                    crate::word_as(sound_set_again)
+                )
+            );
             let audio = typed_call!(
                 game_update::FAMILY,
                 0x0045_3a70,
@@ -4163,7 +4176,14 @@ pub fn actor_start_attack(e: &mut Engine, this: Ptr<Actor>, anim_group: u32) -> 
     // The attack animation.
     let mut started = true;
     if !weapon_form.is_null() {
-        let mut attack_speed = e.call(WEAPON_FLOAT, &args![weapon_form]).f32();
+        let mut attack_speed = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_4620,
+            crate::cell_refs::records::get_tes_water_form_f_noise_wind_speed1(
+                e,
+                crate::word_as(weapon_form)
+            )
+        );
         // The attack speed lives at +0x94 (`EBP-0x7c`) of the exe's 0x110-byte frame.
         attack_speed = e.with_stack(0x110, |e, frame| {
             let speed_pointer = frame.addr() + 0x94;
@@ -4557,8 +4577,6 @@ const GET_FORM_ENCHANTING: u32 = 0x004b_e330;
 const ITEM_CHANGE_GET_POISON: u32 = 0x004b_dcc0;
 /// `"WPNBlade1HandEquipEnchanted"`.
 const ENCHANTED_EQUIP_SOUND_NAME: u32 = 0x0108_4afc;
-/// Controller call (`005c0880`): the jump / fall state, 0 to 2.
-const CONTROLLER_STATE: u32 = 0x005c_0880;
 /// The game setting object compared against the fall time.
 const FALL_TIME_SETTING: u32 = 0x011d_f72c;
 /// `Animation` call without arguments (`004974a0`).
@@ -5298,7 +5316,7 @@ pub fn actor_pick_animations(e: &mut Engine, this: Ptr<Actor>, arg_2: f32, arg_3
                     }
                     0xc => {
                         if sit_state == 0 {
-                            let state = e.call(CONTROLLER_STATE, &args![controller]).u32();
+                            let state = engine_core::typed_call!(crate::dispatch::FAMILY, 0x005c_0880, crate::dispatch::forward::tesscriptfunctions_forward_to_member_controller_part_value(e, crate::word_as(controller)));
                             if state == 1 {
                                 set_anim_action(e, this, 0xffff_ffff, Ptr::NULL);
                             } else if state == 2 && !slot1_sequence.is_null() {
@@ -5472,7 +5490,7 @@ pub fn actor_pick_animations(e: &mut Engine, this: Ptr<Actor>, arg_2: f32, arg_3
     if new_action == -1 {
         if sit_state == 0 {
             if matches!(queued_action, -1 | 2 | 4 | 0xc) {
-                let state = e.call(CONTROLLER_STATE, &args![controller]).u32();
+                let state = engine_core::typed_call!(crate::dispatch::FAMILY, 0x005c_0880, crate::dispatch::forward::tesscriptfunctions_forward_to_member_controller_part_value(e, crate::word_as(controller)));
                 if state == 0 {
                     if !slot1_sequence.is_null() {
                         let transform =
@@ -5923,7 +5941,14 @@ pub fn actor_pick_animations(e: &mut Engine, this: Ptr<Actor>, arg_2: f32, arg_3
             if weapon_form.is_null() {
                 e.call(ANIMATION_SET_SPEED, &args![animation, 1.0f32]);
             } else {
-                let base_speed = e.call(WEAPON_FLOAT, &args![weapon_form]).f32();
+                let base_speed = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004e_4620,
+                    crate::cell_refs::records::get_tes_water_form_f_noise_wind_speed1(
+                        e,
+                        crate::word_as(weapon_form)
+                    )
+                );
                 let speed_pointer = e.mem.alloc(4);
                 e.mem.set_f32(speed_pointer, base_speed);
                 e.call(
@@ -9383,7 +9408,14 @@ fn draw_hit_arrow_in_frame(e: &mut Engine, this: Ptr<Actor>, frame: u32) {
 fn play_weapon_sound(e: &mut Engine, this: Ptr<Actor>, sound_set: u32) {
     e.with_stack(0x164, |e, frame| {
         let handle = frame.addr() + 0xa0;
-        let file_name = e.call(SOUND_SET_FILE_NAME, &args![sound_set]).u32();
+        let file_name = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0051_1840,
+            crate::dispatch::forward::forward_to_member_get_location_name(
+                e,
+                crate::word_as(sound_set)
+            )
+        );
         let audio = typed_call!(
             game_update::FAMILY,
             0x0045_3a70,
@@ -10215,8 +10247,6 @@ const PLAYER_EXPORT_PROGRESS_DATA: u32 = 0x0094_ed40;
 /// `PlayerCharacter::SetSlowMoCamera` (Xbox PDB).
 const PLAYER_SET_SLOW_MO_CAMERA: u32 = 0x0093_e530;
 const SLOW_MO_SETTING: u32 = 0x011d_00fc;
-/// `ContinuousBeamProjectile::SetKill` (Xbox PDB).
-const CONTINUOUS_BEAM_PROJECTILE_SET_KILL: u32 = 0x009a_b9a0;
 /// The pointer that is the `this` of `fn_0089f4e0`.
 const MAGIC_SHADER_HOLDER: u32 = 0x011c_3f2c;
 /// RTTI type descriptor of `TESActorBase` and of `TESCreature`.
@@ -11450,7 +11480,15 @@ fn kill(e: &mut Engine, this: Ptr<Actor>, attacker: Ptr<Actor>, damage: f32) {
         }
         let beam = e.mem.u32(this.addr() + 0x1a0);
         if beam != 0 {
-            e.call(CONTINUOUS_BEAM_PROJECTILE_SET_KILL, &args![beam, this]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x009a_b9a0,
+                crate::dispatch::forward::continuous_beam_projectile_set_kill(
+                    e,
+                    crate::word_as(beam),
+                    crate::word_as(this)
+                )
+            );
         }
         destroy_kill_sound_handles(e, handles);
     });
@@ -13627,9 +13665,6 @@ const GET_Z_ANGLE_FROM_VECTOR: u32 = 0x004b_13c0;
 const ANGLE_DIFFERENCE: u32 = 0x004b_15e0;
 /// Settings object whose byte forces the head tracking on (`0x011df6d0`).
 const SETTING_BOOL_11DF6D0: u32 = 0x011d_f6d0;
-/// `004ade00`, cdecl: the actor's 3D node and the value of `fn_008a30f0`;
-/// returns a node.
-const NODE_FN_4ADE00: u32 = 0x004a_de00;
 /// The controller type descriptor the head tracking asks for (`0x011f3e6c`).
 const CONTROLLER_TYPE_11F3E6C: u32 = 0x011f_3e6c;
 /// Controller slot `0xc4` (takes `0`).
@@ -13668,8 +13703,6 @@ const PLAYER_TRACK_DISTANCE: u32 = 0x0101_3d84;
 const OTHER_TRACK_DISTANCE: u32 = 0x0101_6410;
 /// Process slot `0x674` (takes a number).
 const PROCESS_SLOT_674: u32 = 0x674;
-/// `PackageLocation::GetLocType` (Xbox PDB).
-const PACKAGE_LOCATION_GET_LOC_TYPE_FN: u32 = 0x0067_8ca0;
 /// `TESObjectREFR::IsFurniture` (Xbox PDB).
 const REFR_IS_FURNITURE: u32 = 0x0056_8680;
 /// A form pointer the packages compare locations with (`0x011ca248`).
@@ -13697,7 +13730,16 @@ fn head_tracking_controller_blocks(e: &mut Engine, this: Ptr<Actor>) -> bool {
             .into_ret()
             .u32();
         let body = e.vcall(this.addr(), ACTOR_SLOT_1D0, &args![]).u32();
-        node = e.call(NODE_FN_4ADE00, &args![body, key]).u32();
+        node = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_de00,
+            crate::dispatch::forward::ni_fixed_string_forward_get_object_by_name(
+                e,
+                crate::word_as(body),
+                crate::word_as(key)
+            )
+        )
+        .addr();
     }
     if node == 0 {
         return false;
@@ -15057,8 +15099,15 @@ pub fn fn_008a40e0(e: &mut Engine, this: Ptr<Actor>, other: u32) -> u8 {
                         )
                         .into_ret()
                         .u32();
-                        if e.call(PACKAGE_LOCATION_GET_LOC_TYPE_FN, &args![location])
-                            .u32()
+                        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x0067_8ca0,
+                            crate::forms::records::package_location_get_loc_type(
+                                e,
+                                crate::word_as(location)
+                            )
+                        ))
+                        .u32()
                             == 3
                         {
                             return 0;
@@ -16307,8 +16356,6 @@ const OBJECT_CONSTRUCT_62AEA0: u32 = 0x0062_aea0;
 const OBJECT_FN_5DBF20: u32 = 0x005d_bf20;
 /// `00541c80`: thiscall, returns a sound handle-like object.
 const PICK_HANDLE_541C80: u32 = 0x0054_1c80;
-/// `007a9280`: thiscall test on the VATS singleton.
-const VATS_TEST_7A9280: u32 = 0x007a_9280;
 /// `GetTickCount` (the import slot).
 const IMPORT_GET_TICK_COUNT: u32 = 0x00fd_f060;
 /// Deadline (a tick count) before which the combat dialogue is not started
@@ -18490,7 +18537,15 @@ fn hit_me_player_feedback(e: &mut Engine, s: &mut HitMe) {
                 SETTING_HIT_OUT_RUMBLE_PULSE,
                 None,
             );
-        } else if e.call(VATS_TEST_7A9280, &args![VATS_SINGLETON]).bool() {
+        } else if (engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x007a_9280,
+            crate::interface::records::get_message_menu_entry_b_is_modal(
+                e,
+                crate::word_as(VATS_SINGLETON)
+            )
+        ) != 0)
+        {
             let scale = x87_mul(
                 f64::from(engine_core::typed_call!(
                     crate::interface::FAMILY,
@@ -18727,9 +18782,6 @@ fn hit_bark_cooling_down(e: &mut Engine, now: u32) -> bool {
     e.global::<u32>(HIT_BARK_DEADLINE) > now
 }
 
-/// `004aae30`: cdecl, takes what `0043fcd0` returned and the result of
-/// `004c69f0`; returns an object or zero.
-const FIND_BY_NAME_4AAE30: u32 = 0x004a_ae30;
 /// The `this` of [`MESSAGE_TEXT`] for the first lookup of `fn_008a4af0`.
 const HIT_NAME_SOURCE_FIRST: u32 = 0x011c_c83c;
 /// The `this` of [`MESSAGE_TEXT`] for the fall-back lookup.
@@ -18755,8 +18807,6 @@ const HIT_ZERO_DOUBLE: u32 = 0x0101_2060;
 const HIT_ONE_DOUBLE: u32 = 0x0101_2070;
 /// `30.0f`: handed to `008a50d0`.
 const HIT_REACH: u32 = 0x0101_8f5c;
-/// `0043b1b0`: thiscall on the result of `00413f40`, returns text.
-const HIT_NAME_STRING_43B1B0: u32 = 0x0043_b1b0;
 /// `00c806b0`: cdecl (the value `0043fcd0` returned, the ray object, zero);
 /// returns a result or zero.
 const HIT_RAY_C806B0: u32 = 0x00c8_06b0;
@@ -18833,10 +18883,24 @@ fn hit_me_ov2_body(
     {
         return;
     }
-    let first_name = e.call(MESSAGE_TEXT, &args![HIT_NAME_SOURCE_FIRST]).u32();
-    let found = e
-        .call(FIND_BY_NAME_4AAE30, &args![collision, first_name])
-        .u32();
+    let first_name = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x004c_69f0,
+        crate::dispatch::forward::inventorychanges_forward_string_object_to_chars(
+            e,
+            crate::word_as(HIT_NAME_SOURCE_FIRST)
+        )
+    );
+    let found = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_ae30,
+        crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+            e,
+            crate::word_as(collision),
+            crate::word_as(first_name)
+        )
+    )
+    .addr();
     let node = e.vcall(source.addr(), ACTOR_SLOT_1D0, &args![]).u32();
     if node != 0 {
         let rotation = engine_core::typed_call!(
@@ -19040,8 +19104,24 @@ fn hit_me_ov2_body(
                 }
             }
             if picked == 0 {
-                let name = e.call(MESSAGE_TEXT, &args![HIT_NAME_SOURCE_FALLBACK]).u32();
-                picked = e.call(FIND_BY_NAME_4AAE30, &args![collision, name]).u32();
+                let name = engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x004c_69f0,
+                    crate::dispatch::forward::inventorychanges_forward_string_object_to_chars(
+                        e,
+                        crate::word_as(HIT_NAME_SOURCE_FALLBACK)
+                    )
+                );
+                picked = engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x004a_ae30,
+                    crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                        e,
+                        crate::word_as(collision),
+                        crate::word_as(name)
+                    )
+                )
+                .addr();
             }
             if picked != 0 {
                 let object = typed_call!(
@@ -19051,7 +19131,11 @@ fn hit_me_ov2_body(
                 )
                 .into_ret()
                 .u32();
-                let text = e.call(HIT_NAME_STRING_43B1B0, &args![object]).u32();
+                let text = engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0043_b1b0,
+                    crate::dispatch::forward::modelloader_forward(e, crate::word_as(object))
+                );
                 typed_call!(leaf::FAMILY, 0x0040_fbe0, leaf::nothing(e); words HIT_AT_FORMAT, text);
             }
             e.call(HIT_APPLY_CB9320, &args![found, copy_a, picked]);

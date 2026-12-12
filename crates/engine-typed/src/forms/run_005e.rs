@@ -500,7 +500,15 @@ pub fn resolve_loaded_ids(e: &mut Engine, this: Ptr, file: Ptr) {
     );
     if id != 0 {
         let form = resolve_form_id(e, file, id, TYPE_BGS_IMPACT_DATA_SET);
-        e.call(0x0050_0a20, &args![this, form]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0050_0a20,
+            crate::forms::records::set_bgs_terminal_p_password(
+                e,
+                crate::word_as(this),
+                crate::word_as(form)
+            )
+        );
     }
     let id = typed_call!(FAMILY, 0x005e_3fc0, impact_set_id(e, this));
     if id != 0 {
@@ -720,7 +728,6 @@ const GET_TES_CHUNK: u32 = 0x0047_26b0;
 const NEXT_CHUNK: u32 = 0x0047_26f0;
 const GET_CHUNK_DATA: u32 = 0x0047_27f0;
 const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
-const CHUNK_SIZE: u32 = 0x0040_1660;
 const FILE_FIXES_IDS: u32 = 0x0040_1680;
 /// The form vtable slots the load calls: the editor id read and the bounds load.
 const SET_EDITOR_ID_SLOT: u32 = 0x134;
@@ -854,7 +861,14 @@ pub fn idle_marker_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         }
         match tag {
             CHUNK_EDID => {
-                let size = e.call(CHUNK_SIZE, &args![file]).u32();
+                let size = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1660,
+                    crate::forms::records::get_tes_file_m_actual_chunk_size(
+                        e,
+                        crate::word_as(file)
+                    )
+                );
                 e.with_stack(size.wrapping_add(15) & !15, |e, block| {
                     e.call(GET_CHUNK_DATA_SIZED, &args![file, block, 0x200u32]);
                     e.vcall(base, SET_EDITOR_ID_SLOT, &args![block]);
@@ -870,7 +884,15 @@ pub fn idle_marker_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 );
             }
             CHUNK_IDLC => {
-                if e.call(CHUNK_SIZE, &args![file]).u32() == 1 {
+                if typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1660,
+                    crate::forms::records::get_tes_file_m_actual_chunk_size(
+                        e,
+                        crate::word_as(file)
+                    )
+                ) == 1
+                {
                     e.call(
                         GET_CHUNK_DATA_SIZED,
                         &args![file, base.wrapping_add(0x35), 1u32],
@@ -920,7 +942,15 @@ pub fn idle_marker_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             CHUNK_IDLA => {
                 if e.mem.u32(base.wrapping_add(0x38)) != 0 {
                     let bytes = u32::from(e.mem.u8(base.wrapping_add(0x35))) << 2;
-                    if e.call(CHUNK_SIZE, &args![file]).u32() == bytes {
+                    if typed_call!(
+                        crate::forms::FAMILY,
+                        0x0040_1660,
+                        crate::forms::records::get_tes_file_m_actual_chunk_size(
+                            e,
+                            crate::word_as(file)
+                        )
+                    ) == bytes
+                    {
                         let array = e.mem.u32(base.wrapping_add(0x38));
                         e.call(GET_CHUNK_DATA_SIZED, &args![file, array, bytes]);
                         if e.call(FILE_FIXES_IDS, &args![file]).bool() {
@@ -1180,7 +1210,6 @@ const NOTE_FULL_NAME_VTABLE: u32 = 0x0104_683c;
 const NOTE_ICON_VTABLE: u32 = 0x0104_681c;
 const NOTE_SOUNDS_VTABLE: u32 = 0x0104_6808;
 const SOUNDS_DESTRUCT: u32 = 0x0047_b520;
-const ICON_DESTRUCT: u32 = 0x0040_2c40;
 const MODEL_DESTRUCT: u32 = 0x0048_9070;
 const FADE_NODE_CONSTRUCT: u32 = 0x00b4_e150;
 const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
@@ -1313,7 +1342,14 @@ pub fn note_destruct(e: &mut Engine, this: Ptr) {
         crate::scene::containers::list_destruct(e, crate::word_as(base.wrapping_add(0x74)))
     );
     e.call(SOUNDS_DESTRUCT, &args![base.wrapping_add(0x60)]);
-    e.call(ICON_DESTRUCT, &args![base.wrapping_add(0x54)]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_2c40,
+        crate::dispatch::forward::forward_texture_destruct(
+            e,
+            crate::word_as(base.wrapping_add(0x54))
+        )
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0059_1300,
@@ -1377,7 +1413,14 @@ pub fn note_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         }
         match tag {
             CHUNK_EDID => {
-                let size = e.call(CHUNK_SIZE, &args![file]).u32();
+                let size = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1660,
+                    crate::forms::records::get_tes_file_m_actual_chunk_size(
+                        e,
+                        crate::word_as(file)
+                    )
+                );
                 e.with_stack(size.wrapping_add(15) & !15, |e, block| {
                     e.call(GET_CHUNK_DATA_SIZED, &args![file, block, 0x200u32]);
                     e.vcall(base, SET_EDITOR_ID_SLOT, &args![block]);
@@ -1443,7 +1486,14 @@ pub fn note_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 });
             }
             CHUNK_XNAM => {
-                let size = e.call(CHUNK_SIZE, &args![file]).u32();
+                let size = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1660,
+                    crate::forms::records::get_tes_file_m_actual_chunk_size(
+                        e,
+                        crate::word_as(file)
+                    )
+                );
                 if size != 0 {
                     e.with_stack(size.wrapping_add(15) & !15, |e, block| {
                         e.call(GET_CHUNK_DATA_SIZED, &args![file, block, size]);
@@ -2132,7 +2182,6 @@ const CHALLENGE_CONSTRUCT_TEXT: u32 = 0x0040_2d00;
 const CHALLENGE_CONSTRUCT_ICON: u32 = 0x0040_2c20;
 const CHALLENGE_CONSTRUCT_DATA: u32 = 0x0047_a130;
 const CHALLENGE_DESTRUCT_DATA: u32 = 0x0047_a1a0;
-const CHALLENGE_DESTRUCT_ICON: u32 = 0x0040_2c40;
 
 // Typed from 005f4d60
 /// Whether the animation group type of the `u16` at +0x10 (`005f2440`) is 0xE4 or 0xEC to 0xEF
@@ -2232,7 +2281,11 @@ pub fn challenge_destruct(e: &mut Engine, this: Ptr) {
         crate::dispatch::refs::nothing_1(e, crate::word_as(this))
     );
     e.call(CHALLENGE_DESTRUCT_DATA, &args![base + 0x44]);
-    e.call(CHALLENGE_DESTRUCT_ICON, &args![base + 0x38]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_2c40,
+        crate::dispatch::forward::forward_texture_destruct(e, crate::word_as(base + 0x38))
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0059_1300,
@@ -2294,7 +2347,6 @@ const VOICE_TYPE_TYPE: u32 = 0x0118_6318;
 const FILE_GET_FORM_TYPE: u32 = 0x0047_2660;
 const FILE_GET_CHUNK: u32 = 0x0047_26b0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
-const FILE_CHUNK_SIZE: u32 = 0x0040_1660;
 const FILE_GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 /// The chunk tags of a voice type.
 const SIG_EDID: u32 = 0x4449_4445;
@@ -2388,7 +2440,14 @@ pub fn voice_type_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         }
         match chunk {
             SIG_EDID => {
-                let size = e.call(FILE_CHUNK_SIZE, &args![file]).u32();
+                let size = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1660,
+                    crate::forms::records::get_tes_file_m_actual_chunk_size(
+                        e,
+                        crate::word_as(file)
+                    )
+                );
                 e.with_stack(size, |e, buffer| {
                     e.call(FILE_GET_CHUNK_DATA_SIZED, &args![file, buffer, 0x200u32]);
                     e.vcall(this.addr(), 0x134, &args![buffer]);

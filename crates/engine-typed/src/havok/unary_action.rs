@@ -24,8 +24,6 @@ const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 /// The map lookup `CopyMembers` finds the copy of the target with (`00a53c30`, `ECX` = the
 /// map, `(key, out)` with the found value stored at `out`; answers whether it was found).
 const MAP_LOOKUP: u32 = 0x00a5_3c30;
-/// The jump thunk at `00ba87d0` (to `00a5d470`) `IsEqual` starts with: `(this, other)`.
-const BASE_IS_EQUAL: u32 = 0x00ba_87d0;
 /// `bhkWorld::Add_ov3` (Xbox PDB, `00c6b3c0`, `ECX` = the world, one word).
 const WORLD_ADD: u32 = 0x00c6_b3c0;
 /// `hkOstream` (Xbox PDB name of `00cc0500`: `ECX` = the stream object, `(buffer, size,
@@ -154,7 +152,11 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: u32) {
 
 // Typed from 00c868f0
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !e.call(BASE_IS_EQUAL, &args![this, other]).bool() {
+    if !engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ba_87d0,
+        crate::dispatch::forward::forward_34(e, crate::word_as(this), crate::word_as(other))
+    ) {
         return false;
     }
     target_entity(e, this) == target_entity(e, other)

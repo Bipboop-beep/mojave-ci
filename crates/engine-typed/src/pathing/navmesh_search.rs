@@ -89,16 +89,12 @@ const NODE_SCRAP_ARRAY_VTABLE: u32 = 0x0106_b674;
 /// The vtable `006a8a00` / `006a85b0` set (`BSSimpleArray` of A* node pointers).
 const NODE_ARRAY_VTABLE: u32 = 0x0106_b688;
 
-/// `00982610(heap)`: the node heap's destructor.
-const NODE_HEAP_DESTRUCT: u32 = 0x0098_2610;
 /// `0052ce20(queue, fitness)`: sets the queue's maximum fitness.
 const QUEUE_SET_MAX_FITNESS: u32 = 0x0052_ce20;
 /// `00aa5410(heap, size)`: the scrap heap's constructor.
 const SCRAP_HEAP_CONSTRUCT: u32 = 0x00aa_5410;
 /// `00aa42e0(manager)`: the thread's scrap heap.
 const GET_THREAD_SCRAP_HEAP: u32 = 0x00aa_42e0;
-/// `0040fca0(milliseconds)` (cdecl): sleeps (through the import at `00fdf104`).
-const SLEEP: u32 = 0x0040_fca0;
 /// `00996800(map)`: empties the node map.
 const NODE_MAP_CLEAR: u32 = 0x0099_6800;
 /// `00996840(map, key)`: the node map bucket of a key.
@@ -398,7 +394,11 @@ pub fn search_dtor(e: &mut Engine, this: Ptr<NavMeshSearch>) {
         0x0048_3710,
         crate::dispatch::refs::nothing_1(e, crate::word_as(this.addr().wrapping_add(0x14)))
     );
-    e.call(NODE_HEAP_DESTRUCT, &args![this.addr().wrapping_add(4)]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0098_2610,
+        crate::dispatch::forward::run_forward_5(e, crate::word_as(this.addr().wrapping_add(4)))
+    );
 }
 
 // Typed from 006a7fb0
@@ -766,7 +766,11 @@ pub fn search_loop(e: &mut Engine, this: Ptr<NavMeshSearch>) -> Ptr<AStarNode> {
                 yields += 1;
                 if yields == 50 {
                     yields = 0;
-                    e.call(SLEEP, &args![0u32]);
+                    typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0040_fca0,
+                        crate::dispatch::forward::forward_sleep_import(e, 0u32)
+                    );
                 }
             }
             previous = e.get(this, NavMeshSearch::last_searched_node);

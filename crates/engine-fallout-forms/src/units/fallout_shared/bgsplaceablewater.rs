@@ -180,15 +180,15 @@ pub fn fn_004fc420(e: &mut Engine, this: Ptr, value: u8) {
 pub fn fn_004fc2e0(e: &mut Engine, this: Ptr) {
     let flags = e.call(FLAGS_ADDRESS, &args![this]).u32();
     e.call(CLEAR_TWO_WORDS, &args![flags]);
-    fn_004fc360(e, this, 1);
-    fn_004fc380(e, this, 1);
-    fn_004fc3a0(e, this, 1);
-    fn_004fc3c0(e, this, 1);
-    fn_004fc3e0(e, this, 1);
-    fn_004fc400(e, this, 1);
-    fn_004fc450(e, this, 0);
-    fn_004fc470(e, this, 0);
-    fn_004fc490(e, this, 1);
+    e.call(0x004f_c360, &engine_core::args![this, 1u8]);
+    e.call(0x004f_c380, &engine_core::args![this, 1u8]);
+    e.call(0x004f_c3a0, &engine_core::args![this, 1u8]);
+    e.call(0x004f_c3c0, &engine_core::args![this, 1u8]);
+    e.call(0x004f_c3e0, &engine_core::args![this, 1u8]);
+    e.call(0x004f_c400, &engine_core::args![this, 1u8]);
+    e.call(0x004f_c450, &engine_core::args![this, 0u8]);
+    e.call(0x004f_c470, &engine_core::args![this, 0u8]);
+    e.call(0x004f_c490, &engine_core::args![this, 1u8]);
     fn_004fc420(e, this, 1);
 }
 
@@ -295,18 +295,18 @@ pub fn fn_004fc540(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 });
                 e.mem.set_u32(base + 0x4c, value);
                 e.mem.set_u32(base + 0x48, 0);
-                fn_004fc360(e, this, 1);
-                fn_004fc380(e, this, 1);
-                fn_004fc3a0(e, this, 1);
-                fn_004fc3c0(e, this, 1);
-                fn_004fc3e0(e, this, 1);
-                fn_004fc400(e, this, 1);
-                fn_004fc450(e, this, 0);
+                e.call(0x004f_c360, &engine_core::args![this, 1u8]);
+                e.call(0x004f_c380, &engine_core::args![this, 1u8]);
+                e.call(0x004f_c3a0, &engine_core::args![this, 1u8]);
+                e.call(0x004f_c3c0, &engine_core::args![this, 1u8]);
+                e.call(0x004f_c3e0, &engine_core::args![this, 1u8]);
+                e.call(0x004f_c400, &engine_core::args![this, 1u8]);
+                e.call(0x004f_c450, &engine_core::args![this, 0u8]);
             }
             CHUNK_DNAM => {
                 e.call(FILE_GET_CHUNK_DATA, &args![file, base + 0x48, 8u32]);
                 if e.call(FILE_VERSION, &args![file]).u16() < 9 {
-                    fn_004fc450(e, this, 0);
+                    e.call(0x004f_c450, &engine_core::args![this, 0u8]);
                 }
                 if e.call(FILE_SWAPS, &args![file]).bool() {
                     e.call(DNAM_SWAP, &args![base + 0x48]);

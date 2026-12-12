@@ -215,7 +215,12 @@ fn preload_model_with_animations(e: &mut Engine, form: u32) {
         STRING_COPY,
         &args![path_buffer, PATH_BUFFER_SIZE, model_path],
     );
-    let mut folder_end = fn_0040ab30(e, Ptr::new(path_buffer), 0x5c).addr();
+    let mut folder_end = e
+        .call(
+            0x0040_ab30,
+            &engine_core::args![Ptr::<()>::new(path_buffer), 0x5cu32],
+        )
+        .u32();
     let mut node = list;
     while folder_end != 0 && node != 0 {
         e.mem.set_u8(folder_end.wrapping_add(1), 0);
@@ -269,7 +274,12 @@ fn preload_model_with_animations(e: &mut Engine, form: u32) {
             STRING_APPEND,
             &args![path_buffer, PATH_BUFFER_SIZE, SPECIAL_ANIMS_SEPARATOR_TEXT],
         );
-        folder_end = fn_0040ab30(e, Ptr::new(path_buffer), 0x5c).addr();
+        folder_end = e
+            .call(
+                0x0040_ab30,
+                &engine_core::args![Ptr::<()>::new(path_buffer), 0x5cu32],
+            )
+            .u32();
         let mut node = e.call(MEMBER_LIST_AT_4, &args![animation]).u32();
         while node != 0 {
             e.mem.set_u8(folder_end.wrapping_add(1), 0);
@@ -714,7 +724,9 @@ fn unload_model_with_animations(e: &mut Engine, form: u32, unload: u8) {
             STRING_COPY,
             &args![path_buffer, PATH_BUFFER_SIZE, model_path],
         );
-        let mut folder_end = fn_0040ab30(e, buffer, 0x5c).addr();
+        let mut folder_end = e
+            .call(0x0040_ab30, &engine_core::args![buffer, 0x5cu32])
+            .u32();
         let mut node = list;
         while folder_end != 0 && node != 0 {
             e.mem.set_u8(folder_end.wrapping_add(1), 0);
@@ -768,7 +780,9 @@ fn unload_model_with_animations(e: &mut Engine, form: u32, unload: u8) {
                 STRING_APPEND,
                 &args![path_buffer, PATH_BUFFER_SIZE, SPECIAL_ANIMS_SEPARATOR_TEXT],
             );
-            folder_end = fn_0040ab30(e, buffer, 0x5c).addr();
+            folder_end = e
+                .call(0x0040_ab30, &engine_core::args![buffer, 0x5cu32])
+                .u32();
             let mut node = e.call(MEMBER_LIST_AT_4, &args![animation]).u32();
             while node != 0 {
                 e.mem.set_u8(folder_end.wrapping_add(1), 0);
@@ -1034,7 +1048,12 @@ fn finish_model_with_animations(e: &mut Engine, form: u32, count: i32) {
             e.with_stack(PATH_BUFFER_SIZE, |e, buffer| {
                 let buffer = buffer.addr();
                 e.call(STRING_COPY, &args![buffer, PATH_BUFFER_SIZE, model_path]);
-                let mut folder_end = fn_0040ab30(e, Ptr::new(buffer), 0x5c).addr();
+                let mut folder_end = e
+                    .call(
+                        0x0040_ab30,
+                        &engine_core::args![Ptr::<()>::new(buffer), 0x5cu32],
+                    )
+                    .u32();
                 let mut node = names;
                 while folder_end != 0 && node != 0 {
                     e.mem.set_u8(folder_end.wrapping_add(1), 0);
@@ -1092,7 +1111,12 @@ fn finish_model_with_animations(e: &mut Engine, form: u32, count: i32) {
                         STRING_APPEND,
                         &args![buffer, PATH_BUFFER_SIZE, SPECIAL_ANIMS_SEPARATOR_TEXT],
                     );
-                    folder_end = fn_0040ab30(e, Ptr::new(buffer), 0x5c).addr();
+                    folder_end = e
+                        .call(
+                            0x0040_ab30,
+                            &engine_core::args![Ptr::<()>::new(buffer), 0x5cu32],
+                        )
+                        .u32();
                     let mut node = e.call(MEMBER_LIST_AT_4, &args![animation]).u32();
                     while node != 0 {
                         e.mem.set_u8(folder_end.wrapping_add(1), 0);

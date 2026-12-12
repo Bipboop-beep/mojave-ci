@@ -703,8 +703,16 @@ pub fn create_alpha_property(e: &mut Engine) -> Ptr {
     } else {
         e.call(ALPHA_CONSTRUCT, &args![block]).u32()
     };
-    e.call(ALPHA_SET_BLENDING, &args![property, 0u32]);
-    e.call(ALPHA_SET_TESTING, &args![property, 1u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0049_ed90,
+        crate::dispatch::forward::bgsautowater_forward(e, crate::word_as(property), 0u8)
+    );
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_93c0,
+        crate::dispatch::forward::ni_alpha_property_set_flag_9(e, crate::word_as(property), 1u8)
+    );
     e.call(ALPHA_SET_TEST_MODE, &args![property, TEST_GREATER]);
     typed_call!(
         crate::ai::FAMILY,

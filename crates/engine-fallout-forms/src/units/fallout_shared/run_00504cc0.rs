@@ -74,7 +74,7 @@ pub fn fn_00505000(e: &mut Engine) -> u32 {
 /// are cleared (`memset`).
 pub fn fn_005050d0(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    let source = fn_00505000(e);
+    let source = e.call(0x0050_5000, &[]).u32();
     if source != 0 {
         let data = e.call(DATA_58_0043C490, &args![source]).u32();
         e.call(MEMCPY, &args![base + 0x58, data, 0x5cu32]);

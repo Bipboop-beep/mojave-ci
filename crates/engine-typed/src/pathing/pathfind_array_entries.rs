@@ -14,7 +14,6 @@ use engine_core::{args, Engine};
 
 const ARRAY_CONSTRUCT_ELEMENTS: u32 = 0x0049_f8f0;
 const SETTING_FLOAT_ADDRESS: u32 = 0x0040_3e20;
-const ANGLE_FUNCTION: u32 = 0x005b_9e80;
 const LOCATION_ASSIGN: u32 = 0x006d_cce0;
 const TRIANGLE_REFERENCE_ASSIGN: u32 = 0x0069_a690;
 const FLOAT_SIMPLE_ARRAY_DESTRUCT: u32 = 0x006d_b720;
@@ -69,7 +68,11 @@ pub fn pathing_init(e: &mut Engine) -> bool {
         let value_address = e.call(SETTING_FLOAT_ADDRESS, &args![setting]).u32();
         let degrees = e.mem.u32(value_address);
         let radians = x87_store32(x87_mul(x87_load32(degrees), degrees_to_radians));
-        let result = e.call(ANGLE_FUNCTION, &args![radians]).f32();
+        let result = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x005b_9e80,
+            crate::dispatch::forward::tesscriptfunctions_forward(e, crate::word_as(radians))
+        );
         e.set_global(destination, result);
     }
     true

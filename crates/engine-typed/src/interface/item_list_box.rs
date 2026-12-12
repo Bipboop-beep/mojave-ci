@@ -115,7 +115,6 @@ const REMOVE_ALL_SLOT: u32 = 0x1c;
 const HEALTH_SLOT: u32 = 0x10;
 /// The sorts' callees: `ItemChange::GetFullName` (thiscall) and the names' compare (cdecl).
 const ITEM_FULL_NAME: u32 = 0x004b_e2d0;
-const COMPARE_NAMES: u32 = 0x0046_9880;
 /// The word setting's vtable and the collection the interface settings are added to (`004de490`,
 /// its add the vtable's `+4`).
 const SETTING_VTABLE: u32 = 0x0102_2738;
@@ -860,7 +859,15 @@ pub fn fn_00719ef0(
 pub fn fn_00719c80(e: &mut Engine, first: u32, second: u32) -> i32 {
     let second_name = e.call(ITEM_FULL_NAME, &args![second]).u32();
     let first_name = e.call(ITEM_FULL_NAME, &args![first]).u32();
-    e.call(COMPARE_NAMES, &args![first_name, second_name]).i32()
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0046_9880,
+        crate::dispatch::forward::tesdatahandler_forward_mbscmp(
+            e,
+            crate::word_as(first_name),
+            crate::word_as(second_name)
+        )
+    )
 }
 
 // Typed from 00719ca0

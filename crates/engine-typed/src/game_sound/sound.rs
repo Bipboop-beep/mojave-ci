@@ -87,7 +87,6 @@ const GAME_SOUND_DESTRUCTOR: u32 = 0x00ae_93f0;
 const SECOND_BUFFERS: u32 = 0x011f_7128;
 /// `ov_read` / `ov_clear` (the Ogg Vorbis import thunks).
 const OV_READ: u32 = 0x00ee_8204;
-const OV_CLEAR: u32 = 0x00ee_81e6;
 /// `BSGameSound`'s constructor, the memory manager's allocation,
 /// and the point a new sound is placed at.
 const GAME_SOUND_CONSTRUCTOR: u32 = 0x00ae_9360;
@@ -102,9 +101,6 @@ const SEEK_MODES: u32 = 0x010a_2480;
 /// for (`.ogg`, `.mp3`, `.wav`).
 const STRSTR: u32 = 0x00ec_7750;
 const OV_OPEN_CALLBACKS: u32 = 0x00ee_81fe;
-const OV_INFO: u32 = 0x00ee_81f8;
-const OV_SEEKABLE: u32 = 0x00ee_81f2;
-const OV_PCM_TOTAL: u32 = 0x00ee_81ec;
 const OGG: u32 = 0x010a_3dbc;
 const MP3: u32 = 0x0103_3ad8;
 const WAV: u32 = 0x0107_ce2c;
@@ -921,7 +917,11 @@ pub fn construct_reader(e: &mut Engine, this: Ptr) -> Ptr {
 /// deleted (slot 0 with 1) and cleared. The `NV_AUDIO_CHECK` diagnostic takes no notes here.
 pub fn destroy_reader(e: &mut Engine, this: Ptr) {
     if e.mem.u8(this.addr() + READER_OPEN) != 0 {
-        e.call(OV_CLEAR, &args![this]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ee_81e6,
+            crate::dispatch::forward::forward_77(e, crate::word_as(this))
+        );
     }
     let file = field(e, this, READER_FILE);
     if file != 0 {
@@ -1234,10 +1234,23 @@ pub fn open_reader(e: &mut Engine, this: Ptr, name: u32) -> u8 {
             return 0;
         }
         e.mem.set_u8(this.addr() + READER_OPEN, 1);
-        let info = e.call(OV_INFO, &args![this, u32::MAX]).u32();
+        let info = typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ee_81f8,
+            crate::dispatch::forward::forward_80(e, crate::word_as(this), crate::word_as(u32::MAX))
+        );
         set_field(e, this, 0x2d8, info);
-        if e.call(OV_SEEKABLE, &args![this]).u32() != 0 {
-            let total = e.call(OV_PCM_TOTAL, &args![this, 0u32]).u32();
+        if typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ee_81f2,
+            crate::dispatch::forward::forward_79(e, crate::word_as(this))
+        ) != 0
+        {
+            let total = typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ee_81ec,
+                crate::dispatch::forward::forward_78(e, crate::word_as(this), crate::word_as(0u32))
+            );
             set_field(e, this, 0x2d4, total);
         }
         1

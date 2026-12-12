@@ -354,7 +354,10 @@ pub fn fn_005edc30(e: &mut Engine, this: Ptr) {
     fn_005edbd0(e, Ptr::new(base + 0xf4));
     fn_005edb70(e, Ptr::new(base + 0xd0));
     fn_005edb10(e, Ptr::new(base + 0x90));
-    fn_005edaf0(e, Ptr::new(base + 0x40));
+    e.call(
+        0x005e_daf0,
+        &engine_core::args![Ptr::<()>::new(base + 0x40)],
+    );
     e.call(0x0048_9070, &args![base + 0x18]);
     e.call(0x0048_3630, &args![this]);
 }

@@ -430,7 +430,7 @@ pub fn teswaterform_load(e: &mut Engine, this: Ptr<TESWaterForm>, file: Ptr) -> 
             }
             SIG_XNAM => {
                 let word = chunk_word(e, file);
-                fn_0057f890(e, this, word);
+                e.call(0x0057_f890, &engine_core::args![this, word]);
             }
             _ => {}
         }
@@ -591,27 +591,27 @@ pub fn teswaterform_get_placeable_lod_water(e: &mut Engine, this: Ptr<TESWaterFo
         let p = lod_water(e, this);
         e.call(0x0048_4490, &args![p]);
         let p = lod_water(e, this);
-        fn_005805a0(e, p, 1);
+        e.call(0x0058_05a0, &engine_core::args![p, 1u8]);
         let p = lod_water(e, this);
         e.call(0x004f_c360, &args![p, true]);
         let p = lod_water(e, this);
         e.call(0x004f_c3e0, &args![p, false]);
         let p = lod_water(e, this);
-        fn_00580540(e, p, 0);
+        e.call(0x0058_0540, &engine_core::args![p, 0u8]);
         let p = lod_water(e, this);
         e.call(0x004f_c380, &args![p, false]);
         let p = lod_water(e, this);
         e.call(0x004f_c3a0, &args![p, true]);
         let p = lod_water(e, this);
-        fn_005802d0(e, p, 1);
+        e.call(0x0058_02d0, &engine_core::args![p, 1u8]);
         let p = lod_water(e, this);
-        fn_005802f0(e, p, 0);
+        e.call(0x0058_02f0, &engine_core::args![p, 0u8]);
         let p = lod_water(e, this);
         e.call(0x004f_c3c0, &args![p, true]);
         let p = lod_water(e, this);
-        fn_00580560(e, p, 0);
+        e.call(0x0058_0560, &engine_core::args![p, 0u8]);
         let p = lod_water(e, this);
-        fn_00580580(e, p, 0);
+        e.call(0x0058_0580, &engine_core::args![p, 0u8]);
         e.with_stack(0x104, |e, name| {
             e.call(
                 0x0040_6d00,
@@ -834,8 +834,8 @@ pub fn fn_0057fde0(e: &mut Engine, this: Ptr<TESWaterForm>, source: u32) {
     e.call(MEMCPY, &args![to, from, 0xc4u32]);
     let word = e.call(SNAM_GET, &args![other]).u32();
     e.call(SNAM_STORE, &args![this, word]);
-    let spell = fn_0057fed0(e, other_form);
-    fn_0057f890(e, this, spell);
+    let spell = e.call(0x0057_fed0, &engine_core::args![other_form]).u32();
+    e.call(0x0057_f890, &engine_core::args![this, spell]);
     e.call(
         MEMCPY,
         &args![
@@ -850,7 +850,7 @@ pub fn fn_0057fde0(e: &mut Engine, this: Ptr<TESWaterForm>, source: u32) {
         &args![other + WATER_NOISE_TEXTURE],
     );
     let text = fn_0057fda0(e, other_form);
-    fn_0057fef0(e, this, text);
+    e.call(0x0057_fef0, &engine_core::args![this, text]);
 }
 
 // Translated from 0057fed0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -919,7 +919,9 @@ pub fn fn_0057ff10(e: &mut Engine, this: Ptr<TESWaterForm>, other: u32) -> bool 
     if fn_0057fda0(e, this) != fn_0057fda0(e, other_form) {
         return true;
     }
-    if fn_0057fed0(e, this) != fn_0057fed0(e, other_form) {
+    if e.call(0x0057_fed0, &engine_core::args![this]).u32()
+        != e.call(0x0057_fed0, &engine_core::args![other_form]).u32()
+    {
         return true;
     }
     e.call(
@@ -977,13 +979,13 @@ pub fn teswaterform_get_placeable_auto_water(e: &mut Engine, this: Ptr<TESWaterF
         let p = e.mem.u32(slot);
         e.call(0x004f_c450, &args![p, 1u32]);
         let p = e.mem.u32(slot);
-        fn_00580310(e, Ptr::new(p), 1);
+        e.call(0x0058_0310, &engine_core::args![Ptr::<()>::new(p), 1u8]);
         let p = e.mem.u32(slot);
         e.call(0x004f_c3a0, &args![p, 1u32]);
         let p = e.mem.u32(slot);
-        fn_005802d0(e, Ptr::new(p), 1);
+        e.call(0x0058_02d0, &engine_core::args![Ptr::<()>::new(p), 1u8]);
         let p = e.mem.u32(slot);
-        fn_005802f0(e, Ptr::new(p), 1);
+        e.call(0x0058_02f0, &engine_core::args![Ptr::<()>::new(p), 1u8]);
         // The 0x10C-byte local at EBP-0x11C, of which 0x104 are passed on.
         e.with_stack(0x10c, |e, name| {
             e.call(

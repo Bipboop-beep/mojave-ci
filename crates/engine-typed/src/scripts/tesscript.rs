@@ -1069,9 +1069,6 @@ pub fn fn_005aa090(e: &mut Engine, this: Ptr<ScriptLocals>, _unused_0: u32) {
 const SCRIPT_VTABLE: u32 = 0x0103_7094;
 /// The form-type setter (`004f15a0(form, type)`).
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
-/// The deleting destructor of a variable list item (`0061cb30(item, flags)`) and the body of a
-/// referenced object's destructor (`007d9ec0(item)`).
-const SCRIPT_REFERENCED_OBJECT_DESTRUCT: u32 = 0x007d_9ec0;
 /// `Script` methods the copy of a result script reaches: `SetCompileData(size, data)`, the copies
 /// of its referenced objects and variables and `SetText(text)`.
 /// The TLS byte `Script::m_bSystemOutput`.
@@ -1243,7 +1240,11 @@ pub fn fn_005aa350(e: &mut Engine, this: Ptr<Script>) {
 
 // Typed from 005aa3f0
 pub fn fn_005aa3f0(e: &mut Engine, this: Ptr<ScriptReferencedObject>, flags: u32) -> Ptr {
-    e.call(SCRIPT_REFERENCED_OBJECT_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x007d_9ec0,
+        crate::dispatch::forward::startmenu_forward_string_destruct(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::draw_f::FAMILY,
@@ -1680,8 +1681,6 @@ pub fn fn_005aae20(e: &mut Engine) {
 
 const STRING_LENGTH: u32 = 0x0040_48e0;
 const STRING_COMPARE: u32 = 0x0040_4dc0;
-/// `00469880(first, second)` (`cdecl`), non-zero when the two texts differ.
-const TEXT_COMPARE: u32 = 0x0046_9880;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 /// `00474cb0(script)`, a test on a script that `fn_005ab040` combines with the name length.
 const SCRIPT_IS_NAMED_CHECK: u32 = 0x0047_4cb0;
@@ -2084,7 +2083,18 @@ pub fn script_compare_result_scripts(
             0x0055_b980,
             crate::ai_queries::queries::word_at_2c(e, crate::word_as(this))
         );
-        if e.call(TEXT_COMPARE, &args![own_text, other_text]).u32() != 0 {
+        if engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0046_9880,
+            crate::dispatch::forward::tesdatahandler_forward_mbscmp(
+                e,
+                crate::word_as(own_text),
+                crate::word_as(other_text)
+            )
+        ))
+        .u32()
+            != 0
+        {
             return true;
         }
     } else {
@@ -2407,7 +2417,6 @@ pub fn fn_005ab930(e: &mut Engine, source: u32, destination: u32, _unused_0: u32
 const FILE_RECORD_TYPE: u32 = 0x0047_2660;
 const FILE_CHUNK_TYPE: u32 = 0x0047_26b0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
-const FILE_CHUNK_SIZE: u32 = 0x0040_1660;
 const FILE_GET_CHUNK_VALUE: u32 = 0x0047_27f0;
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
 const FILE_IS_BIG_ENDIAN: u32 = 0x0040_1680;
@@ -2442,7 +2451,14 @@ pub fn script_load(e: &mut Engine, this: Ptr<Script>, file: Ptr) -> bool {
         }
         match chunk {
             CHUNK_EDID => {
-                let size = e.call(FILE_CHUNK_SIZE, &args![file]).u32();
+                let size = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1660,
+                    crate::forms::records::get_tes_file_m_actual_chunk_size(
+                        e,
+                        crate::word_as(file)
+                    )
+                );
                 e.with_stack(size.max(4), |e, text| {
                     e.call(FILE_GET_CHUNK_DATA, &args![file, text, 0x200u32]);
                     e.vcall(this.addr(), SLOT_SET_EDITOR_ID, &args![text]);
@@ -2493,7 +2509,14 @@ pub fn script_load(e: &mut Engine, this: Ptr<Script>, file: Ptr) -> bool {
             }
             CHUNK_SCVR => {
                 if current_variable != 0 {
-                    let size = e.call(FILE_CHUNK_SIZE, &args![file]).u32();
+                    let size = typed_call!(
+                        crate::forms::FAMILY,
+                        0x0040_1660,
+                        crate::forms::records::get_tes_file_m_actual_chunk_size(
+                            e,
+                            crate::word_as(file)
+                        )
+                    );
                     e.with_stack(size.max(4), |e, text| {
                         e.call(FILE_GET_CHUNK_DATA, &args![file, text, 0x200u32]);
                         e.call(STRING_SET, &args![current_variable + 0x18, text, 0u32]);
@@ -2501,7 +2524,14 @@ pub fn script_load(e: &mut Engine, this: Ptr<Script>, file: Ptr) -> bool {
                 }
             }
             CHUNK_SCDA => {
-                let size = e.call(FILE_CHUNK_SIZE, &args![file]).u32();
+                let size = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1660,
+                    crate::forms::records::get_tes_file_m_actual_chunk_size(
+                        e,
+                        crate::word_as(file)
+                    )
+                );
                 let data = new_zeroed(e, size);
                 e.set(this, Script::m_data, data);
                 typed_call!(

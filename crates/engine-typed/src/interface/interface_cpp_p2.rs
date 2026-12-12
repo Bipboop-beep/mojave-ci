@@ -1482,7 +1482,16 @@ pub fn fn_00707330(e: &mut Engine, name: u32) -> i32 {
         while index < 0x1c {
             let entry = e.mem.u32(TEXT_TABLE + 4 * index);
             let text = in_place::setting_text(e, entry);
-            if e.call(0x0046_9880, &args![text, name]).i32() == 0 {
+            if typed_call!(
+                crate::dispatch::FAMILY,
+                0x0046_9880,
+                crate::dispatch::forward::tesdatahandler_forward_mbscmp(
+                    e,
+                    crate::word_as(text),
+                    crate::word_as(name)
+                )
+            ) == 0
+            {
                 break;
             }
             index += 1;
@@ -1559,17 +1568,41 @@ pub fn fn_007073d0(e: &mut Engine, name: u32, dest: u32) -> bool {
         match e.mem.u8(buffer) {
             b's' | b'S' => {
                 let text = in_place::setting_text(e, setting);
-                e.call(0x0040_46f0, &args![dest, text]);
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0040_46f0,
+                    crate::dispatch::forward::effectitem_forward_2(
+                        e,
+                        crate::word_as(dest),
+                        crate::word_as(text)
+                    )
+                );
             }
             b'i' | b'I' => {
                 let value = e.mem.u32(value_at);
                 e.call(0x00ec_623a, &args![buffer, INTEGER_FORMAT, value]);
-                e.call(0x0040_46f0, &args![dest, buffer]);
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0040_46f0,
+                    crate::dispatch::forward::effectitem_forward_2(
+                        e,
+                        crate::word_as(dest),
+                        crate::word_as(buffer)
+                    )
+                );
             }
             b'f' | b'F' => {
                 let value = f64::from(e.mem.f32(value_at));
                 e.call(0x00ec_623a, &args![buffer, INTEGER_FORMAT, value]);
-                e.call(0x0040_46f0, &args![dest, buffer]);
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0040_46f0,
+                    crate::dispatch::forward::effectitem_forward_2(
+                        e,
+                        crate::word_as(dest),
+                        crate::word_as(buffer)
+                    )
+                );
             }
             b'b' | b'B' => {
                 let text = if e.mem.u8(value_at) == 1 {
@@ -1577,7 +1610,15 @@ pub fn fn_007073d0(e: &mut Engine, name: u32, dest: u32) -> bool {
                 } else {
                     FALSE_TEXT
                 };
-                e.call(0x0040_46f0, &args![dest, text]);
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0040_46f0,
+                    crate::dispatch::forward::effectitem_forward_2(
+                        e,
+                        crate::word_as(dest),
+                        crate::word_as(text)
+                    )
+                );
             }
             _ => {}
         }
@@ -1913,8 +1954,6 @@ const SETTING_MODS_TITLE: u32 = 0x011d_4024;
 const LANGUAGE_SETTING: u32 = 0x011c_3cb4;
 const WEIGHT_LIMIT_SETTING: u32 = 0x011c_6478;
 const WEIGHT_FACTOR_SETTING: u32 = 0x011c_64a8;
-/// `00408b20(a, b)`: string comparison (0 when equal).
-const COMPARE_TEXT: u32 = 0x0040_8b20;
 const ENGLISH_TEXT: u32 = 0x0101_8348;
 /// Constants in the exe: `100.0`, `10.0`, `41.0`, `1.0`, `2.0`, `20.0`
 /// (doubles) and `255.0` (`float`).
@@ -2901,7 +2940,16 @@ fn populate_item_stats(e: &mut Engine, frame: u32, item: u32, display: u32) {
 
     // Titles for languages other than English.
     let language = setting_text(e, LANGUAGE_SETTING);
-    if e.call(COMPARE_TEXT, &args![language, ENGLISH_TEXT]).i32() != 0 {
+    if typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_8b20,
+        crate::dispatch::forward::forward_strcmp(
+            e,
+            crate::word_as(language),
+            crate::word_as(ENGLISH_TEXT)
+        )
+    ) != 0
+    {
         for (setting, cell) in LANGUAGE_TITLES {
             let text = setting_text(e, setting);
             tile_set_text(e, cells[cell], title_trait, text);

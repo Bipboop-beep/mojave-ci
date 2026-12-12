@@ -139,10 +139,8 @@ const SKIN_DATA: u32 = 0x0055_85e0;
 const BONE_COUNT: u32 = 0x0080_41a0;
 const BONES: u32 = 0x0082_5c00;
 const BONE_NAME: u32 = 0x0041_3f40;
-const NAME_TEXT: u32 = 0x0043_b1b0;
 const SLOT_FIND_BY_NAME: u32 = 0x9c;
 const SET_BONE: u32 = 0x004a_dda0;
-const SET_ROOT: u32 = 0x0043_7730;
 const DEBUG_MESSAGE: u32 = 0x005b_5e40;
 const NO_BONE_MESSAGE: u32 = 0x0106_631c;
 /// The rotation's apply (`0043fa80`), the members' copies (`00a5dc80` for `NiNode`, `006e5cc0`
@@ -698,11 +696,23 @@ pub fn fix_skin_instances(e: &mut Engine, this: Ptr, root: u32, report: u8) {
             } else if report != 0 {
                 let bone = e.mem.u32(bones.wrapping_add(b.wrapping_mul(4)));
                 let name = e.call(BONE_NAME, &args![bone]).u32();
-                let text = e.call(NAME_TEXT, &args![name]).u32();
+                let text = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0043_b1b0,
+                    crate::dispatch::forward::modelloader_forward(e, crate::word_as(name))
+                );
                 e.call(DEBUG_MESSAGE, &args![NO_BONE_MESSAGE, text]);
             }
         }
-        e.call(SET_ROOT, &args![skin, this]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_7730,
+            crate::cell_refs::records::set_extra_say_to_topic_info_p_topic(
+                e,
+                crate::word_as(skin),
+                crate::word_as(this)
+            )
+        );
     }
 }
 

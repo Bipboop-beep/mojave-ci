@@ -32,15 +32,10 @@ const POOL_ALLOCATE: u32 = 0x00aa_3e40;
 const BASE_CONSTRUCT: u32 = 0x00c8_7c30;
 /// `bhkSerializable` methods: `Kill`, the clone lock and unlock.
 const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
-const CLONE_LOCK: u32 = 0x00c8_76f0;
-const CLONE_UNLOCK: u32 = 0x00c8_7700;
 /// `bhkShape` methods: `CopyMembers`, `CanShare`, `Link`, `LinkObject`.
 const SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
 const SHAPE_CAN_SHARE: u32 = 0x00c8_4ec0;
 const SHAPE_LINK: u32 = 0x00c8_4e50;
-const SHAPE_LINK_OBJECT: u32 = 0x00c8_4cc0;
-/// `NiObject::RegisterStreamables` reached through `00aa0ad0`, a jump to `00a81fe0`.
-const REGISTER_STREAMABLES: u32 = 0x00aa_0ad0;
 /// `NiStream` methods (`this` is the stream): `00a645b0` (unnamed, no arguments) and
 /// `GetObjectFromLinkID` (`00a63430`).
 const STREAM_UNNAMED_READ: u32 = 0x00a6_45b0;
@@ -354,7 +349,15 @@ pub fn bhk_convex_transform_shape_link_object(e: &mut Engine, this: Ptr, stream:
         0
     };
     e.mem.set_u32(cinfo + 8, object);
-    e.call(SHAPE_LINK_OBJECT, &args![this, stream]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_4cc0,
+        crate::dispatch::forward::bhk_shape_link_object(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
 }
 
 // Typed from 00cced20
@@ -371,7 +374,11 @@ pub fn bhk_convex_transform_shape_register_streamables(
     if child != 0 {
         e.vcall(child, 0x54, &args![stream]);
     }
-    e.call(REGISTER_STREAMABLES, &args![this, stream]).u8()
+    u8::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_0ad0,
+        crate::dispatch::forward::forward_31(e, crate::word_as(this), crate::word_as(stream))
+    ))
 }
 
 // Typed from 00cced60
@@ -396,10 +403,18 @@ pub fn bhk_convex_transform_shape_can_share(e: &mut Engine, this: Ptr, other: u3
 /// slot `0xC4` with `(clone, process)`. Answers the clone.
 pub fn bhk_convex_transform_shape_create_clone(e: &mut Engine, this: Ptr, process: u32) -> Ptr {
     let old = enter_scope(e);
-    e.call(CLONE_LOCK, &args![]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_76f0,
+        crate::dispatch::forward::bhk_serializable_clone_crit_lock(e)
+    );
     let clone = engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_ea70, fn_00ccea70(e));
     e.vcall(this.addr(), 0xc4, &args![clone, process]);
-    e.call(CLONE_UNLOCK, &args![]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_7700,
+        crate::dispatch::forward::bhk_serializable_clone_crit_unlock(e)
+    );
     leave_scope(e, old);
     clone
 }

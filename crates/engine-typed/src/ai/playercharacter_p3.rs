@@ -123,10 +123,6 @@ const MATRIX_TO_EULER: u32 = 0x00a5_92c0;
 
 const PICK_OBJECTS: u32 = 0x00e9_8e20;
 
-const PICKER_CLEAR: u32 = 0x00e9_8e10;
-
-const FIND_NODE_BY_NAME: u32 = 0x004a_ae30;
-
 const GUN_WOBBLE_GET_MATRIX: u32 = 0x008d_6970;
 
 const SOUND_HANDLE_SIZE: u32 = 0xc;
@@ -430,7 +426,11 @@ pub fn fn_00962950(e: &mut Engine, this: Ptr<PlayerCharacter>, target: u32) -> b
         0x0070_5fc0,
         crate::interface::interface_ranges::fn_00705fc0(e, crate::word_as(picker), 0u32)
     );
-    e.call(PICKER_CLEAR, &args![picker, 0u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00e9_8e10,
+        crate::dispatch::forward::forward_to_member_clear_array(e, crate::word_as(picker), 0u32)
+    );
     if found {
         return true;
     }
@@ -570,7 +570,16 @@ fn add_gun_wobble(e: &mut Engine, this: Ptr<PlayerCharacter>, frame: u32) {
                 0x0095_0bb0,
                 super::actor_update::player_3d(e, crate::word_as(player), 0u8)
             );
-            let aim_node = e.call(FIND_NODE_BY_NAME, &args![root, AIM_NODE_NAME]).u32();
+            let aim_node = typed_call!(
+                crate::dispatch::FAMILY,
+                0x004a_ae30,
+                crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                    e,
+                    crate::word_as(root),
+                    crate::word_as(AIM_NODE_NAME)
+                )
+            )
+            .addr();
             if typed_call!(FAMILY, 0x00963730, fn_00963730(e, Ptr::new(player))).addr() != 0 {
                 let limit: f32 = e.global(AIM_OFFSET_LIMIT);
                 typed_call!(
@@ -632,9 +641,16 @@ fn add_gun_wobble(e: &mut Engine, this: Ptr<PlayerCharacter>, frame: u32) {
                 crate::dispatch::scene::reference_3d(e, crate::word_as(this))
             )
             .addr();
-            wobble = e
-                .call(FIND_NODE_BY_NAME, &args![model_root, node_name])
-                .u32();
+            wobble = typed_call!(
+                crate::dispatch::FAMILY,
+                0x004a_ae30,
+                crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                    e,
+                    crate::word_as(model_root),
+                    crate::word_as(node_name)
+                )
+            )
+            .addr();
             e.mem.set_u32(cache, wobble);
         }
         if wobble != 0 {
@@ -887,7 +903,16 @@ fn add_gun_wobble(e: &mut Engine, this: Ptr<PlayerCharacter>, frame: u32) {
                 0x0095_0bb0,
                 super::actor_update::player_3d(e, crate::word_as(this), 1u8)
             );
-            wobble = e.call(FIND_NODE_BY_NAME, &args![root, node_name]).u32();
+            wobble = typed_call!(
+                crate::dispatch::FAMILY,
+                0x004a_ae30,
+                crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                    e,
+                    crate::word_as(root),
+                    crate::word_as(node_name)
+                )
+            )
+            .addr();
             e.mem.set_u32(cache, wobble);
         }
         if wobble == 0 {
@@ -2563,8 +2588,6 @@ const COSINE: u32 = 0x004e_4470;
 
 const SINE: u32 = 0x004e_44b0;
 
-const ACTOR_PITCH: u32 = 0x004e_4600;
-
 const MATRIX_INVERSE: u32 = 0x004b_45b0;
 
 const VECTOR_HEADING: u32 = 0x004b_13c0;
@@ -2882,7 +2905,16 @@ fn aim_offsets_in_frame(
                         .addr()
                     };
                     let model = e.vcall(reference, 0x1d0, &args![]).u32();
-                    let found = e.call(FIND_NODE_BY_NAME, &args![model, name]).u32();
+                    let found = typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x004a_ae30,
+                        crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                            e,
+                            crate::word_as(model),
+                            crate::word_as(name)
+                        )
+                    )
+                    .addr();
                     if found != 0 {
                         node = found;
                     }
@@ -3216,7 +3248,14 @@ fn aim_offsets_in_frame(
             };
             heading_delta = to_float(f64::from(heading_delta) + f64::from(heading_extra));
             let pitch_extra = if actor != 0 {
-                e.call(ACTOR_PITCH, &args![actor]).f32()
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004e_4600,
+                    crate::cell_refs::records::get_tes_water_form_f_noise_wind_direction2(
+                        e,
+                        crate::word_as(actor)
+                    )
+                )
             } else {
                 0.0
             };
@@ -3239,7 +3278,14 @@ fn aim_offsets_in_frame(
                     f64::from(spread) * f64::from(heading_extra) + f64::from(heading_delta),
                 );
                 let pitch_extra = if actor != 0 {
-                    e.call(ACTOR_PITCH, &args![actor]).f32()
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x004e_4600,
+                        crate::cell_refs::records::get_tes_water_form_f_noise_wind_direction2(
+                            e,
+                            crate::word_as(actor)
+                        )
+                    )
                 } else {
                     0.0
                 };

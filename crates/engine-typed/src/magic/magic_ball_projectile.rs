@@ -44,7 +44,6 @@ const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 /// `00933150` (`thiscall`, `RET 0x14`): makes a sound handle for the reference (the handle
 /// to fill, the form id, 1, flags, 1); answers the handle.
 const MAKE_SOUND_HANDLE: u32 = 0x0093_3150;
-const PROJECTILE_LIGHT: u32 = 0x004f_d380;
 /// The `float` setting scaling the speed (`011d16f8`), the one added to and taken from the
 /// running total at `011dc778` (`011d1c28`), the distance limit (`011d1d00`) and the area
 /// scale settings `fMagicAreaScale`, `fMagicAreaScaleMax`, `fMagicAreaScaleMin` (names as
@@ -111,7 +110,6 @@ const MAGIC_LIGHT_FADE: u32 = 0x0081_c470;
 const MAGIC_LIGHT_TRANSFER: u32 = 0x0081_c4a0;
 const MAGIC_LIGHT_GET_FLOAT: u32 = 0x0062_1b00;
 const MAGIC_LIGHT_SET_FLOAT: u32 = 0x0062_1b20;
-const CONTROLLER_INFO_SET_WORLD: u32 = 0x0085_7230;
 const SPHERE_SHAPE_CONSTRUCTOR: u32 = 0x0056_e950;
 const ALLOCATE_CONTROLLER: u32 = 0x0055_3300;
 const FIND_FIRST_COLLISION_OBJECT: u32 = 0x004b_5260;
@@ -138,9 +136,6 @@ const FILTER_SET_LAYER: u32 = 0x004a_39f0;
 const POINT_DIFFERENCE: u32 = 0x0043_9ef0;
 /// `005532a0` (`thiscall`, `RET 0x10`): sets a four-float vector.
 const VECTOR4_SET: u32 = 0x0055_32a0;
-/// `00586150` (`thiscall`): the projectile's effect item; `EffectItem::GetArea`
-/// (`00404420`, an `int`).
-const PROJECTILE_EFFECT_ITEM: u32 = 0x0058_6150;
 const EFFECT_ITEM_GET_AREA: u32 = 0x0040_4420;
 /// `TESObjectREFR::SetLocationOnReference` (`00575830`, `RET 4`, a point's address).
 const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
@@ -743,7 +738,15 @@ fn build_controller(e: &mut Engine, this: Ptr, info: Ptr, world: u32) -> u32 {
     );
     let position = e.vcall(base, 0x1f4, &[]).ptr();
     typed_call!(FAMILY, 0x0081_0510, fn_00810510(e, info, position));
-    e.call(CONTROLLER_INFO_SET_WORLD, &args![info, world]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0085_7230,
+        crate::forms::records::set_tes_save_load_game_m_p_currently_saving_form_header(
+            e,
+            crate::word_as(info),
+            crate::word_as(world)
+        )
+    );
     typed_call!(
         crate::magic::FAMILY,
         0x0040_7860,
@@ -1158,7 +1161,12 @@ pub fn fn_00810aa0(
     {
         return;
     }
-    let item = e.call(PROJECTILE_EFFECT_ITEM, &args![this]).u32();
+    let item = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0058_6150,
+        crate::cell_refs::records::get_tes_world_space_p_music_type(e, crate::word_as(this))
+    )
+    .addr();
     let area = e.call(EFFECT_ITEM_GET_AREA, &args![item]).i32();
     let scale_value = typed_call!(
         crate::game_update::FAMILY,
@@ -1688,7 +1696,17 @@ pub fn magic_ball_projectile_init_load_game(e: &mut Engine, this: Ptr, buffer: u
             0x004f_d400,
             crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
         );
-        if e.call(PROJECTILE_LIGHT, &args![form]).u32() == 0 {
+        if typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004f_d380,
+            crate::cell_refs::records::tes_world_space_get_parent_world_simple(
+                e,
+                crate::word_as(form)
+            )
+        )
+        .addr()
+            == 0
+        {
             return;
         }
         let block = typed_call!(
@@ -1704,7 +1722,15 @@ pub fn magic_ball_projectile_init_load_game(e: &mut Engine, this: Ptr, buffer: u
                 0x004f_d400,
                 crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
             );
-            let light_form = e.call(PROJECTILE_LIGHT, &args![form]).u32();
+            let light_form = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004f_d380,
+                crate::cell_refs::records::tes_world_space_get_parent_world_simple(
+                    e,
+                    crate::word_as(form)
+                )
+            )
+            .addr();
             let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, light_form));
             e.call(MAGIC_LIGHT_CONSTRUCTOR, &args![block, id, node])
                 .u32()

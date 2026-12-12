@@ -57,9 +57,6 @@ const VTABLE_BASE: u32 = 0x0101_d8e8;
 const VTABLE_MULTIPLE: u32 = 0x0101_d908;
 
 const NI_POINTER_RELEASE: u32 = 0x0045_cec0;
-const FIXED_STRING_CSTR: u32 = 0x0043_b1b0;
-const STRCPY: u32 = 0x0040_46f0;
-const STRCHR: u32 = 0x0043_b9d0;
 const STRRCHR: u32 = 0x00ec_6e30;
 const STRICMP: u32 = 0x0040_4dc0;
 const MODEL_LOADER: u32 = 0x011c_3b3c;
@@ -81,7 +78,11 @@ pub(super) fn object_name(e: &mut Engine, object: u32) -> u32 {
         0x0041_3f40,
         crate::extra_data::records::plane_center(e, crate::word_as(object))
     );
-    e.call(FIXED_STRING_CSTR, &args![name]).u32()
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_b1b0,
+        crate::dispatch::forward::modelloader_forward(e, crate::word_as(name))
+    )
 }
 
 // Typed from 0048ee70
@@ -488,11 +489,45 @@ pub fn multiple_corresponding_sequence(e: &mut Engine, this: Ptr, sequence: Ptr,
             _ => None,
         };
         if let Some(suffix) = suffix {
-            e.call(STRCPY, &args![buffer, file_name]);
-            let underscore = e.call(STRCHR, &args![buffer, 0x5fu32]).u32();
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_46f0,
+                crate::dispatch::forward::effectitem_forward_2(
+                    e,
+                    crate::word_as(buffer),
+                    crate::word_as(file_name)
+                )
+            );
+            let underscore = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0043_b9d0,
+                crate::dispatch::forward::modelloader_forward_strchr(
+                    e,
+                    crate::word_as(buffer),
+                    crate::word_as(0x5fu32)
+                )
+            )
+            .addr();
             if underscore != 0 {
-                e.call(STRCPY, &args![underscore, suffix]);
-                let tail = e.call(STRCHR, &args![file_name, 0x5fu32]).u32();
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0040_46f0,
+                    crate::dispatch::forward::effectitem_forward_2(
+                        e,
+                        crate::word_as(underscore),
+                        crate::word_as(suffix)
+                    )
+                );
+                let tail = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0043_b9d0,
+                    crate::dispatch::forward::modelloader_forward_strchr(
+                        e,
+                        crate::word_as(file_name),
+                        crate::word_as(0x5fu32)
+                    )
+                )
+                .addr();
                 typed_call!(
                     crate::crt::FAMILY,
                     0x00ec_6380,
@@ -2385,7 +2420,11 @@ fn text_keys_of(e: &mut Engine, sequence: u32) -> (u32, u32) {
 /// The text of text key `entry` (`NiFixedString` to `const char*`).
 fn text_key_text(e: &mut Engine, entry: u32) -> u32 {
     let text = e.call(TEXT_KEY_TEXT, &args![entry]).u32();
-    e.call(FIXED_STRING_CSTR, &args![text]).u32()
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_b1b0,
+        crate::dispatch::forward::modelloader_forward(e, crate::word_as(text))
+    )
 }
 
 /// `tolower` of the character that follows a matched prefix (a signed `char` widened to `int`);

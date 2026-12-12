@@ -151,7 +151,6 @@ const EXTERIOR_CELL_LOADER_QUEUE_CELL_LOAD: u32 = 0x0052_83c0;
 const CELL_ATTACH_LIGHTS: u32 = 0x0054_ba80;
 const CELL_DETACH: u32 = 0x0055_2bd0;
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
-const WATER_SYSTEM_SET_TEXTURE: u32 = 0x0052_d3b0;
 const MODEL_LOADER_CELL_NEEDS_MODELS: u32 = 0x0044_7950;
 const CELL_ATTACH_TO_WORLD: u32 = 0x0055_2970;
 const HAVOK_WORLD_ADD_COUNT_18: u32 = 0x00c6_6300;
@@ -604,7 +603,11 @@ pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, fl
     );
     let loader = exterior_cell_loader(e);
     if loading_menu == 0
-        && e.call(0x0052_85a0, &args![loader]).u32() != 0
+        && typed_call!(
+            crate::dispatch::FAMILY,
+            0x0052_85a0,
+            crate::dispatch::forward::exteriorcellloader_call_slot_44(e, crate::word_as(loader))
+        ) != 0
         && !typed_call!(
             crate::extra_data::FAMILY,
             0x0042_ce10,
@@ -757,7 +760,17 @@ pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, fl
         let world = havok_world(e);
         if world != 0 {
             let loader = exterior_cell_loader(e);
-            if loading_menu == 0 && (!far || e.call(0x0052_85a0, &args![loader]).u32() == 0) {
+            if loading_menu == 0
+                && (!far
+                    || typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0052_85a0,
+                        crate::dispatch::forward::exteriorcellloader_call_slot_44(
+                            e,
+                            crate::word_as(loader)
+                        )
+                    ) == 0)
+            {
                 let world = havok_world(e);
                 typed_call!(
                     crate::magic::FAMILY,
@@ -1169,7 +1182,11 @@ pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
             e.call(HAVOK_WORLD_DROP_COUNT_18, &args![world, 0u32]);
         }
         drop(havok_timed);
-        e.call(0x0045_1570, &args![0u32]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0045_1570,
+            crate::dispatch::forward::tes_forward(e, 0u32)
+        );
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0045_1520,
@@ -1596,7 +1613,15 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
         }
     }
     current = cell.addr();
-    e.call(0x008d_7dc0, &args![this, cell]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x008d_7dc0,
+        crate::ai::records::low_process_set_item_being_used(
+            e,
+            crate::word_as(this),
+            crate::word_as(cell)
+        )
+    );
     typed_call!(
         crate::game_update::FAMILY,
         0x0045_4440,
@@ -1903,7 +1928,15 @@ fn apply_location_image(
             0x0070_ec90,
             crate::multibound::getters::word_at_64(e, crate::word_as(tes_singleton))
         );
-        e.call(WATER_SYSTEM_SET_TEXTURE, &args![water_system, 0u32]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0052_d3b0,
+            crate::dispatch::forward::tesimagespacemodifier_forward_to_member_pointer_assign(
+                e,
+                crate::word_as(water_system),
+                0u32
+            )
+        );
         return;
     }
     e.with_stack(SCOPE_GUARD_SIZE, |e, guard| {
@@ -1948,7 +1981,15 @@ fn apply_location_image(
                 0x0070_ec90,
                 crate::multibound::getters::word_at_64(e, crate::word_as(tes_singleton))
             );
-            e.call(WATER_SYSTEM_SET_TEXTURE, &args![water_system, image]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0052_d3b0,
+                crate::dispatch::forward::tesimagespacemodifier_forward_to_member_pointer_assign(
+                    e,
+                    crate::word_as(water_system),
+                    crate::word_as(image)
+                )
+            );
             typed_call!(
                 crate::dispatch::FAMILY,
                 0x0045_cec0,
@@ -2075,7 +2116,15 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
         if e.jip_patches() & engine_core::extend::jip_patches::FIXES == 0
             || e.site(0x0045_4576, &[this.addr()]).is_none()
         {
-            e.call(0x008d_7dc0, &args![this, 0u32]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x008d_7dc0,
+                crate::ai::records::low_process_set_item_being_used(
+                    e,
+                    crate::word_as(this),
+                    engine_core::Ptr::new(0)
+                )
+            );
         }
         if !typed_call!(
             crate::extra_data::FAMILY,

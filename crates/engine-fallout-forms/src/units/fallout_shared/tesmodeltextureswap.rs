@@ -535,7 +535,10 @@ pub fn tes_model_texture_swap_swap_textures_recurse(
             if shader != 0 {
                 let texture_set = e.mem.u32(swap);
                 let shader_set = e.call(0x0059_2d20, &args![texture_set]).u32();
-                fn_0048b2f0(e, Ptr::new(shader), shader_set);
+                e.call(
+                    0x0048_b2f0,
+                    &engine_core::args![Ptr::<()>::new(shader), shader_set],
+                );
                 e.call(0x00b6_6ad0, &args![shader, 0u32, 0u32]);
                 e.vcall(shader, 0x108, &args![]);
             }

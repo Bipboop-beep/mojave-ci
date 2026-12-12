@@ -93,7 +93,6 @@ const WATER_WITHOUT_MULTIBOUND_FORMAT: u32 = 0x0103_00b0;
 const WATER_LOG: u32 = 0x0101_9f08;
 
 const WORLD_OBJECT: u32 = 0x0059_bb30;
-const WORLD_OBJECT_SET: u32 = 0x0093_7090;
 const CREATE_LOADED_DATA: u32 = 0x0057_c180;
 const SET_3D_FLAGGED: u32 = 0x0044_1780;
 const FLAGGED_DONE: u32 = 0x0044_17c0;
@@ -345,7 +344,11 @@ fn touch_water(e: &mut Engine, this: u32) {
     }
     let world = cell_havok_world(e, this);
     let water = e.call(WORLD_OBJECT, &args![world]).u32();
-    e.call(WORLD_OBJECT_SET, &args![water, 1u32]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0093_7090,
+        crate::ai::records::set_modifier_list_b_zero_values_allowed(e, crate::word_as(water), 1u8)
+    );
 }
 
 fn parent_cell(e: &mut Engine, this: u32) -> u32 {

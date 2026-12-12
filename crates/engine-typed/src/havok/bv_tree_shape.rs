@@ -18,7 +18,6 @@ const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 /// `bhkShape` base functions: destructor body, `LinkObject`, `LoadBinary`, `SaveBinary`,
 /// `CopyMembers`, `CopyCinfo`, `Link`, `CanShare` and `GetViewerStrings`.
 const SHAPE_DESTRUCT: u32 = 0x00c8_4c50;
-const SHAPE_LINK_OBJECT: u32 = 0x00c8_4cc0;
 const SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
 const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
 const SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
@@ -26,8 +25,6 @@ const SHAPE_COPY_CINFO: u32 = 0x00c8_4e20;
 const SHAPE_LINK: u32 = 0x00c8_4e50;
 const SHAPE_CAN_SHARE: u32 = 0x00c8_4ec0;
 const SHAPE_GET_VIEWER_STRINGS: u32 = 0x00c8_51c0;
-/// The base `RegisterStreamables` the unit ends in (`00aa0ad0`).
-const BASE_REGISTER_STREAMABLES: u32 = 0x00aa_0ad0;
 /// `NiStream` read at the start of `LoadBinary` (`00a645b0`) and the stream's link-object
 /// lookup (`00a63430`).
 const STREAM_READ: u32 = 0x00a6_45b0;
@@ -169,7 +166,15 @@ pub fn bhk_bv_tree_shape_link_object(e: &mut Engine, this: Ptr<BhkBvTreeShape>, 
             Ptr::new(havok),
         );
     }
-    e.call(SHAPE_LINK_OBJECT, &args![this, stream]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_4cc0,
+        crate::dispatch::forward::bhk_shape_link_object(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
 }
 
 // Typed from 00ca4f40
@@ -182,7 +187,11 @@ pub fn bhk_bv_tree_shape_register_streamables(
     if wrapped != 0 {
         e.vcall(wrapped, 0x54, &args![stream]);
     }
-    e.call(BASE_REGISTER_STREAMABLES, &args![this, stream]).u8()
+    u8::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_0ad0,
+        crate::dispatch::forward::forward_31(e, crate::word_as(this), crate::word_as(stream))
+    ))
 }
 
 // Typed from 00ca4f80

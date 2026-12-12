@@ -69,7 +69,6 @@ const REF_SCALE: u32 = 0x3c;
 /// float at +0x13c, [`base_scale`]).
 const FORM_TYPE_NPC: u8 = 0x2a;
 const FORM_TYPE_CREATURE: u8 = 0x2b;
-const NPC_SCALE: u32 = 0x0094_4300;
 const CREATURE_SCALE: u32 = 0x13c;
 /// The character controller's two floats (the scale setter keeps them).
 const CONTROLLER_FLOAT_550: u32 = 0x550;
@@ -160,7 +159,14 @@ pub fn scale(e: &mut Engine, this: u32) -> f32 {
     let base = base_form(e, this);
     if base != 0 {
         let own = match form_type(e, base) {
-            FORM_TYPE_NPC => Some(e.call(NPC_SCALE, &args![base]).f64()),
+            FORM_TYPE_NPC => Some(f64::from(typed_call!(
+                crate::ai::FAMILY,
+                0x0094_4300,
+                crate::ai::records::get_player_character_f_time_since_last_ammo_regen_tick(
+                    e,
+                    crate::word_as(base)
+                )
+            ))),
             FORM_TYPE_CREATURE => Some(x87_load32(
                 typed_call!(FAMILY, 0x0056_7470, base_scale(e, base)).to_bits(),
             )),

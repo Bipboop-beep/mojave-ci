@@ -488,12 +488,12 @@ pub fn fallout_audio_apply_settings_from_master_file(
     }
     jip_sound_request(e, handle, sound);
     let mut result = 0u32;
-    let attenuation = fn_0082d680(e, sound);
+    let attenuation = e.call(0x0082_d680, &engine_core::args![sound]).u16();
     e.call(
         SOUND_HANDLE_SET_STATIC_ATTENUATION,
         &args![handle, attenuation],
     );
-    let mut minimum = fn_0082d660(e, sound) as u32;
+    let mut minimum = e.call(0x0082_d660, &engine_core::args![sound]).u8() as u32;
     let mut maximum = e.call(SOUND_MAX_DISTANCE, &args![sound]).u8() as u32;
     if minimum == 0 {
         minimum = 0xe;
@@ -522,7 +522,7 @@ pub fn fallout_audio_apply_settings_from_master_file(
         SOUND_HANDLE_SET_CURVE,
         &args![handle, curve_0, curve_1, curve_2, curve_3, curve_4],
     );
-    let reverb = fn_0082d6c0(e, sound);
+    let reverb = e.call(0x0082_d6c0, &engine_core::args![sound]).u16();
     e.call(SOUND_HANDLE_SET_REVERB, &args![handle, reverb]);
     let priority = fn_0082d720(e, sound) as u8;
     e.call(SOUND_HANDLE_SET_PRIORITY, &args![handle, priority]);

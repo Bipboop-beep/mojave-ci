@@ -35,7 +35,10 @@ pub fn fn_0058b770(e: &mut Engine, this: Ptr) -> Ptr {
 /// Destructor body: destroys the member at +0x18 (`0058b830`), then the
 /// base part (`0058b450`).
 pub fn fn_0058b7d0(e: &mut Engine, this: Ptr) {
-    fn_0058b830(e, Ptr::new(this.addr() + MEMBER));
+    e.call(
+        0x0058_b830,
+        &engine_core::args![Ptr::<()>::new(this.addr() + MEMBER)],
+    );
     e.call(BASE_DESTRUCT, &args![this]);
 }
 

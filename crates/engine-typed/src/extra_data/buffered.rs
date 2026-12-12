@@ -82,8 +82,6 @@ const TELEPORT_SAVE: u32 = 0x0043_aa40;
 const TELEPORT_LOAD: u32 = 0x0043_aaa0;
 const TELEPORT_NEW: u32 = 0x0043_a160;
 const STRING_DROP: u32 = 0x0040_37d0;
-const SET_FIRST_STRING: u32 = 0x0043_8260;
-const SET_SECOND_STRING: u32 = 0x0043_8280;
 const SELF_DAMAGE_STAGE: u32 = 0x0047_7bc0;
 const SET_SELF_DAMAGE: u32 = 0x0047_7ce0;
 const PAIR_LOOKUP: u32 = 0x0097_24e0;
@@ -1386,7 +1384,15 @@ fn load_payload(
                         crate::word_as(text)
                     )
                 );
-                e.call(SET_FIRST_STRING, &args![extra, text]);
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0043_8260,
+                    crate::dispatch::forward::extra_securitron_face_set_personality(
+                        e,
+                        crate::word_as(extra),
+                        crate::word_as(text)
+                    )
+                );
                 typed_call!(
                     crate::save::FAMILY,
                     0x0086_49a0,
@@ -1396,7 +1402,15 @@ fn load_payload(
                         crate::word_as(text)
                     )
                 );
-                e.call(SET_SECOND_STRING, &args![extra, text]);
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0043_8280,
+                    crate::dispatch::forward::extra_securitron_face_set_mood(
+                        e,
+                        crate::word_as(extra),
+                        crate::word_as(text)
+                    )
+                );
             });
         }
         // The special render flags: the word (`0041fd00`, in place) and 4 bytes at +0x10.

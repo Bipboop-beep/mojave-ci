@@ -2729,7 +2729,6 @@ const MODIFIER_LIST_SAVE_GAME: u32 = 0x0093_78d0;
 const MODIFIER_LIST_LOAD_GAME: u32 = 0x0093_79c0;
 const MODIFIER_LIST_SAVE_GAME_BUFFER: u32 = 0x0093_7b50;
 const MODIFIER_LIST_LOAD_GAME_BUFFER: u32 = 0x0093_7c60;
-const MODIFIER_LIST_REVERT: u32 = 0x0093_7b30;
 /// The save/load game's numeric id writer and reader (`SaveNumericID`, `LoadNumericID`).
 const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
@@ -3175,7 +3174,11 @@ pub fn revert(e: &mut Engine, this: Ptr, flags: u32, form: u32) {
     }
     if flags & MODIFIERS_CHANGED != 0 {
         let modifiers = process.wrapping_add(DAMAGE_MODIFIERS);
-        e.call(MODIFIER_LIST_REVERT, &args![modifiers]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0093_7b30,
+            crate::dispatch::forward::modifierlist_forward(e, crate::word_as(modifiers))
+        );
     }
 }
 
@@ -3424,7 +3427,11 @@ pub fn revert_buffer(e: &mut Engine, this: Ptr, buffer: u32) {
     e.mem.set_u32(process.wrapping_add(TRACKED_DAMAGE), 0);
     if e.mem.u32(buffer.wrapping_add(0x2c)) & MODIFIERS_CHANGED != 0 {
         let modifiers = process.wrapping_add(DAMAGE_MODIFIERS);
-        e.call(MODIFIER_LIST_REVERT, &args![modifiers]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0093_7b30,
+            crate::dispatch::forward::modifierlist_forward(e, crate::word_as(modifiers))
+        );
     }
 }
 

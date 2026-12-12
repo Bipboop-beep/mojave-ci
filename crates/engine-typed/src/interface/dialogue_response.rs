@@ -48,10 +48,6 @@ const DISPLAY_STRING: u32 = 0x0083_d8b0;
 /// The constructor's `RET 0x14` (`0x83D413`, JohnnyGuitar's `DialogueResponseOverride` jump): a
 /// seam on both paths with the response and the five arguments.
 const RESPONSE_BUILT_SITE: u32 = 0x0083_d413;
-/// Getters of the response record, done in place as the family does them: `0059bb30` (the word
-/// at +0x24), `0044edb0` (the word at +0x10) and `00843150` (the byte at +0x14); `006174b0`
-/// stays a call.
-const RECORD_ID: u32 = 0x0061_74b0;
 /// `TESTopic::GetOwnerTopic` (engine map, `0061a310`, `cdecl`, one word).
 const GET_OWNER_TOPIC: u32 = 0x0061_a310;
 /// `00616f40` (`thiscall`, five words): fills the voice file name.
@@ -288,7 +284,11 @@ pub fn dialogue_response_constructor(
         // 00843150: the byte at +0x14.
         let use_emotion = e.mem.u8(record.wrapping_add(0x14));
         e.set(this, DialogueResponse::bUseEmotion, use_emotion);
-        let id = e.call(RECORD_ID, &args![record]).u32();
+        let id = u32::from(typed_call!(
+            crate::forms::FAMILY,
+            0x0061_74b0,
+            crate::forms::records::get_tes_response_uc_response_id(e, crate::word_as(record))
+        ));
         e.set(this, DialogueResponse::nResponseID, id);
         e.call(STRING_DESTRUCTOR, &args![raw]);
     });

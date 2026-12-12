@@ -3857,7 +3857,10 @@ fn build_quadrant_material(e: &mut Engine, data: Ptr<LoadedLandData>, meshes: Pt
     );
     let geometry = e.call(NODE_FIRST_GEOMETRY, &args![mesh, 0u32]).u32();
     let tangent_space = e.call(CREATE_TANGENT_SPACE_SIMPLE, &args![geometry]).u32();
-    fn_00539f20(e, Ptr::new(property), tangent_space);
+    e.call(
+        0x0053_9f20,
+        &engine_core::args![Ptr::<()>::new(property), tangent_space],
+    );
     let shared = e
         .vcall(property, PROPERTY_SLOT_TANGENT_SPACE, &args![geometry])
         .u32();

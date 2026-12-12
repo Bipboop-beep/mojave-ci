@@ -79,8 +79,6 @@ const MODIFIER_GET_SAVE_SIZE: u32 = 0x0093_7ab0;
 const MODIFIER_SAVE_GAME: u32 = 0x0093_78d0;
 const MODIFIER_LOAD_GAME: u32 = 0x0093_79c0;
 const MODIFIER_LOAD_GAME_BUFFER: u32 = 0x0093_7c60;
-const MODIFIER_REVERT: u32 = 0x0093_7b30;
-const MODIFIER_REVERT_BUFFER: u32 = 0x0093_7d50;
 /// `ActorValue::CheckClampDamageModifier` (`cdecl`: owner, value, float; ST0).
 const CHECK_CLAMP_DAMAGE_MODIFIER: u32 = 0x0066_eea0;
 /// The free.
@@ -766,7 +764,14 @@ pub fn revert(e: &mut Engine, this: Ptr, flags: u32, argument: u32) {
         low_process::revert(e, this, flags, argument)
     );
     if flags & MODIFIERS_CHANGED != 0 {
-        e.call(MODIFIER_REVERT, &args![temporary_modifiers(this)]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0093_7b30,
+            crate::dispatch::forward::modifierlist_forward(
+                e,
+                crate::word_as(temporary_modifiers(this))
+            )
+        );
     }
 }
 
@@ -810,9 +815,14 @@ pub fn revert_buffer(e: &mut Engine, this: Ptr, buffer: u32) {
         low_process::revert_buffer(e, this, buffer)
     );
     if e.mem.u32(buffer.wrapping_add(0x2c)) & MODIFIERS_CHANGED != 0 {
-        e.call(
-            MODIFIER_REVERT_BUFFER,
-            &args![temporary_modifiers(this), buffer],
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0093_7d50,
+            crate::dispatch::forward::forward_18(
+                e,
+                crate::word_as(temporary_modifiers(this)),
+                crate::word_as(buffer)
+            )
         );
     }
 }

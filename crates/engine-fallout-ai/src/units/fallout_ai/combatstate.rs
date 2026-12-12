@@ -974,7 +974,7 @@ pub fn fn_00997cf0(e: &mut Engine, this: Ptr<CombatState>) {
     let previous_score = x87_quiet(e.get(this, CombatState::fThreatScore));
     let controller = state_controller(e, this);
     let combat_plan = e.call(0x0098_0070, &args![controller]).u32();
-    if !fn_009989d0(e, combat_plan) {
+    if !e.call(0x0099_89d0, &engine_core::args![combat_plan]).bool() {
         let threshold = setting_value(e, 0x011c_fbcc);
         let score = e.get(this, CombatState::fThreatScore);
         if threshold < score || e.get(this, CombatState::iCombatPermissions) & 0x100 != 0 {
@@ -1375,7 +1375,7 @@ pub fn fn_00998a50(e: &mut Engine, this: Ptr<CombatState>) {
             let queue_object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, queue));
             if e.vcall(queue_object, 0x10, &args![message]).bool() {
                 if e.mem.u32(message.addr()) == 0 {
-                    fn_00999100(e, this);
+                    e.call(0x0099_9100, &engine_core::args![this]);
                     e.set(this, CombatState::iQueuedPathCheck, -1);
                 } else if e.get(this, CombatState::iQueuedPathCheck) == 1
                     && e.call(0x0097_fd40, &args![this]).bool()
@@ -2336,7 +2336,7 @@ pub fn fn_0099a8d0(e: &mut Engine, this: Ptr<CombatState>) {
             e.call(0x009a_0680, &args![this]);
         }
     }
-    fn_00999100(e, this);
+    e.call(0x0099_9100, &engine_core::args![this]);
     fn_009993c0(e, this);
 }
 
@@ -2530,7 +2530,7 @@ pub fn combat_state_find_combat_location(
         if found {
             if fn_0099b580(e, location) == 0 {
                 let space = e.call(GET_SPACE, &args![attacker]).u32();
-                fn_0099b520(e, location, space);
+                e.call(0x0099_b520, &engine_core::args![location, space]);
             }
             let world = local(0x64);
             let source = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, location));
@@ -3239,7 +3239,7 @@ pub fn fn_0099b8e0(
         if e.call(0x006d_62e0, &args![request, locations]).u32() != 0 {
             let manager: u32 = e.global(COMBAT_MANAGER);
             let cover_map = e.call(0x0096_11e0, &args![manager]).u32();
-            fn_0099c210(e, cover_map);
+            e.call(0x0099_c210, &engine_core::args![cover_map]);
             let mut index = 0u32;
             while index < typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, locations)) {
                 let entry = e.call(0x0090_52c0, &args![locations, index]).u32();
@@ -4959,7 +4959,7 @@ pub fn combat_state_update_threat_ratio(e: &mut Engine, this: Ptr<CombatState>) 
         if x87_load32(ratio) > zero {
             let controller = state_controller(e, this);
             let source = e.call(0x0098_0070, &args![controller]).u32();
-            if fn_009a1240(e, source) as u8 != 0 {
+            if e.call(0x009a_1240, &engine_core::args![source]).u32() as u8 != 0 {
                 let other = x87_store32(e.call(0x0098_cc20, &args![group, attacker]).f64());
                 let divisor = x87_store32(e.call(0x0045_36e0, &args![group]).f64());
                 if x87_load32(other) >= zero && x87_load32(divisor) > zero {
@@ -5413,7 +5413,12 @@ pub fn combat_cover_search_info_save_game(
     };
     e.call(SAVE_VARIABLE_SIZE, &args![buffer, count]);
     for index in 0..count {
-        let location = fn_009a3280(e, Ptr::new(array), index).addr();
+        let location = e
+            .call(
+                0x009a_3280,
+                &engine_core::args![Ptr::<()>::new(array), index],
+            )
+            .u32();
         e.vcall(location, 0x0, &args![buffer]);
     }
 }
@@ -5438,7 +5443,12 @@ pub fn combat_cover_search_info_load_game(
     let count = e.call(LOAD_VARIABLE_SIZE, &args![buffer]).u32();
     fn_009a32a0(e, Ptr::new(me + 0x20), count, 1);
     for index in 0..count {
-        let location = fn_009a3280(e, Ptr::new(me + 0x20), index).addr();
+        let location = e
+            .call(
+                0x009a_3280,
+                &engine_core::args![Ptr::<()>::new(me + 0x20), index],
+            )
+            .u32();
         e.vcall(location, 0x4, &args![buffer]);
     }
 }
@@ -5948,7 +5958,7 @@ pub fn fn_0099d480(e: &mut Engine, request: u32, radius: f32, keep_reservations:
             if keep_reservations == 0 {
                 let manager: u32 = e.global(COMBAT_MANAGER);
                 let cover_map = e.call(0x0096_11e0, &args![manager]).u32();
-                fn_0099c210(e, cover_map);
+                e.call(0x0099_c210, &engine_core::args![cover_map]);
             }
             let check = CandidateCheck {
                 request,

@@ -41,8 +41,6 @@ const SERIALIZABLE_LOAD_BINARY: u32 = 0x00c8_7650;
 const SERIALIZABLE_LINK_OBJECT: u32 = 0x00c8_7670;
 const SERIALIZABLE_SAVE_BINARY: u32 = 0x00c8_7850;
 const SERIALIZABLE_COPY_MEMBERS: u32 = 0x00c8_7600;
-const SERIALIZABLE_CLONE_LOCK: u32 = 0x00c8_76f0;
-const SERIALIZABLE_CLONE_UNLOCK: u32 = 0x00c8_7700;
 const SERIALIZABLE_GET_VIEWER_STRINGS: u32 = 0x00c8_78c0;
 /// `bhkRefObject::Link` (`00c87c90`).
 const REF_OBJECT_LINK: u32 = 0x00c8_7c90;
@@ -289,7 +287,11 @@ pub fn bhk_character_proxy_create_clone(
 ) -> u32 {
     let (word, saved) = enter_scope(e);
     let mut clone = 0;
-    e.call(SERIALIZABLE_CLONE_LOCK, &args![]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_76f0,
+        crate::dispatch::forward::bhk_serializable_clone_crit_lock(e)
+    );
     let block = typed_call!(
         crate::crt::FAMILY,
         0x00aa_13e0,
@@ -304,7 +306,11 @@ pub fn bhk_character_proxy_create_clone(
         .addr();
     }
     e.call(SERIALIZABLE_COPY_MEMBERS, &args![this, clone, cloning]);
-    e.call(SERIALIZABLE_CLONE_UNLOCK, &args![]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_7700,
+        crate::dispatch::forward::bhk_serializable_clone_crit_unlock(e)
+    );
     e.mem.set_u32(word, saved);
     clone
 }

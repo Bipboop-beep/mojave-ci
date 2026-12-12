@@ -13,8 +13,6 @@ const POINTER_MAP_GET_WITH_DEFAULT: u32 = 0x00cb_1930;
 const MEMORY_ROUTER: u32 = 0x00c8_5750;
 /// `hkArrayUtil::_reserve(allocator, array, count, element size)`.
 const ARRAY_RESERVE: u32 = 0x00c9_08c0;
-/// The C runtime's `memcpy(dst, src, n)`.
-const MEM_COPY: u32 = 0x00cb_1260;
 /// `hkCachedHashMap<hkStringMapOperations,hkContainerHeapAllocator>`'s lookup, `hkString::strDup`
 /// and its insert.
 const STRING_MAP_GET_WITH_DEFAULT: u32 = 0x00d8_7800;
@@ -157,7 +155,16 @@ pub fn byte_array_implementation_set_all(e: &mut Engine, this: u32, source: u32,
     array_reserve(e, array, count, 1);
     e.mem.set_i32(array.wrapping_add(4), count);
     let data = e.mem.u32(array);
-    e.call(MEM_COPY, &args![data, source, count]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00cb_1260,
+        crate::dispatch::forward::hk_string_mem_cpy(
+            e,
+            crate::word_as(data),
+            crate::word_as(source),
+            crate::word_as(count)
+        )
+    );
 }
 
 // Typed from 00dca5f0
@@ -169,7 +176,16 @@ pub fn real_array_implementation_set_all(e: &mut Engine, this: u32, source: u32,
     let bytes = (count as u32).wrapping_mul(4);
     e.mem.set_i32(array.wrapping_add(4), count);
     let data = e.mem.u32(array);
-    e.call(MEM_COPY, &args![data, source, bytes]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00cb_1260,
+        crate::dispatch::forward::hk_string_mem_cpy(
+            e,
+            crate::word_as(data),
+            crate::word_as(source),
+            crate::word_as(bytes)
+        )
+    );
 }
 
 // Typed from 00dcb1a0

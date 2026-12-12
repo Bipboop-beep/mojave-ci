@@ -32,10 +32,6 @@ const NI_LIGHT_RTTI: u32 = 0x011f_4a28;
 /// `00653290` (thiscall on an object, an `NiRTTI` record): the object when it is of that class,
 /// else 0.
 const DYNAMIC_CAST: u32 = 0x0065_3290;
-/// The base `CopyMembers` (`00a57620`), `GetViewerStrings` (`00a576c0`) and the
-/// `NiFloatInterpController` constructor (`00a57640`), all thiscall; the `NiTimeController`
-/// destructor (`00a6d290`).
-const BASE_COPY_MEMBERS: u32 = 0x00a5_7620;
 const BASE_GET_VIEWER_STRINGS: u32 = 0x00a5_76c0;
 const FLOAT_INTERP_CONTROLLER_CONSTRUCT: u32 = 0x00a5_7640;
 const TIME_CONTROLLER_DESTRUCT: u32 = 0x00a6_d290;
@@ -176,12 +172,30 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> u32 {
         crate::crt::ni_file::allocate(e, NI_LIGHT_DIMMER_CONTROLLER_SIZE)
     );
     if object == 0 {
-        e.call(BASE_COPY_MEMBERS, &args![this, 0u32, cloning]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a5_7620,
+            crate::dispatch::forward::forward_28(
+                e,
+                crate::word_as(this),
+                engine_core::Ptr::new(0),
+                crate::word_as(cloning)
+            )
+        );
         return 0;
     }
     e.call(FLOAT_INTERP_CONTROLLER_CONSTRUCT, &args![object]);
     e.mem.set_u32(object, NI_LIGHT_DIMMER_CONTROLLER_VTABLE);
-    e.call(BASE_COPY_MEMBERS, &args![this, object, cloning]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a5_7620,
+        crate::dispatch::forward::forward_28(
+            e,
+            crate::word_as(this),
+            crate::word_as(object),
+            crate::word_as(cloning)
+        )
+    );
     object
 }
 

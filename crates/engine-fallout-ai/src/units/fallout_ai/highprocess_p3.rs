@@ -423,7 +423,7 @@ fn copy_list_items(e: &mut Engine, source_list: u32, target_list: u32) {
 pub fn high_process_high_copy(e: &mut Engine, this: Ptr<HighProcess>, other: Ptr<HighProcess>) {
     let t = this.addr();
     let o = other.addr();
-    let eval_timer = fn_008da180(e, other);
+    let eval_timer = e.call(0x008d_a180, &engine_core::args![other]).f32();
     e.set(this, HighProcess::fPackageEvalTimer, eval_timer);
     let use_item = e.get(other, HighProcess::fUseItemTimer);
     e.set(this, HighProcess::fUseItemTimer, use_item);
@@ -1564,7 +1564,10 @@ pub fn high_process_process_observe_combat(e: &mut Engine, this: Ptr<HighProcess
                 }
                 let position = e.call(0x009f_8300, &args![observe, point_b]).u32();
                 let pathing_location = e.call(0x006d_ce10, &args![location, position, actor]).u32();
-                fn_008dbda0(e, Ptr::new(hide), Ptr::new(pathing_location));
+                e.call(
+                    0x008d_bda0,
+                    &engine_core::args![Ptr::<()>::new(hide), Ptr::<()>::new(pathing_location)],
+                );
                 e.call(0x004f_f7e0, &args![location]);
                 let size = e.call(0x0050_7e10, &args![observe]).f64();
                 let radius = (size + e.global::<f64>(0x0102_e430)) as f32;
@@ -4986,7 +4989,7 @@ fn flee_request_location(e: &mut Engine, request: Ptr, flee: u32) {
             e.call(PATHING_LOCATION_DESTRUCTOR, &args![location]);
         });
     } else {
-        fn_008df000(e, request);
+        e.call(0x008d_f000, &engine_core::args![request]);
     }
 }
 
@@ -8663,7 +8666,8 @@ fn actor_position_words(e: &mut Engine, actor: u32) -> [u32; 3] {
 /// Unnamed in the engine map. Tests `LowProcess::m_uFlags` against the mask
 /// `0x40` (`008d7e60`) and returns the result.
 pub fn fn_008e7c00(e: &mut Engine, this: Ptr<LowProcess>) -> bool {
-    fn_008d7e60(e, this, 0x40)
+    e.call(0x008d_7e60, &engine_core::args![this, 0x40u8])
+        .bool()
 }
 
 // Translated from 008e7c20 (decompiled, FalloutNV.exe 1.4.0.525)

@@ -4925,7 +4925,12 @@ fn remove_item_hotkey(e: &mut Engine, drop_flag: u8, extra: u32, target: u32, co
 /// `004c37d0`'s "can't remove worn item" message (`sCantRemoveWornItem`, `004c69f0` on
 /// `0x11D31F8`, then `QueueUIMessage` at `0x4C5640`).
 fn no_unequip_message(e: &mut Engine, _actor: u32) {
-    let text = fn_004c69f0(e, Ptr::new(NO_UNEQUIP_MESSAGE_OBJECT));
+    let text = e
+        .call(
+            0x004c_69f0,
+            &engine_core::args![Ptr::<()>::new(NO_UNEQUIP_MESSAGE_OBJECT)],
+        )
+        .u32();
     let duration = e.global::<f32>(MESSAGE_DURATION);
     e.call(
         SHOW_MESSAGE,

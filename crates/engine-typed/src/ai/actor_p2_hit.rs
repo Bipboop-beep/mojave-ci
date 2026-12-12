@@ -86,7 +86,6 @@ const SOUND_SET_ENTRY: u32 = 0x0058_e9d0;
 const PICK_CREATURE_SOUND: u32 = 0x005f_92d0;
 const CREATURE_SOUND_SET: u32 = 0x005f_9b30;
 const SOUND_RECORD: u32 = 0x004e_75d0;
-const WEAPON_SOUND_NAME: u32 = 0x0051_1840;
 const AUDIO_GET_SOUND_HANDLE_BY_FILENAME: u32 = 0x00ad_7480;
 const SOUND_HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
 const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
@@ -350,7 +349,11 @@ fn play_impact_sound(
     if !(f64::from(distance) < f64::from(range)) {
         return;
     }
-    let name = e.call(WEAPON_SOUND_NAME, &args![sound]).u32();
+    let name = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0051_1840,
+        crate::dispatch::forward::forward_to_member_get_location_name(e, crate::word_as(sound))
+    );
     let audio = typed_call!(
         game_update::FAMILY,
         0x0045_3a70,

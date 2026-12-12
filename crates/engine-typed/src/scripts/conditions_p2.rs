@@ -59,8 +59,6 @@ const REF_GET_NAME: u32 = 0x0055_d520;
 const CELL_GET_OWNER: u32 = 0x0054_6a40;
 /// `TESObjectCELL::GetWaterType`.
 const CELL_GET_WATER_TYPE: u32 = 0x0054_7770;
-/// `TESWaterForm::GetDangerous`.
-const WATER_FORM_GET_DANGEROUS: u32 = 0x0058_0060;
 
 /// The table of pointers `fn_005a3370` indexes; the value is at `+4` of the entry.
 const MISC_STAT_TABLE: u32 = 0x011c_6d50;
@@ -750,7 +748,11 @@ pub fn script_is_in_dangerous_water_condition_function(
                 crate::ai_queries::queries::word_at_40(e, crate::word_as(actor))
             );
             let water = e.call(CELL_GET_WATER_TYPE, &args![cell]).u32();
-            if e.call(WATER_FORM_GET_DANGEROUS, &args![water]).bool() {
+            if typed_call!(
+                crate::forms::FAMILY,
+                0x0058_0060,
+                crate::forms::records::teswaterform_get_dangerous(e, crate::word_as(water))
+            ) {
                 set_result(e, result, 1.0);
             }
         }

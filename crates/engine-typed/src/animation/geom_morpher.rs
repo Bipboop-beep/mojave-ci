@@ -95,7 +95,6 @@ const TIME_CONTROLLER_DESTRUCT: u32 = 0x00a6_d290;
 const TIME_CONTROLLER_SET_TARGET: u32 = 0x00a6_d450;
 const INTERP_CONTROLLER_LOAD_BINARY: u32 = 0x00a2_f910;
 const INTERP_CONTROLLER_LINK_OBJECT: u32 = 0x00c9_a6b0;
-const INTERP_CONTROLLER_COPY_MEMBERS: u32 = 0x00a2_f8a0;
 const INTERP_CONTROLLER_CONSTRUCT: u32 = 0x00a2_f8c0;
 const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 const STREAM_READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
@@ -1236,9 +1235,15 @@ pub fn set_morph_data(e: &mut Engine, this: Ptr, data: u32, notify: u32) {
 /// interpolator count) a clone of the interpolator (`00a5d3f0`, counted into the destination's
 /// item) and the weight.
 fn copy_members_in(e: &mut Engine, source: u32, target_controller: u32, cloning: u32) {
-    e.call(
-        INTERP_CONTROLLER_COPY_MEMBERS,
-        &args![source, target_controller, cloning],
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a2_f8a0,
+        crate::dispatch::forward::forward_27(
+            e,
+            crate::word_as(source),
+            crate::word_as(target_controller),
+            crate::word_as(cloning)
+        )
     );
     let flags = e.mem.u16(source.wrapping_add(MORPHER_FLAGS));
     e.mem

@@ -108,7 +108,6 @@ const MOBILE_PROCESS_LEVEL: u32 = 0x0093_34b0;
 const MODIFIER_SAVE_SIZE: u32 = 0x0093_7ab0;
 const MODIFIER_SAVE_GAME: u32 = 0x0093_78d0;
 const MODIFIER_LOAD_GAME: u32 = 0x0093_79c0;
-const MODIFIER_REVERT: u32 = 0x0093_7b30;
 /// The save/load game's form id writer and reader.
 const SAVE_FORM_ID: u32 = 0x0085_7a10;
 const LOAD_FORM_ID: u32 = 0x0085_7aa0;
@@ -134,7 +133,6 @@ const NEW_PROCESS_SIZE: u32 = 0xb4;
 /// and the light.
 const EFFECT_ITEM: u32 = 0x0040_a300;
 const CLONE_3D: u32 = 0x0081_e440;
-const PARENT_WORLD: u32 = 0x004f_d380;
 const NEW_LIGHT: u32 = 0x0081_bf80;
 const NEW_LIGHT_SIZE: u32 = 0x1c;
 /// The finish init load's life state 3 test, animation group test and animation reset.
@@ -860,7 +858,14 @@ pub fn revert_game(e: &mut Engine, this: Ptr, flags: u32) {
         }
     }
     if flags & SAVES_MODIFIERS != 0 {
-        e.call(MODIFIER_REVERT, &args![this.addr().wrapping_add(MODIFIERS)]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0093_7b30,
+            crate::dispatch::forward::modifierlist_forward(
+                e,
+                crate::word_as(this.addr().wrapping_add(MODIFIERS))
+            )
+        );
     }
     let save_load = save_load_game(e);
     if typed_call!(
@@ -1238,7 +1243,16 @@ fn attach_effect(e: &mut Engine, this: Ptr, holder: u32) {
         return;
     }
     e.vcall(node, 0xdc, &args![clone, 1u32]);
-    if e.call(PARENT_WORLD, &args![effect]).u32() == 0
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004f_d380,
+        crate::cell_refs::records::tes_world_space_get_parent_world_simple(
+            e,
+            crate::word_as(effect)
+        )
+    )
+    .addr()
+        == 0
         || (typed_call!(
             crate::forms::FAMILY,
             0x0052_5420,
@@ -1256,7 +1270,15 @@ fn attach_effect(e: &mut Engine, this: Ptr, holder: u32) {
     let light = if block == 0 {
         0
     } else {
-        let world = e.call(PARENT_WORLD, &args![effect]).u32();
+        let world = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004f_d380,
+            crate::cell_refs::records::tes_world_space_get_parent_world_simple(
+                e,
+                crate::word_as(effect)
+            )
+        )
+        .addr();
         let id = form_id(e, world);
         e.call(NEW_LIGHT, &args![block, id, object]).u32()
     };

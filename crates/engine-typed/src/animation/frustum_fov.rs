@@ -54,7 +54,6 @@ const SLOT_INTERPOLATOR_COLLAPSE: u32 = 0xbc;
 /// `NiFloatInterpController`'s constructor body and member copy, and its `GetViewerStrings`
 /// with `NiGetViewerString`.
 const FLOAT_INTERP_CONTROLLER_CONSTRUCT: u32 = 0x00a5_7640;
-const COPY_MEMBERS: u32 = 0x00a5_7620;
 const PARENT_GET_VIEWER_STRINGS: u32 = 0x00a5_76c0;
 const VIEWER_STRING: u32 = 0x00a7_d330;
 /// `NiTArray`'s size slot and element setter, which append a viewer string.
@@ -214,12 +213,30 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> Ptr {
         crate::crt::ni_file::allocate(e, CONTROLLER_SIZE)
     );
     if object == 0 {
-        e.call(COPY_MEMBERS, &args![this, 0u32, cloning]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a5_7620,
+            crate::dispatch::forward::forward_28(
+                e,
+                crate::word_as(this),
+                engine_core::Ptr::new(0),
+                crate::word_as(cloning)
+            )
+        );
         return Ptr::NULL;
     }
     e.call(FLOAT_INTERP_CONTROLLER_CONSTRUCT, &args![object]);
     e.mem.set_u32(object, VTABLE);
-    e.call(COPY_MEMBERS, &args![this, object, cloning]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a5_7620,
+        crate::dispatch::forward::forward_28(
+            e,
+            crate::word_as(this),
+            crate::word_as(object),
+            crate::word_as(cloning)
+        )
+    );
     Ptr::new(object)
 }
 

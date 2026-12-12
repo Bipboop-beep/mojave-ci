@@ -120,7 +120,16 @@ pub fn fill_missing_nodes(e: &mut Engine, this: Ptr) {
                 super::character::animation_word_c(e)
             ),
         };
-        let mut found = e.call(0x004a_de00, &args![node, text]).u32();
+        let mut found = typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_de00,
+            crate::dispatch::forward::ni_fixed_string_forward_get_object_by_name(
+                e,
+                crate::word_as(node),
+                crate::word_as(text)
+            )
+        )
+        .addr();
         if look_up {
             found = typed_call!(
                 crate::dispatch::FAMILY,

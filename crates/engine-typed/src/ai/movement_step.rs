@@ -626,7 +626,16 @@ fn cast_if(e: &mut Engine, table: u32, word: u32) -> u32 {
 /// rotation set on its constraint) or a constraint handle (the second: the angle at +0x24 clamped
 /// to the handle's limits, the motor on); then the collision synced or queued.
 fn resync_collision(e: &mut Engine, actor: u32, skeleton: u32, key: u32, second: bool) -> bool {
-    let collision = e.call(0x004a_de00, &args![skeleton, key]).u32();
+    let collision = typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_de00,
+        crate::dispatch::forward::ni_fixed_string_forward_get_object_by_name(
+            e,
+            crate::word_as(skeleton),
+            crate::word_as(key)
+        )
+    )
+    .addr();
     if collision == 0 {
         return false;
     }
@@ -678,8 +687,8 @@ fn resync_collision(e: &mut Engine, actor: u32, skeleton: u32, key: u32, second:
             let found = cast_if(e, ENTRY_TABLE_B, node);
             if found != 0 {
                 let heading = heading(e, actor);
-                let first = e.call(0x005b_9e80, &args![heading, 0.0f32, 0.0f32]).f32();
-                let angle = e.call(0x005c_53d0, &args![heading, first]).f32();
+                let first = typed_call!(crate::dispatch::FAMILY, 0x005b_9e80, crate::dispatch::forward::tesscriptfunctions_forward(e, crate::word_as(heading)); words heading, 0.0f32, 0.0f32);
+                let angle = typed_call!(crate::dispatch::FAMILY, 0x005c_53d0, crate::dispatch::forward::tesscriptfunctions_forward_ring_y(e, crate::word_as(heading)); words heading, first);
                 e.with_stack(0x10, |e, out| {
                     e.call(0x0055_32a0, &args![out, angle, first, 0.0f32, 0.0f32]);
                     typed_call!(FAMILY, 0x0088_7b40, set_proxy_byte(e, Ptr::new(found), 1));

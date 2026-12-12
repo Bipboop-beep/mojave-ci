@@ -1999,7 +1999,7 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
     if found != 0 {
         found = 0;
         let caps = fn_004dc120(e, adapter, 1).addr();
-        if caps != 0 && fn_004dcda0(e) as u8 != 0 {
+        if caps != 0 && e.call(0x004d_cda0, &[]).u32() as u8 != 0 {
             let flags = e.mem.u32(caps.wrapping_add(CAPS_FLAGS_OFFSET));
             found = u8::from(flags & 0x1_0000 != 0);
             if found != 0 {
@@ -2039,7 +2039,7 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
                 SHADER_MANAGER_CONFIGURE,
                 &args![word_a, word_b, force, 0u32, 0u32, 0u32],
             );
-            if fn_004dcda0(e) as u8 == 0 {
+            if e.call(0x004d_cda0, &[]).u32() as u8 == 0 {
                 found = 1;
             }
         }
@@ -3023,7 +3023,12 @@ fn gamma_ramp_entry(e: &mut Engine, index: u16) -> u16 {
     let gamma = f32::from_bits(x87_quiet_bits(e.global::<u32>(GAMMA)));
     let steps: f64 = e.global(RAMP_STEPS_0101E568);
     let level = x87_store32(x87_div(f64::from(index), steps));
-    let curve = fn_004dd130(e, f32::from_bits(x87_quiet_bits(level)), gamma);
+    let curve = e
+        .call(
+            0x004d_d130,
+            &engine_core::args![f32::from_bits(x87_quiet_bits(level)), gamma],
+        )
+        .f32();
     let scale: f64 = e.global(RAMP_SCALE_010217D0);
     let half: f64 = e.global(HALF_01011588);
     let value = x87_add(x87_mul(f64::from(curve), scale), half);

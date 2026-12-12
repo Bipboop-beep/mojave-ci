@@ -70,7 +70,6 @@ const NONE: u16 = 0xff;
 
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
-const STRCHR: u32 = 0x0043_b9d0;
 const STRRCHR: u32 = 0x00ec_6e30;
 /// The game's log of invalid actions (xNVSE and YUP replace it: by address).
 const LOG: u32 = 0x005b_5e40;
@@ -630,7 +629,16 @@ pub fn fill_priorities(e: &mut Engine, this: Ptr, sequence: Ptr) {
 /// The next line of a text (`cdecl(text)`): after the next line feed (`strchr`, by address) and
 /// the carriage returns and line feeds that follow; null without one or at the text's end.
 pub fn next_line(e: &mut Engine, text: Ptr) -> Ptr {
-    let mut p = e.call(STRCHR, &args![text, 10u32]).u32();
+    let mut p = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_b9d0,
+        crate::dispatch::forward::modelloader_forward_strchr(
+            e,
+            crate::word_as(text),
+            crate::word_as(10u32)
+        )
+    )
+    .addr();
     while p != 0 && matches!(e.mem.u8(p), b'\r' | b'\n') {
         p = p.wrapping_add(1);
     }

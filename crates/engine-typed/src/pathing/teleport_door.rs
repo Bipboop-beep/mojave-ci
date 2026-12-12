@@ -87,12 +87,10 @@ const THREAD_SCRAP_HEAP: u32 = 0x00aa_42e0;
 const HASH_SLOT: u32 = 0x0099_6840;
 const REALLOC: u32 = 0x009f_6540;
 const TABLE_DTOR: u32 = 0x0048_3710;
-const POOL_DTOR: u32 = 0x0098_2610;
 const DOORS_CTOR: u32 = 0x005e_04c0;
 const DOORS_DTOR: u32 = 0x005e_04f0;
 const MAP_DATA: u32 = 0x0058_6400;
 const CURRENT_THREAD: u32 = 0x0040_fc90;
-const YIELD: u32 = 0x0040_fca0;
 const LOCATION_POINT: u32 = 0x005c_3420;
 const WORLDSPACE_DOORS: u32 = 0x0058_8270;
 const FORM_FLAG_800: u32 = 0x0044_0da0;
@@ -562,9 +560,13 @@ pub fn a_star_base_dtor(e: &mut Engine, this: Ptr) {
         TABLE_DTOR,
         &args![this.addr() + TeleportDoorSearch::hash.off],
     );
-    e.call(
-        POOL_DTOR,
-        &args![this.addr() + TeleportDoorSearch::pool.off],
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0098_2610,
+        crate::dispatch::forward::run_forward_5(
+            e,
+            crate::word_as(this.addr() + TeleportDoorSearch::pool.off)
+        )
     );
 }
 
@@ -739,7 +741,11 @@ pub fn search_loop(e: &mut Engine, this: Ptr) -> u32 {
                 steps = steps.wrapping_add(1);
                 if steps == 0x32 {
                     steps = 0;
-                    e.call(YIELD, &args![0u32]);
+                    typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0040_fca0,
+                        crate::dispatch::forward::forward_sleep_import(e, 0u32)
+                    );
                 }
             }
             previous = e.get(search, TeleportDoorSearch::current_node);

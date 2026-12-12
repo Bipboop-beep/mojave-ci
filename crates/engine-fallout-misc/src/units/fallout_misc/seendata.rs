@@ -343,7 +343,10 @@ pub fn int_seen_data_save_game_ov2(e: &mut Engine, this: Ptr<IntSeenData>, buffe
             SAVE_DATA,
             &args![buffer, section.addr().wrapping_add(0x25), 1u32, 0u32],
         );
-        seen_data_save_game_ov2(e, section.cast(), buffer);
+        e.call(
+            0x0087_a0c0,
+            &engine_core::args![section.cast::<()>(), buffer],
+        );
         section = Ptr::new(e.get(section, IntSeenData::pNextSection));
         count = count.wrapping_add(1);
     }
@@ -667,7 +670,10 @@ pub fn int_seen_data_load_game_ov2(e: &mut Engine, this: Ptr<IntSeenData>, buffe
                 &args![buffer, section.wrapping_add(offset), 1u32],
             );
         }
-        seen_data_load_game_ov2(e, Ptr::new(section), buffer);
+        e.call(
+            0x0087_a0e0,
+            &engine_core::args![Ptr::<()>::new(section), buffer],
+        );
         if index < count.wrapping_sub(1) {
             let next = new_section(e);
             e.mem.set_u32(section.wrapping_add(0x28), next);

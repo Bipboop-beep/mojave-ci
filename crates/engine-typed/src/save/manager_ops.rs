@@ -102,7 +102,6 @@ const PATH_SIZE: u32 = 0x104;
 // ---- Functions of other units ---------------------------------------------
 
 const FORMAT: u32 = 0x0040_6d00;
-const STRING_COMPARE: u32 = 0x0040_8b20;
 const STRING_COMPARE_IGNORE_CASE: u32 = 0x0040_4dc0;
 const STRING_FIND_CHARACTER: u32 = 0x00ec_7690;
 const BSSTRING_CONSTRUCT: u32 = 0x0040_37b0;
@@ -125,7 +124,6 @@ const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const LIST_COUNT: u32 = 0x005a_e380;
 const SHOW_NOTICE: u32 = 0x0070_52f0;
 const SHOW_MESSAGE_BOX: u32 = 0x0070_3e80;
-const CONSOLE_REFRESH: u32 = 0x0071_4d70;
 const PLAYER_CANNOT_SAVE: u32 = 0x0093_a740;
 const PLAYER_NAME: u32 = 0x0055_d520;
 const PLAYER_LOCATION_NAME: u32 = 0x0057_8870;
@@ -143,7 +141,6 @@ const ENTRY_LEVEL_NAME: u32 = 0x007d_5140;
 const ENTRY_CELL_NAME: u32 = 0x0075_f8c0;
 const ENTRY_LEVEL: u32 = 0x007d_5160;
 const COPY_DONE_CALLBACK: u32 = 0x0085_2740;
-const SLEEP: u32 = 0x0040_fca0;
 const DEBUG_PRINT: u32 = 0x0084_cbd0;
 const COPY_GUARD_OBJECT: u32 = 0x011d_e308;
 const GUARD_SET: u32 = 0x004d_e2d0;
@@ -756,7 +753,15 @@ pub fn fn_00850760(
                     0x004b_7210,
                     crate::game_update::readers::platform_swap_word(e)
                 );
-                e.call(CONSOLE_REFRESH, &args![manager, interface]);
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x0071_4d70,
+                    crate::interface::records::set_interface_manager_p_pick_ref(
+                        e,
+                        crate::word_as(manager),
+                        crate::word_as(interface)
+                    )
+                );
             }
             if loaded {
                 typed_call!(
@@ -1368,7 +1373,17 @@ pub fn fn_00851250(e: &mut Engine, this: Ptr, name: Ptr, device_id: i32) {
         return;
     }
     let current = e.mem.u32(this.addr() + 0x14);
-    if current != 0 && e.call(STRING_COMPARE, &args![current, name]).i32() == 0 {
+    if current != 0
+        && typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_8b20,
+            crate::dispatch::forward::forward_strcmp(
+                e,
+                crate::word_as(current),
+                crate::word_as(name)
+            )
+        ) == 0
+    {
         return;
     }
     typed_call!(
@@ -2186,7 +2201,11 @@ fn copy_one_save(e: &mut Engine, this: Ptr, at: &CopyPlaces) {
         {
             break;
         }
-        e.call(SLEEP, &args![10u32]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_fca0,
+            crate::dispatch::forward::forward_sleep_import(e, 10u32)
+        );
     }
 }
 

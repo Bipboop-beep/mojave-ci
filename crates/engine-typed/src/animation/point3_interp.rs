@@ -48,7 +48,6 @@ const KEY_BASED_DESTRUCT: u32 = 0x00a3_ca30;
 /// The base `LoadBinary` (`00aa0ac0`), `CopyMembers` (`00aa0ab0`), `RegisterStreamables`
 /// (`00aa0ad0`), `SaveBinary` (`00a95ca0`) and `GetViewerStrings` (`00a3cbf0`).
 const BASE_LOAD_BINARY: u32 = 0x00aa_0ac0;
-const BASE_COPY_MEMBERS: u32 = 0x00aa_0ab0;
 const BASE_REGISTER_STREAMABLES: u32 = 0x00aa_0ad0;
 const BASE_SAVE_BINARY: u32 = 0x00a9_5ca0;
 const BASE_GET_VIEWER_STRINGS: u32 = 0x00a3_cbf0;
@@ -368,7 +367,16 @@ pub fn get_sequence_interpolator(e: &mut Engine, this: Ptr, start: f32, end: f32
 /// assignment) and the last index into `clone`.
 pub fn copy_members(e: &mut Engine, this: Ptr, clone: Ptr, cloning: Ptr) {
     let (t, c) = (this.addr(), clone.addr());
-    e.call(BASE_COPY_MEMBERS, &args![this, clone, cloning]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_0ab0,
+        crate::dispatch::forward::forward_30(
+            e,
+            crate::word_as(this),
+            crate::word_as(clone),
+            crate::word_as(cloning)
+        )
+    );
     copy_point(e, c.wrapping_add(VALUE), t.wrapping_add(VALUE));
     let data = e.mem.u32(t.wrapping_add(DATA));
     set_data(e, c, data);

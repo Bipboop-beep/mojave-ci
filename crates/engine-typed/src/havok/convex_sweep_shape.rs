@@ -23,7 +23,6 @@ const POOL_ALLOCATE: u32 = 0x00aa_3e40;
 const BASE_CONSTRUCT: u32 = 0x00c8_7c30;
 /// `bhkSerializable::Kill` (`00c876a0`) and `bhkShape::LinkObject` (`00c84cc0`).
 const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
-const SHAPE_LINK_OBJECT: u32 = 0x00c8_4cc0;
 /// `NiStream::ResolveLinkID` (`00a64620`, `this` is the stream).
 const STREAM_RESOLVE_LINK_ID: u32 = 0x00a6_4620;
 /// The vtables of the classes the constructor passes through (RTTI-confirmed) and their
@@ -89,7 +88,16 @@ pub fn bhk_convex_sweep_shape_load_binary(e: &mut Engine, this: Ptr, stream: u32
 /// `bhkConvexSweepShape::LinkObject`: a tail jump to `bhkShape::LinkObject` (`00c84cc0`) with
 /// the same `(this, stream)`; its result is returned.
 pub fn bhk_convex_sweep_shape_link_object(e: &mut Engine, this: Ptr, stream: u32) -> u32 {
-    e.call(SHAPE_LINK_OBJECT, &args![this, stream]).u32()
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_4cc0,
+        crate::dispatch::forward::bhk_shape_link_object(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
+    0
 }
 
 // Typed from 00ccf5d0

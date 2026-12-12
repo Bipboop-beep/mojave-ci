@@ -310,7 +310,11 @@ fn float_copy(e: &Engine, address: u32) -> u32 {
 /// The address of the threat `index` of the array at `this` + 0xA0
 /// (`009f8a80`).
 fn threat_at(e: &mut Engine, this: Ptr, index: u32) -> u32 {
-    fn_009f8a80(e, Ptr::new(this.addr() + THREAT_INFO_LIST), index).addr()
+    e.call(
+        0x009f_8a80,
+        &engine_core::args![Ptr::<()>::new(this.addr() + THREAT_INFO_LIST), index],
+    )
+    .u32()
 }
 
 // Translated from 009f6c20 (decompiled, FalloutNV.exe 1.4.0.525)

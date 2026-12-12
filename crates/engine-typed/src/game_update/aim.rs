@@ -76,7 +76,6 @@ const PROCESS_TYPE: u32 = 0x0093_1850;
 const BOUND_TO_SCREEN: u32 = 0x00a7_05f0;
 const PICK_DATA_NEW: u32 = 0x004a_3c20;
 const FILTER_NEW: u32 = 0x0062_a190;
-const LIFT: u32 = 0x0070_c3b0;
 const Z_ROTATION: u32 = 0x004a_0c90;
 const LOOKING: u32 = 0x0093_1d70;
 const X_ROTATION: u32 = 0x0052_4ac0;
@@ -433,7 +432,11 @@ fn in_frame(e: &mut Engine, f: Frame, this: u32) {
     let origin = f.at(0xffff_fe14);
     let direction = f.at(0xffff_fe08);
     if interface_mode(e) == 4 || e.mem.u8(VIEW_RAY_FLAG) != 0 {
-        let lift = e.call(LIFT, &args![this]).f32();
+        let lift = typed_call!(
+            crate::main_unit::FAMILY,
+            0x0070_c3b0,
+            crate::main_unit::records::get_player_character_f_eye_height(e, crate::word_as(this))
+        );
         let z = e.mem.f32(origin.wrapping_add(8));
         e.mem.set_f32(origin.wrapping_add(8), lift + z);
         let heading = e.vcall(this, 0x2bc, &args![0u32]).f32();

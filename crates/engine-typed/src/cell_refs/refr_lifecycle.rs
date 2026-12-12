@@ -65,15 +65,9 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
 /// A form's type byte (`00401170`).
 const FORM_TYPE: u32 = 4;
 const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
-/// A sequence's name's text (`0043b1b0` of its name holder), its offset time and the other limit
-/// (`ST0`), its duration (`ST0`), its offset setter and its save and load through a buffer.
-const NAME_TEXT: u32 = 0x0043_b1b0;
 const SEQUENCE_SIZE: u32 = 0x84;
 /// The load's buffer of a name (`0x104` bytes).
 const NAME_SIZE: u32 = 0x104;
-/// The exe's string compare (cdecl, 0 when equal), `bhkNiCollisionObject::ResetSim(node, 1)`, the
-/// actor 3D test (cdecl) and the 3D's add of an update record.
-const STRING_COMPARE: u32 = 0x0040_8b20;
 const RESET_SIM: u32 = 0x00c6_bd00;
 const IS_ACTOR_3D: u32 = 0x004b_5c80;
 const ADD_3D_UPDATE: u32 = 0x00a5_9c90;
@@ -172,7 +166,11 @@ fn sequence_name(e: &mut Engine, sequence: u32) -> u32 {
         0x0041_3f40,
         extra_data::records::plane_center(e, sequence)
     );
-    e.call(NAME_TEXT, &args![holder]).u32()
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_b1b0,
+        crate::dispatch::forward::modelloader_forward(e, crate::word_as(holder))
+    )
 }
 
 fn sequence_count(e: &mut Engine, manager: u32) -> u32 {
@@ -459,7 +457,18 @@ pub fn load_controller_manager(e: &mut Engine, manager: u32, buffer: u32, blend:
                         continue;
                     }
                     let name = sequence_name(e, sequence);
-                    if e.call(STRING_COMPARE, &args![name, text]).u32() != 0 {
+                    if engine_core::abi::RetVal::into_ret(typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0040_8b20,
+                        crate::dispatch::forward::forward_strcmp(
+                            e,
+                            crate::word_as(name),
+                            crate::word_as(text)
+                        )
+                    ))
+                    .u32()
+                        != 0
+                    {
                         continue;
                     }
                     activate_unless_generic(e, manager, sequence);

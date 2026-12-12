@@ -2248,7 +2248,7 @@ pub fn middle_high_process_load_char_controller(
                 CONSTRUCT_QUATERNION,
                 &args![value, 0.0f32, 0.0f32, 1.0f32, 0.0f32],
             );
-            fn_00928d00(e, controller, value);
+            e.call(0x0092_8d00, &engine_core::args![controller, value]);
         }
     });
 }

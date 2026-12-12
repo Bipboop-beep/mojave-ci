@@ -72,14 +72,12 @@ const TES_SINGLETON: u32 = 0x011d_ea10;
 /// Callees by address (not typed).
 const ARRAY_RELEASE: u32 = 0x0084_54f0;
 const SCRAP_HEAP_INIT: u32 = 0x00aa_5410;
-const NODE_HEAP_DESTRUCT: u32 = 0x0098_2610;
 const CURRENT_THREAD_HEAP_HOLDER: u32 = 0x0040_1020;
 const GET_THREAD_SCRAP_HEAP: u32 = 0x00aa_42e0;
 const MAP_BUCKET_INDEX: u32 = 0x0099_6840;
 const QUEUE_POP_BEST: u32 = 0x0099_6ce0;
 const TASKLET_SLOT: u32 = 0xc;
 const BUILD_PATH: u32 = 0x0099_6ae0;
-const TASKLET_YIELD: u32 = 0x0040_fca0;
 const ARRAY_ADD: u32 = 0x007c_b2e0;
 const CLAMP: u32 = 0x0053_30e0;
 const DOOR_LOCK_CAN_UNLOCK: u32 = 0x0050_2450;
@@ -375,7 +373,11 @@ pub fn astar_dtor_body(e: &mut Engine, this: Ptr) {
         0x0048_3710,
         dispatch::refs::nothing_1(e, base.wrapping_add(NODE_MAP))
     );
-    e.call(NODE_HEAP_DESTRUCT, &args![base.wrapping_add(NODE_HEAP)]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0098_2610,
+        crate::dispatch::forward::run_forward_5(e, crate::word_as(base.wrapping_add(NODE_HEAP)))
+    );
 }
 
 // Typed from 006b8420
@@ -475,7 +477,11 @@ pub fn search(e: &mut Engine, this: Ptr) -> u32 {
                 yield_count = yield_count.wrapping_add(1);
                 if yield_count == 0x32 {
                     yield_count = 0;
-                    e.call(TASKLET_YIELD, &args![0u32]);
+                    typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0040_fca0,
+                        crate::dispatch::forward::forward_sleep_import(e, 0u32)
+                    );
                 }
             }
             previous = e.mem.u32(base.wrapping_add(LAST_SEARCHED_NODE));

@@ -516,13 +516,9 @@ pub fn fn_00d2ebb0(
     output: u32,
 ) {
     with_flip_body_collector(e, output, |e, flip| {
-        hkp_bv_tree_stream_agent_get_penetrations(
-            e,
-            _unused_this,
-            body_b,
-            body_a,
-            input,
-            Ptr::new(flip),
+        e.call(
+            0x00d2_dd30,
+            &engine_core::args![_unused_this, body_b, body_a, input, Ptr::<()>::new(flip)],
         );
     });
 }
@@ -541,13 +537,9 @@ pub fn fn_00d2ebf0(
     output: u32,
 ) {
     with_flip_collector(e, output, |e, flip| {
-        hkp_bv_tree_stream_agent_get_closest_points(
-            e,
-            _unused_this,
-            body_b,
-            body_a,
-            input,
-            Ptr::new(flip),
+        e.call(
+            0x00d2_dd50,
+            &engine_core::args![_unused_this, body_b, body_a, input, Ptr::<()>::new(flip)],
         );
     });
 }
@@ -687,14 +679,9 @@ pub fn fn_00d2ef30(
         cast_collector,
         start_collector,
         |e, copy, first, second| {
-            hkp_bv_tree_stream_agent_linear_cast(
-                e,
-                this,
-                body_b,
-                body_a,
-                Ptr::new(copy),
-                first,
-                second,
+            e.call(
+                0x00d2_dd70,
+                &engine_core::args![this, body_b, body_a, Ptr::<()>::new(copy), first, second],
             );
         },
     );

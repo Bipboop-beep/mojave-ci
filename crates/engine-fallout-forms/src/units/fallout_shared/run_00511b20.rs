@@ -155,7 +155,7 @@ pub fn fn_00511e40(e: &mut Engine, this: Ptr) -> Ptr {
     e.call(0x0051_29f0, &args![this]);
     store_arma_vtables(e, this);
     e.call(0x004f_15a0, &args![this, 0x60u32]);
-    fn_00512010(e, this);
+    e.call(0x0051_2010, &engine_core::args![this]);
     this
 }
 

@@ -182,7 +182,11 @@ pub(super) fn object_name(e: &mut Engine, object: u32) -> u32 {
         0x0041_3f40,
         extra_data::records::plane_center(e, object)
     );
-    e.call(0x0043_b1b0, &args![name]).u32()
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_b1b0,
+        crate::dispatch::forward::modelloader_forward(e, crate::word_as(name))
+    )
 }
 
 /// Runs `body` between the scope guard's constructor (tag `0x33`, source line `line` of the

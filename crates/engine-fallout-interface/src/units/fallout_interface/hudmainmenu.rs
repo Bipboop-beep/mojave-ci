@@ -795,7 +795,10 @@ fn create_scene(e: &mut Engine, menu: u32) {
         let image = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, cancellation));
         let tile = hud_field(e, 0x40);
         let object = e.vcall(tile, 0x20, &args![]).u32();
-        fn_007700b0(e, Ptr::new(object), Ptr::new(image));
+        e.call(
+            0x0077_00b0,
+            &engine_core::args![Ptr::<()>::new(object), Ptr::<()>::new(image)],
+        );
         let tile = hud_field(e, 0x40);
         let object = e.vcall(tile, 0x20, &args![]).u32();
         e.call(
@@ -6362,8 +6365,8 @@ fn quest_popup_text(
         }
         let head = quest_queue_head(e);
         e.call(0x0040_1030, &args![head]);
-        let queue = Ptr::new(e.mem.u32(0x011d_96bc));
-        fn_0077b2e0(e, queue);
+        let queue: Ptr = Ptr::new(e.mem.u32(0x011d_96bc));
+        e.call(0x0077_b2e0, &engine_core::args![queue]);
         let hud = current_hud(e);
         let tile_list = e.mem.u32(hud + 0x60);
         e.call(0x0077_c170, &args![this, tile_list]);
@@ -8224,10 +8227,10 @@ pub fn hud_main_menu_kill_quest_name(e: &mut Engine, _this: Ptr<HUDMainMenu>) {
             let record = fn_0077b2a0(e, Ptr::new(queue));
             e.call(0x0040_1030, &args![record]);
             let queue = e.mem.u32(0x011d_96bc);
-            fn_0077b2e0(e, Ptr::new(queue));
+            e.call(0x0077_b2e0, &engine_core::args![Ptr::<()>::new(queue)]);
         }
         let queue = e.mem.u32(0x011d_96bc);
-        fn_0077f5c0(e, Ptr::new(queue));
+        e.call(0x0077_f5c0, &engine_core::args![Ptr::<()>::new(queue)]);
     }
 }
 

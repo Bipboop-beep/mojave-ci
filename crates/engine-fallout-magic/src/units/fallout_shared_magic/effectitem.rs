@@ -203,7 +203,9 @@ pub fn fn_00404090(e: &mut Engine, value: f32) -> f64 {
 /// `EffectItem::GetMagnitude` (Xbox PDB): zero when disallowed by flags.
 pub fn effect_item_get_magnitude(e: &mut Engine, this: Ptr<EffectItem>) -> i32 {
     let setting = e.get(this, EffectItem::pEffectSetting);
-    if fn_00403e60(e, setting, 0x100) {
+    if e.call(0x0040_3e60, &engine_core::args![setting, 0x100u32])
+        .bool()
+    {
         0
     } else {
         e.get(this.at(EffectItem::data), EffectItemData::iMagnitude)
@@ -214,7 +216,10 @@ pub fn effect_item_get_magnitude(e: &mut Engine, this: Ptr<EffectItem>) -> i32 {
 /// Set a nonnegative magnitude when flags allow it; invalidate cached cost.
 pub fn fn_004043d0(e: &mut Engine, this: Ptr<EffectItem>, value: i32) -> bool {
     let setting = e.get(this, EffectItem::pEffectSetting);
-    if fn_00403e60(e, setting, 0x100) || value < 0 {
+    if e.call(0x0040_3e60, &engine_core::args![setting, 0x100u32])
+        .bool()
+        || value < 0
+    {
         return false;
     }
     e.set(this.at(EffectItem::data), EffectItemData::iMagnitude, value);
@@ -226,7 +231,8 @@ pub fn fn_004043d0(e: &mut Engine, this: Ptr<EffectItem>, value: i32) -> bool {
 /// `EffectItem::GetArea` (Xbox PDB): zero for flagged or self-range effects.
 pub fn effect_item_get_area(e: &mut Engine, this: Ptr<EffectItem>) -> i32 {
     let setting = e.get(this, EffectItem::pEffectSetting);
-    if fn_00403e60(e, setting, 0x200)
+    if e.call(0x0040_3e60, &engine_core::args![setting, 0x200u32])
+        .bool()
         || typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this)) == 0
     {
         0
@@ -239,7 +245,8 @@ pub fn effect_item_get_area(e: &mut Engine, this: Ptr<EffectItem>) -> i32 {
 /// Set a nonnegative area for a non-self range when flags allow it.
 pub fn fn_00404470(e: &mut Engine, this: Ptr<EffectItem>, value: i32) -> bool {
     let setting = e.get(this, EffectItem::pEffectSetting);
-    if fn_00403e60(e, setting, 0x200)
+    if e.call(0x0040_3e60, &engine_core::args![setting, 0x200u32])
+        .bool()
         || typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this)) == 0
         || value < 0
     {
@@ -254,7 +261,9 @@ pub fn fn_00404470(e: &mut Engine, this: Ptr<EffectItem>, value: i32) -> bool {
 /// `EffectItem::GetDuration` (Xbox PDB): zero when disallowed by flags.
 pub fn effect_item_get_duration(e: &mut Engine, this: Ptr<EffectItem>) -> i32 {
     let setting = e.get(this, EffectItem::pEffectSetting);
-    if fn_00403e60(e, setting, 0x80) {
+    if e.call(0x0040_3e60, &engine_core::args![setting, 0x80u32])
+        .bool()
+    {
         0
     } else {
         e.get(this.at(EffectItem::data), EffectItemData::iDuration)
@@ -265,7 +274,10 @@ pub fn effect_item_get_duration(e: &mut Engine, this: Ptr<EffectItem>) -> i32 {
 /// Set a nonnegative duration when flags allow it; invalidate cached cost.
 pub fn fn_00404510(e: &mut Engine, this: Ptr<EffectItem>, value: i32) -> bool {
     let setting = e.get(this, EffectItem::pEffectSetting);
-    if fn_00403e60(e, setting, 0x80) || value < 0 {
+    if e.call(0x0040_3e60, &engine_core::args![setting, 0x80u32])
+        .bool()
+        || value < 0
+    {
         return false;
     }
     e.set(this.at(EffectItem::data), EffectItemData::iDuration, value);
@@ -283,7 +295,10 @@ pub fn fn_00404560(e: &mut Engine, this: Ptr<EffectItem>, range: u32) -> bool {
         _ => return false,
     };
     let setting = e.get(this, EffectItem::pEffectSetting);
-    if !fn_00403e60(e, setting, mask) {
+    if !e
+        .call(0x0040_3e60, &engine_core::args![setting, mask])
+        .bool()
+    {
         return false;
     }
     e.set(this.at(EffectItem::data), EffectItemData::iRange, range);
@@ -302,7 +317,8 @@ pub fn effect_item_get_associated_skill(e: &mut Engine, this: Ptr<EffectItem>) -
 /// `EffectItem::IsHostile` (Xbox PDB): test bit 1 on its effect setting.
 pub fn effect_item_is_hostile(e: &mut Engine, this: Ptr<EffectItem>) -> bool {
     let setting = e.call(0x0082_5c00, &args![this]).ptr::<()>();
-    fn_00403e60(e, setting, 1)
+    e.call(0x0040_3e60, &engine_core::args![setting, 1u32])
+        .bool()
 }
 
 // Translated from 00404730 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -883,7 +899,7 @@ pub fn setting_collection_map_write_settings(
     e: &mut Engine,
     this: Ptr<SettingCollectionMap>,
 ) -> bool {
-    let mut success = fn_00404d30(e, this) as u8;
+    let mut success = e.call(0x0040_4d30, &engine_core::args![this]).bool() as u8;
     if success != 0 {
         e.with_stack(12, |e, work| {
             let map = this.byte_add(0x10c);
@@ -918,7 +934,7 @@ pub fn setting_collection_map_read_settings(
             SCOPE_ENTER,
             &args![guard, 9u32, 1u8, 0x0101_2220u32, 0x278u32],
         );
-        let mut success = fn_00404d30(e, this) as u8;
+        let mut success = e.call(0x0040_4d30, &engine_core::args![this]).bool() as u8;
         if success != 0 {
             e.with_stack(12, |e, work| {
                 let map = this.byte_add(0x10c);

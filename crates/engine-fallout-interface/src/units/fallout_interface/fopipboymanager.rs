@@ -329,7 +329,7 @@ pub fn fo_pipboy_manager_initialize(e: &mut Engine, this: Ptr<FOPipboyManager>) 
     if screen != 0 && third_screen != 0 {
         e.call(RENDERED_MENU_PREPARE_GEOMETRY, &args![this, screen]);
         e.call(RENDERED_MENU_PREPARE_GEOMETRY, &args![this, third_screen]);
-        fn_007f9010(e, this, screen);
+        e.call(0x007f_9010, &engine_core::args![this, screen]);
     }
     fo_pipboy_manager_init_buttons(e, this);
     fo_pipboy_manager_init_knobs(e, this);

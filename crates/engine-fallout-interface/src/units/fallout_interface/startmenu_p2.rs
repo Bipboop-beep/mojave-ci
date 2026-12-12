@@ -2739,7 +2739,9 @@ pub fn fn_007d6550(e: &mut Engine, this: Ptr<StartMenu>) {
         }
         if !get_flag(e, this, FLAG_INGAME) {
             let utility = e.call(SYSTEM_UTILITY_INSTANCE, &[]).u32();
-            let content_source = fn_007d6720(e, Ptr::new(utility));
+            let content_source = e
+                .call(0x007d_6720, &engine_core::args![Ptr::<()>::new(utility)])
+                .u32();
             let has_content = e.call(FIRST_BYTE, &args![content_source]).bool();
             let menu = instance(e);
             if has_content && !menu.is_null() && !get_flag(e, menu, FLAG_DLC_WAIT_MESSAGE) {

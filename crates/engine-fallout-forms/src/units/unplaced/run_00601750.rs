@@ -266,7 +266,7 @@ pub fn fn_00601830(
 
             if keep_hair_length == 0 {
                 let fraction = e.call(RANDOM_FRACTION, &args![]).f64();
-                fn_00601c10(e, this, fraction as f32);
+                e.call(0x0060_1c10, &engine_core::args![this, fraction as f32]);
             }
 
             let race = race_coordinate(e, this);
@@ -418,7 +418,7 @@ pub fn tesnpc_save(e: &mut Engine, this: Ptr<TESNPC>) {
         let hair = e.call(NPC_GET_HAIR, &args![this]).u32();
         let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, hair));
         e.call(ADD_CHUNK_VALUE, &args![0x4d41_4e48u32, form_id]);
-        let length = fn_00602130(e, this);
+        let length = e.call(0x0060_2130, &engine_core::args![this]).f32();
         e.call(ADD_CHUNK_VALUE, &args![0x4d41_4e4cu32, length]);
     }
 

@@ -727,7 +727,6 @@ const KIND_ANIMATED_LAST: u32 = 0x2b;
 const KIND_WEAPON: u32 = 0x15;
 const KIND_DOOR: u32 = 0x1c;
 const DOOR_OPEN_CLOSE: u32 = 0x0047_ac70;
-const NAME_READ: u32 = 0x0043_b1b0;
 const NAME_COMPARE: u32 = 0x0040_4dc0;
 const TARGET_UPDATE_MULT: u32 = 0x009c_8d60;
 const HAVOK_ACTIVATE: u32 = 0x00c6_a270;
@@ -750,7 +749,11 @@ fn sequence_name(e: &mut Engine, sequence: u32) -> u32 {
         0x0041_3f40,
         extra_data::records::plane_center(e, sequence)
     );
-    e.call(NAME_READ, &args![name]).u32()
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_b1b0,
+        crate::dispatch::forward::modelloader_forward(e, crate::word_as(name))
+    )
 }
 
 // Typed from 00567050

@@ -37,7 +37,7 @@ pub fn fn_00618580(e: &mut Engine, this: Ptr, flag: u32) -> Ptr {
 /// passes only `ECX` on. `00618940` is a function of this unit and returns nothing (see its
 /// own doc).
 pub fn fn_00618920(e: &mut Engine, this: Ptr) {
-    fn_00618940(e, this);
+    e.call(0x0061_8940, &engine_core::args![this]);
 }
 
 // Translated from 00618940 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -365,7 +365,7 @@ pub fn fn_00618aa0(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             SIG_TDUM => {
                 e.with_stack(0x100, |e, buffer| {
                     e.call(0x0047_2890, &args![file, buffer, 0x100u32]);
-                    fn_00619010(e, this, buffer);
+                    e.call(0x0061_9010, &engine_core::args![this, buffer]);
                 });
             }
             SIG_DATA => {

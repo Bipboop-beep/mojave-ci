@@ -122,7 +122,11 @@ pub fn dispel_summon_effects(e: &mut Engine, this: Ptr) -> bool {
                 0x007d_f1d0,
                 crate::interface::stats_menu::fn_007df1d0(e, crate::word_as(effect))
             );
-            if e.call(0x0040_3e60, &args![flags, 0x40000u32]).bool() {
+            if typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_3e60,
+                crate::dispatch::forward::effectitem_forward(e, crate::word_as(flags), 0x40000u32)
+            ) {
                 let summon = e
                     .call(
                         0x00ec_43fb,

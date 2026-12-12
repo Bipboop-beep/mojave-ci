@@ -596,7 +596,7 @@ pub fn tes_response_get_audio_filename(
     if quest == 0 || topic == 0 || info == 0 {
         return;
     }
-    let number = u32::from(fn_006174b0(e, this));
+    let number = u32::from(e.call(0x0061_74b0, &engine_core::args![this]).u8());
     if number == 0 {
         e.call(STRING_SET, &args![result, TEXT_NEW_RESPONSE, 0u32]);
         return;

@@ -788,8 +788,8 @@ pub fn model_init_model(
     let mut taken = false;
     // Slot 0xC of an `NiObject`: `IsNode` (non-null for an `NiNode`).
     if !first.is_null() && e.vcall(first.addr(), 0xc, &args![]).u32() != 0 {
-        let name_slot = e.call(NAME_SLOT, &args![first]).ptr();
-        let node_name = fn_0043b1b0(e, name_slot);
+        let name_slot: Ptr = e.call(NAME_SLOT, &args![first]).ptr();
+        let node_name = e.call(0x0043_b1b0, &engine_core::args![name_slot]).u32();
         if node_name != 0
             && e.call(MATCHES_PATTERN, &args![node_name, BIP_PATTERN])
                 .bool()
@@ -841,8 +841,8 @@ pub fn model_init_model(
             let target: Ptr = e.call(CAST_RESULT_POINTER, &args![cast.u32()]).ptr();
             if !target.is_null() {
                 let root = ni_pointer_get(e, object_3d);
-                let name_slot = e.call(NAME_SLOT, &args![root]).ptr();
-                if fn_0043b1b0(e, name_slot) != 0 {
+                let name_slot: Ptr = e.call(NAME_SLOT, &args![root]).ptr();
+                if e.call(0x0043_b1b0, &engine_core::args![name_slot]).u32() != 0 {
                     let root = ni_pointer_get(e, object_3d);
                     let name_slot = e.call(NAME_SLOT, &args![root]);
                     e.vcall(target.addr(), 0x90, &args![name_slot.u32(), 0u32]);
@@ -1008,7 +1008,7 @@ pub fn fn_0043b320(e: &mut Engine, this: Ptr, index: u16, child: Ptr) {
     let base = e.mem.u32(this.addr() + 0x38);
     e.mem.set_u32(base + index as u32 * 4, child.addr());
     if !child.is_null() {
-        fn_0043b350(e, child, 1);
+        e.call(0x0043_b350, &engine_core::args![child, 1u8]);
     }
 }
 
@@ -1221,10 +1221,12 @@ pub fn fn_0043b7e0(e: &mut Engine, this: Ptr<KFModel>, name: u32) {
         return;
     }
     let sequence = ni_pointer_get(e, sequence_slot);
-    let name_slot = e.call(NAME_SLOT, &args![sequence]).ptr();
-    let sequence_name = fn_0043b1b0(e, name_slot);
+    let name_slot: Ptr = e.call(NAME_SLOT, &args![sequence]).ptr();
+    let sequence_name = e.call(0x0043_b1b0, &engine_core::args![name_slot]).u32();
     if sequence_name != 0 {
-        let underscore = fn_0043b9d0(e, sequence_name, 0x5f);
+        let underscore: Ptr = e
+            .call(0x0043_b9d0, &engine_core::args![sequence_name, 0x5fi32])
+            .ptr();
         if !underscore.is_null() {
             let prefix_length = underscore.addr().wrapping_sub(sequence_name);
             // `char buffer[268]` of the game's stack frame.
@@ -1252,7 +1254,7 @@ pub fn fn_0043b7e0(e: &mut Engine, this: Ptr<KFModel>, name: u32) {
         // `007fa950` takes no stack argument: the pushed group is the
         // argument of `0043baa0`.
         let sequence: Ptr = e.call(KF_MODEL_SEQUENCE, &args![this]).ptr();
-        fn_0043baa0(e, sequence, group);
+        e.call(0x0043_baa0, &engine_core::args![sequence, group]);
     }
 
     e.with_stack(4, |e, temporary| {
@@ -1829,7 +1831,7 @@ pub fn queued_texture_finish(e: &mut Engine, this: Ptr<QueuedTexture>) {
         }
     }
     leave_texture_map(e, this);
-    fn_0043c610(e, this);
+    e.call(0x0043_c610, &engine_core::args![this]);
 }
 
 /// The common end of `Finish` and `Cancel`: a texture with a file entry that
@@ -2395,7 +2397,7 @@ pub(crate) fn queued_model_finish_in_context(e: &mut Engine, this: Ptr<QueuedMod
             }
         }
     }
-    fn_0043c610(e, this.cast());
+    e.call(0x0043_c610, &engine_core::args![this.cast::<()>()]);
 }
 
 /// What `Finish` does with a model whose 3D object is a fade node: updates
@@ -3062,7 +3064,7 @@ pub fn queued_tree_model_run(e: &mut Engine, this: Ptr<QueuedTreeModel>) {
 /// map): calls the task's virtual function `0x28` (`CheckFinished`,
 /// [`fn_0043c610`]).
 pub fn fn_0043daa0(e: &mut Engine, this: Ptr<QueuedTreeModel>) {
-    fn_0043c610(e, this.cast());
+    e.call(0x0043_c610, &engine_core::args![this.cast::<()>()]);
 }
 
 // Translated from 0043dac0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3491,7 +3493,7 @@ pub fn queued_kf_finish(e: &mut Engine, this: Ptr<QueuedKF>) {
             e.call(KF_POINTER_ASSIGN, &args![slot, found]);
         }
     }
-    fn_0043c610(e, this.cast());
+    e.call(0x0043_c610, &engine_core::args![this.cast::<()>()]);
 }
 
 // Translated from 0043e530 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4489,7 +4491,7 @@ pub fn queued_helmet_finish(e: &mut Engine, this: Ptr<QueuedHelmet>) {
     if parent.is_null() && !e.call(TASK_STATE_IS_6, &args![this]).bool() {
         iomanager_add_post_process_task(e, this.cast());
     }
-    fn_0043c610(e, this.cast());
+    e.call(0x0043_c610, &engine_core::args![this.cast::<()>()]);
 }
 
 // Translated from 0043f2f0 (decompiled, FalloutNV.exe 1.4.0.525)

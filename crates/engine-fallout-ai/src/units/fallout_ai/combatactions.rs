@@ -232,7 +232,7 @@ pub fn fn_0097bbd0(e: &mut Engine, this: Ptr, kind: u32) -> Ptr {
     e.call(0x0097_ade0, &args![this, 0x12u32, 0x11u32]);
     e.call(0x0098_4390, &args![this, 0xau32, 0xffff_0018u32]);
     e.call(0x0097_adc0, &args![this, 0x1u32, u32::MAX]);
-    fn_0097bc60(e, this, 0x6u32, 0x0u32);
+    e.call(0x0097_bc60, &engine_core::args![this, 0x6u32, 0x0u32]);
     this
 }
 
@@ -244,10 +244,10 @@ pub fn fn_0097bbd0(e: &mut Engine, this: Ptr, kind: u32) -> Ptr {
 pub fn fn_0097bfe0(e: &mut Engine, this: Ptr, kind: u32) -> Ptr {
     fn_0097bbd0(e, this, kind);
     e.mem.set_u32(this.addr(), 0x0108_cc54);
-    fn_0097c070(e, this, 0xau32);
+    e.call(0x0097_c070, &engine_core::args![this, 0xau32]);
     e.call(0x0097_ade0, &args![this, 0xcu32, 0x2u32]);
-    fn_0097bc60(e, this, 0xbu32, 0x2u32);
-    fn_0097bc60(e, this, 0xau32, 0x2u32);
+    e.call(0x0097_bc60, &engine_core::args![this, 0xbu32, 0x2u32]);
+    e.call(0x0097_bc60, &engine_core::args![this, 0xau32, 0x2u32]);
     this
 }
 
@@ -259,16 +259,16 @@ pub fn fn_0097bfe0(e: &mut Engine, this: Ptr, kind: u32) -> Ptr {
 pub fn fn_0097c170(e: &mut Engine, this: Ptr, kind: u32) -> Ptr {
     e.call(0x0097_ad10, &args![this, kind]);
     e.mem.set_u32(this.addr(), 0x0108_cc6c);
-    fn_0097c260(e, this, 0x3u32);
-    fn_0097c260(e, this, 0x12u32);
-    fn_0097c070(e, this, 0x1u32);
-    fn_0097c070(e, this, 0x6u32);
-    fn_0097c070(e, this, 0x5u32);
-    fn_0097c240(e, this, 0x0u32);
+    e.call(0x0097_c260, &engine_core::args![this, 0x3u32]);
+    e.call(0x0097_c260, &engine_core::args![this, 0x12u32]);
+    e.call(0x0097_c070, &engine_core::args![this, 0x1u32]);
+    e.call(0x0097_c070, &engine_core::args![this, 0x6u32]);
+    e.call(0x0097_c070, &engine_core::args![this, 0x5u32]);
+    e.call(0x0097_c240, &engine_core::args![this, 0x0u32]);
     e.call(0x0097_ade0, &args![this, 0x12u32, 0x11u32]);
     e.call(0x0097_ade0, &args![this, 0xfu32, 0x0u32]);
     e.call(0x0097_adc0, &args![this, 0x1u32, u32::MAX]);
-    fn_0097bc60(e, this, 0x6u32, 0x0u32);
+    e.call(0x0097_bc60, &engine_core::args![this, 0x6u32, 0x0u32]);
     this
 }
 
@@ -280,16 +280,16 @@ pub fn fn_0097c170(e: &mut Engine, this: Ptr, kind: u32) -> Ptr {
 pub fn fn_0097c3a0(e: &mut Engine, this: Ptr, kind: u32) -> Ptr {
     fn_0097b0b0(e, this, kind);
     e.mem.set_u32(this.addr(), 0x0108_cc84);
-    fn_0097c260(e, this, 0x3u32);
-    fn_0097c260(e, this, 0x12u32);
-    fn_0097c070(e, this, 0x1u32);
-    fn_0097c070(e, this, 0x6u32);
-    fn_0097c070(e, this, 0x5u32);
-    fn_0097c240(e, this, 0x0u32);
+    e.call(0x0097_c260, &engine_core::args![this, 0x3u32]);
+    e.call(0x0097_c260, &engine_core::args![this, 0x12u32]);
+    e.call(0x0097_c070, &engine_core::args![this, 0x1u32]);
+    e.call(0x0097_c070, &engine_core::args![this, 0x6u32]);
+    e.call(0x0097_c070, &engine_core::args![this, 0x5u32]);
+    e.call(0x0097_c240, &engine_core::args![this, 0x0u32]);
     e.call(0x0097_ade0, &args![this, 0x12u32, 0x11u32]);
     e.call(0x0097_ade0, &args![this, 0xfu32, 0x0u32]);
     e.call(0x0097_adc0, &args![this, 0x1u32, u32::MAX]);
-    fn_0097bc60(e, this, 0x6u32, 0x0u32);
+    e.call(0x0097_bc60, &engine_core::args![this, 0x6u32, 0x0u32]);
     this
 }
 
@@ -301,15 +301,15 @@ pub fn fn_0097c3a0(e: &mut Engine, this: Ptr, kind: u32) -> Ptr {
 pub fn fn_0097c560(e: &mut Engine, this: Ptr, kind: u32) -> Ptr {
     fn_0097b620(e, this, kind);
     e.mem.set_u32(this.addr(), 0x0108_cc9c);
-    fn_0097c260(e, this, 0x3u32);
-    fn_0097c070(e, this, 0x1u32);
-    fn_0097c070(e, this, 0x6u32);
-    fn_0097c070(e, this, 0x5u32);
-    fn_0097c240(e, this, 0x0u32);
+    e.call(0x0097_c260, &engine_core::args![this, 0x3u32]);
+    e.call(0x0097_c070, &engine_core::args![this, 0x1u32]);
+    e.call(0x0097_c070, &engine_core::args![this, 0x6u32]);
+    e.call(0x0097_c070, &engine_core::args![this, 0x5u32]);
+    e.call(0x0097_c240, &engine_core::args![this, 0x0u32]);
     e.call(0x0097_ade0, &args![this, 0x12u32, 0x11u32]);
     e.call(0x0097_ade0, &args![this, 0xfu32, 0x0u32]);
     e.call(0x0097_adc0, &args![this, 0x1u32, u32::MAX]);
-    fn_0097bc60(e, this, 0x6u32, 0x0u32);
+    e.call(0x0097_bc60, &engine_core::args![this, 0x6u32, 0x0u32]);
     this
 }
 

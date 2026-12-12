@@ -2171,7 +2171,6 @@ pub fn update_flashes(e: &mut Engine, this: Ptr, delta: f32) {
 /// (`008a1710`), the weapon's fire node (`00525700`) and the node found by name (`004aae30`) with
 /// the name "ProjectileNode" (`0102cb10`).
 const PLAYER_CURRENT_3D: u32 = 0x0095_0be0;
-const FIND_NODE_BY_NAME: u32 = 0x004a_ae30;
 const PROJECTILE_NODE_NAME: u32 = 0x0102_cb10;
 
 // Typed from 008be0a0
@@ -2210,8 +2209,16 @@ pub fn actor_fire_node(e: &mut Engine, this: Ptr) -> u32 {
     let node = if weapon != 0 {
         e.call(WEAPON_FIRE_NODE, &args![weapon, scene]).u32()
     } else {
-        e.call(FIND_NODE_BY_NAME, &args![scene, PROJECTILE_NODE_NAME])
-            .u32()
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_ae30,
+            crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                e,
+                crate::word_as(scene),
+                crate::word_as(PROJECTILE_NODE_NAME)
+            )
+        )
+        .addr()
     };
     let process = process_of(e, actor);
     match slot_target(e, process, 0x188) {

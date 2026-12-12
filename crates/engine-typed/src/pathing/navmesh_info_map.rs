@@ -60,8 +60,6 @@ const MAP_GET_AT: u32 = 0x0085_3130;
 const MAP_SET_AT: u32 = 0x0084_4700;
 /// `004839c0` (cdecl, one word): the form of an id.
 const LOOKUP_FORM: u32 = 0x0048_39c0;
-/// `005861b0`: a byte of the worldspace that picks the larger cell map.
-const WORLD_FLAG: u32 = 0x0058_61b0;
 /// `0069aee0`: the `BSSimpleArray` constructor.
 const ARRAY_CTOR: u32 = 0x0069_aee0;
 /// `0069af10`: the `BSSimpleArray` destructor.
@@ -334,7 +332,16 @@ pub fn add_to_cell_key_map(e: &mut Engine, this: Ptr, info: u32) {
                 size = 0x3f1;
             } else {
                 let form = e.call(LOOKUP_FORM, &args![world]).u32();
-                if form != 0 && e.call(WORLD_FLAG, &args![form]).u8() == 0 {
+                if form != 0
+                    && u8::from(typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0058_61b0,
+                        crate::cell_refs::records::tes_world_space_c_flags_bit_0_set(
+                            e,
+                            crate::word_as(form)
+                        )
+                    )) == 0
+                {
                     size = 0x3f1;
                 }
             }

@@ -331,7 +331,7 @@ pub fn tes_idle_form_init_item(e: &mut Engine, this: Ptr<TesIdleForm>) {
 pub fn tes_idle_form_init_parents(e: &mut Engine, this: Ptr<TesIdleForm>) -> bool {
     let parent = e.get(this, TesIdleForm::pParentIdle);
     let previous = e.get(this, TesIdleForm::pPreviousIdle);
-    if fn_005ff200(e, this) {
+    if e.call(0x005f_f200, &engine_core::args![this]).bool() {
         let manager = e.mem.u32(IDLE_MANAGER);
         let mut array = e.call(LOOSE_IDLE_ARRAY, &args![manager, this]).u32();
         if array == 0 {
@@ -558,11 +558,11 @@ pub fn fn_005fea50(e: &mut Engine, this: Ptr<TesIdleForm>) {
         }
     });
     if e.call(SAVE_SWAPS, &args![]).u8() != 0 {
-        fn_005fea20(e, Ptr::new(at + 0x38));
+        e.call(0x005f_ea20, &engine_core::args![Ptr::<()>::new(at + 0x38)]);
     }
     e.call(SAVE_FORM_DATA, &args![this, at + 0x38, 8u32]);
     if e.call(SAVE_SWAPS, &args![]).u8() != 0 {
-        fn_005fea20(e, Ptr::new(at + 0x38));
+        e.call(0x005f_ea20, &engine_core::args![Ptr::<()>::new(at + 0x38)]);
     }
     e.call(SAVE_FORM_CLOSE, &args![this]);
 }

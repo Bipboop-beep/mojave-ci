@@ -56,9 +56,6 @@ const FULL_ALPHA: u32 = 0x0102_3cd8;
 const MINUS_FIVE: u32 = 0x0102_caf8;
 /// The light's three-float set (`004bc1f0`, `RET 0xc`).
 const SET_FLOATS: u32 = 0x004b_c1f0;
-/// A named child object (`004aae30`, cdecl: the root and the name) and the app-culled
-/// setter (`00450f90`, `RET 4`).
-const FIND_OBJECT: u32 = 0x004a_ae30;
 const NAME_OF: u32 = 0x0040_8da0;
 const FORMAT_TEXT: u32 = 0x0040_6d00;
 /// `"Hand1_Arrow:0"`, `"Hand1_Arrow:0@#2..."` (`01070e58`, `01070e44`), `"%s %s%i"`
@@ -394,7 +391,16 @@ pub fn fn_007399d0(e: &mut Engine, this: Ptr) {
 /// Shows or hides a named object of the table (`004aae30` on +0xdb4, then `00450f90`).
 fn set_table_object_culled(e: &mut Engine, this: Ptr, name: u32, culled: u32) {
     let root = e.mem.u32(this.addr() + 0xdb4);
-    let object = e.call(FIND_OBJECT, &args![root, name]).u32();
+    let object = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_ae30,
+        crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+            e,
+            crate::word_as(root),
+            crate::word_as(name)
+        )
+    )
+    .addr();
     engine_core::typed_call!(
         crate::scene::FAMILY,
         0x0045_0f90,
@@ -1065,7 +1071,16 @@ fn card_property(e: &mut Engine, hand: u32, name: u32) -> u32 {
         crate::dispatch::scene::child(e, crate::word_as(model), crate::word_as(hand))
     )
     .addr();
-    let object = e.call(FIND_OBJECT, &args![node, name]).u32();
+    let object = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_ae30,
+        crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+            e,
+            crate::word_as(node),
+            crate::word_as(name)
+        )
+    )
+    .addr();
     let usable = engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x00a5_9d30,
@@ -1246,7 +1261,16 @@ fn cull_card_meshes(e: &mut Engine, this: Ptr, culled: impl Fn(&Engine, &HandMes
                 e.call(FORMAT_TEXT, &args![back, 0x1eu32, hand.back, place]);
                 e.call(FORMAT_TEXT, &args![shadow, 0x1eu32, hand.shadow, place]);
                 let root = e.mem.u32(base + hand.root);
-                let object = e.call(FIND_OBJECT, &args![root, front]).u32();
+                let object = engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x004a_ae30,
+                    crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                        e,
+                        crate::word_as(root),
+                        crate::word_as(front)
+                    )
+                )
+                .addr();
                 let flag = culled(e, hand, place);
                 engine_core::typed_call!(
                     crate::scene::FAMILY,
@@ -1259,7 +1283,16 @@ fn cull_card_meshes(e: &mut Engine, this: Ptr, culled: impl Fn(&Engine, &HandMes
                 );
                 for name in [back, shadow] {
                     let root = e.mem.u32(base + hand.root);
-                    let object = e.call(FIND_OBJECT, &args![root, name]).u32();
+                    let object = engine_core::typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x004a_ae30,
+                        crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                            e,
+                            crate::word_as(root),
+                            crate::word_as(name)
+                        )
+                    )
+                    .addr();
                     engine_core::typed_call!(
                         crate::scene::FAMILY,
                         0x0045_0f90,
@@ -2099,7 +2132,16 @@ pub fn black_jack_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(base + offset, model);
     }
     let root = e.mem.u32(base + 0xdb4);
-    let camera = e.call(FIND_OBJECT, &args![root, CAMERA_OBJECT_NAME]).u32();
+    let camera = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_ae30,
+        crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+            e,
+            crate::word_as(root),
+            crate::word_as(CAMERA_OBJECT_NAME)
+        )
+    )
+    .addr();
     engine_core::typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,
@@ -2207,7 +2249,16 @@ pub fn black_jack_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
         );
     }
     let root = e.mem.u32(base + 0xdb4);
-    let deck = e.call(FIND_OBJECT, &args![root, DECK_OBJECT_NAME]).u32();
+    let deck = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_ae30,
+        crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+            e,
+            crate::word_as(root),
+            crate::word_as(DECK_OBJECT_NAME)
+        )
+    )
+    .addr();
     let property = texturing_property(e, deck);
     if property != 0 {
         let image = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x9c));
@@ -2266,13 +2317,6 @@ const MESSAGE_TIME: u32 = 0x0101_62c0;
 const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
 const SOUND_PLAY: u32 = 0x00ad_8830;
 const POPUP_SOUND: u32 = 0x0102_5cc4;
-/// The menu file: the manager's `00586150` and `Tile::ReadFile` (`00a01b00`, `RET 4`)
-/// of the blackjack menu file name (`01070c38`), `Tile::GetMenu` (`00a03c90`),
-/// `Menu::SetMenuTile` (`00a1dc70`, `RET 8`), the failure message (`005b5e40`, cdecl;
-/// `01070be0`), the tile's float trait (`00a011b0`, `RET 4`, `ST0`) compared with
-/// 6006.0 (`010704f0`) and 102.0 (`010704e8`), `Tile::GetMaximumDepth` (`00a01530`),
-/// `"GAMEBlackJackCardShuffle"` (`01070bc0`).
-const MENU_FILE: u32 = 0x0058_6150;
 const TILE_READ_FILE: u32 = 0x00a0_1b00;
 const MENU_FILE_NAME: u32 = 0x0107_0c38;
 const TILE_GET_MENU: u32 = 0x00a0_3c90;
@@ -2488,7 +2532,12 @@ pub fn black_jack_menu_create(
         if open != 0 {
             e.vcall(open, 0, &args![1u32]);
         }
-        let file = e.call(MENU_FILE, &args![manager]).u32();
+        let file = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0058_6150,
+            crate::cell_refs::records::get_tes_world_space_p_music_type(e, crate::word_as(manager))
+        )
+        .addr();
         let tile = e.call(TILE_READ_FILE, &args![file, MENU_FILE_NAME]).u32();
         let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
         e.set_global(BLACKJACK_MENU, menu);

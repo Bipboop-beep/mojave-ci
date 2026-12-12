@@ -30,9 +30,6 @@ const SERIALIZABLE_GET_VIEWER_STRINGS: u32 = 0x00c8_78c0;
 /// `bhkRefObject::SethkObject` (`00c87c50`) and `bhkRefObject::Link` (`00c87c90`).
 const REF_OBJECT_SET_HK_OBJECT: u32 = 0x00c8_7c50;
 const REF_OBJECT_LINK: u32 = 0x00c8_7c90;
-/// `NiObject::IsEqual` (`00ba87d0`, a jump to `00a5d470`) and `NiObject::RegisterStreamables`
-/// (`00a81fe0`).
-const NI_OBJECT_IS_EQUAL: u32 = 0x00ba_87d0;
 const NI_OBJECT_REGISTER_STREAMABLES: u32 = 0x00a8_1fe0;
 /// `NiStream` helpers: `00a63430` answers the next linked object, `00a63460` is called first by
 /// `LinkObject`, `00a64670` reads the link ids.
@@ -233,7 +230,11 @@ pub fn bhk_constraint_load_binary(e: &mut Engine, this: Ptr, stream: u32) {
 
 // Typed from 00c896c0
 pub fn bhk_constraint_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !e.call(NI_OBJECT_IS_EQUAL, &args![this, other]).bool() {
+    if !typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ba_87d0,
+        crate::dispatch::forward::forward_34(e, crate::word_as(this), crate::word_as(other))
+    ) {
         return false;
     }
     let other_first = e.vcall(other.addr(), 0xcc, &args![]).u32();

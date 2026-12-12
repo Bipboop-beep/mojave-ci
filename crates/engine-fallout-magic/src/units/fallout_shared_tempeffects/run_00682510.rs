@@ -83,7 +83,7 @@ pub fn fn_00682600(e: &mut Engine, this: Ptr) {
     if owned != 0 {
         e.call(0x0068_26a0, &args![owned, 1u32]);
     }
-    fn_00682680(e, this);
+    e.call(0x0068_2680, &engine_core::args![this]);
 }
 
 // Translated from 006826d0 (decompiled, FalloutNV.exe 1.4.0.525)

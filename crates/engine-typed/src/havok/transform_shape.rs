@@ -27,8 +27,6 @@ const POOL_ALLOCATE: u32 = 0x00aa_3e40;
 const BASE_CONSTRUCT: u32 = 0x00c8_7c30;
 /// `bhkSerializable::Kill`, and the clone lock and unlock.
 const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
-const CLONE_LOCK: u32 = 0x00c8_76f0;
-const CLONE_UNLOCK: u32 = 0x00c8_7700;
 /// `bhkShape` methods: destructor body, `LoadBinary`, `SaveBinary`, `CopyMembers`
 /// `(source, process)`, `CopyCinfo`, `Link`, `CanShare`, `LinkObject`, `GetViewerStrings`.
 const SHAPE_DESTRUCT: u32 = 0x00c8_4c50;
@@ -38,10 +36,7 @@ const SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
 const SHAPE_COPY_CINFO: u32 = 0x00c8_4e20;
 const SHAPE_LINK: u32 = 0x00c8_4e50;
 const SHAPE_CAN_SHARE: u32 = 0x00c8_4ec0;
-const SHAPE_LINK_OBJECT: u32 = 0x00c8_4cc0;
 const SHAPE_GET_VIEWER_STRINGS: u32 = 0x00c8_51c0;
-/// `NiObject::RegisterStreamables` reached through `00aa0ad0`, a jump to `00a81fe0`.
-const REGISTER_STREAMABLES: u32 = 0x00aa_0ad0;
 /// `NiStream` methods (`this` is the stream): `00a645b0` (unnamed, no arguments, result
 /// unused by `LoadBinary`) and `GetObjectFromLinkID` (`00a63430`).
 const STREAM_UNNAMED_READ: u32 = 0x00a6_45b0;
@@ -267,7 +262,15 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: u32) {
         0
     };
     e.mem.set_u32(cinfo + 4, object);
-    e.call(SHAPE_LINK_OBJECT, &args![this, stream]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_4cc0,
+        crate::dispatch::forward::bhk_shape_link_object(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
 }
 
 // Typed from 00c8c390
@@ -276,7 +279,11 @@ pub fn register_streamables(e: &mut Engine, this: Ptr, stream: u32) -> u8 {
     if child != 0 {
         e.vcall(child, 0x54, &args![stream]);
     }
-    e.call(REGISTER_STREAMABLES, &args![this, stream]).u8()
+    u8::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_0ad0,
+        crate::dispatch::forward::forward_31(e, crate::word_as(this), crate::word_as(stream))
+    ))
 }
 
 // Typed from 00c8c3d0
@@ -320,7 +327,11 @@ pub fn copy_cinfo(e: &mut Engine, this: Ptr, cinfo: u32) {
 // Typed from 00c8c4d0
 pub fn create_clone(e: &mut Engine, this: Ptr, process: u32) -> Ptr {
     let saved = enter_scope(e);
-    e.call(CLONE_LOCK, &args![]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_76f0,
+        crate::dispatch::forward::bhk_serializable_clone_crit_lock(e)
+    );
     let block = typed_call!(
         crate::crt::FAMILY,
         0x00aa_13e0,
@@ -330,7 +341,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, process: u32) -> Ptr {
         construct(e, block);
     }
     e.vcall(this.addr(), 0xc4, &args![block, process]);
-    e.call(CLONE_UNLOCK, &args![]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_7700,
+        crate::dispatch::forward::bhk_serializable_clone_crit_unlock(e)
+    );
     leave_scope(e, saved);
     Ptr::new(block)
 }

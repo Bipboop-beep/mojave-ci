@@ -10,8 +10,6 @@ use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine};
 
-/// The game's `Sleep` wrapper (`0040fca0`).
-const SLEEP: u32 = 0x0040_fca0;
 /// The spins the lock makes with `Sleep(0)` before it sleeps a millisecond at a time.
 const SPINS_BEFORE_SLEEPING: u32 = 0x2710;
 /// `NiRefObject`'s vtable and the count of live objects.
@@ -174,7 +172,11 @@ pub fn lock(e: &mut Engine, this: Ptr<LightLock>, _unused: u32) {
     {
         attempts = attempts.wrapping_add(1);
         let millis = u32::from(attempts > SPINS_BEFORE_SLEEPING);
-        e.call(SLEEP, &args![millis]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_fca0,
+            crate::dispatch::forward::forward_sleep_import(e, crate::word_as(millis))
+        );
     }
     typed_call!(leaf::FAMILY, 0x0040_fbe0, leaf::nothing(e));
     e.set(this, LightLock::count, 1);

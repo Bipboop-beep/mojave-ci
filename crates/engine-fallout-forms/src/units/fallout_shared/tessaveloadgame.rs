@@ -2392,7 +2392,7 @@ pub fn fn_00856ca0(
             e.call(WRITE_BYTES, &args![singleton, stream, header, 10u32]);
             let count = e.mem.u32(frame + COUNT);
             e.mem.set_u32(frame + COUNT, count.wrapping_add(1));
-            fn_00857230(e, this, header.cast());
+            e.call(0x0085_7230, &engine_core::args![this, header.cast::<()>()]);
             let mut size = e.vcall(form, FORM_GET_CHANGES_SIZE, &args![flags]).u16();
             let initial = e
                 .call(GET_INITIAL_DATA_SAVE_SIZE, &args![this, form, flags])
@@ -2407,7 +2407,7 @@ pub fn fn_00856ca0(
                 e.call(WRITE_FILE, &args![this, stream, save_buffer, size as u32]);
                 e.call(FREE_BUFFER, &args![this, save_buffer]);
             }
-            fn_00857230(e, this, Ptr::NULL);
+            e.call(0x0085_7230, &engine_core::args![this, Ptr::<()>::NULL]);
             let stats = e.get(this, TESSaveLoadGame::m_pSaveLoadStats);
             if !stats.is_null() {
                 fn_00855970(e, stats, header, size);
@@ -2448,7 +2448,7 @@ pub fn fn_00856ca0(
         e.set(this, TESSaveLoadGame::m_pSaveLoadStats, Ptr::NULL);
     }
     if !game_unavailable(e, this) {
-        fn_00857210(e, stream);
+        e.call(0x0085_7210, &engine_core::args![stream]);
         e.call(SAVE_CLOSE_A, &args![this, stream]);
         e.call(SAVE_CLOSE_B, &args![this, stream, 0u32]);
     }
@@ -3272,7 +3272,11 @@ pub fn fn_008586d0(
     buffer: Ptr,
     size: u32,
 ) -> u32 {
-    fn_00857ba0(e, this.cast(), file, buffer, size)
+    e.call(
+        0x0085_7ba0,
+        &engine_core::args![this.cast::<()>(), file, buffer, size],
+    )
+    .u32()
 }
 
 // Translated from 00858700 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -5565,7 +5569,7 @@ pub fn fn_0085fb40(
 /// `BSFile` destructor (`fn_0085fbb0`), then the memory when bit 0 of
 /// `flags` is set.
 pub fn fn_0085fb80(e: &mut Engine, this: Ptr<SaveGameFile>, flags: u32) -> Ptr<SaveGameFile> {
-    fn_0085fbb0(e, this);
+    e.call(0x0085_fbb0, &engine_core::args![this]);
     if flags & 1 != 0 {
         delete(e, this.addr());
     }
@@ -6243,7 +6247,15 @@ pub fn fn_00860ae0(e: &mut Engine, this: Ptr<TESSaveLoadGame>, out: Ptr) {
         );
         let mut cursor = save_name;
         loop {
-            let found = fn_00860e00(e, Ptr::new(cursor), Ptr::new(INVALID_FILE_NAME_CHARACTERS));
+            let found = e
+                .call(
+                    0x0086_0e00,
+                    &engine_core::args![
+                        Ptr::<()>::new(cursor),
+                        Ptr::<()>::new(INVALID_FILE_NAME_CHARACTERS)
+                    ],
+                )
+                .ptr();
             if found.is_null() {
                 break;
             }
@@ -6307,7 +6319,13 @@ pub fn tes_save_load_game_load_header(
     let length = e.call(STRLEN, &args![signature]).u32();
     let text = e.mem.alloc(0x110);
     let result = e.mem.alloc(4);
-    if fn_00857ba0(e, this.cast(), file, Ptr::new(text), length) == 0 {
+    if e.call(
+        0x0085_7ba0,
+        &engine_core::args![this.cast::<()>(), file, Ptr::<()>::new(text), length],
+    )
+    .u32()
+        == 0
+    {
         e.mem.free(text);
         e.mem.free(result);
         return 0;
@@ -6319,7 +6337,10 @@ pub fn tes_save_load_game_load_header(
             e.set(this, TESSaveLoadGame::m_iFileStartPosition, 0xD000);
             let signature: u32 = e.global(SAVE_SIGNATURE_POINTER);
             let length = e.call(STRLEN, &args![signature]).u32();
-            fn_00857ba0(e, this.cast(), file, Ptr::new(text), length);
+            e.call(
+                0x0085_7ba0,
+                &engine_core::args![this.cast::<()>(), file, Ptr::<()>::new(text), length],
+            );
         }
         let signature: u32 = e.global(SAVE_SIGNATURE_POINTER);
         let length = e.call(STRLEN, &args![signature]).u32();
@@ -6331,14 +6352,46 @@ pub fn tes_save_load_game_load_header(
     } else {
         e.vcall(file.addr(), FILE_SEEK, &args![0u32, seek_mode]);
     }
-    fn_00857ba0(e, this.cast(), file, Ptr::new(this.addr() + 0x74), 1);
-    fn_00857ba0(e, this.cast(), file, Ptr::new(this.addr() + 0x75), 1);
+    e.call(
+        0x0085_7ba0,
+        &engine_core::args![
+            this.cast::<()>(),
+            file,
+            Ptr::<()>::new(this.addr() + 0x74),
+            1u32
+        ],
+    );
+    e.call(
+        0x0085_7ba0,
+        &engine_core::args![
+            this.cast::<()>(),
+            file,
+            Ptr::<()>::new(this.addr() + 0x75),
+            1u32
+        ],
+    );
     e.call(END_FORM_PROCESSING, &args![this]);
     let singleton = game_singleton(e);
     if e.call(CURRENT_VERSION, &args![singleton]).u8() >= 0x52 {
         if read_save_time {
-            fn_00857ba0(e, this.cast(), file, Ptr::new(this.addr() + 0x98), 0x10);
-            fn_00857ba0(e, this.cast(), file, Ptr::new(this.addr() + 0xA8), 4);
+            e.call(
+                0x0085_7ba0,
+                &engine_core::args![
+                    this.cast::<()>(),
+                    file,
+                    Ptr::<()>::new(this.addr() + 0x98),
+                    0x10u32
+                ],
+            );
+            e.call(
+                0x0085_7ba0,
+                &engine_core::args![
+                    this.cast::<()>(),
+                    file,
+                    Ptr::<()>::new(this.addr() + 0xA8),
+                    4u32
+                ],
+            );
         } else {
             let relative_mode: u32 = e.global(SEEK_MODE_CURRENT);
             e.vcall(file.addr(), FILE_SEEK, &args![0x14u32, relative_mode]);
@@ -6348,7 +6401,10 @@ pub fn tes_save_load_game_load_header(
         e.call(MEMSET, &args![this.addr() + 0x98, 0xFFu32, 0x10u32]);
         e.set(this, TESSaveLoadGame::m_iOriginalSaveVersion, 0xFFFF_FFFF);
     }
-    fn_00857ba0(e, this.cast(), file, Ptr::new(result), 4);
+    e.call(
+        0x0085_7ba0,
+        &engine_core::args![this.cast::<()>(), file, Ptr::<()>::new(result), 4u32],
+    );
     let major = e.get(this, TESSaveLoadGame::m_cMajorVersion);
     let minor = e.get(this, TESSaveLoadGame::m_cMinorVersion);
     if major != 0 || (read_save_time && minor as u32 != CURRENT_MINOR_VERSION && minor < 0x13) {

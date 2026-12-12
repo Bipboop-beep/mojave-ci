@@ -55,7 +55,11 @@ pub fn tes_object_refr_set_3d(e: &mut Engine, this: Ptr, new_node: u32, log_unlo
                 0x0041_3f40,
                 crate::extra_data::records::plane_center(e, crate::word_as(node))
             );
-            let name = e.call(0x0043_b1b0, &args![name]).u32();
+            let name = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0043_b1b0,
+                crate::dispatch::forward::modelloader_forward(e, crate::word_as(name))
+            );
             e.call(0x005b_5e40, &args![0x0103_0df8u32, name]);
         }
         let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, me));
@@ -873,7 +877,16 @@ fn attach_creature_models(e: &mut Engine, me: u32, base: u32, node: u32) {
                     crate::word_as(path)
                 )
             );
-            let slash = e.call(0x0040_ab30, &args![buffer, 0x5cu32]).u32();
+            let slash = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_ab30,
+                crate::dispatch::forward::magicitem_forward_crt_strrchr(
+                    e,
+                    crate::word_as(buffer),
+                    0x5cu32
+                )
+            )
+            .addr();
             let file = super::node_item(e, list);
             let room = 0x104u32
                 .wrapping_sub(slash.wrapping_sub(buffer))

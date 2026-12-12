@@ -220,7 +220,6 @@ pub fn fn_004f8940(e: &mut Engine, this: Ptr) -> u32 {
 const FILE_BEGIN_READ: u32 = 0x0047_26f0;
 const FILE_GET_TES_CHUNK: u32 = 0x0047_26b0;
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_27f0;
-const FILE_CHUNK_SIZE: u32 = 0x0040_1660;
 const FILE_GET_CHUNK_DATA_OV3: u32 = 0x0047_2890;
 /// Stores a string value in the setting (thiscall, the text).
 const SETTING_SET_STRING: u32 = 0x00c3_3170;
@@ -245,7 +244,11 @@ pub fn game_setting_collection_read_setting(e: &mut Engine, this: Ptr, setting: 
             .call(FILE_GET_CHUNK_DATA, &args![file, setting.addr() + 4])
             .u8(),
         6 => {
-            let size = e.call(FILE_CHUNK_SIZE, &args![file]).u32();
+            let size = typed_call!(
+                crate::forms::FAMILY,
+                0x0040_1660,
+                crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
+            );
             e.with_stack(size, |e, buffer| {
                 let read = e
                     .call(FILE_GET_CHUNK_DATA_OV3, &args![file, buffer, 0u32])

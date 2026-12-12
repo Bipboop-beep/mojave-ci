@@ -87,11 +87,6 @@ const ALARM_PACKAGE: i32 = 0x15;
 
 /// The faction list of a base form at its +0x30 (`005d8a70`).
 const FACTION_LIST_OF: u32 = 0x005d_8a70;
-/// `Actor::IsInCombatantFaction`, `IntegrateFactionLists`, `AddFactionMinorCrime`,
-/// `AddFactionMajorCrime`, `SetFactionsThatCareAboutCrime`, `GetShouldAttackActor`,
-/// `GetShouldHelp`, `GetDetectionLevelAgainstActor`, `GetClass`, `GetPackageSetAsPcurrent`,
-/// `EndInterruptPackage` and `ClearDispositionModifiers` (Xbox PDB), and `TESClass::IsGuard`.
-const CLASS_IS_GUARD: u32 = 0x005f_6e60;
 /// `TESObjectREFR::GetOwner`, `IsAnOwner` and `GetRefPersists` (Xbox PDB), the reference's name (`0055d520`) and its word +0x70's setter
 /// (`0057bd60`), `TESTopic::GetTopic` (`cdecl`) and `TESWeightForm::GetFormWeight` (`cdecl`).
 const IS_AN_OWNER: u32 = 0x0057_85e0;
@@ -738,7 +733,11 @@ pub fn start_alarm(
             0x0088_4350,
             actor_core_packages::class(e, Ptr::new(actor))
         );
-        if e.call(CLASS_IS_GUARD, &args![class]).bool() {
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x005f_6e60,
+            crate::forms::records::tes_class_is_guard(e, crate::word_as(class))
+        ) {
             typed_call!(FAMILY, 0x008b_f4e0, set_byte_2c(e, Ptr::new(record), 1));
             guard_alarm_target(e, actor, record);
         }

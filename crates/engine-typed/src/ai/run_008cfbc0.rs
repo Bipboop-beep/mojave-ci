@@ -224,7 +224,14 @@ pub fn ray(
             own_transform = false;
             let distance_object = object;
             if typed_call!(FAMILY, 0x008c_ffa0, object_byte(e, Ptr::new(body))) != 0 {
-                let traveled = e.call(0x004a_7bd0, &args![distance_object]).f64();
+                let traveled = f64::from(typed_call!(
+                    super::FAMILY,
+                    0x004a_7bd0,
+                    super::records::virtual_actor_path_handler_get_distance_traveled(
+                        e,
+                        crate::word_as(distance_object)
+                    )
+                ));
                 // `FCOMP 1.0; TEST AH,0x44; JP`: anything but exactly 1.
                 if traveled != 1.0 {
                     own_transform = true;

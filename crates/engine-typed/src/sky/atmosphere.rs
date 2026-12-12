@@ -34,7 +34,6 @@ const CANNOT_LOAD_MESSAGE: u32 = 0x0104_eb7c;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 const SET_FOG_PROPERTY: u32 = 0x00b5_5540;
 const SKY_COLOR_1: u32 = 0x0062_4700;
-const SKY_FOG_POWER: u32 = 0x004e_45e0;
 /// The player (a pointer global), its parent cell (`+0x40`) and the relevant water height; a
 /// node's world position (`0045bb80`).
 const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
@@ -43,8 +42,6 @@ const RELEVANT_WATER_HEIGHT: u32 = 0x0057_b0a0;
 const FOG_COLOR_A: u32 = 0x011f_f8e0;
 const FOG_COLOR_B: u32 = 0x011f_f8f0;
 const FOG_COLOR_C: u32 = 0x011f_f900;
-/// The fog property calls: the flag-bit-0 setter, the distances and the power.
-const FOG_SET_FLAG: u32 = 0x0049_ed90;
 const FOG_SET_DISTANCES: u32 = 0x005b_f9a0;
 /// The `float` and `double` the fog colour scale divides.
 const COLOR_SCALE_NUMERATOR: u32 = 0x011f_9190;
@@ -394,13 +391,28 @@ pub fn atmosphere_update(e: &mut Engine, this: Ptr, sky: u32, time: f32) {
         // FCOMPP of near against far; JP clears the flag unless near is below.
         let enabled = near < far;
         let fog = pointer_get(e, base + 0xc);
-        e.call(FOG_SET_FLAG, &args![fog, u32::from(enabled)]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0049_ed90,
+            crate::dispatch::forward::bgsautowater_forward(
+                e,
+                crate::word_as(fog),
+                crate::word_as(u32::from(enabled))
+            )
+        );
         if e.mem.u8(base + 0x18) != 0 {
             let near = pushed_float(e, distances);
             let far = pushed_float(e, distances + 4);
             let fog = pointer_get(e, base + 0xc);
             e.call(FOG_SET_DISTANCES, &args![fog, near, far]);
-            let power = e.call(SKY_FOG_POWER, &args![sky]).f64();
+            let power = f64::from(typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004e_45e0,
+                crate::cell_refs::records::get_tes_water_form_f_noise_wind_direction0(
+                    e,
+                    crate::word_as(sky)
+                )
+            ));
             let fog = pointer_get(e, base + 0xc);
             typed_call!(
                 crate::scripts::FAMILY,

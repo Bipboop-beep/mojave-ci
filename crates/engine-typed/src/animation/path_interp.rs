@@ -98,7 +98,6 @@ const KEY_BASED_DESTRUCTOR: u32 = 0x00a3_ca30;
 const KEY_BASED_GET_KEY_AT: u32 = 0x00a3_ca80;
 const KEY_BASED_REGISTER_STREAMABLES: u32 = 0x00aa_0ad0;
 const KEY_BASED_LOAD_BINARY: u32 = 0x00aa_0ac0;
-const KEY_BASED_COPY_MEMBERS: u32 = 0x00aa_0ab0;
 const KEY_BASED_SAVE_BINARY: u32 = 0x00a9_5ca0;
 const KEY_BASED_GET_VIEWER_STRINGS: u32 = 0x00a3_cbf0;
 const INTERPOLATOR_GET_SEQUENCE: u32 = 0x00a5_7050;
@@ -1119,7 +1118,16 @@ pub fn construct(e: &mut Engine, this: Ptr, path: Ptr, percentage: Ptr) -> Ptr {
 /// total length copied.
 pub fn copy_members(e: &mut Engine, this: Ptr, destination: Ptr, cloning: Ptr) {
     let (at, to) = (this.addr(), destination.addr());
-    e.call(KEY_BASED_COPY_MEMBERS, &args![this, destination, cloning]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_0ab0,
+        crate::dispatch::forward::forward_30(
+            e,
+            crate::word_as(this),
+            crate::word_as(destination),
+            crate::word_as(cloning)
+        )
+    );
     let flags = e.mem.u16(at.wrapping_add(FLAGS));
     e.mem.set_u16(to.wrapping_add(FLAGS), flags);
     for field in [PATH_DATA, PERCENT_DATA] {

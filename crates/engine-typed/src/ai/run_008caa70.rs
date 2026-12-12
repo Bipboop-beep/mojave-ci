@@ -15,8 +15,6 @@ use engine_core::{args, typed_call, Engine};
 
 /// `0044fae0`: the base constructor of the object at `008caab0`.
 const BASE_CONSTRUCTOR: u32 = 0x0044_fae0;
-/// `0044fb00`: on its argument it calls the import slot `00fdf058` (`DeleteCriticalSection`).
-const DELETE_CRITICAL_SECTION: u32 = 0x0044_fb00;
 /// `005dbe10`: the collision layer, cached by [`cached_layer`] in the word at `011dfc9c`.
 const COLLISION_LAYER: u32 = 0x005d_be10;
 /// The word [`cached_layer`] caches the layer in.
@@ -54,7 +52,11 @@ pub fn clear_word_c(e: &mut Engine, this: Ptr) -> Ptr {
 /// A forwarder: it hands `this` to `0044fb00`, which calls the import slot `00fdf058`
 /// (`DeleteCriticalSection`) on it.
 pub fn delete_critical_section(e: &mut Engine, this: Ptr) {
-    e.call(DELETE_CRITICAL_SECTION, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0044_fb00,
+        crate::dispatch::forward::forward_delete_critical_section(e, crate::word_as(this))
+    );
 }
 
 // Typed from 008cc6d0
@@ -1315,7 +1317,6 @@ pub fn process_level_move(e: &mut Engine, this: Ptr) -> bool {
 }
 
 const BLEND: u32 = 0x0064_6660;
-const INFO_SET_WORLD: u32 = 0x0085_7230;
 const SPHERE_SHAPE: u32 = 0x0056_e950;
 const CONTROLLER_ALLOC: u32 = 0x0055_3300;
 const CELL_WATER_HEIGHT: u32 = 0x0054_71e0;
@@ -1427,7 +1428,15 @@ pub fn place_controller(e: &mut Engine, this: Ptr, shooter: Ptr, value: f32) {
                     crate::word_as(position)
                 )
             );
-            e.call(INFO_SET_WORLD, &args![info, world]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0085_7230,
+                crate::forms::records::set_tes_save_load_game_m_p_currently_saving_form_header(
+                    e,
+                    crate::word_as(info),
+                    crate::word_as(world)
+                )
+            );
             let block = typed_call!(
                 crate::crt::FAMILY,
                 0x00aa_13e0,

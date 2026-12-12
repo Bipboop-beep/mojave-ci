@@ -119,7 +119,6 @@ const SEQUENCE_DETACH: u32 = 0x00a3_0880;
 const SEQUENCE_ATTACH_TO_TARGET: u32 = 0x00a3_2c70;
 const SEQUENCE_CONSTRUCT: u32 = 0x00a3_2a10;
 const SEQUENCE_COPY_BLEND_POSE: u32 = 0x00a3_2fa0;
-const SEQUENCE_SET_NAME_FROM_TARGET: u32 = 0x004e_eae0;
 const SEQUENCE_SET_NAME: u32 = 0x0043_b9f0;
 const STRING_MAP_SET_AT: u32 = 0x00a6_42a0;
 const STRING_MAP_REMOVE_AT: u32 = 0x00e9_1fd0;
@@ -1278,7 +1277,15 @@ pub fn controller_manager_add_sequence(
     e.mem.set_u32(sequence.addr() + SEQUENCE_OWNER, this.addr());
     if accum_root_name == 0 {
         let target = e.mem.u32(this.addr() + TARGET);
-        e.call(SEQUENCE_SET_NAME_FROM_TARGET, &args![sequence, target + 8]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x004e_eae0,
+            crate::dispatch::forward::forward_to_member_member_set(
+                e,
+                crate::word_as(sequence),
+                crate::word_as(target + 8)
+            )
+        );
     }
     if store_targets {
         let target = e.mem.u32(this.addr() + TARGET);

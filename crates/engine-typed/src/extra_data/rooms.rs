@@ -54,7 +54,6 @@ const GUARDED_REF_DATA_INIT: u32 = 0x0043_0f30;
 /// `PatrolRefData::Compare` (`thiscall(data, other)`: true when they differ) and its destructor's
 /// body (`thiscall(data)`).
 const PATROL_DATA_COMPARE: u32 = 0x0067_c720;
-const PATROL_DATA_DROP: u32 = 0x0067_c670;
 /// `NiPointer<T>::operator=(T*)` (`thiscall(at, object)`).
 const NI_POINTER_ASSIGN: u32 = 0x0066_b0d0;
 /// The master room search's visited set (`NiTMap<TESObjectREFR *, bool>`, 0x10 bytes; its
@@ -565,7 +564,14 @@ pub fn patrol_drop_data(e: &mut Engine, this: u32) {
 /// `PatrolRefData`'s scalar deleting destructor (a copy in this unit): its destructor's body
 /// (`0067c670`), then `operator delete` for bit 0 of `flags`. Answers `this`.
 pub fn patrol_data_delete(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    e.call(PATROL_DATA_DROP, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0067_c670,
+        crate::dispatch::forward::packagedatapatrol_forward_to_member_action_release(
+            e,
+            crate::word_as(this)
+        )
+    );
     free_when(e, this, flags)
 }
 

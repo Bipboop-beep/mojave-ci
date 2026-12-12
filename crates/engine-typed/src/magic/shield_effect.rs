@@ -40,8 +40,6 @@ const VALUE_MODIFIER_EFFECT_GET_SAVE_SIZE: u32 = 0x0080_2d90;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const ACTIVE_EFFECT_TYPE: u32 = 0x011a_0d1c;
 const SHIELD_EFFECT_TYPE: u32 = 0x011a_14b0;
-/// `00403e60` (thiscall on an `EffectSetting`, one word: a flag): whether the flag is set.
-const EFFECT_SETTING_HAS_FLAG: u32 = 0x0040_3e60;
 /// `0059bb30` (thiscall): the effect's `pTarget` (+0x24).
 const ACTIVE_EFFECT_TARGET: u32 = 0x0059_bb30;
 /// The `double` the duration is compared with (`01012060`).
@@ -82,8 +80,11 @@ fn setting_flag_2(e: &mut Engine, this: Ptr) -> bool {
         0x0082_5c00,
         crate::scene::frame::word_at_14(e, crate::word_as(item))
     );
-    e.call(EFFECT_SETTING_HAS_FLAG, &args![setting, 2u32])
-        .bool()
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_3e60,
+        crate::dispatch::forward::effectitem_forward(e, crate::word_as(setting), 2u32)
+    )
 }
 
 /// The effect's target as an actor (`0059bb30`, then `00822b40` when there is a target), or 0.

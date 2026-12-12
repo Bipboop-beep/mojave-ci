@@ -72,7 +72,7 @@ pub fn fn_007f7790(e: &mut Engine, this: Ptr) {
     if owned != 0 {
         e.vcall(owned, 0, &args![1u32]);
     }
-    fn_007f7770(e, this.byte_add(4));
+    e.call(0x007f_7770, &engine_core::args![this.byte_add(4)]);
     e.call(NI_POINTER_DESTRUCT, &args![this]);
 }
 

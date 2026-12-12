@@ -29,9 +29,6 @@ const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 const OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
 /// `bhkShape::CopyMembers` (engine map name, `00c84df0`).
 const SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
-/// `bhkSerializable::CloneCritLock` / `CloneCritUnlock` (engine map names).
-const CLONE_LOCK: u32 = 0x00c8_76f0;
-const CLONE_UNLOCK: u32 = 0x00c8_7700;
 /// The memory manager (`011f6238`), allocating through `00aa3e40` (thiscall, size).
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
@@ -290,10 +287,18 @@ pub fn bhk_capsule_shape_create_clone(
     process: Ptr,
 ) -> Ptr {
     let scope = enter_scope(e);
-    e.call(CLONE_LOCK, &args![]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_76f0,
+        crate::dispatch::forward::bhk_serializable_clone_crit_lock(e)
+    );
     let clone = typed_call!(FAMILY, 0x00ca_ae30, bhk_capsule_shape_create_object(e));
     e.vcall(this.addr(), 0xc4, &args![clone, process]);
-    e.call(CLONE_UNLOCK, &args![]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_7700,
+        crate::dispatch::forward::bhk_serializable_clone_crit_unlock(e)
+    );
     leave_scope(e, scope);
     clone
 }

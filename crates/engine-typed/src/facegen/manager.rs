@@ -139,7 +139,6 @@ const PIXEL_DATA_PIXELS: u32 = 0x0064_dac0;
 const FILL: u32 = 0x0040_3d30;
 const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
-const FIXED_STRING_TEXT: u32 = 0x0043_b1b0;
 const SOURCE_TEXTURE_CREATE: u32 = 0x00a5_ff10;
 const TEXTURE_PREFERENCES: u32 = 0x011a_9598;
 const FIRST_TEXTURE_NAME: u32 = 0x0106_56cc;
@@ -683,7 +682,11 @@ fn keep_texture(e: &mut Engine, data: u32, name: u32, slot: u32) {
     typed_call!(super::FAMILY, 0x0065_16c0, set_byte_70(e, pixel_data, 1));
     e.with_stack(4, |e, text| {
         let string = e.call(FIXED_STRING_CONSTRUCT, &args![text, name]).u32();
-        let chars = e.call(FIXED_STRING_TEXT, &args![string]).u32();
+        let chars = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b1b0,
+            crate::dispatch::forward::modelloader_forward(e, crate::word_as(string))
+        );
         let texture = e
             .call(
                 SOURCE_TEXTURE_CREATE,

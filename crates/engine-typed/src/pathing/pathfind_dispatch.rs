@@ -21,9 +21,6 @@ use engine_core::{args, typed_call, Engine};
 const ARRAY_CONSTRUCT_ELEMENTS: u32 = 0x0049_f8f0;
 /// `ECX` = setting object: the address of its `float` value.
 const SETTING_FLOAT_ADDRESS: u32 = 0x0040_3e20;
-/// `cdecl (angle)`, `float` in `ST0`: one of the two trigonometric functions of an angle in
-/// radians; `005b9e80` applies it.
-const ANGLE_COSF: u32 = 0x005b_9e80;
 /// `double` `pi / 180`.
 const DEGREES_TO_RADIANS: u32 = 0x0102_3128;
 /// The three angle settings `Pathing::Init` converts (setting objects).
@@ -117,7 +114,11 @@ pub fn pathing_init(e: &mut Engine) -> bool {
         } else {
             to_float(f64::from(degrees) * degrees_to_radians)
         };
-        let result = e.call(ANGLE_COSF, &args![radians]).f32();
+        let result = typed_call!(
+            crate::dispatch::FAMILY,
+            0x005b_9e80,
+            crate::dispatch::forward::tesscriptfunctions_forward(e, crate::word_as(radians))
+        );
         e.set_global(destination, result);
     }
     true

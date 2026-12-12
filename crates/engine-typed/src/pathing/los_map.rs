@@ -202,8 +202,6 @@ const NI_POINTER_RELEASE: u32 = 0x0045_cec0;
 /// The null `NiPointer` constructor (`0042fb00`) and its destructor (`0042fa40`).
 const NI_POINTER_CONSTRUCT: u32 = 0x0042_fb00;
 const NI_POINTER_DESTRUCT: u32 = 0x0042_fa40;
-/// `0049ed90` (`thiscall`, `RET 4`): set on the first property with 1.
-const FIRST_PROPERTY_SET: u32 = 0x0049_ed90;
 /// `NiMaterialProperty::NiMaterialProperty` (engine map), 0x4C bytes.
 const MATERIAL_PROPERTY_CONSTRUCT: u32 = 0x00a7_5650;
 /// `004bc450` (`thiscall`, `RET 4`): the material's colour from an `NiColor`.
@@ -535,7 +533,11 @@ fn geometry<R: Real>(e: &mut Engine, this: Ptr<LosMap>) -> u32 {
     };
     e.call(NI_POINTER_FROM, &args![first, property]);
     let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, first));
-    e.call(FIRST_PROPERTY_SET, &args![target, 1u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0049_ed90,
+        crate::dispatch::forward::bgsautowater_forward(e, crate::word_as(target), 1u8)
+    );
     let block = typed_call!(
         crate::crt::FAMILY,
         0x00aa_13e0,

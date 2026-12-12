@@ -168,7 +168,7 @@ pub fn fn_008d45f0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(this.addr() + offset, vtable);
     }
     if !e.call(DESTRUCTOR_TEST_004077C0, &args![this]).bool() {
-        fn_008d47d0(e, this, 0, 0);
+        e.call(0x008d_47d0, &engine_core::args![this, 0u32, 0u8]);
     }
     e.call(ACTOR_DESTRUCTOR, &args![this]);
 }

@@ -33,8 +33,6 @@ const STRING_SET: u32 = 0x0040_37f0;
 
 /// `TESFile::GetTESChunk` (Xbox PDB): the current chunk's tag.
 const CHUNK_TAG: u32 = 0x0047_26b0;
-/// The current chunk's size.
-const CHUNK_SIZE: u32 = 0x0040_1660;
 /// `TESFile::GetChunkData` (Xbox PDB, `_ov3`): `(file, buffer, size)`.
 const CHUNK_DATA: u32 = 0x0047_2890;
 /// Moves to the next chunk; `false` at the end of the record.
@@ -158,7 +156,11 @@ pub fn fn_005e3fe0(e: &mut Engine, this: Ptr) {
 /// Reads the current chunk into a new buffer of its size (the game's `__alloca_probe_16` stack
 /// buffer; a heap block here, kept in `buffers` until `Load` returns).
 fn read_chunk(e: &mut Engine, file: Ptr, buffers: &mut Vec<u32>) -> u32 {
-    let size = e.call(CHUNK_SIZE, &args![file]).u32();
+    let size = typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1660,
+        crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
+    );
     let buffer = e.mem.alloc(size);
     buffers.push(buffer);
     e.call(CHUNK_DATA, &args![file, buffer, 0u32]);
@@ -281,7 +283,12 @@ fn load_chunks(e: &mut Engine, base: u32, file: Ptr, buffers: &mut Vec<u32>) -> 
     if chunk_tag(e, file) != CHUNK_NAM1 {
         return false;
     }
-    if e.call(CHUNK_SIZE, &args![file]).u32() != 0 {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1660,
+        crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
+    ) != 0
+    {
         let buffer = read_chunk(e, file, buffers);
         e.vcall(base + EXPLOSION_SPECIAL_DEBRIS, 0x18, &args![buffer]);
     }
@@ -289,26 +296,46 @@ fn load_chunks(e: &mut Engine, base: u32, file: Ptr, buffers: &mut Vec<u32>) -> 
         if !next_chunk(e, file) || chunk_tag(e, file) != CHUNK_NAM2 {
             return form_version(e, file) < 2;
         }
-        if e.call(CHUNK_SIZE, &args![file]).u32() != 0 {
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x0040_1660,
+            crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
+        ) != 0
+        {
             read_chunk(e, file, buffers);
         }
         if !next_chunk(e, file) || chunk_tag(e, file) != CHUNK_NAM3 {
             return form_version(e, file) < 2;
         }
-        if e.call(CHUNK_SIZE, &args![file]).u32() != 0 {
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x0040_1660,
+            crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
+        ) != 0
+        {
             read_chunk(e, file, buffers);
         }
     }
     if !next_chunk(e, file) || chunk_tag(e, file) != CHUNK_NAM4 {
         return form_version(e, file) < 2;
     }
-    if e.call(CHUNK_SIZE, &args![file]).u32() != 0 {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1660,
+        crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
+    ) != 0
+    {
         read_string_chunk(e, file, base + 0x24, buffers);
     }
     if !next_chunk(e, file) || chunk_tag(e, file) != CHUNK_NAM5 {
         return true;
     }
-    if e.call(CHUNK_SIZE, &args![file]).u32() != 0 {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1660,
+        crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
+    ) != 0
+    {
         e.call(LOAD_MODEL_TEXTURE_CHUNK, &args![base + 0x2c, file]);
     }
     true

@@ -245,14 +245,34 @@ fn list_has_named_entry(e: &mut Engine, list: u32) -> bool {
                 0x0041_3f40,
                 crate::extra_data::records::plane_center(e, crate::word_as(item))
             );
-            if e.call(0x0043_b1b0, &args![text]).u32() != 0 {
+            if typed_call!(
+                crate::dispatch::FAMILY,
+                0x0043_b1b0,
+                crate::dispatch::forward::modelloader_forward(e, crate::word_as(text))
+            ) != 0
+            {
                 let text = typed_call!(
                     crate::extra_data::FAMILY,
                     0x0041_3f40,
                     crate::extra_data::records::plane_center(e, crate::word_as(item))
                 );
-                let text = e.call(0x0043_b1b0, &args![text]).u32();
-                if e.call(0x0040_8b20, &args![text, 0x0103_0e44u32]).u32() == 0 {
+                let text = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0043_b1b0,
+                    crate::dispatch::forward::modelloader_forward(e, crate::word_as(text))
+                );
+                if engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0040_8b20,
+                    crate::dispatch::forward::forward_strcmp(
+                        e,
+                        crate::word_as(text),
+                        0x0103_0e44u32
+                    )
+                ))
+                .u32()
+                    == 0
+                {
                     return true;
                 }
             }
@@ -366,7 +386,16 @@ pub fn tes_object_refr_remove_weapon(e: &mut Engine, this: Ptr) {
     } else {
         let mut weapon_found = false;
         let node = node_of(e, me);
-        let backpack = e.call(0x004a_ae30, &args![node, 0x0101_f5ccu32]).u32();
+        let backpack = typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_ae30,
+            crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                e,
+                crate::word_as(node),
+                engine_core::Ptr::new(0x0101_f5cc)
+            )
+        )
+        .addr();
         if backpack != 0 {
             let parent = e.call(super::NODE_PARENT, &args![backpack]).u32();
             e.vcall(parent, 0xe8, &args![backpack]);
@@ -396,7 +425,16 @@ pub fn tes_object_refr_remove_weapon(e: &mut Engine, this: Ptr) {
                 if !weapon_found {
                     let node = node_of(e, me);
                     if node != 0 {
-                        let weapon = e.call(0x004a_ae30, &args![node, 0x0101_3be8u32]).u32();
+                        let weapon = typed_call!(
+                            crate::dispatch::FAMILY,
+                            0x004a_ae30,
+                            crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                                e,
+                                crate::word_as(node),
+                                engine_core::Ptr::new(0x0101_3be8)
+                            )
+                        )
+                        .addr();
                         if weapon != 0 {
                             weapon_found = true;
                         }
@@ -451,7 +489,16 @@ pub fn tes_object_refr_remove_weapon(e: &mut Engine, this: Ptr) {
         if e.vcall(me, 0x21c, &args![]).bool() {
             let node = node_of(e, me);
             if node != 0 {
-                let weapon = e.call(0x004a_ae30, &args![node, 0x0101_3be8u32]).u32();
+                let weapon = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x004a_ae30,
+                    crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                        e,
+                        crate::word_as(node),
+                        engine_core::Ptr::new(0x0101_3be8)
+                    )
+                )
+                .addr();
                 if weapon != 0 {
                     let scene = typed_call!(
                         crate::multibound::FAMILY,

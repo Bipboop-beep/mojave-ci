@@ -2061,7 +2061,12 @@ pub fn fn_00769b50(e: &mut Engine, this: Ptr<HackingMenu>) {
                 e.mem.set_u8(buffer.addr(), character);
             }
         }
-        if fn_0076a3d0(e, Ptr::new(base + ENTRY_TEXT), buffer) {
+        if e.call(
+            0x0076_a3d0,
+            &engine_core::args![Ptr::<()>::new(base + ENTRY_TEXT), buffer],
+        )
+        .bool()
+        {
             e.call(
                 ANIMATING_TEXT_RESET_BUFFER,
                 &args![base + ENTRY_TEXT, buffer],
@@ -2296,7 +2301,7 @@ fn prepare_words(e: &mut Engine, this: Ptr<HackingMenu>, count: u32, path: Ptr, 
     });
     delete_object(e, file);
     for _ in 0..3 {
-        fn_007687b0(e, candidates);
+        e.call(0x0076_87b0, &engine_core::args![candidates]);
     }
     loop {
         let deadline = e.call(GAME_TIME, &args![]).u32().wrapping_add(0x64);
@@ -2307,7 +2312,7 @@ fn prepare_words(e: &mut Engine, this: Ptr<HackingMenu>, count: u32, path: Ptr, 
             }
             fn_0076b2a0(e, Ptr::new(words));
             e.set(this, HackingMenu::iWordsHave, 0);
-            fn_007687b0(e, candidates);
+            e.call(0x0076_87b0, &engine_core::args![candidates]);
             let mut node = candidates.addr();
             while e.get(this, HackingMenu::iWordsHave) < count && node != 0 {
                 let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
@@ -2368,7 +2373,7 @@ fn prepare_words(e: &mut Engine, this: Ptr<HackingMenu>, count: u32, path: Ptr, 
         }
     }
     for _ in 0..4 {
-        fn_007687b0(e, Ptr::new(words));
+        e.call(0x0076_87b0, &engine_core::args![Ptr::<()>::new(words)]);
     }
     let have = e.get(this, HackingMenu::iWordsHave);
     let pick = e.call(RANDOM_BELOW, &args![have]).u32();

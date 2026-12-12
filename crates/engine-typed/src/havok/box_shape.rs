@@ -22,8 +22,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 const REF_OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
 /// `bhkSerializable::Kill`, `CloneCritLock` and `CloneCritUnlock` (Xbox PDB).
 const KILL: u32 = 0x00c8_76a0;
-const CLONE_LOCK: u32 = 0x00c8_76f0;
-const CLONE_UNLOCK: u32 = 0x00c8_7700;
 /// `bhkShape::CopyMembers` (Xbox PDB, `this`, `(clone, process)`).
 const SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
 /// `hkpBoxShape::hkpBoxShape` (Xbox PDB, `this` = the 0x30-byte block, `(half extents,
@@ -180,7 +178,11 @@ pub fn bhk_box_shape_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 // Typed from 00c9ffd0
 pub fn bhk_box_shape_create_clone(e: &mut Engine, this: Ptr, process: u32) -> u32 {
     let (word, saved) = enter_scope(e);
-    e.call(CLONE_LOCK, &args![]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_76f0,
+        crate::dispatch::forward::bhk_serializable_clone_crit_lock(e)
+    );
     let object = typed_call!(
         crate::crt::FAMILY,
         0x00aa_13e0,
@@ -192,7 +194,11 @@ pub fn bhk_box_shape_create_clone(e: &mut Engine, this: Ptr, process: u32) -> u3
         typed_call!(FAMILY, 0x00c9_fde0, fn_00c9fde0(e, Ptr::new(object))).addr()
     };
     e.vcall(this.addr(), 0xc4, &args![clone, process]);
-    e.call(CLONE_UNLOCK, &args![]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_7700,
+        crate::dispatch::forward::bhk_serializable_clone_crit_unlock(e)
+    );
     e.mem.set_u32(word, saved);
     clone
 }

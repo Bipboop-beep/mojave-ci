@@ -798,7 +798,7 @@ pub fn fn_007a8e60(
             if !e.call(IN_DIALOG, &args![]).bool() || is_modal {
                 let setting = e.call(SETTING_INT_POINTER, &args![SETTING_011C3EA4]).u32();
                 if e.mem.i32(setting) > 1 {
-                    let not_modal = fn_007a9280(e, entry) == 0;
+                    let not_modal = e.call(0x007a_9280, &engine_core::args![entry]).u8() == 0;
                     e.call(
                         QUEUE_MENU_CREATE,
                         &args![7u32, 0u32, 0u32, 0u32, 1u32, not_modal as u32],
@@ -859,7 +859,11 @@ fn queue_entry(e: &mut Engine, entry: Ptr<MessageMenuEntry>, slot: u32) {
                 leaf::array_element(e, ENTRY_LIST, index)
             );
             let existing = e.mem.u32(element);
-            if fn_007a9280(e, Ptr::new(existing)) == 0 && fn_007a9280(e, entry) != 0 {
+            if e.call(0x007a_9280, &engine_core::args![Ptr::<()>::new(existing)])
+                .u8()
+                == 0
+                && e.call(0x007a_9280, &engine_core::args![entry]).u8() != 0
+            {
                 e.call(ARRAY_INSERT, &args![ENTRY_LIST, index, slot]);
                 break;
             }
@@ -1221,7 +1225,7 @@ pub fn message_menu_load_next_message(e: &mut Engine, this: Ptr<MessageMenu>) {
         let menu_tile = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, this));
         set_int(e, menu_tile, TRAIT_VISIBLE, 1);
 
-        if fn_007a9280(e, cur) == 0 {
+        if e.call(0x007a_9280, &engine_core::args![cur]).u8() == 0 {
             place_message(e, this, cur);
         } else {
             let outer = tile_of(e, menu_object(e), 0);
@@ -1410,7 +1414,7 @@ pub fn message_menu_do_idle(e: &mut Engine, this: Ptr<MessageMenu>) {
         return;
     }
     let current = fn_007a92a0(e);
-    if fn_007a9280(e, current) != 0 {
+    if e.call(0x007a_9280, &engine_core::args![current]).u8() != 0 {
         return;
     }
     let outer = e.mem.u32(this.addr() + 0x28);

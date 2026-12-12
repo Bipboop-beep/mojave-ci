@@ -577,7 +577,16 @@ fn warp_to_navmesh(
         return false;
     }
     let mut height = e.mem.f32(at(0x128) + 8);
-    if controller != 0 && e.call(0x005c_0880, &args![controller]).u32() == 5 {
+    if controller != 0
+        && typed_call!(
+            crate::dispatch::FAMILY,
+            0x005c_0880,
+            crate::dispatch::forward::tesscriptfunctions_forward_to_member_controller_part_value(
+                e,
+                crate::word_as(controller)
+            )
+        ) == 5
+    {
         let loaded = e.mem.u32(object.wrapping_add(LOADED_DATA));
         if f64::from(e.mem.f32(loaded.wrapping_add(8))) == e.mem.f64(NO_WATER) {
             let location = actor_frame::position_of(e, object);
@@ -635,7 +644,15 @@ fn warp_to_navmesh(
             0x004a_3e00,
             dispatch::math::havok_vector(e, Ptr::new(at(0x1c0)), Ptr::new(at(0x180)))
         );
-        e.call(0x0092_8d00, &args![controller, at(0x1c0)]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0092_8d00,
+            crate::dispatch::forward::middlehighprocess_forward_to_member_controller_set_value_450(
+                e,
+                crate::word_as(controller),
+                crate::word_as(at(0x1c0))
+            )
+        );
         let value = quiet(e.mem.f32(CONTROLLER_FLOAT));
         e.mem.set_f32(controller.wrapping_add(0x530), value);
         typed_call!(
@@ -673,7 +690,16 @@ fn warp_to_navmesh(
         );
     }
     set_location(e, object, at(0x128));
-    if controller != 0 && e.call(0x005c_0880, &args![controller]).u32() == 2 {
+    if controller != 0
+        && typed_call!(
+            crate::dispatch::FAMILY,
+            0x005c_0880,
+            crate::dispatch::forward::tesscriptfunctions_forward_to_member_controller_part_value(
+                e,
+                crate::word_as(controller)
+            )
+        ) == 2
+    {
         typed_call!(
             FAMILY,
             0x008e_2680,
@@ -935,7 +961,14 @@ pub fn copy_float_530(e: &mut Engine, this: Ptr) {
 // Typed from 009306b0
 /// Whether the controller's state (`005c0880`) is 5.
 pub fn state_is_5(e: &mut Engine, this: Ptr) -> bool {
-    e.call(0x005c_0880, &args![this]).u32() == 5
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x005c_0880,
+        crate::dispatch::forward::tesscriptfunctions_forward_to_member_controller_part_value(
+            e,
+            crate::word_as(this)
+        )
+    ) == 5
 }
 
 // Typed from 00930c50
@@ -1560,7 +1593,14 @@ pub fn set_parent_cell(e: &mut Engine, this: Ptr, cell: Ptr) {
         FAMILY,
         0x0087_f390,
         actor_core_values::base_flag_20(e, Ptr::new(object))
-    ) && e.call(0x005c_0880, &args![controller]).u32() == 5
+    ) && typed_call!(
+        crate::dispatch::FAMILY,
+        0x005c_0880,
+        crate::dispatch::forward::tesscriptfunctions_forward_to_member_controller_part_value(
+            e,
+            crate::word_as(controller)
+        )
+    ) == 5
         && f64::from(e.call(0x0057_b0a0, &args![object]).f32()) == e.mem.f64(NO_WATER)
     {
         let loaded = e.mem.u32(at(object, LOADED_DATA));

@@ -2455,7 +2455,7 @@ pub fn fn_005d4b90(e: &mut Engine, a: ScriptArgs) -> bool {
             &args![owner, EVENT_CODE_116C, a.this_obj, f64::from(value)],
         );
     } else {
-        fn_005d4c20(e, a.this_obj, value);
+        e.call(0x005d_4c20, &engine_core::args![a.this_obj, value]);
     }
     true
 }

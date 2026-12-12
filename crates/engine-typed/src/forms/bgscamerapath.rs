@@ -33,9 +33,6 @@ const ARRAY_COMPACT: u32 = 0x0061_bdc0;
 const ARRAY_INSERT: u32 = 0x0061_bc10;
 /// `0061bd20` (`thiscall`, `RET 8`): removes the entry at an index into an out word.
 const ARRAY_TAKE: u32 = 0x0061_bd20;
-/// `008d7dc0` (`thiscall`, `RET 4`; folded code named `LowProcess::SetItemBeingUsed`): stores
-/// `pPrevPath` (+0x34).
-const SET_PREVIOUS_PATH: u32 = 0x008d_7dc0;
 const TYPE_CAMERA_PATH: u32 = 0x0118_c268;
 const TYPE_CAMERA_SHOT: u32 = 0x0118_6334;
 /// `005b5e40` (`cdecl`, variadic): writes a warning.
@@ -47,7 +44,6 @@ const STRING_DESTROY: u32 = 0x0040_37d0;
 /// chunk data (`RET 8`), chunk data (`RET 4`), next chunk, byte order.
 const FILE_FORM_TYPE: u32 = 0x0047_2660;
 const FILE_CHUNK: u32 = 0x0047_26b0;
-const FILE_CHUNK_SIZE: u32 = 0x0040_1660;
 const FILE_CHUNK_DATA: u32 = 0x0047_2890;
 const FILE_CHUNK_VALUE: u32 = 0x0047_27f0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
@@ -225,7 +221,15 @@ pub fn fn_0058a450(e: &mut Engine, this: Ptr) {
                             0x005f_36f0,
                             crate::ai::movement::word_at_34(e, crate::word_as(this))
                         );
-                        e.call(SET_PREVIOUS_PATH, &args![next, previous]);
+                        typed_call!(
+                            crate::ai::FAMILY,
+                            0x008d_7dc0,
+                            crate::ai::records::low_process_set_item_being_used(
+                                e,
+                                crate::word_as(next),
+                                crate::word_as(previous)
+                            )
+                        );
                     }
                     typed_call!(
                         crate::scene::FAMILY,
@@ -389,7 +393,14 @@ pub fn bgs_camera_path_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 );
             }
             CHUNK_EDID => {
-                let size = e.call(FILE_CHUNK_SIZE, &args![file]).u32();
+                let size = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1660,
+                    crate::forms::records::get_tes_file_m_actual_chunk_size(
+                        e,
+                        crate::word_as(file)
+                    )
+                );
                 // `__alloca_probe_16` (`00ec5ec0`): the buffer on the stack.
                 e.with_stack((size.wrapping_add(15) & !15).max(16), |e, text| {
                     e.call(FILE_CHUNK_DATA, &args![file, text, 0x200u32]);
@@ -553,7 +564,15 @@ pub fn bgs_camera_path_init_parents(e: &mut Engine, this: Ptr) -> bool {
             warn_with_name(e, this, 0x0103_2664, Some(id));
             ok = false;
         }
-        e.call(SET_PREVIOUS_PATH, &args![this, previous]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008d_7dc0,
+            crate::ai::records::low_process_set_item_being_used(
+                e,
+                crate::word_as(this),
+                crate::word_as(previous)
+            )
+        );
     }
     let mut index = 0u32;
     let array = if parent != 0 {
@@ -863,7 +882,15 @@ pub fn fn_0058a870(e: &mut Engine, this: Ptr, flag: u8, map: u32) -> u32 {
     );
     let previous = e.mem.u32(this.addr() + PREVIOUS_OFFSET);
     let previous = mapped_form(e, map, previous);
-    e.call(SET_PREVIOUS_PATH, &args![duplicate, previous]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x008d_7dc0,
+        crate::ai::records::low_process_set_item_being_used(
+            e,
+            crate::word_as(duplicate),
+            crate::word_as(previous)
+        )
+    );
     if e.mem.u32(this.addr() + CHILDREN_OFFSET) != 0 {
         let children = e.mem.u32(this.addr() + CHILDREN_OFFSET);
         e.call(ARRAY_COMPACT, &args![children]);

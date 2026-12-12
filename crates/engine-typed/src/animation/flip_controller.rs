@@ -70,7 +70,6 @@ const POINTER_ARRAY_ALLOCATE: u32 = 0x005e_0ba0;
 /// (destination, cloning process), `IsEqual`, `RegisterStreamables`, `SaveBinary`, `LinkObject`
 /// and the base destructor.
 const BASE_CONSTRUCT: u32 = 0x00a5_7640;
-const BASE_COPY_MEMBERS: u32 = 0x00a5_7620;
 const BASE_IS_EQUAL: u32 = 0x00a5_7c10;
 const BASE_REGISTER_STREAMABLES: u32 = 0x00a5_7780;
 const BASE_SAVE_BINARY: u32 = 0x00a5_7c00;
@@ -712,7 +711,16 @@ pub fn set_texture_at(e: &mut Engine, this: Ptr, texture: Ptr, index: u32) {
 /// texture stored into the destination at the same index ([`set_texture_at`]; the size reread
 /// after each).
 pub fn copy_members(e: &mut Engine, this: Ptr, destination: Ptr, cloning: u32) {
-    e.call(BASE_COPY_MEMBERS, &args![this, destination, cloning]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a5_7620,
+        crate::dispatch::forward::forward_28(
+            e,
+            crate::word_as(this),
+            crate::word_as(destination),
+            crate::word_as(cloning)
+        )
+    );
     let object = this.addr();
     let map = e.mem.u32(object.wrapping_add(AFFECTED_MAP));
     e.mem

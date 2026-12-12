@@ -3325,12 +3325,14 @@ fn swap_one_name(
         }
         let prefix = found.wrapping_sub(state.cursor);
         if prefix != 0 {
-            fn_004b7580(
-                e,
-                Ptr::new(out.addr().wrapping_add(state.written)),
-                size.wrapping_sub(state.written),
-                Ptr::new(state.cursor),
-                prefix,
+            e.call(
+                0x004b_7580,
+                &engine_core::args![
+                    Ptr::<()>::new(out.addr().wrapping_add(state.written)),
+                    size.wrapping_sub(state.written),
+                    Ptr::<()>::new(state.cursor),
+                    prefix
+                ],
             );
             state.written = state.written.wrapping_add(prefix);
             e.mem.set_u8(out.addr().wrapping_add(state.written), 0);
@@ -3365,8 +3367,8 @@ pub fn swap_platform_language_texture_path(e: &mut Engine, path: Ptr, out: Ptr, 
     }
     let mut swapped = false;
     e.mem.set_u8(out.addr(), 0);
-    let platform = u32::from(fn_004b71a0(e));
-    let language = get_current_tex_language(e);
+    let platform = u32::from(e.call(0x004b_71a0, &[]).bool());
+    let language = e.call(0x004b_7220, &[]).u32();
     let mut state = PathSwap {
         cursor: path.addr(),
         written: 0,
@@ -3783,7 +3785,11 @@ pub fn fn_004b9d30(e: &mut Engine, this: Ptr<NiTMap>) {
 /// `NiTMap<unsigned_int_VertexDist>::NewItem` (Xbox PDB): the result of
 /// `004b9de0` on the allocator at `this + 0xc`.
 pub fn ni_t_map_vertex_dist_new_item(e: &mut Engine, this: Ptr<NiTMap>) -> u32 {
-    fn_004b9de0(e, Ptr::new(this.addr().wrapping_add(0xc)))
+    e.call(
+        0x004b_9de0,
+        &engine_core::args![Ptr::<()>::new(this.addr().wrapping_add(0xc))],
+    )
+    .u32()
 }
 
 // Translated from 004b9d80 (decompiled, FalloutNV.exe 1.4.0.525)

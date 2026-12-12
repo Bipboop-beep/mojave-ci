@@ -71,7 +71,6 @@ const REF_GET_MAP_MARKER_DATA: u32 = 0x0056_9060;
 const MAP_MARKER_GET_VISIBLE: u32 = 0x0043_8ed0;
 const MAP_MARKER_GET_TRAVEL_LOC: u32 = 0x0043_8ef0;
 const ITEM_CHANGE_GET_ITEM_HEALTH: u32 = 0x004b_cdb0;
-const REF_GET_PARENT_WORLD_SIMPLE: u32 = 0x004f_d380;
 const ACTOR_GET_VATS_AREA_FREE: u32 = 0x008b_d830;
 const ACTOR_GET_VATS_TARGET_VISIBLE: u32 = 0x008b_dbd0;
 const SETTING_GET_INT_ADDRESS: u32 = 0x0043_d4d0;
@@ -922,7 +921,15 @@ pub fn script_is_greeting_player_condition_function(
     {
         let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
         if e.vcall(process, VSLOT_PROCESS_TEST_30C, &args![]).bool() {
-            let world = e.call(REF_GET_PARENT_WORLD_SIMPLE, &args![actor]).u32();
+            let world = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004f_d380,
+                crate::cell_refs::records::tes_world_space_get_parent_world_simple(
+                    e,
+                    crate::word_as(actor)
+                )
+            )
+            .addr();
             if world == e.global::<u32>(PLAYER) {
                 set_result(e, result, 1.0);
             }

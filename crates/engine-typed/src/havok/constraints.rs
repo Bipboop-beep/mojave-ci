@@ -26,9 +26,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 /// `bhkRefObject` constructor (`00c87c30`) and `bhkSerializable::Kill` (Xbox PDB).
 const REF_OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
 const KILL: u32 = 0x00c8_76a0;
-/// `bhkSerializable::CloneCritLock` and `CloneCritUnlock` (Xbox PDB).
-const CLONE_LOCK: u32 = 0x00c8_76f0;
-const CLONE_UNLOCK: u32 = 0x00c8_7700;
 
 // ---- bhkBallAndSocketConstraint ----
 
@@ -166,7 +163,11 @@ pub fn hk_ball_and_socket_constraint_cinfo_create_data(e: &mut Engine, this: Ptr
 // Typed from 00cc9940
 pub fn bhk_ball_and_socket_constraint_create_clone(e: &mut Engine, this: Ptr, process: u32) -> u32 {
     let (word, saved) = enter_scope(e);
-    e.call(CLONE_LOCK, &args![]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_76f0,
+        crate::dispatch::forward::bhk_serializable_clone_crit_lock(e)
+    );
     let clone = construct_constraint(e);
     typed_call!(
         crate::havok::FAMILY,
@@ -178,7 +179,11 @@ pub fn bhk_ball_and_socket_constraint_create_clone(e: &mut Engine, this: Ptr, pr
             crate::word_as(process)
         )
     );
-    e.call(CLONE_UNLOCK, &args![]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_7700,
+        crate::dispatch::forward::bhk_serializable_clone_crit_unlock(e)
+    );
     e.mem.set_u32(word, saved);
     clone
 }
@@ -298,8 +303,6 @@ const STREAM_LOAD_VECTORS: u32 = 0x00cf_0f40;
 const STREAM_SAVE_VECTORS: u32 = 0x00cf_0cf0;
 /// `hkConstraintCinfo::CloneData` (Xbox PDB): `(this, data, cinfo)`.
 const CHAIN_CINFO_CLONE_DATA: u32 = 0x00c8_a1b0;
-/// The jump chain `00cc5080` -> `00c8a560` that `GetViewerStrings` goes through.
-const VIEWER_STRINGS_TARGET: u32 = 0x00cc_5080;
 /// Class vtable and the two base-class vtables the inlined constructor stores before it, with
 /// the object counters.
 const VTABLE_CHAIN_CLASS: u32 = 0x010c_a06c;
@@ -392,7 +395,16 @@ pub fn hk_ball_socket_chain_cinfo_get_viewer_strings(
     this: Ptr,
     strings: Ptr,
 ) -> u32 {
-    e.call(VIEWER_STRINGS_TARGET, &args![this, strings]).u32()
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00cc_5080,
+        crate::dispatch::forward::bhkprismaticconstraint_forward_cinfo_get_viewer_strings(
+            e,
+            crate::word_as(this),
+            crate::word_as(strings)
+        )
+    );
+    0
 }
 
 // Typed from 00cc8ce0
@@ -540,10 +552,18 @@ pub fn bhk_ball_socket_constraint_chain_create_clone(
     process: u32,
 ) -> u32 {
     let (word, saved) = enter_scope(e);
-    e.call(CLONE_LOCK, &args![]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_76f0,
+        crate::dispatch::forward::bhk_serializable_clone_crit_lock(e)
+    );
     let clone = construct_chain(e);
     e.call(CHAIN_COPY_MEMBERS, &args![this, clone, process]);
-    e.call(CLONE_UNLOCK, &args![]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_7700,
+        crate::dispatch::forward::bhk_serializable_clone_crit_unlock(e)
+    );
     e.mem.set_u32(word, saved);
     clone
 }

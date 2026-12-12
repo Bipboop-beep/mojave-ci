@@ -17,7 +17,6 @@ const NI_POINTER_ASSIGN: u32 = 0x006e_5cc0;
 const MAP_FIRST_ITEM: u32 = 0x004b_9ba0;
 const NODE_CONSTRUCT: u32 = 0x00a5_ecb0;
 const ALPHA_PROPERTY_CONSTRUCT: u32 = 0x0043_91c0;
-const ALPHA_PROPERTY_ENABLE: u32 = 0x0049_ed90;
 const MATERIAL_PROPERTY_CONSTRUCT: u32 = 0x00a7_5650;
 const MATERIAL_SET_COLOR: u32 = 0x004b_c450;
 const MATERIAL_SET_ALPHA: u32 = 0x0068_c9f0;
@@ -39,7 +38,6 @@ const ARRAY_REMOVE: u32 = 0x006b_f8f0;
 const TASK_COMPARATOR: u32 = 0x009a_3830;
 const SPIN_LOCK_LOCK: u32 = 0x0040_fbf0;
 const SPIN_LOCK_UNLOCK: u32 = 0x0040_fba0;
-const SLEEP: u32 = 0x0040_fca0;
 
 /// Data.
 const TES_POINTER: u32 = 0x011d_ea10;
@@ -251,7 +249,11 @@ fn make_obstacle_root(e: &mut Engine, this: Ptr) {
         };
         pointer_init(e, alpha_slot, alpha);
         let alpha = pointer_get(e, alpha_slot);
-        e.call(ALPHA_PROPERTY_ENABLE, &args![alpha, 1u32]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0049_ed90,
+            crate::dispatch::forward::bgsautowater_forward(e, crate::word_as(alpha), 1u8)
+        );
         let memory = typed_call!(
             crate::crt::FAMILY,
             0x00aa_13e0,
@@ -481,7 +483,11 @@ pub fn queue_task(e: &mut Engine, this: Ptr, task: u32) -> bool {
                 e.call(TASKLET_DTOR, &args![tasklet]);
                 return false;
             }
-            e.call(SLEEP, &args![0u32]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_fca0,
+                crate::dispatch::forward::forward_sleep_import(e, 0u32)
+            );
         }
     })
 }

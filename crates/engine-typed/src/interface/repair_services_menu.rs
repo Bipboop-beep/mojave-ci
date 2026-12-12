@@ -130,7 +130,6 @@ const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 /// functions (`cdecl`): format (`00406d00`), copy (`00406d30`), append (`00406d50`),
 /// `00408b20` (two strings compared).
 const FORMAT: u32 = 0x0040_6d00;
-const STRINGS_COMPARE: u32 = 0x0040_8b20;
 
 /// `"_Title"`, `"_Value"`, `"_RepairCost"`, `"_CanRepair"`, the menu file, the null vendor
 /// error, the creation failure message, the list template, two child names,
@@ -430,8 +429,16 @@ fn finish_services_create(e: &mut Engine, root: u32, vendor: u32) -> u32 {
     );
     e.call(SERVICE_START, &args![]);
     let language = in_place::setting_text(e, LANGUAGE_SETTING);
-    if e.call(STRINGS_COMPARE, &args![language, ENGLISH_TEXT])
-        .u32()
+    if engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_8b20,
+        crate::dispatch::forward::forward_strcmp(
+            e,
+            crate::word_as(language),
+            crate::word_as(ENGLISH_TEXT)
+        )
+    ))
+    .u32()
         != 0
     {
         for (child, setting) in [

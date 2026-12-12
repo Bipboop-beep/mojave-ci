@@ -35,7 +35,6 @@ const FORM_TYPE_SKIPPED: u32 = 0x25;
 const FORM_FLAGS: u32 = 8;
 const FORM_FLAG_800: u32 = 0x800;
 const SOUND_CHANCE_TEST: u32 = 0x004d_ff00;
-const FORM_SOUND_NAME: u32 = 0x0051_1840;
 const REFERENCE_DISTANCE: u32 = 0x0057_23b0;
 const PLAYER: u32 = 0x011d_ea3c;
 const SOUND_CHANCE_DIVISOR: u32 = 0x0101_79e0;
@@ -277,7 +276,11 @@ fn reference_sound(e: &mut Engine, reference: u32) {
     if !e.call(SOUND_CHANCE_TEST, &args![chance]).bool() {
         return;
     }
-    let name = e.call(FORM_SOUND_NAME, &args![form]).u32();
+    let name = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0051_1840,
+        crate::dispatch::forward::forward_to_member_get_location_name(e, crate::word_as(form))
+    );
     if e.mem.u8(name) == 0 {
         return;
     }

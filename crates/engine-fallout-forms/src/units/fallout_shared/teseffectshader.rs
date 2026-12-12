@@ -642,7 +642,10 @@ fn color_from_bytes(e: &mut Engine, color: u32, scratch: u32, out: u32) -> u32 {
 pub fn tes_effect_shader_setup_particle_shader(e: &mut Engine, this: Ptr, target: Ptr, flag: u32) {
     let base = this.addr();
     let target = target.addr();
-    fn_00507550(e, Ptr::new(target), flag);
+    e.call(
+        0x0050_7550,
+        &engine_core::args![Ptr::<()>::new(target), flag],
+    );
     let value = float_copy(e, base + 0x9c);
     e.call(TARGET_00584150, &args![target, value]);
     let value = float_copy(e, base + 0xa0);

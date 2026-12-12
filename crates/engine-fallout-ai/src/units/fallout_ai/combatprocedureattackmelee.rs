@@ -1524,7 +1524,13 @@ pub fn handle_dodge(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
         fn_009cf6d0(e, this, 3);
         fn_009cf570(e, this);
     }
-    if !fn_009cdde0(e, restrictions_of(this), mode as u16) {
+    if !e
+        .call(
+            0x009c_dde0,
+            &engine_core::args![restrictions_of(this), mode as u16],
+        )
+        .bool()
+    {
         stop_moving(e, this);
         if e.call(DEBUG_MESSAGES_ON, &args![]).bool() {
             let name = e.call(REFERENCE_NAME, &args![attacker]).u32();
@@ -2674,7 +2680,9 @@ pub fn display_debug_text(
             && !e.call(IS_PATHING, &args![attacker]).bool()
         {
             let flag = |e: &mut Engine, moves: u16| {
-                if fn_009cdde0(e, restrictions, moves) {
+                if e.call(0x009c_dde0, &engine_core::args![restrictions, moves])
+                    .bool()
+                {
                     TEXT_Y
                 } else {
                     TEXT_N
@@ -2714,7 +2722,11 @@ pub fn display_debug_text(
 /// Whether none of `moves` is restricted (`009cdde0` on the movement
 /// restrictions; one word).
 pub fn fn_009cfbd0(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>, moves: u16) -> bool {
-    fn_009cdde0(e, restrictions_of(this), moves)
+    e.call(
+        0x009c_dde0,
+        &engine_core::args![restrictions_of(this), moves],
+    )
+    .bool()
 }
 
 // Translated from 009cfc00 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2723,7 +2735,10 @@ pub fn fn_009cfbd0(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>, moves:
 pub fn fn_009cfc00(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
     let attacker = e.call(GET_ATTACKER, &args![this]).u32();
     if !e.call(IS_PATHING, &args![attacker]).bool() {
-        fn_009cfc40(e, restrictions_of(this), 1);
+        e.call(
+            0x009c_fc40,
+            &engine_core::args![restrictions_of(this), 1u32],
+        );
     }
 }
 

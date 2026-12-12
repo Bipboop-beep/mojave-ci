@@ -37,7 +37,6 @@ const POINT_ARRAY_VTABLE: u32 = 0x0101_e114;
 /// elements (`cdecl`), and `NiTMallocInterface`'s release (`cdecl(block)`).
 const MALLOC_ALLOCATE: u32 = 0x0096_afc0;
 const NEW_ALLOCATE: u32 = 0x005e_0ba0;
-const MALLOC_DEALLOCATE: u32 = 0x004e_de70;
 /// `NiTLargeArray::SetAtGrow` (`thiscall(index, item address)`).
 const LARGE_ARRAY_SET_AT_GROW: u32 = 0x0086_4240;
 /// The large array of words: its block (+4), its size (+0xc) and its count of non-null words
@@ -51,11 +50,6 @@ const ADD_NODE_HEAD: u32 = 0x0049_fa20;
 const NODE_ALLOCATOR: u32 = 8;
 /// The node's value.
 const NODE_VALUE: u32 = 8;
-/// The destructor bodies `00470350`, `004703b0` and `00470410` run: the data handler's interior
-/// cell array (over `0046ffd0`), its addon node array (over `00470070`) and the form array over
-/// `00470110`.
-const CELL_PRIMITIVE_ARRAY_DESTRUCT: u32 = 0x0045_d930;
-const ADDON_NODE_PRIMITIVE_ARRAY_DESTRUCT: u32 = 0x0045_d950;
 const FORM_LARGE_PRIMITIVE_ARRAY_DESTRUCT: u32 = 0x0046_4f40;
 /// `BSSimpleArray`'s set-up (`thiscall(this, 0, 0)`).
 const SIMPLE_ARRAY_SET_UP: u32 = 0x0049_f990;
@@ -113,7 +107,11 @@ fn construct_array(
 fn release_block(e: &mut Engine, this: Ptr, vtable: u32) {
     e.mem.set_u32(this.addr(), vtable);
     let block = e.mem.u32(this.addr() + 4);
-    e.call(MALLOC_DEALLOCATE, &args![block]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x004e_de70,
+        crate::dispatch::forward::forward_free(e, crate::word_as(block))
+    );
 }
 
 // Typed from 0046ffb0
@@ -184,7 +182,14 @@ pub fn cell_array_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 // Typed from 00470350
 /// Scalar deleting destructor (`thiscall(flags)`, `RET 4`) over `0045d930`.
 pub fn cell_primitive_array_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(CELL_PRIMITIVE_ARRAY_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_d930,
+        crate::dispatch::forward::ni_t_primitive_array_forward_cell_array_destruct(
+            e,
+            crate::word_as(this)
+        )
+    );
     delete_if_flagged(e, this, flags)
 }
 
@@ -198,7 +203,14 @@ pub fn addon_node_array_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 // Typed from 004703b0
 /// Scalar deleting destructor (`thiscall(flags)`, `RET 4`) over `0045d950`.
 pub fn addon_node_primitive_array_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(ADDON_NODE_PRIMITIVE_ARRAY_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_d950,
+        crate::dispatch::forward::tesdatahandler_forward_addon_node_array_destruct(
+            e,
+            crate::word_as(this)
+        )
+    );
     delete_if_flagged(e, this, flags)
 }
 

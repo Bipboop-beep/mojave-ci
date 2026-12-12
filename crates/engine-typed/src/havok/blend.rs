@@ -22,10 +22,6 @@ const TLS_UPDATE_STATE: u32 = 0x2c0;
 /// `bhkNiCollisionObject` constructor (`00c6b910`) and destructor body (`00c6c290`).
 const BASE_CONSTRUCT: u32 = 0x00c6_b910;
 const BASE_DESTRUCTOR: u32 = 0x00c6_c290;
-/// `bhkCollisionObject` functions (Xbox PDB where named): the copy (`00c657f0`, `(this,
-/// destination, process)`), `IsEqual` (`00c87fb0`), `LoadBinary`, `LinkObject`, `SaveBinary`
-/// (`(this, stream or link source)`) and `NitohkTransform` (`(this)`).
-const COLLISION_COPY: u32 = 0x00c6_57f0;
 /// The RTTI structure of this class (next to its object counter) and of the other types the
 /// functions cast to.
 const RTTI_CLASS: u32 = 0x0126_7e64;
@@ -195,7 +191,16 @@ pub fn bhk_blend_collision_object_get_r_t_t_i(_e: &mut Engine) -> u32 {
 
 // Typed from 00c81580
 pub fn fn_00c81580(e: &mut Engine, this: Ptr, destination: Ptr, process: u32) {
-    e.call(COLLISION_COPY, &args![this, destination, process]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c6_57f0,
+        crate::dispatch::forward::forward_37(
+            e,
+            crate::word_as(this),
+            crate::word_as(destination),
+            crate::word_as(process)
+        )
+    );
     copy_float(e, this.addr() + 0x1c, destination.addr() + 0x1c);
     copy_float(e, this.addr() + 0x18, destination.addr() + 0x18);
     let word = e.mem.u32(this.addr() + 0x24);

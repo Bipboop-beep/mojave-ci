@@ -61,7 +61,6 @@ const SPELL_FLAG_2: u32 = 2;
 const ENTRY_POINT_WITHDRAWAL_DURATION: u32 = 0x18;
 const ENTRY_POINT_CHEM_DURATION: u32 = 0x19;
 
-const EFFECT_SET_LIMB: u32 = 0x0058_9f50;
 /// Cdecl (item, item): whether the settings of two effect items both have flag 0x10000, or flag 0x20000
 /// with forms worn in a shared slot.
 const ITEMS_EXCLUDE: u32 = 0x0040_dfa0;
@@ -78,7 +77,6 @@ const TYPE_VALUE_AND_CONDITIONS_EFFECT: u32 = 0x011a_13d0;
 const TYPE_LIMB_CONDITION_EFFECT: u32 = 0x011a_118c;
 const CONSOLE_PRINT: u32 = 0x0070_3c00;
 const SPRINTF: u32 = 0x00ec_623a;
-const COMPARE_TEXTS: u32 = 0x0046_fd30;
 /// `"{NULL}"`, the log's formats and the sort key's (`"%c%.30s%.1f%.1f"`).
 const NULL_NAME: u32 = 0x0107_bcf8;
 const RESISTED_FORMAT: u32 = 0x0107_bcc8;
@@ -355,7 +353,15 @@ fn set_limb(e: &mut Engine, effect: u32) {
             0x007e_06b0,
             interface::stats_menu::fn_007e06b0(e)
         );
-        e.call(EFFECT_SET_LIMB, &args![limb_effect, limb]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0058_9f50,
+            crate::forms::records::set_bgs_acoustic_space_e_env_type(
+                e,
+                crate::word_as(limb_effect),
+                crate::word_as(limb)
+            )
+        );
     }
 }
 
@@ -526,7 +532,15 @@ pub fn compare_effects(e: &mut Engine, first: u32, second: u32) -> i32 {
         format_sort_key(e, first, first_key);
         e.with_stack(TEXT_SIZE, |e, second_key| {
             format_sort_key(e, second, second_key);
-            e.call(COMPARE_TEXTS, &args![first_key, second_key]).i32()
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x0046_fd30,
+                crate::dispatch::forward::tesdatahandler_forward_mbsicmp(
+                    e,
+                    crate::word_as(first_key),
+                    crate::word_as(second_key)
+                )
+            )
         })
     })
 }

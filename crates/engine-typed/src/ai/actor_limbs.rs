@@ -565,7 +565,16 @@ fn clone_limb(e: &mut Engine, this: u32, limb: u32, cloning: u32) -> u32 {
     e.call(0x004a_d240, &args![cloning, 1.0f32]);
     let clone = e.call(0x00a5_d2c0, &args![limb, cloning]).u32();
     let reference = typed_call!(FAMILY, 0x0089_1350, actor_p2_items::node_key(e));
-    let other = e.call(0x004a_de00, &args![clone, reference]).u32();
+    let other = typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_de00,
+        crate::dispatch::forward::ni_fixed_string_forward_get_object_by_name(
+            e,
+            crate::word_as(clone),
+            crate::word_as(reference)
+        )
+    )
+    .addr();
     if other == 0 || other == clone || world_node(e, other) == 0 {
         return clone;
     }
@@ -1144,7 +1153,11 @@ pub fn clear_dismembered_limbs(e: &mut Engine, this: Ptr) {
             continue;
         }
         let node_name = node_name(e, node);
-        let name = e.call(0x0043_b1b0, &args![node_name]).u32();
+        let name = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b1b0,
+            crate::dispatch::forward::modelloader_forward(e, crate::word_as(node_name))
+        );
         if name == 0
             || engine_core::abi::RetVal::into_ret(typed_call!(
                 crate::game_update::FAMILY,

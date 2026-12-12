@@ -129,7 +129,7 @@ pub fn fn_005f60e0(e: &mut Engine, this: Ptr, amount: u32) {
     let at = this.addr() + 0x6c;
     let value = e.mem.u32(at).wrapping_add(amount);
     e.mem.set_u32(at, value);
-    fn_005f5800(e, this);
+    e.call(0x005f_5800, &engine_core::args![this]);
 }
 
 // Translated from 005f5780 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -623,7 +623,7 @@ fn set_flag(e: &mut Engine, this: Ptr, set: u8, bit: u32) {
     } else {
         e.mem.set_u32(at, flags | bit);
     }
-    fn_005f5800(e, this);
+    e.call(0x005f_5800, &engine_core::args![this]);
 }
 
 // Translated from 005f6000 (decompiled, FalloutNV.exe 1.4.0.525)

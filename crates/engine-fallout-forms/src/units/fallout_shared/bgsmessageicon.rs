@@ -98,7 +98,9 @@ pub fn bgs_message_icon_copy_component(e: &mut Engine, this: Ptr, other: Ptr) {
     if cast == 0 {
         return;
     }
-    let name = fn_0047a300(e, Ptr::new(cast));
+    let name = e
+        .call(0x0047_a300, &engine_core::args![Ptr::<()>::new(cast)])
+        .u32();
     e.call(SET_ICON_NAME, &args![this, name]);
 }
 
@@ -111,8 +113,10 @@ pub fn bgs_message_icon_compare_component(e: &mut Engine, this: Ptr, other: Ptr)
     if cast == 0 {
         return true;
     }
-    let theirs = fn_0047a300(e, Ptr::new(cast));
-    let ours = fn_0047a300(e, this);
+    let theirs = e
+        .call(0x0047_a300, &engine_core::args![Ptr::<()>::new(cast)])
+        .u32();
+    let ours = e.call(0x0047_a300, &engine_core::args![this]).u32();
     e.call(COMPARE_STRINGS, &args![ours, theirs]).u32() != 0
 }
 

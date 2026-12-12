@@ -30,7 +30,7 @@ pub fn fn_00600d70(e: &mut Engine, this: Ptr) {
 /// hands `this` to `00600d70`. One word, plain `RET`, returns nothing.
 pub fn fn_00600b00(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0104_a040);
-    fn_00600d70(e, this);
+    e.call(0x0060_0d70, &engine_core::args![this]);
 }
 
 /// `00406d30` (unnamed in the engine map): `cdecl`, three stack words (destination, size,
@@ -615,7 +615,10 @@ pub fn fn_005ffaf0(e: &mut Engine, this: Ptr) -> Ptr {
 /// destructors.
 pub fn fn_005ffb60(e: &mut Engine, this: Ptr) {
     fn_005ffd20(e, this);
-    fn_005ffbd0(e, Ptr::new(this.addr() + MANAGER_LOADED_IDLE_ARRAY));
+    e.call(
+        0x005f_fbd0,
+        &engine_core::args![Ptr::<()>::new(this.addr() + MANAGER_LOADED_IDLE_ARRAY)],
+    );
     fn_00600b00(e, this);
 }
 

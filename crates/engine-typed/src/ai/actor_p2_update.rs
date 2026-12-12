@@ -121,17 +121,13 @@ const TRIGGER_FOLLOWER_BARK: u32 = 0x008d_5cb0;
 const PLAYER_UPDATE_0X952290: u32 = 0x0095_2290;
 const CONTROLLER_SET_0X520: u32 = 0x0088_b0a0;
 const CONTROLLER_FLAG_0X88B0C0: u32 = 0x0088_b0c0;
-const CONTROLLER_STATE: u32 = 0x005c_0880;
 const SET_VELOCITY_MODIFIER: u32 = 0x00c6_d4d0;
 const GET_RELEVANT_WATER_HEIGHT: u32 = 0x0057_b0a0;
 const CELL_GET_WATER_TYPE: u32 = 0x0054_7770;
-const WATER_FORM_GET_DANGEROUS: u32 = 0x0058_0060;
 const SWIM_BREATH_TIME: u32 = 0x0064_8a10;
 const DAMAGE_RATE: u32 = 0x0064_8a50;
 const ANIMATION_ENTRY_TEST_0X4937E0: u32 = 0x0049_37e0;
 const ANIMATION_FIELD_0X70F490: u32 = 0x0070_f490;
-const WEAPON_OBJECT_TEST: u32 = 0x0051_1840;
-const WEAPON_SOUND_NAME: u32 = 0x0051_1840;
 const WEAPON_TYPE_0X51F5F0: u32 = 0x0051_f5f0;
 const WEAPON_TEST_0X524B40: u32 = 0x0052_4b40;
 const WEAPON_SOUND_ITEM: u32 = 0x004e_75d0;
@@ -682,7 +678,12 @@ fn update_weapon_sound(e: &mut Engine, f: &Frame) {
         return;
     }
     let object = weapon_object(e, weapon);
-    if e.call(WEAPON_OBJECT_TEST, &args![object]).u32() == 0 {
+    if typed_call!(
+        crate::dispatch::FAMILY,
+        0x0051_1840,
+        crate::dispatch::forward::forward_to_member_get_location_name(e, crate::word_as(object))
+    ) == 0
+    {
         return;
     }
     if typed_call!(
@@ -912,7 +913,11 @@ fn start_weapon_attack_sound(e: &mut Engine, f: &Frame) {
         flags |= 0x1_0000;
         let first = weapon_object(e, weapon);
         let third = weapon_object(e, weapon);
-        let name = e.call(WEAPON_SOUND_NAME, &args![third]).u32();
+        let name = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0051_1840,
+            crate::dispatch::forward::forward_to_member_get_location_name(e, crate::word_as(third))
+        );
         let audio = audio(e);
         let made = e
             .call(
@@ -1289,7 +1294,14 @@ fn creature_sound_step(e: &mut Engine, f: &Frame) -> bool {
                     0x005e_39b0,
                     crate::forms::run_005e::map_sound_flags(e, crate::word_as(word))
                 ) | 2;
-                let name = e.call(WEAPON_SOUND_NAME, &args![sounds]).u32();
+                let name = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0051_1840,
+                    crate::dispatch::forward::forward_to_member_get_location_name(
+                        e,
+                        crate::word_as(sounds)
+                    )
+                );
                 let audio = audio(e);
                 e.with_stack(0x10, |e, scratch| {
                     let scratch = scratch.addr();
@@ -1491,7 +1503,14 @@ fn creature_mode(e: &mut Engine, f: &Frame, in_water: bool, wading: bool) {
 
 /// The controller's state (`005c0880`).
 fn controller_state(e: &mut Engine, controller: u32) -> u32 {
-    e.call(CONTROLLER_STATE, &args![controller]).u32()
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x005c_0880,
+        crate::dispatch::forward::tesscriptfunctions_forward_to_member_controller_part_value(
+            e,
+            crate::word_as(controller)
+        )
+    )
 }
 
 /// The mover's slot 8 with `argument` (`008b3a80`).
@@ -1622,7 +1641,11 @@ fn splash_sound_and_effects(e: &mut Engine, f: &Frame) {
         e.call(SOUND_HANDLE_PLAY, &args![handle, 0u32]);
         if f.cell != 0 && water_type(e, f.cell) != 0 {
             let kind = water_type(e, f.cell);
-            if !e.call(WATER_FORM_GET_DANGEROUS, &args![kind]).bool() {
+            if !typed_call!(
+                crate::forms::FAMILY,
+                0x0058_0060,
+                crate::forms::records::teswaterform_get_dangerous(e, crate::word_as(kind))
+            ) {
                 splash_particles(e, f, at);
             }
         }
@@ -1689,7 +1712,11 @@ fn water_effects(e: &mut Engine, f: &Frame, in_water: bool, wading: bool, creatu
     let kind = water_type(e, f.cell);
     if kind != 0 {
         let kind = water_type(e, f.cell);
-        if e.call(WATER_FORM_GET_DANGEROUS, &args![kind]).bool() {
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x0058_0060,
+            crate::forms::records::teswaterform_get_dangerous(e, crate::word_as(kind))
+        ) {
             let rate = e.vcall(kind.wrapping_add(0x24), 0x10, &[]).u16();
             let step = frame_step(e);
             // `FILD` of the rate, `FMUL double` of the frame time, stored.

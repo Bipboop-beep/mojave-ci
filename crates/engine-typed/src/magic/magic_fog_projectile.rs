@@ -47,10 +47,6 @@ const SOUND_HANDLE_STOP: u32 = 0x00ad_88f0;
 const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
 const SOUND_HANDLE_SET_VOLUME: u32 = 0x00ad_89e0;
 const MAKE_SOUND_HANDLE: u32 = 0x0093_3150;
-const PROJECTILE_LIGHT: u32 = 0x004f_d380;
-/// `00586150` the projectile's effect item, `EffectItem::GetDuration` (`004044d0`) and
-/// `GetArea` (`00404420`); `00404010` (`cdecl`, two `float`s, `ST0`).
-const PROJECTILE_EFFECT_ITEM: u32 = 0x0058_6150;
 const EFFECT_ITEM_GET_DURATION: u32 = 0x0040_44d0;
 const EFFECT_ITEM_GET_AREA: u32 = 0x0040_4420;
 /// Settings: the duration factor (`011d1b74`), the area factor (`011d15c8`), the speed
@@ -78,7 +74,6 @@ const RUNNING_TOTAL_ADD: u32 = 0x0080_fae0;
 const RUNNING_TOTAL_TAKE: u32 = 0x0080_fc90;
 const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
 const CELL_WATER_HEIGHT: u32 = 0x0054_71e0;
-const CONTROLLER_INFO_SET_WORLD: u32 = 0x0085_7230;
 const SPHERE_SHAPE_CONSTRUCTOR: u32 = 0x0056_e950;
 const ALLOCATE_CONTROLLER: u32 = 0x0055_3300;
 const CONTROLLER_SET_FLOAT: u32 = 0x0057_b1d0;
@@ -104,7 +99,6 @@ const CONTROLLER_COUNT: u32 = 0x004d_7d50;
 const CONTROLLER_AT: u32 = 0x004d_7d70;
 const EMITTER_KIND: u32 = 0x0120_2550;
 const SPAWNER_KIND: u32 = 0x0120_2540;
-const SPAWNER_SIZE: u32 = 0x004a_7bd0;
 const SPAWNER_SPREAD: u32 = 0x0079_2760;
 const SPAWNER_SET_SPREAD: u32 = 0x0044_4020;
 /// Point helpers (`00416870`, `00439ef0`, `00457990`, `005532a0`), `004587d0` and the
@@ -176,7 +170,12 @@ fn count_projectile(e: &mut Engine, this: Ptr, add: bool) {
 /// lifetime (+0xAC) and the size (+0xB0).
 fn scaled_field(e: &mut Engine, this: Ptr, setting: u32, getter: u32) -> u32 {
     let factor = setting_bits(e, setting);
-    let item = e.call(PROJECTILE_EFFECT_ITEM, &args![this]).u32();
+    let item = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0058_6150,
+        crate::cell_refs::records::get_tes_world_space_p_music_type(e, crate::word_as(this))
+    )
+    .addr();
     let value = e.call(getter, &args![item]).i32();
     let value = x87_store32(f64::from(value));
     x87_store32(f64::from(typed_call!(
@@ -474,7 +473,14 @@ pub fn fn_00819890(e: &mut Engine, this: Ptr, node: u32) {
                         crate::word_as(value)
                     )
                 );
-                let value = e.call(SPAWNER_SIZE, &args![spawner]).f64();
+                let value = f64::from(typed_call!(
+                    crate::ai::FAMILY,
+                    0x004a_7bd0,
+                    crate::ai::records::virtual_actor_path_handler_get_distance_traveled(
+                        e,
+                        crate::word_as(spawner)
+                    )
+                ));
                 let value = x87_store32(x87_mul(value, x87_m32(size)));
                 typed_call!(
                     FAMILY,
@@ -756,7 +762,15 @@ fn build_fog_controller(e: &mut Engine, this: Ptr, info: Ptr, world: u32) -> u32
             crate::word_as(position)
         )
     );
-    e.call(CONTROLLER_INFO_SET_WORLD, &args![info, world]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0085_7230,
+        crate::forms::records::set_tes_save_load_game_m_p_currently_saving_form_header(
+            e,
+            crate::word_as(info),
+            crate::word_as(world)
+        )
+    );
     typed_call!(
         crate::magic::FAMILY,
         0x0040_7860,
@@ -1466,7 +1480,17 @@ pub fn magic_fog_projectile_init_load_game(e: &mut Engine, this: Ptr, buffer: u3
             0x004f_d400,
             crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
         );
-        if e.call(PROJECTILE_LIGHT, &args![form]).u32() == 0 {
+        if typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004f_d380,
+            crate::cell_refs::records::tes_world_space_get_parent_world_simple(
+                e,
+                crate::word_as(form)
+            )
+        )
+        .addr()
+            == 0
+        {
             return;
         }
         let block = typed_call!(
@@ -1482,7 +1506,15 @@ pub fn magic_fog_projectile_init_load_game(e: &mut Engine, this: Ptr, buffer: u3
                 0x004f_d400,
                 crate::forms::fields::read_u32_at_a0(e, crate::word_as(this))
             );
-            let light_form = e.call(PROJECTILE_LIGHT, &args![form]).u32();
+            let light_form = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004f_d380,
+                crate::cell_refs::records::tes_world_space_get_parent_world_simple(
+                    e,
+                    crate::word_as(form)
+                )
+            )
+            .addr();
             let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, light_form));
             e.call(MAGIC_LIGHT_CONSTRUCTOR, &args![block, id, node])
                 .u32()

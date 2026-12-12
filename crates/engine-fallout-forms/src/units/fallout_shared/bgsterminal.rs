@@ -488,7 +488,7 @@ pub fn fn_00500000(e: &mut Engine, this: Ptr<BGSTerminal>, file: Ptr) -> bool {
                 }
                 SIG_PNAM => {
                     let note = read_word(e, file, word_at);
-                    fn_00500a20(e, this, note);
+                    e.call(0x0050_0a20, &engine_core::args![this, note]);
                 }
                 SIG_INAM => {
                     if item != 0 {
@@ -645,7 +645,7 @@ pub fn bgs_terminal_get_hack_difficulty_lock_level(
     reference: u32,
 ) -> u32 {
     let mut level = bgs_terminal_get_raw_difficulty(e, this, reference) as u32;
-    if fn_00501250(e, this) {
+    if e.call(0x0050_1250, &engine_core::args![this]).bool() {
         let actor_level = if reference != 0 {
             e.call(0x0056_7e10, &args![reference, 0u32]).u32()
         } else {
@@ -789,7 +789,7 @@ pub fn bgs_terminal_get_raw_difficulty(
 /// data) of -2 makes it true, any level but -1 false, -1 keeps it;
 /// `RET 4`.
 pub fn bgs_terminal_is_unlocked(e: &mut Engine, this: Ptr<BGSTerminal>, reference: u32) -> bool {
-    let mut unlocked = fn_005015d0(e, this);
+    let mut unlocked = e.call(0x0050_15d0, &engine_core::args![this]).bool();
     if reference != 0 {
         let extra = e.call(EXTRA_DATA, &args![reference]).u32();
         let level = e.call(EXTRA_LOCK_LEVEL, &args![extra]).u8() as i8;
@@ -1094,7 +1094,7 @@ pub fn fn_00500cb0(e: &mut Engine, this: Ptr<BGSTerminal>, other: Ptr) {
     }
     let base = this.addr();
     let password = e.call(GET_PASSWORD, &args![source]).u32();
-    fn_00500a20(e, this, password);
+    e.call(0x0050_0a20, &engine_core::args![this, password]);
     e.call(COPY_BYTES, &args![base + 0xa4, source + 0xa4, 4u32]);
     fn_00501050(e, this);
     let mut node = e.call(MENU_ITEMS, &args![source]).u32();
@@ -1279,7 +1279,7 @@ pub fn bgs_terminal_activate(
         && !e
             .call(IS_AN_OWNER, &args![reference, activator, 1u32])
             .bool()
-        && !fn_005015d0(e, this)
+        && !e.call(0x0050_15d0, &engine_core::args![this]).bool()
     {
         let mut reward = false;
         let owner = e.call(GET_OWNER, &args![reference]).u32();
@@ -1421,7 +1421,7 @@ pub fn fn_00501a80(e: &mut Engine, this: Ptr<BGSTerminal>, reference: u32, level
         return;
     }
     let difficulty = u32::from(e.get(this, BGSTerminal::cDifficulty));
-    let value = if level == difficulty && !fn_005015d0(e, this) {
+    let value = if level == difficulty && !e.call(0x0050_15d0, &engine_core::args![this]).bool() {
         u32::MAX
     } else {
         level & 0xff

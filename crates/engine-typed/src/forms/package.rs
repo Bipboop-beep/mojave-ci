@@ -851,12 +851,17 @@ pub(super) fn read_second_location(e: &mut Engine, package: u32) -> u32 {
 /// 0xc, 0x11 and 0x1c; for 2, 3, 8 and 0x10 the second location, or the own location when the
 /// second one is of location type 7; null for the others.
 pub fn search_location(e: &mut Engine, this: u32) -> u32 {
-    const LOCATION_TYPE: u32 = 0x0067_8ca0;
     match read_pack_type(e, this) {
         0 | 0xc | 0x11 | 0x1c => primary_location(e, this),
         2 | 3 | 8 | TYPE_USE_WEAPON => {
             let second = read_second_location(e, this);
-            if second != 0 && e.call(LOCATION_TYPE, &args![second]).i32() == LOCATION_TYPE_SEVEN {
+            if second != 0
+                && typed_call!(
+                    crate::forms::FAMILY,
+                    0x0067_8ca0,
+                    crate::forms::records::package_location_get_loc_type(e, crate::word_as(second))
+                ) == LOCATION_TYPE_SEVEN
+            {
                 primary_location(e, this)
             } else {
                 read_second_location(e, this)

@@ -77,7 +77,6 @@ const GLOBAL_LOCALE: u32 = 0x00ec_34d4;
 /// The stream buffer's mutex (thiscall, at the buffer's `+4`) and `uncaught_exception()`.
 const MUTEX_LOCK: u32 = 0x00ec_3277;
 const MUTEX_UNLOCK: u32 = 0x00ec_3280;
-const UNCAUGHT_EXCEPTION: u32 = 0x00ec_3241;
 /// `strlen` (cdecl) and `_invalid_parameter_noinfo`.
 const STRLEN: u32 = 0x00ec_6130;
 const INVALID_PARAMETER: u32 = 0x00ec_7c56;
@@ -362,7 +361,13 @@ pub fn put(e: &mut Engine, this: Ptr, character: u32) -> Ptr {
 /// flight, and the sentry's shared destructor.
 fn finish_output(e: &mut Engine, stream: u32, sentry: u32, state: u32) {
     stream_setstate(e, stream, state);
-    if !e.call(UNCAUGHT_EXCEPTION, &args![]).bool() {
+    if !engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_3241,
+        crate::dispatch::forward::forward_44(e)
+    ))
+    .bool()
+    {
         let owner = e.mem.u32(sentry);
         typed_call!(FAMILY, 0x00ad_03e0, osfx(e, Ptr::new(owner)));
     }
@@ -1004,7 +1009,13 @@ pub fn ostream_sentry(e: &mut Engine, this: Ptr, stream: Ptr) -> Ptr {
 /// `basic_ostream<char>::sentry`'s destructor (thiscall): unless `uncaught_exception()`, the
 /// stream's [`osfx`]; then the shared destructor.
 pub fn ostream_sentry_destructor(e: &mut Engine, this: Ptr) {
-    if !e.call(UNCAUGHT_EXCEPTION, &args![]).bool() {
+    if !engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_3241,
+        crate::dispatch::forward::forward_44(e)
+    ))
+    .bool()
+    {
         let stream = e.mem.u32(this.addr());
         typed_call!(FAMILY, 0x00ad_03e0, osfx(e, Ptr::new(stream)));
     }

@@ -87,7 +87,6 @@ const PICK_CONSTRUCT: u32 = 0x004a_3c20;
 const PICK_SET_START: u32 = 0x004a_3da0;
 const PICK_SET_END: u32 = 0x004a_3eb0;
 const PICK_SET_FILTER: u32 = 0x004a_3f70;
-const PICK_SET_ENTRIES: u32 = 0x0050_0a20;
 const PICK_BLOCKED: u32 = 0x0063_2ce0;
 const PICK_HIT_POINT: u32 = 0x005d_be60;
 const QUERY_CONSTRUCT: u32 = 0x0062_a190;
@@ -592,7 +591,15 @@ fn rays(e: &mut Engine, sight: &Sight, eye_level: u8) -> bool {
             let counted = e.vcall(world, 0x94, &[]).u32();
             let counted = e.call(COUNTED_WORD, &args![counted]).u32();
             e.vcall(counted, 0x68, &args![box_min, entries]);
-            e.call(PICK_SET_ENTRIES, &args![pick, entries]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0050_0a20,
+                crate::forms::records::set_bgs_terminal_p_password(
+                    e,
+                    crate::word_as(pick),
+                    crate::word_as(entries)
+                )
+            );
         }
     }
     e.call(WORLD_LOCK, &args![world]);

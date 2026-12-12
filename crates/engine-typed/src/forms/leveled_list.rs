@@ -61,7 +61,6 @@ const DELETE_FLAG: u32 = 1;
 const GLOBAL_VALUE: u32 = 0x0052_6ac0;
 /// The random number's object (a function-local static) and its call (`00aa5230(this, -1)`).
 const RANDOM_OBJECT: u32 = 0x0047_6c00;
-const RANDOM_NEXT: u32 = 0x0047_6be0;
 const PERCENT: u32 = 100;
 /// The form vtable slot asked before an item goes into a container (a `bool`).
 const SLOT_CAN_BE_ADDED: u32 = 0xe4;
@@ -549,7 +548,11 @@ pub fn pick(
 /// A random number: the static generator's next (`00476c00`, then `00476be0` on it).
 pub fn random_number(e: &mut Engine) -> u32 {
     let generator = e.call(RANDOM_OBJECT, &args![]).u32();
-    e.call(RANDOM_NEXT, &args![generator]).u32()
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0047_6be0,
+        crate::dispatch::forward::bgsdestructibleobjectform_forward_2(e, crate::word_as(generator))
+    )
 }
 
 /// One entry into the temporary container of `00487f70`: a form holding a leveled list fills it

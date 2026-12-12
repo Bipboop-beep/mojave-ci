@@ -2247,15 +2247,21 @@ pub fn tes_water_system_update_water_shader_properties_ov2(
     e.set(property, WaterShaderProperty::value_00c0, value);
     let value = float_getter(e, 0x004a_0d90, water_form);
     e.set(property, WaterShaderProperty::value_00c4, value);
-    let value = fn_004e3cc0(e, Ptr::new(water_form));
+    let value = e
+        .call(0x004e_3cc0, &engine_core::args![Ptr::<()>::new(water_form)])
+        .f32();
     e.set(property, WaterShaderProperty::fFresnelAmount, value);
     let value = float_getter(e, 0x004a_0db0, water_form);
     e.set(property, WaterShaderProperty::value_0100, value);
     let value = float_getter(e, 0x0064_6f50, water_form);
     e.set(property, WaterShaderProperty::value_0104, value);
-    let value = fn_004e3d20(e, Ptr::new(water_form));
+    let value = e
+        .call(0x004e_3d20, &engine_core::args![Ptr::<()>::new(water_form)])
+        .f32();
     e.set(property, WaterShaderProperty::value_00d0, value);
-    let value = fn_004e3d40(e, Ptr::new(water_form));
+    let value = e
+        .call(0x004e_3d40, &engine_core::args![Ptr::<()>::new(water_form)])
+        .f32();
     e.set(property, WaterShaderProperty::value_00d4, value);
     let value = float_getter(e, 0x009a_5480, water_form);
     e.set(property, WaterShaderProperty::fNoiseScale, value);
@@ -2266,7 +2272,9 @@ pub fn tes_water_system_update_water_shader_properties_ov2(
         let fog_far = float_getter(e, 0x0050_7b20, water_form);
         e.set(property, WaterShaderProperty::fFogFar, fog_far);
         let far = float_getter(e, 0x0050_7b20, water_form);
-        let near = fn_004e3d00(e, Ptr::new(water_form));
+        let near = e
+            .call(0x004e_3d00, &engine_core::args![Ptr::<()>::new(water_form)])
+            .f32();
         e.set(
             property,
             WaterShaderProperty::fFogRange,
@@ -2287,7 +2295,9 @@ pub fn tes_water_system_update_water_shader_properties_ov2(
             (far as f64 - near as f64) as f32,
         );
         if fn_004e3c70(e, base_form) {
-            let value = fn_004e3ce0(e, Ptr::new(water_form));
+            let value = e
+                .call(0x004e_3ce0, &engine_core::args![Ptr::<()>::new(water_form)])
+                .f32();
             e.set(property, WaterShaderProperty::fFogAmount, value);
         } else {
             e.set(property, WaterShaderProperty::fFogAmount, 0.0f32);
@@ -2468,7 +2478,9 @@ fn update_water_form_for_reference(e: &mut Engine, this: Ptr<TESWaterSystem>, re
         if pointer_in_slot(e, noise_height_map) == 0 {
             fn_004e45a0(e, this, noise_height_map);
         }
-    } else if pointer_in_slot(e, noise_height_map) == 0 || fn_004e4640(e, water_form) != 0 {
+    } else if pointer_in_slot(e, noise_height_map) == 0
+        || e.call(0x004e_4640, &engine_core::args![water_form]).u8() != 0
+    {
         e.with_stack(8, |e, texture| {
             e.call(POINTER_TEMP_CONSTRUCT, &args![texture, 0u32]);
             e.call(WATER_FORM_COPY_NOISE_TEXTURE, &args![water_form, texture]);
@@ -2485,7 +2497,7 @@ fn update_water_form_for_reference(e: &mut Engine, this: Ptr<TESWaterSystem>, re
                     &args![tes, name, noise_height_map, 1u32, 0u32],
                 );
             }
-            fn_004e4660(e, water_form, 0);
+            e.call(0x004e_4660, &engine_core::args![water_form, 0u8]);
             e.call(POINTER_TEMP_DESTRUCT, &args![texture]);
         });
     }
@@ -2560,14 +2572,15 @@ fn scroll_and_render_noise(
     let noise_scale = e.get(property, WaterShaderProperty::fNoiseScale);
     e.set_global(SHADER_NOISE_BASE, noise_scale);
     let time_step = e.call(FLOAT_TABLE_ENTRY, &args![1u32]).f32();
-    let direction0 = fn_004e45e0(e, water_form);
+    let direction0 = e.call(0x004e_45e0, &engine_core::args![water_form]).f32();
     let direction1 = float_getter(e, 0x0096_6a20, water_form.addr());
-    let direction2 = fn_004e4600(e, water_form);
+    let direction2 = e.call(0x004e_4600, &engine_core::args![water_form]).f32();
     let to_radians: f64 = e.global(DEGREES_TO_RADIANS);
 
     // Each row moves by (speed * time step) times the sine (x) and cosine
     // (y) of its wind direction.
     let speed0: ScrollCoefficient = |e, form| float_getter(e, 0x0064_47d0, form.addr());
+    let speed1: ScrollCoefficient = |e, form| float_getter(e, 0x004e_4620, form.addr());
     let speed2: ScrollCoefficient = |e, form| float_getter(e, 0x0064_47f0, form.addr());
     let rows: [(
         Field<TESWaterForm, f32>,
@@ -2577,18 +2590,8 @@ fn scroll_and_render_noise(
     ); 6] = [
         (TESWaterForm::fTexScroll0R, direction0, fn_004e44b0, speed0),
         (TESWaterForm::fTexScroll0G, direction0, fn_004e4470, speed0),
-        (
-            TESWaterForm::fTexScroll1R,
-            direction1,
-            fn_004e44b0,
-            fn_004e4620,
-        ),
-        (
-            TESWaterForm::fTexScroll1G,
-            direction1,
-            fn_004e4470,
-            fn_004e4620,
-        ),
+        (TESWaterForm::fTexScroll1R, direction1, fn_004e44b0, speed1),
+        (TESWaterForm::fTexScroll1G, direction1, fn_004e4470, speed1),
         (TESWaterForm::fTexScroll2R, direction2, fn_004e44b0, speed2),
         (TESWaterForm::fTexScroll2G, direction2, fn_004e4470, speed2),
     ];
@@ -2622,7 +2625,7 @@ fn scroll_and_render_noise(
     }
 
     // Three height scales, then three amplitudes.
-    let scale = fn_004e45c0(e, water_form);
+    let scale = e.call(0x004e_45c0, &engine_core::args![water_form]).f32();
     publish_height_scale(e, scale, SHADER_NOISE_BASE + 0x34);
     let scale = float_getter(e, 0x0082_1640, water_form.addr());
     publish_height_scale(e, scale, SHADER_NOISE_BASE + 0x38);
@@ -7269,8 +7272,8 @@ pub fn image_space_effect_param_image_space_effect_param(e: &mut Engine, this: u
 /// name): resets the vtable and destroys the second, then the first member.
 pub fn fn_004eba90(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, IMAGE_SPACE_EFFECT_PARAM_VTABLE);
-    fn_004ebb50(e, this + 0x14);
-    fn_004ebb30(e, this + 4);
+    e.call(0x004e_bb50, &engine_core::args![this + 0x14]);
+    e.call(0x004e_bb30, &engine_core::args![this + 4]);
 }
 
 // Translated from 004ebb00 (decompiled, FalloutNV.exe 1.4.0.525)

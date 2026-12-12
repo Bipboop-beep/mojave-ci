@@ -23,9 +23,6 @@ const STRING_CONSTRUCT: u32 = 0x0043_8170;
 const STRING_DESTROY: u32 = 0x0043_81b0;
 /// `"MagicAreaDisplay"` (`0107a898`).
 const MAGIC_AREA_DISPLAY: u32 = 0x0107_a898;
-/// `00586150` (`thiscall`): the projectile's `pDominantEffect`; `EffectItem::GetArea`
-/// (`00404420`): an integer.
-const DOMINANT_EFFECT: u32 = 0x0058_6150;
 const EFFECT_ITEM_GET_AREA: u32 = 0x0040_4420;
 /// The setting at `011d15e0` whose float value scales the area.
 const AREA_SETTING: u32 = 0x011d_15e0;
@@ -175,7 +172,12 @@ pub fn add_debug_sphere(e: &mut Engine, this: Ptr) {
         if node == 0 {
             return;
         }
-        let dominant = e.call(DOMINANT_EFFECT, &args![this]).u32();
+        let dominant = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0058_6150,
+            crate::cell_refs::records::get_tes_world_space_p_music_type(e, crate::word_as(this))
+        )
+        .addr();
         let area = e.call(EFFECT_ITEM_GET_AREA, &args![dominant]).i32();
         let area = f64::from(area);
         let value = engine_core::typed_call!(

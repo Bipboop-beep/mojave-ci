@@ -26,9 +26,6 @@ const MEMORY_FREE: u32 = 0x00aa_4060;
 const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
 /// The base constructor of the 0x10-byte serializable object (`00c87c30`).
 const OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
-/// `bhkSerializable::CloneCritLock` / `CloneCritUnlock`.
-const CLONE_LOCK: u32 = 0x00c8_76f0;
-const CLONE_UNLOCK: u32 = 0x00c8_7700;
 const MANAGER_SAVE_BINARY: u32 = 0x00cf_4bc0;
 /// Reference count increment and decrement of a Havok object (`00c90510`, `00c905b0`).
 const ADD_REFERENCE: u32 = 0x00c9_0510;
@@ -425,7 +422,11 @@ pub fn bhk_breakable_constraint_create_clone(
     process: Ptr,
 ) -> Ptr {
     let scope = enter_scope(e);
-    e.call(CLONE_LOCK, &args![]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_76f0,
+        crate::dispatch::forward::bhk_serializable_clone_crit_lock(e)
+    );
     let clone = new_breakable_constraint(e);
     typed_call!(
         crate::havok::FAMILY,
@@ -437,7 +438,11 @@ pub fn bhk_breakable_constraint_create_clone(
             crate::word_as(process)
         )
     );
-    e.call(CLONE_UNLOCK, &args![]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_7700,
+        crate::dispatch::forward::bhk_serializable_clone_crit_unlock(e)
+    );
     leave_scope(e, scope);
     Ptr::new(clone)
 }

@@ -1254,8 +1254,6 @@ const TRACK_ALPHA: u32 = 0x0102_3cd8;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 /// The bounded `sprintf` (cdecl: buffer, size, format, ...).
 const PRINT_BOUNDED: u32 = 0x0040_6d00;
-/// A child object by name (cdecl: root, name): `004aae30`.
-const OBJECT_BY_NAME: u32 = 0x004a_ae30;
 /// The names of the selected hand card and its shadow (`Player-Deck_0%i:%i`, `Player-Deck_0%i_Shadow`).
 const HAND_CARD_FORMAT: u32 = 0x0107_1a58;
 const HAND_SHADOW_FORMAT: u32 = 0x0107_1a24;
@@ -2515,7 +2513,16 @@ pub fn caravan_menu_select_deck_card(e: &mut Engine, this: Ptr<CaravanMenu>, des
             ],
         );
         let hand = word_at(e, this.addr(), HAND_GEOMETRY);
-        let object = e.call(OBJECT_BY_NAME, &args![hand, buffer]).u32();
+        let object = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_ae30,
+            crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                e,
+                crate::word_as(hand),
+                crate::word_as(buffer)
+            )
+        )
+        .addr();
         e.mem.set_u32(this.addr() + SELECTED_OBJECT, object);
         let deck_card = e.get(this, CaravanMenu::iSelectedDeckCard);
         e.call(
@@ -2528,7 +2535,16 @@ pub fn caravan_menu_select_deck_card(e: &mut Engine, this: Ptr<CaravanMenu>, des
             ],
         );
         let hand = word_at(e, this.addr(), HAND_GEOMETRY);
-        let shadow = e.call(OBJECT_BY_NAME, &args![hand, buffer]).u32();
+        let shadow = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_ae30,
+            crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                e,
+                crate::word_as(hand),
+                crate::word_as(buffer)
+            )
+        )
+        .addr();
         e.mem.set_u32(this.addr() + SELECTED_SHADOW, shadow);
     });
     let deck_card = e.get(this, CaravanMenu::iSelectedDeckCard) as u32;
@@ -3220,7 +3236,16 @@ fn swap_track_card_texture(
             PRINT_BOUNDED,
             &args![name, 0x104u32, TRACK_CARD_FORMAT, number, column],
         );
-        e.call(OBJECT_BY_NAME, &args![object, name]).u32()
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_ae30,
+            crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                e,
+                crate::word_as(object),
+                crate::word_as(name)
+            )
+        )
+        .addr()
     });
     apply_card_texture(e, node, card);
 }
@@ -3407,7 +3432,16 @@ pub fn fn_0074d190(e: &mut Engine, this: Ptr<CaravanMenu>, player: u8) {
                 crate::word_as(slot_name)
             )
         );
-        let node = e.call(OBJECT_BY_NAME, &args![root, name]).u32();
+        let node = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_ae30,
+            crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                e,
+                crate::word_as(root),
+                crate::word_as(name)
+            )
+        )
+        .addr();
         let property = texture_property(e, node);
         typed_call!(
             animation::FAMILY,
@@ -3446,7 +3480,16 @@ pub fn fn_0074d190(e: &mut Engine, this: Ptr<CaravanMenu>, player: u8) {
                 crate::word_as(back)
             )
         );
-        let node = e.call(OBJECT_BY_NAME, &args![root, name]).u32();
+        let node = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_ae30,
+            crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                e,
+                crate::word_as(root),
+                crate::word_as(name)
+            )
+        )
+        .addr();
         let property = texture_property(e, node);
         typed_call!(
             scene::FAMILY,
@@ -3707,7 +3750,16 @@ fn place_money(
         let node = e.with_stack(0x104, |e, buffer| {
             e.call(PRINT_BOUNDED, &args![buffer, 0x104u32, format, shown]);
             let root = word_at(e, menu, grid);
-            e.call(OBJECT_BY_NAME, &args![root, buffer]).u32()
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x004a_ae30,
+                crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                    e,
+                    crate::word_as(root),
+                    crate::word_as(buffer)
+                )
+            )
+            .addr()
         });
         e.with_stack(0x3c, |e, frame| {
             let centre = frame.addr();
@@ -3940,7 +3992,16 @@ pub fn caravan_menu_update_game_hand_textures(
                 PRINT_BOUNDED,
                 &args![name, 0x104u32, card_format, index + 1, index],
             );
-            let node = e.call(OBJECT_BY_NAME, &args![root, name]).u32();
+            let node = engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x004a_ae30,
+                crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                    e,
+                    crate::word_as(root),
+                    crate::word_as(name)
+                )
+            )
+            .addr();
             if index < count {
                 let property = texture_property(e, node);
                 typed_call!(
@@ -3991,7 +4052,16 @@ pub fn caravan_menu_update_game_hand_textures(
                     PRINT_BOUNDED,
                     &args![name, 0x104u32, shadow_format, index + 1],
                 );
-                let shadow = e.call(OBJECT_BY_NAME, &args![root, name]).u32();
+                let shadow = engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x004a_ae30,
+                    crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                        e,
+                        crate::word_as(root),
+                        crate::word_as(name)
+                    )
+                )
+                .addr();
                 cull_and_update(e, shadow);
             }
         }
@@ -4017,7 +4087,16 @@ pub fn caravan_menu_update_game_hand_textures(
                 crate::word_as(slot_name)
             )
         );
-        let node = e.call(OBJECT_BY_NAME, &args![root, name]).u32();
+        let node = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_ae30,
+            crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                e,
+                crate::word_as(root),
+                crate::word_as(name)
+            )
+        )
+        .addr();
         let property = texture_property(e, node);
         typed_call!(
             animation::FAMILY,
@@ -4059,7 +4138,16 @@ fn deck_object(e: &mut Engine, menu: u32, root: u32, format: u32, words: &[u32])
         call.extend_from_slice(words);
         e.call(PRINT_BOUNDED, &call);
         let model = word_at(e, menu, root);
-        e.call(OBJECT_BY_NAME, &args![model, buffer]).u32()
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_ae30,
+            crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                e,
+                crate::word_as(model),
+                crate::word_as(buffer)
+            )
+        )
+        .addr()
     })
 }
 
@@ -4343,12 +4431,10 @@ const ANTE_CAPTIONS: [(u32, u32); 6] = [
 /// (`00718840`, `007185e0`), the help form (`00483a00`, editor id `01018dec`) and its cast
 /// (`00ec43fb`, the types `01183028` and `01186130`), and the tutorial menu (`007e8890`).
 const FEW_CARDS_SETTING: u32 = 0x011d_47f8;
-const SETTING_TEXT: u32 = 0x004c_69f0;
 const SHOW_CORNER_MESSAGE: u32 = 0x0070_52f0;
 const MESSAGE_ICON: u32 = 0x0104_9638;
 const MESSAGE_TIME: u32 = 0x0101_62c0;
 const POP_UP_SOUND: u32 = 0x0102_5cc4;
-const TILE_READER: u32 = 0x0058_6150;
 const TILE_READ_FILE: u32 = 0x00a0_1b00;
 const MENU_FILE: u32 = 0x0107_170c;
 const TILE_GET_MENU: u32 = 0x00a0_3c90;
@@ -4470,9 +4556,16 @@ pub fn caravan_menu_prepare_shared_3d_elements(e: &mut Engine, this: Ptr<Caravan
         e.call(START_ANIMATIONS, &args![table]);
     }
     let table = word_at(e, menu, TABLE_GEOMETRY);
-    let camera = e
-        .call(OBJECT_BY_NAME, &args![table, CAMERA_OBJECT_NAME])
-        .u32();
+    let camera = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_ae30,
+        crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+            e,
+            crate::word_as(table),
+            crate::word_as(CAMERA_OBJECT_NAME)
+        )
+    )
+    .addr();
     typed_call!(
         scene::FAMILY,
         0x0066_b0d0,
@@ -4552,7 +4645,14 @@ pub fn caravan_menu_create(
     let in_second = e.call(CARD_LIST_COUNT, &args![second]).u32();
     if (in_first.wrapping_add(in_second) as i32) < 0x1e {
         e.with_stack(0x104, |e, buffer| {
-            let text = e.call(SETTING_TEXT, &args![FEW_CARDS_SETTING]).u32();
+            let text = engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x004c_69f0,
+                crate::dispatch::forward::inventorychanges_forward_string_object_to_chars(
+                    e,
+                    crate::word_as(FEW_CARDS_SETTING)
+                )
+            );
             e.call(PRINT_BOUNDED, &args![buffer, 0x104u32, text]);
             let time = x87_quiet_bits(e.global::<u32>(MESSAGE_TIME));
             e.call(
@@ -4568,7 +4668,12 @@ pub fn caravan_menu_create(
         e.vcall(old, 0, &args![1u32]);
     }
     let interface = e.global::<u32>(CARAVAN_INTERFACE);
-    let reader = e.call(TILE_READER, &args![interface]).u32();
+    let reader = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0058_6150,
+        crate::cell_refs::records::get_tes_world_space_p_music_type(e, crate::word_as(interface))
+    )
+    .addr();
     let root = e.call(TILE_READ_FILE, &args![reader, MENU_FILE]).u32();
     let menu = e.call(TILE_GET_MENU, &args![root]).u32();
     e.set_global(CARAVAN_MENU, menu);
@@ -4841,7 +4946,16 @@ pub fn caravan_menu_prepare_deck_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
             {
                 let buffer = buffers.addr() + 0x19 * super::word(index);
                 let model = word_at(e, menu, *root);
-                let node = e.call(OBJECT_BY_NAME, &args![model, buffer]).u32();
+                let node = engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x004a_ae30,
+                    crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                        e,
+                        crate::word_as(model),
+                        crate::word_as(buffer)
+                    )
+                )
+                .addr();
                 let shader = texture_property(e, node);
                 e.mem.set_u32(menu + group + 4 * slot, shader);
             }
@@ -5288,7 +5402,16 @@ pub fn caravan_menu_select_track_card(
                 menu,
                 TRACK_GRIDS.wrapping_add((track as u32).wrapping_mul(4)),
             );
-            e.call(OBJECT_BY_NAME, &args![grid, name]).u32()
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x004a_ae30,
+                crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                    e,
+                    crate::word_as(grid),
+                    crate::word_as(name)
+                )
+            )
+            .addr()
         });
         if slot == 0 {
             return;
@@ -5345,7 +5468,16 @@ pub fn caravan_menu_select_track_card(
             animation::bone::set_translate(e, Ptr::new(cursor), Ptr::new(translate))
         );
         update_object(e, cursor);
-        let child = e.call(OBJECT_BY_NAME, &args![cursor, child_name]).u32();
+        let child = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_ae30,
+            crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                e,
+                crate::word_as(cursor),
+                crate::word_as(child_name)
+            )
+        )
+        .addr();
         apply_card_texture(e, child, |e| word_at(e, menu, SELECTED_CARD));
     });
 }

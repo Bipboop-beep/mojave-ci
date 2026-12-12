@@ -52,7 +52,6 @@ const ID_TAG_SIZE: u32 = 0x14;
 const SAVE_LOAD_OBJECT: u32 = 0x011d_e45c;
 const SAVE_LOAD_WRITE: u32 = 0x0085_79b0;
 const SAVE_LOAD_READ: u32 = 0x0085_79e0;
-const FIXED_STRING_CHARS: u32 = 0x0043_b1b0;
 const STRING_COMPARE: u32 = 0x0040_4dc0;
 const WARNING: u32 = 0x005b_5e40;
 const NO_NAME_MESSAGE: u32 = 0x0102_38b0;
@@ -327,7 +326,11 @@ pub fn rebind_by_names(e: &mut Engine, this: Ptr) {
     while index < e.mem.u32(at(base, SEQUENCE_ARRAY_SIZE)) {
         let tag = id_tag(e, base, index);
         let name = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, tag));
-        let chars = e.call(FIXED_STRING_CHARS, &args![name]).u32();
+        let chars = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b1b0,
+            crate::dispatch::forward::modelloader_forward(e, crate::word_as(name))
+        );
         let keep = chars != 0 && {
             let name = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, tag));
             e.vcall(target, 0x8c, &args![name]).u32() != 0
@@ -368,14 +371,22 @@ pub fn get_priority(e: &mut Engine, this: Ptr, name: u32, index_out: Ptr) -> u8 
     while index < e.mem.u32(at(base, SEQUENCE_ARRAY_SIZE)) {
         let tag = id_tag(e, base, index);
         let tag_name = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, tag));
-        let chars = e.call(FIXED_STRING_CHARS, &args![tag_name]).u32();
+        let chars = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b1b0,
+            crate::dispatch::forward::modelloader_forward(e, crate::word_as(tag_name))
+        );
         if chars == 0 {
             let own_name = typed_call!(
                 crate::extra_data::FAMILY,
                 0x0041_3f40,
                 crate::extra_data::records::plane_center(e, crate::word_as(base))
             );
-            let own_chars = e.call(FIXED_STRING_CHARS, &args![own_name]).u32();
+            let own_chars = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0043_b1b0,
+                crate::dispatch::forward::modelloader_forward(e, crate::word_as(own_name))
+            );
             e.call(WARNING, &args![NO_NAME_MESSAGE, own_chars]);
         }
         if chars != 0 && e.call(STRING_COMPARE, &args![chars, name]).u32() == 0 {

@@ -448,7 +448,10 @@ pub fn hkp_simulation_reintegrate_and_recollide_entities(
     }
     if flags & 4 != 0 {
         let collision_input = e.mem.u32(world + 0x78);
-        fn_00cfa400(e, this, entities, count, collision_input, 0);
+        e.call(
+            0x00cf_a400,
+            &engine_core::args![this, entities, count, collision_input, 0u32],
+        );
     } else if integrate {
         e.vcall(this.addr(), 0x20, &args![entities, count, world, 2u32]);
     }
@@ -491,7 +494,10 @@ pub fn hkp_simulation_collide_entities_discrete(
             COLLIDE_ENTITIES_BROAD_PHASE_DISCRETE,
             &args![entities, count, world],
         );
-        fn_00cfa400(e, this, entities, count, copy, word);
+        e.call(
+            0x00cf_a400,
+            &engine_core::args![this, entities, count, copy, word],
+        );
         release_world_lock(e, world);
         let block = e.mem.u32(copy + 0x64);
         if block != 0 {

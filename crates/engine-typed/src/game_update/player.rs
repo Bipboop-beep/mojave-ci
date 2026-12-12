@@ -555,7 +555,15 @@ fn update_player_beam(e: &mut Engine, this: u32, weapon_form: u32, main_state: u
             controls::control_state(e, main_state, 4, 0)
         ) == 0
     {
-        e.call(0x009a_b9a0, &args![beam, this]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x009a_b9a0,
+            crate::dispatch::forward::continuous_beam_projectile_set_kill(
+                e,
+                crate::word_as(beam),
+                crate::word_as(this)
+            )
+        );
     }
     let beam = e.mem.u32(this.wrapping_add(F_BEAM));
     e.vcall(beam, 0x310, &args![0.0f32]);
@@ -712,9 +720,14 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 )
                 .to_bits(),
             );
-            e.call(
+            typed_call!(
+                crate::ai::FAMILY,
                 0x0094_4380,
-                &args![this, narrow(counter_timer - delta as f64)],
+                crate::ai::records::set_player_character_f_counter_attack_timer(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(narrow(counter_timer - delta as f64))
+                )
             );
         }
         let has_perk = e
@@ -1849,7 +1862,14 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                         let sound_form = e.call(0x0082_ec10, &args![]).u32(); // -0x124
                         if !e.call(SOUND_HANDLE_IS_VALID, &args![handle]).bool() && sound_form != 0
                         {
-                            let name = e.call(0x0051_1840, &args![sound_form]).u32();
+                            let name = typed_call!(
+                                crate::dispatch::FAMILY,
+                                0x0051_1840,
+                                crate::dispatch::forward::forward_to_member_get_location_name(
+                                    e,
+                                    crate::word_as(sound_form)
+                                )
+                            );
                             let audio = e.mem.u32(AUDIO);
                             let result = e
                                 .call(
@@ -2945,7 +2965,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                         ) == 0
                         {
                             let controller = e.call(0x0093_06d0, &args![this]).u32();
-                            if e.call(0x005c_0880, &args![controller]).u32() == 0 {
+                            if typed_call!(crate::dispatch::FAMILY, 0x005c_0880, crate::dispatch::forward::tesscriptfunctions_forward_to_member_controller_part_value(e, crate::word_as(controller))) == 0 {
                                 let low = e.mem.u8(word_slot) as u32;
                                 typed_call!(
                                     crate::ai::FAMILY,
@@ -3030,13 +3050,13 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                     } else {
                         let player = e.mem.u32(PLAYER_SINGLETON);
                         let controller = e.call(0x0093_06d0, &args![player]).u32();
-                        let first = e.call(0x005c_0880, &args![controller]).u32();
+                        let first = typed_call!(crate::dispatch::FAMILY, 0x005c_0880, crate::dispatch::forward::tesscriptfunctions_forward_to_member_controller_part_value(e, crate::word_as(controller)));
                         let second = if first == 1 {
                             1
                         } else {
                             let player = e.mem.u32(PLAYER_SINGLETON);
                             let controller = e.call(0x0093_06d0, &args![player]).u32();
-                            e.call(0x005c_0880, &args![controller]).u32()
+                            typed_call!(crate::dispatch::FAMILY, 0x005c_0880, crate::dispatch::forward::tesscriptfunctions_forward_to_member_controller_part_value(e, crate::word_as(controller)))
                         };
                         if first == 1 || second == 2 {
                             show_text(e, WAIT_MESSAGE_IN_AIR, icon);
@@ -3698,7 +3718,14 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                         );
                         let sound_form = e.call(0x0082_ec10, &args![]).u32();
                         if !e.call(SOUND_HANDLE_IS_VALID, &args![sound]).bool() && sound_form != 0 {
-                            let name = e.call(0x0051_1840, &args![sound_form]).u32();
+                            let name = typed_call!(
+                                crate::dispatch::FAMILY,
+                                0x0051_1840,
+                                crate::dispatch::forward::forward_to_member_get_location_name(
+                                    e,
+                                    crate::word_as(sound_form)
+                                )
+                            );
                             let audio = e.mem.u32(AUDIO);
                             let result = e
                                 .call(
@@ -4039,13 +4066,27 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             let flag = e.call(0x004b_da70, &args![weapon, 6u32]).u8();
             let rate = e.call(0x0070_9430, &args![target_state, flag as u32]).f64();
             if rate > zero {
-                let regen = e.call(0x0094_4300, &args![this]).f64();
+                let regen = f64::from(typed_call!(
+                    crate::ai::FAMILY,
+                    0x0094_4300,
+                    crate::ai::records::get_player_character_f_time_since_last_ammo_regen_tick(
+                        e,
+                        crate::word_as(this)
+                    )
+                ));
                 let elapsed = x87_load32(e.mem.u32(GAME_TIMER.wrapping_add(0xc)));
                 e.call(0x0094_42e0, &args![this, narrow(regen - elapsed)]);
                 let process = process_of(e, this);
                 let list = e.vcall(process, 0x14c, &args![]).u32();
                 if list != 0 {
-                    let regen = e.call(0x0094_4300, &args![this]).f64();
+                    let regen = f64::from(typed_call!(
+                        crate::ai::FAMILY,
+                        0x0094_4300,
+                        crate::ai::records::get_player_character_f_time_since_last_ammo_regen_tick(
+                            e,
+                            crate::word_as(this)
+                        )
+                    ));
                     if regen <= zero {
                         let process = process_of(e, this);
                         let weapon = e.vcall(process, 0x148, &args![]).u32();
@@ -4075,7 +4116,14 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                         }
                     }
                 } else {
-                    let regen = e.call(0x0094_4300, &args![this]).f64();
+                    let regen = f64::from(typed_call!(
+                        crate::ai::FAMILY,
+                        0x0094_4300,
+                        crate::ai::records::get_player_character_f_time_since_last_ammo_regen_tick(
+                            e,
+                            crate::word_as(this)
+                        )
+                    ));
                     if regen <= zero {
                         add_regenerated_round(e, weapon_form);
                     }

@@ -33,7 +33,6 @@ const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// `NiKeyBasedInterpolator::LoadBinary` (`00aa0ac0`), the base `CopyMembers` (`00aa0ab0`), the base
 /// `SaveBinary` (`00a95ca0`), `RegisterStreamables` (`00aa0ad0`) and `GetViewerStrings` (`00a3cbf0`).
 const BASE_LOAD_BINARY: u32 = 0x00aa_0ac0;
-const BASE_COPY_MEMBERS: u32 = 0x00aa_0ab0;
 const BASE_SAVE_BINARY: u32 = 0x00a9_5ca0;
 const BASE_REGISTER_STREAMABLES: u32 = 0x00aa_0ad0;
 const BASE_GET_VIEWER_STRINGS: u32 = 0x00a3_cbf0;
@@ -332,7 +331,16 @@ pub fn get_sequence_interpolator(e: &mut Engine, this: Ptr, start: f32, end: f32
 pub fn copy_members(e: &mut Engine, this: Ptr, dest: Ptr, cloning: u32) {
     let t = this.addr();
     let d = dest.addr();
-    e.call(BASE_COPY_MEMBERS, &args![this, dest, cloning]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_0ab0,
+        crate::dispatch::forward::forward_30(
+            e,
+            crate::word_as(this),
+            crate::word_as(dest),
+            crate::word_as(cloning)
+        )
+    );
     let value = e.mem.u8(t.wrapping_add(VALUE));
     e.mem.set_u8(d.wrapping_add(VALUE), value);
     let data = e.mem.u32(t.wrapping_add(DATA));

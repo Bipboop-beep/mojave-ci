@@ -1188,7 +1188,16 @@ pub fn caster_start_target(e: &mut Engine, this: Ptr, target: Ptr) {
     }
     e.call(0x004d_ef90, &args![item]);
     e.vcall(item, 0xdc, &args![object, 1u32]);
-    if e.call(0x004f_d380, &args![checked]).u32() != 0
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004f_d380,
+        crate::cell_refs::records::tes_world_space_get_parent_world_simple(
+            e,
+            crate::word_as(checked)
+        )
+    )
+    .addr()
+        != 0
         && !(typed_call!(
             crate::forms::FAMILY,
             0x0052_5420,
@@ -1207,7 +1216,15 @@ pub fn caster_start_target(e: &mut Engine, this: Ptr, target: Ptr) {
         let memory =
             typed_call!(crt::FAMILY, 0x0040_1000, crt::crt_a::operator_new(e, 0x1c)).addr();
         let light = if memory != 0 {
-            let holder = e.call(0x004f_d380, &args![checked]).u32();
+            let holder = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004f_d380,
+                crate::cell_refs::records::tes_world_space_get_parent_world_simple(
+                    e,
+                    crate::word_as(checked)
+                )
+            )
+            .addr();
             let radius = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, holder));
             e.call(0x0081_bf80, &args![memory, radius, item]).u32()
         } else {
@@ -1675,7 +1692,12 @@ pub fn effect_added(e: &mut Engine, this: Ptr, effect: Ptr) {
             0x007d_f1d0,
             interface::stats_menu::fn_007df1d0(e, effect)
         );
-        if !e.call(0x0040_3e60, &args![part, 0x0100_0000u32]).bool() && !ingestible {
+        if !typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_3e60,
+            crate::dispatch::forward::effectitem_forward(e, crate::word_as(part), 0x0100_0000u32)
+        ) && !ingestible
+        {
             typed_call!(
                 FAMILY,
                 0x008a_7d50,

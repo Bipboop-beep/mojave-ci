@@ -2380,7 +2380,7 @@ pub fn bstempeffectsimpledecal_create_debug_box(
         e.call(NODE_SET_ROTATE, &args![shape, result]);
         e.call(NODE_SET_TRANSLATE, &args![shape, t + Decal::pOrigin.off]);
     }
-    fn_0068e740(e, Ptr::new(root));
+    e.call(0x0068_e740, &engine_core::args![Ptr::<()>::new(root)]);
 
     let alpha = new_object(e, 0x1c, ALPHA_PROPERTY_CONSTRUCT, &[]);
     e.call(ALPHA_SET_BLENDING, &args![alpha, 1u32]);

@@ -42,8 +42,6 @@ const SET_FORM_TYPE: u32 = 0x004f_15a0;
 /// locators): the main one at +0 and the one at +0x18.
 const GRENADE_VTABLE: u32 = 0x0108_f674;
 const GRENADE_VTABLE_18: u32 = 0x0108_f668;
-/// `00978f10` (`ECX` = object): a byte.
-const OBJECT_PREDICATE: u32 = 0x0097_8f10;
 
 // Typed from 009b3f80
 /// Runs `009bc470` on `this`. The engine map gives it no name.
@@ -75,7 +73,12 @@ pub fn predicate(e: &mut Engine, this: Ptr) -> bool {
     if e.vcall(this.addr(), 0x318, &[]).bool() {
         return true;
     }
-    e.call(OBJECT_PREDICATE, &args![this]).bool()
+    engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0097_8f10,
+        crate::dispatch::forward::forward_21(e, crate::word_as(this))
+    ))
+    .bool()
 }
 
 /// `008256d0` (unnamed): `thiscall`; whether the list node is empty.
@@ -101,17 +104,12 @@ const ONE: u32 = 0x0101_2070;
 const SET_FLAG: u32 = 0x005d_e0a0;
 /// `00444d00` (unnamed, `modelloader`): `thiscall`, one word (`RET 4`); a flag test.
 const HAS_FLAG: u32 = 0x0044_4d00;
-/// `004fd360`, `00975300`, `005de080` (unnamed): `thiscall` on the shooter; `bool`s.
-const OWNER_TEST_A: u32 = 0x004f_d360;
-const OWNER_TEST_C: u32 = 0x005d_e080;
 /// `005dbe10` (unnamed): no words; the next key of a counter at `0x011b0808`.
 const NEXT_KEY: u32 = 0x005d_be10;
 /// `00c6a3d0` (unnamed, `bhkworld.obj`): `cdecl`, four words.
 const SET_COLLISION_KEY: u32 = 0x00c6_a3d0;
 /// `004e75d0` (unnamed, `teswater`): `thiscall`, one word (`RET 4`); returns a pointer.
 const WATER_AT: u32 = 0x004e_75d0;
-/// `00511840` (unnamed): `thiscall`; a sound name.
-const SOUND_NAME: u32 = 0x0051_1840;
 const SOUND_PLAY: u32 = 0x00ad_8830;
 /// `0068a7d0` (unnamed): `thiscall`, one word (`RET 4`); sets the handle's position.
 const SOUND_SET_POSITION: u32 = 0x0068_a7d0;
@@ -187,8 +185,6 @@ const CONTROLLER_FILTER: u32 = 0x0070_c440;
 /// `004a39f0` (unnamed, `bgsdecalmanager`): `thiscall`, one word (`RET 4`).
 const FILTER_SET_LAYER: u32 = 0x004a_39f0;
 const FILTER_GROUP: u32 = 0x004a_3a20;
-/// `00500a20` (unnamed, `bgsterminal`): `thiscall`, one word (`RET 4`).
-const RAY_SET_IGNORED: u32 = 0x0050_0a20;
 /// `004a4240`, `009a7c40`, `00645ce0` (unnamed): floats in `ST0` (no stack words; the
 /// second on the shooter, the third on `this`).
 const RAY_VALUE: u32 = 0x004a_4240;
@@ -371,7 +367,15 @@ pub fn ray_test(e: &mut Engine, this: Ptr) -> bool {
             if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, ignored)) != 0 {
                 let ignored = typed_call!(FAMILY, 0x009b_3cb0, ignored_object(e, this));
                 let count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, ignored));
-                e.call(RAY_SET_IGNORED, &args![ray, count]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0050_0a20,
+                    crate::forms::records::set_bgs_terminal_p_password(
+                        e,
+                        crate::word_as(ray),
+                        crate::word_as(count)
+                    )
+                );
             }
         }
         e.mem.set_u32(at(0x168), 4);
@@ -825,7 +829,12 @@ pub fn grenade_set_flags(e: &mut Engine, this: Ptr) {
         crate::extra_data::access::save_form(e, crate::word_as(this))
     );
     let mut bounce = false;
-    if e.call(OWNER_TEST_A, &args![shooter]).u8() != 0 {
+    if u8::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x004f_d360,
+        crate::dispatch::forward::forward_4(e, crate::word_as(shooter))
+    )) != 0
+    {
         let shooter = typed_call!(
             crate::extra_data::FAMILY,
             0x0041_81e0,
@@ -842,7 +851,15 @@ pub fn grenade_set_flags(e: &mut Engine, this: Ptr) {
                 0x0041_81e0,
                 crate::extra_data::access::save_form(e, crate::word_as(this))
             );
-            if e.call(OWNER_TEST_C, &args![shooter]).u8() == 0 {
+            if u8::from(typed_call!(
+                crate::dispatch::FAMILY,
+                0x005d_e080,
+                crate::dispatch::forward::tesscriptfunctions_forward_form_flag_test(
+                    e,
+                    crate::word_as(shooter)
+                )
+            )) == 0
+            {
                 bounce = true;
             }
         }
@@ -950,7 +967,14 @@ pub fn grenade_update(e: &mut Engine, this: Ptr, time: f32) {
                         0x004f_d3e0,
                         crate::multibound::getters::world_space(e, crate::word_as(shooter))
                     );
-                    let name = e.call(SOUND_NAME, &args![world_again]).u32();
+                    let name = typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0051_1840,
+                        crate::dispatch::forward::forward_to_member_get_location_name(
+                            e,
+                            crate::word_as(world_again)
+                        )
+                    );
                     let audio = typed_call!(
                         crate::game_update::FAMILY,
                         0x0045_3a70,
@@ -1015,7 +1039,15 @@ pub fn grenade_update(e: &mut Engine, this: Ptr, time: f32) {
                 0x0041_81e0,
                 crate::extra_data::access::save_form(e, crate::word_as(this))
             );
-            if e.call(OWNER_TEST_C, &args![shooter]).u8() != 0 {
+            if u8::from(typed_call!(
+                crate::dispatch::FAMILY,
+                0x005d_e080,
+                crate::dispatch::forward::tesscriptfunctions_forward_form_flag_test(
+                    e,
+                    crate::word_as(shooter)
+                )
+            )) != 0
+            {
                 SETTING_LIMIT_A
             } else {
                 SETTING_LIMIT_B
@@ -1638,7 +1670,14 @@ pub fn set_motion_when_asked(e: &mut Engine, this: Ptr) {
         0x0041_81e0,
         crate::extra_data::access::save_form(e, crate::word_as(this))
     );
-    let mut set = e.call(OWNER_TEST_C, &args![shooter]).u8() != 0;
+    let mut set = u8::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x005d_e080,
+        crate::dispatch::forward::tesscriptfunctions_forward_form_flag_test(
+            e,
+            crate::word_as(shooter)
+        )
+    )) != 0;
     if !set {
         let shooter = typed_call!(
             crate::extra_data::FAMILY,

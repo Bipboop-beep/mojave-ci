@@ -123,7 +123,6 @@ const PIPBOY_MOVE_KNOB: u32 = 0x007f_8610;
 const KNOB_INDEX: u32 = 0x011d_a7d8;
 const MISC_STAT_INCREMENT: u32 = 0x004d_5c60;
 const GET_REPAIR_ITEM_GROUP: u32 = 0x004d_4bd0;
-const COMPARE_STRINGS: u32 = 0x0040_8b20;
 const ROUND_NEAREST: u32 = 0x0047_6b20;
 const GET_FULL_NAME: u32 = 0x004b_e2d0;
 const VALUE_ADD_ACTION_TILE: u32 = 0x00a0_9130;
@@ -1605,8 +1604,16 @@ pub fn repair_menu_update(e: &mut Engine) {
             node = e.mem.u32(node.wrapping_add(4));
         }
         let language = in_place::setting_text(e, LANGUAGE_SETTING);
-        if e.call(COMPARE_STRINGS, &args![language, ENGLISH_TEXT])
-            .u32()
+        if engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_8b20,
+            crate::dispatch::forward::forward_strcmp(
+                e,
+                crate::word_as(language),
+                crate::word_as(ENGLISH_TEXT)
+            )
+        ))
+        .u32()
             != 0
         {
             let text = in_place::setting_text(e, HEADLINE_SETTING);

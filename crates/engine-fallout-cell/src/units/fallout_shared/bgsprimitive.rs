@@ -111,7 +111,7 @@ pub fn fn_004a7090(e: &mut Engine, this: Ptr) {
 // Translated from 004a7c20 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Unnamed in the engine map (`thiscall`, no stack words): `004a7090`.
 pub fn fn_004a7c20(e: &mut Engine, this: Ptr) {
-    fn_004a7090(e, this);
+    e.call(0x004a_7090, &engine_core::args![this]);
 }
 
 /// `004a4bd0` (`thiscall`, no stack words): the destructor body `004a7220`
@@ -1158,7 +1158,7 @@ pub fn bs_portal_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u3
 /// (`0045cec0`), then the base's (`fn_004a7090`).
 pub fn fn_004a6310(e: &mut Engine, this: Ptr) {
     e.call(NI_POINTER_RELEASE, &args![this.addr() + 0x104]);
-    fn_004a7090(e, this);
+    e.call(0x004a_7090, &engine_core::args![this]);
 }
 
 // Translated from 004a6d90 (decompiled, FalloutNV.exe 1.4.0.525)

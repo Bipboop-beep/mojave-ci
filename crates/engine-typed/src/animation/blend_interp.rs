@@ -562,7 +562,11 @@ pub fn register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> bool {
 /// the other's must be true, and the two single interpolators must be the same object; then the
 /// single times (x87 compare) and both priorities equal.
 pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !e.call(0x00ba_87d0, &args![this, other]).bool() {
+    if !typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ba_87d0,
+        crate::dispatch::forward::forward_34(e, crate::word_as(this), crate::word_as(other))
+    ) {
         return false;
     }
     let size = byte(e, this, ARRAY_SIZE);

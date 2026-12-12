@@ -113,7 +113,6 @@ const GET_TES_CHUNK: u32 = 0x0047_26b0;
 const GET_CHUNK_DATA: u32 = 0x0047_27f0;
 const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 const NEXT_CHUNK: u32 = 0x0047_26f0;
-const CHUNK_SIZE: u32 = 0x0040_1660;
 const FILE_NEEDS_SWAP: u32 = 0x0040_1680;
 /// The 16-bit swap of a value, `cdecl(value)`, the result in `AX`.
 const SWAP_U16_VALUE: u32 = 0x00ec_3bda;
@@ -426,7 +425,14 @@ pub fn load(e: &mut Engine, this: Ptr<EffectSetting>, file: Ptr) -> bool {
         match chunk {
             SIG_ESCE => load_counter_effect(e, this, file),
             SIG_EDID => {
-                let size = e.call(CHUNK_SIZE, &args![file]).u32();
+                let size = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1660,
+                    crate::forms::records::get_tes_file_m_actual_chunk_size(
+                        e,
+                        crate::word_as(file)
+                    )
+                );
                 e.with_stack(size, |e, buffer| {
                     e.call(GET_CHUNK_DATA_SIZED, &args![file, buffer, 0x200u32]);
                     e.vcall(this.addr(), SLOT_SET_EDITOR_ID, &args![buffer]);
@@ -1117,7 +1123,15 @@ pub fn copy_from(e: &mut Engine, this: Ptr<EffectSetting>, source: Ptr) {
         0x004f_d3e0,
         multibound::getters::world_space(e, Ptr::new(setting))
     );
-    e.call(0x0085_7230, &args![this, word]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0085_7230,
+        crate::forms::records::set_tes_save_load_game_m_p_currently_saving_form_header(
+            e,
+            crate::word_as(this),
+            crate::word_as(word)
+        )
+    );
     copy_word(e, this, setting, 0x008c_e390, 0x008c_c6d0);
     let counter_effects = typed_call!(
         FAMILY,

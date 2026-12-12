@@ -103,7 +103,7 @@ pub fn fn_00503d40(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(base + 0x78, 0x0102_634c);
     e.mem.set_u32(base + 0x80, 0x0102_6338);
     e.mem.set_u32(base + 0x88, 0x0102_6324);
-    fn_00503e70(e, this);
+    e.call(0x0050_3e70, &engine_core::args![this]);
     e.call(DESTROY_STRING, &args![base + 0x94]);
     e.call(0x0047_b520, &args![base + 0x88]);
     e.call(0x0047_5380, &args![base + 0x80]);

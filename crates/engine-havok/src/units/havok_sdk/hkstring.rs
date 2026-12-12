@@ -164,7 +164,12 @@ pub fn hk_string_snprintf(
     for (index, word) in arguments.iter().enumerate() {
         e.mem.set_u32(block + 4 * index as u32, *word);
     }
-    let result = hk_string_vsnprintf(e, destination, count, format, block);
+    let result = e
+        .call(
+            0x00cb_0f50,
+            &engine_core::args![destination, count, format, block],
+        )
+        .i32();
     e.mem.free(block);
     result
 }
@@ -356,7 +361,7 @@ pub fn hk_string_str_free(e: &mut Engine, block: Ptr) {
     let router = e.call(GET_MEMORY_ROUTER, &args![]).u32();
     // hkMemoryRouter +0x10: the allocator word.
     let allocator = e.mem.u32(router + 0x10);
-    fn_00cb1190(e, block, allocator);
+    e.call(0x00cb_1190, &engine_core::args![block, allocator]);
 }
 
 // Translated from 00cb13e0 (decompiled, FalloutNV.exe 1.4.0.525)

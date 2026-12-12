@@ -77,7 +77,6 @@ const PROCESS_LISTS: u32 = 0x011e_0e80;
 const LIST_ADD: u32 = 0x005a_e3d0;
 const LIST_REMOVE: u32 = 0x0090_5330;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
-const CONTROLLER_INFO_SET_WORLD: u32 = 0x0085_7230;
 const SPHERE_SHAPE_CONSTRUCTOR: u32 = 0x0056_e950;
 const ALLOCATE_CONTROLLER: u32 = 0x0055_3300;
 const CONTROLLER_SET_FLOAT: u32 = 0x0057_b1d0;
@@ -110,8 +109,6 @@ const SHADER_SET_B50: u32 = 0x0080_3b50;
 const SHADER_FINISH: u32 = 0x00bc_2360;
 const SHADER_UPDATE_SEGMENT: u32 = 0x00bc_2740;
 const SHADER_UPDATE: u32 = 0x00bc_28b0;
-/// `00586150` the effect item, `EffectItem::GetArea` (`00404420`).
-const PROJECTILE_EFFECT_ITEM: u32 = 0x0058_6150;
 const EFFECT_ITEM_GET_AREA: u32 = 0x0040_4420;
 const TRANSFORM_APPLY: u32 = 0x004b_4500;
 const EXPLOSION_OFFSET: u32 = 0x011a_9478;
@@ -1976,7 +1973,12 @@ pub fn fn_008133f0(
         if e.vcall(model, 0x14, &[]).u32() == 0 {
             return;
         }
-        let item = e.call(PROJECTILE_EFFECT_ITEM, &args![this]).u32();
+        let item = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0058_6150,
+            crate::cell_refs::records::get_tes_world_space_p_music_type(e, crate::word_as(this))
+        )
+        .addr();
         let area = e.call(EFFECT_ITEM_GET_AREA, &args![item]).i32();
         let scale_value = typed_call!(
             crate::game_update::FAMILY,
@@ -2068,7 +2070,17 @@ pub fn fn_008139f0(e: &mut Engine, this: Ptr, target: u32, item: u32) {
     let base = this.addr();
     if item != 0 {
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, item));
-        if id != e.call(PROJECTILE_EFFECT_ITEM, &args![this]).u32() {
+        if id
+            != typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0058_6150,
+                crate::cell_refs::records::get_tes_world_space_p_music_type(
+                    e,
+                    crate::word_as(this)
+                )
+            )
+            .addr()
+        {
             return;
         }
         if e.vcall(target, 4, &[]).u32() == e.mem.u32(base.wrapping_add(0xc4)) {
@@ -2356,7 +2368,15 @@ fn build_controller(e: &mut Engine, this: Ptr, info: Ptr, world: u32) -> u32 {
             crate::word_as(position)
         )
     );
-    e.call(CONTROLLER_INFO_SET_WORLD, &args![info, world]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0085_7230,
+        crate::forms::records::set_tes_save_load_game_m_p_currently_saving_form_header(
+            e,
+            crate::word_as(info),
+            crate::word_as(world)
+        )
+    );
     typed_call!(
         crate::magic::FAMILY,
         0x0040_7860,

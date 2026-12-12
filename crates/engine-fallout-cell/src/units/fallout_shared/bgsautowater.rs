@@ -581,7 +581,7 @@ pub fn bg_auto_water_generate_placeable_water(e: &mut Engine, cell: Ptr) {
                     } else {
                         fn_0049ec80(e, Ptr::new(allocation))
                     };
-                    fn_0049ee30(e, stencil, 3);
+                    e.call(0x0049_ee30, &engine_core::args![stencil, 3u16]);
                     let mesh = e.call(0x004a_8a90, &args![polygon]).u32();
                     e.call(0x0043_9410, &args![mesh, stencil]);
                     let water_type = e.call(0x0054_7770, &args![cell]).u32();
@@ -751,7 +751,7 @@ pub fn fn_0049ee30(e: &mut Engine, this: Ptr, value: u16) {
 // Translated from 0049ee60 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Forwards the 8-bit property flag to the sibling setter.
 pub fn fn_0049ee60(e: &mut Engine, this: Ptr, value: u8) {
-    fn_0049ee80(e, this, value);
+    e.call(0x0049_ee80, &engine_core::args![this, value]);
 }
 
 // Translated from 0049ee80 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -835,12 +835,12 @@ pub fn fn_0049ec80(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u16(this.addr().wrapping_add(0x18), 0);
     e.mem.set_u32(this.addr().wrapping_add(0x1c), 0);
     e.mem.set_u32(this.addr().wrapping_add(0x20), u32::MAX);
-    fn_0049ed90(e, this, 0);
-    fn_0049edb0(e, this, 4);
+    e.call(0x0049_ed90, &engine_core::args![this, 0u8]);
+    e.call(0x0049_edb0, &engine_core::args![this, 4u16]);
     e.call(0x0053_3fb0, &args![this, 0]);
-    fn_0049ee10(e, this, 0);
-    fn_0049ede0(e, this, 3);
-    fn_0049ee30(e, this, 0);
+    e.call(0x0049_ee10, &engine_core::args![this, 0u16]);
+    e.call(0x0049_ede0, &engine_core::args![this, 3u16]);
+    e.call(0x0049_ee30, &engine_core::args![this, 0u16]);
     this
 }
 

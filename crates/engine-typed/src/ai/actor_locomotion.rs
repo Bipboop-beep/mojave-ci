@@ -351,7 +351,12 @@ fn locomotion_lists(
             crate::word_as(source)
         )
     );
-    let slash = e.call(0x0040_ab30, &args![buffer, 0x5cu32]).u32();
+    let slash = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_ab30,
+        crate::dispatch::forward::magicitem_forward_crt_strrchr(e, crate::word_as(buffer), 0x5cu32)
+    )
+    .addr();
     if slash == 0 {
         return;
     }
@@ -556,7 +561,12 @@ pub fn refresh_locomotion(e: &mut Engine, this: Ptr, force: u8) {
             0x0041_3f40,
             extra_data::records::plane_center(e, sequence)
         );
-        if e.call(0x0043_b1b0, &args![holder]).u32() == 0 {
+        if typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b1b0,
+            crate::dispatch::forward::modelloader_forward(e, crate::word_as(holder))
+        ) == 0
+        {
             return;
         }
         let holder = typed_call!(
@@ -564,7 +574,11 @@ pub fn refresh_locomotion(e: &mut Engine, this: Ptr, force: u8) {
             0x0041_3f40,
             extra_data::records::plane_center(e, sequence)
         );
-        let name = e.call(0x0043_b1b0, &args![holder]).u32();
+        let name = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b1b0,
+            crate::dispatch::forward::modelloader_forward(e, crate::word_as(holder))
+        );
         let contains =
             |e: &mut Engine, piece: u32| e.call(0x00ec_7750, &args![name, piece]).u32() != 0;
         has_hurt |= contains(e, HURT);

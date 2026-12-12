@@ -36,7 +36,7 @@ pub fn fn_004037f0(e: &mut Engine, this: Ptr<BSStringT>, text: Ptr, min_capacity
         e.call(STRLEN, &args![text]).u32()
     };
     let wanted = fn_00403940(e, length, min_capacity);
-    let current = fn_004039a0(e, this);
+    let current = e.call(0x0040_39a0, &engine_core::args![this]).u32();
     if wanted > current {
         let old = e.get(this, BSStringT::pString);
         let buffer = e.call(ALLOCATE, &args![wanted.wrapping_add(1)]).u32();

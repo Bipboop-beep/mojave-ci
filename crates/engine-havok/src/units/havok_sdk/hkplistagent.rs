@@ -27,7 +27,7 @@ pub fn hkp_list_agent_linear_cast(
     d: u32,
     f: u32,
 ) {
-    fn_00d36930(e, a, b, c, d, f);
+    e.call(0x00d3_6930, &engine_core::args![a, b, c, d, f]);
 }
 
 /// `00da42b0` (cdecl, `(array, word, word, owner)`): the cleanup of the agent's entries.
@@ -398,7 +398,10 @@ pub fn hkp_symmetric_agent_linear_cast_hkp_list_agent_get_closest_points(
         e.mem.set_u32(at + 8, fourth);
         e.mem.set_f32(at + 4, value);
         e.mem.set_u32(at, CLOSEST_POINTS_WRAPPER_VTABLE);
-        hkp_list_agent_get_closest_points(e, this, second, first, third, at);
+        e.call(
+            0x00d3_6940,
+            &engine_core::args![this, second, first, third, at],
+        );
     });
 }
 
@@ -420,7 +423,10 @@ pub fn hkp_symmetric_agent_linear_cast_hkp_list_agent_get_penetrations(
         e.mem.set_u32(at + 8, fourth);
         e.mem.set_u8(at + 4, 0);
         e.mem.set_u32(at, PENETRATIONS_WRAPPER_VTABLE);
-        hkp_list_agent_get_penetrations(e, this, second, first, third, at);
+        e.call(
+            0x00d3_6b00,
+            &engine_core::args![this, second, first, third, at],
+        );
     });
 }
 

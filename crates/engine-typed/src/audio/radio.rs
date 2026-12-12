@@ -62,7 +62,6 @@ const LIST_REMOVE: u32 = 0x0090_5330;
 const LIST_CONTAINS: u32 = 0x005f_65d0;
 /// The float list's clear and destructor bodies (`008373d0` builds one).
 const FLOAT_LIST_CLEAR: u32 = 0x0083_7410;
-const FLOAT_LIST_DESTRUCTOR: u32 = 0x0083_73f0;
 /// `TESTopic::GetTopic` (cdecl: kind, word).
 const GET_TOPIC: u32 = 0x0061_a2d0;
 const SOUND_HANDLE_STOP: u32 = 0x00ad_88f0;
@@ -82,8 +81,6 @@ const GET_SOUND: u32 = 0x0046_16c0;
 const STRING_CONSTRUCT: u32 = 0x0040_37b0;
 const STRING_DESTROY: u32 = 0x0040_37d0;
 const STRING_FORMAT: u32 = 0x0040_6f60;
-/// A setting's string (`ECX` = the setting).
-const SETTING_STRING: u32 = 0x004c_69f0;
 /// The display name of a reference (`this` only).
 const REFERENCE_NAME: u32 = 0x0055_d520;
 /// The message box shower (cdecl, six words).
@@ -123,9 +120,6 @@ const AUDIO_SOUND_BY_FILE: u32 = 0x00ad_7480;
 /// byte, the actor's voice type and the topic info's speaker.
 const REFERENCE_WORLD_SPACE: u32 = 0x0057_5d70;
 const VECTOR_SUBTRACT: u32 = 0x0043_9ef0;
-/// The sound's file name, the string find (and its last) and the bounded copies.
-const SOUND_FILE_NAME: u32 = 0x0051_1840;
-const STRING_FIND_LAST: u32 = 0x0043_b9d0;
 /// The volume curve, the sound source cast and the RTTI cast.
 const VOLUME_CURVE: u32 = 0x004d_d150;
 /// The Pip-Boy's voice and static handles (`PipboyVoiceHndl`,
@@ -1493,7 +1487,14 @@ pub fn fallout_radio_pipboy_update(e: &mut Engine, force: u32) {
                         let response = current_response(e, item);
                         let form =
                             typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, response));
-                        let file = e.call(SOUND_FILE_NAME, &args![form]).u32();
+                        let file = typed_call!(
+                            crate::dispatch::FAMILY,
+                            0x0051_1840,
+                            crate::dispatch::forward::forward_to_member_get_location_name(
+                                e,
+                                crate::word_as(form)
+                            )
+                        );
                         if e.call(STRSTR, &args![file, TEXT_WAV]).u32() != 0 {
                             music = true;
                         }
@@ -1513,7 +1514,14 @@ pub fn fallout_radio_pipboy_update(e: &mut Engine, force: u32) {
                     let response = current_response(e, item);
                     let form_again =
                         typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, response));
-                    let file = e.call(SOUND_FILE_NAME, &args![form_again]).u32();
+                    let file = typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0051_1840,
+                        crate::dispatch::forward::forward_to_member_get_location_name(
+                            e,
+                            crate::word_as(form_again)
+                        )
+                    );
                     load_voice_file(e, file, form);
                 } else {
                     let response = current_response(e, item);
@@ -1545,7 +1553,14 @@ pub fn fallout_radio_pipboy_update(e: &mut Engine, force: u32) {
                 let path = at(0x15c);
                 let response = current_response(e, item);
                 let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, response));
-                let file = e.call(SOUND_FILE_NAME, &args![form]).u32();
+                let file = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0051_1840,
+                    crate::dispatch::forward::forward_to_member_get_location_name(
+                        e,
+                        crate::word_as(form)
+                    )
+                );
                 e.call(
                     FORMAT_BOUNDED,
                     &args![buffer, 0x104u32, TEXT_TWO_STRINGS, TEXT_SOUND_PATH, file],
@@ -1706,7 +1721,11 @@ fn update_stations_in<R: Real>(e: &mut Engine, full: u8) {
         );
         typed_call!(FAMILY, 0x0083_73d0, fn_008373d0(e, Ptr::new(ranges)));
         if shutting_down(e) {
-            e.call(FLOAT_LIST_DESTRUCTOR, &args![ranges]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0083_73f0,
+                crate::dispatch::forward::forward_16(e, crate::word_as(ranges))
+            );
             typed_call!(
                 crate::scene::FAMILY,
                 0x0046_ffb0,
@@ -1824,7 +1843,11 @@ fn update_stations_in<R: Real>(e: &mut Engine, full: u8) {
             0x0047_0470,
             crate::scene::containers::list_clear(e, crate::word_as(references))
         );
-        e.call(FLOAT_LIST_DESTRUCTOR, &args![ranges]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0083_73f0,
+            crate::dispatch::forward::forward_16(e, crate::word_as(ranges))
+        );
         typed_call!(
             crate::scene::FAMILY,
             0x0046_ffb0,
@@ -1859,7 +1882,14 @@ fn play_discovery_sound(e: &mut Engine, handle: u32) {
 /// and shows it as a message.
 fn show_discovery(e: &mut Engine, text: u32, reference: u32) {
     let name = e.call(REFERENCE_NAME, &args![reference]).u32();
-    let format = e.call(SETTING_STRING, &args![DISCOVERY_SETTING]).u32();
+    let format = typed_call!(
+        crate::dispatch::FAMILY,
+        0x004c_69f0,
+        crate::dispatch::forward::inventorychanges_forward_string_object_to_chars(
+            e,
+            crate::word_as(DISCOVERY_SETTING)
+        )
+    );
     e.call(STRING_FORMAT, &args![text, format, name]);
     let time = x87_quiet_bits(e.global::<u32>(MESSAGE_TIME));
     let c_str = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, text));
@@ -2490,7 +2520,14 @@ fn update_station_in<R: Real>(e: &mut Engine, station: u32, ebp: u32) {
                 )
             );
             let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, current));
-            let name = e.call(SOUND_FILE_NAME, &args![form]).u32();
+            let name = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0051_1840,
+                crate::dispatch::forward::forward_to_member_get_location_name(
+                    e,
+                    crate::word_as(form)
+                )
+            );
             typed_call!(
                 crate::crt::FAMILY,
                 0x0040_6d30,
@@ -2511,7 +2548,16 @@ fn update_station_in<R: Real>(e: &mut Engine, station: u32, ebp: u32) {
                 )
             ) == 0
             {
-                let dot = e.call(STRING_FIND_LAST, &args![path, 0x2ei32]).u32();
+                let dot = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0043_b9d0,
+                    crate::dispatch::forward::modelloader_forward_strchr(
+                        e,
+                        crate::word_as(path),
+                        crate::word_as(0x2ei32)
+                    )
+                )
+                .addr();
                 if dot != 0 {
                     typed_call!(
                         crate::crt::FAMILY,

@@ -82,7 +82,7 @@ pub fn fn_004ee9f0(e: &mut Engine, this: Ptr, object: u32, source: u32) -> Ptr {
     let second = e.call(SOURCE_SECOND, &args![source]).u32();
     e.mem.set_u32(this.addr() + 0x60, second);
     let third = e.call(SOURCE_THIRD, &args![source]).u32();
-    fn_004eeae0(e, this, third);
+    e.call(0x004e_eae0, &engine_core::args![this, third]);
     e.with_stack(0x10, |e, scope| {
         e.call(SCOPE_CONSTRUCTOR, &args![scope, 0x101u32]);
         e.call(SOURCE_REGISTER, &args![source, this, scope]);

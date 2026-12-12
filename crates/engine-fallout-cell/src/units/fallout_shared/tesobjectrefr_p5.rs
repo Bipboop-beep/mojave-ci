@@ -518,7 +518,7 @@ pub fn fn_00577190(e: &mut Engine, this: Ptr) -> u32 {
     if inner == 0 {
         0
     } else {
-        fn_005771d0(e, inner)
+        e.call(0x0057_71d0, &engine_core::args![inner]).u32()
     }
 }
 

@@ -25,13 +25,6 @@ const KF_ITERATOR_VTABLE: u32 = 0x0101_72ac;
 const REFERENCE_ITERATOR_VTABLE: u32 = 0x0101_72b8;
 const ANIM_IDLE_ITERATOR_VTABLE: u32 = 0x0101_72c4;
 const MAP_18_ITERATOR_VTABLE: u32 = 0x0101_72d0;
-/// The destructors with no native body yet: the three maps' and the model and KF model key
-/// iterators'.
-const MODEL_MAP_DROP: u32 = 0x0044_9c30;
-const KF_MODEL_MAP_DROP: u32 = 0x0044_9d40;
-const LOADED_FILE_MAP_DROP: u32 = 0x0044_9ea0;
-const MODEL_ITERATOR_DROP: u32 = 0x0044_31d0;
-const KF_ITERATOR_DROP: u32 = 0x0044_3220;
 
 /// A map's constructor: its base's with the three words, then its vtable. Answers `this`.
 fn map_new(e: &mut Engine, this: u32, base: u32, vtable: u32, words: [u32; 3]) -> u32 {
@@ -113,7 +106,11 @@ pub fn map_18_iterator_drop(e: &mut Engine, this: u32) {
 /// The model map's scalar deleting destructor (`thiscall(flags)`, `RET 4`): `00449c30`, then the
 /// free.
 pub fn model_map_delete(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    e.call(MODEL_MAP_DROP, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0044_9c30,
+        crate::dispatch::forward::modelloader_forward_3(e, crate::word_as(this))
+    );
     free_when(e, this, flags)
 }
 
@@ -121,7 +118,11 @@ pub fn model_map_delete(e: &mut Engine, this: u32, flags: u32) -> u32 {
 /// The KF model map's scalar deleting destructor (`thiscall(flags)`, `RET 4`): `00449d40`, then
 /// the free.
 pub fn kf_model_map_delete(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    e.call(KF_MODEL_MAP_DROP, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0044_9d40,
+        crate::dispatch::forward::modelloader_forward_4(e, crate::word_as(this))
+    );
     free_when(e, this, flags)
 }
 
@@ -129,7 +130,11 @@ pub fn kf_model_map_delete(e: &mut Engine, this: u32, flags: u32) -> u32 {
 /// The loaded file map's scalar deleting destructor (`thiscall(flags)`, `RET 4`): `00449ea0`, then
 /// the free.
 pub fn loaded_file_map_delete(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    e.call(LOADED_FILE_MAP_DROP, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0044_9ea0,
+        crate::dispatch::forward::modelloader_forward_5(e, crate::word_as(this))
+    );
     free_when(e, this, flags)
 }
 
@@ -137,7 +142,14 @@ pub fn loaded_file_map_delete(e: &mut Engine, this: u32, flags: u32) -> u32 {
 /// The model map's key iterator's scalar deleting destructor (`thiscall(flags)`, `RET 4`):
 /// `004431d0`, then the free.
 pub fn model_key_iterator_delete(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    e.call(MODEL_ITERATOR_DROP, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0044_31d0,
+        crate::dispatch::forward::modelloader_forward_model_iterator_base_destruct(
+            e,
+            crate::word_as(this)
+        )
+    );
     free_when(e, this, flags)
 }
 
@@ -153,7 +165,14 @@ pub fn model_iterator_delete(e: &mut Engine, this: u32, flags: u32) -> u32 {
 /// The KF model map's key iterator's scalar deleting destructor (`thiscall(flags)`, `RET 4`):
 /// `00443220`, then the free.
 pub fn kf_key_iterator_delete(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    e.call(KF_ITERATOR_DROP, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0044_3220,
+        crate::dispatch::forward::modelloader_forward_kf_iterator_base_destruct(
+            e,
+            crate::word_as(this)
+        )
+    );
     free_when(e, this, flags)
 }
 

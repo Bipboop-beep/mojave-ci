@@ -26,7 +26,6 @@ const COS_4E4470: u32 = 0x004e_4470;
 const SIN_4E44B0: u32 = 0x004e_44b0;
 const FLAG_TEST_4FD420: u32 = 0x004f_d420;
 const CELL_PICK: u32 = 0x0055_3ee0;
-const COS_5B9E80: u32 = 0x005b_9e80;
 const COLLECTOR_BASE_CONSTRUCT: u32 = 0x0062_a220;
 const COLLECTOR_INIT: u32 = 0x0062_a3b0;
 
@@ -903,7 +902,11 @@ pub fn compute_projectile_angle_for_offset(
 /// Computes horizontal flight time `distance / (cos(angle) * speed)`.
 pub fn compute_flight_time(e: &mut Engine, distance: f32, angle: f32, speed: f32) -> f32 {
     let angle_quiet = f32::from_bits(x87_quiet_bits(angle.to_bits()));
-    let cos_val = e.call(COS_5B9E80, &args![angle_quiet]).f64();
+    let cos_val = f64::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x005b_9e80,
+        crate::dispatch::forward::tesscriptfunctions_forward(e, crate::word_as(angle_quiet))
+    ));
     let denom = x87_fmul(X87Ext::load64(cos_val), super::m32_ext(speed.to_bits()));
     let time = x87_fdiv(super::m32_ext(distance.to_bits()), denom);
     f32::from_bits(time.store32())

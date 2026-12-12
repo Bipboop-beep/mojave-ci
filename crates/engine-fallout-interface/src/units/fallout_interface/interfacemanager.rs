@@ -1657,7 +1657,7 @@ pub fn interface_manager_destruct(e: &mut Engine, this: Ptr<InterfaceManager>) {
     e.call(NI_POINTER_ASSIGN, &args![base + 0xac, 0u32]);
     e.set_global(MANAGER_SINGLETON, 0u32);
     e.call(TILE_FREE_TRAIT_LIST, &args![]);
-    fn_0070aca0(e);
+    e.call(0x0070_aca0, &[]);
     let view_caster = e.get(this, InterfaceManager::pViewCaster);
     if view_caster != 0 {
         e.call(
@@ -2102,7 +2102,7 @@ fn pause_sound_and_voice(e: &mut Engine) {
     let sound = e.mem.u8(manager + 0x20).wrapping_add(1);
     e.mem.set_u8(manager + 0x20, sound);
     let audio = e.call(AUDIO_INSTANCE, &args![]).u32();
-    fn_0070bba0(e, Ptr::new(audio));
+    e.call(0x0070_bba0, &engine_core::args![Ptr::<()>::new(audio)]);
     let manager = e.call(GET_MANAGER, &args![]).u32();
     let voice = e.mem.u8(manager + 0x21).wrapping_add(1);
     e.mem.set_u8(manager + 0x21, voice);
@@ -3201,7 +3201,7 @@ fn idle_dispatch_key(
             0x8000_0008 => {
                 if e.call(MODIFIER_FOUR_DOWN, &args![this]).bool() {
                     0xb
-                } else if fn_0070ecd0(e, this) {
+                } else if e.call(0x0070_ecd0, &engine_core::args![this]).bool() {
                     0xc
                 } else {
                     -2
@@ -3666,7 +3666,7 @@ fn pipboy_raise(e: &mut Engine, this: Ptr<InterfaceManager>, player: u32) {
     let sound = e.mem.u8(manager + 0x20).wrapping_add(1);
     e.mem.set_u8(manager + 0x20, sound);
     let audio = e.call(AUDIO_INSTANCE, &args![]).u32();
-    fn_0070bba0(e, Ptr::new(audio));
+    e.call(0x0070_bba0, &engine_core::args![Ptr::<()>::new(audio)]);
     e.call(PLAYER_STATE_00962590, &args![player]);
     e.call(ADD_TO_ENTER_STACK, &args![this, 1u32]);
     e.call(INTERFACE_SHOW_MENUS, &args![]);
@@ -3794,7 +3794,11 @@ pub fn fn_0070f4e0(e: &mut Engine, this: Ptr<InterfaceManager>, callback: u32, v
         return;
     }
     let hot_keys = e.global::<u32>(HOT_KEYS_OWNER);
-    if hot_keys != 0 && fn_0070f670(e, Ptr::new(hot_keys)) != 0 {
+    if hot_keys != 0
+        && e.call(0x0070_f670, &engine_core::args![Ptr::<()>::new(hot_keys)])
+            .u32()
+            != 0
+    {
         return;
     }
     if !e.call(TILE_IS_ACCEPTING_EVENTS, &args![this, 0u32]).bool() {

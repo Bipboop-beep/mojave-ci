@@ -46,8 +46,6 @@ const PHYSICS_SYSTEM_CONSTRUCT: u32 = 0x00d0_65e0;
 const PHYSICS_SYSTEM_ADD_RIGID_BODY: u32 = 0x00d0_64a0;
 const PHYSICS_SYSTEM_ADD_CONSTRAINT: u32 = 0x00d0_6540;
 const PHYSICS_SYSTEM_ADD_PHANTOM: u32 = 0x00d0_64f0;
-/// `memcpy` and body activation.
-const MEM_COPY: u32 = 0x00cb_1260;
 const ACTIVATE_BODY: u32 = 0x00c9_c1d0;
 /// The constraint instance's constructor and the world's constraint adder.
 const CONSTRAINT_INSTANCE_CONSTRUCT: u32 = 0x00cf_3ea0;
@@ -595,7 +593,16 @@ fn add_island_phantoms(e: &mut Engine, world: u32, system: u32) {
 pub fn activate_region(e: &mut Engine, this: Ptr, aabb: u32) {
     if e.mem.i32(this.addr() + CRITICAL_OPERATIONS_LOCK_COUNT) != 0 {
         let copy = router_alloc(e, 0x20);
-        e.call(MEM_COPY, &args![copy, aabb, 0x20u32]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00cb_1260,
+            crate::dispatch::forward::hk_string_mem_cpy(
+                e,
+                crate::word_as(copy),
+                crate::word_as(aabb),
+                0x20u32
+            )
+        );
         e.with_stack(0x20, |e, operation| {
             let op = operation.addr();
             e.mem.set_u8(op, 0x20);

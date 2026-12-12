@@ -25,8 +25,6 @@ use engine_core::{args, typed_call, Engine, Ptr};
 /// none).
 const FILE_CHUNK_TYPE: u32 = 0x0047_26b0;
 const FILE_CHUNK_DATA: u32 = 0x0047_2890;
-/// The file's current chunk size (`00401660`).
-const FILE_CHUNK_SIZE: u32 = 0x0040_1660;
 /// The chunk `FULL`.
 const CHUNK_FULL: u32 = 0x4c4c_5546;
 /// The string setter at `00489100` (`thiscall`: the text, null for none).
@@ -64,7 +62,11 @@ fn as_full_name(e: &mut Engine, other: u32) -> u32 {
 }
 
 pub(super) fn chunk_size(e: &mut Engine, file: u32) -> u32 {
-    e.call(FILE_CHUNK_SIZE, &args![file]).u32()
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1660,
+        crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
+    )
 }
 
 // Typed from 00487050

@@ -20,8 +20,6 @@ const GET_TES_CHUNK: u32 = 0x0047_26b0;
 const NEXT_CHUNK: u32 = 0x0047_26f0;
 /// `TESFile::GetChunkData_ov3`: buffer and size.
 const GET_CHUNK_DATA: u32 = 0x0047_2890;
-/// The current chunk's size.
-const CHUNK_SIZE: u32 = 0x0040_1660;
 /// Adds one debris model (percentage, model path, flags) and returns the new entry.
 const ADD_DEBRIS_DATA: u32 = 0x004f_a500;
 /// `TESTextureList::Load`: the list, the file, the form and the model name.
@@ -72,7 +70,14 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         }
         match chunk {
             CHUNK_EDID => {
-                let size = e.call(CHUNK_SIZE, &args![file]).u32();
+                let size = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1660,
+                    crate::forms::records::get_tes_file_m_actual_chunk_size(
+                        e,
+                        crate::word_as(file)
+                    )
+                );
                 // `_alloca_probe_16`: the buffer is the size rounded up to 16 bytes.
                 let reserved = size.wrapping_add(15) & !15;
                 e.with_stack(reserved, |e, buffer| {
@@ -84,7 +89,14 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 e.vcall(base, 0xe0, &args![file]);
             }
             CHUNK_DATA => {
-                let size = e.call(CHUNK_SIZE, &args![file]).u32();
+                let size = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1660,
+                    crate::forms::records::get_tes_file_m_actual_chunk_size(
+                        e,
+                        crate::word_as(file)
+                    )
+                );
                 let block = typed_call!(
                     crate::crt::FAMILY,
                     0x0040_1000,

@@ -23,9 +23,6 @@ const REF_OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
 const KILL: u32 = 0x00c8_76a0;
 /// `bhkPhantom::~bhkPhantom` (Xbox PDB).
 const PHANTOM_DESTRUCTOR: u32 = 0x00c9_f3b0;
-/// `bhkSerializable::CloneCritLock` and `CloneCritUnlock` (Xbox PDB).
-const CLONE_LOCK: u32 = 0x00c8_76f0;
-const CLONE_UNLOCK: u32 = 0x00c8_7700;
 /// `bhkPhantom::GetViewerStrings` (Xbox PDB).
 const PHANTOM_GET_VIEWER_STRINGS: u32 = 0x00c9_f480;
 /// Writes the two AABB corners of the phantom (`this`) to the 32 bytes at its argument
@@ -100,7 +97,11 @@ pub fn fn_00c9f5a0(e: &mut Engine) -> u32 {
 
 // Typed from 00c9f640
 pub fn bhk_aabb_phantom_create_clone(e: &mut Engine, this: Ptr, process: u32) -> u32 {
-    e.call(CLONE_LOCK, &args![]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_76f0,
+        crate::dispatch::forward::bhk_serializable_clone_crit_lock(e)
+    );
     let clone = construct_aabb_phantom(e);
     typed_call!(
         crate::havok::FAMILY,
@@ -112,7 +113,11 @@ pub fn bhk_aabb_phantom_create_clone(e: &mut Engine, this: Ptr, process: u32) ->
             crate::word_as(process)
         )
     );
-    e.call(CLONE_UNLOCK, &args![]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_7700,
+        crate::dispatch::forward::bhk_serializable_clone_crit_unlock(e)
+    );
     clone
 }
 

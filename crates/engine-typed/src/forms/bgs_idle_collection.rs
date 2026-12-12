@@ -31,9 +31,6 @@ const TYPE_BGS_IDLE_COLLECTION: u32 = 0x0118_69f8;
 const GET_TES_CHUNK: u32 = 0x0047_26b0;
 const GET_CHUNK_DATA: u32 = 0x0047_27f0;
 const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
-/// `00401660` (the current chunk's size) and `00401680` (whether form ids read need fixing up),
-/// both on the file.
-const CHUNK_SIZE: u32 = 0x0040_1660;
 const FILE_FIXES_IDS: u32 = 0x0040_1680;
 /// `__RTDynamicCast`'s type descriptors for the cast to a `BGSIdleCollection` (`01183028`,
 /// `01186a18`).
@@ -323,7 +320,12 @@ pub fn load(e: &mut Engine, this: u32, file: u32) {
             );
         }
         CHUNK_IDLC => {
-            if e.call(CHUNK_SIZE, &args![file]).u32() == 1 {
+            if typed_call!(
+                crate::forms::FAMILY,
+                0x0040_1660,
+                crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
+            ) == 1
+            {
                 e.call(
                     GET_CHUNK_DATA_SIZED,
                     &args![file, this + C_IDLE_COUNT, 1u32],
@@ -366,7 +368,15 @@ pub fn load(e: &mut Engine, this: u32, file: u32) {
         CHUNK_IDLA => {
             if e.mem.u32(this + P_IDLE_ARRAY) != 0 {
                 let bytes = u32::from(e.mem.u8(this + C_IDLE_COUNT)) << 2;
-                if e.call(CHUNK_SIZE, &args![file]).u32() == bytes {
+                if typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1660,
+                    crate::forms::records::get_tes_file_m_actual_chunk_size(
+                        e,
+                        crate::word_as(file)
+                    )
+                ) == bytes
+                {
                     let array = e.mem.u32(this + P_IDLE_ARRAY);
                     e.call(GET_CHUNK_DATA_SIZED, &args![file, array, bytes]);
                     if e.call(FILE_FIXES_IDS, &args![file]).bool() {

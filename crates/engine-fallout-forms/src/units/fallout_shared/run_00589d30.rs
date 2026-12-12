@@ -110,7 +110,7 @@ pub fn fn_00589d30(e: &mut Engine, this: Ptr<BGSAcousticSpace>, file: Ptr) -> bo
                 SIG_ANAM => {
                     e.call(GET_CHUNK_DATA, &args![file, word_at]);
                     let value = e.mem.u32(word_at.addr());
-                    fn_00589f50(e, this, value);
+                    e.call(0x0058_9f50, &engine_core::args![this, value]);
                 }
                 SIG_SNAM => {
                     e.mem.set_u32(word_at.addr(), 0);
@@ -266,7 +266,7 @@ pub fn fn_0058a120(e: &mut Engine, this: Ptr<BGSAcousticSpace>, source: u32) {
     let value = e.call(RDAT_GETTER, &args![other]).u32();
     e.call(RDAT_SETTER, &args![this, value]);
     let value = e.call(ENV_TYPE_GETTER, &args![other]).u32();
-    fn_00589f50(e, this, value);
+    e.call(0x0058_9f50, &engine_core::args![this, value]);
     e.call(COPY_ALL_COMPONENTS, &args![this, other]);
 }
 

@@ -76,7 +76,6 @@ const QUEUE_EQUIP_OBJECT: u32 = 0x0088_c650;
 const QUEUE_UNEQUIP_OBJECT: u32 = 0x0088_c790;
 const UPDATE_PLAYER_3D: u32 = 0x0095_0030;
 const MESSAGE_SETTING: u32 = 0x011d_2af0;
-const MESSAGE_TEXT: u32 = 0x004c_69f0;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 
 /// `TESBoundObject`'s and `TESModelTextureSwap`'s RTTI type descriptors.
@@ -607,7 +606,14 @@ pub fn fn_00701e80(e: &mut Engine, this: Ptr) {
         let second = e.vcall(slots, 0x1c, &args![0x10u32]).u32();
         if first == second {
             let seconds = through_x87(e.global(MESSAGE_SECONDS));
-            let text = e.call(MESSAGE_TEXT, &args![MESSAGE_SETTING]).u32();
+            let text = typed_call!(
+                crate::dispatch::FAMILY,
+                0x004c_69f0,
+                crate::dispatch::forward::inventorychanges_forward_string_object_to_chars(
+                    e,
+                    crate::word_as(MESSAGE_SETTING)
+                )
+            );
             e.call(SHOW_MESSAGE, &args![text, 0u32, 0u32, 0u32, seconds, 0u32]);
             return;
         }

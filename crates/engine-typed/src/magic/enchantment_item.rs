@@ -82,11 +82,9 @@ const EFFECT_FLAG_20000: u32 = 0x0002_0000;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
 const MAGIC_ITEM_DESTRUCT: u32 = 0x0040_a140;
-const EFFECT_HAS_FLAG: u32 = 0x0040_3e60;
 const EXTRA_GET_CAN_NOT_WEAR: u32 = 0x0041_8b10;
 const SET_FLAGS: u32 = 0x0040_e230;
 pub(super) const FLAGS_HAVE: u32 = 0x0040_e210;
-const SET_WORD_AT_34: u32 = 0x008d_7dc0;
 const FREE: u32 = 0x0040_1030;
 
 /// `object` as `target` from `source` through `__RTDynamicCast`, or 0.
@@ -129,7 +127,15 @@ fn biped_flag(e: &mut Engine, biped: u32) -> bool {
 
 /// Whether `effect` (an effect setting) has a flag of `mask` (`00403e60`).
 pub(super) fn effect_has(e: &mut Engine, effect: u32, mask: u32) -> bool {
-    e.call(EFFECT_HAS_FLAG, &args![effect, mask]).bool()
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_3e60,
+        crate::dispatch::forward::effectitem_forward(
+            e,
+            crate::word_as(effect),
+            crate::word_as(mask)
+        )
+    )
 }
 
 /// Whether `extra` is given and says the item can not be worn (`00418b10`).
@@ -353,7 +359,15 @@ pub fn copy_from(e: &mut Engine, this: u32, other: u32) {
         set_cost_override(e, Ptr::new(form), cost)
     );
     let casting = casting_type(e, other);
-    e.call(SET_WORD_AT_34, &args![form, casting]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008d_7dc0,
+        crate::ai::records::low_process_set_item_being_used(
+            e,
+            crate::word_as(form),
+            crate::word_as(casting)
+        )
+    );
     let flags = e.get(Ptr::<EnchantmentItem>::new(other), EnchantmentItem::flags);
     e.set(
         Ptr::<EnchantmentItem>::new(form),

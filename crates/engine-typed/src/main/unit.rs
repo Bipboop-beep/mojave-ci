@@ -2858,7 +2858,11 @@ pub fn fn_0086ce40(e: &mut Engine, this: Ptr) {
         crate::dispatch::refs::set_date(e, Ptr::new(audio), 0x0082_d280)
     );
     let audio = audio_instance(e);
-    e.call(0x0061_cc40, &args![audio, 0x005e_3630u32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0061_cc40,
+        crate::forms::records::set_tes_response_p_next(e, crate::word_as(audio), 0x005e_3630u32)
+    );
     let audio = audio_instance(e);
     typed_call!(
         FAMILY,
@@ -2872,7 +2876,15 @@ pub fn fn_0086ce40(e: &mut Engine, this: Ptr) {
         crate::animation::anim_group::set_parent_name(e, Ptr::new(audio), 0x0083_2c40)
     );
     let audio = audio_instance(e);
-    e.call(0x008d_7dc0, &args![audio, 0x0083_2c80u32]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x008d_7dc0,
+        crate::ai::records::low_process_set_item_being_used(
+            e,
+            crate::word_as(audio),
+            engine_core::Ptr::new(0x0083_2c80)
+        )
+    );
     let audio = audio_instance(e);
     e.vcall(audio, 0xc, &args![0x0082_d740u32]);
     let audio = audio_instance(e);
@@ -3277,7 +3289,15 @@ fn new_plain_node(e: &mut Engine) -> u32 {
 /// Marks a node (`00546780(1)` and `005467c0(1)`).
 fn mark_node(e: &mut Engine, node: u32) {
     e.call(0x0054_6780, &args![node, 1u32]);
-    e.call(0x0054_67c0, &args![node, 1u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0054_67c0,
+        crate::dispatch::forward::tesobjectcell_forward_node_set_flag_bits(
+            e,
+            crate::word_as(node),
+            true
+        )
+    );
 }
 
 /// Attaches `child` as child number `slot` of the node `parent` (slot 0xF8 of its vtable).
@@ -3477,7 +3497,11 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
     });
     pointer_set(e, FOG_HOLDER, fog);
     let held = pointer_get(e, FOG_HOLDER);
-    e.call(0x0049_ed90, &args![held, 1u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0049_ed90,
+        crate::dispatch::forward::bgsautowater_forward(e, crate::word_as(held), 1u8)
+    );
     let held = pointer_get(e, FOG_HOLDER);
     e.call(0x00bb_8140, &args![held, FLOAT_ONE]);
     let held = pointer_get(e, FOG_HOLDER);
@@ -3500,7 +3524,15 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
         crate::cell_refs::fields::tesobjectcell_write_u32_at_b0(e, crate::word_as(held), 1u32)
     );
     let held = pointer_get(e, SKY_NODE_HOLDER);
-    e.call(0x0054_67c0, &args![held, 1u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0054_67c0,
+        crate::dispatch::forward::tesobjectcell_forward_node_set_flag_bits(
+            e,
+            crate::word_as(held),
+            true
+        )
+    );
     name_object(e, 0x0108_2c88, |e| pointer_get(e, SKY_NODE_HOLDER));
     let held = pointer_get(e, SKY_NODE_HOLDER);
     set_child(e, root, 0, held);
@@ -3511,7 +3543,15 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
     let held = pointer_get(e, WEATHER_NODE_HOLDER);
     e.call(0x0054_6780, &args![held, 1u32]);
     let held = pointer_get(e, WEATHER_NODE_HOLDER);
-    e.call(0x0054_67c0, &args![held, 1u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0054_67c0,
+        crate::dispatch::forward::tesobjectcell_forward_node_set_flag_bits(
+            e,
+            crate::word_as(held),
+            true
+        )
+    );
     name_object(e, 0x0101_fe78, |e| pointer_get(e, WEATHER_NODE_HOLDER));
     let held = pointer_get(e, WEATHER_NODE_HOLDER);
     set_child(e, root, 1, held);
@@ -5281,7 +5321,15 @@ pub fn fn_0086ff70(e: &mut Engine, this: Ptr) {
                 0x004f_d3e0,
                 crate::multibound::getters::world_space(e, crate::word_as(tes))
             );
-            let cell_data = e.call(0x0054_8210, &args![world_space]).u32();
+            let cell_data = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0054_8210,
+                crate::dispatch::forward::tesobjectcell_forward_to_member_string_get_text(
+                    e,
+                    crate::word_as(world_space)
+                )
+            )
+            .addr();
             if (e.mem.u8(cell_data) as i8) != 0
                 && typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, tes)) != 0
             {

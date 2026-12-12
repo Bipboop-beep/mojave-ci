@@ -1064,7 +1064,7 @@ pub fn tes_file_gen_index_table(
     report_missing: u8,
 ) -> bool {
     let mut master_node = masters_list(e, this);
-    let count = fn_00471850(e, this);
+    let count = e.call(0x0047_1850, &engine_core::args![this]).u32();
     let old_table = e.get(this, TESFile::m_pMasterPtrs);
     if !old_table.is_null() {
         delete(e, old_table.addr());
@@ -1118,7 +1118,7 @@ pub fn tes_file_gen_index_table(
 /// `m_pMasterPtrs[index - 1]`; null past the master count or without a
 /// table.
 pub fn tes_file_get_index_file(e: &mut Engine, this: Ptr<TESFile>, index: u32) -> Ptr {
-    if index > fn_00471850(e, this) {
+    if index > e.call(0x0047_1850, &engine_core::args![this]).u32() {
         return Ptr::NULL;
     }
     if index == 0 {
@@ -1160,7 +1160,7 @@ pub fn fn_00471a60(e: &mut Engine, this: Ptr<TESFile>, position: u32) -> u32 {
 // Translated from 00471ad0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// The master count (`iMasterCount`), through [`fn_00471850`].
 pub fn fn_00471ad0(e: &mut Engine, this: Ptr<TESFile>) -> u32 {
-    fn_00471850(e, this)
+    e.call(0x0047_1850, &engine_core::args![this]).u32()
 }
 
 // Translated from 00471af0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1738,7 +1738,8 @@ pub fn tes_file_read_form_header(e: &mut Engine, this: Ptr<TESFile>) -> bool {
             master = tes_file_get_index_file(e, this, index);
         }
         let mod_index = if !master.is_null() {
-            fn_00473250(e, master.cast())
+            e.call(0x0047_3250, &engine_core::args![master.cast::<()>()])
+                .u8()
         } else {
             e.get(this, TESFile::cCompileIndex)
         };
@@ -2369,7 +2370,7 @@ pub fn tes_file_get_thread_safe_file_for_thread(
         let new_file = created;
         let master = tes_file_get_master(e, this);
         fn_00471c50(e, new_file, master);
-        let compile_index = fn_00473250(e, this);
+        let compile_index = e.call(0x0047_3250, &engine_core::args![this]).u8();
         fn_00473210(e, new_file, compile_index);
         let handler: u32 = e.global(DATA_HANDLER);
         let table = e.call(HANDLER_FILE_TABLE, &args![handler]).u32();

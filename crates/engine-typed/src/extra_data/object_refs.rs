@@ -138,8 +138,6 @@ const STRING_NEW: u32 = 0x0040_37b0;
 const STRING_SET: u32 = 0x0040_37f0;
 const STRING_CLEAR: u32 = 0x0040_37d0;
 const STRING_LENGTH: u32 = 0x0040_48e0;
-/// The `strcmp` wrapper (`cdecl`).
-const STRCMP: u32 = 0x0040_8b20;
 /// The empty C string `ExtraActivateRef`'s constructor sets its text to.
 const EMPTY_STRING: u32 = 0x0101_1584;
 /// The rag doll data's destructor body and compare (`thiscall(data, other)`).
@@ -760,7 +758,17 @@ pub fn activate_ref_compare(e: &mut Engine, this: u32, other: u32) -> bool {
     }
     let their_chars = read_word(e, their_text);
     let my_chars = read_word(e, my_text);
-    e.call(STRCMP, &args![my_chars, their_chars]).u32() != 0
+    engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_8b20,
+        crate::dispatch::forward::forward_strcmp(
+            e,
+            crate::word_as(my_chars),
+            crate::word_as(their_chars)
+        )
+    ))
+    .u32()
+        != 0
 }
 
 /// Whether a string's length (`004048e0` by address) is 0.
@@ -1475,7 +1483,13 @@ pub fn last_sequence_compare(e: &mut Engine, this: u32, other: u32) -> bool {
     }
     let mine = word_at(e, this, EXTRA_PAYLOAD);
     let theirs = word_at(e, cast, EXTRA_PAYLOAD);
-    e.call(STRCMP, &args![mine, theirs]).u32() != 0
+    engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_8b20,
+        crate::dispatch::forward::forward_strcmp(e, crate::word_as(mine), crate::word_as(theirs))
+    ))
+    .u32()
+        != 0
 }
 
 // Typed from 00435370

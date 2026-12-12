@@ -31,7 +31,6 @@ const MISSING_CREATED_ITEM_FORMAT: u32 = 0x0102_4728;
 /// `TESFile::GetTESChunk`, `NextChunk`, the chunk size and the chunk data readers.
 const GET_TES_CHUNK: u32 = 0x0047_26b0;
 const NEXT_CHUNK: u32 = 0x0047_26f0;
-const CHUNK_SIZE: u32 = 0x0040_1660;
 const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 const GET_CHUNK_WORD: u32 = 0x0047_27f0;
 /// `TESModel::LoadModelChunk`.
@@ -197,7 +196,14 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         }
         match chunk {
             CHUNK_EDID => {
-                let size = e.call(CHUNK_SIZE, &args![file]).u32();
+                let size = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1660,
+                    crate::forms::records::get_tes_file_m_actual_chunk_size(
+                        e,
+                        crate::word_as(file)
+                    )
+                );
                 // `_alloca_probe_16`: the buffer is the size rounded up to 16 bytes.
                 let reserved = size.wrapping_add(15) & !15;
                 e.with_stack(reserved, |e, buffer| {
@@ -239,7 +245,14 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 e.call(LOAD_MODEL_CHUNK, &args![component(MODEL_OFFSET), file]);
             }
             CHUNK_MODS => {
-                let size = e.call(CHUNK_SIZE, &args![file]).u32();
+                let size = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1660,
+                    crate::forms::records::get_tes_file_m_actual_chunk_size(
+                        e,
+                        crate::word_as(file)
+                    )
+                );
                 let reserved = size.wrapping_add(15) & !15;
                 e.with_stack(reserved, |e, buffer| {
                     e.call(GET_CHUNK_DATA_SIZED, &args![file, buffer, size]);

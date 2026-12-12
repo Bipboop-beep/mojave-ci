@@ -39,7 +39,6 @@ const LABEL_AGENTS: u32 = 0x010d_0864;
 /// (`00d06f80`) and `hkpWorldObject::copyProperties` (`00ca92a0`).
 const PHANTOM_CALC_CONTENT_STATISTICS: u32 = 0x00d0_7cf0;
 const PHANTOM_DESTRUCTOR: u32 = 0x00d0_8130;
-const SHAPE_PHANTOM_DEALLOCATE_INTERNAL_ARRAYS: u32 = 0x00c9_e820;
 const SHAPE_PHANTOM_CONSTRUCTOR: u32 = 0x00c9_ea40;
 const STATISTICS_ALLOCATED_SIZE: u32 = 0x00d0_6f80;
 
@@ -539,7 +538,14 @@ pub fn deallocate_internal_arrays(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(this + LIST, 0);
         e.mem.set_u32(this + LIST + 8, 0x8000_0000);
     }
-    e.call(SHAPE_PHANTOM_DEALLOCATE_INTERNAL_ARRAYS, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c9_e820,
+        crate::dispatch::forward::hkp_shape_phantom_deallocate_internal_arrays(
+            e,
+            crate::word_as(this)
+        )
+    );
 }
 
 // Typed from 00d4d090

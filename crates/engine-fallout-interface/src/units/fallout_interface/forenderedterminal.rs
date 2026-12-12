@@ -274,12 +274,14 @@ pub fn fo_rendered_terminal_on_idle(e: &mut Engine, this: Ptr<FORenderedTerminal
     if e.get(this, FORenderedTerminal::bFadingOut) != 0 {
         let done = terminal_geometry(e) == 0 || {
             let geometry = terminal_geometry(e);
-            !fn_007ff8c0(e, Ptr::new(geometry)) || {
-                let geometry = terminal_geometry(e);
-                let fade = e.call(GEOMETRY_FADE_006D2C40, &args![geometry]).f64();
-                // FUCOMPP; TEST AH,0x44; JP: the last fade unchanged (equal, not NaN).
-                x87_load32(e.mem.u32(this.addr() + 0xe8)) == fade
-            }
+            !e.call(0x007f_f8c0, &engine_core::args![Ptr::<()>::new(geometry)])
+                .bool()
+                || {
+                    let geometry = terminal_geometry(e);
+                    let fade = e.call(GEOMETRY_FADE_006D2C40, &args![geometry]).f64();
+                    // FUCOMPP; TEST AH,0x44; JP: the last fade unchanged (equal, not NaN).
+                    x87_load32(e.mem.u32(this.addr() + 0xe8)) == fade
+                }
         };
         if done {
             let manager = e.call(INTERFACE_MANAGER, &args![]).u32();
@@ -413,13 +415,13 @@ pub fn fo_rendered_terminal_init_light(e: &mut Engine, this: Ptr<FORenderedTermi
 pub fn fo_rendered_terminal_fade_out(e: &mut Engine, this: Ptr<FORenderedTerminal>) {
     if terminal_geometry(e) != 0 {
         let old = fn_007ffb80(e);
-        fn_007ffb60(e, 0);
+        e.call(0x007f_fb60, &engine_core::args![0u32]);
         let geometry = terminal_geometry(e);
         e.call(
             FADE_NODE_SET_RANGE,
             &args![geometry, x87_store32(0.0), x87_store32(0.0)],
         );
-        fn_007ffb60(e, old);
+        e.call(0x007f_fb60, &engine_core::args![old]);
     }
     e.set(this, FORenderedTerminal::bFadingOut, 1);
     e.mem.set_u32(this.addr() + 0xe8, x87_store32(1.0));

@@ -114,8 +114,6 @@ const FLAGGED_OBJECT: u32 = 0x011d_df38;
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 /// `abs` (`00ec7d40`, `cdecl`) and `strlen` (`00ec6130`, `cdecl`).
 const ABS: u32 = 0x00ec_7d40;
-/// `005dc330` (`cdecl`, one `float`, `ST0`; it hands the value to `004b1460`).
-const FLOAT_FORWARD: u32 = 0x005d_c330;
 /// `TESForm::GetFormByEditorID` (`00483a00`, `cdecl`, one word) and
 /// `BGSDefaultObjectManager::GetDefaultObject` (`0058db10`, `cdecl`, one word).
 const GET_FORM_BY_EDITOR_ID: u32 = 0x0048_3a00;
@@ -607,8 +605,14 @@ pub fn companion_wheel_menu_do_click(
 
 // Typed from 00755660
 pub fn fn_00755660(e: &mut Engine, value: f32) -> f64 {
-    e.call(FLOAT_FORWARD, &args![x87_quiet_bits(value.to_bits())])
-        .f64()
+    f64::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x005d_c330,
+        crate::dispatch::forward::tesscriptfunctions_forward_4(
+            e,
+            crate::word_as(x87_quiet_bits(value.to_bits()))
+        )
+    ))
 }
 
 // Typed from 00755680

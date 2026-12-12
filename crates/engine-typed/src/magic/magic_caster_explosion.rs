@@ -28,7 +28,6 @@ const DEFAULT_POINT: u32 = 0x011f_426c;
 /// The player reference pointer.
 const PLAYER: u32 = 0x011d_ea3c;
 
-const SETTING_HAS_FLAG: u32 = 0x0040_3e60;
 const EFFECT_ITEM_GET_AREA: u32 = 0x0040_4420;
 const AREA_FACTOR: u32 = 0x011d_15e0;
 const ZERO: u32 = 0x0101_2060;
@@ -62,7 +61,6 @@ const ACTOR_HEALTH: u32 = 0x0056_8ad0;
 const FOUR: u32 = 0x0101_e570;
 const ADJUST_HEALTH_MODIFIER: u32 = 0x0088_08a0;
 const SETTING_USES_OWN_VALUE: u32 = 0x0040_3e80;
-const SETTING_ACTOR_VALUE: u32 = 0x0058_6150;
 const EFFECT_ITEM_ACTOR_VALUE: u32 = 0x0040_3ea0;
 
 /// `006310c0` (`thiscall`): a body's position; `00458620` (`cdecl`): a point copy;
@@ -163,15 +161,31 @@ pub fn magic_caster_check_will_kill(e: &mut Engine, this: Ptr, target: u32, spel
                 crate::interface::stats_menu::fn_007df1d0(e, crate::word_as(effect))
             );
             let value = if e.call(SETTING_USES_OWN_VALUE, &args![setting]).bool() {
-                e.call(SETTING_ACTOR_VALUE, &args![setting]).u32()
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0058_6150,
+                    crate::cell_refs::records::get_tes_world_space_p_music_type(
+                        e,
+                        crate::word_as(setting)
+                    )
+                )
+                .addr()
             } else {
                 let effect_item =
                     typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, effect));
                 e.call(EFFECT_ITEM_ACTOR_VALUE, &args![effect_item]).u32()
             };
             if value == 0x10
-                && e.call(SETTING_HAS_FLAG, &args![setting, 4u32]).bool()
-                && !e.call(SETTING_HAS_FLAG, &args![setting, 2u32]).bool()
+                && typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0040_3e60,
+                    crate::dispatch::forward::effectitem_forward(e, crate::word_as(setting), 4u32)
+                )
+                && !typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0040_3e60,
+                    crate::dispatch::forward::effectitem_forward(e, crate::word_as(setting), 2u32)
+                )
             {
                 let mut damage = x87_store32(f64::from(typed_call!(
                     crate::animation::FAMILY,
@@ -241,10 +255,11 @@ pub fn magic_caster_do_explosion(
         0x0082_5c00,
         crate::scene::frame::word_at_14(e, crate::word_as(effect))
     );
-    if !e
-        .call(SETTING_HAS_FLAG, &args![setting, 0x2000_0000u32])
-        .bool()
-    {
+    if !typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_3e60,
+        crate::dispatch::forward::effectitem_forward(e, crate::word_as(setting), 0x2000_0000u32)
+    ) {
         return;
     }
     let area = e.call(EFFECT_ITEM_GET_AREA, &args![effect]).i32();

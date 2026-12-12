@@ -2444,14 +2444,14 @@ fn render_option(e: &mut Engine, this_obj: Ptr, text: u32) {
             } else if starts_with_no_case(e, OPTION_PSH, text, 2) {
                 let flags = e.call(RENDER_FLAGS_GET, &args![]).u32();
                 if flags & 0x20 == 0 {
-                    fn_005bf840(e, 1);
+                    e.call(0x005b_f840, &engine_core::args![1u8]);
                     let tes = e.global::<u32>(TES_SINGLETON);
                     let target = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, tes));
                     e.call(PSH_ENABLE, &args![target]);
                     let current = e.call(RENDER_FLAGS_GET, &args![]).u16();
                     e.call(RENDER_FLAGS_SET, &args![(current | 0x20) as u32]);
                 } else {
-                    fn_005bf840(e, 0);
+                    e.call(0x005b_f840, &engine_core::args![0u8]);
                     e.call(PSH_DISABLE, &args![0u32]);
                     let current = e.call(RENDER_FLAGS_GET, &args![]).u16();
                     e.call(RENDER_FLAGS_SET, &args![(current & !0x20) as u32]);
@@ -3030,7 +3030,7 @@ pub fn script_set_pos_base(e: &mut Engine, reference: Ptr, axis: u8, value: f32)
 // Translated from 005c0860 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Whether [`fn_005c0880`] answers 4.
 pub fn fn_005c0860(e: &mut Engine, this: Ptr) -> bool {
-    fn_005c0880(e, this) == 4
+    e.call(0x005c_0880, &engine_core::args![this]).u32() == 4
 }
 
 // Translated from 005c0880 (decompiled, FalloutNV.exe 1.4.0.525)

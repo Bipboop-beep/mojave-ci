@@ -24,8 +24,6 @@ const ARRAY_SET_SIZE: u32 = 0x006f_2290;
 const ARRAY_ADD: u32 = 0x007c_b2e0;
 /// `(this, index, count)` removes `count` items from `index`.
 const ARRAY_MOVE_ITEMS: u32 = 0x009a_4320;
-/// `vsprintf`-style `(buffer, format, argument list)`, cdecl.
-const FORMAT_LIST: u32 = 0x0040_7000;
 /// The setting `AddNoteVarArgs` consults.
 const NOTES_ENABLED_SETTING: u32 = 0x011d_e0a4;
 /// Size of the note buffer.
@@ -105,7 +103,17 @@ pub fn bgs_save_load_history_add_note_var_args(
         return;
     }
     e.with_stack(NOTE_BUFFER_SIZE, |e, buffer| {
-        let length = e.call(FORMAT_LIST, &args![buffer, format, list]).i32();
+        let length = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_7000,
+            crate::dispatch::forward::forward_vsprintf(
+                e,
+                crate::word_as(buffer),
+                crate::word_as(format),
+                crate::word_as(list)
+            )
+        ))
+        .i32();
         if length > 0 {
             let size = (length + 1) as u32;
             let note = typed_call!(

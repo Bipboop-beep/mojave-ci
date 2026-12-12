@@ -1275,7 +1275,7 @@ pub fn fn_00547ad0(
         return;
     }
     let world = world_space(e, this);
-    let name = fn_00548210(e, world);
+    let name: Ptr = e.call(0x0054_8210, &engine_core::args![world]).ptr();
     if e.mem.u8(name.addr()) == 0 {
         return;
     }
@@ -1604,7 +1604,10 @@ pub fn tes_object_cell_add_reference(
     e.call(REFERENCE_ADD_LIGHT_TO_SCENE, &args![reference, 0u32]);
     let parent = e.call(REFERENCE_PARENT_CELL, &args![reference]).ptr::<()>();
     if !e.call(CELL_IS_INTERIOR, &args![parent]).bool() {
-        if fn_00548700(e, reference.cast()) && !list_contains(e, KIND_LIST_A, reference.addr()) {
+        if e.call(0x0054_8700, &engine_core::args![reference.cast::<()>()])
+            .bool()
+            && !list_contains(e, KIND_LIST_A, reference.addr())
+        {
             push_front_value(e, KIND_LIST_A, reference.addr());
         }
         if e.call(FORM_FLAG_20000000, &args![reference]).bool()
@@ -2088,7 +2091,10 @@ fn attach_portal(e: &mut Engine, this: Ptr<TESObjectCELL>, reference: Ptr) {
         e.call(OBJECT_SET_NAME, &args![node, name]);
         e.call(FIXED_STRING_DESTRUCT, &args![name]);
     });
-    fn_00549610(e, Ptr::new(shape), node);
+    e.call(
+        0x0054_9610,
+        &engine_core::args![Ptr::<()>::new(shape), node],
+    );
     let graph = e.call(CELL_PORTAL_GRAPH, &args![this]).u32();
     let graph_node = e.call(PORTAL_GRAPH_NODE, &args![graph]).u32();
     e.vcall(graph_node, NODE_SLOT_ATTACH_CHILD, &args![node, 1u32]);

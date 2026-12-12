@@ -64,7 +64,6 @@ const WORLD_SPACE: u32 = 0x0057_5d70;
 const PATHING_LOCATION_NEW: u32 = 0x006d_ce10;
 const FIND_POINT_NEAR: u32 = 0x006d_4570;
 const REQUEST_SET_RADIUS: u32 = 0x0050_7610;
-const LOCATION_TYPE: u32 = 0x0067_8ca0;
 const BLOCK_TEST_A: u32 = 0x0043_7bf0;
 const BLOCK_TEST_B: u32 = 0x0043_7bd0;
 const BODY_PART_CONDITION: u32 = 0x0064_6800;
@@ -401,7 +400,14 @@ pub fn move_to_navmesh_point(e: &mut Engine, this: Ptr, force: bool) -> bool {
             }
             if !refused && package_location(e, package) != 0 {
                 let location = package_location(e, package);
-                if e.call(LOCATION_TYPE, &args![location]).i32() == 3
+                if typed_call!(
+                    crate::forms::FAMILY,
+                    0x0067_8ca0,
+                    crate::forms::records::package_location_get_loc_type(
+                        e,
+                        crate::word_as(location)
+                    )
+                ) == 3
                     && typed_call!(
                         forms::FAMILY,
                         0x0067_6280,

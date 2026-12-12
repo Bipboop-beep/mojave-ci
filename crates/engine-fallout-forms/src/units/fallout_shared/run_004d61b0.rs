@@ -1114,7 +1114,9 @@ pub fn fn_004d80b0(e: &mut Engine, this: Ptr, parent: u32, object: u32) {
         } else {
             let first = e.call(IS_KIND_OF, &args![0x0126_8198u32, object]).u32();
             if first != 0 {
-                let inner = fn_004d8510(e, Ptr::new(first));
+                let inner = e
+                    .call(0x004d_8510, &engine_core::args![Ptr::<()>::new(first)])
+                    .u32();
                 fn_004d80b0(e, this, created, inner);
             } else {
                 let last = e.call(IS_KIND_OF, &args![0x0126_818cu32, object]).u32();

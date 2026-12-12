@@ -169,7 +169,10 @@ pub fn fn_0061cb60(e: &mut Engine, this: Ptr, first: u32) {
         };
         e.call(RESPONSE_COPY, &args![copy, source]);
         if previous != 0 {
-            fn_0061cc40(e, Ptr::new(previous), copy);
+            e.call(
+                0x0061_cc40,
+                &engine_core::args![Ptr::<()>::new(previous), copy],
+            );
         } else {
             fn_0061cc60(e, this, copy);
         }
@@ -329,7 +332,10 @@ pub fn tes_topic_info_get_response_list(e: &mut Engine, this: Ptr, list: Ptr) ->
                 let size = e.call(CHUNK_SIZE, &args![file]).u32();
                 e.with_stack(size, |e, buffer| {
                     e.call(GET_CHUNK_DATA, &args![file, buffer, size]);
-                    fn_0061eb40(e, Ptr::new(response), buffer);
+                    e.call(
+                        0x0061_eb40,
+                        &engine_core::args![Ptr::<()>::new(response), buffer],
+                    );
                 });
             }
             CHUNK_SNAM | CHUNK_LNAM if response != 0 => {
@@ -919,7 +925,7 @@ pub fn fn_0061cf40(e: &mut Engine, this: Ptr) {
     e.call(SET_FORM_TYPE, &args![this, 0x46u32]);
     e.mem.set_u32(base + 0x38, 0);
     e.mem.set_u32(base + 0x48, 0);
-    fn_0061cfd0(e, this, EMPTY_STRING);
+    e.call(0x0061_cfd0, &engine_core::args![this, EMPTY_STRING]);
     e.call(INFO_SET_00409480, &args![this, 0u32]);
     e.call(INFO_SET_0087CE80, &args![this, 0u32]);
     e.call(INFO_SET_0087CE80, &args![this, 0u32]);
@@ -1265,7 +1271,7 @@ pub fn tes_topic_info_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 CHUNK_RNAM => {
                     e.with_stack(0x100, |e, buffer| {
                         e.call(GET_CHUNK_DATA, &args![file, buffer, 0x100u32]);
-                        fn_0061cfd0(e, this, buffer.addr());
+                        e.call(0x0061_cfd0, &engine_core::args![this, buffer.addr()]);
                     });
                 }
                 CHUNK_KNAM => {
@@ -2054,7 +2060,7 @@ pub fn fn_0061e330(e: &mut Engine, this: Ptr, form: u32) {
     }
     let holder = e.call(INFO_TEXT_HOLDER, &args![source]).u32();
     let text = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
-    fn_0061cfd0(e, this, text);
+    e.call(0x0061_cfd0, &engine_core::args![this, text]);
     let other = e.mem.u32(source.wrapping_add(0x40));
     if other == 0 {
         e.call(INFO_SET_0087CE80, &args![this, 0u32]);

@@ -1008,7 +1008,7 @@ pub fn fo_rendered_menu_initialize(e: &mut Engine, this: Ptr<FORenderedMenu>) {
         if texture == 0 {
             e.call(DEBUG_MESSAGE, &args![NO_TEXTURE_MESSAGE]);
         }
-        fn_007fc2b0(e, this, texture);
+        e.call(0x007f_c2b0, &engine_core::args![this, texture]);
         let address = e.call(SETTING_VALUE, &args![BLUR_RADIUS_SETTING]).u32();
         let value = x87_quiet_bits(e.mem.u32(address));
         e.mem.set_u32(base + 0x40, value);

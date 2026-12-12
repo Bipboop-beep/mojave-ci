@@ -283,7 +283,10 @@ pub fn hkp_world_constraint_util_add_constraint(e: &mut Engine, _unused_0: u32, 
         }
         let capacity = e.mem.u16(list + 6) & 0x3fff;
         let first_to_fix = if (count as u16) < capacity { index } else { 0 };
-        fn_00d27f50(e, Ptr::new(list), index, Ptr::new(record));
+        e.call(
+            0x00d2_7f50,
+            &engine_core::args![Ptr::<()>::new(list), index, Ptr::<()>::new(record)],
+        );
         let mut fix = first_to_fix;
         while fix < u32::from(e.mem.u16(list + 4)) {
             let slot = e.mem.u32(list) + fix * RECORD_SIZE;

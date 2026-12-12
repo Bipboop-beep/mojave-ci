@@ -36,7 +36,6 @@ const ACTOR_BASE_GET_HEALTH: u32 = 0x005f_0b00;
 const DOOR_TELEPORT_DATA_INIT_ITEM: u32 = 0x0043_a590;
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 const DATA_HANDLER_GET_REPUTATION: u32 = 0x0046_1630;
-const MAP_MARKER_SET_REPUTATION: u32 = 0x0043_7730;
 const DECAL_REFS_INIT_ITEM: u32 = 0x0043_3db0;
 const REFLECTOR_REFS_INIT_ITEM: u32 = 0x0043_3ed0;
 const LIT_WATER_REFS_INIT_ITEM: u32 = 0x0043_4050;
@@ -370,7 +369,15 @@ fn fix_up_map_marker(e: &mut Engine, marker: u32) {
         let reputation = e
             .call(DATA_HANDLER_GET_REPUTATION, &args![handler, reputation_id])
             .u32();
-        e.call(MAP_MARKER_SET_REPUTATION, &args![marker, reputation]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_7730,
+            crate::cell_refs::records::set_extra_say_to_topic_info_p_topic(
+                e,
+                crate::word_as(marker),
+                crate::word_as(reputation)
+            )
+        );
     }
 }
 

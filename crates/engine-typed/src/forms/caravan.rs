@@ -149,7 +149,11 @@ pub fn card_destruct(e: &mut Engine, this: Ptr) {
         crate::forms::component_parts::value_form_destruct(e, crate::word_as(base + 0x78))
     );
     e.call(0x0047_a1a0, &args![base + 0x68]);
-    e.call(0x0040_2c40, &args![base + 0x5c]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_2c40,
+        crate::dispatch::forward::forward_texture_destruct(e, crate::word_as(base + 0x5c))
+    );
     e.call(0x0048_a490, &args![base + 0x3c]);
     typed_call!(
         crate::forms::FAMILY,

@@ -43,7 +43,6 @@ const EDGE_POINT: u32 = 0x006b_9c20;
 const POINT_NEW: u32 = 0x0068_15c0;
 const ALLOCATE: u32 = 0x0040_1000;
 const FREE: u32 = 0x0040_1030;
-const MEMCPY_S: u32 = 0x004b_7580;
 const SWAP_HALF: u32 = 0x0040_7a90;
 const STREAM_SWAPS_BYTES: u32 = 0x0040_1680;
 const TRIANGLE_ARRAY_REALLOCATE: u32 = 0x005e_fc90;
@@ -518,7 +517,17 @@ pub fn load(e: &mut Engine, this: Ptr<NavMeshBounds>, data: u32, stream: Ptr, _u
         let bytes = count(e, vertices).wrapping_mul(0xc);
         let room = count(e, vertices).wrapping_mul(0xc);
         let first = vertex(e, vertices, 0);
-        e.call(MEMCPY_S, &args![first, room, data, bytes]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x004b_7580,
+            crate::dispatch::forward::globalfunc_forward_crt_memcpy_s(
+                e,
+                crate::word_as(first),
+                crate::word_as(room),
+                crate::word_as(data),
+                crate::word_as(bytes)
+            )
+        );
         if stream_swaps(e, stream) {
             let mut index = 0u32;
             while index < u32::from(e.mem.u16(vertex_count)) {
@@ -543,7 +552,17 @@ pub fn load(e: &mut Engine, this: Ptr<NavMeshBounds>, data: u32, stream: Ptr, _u
         let bytes = count(e, triangles).wrapping_mul(6);
         let room = count(e, triangles).wrapping_mul(6);
         let first = typed_call!(FAMILY, 0x0069_ccf0, triangle_at(e, triangles, 0));
-        e.call(MEMCPY_S, &args![first, room, data, bytes]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x004b_7580,
+            crate::dispatch::forward::globalfunc_forward_crt_memcpy_s(
+                e,
+                crate::word_as(first),
+                crate::word_as(room),
+                crate::word_as(data),
+                crate::word_as(bytes)
+            )
+        );
         if stream_swaps(e, stream) {
             let mut index = 0u32;
             while index < u32::from(e.mem.u16(triangle_count)) {

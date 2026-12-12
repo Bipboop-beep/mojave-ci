@@ -67,7 +67,6 @@ const DISABLED_TIME: u32 = 0x0109_6324;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// The base constructor and member copy, `NiTimeController::SetTarget` and its destructor body.
 const BASE_CONSTRUCTOR: u32 = 0x00a5_7640;
-const BASE_COPY_MEMBERS: u32 = 0x00a5_7620;
 const SET_TARGET: u32 = 0x00a6_d450;
 const TIME_CONTROLLER_DESTRUCT: u32 = 0x00a6_d290;
 /// `NiSprintf` (`cdecl`: buffer, size, format, ...).
@@ -584,7 +583,16 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: u32) -> Ptr {
     } else {
         typed_call!(FAMILY, 0x00a4_6740, construct(e, Ptr::new(block), 0, 0, 0))
     };
-    e.call(BASE_COPY_MEMBERS, &args![this, clone, cloning]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a5_7620,
+        crate::dispatch::forward::forward_28(
+            e,
+            crate::word_as(this),
+            crate::word_as(clone),
+            crate::word_as(cloning)
+        )
+    );
     let last = e.mem.u32(at.wrapping_add(LAST_INDEX));
     e.mem.set_u32(clone.addr().wrapping_add(LAST_INDEX), last);
     let shader = e.mem.u8(at.wrapping_add(SHADER_MAP));

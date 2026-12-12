@@ -2025,7 +2025,7 @@ pub fn fn_00d78720(e: &mut Engine, this: Ptr<HkgpConvexHull>, margin: f32, param
                 e.mem.set_u32(array, e.mem.u32(list));
                 e.mem.set_u32(array + 4, e.mem.u32(list + 4));
                 e.mem.set_u32(array + 8, 0x10);
-                let configuration = fn_00d74e00(e, this);
+                let configuration: Ptr = e.call(0x00d7_4e00, &engine_core::args![this]).ptr();
                 if dimensions == 2 {
                     e.with_stack(0x10, |e, third| {
                         let third = fn_00d74e50(e, this, third);
@@ -2076,7 +2076,7 @@ pub fn fn_00d78720(e: &mut Engine, this: Ptr<HkgpConvexHull>, margin: f32, param
             let dimensions = hkgp_convex_hull_get_dimensions(e, this);
             let data = e.mem.u32(list);
             let size = e.mem.i32(list + 4);
-            let configuration = fn_00d74e00(e, this);
+            let configuration: Ptr = e.call(0x00d7_4e00, &engine_core::args![this]).ptr();
             if dimensions == 2 {
                 e.with_stack(0x10, |e, third| {
                     let third = fn_00d74e50(e, this, third);
@@ -2286,7 +2286,7 @@ pub fn fn_00d78ea0(e: &mut Engine, mode: u32, hulls: Ptr, count: i32) -> Ptr<Hkg
         e.mem.set_u32(list + 4, 0);
         e.mem.set_u32(list + 8, 0x8000_0000);
         let first = hull_at(e, 0);
-        let implementation = fn_00d74e00(e, first).addr();
+        let implementation = e.call(0x00d7_4e00, &engine_core::args![first]).u32();
         e.with_stack(0x10, |e, config| {
             let config = config.addr();
             for word in 0..4 {

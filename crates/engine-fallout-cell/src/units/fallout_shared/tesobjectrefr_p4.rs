@@ -3178,7 +3178,10 @@ pub fn tes_object_refr_move_ref_to_new_space(
     }
     if node != 0 {
         flagged = e.call(0x0068_38b0, &args![node]).u32();
-        if flagged != 0 && fn_00573eb0(e, Ptr::new(flagged)) {
+        if flagged != 0
+            && e.call(0x0057_3eb0, &engine_core::args![Ptr::<()>::new(flagged)])
+                .bool()
+        {
             fn_00573ed0(e, Ptr::new(flagged), 0);
             restore = true;
         }
@@ -4441,8 +4444,8 @@ pub fn fn_005764f0(e: &mut Engine, first: u32, second: u32) {
 /// [`fn_00576640`] and [`fn_00576660`] on it, and `second[4] = 0`.
 fn change_owner(e: &mut Engine, owner: u32, second: u32) {
     e.call(0x0049_02f0, &args![owner, 0u32]);
-    fn_00576640(e, Ptr::new(owner), 0);
-    fn_00576660(e, Ptr::new(owner), 1);
+    e.call(0x0057_6640, &engine_core::args![Ptr::<()>::new(owner), 0u8]);
+    e.call(0x0057_6660, &engine_core::args![Ptr::<()>::new(owner), 1u8]);
     e.mem.set_u8(second + 4, 0);
 }
 

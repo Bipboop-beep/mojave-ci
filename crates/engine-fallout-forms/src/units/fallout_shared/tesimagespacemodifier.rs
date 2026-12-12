@@ -550,8 +550,14 @@ pub fn fn_0052d260(e: &mut Engine, this: Ptr) {
             e.call(INTERPOLATOR_CLEAR, &args![interpolator, 0u32]);
         }
     }
-    fn_0052d3b0(e, Ptr::new(at + 0x534), 0);
-    fn_0052d3b0(e, Ptr::new(at + 0x558), 0);
+    e.call(
+        0x0052_d3b0,
+        &engine_core::args![Ptr::<()>::new(at + 0x534), 0u32],
+    );
+    e.call(
+        0x0052_d3b0,
+        &engine_core::args![Ptr::<()>::new(at + 0x558), 0u32],
+    );
     for offset in [
         0x504u32, 0x51c, 0x57c, 0x594, 0x5ac, 0x5c4, 0x5dc, 0x5f4, 0x60c, 0x624, 0x63c,
     ] {

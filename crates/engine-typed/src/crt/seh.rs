@@ -44,8 +44,6 @@ const SECURITY_COOKIE: u32 = 0x011c_16bc;
 const SECURITY_CHECK_COOKIE: u32 = 0x00ec_408c;
 /// `__except_handler4` (`00ecc8e0`), the handler `__SEH_prolog4` registers.
 const EXCEPT_HANDLER4: u32 = 0x00ec_c8e0;
-/// The `RtlUnwind` thunk (`00ee8210`, stdcall: frame, target address, record, value).
-const RTL_UNWIND: u32 = 0x00ee_8210;
 /// The addresses `__global_unwind2` (`00edf4f0`) and `_EH4_GlobalUnwind` (`00ed8773`) give
 /// `RtlUnwind` to come back to (the instruction after each call).
 const GLOBAL_UNWIND2_TARGET: u32 = 0x00ed_f4f0;
@@ -330,9 +328,16 @@ pub fn eh4_transfer_to_handler(e: &mut Engine, handler: u32, frame: u32) -> u32 
 /// `_EH4_GlobalUnwind` (LIBCMT/exsup4.asm; `ECX` the registration node): `RtlUnwind(node,
 /// 00ed8773, 0, 0)`, the instruction after the call as the target.
 pub fn eh4_global_unwind(e: &mut Engine, node: u32) {
-    e.call(
-        RTL_UNWIND,
-        &args![node, EH4_GLOBAL_UNWIND_TARGET, 0u32, 0u32],
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ee_8210,
+        crate::dispatch::forward::forward_82(
+            e,
+            crate::word_as(node),
+            crate::word_as(EH4_GLOBAL_UNWIND_TARGET),
+            engine_core::Ptr::new(0),
+            engine_core::Ptr::new(0)
+        )
     );
 }
 
@@ -563,7 +568,17 @@ fn run_handler4(
 /// `__global_unwind2` (LIBCMT/exsup.asm; cdecl: the frame): `RtlUnwind(frame, 00edf4f0, 0, 0)`,
 /// the instruction after the call as the target.
 pub fn global_unwind2(e: &mut Engine, frame: u32) {
-    e.call(RTL_UNWIND, &args![frame, GLOBAL_UNWIND2_TARGET, 0u32, 0u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ee_8210,
+        crate::dispatch::forward::forward_82(
+            e,
+            crate::word_as(frame),
+            crate::word_as(GLOBAL_UNWIND2_TARGET),
+            engine_core::Ptr::new(0),
+            engine_core::Ptr::new(0)
+        )
+    );
 }
 
 // Typed from 00edf53d

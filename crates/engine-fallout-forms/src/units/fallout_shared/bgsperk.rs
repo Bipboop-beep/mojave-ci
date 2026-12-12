@@ -1435,7 +1435,7 @@ pub fn bgs_quest_perk_entry_save(e: &mut Engine, this: Ptr) {
         e.call(SWAP_QUEST_DATA, &args![base + 8]);
     }
     e.mem.set_u32(base + 8, quest);
-    fn_005e9690(e, this);
+    e.call(0x005e_9690, &engine_core::args![this]);
 }
 
 // Translated from 005e9ba0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1490,7 +1490,7 @@ pub fn bgs_ability_perk_entry_save(e: &mut Engine, this: Ptr) {
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, ability));
         e.call(ADD_CHUNK_WORD, &args![CHUNK_DATA, id]);
     }
-    fn_005e9690(e, this);
+    e.call(0x005e_9690, &engine_core::args![this]);
 }
 
 // Translated from 005e9f20 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1632,7 +1632,7 @@ pub fn bgs_entry_point_perk_entry_save(e: &mut Engine, this: Ptr) {
     if data != 0 {
         e.vcall(data, 0x10, &[]);
     }
-    fn_005e9690(e, this);
+    e.call(0x005e_9690, &engine_core::args![this]);
 }
 
 // Translated from 005eaa80 (decompiled, FalloutNV.exe 1.4.0.525)

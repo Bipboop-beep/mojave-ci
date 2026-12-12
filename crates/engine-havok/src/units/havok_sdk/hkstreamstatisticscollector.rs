@@ -982,7 +982,10 @@ pub fn hk_stream_statistics_collector_add_referenced_object(
     let calculate = e.mem.u32(vtable.wrapping_add(8));
     e.call(calculate, &args![object, this, contents]);
     if flags & 1 == 0 {
-        hk_stream_statistics_collector_add_known(e, Ptr::new(this.addr()));
+        e.call(
+            0x00dd_f020,
+            &engine_core::args![Ptr::<()>::new(this.addr())],
+        );
     }
 }
 
@@ -1010,7 +1013,10 @@ pub fn hk_stream_statistics_collector_add_object(
     }
     e.call(ADD_CLASS_CONTENTS_ALL, &args![object, class, this]);
     if flags & 1 == 0 {
-        hk_stream_statistics_collector_add_known(e, Ptr::new(this.addr()));
+        e.call(
+            0x00dd_f020,
+            &engine_core::args![Ptr::<()>::new(this.addr())],
+        );
     }
 }
 

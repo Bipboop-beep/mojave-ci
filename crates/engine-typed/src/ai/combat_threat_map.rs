@@ -66,11 +66,9 @@ const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 const HAS_FORM_FLAG: u32 = 0x0044_4d00;
 const SCALED_EXPLOSION_RADIUS: u32 = 0x0047_7900;
 const FIND_RIGID_BODY_NODE: u32 = 0x004b_5260;
-const HAS_EXPLOSION_CAPABILITY: u32 = 0x004f_d360;
 const RIGID_BODY_VELOCITY: u32 = 0x0056_0d50;
 const FLOAT_REMAP: u32 = 0x0064_79a0;
 const AVOID_ARRAY_ADD: u32 = 0x0090_5450;
-const PROCESS_BLOCKS_AVOID: u32 = 0x0099_89d0;
 const THREAT_SET_UP: u32 = 0x009a_4690;
 const THREAT_IN_WINDOW: u32 = 0x009a_4960;
 const THREAT_WEIGHT: u32 = 0x009a_49b0;
@@ -1087,7 +1085,13 @@ pub fn add_threat_from_ref(e: &mut Engine, this: Ptr<CombatThreatMap>, reference
         0x004f_d3c0,
         crate::forms::fields::read_u32_at_84(e, crate::word_as(base))
     );
-    if e.call(HAS_EXPLOSION_CAPABILITY, &args![base]).u8() == 0 || sub == 0 {
+    if u8::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x004f_d360,
+        crate::dispatch::forward::forward_4(e, crate::word_as(base))
+    )) == 0
+        || sub == 0
+    {
         return;
     }
     let raw_radius = x87_quiet_bits(e.call(SCALED_EXPLOSION_RADIUS, &args![sub]).f32().to_bits());
@@ -1419,7 +1423,11 @@ pub fn avoid_nodes(
         0x008a_7f80,
         super::actor_ammo::combat_style(e, crate::word_as(other))
     );
-    if e.call(PROCESS_BLOCKS_AVOID, &args![process]).bool() {
+    if typed_call!(
+        crate::dispatch::FAMILY,
+        0x0099_89d0,
+        crate::dispatch::forward::combatstate_forward(e, crate::word_as(process))
+    ) {
         return Ptr::NULL;
     }
     let deadline = deadline_bits(e, time);

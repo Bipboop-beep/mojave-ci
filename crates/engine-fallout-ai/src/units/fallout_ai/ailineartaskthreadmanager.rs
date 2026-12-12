@@ -199,7 +199,7 @@ pub fn fn_008c73a0(e: &mut Engine, this: Ptr<AILinearTaskThreadManager>) {
         let thread = Ptr::new(e.mem.u32(slot));
         fn_008c74b0(e, thread);
         let thread = Ptr::new(e.mem.u32(slot));
-        fn_008c7490(e, thread);
+        e.call(0x008c_7490, &engine_core::args![thread]);
         let thread = e.mem.u32(slot);
         if thread != 0 {
             e.vcall(thread, 0x00, &args![1u32]);

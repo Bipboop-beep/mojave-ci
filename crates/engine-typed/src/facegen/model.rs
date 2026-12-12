@@ -110,7 +110,6 @@ const PRINT_MESSAGE: u32 = 0x005b_5e40;
 const NODE_CHILD_COUNT: u32 = 0x0043_b480;
 const NODE_CHILD: u32 = 0x0043_b4a0;
 const OBJECT_NAME: u32 = 0x0041_3f40;
-const FIXED_STRING_TEXT: u32 = 0x0043_b1b0;
 const COMPARE_TEXT: u32 = 0x0040_4dc0;
 const MESH_NAMES: u32 = 0x0119_b734;
 /// A child's slot that answers it as a geometry.
@@ -124,7 +123,6 @@ const REMOVE_PROPERTY: u32 = 0x00a5_b230;
 const REMOVE_ALL_CONTROLLERS: u32 = 0x00a5_c050;
 const REMOVE_ALL_EXTRA_DATA: u32 = 0x00a5_bfa0;
 const SKIN_INSTANCE: u32 = 0x0043_fad0;
-const SKIN_SET_ROOT: u32 = 0x0043_7730;
 const UPDATE_PROPERTIES: u32 = 0x00a5_a040;
 const UPDATE_DATA_CONSTRUCT: u32 = 0x0043_d410;
 const UPDATE: u32 = 0x00a5_9c60;
@@ -188,7 +186,6 @@ const MESH_TIMER: (u32, u32) = (0x38, 0x11e);
 /// `0065a840`: the mesh's name (`006505d0`, `thiscall` on the model), `strcpy_s`, `strrchr`,
 /// `strcat_s` (`cdecl`), `".egt"`, the buffer's size and `0065c2c0` (`thiscall` on the model).
 const MESH_NAME: u32 = 0x0065_05d0;
-const STRRCHR: u32 = 0x0040_ab30;
 const EGT_EXTENSION: u32 = 0x0106_5b90;
 const NAME_BUFFER: u32 = 0x104;
 const LOAD_EGT_DATA: u32 = 0x0065_c2c0;
@@ -597,7 +594,11 @@ fn wanted_child(e: &mut Engine, child: u32, kind: i32, count: u32) -> bool {
         0 if count == 1 => true,
         0 | 1 => {
             let name = e.call(OBJECT_NAME, &args![child]).u32();
-            let text = e.call(FIXED_STRING_TEXT, &args![name]).u32();
+            let text = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0043_b1b0,
+                crate::dispatch::forward::modelloader_forward(e, crate::word_as(name))
+            );
             let index = u32::from_ne_bytes(kind.to_ne_bytes());
             let wanted = e.mem.u32(MESH_NAMES.wrapping_add(index.wrapping_mul(4)));
             e.call(COMPARE_TEXT, &args![text, wanted]).u32() == 0
@@ -677,7 +678,15 @@ fn strip_geometry(e: &mut Engine, this: Ptr, keep_properties: u8) {
         let geometry = model_geometry(e, this);
         let skinned = model_geometry(e, this);
         let skin = e.call(SKIN_INSTANCE, &args![skinned]).u32();
-        e.call(SKIN_SET_ROOT, &args![skin, geometry]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_7730,
+            crate::cell_refs::records::set_extra_say_to_topic_info_p_topic(
+                e,
+                crate::word_as(skin),
+                crate::word_as(geometry)
+            )
+        );
     }
     let geometry = model_geometry(e, this);
     typed_call!(
@@ -940,7 +949,16 @@ pub fn texture_from_mesh_name(e: &mut Engine, this: Ptr) {
             0x0040_6d30,
             crate::crt::game_wrappers::strcpy_s(e, Ptr::new(buffer), NAME_BUFFER, Ptr::new(name))
         );
-        let dot = e.call(STRRCHR, &args![buffer, u32::from(b'.')]).u32();
+        let dot = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_ab30,
+            crate::dispatch::forward::magicitem_forward_crt_strrchr(
+                e,
+                crate::word_as(buffer),
+                u32::from(b'.')
+            )
+        )
+        .addr();
         if dot != 0 {
             e.mem.set_u8(dot, 0);
             typed_call!(

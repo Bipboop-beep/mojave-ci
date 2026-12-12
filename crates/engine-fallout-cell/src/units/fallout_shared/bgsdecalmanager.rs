@@ -1519,7 +1519,7 @@ fn add_decal_type_1(
                 e.mem.u64(frequency) as i64 as f64 * e.global::<f64>(MICROSECOND);
             e.call(QUERY_PERFORMANCE_COUNTER, &args![start]);
         }
-        let limit = fn_004a19f0(e);
+        let limit = e.call(0x004a_19f0, &[]).f32();
         let within = (length < limit) != (length == limit);
         if within || e.mem.u8(p + 0x77) != 0 || force {
             if setting_flag(e, SETTING_DEBUG_LOG) {
@@ -1545,7 +1545,7 @@ fn add_decal_type_1(
 /// within the limit (`fn_004a1a00`) and the skinned-decal count is under
 /// its cap, or `force` is set.
 fn projected_decal_allowed(e: &mut Engine, distance: f32, force: bool) -> bool {
-    let limit = fn_004a1a00(e);
+    let limit = e.call(0x004a_1a00, &[]).f32();
     let within = (distance < limit) != (distance == limit);
     if within {
         let cap = setting_int(e, SETTING_MAX_SKIN_DECALS) as u32;
@@ -1642,9 +1642,15 @@ fn add_decal_type_2(
         e.set_global(DECAL_CASTER, caster);
     }
     let caster = e.global::<u32>(DECAL_CASTER);
-    fn_004a1a10(e, Ptr::new(caster), 8, 0);
+    e.call(
+        0x004a_1a10,
+        &engine_core::args![Ptr::<()>::new(caster), 8u32, 0u8],
+    );
     let caster = e.global::<u32>(DECAL_CASTER);
-    fn_004a1a10(e, Ptr::new(caster), 0x1d, 0);
+    e.call(
+        0x004a_1a10,
+        &engine_core::args![Ptr::<()>::new(caster), 0x1du32, 0u8],
+    );
     let object_48 = e.mem.u32(p + 0x48);
     let texture_set = e.call(OBJECT_TEXTURE_SET, &args![object_48]).u32();
     let caster = e.global::<u32>(DECAL_CASTER);
@@ -2219,7 +2225,10 @@ fn projected_decals(e: &mut Engine, p: u32, target: u32, second: u32) -> Option<
             e.vcall(skin_node, 0xdc, &args![geometry, 1u32]);
             let skin_node = e.mem.u32(p + 0x50);
             let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, effect_slot));
-            fn_004a2c00(e, Ptr::new(held), skin_node);
+            e.call(
+                0x004a_2c00,
+                &engine_core::args![Ptr::<()>::new(held), skin_node],
+            );
             let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, effect_slot));
             e.with_stack(4, |e, temporary| {
                 let temporary = temporary.addr();
@@ -2465,8 +2474,14 @@ pub fn fn_004a2d50(e: &mut Engine, this: Ptr<BGSDecalEmitter>) {
             .f32();
         let caster = e.call(DECAL_CASTER_CREATE, &args![size, 1u32]).u32();
         e.call(DECAL_CASTER_SET_FLAG, &args![caster, 0u32]);
-        fn_004a1a10(e, Ptr::new(caster), 8, 0);
-        fn_004a1a10(e, Ptr::new(caster), 0x1d, 0);
+        e.call(
+            0x004a_1a10,
+            &engine_core::args![Ptr::<()>::new(caster), 8u32, 0u8],
+        );
+        e.call(
+            0x004a_1a10,
+            &engine_core::args![Ptr::<()>::new(caster), 0x1du32, 0u8],
+        );
         let effect = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, effect_slot));
         let parent = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, effect));
         let world = if parent != 0 {
@@ -2900,7 +2915,7 @@ pub fn fn_004a3b90(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// destructor body.
 pub fn fn_004a3bc0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), COLLECTOR_VTABLE);
-    fn_004a4440(e, this.byte_add(0x10));
+    e.call(0x004a_4440, &engine_core::args![this.byte_add(0x10)]);
     e.call(0x004a_3ae0, &engine_core::args![this]);
 }
 

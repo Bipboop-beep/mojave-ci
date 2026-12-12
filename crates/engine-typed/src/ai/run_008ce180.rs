@@ -292,8 +292,6 @@ const NODE_SETUP: u32 = 0x0046_a010;
 /// `004b66d0` and `004b6980`: a node's collision object count and object.
 const COLLISION_OBJECT_COUNT: u32 = 0x004b_66d0;
 const COLLISION_OBJECT: u32 = 0x004b_6980;
-/// `004aae30` (a saved name lookup).
-const LOOKUP_SAVED_NAME: u32 = 0x004a_ae30;
 /// `005b5e40` (a message) and the message at `01085d9c`.
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 const MESSAGE_COUNT_CHANGED: u32 = 0x0108_5d9c;
@@ -523,7 +521,16 @@ pub fn finish_init_load_game(e: &mut Engine, this: Ptr, a: u32, b: u32) {
                         crate::dispatch::scene::reference_3d(e, crate::word_as(collidee))
                     )
                     .addr();
-                    let closest = e.call(LOOKUP_SAVED_NAME, &args![node, name]).u32();
+                    let closest = typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x004a_ae30,
+                        crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                            e,
+                            crate::word_as(node),
+                            crate::word_as(name)
+                        )
+                    )
+                    .addr();
                     let target = e.mem.u32(at + COLLISION);
                     e.mem.set_u32(target + COLLISION_CLOSEST_OBJECT, closest);
                 } else {

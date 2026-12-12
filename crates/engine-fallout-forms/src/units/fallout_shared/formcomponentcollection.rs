@@ -71,7 +71,7 @@ pub fn form_component_collection_form_component_collection(
     e: &mut Engine,
     this: Ptr<FormComponentCollection>,
 ) -> Ptr<FormComponentCollection> {
-    fn_0047c540(e, this);
+    e.call(0x0047_c540, &engine_core::args![this]);
     this
 }
 
@@ -93,7 +93,7 @@ pub fn form_component_collection_init_form_component_array(
     this: Ptr<FormComponentCollection>,
     form: Ptr,
 ) {
-    fn_0047c540(e, this);
+    e.call(0x0047_c540, &engine_core::args![this]);
     e.set(this, FormComponentCollection::pFCArray, form);
     for (offset, target) in COMPONENT_CASTS {
         let component = e

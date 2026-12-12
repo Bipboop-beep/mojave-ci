@@ -380,7 +380,9 @@ pub fn fn_0083df80(
         let mut node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, data));
         let mut count = 0u32;
         while node != 0 {
-            if fn_0083e0a0(e, Ptr::new(node)) != 0
+            if e.call(0x0083_e0a0, &engine_core::args![Ptr::<()>::new(node)])
+                .u32()
+                != 0
                 && (e.get(this, MenuTopic::bGeneralTopic) == 0 || count == 0)
             {
                 let block = e.call(ALLOCATE, &args![0x2cu32]).u32();

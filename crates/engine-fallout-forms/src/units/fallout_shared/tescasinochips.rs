@@ -211,7 +211,7 @@ pub fn fn_00504570(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, 0x0102_6574);
     e.mem.set_u32(base + 0x18, 0x0102_6560);
-    fn_00504620(e, this);
+    e.call(0x0050_4620, &engine_core::args![this]);
     e.call(
         0x00ec_5fce,
         &args![base + 0x164, 0xcu32, 0xbu32, 0x0048_e2e0u32],

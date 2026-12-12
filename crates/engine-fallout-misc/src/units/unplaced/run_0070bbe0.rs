@@ -154,7 +154,9 @@ pub fn fn_0070bc20(e: &mut Engine, this: Ptr<InterfaceManager>) {
         } else {
             let eye = e.vcall(player, 0x1f4, &args![]).u32();
             copy_words(e, eye, position, 3);
-            let eye_height = fn_0070c3b0(e, Ptr::new(player)) as f64;
+            let eye_height = e
+                .call(0x0070_c3b0, &engine_core::args![Ptr::<()>::new(player)])
+                .f32() as f64;
             let scale = e.call(0x0056_7400, &args![player]).f64();
             let z = e.mem.f32(position + 8) as f64;
             e.mem.set_f32(position + 8, (scale * eye_height + z) as f32);

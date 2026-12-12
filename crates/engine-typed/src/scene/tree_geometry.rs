@@ -54,8 +54,6 @@ const TREE_ROCK_SPEED: u32 = 0x1c4;
 const TREE_RUSTLE_SPEED: u32 = 0x1cc;
 const PROPERTY_SET_TEXTURE: u32 = 0xdc;
 const PROPERTY_ADDITIONAL_DATA: u32 = 0xf4;
-/// Compares two leaf texture names (`cdecl`).
-const COMPARE_NAMES: u32 = 0x0040_8b20;
 
 /// `TESObjectTREE::CreateBillboardGeomData(0, &data)`, `NiAVObject::AttachProperty` and the lighting
 /// property: its constructor, `LoadTextureSet(name, set)` with `"STBB"`, `SetFlag(flag, on)`, the texture
@@ -832,7 +830,14 @@ fn leaf_textures_differ(e: &mut Engine, textures: Ptr<Textures>, maps: u16) -> b
         for second in first + 1..maps {
             let names = e.get(textures, Textures::m_pLeafTextureFilenames);
             let [a, b] = [first, second].map(|map| e.mem.u32(names + u32::from(map) * 4));
-            if e.call(COMPARE_NAMES, &args![a, b]).u32() != 0 {
+            if engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_8b20,
+                crate::dispatch::forward::forward_strcmp(e, crate::word_as(a), crate::word_as(b))
+            ))
+            .u32()
+                != 0
+            {
                 differ = true;
             }
         }

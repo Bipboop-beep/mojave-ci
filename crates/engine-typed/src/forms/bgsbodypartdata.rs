@@ -112,8 +112,6 @@ const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_GET_CHUNK_BYTES: u32 = 0x0047_2890;
 /// `TESFile::GetChunkData` (Xbox PDB): `thiscall` (file, pointer to a word).
 const FILE_GET_CHUNK_WORD: u32 = 0x0047_27f0;
-/// The size of the current chunk, `thiscall` (file).
-const FILE_CHUNK_SIZE: u32 = 0x0040_1660;
 /// `TESModel::LoadModelChunk` (Xbox PDB), `cdecl` (model, file).
 const MODEL_LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 /// A per-thread warning counter (`cdecl`, no arguments: the word at `+0x2B8` of the thread's TLS
@@ -123,8 +121,6 @@ const THREAD_WARNING_COUNT: u32 = 0x0046_e8a0;
 const ADD_FORM_TO_DATA_HANDLER: u32 = 0x0046_03b0;
 /// Appends the word at the pointer to a list (`thiscall` (list, pointer), `005ae3d0`).
 const LIST_APPEND: u32 = 0x005a_e3d0;
-/// Finds a node by name under a root (`cdecl` (root, name), `004aae30`).
-const FIND_NODE: u32 = 0x004a_ae30;
 /// `thiscall` on an object: a pointer derived from it (`0043fad0`).
 const OBJECT_DERIVED_POINTER: u32 = 0x0043_fad0;
 /// The `index`-th child getters of the limb functions (`thiscall` (container, index), `0043b4a0`
@@ -430,7 +426,14 @@ pub fn bgs_body_part_data_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             CHUNK_EDID => {
                 // The game takes a stack buffer as large as the chunk and reads
                 // at most 0x200 bytes into it.
-                let size = e.call(FILE_CHUNK_SIZE, &args![file]).u32();
+                let size = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1660,
+                    crate::forms::records::get_tes_file_m_actual_chunk_size(
+                        e,
+                        crate::word_as(file)
+                    )
+                );
                 let buffer = e.mem.alloc(size.max(1));
                 e.call(FILE_GET_CHUNK_BYTES, &args![file, buffer, 0x200u32]);
                 e.vcall(object, FORM_SET_EDITOR_ID_SLOT, &args![buffer]);
@@ -649,7 +652,16 @@ fn for_parts_below(
             0x007f_a950,
             crate::ai_queries::queries::held_package(e, crate::word_as(part))
         );
-        let mut node = e.call(FIND_NODE, &args![root, name]).u32();
+        let mut node = typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_ae30,
+            crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                e,
+                crate::word_as(root),
+                crate::word_as(name)
+            )
+        )
+        .addr();
         if node == 0 {
             continue;
         }

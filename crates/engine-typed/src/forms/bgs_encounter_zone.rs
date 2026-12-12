@@ -63,7 +63,6 @@ const FILE_GET_FORM_TYPE: u32 = 0x0047_2660;
 const FILE_GET_CHUNK: u32 = 0x0047_26b0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_GET_CHUNK_BYTES: u32 = 0x0047_2890;
-const FILE_CHUNK_SIZE: u32 = 0x0040_1660;
 const FILE_SWAPS: u32 = 0x0040_1680;
 const SWAP_WORD: u32 = 0x0050_3210;
 /// Type descriptors of `TESForm` and `BGSEncounterZone`.
@@ -191,7 +190,14 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             CHUNK_EDID => {
                 // The game takes a stack buffer as large as the chunk and reads at most 0x200
                 // bytes into it.
-                let size = e.call(FILE_CHUNK_SIZE, &args![file]).u32();
+                let size = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1660,
+                    crate::forms::records::get_tes_file_m_actual_chunk_size(
+                        e,
+                        crate::word_as(file)
+                    )
+                );
                 let buffer = e.mem.alloc(size.max(1));
                 e.call(FILE_GET_CHUNK_BYTES, &args![file, buffer, 0x200u32]);
                 e.vcall(this.addr(), FORM_SET_EDITOR_ID_SLOT, &args![buffer]);

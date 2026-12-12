@@ -3961,7 +3961,7 @@ pub fn script_set_target_falloff(e: &mut Engine, a: ScriptArgs) -> bool {
             if is_angle {
                 let factor = e.global::<f64>(DOUBLE_DEGREES_TO_RADIANS);
                 let radians = (f64::from(result) * factor) as f32;
-                result = fn_005b9e80(e, radians);
+                result = e.call(0x005b_9e80, &engine_core::args![radians]).f32();
             }
             e.mem.set_f32(address, result);
         }
@@ -5343,7 +5343,7 @@ pub fn fn_005bb9e0(e: &mut Engine, a: ScriptArgs) -> bool {
         if f64::from(x) == zero || f64::from(y) == zero {
             let object = e.call(FN_00450B80, &args![0u32]).u32();
             let list = e.call(FN_00454B30, &args![object]).u32();
-            fn_005bbc10(e, Ptr::new(list));
+            e.call(0x005b_bc10, &engine_core::args![Ptr::<()>::new(list)]);
             return true;
         }
         let default = e.global::<f32>(F32_0101B268);

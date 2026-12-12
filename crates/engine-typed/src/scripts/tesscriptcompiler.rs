@@ -177,7 +177,6 @@ const LINE_LIST_OF: u32 = 0x0061_3790;
 
 const ISALNUM: u32 = 0x00ec_89e9;
 const STRICMP: u32 = 0x0040_4dc0;
-const VSPRINTF: u32 = 0x0040_7000;
 const STRING_PRINTF: u32 = 0x0040_6f60;
 const CONSOLE_PRINT: u32 = 0x0070_3c00;
 const SCRIPT_LOG: u32 = 0x005b_5e40;
@@ -645,7 +644,7 @@ fn script_error(e: &mut Engine, data: Ptr, format: u32, rest: &[u32]) {
         for (i, word) in rest.iter().enumerate() {
             e.mem.set_u32(list + 4 * i as u32, *word);
         }
-        e.call(VSPRINTF, &args![buffer, format, list]);
+        typed_call!(crate::dispatch::FAMILY, 0x0040_7000, crate::dispatch::forward::forward_vsprintf(e, crate::word_as(buffer), crate::word_as(format), crate::word_as(list)));
         e.call(STRING_CONSTRUCT, &args![string]);
         let line = word_at(e, base, 0x1c);
         let name = string_text(e, base.wrapping_add(0xc));

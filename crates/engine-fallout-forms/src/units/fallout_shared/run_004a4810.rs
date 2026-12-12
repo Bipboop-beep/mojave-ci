@@ -129,7 +129,10 @@ pub fn fn_004a4990(e: &mut Engine, this: Ptr, allocator: u32) {
     if e.mem.u32(base + 8) & DONT_FREE_BUFFER == 0 {
         let capacity = e.call(ARRAY_CAPACITY, &args![this]).u32();
         let data = e.mem.u32(base);
-        fn_004a4a10(e, Ptr::new(allocator), data, capacity);
+        e.call(
+            0x004a_4a10,
+            &engine_core::args![Ptr::<()>::new(allocator), data, capacity],
+        );
     }
     e.mem.set_u32(base, 0);
     e.mem.set_u32(base + 8, DONT_FREE_BUFFER);

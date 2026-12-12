@@ -1076,7 +1076,10 @@ pub fn fn_007fe6c0(
                     e.call(0x0048_3710, &args![scope]);
                     let owner = e.call(0x0096_11e0, &args![me]).u32();
                     let menu = e.call(0x00a0_3c90, &args![owner]).u32();
-                    fn_007fe910(e, Ptr::new(menu), found as u32);
+                    e.call(
+                        0x007f_e910,
+                        &engine_core::args![Ptr::<()>::new(menu), found as u32],
+                    );
                     e.call(0x00e9_8fa0, &args![ray]);
                     return true;
                 }

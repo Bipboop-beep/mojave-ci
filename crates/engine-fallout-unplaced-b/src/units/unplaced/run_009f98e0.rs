@@ -631,7 +631,9 @@ pub fn fn_009fa310(e: &mut Engine, this: Ptr) -> u32 {
 /// Assigns `source` to the media-type block at `this + 0x34` (`009f9d50`)
 /// and returns its result when negative, 0 otherwise (`SETGE`/`SUB`/`AND`).
 pub fn fn_009fa330(e: &mut Engine, this: Ptr, source: Ptr) -> u32 {
-    let hr = fn_009f9d50(e, offset(this, 0x34), source);
+    let hr = e
+        .call(0x009f_9d50, &engine_core::args![offset(this, 0x34), source])
+        .u32();
     if failed(hr) {
         hr
     } else {

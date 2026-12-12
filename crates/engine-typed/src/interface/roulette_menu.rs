@@ -114,7 +114,6 @@ const WHEEL_NODE_NAME: u32 = 0x0107_6348;
 /// `004aae30` (`cdecl`: a child by name).
 const ROTATION: u32 = 0x004a_0c90;
 const SET_ROTATION: u32 = 0x0043_fa80;
-const GET_OBJECT_BY_NAME: u32 = 0x004a_ae30;
 /// The render function's callees: the renderer's object process (`007148c0`, `RET 8`: a virtual
 /// slot +0x188 call), the culling source (`0045c670`) and accumulator (`008d80e0`), the culling
 /// mode's push (`00c4f270`, `RET 4`) and pop (`00c4f2d0`), the interface's texture
@@ -977,9 +976,16 @@ pub fn roulette_menu_shift_wheel_texture(e: &mut Engine, this: Ptr, number: u32)
         }
         e.call(ROTATION, &args![matrix, x87_quiet_bits(angle)]);
         let table = e.mem.u32(base.wrapping_add(TABLE_GEOMETRY));
-        let wheel = e
-            .call(GET_OBJECT_BY_NAME, &args![table, WHEEL_NODE_NAME])
-            .u32();
+        let wheel = typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_ae30,
+            crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                e,
+                crate::word_as(table),
+                crate::word_as(WHEEL_NODE_NAME)
+            )
+        )
+        .addr();
         if wheel != 0 {
             e.call(SET_ROTATION, &args![wheel, matrix]);
         }
@@ -2501,9 +2507,16 @@ fn idle_betting(e: &mut Engine, this: Ptr, x: u32, y: u32) {
             }
             let record = bet_tile(base, index);
             let grid = e.mem.u32(base.wrapping_add(GRID_GEOMETRY));
-            let found = e
-                .call(GET_OBJECT_BY_NAME, &args![grid, record.wrapping_add(0x1c)])
-                .u32();
+            let found = typed_call!(
+                crate::dispatch::FAMILY,
+                0x004a_ae30,
+                crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                    e,
+                    crate::word_as(grid),
+                    crate::word_as(record.wrapping_add(0x1c))
+                )
+            )
+            .addr();
             e.mem.set_u32(base.wrapping_add(CURRENT_BET_FACE), found);
             if found == 0 {
                 e.with_stack(4, |e, fixed| {
@@ -2688,14 +2701,28 @@ pub fn roulette_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
     let cursor = e.mem.u32(base.wrapping_add(CURSOR_GEOMETRY));
     set_translate(e, cursor, 0.0f32.to_bits(), 0.0f32.to_bits(), raised);
     let cursor = e.mem.u32(base.wrapping_add(CURSOR_GEOMETRY));
-    let valid = e
-        .call(GET_OBJECT_BY_NAME, &args![cursor, VALID_FACE_NAME])
-        .u32();
+    let valid = typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_ae30,
+        crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+            e,
+            crate::word_as(cursor),
+            crate::word_as(VALID_FACE_NAME)
+        )
+    )
+    .addr();
     e.mem.set_u32(base.wrapping_add(VALID_BET_FACE), valid);
     let cursor = e.mem.u32(base.wrapping_add(CURSOR_GEOMETRY));
-    let invalid = e
-        .call(GET_OBJECT_BY_NAME, &args![cursor, INVALID_FACE_NAME])
-        .u32();
+    let invalid = typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_ae30,
+        crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+            e,
+            crate::word_as(cursor),
+            crate::word_as(INVALID_FACE_NAME)
+        )
+    )
+    .addr();
     e.mem.set_u32(base.wrapping_add(INVALID_BET_FACE), invalid);
     typed_call!(
         crate::scene::FAMILY,
@@ -2720,9 +2747,16 @@ pub fn roulette_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
             .set_u32(base.wrapping_add(BET_SHADOW_GEOMETRY + 4 * index), copy);
     }
     let table = e.mem.u32(base.wrapping_add(TABLE_GEOMETRY));
-    let camera_node = e
-        .call(GET_OBJECT_BY_NAME, &args![table, CAMERA_NODE_NAME])
-        .u32();
+    let camera_node = typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_ae30,
+        crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+            e,
+            crate::word_as(table),
+            crate::word_as(CAMERA_NODE_NAME)
+        )
+    )
+    .addr();
     typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,
@@ -3153,7 +3187,16 @@ pub fn roulette_menu_prepare_bet_tiles(e: &mut Engine, this: Ptr) {
                 units = b'1';
             }
             let grid = e.mem.u32(base.wrapping_add(GRID_GEOMETRY));
-            let mut node = e.call(GET_OBJECT_BY_NAME, &args![grid, name]).u32();
+            let mut node = typed_call!(
+                crate::dispatch::FAMILY,
+                0x004a_ae30,
+                crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+                    e,
+                    crate::word_as(grid),
+                    crate::word_as(name)
+                )
+            )
+            .addr();
             if node == 0 {
                 node = e.with_stack(4, |e, fixed| {
                     let made = e.call(FIXED_STRING_CONSTRUCT, &args![fixed, name]).u32();

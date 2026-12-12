@@ -81,7 +81,6 @@ const FIELD_WORD: u32 = 4;
 const WORD_MASK: u32 = 0xffff;
 const SHIFT_MASK: u32 = 0x1f;
 const GET_CHUNK: u32 = 0x0047_26b0;
-const CHUNK_SIZE: u32 = 0x0040_1660;
 const READ_CHUNK: u32 = 0x0047_2890;
 const ICON: u32 = 0x4e4f_4349;
 const MAP_CHUNK: u32 = 0x504d_4452;
@@ -151,7 +150,6 @@ const CURRENT_WEATHER: u32 = 0x24;
 const DELETE_POINT_LIST: u32 = 0x004f_0a10;
 const CAST_DATA: u32 = 0x0118_99cc;
 const CAST_WEATHER: u32 = 0x0118_99e8;
-const RANDOM_WEATHER: u32 = 0x004f_10b0;
 const IMPOSTER_CHUNK: u32 = 0x4449_4452;
 const FILE_FIXES_IDS: u32 = 0x0040_1680;
 const CAST_REFERENCE: u32 = 0x0118_41cc;
@@ -473,7 +471,14 @@ pub fn load_region(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         }
         match tag {
             EDITOR_ID_CHUNK => {
-                let size = e.call(CHUNK_SIZE, &args![file]).u32();
+                let size = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1660,
+                    crate::forms::records::get_tes_file_m_actual_chunk_size(
+                        e,
+                        crate::word_as(file)
+                    )
+                );
                 e.with_stack(
                     size.wrapping_add(STACK_ALIGNMENT - 1) & !(STACK_ALIGNMENT - 1),
                     |e, block| {
@@ -749,7 +754,11 @@ pub fn load_sound_data(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             });
         }
         SOUND_CHUNK => {
-            let size = e.call(CHUNK_SIZE, &args![file]).u32();
+            let size = typed_call!(
+                crate::forms::FAMILY,
+                0x0040_1660,
+                crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
+            );
             if size == SECOND_WORD {
                 return false;
             }
@@ -1195,7 +1204,11 @@ pub fn load_grass_data(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     if file.is_null() || e.call(GET_CHUNK, &args![file]).u32() != GRASS_CHUNK {
         return false;
     }
-    let size = e.call(CHUNK_SIZE, &args![file]).u32();
+    let size = typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1660,
+        crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
+    );
     let count = size / POINT_SIZE;
     if size % POINT_SIZE != 0 {
         let name = typed_call!(
@@ -1760,7 +1773,11 @@ pub fn load_points(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     if file.is_null() || e.call(GET_CHUNK, &args![file]).u32() != POINTS_CHUNK {
         return false;
     }
-    let size = e.call(CHUNK_SIZE, &args![file]).u32();
+    let size = typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1660,
+        crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
+    );
     let count = size / POINT_SIZE;
     if size % POINT_SIZE != 0 {
         let name = typed_call!(
@@ -1953,7 +1970,11 @@ pub fn load_imposter_data(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     if file.is_null() || e.call(GET_CHUNK, &args![file]).u32() != IMPOSTER_CHUNK {
         return false;
     }
-    let size = e.call(CHUNK_SIZE, &args![file]).u32();
+    let size = typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1660,
+        crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
+    );
     let count = size / SECOND_WORD;
     let ids = allocate(e, count * SECOND_WORD);
     e.call(READ_CHUNK, &args![file, ids, size]);
@@ -2075,7 +2096,11 @@ pub fn update_weather(e: &mut Engine, this: Ptr) {
         crt::rtti::rt_dyn_cast(e, found, 0, CAST_DATA, CAST_WEATHER, 0)
     );
     if weather != 0 {
-        let current = e.call(RANDOM_WEATHER, &args![weather]).u32();
+        let current = typed_call!(
+            crate::dispatch::FAMILY,
+            0x004f_10b0,
+            crate::dispatch::forward::tesweatherlist_forward_to_member(e, crate::word_as(weather))
+        );
         e.mem
             .set_u32(this.addr().wrapping_add(CURRENT_WEATHER), current);
     }
@@ -2926,7 +2951,11 @@ pub fn load_map_data(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     if file.is_null() || e.call(GET_CHUNK, &args![file]).u32() != MAP_CHUNK {
         return false;
     }
-    let size = e.call(CHUNK_SIZE, &args![file]).u32();
+    let size = typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1660,
+        crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
+    );
     e.with_stack(size, |e, buffer| {
         e.call(READ_CHUNK, &args![file, buffer, 0u32]);
         e.call(

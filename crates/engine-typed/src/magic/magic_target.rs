@@ -102,7 +102,6 @@ const ALCHEMY_9C: u32 = 0x9c;
 
 const EFFECT_HAS_STARTED: u32 = 0x0082_4060;
 const EFFECT_TARGET: u32 = 0x0059_bb30;
-const EFFECT_SET_DISPLACEMENT: u32 = 0x008d_8040;
 /// An effect item's actor value (thiscall), [`NO_ACTOR_VALUE`] without one.
 const ITEM_ACTOR_VALUE: u32 = 0x0040_3ea0;
 /// `SpellDispelData`'s constructor (thiscall).
@@ -1020,7 +1019,15 @@ pub fn displace_spell(e: &mut Engine, this: Ptr<MagicTarget>, displacing: u32, s
     let mut node = effect_list(e, this);
     while let Some(effect) = take_effect(e, &mut node) {
         if effect != 0 && spell_of(e, effect) == spell {
-            e.call(EFFECT_SET_DISPLACEMENT, &args![effect, displacing]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x008d_8040,
+                crate::ai::records::low_process_set_generic_location(
+                    e,
+                    crate::word_as(effect),
+                    crate::word_as(displacing)
+                )
+            );
             engine_core::typed_call!(
                 crate::magic::FAMILY,
                 0x0080_43f0,

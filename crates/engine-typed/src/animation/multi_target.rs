@@ -40,7 +40,6 @@ const SLOT_IS_TRANSFORM_VALUE_SUPPORTED: u32 = 0xb8;
 const SLOT_GUARANTEE_TIME_RANGE: u32 = 0xc4;
 /// The Ni allocator, the base constructor and the base member copy.
 const BASE_CONSTRUCTOR: u32 = 0x00a2_f8c0;
-const BASE_COPY_MEMBERS: u32 = 0x00a2_f8a0;
 /// `NiTimeController`'s flags byte (+8).
 const FLAGS: u32 = 0x8;
 /// The memory manager (`011f6238`) with its allocate (`00aa3e40`) and free (`00aa4060`); the
@@ -228,7 +227,16 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> Ptr {
         crate::crt::ni_file::allocate(e, MULTI_TARGET_SIZE)
     );
     if object == 0 {
-        e.call(BASE_COPY_MEMBERS, &args![this, 0u32, cloning]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a2_f8a0,
+            crate::dispatch::forward::forward_27(
+                e,
+                crate::word_as(this),
+                engine_core::Ptr::new(0),
+                crate::word_as(cloning)
+            )
+        );
         return Ptr::NULL;
     }
     e.call(BASE_CONSTRUCTOR, &args![object]);
@@ -237,7 +245,16 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> Ptr {
     e.mem.set_u32(object + BLEND_INTERPS, 0);
     e.mem.set_u16(object + NUM_INTERPS, 0);
     e.mem.set_u32(object + LINKS, 0);
-    e.call(BASE_COPY_MEMBERS, &args![this, object, cloning]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a2_f8a0,
+        crate::dispatch::forward::forward_27(
+            e,
+            crate::word_as(this),
+            crate::word_as(object),
+            crate::word_as(cloning)
+        )
+    );
     Ptr::new(object)
 }
 

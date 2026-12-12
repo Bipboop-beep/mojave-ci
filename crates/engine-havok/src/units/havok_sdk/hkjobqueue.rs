@@ -269,7 +269,7 @@ pub fn fn_00d04450(e: &mut Engine, this: Ptr, mask: u32) {
             .u32(base.wrapping_add((index as u32).wrapping_mul(4)) + 0x78);
         release_semaphore(e, semaphore);
     }
-    hk_job_queue_unlock_queue(e, this, data);
+    e.call(0x00d0_4420, &engine_core::args![this, data]);
 }
 
 // Translated from 00d044c0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -750,7 +750,7 @@ pub fn fn_00d049d0(e: &mut Engine, this: Ptr, flag: u32) {
     if flag == 0 {
         fn_00d044f0(e, this, Ptr::new(data));
     }
-    hk_job_queue_unlock_queue(e, this, data);
+    e.call(0x00d0_4420, &engine_core::args![this, data]);
 }
 
 // Translated from 00d04a20 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -796,7 +796,7 @@ pub fn fn_00d04a80(e: &mut Engine, this: Ptr, offset: u32, wanted: i32) {
             }
         }
     }
-    hk_job_queue_unlock_queue(e, this, data);
+    e.call(0x00d0_4420, &engine_core::args![this, data]);
 }
 
 // Translated from 00d04b00 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -826,7 +826,7 @@ pub fn hk_job_queue_add_job_queue_locked(
 pub fn hk_job_queue_add_job(e: &mut Engine, this: Ptr, job: Ptr, flag: u32) {
     let data = hk_job_queue_lock_queue(e, this, 0);
     hk_job_queue_add_job_queue_locked(e, this, Ptr::new(data), job, flag);
-    hk_job_queue_unlock_queue(e, this, data);
+    e.call(0x00d0_4420, &engine_core::args![this, data]);
 }
 
 // Translated from 00d04b90 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -870,7 +870,7 @@ pub fn hk_job_queue_add_job_batch(e: &mut Engine, this: Ptr, batch: Ptr, flag: u
             }
         }
     }
-    hk_job_queue_unlock_queue(e, this, data);
+    e.call(0x00d0_4420, &engine_core::args![this, data]);
     profile_record(e, LABEL_END);
 }
 
@@ -905,7 +905,7 @@ pub fn hk_job_queue_finish_job(e: &mut Engine, this: Ptr, job: Ptr, keep: u32) {
         let job_type = u32::from(e.mem.u8(job.addr() + 1));
         decrement_u16(e, data.wrapping_add(job_type * 2));
     }
-    hk_job_queue_unlock_queue(e, this, data);
+    e.call(0x00d0_4420, &engine_core::args![this, data]);
     profile_record(e, LABEL_END);
 }
 
@@ -1336,7 +1336,7 @@ pub fn hk_job_queue_find_job_internal(
         hk_job_queue_release_one_waiting_thread(e, this, fed, Ptr::new(data));
     }
     if taken >= 0 {
-        hk_job_queue_unlock_queue(e, this, data);
+        e.call(0x00d0_4420, &engine_core::args![this, data]);
         return 0;
     }
     // No job: add up the jobs of the rings from +0x4c to +0x50.
@@ -1415,7 +1415,7 @@ pub fn hk_job_queue_find_job_internal(
                 if mask_is_zero {
                     fn_00d044f0(e, this, Ptr::new(data));
                 }
-                hk_job_queue_unlock_queue(e, this, data);
+                e.call(0x00d0_4420, &engine_core::args![this, data]);
                 return 2;
             }
             let own = i32::from(e.mem.i8(base + 0xea));
@@ -1434,25 +1434,25 @@ pub fn hk_job_queue_find_job_internal(
         }
         if mask_is_zero && e.mem.u32(data + 0x1c) != 1 {
             fn_00d044f0(e, this, Ptr::new(data));
-            hk_job_queue_unlock_queue(e, this, data);
+            e.call(0x00d0_4420, &engine_core::args![this, data]);
             return 2;
         }
     }
     // A job may be available: wait for one unless the caller asked not to.
     if no_wait == 1 {
-        hk_job_queue_unlock_queue(e, this, data);
+        e.call(0x00d0_4420, &engine_core::args![this, data]);
         return 1;
     }
     let number = e.call(TLS_GET_VALUE, &args![thread_slot]).u32();
     let own = i32::from(e.mem.i8(number.wrapping_add(base).wrapping_add(0xea)));
     increment_u16(e, waiting_slot(data, own));
-    hk_job_queue_unlock_queue(e, this, data);
+    e.call(0x00d0_4420, &engine_core::args![this, data]);
     profile_record(e, LABEL_NO_JOB_AVAILABLE);
     let semaphore = e.mem.u32(
         base.wrapping_add((own as u32).wrapping_mul(4))
             .wrapping_add(0x78),
     );
-    fn_00d043b0(e, Ptr::new(semaphore));
+    e.call(0x00d0_43b0, &engine_core::args![Ptr::<()>::new(semaphore)]);
     profile_record(e, LABEL_END);
     0xffff_ffff
 }

@@ -953,7 +953,6 @@ const CHILD_RTTI_CHILD_WITH_MODEL: u32 = 0x0120_2530;
 const CHILD_RTTI_CHILD_WITH_EXTENT: u32 = 0x0120_2528;
 const CHILD_RTTI_MODEL_NODE: u32 = 0x0120_2538;
 const CHILD_RTTI_GEOMETRY: u32 = 0x011f_4acc;
-const CHILD_FLOAT_50: u32 = 0x004a_7bd0;
 const CHILD_RTTI_TRI_STRIPS: u32 = 0x011f_4a20;
 const CHILD_MODEL_GEOMETRY: u32 = 0x0054_95f0;
 const CHILD_RTTI_TRI_SHAPE_DATA: u32 = 0x011f_4a88;
@@ -1428,7 +1427,14 @@ fn build_child_body(e: &mut Engine, root: u32, snow: u32, at: &dyn Fn(u32) -> u3
             }
         }
         if second_child != 0 {
-            let value = e.call(CHILD_FLOAT_50, &args![second_child]).f64();
+            let value = f64::from(typed_call!(
+                crate::ai::FAMILY,
+                0x004a_7bd0,
+                crate::ai::records::virtual_actor_path_handler_get_distance_traveled(
+                    e,
+                    crate::word_as(second_child)
+                )
+            ));
             e.mem.set_u32(extent, x87_store32(value));
         }
         if typed_call!(
@@ -1546,7 +1552,14 @@ fn build_child_body(e: &mut Engine, root: u32, snow: u32, at: &dyn Fn(u32) -> u3
             }
         }
         if second_child != 0 {
-            let value = e.call(CHILD_FLOAT_50, &args![second_child]).f64();
+            let value = f64::from(typed_call!(
+                crate::ai::FAMILY,
+                0x004a_7bd0,
+                crate::ai::records::virtual_actor_path_handler_get_distance_traveled(
+                    e,
+                    crate::word_as(second_child)
+                )
+            ));
             e.mem.set_u32(extent, x87_store32(value));
         }
         model = root;
@@ -1675,7 +1688,14 @@ fn build_child_particles(
     let rotated = at(0x60);
     let rotated_z = rotated + 8;
     let scale = at(0xec);
-    let base_speed = e.call(CHILD_FLOAT_50, &args![emitter]).f64();
+    let base_speed = f64::from(typed_call!(
+        crate::ai::FAMILY,
+        0x004a_7bd0,
+        crate::ai::records::virtual_actor_path_handler_get_distance_traveled(
+            e,
+            crate::word_as(emitter)
+        )
+    ));
     let speed_range = f64::from(typed_call!(
         crate::animation::FAMILY,
         0x0049_5460,

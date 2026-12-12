@@ -242,11 +242,6 @@ fn low_byte(word: u32) -> u8 {
     word as u8
 }
 
-/// `TESWorldSpace::GetParentWorldSimple` (`004fd380`, `thiscall`; here on
-/// the base object), `TESObjectLIGH::GenDynamic` (`0050d810`, `thiscall
-/// (light, reference, base, 0)`) and the light test `00440d80`
-/// (`thiscall`, `bool`).
-const BASE_LIGHT: u32 = 0x004f_d380;
 const GEN_DYNAMIC: u32 = 0x0050_d810;
 
 // Typed from 009c3d90
@@ -259,7 +254,14 @@ pub fn fn_009c3d90(e: &mut Engine, this: Ptr<Projectile>) {
         0x0041_81e0,
         crate::extra_data::access::save_form(e, crate::word_as(this))
     );
-    if e.call(BASE_LIGHT, &args![base]).u32() == 0 {
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004f_d380,
+        crate::cell_refs::records::tes_world_space_get_parent_world_simple(e, crate::word_as(base))
+    )
+    .addr()
+        == 0
+    {
         return;
     }
     if typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, this)) {
@@ -271,7 +273,12 @@ pub fn fn_009c3d90(e: &mut Engine, this: Ptr<Projectile>) {
         0x0041_81e0,
         crate::extra_data::access::save_form(e, crate::word_as(this))
     );
-    let light = e.call(BASE_LIGHT, &args![base]).u32();
+    let light = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004f_d380,
+        crate::cell_refs::records::tes_world_space_get_parent_world_simple(e, crate::word_as(base))
+    )
+    .addr();
     let dynamic = e
         .call(GEN_DYNAMIC, &args![light, this, light_base, 0u32])
         .u32();
@@ -562,7 +569,11 @@ pub fn projectile_check_shot_behind_wall(e: &mut Engine, this: Ptr<Projectile>) 
         let theirs = e.vcall(player, 0x1f4, &args![]).u32();
         copy_point(e, eye, theirs);
         let player = e.global::<u32>(PLAYER);
-        let height = e.call(0x0070_c3b0, &args![player]).f64();
+        let height = f64::from(typed_call!(
+            crate::main_unit::FAMILY,
+            0x0070_c3b0,
+            crate::main_unit::records::get_player_character_f_eye_height(e, crate::word_as(player))
+        ));
         let player = e.global::<u32>(PLAYER);
         let scale = f64::from(typed_call!(
             crate::cell_refs::FAMILY,
@@ -898,7 +909,11 @@ pub fn fn_009c43e0(e: &mut Engine, this: Ptr<Projectile>, target: u32, silent: u
         0x0041_81e0,
         crate::extra_data::access::save_form(e, crate::word_as(this))
     );
-    if !e.call(0x004f_df20, &args![base]).bool() {
+    if !typed_call!(
+        crate::dispatch::FAMILY,
+        0x004f_df20,
+        crate::dispatch::forward::bgsprojectile_forward_flags_test(e, crate::word_as(base))
+    ) {
         return false;
     }
     if test_flags(e, this, 0x200) {
@@ -915,10 +930,22 @@ pub fn fn_009c43e0(e: &mut Engine, this: Ptr<Projectile>, target: u32, silent: u
             0x0041_81e0,
             crate::extra_data::access::save_form(e, crate::word_as(this))
         );
-        let sound = e.call(0x0058_6150, &args![base]).u32();
+        let sound = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0058_6150,
+            crate::cell_refs::records::get_tes_world_space_p_music_type(e, crate::word_as(base))
+        )
+        .addr();
         if sound != 0 {
             e.with_stack(0xc, |e, handle| {
-                let file = e.call(0x0051_1840, &args![sound]).u32();
+                let file = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0051_1840,
+                    crate::dispatch::forward::forward_to_member_get_location_name(
+                        e,
+                        crate::word_as(sound)
+                    )
+                );
                 let audio = typed_call!(
                     crate::game_update::FAMILY,
                     0x0045_3a70,
@@ -1967,7 +1994,14 @@ fn cast_node(e: &mut Engine, pick: u32, node: u32, phantoms_only: u8, ebp: u32) 
             || {
                 // `FCOMP` with the `double` 1.0, `TEST AH,0x44`/`JP`: only an
                 // equal value passes.
-                let value = e.call(0x004a_7bd0, &args![collision]).f64();
+                let value = f64::from(typed_call!(
+                    super::FAMILY,
+                    0x004a_7bd0,
+                    super::records::virtual_actor_path_handler_get_distance_traveled(
+                        e,
+                        crate::word_as(collision)
+                    )
+                ));
                 value == e.global::<f64>(0x0101_2070)
             };
         if follows_node {
@@ -2807,7 +2841,15 @@ pub fn fn_009bbef0(
                 super::playercharacter_p4::fn_00968f90(e, crate::word_as(player))
             );
             if item != 0 {
-                e.call(0x005f_a310, &args![this, item]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x005f_a310,
+                    crate::forms::records::set_tes_creature_p_body_part_data(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(item)
+                    )
+                );
                 if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item)) != 0 {
                     let scale = typed_call!(
                         crate::game_update::FAMILY,
@@ -3652,7 +3694,11 @@ fn debug_part_name(e: &mut Engine, object: u32) -> u32 {
         0x0041_3f40,
         crate::extra_data::records::plane_center(e, crate::word_as(object))
     );
-    e.call(0x0043_b1b0, &args![name]).u32()
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_b1b0,
+        crate::dispatch::forward::modelloader_forward(e, crate::word_as(name))
+    )
 }
 
 // Typed from 009bf5a0
@@ -4069,7 +4115,15 @@ fn count_beam_hit(e: &mut Engine, this: Ptr<Projectile>, data: Ptr<ImpactData>) 
         let do_damage = collidee != 0 && is_actor(e, collidee);
         e.set(data, ImpactData::bDoDamage, do_damage);
         if beam_ammo_count(e, shooter) < 1 {
-            e.call(0x009a_b9a0, &args![this, shooter]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x009a_b9a0,
+                crate::dispatch::forward::continuous_beam_projectile_set_kill(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(shooter)
+                )
+            );
         }
     } else {
         e.set(data, ImpactData::bDoDamage, false);
@@ -4475,7 +4529,15 @@ pub fn fn_009bca60(
                     0x0040_ebd0,
                     crate::draw_f::helpers::float_min(e, 1.0f32, crate::word_as(value))
                 )));
-                e.call(0x0058_6130, &args![this, clamped]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0058_6130,
+                    crate::cell_refs::records::set_tes_world_space_f_default_water_height(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(clamped)
+                    )
+                );
             }
         }
         if owner != 0 {
@@ -4574,7 +4636,14 @@ fn start_launch_sound(e: &mut Engine, this: Ptr<Projectile>, base_object: Ptr, s
         0x004f_d3e0,
         crate::multibound::getters::world_space(e, crate::word_as(base_object))
     );
-    let file = e.call(0x0051_1840, &args![sound_again]).u32();
+    let file = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0051_1840,
+        crate::dispatch::forward::forward_to_member_get_location_name(
+            e,
+            crate::word_as(sound_again)
+        )
+    );
     e.with_stack(0xC, |e, temporary| {
         let audio = typed_call!(
             crate::game_update::FAMILY,
@@ -5023,7 +5092,14 @@ pub fn fn_009bdf80(e: &mut Engine, this: Ptr<Projectile>) -> bool {
         0x0041_81e0,
         crate::extra_data::access::save_form(e, crate::word_as(this))
     );
-    if e.call(0x005d_e080, &args![base]).bool() {
+    if typed_call!(
+        crate::dispatch::FAMILY,
+        0x005d_e080,
+        crate::dispatch::forward::tesscriptfunctions_forward_form_flag_test(
+            e,
+            crate::word_as(base)
+        )
+    ) {
         return true;
     }
     let base = typed_call!(
@@ -5487,7 +5563,15 @@ fn build_character_controller(e: &mut Engine, this: Ptr<Projectile>, root: u32, 
             0x00c6_da50,
             crate::havok::character_controller::fn_00c6da50(e, crate::word_as(info), 1u8)
         );
-        e.call(0x0085_7230, &args![info, world]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_7230,
+            crate::forms::records::set_tes_save_load_game_m_p_currently_saving_form_header(
+                e,
+                crate::word_as(info),
+                crate::word_as(world)
+            )
+        );
         typed_call!(
             crate::magic::FAMILY,
             0x0081_0550,
@@ -6331,7 +6415,11 @@ pub fn fn_009c0090(e: &mut Engine, this: Ptr<Projectile>) -> bool {
             }
             index += 1;
         }
-        e.call(0x009b_2db0, &args![collector]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x009b_2db0,
+            crate::dispatch::forward::explosion_forward_3(e, crate::word_as(collector))
+        );
     });
     found
 }
@@ -6574,7 +6662,15 @@ pub fn projectile_run_target_pick(e: &mut Engine, this: Ptr<Projectile>) -> bool
             if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, object)) != 0 {
                 let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, cache));
                 let target = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, object));
-                e.call(0x0050_0a20, &args![pick, target]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0050_0a20,
+                    crate::forms::records::set_bgs_terminal_p_password(
+                        e,
+                        crate::word_as(pick),
+                        crate::word_as(target)
+                    )
+                );
             }
         }
         let far = f64::from(typed_call!(
@@ -6599,8 +6695,20 @@ pub fn projectile_run_target_pick(e: &mut Engine, this: Ptr<Projectile>) -> bool
             )
         );
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, origin));
-        e.call(0x00c6_6be0, &args![world, origin]);
-        let havok_world = e.call(0x0054_1cb0, &args![world]).u32();
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00c6_6be0,
+            crate::dispatch::forward::bhk_world_scale_origin(
+                e,
+                crate::word_as(world),
+                crate::word_as(origin)
+            )
+        );
+        let havok_world = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0054_1cb0,
+            crate::dispatch::forward::tesobjectcell_call_slot_94(e, crate::word_as(world))
+        );
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, upper));
         typed_call!(
             crate::cell_refs::FAMILY,
@@ -6888,7 +6996,14 @@ fn play_impact_sound(e: &mut Engine, projectile: Ptr<Projectile>, handle: u32, p
         0x004f_d3e0,
         crate::multibound::getters::world_space(e, crate::word_as(base))
     );
-    let file = e.call(0x0051_1840, &args![sound_again]).u32();
+    let file = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0051_1840,
+        crate::dispatch::forward::forward_to_member_get_location_name(
+            e,
+            crate::word_as(sound_again)
+        )
+    );
     let audio = typed_call!(
         crate::game_update::FAMILY,
         0x0045_3a70,
@@ -7924,7 +8039,11 @@ fn impact_skipped_by_base(e: &mut Engine, this: Ptr<Projectile>) -> bool {
         0x0041_81e0,
         crate::extra_data::access::save_form(e, crate::word_as(this))
     );
-    if !e.call(0x004f_d360, &args![base]).bool() {
+    if !typed_call!(
+        crate::dispatch::FAMILY,
+        0x004f_d360,
+        crate::dispatch::forward::forward_4(e, crate::word_as(base))
+    ) {
         return false;
     }
     let base = typed_call!(
@@ -7944,7 +8063,14 @@ fn impact_skipped_by_base(e: &mut Engine, this: Ptr<Projectile>) -> bool {
         0x0041_81e0,
         crate::extra_data::access::save_form(e, crate::word_as(this))
     );
-    !e.call(0x005d_e080, &args![base]).bool()
+    !typed_call!(
+        crate::dispatch::FAMILY,
+        0x005d_e080,
+        crate::dispatch::forward::tesscriptfunctions_forward_form_flag_test(
+            e,
+            crate::word_as(base)
+        )
+    )
 }
 
 /// Notifies VATS (`0082ee10`) when the shooter is the VATS shooter at
@@ -7993,7 +8119,11 @@ fn rounded(value: f64) -> f32 {
 /// `BSAudio::GetSoundHandleByFilename` (flags 0x4102), positioned, played,
 /// released.
 fn play_sound_at(e: &mut Engine, handle: u32, sound: u32, location: Ptr) {
-    let file = e.call(0x0051_1840, &args![sound]).u32();
+    let file = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0051_1840,
+        crate::dispatch::forward::forward_to_member_get_location_name(e, crate::word_as(sound))
+    );
     let audio = typed_call!(
         crate::game_update::FAMILY,
         0x0045_3a70,
@@ -8196,8 +8326,26 @@ fn add_impact_decals(
     let size = x87_quiet(e.get(this, Projectile::fDecalSize));
     let caster = e.call(0x0062_2a70, &args![size, 1u32]).u32();
     e.call(0x0062_33c0, &args![caster, 0u32]);
-    e.call(0x004a_1a10, &args![caster, 8u32, 0u32]);
-    e.call(0x004a_1a10, &args![caster, 0x1Du32, 0u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_1a10,
+        crate::dispatch::forward::bgsdecalmanager_forward_collision_call(
+            e,
+            crate::word_as(caster),
+            8u32,
+            0u8
+        )
+    );
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_1a10,
+        crate::dispatch::forward::bgsdecalmanager_forward_collision_call(
+            e,
+            crate::word_as(caster),
+            0x1Du32,
+            0u8
+        )
+    );
     let cell = typed_call!(
         crate::ai_queries::FAMILY,
         0x008d_6f30,
@@ -8904,7 +9052,11 @@ pub fn projectile_check_explosion(e: &mut Engine, this: Ptr<Projectile>, delta: 
         0x0041_81e0,
         crate::extra_data::access::save_form(e, crate::word_as(this))
     );
-    if !e.call(0x004f_d360, &args![base]).bool() {
+    if !typed_call!(
+        crate::dispatch::FAMILY,
+        0x004f_d360,
+        crate::dispatch::forward::forward_4(e, crate::word_as(base))
+    ) {
         return;
     }
     let base = typed_call!(
@@ -8979,13 +9131,18 @@ pub fn projectile_check_explosion(e: &mut Engine, this: Ptr<Projectile>, delta: 
             0x0041_81e0,
             crate::extra_data::access::save_form(e, crate::word_as(this))
         );
-        if !e.call(0x005d_e080, &args![base]).bool()
-            && !typed_call!(
-                leaf::FAMILY,
-                0x0082_56d0,
-                leaf::both_words_zero(e, this.byte_add(IMPACT_LIST))
+        if !typed_call!(
+            crate::dispatch::FAMILY,
+            0x005d_e080,
+            crate::dispatch::forward::tesscriptfunctions_forward_form_flag_test(
+                e,
+                crate::word_as(base)
             )
-        {
+        ) && !typed_call!(
+            leaf::FAMILY,
+            0x0082_56d0,
+            leaf::both_words_zero(e, this.byte_add(IMPACT_LIST))
+        ) {
             explode = true;
         }
     }
@@ -8997,7 +9154,16 @@ pub fn projectile_check_explosion(e: &mut Engine, this: Ptr<Projectile>, delta: 
 /// The blink step of `Projectile::CheckExplosion`.
 fn blink_countdown(e: &mut Engine, this: Ptr<Projectile>) {
     let root = e.vcall(this.addr(), 0x1D0, &args![]).u32();
-    let light = e.call(0x004a_ae30, &args![root, 0x0103_0e48u32]).u32();
+    let light = typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_ae30,
+        crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+            e,
+            crate::word_as(root),
+            engine_core::Ptr::new(0x0103_0e48)
+        )
+    )
+    .addr();
     if light != 0 {
         let lit = u8::from(typed_call!(
             crate::forms::FAMILY,

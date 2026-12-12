@@ -1194,7 +1194,7 @@ fn update_queued_request(e: &mut Engine, f: &MoveFrame) -> bool {
         && e.call(REQUEST_BYTE_E1, &args![request]).bool()
     {
         let word = e.call(REQUEST_WORD_108, &args![request]).u32();
-        fn_009d7c00(e, f.combat_state, word);
+        e.call(0x009d_7c00, &engine_core::args![f.combat_state, word]);
         let stored = e.call(REQUEST_GET_104, &args![request]).u32();
         e.call(COMBAT_STATE_SET_COVER, &args![f.combat_state, stored]);
         e.call(REQUEST_SET_104, &args![request, 0u32]);

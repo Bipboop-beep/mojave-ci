@@ -75,8 +75,6 @@ const CALC_HAND_TO_HAND_DAMAGE: u32 = 0x0064_6310;
 const ACTOR_PREDICATE_579670: u32 = 0x0057_9670;
 /// `SpectatorPackage::SpectatorPackage`.
 const SPECTATOR_PACKAGE_CONSTRUCT: u32 = 0x009f_72f0;
-/// The name string's text, copy and destructor.
-const NAME_TEXT: u32 = 0x0043_b1b0;
 const NAME_COPY: u32 = 0x0048_af40;
 const NAME_DESTRUCT: u32 = 0x0043_81b0;
 /// The three animation globals the update makes its objects from.
@@ -1066,7 +1064,11 @@ pub fn reset(e: &mut Engine, this: Ptr, argument: u32) {
 
 /// The name's byte `index` (its text asked anew through `0043b1b0` for each read), signed.
 fn name_char(e: &mut Engine, name: u32, index: u32) -> i8 {
-    let text = e.call(NAME_TEXT, &args![name]).u32();
+    let text = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_b1b0,
+        crate::dispatch::forward::modelloader_forward(e, crate::word_as(name))
+    );
     e.mem.i8(text.wrapping_add(index))
 }
 
@@ -1215,7 +1217,16 @@ fn animation_object(e: &mut Engine, this: Ptr, found: u32, base_form: u32, which
         1 => typed_call!(FAMILY, 0x008d_3f80, animation_word_b(e)),
         _ => typed_call!(FAMILY, 0x008d_3f90, animation_word_c(e)),
     };
-    let made = e.call(0x004a_de00, &args![base_form, word]).u32();
+    let made = typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_de00,
+        crate::dispatch::forward::ni_fixed_string_forward_get_object_by_name(
+            e,
+            crate::word_as(base_form),
+            crate::word_as(word)
+        )
+    )
+    .addr();
     let object = if which < 2 {
         typed_call!(
             dispatch::FAMILY,

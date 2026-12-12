@@ -649,7 +649,16 @@ pub fn is_close_to_ground(e: &mut Engine, this: Ptr, limit: f32) -> bool {
     if model == 0 {
         return true;
     }
-    let node = e.call(0x004a_ae30, &args![model, BONE_NON_ACCUM]).u32();
+    let node = typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_ae30,
+        crate::dispatch::forward::bipedanim_forward_find_object_by_name(
+            e,
+            crate::word_as(model),
+            crate::word_as(BONE_NON_ACCUM)
+        )
+    )
+    .addr();
     if node == 0 {
         return true;
     }

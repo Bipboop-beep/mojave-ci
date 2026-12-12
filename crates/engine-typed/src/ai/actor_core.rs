@@ -336,7 +336,11 @@ pub fn init_fields(e: &mut Engine, this: Ptr, add_to_lists: u8) {
     e.mem.set_u32(at(0x150), 0);
     e.mem.set_u32(at(0x154), 0);
     e.mem.set_u8(at(0xf1), 0);
-    e.call(0x0093_7090, &args![at(0xe0), 1u32]);
+    typed_call!(
+        FAMILY,
+        0x0093_7090,
+        super::records::set_modifier_list_b_zero_values_allowed(e, crate::word_as(at(0xe0)), 1u8)
+    );
     e.mem.set_u8(at(0x145), 0);
     e.mem.set_u8(at(0x146), 0);
     e.mem.set_u8(at(0x7e), 0);
@@ -707,7 +711,15 @@ pub fn create_ragdoll_instance(
     let base = base_form(e, actor);
     let node = e.vcall(base, 0x180, &[]).u32();
     let world_space = if node != 0 {
-        e.call(0x004f_d380, &args![node]).u32()
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004f_d380,
+            crate::cell_refs::records::tes_world_space_get_parent_world_simple(
+                e,
+                crate::word_as(node)
+            )
+        )
+        .addr()
     } else {
         0
     };
@@ -715,7 +727,18 @@ pub fn create_ragdoll_instance(
         delete_at(e, actor.wrapping_add(RAGDOLL));
     }
     let key = typed_call!(FAMILY, 0x0087_e9a0, bip01_yaw_name(e));
-    if e.call(0x004a_de00, &args![biped, key]).u32() != 0 {
+    if typed_call!(
+        crate::dispatch::FAMILY,
+        0x004a_de00,
+        crate::dispatch::forward::ni_fixed_string_forward_get_object_by_name(
+            e,
+            crate::word_as(biped),
+            crate::word_as(key)
+        )
+    )
+    .addr()
+        != 0
+    {
         let base = base_form(e, actor);
         if typed_call!(
             forms::FAMILY,
@@ -898,7 +921,15 @@ fn start_iks(e: &mut Engine, actor: u32, node: u32, frame: u32) {
         if !look_done && typed_call!(FAMILY, 0x0087_e940, node_flag_20(e, Ptr::new(current))) {
             if e.vcall(actor, 0x21c, &[]).u8() == 0 {
                 let controller = ragdoll(e, actor);
-                e.call(0x004e_4660, &args![controller, 1u32]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004e_4660,
+                    crate::cell_refs::records::set_tes_water_form_b_reset_noise_texture(
+                        e,
+                        crate::word_as(controller),
+                        1u8
+                    )
+                );
             }
             look_done = true;
             let part = e.call(0x0063_d040, &args![current]).u32();
@@ -1003,7 +1034,12 @@ fn death_pose(e: &mut Engine, actor: u32, node: u32, frame: u32) {
             crate::word_as(model_path)
         )
     );
-    let slash = e.call(0x0040_ab30, &args![path, 0x5cu32]).u32();
+    let slash = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_ab30,
+        crate::dispatch::forward::magicitem_forward_crt_strrchr(e, crate::word_as(path), 0x5cu32)
+    )
+    .addr();
     if slash == 0 {
         return;
     }
@@ -1026,7 +1062,11 @@ fn death_pose(e: &mut Engine, actor: u32, node: u32, frame: u32) {
         0x0063_3c90,
         animation::queued::pointer_init(e, Ptr::new(held), Ptr::NULL)
     );
-    let pose = e.call(0x0043_b1b0, &args![pose_file]).u32();
+    let pose = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_b1b0,
+        crate::dispatch::forward::modelloader_forward(e, crate::word_as(pose_file))
+    );
     let controller = ragdoll(e, actor);
     e.call(
         0x00c7_b1f0,

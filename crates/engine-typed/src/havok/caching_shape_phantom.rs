@@ -23,9 +23,6 @@ const SHAPE_PHANTOM_DESTRUCT: u32 = 0x00c9_eb30;
 const SHAPE_PHANTOM_GET_VIEWER_STRINGS: u32 = 0x00c9_ed30;
 /// The base constructor of the 0x10-byte serializable part (`00c87c30`).
 const OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
-/// `bhkSerializable::CloneCritLock` / `CloneCritUnlock`.
-const CLONE_LOCK: u32 = 0x00c8_76f0;
-const CLONE_UNLOCK: u32 = 0x00c8_7700;
 /// Reference count decrement of a Havok object (`00c905b0`).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// `NiGetViewerString` and the string array's resize and store.
@@ -206,7 +203,11 @@ pub fn bhk_caching_shape_phantom_create_clone(
     process: Ptr,
 ) -> Ptr {
     let scope = enter_scope(e);
-    e.call(CLONE_LOCK, &args![]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_76f0,
+        crate::dispatch::forward::bhk_serializable_clone_crit_lock(e)
+    );
     let block = typed_call!(
         crate::crt::FAMILY,
         0x00aa_13e0,
@@ -227,7 +228,11 @@ pub fn bhk_caching_shape_phantom_create_clone(
             crate::word_as(process)
         )
     );
-    e.call(CLONE_UNLOCK, &args![]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_7700,
+        crate::dispatch::forward::bhk_serializable_clone_crit_unlock(e)
+    );
     leave_scope(e, scope);
     clone
 }

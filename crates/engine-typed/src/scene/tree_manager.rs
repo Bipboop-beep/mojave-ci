@@ -40,9 +40,6 @@ const CANOPY_SHADOW_SCALE: u32 = 0x011d_5d98;
 const MATERIAL_CONSTRUCT: u32 = 0x00a7_5650;
 const FLAGS_CONSTRUCT: u32 = 0x00c4_2ff0;
 pub(super) const SET_EMITTANCE: u32 = 0x004b_c450;
-/// The setters of the canopy shadow mask (the `NiPointer` at `011f95e8`) and of the byte that has it
-/// made again (`01189184`).
-const SET_CANOPY_SHADOW_MASK: u32 = 0x0045_1570;
 
 /// The shader's copy of the canopy shadow texture, an `NiPointer<NiTexture>`.
 const SHADER_CANOPY_SHADOW: u32 = 0x011f_95e4;
@@ -56,7 +53,6 @@ const SOURCE_TEXTURE_CREATE: u32 = 0x00a5_ff10;
 const FORMAT_PREFERENCES: u32 = 0x011a_9598;
 /// `NiFixedString` from a C string, its C string and its destructor.
 const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
-const FIXED_STRING_TEXT: u32 = 0x0043_b1b0;
 const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 /// `NiObjectNET::SetName`.
 const SET_NAME: u32 = 0x00a5_b950;
@@ -330,7 +326,11 @@ pub(super) fn set_material_colour(e: &mut Engine, index: u32, material: u32, col
 pub fn destruct(e: &mut Engine, this: Ptr<BSTreeManager>) {
     typed_call!(FAMILY, 0x0066_4cd0, clear_models(e, 0));
     typed_call!(FAMILY, 0x0066_4820, set_shader_canopy_shadow(e, 0));
-    e.call(SET_CANOPY_SHADOW_MASK, &args![0u32]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_1570,
+        crate::dispatch::forward::tes_forward(e, 0u32)
+    );
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0045_1520,
@@ -772,7 +772,11 @@ fn make_white_canopy_shadow(e: &mut Engine) {
         let name_at = e
             .call(FIXED_STRING_CONSTRUCT, &args![name, CANOPY_SHADOW_NAME])
             .u32();
-        let text = e.call(FIXED_STRING_TEXT, &args![name_at]).u32();
+        let text = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b1b0,
+            crate::dispatch::forward::modelloader_forward(e, crate::word_as(name_at))
+        );
         let texture = e
             .call(
                 SOURCE_TEXTURE_CREATE,

@@ -334,7 +334,6 @@ const INTERP_ITEM_DESTRUCT: u32 = 0x00a3_0700;
 const ID_TAG_DESTRUCT: u32 = 0x00a3_0750;
 const SEQUENCE_CONSTRUCT_EMPTY: u32 = 0x00a3_16a0;
 const OBJECT_CAST: u32 = 0x0065_3290;
-const PALETTE_ITEM_COUNT: u32 = 0x00db_bc10;
 /// Virtual slots. Of every object: `DeleteThis` (4), `GetRTTI` (8), `SaveLinkID` of the
 /// `NiStream` (0x30), `CreateClone` (0x48), `RegisterStreamables` (0x54), `IsEqual` (0x5c),
 /// `ProcessClone` (0x68); of the sequence: `Deactivate` (0x8c); of a palette: `GetAVObject`
@@ -1461,7 +1460,11 @@ pub fn fn_00a31910(
         let mut transform_targets = 0u32;
         let mut counted = false;
         if palette != 0 && is_default_palette(e, palette) {
-            let items = e.call(PALETTE_ITEM_COUNT, &args![palette]).u32();
+            let items = typed_call!(
+                crate::havok::FAMILY,
+                0x00db_bc10,
+                crate::havok::records::get_hk_data_array_native_count(e, crate::word_as(palette))
+            );
             transform_targets = items.wrapping_sub(tread_sum_word) & 0xffff;
             counted = true;
         }

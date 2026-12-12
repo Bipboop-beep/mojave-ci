@@ -1591,7 +1591,15 @@ fn finish_topic(e: &mut Engine, this: u32) {
                 0x0044_dee0,
                 crate::forms::fields::construct_zero_word(e, crate::word_as(list))
             );
-            e.call(0x0061_e760, &args![topic, list]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0061_e760,
+                crate::dispatch::forward::spellitem_forward(
+                    e,
+                    crate::word_as(topic),
+                    crate::word_as(list)
+                )
+            );
             if current != typed_call!(FAMILY, 0x0093_69a0, list_count(e, list)) {
                 last = false;
             }

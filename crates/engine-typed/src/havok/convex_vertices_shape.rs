@@ -47,8 +47,6 @@ const STREAM_SAVE_ARRAY: u32 = 0x00cf_0cf0;
 const BASE_CONSTRUCT: u32 = 0x00c8_7c30;
 /// `bhkSerializable` methods: `Kill`, the clone lock and unlock.
 const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
-const CLONE_LOCK: u32 = 0x00c8_76f0;
-const CLONE_UNLOCK: u32 = 0x00c8_7700;
 /// `bhkShape::CopyMembers` `(source, process)` (`00c84df0`).
 const SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
 /// The Havok convex vertices shape: constructor `(vertices, planes, radius)` (`00d59bd0`),
@@ -283,10 +281,18 @@ pub fn bhk_convex_vertices_shape_load_binary(e: &mut Engine, this: Ptr, stream: 
 /// `0xC4` with `(clone, process)`. Answers the clone.
 pub fn bhk_convex_vertices_shape_create_clone(e: &mut Engine, this: Ptr, process: u32) -> Ptr {
     let old = enter_scope(e);
-    e.call(CLONE_LOCK, &args![]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_76f0,
+        crate::dispatch::forward::bhk_serializable_clone_crit_lock(e)
+    );
     let clone = typed_call!(FAMILY, 0x00cc_dd00, fn_00ccdd00(e));
     e.vcall(this.addr(), 0xc4, &args![clone, process]);
-    e.call(CLONE_UNLOCK, &args![]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_7700,
+        crate::dispatch::forward::bhk_serializable_clone_crit_unlock(e)
+    );
     leave_scope(e, old);
     clone
 }

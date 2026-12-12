@@ -23,12 +23,12 @@ const LIST_ADD: u32 = 0x009a_a2b0;
 pub fn fn_0097ad10(e: &mut Engine, this: Ptr, kind: u32) -> Ptr {
     e.call(ACTION_CONSTRUCT, &args![this, kind]);
     e.mem.set_u32(this.addr(), ATTACK_RANGED_VTABLE);
-    fn_0097ade0(e, this, 3, 0);
+    e.call(0x0097_ade0, &engine_core::args![this, 3u32, 0u32]);
     e.call(ADD_TO_LIST_0C, &args![this, 5u32, 1u32]);
     e.call(ADD_TO_LIST_0C, &args![this, 6u32, 0u32]);
     e.call(ADD_TO_LIST_0C, &args![this, 0xbu32, 1u32]);
     e.call(ADD_TO_LIST_0C, &args![this, 0xau32, 1u32]);
-    fn_0097adc0(e, this, 0, 1);
+    e.call(0x0097_adc0, &engine_core::args![this, 0u32, 1u32]);
     this
 }
 

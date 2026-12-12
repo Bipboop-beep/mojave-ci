@@ -163,7 +163,7 @@ pub fn fn_0040a140(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(base, 0x0101_1d0c);
     e.mem.set_u32(base + 0xc, 0x0101_1cf4);
     e.call(0x0040_6340, &args![base + 0xc]);
-    fn_0040a1c0(e, Ptr::new(base + 0xc));
+    e.call(0x0040_a1c0, &engine_core::args![Ptr::<()>::new(base + 0xc)]);
     e.call(0x0059_1300, &args![this]);
 }
 

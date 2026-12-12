@@ -38,8 +38,6 @@ const STREAMED_FIELDS: [(u32, u32); 10] = [
 const CONSTRAINT_CONSTRUCT: u32 = 0x00c8_7c30;
 const CONSTRAINT_BASE_VTABLE: u32 = 0x0108_febc;
 const CONSTRAINT_COUNT: u32 = 0x0126_8188;
-const CLONE_LOCK: u32 = 0x00c8_76f0;
-const CLONE_UNLOCK: u32 = 0x00c8_7700;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
@@ -209,7 +207,11 @@ pub fn cinfo_create_data(e: &mut Engine, this: Ptr) -> u32 {
 /// under the clone lock. Answers the clone.
 pub fn create_clone(e: &mut Engine, this: Ptr, context: u32) -> u32 {
     let saved = enter_scope(e);
-    e.call(CLONE_LOCK, &args![]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_76f0,
+        crate::dispatch::forward::bhk_serializable_clone_crit_lock(e)
+    );
     let clone = new_constraint(e);
     typed_call!(
         crate::havok::FAMILY,
@@ -221,7 +223,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, context: u32) -> u32 {
             crate::word_as(context)
         )
     );
-    e.call(CLONE_UNLOCK, &args![]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_7700,
+        crate::dispatch::forward::bhk_serializable_clone_crit_unlock(e)
+    );
     leave_scope(e, saved);
     clone
 }

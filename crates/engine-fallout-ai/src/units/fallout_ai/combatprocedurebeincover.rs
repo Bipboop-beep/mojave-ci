@@ -341,7 +341,9 @@ pub fn update(e: &mut Engine, this: Ptr<CombatProcedureBeInCover>) {
         let mut reevaluated = false;
         let mut holding = false;
         let cover = cover_of(e, this);
-        let crouch_cover = fn_009d3370(e, Ptr::new(cover));
+        let crouch_cover = e
+            .call(0x009d_3370, &engine_core::args![Ptr::<()>::new(cover)])
+            .bool();
         let controller = controller_of(e, this);
         let crouching = e.call(CONTROLLER_BYTE_D4, &args![controller]).bool();
         let move_mode = if crouch_cover && crouching { 2u32 } else { 1 };

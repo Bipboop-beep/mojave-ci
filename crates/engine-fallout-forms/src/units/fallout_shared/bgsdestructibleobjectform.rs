@@ -392,7 +392,7 @@ pub fn bgs_destructible_object_form_has_valid_stages(
                 .is_null()
                 || !e.get(stage, DestructibleObjectStage::pExplosion).is_null()
                 || !e.get(stage, DestructibleObjectStage::pDebris).is_null()
-                || fn_00475a90(e, stage))
+                || e.call(0x0047_5a90, &engine_core::args![stage]).bool())
         {
             return true;
         }
@@ -535,7 +535,7 @@ pub fn fn_00476ab0(e: &mut Engine, this: Ptr) {
 // Translated from 00476ae0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Forwards its byte argument to `00476b00`.
 pub fn fn_00476ae0(e: &mut Engine, this: Ptr, flag: u8) {
-    fn_00476b00(e, this, flag);
+    e.call(0x0047_6b00, &engine_core::args![this, flag]);
 }
 
 // Translated from 00476b00 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -576,7 +576,7 @@ pub fn random_float(e: &mut Engine, min: f32, max: f32) -> f32 {
 /// generator `this`, computed in extended precision and stored as a
 /// `float`.
 pub fn fn_00476b90(e: &mut Engine, this: Ptr, min: f32, max: f32) -> f32 {
-    let word = fn_00476be0(e, this);
+    let word = e.call(0x0047_6be0, &engine_core::args![this]).u32();
     let divisor: f64 = e.global(TWO_POW_32);
     let span = max as f64 - min as f64;
     ((span * word as f64) / divisor + min as f64) as f32
@@ -1182,7 +1182,7 @@ pub fn fn_00475b20(
             }
             crossed_rate = e.get(stage, DestructibleObjectStage::iSelfDamagePerSecond);
             crossed_end = index + 1;
-            if fn_00475a90(e, stage) {
+            if e.call(0x0047_5a90, &engine_core::args![stage]).bool() {
                 if e.vcall(reference.addr(), 0x224, &args![]).bool() {
                     e.call(0x009b_c8f0, &args![reference]);
                 } else {
@@ -1190,10 +1190,10 @@ pub fn fn_00475b20(
                     e.call(0x0048_4530, &args![reference, 1u32]);
                 }
             }
-            if fn_00476a20(e, stage) {
+            if e.call(0x0047_6a20, &engine_core::args![stage]).bool() {
                 e.call(0x0048_4650, &args![reference, 1u32]);
             }
-            if fn_00476a00(e, stage) {
+            if e.call(0x0047_6a00, &engine_core::args![stage]).bool() {
                 let product = stage_percentage as u32 * max_health;
                 new_health = (product as f64 / hundred) as f32;
                 new_percentage = stage_percentage;

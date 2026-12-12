@@ -90,8 +90,6 @@ const SCALE_OWNER: u32 = 0x011d_17dc;
 const TES_CONDITION_IS_TRUE: u32 = 0x0068_0c30;
 /// The player pointer (`011dea3c`).
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
-/// `00403e60` (thiscall, one flag word, returns `AL`).
-const SETTING_FLAG: u32 = 0x0040_3e60;
 /// `MagicHitEffect::InstantiateHitEffects` (`0081b8e0`, cdecl: the effect).
 const MAGIC_HIT_EFFECT_INSTANTIATE: u32 = 0x0081_b8e0;
 /// `BSSoundHandle::IsValid` (`00ad8ce0`).
@@ -925,7 +923,15 @@ pub fn fn_00804560(e: &mut Engine, this: Ptr<ActiveEffect>, seconds: f32) {
                         0x007d_f1d0,
                         crate::interface::stats_menu::fn_007df1d0(e, crate::word_as(this))
                     );
-                    if e.call(SETTING_FLAG, &args![setting, 0x0800_0000u32]).bool() {
+                    if typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0040_3e60,
+                        crate::dispatch::forward::effectitem_forward(
+                            e,
+                            crate::word_as(setting),
+                            0x0800_0000u32
+                        )
+                    ) {
                         break 'start;
                     }
                     if e.get(this, ActiveEffect::eSpellType) == 4 {
@@ -1104,7 +1110,11 @@ pub fn fn_00804560(e: &mut Engine, this: Ptr<ActiveEffect>, seconds: f32) {
                 0x0082_5c00,
                 crate::scene::frame::word_at_14(e, crate::word_as(effect))
             );
-            if e.call(SETTING_FLAG, &args![setting, 0x80u32]).bool() {
+            if typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_3e60,
+                crate::dispatch::forward::effectitem_forward(e, crate::word_as(setting), 0x80u32)
+            ) {
                 e.set(this, ActiveEffect::bDone, 1);
             } else {
                 let duration = f64::from(typed_call!(
@@ -1133,7 +1143,15 @@ pub fn fn_00804560(e: &mut Engine, this: Ptr<ActiveEffect>, seconds: f32) {
                     0x007d_f1d0,
                     crate::interface::stats_menu::fn_007df1d0(e, crate::word_as(this))
                 );
-                if !e.call(SETTING_FLAG, &args![setting, 0x1000_0000u32]).bool() {
+                if !typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0040_3e60,
+                    crate::dispatch::forward::effectitem_forward(
+                        e,
+                        crate::word_as(setting),
+                        0x1000_0000u32
+                    )
+                ) {
                     e.set(this, ActiveEffect::bDone, 1);
                 }
             }
@@ -1208,7 +1226,11 @@ pub fn active_effect_adjust_effectiveness(e: &mut Engine, this: Ptr<ActiveEffect
         0x0082_5c00,
         crate::scene::frame::word_at_14(e, crate::word_as(owner))
     );
-    if e.call(SETTING_FLAG, &args![setting, 0x100u32]).bool() {
+    if typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_3e60,
+        crate::dispatch::forward::effectitem_forward(e, crate::word_as(setting), 0x100u32)
+    ) {
         let value = f64::from(typed_call!(
             crate::process::FAMILY,
             0x007d_f1f0,
@@ -1326,7 +1348,11 @@ pub fn fn_00804cd0(e: &mut Engine, this: Ptr<ActiveEffect>) {
             0x007d_f1d0,
             crate::interface::stats_menu::fn_007df1d0(e, crate::word_as(this))
         );
-        let mut looping = e.call(SETTING_FLAG, &args![setting, 0x400u32]).u8();
+        let mut looping = u8::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_3e60,
+            crate::dispatch::forward::effectitem_forward(e, crate::word_as(setting), 0x400u32)
+        ));
         let pointer = typed_call!(
             crate::interface::FAMILY,
             0x007d_f1d0,
@@ -1690,7 +1716,11 @@ pub fn active_effect_finish_init_load_game(e: &mut Engine, this: Ptr<ActiveEffec
         0x007d_f1d0,
         crate::interface::stats_menu::fn_007df1d0(e, crate::word_as(this))
     );
-    if e.call(SETTING_FLAG, &args![setting, 0x400u32]).bool() {
+    if typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_3e60,
+        crate::dispatch::forward::effectitem_forward(e, crate::word_as(setting), 0x400u32)
+    ) {
         typed_call!(FAMILY, 0x0080_4cd0, fn_00804cd0(e, this));
     }
 }
@@ -2238,7 +2268,11 @@ pub fn active_effect_finish_load_game(e: &mut Engine, this: Ptr<ActiveEffect>, a
         0x007d_f1d0,
         crate::interface::stats_menu::fn_007df1d0(e, crate::word_as(this))
     );
-    if e.call(SETTING_FLAG, &args![setting, 0x400u32]).bool() {
+    if typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_3e60,
+        crate::dispatch::forward::effectitem_forward(e, crate::word_as(setting), 0x400u32)
+    ) {
         typed_call!(FAMILY, 0x0080_4cd0, fn_00804cd0(e, this));
     }
     let list = e.get(this, ActiveEffect::pHitEffects);

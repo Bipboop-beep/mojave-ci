@@ -1045,7 +1045,7 @@ pub fn high_process_add_avoid_pathing_area(
         e.mem.set_u32(slot.addr(), area.addr());
         e.call(0x005a_e3d0, &args![list, slot]);
     });
-    if fn_00904430(e, this) <= 0.0 {
+    if e.call(0x0090_4430, &engine_core::args![this]).f32() <= 0.0 {
         let mut delay = 0.0f32;
         if time_expire != f32::MAX && !e.call(0x008b_3bd0, &args![actor]).bool() {
             delay = time_expire;
@@ -1991,7 +1991,7 @@ pub fn fn_00905990(e: &mut Engine, this: Ptr) -> Ptr {
 /// to the free list (`006ecc70`, which zeroes the slot).
 pub fn bst_free_list_actor_pathing_message_deallocate(e: &mut Engine, this: Ptr, node_slot: Ptr) {
     let node = e.mem.u32(node_slot.addr());
-    fn_00905ae0(e, Ptr::new(node));
+    e.call(0x0090_5ae0, &engine_core::args![Ptr::<()>::new(node)]);
     e.call(FREE_LIST_GIVE, &args![this, node_slot]);
 }
 

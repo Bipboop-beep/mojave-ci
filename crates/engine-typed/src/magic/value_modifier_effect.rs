@@ -13,11 +13,8 @@ const VALUE_MODIFIER_EFFECT_VTABLE: u32 = 0x0107_c68c;
 /// The setting's test for a second actor value (`00403e80`) and that value (`00586150`),
 /// thiscall on the setting.
 const SETTING_HAS_SECOND_VALUE: u32 = 0x0040_3e80;
-const SETTING_SECOND_VALUE: u32 = 0x0058_6150;
 /// The effect item's actor value (`00403ea0`, thiscall on the effect item).
 const EFFECT_ITEM_ACTOR_VALUE: u32 = 0x0040_3ea0;
-/// The setting's flag test (`00403e60`, thiscall on the setting; flag).
-const SETTING_HAS_FLAG: u32 = 0x0040_3e60;
 /// `ValueModifierEffect::eWhichActorValue` (Xbox PDB), +0x48.
 const WHICH_ACTOR_VALUE: u32 = 0x48;
 /// `ActiveEffect::fMagnitude` (Xbox PDB), +0x1C.
@@ -49,7 +46,12 @@ pub fn value_modifier_effect_construct(
         crate::scene::frame::word_at_14(e, crate::word_as(effect))
     );
     let value = if e.call(SETTING_HAS_SECOND_VALUE, &args![setting]).bool() {
-        e.call(SETTING_SECOND_VALUE, &args![setting]).u32()
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0058_6150,
+            crate::cell_refs::records::get_tes_world_space_p_music_type(e, crate::word_as(setting))
+        )
+        .addr()
     } else {
         e.call(EFFECT_ITEM_ACTOR_VALUE, &args![effect]).u32()
     };
@@ -60,7 +62,11 @@ pub fn value_modifier_effect_construct(
         0x0082_5c00,
         crate::scene::frame::word_at_14(e, crate::word_as(effect))
     );
-    if e.call(SETTING_HAS_FLAG, &args![setting, 0x100u32]).bool() {
+    if engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_3e60,
+        crate::dispatch::forward::effectitem_forward(e, crate::word_as(setting), 0x100u32)
+    ) {
         e.mem.set_f32(this.addr() + MAGNITUDE, 1.0);
     }
     this

@@ -40,8 +40,6 @@ const RADIUS_SCALE_SETTING: u32 = 0x011d_15e0;
 const OFFSET_X_SETTING: u32 = 0x011d_1a30;
 const OFFSET_Y_SETTING: u32 = 0x011d_1a84;
 const OFFSET_Z_SETTING: u32 = 0x011d_15ec;
-/// `004fd380` (`thiscall`, `ECX` = the effect setting): its light form.
-const SETTING_LIGHT: u32 = 0x004f_d380;
 /// `005b5e40` (`cdecl`, one word): prints an editor warning.
 const EDITOR_WARNING: u32 = 0x005b_5e40;
 /// `"EDITOR: Light Effect has no Light object associated with it. ..."` (`0107a328`).
@@ -296,7 +294,15 @@ pub fn light_effect_attach_light(e: &mut Engine, this: Ptr) {
         0x007d_f1d0,
         crate::interface::stats_menu::fn_007df1d0(e, crate::word_as(this))
     );
-    let light_form = e.call(SETTING_LIGHT, &args![setting]).u32();
+    let light_form = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004f_d380,
+        crate::cell_refs::records::tes_world_space_get_parent_world_simple(
+            e,
+            crate::word_as(setting)
+        )
+    )
+    .addr();
     if light_form == 0 {
         e.call(EDITOR_WARNING, &args![TEXT_NO_LIGHT]);
         return;

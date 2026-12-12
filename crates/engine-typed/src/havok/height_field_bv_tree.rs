@@ -17,8 +17,6 @@ use engine_core::{args, Engine};
 
 /// `bhkSerializable` methods: `Kill`, the clone lock and unlock.
 const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
-const CLONE_LOCK: u32 = 0x00c8_76f0;
-const CLONE_UNLOCK: u32 = 0x00c8_7700;
 /// The construction info constructor (`00622490`, `ECX` = the block).
 const CINFO_CONSTRUCT: u32 = 0x0062_2490;
 /// `hkReferencedObject::removeReference` (`00c905b0`).
@@ -410,7 +408,11 @@ pub fn collide_spheres(e: &mut Engine, this: Ptr, input: u32, output: u32) {
 // Typed from 00cb05d0
 pub fn create_clone(e: &mut Engine, this: Ptr, process: u32) -> Ptr {
     let saved = enter_scope(e);
-    e.call(CLONE_LOCK, &args![]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_76f0,
+        crate::dispatch::forward::bhk_serializable_clone_crit_lock(e)
+    );
     let block = engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00aa_13e0,
@@ -420,7 +422,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, process: u32) -> Ptr {
         construct(e, block);
     }
     e.vcall(this.addr(), 0xc4, &args![block, process]);
-    e.call(CLONE_UNLOCK, &args![]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_7700,
+        crate::dispatch::forward::bhk_serializable_clone_crit_unlock(e)
+    );
     leave_scope(e, saved);
     Ptr::new(block)
 }

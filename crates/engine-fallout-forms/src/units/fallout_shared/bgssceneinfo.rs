@@ -576,7 +576,12 @@ pub fn bgs_scene_info_collect_scene_data_from_addon_nodes(e: &mut Engine, this: 
             .u32();
         if model != 0 {
             if !e.call(0x00c5_11f0, &args![model]).bool() {
-                let element = fn_004a95b0(e, SCENE_DATA_ADDON_NODES, index);
+                let element = e
+                    .call(
+                        0x004a_95b0,
+                        &engine_core::args![SCENE_DATA_ADDON_NODES, index],
+                    )
+                    .ptr();
                 let root = e
                     .call(0x0065_3270, &args![TYPE_ADDON_MODEL_ROOT, model])
                     .u32();
@@ -722,7 +727,12 @@ pub fn bgs_scene_info_collect_scene_data_recursive(
                 {
                     for slot in 0..16u32 {
                         if slot > 3 {
-                            let element = fn_004a95b0(e, SCENE_DATA_ADDON_NODES, index as u32);
+                            let element = e
+                                .call(
+                                    0x004a_95b0,
+                                    &engine_core::args![SCENE_DATA_ADDON_NODES, index as u32],
+                                )
+                                .ptr();
                             let added = e.mem.u32(element.addr() + slot * 4);
                             let total = e.mem.u32(data.addr() + slot * 4).wrapping_add(added);
                             e.mem.set_u32(data.addr() + slot * 4, total);

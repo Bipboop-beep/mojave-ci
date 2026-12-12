@@ -125,8 +125,6 @@ const BIPED_FILLS_SLOT: u32 = 0x0048_0af0;
 const PIPBOY_REFRESH: u32 = 0x007f_a990;
 const DATA_HANDLER_GET_SOUND: u32 = 0x0046_16c0;
 const PLAYER_STATE_SET: u32 = 0x005c_4210;
-const FURNITURE_CAN_SIT_ON: u32 = 0x0050_93f0;
-const FURNITURE_CAN_SLEEP_ON: u32 = 0x0050_9420;
 const MARKER_ANGLE: u32 = 0x0056_8650;
 const FURNITURE_MARKER_TARGET_OFFSET: u32 = 0x0050_9920;
 const MATRIX_MAKE_ROTATION: u32 = 0x004a_0c90;
@@ -881,9 +879,15 @@ pub fn put_in_chair_bed_quick(
         return 0;
     }
     let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-    if !e.call(FURNITURE_CAN_SIT_ON, &args![form]).bool()
-        && !e.call(FURNITURE_CAN_SLEEP_ON, &args![form]).bool()
-    {
+    if !typed_call!(
+        crate::forms::FAMILY,
+        0x0050_93f0,
+        crate::forms::records::tes_furniture_can_sit_on(e, crate::word_as(form))
+    ) && !typed_call!(
+        crate::forms::FAMILY,
+        0x0050_9420,
+        crate::forms::records::tes_furniture_can_sleep_on(e, crate::word_as(form))
+    ) {
         return 0;
     }
     let angle = e.call(MARKER_ANGLE, &args![at]).f32();

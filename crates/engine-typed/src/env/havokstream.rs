@@ -29,9 +29,7 @@ const MAP_REMOVE_BODY: u32 = 0x00cb_1fb0;
 /// (`00cb1150`) and `hkString::strDup` (`00cb1410`), all cdecl.
 const STRSTR: u32 = 0x00ec_7750;
 const STR_CASECMP: u32 = 0x00cb_0fe0;
-const STR_RCHR: u32 = 0x00cb_1150;
 const STR_DUP: u32 = 0x00cb_1410;
-const COPY_BYTES: u32 = 0x004a_dd50;
 /// `_splitpath_s` (`00462d40`, cdecl): path, drive and directory (unused), file name buffer and
 /// size, extension buffer and size.
 const SPLIT_PATH: u32 = 0x0046_2d40;
@@ -84,7 +82,6 @@ const MAP_CLEAR_AND_DEALLOCATE: u32 = 0x00cb_1a90;
 /// = the container) and the lock call the PC build compiled to a bare `RET` (`00a29680`).
 const CONTAINER_ALLOCATOR: u32 = 0x004a_4840;
 const ALLOCATOR_FREE: u32 = 0x00c8_56c0;
-const REFERENCED_OBJECT_DESTRUCT: u32 = 0x0056_d6c0;
 /// Release of a Havok singleton's reference (`00c903b0`).
 const REMOVE_REFERENCE: u32 = 0x00c9_03b0;
 /// `TESFile` read and write (`00462d80`, `00473180`: `this`, buffer, size), its tell
@@ -310,7 +307,16 @@ pub fn fn_00624d70(e: &mut Engine, this: Ptr<HavokError>, path: Ptr) {
     if found != 0 {
         let length = found.wrapping_sub(path.addr());
         let root = this.byte_add(HavokError::pRootDir.off);
-        e.call(COPY_BYTES, &args![root, path, length]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x004a_dd50,
+            crate::dispatch::forward::bipedanim_forward_to_member_strncpy_s(
+                e,
+                crate::word_as(root),
+                crate::word_as(path),
+                crate::word_as(length)
+            )
+        );
         e.mem
             .set_u8(this.addr().wrapping_add(length).wrapping_add(0x20), 0);
     }
@@ -687,7 +693,15 @@ pub fn havok_error_hk_get_file_base_name(e: &mut Engine, _this: Ptr<HavokError>,
     let mut path = path;
     for index in 0..2u32 {
         let separator = e.mem.i8(PATH_SEPARATORS + index) as i32;
-        let found = e.call(STR_RCHR, &args![path, separator]).u32();
+        let found = typed_call!(
+            crate::dispatch::FAMILY,
+            0x00cb_1150,
+            crate::dispatch::forward::hk_string_str_rchr(
+                e,
+                crate::word_as(path),
+                crate::word_as(separator)
+            )
+        );
         path = if found == 0 { 0 } else { found + 1 };
     }
     path
@@ -721,7 +735,11 @@ pub fn fn_00625b40(e: &mut Engine, this: Ptr<HavokError>) {
         fn_00625bd0(e, this.byte_add(HavokError::m_disabledAssertIds.off))
     );
     e.call(ARRAY_DESTRUCT, &args![reports]);
-    e.call(REFERENCED_OBJECT_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0056_d6c0,
+        crate::dispatch::forward::tesobjectrefr_forward(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00625bd0
@@ -842,7 +860,11 @@ pub fn fn_00625f10(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 00625f80
 pub fn fn_00625f80(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(REFERENCED_OBJECT_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0056_d6c0,
+        crate::dispatch::forward::tesobjectrefr_forward(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::cell_refs::FAMILY,
@@ -921,7 +943,11 @@ pub fn fn_00626060(e: &mut Engine, this: Ptr<HavokFileStreambufReader>) {
     if file != 0 && e.get(this, HavokFileStreambufReader::bOwned) != 0 {
         e.vcall(file, 0, &args![1u32]);
     }
-    e.call(REFERENCED_OBJECT_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0056_d6c0,
+        crate::dispatch::forward::tesobjectrefr_forward(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00626100
@@ -1030,7 +1056,11 @@ pub fn fn_00626280(e: &mut Engine, this: Ptr<HavokFileStreambufWriter>) {
     if file != 0 && e.get(this, HavokFileStreambufWriter::bOwned) != 0 {
         e.vcall(file, 0, &args![1u32]);
     }
-    e.call(REFERENCED_OBJECT_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0056_d6c0,
+        crate::dispatch::forward::tesobjectrefr_forward(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00626320

@@ -56,7 +56,6 @@ const COMBAT_MANAGER_INIT_LOAD_GAME: u32 = 0x0099_3600;
 const COMBAT_MANAGER_FINISH: u32 = 0x0099_3790;
 const MISC_STATS_REVERT: u32 = 0x004d_60c0;
 const COMBAT_MANAGER_REVERT: u32 = 0x0099_3800;
-const ACTOR_CAUSE_REVERT: u32 = 0x0066_e910;
 /// `__RTDynamicCast` (`00ec43fb`, `cdecl`: object, offset, source type, target type, by
 /// reference) and its type descriptors.
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -830,7 +829,7 @@ pub fn fn_0084c330(e: &mut Engine, kind: u32, buffer: u32, flag: u8) -> bool {
             true
         }
         9 => {
-            e.call(ACTOR_CAUSE_REVERT, &args![buffer]);
+            typed_call!(crate::dispatch::FAMILY, 0x0066_e910, crate::dispatch::forward::forward_11(e); words buffer);
             true
         }
         10 => {
@@ -863,11 +862,9 @@ pub fn fn_0084c330(e: &mut Engine, kind: u32, buffer: u32, flag: u8) -> bool {
 
 /// `0084c5a0`'s remaining callees.
 const LOADING_MENU_LOAD: u32 = 0x0078_d770;
-const TES_WORD_Y: u32 = 0x0061_cc40;
 const POSITION_PLAYER: u32 = 0x0093_c200;
 const POSITION_PLAYER_EXTERIOR: u32 = 0x0093_cce0;
 const CENTER_ON_CELL: u32 = 0x0093_db60;
-const WORLD_HAS_BORDER_REGION: u32 = 0x0058_6260;
 const BORDER_OBJECT: u32 = 0x011e_08e0;
 const WORLD_TEST_POSITION: u32 = 0x0058_8d10;
 const HANDLER_CELL_AT: u32 = 0x0046_1c20;
@@ -1052,7 +1049,15 @@ pub fn fn_0084c5a0(e: &mut Engine, buffer: u32) {
             );
             let tes: u32 = e.global(TES);
             let y = e.mem.u32(y_at);
-            e.call(TES_WORD_Y, &args![tes, y]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0061_cc40,
+                crate::forms::records::set_tes_response_p_next(
+                    e,
+                    crate::word_as(tes),
+                    crate::word_as(y)
+                )
+            );
         } else if u32::from(typed_call!(
             crate::dispatch::FAMILY,
             0x0040_1170,
@@ -1072,7 +1077,14 @@ pub fn fn_0084c5a0(e: &mut Engine, buffer: u32) {
                 );
             }
             let space = location;
-            if e.call(WORLD_HAS_BORDER_REGION, &args![space]).bool() {
+            if typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0058_6260,
+                crate::cell_refs::records::tes_world_space_get_has_border_region(
+                    e,
+                    crate::word_as(space)
+                )
+            ) {
                 let byte_at = typed_call!(
                     crate::game_update::FAMILY,
                     0x0040_8d60,

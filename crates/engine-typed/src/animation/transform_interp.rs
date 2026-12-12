@@ -70,7 +70,6 @@ const DEFAULT_SCALE: u32 = 0x0109_6b8c;
 const KEY_BASED_CONSTRUCT: u32 = 0x00a3_ca10;
 const KEY_BASED_DESTRUCT: u32 = 0x00a3_ca30;
 const KEY_BASED_LOAD_BINARY: u32 = 0x00aa_0ac0;
-const KEY_BASED_COPY_MEMBERS: u32 = 0x00aa_0ab0;
 /// `NiQuatTransform::LoadBinary` and `SaveBinary` (`thiscall` on the transform, the stream), and
 /// its `operator==` and `GetViewerStrings`.
 const QUAT_TRANSFORM_LOAD_BINARY: u32 = 0x00a3_8bb0;
@@ -725,7 +724,16 @@ pub fn collapse(e: &mut Engine, this: Ptr) {
 /// indices into `clone`.
 pub fn copy_members(e: &mut Engine, this: Ptr, clone: Ptr, cloning_process: Ptr) {
     let (t, c) = (this.addr(), clone.addr());
-    e.call(KEY_BASED_COPY_MEMBERS, &args![this, clone, cloning_process]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_0ab0,
+        crate::dispatch::forward::forward_30(
+            e,
+            crate::word_as(this),
+            crate::word_as(clone),
+            crate::word_as(cloning_process)
+        )
+    );
     copy_transform(e, t, c.wrapping_add(TRANSFORM));
     for word in 0..3u32 {
         let value = e.mem.u32(t.wrapping_add(ORIGINAL_TRANSLATE + 4 * word));

@@ -15,7 +15,6 @@ use super::layout::{NavMesh, PathingLocation, SimpleArray};
 use super::FAMILY;
 use crate::culling::layout::NiPoint3;
 const RANDOM_OBJECT: u32 = 0x0047_6c00;
-const RANDOM_UNSIGNED: u32 = 0x0047_6be0;
 const RANDOM_ANGLE_SCALE: u32 = 0x0101_e5a0;
 const PI_AS_FLOAT: u32 = 0x0101_ff40;
 /// Callees of the LOS-map scoring and the nearby-navmesh collection.
@@ -31,9 +30,7 @@ const LOS_GRID_MAP_FILL_LOS_MAP: u32 = 0x006e_07a0;
 const LOS_GRID_MAP_MERGE_LOS_MAP: u32 = 0x006e_0920;
 const LOS_MAP_RESET_SCORES: u32 = 0x006e_2000;
 const LOS_MAP_FIND_OFFSET: u32 = 0x006e_1650;
-const LOS_MAP_MAX_SCORE: u32 = 0x007a_9280;
 const LOS_MAP_SET_SEEN_COUNT: u32 = 0x005f_4bb0;
-const LOS_MAP_SET_UNSEEN_COUNT: u32 = 0x008d_7dc0;
 const NI_POINTER_CONSTRUCT_FROM: u32 = 0x0063_3c90;
 const LOCATION_ARRAY_ELEMENT: u32 = 0x0069_1750;
 const SCORE_ENTRY_ARRAY_ADD: u32 = 0x006d_b840;
@@ -393,7 +390,15 @@ pub fn refresh_los_grid_map(
         let los_map = held(e, holder);
         e.call(LOS_MAP_SET_SEEN_COUNT, &args![los_map, seen]);
         let los_map = held(e, holder);
-        e.call(LOS_MAP_SET_UNSEEN_COUNT, &args![los_map, unseen]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008d_7dc0,
+            crate::ai::records::low_process_set_item_being_used(
+                e,
+                crate::word_as(los_map),
+                crate::word_as(unseen)
+            )
+        );
         let grid_map = held(e, slot);
         e.call(LOS_GRID_MAP_MERGE_LOS_MAP, &args![grid_map, holder]);
         typed_call!(
@@ -988,7 +993,16 @@ pub fn score_los_map(
                     while k < typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, p(entries)))
                     {
                         let los_map = held(e, slot);
-                        if e.call(LOS_MAP_MAX_SCORE, &args![los_map]).u8() as i8 == 3 {
+                        if typed_call!(
+                            crate::interface::FAMILY,
+                            0x007a_9280,
+                            crate::interface::records::get_message_menu_entry_b_is_modal(
+                                e,
+                                crate::word_as(los_map)
+                            )
+                        ) as i8
+                            == 3
+                        {
                             break;
                         }
                         let element = typed_call!(
@@ -998,7 +1012,14 @@ pub fn score_los_map(
                         );
                         let score = e.mem.i8(element + 4) as i32;
                         let los_map = held(e, slot);
-                        let maximum = e.call(LOS_MAP_MAX_SCORE, &args![los_map]).u8() as i8 as i32;
+                        let maximum = typed_call!(
+                            crate::interface::FAMILY,
+                            0x007a_9280,
+                            crate::interface::records::get_message_menu_entry_b_is_modal(
+                                e,
+                                crate::word_as(los_map)
+                            )
+                        ) as i8 as i32;
                         if score > maximum {
                             let element = typed_call!(
                                 FAMILY,
@@ -4000,7 +4021,11 @@ pub fn random_angle(e: &mut Engine) -> f32 {
 /// integer times a double is not exact in an f64, so the two steps go through the x87 model's
 /// exact rounding there.
 pub fn random_angle_on(e: &mut Engine, this: Ptr) -> f32 {
-    let random = f64::from(e.call(RANDOM_UNSIGNED, &args![this]).u32());
+    let random = f64::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0047_6be0,
+        crate::dispatch::forward::bgsdestructibleobjectform_forward_2(e, crate::word_as(this))
+    ));
     let scale = e.global::<f64>(RANDOM_ANGLE_SCALE);
     let pi = e.global::<f64>(PI_AS_FLOAT);
     if float_precision() {

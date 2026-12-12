@@ -1388,8 +1388,14 @@ pub fn fn_0045d970(e: &mut Engine, this: Ptr<TESDataHandler>) {
         BAD_FORM_LIST_DESTRUCT,
         &args![this.at(TESDataHandler::listBadForms)],
     );
-    fn_0045d950(e, this.at(TESDataHandler::arrayAddonNodes).cast());
-    fn_0045d930(e, this.at(TESDataHandler::arrayInteriorCells).cast());
+    e.call(
+        0x0045_d950,
+        &engine_core::args![this.at(TESDataHandler::arrayAddonNodes).cast::<()>()],
+    );
+    e.call(
+        0x0045_d930,
+        &engine_core::args![this.at(TESDataHandler::arrayInteriorCells).cast::<()>()],
+    );
     for offset in (FIRST_LIST..=LAST_LIST).rev().step_by(8) {
         e.call(LIST_DESTRUCT, &args![this.byte_add(offset)]);
     }
@@ -3272,7 +3278,10 @@ fn add_plugin_file(e: &mut Engine, this: Ptr<TESDataHandler>, directory: Ptr, fr
     {
         let length = fn_00462d80(e, Ptr::new(stream), Ptr::new(summary), 0x100);
         e.mem.set_u8(summary + length, 0);
-        fn_00462ec0(e, Ptr::new(file), Ptr::new(summary));
+        e.call(
+            0x0046_2ec0,
+            &engine_core::args![Ptr::<()>::new(file), Ptr::<()>::new(summary)],
+        );
         e.call(FILE_SET_FLAG_BIT_2, &args![file, 1u32]);
         e.call(0x0046_2e60, &engine_core::args![Ptr::<()>::new(file), 1u8]);
     }
@@ -3795,10 +3804,10 @@ pub fn fn_00463070(e: &mut Engine, this: Ptr<TESDataHandler>, flag: u8) -> bool 
     call_slot_88(e, list, NullItem::Stop);
     let manager = e.call(DEFAULT_OBJECT_MANAGER_INSTANCE, &args![]).u32();
     e.vcall(manager, VTABLE_SLOT_88, &args![]);
-    let shader_setters: [(u32, ShaderSetter); 3] = [
-        (0x1f, fn_00464d50),
-        (0x20, fn_00464d70),
-        (0x21, fn_00464d90),
+    let shader_setters: [(u32, u32); 3] = [
+        (0x1f, 0x0046_4d50),
+        (0x20, 0x0046_4d70),
+        (0x21, 0x0046_4d90),
     ];
     for (default_object, setter) in shader_setters {
         e.call(DEFAULT_OBJECT_MANAGER_INSTANCE, &args![]);
@@ -3807,7 +3816,7 @@ pub fn fn_00463070(e: &mut Engine, this: Ptr<TESDataHandler>, flag: u8) -> bool 
             .ptr::<()>();
         if !object.is_null() {
             let singleton = e.global::<u32>(DATA_HANDLER_SINGLETON);
-            setter(e, Ptr::new(singleton), object);
+            e.call(setter, &args![singleton, object]);
         }
     }
     let list = list_of(e, this, 0x009d_9f40);
@@ -3886,9 +3895,6 @@ const POST_LOAD_LISTS_2: [u32; 8] = [
     0x0046_00d0,
     0x0041_3f40,
 ];
-
-/// A setter of one of the default shader pointers of the handler.
-type ShaderSetter = fn(&mut Engine, Ptr<TESDataHandler>, Ptr);
 
 /// What a loop over a form list does with a node whose item is null.
 #[derive(Clone, Copy, PartialEq)]
@@ -6551,7 +6557,10 @@ fn sort_list_by_name(e: &mut Engine, list: u32) {
                 if first != 0 && second != 0 {
                     let second_name = e.call(ITEM_NAME_TEXT, &args![second + 0x18]).u32();
                     let first_name = e.call(ITEM_NAME_TEXT, &args![first + 0x18]).u32();
-                    if fn_0046fd30(e, first_name, second_name) > 0 {
+                    if e.call(0x0046_fd30, &engine_core::args![first_name, second_name])
+                        .i32()
+                        > 0
+                    {
                         e.with_stack(8, |e, slots| {
                             e.mem.set_u32(slots.addr(), first);
                             e.mem.set_u32(slots.addr() + 4, second);
@@ -7112,14 +7121,16 @@ fn report_missing_model(
         &args![path, 0x104u32, MODEL_MESHES_FORMAT, directory],
     );
     e.call(STRING_COPY_S, &args![directory, 0x104u32, path]);
-    fn_0046e850(
-        e,
-        Ptr::new(path),
-        0x104,
-        Ptr::new(drive),
-        Ptr::new(directory),
-        Ptr::new(name),
-        Ptr::new(extension),
+    e.call(
+        0x0046_e850,
+        &engine_core::args![
+            Ptr::<()>::new(path),
+            0x104u32,
+            Ptr::<()>::new(drive),
+            Ptr::<()>::new(directory),
+            Ptr::<()>::new(name),
+            Ptr::<()>::new(extension)
+        ],
     );
     if !file_exists(e, path) {
         let editor_id = e.vcall(check.form, FORM_VTABLE_SLOT_130, &args![]).u32();

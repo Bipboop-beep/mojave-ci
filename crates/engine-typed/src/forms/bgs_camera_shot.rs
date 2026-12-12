@@ -66,7 +66,6 @@ const CAMERA_SHOT_DESCRIPTOR: u32 = 0x0118_6334;
 const FILE_FORM_TYPE: u32 = 0x0047_2660;
 const FILE_CHUNK_TYPE: u32 = 0x0047_26b0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
-const FILE_CHUNK_SIZE: u32 = 0x0040_1660;
 const FILE_CHUNK_DATA: u32 = 0x0047_27f0;
 const FILE_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 const FILE_SWAPS_ENDIAN: u32 = 0x0040_1680;
@@ -147,7 +146,15 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 e.call(0x0048_92d0, &args![model, file]);
             }
             CHUNK_DATA => {
-                if e.call(FILE_CHUNK_SIZE, &args![file]).u32() == 0x20 {
+                if typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1660,
+                    crate::forms::records::get_tes_file_m_actual_chunk_size(
+                        e,
+                        crate::word_as(file)
+                    )
+                ) == 0x20
+                {
                     let old = e.with_stack(0x20, |e, data| {
                         typed_call!(
                             crate::crt::FAMILY,
@@ -201,7 +208,14 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 }
             }
             CHUNK_EDID => {
-                let size = e.call(FILE_CHUNK_SIZE, &args![file]).u32();
+                let size = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_1660,
+                    crate::forms::records::get_tes_file_m_actual_chunk_size(
+                        e,
+                        crate::word_as(file)
+                    )
+                );
                 e.with_stack((size.wrapping_add(15) & !15).max(16), |e, text| {
                     e.call(FILE_CHUNK_DATA_SIZED, &args![file, text, 0x200u32]);
                     e.vcall(base, 0x134, &args![text]);

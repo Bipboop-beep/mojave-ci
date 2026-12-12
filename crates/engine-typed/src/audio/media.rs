@@ -357,7 +357,11 @@ pub fn fn_0082f6c0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr() + 0x3c, state & !1);
     e.call(FAM_THREAD_START, &args![this, this.addr() + 0x34]);
     while e.mem.u32(this.addr() + 0x3c) & 2 != 0 {
-        e.call(0x0040_fca0, &args![10u32]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0040_fca0,
+            crate::dispatch::forward::forward_sleep_import(e, 10u32)
+        );
     }
     let event = e.mem.u32(this.addr() + 0x30);
     e.call(CLOSE_HANDLE, &args![event]);
@@ -632,7 +636,15 @@ pub fn fn_0082fec0(e: &mut Engine, kind: i32, attenuation: f32) -> f32 {
     }
     let exponent = (decibels as f64 / two_thousand) as f32;
     let ten = global_float(e, 0x0101_7b78);
-    let factor = e.call(0x004d_d130, &args![ten, quiet(exponent)]).f64() as f32;
+    let factor = f64::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x004d_d130,
+        crate::dispatch::forward::renderer_forward_powf(
+            e,
+            crate::word_as(ten),
+            crate::word_as(quiet(exponent))
+        )
+    )) as f32;
     let audio = typed_call!(
         crate::game_update::FAMILY,
         0x0045_3a70,
@@ -1234,7 +1246,11 @@ fn thread_proc_body(e: &mut Engine, info: Ptr, ebp: u32) -> u32 {
     } else {
         0
     };
-    if !e.call(0x0040_4d30, &args![stream]).bool() {
+    if !typed_call!(
+        crate::magic::FAMILY,
+        0x0040_4d30,
+        crate::magic::records::get_setting_collection_map_p_handle(e, crate::word_as(stream))
+    ) {
         e.call(LOG, &args![0x0107_cd2cu32]);
         playing = false;
     } else {

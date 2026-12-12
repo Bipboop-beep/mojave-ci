@@ -110,7 +110,6 @@ const SCRIPT_LOCALS_DELETE: u32 = 0x0041_af70;
 /// `TESFullName` (`00591300`), `TESIcon` (`00402c40`) and `TESForm`
 /// (`00483630`), all `thiscall` with no stack words.
 const STRING_DESTRUCT: u32 = 0x0040_37d0;
-const ICON_DESTRUCT: u32 = 0x0040_2c40;
 
 /// `""` in `.rdata` (`01011584`).
 const EMPTY_TEXT: u32 = 0x0101_1584;
@@ -609,7 +608,11 @@ pub fn fn_0060c660(e: &mut Engine, this: Ptr) {
         0x0059_1300,
         crate::forms::fallout_shared::destruct_music_component(e, crate::word_as(t + 0x30))
     );
-    e.call(ICON_DESTRUCT, &args![t + 0x24]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_2c40,
+        crate::dispatch::forward::forward_texture_destruct(e, crate::word_as(t + 0x24))
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0048_3630,

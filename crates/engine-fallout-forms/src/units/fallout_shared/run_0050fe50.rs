@@ -344,7 +344,7 @@ pub fn fn_005101e0(e: &mut Engine, this: Ptr, previous: u32, node: u32) -> u32 {
     if fn_00510360(e, this, node) == 0 {
         e.mem.set_u32(base + 8, node);
     }
-    if fn_00510380(e, this, node) == 0 {
+    if e.call(0x0051_0380, &engine_core::args![this, node]).u32() == 0 {
         e.mem.set_u32(base + 4, node);
     }
     let count = e.mem.u32(base).wrapping_add(1);
@@ -426,7 +426,10 @@ pub fn fn_005103d0(e: &mut Engine, this: Ptr, needle: u32, position: u32, length
                 if found == 0 {
                     break;
                 }
-                if fn_005104b0(e, found, needle, length) == 0 {
+                if e.call(0x0051_04b0, &engine_core::args![found, needle, length])
+                    .u32()
+                    == 0
+                {
                     let data = e.call(STRING_DATA, &args![this]).u32();
                     return found.wrapping_sub(data);
                 }

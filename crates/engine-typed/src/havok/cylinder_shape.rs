@@ -26,8 +26,6 @@ use super::FAMILY;
 /// clone lock and unlock (`00c876f0`, `00c87700`).
 const REF_OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
 const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
-const CLONE_LOCK: u32 = 0x00c8_76f0;
-const CLONE_UNLOCK: u32 = 0x00c8_7700;
 /// `bhkShape::CopyMembers` (`00c84df0`, `(this, a, b)`).
 const SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
 /// Copy of a `hkVector4` into a point (`004b4db0`, thiscall on the destination, one stack
@@ -261,7 +259,11 @@ pub fn fn_00ccd3a0(e: &mut Engine, this: Ptr, stream: u32) {
 /// `context`), and answers the clone.
 pub fn bhk_cylinder_shape_create_clone(e: &mut Engine, this: Ptr, context: u32) -> u32 {
     let (word, saved) = enter_scope(e);
-    e.call(CLONE_LOCK, &args![]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_76f0,
+        crate::dispatch::forward::bhk_serializable_clone_crit_lock(e)
+    );
     let block = typed_call!(
         crate::crt::FAMILY,
         0x00aa_13e0,
@@ -273,7 +275,11 @@ pub fn bhk_cylinder_shape_create_clone(e: &mut Engine, this: Ptr, context: u32) 
         0
     };
     e.vcall(this.addr(), 0xc4, &args![clone, context]);
-    e.call(CLONE_UNLOCK, &args![]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_7700,
+        crate::dispatch::forward::bhk_serializable_clone_crit_unlock(e)
+    );
     e.mem.set_u32(word, saved);
     clone
 }

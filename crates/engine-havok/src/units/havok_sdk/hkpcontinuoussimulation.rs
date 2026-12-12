@@ -3515,12 +3515,18 @@ pub fn hk_ls_localized_solve_toi(
         // The event's bodies go into an empty result array.
         if e.mem.u32(bodies + 4) == 0 {
             let allocator = heap_allocator(e);
-            fn_00d10710(e, bodies, allocator, 0, first_slot);
+            e.call(
+                0x00d1_0710,
+                &engine_core::args![bodies, allocator, 0u32, first_slot],
+            );
             let first = e.mem.u32(e.mem.u32(bodies));
             set_body_state(e, flags, first, 0x10);
             if e.mem.u32(second_slot) != 0 {
                 let allocator = heap_allocator(e);
-                fn_00d10710(e, bodies, allocator, 1, second_slot);
+                e.call(
+                    0x00d1_0710,
+                    &engine_core::args![bodies, allocator, 1u32, second_slot],
+                );
                 let second = e.mem.u32(e.mem.u32(bodies) + 4);
                 set_body_state(e, flags, second, 0x10);
             }
@@ -3681,7 +3687,10 @@ pub fn hkp_continuous_simulation_reintegrate_and_recollide_entities(
     }
     if mode & 4 != 0 {
         let input = e.mem.u32(world + WORLD_COLLISION_INPUT);
-        fn_00d0f2e0(e, this.addr(), entities, count as u32, input);
+        e.call(
+            0x00d0_f2e0,
+            &engine_core::args![this.addr(), entities, count as u32, input],
+        );
     } else if reintegrate {
         e.vcall(this.addr(), 0x20, &args![entities, count, world, 2u32]);
     }

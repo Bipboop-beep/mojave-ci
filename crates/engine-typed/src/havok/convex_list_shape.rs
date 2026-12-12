@@ -39,15 +39,10 @@ const SWAP_HK_ARRAY: u32 = 0x00cf_0930;
 const BASE_CONSTRUCT: u32 = 0x00c8_7c30;
 /// `bhkSerializable` methods: `Kill`, the clone lock and unlock.
 const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
-const CLONE_LOCK: u32 = 0x00c8_76f0;
-const CLONE_UNLOCK: u32 = 0x00c8_7700;
 /// `bhkShape` methods: `CopyMembers` `(source, process)`, `CanShare`, `Link`, `LinkObject`.
 const SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
 const SHAPE_CAN_SHARE: u32 = 0x00c8_4ec0;
 const SHAPE_LINK: u32 = 0x00c8_4e50;
-const SHAPE_LINK_OBJECT: u32 = 0x00c8_4cc0;
-/// `NiObject::RegisterStreamables` reached through `00aa0ad0`, a jump to `00a81fe0`.
-const REGISTER_STREAMABLES: u32 = 0x00aa_0ad0;
 /// `NiStream` helpers: `00a63430` answers the next linked object, `00a63460` the number of
 /// links, `00a64670` reads the link ids.
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
@@ -358,7 +353,11 @@ pub fn bhk_convex_list_shape_register_streamables(e: &mut Engine, this: Ptr, str
         }
         index += 1;
     }
-    e.call(REGISTER_STREAMABLES, &args![this, stream]).u8()
+    u8::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_0ad0,
+        crate::dispatch::forward::forward_31(e, crate::word_as(this), crate::word_as(stream))
+    ))
 }
 
 // Typed from 00ccfa00
@@ -446,7 +445,11 @@ pub fn bhk_convex_list_shape_q_sub_material(e: &mut Engine, this: Ptr, index: u3
 /// with `(clone, process)`. Answers the clone.
 pub fn bhk_convex_list_shape_create_clone(e: &mut Engine, this: Ptr, process: u32) -> Ptr {
     let old = enter_scope(e);
-    e.call(CLONE_LOCK, &args![]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_76f0,
+        crate::dispatch::forward::bhk_serializable_clone_crit_lock(e)
+    );
     let block = typed_call!(
         crate::crt::FAMILY,
         0x00aa_13e0,
@@ -458,7 +461,11 @@ pub fn bhk_convex_list_shape_create_clone(e: &mut Engine, this: Ptr, process: u3
         Ptr::NULL
     };
     e.vcall(this.addr(), 0xc4, &args![clone, process]);
-    e.call(CLONE_UNLOCK, &args![]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_7700,
+        crate::dispatch::forward::bhk_serializable_clone_crit_unlock(e)
+    );
     leave_scope(e, old);
     clone
 }
@@ -693,7 +700,15 @@ pub fn bhk_convex_list_shape_link_object(e: &mut Engine, this: Ptr, stream: u32)
         }
         remaining -= 1;
     }
-    e.call(SHAPE_LINK_OBJECT, &args![this, stream]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c8_4cc0,
+        crate::dispatch::forward::bhk_shape_link_object(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     leave_scope(e, old);
 }
 

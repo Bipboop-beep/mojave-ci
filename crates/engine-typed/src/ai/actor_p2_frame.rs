@@ -79,7 +79,6 @@ const INIT_ANIMATION: u32 = 0x0048_ffd0;
 const LOG_MESSAGE: u32 = 0x005b_5e40;
 const BAD_INIT_ANIMATION_FORMAT: u32 = 0x0108_4840;
 const HAS_KF_FILES: u32 = 0x0047_fd90;
-const STRING_FIND_LAST: u32 = 0x0040_ab30;
 const FOLDER_OF: u32 = 0x0071_7e50;
 
 /// The ragdoll step's callees: the controller's ragdoll animation and the controller's test; and
@@ -377,7 +376,16 @@ pub fn reset_loaded_animations(e: &mut Engine, this: Ptr) {
                     crate::word_as(model)
                 )
             );
-            let slash = e.call(STRING_FIND_LAST, &args![buffer, 0x5cu32]).u32();
+            let slash = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_ab30,
+                crate::dispatch::forward::magicitem_forward_crt_strrchr(
+                    e,
+                    crate::word_as(buffer),
+                    0x5cu32
+                )
+            )
+            .addr();
             if slash != 0 {
                 e.mem.set_u8(slash, 0);
                 let folder = e.call(FOLDER_OF, &args![files]).u32();

@@ -106,7 +106,6 @@ const NI_COLOR_A_DEFAULT_CONSTRUCT: u32 = 0x004a_7800;
 /// `NiColorA(r, g, b, a)`.
 const NI_COLOR_A_CONSTRUCT: u32 = 0x0041_4430;
 const NI_ALPHA_PROPERTY_CONSTRUCT: u32 = 0x0043_91c0;
-const NI_ALPHA_PROPERTY_SET_BLENDING: u32 = 0x0049_ed90;
 const NI_MATERIAL_PROPERTY_CONSTRUCT: u32 = 0x00a7_5650;
 const NI_MATERIAL_SET_AMBIENT: u32 = 0x004b_c450;
 const NI_MATERIAL_SET_ALPHA: u32 = 0x0068_c9f0;
@@ -157,8 +156,6 @@ const NAV_MESH_VERTEX_COUNT: u32 = 0x0099_0a60;
 const NAV_MESH_VERTICES: u32 = 0x28;
 /// Triangle queries: flag test, edge flag test, the border information of an edge.
 const TRIANGLE_TEST_FLAGS: u32 = 0x0069_1140;
-/// Edge extra info queries: "has a loaded navmesh" and "get the navmesh"; the radius of a sphere.
-const SPHERE_RADIUS: u32 = 0x004a_7bd0;
 const WORLD_SPACE_CELL_BY_GRID: u32 = 0x0058_75a0;
 /// `INI` setting lookup helper.
 const INI_SETTING_VALUE_ADDRESS: u32 = 0x0043_d4d0;
@@ -501,7 +498,11 @@ pub fn nav_mesh_render_new(e: &mut Engine, this: Ptr<NavMeshRender>) -> Ptr<NavM
         };
         pointer_assign(e, this + 0x1e8, alpha_property);
         let alpha_property = deref(e, this + 0x1e8);
-        e.call(NI_ALPHA_PROPERTY_SET_BLENDING, &args![alpha_property, 1u32]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0049_ed90,
+            crate::dispatch::forward::bgsautowater_forward(e, crate::word_as(alpha_property), 1u8)
+        );
 
         for index in 0..STYLE_COUNT {
             let edge_slot = this + EDGE_AND_VERTEX_MATERIALS + 4 * index;
@@ -2483,7 +2484,14 @@ fn finish_nav_mesh(e: &mut Engine, build: &mut Build, triangle_count: u32) {
                 &args![frame + F_SPHERE_COLOUR, red, 0.0f32, 0.0f32, alpha],
             )
             .u32();
-        let radius = e.call(SPHERE_RADIUS, &args![sphere]).f32();
+        let radius = typed_call!(
+            crate::ai::FAMILY,
+            0x004a_7bd0,
+            crate::ai::records::virtual_actor_path_handler_get_distance_traveled(
+                e,
+                crate::word_as(sphere)
+            )
+        );
         let made = e
             .call(
                 TEST_OBJECTS_CREATE_SPHERE,
@@ -2503,7 +2511,11 @@ fn finish_nav_mesh(e: &mut Engine, build: &mut Build, triangle_count: u32) {
         };
         pointer_construct(e, frame + F_SPHERE_ALPHA, alpha_property);
         let alpha_property = deref(e, frame + F_SPHERE_ALPHA);
-        e.call(NI_ALPHA_PROPERTY_SET_BLENDING, &args![alpha_property, 1u32]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0049_ed90,
+            crate::dispatch::forward::bgsautowater_forward(e, crate::word_as(alpha_property), 1u8)
+        );
         let alpha_property = deref(e, frame + F_SPHERE_ALPHA);
         attach_property(e, frame + F_SPHERE, alpha_property);
         let position = typed_call!(
