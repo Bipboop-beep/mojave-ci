@@ -1186,6 +1186,24 @@ fn copy_inputs() -> [Input; 5] {
 }
 
 #[test]
+fn memcpy_stops_at_the_first_unmapped_page_in_copy_order() {
+    const PAGE_SIZE: u32 = 0x1000;
+    const WORD: u32 = 4;
+    const REMAINING: &[u32] = &[1, WORD - 1, WORD, WORD + 1, 2 * WORD, 4 * WORD];
+    Diff::new(entry!(0x00ec_44d0, mem::memcpy(u32, u32, u32) -> u32))
+        .common()
+        .inputs(&[Input::Of(REMAINING), Input::Of(REMAINING), Input::Of(&[0])])
+        .expect_stops(|_| true)
+        .setup(with(|_, case| {
+            let dst = OUT + PAGE_SIZE - case.word(0);
+            let src = PAGE + PAGE_SIZE - case.word(1);
+            vec![dst, src, PAGE_SIZE]
+        }))
+        .run()
+        .assert_same();
+}
+
+#[test]
 fn memcpy() {
     Diff::new(entry!(0x00ec_44d0, mem::memcpy(u32, u32, u32) -> u32))
         .common()
