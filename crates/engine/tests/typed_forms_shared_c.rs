@@ -191,6 +191,7 @@ fn model_construct() {
         component_parts::model_construct(u32) -> u32
     ))
     .one_component()
+    .goes_by_address(&[0x0040_37b0])
     .run()
     .assert_same();
 }
@@ -248,6 +249,7 @@ fn texture_swap_construct() {
     ))
     .one_component()
     .goes_by_address(&[0x0048_a470])
+    .goes_by_address(&[0x0040_37b0])
     .run()
     .assert_same();
 }
@@ -259,6 +261,7 @@ fn produce_form_construct() {
         component_parts::produce_form_construct(u32) -> u32
     ))
     .one_component()
+    .goes_by_address(&[0x0040_3d30])
     .run()
     .assert_same();
 }
@@ -357,6 +360,7 @@ fn spell_list_destruct() {
 fn texture_destruct() {
     Diff::new(entry!(0x0048_e2e0, component_parts::texture_destruct(u32)))
         .one_component()
+        .goes_by_address(&[0x0040_37d0])
         .run()
         .assert_same();
 }
@@ -805,6 +809,7 @@ fn texture_construct() {
     ))
     .components()
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_37b0])
     .inputs(&[Input::Of(SEEDS), Input::Of(TEXT_WORDS)])
     .setup(|e, case| {
         world(e, case.word(0));

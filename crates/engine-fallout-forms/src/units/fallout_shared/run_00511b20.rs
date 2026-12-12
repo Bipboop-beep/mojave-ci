@@ -447,6 +447,7 @@ mod b028_tests {
             [
                 (0x0051_29f0, vec![this]),
                 (0x004f_15a0, vec![this, 0x60]),
+                (0x0051_2010, vec![this]),
                 (0x0040_3d30, vec![this + 0x178, 0, 0xc]),
             ]
         );

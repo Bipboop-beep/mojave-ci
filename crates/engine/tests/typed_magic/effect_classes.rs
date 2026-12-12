@@ -110,6 +110,7 @@ fn calm_check_target_asks_the_level_formula() {
 fn calm_start_calms_the_combat_controller() {
     Diff::new(entry!(0x0080_aa90, calm_effect::calm_effect_start(Ptr)))
         .goes_by_address(&[0x0082_2b40])
+        .goes_by_address(&[0x0098_07d0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let this = e.mem.alloc(0x100);

@@ -519,6 +519,7 @@ fn magic_item_constructor() {
     Diff::new(entry!(0x0040_2c90, list::magic_item_new(Ptr) -> Ptr))
         .magic()
         .goes_by_address(&[0x0096_a2d0])
+        .goes_by_address(&[0x0040_2d30])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             world(e);
@@ -552,6 +553,7 @@ fn magic_effect_item_delete() {
         list::delete_effect_item(Ptr<list::EffectItem>, u32) -> Ptr<list::EffectItem>
     ))
     .magic()
+    .goes_by_address(&[0x0068_08b0, 0x0068_0fe0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 0xffff_ffff])])
     .setup(|e, case| {
         world(e);
@@ -590,6 +592,7 @@ fn magic_effect_list_load() {
     .magic()
     .goes_by_address(&[0x0048_5d50, 0x0048_39c0])
     .goes_by_address(&[super::SETTING_ACTOR_VALUE])
+    .goes_by_address(&[0x0068_08b0, 0x0068_0fe0])
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         Input::Of(&[0, 1, 2]),
@@ -807,6 +810,7 @@ fn magic_effect_list_clear() {
     Diff::new(entry!(0x0040_6340, list::clear(Ptr<list::EffectItemList>)))
         .magic()
         .goes_by_address(&[0x0063_f7b0])
+        .goes_by_address(&[0x0068_08b0, 0x0068_0fe0])
         .inputs(&[Input::Of(VARIANTS)])
         .setup(|e, case| vec![the_list(e, case).1])
         .run()
@@ -822,6 +826,7 @@ fn magic_effect_list_copy_from() {
     ))
     .magic()
     .goes_by_address(&[0x0063_f7b0])
+    .goes_by_address(&[0x0068_08b0, 0x0068_0fe0])
     .inputs(&[Input::Of(&[0, 2]), Input::Of(VARIANTS), Input::Of(&[0, 1])])
     .setup(|e, case| {
         let (x, list) = the_list(e, case);
@@ -963,6 +968,7 @@ fn magic_effect_list_associated_skill() {
     .magic()
     .goes_by_address(&crt_members())
     .goes_by_address(&[super::SETTING_FLAG])
+    .goes_by_address(&[0x0070_ec90])
     .inputs(&[Input::Of(WITHOUT_NULLS)])
     .setup(|e, case| {
         let (_, list) = the_list(e, case);

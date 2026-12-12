@@ -7492,8 +7492,8 @@ mod tests {
         noop(
             e,
             &[
-                MODEL_ITERATOR_DESTRUCT,
-                KF_ITERATOR_DESTRUCT,
+                MODEL_ITERATOR_BASE_DESTRUCT,
+                KF_ITERATOR_BASE_DESTRUCT,
                 MODEL_DELETE,
                 KF_MODEL_DELETE,
                 OUTPUT_MODEL_MAP_CONTENTS,
@@ -7834,16 +7834,7 @@ mod tests {
         e.register(ARRAY_COUNT_AT_8, |e, a| e.mem.u32(a[0] + 8).into_ret());
         e.register(TASK_GET_STATE, |e, a| e.mem.u32(a[0] + 0xc).into_ret());
         e.register(OWNER_THREAD_ID, |e, a| e.mem.u32(a[0] + 0x10).into_ret());
-        noop(
-            e,
-            &[
-                FORMAT_STRING,
-                STRING_CONSTRUCT,
-                STRING_RELEASE,
-                MODEL_ITERATOR_BASE_DESTRUCT,
-                KF_ITERATOR_BASE_DESTRUCT,
-            ],
-        );
+        noop(e, &[FORMAT_STRING, STRING_CONSTRUCT, STRING_RELEASE]);
         e.register(STRING_FORMAT, |e, a| {
             e.mem.set_u32(a[0], REPORT_BUFFER);
             Ret::default()

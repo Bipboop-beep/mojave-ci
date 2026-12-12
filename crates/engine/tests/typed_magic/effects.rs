@@ -39,6 +39,7 @@ fn non_actor_caster_constructors() {
     ))
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0040_ec80])
+    .goes_by_address(&[0x0081_5300])
     .inputs(&[])
     .setup(|e, _| {
         quiet(e, &[0x0040_ec80, 0x0081_5300]);
@@ -56,6 +57,7 @@ fn non_actor_caster_constructors() {
     ))
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0040_ec80])
+    .goes_by_address(&[0x0081_5300])
     .inputs(&[Input::Of(&[0, 0x700])])
     .setup(|e, c| {
         quiet(e, &[0x0040_ec80, 0x0081_5300]);

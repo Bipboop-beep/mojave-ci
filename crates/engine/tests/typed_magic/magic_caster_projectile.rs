@@ -131,6 +131,7 @@ fn fire_projectile_launches_from_an_actor_or_a_reference() {
         0x0093_1d70,
     ])
     .goes_by_address(&[0x009b_0bd0])
+    .goes_by_address(&[0x0098_1920])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
         let w = case.word(0);

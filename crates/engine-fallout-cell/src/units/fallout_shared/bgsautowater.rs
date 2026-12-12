@@ -2354,6 +2354,10 @@ mod tests {
         );
         assert_eq!(
             e.call_log.as_ref().unwrap()[3],
+            (0x0049_ee80, vec![0x1000, 0x78])
+        );
+        assert_eq!(
+            e.call_log.as_ref().unwrap()[4],
             (0x0043_b370, vec![0x1000, 0x78, 0x8000])
         );
     }
@@ -2516,11 +2520,16 @@ mod tests {
             e.call_log.as_ref().unwrap(),
             &[
                 (0x0043_9260, vec![0x1000]),
+                (0x0049_ed90, vec![0x1000, 0]),
                 (0x0063_3ba0, vec![0x1000, 0, 1]),
+                (0x0049_edb0, vec![0x1000, 4]),
                 (0x0043_9360, vec![0x1000, 4, 0xf000, 12]),
                 (0x0053_3fb0, vec![0x1000, 0]),
+                (0x0049_ee10, vec![0x1000, 0]),
                 (0x0043_9360, vec![0x1000, 0, 0x70, 4]),
+                (0x0049_ede0, vec![0x1000, 3]),
                 (0x0043_9360, vec![0x1000, 3, 0x380, 7]),
+                (0x0049_ee30, vec![0x1000, 0]),
                 (0x0043_9360, vec![0x1000, 0, 0xc00, 10]),
             ]
         );
@@ -2684,13 +2693,19 @@ mod tests {
         0x55u16,
         vec![0xc00, 10]
     );
-    setter_test!(
-        byte_property_forwards_through_sibling,
-        fn_0049ee60,
-        0x0043_b370,
-        0x5au8,
-        vec![0x8000]
-    );
+    #[test]
+    fn byte_property_forwards_through_sibling() {
+        let mut e = Engine::new();
+        double(&mut e, 0x0043_b370);
+        fn_0049ee60(&mut e, Ptr::new(0x1000), 0x5a);
+        assert_eq!(
+            e.call_log.unwrap(),
+            [
+                (0x0049_ee80, vec![0x1000, 0x5a]),
+                (0x0043_b370, vec![0x1000, 0x5a, 0x8000])
+            ]
+        );
+    }
     setter_test!(
         byte_property_uses_fixed_mask,
         fn_0049ee80,

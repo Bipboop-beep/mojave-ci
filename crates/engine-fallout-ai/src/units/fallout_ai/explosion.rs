@@ -4638,7 +4638,7 @@ mod tests {
             Ret::default()
         });
         explosion_apply_effects(&mut e, Ptr::new(0x1000));
-        assert_eq!(count_calls.get(), 1);
+        assert_eq!(count_calls.get(), 2);
         assert_eq!(e.mem.u8(0x10d4), 1);
     }
 

@@ -2337,6 +2337,7 @@ fn script_commands_p4_show_quest_targets() {
         0x0044_0d80,
     ])
     .goes_by_address(&[0x0040_1170, 0x0055_8dd0])
+    .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         e.map(0x011d_e000, 0x1000);
@@ -3525,6 +3526,7 @@ fn script_commands_p4_remaining_commands() {
         entry!(0x005c_d5b0, commands::c::script_wake_up_pc_function(commands::ScriptArgs) -> bool),
     )
     .goes_by_address(&[0x005a_1e50, 0x0070_55c0])
+    .goes_by_address(&[0x005c_1a00])
     .inputs(&[Input::Of(&[0, 6, 0xffff_fffd]), Input::Flag, Input::Flag])
     .setup(|e, case| {
         e.map(0x011d_e000, 0x1000);
@@ -3744,6 +3746,7 @@ fn scripts_runner_reports_an_error() {
     .family(&scripts::SCRIPTS)
     .goes_by_address(&[0x0046_4f30])
     .goes_by_address(&[0x0040_7000, 0x0046_4f30])
+    .goes_by_address(&[0x0040_7000])
     .inputs(&[Input::Of(&[0, 1]), Input::Word, Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let this = e.mem.alloc(0x20);
@@ -3837,6 +3840,7 @@ fn scripts_script_variable_load_reads_slsd() {
     ))
     .family(&scripts::SCRIPTS)
     .goes_by_address(&[0x0040_1080])
+    .goes_by_address(&[0x0040_1680])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         swap_doubles(e);
@@ -4422,6 +4426,7 @@ fn scripts_quest_target_loads_a_qsta_chunk() {
     ))
     .family(&scripts::SCRIPTS)
     .goes_by_address(&[0x0040_3d30])
+    .goes_by_address(&[0x0040_1680])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let target = e.mem.alloc(0x48);
@@ -4690,6 +4695,7 @@ fn scripts_condition_load_reads_one_ctda_chunk() {
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1000, 0x0040_3d30, 0x0067_e420])
+    .goes_by_address(&[0x0040_1680])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         e.register(0x0040_3d30, real_memset);
@@ -5042,6 +5048,7 @@ fn scripts_condition_item_loads_a_ctda_chunk() {
     ))
     .family(&scripts::SCRIPTS)
     .goes_by_address(&[0x0040_1080, 0x0068_1110])
+    .goes_by_address(&[0x0040_1680])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0, 2, 8, 0xa]),
@@ -5277,6 +5284,7 @@ fn scripts_stage_item_load_reads_each_chunk_kind() {
     ])
     .goes_by_address(&[0x0046_7bb0])
     .goes_by_address(&[0x0040_1660, 0x0046_7bb0])
+    .goes_by_address(&[0x0040_1660, 0x0040_1680, 0x0050_0910])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), Input::Flag])
     .setup(|e, case| {
         let kind = case.word(0);
@@ -5490,6 +5498,7 @@ fn scripts_stage_item_log_entry_walks_the_record() {
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1170, 0x0048_4e60])
+    .goes_by_address(&[0x0040_1660])
     .goes_by_address(&[0x0040_1660])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Flag])
     .setup(|e, case| {
@@ -5735,6 +5744,7 @@ fn scripts_quest_load_reads_each_chunk_kind() {
         0x005f_5760,
         0x006e_cd40,
     ])
+    .goes_by_address(&[0x0040_1660, 0x0040_1680, 0x0043_7730])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]),
         Input::Flag,
@@ -5955,6 +5965,7 @@ fn scripts_quest_stage_constructs() {
     ))
     .family(&scripts::SCRIPTS)
     .goes_by_address(&[0x0096_a2d0])
+    .goes_by_address(&[0x0040_1660])
     .goes_by_address(&[0x0040_1660])
     .inputs(&[Input::Word])
     .setup(|e, case| {
@@ -6476,6 +6487,7 @@ fn scripts_show_message_builds_the_text_and_shows_it() {
     ])
     .goes_by_address(&[0x0046_4f30])
     .goes_by_address(&[0x0046_4f30])
+    .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -6534,6 +6546,7 @@ fn scripts_show_text_box_parses_and_shows() {
         messages::show_text_box(script_args::ScriptArgs) -> bool
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x004c_69f0])
     .goes_by_address(&[0x004c_69f0])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
@@ -6690,6 +6703,7 @@ fn scripts_race_body_model_and_text() {
 fn scripts_race_clear_data_clears_every_element() {
     Diff::new(entry!(0x0061_0ac0, race::race_clear_data(Ptr<_>)))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x0061_3850, 0x0061_3950])
         .setup(|e, _| {
             let race = race_world(e);
             vec![race]
@@ -6703,6 +6717,7 @@ fn scripts_race_initialize_data_sets_the_defaults() {
     Diff::new(entry!(0x0061_06a0, race::race_initialize_data(Ptr<_>)))
         .family(&scripts::SCRIPTS)
         .goes_by_address(&[0x0040_3d30, 0x0065_21e0, 0x0065_21f0, 0x0065_29a0])
+        .goes_by_address(&[0x0048_9100])
         .setup(|e, _| {
             let race = race_world(e);
             e.mem.set_u32(race + 0x504, 0xffff_ffff);
@@ -6732,6 +6747,7 @@ fn scripts_race_construct_builds_the_object() {
             0x0065_29a0,
             0x0096_a2d0,
         ])
+        .goes_by_address(&[0x0040_2d00, 0x0040_37b0, 0x0048_9100])
         .setup(|e, _| {
             let race = race_world(e);
             for addr in [
@@ -6773,6 +6789,7 @@ fn scripts_race_destructor_tears_down_in_order() {
             0x0059_1300,
             0x00ec_5fce,
         ])
+        .goes_by_address(&[0x0040_37d0, 0x0061_3850, 0x0061_3950])
         .setup(|e, _| {
             let race = race_world(e);
             for addr in [
@@ -6811,6 +6828,7 @@ fn scripts_race_deleting_destructor_frees_on_flag_one() {
         0x0059_1300,
         0x00ec_5fce,
     ])
+    .goes_by_address(&[0x0040_37d0, 0x0061_3850, 0x0061_3950])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         let race = race_world(e);

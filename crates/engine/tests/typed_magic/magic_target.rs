@@ -688,6 +688,7 @@ fn magic_target_update_walk() {
     .target()
     .goes_by_address(&[0x0040_6cc0, 0x006b_9130, 0x0083_3c20])
     .goes_by_address(&[0x0063_9b40])
+    .goes_by_address(&[0x0082_4340])
     .inputs(&[
         // Where the effect is.
         Input::Of(&[0, 1, 2, 3]),
@@ -865,6 +866,7 @@ fn magic_target_dispel() {
     ))
     .target()
     .goes_by_address(&[0x0063_9b40])
+    .goes_by_address(&[0x0082_4340])
     .inputs(&[
         Input::Of(MATCH_LISTS),
         Input::Of(&[0, CASTER_A, CASTER_B]),
@@ -1963,6 +1965,7 @@ fn magic_target_check_add_effect_replaces() {
     .adding_target()
     .goes_by_address(&[0x0063_9b40])
     .goes_by_address(&[0x005b_9210, 0x005d_43c0])
+    .goes_by_address(&[0x0082_4340])
     .inputs(&[
         Input::Of(&[0, 5, 6, 7, 8, 9, 4]),
         Input::Of(&[0x4120_0000, 0, 0x8000_0000, 0xbf80_0000, 0x7fc0_0000]),
@@ -2197,6 +2200,7 @@ fn magic_target_queue_dispel() {
         target::queue_dispel(Ptr<target::MagicTarget>, u32, u32, u32)
     ))
     .target()
+    .goes_by_address(&[0x0082_4340])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .expect_stops(|case| case.word(1) != 0)
     .setup(|e, case| {

@@ -3831,6 +3831,7 @@ fn precipitation_child_builder_cylinder_and_mesh_emitters() {
     ))
     .family(&SKY)
     .goes_by_address(BUILD_GOES_BY_ADDRESS)
+    .goes_by_address(&[0x004a_7bd0])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, case| {
         let scene = build_scene(e, 0, BUILD_MESH_RTTI);
@@ -3876,6 +3877,7 @@ fn precipitation_child_builder_without_an_emitter_or_shape() {
     ))
     .family(&SKY)
     .goes_by_address(BUILD_GOES_BY_ADDRESS)
+    .goes_by_address(&[0x004a_7bd0])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, case| {
         let scene = build_scene(e, 0, 0x0bad_0000);
