@@ -221,8 +221,10 @@ mod tests {
         let r = e.call(0x0040_6f90, &args![0x2000u32, 0x3000u32, 0x4000u32]);
         assert_eq!(r.u32(), 2);
         let log = e.call_log.take().unwrap();
-        assert_eq!(log[2].0, STRING_ASSIGN);
-        assert_eq!(log[2].1[0], 0x2000, "the string object is this");
+        assert_eq!(log[1].0, 0x0040_7000);
+        assert_eq!(log[2], (VSPRINTF, log[1].1.clone()));
+        assert_eq!(log[3].0, STRING_ASSIGN);
+        assert_eq!(log[3].1[0], 0x2000, "the string object is this");
         assert_eq!(log[1].1[1..], [0x3000, 0x4000], "format and va_list");
     }
 

@@ -2247,7 +2247,10 @@ mod tests {
         e.set(collection, SettingCollectionMap::pHandle, Ptr::NULL);
         e.call_log = Some(vec![]);
         assert!(!setting_collection_map_write_settings(&mut e, collection));
-        assert!(e.call_log.take().unwrap().is_empty());
+        assert_eq!(
+            e.call_log.take().unwrap(),
+            [(0x0040_4d30, vec![collection.addr()])]
+        );
     }
 
     #[test]

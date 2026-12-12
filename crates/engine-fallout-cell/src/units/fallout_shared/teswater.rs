@@ -16088,7 +16088,9 @@ mod tests {
                     order,
                     vec![
                         (0x004e_ba90, param),
+                        (0x004e_bb50, param + 0x14),
                         (EFFECT_PARAM_SECOND_MEMBER_DESTRUCT, param + 0x14),
+                        (0x004e_bb30, param + 4),
                         (EFFECT_PARAM_FIRST_MEMBER_DESTRUCT, param + 4),
                     ]
                 );

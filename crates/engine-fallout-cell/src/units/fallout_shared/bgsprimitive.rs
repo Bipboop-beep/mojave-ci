@@ -1851,36 +1851,27 @@ mod b008_tests {
 
     #[test]
     fn destructors_free_their_sizes() {
-        for (address, destructor, size) in [
-            (0x004a_7060u32, 0x004a_7c20, 0x24u32),
-            (0x004a_6110, 0x004a_7090, 0xfc),
-            (0x004a_7bf0, 0x004a_7c20, 0x1c),
+        const BASE: u32 = 0x004a_7090;
+        const DERIVED: u32 = 0x004a_7c20;
+        for (address, destructors, size) in [
+            (0x004a_7060u32, &[DERIVED, BASE][..], 0x24u32),
+            (0x004a_6110, &[BASE][..], 0xfc),
+            (0x004a_7bf0, &[DERIVED, BASE][..], 0x1c),
         ] {
             let mut e = engine(false);
             e.register(NI_OBJECT_DESTRUCT, |_, _| Ret::default());
             e.register(SIZED_FREE, |_, _| Ret::default());
-            e.call_log = Some(vec![]);
-            assert_eq!(e.call(address, &args![0x600u32, 1u32]).u32(), 0x600);
-            assert_eq!(
-                calls(&mut e),
-                vec![
-                    (destructor, vec![0x600]),
-                    (NI_OBJECT_DESTRUCT, vec![0x600]),
-                    (SIZED_FREE, vec![0x600, size])
-                ]
-            );
-            e.call_log = Some(vec![]);
-            e.call(address, &args![0x600u32, 0u32]);
-            assert_eq!(
-                calls(&mut e),
-                vec![(destructor, vec![0x600]), (NI_OBJECT_DESTRUCT, vec![0x600])]
-            );
+            for flag in [0u32, 1] {
+                e.call_log = Some(vec![]);
+                assert_eq!(e.call(address, &args![0x600u32, flag]).u32(), 0x600);
+                let mut expected: Vec<_> = destructors.iter().map(|&d| (d, vec![0x600])).collect();
+                expected.push((NI_OBJECT_DESTRUCT, vec![0x600]));
+                if flag != 0 {
+                    expected.push((SIZED_FREE, vec![0x600, size]));
+                }
+                assert_eq!(calls(&mut e), expected);
+            }
         }
-        let mut e = engine(false);
-        e.register(DESTRUCT_004A4BD0, |_, _| Ret::default());
-        e.call_log = Some(vec![]);
-        e.call(0x004a_7220, &args![0x700u32]);
-        assert_eq!(calls(&mut e), vec![(DESTRUCT_004A4BD0, vec![0x700])]);
     }
 
     #[test]

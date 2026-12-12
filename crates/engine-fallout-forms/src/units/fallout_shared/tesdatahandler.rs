@@ -9630,7 +9630,9 @@ mod tests {
             (ALL_FORMS_CLEAR, vec![0xa11]),
             (LIST_DESTRUCT, vec![this.addr() + 0x210]),
             (BAD_FORM_LIST_DESTRUCT, vec![this.addr() + 0x1fc]),
+            (0x0045_d950, vec![this.addr() + 0x1ec]),
             (ADDON_NODE_ARRAY_DESTRUCT, vec![this.addr() + 0x1ec]),
+            (0x0045_d930, vec![this.addr() + 0x1dc]),
             (CELL_ARRAY_DESTRUCT, vec![this.addr() + 0x1dc]),
         ];
         for offset in (0x08..=0x1d0).rev().step_by(8) {
@@ -9654,7 +9656,7 @@ mod tests {
         assert_eq!(log[0], (FILES_LIST_DESTROY, vec![this.addr() + 0x210]));
         assert_eq!(log[1], (OPERATOR_DELETE, vec![0]));
         assert_eq!(log[2], (LIST_DESTRUCT, vec![this.addr() + 0x210]));
-        assert_eq!(log.len(), 64, "6 calls and the 58 list destructors");
+        assert_eq!(log.len(), 66, "8 calls and the 58 list destructors");
         for skipped in [
             INVENTORY_CHANGES_DELETE,
             OBJECT_LIST_DESTRUCT,

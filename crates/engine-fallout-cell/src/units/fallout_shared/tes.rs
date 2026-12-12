@@ -7450,6 +7450,7 @@ mod tests {
                 GET_INTERIOR_CELL,
                 0x0300_0008,
                 0x0045_1520,
+                0x0045_1570,
                 0x0066_b0d0,
                 GET_TERRAIN_MANAGER,
                 0x006f_ce00,

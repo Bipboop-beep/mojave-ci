@@ -512,6 +512,7 @@ mod tests {
             calls,
             vec![
                 (0x0040_6340, vec![this + 0xc]),
+                (0x0040_a1c0, vec![this + 0xc]),
                 (0x0046_ffb0, vec![this + 0x10]),
                 (0x0059_1300, vec![this]),
             ]

@@ -903,6 +903,7 @@ mod model_component_tests {
         assert_eq!(
             order,
             vec![
+                (0x0048_90e0, vec![a]),
                 (CALLEE_00489620, vec![a + 0xc]),
                 (TEXTURE_LIST_CLEAR, vec![a + 0xc]),
                 (STRING_DESTRUCT, vec![a + 4]),

@@ -679,6 +679,7 @@ mod creature_tests {
             calls(&mut e),
             vec![
                 (DESTRUCTOR_TEST_004077C0, vec![this]),
+                (0x008d_47d0, vec![this, 0, 0]),
                 (REFR_SET_3D, vec![this, 0, 0]),
                 (ACTOR_DESTRUCTOR, vec![this]),
             ]
