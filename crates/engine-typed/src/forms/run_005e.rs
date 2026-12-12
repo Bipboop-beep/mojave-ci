@@ -12,6 +12,7 @@
 //! **Which thread.** Main and the loaders' threads. Floats: a double goes through the x87's load
 //! and store (`x87_load64`; a signalling NaN comes out quiet), and there is no float arithmetic.
 
+use super::bgs_constructible_object::read_chunk_word as read_word;
 use super::FAMILY;
 use crate::image;
 use engine_core::abi::RetVal;
@@ -1323,22 +1324,7 @@ const CHUNK_TNAM: u32 = 0x4d41_4e54;
 const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 const LOAD_TEXTURE_CHUNK: u32 = 0x0048_e3d0;
 const LIST_INSERT: u32 = 0x005a_e3d0;
-/// A dword chunk read into a cleared stack word.
-fn read_word(e: &mut Engine, file: Ptr) -> u32 {
-    e.with_stack(4, |e, word| {
-        e.mem.set_u32(word.addr(), 0);
-        typed_call!(
-            crate::forms::FAMILY,
-            0x0047_27f0,
-            crate::forms::operations::tes_file_get_chunk_data(
-                e,
-                crate::word_as(file),
-                crate::word_as(word)
-            )
-        );
-        e.mem.u32(word.addr())
-    })
-}
+
 /// The component at `this + offset`, or 0 for a null note.
 fn component(this: Ptr, offset: u32) -> u32 {
     if this.is_null() {

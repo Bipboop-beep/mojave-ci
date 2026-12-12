@@ -15170,7 +15170,6 @@ fn av_callees(e: &mut Engine) {
         0x0040_2c20,
         0x0040_1290,
         0x0043_8390,
-        0x0047_26b0,
         0x0048_e3d0,
     ] {
         e.register(address, |_, _| Ret::default());

@@ -26956,9 +26956,7 @@ fn havok_rigid_body_ctor_fixed_motion() {
             e.mem.set_u32(cinfo + 0x04, 0);
             e.mem.set_u32(cinfo + 0xb0, c.word(4));
             motion_construct_double(e, 0x00d1_dfa0);
-            for address in [0x00ca_9360, 0x00cc_01c0] {
-                e.register_double(address, |_, _| Ret::default());
-            }
+            e.register_double(0x00ca_9360, |_, _| Ret::default());
             // The six-motion type's constructor (motion type 6), with its vtable's slots.
             motion_construct_double(e, 0x00d1_e690);
             // The shape key level's limit: above the level, so the assertion block runs.
@@ -27057,7 +27055,7 @@ fn havok_rigid_body_clone() {
             e.mem.set_u32(this + 0xe0, motion);
             // The cinfo constructor and the callees of the new body's construction.
             motion_construct_double(e, 0x00d1_dfa0);
-            for address in [0x00ca_9360, 0x00d2_1960, 0x00cb_0c10] {
+            for address in [0x00ca_9360, 0x00d2_1960] {
                 e.register_double(address, |_, _| Ret::default());
             }
             e.register_double(0x00c8_6430, |_, _| ret_f(1.0));

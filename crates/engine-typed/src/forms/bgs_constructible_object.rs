@@ -153,7 +153,7 @@ pub fn init_item(e: &mut Engine, this: Ptr) {
 }
 
 /// Reads one word chunk (cleared first) through `004727f0`.
-fn read_chunk_word(e: &mut Engine, file: Ptr) -> u32 {
+pub(super) fn read_chunk_word(e: &mut Engine, file: Ptr) -> u32 {
     e.with_stack(4, |e, word| {
         e.mem.set_u32(word.addr(), 0);
         typed_call!(
