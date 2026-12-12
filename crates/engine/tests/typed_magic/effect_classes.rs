@@ -61,6 +61,7 @@ fn effect(e: &mut Engine, size: u32) -> u32 {
 fn calm_copy_allocates_constructs_and_copies_data() {
     Diff::new(entry!(0x0080_a930, calm_effect::calm_effect_copy(Ptr) -> u32))
         .goes_by_address(&[0x0040_1000])
+        .goes_by_address(&[0x0080_a900])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let this = effect(e, 0x4c);
@@ -220,6 +221,7 @@ fn command_creature_copy_allocates_constructs_and_copies_data() {
         command_creature_effect::command_creature_effect_copy(Ptr) -> u32
     ))
     .goes_by_address(&[0x0040_1000])
+    .goes_by_address(&[0x0080_b370])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = effect(e, 0x48);
@@ -268,6 +270,7 @@ fn command_humanoid_copy_allocates_constructs_and_copies_data() {
         command_humanoid_effect::command_humanoid_effect_copy(Ptr) -> u32
     ))
     .goes_by_address(&[0x0040_1000])
+    .goes_by_address(&[0x0080_ba90])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = effect(e, 0x48);

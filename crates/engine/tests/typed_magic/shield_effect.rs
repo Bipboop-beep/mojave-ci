@@ -90,9 +90,6 @@ fn world(e: &mut Engine, scenario: u32) -> (u32, u32) {
         0x0082_c000,
         0x0082_c660,
         0x0082_c810,
-        0x0080_2d90,
-        0x0080_2db0,
-        0x0080_2dd0,
         0x0040_3e80,
         0x0058_6150,
         0x0040_3ea0,
@@ -111,6 +108,7 @@ fn construct_copy_and_make() {
     ))
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
+    .goes_by_address(&[0x0041_a250, 0x0082_5c00])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .setup(|e, c| {
         world(e, c.word(0) & 7);
@@ -125,6 +123,7 @@ fn construct_copy_and_make() {
     Diff::new(entry!(0x0082_7fa0, shield::shield_copy(Ptr) -> u32))
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
+        .goes_by_address(&[0x0040_1000, 0x0041_a250, 0x0082_5c00])
         .inputs(&[])
         .setup(|e, _| {
             let (this, _) = world(e, 0);
@@ -136,6 +135,7 @@ fn construct_copy_and_make() {
     Diff::new(entry!(0x0082_7fa0, shield::shield_copy(Ptr) -> u32))
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
+        .goes_by_address(&[0x0040_1000])
         .inputs(&[])
         .setup(|e, _| {
             let (this, _) = world(e, 0);
@@ -184,6 +184,7 @@ fn start_adds_the_magnitude_when_flagged_or_instant() {
     let scenarios: &'static [u32] = &[0, 1, 2, 3, 4, 5, 6, 7];
     Diff::new(entry!(0x0082_8120, shield::shield_start(Ptr)))
         .family(&magic::MAGIC)
+        .goes_by_address(&[0x0082_5c00])
         .inputs(&[Input::Of(scenarios)])
         .setup(|e, c| {
             let (this, _) = world(e, c.word(0));
@@ -198,6 +199,7 @@ fn update_adds_magnitude_times_seconds() {
     let scenarios: &'static [u32] = &[0, 1, 2, 3, 4, 5, 6, 7];
     Diff::new(entry!(0x0082_81b0, shield::shield_update(Ptr, f32)))
         .family(&magic::MAGIC)
+        .goes_by_address(&[0x0082_5c00])
         .inputs(&[Input::Of(scenarios), Input::F32])
         .setup(|e, c| {
             let (this, _) = world(e, c.word(0));
@@ -212,6 +214,7 @@ fn finish_takes_the_magnitude_back_when_flagged() {
     let scenarios: &'static [u32] = &[0, 2, 4, 6];
     Diff::new(entry!(0x0082_8260, shield::shield_finish(Ptr)))
         .family(&magic::MAGIC)
+        .goes_by_address(&[0x0082_5c00])
         .inputs(&[Input::Of(scenarios)])
         .setup(|e, c| {
             let (this, _) = world(e, c.word(0));
@@ -229,6 +232,7 @@ fn modify_skips_without_actor_or_for_value_0x4d() {
         shield::shield_modify_additional_actor_value(Ptr, u32, f32)
     ))
     .family(&magic::MAGIC)
+    .goes_by_address(&[0x0082_5c00])
     .inputs(&[Input::Of(words), Input::Of(&[0x7f80_0001])])
     .setup(|e, c| {
         let (this, actor) = world(e, c.word(0));
@@ -249,10 +253,10 @@ fn save_size_save_and_load_by_version() {
     for version in [0x6du32, 0x6e] {
         let setup = move |e: &mut Engine, _c: &Case| {
             let (this, _) = world(e, 0);
+            super::active_effect::save_game(e, version as u8);
+            e.mem.set_u32(this + CASTER, 0);
+            e.mem.set_u32(this + 0x24, 0);
             e.register_double(0x008d_f040, move |_, _| version.into_ret());
-            e.register(0x0080_2d90, |_, _| 0xfffeu32.into_ret());
-            e.register(0x0080_2db0, |_, _| Ret::default());
-            e.register(0x0080_2dd0, |_, _| Ret::default());
             vec![this, 9]
         };
         Diff::new(entry!(0x0082_83a0, shield::shield_get_save_size(Ptr, u32) -> u16))
@@ -263,6 +267,7 @@ fn save_size_save_and_load_by_version() {
             .assert_same();
         Diff::new(entry!(0x0082_83f0, shield::shield_save_game(Ptr, u32)))
             .family(&magic::MAGIC)
+            .goes_by_address(&[0x0082_5c00])
             .inputs(&[])
             .setup(setup)
             .run()

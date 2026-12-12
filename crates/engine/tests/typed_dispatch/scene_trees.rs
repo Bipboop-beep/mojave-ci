@@ -663,6 +663,7 @@ fn trees_update_passes() {
     .trees(0x0066_c070)
     .then(check)
     .goes_by_address(&[0x0045_c620])
+    .goes_by_address(&[0x00a7_55d0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -672,6 +673,7 @@ fn trees_update_passes() {
     .trees(0x0066_bf80)
     .then(check)
     .goes_by_address(&[0x0045_c620])
+    .goes_by_address(&[0x00a7_55d0])
     .run()
     .assert_same();
 }

@@ -100,7 +100,6 @@ fn quest_world(e: &mut Engine) -> u32 {
         0x0059_1300,    // TESFullName destructor
         0x0040_2c40,    // TESIcon destructor
         0x0048_3630,    // TESForm destructor
-        0x0060_f260,    // stage destructor body
         0x0040_1030,    // free
         0x0068_0fe0,    // condition list clear
         0x0041_af70,    // script locals' deleting destructor
@@ -144,6 +143,11 @@ fn list_at(e: &mut Engine, at: u32, items: &[u32]) {
             e.mem.set_u32(at + 4, 0);
         }
     }
+}
+
+fn quest_stages(e: &mut Engine, quest: u32, count: usize) {
+    let stages: Vec<_> = (0..count).map(|_| e.mem.alloc(0xc)).collect();
+    list_at(e, quest + 0x44, &stages);
 }
 
 /// A list item whose vtable slot 0 is the destructor double.
@@ -464,11 +468,12 @@ fn scripts_quest_clear() {
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_1030, 0x0068_0fe0])
+        .goes_by_address(&[0x0046_ffb0, 0x0063_f7b0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             let quest = quest_world(e);
             if case.word(0) != 0 {
-                list_at(e, quest + 0x44, &[0x5000, 0x5001]);
+                quest_stages(e, quest, 2);
                 let vtable = e.mem.u32(quest);
                 let first = item(e, vtable);
                 let second = item(e, vtable);
@@ -496,11 +501,12 @@ fn scripts_quest_destructor() {
             0x0068_08b0,
             0x0068_0fe0,
         ])
+        .goes_by_address(&[0x0063_f7b0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let quest = quest_world(e);
             if case.word(0) != 0 {
-                list_at(e, quest + 0x44, &[0x5000]);
+                quest_stages(e, quest, 1);
                 let vtable = e.mem.u32(quest);
                 let first = item(e, vtable);
                 list_at(e, quest + 0x4c, &[first]);
@@ -513,11 +519,13 @@ fn scripts_quest_destructor() {
     Diff::new(entry!(0x0060_c840, quest::fn_0060c840(Ptr, u32) -> Ptr))
         .family(&scripts::SCRIPTS)
         .goes_by_address(&[0x0040_1030])
-        .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 3])])
+        .goes_by_address(&[0x0046_ffb0, 0x0082_56d0])
+        .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
-            e.register(0x0060_f260, |_, _| ret(0));
             e.register(0x0040_1030, |_, _| ret(0));
-            vec![case.word(0), case.word(1)]
+            let stage = e.mem.alloc(0xc);
+            e.mem.set_u8(stage, case.word(0) as u8);
+            vec![stage, case.word(1)]
         })
         .run()
         .assert_same();
@@ -536,7 +544,7 @@ fn scripts_quest_destructor() {
         .setup(|e, case| {
             let quest = quest_world(e);
             if case.word(1) != 0 {
-                list_at(e, quest + 0x44, &[0x5000]);
+                quest_stages(e, quest, 1);
                 let vtable = e.mem.u32(quest);
                 let first = item(e, vtable);
                 list_at(e, quest + 0x4c, &[first]);
@@ -555,11 +563,12 @@ fn scripts_quest_lists() {
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_1030])
-        .inputs(&[Input::Flag, Input::Of(&[0x5000, 0x5001])])
+        .goes_by_address(&[0x0046_ffb0, 0x0063_f7b0])
+        .inputs(&[Input::Flag, Input::Of(&[1, 2])])
         .setup(|e, case| {
             let quest = quest_world(e);
             if case.word(0) != 0 {
-                list_at(e, quest + 0x44, &[case.word(1), case.word(1) + 1]);
+                quest_stages(e, quest, case.word(1) as usize);
             }
             vec![quest]
         })
@@ -568,6 +577,7 @@ fn scripts_quest_lists() {
     Diff::new(entry!(0x0060_c870, quest::fn_0060c870(Ptr)))
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0063_f7b0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let quest = quest_world(e);

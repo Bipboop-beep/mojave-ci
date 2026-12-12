@@ -8,6 +8,9 @@
 //! under test reach through `typed_call!`) run natively on the direct run, and by address on the
 //! run before it.
 
+#[path = "typed_havok/box_world.rs"]
+mod box_world;
+
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
@@ -274,7 +277,7 @@ mod controller_area {
     const HAVOK_SLOT_8C: u32 = 0x7000_008c;
     const HAVOK_SLOT_BC: u32 = 0x7000_00bc;
     const WORLD_GET: u32 = 0x7000_0094;
-    const HAVOK_PHANTOM_CONSTRUCT: u32 = 0x00d4_ce10;
+    const SHAPE_PHANTOM_CONSTRUCT: u32 = 0x00c9_ea40;
     const COLLECTOR_FAR: u32 = 0x0104_da48;
     const FLOAT_ZERO: u32 = 0x0101_1d78;
     const FLOAT_ONE: u32 = 0x0101_2068;
@@ -456,7 +459,7 @@ mod controller_area {
             e.mem.set_u32(allocator, 0x7001_1000);
             route_memory(e, router);
             e.register(ALLOC_SLOT, |e, a| e.mem.alloc(a[1]).into_ret());
-            e.register(HAVOK_PHANTOM_CONSTRUCT, |e, a| {
+            e.register(SHAPE_PHANTOM_CONSTRUCT, |e, a| {
                 let bytes = e.mem.bytes(a[2], 0x40);
                 e.mem.write(a[0] + 0x10, &bytes);
                 answer(a[0])
@@ -610,14 +613,15 @@ mod controller_area {
             const INFO_SIZE: u32 = 0x30;
             const BOX_SIZE: u32 = 0x20;
             e.register(INIT_PHANTOM, nothing);
-            e.register(SET_AV_OBJECT, nothing);
-            e.register_double(GET_AV_OBJECT, |_, _| answer(0x4444));
             let ctrl = if c.word(0) == 0 { 0 } else { controller(e) };
             if c.word(0) == 2 {
                 let owner = e.mem.alloc(0x10);
+                box_world::body(e, owner, 0x4444);
                 e.mem.set_u32(ctrl + OWNER, owner);
             }
-            vec![e.mem.alloc(BOX_SIZE), e.mem.alloc(INFO_SIZE), ctrl]
+            let bx = e.mem.alloc(BOX_SIZE);
+            box_world::body(e, bx, 0);
+            vec![bx, e.mem.alloc(INFO_SIZE), ctrl]
         })
         .run()
         .assert_same();
@@ -846,9 +850,8 @@ mod controller_area {
                         for (i, value) in [1.1, 2.2, -3.3, 1.0].into_iter().enumerate() {
                             e.mem.set_f32(position + 4 * i as u32, value);
                         }
-                        e.register_double(GET_HK_POSITION, move |_, _| answer(position));
+                        box_world::position(e, this, position);
                         e.register(EMPTY_LOCK, nothing);
-                        e.register(SET_BOX_POSITION, nothing);
                     }
                 }
                 vec![this]
@@ -874,8 +877,6 @@ mod controller_area {
     }
 
     const ZERO_VECTOR: u32 = 0x0126_7e30;
-    const SET_AV_OBJECT: u32 = 0x00c8_5c10;
-    const WORLD_OBJECT_PASS: u32 = 0x00c8_5ce0;
     const SHAPE_LAYER: u32 = 0x00c8_4f10;
     const LAYER_CALLBACK: u32 = 0x0126_7bc8;
     const EMPTY_LOCK: u32 = 0x00a2_9680;
@@ -952,23 +953,28 @@ mod controller_area {
             .assert_same();
     }
 
+    fn with_world_objects(e: &mut Engine, c: &Case) -> Vec<u32> {
+        let this = controller(e);
+        for (mask, offset) in [(1, 0x594), (2, 0x598)] {
+            if c.word(0) & mask != 0 {
+                let wrapper = e.mem.alloc(0x10);
+                box_world::body(e, wrapper, 0);
+                let table = e.mem.alloc(0xc8);
+                e.mem.set_u32(wrapper, table);
+                e.mem.set_u32(table + 0xc4, table + 0xc4);
+                e.register(table + 0xc4, nothing);
+                e.mem.set_u32(this + offset, wrapper);
+            }
+        }
+        vec![this, c.word(1)]
+    }
+
     #[test]
     fn world_object_pass_reaches_both() {
         Diff::new(entry!(0x00c6_d770, cc::fn_00c6d770(Ctl, u32)))
             .hk()
             .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Word])
-            .setup(|e, c| {
-                e.register(WORLD_OBJECT_PASS, nothing);
-                let this = controller(e);
-                let mask = c.word(0);
-                if mask & 1 != 0 {
-                    e.mem.set_u32(this + 0x594, 0x1000);
-                }
-                if mask & 2 != 0 {
-                    e.mem.set_u32(this + 0x598, 0x2000);
-                }
-                vec![this, c.word(1)]
-            })
+            .setup(with_world_objects)
             .run()
             .assert_same();
     }
@@ -981,18 +987,7 @@ mod controller_area {
         ))
         .hk()
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Word])
-        .setup(|e, c| {
-            e.register(SET_AV_OBJECT, nothing);
-            let this = controller(e);
-            let mask = c.word(0);
-            if mask & 1 != 0 {
-                e.mem.set_u32(this + 0x594, 0x1000);
-            }
-            if mask & 2 != 0 {
-                e.mem.set_u32(this + 0x598, 0x2000);
-            }
-            vec![this, c.word(1)]
-        })
+        .setup(with_world_objects)
         .run()
         .assert_same();
     }
@@ -1372,7 +1367,6 @@ mod controller_area {
             .assert_same();
     }
 
-    const GET_AV_OBJECT: u32 = 0x00c8_5c80;
     const IS_KIND_OF: u32 = 0x0065_3290;
     const FIXED_STRING_CREATE: u32 = 0x00a5_b690;
     const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
@@ -1406,7 +1400,7 @@ mod controller_area {
             let phantom = e.mem.alloc(0x20);
             e.mem.set_u32(this + 0x594, phantom);
             let scene = e.mem.alloc(0x40);
-            e.register_double(GET_AV_OBJECT, move |_, _| answer(scene));
+            box_world::body(e, phantom, scene);
             put_vtable_at(e, 0x7000_1000, &[(0xc, SCENE_GET_ROOT)]);
             e.mem.set_u32(scene, 0x7000_1000);
             let root = e.mem.alloc(0x100);
@@ -1860,7 +1854,7 @@ mod controller_area {
                 let phantom = e.mem.alloc(0x20);
                 e.mem.set_u32(this + 0x594, phantom);
                 let scene = e.mem.alloc(0x40);
-                e.register_double(GET_AV_OBJECT, move |_, _| answer(scene));
+                box_world::body(e, phantom, scene);
                 put_vtable_at(e, 0x7000_1000, &[(0xc, SCENE_GET_ROOT)]);
                 e.mem.set_u32(scene, 0x7000_1000);
                 let root = e.mem.alloc(0x100);
@@ -1888,7 +1882,7 @@ mod controller_area {
                 let phantom = e.mem.alloc(0x20);
                 e.mem.set_u32(this + 0x594, phantom);
                 let scene = e.mem.alloc(0x40);
-                e.register_double(GET_AV_OBJECT, move |_, _| answer(scene));
+                box_world::body(e, phantom, scene);
                 put_vtable_at(e, 0x7000_1000, &[(0xc, SCENE_GET_ROOT)]);
                 e.mem.set_u32(scene, 0x7000_1000);
                 let root = e.mem.alloc(0x100);
@@ -1939,7 +1933,7 @@ mod controller_area {
                 let phantom = e.mem.alloc(0x20);
                 e.mem.set_u32(this + 0x594, phantom);
                 let scene = e.mem.alloc(0x40);
-                e.register_double(GET_AV_OBJECT, move |_, _| answer(scene));
+                box_world::body(e, phantom, scene);
                 put_vtable_at(e, 0x7000_1000, &[(0xc, SCENE_GET_ROOT)]);
                 e.mem.set_u32(scene, 0x7000_1000);
                 let root = e.mem.alloc(0x100);
@@ -2043,9 +2037,10 @@ mod controller_area {
             .assert_same();
     }
 
-    const PHANTOM_LINEAR_CAST: u32 = 0x00c9_eba0;
+    const PHANTOM_LINEAR_CAST: u32 = 0x7000_5038;
+    const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
+    const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
     const ALL_COLLECTOR_SORT_HITS: u32 = 0x00ca_bad0;
-    const ALL_COLLECTOR_DESTRUCT: u32 = 0x0062_11b0;
     const CAST_TOLERANCE: u32 = 0x0104_da4c;
     const LISTENER_SLOT: u32 = 0x7000_0008;
 
@@ -2095,6 +2090,11 @@ mod controller_area {
             e.mem
                 .set_u32(this + 0x414, if case == 0 { 0 } else { 1 << 0x13 });
             let hits = if case == 2 { 2u32 } else { 0 };
+            let world_table = e.mem.alloc(0x40);
+            e.mem.set_u32(hk, world_table);
+            e.mem.set_u32(world_table + 0x38, PHANTOM_LINEAR_CAST);
+            e.register(ENTER_CRITICAL_SECTION, nothing);
+            e.register(LEAVE_CRITICAL_SECTION, nothing);
             e.register_double(PHANTOM_LINEAR_CAST, move |e, a| {
                 let collector = a[3];
                 e.mem.set_u32(collector + 0x10, collector + 0x20);
@@ -2102,7 +2102,6 @@ mod controller_area {
                 Ret::default()
             });
             e.register(ALL_COLLECTOR_SORT_HITS, nothing);
-            e.register(ALL_COLLECTOR_DESTRUCT, nothing);
             vec![this, c.f32(1).to_bits()]
         })
         .run()
@@ -2389,7 +2388,6 @@ mod controller_area {
             .assert_same();
     }
 
-    const GET_HK_POSITION: u32 = 0x0062_1a40;
     const SHAPE_TYPE_SLOT: u32 = 0x7000_00d0;
 
     #[test]
@@ -2412,10 +2410,10 @@ mod controller_area {
             }
             e.mem
                 .set_u32(this + 0x414, if case == 4 { 0x8000 } else { 0 });
-            e.register(GET_HK_POSITION, |_, _| answer(0x9000));
             put_vtable_at(e, 0x7000_7000, &[(0xd0, SHAPE_TYPE_SLOT)]);
             e.register(SHAPE_TYPE_SLOT, nothing);
             e.mem.set_u32(this, 0x7000_7000);
+            box_world::position(e, this, 0x9000);
             let shape_type = if case == 1 { 2 } else { 1 };
             vec![this, shape_type]
         })
@@ -2446,7 +2444,7 @@ mod controller_area {
             e.mem.set_i32(this + 0x5a0, if case == 2 { 2 } else { 3 });
             e.mem.set_i32(this + 0x59c, 1);
             e.mem.set_u32(this + 0x5a4, 0x8000);
-            e.register(GET_HK_POSITION, |_, _| answer(0x9000));
+            box_world::position(e, this, 0x9000);
             vec![this, c.f32(1).to_bits()]
         })
         .run()
@@ -3119,7 +3117,6 @@ mod controller_area {
             let offset_y = if case == 4 { -1.0f32 } else { 1.0 };
             e.mem.set_f32(position, 1.0);
             e.mem.set_f32(position + 4, offset_y);
-            e.register_double(GET_HK_POSITION, move |_, _| answer(position));
             e.register(COPY_POINT, |e, a| {
                 for word in 0..4 {
                     let w = e.mem.u32(a[1] + 4 * word);
@@ -3154,6 +3151,7 @@ mod controller_area {
             }
             let proxy = e.mem.alloc(0x100);
             let other = controller(e);
+            box_world::position(e, other, position);
             e.mem
                 .set_f32(other + 0x5f4, if case == 6 { 100.0 } else { 2.0 });
             for lane in 0..4u32 {

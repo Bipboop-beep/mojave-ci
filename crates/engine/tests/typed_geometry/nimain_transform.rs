@@ -59,6 +59,7 @@ fn transform(e: &mut Engine, words: &[u32; 7], method: u32) -> u32 {
 fn texture_transform_matrix_update() {
     Diff::new(entry!(0x00a8_8cd0, nimain_transform::matrix_update(Ptr)))
         .family(&geometry::GEOMETRY)
+        .goes_by_address(&[0x00ec_62c0])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),
             Input::F32,
@@ -90,6 +91,7 @@ fn texture_transform_construct() {
         nimain_transform::transform_construct(Ptr, Ptr, f32, Ptr, Ptr, u32) -> Ptr
     ))
     .family(&geometry::GEOMETRY)
+    .goes_by_address(&[0x00ec_62c0])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::F32])
     .max_cases(64)
     .float_sweep(16)

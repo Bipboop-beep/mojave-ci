@@ -30,8 +30,6 @@ fn ok(_: &mut Engine, _: &[u32]) -> Ret {
     Ret::default()
 }
 
-const ACTIVE_EFFECT_CONSTRUCTOR: u32 = 0x0080_3d30;
-const ACTIVE_EFFECT_DESTRUCTOR: u32 = 0x0080_3ed0;
 const POINTER_CONSTRUCT: u32 = 0x0063_3c90;
 const POINTER_ASSIGN: u32 = 0x0066_b0d0;
 const POINTER_ASSIGN_POINTER: u32 = 0x006e_5cc0;
@@ -80,13 +78,16 @@ fn constructor_runs_the_base_and_makes_the_light_pointer() {
         effect::fn_0080e610(Ptr, u32, u32, u32) -> Ptr
     ))
     .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
+    .goes_by_address(&[0x0080_3d30])
+    .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .max_cases(16)
     .setup(|e, case| {
-        e.register(ACTIVE_EFFECT_CONSTRUCTOR, ok);
         e.register(POINTER_CONSTRUCT, ok);
         e.register(POINTER_ASSIGN, ok);
-        vec![e.mem.alloc(0x4c), case.word(0), case.word(1), case.word(2)]
+        let (spell, item) =
+            super::active_effect_lifetime::spell_and_item(e, case.word(1), case.word(2));
+        vec![e.mem.alloc(0x4c), case.word(0), spell, item]
     })
     .run()
     .assert_same();
@@ -96,9 +97,11 @@ fn constructor_runs_the_base_and_makes_the_light_pointer() {
 fn destructor_destroys_the_light_pointer() {
     Diff::new(entry!(0x0080_e6d0, effect::fn_0080e6d0(Ptr)))
         .goes_by_address(&[0x0045_cec0])
+        .goes_by_address(&[0x0080_3ed0])
         .setup(|e, _| {
             e.register(POINTER_DESTRUCT, ok);
-            e.register(ACTIVE_EFFECT_DESTRUCTOR, ok);
+
+            super::active_effect_lifetime::stop_sound(e, true);
             vec![e.mem.alloc(0x4c)]
         })
         .run()
@@ -113,11 +116,13 @@ fn deleting_destructor_frees_the_block_when_asked() {
     ))
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0040_1030, 0x0045_cec0])
+    .goes_by_address(&[0x0048_3710])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         e.register(POINTER_DESTRUCT, ok);
-        e.register(ACTIVE_EFFECT_DESTRUCTOR, ok);
+
         e.register(0x0040_1030, ok);
+        super::active_effect_lifetime::stop_sound(e, true);
         vec![e.mem.alloc(0x4c), case.word(0)]
     })
     .run()
@@ -129,6 +134,7 @@ fn copy_constructs_in_a_new_block() {
     Diff::new(entry!(0x0080_e730, effect::light_effect_copy(Ptr) -> u32))
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0040_1000, 0x0063_3c90, 0x0066_b0d0])
+        .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let made = case.word(0) != 0;
@@ -137,14 +143,14 @@ fn copy_constructs_in_a_new_block() {
             e.mem.set_u32(this, vtable);
             e.mem.set_u32(vtable + 0x44, vtable + 0x44);
             e.register(vtable + 0x44, ok);
-            e.mem.set_u32(this + 8, 0x08);
-            e.mem.set_u32(this + 0xc, 0x0c);
+
             e.mem.set_u32(this + 0x28, 0x28);
             let block = e.mem.alloc(0x4c);
             e.register_double(0x0040_1000, move |_, _| ret(if made { block } else { 0 }));
-            e.register(ACTIVE_EFFECT_CONSTRUCTOR, ok);
+
             e.register(POINTER_CONSTRUCT, ok);
             e.register(POINTER_ASSIGN, ok);
+            super::active_effect_lifetime::copy_source(e, this);
             vec![this]
         })
         .run()
@@ -397,16 +403,19 @@ fn create_constructs_or_answers_null() {
     Diff::new(entry!(0x0080_ef50, effect::fn_0080ef50(u32, u32, u32) -> u32))
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0040_1000, 0x0063_3c90, 0x0066_b0d0])
+        .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0])
         .inputs(&[Input::Flag, Input::Word, Input::Word, Input::Word])
         .max_cases(16)
         .setup(|e, case| {
             let made = case.word(0) != 0;
             let block = e.mem.alloc(0x4c);
             e.register_double(0x0040_1000, move |_, _| ret(if made { block } else { 0 }));
-            e.register(ACTIVE_EFFECT_CONSTRUCTOR, ok);
+
             e.register(POINTER_CONSTRUCT, ok);
             e.register(POINTER_ASSIGN, ok);
-            vec![case.word(1), case.word(2), case.word(3)]
+            let (spell, item) =
+                super::active_effect_lifetime::spell_and_item(e, case.word(2), case.word(3));
+            vec![case.word(1), spell, item]
         })
         .run()
         .assert_same();
@@ -585,6 +594,7 @@ fn attach_light_builds_places_and_attaches_the_light() {
             0x00aa_13e0,
             0x00b5_c940,
         ])
+        .goes_by_address(&[0x005e_3fc0, 0x00a7_d670])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4]),
             Input::Of(&[0, jip_patches::FIXES | jip_patches::INSTALLED]),

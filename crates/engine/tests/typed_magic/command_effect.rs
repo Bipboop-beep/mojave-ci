@@ -75,13 +75,7 @@ fn rig(
     e.mem.set_u32(actor + 0x68, actor_object);
     e.mem.set_u32(commander + 0x68, commander_object);
     super::target_of_effect(e, actor);
-    for addr in [
-        0x0080_3e80,
-        0x0045_34f0,
-        0x0049_3bb0,
-        0x0041_ca90,
-        0x0088_1570,
-    ] {
+    for addr in [0x0045_34f0, 0x0049_3bb0, 0x0041_ca90, 0x0088_1570] {
         e.register(addr, ok);
     }
     Rig {
@@ -108,6 +102,7 @@ fn forwarder_fn_0080b640_forwards_this_and_the_argument() {
 fn command_copy_allocates_constructs_and_copies_data() {
     Diff::new(entry!(0x0080_b590, effect::command_effect_copy(Ptr) -> u32))
         .goes_by_address(&[0x0040_1000])
+        .goes_by_address(&[0x0080_b560])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let this = object(e, &[(0x44, 0)]);

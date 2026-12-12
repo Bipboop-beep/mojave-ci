@@ -41,17 +41,17 @@ fn copy_constructs_and_copies_through_active_effect() {
     ))
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0040_1000])
+    .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0])
     .inputs(&[Input::Flag])
     .expect_stops(|case| case.word(0) == 0)
     .setup(|e, case| {
         let this = e.mem.alloc(0x48);
-        e.mem.set_u32(this + 8, 0x08);
-        e.mem.set_u32(this + 0xc, 0x0c);
+
         e.mem.set_u32(this + 0x28, 0x28);
         let made = case.word(0) != 0;
         let block = e.mem.alloc(0x48);
         e.register_double(0x0040_1000, move |_, _| ret(if made { block } else { 0 }));
-        e.register(0x0080_d6b0, |_, a| ret(a[0]));
+        super::active_effect_lifetime::copy_source(e, this);
         vec![this]
     })
     .run()

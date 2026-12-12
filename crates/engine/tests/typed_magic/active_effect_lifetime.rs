@@ -32,16 +32,48 @@ fn world(e: &mut Engine, list_word: u32) {
     e.mem.map(EFFECT, 0x1000);
     e.mem.map(LIST, 0x1000);
     e.mem.map(HIT, 0x1000);
-    e.mem.set_u32(SPELL, SPELL_VTABLE);
-    e.mem.set_u32(SPELL_VTABLE + 0x18, SPELL_SLOT);
-    e.register_double(SPELL_SLOT, |_, _| ret(6));
-    e.register_double(0x0041_a250, nothing);
-    e.register_double(0x0040_4390, |_, _| ret(25));
-    e.register_double(0x0040_44d0, |_, _| ret((-3i32) as u32));
+    install_spell(e, 6);
     // `00409140` is a family member: it runs, answering the item's +0x1c.
     e.mem.set_u32(EFFECT + 0x1c, LIST);
     e.mem.set_u32(LIST, list_word);
     e.mem.set_u32(LIST + 4, 0);
+}
+
+fn install_spell(e: &mut Engine, kind: u32) {
+    e.mem.set_u32(SPELL, SPELL_VTABLE);
+    e.mem.set_u32(SPELL_VTABLE + 0x18, SPELL_SLOT);
+    e.register_double(SPELL_SLOT, move |_, _| ret(kind));
+    e.register_double(0x0041_a250, nothing);
+    e.register_double(0x0040_4390, |_, _| ret(25));
+    e.register_double(0x0040_44d0, |_, _| ret((-3i32) as u32));
+}
+
+/// A live spell and effect item for a subclass constructor or factory.
+pub(super) fn spell_and_item(e: &mut Engine, kind: u32, actor_value: u32) -> (u32, u32) {
+    for base in [SPELL, SPELL_VTABLE, EFFECT] {
+        e.mem.map(base, 0x1000);
+    }
+    install_spell(e, kind);
+    let setting = e.mem.alloc(0x80);
+    e.mem.set_u32(EFFECT + 0x14, setting);
+    e.mem.set_u32(EFFECT + 0x1c, actor_value);
+    e.register_double(0x0040_3e80, move |_, _| ret(actor_value & 1));
+    e.register_double(0x0058_6150, move |_, _| ret(actor_value));
+    e.register_double(0x0040_3ea0, move |_, _| ret(actor_value));
+    (SPELL, EFFECT)
+}
+
+pub(super) fn copy_source(e: &mut Engine, this: u32) {
+    let (spell, item) = spell_and_item(e, 6, 0x2a);
+    e.mem.set_u32(this + 8, spell);
+    e.mem.set_u32(this + 0xc, item);
+}
+
+pub(super) fn stop_sound(e: &mut Engine, sound_valid: bool) {
+    e.register_double(0x00ad_8ce0, move |_, _| ret(u32::from(sound_valid)));
+    e.register_double(0x00ad_88f0, nothing);
+    e.register_double(0x00ad_8d10, nothing);
+    e.register_double(0x0048_3710, nothing);
 }
 
 #[test]
@@ -52,6 +84,7 @@ fn active_effect_constructs() {
     ))
     .family(&leaf::LEAVES)
     .family(&magic::MAGIC)
+    .goes_by_address(&[0x0041_a250])
     .inputs(&[Input::Flag, Input::Word, Input::Flag, Input::Flag])
     .setup(|e, c| {
         world(e, c.word(3));
@@ -88,10 +121,7 @@ fn destruct_world(e: &mut Engine, nodes: bool, sound_valid: bool) {
     e.register_double(0x0098_4f60, nothing);
     e.register_double(0x0047_0470, nothing);
     e.register_double(0x0047_02f0, nothing);
-    e.register_double(0x00ad_8ce0, move |_, _| ret(u32::from(sound_valid)));
-    e.register_double(0x00ad_88f0, nothing);
-    e.register_double(0x00ad_8d10, nothing);
-    e.register_double(0x0048_3710, nothing);
+    stop_sound(e, sound_valid);
     e.register_double(0x0040_1030, nothing);
     if nodes {
         let second = HIT + 0x20;
@@ -108,6 +138,7 @@ fn active_effect_destructs() {
         active_effect::destruct(Ptr<ActiveEffect>)
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0046_1310, 0x0047_02f0, 0x0047_0470, 0x0048_3710])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, c| {
         destruct_world(e, c.word(0) != 0, c.word(1) != 0);
@@ -128,6 +159,13 @@ fn active_effect_deletes() {
     ))
     .family(&leaf::LEAVES)
     .family(&magic::MAGIC)
+    .goes_by_address(&[
+        0x0040_1030,
+        0x0046_1310,
+        0x0047_02f0,
+        0x0047_0470,
+        0x0048_3710,
+    ])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, c| {
         destruct_world(e, c.word(0) != 0, c.word(1) != 0);

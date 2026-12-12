@@ -35,6 +35,7 @@ fn deleting_destructor_deletes_and_frees() {
         ) -> u32
     ))
     .goes_by_address(&[0x0040_1030])
+    .goes_by_address(&[0x0048_3710])
     .inputs(&[Input::Of(&[0, 1]), Input::Flag])
     .family(&magic::MAGIC)
     .setup(|e, case| {
@@ -43,7 +44,7 @@ fn deleting_destructor_deletes_and_frees() {
             .set_u32(this + 0x48, if case.word(1) != 0 { 0x4800 } else { 0 });
         e.register(0x0040_1030, ok);
         e.register(0x0044_59e0, ok);
-        e.register(0x0080_3ed0, ok);
+        super::active_effect_lifetime::stop_sound(e, true);
         vec![this, case.word(0)]
     })
     .run()
@@ -56,13 +57,14 @@ fn destructor_deletes_the_armor() {
         0x0080_d210,
         effect::fn_0080d210(Ptr<DisintegrateArmorEffect>)
     ))
+    .goes_by_address(&[0x0080_3ed0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = e.mem.alloc(0x4c);
         e.mem
             .set_u32(this + 0x48, if case.word(0) != 0 { 0x4800 } else { 0 });
         e.register(0x0044_59e0, ok);
-        e.register(0x0080_3ed0, ok);
+        super::active_effect_lifetime::stop_sound(e, true);
         vec![this]
     })
     .run()
@@ -77,6 +79,7 @@ fn copy_constructs_and_copies_through_active_effect() {
     ))
     .goes_by_address(&[0x0080_4090])
     .goes_by_address(&[0x0040_1000])
+    .goes_by_address(&[0x0080_d1a0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = e.mem.alloc(0x4c);

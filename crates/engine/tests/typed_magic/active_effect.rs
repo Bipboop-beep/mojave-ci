@@ -35,10 +35,8 @@ const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const NODE_INIT: u32 = 0x0047_0440;
 const LIST_INSERT_FRONT: u32 = 0x005a_e3d0;
-const CONSTRUCTOR: u32 = 0x0080_3d30;
 const EFFECT_TEST: u32 = 0x007d_f210;
 const EFFECT_VALUE: u32 = 0x0080_41a0;
-const EFFECT_FLAG: u32 = 0x0080_3e80;
 const EFFECT_TARGET: u32 = 0x0059_bb30;
 const ITEM_TEST: u32 = 0x0083_3c20;
 const RT_CAST: u32 = 0x00ec_43fb;
@@ -205,6 +203,7 @@ fn copy_makes_a_new_effect_and_copies_its_data() {
     ))
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0040_1000])
+    .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         world(e);
@@ -223,12 +222,7 @@ fn copy_makes_a_new_effect_and_copies_its_data() {
                 ret(0)
             }
         });
-        e.register(CONSTRUCTOR, |e, a| {
-            for k in 1..a.len() {
-                e.mem.set_u32(a[0] + 4 * (k as u32 - 1), a[k]);
-            }
-            ret(a[0])
-        });
+        super::active_effect_lifetime::copy_source(e, this.addr());
         e.register(COPY_DATA, |e, a| {
             if a[1] != 0 {
                 e.mem.set_u32(a[1] + 0x1c, e.mem.u32(a[0] + 0x1c));
@@ -304,7 +298,7 @@ fn dispel_marks_done_and_updates_when_asked() {
     .setup(|e, c| {
         world(e);
         let this = effect(e);
-        answer(e, EFFECT_FLAG, 0);
+
         answer(e, EFFECT_TEST, 0);
         answer(e, EFFECT_VALUE, 0);
         answer(e, EFFECT_TARGET, 0);
@@ -465,7 +459,7 @@ fn update_advances_starts_and_finishes_the_effect() {
         }
         answer(e, EFFECT_TEST, 0);
         answer(e, EFFECT_VALUE, 0);
-        answer(e, EFFECT_FLAG, 0);
+
         answer(e, 0x0081_b8e0, 0);
         answer(e, 0x0047_0470, 0);
         answer(e, 0x0047_02f0, 0);
@@ -723,11 +717,6 @@ fn set_flags_calls_the_flag_setter_twice() {
     .setup(|e, _| {
         world(e);
         let this = effect(e);
-        e.register(EFFECT_FLAG, |e, a| {
-            let flags = e.mem.u32(a[0] + 0x18);
-            e.mem.set_u32(a[0] + 0x18, flags | a[1]);
-            ret(0)
-        });
         vec![this.addr()]
     })
     .run()
@@ -765,8 +754,6 @@ const ITEM_ID: u32 = 0x0040_a1e0;
 const ITEM_BY_ID: u32 = 0x0040_a250;
 const ADD_TEMP_EFFECT: u32 = 0x0097_3fd0;
 const ALLOCATE_HIT: u32 = 0x00aa_13e0;
-const HIT5_CTOR: u32 = 0x0081_c530;
-const HIT6_CTOR: u32 = 0x0081_f220;
 const LOAD_FORM_ID: u32 = 0x0086_48a0;
 const LOAD_FORM_ID_OV2: u32 = 0x0086_48e0;
 const LOAD_DATA: u32 = 0x0086_4980;
@@ -810,16 +797,23 @@ fn null_object(e: &mut Engine) {
 /// The save buffer and the save-load game object, with the exe's save and load functions
 /// standing in as the game's: bytes, numeric ids and variable-sized values move the
 /// position; the version, position and record come from the object.
-fn save_world(e: &mut Engine, version: u8, blocks: bool) {
-    world(e);
-    null_object(e);
+pub(super) fn save_game(e: &mut Engine, version: u8) {
     e.map(BUFFER, BUFFER_SIZE);
+    e.register_double(SETTING_GETTER, |e, a| ret(e.mem.u32(a[0] + POSITION)));
     let game = e.mem.alloc(0x100);
     e.mem.set_u32(SAVE_LOAD_GAME, game);
     e.mem.set_u32(game + POSITION, BUFFER);
     e.mem.set_u8(game + VERSION, version);
     e.mem.set_u32(game + LOADING_RECORD, 0);
     e.mem.set_u32(game + SAVING_RECORD, 0);
+    e.register_double(SAVE_NUMERIC, |e, a| write_bytes(e, a, a[2]));
+    e.register_double(LOAD_NUMERIC, |e, a| read_bytes(e, a, a[2]));
+}
+
+pub(super) fn save_world(e: &mut Engine, version: u8, blocks: bool) {
+    world(e);
+    null_object(e);
+    save_game(e, version);
     let other = e.mem.alloc(0x100);
     e.mem.set_u32(OTHER_POSITION, other);
     e.mem.set_u8(SETTING_VALUE, 0);
@@ -837,8 +831,6 @@ fn save_world(e: &mut Engine, version: u8, blocks: bool) {
     });
     e.register(SAVE_BYTES, |e, a| write_bytes(e, a, a[2]));
     e.register(LOAD_BYTES, |e, a| read_bytes(e, a, a[2]));
-    e.register(SAVE_NUMERIC, |e, a| write_bytes(e, a, a[2]));
-    e.register(LOAD_NUMERIC, |e, a| read_bytes(e, a, a[2]));
     e.register(SKIP_BYTES, |e, a| {
         let at = e.mem.u32(a[0] + POSITION);
         e.mem.set_u32(a[0] + POSITION, at + a[1]);
@@ -883,16 +875,19 @@ fn save_world(e: &mut Engine, version: u8, blocks: bool) {
     answer(e, RT_CAST, 0);
     answer(e, ITEM_ID, 0x0e00);
     answer(e, ADD_TEMP_EFFECT, 0);
-    answer(e, 0x0080_3e80, 0);
+
     answer(e, 0x0081_b8e0, 0);
     answer(e, 0x0047_0470, 0);
     answer(e, 0x0047_02f0, 0);
     e.register(ALLOCATE_HIT, |e, a| ret(e.mem.alloc(a[0])));
     // The made hit effects answer the slots the loads call on them.
-    for ctor in [HIT5_CTOR, HIT6_CTOR] {
-        e.register(ctor, |e, _| {
-            ret(object(e, &[(0xd8, LOAD_D8), (0xb0, LOAD_OV2_B0)]))
-        });
+    e.map(0x0101_6000, 0x1000);
+    e.mem.set_f32(0x0101_6970, f32::MAX);
+    e.register_double(0x0068_27b0, |_, a| ret(a[0]));
+    for vtable in [0x0107_b24c, 0x0107_b70c] {
+        e.map(vtable, 0xdc);
+        e.mem.set_u32(vtable + 0xd8, LOAD_D8);
+        e.mem.set_u32(vtable + 0xb0, LOAD_OV2_B0);
     }
     e.register_double(OPERATOR_NEW, |e, a| ret(e.mem.alloc(a[0])));
     e.register(NODE_INIT, |e, a| {
@@ -1078,6 +1073,7 @@ fn load_game_reads_the_effect_and_its_hit_effects() {
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1000, 0x0047_0440, 0x00aa_13e0])
+    .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0, 1, 2]),
@@ -1443,6 +1439,7 @@ fn load_game_buffer_reads_the_effect_and_hit_effects() {
         0x0086_4a60,
         0x00aa_13e0,
     ])
+    .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         save_world(e, 0x2a, false);
@@ -1755,6 +1752,7 @@ fn start_sound_plays_through_the_actor_or_the_reference() {
         0x007d_f1d0,
         0x00ad_73b0,
     ])
+    .goes_by_address(&[0x005e_39b0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, c| {
         let selector = c.word(0);

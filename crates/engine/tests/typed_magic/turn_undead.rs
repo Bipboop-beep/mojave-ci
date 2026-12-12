@@ -25,8 +25,6 @@ const IS_ACTOR_FN: u32 = 0x0ef0_0050;
 /// `bTurned` (+0x48) and the save/load singleton.
 const TURNED: u32 = 0x48;
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
-const ACTIVE_EFFECT_SAVE_GAME: u32 = 0x0080_50d0;
-const ACTIVE_EFFECT_LOAD_GAME: u32 = 0x0080_5330;
 const SAVE_LOAD_WRITE: u32 = 0x0085_79b0;
 const SAVE_LOAD_READ: u32 = 0x0085_79e0;
 
@@ -81,15 +79,13 @@ fn world(e: &mut Engine, scenario: u32) -> (u32, u32, u32) {
     e.mem.set_u32(actor + 0x68, process);
     let this = e.mem.alloc(0x50);
     e.mem.set_u32(this + 0x24, holder);
-    e.mem.set_u32(this + 0x28, holder);
+    let caster = super::actor_caster(e, actor, scenario & 0x40 == 0);
+    e.mem.set_u32(this + 0x28, caster);
     e.mem
         .set_u8(this + TURNED, u8::from(scenario >> 3 & 1 != 0));
     e.mem.set_u32(this + 0x1c, 0x7777);
     e.register(0x0059_bb30, |e, a| e.mem.u32(a[0] + 0x24).into_ret());
     e.register_double(IS_ACTOR_FN, |e, a| e.mem.u32(a[0] + 0x70).into_ret());
-    e.register_double(0x0081_5410, move |_, a| {
-        if a[0] != 0 { actor } else { 0 }.into_ret()
-    });
     e.register_double(SLOT_22C_FN, |e, a| e.mem.u32(a[0] + 0x10).into_ret());
     e.register_double(SLOT_2E8_FN, |e, a| e.mem.u32(a[0] + 0x11).into_ret());
     e.register(SLOT_428_FN, |e, a| e.mem.u32(a[0] + 0x14).into_ret());
@@ -114,16 +110,7 @@ fn world(e: &mut Engine, scenario: u32) -> (u32, u32, u32) {
     e.register(0x0049_3bb0, |e, a| e.mem.u32(a[0] + 0x12).into_ret());
     quiet(
         e,
-        &[
-            0x0080_6200,
-            0x0080_4210,
-            0x0040_1000,
-            0x008d_0600,
-            ACTIVE_EFFECT_SAVE_GAME,
-            ACTIVE_EFFECT_LOAD_GAME,
-            SAVE_LOAD_WRITE,
-            SAVE_LOAD_READ,
-        ],
+        &[0x0040_1000, 0x008d_0600, SAVE_LOAD_WRITE, SAVE_LOAD_READ],
     );
     e.call_log = Some(vec![]);
     (this, actor, holder)
@@ -138,7 +125,6 @@ fn check_deleted_caster_dispels() {
     .family(&magic::MAGIC)
     .inputs(&[Input::Of(&[7, 8])])
     .setup(|e, c| {
-        quiet(e, &[0x0080_6200, 0x0080_4210]);
         let this = e.mem.alloc(0x50);
         vec![this, c.word(0)]
     })
@@ -154,6 +140,7 @@ fn constructor_and_factory() {
     ))
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
+    .goes_by_address(&[0x0041_a250])
     .inputs(&[
         Input::Word,
         Input::Of(&[super::BASE_SPELL]),
@@ -170,6 +157,7 @@ fn constructor_and_factory() {
     Diff::new(entry!(0x0082_b6d0, turn::turn_undead_make(u32, u32, u32) -> u32))
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
+        .goes_by_address(&[0x0040_1000, 0x0041_a250])
         .inputs(&[
             Input::Word,
             Input::Of(&[super::BASE_SPELL]),
@@ -185,6 +173,7 @@ fn constructor_and_factory() {
     Diff::new(entry!(0x0082_b6d0, turn::turn_undead_make(u32, u32, u32) -> u32))
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
+        .goes_by_address(&[0x0040_1000])
         .inputs(&[
             Input::Word,
             Input::Of(&[super::BASE_SPELL]),
@@ -204,6 +193,7 @@ fn copy_carries_turned_and_fills_the_copy() {
     Diff::new(entry!(0x0082_b3b0, turn::turn_undead_copy(Ptr) -> u32))
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
+        .goes_by_address(&[0x0040_1000, 0x0041_a250])
         .inputs(&[])
         .setup(|e, _| {
             super::base_effect(e);
@@ -231,6 +221,7 @@ fn check_target_needs_a_turnable_actor() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0049_5460, 0x0087_f9f0])
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19,
         0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x30, 0x31, 0x32, 0x33, 0x34,
@@ -251,6 +242,7 @@ fn start_turns_with_target_and_caster() {
     Diff::new(entry!(0x0082_b530, turn::turn_undead_start(Ptr)))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x008d_0600])
         .inputs(&[Input::Of(scenarios)])
         .setup(|e, c| {
             let (this, _, _) = world(e, c.word(0));
@@ -266,6 +258,7 @@ fn finish_releases_a_turned_target() {
     Diff::new(entry!(0x0082_b5e0, turn::turn_undead_finish(Ptr)))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0049_3bb0])
         .inputs(&[Input::Of(scenarios)])
         .setup(|e, c| {
             let (this, _, _) = world(e, c.word(0));
@@ -279,20 +272,13 @@ fn finish_releases_a_turned_target() {
 fn save_and_load_the_turned_byte() {
     let setup = |e: &mut Engine, _c: &Case| {
         e.map(0x011d_e000, 0x1000);
-        e.set_global::<u32>(SAVE_LOAD_GAME, 0x4444);
-        quiet(
-            e,
-            &[
-                ACTIVE_EFFECT_SAVE_GAME,
-                ACTIVE_EFFECT_LOAD_GAME,
-                SAVE_LOAD_WRITE,
-                SAVE_LOAD_READ,
-            ],
-        );
+        super::active_effect::save_game(e, 0x71);
+        quiet(e, &[SAVE_LOAD_WRITE, SAVE_LOAD_READ]);
         vec![e.mem.alloc(0x50), 9]
     };
     Diff::new(entry!(0x0082_b750, turn::turn_undead_save_game(Ptr, u32)))
         .family(&magic::MAGIC)
+        .goes_by_address(&[0x0082_5c00])
         .inputs(&[])
         .setup(setup)
         .run()

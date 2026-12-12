@@ -1544,11 +1544,7 @@ pub fn reference_pointer_new(e: &mut Engine, this: u32, reference: u32) -> u32 {
 /// `ExtraPackage`'s constructor (type 0x19): no package, index -1, no target, the three flags clear.
 /// Answers `this`.
 pub fn package_new(e: &mut Engine, this: u32) -> u32 {
-    engine_core::typed_call!(
-        crate::extra_data::FAMILY,
-        0x0043_2870,
-        package_new_with(e, this, 0, u32::MAX, 0, 0, 0, 0)
-    )
+    package_fields(e, this, 0, u32::MAX, 0, [0; 3])
 }
 
 // Typed from 00432870
@@ -1563,6 +1559,24 @@ pub fn package_new_with(
     action_complete: u8,
     activated: u8,
     done_once: u8,
+) -> u32 {
+    package_fields(
+        e,
+        this,
+        package,
+        index,
+        target,
+        [action_complete, activated, done_once],
+    )
+}
+
+fn package_fields(
+    e: &mut Engine,
+    this: u32,
+    package: u32,
+    index: u32,
+    target: u32,
+    [action_complete, activated, done_once]: [u8; 3],
 ) -> u32 {
     with_word(e, this, KIND_PACKAGE, VTABLE_PACKAGE, package);
     e.mem.set_u32(this.wrapping_add(0x10), index);

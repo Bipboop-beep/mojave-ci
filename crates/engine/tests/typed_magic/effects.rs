@@ -38,6 +38,7 @@ fn non_actor_caster_constructors() {
         non_actor::non_actor_magic_caster_default(Ptr) -> Ptr
     ))
     .family(&magic::MAGIC)
+    .goes_by_address(&[0x0040_ec80])
     .inputs(&[])
     .setup(|e, _| {
         quiet(e, &[0x0040_ec80, 0x0081_5300]);
@@ -54,6 +55,7 @@ fn non_actor_caster_constructors() {
         non_actor::non_actor_magic_caster_construct(Ptr, u32) -> Ptr
     ))
     .family(&magic::MAGIC)
+    .goes_by_address(&[0x0040_ec80])
     .inputs(&[Input::Of(&[0, 0x700])])
     .setup(|e, c| {
         quiet(e, &[0x0040_ec80, 0x0081_5300]);
@@ -90,7 +92,6 @@ fn caster_world(e: &mut Engine, flag: u32) {
         &[
             0x0042_26e0,
             0x0057_6760,
-            0x0081_53b0,
             0x0040_ecb0,
             0x0040_1030,
             0x008c_4f10,
@@ -124,6 +125,16 @@ fn non_actor_caster_deleting_destructor_drops_it() {
             non_actor::non_actor_magic_caster_deleting_destructor(Ptr, u32) -> Ptr
         ))
         .family(&magic::MAGIC)
+        .goes_by_address(&[
+            0x0040_1030,
+            0x0040_ecb0,
+            0x0042_26e0,
+            0x005b_e5c0,
+            0x005d_e0f0,
+            0x008c_4f10,
+            0x0096_8670,
+            0x00ec_43fb,
+        ])
         .inputs(&[Input::Flag])
         .setup(move |e, c| {
             caster_world(e, flag);
@@ -140,6 +151,15 @@ fn non_actor_caster_deleting_destructor_drops_it() {
         non_actor::non_actor_magic_caster_destroy(Ptr)
     ))
     .family(&magic::MAGIC)
+    .goes_by_address(&[
+        0x0040_ecb0,
+        0x0042_26e0,
+        0x005b_e5c0,
+        0x005d_e0f0,
+        0x008c_4f10,
+        0x0096_8670,
+        0x00ec_43fb,
+    ])
     .inputs(&[])
     .setup(|e, _| {
         caster_world(e, 0);
@@ -154,6 +174,13 @@ fn non_actor_caster_deleting_destructor_drops_it() {
         non_actor::drop_caster_from_holders(Ptr)
     ))
     .family(&magic::MAGIC)
+    .goes_by_address(&[
+        0x005b_e5c0,
+        0x005d_e0f0,
+        0x008c_4f10,
+        0x0096_8670,
+        0x00ec_43fb,
+    ])
     .inputs(&[])
     .setup(|e, _| {
         caster_world(e, 0);
@@ -178,6 +205,7 @@ fn non_actor_target_constructors_and_destructors() {
         non_actor::non_actor_magic_target_default(Ptr) -> Ptr
     ))
     .family(&magic::MAGIC)
+    .goes_by_address(&[0x0040_ec80, 0x0096_a2d0])
     .inputs(&[])
     .setup(|e, _| {
         quiet(e, &[0x0040_ec80, 0x0096_a2d0]);
@@ -194,6 +222,7 @@ fn non_actor_target_constructors_and_destructors() {
         non_actor::non_actor_magic_target_construct(Ptr, u32) -> Ptr
     ))
     .family(&magic::MAGIC)
+    .goes_by_address(&[0x0040_ec80, 0x0096_a2d0])
     .inputs(&[Input::Of(&[0, 0x7777])])
     .setup(setup)
     .run()
@@ -206,6 +235,8 @@ fn non_actor_target_constructors_and_destructors() {
         ))
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0068_15c0, 0x0082_56d0, 0x0072_6070])
+        .goes_by_address(&[0x0040_ecb0, 0x0046_ffb0, 0x0047_0470])
+        .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Of(words)])
         .setup(|e, c| {
             quiet(e, &[0x0046_ffb0, 0x0040_ecb0, 0x0040_1030]);
@@ -220,6 +251,7 @@ fn non_actor_target_constructors_and_destructors() {
     ))
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0068_15c0, 0x0082_56d0, 0x0072_6070])
+    .goes_by_address(&[0x0040_ecb0, 0x0046_ffb0, 0x0047_0470])
     .inputs(&[])
     .setup(|e, _| {
         quiet(e, &[0x0046_ffb0, 0x0040_ecb0]);
@@ -237,6 +269,7 @@ fn open_effect_constructor_and_factory() {
     ))
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
+    .goes_by_address(&[0x0041_a250])
     .inputs(&[
         Input::Word,
         Input::Of(&[super::BASE_SPELL]),
@@ -253,6 +286,7 @@ fn open_effect_constructor_and_factory() {
         Diff::new(entry!(0x0082_6260, open_effect::open_effect_make(u32, u32, u32) -> u32))
             .family(&magic::MAGIC)
             .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
+            .goes_by_address(&[0x0040_1000, 0x0041_a250])
             .inputs(&[
                 Input::Word,
                 Input::Of(&[super::BASE_SPELL]),
@@ -280,6 +314,7 @@ fn value_modifier_effect_constructor() {
     ))
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
+    .goes_by_address(&[0x0041_a250, 0x0082_5c00])
     .inputs(&[Input::Word, Input::Flag, Input::Flag])
     .setup(|e, c| {
         super::base_effect(e);

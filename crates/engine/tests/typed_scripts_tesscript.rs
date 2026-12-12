@@ -233,6 +233,7 @@ fn scripts_locals_destructor() {
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1030, 0x0047_02f0])
+    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, case| {
         locals_world(e);
@@ -254,6 +255,7 @@ fn scripts_locals_free_lists() {
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1030, 0x0047_02f0])
+    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         locals_world(e);
@@ -269,6 +271,7 @@ fn scripts_locals_free_lists() {
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1030, 0x0047_02f0])
+    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         locals_world(e);
@@ -288,6 +291,7 @@ fn scripts_locals_copy_action_list() {
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1000, 0x0040_1030, 0x0047_02f0, 0x0096_a2d0])
+    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         locals_world(e);
@@ -619,6 +623,7 @@ fn scripts_script_destructor_body() {
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1030, 0x0046_ffb0, 0x0048_3630])
+    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[])
     .setup(|e, _| {
         second_half_world(e);
@@ -641,6 +646,7 @@ fn scripts_script_deleting_destructor() {
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1030, 0x0046_ffb0, 0x0048_3630])
+    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         second_half_world(e);
@@ -662,6 +668,7 @@ fn scripts_free_variable_list() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         locals_world(e);
@@ -684,6 +691,7 @@ fn scripts_free_reference_list() {
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1030])
+    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, case| {
         locals_world(e);
@@ -998,6 +1006,7 @@ fn scripts_run_delayed_actions() {
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0045_38a0, 0x0045_38c0])
+    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         second_half_world(e);
@@ -1195,6 +1204,7 @@ fn scripts_buffer_differs() {
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x005a_8080])
+    .goes_by_address(&[0x005e_29a0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .setup(|e, case| {
         second_half_world(e);
@@ -1414,6 +1424,7 @@ fn scripts_copy_variables() {
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_1000])
+        .goes_by_address(&[0x005e_2910])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             second_half_world(e);
@@ -1713,6 +1724,7 @@ fn scripts_script_load() {
         0x0048_5110,
         0x0089_1170,
     ])
+    .goes_by_address(&[0x005e_28b0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .setup(|e, case| {
         second_half_world(e);
@@ -1740,7 +1752,6 @@ fn scripts_script_load() {
         e.register(0x0041_4220, |_, _| ret(0));
         e.register(0x0050_0910, |_, a| ret(a[0]));
         e.register(0x005e_28b0, |_, a| ret(a[0]));
-        e.register(0x005e_2a20, |_, _| ret(0));
         e.register(0x0040_37f0, |_, _| ret(0));
         e.register(0x005d_43c0, |e, a| ret(e.mem.u32(a[0] + 0x44)));
         e.register(0x005b_5e40, |_, _| ret(0));
@@ -1807,6 +1818,7 @@ fn scripts_copy_result_script() {
         0x0055_b980,
         0x00ec_6130,
     ])
+    .goes_by_address(&[0x005e_2910])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         second_half_world(e);
@@ -1874,6 +1886,7 @@ fn scripts_script_init() {
         0x0040_3d30,
         0x005a_8080,
     ])
+    .goes_by_address(&[0x005e_2910, 0x005e_29a0, 0x0063_f7b0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         second_half_world(e);
@@ -2016,6 +2029,7 @@ fn scripts_init_item_references() {
         0x0048_4e60,
         0x0048_5d50,
     ])
+    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         init_item_world(e);
@@ -2187,6 +2201,7 @@ fn scripts_script_release_members() {
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1030])
+    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         second_half_world(e);
@@ -2445,6 +2460,7 @@ fn scripts_reset_locals() {
         0x0047_02f0,
         0x0096_a2d0,
     ])
+    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         second_half_world(e);
@@ -2510,6 +2526,7 @@ fn scripts_reset_locals_with_word() {
         0x0047_02f0,
         0x0096_a2d0,
     ])
+    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Flag, Input::Flag, Input::Word])
     .setup(|e, case| {
         second_half_world(e);

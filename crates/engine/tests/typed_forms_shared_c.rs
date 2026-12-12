@@ -24,7 +24,7 @@ use engine_typed::forms::{component_parts, FORMS};
 
 /// The bodies the typed code does in place or leaves out: the base component's constructor, the
 /// empty list head's and the empty base destructor.
-const IN_PLACE: &[u32] = &[0x0040_2d30, 0x0096_a2d0, 0x0048_3710];
+const IN_PLACE: &[u32] = &[0x0040_2d30, 0x0096_a2d0];
 /// `TESForm`'s one-line bodies its chunk writers do in place: the big-endian byte, the word and
 /// half swaps and the chunk header's swap.
 const CHUNK_IN_PLACE: &[u32] = &[0x0040_1500, 0x0040_1080, 0x0040_7a90, 0x0041_41e0];
@@ -170,7 +170,9 @@ trait Cases {
 
 impl Cases for Diff {
     fn components(self) -> Diff {
-        self.family(&FORMS).ignore_calls(IN_PLACE)
+        self.family(&FORMS)
+            .goes_by_address(&[0x0048_3710])
+            .ignore_calls(IN_PLACE)
     }
 
     fn one_component(self) -> Diff {
@@ -456,6 +458,7 @@ fn leveled_list_revert() {
     .family(&leaf::LEAVES)
     .family(&FORMS)
     .family(&EXTRA_DATA)
+    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Of(SEEDS), Input::Of(LEVELED_FLAGS)])
     .setup(|e, case| {
         world(e, case.word(0));
@@ -1033,6 +1036,7 @@ fn resolve_form_list() {
     .family(&EXTRA_DATA)
     .family(&leaf::LEAVES)
     .goes_by_address(&[MAP_LOOKUP])
+    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[
         Input::Of(SEEDS),
         Input::Of(LIST_FLAGS),

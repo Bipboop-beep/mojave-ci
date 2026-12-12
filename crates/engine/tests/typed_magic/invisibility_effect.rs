@@ -84,11 +84,14 @@ fn rig(e: &mut Engine, value: i32, player_test: bool, is_player: bool, kind: u32
 #[test]
 fn constructor_runs_the_base_and_sets_the_vtable() {
     Diff::new(entry!(0x0080_e030, effect::fn_0080e030(Ptr, u32, u32, u32) -> Ptr))
+        .goes_by_address(&[0x0082_ba60])
+        .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .max_cases(16)
         .setup(|e, case| {
-            e.register(0x0082_ba60, ok);
-            vec![e.mem.alloc(0x4c), case.word(0), case.word(1), case.word(2)]
+            let (spell, item) =
+                super::active_effect_lifetime::spell_and_item(e, case.word(1), case.word(2));
+            vec![e.mem.alloc(0x4c), case.word(0), spell, item]
         })
         .run()
         .assert_same();
@@ -99,16 +102,16 @@ fn copy_constructs_in_a_new_block() {
     Diff::new(entry!(0x0080_e060, effect::invisibility_effect_copy(Ptr) -> u32))
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0040_1000])
+        .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0, 0x0082_5c00])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let made = case.word(0) != 0;
             let this = object(e, &[(0x44, 0)]);
-            e.mem.set_u32(this + 8, 0x08);
-            e.mem.set_u32(this + 0xc, 0x0c);
+
             e.mem.set_u32(this + 0x28, 0x28);
             let block = e.mem.alloc(0x4c);
             e.register_double(0x0040_1000, move |_, _| ret(if made { block } else { 0 }));
-            e.register(0x0082_ba60, ok);
+            super::active_effect_lifetime::copy_source(e, this);
             vec![this]
         })
         .run()
@@ -120,14 +123,16 @@ fn create_constructs_or_answers_null() {
     Diff::new(entry!(0x0080_e4c0, effect::fn_0080e4c0(u32, u32, u32) -> u32))
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0040_1000])
+        .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0, 0x0082_5c00])
         .inputs(&[Input::Flag, Input::Word, Input::Word, Input::Word])
         .max_cases(16)
         .setup(|e, case| {
             let made = case.word(0) != 0;
             let block = e.mem.alloc(0x4c);
             e.register_double(0x0040_1000, move |_, _| ret(if made { block } else { 0 }));
-            e.register(0x0082_ba60, ok);
-            vec![case.word(1), case.word(2), case.word(3)]
+            let (spell, item) =
+                super::active_effect_lifetime::spell_and_item(e, case.word(2), case.word(3));
+            vec![case.word(1), spell, item]
         })
         .run()
         .assert_same();

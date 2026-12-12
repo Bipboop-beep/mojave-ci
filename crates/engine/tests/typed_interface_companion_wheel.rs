@@ -31,7 +31,6 @@ const CALLEES: &[u32] = &[
     0x00a1_c520, // Menu destructor
     0x00a0_1b00, // Tile::ReadFile
     0x00a1_dc70, // Menu::SetMenuTile
-    0x007b_78a0,
     0x005b_5e40, // debug message
     0x00a1_dc20, // Menu::PrepForVisibility
     0x00a1_d910, // Menu::StartFadeOut
@@ -139,6 +138,8 @@ const OTHER_FAMILIES: &[u32] = &[
     0x008c_1740,
     0x0097_5d10,
     0x00ec_43fb,
+    0x0058_db10,
+    0x005c_90d0,
 ];
 
 /// The exe's statics these tests put on the arena's objects.
@@ -242,7 +243,7 @@ fn put_wheel(e: &mut Engine, value: u32) {
     e.mem.set_u32(player.wrapping_add(0x68), arena::object(5));
     // The sixteen tiles: a pattern by the value, so some are 0.
     for i in 0..16u32 {
-        let set = (value >> (i % 5)) & 1 == 0;
+        let set = (value >> (i % 5)) & 1 == 0 && (i != 0 || value & 0x100 == 0);
         e.mem.set_u32(
             menu + 0x28 + 4 * i,
             if set { arena::object(10 + i) } else { 0 },
@@ -312,9 +313,6 @@ fn put_wheel(e: &mut Engine, value: u32) {
     e.register_double(0x00a0_1b00, move |_, _| tile.into_ret());
     let menu_answer = if value & 0x40 != 0 { 0 } else { menu };
     e.register_double(0x00a0_3c90, move |_, _| menu_answer.into_ret());
-    e.register_double(0x007b_78a0, move |_, _| {
-        u32::from(value & 0x100 == 0).into_ret()
-    });
     // The trait Create reads: 6006 for one value kind, 102 for another, else neither. The angle
     // bands' radial traits are a window [0, 3): an angle inside it highlights, one outside not.
     let trait_value = if value & 0x200 != 0 {

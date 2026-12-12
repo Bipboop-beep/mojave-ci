@@ -78,7 +78,6 @@ const LOG_INDEX_LOW: u32 = 0x0104_8578;
 const LOG_INDEX_HIGH: u32 = 0x0104_8528;
 const LOG_TIME_NAN: u32 = 0x0104_84f8;
 /// A controller sequence's priority for a bone name (`thiscall(sequence, name, 0)`).
-const SEQUENCE_PRIORITY: u32 = 0x004e_f9a0;
 
 pub(super) fn at(this: Ptr, offset: u32) -> u32 {
     this.addr().wrapping_add(offset)
@@ -91,9 +90,10 @@ fn category(e: &Engine, group: u32) -> u32 {
 }
 
 /// The type's name (the type table's +0).
-fn type_name(e: &Engine, group: u32) -> u32 {
+fn type_name(e: &mut Engine, group: u32) -> u32 {
+    let kind = typed_call!(FAMILY, 0x005f_2440, type_of(e, group as u16));
     e.mem
-        .u32(TYPE_NAMES.wrapping_add((group & 0xff).wrapping_mul(TYPE_ROW)))
+        .u32(TYPE_NAMES.wrapping_add(kind.wrapping_mul(TYPE_ROW)))
 }
 
 /// A note's address.
@@ -602,8 +602,11 @@ pub fn speed(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
 
 // Typed from 005f4cc0
 /// Whether a group id's type is 0, 1 or 0xaa (`cdecl(group)`).
-pub fn is_idle_type(_e: &mut Engine, group: u16) -> bool {
-    matches!(u32::from(group) & 0xff, 0 | 1 | 0xaa)
+pub fn is_idle_type(e: &mut Engine, group: u16) -> bool {
+    matches!(
+        typed_call!(FAMILY, 0x005f_2440, type_of(e, group)),
+        0 | 1 | 0xaa
+    )
 }
 
 // Typed from 005f4d00
@@ -614,11 +617,12 @@ pub fn fill_priorities(e: &mut Engine, this: Ptr, sequence: Ptr) {
         let name = e.mem.u32(PRIORITY_BONES + 4 * i);
         if name != 0 {
             let name = e.mem.u32(PRIORITY_BONES + 4 * i);
-            let priority = e
-                .call(SEQUENCE_PRIORITY, &args![sequence, name, 0u32])
-                .u32();
-            e.mem
-                .set_u8(at(this, PRIORITIES + i), priority.to_le_bytes()[0]);
+            let priority = typed_call!(
+                FAMILY,
+                0x004e_f9a0,
+                super::anim_group_sequence::get_priority(e, sequence, name, Ptr::new(0))
+            );
+            e.mem.set_u8(at(this, PRIORITIES + i), priority);
         }
     }
 }

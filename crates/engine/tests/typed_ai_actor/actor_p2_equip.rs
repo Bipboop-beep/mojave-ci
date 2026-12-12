@@ -129,7 +129,6 @@ const STAND_INS: &[(u32, u32)] = &[
     (0x004f_e160, T_SIX),
     (0x004a_8f20, T_CLIPS),
     (0x0057_0f60, T_USE),
-    (0x008c_e180, T_ZERO),
     (0x0040_1000, T_NEW),
     (0x004b_c550, T_NEW),
     (0x0051_4fd0, T_BOOK_SKILL),
@@ -281,6 +280,9 @@ const BY_ADDRESS: &[u32] = &[
     0x0096_27f0,
     0x0049_4740,
     0x0057_0f60,
+    0x0058_db10,
+    0x0080_f7d0,
+    0x008c_e180,
 ];
 
 fn ret(eax: u32) -> Ret {
@@ -353,6 +355,7 @@ fn stand_ins(e: &mut Engine, siblings: bool) {
         0x011c_3000,
         0x011d_d000,
         0x011d_e000,
+        0x011e_0000,
     ] {
         e.map(page, 0x1000);
     }

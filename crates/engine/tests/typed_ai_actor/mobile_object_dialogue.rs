@@ -261,7 +261,7 @@ fn base(e: &mut Engine) -> Base {
         0x0057_4900 0x0051_6bf0 0x0083_b850 0x0083_b9a0 0x009e_dd80 0x0082_6b40
         0x0082_6b90 0x0067_f030 0x0067_f3c0 0x0067_0b30 0x007b_3fa0 0x0098_4f60
         0x0057_bd60 0x0049_bf10 0x0047_a520 0x004b_c4a0 0x005b_7470 0x0065_3cf0 0x0070_5210
-        0x0083_c820 0x008d_d860 0x0061_f440 0x0083_c850 0x008c_dd90 0x0070_3150
+        0x0083_c820 0x008d_d860 0x0061_f440 0x0083_c850 0x0070_3150
         0x0055_d520 0x00ec_623a 0x005e_3fc0 0x0043_fcd0 0x00ec_43fb
         0x0040_1030 0x0040_3550 0x0040_36b0 0x0041_8900 0x0041_a250 0x0042_26e0 0x0042_e130
         0x0042_ed70 0x0042_edb0 0x0042_ef20 0x0042_efe0 0x0044_1110 0x0046_0140
@@ -363,6 +363,7 @@ fn mobile_object_dialogue_voice_update() {
         dialogue::voice_update(Ptr<_>, f32, Ptr<_>, u8)
     ))
     .common()
+    .goes_by_address(&[0x005e_3fa0])
     .inputs(&[Input::Of(VOICE)])
     .setup(|e, case| {
         let v = case.word(0);
@@ -422,6 +423,7 @@ const STOP: &[u32] = &[0, 0x01, 0x03, 0x07, 0x0f, 0x13, 0x20, 0x30, 0x3f, 0x23];
 fn mobile_object_dialogue_conversation_end_and_stop() {
     Diff::new(entry!(0x0093_3d20, dialogue::end_conversation(Ptr<_>)))
         .common()
+        .goes_by_address(&[0x005e_3fa0])
         .inputs(&[Input::Of(END)])
         .setup(|e, case| {
             let v = case.word(0);
@@ -724,6 +726,7 @@ const GAME_TIMES: &[[u32; 4]] = &[
 fn mobile_object_dialogue_said_once() {
     Diff::new(entry!(0x0093_5920, dialogue::add_said_once(Ptr<_>, u32)))
         .common()
+        .goes_by_address(&[0x005e_3fa0])
         .inputs(&[Input::Of(&[0, 1, 2, 4, 8, 0xd])])
         .setup(|e, case| {
             let v = case.word(0);
@@ -761,6 +764,7 @@ fn mobile_object_dialogue_said_once() {
         dialogue::said_once_holds(Ptr<_>, u32) -> bool
     ))
     .common()
+    .goes_by_address(&[0x005e_3fa0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Flag])
     .setup(|e, case| {
         let b = base(e);
@@ -852,6 +856,7 @@ fn mobile_object_dialogue_sound_callbacks() {
         .assert_same();
     Diff::new(entry!(0x0093_5d90, dialogue::voice_done_callback(u32, u8)))
         .common()
+        .goes_by_address(&[0x005e_3fa0])
         .inputs(&[Input::Of(CALLBACKS)])
         .setup(|e, case| {
             let v = case.word(0);
@@ -953,6 +958,7 @@ const FINISH: &[u32] = &[
 fn mobile_object_dialogue_callback_finish_and_counts() {
     Diff::new(entry!(0x0093_5f60, dialogue::sound_callback_finish(Ptr<_>)))
         .common()
+        .goes_by_address(&[0x005e_3fc0])
         .inputs(&[Input::Of(FINISH)])
         .setup(|e, case| {
             let v = case.word(0);

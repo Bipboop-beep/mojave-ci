@@ -1070,6 +1070,7 @@ fn full_mask_reuses_cache_or_fills_every_pixel_channel_before_creating_the_prope
     const PIXEL_BYTES: u32 = 64 * 64 * 4;
     Diff::new(entry!(0x004f_2ee0, region::default_full_mask() -> Ptr))
         .record()
+        .goes_by_address(&[0x00a7_c190])
         .control_words(&ROUNDING_BY_THREAD)
         .max_calls(100_000)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -1639,7 +1640,7 @@ fn imposter_initialization_retries_removed_nodes_and_retains_the_last_cast() {
 }
 
 fn imposter_reference(e: &mut Engine, mode: u32) -> u32 {
-    let reference = dirty_region(e, 0x40);
+    let reference = dirty_region(e, EXTRAS + 0x20);
     let root = dirty_region(e, 0x40);
     let node = dirty_region(e, 0x40);
     let table = e.mem.alloc(ROOT_SLOT + WORD_SIZE);
@@ -1660,16 +1661,23 @@ fn imposter_reference(e: &mut Engine, mode: u32) -> u32 {
     }
     e.register(VIRTUAL_NAME, |_, _| 0x1234_5678u32.into_ret());
     const EXTRA_FLAGS: u32 = 0xc;
-    const FIND_EXTRA: u32 = 0x0052_7080;
+    const TYPE: u32 = 0x92;
+    const DIRTY: u32 = 0x011c_38e4;
+    const EXTRAS: u32 = 0x44;
     const SET_FLAGS: u32 = 0x0041_fd00;
     const MARK_SLOT: u32 = 0x48;
     const MARK_CHANGED: u32 = 0x0300_1230;
     let extra = e.mem.alloc(EXTRA_FLAGS + WORD_SIZE);
     e.mem.set_u32(extra + EXTRA_FLAGS, (mode & 1) << 1);
-    e.register_double(FIND_EXTRA, move |_, a| {
-        assert_eq!(a[1], 0x92);
-        extra.into_ret()
-    });
+    e.map(DIRTY, WORD_SIZE);
+    let list = reference + EXTRAS;
+    e.mem.set_u32(list + 4, extra);
+    e.mem.set_u8(list + 8 + TYPE / 8, 1 << (TYPE & 7));
+    e.mem.set_u8(extra + 4, TYPE as u8);
+    let cache = e.tls();
+    e.mem.set_u32(cache + 8, list);
+    e.mem.set_u32(cache + 0xc, e.mem.u32(DIRTY));
+    e.mem.set_u32(cache + 0x10 + WORD_SIZE * TYPE, extra);
     e.register(SET_FLAGS, |e, a| {
         e.mem.set_u32(a[0] + EXTRA_FLAGS, a[1]);
         Ret::default()
@@ -3455,9 +3463,9 @@ trait RegionDiff {
 
 impl RegionDiff for Diff {
     fn record(self) -> Diff {
-        // The texture component's base constructor is stored in place and its base destructor is empty.
         self.family(&FORMS)
-            .ignore_calls(&[0x0040_2d30, 0x0048_3710])
+            .goes_by_address(&[LIST_REMOVE_HEAD, 0x0048_3710])
+            .ignore_calls(&[0x0040_2d30])
             .translation_calls_plainly(&[0x00ed_4563])
             .family(&engine_typed::facegen::FACEGEN)
             .family(&dispatch::DISPATCH)

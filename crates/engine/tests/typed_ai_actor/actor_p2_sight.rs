@@ -756,6 +756,7 @@ fn actor_p2_sight_line_of_sight_and_point() {
     ))
     .family(&engine_typed::cell_refs::CELL_REFS)
     .goes_by_address(SIGHT_BY_ADDRESS)
+    .goes_by_address(&[0x005e_0b60])
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
     ])])

@@ -5,6 +5,9 @@
 //! The family is [`Threads::Both`], so every comparison runs under the main thread's and the
 //! Havok threads' control words.
 
+#[path = "typed_havok/box_world.rs"]
+mod box_world;
+
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -28,12 +31,9 @@ mod collision_box {
     const SIMPLE_SHAPE_PHANTOM_DESTRUCT: u32 = 0x00c9_eec0;
     const SIMPLE_SHAPE_PHANTOM_INIT: u32 = 0x00c9_f050;
     const SIMPLE_SHAPE_PHANTOM_GET_VIEWER_STRINGS: u32 = 0x00c9_f270;
-    const WORLD_OBJECT_ADD: u32 = 0x00c8_5810;
-    const WORLD_OBJECT_GET_AV_OBJECT: u32 = 0x00c8_5c80;
-    const WORLD_OBJECT_SET_AV_OBJECT: u32 = 0x00c8_5c10;
+    const WORLD_ADD: u32 = 0x00c6_b0a0;
     const COLOR_FROM_CHARS: u32 = 0x00ca_bb00;
     const WORLD_SET_DEBUG_OBJECT_COLOR: u32 = 0x00c6_8e30;
-    const CONTROLLER_GET_POSITION: u32 = 0x0062_1a40;
     const SET_POSITION: u32 = 0x0062_30f0;
     const NO_EFFECT: u32 = 0x00a2_9680;
     const GET_VIEWER_STRING: u32 = 0x00a7_d330;
@@ -73,12 +73,21 @@ mod collision_box {
             let scenario = c.word(0);
             let this = e.mem.alloc(0x20);
             e.mem.set_u8(this + 0x1c, u8::from(scenario == 2));
-            e.register_double(WORLD_OBJECT_ADD, move |_, _| {
-                answer(if scenario == 1 { 0 } else { 1 })
-            });
+            let world = e.mem.alloc(0x10);
+            e.mem.set_u32(world + 8, 1);
+            let table = e.mem.alloc(0xa4);
+            e.mem.set_u32(this, table);
+            for slot in [0x94, 0xa0] {
+                e.mem.set_u32(table + slot, table + slot);
+                e.register(table + slot, nothing);
+            }
+            if scenario != 1 {
+                box_world::body(e, this, 0);
+            }
+            e.register(WORLD_ADD, nothing);
             e.register(COLOR_FROM_CHARS, |_, _| answer(0xaabb_ccdd));
             e.register(WORLD_SET_DEBUG_OBJECT_COLOR, nothing);
-            vec![this, 0x5000]
+            vec![this, world]
         })
         .run()
         .assert_same();
@@ -108,18 +117,17 @@ mod collision_box {
             e.mem.set_f32(DEFAULT_VECTOR, 1.5);
             e.mem.set_f32(DEFAULT_VECTOR + 0xc, 4.0);
             e.register(NO_EFFECT, nothing);
-            e.register(SET_POSITION, nothing);
             let position = e.mem.alloc(0x10);
             for (lane, value) in [2.0f32, 4.0, 6.0, 8.0].into_iter().enumerate() {
                 e.mem.set_f32(position + 4 * lane as u32, value);
             }
-            e.register_double(CONTROLLER_GET_POSITION, move |_, _| answer(position));
             let this = e.mem.alloc(0x20);
             let object = e.mem.alloc(0x20);
             let shape = e.mem.alloc(0x20);
             e.mem.set_u32(object + 0x10, shape);
             e.mem.set_u32(this + 8, object);
             let controller = e.mem.alloc(0x600);
+            box_world::position(e, controller, position);
             if scenario == 3 {
                 e.mem.set_u32(this + 0x18, 0);
             } else {
@@ -139,7 +147,7 @@ mod collision_box {
             }
             if scenario != 0 {
                 e.mem.set_u32(controller + 0x594, owner);
-                e.register_double(WORLD_OBJECT_GET_AV_OBJECT, move |_, _| answer(av_object));
+                box_world::body(e, owner, av_object);
             }
             vec![this]
         })
@@ -158,12 +166,14 @@ mod collision_box {
         .setup(|e, c| {
             let scenario = c.word(0);
             e.register(SIMPLE_SHAPE_PHANTOM_INIT, nothing);
-            e.register(WORLD_OBJECT_SET_AV_OBJECT, nothing);
-            e.register_double(WORLD_OBJECT_GET_AV_OBJECT, |_, _| answer(0x4444));
             let this = e.mem.alloc(0x20);
+            box_world::body(e, this, 0);
             e.mem.set_u8(this + 0x1c, 1);
             let controller = e.mem.alloc(0x600);
             let owner = if scenario == 0 { e.mem.alloc(0x10) } else { 0 };
+            if owner != 0 {
+                box_world::body(e, owner, 0x4444);
+            }
             e.mem.set_u32(controller + 0x594, owner);
             let controller = if scenario == 2 { 0 } else { controller };
             vec![this, 0x3000, controller]

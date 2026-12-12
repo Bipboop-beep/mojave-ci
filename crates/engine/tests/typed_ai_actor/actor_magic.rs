@@ -136,6 +136,9 @@ const BY_ADDRESS: &[u32] = &[
     0x0063_3c90,
     0x0052_a9b0,
     0x0081_53a0,
+    0x0058_db10,
+    0x0063_9b40,
+    0x0080_f7d0,
 ];
 
 /// What a stand-in answers: `word` in `EAX`, and as a float in `ST0`.

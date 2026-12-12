@@ -1641,6 +1641,7 @@ fn in_frustum() {
     ))
     .common(0x004b_5ff0)
     .goes_by_address(&[0x0045_c620])
+    .goes_by_address(&[0x00a7_55d0])
     .inputs(&inputs(&[&FRUSTUM, &[Input::Flag]]))
     .setup(|e, case| {
         stand_ins(e);
@@ -1663,6 +1664,7 @@ fn bound_in_frustum() {
     ))
     .common(0x004b_5fc0)
     .goes_by_address(&[0x0045_c620])
+    .goes_by_address(&[0x00a7_55d0])
     .inputs(&inputs(&[&FRUSTUM, &[Input::Flag]]))
     .setup(|e, case| {
         stand_ins(e);
@@ -3180,6 +3182,7 @@ fn scene_run_queued() {
     // `FindReferenceFor3D`'s step to a node's parent: the AI family's getter, by address.
     .goes_by_address(&[0x0096_11e0])
     // `RemoveHead`'s translation calls these two plainly; its native version types them.
+    .goes_by_address(&[0x0040_1030, 0x006e_5cc0])
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         Input::Of(&[0, 1, 2]),

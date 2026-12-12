@@ -821,6 +821,7 @@ fn magic_effect_list_has_left_out_effect() {
 fn magic_effect_list_clear() {
     Diff::new(entry!(0x0040_6340, list::clear(Ptr<list::EffectItemList>)))
         .magic()
+        .goes_by_address(&[0x0063_f7b0])
         .inputs(&[Input::Of(VARIANTS)])
         .setup(|e, case| vec![the_list(e, case).1])
         .run()
@@ -835,6 +836,7 @@ fn magic_effect_list_copy_from() {
         list::copy_from(Ptr<list::EffectItemList>, u32)
     ))
     .magic()
+    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Of(&[0, 2]), Input::Of(VARIANTS), Input::Of(&[0, 1])])
     .setup(|e, case| {
         let (x, list) = the_list(e, case);

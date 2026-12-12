@@ -1117,7 +1117,7 @@ fn scene_object_new() {
 #[test]
 fn scene_object_drop() {
     // A bound or none; a collision object (deleted or kept) or none; the flags.
-    Diff::new(entry!(0x00a5_a390, node::object_drop(Ptr<_>)))
+    Diff::new(entry!(0x00a5_a390, node::object_drop(Ptr<_>) -> u32))
         .nodes(0x00a5_a390)
         .inputs(&[
             Input::Flag,

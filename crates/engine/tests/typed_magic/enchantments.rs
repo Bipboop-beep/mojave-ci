@@ -224,6 +224,7 @@ fn dying(e: &mut Engine, kind: u32, temporary: u32) -> u32 {
 fn magic_enchantment_destroy() {
     Diff::new(entry!(0x0040_92a0, ench::destroy(Ptr<EnchantmentItem>)))
         .form_life()
+        .goes_by_address(&[0x0063_f7b0])
         .inputs(&[Input::Of(LISTS), Input::Of(&[0, 0x4000])])
         .setup(|e, c| vec![dying(e, c.word(0), c.word(1))])
         .goes_by_address(CRT_DELETE)
@@ -238,6 +239,7 @@ fn magic_enchantment_deleting_destructor() {
         ench::deleting_destructor(Ptr<EnchantmentItem>, u32) -> Ptr<EnchantmentItem>
     ))
     .form_life()
+    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Of(DELETE_FLAGS), Input::Of(&[0, 2])])
     .setup(|e, c| vec![dying(e, c.word(1), 0), c.word(0)])
     .goes_by_address(CRT_DELETE)
@@ -281,6 +283,7 @@ fn magic_enchantment_remove_effects() {
         ench::remove_effects(Ptr<EnchantmentItem>)
     ))
     .ench()
+    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Of(LISTS)])
     .setup(|e, c| vec![dying(e, c.word(0), 0)])
     .goes_by_address(CRT_DELETE)
@@ -394,6 +397,7 @@ fn other(e: &mut Engine, this: u32, which: u32) -> u32 {
 fn magic_enchantment_differs() {
     Diff::new(entry!(0x0040_9360, ench::differs(u32, u32) -> bool))
         .ench()
+        .goes_by_address(&[0x0063_9b40])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(|e, c| {
             world(e);
@@ -409,6 +413,7 @@ fn magic_enchantment_differs() {
 fn magic_enchantment_copy_from() {
     Diff::new(entry!(0x0040_9400, ench::copy_from(u32, u32)))
         .ench()
+        .goes_by_address(&[0x0063_9b40])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(|e, c| {
             world(e);
@@ -426,6 +431,7 @@ fn magic_enchantment_cost() {
     // mantissa, the lowest; the effect lists; the unread argument.
     Diff::new(entry!(0x0040_94a0, ench::cost(u32, u32) -> f64))
         .ench()
+        .goes_by_address(&[0x0063_9b40])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 0xff]),
             Input::Of(&[0, 5, 0xfeff_ffff, 0x8000_0000, 0x7fff_ffff]),

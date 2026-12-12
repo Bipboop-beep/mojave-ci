@@ -506,6 +506,7 @@ fn zone_rank_and_level() {
     Diff::new(entry!(0x0056_7ec0, refr_ownership::zone_level(u32) -> u16))
         .goes_by_address(BATCH_NATIVES)
         .on_object(0)
+        .goes_by_address(&[0x0052_6190])
         .run()
         .assert_same();
 }
@@ -566,6 +567,7 @@ fn calc_level() {
     Diff::new(entry!(0x0056_7e10, refr_ownership::calc_level(u32, u8) -> u32))
         .goes_by_address(BATCH_NATIVES)
         .with(BYTES)
+        .goes_by_address(&[0x0052_6190])
         .run()
         .assert_same();
 }

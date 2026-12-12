@@ -686,6 +686,7 @@ fn script_lines_run() {
         0x0047_02f0,
         0x0096_a2d0,
     ])
+    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[
         Input::Of(scripts_),
         Input::Flag,

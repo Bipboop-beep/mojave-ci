@@ -66,6 +66,7 @@ fn copy_constructs_with_caster_spell_effect_and_copies_the_timer() {
         effect::concussion_effect_copy(Ptr<ConcussionEffect>) -> u32
     ))
     .goes_by_address(&[0x0040_1000])
+    .goes_by_address(&[0x0080_bc70])
     .inputs(&[Input::Flag])
     .expect_stops(|case| case.word(0) == 0)
     .setup(|e, case| {

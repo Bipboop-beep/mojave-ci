@@ -48,6 +48,7 @@ fn construct_elements() {
         0x0082_2780,
         arrays::construct_elements(Ptr, u32, u32)
     ))
+    .goes_by_address(&[0x0063_3c90])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 3]), Input::Flag])
     .setup(|e, c| {
         world(e);
@@ -67,6 +68,7 @@ fn array_object_construct() {
         arrays::array_object_construct(Ptr, u32, u32)
     ))
     .family(&magic::MAGIC)
+    .goes_by_address(&[0x0063_3c90])
     .inputs(&[Input::Of(&[0, 2, 5]), Input::Of(&[0, 1, 3])])
     .setup(|e, c| {
         world(e);
@@ -81,6 +83,7 @@ fn array_object_construct() {
 fn destroy_elements() {
     Diff::new(entry!(0x0082_2820, arrays::destroy_elements(Ptr, u32, u32)))
         .family(&magic::MAGIC)
+        .goes_by_address(&[0x0045_cec0])
         .inputs(&[Input::Flag, Input::Of(&[0, 1, 3])])
         .setup(|e, c| {
             world(e);
@@ -93,6 +96,7 @@ fn destroy_elements() {
 #[test]
 fn element_delete() {
     Diff::new(entry!(0x0082_28f0, arrays::element_delete(Ptr, u32) -> Ptr))
+        .goes_by_address(&[0x0040_1030, 0x0045_cec0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
             world(e);

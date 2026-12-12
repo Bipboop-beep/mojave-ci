@@ -130,7 +130,6 @@ const QUATERNION_FROM_NODE: u32 = 0x0056_1500;
 const QUATERNION_FROM_ROTATION: u32 = 0x00a6_df40;
 const CELL_WATER_HEIGHT: u32 = 0x0054_71e0;
 const WORLD_OBJECT_BASE_NEW: u32 = 0x004b_5120;
-const RIGID_BODY_MEMBER_NEW: u32 = 0x004e_e810;
 const RIGID_BODY_INIT: u32 = 0x00c8_d650;
 const COLLISION_OBJECT_BASE_NEW: u32 = 0x00c6_b950;
 const BSX_FLAGS_NAME: u32 = 0x0044_8a80;
@@ -139,6 +138,7 @@ const BSX_FLAGS_NEW: u32 = 0x00c4_2f70;
 const NODE_ADD_EXTRA_DATA: u32 = 0x00a5_bca0;
 const BSX_FLAGS_SET: u32 = 0x0051_9230;
 const COLLISION_SET_BODY: u32 = 0x00c6_b980;
+const ADD_PROPERTY: u32 = 0x00cd_2be0;
 const BODY_SET_NODE: u32 = 0x00c8_5c10;
 const NODE_COLLISION: u32 = 0x004a_8b00;
 const LOG: u32 = 0x005b_5e40;
@@ -301,20 +301,25 @@ fn stand_ins(e: &mut Engine) {
     ] {
         e.register(addr, construct);
     }
-    // The base class's constructor and the body's member: each its mark over its first word.
     e.register(WORLD_OBJECT_BASE_NEW, |e, a| {
         e.mem.set_u32(a[0], WORLD_OBJECT_BASE_NEW);
-        ret(a[0])
-    });
-    e.register(RIGID_BODY_MEMBER_NEW, |e, a| {
-        e.mem.set_u32(a[0], RIGID_BODY_MEMBER_NEW);
         ret(a[0])
     });
     // `bhkRigidBody::Init`: the creation info kept, and the position and rotation it was given.
     e.register(RIGID_BODY_INIT, |e, a| {
         e.mem.set_u32(a[0] + 4, a[1]);
+        let body = e.mem.alloc(0x80);
+        e.mem.set_u32(a[0] + 8, body);
         copy_vector(e, a[1] + 0x30, POSITION_SET);
         copy_vector(e, a[1] + 0x40, ROTATION_SET);
+        Ret::default()
+    });
+    e.register(ADD_PROPERTY, |e, a| {
+        let properties = e.mem.alloc(0x10);
+        e.mem.set_u32(a[0] + 0x78, properties);
+        e.mem.set_u32(a[0] + 0x7c, 1);
+        e.mem.set_u32(properties, a[1]);
+        e.mem.set_u32(properties + 8, a[2]);
         Ret::default()
     });
     e.register(COPY_VECTOR4, |e, a| {
@@ -371,13 +376,6 @@ fn stand_ins(e: &mut Engine) {
         }
         Ret::default()
     });
-    e.register(BODY_SET_NODE, |e, a| {
-        if a[0] == 0 {
-            return count::<NULL_BODY_LINKED>(e, a);
-        }
-        e.mem.set_u32(a[0] + 8, a[1]);
-        Ret::default()
-    });
     e.register(VT_FN + SLOT_ADD_TO_WORLD, |e, a| {
         count::<ADDED>(e, a);
         ret(e.mem.u32(ADD_ANSWER))
@@ -406,6 +404,8 @@ fn stand_ins(e: &mut Engine) {
 /// The world of `w` with the water height `height`: the reference.
 fn water_world(e: &mut Engine, w: Water, height: u64) -> u32 {
     stand_ins(e);
+    // The caller still passes a null body to SetAVObject on allocation failure.
+    e.map(0, 0x1000);
     // The reference-count lock record, with locking off: the shape wrapper's constructor takes a
     // reference on what it wraps.
     let lock = junk(e, 0x20);
@@ -562,6 +562,7 @@ fn init_havok_for_placeable_water() {
         placeable_water::init_havok_for_placeable_water(u32)
     ))
     .init_havok_case()
+    .goes_by_address(&[0x0063_3c90])
     .inputs(&[Input::Of(SEEDS), Input::Of(indices)])
     .setup(|e, case| {
         let w = Water::draw(case.word(0));
@@ -576,8 +577,16 @@ fn init_havok_for_placeable_water() {
 fn reached(seed: u32) -> [u32; STEPS] {
     let mut e = Engine::new_untyped_for_test();
     let r = water_world(&mut e, Water::draw(seed), HEIGHTS[1]);
+    e.call_log = Some(Vec::new());
     e.call(INIT_HAVOK, &args![r]);
-    std::array::from_fn(|k| e.mem.u32(COUNTS + 4 * k as u32))
+    let mut counts = std::array::from_fn(|k| e.mem.u32(COUNTS + 4 * k as u32));
+    counts[NULL_BODY_LINKED as usize] = e
+        .call_log
+        .unwrap()
+        .iter()
+        .filter(|(callee, words)| *callee == BODY_SET_NODE && words[0] == 0)
+        .count() as u32;
+    counts
 }
 
 /// The seeds reach every exit and branch: no cell, no world, no base form, the cell's box (with and
@@ -669,6 +678,7 @@ fn init_havok_box_depth_rounds_by_thread() {
             placeable_water::init_havok_for_placeable_water(u32)
         ))
         .init_havok_case()
+        .goes_by_address(&[0x0063_3c90])
         .control_words(&[control])
         .inputs(&[Input::Of(tie)])
         .setup(move |e, case| vec![water_world(e, w, HEIGHTS[case.word(0) as usize])])

@@ -71,12 +71,15 @@ fn constructor_sets_the_vtable() {
         0x0080_c460,
         effect::fn_0080c460(Ptr, u32, u32, u32) -> u32
     ))
+    .goes_by_address(&[0x0082_ba60])
+    .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .max_cases(32)
     .setup(|e, case| {
         let this = e.mem.alloc(0x4c);
-        e.register(0x0082_ba60, ok);
-        vec![this, case.word(0), case.word(1), case.word(2)]
+        let (spell, item) =
+            super::active_effect_lifetime::spell_and_item(e, case.word(1), case.word(2));
+        vec![this, case.word(0), spell, item]
     })
     .run()
     .assert_same();
@@ -87,16 +90,16 @@ fn copy_builds_a_darkness_effect() {
     Diff::new(entry!(0x0080_c4c0, effect::darkness_effect_copy(Ptr) -> u32))
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0040_1000])
+        .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0, 0x0082_5c00])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let this = object(e, &[(0x44, 0)]);
-            e.mem.set_u32(this + 8, 0x08);
-            e.mem.set_u32(this + 0xc, 0x0c);
+
             e.mem.set_u32(this + 0x28, 0x28);
-            e.register(0x0082_ba60, ok);
             let made = case.word(0) != 0;
             let block = e.mem.alloc(0x4c);
             e.register_double(0x0040_1000, move |_, _| ret(if made { block } else { 0 }));
+            super::active_effect_lifetime::copy_source(e, this);
             vec![this]
         })
         .run()
@@ -141,14 +144,16 @@ fn fn_0080c730_allocates_and_constructs() {
     ))
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0040_1000])
+    .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0, 0x0082_5c00])
     .inputs(&[Input::Word, Input::Word, Input::Word, Input::Flag])
     .max_cases(32)
     .setup(|e, case| {
-        e.register(0x0082_ba60, ok);
         let made = case.word(3) != 0;
         let block = e.mem.alloc(0x4c);
         e.register_double(0x0040_1000, move |_, _| ret(if made { block } else { 0 }));
-        vec![case.word(0), case.word(1), case.word(2)]
+        let (spell, item) =
+            super::active_effect_lifetime::spell_and_item(e, case.word(1), case.word(2));
+        vec![case.word(0), spell, item]
     })
     .run()
     .assert_same();

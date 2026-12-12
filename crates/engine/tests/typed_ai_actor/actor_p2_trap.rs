@@ -337,7 +337,6 @@ fn weapon_world(e: &mut Engine, scenario: u32) -> Vec<u32> {
     e.register(0x004a_0bd0, vec_neg);
     e.register(0x004e_af60, answer::<W_THIRD_PERSON>);
     e.register(0x0084_d030, |_, _| ret_f(8.0));
-    e.register(0x008d_01e0, |_, _| ret_f(2.0));
     e.register(0x0095_0a10, |_, _| ret(0x5500));
     e.register(0x0049_1040, |_, _| ret(0x5600));
     e.register(0x0048_f7f0, answer::<W_STEP>);
@@ -416,6 +415,7 @@ fn actor_p2_trap_weapon_hit_decals() {
         0x008b_a470,
     ])
     .stack_bytes(0x80)
+    .goes_by_address(&[0x0059_8040, 0x008d_01e0])
     .inputs(&[Input::Of(&WEAPON_SCENARIOS)])
     .setup(|e, case| {
         let scenario = case.word(0);

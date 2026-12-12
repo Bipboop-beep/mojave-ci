@@ -57,6 +57,7 @@ fn rig(e: &mut Engine, slots: &[(u32, u32)]) -> (u32, u32) {
 fn copy_carries_the_started_byte() {
     Diff::new(entry!(0x0080_c8d0, effect::demoralize_effect_copy(Ptr) -> u32))
         .goes_by_address(&[0x0040_1000])
+        .goes_by_address(&[0x0080_c890])
         .inputs(&[Input::Flag])
         .expect_stops(|case| case.word(0) == 0)
         .setup(|e, case| {

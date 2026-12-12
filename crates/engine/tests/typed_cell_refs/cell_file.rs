@@ -1050,6 +1050,7 @@ fn unload_temp_data() {
     Diff::new(entry!(0x0055_08b0, cell_file::unload_temp_data(u32)))
         .file_case()
         .goes_by_address(&[0x0084_9730, 0x0084_a700])
+        .goes_by_address(&[0x0052_70b0, 0x0063_f7b0])
         .inputs(&[Input::Of(REF_SEEDS)])
         .setup(|e, case| vec![ref_world(e, case.word(0))])
         .run()

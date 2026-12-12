@@ -106,9 +106,8 @@ pub fn av_object_construct(e: &mut Engine, this: Ptr) -> u32 {
     typed_call!(
         crate::scene::FAMILY,
         0x00a5_a390,
-        crate::scene::node::object_drop(e, crate::word_as(this))
-    );
-    0
+        crate::scene::node::object_drop(e, this)
+    )
 }
 
 // Typed from 00a71ce0

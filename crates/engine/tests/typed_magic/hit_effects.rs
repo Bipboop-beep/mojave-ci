@@ -58,6 +58,13 @@ fn shader_hit_distance_test() {
     ))
     .family(&leaf::LEAVES)
     .family(&magic::MAGIC)
+    .goes_by_address(&[
+        0x0040_3e20,
+        0x004a_7290,
+        0x0097_3fd0,
+        0x0097_4a50,
+        0x00aa_13e0,
+    ])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -160,6 +167,7 @@ fn magic_model_hit_effect_construct() {
         hit_effects::magic_model_hit_effect_construct(Ptr) -> Ptr
     ))
     .family(&magic::MAGIC)
+    .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         e.mem.map(BLOCK, 0x1000);
@@ -186,6 +194,7 @@ fn magic_shader_hit_effect_construct() {
         hit_effects::magic_shader_hit_effect_construct(Ptr) -> Ptr
     ))
     .family(&magic::MAGIC)
+    .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         e.mem.map(BLOCK, 0x1000);

@@ -266,6 +266,10 @@ const OTHER_FAMILIES: &[u32] = &[
     0x0096_a2d0,
     0x00a0_3da0,
     0x00ec_5fce,
+    0x0040_4eb0,
+    0x0040_4ee0,
+    0x0063_f7b0,
+    0x0082_56d0,
 ];
 
 /// The numbers of each argument's values, as `Input::Of` cases: the first `n` of them.
@@ -415,10 +419,6 @@ fn put_caravan(e: &mut Engine, value: u32) {
     });
     // The list walk's callees: a head whose data is empty (the walk ends), the node's data
     // and the next node.
-    e.register_double(0x0073_ac90, |e, words| {
-        let list = words[0];
-        e.mem.u32(list.wrapping_add(8)).into_ret()
-    });
     e.register_double(0x0063_17a0, |_, words| words[1].wrapping_add(8).into_ret());
     e.register_double(0x007b_52d0, |_, _| 0u32.into_ret());
     // The update-data constructor answers the block it filled, as the real one does.

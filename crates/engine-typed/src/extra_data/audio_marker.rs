@@ -35,7 +35,7 @@ const GET_CHUNK_WORD: u32 = 0x0047_27f0;
 
 /// Moves to the next chunk and checks its tag.
 fn next_is(e: &mut Engine, file: u32, tag: u32) -> bool {
-    if e.call(NEXT_CHUNK, &args![file]).u32() == 0 {
+    if !e.call(NEXT_CHUNK, &args![file]).bool() {
         return false;
     }
     e.call(GET_TES_CHUNK, &args![file]).u32() == tag

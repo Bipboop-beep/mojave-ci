@@ -531,6 +531,7 @@ fn actor_p2_speed_jump_and_swim() {
         actor_p2_speed::anim_kind_or_controller_state_2(Ptr<_>) -> bool
     ))
     .in_ai(JUMP_SEEDS, &[], |w, _| vec![w.actor])
+    .goes_by_address(&[0x005f_4d60])
     .run()
     .assert_same();
     Diff::new(entry!(

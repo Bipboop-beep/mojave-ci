@@ -85,7 +85,15 @@ fn world(e: &mut Engine) -> (u32, u32) {
     e.set_global::<u32>(OBJECT_011DEA10, 0x3200);
     e.set_global::<u32>(0x011d_ea10, 0x3200);
 
+    e.map(0x0101_6000, 0x1000);
+    e.map(0x0102_4000, 0x1000);
+    e.mem.set_f32(0x0101_6410, 100.0);
+    e.mem.set_f32(0x0102_4100, -100.0);
     let vtable = e.mem.alloc(0x700);
+    for slot in [0x528, 0x52c, 0x27c, 0x460, 0x3a0, 0x2e8] {
+        e.mem.set_u32(vtable + slot, vtable + slot);
+        e.register(vtable + slot, |_, _| Ret::default());
+    }
     for (slot, double) in [
         (SLOT_POSITION, POSITION_FN),
         (SLOT_22C, SLOT_22C_FN),
@@ -102,6 +110,8 @@ fn world(e: &mut Engine) -> (u32, u32) {
     }
     let actor = e.mem.alloc(0x200);
     e.mem.set_u32(actor, vtable);
+    e.mem.set_u32(actor + 0x68, actor + 0x100);
+    e.mem.set_u32(actor + 0x100, vtable);
     let target = actor + 0x94;
     let target_vtable = e.mem.alloc(0x10);
     e.mem
@@ -183,13 +193,8 @@ fn world(e: &mut Engine) -> (u32, u32) {
         &[
             0x0ef6_0090,
             0x0ef6_00a0,
-            0x0080_6d50,
-            0x0080_4210,
             0x0089_d900,
             0x008f_eab0,
-            0x0080_b9e0,
-            0x0080_b8f0,
-            0x0080_b850,
             0x0096_1280,
             0x0097_3fd0,
             0x0097_4a50,
@@ -230,9 +235,6 @@ fn world(e: &mut Engine) -> (u32, u32) {
             0x0057_5830,
             0x0056_4930,
             0x0080_6da0,
-            0x0080_6de0,
-            0x0080_6e30,
-            0x0080_6e70,
         ],
     );
     e.call_log = Some(vec![]);
@@ -266,6 +268,7 @@ fn constructor_and_factory() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0041_a250, 0x0082_5c00])
     .inputs(&[
         Input::Word,
         Input::Of(&[super::BASE_SPELL]),
@@ -283,6 +286,7 @@ fn constructor_and_factory() {
     .assert_same();
     Diff::new(entry!(0x0082_8760, summon::summon_make(u32, u32, u32) -> u32))
         .family(&magic::MAGIC)
+        .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .setup(|e, c| {
             world(e);
@@ -299,6 +303,7 @@ fn destructors_unload_when_cached() {
         Diff::new(entry!(0x0082_8560, summon::summon_deleting_destructor(Ptr, u32) -> Ptr))
             .family(&magic::MAGIC)
             .family(&leaf::LEAVES)
+            .goes_by_address(&[0x0040_1030, 0x0048_3710])
             .inputs(&[Input::Of(words)])
             .setup(move |e, c| {
                 world(e);
@@ -312,6 +317,7 @@ fn destructors_unload_when_cached() {
     Diff::new(entry!(0x0082_8590, summon::summon_destroy(Ptr)))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0048_3710])
         .inputs(&[])
         .setup(|e, _| {
             world(e);
@@ -328,6 +334,7 @@ fn copy_and_factory() {
     Diff::new(entry!(0x0082_8610, summon::summon_copy(Ptr) -> u32))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_1000, 0x0041_a250, 0x0082_5c00])
         .inputs(&[])
         .setup(|e, _| {
             world(e);
@@ -354,6 +361,13 @@ fn start_places_the_summon_effect() {
     Diff::new(entry!(0x0082_87e0, summon::summon_start(Ptr)))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0043_0830,
+            0x0049_0e40,
+            0x004a_3760,
+            0x0082_5c00,
+            0x008d_6f30,
+        ])
         .inputs(&[Input::Of(words)])
         .setup(|e, c| {
             let (_, target) = world(e);
@@ -390,6 +404,7 @@ fn finish_kills_or_cleans_up_the_creature() {
     Diff::new(entry!(0x0082_89e0, summon::summon_finish(Ptr)))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0089_d900])
         .inputs(&[Input::Of(words)])
         .setup(|e, c| {
             let (_, target) = world(e);
@@ -398,13 +413,19 @@ fn finish_kills_or_cleans_up_the_creature() {
             e.mem.set_u32(this + 0x24, target);
             e.mem.set_u32(this + 0x8, 0x5100);
             let creature = e.mem.alloc(0x200);
-            let creature_vtable = e.mem.alloc(0x10);
+            let creature_vtable = e.mem.alloc(0x600);
+            for slot in [0x528, 0x52c, 0x27c, 0x460, 0x3a0, 0x2e8] {
+                e.mem
+                    .set_u32(creature_vtable + slot, creature_vtable + slot);
+                e.register(creature_vtable + slot, |_, _| Ret::default());
+            }
             e.mem.set_u32(creature_vtable + SLOT_22C, SLOT_22C_FN);
             e.mem.set_u32(creature_vtable + SLOT_C4, SLOT_C4_FN);
             e.mem.set_u32(creature, creature_vtable);
             // The creature's process, whose word at +0x28 is what the finish reads.
             let process = e.mem.alloc(0x40);
             e.mem.set_u32(creature + 0x68, process);
+            e.mem.set_u32(process, creature_vtable);
             e.mem
                 .set_u32(process + 0x28, if word & 2 != 0 { 0x1234 } else { 0 });
             e.mem.set_u32(this + SUMMONED_CREATURE, creature);
@@ -463,6 +484,7 @@ fn spots_and_scoring() {
     // 00828f00 (accepting the spot whose index is the case word; 9 accepts none), so the loop
     // advances and the out point and the block's free are reached.
     Diff::new(entry!(0x0082_8cb0, summon::summon_find_spot(Ptr, u32, u32, u32) -> bool))
+        .goes_by_address(&[0x0040_1030, 0x00ec_6f20])
         .inputs(&[Input::Of(&[1, 9])])
         .goes_by_address(&[0x0082_8da0, 0x0082_8f00])
         .setup(|e, c| {
@@ -516,6 +538,15 @@ fn score_and_comparison() {
     Diff::new(entry!(0x0082_8dc0, summon::summon_score_spot(u32, u32) -> f32))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_8820,
+            0x0043_0830,
+            0x0043_9ef0,
+            0x0045_7990,
+            0x004a_0c10,
+            0x004b_3ae0,
+            0x004b_45b0,
+        ])
         .inputs(&[Input::Of(words)])
         .setup(setup)
         .run()
@@ -527,6 +558,15 @@ fn score_and_comparison() {
     Diff::new(entry!(0x0082_8b20, summon::summon_compare_spots(u32, u32) -> i32))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_8820,
+            0x0043_0830,
+            0x0043_9ef0,
+            0x0045_7990,
+            0x004a_0c10,
+            0x004b_3ae0,
+            0x004b_45b0,
+        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             world(e);
@@ -569,6 +609,23 @@ fn fits_when_nothing_is_in_the_way() {
     Diff::new(entry!(0x0082_8f00, summon::summon_fits(Ptr, u32, u32) -> bool))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0043_9e90,
+            0x0045_8420,
+            0x004a_3e00,
+            0x004a_e750,
+            0x0050_ebf0,
+            0x0056_ea90,
+            0x0062_0ff0,
+            0x0062_11b0,
+            0x0062_1290,
+            0x0062_2290,
+            0x0067_33e0,
+            0x008c_71b0,
+            0x008d_6f30,
+            0x00aa_13e0,
+            0x00c9_eba0,
+        ])
         .inputs(&[Input::Of(words)])
         .setup(|e, c| {
             let (this, target) = world(e);
@@ -595,6 +652,7 @@ fn do_summon_places_or_reports() {
     Diff::new(entry!(0x0082_94e0, summon::summon_do_summon(Ptr, u32)))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0056_4930, 0x0067_33e0, 0x007d_f1d0, 0x008d_6f30])
         .inputs(&[Input::Of(words)])
         .setup(|e, c| {
             let (this, target) = world(e);
@@ -615,6 +673,7 @@ fn do_summon_places_or_reports() {
 fn save_size_save_load_and_init() {
     let setup = |e: &mut Engine, _c: &engine_core::typed::diff::Case| {
         world(e);
+        super::active_effect::save_game(e, 0x71);
         let this = e.mem.alloc(0x74);
         vec![this, 9]
     };
@@ -628,6 +687,7 @@ fn save_size_save_load_and_init() {
     Diff::new(entry!(0x0082_97a0, summon::summon_save_game(Ptr, u32)))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0082_5c00])
         .inputs(&[])
         .setup(setup)
         .run()
@@ -656,11 +716,13 @@ fn limit_dispels_the_oldest_over_the_limit() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x006b_9130, 0x007d_f1d0])
     .inputs(&[])
     .setup(|e, _| {
         world(e);
+        let setting = e.mem.alloc(0xa0);
+        e.register_double(0x0082_5c00, move |_, _| setting.into_ret());
         e.mem.set_f32(0x0101_5f5c, 0.0);
-        e.register(0x0081_0fd0, |_, _| 0u32.into_ret());
         e.register(0x0040_3c80, |_, _| 1u32.into_ret());
         e.register(0x0043_d4d0, |_, a| a[0].into_ret());
         e.mem.set_u32(0x011d_171c, 2);

@@ -601,6 +601,7 @@ fn references_after_load_with_the_list_in_sight() {
     .ignore_calls(QUEUE_INLINED)
     .ignore_calls(&[0x0042_ce10, 0x005d_43c0, 0x0040_1170, 0x0096_04f0])
     .goes_by_address(&[0x0086_7e30, 0x0096_f400])
+    .goes_by_address(&[0x0052_6100])
     .inputs(&[Input::Of(SEEDS), Input::Of(DETACHES), Input::Flag])
     .max_cases(SEEDS.len() * 4)
     .setup(|e, case| vec![walked_world(e, case.word(0), case.word(1)), case.word(2)])
@@ -4573,6 +4574,7 @@ impl ExtraDataCase for Diff {
 
 /// The world's extra data vtable, whether `operator new` fails, and the stand-ins' call count.
 const XD_VT: u32 = CONTROL + 0x300;
+const AUDIO_MARKER_COPY_BASE: u32 = 0x00ff_0318;
 const XD_NEW_FAILS: u32 = CONTROL + 0x304;
 const XD_NOTES: u32 = CONTROL + 0x308;
 /// The world vtable's `Compare` (slot 1) and slot 3 (the type 0x92 copy's).
@@ -4640,8 +4642,6 @@ const XD_NOTED: &[u32] = &[
     0x0067_c6f0,
     0x0058_efd0,
     0x0058_f4c0,
-    0x0058_9450,
-    0x0058_9770,
     0x0068_0890,
     0x0043_6f80,
     0x0043_8f50,
@@ -4666,6 +4666,14 @@ fn xd_stand_ins_with(e: &mut Engine, map_step: bool) {
     for &addr in XD_NOTED {
         e.register(addr, noted);
     }
+    const AUDIO_MARKER_CONSTRUCT: u32 = 0x0058_9450;
+    let marker_table = e.mem.alloc(0x10);
+    e.mem.set_u32(marker_table + 8, AUDIO_MARKER_COPY_BASE);
+    e.register(AUDIO_MARKER_COPY_BASE, noted);
+    e.register_double(AUDIO_MARKER_CONSTRUCT, move |e, a| {
+        e.mem.set_u32(a[0], marker_table);
+        ret(a[0])
+    });
     e.register(XD_COMPARE_FN, xd_compare);
     macro_rules! constructors {
         ($($addr:expr => $kind:expr),* $(,)?) => { $( e.register($addr, built::<$kind>); )* };
@@ -4854,6 +4862,7 @@ fn xd_world_with(e: &mut Engine, seed: u32, map_step: bool) -> ExtraWorld {
     e.mem.set_u32(0x0101_4458 + 0xc, XD_SLOT_3_FN);
     let vt = xd_world_vtable(e, &w);
     e.mem.set_u32(vt + 4, XD_COMPARE_FN);
+    e.mem.set_u32(vt + 8, AUDIO_MARKER_COPY_BASE);
     e.mem.set_u32(vt + 0xc, XD_SLOT_3_FN);
     e.mem.set_u32(XD_VT, vt);
     // A null extra data (a failed allocation's, which the exe adds and calls through as it is)
@@ -6461,6 +6470,7 @@ fn xd_add_extra_copy() {
     .goes_by_address(BATCH_NATIVES)
     .extra_data_case()
     .goes_by_address(&[0x0053_7e90, 0x0096_a2d0])
+    .goes_by_address(&[0x0040_1030, 0x0063_f7b0, 0x0066_b0d0])
     .max_cases(1600)
     .inputs(&[Input::Of(XD_COPY_KINDS), Input::Of(EXTRA_SEEDS)])
     .setup(|e, case| {
@@ -6833,13 +6843,12 @@ fn the_part_2_worlds_reach_every_branch() {
 // ---- The extra data family's loader, InitItem and save writer ----------------------------------
 
 /// What the loader, `InitItem` and the save writer do in place beside the family's own: the file's
-/// chunk size and byte-swap flag, a form's type and id, a reference's extra list, a simple list's
+/// chunk size and byte-swap flag, a form's id, a reference's extra list, a simple list's
 /// emptiness and item store, the map marker's flags and reputation, the audio marker's controller
 /// and its store, the big-endian flag, the distant data's point constructor.
 const XF_IN_PLACE: &[u32] = &[
     0x0040_1660,
     0x0040_1680,
-    0x0040_1170,
     0x0084_e3a0,
     0x005d_43c0,
     0x0082_56d0,
@@ -7033,8 +7042,6 @@ const XF_NOTED: &[u32] = &[
     0x0067_c690,
     0x0043_a4e0,
     0x0043_8ca0,
-    0x0058_9600,
-    0x0058_9890,
     0x0043_8fc0,
     0x0069_dfd0,
     0x0067_dd20,
@@ -7347,8 +7354,12 @@ fn xf_load_chunk() {
         extra_data::load::load_chunk(u32, u32, u32)
     ))
     .goes_by_address(BATCH_NATIVES)
-    .xf_case()
+    .extra_data_case_but(0x0040_1170)
+    .family(&engine_typed::pathing::PATHING)
+    .ignore_calls(XF_IN_PLACE)
+    .goes_by_address(XF_FORMS)
     .goes_by_address(&[0x0096_a2d0])
+    .goes_by_address(&[0x0060_ce80])
     .max_cases(XF_LOAD_SEEDS.len() * XF_CHUNKS.len())
     .inputs(&[Input::Of(XF_LOAD_SEEDS), Input::Of(XF_CHUNKS)])
     .setup(|e, case| xf_load_world(e, case.word(0), case.word(1)))
@@ -7468,6 +7479,7 @@ fn xf_init_item() {
     .goes_by_address(BATCH_NATIVES)
     .xf_case()
     .goes_by_address(&[0x0096_a2d0])
+    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Of(XF_LIST_SEEDS)])
     .setup(|e, case| {
         let words = xf_list_world(e, case.word(0));
@@ -7484,6 +7496,7 @@ fn xf_save_list() {
     Diff::new(entry!(0x0041_2970, extra_data::save::save_list(u32)))
         .goes_by_address(BATCH_NATIVES)
         .xf_case()
+        .goes_by_address(&[0x0060_ce80])
         .inputs(&[Input::Of(XF_LIST_SEEDS)])
         .setup(|e, case| vec![xf_list_world(e, case.word(0))[0]])
         .run()
@@ -8631,6 +8644,7 @@ fn xe_set_havok_world() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x01, XD_VALUES)
+    .goes_by_address(&[0x0066_b0d0])
     .run()
     .assert_same();
 }
@@ -8652,6 +8666,7 @@ fn xe_set_cell_mopp() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x01, XD_VALUES)
+    .goes_by_address(&[0x0066_b0d0])
     .run()
     .assert_same();
 }
@@ -8859,6 +8874,7 @@ fn xe_set_canopy_shadow_mask() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xe_canopy_set()
+    .goes_by_address(&[0x0066_b0d0])
     .run()
     .assert_same();
 }
@@ -10728,6 +10744,7 @@ fn xp_remove_activate_child() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xp_entries(0x54, XP_REFS)
+    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -10801,6 +10818,7 @@ fn xp_set_reflector_flag_1() {
     .goes_by_address(BATCH_NATIVES)
     .xp_entries_flag(0x66)
     .goes_by_address(&[0x0096_a2d0])
+    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -10814,6 +10832,7 @@ fn xp_set_reflector_flag_2() {
     .goes_by_address(BATCH_NATIVES)
     .xp_entries_flag(0x66)
     .goes_by_address(&[0x0096_a2d0])
+    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -10827,6 +10846,7 @@ fn xp_set_reflected_flag_1() {
     .goes_by_address(BATCH_NATIVES)
     .xp_entries_flag(0x65)
     .goes_by_address(&[0x0096_a2d0])
+    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -10840,6 +10860,7 @@ fn xp_set_reflected_flag_2() {
     .goes_by_address(BATCH_NATIVES)
     .xp_entries_flag(0x65)
     .goes_by_address(&[0x0096_a2d0])
+    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -13978,6 +13999,7 @@ fn xs_load_game_buffered() {
         0x0086_4a60,
         0x0086_cf00,
     ])
+    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -13991,6 +14013,7 @@ fn xs_fix_up_loaded() {
     .goes_by_address(BATCH_NATIVES)
     .xs_case()
     .goes_by_address(&[0x0080_6b00, 0x0083_5fe0])
+    .goes_by_address(&[0x0063_f7b0])
     .max_cases(XS_SEEDS.len() * 2)
     .inputs(&[Input::Of(XS_SEEDS), Input::Of(&[0, 1])])
     .setup(|e, case| {
@@ -14165,6 +14188,7 @@ fn xs_load_game_buffered_jip_arm() {
         0x0086_4a60,
         0x0086_cf00,
     ])
+    .goes_by_address(&[0x0063_f7b0])
     .max_cases(XS_SEEDS.len())
     .inputs(&[Input::Of(XS_SEEDS)])
     .setup(|e, case| {
@@ -14428,6 +14452,7 @@ fn xs_load_game_buffered_leveled_creature() {
         0x0086_4a60,
         0x0086_cf00,
     ])
+    .goes_by_address(&[0x0063_f7b0])
     .max_cases(XS_SEEDS.len())
     .inputs(&[Input::Of(XS_SEEDS)])
     .setup(|e, case| {
@@ -16568,13 +16593,7 @@ const XO_FN_FALSE: u32 = 0x00ff_ca08;
 const XO_FN_EMPTY: u32 = 0x00ff_ca0c;
 /// The other units' functions the objects call by address, each a counting stand-in answering its
 /// first word (none of them was reached by the family's worlds before: their callers were stood in).
-const XO_NOTED: &[u32] = &[
-    0x004b_f150,
-    0x0043_85a0,
-    0x0043_8690,
-    0x0060_5fc0,
-    0x0041_af70,
-];
+const XO_NOTED: &[u32] = &[0x004b_f150, 0x0060_5fc0, 0x0041_af70];
 /// Words, floats, bytes and halves a constructor or `Compare` is given.
 const XO_WORDS: &[u32] = &[0, 1, 0x8000_0000];
 const XO_FLOATS: &[u32] = &[0x3f80_0000, 0x7fa0_0001, 0x8000_0000, 0, 0x7fc0_0000];
@@ -16668,9 +16687,6 @@ fn xo_shared_stand_ins(e: &mut Engine) {
     // `strcpy_s` (`00406d30`) is the crt family's and runs as itself.
     e.register(XR_FORM_FILE, noted);
     e.register(XR_COMPILE_INDEX, xf_compile_index);
-    // `BSStringT::Set(other)` (the activate reference's copy): counted.
-    e.register(0x0043_8470, noted);
-    e.register(0x0040_6d30, xr_strcpy);
     // The vtables of the objects unit's classes (`01015xxx`): each slot the extra data's delete.
     e.map(0x0101_5000, 0x1000);
     for offset in (0..0x1000).step_by(4) {
@@ -16683,7 +16699,7 @@ fn xo_shared_stand_ins(e: &mut Engine) {
     for offset in (0..0x1000).step_by(4) {
         e.mem.set_u32(0x0101_6000 + offset, XO_FN_EMPTY);
     }
-    for addr in [0x0043_a860, 0x0043_8e40, 0x0058_97c0] {
+    for addr in [0x0043_a860, 0x0043_8e40] {
         e.register(addr, xo_data_compare);
     }
     // The buoy data's compare: 1, as its body answers.
@@ -16897,8 +16913,18 @@ impl XoShapes for Diff {
                     }
                     0 => {
                         let objects = [0, xo_object(e, 0x40, 0), xo_object(e, 0x40, 0)];
-                        e.mem.set_u32(objects[1], 0);
-                        e.mem.set_u32(objects[2], 1);
+                        if kind == 0x90 {
+                            const AUDIO_MARKER_COMPARE_BASE: u32 = 0x00ff_031c;
+                            let table = e.mem.alloc(0x10);
+                            e.mem.set_u32(table + 0xc, AUDIO_MARKER_COMPARE_BASE);
+                            e.register(AUDIO_MARKER_COMPARE_BASE, xo_data_compare);
+                            e.mem.set_u32(objects[1], table);
+                            e.mem.set_u32(objects[2], table);
+                            e.mem.set_u32(objects[2] + 0x24, 1);
+                        } else {
+                            e.mem.set_u32(objects[1], 0);
+                            e.mem.set_u32(objects[2], 1);
+                        }
                         e.mem.set_u32(this + 0xc, objects[a as usize % 3]);
                         e.mem.set_u32(other + 0xc, objects[b as usize % 3]);
                     }
@@ -17123,6 +17149,7 @@ fn xo_limbs_identical() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_0660)
+    .goes_by_address(&[0x006a_7ad0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, case| {
         xo_world(e, 3);
@@ -17280,6 +17307,7 @@ fn xo_lock_level() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xo_lock_levels(0x0043_09e0)
+    .goes_by_address(&[0x0052_6190])
     .run()
     .assert_same();
 }
@@ -17292,6 +17320,7 @@ fn xo_lock_base_level() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xo_lock_levels(0x0043_0a10)
+    .goes_by_address(&[0x0052_6190])
     .run()
     .assert_same();
 }
@@ -19396,6 +19425,7 @@ fn xr_activate_children_delete() {
     .goes_by_address(BATCH_NATIVES)
     .xr_list_drop(0x0043_3800, 0x54, 8, true)
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -19409,6 +19439,7 @@ fn xr_activate_children_drop() {
     .goes_by_address(BATCH_NATIVES)
     .xr_list_drop(0x0043_3830, 0x54, 8, false)
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -19434,6 +19465,7 @@ fn xr_activate_ref_delete() {
     .goes_by_address(BATCH_NATIVES)
     .xr_list_drop(0x0043_3940, 0x53, 8, true)
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -19447,6 +19479,7 @@ fn xr_activate_ref_drop() {
     .goes_by_address(BATCH_NATIVES)
     .xr_list_drop(0x0043_3970, 0x53, 8, false)
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -19483,6 +19516,7 @@ fn xr_activate_ref_copy() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xr_lists_copy(0x0043_3b70, 0x53, 8)
+    .goes_by_address(&[0x0040_1030, 0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -19508,6 +19542,7 @@ fn xr_decal_delete() {
     .goes_by_address(BATCH_NATIVES)
     .xr_list_drop(0x0043_3d10, 0x57, 0x1c, true)
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -19521,6 +19556,7 @@ fn xr_decal_drop() {
     .goes_by_address(BATCH_NATIVES)
     .xr_list_drop(0x0043_3d40, 0x57, 0x1c, false)
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -19533,6 +19569,7 @@ fn xr_decal_init_item() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xr_init_item(0x0043_3db0, 0x57, 0x1c)
+    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -19546,6 +19583,7 @@ fn xr_reflector_init_item() {
     .goes_by_address(BATCH_NATIVES)
     .xr_init_item(0x0043_3ed0, 0x5b, 8)
     .goes_by_address(&[0x0096_a2d0])
+    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -19584,6 +19622,7 @@ fn xr_decal_copy() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xr_lists_copy(0x0043_42b0, 0x57, 0x1c)
+    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -19596,6 +19635,7 @@ fn xr_decal_clear() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xr_list_method(0x0043_43c0, 0x57, 0x1c, false)
+    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -19645,6 +19685,7 @@ fn xr_reflected_copy() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xr_lists_copy(0x0043_46f0, 0x5a, 8)
+    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -19657,6 +19698,7 @@ fn xr_reflected_remove() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xr_list_method(0x0043_4800, 0x5a, 8, true)
+    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -19732,6 +19774,7 @@ fn xr_reflector_copy() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xr_lists_copy(0x0043_4c80, 0x5b, 8)
+    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -19744,6 +19787,7 @@ fn xr_clear_reference_data() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xr_list_method(0x0043_4d90, 0x5a, 8, false)
+    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }
@@ -20178,6 +20222,7 @@ fn xr_delete_entries() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_3750)
+    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Of(&EXTRA_SEEDS[..8])])
     .setup(|e, case| vec![xr_list_world(e, case.word(0), 0x54, 8) + 0xc])
     .run()
@@ -20747,6 +20792,7 @@ fn xd_cell_objects_scalar_deleting_destructors() {
     ))
     .extra_data_case()
     .ignore_calls(&[0x0066_b0d0, 0x0045_cec0])
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Flag])
     .setup(xd_cell_deleter_setup)
     .run()
@@ -20757,6 +20803,7 @@ fn xd_cell_objects_scalar_deleting_destructors() {
     ))
     .extra_data_case()
     .ignore_calls(&[0x0066_b0d0, 0x0045_cec0])
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Flag])
     .setup(xd_cell_deleter_setup)
     .run()
@@ -20767,6 +20814,7 @@ fn xd_cell_objects_scalar_deleting_destructors() {
     ))
     .extra_data_case()
     .ignore_calls(&[0x0066_b0d0, 0x0045_cec0])
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Flag])
     .setup(xd_cell_deleter_setup)
     .run()
@@ -20780,6 +20828,7 @@ fn xd_cell_objects_scalar_deleting_destructors() {
     ))
     .extra_data_case()
     .ignore_calls(&[0x0066_b0d0, 0x0045_cec0])
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Flag])
     .setup(xd_cell_deleter_setup)
     .run()
@@ -21008,6 +21057,7 @@ fn p3_map_constructors() {
         extra_data::object_templates::fn_004383b0(u32, u32) -> u32
     ))
     .family(&EXTRA_DATA)
+    .goes_by_address(&[0x0040_3d30])
     .inputs(&[Input::Of(&[0, 1, 5])])
     .setup(|e, case| {
         p3_world(e);
@@ -21020,6 +21070,7 @@ fn p3_map_constructors() {
         extra_data::object_templates::fn_004383e0(u32, u32) -> u32
     ))
     .family(&EXTRA_DATA)
+    .goes_by_address(&[0x0040_1000, 0x00ec_61c0])
     .inputs(&[Input::Of(&[0, 1, 5])])
     .setup(|e, case| {
         p3_world(e);
@@ -21032,6 +21083,7 @@ fn p3_map_constructors() {
         extra_data::object_templates::fn_004386b0(u32, u32) -> u32
     ))
     .family(&EXTRA_DATA)
+    .goes_by_address(&[0x0040_3d30])
     .inputs(&[Input::Of(&[0, 1, 5])])
     .setup(p3_new_setup)
     .run()
@@ -21041,6 +21093,7 @@ fn p3_map_constructors() {
         extra_data::object_templates::fn_00438820(u32, u32) -> u32
     ))
     .family(&EXTRA_DATA)
+    .goes_by_address(&[0x0040_1000, 0x00ec_61c0])
     .inputs(&[Input::Of(&[0, 1, 5])])
     .setup(p3_new_setup)
     .run()
@@ -21073,6 +21126,7 @@ fn p3_map_destructors() {
         extra_data::object_templates::fn_004388a0(u32)
     ))
     .family(&EXTRA_DATA)
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(p3_map_drop_setup)
     .run()
@@ -21083,6 +21137,7 @@ fn p3_map_destructors() {
     ))
     .family(&EXTRA_DATA)
     .translation_calls_plainly(&[])
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(p3_map_drop_setup)
     .run()
@@ -21096,6 +21151,7 @@ fn p3_map_scalar_deleting_destructors() {
         extra_data::object_templates::ni_t_map_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .family(&EXTRA_DATA)
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(p3_delete_setup)
     .run()
@@ -21105,6 +21161,7 @@ fn p3_map_scalar_deleting_destructors() {
         extra_data::object_templates::bs_map_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .family(&EXTRA_DATA)
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(p3_delete_setup)
     .run()
@@ -21114,6 +21171,7 @@ fn p3_map_scalar_deleting_destructors() {
         extra_data::object_templates::ni_t_map_base_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .family(&EXTRA_DATA)
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(p3_delete_setup)
     .run()
@@ -21123,6 +21181,7 @@ fn p3_map_scalar_deleting_destructors() {
         extra_data::object_templates::bs_map_base_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .family(&EXTRA_DATA)
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(p3_delete_setup)
     .run()
@@ -21136,6 +21195,7 @@ fn p3_map_node_release() {
         extra_data::object_templates::fn_00438940(u32, u32)
     ))
     .family(&EXTRA_DATA)
+    .goes_by_address(&[0x0040_1030])
     .setup(|e, _| {
         p3_world(e);
         let node = junk(e, 0x10);
@@ -21152,6 +21212,7 @@ fn p3_array_constructors() {
         extra_data::object_templates::fn_00438570(u32) -> u32
     ))
     .family(&EXTRA_DATA)
+    .goes_by_address(&[0x006b_3eb0])
     .setup(p3_junk_setup)
     .run()
     .assert_same();
@@ -21160,6 +21221,7 @@ fn p3_array_constructors() {
         extra_data::object_templates::fn_004385c0(u32) -> u32
     ))
     .family(&EXTRA_DATA)
+    .goes_by_address(&[0x006b_3eb0])
     .setup(p3_junk_setup)
     .run()
     .assert_same();
@@ -21168,6 +21230,7 @@ fn p3_array_constructors() {
         extra_data::object_templates::fn_00438660(u32) -> u32
     ))
     .family(&EXTRA_DATA)
+    .goes_by_address(&[0x006b_3eb0])
     .setup(p3_junk_setup)
     .run()
     .assert_same();
@@ -21180,6 +21243,7 @@ fn p3_array_destructors() {
         extra_data::object_templates::fn_004385a0(u32)
     ))
     .family(&EXTRA_DATA)
+    .goes_by_address(&[0x0084_54f0])
     .setup(p3_junk_setup)
     .run()
     .assert_same();
@@ -21188,6 +21252,7 @@ fn p3_array_destructors() {
         extra_data::object_templates::fn_004385f0(u32)
     ))
     .family(&EXTRA_DATA)
+    .goes_by_address(&[0x0084_54f0])
     .setup(p3_junk_setup)
     .run()
     .assert_same();
@@ -21196,6 +21261,7 @@ fn p3_array_destructors() {
         extra_data::object_templates::fn_00438690(u32)
     ))
     .family(&EXTRA_DATA)
+    .goes_by_address(&[0x0084_54f0])
     .setup(p3_junk_setup)
     .run()
     .assert_same();
@@ -21208,6 +21274,7 @@ fn p3_array_scalar_deleting_destructors() {
         extra_data::object_templates::bs_simple_array_dismembered_limb_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .family(&EXTRA_DATA)
+    .goes_by_address(&[0x0040_1030, 0x0084_54f0])
     .inputs(&[Input::Flag])
     .setup(p3_delete_setup)
     .run()
@@ -21217,6 +21284,7 @@ fn p3_array_scalar_deleting_destructors() {
         extra_data::object_templates::bs_simple_array_combat_time_stamp_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .family(&EXTRA_DATA)
+    .goes_by_address(&[0x0040_1030, 0x0084_54f0])
     .inputs(&[Input::Flag])
     .setup(p3_delete_setup)
     .run()
@@ -21226,6 +21294,7 @@ fn p3_array_scalar_deleting_destructors() {
         extra_data::object_templates::bs_simple_array_uint_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .family(&EXTRA_DATA)
+    .goes_by_address(&[0x0040_1030, 0x0084_54f0])
     .inputs(&[Input::Flag])
     .setup(p3_delete_setup)
     .run()
@@ -21261,6 +21330,7 @@ fn p3_array_append() {
         extra_data::object_templates::fn_00438610(u32, u32) -> u32
     ))
     .family(&EXTRA_DATA)
+    .goes_by_address(&[0x0076_1540])
     .setup(|e, _| {
         p3_world(e);
         let first = e.mem.alloc(0x10);
@@ -21287,6 +21357,7 @@ fn p3_array_compare_buffer() {
         extra_data::object_templates::bs_simple_array_compare_buffer(u32, u32) -> bool
     ))
     .family(&EXTRA_DATA)
+    .goes_by_address(&[0x0044_ddc0, 0x006a_7ad0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         p3_world(e);
@@ -21342,6 +21413,7 @@ fn p3_string_set() {
         extra_data::object_templates::bs_string_t_set(u32, u32) -> bool
     ))
     .family(&EXTRA_DATA)
+    .goes_by_address(&[0x0040_1000, 0x0040_1030, 0x0040_1460, 0x0055_9450])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         p3_world(e);
@@ -21409,6 +21481,7 @@ fn p3_special_render_flags() {
         extra_data::object_templates::extra_special_render_flags_compare(u32, u32) -> bool
     ))
     .family(&EXTRA_DATA)
+    .goes_by_address(&[0x0040_f700, 0x0084_e3a0, 0x00ec_43fb])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(p3_render_flags_setup)
     .run()
@@ -21419,6 +21492,7 @@ fn p3_special_render_flags() {
         extra_data::object_templates::extra_special_render_flags_copy(u32, u32)
     ))
     .family(&EXTRA_DATA)
+    .goes_by_address(&[0x0084_e3a0, 0x00ec_43fb])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         p3_world(e);

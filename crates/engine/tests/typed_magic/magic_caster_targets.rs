@@ -398,6 +398,7 @@ fn find_targets_applies_the_spell() {
         0x0082_4e70,
         0x0082_5c00,
     ])
+    .goes_by_address(&[0x0063_9b20])
     .control_words(&super::ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 0x17, 0x1f, 0x24, 0x25]),
@@ -527,6 +528,7 @@ fn find_targets_ov2_walks_a_projectile() {
         0x0080_4bc0,
         0x0096_a2d0,
     ])
+    .goes_by_address(&[0x0080_3e80])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let w = case.word(0);

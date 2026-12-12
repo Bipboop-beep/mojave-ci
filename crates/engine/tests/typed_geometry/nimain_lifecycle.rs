@@ -174,6 +174,7 @@ fn table_object_build_and_library_create() {
     for succeeds in [true, false] {
         Diff::new(entry!(0x00a8_fa50, lifecycle::table_object_build()))
             .family(&geometry::GEOMETRY)
+            .goes_by_address(&[0x00ec_61c0])
             .inputs(&[])
             .setup(move |e, _| {
                 globals(e);
@@ -197,6 +198,7 @@ fn table_object_build_and_library_create() {
     for succeeds in [true, false] {
         Diff::new(entry!(0x00a8_fd80, lifecycle::material_library_create()))
             .family(&geometry::GEOMETRY)
+            .goes_by_address(&[0x00aa_13e0])
             .inputs(&[])
             .setup(move |e, _| {
                 globals(e);
@@ -534,6 +536,7 @@ fn pool_block_and_lines_data() {
     .assert_same();
     Diff::new(entry!(0x00a8_a700, lifecycle::lines_data_create() -> Ptr))
         .family(&geometry::GEOMETRY)
+        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let succeeds = c.word(0) != 0;

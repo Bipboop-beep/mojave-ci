@@ -382,6 +382,7 @@ fn magic_alchemy_item_new() {
 fn magic_alchemy_item_save_components() {
     Diff::new(entry!(0x0040_2f10, alchemy_item::save_components(u32)))
         .items()
+        .goes_by_address(&[0x0047_9350])
         .inputs(&[Input::Of(&[0, 0x100])])
         .setup(|e, c| {
             world(e);
@@ -702,6 +703,7 @@ fn ingredient(e: &mut Engine) -> u32 {
 fn magic_ingredient_item_save_components() {
     Diff::new(entry!(0x0040_9c70, ingredient_item::save_components(u32)))
         .items()
+        .goes_by_address(&[0x0047_9350])
         .inputs(&[Input::Of(&[0, 0x100])])
         .setup(|e, c| {
             world(e);

@@ -477,7 +477,7 @@ pub fn hkp_root_cd_point_assign(e: &mut Engine, this: u32, other: u32) -> u32 {
 /// proxy's slot 0x94 (`00c89720`), or `00458b20()` when there is no
 /// Havok proxy (`00620b80`).
 pub fn bhk_character_proxy_get_hk_position(e: &mut Engine, this: u32) -> u32 {
-    let proxy = fn_00620b80(e, this);
+    let proxy = e.call(0x0062_0b80, &args![this]).u32();
     let mut position = e.call(0x0045_8b20, &[]).u32();
     if proxy != 0 {
         e.call(0x00c8_9720, &args![this]);

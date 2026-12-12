@@ -6,6 +6,40 @@
 use super::*;
 use engine_typed::particles::reset_on_loop;
 
+trait ParticleCase {
+    fn ni_particle(self) -> Diff;
+}
+
+impl ParticleCase for Diff {
+    fn ni_particle(self) -> Diff {
+        self.family(&particles::PARTICLES).goes_by_address(&[
+            0x0040_1050,
+            0x0043_9180,
+            0x0045_7990,
+            0x004a_0c10,
+            0x004b_4500,
+            0x004b_4880,
+            0x0062_c250,
+            0x0063_c8a0,
+            0x0096_ae90,
+            0x00a3_6250,
+            0x00a5_c000,
+            0x00a8_6bf0,
+            0x00a8_9af0,
+            0x00aa_13e0,
+            0x00aa_1420,
+            0x00aa_1460,
+            0x00aa_1490,
+            0x00c1_af20,
+            0x00e7_ec00,
+            0x00ec_6040,
+            0x00ec_62c0,
+            0x00ec_913a,
+            0x00ec_adb8,
+        ])
+    }
+}
+
 /// Where this module's stand-ins are registered (past the parent's vtable functions).
 const FN: u32 = 0x00ff_4000;
 /// Zero and four as floats.
@@ -80,7 +114,7 @@ fn reset_on_loop_stream_thunks_pass_their_words_on() {
         0x00a2_f8b0,
         reset_on_loop::register_streamables(Ptr<_>, Ptr<_>) -> bool
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[
         Input::Of(&[0x1000, 0x2000, 0xffff_ffff]),
         Input::Of(&[0x3000, 0x4000]),
@@ -95,7 +129,7 @@ fn reset_on_loop_stream_thunks_pass_their_words_on() {
         0x00c2_7120,
         reset_on_loop::save_binary(Ptr<_>, Ptr<_>)
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[Input::Of(&[0x1000, 0x2000]), Input::Of(&[0x3000, 0x4000])])
     .setup(|e, case| {
         reset_stand_ins(e);
@@ -107,7 +141,7 @@ fn reset_on_loop_stream_thunks_pass_their_words_on() {
         0x00c2_83e0,
         reset_on_loop::load_binary(Ptr<_>, Ptr<_>)
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[Input::Of(&[0x1000, 0x2000]), Input::Of(&[0x3000, 0x4000])])
     .setup(|e, case| {
         reset_stand_ins(e);
@@ -119,7 +153,7 @@ fn reset_on_loop_stream_thunks_pass_their_words_on() {
         0x00c2_83f0,
         reset_on_loop::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[Input::Of(&[0x1000, 0x2000]), Input::Of(&[0x3000, 0x4000])])
     .setup(|e, case| {
         reset_stand_ins(e);
@@ -132,7 +166,7 @@ fn reset_on_loop_stream_thunks_pass_their_words_on() {
 #[test]
 fn reset_on_loop_get_rtti_answers_the_record() {
     Diff::new(entry!(0x00c28400, reset_on_loop::get_rtti() -> u32))
-        .family(&particles::PARTICLES)
+        .ni_particle()
         .inputs(&[])
         .run()
         .assert_same();
@@ -144,7 +178,7 @@ fn reset_on_loop_deleting_destructor_deletes_with_bit_0() {
         0x00c2_8410,
         reset_on_loop::scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[Input::Of(&[0x5000, 0x6000]), Input::Of(&[0, 1, 2, 0x101])])
     .setup(|e, case| {
         reset_stand_ins(e);
@@ -160,7 +194,7 @@ fn reset_on_loop_create_clone_starts_with_no_last_time() {
         0x00c2_8430,
         reset_on_loop::create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[Input::Of(&[0x5000, 0x6000]), Input::Of(&[0x7000, 0])])
     .setup(|e, case| {
         reset_stand_ins(e);
@@ -176,7 +210,7 @@ fn reset_on_loop_create_clone_starts_with_no_last_time() {
 fn reset_on_loop_update_flags_the_target_when_the_time_loops() {
     // The flags word; the last scaled time; the scaled time; the target present; the skip word.
     Diff::new(entry!(0x00c2_8490, reset_on_loop::update(Ptr<_>, Ptr<_>)))
-        .family(&particles::PARTICLES)
+        .ni_particle()
         .inputs(&[
             Input::Of(&[0, 0xfff9, 0xffff, 6, 8]),
             Input::Of(&[0xff7f_ffff, 0x4000_0000, 0x3f80_0000, 0x7fc0_0000]),
@@ -224,7 +258,7 @@ fn reset_on_loop_target_is_required_type_walks_the_rtti() {
         0x00c2_84f0,
         reset_on_loop::target_is_required_type(Ptr<_>) -> bool
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         e.map(0x0120_24e0 & !0xfff, 0x1000);
@@ -259,7 +293,7 @@ fn reset_on_loop_viewer_strings_append_the_class_name() {
         0x00c2_8520,
         reset_on_loop::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[Input::Of(&[0x5000, 0x6000])])
     .setup(|e, case| {
         reset_stand_ins(e);
@@ -325,7 +359,7 @@ fn update_ctlr_stand_ins(e: &mut Engine) {
 #[test]
 fn update_ctlr_get_rtti_answers_the_record() {
     Diff::new(entry!(0x00c27130, update_ctlr::get_rtti() -> u32))
-        .family(&particles::PARTICLES)
+        .ni_particle()
         .inputs(&[])
         .run()
         .assert_same();
@@ -337,7 +371,7 @@ fn update_ctlr_deleting_destructor_deletes_with_bit_0() {
         0x00c27140,
         update_ctlr::scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[Input::Of(&[0x5000, 0x6000]), Input::Of(&[0, 1, 2, 0x101])])
     .setup(|e, case| {
         update_ctlr_stand_ins(e);
@@ -353,7 +387,7 @@ fn update_ctlr_create_clone_clears_the_key_times() {
         0x00c2_7160,
         update_ctlr::create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[Input::Of(&[0x5000, 0x6000]), Input::Of(&[0x7000, 0])])
     .setup(|e, case| {
         update_ctlr_stand_ins(e);
@@ -368,7 +402,7 @@ fn update_ctlr_set_target_moves_the_controller_to_the_end() {
     // The list (0 none, 1 this alone, 2 this then another), the other's next count (1 deletes it)
     // and the target present.
     Diff::new(entry!(0x00c2_7290, update_ctlr::set_target(Ptr<_>, Ptr<_>)))
-        .family(&particles::PARTICLES)
+        .ni_particle()
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2]), Input::Flag])
         .setup(|e, case| {
             update_ctlr_stand_ins(e);
@@ -409,7 +443,7 @@ fn update_ctlr_viewer_strings_append_the_class_name() {
         0x00c2_7300,
         update_ctlr::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[Input::Of(&[0x5000, 0x6000])])
     .setup(|e, case| {
         update_ctlr_stand_ins(e);
@@ -433,7 +467,7 @@ fn objects_update_wrapper_defers_or_runs_the_step() {
         0x00c2_1910,
         objects::update_wrapper(Ptr<_>, Ptr<_>, u32)
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 9, 0xffff_ffff]),
@@ -458,7 +492,7 @@ fn objects_emitter_constructor_sets_the_defaults() {
         0x00c2_1f00,
         objects::emitter_constructor(Ptr<_>) -> Ptr<_>
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[Input::Of(&[0x5000, 0x6000])])
     .setup(|e, _case| {
         e.register(0x00c3_1720, |e, a| {
@@ -481,7 +515,7 @@ fn objects_emitter_copy_members_copies_all_but_the_scale() {
         0x00c2_1f60,
         objects::emitter_copy_members(Ptr<_>, Ptr<_>, Ptr<_>)
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[
         Input::Of(&[0x5000, 0x6000]),
         Input::Of(&[0x7000, 0x8000]),
@@ -510,7 +544,7 @@ fn objects_psys_data_constructor_clears_its_fields() {
         0x00c2_4c90,
         objects::psys_data_constructor(Ptr<_>) -> Ptr<_>
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[Input::Of(&[0x5000, 0x6000])])
     .setup(|e, _case| {
         e.register(0x00a9_63f0, |e, a| {
@@ -591,7 +625,7 @@ fn counted_object(e: &mut Engine, count: u32) -> u32 {
 #[test]
 fn update_task_get_rtti_answers_the_record() {
     Diff::new(entry!(0x00c25870, update_task::get_rtti() -> u32))
-        .family(&particles::PARTICLES)
+        .ni_particle()
         .inputs(&[])
         .run()
         .assert_same();
@@ -601,7 +635,7 @@ fn update_task_get_rtti_answers_the_record() {
 fn update_task_destructor_releases_the_system_and_destroys() {
     // A system or none; its reference count.
     Diff::new(entry!(0x00c2_5880, update_task::destructor(Ptr<_>)))
-        .family(&particles::PARTICLES)
+        .ni_particle()
         .inputs(&[Input::Flag, Input::Of(&[1, 2])])
         .setup(|e, case| {
             task_stand_ins(e);
@@ -623,7 +657,7 @@ fn update_task_set_system_and_time_assigns_both() {
         0x00c2_58e0,
         update_task::set_system_and_time(Ptr<_>, Ptr<_>, u32)
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 1, 2]),
@@ -654,7 +688,7 @@ fn update_task_set_system_and_time_assigns_both() {
 fn update_task_do_task_updates_unless_skipped_then_runs_its_slot() {
     // A system or none; the skip byte; the time word.
     Diff::new(entry!(0x00c2_5930, update_task::do_task(Ptr<_>)))
-        .family(&particles::PARTICLES)
+        .ni_particle()
         .inputs(&[Input::Flag, Input::Flag, Input::Of(&[0, 1, 0x7f80_0001])])
         .setup(|e, case| {
             task_stand_ins(e);
@@ -691,7 +725,7 @@ fn update_task_do_task_updates_unless_skipped_then_runs_its_slot() {
 fn update_task_array_new_allocates_and_constructs() {
     // The count (0: the memory manager, large: the overflow).
     Diff::new(entry!(0x00c2_5990, update_task::array_new(u32) -> u32))
-        .family(&particles::PARTICLES)
+        .ni_particle()
         .inputs(&[Input::Of(&[0, 1, 3, 0x1000_0000])])
         .setup(|e, case| {
             task_stand_ins(e);
@@ -708,7 +742,7 @@ fn update_task_vector_deleting_destructor_destroys_one_or_an_array() {
         0x00c2_59f0,
         update_task::vector_deleting_destructor(Ptr<_>, u32) -> u32
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 0x101]), Input::Of(&[0, 2, 3])])
     .setup(|e, case| {
         task_stand_ins(e);
@@ -732,7 +766,7 @@ fn update_task_pool_cleanup_frees_the_pool_object() {
     // The object (none, or one); its array's count (0 frees the block, else the first element's delete);
     // its member at +8 (none or one).
     Diff::new(entry!(0x00c2_5ac0, update_task::pool_cleanup()))
-        .family(&particles::PARTICLES)
+        .ni_particle()
         .inputs(&[Input::Flag, Input::Of(&[0, 2]), Input::Flag])
         .setup(|e, case| {
             task_stand_ins(e);
@@ -763,7 +797,7 @@ fn update_task_pool_cleanup_frees_the_pool_object() {
 fn update_task_pool_refill_pushes_new_tasks() {
     // The count (0: no tasks; 3: three, the pool grown from nothing).
     Diff::new(entry!(0x00c2_5b30, update_task::pool_refill(Ptr<_>, u32)))
-        .family(&particles::PARTICLES)
+        .ni_particle()
         .inputs(&[Input::Of(&[0, 1, 3])])
         .setup(|e, case| {
             task_stand_ins(e);
@@ -779,7 +813,7 @@ fn update_task_pool_refill_pushes_new_tasks() {
 fn update_task_clear_releases_and_returns_to_the_pool() {
     // A system or none; its count.
     Diff::new(entry!(0x00c2_5be0, update_task::clear(Ptr<_>) -> bool))
-        .family(&particles::PARTICLES)
+        .ni_particle()
         .inputs(&[Input::Flag, Input::Of(&[1, 2])])
         .setup(|e, case| {
             task_stand_ins(e);
@@ -798,7 +832,7 @@ fn update_task_clear_releases_and_returns_to_the_pool() {
 fn update_task_strip_particle_system_constructs_or_answers_null() {
     // Whether the allocation fails.
     Diff::new(entry!(0x00c2_5820, update_task::strip_particle_system() -> Ptr<_>))
-        .family(&particles::PARTICLES)
+        .ni_particle()
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             scratch(e, &[case.word(0)]);
@@ -822,7 +856,7 @@ fn update_task_constructor_clears_the_fields() {
         0x00c2_5850,
         update_task::update_task_constructor(Ptr<_>) -> Ptr<_>
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[Input::Of(&[0x5000, 0x6000])])
     .setup(|e, _case| {
         task_stand_ins(e);
@@ -836,7 +870,7 @@ fn update_task_constructor_clears_the_fields() {
 fn update_task_take_from_pool_takes_the_first() {
     // The free count (2: no refill; 0: refilled), the refill size.
     Diff::new(entry!(0x00c2_5c40, update_task::take_from_pool() -> u32))
-        .family(&particles::PARTICLES)
+        .ni_particle()
         .inputs(&[Input::Of(&[0, 2]), Input::Of(&[4, 8])])
         .setup(|e, case| {
             task_stand_ins(e);
@@ -860,7 +894,7 @@ fn update_task_take_from_pool_takes_the_first() {
 fn update_task_strip_data_constructs_or_answers_null() {
     // Whether the allocation fails.
     Diff::new(entry!(0x00c2_5ca0, update_task::strip_psys_data() -> Ptr<_>))
-        .family(&particles::PARTICLES)
+        .ni_particle()
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             scratch(e, &[case.word(0)]);
@@ -925,7 +959,7 @@ fn rotation_modifier(e: &mut Engine, fields: &[u32]) -> u32 {
 #[test]
 fn rotation_get_rtti_answers_the_record() {
     Diff::new(entry!(0x00c206a0, rotation::get_rtti() -> u32))
-        .family(&particles::PARTICLES)
+        .ni_particle()
         .inputs(&[])
         .run()
         .assert_same();
@@ -937,7 +971,7 @@ fn rotation_copy_members_copies_the_fields() {
         0x00c2_05e0,
         rotation::copy_members(Ptr<_>, Ptr<_>, Ptr<_>)
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[
         Input::Of(&[0x5000, 0x6000]),
         Input::Of(&[0x7000, 0x8000]),
@@ -966,7 +1000,7 @@ fn rotation_copy_members_copies_the_fields() {
 #[test]
 fn rotation_factory_constructs_the_defaults() {
     Diff::new(entry!(0x00c2_0640, rotation::factory() -> Ptr<_>))
-        .family(&particles::PARTICLES)
+        .ni_particle()
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             scratch(e, &[case.word(0)]);
@@ -992,7 +1026,7 @@ fn rotation_create_clone_constructs_then_copies() {
         0x00c2_0980,
         rotation::create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[
         Input::Of(&[0x5000, 0x6000]),
         Input::Of(&[0x7000, 0]),
@@ -1035,7 +1069,7 @@ fn rotation_post_link_object_sets_the_speeds_for_old_files_only() {
         0x00c2_0a00,
         rotation::post_link_object(Ptr<_>, Ptr<_>)
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[
         Input::Of(&[0x1400_0001, 0x1400_0002]),
         Input::Flag,
@@ -1072,7 +1106,7 @@ fn rotation_is_equal_compares_fields_in_order() {
         0x00c2_0a60,
         rotation::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -1112,7 +1146,7 @@ fn rotation_is_equal_compares_fields_in_order() {
 fn rotation_load_binary_reads_by_version() {
     // The file version (old, new), the bytes to read.
     Diff::new(entry!(0x00c2_0ae0, rotation::load_binary(Ptr<_>, Ptr<_>)))
-        .family(&particles::PARTICLES)
+        .ni_particle()
         .inputs(&[Input::Of(&[0x1400_0001, 0x1400_0002]), Input::Of(&[1, 2])])
         .setup(|e, case| {
             e.register(0x00c3_18b0, |_, _| Ret::default());
@@ -1136,7 +1170,7 @@ fn rotation_load_binary_reads_by_version() {
 #[test]
 fn rotation_save_binary_writes_the_fields() {
     Diff::new(entry!(0x00c2_0c00, rotation::save_binary(Ptr<_>, Ptr<_>)))
-        .family(&particles::PARTICLES)
+        .ni_particle()
         .inputs(&[Input::Of(&[0x5000, 0x6000]), Input::Of(&[0, 1])])
         .setup(|e, case| {
             e.register(0x00c3_1950, |_, _| Ret::default());
@@ -1164,7 +1198,7 @@ fn rotation_viewer_strings_append_every_field() {
         0x00c2_0d00,
         rotation::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[Input::Of(&[0x5000, 0x6000]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         e.map(0x0120_2528 & !0xfff, 0x1000);
@@ -1211,7 +1245,7 @@ fn spawn_modifier(e: &mut Engine, fields: &[u32]) -> u32 {
 #[test]
 fn spawn_get_rtti_answers_the_record() {
     Diff::new(entry!(0x00c23ce0, spawn::get_rtti() -> u32))
-        .family(&particles::PARTICLES)
+        .ni_particle()
         .inputs(&[])
         .run()
         .assert_same();
@@ -1220,7 +1254,7 @@ fn spawn_get_rtti_answers_the_record() {
 #[test]
 fn spawn_factory_constructs_the_defaults_or_answers_null() {
     Diff::new(entry!(0x00c2_3b20, spawn::factory() -> Ptr<_>))
-        .family(&particles::PARTICLES)
+        .ni_particle()
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             scratch(e, &[case.word(0)]);
@@ -1242,7 +1276,7 @@ fn spawn_factory_constructs_the_defaults_or_answers_null() {
 fn spawn_is_equal_compares_every_field() {
     // The base compare and the words the two modifiers differ in.
     Diff::new(entry!(0x00c2_3b70, spawn::is_equal(Ptr<_>, Ptr<_>) -> bool))
-        .family(&particles::PARTICLES)
+        .ni_particle()
         .inputs(&[
             Input::Flag,
             Input::Of(&[0, 1, 7]),
@@ -1275,7 +1309,7 @@ fn spawn_matrix_add_and_subtract_combine_in_place() {
         0x00c2_3c00,
         spawn::matrix3_add(Ptr<_>, Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[
         Input::Of(&[0x5000, 0x6000]),
         Input::Of(&[0x7000, 0x8000]),
@@ -1299,7 +1333,7 @@ fn spawn_matrix_add_and_subtract_combine_in_place() {
         0x00c2_3c70,
         spawn::matrix3_subtract(Ptr<_>, Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[
         Input::Of(&[0x5000, 0x6000]),
         Input::Of(&[0x7000, 0x8000]),
@@ -1327,7 +1361,7 @@ fn spawn_create_clone_copies_every_field() {
         0x00c2_3d10,
         spawn::create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[
         Input::Of(&[0x5000, 0x6000]),
         Input::Of(&[0x7000, 0]),
@@ -1356,7 +1390,7 @@ fn spawn_create_clone_copies_every_field() {
 #[test]
 fn spawn_load_binary_reads_every_field() {
     Diff::new(entry!(0x00c2_47f0, spawn::load_binary(Ptr<_>, Ptr<_>)))
-        .family(&particles::PARTICLES)
+        .ni_particle()
         .inputs(&[Input::Of(&[0x5000, 0x6000])])
         .setup(|e, _case| {
             e.register(0x00c3_18b0, |_, _| Ret::default());
@@ -1377,7 +1411,7 @@ fn spawn_load_binary_reads_every_field() {
 #[test]
 fn spawn_save_binary_writes_every_field() {
     Diff::new(entry!(0x00c2_4920, spawn::save_binary(Ptr<_>, Ptr<_>)))
-        .family(&particles::PARTICLES)
+        .ni_particle()
         .inputs(&[Input::Of(&[0x5000, 0x6000])])
         .setup(|e, _case| {
             e.register(0x00c3_1950, |_, _| Ret::default());
@@ -1403,7 +1437,7 @@ fn spawn_viewer_strings_append_every_field() {
         0x00c2_4a50,
         spawn::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[Input::Of(&[0x5000, 0x6000])])
     .setup(|e, _case| {
         e.map(0x0120_2550 & !0xfff, 0x1000);
@@ -1439,7 +1473,7 @@ fn spawn_viewer_strings_append_every_field() {
 fn update_ctlr_factory_constructs_or_answers_null() {
     // Whether the allocation fails.
     Diff::new(entry!(0x00c2_70f0, update_ctlr::factory() -> Ptr<_>))
-        .family(&particles::PARTICLES)
+        .ni_particle()
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             scratch(e, &[case.word(0)]);
@@ -1512,7 +1546,7 @@ fn field_stand_ins(e: &mut Engine) {
 /// family on: the dispatch and culling families are not named here, so the transform helpers these
 /// tests touch are the stand-ins their setups put in, on both sides.
 fn particles_both(d: Diff) -> Diff {
-    d.family(&particles::PARTICLES)
+    d.ni_particle()
         .control_words(&[OTHER_THREADS, MAIN_THREAD])
         .allow_nan_payloads()
 }
@@ -1568,7 +1602,7 @@ fn field_modifier(
 #[test]
 fn turbulence_get_rtti_answers_the_record() {
     Diff::new(entry!(0x00c273c0, turbulence::get_rtti() -> u32))
-        .family(&particles::PARTICLES)
+        .ni_particle()
         .inputs(&[])
         .run()
         .assert_same();
@@ -1580,7 +1614,7 @@ fn turbulence_deleting_destructor_deletes_with_bit_0() {
         0x00c2_6920,
         turbulence::scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[Input::Of(&[0x5000, 0x6000]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         e.register(0x00c3_1750, |_, _| Ret::default());
@@ -1597,7 +1631,7 @@ fn turbulence_is_equal_compares_the_frequency() {
         0x00c2_7390,
         turbulence::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[
         Input::Flag,
         Input::Of(&[0x3f80_0000, 0x7fc0_0000, 0]),
@@ -1766,7 +1800,7 @@ fn turbulence_viewer_strings_append_the_name_and_frequency() {
         0x00c2_7a30,
         turbulence::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[Input::Of(&[0x5000, 0x6000])])
     .setup(|e, _case| {
         e.map(0x0120_2698 & !0xfff, 0x1000);
@@ -1847,7 +1881,7 @@ fn vortex_stand_ins(e: &mut Engine) {
 #[test]
 fn vortex_get_rtti_answers_the_record() {
     Diff::new(entry!(0x00c26810, vortex::get_rtti() -> u32))
-        .family(&particles::PARTICLES)
+        .ni_particle()
         .inputs(&[])
         .run()
         .assert_same();
@@ -1856,7 +1890,7 @@ fn vortex_get_rtti_answers_the_record() {
 #[test]
 fn vortex_factory_constructs_or_answers_null() {
     Diff::new(entry!(0x00c2_6790, vortex::factory() -> Ptr<_>))
-        .family(&particles::PARTICLES)
+        .ni_particle()
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             scratch(e, &[case.word(0)]);
@@ -1879,7 +1913,7 @@ fn vortex_factory_constructs_or_answers_null() {
 #[test]
 fn vortex_load_binary_reads_the_field_then_the_direction() {
     Diff::new(entry!(0x00c2_67d0, vortex::load_binary(Ptr<_>, Ptr<_>)))
-        .family(&particles::PARTICLES)
+        .ni_particle()
         .inputs(&[Input::Of(&[0x5000, 0x6000])])
         .setup(|e, _case| {
             e.register(0x00c3_2120, |_, _| Ret::default());
@@ -1897,7 +1931,7 @@ fn vortex_direction_crosses_unless_the_point_is_on_the_axis() {
         0x00c2_6820,
         vortex::vortex_direction(Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[
         Input::Of(&[0, ONE, HALF, MINUS_ONE, 0x7f80_0001]),
         Input::Of(&[0, ONE, HALF]),
@@ -1925,7 +1959,7 @@ fn vortex_create_clone_constructs_and_copies_the_direction() {
         0x00c2_6940,
         vortex::create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[Input::Of(&[0x5000, 0x6000]), Input::Of(&[0x7000, 0])])
     .setup(|e, case| {
         e.map(0x011f_426c, 12);
@@ -2052,7 +2086,7 @@ fn vortex_viewer_strings_append_the_name_and_direction() {
         0x00c2_7060,
         vortex::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[Input::Of(&[0x5000, 0x6000])])
     .setup(|e, _case| {
         e.map(0x0120_2688 & !0xfff, 0x1000);
@@ -2144,7 +2178,7 @@ fn collider_stand_ins(e: &mut Engine) {
 #[test]
 fn collider_get_rtti_answers_the_record() {
     Diff::new(entry!(0x00c281f0, collider::get_rtti() -> u32))
-        .family(&particles::PARTICLES)
+        .ni_particle()
         .inputs(&[])
         .run()
         .assert_same();
@@ -2157,7 +2191,7 @@ fn collider_is_equal_compares_objects_and_radii() {
         0x00c2_7ae0,
         collider::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 1, 2]),
@@ -2366,7 +2400,7 @@ fn collider_constructor_sets_the_defaults() {
         0x00c2_8110,
         collider::constructor(Ptr<_>, u32, u32, u32, Ptr<_>, Ptr<_>, u32) -> Ptr<_>
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[
         Input::Of(&[ONE, TWO, 0x7f80_0001, MINUS_ONE]),
         Input::Of(&[ONE, HALF]),
@@ -2469,7 +2503,7 @@ fn collider_viewer_strings_name_the_object_or_none() {
         0x00c2_82d0,
         collider::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         collider_stand_ins(e);
@@ -2554,7 +2588,7 @@ fn volume_stand_ins(e: &mut Engine) {
 #[test]
 fn volume_get_rtti_answers_the_record() {
     Diff::new(entry!(0x00c31bc0, volume_emitter::get_rtti() -> u32))
-        .family(&particles::PARTICLES)
+        .ni_particle()
         .inputs(&[])
         .run()
         .assert_same();
@@ -2566,7 +2600,7 @@ fn volume_deleting_destructor_deletes_with_bit_0() {
         0x00c3_1c70,
         volume_emitter::scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         e.register(0x00c3_1750, |_, _| Ret::default());
@@ -2583,7 +2617,7 @@ fn volume_load_binary_reads_the_emitter_then_a_link() {
         0x00c3_1b20,
         volume_emitter::load_binary(Ptr<_>, Ptr<_>)
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[Input::Of(&[0x5000, 0x6000])])
     .setup(|e, _case| {
         volume_stand_ins(e);
@@ -2599,7 +2633,7 @@ fn volume_link_object_takes_the_linked_emitter_object() {
         0x00c3_1b40,
         volume_emitter::link_object(Ptr<_>, Ptr<_>)
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[Input::Of(&[0x5000, 0x6000])])
     .setup(|e, _case| {
         volume_stand_ins(e);
@@ -2616,7 +2650,7 @@ fn volume_process_clone_maps_or_keeps_the_emitter_object() {
         0x00c3_1c90,
         volume_emitter::process_clone(Ptr<_>, Ptr<_>)
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         volume_stand_ins(e);
@@ -2645,7 +2679,7 @@ fn volume_save_binary_writes_the_emitter_object_link() {
         0x00c3_1b60,
         volume_emitter::save_binary(Ptr<_>, Ptr<_>)
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[Input::Of(&[0x5000, 0x6000])])
     .setup(|e, _case| {
         volume_stand_ins(e);
@@ -2668,7 +2702,7 @@ fn volume_is_equal_needs_both_or_neither_emitter_object() {
         0x00c3_1b80,
         volume_emitter::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         volume_stand_ins(e);
@@ -2711,7 +2745,7 @@ fn volume_constructor_passes_the_order_and_keeps_the_emitter_object() {
             u32,
         ) -> Ptr<_>
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[
         Input::Of(&[0x7f80_0001, 0x3f80_0000]),
         Input::Of(&[0x5000, 0x6000]),
@@ -2747,7 +2781,7 @@ fn volume_viewer_strings_name_the_emitter_object_when_set() {
         0x00c3_1db0,
         volume_emitter::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         volume_stand_ins(e);
@@ -2770,7 +2804,7 @@ fn volume_viewer_strings_name_the_emitter_object_when_set() {
 #[test]
 fn sphere_get_rtti_answers_the_record() {
     Diff::new(entry!(0x00c1fe10, sphere_emitter::get_rtti() -> u32))
-        .family(&particles::PARTICLES)
+        .ni_particle()
         .inputs(&[])
         .run()
         .assert_same();
@@ -2782,7 +2816,7 @@ fn sphere_deleting_destructor_deletes_with_bit_0() {
         0x00c2_0020,
         sphere_emitter::scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         e.register(0x00c3_1750, |_, _| Ret::default());
@@ -2799,7 +2833,7 @@ fn sphere_create_clone_constructs_and_copies_the_radius() {
         0x00c1_ffa0,
         sphere_emitter::create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[
         Input::Of(&[0x5000, 0x6000]),
         Input::Of(&[0x7000, 0]),
@@ -2828,7 +2862,7 @@ fn sphere_create_clone_constructs_and_copies_the_radius() {
 #[test]
 fn sphere_factory_constructs_or_answers_null() {
     Diff::new(entry!(0x00c1_fff0, sphere_emitter::factory() -> Ptr<_>))
-        .family(&particles::PARTICLES)
+        .ni_particle()
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             scratch(e, &[case.word(0)]);
@@ -2852,7 +2886,7 @@ fn sphere_load_binary_reads_the_radius() {
         0x00c2_0040,
         sphere_emitter::load_binary(Ptr<_>, Ptr<_>)
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[Input::Of(&[0x5000, 0x6000])])
     .setup(|e, _case| {
         volume_stand_ins(e);
@@ -2869,7 +2903,7 @@ fn sphere_is_equal_needs_the_base_and_equal_radii() {
         0x00c1_fde0,
         sphere_emitter::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[
         Input::Flag,
         Input::Of(&[0x3f80_0000, 0x4000_0000, 0x7fc0_0000]),
@@ -2900,7 +2934,7 @@ fn sphere_save_binary_writes_the_radius_after_the_base() {
         0x00c2_0080,
         sphere_emitter::save_binary(Ptr<_>, Ptr<_>)
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[Input::Of(&[0x5000, 0x6000])])
     .setup(|e, _case| {
         volume_stand_ins(e);
@@ -2928,7 +2962,7 @@ fn sphere_viewer_strings_append_the_name_and_the_radius() {
         0x00c2_00c0,
         sphere_emitter::get_viewer_strings(Ptr<_>, Ptr<_>)
     ))
-    .family(&particles::PARTICLES)
+    .ni_particle()
     .inputs(&[Input::Of(&[0x5000, 0x6000])])
     .setup(|e, _case| {
         volume_stand_ins(e);

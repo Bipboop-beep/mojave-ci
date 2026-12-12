@@ -350,7 +350,7 @@ pub fn add_dropped_item(e: &mut Engine, this: u32, dropper: u32) {
 }
 
 // Typed from 0041df00
-/// The first reference of the dropped item list whose base form (+0x20, `007af430` in place) has
+/// The first reference of the dropped item list whose base form (+0x20, `007af430`) has
 /// form type 0x28 (`00401170` in place); 0 without the list, at its first null item, or with no
 /// match.
 pub fn first_dropped_of_type_28(e: &mut Engine, this: u32) -> u32 {
@@ -364,7 +364,11 @@ pub fn first_dropped_of_type_28(e: &mut Engine, this: u32) -> u32 {
         if item == 0 {
             return 0;
         }
-        let form = word_at(e, item, 0x20);
+        let form = engine_core::typed_call!(
+            engine_core::typed::leaf::FAMILY,
+            0x007a_f430,
+            engine_core::typed::leaf::word_at_20(e, item)
+        );
         if e.mem.u8(form.wrapping_add(4)) == FORM_TYPE_DROPPED_MATCH {
             return item;
         }

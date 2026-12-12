@@ -39,7 +39,6 @@ const ZERO_POINT: u32 = 0x011f_426c;
 const ALLOCATE: u32 = 0x00aa_3e40;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 const LOG: u32 = 0x005b_5e40;
-const SEQUENCE_PRIORITY: u32 = 0x004e_f9a0;
 const REALLOCATE: u32 = 0x0042_f5d0;
 const INCREMENT: u32 = 0x00fd_f1c0;
 const DECREMENT: u32 = 0x00fd_f1c4;
@@ -205,11 +204,6 @@ fn world(e: &mut Engine) {
     e.register(OPERATOR_DELETE, |_, _| Ret::default());
     gamebryo_heap(e, |_, _| Ret::default(), |_, _| Ret::default());
     e.register(LOG, |_, _| Ret::default());
-    // A bone's priority: from the name's address and the sequence.
-    e.register(SEQUENCE_PRIORITY, |_, a| Ret {
-        eax: a[0] ^ a[1].rotate_left(5) ^ 0x1234_5600,
-        ..Ret::default()
-    });
     // The reallocation: a fresh block holding the old block's words (up to its new size).
     e.register(REALLOCATE, |e, a| {
         let size = a[1].clamp(4, 0x400);
@@ -908,6 +902,9 @@ fn anim9_speed_length() {
     }
 }
 
+#[path = "typed_anim_group/sequence.rs"]
+mod group_data;
+
 #[test]
 fn anim9_fill_priorities() {
     Diff::new(entry!(
@@ -915,11 +912,21 @@ fn anim9_fill_priorities() {
         anim_group::fill_priorities(Ptr<_>, Ptr<_>)
     ))
     .common()
-    .inputs(&[Input::Of(&[0x0abc_0000, 0x0def_0004])])
+    .inputs(&[Input::Of(&[0, 1, 2, 8])])
     .setup(|e, case| {
         world(e);
         let g = block(e, 0x3c, &[0x6161_6161; 15]);
-        vec![g, case.word(0)]
+        let count = case.word(0);
+        let sequence = group_data::sequence_with_tags(e, count, 0);
+        let tags = e.mem.u32(sequence + 0x18);
+        for index in 0..count {
+            let name = e.mem.u32(PRIORITY_BONES + 4 * index);
+            let name = if name == 0 { text(e, "other") } else { name };
+            e.mem.set_u32(tags + 0x14 * index, name);
+        }
+        e.register_double(0x0043_b1b0, |e, a| e.mem.u32(a[0]).into_ret());
+        e.register_double(0x0040_4dc0, |_, a| u32::from(a[0] != a[1]).into_ret());
+        vec![g, sequence]
     })
     .run()
     .assert_same();

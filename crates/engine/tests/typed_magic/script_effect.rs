@@ -35,7 +35,7 @@ fn quiet(e: &mut Engine, callees: &[u32]) {
 }
 
 /// An effect with a script and locals (when `locals`), a target whose slot +4 answers a
-/// reference, the save object at 0x3000 with `version`, and every callee a stand-in.
+/// reference and a save object with `version`.
 fn world(e: &mut Engine, _locals: bool, version: u32) {
     e.map(0x011d_e000, 0x1000);
     // The base constructor: the spell's type slot, the effect item's numbers and list, and the
@@ -51,7 +51,7 @@ fn world(e: &mut Engine, _locals: bool, version: u32) {
     // The sound handle the destructor checks and destroys: always invalid.
     e.register(0x00ad_8ce0, |_, _| 0u32.into_ret());
     e.register(0x0048_3710, |_, _| Ret::default());
-    e.set_global::<u32>(SAVE_GAME, 0x3000);
+    super::active_effect::save_game(e, version as u8);
     e.register_double(SAVE_VERSION, move |_, _| version.into_ret());
     let vtable = e.mem.alloc(0x10);
     e.mem.set_u32(vtable + TARGET_SLOT_REFERENCE, REFERENCE_FN);
@@ -61,7 +61,6 @@ fn world(e: &mut Engine, _locals: bool, version: u32) {
     e.register(REFERENCE_FN, |_, _| 0x5150u32.into_ret());
     e.register(SAVE_GAME_FLAG, |_, _| 0u32.into_ret());
     e.register(0x005a_94f0, |_, _| 0x20u32.into_ret());
-    e.register(0x0080_4f80, |_, _| 0x100u32.into_ret());
     e.register(0x005a_bf60, |_, _| 0x6600u32.into_ret());
     e.register(0x0085_79e0, |e, a| {
         e.mem.set_u16(a[1], 0x33);
@@ -78,18 +77,13 @@ fn world(e: &mut Engine, _locals: bool, version: u32) {
             0x0041_af70,
             0x0040_1030,
             0x0040_1000,
-            0x0080_4090,
             0x00ec_43fb,
             0x005a_8f40,
             0x005a_9290,
             0x005a_c340,
             0x005a_c3c0,
             0x005a_c380,
-            0x0080_6230,
             0x0086_5e50,
-            0x0080_50d0,
-            0x0080_5330,
-            0x0080_6420,
             0x0045_34f0,
             0x005a_9670,
             0x005a_9950,
@@ -124,6 +118,7 @@ fn constructor_and_factory() {
     ))
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
+    .goes_by_address(&[0x0041_a250])
     .inputs(&[
         Input::Word,
         Input::Of(&[SPELL_PTR]),
@@ -141,6 +136,7 @@ fn constructor_and_factory() {
         Diff::new(entry!(0x0082_7a40, script::script_make(u32, u32, u32) -> u32))
             .family(&magic::MAGIC)
             .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
+            .goes_by_address(&[0x0040_1000, 0x0041_a250])
             .inputs(&[
                 Input::Word,
                 Input::Of(&[SPELL_PTR]),
@@ -166,6 +162,7 @@ fn destructor_and_deleting_destructor() {
     for (locals, words) in [(true, &[1u32][..]), (false, &[1]), (true, &[0])] {
         Diff::new(entry!(0x0082_77c0, script::script_deleting_destructor(Ptr, u32) -> Ptr))
             .family(&magic::MAGIC)
+            .goes_by_address(&[0x0040_1030, 0x0048_3710])
             .inputs(&[Input::Of(words)])
             .setup(move |e, c| {
                 world(e, locals, 0x50);
@@ -176,6 +173,7 @@ fn destructor_and_deleting_destructor() {
     }
     Diff::new(entry!(0x0082_77f0, script::script_destroy(Ptr)))
         .family(&magic::MAGIC)
+        .goes_by_address(&[0x0048_3710])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             world(e, c.word(0) != 0, 0x50);
@@ -190,6 +188,7 @@ fn copy_constructs_a_copy_and_lets_it_take_the_data() {
     Diff::new(entry!(0x0082_7880, script::script_copy(Ptr) -> u32))
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
+        .goes_by_address(&[0x0040_1000, 0x0041_a250])
         .inputs(&[Input::Flag])
         .setup(|e, _c| {
             world(e, false, 0x50);
@@ -213,6 +212,7 @@ fn copy_data_copies_the_script_and_its_variables() {
     Diff::new(entry!(0x0082_7930, script::script_copy_data(Ptr, u32)))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_1000, 0x005a_8f40, 0x005a_9290, 0x005a_bf60])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
             world(e, false, 0x50);
@@ -252,6 +252,7 @@ fn copy_data_copies_the_script_and_its_variables() {
 fn start_and_update_run_the_script_blocks() {
     Diff::new(entry!(0x0082_7ac0, script::script_start(Ptr)))
         .family(&magic::MAGIC)
+        .goes_by_address(&[0x005a_bf60, 0x005a_c340])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             world(e, false, 0x50);
@@ -261,6 +262,7 @@ fn start_and_update_run_the_script_blocks() {
         .assert_same();
     Diff::new(entry!(0x0082_7bd0, script::script_update(Ptr, u32)))
         .family(&magic::MAGIC)
+        .goes_by_address(&[0x005a_c3c0])
         .inputs(&[Input::Flag, Input::Word])
         .setup(|e, c| {
             world(e, false, 0x50);
@@ -275,6 +277,7 @@ fn finish_runs_the_script_and_deletes_the_locals() {
     for (locals, flag) in [(true, 0u32), (false, 0), (true, 1)] {
         Diff::new(entry!(0x0082_7b20, script::script_finish(Ptr)))
             .family(&magic::MAGIC)
+            .goes_by_address(&[0x0047_c850, 0x005a_c380])
             .inputs(&[])
             .setup(move |e, _| {
                 world(e, locals, 0x50);
@@ -295,12 +298,14 @@ fn save_size_save_and_load_by_version() {
         };
         Diff::new(entry!(0x0082_7c20, script::script_get_save_size(Ptr, u32) -> u16))
             .family(&magic::MAGIC)
+            .goes_by_address(&[0x005a_94f0])
             .inputs(&[Input::Flag])
             .setup(setup)
             .run()
             .assert_same();
         Diff::new(entry!(0x0082_7ca0, script::script_save_game(Ptr, u32)))
             .family(&magic::MAGIC)
+            .goes_by_address(&[0x005a_94f0, 0x005a_9670, 0x0082_5c00])
             .inputs(&[Input::Flag])
             .setup(setup)
             .run()
@@ -324,10 +329,19 @@ fn save_size_save_and_load_by_version() {
 fn buffered_save_and_load() {
     Diff::new(entry!(0x0082_7e10, script::script_save_game_ov2(Ptr, u32)))
         .family(&magic::MAGIC)
+        .goes_by_address(&[
+            0x005a_9db0,
+            0x0086_5db0,
+            0x0086_5df0,
+            0x0086_5e50,
+            0x0086_5f20,
+            0x0086_5ff0,
+        ])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             world(e, c.word(0) != 0, 0x50);
-            vec![effect(e, c.word(0) != 0), 0x900]
+            super::active_effect::save_world(e, 0x50, false);
+            vec![effect(e, c.word(0) != 0), e.mem.u32(SAVE_GAME)]
         })
         .run()
         .assert_same();
@@ -337,11 +351,12 @@ fn buffered_save_and_load() {
             .inputs(&[])
             .setup(move |e, _| {
                 world(e, locals, 0x50);
+                super::active_effect::save_world(e, 0x50, false);
                 e.register_double(0x0086_4980, move |e, a| {
                     e.mem.set_u8(a[1], u8::from(flag));
                     Ret::default()
                 });
-                vec![effect(e, locals), 0x900]
+                vec![effect(e, locals), e.mem.u32(SAVE_GAME)]
             })
             .run()
             .assert_same();

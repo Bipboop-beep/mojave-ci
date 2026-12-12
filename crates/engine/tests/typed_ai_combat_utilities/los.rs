@@ -365,7 +365,7 @@ fn prepare_projectile(
 }
 
 fn impact_pick(e: &mut Engine, fraction: Option<f32>) {
-    const COLLECTOR: u32 = 0x008c_dd90;
+    const PICK_COLLECTOR: u32 = 0xa8;
     const HIT_BY_INDEX: u32 = 0x004a_46b0;
     const COLLISION_NODE: u32 = 0x004b_5820;
     const COLLISION_WORLD: u32 = 0x004b_5950;
@@ -377,7 +377,8 @@ fn impact_pick(e: &mut Engine, fraction: Option<f32>) {
     let record = e.mem.alloc(RECORD_SIZE);
     e.mem
         .set_f32(record + FRACTION, fraction.unwrap_or_default());
-    e.register_double(CELL_PICK, move |e, _| {
+    e.register_double(CELL_PICK, move |e, a| {
+        e.mem.set_u32(a[1] + PICK_COLLECTOR, collector);
         let count = e.mem.u32(PICK_COUNT_SLOT) + 1;
         e.mem.set_u32(PICK_COUNT_SLOT, count);
         let mode = e.mem.u32(HIT_MODE_SLOT);
@@ -394,7 +395,6 @@ fn impact_pick(e: &mut Engine, fraction: Option<f32>) {
         e.mem.set_u32(collector + HITS + COUNT, u32::from(hit));
         ret(0)
     });
-    e.register_double(COLLECTOR, move |_, _| ret(collector));
     e.register_double(HIT_BY_INDEX, move |_, _| ret(record));
     e.register(COLLISION_NODE, |e, _| ret(e.mem.u32(HIT_NODE_SLOT)));
     e.register(COLLISION_WORLD, |_, _| ret(0));

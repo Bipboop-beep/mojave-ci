@@ -791,7 +791,7 @@ pub fn fn_00a5a310(e: &mut Engine, list: Ptr<NiTPointerList>, pointer: Ptr) {
 /// the property list and drops the collision object (both done twice, as
 /// the code does; the second release finds the pointer already null), then
 /// runs the `NiObjectNET` destructor.
-pub fn fn_00a5a390(e: &mut Engine, this: Ptr<NiAVObject>) {
+pub fn fn_00a5a390(e: &mut Engine, this: Ptr<NiAVObject>) -> u32 {
     e.mem.set_u32(this.addr(), NI_AV_OBJECT_VTABLE);
     let bound = e.get(this, NiAVObject::m_kWorldBound);
     if bound != 0 {
@@ -811,7 +811,7 @@ pub fn fn_00a5a390(e: &mut Engine, this: Ptr<NiAVObject>) {
     if collision != 0 {
         release(e, collision);
     }
-    e.call(NI_OBJECT_NET_DESTRUCT, &args![this]);
+    e.call(NI_OBJECT_NET_DESTRUCT, &args![this]).u32()
 }
 
 // Translated from 00a5a420 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1547,7 +1547,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
             ni_av_object_is_equal(Ptr<NiAVObject>, Ptr<NiAVObject>) -> bool
         ),
         entry!(0x00a5a310, fn_00a5a310(Ptr<NiTPointerList>, Ptr)),
-        entry!(0x00a5a390, fn_00a5a390(Ptr<NiAVObject>)),
+        entry!(0x00a5a390, fn_00a5a390(Ptr<NiAVObject>) -> u32),
         entry!(0x00a5a420, ni_av_object_get_rtti(Ptr<NiAVObject>) -> Ptr),
         entry!(
             0x00a5a430,

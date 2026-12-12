@@ -45,7 +45,7 @@ const SEEDS: [u32; 12] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
 /// The callees that answer the seed's word: the exe's functions called by address, the other
 /// families' typed functions and the [`ACTOR_PARTS`].
-const CALLEES: [u32; 109] = [
+const CALLEES: [u32; 108] = [
     0x0046_4f30,
     0x0057_15d0,
     0x0040_6d30,
@@ -53,7 +53,6 @@ const CALLEES: [u32; 109] = [
     0x005d_43c0,
     0x0043_6e10,
     0x004b_5a20,
-    0x009b_4bf0,
     0x004b_5400,
     0x0062_be90,
     0x009b_4d90,
@@ -808,6 +807,7 @@ fn actor_p6_faction_and_contacts() {
         .assert_same();
     Diff::new(entry!(0x008b_8f90, actor_p6::controller_contacts(Ptr)))
         .on_actor()
+        .goes_by_address(&[0x0081_0660])
         .run()
         .assert_same();
     Diff::new(entry!(0x008b_9220, actor_p6::contact_list(Ptr) -> Ptr))
@@ -1198,6 +1198,7 @@ fn actor_p6_karma_and_greeting() {
         .assert_same();
     Diff::new(entry!(0x008b_c300, actor_p6::register_karma_callback(Ptr)))
         .on_actor()
+        .goes_by_address(&[0x004b_05d0])
         .run()
         .assert_same();
     Diff::new(entry!(

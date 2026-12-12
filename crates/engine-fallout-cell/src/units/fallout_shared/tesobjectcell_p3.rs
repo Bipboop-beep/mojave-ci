@@ -483,10 +483,10 @@ pub fn fn_00552570(e: &mut Engine) {
             let head = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, PENDING_LIST));
             e.call(SLOT_COPY, &args![slot, head]);
             e.call(PENDING_LIST_REMOVE_HEAD, &args![PENDING_LIST]);
-            let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot))
+            let node: Ptr = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot))
                 .into_ret()
-                .ptr();
-            fn_005526f0(e, node);
+                .ptr::<()>();
+            e.call(0x0055_26f0, &args![node]);
             if !typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot))
                 .into_ret()
                 .ptr::<()>()
@@ -498,8 +498,8 @@ pub fn fn_00552570(e: &mut Engine) {
                 if e.vcall(node.addr(), 0x10, &[]).u32() != 0 {
                     let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot))
                         .into_ret()
-                        .ptr();
-                    if fn_005526b0(e, node) {
+                        .ptr::<()>();
+                    if e.call(0x0055_26b0, &args![node]).bool() {
                         let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot))
                             .into_ret()
                             .ptr::<()>();
@@ -515,8 +515,8 @@ pub fn fn_00552570(e: &mut Engine) {
                             let node =
                                 typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot))
                                     .into_ret()
-                                    .ptr();
-                            fn_005526d0(e, node, false);
+                                    .ptr::<()>();
+                            e.call(0x0055_26d0, &args![node, false]);
                         }
                     }
                 }
@@ -556,8 +556,8 @@ pub fn fn_005526f0(e: &mut Engine, node: Ptr) {
     if !children.is_null() {
         let count = e.call(NODE_CHILD_COUNT, &args![children]).u32();
         for index in 0..count {
-            let child = e.call(NODE_CHILD_AT, &args![children, index]).ptr();
-            fn_005526f0(e, child);
+            let child: Ptr = e.call(NODE_CHILD_AT, &args![children, index]).ptr();
+            e.call(0x0055_26f0, &args![child]);
         }
     } else {
         let controller = e.vcall(node.addr(), 0x30, &[]).ptr::<()>();

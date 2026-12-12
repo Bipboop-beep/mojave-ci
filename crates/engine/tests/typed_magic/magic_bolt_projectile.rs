@@ -531,6 +531,7 @@ fn init_3d_makes_the_nodes_and_configures_the_shader() {
         0x00a5_ecb0,
         0x00aa_13e0,
     ])
+    .goes_by_address(&[0x004f_00e0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let shader = case.word(0) != 0;
@@ -807,6 +808,7 @@ fn hit_targets_and_makes_the_effect() {
         0x008d_6f30,
         0x0093_06d0,
     ])
+    .goes_by_address(&[0x0081_f000, 0x008c_e390])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .max_cases(32)
     .setup(|e, case| {
@@ -1026,6 +1028,7 @@ fn controller_setup_runs_the_steps_in_the_bolt_order() {
             0x00c6_de10,
             0x00c7_0c90,
         ])
+        .goes_by_address(&[0x004b_ae00, 0x0080_6eb0])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
             let has_world = case.word(0) != 0;
@@ -1300,6 +1303,7 @@ fn collide_finds_targets_with_the_remaining_strength() {
         bolt::magic_bolt_projectile_collide(Ptr, u32, u32, u32, u32, u32, u8)
     ))
     .goes_by_address(&[0x0081_0f90, 0x0081_0ff0, 0x0093_06d0])
+    .goes_by_address(&[0x008c_e390])
     .inputs(&[Input::F32, Input::F32, Input::Flag])
     .max_cases(32)
     .setup(|e, case| {

@@ -44,6 +44,7 @@ fn copy_allocates_constructs_and_copies_data() {
         effect::associated_item_effect_copy(Ptr<AssociatedItemEffect>) -> u32
     ))
     .goes_by_address(&[0x0040_1000])
+    .goes_by_address(&[0x0080_6c20])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = rig(e);

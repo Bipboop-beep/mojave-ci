@@ -23390,7 +23390,6 @@ fn havok_env_camera_character_proxy_position() {
     .hk()
     .family(&dispatch::DISPATCH)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0062_0b80])
     .goes_by_address(&[0x0045_8b20])
     .inputs(&[Input::Of(&[0, 1])])
     .max_cases(10)

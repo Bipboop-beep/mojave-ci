@@ -156,6 +156,7 @@ mod objects {
     fn palette_creation() {
         Diff::new(entry!(0x00a6_f000, nimain_objects::palette_create() -> u32))
             .family(&geometry::GEOMETRY)
+            .goes_by_address(&[0x00aa_13e0, 0x00ec_61c0])
             .inputs(&[Input::Flag])
             .setup(|e, c| {
                 let succeeds = c.word(0) != 0;
@@ -182,6 +183,7 @@ mod objects {
             nimain_objects::av_object_construct(Ptr) -> u32
         ))
         .family(&geometry::GEOMETRY)
+        .goes_by_address(&[0x00a5_a390])
         .inputs(&[Input::Of(&[0, 0x55, 0xffff_ffff])])
         .setup(|e, c| {
             let answer = c.word(0);
@@ -195,6 +197,7 @@ mod objects {
             nimain_objects::tri_shape_copy_members(Ptr, Ptr, Ptr)
         ))
         .family(&geometry::GEOMETRY)
+        .goes_by_address(&[0x00a9_b140])
         .inputs(&[Input::Of(&[1, 2])])
         .setup(|e, c| {
             let mark = c.word(0);
@@ -215,6 +218,7 @@ mod objects {
             nimain_objects::tri_strips_create() -> u32
         ))
         .family(&geometry::GEOMETRY)
+        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let succeeds = c.word(0) != 0;
@@ -235,6 +239,7 @@ mod objects {
             nimain_objects::tri_shape_create_object() -> Ptr
         ))
         .family(&geometry::GEOMETRY)
+        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let succeeds = c.word(0) != 0;
@@ -426,6 +431,7 @@ mod objects {
             nimain_objects::screen_elements_create() -> Ptr
         ))
         .family(&geometry::GEOMETRY)
+        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let succeeds = c.word(0) != 0;
@@ -450,6 +456,7 @@ mod objects {
             nimain_objects::vector_extra_data_create() -> Ptr
         ))
         .family(&geometry::GEOMETRY)
+        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let succeeds = c.word(0) != 0;
@@ -603,6 +610,7 @@ mod objects_more {
             nimain_objects::point_light_create() -> Ptr
         ))
         .family(&geometry::GEOMETRY)
+        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             cell(e, c.word(0));
@@ -633,6 +641,7 @@ mod objects_more {
             nimain_objects::shade_property_create() -> Ptr
         ))
         .family(&geometry::GEOMETRY)
+        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             cell(e, c.word(0));
@@ -650,6 +659,7 @@ mod objects_more {
         .assert_same();
         Diff::new(entry!(0x00a8_1520, nimain_objects::shade_property_build()))
             .family(&geometry::GEOMETRY)
+            .goes_by_address(&[0x00aa_13e0])
             .inputs(&[Input::Flag, Input::Flag, Input::Of(&[1, 2])])
             .setup(|e, c| {
                 cell(e, c.word(0));
@@ -806,6 +816,7 @@ mod objects_more {
             nimain_objects::frustum_planes_set(Ptr, Ptr)
         ))
         .family(&geometry::GEOMETRY)
+        .goes_by_address(&[0x00a7_4e10])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             e.register(FRUSTUM_PLANES_SET, |_, _| Ret::default());

@@ -32,10 +32,8 @@ const TLS_GET_VALUE: u32 = 0x00fd_f044;
 const COPY_VECTOR4: u32 = 0x004a_3f10;
 const STORE_BYTE: u32 = 0x0054_07b0;
 const WORLD_OBJECT_BASE_NEW: u32 = 0x004b_5120;
-const RIGID_BODY_MEMBER_NEW: u32 = 0x004e_e810;
 const RIGID_BODY_INIT: u32 = 0x00c8_d650;
 const COLLISION_OBJECT_BASE_NEW: u32 = 0x00c6_b950;
-const WORLD_OBJECT_DESTRUCT: u32 = 0x00c8_5790;
 const ENTITY_DESTRUCT: u32 = 0x00c9_d620;
 const RIGID_BODY_DESTRUCT: u32 = 0x00c8_e9c0;
 const NI_COLLISION_OBJECT_DESTRUCT: u32 = 0x00c6_c290;
@@ -78,6 +76,10 @@ fn world(e: &mut Engine, seed: u32) {
     e.map(0x0126_8000, 0x1000);
     e.map(0x010c_7000, 0x1000);
     e.map(ROUTER, 0x1000);
+    const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
+    const SERIALIZABLE_DESTRUCT: u32 = 0x00c8_77b0;
+    e.register(SERIALIZABLE_KILL, nothing);
+    e.register(SERIALIZABLE_DESTRUCT, nothing);
     for (counter, step) in [
         (WORLD_OBJECT_COUNT, 0),
         (ENTITY_COUNT, 1),
@@ -100,7 +102,6 @@ fn world(e: &mut Engine, seed: u32) {
     }
     for addr in [
         RIGID_BODY_INIT,
-        WORLD_OBJECT_DESTRUCT,
         ENTITY_DESTRUCT,
         RIGID_BODY_DESTRUCT,
         NI_COLLISION_OBJECT_DESTRUCT,
@@ -110,8 +111,6 @@ fn world(e: &mut Engine, seed: u32) {
     }
     e.register(WORLD_OBJECT_BASE_NEW, marks::<0x004b_5120>);
     e.register(COLLISION_OBJECT_BASE_NEW, marks::<0x00c6_b950>);
-    // The member at +0x14: its own word set.
-    e.register(RIGID_BODY_MEMBER_NEW, marks::<0x004e_e810>);
     e.register(COPY_VECTOR4, |e, a| {
         for i in (0..16).step_by(4) {
             let word = e.mem.u32(a[1] + i);
@@ -310,6 +309,7 @@ fn havok_rigid_body_new() {
         havok_members::rigid_body_new(Ptr, Ptr) -> Ptr
     ))
     .family(&CELL_REFS)
+    .goes_by_address(&[0x004e_e810])
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| {
         world(e, case.word(0));
@@ -388,6 +388,7 @@ fn havok_world_object_delete() {
     ))
     .deleted()
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00c8_5790])
     .run()
     .assert_same();
 }

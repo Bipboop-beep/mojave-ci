@@ -1106,6 +1106,7 @@ fn collision_primitive_uses_the_world_and_layer() {
     const OTHER_LAYER: u32 = 7;
     Diff::new(entry!(0x0056_eab0, collision::fn_0056eab0(Ptr)))
         .in_world()
+        .goes_by_address(&[0x00c8_5c10])
         .inputs(&[
             Input::Of(&[BOX, SPHERE, PLANE, 0]),
             Input::Of(&[DEFAULT_LAYER, OTHER_LAYER]),
@@ -1123,6 +1124,7 @@ fn collision_wrapper_builds_the_companion_and_adds_the_body() {
     const WRAPPER_BYTES: u32 = 0x1c;
     Diff::new(entry!(0x0056_f140, collision::fn_0056f140(Ptr)))
         .in_world()
+        .goes_by_address(&[0x00c8_5c10, 0x00c9_d990])
         .inputs(&[Input::Of(&[0, BOX_BYTES, COMPANION_BYTES, WRAPPER_BYTES])])
         .setup(|e, c| {
             let r = collision_world(e, BOX, DEFAULT_LAYER, true);

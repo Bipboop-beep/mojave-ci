@@ -628,6 +628,7 @@ fn scripts_entity_calls() {
     Diff::new(entry!(0x005d_3c70, commands::fn_005d3c70(u32, Ptr<_>)))
         .family(&scripts::SCRIPTS)
         .goes_by_address(&[0x004a_e750, 0x0065_3270, 0x006f_a820, 0x00ca_86c0])
+        .goes_by_address(&[0x00ca_88c0])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
             world(e);
@@ -650,6 +651,7 @@ fn scripts_entity_calls() {
     Diff::new(entry!(0x005d_3ce0, commands::fn_005d3ce0(u32, f32)))
         .family(&scripts::SCRIPTS)
         .goes_by_address(&[0x004a_e750])
+        .goes_by_address(&[0x00ca_88c0])
         .inputs(&[Input::Flag, Input::F32])
         .setup(|e, case| {
             world(e);
@@ -902,15 +904,16 @@ fn scripts_quest_walkers() {
         .family(&leaf::LEAVES)
         .translation_calls_plainly(&[0x005d_43c0])
         .goes_by_address(&[0x0045_5600])
+        .goes_by_address(&[0x005a_8080])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             world(e);
             let quests = if case.word(0) != 0 {
                 let quest = e.mem.alloc(0x60);
-                for (offset, first, second) in [
-                    (0x44u32, 0x0050_0000u32, 0x0050_0004),
-                    (0x4c, 0x0050_0010, 0x0050_0014),
-                ] {
+                for offset in [0x44u32,0x4c] {
+                    let first = e.mem.alloc(0x20);
+                    let second = e.mem.alloc(0x20);
+                    e.mem.set_u8(second+1, 1);
                     let node = e.mem.alloc(8);
                     e.mem.set_u32(node, second);
                     e.mem.set_u32(quest + offset, first);
@@ -927,7 +930,6 @@ fn scripts_quest_walkers() {
             const PROCESS_SCRIPTS: u32 = 0x0118_c685;
             e.map(0x0118_c000, 0x1000);
             e.mem.set_u8(PROCESS_SCRIPTS, 0x55);
-            e.register(0x0060_f4a0, |_, _| ret(0));
             e.register(0x005e_c5d0, |_, _| ret(0));
             let tls = e.tls();
             e.mem.set_u8(tls + 0x268, u8::from(case.word(1) != 0));
@@ -998,6 +1000,7 @@ fn scripts_reference_and_event_commands() {
         entry!(0x005d_4510, commands::script_toggle_fog_of_war(commands::ScriptArgs) -> bool),
     )
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0070_43d0, 0x0070_4420])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);

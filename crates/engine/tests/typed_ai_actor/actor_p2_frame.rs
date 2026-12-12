@@ -165,6 +165,7 @@ fn actor_p2_frame_process_level() {
         0x008c_2b60,
         0x009d_ccf0,
     ])
+    .goes_by_address(&[0x008c_51f0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&PROCESS_LEVEL_CASES)])
     .setup(|e, case| {

@@ -113,7 +113,6 @@ const CONTROLLER_INFO_SET_WORLD: u32 = 0x0085_7230;
 const ALLOCATE_OBJECT: u32 = 0x00aa_13e0;
 const SPHERE_SHAPE_CONSTRUCTOR: u32 = 0x0056_e950;
 const ALLOCATE_CONTROLLER: u32 = 0x0055_3300;
-const CHARACTER_CONTROLLER_CONSTRUCTOR: u32 = 0x0080_6eb0;
 const ACTOR_COLLISION_INFO: u32 = 0x0093_1ed0;
 const FIND_FIRST_COLLISION_OBJECT: u32 = 0x004b_5260;
 const COLLISION_OBJECT_WORLD_OBJECT: u32 = 0x006f_a820;
@@ -277,6 +276,7 @@ fn word_store_at_0x9c() {
 #[test]
 fn info_filter_set_gets_this_plus_0x84_and_both_words() {
     Diff::new(entry!(0x0081_0590, projectile::fn_00810590(Ptr, u32, u32)))
+        .goes_by_address(&[0x0062_22c0])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, case| {
             e.register(INFO_FILTER_SET, ok);
@@ -403,6 +403,7 @@ fn word_at_0x98() {
 fn world_object_of_the_slot_at_0x594() {
     Diff::new(entry!(0x0081_0660, projectile::fn_00810660(Ptr) -> u32))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x00c8_5c80])
         .inputs(&[Input::Of(&[0, 0x1234])])
         .setup(|e, case| {
             let this = e.mem.alloc(0x600);
@@ -743,7 +744,6 @@ fn controller_rig(e: &mut Engine, word: u32) -> u32 {
     e.register(ALLOCATE_OBJECT, |_, _| ret(0x0aa0));
     e.register(SPHERE_SHAPE_CONSTRUCTOR, |_, a| ret(a[0]));
     e.register_double(ALLOCATE_CONTROLLER, move |_, _| ret(made));
-    e.register(CHARACTER_CONTROLLER_CONSTRUCTOR, |_, a| ret(a[0]));
     e.register(CONTROLLER_FLAG_SOURCE, |_, _| ret(1));
     e.register(POINTER_CONSTRUCT, |e, a| {
         e.mem.set_u32(a[0], a[1]);
@@ -783,6 +783,12 @@ fn controller_setup_reuses_or_builds_one() {
             0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
         ])])
         .setup(|e, case| {
+            e.map(0x011f_4000, 0x1000);
+            e.register(0x00fd_f1c0, |e, a| {
+                let value = e.mem.u32(a[0]).wrapping_add(1);
+                e.mem.set_u32(a[0], value);
+                ret(value)
+            });
             world(e);
             let this = controller_rig(e, case.word(0));
             vec![this]
@@ -889,6 +895,7 @@ fn explode_scales_moves_and_finds_targets() {
         0x008d_6f30,
         0x0093_06d0,
     ])
+    .goes_by_address(&[0x0081_f000, 0x008c_e390])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .goes_by_address(&[
         0x0081_0f90,

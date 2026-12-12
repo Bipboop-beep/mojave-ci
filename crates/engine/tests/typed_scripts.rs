@@ -1464,6 +1464,7 @@ fn c4_marker(e: &mut Engine, visible: bool, travel: bool) -> u32 {
 fn script_commands_p4_show_map() {
     // The marker's state (0: none, 1: hidden without travel, 2: visible with travel) and the flag.
     Diff::new(entry!(0x005c_8620, commands::a::script_show_map(commands::ScriptArgs) -> bool))
+        .goes_by_address(&[0x0040_3df0])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
         .setup(|e, case| {
             c4_map_world(e);
@@ -1484,6 +1485,7 @@ fn script_commands_p4_set_alert() {
     Diff::new(
         entry!(0x005c_9670, commands::a::script_set_alert_function(commands::ScriptArgs) -> bool),
     )
+    .goes_by_address(&[0x008a_5e40, 0x00ec_43fb])
     .inputs(&[Input::Of(&[0xffff_ffff, 0, 3]), Input::Of(&[0, 0x40, 0x41])])
     .setup(|e, case| {
         e.register(0x008a_5e40, |_, _| Ret::default());
@@ -1604,6 +1606,7 @@ fn c4_target_world(e: &mut Engine) -> (u32, u32, u32) {
 fn script_commands_p4_target_commands() {
     Diff::new(entry!(0x005c_9790, commands::a::fn_005c9790(commands::ScriptArgs) -> bool))
         .goes_by_address(&[0x008d_8520])
+        .goes_by_address(&[0x0041_9dc0, 0x0056_4db0, 0x008b_3cd0, 0x00ec_43fb])
         .inputs(&[Input::Flag, Input::Flag, Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             let (actor, idle, target) = c4_target_world(e);
@@ -1616,6 +1619,7 @@ fn script_commands_p4_target_commands() {
         .assert_same();
     Diff::new(entry!(0x005c_98e0, commands::a::fn_005c98e0(commands::ScriptArgs) -> bool))
         .goes_by_address(&[0x008d_8520])
+        .goes_by_address(&[0x0041_9dc0, 0x008b_3d30, 0x00ec_43fb])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             let (actor, idle, _) = c4_target_world(e);
@@ -1626,6 +1630,7 @@ fn script_commands_p4_target_commands() {
         .assert_same();
     // 005c9740: the parsed object goes to 0060c950(object, 1).
     Diff::new(entry!(0x005c_9740, commands::a::fn_005c9740(commands::ScriptArgs) -> bool))
+        .goes_by_address(&[0x0060_c950])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             c4_accept(e, &[0x0060_c950]);
@@ -1653,6 +1658,7 @@ fn script_commands_p4_target_commands() {
 #[test]
 fn script_commands_p4_hdr_values() {
     Diff::new(entry!(0x005c_9980, commands::a::fn_005c9980(commands::ScriptArgs) -> bool))
+        .goes_by_address(&[0x0040_8840])
         .inputs(&[Input::F32, Input::F32, Input::Flag])
         .setup(|e, case| {
             e.map(0x011f_9000, 0x1000);
@@ -1805,6 +1811,7 @@ fn script_commands_p4_print_hdr_params() {
         commands::a::script_print_hdr_param_function() -> bool
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x004e_3270])
     .setup(|e, _| {
         for page in [0x011f_9000, 0x011a_d000] {
             e.map(page, 0x1000);
@@ -1828,6 +1835,13 @@ fn script_commands_p4_debug_axes() {
     Diff::new(entry!(0x005c_9cf0, commands::a::fn_005c9cf0(commands::ScriptArgs) -> bool))
         .family(&scripts::SCRIPTS)
         .goes_by_address(&[0x0043_d450, 0x0041_6870])
+        .goes_by_address(&[
+            0x0040_1000,
+            0x0040_1050,
+            0x0044_0460,
+            0x0045_8e20,
+            0x00aa_13e0,
+        ])
         .inputs(&[Input::Of(RADII), Input::Flag, Input::Flag])
         .setup(|e, case| {
             for page in [0x0101_7000, 0x0101_1000, 0x011d_e000] {
@@ -1914,6 +1928,7 @@ fn script_commands_p4_controls() {
         0x005c_af40,
         commands::b::script_get_player_controls_disabled_function(commands::ScriptArgs) -> bool
     ))
+    .goes_by_address(&[0x005a_02f0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         c4_player_world(e);
@@ -1935,6 +1950,7 @@ fn script_commands_p4_heading_angle() {
         0x005c_b050,
         commands::b::script_get_heading_angle_function(commands::ScriptArgs) -> bool
     ))
+    .goes_by_address(&[0x005a_0410])
     .inputs(&[Input::Of(&[0, 0x77]), Input::Of(&[0, 0x40])])
     .setup(|e, case| {
         e.register(0x005a_0410, |_, a| (a[1] == 0x77).into_ret());
@@ -2037,6 +2053,7 @@ fn script_commands_p4_condition_forwarders() {
         0x005c_b7e0,
         commands::b::script_is_weapon_skill_type_function(commands::ScriptArgs) -> bool
     ))
+    .goes_by_address(&[0x005a_0ab0])
     .inputs(&[Input::Of(&[0, 0x40])])
     .setup(|e, case| {
         e.register(0x005a_0ab0, |_, a| (a[1] == 0x77).into_ret());
@@ -2170,6 +2187,7 @@ fn script_commands_p4_pick_idle() {
         0x0072_6070,
         0x0068_15c0,
     ])
+    .goes_by_address(&[0x0049_0e40, 0x0049_85f0, 0x0055_b980, 0x00ec_43fb])
     .inputs(&[
         Input::Of(&[1, 0]),
         Input::Of(&[0, 1, 2, 3]),
@@ -2239,6 +2257,7 @@ fn script_commands_p4_play_idle_and_vats() {
     )
     .family(&scripts::SCRIPTS)
     .goes_by_address(&[0x008d_8520, 0x0055_9450, 0x0084_e3a0, 0x0068_15c0])
+    .goes_by_address(&[0x0049_85f0, 0x00ec_43fb])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         let scene = c4_idle_scene(e);
@@ -2256,6 +2275,7 @@ fn script_commands_p4_play_idle_and_vats() {
         0x005c_b580,
         commands::b::script_play_vats_cameras_function(commands::ScriptArgs) -> bool
     ))
+    .goes_by_address(&[0x00ec_43fb])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         e.map(0x011f_2000, 0x1000);
@@ -2310,6 +2330,7 @@ fn script_commands_p4_show_quest_targets() {
         0x0044_ddc0,
         0x0044_0d80,
     ])
+    .goes_by_address(&[0x0040_1170, 0x0055_8dd0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         e.map(0x011d_e000, 0x1000);
@@ -2416,6 +2437,7 @@ fn script_commands_p4_small_c_functions() {
     // A quest target gives its first door or its own reference.
     Diff::new(entry!(0x005c_bb70, commands::c::fn_005cbb70(Ptr<_>) -> u32))
         .goes_by_address(&[0x0044_ddc0])
+        .goes_by_address(&[0x0055_8dd0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             e.register(0x0044_ddc0, |e, a| e.mem.u32(a[0] + 8).into_ret());
@@ -2436,6 +2458,7 @@ fn script_commands_p4_small_c_functions() {
         .assert_same();
     // The text copy is a call of __mbsnbcpy with the same words.
     Diff::new(entry!(0x005c_bd90, commands::c::fn_005cbd90(u32, u32, u32) -> u32))
+        .goes_by_address(&[0x00ec_a903])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .setup(|e, case| {
             e.register(0x00ec_a903, |_, a| a[0].into_ret());
@@ -2455,6 +2478,7 @@ fn script_commands_p4_small_c_functions() {
         .assert_same();
     // The flag bit is set through 0047dd50 with bit 2.
     Diff::new(entry!(0x005c_d8f0, commands::c::fn_005cd8f0(Ptr<_>, u8)))
+        .goes_by_address(&[0x0047_dd50])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, case| {
             c4_accept(e, &[0x0047_dd50]);
@@ -2560,6 +2584,7 @@ fn script_commands_p4_this_condition_commands() {
 #[test]
 fn script_commands_p4_null_condition_commands() {
     Diff::new(entry!(0x005c_d570, commands::c::fn_005cd570(commands::ScriptArgs) -> bool))
+        .goes_by_address(&[0x005a_1d80])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             e.register(0x005a_1d80, |_, a| (a[3] != 0).into_ret());
@@ -2572,6 +2597,7 @@ fn script_commands_p4_null_condition_commands() {
         .run()
         .assert_same();
     Diff::new(entry!(0x005c_d590, commands::c::fn_005cd590(commands::ScriptArgs) -> bool))
+        .goes_by_address(&[0x005a_1de0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             e.register(0x005a_1de0, |_, a| (a[3] != 0).into_ret());
@@ -2584,6 +2610,7 @@ fn script_commands_p4_null_condition_commands() {
         .run()
         .assert_same();
     Diff::new(entry!(0x005c_d630, commands::c::fn_005cd630(commands::ScriptArgs) -> bool))
+        .goes_by_address(&[0x005a_1e70])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             e.register(0x005a_1e70, |_, a| (a[3] != 0).into_ret());
@@ -2601,6 +2628,15 @@ fn script_commands_p4_null_condition_commands() {
 fn script_commands_p4_quest_log_commands() {
     Diff::new(entry!(0x005c_bbb0, commands::c::fn_005cbbb0(commands::ScriptArgs) -> bool))
         .goes_by_address(&[0x0068_15c0, 0x0072_6070, 0x008d_8520])
+        .goes_by_address(&[
+            0x0040_3d30,
+            0x0040_3df0,
+            0x0046_ffb0,
+            0x005e_3fa0,
+            0x0060_fdb0,
+            0x0096_a2d0,
+            0x00ec_a903,
+        ])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.map(0x0118_9000, 0x1000);
@@ -2661,6 +2697,7 @@ fn script_commands_p4_quest_log_commands() {
     // The walk ends at a node without data.
     Diff::new(entry!(0x005c_bdb0, commands::c::fn_005cbdb0(commands::ScriptArgs) -> bool))
         .goes_by_address(&[0x0068_15c0, 0x0072_6070, 0x008d_8520])
+        .goes_by_address(&[0x0046_ffb0, 0x0096_a2d0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             e.map(0x0118_9000, 0x1000);
@@ -2763,6 +2800,7 @@ fn script_commands_p4_lock_and_unlock() {
     Diff::new(entry!(0x005c_bf80, commands::c::script_lock_function(commands::ScriptArgs) -> bool))
         .goes_by_address(&[0x007a_f430])
         // The level: inside the clamp, above it, and negative.
+        .goes_by_address(&[0x0040_1170, 0x0043_0a90, 0x0057_2d30])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0x10, 0x17]),
@@ -2785,6 +2823,7 @@ fn script_commands_p4_lock_and_unlock() {
         entry!(0x005c_c120, commands::c::script_unlock_function(commands::ScriptArgs) -> bool),
     )
     .goes_by_address(&[0x007a_f430])
+    .goes_by_address(&[0x0040_1170, 0x0043_0a90])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0x10, 0x17]),
@@ -2892,6 +2931,20 @@ fn script_commands_p4_replace_package() {
     Diff::new(entry!(0x005c_c4f0, commands::c::fn_005cc4f0(commands::ScriptArgs) -> bool))
         .family(&scripts::SCRIPTS)
         .goes_by_address(&[0x008d_8520, 0x0045_cd60])
+        .goes_by_address(&[
+            0x0043_0830,
+            0x0056_ae10,
+            0x0067_4e00,
+            0x0067_77b0,
+            0x0069_3d50,
+            0x0086_7da0,
+            0x008d_6f30,
+            0x0093_36c0,
+            0x0096_11e0,
+            0x0096_d450,
+            0x0096_d470,
+            0x00ec_43fb,
+        ])
         .inputs(&[
             Input::Flag,
             Input::Of(&[0, 1, 2]),
@@ -2922,6 +2975,15 @@ fn script_commands_p4_stop_package() {
     Diff::new(entry!(0x005c_c7c0, commands::c::fn_005cc7c0(commands::ScriptArgs) -> bool))
         .family(&scripts::SCRIPTS)
         .goes_by_address(&[0x008d_8520])
+        .goes_by_address(&[
+            0x0041_cb10,
+            0x0041_cc60,
+            0x0049_8910,
+            0x0067_4d40,
+            0x0088_1510,
+            0x0095_0a60,
+            0x00ec_43fb,
+        ])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
             e.map(0x011d_e000, 0x1000);
@@ -2964,6 +3026,7 @@ fn script_commands_p4_flames() {
     Diff::new(
         entry!(0x005c_c970, commands::c::script_add_flames_function(commands::ScriptArgs) -> bool),
     )
+    .goes_by_address(&[0x0043_d410, 0x00a5_9c60, 0x00a5_a040])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         let reference = c4_flames_world(e, case.word(0) != 0, case.word(1) != 0);
@@ -3129,6 +3192,21 @@ fn script_commands_p4_move_base() {
     ))
     .family(&scripts::SCRIPTS)
     .goes_by_address(&[0x008d_8520])
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0042_5fd0,
+        0x0043_0830,
+        0x0045_11e0,
+        0x0045_6540,
+        0x0070_3da0,
+        0x0088_d640,
+        0x008b_3ab0,
+        0x008b_cd20,
+        0x008c_4640,
+        0x008d_6f30,
+        0x0093_06d0,
+        0x0097_2840,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
         let player = c4_move_world(e);
@@ -3183,6 +3261,13 @@ fn script_commands_p4_move_to_commands() {
     )
     .family(&scripts::SCRIPTS)
     .goes_by_address(&[0x008d_8520, 0x0084_e3a0])
+    .goes_by_address(&[
+        0x0043_0830,
+        0x0045_11e0,
+        0x0045_37b0,
+        0x0057_2c80,
+        0x008d_6f30,
+    ])
     .inputs(&[
         Input::Of(&[0, 2, 1]),
         Input::Flag,
@@ -3248,6 +3333,17 @@ fn script_commands_p4_move_to_fade() {
     Diff::new(entry!(0x005c_d0e0, commands::c::fn_005cd0e0(commands::ScriptArgs) -> bool))
         .family(&scripts::SCRIPTS)
         .goes_by_address(&[0x008d_8520, 0x0084_e3a0])
+        .goes_by_address(&[
+            0x0043_0830,
+            0x0045_11e0,
+            0x0057_2c80,
+            0x008b_3ab0,
+            0x008b_cd20,
+            0x008c_4640,
+            0x008d_6f30,
+            0x0093_1850,
+            0x0097_2840,
+        ])
         .inputs(&[
             Input::Flag,
             Input::Flag,
@@ -3311,6 +3407,13 @@ fn script_commands_p4_move_to_quest_target() {
     ))
     .family(&scripts::SCRIPTS)
     .goes_by_address(&[0x008d_8520, 0x0068_15c0, 0x0072_6070, 0x0044_0d80])
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0043_0830,
+        0x0045_6540,
+        0x0070_3da0,
+        0x008d_6f30,
+    ])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 5])])
     .setup(|e, case| {
         let player = c4_move_world(e);
@@ -3345,6 +3448,7 @@ fn script_commands_p4_move_to_quest_target() {
 #[test]
 fn script_commands_p4_process_and_crime() {
     Diff::new(entry!(0x005c_c240, commands::c::fn_005cc240(commands::ScriptArgs) -> bool))
+        .goes_by_address(&[0x0097_2600, 0x00ec_43fb])
         .inputs(&[Input::Of(&[0, 1, 9]), Input::Flag])
         .setup(|e, case| {
             e.map(0x011e_0000, 0x1000);
@@ -3367,6 +3471,7 @@ fn script_commands_p4_process_and_crime() {
     Diff::new(
         entry!(0x005c_c2f0, commands::c::script_get_crime_function(commands::ScriptArgs) -> bool),
     )
+    .goes_by_address(&[0x005a_0f90])
     .inputs(&[Input::Of(&[0, 1, 5]), Input::Flag, Input::Flag])
     .setup(|e, case| {
         e.register(0x005a_0f90, |_, a| (a[1] == 5).into_ret());
@@ -3384,11 +3489,16 @@ fn script_commands_p4_remaining_commands() {
         0x005c_d440,
         commands::c::script_get_is_current_package_function(commands::ScriptArgs) -> bool
     ))
+    .goes_by_address(&[0x005a_1c90])
     .inputs(&[Input::Flag, Input::Of(&[0, 0x99])])
     .setup(|e, case| {
-        e.register(0x005a_1c90, |_, a| (a[0] == 0x40).into_ret());
-        c4_parse(e, true, &[case.word(1)]);
-        c4_args(e, if case.word(0) != 0 { 0x40 } else { 0 })
+        let package = e.mem.alloc(0x80);
+        e.mem.set_u8(package + 4, 0x49);
+        let actor = c4_object(e, 0x100, &[(0x100, V_A)]);
+        e.register(V_A, |_, _| true.into_ret());
+        e.register_double(0x0088_1510, move |_, _| package.into_ret());
+        c4_parse(e, true, &[if case.word(1) != 0 { package } else { 0 }]);
+        c4_args(e, if case.word(0) != 0 { actor } else { 0 })
     })
     .run()
     .assert_same();
@@ -3411,6 +3521,7 @@ fn script_commands_p4_remaining_commands() {
     Diff::new(
         entry!(0x005c_d5b0, commands::c::script_wake_up_pc_function(commands::ScriptArgs) -> bool),
     )
+    .goes_by_address(&[0x005a_1e50, 0x0070_55c0])
     .inputs(&[Input::Of(&[0, 6, 0xffff_fffd]), Input::Flag, Input::Flag])
     .setup(|e, case| {
         e.map(0x011d_e000, 0x1000);
@@ -3429,6 +3540,7 @@ fn script_commands_p4_remaining_commands() {
         0x005c_d750,
         commands::c::script_select_player_spell_function(commands::ScriptArgs) -> bool
     ))
+    .goes_by_address(&[0x00ec_43fb])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, case| {
         e.map(0x011d_e000, 0x1000);
@@ -3464,6 +3576,7 @@ fn script_commands_p4_remaining_commands() {
     // The two flag-setting commands.
     Diff::new(entry!(0x005c_d870, commands::c::fn_005cd870(commands::ScriptArgs) -> bool))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x0047_dd50])
         .inputs(&[Input::Flag, Input::Of(&[0, 3, 0xffff_fffe])])
         .setup(|e, case| {
             c4_accept(e, &[0x0047_dd50]);
@@ -3496,6 +3609,7 @@ fn script_commands_p4_remaining_commands() {
 fn script_commands_p4_worn_items() {
     Diff::new(entry!(0x005c_d650, commands::c::fn_005cd650(commands::ScriptArgs) -> bool))
         .goes_by_address(&[0x008d_8520, 0x007a_f430])
+        .goes_by_address(&[0x0056_6950, 0x008a_8010, 0x00ec_43fb])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
             e.register(0x00ec_43fb, |e, a| {
@@ -3540,6 +3654,7 @@ fn script_commands_p4_mod_disposition() {
     Diff::new(
         entry!(0x005c_8510, commands::a::script_mod_disposition(commands::ScriptArgs) -> bool),
     )
+    .goes_by_address(&[0x0059_fdb0, 0x00ec_43fb])
     .inputs(&[
         Input::Of(&[0, 0x77]),
         Input::Of(&[0, 0xffff_fffb]),
@@ -3624,8 +3739,6 @@ fn scripts_runner_reports_an_error() {
         run_manager::report_error(Ptr<_>, Ptr<_>, u32, run_manager::VarArgs)
     ))
     .family(&scripts::SCRIPTS)
-    // The native report reads the console-echo byte in its own body; the translation calls it.
-    .ignore_calls(&[0x005e_23f0])
     .inputs(&[Input::Of(&[0, 1]), Input::Word, Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let this = e.mem.alloc(0x20);
@@ -3675,6 +3788,7 @@ fn scripts_runner_stores_an_error_code() {
 fn scripts_manager_clear_frees_the_runner() {
     Diff::new(entry!(0x005e_2550, run_manager::manager_clear(Ptr<_>)))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             let this = e.mem.alloc(8);
@@ -3697,6 +3811,7 @@ fn scripts_script_variable_swaps_its_words() {
         run_manager::swap_script_variable(Ptr<_>)
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0040_1080])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         swap_doubles(e);
@@ -3717,6 +3832,7 @@ fn scripts_script_variable_load_reads_slsd() {
         run_manager::script_variable_load(Ptr<_>, Ptr<_>)
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0040_1080])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         swap_doubles(e);
@@ -3790,13 +3906,23 @@ fn stage_item(e: &mut Engine, byte: u8, log_date: u32) -> u32 {
     item
 }
 
+fn script_form_tables(e: &mut Engine) {
+    e.map(0x011d_d000, 0x1000);
+    e.map(0x011d_e000, 0x1000);
+    e.map(0x011c_3000, 0x1000);
+    e.map(0x011c_5000, 0x1000);
+    e.mem.set_u8(0x011c_54b8, 1);
+    e.map(0x011c_b000, 0x1000);
+    e.register(0x0040_3d30, real_memset);
+    e.register_double(0x00aa_1070, |e, a| e.mem.alloc(a[0]).into_ret());
+}
+
 /// The stand-ins the stage item destructor reaches, and its two globals' page.
 fn destructor_doubles(e: &mut Engine) {
-    e.map(0x011c_b000, 0x1000);
+    script_form_tables(e);
     for addr in [
         0x0040_37f0,
         0x007b_3fa0,
-        0x005a_a1a0,
         0x0068_08b0,
         0x0040_1030,
         0x0046_ffb0,
@@ -3933,6 +4059,7 @@ fn scripts_quest_target_constructs_and_destroys() {
         quest_records::quest_target_construct(Ptr<_>) -> Ptr<_>
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0068_0890, 0x006f_48b0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.register(0x0068_0890, |_, _| Ret::default());
@@ -3949,6 +4076,7 @@ fn scripts_quest_target_constructs_and_destroys() {
         quest_records::quest_target_destructor(Ptr<_>)
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0068_08b0, 0x006f_4930])
     .inputs(&[Input::Word])
     .setup(|e, _| {
         e.register(0x006f_4930, |_, _| Ret::default());
@@ -3993,6 +4121,7 @@ fn scripts_condition_set_up_covers_the_number_cases() {
         condition::condition_set_up(Ptr<_>, i32)
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0040_3d30])
     .inputs(&[Input::Of(NUMBERS), Input::Of(&[0, 4, 0xff])])
     .setup(|e, case| {
         e.map(0x0101_6000, 0x1000);
@@ -4018,6 +4147,7 @@ fn scripts_condition_function_data_is_cleared_and_numbered() {
         condition::condition_set_function(Ptr<_>, u32)
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0040_3d30])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.register(0x0040_3d30, |e, a| {
@@ -4110,6 +4240,7 @@ fn scripts_condition_operator_goes_to_the_top_three_bits() {
 fn scripts_condition_swap_swaps_three_words_and_the_function_data() {
     Diff::new(entry!(0x0068_1170, condition::condition_swap(Ptr<_>)))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x0040_1080, 0x0068_1110])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             e.register(0x0040_1080, |e, a| {
@@ -4141,6 +4272,13 @@ fn scripts_condition_evaluate_runs_the_item() {
         condition::condition_evaluate(Ptr<_>, u32, u32, Ptr<_>) -> u8
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[
+        0x0041_3f40,
+        0x005e_c060,
+        0x0068_1050,
+        0x0068_2320,
+        0x0082_5c00,
+    ])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5]),
         Input::Flag,
@@ -4218,6 +4356,7 @@ fn scripts_quest_target_init_item_resolves_the_reference() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0048_39c0, 0x0048_4e60, 0x0048_5d50])
     .inputs(&[Input::Of(&[0, 0x42]), Input::Flag, Input::Flag])
     .setup(|e, case| {
         let target = e.mem.alloc(0x48);
@@ -4257,6 +4396,7 @@ fn scripts_quest_target_loads_a_qsta_chunk() {
         quest_records::quest_target_load(Ptr<_>, Ptr<_>)
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0040_3d30])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let target = e.mem.alloc(0x48);
@@ -4319,6 +4459,7 @@ fn scripts_quest_target_reference_follows_extra_data() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0041_c8d0])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 0x700]),
@@ -4388,6 +4529,7 @@ fn scripts_condition_saves_every_item() {
     Diff::new(entry!(0x00680910, condition::condition_save(Ptr<_>)))
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_1460, 0x0041_3f40, 0x0048_5990])
         .inputs(&[Input::Of(&[0, 1, 3])])
         .setup(|e, case| {
             e.register(0x0041_3f40, |_, a| (a[0] + 8).into_ret());
@@ -4431,6 +4573,7 @@ fn scripts_condition_item_copies_its_bytes() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1460])
     .inputs(&[Input::Of(&[1, 2]), Input::Word])
     .setup(|e, case| {
         e.register(0x0040_1460, real_copy);
@@ -4458,6 +4601,7 @@ fn scripts_condition_items_differ_by_memcmp() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x00ec_4835])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         e.register(0x00ec_4835, real_memcmp);
@@ -4496,6 +4640,7 @@ fn scripts_condition_item_construction_clears_and_sets_up() {
         condition::condition_item_construct(Ptr<_>) -> Ptr<_>
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0040_3d30])
     .inputs(&[Input::Of(&[0, 4])])
     .setup(|e, case| {
         e.register(0x0040_3d30, real_memset);
@@ -4518,6 +4663,7 @@ fn scripts_condition_load_reads_one_ctda_chunk() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1000, 0x0040_3d30, 0x0067_e420])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         e.register(0x0040_3d30, real_memset);
@@ -4550,6 +4696,7 @@ fn scripts_condition_initializes_every_item() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0041_3f40])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 0x5000])])
     .setup(|e, case| {
         e.map(0x0119_0910, 0x1000);
@@ -4581,6 +4728,7 @@ fn scripts_condition_list_copy_makes_new_items() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1000, 0x0040_1460, 0x0040_3d30, 0x0068_0fe0])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Word])
     .setup(|e, case| {
         e.register(0x0040_3d30, real_memset);
@@ -4655,6 +4803,7 @@ fn scripts_condition_lists_differ_in_step() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x00ec_4835])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, case| {
         e.register(0x00ec_4835, real_memcmp);
@@ -4688,6 +4837,7 @@ fn scripts_condition_is_true_is_the_unfiltered_evaluation() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0041_3f40, 0x005e_c040, 0x0068_2320, 0x0082_5c00])
     .inputs(&[Input::Of(&[0, 1]), Input::Word, Input::Of(&[0, 0x300])])
     .setup(|e, case| {
         e.map(0x0119_0910, 0x1000);
@@ -4742,6 +4892,14 @@ fn scripts_condition_is_true_ov2_groups_and_filters() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0041_3f40,
+        0x005e_c040,
+        0x005e_c060,
+        0x0068_1050,
+        0x0068_2320,
+        0x0082_5c00,
+    ])
     .inputs(&[Input::Of(shapes), Input::Of(&[0, 0x400]), Input::Flag])
     .setup(|e, case| {
         // The whole function table, every entry an item uses with the condition function.
@@ -4806,6 +4964,13 @@ fn scripts_condition_item_saves_a_swapped_copy() {
     Diff::new(entry!(0x00681840, condition::condition_item_save(Ptr<_>)))
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_1080,
+            0x0040_1460,
+            0x0041_3f40,
+            0x0048_5990,
+            0x0068_1110,
+        ])
         .inputs(&[Input::Of(&[0, 4]), Input::Of(&[0, 1, 3]), Input::Flag])
         .setup(|e, case| {
             e.register(0x0040_1460, real_copy);
@@ -4848,6 +5013,7 @@ fn scripts_condition_item_loads_a_ctda_chunk() {
         condition::condition_item_load(Ptr<_>, Ptr<_>)
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0040_1080, 0x0068_1110])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0, 2, 8, 0xa]),
@@ -4895,6 +5061,14 @@ fn scripts_condition_item_resolves_its_reference_and_global() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1170,
+        0x0041_3f40,
+        0x0048_39c0,
+        0x0048_4e60,
+        0x0048_5d50,
+        0x0089_1170,
+    ])
     .inputs(&[
         Input::Of(&[0, 0x8000]),
         Input::Of(&[0, 0x55]),
@@ -5028,7 +5202,6 @@ fn stage_world(e: &mut Engine, chunks: &[(u32, Vec<u8>)], swap: bool) -> (u32, u
     e.register(0x0050_0910, |_, a| a[0].into_ret());
     for addr in [
         0x0041_4220,
-        0x005a_ae70,
         0x0090_5820,
         0x0040_37f0,
         0x0048_4e60,
@@ -5038,18 +5211,15 @@ fn stage_world(e: &mut Engine, chunks: &[(u32, Vec<u8>)], swap: bool) -> (u32, u
         0x0046_e8a0,
         0x004f_ffe0,
         0x0043_b2b0,
-        0x005a_b400,
         0x005b_5e40,
         0x0052_6ac0,
         0x0086_7c60,
         0x0086_7d20,
         0x0086_7d60,
         0x004b_0fc0,
-        0x005a_c740,
         0x0041_8830,
         0x0095_29d0,
         0x0095_28c0,
-        0x0060_ca30,
         0x0093_73f0,
     ] {
         e.register(addr, |_, _| Ret::default());
@@ -5069,6 +5239,16 @@ fn scripts_stage_item_load_reads_each_chunk_kind() {
         quest_stages::stage_item_load(Ptr<_>, Ptr<_>) -> bool
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0040_1020,
+        0x0040_1030,
+        0x0040_1080,
+        0x0040_1460,
+        0x0040_3d30,
+        0x0041_4220,
+        0x005e_28b0,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), Input::Flag])
     .setup(|e, case| {
         let kind = case.word(0);
@@ -5109,6 +5289,19 @@ fn scripts_stage_item_init_item_resolves_after_the_script() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1170,
+        0x0040_13e0,
+        0x0040_4eb0,
+        0x0040_4ee0,
+        0x0040_77c0,
+        0x0048_39c0,
+        0x0048_4ab0,
+        0x0048_4e60,
+        0x0048_5d50,
+        0x0048_d150,
+        0x0093_73f0,
+    ])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 2, 3])])
     .setup(|e, case| {
         let item = e.mem.alloc(0x74);
@@ -5124,7 +5317,7 @@ fn scripts_stage_item_init_item_resolves_after_the_script() {
         e.register(0x0046_e8a0, |_, _| 5u32.into_ret());
         e.register(0x0093_73f0, |e, a| u32::from(e.mem.u8(a[0])).into_ret());
         e.register(0x0048_d150, |_, a| (a[0] + 0xc).into_ret());
-        for addr in [0x0043_b2b0, 0x004f_ffe0, 0x005a_b400, 0x005b_5e40] {
+        for addr in [0x0043_b2b0, 0x004f_ffe0, 0x005b_5e40] {
             e.register(addr, |_, _| Ret::default());
         }
         e.register(0x0048_4e60, |_, _| 0x4400u32.into_ret());
@@ -5159,8 +5352,31 @@ fn scripts_stage_item_set_done_logs_and_runs() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0041_8830,
+        0x0048_d150,
+        0x005a_8080,
+        0x0086_7c60,
+        0x0086_7d20,
+        0x0086_7d60,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 5]), Input::Flag])
     .setup(|e, case| {
+        for (address, delta) in [(0x00fd_f1c0, 1u32), (0x00fd_f1c4, u32::MAX)] {
+            e.register_double(address, move |e, a| {
+                let depth = e.mem.u32(a[0]).wrapping_add(delta);
+                e.mem.set_u32(a[0], depth);
+                depth.into_ret()
+            });
+        }
+        e.map(LINE_PAGE, 0x1000);
+        const MANAGER_CONSTRUCTED: u32 = 0x011c_aed8;
+        e.mem.set_u32(MANAGER_CONSTRUCTED, 1);
+        e.register(0x005e_0d20, |_, _| true.into_ret());
+        e.map(0x011c_6000, 0x1000);
+        e.map(TABLE_PAGE, 0x1000);
+        e.mem.set_u8(0x0118_c685, case.word(1) as u8);
         e.map(0x011d_e000, 0x1000);
         // The active quest is the word at +0x6b8 of the player.
         let player = e.mem.alloc(0x700);
@@ -5180,14 +5396,11 @@ fn scripts_stage_item_set_done_logs_and_runs() {
         let conditions = e.mem.alloc(8);
         e.mem.set_u32(item + 4, conditions);
         e.register(0x0071_7e50, |e, a| e.mem.u32(a[0] + 4).into_ret());
-        e.register(0x0060_ca30, |_, _| Ret::default());
         let owner_vtable = e.mem.alloc(0x60);
         e.mem.set_u32(owner, owner_vtable);
         e.mem.set_u32(owner_vtable + 0x48, 0x7400_0048);
         e.register(0x7400_0048, |_, _| Ret::default());
-        e.register(0x0059_e400, |_, _| 0u32.into_ret());
         e.register(0x0077_a480, |_, _| Ret::default());
-        e.register(0x005a_c740, |_, _| 0u32.into_ret());
         e.register(0x011d_e7b8, |_, _| 0u32.into_ret());
         e.register(0x0086_7c60, |_, _| 2281u32.into_ret());
         e.register(0x0086_7d20, |_, _| 9u32.into_ret());
@@ -5248,6 +5461,7 @@ fn scripts_stage_item_log_entry_walks_the_record() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1170, 0x0048_4e60])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Flag])
     .setup(|e, case| {
         e.map(0x011c_b000, 0x2000);
@@ -5298,7 +5512,6 @@ fn quest_world(e: &mut Engine, add_change: u32) -> u32 {
     e.mem.set_u32(vtable + 0x48, add_change);
     e.register(add_change, |_, _| Ret::default());
     e.register(0x005d_43c0, |_, a| (a[0] + 0x44).into_ret());
-    e.register(0x005d_43e0, |_, a| (a[0] + 0x4c).into_ret());
     e.register(0x005f_5760, |_, a| (a[0] + 0x54).into_ret());
     e.register(0x005a_8080, |_, a| (a[0] + 0x3c).into_ret());
     e.register(0x0093_73f0, |e, a| u32::from(e.mem.u8(a[0])).into_ret());
@@ -5313,13 +5526,11 @@ fn scripts_quest_set_failed_sets_and_clears_the_bit() {
         quest_state::tes_quest_set_failed(Ptr<_>, u8)
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x005a_8080])
     .inputs(&[Input::Flag, Input::Of(&[0, 2, 0x40, 0x42])])
     .setup(|e, case| {
         let quest = quest_world(e, 0x7400_0048);
         e.mem.set_u8(quest + 0x3c, case.word(1) as u8);
-        e.register(0x0059_e400, |e, a| {
-            (e.mem.u8(a[0] + 0x3c) & 2 != 0).into_ret()
-        });
         e.register(0x0077_a480, |_, _| Ret::default());
         vec![quest, case.word(0)]
     })
@@ -5332,22 +5543,35 @@ fn scripts_quest_init_item_runs_the_components() {
     Diff::new(entry!(0x0060cba0, quest_state::quest_init_item(Ptr<_>)))
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_1000,
+            0x0040_13e0,
+            0x0040_3d30,
+            0x0040_4eb0,
+            0x0040_4ee0,
+            0x0040_8d60,
+            0x0045_5620,
+            0x0048_4ab0,
+            0x0048_4b90,
+            0x005a_8080,
+            0x0087_ce80,
+            0x0096_a2d0,
+        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             let quest = quest_world(e, 0x7400_0048);
             e.mem
                 .set_u32(quest + 8, if case.word(0) == 0 { 8 } else { 0 });
+            let script = e.mem.alloc(0x60);
             e.mem
-                .set_u32(quest + 0x1c, if case.word(0) >= 2 { 0x8000 } else { 0 });
+                .set_u32(quest + 0x1c, if case.word(0) >= 2 { script } else { 0 });
             e.register(0x0040_13e0, |e, a| e.mem.u32(a[0] + 8).into_ret());
             e.register(0x0048_cd90, |_, _| Ret::default());
-            e.register(0x005a_bf60, |_, a| (a[0] + 0x1000).into_ret());
             e.register(0x0087_ce80, |_, _| Ret::default());
             e.register(0x0048_4b90, |_, _| Ret::default());
             let setting = e.mem.alloc(8);
             e.mem.set_u8(setting + 4, u8::from(case.word(0) == 3));
             e.register_double(0x0040_8d60, move |_, _| setting.into_ret());
-            e.register(0x0060_c9c0, |_, _| Ret::default());
             e.register(0x0045_5620, |_, _| 1u32.into_ret());
             e.register(0x0048_4ab0, |_, _| Ret::default());
             let stage = e.mem.alloc(0xc);
@@ -5370,6 +5594,7 @@ fn scripts_quest_data_bit_4() {
         quest_state::quest_set_data_bit_4(Ptr<_>, u8)
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x005a_8080])
     .inputs(&[Input::Of(&[0, 0x10, 0xff]), Input::Flag])
     .setup(|e, case| {
         let quest = quest_world(e, 0x7400_0048);
@@ -5385,6 +5610,13 @@ fn scripts_quest_saves_its_components_and_lists() {
     Diff::new(entry!(0x0060cd60, quest_state::tes_quest_save(Ptr<_>)))
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_1080,
+            0x0048_3710,
+            0x0048_55a0,
+            0x0048_5680,
+            0x0048_5e20,
+        ])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let quest = quest_world(e, 0x7400_0048);
@@ -5422,6 +5654,7 @@ fn scripts_quest_saves_its_components_and_lists() {
 fn scripts_quest_swap_delay_swaps_the_float() {
     Diff::new(entry!(0x0060ce80, quest_state::quest_swap_delay(Ptr<_>)))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x0040_1080])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             e.register(0x0040_1080, |e, a| {
@@ -5445,11 +5678,30 @@ fn scripts_quest_load_reads_each_chunk_kind() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0040_1080,
+        0x0040_3d30,
+        0x0048_3370,
+        0x0048_4490,
+        0x0048_4ab0,
+        0x0048_5110,
+        0x0048_61f0,
+        0x0048_7050,
+        0x005e_c090,
+        0x0067_e420,
+        0x0068_0890,
+        0x0068_1110,
+        0x006f_48b0,
+        0x007d_6bb0,
+        0x0096_a2d0,
+    ])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]),
         Input::Flag,
     ])
     .setup(|e, case| {
+        script_form_tables(e);
         let quest = quest_world(e, 0x7400_0048);
         let chunks: Vec<(u32, Vec<u8>)> = match case.word(0) {
             0 => vec![(0x1111, vec![])],
@@ -5499,7 +5751,6 @@ fn scripts_quest_load_reads_each_chunk_kind() {
             0x0048_e3d0,
             0x0048_61f0,
             0x0040_1080,
-            0x005d_43e0,
         ] {
             e.register(addr, |_, _| Ret::default());
         }
@@ -5512,7 +5763,6 @@ fn scripts_quest_load_reads_each_chunk_kind() {
         e.register(0x0090_5820, |_, _| Ret::default());
         e.register(0x0096_a2d0, |_, _| Ret::default());
         e.register(0x0068_0890, |_, _| Ret::default());
-        e.register(0x005a_a0f0, |_, _| Ret::default());
         e.register(0x0048_4490, |_, _| Ret::default());
         vec![quest, file]
     })
@@ -5567,6 +5817,7 @@ fn scripts_quest_stage_queries() {
         quest_state::quest_data_bit_3(Ptr<_>) -> bool
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x005a_8080])
     .inputs(&[Input::Of(&[0, 8, 0xff])])
     .setup(|e, case| {
         let quest = quest_world(e, 0x7400_0048);
@@ -5594,6 +5845,7 @@ fn scripts_quest_stage_queries() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0093_73f0])
     .inputs(&[Input::Of(&[10, 20, 30, 40, 50]), Input::Word])
     .setup(|e, case| {
         let quest = quest_world(e, 0x7400_0048);
@@ -5610,6 +5862,7 @@ fn scripts_quest_stage_queries() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0093_73f0])
     .inputs(&[Input::Of(&[0, 5, 25])])
     .setup(|e, case| {
         let quest = quest_world(e, 0x7400_0048);
@@ -5631,6 +5884,7 @@ fn scripts_quest_set_stage_done_marks_the_stage() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0093_73f0])
     .inputs(&[Input::Of(&[10, 20, 99]), Input::Of(&[0, 2, 0x0a])])
     .setup(|e, case| {
         let quest = quest_world(e, 0x7400_0048);
@@ -5646,10 +5900,6 @@ fn scripts_quest_set_stage_done_marks_the_stage() {
         e.mem.set_u32(quest + 0x44, list);
         e.mem.set_u8(quest + 0x3c, case.word(1) as u8);
         e.mem.set_u8(quest + 0x60, 5);
-        e.register(0x0059_e400, |e, a| {
-            (e.mem.u8(a[0] + 0x3c) & 2 != 0).into_ret()
-        });
-        e.register(0x0060_c9c0, |_, _| Ret::default());
         // The stage's items: none, so the mark-done walk ends at once.
         e.register(0x0071_7e50, |_, _| 0u32.into_ret());
         vec![quest, case.word(0)]
@@ -5665,6 +5915,7 @@ fn scripts_quest_stage_constructs() {
         quest_state::quest_stage_construct(Ptr<_>) -> Ptr<_>
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0096_a2d0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.register(0x0096_a2d0, |_, _| Ret::default());
@@ -5708,11 +5959,18 @@ fn scripts_quest_stage_item_constructs() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_3d30,
+        0x0048_3370,
+        0x0048_4490,
+        0x0048_4ab0,
+        0x0068_0890,
+        0x0096_a2d0,
+    ])
     .inputs(&[Input::Word])
     .setup(|e, case| {
-        e.register(0x0040_3d30, real_memset);
+        script_form_tables(e);
         e.register(0x0068_0890, |_, _| Ret::default());
-        e.register(0x005a_a0f0, |_, _| Ret::default());
         e.register(0x0048_4ab0, |_, _| Ret::default());
         e.register(0x0048_4490, |_, _| Ret::default());
         let item = e.mem.alloc(0x74);
@@ -5734,6 +5992,16 @@ fn scripts_stage_init_items_runs_each_item() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1170,
+        0x0040_13e0,
+        0x0040_4eb0,
+        0x0040_4ee0,
+        0x0040_77c0,
+        0x0048_4ab0,
+        0x0048_4e60,
+        0x0048_d150,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let stage = e.mem.alloc(0xc);
@@ -5749,7 +6017,7 @@ fn scripts_stage_init_items_runs_each_item() {
         e.register(0x0046_e8a0, |_, _| 0u32.into_ret());
         e.register(0x0048_d150, |_, a| (a[0] + 0xc).into_ret());
         e.register(0x00ec_43fb, |_, a| a[0].into_ret());
-        for addr in [0x0043_b2b0, 0x004f_ffe0, 0x005a_b400] {
+        for addr in [0x0043_b2b0, 0x004f_ffe0] {
             e.register(addr, |_, _| Ret::default());
         }
         let quest = e.mem.alloc(0x6c);
@@ -5767,6 +6035,7 @@ fn scripts_quest_stage_mark_done_sets_every_item() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x005a_8080])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag, Input::Flag])
     .setup(|e, case| {
         let stage = e.mem.alloc(0x0c);
@@ -5853,6 +6122,7 @@ fn scripts_vats_value_condition_covers_the_values() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0070_3d50])
     .inputs(&[
         Input::Of(&[
             0,
@@ -5904,6 +6174,7 @@ fn scripts_get_vats_value_parses_then_asks_the_condition() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0070_3d50])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 1, 0x11]),
@@ -6099,6 +6370,7 @@ fn scripts_reset_message_answer_clears_both() {
 fn scripts_message_answer_callback_stores_the_button() {
     Diff::new(entry!(0x005b4a70, messages::message_answer_callback()))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x0070_3fa0])
         .inputs(&[Input::Of(&[0, 1, 3, 0xff])])
         .setup(|e, case| {
             message_world(e);
@@ -6118,6 +6390,7 @@ fn scripts_format_message_text_reads_the_values() {
         messages::format_message_text(u32, u32, u32, u32, u32, u32, u32, Ptr<_>, u32, u32) -> bool
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0040_13e0, 0x0040_3d30])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 10, 12, 0xffff]), Input::Flag])
     .setup(|e, case| {
         message_world(e);
@@ -6149,6 +6422,18 @@ fn scripts_show_message_builds_the_text_and_shows_it() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_3d30,
+        0x0040_77c0,
+        0x0041_3f40,
+        0x0043_6aa0,
+        0x0055_b980,
+        0x0059_0d00,
+        0x005e_c040,
+        0x0063_9b40,
+        0x0068_2320,
+        0x0082_5c00,
+    ])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -6210,11 +6495,11 @@ fn scripts_show_text_box_parses_and_shows() {
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         e.map(0x011d_e000, 0x1000);
-        e.set_global(0x011d_e45c, 0x9999u32);
+        let console = e.mem.alloc(0x1c8);
+        e.set_global(0x011d_e45c, console);
         let parse = case.word(0) != 0;
         e.register_double(PARSE_PARAMETERS, move |_, _| u32::from(parse).into_ret());
-        let state = case.word(1);
-        e.register_double(0x005a_9460, move |_, _| state.into_ret());
+        e.mem.set_u32(console + 0x1c4, case.word(1));
         e.register(0x004c_69f0, |_, _| 0x4242u32.into_ret());
         e.register(0x0070_3e80, |_, _| Ret::default());
         vec![1, 2, 3, 4, 5, 6, 7, 8]
@@ -6231,6 +6516,7 @@ fn scripts_message_answer_gives_it_once() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_77c0])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -6336,6 +6622,7 @@ fn scripts_race_body_model_and_text() {
         race::body_model_construct(Ptr<_>) -> Ptr<_>
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0048_8f50])
     .setup(|e, _| {
         e.register(0x0048_8f50, |_, _| Ret::default());
         let model = e.mem.alloc(0x20);
@@ -6373,6 +6660,7 @@ fn scripts_race_clear_data_clears_every_element() {
 fn scripts_race_initialize_data_sets_the_defaults() {
     Diff::new(entry!(0x0061_06a0, race::race_initialize_data(Ptr<_>)))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x0040_3d30, 0x0065_21e0, 0x0065_21f0, 0x0065_29a0])
         .setup(|e, _| {
             let race = race_world(e);
             e.mem.set_u32(race + 0x504, 0xffff_ffff);
@@ -6390,6 +6678,18 @@ fn scripts_race_initialize_data_sets_the_defaults() {
 fn scripts_race_construct_builds_the_object() {
     Diff::new(entry!(0x0061_0210, race::race_construct(Ptr<_>) -> Ptr<_>))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[
+            0x0040_3d30,
+            0x0047_ff70,
+            0x0048_2c50,
+            0x0048_3370,
+            0x0048_ba00,
+            0x0048_cfe0,
+            0x0065_21e0,
+            0x0065_21f0,
+            0x0065_29a0,
+            0x0096_a2d0,
+        ])
         .setup(|e, _| {
             let race = race_world(e);
             for addr in [
@@ -6422,6 +6722,15 @@ fn scripts_race_construct_builds_the_object() {
 fn scripts_race_destructor_tears_down_in_order() {
     Diff::new(entry!(0x0061_04c0, race::race_destructor(Ptr<_>)))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[
+            0x0046_ffb0,
+            0x0047_ffa0,
+            0x0048_3630,
+            0x0048_ba70,
+            0x0048_d060,
+            0x0059_1300,
+            0x00ec_5fce,
+        ])
         .setup(|e, _| {
             let race = race_world(e);
             for addr in [
@@ -6450,6 +6759,16 @@ fn scripts_race_deleting_destructor_frees_on_flag_one() {
         race::race_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[
+        0x0040_1030,
+        0x0046_ffb0,
+        0x0047_ffa0,
+        0x0048_3630,
+        0x0048_ba70,
+        0x0048_d060,
+        0x0059_1300,
+        0x00ec_5fce,
+    ])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         let race = race_world(e);
@@ -6581,6 +6900,22 @@ fn scripts_say_to_says_or_runs_the_line() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1030,
+        0x0043_d4d0,
+        0x0045_ce80,
+        0x0048_3710,
+        0x004f_8960,
+        0x005e_3fa0,
+        0x0083_c670,
+        0x0083_c7b0,
+        0x0083_c820,
+        0x0083_c850,
+        0x0087_f3d0,
+        0x0093_1850,
+        0x0093_4250,
+        0x0094_df60,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
     .setup(|e, case| {
         let mode = case.word(0);
@@ -6645,6 +6980,22 @@ fn scripts_say_handler_runs_or_says() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1030,
+        0x0043_d4d0,
+        0x0045_ce80,
+        0x0048_3710,
+        0x0048_4490,
+        0x004f_8960,
+        0x0056_4480,
+        0x0083_c670,
+        0x0083_c7b0,
+        0x0083_c820,
+        0x0083_c850,
+        0x0087_f3d0,
+        0x0093_1850,
+        0x0094_df60,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
     .setup(|e, case| {
         let mode = case.word(0);
@@ -6707,6 +7058,7 @@ fn scripts_evp_and_reset_ai_pass_their_flag() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x008a_6ce0])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),
@@ -6737,6 +7089,7 @@ fn scripts_evp_and_reset_ai_pass_their_flag() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x008a_6ce0])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),
@@ -6796,6 +7149,7 @@ fn scripts_dialogue_item_deleting_destructor_frees_on_bit_0() {
         dialogue::dialogue_item_scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0040_1030, 0x0083_c670])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         e.register(D_ITEM_DTOR, |_, _| Ret::default());

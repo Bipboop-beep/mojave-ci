@@ -69,7 +69,8 @@ fn audio_marker_data_load() {
         e.register_double(NEXT_CHUNK, move |_, _| {
             let moved = next.get() + 1;
             next.set(moved);
-            ret(u32::from(moved < list.len()))
+            // The caller only tests AL.
+            ret(0x100 | u32::from(moved < list.len()))
         });
         e.register_double(GET_CHUNK_WORD, move |e, a| {
             let value = 0x100 + position.get() as u32;

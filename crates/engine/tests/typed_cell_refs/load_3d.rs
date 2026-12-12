@@ -844,6 +844,7 @@ fn tes_object_refr_load_3d() {
             0x0056_4f00,
             0x00c9_b670,
         ])
+        .goes_by_address(&[0x0052_7080])
         .inputs(&[
             Input::Of(Box::leak(seeds.into_boxed_slice())),
             Input::Of(&[0, 1, 0x100]),

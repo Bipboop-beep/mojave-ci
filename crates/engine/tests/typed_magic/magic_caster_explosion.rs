@@ -446,6 +446,7 @@ fn an_explosion_makes_its_phantom_and_tests_the_actors() {
         0x00c9_f530,
         0x00ec_62c0,
     ])
+    .goes_by_address(&[0x0063_9b20, 0x00c8_5810])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         constants(e);
@@ -519,6 +520,7 @@ fn the_line_of_sight_pick() {
         0x0093_06d0,
         0x00c8_2870,
     ])
+    .goes_by_address(&[0x0081_9250])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         let w = case.word(0);

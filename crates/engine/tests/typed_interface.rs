@@ -15335,7 +15335,7 @@ fn roulette_do_click_diff() {
         &[],
         put_roulette_click,
     )
-    .max_calls(400)
+    .max_calls(2000)
     .run()
     .assert_same();
 }

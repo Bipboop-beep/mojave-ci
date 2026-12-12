@@ -384,7 +384,7 @@ pub fn object_new(e: &mut Engine, this: Ptr) -> Ptr {
 /// flag bit 19 cleared, the property list emptied (`004a4650`) and the collision object released,
 /// both twice as the exe does (the second release finds it null), then `NiObjectNET`'s body
 /// (`00a5c240`).
-pub fn object_drop(e: &mut Engine, this: Ptr) {
+pub fn object_drop(e: &mut Engine, this: Ptr) -> u32 {
     let t = this.addr();
     e.mem.set_u32(t, NI_AV_OBJECT_VTABLE);
     let bound = e.mem.u32(t + WORLD_BOUND);
@@ -404,7 +404,7 @@ pub fn object_drop(e: &mut Engine, this: Ptr) {
     if collision != 0 {
         release(e, collision);
     }
-    e.call(NET_DESTRUCT, &args![this]);
+    e.call(NET_DESTRUCT, &args![this]).u32()
 }
 
 // Typed from 00a5ecb0

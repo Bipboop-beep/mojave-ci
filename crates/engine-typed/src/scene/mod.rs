@@ -282,7 +282,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00a5_a420, node::object_rtti(Ptr) -> Ptr),
         entry!(0x00a5_e9c0, node::node_rtti() -> Ptr),
         entry!(0x00a5_aa20, node::object_new(Ptr) -> Ptr),
-        entry!(0x00a5_a390, node::object_drop(Ptr)),
+        entry!(0x00a5_a390, node::object_drop(Ptr) -> u32),
         entry!(0x00a5_ecb0, node::node_new(Ptr, u32) -> Ptr),
         entry!(0x00a5_e930, node::node_drop(Ptr)),
         entry!(0x00a5_ece0, node::node_delete(Ptr, u32) -> Ptr),

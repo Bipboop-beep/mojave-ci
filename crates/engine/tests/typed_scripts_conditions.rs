@@ -109,8 +109,6 @@ const CALLEES: &[u32] = &[
     0x005d_8a70,
     0x005f_0cc0,
     0x005f_65d0,
-    0x0060_d600,
-    0x0060_d700,
     0x0062_40d0,
     0x0062_a190,
     0x0063_f790,
@@ -545,6 +543,7 @@ fn script_get_seconds_passed_condition_function_is_the_translation() {
         ) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0059_8040])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -783,6 +782,7 @@ fn script_get_scale_condition_function_is_the_translation() {
         conditions::script_get_scale_condition_function(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0059_8040])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -807,6 +807,7 @@ fn script_get_los_condition_function_is_the_translation() {
         conditions::script_get_los_condition_function(Ptr<_>, Ptr<_>, u32, Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0063_f790])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -1822,7 +1823,9 @@ fn script_get_stage_condition_function_is_the_translation() {
         } else {
             0
         };
-        set_answer(e, 0x0060_d700, case.word(1));
+        if quest != 0 {
+            e.mem.set_u8(quest + 0x60, case.word(1) as u8);
+        }
         vec![0, quest, 0, result(e)]
     })
     .run()
@@ -1836,6 +1839,7 @@ fn script_get_stage_done_condition_function_is_the_translation() {
         conditions::script_get_stage_done_condition_function(Ptr<_>, Ptr<_>, u32, Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0093_73f0])
     .inputs(&[Input::Flag, Input::Word, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1845,7 +1849,13 @@ fn script_get_stage_done_condition_function_is_the_translation() {
         } else {
             0
         };
-        set_answer(e, 0x0060_d600, u32::from(case.word(2) != 0));
+        if quest != 0 {
+            e.mem.set_u32(quest + 0x44, ITEM);
+            e.mem.set_u32(quest + 0x48, 0);
+            e.mem.set_u8(ITEM, case.word(1) as u8);
+            e.mem.set_u8(ITEM + 1, case.word(2) as u8);
+            e.register(0x005d_c960, |e, a| ret(u32::from(e.mem.u8(a[0] + 1))));
+        }
         vec![0, quest, case.word(1), result(e)]
     })
     .run()

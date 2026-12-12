@@ -126,6 +126,7 @@ fn reader_constructors() {
         image::tga_reader_construct(Ptr) -> Ptr
     ))
     .family(&geometry::GEOMETRY)
+    .goes_by_address(&[0x00a7_cca0])
     .inputs(&[Input::Word])
     .setup(|e, _| {
         globals(e);
@@ -138,6 +139,7 @@ fn reader_constructors() {
         image::bmp_reader_construct(Ptr) -> Ptr
     ))
     .family(&geometry::GEOMETRY)
+    .goes_by_address(&[0x00a7_cca0])
     .inputs(&[Input::Word])
     .setup(|e, _| {
         globals(e);
@@ -271,6 +273,7 @@ fn row_unpackers() {
 fn extension_tests() {
     Diff::new(entry!(0x00a8_d710, image::tga_extension(Ptr, Ptr) -> u32))
         .family(&geometry::GEOMETRY)
+        .goes_by_address(&[0x00aa_1360])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             globals(e);
@@ -295,6 +298,7 @@ fn extension_tests() {
         .assert_same();
     Diff::new(entry!(0x00a8_e3f0, image::bmp_extension(Ptr, Ptr) -> u32))
         .family(&geometry::GEOMETRY)
+        .goes_by_address(&[0x00aa_1360])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             globals(e);
@@ -330,6 +334,7 @@ fn run_length_rows() {
         image::run_length_row(Ptr, Ptr, Ptr, u32)
     ))
     .family(&geometry::GEOMETRY)
+    .goes_by_address(&[0x00ec_44d0])
     .inputs(&[
         Input::Of(&[3, 1, 0]),
         Input::Of(&[1, 2]),
@@ -483,6 +488,7 @@ fn pixel_data(e: &mut Engine, width: u32, height: u32, stride: u32) -> u32 {
 fn tga_file_reads_rows() {
     Diff::new(entry!(0x00a8_e120, image::tga_read_file(Ptr, Ptr, Ptr) -> Ptr))
         .family(&geometry::GEOMETRY)
+        .goes_by_address(&[0x00a7_c190, 0x00a7_cca0, 0x00a8_b110, 0x00aa_13e0])
         .inputs(&[
             // The mode: a failing header read, an ordinary file, a colour map with a mapped
             // palette, a mapped flag without a map, and run-length rows.
@@ -600,6 +606,7 @@ fn bmp_header_reads_every_field() {
 fn bmp_file_reads_rows() {
     Diff::new(entry!(0x00a8_e810, image::bmp_read_file(Ptr, Ptr, Ptr) -> Ptr))
         .family(&geometry::GEOMETRY)
+        .goes_by_address(&[0x00a7_cca0, 0x00a8_b110, 0x00aa_13e0])
         .inputs(&[Input::Of(&[4, 8, 24]), Input::Flag, Input::Of(&[1, 3, 4])])
         .max_cases(200)
         .setup(|e, c| {

@@ -31,7 +31,7 @@
 
 use super::{component_members, leveled_list};
 use super::{tesform, FAMILY};
-use crate::{ai, crt, extra_data};
+use crate::{ai, crt, dispatch, extra_data};
 use crate::{draw_f, scene};
 use engine_core::extend::jip_patches;
 use engine_core::typed::leaf;
@@ -128,6 +128,14 @@ fn at(this: u32, offset: u32) -> u32 {
 }
 
 /// An empty list head's constructor (`0096a2d0`) in place.
+fn base_component_call(e: &mut Engine, this: u32) {
+    typed_call!(
+        dispatch::FAMILY,
+        0x0048_3710,
+        dispatch::refs::nothing_1(e, this)
+    );
+}
+
 fn construct_list(e: &mut Engine, list: u32) {
     e.mem.set_u32(list, 0);
     e.mem.set_u32(at(list, 4), 0);
@@ -248,6 +256,7 @@ pub fn model_list_construct(e: &mut Engine, this: u32) -> u32 {
     component_members::construct(e, this, MODEL_LIST_VTABLE);
     construct_list(e, at(this, FIRST_LIST));
     construct_list(e, at(this, SECOND_LIST));
+    base_component_call(e, this);
     this
 }
 
@@ -480,6 +489,7 @@ pub fn spell_list_construct(e: &mut Engine, this: u32) -> u32 {
     component_members::construct(e, this, SPELL_LIST_VTABLE);
     construct_list(e, at(this, FIRST_LIST));
     construct_list(e, at(this, SECOND_LIST));
+    base_component_call(e, this);
     this
 }
 
@@ -512,9 +522,9 @@ pub fn texture_construct(e: &mut Engine, this: u32) -> u32 {
 }
 
 // Typed from 0048e2e0
-/// `TESTexture`'s destructor: its vtable, then the name's string destructor.
 pub fn texture_destruct(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, TEXTURE_VTABLE);
+    base_component_call(e, this);
     e.call(STRING_DESTRUCT, &args![at(this, STRING_PART)]);
 }
 
@@ -617,6 +627,7 @@ pub fn value_form_construct(e: &mut Engine, this: u32) -> u32 {
 /// `TESValueForm`'s destructor: its vtable.
 pub fn value_form_destruct(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, VALUE_FORM_VTABLE);
+    base_component_call(e, this);
 }
 
 // Typed from 0048ea40
@@ -669,6 +680,7 @@ pub fn weight_form_construct(e: &mut Engine, this: u32) -> u32 {
 /// `TESWeightForm`'s destructor: its vtable.
 pub fn weight_form_destruct(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, WEIGHT_FORM_VTABLE);
+    base_component_call(e, this);
 }
 
 // Typed from 0048ee50

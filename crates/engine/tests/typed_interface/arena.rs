@@ -761,7 +761,13 @@ static INDEX: [u32; 24] = [
 
 /// The other families' typed functions the family calls through `typed_call!`: by address in these
 /// tests (their stand-ins answer), each family's own tests run them.
+const MANAGER: u32 = 0x004b_7210;
+const READY: u32 = 0x0093_73f0;
+const ENTER_STACK: u32 = 0x0071_4f70;
+
 const OTHER_FAMILIES: &[u32] = &[
+    MANAGER,
+    READY,
     // The C runtime's `strcpy_s` and `strcat_s` wrappers and its rounding to an integer.
     0x0040_6d30,
     0x0040_6d50,
@@ -1028,16 +1034,13 @@ impl InArena for Diff {
         callees: &'static [u32],
         plain: &[u32],
     ) -> Diff {
-        const MANAGER: u32 = 0x004b_7210;
-        const READY: u32 = 0x0093_73f0;
-        const ENTER_STACK: u32 = 0x0071_4f70;
         let in_place = engine_typed::interface::interface_cpp::in_place::ADDRESSES
             .iter()
             .copied()
             .filter(|a| !matches!(*a, MANAGER | READY | ENTER_STACK))
             .collect::<Vec<_>>();
         arena_diff(
-            self.goes_by_address(&[MANAGER, READY]),
+            self,
             args,
             callees,
             plain,
@@ -1214,7 +1217,19 @@ fn arena_diff(
         trace_inline,
         in_place,
     } = options;
-    let in_place = in_place.unwrap_or(engine_typed::interface::interface_cpp::in_place::ADDRESSES);
+    // The roulette and range wrappers also inline the singleton. Their lists must
+    // leave the manager calls visible for entries compared with the getters.
+    let mut inline = in_place
+        .unwrap_or(engine_typed::interface::interface_cpp::in_place::ADDRESSES)
+        .to_vec();
+    for &address in engine_typed::interface::interface_ranges::IN_PLACE
+        .iter()
+        .chain(engine_typed::interface::roulette_menu::IN_PLACE)
+    {
+        if in_place.is_none() || !matches!(address, MANAGER | READY | ENTER_STACK) {
+            inline.push(address);
+        }
+    }
     let mut inputs = vec![Input::Of(SEEDS)];
     inputs.extend(args.iter().map(|a| Input::Of(&INDEX[..values(*a).len()])));
     if let Some((list, _)) = extra {
@@ -1227,7 +1242,7 @@ fn arena_diff(
     };
     let diff = diff.translation_calls_plainly(plain);
     let diff = if !trace_inline {
-        diff.ignore_calls(in_place)
+        diff.ignore_calls(&inline)
             .ignore_calls(engine_typed::interface::interface_cpp_p2::IN_PLACE)
             .ignore_calls(engine_typed::interface::menu_manager::IN_PLACE)
             .ignore_calls(engine_typed::interface::menu_manager_p2::IN_PLACE)
@@ -1236,8 +1251,6 @@ fn arena_diff(
             .ignore_calls(engine_typed::interface::stats_menu::IN_PLACE)
             .ignore_calls(engine_typed::interface::map_menu_p2::IN_PLACE)
             .ignore_calls(engine_typed::interface::map_menu_p3::IN_PLACE)
-            .ignore_calls(engine_typed::interface::interface_ranges::IN_PLACE)
-            .ignore_calls(engine_typed::interface::roulette_menu::IN_PLACE)
     } else {
         diff
     };

@@ -59,6 +59,7 @@ fn reference_of_body_entry() {
         0x0080_7730,
         telekinesis::reference_of_body_entry(Ptr, u32) -> u32
     ))
+    .goes_by_address(&[0x0056_f930, 0x00c7_fa90])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         e.mem.map(BLOCK, 0x1000);
@@ -104,6 +105,13 @@ fn telekinesis_listener_constructs() {
         telekinesis::telekinesis_listener_construct(Ptr, u32, u32, u32) -> Ptr
     ))
     .family(&magic::MAGIC)
+    .goes_by_address(&[
+        0x004a_e750,
+        0x006c_0100,
+        0x006c_1da0,
+        0x006c_1dd0,
+        0x008c_71b0,
+    ])
     .inputs(&[
         Input::Flag,
         Input::Word,
@@ -127,6 +135,7 @@ fn listener_proxy_add() {
         0x0080_78b0,
         telekinesis::listener_proxy_add(Ptr, u32)
     ))
+    .goes_by_address(&[0x004a_e750])
     .inputs(&[Input::Flag, Input::Word, Input::Flag])
     .setup(|e, c| {
         listener_world(e, c.word(2) != 0);
@@ -143,6 +152,7 @@ fn listener_delete() {
         telekinesis::listener_delete(Ptr, u32) -> Ptr
     ))
     .family(&magic::MAGIC)
+    .goes_by_address(&[0x0040_1030, 0x006c_0150])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         listener_world(e, false);
@@ -158,6 +168,7 @@ fn listener_destruct_entry() {
         0x0080_7910,
         telekinesis::listener_destruct_entry(Ptr)
     ))
+    .goes_by_address(&[0x006c_0150])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         listener_world(e, false);
@@ -170,6 +181,7 @@ fn listener_destruct_entry() {
 #[test]
 fn base_4_callback() {
     Diff::new(entry!(0x0080_7980, telekinesis::base_4_callback(Ptr, u32)))
+        .goes_by_address(&[0x0080_7cb0])
         .inputs(&[Input::Flag, Input::Word, Input::Flag])
         .setup(|e, c| {
             e.mem.map(BLOCK, 0x1000);
@@ -190,6 +202,7 @@ fn base_4_callback() {
 #[test]
 fn base_8_finish() {
     Diff::new(entry!(0x0080_79e0, telekinesis::base_8_finish(Ptr, u32)))
+        .goes_by_address(&[0x0080_7a10])
         .inputs(&[Input::Flag, Input::Word])
         .setup(|e, c| {
             e.mem.map(BLOCK, 0x1000);
@@ -205,6 +218,7 @@ fn base_8_finish() {
 #[test]
 fn havok_allocate() {
     Diff::new(entry!(0x0080_7bf0, telekinesis::havok_allocate(u32) -> u32))
+        .goes_by_address(&[0x0044_edb0, 0x00c8_5750])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             heap_world(e);
@@ -217,6 +231,7 @@ fn havok_allocate() {
 #[test]
 fn havok_free() {
     Diff::new(entry!(0x0080_7c20, telekinesis::havok_free(u32)))
+        .goes_by_address(&[0x0044_edb0, 0x00c8_5750])
         .inputs(&[Input::Flag, Input::Word])
         .setup(|e, c| {
             heap_world(e);
@@ -304,6 +319,7 @@ fn array_capacity() {
 fn array_header_release() {
     Diff::new(entry!(0x0080_7d60, telekinesis::array_header_release(Ptr)))
         .family(&magic::MAGIC)
+        .goes_by_address(&[0x0044_edb0, 0x00c8_5750])
         .inputs(&[Input::Flag, Input::Word])
         .setup(|e, c| {
             heap_world(e);
@@ -323,6 +339,7 @@ fn array_free_words() {
         0x0080_7dc0,
         telekinesis::array_free_words(u32, u32, u32)
     ))
+    .goes_by_address(&[0x0044_edb0, 0x00c8_5750])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .setup(|e, c| {
         heap_world(e);
@@ -416,6 +433,19 @@ fn contact() {
     Diff::new(entry!(0x0080_70d0, telekinesis::contact(Ptr, u32)))
         .family(&leaf::LEAVES)
         .family(&magic::MAGIC)
+        .goes_by_address(&[
+            0x0040_8d60,
+            0x0043_6aa0,
+            0x0044_0460,
+            0x0045_8620,
+            0x0045_8e20,
+            0x0056_f930,
+            0x0089_f4e0,
+            0x008a_ce90,
+            0x00a5_ecb0,
+            0x00aa_13e0,
+            0x00c7_fa90,
+        ])
         .inputs(&[Input::Flag, Input::Of(MASKS)])
         .setup(|e, c| {
             let bits = c.word(1);
@@ -510,8 +540,8 @@ fn contact() {
             e.register_double(0x0041_4430, |_, a| ret(a[0]));
             e.register_double(0x004b_29b0, |_, _| ret(0x3a3a));
             e.register_double(0x0045_8e20, nothing);
-            e.register_double(0x0091_85e0, |_, _| ret(0x99));
-            e.register_double(0x0081_5410, nothing);
+            let caster = super::actor_caster(e, CASTER, true);
+            e.register_double(0x0091_85e0, move |_, _| ret(caster));
             let listener = BLOCK + 0x700;
             e.mem.set_u32(listener + 0x650, CASTER);
             vec![listener, CONTACT]
@@ -623,18 +653,13 @@ fn world(e: &mut Engine) {
             0x0082_c000,
             0x0082_c660,
             0x0082_c810,
-            0x0080_2d90,
-            0x0080_2db0,
-            0x0080_2dd0,
             0x0082_cd10,
             0x0063_3c90,
             0x0066_b0d0,
             0x0045_cec0,
             0x0040_1000,
             0x0040_1030,
-            0x0080_4210,
             0x007d_f1d0,
-            0x0040_7820,
             0x0070_3390,
             0x0097_3fd0,
             0x0097_4a50,
@@ -645,7 +670,6 @@ fn world(e: &mut Engine) {
             0x0085_79e0,
             0x0048_39c0,
             0x00ec_43fb,
-            0x0080_7ac0,
             0x00b4_dec0,
             0x0096_1280,
             0x0095_f930,
@@ -659,13 +683,13 @@ fn world(e: &mut Engine) {
             0x004a_3e00,
             0x005d_bf20,
             0x0062_7920,
-            0x0081_82d0,
             0x0043_0830,
             0x00aa_13e0,
             0x0081_f580,
             0x0096_0520,
         ],
     );
+    super::effect_shader(e, 0);
     let hit = e.mem.alloc(0x6c);
     let hit_vtable = e.mem.alloc(0x100);
     e.mem.set_u32(hit_vtable, HIT_DELETE_FN);
@@ -709,6 +733,7 @@ fn copy_data_forwards() {
 fn object_word_getters() {
     Diff::new(entry!(0x0082_aee0, tk::tk_object_word_18(Ptr) -> u32))
         .family(&magic::MAGIC)
+        .goes_by_address(&[0x004a_e750, 0x0096_11e0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             world(e);
@@ -723,6 +748,7 @@ fn object_word_getters() {
         .assert_same();
     Diff::new(entry!(0x0082_aeb0, tk::tk_object_word_18_passed(Ptr) -> u32))
         .family(&magic::MAGIC)
+        .goes_by_address(&[0x004a_e750, 0x0096_11e0])
         .inputs(&[])
         .setup(|e, _| {
             world(e);
@@ -740,6 +766,7 @@ fn constructor_destructors_and_factory() {
     ))
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
+    .goes_by_address(&[0x0041_a250, 0x0063_3c90, 0x0066_b0d0, 0x0082_5c00])
     .inputs(&[
         Input::Word,
         Input::Of(&[super::BASE_SPELL]),
@@ -758,6 +785,7 @@ fn constructor_destructors_and_factory() {
     .assert_same();
     Diff::new(entry!(0x0082_a540, tk::tk_destroy(Ptr)))
         .family(&magic::MAGIC)
+        .goes_by_address(&[0x0045_cec0, 0x0048_3710])
         .inputs(&[])
         .setup(|e, _| {
             world(e);
@@ -798,6 +826,13 @@ fn copy_makes_a_new_effect_and_fills_it() {
     Diff::new(entry!(0x0082_a5a0, tk::tk_copy(Ptr) -> u32))
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
+        .goes_by_address(&[
+            0x0040_1000,
+            0x0041_a250,
+            0x0063_3c90,
+            0x0066_b0d0,
+            0x0082_5c00,
+        ])
         .inputs(&[])
         .setup(|e, _| {
             world(e);
@@ -821,6 +856,7 @@ fn start_takes_the_interface_reference() {
         Diff::new(entry!(0x0082_a670, tk::tk_start(Ptr)))
             .family(&magic::MAGIC)
             .family(&leaf::LEAVES)
+            .goes_by_address(&[0x0040_1170, 0x0070_3390])
             .inputs(&[])
             .setup(move |e, _| {
                 world(e);
@@ -852,10 +888,36 @@ fn create_spring_with_and_without_an_object() {
     Diff::new(entry!(0x0082_a6a0, tk::tk_create_spring(Ptr)))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_1000,
+            0x0040_1170,
+            0x0043_9180,
+            0x0043_9ef0,
+            0x0043_b4d0,
+            0x0043_b4f0,
+            0x0045_8620,
+            0x0047_c850,
+            0x004a_e750,
+            0x0065_3270,
+            0x006c_0100,
+            0x006c_1da0,
+            0x006c_1dd0,
+            0x006f_a820,
+            0x007d_f1d0,
+            0x008a_ff80,
+            0x008c_71b0,
+            0x0096_a350,
+            0x0097_3fd0,
+            0x00aa_13e0,
+        ])
         .inputs(&[Input::Of(words)])
         .setup(|e, c| {
             world(e);
             let word = c.word(0);
+            let owner = e.mem.alloc(0x220);
+            let listeners = e.mem.alloc(0x10);
+            e.mem.set_u32(owner + 0x214, listeners);
+            e.register_double(0x004a_e750, move |_, _| owner.into_ret());
             let this = effect(e);
             if word & 1 != 0 {
                 e.mem.set_u32(this + REFERENCE, 0);
@@ -889,8 +951,7 @@ fn create_spring_with_and_without_an_object() {
             });
             e.register(0x0040_1000, |e, a| e.mem.alloc(a[0]).into_ret());
             if word & 256 != 0 {
-                e.register(0x007d_f1d0, |_, _| 0x4600u32.into_ret());
-                e.register(0x0040_7820, |_, _| 0x4700u32.into_ret());
+                super::effect_shader(e, 0x4600);
                 e.register(0x0081_f580, |_, a| a[0].into_ret());
                 e.register_double(HIT_C4_FN, move |_, _| u32::from(word & 512 != 0).into_ret());
             }
@@ -915,6 +976,7 @@ fn small_helpers() {
         .assert_same();
     Diff::new(entry!(0x0082_aa50, tk::tk_offset_to_object(Ptr, u32)))
         .family(&magic::MAGIC)
+        .goes_by_address(&[0x0045_8620, 0x004a_e750])
         .inputs(&[])
         .setup(|e, _| {
             world(e);
@@ -962,6 +1024,17 @@ fn update_follows_the_controls_and_the_countdown() {
     Diff::new(entry!(0x0082_aad0, tk::tk_update(Ptr, f32)))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_3e20,
+            0x0045_43c0,
+            0x0049_5460,
+            0x004a_e750,
+            0x0087_7720,
+            0x0089_f4e0,
+            0x008d_6f30,
+            0x0096_11e0,
+            0x00a2_4660,
+        ])
         .inputs(&[Input::Of(words), Input::F32])
         .setup(|e, c| {
             world(e);
@@ -1013,6 +1086,7 @@ fn finish_lets_go_and_ends_the_hit_effect() {
     Diff::new(entry!(0x0082_af60, tk::tk_finish(Ptr)))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x004a_e750, 0x007d_f1d0, 0x0096_11e0, 0x0097_4a50])
         .inputs(&[Input::Of(words)])
         .setup(|e, c| {
             world(e);
@@ -1028,6 +1102,7 @@ fn finish_lets_go_and_ends_the_hit_effect() {
     Diff::new(entry!(0x0082_afa0, tk::tk_let_go(Ptr)))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x004a_e750, 0x0096_11e0])
         .inputs(&[Input::Of(words)])
         .setup(|e, c| {
             world(e);
@@ -1046,7 +1121,9 @@ fn finish_lets_go_and_ends_the_hit_effect() {
 fn save_load_and_finish_init() {
     let setup = |e: &mut Engine, _c: &engine_core::typed::diff::Case| {
         world(e);
+        super::active_effect::save_game(e, 0x71);
         let this = effect(e);
+        e.mem.set_u32(this + 0x28, 0);
         e.mem.set_u32(this + 0x50, 0x1111_2222);
         vec![this, 9]
     };
@@ -1074,6 +1151,7 @@ fn save_load_and_finish_init() {
     for id in [0u32, 1] {
         Diff::new(entry!(0x0082_b300, tk::tk_finish_init_load_game(Ptr, u32)))
             .family(&magic::MAGIC)
+            .goes_by_address(&[0x0048_39c0])
             .inputs(&[])
             .setup(move |e, _| {
                 world(e);

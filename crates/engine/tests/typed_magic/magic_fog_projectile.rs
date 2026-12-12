@@ -388,6 +388,7 @@ fn particles_are_scaled_through_the_tree() {
             0x0043_b4a0,
             0x0065_3270,
         ])
+        .goes_by_address(&[0x0063_9aa0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             let is_system = case.word(0) != 0;
@@ -527,6 +528,7 @@ fn controller_setup_asks_the_reference_first() {
             0x00c6_de10,
             0x00c7_0c90,
         ])
+        .goes_by_address(&[0x004b_ae00, 0x0080_6eb0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             let has_world = case.word(0) != 0;
@@ -716,6 +718,7 @@ fn load_reads_the_records() {
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0081_9830])
         .goes_by_address(&[0x0040_1000, 0x0040_1460, 0x0048_4d00, 0x0048_4d40])
+        .goes_by_address(&[0x0081_aa80])
         .inputs(&[Input::Of(&[0x2f, 0x71]), Input::Flag])
         .setup(|e, case| {
             let version = case.word(0) as u8;

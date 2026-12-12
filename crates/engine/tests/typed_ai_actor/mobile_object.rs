@@ -386,7 +386,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0057_4900, answers::<T_FLAG_TEST>);
     e.register(0x0071_7e50, answers::<T_ARRAY>);
     e.register(0x005d_43c0, answers::<T_EXTRA_LIST>);
-    e.register(0x005e_3fa0, answers::<T_VALUE>);
     e.register(0x0056_7400, answers_float::<T_SCALE>);
     e.register(0x0057_b0a0, answers_float::<T_HEIGHT>);
     e.register(0x005c_0880, answers::<T_STATE>);

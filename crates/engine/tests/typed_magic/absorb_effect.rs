@@ -98,7 +98,6 @@ fn destructor_doubles(e: &mut Engine) {
     pointers(e);
     e.register(0x00bc_1470, ok);
     e.register(0x0096_11e0, |_, _| ret(0));
-    e.register(0x0080_d930, ok);
     e.register(0x0040_1030, ok);
 }
 
@@ -160,14 +159,17 @@ fn constructor_sets_the_vtable_and_four_null_pointers() {
         effect::fn_00802cb0(Ptr, u32, u32, u32) -> Ptr
     ))
     .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
+    .goes_by_address(&[0x0082_ba60])
+    .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .max_cases(64)
     .setup(|e, case| {
         pointers(e);
-        e.register(0x0082_ba60, ok);
         let this = e.mem.alloc(0x5c);
         e.mem.set_u32(this + 0x58, 7);
-        vec![this, case.word(0), case.word(1), case.word(2)]
+        let (spell, item) =
+            super::active_effect_lifetime::spell_and_item(e, case.word(1), case.word(2));
+        vec![this, case.word(0), spell, item]
     })
     .run()
     .assert_same();
@@ -182,10 +184,12 @@ fn scalar_deleting_destructor_deletes_with_flag_one() {
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1030, 0x0045_cec0, 0x0066_b0d0])
+    .goes_by_address(&[0x0048_3710])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         destructor_doubles(e);
         let this = e.mem.alloc(0x5c);
+        super::active_effect_lifetime::stop_sound(e, true);
         vec![this, case.word(0)]
     })
     .run()
@@ -197,6 +201,7 @@ fn destructor_stops_the_bolt_and_gives_the_node_back() {
     Diff::new(entry!(0x0080_2e20, effect::absorb_effect_destructor(Ptr)))
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0045_cec0, 0x0066_b0d0, 0x0096_11e0])
+        .goes_by_address(&[0x0080_d930])
         .setup(|e, _| {
             destructor_doubles(e);
             let owner = object(e, &[(0xe8, 0x0900_00e8)]);
@@ -205,6 +210,7 @@ fn destructor_stops_the_bolt_and_gives_the_node_back() {
             let this = e.mem.alloc(0x5c);
             e.mem.set_u32(this + 0x4c, 0x4c4c);
             e.mem.set_u32(this + 0x58, 0x5858);
+            super::active_effect_lifetime::stop_sound(e, true);
             vec![this]
         })
         .run()
@@ -216,14 +222,15 @@ fn copy_builds_a_new_effect_from_three_words() {
     Diff::new(entry!(0x0080_2f40, effect::absorb_effect_copy(Ptr) -> u32))
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0040_1000, 0x0063_3c90, 0x0066_b0d0])
+        .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0, 0x0082_5c00])
         .setup(|e, _| {
             pointers(e);
-            e.register(0x0082_ba60, ok);
             let block = e.mem.alloc(0x5c);
             e.register_double(0x0040_1000, move |_, _| ret(block));
             let this = effect(e, 1.0);
             e.mem.set_u32(this + 0x28, 0x28);
-            e.mem.set_u32(this + 8, 8);
+
+            super::active_effect_lifetime::copy_source(e, this);
             vec![this]
         })
         .run()
@@ -238,14 +245,16 @@ fn create_allocates_and_constructs() {
     ))
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0040_1000, 0x0063_3c90, 0x0066_b0d0])
+    .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0, 0x0082_5c00])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .max_cases(64)
     .setup(|e, case| {
         pointers(e);
-        e.register(0x0082_ba60, ok);
         let block = e.mem.alloc(0x5c);
         e.register_double(0x0040_1000, move |_, _| ret(block));
-        vec![case.word(0), case.word(1), case.word(2)]
+        let (spell, item) =
+            super::active_effect_lifetime::spell_and_item(e, case.word(1), case.word(2));
+        vec![case.word(0), spell, item]
     })
     .run()
     .assert_same();
@@ -310,7 +319,6 @@ fn update_doubles(e: &mut Engine, _caster: u32, target: u32) {
     globals(e);
     pointers(e);
     e.register(0x0082_c660, ok);
-    e.register(0x0080_3e80, ok);
     e.register(0x0070_5cf0, |_, _| ret(0));
     e.register(0x0049_5460, |_, _| st0(2.0));
     super::target_of_effect(e, target);

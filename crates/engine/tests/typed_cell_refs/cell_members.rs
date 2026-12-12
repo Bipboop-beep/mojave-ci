@@ -1206,6 +1206,7 @@ fn set_lowest_process_to_middle_low() {
     .extra_list_case()
     .family(&game_update::GAME_UPDATE)
     .goes_by_address(MIDDLE_LOW_BY_ADDRESS)
+    .goes_by_address(&[0x0040_f410])
     .inputs(&[Input::Of(SEEDS), Input::Of(BYTES)])
     .max_cases(SEEDS.len() * BYTES.len())
     .setup(|e, case| vec![middle_low_world(e, case.word(0)), case.word(1)])

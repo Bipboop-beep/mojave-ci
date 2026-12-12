@@ -176,7 +176,6 @@ fn stand_ins(e: &mut Engine) {
             ret(block(e, a[0]))
         }
     });
-    e.register(0x0040_e690, |_, a| ret(a[0]));
     e.register(0x0040_e9c0, |e, a| {
         e.mem.set_u32(CONTROL + 4 * C_ARMED, 1);
         ret(e.mem.u32(a[0]) & 1)
@@ -627,6 +626,7 @@ fn copy_leveled_list() {
         unplaced_members::copy_leveled_list(u32, u32)
     ))
     .leveled()
+    .goes_by_address(&[0x0063_f7b0])
     .run()
     .assert_same();
 }

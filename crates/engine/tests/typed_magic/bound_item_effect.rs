@@ -106,13 +106,16 @@ fn constructor_sets_the_vtable_and_clears_the_state() {
         0x0080_7e10,
         effect::fn_00807e10(Ptr<BoundItemEffect>, u32, u32, u32) -> u32
     ))
+    .goes_by_address(&[0x0080_6c20])
+    .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .max_cases(32)
     .setup(|e, case| {
         let this = rig(e);
         e.mem.write(this + 0x4c, &[0xff; 0x60]);
-        e.register(0x0080_6c20, ok);
-        vec![this, case.word(0), case.word(1), case.word(2)]
+        let (spell, item) =
+            super::active_effect_lifetime::spell_and_item(e, case.word(1), case.word(2));
+        vec![this, case.word(0), spell, item]
     })
     .run()
     .assert_same();
@@ -127,11 +130,12 @@ fn scalar_deleting_destructor_deletes_only_with_bit_0() {
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1030])
+    .goes_by_address(&[0x0048_3710])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = rig(e);
         e.register(0x0040_1030, ok);
-        e.register(0x0080_d930, ok);
+        super::active_effect_lifetime::stop_sound(e, true);
         vec![this, case.word(0)]
     })
     .run()
@@ -146,13 +150,13 @@ fn destructor_releases_cached_models_and_item_changes() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0048_cee0, 0x005f_0cc0, 0x00ec_43fb])
+    .goes_by_address(&[0x0080_d930])
     .setup(|e, _| {
         let this = rig(e);
         e.register(0x0044_5300, ok);
         e.register(0x0041_afa0, ok);
         e.register(0x004b_c780, ok);
         e.register(0x0044_59e0, ok);
-        e.register(0x0080_d930, ok);
         let weapon = model_form(e, 0x77);
         let weapon_change = change(e, 0x5000);
         e.set(
@@ -178,6 +182,7 @@ fn destructor_releases_cached_models_and_item_changes() {
                 (0x6000, 0x0118_3978, 0x6100),
             ],
         );
+        super::active_effect_lifetime::stop_sound(e, true);
         vec![this]
     })
     .run()
@@ -193,10 +198,10 @@ fn copy_copies_items_and_queues_the_cached_models() {
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1000, 0x0048_cee0, 0x00ec_43fb])
+    .goes_by_address(&[0x0041_a250, 0x0082_5c00])
     .setup(|e, _| {
         let this = rig(e);
         e.register(0x0040_1000, |e, a| e.mem.alloc(a[0]).into_ret());
-        e.register(0x0080_6c20, ok);
         e.register(0x004b_c780, ok);
         e.register(0x004b_c650, |_, a| a[0].into_ret());
         e.register(0x0044_4040, ok);
@@ -219,6 +224,7 @@ fn copy_copies_items_and_queues_the_cached_models() {
             e,
             &[(0x5000, 0x0118_3998, weapon), (0x6000, 0x0118_3978, 0x6100)],
         );
+        super::active_effect_lifetime::copy_source(e, this);
         vec![this]
     })
     .run()
@@ -233,15 +239,17 @@ fn fn_008085f0_allocates_and_constructs() {
     ))
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0040_1000])
+    .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0, 0x0082_5c00])
     .inputs(&[Input::Word, Input::Word, Input::Word, Input::Flag])
     .max_cases(32)
     .setup(|e, case| {
         rig(e);
-        e.register(0x0080_6c20, ok);
         let block = e.mem.alloc(0xac);
         let made = case.word(3) != 0;
         e.register_double(0x0040_1000, move |_, _| ret(if made { block } else { 0 }));
-        vec![case.word(0), case.word(1), case.word(2)]
+        let (spell, item) =
+            super::active_effect_lifetime::spell_and_item(e, case.word(1), case.word(2));
+        vec![case.word(0), spell, item]
     })
     .run()
     .assert_same();
@@ -315,7 +323,6 @@ fn update_waits_for_the_appear_time_then_summons() {
         e.register(0x0059_bb30, |_, _| ret(0));
         e.register(0x0067_33e0, |_, _| ret(0));
         casts(e, &[]);
-        e.register(0x0080_3e80, ok);
         vec![this, 0]
     })
     .run()
@@ -348,7 +355,6 @@ fn update_keeps_the_weapon_set_up_and_dispels_for_the_player() {
         e.mem.set_u32(held, lists);
         e.register(0x008a_6970, |_, _| ret(0));
         e.register(0x0041_ab70, ok);
-        e.register(0x0080_3e80, ok);
         vec![this, 0]
     })
     .run()
@@ -488,7 +494,6 @@ fn summon_remembers_the_worn_items_an_armor_displaces() {
         e.register(0x0044_59e0, ok);
         e.register(0x0041_ab70, ok);
         e.register(0x0080_4210, ok);
-        e.register(0x0080_3e80, ok);
         vec![this]
     })
     .run()

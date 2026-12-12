@@ -151,8 +151,7 @@ fn world(e: &mut Engine, is_player: bool, damage: f64) -> World {
     e.register(0x0057_b0a0, |_, _| 10.0f64.into_ret());
     e.register_double(POSITION_FN, move |_, _| position.into_ret());
     e.register_double(0x0064_9390, move |_, _| damage.into_ret());
-    e.register(0x007d_f1d0, |_, _| 0x8800u32.into_ret());
-    e.register(0x0040_7820, |_, _| 0x8900u32.into_ret());
+    super::effect_shader(e, 0x8800);
     e.register(0x0055_b980, |e, a| e.mem.u32(a[0] + 0x2c).into_ret());
     e.register_double(0x00aa_13e0, move |_, _| hit.into_ret());
     e.register(0x0081_f580, |_, a| a[0].into_ret());
@@ -178,8 +177,6 @@ fn world(e: &mut Engine, is_player: bool, damage: f64) -> World {
             0x0046_1310,
             0x0047_0470,
             0x0047_02f0,
-            0x0080_50d0,
-            0x0080_5330,
             0x0085_79b0,
             0x0085_79e0,
         ],
@@ -196,6 +193,7 @@ fn constructor_copy_and_factory() {
     ))
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
+    .goes_by_address(&[0x0041_a250])
     .inputs(&[
         Input::Word,
         Input::Of(&[SPELL_PTR]),
@@ -213,6 +211,7 @@ fn constructor_copy_and_factory() {
     .assert_same();
     Diff::new(entry!(0x0082_a0d0, sun::sun_make(u32, u32, u32) -> u32))
         .family(&magic::MAGIC)
+        .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .setup(|e, c| {
             world(e, false, 0.0);
@@ -228,6 +227,7 @@ fn copy_carries_the_fields() {
     Diff::new(entry!(0x0082_9ac0, sun::sun_copy(Ptr) -> u32))
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
+        .goes_by_address(&[0x0040_1000, 0x0041_a250])
         .inputs(&[])
         .setup(|e, _| {
             world(e, false, 0.0);
@@ -254,6 +254,17 @@ fn damage_gets_its_inputs() {
     Diff::new(entry!(0x0082_a1b0, sun::sun_damage(Ptr) -> f64))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0044_edb0,
+            0x0045_18e0,
+            0x0045_4b10,
+            0x0049_5460,
+            0x0059_5ea0,
+            0x0059_6030,
+            0x0082_5c00,
+            0x008d_6f30,
+            0x0096_6a20,
+        ])
         .inputs(&[Input::Of(words)])
         .setup(|e, c| {
             let w = world(e, false, 2.5);
@@ -275,6 +286,16 @@ fn is_causing_damage_only_for_the_player_target() {
     Diff::new(entry!(0x0082_a150, sun::sun_is_causing_damage(Ptr) -> bool))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0044_edb0,
+            0x0045_18e0,
+            0x0049_5460,
+            0x0059_5ea0,
+            0x0059_6030,
+            0x0082_5c00,
+            0x008d_6f30,
+            0x0096_6a20,
+        ])
         .inputs(&[Input::Of(words)])
         .setup(|e, c| {
             let w = world(e, true, 2.5);
@@ -305,6 +326,25 @@ fn update_damages_the_player() {
     Diff::new(entry!(0x0082_9bb0, sun::sun_update(Ptr, f32)))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_1000,
+            0x0040_3e20,
+            0x0044_edb0,
+            0x0045_18e0,
+            0x0045_4b10,
+            0x0047_0440,
+            0x0049_5460,
+            0x0055_b980,
+            0x0059_5ea0,
+            0x0059_6030,
+            0x007d_f1d0,
+            0x0082_5c00,
+            0x008a_7d50,
+            0x008d_6f30,
+            0x0096_6a20,
+            0x0097_3fd0,
+            0x00aa_13e0,
+        ])
         .inputs(&[Input::Of(words), Input::F32])
         .setup(|e, c| {
             let w = world(
@@ -335,6 +375,16 @@ fn hit_effect_on_is_skipped_or_deleted() {
     Diff::new(entry!(0x0082_9e00, sun::sun_set_hit_effect(Ptr, u8)))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_1000,
+            0x0047_02f0,
+            0x0047_0440,
+            0x0047_0470,
+            0x0055_b980,
+            0x007d_f1d0,
+            0x0097_3fd0,
+            0x00aa_13e0,
+        ])
         .inputs(&[Input::Of(words)])
         .setup(|e, c| {
             let w = world(e, false, 2.5);
@@ -358,8 +408,10 @@ fn save_size_save_and_load_by_version() {
     for version in [0x71u32, 0x70] {
         let setup = move |e: &mut Engine, _c: &engine_core::typed::diff::Case| {
             let w = world(e, false, 0.0);
+            super::active_effect::save_game(e, version as u8);
+            e.mem.set_u32(w.this + CASTER, 0);
+            e.mem.set_u32(w.this + 0x24, 0);
             e.register_double(0x008d_f040, move |_, _| version.into_ret());
-            e.register(0x0080_4f80, |_, _| 0x30u32.into_ret());
             vec![w.this, 9]
         };
         Diff::new(entry!(0x0082_a390, sun::sun_get_save_size(Ptr, u32) -> u16))
@@ -370,6 +422,7 @@ fn save_size_save_and_load_by_version() {
             .assert_same();
         Diff::new(entry!(0x0082_a3e0, sun::sun_save_game(Ptr, u32)))
             .family(&magic::MAGIC)
+            .goes_by_address(&[0x0082_5c00])
             .inputs(&[])
             .setup(setup)
             .run()

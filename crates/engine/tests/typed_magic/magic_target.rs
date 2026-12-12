@@ -197,6 +197,7 @@ fn world(e: &mut Engine) {
         0x011d_3000,
         0x011d_4000,
         0x011d_8000,
+        0x011d_9000,
         0x011d_a000,
         0x011d_e000,
         0x011d_f000,
@@ -314,7 +315,6 @@ fn world(e: &mut Engine) {
         e.mem.set_u32(a[0] + 8, a[1]);
         ret(1)
     });
-    e.register(0x0070_52f0, |_, _| ret(1));
     // `sprintf`: its words, so that the comparison of the texts shows them.
     e.register(0x00ec_623a, |e, a| {
         for (k, &word) in a[1..8].iter().enumerate() {
@@ -677,11 +677,6 @@ fn update_world(e: &mut Engine) -> u32 {
     e.register(0x0040_3e60, |e, a| {
         ret(u32::from(e.mem.u32(a[0] + 0x8) & a[1] != 0))
     });
-    e.register(0x0080_3e80, |e, a| {
-        let flags = e.mem.u32(a[0] + FLAGS);
-        e.mem.set_u32(a[0] + FLAGS, flags | a[1]);
-        ret(0)
-    });
     this
 }
 
@@ -696,6 +691,7 @@ fn magic_target_update_walk() {
     ))
     .target()
     .goes_by_address(&[0x0040_6cc0, 0x006b_9130, 0x0083_3c20])
+    .goes_by_address(&[0x0063_9b40])
     .inputs(&[
         // Where the effect is.
         Input::Of(&[0, 1, 2, 3]),
@@ -870,6 +866,7 @@ fn magic_target_dispel() {
         target::dispel(Ptr<target::MagicTarget>, u32, u32, u32)
     ))
     .target()
+    .goes_by_address(&[0x0063_9b40])
     .inputs(&[
         Input::Of(MATCH_LISTS),
         Input::Of(&[0, CASTER_A, CASTER_B]),
@@ -1658,6 +1655,7 @@ fn magic_target_add_target() {
         adding::add_target(Ptr<target::MagicTarget>, u32, u32, u32, u32) -> bool
     ))
     .adding_target()
+    .goes_by_address(&[0x0063_9b40])
     .inputs(&[
         Input::Of(&[1, 0, 2]),
         Input::Of(&[0, ARCHETYPE_40]),
@@ -1694,6 +1692,7 @@ fn magic_target_check_add_effect_refusals() {
         adding::check_add_effect(Ptr<target::MagicTarget>, u32, u32, u32) -> bool
     ))
     .adding_target()
+    .goes_by_address(&[0x0063_9b40])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
         // The spell type, the archetype's flags and the spell's slot 0x1c.
@@ -1750,6 +1749,7 @@ fn magic_target_check_add_effect_usage_monitor() {
         adding::check_add_effect(Ptr<target::MagicTarget>, u32, u32, u32) -> bool
     ))
     .adding_target()
+    .goes_by_address(&[0x0063_9b40])
     .inputs(&[
         Input::Of(CHOICES_16),
         Input::Of(ENDS),
@@ -1827,6 +1827,7 @@ fn magic_target_check_add_effect_duration() {
         adding::check_add_effect(Ptr<target::MagicTarget>, u32, u32, u32) -> bool
     ))
     .adding_target()
+    .goes_by_address(&[0x0063_9b40])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0, 1]),
@@ -1884,6 +1885,7 @@ fn magic_target_check_add_effect_limb() {
         adding::check_add_effect(Ptr<target::MagicTarget>, u32, u32, u32) -> bool
     ))
     .adding_target()
+    .goes_by_address(&[0x0063_9b40])
     .inputs(&[
         Input::Of(&[0x22, 0x23, 0x21, 0x24]),
         Input::Of(&[0x011a_13d0, 0x011a_118c, 0]),
@@ -1928,6 +1930,7 @@ fn magic_target_add_target_takes_the_picked_limb() {
     ))
     .target()
     .ignore_calls(&[0x0081_0fd0, 0x0040_3c80, 0x0070_ed80, 0x0055_9450])
+    .goes_by_address(&[0x0063_9b40])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _| adding_limb(e).0)
     .run()
@@ -1948,6 +1951,7 @@ fn magic_target_check_add_effect_replaces() {
         adding::check_add_effect(Ptr<target::MagicTarget>, u32, u32, u32) -> bool
     ))
     .adding_target()
+    .goes_by_address(&[0x0063_9b40])
     .inputs(&[
         Input::Of(&[0, 5, 6, 7, 8, 9, 4]),
         Input::Of(&[0x4120_0000, 0, 0x8000_0000, 0xbf80_0000, 0x7fc0_0000]),
@@ -1994,6 +1998,7 @@ fn magic_target_check_add_effect_excludes() {
         adding::check_add_effect(Ptr<target::MagicTarget>, u32, u32, u32) -> bool
     ))
     .adding_target()
+    .goes_by_address(&[0x0063_9b40])
     .inputs(&[
         Input::Of(CHOICES_16),
         Input::Of(ENDS),
@@ -2203,6 +2208,7 @@ fn magic_target_dispel_queued_spells() {
         target::dispel_queued_spells(Ptr<target::MagicTarget>)
     ))
     .target()
+    .goes_by_address(&[0x0063_9b40])
     .inputs(&[Input::Of(CHOICES_16), Input::Of(&[0, 1])])
     .setup(|e, case| {
         world(e);
@@ -2323,6 +2329,7 @@ fn magic_target_dispel_source() {
         target::dispel_source(Ptr<target::MagicTarget>, u32, bool)
     ))
     .target()
+    .goes_by_address(&[0x0063_9b40])
     .inputs(&[
         Input::Of(CHOICES_64),
         Input::Of(&[0x50_0001, 0]),

@@ -817,23 +817,36 @@ pub fn second_location(e: &mut Engine, this: u32) -> u32 {
     e.mem.u32(at(data, offset))
 }
 
+fn primary_location(e: &mut Engine, package: u32) -> u32 {
+    typed_call!(
+        crate::ai_queries::FAMILY,
+        0x0055_b980,
+        crate::ai_queries::queries::word_at_2c(e, package)
+    )
+}
+
+fn read_second_location(e: &mut Engine, package: u32) -> u32 {
+    typed_call!(FAMILY, 0x0067_2dd0, second_location(e, package))
+}
+
 // Typed from 00672f20
 /// `TESPackage::GetPackageSearchLocation` (Xbox PDB): the package's own location for the types 0,
 /// 0xc, 0x11 and 0x1c; for 2, 3, 8 and 0x10 the second location, or the own location when the
 /// second one is of location type 7; null for the others.
 pub fn search_location(e: &mut Engine, this: u32) -> u32 {
-    match pack_type(e, this) {
-        0 | 0xc | 0x11 | 0x1c => e.mem.u32(at(this, LOCATION)),
+    const LOCATION_TYPE: u32 = 0x0067_8ca0;
+    match typed_call!(
+        crate::ai_queries::FAMILY,
+        0x0041_ca90,
+        crate::ai_queries::queries::package_type(e, this)
+    ) {
+        0 | 0xc | 0x11 | 0x1c => primary_location(e, this),
         2 | 3 | 8 | TYPE_USE_WEAPON => {
-            let second = engine_core::typed_call!(
-                crate::forms::FAMILY,
-                0x0067_2dd0,
-                second_location(e, this)
-            );
-            if second != 0 && i32::from(e.mem.i8(second)) == LOCATION_TYPE_SEVEN {
-                e.mem.u32(at(this, LOCATION))
+            let second = read_second_location(e, this);
+            if second != 0 && e.call(LOCATION_TYPE, &args![second]).i32() == LOCATION_TYPE_SEVEN {
+                primary_location(e, this)
             } else {
-                second
+                read_second_location(e, this)
             }
         }
         _ => 0,
@@ -1169,14 +1182,11 @@ pub fn init_item(e: &mut Engine, this: u32) {
         return;
     }
     let warnings_before = e.call(WARNING_COUNT, &[]).u32();
-    let location = e.mem.u32(at(this, LOCATION));
-    if location != 0 {
-        e.call(LOCATION_INIT_ITEM, &args![location, this]);
-    }
-    let second =
-        engine_core::typed_call!(crate::forms::FAMILY, 0x0067_2dd0, second_location(e, this));
-    if second != 0 {
-        e.call(LOCATION_INIT_ITEM, &args![second, this]);
+    for get_location in [primary_location, read_second_location] {
+        if get_location(e, this) != 0 {
+            let location = get_location(e, this);
+            e.call(LOCATION_INIT_ITEM, &args![location, this]);
+        }
     }
     let target = e.mem.u32(at(this, TARGET));
     if target != 0 {

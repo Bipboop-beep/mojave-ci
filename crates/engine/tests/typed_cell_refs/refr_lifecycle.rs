@@ -585,6 +585,7 @@ fn save_controller_manager() {
     ))
     .save_load()
     .goes_by_address(&[0x0086_5e70, 0x0086_5f20, 0x0086_5ff0])
+    .goes_by_address(&[0x004e_fc90])
     .run()
     .assert_same();
 }
@@ -597,6 +598,7 @@ fn load_controller_manager() {
     ))
     .save_load()
     .goes_by_address(&[0x0048_fef0, 0x0086_49a0, 0x0086_4a60])
+    .goes_by_address(&[0x004e_eb00, 0x004e_fd10, 0x0063_9aa0])
     .run()
     .assert_same();
 }
@@ -843,6 +845,7 @@ fn set_targeted() {
 fn extra_92_flag_4() {
     Diff::new(entry!(0x0056_5050, refr_lifecycle::extra_92_flag_4(u32) -> bool))
         .on_reference()
+        .goes_by_address(&[0x0052_7080])
         .run()
         .assert_same();
 }

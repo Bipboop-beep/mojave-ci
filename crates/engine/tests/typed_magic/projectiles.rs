@@ -25,6 +25,7 @@ fn record_float_at_8() {
         0x0080_f790,
         projectiles::record_float_at_8(Ptr, u32) -> f32
     ))
+    .goes_by_address(&[0x0043_0830])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         e.mem.map(BLOCK, 0x1000);
@@ -116,6 +117,7 @@ fn magic_ball_projectile_construct() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1000, 0x0041_a250, 0x0092_eb50])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         projectile_world(e, 0);
@@ -133,6 +135,7 @@ fn magic_ball_projectile_delete() {
         0x0080_f7e0,
         projectiles::magic_ball_projectile_delete(Ptr, u32) -> Ptr
     ))
+    .goes_by_address(&[0x0040_1030, 0x0080_fb30])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         e.mem.map(BLOCK, 0x1000);
@@ -152,6 +155,13 @@ fn magic_bolt_projectile_construct() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0041_a250,
+        0x0063_3c90,
+        0x0066_b0d0,
+        0x0092_eb50,
+    ])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         projectile_world(e, 0);
@@ -166,7 +176,6 @@ fn magic_bolt_projectile_construct() {
         );
         e.register_double(0x0063_3c90, |_, _| Ret::default());
         e.register_double(0x0066_b0d0, |_, _| Ret::default());
-        e.register_double(0x0081_33d0, nothing);
         let this = BLOCK;
         for i in 0..0x38 {
             e.mem.set_u32(this + 4 * i, 0xffff_ffff);
@@ -202,6 +211,7 @@ fn magic_bolt_projectile_delete() {
         0x0081_1950,
         projectiles::magic_bolt_projectile_delete(Ptr, u32) -> Ptr
     ))
+    .goes_by_address(&[0x0040_1030, 0x0081_1e10])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         e.mem.map(BLOCK, 0x1000);
@@ -217,6 +227,7 @@ fn magic_bolt_projectile_delete() {
 fn member_high_half() {
     Diff::new(entry!(0x0081_9250, projectiles::member_high_half(Ptr) -> u32))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0043_b4f0])
         .inputs(&[Input::Flag, Input::Word])
         .setup(|e, c| {
             e.mem.map(BLOCK, 0x1000);
@@ -242,6 +253,7 @@ fn magic_fog_projectile_construct() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1000, 0x0041_a250, 0x0092_eb50])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         projectile_world(e, 0);
@@ -260,6 +272,7 @@ fn magic_fog_projectile_delete() {
         0x0081_9330,
         projectiles::magic_fog_projectile_delete(Ptr, u32) -> Ptr
     ))
+    .goes_by_address(&[0x0040_1030, 0x0081_96e0])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         e.mem.map(BLOCK, 0x1000);
@@ -277,6 +290,7 @@ fn load_game_buffer_destruct() {
         0x0081_db90,
         projectiles::load_game_buffer_destruct_entry(Ptr)
     ))
+    .goes_by_address(&[0x0086_46f0])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         e.mem.map(BLOCK, 0x1000);
@@ -294,6 +308,7 @@ fn load_game_buffer_delete() {
         projectiles::load_game_buffer_delete(Ptr, u32) -> Ptr
     ))
     .family(&magic::MAGIC)
+    .goes_by_address(&[0x0040_1030, 0x0086_46f0])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         e.mem.map(BLOCK, 0x1000);
@@ -312,6 +327,7 @@ fn magic_projectile_construct() {
         projectiles::magic_projectile_construct(Ptr) -> Ptr
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1000, 0x0092_eb50])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         projectile_world(e, 0x0081_dbb0);
@@ -337,6 +353,7 @@ fn magic_projectile_delete() {
         0x0081_dcd0,
         projectiles::magic_projectile_delete(Ptr, u32) -> Ptr
     ))
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         e.mem.map(BLOCK, 0x1000);
@@ -354,6 +371,7 @@ fn activate_and_slot() {
         0x0081_f1e0,
         projectiles::activate_and_slot(Ptr, u32, u32)
     ))
+    .goes_by_address(&[0x009d_9f40, 0x00c9_c1d0])
     .inputs(&[Input::Flag, Input::Word, Input::Word])
     .setup(|e, c| {
         e.mem.map(BLOCK, 0x1000);
@@ -378,6 +396,17 @@ fn apply_impulse() {
     ))
     .family(&leaf::LEAVES)
     .family(&magic::MAGIC)
+    .goes_by_address(&[
+        0x0040_3e20,
+        0x0043_b4d0,
+        0x0043_b4f0,
+        0x0048_3710,
+        0x004a_3e00,
+        0x004a_e750,
+        0x0062_7920,
+        0x009d_9f40,
+        0x00c9_c1d0,
+    ])
     .inputs(&[
         Input::Of(&[2, 8, 10, 14, 29, 3]),
         Input::Of(&[0x3f80_0000, 0xc000_0000]),

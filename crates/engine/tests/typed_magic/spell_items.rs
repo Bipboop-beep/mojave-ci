@@ -34,6 +34,7 @@ fn magic_spell_level() {
     // Flag 1 set or clear; the slot's float an ordinary one, one that rounds, a NaN.
     Diff::new(entry!(0x0040_e600, item::spell_level(u32) -> u32))
         .family(&magic::MAGIC)
+        .goes_by_address(&[0x0063_9b40])
         .max_cases(3 * 3)
         .inputs(&[Input::Of(ANSWERS), Input::Of(&[0, 1, 2])])
         .setup(|e, c| {

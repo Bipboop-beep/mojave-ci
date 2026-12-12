@@ -61,6 +61,7 @@ fn add_target_pair() {
     ))
     .family(&leaf::LEAVES)
     .family(&magic::MAGIC)
+    .goes_by_address(&[0x0040_1000])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -76,7 +77,6 @@ fn add_target_pair() {
         e.mem.set_u32(this + 0x98, 0x77);
         e.mem.set_u32(VTABLE + 4, 0x00ff_6004);
         e.register_double(0x00ff_6004, |_, _| ret(0xaaa0));
-        e.register_double(0x0081_0fd0, |e, a| ret(e.mem.u32(a[0] + 0x98)));
         let allocation_fails = c.word(4) != 0;
         e.register_double(0x0040_1000, move |e, _| {
             ret(if allocation_fails {
@@ -144,6 +144,15 @@ fn save_size() {
 fn add_debug_sphere() {
     Diff::new(entry!(0x0081_aab0, fog_projectile::add_debug_sphere(Ptr)))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_3e20,
+            0x0044_0460,
+            0x0045_34f0,
+            0x0093_1ed0,
+            0x00a5_a040,
+            0x00aa_13e0,
+            0x00c8_4470,
+        ])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, c| {
             e.mem.map(BLOCK, 0x1000);

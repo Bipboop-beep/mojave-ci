@@ -414,7 +414,13 @@ fn add_extra_copy_from(e: &mut Engine, list: u32, extra: u32, caller: u32, calle
         });
         // The audio buoy marker's copy is the dispatch family's empty body (`004534f0`, `RET 8`),
         // done in place: nothing.
-        if copy != NOTHING_2 {
+        if copy == 0x0058_9770 {
+            typed_call!(
+                super::FAMILY,
+                0x0058_9770,
+                super::audio_marker::copy(e, object, word)
+            );
+        } else if copy != NOTHING_2 {
             e.call(copy, &args![object, word]);
         }
         set_new_object(e, list, kind, object);

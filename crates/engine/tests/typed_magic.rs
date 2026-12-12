@@ -43,6 +43,30 @@ fn block(e: &mut Engine, size: u32, words: &[u32]) -> u32 {
 const ACTOR_TARGET: u32 = 0x94;
 const TARGET_IS_ACTOR: u32 = 0xc;
 
+fn actor_caster(e: &mut Engine, actor: u32, is_actor: bool) -> u32 {
+    const CASTER: u32 = 0x88;
+    const STATS_SLOT: u32 = 0x2c;
+    const CHECK_SLOT: u32 = 0x100;
+    let stats_table = e.mem.alloc(CHECK_SLOT + 4);
+    let stats = block(e, 4, &[stats_table]);
+    let check = stats_table + CHECK_SLOT;
+    e.mem.set_u32(check, check);
+    e.register_double(check, move |_, _| ret(u32::from(is_actor)));
+    let table = e.mem.alloc(STATS_SLOT + 4);
+    let getter = table + STATS_SLOT;
+    e.mem.set_u32(getter, getter);
+    e.register_double(getter, move |_, _| ret(stats));
+    e.mem.set_u32(actor + CASTER, table);
+    actor + CASTER
+}
+
+fn effect_shader(e: &mut Engine, shader: u32) {
+    const SHADER: u32 = 0x78;
+    let setting = e.mem.alloc(SHADER + 4);
+    e.mem.set_u32(setting + SHADER, shader);
+    e.register_double(0x007d_f1d0, move |_, _| ret(setting));
+}
+
 fn actor_target(e: &mut Engine, actor: u32) -> u32 {
     if actor == 0 {
         return 0;
