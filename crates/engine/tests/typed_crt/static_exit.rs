@@ -10,7 +10,7 @@ const DECREMENT: u32 = 0x00fd_f1c4;
 const DROP: u32 = 0x0400_0120;
 const EMPTY: u32 = 0x0400_0200;
 
-fn map_page(e: &mut Engine, address: u32) {
+pub(super) fn map_page(e: &mut Engine, address: u32) {
     e.map(address & !(PAGE - 1), PAGE);
 }
 fn with_counter(e: &mut Engine) {

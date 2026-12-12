@@ -45,6 +45,8 @@ mod stat;
 mod static_exit;
 #[path = "typed_crt/static_init.rs"]
 mod static_init;
+#[path = "typed_crt/static_settings.rs"]
+mod static_settings;
 #[path = "typed_crt/stdio.rs"]
 mod stdio;
 #[path = "typed_crt/text_arith.rs"]

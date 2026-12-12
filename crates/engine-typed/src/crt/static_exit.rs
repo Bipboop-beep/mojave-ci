@@ -58,28 +58,17 @@ fn release_handle(e: &mut Engine, import: u32, slot: u32) {
     e.call(import, &args![handle]);
 }
 
-fn remove_setting(e: &mut Engine, setting: u32, vtable: u32, get_collection: u32, singleton: u32) {
+fn remove_setting(e: &mut Engine, setting: u32, collection: super::static_settings::Collection) {
     const REMOVE_SLOT: u32 = 8;
     const BASE_DESTRUCTOR: u32 = 0x0040_4950;
-    e.mem.set_u32(setting, vtable);
-    e.call(get_collection, &[]);
-    let collection = e.mem.u32(singleton);
-    e.vcall(collection, REMOVE_SLOT, &args![setting]);
+    collection.visit(e, setting, REMOVE_SLOT);
     e.call(BASE_DESTRUCTOR, &args![setting]);
 }
-
 fn drop_ini_setting(e: &mut Engine, setting: u32) {
-    const VTABLE: u32 = 0x0101_7720;
-    const GET_COLLECTION: u32 = 0x0044_f570;
-    const COLLECTION: u32 = 0x011f_96a0;
-    remove_setting(e, setting, VTABLE, GET_COLLECTION, COLLECTION);
+    remove_setting(e, setting, super::static_settings::INI);
 }
-
 fn drop_pref_setting(e: &mut Engine, setting: u32) {
-    const VTABLE: u32 = 0x0102_2738;
-    const GET_COLLECTION: u32 = 0x004d_e4a0;
-    const COLLECTION: u32 = 0x011f_35a0;
-    remove_setting(e, setting, VTABLE, GET_COLLECTION, COLLECTION);
+    remove_setting(e, setting, super::static_settings::PREFS);
 }
 
 fn drop_map(e: &mut Engine, map: u32, derived: u32, base: u32) {
