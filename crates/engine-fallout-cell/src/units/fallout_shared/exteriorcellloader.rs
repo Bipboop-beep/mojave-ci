@@ -466,7 +466,7 @@ pub fn exterior_cell_loader_queue_cell_load(
     let allocation = e.call(0x0040_1000, &args![0x20u32]).u32();
     // 00528487-005284a9: a failed allocation gives a null task, which goes on below like
     // any other (the exe does not return here).
-    let task = if allocation == 0 {
+    let task: Ptr = if allocation == 0 {
         Ptr::NULL
     } else {
         e.call(

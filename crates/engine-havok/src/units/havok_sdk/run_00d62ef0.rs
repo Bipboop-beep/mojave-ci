@@ -83,7 +83,7 @@ fn allocate_agent_block(e: &mut Engine, size: u32) -> u32 {
 /// `+8`), or 0 when the constructor answers null.
 pub fn fn_00d62f20(e: &mut Engine, contexts: Ptr) -> u32 {
     let block = allocate_agent_block(e, 0x2c);
-    let viewer = e
+    let viewer: Ptr = e
         .call(
             0x00d6_2ef0,
             &engine_core::args![Ptr::<()>::new(block), contexts, 0u8],
@@ -101,7 +101,7 @@ pub fn fn_00d62f20(e: &mut Engine, contexts: Ptr) -> u32 {
 /// `00d62f20` otherwise.
 pub fn fn_00d62f60(e: &mut Engine, contexts: Ptr) -> u32 {
     let block = allocate_agent_block(e, 0x2c);
-    let viewer = e
+    let viewer: Ptr = e
         .call(
             0x00d6_2ef0,
             &engine_core::args![Ptr::<()>::new(block), contexts, 1u8],

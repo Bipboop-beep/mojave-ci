@@ -36,6 +36,7 @@ trait DestroyDiff {
 impl DestroyDiff for Diff {
     fn with_destroy(self, body: u32) -> Self {
         self.family(&DRAW_F)
+            .goes_by_address(&[body])
             .family(&CRT)
             .inputs(&[Input::Of(&[0, 1, 2, 3, 0xffff_fffe, u32::MAX])])
             .setup(move |e, c| {

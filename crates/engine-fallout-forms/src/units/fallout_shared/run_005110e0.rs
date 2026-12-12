@@ -410,7 +410,7 @@ pub fn fn_005111e0(e: &mut Engine, this: Ptr, form: u32) -> bool {
     }
     let compared = e.with_stack(0x10, |e, strings| {
         let strings = strings.addr();
-        let theirs = e
+        let theirs: Ptr = e
             .call(
                 0x0051_10e0,
                 &engine_core::args![Ptr::<()>::new(other), Ptr::<()>::new(strings)],

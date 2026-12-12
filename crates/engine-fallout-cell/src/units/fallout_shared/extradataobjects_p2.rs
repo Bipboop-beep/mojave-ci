@@ -708,7 +708,7 @@ pub fn extra_saved_havok_data_scalar_deleting_destructor(
 pub fn extra_saved_animation_delete_buffer(e: &mut Engine, this: Ptr<ExtraSavedAnimation>) {
     let buffer = e.get(this, ExtraSavedAnimation::pAnimationBuffer);
     e.with_stack(4, |e, holder| {
-        let built = e.call(HOLDER_CONSTRUCT, &args![holder, buffer]).ptr();
+        let built: Ptr = e.call(HOLDER_CONSTRUCT, &args![holder, buffer]).ptr();
         e.call(0x0043_5b20, &engine_core::args![built]);
     });
 }

@@ -5640,7 +5640,7 @@ pub(crate) fn save_file_time(e: &mut Engine, file: Ptr<SaveGameFile>) -> (u32, u
     e.call(MEMSET, &args![time, 0u32, 8u32]);
     if e.call(0x0085_feb0, &engine_core::args![file]).u8() != 0 {
         let scratch = e.mem.alloc(8);
-        let remembered = e
+        let remembered: Ptr = e
             .call(
                 0x0085_fe50,
                 &engine_core::args![file, Ptr::<()>::new(scratch)],

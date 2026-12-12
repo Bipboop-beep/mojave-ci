@@ -1307,7 +1307,8 @@ pub fn locimp_ctor(e: &mut Engine, this: Ptr, transparent: u32) -> Ptr {
     e.mem.set_u32(base + FIELD_C, 0);
     e.mem.set_u32(base + OFFSET_10, 0);
     e.mem.set_u32(base, LOCIMP_VFTABLE);
-    e.mem.set_u8(base + OFFSET_14, (transparent as u8));
+    e.mem
+        .set_u8(base + OFFSET_14, crate::crt::low_byte(transparent));
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0044_a4c0,

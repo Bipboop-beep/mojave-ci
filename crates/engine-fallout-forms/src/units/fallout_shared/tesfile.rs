@@ -744,7 +744,7 @@ pub fn fn_004709f0(e: &mut Engine, this: Ptr<TESFile>) {
     e.call(LIST_CLEAR, &args![list]);
     let first = e.call(0x0047_0b90, &engine_core::args![this]).u32();
     delete_list_items(e, first);
-    let list = e.call(0x0047_0b90, &engine_core::args![this]).ptr();
+    let list: Ptr = e.call(0x0047_0b90, &engine_core::args![this]).ptr();
     e.call(LIST_CLEAR, &args![list]);
     let buffer = e.get(this, TESFile::m_pBuffer);
     delete(e, buffer.addr());

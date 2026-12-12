@@ -29,14 +29,12 @@ fn destroy_from_00c6c410() {
     Diff::new(
         entry!(0x00cb_c8b0, destroy::ni_t_map_base_scalar_deleting_destructor(Ptr, u8) -> Ptr),
     )
-    .family(&HAVOK)
     .with_destroy(0x00cb_c720)
     .run()
     .assert_same();
     Diff::new(entry!(0x00cb_d4e0, destroy::ni_t_map_scalar_deleting_destructor(Ptr, u8) -> Ptr))
-        .family(&HAVOK)
         .with_destroy(0x00cb_c740)
         .run()
         .assert_same();
-    Diff::new(entry!(0x00cc_9dd0, destroy::bhk_mopp_bv_tree_shape_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&HAVOK).with_destroy(0x00cc_9c60).run().assert_same();
+    Diff::new(entry!(0x00cc_9dd0, destroy::bhk_mopp_bv_tree_shape_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x00cc_9c60).run().assert_same();
 }

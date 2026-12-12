@@ -387,7 +387,7 @@ fn construction_from_0070b5d0() {
 
 #[test]
 fn fields_from_0077f9c0() {
-    Diff::new(entry!(0x0077_f9c0, lifecycle::hudmainmenu_get(i32) -> i32))
+    Diff::new(entry!(0x0077_f9c0, lifecycle::hudmainmenu_square(i32) -> i32))
         .family(&INTERFACE)
         .with_method(&[Word], &[], &[], false)
         .run()

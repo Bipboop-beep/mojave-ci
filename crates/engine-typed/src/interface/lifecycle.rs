@@ -83,7 +83,10 @@ pub fn interfacemanager_update_fade_clock_read(e: &mut Engine, this: Ptr, key: u
     );
     e.mem.set_u32(this.addr() + U_KEY_DOWN_TIME, now);
     e.mem.set_u32(this.addr() + OFFSET_158, 0);
-    e.mem.set_i32(this.addr() + I_REPEATING_KEY, (key as i32));
+    e.mem.set_i32(
+        this.addr() + I_REPEATING_KEY,
+        i32::from_ne_bytes(key.to_ne_bytes()),
+    );
 }
 
 // Typed from 00716a10
@@ -389,7 +392,7 @@ pub fn hudmainmenu_invoke_in_order(e: &mut Engine, object: Ptr) {
 }
 
 // Typed from 0077f9c0
-pub fn hudmainmenu_get(e: &mut Engine, value: i32) -> i32 {
+pub fn hudmainmenu_square(_e: &mut Engine, value: i32) -> i32 {
     value.wrapping_mul(value)
 }
 
@@ -946,7 +949,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0076_8920, hackingmenu_grid_row(Ptr, u32)),
         entry!(0x0076_94f0, animating_text_terminal_io(Ptr) -> Ptr),
         entry!(0x0077_1520, hudmainmenu_invoke_in_order(Ptr)),
-        entry!(0x0077_f9c0, hudmainmenu_get(i32) -> i32),
+        entry!(0x0077_f9c0, hudmainmenu_square(i32) -> i32),
         entry!(0x0078_6bb0, list_box_base_construct(Ptr) -> Ptr),
         entry!(0x0078_8300, levelupmenu_construct(Ptr) -> Ptr),
         entry!(0x0078_8330, levelupmenu_query_allocate(Ptr, u32) -> u32),

@@ -617,7 +617,8 @@ pub fn bs_temp_effect_load_game_ov2(e: &mut Engine, this: Ptr, stream: u32) {
 // Typed from 00683460
 pub fn bstempeffectdebris_set_field_21(e: &mut Engine, this: Ptr, force_delete: u32) {
     const OFFSET_21: u32 = 0x21;
-    e.mem.set_u8(this.addr() + OFFSET_21, (force_delete as u8));
+    e.mem
+        .set_u8(this.addr() + OFFSET_21, crate::crt::low_byte(force_delete));
 }
 
 // Typed from 006836f0

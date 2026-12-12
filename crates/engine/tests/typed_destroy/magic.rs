@@ -6,7 +6,6 @@ use engine_typed::magic::{destroy, MAGIC};
 #[test]
 fn destroy_from_00402c60() {
     Diff::new(entry!(0x0040_2c60, destroy::scalar_deleting_destructor_2(Ptr, u32) -> Ptr))
-        .family(&MAGIC)
         .with_destroy(0x0040_2bc0)
         .run()
         .assert_same();
@@ -34,7 +33,7 @@ fn destroy_from_00402c60() {
     .with_destroy(0x0040_4c00)
     .run()
     .assert_same();
-    Diff::new(entry!(0x0040_4cd0, destroy::setting_collection_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&MAGIC).with_destroy(0x0040_4c80).run().assert_same();
+    Diff::new(entry!(0x0040_4cd0, destroy::setting_collection_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0040_4c80).run().assert_same();
     Diff::new(
         entry!(0x0040_5200, destroy::effectitem_scalar_deleting_destructor_3(Ptr, u32) -> Ptr),
     )
@@ -45,7 +44,6 @@ fn destroy_from_00402c60() {
     Diff::new(
         entry!(0x0040_53a0, destroy::ni_t_map_base_scalar_deleting_destructor_1(Ptr, u32) -> Ptr),
     )
-    .family(&MAGIC)
     .with_destroy(0x0040_5370)
     .run()
     .assert_same();
@@ -61,14 +59,12 @@ fn destroy_from_00402c60() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0040_9b10, destroy::scalar_deleting_destructor_4(Ptr, u32) -> Ptr))
-        .family(&MAGIC)
         .with_destroy(0x0040_9b40)
         .run()
         .assert_same();
     Diff::new(
         entry!(0x0040_e290, destroy::spellitem_scalar_deleting_destructor_1(Ptr, u32) -> Ptr),
     )
-    .family(&MAGIC)
     .with_destroy(0x0040_e2c0)
     .run()
     .assert_same();
@@ -87,7 +83,6 @@ fn destroy_from_00402c60() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0068_2490, destroy::ni_task_scalar_deleting_destructor(Ptr, u32) -> Ptr))
-        .family(&MAGIC)
         .with_destroy(0x0068_24c0)
         .run()
         .assert_same();
@@ -99,13 +94,12 @@ fn destroy_from_00402c60() {
     Diff::new(
         entry!(0x0068_2830, destroy::bs_temp_effect_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&MAGIC)
     .with_destroy(0x0068_2860)
     .run()
     .assert_same();
     Diff::new(entry!(0x0068_2ad0, destroy::bs_temp_effect_debris_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&MAGIC).with_destroy(0x0068_2f40).run().assert_same();
     Diff::new(entry!(0x0068_3710, destroy::bstempeffectdebris_scalar_deleting_destructor_1(Ptr, u32) -> Ptr)).family(&MAGIC).with_destroy(0x0068_3740).run().assert_same();
-    Diff::new(entry!(0x0068_3780, destroy::bstempeffectdebris_scalar_deleting_destructor_2(Ptr, u32) -> Ptr)).family(&MAGIC).with_destroy(0x0068_37f0).run().assert_same();
+    Diff::new(entry!(0x0068_3780, destroy::bstempeffectdebris_scalar_deleting_destructor_2(Ptr, u32) -> Ptr)).with_destroy(0x0068_37f0).run().assert_same();
     Diff::new(entry!(0x0068_38d0, destroy::bs_temp_effect_geometry_decal_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&MAGIC).with_destroy(0x0068_8770).run().assert_same();
     Diff::new(
         entry!(0x0068_85a0, destroy::ni_skin_instance_scalar_deleting_destructor(Ptr, u32) -> Ptr),
@@ -121,7 +115,6 @@ fn destroy_from_00402c60() {
 fn destroy_from_00688f90() {
     Diff::new(entry!(0x0068_8f90, destroy::bs_temp_effect_particle_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&MAGIC).with_destroy(0x0068_9720).run().assert_same();
     Diff::new(entry!(0x0068_abe0, destroy::scalar_deleting_destructor_64(Ptr, u32) -> Ptr))
-        .family(&MAGIC)
         .with_destroy(0x0068_ab80)
         .run()
         .assert_same();
@@ -131,7 +124,7 @@ fn destroy_from_00688f90() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0068_ace0, destroy::bstempeffectsimpledecal_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&MAGIC).with_destroy(0x0068_b080).run().assert_same();
-    Diff::new(entry!(0x0068_eb50, destroy::bstempeffectsimpledecal_scalar_deleting_destructor_1(Ptr, u32) -> Ptr)).family(&MAGIC).with_destroy(0x0068_eb30).run().assert_same();
+    Diff::new(entry!(0x0068_eb50, destroy::bstempeffectsimpledecal_scalar_deleting_destructor_1(Ptr, u32) -> Ptr)).with_destroy(0x0068_eb30).run().assert_same();
     Diff::new(
         entry!(0x0081_b6d0, destroy::magic_hit_effect_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )

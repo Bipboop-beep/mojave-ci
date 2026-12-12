@@ -374,7 +374,7 @@ pub fn fn_0044afb0(e: &mut Engine, value: u8, flags: Ptr) {
 pub fn fn_0044afe0(e: &mut Engine, this: Ptr, object: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), object.addr());
     if e.mem.u32(this.addr()) != 0 {
-        let held = Ptr::new(e.mem.u32(this.addr()));
+        let held: Ptr = Ptr::new(e.mem.u32(this.addr()));
         e.call(0x0044_b010, &engine_core::args![held]);
     }
     this
@@ -520,7 +520,7 @@ pub fn fn_0044b220(e: &mut Engine, this: Ptr, file: Ptr<LoadedFile>) -> Ptr {
 pub fn fn_0044b270(e: &mut Engine, this: Ptr, object: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), object.addr());
     if e.mem.u32(this.addr()) != 0 {
-        let held = Ptr::new(e.mem.u32(this.addr()));
+        let held: Ptr = Ptr::new(e.mem.u32(this.addr()));
         e.call(0x0044_b2a0, &engine_core::args![held]);
     }
     this

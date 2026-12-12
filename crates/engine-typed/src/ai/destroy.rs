@@ -4,15 +4,21 @@ use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 // Typed from 0063fa90
 pub fn lip_task_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0090_5c30;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0090_5c30,
+        crate::dispatch::forward::lipsyncbackgroundmanager_forward(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 008c8370
 pub fn aitaskmanager_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x008c_83a0;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x008c_83a0,
+        super::lifecycle::bs_xenon_tasklet_data_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -22,8 +28,7 @@ pub fn detection_task_data_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x008c_8430;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x008c_8430, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -33,8 +38,7 @@ pub fn animation_task_data_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x008c_8890;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x008c_8890, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -44,8 +48,7 @@ pub fn actor_update_task_data_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x008c_8a00;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x008c_8a00, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -55,8 +58,7 @@ pub fn package_update_task_data_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x008c_8b50;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x008c_8b50, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -66,22 +68,23 @@ pub fn actors_script_task_data_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x008c_9080;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x008c_9080, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 008c91a0
 pub fn movement_task_data_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x008c_91d0;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x008c_91d0, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 008c9ec0
 pub fn thread_context_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x008c_9ef0;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x008c_9ef0,
+        super::lifecycle::thread_context_destructor(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -91,15 +94,21 @@ pub fn ai_task_message_pool_array_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x008c_a350;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x008c_a350,
+        super::lifecycle::ai_task_message_pool_destructor(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 008ca540
 pub fn message_queue_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x008c_a500;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x008c_a500,
+        super::lifecycle::message_queue_destructor(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -109,8 +118,7 @@ pub fn common_message_queue_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x008c_a480;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x008c_a480, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -121,51 +129,56 @@ pub fn bs_player_distance_check_controller_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     const OBJECT_BYTES: u32 = 0x3c;
-    const DESTRUCTOR: u32 = 0x008d_1650;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x008d_1650,
+        super::lifecycle::bsplayerdistancecheckcontroller_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Sized(OBJECT_BYTES))
 }
 
 // Typed from 008d44d0
 pub fn creature_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x008d_45f0;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x008d_45f0, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 008d9890
 pub fn high_process_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x008d_98e0;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x008d_98e0, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 008d9f70
 pub fn muzzle_flash_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009b_adc0;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x009b_adc0, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 008df980
 pub fn highprocess_scalar_deleting_destructor_1(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const OBJECT_BYTES: u32 = 0x1c;
-    const DESTRUCTOR: u32 = 0x008d_f9b0;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x008d_f9b0,
+        super::lifecycle::ni_ref_object_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Sized(OBJECT_BYTES))
 }
 
 // Typed from 008f25e0
 pub fn highprocess_scalar_deleting_destructor_2(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009e_b660;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x009e_b660, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00905690
 pub fn highprocess_scalar_deleting_destructor_3(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0090_5650;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0090_5650,
+        super::lifecycle::highprocess_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -175,8 +188,7 @@ pub fn bst_common_ll_message_queue_actor_pathing_message_scalar_deleting_destruc
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0090_55c0;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x0090_55c0, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -186,8 +198,11 @@ pub fn bs_simple_array_tes_idle_form_p_1024_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0090_5910;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0090_5910,
+        super::lifecycle::highprocess_destruct_3(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -197,8 +212,7 @@ pub fn middle_high_process_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0091_4610;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x0091_4610, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -208,8 +222,11 @@ pub fn middlehighprocess_scalar_deleting_destructor_1(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0091_4ae0;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0091_4ae0,
+        super::lifecycle::middlehighprocess_deferred_hide_limb(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -219,92 +236,110 @@ pub fn middlehighprocess_scalar_deleting_destructor_2(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0091_57c0;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0091_57c0,
+        crate::dispatch::forward::middlehighprocess_forward_to_member_queued_file_pointer_release(
+            e,
+            crate::word_as(this)
+        )
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00937130
 pub fn modifierlist_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0093_7f40;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x0093_7f40, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 009398a0
 pub fn player_character_vector_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0093_98d0;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x0093_98d0, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 0096a700
 pub fn scalar_deleting_destructor_71(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0096_a730;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0096_a730,
+        crate::dispatch::forward::forward_19(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 0096a780
 pub fn scalar_deleting_destructor_72(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0096_a750;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0096_a750,
+        super::lifecycle::destruct_3(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 0096af60
 pub fn scalar_deleting_destructor_73(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0096_ad00;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0096_ad00,
+        super::lifecycle::destruct_4(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 0096af90
 pub fn scalar_deleting_destructor_74(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0096_a930;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0096_a930,
+        crate::dispatch::forward::forward_20(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00978f40
 pub fn beam_projectile_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0097_8f70;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0097_8f70,
+        super::lifecycle::beam_projectile_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 0097ab00
 pub fn combataction_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0097_9c80;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x0097_9c80, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 0097d740
 pub fn combatcontroller_scalar_deleting_destructor_1(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0097_d770;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x0097_d770, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 0097d960
 pub fn combatcontroller_scalar_deleting_destructor_2(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0099_7aa0;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x0099_7aa0, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 0097e460
 pub fn combat_planner_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0097_e3e0;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0097_e3e0,
+        super::lifecycle::combat_planner_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 0097fc40
 pub fn combatcontroller_scalar_deleting_destructor_3(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0099_3f70;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x0099_3f70, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -314,8 +349,11 @@ pub fn bs_simple_array_combat_procedure_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0098_2460;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0098_2460,
+        super::lifecycle::combatcontroller_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -325,64 +363,67 @@ pub fn a_star_search_combat_plan_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0098_2530;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0098_2530,
+        super::lifecycle::combatcontroller_destruct_2(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00983100
 pub fn combat_cover_map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0098_3130;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x0098_3130, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00983250
 pub fn combatcovermap_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0098_2d10;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x0098_2d10, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 009836a0
 pub fn ni_t_map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0098_3820;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x0098_3820, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 009838b0
 pub fn bs_simple_array_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0098_3700;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0098_3700,
+        super::lifecycle::bs_simple_array_destruct_4(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 009838e0
 pub fn ni_t_map_base_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0098_3880;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0098_3880,
+        super::lifecycle::combatcovermap_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00984af0
 pub fn scalar_deleting_destructor_75(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0098_4290;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x0098_4290, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00991050
 pub fn scalar_deleting_destructor_76(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0099_1150;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x0099_1150, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 009914d0
 pub fn scalar_deleting_destructor_77(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0098_5f90;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x0098_5f90, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -392,22 +433,27 @@ pub fn ni_t_map_actor_int64_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0099_3b60;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x0099_3b60, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00993c40
 pub fn combatmanager_scalar_deleting_destructor_1(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0099_3880;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0099_3880,
+        super::lifecycle::combatmanager_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00993c70
 pub fn combatmanager_scalar_deleting_destructor_2(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0099_1130;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0099_1130,
+        crate::dispatch::forward::forward_22(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -417,22 +463,23 @@ pub fn ni_t_map_base_actor_int64_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0099_3bc0;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0099_3bc0,
+        super::lifecycle::combatmanager_destruct_2(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 009a3ec0
 pub fn combat_target_map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009a_3ef0;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x009a_3ef0, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 009a3fb0
 pub fn combat_target_data_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009a_3db0;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x009a_3db0, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -442,8 +489,11 @@ pub fn ni_tmap_actor_combat_target_data_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009a_4420;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009a_4420,
+        super::lifecycle::ni_t_map_base_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -453,30 +503,34 @@ pub fn ni_tmap_base_actor_combat_target_data_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009a_4480;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009a_4480,
+        super::lifecycle::destruct_5(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 009ac1d0
 pub fn explosion_scalar_deleting_destructor_1(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009a_c5a0;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x009a_c5a0, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 009ac910
 pub fn explosion_scalar_deleting_destructor_2(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009a_c940;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009a_c940,
+        super::lifecycle::explosion_invoke_field_8(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 009ae250
 pub fn explosion_scalar_deleting_destructor_3(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const OBJECT_BYTES: u32 = 0x40;
-    const DESTRUCTOR: u32 = 0x00cb_c920;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x00cb_c920, &args![this]);
     release_after_destruction(e, this, flags, Storage::Sized(OBJECT_BYTES))
 }
 
@@ -486,8 +540,11 @@ pub fn bs_simple_array_body_part_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009b_7970;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009b_7970,
+        super::lifecycle::bs_simple_array_destruct_12(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -498,8 +555,7 @@ pub fn bhk_hinge_constraint_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     const OBJECT_BYTES: u32 = 0x10;
-    const DESTRUCTOR: u32 = 0x00cb_d970;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x00cb_d970, &args![this]);
     release_after_destruction(e, this, flags, Storage::Sized(OBJECT_BYTES))
 }
 
@@ -509,8 +565,11 @@ pub fn combat_procedure_activate_object_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009c_a740;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009c_a740,
+        super::lifecycle::combatprocedureactivateobject_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -520,15 +579,21 @@ pub fn combat_procedure_attack_grenade_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009c_afa0;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009c_afa0,
+        super::lifecycle::combatprocedureattackgrenade_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 009d5b10
 pub fn scalar_deleting_destructor_78(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009d_5b40;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009d_5b40,
+        super::lifecycle::destruct_6(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -538,8 +603,11 @@ pub fn combat_procedure_search_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009d_8c40;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009d_8c40,
+        super::lifecycle::combatproceduresearch_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -549,8 +617,11 @@ pub fn combat_procedure_switch_weapon_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009d_a7a0;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009d_a7a0,
+        super::lifecycle::combatprocedureswitchweapon_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -560,15 +631,21 @@ pub fn combat_procedure_use_combat_item_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009d_aa90;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009d_aa90,
+        super::lifecycle::combatprocedureusecombatitem_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 009dfe10
 pub fn actor_path_handler_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009d_fed0;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009d_fed0,
+        super::lifecycle::actor_path_handler_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -578,29 +655,37 @@ pub fn detailed_actor_path_handler_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009e_03e0;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x009e_03e0, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 009e9be0
 pub fn scalar_deleting_destructor_79(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009e_9c10;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009e_9c10,
+        crate::dispatch::forward::forward_23(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 009e9c60
 pub fn scalar_deleting_destructor_80(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009e_9c30;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009e_9c30,
+        super::lifecycle::ni_t_array_actor_destructor(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 009e9e00
 pub fn player_mover_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009e_9e30;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009e_9e30,
+        super::lifecycle::player_mover_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -610,29 +695,33 @@ pub fn virtual_actor_path_handler_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009e_a7c0;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x009e_a7c0, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 009ec640
 pub fn alarmpackage_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009e_c700;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009e_c700,
+        super::lifecycle::tes_package_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 009ed0a0
 pub fn back_up_package_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009e_d330;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009e_d330,
+        super::lifecycle::destruct_7(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 009edd50
 pub fn dialogue_package_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009e_df40;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x009e_df40, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -642,15 +731,13 @@ pub fn escort_actor_package_data_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009f_09b0;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x009f_09b0, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 009f1090
 pub fn flee_package_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009f_10c0;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x009f_10c0, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -660,8 +747,11 @@ pub fn guard_actor_package_data_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009f_2830;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009f_2830,
+        super::lifecycle::guardpackage_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -671,8 +761,7 @@ pub fn patrol_actor_package_data_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009f_2a70;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x009f_2a70, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -682,8 +771,7 @@ pub fn sand_box_actor_package_data_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009f_3a70;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x009f_3a70, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -693,22 +781,27 @@ pub fn bs_simple_array_sand_box_choice_list_item_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009f_61e0;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009f_61e0,
+        super::lifecycle::bs_simple_array_destruct_13(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 009f6680
 pub fn scalar_deleting_destructor_81(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009f_67b0;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009f_67b0,
+        super::lifecycle::search_package_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 009f73e0
 pub fn spectatorpackage_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009f_7410;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x009f_7410, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -718,8 +811,11 @@ pub fn bs_simple_array_spectator_threat_info_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009f_8b10;
-    e.call(DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009f_8b10,
+        super::lifecycle::bs_simple_array_destruct_14(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -729,15 +825,13 @@ pub fn spectator_threat_info_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009f_6c90;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x009f_6c90, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 009f9220
 pub fn trespass_package_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x009f_9450;
-    e.call(DESTRUCTOR, &args![this]);
+    e.call(0x009f_9450, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

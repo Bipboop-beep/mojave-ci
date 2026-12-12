@@ -111,7 +111,8 @@ pub fn bhkragdollcontroller_initialize_field_4(
     const OFFSET_4: u32 = 4;
     const OFFSET_8: u32 = 8;
     e.mem.set_u32(item.addr() + OFFSET_4, key);
-    e.mem.set_u16(item.addr() + OFFSET_8, (value as u16));
+    e.mem
+        .set_u16(item.addr() + OFFSET_8, crate::crt::low_half(value));
 }
 
 // Typed from 00c76010
@@ -2866,7 +2867,7 @@ pub fn hk_i_archive_construct(e: &mut Engine, this: u32, reader: u32, flag: u32)
     e.mem.set_u16(this + OFFSET_6, 1);
     e.mem.set_u32(this, IARCHIVE_VTABLE);
     e.mem.set_u32(this + OFFSET_8, reader);
-    e.mem.set_u8(this + FIELD_C, (flag as u8));
+    e.mem.set_u8(this + FIELD_C, crate::crt::low_byte(flag));
     e.call(0x00c9_0510, &args![reader]);
     this
 }

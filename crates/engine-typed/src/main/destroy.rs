@@ -8,12 +8,7 @@ pub fn ni_t_map_debug_text_page_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0080_2bf0;
-    engine_core::typed_call!(
-        crate::main_unit::FAMILY,
-        0x0086_7180,
-        crate::main_unit::lifecycle::bgsmovieplayer_destruct(e, crate::word_as(this))
-    );
+    e.call(0x0080_2bf0, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -23,88 +18,68 @@ pub fn ni_t_map_base_debug_text_page_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0080_2c50;
     engine_core::typed_call!(
         crate::main_unit::FAMILY,
-        0x0086_7180,
-        crate::main_unit::lifecycle::bgsmovieplayer_destruct(e, crate::word_as(this))
+        0x0080_2c50,
+        crate::main_unit::lifecycle::ni_t_map_base_destruct(e, crate::word_as(this))
     );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 0082eeb0
 pub fn falloutaudio_scalar_deleting_destructor_1(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0082_ef50;
-    engine_core::typed_call!(
-        crate::main_unit::FAMILY,
-        0x0086_7180,
-        crate::main_unit::lifecycle::bgsmovieplayer_destruct(e, crate::word_as(this))
-    );
+    e.call(0x0082_ef50, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 0082efe0
 pub fn falloutaudio_scalar_deleting_destructor_2(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0082_efb0;
     engine_core::typed_call!(
         crate::main_unit::FAMILY,
-        0x0086_7180,
-        crate::main_unit::lifecycle::bgsmovieplayer_destruct(e, crate::word_as(this))
+        0x0082_efb0,
+        crate::main_unit::lifecycle::falloutaudio_destruct(e, crate::word_as(this))
     );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 0082f210
 pub fn scalar_deleting_destructor_68(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0082_f260;
-    engine_core::typed_call!(
-        crate::main_unit::FAMILY,
-        0x0086_7180,
-        crate::main_unit::lifecycle::bgsmovieplayer_destruct(e, crate::word_as(this))
-    );
+    e.call(0x0082_f260, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00831f80
 pub fn scalar_deleting_destructor_69(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0083_1fb0;
     engine_core::typed_call!(
         crate::main_unit::FAMILY,
-        0x0086_7180,
-        crate::main_unit::lifecycle::bgsmovieplayer_destruct(e, crate::word_as(this))
+        0x0083_1fb0,
+        crate::main_unit::lifecycle::cbsa_reader_destruct(e, crate::word_as(this))
     );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00837480
 pub fn scalar_deleting_destructor_70(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0083_73f0;
     engine_core::typed_call!(
-        crate::main_unit::FAMILY,
-        0x0086_7180,
-        crate::main_unit::lifecycle::bgsmovieplayer_destruct(e, crate::word_as(this))
+        crate::dispatch::FAMILY,
+        0x0083_73f0,
+        crate::dispatch::forward::forward_16(e, crate::word_as(this))
     );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 0083b610
 pub fn ni_t_pointer_map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0083_b6b0;
-    engine_core::typed_call!(
-        crate::main_unit::FAMILY,
-        0x0086_7180,
-        crate::main_unit::lifecycle::bgsmovieplayer_destruct(e, crate::word_as(this))
-    );
+    e.call(0x0083_b6b0, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 0083b740
 pub fn ni_t_map_base_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0083_b710;
     engine_core::typed_call!(
         crate::main_unit::FAMILY,
-        0x0086_7180,
-        crate::main_unit::lifecycle::bgsmovieplayer_destruct(e, crate::word_as(this))
+        0x0083_b710,
+        crate::main_unit::lifecycle::impactmixer_destruct(e, crate::word_as(this))
     );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
@@ -115,18 +90,12 @@ pub fn bgs_reconstruct_forms_in_all_files_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0084_34d0;
-    engine_core::typed_call!(
-        crate::main_unit::FAMILY,
-        0x0086_7180,
-        crate::main_unit::lifecycle::bgsmovieplayer_destruct(e, crate::word_as(this))
-    );
+    e.call(0x0084_34d0, &args![this]);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00867150
 pub fn bgs_movie_player_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x0086_7180;
     engine_core::typed_call!(
         crate::main_unit::FAMILY,
         0x0086_7180,

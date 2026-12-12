@@ -1239,7 +1239,8 @@ pub fn set_counter(e: &mut Engine, this: Ptr, _unused_1: u32) {
 // Typed from 004bc4a0
 pub fn set_flag(e: &mut Engine, this: Ptr, value: u32) {
     const FLAG: u32 = 0x84;
-    e.mem.set_u8(this.addr() + FLAG, (value as u8));
+    e.mem
+        .set_u8(this.addr() + FLAG, crate::crt::low_byte(value));
 }
 
 // Typed from 004d4f10
@@ -7364,7 +7365,7 @@ pub fn tes_form_construct(e: &mut Engine, this: Ptr, flag: u32) -> Ptr {
     e.mem.set_u32(base + FIELD_3C, 0);
     let value = engine_core::x87::x87_quiet(e.mem.f32(GLOBAL));
     e.mem.set_f32(base + OFFSET_28, value);
-    e.mem.set_u8(base + OFFSET_24, (flag as u8));
+    e.mem.set_u8(base + OFFSET_24, crate::crt::low_byte(flag));
     e.call(0x004f_15a0, &args![this, ARGUMENT_2]);
     this
 }
@@ -7690,22 +7691,22 @@ pub fn package_location_package_location(e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 0067f3c0
 pub fn package_location_set_loc_reference(e: &mut Engine, this: Ptr, reference: Ptr) {
     const P_REF: u32 = 8;
-    e.mem.set_i8(this.addr(), (0u32 as i8));
+    e.mem.set_i8(this.addr(), 0);
     e.mem.set_u32(this.addr() + P_REF, reference.addr());
 }
 
 // Typed from 0067f410
 pub fn package_location_set_loc_cell(e: &mut Engine, this: Ptr, cell: Ptr) {
     const P_CELL: u32 = 8;
-    e.mem.set_i8(this.addr(), (1u32 as i8));
+    e.mem.set_i8(this.addr(), 1);
     e.mem.set_u32(this.addr() + P_CELL, cell.addr());
 }
 
 // Typed from 0067f460
 pub fn packagelocation_initialize_loc_type_object(e: &mut Engine, this: Ptr, object: Ptr) {
-    const LOC_TYPE_OBJECT: u32 = 4;
+    const LOC_TYPE_OBJECT: i8 = 4;
     const P_OBJECT: u32 = 8;
-    e.mem.set_i8(this.addr(), (LOC_TYPE_OBJECT as i8));
+    e.mem.set_i8(this.addr(), LOC_TYPE_OBJECT);
     e.mem.set_u32(this.addr() + P_OBJECT, object.addr());
 }
 
@@ -7715,9 +7716,9 @@ pub fn packagelocation_initialize_loc_type_object_type(
     this: Ptr,
     object_type: u32,
 ) {
-    const LOC_TYPE_OBJECT_TYPE: u32 = 5;
+    const LOC_TYPE_OBJECT_TYPE: i8 = 5;
     const E_OBJ_TYPE: u32 = 8;
-    e.mem.set_i8(this.addr(), (LOC_TYPE_OBJECT_TYPE as i8));
+    e.mem.set_i8(this.addr(), LOC_TYPE_OBJECT_TYPE);
     e.mem.set_u32(this.addr() + E_OBJ_TYPE, object_type);
 }
 

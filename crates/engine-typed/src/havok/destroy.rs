@@ -9,12 +9,7 @@ pub fn bhk_ni_collision_object_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     const OBJECT_BYTES: u32 = 0x14;
-    const DESTRUCTOR: u32 = 0x00c6_c290;
-    engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00cc_9c60,
-        crate::havok::lifecycle::bhk_mopp_bv_tree_shape_destruct(e, crate::word_as(this))
-    );
+    e.call(0x00c6_c290, &args![this]);
     release_after_destruction(e, this, flags, Storage::Sized(OBJECT_BYTES))
 }
 
@@ -24,12 +19,7 @@ pub fn ni_t_map_pose_array_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x00c7_5d90;
-    engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00cc_9c60,
-        crate::havok::lifecycle::bhk_mopp_bv_tree_shape_destruct(e, crate::word_as(this))
-    );
+    e.call(0x00c7_5d90, &args![this]);
     release_after_destruction(e, this, flags, Storage::Manager)
 }
 
@@ -39,12 +29,7 @@ pub fn ni_t_map_ragdoll_share_data_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x00c7_5ed0;
-    engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00cc_9c60,
-        crate::havok::lifecycle::bhk_mopp_bv_tree_shape_destruct(e, crate::word_as(this))
-    );
+    e.call(0x00c7_5ed0, &args![this]);
     release_after_destruction(e, this, flags, Storage::Manager)
 }
 
@@ -54,12 +39,7 @@ pub fn ni_t_map_ni_av_object_short_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x00c7_5fa0;
-    engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00cc_9c60,
-        crate::havok::lifecycle::bhk_mopp_bv_tree_shape_destruct(e, crate::word_as(this))
-    );
+    e.call(0x00c7_5fa0, &args![this]);
     release_after_destruction(e, this, flags, Storage::Manager)
 }
 
@@ -69,12 +49,7 @@ pub fn bs_simple_array_bone_transf_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x00c7_a630;
-    engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00cc_9c60,
-        crate::havok::lifecycle::bhk_mopp_bv_tree_shape_destruct(e, crate::word_as(this))
-    );
+    e.call(0x00c7_a630, &args![this]);
     release_after_destruction(e, this, flags, Storage::Manager)
 }
 
@@ -84,12 +59,7 @@ pub fn bs_simple_array_bhk_skeleton_bone_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x00c7_a660;
-    engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00cc_9c60,
-        crate::havok::lifecycle::bhk_mopp_bv_tree_shape_destruct(e, crate::word_as(this))
-    );
+    e.call(0x00c7_a660, &args![this]);
     release_after_destruction(e, this, flags, Storage::Manager)
 }
 
@@ -99,55 +69,38 @@ pub fn bs_simple_array_constrained_system_scalar_deleting_destructor(
     this: Ptr,
     flags: u8,
 ) -> Ptr {
-    const DESTRUCTOR: u32 = 0x00ca_0d40;
-    engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00cc_9c60,
-        crate::havok::lifecycle::bhk_mopp_bv_tree_shape_destruct(e, crate::word_as(this))
-    );
+    e.call(0x00ca_0d40, &args![this]);
     release_after_destruction(e, this, u32::from(flags), Storage::Manager)
 }
 
 // Typed from 00cba030
 pub fn bhk_cinfo_array_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x00cb_9fd0;
-    engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00cc_9c60,
-        crate::havok::lifecycle::bhk_mopp_bv_tree_shape_destruct(e, crate::word_as(this))
-    );
+    e.call(0x00cb_9fd0, &args![this]);
     release_after_destruction(e, this, flags, Storage::Manager)
 }
 
 // Typed from 00cba080
 pub fn bhk_type_array_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    const DESTRUCTOR: u32 = 0x00cb_a000;
-    engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00cc_9c60,
-        crate::havok::lifecycle::bhk_mopp_bv_tree_shape_destruct(e, crate::word_as(this))
-    );
+    e.call(0x00cb_a000, &args![this]);
     release_after_destruction(e, this, flags, Storage::Manager)
 }
 
 // Typed from 00cbc8b0
 pub fn ni_t_map_base_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    const DESTRUCTOR: u32 = 0x00cb_c720;
     engine_core::typed_call!(
         crate::havok::FAMILY,
-        0x00cc_9c60,
-        crate::havok::lifecycle::bhk_mopp_bv_tree_shape_destruct(e, crate::word_as(this))
+        0x00cb_c720,
+        crate::havok::lifecycle::bhkliquidaction_destruct(e, crate::word_as(this))
     );
     release_after_destruction(e, this, u32::from(flags), Storage::Manager)
 }
 
 // Typed from 00cbd4e0
 pub fn ni_t_map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    const DESTRUCTOR: u32 = 0x00cb_c740;
     engine_core::typed_call!(
         crate::havok::FAMILY,
-        0x00cc_9c60,
-        crate::havok::lifecycle::bhk_mopp_bv_tree_shape_destruct(e, crate::word_as(this))
+        0x00cb_c740,
+        crate::havok::lifecycle::bhkliquidaction_destruct_2(e, crate::word_as(this))
     );
     release_after_destruction(e, this, u32::from(flags), Storage::Manager)
 }
@@ -159,7 +112,6 @@ pub fn bhk_mopp_bv_tree_shape_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     const OBJECT_BYTES: u32 = 0x14;
-    const DESTRUCTOR: u32 = 0x00cc_9c60;
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00cc_9c60,

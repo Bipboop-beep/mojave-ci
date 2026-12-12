@@ -1438,7 +1438,7 @@ pub fn fn_0045df70(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 // Translated from 0045dfa0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Calls `00473270` (cdecl) with the address of `listFiles`.
 pub fn fn_0045dfa0(e: &mut Engine, this: Ptr<TESDataHandler>) {
-    let files = e.call(0x0045_dfc0, &engine_core::args![this]).ptr();
+    let files: Ptr = e.call(0x0045_dfc0, &engine_core::args![this]).ptr();
     e.call(FILES_LIST_DESTROY, &args![files]);
 }
 
@@ -3300,7 +3300,7 @@ fn scan_data_directory(e: &mut Engine, this: Ptr<TESDataHandler>, directory: Ptr
         let mut moved = false;
         let file = list_item(e, node);
         if e.call(FILE_GET_MASTER, &args![file]).bool() {
-            let files = e.call(0x0045_dfc0, &engine_core::args![this]).ptr();
+            let files: Ptr = e.call(0x0045_dfc0, &engine_core::args![this]).ptr();
             e.call(FILE_GEN_INDEX_TABLE, &args![file, files, 0u32]);
             let mut index = 0;
             while index < e.call(FILE_INDEX_COUNT, &args![file]).u32() {
@@ -3433,7 +3433,7 @@ fn add_plugin_file(e: &mut Engine, this: Ptr<TESDataHandler>, directory: Ptr, fr
         if previous != 0 {
             e.call(LIST_APPEND, &args![previous, file_slot]);
         } else {
-            let files = e.call(0x0045_dfc0, &engine_core::args![this]).ptr();
+            let files: Ptr = e.call(0x0045_dfc0, &engine_core::args![this]).ptr();
             e.call(LIST_APPEND, &args![files, file_slot]);
         }
     }
@@ -3680,7 +3680,7 @@ pub fn fn_00463070(e: &mut Engine, this: Ptr<TESDataHandler>, flag: u8) -> bool 
     if e.get(this, TESDataHandler::bSaveLoadGame) {
         let active = e.get(this, TESDataHandler::pActiveFile).addr();
         e.call(FILE_OPEN_HEADER, &args![active]);
-        let files = e.call(0x0045_dfc0, &engine_core::args![this]).ptr();
+        let files: Ptr = e.call(0x0045_dfc0, &engine_core::args![this]).ptr();
         e.call(FILE_GEN_INDEX_TABLE, &args![active, files, 1u32]);
     }
     while node != 0 && list_item(e, node) != 0 {

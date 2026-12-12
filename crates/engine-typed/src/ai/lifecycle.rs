@@ -58,13 +58,19 @@ pub fn ni_tmap_base_set_value(e: &mut Engine, _this: Ptr, item: Ptr, key: u32, v
 // Typed from 00502c90
 pub fn middle_low_process_set_package_evaluate_hour(e: &mut Engine, this: Ptr, value: i32) {
     const FIELD_B4: u32 = 0xb4;
-    e.mem.set_u32(this.addr() + FIELD_B4, (value as u32));
+    e.mem.set_u32(
+        this.addr() + FIELD_B4,
+        u32::from_ne_bytes(value.to_ne_bytes()),
+    );
 }
 
 // Typed from 005a8060
 pub fn low_process_set_number_of_items_activated(e: &mut Engine, this: Ptr, value: i32) {
     const OFFSET_58: u32 = 0x58;
-    e.mem.set_u32(this.addr() + OFFSET_58, (value as u32));
+    e.mem.set_u32(
+        this.addr() + OFFSET_58,
+        u32::from_ne_bytes(value.to_ne_bytes()),
+    );
 }
 
 // Typed from 006cf4a0
@@ -974,19 +980,28 @@ pub fn middle_high_process_get_should_check_magic_node(e: &mut Engine, this: Ptr
 // Typed from 008d8a80
 pub fn middle_high_process_set_weapon_condition_stage(e: &mut Engine, this: Ptr, value: i32) {
     const OFFSET_244: u32 = 0x244;
-    e.mem.set_u32(this.addr() + OFFSET_244, (value as u32));
+    e.mem.set_u32(
+        this.addr() + OFFSET_244,
+        u32::from_ne_bytes(value.to_ne_bytes()),
+    );
 }
 
 // Typed from 008d8c40
 pub fn middle_high_process_set_anim_action_success(e: &mut Engine, this: Ptr, value: i16) {
     const FIELD_22A: u32 = 0x22a;
-    e.mem.set_u16(this.addr() + FIELD_22A, (value as u16));
+    e.mem.set_u16(
+        this.addr() + FIELD_22A,
+        u16::from_ne_bytes(value.to_ne_bytes()),
+    );
 }
 
 // Typed from 008d8cd0
 pub fn high_process_set_number_guards_arresting(e: &mut Engine, this: Ptr, value: i32) {
     const FIELD_39C: u32 = 0x39c;
-    e.mem.set_u32(this.addr() + FIELD_39C, (value as u32));
+    e.mem.set_u32(
+        this.addr() + FIELD_39C,
+        u32::from_ne_bytes(value.to_ne_bytes()),
+    );
 }
 
 // Typed from 008d8d30
