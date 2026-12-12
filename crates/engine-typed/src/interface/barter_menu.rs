@@ -363,9 +363,7 @@ pub fn list_box_item_change_list_box(e: &mut Engine, this: Ptr<ListBox>) -> Ptr<
 }
 
 // Typed from 007308e0
-/// The `ListBox<ItemChange_P>` destructor (unnamed in the engine map): the vtable,
-/// `RemoveAll`, the list box handed to `007211c0`, then the embedded list destroyed
-/// (`0046ffb0`).
+/// The repair guard belongs in `RemoveAll`. At `00730919` destruction reaches it before unregistering the list.
 pub fn fn_007308e0(e: &mut Engine, this: Ptr<ListBox>) {
     e.mem.set_u32(this.addr(), ITEM_CHANGE_LIST_BOX_VTABLE);
     typed_call!(

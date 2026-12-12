@@ -193,7 +193,15 @@ fn construct_shape(
     e.call(base, &args![this]);
     e.mem.set_u32(this.addr(), vtable);
     if init == CAPSULE_INIT {
-        typed_call!(crate::havok::FAMILY,0x00ca_b820,crate::havok::capsule_shape::bhk_capsule_shape_init_from_cinfo(e,this.cast(),Ptr::new(info)));
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00ca_b820,
+            crate::havok::capsule_shape::bhk_capsule_shape_init_from_cinfo(
+                e,
+                this.cast(),
+                Ptr::new(info)
+            )
+        );
     } else {
         e.call(init, &args![this, info]);
     }
