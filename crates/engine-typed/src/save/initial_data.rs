@@ -993,7 +993,7 @@ pub fn bgs_save_load_initial_data_load_initial_data(
         0x0084_e700,
         bgs_save_load_initial_data_get_initial_data_type(e, form, change_flags)
     );
-    if typed_call!(FAMILY, 0x0084_f860, fn_0084f860(e, data_type)) as u8 != 0 {
+    if crate::crt::low_byte(typed_call!(FAMILY, 0x0084_f860, fn_0084f860(e, data_type))) != 0 {
         e.with_stack(0x10, |e, cell_data| {
             typed_call!(
                 FAMILY,
@@ -1007,7 +1007,7 @@ pub fn bgs_save_load_initial_data_load_initial_data(
         });
         return data_type;
     }
-    if typed_call!(FAMILY, 0x0084_f840, fn_0084f840(e, data_type)) as u8 == 0 {
+    if crate::crt::low_byte(typed_call!(FAMILY, 0x0084_f840, fn_0084f840(e, data_type))) == 0 {
         if data_type != 0 {
             e.call(SAVE_GAME_WARNING, &args![WARNING_UNKNOWN_TYPE, data_type]);
         }

@@ -717,15 +717,31 @@ pub fn destruct_weapon(e: &mut Engine, this: u32) {
         (0xbc, 0x0047_b880),
         (0xb4, 0x0047_5380),
         (0xac, 0x0047_50e0),
-        (0x9c, 0x0047_fdf0),
-        (0x94, 0x0048_7200),
-        (0x8c, 0x0048_eaf0),
-        (0x84, 0x0048_e7d0),
-        (0x5c, 0x0040_2c40),
-        (0x3c, 0x0048_a490),
     ] {
         e.call(destructor, &args![at(this, offset)]);
     }
+    typed_call!(
+        super::FAMILY,
+        0x0047_fdf0,
+        super::component_members::destruct_attack_damage(e, at(this, 0x9c))
+    );
+    typed_call!(
+        super::FAMILY,
+        0x0048_7200,
+        super::form_components::destruct_health_form(e, at(this, 0x94))
+    );
+    typed_call!(
+        super::FAMILY,
+        0x0048_eaf0,
+        super::component_parts::weight_form_destruct(e, at(this, 0x8c))
+    );
+    typed_call!(
+        super::FAMILY,
+        0x0048_e7d0,
+        super::component_parts::value_form_destruct(e, at(this, 0x84))
+    );
+    e.call(0x0040_2c40, &args![at(this, 0x5c)]);
+    e.call(0x0048_a490, &args![at(this, 0x3c)]);
     typed_call!(
         crate::forms::FAMILY,
         0x0059_1300,
@@ -1387,7 +1403,27 @@ pub fn blend_modifiers(
                     crate::word_as(x87_store32(1.0))
                 )
             );
-            e.call(setter, &args![manager, color]);
+            if setter == SET_COLOR_A {
+                typed_call!(
+                    crate::game_update::FAMILY,
+                    0x00b8_b540,
+                    crate::game_update::image_space::manager_weigh_color(
+                        e,
+                        manager,
+                        engine_core::Ptr::new(color)
+                    )
+                );
+            } else {
+                typed_call!(
+                    crate::game_update::FAMILY,
+                    0x00b8_b610,
+                    crate::game_update::image_space::manager_weigh_color_b(
+                        e,
+                        manager,
+                        engine_core::Ptr::new(color)
+                    )
+                );
+            }
         }
         let mine_single = slot(0x94);
         let their_single = slot(0x10);

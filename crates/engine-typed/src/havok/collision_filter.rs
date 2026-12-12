@@ -200,13 +200,14 @@ fn layer_entry(layer: u32) -> u32 {
 /// The 64-bit mask with the bit of `layer`, through `__allshl` (`1 << layer`, the shift count
 /// being the low byte of the layer).
 fn layer_bit(e: &mut Engine, layer: u32) -> u64 {
-    e.call(SHIFT_LEFT_64, &args![1u64, layer as u8]).u64()
+    e.call(SHIFT_LEFT_64, &args![1u64, crate::crt::low_byte(layer)])
+        .u64()
 }
 
 /// Sets (`enable`) or clears the bits `bits` in the mask of `layer` in the layer table.
 fn update_layer_mask(e: &mut Engine, layer: u32, bits: u64, enable: bool) {
     let entry = layer_entry(layer);
-    let (low, high) = (bits as u32, (bits >> 32) as u32);
+    let (low, high) = (crate::crt::low_word(bits), (bits >> 32) as u32);
     let (old_low, old_high) = (e.mem.u32(entry), e.mem.u32(entry.wrapping_add(4)));
     if enable {
         e.mem.set_u32(entry, old_low | low);
@@ -625,7 +626,10 @@ pub fn bhk_collision_filter_set_multi_layer_collision(
     while offset < LAYER_FLAGS_SIZE {
         let target = LAYER_FLAGS + offset;
         let (old_low, old_high) = (e.mem.u32(target), e.mem.u32(target + 4));
-        let (bit_low, bit_high) = (bit_of_layer as u32, (bit_of_layer >> 32) as u32);
+        let (bit_low, bit_high) = (
+            crate::crt::low_word(bit_of_layer),
+            (bit_of_layer >> 32) as u32,
+        );
         if probe & mask == 0 {
             e.mem.set_u32(target, old_low & !bit_low);
             e.mem.set_u32(target + 4, old_high & !bit_high);
@@ -704,7 +708,8 @@ pub fn bhk_collision_filter_get_debug_color(e: &mut Engine, filter: u32, color: 
                     Component::One => 1.0f32.to_bits(),
                     Component::Global(address) => x87_quiet_bits(e.mem.u32(address)),
                 };
-                e.mem.set_u32(color.addr() + 4 * index as u32, bits);
+                e.mem
+                    .set_u32(color.addr() + 4 * crate::crt::small(index), bits);
             }
         }
         None => {
@@ -721,6 +726,7 @@ pub fn bhk_collision_filter_get_debug_color(e: &mut Engine, filter: u32, color: 
 /// A filter vtable entry (unconfirmed identity; the PDB's longest `isCollisionEnabled`
 /// overload has this shape), `(out, _, body_a, body_b, _, _, _, _)`: compares the filter
 /// infos of the roots of the two bodies and stores the answer at `out`. Answers `out`.
+#[allow(clippy::too_many_arguments)] // The virtual slot takes all nine words.
 pub fn fn_00c84960(
     e: &mut Engine,
     _this: Ptr,

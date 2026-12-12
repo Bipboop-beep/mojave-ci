@@ -498,7 +498,7 @@ pub fn fn_008696e0(e: &mut Engine, this: Ptr<NiTArray>, new_max: u32) {
             .wrapping_add(u32::from(index).wrapping_mul(4))
     };
     if new_max < u32::from(e.get(this, NiTArray::m_usSize)) {
-        let mut index = new_max as u16;
+        let mut index = crate::crt::low_half(new_max);
         while index < e.get(this, NiTArray::m_usSize) {
             let at = slot(e, index);
             if e.mem.u32(at) != 0 {
@@ -508,10 +508,10 @@ pub fn fn_008696e0(e: &mut Engine, this: Ptr<NiTArray>, new_max: u32) {
             }
             index = index.wrapping_add(1);
         }
-        e.set(this, NiTArray::m_usSize, new_max as u16);
+        e.set(this, NiTArray::m_usSize, crate::crt::low_half(new_max));
     }
     let old = e.get(this, NiTArray::m_pBase);
-    e.set(this, NiTArray::m_usMaxSize, new_max as u16);
+    e.set(this, NiTArray::m_usMaxSize, crate::crt::low_half(new_max));
     if new_max != 0 {
         let max = u32::from(e.get(this, NiTArray::m_usMaxSize));
         let base = typed_call!(FAMILY, 0x0086_9840, fn_00869840(e, max));
@@ -575,7 +575,7 @@ pub fn fn_00869840(e: &mut Engine, count: u32) -> u32 {
     let size = if bytes > u64::from(u32::MAX) {
         u32::MAX
     } else {
-        bytes as u32
+        crate::crt::low_word(bytes)
     };
     typed_call!(
         crate::crt::FAMILY,
@@ -704,7 +704,11 @@ pub fn fn_00869870(e: &mut Engine, this: Ptr<NiTArray>, index: u32, element: Ptr
             .wrapping_add(index.wrapping_mul(4))
     };
     if index >= u32::from(e.get(this, NiTArray::m_usSize)) {
-        e.set(this, NiTArray::m_usSize, index.wrapping_add(1) as u16);
+        e.set(
+            this,
+            NiTArray::m_usSize,
+            crate::crt::low_half(index.wrapping_add(1)),
+        );
         if e.call(POINTER_DIFFERS, &args![element, EMPTY_ELEMENT])
             .bool()
         {
@@ -770,8 +774,8 @@ fn construct_array(
     pointer_array: bool,
 ) -> Ptr<NiTArray> {
     e.mem.set_u32(this.addr(), vtable);
-    e.set(this, NiTArray::m_usMaxSize, max_size as u16);
-    e.set(this, NiTArray::m_usGrowBy, grow_by as u16);
+    e.set(this, NiTArray::m_usMaxSize, crate::crt::low_half(max_size));
+    e.set(this, NiTArray::m_usGrowBy, crate::crt::low_half(grow_by));
     e.set(this, NiTArray::m_usSize, 0);
     e.set(this, NiTArray::m_usESize, 0);
     if e.get(this, NiTArray::m_usMaxSize) != 0 {

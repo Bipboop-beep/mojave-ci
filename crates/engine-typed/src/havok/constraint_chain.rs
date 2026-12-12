@@ -149,11 +149,11 @@ pub fn bhk_constraint_chain_register_streamables(e: &mut Engine, this: Ptr, stre
         e.vcall(wrapper, 0x54, &args![stream]);
         index += 1;
     }
-    typed_call!(
+    crate::crt::low_byte(typed_call!(
         FAMILY,
         0x00c8_98e0,
         super::bhk_constraint::bhk_constraint_register_streamables(e, this, stream.addr())
-    ) as u8
+    ))
 }
 
 // Typed from 00d532f0
@@ -254,7 +254,8 @@ pub fn bhk_constraint_chain_init(e: &mut Engine, this: Ptr, cinfo_base: Ptr) {
     let data = e.mem.u32(cinfo + 4);
     let allocator = allocator(e);
     let block = e.vcall(allocator, 4, &args![INSTANCE_SIZE]).u32();
-    e.mem.set_u16(block + 4, INSTANCE_SIZE as u16);
+    e.mem
+        .set_u16(block + 4, crate::crt::low_half(INSTANCE_SIZE));
     let instance = e.call(INSTANCE_CONSTRUCT, &args![block, data]).u32();
     let mut index = 0;
     while index < e.mem.u32(cinfo + 0x18) as i32 {

@@ -431,14 +431,14 @@ pub fn world_frame(e: &mut Engine, this: Ptr, target: u32, skip_world: u8) {
 
     if draw_world {
         timed(Column::FirstPersonSetup, || {
-            engine_core::abi::RetVal::into_ret(typed_call!(
+            typed_call!(
                 crate::main_unit::FAMILY,
                 0x0087_4c10,
                 crate::main_unit::main_p2::main_draw_world_mt_setup_1st_person(
                     e,
                     crate::word_as(this)
                 )
-            ))
+            )
         });
         timed(Column::Targets, || {
             texture_group(e, this, frame, byte_flag, 0)
@@ -447,7 +447,7 @@ pub fn world_frame(e: &mut Engine, this: Ptr, target: u32, skip_world: u8) {
             stage_wait(e, 1, 0x16);
         }
         timed(Column::DrawRest, || {
-            engine_core::abi::RetVal::into_ret(typed_call!(
+            typed_call!(
                 crate::main_unit::FAMILY,
                 0x0087_5110,
                 crate::main_unit::main_p2::fn_00875110(
@@ -458,7 +458,7 @@ pub fn world_frame(e: &mut Engine, this: Ptr, target: u32, skip_world: u8) {
                     crate::word_as(accumulator),
                     crate::word_as(frame)
                 )
-            ))
+            )
         });
     } else {
         both_threads(e, 0x16);
@@ -485,7 +485,7 @@ pub fn world_frame(e: &mut Engine, this: Ptr, target: u32, skip_world: u8) {
 
     if e.global::<u8>(INTERFACE_OFFSCREEN) != 0 {
         timed(Column::Interface, || {
-            engine_core::abi::RetVal::into_ret(typed_call!(
+            typed_call!(
                 crate::main_unit::FAMILY,
                 0x0087_5fd0,
                 crate::main_unit::main_p2::fn_00875fd0(
@@ -496,7 +496,7 @@ pub fn world_frame(e: &mut Engine, this: Ptr, target: u32, skip_world: u8) {
                     crate::word_as(renderer),
                     crate::word_as(target)
                 )
-            ))
+            )
         });
         let held_set = typed_call!(FAMILY, 0x0087_1260, pass::held_7810_set(e));
         if (held_set || e.call(0x005b_ac20, &args![]).bool())
@@ -526,7 +526,7 @@ pub fn world_frame(e: &mut Engine, this: Ptr, target: u32, skip_world: u8) {
     }
     drop(margins_time);
     timed(Column::WindDown, || {
-        engine_core::abi::RetVal::into_ret(typed_call!(
+        typed_call!(
             crate::main_unit::FAMILY,
             0x0087_6850,
             crate::main_unit::main_p2::fn_00876850(
@@ -537,7 +537,7 @@ pub fn world_frame(e: &mut Engine, this: Ptr, target: u32, skip_world: u8) {
                 crate::word_as(renderer),
                 crate::word_as(accumulator)
             )
-        ))
+        )
     });
 }
 

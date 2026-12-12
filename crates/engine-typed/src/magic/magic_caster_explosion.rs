@@ -119,7 +119,7 @@ pub(super) fn put_point(e: &mut Engine, point: u32, words: [u32; 3]) {
 }
 
 /// The `float` value of a setting (its address from `00403e20`), loaded (`FLD`).
-fn setting_load(e: &mut Engine, setting: u32) -> f64 {
+pub(super) fn setting_load(e: &mut Engine, setting: u32) -> f64 {
     let value = typed_call!(
         crate::game_update::FAMILY,
         0x0040_3e20,

@@ -200,7 +200,7 @@ pub fn save_string(e: &mut Engine, this: Ptr, text: Ptr, _unused_2: u32) {
             crate::crt::string::strlen(e, crate::word_as(text))
         )
     };
-    let count = length as u16;
+    let count = crate::crt::low_half(length);
     e.with_stack(4, |e, local| {
         e.mem.set_u16(local.addr(), count);
         typed_call!(
@@ -268,7 +268,7 @@ pub fn start_variable_value(e: &mut Engine, this: Ptr) -> u32 {
 pub fn save_variable_sized_value(e: &mut Engine, this: Ptr, value: u32) {
     if value < 0x40 {
         e.with_stack(4, |e, local| {
-            e.mem.set_u8(local.addr(), (value << 2) as u8);
+            e.mem.set_u8(local.addr(), crate::crt::low_byte(value << 2));
             typed_call!(
                 crate::save::FAMILY,
                 0x0086_5570,
@@ -283,7 +283,8 @@ pub fn save_variable_sized_value(e: &mut Engine, this: Ptr, value: u32) {
         });
     } else if value < 0x4000 {
         e.with_stack(4, |e, local| {
-            e.mem.set_u16(local.addr(), ((value << 2) | 1) as u16);
+            e.mem
+                .set_u16(local.addr(), crate::crt::low_half((value << 2) | 1));
             typed_call!(
                 crate::save::FAMILY,
                 0x0086_5570,
@@ -320,11 +321,13 @@ pub fn save_variable_sized_value(e: &mut Engine, this: Ptr, value: u32) {
 pub fn finish_variable_value(e: &mut Engine, this: Ptr, value: u32, start: u32) {
     e.with_stack(4, |e, encoded| {
         if value < 0x40 {
-            e.mem.set_u8(encoded.addr(), (value << 2) as u8);
+            e.mem
+                .set_u8(encoded.addr(), crate::crt::low_byte(value << 2));
             write_at(e, this, encoded, 1, start, 0);
         } else if value < 0x4000 {
             insert_space(e, this, start, 1);
-            e.mem.set_u16(encoded.addr(), ((value << 2) | 1) as u16);
+            e.mem
+                .set_u16(encoded.addr(), crate::crt::low_half((value << 2) | 1));
             write_at(e, this, encoded, 2, start, 0);
         } else if value < 0x4000_0000 {
             insert_space(e, this, start, 3);

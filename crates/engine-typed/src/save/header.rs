@@ -25,7 +25,6 @@ const HEADER_MAGIC: u32 = 0x011a_2224;
 const SAVE_LOAD_MANAGER: u32 = 0x011d_e134;
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
 const STRCMP: u32 = 0x0040_8b20;
-const SETTING_VALUE_ADDRESS: u32 = 0x0040_8d60;
 const FULL_HEADER_SIZE: u32 = 0x30;
 const SCREEN_NUMERATOR: u32 = 0x004d_c200;
 const SCREEN_DENOMINATOR: u32 = 0x004d_c1f0;
@@ -154,9 +153,11 @@ pub fn bgssaveloadheader_save_header(e: &mut Engine, file: Ptr) {
             0x00ec_61c0,
             crate::crt::mem::memset(e, crate::word_as(path + 1), 0u32, 0x103u32)
         );
-        let enabled = e
-            .call(SETTING_VALUE_ADDRESS, &args![SCREENSHOT_ENABLED_SETTING])
-            .u32();
+        let enabled = typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_8d60,
+            crate::game_update::readers::setting_byte(e, SCREENSHOT_ENABLED_SETTING)
+        );
         if e.mem.u8(enabled) != 0 {
             let directory = typed_call!(
                 crate::game_update::FAMILY,

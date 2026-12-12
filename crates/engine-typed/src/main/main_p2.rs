@@ -508,17 +508,17 @@ pub fn fn_008707c0(e: &mut Engine, this: Ptr, target: u32, flag: u8) {
             )
         );
         timed(Column::FirstPersonSetup, || {
-            engine_core::abi::RetVal::into_ret(typed_call!(
+            typed_call!(
                 crate::main_unit::FAMILY,
                 0x0087_4c10,
                 crate::main_unit::main_p2::main_draw_world_mt_setup_1st_person(
                     e,
                     crate::word_as(this)
                 )
-            ))
+            )
         });
         timed(Column::DrawRest, || {
-            engine_core::abi::RetVal::into_ret(typed_call!(
+            typed_call!(
                 crate::main_unit::FAMILY,
                 0x0087_5110,
                 crate::main_unit::main_p2::fn_00875110(
@@ -529,19 +529,19 @@ pub fn fn_008707c0(e: &mut Engine, this: Ptr, target: u32, flag: u8) {
                     0u32,
                     crate::word_as(frame)
                 )
-            ))
+            )
         });
     }
     timed(Column::MenuPass, || {
-        engine_core::abi::RetVal::into_ret(typed_call!(
+        typed_call!(
             crate::main_unit::FAMILY,
             0x0087_5bf0,
             crate::main_unit::main_p2::fn_00875bf0(e, crate::word_as(this))
-        ))
+        )
     });
     if typed_call!(FAMILY, 0x0087_09f0, fn_008709f0(e)) != 0 && flag == 0 {
         timed(Column::Interface, || {
-            engine_core::abi::RetVal::into_ret(typed_call!(
+            typed_call!(
                 crate::main_unit::FAMILY,
                 0x0087_5fd0,
                 crate::main_unit::main_p2::fn_00875fd0(
@@ -552,7 +552,7 @@ pub fn fn_008707c0(e: &mut Engine, this: Ptr, target: u32, flag: u8) {
                     crate::word_as(renderer),
                     crate::word_as(target)
                 )
-            ))
+            )
         });
         if rendered != 0 {
             typed_call!(
@@ -568,7 +568,7 @@ pub fn fn_008707c0(e: &mut Engine, this: Ptr, target: u32, flag: u8) {
         }
     } else if target != 0 {
         timed(Column::InterfaceTarget, || {
-            engine_core::abi::RetVal::into_ret(typed_call!(
+            typed_call!(
                 crate::setup::FAMILY,
                 0x0087_6830,
                 crate::setup::overlay::interface_target(
@@ -577,11 +577,11 @@ pub fn fn_008707c0(e: &mut Engine, this: Ptr, target: u32, flag: u8) {
                     crate::word_as(byte_flag),
                     crate::word_as(target)
                 )
-            ))
+            )
         });
     }
     timed(Column::WindDown, || {
-        engine_core::abi::RetVal::into_ret(typed_call!(
+        typed_call!(
             crate::main_unit::FAMILY,
             0x0087_6850,
             crate::main_unit::main_p2::fn_00876850(
@@ -592,7 +592,7 @@ pub fn fn_008707c0(e: &mut Engine, this: Ptr, target: u32, flag: u8) {
                 crate::word_as(renderer),
                 0u32
             )
-        ))
+        )
     });
 }
 
@@ -700,17 +700,17 @@ pub fn fn_00870a00(e: &mut Engine, this: Ptr, target: u32, skip_world: u8) {
     engine_core::world_drawn::world_drawn(e);
     if draw_world {
         timed(Column::FirstPersonSetup, || {
-            engine_core::abi::RetVal::into_ret(typed_call!(
+            typed_call!(
                 crate::main_unit::FAMILY,
                 0x0087_4c10,
                 crate::main_unit::main_p2::main_draw_world_mt_setup_1st_person(
                     e,
                     crate::word_as(this)
                 )
-            ))
+            )
         });
         timed(Column::Targets, || {
-            engine_core::abi::RetVal::into_ret(typed_call!(
+            typed_call!(
                 crate::setup::FAMILY,
                 0x0087_4b50,
                 crate::setup::overlay::texture_group(
@@ -720,10 +720,10 @@ pub fn fn_00870a00(e: &mut Engine, this: Ptr, target: u32, skip_world: u8) {
                     crate::word_as(byte_flag),
                     0u32
                 )
-            ))
+            )
         });
         timed(Column::DrawRest, || {
-            engine_core::abi::RetVal::into_ret(typed_call!(
+            typed_call!(
                 crate::main_unit::FAMILY,
                 0x0087_5110,
                 crate::main_unit::main_p2::fn_00875110(
@@ -734,14 +734,14 @@ pub fn fn_00870a00(e: &mut Engine, this: Ptr, target: u32, skip_world: u8) {
                     crate::word_as(accumulator),
                     crate::word_as(frame)
                 )
-            ))
+            )
         });
     } else {
         mt_both_threads(e, 0x16);
     }
     if target != 0 {
         timed(Column::InterfaceTarget, || {
-            engine_core::abi::RetVal::into_ret(typed_call!(
+            typed_call!(
                 crate::setup::FAMILY,
                 0x0087_6830,
                 crate::setup::overlay::interface_target(
@@ -750,13 +750,13 @@ pub fn fn_00870a00(e: &mut Engine, this: Ptr, target: u32, skip_world: u8) {
                     crate::word_as(byte_flag),
                     crate::word_as(target)
                 )
-            ))
+            )
         });
     }
     timed(Column::LightUpdate, || e.call(0x0071_4c20, &args![1u32]));
     if typed_call!(FAMILY, 0x0087_09f0, fn_008709f0(e)) != 0 {
         timed(Column::Interface, || {
-            engine_core::abi::RetVal::into_ret(typed_call!(
+            typed_call!(
                 crate::main_unit::FAMILY,
                 0x0087_5fd0,
                 crate::main_unit::main_p2::fn_00875fd0(
@@ -767,11 +767,11 @@ pub fn fn_00870a00(e: &mut Engine, this: Ptr, target: u32, skip_world: u8) {
                     crate::word_as(renderer),
                     crate::word_as(target)
                 )
-            ))
+            )
         });
     } else if target != 0 {
         timed(Column::InterfaceTarget, || {
-            engine_core::abi::RetVal::into_ret(typed_call!(
+            typed_call!(
                 crate::setup::FAMILY,
                 0x0087_6830,
                 crate::setup::overlay::interface_target(
@@ -780,11 +780,11 @@ pub fn fn_00870a00(e: &mut Engine, this: Ptr, target: u32, skip_world: u8) {
                     crate::word_as(byte_flag),
                     crate::word_as(target)
                 )
-            ))
+            )
         });
     }
     timed(Column::WindDown, || {
-        engine_core::abi::RetVal::into_ret(typed_call!(
+        typed_call!(
             crate::main_unit::FAMILY,
             0x0087_6850,
             crate::main_unit::main_p2::fn_00876850(
@@ -795,7 +795,7 @@ pub fn fn_00870a00(e: &mut Engine, this: Ptr, target: u32, skip_world: u8) {
                 crate::word_as(renderer),
                 0u32
             )
-        ))
+        )
     });
 }
 
@@ -1541,19 +1541,52 @@ pub fn fn_00872940(e: &mut Engine, this: Ptr, target: u32) {
             crate::word_as(target)
         )
     );
-    for (menu, update) in [
-        (0x41eu32, 0x0070_9ae0u32),
-        (0x3f6, 0x0070_9af0),
-        (0x438, 0x0070_9b00),
-        (0x439, 0x0070_9b10),
-        (0x43a, 0x0070_9b20),
-        (0x43b, 0x0070_9b30),
-        (0x432, 0x0079_48d0),
-    ] {
-        if is_menu_visible(e, menu) {
-            e.call(update, &args![]);
-        }
+    if is_menu_visible(e, 0x41e) {
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0070_9ae0,
+            crate::interface::interface_cpp_p2::fn_00709ae0(e)
+        );
     }
+    if is_menu_visible(e, 0x3f6) {
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0070_9af0,
+            crate::interface::interface_cpp_p2::fn_00709af0(e)
+        );
+    }
+    if is_menu_visible(e, 0x438) {
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0070_9b00,
+            crate::interface::interface_cpp_p2::fn_00709b00(e)
+        );
+    }
+    if is_menu_visible(e, 0x439) {
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0070_9b10,
+            crate::interface::interface_cpp_p2::fn_00709b10(e)
+        );
+    }
+    if is_menu_visible(e, 0x43a) {
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0070_9b20,
+            crate::interface::interface_cpp_p2::fn_00709b20(e)
+        );
+    }
+    if is_menu_visible(e, 0x43b) {
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0070_9b30,
+            crate::interface::interface_cpp_p2::fn_00709b30(e)
+        );
+    }
+    if is_menu_visible(e, 0x432) {
+        e.call(0x0079_48d0, &[]);
+    }
+
     if typed_call!(FAMILY, 0x0087_09f0, fn_008709f0(e)) != 0 {
         typed_call!(
             crate::main_unit::FAMILY,

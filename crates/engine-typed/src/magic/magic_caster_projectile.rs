@@ -11,6 +11,7 @@
 
 use super::magic_caster::actor_of;
 use super::magic_caster_explosion::put_point;
+use super::magic_caster_explosion::setting_load;
 use super::FAMILY;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
@@ -47,16 +48,6 @@ fn point_words(e: &mut Engine, point: u32) -> [u32; 3] {
         e.mem.u32(point.wrapping_add(4)),
         e.mem.u32(point.wrapping_add(8)),
     ]
-}
-
-/// The `float` value of a setting (its address from `00403e20`), loaded (`FLD`).
-pub(super) fn setting_load(e: &mut Engine, setting: u32) -> f64 {
-    let value = typed_call!(
-        crate::game_update::FAMILY,
-        0x0040_3e20,
-        crate::game_update::readers::setting_float(e, crate::word_as(setting))
-    );
-    x87_load32(e.mem.u32(value))
 }
 
 // Typed from 00818610

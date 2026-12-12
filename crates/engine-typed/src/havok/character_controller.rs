@@ -85,7 +85,8 @@ fn load4(e: &Engine, a: u32) -> [f32; 4] {
 
 fn store4(e: &mut Engine, a: u32, v: [f32; 4]) {
     for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_f32(a.wrapping_add(4 * lane as u32), value);
+        e.mem
+            .set_f32(a.wrapping_add(4 * crate::crt::small(lane)), value);
     }
 }
 
@@ -279,7 +280,7 @@ pub fn fn_00c6cde0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(me + 0x64, half_pi);
     e.mem.set_f32(me + 0x68, 1.0);
     for (lane, word) in [zero, one, zero, zero].into_iter().enumerate() {
-        e.mem.set_u32(me + 0x30 + 4 * lane as u32, word);
+        e.mem.set_u32(me + 0x30 + 4 * crate::crt::small(lane), word);
     }
 }
 
@@ -715,7 +716,7 @@ pub fn fn_00c6d4b0(e: &mut Engine, this: Ptr<Ctl>, height: f32) {
     e.set(
         this,
         Ctl::fJumpHeight,
-        (scale as f64 * height as f64) as f32,
+        crate::native::to_float(scale as f64 * height as f64),
     );
 }
 
@@ -756,7 +757,7 @@ pub fn fn_00c6d620(e: &mut Engine, source: Ptr, transform: u32, out: u32) {
     let s = source.addr();
     e.with_stack(0x10, |e, point| {
         copy_words(e, point.addr(), s + 0x20, 4);
-        let z = (e.mem.f32(s + 0x10) as f64 + e.mem.f32(s + 0x28) as f64) as f32;
+        let z = crate::native::to_float(e.mem.f32(s + 0x10) as f64 + e.mem.f32(s + 0x28) as f64);
         e.mem.set_f32(point.addr() + 8, z);
         typed_call!(
             FAMILY,
@@ -982,7 +983,9 @@ pub fn fn_00c6e050(e: &mut Engine, this: Ptr<Ctl>, key: u32, value: i32) {
 // Typed from 00c6e2e0
 /// Adds the step's delta time (`+0x4E8`) to `fFallTime`.
 pub fn fn_00c6e2e0(e: &mut Engine, this: Ptr<Ctl>) {
-    let sum = (e.get(this, Ctl::StepDeltaTime) as f64 + e.get(this, Ctl::fFallTime) as f64) as f32;
+    let sum = crate::native::to_float(
+        e.get(this, Ctl::StepDeltaTime) as f64 + e.get(this, Ctl::fFallTime) as f64,
+    );
     e.set(this, Ctl::fFallTime, sum);
 }
 
@@ -1177,7 +1180,7 @@ pub fn fn_00c6da50(e: &mut Engine, this: Ptr, with_states: u8) -> Ptr {
         e.mem.set_u32(me + word, 0);
     }
     let thirty_one: f64 = e.global(THIRTY_ONE);
-    let wall = (e.global::<f32>(INVERSE_SCALE) as f64 * thirty_one) as f32;
+    let wall = crate::native::to_float(e.global::<f32>(INVERSE_SCALE) as f64 * thirty_one);
     e.mem.set_f32(me + 0xa8, wall);
     e.mem.set_u32(me + 0xb0, 1);
     e.mem.set_u32(me + 0xb4, 0);
@@ -1313,7 +1316,7 @@ pub fn bhk_character_controller_set_size(e: &mut Engine, this: Ptr<Ctl>, size: f
     let half: f64 = e.global(HALF);
     let limit = e.get(this, Ctl::fHeight) as f64 * half;
     let wanted = if size as f64 > limit {
-        limit as f32
+        crate::native::to_float(limit)
     } else {
         size
     };
@@ -1403,9 +1406,9 @@ pub fn bhk_character_controller_set_world(e: &mut Engine, this: Ptr<Ctl>, world:
         let flags = e.get(this, Ctl::iFlags);
         if flags & 1 == 0 && (flags >> 0x14) & 1 == 0 {
             let hundredth: f64 = e.global(HUNDREDTH);
-            let size = (e.global::<f32>(INVERSE_SCALE) as f64 * hundredth) as f32;
+            let size = crate::native::to_float(e.global::<f32>(INVERSE_SCALE) as f64 * hundredth);
             bhk_character_controller_set_size(e, this, size);
-            let radius = (e.global::<f32>(INVERSE_SCALE) as f64 * hundredth) as f32;
+            let radius = crate::native::to_float(e.global::<f32>(INVERSE_SCALE) as f64 * hundredth);
             bhk_character_controller_set_radius(e, this, radius);
             bhk_character_controller_set_size(e, this, 0.0);
         }
@@ -1475,23 +1478,23 @@ fn step_capsule_radius(e: &mut Engine, this: Ptr<Ctl>, capsule: u32, rate: f32) 
         x87_quiet(e.global::<f32>(DEFAULT_RADIUS))
     };
     let five: f64 = e.global(FIVE);
-    let step = (rate as f64 * five) as f32;
+    let step = crate::native::to_float(rate as f64 * five);
     let destination = e.get(this, Ctl::fDestRadius);
     let (delta, target) = if destination < current {
-        let next = (current as f64 - step as f64) as f32;
+        let next = crate::native::to_float(current as f64 - step as f64);
         if destination < next || next.is_nan() {
             (-step, next)
         } else {
             (
-                (destination as f64 - current as f64) as f32,
+                crate::native::to_float(destination as f64 - current as f64),
                 x87_quiet(destination),
             )
         }
     } else {
-        let next = (step as f64 + current as f64) as f32;
+        let next = crate::native::to_float(step as f64 + current as f64);
         if destination <= next {
             (
-                (destination as f64 - current as f64) as f32,
+                crate::native::to_float(destination as f64 - current as f64),
                 x87_quiet(destination),
             )
         } else {
@@ -1502,8 +1505,8 @@ fn step_capsule_radius(e: &mut Engine, this: Ptr<Ctl>, capsule: u32, rate: f32) 
     let mut first = load4(e, first_source);
     let second_source = if hk != 0 { hk + 0x30 } else { ZERO_VECTOR };
     let mut second = load4(e, second_source);
-    first[2] = (x87_quiet(first[2]) as f64 - delta as f64) as f32;
-    second[2] = (delta as f64 + x87_quiet(second[2]) as f64) as f32;
+    first[2] = crate::native::to_float(x87_quiet(first[2]) as f64 - delta as f64);
+    second[2] = crate::native::to_float(delta as f64 + x87_quiet(second[2]) as f64);
     if hk != 0 {
         let w = x87_quiet(e.mem.f32(hk + 0x10));
         store4(e, hk + 0x20, first);
@@ -1603,10 +1606,10 @@ pub fn bhk_character_controller_object_interaction_callback(
             0xe => light,
             _ => x87_quiet(e.global::<f32>(IMPULSE_DEFAULT)),
         };
-        let ratio = (length as f64 / mass as f64) as f32;
+        let ratio = crate::native::to_float(length as f64 / mass as f64);
         let limit: f64 = e.global(RATIO_LIMIT);
         if limit < ratio as f64 {
-            factor = (limit / ratio as f64 * factor as f64) as f32;
+            factor = crate::native::to_float(limit / ratio as f64 * factor as f64);
         }
         let flags = e.get(controller, Ctl::iFlags);
         if flags & 1 == 0 && (flags >> 3) & 1 != 0 {
@@ -1626,7 +1629,7 @@ pub fn bhk_character_controller_object_interaction_callback(
                 }
             });
         }
-        force = (length as f64 * factor as f64) as f32;
+        force = crate::native::to_float(length as f64 * factor as f64);
         let scaled = load4(e, impulse).map(|v| factor * v);
         store4(e, impulse, scaled);
     } else {
@@ -1660,9 +1663,9 @@ fn scaled_point(e: &Engine, point: u32) -> [f32; 4] {
     let k = e.global::<f32>(INVERSE_SCALE) as f64;
     let p = load4(e, point);
     [
-        (p[0] as f64 * k) as f32,
-        (p[1] as f64 * k) as f32,
-        (k * p[2] as f64) as f32,
+        crate::native::to_float(p[0] as f64 * k),
+        crate::native::to_float(p[1] as f64 * k),
+        crate::native::to_float(k * p[2] as f64),
         0.0,
     ]
 }
@@ -1688,7 +1691,7 @@ fn push_vector(e: &mut Engine, array: u32, v: [f32; 4]) {
 // Typed from 00c70de0
 pub fn fn_00c70de0(e: &mut Engine, upper: Ptr, lower: Ptr, radius: f32, height: f32) -> u32 {
     let (word, saved) = enter_scope(e);
-    let r = (e.global::<f32>(INVERSE_SCALE) as f64 * radius as f64) as f32;
+    let r = crate::native::to_float(e.global::<f32>(INVERSE_SCALE) as f64 * radius as f64);
     let shape = e.with_stack(0xc, |e, array| {
         let array = array.addr();
         e.mem.set_u32(array, 0);
@@ -1706,31 +1709,31 @@ pub fn fn_00c70de0(e: &mut Engine, upper: Ptr, lower: Ptr, radius: f32, height: 
             );
         }
         let mut point = scaled_point(e, lower.addr());
-        point[2] = (point[2] as f64 - r as f64) as f32;
+        point[2] = crate::native::to_float(point[2] as f64 - r as f64);
         push_vector(e, array, point);
         let tenth: f64 = e.global(TENTH);
-        point[2] = (x87_quiet(height) as f64 + tenth + point[2] as f64) as f32;
+        point[2] = crate::native::to_float(x87_quiet(height) as f64 + tenth + point[2] as f64);
         for i in 0..8 {
             let x: f32 = e.global(RING_X + 4 * i);
             let y: f32 = e.global(RING_Y + 4 * i);
             let mut vertex = point;
-            vertex[0] = (x as f64 * r as f64 + point[0] as f64) as f32;
-            vertex[1] = (r as f64 * y as f64 + point[1] as f64) as f32;
+            vertex[0] = crate::native::to_float(x as f64 * r as f64 + point[0] as f64);
+            vertex[1] = crate::native::to_float(r as f64 * y as f64 + point[1] as f64);
             push_vector(e, array, vertex);
         }
         let mut top = scaled_point(e, upper.addr());
         let half: f64 = e.global(HALF);
         let half_radius = half * r as f64;
-        top[2] = (half_radius + top[2] as f64) as f32;
+        top[2] = crate::native::to_float(half_radius + top[2] as f64);
         for i in 0..8 {
             let x: f32 = e.global(RING_X + 4 * i);
             let y: f32 = e.global(RING_Y + 4 * i);
             let mut vertex = top;
-            vertex[0] = (x as f64 * r as f64) as f32;
-            vertex[1] = (r as f64 * y as f64) as f32;
+            vertex[0] = crate::native::to_float(x as f64 * r as f64);
+            vertex[1] = crate::native::to_float(r as f64 * y as f64);
             push_vector(e, array, vertex);
         }
-        top[2] = (top[2] as f64 + half_radius) as f32;
+        top[2] = crate::native::to_float(top[2] as f64 + half_radius);
         push_vector(e, array, top);
         let shape = e.call(SHAPE_FROM_VERTICES, &args![array]).u32();
         let router = typed_call!(FAMILY, 0x00c8_5750, super::agents::memory_router(e));
@@ -1945,7 +1948,7 @@ pub fn fn_00c6e680(e: &mut Engine, this: Ptr<Ctl>, index: u32, out: Ptr) {
         copy_words(e, out, point, 4);
         copy_words(e, at(0x14), point, 4);
         let depth: f64 = e.global(PROBE_DEPTH);
-        let lowered = (e.mem.f32(out + 8) as f64 - depth) as f32;
+        let lowered = crate::native::to_float(e.mem.f32(out + 8) as f64 - depth);
         e.mem.set_f32(out + 8, lowered);
         copy_words(e, at(0xa4), ZERO_VECTOR, 4);
         e.mem.set_u32(at(0xb8), at(0xc4));
@@ -1972,8 +1975,8 @@ pub fn fn_00c6e680(e: &mut Engine, this: Ptr<Ctl>, index: u32, out: Ptr) {
         };
         if e.vcall(caster, 0xc8, &args![at(0x14)]).bool() {
             let fraction = e.mem.f32(at(0xe4));
-            let rest = (1.0 - fraction as f64) as f32;
-            let z = (rest as f64 * depth + e.mem.f32(out + 8) as f64) as f32;
+            let rest = crate::native::to_float(1.0 - fraction as f64);
+            let z = crate::native::to_float(rest as f64 * depth + e.mem.f32(out + 8) as f64);
             e.mem.set_f32(out + 8, z);
         }
     });
@@ -2120,13 +2123,13 @@ pub fn bhk_character_controller_set_radius(e: &mut Engine, this: Ptr<Ctl>, radiu
         x87_quiet(e.global::<f32>(DEFAULT_RADIUS))
     };
     let radius = x87_quiet(radius);
-    let change = (old as f64 - radius as f64) as f32;
+    let change = crate::native::to_float(old as f64 - radius as f64);
     let first_source = if hk != 0 { hk + 0x20 } else { ZERO_VECTOR };
     let mut first = load4(e, first_source);
     let second_source = if hk != 0 { hk + 0x30 } else { ZERO_VECTOR };
     let mut second = load4(e, second_source);
-    first[2] = (x87_quiet(first[2]) as f64 + change as f64) as f32;
-    second[2] = (x87_quiet(second[2]) as f64 - change as f64) as f32;
+    first[2] = crate::native::to_float(x87_quiet(first[2]) as f64 + change as f64);
+    second[2] = crate::native::to_float(x87_quiet(second[2]) as f64 - change as f64);
     if hk != 0 {
         let w = x87_quiet(e.mem.f32(hk + 0x10));
         store4(e, hk + 0x20, first);
@@ -2230,7 +2233,7 @@ pub fn bhk_character_controller_get_fall_distance(e: &mut Engine, this: Ptr<Ctl>
             )
         );
         let start = e.get(this, Ctl::fFallStartHeight) as f64;
-        (start - e.mem.f32(copy + 8) as f64) as f32
+        crate::native::to_float(start - e.mem.f32(copy + 8) as f64)
     })
 }
 
@@ -2356,13 +2359,13 @@ pub fn bhk_character_controller_init_front_back(e: &mut Engine, this: Ptr<Ctl>) 
     let radius = x87_quiet(e.get(this, Ctl::fRadius));
     let shape_type = e.mem.u32(e.mem.u32(phantom.wrapping_add(0x10)) + 0xc);
     let half: f64 = e.global(HALF);
-    let depth = (e.get(this, Ctl::fHeight) as f64 * half - radius as f64) as f32;
+    let depth = crate::native::to_float(e.get(this, Ctl::fHeight) as f64 * half - radius as f64);
     let minus_one: f64 = e.global(MINUS_ONE);
-    let back = (depth as f64 * minus_one) as f32;
+    let back = crate::native::to_float(depth as f64 * minus_one);
     let side = if shape_type == 9 {
         radius
     } else {
-        (-(e.get(this, Ctl::fRadius) as f64) * half) as f32
+        crate::native::to_float(-(e.get(this, Ctl::fRadius) as f64) * half)
     };
     let zero: f32 = e.global(FLOAT_ZERO);
     let transform = phantom.wrapping_add(0xb0);
@@ -2381,7 +2384,9 @@ pub fn bhk_character_controller_init_front_back(e: &mut Engine, this: Ptr<Ctl>) 
                     Ptr::new(p)
                 )
             );
-            let z = (e.get(this, Ctl::fStepHeight) as f64 + e.mem.f32(out + 8) as f64) as f32;
+            let z = crate::native::to_float(
+                e.get(this, Ctl::fStepHeight) as f64 + e.mem.f32(out + 8) as f64,
+            );
             e.mem.set_f32(out + 8, z);
             e.mem.set_f32(p + 4, x87_quiet(back));
         }
@@ -2398,7 +2403,9 @@ pub fn bhk_character_controller_init_front_back(e: &mut Engine, this: Ptr<Ctl>) 
                     Ptr::new(p)
                 )
             );
-            let z = (e.mem.f32(out + 8) as f64 + e.get(this, Ctl::fStepHeight) as f64) as f32;
+            let z = crate::native::to_float(
+                e.mem.f32(out + 8) as f64 + e.get(this, Ctl::fStepHeight) as f64,
+            );
             e.mem.set_f32(out + 8, z);
             e.mem.set_f32(p, x87_quiet(depth));
         }
@@ -2479,7 +2486,7 @@ fn build_display_node(e: &mut Engine, this: Ptr<Ctl>, node: u32) {
         e.mem.u32(slot.addr())
     });
     release_fixed_string(e, name);
-    let inverse = (1.0 / e.mem.f32(node + 0x98) as f64) as f32;
+    let inverse = crate::native::to_float(1.0 / e.mem.f32(node + 0x98) as f64);
     let center = e.with_stack(0x10, |e, copy| {
         let at = typed_call!(
             crate::cell_refs::FAMILY,
@@ -2493,15 +2500,15 @@ fn build_display_node(e: &mut Engine, this: Ptr<Ctl>, node: u32) {
         .addr();
         [0, 4, 8].map(|o| e.mem.f32(at + o))
     });
-    let x = (center[0] as f64 * inverse as f64) as f32;
-    let y = (center[1] as f64 * inverse as f64) as f32;
-    let z = (inverse as f64 * center[2] as f64) as f32;
+    let x = crate::native::to_float(center[0] as f64 * inverse as f64);
+    let y = crate::native::to_float(center[1] as f64 * inverse as f64);
+    let z = crate::native::to_float(inverse as f64 * center[2] as f64);
     e.mem.set_f32(display.wrapping_add(0x58), x);
     e.mem.set_f32(display.wrapping_add(0x5c), y);
     e.mem.set_f32(display.wrapping_add(0x60), z);
     let scale = e.mem.f32(node + 0x98);
     if 0.0 != scale {
-        let inverse = (1.0 / scale as f64) as f32;
+        let inverse = crate::native::to_float(1.0 / scale as f64);
         e.mem.set_f32(
             display.wrapping_add(0x64),
             x87_quiet(x87_quiet(inverse).abs()),
@@ -2641,11 +2648,11 @@ fn step_test(
                 load4(e, capsule + (i + 2) * 0x10)
             } else {
                 let half: f64 = e.global(HALF);
-                let reach = (e.get(this, Ctl::fHeight) as f64 * half) as f32;
+                let reach = crate::native::to_float(e.get(this, Ctl::fHeight) as f64 * half);
                 let mut v = [zero, reach, radius, zero];
                 if i == 1 {
                     let minus_one: f64 = e.global(MINUS_ONE);
-                    v[1] = (reach as f64 * minus_one) as f32;
+                    v[1] = crate::native::to_float(reach as f64 * minus_one);
                 }
                 v
             };
@@ -2661,7 +2668,9 @@ fn step_test(
                     Ptr::new(f + 0x50)
                 )
             );
-            let raised = (e.mem.f32(foot + 8) as f64 + e.get(this, Ctl::fStepHeight) as f64) as f32;
+            let raised = crate::native::to_float(
+                e.mem.f32(foot + 8) as f64 + e.get(this, Ctl::fStepHeight) as f64,
+            );
             e.mem.set_f32(foot + 8, raised);
             let at = load4(e, foot);
             let delta: [f32; 4] = std::array::from_fn(|lane| contact[lane] - at[lane]);
@@ -2679,7 +2688,7 @@ fn step_test(
     let contact = load4(e, f + 0xb0);
     let mut direction: [f32; 4] = std::array::from_fn(|lane| position[lane] - contact[lane]);
     direction[2] = 0.0;
-    let raised = (position[2] as f64 + e.get(this, Ctl::fStepHeight) as f64) as f32;
+    let raised = crate::native::to_float(position[2] as f64 + e.get(this, Ctl::fStepHeight) as f64);
     e.mem.set_f32(f + 0x68, raised);
     let three: f32 = e.global(FLOAT_THREE);
     let half: f32 = e.global(FLOAT_HALF);
@@ -2687,16 +2696,19 @@ fn step_test(
     let direction = direction.map(|lane| inverse * lane);
     store4(e, f + 0x50, direction);
     e.mem.set_f32(f + 0xb8, raised);
-    let rise = (contact_z as f64 - raised as f64) as f32;
+    let rise = crate::native::to_float(contact_z as f64 - raised as f64);
     let mut stepped = rise > 0.0;
-    let third = (e.get(this, Ctl::fStepHeight) as f64 / e.global::<f64>(DOUBLE_THREE)) as f32;
+    let third = crate::native::to_float(
+        e.get(this, Ctl::fStepHeight) as f64 / e.global::<f64>(DOUBLE_THREE),
+    );
     if third < rise {
         if e.get(this, Ctl::iFlags) & 1 == 0 {
             return false;
         }
         let foot_z = e.mem.f32(me + Ctl::FrontBack.off + 0x10 * *index + 8);
-        let above =
-            ((contact_z as f64 - foot_z as f64) + e.get(this, Ctl::fStepHeight) as f64) as f32;
+        let above = crate::native::to_float(
+            (contact_z as f64 - foot_z as f64) + e.get(this, Ctl::fStepHeight) as f64,
+        );
         if above > 0.0 {
             if third < above {
                 return false;
@@ -2744,9 +2756,9 @@ fn capsule_against_triangle(
     store4(e, f + 0x90, contact);
     let direction = load4(e, f + 0x50);
     let depth = e.get(this, Ctl::fCastDepth) as f64;
-    let x = (contact[0] as f64 - direction[0] as f64 * depth) as f32;
+    let x = crate::native::to_float(contact[0] as f64 - direction[0] as f64 * depth);
     e.mem.set_f32(f + 0x90, x);
-    let y = (contact[1] as f64 - direction[1] as f64 * depth) as f32;
+    let y = crate::native::to_float(contact[1] as f64 - direction[1] as f64 * depth);
     e.mem.set_f32(f + 0x94, y);
     let triangle_radius = x87_quiet_bits(e.mem.u32(triangle + 0x10));
     let capsule_radius = x87_quiet_bits(e.global::<u32>(FLOAT_TWENTIETH));
@@ -2787,7 +2799,8 @@ fn ray_against_body(
     let direction = load4(e, f + 0x50);
     e.mem.set_f32(f + 0x110, 1.0);
     store4(e, f + 0x70, position);
-    let reach = (e.get(this, Ctl::fCastDepth) as f64 + e.mem.f32(f + 0x30) as f64) as f32;
+    let reach =
+        crate::native::to_float(e.get(this, Ctl::fCastDepth) as f64 + e.mem.f32(f + 0x30) as f64);
     e.mem.set_u32(f + 0xa0, 0);
     e.mem.set_u32(f + 0xa4, 0);
     e.mem.set_f32(f + 0x30, reach);
@@ -2795,9 +2808,9 @@ fn ray_against_body(
     copy_words(e, f + 0xc0, body + 0xf0, 16);
     e.mem.set_u32(f + 0x114, u32::MAX);
     e.mem.set_u32(f + 0x120, u32::MAX);
-    let x = (position[0] as f64 - direction[0] as f64 * reach as f64) as f32;
+    let x = crate::native::to_float(position[0] as f64 - direction[0] as f64 * reach as f64);
     e.mem.set_f32(f + 0x70, x);
-    let y = (position[1] as f64 - reach as f64 * direction[1] as f64) as f32;
+    let y = crate::native::to_float(position[1] as f64 - reach as f64 * direction[1] as f64);
     e.mem.set_f32(f + 0x74, y);
     e.call(
         SET_TRANSFORMED_INVERSE_POS,
@@ -2898,10 +2911,10 @@ pub fn bhk_character_controller_character_interaction_callback(
         let mut scale = x87_quiet(speed);
         if size == 2 {
             let bonus: f64 = e.global(LARGE_SIZE_BONUS);
-            scale = (speed as f64 + bonus) as f32;
+            scale = crate::native::to_float(speed as f64 + bonus);
         }
         let push_scale: f64 = e.global(PUSH_SCALE);
-        let factor = (scale as f64 * push_scale) as f32;
+        let factor = crate::native::to_float(scale as f64 * push_scale);
         store4(e, at(0x20), normal.map(|v| factor * v));
         typed_call!(
             crate::cell_refs::FAMILY,
@@ -2944,8 +2957,9 @@ pub fn bhk_character_controller_character_interaction_callback(
         let distance = sum_of_squares3(projection).sqrt();
         let half_double: f64 = e.global(HALF);
         let decay: f64 = e.global(ROT_MOD_DECAY);
-        let reach =
-            (distance as f64 / (e.get(other, Ctl::fHeight) as f64 * half_double) - decay) as f32;
+        let reach = crate::native::to_float(
+            distance as f64 / (e.get(other, Ctl::fHeight) as f64 * half_double) - decay,
+        );
         // The normal again, horizontal and normalized.
         let mut normal = load4(e, event + 0x10);
         normal[2] = 0.0;
@@ -2971,12 +2985,12 @@ pub fn bhk_character_controller_character_interaction_callback(
                 crate::crt::math::ci_sqrt(e, x87_quiet(sum) as f64)
             ))
             .f32();
-            let inverse = (1.0 / root as f64) as f32;
+            let inverse = crate::native::to_float(1.0 / root as f64);
             let products = [0, 1, 2, 3].map(|lane| inverse * velocity[lane] * normal[lane]);
             let base: f32 = e.global(DOT_BASE);
             facing = x87_quiet(base - (products[2] + (products[1] + products[0])));
         }
-        let product = x87_quiet((facing as f64 * reach as f64) as f32);
+        let product = x87_quiet(crate::native::to_float(facing as f64 * reach as f64));
         let one = 0x3f80_0000u32;
         let upper = e
             .call(FLOAT_MIN, &args![one, x87_quiet_bits(product.to_bits())])
@@ -2991,10 +3005,10 @@ pub fn bhk_character_controller_character_interaction_callback(
         let mut turn = clamped;
         if 0.0 < side {
             let minus_one: f64 = e.global(MINUS_ONE);
-            turn = x87_quiet((clamped as f64 * minus_one) as f32);
+            turn = x87_quiet(crate::native::to_float(clamped as f64 * minus_one));
         }
         let time = x87_quiet(e.global::<f32>(ROT_MOD_TIME));
-        let doubled = x87_quiet((turn as f64 + turn as f64) as f32);
+        let doubled = x87_quiet(crate::native::to_float(turn as f64 + turn as f64));
         fn_00c6cbc0(e, other, doubled, time);
     });
 }
@@ -3015,11 +3029,11 @@ fn inside_layer_tested(layer: u32) -> bool {
 fn cast_three_rays(e: &mut Engine, frame: u32, shape: u32, step: f32, result: u32) -> bool {
     for _ in 0..3 {
         e.mem.set_u32(frame + 0x80, 0x3f80_0000);
-        let from = (e.mem.f32(frame + 0x28) as f64 + step as f64) as f32;
+        let from = crate::native::to_float(e.mem.f32(frame + 0x28) as f64 + step as f64);
         e.mem.set_u32(frame + 0x84, u32::MAX);
         e.mem.set_u32(frame + 0x90, u32::MAX);
         e.mem.set_f32(frame + 0x28, from);
-        let to = (step as f64 + e.mem.f32(frame + 0x38) as f64) as f32;
+        let to = crate::native::to_float(step as f64 + e.mem.f32(frame + 0x38) as f64);
         e.mem.set_f32(frame + 0x38, to);
         e.mem.set_u32(frame + 0xb0, 0);
         e.vcall(shape, 0x20, &args![result, frame + 0x20, frame + 0x70]);
@@ -3039,14 +3053,14 @@ pub fn bhk_character_controller_check_inside_of_object(e: &mut Engine, this: Ptr
         0
     };
     let quarter: f64 = e.global(QUARTER);
-    let step = (e.get(this, Ctl::fActorHeight) as f64 * quarter) as f32;
+    let step = crate::native::to_float(e.get(this, Ctl::fActorHeight) as f64 * quarter);
     let radius = typed_call!(
         FAMILY,
         0x00c6_e280,
         super::world::controller_radius(e, this.cast())
     ) as f64;
     let thirty_two: f64 = e.global(THIRTY_TWO);
-    let lift = (radius + e.global::<f32>(INVERSE_SCALE) as f64 * thirty_two) as f32;
+    let lift = crate::native::to_float(radius + e.global::<f32>(INVERSE_SCALE) as f64 * thirty_two);
     let zero: f32 = e.global(FLOAT_ZERO);
     e.with_stack(0xd0, |e, frame| {
         let f = frame.addr();
@@ -3138,7 +3152,7 @@ const NEGATIVE_DEGREES_TO_RADIANS: u32 = 0x0106_4f68;
 /// `difference * fPitchMult + angle`.
 fn approach_angle(e: &mut Engine, this: Ptr<Ctl>, field: u32, target: f32) {
     let current = e.mem.f32(this.addr() + field);
-    let difference = (target as f64 - current as f64) as f32;
+    let difference = crate::native::to_float(target as f64 - current as f64);
     if difference == 0.0 {
         return;
     }
@@ -3146,8 +3160,9 @@ fn approach_angle(e: &mut Engine, this: Ptr<Ctl>, field: u32, target: f32) {
         e.set(this, Ctl::fPitchMult, 1.0);
     }
     let multiplier = e.get(this, Ctl::fPitchMult);
-    let value =
-        (difference as f64 * multiplier as f64 + e.mem.f32(this.addr() + field) as f64) as f32;
+    let value = crate::native::to_float(
+        difference as f64 * multiplier as f64 + e.mem.f32(this.addr() + field) as f64,
+    );
     e.mem.set_f32(this.addr() + field, value);
 }
 
@@ -3186,11 +3201,11 @@ fn support_tilt(e: &mut Engine, this: Ptr<Ctl>, first: u32) -> f32 {
     if unset == high {
         high = probe_height(e, this, first + 1);
     }
-    let rise = (high as f64 - low as f64) as f32;
+    let rise = crate::native::to_float(high as f64 - low as f64);
     if rise == 0.0 {
         return 0.0;
     }
-    let slope = (rise as f64 / e.get(this, Ctl::fHeight) as f64) as f32;
+    let slope = crate::native::to_float(rise as f64 / e.get(this, Ctl::fHeight) as f64);
     let angle = x87_quiet(
         engine_core::abi::RetVal::into_ret(typed_call!(
             crate::crt::FAMILY,
@@ -3203,12 +3218,12 @@ fn support_tilt(e: &mut Engine, this: Ptr<Ctl>, first: u32) -> f32 {
     if angle > 0.0 {
         let limit = degrees * e.global::<f64>(DEGREES_TO_RADIANS);
         if limit < angle as f64 {
-            return limit as f32;
+            return crate::native::to_float(limit);
         }
     } else {
         let limit = degrees * e.global::<f64>(NEGATIVE_DEGREES_TO_RADIANS);
         if limit > angle as f64 {
-            return limit as f32;
+            return crate::native::to_float(limit);
         }
     }
     angle
@@ -3233,11 +3248,11 @@ fn tilt_from_support_normal(e: &mut Engine, this: Ptr<Ctl>) {
         load4(e, out.addr())
     });
     let degrees = e.global::<f32>(MAX_TILT_DEGREES) as f64;
-    let limit = (degrees * e.global::<f64>(DEGREES_TO_RADIANS)) as f32;
+    let limit = crate::native::to_float(degrees * e.global::<f64>(DEGREES_TO_RADIANS));
     let flags = e.get(this, Ctl::iFlags);
     if (flags >> 0x1a) & 1 != 0 {
         let minus_one: f64 = e.global(MINUS_ONE);
-        let across = (x87_quiet(normal[0]) as f64 * minus_one) as f32;
+        let across = crate::native::to_float(x87_quiet(normal[0]) as f64 * minus_one);
         approach_angle(e, this, Ctl::fRollAngle.off, clamp_tilt(across, limit));
     }
     if (flags >> 0x19) & 1 != 0 {
@@ -3253,7 +3268,7 @@ pub fn fn_00c70060(e: &mut Engine, this: Ptr<Ctl>) {
         return;
     }
     let timer = e.get(this, Ctl::fCalculatePitchTimer);
-    if !(0.0 < timer) {
+    if timer.partial_cmp(&0.0) != Some(std::cmp::Ordering::Greater) {
         return;
     }
     if flags & 1 == 0 {

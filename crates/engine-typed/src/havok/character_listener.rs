@@ -79,7 +79,7 @@ fn lanes(e: &Engine, at: u32) -> [f32; 4] {
 
 pub(super) fn set_lanes(e: &mut Engine, at: u32, value: [f32; 4]) {
     for (i, lane) in value.into_iter().enumerate() {
-        e.mem.set_f32(at + 4 * i as u32, lane);
+        e.mem.set_f32(at + 4 * crate::crt::small(i), lane);
     }
 }
 
@@ -116,11 +116,11 @@ pub fn bhk_character_listener_ctor(
     e.mem.set_u32(t, VTABLE);
     let up = lanes(e, up);
     set_lanes(e, t + 0x10, up);
-    let max_slope = typed_call!(
+    let max_slope = crate::native::to_float(typed_call!(
         crate::crt::FAMILY,
         0x00ec_9f70,
         crate::crt::trig::ci_cos(e, x87_quiet(slope) as f64)
-    ) as f32;
+    ));
     e.set(this, BhkCharacterListener::fMaxSlope, x87_quiet(max_slope));
     e.set(this, BhkCharacterListener::iFlags, 0);
     let step_height = x87_quiet(step_height);
@@ -135,13 +135,17 @@ pub fn bhk_character_listener_ctor(
     e.set(this, BhkCharacterListener::bAllSurfacesStopped, false);
     e.set(this, BhkCharacterListener::iNumCollisions, 0);
     e.set(this, BhkCharacterListener::bStickyCollisions, false);
-    let divisor = typed_call!(
+    let divisor = crate::native::to_float(typed_call!(
         crate::crt::FAMILY,
         0x00ec_a0a0,
         crate::crt::trig::ci_sin(e, x87_quiet(slope) as f64)
-    ) as f32;
+    ));
     let cast_depth = (step_height as f64 / divisor as f64) * max_slope as f64;
-    e.set(this, BhkCharacterListener::fCastDepth, cast_depth as f32);
+    e.set(
+        this,
+        BhkCharacterListener::fCastDepth,
+        crate::native::to_float(cast_depth),
+    );
     this
 }
 
@@ -200,8 +204,8 @@ fn merge_support_height(e: &mut Engine, slot: u32, height: f32, unset: f32, half
     let value = if unset == current {
         x87_quiet(height)
     } else {
-        let sum = (height as f64 + current as f64) as f32;
-        (sum as f64 * half) as f32
+        let sum = crate::native::to_float(height as f64 + current as f64);
+        crate::native::to_float(sum as f64 * half)
     };
     e.mem.set_f32(slot, value);
 }

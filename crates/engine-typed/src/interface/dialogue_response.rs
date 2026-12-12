@@ -187,7 +187,7 @@ pub fn fn_0083d550(e: &mut Engine, this: Ptr<DialogueResponse>) {
         let lengths = frame.addr();
         let buffers = [frame.addr() + 4, frame.addr() + 0x108];
         for (k, string) in [0u32, 0x10].into_iter().enumerate() {
-            let length_at = lengths + k as u32;
+            let length_at = lengths + crate::crt::small(k);
             let loader = save_load(e);
             e.call(LOAD_READ, &args![loader, length_at, 1u32]);
             let length = e.mem.u8(length_at);

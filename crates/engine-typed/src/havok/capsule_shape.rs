@@ -108,12 +108,12 @@ layout! {
 type Vec4 = [f32; 4];
 
 fn load_vec(e: &Engine, address: u32) -> Vec4 {
-    std::array::from_fn(|lane| e.mem.f32(address + 4 * lane as u32))
+    std::array::from_fn(|lane| e.mem.f32(address + 4 * crate::crt::small(lane)))
 }
 
 fn store_vec(e: &mut Engine, address: u32, lanes: Vec4) {
     for (lane, value) in lanes.into_iter().enumerate() {
-        e.mem.set_f32(address + 4 * lane as u32, value);
+        e.mem.set_f32(address + 4 * crate::crt::small(lane), value);
     }
 }
 
@@ -273,8 +273,10 @@ pub fn bhk_capsule_shape_copy_members(
         let offsets = [0x10, 0x14, 0x18, 0x1c, 0x20, 0x24, 0x28, 0x2c, 0x4];
         for offset in offsets {
             let value = load_quiet(e, cinfo + offset);
-            e.mem
-                .set_f32(cinfo + offset, (f64::from(value) * f64::from(scale)) as f32);
+            e.mem.set_f32(
+                cinfo + offset,
+                crate::native::to_float(f64::from(value) * f64::from(scale)),
+            );
         }
     }
     e.call(SHAPE_COPY_MEMBERS, &args![this, clone, process]);
@@ -469,8 +471,9 @@ pub fn bhk_capsule_shape_get_closest_points(
     } else {
         0
     };
-    let columns: [Vec4; 4] =
-        std::array::from_fn(|column| load_vec(e, transform.addr() + 16 * column as u32));
+    let columns: [Vec4; 4] = std::array::from_fn(|column| {
+        load_vec(e, transform.addr() + 16 * crate::crt::small(column))
+    });
     let into_space = |vertex: Vec4| -> Vec4 {
         std::array::from_fn(|lane| {
             let first = vertex[1] * columns[1][lane] + vertex[0] * columns[0][lane];
@@ -492,20 +495,20 @@ pub fn bhk_capsule_shape_get_closest_points(
     });
     let radius = load_quiet(e, shape + HAVOK_RADIUS);
     let sphere_radius = load_quiet(e, sphere.addr() + 0xc);
-    let radius_sum = (f64::from(sphere_radius) + f64::from(radius)) as f32;
+    let radius_sum = crate::native::to_float(f64::from(sphere_radius) + f64::from(radius));
     let centre = load_vec(e, sphere.addr());
     let difference: Vec4 = std::array::from_fn(|lane| centre[lane] - closest[lane]);
     let distance_squared = sum3(difference.map(|lane| lane * lane));
-    let radius_squared = (f64::from(radius_sum) * f64::from(radius_sum)) as f32;
+    let radius_squared = crate::native::to_float(f64::from(radius_sum) * f64::from(radius_sum));
     if radius_squared <= distance_squared {
         return false;
     }
     let (normal, distance) = if distance_squared > 0.0 {
-        let root = typed_call!(
+        let root = crate::native::to_float(typed_call!(
             crate::crt::FAMILY,
             0x00ec_6040,
             crate::crt::math::ci_sqrt(e, f64::from(distance_squared))
-        ) as f32;
+        ));
         (normalized(e, difference), root)
     } else {
         // The centre is on the segment: the normal is perpendicular to the segment, built
@@ -531,14 +534,14 @@ pub fn bhk_capsule_shape_get_closest_points(
     // The normal replaces the first three lanes at `contact + 0x10`.
     for (lane, value) in normal.into_iter().take(3).enumerate() {
         e.mem
-            .set_f32(contact.addr() + 0x10 + 4 * lane as u32, value);
+            .set_f32(contact.addr() + 0x10 + 4 * crate::crt::small(lane), value);
     }
-    let depth = (f64::from(radius) - f64::from(distance)) as f32;
+    let depth = crate::native::to_float(f64::from(radius) - f64::from(distance));
     let stored_normal = load_vec(e, contact.addr() + 0x10);
     let centre = load_vec(e, sphere.addr());
     let position: Vec4 = std::array::from_fn(|lane| depth * stored_normal[lane] + centre[lane]);
     store_vec(e, contact.addr(), position);
-    let penetration = (f64::from(distance) - f64::from(radius_sum)) as f32;
+    let penetration = crate::native::to_float(f64::from(distance) - f64::from(radius_sum));
     e.mem.set_f32(contact.addr() + 0x1c, penetration);
     true
 }
@@ -558,7 +561,8 @@ pub fn bhk_capsule_shape_constructor_with_points(
 ) -> Ptr {
     construct(e, this.addr());
     let scale = load_quiet(e, HAVOK_SCALE);
-    let scaled = |value: f32| (f64::from(x87_quiet(value)) * f64::from(scale)) as f32;
+    let scaled =
+        |value: f32| crate::native::to_float(f64::from(x87_quiet(value)) * f64::from(scale));
     let vertex_a: Vec4 = [
         scaled(e.mem.f32(point_a.addr())),
         scaled(e.mem.f32(point_a.addr() + 4)),
@@ -571,7 +575,9 @@ pub fn bhk_capsule_shape_constructor_with_points(
         scaled(e.mem.f32(point_b.addr() + 8)),
         0.0,
     ];
-    let scaled_radius = x87_quiet((f64::from(scale) * f64::from(x87_quiet(radius))) as f32);
+    let scaled_radius = x87_quiet(crate::native::to_float(
+        f64::from(scale) * f64::from(x87_quiet(radius)),
+    ));
     e.with_stack(0x20, |e, vertices| {
         store_vec(e, vertices.addr(), vertex_a);
         store_vec(e, vertices.addr() + 0x10, vertex_b);

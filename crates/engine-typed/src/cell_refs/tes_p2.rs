@@ -2591,21 +2591,6 @@ const PARTICLE_OBJECT_CLONE: u32 = 0x00a5_d680;
 const LOG_WARNING: u32 = 0x005b_5e40;
 const MESSAGE_MULTIPLE_NAV_MESH_INFO_MAPS: u32 = 0x0101_7f94;
 const DATA_HANDLER_BLOCKS_NAV_MESH_INFO_MAP: u32 = 0x0045_16b0;
-const STATIC_SETUP_CALLS: [u32; 6] = [
-    0x0064_9e40,
-    0x0065_c570,
-    0x0066_2760,
-    0x004f_92e0,
-    0x004e_0050,
-    0x004d_e580,
-];
-const STATIC_TEARDOWN_CALLS: [u32; 5] = [
-    0x0064_9ec0,
-    0x0065_c5f0,
-    0x0066_27e0,
-    0x004f_9360,
-    0x004e_00d0,
-];
 
 // Typed from 0045a750
 /// `TES::SetupTemporaryParticleCache` (Xbox PDB): once (the byte at `011c3f08` marks the cache
@@ -2937,16 +2922,37 @@ pub fn tes_set_nav_mesh_info_map(e: &mut Engine, this: Ptr<TES>, map: Ptr) {
 
 // Typed from 0045b020
 pub fn fn_0045b020(e: &mut Engine) {
-    for function in STATIC_SETUP_CALLS {
-        e.call(function, &[]);
-    }
+    typed_call!(
+        crate::facegen::FAMILY,
+        0x0064_9e40,
+        crate::facegen::animation::init_sdm(e)
+    );
+    e.call(0x0065_c570, &[]);
+    typed_call!(
+        crate::facegen::FAMILY,
+        0x0066_2760,
+        crate::facegen::morph::make_extra_data_name(e)
+    );
+    e.call(0x004f_92e0, &[]);
+    e.call(0x004e_0050, &[]);
+    e.call(0x004d_e580, &[]);
 }
 
 // Typed from 0045b050
 pub fn fn_0045b050(e: &mut Engine) {
-    for function in STATIC_TEARDOWN_CALLS {
-        e.call(function, &[]);
-    }
+    typed_call!(
+        crate::facegen::FAMILY,
+        0x0064_9ec0,
+        crate::facegen::animation::kill_sdm(e)
+    );
+    e.call(0x0065_c5f0, &[]);
+    typed_call!(
+        crate::facegen::FAMILY,
+        0x0066_27e0,
+        crate::facegen::morph::destroy_extra_data_name(e)
+    );
+    e.call(0x004f_9360, &[]);
+    e.call(0x004e_00d0, &[]);
 }
 
 // The accessors and the two grid passes at the end of the batch.

@@ -1074,15 +1074,13 @@ pub fn fn_0084c5a0(e: &mut Engine, buffer: u32) {
                     crate::crt::FAMILY,
                     0x0040_6d90,
                     crate::crt::game_wrappers::round_to_int(e, crate::word_as(x_bits))
-                ) >> 12)
-                    .cast_unsigned();
+                ) >> 12) as u32;
                 let y_bits = x87_quiet_bits(e.mem.u32(position.wrapping_add(4)));
                 let cell_y = (typed_call!(
                     crate::crt::FAMILY,
                     0x0040_6d90,
                     crate::crt::game_wrappers::round_to_int(e, crate::word_as(y_bits))
-                ) >> 12)
-                    .cast_unsigned();
+                ) >> 12) as u32;
                 let handler: u32 = e.global(DATA_HANDLER);
                 let mut cell = e
                     .call(
@@ -1312,10 +1310,11 @@ pub fn fn_0084c5a0(e: &mut Engine, buffer: u32) {
 /// A print (unnamed in the engine map; variadic `cdecl`: a format and its values):
 /// `00ecbe60(format, the values' list)`, whose `EAX` it passes on.
 pub fn fn_0084cbd0(e: &mut Engine, format: u32, values: &[u32]) -> u32 {
-    let size = (4 * values.len() as u32).max(4);
+    let size = (4 * crate::crt::small(values.len())).max(4);
     e.with_stack(size, |e, list| {
         for (i, value) in values.iter().enumerate() {
-            e.mem.set_u32(list.addr() + 4 * i as u32, *value);
+            e.mem
+                .set_u32(list.addr() + 4 * crate::crt::small(i), *value);
         }
         typed_call!(
             crate::crt::FAMILY,

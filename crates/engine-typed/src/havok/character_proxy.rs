@@ -159,7 +159,7 @@ pub fn ahkp_character_proxy_construct(
     e.set(this, AhkpCharacterProxy::m_userData, Ptr::NULL);
     for (lane, value) in [zero, zero, one, zero].into_iter().enumerate() {
         e.mem.set_f32(
-            this.addr() + AhkpCharacterProxy::m_up.off + 4 * lane as u32,
+            this.addr() + AhkpCharacterProxy::m_up.off + 4 * crate::crt::small(lane),
             value,
         );
     }
@@ -331,7 +331,7 @@ pub fn bhk_character_proxy_init(e: &mut Engine, this: Ptr<BhkCharacterProxy>, ci
     set_message_enabled(e, false);
     let heap = allocator(e);
     let block = e.vcall(heap, 4, &args![PROXY_SIZE]).u32();
-    e.mem.set_u16(block + 4, PROXY_SIZE as u16);
+    e.mem.set_u16(block + 4, crate::crt::low_half(PROXY_SIZE));
     let proxy = typed_call!(
         FAMILY,
         0x00ca_bec0,
@@ -371,7 +371,7 @@ pub fn bhk_character_proxy_link(e: &mut Engine, this: Ptr<BhkCharacterProxy>, li
     } else {
         e.get(this, BhkCharacterProxy::phkObject).addr()
     };
-    if linked as u8 != 0 {
+    if crate::crt::low_byte(linked) != 0 {
         let held = e.get(this, BhkCharacterProxy::phkObject).addr();
         if held != 0 {
             let phantom = shape_phantom(e, held);
@@ -386,7 +386,11 @@ pub fn bhk_character_proxy_link(e: &mut Engine, this: Ptr<BhkCharacterProxy>, li
         typed_call!(FAMILY, 0x00ca_c410, fn_00cac410(e, this));
     }
     if hk_object != 0 {
-        let owner_pointer = if linked as u8 != 0 { this.addr() } else { 0 };
+        let owner_pointer = if crate::crt::low_byte(linked) != 0 {
+            this.addr()
+        } else {
+            0
+        };
         e.mem.set_u32(hk_object + 0xc0, owner_pointer);
     }
     e.call(REF_OBJECT_LINK, &args![this, linked]);
@@ -432,7 +436,7 @@ pub fn bhk_character_proxy_create_cinfo(
 /// (0x80 bytes, allocator slot `8`) if there is one and clears `pInfo`.
 pub fn bhk_character_proxy_kill_cinfo(e: &mut Engine, this: Ptr<BhkCharacterProxy>, destroy: u32) {
     let (word, saved) = enter_scope(e);
-    if destroy as u8 != 0 {
+    if crate::crt::low_byte(destroy) != 0 {
         let info = e.get(this, BhkCharacterProxy::pInfo).addr();
         if info != 0 {
             let heap = allocator(e);

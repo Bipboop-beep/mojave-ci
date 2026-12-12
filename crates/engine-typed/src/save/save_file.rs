@@ -141,7 +141,7 @@ pub fn fn_008463c0(e: &mut Engine, this: Ptr) -> u8 {
         1
     } else {
         let file = e.mem.u32(this.addr().wrapping_add(FILE_P_FILE));
-        e.vcall(file, 0x20, &args![0u32, 0u32]).u32() as u8
+        crate::crt::low_byte(e.vcall(file, 0x20, &args![0u32, 0u32]).u32())
     }
 }
 
@@ -512,11 +512,11 @@ pub fn fn_00846a20(e: &mut Engine, this: Ptr) {
 pub fn fn_00846ad0(e: &mut Engine, this: Ptr) -> u8 {
     let name = e.mem.u32(this.addr().wrapping_add(ENTRY_P_FILE_NAME));
     let manager = e.mem.u32(MANAGER);
-    u32::from(engine_core::typed_call!(
+    crate::crt::low_byte(u32::from(engine_core::typed_call!(
         crate::save::FAMILY,
         0x0085_1a60,
         crate::save::manager::fn_00851a60(e, crate::word_as(manager), crate::word_as(name))
-    )) as u8
+    )))
 }
 
 // Typed from 00846af0
@@ -524,11 +524,11 @@ pub fn fn_00846ad0(e: &mut Engine, this: Ptr) -> u8 {
 pub fn is_autosave(e: &mut Engine, this: Ptr) -> u8 {
     let name = e.mem.u32(this.addr().wrapping_add(ENTRY_P_FILE_NAME));
     let manager = e.mem.u32(MANAGER);
-    u32::from(engine_core::typed_call!(
+    crate::crt::low_byte(u32::from(engine_core::typed_call!(
         crate::save::FAMILY,
         0x0085_1a20,
         crate::save::manager::fn_00851a20(e, crate::word_as(manager), crate::word_as(name))
-    )) as u8
+    )))
 }
 
 // Typed from 00846b10
@@ -536,11 +536,11 @@ pub fn is_autosave(e: &mut Engine, this: Ptr) -> u8 {
 pub fn fn_00846b10(e: &mut Engine, this: Ptr) -> u8 {
     let name = e.mem.u32(this.addr().wrapping_add(ENTRY_P_FILE_NAME));
     let manager = e.mem.u32(MANAGER);
-    u32::from(engine_core::typed_call!(
+    crate::crt::low_byte(u32::from(engine_core::typed_call!(
         crate::save::FAMILY,
         0x0085_1b00,
         crate::save::manager::fn_00851b00(e, crate::word_as(manager), crate::word_as(name))
-    )) as u8
+    )))
 }
 
 // Typed from 00846b30

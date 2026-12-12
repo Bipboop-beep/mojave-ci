@@ -924,7 +924,10 @@ pub fn fn_008106d0(e: &mut Engine, this: Ptr, time: f32) {
         e.vcall(base, 0xc4, &args![1u32]);
     }
     let zero = e.mem.f64(ZERO);
-    if !(time_value >= zero) {
+    if !matches!(
+        time_value.partial_cmp(&zero),
+        Some(std::cmp::Ordering::Greater | std::cmp::Ordering::Equal)
+    ) {
         return;
     }
     let mut state = e.mem.u32(base.wrapping_add(0xac));

@@ -76,11 +76,11 @@ pub fn save_game_size_to_file(e: &mut Engine, file: u32, value: u32, size_type: 
         let local = local.addr();
         let size = match size_type {
             0 => {
-                e.mem.set_u8(local, value as u8);
+                e.mem.set_u8(local, crate::crt::low_byte(value));
                 1u32
             }
             1 => {
-                e.mem.set_u16(local, value as u16);
+                e.mem.set_u16(local, crate::crt::low_half(value));
                 2
             }
             2 => {
@@ -108,11 +108,11 @@ pub fn save_game_size_to_buffer(e: &mut Engine, buffer: u32, value: u32, size_ty
         let local = local.addr();
         let size = match size_type {
             0 => {
-                e.mem.set_u8(local, value as u8);
+                e.mem.set_u8(local, crate::crt::low_byte(value));
                 1u32
             }
             1 => {
-                e.mem.set_u16(local, value as u16);
+                e.mem.set_u16(local, crate::crt::low_half(value));
                 2
             }
             2 => {
@@ -264,7 +264,7 @@ pub fn save_variable_sized_value_to_buffer(e: &mut Engine, buffer: u32, value: u
     let size = e.with_stack(4, |e, local| {
         let local = local.addr();
         if value < 0x40 {
-            e.mem.set_u8(local, (value << 2) as u8);
+            e.mem.set_u8(local, crate::crt::low_byte(value << 2));
             engine_core::typed_call!(
                 crate::crt::FAMILY,
                 0x0040_1460,
@@ -277,7 +277,7 @@ pub fn save_variable_sized_value_to_buffer(e: &mut Engine, buffer: u32, value: u
             );
             1
         } else if value < 0x4000 {
-            e.mem.set_u16(local, (value << 2 | 1) as u16);
+            e.mem.set_u16(local, crate::crt::low_half(value << 2 | 1));
             engine_core::typed_call!(
                 crate::crt::FAMILY,
                 0x0040_1460,
@@ -414,9 +414,9 @@ pub fn save_game_warning(e: &mut Engine, words: &[u32]) -> Ret {
     );
     let format = words[0];
     let arguments = &words[1..];
-    let list = e.mem.alloc(4 * arguments.len().max(1) as u32);
+    let list = e.mem.alloc(4 * crate::crt::small(arguments.len().max(1)));
     for (i, word) in arguments.iter().enumerate() {
-        e.mem.set_u32(list + 4 * i as u32, *word);
+        e.mem.set_u32(list + 4 * crate::crt::small(i), *word);
     }
     let game = e.global::<u32>(SAVE_LOAD_GAME);
     if game != 0 {

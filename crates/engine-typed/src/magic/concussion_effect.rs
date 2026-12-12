@@ -190,7 +190,7 @@ pub fn concussion_effect_check_apply_concussion(
     let timer = f64::from(f32::from_bits(e.get(this, ConcussionEffect::fTimer)));
     let threshold = f64::from(e.mem.f32(threshold));
     // FLD fTimer; FLD setting; FCOMPP; TEST AH,5; JP: goes on only for setting < timer.
-    if !(threshold < timer) {
+    if threshold.partial_cmp(&timer) != Some(std::cmp::Ordering::Less) {
         return;
     }
     e.set(this, ConcussionEffect::fTimer, 0);

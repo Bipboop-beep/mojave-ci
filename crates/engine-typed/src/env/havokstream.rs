@@ -75,7 +75,6 @@ const HK_BOOL_GET: u32 = 0x0056_09f0;
 const ARRAY_ELEMENT: u32 = 0x0062_6660;
 const ARRAY_DESTRUCT: u32 = 0x0057_c530;
 const ARRAY_APPEND: u32 = 0x0062_66f0;
-const ARRAY_ELEMENT_DESTRUCT: u32 = 0x0062_6790;
 const ARRAY_ELEMENT_COPY: u32 = 0x0062_67c0;
 const MAP_CONSTRUCT: u32 = 0x0062_6560;
 const MAP_INSERT: u32 = 0x0062_65c0;
@@ -1125,10 +1124,9 @@ pub fn fn_006264f0(e: &mut Engine, this: Ptr) {
 // Typed from 00626680
 pub fn fn_00626680(e: &mut Engine, this: Ptr, index: u32) {
     let data = e.mem.u32(this.addr());
-    e.call(
-        ARRAY_ELEMENT_DESTRUCT,
-        &args![data.wrapping_add(index.wrapping_mul(8)), 1u32, 0u32],
-    );
+    const ELEMENT_BYTES: u32 = 8;
+    let element = data.wrapping_add(index.wrapping_mul(ELEMENT_BYTES));
+    typed_call!(crate::havok::FAMILY, 0x0062_6790, crate::havok::bodies::empty_loop(e, element, 1); words element, 1u32, 0u32);
     let size = e.mem.u32(this.addr() + 4).wrapping_sub(1);
     e.mem.set_u32(this.addr() + 4, size);
     if size != index {

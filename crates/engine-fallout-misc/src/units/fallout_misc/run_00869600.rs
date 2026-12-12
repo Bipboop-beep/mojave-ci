@@ -115,9 +115,6 @@ const ARRAY_VTABLE_TEMP_EFFECTS: u32 = 0x0108_2820;
 /// `00401000` / `00401030` (`cdecl`, one word): allocate / free a block.
 const MEMORY_ALLOCATE: u32 = 0x0040_1000;
 const MEMORY_FREE: u32 = 0x0040_1030;
-/// `NiTNewInterface<NiPointer<NiAVObject>>::Allocate` (engine map,
-/// `005e0ba0`, `cdecl`, one word: the count; the `NiPointer` arrays share it).
-const POINTER_ARRAY_ALLOCATE: u32 = 0x005e_0ba0;
 /// `NiPointer<BSTempEffect>::_vector_deleting_destructor_` (engine map,
 /// `004b0220`, `cdecl`, one word: the array).
 const POINTER_ARRAY_DELETE: u32 = 0x004b_0220;
@@ -347,11 +344,6 @@ fn construct_array(
         e.set(this, NiTArray::m_pBase, 0);
     }
     this
-}
-
-/// `005e0ba0` by address.
-fn allocate_pointer_array(e: &mut Engine, count: u32) -> u32 {
-    e.call(POINTER_ARRAY_ALLOCATE, &args![count]).u32()
 }
 
 /// The shared destructor body: the vtable, then the buffer freed.
