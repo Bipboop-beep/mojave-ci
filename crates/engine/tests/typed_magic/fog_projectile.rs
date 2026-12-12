@@ -155,6 +155,7 @@ fn add_debug_sphere() {
             0x00c8_4470,
         ])
         .goes_by_address(&[0x009c_dae0])
+        .goes_by_address(&[super::SETTING_ACTOR_VALUE])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, c| {
             e.mem.map(BLOCK, 0x1000);

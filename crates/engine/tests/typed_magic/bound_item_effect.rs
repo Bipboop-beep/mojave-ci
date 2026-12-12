@@ -151,6 +151,7 @@ fn destructor_releases_cached_models_and_item_changes() {
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0048_cee0, 0x005f_0cc0, 0x00ec_43fb])
     .goes_by_address(&[0x0080_d930])
+    .goes_by_address(&[super::DELETE_ITEM])
     .setup(|e, _| {
         let this = rig(e);
         e.register(0x0044_5300, ok);
@@ -521,6 +522,7 @@ fn finish_gives_the_displaced_weapon_back() {
         0x0088_c790,
         0x00ec_43fb,
     ])
+    .goes_by_address(&[super::DELETE_ITEM])
     .setup(|e, _| {
         let this = rig(e);
         e.set(Ptr::new(this), BoundItemEffect::bItemSummoned, 1);
@@ -569,6 +571,7 @@ fn finish_releases_armor_slots_and_makes_the_hit_effect() {
         0x00aa_13e0,
         0x00ec_43fb,
     ])
+    .goes_by_address(&[super::DELETE_ITEM])
     .setup(|e, _| {
         let this = rig(e);
         e.set(Ptr::new(this), BoundItemEffect::bItemSummoned, 1);

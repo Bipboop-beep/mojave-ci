@@ -52,6 +52,9 @@ fn block(e: &mut Engine, size: u32, words: &[u32]) -> u32 {
     at
 }
 
+const SETTING_FLAG: u32 = 0x0040_3e60;
+const SETTING_ACTOR_VALUE: u32 = 0x0058_6150;
+const CHUNK_SIZE: u32 = 0x0040_1660;
 const SAVE_VERSION: u32 = 0x008d_f040;
 const DELETE_ITEM: u32 = 0x0044_59e0;
 const ACTOR_TARGET: u32 = 0x94;

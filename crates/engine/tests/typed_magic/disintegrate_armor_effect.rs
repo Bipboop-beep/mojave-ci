@@ -36,6 +36,7 @@ fn deleting_destructor_deletes_and_frees() {
     ))
     .goes_by_address(&[0x0040_1030])
     .goes_by_address(&[0x0048_3710])
+    .goes_by_address(&[super::DELETE_ITEM])
     .inputs(&[Input::Of(&[0, 1]), Input::Flag])
     .family(&magic::MAGIC)
     .setup(|e, case| {
@@ -58,6 +59,7 @@ fn destructor_deletes_the_armor() {
         effect::fn_0080d210(Ptr<DisintegrateArmorEffect>)
     ))
     .goes_by_address(&[0x0080_3ed0])
+    .goes_by_address(&[super::DELETE_ITEM])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = e.mem.alloc(0x4c);

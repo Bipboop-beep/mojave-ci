@@ -527,6 +527,7 @@ fn magic_alchemy_item_load_chunk() {
     ))
     .items()
     .goes_by_address(&[0x006e_cd40])
+    .goes_by_address(&[super::CHUNK_SIZE])
     .inputs(&[Input::Of(TAGS), Input::Of(&[0, 0x21, 0x40])])
     .setup(|e, c| {
         world(e);
@@ -559,6 +560,7 @@ fn magic_alchemy_item_load_chunk_of_a_null_object() {
         alchemy_item::load_chunk(u32, Ptr<TESFile>, u32)
     ))
     .items()
+    .goes_by_address(&[super::CHUNK_SIZE])
     .inputs(&[Input::Of(COMPONENT_TAGS)])
     .setup(|e, c| {
         world(e);
@@ -653,6 +655,7 @@ fn magic_alchemy_item_cost() {
     // the effect list's shapes.
     Diff::new(entry!(0x0040_3660, alchemy_item::cost(u32, u32) -> f64))
         .items()
+        .goes_by_address(&[super::SETTING_FLAG])
         .inputs(&[
             Input::Of(&[1, 0, 2, 3]),
             Input::Of(&[0, 0xffff_fff9, 0x7fff_ffff, 0x8000_0000, 0x0100_0001]),

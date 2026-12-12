@@ -785,6 +785,7 @@ fn controller_setup_reuses_or_builds_one() {
         .goes_by_address(&[0x004b_ae00, 0x0062_22c0, 0x00c8_5c80])
         .goes_by_address(&[0x004b_ae00, 0x0062_22c0, 0x00c8_5c80])
         .goes_by_address(&[0x0052_5420])
+        .goes_by_address(&[CONTROLLER_INFO_SET_WORLD])
         .inputs(&[Input::Of(&[
             0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
         ])])
@@ -900,6 +901,7 @@ fn explode_scales_moves_and_finds_targets() {
     ])
     .goes_by_address(&[0x0081_f000, 0x008c_e390])
     .goes_by_address(&[0x004f_d400])
+    .goes_by_address(&[PROJECTILE_EFFECT_ITEM])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .goes_by_address(&[
         0x0081_0f90,

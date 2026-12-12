@@ -371,6 +371,7 @@ fn start_places_the_summon_effect() {
             0x0082_5c00,
             0x008d_6f30,
         ])
+        .goes_by_address(&[0x005b_9e80, 0x005c_53d0])
         .inputs(&[Input::Of(words)])
         .setup(|e, c| {
             let (_, target) = world(e);
@@ -721,6 +722,7 @@ fn limit_dispels_the_oldest_over_the_limit() {
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x006b_9130, 0x007d_f1d0])
+    .goes_by_address(&[super::SETTING_FLAG])
     .inputs(&[])
     .setup(|e, _| {
         world(e);
