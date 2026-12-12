@@ -168,6 +168,7 @@ pub mod island_activation;
 pub mod keyframe;
 pub mod lifecycle;
 pub mod maths;
+pub mod methods;
 pub mod mopp;
 pub mod motion;
 pub mod objects;
@@ -1584,6 +1585,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(destroy::funcs());
     all.extend(fields::funcs());
     all.extend(lifecycle::funcs());
+    all.extend(methods::funcs());
     all.extend(records::funcs());
     all
 }

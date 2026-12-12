@@ -93,6 +93,7 @@ pub mod menu_console;
 pub mod menu_manager;
 pub mod menu_manager_p2;
 pub mod menutopic;
+pub mod methods;
 pub mod player_name_entry_menu;
 pub mod quantity_menu;
 pub mod records;
@@ -151,6 +152,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(destroy::funcs());
     all.extend(fields::funcs());
     all.extend(lifecycle::funcs());
+    all.extend(methods::funcs());
     all.extend(records::funcs());
     all
 }

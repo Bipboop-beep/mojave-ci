@@ -74,6 +74,7 @@ pub mod lighting;
 pub mod load_3d;
 pub mod loader_members;
 pub mod local_map;
+pub mod methods;
 pub mod placeable_water;
 pub mod queue;
 pub mod records;
@@ -453,6 +454,7 @@ entry!(0x008d_0360, answers_true(u32) -> bool),
     all.extend(destroy::funcs());
     all.extend(fields::funcs());
     all.extend(lifecycle::funcs());
+    all.extend(methods::funcs());
     all.extend(records::funcs());
     all
 }

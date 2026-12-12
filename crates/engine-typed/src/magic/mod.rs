@@ -73,6 +73,7 @@ pub mod magic_fog_projectile;
 pub mod magic_target;
 pub mod magic_target_adding;
 pub mod magic_target_base;
+pub mod methods;
 pub mod non_actor_magic;
 pub mod open_effect;
 pub mod projectiles;
@@ -162,6 +163,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(destroy::funcs());
     all.extend(fields::funcs());
     all.extend(lifecycle::funcs());
+    all.extend(methods::funcs());
     all.extend(records::funcs());
     all
 }

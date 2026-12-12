@@ -42,22 +42,15 @@ fn argument(e: &mut Engine, kind: Arg, value: u32, seed: u32) -> u32 {
     }
 }
 
-fn witness(e: &mut Engine, regions: &[(u32, u32)]) {
-    for &(p, bytes) in regions {
-        let snapshot = e.mem.alloc(bytes);
-        for offset in (0..bytes).step_by(WORD as usize) {
-            e.mem.set_u32(snapshot + offset, e.mem.u32(p + offset));
-        }
-    }
-}
-
+#[path = "typed_lifecycle/snapshot.rs"]
+mod snapshot;
 fn observe(e: &mut Engine, targets: &[u32], regions: &[(u32, u32)], word: u32, bits: u32) {
     let count = e.mem.alloc(WORD);
     e.mem.set_u32(count, 0);
     for &target in targets {
         let seen = regions.to_vec();
         e.register_double(target, move |e, _| {
-            witness(e, &seen);
+            snapshot::witness(e, &seen);
             let index = e.mem.u32(count);
             e.mem.set_u32(count, index + 1);
             let eax = word.wrapping_add(index.wrapping_mul(STRIDE));

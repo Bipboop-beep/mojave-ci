@@ -286,6 +286,7 @@ pub mod destroy;
 pub mod fields;
 pub mod lifecycle;
 pub mod low_process;
+pub mod methods;
 pub mod middle_low_process;
 pub mod mobile_object;
 pub mod mobile_object_dialogue;
@@ -2489,6 +2490,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(destroy::funcs());
     all.extend(fields::funcs());
     all.extend(lifecycle::funcs());
+    all.extend(methods::funcs());
     all.extend(records::funcs());
     all
 }
