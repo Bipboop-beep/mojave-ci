@@ -3,13 +3,13 @@ use engine_typed::scripts::{methods, SCRIPTS};
 
 #[test]
 fn writes_from_005b5da0() {
-    Diff::new(entry!(0x005b_5da0, methods::tesscriptfunctions_initialize_globals_flag_0011f9fc0() -> bool)).family(&SCRIPTS).with_paths(&[&[Arguments(&[]), Set8(Global(0x011f_9fc0),Zero)]], false).run().assert_same();
+    Diff::new(entry!(0x005b_5da0, methods::tesscriptfunctions_initialize_globals_flag_0011f9fc0() -> bool)).family(&SCRIPTS).with_paths(&[&[Arguments(&[]), Set8(Global(0x011f_9fc0),Sample(0))]], false).run().assert_same();
     Diff::new(entry!(0x005b_9240, methods::tes_initialize_globals() -> bool))
         .family(&SCRIPTS)
         .with_paths(
             &[&[
                 Arguments(&[]),
-                Set8(Global(0x0126_80fc), Zero),
+                Set8(Global(0x0126_80fc), Sample(0)),
                 Set32(Global(0x011d_ea10), Sample(1)),
                 Answer(0x0045_6a60, &[Sample(2)]),
             ]],
@@ -22,7 +22,10 @@ fn writes_from_005b5da0() {
         methods::tesscriptfunctions_initialize_globals_projectile_debug_flag()
     ))
     .family(&SCRIPTS)
-    .with_paths(&[&[Arguments(&[]), Set8(Global(0x011f_20a4), Zero)]], false)
+    .with_paths(
+        &[&[Arguments(&[]), Set8(Global(0x011f_20a4), Sample(0))]],
+        false,
+    )
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -32,9 +35,8 @@ fn writes_from_005b5da0() {
     .family(&SCRIPTS)
     .with_paths(
         &[&[
-            Arguments(&[Zero]),
+            Arguments(&[Sample(0)]),
             Region(1, 0x1a),
-            Set8(Member(1, 0x19), Zero),
             Answer(0x0066_4840, &[At(1)]),
         ]],
         false,
@@ -46,14 +48,7 @@ fn writes_from_005b5da0() {
         methods::tesscriptfunctions_set_offset(Ptr)
     ))
     .family(&SCRIPTS)
-    .with_paths(
-        &[&[
-            Arguments(&[At(0)]),
-            Region(0, 0x132),
-            Set8(Member(0, 0x131), Zero),
-        ]],
-        false,
-    )
+    .with_paths(&[&[Arguments(&[At(0)]), Region(0, 0x132)]], false)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -61,14 +56,7 @@ fn writes_from_005b5da0() {
         methods::tesscriptfunctions_initialize_offset(Ptr, f32)
     ))
     .family(&SCRIPTS)
-    .with_paths(
-        &[&[
-            Arguments(&[At(0), Sample(1)]),
-            Region(0, 0x5c),
-            Set8(Member(0, 5), Zero),
-        ]],
-        true,
-    )
+    .with_paths(&[&[Arguments(&[At(0), Sample(1)]), Region(0, 0x5c)]], true)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -78,9 +66,8 @@ fn writes_from_005b5da0() {
     .family(&SCRIPTS)
     .with_paths(
         &[&[
-            Arguments(&[Zero]),
+            Arguments(&[Sample(0)]),
             Region(1, 1),
-            Set8(Member(1, 0), Zero),
             Answer(0x0040_8d60, &[At(1)]),
         ]],
         false,
@@ -94,9 +81,8 @@ fn writes_from_005b5da0() {
     .family(&SCRIPTS)
     .with_paths(
         &[&[
-            Arguments(&[Zero]),
+            Arguments(&[Sample(0)]),
             Region(1, 1),
-            Set8(Member(1, 0), Zero),
             Answer(0x0040_8d60, &[At(1)]),
         ]],
         false,
@@ -110,9 +96,8 @@ fn writes_from_005b5da0() {
     .family(&SCRIPTS)
     .with_paths(
         &[&[
-            Arguments(&[Zero]),
+            Arguments(&[Sample(0)]),
             Region(1, 1),
-            Set8(Member(1, 0), Zero),
             Answer(0x0040_8d60, &[At(1)]),
         ]],
         false,
@@ -124,18 +109,27 @@ fn writes_from_005b5da0() {
         methods::tesscriptfunctions_initialize_globals_flag()
     ))
     .family(&SCRIPTS)
-    .with_paths(&[&[Arguments(&[]), Set8(Global(0x011f_9fc2), Zero)]], false)
+    .with_paths(
+        &[&[Arguments(&[]), Set8(Global(0x011f_9fc2), Sample(0))]],
+        false,
+    )
     .run()
     .assert_same();
     Diff::new(entry!(0x005b_bc30, methods::tesscriptfunctions_initialize_globals_flag_2() -> bool))
         .family(&SCRIPTS)
-        .with_paths(&[&[Arguments(&[]), Set8(Global(0x011a_d884), Zero)]], false)
+        .with_paths(
+            &[&[Arguments(&[]), Set8(Global(0x011a_d884), Sample(0))]],
+            false,
+        )
         .run()
         .assert_same();
-    Diff::new(entry!(0x005b_c130, methods::tesscriptfunctions_initialize_globals_combat_ai_flag() -> bool)).family(&SCRIPTS).with_paths(&[&[Arguments(&[]), Set8(Global(0x011a_4880),Zero)]], false).run().assert_same();
+    Diff::new(entry!(0x005b_c130, methods::tesscriptfunctions_initialize_globals_combat_ai_flag() -> bool)).family(&SCRIPTS).with_paths(&[&[Arguments(&[]), Set8(Global(0x011a_4880),Sample(0))]], false).run().assert_same();
     Diff::new(entry!(0x005b_f860, methods::tesscriptfunctions_initialize_globals() -> bool))
         .family(&SCRIPTS)
-        .with_paths(&[&[Arguments(&[]), Set8(Global(0x0118_c000), Zero)]], false)
+        .with_paths(
+            &[&[Arguments(&[]), Set8(Global(0x0118_c000), Sample(0))]],
+            false,
+        )
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -187,16 +181,14 @@ fn conditions_from_005b9b00() {
     .with_paths(
         &[
             &[
-                Arguments(&[At(0), Zero]),
+                Arguments(&[At(0), Sample(1)]),
                 Region(0, 0x221),
                 Set8(Member(0, 0x21f), Bits(1)),
-                Set8(Member(0, 0x220), Zero),
             ],
             &[
-                Arguments(&[At(0), Zero]),
+                Arguments(&[At(0), Sample(1)]),
                 Region(0, 0x221),
                 Set8(Member(0, 0x21f), Zero),
-                Set8(Member(0, 0x220), Zero),
             ],
         ],
         false,
@@ -211,16 +203,14 @@ fn conditions_from_005b9b00() {
     .with_paths(
         &[
             &[
-                Arguments(&[At(0), Zero]),
+                Arguments(&[At(0), Sample(1)]),
                 Region(0, 0x21e),
                 Set8(Member(0, 0x21c), Bits(1)),
-                Set8(Member(0, 0x21d), Zero),
             ],
             &[
-                Arguments(&[At(0), Zero]),
+                Arguments(&[At(0), Sample(1)]),
                 Region(0, 0x21e),
                 Set8(Member(0, 0x21c), Zero),
-                Set8(Member(0, 0x21d), Zero),
             ],
         ],
         false,
@@ -235,16 +225,14 @@ fn conditions_from_005b9b00() {
     .with_paths(
         &[
             &[
-                Arguments(&[At(0), Zero]),
+                Arguments(&[At(0), Sample(1)]),
                 Region(0, 0xb2),
                 Set8(Member(0, 0xb0), Bits(1)),
-                Set8(Member(0, 0xb1), Zero),
             ],
             &[
-                Arguments(&[At(0), Zero]),
+                Arguments(&[At(0), Sample(1)]),
                 Region(0, 0xb2),
                 Set8(Member(0, 0xb0), Zero),
-                Set8(Member(0, 0xb1), Zero),
             ],
         ],
         false,
@@ -286,12 +274,12 @@ fn conditions_from_005b9b00() {
                 &[
                     Arguments(&[]),
                     Set8(Global(0x011d_73cc), Zero),
-                    Answer(0x0070_2fc0, &[Sample(1)]),
+                    Answer(0x0070_2fc0, &[Zero]),
                     Answer(0x0070_3000, &[Sample(2)]),
                     Answer(0x005b_a8d0, &[Sample(3)]),
                     Answer(0x0080_29c0, &[Sample(4)]),
                 ],
-                &[Arguments(&[]), Set8(Global(0x011d_73cc), Bits(0x40))],
+                &[Arguments(&[]), Set8(Global(0x011d_73cc), Bits(1))],
                 &[
                     Arguments(&[]),
                     Set8(Global(0x011d_73cc), Zero),
@@ -386,7 +374,7 @@ fn conditions_from_005b9b00() {
                     Set8(Member(0, 0), Bits(1)),
                     Set32(Global(0x011d_e134), Sample(2)),
                     Answer(0x0040_8d60, &[At(0)]),
-                    Answer(0x0040_1290, &[Sample(3)]),
+                    Answer(0x0040_1290, &[Zero]),
                 ],
                 &[
                     Arguments(&[]),
@@ -397,7 +385,7 @@ fn conditions_from_005b9b00() {
                 &[
                     Arguments(&[]),
                     Region(0, 1),
-                    Set8(Member(0, 0), Bits(0x40)),
+                    Set8(Member(0, 0), Bits(1)),
                     Set32(Global(0x011d_e134), Sample(2)),
                     Answer(0x0040_8d60, &[At(0)]),
                     Answer(0x0040_1290, &[Bits(1)]),
@@ -498,12 +486,11 @@ fn conditions_from_005cf660() {
     .with_paths(
         &[
             &[
-                Arguments(&[Zero]),
+                Arguments(&[Sample(0)]),
                 Region(1, 0x206),
                 Set32(Global(0x011d_96c0), At(1)),
-                Set8(Member(1, 0x205), Zero),
             ],
-            &[Arguments(&[Zero]), Set32(Global(0x011d_96c0), Zero)],
+            &[Arguments(&[Sample(0)]), Set32(Global(0x011d_96c0), Zero)],
         ],
         false,
     )
@@ -516,16 +503,8 @@ fn conditions_from_005cf660() {
     .family(&SCRIPTS)
     .with_paths(
         &[
-            &[
-                Arguments(&[At(0), Bits(1)]),
-                Region(0, 0x66e),
-                Set8(Member(0, 0x66d), Zero),
-            ],
-            &[
-                Arguments(&[At(0), Zero]),
-                Region(0, 0x66e),
-                Set8(Member(0, 0x66d), Zero),
-            ],
+            &[Arguments(&[At(0), Bits(1)]), Region(0, 0x66e)],
+            &[Arguments(&[At(0), Zero]), Region(0, 0x66e)],
         ],
         false,
     )
@@ -538,16 +517,8 @@ fn conditions_from_005cf660() {
     .family(&SCRIPTS)
     .with_paths(
         &[
-            &[
-                Arguments(&[At(0), Bits(1)]),
-                Region(0, 0x66e),
-                Set8(Member(0, 0x66d), Zero),
-            ],
-            &[
-                Arguments(&[At(0), Zero]),
-                Region(0, 0x66e),
-                Set8(Member(0, 0x66d), Zero),
-            ],
+            &[Arguments(&[At(0), Bits(1)]), Region(0, 0x66e)],
+            &[Arguments(&[At(0), Zero]), Region(0, 0x66e)],
         ],
         false,
     )
@@ -571,16 +542,8 @@ fn conditions_from_005cf660() {
     .family(&SCRIPTS)
     .with_paths(
         &[
-            &[
-                Arguments(&[At(0), Bits(1)]),
-                Region(0, 0x1f),
-                Set8(Member(0, 0x1e), Zero),
-            ],
-            &[
-                Arguments(&[At(0), Zero]),
-                Region(0, 0x1f),
-                Set8(Member(0, 0x1e), Zero),
-            ],
+            &[Arguments(&[At(0), Bits(1)]), Region(0, 0x1f)],
+            &[Arguments(&[At(0), Zero]), Region(0, 0x1f)],
         ],
         false,
     )
@@ -622,7 +585,6 @@ fn conditions_from_005cf660() {
                 Arguments(&[Sample(0)]),
                 Region(1, 0x255),
                 Set32(Global(0x011d_96c0), At(1)),
-                Set8(Member(1, 0x254), Zero),
             ],
             &[Arguments(&[Sample(0)]), Set32(Global(0x011d_96c0), Zero)],
         ],
@@ -643,7 +605,7 @@ fn conditions_from_005cf660() {
                 Answer(0x005f_5800, &[Sample(3)]),
             ],
             &[
-                Arguments(&[At(0), Bits(0x40)]),
+                Arguments(&[At(0), Bits(1)]),
                 Region(0, 0x74),
                 Answer(0x005f_5800, &[Sample(3)]),
             ],
@@ -659,12 +621,7 @@ fn queries_from_005ba2d0() {
     Diff::new(entry!(0x005b_a2d0, methods::tesscriptfunctions_query_global_value_address() -> u8))
         .family(&SCRIPTS)
         .with_paths(
-            &[&[
-                Arguments(&[]),
-                Region(0, 1),
-                Set8(Member(0, 0), Zero),
-                Answer(0x0040_8d60, &[At(0)]),
-            ]],
+            &[&[Arguments(&[]), Region(0, 1), Answer(0x0040_8d60, &[At(0)])]],
             false,
         )
         .run()
@@ -674,12 +631,7 @@ fn queries_from_005ba2d0() {
     )
     .family(&SCRIPTS)
     .with_paths(
-        &[&[
-            Arguments(&[]),
-            Region(0, 1),
-            Set8(Member(0, 0), Zero),
-            Answer(0x0040_8d60, &[At(0)]),
-        ]],
+        &[&[Arguments(&[]), Region(0, 1), Answer(0x0040_8d60, &[At(0)])]],
         false,
     )
     .run()
@@ -709,7 +661,6 @@ fn queries_from_005ba2d0() {
         &[&[
             Arguments(&[Sample(0)]),
             Region(1, 2),
-            Set8(Member(1, 1), Zero),
             Answer(0x005a_8080, &[At(1)]),
         ]],
         false,
@@ -798,8 +749,10 @@ fn slots_from_005d8a90() {
             &[
                 Arguments(&[Sample(0), At(1)]),
                 Region(1, 0x6c),
-                Set32(Member(1, 0x68), Zero),
+                Region(3, 4),
+                Set32(Member(1, 0x68), At(3)),
                 Slot(1, 0x100, &[Bits(1)]),
+                Slot(3, 0x310, &[Sample(4)]),
                 Answer(0x005d_43c0, &[Sample(5)]),
                 Answer(0x0041_0140, &[Sample(6)]),
             ],
@@ -813,10 +766,8 @@ fn slots_from_005d8a90() {
             &[
                 Arguments(&[Sample(0), At(1)]),
                 Region(1, 0x6c),
-                Region(3, 4),
-                Set32(Member(1, 0x68), At(3)),
-                Slot(1, 0x100, &[Bits(0x20)]),
-                Slot(3, 0x310, &[Sample(4)]),
+                Set32(Member(1, 0x68), Zero),
+                Slot(1, 0x100, &[Bits(0x80)]),
                 Answer(0x005d_43c0, &[Sample(5)]),
                 Answer(0x0041_0140, &[Sample(6)]),
             ],

@@ -25,28 +25,14 @@ fn queries_from_006db9b0() {
     .assert_same();
     Diff::new(entry!(0x0082_d6e0, methods::falloutaudio_address_of_i_time_constraints(Ptr) -> u32))
         .family(&MAIN)
-        .with_paths(
-            &[&[
-                Arguments(&[At(0)]),
-                Region(0, 0x50),
-                Set16(Member(0, 0x4e), Zero),
-            ]],
-            false,
-        )
+        .with_paths(&[&[Arguments(&[At(0)]), Region(0, 0x50)]], false)
         .run()
         .assert_same();
     Diff::new(
         entry!(0x0082_d700, methods::falloutaudio_address_of_i_time_constraints_2(Ptr) -> u32),
     )
     .family(&MAIN)
-    .with_paths(
-        &[&[
-            Arguments(&[At(0)]),
-            Region(0, 0x50),
-            Set16(Member(0, 0x4e), Zero),
-        ]],
-        false,
-    )
+    .with_paths(&[&[Arguments(&[At(0)]), Region(0, 0x50)]], false)
     .run()
     .assert_same();
     Diff::new(entry!(0x0082_d720, methods::falloutaudio_address_of_i_priority(Ptr) -> u32))
@@ -286,8 +272,8 @@ fn conditions_from_0082ec10() {
     )
     .run()
     .assert_same();
-    Diff::new(entry!(0x0084_3380, methods::bgsreconstructformsinallfilesmap_test_array_remove(Ptr, u32) -> bool)).family(&MAIN).family(&LEAVES).with_paths(&[&[Arguments(&[At(0), Zero]), Region(0,0xc), Set32(Member(0,8),Bits(2)), Answer(0x0084_4c90, &[Sample(3)])], &[Arguments(&[At(0), Bits(0x4a80_0000)]), Region(0,0xc), Set32(Member(0,8),Bits(0x4a00_0001)), Answer(0x0084_4c90, &[Sample(4)])]], false).run().assert_same();
-    Diff::new(entry!(0x0084_3fe0, methods::bgs_reconstruct_forms_in_all_files_map_get_file_for_form_id(Ptr, u32, u32) -> u32)).family(&MAIN).with_paths(&[&[Arguments(&[Sample(0), Sample(1), Sample(2)]), Answer(0x0048_39c0, &[Bits(1)]), Answer(0x0048_4e60, &[Sample(4)])], &[Arguments(&[Sample(0), Sample(1), Sample(2)]), Set32(Global(0x011c_3f2c),Sample(6)), Answer(0x0048_39c0, &[Zero]), Answer(0x0047_4060, &[Sample(5)]), Answer(0x0046_5010, &[Sample(7)])], &[Arguments(&[Sample(0), Sample(1), Sample(2)]), Answer(0x0048_39c0, &[Zero]), Answer(0x0047_4060, &[Bits(1)])]], false).run().assert_same();
+    Diff::new(entry!(0x0084_3380, methods::bgsreconstructformsinallfilesmap_test_array_remove(Ptr, u32) -> bool)).family(&MAIN).family(&LEAVES).with_paths(&[&[Arguments(&[At(0), Zero]), Region(0,0xc), Set32(Member(0,8),Bits(2)), Answer(0x0084_4c90, &[Sample(3)])], &[Arguments(&[At(0), Bits(0xc800_0000)]), Region(0,0xc), Set32(Member(0,8),Bits(0xc000_0001)), Answer(0x0084_4c90, &[Sample(4)])]], false).run().assert_same();
+    Diff::new(entry!(0x0084_3fe0, methods::bgs_reconstruct_forms_in_all_files_map_get_file_for_form_id(Ptr, u32, u32) -> u32)).family(&MAIN).with_paths(&[&[Arguments(&[Sample(0), Sample(1), Sample(2)]), Answer(0x0048_39c0, &[Bits(1)]), Answer(0x0048_4e60, &[Sample(4)])], &[Arguments(&[Sample(0), Sample(1), Sample(2)]), Set32(Global(0x011c_3f2c),Sample(6)), Answer(0x0048_39c0, &[Zero]), Answer(0x0047_4060, &[Zero]), Answer(0x0046_5010, &[Sample(7)])], &[Arguments(&[Sample(0), Sample(1), Sample(2)]), Answer(0x0048_39c0, &[Zero]), Answer(0x0047_4060, &[Bits(1)])]], false).run().assert_same();
     Diff::new(entry!(
         0x0084_4c20,
         methods::bgsreconstructformsinallfilesmap_update_array_destroy(Ptr, u32)
@@ -304,6 +290,7 @@ fn conditions_from_0082ec10() {
                 Arguments(&[At(0), Bits(1)]),
                 Region(0, 0x10),
                 Set32(Member(0, 0xc), Zero),
+                Set32(Member(0, 8), Zero),
                 Answer(0x006a_2770, &[Sample(6)]),
             ],
             &[
@@ -330,7 +317,7 @@ fn conditions_from_0082ec10() {
                 Arguments(&[Sample(0)]),
                 Set8(Global(0x011d_e714), Bits(1)),
                 Answer(0x0045_3a70, &[Sample(2), Sample(6)]),
-                Answer(0x005b_b4d0, &[Sample(3)]),
+                Answer(0x005b_b4d0, &[Zero]),
                 Answer(0x007e_c380, &[Sample(7)]),
             ],
             &[
@@ -341,7 +328,7 @@ fn conditions_from_0082ec10() {
             ],
             &[
                 Arguments(&[Sample(0)]),
-                Set8(Global(0x011d_e714), Bits(0x40)),
+                Set8(Global(0x011d_e714), Bits(1)),
                 Answer(0x0045_3a70, &[Sample(2), Sample(4), Sample(6)]),
                 Answer(0x005b_b4d0, &[Bits(1)]),
                 Answer(0x00ad_7230, &[Sample(5)]),
@@ -405,7 +392,7 @@ fn slots_from_0082f260() {
             &[
                 Arguments(&[Zero, Bits(1)]),
                 Region(4, 4),
-                Answer(0x00ec_1840, &[Bits(0x80)]),
+                Answer(0x00ec_1840, &[Bits(1)]),
                 Answer(0x0043_c4b0, &[Sample(3)]),
                 Answer(0x004d_c020, &[At(4)]),
                 Slot(4, 0xc, &[Bits(0x8000_0000)]),
@@ -414,48 +401,52 @@ fn slots_from_0082f260() {
                 Arguments(&[Zero, Bits(1)]),
                 Region(4, 4),
                 Set32(Global(0x011d_ea0c), Sample(7)),
-                Answer(0x00ec_1840, &[Bits(0x80)]),
+                Answer(0x00ec_1840, &[Bits(1)]),
                 Answer(0x0043_c4b0, &[Sample(3)]),
                 Answer(0x004d_c020, &[At(4)]),
                 Slot(4, 0xc, &[Zero]),
                 Answer(0x0087_7720, &[Sample(8)]),
                 Answer(0x00a2_3010, &[Sample(9)]),
-                Answer(0x00a2_4660, &[Sample(10), Sample(11)]),
+                Answer(0x00a2_4660, &[Zero, Zero]),
             ],
             &[
                 Arguments(&[At(0), Zero]),
                 Region(4, 4),
                 Region(0, 0x21),
                 Set8(Member(0, 0x20), Zero),
-                Answer(0x00ec_1840, &[Bits(0x80)]),
+                Answer(0x00ec_1840, &[Bits(1)]),
                 Answer(0x0043_c4b0, &[Sample(3)]),
                 Answer(0x004d_c020, &[At(4)]),
                 Slot(4, 0xc, &[Zero]),
             ],
             &[
-                Arguments(&[Bits(0x3430_0000), Bits(0x80)]),
+                Arguments(&[At(0), Zero]),
                 Region(4, 4),
+                Region(0, 0x21),
+                Set8(Member(0, 0x20), Bits(1)),
                 Set32(Global(0x011d_ea0c), Sample(7)),
-                Answer(0x00ec_1840, &[Bits(0x80)]),
+                Answer(0x00ec_1840, &[Bits(1)]),
                 Answer(0x0043_c4b0, &[Sample(3)]),
                 Answer(0x004d_c020, &[At(4)]),
                 Slot(4, 0xc, &[Zero]),
                 Answer(0x0087_7720, &[Sample(8)]),
                 Answer(0x00a2_3010, &[Sample(9), Sample(14)]),
                 Answer(0x00a2_4660, &[Bits(1)]),
-                Answer(0x00ec_17c0, &[Sample(12)]),
+                Answer(0x00ec_17c0, &[Zero]),
             ],
             &[
-                Arguments(&[Bits(0x3430_0000), Bits(0x80)]),
+                Arguments(&[At(0), Zero]),
                 Region(4, 4),
+                Region(0, 0x21),
+                Set8(Member(0, 0x20), Bits(1)),
                 Set32(Global(0x011d_ea0c), Sample(7)),
-                Answer(0x00ec_1840, &[Bits(0x80)]),
+                Answer(0x00ec_1840, &[Bits(1)]),
                 Answer(0x0043_c4b0, &[Sample(3)]),
                 Answer(0x004d_c020, &[At(4)]),
                 Slot(4, 0xc, &[Zero]),
                 Answer(0x0087_7720, &[Sample(8)]),
                 Answer(0x00a2_3010, &[Sample(9), Sample(14)]),
-                Answer(0x00a2_4660, &[Zero, Bits(1)]),
+                Answer(0x00a2_4660, &[Bits(1)]),
                 Answer(0x00ec_17c0, &[Bits(1)]),
                 Answer(0x00ec_29b0, &[Sample(13)]),
             ],
@@ -472,14 +463,14 @@ fn slots_from_0082f260() {
                 &[
                     Arguments(&[At(0)]),
                     Region(0, 4),
-                    Answer(0x0071_7e50, &[Bits(0x8000_0000)]),
+                    Answer(0x0071_7e50, &[Bits(1)]),
                     Answer(0x005e_0830, &[Bits(1)]),
                     Slot(0, 0x20, &[Sample(3)]),
                     Slot(0, 0x1c, &[Sample(4)]),
                 ],
                 &[
                     Arguments(&[Bits(0x3430_0000)]),
-                    Answer(0x0071_7e50, &[Bits(0x8000_0000)]),
+                    Answer(0x0071_7e50, &[Bits(1)]),
                     Answer(0x005e_0830, &[Zero]),
                 ],
             ],

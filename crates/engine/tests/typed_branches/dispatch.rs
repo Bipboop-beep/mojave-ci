@@ -16,7 +16,7 @@ fn conditions_from_00800700() {
                 &[
                     Arguments(&[At(0)]),
                     Region(0, 0x2b5),
-                    Set8(Member(0, 0x2b4), Bits(0x40)),
+                    Set8(Member(0, 0x2b4), Bits(1)),
                 ],
             ],
             true,
@@ -31,7 +31,6 @@ fn conditions_from_00800700() {
                     Arguments(&[At(0)]),
                     Region(0, 0x2b6),
                     Set8(Member(0, 0x2b4), Bits(1)),
-                    Set8(Member(0, 0x2b5), Zero),
                 ],
                 &[
                     Arguments(&[At(0)]),
@@ -50,7 +49,7 @@ fn conditions_from_00800700() {
                 &[
                     Arguments(&[At(0), Bits(1)]),
                     Region(0, 0x40),
-                    Answer(0x0040_1170, &[Sample(3), Sample(4)]),
+                    Answer(0x0040_1170, &[Zero, Zero]),
                 ],
                 &[
                     Arguments(&[At(0), Bits(1)]),
@@ -133,7 +132,7 @@ fn conditions_from_00800700() {
                 Arguments(&[Sample(0), Sample(1), Sample(2)]),
                 Answer(0x0040_6d30, &[Sample(3)]),
                 Answer(0x0044_a670, &[Bits(8)]),
-                Answer(0x0040_4dc0, &[Sample(5)]),
+                Answer(0x0040_4dc0, &[Zero]),
             ],
             &[
                 Arguments(&[Sample(0), Sample(1), Sample(2)]),
@@ -177,7 +176,7 @@ fn conditions_from_00800700() {
         &[
             &[
                 Arguments(&[]),
-                Set32(Global(0x011f_3294), Sample(1)),
+                Set32(Global(0x011f_3294), Zero),
                 Answer(0x00fd_f1c4, &[Zero]),
             ],
             &[Arguments(&[]), Answer(0x00fd_f1c4, &[Bits(1)])],
@@ -216,7 +215,7 @@ fn conditions_from_00800700() {
                     Arguments(&[Sample(0), At(1)]),
                     Region(1, 4),
                     Answer(0x009f_d080, &[Sample(2)]),
-                    Answer(0x00fd_f460, &[Sample(3)]),
+                    Answer(0x00fd_f460, &[Zero]),
                 ],
                 &[
                     Arguments(&[Sample(0), At(1)]),
@@ -259,7 +258,7 @@ fn conditions_from_00800700() {
                     Set32(Global(0x011f_3a38), Sample(3)),
                     Set32(Global(0x011f_39a8), Sample(4)),
                     Set32(Global(0x011f_3918), Sample(5)),
-                    Set8(Global(0x011f_3776), Zero),
+                    Set8(Global(0x011f_3776), Sample(6)),
                     Answer(0x00a2_91f0, &[Sample(7)]),
                 ],
             ],
@@ -274,7 +273,6 @@ fn conditions_from_00800700() {
                 &[
                     Arguments(&[]),
                     Region(0, 0x3e),
-                    Set16(Member(0, 0x3c), Zero),
                     Answer(0x00aa_13e0, &[At(0)]),
                     Answer(0x00a2_f8c0, &[Sample(1)]),
                 ],
@@ -312,7 +310,6 @@ fn conditions_from_00a537f0() {
                 &[
                     Arguments(&[]),
                     Region(0, 0x15),
-                    Set8(Member(0, 0x14), Zero),
                     Answer(0x00aa_13e0, &[At(0)]),
                     Answer(0x00a5_d3a0, &[Sample(1)]),
                 ],
@@ -410,7 +407,7 @@ fn conditions_from_00a537f0() {
                 Arguments(&[At(0)]),
                 Region(3, 0x30),
                 Region(0, 0x30),
-                Set32(Global(0x011f_4500), Sample(2)),
+                Set32(Global(0x011f_4500), Zero),
                 Set32(Global(0x011f_4504), At(3)),
                 Answer(0x00fd_f05c, &[Sample(1)]),
                 Answer(0x00fd_f100, &[Sample(7)]),
@@ -474,7 +471,6 @@ fn conditions_from_00a537f0() {
                 &[
                     Arguments(&[]),
                     Region(0, 0x50),
-                    Set16(Member(0, 0x44), Zero),
                     Answer(0x00aa_13e0, &[At(0)]),
                     Answer(0x00a8_a970, &[Sample(1)]),
                 ],
@@ -491,7 +487,6 @@ fn conditions_from_00a537f0() {
                 &[
                     Arguments(&[]),
                     Region(0, 0x58),
-                    Set16(Member(0, 0x50), Zero),
                     Answer(0x00aa_13e0, &[At(0)]),
                     Answer(0x00a8_a970, &[Sample(1)]),
                 ],
@@ -510,8 +505,6 @@ fn conditions_from_00a537f0() {
             &[
                 Arguments(&[]),
                 Region(0, 0x5c),
-                Set16(Member(0, 0x58), Zero),
-                Set16(Member(0, 0x5a), Zero),
                 Answer(0x00aa_13e0, &[At(0)]),
                 Answer(0x00a7_b690, &[Sample(1)]),
             ],
@@ -560,7 +553,6 @@ fn conditions_from_00a537f0() {
                 &[
                     Arguments(&[]),
                     Region(0, 0xac),
-                    Set16(Member(0, 0xaa), Zero),
                     Answer(0x00aa_13e0, &[At(0)]),
                     Answer(0x00a5_ecb0, &[Sample(1)]),
                     Answer(0x00a6_9940, &[Sample(3), Sample(4)]),
@@ -731,15 +723,15 @@ fn conditions_from_00aa1a70() {
     .with_paths(
         &[
             &[
-                Arguments(&[At(0), Bits(0xffff_ffbc), Bits(0x7fff_efff)]),
+                Arguments(&[At(0), Zero, Bits(0xffff_fffd)]),
                 Region(0, 0xc),
-                Set32(Member(0, 8), Bits(0x8000_1001)),
+                Set32(Member(0, 8), Bits(1)),
                 Answer(0x0042_fb60, &[Sample(5)]),
             ],
             &[
-                Arguments(&[At(0), Bits(0x7f42_82c1), Bits(0x7fdd_92fa)]),
+                Arguments(&[At(0), Bits(0x7fff_f529), Bits(0x7fff_fed6)]),
                 Region(0, 0xc),
-                Set32(Member(0, 8), Bits(0x8160_95cb)),
+                Set32(Member(0, 8), Bits(0x8000_0003)),
                 Answer(0x0042_fb60, &[Sample(5)]),
             ],
         ],
@@ -812,7 +804,6 @@ fn conditions_from_00aa1a70() {
                     Region(0, 0x20),
                     Region(3, 0x16b8),
                     Set32(Member(0, 0x1c), At(3)),
-                    Set16(Member(3, 0x16b0), Zero),
                 ],
             ],
             false,
@@ -841,6 +832,7 @@ fn conditions_from_00aa1a70() {
                     Region(2, 0x4c),
                     Set32(Member(0, 0x1c), At(2)),
                     Set32(Member(2, 0x28), Bits(0xf)),
+                    Set32(Member(2, 0x48), Zero),
                 ],
                 &[
                     Arguments(&[At(0), Sample(1)]),
@@ -882,6 +874,7 @@ fn conditions_from_00aa1a70() {
                     Region(0, 4),
                     Region(1, 0x68),
                     Set32(Member(0, 0), At(1)),
+                    Set32(Member(1, 0x64), Zero),
                 ],
                 &[
                     Arguments(&[At(0)]),
@@ -916,7 +909,7 @@ fn conditions_from_00aa1a70() {
         )
         .run()
         .assert_same();
-    Diff::new(entry!(0x00ba_86c0, methods::clarify_shader_update_update_properties(Ptr, u32, u32, u32) -> u32)).family(&DISPATCH).with_paths(&[&[Arguments(&[At(0), Bits(0xffff_ff64), Sample(2), Sample(3)]), Region(0,0xb0), Region(5,4), Set32(Member(0,0xac),At(5)), Answer(0x00a5_a040, &[Sample(4)])], &[Arguments(&[At(0), Zero, Sample(2), Sample(3)]), Region(0,0xb0), Region(5,4), Set32(Member(0,0xac),At(5))], &[Arguments(&[At(0), Sample(1), Sample(2), Sample(3)]), Region(0,0xb0), Region(5,4), Set32(Member(0,0xac),At(5)), Set32(Member(5,0),Bits(1))]], false).run().assert_same();
+    Diff::new(entry!(0x00ba_86c0, methods::clarify_shader_update_update_properties(Ptr, u32, u32, u32) -> u32)).family(&DISPATCH).with_paths(&[&[Arguments(&[At(0), Bits(0xffff_ff64), Sample(2), Sample(3)]), Region(0,0xb0), Region(5,4), Set32(Member(0,0xac),At(5)), Set32(Member(5,0),Zero), Answer(0x00a5_a040, &[Sample(4)])], &[Arguments(&[At(0), Zero, Sample(2), Sample(3)]), Region(0,0xb0), Region(5,4), Set32(Member(0,0xac),At(5)), Set32(Member(5,0),Zero)], &[Arguments(&[At(0), Zero, Sample(2), Sample(3)]), Region(0,0xb0), Region(5,4), Set32(Member(0,0xac),At(5)), Set32(Member(5,0),Bits(1))]], false).run().assert_same();
 }
 
 #[test]
@@ -970,7 +963,7 @@ fn conditions_from_00bc3350() {
                     Arguments(&[At(0)]),
                     Region(0, 0x64),
                     Set32(Member(0, 0x60), Bits(1)),
-                    Set8(Global(0x011f_941e), Zero),
+                    Set8(Global(0x011f_941e), Sample(2)),
                 ],
                 &[
                     Arguments(&[At(0)]),
@@ -990,12 +983,11 @@ fn conditions_from_00bc3350() {
                     Arguments(&[At(0), Bits(1)]),
                     Region(0, 0x59),
                     Set8(Member(0, 0x58), Zero),
-                    Set8(Member(0, 5), Zero),
                 ],
                 &[
-                    Arguments(&[At(0), Bits(1)]),
+                    Arguments(&[At(0), Zero]),
                     Region(0, 0x59),
-                    Set8(Member(0, 0x58), Bits(1)),
+                    Set8(Member(0, 0x58), Zero),
                 ],
             ],
             false,
@@ -1117,22 +1109,11 @@ fn conditions_from_00bc3350() {
         .with_paths(
             &[
                 &[
-                    Arguments(&[At(0), Bits(1), Zero]),
+                    Arguments(&[At(0), Bits(1), Sample(2)]),
                     Region(0, 0x10),
-                    Set16(Member(0, 8), Zero),
-                    Set16(Member(0, 0xe), Zero),
-                    Set16(Member(0, 0xa), Zero),
-                    Set16(Member(0, 0xc), Zero),
                     Answer(0x00aa_1070, &[Sample(8)]),
                 ],
-                &[
-                    Arguments(&[At(0), Zero, Zero]),
-                    Region(0, 0x10),
-                    Set16(Member(0, 8), Zero),
-                    Set16(Member(0, 0xe), Zero),
-                    Set16(Member(0, 0xa), Zero),
-                    Set16(Member(0, 0xc), Zero),
-                ],
+                &[Arguments(&[At(0), Zero, Sample(2)]), Region(0, 0x10)],
             ],
             false,
         )
@@ -1166,7 +1147,11 @@ fn conditions_from_00bc3350() {
     .with_paths(
         &[
             &[Arguments(&[Zero, Sample(1)])],
-            &[Arguments(&[At(0), Sample(1)]), Region(0, 0xc)],
+            &[
+                Arguments(&[At(0), Sample(1)]),
+                Region(0, 0xc),
+                Set32(Member(0, 8), Zero),
+            ],
             &[
                 Arguments(&[At(0), Sample(1)]),
                 Region(0, 0xc),
@@ -1296,7 +1281,18 @@ fn conditions_from_00d213d0() {
                     Set32(Global(0x0126_f6cc), At(0)),
                     Set32(Member(0, 0xc), At(1)),
                     Set32(Member(1, 0), Zero),
-                    Set32(Member(1, 8), Bits(0x0040_0000)),
+                    Set32(Member(1, 8), Zero),
+                    Answer(0x00aa_4060, &[Sample(7), Sample(10)]),
+                    Answer(0x00aa_10f0, &[Sample(9)]),
+                ],
+                &[
+                    Arguments(&[]),
+                    Region(0, 0x10),
+                    Region(1, 0xc),
+                    Set32(Global(0x0126_f6cc), At(0)),
+                    Set32(Member(0, 0xc), At(1)),
+                    Set32(Member(1, 0), Zero),
+                    Set32(Member(1, 8), Bits(0x2000_0000)),
                     Answer(0x00e7_e7a0, &[Sample(6)]),
                     Answer(0x00aa_4060, &[Sample(7), Sample(10)]),
                     Answer(0x00aa_10f0, &[Sample(9)]),
@@ -1421,7 +1417,7 @@ fn conditions_from_00d213d0() {
                 ],
                 &[
                     Arguments(&[Sample(0)]),
-                    Set8(Global(0x0126_fbbc), Bits(0x40)),
+                    Set8(Global(0x0126_fbbc), Bits(1)),
                     Set32(Global(0x0126_fb98), Sample(3)),
                 ],
             ],
@@ -1442,6 +1438,7 @@ fn conditions_from_00d213d0() {
                     Arguments(&[At(0)]),
                     Region(0, 0x58),
                     Set32(Member(0, 0x50), Bits(1)),
+                    Set32(Member(0, 0x54), Zero),
                     Answer(0x00ed_036e, &[Sample(4)]),
                 ],
                 &[
@@ -1584,13 +1581,13 @@ fn conditions_from_00ec7d40() {
                 &[
                     Arguments(&[Bits(1)]),
                     Answer(0x00ec_6130, &[Sample(1)]),
-                    Answer(0x00ec_d1c7, &[Sample(2)]),
+                    Answer(0x00ec_d1c7, &[Zero]),
                 ],
                 &[
                     Arguments(&[Bits(1)]),
                     Answer(0x00ec_6130, &[Sample(1)]),
                     Answer(0x00ec_d1c7, &[Bits(1)]),
-                    Answer(0x00ec_65a6, &[Sample(3)]),
+                    Answer(0x00ec_65a6, &[Zero]),
                 ],
                 &[
                     Arguments(&[Bits(1)]),
@@ -1642,7 +1639,7 @@ fn queries_from_00802220() {
     .family(&DISPATCH)
     .with_paths(
         &[&[
-            Arguments(&[Sample(0), Sample(1), Sample(2), Zero]),
+            Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3)]),
             Answer(0x005e_4810, &[Sample(4), Sample(5)]),
         ]],
         false,
@@ -1776,19 +1773,20 @@ fn slots_from_00802260() {
     .with_paths(
         &[
             &[
-                Arguments(&[Sample(0), At(1), Sample(2), Zero]),
+                Arguments(&[Sample(0), At(1), Sample(2), Sample(3)]),
                 Region(1, 4),
                 Slot(1, 0x1e8, &[Zero]),
             ],
             &[
-                Arguments(&[Sample(0), At(1), Sample(2), Zero]),
+                Arguments(&[Sample(0), At(1), Sample(2), Sample(3)]),
                 Region(1, 4),
                 Region(5, 0xc),
+                Set32(Member(5, 8), Zero),
                 Slot(1, 0x1e8, &[Bits(0x8000_0000)]),
                 Answer(0x0043_f220, &[At(5)]),
             ],
             &[
-                Arguments(&[Sample(0), At(1), Sample(2), Zero]),
+                Arguments(&[Sample(0), At(1), Sample(2), Sample(3)]),
                 Region(1, 4),
                 Region(5, 0xc),
                 Set32(Member(5, 8), Bits(1)),
@@ -1811,7 +1809,7 @@ fn slots_from_00802260() {
             &[
                 Arguments(&[At(0), Sample(1), Bits(1)]),
                 Region(0, 0xc),
-                Answer(0x006f_3170, &[Sample(3)]),
+                Answer(0x006f_3170, &[Zero]),
                 Answer(0x0072_ba80, &[Sample(13)]),
                 Answer(0x0069_2480, &[Sample(14)]),
             ],
@@ -1822,7 +1820,7 @@ fn slots_from_00802260() {
                 Answer(0x0069_2480, &[Sample(14)]),
             ],
             &[
-                Arguments(&[At(0), Sample(1), Bits(0x40)]),
+                Arguments(&[At(0), Sample(1), Bits(1)]),
                 Region(0, 0x10),
                 Answer(0x006f_3170, &[Bits(1)]),
                 Answer(0x0086_9600, &[Sample(4)]),
@@ -1844,7 +1842,6 @@ fn slots_from_00802260() {
                 Region(0, 4),
                 Region(2, 0x1d),
                 Set32(Global(0x011d_e134), At(2)),
-                Set8(Member(2, 0x1c), Zero),
                 Answer(0x00af_2e50, &[At(0)]),
                 Slot(0, 0xc, &[Sample(1)]),
             ]],
@@ -1880,7 +1877,7 @@ fn slots_from_00802260() {
                     Region(0, 4),
                     Slot(0, 0x22c, &[Bits(1)]),
                     Answer(0x005d_43c0, &[Sample(2)]),
-                    Answer(0x0041_0220, &[Sample(3)]),
+                    Answer(0x0041_0220, &[Zero]),
                 ],
                 &[
                     Arguments(&[At(0)]),
@@ -1957,20 +1954,20 @@ fn slots_from_00802260() {
                     Set32(Member(0, 0), Zero),
                 ],
                 &[
-                    Arguments(&[At(0), Bits(1)]),
+                    Arguments(&[At(0), Bits(0x0001_0000)]),
                     Region(0, 4),
                     Set32(Member(0, 0), Zero),
                     Answer(0x00fd_f1c0, &[Sample(5)]),
                 ],
                 &[
-                    Arguments(&[At(0), Bits(1)]),
+                    Arguments(&[At(0), Bits(0x0001_0000)]),
                     Region(0, 4),
-                    Set32(Member(0, 0), Bits(0x0200_0000)),
+                    Set32(Member(0, 0), Bits(0x2000)),
                     Answer(0x00fd_f1c4, &[Bits(1)]),
                     Answer(0x00fd_f1c0, &[Sample(5)]),
                 ],
                 &[
-                    Arguments(&[At(0), Bits(1)]),
+                    Arguments(&[At(0), Bits(0x0001_0000)]),
                     Region(0, 4),
                     Region(2, 4),
                     Set32(Member(0, 0), At(2)),
@@ -1981,10 +1978,8 @@ fn slots_from_00802260() {
                 &[
                     Arguments(&[At(0), Zero]),
                     Region(0, 4),
-                    Region(2, 4),
-                    Set32(Member(0, 0), At(2)),
-                    Answer(0x00fd_f1c4, &[Zero]),
-                    Slot(2, 4, &[Sample(4)]),
+                    Set32(Member(0, 0), Bits(0x3432_0000)),
+                    Answer(0x00fd_f1c4, &[Bits(0x4000_0000)]),
                 ],
             ],
             false,
@@ -2012,25 +2007,25 @@ fn slots_from_00802260() {
     .with_paths(
         &[
             &[
-                Arguments(&[At(0), Zero]),
+                Arguments(&[At(0), Bits(1)]),
                 Region(0, 0x60),
-                Set32(Member(0, 0x5c), Zero),
+                Set32(Member(0, 0x5c), Bits(1)),
             ],
             &[
                 Arguments(&[At(0), Bits(1)]),
                 Region(0, 0x60),
-                Set32(Member(0, 0x5c), Zero),
-                Answer(0x00fd_f1c0, &[Sample(5)]),
-            ],
-            &[
-                Arguments(&[At(0), Bits(1)]),
-                Region(0, 0x60),
-                Set32(Member(0, 0x5c), Bits(0x0200_0000)),
+                Set32(Member(0, 0x5c), Bits(2)),
                 Answer(0x00fd_f1c4, &[Bits(1)]),
                 Answer(0x00fd_f1c0, &[Sample(5)]),
             ],
             &[
                 Arguments(&[At(0), Bits(1)]),
+                Region(0, 0x60),
+                Set32(Member(0, 0x5c), Zero),
+                Answer(0x00fd_f1c0, &[Sample(5)]),
+            ],
+            &[
+                Arguments(&[At(0), Bits(0x0002_0001)]),
                 Region(0, 0x60),
                 Region(2, 4),
                 Set32(Member(0, 0x5c), At(2)),
@@ -2041,8 +2036,10 @@ fn slots_from_00802260() {
             &[
                 Arguments(&[At(0), Zero]),
                 Region(0, 0x60),
-                Set32(Member(0, 0x5c), Bits(0x3432_0000)),
-                Answer(0x00fd_f1c4, &[Bits(0x8000_0000)]),
+                Region(2, 4),
+                Set32(Member(0, 0x5c), At(2)),
+                Answer(0x00fd_f1c4, &[Zero]),
+                Slot(2, 4, &[Sample(4)]),
             ],
         ],
         false,
@@ -2087,7 +2084,8 @@ fn slots_from_00802260() {
                 &[
                     Arguments(&[At(0)]),
                     Region(0, 0x3c),
-                    Set32(Global(0x0109_b220), Sample(3)),
+                    Set32(Member(0, 0x38), Zero),
+                    Set32(Global(0x0109_b220), Zero),
                     Set32(Member(0, 0x34), Zero),
                     Answer(0x00a6_d290, &[Sample(8)]),
                 ],
@@ -2095,7 +2093,8 @@ fn slots_from_00802260() {
                     Arguments(&[At(0)]),
                     Region(0, 0x3c),
                     Region(5, 4),
-                    Set32(Global(0x0109_b220), Sample(3)),
+                    Set32(Member(0, 0x38), Zero),
+                    Set32(Global(0x0109_b220), Zero),
                     Set32(Member(0, 0x34), At(5)),
                     Answer(0x00fd_f1c4, &[Zero]),
                     Slot(5, 4, &[Sample(7)]),
@@ -2161,7 +2160,6 @@ fn slots_from_00802260() {
                     Region(0, 6),
                     Region(4, 4),
                     Set32(Member(3, 0x10), At(4)),
-                    Set16(Member(0, 4), Zero),
                     Answer(0x00d5_9870, &[Sample(2)]),
                     Answer(0x00c8_5750, &[At(3)]),
                     Slot(4, 8, &[Sample(6)]),
@@ -2201,7 +2199,6 @@ fn writes_from_00a25f60() {
             &[&[
                 Arguments(&[At(0)]),
                 Region(0, 0xa),
-                Set16(Member(0, 8), Zero),
                 Answer(0x00a6_d220, &[Sample(1)]),
             ]],
             false,
@@ -2214,7 +2211,6 @@ fn writes_from_00a25f60() {
             &[&[
                 Arguments(&[At(0)]),
                 Region(0, 0x1a),
-                Set16(Member(0, 0x18), Zero),
                 Answer(0x00a5_c200, &[Sample(1)]),
             ]],
             false,
@@ -2227,7 +2223,6 @@ fn writes_from_00a25f60() {
             &[&[
                 Arguments(&[At(0)]),
                 Region(0, 0x1a),
-                Set16(Member(0, 0x18), Zero),
                 Answer(0x00a5_c200, &[Sample(1)]),
             ]],
             false,
@@ -2328,8 +2323,6 @@ fn writes_from_00a25f60() {
                 Arguments(&[At(0), Sample(1), Sample(2)]),
                 Region(0, 0x28),
                 Set32(Global(0x0101_7868), Sample(3)),
-                Set16(Member(0, 6), Zero),
-                Set8(Member(0, 0x18), Zero),
                 Set32(Global(0x010c_8190), Sample(12)),
                 Answer(0x00c9_0510, &[Sample(15)]),
             ]],
@@ -2429,7 +2422,7 @@ fn writes_from_00fb5f40() {
             &[&[
                 Arguments(&[]),
                 Set32(Global(0x010d_6ae4), Sample(0)),
-                Set8(Global(0x011b_7b89), Zero),
+                Set8(Global(0x011b_7b89), Sample(1)),
             ]],
             false,
         )
