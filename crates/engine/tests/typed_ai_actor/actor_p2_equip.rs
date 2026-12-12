@@ -277,6 +277,7 @@ const BY_ADDRESS: &[u32] = &[
     0x0043_9e90,
     0x0095_0a60,
     0x005f_2440,
+    0x0057_0f60,
 ];
 
 fn ret(eax: u32) -> Ret {

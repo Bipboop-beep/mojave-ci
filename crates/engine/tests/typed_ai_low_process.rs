@@ -884,6 +884,7 @@ const BY_ADDRESS: &[u32] = &[
     0x0055_9a40,
     0x0047_d0b0,
     0x0043_0830,
+    0x0057_23b0,
 ];
 
 /// The callees the translations call and the typed code does in place (one load, store or test

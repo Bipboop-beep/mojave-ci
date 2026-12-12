@@ -830,6 +830,7 @@ const BY_ADDRESS: &[u32] = &[
     0x0042_5fd0,
     // The animation family's group update on a sequence (`typed_animation_idles` runs it).
     0x0049_bdc0,
+    0x0057_2380,
 ];
 
 /// The common part of every test here, and of those whose bodies make calls the typed side does in

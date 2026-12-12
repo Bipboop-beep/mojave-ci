@@ -54,6 +54,7 @@ const OTHERS: &[u32] = &[
     0x0053_30e0,
     0x0041_8520,
     0x005f_0ba0,
+    0x0057_23b0,
 ];
 
 /// The AI family's typed callees of the tests that leave it unnamed.
