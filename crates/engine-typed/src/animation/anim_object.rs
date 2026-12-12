@@ -10,7 +10,7 @@
 //! [`narrow`] and [`word_index`] are where they live, each with the lint allowed.
 
 use super::anim_group::at as a_field;
-use super::helpers::pointer_get as ni_pointer_get;
+use super::helpers::{float_setting, pointer_get as ni_pointer_get};
 use super::{queued, FAMILY};
 use crate::ai_queries;
 use crate::dispatch;
@@ -776,16 +776,6 @@ fn sequence_map_get(e: &mut Engine, this: Ptr, key: u16) -> Option<u32> {
             None
         }
     })
-}
-
-/// The `float` at the address a setting-value getter returns for the setting object `setting`.
-fn float_setting(e: &mut Engine, setting: u32) -> f32 {
-    let address = typed_call!(
-        crate::multibound::FAMILY,
-        0x0043_d4d0,
-        crate::multibound::getters::setting_value(e, crate::word_as(setting))
-    );
-    e.mem.f32(address)
 }
 
 /// `TESAnimGroup::GetType(group)`: the low byte of the group id.
@@ -4099,7 +4089,7 @@ fn add_animation_body(
     key: u16,
 ) -> bool {
     let a = this.addr();
-    let map = ni_pointer_get(e, a + Animation::p_anim_sequence_map.off);
+    let map = e.mem.u32(a + Animation::p_anim_sequence_map.off);
     let (found, mut entry) = e.with_stack(4, |e, cell| {
         e.mem.set_u32(cell.addr(), 0);
         let found = typed_call!(

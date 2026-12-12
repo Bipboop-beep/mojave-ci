@@ -147,16 +147,18 @@ pub fn ni_animation_key_copy_sequence(
                 let sub_count = e.mem.u32(euler + EULER_NUM_KEYS + 4 * i);
                 let sub_keys = e.mem.u32(euler + EULER_KEYS + 4 * i);
                 e.mem.set_u32(types + 4 * i, sub_type);
-                ni_animation_key_copy_sequence(
-                    e,
-                    0,
-                    sub_type,
-                    Ptr::new(sub_keys),
-                    sub_count,
-                    f32::from_bits(begin_bits),
-                    f32::from_bits(end_bits),
-                    Ptr::new(arrays + 4 * i),
-                    Ptr::new(counts + 4 * i),
+                e.call(
+                    0x00a3_d630,
+                    &args![
+                        0u32,
+                        sub_type,
+                        sub_keys,
+                        sub_count,
+                        begin_bits,
+                        end_bits,
+                        arrays + 4 * i,
+                        counts + 4 * i
+                    ],
                 );
             }
             let block = e
@@ -202,7 +204,7 @@ pub fn ni_animation_key_copy_sequence(
             let (k1, n1, t1) = (word(e, arrays + 4), word(e, counts + 4), word(e, types + 4));
             let (k2, n2, t2) = (word(e, arrays + 8), word(e, counts + 8), word(e, types + 8));
             let key = e.mem.u32(new_keys.addr());
-            fn_00a3d540(e, Ptr::new(key), k0, n0, t0, k1, n1, t1, k2, n2, t2);
+            e.call(0x00a3_d540, &args![key, k0, n0, t0, k1, n1, t1, k2, n2, t2]);
         });
         return;
     }
@@ -324,14 +326,16 @@ pub fn ni_animation_key_guarantee_key_at_start_and_end(
                 e.mem.set_u32(sequence_keys, sub_keys);
                 e.mem.set_u32(sequence_count, sub_count);
                 if sub_count != 0 {
-                    ni_animation_key_guarantee_key_at_start_and_end(
-                        e,
-                        0,
-                        sub_type,
-                        Ptr::new(sequence_keys),
-                        Ptr::new(sequence_count),
-                        f32::from_bits(begin_bits),
-                        f32::from_bits(end_bits),
+                    e.call(
+                        0x00a3_d930,
+                        &args![
+                            0u32,
+                            sub_type,
+                            sequence_keys,
+                            sequence_count,
+                            begin_bits,
+                            end_bits
+                        ],
                     );
                 }
                 let sub_count = e.mem.u32(sequence_count);

@@ -55,11 +55,6 @@ fn release(e: &mut Engine, pointer: Ptr) {
     );
 }
 
-/// Whether the pending bit is set (`00493970`: `00493990` with 2).
-fn pending(e: &Engine, this: u32) -> bool {
-    e.mem.u8(this) & FLAG_PENDING != 0
-}
-
 // Typed from 00493880
 /// The animation's flag byte (`thiscall(flags, set, mask)`, no name in the engine map; the bytes of
 /// two words): the bits of `mask` set when `set` is not 0, else cleared.
@@ -100,11 +95,18 @@ pub fn pointer_init(e: &mut Engine, this: Ptr, object: Ptr) -> Ptr {
 /// graph update ([`update_scene_graph_no_controller`]) and the bit cleared ([`pending_set`]);
 /// whether it ran.
 pub fn update_queued_scenegraph(e: &mut Engine, this: Ptr) -> bool {
-    if !pending(e, this.addr()) {
+    if !typed_call!(
+        FAMILY,
+        0x0049_3970,
+        super::anim_object::scene_graph_pending(e, this)
+    ) {
         return false;
     }
-    // A plain call, as the exe's (the translation's) is.
-    update_scene_graph_no_controller(e, this);
+    typed_call!(
+        FAMILY,
+        0x0049_3bd0,
+        update_scene_graph_no_controller(e, this)
+    );
     typed_call!(FAMILY, 0x0049_39b0, pending_set(e, this, 0));
     true
 }
@@ -133,7 +135,11 @@ pub fn update_scene_graph_no_controller(e: &mut Engine, this: Ptr) {
     let flag_object = e.mem.u32(FLAG_OBJECT_GLOBAL);
     if limit > 1
         && forced == 0
-        && !pending(e, a)
+        && !typed_call!(
+            FAMILY,
+            0x0049_3970,
+            super::anim_object::scene_graph_pending(e, this)
+        )
         && !typed_call!(
             extra_data::FAMILY,
             0x0042_ce10,

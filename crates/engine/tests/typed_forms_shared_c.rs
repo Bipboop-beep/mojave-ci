@@ -552,6 +552,7 @@ fn weight_form_save_game() {
     ))
     .family(&FORMS)
     .family(&EXTRA_DATA)
+    .goes_by_address(&[0x0086_5e50])
     .inputs(&[Input::Of(SEEDS), Input::Of(WEIGHT_FLAGS)])
     .setup(|e, case| {
         world(e, case.word(0));
@@ -570,6 +571,7 @@ fn weight_form_load_game() {
     ))
     .family(&FORMS)
     .family(&EXTRA_DATA)
+    .goes_by_address(&[0x0086_4980])
     .inputs(&[Input::Of(SEEDS), Input::Of(WEIGHT_FLAGS)])
     .setup(|e, case| {
         world(e, case.word(0));

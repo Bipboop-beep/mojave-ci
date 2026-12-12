@@ -280,139 +280,166 @@ fn misc_arrays_array_operations() {
     .assert_same();
 }
 
-fn compare_array_destructor(diff: Diff) {
-    diff.family(&misc_arrays::MISC_ARRAYS)
-        .goes_by_address(&[0x0040_1030, 0x004b_0220])
-        .setup(|e, _| {
-            world(e);
-            vec![array(e, 2, 1, 1, &[0x11])]
-        })
-        .run()
-        .assert_same();
+trait ArrayCases {
+    fn with_array_destructor(self) -> Diff;
+    fn with_array_constructor(self) -> Diff;
+    fn with_deleting_destructor(self) -> Diff;
 }
 
-fn compare_array_constructor(diff: Diff) {
-    diff.family(&misc_arrays::MISC_ARRAYS)
-        .goes_by_address(&[0x0040_1000, 0x006b_3eb0])
-        .inputs(&[Input::Of(&[0, 3]), Input::Word])
-        .setup(|e, c| {
-            world(e);
-            vec![block(e, 0x10, &[0; 4]), c.word(0), c.word(1)]
-        })
-        .run()
-        .assert_same();
-}
+impl ArrayCases for Diff {
+    fn with_array_destructor(self) -> Diff {
+        self.family(&misc_arrays::MISC_ARRAYS)
+            .goes_by_address(&[0x0040_1030, 0x004b_0220])
+            .setup(|e, _| {
+                world(e);
+                vec![array(e, 2, 1, 1, &[0x11])]
+            })
+    }
 
-fn compare_deleting_destructor(diff: Diff) {
-    diff.family(&misc_arrays::MISC_ARRAYS)
-        .goes_by_address(&[0x0040_1030, 0x004b_0220])
-        .inputs(&[Input::Of(&[0, 1, 2])])
-        .setup(|e, c| {
-            world(e);
-            vec![array(e, 2, 1, 1, &[0x11]), c.word(0)]
-        })
-        .run()
-        .assert_same();
+    fn with_array_constructor(self) -> Diff {
+        self.family(&misc_arrays::MISC_ARRAYS)
+            .goes_by_address(&[0x0040_1000, 0x006b_3eb0])
+            .inputs(&[Input::Of(&[0, 3]), Input::Word])
+            .setup(|e, c| {
+                world(e);
+                vec![block(e, 0x10, &[0; 4]), c.word(0), c.word(1)]
+            })
+    }
+
+    fn with_deleting_destructor(self) -> Diff {
+        self.family(&misc_arrays::MISC_ARRAYS)
+            .goes_by_address(&[0x0040_1030, 0x004b_0220])
+            .inputs(&[Input::Of(&[0, 1, 2])])
+            .setup(|e, c| {
+                world(e);
+                vec![array(e, 2, 1, 1, &[0x11]), c.word(0)]
+            })
+    }
 }
 
 #[test]
 fn misc_arrays_array_classes() {
     // The four destructors.
-    compare_array_destructor(Diff::new(entry!(
-        0x0086_9a40,
-        misc_arrays::arrays::fn_00869a40(Ptr)
-    )));
-    compare_array_destructor(Diff::new(entry!(
-        0x0086_9b90,
-        misc_arrays::arrays::fn_00869b90(Ptr)
-    )));
-    compare_array_destructor(Diff::new(entry!(
-        0x0086_9ce0,
-        misc_arrays::arrays::fn_00869ce0(Ptr)
-    )));
-    compare_array_destructor(Diff::new(entry!(
-        0x0086_9e30,
-        misc_arrays::arrays::fn_00869e30(Ptr)
-    )));
+    Diff::new(entry!(0x0086_9a40, misc_arrays::arrays::fn_00869a40(Ptr)))
+        .with_array_destructor()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0086_9b90, misc_arrays::arrays::fn_00869b90(Ptr)))
+        .with_array_destructor()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0086_9ce0, misc_arrays::arrays::fn_00869ce0(Ptr)))
+        .with_array_destructor()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0086_9e30, misc_arrays::arrays::fn_00869e30(Ptr)))
+        .with_array_destructor()
+        .run()
+        .assert_same();
     // The four forwarders.
-    compare_array_destructor(Diff::new(entry!(
-        0x00869a20,
-        misc_arrays::arrays::fn_00869a20(Ptr)
-    )));
-    compare_array_destructor(Diff::new(entry!(
-        0x00869b70,
-        misc_arrays::arrays::fn_00869b70(Ptr)
-    )));
-    compare_array_destructor(Diff::new(entry!(
-        0x00869cc0,
-        misc_arrays::arrays::fn_00869cc0(Ptr)
-    )));
-    compare_array_destructor(Diff::new(entry!(
-        0x00869e10,
-        misc_arrays::arrays::fn_00869e10(Ptr)
-    )));
+    Diff::new(entry!(0x00869a20, misc_arrays::arrays::fn_00869a20(Ptr)))
+        .with_array_destructor()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00869b70, misc_arrays::arrays::fn_00869b70(Ptr)))
+        .with_array_destructor()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00869cc0, misc_arrays::arrays::fn_00869cc0(Ptr)))
+        .with_array_destructor()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00869e10, misc_arrays::arrays::fn_00869e10(Ptr)))
+        .with_array_destructor()
+        .run()
+        .assert_same();
     // The four base constructors, an empty and a full one.
-    compare_array_constructor(Diff::new(entry!(
+    Diff::new(entry!(
         0x0086_9aa0,
         misc_arrays::arrays::fn_00869aa0(Ptr<NiTArray>, u32, u32) -> Ptr<NiTArray>
-    )));
-    compare_array_constructor(Diff::new(entry!(
+    ))
+    .with_array_constructor()
+    .run()
+    .assert_same();
+    Diff::new(entry!(
         0x0086_9bf0,
         misc_arrays::arrays::fn_00869bf0(Ptr<NiTArray>, u32, u32) -> Ptr<NiTArray>
-    )));
-    compare_array_constructor(Diff::new(entry!(
+    ))
+    .with_array_constructor()
+    .run()
+    .assert_same();
+    Diff::new(entry!(
         0x0086_9d40,
         misc_arrays::arrays::fn_00869d40(Ptr<NiTArray>, u32, u32) -> Ptr<NiTArray>
-    )));
-    compare_array_constructor(Diff::new(entry!(
+    ))
+    .with_array_constructor()
+    .run()
+    .assert_same();
+    Diff::new(entry!(
         0x0086_9e90,
         misc_arrays::arrays::fn_00869e90(Ptr<NiTArray>, u32, u32) -> Ptr<NiTArray>
-    )));
+    ))
+    .with_array_constructor()
+    .run()
+    .assert_same();
     // The five vtable constructors.
-    compare_array_constructor(Diff::new(
-        entry!(0x008699c0, misc_arrays::arrays::fn_008699c0(Ptr, u32, u32) -> Ptr),
-    ));
-    compare_array_constructor(Diff::new(
-        entry!(0x00869b10, misc_arrays::arrays::fn_00869b10(Ptr, u32, u32) -> Ptr),
-    ));
-    compare_array_constructor(Diff::new(
-        entry!(0x00869c60, misc_arrays::arrays::fn_00869c60(Ptr, u32, u32) -> Ptr),
-    ));
-    compare_array_constructor(Diff::new(
-        entry!(0x00869db0, misc_arrays::arrays::fn_00869db0(Ptr, u32, u32) -> Ptr),
-    ));
-    compare_array_constructor(Diff::new(
-        entry!(0x00869f00, misc_arrays::arrays::fn_00869f00(Ptr, u32, u32) -> Ptr),
-    ));
+    Diff::new(entry!(0x008699c0, misc_arrays::arrays::fn_008699c0(Ptr, u32, u32) -> Ptr))
+        .with_array_constructor()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00869b10, misc_arrays::arrays::fn_00869b10(Ptr, u32, u32) -> Ptr))
+        .with_array_constructor()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00869c60, misc_arrays::arrays::fn_00869c60(Ptr, u32, u32) -> Ptr))
+        .with_array_constructor()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00869db0, misc_arrays::arrays::fn_00869db0(Ptr, u32, u32) -> Ptr))
+        .with_array_constructor()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00869f00, misc_arrays::arrays::fn_00869f00(Ptr, u32, u32) -> Ptr))
+        .with_array_constructor()
+        .run()
+        .assert_same();
 }
 
 #[test]
 fn misc_arrays_scalar_deleting_destructors() {
     // Flags 0, 1 and 2, each scalar deleting destructor.
-    compare_deleting_destructor(Diff::new(
-        entry!(0x008699f0, misc_arrays::arrays::fn_008699f0(Ptr, u32) -> Ptr),
-    ));
-    compare_deleting_destructor(Diff::new(
-        entry!(0x00869a70, misc_arrays::arrays::fn_00869a70(Ptr, u32) -> Ptr),
-    ));
-    compare_deleting_destructor(Diff::new(
-        entry!(0x00869b40, misc_arrays::arrays::fn_00869b40(Ptr, u32) -> Ptr),
-    ));
-    compare_deleting_destructor(Diff::new(
-        entry!(0x00869bc0, misc_arrays::arrays::fn_00869bc0(Ptr, u32) -> Ptr),
-    ));
-    compare_deleting_destructor(Diff::new(
-        entry!(0x00869c90, misc_arrays::arrays::fn_00869c90(Ptr, u32) -> Ptr),
-    ));
-    compare_deleting_destructor(Diff::new(
-        entry!(0x00869d10, misc_arrays::arrays::fn_00869d10(Ptr, u32) -> Ptr),
-    ));
-    compare_deleting_destructor(Diff::new(
-        entry!(0x00869de0, misc_arrays::arrays::fn_00869de0(Ptr, u32) -> Ptr),
-    ));
-    compare_deleting_destructor(Diff::new(
-        entry!(0x00869e60, misc_arrays::arrays::fn_00869e60(Ptr, u32) -> Ptr),
-    ));
+    Diff::new(entry!(0x008699f0, misc_arrays::arrays::fn_008699f0(Ptr, u32) -> Ptr))
+        .with_deleting_destructor()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00869a70, misc_arrays::arrays::fn_00869a70(Ptr, u32) -> Ptr))
+        .with_deleting_destructor()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00869b40, misc_arrays::arrays::fn_00869b40(Ptr, u32) -> Ptr))
+        .with_deleting_destructor()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00869bc0, misc_arrays::arrays::fn_00869bc0(Ptr, u32) -> Ptr))
+        .with_deleting_destructor()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00869c90, misc_arrays::arrays::fn_00869c90(Ptr, u32) -> Ptr))
+        .with_deleting_destructor()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00869d10, misc_arrays::arrays::fn_00869d10(Ptr, u32) -> Ptr))
+        .with_deleting_destructor()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00869de0, misc_arrays::arrays::fn_00869de0(Ptr, u32) -> Ptr))
+        .with_deleting_destructor()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00869e60, misc_arrays::arrays::fn_00869e60(Ptr, u32) -> Ptr))
+        .with_deleting_destructor()
+        .run()
+        .assert_same();
 }
 
 #[test]

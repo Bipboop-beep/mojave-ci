@@ -225,6 +225,7 @@ impl Runtime for Diff {
             .family(&EXTRA_DATA)
             .family(&FORMS)
             .family(&GAME_UPDATE)
+            .family(&engine_typed::interface::INTERFACE)
             .family(&MULTIBOUND)
             .family(&SCENE)
             .family(&SCENE_NODE)
@@ -603,6 +604,9 @@ fn installed_model(e: &mut Engine, animation: u32, group: u32) -> u32 {
 /// adds.
 pub fn animation_at(e: &mut Engine) -> u32 {
     let animation = e.mem.alloc(0x13c);
+    const ANIM_ROOT: u32 = 8;
+    let root = block(e, 0x40, &[]);
+    e.mem.set_u32(animation + ANIM_ROOT, root);
     const TES_GLOBAL: u32 = 0x011d_ea10;
     const TES_BYTES: u32 = 0xc0;
     let tes = e.mem.alloc(TES_BYTES);

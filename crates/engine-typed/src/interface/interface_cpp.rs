@@ -422,30 +422,32 @@ pub fn fn_00702330(e: &mut Engine) {
     }
 }
 
-// Typed from 00702360
-/// `Interface::IsInMenuMode` (Xbox PDB): the manager is ready and its menu
-/// mode is not 1.
-pub fn interface_is_in_menu_mode(e: &mut Engine) -> bool {
-    fn current(e: &mut Engine) -> u32 {
-        typed_call!(
-            crate::game_update::FAMILY,
-            0x004b_7210,
-            crate::game_update::readers::platform_swap_word(e)
-        )
-    }
-    if current(e) == 0 {
+pub(super) fn current_manager(e: &mut Engine) -> u32 {
+    typed_call!(
+        crate::game_update::FAMILY,
+        0x004b_7210,
+        crate::game_update::readers::platform_swap_word(e)
+    )
+}
+
+fn manager_is_ready(e: &mut Engine) -> bool {
+    if current_manager(e) == 0 {
         return false;
     }
-    let manager = current(e);
-    if typed_call!(
+    let manager = current_manager(e);
+    typed_call!(
         crate::ai::FAMILY,
         0x0093_73f0,
         crate::ai::movement::byte_at_0(e, engine_core::Ptr::new(manager))
-    ) == 0
-    {
+    ) != 0
+}
+
+// Typed from 00702360
+pub fn interface_is_in_menu_mode(e: &mut Engine) -> bool {
+    if !manager_is_ready(e) {
         return false;
     }
-    let manager = current(e);
+    let manager = current_manager(e);
     typed_call!(super::FAMILY, 0x0070_23a0, fn_007023a0(e, manager))
 }
 
@@ -535,10 +537,12 @@ pub fn interface_is_top_menu_faded_in(e: &mut Engine) -> bool {
 /// `Interface::GetMenuModeType` (Xbox PDB): the enter stack's first entry, 0 when the manager is
 /// not ready.
 pub fn interface_get_menu_mode_type(e: &mut Engine) -> u32 {
-    match ready_manager(e) {
-        Some(manager) => in_place::enter_stack(e, manager, 0),
-        None => 0,
+    const GET_ENTER_STACK: u32 = 0x0071_4f70;
+    if !manager_is_ready(e) {
+        return 0;
     }
+    let manager = current_manager(e);
+    e.call(GET_ENTER_STACK, &args![manager, 0u32]).u32()
 }
 
 // Typed from 00702680
@@ -548,7 +552,7 @@ pub fn interface_get_menu_mode_type(e: &mut Engine) -> u32 {
 /// exists with a menu tile, the menu's state word must have a bit of
 /// `mask`; then the answer is the per-id flag byte ([`fn_007027b0`]).
 pub fn interface_is_menu_id_visible(e: &mut Engine, menu_id: i32, mask: u32) -> u8 {
-    if ready_manager(e).is_none() {
+    if !manager_is_ready(e) {
         return 0;
     }
     if menu_id == TOP_PLACEHOLDER {
@@ -2842,7 +2846,7 @@ pub fn fn_007059d0(e: &mut Engine) {
 /// `Interface::IsInPipboyMenu` (Xbox PDB): when the manager is ready, true
 /// if its `+0x4bc` word is 2 or 3 (`00709bc0`, `00709c00`).
 pub fn interface_is_in_pipboy_menu(e: &mut Engine) -> u8 {
-    if ready_manager(e).is_none() {
+    if !manager_is_ready(e) {
         return 0;
     }
     u8::from(

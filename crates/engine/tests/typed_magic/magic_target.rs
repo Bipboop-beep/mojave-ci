@@ -632,12 +632,26 @@ fn magic_target_usage_monitor_magnitude() {
     .assert_same();
 }
 
+const NO_HIT_EFFECTS: u32 = 2 | 4;
+fn updating_effect(e: &mut Engine, target: u32, spell: u32, item: u32) -> u32 {
+    const PERSISTENT_SOUND: u32 = 0x30;
+    let effect = effect(e, spell, item);
+    e.mem.set_u32(effect + PERSISTENT_SOUND, u32::MAX);
+    e.mem.set_u32(effect + FLAGS, NO_HIT_EFFECTS);
+    e.mem.set_u32(effect + TARGET, target);
+    effect
+}
+
 fn update_world(e: &mut Engine) -> u32 {
     world(e);
     let this = actor(e);
     const UPDATE: u32 = 0x00ff_2134;
     const START: u32 = 0x00ff_2138;
     const FINISH: u32 = 0x00ff_213c;
+    const ACTOR_TEST: u32 = 0x00ff_2140;
+    const ACTOR_SLOT: u32 = 0x22c;
+    e.mem.set_u32(ACTOR_VTABLE + ACTOR_SLOT, ACTOR_TEST);
+    e.register(ACTOR_TEST, |_, _| ret(0));
     e.mem.set_u32(EFFECT_VTABLE + 0xc, UPDATE);
     e.mem.set_u32(EFFECT_VTABLE + 0x50, START);
     e.mem.set_u32(EFFECT_VTABLE + 0x58, FINISH);
@@ -660,7 +674,6 @@ fn update_world(e: &mut Engine) -> u32 {
         }
         ret(0)
     });
-    e.register_double(0x0059_bb30, move |_, _| ret(this));
     e.register(0x0040_3e60, |e, a| {
         ret(u32::from(e.mem.u32(a[0] + 0x8) & a[1] != 0))
     });
@@ -682,6 +695,7 @@ fn magic_target_update_walk() {
         target::update_target(Ptr<target::MagicTarget>, f32)
     ))
     .target()
+    .goes_by_address(&[0x0040_6cc0, 0x006b_9130, 0x0083_3c20])
     .inputs(&[
         // Where the effect is.
         Input::Of(&[0, 1, 2, 3]),
@@ -703,20 +717,20 @@ fn magic_target_update_walk() {
         let this = update_world(e);
         let s = spell(e, 3);
         let its_item = item(e, 1, case.word(3));
-        let fx = effect(e, s, its_item);
-        e.mem.set_u32(fx + FLAGS, case.word(1) | case.word(5));
+        let fx = updating_effect(e, this, s, its_item);
+        e.mem
+            .set_u32(fx + FLAGS, NO_HIT_EFFECTS | case.word(1) | case.word(5));
         e.mem.set_u32(fx + KIND, case.word(2));
         e.mem.set_u8(fx + STARTED, u8::from(case.word(4) != 0));
         e.mem.set_u32(fx + DISPLACEMENT, case.word(6));
         e.mem.set_u32(fx + ON_UPDATE, case.word(7));
-        e.mem.set_u32(fx + TARGET, this);
         // Dispelled by the update when it asks: done during the next update.
         let other_spell = spell(e, 0);
         e.mem.set_u32(DISPEL_DURING_UPDATE, other_spell);
         let other_item = item(e, 2, 0);
-        let removed = effect(e, other_spell, other_item);
-        e.mem.set_u32(removed + FLAGS, MARKED);
-        let stays = effect(e, other_spell, other_item);
+        let removed = updating_effect(e, this, other_spell, other_item);
+        e.mem.set_u32(removed + FLAGS, MARKED | NO_HIT_EFFECTS);
+        let stays = updating_effect(e, this, other_spell, other_item);
         let head = match case.word(0) {
             0 => list(e, &[fx], false),
             1 => list(e, &[fx, removed, stays], false),
@@ -739,6 +753,7 @@ fn magic_target_update_gate() {
         target::update_target(Ptr<target::MagicTarget>, f32)
     ))
     .target()
+    .goes_by_address(&[0x006b_9130, 0x0083_3c20])
     .inputs(&[
         Input::Of(&[1, 0]),
         Input::Of(&[1, 0]),
@@ -751,7 +766,7 @@ fn magic_target_update_gate() {
         e.mem.set_u32(this - 0x94 + 0x68, case.word(1));
         let s = spell(e, 3);
         let its_item = item(e, 1, 0);
-        let fx = effect(e, s, its_item);
+        let fx = updating_effect(e, this, s, its_item);
         let head = match case.word(2) {
             0 => 0,
             1 => list(e, &[], false),
@@ -774,6 +789,7 @@ fn magic_target_update_wear_off() {
         target::update_target(Ptr<target::MagicTarget>, f32)
     ))
     .target()
+    .goes_by_address(&[0x0040_6cc0, 0x006b_9130, 0x0083_3c20])
     .inputs(&[
         // The player: the target's actor, another, none.
         Input::Of(&[0, 1, 2]),
@@ -801,25 +817,32 @@ fn magic_target_update_wear_off() {
         };
         e.mem.set_u32(PLAYER, player);
         let chem = alchemy(e, 0);
+        const ALCH_EFFECTS: u32 = 0x3c;
+        const SKIP_HIT: u32 = 0x00ff_2144;
+        let effect_vt = block(e, 8, &[0, SKIP_HIT]);
+        e.register(SKIP_HIT, |_, _| ret(0));
         e.mem.set_u32(chem + 0xc0, case.word(7) * 0x0abc);
         let s = match case.word(3) {
             0 => chem + 0x30,
             1 => spell(e, 7),
             _ => spell(e, 6),
         };
+        const MAGIC_ITEM: u32 = 0x30;
+        if case.word(3) != 2 {
+            e.mem.set_u32(s + (ALCH_EFFECTS - MAGIC_ITEM), effect_vt);
+        }
         let its_item = item(e, 1, 0);
-        let fx = effect(e, s, its_item);
-        e.mem.set_u32(fx + TARGET, this);
+        let fx = updating_effect(e, this, s, its_item);
         e.mem.set_u8(fx + ACTIVE, u8::from(case.word(1) != 0));
-        e.mem.set_u32(fx + FLAGS, case.word(2));
+        e.mem.set_u32(fx + FLAGS, NO_HIT_EFFECTS | case.word(2));
         e.mem.set_u32(fx + ON_UPDATE, 1);
         let mut effects = vec![fx];
         if case.word(4) != 0 {
-            effects.push(effect(e, s, its_item));
+            effects.push(updating_effect(e, this, s, its_item));
         }
         if case.word(5) != 0 {
             let withdrawal = spell(e, 10);
-            let running = effect(e, withdrawal, its_item);
+            let running = updating_effect(e, this, withdrawal, its_item);
             let displaced_by = if case.word(5) == 1 { s } else { s + 4 };
             e.mem.set_u32(running + DISPLACEMENT, displaced_by);
             effects.push(running);
@@ -913,8 +936,6 @@ fn magic_target_dispel_type_actor_spells() {
         target::dispel_type(Ptr<target::MagicTarget>, u32)
     ))
     .target()
-    // The base form's getter (`004181e0`) reads it in place.
-    .ignore_calls(&[0x007a_f430])
     .inputs(&[Input::Of(&[2, 0, 1]), Input::Of(&[2, 0, 1, 3])])
     .setup(|e, case| {
         world(e);

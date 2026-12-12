@@ -958,6 +958,7 @@ fn actor_frame_non_player_step_and_animation_step() {
         actor_frame::update_movement_no_world_update(Ptr<_>)
     ))
     .in_place()
+    .goes_by_address(&[0x0049_39d0])
     .inputs(&[Input::Of(&SEEDS), Input::Flag])
     .setup(|e, case| vec![world(e, case.word(0), case.word(1) != 0).actor])
     .run()

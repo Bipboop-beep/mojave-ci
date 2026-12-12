@@ -3951,6 +3951,7 @@ fn queue_construct_interface() {
 fn queue_construct_node() {
     Diff::new(entry!(0x0044_dfc0, queue::construct_node(Ptr<_>) -> Ptr<_>))
         .queue_case()
+        .goes_by_address(&[0x0052_8cb0])
         .inputs(&[])
         .setup(|e, _| {
             let _ = world(e, true);
@@ -4091,6 +4092,7 @@ fn queue_clear() {
     // An empty list, one node, three; kept empty or made afresh; the allocations failing or not.
     Diff::new(entry!(0x0044_e170, queue::clear(Ptr<_>, bool)))
         .queue_case()
+        .goes_by_address(&[0x0052_8cb0])
         .inputs(&[
             Input::Of(&[0, 1, 3]),
             Input::Of(&[0, 1, 0x100]),

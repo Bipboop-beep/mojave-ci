@@ -163,7 +163,6 @@ fn reset_frees_the_replay_delays() {
         bs_group::fn_0049bb70(Ptr<Animation>, u32)
     ))
     .runtime()
-    .goes_by_address(&[0x0070_2640])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);

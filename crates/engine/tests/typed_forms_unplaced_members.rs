@@ -651,6 +651,7 @@ fn save_leveled_list() {
     .family(&FORMS)
     .family(&leaf::LEAVES)
     .goes_by_address(BY_ADDRESS)
+    .goes_by_address(&[0x0086_5e50, 0x0086_5f20, 0x0086_5ff0])
     .inputs(&[Input::Of(SEEDS), Input::Of(BUFFER_FLAG_WORDS)])
     .max_cases(SEEDS.len() * BUFFER_FLAG_WORDS.len())
     .setup(|e, case| {

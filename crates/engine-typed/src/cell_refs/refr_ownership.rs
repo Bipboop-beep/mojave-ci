@@ -7,8 +7,8 @@
 //! `ExtraDataList`, the linked reference's after it. The scale setter (`00567490`) stays a
 //! translation: JIP LN patches inside it (`0x5674D5`).
 //!
-//! **Native.** The exe's order of reads, stores and calls stays. Done in place: the reference's
-//! extra data list (`005d43c0`, the reference plus 0x44). Called with `typed_call!`: the extra data
+//! The reference's list is looked up again before each access, including each write
+//! to a linked reference. Called with `typed_call!` are the extra data
 //! list's getters and setters (the extra data family's), the leaves (the words at +0 and +0x20),
 //! the parent cell (`008d6f30`), the zone's owner (`009611e0`), the faction tests (the forms
 //! family's), a setting's value, the first controller, and the module's own functions where one
@@ -23,9 +23,9 @@
 //! scale by the base form's through the x87 ([`x87_mul`], rounded by the control word, stored as a
 //! float). The floats loaded go through the x87's load (a signalling NaN comes out quiet).
 
+use super::load_3d::extra_list;
 use super::queue::parent_cell;
 use super::refr_animation::form_type;
-use super::refr_members::extra_list;
 use super::{base_form, is_actor, FAMILY};
 use crate::{ai, dispatch, extra_data, forms, multibound};
 use engine_core::ptr::Ptr;
@@ -129,10 +129,11 @@ fn own_zone(e: &mut Engine, zone: u32) -> bool {
 /// `TESObjectREFR::GetScriptPointer` (Xbox PDB), `thiscall(reference)`: the script of its extra
 /// data list (`00418800`).
 pub fn script_pointer(e: &mut Engine, this: u32) -> u32 {
+    let list = extra_list(e, this);
     typed_call!(
         extra_data::FAMILY,
         0x0041_8800,
-        extra_data::access::script(e, extra_list(this))
+        extra_data::access::script(e, list)
     )
 }
 
@@ -140,10 +141,11 @@ pub fn script_pointer(e: &mut Engine, this: u32) -> u32 {
 /// `TESObjectREFR::GetScriptVariables` (Xbox PDB), `thiscall(reference)`: the script locals of its
 /// extra data list (`00418830`).
 pub fn script_variables(e: &mut Engine, this: u32) -> u32 {
+    let list = extra_list(e, this);
     typed_call!(
         extra_data::FAMILY,
         0x0041_8830,
-        extra_data::access::script_locals(e, extra_list(this))
+        extra_data::access::script_locals(e, list)
     )
 }
 
@@ -193,10 +195,11 @@ pub fn controller_float_554(e: &mut Engine, this: u32) -> f32 {
 // Typed from 00567770
 /// `thiscall(reference)`: the owner of its extra data list (`00418660`), 0 for none.
 pub fn own_owner(e: &mut Engine, this: u32) -> u32 {
+    let list = extra_list(e, this);
     typed_call!(
         extra_data::FAMILY,
         0x0041_8660,
-        extra_data::access::ownership(e, extra_list(this))
+        extra_data::access::ownership(e, list)
     )
 }
 
@@ -283,19 +286,21 @@ pub fn is_part_of_evil_faction(e: &mut Engine, this: u32) -> bool {
 /// `TESObjectREFR::GetOwnershipGlobal` (Xbox PDB), `thiscall(reference)`: its global, else the
 /// linked reference's, else its parent cell's.
 pub fn ownership_global(e: &mut Engine, this: u32) -> u32 {
+    let list = extra_list(e, this);
     let mut global = typed_call!(
         extra_data::FAMILY,
         0x0041_8690,
-        extra_data::access::global(e, extra_list(this))
+        extra_data::access::global(e, list)
     );
     if global == 0 {
         let link = e.call(LINK, &args![this]).u32();
         if link != 0 && link_target(e, link) != 0 {
             let target = link_target(e, link);
+            let list = extra_list(e, target);
             global = typed_call!(
                 extra_data::FAMILY,
                 0x0041_8690,
-                extra_data::access::global(e, extra_list(target))
+                extra_data::access::global(e, list)
             );
         }
     }
@@ -311,19 +316,21 @@ pub fn ownership_global(e: &mut Engine, this: u32) -> u32 {
 /// reference's, else its encounter zone's (not the default zone), else its parent cell's; 0 for
 /// none (-1).
 pub fn ownership_rank(e: &mut Engine, this: u32) -> i32 {
+    let list = extra_list(e, this);
     let mut rank = typed_call!(
         extra_data::FAMILY,
         0x0041_86c0,
-        extra_data::access::rank(e, extra_list(this))
+        extra_data::access::rank(e, list)
     );
     if rank == NO_RANK {
         let link = e.call(LINK, &args![this]).u32();
         if link != 0 && link_target(e, link) != 0 {
             let target = link_target(e, link);
+            let list = extra_list(e, target);
             rank = typed_call!(
                 extra_data::FAMILY,
                 0x0041_86c0,
-                extra_data::access::rank(e, extra_list(target))
+                extra_data::access::rank(e, list)
             );
         }
     }
@@ -363,7 +370,8 @@ fn on_linked(e: &mut Engine, this: u32, for_link: impl FnOnce(&mut Engine, u32))
 /// The extra data list of the link's reference.
 #[inline]
 fn linked_list(e: &mut Engine, link: u32) -> u32 {
-    extra_list(link_target(e, link))
+    let target = link_target(e, link);
+    extra_list(e, target)
 }
 
 fn put_owner(e: &mut Engine, list: u32, owner: u32) {
@@ -394,7 +402,8 @@ fn put_rank(e: &mut Engine, list: u32, rank: i32) {
 /// `thiscall(reference, owner)`, `ret 4`: the owner set (`00419700`), the reference marked changed
 /// (0x40); the linked reference's owner cleared.
 pub fn set_owner(e: &mut Engine, this: u32, owner: u32) {
-    put_owner(e, extra_list(this), owner);
+    let list = extra_list(e, this);
+    put_owner(e, list, owner);
     e.vcall(this, SLOT_SET_CHANGED, &args![CHANGED_OWNERSHIP]);
     on_linked(e, this, |e, link| {
         let list = linked_list(e, link);
@@ -406,7 +415,8 @@ pub fn set_owner(e: &mut Engine, this: u32, owner: u32) {
 /// `TESObjectREFR::SetGlobal` (Xbox PDB), `thiscall(reference, global)`, `ret 4`: as [`set_owner`]
 /// for the global (`004197d0`).
 pub fn set_global(e: &mut Engine, this: u32, global: u32) {
-    put_global(e, extra_list(this), global);
+    let list = extra_list(e, this);
+    put_global(e, list, global);
     e.vcall(this, SLOT_SET_CHANGED, &args![CHANGED_OWNERSHIP]);
     on_linked(e, this, |e, link| {
         let list = linked_list(e, link);
@@ -418,7 +428,8 @@ pub fn set_global(e: &mut Engine, this: u32, global: u32) {
 /// `thiscall(reference, rank)`, `ret 4`: as [`set_owner`] for the rank (`004198a0`), the linked
 /// reference's set to none (-1).
 pub fn set_rank(e: &mut Engine, this: u32, rank: i32) {
-    put_rank(e, extra_list(this), rank);
+    let list = extra_list(e, this);
+    put_rank(e, list, rank);
     e.vcall(this, SLOT_SET_CHANGED, &args![CHANGED_OWNERSHIP]);
     on_linked(e, this, |e, link| {
         let list = linked_list(e, link);
@@ -430,9 +441,12 @@ pub fn set_rank(e: &mut Engine, this: u32, rank: i32) {
 /// `thiscall(reference)`: owner, global and rank cleared on the reference, which is marked changed
 /// (0x40), then on the linked reference.
 pub fn clear_ownership(e: &mut Engine, this: u32) {
-    put_owner(e, extra_list(this), 0);
-    put_global(e, extra_list(this), 0);
-    put_rank(e, extra_list(this), NO_RANK);
+    let list = extra_list(e, this);
+    put_owner(e, list, 0);
+    let list = extra_list(e, this);
+    put_global(e, list, 0);
+    let list = extra_list(e, this);
+    put_rank(e, list, NO_RANK);
     e.vcall(this, SLOT_SET_CHANGED, &args![CHANGED_OWNERSHIP]);
     on_linked(e, this, |e, link| {
         let list = linked_list(e, link);
@@ -448,10 +462,11 @@ pub fn clear_ownership(e: &mut Engine, this: u32) {
 /// `TESObjectREFR::GetEncounterZone` (Xbox PDB), `thiscall(reference)`: its extra data list's zone
 /// (`00421c30`), else its parent cell's (`00546c20`), else its world space's (`00458400`).
 pub fn encounter_zone(e: &mut Engine, this: u32) -> u32 {
+    let list = extra_list(e, this);
     let mut zone = typed_call!(
         extra_data::FAMILY,
         0x0042_1c30,
-        extra_data::followers::encounter_zone(e, extra_list(this))
+        extra_data::followers::encounter_zone(e, list)
     );
     if zone != 0 {
         return zone;
@@ -493,10 +508,11 @@ pub fn cell_encounter_zone(e: &mut Engine, this: u32) -> u32 {
 /// `TESObjectREFR::SetEncounterZone` (Xbox PDB), `thiscall(reference, zone)`, `ret 4`: the zone set
 /// (`00421c60`), the reference marked changed (0x20000000).
 pub fn set_encounter_zone(e: &mut Engine, this: u32, zone: u32) {
+    let list = extra_list(e, this);
     typed_call!(
         extra_data::FAMILY,
         0x0042_1c60,
-        extra_data::followers::set_encounter_zone(e, extra_list(this), zone)
+        extra_data::followers::set_encounter_zone(e, list, zone)
     );
     e.vcall(this, SLOT_SET_CHANGED, &args![CHANGED_ZONE]);
 }
@@ -560,10 +576,11 @@ pub fn zone_level(e: &mut Engine, this: u32) -> u16 {
 /// `thiscall(reference)`: the first controller (`0043b230`) of its actor cause extra
 /// (`0042e910`), 0 without one.
 pub fn actor_cause_controller(e: &mut Engine, this: u32) -> u32 {
+    let list = extra_list(e, this);
     let extra = typed_call!(
         extra_data::FAMILY,
         0x0042_e910,
-        extra_data::more_setters::actor_cause(e, extra_list(this))
+        extra_data::more_setters::actor_cause(e, list)
     );
     if extra == 0 {
         return 0;
@@ -580,10 +597,11 @@ pub fn actor_cause_controller(e: &mut Engine, this: u32) -> u32 {
 /// `thiscall(reference, cause)`, `ret 4`: the actor cause extra set (`0042e930`), the reference
 /// marked changed (0x80000000).
 pub fn set_actor_cause(e: &mut Engine, this: u32, cause: u32) {
+    let list = extra_list(e, this);
     typed_call!(
         extra_data::FAMILY,
         0x0042_e930,
-        extra_data::more_setters::set_actor_cause(e, extra_list(this), cause)
+        extra_data::more_setters::set_actor_cause(e, list, cause)
     );
     e.vcall(this, SLOT_SET_CHANGED, &args![CHANGED_ACTOR_CAUSE]);
 }

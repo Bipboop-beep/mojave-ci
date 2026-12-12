@@ -647,6 +647,7 @@ fn facegen_ninode_pointers() {
         ninode::construct_context(Ptr<_>) -> Ptr<_>
     ))
     .common()
+    .goes_by_address(&[0x0053_4550])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _| {
         world(e);
@@ -881,6 +882,7 @@ fn facegen_ninode_update_morphing() {
         .common()
         // The morph pass's context cursor, which the typed pass builds in place.
         .ignore_calls(&[0x0053_4550])
+        .goes_by_address(&[0x0096_e7d0])
         .inputs(&UPDATE_INPUTS)
         .max_cases(400)
         .setup(|e, case: &Case| {
@@ -899,6 +901,7 @@ fn facegen_ninode_update_passes() {
     ))
     .common()
     .ignore_calls(&[0x0053_4550])
+    .goes_by_address(&[0x0096_e7d0])
     .inputs(&UPDATE_INPUTS)
     .max_cases(60)
     .setup(|e, case: &Case| {
@@ -913,6 +916,7 @@ fn facegen_ninode_update_passes() {
     ))
     .common()
     .ignore_calls(&[0x0053_4550])
+    .goes_by_address(&[0x0096_e7d0])
     .inputs(&UPDATE_INPUTS)
     .max_cases(60)
     .setup(|e, case: &Case| {
@@ -1091,6 +1095,7 @@ fn facegen_ninode_clone() {
 fn facegen_ninode_viewer_strings() {
     Diff::new(entry!(0x0066_3d10, ninode::get_viewer_strings(Ptr<_>, u32)))
         .common()
+        .goes_by_address(&[0x0096_a610])
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[1, 0]),

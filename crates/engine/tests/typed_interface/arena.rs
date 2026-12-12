@@ -942,6 +942,12 @@ const OTHER_FAMILIES: &[u32] = &[
 
 /// The world's settings for a Diff of the family.
 pub trait InArena {
+    fn with_menu_manager(
+        self,
+        args: &'static [Arg],
+        callees: &'static [u32],
+        plain: &[u32],
+    ) -> Diff;
     /// The family named, the seeds and `args`'s values as the cases, the world built with stand-ins
     /// at `callees`; `plain`: the family's functions the translation reaches with a plain Rust call.
     /// What the family does in place is left out of the translation's calls.
@@ -1016,6 +1022,33 @@ pub trait InArena {
 }
 
 impl InArena for Diff {
+    fn with_menu_manager(
+        self,
+        args: &'static [Arg],
+        callees: &'static [u32],
+        plain: &[u32],
+    ) -> Diff {
+        const MANAGER: u32 = 0x004b_7210;
+        const READY: u32 = 0x0093_73f0;
+        const ENTER_STACK: u32 = 0x0071_4f70;
+        let in_place = engine_typed::interface::interface_cpp::in_place::ADDRESSES
+            .iter()
+            .copied()
+            .filter(|a| !matches!(*a, MANAGER | READY | ENTER_STACK))
+            .collect::<Vec<_>>();
+        arena_diff(
+            self.goes_by_address(&[MANAGER, READY]),
+            args,
+            callees,
+            plain,
+            &[],
+            ArenaOptions {
+                in_place: Some(&in_place),
+                ..Default::default()
+            },
+        )
+    }
+
     fn in_arena(self, args: &'static [Arg], callees: &'static [u32], plain: &[u32]) -> Diff {
         self.in_arena_without(args, callees, plain, &[])
     }
@@ -1026,7 +1059,17 @@ impl InArena for Diff {
         callees: &'static [u32],
         plain: &[u32],
     ) -> Diff {
-        arena_diff(self, args, callees, plain, &[], None, true, None, false)
+        arena_diff(
+            self,
+            args,
+            callees,
+            plain,
+            &[],
+            ArenaOptions {
+                translations: true,
+                ..Default::default()
+            },
+        )
     }
 
     fn in_arena_without(
@@ -1036,7 +1079,7 @@ impl InArena for Diff {
         plain: &[u32],
         without: &'static [u32],
     ) -> Diff {
-        arena_diff(self, args, callees, plain, without, None, true, None, true)
+        arena_diff(self, args, callees, plain, without, ArenaOptions::default())
     }
 
     fn in_arena_and(
@@ -1053,10 +1096,10 @@ impl InArena for Diff {
             callees,
             plain,
             &[],
-            Some((extra, put)),
-            true,
-            None,
-            true,
+            ArenaOptions {
+                extra: Some((extra, put)),
+                ..Default::default()
+            },
         )
     }
 
@@ -1075,10 +1118,10 @@ impl InArena for Diff {
             callees,
             plain,
             without,
-            Some((extra, put)),
-            true,
-            None,
-            true,
+            ArenaOptions {
+                extra: Some((extra, put)),
+                ..Default::default()
+            },
         )
     }
 
@@ -1088,7 +1131,17 @@ impl InArena for Diff {
         callees: &'static [u32],
         plain: &[u32],
     ) -> Diff {
-        arena_diff(self, args, callees, plain, &[], None, false, None, true)
+        arena_diff(
+            self,
+            args,
+            callees,
+            plain,
+            &[],
+            ArenaOptions {
+                trace_inline: true,
+                ..Default::default()
+            },
+        )
     }
 
     fn in_arena_after(
@@ -1104,10 +1157,10 @@ impl InArena for Diff {
             callees,
             plain,
             &[],
-            None,
-            true,
-            Some(after),
-            true,
+            ArenaOptions {
+                after: Some(after),
+                ..Default::default()
+            },
         )
     }
 
@@ -1125,16 +1178,25 @@ impl InArena for Diff {
             callees,
             plain,
             without,
-            None,
-            true,
-            Some(after),
-            true,
+            ArenaOptions {
+                after: Some(after),
+                ..Default::default()
+            },
         )
     }
 }
 
 /// A world input that is no argument: its values, and the function that writes each into the world.
 type Extra = (&'static [u32], fn(&mut Engine, u32));
+
+#[derive(Default)]
+struct ArenaOptions<'a> {
+    extra: Option<Extra>,
+    after: Option<fn(&mut Engine, &[u32])>,
+    translations: bool,
+    trace_inline: bool,
+    in_place: Option<&'a [u32]>,
+}
 
 /// The Diff of [`InArena`]'s methods.
 fn arena_diff(
@@ -1143,24 +1205,29 @@ fn arena_diff(
     callees: &'static [u32],
     plain: &[u32],
     without: &'static [u32],
-    extra: Option<Extra>,
-    ignoring: bool,
-    after: Option<fn(&mut Engine, &[u32])>,
-    family: bool,
+    options: ArenaOptions<'_>,
 ) -> Diff {
+    let ArenaOptions {
+        extra,
+        after,
+        translations,
+        trace_inline,
+        in_place,
+    } = options;
+    let in_place = in_place.unwrap_or(engine_typed::interface::interface_cpp::in_place::ADDRESSES);
     let mut inputs = vec![Input::Of(SEEDS)];
     inputs.extend(args.iter().map(|a| Input::Of(&INDEX[..values(*a).len()])));
     if let Some((list, _)) = extra {
         inputs.push(Input::Of(list));
     }
-    let diff = if family {
+    let diff = if !translations {
         diff.family(&engine_typed::interface::INTERFACE)
     } else {
         diff
     };
     let diff = diff.translation_calls_plainly(plain);
-    let diff = if ignoring {
-        diff.ignore_calls(engine_typed::interface::interface_cpp::in_place::ADDRESSES)
+    let diff = if !trace_inline {
+        diff.ignore_calls(in_place)
             .ignore_calls(engine_typed::interface::interface_cpp_p2::IN_PLACE)
             .ignore_calls(engine_typed::interface::menu_manager::IN_PLACE)
             .ignore_calls(engine_typed::interface::menu_manager_p2::IN_PLACE)

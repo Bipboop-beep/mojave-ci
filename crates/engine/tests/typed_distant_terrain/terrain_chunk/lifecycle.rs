@@ -3,6 +3,7 @@ use std::rc::Rc;
 
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
+use engine_typed::culling::layout::NiPoint3;
 use engine_typed::distant_terrain::{layout::*, terrain_chunk, DISTANT_TERRAIN};
 use engine_typed::{
     ai, ai_queries, animation, archives, cell_refs, crt, dispatch, forms, game_update, magic,
@@ -29,7 +30,7 @@ use engine_typed::distant_terrain::calls::{
     REMOVE_DISTANT_WATER, RENDERER, RENDERER_AFTER_QUEUE, SHADER_MANAGER_PREPARE_OBJECT,
     SHADER_PROPERTY_TYPE, SHAPE_ENABLE_ALL_SEGMENTS, SPRINTF, STREAM_CONSTRUCT, STREAM_ROOT,
     STREAM_ROOT_COUNT, TASK_MANAGER_CANCEL_TASK, TASK_POINTER_CONSTRUCT, TASK_PRIORITY,
-    TEXTURE_PALETTE_PURGE_UNUSED, WORLD_SPACE_WATER_HEIGHT,
+    TEXTURE_PALETTE_PURGE_UNUSED,
 };
 
 const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
@@ -832,11 +833,16 @@ fn attach_fixture(e: &mut Engine, w: &World, water_bounds: Rc<Cell<usize>>) {
         e.mem.set_u32(a[0], vtable);
         a[0].into_ret()
     });
-    e.register_double(WORLD_SPACE_WATER_HEIGHT, move |_, _| {
+    const WATER_HEIGHT: u32 = 0xcc;
+    let world = e.get(w.manager, BGSTerrainManager::world);
+    let height = f32::from_bits(9.0f32.to_bits() + 1);
+    e.mem.set_f32(world.addr() + WATER_HEIGHT, height);
+    e.register_double(SET_WATER_BOUND_CENTER, move |e, a| {
+        assert_eq!(
+            e.mem.f32(a[1] + NiPoint3::z.off).to_bits(),
+            height.to_bits()
+        );
         water_bounds.set(water_bounds.get() + 1);
-        (9.0 + 2f64.powi(-20)).into_ret()
-    });
-    e.register_double(SET_WATER_BOUND_CENTER, |e, a| {
         let bytes = e.mem.bytes(a[1], 12);
         e.mem.write(a[0] + 0xc, &bytes);
         Ret::default()

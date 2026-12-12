@@ -6,6 +6,7 @@
 //! items' getters, the settings and the other units' functions. Where a test names the magic
 //! family, the batch's own functions run natively in the typed run.
 
+use engine_core::extend::{jip_patches, Owner, SiteSlot};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::leaf;
@@ -335,6 +336,43 @@ fn the_area_collection_adds_the_player() {
     .assert_same();
 }
 
+const HOOK_MODE: u32 = 0x0301_f000;
+const CAST_ARGUMENT: u32 = HOOK_MODE + 4;
+const ALCHEMY_ARGUMENTS: u32 = CAST_ARGUMENT + 4;
+
+fn touch_slot(e: &mut Engine, a: &[u32]) -> Option<u32> {
+    e.mem.set_u32(CAST_ARGUMENT, a[0]);
+    match e.mem.u32(HOOK_MODE) {
+        2 => None,
+        3 => Some(0),
+        _ => Some(1),
+    }
+}
+
+fn alchemy_skills(e: &mut Engine, a: &[u32]) -> Option<u32> {
+    for (i, &word) in a.iter().enumerate() {
+        e.mem.set_u32(ALCHEMY_ARGUMENTS + i as u32 * 4, word);
+    }
+    (e.mem.u32(HOOK_MODE) != 2).then_some(0)
+}
+
+fn install_target_hooks(e: &mut Engine, mode: u32) {
+    const TOUCH_SLOT: u32 = 0x0081_5ee6;
+    const ALCHEMY_SKILLS: u32 = 0x0081_6519;
+    if mode == 0 {
+        return;
+    }
+    e.map(HOOK_MODE, 0x1000);
+    e.mem.set_u32(HOOK_MODE, mode);
+    e.set_jip_patches(if mode == 1 {
+        jip_patches::INSTALLED
+    } else {
+        jip_patches::FIXES
+    });
+    e.on_site(SiteSlot::new(Owner::Jip, TOUCH_SLOT), touch_slot);
+    e.on_site(SiteSlot::new(Owner::Jip, ALCHEMY_SKILLS), alchemy_skills);
+}
+
 #[test]
 fn find_targets_applies_the_spell() {
     Diff::new(entry!(
@@ -351,14 +389,29 @@ fn find_targets_applies_the_spell() {
         0x0096_a2d0,
         0x00ec_43fb,
     ])
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
+    .goes_by_address(&[
+        0x0040_3e20,
+        0x0040_4010,
+        0x0040_5da0,
+        0x0056_7400,
+        0x0081_8ce0,
+        0x0082_4e70,
+        0x0082_5c00,
+    ])
+    .control_words(&super::ROUNDING_BY_THREAD)
+    .inputs(&[
+        Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 0x17, 0x1f, 0x24, 0x25]),
+        Input::Of(&[0, 1, 2, 3, 4]),
+    ])
     .setup(|e, case| {
         let w = case.word(0);
         constants(e);
         e.map(0x011d_e000, 0x1000);
-        e.mem.set_u32(PLAYER, if w & 8 != 0 { 0x3000 } else { 0 });
+        install_target_hooks(e, case.word(1));
         settings(e, &[(TOUCH_DISTANCE, 1.0)]);
         let caster_ref = object(e, &[(0x100, 0x0300_0100), (0x380, 0x0300_0380)]);
+        e.mem
+            .set_u32(PLAYER, if w & 8 != 0 { caster_ref } else { 0 });
         e.register_double(0x0300_0100, move |_, _| ret(u32::from(w & 4 != 0)));
         e.register_double(0x0300_0380, |_, _| st0(2.0));
         e.register_double(GET_SCALE, |_, _| st0(1.0));
@@ -374,6 +427,9 @@ fn find_targets_applies_the_spell() {
                 (0x2c, 0x0300_002c),
                 (0x30, 0x0300_0030),
                 (0x34, 0x0300_0034),
+                (0x38, 0x0300_0038),
+                (0x3c, 0x0300_003c),
+                (0x4c, 0x0300_004c),
                 (0x40, 0x0300_0040),
                 (0x44, 0x0300_0044),
                 (0x48, 0x0300_0048),
@@ -382,31 +438,73 @@ fn find_targets_applies_the_spell() {
         e.register_double(0x0300_002c, move |_, _| ret(caster_ref));
         e.register_double(0x0300_0018, |_, _| ret(0));
         e.register_double(0x0300_0030, |_, _| ret(0));
-        let spell = object(e, &[(0x18, 0x0300_00018)]);
+        let spell = object(e, &[(0x18, 0x3000_0018)]);
         e.register_double(0x0300_0034, move |_, _| ret(spell));
         e.register_double(0x0300_0040, ok);
         let desired = object(e, &[(4, 0x0300_0004)]);
-        e.register_double(0x0300_0004, |_, _| ret(0));
+        let other = object(
+            e,
+            &[
+                (0x100, 0x0300_0100),
+                (0x214, 0x0300_0214),
+                (0x1f4, 0x0300_01f4),
+            ],
+        );
+        const POSITION: u32 = 0x30;
+        e.register_double(0x0300_01f4, |_, a| ret(a[0] + POSITION));
+        e.register_double(0x0300_0214, |_, _| ret(9));
+        e.register_double(0x0300_0004, move |_, _| {
+            ret(if w & 0x10 != 0 { other } else { 0 })
+        });
         e.register_double(0x0300_0044, move |_, _| {
             ret(if w & 2 != 0 { desired } else { 0 })
         });
         e.register_double(0x0300_0048, ok);
-        e.register_double(0x0300_00018, move |_, _| {
+        e.register_double(0x3000_0018, move |_, _| {
             ret(if w & 0x20 != 0 { 7 } else { 0 })
         });
-        let node = e.mem.alloc(0xc);
-        e.mem.set_u32(spell + 0xc, node);
+        const HAS_FLAG: u32 = 0x0040_29d0;
+        const SETTING_DURATION: u32 = 0x0063_9b20;
+        const ALCHEMY_TYPE: u32 = 0x0118_30cc;
+        const ITEM: u32 = 0x0c;
+        const FIRST_EFFECT: u32 = 0x10;
+        const SETTING: u32 = 0x14;
+        let alchemy = e.mem.alloc(0xd8);
+        let item = e.mem.alloc(0x20);
+        let active = object(e, &[(0, 0x0300_004d)]);
+        let setting = e.mem.alloc(0x40);
+        e.mem.set_u32(item + SETTING, setting);
+        e.mem.set_u32(active + ITEM, item);
+        if w & 0x20 != 0 {
+            e.mem.set_u32(spell + FIRST_EFFECT, item);
+        }
+        e.register_double(0x0300_0038, |_, _| ret(1));
+        e.register_double(0x0300_003c, |_, _| st0(0.5));
+        e.register_double(0x0300_004c, move |_, _| ret(active));
+        e.register_double(0x0300_004d, ok);
+        e.register_double(HAS_FLAG, ok);
+        e.register_double(SETTING_DURATION, |_, _| st0(10.0));
         e.register_double(HAS_TOUCH_EFFECT, move |_, _| ret(u32::from(w & 1 != 0)));
-        e.register_double(0x00ec_43fb, |_, _| ret(0));
+        e.register_double(0x00ec_43fb, move |_, a| {
+            ret(if a[3] == ALCHEMY_TYPE { alchemy } else { 0 })
+        });
         e.register_double(CAN_BE_POISON, |_, _| ret(0));
         e.register_double(HAS_TARGET_EFFECT, |_, _| ret(0));
-        e.register_double(GET_COSTLIEST_EFFECT, |_, _| ret(0));
+        e.register_double(GET_COSTLIEST_EFFECT, |e, a| {
+            ret(if a[1] == 0 { e.mem.u32(a[0] + 4) } else { 0 })
+        });
         e.register_double(GET_AV_EFFECT, |_, _| ret(0));
         e.register_double(LOCAL_LIST_CONSTRUCT, ok);
         e.register_double(LOCAL_LIST_REMOVE_ALL, ok);
         e.register_double(LOCAL_LIST_DESTRUCT, ok);
-        let _ = desired;
-        vec![this, 1.5f32.to_bits(), 0, 1, 2.0f32.to_bits(), 0]
+        vec![
+            this,
+            1.5f32.to_bits(),
+            0,
+            u32::from(w & 0x20 == 0),
+            2.0f32.to_bits(),
+            0,
+        ]
     })
     .run()
     .assert_same();
@@ -460,10 +558,8 @@ fn find_targets_ov2_walks_a_projectile() {
         let active = object(e, &[(0, 0x0300_0000)]);
         e.register_double(0x0300_0000, ok);
         e.register_double(0x0300_004c, move |_, _| ret(active));
-        let spell = object(e, &[(0x18, 0x0300_00018)]);
-        e.register_double(0x0300_00018, move |_, _| {
-            ret(if w & 1 != 0 { 0 } else { 2 })
-        });
+        let spell = object(e, &[(0x18, 0x3000_0018)]);
+        e.register_double(0x3000_0018, move |_, _| ret(if w & 1 != 0 { 0 } else { 2 }));
         let item = e.mem.alloc(0x20);
         e.mem.set_u32(item + 0xc, 2);
         e.mem.set_u32(spell + 0x10, item);

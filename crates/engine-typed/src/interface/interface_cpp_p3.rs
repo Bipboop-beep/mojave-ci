@@ -83,8 +83,9 @@ pub fn fn_00709b80(e: &mut Engine, this: u32, flag: u8, first: f32, second: f32,
 
 /// The manager's mode word.
 #[inline(always)]
-fn manager_mode(e: &Engine) -> u32 {
-    e.mem.u32(in_place::manager(e).wrapping_add(MANAGER_MODE))
+fn manager_mode(e: &mut Engine) -> u32 {
+    let manager = super::interface_cpp::current_manager(e);
+    e.mem.u32(manager.wrapping_add(MANAGER_MODE))
 }
 
 // Typed from 00709bc0

@@ -3117,11 +3117,17 @@ fn animation_idle_and_skin_helpers() {
         anim_object::find_skinned_node(Ptr<_>) -> bool
     ))
     .family(&animation::ANIMATION)
+    .family(&dispatch::DISPATCH)
+    .family(&leaf::LEAVES)
     .inputs(&[Input::Word])
     .setup(|e, case| {
         let this = block(e, 0x40, &[]);
         let child = block(e, 0x40, &[]);
-        let children = block(e, 0x20, &[]);
+        const CHILDREN: u32 = 0x9c;
+        const DATA: u32 = 4;
+        const LENGTH: u32 = 0xa;
+        let children = block(e, CHILDREN + 0x10, &[]);
+        let slots = block(e, 4, &[child]);
         let skin = block(e, 0xc0, &[]);
         let vtable = vtable_of(e, &[0, 0, 0, 0x00ff_6010, 0, 0, 0x00ff_6000]);
         for node in [this, child] {
@@ -3130,8 +3136,8 @@ fn animation_idle_and_skin_helpers() {
         }
         e.mem.set_u32(this + 0x24, children);
         e.mem.set_u32(child + 0x24, 0);
-        e.mem.set_u32(children + 8, 1);
-        e.mem.set_u32(children + 0x10, child);
+        e.mem.set_u16(children + CHILDREN + LENGTH, 1);
+        e.mem.set_u32(children + CHILDREN + DATA, slots);
         e.mem.set_u32(skin + 0xbc, case.word(0));
         e.register(0x00ff_6010, |e: &mut Engine, a: &[u32]| {
             ret(e.mem.u32(a[0] + 0x24))
@@ -3141,12 +3147,6 @@ fn animation_idle_and_skin_helpers() {
         });
         e.register(0x0043_fad0, |e: &mut Engine, a: &[u32]| {
             ret(e.mem.u32(a[0] + 0xbc))
-        });
-        e.register(0x0043_b480, |e: &mut Engine, a: &[u32]| {
-            ret(e.mem.u32(a[0] + 8))
-        });
-        e.register(0x0043_b4a0, |e: &mut Engine, a: &[u32]| {
-            ret(e.mem.u32(a[0] + 0x10 + 4 * a[1]))
         });
         vec![this]
     })
@@ -3230,7 +3230,6 @@ fn animation_movement_early_returns() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0049_3bd0])
     .inputs(&[Input::Word])
     .setup(|e, _case| {
         animation_world(e);

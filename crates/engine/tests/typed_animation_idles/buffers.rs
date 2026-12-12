@@ -228,7 +228,6 @@ fn load_from_buffer_of_an_empty_animation() {
     ))
     .runtime()
     .family(&engine_typed::save::SAVE)
-    .goes_by_address(&[0x0070_2640])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);

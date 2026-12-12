@@ -3,8 +3,7 @@
 //! constructor, `CopySequence` and `GuaranteeKeyAtStartAndEnd`.
 //!
 //! The world: the per-key-type tables of `.data` (key sizes, array makers, key copies and the
-//! start/end functions) filled with stand-ins, the memory manager's allocate, the quaternion and
-//! rotation key constructors; the keys and their times built in each test from the case's floats
+//! start/end functions) filled with stand-ins, and a memory manager. The keys and times use the case's floats
 //! (before, at and after the range, a NaN time, and the Euler sequences' empty and non-empty
 //! cases). Each comparison runs under both threads' control words: the relative time of a copied
 //! key is an x87 `FSUB` and store.
@@ -21,8 +20,6 @@ const ARRAY_FUNCTIONS: u32 = 0x011f_3930;
 const COPY_FUNCTIONS: u32 = 0x011f_39c0;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
-const QUATERNION_CONSTRUCTOR: u32 = 0x00a6_db50;
-const ROTATION_KEY_BASE_CONSTRUCTOR: u32 = 0x00a2_9ad0;
 
 /// The stand-ins the tables point at: the array maker, the key copy and the start/end function.
 const MAKE: u32 = 0x7600_0000;
@@ -69,16 +66,6 @@ fn world(e: &mut Engine) {
         Ret::default()
     });
     e.register(MEMORY_MANAGER_ALLOCATE, |e, a| e.mem.alloc(a[1]).into_ret());
-    e.register(ROTATION_KEY_BASE_CONSTRUCTOR, |e, a| {
-        e.mem.set_u32(a[0], 0x1234_5678);
-        Ret::default()
-    });
-    e.register(QUATERNION_CONSTRUCTOR, |e, a| {
-        for i in 0..4usize {
-            e.mem.set_u32(a[0] + 4 * i as u32, a[1 + i]);
-        }
-        Ret::default()
-    });
 }
 
 /// `count` float keys of 8 bytes (time, then 10 times it) with times from the pattern: around the
@@ -107,6 +94,17 @@ fn float_keys(e: &mut Engine, count: u32, begin: f32, end: f32, pattern: u32) ->
     keys
 }
 
+trait EulerKeys {
+    fn with_euler_keys(self) -> Diff;
+}
+
+impl EulerKeys for Diff {
+    fn with_euler_keys(self) -> Diff {
+        self.family(&engine_typed::animation::ANIMATION)
+            .family(&engine_typed::anim_keys::ANIM_KEYS)
+    }
+}
+
 #[test]
 fn animation_key_construct_euler_rot_key() {
     // Each sequence's keys selector (none or an array), count and type.
@@ -114,6 +112,7 @@ fn animation_key_construct_euler_rot_key() {
         0x00a3_d540,
         animation_key::construct_euler_rot_key(Ptr<_>, u32, u32, u32, u32, u32, u32, u32, u32, u32)
     ))
+    .with_euler_keys()
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1, 2, 3]),
@@ -155,6 +154,7 @@ fn animation_key_copy_sequence() {
         0x00a3_d630,
         animation_key::copy_sequence(u32, u32, Ptr<_>, u32, f32, f32, Ptr<_>, Ptr<_>)
     ))
+    .with_euler_keys()
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         Input::Of(&[0, 1, 2, 3, 4, 5]),
@@ -223,6 +223,7 @@ fn animation_key_guarantee_key_at_start_and_end() {
         0x00a3_d930,
         animation_key::guarantee_key_at_start_and_end(u32, u32, Ptr<_>, Ptr<_>, f32, f32)
     ))
+    .with_euler_keys()
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         Input::Of(&[0, 1, 2, 3, 4, 5]),

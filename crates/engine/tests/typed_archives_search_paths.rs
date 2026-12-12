@@ -611,6 +611,7 @@ fn wrapper_setup(e: &mut Engine, case: &Case) -> Vec<u32> {
 fn system_file_wrappers() {
     Diff::new(entry!(0x0065_c290, search_paths::system_file_do_get_size(u32, u32) -> u32))
         .family(&archives::ARCHIVES)
+        .goes_by_address(&[0x00af_f000])
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| {
             stand_ins(e, case.word(0));

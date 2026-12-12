@@ -13,6 +13,9 @@ use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 
 const MAX_CALLS: usize = 2_000;
+const ROUNDING_BY_THREAD: [u16; 8] = [
+    0x007f, 0x047f, 0x087f, 0x0c7f, 0x027f, 0x067f, 0x0a7f, 0x0e7f,
+];
 
 fn answer(value: u32) -> Ret {
     Ret {
@@ -321,12 +324,18 @@ mod controller_area {
             .assert_same();
     }
 
+    fn collector_distance(e: &mut Engine) {
+        e.map(COLLECTOR_FAR, 4);
+        e.set_global(COLLECTOR_FAR, 0x7f7f_ffeeu32);
+    }
+
     #[test]
     fn character_proxy_constructor() {
         Diff::new(entry!(0x00c6_ce80, cc::fn_00c6ce80(Ptr) -> Ptr))
             .hk()
             .inputs(&[Input::Word])
             .setup(|e, _| {
+                collector_distance(e);
                 e.register(REF_OBJECT_CONSTRUCT, nothing);
                 e.map(COUNT_CHARACTER_PROXY, 4);
                 e.set_global(COUNT_CHARACTER_PROXY, 10u32);
@@ -386,6 +395,11 @@ mod controller_area {
         .hk()
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0x30])])
         .setup(|e, c| {
+            collector_distance(e);
+            let router = e.mem.alloc(0x20);
+            let allocator = e.mem.alloc(0x10);
+            e.mem.set_u32(router + 0x10, allocator);
+            route_memory(e, router);
             e.register(INTEGRATE_WITH_COLLECTORS, nothing);
             let this = e.mem.alloc(0x40);
             if c.word(0) != 0 {
@@ -550,8 +564,7 @@ mod controller_area {
         .hk()
         .inputs(&[Input::Word])
         .setup(|e, _| {
-            e.map(COLLECTOR_FAR, 4);
-            e.set_global(COLLECTOR_FAR, 0x7f7f_ffeeu32);
+            collector_distance(e);
             let this = e.mem.alloc(0x40);
             e.mem.set_u32(this + 0x30, 0x1111);
             vec![this]
@@ -584,15 +597,27 @@ mod controller_area {
             cc::fn_00c6d1e0(Ptr, u32, u32) -> Ptr
         ))
         .hk()
-        .inputs(&[Input::Word, Input::Word, Input::Word])
-        .setup(|e, _| {
+        .inputs(&[Input::Of(&[0, 1, 2])])
+        .setup(|e, c| {
             for counter in [0x0126_810c, 0x0126_8238, 0x0126_8208, 0x0126_822c] {
                 e.map(counter, 4);
                 e.set_global(counter, 10u32);
             }
             e.register(REF_OBJECT_CONSTRUCT, nothing);
 
-            vec![e.mem.alloc(0x18), 0x1234, 0x5678]
+            const INIT_PHANTOM: u32 = 0x00c9_f050;
+            const OWNER: u32 = 0x594;
+            const INFO_SIZE: u32 = 0x30;
+            const BOX_SIZE: u32 = 0x20;
+            e.register(INIT_PHANTOM, nothing);
+            e.register(SET_AV_OBJECT, nothing);
+            e.register_double(GET_AV_OBJECT, |_, _| answer(0x4444));
+            let ctrl = if c.word(0) == 0 { 0 } else { controller(e) };
+            if c.word(0) == 2 {
+                let owner = e.mem.alloc(0x10);
+                e.mem.set_u32(ctrl + OWNER, owner);
+            }
+            vec![e.mem.alloc(BOX_SIZE), e.mem.alloc(INFO_SIZE), ctrl]
         })
         .run()
         .assert_same();
@@ -633,6 +658,8 @@ mod controller_area {
         .hk()
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, c| {
+            const DESTRUCT_PHANTOM: u32 = 0x00c9_eec0;
+            e.register(DESTRUCT_PHANTOM, nothing);
             e.register(MEMORY_DEALLOCATE, nothing);
             let block = e.mem.alloc(0x40);
             let this = block + 8;
@@ -742,7 +769,21 @@ mod controller_area {
             let proxy = e.mem.alloc(0x40);
             let phantom = e.mem.alloc(0x20);
             let shape = e.mem.alloc(0x10);
-            let world = 0x7000u32;
+            const PENDING_OPERATIONS: u32 = 0x88;
+            const PHANTOM_LOCK: u32 = 0x98;
+            const ENQUEUE: u32 = 0x00cf_7690;
+            let world = e.mem.alloc(0x400);
+            let queue = e.mem.alloc(0x10);
+            e.mem.set_u32(world + PENDING_OPERATIONS, queue);
+            e.mem.set_u32(world + PHANTOM_LOCK, 1);
+            e.register(ENQUEUE, |e, a| {
+                let queue = a[0];
+                let kind = e.mem.u8(a[1]);
+                let count = e.mem.u32(queue);
+                e.mem.set_u8(queue + 4 + count, kind);
+                e.mem.set_u32(queue, count + 1);
+                nothing(e, a)
+            });
             e.mem.set_u32(shape + 8, 0x6000);
             let case = c.word(0);
             e.mem
@@ -770,13 +811,45 @@ mod controller_area {
 
     #[test]
     fn collision_box_update_when_present() {
+        const SET_BOX_POSITION: u32 = 0x0062_30f0;
         Diff::new(entry!(0x00c6_d4a0, cc::fn_00c6d4a0(Ctl)))
             .hk()
-            .inputs(&[Input::Flag])
+            .inputs(&[Input::Of(&[0, 1, 2, 3])])
+            .control_words(&ROUNDING_BY_THREAD)
+            .local_at(SET_BOX_POSITION, 1, 16)
+            .goes_by_address(&[EMPTY_LOCK])
             .setup(|e, c| {
                 let this = controller(e);
                 if c.word(0) != 0 {
-                    e.mem.set_u32(this + 0x598, 0x1234);
+                    const NO_COLLISION: u32 = 0x0126_8440;
+                    const POSITION_SCALE: u32 = 0x011b_21e8;
+                    const RADIUS_FACTOR: u32 = 0x0126_844c;
+                    const SHAPE: u32 = 0x10;
+                    const COLLISION_BOX: u32 = 0x598;
+                    const CONTROLLER: u32 = 0x18;
+                    const OBJECT: u32 = 8;
+                    e.map(NO_COLLISION, 1);
+                    e.mem.set_u8(NO_COLLISION, u8::from(c.word(0) == 1));
+                    let bx = e.mem.alloc(0x20);
+                    e.mem.set_u32(this + COLLISION_BOX, bx);
+                    if c.word(0) == 3 {
+                        e.map(POSITION_SCALE, 4);
+                        e.map(RADIUS_FACTOR, 4);
+                        e.mem.set_f32(POSITION_SCALE, 0.3);
+                        e.mem.set_f32(RADIUS_FACTOR, 2.0);
+                        e.mem.set_u32(bx + CONTROLLER, this);
+                        let object = e.mem.alloc(0x20);
+                        let shape = e.mem.alloc(0x20);
+                        e.mem.set_u32(bx + OBJECT, object);
+                        e.mem.set_u32(object + SHAPE, shape);
+                        let position = e.mem.alloc(0x10);
+                        for (i, value) in [1.1, 2.2, -3.3, 1.0].into_iter().enumerate() {
+                            e.mem.set_f32(position + 4 * i as u32, value);
+                        }
+                        e.register_double(GET_HK_POSITION, move |_, _| answer(position));
+                        e.register(EMPTY_LOCK, nothing);
+                        e.register(SET_BOX_POSITION, nothing);
+                    }
                 }
                 vec![this]
             })
@@ -1986,8 +2059,7 @@ mod controller_area {
         .hk()
         .inputs(&[Input::Of(&[0, 1, 2]), Input::F32])
         .setup(|e, c| {
-            e.map(COLLECTOR_FAR, 4);
-            e.set_global(COLLECTOR_FAR, 0x7f7f_ffeeu32);
+            collector_distance(e);
             e.map(CAST_TOLERANCE, 4);
             e.set_global(CAST_TOLERANCE, 0.001f32.to_bits());
             let this = controller(e);
@@ -2415,7 +2487,17 @@ mod controller_area {
             e.mem.set_f32(this + 0x5f0, 1.5);
             e.mem.set_f32(this + 0x5f8, 100.0);
             e.mem.set_i32(this + 0x5a0, 3);
-            let proxy = e.mem.alloc(0x40);
+            const VT_PROXY: u32 = 0x7004_1000;
+            const VT_COLLECTOR: u32 = 0x7004_2000;
+            const FINISH: u32 = 0x7004_3010;
+            const COLLECTOR: u32 = 0x10;
+            put_vtable_at(e, VT_PROXY, &[(0x98, UN_MARK_SLOT)]);
+            put_vtable_at(e, VT_COLLECTOR, &[(8, FINISH)]);
+            e.register(UN_MARK_SLOT, nothing);
+            e.register(FINISH, nothing);
+            e.mem.set_u32(this, VT_PROXY);
+            e.mem.set_u32(this + COLLECTOR, VT_COLLECTOR);
+            let proxy = e.mem.alloc(0xd0);
             e.mem.set_u32(this + 8, proxy);
             let part = e.mem.alloc(0x10);
             e.mem.set_u32(part + 4, 0xffff_ffff);

@@ -386,6 +386,7 @@ fn facegen_head_apply_coordinates() {
     .family(&facegen::FACEGEN)
     .family(&leaf::LEAVES)
     .ignore_calls(&MESH_IGNORED)
+    .goes_by_address(&[0x0045_7b80, 0x0053_4550])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
         // Strides: 12, 16 and 32 hold a point (12 first: the plain case and its variations take the
@@ -747,6 +748,7 @@ fn facegen_head_get_compressed_image() {
     ))
     .family(&leaf::LEAVES)
     .ignore_calls(&IMAGE_IGNORED)
+    .goes_by_address(&[0x0045_4af0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&RANGES),

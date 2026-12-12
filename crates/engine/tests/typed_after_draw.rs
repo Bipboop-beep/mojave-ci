@@ -347,6 +347,7 @@ fn after_draw_merge_detection_lists() {
         after_draw::merge_detection_lists(Ptr<_>, Ptr<_>)
     ))
     .common()
+    .goes_by_address(&[0x0066_e590])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
     .setup(|e, case: &Case| {
         stand_ins(e);
@@ -363,6 +364,7 @@ fn after_draw_merge_detection_lists() {
 fn after_draw_merge_detection() {
     Diff::new(entry!(0x0096_c710, after_draw::merge_detection(Ptr<_>)))
         .common()
+        .goes_by_address(&[0x0066_e590])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Flag])
         .setup(|e, case: &Case| {
             stand_ins(e);
@@ -458,6 +460,7 @@ fn after_draw_ragdoll_step() {
             .islands(typed_islands)
             // The stubs the typed step leaves out (`00483710`, `004534f0`).
             .ignore_calls(&[0x0048_3710, 0x0045_34f0])
+            .goes_by_address(&[0x0062_99a0, 0x0062_9b40])
             .inputs(&[
                 Input::Of(&[0, 1, 2, 3]),
                 Input::Flag,

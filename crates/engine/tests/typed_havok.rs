@@ -2768,10 +2768,8 @@ fn havok_flags_masked() {
 
 #[test]
 fn havok_clear_count() {
-    // The list's count; the empty loop over it done in place.
     Diff::new(entry!(0x0062_6870, bodies::clear_count(Ptr)))
         .hk()
-        .ignore_calls(&[0x0062_6790])
         .inputs(&[Input::Of(&[3, 0, 0x8000_0000])])
         .setup(|e, c| {
             world(e);

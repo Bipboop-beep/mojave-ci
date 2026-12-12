@@ -313,7 +313,13 @@ impl Common for Diff {
             .goes_by_address(&[0x00ec_6040])
             // The scene family's shared zero vector (`00458b20`, the body vector's): its stand-in on
             // both sides.
-            .goes_by_address(&[0x0045_8b20])
+            .goes_by_address(&[
+                0x0045_8b20,
+                0x0045_c650,
+                0x0045_8620,
+                0x00c6_5f40,
+                0x00c8_1aa0,
+            ])
             // The Havok family's: the world, the hard keyframe, the normalisation, the velocities.
             .goes_by_address(&[
                 0x00c8_7a40,
@@ -911,6 +917,7 @@ fn collision_consolidate_sim_islands() {
     .family(&leaf::LEAVES)
     // The array's element (`00629ab0`) is read in place.
     .ignore_calls(&[0x0062_9ab0])
+    .goes_by_address(&[0x0062_99a0, 0x0062_9b40])
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         Input::Of(&[0, 1, 2, 4, 0xffff_ffff]),

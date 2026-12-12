@@ -746,7 +746,7 @@ fn interface_is_top_menu_faded_in_diff() {
 #[test]
 fn interface_get_menu_mode_type_diff() {
     Diff::new(engine_core::entry!(0x0070_2640, interface::interface_cpp::interface_get_menu_mode_type() -> u32))
-        .in_arena(&[], CALLEES, &[])
+        .with_menu_manager(&[], CALLEES, &[])
         .run()
         .assert_same();
 }
@@ -754,7 +754,7 @@ fn interface_get_menu_mode_type_diff() {
 #[test]
 fn interface_is_menu_id_visible_diff() {
     Diff::new(engine_core::entry!(0x0070_2680, interface::interface_cpp::interface_is_menu_id_visible(i32, u32) -> u8))
-        .in_arena(&[Arg::Int, Arg::Word], CALLEES, &[0x0070_27b0])
+        .with_menu_manager(&[Arg::Int, Arg::Word], CALLEES, &[0x0070_27b0])
         .run()
         .assert_same();
 }
@@ -1900,7 +1900,7 @@ fn fn_007059d0_diff() {
 #[test]
 fn interface_is_in_pipboy_menu_diff() {
     Diff::new(engine_core::entry!(0x0070_5a00, interface::interface_cpp::interface_is_in_pipboy_menu() -> u8))
-        .in_arena(&[], CALLEES, &[])
+        .with_menu_manager(&[], CALLEES, &[])
         .run()
         .assert_same();
 }
@@ -1949,7 +1949,7 @@ fn fn_00709b80_diff() {
 #[test]
 fn interface_is_pipboy_opening_diff() {
     Diff::new(engine_core::entry!(0x0070_9bc0, interface::interface_cpp_p3::interface_is_pipboy_opening() -> bool))
-        .in_arena(&[], CALLEES, &[])
+        .with_menu_manager(&[], CALLEES, &[])
         .run()
         .assert_same();
 }
@@ -1957,7 +1957,7 @@ fn interface_is_pipboy_opening_diff() {
 #[test]
 fn fn_00709be0_diff() {
     Diff::new(engine_core::entry!(0x0070_9be0, interface::interface_cpp_p3::fn_00709be0() -> bool))
-        .in_arena(&[], CALLEES, &[])
+        .with_menu_manager(&[], CALLEES, &[])
         .run()
         .assert_same();
 }
@@ -1965,7 +1965,7 @@ fn fn_00709be0_diff() {
 #[test]
 fn fn_00709c00_diff() {
     Diff::new(engine_core::entry!(0x0070_9c00, interface::interface_cpp_p3::fn_00709c00() -> bool))
-        .in_arena(&[], CALLEES, &[])
+        .with_menu_manager(&[], CALLEES, &[])
         .run()
         .assert_same();
 }
