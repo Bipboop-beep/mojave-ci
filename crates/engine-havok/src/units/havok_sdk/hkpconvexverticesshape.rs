@@ -549,7 +549,7 @@ fn store_vertex(e: &mut Engine, this: u32, index: u32, from: u32) {
 // Translated from 00d58d50 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `hkpConvexVerticesShape::getPlaneEquations` (Xbox PDB): the address of `m_planeEquations`.
 pub fn hkp_convex_vertices_shape_get_plane_equations(_e: &mut Engine, this: Ptr) -> Ptr {
-    Ptr::new(this.addr() + PLANE_EQUATIONS)
+    Ptr::new(this.addr().wrapping_add(PLANE_EQUATIONS))
 }
 
 // Translated from 00d59200 (decompiled, FalloutNV.exe 1.4.0.525)

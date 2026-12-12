@@ -132,7 +132,7 @@ pub fn hkp_convex_transform_shape_get_container(
     _e: &mut Engine,
     this: Ptr<HkpConvexTransformShape>,
 ) -> u32 {
-    this.addr() + CONTAINER
+    this.addr().wrapping_add(CONTAINER)
 }
 
 // Translated from 00d5d7a0 (decompiled, FalloutNV.exe 1.4.0.525)

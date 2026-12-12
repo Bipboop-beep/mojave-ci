@@ -75,6 +75,7 @@ pub mod conversation;
 pub mod dialogue_item;
 pub mod dialogue_response;
 pub mod dialogue_run;
+pub mod fields;
 pub mod hotkeys_wheel;
 pub mod interface_cpp;
 pub mod interface_cpp_p2;
@@ -144,6 +145,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(item_mod_menu::funcs());
     all.extend(lock_pick_menu::funcs());
     all.extend(menu_console::funcs());
+    all.extend(fields::funcs());
     all
 }
 

@@ -6467,7 +6467,7 @@ pub fn fn_004ea930(e: &mut Engine, form: u32) -> bool {
 /// The address of the member at `this + 0x60` (the `Sky`'s three floats the
 /// silhouette colour starts from).
 pub fn fn_004ea950(_e: &mut Engine, this: u32) -> u32 {
-    this + 0x60
+    this.wrapping_add(0x60)
 }
 
 // Translated from 004ea970 (decompiled, FalloutNV.exe 1.4.0.525)

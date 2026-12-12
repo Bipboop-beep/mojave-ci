@@ -50,6 +50,7 @@ pub mod conditions_p2;
 pub mod conditions_p2b;
 pub mod dialogue;
 pub mod expression;
+pub mod fields;
 pub mod messages;
 pub mod numbers;
 pub mod quest;
@@ -83,7 +84,7 @@ pub static SCRIPTS: Family = Family {
 /// The family's functions, by exe address.
 #[rustfmt::skip]
 fn funcs() -> Vec<(u32, AbiFn)> {
-    vec![
+    let mut all = vec![
         entry!(0x005c_8450, commands::a::script_get_disposition(commands::ScriptArgs) -> bool),
         entry!(0x005c_84b0, commands::a::fn_005c84b0(commands::ScriptArgs) -> bool),
         entry!(0x005c_84d0, commands::a::fn_005c84d0(commands::ScriptArgs) -> bool),
@@ -844,5 +845,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x005b_3c70, tesscriptcompiler::fn_005b3c70(u16, u32, u32, Ptr<tesscriptcompiler::CompileData>) -> bool),
         entry!(0x005b_3ca0, tesscriptcompiler::fn_005b3ca0(u16, u32, u32, Ptr<tesscriptcompiler::CompileData>) -> bool),
         entry!(0x005b_3cd0, tesscriptcompiler::script_compiler_message_box_compile(u32, u32, u32, Ptr<tesscriptcompiler::CompileData>, u8, u8) -> bool),
-    ]
+    ];
+    all.extend(fields::funcs());
+    all
 }

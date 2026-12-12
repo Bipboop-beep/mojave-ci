@@ -120,7 +120,7 @@ pub fn hkp_simple_constraint_contact_mgr_get_constraint_instance(
     _e: &mut Engine,
     this: Ptr,
 ) -> Ptr {
-    Ptr::new(this.addr() + 0x44)
+    Ptr::new(this.addr().wrapping_add(0x44))
 }
 
 // Translated from 00cfcc70 (decompiled, FalloutNV.exe 1.4.0.525)

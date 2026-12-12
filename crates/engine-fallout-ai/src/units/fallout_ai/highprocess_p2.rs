@@ -529,7 +529,7 @@ pub fn high_process_save_weapon_last_pos(e: &mut Engine, this: Ptr, x: f32, y: f
 // Translated from 008d8d60 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `HighProcess::GetWeaponLastPos` (Xbox PDB) returns the address of `WeaponLastPos (NiPoint3)` at +0x300.
 pub fn high_process_get_weapon_last_pos(_e: &mut Engine, this: Ptr) -> Ptr {
-    Ptr::new(this.addr() + 0x300)
+    Ptr::new(this.addr().wrapping_add(0x300))
 }
 
 // Translated from 008d8d80 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -650,13 +650,13 @@ pub fn high_process_get_actors_detection_event(e: &mut Engine, this: Ptr, _unuse
 // Translated from 008d93b0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `HighProcess::GetAggroRadiusActorList` (Xbox PDB) returns the address of `AggroRadiusList (BSSimpleList<Actor *>)` at +0x38c.
 pub fn high_process_get_aggro_radius_actor_list(_e: &mut Engine, this: Ptr) -> Ptr {
-    Ptr::new(this.addr() + 0x38c)
+    Ptr::new(this.addr().wrapping_add(0x38c))
 }
 
 // Translated from 008d93d0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `HighProcess::GetAvoidActorList` (Xbox PDB) returns the address of `AvoidActorList (BSSimpleList<Actor *>)` at +0x394.
 pub fn high_process_get_avoid_actor_list(_e: &mut Engine, this: Ptr) -> Ptr {
-    Ptr::new(this.addr() + 0x394)
+    Ptr::new(this.addr().wrapping_add(0x394))
 }
 
 // Translated from 008d93f0 (decompiled, FalloutNV.exe 1.4.0.525)

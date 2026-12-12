@@ -2957,7 +2957,7 @@ pub fn fn_00462230(e: &mut Engine, this: Ptr) {
 /// The address `this + 0x240` of a `TESFile`: its `m_currentform` (Xbox
 /// PDB).
 pub fn fn_00462270(_e: &mut Engine, this: Ptr) -> Ptr {
-    Ptr::new(this.addr() + 0x240)
+    Ptr::new(this.addr().wrapping_add(0x240))
 }
 
 // Translated from 00462290 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3414,14 +3414,14 @@ pub fn fn_00462e60(e: &mut Engine, this: Ptr, value: u8) {
 // Translated from 00462e80 (decompiled, FalloutNV.exe 1.4.0.525)
 /// The address `this + 0x124` of a `TESFile`: its `m_Path` (Xbox PDB).
 pub fn fn_00462e80(_e: &mut Engine, this: Ptr) -> Ptr {
-    Ptr::new(this.addr() + 0x124)
+    Ptr::new(this.addr().wrapping_add(0x124))
 }
 
 // Translated from 00462ea0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// The address `this + 0x29c` of a `TESFile`: its `m_FileInfo`, a
 /// `WIN32_FIND_DATAA` (Xbox PDB).
 pub fn fn_00462ea0(_e: &mut Engine, this: Ptr) -> Ptr {
-    Ptr::new(this.addr() + 0x29c)
+    Ptr::new(this.addr().wrapping_add(0x29c))
 }
 
 // Translated from 00462ec0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4040,21 +4040,21 @@ pub fn fn_00464dd0(e: &mut Engine, this: Ptr) -> u32 {
 // Translated from 00464df0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// The address `this + 0x3EC` of a `TESFile`: its `listMasters`.
 pub fn fn_00464df0(_e: &mut Engine, this: Ptr) -> Ptr {
-    Ptr::new(this.addr() + 0x3ec)
+    Ptr::new(this.addr().wrapping_add(0x3ec))
 }
 
 // Translated from 00464e10 (decompiled, FalloutNV.exe 1.4.0.525)
 /// The address `this + 0x878` (an embedded object of the player; the
 /// linker folded this accessor with others).
 pub fn fn_00464e10(_e: &mut Engine, this: Ptr) -> Ptr {
-    Ptr::new(this.addr() + 0x878)
+    Ptr::new(this.addr().wrapping_add(0x878))
 }
 
 // Translated from 00464e30 (decompiled, FalloutNV.exe 1.4.0.525)
 /// The address `this + 0x6A8` (an embedded object of the player; folded like
 /// `00464e10`).
 pub fn fn_00464e30(_e: &mut Engine, this: Ptr) -> Ptr {
-    Ptr::new(this.addr() + 0x6a8)
+    Ptr::new(this.addr().wrapping_add(0x6a8))
 }
 
 // Translated from 00464e50 (decompiled, FalloutNV.exe 1.4.0.525)

@@ -66,6 +66,7 @@ pub mod cell_file;
 pub mod cell_members;
 pub mod cell_walks;
 pub mod extra_list;
+pub mod fields;
 pub mod havok_members;
 pub mod lighting;
 pub mod load_3d;
@@ -445,6 +446,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(refr_lifecycle::funcs());
     all.extend(refr_animation::funcs());
     all.extend(refr_ownership::funcs());
+    all.extend(fields::funcs());
     all
 }
 

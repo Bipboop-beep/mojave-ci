@@ -52,6 +52,7 @@ pub mod effect_item_list;
 pub mod effect_setting;
 pub mod effect_setting_collection;
 pub mod enchantment_item;
+pub mod fields;
 pub mod fog_projectile;
 pub mod frenzy_effect;
 pub mod hit_effects;
@@ -155,5 +156,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(telekinesis_effect::funcs());
     all.extend(turn_undead_effect::funcs());
     all.extend(value_modifier_effect::funcs());
+    all.extend(fields::funcs());
     all
 }

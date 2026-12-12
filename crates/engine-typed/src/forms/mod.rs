@@ -197,6 +197,7 @@ pub mod container_item_extra;
 pub mod debug_string;
 pub mod decal_data;
 pub mod fallout_shared;
+pub mod fields;
 pub mod form_components;
 pub mod globals;
 pub mod leveled_list;
@@ -1401,6 +1402,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(bgscamerapath::funcs());
     all.extend(bgscamerapathmanager::funcs());
     all.extend(fallout_shared::funcs());
+    all.extend(fields::funcs());
     all
 }
 

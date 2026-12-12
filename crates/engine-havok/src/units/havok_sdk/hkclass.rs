@@ -468,7 +468,7 @@ pub fn hk_class_get_attribute(e: &mut Engine, this: Ptr, name: u32) -> u32 {
 /// `hkClass::getFlags` (Xbox PDB): the address of the flags word inside the record
 /// (`this + 0x28`).
 pub fn hk_class_get_flags(_e: &mut Engine, this: Ptr) -> u32 {
-    this.addr() + 0x28
+    this.addr().wrapping_add(0x28)
 }
 
 // Translated from 00d47300 (decompiled, FalloutNV.exe 1.4.0.525)

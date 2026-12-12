@@ -39,7 +39,7 @@ fn collidable_half_radius(e: &Engine, collidable: u32) -> f32 {
 // Translated from 00c9e810 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `hkpShapePhantom::getMotionState` (Xbox PDB): the motion state embedded at `this + 0xB0`.
 pub fn hkp_shape_phantom_get_motion_state(_e: &mut Engine, this: Ptr) -> Ptr {
-    Ptr::new(this.addr() + 0xb0)
+    Ptr::new(this.addr().wrapping_add(0xb0))
 }
 
 // Translated from 00c9e910 (decompiled, FalloutNV.exe 1.4.0.525)

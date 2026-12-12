@@ -69,7 +69,7 @@ fn point_into_child_space(e: &Engine, this: Ptr<HkpTransformShape>, address: u32
 // Translated from 00cf58f0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `hkpTransformShape::getContainer` (Xbox PDB): the shape container at `this + 0x10`.
 pub fn get_container(_e: &mut Engine, this: Ptr<HkpTransformShape>) -> u32 {
-    this.addr() + 0x10
+    this.addr().wrapping_add(0x10)
 }
 
 // Translated from 00cf59e0 (decompiled, FalloutNV.exe 1.4.0.525)

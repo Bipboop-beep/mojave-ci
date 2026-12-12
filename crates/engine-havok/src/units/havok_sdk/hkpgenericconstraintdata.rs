@@ -205,7 +205,7 @@ pub fn fn_00d50450(e: &mut Engine, base: Ptr, index: u32) -> f64 {
 // Translated from 00d504f0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `hkpGenericConstraintData::getScheme` (Xbox PDB): the scheme, `this + 0x18`.
 pub fn get_scheme(_e: &mut Engine, this: Ptr) -> Ptr {
-    Ptr::new(this.addr() + 0x18)
+    Ptr::new(this.addr().wrapping_add(0x18))
 }
 
 // Translated from 00d50500 (decompiled, FalloutNV.exe 1.4.0.525)
