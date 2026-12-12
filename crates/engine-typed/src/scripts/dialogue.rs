@@ -25,10 +25,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 const CREATE_DIALOGUE_ITEM: u32 = 0x0061_b320;
 /// `Script::SetActionFlag` (engine map), `cdecl`, three words.
 const SCRIPT_SET_ACTION_FLAG: u32 = 0x005a_c750;
-/// `TESObjectREFR::SetSayToTopic` (engine map), `thiscall`, one word.
-const SET_SAY_TO_TOPIC: u32 = 0x0057_ad20;
-/// `TESObjectREFR::SetSayToTopicInfo` (engine map), `thiscall`, one word.
-const SET_SAY_TO_TOPIC_INFO: u32 = 0x0057_ace0;
 /// `BSSoundHandle::SetCompletionCallback` (engine map), `thiscall`, two words.
 const SOUND_HANDLE_SET_COMPLETION_CALLBACK: u32 = 0x00ad_8e60;
 /// The completion callback `SayTo` gives the sound (`005790f0`), passed as its address.
@@ -133,7 +129,15 @@ pub fn say_to(e: &mut Engine, a: ScriptArgs) -> bool {
             speaks = e.vcall(object, 0x1d0, &args![]).u32() != 0;
         }
         if speaks {
-            e.call(SET_SAY_TO_TOPIC, &args![this_obj, topic]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_ad20,
+                crate::cell_refs::components::tesobjectrefr_set_say_to_topic(
+                    e,
+                    crate::word_as(this_obj),
+                    crate::word_as(topic)
+                )
+            );
             let item = e
                 .call(
                     CREATE_DIALOGUE_ITEM,
@@ -142,7 +146,15 @@ pub fn say_to(e: &mut Engine, a: ScriptArgs) -> bool {
                 .u32();
             if item != 0 {
                 let info = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, item));
-                e.call(SET_SAY_TO_TOPIC_INFO, &args![this_obj, info]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_ace0,
+                    crate::cell_refs::components::tesobjectrefr_set_say_to_topic_info(
+                        e,
+                        crate::word_as(this_obj),
+                        crate::word_as(info)
+                    )
+                );
             }
             e.with_stack(SOUND_HANDLE_SIZE, |e, handle| {
                 e.vcall(
@@ -358,7 +370,15 @@ fn say_through(
     flag_a: u32,
     handle: Ptr,
 ) {
-    e.call(SET_SAY_TO_TOPIC, &args![this_obj, topic]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_ad20,
+        crate::cell_refs::components::tesobjectrefr_set_say_to_topic(
+            e,
+            crate::word_as(this_obj),
+            crate::word_as(topic)
+        )
+    );
     let item = e
         .call(
             CREATE_DIALOGUE_ITEM,
@@ -367,7 +387,15 @@ fn say_through(
         .u32();
     if item != 0 {
         let info = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, item));
-        e.call(SET_SAY_TO_TOPIC_INFO, &args![this_obj, info]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_ace0,
+            crate::cell_refs::components::tesobjectrefr_set_say_to_topic_info(
+                e,
+                crate::word_as(this_obj),
+                crate::word_as(info)
+            )
+        );
     }
     e.vcall(
         speaker,
@@ -470,7 +498,15 @@ pub fn fn_005c8a50(e: &mut Engine, a: ScriptArgs) -> bool {
                         typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
                     e.vcall(process, 0x224, &args![]);
                 } else if int_b != 0 {
-                    e.call(SET_SAY_TO_TOPIC, &args![actor, topic]);
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0057_ad20,
+                        crate::cell_refs::components::tesobjectrefr_set_say_to_topic(
+                            e,
+                            crate::word_as(actor),
+                            crate::word_as(topic)
+                        )
+                    );
                     let item = e
                         .call(
                             CREATE_DIALOGUE_ITEM,
@@ -479,7 +515,15 @@ pub fn fn_005c8a50(e: &mut Engine, a: ScriptArgs) -> bool {
                         .u32();
                     if item != 0 {
                         let info = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, item));
-                        e.call(SET_SAY_TO_TOPIC_INFO, &args![this_obj, info]);
+                        typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x0057_ace0,
+                            crate::cell_refs::components::tesobjectrefr_set_say_to_topic_info(
+                                e,
+                                crate::word_as(this_obj),
+                                crate::word_as(info)
+                            )
+                        );
                     }
                     e.with_stack(SOUND_HANDLE_SIZE, |e, handle| {
                         e.vcall(

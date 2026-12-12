@@ -64,7 +64,6 @@ fn scope_restore(e: &mut Engine, guard: u32) {
 /// `004ed900`, `004a1a30`), the rendering system's stage calls (`00ba30f0`, `00ba3130`) and task
 /// (`AddAccumTask` `00ba3390`).
 const PLAYER_NODE: u32 = 0x0095_0bb0;
-const IMAGE_SPACE_GROUP: u32 = 0x004e_bbc0;
 pub(super) const ACCUMULATE_SCENE: u32 = 0x00b6_bee0;
 const ACCUMULATE_SCENE_LIST: u32 = 0x00b6_bfc0;
 const LIST_PUSH: u32 = 0x004e_d8c0;
@@ -811,7 +810,11 @@ pub fn world_pass(
     e.mem
         .set_u8(accumulator.wrapping_add(0x38), u8::from(skip_pass == 0));
     let water = e.global::<u32>(IMAGE_SPACE);
-    let group = e.call(IMAGE_SPACE_GROUP, &args![water, 4u32]).u32();
+    let group = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004e_bbc0,
+        crate::cell_refs::components::teswater_get_offset(e, crate::word_as(water), 4u32)
+    );
     for slot in [MAIN_WORLD_ACCUM, MAIN_FIRST_PERSON_ACCUM] {
         let active =
             skip_pass == 0 && typed_call!(FAMILY, 0x0087_1220, group_active(e, Ptr::new(group)));

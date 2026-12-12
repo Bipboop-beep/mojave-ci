@@ -97,11 +97,9 @@ const FLAGS_WITHOUT_ITEM: u32 = 0x0018_0000;
 const FLAG_PAIR_HIGH: u32 = 0x0200_0000;
 const FLAG_PAIR_LOW: u32 = 0x0400_0000;
 
-const MODEL_SAVE: u32 = 0x0048_91d0;
 const TEXTURE_LOAD: u32 = 0x0048_e3d0;
 const MODEL_LOAD: u32 = 0x0048_92d0;
 const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
-const NEXT_CHUNK: u32 = 0x0047_26f0;
 /// `__RTDynamicCast(object, vfdelta, source, target, isReference)` and the type descriptors of
 /// `TESForm`, `EffectSetting`, `TESObjectLIGH`, `TESSound` and `TESEffectShader`.
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -286,7 +284,16 @@ pub fn save(e: &mut Engine, this: Ptr<EffectSetting>) {
             crate::word_as(SIG_ICON)
         )
     );
-    e.call(MODEL_SAVE, &args![this.byte_add(MODEL), SIG_MODL, SIG_MODT]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_91d0,
+        crate::forms::components::tes_model_save(
+            e,
+            crate::word_as(this.byte_add(MODEL)),
+            crate::word_as(SIG_MODL),
+            crate::word_as(SIG_MODT)
+        )
+    );
     let fields = [
         EffectSetting::pCastSound,
         EffectSetting::pBoltSound,
@@ -524,7 +531,11 @@ pub fn load(e: &mut Engine, this: Ptr<EffectSetting>, file: Ptr) -> bool {
             }
             _ => {}
         }
-        if !e.call(NEXT_CHUNK, &args![file]).bool() {
+        if !typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26f0,
+            crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+        ) {
             break;
         }
     }

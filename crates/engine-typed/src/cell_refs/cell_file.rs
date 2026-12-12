@@ -105,7 +105,6 @@ const CELL_LOADED_VISIBLE_DISTANT: u32 = 0xaa;
 /// type 0x23 with the flag `0x40000000` (`00452440`).
 const CELL_BEFORE_UNLOAD: u32 = 0x0055_76c0;
 const CELL_GET_LAND: u32 = 0x0054_6fb0;
-const CELL_SET_LAND: u32 = 0x0054_70a0;
 const CELL_DROP_TYPE_23: u32 = 0x0055_8ba0;
 /// The list's removal of an item (`(node, &item)`) and of its head.
 const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
@@ -624,7 +623,15 @@ pub fn unload_temp_data(e: &mut Engine, this: u32) {
     if land != 0 {
         let file = get_file(e, land, ANY_FILE);
         if file == 0 || is_master(e, file) {
-            e.call(CELL_SET_LAND, &args![this, 0u32]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_70a0,
+                crate::cell_refs::components::tes_object_cell_set_land(
+                    e,
+                    crate::word_as(this),
+                    engine_core::Ptr::new(0)
+                )
+            );
         }
     }
     let nav_meshes = typed_call!(

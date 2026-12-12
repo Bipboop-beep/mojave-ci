@@ -1042,7 +1042,10 @@ pub fn copier_find_or_copy(e: &mut Engine, this: Ptr<Copier>, out: Ptr, object: 
             let allocator = router_allocator(e, 0x10);
             native = e.vcall(allocator, 4, &args![size]).u32();
             let packfile = e.get(this, Copier::packfile);
-            hk_packfile_data_add_chunk(e, packfile, native, size, 6);
+            e.call(
+                0x00dc_3ce0,
+                &engine_core::args![packfile, native, size, 6u32],
+            );
             let object_size = e.call(CLASS_GET_OBJECT_SIZE, &args![class]).u32();
             e.call(MEM_SET, &args![native, 0u32, object_size]);
             let found = e
@@ -1730,12 +1733,9 @@ pub fn copier_fill_native_members(
                                 e.call(MEM_SET, &args![block, 0u32, granted]);
                                 let packfile = e.get(this, Copier::packfile);
                                 let chunk_size = e.mem.i32(field + 8).wrapping_mul(object_size);
-                                hk_packfile_data_add_chunk(
-                                    e,
-                                    packfile,
-                                    block,
-                                    chunk_size as u32,
-                                    6,
+                                e.call(
+                                    0x00dc_3ce0,
+                                    &engine_core::args![packfile, block, chunk_size as u32, 6u32],
                                 );
                                 let mut index = 0i32;
                                 let mut offset = 0u32;
@@ -2178,12 +2178,14 @@ pub fn copier_copy_into_native_array(
             let size = e.get(dest, HkArrayBase::m_size);
             let data = e.get(dest, HkArrayBase::m_data).addr();
             let packfile = e.get(this, Copier::packfile);
-            hk_packfile_data_add_chunk(
-                e,
-                packfile,
-                data,
-                size.wrapping_mul(element_size) as u32,
-                0x18,
+            e.call(
+                0x00dc_3ce0,
+                &engine_core::args![
+                    packfile,
+                    data,
+                    size.wrapping_mul(element_size) as u32,
+                    0x18u32
+                ],
             );
         }
         if e.get(member, HkClassMember::m_type) == 0x16 {
@@ -2399,9 +2401,9 @@ pub fn hk_data_object_util_to_object_with_registry(
 ) -> u32 {
     e.with_stack(0x30, |e, block| {
         let copier: Ptr<Copier> = block.cast();
-        copier_constructor(e, copier, registry, 1);
+        e.call(0x00dc_4f20, &engine_core::args![copier, registry, 1u32]);
         let result = copier_to_object(e, copier, object, registry_argument);
-        copier_destructor(e, copier);
+        e.call(0x00dc_43a0, &engine_core::args![copier]);
         result
     })
 }
@@ -2428,9 +2430,9 @@ pub fn hk_data_object_util_to_resource_with_registry(
         let f = frame.addr();
         let copier_block = f + 0x40;
         let copier: Ptr<Copier> = Ptr::new(copier_block);
-        copier_constructor(e, copier, registry, 0);
+        e.call(0x00dc_4f20, &engine_core::args![copier, registry, 0u32]);
         if e.call(DATA_OBJECT_IS_NULL, &args![object]).u32() != 0 {
-            copier_destructor(e, copier);
+            e.call(0x00dc_43a0, &engine_core::args![copier]);
             return 0;
         }
         let allocator = router_allocator(e, 0x10);
@@ -2450,7 +2452,7 @@ pub fn hk_data_object_util_to_resource_with_registry(
                 e.call(REMOVE_REFERENCE, &args![old]);
             }
             e.set(copier, Copier::packfile, Ptr::NULL);
-            copier_destructor(e, copier);
+            e.call(0x00dc_43a0, &engine_core::args![copier]);
             return 0;
         }
         let class_ret = e
@@ -2506,7 +2508,7 @@ pub fn hk_data_object_util_to_resource_with_registry(
             e.call(REMOVE_REFERENCE, &args![old]);
         }
         e.set(copier, Copier::packfile, Ptr::NULL);
-        copier_destructor(e, copier);
+        e.call(0x00dc_43a0, &engine_core::args![copier]);
         package
     })
 }

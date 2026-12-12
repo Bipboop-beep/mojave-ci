@@ -1066,7 +1066,6 @@ fn fn_00534240_reads_a_vertex_position() {
         e.mem.set_u32(out + 8, 0x3f80_0000);
         let has_arrays = case.word(0) % 3 != 0;
         e.register(0x0045_cb90, if has_arrays { one } else { zero });
-        e.register(0x0053_a550, float_512);
         e.register(0x0043_b4a0, first_word);
         if has_arrays {
             let data = loaded(e);
@@ -2065,7 +2064,6 @@ fn fn_00539500_allocates_the_loaded_data() {
             e.register(0x0054_05a0, |_, a| ret(a[0]));
             e.register(0x0054_4c30, |_, _| ret(2));
             e.register(0x0054_4c60, |_, _| ret(3));
-            e.register(0x0053_a550, float_64);
             e.register(0x004a_7800, color_default_construct);
             e.register(0x0040_3d30, mem_set);
             e.register(0x0040_1460, mem_copy);
@@ -2119,7 +2117,6 @@ fn fn_005348c0_copies_another_land() {
             e.register(0x0054_05a0, |_, a| ret(a[0]));
             e.register(0x0054_4c30, |_, _| ret(2));
             e.register(0x0054_4c60, |_, _| ret(3));
-            e.register(0x0053_a550, float_64);
             e.register(0x004a_7800, color_default_construct);
             e.register(0x0040_3d30, mem_set);
             e.register(0x0040_1460, mem_copy);
@@ -2517,7 +2514,6 @@ fn tes_object_land_load_reads_the_record() {
         e.register(0x0054_05a0, |_, a| ret(a[0]));
         e.register(0x0054_4c30, |_, _| ret(2));
         e.register(0x0054_4c60, |_, _| ret(3));
-        e.register(0x0053_a550, float_64);
         e.register(0x004a_7800, color_default_construct);
         e.register(0x0040_3d30, mem_set);
         e.register(0x0040_1460, mem_copy);
@@ -2571,7 +2567,6 @@ fn tes_object_land_load_vertices_reads_the_arrays() {
         e.register(0x0054_05a0, |_, a| ret(a[0]));
         e.register(0x0054_4c30, |_, _| ret(2));
         e.register(0x0054_4c60, |_, _| ret(3));
-        e.register(0x0053_a550, float_64);
         e.register(0x004a_7800, color_default_construct);
         e.register(0x0040_3d30, mem_set);
         e.register(0x0040_1460, mem_copy);

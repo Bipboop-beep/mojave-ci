@@ -646,7 +646,9 @@ pub fn bgs_terminal_get_hack_difficulty_lock_level(
     this: Ptr<BGSTerminal>,
     reference: u32,
 ) -> u32 {
-    let mut level = bgs_terminal_get_raw_difficulty(e, this, reference) as u32;
+    let mut level = e
+        .call(0x0050_1a30, &engine_core::args![this, reference])
+        .i32() as u32;
     if e.call(0x0050_1250, &engine_core::args![this]).bool() {
         let actor_level = if reference != 0 {
             e.call(0x0056_7e10, &args![reference, 0u32]).u32()

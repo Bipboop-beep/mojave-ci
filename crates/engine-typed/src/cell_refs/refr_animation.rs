@@ -154,7 +154,6 @@ const SET_OPEN_STATE: u32 = 0x0047_aec0;
 const NAME_IDLE_A: u32 = 0x0119_77d8;
 const NAME_IDLE_B: u32 = 0x0119_7820;
 const MANAGER_FIND_SEQUENCE: u32 = 0x0047_a520;
-const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
 const SEQUENCE_NOT_LOOPING: u32 = 0x0059_bb30;
 const VELOCITY_SIZE: u32 = 0xc;
 /// The cumulative byte of a controller manager (+0x68) and the controller flag `00566930` sets.
@@ -844,10 +843,7 @@ fn find_sequence(e: &mut Engine, manager: u32, name_global: u32) -> u32 {
 /// The sequence activated (`(sequence, 0, 0, 1.0, 0.0, 0)`), its offset set to `-FLT_MAX`, and its
 /// offset time.
 fn start_sequence(e: &mut Engine, manager: u32, sequence: u32) -> f32 {
-    e.call(
-        MANAGER_ACTIVATE,
-        &args![manager, sequence, 0u32, 0u32, 1.0f32, 0.0f32, 0u32],
-    );
+    typed_call!(crate::forms::FAMILY, 0x0047_aab0, crate::forms::components::bgsopencloseform_invoke_sequence_activate(e, crate::word_as(manager), crate::word_as(sequence), 0u8, 0u8, 1.0f32, 0.0f32, 0u32); words manager, sequence, 0u32, 0u32, 1.0f32, 0.0f32, 0u32);
     let most = -x87_quiet(e.global::<f32>(FLOAT_MAX));
     typed_call!(
         crate::ai::FAMILY,

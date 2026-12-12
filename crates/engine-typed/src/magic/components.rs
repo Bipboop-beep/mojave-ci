@@ -2,23 +2,51 @@
 
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 fn component_setting_float(e: &mut Engine, setting: u32) -> f32 {
-    let value = e.call(0x0040_3e20, &args![setting]).u32();
+    let value = engine_core::typed_call!(
+        crate::game_update::FAMILY,
+        0x0040_3e20,
+        crate::game_update::readers::setting_float(e, crate::word_as(setting))
+    );
     f32::from_bits(engine_core::x87::x87_quiet_bits(e.mem.u32(value)))
 }
 
 fn component_item_setting_has_flag(e: &mut Engine, item: u32, mask: u32) -> bool {
-    let setting = e.call(0x0082_5c00, &args![item]).u32();
-    e.call(0x0040_3e60, &args![setting, mask]).bool()
+    let setting = engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x0082_5c00,
+        crate::scene::frame::word_at_14(e, crate::word_as(item))
+    );
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_3e60,
+        crate::dispatch::forward::effectitem_forward(
+            e,
+            crate::word_as(setting),
+            crate::word_as(mask)
+        )
+    )
 }
 
 fn component_item_associated_form(e: &mut Engine, item: u32) -> u32 {
-    let setting = e.call(0x0082_5c00, &args![item]).u32();
-    e.call(0x005f_5f80, &args![setting]).u32()
+    let setting = engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x0082_5c00,
+        crate::scene::frame::word_at_14(e, crate::word_as(item))
+    );
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005f_5f80,
+        crate::forms::fields::read_u32_at_60_2(e, crate::word_as(setting))
+    )
 }
 
 fn component_array_element(e: &mut Engine, array: Ptr, index: u32) -> u32 {
     const FIELD_4: u32 = 4;
-    e.call(0x0045_34f0, &args![array, index]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_34f0,
+        crate::dispatch::refs::nothing_2(e, crate::word_as(array), crate::word_as(index))
+    );
     let size = e.mem.u32(array.addr() + FIELD_4);
     index
         .wrapping_mul(size)
@@ -119,7 +147,11 @@ pub fn bstempeffectgeometrydecal_invoke_word_at_8(
     d: u32,
     f: u32,
 ) {
-    let count = e.call(0x004a_8ae0, &args![source]).u16();
+    let count = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004a_8ae0,
+        crate::forms::actor_base_data::fatigue(e, crate::word_as(source))
+    );
     let second = e.call(0x0059_bb30, &args![source]).u32();
     let first = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
@@ -146,7 +178,12 @@ pub fn magic_hit_effect_get_save_size(
     size = size.wrapping_add(STEP);
     size = size.wrapping_add(1);
     let manager = e.mem.u32(SAVE_LOAD_MANAGER);
-    if e.call(0x008d_f040, &args![manager]).u8() >= LIMIT {
+    if engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008d_f040,
+        crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(manager))
+    ) >= LIMIT
+    {
         size = size.wrapping_add(STEP);
     }
     size
@@ -162,17 +199,31 @@ pub fn magicprojectile_query_mobile_object_save_size(
     const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
     const LIMIT: u8 = 0x48;
     const LIMIT_2: u8 = 0x64;
-    let mut size = e.call(0x0093_1ff0, &args![this, argument]).u16();
+    let mut size = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0093_1ff0,
+        crate::ai::mobile_object::save_size(e, crate::word_as(this), crate::word_as(argument))
+    );
     size = size
         .wrapping_add(STEP)
         .wrapping_add(STEP)
         .wrapping_add(STEP);
     let save_load = e.mem.u32(SAVE_LOAD_GAME);
-    if e.call(0x008d_f040, &args![save_load]).u8() >= LIMIT {
+    if engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008d_f040,
+        crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(save_load))
+    ) >= LIMIT
+    {
         size = size.wrapping_add(STEP);
     }
     let save_load = e.mem.u32(SAVE_LOAD_GAME);
-    if e.call(0x008d_f040, &args![save_load]).u8() >= LIMIT_2 {
+    if engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008d_f040,
+        crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(save_load))
+    ) >= LIMIT_2
+    {
         size = size.wrapping_add(STEP);
     }
     size
@@ -188,10 +239,24 @@ pub fn magic_shader_hit_effect_get_save_size(
     const STEP: u16 = 4;
     const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
     const LIMIT: u8 = 0x37;
-    let mut size = e.call(0x0081_bd30, &args![this, first, second]).u16();
+    let mut size = engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0081_bd30,
+        crate::magic::components::magic_hit_effect_get_save_size(
+            e,
+            crate::word_as(this),
+            crate::word_as(first),
+            crate::word_as(second)
+        )
+    );
     size = size.wrapping_add(STEP);
     let save_load = e.mem.u32(SAVE_LOAD_GAME);
-    if e.call(0x008d_f040, &args![save_load]).u8() >= LIMIT {
+    if engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008d_f040,
+        crate::ai::fields::highprocess_read_u8_at_80(e, crate::word_as(save_load))
+    ) >= LIMIT
+    {
         size = size.wrapping_add(1).wrapping_add(STEP);
     }
     size
@@ -204,9 +269,20 @@ pub fn bs_simple_array_particle_shader_property_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     {
-        e.call(0x0082_2560, &args![this]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0082_2560,
+            crate::magic::operations::bs_simple_array_particle_shader_property_destructor(
+                e,
+                crate::word_as(this)
+            )
+        );
         if (flags & 1) != 0 {
-            e.call(0x0040_1030, &args![this]);
+            engine_core::typed_call!(
+                crate::draw_f::FAMILY,
+                0x0040_1030,
+                crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+            );
         }
         this
     }
@@ -219,9 +295,20 @@ pub fn bs_simple_array_ni_av_object_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     {
-        e.call(0x0082_25b0, &args![this]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0082_25b0,
+            crate::magic::operations::bs_simple_array_ni_av_object_destructor(
+                e,
+                crate::word_as(this)
+            )
+        );
         if (flags & 1) != 0 {
-            e.call(0x0040_1030, &args![this]);
+            engine_core::typed_call!(
+                crate::draw_f::FAMILY,
+                0x0040_1030,
+                crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+            );
         }
         this
     }
@@ -234,9 +321,17 @@ pub fn bs_simple_array_char_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     {
-        e.call(0x0082_2630, &args![this]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0082_2630,
+            crate::magic::lifecycle::magicshaderhiteffect_destruct(e, crate::word_as(this))
+        );
         if (flags & 1) != 0 {
-            e.call(0x0040_1030, &args![this]);
+            engine_core::typed_call!(
+                crate::draw_f::FAMILY,
+                0x0040_1030,
+                crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+            );
         }
         this
     }
@@ -244,7 +339,15 @@ pub fn bs_simple_array_char_scalar_deleting_destructor(
 
 // Typed from 00825810
 pub fn night_eye_effect_start(e: &mut Engine, this: Ptr) {
-    e.call(0x0080_4cb0, &args![this, 1.0f32.to_bits()]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0080_4cb0,
+        crate::magic::active_effect::fn_00804cb0(
+            e,
+            crate::word_as(this),
+            crate::word_as(1.0f32.to_bits())
+        )
+    );
     e.call(0x0082_c000, &args![this]);
     if component_targets_the_player(e, this) {
         e.call(0x0082_5990, &[]);

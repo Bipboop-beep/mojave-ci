@@ -26,8 +26,6 @@ const MESH_HEIGHT: u32 = 0x0069_7b70;
 const RECORD_CONSTRUCT: u32 = 0x0062_40d0;
 /// `006bf3c0(this, vertex_index, 1, 0, 0)`: makes a cutter vertex from its scrap heap.
 const CUTTER_VERTEX: u32 = 0x006b_f3c0;
-/// `007cb2e0(array, &value)`: appends a dword to the cutter's arrays (+0x1c vertices, +0x30 edges).
-const ARRAY_ADD_DWORD: u32 = 0x007c_b2e0;
 /// `006bf4d0(this, from, to, 1)`: makes a kind-1 cutter edge.
 const CUTTER_EDGE: u32 = 0x006b_f4d0;
 /// `006e5cc0(out, item + 8)`: `NiPointer::operator=`.
@@ -237,9 +235,14 @@ pub fn cutter_add_obstacle(e: &mut Engine, this: Ptr) {
                 .u32();
             let slot = vertices + index * 4;
             e.mem.set_u32(slot, vertex);
-            e.call(
-                ARRAY_ADD_DWORD,
-                &args![this.byte_add(0x1c), Ptr::<()>::new(slot)],
+            typed_call!(
+                crate::ai::FAMILY,
+                0x007c_b2e0,
+                crate::ai::components::hitdata_update_array_reserve_slot(
+                    e,
+                    crate::word_as(this.byte_add(0x1c)),
+                    crate::word_as(Ptr::<()>::new(slot))
+                )
             );
         }
 
@@ -251,9 +254,14 @@ pub fn cutter_add_obstacle(e: &mut Engine, this: Ptr) {
             let edge = e.call(CUTTER_EDGE, &args![this, from, to, 1u32]).u32();
             e.mem.set_u32(edge_slot, edge);
             edges[index as usize] = edge;
-            e.call(
-                ARRAY_ADD_DWORD,
-                &args![this.byte_add(0x30), Ptr::<()>::new(edge_slot)],
+            typed_call!(
+                crate::ai::FAMILY,
+                0x007c_b2e0,
+                crate::ai::components::hitdata_update_array_reserve_slot(
+                    e,
+                    crate::word_as(this.byte_add(0x30)),
+                    crate::word_as(Ptr::<()>::new(edge_slot))
+                )
             );
         }
 
@@ -370,9 +378,6 @@ const COPY_EDGE_HANDLE: u32 = 0x006b_c870;
 const ARRAY_COUNT: u32 = 0x0044_ddc0;
 
 const ARRAY_ELEMENT: u32 = 0x0087_7a30;
-
-/// Appending a word (`007cb2e0`).
-const ARRAY_APPEND: u32 = 0x007c_b2e0;
 
 /// `005eeda0` and `006a1440`: the address of the element at an index of the undo data's
 /// triangle-index array (+0x20) and saved-triangle array (+0x30).
@@ -902,7 +907,15 @@ pub fn join_flagged_vertices(e: &mut Engine, this: Ptr) {
                     let edge = e.call(NEW_EDGE, &args![this, from, to, 0u32]).u32();
                     e.with_stack(4, |e, slot| {
                         e.mem.set_u32(slot.addr(), edge);
-                        e.call(ARRAY_APPEND, &args![base + 0x30, slot]);
+                        typed_call!(
+                            crate::ai::FAMILY,
+                            0x007c_b2e0,
+                            crate::ai::components::hitdata_update_array_reserve_slot(
+                                e,
+                                crate::word_as(base + 0x30),
+                                crate::word_as(slot)
+                            )
+                        );
                     });
                 }
                 second += 1;
@@ -1003,7 +1016,15 @@ pub fn close_triangles_between_open_edges(e: &mut Engine, this: Ptr) {
                             let edge = e.call(NEW_EDGE, &args![this, from, to, 0u32]).u32();
                             e.with_stack(4, |e, slot| {
                                 e.mem.set_u32(slot.addr(), edge);
-                                e.call(ARRAY_APPEND, &args![edges, slot]);
+                                typed_call!(
+                                    crate::ai::FAMILY,
+                                    0x007c_b2e0,
+                                    crate::ai::components::hitdata_update_array_reserve_slot(
+                                        e,
+                                        crate::word_as(edges),
+                                        crate::word_as(slot)
+                                    )
+                                );
                             });
                         }
                     }
@@ -1193,7 +1214,15 @@ pub fn build_border_edges(e: &mut Engine, this: Ptr) {
                                 )
                                 .u32();
                             e.mem.set_u32(vertex_slot, vertex);
-                            e.call(ARRAY_APPEND, &args![base + 0x1c, vertex_slot]);
+                            typed_call!(
+                                crate::ai::FAMILY,
+                                0x007c_b2e0,
+                                crate::ai::components::hitdata_update_array_reserve_slot(
+                                    e,
+                                    crate::word_as(base + 0x1c),
+                                    crate::word_as(vertex_slot)
+                                )
+                            );
                             vertices[end] = e.mem.u32(vertex_slot);
                         } else {
                             let vertex = array_word(e, base + 0x1c, found);
@@ -1249,7 +1278,15 @@ pub fn build_border_edges(e: &mut Engine, this: Ptr) {
                         let edge = e.mem.u32(edge_slot);
                         e.mem.set_u16(edge + 0x2c, neighbour);
                     }
-                    e.call(ARRAY_APPEND, &args![base + 0x30, edge_slot]);
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x007c_b2e0,
+                        crate::ai::components::hitdata_update_array_reserve_slot(
+                            e,
+                            crate::word_as(base + 0x30),
+                            crate::word_as(edge_slot)
+                        )
+                    );
                     if k < 2 {
                         let edge = e.mem.u32(edge_slot);
                         e.call(
@@ -1281,7 +1318,15 @@ fn merge_portal_pair(e: &mut Engine, list: u32, first: u32, second: u32, indices
             .call(0x0071_9b20, &args![indices, slot, 0u32, INDEX_COMPARE])
             .u32();
         if listed == 0xffff_ffff {
-            e.call(ARRAY_APPEND, &args![indices, slot]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x007c_b2e0,
+                crate::ai::components::hitdata_update_array_reserve_slot(
+                    e,
+                    crate::word_as(indices),
+                    crate::word_as(slot)
+                )
+            );
         }
     } else {
         let present = e
@@ -1730,7 +1775,7 @@ pub fn split_edges(e: &mut Engine, this: Ptr) {
                         .call(NEW_VERTEX, &args![this, vertex_index, 1u32, 0u32, 1u32])
                         .u32();
                     e.mem.set_u32(chosen_slot, vertex);
-                    e.call(ARRAY_APPEND, &args![base + 0x1c, chosen_slot]);
+                    typed_call!(crate::ai::FAMILY, 0x007c_b2e0, crate::ai::components::hitdata_update_array_reserve_slot(e, crate::word_as(base + 0x1c), crate::word_as(chosen_slot)));
                     (e.mem.u32(chosen_slot), true, true)
                 };
                 let mut own_halves = (0u32, 0u32);
@@ -1816,9 +1861,9 @@ pub fn split_edges(e: &mut Engine, this: Ptr) {
                 {
                     if split {
                         e.mem.set_u32(halves, first);
-                        e.call(ARRAY_APPEND, &args![edges, halves]);
+                        typed_call!(crate::ai::FAMILY, 0x007c_b2e0, crate::ai::components::hitdata_update_array_reserve_slot(e, crate::word_as(edges), crate::word_as(halves)));
                         e.mem.set_u32(halves + 4, second);
-                        e.call(ARRAY_APPEND, &args![edges, halves + 4]);
+                        typed_call!(crate::ai::FAMILY, 0x007c_b2e0, crate::ai::components::hitdata_update_array_reserve_slot(e, crate::word_as(edges), crate::word_as(halves + 4)));
                     }
                 }
                 break;

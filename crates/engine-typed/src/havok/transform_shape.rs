@@ -25,7 +25,6 @@ const POOL_ALLOCATE: u32 = 0x00aa_3e40;
 /// `(source, process)`, `CopyCinfo`, `Link`, `CanShare`, `LinkObject`, `GetViewerStrings`.
 const SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
 const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
-const SHAPE_COPY_CINFO: u32 = 0x00c8_4e20;
 const SHAPE_CAN_SHARE: u32 = 0x00c8_4ec0;
 const SHAPE_GET_VIEWER_STRINGS: u32 = 0x00c8_51c0;
 /// `NiStream` methods (`this` is the stream): `00a645b0` (unnamed, no arguments, result
@@ -307,7 +306,15 @@ pub fn can_share(e: &mut Engine, this: Ptr, other: u32) -> u8 {
 
 // Typed from 00c8c410
 pub fn copy_cinfo(e: &mut Engine, this: Ptr, cinfo: u32) {
-    e.call(SHAPE_COPY_CINFO, &args![this, cinfo]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4e20,
+        crate::havok::components::bhk_shape_copy_cinfo(
+            e,
+            crate::word_as(this),
+            crate::word_as(cinfo)
+        )
+    );
     let shape = if this.is_null() {
         0
     } else {

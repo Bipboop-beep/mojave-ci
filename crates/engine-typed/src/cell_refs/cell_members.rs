@@ -72,8 +72,6 @@ const HAS_TEMP_DATA: u8 = 0x10;
 const CELL_EXTRA_LIST: u32 = 0x28;
 /// `pWorldSpace` (+0xc0): an exterior cell's world space, an interior cell's own word.
 const CELL_WORLD_SPACE: u32 = 0xc0;
-/// The interior cell's data (`thiscall(cell)`) and its word at +0x28.
-const CELL_INTERIOR_DATA: u32 = 0x0054_4600;
 const INTERIOR_DATA_WORD: u32 = 0x28;
 /// A form's persistent flag (`iFormFlags`, +8).
 const FORM_PERSISTENT: u32 = 0x400;
@@ -85,8 +83,6 @@ const CELL_SHIFT: u32 = 12;
 /// The cell's width in world units (`01017a10`, the double 4096.0).
 const CELL_WIDTH: u32 = 0x0101_7a10;
 
-/// `TESObjectCELL::GetRegionList` (`thiscall(cell, create)`), whose list starts at +4.
-const CELL_GET_REGION_LIST: u32 = 0x0054_7110;
 const REGION_LIST_HEAD: u32 = 4;
 /// The region data's virtual slots: its type (0x10) and whether it is enabled (0x20).
 const SLOT_DATA_TYPE: u32 = 0x10;
@@ -215,7 +211,12 @@ pub fn set_interior_word_c0(e: &mut Engine, this: u32, value: u32) {
 /// cell or a cell without the data.
 pub fn interior_data_word_28(e: &mut Engine, this: u32) -> u32 {
     if is_interior(e, this) {
-        let data = e.call(CELL_INTERIOR_DATA, &args![this]).u32();
+        let data = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_4600,
+            crate::cell_refs::components::tesobjectcell_query_p_cell_data(e, crate::word_as(this))
+        )
+        .addr();
         if data != 0 {
             return e.mem.u32(data.wrapping_add(INTERIOR_DATA_WORD));
         }
@@ -228,7 +229,12 @@ pub fn interior_data_word_28(e: &mut Engine, this: u32) -> u32 {
 /// the data.
 pub fn set_interior_data_word_28(e: &mut Engine, this: u32, value: u32) {
     if is_interior(e, this) {
-        let data = e.call(CELL_INTERIOR_DATA, &args![this]).u32();
+        let data = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_4600,
+            crate::cell_refs::components::tesobjectcell_query_p_cell_data(e, crate::word_as(this))
+        )
+        .addr();
         if data != 0 {
             e.mem.set_u32(data.wrapping_add(INTERIOR_DATA_WORD), value);
         }
@@ -390,7 +396,7 @@ pub fn scale_based_on_location(
     data_type: u32,
     query: u32,
 ) -> f32 {
-    let regions = e.call(CELL_GET_REGION_LIST, &args![this, 1u32]).u32();
+    let regions = typed_call!(crate::cell_refs::FAMILY, 0x0054_7110, crate::cell_refs::components::tes_object_cell_get_region_list(e, crate::word_as(this), true); words this, 1u32).addr();
     let mut node = if regions != 0 {
         regions.wrapping_add(REGION_LIST_HEAD)
     } else {

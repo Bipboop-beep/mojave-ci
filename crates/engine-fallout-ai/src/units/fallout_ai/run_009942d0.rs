@@ -184,7 +184,12 @@ pub fn fn_00994350(
         while has_item(e, node) {
             let wanted = item(e, node);
             let wanted_value = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, wanted));
-            let first = fn_009947f0(e, Ptr::new(context), wanted_value as i32, value as i32);
+            let first = e
+                .call(
+                    0x0099_47f0,
+                    &engine_core::args![Ptr::<()>::new(context), wanted_value as i32, value as i32],
+                )
+                .i32();
             let mut other = e.call(SECOND_LIST, &args![later_action]).u32();
             while has_item(e, other) {
                 let candidate = item(e, other);
@@ -195,12 +200,16 @@ pub fn fn_00994350(
                 {
                     let candidate_value =
                         typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, candidate));
-                    let second = fn_009947f0(
-                        e,
-                        Ptr::new(context),
-                        candidate_value as i32,
-                        later_value as i32,
-                    );
+                    let second = e
+                        .call(
+                            0x0099_47f0,
+                            &engine_core::args![
+                                Ptr::<()>::new(context),
+                                candidate_value as i32,
+                                later_value as i32
+                            ],
+                        )
+                        .i32();
                     if second != -1 && first != second {
                         let mut insert = false;
                         if e.call(ACTION_HAS_FLAG, &args![later_action, 1u32]).u8() != 0 {

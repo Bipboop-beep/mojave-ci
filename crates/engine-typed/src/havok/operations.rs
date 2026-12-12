@@ -497,7 +497,16 @@ pub fn hk_string_ptr_hk_string_ptr_ov2(e: &mut Engine, this: Ptr, text: Ptr) -> 
     const EMPTY_STRING_WORD: u32 = 0x0126_8358;
     let empty = e.mem.u32(EMPTY_STRING_WORD);
     e.mem.set_u32(this.addr(), empty);
-    e.call(0x00cb_0b10, &args![-1i32, text, this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_0b10,
+        crate::havok::components::assign(
+            e,
+            crate::word_as(-1i32),
+            crate::word_as(text),
+            crate::word_as(this)
+        )
+    );
     this
 }
 
@@ -508,18 +517,45 @@ pub fn hk_string_ptr_hk_string_ptr_ov3(e: &mut Engine, this: Ptr, other: Ptr) ->
     let empty = e.mem.u32(EMPTY_STRING_WORD);
     e.mem.set_u32(this.addr(), empty);
     let text = e.mem.u32(other.addr()) & MASK;
-    e.call(0x00cb_0b10, &args![-1i32, Ptr::<()>::new(text), this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_0b10,
+        crate::havok::components::assign(
+            e,
+            crate::word_as(-1i32),
+            crate::word_as(Ptr::<()>::new(text)),
+            crate::word_as(this)
+        )
+    );
     this
 }
 
 // Typed from 00cb0c00
 pub fn hk_string_ptr_dtor(e: &mut Engine, this: Ptr) {
-    e.call(0x00cb_0b10, &args![-1i32, Ptr::<()>::NULL, this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_0b10,
+        crate::havok::components::assign(
+            e,
+            crate::word_as(-1i32),
+            crate::word_as(Ptr::<()>::NULL),
+            crate::word_as(this)
+        )
+    );
 }
 
 // Typed from 00cb0c10
 pub fn hk_string_ptr_operator_assign(e: &mut Engine, this: Ptr, text: Ptr) -> Ptr {
-    e.call(0x00cb_0b10, &args![-1i32, text, this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_0b10,
+        crate::havok::components::assign(
+            e,
+            crate::word_as(-1i32),
+            crate::word_as(text),
+            crate::word_as(this)
+        )
+    );
     this
 }
 
@@ -527,13 +563,31 @@ pub fn hk_string_ptr_operator_assign(e: &mut Engine, this: Ptr, text: Ptr) -> Pt
 pub fn hk_string_ptr_operator_assign_ov2(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
     const MASK: u32 = 0xffff_fffe;
     let text = e.mem.u32(other.addr()) & MASK;
-    e.call(0x00cb_0b10, &args![-1i32, Ptr::<()>::new(text), this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_0b10,
+        crate::havok::components::assign(
+            e,
+            crate::word_as(-1i32),
+            crate::word_as(Ptr::<()>::new(text)),
+            crate::word_as(this)
+        )
+    );
     this
 }
 
 // Typed from 00cb0c50
 pub fn hk_string_ptr_set(e: &mut Engine, this: Ptr, text: Ptr, length: i32) {
-    e.call(0x00cb_0b10, &args![length, text, this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_0b10,
+        crate::havok::components::assign(
+            e,
+            crate::word_as(length),
+            crate::word_as(text),
+            crate::word_as(this)
+        )
+    );
 }
 
 // Typed from 00cb1160
@@ -1194,12 +1248,14 @@ pub fn hkpaabbtreeworldmanager_update_offset_2(e: &mut Engine, this: Ptr, object
     let base = this.addr();
     e.mem.set_u8(base + FIELD_55, 1);
     e.mem.set_u8(base + FIELD_54, 0);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00d0_8c90,
-        &args![
-            Ptr::<()>::new(base.wrapping_sub(STEP)),
-            object.wrapping_add(STEP_2)
-        ],
+        crate::havok::components::push_back_to_active_list(
+            e,
+            crate::word_as(Ptr::<()>::new(base.wrapping_sub(STEP))),
+            crate::word_as(object.wrapping_add(STEP_2))
+        )
     );
 }
 
@@ -1212,12 +1268,14 @@ pub fn hkpaabbtreeworldmanager_update_offset_3(e: &mut Engine, this: Ptr, object
     let base = this.addr();
     e.mem.set_u8(base + FIELD_51, 1);
     e.mem.set_u8(base + FIELD_50, 0);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00d0_8c90,
-        &args![
-            Ptr::<()>::new(base.wrapping_sub(STEP)),
-            object.wrapping_add(STEP_2)
-        ],
+        crate::havok::components::push_back_to_active_list(
+            e,
+            crate::word_as(Ptr::<()>::new(base.wrapping_sub(STEP))),
+            crate::word_as(object.wrapping_add(STEP_2))
+        )
     );
 }
 
@@ -2803,7 +2861,7 @@ pub fn hkaabbtree_clear(e: &mut Engine, this: Ptr) {
 
 // Typed from 00d9c2d0
 pub fn hkaabbtree_invoke(e: &mut Engine, this: Ptr, value: u16) {
-    e.call(0x00d9_bef0, &args![this, value]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_bef0, crate::havok::components::hkaabbtree_update_array_reserve_more(e, crate::word_as(this), crate::word_as(value)); words this, value);
 }
 
 // Typed from 00d9db30
@@ -3389,7 +3447,15 @@ pub fn hk_large_block_allocator_underscore_alloc(e: &mut Engine, this: Ptr, size
     if size.wrapping_add(STEP) >= e.mem.u32(base + FIELD_14) {
         return 0;
     }
-    e.call(0x00dd_83c0, &args![this, size]).u32()
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_83c0,
+        crate::havok::components::hklargeblockallocator_get_offset(
+            e,
+            crate::word_as(this),
+            crate::word_as(size)
+        )
+    )
 }
 
 // Typed from 00dd8700
@@ -3537,7 +3603,15 @@ pub fn hk_debug_display_process_ctor(e: &mut Engine, this: Ptr) -> Ptr {
         );
     }
     let display = e.mem.u32(DEBUG_DISPLAY);
-    e.call(0x00c9_9ce0, &args![display, handler]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_9ce0,
+        crate::havok::components::hkdebugdisplay_update_enter_critical_section(
+            e,
+            crate::word_as(display),
+            crate::word_as(handler)
+        )
+    );
     this
 }
 
@@ -3784,7 +3858,15 @@ pub fn hk_class_update_metadata_inplace(e: &mut Engine, class: u32, map: u32, ve
     const SECOND_STEP_CALLBACK: u32 = 0x00e0_4a80;
     if version == 1 {
         e.call(0x00e0_4bb0, &args![class, map]);
-        e.call(0x00e0_4cc0, &args![class, map]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00e0_4cc0,
+            crate::havok::components::update_constraint_instance300(
+                e,
+                crate::word_as(class),
+                crate::word_as(map)
+            )
+        );
     }
     if version < LIMIT {
         e.call(

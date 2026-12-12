@@ -34,7 +34,6 @@ const ADD_PHANTOM_BROAD_PHASE: u32 = 0x00cb_5b10;
 const FIRE_PHANTOM_ADDED: u32 = 0x00d0_0780;
 const PHANTOM_AFTER_ADD: u32 = 0x00d0_7b90;
 const ISLAND_REMOVE_ACTION: u32 = 0x00d0_7130;
-const ISLAND_ADD_ACTION: u32 = 0x00d0_7470;
 
 /// The profiling stream: its TLS index global and the `TlsGetValue` import.
 const PROFILE_SLOT: u32 = 0x0126_835c;
@@ -416,7 +415,15 @@ pub fn move_action_to_island(e: &mut Engine, action: u32, entity: u32) {
         let action_island = e.mem.u32(action + 0xc);
         if picked != action_island {
             e.call(ISLAND_REMOVE_ACTION, &args![action_island, action]);
-            e.call(ISLAND_ADD_ACTION, &args![picked, action]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00d0_7470,
+                crate::havok::components::hkp_simulation_island_add_action(
+                    e,
+                    crate::word_as(picked),
+                    crate::word_as(action)
+                )
+            );
         }
         array_release(e, entities, 4, 0x10);
     });

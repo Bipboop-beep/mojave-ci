@@ -237,7 +237,7 @@ pub fn fn_00d87600(e: &mut Engine, this: Ptr<HkCachedHashMap>, key: Ptr, value: 
         e.mem.u8(out.addr()) != 0
     });
     if valid {
-        return hk_cached_hash_map_get_value(e, this, index);
+        return e.call(0x00d8_7440, &engine_core::args![this, index]).u32();
     }
     hk_cached_hash_map_insert(e, this, key, value);
     value
@@ -256,7 +256,7 @@ pub fn fn_00d87650(e: &mut Engine, this: Ptr<HkCachedHashMap>, key: Ptr, out: Pt
         e.mem.u8(flag.addr()) != 0
     });
     if valid {
-        let value = hk_cached_hash_map_get_value(e, this, index);
+        let value = e.call(0x00d8_7440, &engine_core::args![this, index]).u32();
         e.mem.set_u32(out.addr(), value);
         return 0;
     }

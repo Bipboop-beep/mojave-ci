@@ -1922,7 +1922,11 @@ pub fn destruct_8(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 // Typed from 00cf4190
 pub fn bhk_position_constraint_motor_ctor(e: &mut Engine, this: Ptr) -> Ptr {
     const VTABLE_POSITION_CONSTRAINT_MOTOR: u32 = 0x010c_c064;
-    e.call(0x00cd_f560, &args![this, 0.0f32.to_bits()]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cd_f560,
+        crate::havok::components::construct(e, crate::word_as(this), 0.0f32.to_bits())
+    );
     e.mem.set_u32(this.addr(), VTABLE_POSITION_CONSTRAINT_MOTOR);
     this
 }
@@ -1976,7 +1980,11 @@ pub fn deleting_destructor_00d5a4e0(e: &mut Engine, this: Ptr, flags: u8) -> Ptr
     const FIELD_10: u32 = 0x10;
     const FIELD_4: u32 = 4;
     const SLOT: u32 = 8;
-    e.call(0x00d5_9870, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d5_9870,
+        crate::havok::components::hkpconvexverticesshape_destruct(e, crate::word_as(this))
+    );
     if (flags & 1) != 0 {
         let router = engine_core::typed_call!(
             crate::havok::FAMILY,

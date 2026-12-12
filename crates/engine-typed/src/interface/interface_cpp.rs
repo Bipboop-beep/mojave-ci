@@ -854,7 +854,16 @@ pub fn fn_00703080(e: &mut Engine, a: f32, b: f32) {
 /// When the manager is ready: `00715e00(manager, a, b)` with two words.
 pub fn fn_007030c0(e: &mut Engine, a: u32, b: u32) {
     if let Some(manager) = ready_manager(e) {
-        e.call(0x0071_5e00, &args![manager, a, b]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0071_5e00,
+            crate::interface::components::interfacemanager_invoke_string_list_set_limit(
+                e,
+                crate::word_as(manager),
+                crate::word_as(a),
+                crate::word_as(b)
+            )
+        );
     }
 }
 

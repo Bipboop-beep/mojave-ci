@@ -329,15 +329,6 @@ fn stand_ins(e: &mut Engine) {
         ret(TASKLET_BYTE)
     });
     scrap_array_callees(e);
-    e.register(0x007c_b2e0, |e, a| {
-        let item = e.mem.u32(a[1]);
-        log_words(e, 0x62, &[a[0], item]);
-        let n = e.mem.u32(a[0] + 8);
-        let block = e.mem.u32(a[0] + 4);
-        e.mem.set_u32(block + 4 * n, item);
-        e.mem.set_u32(a[0] + 8, n + 1);
-        ret(0)
-    });
     e.register(0x0087_cf10, logged::<0x0e>);
     e.register(0x00c4_4c90, logged::<0x0f>);
     // The ragdoll controller's test (its first word), the node's test, the dialogue with the
@@ -2821,7 +2812,6 @@ fn p2_more(e: &mut Engine) {
         log_words(e, 0xc5, a);
         ret(if a[0] == 0 { 0 } else { e.mem.u32(a[0] + 0x44) })
     });
-    e.register(0x009f_3390, logged::<0xc9>);
     e.register(0x0067_f390, |e, a| {
         log_words(e, 0xca, a);
         ret(if a[0] == 0 { 0 } else { e.mem.u32(a[0]) })
@@ -3343,10 +3333,6 @@ fn process_lists_p2_place_actors_in_beds_or_chairs() {
         let furniture_list = e.mem.alloc(8);
         append(e, furniture_list, furniture);
         e.mem.set_u32(0x0101_2100, furniture_list);
-        e.register(0x0057_5ca0, |e, a| {
-            log_words(e, 0x10e, a);
-            ret(if a[0] == 0 { 0 } else { e.mem.u32(a[0] + 0x40) })
-        });
         e.register(0x0049_38e0, logged::<0x10f>);
         vec![lists]
     })

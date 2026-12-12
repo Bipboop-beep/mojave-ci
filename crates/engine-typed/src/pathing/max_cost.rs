@@ -55,7 +55,6 @@ const COPY: u32 = 0x0040_1460;
 const RESOLVE_NAVMESH_INFO: u32 = 0x006d_d6f0;
 const CLOSED_DOOR_INFO: u32 = 0x0069_9af0;
 const CAN_UNLOCK: u32 = 0x0050_2450;
-const ARRAY_PUSH: u32 = 0x007c_b2e0;
 /// `00401020` (unnamed in the engine map): the scrap-heap holder; `00aa42e0`: the heap of the holder.
 const CURRENT_THREAD_HEAP_HOLDER: u32 = 0x0040_1020;
 const GET_THREAD_SCRAP_HEAP: u32 = 0x00aa_42e0;
@@ -737,7 +736,15 @@ fn max_cost_connection(
     let triangle = e.mem.u16(node + 0xc);
     e.mem.set_u16(new_node + 0x20, triangle);
     e.mem.set_u32(new_node + 0x24, edge);
-    e.call(ARRAY_PUSH, &args![connections, next]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x007c_b2e0,
+        crate::ai::components::hitdata_update_array_reserve_slot(
+            e,
+            crate::word_as(connections),
+            crate::word_as(next)
+        )
+    );
 }
 
 // Typed from 006ab8e0

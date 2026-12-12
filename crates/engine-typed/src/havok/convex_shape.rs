@@ -17,9 +17,6 @@ use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, Engine};
 
 const SPHERE_REP_SHAPE_GET_VIEWER_STRINGS: u32 = 0x00ca_05b0;
-/// `bhkShape`'s `CopyCinfo` (`00c84e20`), `LoadBinary` (`00c84d00`) and `SaveBinary`
-/// (`00c84d50`).
-const SHAPE_COPY_CINFO: u32 = 0x00c8_4e20;
 const SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
 const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
 /// `NiGetViewerString` for a text (`00a7d330`) and for a float under a name (`00a7d550`).
@@ -106,7 +103,15 @@ pub fn bhk_convex_shape_destructor(e: &mut Engine, this: Ptr) {
 /// the Havok shape's float at `+0x10`, or the default at `010c72bc` when there is no `this` or
 /// no Havok shape (both through the x87 stack).
 pub fn bhk_convex_shape_copy_cinfo(e: &mut Engine, this: Ptr, cinfo: u32) {
-    e.call(SHAPE_COPY_CINFO, &args![this, cinfo]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4e20,
+        crate::havok::components::bhk_shape_copy_cinfo(
+            e,
+            crate::word_as(this),
+            crate::word_as(cinfo)
+        )
+    );
     let radius = radius_bits(e, this);
     e.mem.set_u32(cinfo + 4, radius);
 }

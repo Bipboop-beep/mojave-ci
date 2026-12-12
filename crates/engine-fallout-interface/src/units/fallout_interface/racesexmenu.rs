@@ -4987,7 +4987,7 @@ pub fn menu_option_list_update_current_selection(e: &mut Engine, this: Ptr<MenuO
             if e.call(test, &args![option]).u8() != 0 {
                 fn_007b4140(e, Ptr::new(option));
             } else {
-                fn_007b4180(e, Ptr::new(option));
+                e.call(0x007b_4180, &engine_core::args![Ptr::<()>::new(option)]);
             }
         }
     });

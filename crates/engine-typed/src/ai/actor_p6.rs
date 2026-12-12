@@ -1747,7 +1747,7 @@ pub fn start_use_weapon_package(
         0x0098_4f60,
         super::fields::write_u32_at_18(e, crate::word_as(package), 0x2cu32)
     );
-    e.call(0x0082_6b40, &args![package, 1u32]);
+    typed_call!(crate::magic::FAMILY, 0x0082_6b40, crate::magic::components::reanimateeffect_set(e, crate::word_as(package), true); words package, 1u32);
     let location = new_package_location(e);
     typed_call!(
         crate::forms::FAMILY,
@@ -1918,7 +1918,16 @@ pub fn karma_callback(e: &mut Engine, actor: Ptr, other: Ptr) {
     );
     if typed_call!(FAMILY, 0x0096_11e0, actor_frame::word_at_18(e, other)) == 1 {
         let object = e.mem.u32(object_at);
-        e.call(0x00c7_4820, &args![object, value, 1u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c7_4820,
+            crate::havok::components::initialize_offset(
+                e,
+                crate::word_as(object),
+                crate::word_as(value),
+                1u32
+            )
+        );
     }
     if typed_call!(FAMILY, 0x0096_11e0, actor_frame::word_at_18(e, other)) == 2 {
         let object = e.mem.u32(object_at);
@@ -1934,7 +1943,16 @@ pub fn karma_callback(e: &mut Engine, actor: Ptr, other: Ptr) {
         forms::actor_base_data::karma(e, other.addr())
     );
     let object = e.mem.u32(object_at);
-    e.call(0x00c7_4870, &args![object, value, karma]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c7_4870,
+        crate::havok::components::set_stride(
+            e,
+            crate::word_as(object),
+            crate::word_as(value),
+            crate::word_as(karma)
+        )
+    );
 }
 
 // Typed from 008bc300

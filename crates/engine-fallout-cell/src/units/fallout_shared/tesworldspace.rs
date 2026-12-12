@@ -1085,7 +1085,7 @@ fn load_chunk(e: &mut Engine, this: Ptr<TESWorldSpace>, file: Ptr, chunk: u32) {
             let at = this.addr() + 0x80;
             e.call(FILE_READ_CHUNK, &args![file, at, 0x10u32]);
             if e.call(FILE_NEEDS_SWAP, &args![file]).bool() {
-                fn_005840b0(e, Ptr::new(at));
+                e.call(0x0058_40b0, &engine_core::args![Ptr::<()>::new(at)]);
             }
         }
         CHUNK_CANOPY_TEXTURE => load_texture_name(e, this.addr() + 0xD4, file),
@@ -1288,14 +1288,20 @@ pub fn fn_00584170(e: &mut Engine, this: Ptr<TESWorldSpace>) {
     if !fn_00586340(e, this, 2) {
         e.call(TEXTURE_SAVE, &args![this.addr() + 0x24, CHUNK_ICON]);
         if e.call(SAVING_SWAPPED, &args![]).bool() {
-            fn_005840b0(e, Ptr::new(this.addr() + 0x80));
+            e.call(
+                0x0058_40b0,
+                &engine_core::args![Ptr::<()>::new(this.addr() + 0x80)],
+            );
         }
         e.call(
             ADD_CHUNK_DATA,
             &args![CHUNK_MAP_DATA, this.addr() + 0x80, 0x10u32],
         );
         if e.call(SAVING_SWAPPED, &args![]).bool() {
-            fn_005840b0(e, Ptr::new(this.addr() + 0x80));
+            e.call(
+                0x0058_40b0,
+                &engine_core::args![Ptr::<()>::new(this.addr() + 0x80)],
+            );
         }
     }
     // The map offset block is written whatever the parent flags say.

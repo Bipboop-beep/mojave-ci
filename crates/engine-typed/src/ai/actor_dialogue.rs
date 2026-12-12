@@ -54,9 +54,6 @@ const BLEND_COLLISION: u32 = 0x0126_7e64;
 const ADD_ROTATION: u32 = 0x0126_81cc;
 
 const DIALOGUE_PACKAGE_CONSTRUCTOR: u32 = 0x009e_dd80;
-const SET_PACKAGE_FLAG_A: u32 = 0x0082_6b40;
-const SET_PACKAGE_FLAG_B: u32 = 0x0082_6b90;
-const LIMB_DISMEMBERED: u32 = 0x0057_3090;
 const CONVERSATION_CONSTRUCTOR: u32 = 0x0083_b850;
 const PACKAGE_LOCATION_COPY: u32 = 0x0067_f4d0;
 const PICK_BEST_ANIMATION: u32 = 0x0049_5740;
@@ -326,13 +323,13 @@ pub fn start_conversation(e: &mut Engine, this: Ptr, source: u32) -> bool {
         forms::package::set_pack_type(e, package, 0x1c)
     );
     let flag = typed_call!(FAMILY, 0x008b_1ff0, package_flag_2(e, Ptr::new(source)));
-    e.call(SET_PACKAGE_FLAG_A, &args![package, flag]);
+    typed_call!(crate::magic::FAMILY, 0x0082_6b40, crate::magic::components::reanimateeffect_set(e, crate::word_as(package), crate::word_as(flag)); words package, flag);
     let flag = typed_call!(
         forms::FAMILY,
         0x0067_efd0,
         forms::package_list::is_missable(e, source)
     );
-    e.call(SET_PACKAGE_FLAG_B, &args![package, flag]);
+    typed_call!(crate::magic::FAMILY, 0x0082_6b90, crate::magic::components::reanimateeffect_set_2(e, crate::word_as(package), crate::word_as(flag)); words package, flag);
     typed_call!(
         FAMILY,
         0x0098_4f60,
@@ -553,8 +550,23 @@ pub fn start_scripted_conversation(
         return false;
     }
     if e.vcall(actor, 0x22c, &args![0u32]).bool()
-        && (e.call(LIMB_DISMEMBERED, &args![actor, 1u32]).bool()
-            || e.call(LIMB_DISMEMBERED, &args![actor, 2u32]).bool())
+        && (typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_3090,
+            crate::cell_refs::components::tes_object_refr_get_dismembered(
+                e,
+                crate::word_as(actor),
+                1u32
+            )
+        ) || typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_3090,
+            crate::cell_refs::components::tes_object_refr_get_dismembered(
+                e,
+                crate::word_as(actor),
+                2u32
+            )
+        ))
     {
         return false;
     }
@@ -625,8 +637,8 @@ pub fn start_scripted_conversation(
         0x0067_0fc0,
         forms::package::set_pack_type(e, package, 0x1c)
     );
-    e.call(SET_PACKAGE_FLAG_A, &args![package, 1u32]);
-    e.call(SET_PACKAGE_FLAG_B, &args![package, 1u32]);
+    typed_call!(crate::magic::FAMILY, 0x0082_6b40, crate::magic::components::reanimateeffect_set(e, crate::word_as(package), true); words package, 1u32);
+    typed_call!(crate::magic::FAMILY, 0x0082_6b90, crate::magic::components::reanimateeffect_set_2(e, crate::word_as(package), true); words package, 1u32);
     typed_call!(
         forms::FAMILY,
         0x0067_29d0,

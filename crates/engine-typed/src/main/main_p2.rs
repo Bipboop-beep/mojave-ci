@@ -788,7 +788,13 @@ pub fn fn_00870a00(e: &mut Engine, this: Ptr, target: u32, skip_world: u8) {
             )
         });
     }
-    timed(Column::LightUpdate, || e.call(0x0071_4c20, &args![1u32]));
+    timed(Column::LightUpdate, || {
+        engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::interface::FAMILY,
+            0x0071_4c20,
+            crate::interface::components::interfacemanager_update_render_state_2(e, 1u32)
+        ))
+    });
     if typed_call!(FAMILY, 0x0087_09f0, fn_008709f0(e)) != 0 {
         timed(Column::Interface, || {
             typed_call!(
@@ -1462,7 +1468,7 @@ pub fn fn_00872430(e: &mut Engine, _this: Ptr, directory: u32, name: u32) -> u8 
                     let list = e.mem.u32(0x011c_3f2c);
                     let entry = e.call(0x0046_2f40, &args![list, line]).u32();
                     if entry != 0 {
-                        e.call(0x0047_1d00, &args![entry, 1u32]);
+                        typed_call!(crate::forms::FAMILY, 0x0047_1d00, crate::forms::components::tesfile_clear_flag_bit_4(e, crate::word_as(entry), true); words entry, 1u32);
                         found = 1;
                     }
                 }
@@ -1584,7 +1590,7 @@ pub fn fn_00872570(e: &mut Engine, release: u8) -> u8 {
                 if cell != 0 {
                     let (first, second) = e.with_stack(8, |e, out| {
                         let at = out.addr();
-                        e.call(0x0054_77f0, &args![cell, at, at + 4]);
+                        typed_call!(crate::cell_refs::FAMILY, 0x0054_77f0, crate::cell_refs::components::tesobjectcell_query_extra_list_get_canopy_mask(e, crate::word_as(cell), crate::word_as(at), crate::word_as(at + 4)));
                         (e.mem.u32(at), e.mem.u32(at + 4))
                     });
                     if first != 0 && second != 0 && e.mem.u32(second + 4) != 0 {
@@ -1636,7 +1642,14 @@ pub fn fn_00872570(e: &mut Engine, release: u8) -> u8 {
                 0x0070_ec90,
                 crate::multibound::getters::word_at_64(e, crate::word_as(world))
             );
-            e.call(0x004e_65d0, &args![water]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004e_65d0,
+                crate::cell_refs::components::tes_water_system_enable_water_system(
+                    e,
+                    crate::word_as(water)
+                )
+            );
         }
     }
     1
@@ -2011,7 +2024,11 @@ pub fn fn_00876850(
         0x00b4_f510,
         crate::dispatch::methods::initialize_globals_4(e)
     );
-    let borrowed = e.call(0x004e_bbc0, &args![water, 4u32]).u32();
+    let borrowed = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004e_bbc0,
+        crate::cell_refs::components::teswater_get_offset(e, crate::word_as(water), 4u32)
+    );
     typed_call!(
         crate::setup::FAMILY,
         0x0087_6a00,
@@ -2057,19 +2074,21 @@ pub fn fn_00876850(
             let first_value = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, this_addr));
             let second_value =
                 typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this_addr));
-            e.call(
+            typed_call!(
+                crate::forms::FAMILY,
                 0x004d_61b0,
-                &args![
-                    memory,
-                    second_value,
-                    first_value,
-                    held,
+                crate::forms::components::construct(
+                    e,
+                    crate::word_as(memory),
+                    crate::word_as(second_value),
+                    crate::word_as(first_value),
+                    crate::word_as(held),
                     0x0108_2d28u32,
                     0x8000_0000u32,
                     0x8000_0000u32,
                     0x320u32,
                     0x258u32
-                ],
+                )
             );
         }
         typed_call!(
@@ -3805,7 +3824,7 @@ pub fn fn_00875fd0(
                 0x0070_5910,
                 crate::interface::interface_cpp::fn_00705910(e)
             );
-            e.call(0x0080_19d0, &args![interface]);
+            typed_call!(crate::dispatch::FAMILY, 0x0080_19d0, crate::dispatch::components::update_switch(e, crate::word_as(interface)));
             let held = pointer_get(e, FIRST_PERSON_TARGET_POINTER);
             let factory = typed_call!(
                 crate::cell_refs::FAMILY,

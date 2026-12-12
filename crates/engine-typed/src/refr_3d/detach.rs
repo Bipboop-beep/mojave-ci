@@ -159,7 +159,15 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
                             0x0070_ec90,
                             crate::multibound::getters::word_at_64(e, crate::word_as(tes))
                         );
-                        let water_node = e.call(0x004e_8030, &args![manager, item]).u32();
+                        let water_node = typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x004e_8030,
+                            crate::cell_refs::components::teswater_update_node_first_child(
+                                e,
+                                crate::word_as(manager),
+                                crate::word_as(item)
+                            )
+                        );
                         let scheduler = typed_call!(
                             crate::magic::FAMILY,
                             0x0040_30b0,

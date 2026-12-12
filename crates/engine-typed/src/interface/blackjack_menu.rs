@@ -3329,7 +3329,6 @@ const CLOCK: u32 = 0x011f_6394;
 const THOUSAND_DOUBLE: u32 = 0x0101_7b70;
 const ONE_DOUBLE: u32 = 0x0101_2070;
 const TWO_DOUBLE: u32 = 0x0101_1590;
-const PLAY_SEQUENCE: u32 = 0x0047_aab0;
 /// `"GAMEBlackJackCardDeal"` (`01070d74`), `"...CardFlip"` (`01070d5c`),
 /// `"...CardCollect"` (`01070d40`), `"...CardCollectDealer"` (`01070d20`), `"...Win"`
 /// (`01070cf8`) and `"...Lose"` (`01070ce4`).
@@ -3383,18 +3382,7 @@ fn sequence_length(e: &mut Engine, sequence: u32) -> f64 {
 fn play_sequence(e: &mut Engine, this: Ptr, controller: u32, sequence: u32) {
     let sequence = e.mem.u32(this.addr().wrapping_add(sequence));
     let controller = e.mem.u32(this.addr() + controller);
-    e.call(
-        PLAY_SEQUENCE,
-        &args![
-            controller,
-            sequence,
-            0u32,
-            0u32,
-            x87_store32(1.0),
-            x87_store32(0.0),
-            0u32
-        ],
-    );
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_aab0, crate::forms::components::bgsopencloseform_invoke_sequence_activate(e, crate::word_as(controller), crate::word_as(sequence), 0u8, 0u8, crate::word_as(x87_store32(1.0)), crate::word_as(x87_store32(0.0)), 0u32); words controller, sequence, 0u32, 0u32, x87_store32(1.0), x87_store32(0.0), 0u32);
 }
 
 /// Stops the sequence kept at `sequence` on the controller kept at `controller`

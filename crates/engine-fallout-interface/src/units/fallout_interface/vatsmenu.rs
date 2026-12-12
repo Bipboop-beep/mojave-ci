@@ -7443,7 +7443,9 @@ fn menu_tile(e: &Engine, offset: u32) -> u32 {
 /// `menu[offset] = VatsMenuRenderTemplate(parent, template)`; false when it
 /// is 0 (the creation then answers false).
 fn render_into(e: &mut Engine, offset: u32, parent: u32, template: u32) -> bool {
-    let tile = vats_menu_vats_menu_render_template(e, parent, template);
+    let tile = e
+        .call(0x007f_4830, &engine_core::args![parent, template])
+        .u32();
     let menu = vats_menu(e);
     e.mem.set_u32(menu + offset, tile);
     menu_tile(e, offset) != 0
@@ -7946,7 +7948,9 @@ fn create_body(e: &mut Engine, frame: Ptr) -> bool {
 
     // 007ea15c: the action points.
     let parent = e.call(GET_MENU_BY_CLASS, &args![0x420u32]).u32();
-    let root = fn_007f4890(e, parent, TEXT_ACTION_POINTS);
+    let root = e
+        .call(0x007f_4890, &engine_core::args![parent, TEXT_ACTION_POINTS])
+        .u32();
     if root == 0 {
         return false;
     }
@@ -8065,7 +8069,9 @@ fn create_body(e: &mut Engine, frame: Ptr) -> bool {
 
     // 007ea86f: the hit points and the compass.
     let parent = e.call(GET_MENU_BY_CLASS, &args![0x420u32]).u32();
-    let root = fn_007f4890(e, parent, TEXT_HIT_POINTS);
+    let root = e
+        .call(0x007f_4890, &engine_core::args![parent, TEXT_HIT_POINTS])
+        .u32();
     if root == 0 {
         return false;
     }
@@ -8146,7 +8152,9 @@ fn create_body(e: &mut Engine, frame: Ptr) -> bool {
 
     // 007eac82: the enemy health.
     let parent = e.call(GET_MENU_BY_CLASS, &args![0x420u32]).u32();
-    let root = fn_007f4890(e, parent, TEXT_ENEMY_HEALTH);
+    let root = e
+        .call(0x007f_4890, &engine_core::args![parent, TEXT_ENEMY_HEALTH])
+        .u32();
     if root == 0 {
         return false;
     }

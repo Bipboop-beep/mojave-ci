@@ -72,7 +72,6 @@ const MATRIX_FROM_ANGLES: u32 = 0x00a5_9660;
 const PROCESS_SELECTIVE_UPDATE: u32 = 0x00c4_b500;
 const CONTROLLER_MANAGERS: u32 = 0x011f_36ac;
 const FIND_SEQUENCE: u32 = 0x0047_a520;
-const ACTIVATE_SEQUENCE: u32 = 0x0047_aab0;
 /// `"SpecialIdle_Projectile"`, `"SpecialIdle_AreaEffect"` and `"AreaEffect"`.
 const TEXT_SPECIAL_IDLE_PROJECTILE: u32 = 0x0107_a874;
 const TEXT_SPECIAL_IDLE_AREA_EFFECT: u32 = 0x0102_054c;
@@ -92,7 +91,6 @@ const LOWEST_FLOAT: u32 = 0x0101_5f5c;
 const MAGIC_LIGHT_UPDATE: u32 = 0x0081_c320;
 const MAGIC_LIGHT_GET_FLOAT: u32 = 0x0062_1b00;
 const MAGIC_LIGHT_SET_FLOAT: u32 = 0x0062_1b20;
-const SPHERE_SHAPE_CONSTRUCTOR: u32 = 0x0056_e950;
 const FIND_FIRST_COLLISION_OBJECT: u32 = 0x004b_5260;
 /// The controller's `0057b1d0` (`RET 4`, a `float`), `00621ad0` (its world),
 /// `bhkCharacterController::SetWorld` (`00c70c90`, `RET 4`), `SetNiObject` (`00c6d7a0`,
@@ -227,10 +225,7 @@ pub(super) fn start_sequence(e: &mut Engine, manager: u32, sequence: u32, max_ad
         0x0048_fef0,
         crate::animation::anim_object::deactivate_all(e, crate::word_as(manager), 0.0f32)
     );
-    e.call(
-        ACTIVATE_SEQUENCE,
-        &args![manager, sequence, 0u32, 0u32, 1.0f32, 0.0f32, 0u32],
-    );
+    typed_call!(crate::forms::FAMILY, 0x0047_aab0, crate::forms::components::bgsopencloseform_invoke_sequence_activate(e, crate::word_as(manager), crate::word_as(sequence), 0u8, 0u8, 1.0f32, 0.0f32, 0u32); words manager, sequence, 0u32, 0u32, 1.0f32, 0.0f32, 0u32);
     typed_call!(
         crate::game_update::FAMILY,
         0x0047_aa40,
@@ -798,8 +793,7 @@ fn build_controller(e: &mut Engine, this: Ptr, info: Ptr, world: u32) -> u32 {
         crate::crt::ni_file::allocate(e, 0x14u32)
     );
     let shape = if block != 0 {
-        e.call(SPHERE_SHAPE_CONSTRUCTOR, &args![block, 1.0f32, 1u32])
-            .u32()
+        typed_call!(crate::cell_refs::FAMILY, 0x0056_e950, crate::cell_refs::components::bhk_sphere_shape_bhk_sphere_shape(e, crate::word_as(block), 1.0f32, 1u8); words block, 1.0f32, 1u32).addr()
     } else {
         0
     };

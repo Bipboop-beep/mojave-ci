@@ -38,7 +38,6 @@ const STRING_SET: u32 = 0x0040_37f0;
 /// `TESForm::cFormType`'s setter (`004f15a0`).
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
 const FILE_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
-const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 /// The file's actual chunk size (+0x25C): the one-line body `00401660`, done here in place.
 const FILE_CHUNK_SIZE: u32 = 0x25c;
 /// JIP LN NVSE's G52 seam in the reader (a fix row): the address the translation checks.
@@ -284,7 +283,11 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             _ => {}
         }
-        if !e.call(FILE_NEXT_CHUNK, &args![file]).bool() {
+        if !typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26f0,
+            crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+        ) {
             break;
         }
     }

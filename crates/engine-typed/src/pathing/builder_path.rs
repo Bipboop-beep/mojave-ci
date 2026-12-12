@@ -626,7 +626,15 @@ fn collect_path_meshes(e: &mut Engine, this: Ptr<PathBuilder>, solution: u32, f:
                 super::navmesh::info(e, Ptr::new(navmesh))
             );
             e.mem.set_u32(f.at(-0x140), info);
-            e.call(0x007c_b2e0, &args![infos, f.at(-0x140)]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x007c_b2e0,
+                crate::ai::components::hitdata_update_array_reserve_slot(
+                    e,
+                    crate::word_as(infos),
+                    crate::word_as(f.at(-0x140))
+                )
+            );
         }
         e.call(NAV_HOLDER_RELEASE, &args![holder]);
         index += 1;
@@ -658,7 +666,15 @@ fn add_nearby_meshes(e: &mut Engine, this: Ptr<PathBuilder>, f: Frame) {
                 super::navmesh::info(e, Ptr::new(navmesh))
             );
             e.mem.set_u32(f.at(-0x144), info);
-            e.call(0x007c_b2e0, &args![infos, f.at(-0x144)]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x007c_b2e0,
+                crate::ai::components::hitdata_update_array_reserve_slot(
+                    e,
+                    crate::word_as(infos),
+                    crate::word_as(f.at(-0x144))
+                )
+            );
         }
         index += 1;
     }

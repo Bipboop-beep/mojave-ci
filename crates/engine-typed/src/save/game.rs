@@ -79,9 +79,7 @@ const IO_MANAGER_PAUSE: u32 = 0x00c3_e310;
 const CHANGED_FORM_ID_MAP_FLUSH: u32 = 0x0043_8af0;
 const CELL_REMOVE_REFERENCE: u32 = 0x0054_ca90;
 const REFERENCE_WORLD_SPACE: u32 = 0x0057_5d70;
-const ARRAY_SET_AT: u32 = 0x0047_a110;
 const ARRAY_SET_RESERVED_SIZE: u32 = 0x0084_b5c0;
-const ARRAY_ADD: u32 = 0x007c_b2e0;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const THREAD_FLAGS_OFFSET: u32 = 0x294;
 const DATA_HANDLER_GET_NEXT_ID: u32 = 0x0046_9800;
@@ -102,7 +100,6 @@ const HANDLE_UNREVERTIBLE_CHANGES: u32 = 0x0084_a3a0;
 const LOAD_INITIAL_DATA_FROM_FILE: u32 = 0x0084_e850;
 const RECONSTRUCT_ADD_REFERENCE_AT: u32 = 0x0084_38b0;
 const FORM_LIST_ELEMENT: u32 = 0x0084_3330;
-const WORLD_SPACE_CELL_FROM_COORD: u32 = 0x0058_7550;
 /// Three words in `.data` the game copies into the position and rotation it passes to reference
 /// slot `0x138`.
 const DEFAULT_POSITION: u32 = 0x011f_426c;
@@ -291,7 +288,16 @@ fn drop_form_buffer(e: &mut Engine, array: Ptr, index: u32, buffer: Ptr, zero_sl
         );
     }
     e.mem.set_u32(zero_slot, 0);
-    e.call(ARRAY_SET_AT, &args![array, index, zero_slot]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_a110,
+        crate::forms::components::object_set(
+            e,
+            crate::word_as(array),
+            crate::word_as(index),
+            crate::word_as(zero_slot)
+        )
+    );
 }
 
 // ---- The game object: construction, destruction, small helpers -------------
@@ -1648,7 +1654,15 @@ fn load_game_body(
                 )
             );
         }
-        e.call(ARRAY_ADD, &args![array, buffer_slot]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x007c_b2e0,
+            crate::ai::components::hitdata_update_array_reserve_slot(
+                e,
+                crate::word_as(array),
+                crate::word_as(buffer_slot)
+            )
+        );
         index += 1;
     }
 
@@ -2432,9 +2446,14 @@ pub fn bgssaveloadgame_load_form(e: &mut Engine, this: Ptr, form: Ptr) {
     );
     let slot = e.mem.alloc(4);
     e.mem.set_u32(slot, load_buffer);
-    e.call(
-        ARRAY_ADD,
-        &args![this.byte_add(GAME_FORM_BUFFER_ARRAY), slot],
+    typed_call!(
+        crate::ai::FAMILY,
+        0x007c_b2e0,
+        crate::ai::components::hitdata_update_array_reserve_slot(
+            e,
+            crate::word_as(this.byte_add(GAME_FORM_BUFFER_ARRAY)),
+            crate::word_as(slot)
+        )
     );
     e.mem.free(slot);
     e.call(
@@ -3316,8 +3335,16 @@ fn check_initial_data_body(
                 crate::dispatch::form_words::byte_at_4(e, crate::word_as(location))
             )) == 0x41
             {
-                e.call(WORLD_SPACE_CELL_FROM_COORD, &args![location, position])
-                    .u32()
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0058_7550,
+                    crate::cell_refs::components::tes_world_space_get_cell_from_world_coord(
+                        e,
+                        crate::word_as(location),
+                        crate::word_as(position)
+                    )
+                )
+                .addr()
             } else {
                 location
             };

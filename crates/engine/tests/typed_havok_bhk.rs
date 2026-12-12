@@ -2385,7 +2385,6 @@ mod blend_area {
             .inputs(&[Input::Word])
             .setup(|e, _| {
                 map_counter(e);
-                e.register(BASE_CONSTRUCT, nothing);
                 let this = e.mem.alloc(0x40);
                 e.mem.set_u16(this + 0xc, 0xffff);
                 e.mem.set_u32(this + 0x24, 5);
@@ -2408,7 +2407,6 @@ mod blend_area {
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, c| {
             map_counter(e);
-            e.register(BASE_DESTRUCTOR, nothing);
             e.register(SIZED_DELETE, nothing);
             vec![e.mem.alloc(0x40), c.word(1)]
         })
@@ -2431,7 +2429,6 @@ mod blend_area {
             let block = e.mem.alloc(0x40);
             let allocation = if c.word(0) == 0 { block } else { 0 };
             e.register_double(HEAP_ALLOCATE, move |_, _| answer(allocation));
-            e.register(BASE_CONSTRUCT, nothing);
             e.register(COLLISION_COPY, nothing);
             let this = e.mem.alloc(0x40);
             e.mem.set_f32(this + 0x18, 0.5);
@@ -2454,7 +2451,6 @@ mod blend_area {
                 let block = e.mem.alloc(0x40);
                 let allocation = if c.word(0) == 0 { block } else { 0 };
                 e.register_double(HEAP_ALLOCATE, move |_, _| answer(allocation));
-                e.register(BASE_CONSTRUCT, nothing);
                 vec![]
             })
             .run()
@@ -3257,7 +3253,6 @@ mod add_rotation_area {
                 default_matrix(e);
                 e.map(COUNT_CLASS, 4);
                 e.set_global(COUNT_CLASS, 10u32);
-                e.register(BASE_CONSTRUCT, nothing);
                 vec![e.mem.alloc(0x60)]
             })
             .run()
@@ -3373,7 +3368,6 @@ e.map(0x0126_7e60,4);e.register(0x00c6_c290,nothing);
             e.mem.set_u32(word, 0x55);
             let block = if c.word(0) != 0 { e.mem.alloc(0x60) } else { 0 };
             e.register_double(HEAP_ALLOCATE, move |_, _| answer(block));
-            e.register(BASE_CONSTRUCT, nothing);
             e.register(COLLISION_COPY, nothing);
             let this = e.mem.alloc(0x60);
             for index in 0..9u32 {
@@ -4567,7 +4561,6 @@ mod blend_controller_area {
                 e.set_global(DEFAULT_RADIUS, 0.1f32.to_bits());
                 let block = e.mem.alloc(0x80) + if c.word(0) == 2 { 8 } else { 0 };
                 e.register_double(MEMORY_ALLOCATE, move |_, _| answer(block));
-                e.register(SHAPE_COPY_CINFO, nothing);
                 e.register(COPY_VECTOR, nothing);
                 let this = e.mem.alloc(0x14);
                 if c.word(0) != 0 {
@@ -5466,7 +5459,6 @@ mod blend_controller_area {
                 if c.word(0) == 0 {
                     e.mem.set_u32(tree.this + 8, 0);
                 }
-                e.register(SHAPE_COPY_CINFO, nothing);
                 let cinfo = e.mem.alloc(8);
                 vec![tree.this, cinfo]
             })
@@ -6059,7 +6051,6 @@ mod blend_controller_area {
         const WORLD_ADD: u32 = 0x00c6_b320;
         const WORLD_REMOVE: u32 = 0x00c6_8d50;
         const PROCESS_ENTITY_GUARD: u32 = 0x00a2_9680;
-        const OSTREAM_CONSTRUCT: u32 = 0x00cc_0500;
         const REPORT_SINK: u32 = 0x0126_8360;
         const MOTOR1_CONSTRUCT: u32 = 0x00cf_4190;
         const MOTOR1_LOAD: u32 = 0x00cf_41c0;
@@ -6907,7 +6898,6 @@ mod blend_controller_area {
                 e.mem.set_u32(donor + 0x2c, 0x5678_9abc);
                 e.mem.set_u32(this + 0x34, donor);
                 // The report machinery.
-                quiet(e, &[OSTREAM_CONSTRUCT]);
                 let sink = slot_object(e, &[(0xc, 0x0900_0018)]);
                 quiet(e, &[0x0900_0018]);
                 e.map(REPORT_SINK, 4);

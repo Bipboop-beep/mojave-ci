@@ -38,7 +38,6 @@ const TYPE_CAMERA_SHOT: u32 = 0x0118_6334;
 /// `005b5e40` (`cdecl`, variadic): writes a warning.
 const WARN: u32 = 0x005b_5e40;
 const FILE_CHUNK_DATA: u32 = 0x0047_2890;
-const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 /// Chunk words.
 const CHUNK_OBND: u32 = 0x444e_424f;
 const CHUNK_CTDA: u32 = 0x4144_5443;
@@ -480,7 +479,11 @@ pub fn bgs_camera_path_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             _ => {}
         }
-        if !e.call(FILE_NEXT_CHUNK, &args![file]).bool() {
+        if !typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26f0,
+            crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+        ) {
             break;
         }
     }

@@ -1775,7 +1775,8 @@ fn update_group_member(
                 e.call(CELL_BYTE_IS_SIX, &args![cell]).bool()
             }
         };
-        let relevant = parent_cell_matches || (fn_004e32c0(e, base_form) && !in_interior(e));
+        let relevant = parent_cell_matches
+            || (e.call(0x004e_32c0, &engine_core::args![base_form]).bool() && !in_interior(e));
         if relevant {
             let node = e.vcall(reference, REFERENCE_GET_3D, &[]).u32();
             let culled = e.call(NODE_IS_CULLED, &args![node]).bool();
@@ -1798,7 +1799,9 @@ fn update_group_member(
                         }
                     }
                 }
-                if fn_004e32e0(e, base_form) && fn_004e3280(e, base_form) {
+                if e.call(0x004e_32e0, &engine_core::args![base_form]).bool()
+                    && e.call(0x004e_3280, &engine_core::args![base_form]).bool()
+                {
                     let actors = address_of(group, PlaceableWaterGroup::ActorsInWaterList);
                     let objects = address_of(group, PlaceableWaterGroup::ObjectInWaterList);
                     let needs_depth = !e.call(LIST_IS_EMPTY, &args![actors]).bool()
@@ -1812,7 +1815,7 @@ fn update_group_member(
                     && setting_flag(e, SETTING_AUTO_SILHOUETTE_REFLECTIONS)
                     && (e.call(FORM_FLAG_TEST_40000000, &args![base_form]).bool()
                         || setting_flag(e, SETTING_FORCE_LOW_DETAIL_REFLECTIONS)
-                        || fn_004e3300(e, base_form))
+                        || e.call(0x004e_3300, &engine_core::args![base_form]).bool())
                 {
                     e.set(
                         group,
@@ -1882,7 +1885,7 @@ fn needs_depth_for_reference(e: &mut Engine, reference: u32, base_form: u32) -> 
             return true;
         }
     }
-    if fn_004e32a0(e, base_form) {
+    if e.call(0x004e_32a0, &engine_core::args![base_form]).bool() {
         return true;
     }
     if e.call(FORM_FLAG_TEST_40000000, &args![base_form]).bool() {
@@ -2280,7 +2283,7 @@ pub fn tes_water_system_update_water_shader_properties_ov2(
             WaterShaderProperty::fFogRange,
             (far as f64 - near as f64) as f32,
         );
-        if fn_004e3c70(e, base_form) {
+        if e.call(0x004e_3c70, &engine_core::args![base_form]).bool() {
             let value = float_getter(e, 0x0050_8070, water_form);
             e.set(property, WaterShaderProperty::fFogAmount, value);
         }
@@ -2294,7 +2297,7 @@ pub fn tes_water_system_update_water_shader_properties_ov2(
             WaterShaderProperty::fFogRange,
             (far as f64 - near as f64) as f32,
         );
-        if fn_004e3c70(e, base_form) {
+        if e.call(0x004e_3c70, &engine_core::args![base_form]).bool() {
             let value = e
                 .call(0x004e_3ce0, &engine_core::args![Ptr::<()>::new(water_form)])
                 .f32();
@@ -2313,11 +2316,14 @@ pub fn tes_water_system_update_water_shader_properties_ov2(
         .mem
         .u8(property.addr() + WaterShaderProperty::bRefractions.off);
     let old_depth = e.mem.u8(property.addr() + WaterShaderProperty::bDepth.off);
-    let reflections = fn_004e3c50(e, base_form) && setting_flag(e, SETTING_USE_WATER_REFLECTIONS);
+    let reflections = e.call(0x004e_3c50, &engine_core::args![base_form]).bool()
+        && setting_flag(e, SETTING_USE_WATER_REFLECTIONS);
     e.set(property, WaterShaderProperty::bReflections, reflections);
-    let refractions = fn_004e3280(e, base_form) && setting_flag(e, SETTING_USE_WATER_REFRACTIONS);
+    let refractions = e.call(0x004e_3280, &engine_core::args![base_form]).bool()
+        && setting_flag(e, SETTING_USE_WATER_REFRACTIONS);
     e.set(property, WaterShaderProperty::bRefractions, refractions);
-    let depth = fn_004e32e0(e, base_form) && setting_flag(e, SETTING_USE_WATER_DEPTH);
+    let depth = e.call(0x004e_32e0, &engine_core::args![base_form]).bool()
+        && setting_flag(e, SETTING_USE_WATER_DEPTH);
     e.set(property, WaterShaderProperty::bDepth, depth);
     if u8::from(reflections) != old_reflections
         || u8::from(refractions) != old_refractions
@@ -2338,7 +2344,7 @@ pub fn tes_water_system_update_water_shader_properties_ov2(
             }
         }
     }
-    let flag = fn_004e3ca0(e, base_form);
+    let flag = e.call(0x004e_3ca0, &engine_core::args![base_form]).bool();
     e.set(property, WaterShaderProperty::bObjectTexCoords, flag);
 
     let start = float_getter(e, 0x0064_4950, water_form) as f64;
@@ -3175,7 +3181,7 @@ pub fn tes_water_system_add_placeable_water_ov2(
                 }
             }
         }
-        tes_water_system_enable_water_system(e, this);
+        e.call(0x004e_65d0, &engine_core::args![this]);
         tes_water_system_reset_stencil_bit_refs(e, this);
         true
     })
@@ -3351,7 +3357,7 @@ pub fn fn_004e4c80(
         }
     });
     e.vcall(parent, NODE_ATTACH_CHILD, &args![fade_node, 1u32]);
-    tes_water_system_enable_water_system(e, this);
+    e.call(0x004e_65d0, &engine_core::args![this]);
     reference
 }
 
@@ -3582,7 +3588,11 @@ pub fn fn_004e56c0(e: &mut Engine, this: Ptr<TESWaterSystem>, group: Ptr<Placeab
             let cell = e.call(REFERENCE_PARENT_CELL, &args![reference]).u32();
             e.call(CELL_BYTE_IS_SIX, &args![cell]).bool()
         };
-        if !in_cell_of_kind_6 && !(base_form != 0 && fn_004e32c0(e, base_form) && !in_interior(e)) {
+        if !in_cell_of_kind_6
+            && !(base_form != 0
+                && e.call(0x004e_32c0, &engine_core::args![base_form]).bool()
+                && !in_interior(e))
+        {
             continue;
         }
         let node = e.call(WATER_REFERENCE_3D, &args![this, reference]).u32();
@@ -3992,7 +4002,7 @@ pub fn fn_004e6370(
             if only_flagged {
                 let base_form =
                     typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-                if !fn_004e32c0(e, base_form) {
+                if !e.call(0x004e_32c0, &engine_core::args![base_form]).bool() {
                     return;
                 }
             }
@@ -4121,11 +4131,11 @@ pub fn fn_004e6620(
 
         if e.call(0x004e_69d0, &[]).u32() != 0 {
             let object = e.call(0x004e_69d0, &[]).u32();
-            fn_004e6a00(e, object, 0);
+            e.call(0x004e_6a00, &engine_core::args![object, 0u32]);
             let object = e.call(0x004e_69d0, &[]).u32();
-            fn_004e69e0(e, object, 0);
+            e.call(0x004e_69e0, &engine_core::args![object, 0u32]);
             let object = e.call(0x004e_69d0, &[]).u32();
-            fn_004e6a20(e, object, 0);
+            e.call(0x004e_6a20, &engine_core::args![object, 0u32]);
         }
         if e.call(0x004e_6a70, &[]).u32() != 0 {
             let effect = e.call(0x004e_6a70, &[]).u32();
@@ -4141,7 +4151,7 @@ pub fn fn_004e6620(
         }
         if e.call(0x004e_69d0, &[]).u32() != 0 {
             let object = e.call(0x004e_69d0, &[]).u32();
-            fn_004e6a40(e, object, 0);
+            e.call(0x004e_6a40, &engine_core::args![object, 0u32]);
         }
     }
     e.set_global(ACTIVE_WATER_GROUPS, 0u32);
@@ -4217,7 +4227,7 @@ pub fn tes_water_system_update_water_sounds(e: &mut Engine, this: Ptr<TESWaterSy
     let player = e.global::<u32>(PLAYER_CHARACTER);
     let sound = address_of(this, TESWaterSystem::WaterSound);
     let cell = if player != 0 {
-        let radius = fn_004e7600(e, this.addr());
+        let radius = e.call(0x004e_7600, &engine_core::args![this.addr()]).u32();
         e.call(PLAYER_GET_WATER_CELL, &args![player, radius as f32])
             .u32()
     } else {
@@ -4256,7 +4266,7 @@ pub fn tes_water_system_update_water_sounds(e: &mut Engine, this: Ptr<TESWaterSy
         copy_words(e, ZERO_POINT2, sum, 2);
         let mut fraction: f32;
         if e.call(CELL_IS_INTERIOR, &args![cell]).bool() {
-            let tolerance = fn_004e7640(e, this.addr()) as f64;
+            let tolerance = e.call(0x004e_7640, &engine_core::args![this.addr()]).f32() as f64;
             let position = e.call(PLAYER_POSITION, &args![player]).u32();
             let player_z = e.mem.f32(position + 8);
             if water_skipped(e) {
@@ -4273,9 +4283,9 @@ pub fn tes_water_system_update_water_sounds(e: &mut Engine, this: Ptr<TESWaterSy
                 }
             }
         } else {
-            let points = fn_004e7620(e, this.addr()) as f32;
-            let radius = fn_004e7600(e, this.addr()) as f32;
-            let tolerance = fn_004e7660(e, this.addr()) as f64;
+            let points = e.call(0x004e_7620, &engine_core::args![this.addr()]).u32() as f32;
+            let radius = e.call(0x004e_7600, &engine_core::args![this.addr()]).u32() as f32;
+            let tolerance = e.call(0x004e_7660, &engine_core::args![this.addr()]).f32() as f64;
             let two: f64 = e.global(TWO);
             let one: f64 = e.global(ONE);
             let minus_one: f64 = e.global(MINUS_ONE_DOUBLE);
@@ -4398,7 +4408,7 @@ pub fn tes_water_system_update_water_sounds(e: &mut Engine, this: Ptr<TESWaterSy
         }
         fn_004e7560(e, sum);
         let remaining = one - fraction as f64;
-        let radius = fn_004e7600(e, this.addr());
+        let radius = e.call(0x004e_7600, &engine_core::args![this.addr()]).u32();
         let distance = (radius as f64 * remaining) as f32;
         let product = e.call(POINT2_SCALE, &args![sum, scaled, distance]).u32();
         copy_words(e, product, sum, 2);
@@ -5127,7 +5137,9 @@ pub fn fn_004e8160(
         .u32();
     let first_reference = e.mem.u32(first_slot);
     if first_reference != 0 {
-        let geometry = fn_004e8030(e, this, first_reference);
+        let geometry = e
+            .call(0x004e_8030, &engine_core::args![this, first_reference])
+            .u32();
         if geometry != 0 {
             let owner = e.call(NODE_OWNER, &args![geometry]).u32();
             if owner != 0
@@ -5954,7 +5966,9 @@ fn draw_wading_reference(e: &mut Engine, this: Ptr<TESWaterSystem>, camera: u32,
     if !e.call(CELL_BYTE_IS_SIX, &args![cell]).bool() {
         return;
     }
-    let geometry = fn_004e8030(e, this, reference);
+    let geometry = e
+        .call(0x004e_8030, &engine_core::args![this, reference])
+        .u32();
     if geometry == 0 {
         return;
     }
@@ -5967,7 +5981,9 @@ fn draw_wading_reference(e: &mut Engine, this: Ptr<TESWaterSystem>, camera: u32,
     let property = water_shader_property(e, geometry);
     let saved_mask = e.get(property, WaterShaderProperty::iStencilMask);
     e.set(property, WaterShaderProperty::iStencilMask, 1);
-    if fn_004e62e0(e, 0, reference, camera) != 0
+    if e.call(0x004e_62e0, &engine_core::args![0u32, reference, camera])
+        .u8()
+        != 0
         && !property.is_null()
         && e.call(PROPERTY_RENDER_PASS, &args![property, geometry])
             .u32()
@@ -6190,10 +6206,16 @@ fn setup_group_reflections(
                 let cell = e.call(REFERENCE_PARENT_CELL, &args![reference]).u32();
                 e.call(CELL_BYTE_IS_SIX, &args![cell]).bool()
             };
-            if !cell_kind_six && (base_form == 0 || !fn_004e32c0(e, base_form) || in_interior(e)) {
+            if !cell_kind_six
+                && (base_form == 0
+                    || !e.call(0x004e_32c0, &engine_core::args![base_form]).bool()
+                    || in_interior(e))
+            {
                 continue;
             }
-            let geometry = fn_004e8030(e, this, reference);
+            let geometry = e
+                .call(0x004e_8030, &engine_core::args![this, reference])
+                .u32();
             let mut property = 0;
             if geometry != 0 {
                 let candidate = e.call(NODE_GET_PROPERTY, &args![geometry, 3u32]).u32();
@@ -6214,7 +6236,10 @@ fn setup_group_reflections(
                 ],
             );
 
-            if base_form != 0 && fn_004ea930(e, base_form) && !sky_added {
+            if base_form != 0
+                && e.call(0x004e_a930, &engine_core::args![base_form]).bool()
+                && !sky_added
+            {
                 sky_added = true;
                 let tes = e.global::<u32>(TES_POINTER);
                 let sky = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, tes));
@@ -6225,7 +6250,7 @@ fn setup_group_reflections(
             if !low_detail
                 && (setting_flag(e, SETTING_FORCE_HIGH_DETAIL_LAND_REFLECTIONS)
                     || (base_form != 0
-                        && fn_004ea8b0(e, base_form)
+                        && e.call(0x004e_a8b0, &engine_core::args![base_form]).bool()
                         && !land_added
                         && !in_interior(e)))
             {
@@ -6259,16 +6284,25 @@ fn setup_group_reflections(
                     let terrain_ready = e.call(TERRAIN_READY, &[]).bool();
                     if !in_interior(e) && terrain_ready {
                         e.call(TERRAIN_STEP_FIRST, &[]);
-                        if base_form != 0 && fn_004ea8d0(e, base_form) && !terrain_a_added {
+                        if base_form != 0
+                            && e.call(0x004e_a8d0, &engine_core::args![base_form]).bool()
+                            && !terrain_a_added
+                        {
                             terrain_a_added = true;
                             add_terrain_object(e, terrain, 0x004e_a9a0, static_objects);
                         }
                         e.call(TERRAIN_STEP_SECOND, &[]);
-                        if base_form != 0 && fn_004ea8f0(e, base_form) && !terrain_b_added {
+                        if base_form != 0
+                            && e.call(0x004e_a8f0, &engine_core::args![base_form]).bool()
+                            && !terrain_b_added
+                        {
                             terrain_b_added = true;
                             add_terrain_object(e, terrain, 0x004e_a9c0, static_objects);
                         }
-                        if base_form != 0 && fn_004ea910(e, base_form) && !terrain_c_added {
+                        if base_form != 0
+                            && e.call(0x004e_a910, &engine_core::args![base_form]).bool()
+                            && !terrain_c_added
+                        {
                             terrain_c_added = true;
                             add_terrain_object(e, terrain, 0x004e_a9e0, static_objects);
                         }
@@ -6276,7 +6310,14 @@ fn setup_group_reflections(
                 }
             }
 
-            if !low_detail && fn_004e62e0(e, this.addr(), reference, viewer) != 0 {
+            if !low_detail
+                && e.call(
+                    0x004e_62e0,
+                    &engine_core::args![this.addr(), reference, viewer],
+                )
+                .u8()
+                    != 0
+            {
                 let extra_data = e.call(REFERENCE_EXTRA_DATA_LIST, &args![reference]).u32();
                 let mut reflected = e
                     .call(EXTRA_DATA_LIST_GET_REFLECTED_REFS, &args![extra_data])
@@ -6969,7 +7010,9 @@ fn blur_world_reflection(e: &mut Engine, scratch: u32) {
     e.set_global(WATER_BLUR_FACTOR, (amount as f64 + one) as f32);
     let index = setting_int(e, SETTING_WATER_BLUR_AMOUNT).wrapping_add(BLUR_EFFECT_BASE_INDEX);
     let manager = e.call(0x004e_3270, &args![]).u32();
-    let effect = fn_004ebbc0(e, manager, index);
+    let effect = e
+        .call(0x004e_bbc0, &engine_core::args![manager, index])
+        .u32();
     e.call(
         IMAGE_SPACE_EFFECT_SET_TEXTURE,
         &args![effect, BLUR_EFFECT_TEXTURE_SLOT, texture_holder, 0u32],
@@ -7117,13 +7160,22 @@ fn setup_depth_for_reference(
     if !e.call(CELL_BYTE_IS_SIX, &args![cell]).bool() {
         return;
     }
-    let geometry = fn_004e8030(e, this, reference);
+    let geometry = e
+        .call(0x004e_8030, &engine_core::args![this, reference])
+        .u32();
     let property = if geometry != 0 {
         water_shader_property(e, geometry)
     } else {
         Ptr::new(0)
     };
-    if property.is_null() || fn_004e62e0(e, this.addr(), reference, viewer) == 0 {
+    if property.is_null()
+        || e.call(
+            0x004e_62e0,
+            &engine_core::args![this.addr(), reference, viewer],
+        )
+        .u8()
+            == 0
+    {
         return;
     }
     e.call(
@@ -7134,14 +7186,14 @@ fn setup_depth_for_reference(
         ],
     );
     let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-    if !fn_004e32e0(e, form) {
+    if !e.call(0x004e_32e0, &engine_core::args![form]).bool() {
         return;
     }
-    if form != 0 && fn_004e32a0(e, form) && !done.grid_cells {
+    if form != 0 && e.call(0x004e_32a0, &engine_core::args![form]).bool() && !done.grid_cells {
         done.grid_cells = true;
         add_grid_depth_objects(e, group);
     }
-    if form != 0 && fn_004ec7e0(e, form) && !done.actors {
+    if form != 0 && e.call(0x004e_c7e0, &engine_core::args![form]).bool() && !done.actors {
         done.actors = true;
         add_actor_depth_objects(e, this, group);
     }
@@ -7745,7 +7797,9 @@ fn draw_depth_reference(
     if !e.call(CELL_BYTE_IS_SIX, &args![cell]).bool() {
         return;
     }
-    let geometry = fn_004e8030(e, this, reference);
+    let geometry = e
+        .call(0x004e_8030, &engine_core::args![this, reference])
+        .u32();
     if geometry == 0 {
         return;
     }
@@ -7761,7 +7815,12 @@ fn draw_depth_reference(
         WaterShaderProperty::iStencilMask,
         stencil_mask as u32,
     );
-    if fn_004e62e0(e, this.addr(), reference, viewer) != 0
+    if e.call(
+        0x004e_62e0,
+        &engine_core::args![this.addr(), reference, viewer],
+    )
+    .u8()
+        != 0
         && !property.is_null()
         && e.call(PROPERTY_RENDER_PASS, &args![property, geometry])
             .u32()

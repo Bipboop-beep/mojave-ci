@@ -82,7 +82,6 @@ const LIST_REMOVE: u32 = 0x0090_5330;
 
 const ITEM_CHANGE_CONSTRUCTOR: u32 = 0x004b_c550;
 const ITEM_CHANGE_DELETE_ALL_EXTRA: u32 = 0x004b_c780;
-const ARRAY_APPEND: u32 = 0x007c_b2e0;
 const LIST_ADD: u32 = 0x005a_e3d0;
 const LIST_NODE_CONSTRUCT: u32 = 0x0096_a2d0;
 const EXTRA_DATA_LIST_CONSTRUCT: u32 = 0x0041_0360;
@@ -90,8 +89,6 @@ const GET_FORM_WEIGHT: u32 = 0x0048_ebc0;
 const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 const INVENTORY_ADD_ITEM_CHANGE: u32 = 0x004c_3380;
 
-const PACKAGE_SET_FLAG_2: u32 = 0x0082_6b40;
-const PACKAGE_SET_FLAG_4: u32 = 0x0082_6b90;
 const PACKAGE_LOCATION_CONSTRUCTOR: u32 = 0x0067_f030;
 const PACKAGE_LOCATION_METHOD_67F140: u32 = 0x0067_f140;
 const PACKAGE_TARGET_CONSTRUCTOR: u32 = 0x0067_ff70;
@@ -104,7 +101,6 @@ const LIST_CONTAINS: u32 = 0x005f_65d0;
 const GLOBAL_FLAG_7D6E60: u32 = 0x007d_6e60;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const REFERENCE_IS_INTERIOR: u32 = 0x0057_5d10;
-const CELL_TEST_5444C0: u32 = 0x0054_44c0;
 const ALLOCATE_BYTES: u32 = 0x00aa_1070;
 const FREE_BYTES: u32 = 0x00aa_10f0;
 const HASH_TABLE_EMPTY: u32 = 0x0043_8af0;
@@ -1150,7 +1146,15 @@ pub fn player_character_add_rock_it_ammo(
         }
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), item);
-            e.call(ARRAY_APPEND, &args![array, slot]);
+            typed_call!(
+                super::FAMILY,
+                0x007c_b2e0,
+                super::components::hitdata_update_array_reserve_slot(
+                    e,
+                    crate::word_as(array),
+                    crate::word_as(slot)
+                )
+            );
         });
     }
     let weight = form_weight(e, this, form);
@@ -1402,8 +1406,8 @@ fn build_package(e: &mut Engine, kind: u32, word: u32, this: u32, reference: u32
         0x0067_0b90,
         crate::forms::package::create_package(e, crate::word_as(kind))
     );
-    e.call(PACKAGE_SET_FLAG_2, &args![package, 1u32]);
-    e.call(PACKAGE_SET_FLAG_4, &args![package, 1u32]);
+    typed_call!(crate::magic::FAMILY, 0x0082_6b40, crate::magic::components::reanimateeffect_set(e, crate::word_as(package), true); words package, 1u32);
+    typed_call!(crate::magic::FAMILY, 0x0082_6b90, crate::magic::components::reanimateeffect_set_2(e, crate::word_as(package), true); words package, 1u32);
     let location = new_object(e, 0xc, PACKAGE_LOCATION_CONSTRUCTOR);
     e.call(PACKAGE_LOCATION_METHOD_67F140, &args![location, 0u32]);
     typed_call!(
@@ -2096,7 +2100,14 @@ pub fn fn_00969fa0(e: &mut Engine, this: Ptr<PlayerCharacter>) {
         0x008d_6f30,
         crate::ai_queries::queries::word_at_40(e, crate::word_as(the_player))
     );
-    if e.call(CELL_TEST_5444C0, &args![cell]).bool()
+    if (typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_44c0,
+        crate::cell_refs::components::tesobjectcell_query_world_space_flag_80000(
+            e,
+            crate::word_as(cell)
+        )
+    ) != 0)
         || !(typed_call!(
             super::FAMILY,
             0x0094_4360,

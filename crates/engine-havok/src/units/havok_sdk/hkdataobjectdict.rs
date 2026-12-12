@@ -1789,13 +1789,15 @@ pub fn hk_data_world_dict_add_class_member(
     let tracker_address = world_tracker(e, this);
     e.with_stack(4, |e, handle| {
         object_tracker_intern_class_name_handle(e, tracker_address, handle.addr(), class_name);
-        hk_data_class_dict_add_member(
-            e,
-            Ptr::new(class_address),
-            interned,
-            member_type,
-            handle.addr(),
-            extra,
+        e.call(
+            0x00dc_9f20,
+            &engine_core::args![
+                Ptr::<()>::new(class_address),
+                interned,
+                member_type,
+                handle.addr(),
+                extra
+            ],
         );
         let held = e.mem.u32(handle.addr());
         if held != 0 {
@@ -2003,13 +2005,15 @@ pub fn hk_data_world_dict_new_class(
                     handle.addr(),
                     class_name,
                 );
-                hk_data_class_dict_add_member(
-                    e,
-                    Ptr::new(class),
-                    interned,
-                    member_type,
-                    handle.addr(),
-                    extra,
+                e.call(
+                    0x00dc_9f20,
+                    &engine_core::args![
+                        Ptr::<()>::new(class),
+                        interned,
+                        member_type,
+                        handle.addr(),
+                        extra
+                    ],
                 );
                 let held = e.mem.u32(handle.addr());
                 if held != 0 {
@@ -2201,13 +2205,15 @@ pub fn hk_data_world_dict_wrap_class(
             let array_size = e
                 .call(HK_CLASS_MEMBER_GET_CSTYLE_ARRAY_SIZE, &args![member])
                 .u32();
-            hk_data_class_dict_add_member(
-                e,
-                Ptr::new(class),
-                interned,
-                member_type,
-                handle_slot,
-                array_size,
+            e.call(
+                0x00dc_9f20,
+                &engine_core::args![
+                    Ptr::<()>::new(class),
+                    interned,
+                    member_type,
+                    handle_slot,
+                    array_size
+                ],
             );
             if handle != 0 {
                 e.call(REMOVE_REFERENCE, &args![handle]);

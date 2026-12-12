@@ -595,7 +595,17 @@ fn shares_model(e: &mut Engine, this: u32, reference: u32, source: u32, flag: &m
             shareable = false;
         }
     }
-    if shareable && e.call(0x0048_b310, &args![this, reference]).bool() {
+    if shareable
+        && typed_call!(
+            crate::forms::FAMILY,
+            0x0048_b310,
+            crate::forms::components::tes_model_texture_swap_has_texture_swap(
+                e,
+                crate::word_as(this),
+                crate::word_as(reference)
+            )
+        )
+    {
         shareable = false;
     }
     if shareable && e.call(0x0056_9410, &args![source]).bool() {
@@ -635,7 +645,17 @@ fn clone_scaled(
     if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, model)) == 0 {
         let block = e.call(OPERATOR_NEW, &args![0x10u32]).u32();
         let created = if block != 0 {
-            e.call(0x0043_abf0, &args![block, name, *clone]).u32()
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_abf0,
+                crate::cell_refs::components::modelloader_construct(
+                    e,
+                    crate::word_as(block),
+                    crate::word_as(name),
+                    crate::word_as(*clone)
+                )
+            )
+            .addr()
         } else {
             0
         };

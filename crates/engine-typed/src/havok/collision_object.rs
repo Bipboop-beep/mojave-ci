@@ -19,9 +19,6 @@ use engine_core::{args, layout, typed_call, Engine};
 
 use super::FAMILY;
 
-/// `bhkCollisionObject` base constructor (`00c6b910`) and the members copy `CopyMembers`
-/// (`00c6ba30`, thiscall: the clone and the process).
-const BASE_CONSTRUCT: u32 = 0x00c6_b910;
 const COPY_MEMBERS: u32 = 0x00c6_ba30;
 const BASE_ADD_VIEWER_STRINGS: u32 = 0x00c6_c430;
 /// Velocity setters/getters of the Havok object and of the body wrapper.
@@ -153,7 +150,11 @@ pub fn fn_00c65830(e: &mut Engine) -> Ptr {
     if block == 0 {
         return Ptr::new(0);
     }
-    e.call(BASE_CONSTRUCT, &args![block]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_b910,
+        crate::havok::components::bhknicollisionobject_construct(e, crate::word_as(block))
+    );
     e.mem.set_u32(block, OBJECT_VTABLE);
     Ptr::new(block)
 }

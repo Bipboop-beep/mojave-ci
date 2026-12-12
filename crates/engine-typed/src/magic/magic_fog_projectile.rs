@@ -72,7 +72,6 @@ const RUNNING_TOTAL_ADD: u32 = 0x0080_fae0;
 const RUNNING_TOTAL_TAKE: u32 = 0x0080_fc90;
 const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
 const CELL_WATER_HEIGHT: u32 = 0x0054_71e0;
-const SPHERE_SHAPE_CONSTRUCTOR: u32 = 0x0056_e950;
 const CONTROLLER_WORLD: u32 = 0x0062_1ad0;
 const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
@@ -812,8 +811,7 @@ fn build_fog_controller(e: &mut Engine, this: Ptr, info: Ptr, world: u32) -> u32
         crate::crt::ni_file::allocate(e, 0x14u32)
     );
     let shape = if block != 0 {
-        e.call(SPHERE_SHAPE_CONSTRUCTOR, &args![block, 1.0f32, 1u32])
-            .u32()
+        typed_call!(crate::cell_refs::FAMILY, 0x0056_e950, crate::cell_refs::components::bhk_sphere_shape_bhk_sphere_shape(e, crate::word_as(block), 1.0f32, 1u8); words block, 1.0f32, 1u32).addr()
     } else {
         0
     };

@@ -6971,11 +6971,6 @@ fn string_map_slots(e: &mut Engine) {
         log(e, 0x7410, a[0]);
         ret(0)
     });
-    e.register(0x00d8_7440, |e, a| {
-        log(e, 0x7440, a[1]);
-        let values = e.mem.u32(a[0] + MAP_VALUES);
-        ret(e.mem.u32(values.wrapping_add(a[1].wrapping_mul(4))))
-    });
     e.register(0x00d8_7480, |e, a| {
         log(e, 0x7480, a[1]);
         ret(a[1].wrapping_add(1))
@@ -8667,7 +8662,6 @@ fn hkpworld_c_unlock_world_diff() {
         .inputs(&[Input::Of(&[0, 1, 0x7fff_ffff, 0x8000_0000, 0xffff_ffff])])
         .setup(|e, c| {
             world(e);
-            e.register(0x00c9_04e0, answer_zero);
             let this = block(e, 0x350, &[0; 0xd4]);
             e.mem.set_i32(this + 0xbc, c.word(0) as i32);
             vec![this]
@@ -8706,7 +8700,6 @@ fn hkpworld_c_step_simulation_time_diff() {
     .setup(|e, c| {
         world(e);
         e.register(0x00c9_0490, answer_zero);
-        e.register(0x00c9_04e0, answer_zero);
         let simulation = object(e, 0x20, &[], &[0x1234_5678]);
         let this = block(e, 0x350, &[0; 0xd4]);
         e.mem.set_u32(this + 8, simulation);
@@ -8940,7 +8933,6 @@ fn locked_world(e: &mut Engine, c: &Case) -> Vec<u32> {
     e.mem.set_u32(w + 8, simulation);
     e.mem.set_u32(w + 0xbc, c.word(0));
     e.register(0x00c9_0490, words_slot);
-    e.register(0x00c9_04e0, words_slot);
     vec![w]
 }
 
@@ -8977,7 +8969,6 @@ fn havok_active_island_bodies() {
     .max_cases(20)
     .setup(|e, c| {
         world(e);
-        e.register(0x00d0_64a0, words_slot);
         let out = block(e, 4, &[0x6666_6666]);
         let mut islands = Vec::new();
         for k in 0..c.word(0) {
@@ -9016,7 +9007,6 @@ fn havok_all_island_actions() {
     .max_cases(30)
     .setup(|e, c| {
         world(e);
-        e.register(0x00d0_6590, words_slot);
         let w = block(e, 0x100, &[0x2222_2222; 64]);
         for (slot, count) in [(0x28, c.word(0)), (0x34, c.word(2))] {
             let mut islands = Vec::new();
@@ -9369,7 +9359,6 @@ fn havok_step_delta_time() {
         batch_world(e);
         e.register(0x00d0_1d20, words_slot);
         e.register(0x00c9_0490, words_slot);
-        e.register(0x00c9_04e0, words_slot);
         let world = hk_world(e);
         e.mem.set_u32(world + W_LOCK, c.word(1));
         let tree = match c.word(0) {
@@ -9490,7 +9479,6 @@ fn havok_add_inactive_island_bodies() {
     .max_cases(80)
     .setup(|e, c| {
         batch_world(e);
-        e.register(0x00d0_64a0, words_slot);
         let world = block(e, 0x60, &[0x2222_2222; 24]);
         let fixed = match c.word(0) {
             0 => 0,
@@ -9537,7 +9525,6 @@ fn havok_add_island_constraints() {
     .max_cases(60)
     .setup(|e, c| {
         batch_world(e);
-        e.register(0x00d0_6540, words_slot);
         let island = block(e, 0x60, &[0x3333_3333; 24]);
         let entity_count = c.word(0);
         let entities = e.mem.alloc(4 * entity_count.max(1));
@@ -9647,7 +9634,6 @@ fn havok_add_entity_action() {
         batch_world(e);
         e.register(0x00d0_6cb0, words_slot);
         e.register(0x00d0_7130, words_slot);
-        e.register(0x00d0_7470, words_slot);
         e.register(0x00cb_5570, words_slot);
         let world = block(e, 0x40, &[0x2222_2222; 16]);
         let entity_island = block(e, 0x60, &[0x3333_3333; 24]);
@@ -9738,10 +9724,6 @@ fn havok_build_physics_systems() {
         e.mem.set_u32(allocator + 4, KNOBS + 0x200);
         e.mem
             .set_u32(KNOBS, if c.word(1) == 0 { c.word(0) } else { 0x1234 });
-        e.register(0x00d0_64a0, words_slot);
-        e.register(0x00d0_6540, words_slot);
-        e.register(0x00d0_64f0, words_slot);
-        e.register(0x00d0_6590, words_slot);
         let world = hk_world(e);
         e.mem.set_u32(world + W_BORDER, 0);
         let fixed = if c.word(1) == 1 { hk_island(e, 1) } else { 0 };
@@ -9850,7 +9832,6 @@ fn havok_create_and_add_constraint_instance() {
         e.mem.set_u32(allocator + 4, KNOBS + 0x200);
         e.mem.set_u32(KNOBS, KNOBS + 0x300);
         e.register(0x00cf_3e60, words_slot);
-        e.register(0x00cb_3ca0, words_slot);
         let data = block(e, 0x20, &[0x1111_1111, 0x2222_2222, c.word(2), 0x3333_3333]);
         let instance = KNOBS + 0x300;
         let constraint_data = block(e, 0x20, &[0; 8]);
@@ -10148,7 +10129,6 @@ fn havok_move_action_to_island() {
         e.mem.set_u16(0x20, 0);
         e.register(HP_ACTION_ENTITIES, hp_action_entities);
         e.register(0x00d0_7130, words_slot);
-        e.register(0x00d0_7470, words_slot);
         let main_island = block(e, 0x40, &[0x5555_5555; 16]);
         e.mem.set_u8(main_island + 0x25, 0x02);
         let action_island = if c.word(5) == 1 {
@@ -10925,10 +10905,6 @@ fn havok_hkpworld_add_constraint() {
             e.register(0x00ff_2108, owner_slot);
             e.register(0x00cf_3e60, words_slot);
             // Adding to the islands answers a word of its own, which `addConstraint` returns.
-            e.register(0x00cb_3ca0, |e, a| {
-                let _ = words_slot(e, a);
-                ret(0x3ca0_0001)
-            });
             e.map(HW_ENTITIES, 0x1000);
             e.register(HW_ENTITIES_SLOT, hw_entities_slot);
             let island = hw_island(e, true, 0);
@@ -12018,7 +11994,6 @@ fn world_k_filter_entity(
     e.mem.set_u32(entries, entry_data);
     e.mem.set_u32(entries + 4, entry_count);
     e.mem.set_u32(KNOBS + 0x24, entries);
-    e.register(WORLD_K_REMOVE_AGENT, world_k_remove_agent_slot);
     e.register(WORLD_K_QUEUE_ENQUEUE, words_slot);
     for at in [
         WORLD_K_COLLIDABLE_RESET_AGENTS,
@@ -15098,10 +15073,8 @@ fn havok_dict_k_hk_data_world_dict_destruct() {
         }
         e.register(0x00cb_1a60, dict_k_noop);
         e.register(0x00d8_7410, |_, _| ret(0));
-        e.register(0x00d8_7440, |_, _| ret(0));
         e.register(0x00d8_7480, |_, _| ret(0));
         e.register(0x00a2_9680, dict_k_noop);
-        e.register(0x00d8_77d0, dict_k_noop);
         vec![this]
     })
     .run()
@@ -17360,8 +17333,6 @@ const UA_BASE_EQUAL: u32 = 0x00ba_87d0;
 
 const UA_WORLD_ADD: u32 = 0x00c6_b3c0;
 
-const UA_OSTREAM_CONSTRUCT: u32 = 0x00cc_0500;
-
 const UA_OSTREAM_APPEND: u32 = 0x00cc_01c0;
 
 const UA_ERROR_HANDLER: u32 = 0x0126_8360;
@@ -17548,7 +17519,6 @@ fn havok_unary_action_process_entity() {
             let handler = object(e, 0x20, &[(0xc, 0x0e04_0400)], &[]);
             e.register_double(0x0e04_0400, |_, _| Ret::default());
             e.set_global(UA_ERROR_HANDLER, handler);
-            e.register_double(UA_OSTREAM_CONSTRUCT, |_, _| Ret::default());
             let (this, _, _) = unary_action(e, 0);
             let entity = e.mem.u32(e.mem.u32(this + 8) + 0x18);
             let _ = entity;
@@ -18898,12 +18868,6 @@ fn havok_caching_shape_phantom_content_statistics() {
     .inputs(&[Input::Of(&[0, 1, 4])])
     .setup(|e, c| {
         world(e);
-        e.register(0x00d0_7cf0, |e, a| {
-            log(e, 0x7cf0, a[0]);
-            log(e, 0x7cf1, a[1]);
-            log(e, 0x7cf2, a[2]);
-            ret(0)
-        });
         let agent = e.mem.alloc(0x20);
         let count = c.word(0);
         let entries: Vec<(u32, u32)> = (0..count).map(|i| (agent, 0x1000 + i)).collect();
@@ -18972,7 +18936,6 @@ fn havok_caching_shape_phantom_destructor() {
     .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         agent_world(e);
-        e.register(0x00d0_8130, |_, _| ret(0));
         let agent = logging_agent(e);
         let count = c.word(0);
         let entries: Vec<(u32, u32)> = (0..count).map(|i| (agent, 0x1000 + i)).collect();
@@ -19224,7 +19187,6 @@ fn havok_caching_shape_phantom_deleting_destructor() {
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         agent_world(e);
-        e.register(0x00d0_8130, |_, _| ret(0));
         let count = c.word(0);
         let agent = logging_agent(e);
         let entries: Vec<(u32, u32)> = (0..count).map(|i| (agent, 0x1000 + i)).collect();
@@ -21795,7 +21757,6 @@ fn havok_transform_shape_copy_cinfo() {
         .setup(|e, c| {
             e.map(TR_DEFAULT_TRANSFORM, 0x40);
             e.mem.set_u32(TR_DEFAULT_TRANSFORM, 0xd0d0);
-            e.register_double(TR_SHAPE_COPY_CINFO, |_, _| Ret::default());
             e.register_double(TR_COPY_VECTOR, |e, a| {
                 let row = e.mem.bytes(a[1], 16);
                 e.mem.write(a[0], &row);
@@ -21958,7 +21919,6 @@ fn havok_transform_shape_create_cinfo() {
         .setup(|e, c| {
             e.register_double(TR_POOL_ALLOCATE, |e, a| ret(e.mem.alloc(a[1])));
             e.register_double(TR_CINFO_CONSTRUCT, |_, a| ret(a[0]));
-            e.register_double(TR_SHAPE_COPY_CINFO, |_, _| Ret::default());
             e.register_double(TR_COPY_VECTOR, |e, a| {
                 let word = e.mem.u32(a[1]);
                 e.mem.set_u32(a[0], word);
@@ -22395,8 +22355,6 @@ fn havok_env_hit_caster_add() {
                 object(e, 0x10, &[], &[])
             };
             e.mem.set_u32(caster + 0x3a0, phantom);
-            e.register(0x00ca_bb00, |_, _| 0xff58_ad56u32.into_ret());
-            e.register(0x00c6_8e30, |_, _| Ret::default());
             vec![caster, c.word(0)]
         })
         .run()
@@ -23029,7 +22987,6 @@ fn havok_env_camera_caster_pick() {
             n.set(i + 1);
             ret(references[i.min(2)])
         });
-        e.register(0x009c_71c0, |_, _| 0u32.into_ret());
         e.register(0x0093_06d0, |_, _| CONTROLLER.into_ret());
         e.register(0x0045_6610, |_, a| ret(a[0] & 1));
         e.register(0x0045_8620, |_, _| Ret::default());
@@ -23546,7 +23503,6 @@ fn create_doubles(e: &mut Engine) {
     hf_init_doubles(e);
     e.register(0x0062_2470, |e, a| ret(e.mem.u32(a[0] + 8)));
     for addr in [
-        0x00c8_f510,
         0x0056_d730,
         0x0050_7610,
         0x0056_d360,
@@ -24055,8 +24011,6 @@ fn havok_env_decal_caster_add() {
         e.mem.set_u32(this + 0x3a0, held);
         e.register(0x004a_e750, |e, a| e.mem.u32(a[0]).into_ret());
         e.register(0x0062_1480, |_, a| a[0].into_ret());
-        e.register(0x00ca_bb00, |_, _| 0xc0u32.into_ret());
-        e.register(0x00c6_8e30, |_, _| Ret::default());
         vec![this, c.word(0)]
     })
     .run()

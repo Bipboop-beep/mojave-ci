@@ -418,8 +418,14 @@ pub fn reanimate_effect_start(e: &mut Engine, this: Ptr<ReanimateEffect>) {
     }
     let package = e.call(CREATE_PACKAGE, &args![0x1bu32]).u32();
     e.call(SET_PACK_TYPE, &args![package, 0x1bu32]);
-    fn_00826b40(e, Ptr::new(package), true);
-    fn_00826b90(e, Ptr::new(package), true);
+    e.call(
+        0x0082_6b40,
+        &engine_core::args![Ptr::<()>::new(package), true],
+    );
+    e.call(
+        0x0082_6b90,
+        &engine_core::args![Ptr::<()>::new(package), true],
+    );
     e.call(PACKAGE_SET_00984F60, &args![package, 0x19u32]);
     e.call(PACKAGE_SET_0067A3A0, &args![package, 1u32]);
     e.vcall(actor, 0x2f4, &args![package, 1u32, 1u32]);

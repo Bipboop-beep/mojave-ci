@@ -71,8 +71,6 @@ const DATA_HANDLER_REMOVE_ID: u32 = 0x0046_96f0;
 const SAVE_LOAD_REMOVE_FORM: u32 = 0x0085_a410;
 const BGS_ADD_CHANGE: u32 = 0x0084_a690;
 const FILE_START_FORM: u32 = 0x0047_2e60;
-const FILE_ADD_FORM: u32 = 0x0047_2fe0;
-const FILE_AFTER_START: u32 = 0x0047_3090;
 const COMPONENTS_INIT: u32 = 0x0047_c070;
 /// A `FormComponentCollection`, built on the stack: 0x26 pointers, zeroed by its constructor
 /// (`0047c050`, through `0047c540`'s `memset`).
@@ -580,7 +578,15 @@ pub fn save(e: &mut Engine, this: u32, file: u32) -> bool {
         return false;
     }
     e.vcall(this, 0x2c, &[]);
-    e.call(FILE_ADD_FORM, &args![file, this]).u32() == 0
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2fe0,
+        crate::forms::components::tes_file_add_tes_form(
+            e,
+            crate::word_as(file),
+            crate::word_as(this)
+        )
+    ) == 0
 }
 
 // Typed from 00483fc0
@@ -592,7 +598,11 @@ pub fn write_to_file(e: &mut Engine, this: u32, file: u32) -> u8 {
     }
     if typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, this)) {
         e.call(FILE_START_FORM, &args![file, this]);
-        e.call(FILE_AFTER_START, &args![file]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0047_3090,
+            crate::forms::components::tesfile_update_m_saveform(e, crate::word_as(file))
+        );
         return 1;
     }
     e.vcall(this, 0x28, &args![file]).u8()

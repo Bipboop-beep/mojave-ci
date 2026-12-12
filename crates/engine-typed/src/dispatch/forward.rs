@@ -716,12 +716,11 @@ pub fn ni_t_pointer_map_unsigned_int_change_data_p_new_item(e: &mut Engine, this
 // Typed from 004890e0
 pub fn tesmodel_forward_to_member(e: &mut Engine, this: Ptr) -> bool {
     const OFFSET: u32 = 0xc;
-    const TESMODEL_FORWARD_TO_MEMBER_TARGET: u32 = 0x0048_9620;
-    e.call(
-        TESMODEL_FORWARD_TO_MEMBER_TARGET,
-        &args![this.byte_add(OFFSET)],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_9620,
+        crate::forms::components::tesmodel_clear(e, crate::word_as(this.byte_add(OFFSET)))
     )
-    .bool()
 }
 
 // Typed from 004898c0
@@ -1214,12 +1213,15 @@ pub fn ret_adjust_and_forward_2(e: &mut Engine, this: Ptr, argument: u32) {
 // Typed from 004f9ca0
 pub fn ret_adjust_and_forward_3(e: &mut Engine, this: Ptr, argument: u32) -> u16 {
     const BASE_ADJUSTMENT: u32 = 0x74;
-    const RET_ADJUST_AND_FORWARD_3_TARGET: u32 = 0x0051_b020;
-    e.call(
-        RET_ADJUST_AND_FORWARD_3_TARGET,
-        &args![this.addr().wrapping_sub(BASE_ADJUSTMENT), argument],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_b020,
+        crate::forms::components::query_step_5(
+            e,
+            crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)),
+            crate::word_as(argument)
+        )
     )
-    .u16()
 }
 
 // Typed from 004f9cb0
@@ -1472,11 +1474,7 @@ pub fn adjust_and_forward_second_base_destructor(e: &mut Engine, this: Ptr, flag
 // Typed from 00503bc0
 pub fn adjust_and_forward_third_base_destructor(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
     const BASE_ADJUSTMENT: u32 = 0x78;
-    const ADJUST_AND_FORWARD_THIRD_BASE_DESTRUCTOR_TARGET: u32 = 0x0050_39f0;
-    e.call(
-        ADJUST_AND_FORWARD_THIRD_BASE_DESTRUCTOR_TARGET,
-        &args![this.addr().wrapping_sub(BASE_ADJUSTMENT), flags],
-    )
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0050_39f0, crate::forms::components::tesammo_query_offset(e, crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)), crate::word_as(flags)); registers this.addr().wrapping_sub(BASE_ADJUSTMENT), flags)
     .u32()
 }
 
@@ -1856,12 +1854,15 @@ pub fn ret_adjust_and_forward_10(e: &mut Engine, this: Ptr, argument: u32) -> u1
 // Typed from 005144f0
 pub fn ret_adjust_and_forward_11(e: &mut Engine, this: Ptr, argument: u32) -> u16 {
     const BASE_ADJUSTMENT: u32 = 0x58;
-    const RET_ADJUST_AND_FORWARD_11_TARGET: u32 = 0x0051_4470;
-    e.call(
-        RET_ADJUST_AND_FORWARD_11_TARGET,
-        &args![this.addr().wrapping_sub(BASE_ADJUSTMENT), argument],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_4470,
+        crate::forms::components::query_step_2(
+            e,
+            crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)),
+            crate::word_as(argument)
+        )
     )
-    .u16()
 }
 
 // Typed from 00515010
@@ -1938,12 +1939,15 @@ pub fn ret_adjust_and_forward_13(e: &mut Engine, this: Ptr, argument: u32) {
 // Typed from 00515430
 pub fn ret_adjust_and_forward_14(e: &mut Engine, this: Ptr, argument: u32) -> u16 {
     const BASE_ADJUSTMENT: u32 = 0x84;
-    const RET_ADJUST_AND_FORWARD_14_TARGET: u32 = 0x0051_5220;
-    e.call(
-        RET_ADJUST_AND_FORWARD_14_TARGET,
-        &args![this.addr().wrapping_sub(BASE_ADJUSTMENT), argument],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_5220,
+        crate::forms::components::query_step_3(
+            e,
+            crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)),
+            crate::word_as(argument)
+        )
     )
-    .u16()
 }
 
 // Typed from 005156b0
@@ -2032,12 +2036,15 @@ pub fn adjust_and_forward_20(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
 // Typed from 0051a660
 pub fn ret_adjust_and_forward_17(e: &mut Engine, this: Ptr, argument: u32) -> u16 {
     const BASE_ADJUSTMENT: u32 = 0x7c;
-    const RET_ADJUST_AND_FORWARD_17_TARGET: u32 = 0x0051_a550;
-    e.call(
-        RET_ADJUST_AND_FORWARD_17_TARGET,
-        &args![this.addr().wrapping_sub(BASE_ADJUSTMENT), argument],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_a550,
+        crate::forms::components::query_step_4(
+            e,
+            crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)),
+            crate::word_as(argument)
+        )
     )
-    .u16()
 }
 
 // Typed from 0051a670
@@ -3142,12 +3149,15 @@ pub fn ret_adjust_and_forward_24(e: &mut Engine, this: Ptr, first: u32, second: 
 // Typed from 005fbfd0
 pub fn ret_adjust_and_forward_25(e: &mut Engine, this: Ptr, argument: u32) -> u16 {
     const BASE_ADJUSTMENT: u32 = 0x90;
-    const RET_ADJUST_AND_FORWARD_25_TARGET: u32 = 0x005f_b180;
-    e.call(
-        RET_ADJUST_AND_FORWARD_25_TARGET,
-        &args![this.addr().wrapping_sub(BASE_ADJUSTMENT), argument],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005f_b180,
+        crate::forms::components::tescreature_query_base_changed_size(
+            e,
+            crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)),
+            crate::word_as(argument)
+        )
     )
-    .u16()
 }
 
 // Typed from 005fbfe0
@@ -3217,12 +3227,15 @@ pub fn ret_adjust_and_forward_29(e: &mut Engine, this: Ptr, first: u32, second: 
 // Typed from 005fc030
 pub fn ret_adjust_and_forward_30(e: &mut Engine, this: Ptr, argument: u32) -> u16 {
     const BASE_ADJUSTMENT: u32 = 0x7c;
-    const RET_ADJUST_AND_FORWARD_30_TARGET: u32 = 0x005f_b180;
-    e.call(
-        RET_ADJUST_AND_FORWARD_30_TARGET,
-        &args![this.addr().wrapping_sub(BASE_ADJUSTMENT), argument],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005f_b180,
+        crate::forms::components::tescreature_query_base_changed_size(
+            e,
+            crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)),
+            crate::word_as(argument)
+        )
     )
-    .u16()
 }
 
 // Typed from 005fc040
@@ -5252,8 +5265,15 @@ pub fn forward_25(e: &mut Engine, options: u32) {
 
 // Typed from 009f9d50
 pub fn forward_26(e: &mut Engine, this: Ptr, arg: Ptr) -> u32 {
-    const FORWARD_26_TARGET: u32 = 0x009f_9c80;
-    e.call(FORWARD_26_TARGET, &args![this, arg]).u32()
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_9c80,
+        crate::dispatch::components::e_outofmemory_query_e_outofmemory(
+            e,
+            crate::word_as(this),
+            crate::word_as(arg)
+        )
+    )
 }
 
 // Typed from 009fdd50
@@ -5724,10 +5744,10 @@ pub fn hkp_phantom_callback_shape_calc_content_statistics(
 
 // Typed from 00c9e820
 pub fn hkp_shape_phantom_deallocate_internal_arrays(e: &mut Engine, this: Ptr) {
-    const HKP_SHAPE_PHANTOM_DEALLOCATE_INTERNAL_ARRAYS_TARGET: u32 = 0x00d0_7e20;
-    e.call(
-        HKP_SHAPE_PHANTOM_DEALLOCATE_INTERNAL_ARRAYS_TARGET,
-        &args![this],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d0_7e20,
+        crate::havok::components::hkp_phantom_deallocate_internal_arrays(e, crate::word_as(this))
     );
 }
 

@@ -2006,19 +2006,19 @@ pub fn fn_00b46b70(e: &mut Engine, stream: u32, flush: i32) -> i32 {
             }
             header = 0x1fu32.wrapping_sub(header % 0x1f).wrapping_add(header);
             e.mem.set_u32(state + DS_STATUS, STATUS_BUSY);
-            fn_00b47250(e, state, header);
+            e.call(0x00b4_7250, &engine_core::args![state, header]);
             if e.mem.u32(state + DS_STRING_START) != 0 {
                 let adler = e.mem.u32(stream + STREAM_ADLER);
-                fn_00b47250(e, state, adler >> 16);
+                e.call(0x00b4_7250, &engine_core::args![state, adler >> 16]);
                 let adler = e.mem.u32(stream + STREAM_ADLER);
-                fn_00b47250(e, state, adler & 0xffff);
+                e.call(0x00b4_7250, &engine_core::args![state, adler & 0xffff]);
             }
             let start = e.call(DATA_CHECKSUM, &args![0u32, 0u32, 0u32]).u32();
             e.mem.set_u32(stream + STREAM_ADLER, start);
         }
     }
     if e.mem.u32(state + DS_PENDING) != 0 {
-        fn_00b472a0(e, stream);
+        e.call(0x00b4_72a0, &engine_core::args![stream]);
         if e.mem.u32(stream + STREAM_OUTPUT_LEFT) == 0 {
             e.mem.set_u32(state + DS_LAST_FLUSH, u32::MAX);
             return 0;
@@ -2066,7 +2066,7 @@ pub fn fn_00b46b70(e: &mut Engine, stream: u32, flush: i32) -> i32 {
                     );
                 }
             }
-            fn_00b472a0(e, stream);
+            e.call(0x00b4_72a0, &engine_core::args![stream]);
             if e.mem.u32(stream + STREAM_OUTPUT_LEFT) == 0 {
                 e.mem.set_u32(state + DS_LAST_FLUSH, u32::MAX);
                 return 0;
@@ -2090,11 +2090,11 @@ pub fn fn_00b46b70(e: &mut Engine, stream: u32, flush: i32) -> i32 {
         }
     } else {
         let adler = e.mem.u32(stream + STREAM_ADLER);
-        fn_00b47250(e, state, adler >> 16);
+        e.call(0x00b4_7250, &engine_core::args![state, adler >> 16]);
         let adler = e.mem.u32(stream + STREAM_ADLER);
-        fn_00b47250(e, state, adler & 0xffff);
+        e.call(0x00b4_7250, &engine_core::args![state, adler & 0xffff]);
     }
-    fn_00b472a0(e, stream);
+    e.call(0x00b4_72a0, &engine_core::args![stream]);
     if (e.mem.u32(state + DS_WRAP) as i32) > 0 {
         let wrap = e.mem.u32(state + DS_WRAP).wrapping_neg();
         e.mem.set_u32(state + DS_WRAP, wrap);
@@ -2252,7 +2252,7 @@ fn flush_block(e: &mut Engine, state: u32, last: bool) -> bool {
     let start = e.mem.u32(state + DS_STRING_START);
     e.mem.set_u32(state + DS_BLOCK_START, start);
     let stream = e.mem.u32(state + DS_STREAM);
-    fn_00b472a0(e, stream);
+    e.call(0x00b4_72a0, &engine_core::args![stream]);
     let stream = e.mem.u32(state + DS_STREAM);
     e.mem.u32(stream + STREAM_OUTPUT_LEFT) != 0
 }

@@ -99,7 +99,6 @@ const LOCK_CAN_UNLOCK: u32 = 0x0050_2450;
 const WORD_AT_20: u32 = 0x007a_f430;
 const NODE_HAS_POSITION: u32 = 0x0059_bb30;
 const LINK_POSITION: u32 = 0x0071_7e50;
-const NEIGHBOURS_PUSH: u32 = 0x007c_b2e0;
 const FREE_BLOCK: u32 = 0x0040_1030;
 
 /// The `double` 0.0 (`01012060`).
@@ -1097,7 +1096,15 @@ pub fn get_node_connections(e: &mut Engine, this: Ptr, node: u32, neighbours: Pt
                     let value = e.mem.u32(position + 4 * i);
                     e.mem.set_u32(target + 4 * i, value);
                 }
-                e.call(NEIGHBOURS_PUSH, &args![neighbours, found]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x007c_b2e0,
+                    crate::ai::components::hitdata_update_array_reserve_slot(
+                        e,
+                        crate::word_as(neighbours),
+                        crate::word_as(found)
+                    )
+                );
             }
             typed_call!(
                 crate::door_lock::FAMILY,

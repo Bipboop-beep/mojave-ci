@@ -1551,7 +1551,18 @@ pub fn fn_00685ef0(e: &mut Engine, this: Ptr) {
         let normals = allocate_points(e, vertex_count);
         let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x2c));
         let data = e.call(GEOMETRY_DATA_005495F0, &args![target]).u32();
-        fn_00687d40(e, Ptr::new(skin), data, positions, normals, 0, 0, 0xc);
+        e.call(
+            0x0068_7d40,
+            &engine_core::args![
+                Ptr::<()>::new(skin),
+                data,
+                positions,
+                normals,
+                0u32,
+                0u32,
+                0xcu32
+            ],
+        );
         let skin_object = e.call(SKIN_DATA_OF_005585E0, &args![skin]).u32();
         let bone_data = e.call(BONE_DATA_008D6F30, &args![skin_object]).u32();
         let bone_count = e.call(BONE_COUNT_008041A0, &args![skin_object]).u32();
@@ -2380,7 +2391,14 @@ pub fn fn_00683c10(e: &mut Engine, this: Ptr) {
                                 e.mem
                                     .set_u16(out_triangles + u32::from(out_count) * 2, new_count);
                                 out_count = out_count.wrapping_add(1);
-                                fn_00685e20(e, Ptr::new(bones_stream), global, index_bytes);
+                                e.call(
+                                    0x0068_5e20,
+                                    &engine_core::args![
+                                        Ptr::<()>::new(bones_stream),
+                                        global,
+                                        index_bytes
+                                    ],
+                                );
                                 let mut w: i32 = 0;
                                 while w < 4 {
                                     let weight_at = vertex_weights
@@ -2417,7 +2435,14 @@ pub fn fn_00683c10(e: &mut Engine, this: Ptr) {
                                 out_count = out_count.wrapping_add(1);
                             }
                             if e.mem.u32(part_remap + global * 4) == 0xffff_ffff {
-                                fn_00685e20(e, Ptr::new(bones_stream), global, part_bytes);
+                                e.call(
+                                    0x0068_5e20,
+                                    &engine_core::args![
+                                        Ptr::<()>::new(bones_stream),
+                                        global,
+                                        part_bytes
+                                    ],
+                                );
                                 let mut w: i32 = 0;
                                 while w < 4 {
                                     let weight_at = vertex_weights

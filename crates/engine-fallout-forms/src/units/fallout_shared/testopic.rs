@@ -1231,7 +1231,11 @@ pub fn tes_topic_create_dialogue_item(
     run_result: u8,
 ) -> u32 {
     let info = e.with_stack(4, |e, said| {
-        fn_0061a790(e, this, said, speaker, target, 1, about, exclude)
+        e.call(
+            0x0061_a790,
+            &engine_core::args![this, said, speaker, target, 1u8, about, exclude],
+        )
+        .u32()
     });
     if info == 0 {
         return 0;

@@ -57,7 +57,6 @@ const FROM_EULER_ANGLES_ZYX: u32 = 0x00a5_9780;
 const SET_ROTATE: u32 = 0x0043_fa80;
 const BSX_FLAGS_CONSTRUCT: u32 = 0x00c4_2f70;
 const ADD_EXTRA_DATA: u32 = 0x00a5_bc40;
-const CELL_NODE: u32 = 0x0054_97a0;
 const BOLT_SET_821620: u32 = 0x0082_1620;
 const BOLT_SET_507780: u32 = 0x0050_7780;
 const BOLT_SET_5077A0: u32 = 0x0050_77a0;
@@ -637,7 +636,12 @@ pub fn absorb_effect_start3_d(e: &mut Engine, this: Ptr) {
         0x008d_6f30,
         crate::ai_queries::queries::word_at_40(e, crate::word_as(target))
     );
-    let cell_node = e.call(CELL_NODE, &args![cell]).u32();
+    let cell_node = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_97a0,
+        crate::cell_refs::components::tesobjectcell_query_argument(e, crate::word_as(cell))
+    )
+    .addr();
     let node = member(e, this, 0x4c);
     e.vcall(cell_node, 0xdc, &args![node, 1u32]);
     typed_call!(

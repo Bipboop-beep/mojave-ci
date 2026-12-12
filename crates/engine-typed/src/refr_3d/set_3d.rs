@@ -1195,7 +1195,15 @@ pub fn tes_object_refr_get_tes_model(e: &mut Engine, this: Ptr) -> u32 {
                 ))
                 .u32();
             }
-            model = e.call(0x0048_1110, &args![biped_form, sex]).u32();
+            model = typed_call!(
+                crate::forms::FAMILY,
+                0x0048_1110,
+                crate::forms::components::tes_biped_model_form_get_world_tes_model_ov2(
+                    e,
+                    crate::word_as(biped_form),
+                    crate::word_as(sex)
+                )
+            );
         }
     }
     model

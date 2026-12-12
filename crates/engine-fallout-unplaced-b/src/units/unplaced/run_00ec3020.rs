@@ -299,7 +299,10 @@ const STD_ATEXIT: u32 = 0x00ec_3b0f;
 pub fn tidy_global(e: &mut Engine) {
     e.with_stack(4, |e, lock| {
         e.call(0x00ec_32e3, &engine_core::args![lock, 0i32]);
-        delete_global_locale(e, Ptr::new(GLOBAL_LOCALE_0126FB98));
+        e.call(
+            0x00ec_3487,
+            &engine_core::args![Ptr::<()>::new(GLOBAL_LOCALE_0126FB98)],
+        );
         e.mem.set_u32(GLOBAL_LOCALE_0126FB98, 0);
         e.call(0x00ec_330b, &engine_core::args![lock]);
     });

@@ -2746,14 +2746,30 @@ pub fn combatcontroller_invoke_p_combat_state_3(e: &mut Engine, this: Ptr, value
 pub fn combatcontroller_reserve_cover_location(e: &mut Engine, this: Ptr) {
     const FIELD_E4: u32 = 0xe4;
     let location = e.mem.u32(this.addr().wrapping_add(FIELD_E4));
-    e.call(0x009a_0510, &args![this, location]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009a_0510,
+        super::components::combat_cover_map_reserve_cover_location(
+            e,
+            crate::word_as(this),
+            crate::word_as(location)
+        )
+    );
 }
 
 // Typed from 009807b0
 pub fn combatcontroller_unreserve_cover_location(e: &mut Engine, this: Ptr) {
     const FIELD_E4: u32 = 0xe4;
     let location = e.mem.u32(this.addr().wrapping_add(FIELD_E4));
-    e.call(0x009a_05b0, &args![this, location]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009a_05b0,
+        super::components::combat_cover_map_unreserve_cover_location(
+            e,
+            crate::word_as(this),
+            crate::word_as(location)
+        )
+    );
 }
 
 // Typed from 009807d0
@@ -5070,21 +5086,37 @@ pub fn combatproceduremove_destruct(e: &mut Engine, this: Ptr) {
 pub fn combat_state_unreserve_cover_location(e: &mut Engine, this: Ptr) {
     const P_SECONDARY_COVER_LOCATION: u32 = 0xe8;
     let cover = e.mem.u32(this.addr() + P_SECONDARY_COVER_LOCATION);
-    e.call(0x009a_05b0, &args![this, cover]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009a_05b0,
+        super::components::combat_cover_map_unreserve_cover_location(
+            e,
+            crate::word_as(this),
+            crate::word_as(cover)
+        )
+    );
 }
 
 // Typed from 009d7c20
 pub fn combat_state_reserve_cover_location(e: &mut Engine, this: Ptr) {
     const P_SECONDARY_COVER_LOCATION: u32 = 0xe8;
     let cover = e.mem.u32(this.addr() + P_SECONDARY_COVER_LOCATION);
-    e.call(0x009a_0510, &args![this, cover]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009a_0510,
+        super::components::combat_cover_map_reserve_cover_location(
+            e,
+            crate::word_as(this),
+            crate::word_as(cover)
+        )
+    );
 }
 
 // Typed from 009d7c40
 pub fn combat_state_query_state_check_location(e: &mut Engine, this: u32) -> u32 {
     const FIELD_E8: u32 = 0xe8;
     let cover = e.mem.u32(this + FIELD_E8);
-    e.call(0x009a_0560, &args![this, cover]).u32()
+    engine_core::typed_call!(super::FAMILY, 0x009a_0560, super::components::combatcovermap_test_reserve_test(e, crate::word_as(this), crate::word_as(cover)); registers this, cover).u32()
 }
 
 // Typed from 009d8b60

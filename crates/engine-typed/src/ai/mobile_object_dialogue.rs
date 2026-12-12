@@ -642,7 +642,15 @@ fn end_cast(e: &mut Engine, conversation: u32) {
         0x0047_c850,
         draw::shapes::answers_false(e, save_load)
     ) {
-        e.call(0x0085_a2e0, &args![save_load, conversation]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0085_a2e0,
+            crate::forms::components::tes_save_load_game_delete_form(
+                e,
+                crate::word_as(save_load),
+                crate::word_as(conversation)
+            )
+        );
     } else {
         e.vcall(conversation, 0x10, &args![1u32]);
     }
@@ -678,8 +686,20 @@ pub fn stop_current_dialogue(e: &mut Engine, this: Ptr) {
     }
     if valid {
         let topic = typed_call!(FAMILY, 0x0093_4430, say_to_topic_info(e, Ptr::new(this)));
-        let script = e.call(0x0057_bd40, &args![this]).u32();
-        e.call(0x0057_ad20, &args![this, 0u32]);
+        let script = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_bd40,
+            crate::cell_refs::components::tesobjectrefr_query_in_order_6(e, crate::word_as(this))
+        );
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_ad20,
+            crate::cell_refs::components::tesobjectrefr_set_say_to_topic(
+                e,
+                crate::word_as(this),
+                0u32
+            )
+        );
         let extras = extras_of(e, this);
         typed_call!(
             extra_data::FAMILY,
@@ -872,8 +892,8 @@ pub fn start_conversation(
             copy_flags(e, package, acquired);
         }
         set_pack_type(e, package);
-        e.call(0x0082_6b40, &args![package, 1u32]);
-        e.call(0x0082_6b90, &args![package, 1u32]);
+        typed_call!(crate::magic::FAMILY, 0x0082_6b40, crate::magic::components::reanimateeffect_set(e, crate::word_as(package), true); words package, 1u32);
+        typed_call!(crate::magic::FAMILY, 0x0082_6b90, crate::magic::components::reanimateeffect_set_2(e, crate::word_as(package), true); words package, 1u32);
         let location = match operator_new(e, 0xc) {
             0 => 0,
             storage => typed_call!(
@@ -1079,13 +1099,13 @@ pub fn start_package_dialogue(e: &mut Engine, this: Ptr, source: Ptr) -> bool {
         0x008b_1ff0,
         actor_dialogue::package_flag_2(e, Ptr::new(source))
     ));
-    e.call(0x0082_6b40, &args![package, u32::from(first_flag)]);
+    typed_call!(crate::magic::FAMILY, 0x0082_6b40, crate::magic::components::reanimateeffect_set(e, crate::word_as(package), crate::word_as(u32::from(first_flag))); words package, u32::from(first_flag));
     let second_flag = typed_call!(
         forms::FAMILY,
         0x0067_efd0,
         forms::package_list::is_missable(e, source)
     );
-    e.call(0x0082_6b90, &args![package, u32::from(second_flag)]);
+    typed_call!(crate::magic::FAMILY, 0x0082_6b90, crate::magic::components::reanimateeffect_set_2(e, crate::word_as(package), crate::word_as(u32::from(second_flag))); words package, u32::from(second_flag));
     let location = typed_call!(
         ai_queries::FAMILY,
         0x0055_b980,
@@ -1636,7 +1656,11 @@ fn say_topic(e: &mut Engine, this: u32) -> u32 {
 /// [`sound_callback_finish`]'s mode 0.
 fn finish_topic(e: &mut Engine, this: u32) {
     let topic = say_topic(e, this);
-    let flags = e.call(0x0057_bd40, &args![this]).u32();
+    let flags = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_bd40,
+        crate::cell_refs::components::tesobjectrefr_query_in_order_6(e, crate::word_as(this))
+    );
     let current = typed_call!(
         FAMILY,
         0x008d_d860,
@@ -1666,7 +1690,15 @@ fn finish_topic(e: &mut Engine, this: u32) {
         });
     }
     if last {
-        e.call(0x0057_ad20, &args![this, 0u32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_ad20,
+            crate::cell_refs::components::tesobjectrefr_set_say_to_topic(
+                e,
+                crate::word_as(this),
+                0u32
+            )
+        );
         let extras = extras_of(e, this);
         typed_call!(
             extra_data::FAMILY,
@@ -1758,7 +1790,11 @@ fn show_dialogue(e: &mut Engine, this: u32) {
     }
     let process = process_of(e, this);
     if e.vcall(process, 0x30c, &[]).bool() {
-        e.call(0x0057_bd40, &args![this]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_bd40,
+            crate::cell_refs::components::tesobjectrefr_query_in_order_6(e, crate::word_as(this))
+        );
         let process = process_of(e, this);
         let item = e.vcall(process, 0x248, &[]).u32();
         face_action(e, this, face, node, amount);

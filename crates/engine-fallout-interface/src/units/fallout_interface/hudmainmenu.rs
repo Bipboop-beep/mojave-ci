@@ -1773,9 +1773,9 @@ pub fn fn_0076be30(e: &mut Engine, this: Ptr<HUDMainMenu>) {
         (0x198, 0x0077_f9a0),
         (0x18c, 0x0046_ffb0),
     ] {
-        let field = Ptr::new(this.addr() + offset);
+        let field: Ptr = Ptr::new(this.addr() + offset);
         if callee == 0x0077_f9a0 {
-            fn_0077f9a0(e, field);
+            e.call(0x0077_f9a0, &engine_core::args![field]);
         } else {
             e.call(callee, &args![field]);
         }
@@ -3821,7 +3821,7 @@ pub fn fn_00775920(e: &mut Engine, this: Ptr<HUDMainMenu>) {
     let hud = e.mem.u32(0x011d_96c0);
     let tile = e.mem.u32(hud + 0x8c);
     hud_set_float(e, tile, 0xfa9, 0.0);
-    hud_main_menu_hide_subtitle(e, this);
+    e.call(0x0077_5670, &engine_core::args![this]);
 }
 
 // Translated from 00773e90 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -6065,8 +6065,10 @@ pub fn hud_main_menu_update_quest_text(e: &mut Engine, this: Ptr<HUDMainMenu>) {
         return;
     }
     e.call(0x0071_78a0, &args![]);
-    let queue = Ptr::new(e.mem.u32(0x011d_96bc));
-    if !hud_main_menu_is_quest_name_showing(e, this) && !fn_0077b2c0(e, queue) {
+    let queue: Ptr = Ptr::new(e.mem.u32(0x011d_96bc));
+    if !hud_main_menu_is_quest_name_showing(e, this)
+        && !e.call(0x0077_b2c0, &engine_core::args![queue]).bool()
+    {
         let objectives_showing = hud_main_menu_are_objectives_showing(e, this);
         let objectives_alpha = if objectives_showing {
             let hud = current_hud(e);
@@ -6113,8 +6115,8 @@ pub fn hud_main_menu_update_quest_text(e: &mut Engine, this: Ptr<HUDMainMenu>) {
 }
 
 fn quest_queue_head(e: &mut Engine) -> u32 {
-    let queue = Ptr::new(e.mem.u32(0x011d_96bc));
-    fn_0077b2a0(e, queue).addr()
+    let queue: Ptr = Ptr::new(e.mem.u32(0x011d_96bc));
+    e.call(0x0077_b2a0, &engine_core::args![queue]).u32()
 }
 
 fn quest_popup_start(e: &mut Engine, this: Ptr<HUDMainMenu>) {
@@ -8120,7 +8122,7 @@ pub fn fn_0077f2f0(e: &mut Engine, resource: Ptr) {
     if camera == 0 {
         return;
     }
-    fn_0077f270(e);
+    e.call(0x0077_f270, &[]);
     if resource.is_null() || e.call(0x0048_cee0, &args![resource]).u32() == 0 {
         return;
     }
@@ -8240,11 +8242,16 @@ pub fn hud_main_menu_kill_quest_name(e: &mut Engine, _this: Ptr<HUDMainMenu>) {
     if e.mem.u32(hud + 0x1c4) != 5 {
         loop {
             let queue = e.mem.u32(0x011d_96bc);
-            if fn_0077b2a0(e, Ptr::new(queue)).is_null() {
+            if e.call(0x0077_b2a0, &engine_core::args![Ptr::<()>::new(queue)])
+                .ptr::<()>()
+                .is_null()
+            {
                 break;
             }
             let queue = e.mem.u32(0x011d_96bc);
-            let record = fn_0077b2a0(e, Ptr::new(queue));
+            let record: Ptr = e
+                .call(0x0077_b2a0, &engine_core::args![Ptr::<()>::new(queue)])
+                .ptr();
             e.call(0x0040_1030, &args![record]);
             let queue = e.mem.u32(0x011d_96bc);
             e.call(0x0077_b2e0, &engine_core::args![Ptr::<()>::new(queue)]);

@@ -1349,8 +1349,6 @@ const TERMINAL_IS_UNLOCKED: u32 = 0x0050_1ae0;
 
 const TERMINAL_IS_LOCKED_OUT: u32 = 0x0050_1990;
 
-const TERMINAL_GET_RAW_DIFFICULTY: u32 = 0x0050_1a30;
-
 const TERMINAL_IS_HACK_ELIGIBLE: u32 = 0x0050_1760;
 
 const ACTOR_VALUE_GET_CLAMPED: u32 = 0x0066_ef50;
@@ -1646,8 +1644,16 @@ pub fn player_character_get_terminal_access(
         return 1;
     }
     if e.call(TERMINAL_IS_LOCKED_OUT, &args![terminal]).bool()
-        || e.call(TERMINAL_GET_RAW_DIFFICULTY, &args![form, terminal])
-            .u32()
+        || engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::forms::FAMILY,
+            0x0050_1a30,
+            crate::forms::components::bgs_terminal_get_raw_difficulty(
+                e,
+                crate::word_as(form),
+                crate::word_as(terminal)
+            )
+        ))
+        .u32()
             == 5
     {
         return 2;
@@ -2646,8 +2652,6 @@ fn copy_words(e: &mut Engine, source: u32, destination: u32, words: u32) {
 
 const ZERO_VECTOR: u32 = 0x011f_426c;
 
-const VATS_CURRENT_ACTION: u32 = 0x009c_71c0;
-
 const NODE_GET_POSITION: u32 = 0x0062_bfb0;
 
 const ROTATE_VECTOR: u32 = 0x0052_4c40;
@@ -2821,7 +2825,11 @@ fn aim_offsets_in_frame(
     let matrix_m = f.at(0xffff_ff64);
     let player = e.global::<u32>(PLAYER_CHARACTER);
     copy_words(e, ZERO_VECTOR, vec_v, 3);
-    let vats_action = e.call(VATS_CURRENT_ACTION, &args![VATS_STATE]).u32();
+    let vats_action = typed_call!(
+        super::FAMILY,
+        0x009c_71c0,
+        super::components::vats_get_current_action(e, crate::word_as(VATS_STATE))
+    );
     let mut in_vats_target = false;
     let mut node = 0u32;
     let source = if origin_override != 0 {

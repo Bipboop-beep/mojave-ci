@@ -31,7 +31,6 @@ const LOCATION_RESOLVE: u32 = 0x006d_e250;
 const LOCATION_GET_BEST_NAVMESH_INFO: u32 = 0x006d_d540;
 const NODE_LOCATION: u32 = 0x0071_7e50;
 const REFERENCE_GET_POSITION_OWNER: u32 = 0x0056_8e50;
-const ARRAY_PUSH_WORD: u32 = 0x007c_b2e0;
 const VIRTUAL_NODE_SLOT: u32 = 0x006e_8f40;
 const PLACEMENT_NEW: u32 = 0x006e_6da0;
 const VIRTUAL_NODE_CONSTRUCT_LOCATION_DOOR: u32 = 0x006f_4da0;
@@ -507,7 +506,15 @@ pub fn add_virtual_pathing_node(e: &mut Engine, this: u32, location: u32, door: 
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, door));
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), id);
-            e.call(ARRAY_PUSH_WORD, &args![this + DOOR_IDS, slot.addr()]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x007c_b2e0,
+                crate::ai::components::hitdata_update_array_reserve_slot(
+                    e,
+                    crate::word_as(this + DOOR_IDS),
+                    crate::word_as(slot.addr())
+                )
+            );
         });
     }
     index

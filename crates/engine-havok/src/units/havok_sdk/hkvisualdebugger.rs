@@ -855,7 +855,7 @@ pub fn hk_visual_debugger_hk_visual_debugger(
     });
     e.call(REGISTER_COMMON_PROCESSES, &args![]);
     for name in PROCESS_NAMES {
-        fn_00cd12e0(e, this, name);
+        e.call(0x00cd_12e0, &engine_core::args![this, name]);
     }
     let reference = e.mem.u32(base + 0x4c);
     if reference != 0 {

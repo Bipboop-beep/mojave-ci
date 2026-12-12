@@ -2767,7 +2767,15 @@ pub fn fn_009bbef0(
         e.mem.set_u32(location.addr() + 8, z);
         e.call(0x0057_5830, &args![this, location]);
     });
-    e.call(0x0057_57d0, &args![this, x87_quiet(angle_z)]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_57d0,
+        crate::cell_refs::components::z_angle(
+            e,
+            crate::word_as(this),
+            crate::word_as(x87_quiet(angle_z))
+        )
+    );
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0057_5770,
@@ -3507,9 +3515,17 @@ pub fn projectile_aim_projectile(e: &mut Engine, this: Ptr<Projectile>) {
     let check_vats = test_flags(e, this, 0x40000) || !test_flags(e, this, 4);
     if check_vats
         && typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS)) == 4
-        && e.call(0x009c_71c0, &args![VATS]).u32() != 0
+        && typed_call!(
+            super::FAMILY,
+            0x009c_71c0,
+            super::components::vats_get_current_action(e, crate::word_as(VATS))
+        ) != 0
     {
-        let action = e.call(0x009c_71c0, &args![VATS]).u32();
+        let action = typed_call!(
+            super::FAMILY,
+            0x009c_71c0,
+            super::components::vats_get_current_action(e, crate::word_as(VATS))
+        );
         if e.mem.u8(action + 4) != 0 {
             let block = allocate(e, 0x14);
             let object = if block != 0 {
@@ -5860,7 +5876,7 @@ fn build_character_controller(e: &mut Engine, this: Ptr<Projectile>, root: u32, 
             crate::crt::ni_file::allocate(e, 0x14u32)
         );
         let shape = if block != 0 {
-            e.call(0x0056_e950, &args![block, radius, 1u32]).u32()
+            typed_call!(crate::cell_refs::FAMILY, 0x0056_e950, crate::cell_refs::components::bhk_sphere_shape_bhk_sphere_shape(e, crate::word_as(block), crate::word_as(radius), 1u8); words block, radius, 1u32).addr()
         } else {
             0
         };
@@ -9444,7 +9460,15 @@ pub fn fn_009c2ff0(e: &mut Engine, this: Ptr<Projectile>) {
     {
         return;
     }
-    e.call(0x009b_b6d0, &args![shooter, this]);
+    typed_call!(
+        super::FAMILY,
+        0x009b_b6d0,
+        super::components::muzzleflash_invoke_process_lists_muzzle_flash(
+            e,
+            crate::word_as(shooter),
+            crate::word_as(this)
+        )
+    );
 }
 
 // Typed from 009c30d0

@@ -681,7 +681,9 @@ pub fn hk_large_block_allocator_alloc(e: &mut Engine, this: Ptr, size: u32) -> u
                 wanted,
             );
             if e.mem.u8(answer) != 0 {
-                return fn_00dd83c0(e, this, rounded);
+                return e
+                    .call(0x00dd_83c0, &engine_core::args![this, rounded])
+                    .u32();
             }
             let fallback = word(e, base + 4);
             if fallback == 0 {
@@ -702,7 +704,9 @@ pub fn hk_large_block_allocator_alloc(e: &mut Engine, this: Ptr, size: u32) -> u
                 wanted,
             );
             if e.mem.u8(answer) != 0 {
-                return fn_00dd83c0(e, this, rounded);
+                return e
+                    .call(0x00dd_83c0, &engine_core::args![this, rounded])
+                    .u32();
             }
             let fallback = word(e, base + 4);
             e.vcall(fallback, 8, &args![rounded]);
@@ -779,7 +783,8 @@ pub fn hk_large_block_allocator_alloc(e: &mut Engine, this: Ptr, size: u32) -> u
             let fence = end.wrapping_sub(0x10);
             put(e, fence + 4, top.wrapping_sub(fence) | flags);
         }
-        fn_00dd83c0(e, this, rounded)
+        e.call(0x00dd_83c0, &engine_core::args![this, rounded])
+            .u32()
     })
 }
 

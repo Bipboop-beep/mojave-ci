@@ -955,7 +955,10 @@ fn open_with_scratch(
     if open_mode == 0 {
         fn_00471e60(e, this);
     }
-    tes_file_tes_rewind(e, this, (open_mode == 0) as u8);
+    e.call(
+        0x0047_1f80,
+        &engine_core::args![this, (open_mode == 0) as u8],
+    );
     let mut opened = true;
     if e.get(this, TESFile::m_currentchunkID) != CHUNK_ID_HEDR {
         let version = e.call(HEADER_VERSION, &args![this]).f32();
@@ -1306,13 +1309,13 @@ pub fn fn_00471e60(e: &mut Engine, this: Ptr<TESFile>) {
     if e.get(form, Form::form) == tag {
         let stream = e.call(0x0047_1f70, &[]).u32();
         let answer = e.call(ALWAYS_TRUE, &args![stream]).u8();
-        fn_00471e10(e, this, answer != 0);
+        e.call(0x0047_1e10, &engine_core::args![this, answer != 0]);
     } else {
         form_endian(e, form);
         if e.get(form, Form::form) == tag {
             let stream = e.call(0x0047_1f70, &[]).u32();
             let answer = e.call(ALWAYS_TRUE, &args![stream]).u8();
-            fn_00471e10(e, this, answer == 0);
+            e.call(0x0047_1e10, &engine_core::args![this, answer == 0]);
         }
     }
     e.set(this, TESFile::bMustEndianConvert, false);
@@ -2121,7 +2124,7 @@ pub fn tes_file_find_form(e: &mut Engine, this: Ptr<TESFile>, form: Ptr) -> bool
     if e.vcall(form.addr(), 0x7c, &args![this]).bool() {
         return true;
     }
-    tes_file_tes_rewind(e, this, 1);
+    e.call(0x0047_1f80, &engine_core::args![this, 1u8]);
     let current = this.at(TESFile::m_currentform);
     while e.get(current, Form::form) == e.global::<u32>(RECORD_TAG_01187014) {
         tes_file_next_form(e, this, 1);
@@ -2201,17 +2204,17 @@ pub fn tes_file_start_and_end_groups_for_form(e: &mut Engine, this: Ptr<TESFile>
         node = list_next(e, node);
     }
     if outermost_refused != 0 {
-        group = fn_004732d0(e, this);
+        group = e.call(0x0047_32d0, &engine_core::args![this]).u32();
         while group != 0 {
-            tes_file_end_group(e, this);
+            e.call(0x0047_33a0, &engine_core::args![this]);
             if group == outermost_refused {
                 group = 0;
             } else {
-                group = fn_004732d0(e, this);
+                group = e.call(0x0047_32d0, &engine_core::args![this]).u32();
             }
         }
     }
-    group = fn_004732d0(e, this);
+    group = e.call(0x0047_32d0, &engine_core::args![this]).u32();
     loop {
         if group != 0
             && e.vcall(form.addr(), 0x110, &args![group, 0u32, 1u32])
@@ -2222,7 +2225,7 @@ pub fn tes_file_start_and_end_groups_for_form(e: &mut Engine, this: Ptr<TESFile>
         let made = e.with_stack(0x18, |e, header| {
             e.vcall(form.addr(), 0x114, &args![header, group]);
             if e.get(header.cast::<Form>(), Form::form) == e.global::<u32>(RECORD_TAG_01187020) {
-                tes_file_start_group(e, this, header);
+                e.call(0x0047_3310, &engine_core::args![this, header]);
                 true
             } else {
                 false
@@ -2238,7 +2241,7 @@ pub fn tes_file_start_and_end_groups_for_form(e: &mut Engine, this: Ptr<TESFile>
             );
             return;
         }
-        group = fn_004732d0(e, this);
+        group = e.call(0x0047_32d0, &engine_core::args![this]).u32();
     }
 }
 
@@ -2247,12 +2250,12 @@ pub fn tes_file_start_and_end_groups_for_form(e: &mut Engine, this: Ptr<TESFile>
 /// properly ([`tes_file_end_group`]) if the data handler's byte at `+0x61A`
 /// is set, else just removes its entry ([`fn_00473490`]).
 pub fn tes_file_close_all_open_groups(e: &mut Engine, this: Ptr<TESFile>) {
-    while fn_004732d0(e, this) != 0 {
+    while e.call(0x0047_32d0, &engine_core::args![this]).u32() != 0 {
         let handler: u32 = e.global(DATA_HANDLER);
         if e.call(HANDLER_GROUPS_FLAG, &args![handler]).bool() {
-            tes_file_end_group(e, this);
+            e.call(0x0047_33a0, &engine_core::args![this]);
         } else {
-            fn_00473490(e, this);
+            e.call(0x0047_3490, &engine_core::args![this]);
         }
     }
 }
@@ -2394,7 +2397,7 @@ pub fn tes_file_get_thread_safe_file_for_thread(
         };
         let new_file = created;
         let master = e.call(0x0047_1c20, &engine_core::args![this]).bool();
-        fn_00471c50(e, new_file, master);
+        e.call(0x0047_1c50, &engine_core::args![new_file, master]);
         let compile_index = e.call(0x0047_3250, &engine_core::args![this]).u8();
         e.call(0x0047_3210, &engine_core::args![new_file, compile_index]);
         let handler: u32 = e.global(DATA_HANDLER);
@@ -2492,7 +2495,7 @@ pub fn fn_00473d90(e: &mut Engine, this: Ptr<TESFile>) {
     if !e.call(0x0047_3d70, &engine_core::args![this]).bool() {
         return;
     }
-    fn_00473d20(e, this, false);
+    e.call(0x0047_3d20, &engine_core::args![this, false]);
     let users = e.global::<u32>(GLOBAL_FILE_MAP_USERS).wrapping_sub(1);
     e.set_global(GLOBAL_FILE_MAP_USERS, users);
     if users == 0 {

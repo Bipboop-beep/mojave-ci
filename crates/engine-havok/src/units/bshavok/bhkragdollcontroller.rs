@@ -1377,7 +1377,9 @@ pub fn bhk_ragdoll_controller_update_debug_lines(e: &mut Engine, this: Ptr, stag
                     .u32(entries.wrapping_add((slot as u32).wrapping_mul(4)))
                     != 0
             {
-                let body = fn_00c76220(e, Ptr::new(list), bone);
+                let body = e
+                    .call(0x00c7_6220, &engine_core::args![Ptr::<()>::new(list), bone])
+                    .u32();
                 let active = e.with_stack(4, |e, out| {
                     let out = out.addr();
                     e.call(
@@ -3550,7 +3552,7 @@ pub fn bhk_ragdoll_controller_init(e: &mut Engine, this: Ptr, node: u32, name: u
                 e.mem.set_u32(params + 4, word);
                 e.mem.set_u8(params + 0x39, 0);
                 e.call(CREATE_MAPPING, &args![params, first_buffer, second_buffer]);
-                fn_00c7c2b0(e, Ptr::new(params));
+                e.call(0x00c7_c2b0, &engine_core::args![Ptr::<()>::new(params)]);
                 bhk_ragdoll_controller_check_mappers_for_warnings(e, this);
                 let block = allocate_from_router(e, 0x80);
                 e.mem.set_u16(block + 4, 0x80);
@@ -5869,7 +5871,7 @@ pub fn fn_00c7d900(e: &mut Engine, this: Ptr) {
     for field in [0x54, 0x88] {
         let object = e.mem.u32(base + field);
         if object != 0 {
-            fn_00c7c030(e, Ptr::new(object));
+            e.call(0x00c7_c030, &engine_core::args![Ptr::<()>::new(object)]);
             let router = e.call(MEMORY_ROUTER, &args![]).u32();
             let allocator = e.mem.u32(router + 0x10);
             e.vcall(allocator, 8, &args![object, 0x38u32]);

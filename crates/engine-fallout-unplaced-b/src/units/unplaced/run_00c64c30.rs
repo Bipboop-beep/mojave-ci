@@ -340,7 +340,7 @@ pub fn bs_attach_points_dtor(e: &mut Engine, this: Ptr) {
     for index in 0..count {
         let pair = array_element(e, array, index);
         if pair != 0 {
-            attach_point_pair_dtor(e, Ptr::new(pair));
+            e.call(0x00c6_56b0, &engine_core::args![Ptr::<()>::new(pair)]);
             if std::hint::black_box(1u32) & 1 != 0 {
                 e.call(DEALLOCATE, &args![MEMORY_MANAGER, pair]);
             }

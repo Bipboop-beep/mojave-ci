@@ -28,7 +28,6 @@ const MISSING_ITEM_LIST_FORMAT: u32 = 0x0102_4780;
 /// "MASTERFILE: Could not find created item (%08X) on constructible object '%s' (%08X)."
 const MISSING_CREATED_ITEM_FORMAT: u32 = 0x0102_4728;
 
-const NEXT_CHUNK: u32 = 0x0047_26f0;
 const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 /// `TESModel::LoadModelChunk`.
 const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
@@ -319,7 +318,11 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             _ => {}
         }
-        if !e.call(NEXT_CHUNK, &args![file]).bool() {
+        if !typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26f0,
+            crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+        ) {
             break;
         }
     }

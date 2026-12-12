@@ -956,7 +956,15 @@ fn start_iks(e: &mut Engine, actor: u32, node: u32, frame: u32) {
         if typed_call!(FAMILY, 0x0087_e920, node_flag_4(e, Ptr::new(current))) {
             let part = e.call(0x0063_d040, &args![current]).u32();
             e.mem.set_u32(array_word, part);
-            e.call(0x007c_b2e0, &args![array, array_word]);
+            typed_call!(
+                FAMILY,
+                0x007c_b2e0,
+                super::components::hitdata_update_array_reserve_slot(
+                    e,
+                    crate::word_as(array),
+                    crate::word_as(array_word)
+                )
+            );
         }
         if !look_done && typed_call!(FAMILY, 0x0087_e940, node_flag_20(e, Ptr::new(current))) {
             if e.vcall(actor, 0x21c, &[]).u8() == 0 {

@@ -99,7 +99,7 @@ pub fn fn_004018b0(e: &mut Engine, limit: f32) -> Ptr {
     let mut found = Ptr::NULL;
     let mut index = 0u32;
     while index < e.global::<u32>(SORTED_FORM_COUNT_011C3180) && found.is_null() {
-        let form = fn_00401930(e, index);
+        let form = e.call(0x0040_1930, &engine_core::args![index]).ptr();
         if !form.is_null() {
             let key = e.call(0x0096_11e0, &args![form]).u32();
             // FILD qword (the word zero-extended), FLD the limit, FCOMPP; C0 clear means

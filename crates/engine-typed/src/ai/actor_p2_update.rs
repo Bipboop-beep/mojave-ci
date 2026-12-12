@@ -120,7 +120,6 @@ const TRIGGER_FOLLOWER_BARK: u32 = 0x008d_5cb0;
 const PLAYER_UPDATE_0X952290: u32 = 0x0095_2290;
 const SET_VELOCITY_MODIFIER: u32 = 0x00c6_d4d0;
 const GET_RELEVANT_WATER_HEIGHT: u32 = 0x0057_b0a0;
-const CELL_GET_WATER_TYPE: u32 = 0x0054_7770;
 const SWIM_BREATH_TIME: u32 = 0x0064_8a10;
 const DAMAGE_RATE: u32 = 0x0064_8a50;
 const ANIMATION_FIELD_0X70F490: u32 = 0x0070_f490;
@@ -332,7 +331,12 @@ fn mover_mode(e: &mut Engine, actor: u32) -> u32 {
 
 /// The water type of the cell (`00547770`).
 fn water_type(e: &mut Engine, cell: u32) -> u32 {
-    e.call(CELL_GET_WATER_TYPE, &args![cell]).u32()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_7770,
+        crate::cell_refs::components::tes_object_cell_get_water_type(e, crate::word_as(cell))
+    )
+    .addr()
 }
 
 /// A player animation (`00950a60` with the first-person byte).

@@ -1633,7 +1633,7 @@ pub fn interface_manager_destruct(e: &mut Engine, this: Ptr<InterfaceManager>) {
         delete_virtual(e, reticle);
     }
     e.set(this, InterfaceManager::pTargetReticle, 0);
-    fn_0070ad30(e);
+    e.call(0x0070_ad30, &[]);
     e.call(0x0070_acb0, &[]);
     e.call(DEBUG_TEXT_SHUTDOWN, &args![]);
     e.call(FONT_MANAGER_SHUTDOWN, &args![]);
@@ -3132,7 +3132,10 @@ fn idle_gamepad_events(e: &mut Engine, this: Ptr<InterfaceManager>, state: &mut 
             && is_top_menu(e, 0x3e9)
         {
             key = 1;
-            fn_0070ec20(e, Ptr::new(state.controls), 0x1c, 0);
+            e.call(
+                0x0070_ec20,
+                &engine_core::args![Ptr::<()>::new(state.controls), 0x1ci32, 0i32],
+            );
         }
         let code = e.mem.u32(slot.addr());
         if key != 0 && !consumed {
@@ -5483,9 +5486,18 @@ pub fn interface_manager_create_scene_graph(
         let renderer = e.call(RENDERER_GET, &args![]).u32();
         e.with_stack(0x24, |e, matrix| {
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));
-            fn_007133b0(e, matrix, 0, 0.0, 0.0, 1.0);
-            fn_007133b0(e, matrix, 1, 1.0, 0.0, 0.0);
-            fn_007133b0(e, matrix, 2, 0.0, 1.0, 0.0);
+            e.call(
+                0x0071_33b0,
+                &engine_core::args![matrix, 0u32, 0.0f32, 0.0f32, 1.0f32],
+            );
+            e.call(
+                0x0071_33b0,
+                &engine_core::args![matrix, 1u32, 1.0f32, 0.0f32, 0.0f32],
+            );
+            e.call(
+                0x0071_33b0,
+                &engine_core::args![matrix, 2u32, 0.0f32, 1.0f32, 0.0f32],
+            );
             let camera = e.call(SCENE_GRAPH_GET_CAMERA, &args![graph]).u32();
             e.call(CAMERA_SET_ROTATION, &args![camera, matrix]);
         });
@@ -6146,11 +6158,11 @@ fn reset_render_pass(e: &mut Engine) {
     fn_00714b20(e, 0);
     fn_00714b50(e, 0);
     fn_00714b80(e, 0);
-    fn_00714bb0(e, 0);
-    fn_00714bd0(e, 0);
+    e.call(0x0071_4bb0, &engine_core::args![0u32]);
+    e.call(0x0071_4bd0, &engine_core::args![0u32]);
     e.call(RENDER_STATE_004EB510, &args![0u32]);
     fn_00714bf0(e, 0);
-    fn_00714c20(e, 0);
+    e.call(0x0071_4c20, &engine_core::args![0u32]);
     e.call(RENDER_STATE_00714C40, &args![0u32]);
     e.call(RENDER_PASS_RESET, &args![]);
     let renderer = e.call(RENDERER_GET, &args![]).u32();

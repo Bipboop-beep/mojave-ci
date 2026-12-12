@@ -106,7 +106,6 @@ const ARCHETYPE_HAS_FLAG: u32 = 0x0040_3c80;
 const COST_ROUND: u32 = 0x0040_4040;
 /// Cdecl (text, ...): the warning print.
 const PRINT_WARNING: u32 = 0x005b_5e40;
-const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 /// `__RTDynamicCast` and the descriptors of `TESForm` and `EffectSetting`.
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_TES_FORM: u32 = 0x0118_3028;
@@ -357,7 +356,11 @@ pub fn load(e: &mut Engine, this: Ptr<EffectItemList>, file: u32, name: u32) {
         )
         .addr()
     };
-    e.call(FILE_NEXT_CHUNK, &args![file]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_26f0,
+        crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+    );
     if engine_core::typed_call!(
         crate::magic::FAMILY,
         0x0040_3c60,

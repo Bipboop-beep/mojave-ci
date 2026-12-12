@@ -356,7 +356,6 @@ fn stand_ins(e: &mut Engine) {
         e.mem.set_u32(a[0] + CELL_DETACH, a[1] | a[2]);
         Ret::default()
     });
-    e.register(0x0054_6c20, at::<CELL_ZONE>);
     e.register(0x0052_6100, |e, _| ret(e.mem.u32(DELAY)));
     e.register(0x0052_62a0, at::<0>);
     e.register(0x0052_6120, at::<4>);
@@ -378,11 +377,6 @@ fn stand_ins(e: &mut Engine) {
         count::<LOCATED>(e, a);
         let x = e.mem.u32(a[1]);
         e.mem.set_u32(LAST + 4 * LOCATED, x);
-        Ret::default()
-    });
-    e.register(0x0057_5700, |e, a| {
-        count::<ROTATED>(e, a);
-        words(e, LAST + 4 * ROTATED, &a[1..4]);
         Ret::default()
     });
     // The dropped item list's pop: the next node's words into the head, or the head emptied.

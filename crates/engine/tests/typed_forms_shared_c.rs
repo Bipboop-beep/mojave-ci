@@ -138,14 +138,6 @@ fn world(e: &mut Engine, seed: u32) {
         e.register(callee, nothing);
     }
     // The release: its answer, and the pointer array's count one less when one is named.
-    e.register(COUNTED_WORDS_RELEASE, |e, _| {
-        let array = e.mem.u32(SHRINK_ARRAY);
-        if array != 0 {
-            let count = e.mem.u32(array);
-            e.mem.set_u32(array, count.wrapping_sub(1));
-        }
-        ret(e.mem.u32(RELEASE_ANSWER))
-    });
 }
 
 /// The cases the tests share, as steps of the `Diff` chain.
@@ -631,11 +623,6 @@ fn counted_words_copy() {
     .setup(|e, case| {
         world(e, case.word(0));
         // The release leaves its own count and block behind, which the copy writes over.
-        e.register(COUNTED_WORDS_RELEASE, |e, a| {
-            e.mem.set_u8(a[0], 0x5a);
-            e.mem.set_u32(a[0] + 4, 0x0bad_0004);
-            ret(1)
-        });
         let count = case.word(1);
         let words = e.mem.alloc(4 * count + 4);
         for i in 0..count {

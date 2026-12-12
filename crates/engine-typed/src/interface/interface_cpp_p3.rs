@@ -15,11 +15,8 @@ const MANAGER_IS_READY: u32 = 0x004b_71d0;
 /// `HUDMainMenu` functions that the static wrappers forward to: one word, a
 /// byte, a byte, nothing.
 const HUD_FORWARD_WORD: u32 = 0x0077_f2f0;
-/// `HUDMainMenu::SetGunScopeVisible` (Xbox PDB).
-const HUD_SET_GUN_SCOPE_VISIBLE: u32 = 0x0077_f3c0;
 const HUD_FORWARD_FLAG: u32 = 0x0077_f420;
 const HUD_FORWARD_SECOND_FLAG: u32 = 0x0077_f490;
-const HUD_FORWARD_CALL: u32 = 0x0077_f270;
 
 /// A byte global returned by [`fn_00709d10`].
 const FLAG_BYTE: u32 = 0x011d_b0ce;
@@ -116,7 +113,7 @@ pub fn fn_00709c20(e: &mut Engine, argument: u32) {
 /// `Interface::SetGunScopeVisible` (Xbox PDB): forwards the flag (as a
 /// zero-extended word) to `HUDMainMenu::SetGunScopeVisible`.
 pub fn interface_set_gun_scope_visible(e: &mut Engine, visible: u8) {
-    e.call(HUD_SET_GUN_SCOPE_VISIBLE, &args![visible]);
+    typed_call!(crate::interface::FAMILY, 0x0077_f3c0, crate::interface::components::hud_main_menu_set_gun_scope_visible(e, crate::word_as(visible)); words visible);
 }
 
 // Typed from 00709c60
@@ -134,7 +131,11 @@ pub fn fn_00709c80(e: &mut Engine, flag: u8) {
 // Typed from 00709ca0
 /// Static wrapper: calls `0077f270`.
 pub fn fn_00709ca0(e: &mut Engine) {
-    e.call(HUD_FORWARD_CALL, &[]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0077_f270,
+        crate::interface::components::hudmainmenu_initialize_globals(e)
+    );
 }
 
 // Typed from 00709cb0

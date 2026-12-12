@@ -223,7 +223,9 @@ pub fn tutorial_menu_do_click(
         2 => {
             e.call(0x007e_8e40, &engine_core::args![this]);
         }
-        3 => tutorial_menu_close(e),
+        3 => {
+            e.call(0x007e_8d60, &[]);
+        }
         _ => {}
     }
 }
@@ -330,7 +332,7 @@ pub fn tutorial_menu_set_page(e: &mut Engine, this: Ptr<TutorialMenu>, mut page:
                 )
                 .u32();
             tutorial_menu_set_title_and_text(e, this, message);
-            tutorial_menu_update_prev_next(e, this);
+            e.call(0x007e_9010, &engine_core::args![this]);
         }
         e.call(STRING_DESTROY, &args![text]);
     });
@@ -586,7 +588,7 @@ fn finish_create(e: &mut Engine, root: u32, start_message: &mut u32, with_button
     let me = menu(e);
     tutorial_menu_set_title_and_text(e, me, *start_message);
     let me = menu(e);
-    tutorial_menu_update_prev_next(e, me);
+    e.call(0x007e_9010, &engine_core::args![me]);
     let me = menu(e);
     e.call(EMPTY_MEMBER, &args![me]);
     let alpha = through_x87(e.global::<f32>(FULL_ALPHA));

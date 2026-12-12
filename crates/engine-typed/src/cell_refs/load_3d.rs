@@ -129,7 +129,6 @@ const AFTER_ALL: u32 = 0x0057_6d50;
 const SET_FLAG_RECURSE: u32 = 0x00ba_91a0;
 const SOUND_TEST: u32 = 0x00ad_8ce0;
 const SOUND_SET_NODE: u32 = 0x00ad_8f20;
-const LIGHT_RECORD: u32 = 0x004e_8030;
 const LIGHT_SET_ADD: u32 = 0x004e_d8c0;
 const REFERENCE_MULTIBOUND: u32 = 0x0056_9920;
 const ROOM_OF: u32 = 0x0056_99b0;
@@ -1150,7 +1149,15 @@ fn light_off(e: &mut Engine, light: u32, reference: u32, keys: [u32; 2]) {
         0x0070_ec90,
         multibound::getters::word_at_64(e, Ptr::new(tes))
     );
-    let record = e.call(LIGHT_RECORD, &args![finder, reference]).u32();
+    let record = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004e_8030,
+        crate::cell_refs::components::teswater_update_node_first_child(
+            e,
+            crate::word_as(finder),
+            crate::word_as(reference)
+        )
+    );
     let owner = typed_call!(
         magic::FAMILY,
         0x0040_30b0,

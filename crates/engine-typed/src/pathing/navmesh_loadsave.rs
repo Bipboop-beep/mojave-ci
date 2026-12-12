@@ -105,8 +105,6 @@ const INFO_ARRAY_24: u32 = 0x24;
 const INFO_ARRAY_34: u32 = 0x34;
 
 // Callees outside this unit.
-/// `TESFile`: moves to the next chunk, false at the end of the record.
-const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 /// `TESFile::GetChunkData` (engine map, `_ov3`): `(buffer, size)`.
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
 /// Byte-swaps the `u16` at the address (cdecl, second word unused).
@@ -167,8 +165,6 @@ const PRINT: u32 = 0x005b_5e40;
 const STRING_PRINTF: u32 = 0x0040_6f60;
 /// `BSSimpleArray` element addresses: 2-byte (`005eeda0`).
 const ELEMENT_2: u32 = 0x005e_eda0;
-/// `BSSimpleArray<BGSBodyPart *>::AddUninitialized` (engine map): appends `*value`.
-const ARRAY_APPEND_4: u32 = 0x007c_b2e0;
 /// `NavMesh`: `pNavMeshInfo` is at +0x104; `NavMesh::GetParentSpace` (engine map).
 const MESH_GET_PARENT_SPACE: u32 = 0x0068_ef70;
 /// `NavMesh::CheckNavMesh` (engine map).
@@ -582,7 +578,15 @@ fn load_extra_edge_info_chunk(
                 if word(e, record + 8) != 0 {
                     e.with_stack(4, |e, value| {
                         e.mem.set_u32(value.addr(), index);
-                        e.call(ARRAY_APPEND_4, &args![old_portals, value]);
+                        typed_call!(
+                            crate::ai::FAMILY,
+                            0x007c_b2e0,
+                            crate::ai::components::hitdata_update_array_reserve_slot(
+                                e,
+                                crate::word_as(old_portals),
+                                crate::word_as(value)
+                            )
+                        );
                     });
                 }
                 e.with_stack(8, |e, converted| {
@@ -962,7 +966,15 @@ fn load_upgrade(e: &mut Engine, this: Ptr<NavMesh>, version: i32, old_portals: u
                             )
                         );
                         let info = e.get(this, NavMesh::info);
-                        e.call(ARRAY_APPEND_4, &args![info + INFO_ARRAY_34, edge_info + 4]);
+                        typed_call!(
+                            crate::ai::FAMILY,
+                            0x007c_b2e0,
+                            crate::ai::components::hitdata_update_array_reserve_slot(
+                                e,
+                                crate::word_as(info + INFO_ARRAY_34),
+                                crate::word_as(edge_info + 4)
+                            )
+                        );
                         break;
                     }
                     position += 1;
@@ -984,7 +996,11 @@ fn load_record(e: &mut Engine, this: Ptr<NavMesh>, file: Ptr, frame: &LoadFrame)
     if !typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, mesh)) {
         loop {
             load_chunk(e, this, file, frame, &mut unresolved);
-            if !e.call(FILE_NEXT_CHUNK, &args![file]).bool() {
+            if !typed_call!(
+                crate::forms::FAMILY,
+                0x0047_26f0,
+                crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+            ) {
                 break;
             }
         }

@@ -2817,7 +2817,16 @@ pub fn playercharacter_invoke_function(e: &mut Engine, this: Ptr, a: Ptr, b: u32
         0x0084_e3a0,
         engine_core::typed::leaf::word_at_c(e, a)
     );
-    let found = e.call(0x0057_6260, &args![this, a, extra]).u32();
+    let found = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_6260,
+        crate::cell_refs::components::tes_object_refr_get_inventory_item(
+            e,
+            crate::word_as(this),
+            crate::word_as(a),
+            crate::word_as(extra)
+        )
+    );
     if found != 0 {
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
@@ -3328,7 +3337,15 @@ pub fn combat_controller_check_current_weapon(e: &mut Engine, this: Ptr) {
     let weapon = Ptr::<()>::new(e.mem.u32(this.byte_add(P_CURRENT_WEAPON).addr()));
     let weapon_type = e.call(0x0052_2c80, &args![weapon]).u32();
     let state = Ptr::<()>::new(e.mem.u32(this.byte_add(P_COMBAT_STATE).addr()));
-    let found = e.call(0x0097_c150, &args![state, weapon_type]).u32();
+    let found = engine_core::typed_call!(
+        super::FAMILY,
+        0x0097_c150,
+        super::components::combatactions_get_stride_2(
+            e,
+            crate::word_as(state),
+            crate::word_as(weapon_type)
+        )
+    );
     if found != ((Ptr::<()>::new(e.mem.u32(this.byte_add(P_CURRENT_WEAPON).addr()))).addr()) {
         e.mem.set_u32(
             this.byte_add(P_CURRENT_WEAPON).addr(),
@@ -5619,8 +5636,8 @@ pub fn trespass_package_construct(
         0x0067_0fc0,
         crate::forms::package::set_pack_type(e, crate::word_as(this), crate::word_as(ARGUMENT))
     );
-    e.call(0x0082_6b40, &args![this, 1u32]);
-    e.call(0x0082_6b90, &args![this, 1u32]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082_6b40, crate::magic::components::reanimateeffect_set(e, crate::word_as(this), true); words this, 1u32);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082_6b90, crate::magic::components::reanimateeffect_set_2(e, crate::word_as(this), true); words this, 1u32);
     let block = engine_core::typed_call!(
         crate::crt::FAMILY,
         0x0040_1000,

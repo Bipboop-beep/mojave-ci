@@ -1513,7 +1513,8 @@ pub fn fn_005257a0(e: &mut Engine, this: Ptr<TesObjectWeap>, result: Ptr, refere
             } else {
                 e.vcall(reference.addr(), REFERENCE_GET_3D_SLOT, &[]).u32()
             };
-            tes_object_weap_get_fire_node(e, this, Ptr::new(root)).addr()
+            e.call(0x0052_5700, &engine_core::args![this, Ptr::<()>::new(root)])
+                .u32()
         };
         if node != 0 {
             let translation = e.call(NODE_WORLD_TRANSLATION, &args![node]).u32();
@@ -2940,7 +2941,11 @@ fn fire_locate(e: &mut Engine, shot: &mut Fire) {
             e.vcall(shot.reference.addr(), REFERENCE_GET_3D_SLOT, &[])
                 .u32()
         };
-        tes_object_weap_get_fire_node(e, shot.this, Ptr::new(root)).addr()
+        e.call(
+            0x0052_5700,
+            &engine_core::args![shot.this, Ptr::<()>::new(root)],
+        )
+        .u32()
     };
     if shot.node != 0 {
         fire_from_node(e, shot);

@@ -216,8 +216,6 @@ pub fn fn_004f8940(e: &mut Engine, this: Ptr) -> u32 {
     e.call(SETTING_TYPE_OF_NAME, &args![name]).u32()
 }
 
-/// `TESFile` callees of `ReadSetting`.
-const FILE_BEGIN_READ: u32 = 0x0047_26f0;
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_27f0;
 const FILE_GET_CHUNK_DATA_OV3: u32 = 0x0047_2890;
 /// Stores a string value in the setting (thiscall, the text).
@@ -234,7 +232,11 @@ pub fn game_setting_collection_read_setting(e: &mut Engine, this: Ptr, setting: 
         return 0;
     }
     let file = typed_call!(FAMILY, 0x004f_8960, word_108(e, this));
-    e.call(FILE_BEGIN_READ, &args![file]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_26f0,
+        crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+    );
     if typed_call!(
         crate::forms::FAMILY,
         0x0047_26b0,

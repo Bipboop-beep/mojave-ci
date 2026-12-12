@@ -2159,7 +2159,7 @@ pub fn fn_00578a80(
             &args![topic, me, dialogue_arg, 0u32, 0u32, 0u32],
         )
         .u32();
-    fn_0057ad20(e, this, topic);
+    e.call(0x0057_ad20, &engine_core::args![this, topic]);
     // the exe reads the base form and, for type 0x16, the base form again;
     // the result goes to a local that is never read
     if base_form_of(e, me) != 0 && base_form_type(e, me) == 0x16 {
@@ -2167,7 +2167,7 @@ pub fn fn_00578a80(
     }
     if dialogue != 0 {
         let info = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, dialogue));
-        fn_0057ace0(e, this, info);
+        e.call(0x0057_ace0, &engine_core::args![this, info]);
         if info != 0 {
             e.call(0x0061_f170, &args![info, 0u32, me]);
             e.call(0x0061_f150, &args![info]);
@@ -2179,7 +2179,7 @@ pub fn fn_00578a80(
             if first_dword(e, holder) == 0 {
                 if info != 0 {
                     let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, me));
-                    fn_005790f0(e, id, 0);
+                    e.call(0x0057_90f0, &engine_core::args![id, 0u32]);
                 }
             } else {
                 let holder = e.call(0x0046_0140, &args![response]).u32();
@@ -3552,7 +3552,7 @@ fn say_topic_as_actor(e: &mut Engine, actor: u32, topic: u32, flag: u8) {
     if !e.vcall(process, 0x30c, &args![]).bool() {
         return;
     }
-    fn_0057bd40(e, Ptr::new(actor));
+    e.call(0x0057_bd40, &engine_core::args![Ptr::<()>::new(actor)]);
     let process = process_of(e, actor);
     let response = e.vcall(process, 0x248, &args![]).u32();
     if response == 0 {
@@ -3613,13 +3613,13 @@ fn say_topic_as_object(e: &mut Engine, me: u32, topic: u32) {
         e.vcall(owner, 0x1d0, &args![]);
         return;
     }
-    fn_0057ad20(e, Ptr::new(me), topic);
+    e.call(0x0057_ad20, &engine_core::args![Ptr::<()>::new(me), topic]);
     let dialogue = e
         .call(0x0061_b320, &args![topic, me, 0u32, 0u32, 0u32, 0u32])
         .u32();
     if dialogue != 0 {
         let info = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, dialogue));
-        fn_0057ace0(e, Ptr::new(me), info);
+        e.call(0x0057_ace0, &engine_core::args![Ptr::<()>::new(me), info]);
     }
     let player = global_word(e, GLOBAL_PLAYER);
     // the sound handle (12 bytes) the line's virtual returns
@@ -3879,7 +3879,10 @@ pub fn fn_0057c300(e: &mut Engine, this: Ptr) {
     e.call(0x0066_b0d0, &args![loaded + 0x18, 0u32]);
     let loaded = e.mem.u32(me + 0x64);
     if loaded != 0 {
-        fn_0057c370(e, Ptr::new(loaded), 1);
+        e.call(
+            0x0057_c370,
+            &engine_core::args![Ptr::<()>::new(loaded), 1u32],
+        );
     }
     e.mem.set_u32(me + 0x64, 0);
 }

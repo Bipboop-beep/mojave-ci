@@ -727,7 +727,9 @@ pub fn fn_00d75920(
 /// overwritten. Returns `out`.
 pub fn fn_00d75b80(e: &mut Engine, _this: Ptr<HkgpConvexHull>, out: Ptr, triangle: Ptr) -> Ptr {
     let vertex_position = |e: &mut Engine, index: u32| -> Vec4 {
-        let vertex = fn_00d752c0(e, triangle, index);
+        let vertex = e
+            .call(0x00d7_52c0, &engine_core::args![triangle, index])
+            .u32();
         let position: Ptr = e
             .call(0x00d7_4ed0, &engine_core::args![Ptr::<()>::new(vertex)])
             .ptr();
@@ -2266,7 +2268,7 @@ pub fn fn_00d78ca0(e: &mut Engine, first: Ptr, second: Ptr, scale: Ptr) -> Ptr<H
             a_index += 1;
         }
         e.with_stack(0x10, |e, config| {
-            hkgp_convex_hull_build_config_build_config(e, config);
+            e.call(0x00d7_4d40, &engine_core::args![config]);
             e.mem.set_u8(config.addr(), 1);
             let hull = new_hull(e);
             let result = e.with_stack(0x10, |e, source| {
@@ -3128,7 +3130,7 @@ pub fn fn_00d79f90(
     fn_00d79ab0(e, hull, points, clusters, x87_quiet(radius));
     let clone = e.call(0x00d7_6cf0, &engine_core::args![hull]).ptr();
     e.with_stack(0x8, |e, config| {
-        fn_00d74d90(e, config);
+        e.call(0x00d7_4d90, &engine_core::args![config]);
         let margin = -x87_quiet(radius);
         fn_00d78720(e, clone, margin, config);
     });
@@ -5310,7 +5312,7 @@ const MAP_REMOVE_KEY: u32 = 0x00cb_1fb0;
 /// `0126914c` for `+0x1b0` and resets the hull (`00d7ac40`, with 0).
 pub fn hkgp_convex_hull_impl_construct(e: &mut Engine, this: Ptr) -> Ptr<HkgpConvexHullImpl> {
     let at = this.addr();
-    hkgp_convex_hull_build_config_build_config(e, this);
+    e.call(0x00d7_4d40, &engine_core::args![this]);
     e.mem.set_u32(at + 0x10, MESH_VTABLE);
     e.mem.set_u16(at + 0x16, 1);
     for (offset, value) in [
@@ -6007,7 +6009,12 @@ pub fn hkgp_convex_hull_expand_by_planar_margin(
                         .u32();
                     if e.mem.u8(answer) != 0 {
                         for corner in 0..3u32 {
-                            let vertex = fn_00d752c0(e, Ptr::new(triangle), corner);
+                            let vertex = e
+                                .call(
+                                    0x00d7_52c0,
+                                    &engine_core::args![Ptr::<()>::new(triangle), corner],
+                                )
+                                .u32();
                             let position = e
                                 .call(0x00d7_4ed0, &engine_core::args![Ptr::<()>::new(vertex)])
                                 .u32();

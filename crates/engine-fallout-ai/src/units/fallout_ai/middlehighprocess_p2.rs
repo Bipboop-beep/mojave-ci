@@ -1076,7 +1076,8 @@ pub fn fn_00926690(e: &mut Engine, this: Ptr<MiddleHighProcess>, actor: u32) {
         read_bytes(e, controller + 0x548, 4);
     }
     if mode == 2
-        && (e.call(CONTROLLER_IS_IN_WATER, &args![controller]).bool() || fn_009269f0(e, controller))
+        && (e.call(CONTROLLER_IS_IN_WATER, &args![controller]).bool()
+            || e.call(0x0092_69f0, &engine_core::args![controller]).bool())
     {
         e.mem.set_f32(controller + 0x544, 0.0);
     }

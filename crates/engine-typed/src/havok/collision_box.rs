@@ -26,7 +26,6 @@ const SIMPLE_SHAPE_PHANTOM_GET_VIEWER_STRINGS: u32 = 0x00c9_f270;
 /// `hkColor::rgbFromChars` (`00cabb00`, cdecl: four bytes) and `bhkWorld::SetDebugObjectColor`
 /// (`00c68e30`, thiscall on the world: the object and the color).
 const COLOR_FROM_CHARS: u32 = 0x00ca_bb00;
-const WORLD_SET_DEBUG_OBJECT_COLOR: u32 = 0x00c6_8e30;
 /// `NiGetViewerString` (`00a7d330`, cdecl: name) and the string array's resize (`0096ad30`)
 /// and store (`0096ae90`).
 const GET_VIEWER_STRING: u32 = 0x00a7_d330;
@@ -104,7 +103,16 @@ pub fn bhk_collision_box_add(e: &mut Engine, this: Ptr<BhkCollisionBox>, world: 
                 ],
             )
             .u32();
-        e.call(WORLD_SET_DEBUG_OBJECT_COLOR, &args![world, this, color]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_8e30,
+            crate::havok::components::bhk_world_set_debug_object_color(
+                e,
+                crate::word_as(world),
+                crate::word_as(this),
+                crate::word_as(color)
+            )
+        );
     }
     added
 }

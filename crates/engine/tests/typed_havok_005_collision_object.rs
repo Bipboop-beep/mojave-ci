@@ -149,7 +149,6 @@ mod collision_object {
                 e.register_double(OPERATOR_NEW, move |_, _| {
                     answer(if succeeds { block } else { 0 })
                 });
-                e.register(BASE_CONSTRUCT, nothing);
                 vec![]
             })
             .run()
@@ -213,7 +212,6 @@ mod collision_object {
             e.register_double(OPERATOR_NEW, move |_, _| {
                 answer(if succeeds { block } else { 0 })
             });
-            e.register(BASE_CONSTRUCT, nothing);
             e.register(COPY_MEMBERS, nothing);
             vec![e.mem.alloc(0x14), c.word(1)]
         })

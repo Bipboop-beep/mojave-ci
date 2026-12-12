@@ -31,8 +31,6 @@ const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// The stream buffer's mutex constructor and destructor (thiscall).
 /// `locale::_Init` and the global locale implementation (cdecl, no words).
 const LOCALE_INIT: u32 = 0x00ec_36a6;
-/// `_Locinfo_ctor(this, name)` and `_Locinfo_dtor(this)` (cdecl).
-const LOCINFO_CTOR: u32 = 0x00ec_3740;
 /// `bad_cast(message)` (thiscall), its message, its throw information and `_CxxThrowException`.
 const BAD_CAST_CTOR: u32 = 0x00ec_79c4;
 const MESSAGE_BAD_CAST: u32 = 0x010a_31b4;
@@ -1859,7 +1857,11 @@ pub fn locinfo_construct(e: &mut Engine, this: Ptr, name: u32) -> Ptr {
     for offset in [4u32, 0x20, 0x3c, 0x58] {
         e.call(STRING_TIDY, &args![base + offset, 0u32, 0u32]);
     }
-    e.call(LOCINFO_CTOR, &args![base, name]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_3740,
+        crate::dispatch::components::locinfo_ctor(e, crate::word_as(base), crate::word_as(name))
+    );
     this
 }
 

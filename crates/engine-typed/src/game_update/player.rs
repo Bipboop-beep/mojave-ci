@@ -2830,9 +2830,23 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             let weight = e.vcall(process, 0x444, &args![]).f64();
             if weight != zero || weight.is_nan() {
                 let in_vats_playback = e.mem.u32(VATS_OBJECT.wrapping_add(0x8)) == 4
-                    && e.call(0x009c_71c0, &args![VATS_OBJECT]).u32() != 0
+                    && typed_call!(
+                        crate::ai::FAMILY,
+                        0x009c_71c0,
+                        crate::ai::components::vats_get_current_action(
+                            e,
+                            crate::word_as(VATS_OBJECT)
+                        )
+                    ) != 0
                     && {
-                        let record = e.call(0x009c_71c0, &args![VATS_OBJECT]).u32();
+                        let record = typed_call!(
+                            crate::ai::FAMILY,
+                            0x009c_71c0,
+                            crate::ai::components::vats_get_current_action(
+                                e,
+                                crate::word_as(VATS_OBJECT)
+                            )
+                        );
                         e.mem.u8(record.wrapping_add(8)) != 0
                     };
                 if !in_vats_playback {
@@ -3209,7 +3223,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                         } else {
                             let player = e.mem.u32(PLAYER_SINGLETON);
                             let parent = e.mem.u32(player.wrapping_add(0x40));
-                            let cannot_wait = e.call(0x0054_44c0, &args![parent]).bool() || {
+                            let cannot_wait = (typed_call!(crate::cell_refs::FAMILY, 0x0054_44c0, crate::cell_refs::components::tesobjectcell_query_world_space_flag_80000(e, crate::word_as(parent))) != 0) || {
                                 let player = e.mem.u32(PLAYER_SINGLETON);
                                 !(typed_call!(
                                     crate::ai::FAMILY,
@@ -3844,9 +3858,23 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                                 {
                                     allow = false;
                                 } else {
-                                    let owner = e.call(0x0056_9160, &args![reference]).u32();
+                                    let owner = typed_call!(
+                                        crate::cell_refs::FAMILY,
+                                        0x0056_9160,
+                                        crate::cell_refs::components::tes_object_refr_get_lock(
+                                            e,
+                                            crate::word_as(reference)
+                                        )
+                                    );
                                     if owner != 0 {
-                                        let owner = e.call(0x0056_9160, &args![reference]).u32();
+                                        let owner = typed_call!(
+                                            crate::cell_refs::FAMILY,
+                                            0x0056_9160,
+                                            crate::cell_refs::components::tes_object_refr_get_lock(
+                                                e,
+                                                crate::word_as(reference)
+                                            )
+                                        );
                                         let level = (typed_call!(
                                             extra_data::FAMILY,
                                             0x0043_09e0,
@@ -4112,9 +4140,20 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
         }
         if e.vcall(this, 0x22c, &args![0u32]).bool() {
             let record_is_end = e.mem.u32(VATS_OBJECT.wrapping_add(0x8)) == 4 && {
-                let record = e.call(0x009c_71c0, &args![VATS_OBJECT]).u32();
+                let record = typed_call!(
+                    crate::ai::FAMILY,
+                    0x009c_71c0,
+                    crate::ai::components::vats_get_current_action(e, crate::word_as(VATS_OBJECT))
+                );
                 record != 0 && {
-                    let record = e.call(0x009c_71c0, &args![VATS_OBJECT]).u32();
+                    let record = typed_call!(
+                        crate::ai::FAMILY,
+                        0x009c_71c0,
+                        crate::ai::components::vats_get_current_action(
+                            e,
+                            crate::word_as(VATS_OBJECT)
+                        )
+                    );
                     e.mem.u32(record) == 0x0f
                 }
             };

@@ -644,14 +644,6 @@ fn file_world(e: &mut Engine, form_type: u32, chunks: Vec<u32>) {
     e.register_double(FILE_FORM_TYPE, move |_, _| ret(form_type));
     let q = queue.clone();
     let q = queue.clone();
-    e.register_double(FILE_NEXT_CHUNK, move |_, _| {
-        let mut q = q.borrow_mut();
-        if q.is_empty() {
-            return false.into_ret();
-        }
-        q.remove(0);
-        ret(u32::from(!q.is_empty()))
-    });
     e.register_double(FILE_CHUNK_DATA, |e, a| {
         e.mem.set_u32(a[1], 0x0101_0101);
         Ret::default()
@@ -1200,18 +1192,9 @@ fn body_part_file(e: &mut Engine, version: u32, tags: Vec<u32>) {
         Ret::default()
     });
     let q = queue.clone();
-    e.register_double(NEXT_CHUNK, move |_, _| {
-        let mut q = q.borrow_mut();
-        if q.is_empty() {
-            return false.into_ret();
-        }
-        q.remove(0);
-        ret(u32::from(!q.is_empty()))
-    });
 
     e.register_double(FORM_VERSION, move |_, _| ret(version));
     e.register_double(LOAD_MODEL_CHUNK, |_, _| Ret::default());
-    e.register_double(LOAD_MODEL_TEXTURE_CHUNK, |_, _| Ret::default());
     e.register_double(STRING_SET, |_, _| Ret::default());
     e.register_double(BYTE_SWAP, |_, _| Ret::default());
     e.register_double(PRINT_MESSAGE, |_, _| Ret::default());
@@ -1621,14 +1604,6 @@ fn bd_file(e: &mut Engine, form_type: u32, tags: Vec<u32>, part_loads: bool, war
     e.register_double(FILE_GET_FORM_TYPE, move |_, _| ret(form_type));
     let q = queue.clone();
     let q = queue.clone();
-    e.register_double(FILE_NEXT_CHUNK, move |_, _| {
-        let mut q = q.borrow_mut();
-        if q.is_empty() {
-            return false.into_ret();
-        }
-        q.remove(0);
-        ret(u32::from(!q.is_empty()))
-    });
     e.register_double(FILE_GET_CHUNK_BYTES, |e, a| {
         e.mem.write(a[1], b"text\0");
         Ret::default()
@@ -2692,10 +2667,6 @@ fn cp_0058a9e0_load() {
             e.register_double(CP_CONDITIONS_OF, |_, a| ret(a[0] + 0x18));
             let q = queue.clone();
             let q = queue;
-            e.register_double(0x0047_26f0, move |_, _| {
-                q.borrow_mut().remove(0);
-                ret(u32::from(!q.borrow().is_empty()))
-            });
             e.register_double(0x0047_2890, |_, _| Ret::default());
             e.register_double(0x0047_27f0, |e, a| {
                 e.mem.set_u32(a[1], 0x0303);

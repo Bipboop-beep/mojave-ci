@@ -4231,7 +4231,6 @@ const CONCAT_FORMAT: u32 = 0x0101_996c;
 const MP3_EXTENSION: u32 = 0x0103_3ad8;
 const MUSIC_TYPE_SOURCE: u32 = 0x0103_3ae0;
 
-const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 
 const TYPE_SPELL_ITEM: u32 = 0x0118_3060;
@@ -4648,7 +4647,11 @@ pub fn music_load(e: &mut Engine, this: u32, file: u32) -> bool {
             }
             _ => {}
         }
-        if !e.call(FILE_NEXT_CHUNK, &args![file]).bool() {
+        if !typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26f0,
+            crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+        ) {
             break;
         }
     }
@@ -4715,9 +4718,21 @@ pub fn music_scan_folder(e: &mut Engine, this: u32) {
                 crate::dispatch::refs::position(e, crate::word_as(walker))
             )
             .addr();
-            e.call(
+            typed_call!(
+                crate::forms::FAMILY,
                 0x0046_2d40,
-                &args![file_name, 0u32, 0u32, 0u32, 0u32, 0u32, 0u32, extension, 0x104u32],
+                crate::forms::components::tesdatahandler_query_split_path_s(
+                    e,
+                    crate::word_as(file_name),
+                    engine_core::Ptr::new(0),
+                    0u32,
+                    engine_core::Ptr::new(0),
+                    0u32,
+                    engine_core::Ptr::new(0),
+                    0u32,
+                    crate::word_as(extension),
+                    0x104u32
+                )
             );
             if e.call(0x0040_4dc0, &args![extension, wanted]).u32() == 0 {
                 let file_name = typed_call!(
@@ -5023,7 +5038,11 @@ pub fn radiation_stage_load(e: &mut Engine, this: u32, file: u32) -> bool {
                 )
             );
         }
-        if !e.call(FILE_NEXT_CHUNK, &args![file]).bool() {
+        if !typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26f0,
+            crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+        ) {
             break;
         }
     }

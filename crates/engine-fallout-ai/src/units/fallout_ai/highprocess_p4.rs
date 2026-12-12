@@ -4450,7 +4450,10 @@ pub fn high_process_process_use_weapon(e: &mut Engine, this: Ptr, actor: Ptr) ->
         )
         .bool()
     {
-        high_process_clean_up_after_process_use_weapon(e, this, Ptr::new(actor));
+        e.call(
+            0x008f_9180,
+            &engine_core::args![this, Ptr::<()>::new(actor)],
+        );
         e.vcall(
             base,
             PROCESS_SLOT_ADD_TO_PROCEDURE_INDEX,
@@ -4591,7 +4594,10 @@ pub fn high_process_process_use_weapon(e: &mut Engine, this: Ptr, actor: Ptr) ->
         .bool()
         && e.mem.u32(base + 0x108) != 0x15
     {
-        high_process_clean_up_after_process_use_weapon(e, this, Ptr::new(actor));
+        e.call(
+            0x008f_9180,
+            &engine_core::args![this, Ptr::<()>::new(actor)],
+        );
         e.vcall(
             base,
             PROCESS_SLOT_ADD_TO_PROCEDURE_INDEX,
@@ -4817,7 +4823,10 @@ fn use_weapon_attack(
         if found != 0 {
             queue_equip(e, actor, found);
         } else {
-            high_process_clean_up_after_process_use_weapon(e, this, Ptr::new(actor));
+            e.call(
+                0x008f_9180,
+                &engine_core::args![this, Ptr::<()>::new(actor)],
+            );
             e.vcall(
                 base,
                 PROCESS_SLOT_ADD_TO_PROCEDURE_INDEX,
@@ -4838,7 +4847,10 @@ fn use_weapon_attack(
     if ready && !e.call(0x0082_4060, &args![data]).bool() {
         let needed = e.call(0x008f_21d0, &args![data]).u16();
         if i32::from(e.mem.i16(base + 0x2c4)) >= i32::from(needed) {
-            high_process_clean_up_after_process_use_weapon(e, this, Ptr::new(actor));
+            e.call(
+                0x008f_9180,
+                &engine_core::args![this, Ptr::<()>::new(actor)],
+            );
             e.vcall(
                 base,
                 PROCESS_SLOT_ADD_TO_PROCEDURE_INDEX,

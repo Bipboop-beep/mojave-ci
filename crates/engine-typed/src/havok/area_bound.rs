@@ -21,9 +21,7 @@ const SIMD_REAL_CONSTRUCT: u32 = 0x005d_bf20;
 /// `hkVector4::set`, `setAll` and its copy; `hkAabb`'s constructor.
 const VECTOR_SET: u32 = 0x004b_4d50;
 const VECTOR_COPY: u32 = 0x004a_3f10;
-const SIMPLE_ARRAY_ADD: u32 = 0x007c_b2e0;
 const PHANTOM_SIZE: u32 = 0x18;
-const PHANTOM_CONSTRUCT: u32 = 0x0056_e550;
 const ISLAND_BODIES: u32 = 0x0062_4700;
 const TRANSFORM_CONSTRUCT: u32 = 0x0056_ded0;
 const ARRAY_IS_EMPTY: u32 = 0x0062_e120;
@@ -623,7 +621,15 @@ fn keep_hits(e: &mut Engine, this: Ptr<LoadedAreaBound>, frame: u32) {
                 crate::word_as(walls)
             )
         ) {
-            e.call(SIMPLE_ARRAY_ADD, &args![gone, body]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x007c_b2e0,
+                crate::ai::components::hitdata_update_array_reserve_slot(
+                    e,
+                    crate::word_as(gone),
+                    crate::word_as(body)
+                )
+            );
         }
     }
     let mut index = 0;
@@ -811,7 +817,16 @@ pub fn build_walls(e: &mut Engine, this: Ptr<LoadedAreaBound>, cell: u32, bounds
             let phantom = if memory == 0 {
                 0
             } else {
-                e.call(PHANTOM_CONSTRUCT, &args![memory, info]).u32()
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0056_e550,
+                    crate::cell_refs::components::bhk_aabb_phantom_bhk_aabb_phantom(
+                        e,
+                        crate::word_as(memory),
+                        crate::word_as(info)
+                    )
+                )
+                .addr()
             };
             assign(e, pointer, phantom);
             let phantom = e.mem.u32(pointer);

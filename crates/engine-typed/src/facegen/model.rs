@@ -189,7 +189,6 @@ const CLONE: u32 = 0x00a5_d680;
 const CREATE_DEEP_COPY: u32 = 0x00a5_d510;
 const SLOT_SET_DATA: u32 = 0xe4;
 const SKIN_DATA: u32 = 0x0043_b230;
-const SKIN_SET_DATA: u32 = 0x004a_ddc0;
 const MORPH_EXTRA_DATA_CONSTRUCT: u32 = 0x0066_24c0;
 const ADD_EXTRA_DATA: u32 = 0x00a5_bca0;
 /// `BSFaceGenModelExtraData` (0x10 bytes): `NiExtraData`'s constructor (one word: the name), the
@@ -1124,7 +1123,15 @@ pub fn create_new_mesh(e: &mut Engine, this: Ptr, mesh: u32) -> bool {
         let copied = pointer_get(e, deep_skin);
         pointer_assign(e, skin_copy, copied);
         let copied = pointer_get(e, skin_copy);
-        e.call(SKIN_SET_DATA, &args![skin, copied]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_ddc0,
+            crate::cell_refs::components::ni_pointer_call_member_offset(
+                e,
+                crate::word_as(skin),
+                crate::word_as(copied)
+            )
+        );
         e.call(NI_POINTER_DESTRUCT, &args![deep_skin]);
     }
     let block = e.call(NI_ALLOCATE, &args![0x18u32]).u32();

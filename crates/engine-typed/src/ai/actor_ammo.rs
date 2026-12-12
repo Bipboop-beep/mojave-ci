@@ -308,7 +308,7 @@ pub fn start_package_1b(e: &mut Engine, this: Ptr) {
             0x0067_0b90,
             forms::package::create_package(e, 0x1b)
         );
-        e.call(0x0082_6b90, &args![package, 1u32]);
+        typed_call!(crate::magic::FAMILY, 0x0082_6b90, crate::magic::components::reanimateeffect_set_2(e, crate::word_as(package), true); words package, 1u32);
         typed_call!(
             forms::FAMILY,
             0x0067_77b0,

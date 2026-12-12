@@ -277,8 +277,6 @@ const SOUND_NODE_CONSTRUCT: u32 = 0x0076_b900;
 const PIPBOY_MOVE_KNOB: u32 = 0x007f_8610;
 const MANAGER_STATE_TEST: u32 = 0x004b_71d0;
 const NOTE_SET_READ: u32 = 0x005e_9300;
-const NOTE_TEXT_OBJECT: u32 = 0x005e_91d0;
-const NOTE_IMAGE: u32 = 0x005e_9160;
 const LIST_BOX_GET_TILE_FOR: u32 = 0x007a_22d0;
 const CURSOR_X: u32 = 0x0076_97f0;
 const CONTROLS_TEST_A: u32 = 0x00a2_3a50;
@@ -1573,19 +1571,31 @@ pub fn map_menu_load_note(e: &mut Engine, this: Ptr, note: u32) {
     {
         1 => {
             let (data_text, scrollbar, delta) = data_text_children(e, at, 1);
-            let object = e.call(NOTE_TEXT_OBJECT, &args![note]).u32();
+            let object = typed_call!(
+                crate::forms::FAMILY,
+                0x005e_91d0,
+                crate::forms::components::bgsnote_query_2(e, crate::word_as(note))
+            );
             let text = e
                 .vcall(object, TEXT_SLOT, &args![note, 0x4d41_4e54u32])
                 .u32();
             set_string(e, data_text, 0xfc4, text);
-            let object = e.call(NOTE_TEXT_OBJECT, &args![note]).u32();
+            let object = typed_call!(
+                crate::forms::FAMILY,
+                0x005e_91d0,
+                crate::forms::components::bgsnote_query_2(e, crate::word_as(note))
+            );
             let text = e
                 .vcall(object, TEXT_SLOT, &args![note, 0x4d41_4e54u32])
                 .u32();
             set_text_scrollbar(e, data_text, scrollbar, delta, text);
         }
         2 => {
-            let image = e.call(NOTE_IMAGE, &args![note]).u32();
+            let image = typed_call!(
+                crate::forms::FAMILY,
+                0x005e_9160,
+                crate::forms::components::bgsnote_query_argument(e, crate::word_as(note))
+            );
             let path = interface_cpp_p2::name_characters(e, image);
             let data_image = child_by_name(e, map_tile(e, at, 13), DATA_IMAGE_NAME);
             set_string(e, data_image, 0xfcc, path);

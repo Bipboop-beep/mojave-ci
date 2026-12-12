@@ -19,9 +19,6 @@ use engine_core::{args, typed_call, Engine};
 use super::FAMILY;
 
 const TLS_UPDATE_STATE: u32 = 0x2c0;
-/// `bhkNiCollisionObject` constructor (`00c6b910`) and destructor body (`00c6c290`).
-const BASE_CONSTRUCT: u32 = 0x00c6_b910;
-const BASE_DESTRUCTOR: u32 = 0x00c6_c290;
 /// The RTTI structure of this class (next to its object counter) and of the other types the
 /// functions cast to.
 const RTTI_CLASS: u32 = 0x0126_7e64;
@@ -69,7 +66,11 @@ fn havok_word(e: &Engine, object: u32) -> u32 {
 /// 0.0 and 1.0 at `+0x18` and `+0x1C`, bit 8 of the word at `+0xC` cleared, `+0x20` = 8 and
 /// the rest zero.
 fn construct_blend(e: &mut Engine, object: u32) {
-    e.call(BASE_CONSTRUCT, &args![object]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_b910,
+        crate::havok::components::bhknicollisionobject_construct(e, crate::word_as(object))
+    );
     e.mem.set_u32(object, VTABLE_CLASS);
     let count: u32 = e.global(COUNT_CLASS);
     e.set_global(COUNT_CLASS, count.wrapping_add(1));
@@ -237,7 +238,11 @@ pub fn bhk_blend_collision_object_scalar_deleting_destructor(
     e.mem.set_u32(this.addr(), VTABLE_CLASS);
     let count: u32 = e.global(COUNT_CLASS);
     e.set_global(COUNT_CLASS, count.wrapping_sub(1));
-    e.call(BASE_DESTRUCTOR, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_c290,
+        crate::havok::components::bhknicollisionobject_destruct(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::crt::FAMILY,

@@ -28,11 +28,14 @@ const CHUNK_CNAM: u32 = 0x4d41_4e43;
 const CHUNK_BNAM: u32 = 0x4d41_4e42;
 const CHUNK_MNAM: u32 = 0x4d41_4e4d;
 const CHUNK_NNAM: u32 = 0x4d41_4e4e;
-const NEXT_CHUNK: u32 = 0x0047_26f0;
 
 /// Moves to the next chunk and checks its tag.
 fn next_is(e: &mut Engine, file: u32, tag: u32) -> bool {
-    if !e.call(NEXT_CHUNK, &args![file]).bool() {
+    if !engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_26f0,
+        crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+    ) {
         return false;
     }
     engine_core::typed_call!(

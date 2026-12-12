@@ -26,10 +26,6 @@ const VALUE_MODIFIER_EFFECT_FINISH_INIT_LOAD_GAME: u32 = 0x0082_cd10;
 /// `00404010` (cdecl: two `float`s, returns `ST0`): the larger (`FCOMPP` order kept by the
 /// callee).
 const FLOAT_MAX: u32 = 0x0040_4010;
-/// `0040df50` (no arguments, returns `ST0`): a setting's `float` (`011c36d8`).
-const SETTING_LOW: u32 = 0x0040_df50;
-/// `0040df70` (no arguments, returns `ST0`): a setting's `float` (`011c3664`).
-const SETTING_HIGH: u32 = 0x0040_df70;
 /// `004b3ab0` (cdecl: five `float`s, returns `ST0`): maps a value between two ranges.
 const REMAP: u32 = 0x004b_3ab0;
 /// `100.0` (`double`, `01017a40`).
@@ -61,8 +57,8 @@ fn clamped_fraction(e: &mut Engine, this: u32, actor: u32) -> u32 {
 /// `visibility` from (0, 1) to the two settings' range (`0040df50`, `0040df70`;
 /// `004b3ab0`), each stored as a `float`.
 fn set_alpha_for(e: &mut Engine, actor: u32, visibility: u32) {
-    let low = x87_store32(e.call(SETTING_LOW, &[]).f64());
-    let high = x87_store32(e.call(SETTING_HIGH, &[]).f64());
+    let low = x87_store32(typed_call!(crate::magic::FAMILY, 0x0040_df50, crate::magic::components::query_float_setting(e); registers ).f64());
+    let high = x87_store32(typed_call!(crate::magic::FAMILY, 0x0040_df70, crate::magic::components::query_float_setting_2(e); registers ).f64());
     let alpha = e
         .call(
             REMAP,

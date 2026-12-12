@@ -118,11 +118,9 @@ const LIST_INSERT_FRONT: u32 = 0x005a_e3d0;
 const GAME_TIME: u32 = 0x011d_e7b8;
 const CELL_SET_DETACH_TIME: u32 = 0x0054_6b10;
 const DETACHED_FOREVER: u32 = u32::MAX;
-const CELL_ENCOUNTER_ZONE: u32 = 0x0054_6c20;
 const BASE_DESTRUCTION: u32 = 0x0047_5400;
 const DESTRUCTION_APPLY: u32 = 0x0047_7090;
 const SET_LOCATION: u32 = 0x0057_5830;
-const SET_ROTATION: u32 = 0x0057_5700;
 const DATA_HANDLER_POINTER: u32 = 0x011c_3f2c;
 /// The form types the reattach check treats apart: containers, the actor bases' range, the type
 /// 0x1d forms that may be reset and the type 0x26 ones that are emptied.
@@ -924,7 +922,17 @@ fn respawn(e: &mut Engine, cell: u32, actor: u32) {
             e.with_stack(VECTOR_SIZE, |e, buffer| {
                 let rotation = e.vcall(actor, SLOT_START_ROTATION, &args![buffer]).u32();
                 let words = [0, 4, 8].map(|at| e.mem.u32(rotation.wrapping_add(at)));
-                e.call(SET_ROTATION, &args![actor, words[0], words[1], words[2]]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_5700,
+                    crate::cell_refs::components::tesobjectrefr_angle(
+                        e,
+                        crate::word_as(actor),
+                        crate::word_as(words[0]),
+                        crate::word_as(words[1]),
+                        crate::word_as(words[2])
+                    )
+                );
             });
         }
     });
@@ -1075,7 +1083,14 @@ pub fn reattach_references(e: &mut Engine, this: u32) -> u8 {
         mark_persistent(e, this, now);
         return 1;
     }
-    let zone = e.call(CELL_ENCOUNTER_ZONE, &args![this]).u32();
+    let zone = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_6c20,
+        crate::cell_refs::components::tesobjectcell_query_cell_extra_data_list(
+            e,
+            crate::word_as(this)
+        )
+    );
     let detach = if detach_time == DETACHED_FOREVER {
         Detach {
             forever: true,

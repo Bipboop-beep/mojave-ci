@@ -46,9 +46,6 @@ const CHUNK_IDLC: u32 = 0x434c_4449;
 const CHUNK_IDLN: u32 = 0x4e4c_4449;
 const CHUNK_IDLT: u32 = 0x544c_4449;
 const IDLE_CONDITIONS_PASS: u32 = 0x005f_f430;
-/// `0047a110` (the array's set-at) and `007cb2e0` (its add).
-const ARRAY_SET_AT: u32 = 0x0047_a110;
-const ARRAY_ADD: u32 = 0x007c_b2e0;
 
 /// The address of idle `index` in the array.
 fn idle_slot(e: &Engine, this: u32, index: u32) -> u32 {
@@ -531,9 +528,26 @@ pub fn get_idles_for_actor(e: &mut Engine, this: u32, actor: u32, target: u32, a
             if idle != 0 && idle_usable(e, idle, actor, target) {
                 if array != 0 {
                     if found < capacity {
-                        e.call(ARRAY_SET_AT, &args![array, found, element]);
+                        typed_call!(
+                            crate::forms::FAMILY,
+                            0x0047_a110,
+                            crate::forms::components::object_set(
+                                e,
+                                crate::word_as(array),
+                                crate::word_as(found),
+                                crate::word_as(element)
+                            )
+                        );
                     } else {
-                        e.call(ARRAY_ADD, &args![array, element]);
+                        typed_call!(
+                            crate::ai::FAMILY,
+                            0x007c_b2e0,
+                            crate::ai::components::hitdata_update_array_reserve_slot(
+                                e,
+                                crate::word_as(array),
+                                crate::word_as(element)
+                            )
+                        );
                     }
                 }
                 found = found.wrapping_add(1);

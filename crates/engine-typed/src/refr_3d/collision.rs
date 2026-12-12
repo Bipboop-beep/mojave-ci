@@ -106,7 +106,16 @@ pub fn fn_0056eab0(e: &mut Engine, this: Ptr) {
                 e.call(CONVERT_VECTOR, &args![f.at(-0x80), half]);
                 let object = e.call(NI_OPERATOR_NEW, &args![0x14u32]).u32();
                 shape = if object != 0 {
-                    e.call(0x0056_e610, &args![object, f.at(-0x80)]).u32()
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0056_e610,
+                        crate::cell_refs::components::bhk_box_shape_bhk_box_shape(
+                            e,
+                            crate::word_as(object),
+                            crate::word_as(f.at(-0x80))
+                        )
+                    )
+                    .addr()
                 } else {
                     0
                 };
@@ -130,7 +139,7 @@ pub fn fn_0056eab0(e: &mut Engine, this: Ptr) {
                         0x004a_3e90,
                         crate::dispatch::math::havok_scale(e, crate::word_as(x))
                     );
-                    e.call(0x0056_e950, &args![object, radius, 0u32]).u32()
+                    typed_call!(crate::cell_refs::FAMILY, 0x0056_e950, crate::cell_refs::components::bhk_sphere_shape_bhk_sphere_shape(e, crate::word_as(object), crate::word_as(radius), 0u8); words object, radius, 0u32).addr()
                 } else {
                     0
                 };
@@ -150,7 +159,16 @@ pub fn fn_0056eab0(e: &mut Engine, this: Ptr) {
                 e.call(CONVERT_VECTOR, &args![f.at(-0x80), f.at(-0xf4)]);
                 let object = e.call(NI_OPERATOR_NEW, &args![0x14u32]).u32();
                 shape = if object != 0 {
-                    e.call(0x0056_e610, &args![object, f.at(-0x80)]).u32()
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0056_e610,
+                        crate::cell_refs::components::bhk_box_shape_bhk_box_shape(
+                            e,
+                            crate::word_as(object),
+                            crate::word_as(f.at(-0x80))
+                        )
+                    )
+                    .addr()
                 } else {
                     0
                 };
@@ -159,7 +177,11 @@ pub fn fn_0056eab0(e: &mut Engine, this: Ptr) {
         }
         // the bhkRigidBodyCinfo
         let cinfo = f.at(-0x210);
-        e.call(0x00c8_f510, &args![cinfo]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_f510,
+            crate::havok::components::bhk_rigid_body_cinfo_construct(e, crate::word_as(cinfo))
+        );
         typed_call!(
             super::FAMILY,
             0x0056_f110,
@@ -381,7 +403,11 @@ pub fn fn_0056f140(e: &mut Engine, this: Ptr) {
             0
         };
         let cinfo = f.at(-0x200);
-        e.call(0x00c8_f510, &args![cinfo]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_f510,
+            crate::havok::components::bhk_rigid_body_cinfo_construct(e, crate::word_as(cinfo))
+        );
         e.mem.set_u32(cinfo + 4, wrapped);
         typed_call!(
             crate::cell_refs::FAMILY,

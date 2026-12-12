@@ -64,7 +64,6 @@ const AIM_DISABLED: u32 = 0x011d_c55c;
 const PLAYER: u32 = 0x011d_ea3c;
 const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
 const CELL_WATER_HEIGHT: u32 = 0x0054_71e0;
-const CELL_ROOT_NODE: u32 = 0x0054_97a0;
 /// `00570f70` (`RET 4`), `TESObjectREFR::SetLocationOnReference` (`00575830`, `RET 4`) and
 /// `00436aa0` (the reference's position, +0x30).
 const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
@@ -74,7 +73,6 @@ const PROCESS_LISTS: u32 = 0x011e_0e80;
 const LIST_ADD: u32 = 0x005a_e3d0;
 const LIST_REMOVE: u32 = 0x0090_5330;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
-const SPHERE_SHAPE_CONSTRUCTOR: u32 = 0x0056_e950;
 const CONTROLLER_WORLD: u32 = 0x0062_1ad0;
 const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
 const SET_WIREFRAME: u32 = 0x00b6_b910;
@@ -2106,7 +2104,12 @@ pub fn fn_008139f0(e: &mut Engine, this: Ptr, target: u32, item: u32) {
         0x008d_6f30,
         crate::ai_queries::queries::word_at_40(e, crate::word_as(this))
     );
-    let root = e.call(CELL_ROOT_NODE, &args![cell]).u32();
+    let root = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_97a0,
+        crate::cell_refs::components::tesobjectcell_query_argument(e, crate::word_as(cell))
+    )
+    .addr();
     e.vcall(root, 0xdc, &args![node, 1u32]);
     let shader = e.call(BOLT_SHADER_START, &args![node, 0u32]).u32();
     if shader != 0 {
@@ -2421,8 +2424,7 @@ fn build_controller(e: &mut Engine, this: Ptr, info: Ptr, world: u32) -> u32 {
         crate::crt::ni_file::allocate(e, 0x14u32)
     );
     let shape = if block != 0 {
-        e.call(SPHERE_SHAPE_CONSTRUCTOR, &args![block, 1.0f32, 1u32])
-            .u32()
+        typed_call!(crate::cell_refs::FAMILY, 0x0056_e950, crate::cell_refs::components::bhk_sphere_shape_bhk_sphere_shape(e, crate::word_as(block), 1.0f32, 1u8); words block, 1.0f32, 1u32).addr()
     } else {
         0
     };

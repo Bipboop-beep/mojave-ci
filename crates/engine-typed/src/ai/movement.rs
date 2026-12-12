@@ -219,7 +219,15 @@ pub fn set_heading(e: &mut Engine, this: Ptr, angle: f32) {
             )
         );
     } else {
-        e.call(0x0057_57d0, &args![this, quiet(heading)]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_57d0,
+            crate::cell_refs::components::z_angle(
+                e,
+                crate::word_as(this),
+                crate::word_as(quiet(heading))
+            )
+        );
     }
 }
 

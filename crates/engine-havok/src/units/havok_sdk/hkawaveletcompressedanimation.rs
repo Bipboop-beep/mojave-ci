@@ -512,13 +512,16 @@ pub fn hka_wavelet_compressed_animation_get_data_chunks(
         panic!("integer divide fault at 0x00e2fafa");
     }
     let block = frame / block_size;
-    fn_00e2fa60(e, this, block, out + 0x18);
+    e.call(0x00e2_fa60, &engine_core::args![this, block, out + 0x18]);
     if count == 4 {
         let blocks = e.mem.u32(t + 0x58);
         if blocks == 0 {
             panic!("integer divide fault at 0x00e2fb17");
         }
-        fn_00e2fa60(e, this, block.wrapping_add(1) % blocks, out + 0x24);
+        e.call(
+            0x00e2_fa60,
+            &engine_core::args![this, block.wrapping_add(1) % blocks, out + 0x24],
+        );
     }
 }
 
@@ -542,10 +545,13 @@ pub fn hka_wavelet_compressed_animation_get_max_size_of_combined_data_chunks(
         loop {
             let total = e.with_stack(12, |e, chunk| {
                 let chunk = chunk.addr();
-                fn_00e2fa60(e, this, index, chunk);
+                e.call(0x00e2_fa60, &engine_core::args![this, index, chunk]);
                 let mut total = fixed.wrapping_add(e.mem.u32(chunk + 4)).wrapping_add(0x70);
                 if index < last {
-                    fn_00e2fa60(e, this, index.wrapping_add(1), chunk);
+                    e.call(
+                        0x00e2_fa60,
+                        &engine_core::args![this, index.wrapping_add(1), chunk],
+                    );
                     total = total.wrapping_add(e.mem.u32(chunk + 4));
                 }
                 total

@@ -1279,7 +1279,11 @@ pub fn actor_value_info_load(e: &mut Engine, this: u32, file: u32) -> bool {
             }
             _ => {}
         }
-        if !e.call(0x0047_26f0, &args![file]).bool() {
+        if !typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26f0,
+            crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+        ) {
             break;
         }
     }

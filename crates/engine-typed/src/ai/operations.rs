@@ -52,7 +52,11 @@ pub fn ni_t_map_base_destruct(e: &mut Engine, this: Ptr) {
     const FORM_DATA_MAP_VTABLE: u32 = 0x0107_eba8;
     e.mem.set_u32(this.addr(), FORM_DATA_MAP_VTABLE);
     e.call(0x0043_8af0, &args![this]);
-    e.call(0x0084_44d0, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0084_44d0,
+        super::components::destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00844600
@@ -60,7 +64,11 @@ pub fn ni_t_map_base_destruct_2(e: &mut Engine, this: Ptr) {
     const FORMS_MAP_MAP_VTABLE: u32 = 0x0107_ebc8;
     e.mem.set_u32(this.addr(), FORMS_MAP_MAP_VTABLE);
     e.call(0x0043_8af0, &args![this]);
-    e.call(0x0084_4660, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0084_4660,
+        super::components::destruct_2(e, crate::word_as(this))
+    );
 }
 
 // Typed from 008c7630
@@ -2090,8 +2098,16 @@ pub fn combat_action_move_and_attack_ranged_can_execute(
     {
         return false;
     }
-    e.call(0x0097_beb0, &args![controller, world_state, default_value])
-        .bool()
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0097_beb0,
+        super::components::combatactions_test_find_combat_location(
+            e,
+            crate::word_as(controller),
+            crate::word_as(world_state),
+            crate::word_as(default_value)
+        )
+    )
 }
 
 // Typed from 0097c560
@@ -3155,19 +3171,21 @@ pub fn combatplanner_construct(
         0x0084_e3a0,
         engine_core::typed::leaf::word_at_c(e, object)
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
         0x004d_61b0,
-        &args![
-            this,
-            first,
-            second,
+        crate::forms::components::construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(first),
+            crate::word_as(second),
             0u32,
-            COMBAT_PLAN_TITLE,
-            RECORD,
-            RECORD,
-            ARGUMENT,
-            ARGUMENT_2
-        ],
+            crate::word_as(COMBAT_PLAN_TITLE),
+            crate::word_as(RECORD),
+            crate::word_as(RECORD),
+            crate::word_as(ARGUMENT),
+            crate::word_as(ARGUMENT_2)
+        )
     );
     let me = this.addr();
     e.mem.set_u32(me.wrapping_add(STEP), planner);
@@ -3251,7 +3269,7 @@ pub fn combat_procedure_clear_look_at_target(e: &mut Engine, this: Ptr) {
         )
     );
     let controller = e.mem.u32(this.addr().wrapping_add(STEP));
-    e.call(0x0098_1720, &args![controller, index]);
+    engine_core::typed_call!(super::FAMILY, 0x0098_1720, super::components::combat_controller_clear_look_at_target(e, crate::word_as(controller), crate::word_as(index)); words controller, index);
 }
 
 // Typed from 00997ba0
@@ -3330,7 +3348,15 @@ pub fn combatstate_invoke_argument(e: &mut Engine, this: Ptr, _unused_1: u32, sk
 pub fn combat_state_pre_activate_reference(e: &mut Engine, this: Ptr, reference: u32) {
     const ARGUMENT: u32 = 2;
     const P_COMBAT_CONTROLLER: u32 = 0x1c4;
-    let item = e.call(0x0097_cfc0, &args![this, ARGUMENT]).u32();
+    let item = engine_core::typed_call!(
+        super::FAMILY,
+        0x0097_cfc0,
+        super::components::combatactions_get_stride_3(
+            e,
+            crate::word_as(this),
+            crate::word_as(ARGUMENT)
+        )
+    );
     if (item != 0) && (e.mem.u32(item) == reference) {
         let controller = e.mem.u32(this.byte_add(P_COMBAT_CONTROLLER).addr());
         e.call(0x0098_1380, &args![controller]);
@@ -3400,7 +3426,11 @@ pub fn combatstate_update_p_combat_location(e: &mut Engine, this: Ptr, location:
 pub fn combat_state_get_location_target_distance(e: &mut Engine, this: Ptr) -> f32 {
     const P_LOCATION_TARGET: u32 = 0xc4;
     const F_MAX_DISTANCE: u32 = 0x1c;
-    if e.call(0x009a_0a80, &args![this]).bool() {
+    if engine_core::typed_call!(
+        super::FAMILY,
+        0x009a_0a80,
+        super::components::combatstate_test_p_combat_controller(e, crate::word_as(this))
+    ) {
         engine_core::x87::x87_quiet(
             e.mem.f32(
                 ((Ptr::<()>::new(e.mem.u32(this.byte_add(P_LOCATION_TARGET).addr())))
@@ -3417,7 +3447,11 @@ pub fn combat_state_get_location_target_distance(e: &mut Engine, this: Ptr) -> f
 pub fn bs_simple_array_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const ARRAY_VTABLE: u32 = 0x0108_e07c;
     e.mem.set_u32(this.addr(), ARRAY_VTABLE);
-    e.call(0x009a_39f0, &args![this, 0u32, 0u32]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009a_39f0,
+        super::components::combatstate_update_argument(e, crate::word_as(this), 0u32, 0u32)
+    );
     this
 }
 
@@ -3425,7 +3459,11 @@ pub fn bs_simple_array_construct(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn bs_simple_array_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
     const ARRAY_VTABLE: u32 = 0x0108_e090;
     e.mem.set_u32(this.addr(), ARRAY_VTABLE);
-    e.call(0x009a_3bc0, &args![this, 0u32, 0u32]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009a_3bc0,
+        super::components::combatstate_update_argument_2(e, crate::word_as(this), 0u32, 0u32)
+    );
     this
 }
 
@@ -4571,18 +4609,20 @@ pub fn flee_package_find_teleport_door(
             crate::ai_queries::queries::word_at_40(e, crate::word_as(reference))
         );
         let handler = e.mem.u32(GLOBAL_2);
-        e.call(
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
             0x0046_f280,
-            &args![
-                handler,
-                cell,
-                point,
-                radius_near,
-                near,
-                radius,
-                ARGUMENT,
-                reference
-            ],
+            crate::forms::components::tes_data_handler_enum_references_close_to_point(
+                e,
+                crate::word_as(handler),
+                crate::word_as(cell),
+                crate::word_as(point),
+                crate::word_as(radius_near),
+                crate::word_as(near),
+                crate::word_as(radius),
+                crate::word_as(ARGUMENT),
+                crate::word_as(reference)
+            )
         );
     }
     let door = e.mem.u32(DOOR_FOUND);
@@ -4610,7 +4650,11 @@ pub fn actor_package_data_destruct(e: &mut Engine, this: Ptr) {
         crate::extra_data::followers::clearing_data(e, crate::word_as(data_handler))
     ) != 0)
     {
-        e.call(0x009f_2b30, &args![this]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x009f_2b30,
+            super::components::patrolpackage_release(e, crate::word_as(this))
+        );
     }
     e.call(
         0x006f_2290,
@@ -4839,7 +4883,16 @@ pub fn spectatorpackage_query(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn spectatorpackage_construct(e: &mut Engine, this: Ptr, alloc_size: u32, size: u32) -> Ptr {
     const ARRAY_VTABLE: u32 = 0x0109_3980;
     e.mem.set_u32(this.addr(), ARRAY_VTABLE);
-    e.call(0x009f_90f0, &args![this, alloc_size, size]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009f_90f0,
+        super::components::spectatorpackage_update_threats_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(alloc_size),
+            crate::word_as(size)
+        )
+    );
     this
 }
 

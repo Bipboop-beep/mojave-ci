@@ -1224,7 +1224,6 @@ const FILTER_COUNTER: u32 = 0x011b_0808;
 /// Constructor of the shared object at `01267bb8` (`00cbc460`, `this` only) and its
 /// registration `00cbc4e0` (`(state, slot)`).
 const STATE_MANAGER_CONSTRUCT: u32 = 0x00cb_c460;
-const STATE_REGISTER: u32 = 0x00cb_c4e0;
 /// Vtables of `bhkCharacterStateClimbing` and `bhkCharacterStateFlying` (RTTI).
 const VTABLE_STATE_CLIMBING: u32 = 0x010c_4944;
 const VTABLE_STATE_FLYING: u32 = 0x010c_496c;
@@ -1348,7 +1347,16 @@ pub fn fn_00c6da50(e: &mut Engine, this: Ptr, with_states: u8) -> Ptr {
 /// dropped.
 fn register_state(e: &mut Engine, state: u32, slot: u32) {
     let manager: u32 = e.global(STATIC_REFERENCED_OBJECT);
-    e.call(STATE_REGISTER, &args![manager, state, slot]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00cb_c4e0,
+        crate::dispatch::components::update_referenced_object_add_reference(
+            e,
+            crate::word_as(manager),
+            crate::word_as(state),
+            crate::word_as(slot)
+        )
+    );
     e.call(REMOVE_REFERENCE, &args![state]);
 }
 
@@ -1464,7 +1472,6 @@ pub fn bhk_character_controller_set_size(e: &mut Engine, this: Ptr<Ctl>, size: f
 
 const HUNDREDTH: u32 = 0x0101_6408;
 const RGB_FROM_FLOATS: u32 = 0x00ca_bb30;
-const SET_DEBUG_OBJECT_COLOR: u32 = 0x00c6_8e30;
 const DEBUG_ALPHA: u32 = 0x010c_44ac;
 
 /// The world at `+0x350` of the Havok world the phantom is in, or 0.
@@ -1495,7 +1502,16 @@ fn set_phantom_debug_color(e: &mut Engine, world: u32, phantom: u32) {
     let color = e
         .call(RGB_FROM_FLOATS, &args![one, one, 0.0f32.to_bits(), alpha])
         .u32();
-    e.call(SET_DEBUG_OBJECT_COLOR, &args![world, phantom, color]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_8e30,
+        crate::havok::components::bhk_world_set_debug_object_color(
+            e,
+            crate::word_as(world),
+            crate::word_as(phantom),
+            crate::word_as(color)
+        )
+    );
 }
 
 // Typed from 00c70c90

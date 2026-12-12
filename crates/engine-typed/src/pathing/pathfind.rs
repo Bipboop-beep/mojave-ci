@@ -48,7 +48,6 @@ const CELL_WIDTH: u32 = 0x0101_7a10;
 const NAVMESH_ARRAY_GET: u32 = 0x0046_4f60;
 const NAVMESH_GET_CELL: u32 = 0x0059_bb30;
 const HOLDER_COMPARE_FUNCTION: u32 = 0x0042_ff10;
-const INFO_ARRAY_ADD: u32 = 0x007c_b2e0;
 const ARRAY_IS_EMPTY: u32 = 0x0076_b610;
 const TES_GLOBAL: u32 = 0x011d_ea10;
 const WORD_AT_OFFSET_0X34: u32 = 0x005f_36f0;
@@ -1338,7 +1337,15 @@ pub fn collect_navmeshes(
                                 )
                                 .u32();
                             e.mem.set_u32(f.wrapping_sub(0x68), neighbour);
-                            e.call(INFO_ARRAY_ADD, &args![cells, f.wrapping_sub(0x68)]);
+                            typed_call!(
+                                crate::ai::FAMILY,
+                                0x007c_b2e0,
+                                crate::ai::components::hitdata_update_array_reserve_slot(
+                                    e,
+                                    crate::word_as(cells),
+                                    crate::word_as(f.wrapping_sub(0x68))
+                                )
+                            );
                         }
                         cell_y = cell_y.wrapping_add(1);
                     }
@@ -1351,7 +1358,15 @@ pub fn collect_navmeshes(
                     super::location::cell(e, location.cast())
                 );
                 e.mem.set_u32(f.wrapping_sub(0xb4), own_cell);
-                e.call(INFO_ARRAY_ADD, &args![cells, f.wrapping_sub(0xb4)]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x007c_b2e0,
+                    crate::ai::components::hitdata_update_array_reserve_slot(
+                        e,
+                        crate::word_as(cells),
+                        crate::word_as(f.wrapping_sub(0xb4))
+                    )
+                );
             }
             if e.call(ARRAY_IS_EMPTY, &args![cells]).bool() {
                 e.call(CELL_LIST_DESTRUCT, &args![cells]);

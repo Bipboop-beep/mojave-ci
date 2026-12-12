@@ -308,37 +308,61 @@ pub fn combat_world_state_array_update(
         {
             flags |= 0x400;
         }
-        fn_009aad00(e, this, 1, flags);
-        fn_009aad00(e, this, 2, !flags);
+        e.call(0x009a_ad00, &engine_core::args![this, 1u32, flags]);
+        e.call(0x009a_ad00, &engine_core::args![this, 2u32, !flags]);
 
         let threat = e.call(0x0064_4790, &args![state]).f64();
         let setting = e.call(SETTING_VALUE, &args![THREAT_SETTING]).u32();
         // `FLD` the setting, `FCOMP` the stored `double`, `TEST AH,5`/`JP`.
         let above = x87_m32(e.mem.u32(setting)) < threat;
-        fn_009aad00(e, this, 0xe, u32::from(above));
+        e.call(
+            0x009a_ad00,
+            &engine_core::args![this, 0xeu32, u32::from(above)],
+        );
         let word = e.call(0x0040_7820, &args![state]).u32();
-        fn_009aad00(e, this, 8, u32::from(word != 0));
+        e.call(
+            0x009a_ad00,
+            &engine_core::args![this, 8u32, u32::from(word != 0)],
+        );
         if target == 0 {
-            fn_009aad00(e, this, 3, 1);
+            e.call(0x009a_ad00, &engine_core::args![this, 3u32, 1u32]);
         } else {
             let value = e.call(0x0097_ee90, &args![state]).u8();
-            fn_009aad00(e, this, 4, u32::from(value));
+            e.call(
+                0x009a_ad00,
+                &engine_core::args![this, 4u32, u32::from(value)],
+            );
             let value = e.call(0x0099_8980, &args![state]).bool()
                 && !e.call(0x008b_3c10, &args![state]).bool();
-            fn_009aad00(e, this, 5, u32::from(value));
+            e.call(
+                0x009a_ad00,
+                &engine_core::args![this, 5u32, u32::from(value)],
+            );
             let value = e.call(0x008b_3c90, &args![state]).u8();
-            fn_009aad00(e, this, 6, u32::from(value));
+            e.call(
+                0x009a_ad00,
+                &engine_core::args![this, 6u32, u32::from(value)],
+            );
             let value = e.call(0x008b_3c10, &args![state]).u8();
-            fn_009aad00(e, this, 7, u32::from(value));
+            e.call(
+                0x009a_ad00,
+                &engine_core::args![this, 7u32, u32::from(value)],
+            );
             let stamp = e.call(0x0097_fae0, &args![state, ebp - 0x98]).u32();
             let elapsed = e.call(0x0043_5e00, &args![stamp]).f64();
             let setting = e.call(SETTING_VALUE, &args![DETECTION_TIME_SETTING]).u32();
             let above = x87_m32(e.mem.u32(setting)) < elapsed;
-            fn_009aad00(e, this, 3, u32::from(above));
+            e.call(
+                0x009a_ad00,
+                &engine_core::args![this, 3u32, u32::from(above)],
+            );
             let flushed = e
                 .call(0x009a_ad40, &engine_core::args![Ptr::<()>::new(state)])
                 .bool();
-            fn_009aad00(e, this, 9, u32::from(flushed));
+            e.call(
+                0x009a_ad00,
+                &engine_core::args![this, 9u32, u32::from(flushed)],
+            );
         }
         let weapon = e.call(0x008a_1710, &args![attacker]).u32();
         let kind = if weapon != 0 {
@@ -350,7 +374,7 @@ pub fn combat_world_state_array_update(
         if weapon != 0 && weapon != e.call(0x0097_c150, &args![state, kind]).u32() {
             weapon_type = 7;
         }
-        fn_009aad00(e, this, 0xb, weapon_type);
+        e.call(0x009a_ad00, &engine_core::args![this, 0xbu32, weapon_type]);
         fn_009aad20(e, this, 0xffff_0018, weapon_type);
         let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, attacker));
         let value = if e.vcall(process, 0x454, &args![]).bool() {
@@ -358,9 +382,9 @@ pub fn combat_world_state_array_update(
         } else {
             7
         };
-        fn_009aad00(e, this, 10, value);
+        e.call(0x009a_ad00, &engine_core::args![this, 10u32, value]);
         let value = e.call(0x009e_32d0, &args![state]).u32();
-        fn_009aad00(e, this, 0xc, value);
+        e.call(0x009a_ad00, &engine_core::args![this, 0xcu32, value]);
         for item in 0..5u32 {
             if e.call(0x0097_cfc0, &args![state, item]).u32() != 0 {
                 fn_009aad20(e, this, 0xffff_0016, item + 0x11);
@@ -368,7 +392,7 @@ pub fn combat_world_state_array_update(
             }
         }
         let value = e.call(0x008d_8160, &args![state]).u32();
-        fn_009aad00(e, this, 0xd, value);
+        e.call(0x009a_ad00, &engine_core::args![this, 0xdu32, value]);
         for item in 0..2u32 {
             if e.call(0x0097_d110, &args![state, item]).u32() == 0 {
                 continue;
@@ -406,10 +430,13 @@ pub fn combat_world_state_array_update(
             }
         }
         let value = e.call(0x009a_1380, &args![state]).u8();
-        fn_009aad00(e, this, 0xf, u32::from(value));
+        e.call(
+            0x009a_ad00,
+            &engine_core::args![this, 0xfu32, u32::from(value)],
+        );
         if typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, group)) != 0 {
             let value = e.call(0x0098_a310, &args![group, attacker]).u32();
-            fn_009aad00(e, this, 0x13, value);
+            e.call(0x009a_ad00, &engine_core::args![this, 0x13u32, value]);
         }
         let mut permissions = e.call(0x0051_6bf0, &args![state]).u32();
         if e.call(0x0097_ef30, &args![group]).bool() {
@@ -425,7 +452,7 @@ pub fn combat_world_state_array_update(
         if !keeps {
             permissions |= 0x40000;
         }
-        fn_009aad00(e, this, 0x12, permissions);
+        e.call(0x009a_ad00, &engine_core::args![this, 0x12u32, permissions]);
     });
 }
 

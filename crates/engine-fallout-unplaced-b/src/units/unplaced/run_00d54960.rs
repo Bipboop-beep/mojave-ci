@@ -235,7 +235,7 @@ pub fn fn_00d54a40(
         let heap = e.mem.u32(router + 0xc);
         let buffer = e.mem.u32(buffer_slot);
         e.vcall(heap, 0x8, &args![buffer, size]);
-        fn_00d549d0(e, Ptr::new(output));
+        e.call(0x00d5_49d0, &engine_core::args![Ptr::<()>::new(output)]);
         e.call(COMPILER_DTOR, &args![compiler]);
         code
     })

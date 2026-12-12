@@ -246,7 +246,11 @@ pub fn teleportdata_get_space(e: &mut Engine, this: Ptr) -> u32 {
     if door == 0 {
         return 0;
     }
-    e.call(0x0057_5ca0, &args![door]).u32()
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5ca0,
+        crate::cell_refs::components::tes_object_refr_get_space(e, crate::word_as(door))
+    )
 }
 
 // Typed from 0043a860
@@ -430,14 +434,14 @@ pub fn modelloader_query_texture_get_surface(e: &mut Engine, this: Ptr) -> u32 {
 pub fn modelloader_call_member_set_flag_bit_1(e: &mut Engine, this: Ptr, flag: u8) {
     const C_FLAGS: u32 = 0x3c;
     let flags = this.byte_add(C_FLAGS);
-    e.call(0x0044_ae20, &args![u32::from(flag), flags]);
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_ae20, crate::cell_refs::components::modelloader_clear(e, crate::word_as(u32::from(flag)), crate::word_as(flags)); words u32::from(flag), flags);
 }
 
 // Typed from 0043c7d0
 pub fn modelloader_call_member_set_flag_bit_2(e: &mut Engine, this: Ptr, flag: u8) {
     const C_FLAGS: u32 = 0x3c;
     let flags = this.byte_add(C_FLAGS);
-    e.call(0x0044_ae60, &args![u32::from(flag), flags]);
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_ae60, crate::cell_refs::components::modelloader_clear_2(e, crate::word_as(u32::from(flag)), crate::word_as(flags)); words u32::from(flag), flags);
 }
 
 // Typed from 0043caa0
@@ -526,7 +530,7 @@ pub fn queued_tree_model_cancel(e: &mut Engine, this: Ptr, first: i32, second: u
 pub fn modelloader_call_member_set_flag_bit_1_2(e: &mut Engine, this: Ptr, flag: u8) {
     const C_FLAGS: u32 = 0x34;
     let flags = this.byte_add(C_FLAGS);
-    e.call(0x0044_ae20, &args![u32::from(flag), flags]);
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_ae20, crate::cell_refs::components::modelloader_clear(e, crate::word_as(u32::from(flag)), crate::word_as(flags)); words u32::from(flag), flags);
 }
 
 // Typed from 0043e810
@@ -868,7 +872,7 @@ pub fn modelloader_address_of_i_ref_count_2(e: &mut Engine, this: Ptr) -> i32 {
 pub fn modelloader_call_member_queued_model_set_flag_bit_20(e: &mut Engine, this: Ptr, value: u8) {
     const C_FLAGS: u32 = 0x3c;
     let flags = this.byte_add(C_FLAGS);
-    e.call(0x0044_afb0, &args![value, flags]);
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_afb0, crate::cell_refs::components::modelloader_clear_6(e, crate::word_as(value), crate::word_as(flags)); words value, flags);
 }
 
 // Typed from 00444020
@@ -1012,7 +1016,7 @@ pub fn modelloader_read_global_2(e: &mut Engine) {
 // Typed from 00447190
 pub fn modelloader_call_member_set_flag_bit_10(e: &mut Engine, this: Ptr, flag: u8) {
     const C_FLAGS: u32 = 0x3c;
-    e.call(0x0044_af70, &args![flag, this.byte_add(C_FLAGS)]);
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_af70, crate::cell_refs::components::modelloader_clear_5(e, crate::word_as(flag), crate::word_as(this.byte_add(C_FLAGS))); words flag, this.byte_add(C_FLAGS));
 }
 
 // Typed from 00447950
@@ -3483,7 +3487,15 @@ pub fn tes_object_refr_add_talking_activator_mobile_object_refr(e: &mut Engine, 
         0x007a_f430,
         engine_core::typed::leaf::word_at_20(e, this)
     );
-    e.call(0x004f_f070, &args![base, this]).u32()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_f070,
+        crate::forms::components::bgs_talking_activator_add_mobile_object_extra(
+            e,
+            crate::word_as(base),
+            crate::word_as(this)
+        )
+    )
 }
 
 // Typed from 005790b0

@@ -21,19 +21,10 @@ const NAME_STRING: u32 = 0x0104_dcf0;
 /// The double the value of `00622f80` is compared with (0.0).
 const ZERO: u32 = 0x0101_2060;
 
-/// `0056e950` (Ghidra names it `bhkSphereShape::bhkSphereShape`, unconfirmed): `thiscall`,
-/// `RET 8`, a `float` and a flag.
-const SPHERE_SHAPE_CONSTRUCT: u32 = 0x0056_e950;
-/// `0056e2d0` (Ghidra names it `bhkSimpleShapePhantom::bhkSimpleShapePhantom`, unconfirmed):
-/// `thiscall`, `RET 4`.
-const PHANTOM_CONSTRUCT: u32 = 0x0056_e2d0;
 /// `006219f0` (unnamed in the engine map): `thiscall`, `RET 4`.
 const RECORD_CONSUME: u32 = 0x0062_19f0;
 /// `00cabb00` (Ghidra names it `hkColor::rgbFromChars`, unconfirmed): cdecl, four words.
 const COLOR_FROM_BYTES: u32 = 0x00ca_bb00;
-/// `00c68e30` (Ghidra names it `bhkWorld::SetDebugObjectColor`, unconfirmed): `thiscall`,
-/// `RET 8`.
-const SET_DEBUG_COLOR: u32 = 0x00c6_8e30;
 /// `00621480` (unnamed in the engine map): cdecl, one word.
 const FIRST_OF: u32 = 0x0062_1480;
 /// `00621b20` (unnamed in the engine map): `thiscall`, `RET 4`; takes a `float`.
@@ -62,11 +53,7 @@ pub fn decal_caster_init(e: &mut Engine, this: Ptr, radius: f32, source: u32) {
         0
     } else {
         // The radius travels through the x87 stack (`FLD`/`FSTP`).
-        e.call(
-            SPHERE_SHAPE_CONSTRUCT,
-            &args![shape_block, x87_quiet(radius), 1u32],
-        )
-        .u32()
+        typed_call!(crate::cell_refs::FAMILY, 0x0056_e950, crate::cell_refs::components::bhk_sphere_shape_bhk_sphere_shape(e, crate::word_as(shape_block), crate::word_as(x87_quiet(radius)), 1u8); words shape_block, x87_quiet(radius), 1u32).addr()
     };
     // The exe's frame: `EBP` on a 16-byte boundary (`AND ESP,0xfffffff0`), 0xb4 bytes below it;
     // the record at `EBP-0x90` and the filter at `EBP-0x94`.
@@ -122,8 +109,16 @@ pub fn decal_caster_init(e: &mut Engine, this: Ptr, radius: f32, source: u32) {
         let phantom = if phantom_block == 0 {
             0
         } else {
-            e.call(PHANTOM_CONSTRUCT, &args![phantom_block, record])
-                .u32()
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_e2d0,
+                crate::cell_refs::components::bhk_simple_shape_phantom_bhk_simple_shape_phantom(
+                    e,
+                    crate::word_as(phantom_block),
+                    crate::word_as(record)
+                )
+            )
+            .addr()
         };
         let holder = this.addr().wrapping_add(PHANTOM_OFFSET);
         typed_call!(
@@ -345,7 +340,16 @@ pub fn decal_caster_add(e: &mut Engine, this: Ptr, target: u32) {
                 .call(COLOR_FROM_BYTES, &args![0xffu32, 0x10u32, 0x10u32, 0x19u32])
                 .u32();
             let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
-            e.call(SET_DEBUG_COLOR, &args![target, held, color]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_8e30,
+                crate::havok::components::bhk_world_set_debug_object_color(
+                    e,
+                    crate::word_as(target),
+                    crate::word_as(held),
+                    crate::word_as(color)
+                )
+            );
         }
     }
 }

@@ -19,7 +19,6 @@ const PATH_FORMAT: u32 = 0x0104_f208;
 const PATH_PART_A: u32 = 0x0101_dccc;
 const PATH_PART_B: u32 = 0x0101_3444;
 const STREAM_LOAD: u32 = 0x00c3_a8a0;
-const STREAM_OBJECT: u32 = 0x0043_b200;
 /// `IS_KIND_OF` and the node type `LoadGeometry` checks against; the message printed when
 /// the stars file does not load as one node.
 const NODE_TYPE: u32 = 0x011f_4428;
@@ -176,7 +175,7 @@ pub fn stars_load_geometry(e: &mut Engine, this: Ptr, name: u32) {
                     )
                 ) == 1
                 && {
-                    let object = e.call(STREAM_OBJECT, &args![stream.addr(), 0u32]).u32();
+                    let object = typed_call!(crate::cell_refs::FAMILY, 0x0043_b200, crate::cell_refs::components::modelloader_get_offset(e, crate::word_as(stream.addr()), 0u32)).addr();
                     typed_call!(
                         draw_f::FAMILY,
                         0x0043_b300,

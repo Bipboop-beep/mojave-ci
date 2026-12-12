@@ -746,7 +746,7 @@ pub fn fn_00541810(e: &mut Engine, this: Ptr<TESObjectCELL>) {
     }
     e.call(CELL_CLEAR_REFERENCES, &args![this]);
     e.call(CELL_ERASE, &args![this]);
-    fn_00541b00(e, this);
+    e.call(0x0054_1b00, &engine_core::args![this]);
     // Members are destroyed in the reverse order of the constructor.
     for slot in [
         TESObjectCELL::spPortalGraph,
@@ -2532,7 +2532,10 @@ pub(crate) fn interior_word(
     field: Field<InteriorData, u32>,
     template_accessor: u32,
 ) -> u32 {
-    let data: Ptr<InteriorData> = fn_00544600(e, this).cast();
+    let data: Ptr<InteriorData> = e
+        .call(0x0054_4600, &engine_core::args![this])
+        .ptr::<()>()
+        .cast();
     if data.is_null() {
         return 0;
     }
@@ -2552,7 +2555,10 @@ pub(crate) fn interior_float(
     template_accessor: u32,
     missing: f32,
 ) -> f32 {
-    let data: Ptr<InteriorData> = fn_00544600(e, this).cast();
+    let data: Ptr<InteriorData> = e
+        .call(0x0054_4600, &engine_core::args![this])
+        .ptr::<()>()
+        .cast();
     if data.is_null() {
         return missing;
     }
@@ -3746,7 +3752,7 @@ pub fn tes_object_cell_load_3d(e: &mut Engine, this: Ptr<TESObjectCELL>) -> Ptr 
         }
         e.call(CELL_SET_STATE, &args![this, 3u32]);
     }
-    let graph = fn_00545b30(e, this);
+    let graph: Ptr = e.call(0x0054_5b30, &engine_core::args![this]).ptr();
     if e.call(0x0054_6930, &engine_core::args![graph])
         .ptr::<()>()
         .is_null()
@@ -3759,7 +3765,7 @@ pub fn tes_object_cell_load_3d(e: &mut Engine, this: Ptr<TESObjectCELL>) -> Ptr 
             e.call(NODE_SET_NAME, &args![geometry, name]);
             e.call(FIXED_STRING_DESTRUCT, &args![name]);
         });
-        fn_00546910(e, graph, geometry);
+        e.call(0x0054_6910, &engine_core::args![graph, geometry]);
     }
     e.call(SCOPE_LEAVE, &args![scope]);
     e.mem.free(scope.addr());

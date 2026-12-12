@@ -614,7 +614,7 @@ pub fn update_trespassing(e: &mut Engine, this: Ptr) {
     let inside = if cell == 0 {
         0
     } else {
-        e.call(0x0054_6da0, &args![cell, this]).u8()
+        typed_call!(crate::cell_refs::FAMILY, 0x0054_6da0, crate::cell_refs::components::tesobjectcell_test_actor_base_get_faction_rank_2(e, crate::word_as(cell), crate::word_as(this)); registers cell, this).u8()
     };
     e.mem.set_u8(field(this, TRESPASSING), inside);
 }
@@ -656,8 +656,8 @@ fn start_target_package(
         0x0067_0b90,
         forms::package::create_package(e, package_type)
     );
-    e.call(0x0082_6b40, &args![package, 1u32]);
-    e.call(0x0082_6b90, &args![package, 1u32]);
+    typed_call!(crate::magic::FAMILY, 0x0082_6b40, crate::magic::components::reanimateeffect_set(e, crate::word_as(package), true); words package, 1u32);
+    typed_call!(crate::magic::FAMILY, 0x0082_6b90, crate::magic::components::reanimateeffect_set_2(e, crate::word_as(package), true); words package, 1u32);
     let block = typed_call!(
         crate::crt::FAMILY,
         0x0040_1000,

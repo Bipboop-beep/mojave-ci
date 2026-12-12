@@ -379,7 +379,18 @@ pub fn bgs_open_close_form_handle_activate(
             }
         }
         e.call(0x0047_aa40, &args![manager, 1u8]);
-        fn_0047aab0(e, Ptr::new(manager), sequence, 0, 0, 1.0, 0.0, 0);
+        e.call(
+            0x0047_aab0,
+            &engine_core::args![
+                Ptr::<()>::new(manager),
+                sequence,
+                0u8,
+                0u8,
+                1.0f32,
+                0.0f32,
+                0u32
+            ],
+        );
         let time = minus_flt_max(e);
         e.call(SEQUENCE_SET_TIME, &args![sequence, time]);
         if sound != 0 {
@@ -659,13 +670,16 @@ pub fn bgs_open_close_form_set_open_state(
             } else {
                 (close_sequence, open_sequence)
             };
-            let manager = Ptr::new(manager);
+            let manager: Ptr = Ptr::new(manager);
             e.call(0x0047_aa40, &args![manager, 1u8]);
             if immediate != 0 {
                 let list = e.call(EXTRA_DATA_LIST, &args![reference]).u32();
                 e.call(SET_RAG_DOLL_DATA, &args![list, 0u32]);
                 e.call(0x0047_b220, &args![manager, target, 0.0f32]);
-                fn_0047aab0(e, manager, other, 0, 0, 1.0, 0.0, 0);
+                e.call(
+                    0x0047_aab0,
+                    &engine_core::args![manager, other, 0u8, 0u8, 1.0f32, 0.0f32, 0u32],
+                );
                 restart_sequence(e, reference, other);
                 e.call(0x0047_b220, &args![manager, other, 0.0f32]);
                 let holder = e.call(SEQUENCE_NAME, &args![target]).u32();
@@ -675,7 +689,10 @@ pub fn bgs_open_close_form_set_open_state(
                 e.call(HAVOK_RESET_SIM, &args![node, 1u32]);
             } else {
                 e.call(0x0047_b220, &args![manager, other, 0.0f32]);
-                fn_0047aab0(e, manager, target, 0, 0, 1.0, 0.0, 0);
+                e.call(
+                    0x0047_aab0,
+                    &engine_core::args![manager, target, 0u8, 0u8, 1.0f32, 0.0f32, 0u32],
+                );
                 restart_sequence(e, reference, target);
             }
             done = 1;

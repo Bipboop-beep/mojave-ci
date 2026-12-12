@@ -135,7 +135,6 @@ mod convex_shape {
         .setup(|e, c| {
             e.map(DEFAULT_RADIUS, 4);
             e.mem.set_u32(DEFAULT_RADIUS, 0x3f80_0000);
-            e.register(SHAPE_COPY_CINFO, nothing);
             let this = e.mem.alloc(0x20);
             let cinfo = e.mem.alloc(0x20);
             if c.word(0) != 0 {
@@ -652,7 +651,6 @@ mod cylinder_shape {
             e.map(DEFAULT_VECTOR, 0x10);
             e.map(0x010c_72bc, 4);
             e.mem.set_u32(0x010c_72bc, 0x3f80_0000);
-            e.register(SHAPE_COPY_CINFO, nothing);
             e.register(COPY_VECTOR, |e, a| {
                 for lane in 0..4 {
                     let word = e.mem.u32(a[1] + 4 * lane);
@@ -791,7 +789,6 @@ mod cylinder_shape {
             allocator_doubles(e);
             e.map(CINFO_WORD_CONSTANT, 4);
             e.mem.set_u32(CINFO_WORD_CONSTANT, 0x3dcc_cccd);
-            e.register(SHAPE_COPY_CINFO, nothing);
             e.register(DEFAULT_VECTOR, |_, _| Ret::default());
             e.map(DEFAULT_VECTOR, 0x10);
             e.register(COPY_VECTOR, nothing);
@@ -842,7 +839,6 @@ mod cylinder_shape {
             e.mem.set_u32(CINFO_WORD_CONSTANT, 0x3dcc_cccd);
             e.map(DEFAULT_VECTOR, 0x10);
             // The Cinfo copy fills the fresh Cinfo from the shape.
-            e.register(SHAPE_COPY_CINFO, nothing);
             e.register(COPY_VECTOR, |e, a| {
                 for lane in 0..4 {
                     let word = e.mem.u32(a[1] + 4 * lane);
@@ -933,7 +929,6 @@ mod cylinder_shape {
             e.mem.set_u32(CYLINDER_RTTI, 0x300);
             e.map(CINFO_WORD_CONSTANT, 4);
             e.mem.set_u32(CINFO_WORD_CONSTANT, 0x3dcc_cccd);
-            e.register(SHAPE_COPY_CINFO, nothing);
             e.register(COPY_VECTOR, |e, a| {
                 for lane in 0..4 {
                     let word = e.mem.u32(a[1] + 4 * lane);
@@ -1502,7 +1497,6 @@ mod convex_list_shape {
             install_allocator(e);
             e.map(DEFAULT_RADIUS, 4);
             e.mem.set_u32(DEFAULT_RADIUS, 0x3f80_0000);
-            e.register(SHAPE_COPY_CINFO, nothing);
             e.map(0x0900_2101, 4);
             e.mem.set_u32(0x0900_2101, c.word(0));
             let (this, list, _) = shape(e, c.word(1) % 3);
@@ -1531,7 +1525,6 @@ mod convex_list_shape {
             e.map(DEFAULT_RADIUS, 4);
             e.mem.set_u32(DEFAULT_RADIUS, 0x3f80_0000);
             e.register(POOL_ALLOCATE, |e, a| answer(e.mem.alloc(a[1])));
-            e.register(SHAPE_COPY_CINFO, nothing);
             let (this, list, _) = shape(e, if c.word(0) == 0 { 0 } else { 2 });
             e.mem.set_u32(list + 0x18, 0x4000_0001);
             if c.word(0) != 0 {
@@ -1872,7 +1865,6 @@ mod convex_transform_shape {
             e.mem.set_u32(DEFAULT_TRANSFORM, 0xd0d0);
             e.map(DEFAULT_RADIUS, 4);
             e.mem.set_u32(DEFAULT_RADIUS, 0x3f80_0000);
-            e.register(SHAPE_COPY_CINFO, nothing);
             let this = e.mem.alloc(0x100);
             if c.word(0) != 0 {
                 let havok = e.mem.alloc(0x80);
@@ -2104,7 +2096,6 @@ mod convex_transform_shape {
             e.map(DEFAULT_RADIUS, 4);
             e.mem.set_u32(DEFAULT_RADIUS, 0x7f80_0001);
             e.map(DEFAULT_TRANSFORM, 0x40);
-            e.register(SHAPE_COPY_CINFO, nothing);
             e.register(POOL_ALLOCATE, |e, a| answer(e.mem.alloc(a[1])));
             let this = e.mem.alloc(0x100);
             if c.word(0) != 0 {
@@ -2627,7 +2618,6 @@ mod convex_vertices_shape {
         .hk()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
-            e.register(SHAPE_COPY_CINFO, nothing);
             e.map(DEFAULT_RADIUS, 4);
             e.mem.set_u32(DEFAULT_RADIUS, 0x3f80_0000);
             let this = e.mem.alloc(0x100);
@@ -2729,7 +2719,6 @@ mod convex_vertices_shape {
             e.map(DEFAULT_RADIUS, 4);
             e.mem.set_u32(DEFAULT_RADIUS, 0x7f80_0001);
             e.register(POOL_ALLOCATE, |e, a| answer(e.mem.alloc(a[1])));
-            e.register(SHAPE_COPY_CINFO, nothing);
             install_allocator(e);
             e.register(GET_ORIGINAL_VERTICES, nothing);
             let planes = e.mem.alloc(0x40);

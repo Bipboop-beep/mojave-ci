@@ -270,10 +270,25 @@ pub fn bgsreconstructformsinallfilesmap_query_form_type(
             crate::dispatch::form_words::byte_at_4(e, crate::word_as(e.mem.u32(entry)))
         )) == LIMIT_2);
     if second {
-        e.call(0x0084_4eb0, &args![this.byte_add(FIELD_10), entry])
-            .u32()
+        engine_core::typed_call!(
+            crate::main_unit::FAMILY,
+            0x0084_4eb0,
+            crate::main_unit::components::bgsreconstructformsinallfilesmap_update_array_next_index(
+                e,
+                crate::word_as(this.byte_add(FIELD_10)),
+                crate::word_as(entry)
+            )
+        )
     } else {
-        e.call(0x0084_4eb0, &args![this, entry]).u32()
+        engine_core::typed_call!(
+            crate::main_unit::FAMILY,
+            0x0084_4eb0,
+            crate::main_unit::components::bgsreconstructformsinallfilesmap_update_array_next_index(
+                e,
+                crate::word_as(this),
+                crate::word_as(entry)
+            )
+        )
     }
 }
 
@@ -430,7 +445,15 @@ pub fn bgsreconstructformsinallfilesmap_construct(
     bucket_count: u32,
 ) -> Ptr {
     const FORM_DATA_NITMAP_VTABLE: u32 = 0x0107_eba8;
-    e.call(0x0084_42a0, &args![this, bucket_count]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_42a0,
+        crate::main_unit::components::bgsreconstructformsinallfilesmap_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(bucket_count)
+        )
+    );
     e.mem.set_u32(this.addr(), FORM_DATA_NITMAP_VTABLE);
     this
 }
@@ -442,7 +465,15 @@ pub fn bgsreconstructformsinallfilesmap_construct_2(
     bucket_count: u32,
 ) -> Ptr {
     const SUB_BLOCKS_MAP_NITMAP_VTABLE: u32 = 0x0107_ec08;
-    e.call(0x0084_4870, &args![this, bucket_count]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_4870,
+        crate::main_unit::components::bgsreconstructformsinallfilesmap_construct_2(
+            e,
+            crate::word_as(this),
+            crate::word_as(bucket_count)
+        )
+    );
     e.mem.set_u32(this.addr(), SUB_BLOCKS_MAP_NITMAP_VTABLE);
     this
 }
@@ -454,7 +485,15 @@ pub fn bgsreconstructformsinallfilesmap_construct_3(
     bucket_count: u32,
 ) -> Ptr {
     const CELL_BLOCKS_MAP_NITMAP_VTABLE: u32 = 0x0107_ec28;
-    e.call(0x0084_4970, &args![this, bucket_count]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_4970,
+        crate::main_unit::components::bgsreconstructformsinallfilesmap_construct_3(
+            e,
+            crate::word_as(this),
+            crate::word_as(bucket_count)
+        )
+    );
     e.mem.set_u32(this.addr(), CELL_BLOCKS_MAP_NITMAP_VTABLE);
     this
 }

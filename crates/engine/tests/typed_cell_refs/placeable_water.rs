@@ -121,7 +121,6 @@ const TLS_GET_VALUE: u32 = 0x00fd_f044;
 const ALLOCATE: u32 = 0x00aa_13e0;
 const BASE_IS_CELL_WATER: u32 = 0x0045_2440;
 const BOX_SHAPE_NEW: u32 = 0x00c9_ddb0;
-const CINFO_NEW: u32 = 0x00c8_f510;
 const CINFO_DROP: u32 = 0x0056_d730;
 const COPY_VECTOR4: u32 = 0x004a_3f10;
 
@@ -131,7 +130,6 @@ const QUATERNION_FROM_ROTATION: u32 = 0x00a6_df40;
 const CELL_WATER_HEIGHT: u32 = 0x0054_71e0;
 const WORLD_OBJECT_BASE_NEW: u32 = 0x004b_5120;
 const RIGID_BODY_INIT: u32 = 0x00c8_d650;
-const COLLISION_OBJECT_BASE_NEW: u32 = 0x00c6_b950;
 
 const NODE_GET_EXTRA_DATA: u32 = 0x00a5_bdd0;
 const BSX_FLAGS_NEW: u32 = 0x00c4_2f70;
@@ -292,12 +290,7 @@ fn stand_ins(e: &mut Engine) {
         block_unless(e, a[0], mask, &SIZES)
     });
     e.register(BASE_IS_CELL_WATER, |e, _| ret(e.mem.u32(IS_CELL_WATER)));
-    for addr in [
-        BOX_SHAPE_NEW,
-        QUATERNION_NEW,
-        COLLISION_OBJECT_BASE_NEW,
-        BSX_FLAGS_NEW,
-    ] {
+    for addr in [BOX_SHAPE_NEW, QUATERNION_NEW, BSX_FLAGS_NEW] {
         e.register(addr, construct);
     }
     e.register(WORLD_OBJECT_BASE_NEW, |e, a| {
@@ -332,12 +325,6 @@ fn stand_ins(e: &mut Engine) {
         ret(a[0])
     });
     // The creation info's constructor leaves its own pattern, so the shape and filter stores show.
-    e.register(CINFO_NEW, |e, a| {
-        for at in (0..0xe0).step_by(4) {
-            e.mem.set_u32(a[0] + at, 0x5a5a_0000 + at);
-        }
-        ret(a[0])
-    });
     // The rotation from the node's quaternion: its lanes in reverse.
     e.register(QUATERNION_FROM_NODE, |e, a| {
         for i in 0..4 {

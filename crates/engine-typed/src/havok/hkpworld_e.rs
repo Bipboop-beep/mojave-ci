@@ -40,10 +40,6 @@ const WORLD_UNLOCK: u32 = 0x00c9_1190;
 const PROCESS_ALL_JOBS: u32 = 0x00d0_51b0;
 /// The job queue's add and the semaphore's acquire.
 const JOB_QUEUE_ADD_JOB: u32 = 0x00d0_4b90;
-/// The physics system's constructor and its adders.
-const PHYSICS_SYSTEM_ADD_RIGID_BODY: u32 = 0x00d0_64a0;
-const PHYSICS_SYSTEM_ADD_CONSTRAINT: u32 = 0x00d0_6540;
-const PHYSICS_SYSTEM_ADD_PHANTOM: u32 = 0x00d0_64f0;
 const ACTIVATE_BODY: u32 = 0x00c9_c1d0;
 /// The constraint instance's constructor and the world's constraint adder.
 const CONSTRAINT_INSTANCE_CONSTRUCT: u32 = 0x00cf_3ea0;
@@ -51,7 +47,6 @@ const ADD_CONSTRAINT: u32 = 0x00c9_7d30;
 /// The island action bookkeeping.
 const ACTION_LIST_GROW: u32 = 0x00d0_6cb0;
 const ISLAND_REMOVE_ACTION: u32 = 0x00d0_7130;
-const ISLAND_ADD_ACTION: u32 = 0x00d0_7470;
 const MERGE_ISLANDS: u32 = 0x00cb_5570;
 
 /// `hkpWorld`'s fields this module reads.
@@ -106,7 +101,15 @@ fn add_island_bodies(e: &mut Engine, island: u32, system: u32) {
     while index < e.mem.i32(island + 0x4c) {
         let data = e.mem.u32(island + 0x48);
         let body = array_entry(e, data, index);
-        e.call(PHYSICS_SYSTEM_ADD_RIGID_BODY, &args![system, body]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00d0_64a0,
+            crate::havok::components::physics_system_add_rigid_body(
+                e,
+                crate::word_as(system),
+                crate::word_as(body)
+            )
+        );
         index += 1;
     }
 }
@@ -352,7 +355,15 @@ pub fn add_inactive_island_bodies(e: &mut Engine, out: Ptr, world: Ptr, system: 
             let body = array_entry(e, data, index);
             let first_body = e.mem.u32(data);
             if index != 0 || e.mem.u32(first_body + 0x10) != 0 {
-                e.call(PHYSICS_SYSTEM_ADD_RIGID_BODY, &args![system, body]);
+                typed_call!(
+                    crate::havok::FAMILY,
+                    0x00d0_64a0,
+                    crate::havok::components::physics_system_add_rigid_body(
+                        e,
+                        crate::word_as(system),
+                        crate::word_as(body)
+                    )
+                );
             }
             index += 1;
         }
@@ -396,7 +407,15 @@ pub fn add_island_constraints(e: &mut Engine, island: Ptr, system: Ptr) {
             }
             if e.mem.u16(chain) != 0x16 {
                 let first = e.mem.u32(entry);
-                e.call(PHYSICS_SYSTEM_ADD_CONSTRAINT, &args![system, first]);
+                typed_call!(
+                    crate::havok::FAMILY,
+                    0x00d0_6540,
+                    crate::havok::components::physics_system_add_constraint(
+                        e,
+                        crate::word_as(system),
+                        crate::word_as(first)
+                    )
+                );
             }
             constraint += 1;
         }
@@ -486,7 +505,15 @@ pub fn add_entity_action(e: &mut Engine, this: Ptr, action: u32, entity: u32) {
     if e.mem.u16(island + 0x20) == 0xffff && e.mem.u8(entity + 0xe8) != 5 {
         e.call(ISLAND_REMOVE_ACTION, &args![island, action]);
         let entity_island = e.mem.u32(entity + 0xcc);
-        e.call(ISLAND_ADD_ACTION, &args![entity_island, action]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00d0_7470,
+            crate::havok::components::hkp_simulation_island_add_action(
+                e,
+                crate::word_as(entity_island),
+                crate::word_as(action)
+            )
+        );
         return;
     }
     if e.mem.u32(entity + 0xcc) != island && e.mem.u8(entity + 0xe8) != 5 {
@@ -585,7 +612,15 @@ fn add_island_phantoms(e: &mut Engine, world: u32, system: u32) {
         let skipped =
             border != 0 && (0..6).any(|slot| e.mem.u32(border + 0x18 + 4 * slot) == phantom);
         if !skipped {
-            e.call(PHYSICS_SYSTEM_ADD_PHANTOM, &args![system, phantom]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00d0_64f0,
+                crate::havok::components::physics_system_add_phantom(
+                    e,
+                    crate::word_as(system),
+                    crate::word_as(phantom)
+                )
+            );
         }
         index += 1;
     }

@@ -115,13 +115,7 @@ mod constraint_manager {
             e.mem.set_u32(thread + SCOPE_WORD, 0x77);
             e.register(MEMORY_ALLOCATE, |e, a| e.mem.alloc(a[1]).into_ret());
             let constraint_type = c.word(0);
-            for constructor in [
-                0x00cb_9c30u32,
-                0x009b_a550,
-                0x00cc_7590,
-                0x00cb_9c50,
-                0x00cc_7f10,
-            ] {
+            for constructor in [0x00cb_9c30u32, 0x009b_a550, 0x00cc_7f10] {
                 e.register(constructor, |_, a| a[0].into_ret());
             }
             vec![constraint_type]
@@ -147,7 +141,6 @@ mod constraint_manager {
                 e.mem.set_u32(block, INFO_VTABLE);
                 block.into_ret()
             });
-            e.register(TYPE_0_CONSTRUCT, |_, a| a[0].into_ret());
             let data = e.mem.alloc(0x20);
             let vtable = e.mem.alloc(0x100);
             e.mem.set_u32(vtable + 0x20, DATA_TYPE_SLOT);
@@ -178,7 +171,6 @@ mod constraint_manager {
                 e.mem.set_u32(block, INFO_VTABLE);
                 block.into_ret()
             });
-            e.register(TYPE_0_CONSTRUCT, |_, a| a[0].into_ret());
             let stream = e.mem.alloc(0x300);
             let input = e.mem.alloc(0x20);
             e.mem.set_u32(stream + 0x24c, input);

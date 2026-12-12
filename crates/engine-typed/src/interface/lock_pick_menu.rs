@@ -60,7 +60,6 @@ const SWEET_SPOT_STEP: i32 = 5;
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 const RANDOM_UNSIGNED: u32 = 0x00aa_5230;
 const GET_FORCE_LOCK_CHANCE: u32 = 0x0064_8d30;
-const GET_LOCK: u32 = 0x0056_9160;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const STRING_FORMAT: u32 = 0x0040_6f60;
 const TILE_GET_CHILD_BY_ID: u32 = 0x00a0_3eb0;
@@ -167,7 +166,6 @@ const NODE_SET_TRANSLATE_XYZ: u32 = 0x004b_c1f0;
 const GET_CONTROLLER: u32 = 0x00a5_c570;
 const CONTROLLER_MANAGER_TYPE: u32 = 0x011f_36ac;
 const GET_SEQUENCE_BY_NAME: u32 = 0x0047_a520;
-const ACTIVATE_SEQUENCE: u32 = 0x0047_aab0;
 const START_ANIMATIONS: u32 = 0x00a6_d2d0;
 // The 3D camera's callees and data.
 const SCENE_SLOT_FAR: u32 = 0x100;
@@ -955,7 +953,11 @@ fn lock_pick_menu_force(e: &mut Engine, base: u32) {
         let target = e.mem.u32(base + LOCK_TARGET);
         // The seam at this call (`0x00790461`, ADR-0016): the script extender's OnLockBroken.
         e.site(0x0079_0461, &[target]);
-        let lock = e.call(GET_LOCK, &args![target]).u32();
+        let lock = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_9160,
+            crate::cell_refs::components::tes_object_refr_get_lock(e, crate::word_as(target))
+        );
         let tries = e.mem.u32(lock + 0xc).wrapping_add(1);
         e.mem.set_u32(lock + 0xc, tries);
         let target = e.mem.u32(base + LOCK_TARGET);
@@ -1552,18 +1554,7 @@ fn sequence_by_name(e: &mut Engine, manager: u32, name: u32) -> u32 {
 }
 
 fn activate_sequence(e: &mut Engine, manager: u32, sequence: u32) {
-    e.call(
-        ACTIVATE_SEQUENCE,
-        &args![
-            manager,
-            sequence,
-            0u32,
-            1u32,
-            1.0f32.to_bits(),
-            0.0f32.to_bits(),
-            0u32
-        ],
-    );
+    typed_call!(crate::forms::FAMILY, 0x0047_aab0, crate::forms::components::bgsopencloseform_invoke_sequence_activate(e, crate::word_as(manager), crate::word_as(sequence), 0u8, 1u8, crate::word_as(1.0f32.to_bits()), crate::word_as(0.0f32.to_bits()), 0u32); words manager, sequence, 0u32, 1u32, 1.0f32.to_bits(), 0.0f32.to_bits(), 0u32);
 }
 
 fn deactivate_sequence(e: &mut Engine, manager: u32, sequence: u32) {
@@ -2879,14 +2870,22 @@ fn open_lock(e: &mut Engine, base: u32) {
         crate::forms::operations::misc_stat_manager_increment(e, crate::word_as(4u32))
     );
     let target = e.mem.u32(base + LOCK_TARGET);
-    let lock = e.call(GET_LOCK, &args![target]).u32();
+    let lock = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_9160,
+        crate::cell_refs::components::tes_object_refr_get_lock(e, crate::word_as(target))
+    );
     if e.mem.u32(lock + 0x10) == 0 {
         let level = e.mem.u32(base + LOCK_LEVEL);
         let experience = e.call(GET_EXPERIENCE, &args![3u32, level]).u32();
         let player = e.global::<u32>(PLAYER);
         e.vcall(player, PLAYER_SLOT_REWARD_XP, &args![experience]);
         let target = e.mem.u32(base + LOCK_TARGET);
-        let lock = e.call(GET_LOCK, &args![target]).u32();
+        let lock = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_9160,
+            crate::cell_refs::components::tes_object_refr_get_lock(e, crate::word_as(target))
+        );
         let count = e.mem.u32(lock + 0x10).wrapping_add(1);
         e.mem.set_u32(lock + 0x10, count);
         let target = e.mem.u32(base + LOCK_TARGET);

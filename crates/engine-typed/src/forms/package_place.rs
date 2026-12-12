@@ -86,7 +86,6 @@ const PROCESS_WORD_28: u32 = 0x28;
 /// resolved reference and own test; the model bound's size; the linked door's test and position.
 const REFERENCE_WORLD_SPACE: u32 = 0x0057_5d70;
 const LINKED_REFERENCE: u32 = 0x0056_9b80;
-const CELL_FIRST_REFERENCE: u32 = 0x0054_cee0;
 const CELL_GRID_X: u32 = 0x0054_4c30;
 const CELL_GRID_Y: u32 = 0x0054_4c60;
 const LOCATION_RESOLVE_REFERENCE: u32 = 0x0067_f2a0;
@@ -97,9 +96,7 @@ const HAS_LINKED_DOOR: u32 = 0x0056_8e50;
 /// the player's two follower tests and the on-screen message (xNVSE may replace it).
 const WARNING: u32 = 0x005b_5e40;
 const SPRINTF: u32 = 0x00ec_623a;
-const NEARBY_REFERENCES: u32 = 0x0046_f280;
 const FOLLOW_CANDIDATE: u32 = 0x0067_84f0;
-const REFERENCE_OF_FORM: u32 = 0x0055_d3b0;
 const PLAYER_FOLLOWER_TEST: u32 = 0x0096_2720;
 const PLAYER_FOLLOWER_COUNT: u32 = 0x0096_2620;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
@@ -354,7 +351,12 @@ fn actor_point(e: &mut Engine, actor: u32) -> [u32; 3] {
 /// The point of a cell's first reference, or for a cell without one that is not an interior the
 /// corner of its grid square; `None` for an interior cell without references.
 fn cell_point(e: &mut Engine, cell: u32, location: u32) -> Option<[u32; 3]> {
-    let first = e.call(CELL_FIRST_REFERENCE, &args![cell]).u32();
+    let first = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_cee0,
+        crate::cell_refs::components::tes_object_cell_get_first_refr(e, crate::word_as(cell))
+    )
+    .addr();
     if first != 0 {
         return Some(position(e, first));
     }
@@ -1883,18 +1885,20 @@ fn find_close_reference(e: &mut Engine, actor: u32, context: u32) -> u32 {
     let position_second = e.vcall(actor, SLOT_POSITION, &args![]).u32();
     let cell = parent_cell(e, actor);
     let handler = e.mem.u32(DATA_HANDLER);
-    e.call(
-        NEARBY_REFERENCES,
-        &args![
-            handler,
-            cell,
-            position_second,
-            radius_second,
-            position_first,
-            radius_first,
-            FOLLOW_CANDIDATE,
-            context
-        ],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0046_f280,
+        crate::forms::components::tes_data_handler_enum_references_close_to_point(
+            e,
+            crate::word_as(handler),
+            crate::word_as(cell),
+            crate::word_as(position_second),
+            crate::word_as(radius_second),
+            crate::word_as(position_first),
+            crate::word_as(radius_first),
+            crate::word_as(FOLLOW_CANDIDATE),
+            crate::word_as(context)
+        )
     );
     let found = e.mem.u32(FOUND_REFERENCE);
     e.mem.set_u32(FOUND_REFERENCE, 0);
@@ -2015,7 +2019,15 @@ pub fn follow_candidate(e: &mut Engine, reference: u32, context: u32) -> bool {
     let actor = e.mem.u32(at(context, 4));
     let flag = e.mem.u8(at(context, 8));
     if !e.vcall(form, SLOT_FORM_E4, &args![]).bool()
-        || !e.call(REFERENCE_OF_FORM, &args![reference, form]).bool()
+        || !typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_d3b0,
+            crate::cell_refs::components::tesobjectrefr_test_in_order(
+                e,
+                crate::word_as(reference),
+                crate::word_as(form)
+            )
+        )
         || e.mem.u32(at(reference, FORM_FLAGS)) & FORM_FLAG_20 != 0
     {
         return false;

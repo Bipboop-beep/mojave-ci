@@ -250,11 +250,15 @@ pub fn fn_0060c440(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
 /// Thunk: moves `this` back by 0x7c and jumps to `00608da0`, which answers a 16-bit value in
 /// `AX`. The stack word is passed on unchanged.
 pub fn fn_0060c450(e: &mut Engine, this: Ptr, argument: u32) -> u16 {
-    e.call(
+    typed_call!(
+        crate::forms::FAMILY,
         0x0060_8da0,
-        &args![this.addr().wrapping_sub(0x7c), argument],
+        crate::forms::components::npc_data_query_mask(
+            e,
+            crate::word_as(this.addr().wrapping_sub(0x7c)),
+            crate::word_as(argument)
+        )
     )
-    .u16()
 }
 
 // Typed from 0060c460
@@ -308,11 +312,15 @@ pub fn fn_0060c480(e: &mut Engine, this: Ptr, first: u32, second: u32) {
 /// Thunk: moves `this` back by 0x90 and jumps to `00608da0`, which answers a 16-bit value in
 /// `AX`. The stack word is passed on unchanged.
 pub fn fn_0060c490(e: &mut Engine, this: Ptr, argument: u32) -> u16 {
-    e.call(
+    typed_call!(
+        crate::forms::FAMILY,
         0x0060_8da0,
-        &args![this.addr().wrapping_sub(0x90), argument],
+        crate::forms::components::npc_data_query_mask(
+            e,
+            crate::word_as(this.addr().wrapping_sub(0x90)),
+            crate::word_as(argument)
+        )
     )
-    .u16()
 }
 
 // Typed from 0060c4a0

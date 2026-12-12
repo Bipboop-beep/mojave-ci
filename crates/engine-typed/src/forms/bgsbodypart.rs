@@ -30,13 +30,9 @@ const STRING_SET: u32 = 0x0040_37f0;
 
 /// `TESFile::GetChunkData` (Xbox PDB, `_ov3`): `(file, buffer, size)`.
 const CHUNK_DATA: u32 = 0x0047_2890;
-/// Moves to the next chunk; `false` at the end of the record.
-const NEXT_CHUNK: u32 = 0x0047_26f0;
 /// Whether the file's byte order is swapped (the byte at +0x299).
 /// `TESModel::LoadModelChunk` (Xbox PDB, cdecl `(model, file)`).
 const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
-/// `TESModel::LoadModelTextureChunk` (Xbox PDB, cdecl `(model, file)`).
-const LOAD_MODEL_TEXTURE_CHUNK: u32 = 0x0048_93e0;
 /// Prints a message (cdecl, the text).
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// `"MODELS: Debris scale value of zero loaded.  Please set to non-zero value in editor."`
@@ -174,7 +170,11 @@ fn read_string_chunk(e: &mut Engine, file: Ptr, target: u32, buffers: &mut Vec<u
 }
 
 fn next_chunk(e: &mut Engine, file: Ptr) -> bool {
-    e.call(NEXT_CHUNK, &args![file]).bool()
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_26f0,
+        crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+    )
 }
 
 fn chunk_tag(e: &mut Engine, file: Ptr) -> u32 {
@@ -350,7 +350,15 @@ fn load_chunks(e: &mut Engine, base: u32, file: Ptr, buffers: &mut Vec<u32>) -> 
         crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
     ) != 0
     {
-        e.call(LOAD_MODEL_TEXTURE_CHUNK, &args![base + 0x2c, file]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0048_93e0,
+            crate::forms::components::tes_model_load_model_texture_chunk(
+                e,
+                crate::word_as(base + 0x2c),
+                crate::word_as(file)
+            )
+        );
     }
     true
 }

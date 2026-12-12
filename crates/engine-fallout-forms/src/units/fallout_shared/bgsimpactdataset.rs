@@ -603,7 +603,10 @@ pub fn fn_0058f180(e: &mut Engine, this: Ptr, file: Ptr) {
             }
             [0, 4, 8].map(|o| e.mem.u32(record.addr() + o))
         });
-        fn_0058f740(e, this, record[0], record[1], record[2]);
+        e.call(
+            0x0058_f740,
+            &engine_core::args![this, record[0], record[1], record[2]],
+        );
     }
 }
 
@@ -699,7 +702,7 @@ pub fn fn_0058f4c0(e: &mut Engine, this: Ptr, source: u32) {
             continue;
         }
         for_each_pair(e, map, |e, old, new| {
-            fn_0058f740(e, this, material, old, new);
+            e.call(0x0058_f740, &engine_core::args![this, material, old, new]);
         });
     }
     e.call(

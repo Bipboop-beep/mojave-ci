@@ -515,11 +515,11 @@ pub fn fallout_audio_apply_settings_from_master_file(
     // The code builds the far value first, then the near one, and passes
     // (near, far).
     e.call(SOUND_HANDLE_SET_MIN_MAX, &args![handle, near, far]);
-    let curve_4 = fn_0082d6a0(e, sound, 4);
-    let curve_3 = fn_0082d6a0(e, sound, 3);
-    let curve_2 = fn_0082d6a0(e, sound, 2);
-    let curve_1 = fn_0082d6a0(e, sound, 1);
-    let curve_0 = fn_0082d6a0(e, sound, 0);
+    let curve_4 = e.call(0x0082_d6a0, &engine_core::args![sound, 4u32]).u16();
+    let curve_3 = e.call(0x0082_d6a0, &engine_core::args![sound, 3u32]).u16();
+    let curve_2 = e.call(0x0082_d6a0, &engine_core::args![sound, 2u32]).u16();
+    let curve_1 = e.call(0x0082_d6a0, &engine_core::args![sound, 1u32]).u16();
+    let curve_0 = e.call(0x0082_d6a0, &engine_core::args![sound, 0u32]).u16();
     e.call(
         SOUND_HANDLE_SET_CURVE,
         &args![handle, curve_0, curve_1, curve_2, curve_3, curve_4],

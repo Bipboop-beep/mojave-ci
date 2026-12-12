@@ -1033,24 +1033,28 @@ fn save_extras_member(
         0x1d => {
             let text = e.mem.u32(in_data);
             if text != 0 {
-                save_cstring(
-                    e,
-                    archive,
-                    reloc,
-                    Ptr::new(text),
-                    member_offset.wrapping_add(base),
+                e.call(
+                    0x00e0_3e20,
+                    &engine_core::args![
+                        archive,
+                        reloc,
+                        Ptr::<()>::new(text),
+                        member_offset.wrapping_add(base)
+                    ],
                 );
             }
         }
         0x21 => {
             let text = e.mem.u32(in_data) & 0xffff_fffe;
             if text != 0 {
-                save_cstring(
-                    e,
-                    archive,
-                    reloc,
-                    Ptr::new(text),
-                    member_offset.wrapping_add(base),
+                e.call(
+                    0x00e0_3e20,
+                    &engine_core::args![
+                        archive,
+                        reloc,
+                        Ptr::<()>::new(text),
+                        member_offset.wrapping_add(base)
+                    ],
                 );
             }
         }
@@ -1250,12 +1254,14 @@ fn save_extras_pointer_array(
                 .wrapping_mul(i as u32)
                 .wrapping_add(u32::from(e.mem.u16(member + 0x12)));
             if e.mem.u8(member + 0xd) == 2 {
-                save_cstring(
-                    e,
-                    archive,
-                    reloc,
-                    Ptr::new(value),
-                    offset.wrapping_add(base),
+                e.call(
+                    0x00e0_3e20,
+                    &engine_core::args![
+                        archive,
+                        reloc,
+                        Ptr::<()>::new(value),
+                        offset.wrapping_add(base)
+                    ],
                 );
             } else {
                 let class = e.call(MEMBER_CLASS, &args![member]).u32();
@@ -1344,7 +1350,10 @@ fn save_extras_array(e: &mut Engine, pass: &ExtrasPass, member: u32, member_in: 
                 }
                 if text != 0 {
                     let offset = pointer_out.wrapping_mul(i as u32).wrapping_add(start);
-                    save_cstring(e, archive, reloc, Ptr::new(text), offset);
+                    e.call(
+                        0x00e0_3e20,
+                        &engine_core::args![archive, reloc, Ptr::<()>::new(text), offset],
+                    );
                 }
                 i += 1;
             }

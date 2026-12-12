@@ -54,8 +54,6 @@ const WEATHER_RAIN_TO: u32 = 0x0101_7d00;
 
 /// `TESObjectREFR::GetDistanceFromReference`: `this` and (other, flag, flag).
 const REF_GET_DISTANCE_FROM_REFERENCE: u32 = 0x0057_23b0;
-/// `TESObjectREFR::GetLock`: the reference's lock, or null.
-const REF_GET_LOCK: u32 = 0x0056_9160;
 /// `InventoryChanges::GetInventoryChanges`, one reference argument.
 const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 /// `InventoryChanges::GetObjectCount`, `this` the inventory changes, one item form argument.
@@ -333,7 +331,15 @@ pub fn script_get_in_zone_condition_function(
         ))
         .ptr::<()>();
         if !parent_cell.is_null() {
-            found = e.call(0x0054_6c20, &args![parent_cell]).ptr();
+            found = engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_6c20,
+                crate::cell_refs::components::tesobjectcell_query_cell_extra_data_list(
+                    e,
+                    crate::word_as(parent_cell)
+                )
+            ))
+            .ptr();
         }
         if found.is_null() {
             // TESObjectREFR::GetWorldSpace
@@ -1182,7 +1188,12 @@ pub fn script_get_locked_condition_function(
 ) -> bool {
     set_result(e, result, 0.0);
     if !reference.is_null() {
-        let lock = e.call(REF_GET_LOCK, &args![reference]).ptr::<()>();
+        let lock = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_9160,
+            crate::cell_refs::components::tes_object_refr_get_lock(e, crate::word_as(reference))
+        ))
+        .ptr::<()>();
         if !lock.is_null() {
             // REFR_LOCK::IsBroken
             if typed_call!(
@@ -1254,7 +1265,12 @@ pub fn script_get_lock_level_condition_function(
 ) -> bool {
     set_result(e, result, 0.0);
     if !reference.is_null() {
-        let lock = e.call(REF_GET_LOCK, &args![reference]).ptr::<()>();
+        let lock = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_9160,
+            crate::cell_refs::components::tes_object_refr_get_lock(e, crate::word_as(reference))
+        ))
+        .ptr::<()>();
         if !lock.is_null() {
             // REFR_LOCK::GetLevel, with the reference
             let level = typed_call!(
@@ -1310,7 +1326,12 @@ pub fn script_get_is_lock_broken_condition_function(
 ) -> bool {
     set_result(e, result, 0.0);
     if !reference.is_null() {
-        let lock = e.call(REF_GET_LOCK, &args![reference]).ptr::<()>();
+        let lock = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_9160,
+            crate::cell_refs::components::tes_object_refr_get_lock(e, crate::word_as(reference))
+        ))
+        .ptr::<()>();
         if !lock.is_null() {
             // REFR_LOCK::IsBroken
             let broken = u8::from(typed_call!(
@@ -3158,7 +3179,6 @@ const ACTOR_GET_PACKAGE_SET_AS_CURRENT: u32 = 0x0088_1510;
 const ACTOR_IS_CONTINUING_PACKAGE_FOR_PC: u32 = 0x008a_69d0;
 const ANIMATION_SPECIAL_IDLE_DONE_PLAYING: u32 = 0x0049_85f0;
 const BODY_PART_DATA_GET_BODY_PART: u32 = 0x005e_5130;
-const CELL_IS_OWNED_BY: u32 = 0x0054_6ca0;
 const COLLISION_GET_FACE_UP: u32 = 0x00c6_b7b0;
 const COLLISION_GET_LEFT_UP: u32 = 0x00c6_b860;
 const EXTRA_DATA_CAST: u32 = 0x0065_3270;
@@ -3174,7 +3194,6 @@ const REF_FIND_NODE_BY_NAME: u32 = 0x0049_0310;
 const REF_GET_MOBILE_OBJECT_EXTRA: u32 = 0x0057_8970;
 const REF_HAS_ADDON_NODES: u32 = 0x0057_8400;
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
-const VATS_GET_CURRENT_ACTION: u32 = 0x009c_71c0;
 
 /// Globals and exe data the condition functions read.
 const ACTOR_MAGIC_TARGET_OFFSET: u32 = 0x94;
@@ -4886,7 +4905,15 @@ pub fn script_is_in_my_owned_cell_condition_function(
             crate::ai_queries::queries::word_at_40(e, crate::word_as(actor))
         ))
         .ptr::<()>();
-        if e.call(CELL_IS_OWNED_BY, &args![cell, actor]).bool() {
+        if typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_6ca0,
+            crate::cell_refs::components::tesobjectcell_test_actor_base_get_faction_rank(
+                e,
+                crate::word_as(cell),
+                crate::word_as(actor)
+            )
+        ) {
             set_result(e, result, 1.0);
         }
     }
@@ -5508,7 +5535,12 @@ pub fn script_get_vats_target_height_condition_function(
 ) -> bool {
     set_result(e, result, 0.0);
     if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS)) == VATS_MODE_TARGETING {
-        let action = e.call(VATS_GET_CURRENT_ACTION, &args![VATS]).ptr::<()>();
+        let action = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::ai::FAMILY,
+            0x009c_71c0,
+            crate::ai::components::vats_get_current_action(e, crate::word_as(VATS))
+        ))
+        .ptr::<()>();
         if !action.is_null() {
             let action_type = e.mem.u32(action.addr());
             if typed_call!(

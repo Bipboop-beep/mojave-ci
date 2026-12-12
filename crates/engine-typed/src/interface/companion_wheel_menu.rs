@@ -119,9 +119,6 @@ const GET_FORM_BY_EDITOR_ID: u32 = 0x0048_3a00;
 const TYPE_TESFORM: u32 = 0x0118_3028;
 const TYPE_TESBOUNDOBJECT: u32 = 0x0118_3108;
 const TYPE_TESTOPIC: u32 = 0x0118_4720;
-/// `TESObjectREFR::GetInventoryItem` (`00576260`, two words) and the entry's deleting
-/// destructor (`004459e0`, one word).
-const GET_INVENTORY_ITEM: u32 = 0x0057_6260;
 /// `CompanionWheelMenu::Do_UseStim` (`00756490`, `thiscall`): the stimpak button's use, kept a
 /// call because the crash and leak fixes replace it.
 const DO_USE_STIM: u32 = 0x0075_6490;
@@ -349,8 +346,16 @@ fn stimpak_entry(e: &mut Engine) -> u32 {
         return 0;
     }
     let player: u32 = e.global(PLAYER);
-    e.call(GET_INVENTORY_ITEM, &args![player, object, 0u32])
-        .u32()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_6260,
+        crate::cell_refs::components::tes_object_refr_get_inventory_item(
+            e,
+            crate::word_as(player),
+            crate::word_as(object),
+            0u32
+        )
+    )
 }
 
 /// The flag `Create` reads from a companion variable: 1 when `008c1740(name)` equals the

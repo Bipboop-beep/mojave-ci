@@ -233,7 +233,11 @@ pub fn bs_temp_effect_geometry_decal_scalar_deleting_destructor(
 // Typed from 006885a0
 pub fn ni_skin_instance_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const OBJECT_BYTES: u32 = 0x34;
-    e.call(0x00a8_5580, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a8_5580,
+        crate::dispatch::components::ni_skin_instance_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Sized(OBJECT_BYTES))
 }
 

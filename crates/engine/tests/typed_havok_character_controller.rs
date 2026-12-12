@@ -2504,7 +2504,6 @@ mod controller_area {
             e.register(LEAVE_SLOT, nothing);
 
             e.register(RGB_FROM_FLOATS, |_, _| answer(0x00ff_00ff));
-            e.register(SET_DEBUG_OBJECT_COLOR, nothing);
             let new_world = match case {
                 0 => 0x9000,
                 1 => 0,

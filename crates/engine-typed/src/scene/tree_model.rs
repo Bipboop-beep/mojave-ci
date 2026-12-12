@@ -75,7 +75,6 @@ pub(super) const GET_MODEL: u32 = 0x14;
 const COLLISION_FOLDER: u32 = 0x0106_6818;
 const COLLISION_EXTENSION: u32 = 0x0106_6810;
 const STREAM_LOAD: u32 = 0x00c3_a8a0;
-const STREAM_OBJECT: u32 = 0x0043_b200;
 /// `NiAVObject`'s RTTI, an object's collision object and its rigid body.
 const AV_OBJECT_RTTI: u32 = 0x011f_4280;
 const COLLISION_BODY: u32 = 0x006f_a820;
@@ -691,7 +690,12 @@ pub fn create_geometry(e: &mut Engine, this: Ptr<BSTreeModel>, form: Ptr) {
 
 /// The rigid body of the collision file's one object, null without one.
 fn collision_body(e: &mut Engine, stream: u32) -> u32 {
-    let object = e.call(STREAM_OBJECT, &args![stream, 0u32]).u32();
+    let object = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_b200,
+        crate::cell_refs::components::modelloader_get_offset(e, crate::word_as(stream), 0u32)
+    )
+    .addr();
     let object = typed_call!(
         dispatch::FAMILY,
         0x0065_3270,

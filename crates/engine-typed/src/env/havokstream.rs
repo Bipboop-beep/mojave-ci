@@ -26,9 +26,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 const STRSTR: u32 = 0x00ec_7750;
 const STR_CASECMP: u32 = 0x00cb_0fe0;
 const STR_DUP: u32 = 0x00cb_1410;
-/// `_splitpath_s` (`00462d40`, cdecl): path, drive and directory (unused), file name buffer and
-/// size, extension buffer and size.
-const SPLIT_PATH: u32 = 0x0046_2d40;
 /// `"TES4"` and `"tes4"`: the folder the engine's source tree is rooted at.
 const TES4_UPPER: u32 = 0x0101_c664;
 const TES4_LOWER: u32 = 0x0104_de98;
@@ -213,9 +210,21 @@ fn hk_bool_word(e: &mut Engine, value: bool) -> u32 {
 /// `_splitpath_s(file, 0, 0, 0, 0, name, 0x80, extension, 0x20)` followed by appending the
 /// extension to the name: the file's base name with extension.
 fn base_name_with_extension(e: &mut Engine, file: Ptr, name: u32, extension: u32) {
-    e.call(
-        SPLIT_PATH,
-        &args![file, 0u32, 0u32, 0u32, 0u32, name, 0x80u32, extension, 0x20u32],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0046_2d40,
+        crate::forms::components::tesdatahandler_query_split_path_s(
+            e,
+            crate::word_as(file),
+            engine_core::Ptr::new(0),
+            0u32,
+            engine_core::Ptr::new(0),
+            0u32,
+            crate::word_as(name),
+            0x80u32,
+            crate::word_as(extension),
+            0x20u32
+        )
     );
     typed_call!(
         crate::crt::FAMILY,

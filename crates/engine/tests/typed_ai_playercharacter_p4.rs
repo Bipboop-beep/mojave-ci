@@ -490,14 +490,6 @@ fn stand_ins(e: &mut Engine) {
         e.mem.set_u32(a[0] + 8, a[1]);
         ret(a[0])
     });
-    e.register(0x007c_b2e0, |e: &mut Engine, a| {
-        let count = e.mem.u32(a[0] + 8);
-        let buffer = e.mem.u32(a[0] + 4);
-        let item = e.mem.u32(a[1]);
-        e.mem.set_u32(buffer + 4 * count, item);
-        e.mem.set_u32(a[0] + 8, count + 1);
-        ret(0)
-    });
     e.register(0x0084_54f0, |e: &mut Engine, a| {
         e.mem.set_u32(a[0] + 8, 0);
         ret(0)

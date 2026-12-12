@@ -85,8 +85,6 @@ mod collision_box {
                 box_world::body(e, this, 0);
             }
             e.register(WORLD_ADD, nothing);
-            e.register(COLOR_FROM_CHARS, |_, _| answer(0xaabb_ccdd));
-            e.register(WORLD_SET_DEBUG_OBJECT_COLOR, nothing);
             vec![this, world]
         })
         .run()

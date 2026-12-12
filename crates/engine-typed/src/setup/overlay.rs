@@ -156,7 +156,15 @@ pub fn first_person_node(e: &mut Engine, this: Ptr, _unused: u32) {
         let color = color.addr();
         e.call(COLOR_CTOR, &args![color, 0.0f32, 0.0f32, 0.0f32, 0.0f32]);
         if aiming {
-            let borrowed = e.call(0x004e_bbc0, &args![image_space, 4u32]).u32();
+            let borrowed = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004e_bbc0,
+                crate::cell_refs::components::teswater_get_offset(
+                    e,
+                    crate::word_as(image_space),
+                    4u32
+                )
+            );
             let texture = typed_call!(FAMILY, 0x0087_48d0, borrow_texture(e, Ptr::new(borrowed)));
             e.call(PREPARE_STATE, &args![]);
             e.vcall(decal, 0xb4, &args![color]);

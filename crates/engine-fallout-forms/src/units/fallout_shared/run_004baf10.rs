@@ -533,7 +533,9 @@ pub fn fn_004baf10(e: &mut Engine, this: Ptr) {
 
     if everything_default {
         let holder = e.call(DEFAULT_MASK_PROPERTY, &args![]).u32();
-        let mask = fn_004bc240(e, Ptr::new(holder));
+        let mask = e
+            .call(0x004b_c240, &engine_core::args![Ptr::<()>::new(holder)])
+            .u32();
         e.call(SET_MASK_TEXTURE, &args![mask]);
     } else if no_cell_state {
         // No cell had a texture state: clear the mask.

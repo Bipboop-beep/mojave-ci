@@ -178,7 +178,7 @@ fn now(e: &mut Engine) -> u32 {
 /// vtable and initializes it empty (`009f65f0(this, 0, 0)`). Returns `this`.
 pub fn fn_009f61b0(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), CHOICE_ARRAY_VTABLE);
-    fn_009f65f0(e, this, 0, 0);
+    e.call(0x009f_65f0, &engine_core::args![this, 0u32, 0u32]);
     this
 }
 

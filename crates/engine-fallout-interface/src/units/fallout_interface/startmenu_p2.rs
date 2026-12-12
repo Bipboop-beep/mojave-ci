@@ -1587,7 +1587,7 @@ pub fn fn_007d4c50(e: &mut Engine, index: i32, count: i32, _unused_3: u32, name:
     if index == -1 && count == -1 {
         e.call(CLOSE_MESSAGE_MENU, &[]);
         let menu = instance(e);
-        fn_007d4bc0(e, menu);
+        e.call(0x007d_4bc0, &engine_core::args![menu]);
     } else {
         let wide_name = e.call(STRING_CHARACTERS, &args![name]).u32();
         e.with_stack(0x80, |e, narrow| {
@@ -2529,7 +2529,7 @@ pub fn fn_007d6160(e: &mut Engine, this: Ptr<StartMenu>) {
     let mut remaining = 4u8;
     while remaining != 0 {
         e.call(0x007d_61b0, &engine_core::args![this.byte_add(0x1c8)]);
-        if fn_007d6030(e, this) {
+        if e.call(0x007d_6030, &engine_core::args![this]).bool() {
             break;
         }
         remaining -= 1;
@@ -4208,7 +4208,7 @@ pub fn list_box_file_entry_filter(e: &mut Engine, this: Ptr<ListBoxLayout>, filt
         e.set(this, ListBoxLayout::pHighlightedItem, Ptr::new(tile));
     }
     if e.get(this, ListBoxLayout::pHighlightedItem).is_null() && remembered_index >= 0 {
-        let tile = fn_007d8ee0(e, this);
+        let tile = e.call(0x007d_8ee0, &engine_core::args![this]).u32();
         e.set(this, ListBoxLayout::pHighlightedItem, Ptr::new(tile));
     }
     list_box_file_entry_update_highlight_box_pos(e, this);

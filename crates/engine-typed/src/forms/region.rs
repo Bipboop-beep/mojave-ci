@@ -173,7 +173,6 @@ const SET_TEXTURE_SLOT: u32 = 0x2c;
 const STRING_SIZE: u32 = 8;
 const PLAYER: u32 = 0x011d_ea3c;
 const LOCATION_CELL: u32 = 0x0052_7900;
-const CELL_REGION_LIST: u32 = 0x0054_7110;
 const WORLD_LOCATION_SIZE: u32 = 0x10;
 const POINT_INDEX_CHUNK: u32 = 0x494c_5052;
 const POINT_CAPACITY_STEP: u32 = 0x400;
@@ -206,7 +205,6 @@ const SWAP_SOUND_RECORD: u32 = 0x005a_6b10;
 const SOUND_TYPE_CHUNK: u32 = 0x4f4d_4452;
 const CAST_MUSIC: u32 = 0x0118_40fc;
 const MISSING_MUSIC: u32 = 0x0102_3de0;
-const GET_SOUND: u32 = 0x0046_15d0;
 const REGION_FORM_TYPE: u8 = 0x37;
 const EDITOR_ID_CHUNK: u32 = 0x4449_4445;
 const BOUNDS_CHUNK: u32 = 0x444e_424f;
@@ -216,7 +214,6 @@ const LOAD_BOUNDS_SLOT: u32 = 0xe0;
 const EDITOR_ID_LIMIT: u32 = 0x200;
 const STACK_ALIGNMENT: u32 = 16;
 const POINT_LIST_SIZE: u32 = 0x28;
-const NEXT_CHUNK: u32 = 0x0047_26f0;
 const LIST_REMOVE: u32 = 0x0090_5330;
 const DATA_OBJECT_CHUNK: u32 = 0x424f_4452;
 const DATA_OBJECT_JUNK_CHUNK: u32 = 0x4a4f_4452;
@@ -576,7 +573,11 @@ pub fn load_region(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             _ => {}
         }
-        if !e.call(NEXT_CHUNK, &args![file]).bool() {
+        if !typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26f0,
+            crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+        ) {
             break;
         }
     });
@@ -862,9 +863,28 @@ pub fn load_sound_data(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     let handler = e.global::<u32>(TES);
                     if !sound.is_null()
                         && id != 0
-                        && e.call(GET_SOUND, &args![handler, id]).u32() != 0
+                        && typed_call!(
+                            crate::forms::FAMILY,
+                            0x0046_15d0,
+                            crate::forms::components::tes_data_handler_get_sound(
+                                e,
+                                crate::word_as(handler),
+                                crate::word_as(id)
+                            )
+                        )
+                        .addr()
+                            != 0
                     {
-                        let resolved = e.call(GET_SOUND, &args![e.global::<u32>(TES), id]).u32();
+                        let resolved = typed_call!(
+                            crate::forms::FAMILY,
+                            0x0046_15d0,
+                            crate::forms::components::tes_data_handler_get_sound(
+                                e,
+                                crate::word_as(e.global::<u32>(TES)),
+                                crate::word_as(id)
+                            )
+                        )
+                        .addr();
                         e.mem.set_u32(sound.addr(), resolved);
                         e.call(
                             GRASS_LIST_ADD,
@@ -1357,7 +1377,7 @@ pub fn player_has_imposter(e: &mut Engine, form: u32) -> bool {
             )
             .addr();
             let cell = e.call(LOCATION_CELL, &args![location]).u32();
-            e.call(CELL_REGION_LIST, &args![cell, 1u32]).u32()
+            typed_call!(crate::cell_refs::FAMILY, 0x0054_7110, crate::cell_refs::components::tes_object_cell_get_region_list(e, crate::word_as(cell), true); words cell, 1u32).addr()
         });
         node = if regions == 0 {
             0

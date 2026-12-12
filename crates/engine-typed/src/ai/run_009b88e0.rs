@@ -357,8 +357,6 @@ const TEN: u32 = 0x0101_7b78;
 const RANGE_512: u32 = 0x0102_31a0;
 const RANGE_1024: u32 = 0x0102_36e0;
 const HALF: u32 = 0x0101_6248;
-/// `TESObjectREFR::GetDismembered` (`00573090`, Xbox PDB): `thiscall`, one word (`RET 4`).
-const GET_DISMEMBERED: u32 = 0x0057_3090;
 /// `0044ddc0` / `00877a30` (unnamed): an array's count (`+8`) and the address of element
 /// `index` (`RET 4`).
 /// The table of limb node names (`0x01196d6c`, one word per part).
@@ -949,7 +947,7 @@ fn cut_limb_body(e: &mut Engine, this: Ptr, in_vats: bool) -> CutEnd {
     }
     let actor = e.mem.u32(impact);
     let part = e.mem.u32(impact + 0x24);
-    if e.call(GET_DISMEMBERED, &args![actor, part]).u8() == 0 {
+    if typed_call!(crate::cell_refs::FAMILY, 0x0057_3090, crate::cell_refs::components::tes_object_refr_get_dismembered(e, crate::word_as(actor), crate::word_as(part)); registers actor, part).u8() == 0 {
         return CutEnd::Expire;
     }
     let extra_list = typed_call!(

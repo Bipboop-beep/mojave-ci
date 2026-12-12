@@ -146,7 +146,11 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE);
     let count = e.mem.u32(OBJECT_COUNT);
     e.mem.set_u32(OBJECT_COUNT, count.wrapping_sub(1));
-    e.call(0x00c6_c290, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_c290,
+        crate::havok::components::bhknicollisionobject_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00c84c50
@@ -2190,7 +2194,14 @@ pub fn hkpworldmemoryviewer_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(me, VTABLE_PRIMARY);
     e.mem.set_u32(me + OFFSET_8, VTABLE_SECONDARY);
     e.mem.set_u32(me + OFFSET_20, VTABLE_STREAM);
-    e.call(0x00dd_f240, &args![me + OFFSET_28]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_f240,
+        crate::havok::components::hk_stream_statistics_collector_dtor(
+            e,
+            crate::word_as(me + OFFSET_28)
+        )
+    );
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00dd_cc60,
@@ -2891,7 +2902,16 @@ pub fn hkversionpatchmanager_query_uid_class_name(
 ) -> u32 {
     const OFFSET_8: u32 = 8;
     let cache = e.mem.u32(this.addr() + OFFSET_8);
-    e.call(0x00db_7cf0, &args![cache, first, second]).u32()
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00db_7cf0,
+        crate::havok::components::get_offset_2(
+            e,
+            crate::word_as(cache),
+            crate::word_as(first),
+            crate::word_as(second)
+        )
+    )
 }
 
 // Typed from 00dbc6e0

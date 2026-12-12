@@ -32,16 +32,9 @@ const STORE_WHOLE_NUMBER: u32 = 0x005a_4340;
 
 /// `TESObjectREFR::GetMapMarkerData` (Xbox PDB), `thiscall`.
 const GET_MAP_MARKER_DATA: u32 = 0x0056_9060;
-/// `MapMarkerData::SetVisible` (Xbox PDB), `thiscall` (`bool`).
-const MAP_MARKER_SET_VISIBLE: u32 = 0x0044_de40;
-/// `MapMarkerData::SetTravelLoc` (Xbox PDB), `thiscall` (`bool`).
-const MAP_MARKER_SET_TRAVEL_LOC: u32 = 0x0044_de80;
 /// Interface message with icon (`cdecl`: `text, 0, icon path, sound, float,
 /// 0`).
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
-/// `thiscall` on the image space manager (`index`): the effect with that
-/// index; the HDR commands ask for index 1, the HDR effect.
-const IMAGE_SPACE_GET_EFFECT: u32 = 0x004e_bbc0;
 /// The default `NiPoint3` constructor passed to the iterator (a function
 /// returning `this`).
 const NI_POINT3_DEFAULT_CONSTRUCT: u32 = 0x0068_15c0;
@@ -172,7 +165,7 @@ pub fn script_show_map(e: &mut Engine, a: ScriptArgs) -> bool {
             changed = true;
         }
         let data = e.call(GET_MAP_MARKER_DATA, &args![marker]).u32();
-        e.call(MAP_MARKER_SET_VISIBLE, &args![data, 1u32]);
+        typed_call!(crate::cell_refs::FAMILY, 0x0044_de40, crate::cell_refs::components::map_marker_data_set_visible(e, crate::word_as(data), true); words data, 1u32);
         e.vcall(marker, 0x48, &args![0x8000_0000u32]);
         if travel != 0 {
             let data = e.call(GET_MAP_MARKER_DATA, &args![marker]).u32();
@@ -187,7 +180,7 @@ pub fn script_show_map(e: &mut Engine, a: ScriptArgs) -> bool {
                 changed = true;
             }
             let data = e.call(GET_MAP_MARKER_DATA, &args![marker]).u32();
-            e.call(MAP_MARKER_SET_TRAVEL_LOC, &args![data, 1u32]);
+            typed_call!(crate::cell_refs::FAMILY, 0x0044_de80, crate::cell_refs::components::map_marker_data_set_travel_loc(e, crate::word_as(data), true); words data, 1u32);
         }
     }
     if changed {
@@ -438,7 +431,12 @@ pub fn script_print_hdr_param_function(e: &mut Engine) -> bool {
 /// The HDR effect of the image space manager (`005c9b30`'s and its
 /// siblings' first step).
 fn hdr_effect(e: &mut Engine, manager: Ptr) -> Ptr {
-    e.call(IMAGE_SPACE_GET_EFFECT, &args![manager, 1u32]).ptr()
+    engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004e_bbc0,
+        crate::cell_refs::components::teswater_get_offset(e, crate::word_as(manager), 1u32)
+    ))
+    .ptr()
 }
 
 /// `ImageSpaceEffectHDR::pfData[index]` (`pfData` at +0x6c, Xbox PDB).

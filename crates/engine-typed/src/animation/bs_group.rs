@@ -26,8 +26,6 @@ const ANIM_GROUP_SEQUENCE_SIZE: u32 = 0x78;
 /// (`004eeb00`) and the counted pointer init (`00633c90`).
 const SEQUENCE_BASE_CONSTRUCT: u32 = 0x00a3_16a0;
 const ZERO_VECTOR: u32 = 0x011f_426c;
-/// The controller manager's activate (`0047aab0`).
-const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
 /// The time scale object (`011f6394`) and the double constant 1000.0 (`01017b70`).
 const TIME_SCALE_OBJECT: u32 = 0x011f_6394;
 const DOUBLE_THOUSAND: u32 = 0x0101_7b70;
@@ -340,10 +338,7 @@ pub fn fn_0049bf10(e: &mut Engine, weight: f32, manager: Ptr, sequence: Ptr) {
     ) == 0
     {
         super::helpers::manager_set_active(e, manager.addr(), 1);
-        e.call(
-            MANAGER_ACTIVATE,
-            &args![manager, sequence, 0u32, 0u32, 1.0f32, 0.0f32, 0u32],
-        );
+        typed_call!(crate::forms::FAMILY, 0x0047_aab0, crate::forms::components::bgsopencloseform_invoke_sequence_activate(e, crate::word_as(manager), crate::word_as(sequence), 0u8, 0u8, 1.0f32, 0.0f32, 0u32); words manager, sequence, 0u32, 0u32, 1.0f32, 0.0f32, 0u32);
         let seconds = elapsed_seconds(e);
         let begin = f64::from(typed_call!(
             crate::interface::FAMILY,

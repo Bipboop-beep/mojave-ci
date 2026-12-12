@@ -50,7 +50,6 @@ const CAST_SOURCE_TYPE: u32 = 0x0118_3028;
 const CAST_TARGET_TYPE: u32 = 0x0118_3108;
 /// Sets a reference's location and angle.
 const REFERENCE_SET_LOCATION: u32 = 0x0057_5830;
-const REFERENCE_SET_ANGLE: u32 = 0x0057_5700;
 /// Places a created reference.
 const DATA_HANDLER_PLACE_REFERENCE: u32 = 0x0046_98a0;
 /// A bound object's name.
@@ -1103,7 +1102,17 @@ pub fn bgs_save_load_initial_data_load_initial_data(
 fn set_angle_then_location(e: &mut Engine, reference: u32, data: u32) {
     let angle = data + REFERENCE_DATA_ANGLE;
     let (x, y, z) = (e.mem.u32(angle), e.mem.u32(angle + 4), e.mem.u32(angle + 8));
-    e.call(REFERENCE_SET_ANGLE, &args![reference, x, y, z]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5700,
+        crate::cell_refs::components::tesobjectrefr_angle(
+            e,
+            crate::word_as(reference),
+            crate::word_as(x),
+            crate::word_as(y),
+            crate::word_as(z)
+        )
+    );
     e.call(
         REFERENCE_SET_LOCATION,
         &args![reference, data + REFERENCE_DATA_LOCATION],
@@ -1138,7 +1147,17 @@ fn load_created_reference(
         );
         let angle = data.addr() + REFERENCE_DATA_ANGLE;
         let (x, y, z) = (e.mem.u32(angle), e.mem.u32(angle + 4), e.mem.u32(angle + 8));
-        e.call(REFERENCE_SET_ANGLE, &args![reference, x, y, z]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5700,
+            crate::cell_refs::components::tesobjectrefr_angle(
+                e,
+                crate::word_as(reference),
+                crate::word_as(x),
+                crate::word_as(y),
+                crate::word_as(z)
+            )
+        );
         let cell_form = e.mem.u32(cell);
         if cell_form != 0 {
             e.vcall(reference, 0x228, &args![cell_form]);

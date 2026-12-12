@@ -843,7 +843,15 @@ pub fn bipedanim_set_field_43(e: &mut Engine, this: Ptr) {
 // Typed from 004afb20
 pub fn bipedanim_destruct(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
     const CLONE_MAP_VTABLE: u32 = 0x0101_fb8c;
-    e.call(0x004a_ff30, &args![this, hash_size]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_ff30,
+        crate::cell_refs::components::bipedanim_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(hash_size)
+        )
+    );
     e.mem.set_u32(this.addr(), CLONE_MAP_VTABLE);
     this
 }
@@ -851,7 +859,15 @@ pub fn bipedanim_destruct(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
 // Typed from 004afb50
 pub fn bipedanim_construct(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
     const PROCESS_MAP_VTABLE: u32 = 0x0101_fbac;
-    e.call(0x004b_0030, &args![this, hash_size]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004b_0030,
+        crate::cell_refs::components::bipedanim_construct_2(
+            e,
+            crate::word_as(this),
+            crate::word_as(hash_size)
+        )
+    );
     e.mem.set_u32(this.addr(), PROCESS_MAP_VTABLE);
     this
 }
@@ -1048,7 +1064,15 @@ pub fn teswater_query_setting_store_float(e: &mut Engine, this: u32, value: f32)
 // Typed from 004ed800
 pub fn teswater_construct(e: &mut Engine, this: u32, size: u32) -> u32 {
     const WADING_MAP_VTABLE: u32 = 0x0102_3234;
-    e.call(0x004e_db60, &args![this, size]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004e_db60,
+        crate::cell_refs::components::teswater_construct_2(
+            e,
+            crate::word_as(this),
+            crate::word_as(size)
+        )
+    );
     e.mem.set_u32(this, WADING_MAP_VTABLE);
     this
 }
@@ -1056,7 +1080,7 @@ pub fn teswater_construct(e: &mut Engine, this: u32, size: u32) -> u32 {
 // Typed from 004edc90
 pub fn teswater_construct_2(e: &mut Engine, this: u32, first: u32, second: u32) -> u32 {
     const VTABLE: u32 = 0x0102_32bc;
-    e.call(0x004e_df70, &args![this, first, second]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x004e_df70, crate::forms::components::construct_2(e, crate::word_as(this), crate::word_as(first), crate::word_as(second)); words this, first, second);
     e.mem.set_u32(this, VTABLE);
     this
 }
@@ -1064,7 +1088,7 @@ pub fn teswater_construct_2(e: &mut Engine, this: u32, first: u32, second: u32) 
 // Typed from 004edcf0
 pub fn teswater_install_table_and_call(e: &mut Engine, this: u32, first: u32, second: u32) -> u32 {
     const VTABLE: u32 = 0x0102_32cc;
-    e.call(0x004e_dfe0, &args![this, first, second]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x004e_dfe0, crate::forms::components::construct_3(e, crate::word_as(this), crate::word_as(first), crate::word_as(second)); words this, first, second);
     e.mem.set_u32(this, VTABLE);
     this
 }
@@ -1410,7 +1434,15 @@ pub fn tesobjectcell_destruct_2(e: &mut Engine, this: Ptr) {
 // Typed from 00558d40
 pub fn tesobjectcell_construct_3(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
     const SMALL_CLASS_VTABLE_A: u32 = 0x0102_f2f8;
-    e.call(0x0055_8eb0, &args![this, size]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_8eb0,
+        crate::cell_refs::components::tesobjectcell_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(size)
+        )
+    );
     e.mem.set_u32(this.addr(), SMALL_CLASS_VTABLE_A);
     this
 }
@@ -1418,7 +1450,15 @@ pub fn tesobjectcell_construct_3(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
 // Typed from 00558d70
 pub fn tesobjectcell_construct_4(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
     const SMALL_CLASS_VTABLE_B: u32 = 0x0102_f318;
-    e.call(0x0055_8fb0, &args![this, size]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_8fb0,
+        crate::cell_refs::components::tesobjectcell_construct_2(
+            e,
+            crate::word_as(this),
+            crate::word_as(size)
+        )
+    );
     e.mem.set_u32(this.addr(), SMALL_CLASS_VTABLE_B);
     this
 }
@@ -1426,7 +1466,15 @@ pub fn tesobjectcell_construct_4(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
 // Typed from 00558da0
 pub fn tesobjectcell_construct_5(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
     const SMALL_CLASS_VTABLE_C: u32 = 0x0102_f338;
-    e.call(0x0055_90b0, &args![this, size]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_90b0,
+        crate::cell_refs::components::tesobjectcell_construct_3(
+            e,
+            crate::word_as(this),
+            crate::word_as(size)
+        )
+    );
     e.mem.set_u32(this.addr(), SMALL_CLASS_VTABLE_C);
     this
 }
@@ -1846,7 +1894,17 @@ pub fn tes_object_refr_set_angle_on_reference(e: &mut Engine, this: Ptr, angle: 
     let x = e.mem.u32(base);
     let y = e.mem.u32(base + OFFSET_4);
     let z = e.mem.u32(base + OFFSET_8);
-    e.call(0x0057_5700, &args![this, x, y, z]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5700,
+        crate::cell_refs::components::tesobjectrefr_angle(
+            e,
+            crate::word_as(this),
+            crate::word_as(x),
+            crate::word_as(y),
+            crate::word_as(z)
+        )
+    );
 }
 
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {

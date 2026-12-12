@@ -26,9 +26,6 @@ use super::FAMILY;
 const READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
 const GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-/// The Havok constraint chain instance: constructor (`00dd0530`) and `addEntity`
-/// (`00dd04d0`).
-const INSTANCE_CONSTRUCT: u32 = 0x00dd_0530;
 const INSTANCE_ADD_ENTITY: u32 = 0x00dd_04d0;
 /// Reference count decrement of a Havok object (`00c905b0`) and `hkArrayUtil::_reserve`
 /// (`00c908c0`, a family member).
@@ -36,9 +33,6 @@ const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// `bhkWorld::Add_ov2` (`00c6b320`) and `Remove_ov3` (`00c68d50`).
 const WORLD_ADD: u32 = 0x00c6_b320;
 const WORLD_REMOVE: u32 = 0x00c6_8d50;
-/// The Havok string stream: constructor (`00cc0500`), string write (`00cc01c0`) and
-/// destructor (`00cc00e0`), and the error reporter object at `01268360` (virtual `+0xc`).
-const OSTREAM_CONSTRUCT: u32 = 0x00cc_0500;
 const ERROR_REPORTER: u32 = 0x0126_8360;
 /// The text (`010c5e30`) and the file name (`010d0c28`) of the report, its id and its line.
 const REPORT_TEXT: u32 = 0x010c_5e30;
@@ -256,7 +250,16 @@ pub fn bhk_constraint_chain_init(e: &mut Engine, this: Ptr, cinfo_base: Ptr) {
     let block = e.vcall(allocator, 4, &args![INSTANCE_SIZE]).u32();
     e.mem
         .set_u16(block + 4, crate::crt::low_half(INSTANCE_SIZE));
-    let instance = e.call(INSTANCE_CONSTRUCT, &args![block, data]).u32();
+    let instance = typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_0530,
+        crate::havok::components::hk_string_ptr_construct(
+            e,
+            crate::word_as(block),
+            crate::word_as(data)
+        )
+    )
+    .addr();
     let mut index = 0;
     while index < e.mem.u32(cinfo + 0x18) as i32 {
         let entities = e.mem.u32(cinfo + 0x14);
@@ -409,7 +412,17 @@ fn add_entity(e: &mut Engine, this: Ptr, world: Ptr, entity: u32, wrapper: u32) 
     e.with_stack(0x20c, |e, frame| {
         let stream = frame.addr();
         let buffer = stream + 0xc;
-        e.call(OSTREAM_CONSTRUCT, &args![stream, buffer, 0x200u32, 1u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00cc_0500,
+            crate::havok::components::hk_ostream_constructor(
+                e,
+                crate::word_as(stream),
+                crate::word_as(buffer),
+                0x200u32,
+                1u32
+            )
+        );
         typed_call!(
             crate::havok::FAMILY,
             0x00cc_01c0,

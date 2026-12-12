@@ -65,8 +65,6 @@ const ARRAY_DTOR: u32 = 0x0069_af10;
 const ARRAY_FIND: u32 = 0x0071_9b20;
 /// The comparison function `0x009a3830` the search is given.
 const COMPARE: u32 = 0x009a_3830;
-/// `007cb2e0` (`thiscall`, `RET 4`): appends the item whose address it gets.
-const ARRAY_ADD: u32 = 0x007c_b2e0;
 /// `0076b610` (`ECX` only): whether an array's size (+8) is zero.
 const ARRAY_IS_EMPTY: u32 = 0x0076_b610;
 /// `0069b080` (`ECX` only): whether the word at +0xC of a map is zero.
@@ -365,7 +363,15 @@ pub fn add_to_cell_key_map(e: &mut Engine, this: Ptr, info: u32) {
             .u32();
         if index == 0xffff_ffff {
             let array = e.mem.u32(array_slot);
-            e.call(ARRAY_ADD, &args![array, info_slot]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x007c_b2e0,
+                crate::ai::components::hitdata_update_array_reserve_slot(
+                    e,
+                    crate::word_as(array),
+                    crate::word_as(info_slot)
+                )
+            );
         }
     });
 }
@@ -595,7 +601,15 @@ pub fn init_item(e: &mut Engine, this: Ptr) {
                 bad = true;
             }
             if bad {
-                e.call(ARRAY_ADD, &args![array, info_slot]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x007c_b2e0,
+                    crate::ai::components::hitdata_update_array_reserve_slot(
+                        e,
+                        crate::word_as(array),
+                        crate::word_as(info_slot)
+                    )
+                );
             } else {
                 let info = e.mem.u32(info_slot);
                 e.mem.set_u32(info.wrapping_add(0x1c), parent);
@@ -768,7 +782,15 @@ pub fn list_all(e: &mut Engine, this: Ptr, out: Ptr) {
                 0x006b_7f20,
                 map_step(e, info_map, Ptr::new(it), Ptr::new(key), Ptr::new(value))
             );
-            e.call(ARRAY_ADD, &args![out, value]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x007c_b2e0,
+                crate::ai::components::hitdata_update_array_reserve_slot(
+                    e,
+                    crate::word_as(out),
+                    crate::word_as(value)
+                )
+            );
         }
     });
 }
@@ -1124,7 +1146,15 @@ pub fn check_map(e: &mut Engine, this: Ptr) {
             let info = e.mem.u32(info_slot);
             if e.call(INFO_PARENT, &args![info]).u32() == 0 {
                 warn_with_cell(e, NO_PARENT_SPACE_WARNING, info);
-                e.call(ARRAY_ADD, &args![bad, info_slot]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x007c_b2e0,
+                    crate::ai::components::hitdata_update_array_reserve_slot(
+                        e,
+                        crate::word_as(bad),
+                        crate::word_as(info_slot)
+                    )
+                );
                 continue;
             }
             let info = e.mem.u32(info_slot);
@@ -1132,20 +1162,44 @@ pub fn check_map(e: &mut Engine, this: Ptr) {
                 warn_with_cell(e, NO_NAV_MESH_WARNING, info);
                 let info = e.mem.u32(info_slot);
                 e.call(FIX_PORTALS, &args![info]);
-                e.call(ARRAY_ADD, &args![bad, info_slot]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x007c_b2e0,
+                    crate::ai::components::hitdata_update_array_reserve_slot(
+                        e,
+                        crate::word_as(bad),
+                        crate::word_as(info_slot)
+                    )
+                );
                 continue;
             }
             e.call(NI_POINTER_CONSTRUCT, &args![first_mesh]);
             let info = e.mem.u32(info_slot);
             if e.call(INFO_NAV_MESH, &args![info, first_mesh]).u8() == 0 {
                 warn_with_cell(e, DELETED_NAV_MESH_WARNING, info);
-                e.call(ARRAY_ADD, &args![bad, info_slot]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x007c_b2e0,
+                    crate::ai::components::hitdata_update_array_reserve_slot(
+                        e,
+                        crate::word_as(bad),
+                        crate::word_as(info_slot)
+                    )
+                );
                 e.call(NI_POINTER_DESTRUCT, &args![first_mesh]);
                 continue;
             }
             let nav_mesh = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, first_mesh));
             if typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, nav_mesh)) {
-                e.call(ARRAY_ADD, &args![bad, info_slot]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x007c_b2e0,
+                    crate::ai::components::hitdata_update_array_reserve_slot(
+                        e,
+                        crate::word_as(bad),
+                        crate::word_as(info_slot)
+                    )
+                );
             }
             remove_dangling_portals(e, this, info_slot, 0x24);
             remove_dangling_portals(e, this, info_slot, 0x34);
@@ -1182,7 +1236,15 @@ pub fn check_map(e: &mut Engine, this: Ptr) {
                                     )
                                 {
                                     let element = e.call(ARRAY_AT, &args![list, index]).u32();
-                                    e.call(ARRAY_ADD, &args![near, element]);
+                                    typed_call!(
+                                        crate::ai::FAMILY,
+                                        0x007c_b2e0,
+                                        crate::ai::components::hitdata_update_array_reserve_slot(
+                                            e,
+                                            crate::word_as(near),
+                                            crate::word_as(element)
+                                        )
+                                    );
                                     index = index.wrapping_add(1);
                                 }
                             }
@@ -1670,7 +1732,15 @@ pub fn info_array_rebuild(e: &mut Engine, this: Ptr, navmesh: Ptr) {
                 0
             };
             e.mem.set_u32(slot.addr(), item);
-            e.call(ARRAY_ADD, &args![this, slot]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x007c_b2e0,
+                crate::ai::components::hitdata_update_array_reserve_slot(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(slot)
+                )
+            );
             index = index.wrapping_add(1);
         }
     });

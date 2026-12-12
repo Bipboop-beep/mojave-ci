@@ -84,15 +84,6 @@ const TYPE_ACTOR: u32 = 0x0118_46d4;
 /// The `double`s `00828f00` uses (`010240c0`, `01020758`).
 const MINIMUM_BOUND: u32 = 0x0102_40c0;
 const QUERY_LIFT: u32 = 0x0102_0758;
-/// The Havok helpers of `00828f00` (thiscall unless noted): `bhkSphereShape` constructor
-/// (`0056e950`, two words), filter info (`00622290`, three words), `0056e090`, `004ae750`,
-/// `0056e120`, `bhkSimpleShapePhantom` constructor (`0056e2d0`, one word), the cell's world
-/// (`004543c0`), `bhkWorldObject::Add` (`00c85810`, one word), collector constructors
-/// (`00620ff0`, `00621290`), `004a3e00` (cdecl, two words), `hkpAllCdPointCollector` query
-/// (`00c9eba0`, four words), `00621210` (one word), `005609f0`, `bhkPhantom::Remove`
-/// (`00c9f420`), the destructors (`006211b0`, `00c9eec0`, `0056ea90`).
-const SPHERE_SHAPE_CONSTRUCT: u32 = 0x0056_e950;
-const PHANTOM_CONSTRUCT: u32 = 0x0056_e2d0;
 const COLLECTOR_RESULT: u32 = 0x0062_1210;
 /// `TESObjectREFR::GetRelevantWaterHeight` (engine map, `0057b0a0`): a float in `ST0`.
 const REFERENCE_WATER_HEIGHT: u32 = 0x0057_b0a0;
@@ -743,8 +734,7 @@ pub fn summon_fits(e: &mut Engine, this: Ptr, _unused: u32, spot: u32) -> bool {
     } else {
         let radius = x87_mul(x87_load32(size), e.global::<f64>(SCALE_FACTOR));
         let radius = x87_quiet_bits(x87_store32(radius));
-        e.call(SPHERE_SHAPE_CONSTRUCT, &args![block, radius, 1u32])
-            .u32()
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_e950, crate::cell_refs::components::bhk_sphere_shape_bhk_sphere_shape(e, crate::word_as(block), crate::word_as(radius), 1u8); words block, radius, 1u32).addr()
     };
     e.with_stack(0x9a0, |e, frame| {
         // The exe's EBP is 16-byte aligned; locals sit below it.
@@ -780,7 +770,15 @@ pub fn summon_fits(e: &mut Engine, this: Ptr, _unused: u32, spot: u32) -> bool {
                 crate::word_as(local(0x80))
             )
         );
-        e.call(PHANTOM_CONSTRUCT, &args![phantom, info]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_e2d0,
+            crate::cell_refs::components::bhk_simple_shape_phantom_bhk_simple_shape_phantom(
+                e,
+                crate::word_as(phantom),
+                crate::word_as(info)
+            )
+        );
         if engine_core::typed_call!(
             crate::ai_queries::FAMILY,
             0x008d_6f30,

@@ -1380,7 +1380,7 @@ pub fn tes_race_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         e.call(GET_CHUNK_DATA, &args![file, bytes, 2u32]);
                         for i in 0..2 {
                             let value = e.mem.u8(bytes.addr() + i as u32);
-                            fn_00611e30(e, this, i, value);
+                            e.call(0x0061_1e30, &engine_core::args![this, i, value]);
                         }
                     });
                 }
@@ -1393,8 +1393,8 @@ pub fn tes_race_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             CHUNK_DNAM => {
                 let (male, female) = e.with_stack(8, |e, pair| read_two_words(e, file, pair));
-                fn_00613890(e, this, 0, male);
-                fn_00613890(e, this, 1, female);
+                e.call(0x0061_3890, &engine_core::args![this, 0i32, male]);
+                e.call(0x0061_3890, &engine_core::args![this, 1i32, female]);
             }
             CHUNK_ATTR => {
                 let count = e.call(0x009d_2510, &args![race + 0x74]).u32();
@@ -1768,11 +1768,21 @@ pub fn fn_00612c90(e: &mut Engine, this: Ptr, other: u32) {
         e.mem.set_u32(base + 0x4fc + 4 * sex, voice);
     }
     for sex in 0..2i32 {
-        let hair = fn_00613870(e, Ptr::new(source), sex);
+        let hair = e
+            .call(
+                0x0061_3870,
+                &engine_core::args![Ptr::<()>::new(source), sex],
+            )
+            .u32();
         e.mem.set_u32(base + 0x94 + 4 * sex as u32, hair);
     }
     for sex in 0..2i32 {
-        let byte = fn_00613100(e, Ptr::new(source), sex);
+        let byte = e
+            .call(
+                0x0061_3100,
+                &engine_core::args![Ptr::<()>::new(source), sex],
+            )
+            .u8();
         e.mem.set_u8(base + 0x9c + sex as u32, byte);
     }
     let value = fn_00613120(e, Ptr::new(source));
@@ -1956,14 +1966,26 @@ pub fn fn_006131c0(e: &mut Engine, this: Ptr, other: u32) -> bool {
         }
     }
     for sex in 0..2i32 {
-        let mine = fn_00613870(e, this, sex);
-        if mine != fn_00613870(e, Ptr::new(source), sex) {
+        let mine = e.call(0x0061_3870, &engine_core::args![this, sex]).u32();
+        if mine
+            != e.call(
+                0x0061_3870,
+                &engine_core::args![Ptr::<()>::new(source), sex],
+            )
+            .u32()
+        {
             return true;
         }
     }
     for sex in 0..2i32 {
-        let mine = fn_00613100(e, this, sex) as i8;
-        if mine != fn_00613100(e, Ptr::new(source), sex) as i8 {
+        let mine = e.call(0x0061_3100, &engine_core::args![this, sex]).u8() as i8;
+        if mine
+            != e.call(
+                0x0061_3100,
+                &engine_core::args![Ptr::<()>::new(source), sex],
+            )
+            .u8() as i8
+        {
             return true;
         }
     }

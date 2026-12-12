@@ -57,7 +57,6 @@ const KIND_ENCOUNTER_ZONE: u8 = 0x74;
 /// property (with its `float`), the saved animation and havok data.
 const MERCHANT_CONTAINER_INIT: u32 = 0x0043_4fc0;
 const LEV_CREA_MOD_INIT: u32 = 0x0043_5040;
-const NO_RUMORS_INIT: u32 = 0x0043_6090;
 const LEVELED_CREATURE_INIT: u32 = 0x0043_11f0;
 const SEEN_DATA_INIT: u32 = 0x0040_f590;
 const X_TARGET_INIT: u32 = 0x0043_5370;
@@ -69,7 +68,6 @@ const MULTIBOUND_INIT: u32 = 0x0043_5690;
 const OCCLUSION_PLANE_INIT: u32 = 0x0043_57a0;
 const FOLLOWER_INIT: u32 = 0x0043_0dd0;
 const FRIEND_HITS_INIT: u32 = 0x0043_5c40;
-const REFRACTION_PROPERTY_INIT: u32 = 0x0043_5f20;
 const SAVED_ANIMATION_INIT: u32 = 0x0043_5a60;
 const SAVED_HAVOK_DATA_INIT: u32 = 0x0043_5b50;
 
@@ -331,7 +329,7 @@ pub fn set_no_rumors(e: &mut Engine, this: u32, flag: u8) {
     match first_of_kind(e, this, KIND_NO_RUMORS) {
         0 => {
             let extra = new_object(e, 0x10, |e, block| {
-                e.call(NO_RUMORS_INIT, &args![block, u32::from(flag)]).u32()
+                typed_call!(crate::cell_refs::FAMILY, 0x0043_6090, crate::cell_refs::components::extradataobjects_construct_14(e, crate::word_as(block), crate::word_as(u32::from(flag))); words block, u32::from(flag)).addr()
             });
             list_add(e, this, extra);
         }
@@ -735,8 +733,16 @@ pub fn set_refraction_property(e: &mut Engine, this: u32, enable: u8, value: f32
     }
     let extra = if extra == 0 {
         let made = new_object(e, 0x10, |e, block| {
-            e.call(REFRACTION_PROPERTY_INIT, &args![block, stored(value)])
-                .u32()
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_5f20,
+                crate::cell_refs::components::extradataobjects_construct_13(
+                    e,
+                    crate::word_as(block),
+                    crate::word_as(stored(value))
+                )
+            )
+            .addr()
         });
         list_add(e, this, made);
         made

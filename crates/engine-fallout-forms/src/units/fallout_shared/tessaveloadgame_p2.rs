@@ -285,7 +285,10 @@ fn array_add(e: &mut Engine, array: u32, value: u32) -> u32 {
 fn write_word(e: &mut Engine, game: Ptr<TESSaveLoadGame>, file: Ptr, value: u32) {
     let cell = e.mem.alloc(4);
     e.mem.set_u32(cell, value);
-    fn_00857b50(e, game, file, Ptr::new(cell), 4);
+    e.call(
+        0x0085_7b50,
+        &engine_core::args![game, file, Ptr::<()>::new(cell), 4u32],
+    );
     e.mem.free(cell);
 }
 
@@ -457,7 +460,10 @@ fn save_form_record(
     e.vcall(form, FORM_FILL_BUFFER_SLOT, &args![]);
     let size = e.call(FORM_BUFFER_SIZE, &args![form]).u32();
     let buffer = e.call(FORM_BUFFER_ADDRESS, &args![form]).u32();
-    fn_00857b50(e, this, file, Ptr::new(buffer), size);
+    e.call(
+        0x0085_7b50,
+        &engine_core::args![this, file, Ptr::<()>::new(buffer), size],
+    );
     let stats = e.get(this, TESSaveLoadGame::m_pSaveLoadStats);
     if !stats.is_null() {
         let header: Ptr<LoadFormHeader> = Ptr::new(e.mem.alloc(LoadFormHeader::SIZE));

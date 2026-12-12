@@ -450,7 +450,11 @@ pub fn list_box_base_construct(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn levelupmenu_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const VTABLE: u32 = 0x0107_3e50;
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(0x0078_83b0, &args![this, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0078_83b0,
+        crate::interface::components::levelupmenu_construct(e, crate::word_as(this), 0u32, 0u32)
+    );
     this
 }
 
@@ -637,7 +641,11 @@ pub fn menu_option_construct(e: &mut Engine, this: u32) -> u32 {
 // Typed from 007cb540
 pub fn startmenu_option_list_box(e: &mut Engine, this: Ptr) -> Ptr {
     const VTABLE_OPTION_LIST: u32 = 0x0107_6d68;
-    e.call(0x007d_6eb0, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007d_6eb0,
+        crate::interface::components::list_box_option_ptr_construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), VTABLE_OPTION_LIST);
     this
 }
@@ -796,7 +804,11 @@ pub fn bs_simple_array_destruct_2(e: &mut Engine, this: Ptr) {
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     const VTABLE: u32 = 0x0107_7200;
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(0x007d_a110, &args![this, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007d_a110,
+        crate::interface::components::construct(e, crate::word_as(this), 0u32, 0u32)
+    );
     this
 }
 

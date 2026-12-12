@@ -1535,7 +1535,7 @@ pub fn hkp_vehicle_instance_update_components(
         let router = e.call(MEMORY_ROUTER, &args![]).u32();
         e.mem.set_u32(router, block);
         profile_record(e, PROFILE_END);
-        fn_00e39400(e, Ptr::new(result));
+        e.call(0x00e3_9400, &engine_core::args![Ptr::<()>::new(result)]);
     });
 }
 

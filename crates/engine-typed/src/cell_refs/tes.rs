@@ -1106,7 +1106,7 @@ pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
                 crate::dispatch::refs::nothing_2(e, crate::word_as(save_load), 1u32)
             );
             e.call(0x0085_8af0, &args![save_load, 0u32, 0u32, 0u32]);
-            e.call(0x0085_f850, &args![save_load, 0u32]);
+            typed_call!(crate::forms::FAMILY, 0x0085_f850, crate::forms::components::tessaveloadgame_invoke_process_lists_fn(e, crate::word_as(save_load), false); words save_load, 0u32);
             typed_call!(
                 crate::dispatch::FAMILY,
                 0x0045_34f0,
@@ -1552,7 +1552,14 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
             e.call(0x0086_ff70, &args![main]);
         }
     }
-    let list = e.call(0x0054_6c20, &args![cell]).u32();
+    let list = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_6c20,
+        crate::cell_refs::components::tesobjectcell_query_cell_extra_data_list(
+            e,
+            crate::word_as(cell)
+        )
+    );
     if list != 0 {
         typed_call!(
             crate::forms::FAMILY,
@@ -1560,7 +1567,14 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
             crate::forms::bgs_encounter_zone::set_level_once(e, crate::word_as(list))
         );
     }
-    let value = e.call(0x0054_7610, &args![cell]).u32();
+    let value = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_7610,
+        crate::cell_refs::components::tesobjectcell_query_cell_extra_data_list_2(
+            e,
+            crate::word_as(cell)
+        )
+    );
     e.call(0x0058_eeb0, &args![value]);
     let shadow_scene_node = typed_call!(
         crate::multibound::FAMILY,
@@ -2162,7 +2176,7 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
             let handler: u32 = e.global(DATA_HANDLER);
             e.call(DATA_HANDLER_UNLOAD_CELL, &args![handler, interior]);
         } else {
-            e.call(0x0054_af40, &args![interior, 1u32]);
+            typed_call!(crate::cell_refs::FAMILY, 0x0054_af40, crate::cell_refs::components::tesobjectcell_invoke_cell_reference_list(e, crate::word_as(interior), 1u8); words interior, 1u32);
         }
         if e.jip_patches() & engine_core::extend::jip_patches::FIXES == 0
             || e.site(0x0045_4576, &[this.addr()]).is_none()
@@ -2296,7 +2310,16 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
     );
     let grid_x = e.get(this, TES::iCurrentGridX);
     let grid_y = e.get(this, TES::iCurrentGridY);
-    let centre_cell = e.call(0x0045_1900, &args![this, grid_x, grid_y]).u32();
+    let centre_cell = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_1900,
+        crate::cell_refs::components::tes_query_grid_cell_array_get(
+            e,
+            crate::word_as(this),
+            crate::word_as(grid_x),
+            crate::word_as(grid_y)
+        )
+    );
     let model_loader: u32 = e.global(MODEL_LOADER);
     if typed_call!(
         crate::cell_refs::FAMILY,
@@ -2639,8 +2662,6 @@ const WORLD_SPACE_MIN_X: u32 = 0x0045_65f0;
 const WORLD_SPACE_MIN_Y: u32 = 0x0081_2870;
 const WORLD_SPACE_MAX_X: u32 = 0x009b_88a0;
 const WORLD_SPACE_MAX_Y: u32 = 0x009b_88c0;
-const CELL_GET_FIRST_REFR: u32 = 0x0054_cee0;
-const CELL_GET_REGION_LIST: u32 = 0x0054_7110;
 const REGION_LIST_CONTAINS: u32 = 0x005f_65d0;
 const REFERENCE_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 const TIME_OBJECT_ADVANCE: u32 = 0x0086_7a40;
@@ -2910,13 +2931,22 @@ pub fn tes_test_all_cells(e: &mut Engine, this: Ptr<TES>, mode: i32) {
             }
             if cell != 0
                 && !typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, cell))
-                && e.call(CELL_GET_FIRST_REFR, &args![cell]).u32() != 0
+                && typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_cee0,
+                    crate::cell_refs::components::tes_object_cell_get_first_refr(
+                        e,
+                        crate::word_as(cell)
+                    )
+                )
+                .addr()
+                    != 0
             {
                 found = true;
             }
         }
         if cell != 0 && found {
-            let regions = e.call(CELL_GET_REGION_LIST, &args![cell, 1u32]).u32();
+            let regions = typed_call!(crate::cell_refs::FAMILY, 0x0054_7110, crate::cell_refs::components::tes_object_cell_get_region_list(e, crate::word_as(cell), true); words cell, 1u32).addr();
             if !e.get(this, TES::pTACRegionFilter).is_null()
                 && (regions == 0
                     || !e
@@ -3588,7 +3618,16 @@ pub fn tes_get_current_cell(e: &mut Engine, this: Ptr<TES>) -> u32 {
     }
     let x = e.get(this, TES::iCurrentGridX);
     let y = e.get(this, TES::iCurrentGridY);
-    e.call(0x0045_1900, &args![this, x, y]).u32()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_1900,
+        crate::cell_refs::components::tes_query_grid_cell_array_get(
+            e,
+            crate::word_as(this),
+            crate::word_as(x),
+            crate::word_as(y)
+        )
+    )
 }
 
 // Typed from 004570d0
@@ -3767,7 +3806,16 @@ fn rounded_position(e: &mut Engine, pos: Ptr) -> (i32, i32) {
 /// The loaded cell under the position `pos` (two floats), or 0.
 fn loaded_cell_at(e: &mut Engine, this: Ptr<TES>, pos: Ptr) -> u32 {
     let (x, y) = rounded_position(e, pos);
-    let cell = e.call(0x0045_1900, &args![this, x >> 12, y >> 12]).u32();
+    let cell = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_1900,
+        crate::cell_refs::components::tes_query_grid_cell_array_get(
+            e,
+            crate::word_as(this),
+            crate::word_as(x >> 12),
+            crate::word_as(y >> 12)
+        )
+    );
     let tes = tes_singleton(e);
     if cell != 0
         && typed_call!(
@@ -3789,7 +3837,16 @@ pub fn fn_004572e0(e: &mut Engine, this: Ptr<TES>, pos: Ptr, out: Ptr) -> bool {
     let (x, y) = rounded_position(e, pos);
     let no_height: f32 = e.global(0x0101_7824);
     e.mem.set_f32(out.addr(), no_height);
-    let cell = e.call(0x0045_1900, &args![this, x >> 12, y >> 12]).u32();
+    let cell = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_1900,
+        crate::cell_refs::components::tes_query_grid_cell_array_get(
+            e,
+            crate::word_as(this),
+            crate::word_as(x >> 12),
+            crate::word_as(y >> 12)
+        )
+    );
     let tes = tes_singleton(e);
     if cell != 0
         && typed_call!(
@@ -3814,7 +3871,16 @@ pub fn fn_004573f0(e: &mut Engine, this: Ptr<TES>, pos: Ptr, out: Ptr, third: u3
         e.mem.set_u32(out.addr() + 4 * word, value);
     }
     e.mem.set_f32(out.addr() + 8, 1.0);
-    let cell = e.call(0x0045_1900, &args![this, x >> 12, y >> 12]).u32();
+    let cell = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_1900,
+        crate::cell_refs::components::tes_query_grid_cell_array_get(
+            e,
+            crate::word_as(this),
+            crate::word_as(x >> 12),
+            crate::word_as(y >> 12)
+        )
+    );
     let tes = tes_singleton(e);
     if cell != 0
         && typed_call!(
@@ -3863,7 +3929,16 @@ pub fn fn_00457720(e: &mut Engine, this: Ptr<TES>, pos: Ptr) -> u32 {
     if column_x == e.global::<i32>(CACHED_LAND_COLUMN_X) {
         result = e.global(CACHED_LAND_ANSWER);
     } else {
-        let cell = e.call(0x0045_1900, &args![this, x >> 12, y >> 12]).u32();
+        let cell = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_1900,
+            crate::cell_refs::components::tes_query_grid_cell_array_get(
+                e,
+                crate::word_as(this),
+                crate::word_as(x >> 12),
+                crate::word_as(y >> 12)
+            )
+        );
         if cell != 0 {
             let land = e.call(CELL_GET_LAND, &args![cell]).u32();
             result = e.call(0x0053_a5e0, &args![land, pos]).u32();

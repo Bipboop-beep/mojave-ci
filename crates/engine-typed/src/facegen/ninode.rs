@@ -135,7 +135,6 @@ const BONE_COUNT: u32 = 0x0080_41a0;
 const BONES: u32 = 0x0082_5c00;
 const BONE_NAME: u32 = 0x0041_3f40;
 const SLOT_FIND_BY_NAME: u32 = 0x9c;
-const SET_BONE: u32 = 0x004a_dda0;
 const DEBUG_MESSAGE: u32 = 0x005b_5e40;
 const NO_BONE_MESSAGE: u32 = 0x0106_631c;
 /// The rotation's apply (`0043fa80`), the members' copies (`00a5dc80` for `NiNode`, `006e5cc0`
@@ -692,7 +691,16 @@ pub fn fix_skin_instances(e: &mut Engine, this: Ptr, root: u32, report: u8) {
             let name = e.call(BONE_NAME, &args![bone]).u32();
             let found = e.vcall(root, SLOT_FIND_BY_NAME, &args![name]).u32();
             if found != 0 {
-                e.call(SET_BONE, &args![skin, b, found]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004a_dda0,
+                    crate::cell_refs::components::bipedanim_set_step(
+                        e,
+                        crate::word_as(skin),
+                        crate::word_as(b),
+                        crate::word_as(found)
+                    )
+                );
             } else if report != 0 {
                 let bone = e.mem.u32(bones.wrapping_add(b.wrapping_mul(4)));
                 let name = e.call(BONE_NAME, &args![bone]).u32();

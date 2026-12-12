@@ -90,11 +90,9 @@ const CONTROLLER_MANAGER_RTTI: u32 = 0x011f_36ac;
 /// The controller manager's sequence by name (`this`, name slot): `0047a520`.
 const GET_SEQUENCE: u32 = 0x0047_a520;
 /// Activates a sequence (`this` = manager, sequence, 0, 0, 1.0, 0.0, 0): `0047aab0`.
-const ACTIVATE_SEQUENCE: u32 = 0x0047_aab0;
 /// `NiTimeController::StartAnimations` (cdecl, one word).
 const START_ANIMATIONS: u32 = 0x00a6_d2d0;
 /// `BSSimpleArray::AddUninitialized`-like append (`this`, address of the element): `007cb2e0`.
-const ARRAY_APPEND: u32 = 0x007c_b2e0;
 /// The node pointer the coins and bills are attached to (`011d91e4`, read through `00559450`).
 const MONEY_ROOT: u32 = 0x011d_91e4;
 /// The sequence names a coin or bill is animated with (`Top_Place`, `Bottom_Place`, `Alt_Place`).
@@ -1375,7 +1373,15 @@ pub fn caravan_menu_prepare_caravan_data(e: &mut Engine, this: Ptr<CaravanMenu>)
                         crate::word_as(in_second_list)
                     )
                 );
-                e.call(ARRAY_APPEND, &args![this.addr() + DECK_ARRAY, slot]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x007c_b2e0,
+                    crate::ai::components::hitdata_update_array_reserve_slot(
+                        e,
+                        crate::word_as(this.addr() + DECK_ARRAY),
+                        crate::word_as(slot)
+                    )
+                );
             });
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         }
@@ -2177,14 +2183,11 @@ fn load_new_money(
                 });
                 e.mem.set_u32(sequence_slot, sequence);
                 let one = 1.0f32.to_bits();
-                e.call(
-                    ACTIVATE_SEQUENCE,
-                    &args![manager.addr(), sequence, 0u32, 0u32, one, 0u32, 0u32],
-                );
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0047_aab0, crate::forms::components::bgsopencloseform_invoke_sequence_activate(e, crate::word_as(manager.addr()), crate::word_as(sequence), 0u8, 0u8, crate::word_as(one), crate::word_as(0u32), 0u32); words manager.addr(), sequence, 0u32, 0u32, one, 0u32, 0u32);
                 e.call(START_ANIMATIONS, &args![clone]);
             }
         }
-        e.call(ARRAY_APPEND, &args![this.addr() + list, clone_slot]);
+        engine_core::typed_call!(crate::ai::FAMILY, 0x007c_b2e0, crate::ai::components::hitdata_update_array_reserve_slot(e, crate::word_as(this.addr() + list), crate::word_as(clone_slot)));
         let animation_list = word_at(e, this.addr(), animations);
         e.call(CARD_LIST_ADD, &args![animation_list, sequence_slot]);
     });
@@ -5461,7 +5464,15 @@ pub fn caravan_menu_prepare_ante_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
         for (list, count) in [(INT_LIST_BILLS, 9u32), (INT_LIST_COINS, 0x2a)] {
             for value in 0..count {
                 e.mem.set_u32(counter.addr(), value);
-                e.call(ARRAY_APPEND, &args![menu + list, counter]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x007c_b2e0,
+                    crate::ai::components::hitdata_update_array_reserve_slot(
+                        e,
+                        crate::word_as(menu + list),
+                        crate::word_as(counter)
+                    )
+                );
             }
         }
     });

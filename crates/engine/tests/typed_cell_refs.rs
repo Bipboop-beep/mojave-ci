@@ -488,7 +488,6 @@ fn walked_world(e: &mut Engine, seed: u32, detach: u32) -> u32 {
     });
     e.mem.set_u32(DETACH_TIME, detach);
     e.register(0x0086_7e30, |_, _| ret(NOW));
-    e.register(0x0054_6c20, |_, _| ret(0));
     e.register(0x0052_6100, |_, _| ret(ZONE_DELAY));
     e.register(0x0054_6b10, counted::<DETACH_CLEARED>);
     persistence_stand_ins(e);
@@ -9467,9 +9466,6 @@ fn xp_stand_ins(e: &mut Engine) {
     for &addr in XP_NOTED {
         e.register(addr, noted);
     }
-    e.register(0x0043_5950, built_list::<0x3a>);
-    e.register(0x0043_5820, built_list::<0x78>);
-    e.register(0x0043_58a0, built_list::<0x79>);
     e.register(0x0057_c850, xp_visited_find);
     e.register(0x0067_c720, |e, a| {
         ret((e.mem.u32(a[0]) ^ e.mem.u32(a[1])) & 1)
@@ -11636,9 +11632,6 @@ fn xq_stand_ins(e: &mut Engine) {
     for &addr in XQ_NOTED {
         e.register(addr, noted);
     }
-    e.register(0x0043_5a60, built::<0x42>);
-    e.register(0x0043_5b50, built::<0x3d>);
-    e.register(0x0043_5c40, built::<0x45>);
 }
 
 /// The leveled creature modifier's setter's values: 4 (its neutral value), 0, 1, all ones.
@@ -13609,7 +13602,6 @@ fn xs_stand_ins(e: &mut Engine) {
         0x0043_7440 => 0x73, 0x0043_7690 => 0x75,
         0x0043_7c40 => 0x8b,
     }
-    e.register(0x0043_5c40, xs_friend_hits_new);
     // A package's procedure type: none or all ones (the same address as the topic's check).
     e.register(0x0096_11e0, xs_none_or_all::<0x0096_11e0>);
 }
@@ -17275,7 +17267,6 @@ fn xo_calc_level_reference(e: &mut Engine, which: u32) -> u32 {
     if which == 0 {
         return 0;
     }
-    e.register(0x0054_6c20, |e, a| ret(e.mem.u32(a[0] + 0x10)));
     e.register(0x0057_5d70, |_, _| ret(0));
     e.register(0x0052_6190, |_, _| ret(0x0b));
     let zone = |e: &mut Engine, level: u16| {

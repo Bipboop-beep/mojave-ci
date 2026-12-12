@@ -38,7 +38,6 @@ const ICON_LOAD_CHUNK: u32 = 0x0048_e3d0;
 /// The INI setting object (`011cb81c`) read through `00408d60` (its +4, a bool).
 const SETTING_OBJECT: u32 = 0x011c_b81c;
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
-const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 /// The stage item list of a stage (`00717e50`), the item's script (`0048d150`) and the script's
 /// header (`00500940`, `this + 0x18`).
 const STAGE_ITEM_LIST: u32 = 0x0071_7e50;
@@ -716,7 +715,11 @@ pub fn quest_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             _ => {}
         }
-        if !e.call(FILE_NEXT_CHUNK, &args![file]).bool() {
+        if !typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26f0,
+            crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+        ) {
             break;
         }
     }

@@ -756,7 +756,9 @@ pub fn char_gen_menu_do_click(e: &mut Engine, this: Ptr<CharGenMenu>, id: i32, t
     match id {
         9 => {
             let value = e.call(LIST_BOX_VALUE_OF, &args![list, tile]).u32();
-            let selected = list_box_actor_value_is_selected(e, Ptr::new(list), tile);
+            let selected = e
+                .call(0x0075_4950, &engine_core::args![Ptr::<()>::new(list), tile])
+                .bool();
             let toggles = if !selected {
                 e.get(this, CharGenMenu::iCurrPoints) < e.get(this, CharGenMenu::iMaxPoints)
             } else if e.get(this, CharGenMenu::bOnlyAddValues) == 0 {
@@ -769,7 +771,10 @@ pub fn char_gen_menu_do_click(e: &mut Engine, this: Ptr<CharGenMenu>, id: i32, t
                 return;
             }
             e.call(0x0075_4930, &engine_core::args![Ptr::<()>::new(list), tile]);
-            let bits = if list_box_actor_value_is_selected(e, Ptr::new(list), tile) {
+            let bits = if e
+                .call(0x0075_4950, &engine_core::args![Ptr::<()>::new(list), tile])
+                .bool()
+            {
                 let bonus = e
                     .call(SETTING_VALUE_ADDRESS, &args![TAG_BONUS_SETTING])
                     .u32();

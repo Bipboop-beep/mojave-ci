@@ -144,13 +144,11 @@ const PROPERTY_SET_MODE: u32 = 0x0043_9360;
 const FORM_SET_FORM_TYPE: u32 = 0x004f_15a0;
 const CELL_QUADRANT_TEST: u32 = 0x0054_4590;
 const WORLD_SPACE_FIND_LAND_DATA: u32 = 0x0058_5ee0;
-const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
 const FILE_GET_THREAD_SAFE_FILE: u32 = 0x0047_39b0;
 const FILE_FIND_FORM: u32 = 0x0047_34d0;
 const FILE_SET_OFFSET: u32 = 0x0047_23a0;
 const SWAP_WORD: u32 = 0x0050_3210;
-const LAND_DEFAULT_HEIGHT: u32 = 0x0053_a550;
 const LAND_SET_VERTEX_OPACITY: u32 = 0x0053_a8a0;
 const LAND_FLUSH_WARNINGS: u32 = 0x0053_a940;
 const LAND_QUADRANT_EXTENTS: u32 = 0x0053_f390;
@@ -1002,7 +1000,14 @@ fn has_vertex_arrays(e: &mut Engine, this: u32) -> bool {
 /// land's base height to Z.
 pub fn fn_00534240(e: &mut Engine, this: u32, block: u32, index: i32, out: u32) {
     if !has_vertex_arrays(e, this) {
-        let height = e.call(LAND_DEFAULT_HEIGHT, &args![this]).f32();
+        let height = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_a550,
+            crate::cell_refs::components::tesland_query_cell_get_world_space(
+                e,
+                crate::word_as(this)
+            )
+        );
         let point = ni_point3(e, 0.0, 0.0, height);
         write_words(e, out, &point);
         return;
@@ -1038,7 +1043,14 @@ pub fn fn_00534240(e: &mut Engine, this: u32, block: u32, index: i32, out: u32) 
             );
             copy_words(e, positions.wrapping_add(offset), out, 3);
         } else {
-            let height = e.call(LAND_DEFAULT_HEIGHT, &args![this]).f32();
+            let height = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0053_a550,
+                crate::cell_refs::components::tesland_query_cell_get_world_space(
+                    e,
+                    crate::word_as(this)
+                )
+            );
             let point = ni_point3(e, 0.0, 0.0, height);
             write_words(e, out, &point);
         }
@@ -2004,7 +2016,11 @@ pub fn tes_object_land_load(e: &mut Engine, this: u32, file: u32) -> bool {
                 }
                 _ => {}
             }
-            if !e.call(FILE_NEXT_CHUNK, &args![file]).bool() {
+            if !typed_call!(
+                crate::forms::FAMILY,
+                0x0047_26f0,
+                crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+            ) {
                 break;
             }
         }
@@ -2342,7 +2358,11 @@ pub fn tes_object_land_load_vertices_into_arrays(e: &mut Engine, this: u32) -> b
             }
             _ => {}
         }
-        if !e.call(FILE_NEXT_CHUNK, &args![file]).bool() {
+        if !typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26f0,
+            crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+        ) {
             break;
         }
     }
@@ -4068,7 +4088,11 @@ pub fn fn_00539500(e: &mut Engine, this: u32, source: u32) -> bool {
         .addr();
         e.mem.set_u32(data.wrapping_add(field), array);
     }
-    let default_height = e.call(LAND_DEFAULT_HEIGHT, &args![this]).f32();
+    let default_height = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0053_a550,
+        crate::cell_refs::components::tesland_query_cell_get_world_space(e, crate::word_as(this))
+    );
     for quadrant in 0..QUADRANTS {
         let slot = 4 * quadrant;
         let vertices =

@@ -121,7 +121,6 @@ const SLOT_DATA_COMPARE: u32 = 8;
 const SLOT_FORM_COMPARE: u32 = 0x10c;
 /// `TESPackage`'s type descriptor, the location's and the event action's comparisons (other).
 const TYPE_TES_PACKAGE: u32 = 0x0118_46a0;
-const LOCATION_COMPARE: u32 = 0x0067_f600;
 /// The location type that stands for the actor's linked reference, and that reference's getter
 /// (`ECX` = the actor).
 const LOCATION_TYPE_LINKED_REFERENCE: i32 = 6;
@@ -1054,7 +1053,7 @@ fn part_differs(
 }
 
 fn locations_differ(e: &mut Engine, mine: u32, theirs: u32) -> bool {
-    e.call(LOCATION_COMPARE, &args![mine, theirs]).u8() != 0
+    typed_call!(crate::forms::FAMILY, 0x0067_f600, crate::forms::components::package_location_compare(e, crate::word_as(mine), crate::word_as(theirs)); registers mine, theirs).u8() != 0
 }
 
 /// The second locations' part of [`compare`], asked of their getter as the exe asks it: this one's

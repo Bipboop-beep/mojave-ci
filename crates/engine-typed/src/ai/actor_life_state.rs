@@ -1139,7 +1139,7 @@ pub fn move_group(
             e.call(0x0057_5830, &args![actor, pos]);
             travelled = x87_store32(x87_add(x87_load32(travelled), x87_m32(radius)));
             if cell != 0 && cell_loaded(e, cell) {
-                e.call(0x0057_57d0, &args![actor, pushed(angle)]);
+                typed_call!(crate::cell_refs::FAMILY, 0x0057_57d0, crate::cell_refs::components::z_angle(e, crate::word_as(actor), crate::word_as(pushed(angle))));
                 typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0057_5770,
@@ -1266,8 +1266,8 @@ pub fn start_search_package(
         0x0067_0fc0,
         forms::package::set_pack_type(e, package, 0x1e)
     );
-    e.call(0x0082_6b40, &args![package, 0u32]);
-    e.call(0x0082_6b90, &args![package, 0u32]);
+    typed_call!(crate::magic::FAMILY, 0x0082_6b40, crate::magic::components::reanimateeffect_set(e, crate::word_as(package), false); words package, 0u32);
+    typed_call!(crate::magic::FAMILY, 0x0082_6b90, crate::magic::components::reanimateeffect_set_2(e, crate::word_as(package), false); words package, 0u32);
     let memory = typed_call!(crt::FAMILY, 0x0040_1000, crt::crt_a::operator_new(e, 0xc)).addr();
     let location = if memory == 0 {
         0

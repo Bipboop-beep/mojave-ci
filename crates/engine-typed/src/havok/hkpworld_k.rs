@@ -81,7 +81,6 @@ const FIRE_WORLD_ENTITY_REMOVED: u32 = 0x00d0_05a0;
 const FIRE_ENTITY_REMOVED: u32 = 0x00cf_fab0;
 const COLLIDABLE_RESET_AGENTS: u32 = 0x00d0_8210;
 const REMOVE_DUPLICATE_PAIRS: u32 = 0x00cf_7130;
-const REMOVE_AGENT: u32 = 0x00cc_1160;
 const UPDATE_SHAPE_COLLECTION_FILTER: u32 = 0x00cf_eba0;
 const UPDATE_COLLISION_FILTER_ON_PHANTOM: u32 = 0x00c9_44a0;
 const DELETE_CRITICAL_SECTION: u32 = 0x00fd_f058;
@@ -89,8 +88,6 @@ const REMOVE_ALL: u32 = 0x00c9_3580;
 const REMOVE_ENTITY: u32 = 0x00c9_1620;
 const REMOVE_ISLAND_FROM_DIRTY_LIST: u32 = 0x00cb_3fd0;
 const FIRE_WORLD_DELETED: u32 = 0x00d0_0e80;
-const OPERATION_QUEUE_DESTRUCT: u32 = 0x00cf_75f0;
-const ADD_NORMAL_CHUNK: u32 = 0x00d0_6fb0;
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
 const PROFILE_INDEX: u32 = 0x0126_835c;
 
@@ -456,7 +453,14 @@ fn update_filter_on_island(e: &mut Engine, this: Ptr, island: u32, collected: u3
         let agent = e
             .mem
             .u32(e.mem.u32(collected).wrapping_add(size.wrapping_mul(4)));
-        e.call(REMOVE_AGENT, &args![agent]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00cc_1160,
+            crate::havok::components::hkp_world_agent_util_remove_agent_and_its_toi_events(
+                e,
+                crate::word_as(agent)
+            )
+        );
     }
 }
 
@@ -483,9 +487,17 @@ fn report_array(e: &mut Engine, collector: u32, array: u32, name: u32, element_s
 
 /// `collector.addNormalChunk(name, pointer, size, 0)`.
 fn add_normal_chunk(e: &mut Engine, collector: u32, name: u32, pointer: u32, size: u32) {
-    e.call(
-        ADD_NORMAL_CHUNK,
-        &args![collector, name, pointer, size, 0u32],
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d0_6fb0,
+        crate::havok::components::hk_statistics_collector_add_normal_chunk(
+            e,
+            crate::word_as(collector),
+            crate::word_as(name),
+            crate::word_as(pointer),
+            crate::word_as(size),
+            0u32
+        )
     );
 }
 
@@ -664,7 +676,14 @@ pub fn update_collision_filter_on_entity(
             let partner_group = e.mem.i8(partner.wrapping_add(0x1a));
             if !accepted || !group_pair_enabled(e, world, family, partner_group) {
                 let agent = e.mem.u32(element);
-                e.call(REMOVE_AGENT, &args![agent]);
+                typed_call!(
+                    crate::havok::FAMILY,
+                    0x00cc_1160,
+                    crate::havok::components::hkp_world_agent_util_remove_agent_and_its_toi_events(
+                        e,
+                        crate::word_as(agent)
+                    )
+                );
                 let island = e.mem.u32(entity.wrapping_add(ENTITY_ISLAND));
                 let marks = e.mem.u8(island.wrapping_add(0x25));
                 e.mem.set_u8(island.wrapping_add(0x25), (marks & 0xfd) | 1);
@@ -1170,7 +1189,11 @@ pub fn destructor(e: &mut Engine, this: Ptr) {
     drop_reference_at(e, t.wrapping_add(WORLD_SIMULATION));
     let operations = e.mem.u32(t.wrapping_add(WORLD_OPERATION_QUEUE));
     if operations != 0 {
-        e.call(OPERATION_QUEUE_DESTRUCT, &args![operations]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_75f0,
+            crate::havok::components::destruct(e, crate::word_as(operations))
+        );
         router_free(e, operations, 0x28);
     }
     if e.mem.u32(t.wrapping_add(WORLD_KD_TREE_MANAGER)) != 0 {

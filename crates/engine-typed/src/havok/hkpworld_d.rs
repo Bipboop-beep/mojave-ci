@@ -26,9 +26,6 @@ const INACTIVE_ISLANDS_SIZE: u32 = 0x38;
 const KD_TREE_MANAGER: u32 = 0x5c;
 const CRITICAL_OPERATIONS_LOCK_COUNT: u32 = 0x94;
 
-/// `00d064a0(system, body)` and `00d06590(system, action)`.
-const PHYSICS_SYSTEM_ADD_RIGID_BODY: u32 = 0x00d0_64a0;
-const PHYSICS_SYSTEM_ADD_ACTION: u32 = 0x00d0_6590;
 /// `00c91180` / `00c91190`: the world's lock and unlock.
 const LOCK_WORLD: u32 = 0x00c9_1180;
 const UNLOCK_WORLD: u32 = 0x00c9_1190;
@@ -59,7 +56,15 @@ fn add_island_bodies(e: &mut Engine, island: u32, system: u32) {
     while index < e.mem.i32(island + 0x4c) {
         let data = e.mem.u32(island + 0x48);
         let body = array_entry(e, data, index);
-        e.call(PHYSICS_SYSTEM_ADD_RIGID_BODY, &args![system, body]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d0_64a0,
+            crate::havok::components::physics_system_add_rigid_body(
+                e,
+                crate::word_as(system),
+                crate::word_as(body)
+            )
+        );
         index += 1;
     }
 }
@@ -70,7 +75,15 @@ fn add_island_actions(e: &mut Engine, island: u32, system: u32) {
     while index < e.mem.i32(island + 0x3c) {
         let data = e.mem.u32(island + 0x38);
         let action = array_entry(e, data, index);
-        e.call(PHYSICS_SYSTEM_ADD_ACTION, &args![system, action]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d0_6590,
+            crate::havok::components::physics_system_add_action(
+                e,
+                crate::word_as(system),
+                crate::word_as(action)
+            )
+        );
         index += 1;
     }
 }

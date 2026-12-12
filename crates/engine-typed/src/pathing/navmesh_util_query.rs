@@ -30,7 +30,6 @@ const EDGE_INFO_OTHER_MESH: u32 = 0x04;
 /// and appends a dword read through a pointer (`this`, pointer).
 const ARRAY_SET_SIZE: u32 = 0x006f_2290;
 const ARRAY_SET_RESERVED_SIZE: u32 = 0x0084_b5c0;
-const ARRAY_ADD_DWORD: u32 = 0x007c_b2e0;
 /// `NiPoint3::operator%` (`this`, out, other), not native anywhere.
 const POINT3_CROSS: u32 = 0x004b_3800;
 
@@ -314,7 +313,15 @@ pub fn nav_mesh_find_portal_triangles(
                     if e.mem.u32(edge_info + EDGE_INFO_OTHER_MESH) == info.addr() {
                         e.with_stack(4, |e, entry| {
                             e.mem.set_u32(entry.addr(), triangle);
-                            e.call(ARRAY_ADD_DWORD, &args![result, entry]);
+                            typed_call!(
+                                crate::ai::FAMILY,
+                                0x007c_b2e0,
+                                crate::ai::components::hitdata_update_array_reserve_slot(
+                                    e,
+                                    crate::word_as(result),
+                                    crate::word_as(entry)
+                                )
+                            );
                         });
                         break;
                     }

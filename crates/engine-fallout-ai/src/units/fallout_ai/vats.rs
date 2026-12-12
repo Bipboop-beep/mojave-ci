@@ -1076,7 +1076,7 @@ pub fn vats_quit_vats_playback(e: &mut Engine, this: Ptr<Vats>, force: u8, keep_
         }
     }
     if keep_current != 0 {
-        let current = vats_get_current_action(e, this);
+        let current = e.call(0x009c_71c0, &engine_core::args![this]).u32();
         if current != 0 && e.mem.u8(current.wrapping_add(8)) > 1 {
             e.mem.set_u8(current.wrapping_add(8), 1);
             e.mem.set_u8(current.wrapping_add(9), 0);
@@ -1190,7 +1190,7 @@ pub fn fn_009c8c40(e: &mut Engine, this: Ptr<Vats>, reference: u32) {
     if e.get(this, Vats::pCamera).is_null() {
         return;
     }
-    let current = vats_get_current_action(e, this);
+    let current = e.call(0x009c_71c0, &engine_core::args![this]).u32();
     fn_009c95e0(e, this, Ptr::new(current));
     let timer = e.get(this, Vats::fCameraMinTimer);
     if !parity_even(x87_compare(timer as f64, e.global::<f64>(ZERO_DOUBLE)) & 0x44) {

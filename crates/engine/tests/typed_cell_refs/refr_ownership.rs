@@ -131,8 +131,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0057_5d70, answer_of::<A_WORLD>);
     e.register(0x0087_f9f0, answer_of::<A_LEVEL>);
     e.register(0x008d_6f30, |e, a| ret(e.mem.u32(a[0] + CELL)));
-    e.register(0x0054_6a40, |e, a| ret(e.mem.u32(a[0] + C_OWNER)));
-    e.register(0x0054_6c20, |e, a| ret(e.mem.u32(a[0] + C_ZONE)));
     e.register(0x0096_11e0, |e, a| ret(e.mem.u32(a[0] + 0x18)));
     e.register(0x0052_6190, |e, a| ret(e.mem.u32(a[0] + Z_FALLBACK)));
     e.register(0x0043_d4d0, |_, a| ret(a[0] - 0x011c_a2b0 + SETTING_LIMIT));

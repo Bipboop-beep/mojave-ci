@@ -3,7 +3,11 @@
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 fn component_delete_if_flagged(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     if (flags & 1) != 0 {
-        e.call(0x0040_1030, &args![this]);
+        engine_core::typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -18,7 +22,7 @@ pub fn tesscriptfunctions_get_stride(e: &mut Engine, this: u32, index: u32) -> u
 pub fn tesscriptfunctions_test_setting_step(e: &mut Engine, this: Ptr, arg: u32) -> bool {
     const SLOT: u32 = 0x20;
     const SLOT_2: u32 = 0x1c;
-    let mut result = e.call(0x005e_0830, &args![this, arg, 1u32]).bool();
+    let mut result = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x005e_0830, crate::forms::run_005e::set_name_then_slot(e, crate::word_as(this), crate::word_as(arg), 1u8); words this, arg, 1u32)).bool();
     if result {
         result = e.vcall(this.addr(), SLOT, &args![]).bool();
         e.vcall(this.addr(), SLOT_2, &args![]);
@@ -28,49 +32,93 @@ pub fn tesscriptfunctions_test_setting_step(e: &mut Engine, this: Ptr, arg: u32)
 
 // Typed from 005e0620
 pub fn tesscriptfunctions_destruct(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x005e_02e0, &args![this]);
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_02e0,
+        crate::scripts::lifecycle::tesscriptfunctions_destruct(e, crate::word_as(this))
+    );
     component_delete_if_flagged(e, this, flags)
 }
 
 // Typed from 005e0650
 pub fn tesscriptfunctions_destruct_2(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x005d_d810, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x005d_d810,
+        crate::dispatch::forward::tesscriptfunctions_forward_array_c4_destruct(
+            e,
+            crate::word_as(this)
+        )
+    );
     component_delete_if_flagged(e, this, flags)
 }
 
 // Typed from 005e0680
 pub fn tesscriptfunctions_destruct_3(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x005e_0340, &args![this]);
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_0340,
+        crate::scripts::operations::ni_t_array_destruct(e, crate::word_as(this))
+    );
     component_delete_if_flagged(e, this, flags)
 }
 
 // Typed from 005e06b0
 pub fn tesscriptfunctions_destruct_4(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x005d_d7b0, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x005d_d7b0,
+        crate::dispatch::forward::tesscriptfunctions_forward_array_94_destruct(
+            e,
+            crate::word_as(this)
+        )
+    );
     component_delete_if_flagged(e, this, flags)
 }
 
 // Typed from 005e06e0
 pub fn tesscriptfunctions_destruct_5(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x005e_03a0, &args![this]);
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_03a0,
+        crate::scripts::operations::ni_t_array_destruct_2(e, crate::word_as(this))
+    );
     component_delete_if_flagged(e, this, flags)
 }
 
 // Typed from 005e0710
 pub fn tesscriptfunctions_destruct_6(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x005d_d7d0, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x005d_d7d0,
+        crate::dispatch::forward::tesscriptfunctions_forward_array_a4_destruct(
+            e,
+            crate::word_as(this)
+        )
+    );
     component_delete_if_flagged(e, this, flags)
 }
 
 // Typed from 005e0740
 pub fn tesscriptfunctions_destruct_7(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x005e_0460, &args![this]);
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_0460,
+        crate::scripts::operations::ni_t_array_destruct_3(e, crate::word_as(this))
+    );
     component_delete_if_flagged(e, this, flags)
 }
 
 // Typed from 005e0770
 pub fn tesscriptfunctions_destruct_8(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x005d_d7f0, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x005d_d7f0,
+        crate::dispatch::forward::tesscriptfunctions_forward_array_b4_destruct(
+            e,
+            crate::word_as(this)
+        )
+    );
     component_delete_if_flagged(e, this, flags)
 }
 
@@ -80,7 +128,11 @@ pub fn bs_simple_array_tes_object_refr_p_1024_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x005e_04f0, &args![this]);
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_04f0,
+        crate::scripts::operations::bs_simple_array_destruct(e, crate::word_as(this))
+    );
     component_delete_if_flagged(e, this, flags)
 }
 
@@ -90,7 +142,11 @@ pub fn bs_simple_array_nav_mesh_info_const_p_1024_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x005e_0540, &args![this]);
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_0540,
+        crate::scripts::operations::bs_simple_array_destruct_2(e, crate::word_as(this))
+    );
     component_delete_if_flagged(e, this, flags)
 }
 
@@ -100,7 +156,11 @@ pub fn bs_simple_array_tesnpc_p_1024_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x005e_0590, &args![this]);
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_0590,
+        crate::scripts::operations::bs_simple_array_destruct_3(e, crate::word_as(this))
+    );
     component_delete_if_flagged(e, this, flags)
 }
 
@@ -150,7 +210,12 @@ pub fn tesscriptfunctions_construct_2(
         e.mem.set_u16(this.byte_add(M_US_E_SIZE).addr(), 0);
         if e.mem.u16(this.byte_add(M_US_MAX_SIZE).addr()) > 0 {
             let max = u32::from(e.mem.u16(this.byte_add(M_US_MAX_SIZE).addr()));
-            let block = e.call(0x0096_afc0, &args![max]).u32();
+            let block = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0096_afc0,
+                crate::forms::methods::allocate_words(e, crate::word_as(max))
+            )
+            .addr();
             e.mem.set_u32(this.byte_add(M_P_BASE).addr(), block);
         } else {
             e.mem.set_u32(this.byte_add(M_P_BASE).addr(), 0);
@@ -180,7 +245,12 @@ pub fn tesscriptfunctions_construct_3(
         e.mem.set_u16(this.byte_add(M_US_E_SIZE).addr(), 0);
         if e.mem.u16(this.byte_add(M_US_MAX_SIZE).addr()) > 0 {
             let max = u32::from(e.mem.u16(this.byte_add(M_US_MAX_SIZE).addr()));
-            let block = e.call(0x0096_afc0, &args![max]).u32();
+            let block = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0096_afc0,
+                crate::forms::methods::allocate_words(e, crate::word_as(max))
+            )
+            .addr();
             e.mem.set_u32(this.byte_add(M_P_BASE).addr(), block);
         } else {
             e.mem.set_u32(this.byte_add(M_P_BASE).addr(), 0);

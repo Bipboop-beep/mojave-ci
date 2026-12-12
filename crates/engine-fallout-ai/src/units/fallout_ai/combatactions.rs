@@ -918,7 +918,12 @@ pub fn combat_action_move_execute(e: &mut Engine, _this: Ptr, controller: u32, w
 pub fn combat_action_move_get_cost(e: &mut Engine, this: Ptr, controller: u32, index: u32) -> f32 {
     let cost = x87_store32(base_cost(e, this, controller, index));
     let planner = e.call(0x005e_3fc0, &args![controller]).u32();
-    let value = fn_0097bd00(e, Ptr::new(planner), index);
+    let value = e
+        .call(
+            0x0097_bd00,
+            &engine_core::args![Ptr::<()>::new(planner), index],
+        )
+        .f32();
     f32::from_bits(x87_store32(x87_add(f64::from(value), x87_m32(cost))))
 }
 
@@ -1089,7 +1094,12 @@ pub fn combat_action_move_and_switch_to_melee_execute(
 ) {
     e.call(0x0097_bca0, &engine_core::args![this, controller, word]);
     let state = controller_state(e, controller);
-    let weapon = fn_0097c150(e, Ptr::new(state), 2);
+    let weapon = e
+        .call(
+            0x0097_c150,
+            &engine_core::args![Ptr::<()>::new(state), 2u32],
+        )
+        .u32();
     let procedure = new_procedure(e, 0x18, SWITCH_WEAPON, &[weapon]);
     e.call(ADD_BACKGROUND_PROCEDURE, &args![controller, procedure]);
     e.call(0x0071_4d70, &args![controller, weapon]);
@@ -1233,7 +1243,11 @@ pub fn combat_action_move_and_attack_grenade_get_cost(
 pub fn fn_0097c790(e: &mut Engine, _this: Ptr, controller: u32, index: u32) {
     let weapon = if index != 6 {
         let state = controller_state(e, controller);
-        fn_0097c150(e, Ptr::new(state), index)
+        e.call(
+            0x0097_c150,
+            &engine_core::args![Ptr::<()>::new(state), index],
+        )
+        .u32()
     } else {
         0
     };
@@ -1256,7 +1270,11 @@ pub fn combat_action_switch_weapon_get_cost(
     if melee_style(e, controller) {
         let weapon = if index != 6 {
             let state = controller_state(e, controller);
-            fn_0097c150(e, Ptr::new(state), index)
+            e.call(
+                0x0097_c150,
+                &engine_core::args![Ptr::<()>::new(state), index],
+            )
+            .u32()
         } else {
             0
         };
@@ -1351,7 +1369,12 @@ pub fn combat_action_activate_combat_item_execute(
     kind: u32,
 ) {
     let state = controller_state(e, controller);
-    let item = fn_0097cfc0(e, Ptr::new(state), kind.wrapping_sub(0x11));
+    let item = e
+        .call(
+            0x0097_cfc0,
+            &engine_core::args![Ptr::<()>::new(state), kind.wrapping_sub(0x11)],
+        )
+        .u32();
     if item == 0 {
         return;
     }
@@ -1390,7 +1413,12 @@ pub fn combat_action_use_combat_item_execute(
     kind: u32,
 ) {
     let state = controller_state(e, controller);
-    let item = fn_0097d110(e, Ptr::new(state), kind.wrapping_sub(0x11));
+    let item = e
+        .call(
+            0x0097_d110,
+            &engine_core::args![Ptr::<()>::new(state), kind.wrapping_sub(0x11)],
+        )
+        .u32();
     if item == 0 {
         return;
     }

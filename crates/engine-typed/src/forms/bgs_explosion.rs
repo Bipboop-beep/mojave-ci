@@ -83,10 +83,8 @@ const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// The image space modifiable and enchantable components' `InitItem`.
 const IMAGE_SPACE_MODIFIABLE_INIT_ITEM: u32 = 0x0048_7490;
 const ENCHANTABLE_INIT_ITEM: u32 = 0x0048_3210;
-const MODEL_SAVE: u32 = 0x0048_91d0;
 /// `TESModel::LoadModelChunk`.
 const MODEL_LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
-const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_GET_CHUNK_BYTES: u32 = 0x0047_2890;
 /// Queues a model for loading.
 const QUEUE_MODEL: u32 = 0x0044_3d30;
@@ -634,7 +632,11 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         {
             e.call(DATA_ENDIAN, &args![object + DATA]);
         }
-        if !e.call(FILE_NEXT_CHUNK, &args![file]).bool() {
+        if !typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26f0,
+            crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+        ) {
             break;
         }
     }
@@ -655,7 +657,16 @@ pub fn save(e: &mut Engine, this: Ptr) {
         0x0048_7010,
         crate::forms::methods::tes_full_name_save(e, crate::word_as(object + FULL_NAME))
     );
-    e.call(MODEL_SAVE, &args![object + MODEL, CHUNK_MODL, CHUNK_MODT]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_91d0,
+        crate::forms::components::tes_model_save(
+            e,
+            crate::word_as(object + MODEL),
+            crate::word_as(CHUNK_MODL),
+            crate::word_as(CHUNK_MODT)
+        )
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0047_bd70,

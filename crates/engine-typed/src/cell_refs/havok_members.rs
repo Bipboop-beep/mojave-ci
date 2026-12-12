@@ -63,9 +63,6 @@ const RIGID_BODY_INIT: u32 = 0x00c8_d650;
 const RIGID_BODY_COUNT: u32 = 0x0126_81bc;
 const RIGID_BODY_RTTI: u32 = 0x0126_81c0;
 const RIGID_BODY_SIZE: u32 = 0x1c;
-/// `bhkCollisionObject`: its base's constructor for a node (`bhkNiCollisionObject`, `00c6b950`), its
-/// vtable, `NiRTTI` and size.
-const COLLISION_OBJECT_BASE_NEW: u32 = 0x00c6_b950;
 const COLLISION_OBJECT_VTABLE: u32 = 0x0103_046c;
 const COLLISION_OBJECT_RTTI: u32 = 0x0120_43f8;
 const COLLISION_OBJECT_SIZE: u32 = 0x14;
@@ -101,7 +98,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
 }
 
 /// The constructors' instance counters go up by one.
-fn count_up(e: &mut Engine, counter: u32) {
+pub(super) fn count_up(e: &mut Engine, counter: u32) {
     let count = e.mem.u32(counter);
     e.mem.set_u32(counter, count.wrapping_add(1));
 }
@@ -309,7 +306,15 @@ pub fn rigid_body_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// `bhkCollisionObject::bhkCollisionObject` (Xbox PDB, `thiscall(this, node)`, `RET 4`): the
 /// `bhkNiCollisionObject` part for `node`, then the vtable. Answers `this`.
 pub fn collision_object_new(e: &mut Engine, this: Ptr, node: Ptr) -> Ptr {
-    e.call(COLLISION_OBJECT_BASE_NEW, &args![this, node]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_b950,
+        crate::havok::components::bhknicollisionobject_construct_2(
+            e,
+            crate::word_as(this),
+            crate::word_as(node)
+        )
+    );
     e.mem.set_u32(this.addr(), COLLISION_OBJECT_VTABLE);
     this
 }

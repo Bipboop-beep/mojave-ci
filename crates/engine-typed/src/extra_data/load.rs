@@ -20,7 +20,6 @@ use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, typed_call, Engine, Ptr};
 
 const GET_CHUNK_DATA: u32 = 0x0047_2890;
-const SKIP_CHUNK: u32 = 0x0047_26f0;
 const FILE_NAME: u32 = 0x0089_1170;
 /// The `TESFile`'s current chunk size (+0x25c) and byte-swap flag (+0x299).
 const FILE_CHUNK_SIZE: u32 = 0x25c;
@@ -683,7 +682,11 @@ pub fn load_chunk(e: &mut Engine, this: u32, file: u32, buffer: u32) {
             );
         }
         T_XPCI => {
-            e.call(SKIP_CHUNK, &args![file]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0047_26f0,
+                crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+            );
         }
         // EXTRA_NAVMESH_PORTAL: the chunk read whole for the portal's own loader.
         T_XNVP => e.with_stack(8, |e, portal| {
@@ -813,7 +816,11 @@ pub fn load_chunk(e: &mut Engine, this: u32, file: u32, buffer: u32) {
         // EXTRA_PATROL_REF_DATA's PackageEventAction.
         T_XPPA => {
             let patrol = typed_call!(FAMILY, 0x0041_fe90, rooms::patrol_ref_data(e, this));
-            e.call(SKIP_CHUNK, &args![file]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0047_26f0,
+                crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+            );
             e.call(
                 PACKAGE_EVENT_ACTION_LOAD,
                 &args![patrol.wrapping_add(4), file],
@@ -1147,7 +1154,11 @@ fn load_rooms(e: &mut Engine, this: u32, file: u32) {
     e.mem.set_u8(data.wrapping_add(0x10), low_byte(word >> 16));
     let count = word & 0xffff;
     for _ in 0..count {
-        e.call(SKIP_CHUNK, &args![file]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26f0,
+            crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+        );
         let room = file_word(e, file);
         add_head(e, data.wrapping_add(8), room);
     }

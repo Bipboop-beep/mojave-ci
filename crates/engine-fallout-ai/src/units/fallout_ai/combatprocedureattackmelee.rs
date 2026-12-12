@@ -2086,14 +2086,20 @@ pub fn select_power_attack(
         let one = double_at(e, ONE_DOUBLE);
         for i in 0..5u32 {
             let controller = controller_of(e, this);
-            let distance = fn_009cef70(e, controller, i).to_bits();
+            let distance = e
+                .call(0x009c_ef70, &engine_core::args![controller, i])
+                .f32()
+                .to_bits();
             if x87_load32(distance) > one && !both_values {
                 continue;
             }
             let scaled = x87_store32(x87_mul(x87_load32(distance), x87_m32(scale)));
             let range = x87_store32(e.call(FLOAT_MAX, &args![scaled, scaled_reach]).f64());
             let controller = controller_of(e, this);
-            let weight = fn_009cef90(e, controller, i).to_bits();
+            let weight = e
+                .call(0x009c_ef90, &engine_core::args![controller, i])
+                .f32()
+                .to_bits();
             // FCOMP 0.0; TEST AH,5; JP: a weight below 0 is skipped.
             if x87_load32(weight) < double_at(e, ZERO_DOUBLE) {
                 continue;

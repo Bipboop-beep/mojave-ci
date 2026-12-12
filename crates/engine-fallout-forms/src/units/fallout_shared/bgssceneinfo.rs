@@ -1009,7 +1009,7 @@ pub fn bgs_scene_info_build_m_number_string(
     actor_budget: bool,
 ) {
     let budget = if actor_budget {
-        fn_004a9100(e)
+        e.call(0x004a_9100, &[]).u32()
     } else {
         fn_004a9050(e) as u32
     };

@@ -201,7 +201,9 @@ pub fn tes_parameters_init_item(e: &mut Engine, owner: Ptr, data: Ptr) {
                 }
             });
         } else if fn_00682380(e, data, index) != 0 && index != 0 {
-            let script = fn_006823d0(e, index - 1, data);
+            let script: Ptr = e
+                .call(0x0068_23d0, &engine_core::args![index - 1, data])
+                .ptr();
             if !script.is_null() {
                 let variable = e.mem.u32(param_slot(data, index));
                 if e.call(GET_VARIABLE_NAME, &args![script, variable]).u32() == 0 {

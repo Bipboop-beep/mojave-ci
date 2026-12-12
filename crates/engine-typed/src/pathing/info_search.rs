@@ -78,7 +78,6 @@ const MAP_BUCKET_INDEX: u32 = 0x0099_6840;
 const QUEUE_POP_BEST: u32 = 0x0099_6ce0;
 const TASKLET_SLOT: u32 = 0xc;
 const BUILD_PATH: u32 = 0x0099_6ae0;
-const ARRAY_ADD: u32 = 0x007c_b2e0;
 const CLAMP: u32 = 0x0053_30e0;
 const DOOR_LOCK_CAN_UNLOCK: u32 = 0x0050_2450;
 const DOOR_TEST: u32 = 0x0057_b4b0;
@@ -649,7 +648,15 @@ fn add_mesh_connections(
                 if result <= 1 {
                     let node = e.mem.u32(local.addr());
                     e.mem.set_u32(node.wrapping_add(NODE_PARENT_LINK), 0);
-                    e.call(ARRAY_ADD, &args![out, local]);
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x007c_b2e0,
+                        crate::ai::components::hitdata_update_array_reserve_slot(
+                            e,
+                            crate::word_as(out),
+                            crate::word_as(local)
+                        )
+                    );
                 }
             });
         }
@@ -859,7 +866,15 @@ fn add_door_connection(
         if result <= 1 {
             let made = e.mem.u32(local.addr());
             e.mem.set_u32(made.wrapping_add(NODE_PARENT_LINK), door);
-            e.call(ARRAY_ADD, &args![out, local]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x007c_b2e0,
+                crate::ai::components::hitdata_update_array_reserve_slot(
+                    e,
+                    crate::word_as(out),
+                    crate::word_as(local)
+                )
+            );
         }
     });
 }

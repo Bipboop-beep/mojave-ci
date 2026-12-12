@@ -66,8 +66,6 @@ const LOCATION_RESOLVE_NAVMESH_INFO: u32 = 0x006d_d6f0;
 const LOW_PATH_SEARCH_RUN: u32 = 0x006b_8c50;
 /// `ECX` = low-path search: destructor.
 const LOW_PATH_SEARCH_DESTRUCT: u32 = 0x006b_8420;
-/// `ECX` = info array, stack (address of the pointer): appends it.
-const INFO_ARRAY_ADD: u32 = 0x007c_b2e0;
 /// `ECX` = location: the word at +0x10 (its navmesh info, `0044edb0`).
 const LOCATION_NAVMESH_INFO_FIELD: u32 = 0x0044_edb0;
 /// `ECX` = navmesh info: the second value the low path records.
@@ -732,7 +730,15 @@ pub fn fn_006d5490(
                 super::navmesh::info(e, Ptr::<NavMesh>::new(navmesh))
             );
             e.mem.set_u32(at(-0x22f0), info);
-            e.call(INFO_ARRAY_ADD, &args![infos, at(-0x22f0)]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x007c_b2e0,
+                crate::ai::components::hitdata_update_array_reserve_slot(
+                    e,
+                    crate::word_as(infos),
+                    crate::word_as(at(-0x22f0))
+                )
+            );
             index += 1;
         }
         let wants_length = out_length.addr() != 0;

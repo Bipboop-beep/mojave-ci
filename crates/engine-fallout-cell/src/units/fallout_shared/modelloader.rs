@@ -787,7 +787,7 @@ pub fn model_init_model(
     }
 
     let object_3d = object_3d_pointer(this);
-    let first = fn_0043b200(e, stream, 0);
+    let first: Ptr = e.call(0x0043_b200, &engine_core::args![stream, 0u32]).ptr();
     let mut taken = false;
     // Slot 0xC of an `NiObject`: `IsNode` (non-null for an `NiNode`).
     if !first.is_null() && e.vcall(first.addr(), 0xc, &args![]).u32() != 0 {
@@ -810,7 +810,9 @@ pub fn model_init_model(
         let mut slot = 0u32;
         let mut index = 0u32;
         while index < e.call(0x0043_b1e0, &engine_core::args![stream]).u32() {
-            let object = fn_0043b200(e, stream, index);
+            let object: Ptr = e
+                .call(0x0043_b200, &engine_core::args![stream, index])
+                .ptr();
             if !object.is_null() {
                 // Slot 0xC `IsNode`, slot 0x18 `IsGeometry`.
                 let takes = e.vcall(object.addr(), 0xc, &args![]).u32() != 0
@@ -3067,7 +3069,7 @@ pub fn queued_tree_model_queue_me(e: &mut Engine, this: Ptr<QueuedTreeModel>) {
             });
         });
     }
-    queued_model_queue_me(e, this.cast());
+    e.call(0x0043_cb10, &engine_core::args![this.cast::<()>()]);
 }
 
 // Translated from 0043da00 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3506,7 +3508,12 @@ pub(crate) fn queued_kf_run_in_context(e: &mut Engine, this: Ptr<QueuedKF>) {
             let mut model = 0;
             if block != 0 {
                 let name = kf_file_name(e, this);
-                model = kf_model_kf_model(e, Ptr::new(block), name, stream).addr();
+                model = e
+                    .call(
+                        0x0043_b640,
+                        &engine_core::args![Ptr::<()>::new(block), name, stream],
+                    )
+                    .u32();
             }
             e.call(KF_POINTER_ASSIGN, &args![slot, model]);
         } else {

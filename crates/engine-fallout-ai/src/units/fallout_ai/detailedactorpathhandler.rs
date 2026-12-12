@@ -5390,7 +5390,10 @@ pub fn detailed_actor_path_handler_handle_deleted_reference(
             leaf::array_element(e, CANDIDATES, index)
         );
         if e.mem.u32(slot) == reference.addr() {
-            fn_009e98d0(e, Ptr::new(CANDIDATES), index);
+            e.call(
+                0x009e_98d0,
+                &engine_core::args![Ptr::<()>::new(CANDIDATES), index],
+            );
             e.call(ARRAY_COMPACT, &args![CANDIDATES]);
             let size = e.global::<u32>(CANDIDATES_SIZE);
             e.set_global(CANDIDATES_SIZE, size.wrapping_sub(1));

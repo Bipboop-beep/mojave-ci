@@ -955,7 +955,15 @@ pub fn handle_queued_refs_to_add(e: &mut Engine, this: Ptr) {
                     0x006c_1920,
                     super::obstacle_ops::replace_reference_obstacles(e, this, form_id, reference)
                 );
-                e.call(ARRAY_ADD, &args![handled, reference_slot]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x007c_b2e0,
+                    crate::ai::components::hitdata_update_array_reserve_slot(
+                        e,
+                        crate::word_as(handled),
+                        crate::word_as(reference_slot)
+                    )
+                );
             } else if e.vcall(reference, REFERENCE_NODE_SLOT, &args![]).u32() != 0 {
                 typed_call!(
                     FAMILY,
@@ -975,7 +983,15 @@ pub fn handle_queued_refs_to_add(e: &mut Engine, this: Ptr) {
                             0x006c_1190,
                             add_reference_obstacles(e, this, reference)
                         );
-                        e.call(ARRAY_ADD, &args![handled, reference_slot]);
+                        typed_call!(
+                            crate::ai::FAMILY,
+                            0x007c_b2e0,
+                            crate::ai::components::hitdata_update_array_reserve_slot(
+                                e,
+                                crate::word_as(handled),
+                                crate::word_as(reference_slot)
+                            )
+                        );
                     }
                 }
                 typed_call!(
@@ -1331,7 +1347,15 @@ pub fn hand_tasks_on(e: &mut Engine, this: Ptr) {
             } else {
                 let lock = manager + PROCESSED_TASK_LOCK;
                 e.call(SPIN_LOCK_LOCK, &args![lock, 0u32]);
-                e.call(ARRAY_ADD, &args![manager + BACKGROUND_TASKS, task_slot]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x007c_b2e0,
+                    crate::ai::components::hitdata_update_array_reserve_slot(
+                        e,
+                        crate::word_as(manager + BACKGROUND_TASKS),
+                        crate::word_as(task_slot)
+                    )
+                );
                 e.call(SPIN_LOCK_UNLOCK, &args![lock]);
                 let task = e.mem.u32(task_slot);
                 e.vcall(task, 8, &args![]);

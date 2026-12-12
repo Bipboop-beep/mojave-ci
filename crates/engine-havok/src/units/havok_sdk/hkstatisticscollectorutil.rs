@@ -603,14 +603,16 @@ fn add_member_contents(
                 name = ARRAY_GROUP_NAME;
             }
             let data = e.mem.u32(array);
-            hk_statistics_collector_util_add_array_data(
-                e,
-                name,
-                data,
-                size as i32,
-                capacity as i32,
-                element_size,
-                collector,
+            e.call(
+                0x00cf_6080,
+                &engine_core::args![
+                    name,
+                    data,
+                    size as i32,
+                    capacity as i32,
+                    element_size,
+                    collector
+                ],
             );
             let data = e.mem.u32(array);
             hk_statistics_collector_util_add_array_contents(
@@ -639,14 +641,9 @@ fn add_member_contents(
             let name = e.mem.u32(member);
             e.vcall(collector, SLOT_BEGIN_GROUP, &args![name]);
             let name = e.mem.u32(member);
-            hk_statistics_collector_util_add_array_data(
-                e,
-                name,
-                data,
-                size,
-                size,
-                element_size,
-                collector,
+            e.call(
+                0x00cf_6080,
+                &engine_core::args![name, data, size, size, element_size, collector],
             );
             hk_statistics_collector_util_add_array_contents(e, member, data, size, collector);
             e.vcall(collector, SLOT_END_GROUP, &args![]);
@@ -667,14 +664,9 @@ fn add_member_contents(
             e.vcall(collector, SLOT_BEGIN_GROUP, &args![name]);
             let name = e.mem.u32(member);
             let element_size = e.call(CLASS_GET_OBJECT_SIZE, &args![class]).i32();
-            hk_statistics_collector_util_add_array_data(
-                e,
-                name,
-                data,
-                size,
-                size,
-                element_size,
-                collector,
+            e.call(
+                0x00cf_6080,
+                &engine_core::args![name, data, size, size, element_size, collector],
             );
             let name = e.mem.u32(member);
             hk_statistics_collector_util_add_homogeneous_array_contents(

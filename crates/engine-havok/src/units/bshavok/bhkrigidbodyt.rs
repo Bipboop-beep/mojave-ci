@@ -613,7 +613,8 @@ pub fn bhk_rigid_body_t_constructor(e: &mut Engine, this: Ptr, body: Ptr) -> Ptr
 /// `00cb3860`. Answers the object (the allocation result is not checked).
 pub fn fn_00cb39d0(e: &mut Engine) -> Ptr {
     let object = allocate_aligned(e);
-    fn_00cb3860(e, Ptr::new(object))
+    e.call(0x00cb_3860, &engine_core::args![Ptr::<()>::new(object)])
+        .ptr()
 }
 
 // Translated from 00cb3a40 (decompiled, FalloutNV.exe 1.4.0.525)

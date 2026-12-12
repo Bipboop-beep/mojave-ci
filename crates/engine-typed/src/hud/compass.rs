@@ -112,8 +112,6 @@ const ANGLE_SCALE: u32 = 0x0107_34f8;
 const PROCESS_OF: u32 = 0x008d_6f30;
 const PROCESS_HEADING: u32 = 0x0055_5ad0;
 const PLAYER_MARKERS: u32 = 0x0094_8030;
-const MARKER_SET_VISIBLE: u32 = 0x0044_de40;
-const MARKER_SET_TRAVEL: u32 = 0x0044_de80;
 const REFERENCE_RADIUS: u32 = 0x0056_8cb0;
 const SETTING_STRING: u32 = 0x0040_3df0;
 const DISCOVERED_TITLE: u32 = 0x011d_2208;
@@ -613,14 +611,14 @@ pub fn update_compass(
             let data = e.mem.u32(record);
             if typed_call!(crate::cell_refs::FAMILY, 0x0043_8ed0, crate::cell_refs::operations::map_marker_data_get_visible(e, crate::word_as(data)); registers data).u8() == 0 {
                 changed = true;
-                e.call(MARKER_SET_VISIBLE, &args![data, 1u32]);
+                typed_call!(crate::cell_refs::FAMILY, 0x0044_de40, crate::cell_refs::components::map_marker_data_set_visible(e, crate::word_as(data), true); words data, 1u32);
                 let reference = e.mem.u32(record + 4);
                 e.vcall(reference, SLOT_MARK_CHANGED, &args![0x8000_0000u32]);
             }
             if !travel {
                 changed = true;
                 let data = e.mem.u32(record);
-                e.call(MARKER_SET_TRAVEL, &args![data, 1u32]);
+                typed_call!(crate::cell_refs::FAMILY, 0x0044_de80, crate::cell_refs::components::map_marker_data_set_travel_loc(e, crate::word_as(data), true); words data, 1u32);
                 let reference = e.mem.u32(record + 4);
                 e.vcall(reference, SLOT_MARK_CHANGED, &args![0x8000_0000u32]);
             }

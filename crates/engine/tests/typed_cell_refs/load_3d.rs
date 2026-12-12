@@ -398,7 +398,6 @@ fn load_stand_ins(e: &mut Engine) {
         ret(e.mem.u32(answer_at(member)))
     });
     e.register(0x0057_25f0, |e, a| ret(e.mem.u32(a[0] + LIGHT_ANSWER)));
-    e.register(0x004e_8030, |e, a| ret(e.mem.u32(a[1] + RECORD_ANSWER)));
     e.register(0x0040_30b0, |e, a| ret(e.mem.u32(a[0] + OWNER_ANSWER)));
     // The `NiPointer` constructor and assignment store their object; the release marks the slot.
     for addr in [0x0063_3c90, 0x0066_b0d0] {

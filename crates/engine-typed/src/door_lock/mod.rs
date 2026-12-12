@@ -45,15 +45,8 @@ pub static DOOR_LOCK: Family = Family {
 /// A reference's door teleport data (`00568e50`) and `DoorTeleportData::GetTeleportCell`
 /// (`0043a2b0`).
 const TELEPORT_DATA: u32 = 0x0056_8e50;
-/// `TESObjectREFR::GetLock` (`00569160`).
-const GET_LOCK: u32 = 0x0056_9160;
 /// The player pointer.
 const PLAYER: u32 = 0x011d_ea3c;
-/// `TESObjectCELL::GetOwner` (`00546a40`) and the cell's ownership tests for an actor and a base
-/// (`00546ca0`, `00546ee0`).
-const CELL_GET_OWNER: u32 = 0x0054_6a40;
-const CELL_OWNED_BY_ACTOR: u32 = 0x0054_6ca0;
-const CELL_OWNED_BY_BASE: u32 = 0x0054_6ee0;
 /// A lock's `cFlags` bit 0 (`005021a0`) and `Actor::IsAlarmed` (`008a61b0`).
 const LOCK_FLAG_0: u32 = 0x0050_21a0;
 const CELL_FLAG_20: u32 = 0x0050_2180;
@@ -102,7 +95,12 @@ fn read_door(
         0
     };
     e.set(this, DoorLock::pTeleportDoorCell, teleport_cell);
-    let door_lock = e.call(GET_LOCK, &args![door]).ptr::<RefrLock>();
+    let door_lock = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_9160,
+        crate::cell_refs::components::tes_object_refr_get_lock(e, crate::word_as(door))
+    ))
+    .ptr::<RefrLock>();
     lock(e, this, door_lock.cast());
     let owner = typed_call!(
         crate::cell_refs::FAMILY,
@@ -280,18 +278,30 @@ pub fn door_lock_can_actor_ignore_door_lock(
             0x008d_6f30,
             crate::ai_queries::queries::word_at_40(e, crate::word_as(actor))
         );
-        if e.call(CELL_GET_OWNER, &args![cell]).u32() != 0 {
+        if typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_6a40,
+            crate::cell_refs::components::tes_object_cell_get_owner(e, crate::word_as(cell))
+        ) != 0
+        {
             let cell = typed_call!(
                 crate::ai_queries::FAMILY,
                 0x008d_6f30,
                 crate::ai_queries::queries::word_at_40(e, crate::word_as(actor))
             );
-            if e.call(CELL_OWNED_BY_ACTOR, &args![cell, actor]).bool() {
+            if typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_6ca0,
+                crate::cell_refs::components::tesobjectcell_test_actor_base_get_faction_rank(
+                    e,
+                    crate::word_as(cell),
+                    crate::word_as(actor)
+                )
+            ) {
                 let teleport_cell = e.get(this, DoorLock::pTeleportDoorCell);
                 return teleport_cell == 0
-                    || e.call(CELL_GET_OWNER, &args![teleport_cell]).u32() == 0
-                    || e.call(CELL_OWNED_BY_ACTOR, &args![teleport_cell, actor])
-                        .bool();
+                    || typed_call!(crate::cell_refs::FAMILY, 0x0054_6a40, crate::cell_refs::components::tes_object_cell_get_owner(e, crate::word_as(teleport_cell))) == 0
+                    || typed_call!(crate::cell_refs::FAMILY, 0x0054_6ca0, crate::cell_refs::components::tesobjectcell_test_actor_base_get_faction_rank(e, crate::word_as(teleport_cell), crate::word_as(actor)));
             }
         }
     }
@@ -420,14 +430,28 @@ pub fn fn_00502310(
     let door_cell = e.get(this, DoorLock::pDoorCell);
     if door_cell != 0 {
         let base = e.get(data, ActorLockData::pActorBase);
-        if e.call(CELL_OWNED_BY_BASE, &args![door_cell, base]).bool() {
+        if typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_6ee0,
+            crate::cell_refs::components::tesobjectcell_test_actor_base_get_faction_rank_3(
+                e,
+                crate::word_as(door_cell),
+                crate::word_as(base)
+            )
+        ) {
             let teleport_cell = e.get(this, DoorLock::pTeleportDoorCell);
             return teleport_cell == 0
-                || e.call(CELL_GET_OWNER, &args![teleport_cell]).u32() == 0
+                || typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_6a40,
+                    crate::cell_refs::components::tes_object_cell_get_owner(
+                        e,
+                        crate::word_as(teleport_cell)
+                    )
+                ) == 0
                 || {
                     let base = e.get(data, ActorLockData::pActorBase);
-                    e.call(CELL_OWNED_BY_BASE, &args![teleport_cell, base])
-                        .bool()
+                    typed_call!(crate::cell_refs::FAMILY, 0x0054_6ee0, crate::cell_refs::components::tesobjectcell_test_actor_base_get_faction_rank_3(e, crate::word_as(teleport_cell), crate::word_as(base)))
                 };
         }
     }

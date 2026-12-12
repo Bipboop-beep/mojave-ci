@@ -180,7 +180,11 @@ pub fn hacking_menu_terminal_io_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0076_b560, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0076_b560,
+        crate::interface::components::hacking_menu_terminal_io_terminal_io(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -192,7 +196,11 @@ pub fn hud_main_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags
 
 // Typed from 0077f9d0
 pub fn hudmainmenu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0077_f9a0, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0077_f9a0,
+        crate::interface::components::hudmainmenu_clear(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

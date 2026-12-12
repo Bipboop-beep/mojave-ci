@@ -768,7 +768,7 @@ pub fn fn_00997c30(e: &mut Engine, this: Ptr<CombatState>) {
     let equipped = e.call(0x0097_f310, &args![attacker, 0u32]).u8();
     e.set(this, CombatState::bHasHandToHandEquip, equipped);
     fn_009993c0(e, this);
-    fn_00997cb0(e, this);
+    e.call(0x0099_7cb0, &engine_core::args![this]);
     let confidence = e.vcall(attacker.wrapping_add(0xa4), 0x8, &args![1u32]).u8();
     e.set(this, CombatState::cStartingConfidence, confidence);
     let starting = e.get(this, CombatState::cStartingConfidence);
@@ -5259,7 +5259,10 @@ pub fn fn_009a1400(e: &mut Engine, this: Ptr<CombatState>, kind: u32) -> bool {
 pub fn combat_state_init_load_game(e: &mut Engine, this: Ptr<CombatState>, buffer: u32) {
     let target = e.get(this, CombatState::pLocationTarget);
     if target != 0 {
-        fn_009a3220(e, Ptr::new(target), buffer);
+        e.call(
+            0x009a_3220,
+            &engine_core::args![Ptr::<()>::new(target), buffer],
+        );
     }
     for index in 0u32..5 {
         let slot = member(this, 0x190 + 4 * index);
@@ -5276,7 +5279,10 @@ pub fn combat_state_init_load_game(e: &mut Engine, this: Ptr<CombatState>, buffe
     }
     let location = e.get(this, CombatState::pCombatLocation);
     if location != 0 {
-        fn_009a2cc0(e, Ptr::new(location), buffer);
+        e.call(
+            0x009a_2cc0,
+            &engine_core::args![Ptr::<()>::new(location), buffer],
+        );
     }
     let last = e.get(this, CombatState::pLastTarget);
     let resolved = if last != 0 {

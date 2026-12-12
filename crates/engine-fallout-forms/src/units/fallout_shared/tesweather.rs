@@ -450,11 +450,13 @@ fn load_modifier(e: &mut Engine, this: u32, file: Ptr, index: u32, word: u32) {
     e.mem.set_u32(word, 0);
     e.call(GET_CHUNK_DATA, &args![file, word]);
     let id = e.mem.u32(word);
-    fn_00581fb0(
-        e,
-        Ptr::new(this + TESWeather::imageSpaceModifiers.off),
-        index,
-        id,
+    e.call(
+        0x0058_1fb0,
+        &engine_core::args![
+            Ptr::<()>::new(this + TESWeather::imageSpaceModifiers.off),
+            index,
+            id
+        ],
     );
 }
 
@@ -983,7 +985,7 @@ pub fn tes_image_space_modifiable_count_form_copy_component(e: &mut Engine, this
     let mut index = 0u32;
     while index < 6 {
         let modifier = e.call(GET_MODIFIER, &args![source, index]).u32();
-        fn_00581fb0(e, this, index, modifier);
+        e.call(0x0058_1fb0, &engine_core::args![this, index, modifier]);
         index += 1;
     }
 }

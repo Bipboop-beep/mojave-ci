@@ -154,7 +154,7 @@ pub fn hk_display_serialize_i_stream_read_geometry(e: &mut Engine, this: Ptr, ge
         if vertices > 0 {
             for _ in 0..vertices {
                 let slot = append_slot(e, block);
-                hk_display_serialize_i_stream_read_quad_vector4(e, this, Ptr::new(slot));
+                e.call(0x00dd_ac60, &engine_core::args![this, Ptr::<()>::new(slot)]);
             }
         }
         read(e, this, record_count, 4, 1);
@@ -229,7 +229,10 @@ pub fn hk_display_serialize_i_stream_read_display_geometry(e: &mut Engine, this:
             0 => {
                 hk_display_serialize_i_stream_read_transform(e, this, Ptr::new(transform));
                 read(e, this, b + 0xc, 4, 1);
-                hk_display_serialize_i_stream_read_quad_vector4(e, this, Ptr::new(b + 0x20));
+                e.call(
+                    0x00dd_ac60,
+                    &engine_core::args![this, Ptr::<()>::new(b + 0x20)],
+                );
                 let radius = quiet_float(e, b + 0xc);
                 let vector = load_vec(e, b + 0x20);
                 store_vec(e, b + 0x30, vector);
@@ -245,14 +248,23 @@ pub fn hk_display_serialize_i_stream_read_display_geometry(e: &mut Engine, this:
             }
             1 => {
                 hk_display_serialize_i_stream_read_transform(e, this, Ptr::new(transform));
-                hk_display_serialize_i_stream_read_quad_vector4(e, this, Ptr::new(b + 0x20));
+                e.call(
+                    0x00dd_ac60,
+                    &engine_core::args![this, Ptr::<()>::new(b + 0x20)],
+                );
                 let shape = allocate_object(e, 0x70);
                 let shape = e.call(BOX_CONSTRUCT, &args![shape, b + 0x20]).u32();
                 finish_with_transform(e, out, shape, transform);
             }
             2 => {
-                hk_display_serialize_i_stream_read_quad_vector4(e, this, Ptr::new(b + 0x30));
-                hk_display_serialize_i_stream_read_quad_vector4(e, this, Ptr::new(b + 0x20));
+                e.call(
+                    0x00dd_ac60,
+                    &engine_core::args![this, Ptr::<()>::new(b + 0x30)],
+                );
+                e.call(
+                    0x00dd_ac60,
+                    &engine_core::args![this, Ptr::<()>::new(b + 0x20)],
+                );
                 let shape = allocate_object(e, 0x80);
                 let shape = e
                     .call(AABB_CONSTRUCT, &args![shape, b + 0x30, b + 0x20])
@@ -260,8 +272,14 @@ pub fn hk_display_serialize_i_stream_read_display_geometry(e: &mut Engine, this:
                 e.mem.set_u32(out.addr(), shape);
             }
             3 => {
-                hk_display_serialize_i_stream_read_quad_vector4(e, this, Ptr::new(b + 0x20));
-                hk_display_serialize_i_stream_read_quad_vector4(e, this, Ptr::new(b + 0x30));
+                e.call(
+                    0x00dd_ac60,
+                    &engine_core::args![this, Ptr::<()>::new(b + 0x20)],
+                );
+                e.call(
+                    0x00dd_ac60,
+                    &engine_core::args![this, Ptr::<()>::new(b + 0x30)],
+                );
                 read(e, this, b + 0xc, 4, 1);
                 read(e, this, b + 0x10, 4, 1);
                 read(e, this, b + 0x18, 4, 1);
@@ -277,9 +295,18 @@ pub fn hk_display_serialize_i_stream_read_display_geometry(e: &mut Engine, this:
                 e.mem.set_u32(out.addr(), shape);
             }
             4 => {
-                hk_display_serialize_i_stream_read_quad_vector4(e, this, Ptr::new(b + 0x40));
-                hk_display_serialize_i_stream_read_quad_vector4(e, this, Ptr::new(b + 0x30));
-                hk_display_serialize_i_stream_read_quad_vector4(e, this, Ptr::new(b + 0x20));
+                e.call(
+                    0x00dd_ac60,
+                    &engine_core::args![this, Ptr::<()>::new(b + 0x40)],
+                );
+                e.call(
+                    0x00dd_ac60,
+                    &engine_core::args![this, Ptr::<()>::new(b + 0x30)],
+                );
+                e.call(
+                    0x00dd_ac60,
+                    &engine_core::args![this, Ptr::<()>::new(b + 0x20)],
+                );
                 read(e, this, b + 0x10, 4, 1);
                 read(e, this, b + 0x1c, 4, 1);
                 read(e, this, b + 0xc, 4, 1);
@@ -309,9 +336,18 @@ pub fn hk_display_serialize_i_stream_read_display_geometry(e: &mut Engine, this:
                 e.mem.set_u32(out.addr(), shape);
             }
             6 => {
-                hk_display_serialize_i_stream_read_quad_vector4(e, this, Ptr::new(b + 0x20));
-                hk_display_serialize_i_stream_read_quad_vector4(e, this, Ptr::new(b + 0x90));
-                hk_display_serialize_i_stream_read_quad_vector4(e, this, Ptr::new(b + 0x30));
+                e.call(
+                    0x00dd_ac60,
+                    &engine_core::args![this, Ptr::<()>::new(b + 0x20)],
+                );
+                e.call(
+                    0x00dd_ac60,
+                    &engine_core::args![this, Ptr::<()>::new(b + 0x90)],
+                );
+                e.call(
+                    0x00dd_ac60,
+                    &engine_core::args![this, Ptr::<()>::new(b + 0x30)],
+                );
                 read(e, this, b + 0x1c, 4, 1);
                 let value = quiet_float(e, b + 0x1c);
                 e.mem.set_f32(b + 0x1c, value);
@@ -328,8 +364,14 @@ pub fn hk_display_serialize_i_stream_read_display_geometry(e: &mut Engine, this:
             7 => {
                 hk_display_serialize_i_stream_read_transform(e, this, Ptr::new(transform));
                 read(e, this, b + 0x18, 4, 1);
-                hk_display_serialize_i_stream_read_quad_vector4(e, this, Ptr::new(b + 0x30));
-                hk_display_serialize_i_stream_read_quad_vector4(e, this, Ptr::new(b + 0x20));
+                e.call(
+                    0x00dd_ac60,
+                    &engine_core::args![this, Ptr::<()>::new(b + 0x30)],
+                );
+                e.call(
+                    0x00dd_ac60,
+                    &engine_core::args![this, Ptr::<()>::new(b + 0x20)],
+                );
                 read(e, this, b + 0xc, 4, 1);
                 read(e, this, b + 0x10, 4, 1);
                 let shape = allocate_object(e, 0x90);
@@ -346,8 +388,14 @@ pub fn hk_display_serialize_i_stream_read_display_geometry(e: &mut Engine, this:
             8 => {
                 hk_display_serialize_i_stream_read_transform(e, this, Ptr::new(transform));
                 read(e, this, b + 0xc, 4, 1);
-                hk_display_serialize_i_stream_read_quad_vector4(e, this, Ptr::new(b + 0x30));
-                hk_display_serialize_i_stream_read_quad_vector4(e, this, Ptr::new(b + 0x20));
+                e.call(
+                    0x00dd_ac60,
+                    &engine_core::args![this, Ptr::<()>::new(b + 0x30)],
+                );
+                e.call(
+                    0x00dd_ac60,
+                    &engine_core::args![this, Ptr::<()>::new(b + 0x20)],
+                );
                 read(e, this, b + 0x10, 4, 1);
                 read(e, this, b + 0x18, 4, 1);
                 let shape = allocate_object(e, 0x90);

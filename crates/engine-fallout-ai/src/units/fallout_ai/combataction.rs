@@ -379,7 +379,13 @@ pub fn fn_0097abd0(e: &mut Engine, name: u32, cost: f32) -> bool {
 /// `float`) minus that value, as a `float`.
 pub fn combat_action_get_attack_cost(e: &mut Engine, controller: u32, index: u32) -> f32 {
     let state = e.call(CONTROLLER_STATE, &args![controller]).u32();
-    let value = fn_0097ac90(e, Ptr::new(state), index).to_bits();
+    let value = e
+        .call(
+            0x0097_ac90,
+            &engine_core::args![Ptr::<()>::new(state), index],
+        )
+        .f32()
+        .to_bits();
     let zero: f64 = e.global(ZERO);
     if x87_load32(value) == zero {
         return x87_quiet(e.global::<f32>(NO_ATTACK_COST));

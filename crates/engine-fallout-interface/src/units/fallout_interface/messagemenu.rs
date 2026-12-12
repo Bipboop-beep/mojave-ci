@@ -448,7 +448,8 @@ fn c_str(e: &mut Engine, string: Ptr<BSStringT>) -> u32 {
 fn new_entry(e: &mut Engine) -> Ptr<MessageMenuEntry> {
     let object = e.call(OPERATOR_NEW, &args![0x50u32]).u32();
     if object != 0 {
-        fn_007a8850(e, Ptr::new(object))
+        e.call(0x007a_8850, &engine_core::args![Ptr::<()>::new(object)])
+            .ptr()
     } else {
         Ptr::NULL
     }
@@ -626,7 +627,7 @@ fn create_finish(e: &mut Engine, root: u32, top_menu_set: bool) -> bool {
         LIST_BOX_INITIALIZE,
         &args![me + 0x40, container, BUTTON_TEMPLATE],
     );
-    if !fn_007a92a0(e).is_null() {
+    if !e.call(0x007a_92a0, &[]).ptr::<()>().is_null() {
         let me = menu_object(e);
         message_menu_load_next_message(e, Ptr::new(me));
     }
@@ -922,7 +923,7 @@ pub fn fn_007a92a0(e: &mut Engine) -> Ptr<MessageMenuEntry> {
 /// enter stack, the others taken off it.
 // Translation incomplete: 007a92e0 - the C++ exception-unwinding frame (FS:[0]) and the stack cookie check (00ec408c) are not translated
 pub fn message_menu_load_next_message(e: &mut Engine, this: Ptr<MessageMenu>) {
-    let cur = fn_007a92a0(e);
+    let cur = e.call(0x007a_92a0, &[]).ptr();
     if cur.is_null() {
         return;
     }
@@ -1316,10 +1317,10 @@ pub fn message_menu_do_click(e: &mut Engine, this: Ptr<MessageMenu>, id: i32, ti
         let singleton = e.call(INTERFACE_SINGLETON, &args![]).u32();
         e.mem.set_u8(singleton + 0xe4, value as u8);
         e.set_global(CHECK_FOR_DELETION, 1u8);
-        if !fn_007a92a0(e).is_null() {
-            let current = fn_007a92a0(e);
+        if !e.call(0x007a_92a0, &[]).ptr::<()>().is_null() {
+            let current = e.call(0x007a_92a0, &[]).ptr();
             if e.get(current, MessageMenuEntry::fpResultCallback) != 0 {
-                let current = fn_007a92a0(e);
+                let current = e.call(0x007a_92a0, &[]).ptr();
                 let callback = e.get(current, MessageMenuEntry::fpResultCallback);
                 e.call(callback, &args![]);
             }
@@ -1343,10 +1344,10 @@ pub fn message_menu_do_click(e: &mut Engine, this: Ptr<MessageMenu>, id: i32, ti
 pub fn message_menu_do_key(e: &mut Engine, this: Ptr<MessageMenu>, key: u32) -> bool {
     let mut handled = false;
     let list = this.addr() + 0x40;
-    if fn_007a92a0(e).is_null() {
+    if e.call(0x007a_92a0, &[]).ptr::<()>().is_null() {
         return handled;
     }
-    let current = fn_007a92a0(e);
+    let current = e.call(0x007a_92a0, &[]).ptr();
     if key == 1 && e.get(current, MessageMenuEntry::iWarningContext) != 0x17 {
         let count = e.call(LIST_BOX_COUNT, &args![list]).u32();
         let item = e
@@ -1360,9 +1361,15 @@ pub fn message_menu_do_key(e: &mut Engine, this: Ptr<MessageMenu>, key: u32) -> 
         e.vcall(this.addr(), 0xc, &args![u32::MAX, item]);
         return true;
     }
-    let hotkeys = fn_007a92a0(e).at(MessageMenuEntry::strHotkeys);
+    let hotkeys = e
+        .call(0x007a_92a0, &[])
+        .ptr()
+        .at(MessageMenuEntry::strHotkeys);
     if e.call(STRING_LENGTH, &args![hotkeys]).u32() > 0 {
-        let hotkeys = fn_007a92a0(e).at(MessageMenuEntry::strHotkeys);
+        let hotkeys = e
+            .call(0x007a_92a0, &[])
+            .ptr()
+            .at(MessageMenuEntry::strHotkeys);
         let text = c_str(e, hotkeys);
         // The exe's frame (`SUB ESP,0x2c` under the exception record, then `ESI` and the
         // record link): the hotkeys at `EBP-0x30` (+0x10).
@@ -1412,11 +1419,11 @@ pub fn message_menu_do_idle(e: &mut Engine, this: Ptr<MessageMenu>) {
     }
     let now = e.call(WORD_AT_0X14, &args![timer]).u32();
     e.set_global(IDLE_LAST_TIME, now);
-    let current = fn_007a92a0(e);
+    let current: Ptr = e.call(0x007a_92a0, &[]).ptr();
     if current.is_null() {
         return;
     }
-    let current = fn_007a92a0(e);
+    let current: Ptr = e.call(0x007a_92a0, &[]).ptr();
     if e.call(0x007a_9280, &engine_core::args![current]).u8() != 0 {
         return;
     }
@@ -1432,7 +1439,7 @@ pub fn message_menu_do_idle(e: &mut Engine, this: Ptr<MessageMenu>) {
             e.set(this, MessageMenu::uiMessageStartTime, 0);
         }
     } else if e.call(WORD_AT_0X24, &args![this]).u32() == 1 {
-        let entry = fn_007a92a0(e);
+        let entry = e.call(0x007a_92a0, &[]).ptr();
         if e.get(this, MessageMenu::uiMessageStartTime) == 0 {
             let now = e.call(WORD_AT_0X14, &args![timer]).u32();
             e.set(this, MessageMenu::uiMessageStartTime, now);
@@ -1496,7 +1503,7 @@ pub fn fn_007aa500(
 /// entry and removes it from the queue; then closes the menu when the queue
 /// is empty, else loads the next message.
 pub fn message_menu_clear_message_queue_head(e: &mut Engine) {
-    if !fn_007a92a0(e).is_null() {
+    if !e.call(0x007a_92a0, &[]).ptr::<()>().is_null() {
         let index = e.global::<u32>(START_INDEX);
         let element = e.call(ARRAY_ELEMENT_ALIAS, &args![ENTRY_LIST, index]).u32();
         let entry = e.mem.u32(element);
@@ -1509,8 +1516,8 @@ pub fn message_menu_clear_message_queue_head(e: &mut Engine) {
         let index = e.global::<u32>(START_INDEX);
         e.call(ARRAY_REMOVE, &args![ENTRY_LIST, index, 1u32]);
     }
-    if fn_007a92a0(e).is_null() {
-        message_menu_close(e);
+    if e.call(0x007a_92a0, &[]).ptr::<()>().is_null() {
+        e.call(0x007a_8df0, &[]);
     } else if menu_object(e) != 0 {
         let me = menu_object(e);
         message_menu_load_next_message(e, Ptr::new(me));
@@ -1523,10 +1530,10 @@ pub fn message_menu_clear_message_queue_head(e: &mut Engine) {
 /// object behind `01202d74` is told the context first and `fn_007aa6a0`
 /// sets its flag).
 pub fn fn_007aa5c0(e: &mut Engine) {
-    if fn_007a92a0(e).is_null() {
+    if e.call(0x007a_92a0, &[]).ptr::<()>().is_null() {
         return;
     }
-    let current = fn_007a92a0(e);
+    let current = e.call(0x007a_92a0, &[]).ptr();
     let context = e.get(current, MessageMenuEntry::iWarningContext);
     let object: u32 = e.global(OBJECT_POINTER_01202D74);
     e.call(0x00aa_4c40, &args![object, context]);

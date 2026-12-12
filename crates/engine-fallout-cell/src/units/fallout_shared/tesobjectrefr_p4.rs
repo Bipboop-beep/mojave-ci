@@ -3048,7 +3048,7 @@ pub fn tes_object_refr_activate(
             && !e.call(0x0057_2d30, &args![this, 1u32]).bool()
         {
             fn_00572d50(e, this, 2);
-            fn_00572e10(e, this, activator);
+            e.call(0x0057_2e10, &engine_core::args![this, activator]);
             if e.global::<i32>(0x011c_a424) < 5 {
                 let depth = e.global::<i32>(0x011c_a424);
                 e.set_global::<i32>(0x011c_a424, depth + 1);

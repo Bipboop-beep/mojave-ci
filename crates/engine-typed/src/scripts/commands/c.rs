@@ -47,10 +47,6 @@ const RESET_SIM: u32 = 0x00c6_bd00;
 /// `TESObjectREFR::SetLocationOnReference` (Xbox PDB), `thiscall` (the
 /// address of three floats).
 const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
-/// `thiscall` on a reference (unnamed, the unit): stores the
-/// angle argument at `+0x2c`, clamping it for an actor, and calls virtual
-/// slot `0x48` (`2`).
-const SET_ANGLE_Z: u32 = 0x0057_57d0;
 /// `TESObjectREFR::MoveRefToNewSpace` (Xbox PDB), `cdecl` (`reference, cell,
 /// world space`).
 const MOVE_REF_TO_NEW_SPACE: u32 = 0x0057_3800;
@@ -79,8 +75,6 @@ const GET_FIELD_4_ADDRESS: u32 = 0x0043_d4d0;
 const FADE_OUT_AND_MOVE: u32 = 0x008f_e9e0;
 /// `BGSOpenCloseForm::SetOpenState` (Xbox PDB), `cdecl` (`reference, 0, 1`).
 const SET_OPEN_STATE: u32 = 0x0047_aec0;
-/// `TESObjectREFR::GetLock` (Xbox PDB), `thiscall`.
-const GET_LOCK: u32 = 0x0056_9160;
 /// `TESObjectREFR::AddLock` (Xbox PDB), `thiscall`.
 const ADD_LOCK: u32 = 0x0056_90a0;
 /// `thiscall` on a reference (unnamed, the unit): the door
@@ -438,7 +432,11 @@ pub fn script_lock_function(e: &mut Engine, a: ScriptArgs) -> bool {
     ) {
         e.call(SET_OPEN_STATE, &args![this, 0u32, 1u32]);
     }
-    let mut lock = e.call(GET_LOCK, &args![this]).u32();
+    let mut lock = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_9160,
+        crate::cell_refs::components::tes_object_refr_get_lock(e, crate::word_as(this))
+    );
     if lock == 0 {
         let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this));
         if u32::from(typed_call!(
@@ -507,7 +505,11 @@ pub fn script_unlock_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([connected]) = parse_into(e, a, [0]) else {
         return false;
     };
-    let lock = e.call(GET_LOCK, &args![this]).u32();
+    let lock = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_9160,
+        crate::cell_refs::components::tes_object_refr_get_lock(e, crate::word_as(this))
+    );
     if lock != 0 {
         typed_call!(
             crate::extra_data::FAMILY,
@@ -1113,7 +1115,15 @@ pub fn script_move_to_function_base(
                     )
                 )
             {
-                e.call(SET_ANGLE_Z, &args![reference, rotation[2]]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_57d0,
+                    crate::cell_refs::components::z_angle(
+                        e,
+                        crate::word_as(reference),
+                        crate::word_as(rotation[2])
+                    )
+                );
                 typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0057_5770,

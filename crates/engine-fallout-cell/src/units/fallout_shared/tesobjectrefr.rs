@@ -1194,7 +1194,7 @@ pub fn fn_0055a430(e: &mut Engine, this: Ptr<TESObjectREFR>) {
 
     // TESObjectREFR::SetDelete(true), then ClearData (direct, not virtual)
     e.call(0x0056_4930, &args![this, 1u32]);
-    tes_object_refr_clear_data(e, this);
+    e.call(0x0055_ad20, &engine_core::args![this]);
 
     let parent = e.get(this, TESObjectREFR::pParentCell);
     if !parent.is_null() {
@@ -3272,11 +3272,11 @@ pub fn tes_object_refr_save_game(e: &mut Engine, this: Ptr<TESObjectREFR>, flags
             e.call(EXTRA_SAVE_GAME, &args![list, flags, this]);
         }
         if flags & 0x1000_0000 != 0 && !is_actor(e, me) {
-            let size = fn_0055f880(e, this);
+            let size = e.call(0x0055_f880, &engine_core::args![this]).u16();
             e.mem.set_u16(word_slot, size);
             e.call(FORM_SAVE_DATA, &args![this, word_slot, 2u32]);
             if e.mem.u16(word_slot) != 0 {
-                fn_0055f900(e, this);
+                e.call(0x0055_f900, &engine_core::args![this]);
             }
         }
         if flags & 4 != 0 {
@@ -3429,7 +3429,10 @@ pub fn tes_object_refr_load_game(
             e.call(INVENTORY_CHANGES_LOAD, &args![changes]);
         }
         let list = extra_list(e, me);
-        fn_004269c0(e, Ptr::new(list), flags | flags2, this.cast());
+        e.call(
+            0x0042_69c0,
+            &engine_core::args![Ptr::<()>::new(list), flags | flags2, this.cast::<()>()],
+        );
         let mut mask = 0u32;
         if e.call(SAVE_VERSION, &args![save_load]).u8() < 0x43 {
             mask |= 0x10;
@@ -3569,7 +3572,10 @@ pub fn fn_0055f240(e: &mut Engine, this: Ptr<TESObjectREFR>, flags: u32) {
     }
     if is_actor(e, me) {
         let list = extra_list(e, me);
-        fn_004267d0(e, Ptr::new(list), flags, this.cast());
+        e.call(
+            0x0042_67d0,
+            &engine_core::args![Ptr::<()>::new(list), flags, this.cast::<()>()],
+        );
     }
     if flags & 0x20 != 0 {
         drop_drawn_weapon(e, this);
@@ -3686,7 +3692,10 @@ pub fn tes_object_refr_finish_init_load_game(
     // (the code also tests `flags & 0`, which is never set)
     if is_actor(e, me) {
         let list = extra_list(e, me);
-        fn_00426720(e, Ptr::new(list), flags, flags2, this.cast());
+        e.call(
+            0x0042_6720,
+            &engine_core::args![Ptr::<()>::new(list), flags, flags2, this.cast::<()>()],
+        );
     }
     e.call(FINISH_INIT_LAST, &args![this, 0u32]);
 }
@@ -5638,7 +5647,7 @@ pub fn tes_object_refr_save_game_ov2(e: &mut Engine, this: Ptr<TESObjectREFR>, b
             } else {
                 let token = e.call(BUFFER_START_VARIABLE, &args![buffer]).u32();
                 let before = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, buffer));
-                tes_object_refr_save_animation(e, this, buffer);
+                e.call(0x0056_3650, &engine_core::args![this, buffer]);
                 let after = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, buffer));
                 e.call(
                     BUFFER_SAVE_VARIABLE_OV2,

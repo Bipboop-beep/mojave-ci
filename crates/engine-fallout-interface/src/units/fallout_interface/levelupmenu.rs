@@ -1780,7 +1780,7 @@ pub fn level_up_menu_set_current_page(e: &mut Engine, this: Ptr, page: i32) {
     let root = menu_root(e, base);
     let last = get_float(e, root, end);
     if last < wanted {
-        level_up_menu_close(e);
+        e.call(0x0078_51d0, &[]);
         return;
     }
     e.mem.set_u32(base + CURRENT_PAGE, page as u32);
@@ -2428,7 +2428,13 @@ fn perk_effect_element(e: &mut Engine, tile: u32, node: u32, data: u32, previous
     let value = e.mem.i32(data + 0x10);
     let effect = node_item(e, node);
     let setting = e.call(EFFECT_SETTING_00825C00, &args![effect]).u32();
-    if fn_007869e0(e, Ptr::new(setting), value) != 0 {
+    if e.call(
+        0x0078_69e0,
+        &engine_core::args![Ptr::<()>::new(setting), value],
+    )
+    .u8()
+        != 0
+    {
         let negated = e.mem.i32(data).wrapping_mul(-1);
         e.mem.set_u32(data, negated as u32);
     }

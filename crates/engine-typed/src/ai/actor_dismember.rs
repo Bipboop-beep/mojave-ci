@@ -853,19 +853,22 @@ pub fn dismember(
         } else {
             part_index
         };
-        e.call(
-            0x0057_2fc0,
-            &args![actor, u32::MAX, first_extra, second_extra, part, 0u32],
-        );
+        typed_call!(crate::cell_refs::FAMILY, 0x0057_2fc0, crate::cell_refs::components::tes_object_refr_set_dismembered(e, crate::word_as(actor), crate::word_as(u32::MAX), crate::word_as(first_extra), crate::word_as(second_extra), crate::word_as(part), 0u8); words actor, u32::MAX, first_extra, second_extra, part, 0u32);
         return;
     }
-    if e.call(0x0057_3090, &args![actor, part_index]).bool()
-        || typed_call!(
-            FAMILY,
-            0x0087_f3d0,
-            super::actor_core_values::get_essential(e, crate::word_as(actor))
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_3090,
+        crate::cell_refs::components::tes_object_refr_get_dismembered(
+            e,
+            crate::word_as(actor),
+            crate::word_as(part_index)
         )
-        || e.vcall(actor, 0x1a0, &args![0u32]).bool()
+    ) || typed_call!(
+        FAMILY,
+        0x0087_f3d0,
+        super::actor_core_values::get_essential(e, crate::word_as(actor))
+    ) || e.vcall(actor, 0x1a0, &args![0u32]).bool()
     {
         return;
     }
@@ -968,17 +971,7 @@ pub fn dismember(
                 if typed_call!(FAMILY, 0x008b_5190, part_flag_01(e, Ptr::new(part)))
                     || typed_call!(FAMILY, 0x008b_4360, part_flag_08(e, Ptr::new(part)))
                 {
-                    e.call(
-                        0x0057_2fc0,
-                        &args![
-                            actor,
-                            index as u32,
-                            first_extra,
-                            second_extra,
-                            index as u32,
-                            u32::from(outcome_40)
-                        ],
-                    );
+                    typed_call!(crate::cell_refs::FAMILY, 0x0057_2fc0, crate::cell_refs::components::tes_object_refr_set_dismembered(e, crate::word_as(actor), crate::word_as(index as u32), crate::word_as(first_extra), crate::word_as(second_extra), index as u32, crate::word_as(u32::from(outcome_40))); words actor, index as u32, first_extra, second_extra, index as u32, u32::from(outcome_40));
                     if !typed_call!(FAMILY, 0x008c_7aa0, actor_update::thread_is_special(e)) {
                         typed_call!(
                             FAMILY,

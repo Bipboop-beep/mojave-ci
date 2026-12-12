@@ -128,7 +128,16 @@ fn make_phantom(e: &mut Engine, filter_info: u32, sphere: u32, info: u32, slot: 
     let phantom = if block == 0 {
         0
     } else {
-        e.call(0x0056_e2d0, &args![block, info]).u32()
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_e2d0,
+            crate::cell_refs::components::bhk_simple_shape_phantom_bhk_simple_shape_phantom(
+                e,
+                crate::word_as(block),
+                crate::word_as(info)
+            )
+        )
+        .addr()
     };
     typed_call!(
         crate::scene::FAMILY,
@@ -154,11 +163,7 @@ pub fn make_camera_phantoms(e: &mut Engine, this: Ptr, radius: f32, filter: u32)
         0
     } else {
         // `bhkSphereShape::bhkSphereShape` (Xbox PDB).
-        e.call(
-            0x0056_e950,
-            &args![block, x87_quiet_bits(radius.to_bits()), 1u32],
-        )
-        .u32()
+        typed_call!(crate::cell_refs::FAMILY, 0x0056_e950, crate::cell_refs::components::bhk_sphere_shape_bhk_sphere_shape(e, crate::word_as(block), crate::word_as(x87_quiet_bits(radius.to_bits())), 1u8); words block, x87_quiet_bits(radius.to_bits()), 1u32).addr()
     };
     e.with_stack(0xc8, |e, frame| {
         let player_info = frame.addr();
@@ -323,7 +328,11 @@ pub fn camera_caster_pick(e: &mut Engine, this: Ptr, from: u32, to: u32, hit: u3
             let mut target = 0;
             if in_vats {
                 // `VATS::GetCurrentAction` (Xbox PDB).
-                let action = e.call(0x009c_71c0, &args![VATS]).u32();
+                let action = typed_call!(
+                    crate::ai::FAMILY,
+                    0x009c_71c0,
+                    crate::ai::components::vats_get_current_action(e, crate::word_as(VATS))
+                );
                 target = if action != 0 {
                     e.mem.u32(action.wrapping_add(0xc))
                 } else {

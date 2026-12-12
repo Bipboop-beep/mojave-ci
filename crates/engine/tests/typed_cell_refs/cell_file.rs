@@ -414,7 +414,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0055_8ba0, counted::<C_DROP_23>);
     e.register(0x0086_7f90, counted::<C_COLLECT>);
     e.register(0x0054_6fb0, answer_of::<CELL_LAND>);
-    e.register(0x0054_70a0, counted::<C_SET_LAND>);
     e.register(0x0046_4f60, |e, a| {
         counted::<C_NAV_GET>(e, &[a[0], a[2]]);
         let data = e.mem.u32(a[0] + ARRAY_DATA);

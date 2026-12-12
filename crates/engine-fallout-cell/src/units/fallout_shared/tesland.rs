@@ -6004,7 +6004,8 @@ pub fn fn_0053e210(e: &mut Engine, this: Ptr<TESObjectLAND>, position: Ptr) -> u
         }
         let quadrant = e.get(info.cast::<CoordData>(), CoordData::Quadrant);
         let vertex = e.get(info.cast::<CoordData>(), CoordData::NearestVertex);
-        fn_0053e260(e, this, quadrant, vertex)
+        e.call(0x0053_e260, &engine_core::args![this, quadrant, vertex])
+            .u8()
     })
 }
 
@@ -6086,7 +6087,13 @@ fn blend_quadrant(
     let block = element(e, normals, neighbour_quadrant as u32);
     let at = block.wrapping_add((neighbour_vertex as u32).wrapping_mul(12));
     copy_words(e, at, blend.candidate.addr(), 3);
-    if fn_0053e260(e, this, neighbour_quadrant, neighbour_vertex) != 0 {
+    if e.call(
+        0x0053_e260,
+        &engine_core::args![this, neighbour_quadrant, neighbour_vertex],
+    )
+    .u8()
+        != 0
+    {
         copy_words(e, blend.candidate.addr(), out.addr(), 3);
         mark_normal_set(e, this, quadrant, vertex);
         return true;
@@ -6308,7 +6315,7 @@ pub fn fn_0053f0e0(e: &mut Engine, this: Ptr<TESObjectLAND>, position: Ptr) -> P
         if !tes_object_land_get_coord_data(e, this, info, position, false) {
             return Ptr::NULL;
         }
-        fn_0053f120(e, this, info)
+        e.call(0x0053_f120, &engine_core::args![this, info]).ptr()
     })
 }
 
@@ -6345,7 +6352,7 @@ pub fn tes_object_land_get_land_height(
 ) -> bool {
     with_coord_data(e, |e, info| {
         if !tes_object_land_get_coord_data(e, this, info, position, false) {
-            let height = fn_0053a550(e, this);
+            let height = e.call(0x0053_a550, &engine_core::args![this]).f32();
             e.mem.set_f32(out.addr(), height);
             return false;
         }
@@ -6504,8 +6511,8 @@ pub fn tes_object_land_get_min_max_land_height(
                 }
             });
         } else {
-            let first = fn_0053a550(e, this);
-            let second = fn_0053a550(e, this);
+            let first = e.call(0x0053_a550, &engine_core::args![this]).f32();
+            let second = e.call(0x0053_a550, &engine_core::args![this]).f32();
             let words = ni_point2(e, second, first);
             let data = loaded_data(e, this);
             write_words(
@@ -6835,8 +6842,18 @@ pub fn tes_object_land_init_distant_texture_blending(e: &mut Engine, this: Ptr<T
             if property == 0 {
                 continue;
             }
-            if fn_00540540(e, Ptr::new(property), BLEND_TEXTURE_INDEX) != 0
-                && fn_00540570(e, Ptr::new(property), BLEND_TEXTURE_INDEX) != 0
+            if e.call(
+                0x0054_0540,
+                &engine_core::args![Ptr::<()>::new(property), BLEND_TEXTURE_INDEX],
+            )
+            .u32()
+                != 0
+                && e.call(
+                    0x0054_0570,
+                    &engine_core::args![Ptr::<()>::new(property), BLEND_TEXTURE_INDEX],
+                )
+                .u32()
+                    != 0
             {
                 continue;
             }

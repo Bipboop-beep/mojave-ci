@@ -123,7 +123,6 @@ const NODE_RELEASE: u32 = 0x004d_ef90;
 /// The init load's cell search: whether it is in a world, its world space, the float to int, the
 /// cell at a grid point and the cell's reference add.
 const WORLD_SPACE: u32 = 0x0057_5d70;
-const CELL_AT: u32 = 0x0046_1c20;
 const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
 /// The new process's constructor and its size.
 const NEW_PROCESS: u32 = 0x0090_6dc0;
@@ -1087,7 +1086,7 @@ fn return_to_cell(e: &mut Engine, this: Ptr) {
     let x = grid_coordinate(e, position);
     let y = grid_coordinate(e, position.wrapping_add(4));
     let handler = e.mem.u32(DATA_HANDLER);
-    let cell = e.call(CELL_AT, &args![handler, x, y, world, 0u32]).u32();
+    let cell = typed_call!(crate::forms::FAMILY, 0x0046_1c20, crate::forms::components::tesdatahandler_query_log_message(e, crate::word_as(handler), crate::word_as(x), crate::word_as(y), crate::word_as(world), 0u8); words handler, x, y, world, 0u32).addr();
     if cell == 0 || !cell_loaded(e, cell) {
         return;
     }

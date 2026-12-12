@@ -302,7 +302,11 @@ pub fn lock_free_queue_queued_reference_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0044_d770, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_d770,
+        crate::cell_refs::components::modelloader_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -312,7 +316,11 @@ pub fn lock_free_queue_attach_distant_3d_task_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0044_d840, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_d840,
+        crate::cell_refs::components::modelloader_destruct_2(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -816,7 +824,11 @@ pub fn check_within_multi_bound_task_scalar_deleting_destructor(
 
 // Typed from 00558df0
 pub fn tesobjectcell_scalar_deleting_destructor_4(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0055_8f20, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_8f20,
+        crate::cell_refs::components::tesobjectcell_destruct_3(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

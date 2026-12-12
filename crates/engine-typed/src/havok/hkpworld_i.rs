@@ -40,7 +40,6 @@ const REMOVE_ENTITY_SI: u32 = 0x00cb_5c10;
 const FIRE_WORLD_ENTITY_REMOVED: u32 = 0x00d0_05a0;
 const FIRE_ENTITY_REMOVED: u32 = 0x00cf_fab0;
 const ACTION_LIST_GROW: u32 = 0x00d0_6cb0;
-const ISLAND_ADD_ACTION: u32 = 0x00d0_7470;
 const ISLAND_REMOVE_ACTION: u32 = 0x00d0_7130;
 const MERGE_ISLANDS: u32 = 0x00cb_5570;
 const FIRE_ACTION_ADDED: u32 = 0x00d0_03c0;
@@ -297,7 +296,15 @@ pub fn add_action(e: &mut Engine, this: Ptr, action: u32) -> u32 {
             let island = e.mem.u32(entity.wrapping_add(0xcc));
             if e.mem.u16(island.wrapping_add(0x20)) != 0xffff {
                 if first_entity == 0 {
-                    e.call(ISLAND_ADD_ACTION, &args![island, action]);
+                    typed_call!(
+                        crate::havok::FAMILY,
+                        0x00d0_7470,
+                        crate::havok::components::hkp_simulation_island_add_action(
+                            e,
+                            crate::word_as(island),
+                            crate::word_as(action)
+                        )
+                    );
                     first_entity = entity;
                 } else if e.mem.u32(first_entity.wrapping_add(0xcc)) != island {
                     e.call(MERGE_ISLANDS, &args![this, first_entity, entity]);
@@ -308,7 +315,15 @@ pub fn add_action(e: &mut Engine, this: Ptr, action: u32) -> u32 {
         if first_entity == 0 {
             let first = e.mem.u32(e.mem.u32(entities));
             let island = e.mem.u32(first.wrapping_add(0xcc));
-            e.call(ISLAND_ADD_ACTION, &args![island, action]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00d0_7470,
+                crate::havok::components::hkp_simulation_island_add_action(
+                    e,
+                    crate::word_as(island),
+                    crate::word_as(action)
+                )
+            );
         }
         end_critical_section(e, this);
         e.call(FIRE_ACTION_ADDED, &args![this, action]);

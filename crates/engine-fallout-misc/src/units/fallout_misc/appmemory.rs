@@ -105,13 +105,24 @@ fn same_as_compare_object(e: &mut Engine) -> bool {
 /// element 0; `00866c7b`, `00866c93`, `00866ca0` for element 1).
 fn reset_array_element(e: &mut Engine, index: u32) {
     let owner = e.global::<u32>(ARRAY_OWNER);
-    let current = fn_00866da0(e, Ptr::new(owner), index);
+    let current = e
+        .call(
+            0x0086_6da0,
+            &engine_core::args![Ptr::<()>::new(owner), index],
+        )
+        .u32();
     let expected = e.call(0x0040_fc90, &[]).u32();
     if current == expected {
         let owner = e.global::<u32>(ARRAY_OWNER);
-        fn_00866dc0(e, Ptr::new(owner), index);
+        e.call(
+            0x0086_6dc0,
+            &engine_core::args![Ptr::<()>::new(owner), index],
+        );
         let owner = e.global::<u32>(ARRAY_OWNER);
-        fn_00866de0(e, Ptr::new(owner), index);
+        e.call(
+            0x0086_6de0,
+            &engine_core::args![Ptr::<()>::new(owner), index],
+        );
     }
 }
 

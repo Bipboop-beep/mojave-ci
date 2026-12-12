@@ -536,7 +536,6 @@ fn stand_ins(e: &mut Engine, parents: bool) {
         count::<MODE_SET>(e, a);
         count::<DRAWN>(e, a)
     });
-    e.register(IMAGE_SPACE_EFFECT, answer::<EFFECT_ANSWER>);
     e.register(IMAGE_SPACE_RENDER, count::<EFFECT_RENDERED>);
     // The rotation from Euler angles: the angles kept, and a matrix of short floats, so the north
     // rotation's product (the dispatch family's, which sums at 53 bits on either thread) is exact.

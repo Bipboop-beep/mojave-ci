@@ -290,7 +290,10 @@ pub fn fn_00994bd0(e: &mut Engine, this: Ptr, controller: u32, make_debug_window
                                 typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, item));
                             e.call(CONSTRUCT_STATE, &args![placed, state, value]).u32()
                         };
-                        fn_00994ea0(e, node, unsatisfied, node.addr());
+                        e.call(
+                            0x0099_4ea0,
+                            &engine_core::args![node, unsatisfied, node.addr()],
+                        );
                     }
                     list = e.call(NODE_NEXT, &args![list]).u32();
                 }

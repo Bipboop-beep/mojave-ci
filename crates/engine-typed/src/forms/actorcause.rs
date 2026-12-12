@@ -547,7 +547,11 @@ pub fn actor_cause_init_load_game(e: &mut Engine, this: Ptr, _unused_1: u32) {
         let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let state = e.mem.u32(item);
         if state != 0 {
-            e.call(0x008d_7220, &args![state]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x008d_7220,
+                crate::ai::components::actor_update_type_actor(e, crate::word_as(state))
+            );
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }

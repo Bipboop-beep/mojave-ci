@@ -30,7 +30,6 @@ const COLOR_CONSTRUCT: u32 = 0x0041_4430;
 const TASKLET_CTOR: u32 = 0x006c_5e40;
 const TASKLET_DTOR: u32 = 0x006c_5e70;
 const TASKLET_GROUP_ADD: u32 = 0x006c_5ec0;
-const ARRAY_ADD: u32 = 0x007c_b2e0;
 const ARRAY_FIND: u32 = 0x0071_9b20;
 const TASK_COMPARATOR: u32 = 0x009a_3830;
 const SPIN_LOCK_LOCK: u32 = 0x0040_fbf0;
@@ -473,7 +472,7 @@ pub fn queue_task(e: &mut Engine, this: Ptr, task: u32) -> bool {
             )
         );
         e.call(SPIN_LOCK_LOCK, &args![lock, 0u32]);
-        e.call(ARRAY_ADD, &args![tasks, task_slot]);
+        typed_call!(crate::ai::FAMILY, 0x007c_b2e0, crate::ai::components::hitdata_update_array_reserve_slot(e, crate::word_as(tasks), crate::word_as(task_slot)));
         e.call(SPIN_LOCK_UNLOCK, &args![lock]);
         let mut tries = 0;
         loop {

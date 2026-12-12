@@ -21,11 +21,6 @@ const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const MAP_LOOKUP: u32 = 0x00a5_3c30;
 /// `bhkWorld::Add_ov3` (Xbox PDB, `00c6b3c0`, `ECX` = the world, one word).
 const WORLD_ADD: u32 = 0x00c6_b3c0;
-/// `hkOstream` (Xbox PDB name of `00cc0500`: `ECX` = the stream object, `(buffer, size,
-/// flag)`), its append-text method (`00cc01c0`, one word) and destructor (`00cc00e0`), and
-/// the global error handler object at `01268360` whose virtual slot `0xC` takes `(1, id,
-/// text, file, line)`.
-const OSTREAM_CONSTRUCT: u32 = 0x00cc_0500;
 const ERROR_HANDLER: u32 = 0x0126_8360;
 /// The message text, the source file name and the error id of the warning `ProcessEntity` logs
 /// (the line is 200).
@@ -196,7 +191,17 @@ pub fn process_entity(e: &mut Engine, this: Ptr, world: u32) {
                     e.with_stack(0x210, |e, memory| {
                         let stream = memory.addr();
                         let buffer = stream + 0x10;
-                        e.call(OSTREAM_CONSTRUCT, &args![stream, buffer, 0x200u32, 1u32]);
+                        engine_core::typed_call!(
+                            crate::havok::FAMILY,
+                            0x00cc_0500,
+                            crate::havok::components::hk_ostream_constructor(
+                                e,
+                                crate::word_as(stream),
+                                crate::word_as(buffer),
+                                0x200u32,
+                                1u32
+                            )
+                        );
                         engine_core::typed_call!(
                             crate::havok::FAMILY,
                             0x00cc_01c0,

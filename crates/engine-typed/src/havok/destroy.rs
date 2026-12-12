@@ -9,7 +9,11 @@ pub fn bhk_ni_collision_object_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     const OBJECT_BYTES: u32 = 0x14;
-    e.call(0x00c6_c290, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_c290,
+        crate::havok::components::bhknicollisionobject_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Sized(OBJECT_BYTES))
 }
 
@@ -19,7 +23,11 @@ pub fn ni_t_map_pose_array_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x00c7_5d90, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c7_5d90,
+        crate::havok::components::bhkragdollcontroller_destruct_2(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Manager)
 }
 
@@ -29,7 +37,11 @@ pub fn ni_t_map_ragdoll_share_data_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x00c7_5ed0, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c7_5ed0,
+        crate::havok::components::bhkragdollcontroller_destruct_4(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Manager)
 }
 
@@ -39,7 +51,11 @@ pub fn ni_t_map_ni_av_object_short_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x00c7_5fa0, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c7_5fa0,
+        crate::havok::components::bhkragdollcontroller_destruct_6(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Manager)
 }
 

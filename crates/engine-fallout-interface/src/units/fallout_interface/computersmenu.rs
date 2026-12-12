@@ -2119,7 +2119,7 @@ pub fn list_box_terminal_menu_item_get_highlight_target(
         _ => 0,
     };
     let mut target = 0u32;
-    if list_box_terminal_menu_item_is_enabled(e, this)
+    if e.call(0x0075_ab20, &engine_core::args![this]).bool()
         && step != 0
         && e.get(this, ListBox::usNextIndex) != 0
     {

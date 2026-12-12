@@ -44,9 +44,6 @@ const MINUS_ONE: u32 = 0x0101_2054;
 /// `RET 0xC`: actor, model path, `float`).
 const MAGIC_MODEL_HIT_EFFECT_CONSTRUCTOR: u32 = 0x0081_c720;
 const PROCESS_LISTS: u32 = 0x011e_0e80;
-/// `0040df50` and `0040df70` (`cdecl`, no words): two `float` settings' values in `ST0`.
-const SETTING_VALUE_FIRST: u32 = 0x0040_df50;
-const SETTING_VALUE_SECOND: u32 = 0x0040_df70;
 
 /// The effect's target as an actor: null without a magic target, otherwise
 /// `MagicTarget::GetTargetAsActor` of it (the exe asks `0059bb30` twice).
@@ -189,8 +186,8 @@ pub fn invisibility_effect_finish(e: &mut Engine, this: Ptr) {
             crate::scripts::methods::tesscriptfunctions_test_limit(e)
         ) {
             let remaining = x87_store32(x87_sub(1.0, x87_load32(fade.to_bits())));
-            let low = x87_store32(e.call(SETTING_VALUE_FIRST, &[]).f64());
-            let high = x87_store32(e.call(SETTING_VALUE_SECOND, &[]).f64());
+            let low = x87_store32(typed_call!(crate::magic::FAMILY, 0x0040_df50, crate::magic::components::query_float_setting(e); registers ).f64());
+            let high = x87_store32(typed_call!(crate::magic::FAMILY, 0x0040_df70, crate::magic::components::query_float_setting_2(e); registers ).f64());
             let alpha = x87_store32(f64::from(typed_call!(
                 crate::scene::FAMILY,
                 0x004b_3ab0,

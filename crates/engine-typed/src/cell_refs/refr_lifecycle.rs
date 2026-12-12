@@ -64,7 +64,6 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
 
 /// A form's type byte (`00401170`).
 const FORM_TYPE: u32 = 4;
-const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
 const SEQUENCE_SIZE: u32 = 0x84;
 /// The load's buffer of a name (`0x104` bytes).
 const NAME_SIZE: u32 = 0x104;
@@ -200,10 +199,7 @@ fn is_generic(e: &mut Engine, sequence: u32) -> bool {
 /// `ActivateSequence(sequence, 0, 0, 1.0, 0.0, 0)` of a sequence that is not a generic location's.
 fn activate_unless_generic(e: &mut Engine, manager: u32, sequence: u32) {
     if !is_generic(e, sequence) {
-        e.call(
-            MANAGER_ACTIVATE,
-            &args![manager, sequence, 0u32, 0u32, 1.0f32, 0.0f32, 0u32],
-        );
+        typed_call!(crate::forms::FAMILY, 0x0047_aab0, crate::forms::components::bgsopencloseform_invoke_sequence_activate(e, crate::word_as(manager), crate::word_as(sequence), 0u8, 0u8, 1.0f32, 0.0f32, 0u32); words manager, sequence, 0u32, 0u32, 1.0f32, 0.0f32, 0u32);
     }
 }
 

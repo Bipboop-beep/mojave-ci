@@ -100,8 +100,6 @@ const FORM_SET_EDITOR_ID_SLOT: u32 = 0x134;
 const FORM_LOAD_OBJECT_BOUND_SLOT: u32 = 0xe0;
 const FORM_SLOT_128: u32 = 0x128;
 const FORM_SET_ALTERED_SLOT: u32 = 0xc8;
-/// Moves to the next chunk (`AL`: true while there is one), `thiscall`.
-const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 /// `TESFile::GetChunkData_ov3` (Xbox PDB): `thiscall` (file, buffer, size).
 const FILE_GET_CHUNK_BYTES: u32 = 0x0047_2890;
 /// `TESModel::LoadModelChunk` (Xbox PDB), `cdecl` (model, file).
@@ -464,7 +462,13 @@ pub fn bgs_body_part_data_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             _ => {}
         }
-        if !recovering && !e.call(FILE_NEXT_CHUNK, &args![file]).bool() {
+        if !recovering
+            && !typed_call!(
+                crate::forms::FAMILY,
+                0x0047_26f0,
+                crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+            )
+        {
             break;
         }
     }

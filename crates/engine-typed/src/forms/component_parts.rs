@@ -64,7 +64,6 @@ const ANIM_SEQUENCE_BASE_VTABLE: u32 = 0x0101_d8e8;
 
 const MODEL_LIST_CLEAR: u32 = 0x0048_9b40;
 const WEIGHT_FORM_INITIALIZE: u32 = 0x0091_0b10;
-const COUNTED_WORDS_RELEASE: u32 = 0x0048_9620;
 /// The leveled list's removal of its script-added entries.
 /// The biped model form's icon path (cdecl: form, which).
 const BIPED_ICON_PATH: u32 = 0x0048_0ef0;
@@ -205,7 +204,11 @@ pub fn counted_words_construct(e: &mut Engine, this: u32) -> u32 {
 // Typed from 00488ff0
 /// The counted word array's destructor: its release (`00489620`), whose `AL` it answers.
 pub fn counted_words_destruct(e: &mut Engine, this: u32) -> bool {
-    e.call(COUNTED_WORDS_RELEASE, &args![this]).bool()
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_9620,
+        crate::forms::components::tesmodel_clear(e, crate::word_as(this))
+    )
 }
 
 // Typed from 00489010
@@ -232,7 +235,11 @@ pub fn model_delete(e: &mut Engine, this: u32, flags: u32) -> u32 {
 /// the count's words (the size all ones when the multiply overflows, as the exe's checked `new[]`
 /// does) filled from `other`'s.
 pub fn counted_words_copy(e: &mut Engine, this: u32, other: u32) {
-    e.call(COUNTED_WORDS_RELEASE, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_9620,
+        crate::forms::components::tesmodel_clear(e, crate::word_as(this))
+    );
     let count = e.mem.u8(other);
     e.mem.set_u8(this, count);
     let (bytes, overflow) = u32::from(e.mem.u8(this)).overflowing_mul(WORD_SIZE);

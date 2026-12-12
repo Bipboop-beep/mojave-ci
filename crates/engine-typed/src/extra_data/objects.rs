@@ -168,9 +168,6 @@ const SCRIPT_LOCALS_DELETE: u32 = 0x0041_af70;
 /// The inventory changes' destructor body.
 const INVENTORY_CHANGES_DROP: u32 = 0x004b_f150;
 const FILE_POS_ROT_NEW: u32 = 0x0069_2710;
-/// The pointer arrays' add (`thiscall(array, &item)`, the new index) and buffer compare
-/// (`thiscall(array, other)`).
-const ARRAY_ADD: u32 = 0x007c_b2e0;
 /// The word compare the guards' search matches with (`009a3830`, which the dispatch family's search
 /// does in place).
 const WORDS_EQUAL: u32 = 0x009a_3830;
@@ -524,7 +521,15 @@ pub fn limbs_dismember(e: &mut Engine, this: u32, actor: u32, limb: u8, exploded
     // The exe appends the pointer in a stack local and reads the local again for the record.
     let (record, count) = e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), record);
-        let count = e.call(ARRAY_ADD, &args![array, local]).u32();
+        let count = typed_call!(
+            crate::ai::FAMILY,
+            0x007c_b2e0,
+            crate::ai::components::hitdata_update_array_reserve_slot(
+                e,
+                crate::word_as(array),
+                crate::word_as(local)
+            )
+        );
         (e.mem.u32(local.addr()), count)
     });
     e.mem.set_u8(record, limb);
@@ -944,7 +949,15 @@ pub fn guarded_add_guard(e: &mut Engine, this: u32, reference: u32) {
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), guard);
         if find_guard(e, guards, local.addr()) == -1 {
-            e.call(ARRAY_ADD, &args![guards, local]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x007c_b2e0,
+                crate::ai::components::hitdata_update_array_reserve_slot(
+                    e,
+                    crate::word_as(guards),
+                    crate::word_as(local)
+                )
+            );
         }
     });
 }

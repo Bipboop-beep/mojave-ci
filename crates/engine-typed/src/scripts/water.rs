@@ -15,8 +15,6 @@ use engine_core::{args, typed_call, Engine};
 /// `thiscall` on the water system (`004e8030`, `reference`): finds an object of the reference's
 /// scene graph (through its slot `0x1d0`) or returns null.
 const WATER_SYSTEM_GET_OBJECT: u32 = 0x004e_8030;
-/// `TESWaterSystem::EnableWaterSystem` (Xbox PDB), `thiscall`.
-const WATER_SYSTEM_ENABLE: u32 = 0x004e_65d0;
 /// `thiscall` on the water system (`004e6620`, `1, 0`).
 const WATER_SYSTEM_DISABLE: u32 = 0x004e_6620;
 /// `thiscall` on the water system (`004e6370`, `1, 1, 1`).
@@ -548,7 +546,14 @@ fn time_water_generation(e: &mut Engine) {
             0x0070_ec90,
             crate::multibound::getters::word_at_64(e, crate::word_as(tes))
         );
-        e.call(WATER_SYSTEM_ENABLE, &args![water_system]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_65d0,
+            crate::cell_refs::components::tes_water_system_enable_water_system(
+                e,
+                crate::word_as(water_system)
+            )
+        );
     }
 }
 
@@ -633,7 +638,14 @@ pub fn script_toggle_water_system(e: &mut Engine, _args: ScriptArgs) -> bool {
             0x0070_ec90,
             crate::multibound::getters::word_at_64(e, crate::word_as(tes))
         );
-        e.call(WATER_SYSTEM_ENABLE, &args![water]).bool()
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_65d0,
+            crate::cell_refs::components::tes_water_system_enable_water_system(
+                e,
+                crate::word_as(water)
+            )
+        )
     }
 }
 

@@ -1982,7 +1982,8 @@ pub fn fn_00843190(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn fn_008431c0(e: &mut Engine, this: Ptr, first: u32, second: u32) -> u32 {
     e.with_stack(8, |e, entry| {
         e.call(FORM_DATA_MAKE, &args![entry, first, second]);
-        fn_00844eb0(e, this, entry.addr())
+        e.call(0x0084_4eb0, &engine_core::args![this, entry.addr()])
+            .u32()
     })
 }
 

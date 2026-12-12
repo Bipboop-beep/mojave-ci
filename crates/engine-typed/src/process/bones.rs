@@ -83,7 +83,6 @@ const ARRAY_OBJECT: u32 = 0x0096_8670;
 /// (`bTaskletActorSceneGraphUpdates:General`).
 const SETTING_VALUE: u32 = 0x0040_8d60;
 const TASKLET_SETTING: u32 = 0x011f_1260;
-const SCRAP_PUSH: u32 = 0x007c_b2e0;
 const TASK_MANAGER: u32 = 0x0120_2df4;
 const TASK_RUN: u32 = 0x00c4_4c90;
 const TASK_BODY: u32 = 0x0096_cb20;
@@ -481,7 +480,15 @@ fn serial_loop(
                 let mut updated = true;
                 if tasklets {
                     e.mem.set_u32(slot, animation);
-                    e.call(SCRAP_PUSH, &args![scrap, slot]);
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x007c_b2e0,
+                        crate::ai::components::hitdata_update_array_reserve_slot(
+                            e,
+                            crate::word_as(scrap),
+                            crate::word_as(slot)
+                        )
+                    );
                 } else {
                     updated = e.call(QUEUED_SCENEGRAPH, &args![animation]).bool();
                 }

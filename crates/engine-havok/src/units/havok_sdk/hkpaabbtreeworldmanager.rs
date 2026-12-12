@@ -1456,7 +1456,7 @@ pub fn incremental_build(e: &mut Engine, this: Ptr, job_queue: u32, thread_pool:
                     profile_counter(e, LABEL_REMOVED_NODES);
                     let handle = tree_data(e, key);
                     e.call(AABB_TREE_REMOVE, &args![tree, u32::from(handle)]);
-                    push_back_to_active_list(e, this, key);
+                    e.call(0x00d0_8c90, &engine_core::args![this, key]);
                 }
                 slot = next_occupied_slot(e, base, slot + 1);
             }

@@ -2234,12 +2234,17 @@ pub fn fn_009b7990(e: &mut Engine, this: Ptr, result: u32, weight: u32) {
     e.with_stack(8, |e, arguments| {
         e.mem.set_u32(arguments.addr(), result);
         e.mem.set_u32(arguments.addr() + 4, weight);
-        fn_007cb2e0(
-            e,
-            Ptr::new(this.addr() + 0x10),
-            Ptr::new(arguments.addr() + 4),
+        e.call(
+            0x007c_b2e0,
+            &engine_core::args![
+                Ptr::<()>::new(this.addr() + 0x10),
+                Ptr::<()>::new(arguments.addr() + 4)
+            ],
         );
-        fn_007cb2e0(e, Ptr::new(this.addr()), arguments);
+        e.call(
+            0x007c_b2e0,
+            &engine_core::args![Ptr::<()>::new(this.addr()), arguments],
+        );
     });
 }
 

@@ -106,8 +106,6 @@ const DOOR_TEST_57B460: u32 = 0x0057_b460;
 const DOOR_LOCK_CAN_UNLOCK: u32 = 0x0050_2450;
 /// `004e44f0(&value, minimum, maximum)` (cdecl): `BSWrap` (map name).
 const BS_WRAP: u32 = 0x004e_44f0;
-/// `007cb2e0(array, &item)`: appends the word at `item` to the array.
-const ARRAY_ADD: u32 = 0x007c_b2e0;
 
 /// Triangle flag of a closed door.
 const TRIANGLE_DOOR_FLAG: u32 = 0x1000;
@@ -1709,7 +1707,15 @@ fn connect_edge<R: Real>(
     let parent_triangle = e.get(node, AStarNode::sTriangle);
     e.set(neighbour, AStarNode::ParentLink_sTriangle, parent_triangle);
     e.set(neighbour, AStarNode::ParentLink_iEdgeIndex, edge);
-    e.call(ARRAY_ADD, &args![connections, l.node]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x007c_b2e0,
+        crate::ai::components::hitdata_update_array_reserve_slot(
+            e,
+            crate::word_as(connections),
+            crate::word_as(l.node)
+        )
+    );
 }
 
 // Typed from 006a6b70

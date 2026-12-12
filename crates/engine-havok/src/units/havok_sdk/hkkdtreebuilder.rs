@@ -766,7 +766,7 @@ pub fn hk_kd_tree_builder_build_tree_recursive(
     let slot = e.mem.u32(range + 4);
     let table = e.mem.u32(entries);
     if count == 0 {
-        fn_00df32a0(e, table, slot);
+        e.call(0x00df_32a0, &engine_core::args![table, slot]);
         return count.wrapping_add(1);
     }
     if count == 1 {

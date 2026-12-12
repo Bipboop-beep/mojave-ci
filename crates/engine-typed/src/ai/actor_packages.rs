@@ -64,10 +64,6 @@ const CALENDAR: u32 = 0x011d_e7b8;
 const ONE_DOUBLE: u32 = 0x0101_2070;
 const MINUS_ONE: u32 = 0x0101_2054;
 const SEARCH_RADIUS: u32 = 0x0103_0020;
-/// `TESDataHandler::EnumReferencesCloseToPoint` (`0046f280`, `thiscall` on the data handler,
-/// seven stack words) and its two callbacks: the door lock's (`0090d480`) and unlock's
-/// (`0090d570`).
-const ENUM_REFERENCES_CLOSE_TO_POINT: u32 = 0x0046_f280;
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 const DOOR_CALLBACK_B: u32 = 0x0090_d480;
 const DOOR_CALLBACK_A: u32 = 0x0090_d570;
@@ -122,9 +118,20 @@ fn search_around(e: &mut Engine, actor: u32, callback: u32) {
     let second = e.vcall(actor, 0x1f4, &[]).u32();
     let cell = parent_cell(e, actor);
     let handler = e.mem.u32(DATA_HANDLER);
-    e.call(
-        ENUM_REFERENCES_CLOSE_TO_POINT,
-        &args![handler, cell, second, near, first, far, callback, actor],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0046_f280,
+        crate::forms::components::tes_data_handler_enum_references_close_to_point(
+            e,
+            crate::word_as(handler),
+            crate::word_as(cell),
+            crate::word_as(second),
+            crate::word_as(near),
+            crate::word_as(first),
+            crate::word_as(far),
+            crate::word_as(callback),
+            crate::word_as(actor)
+        )
     );
 }
 
@@ -160,8 +167,8 @@ fn new_package(e: &mut Engine, kind: i32) -> u32 {
         0x0067_0fc0,
         forms::package::set_pack_type(e, package, kind)
     );
-    e.call(0x0082_6b40, &args![package, 0u32]);
-    e.call(0x0082_6b90, &args![package, 1u32]);
+    typed_call!(crate::magic::FAMILY, 0x0082_6b40, crate::magic::components::reanimateeffect_set(e, crate::word_as(package), false); words package, 0u32);
+    typed_call!(crate::magic::FAMILY, 0x0082_6b90, crate::magic::components::reanimateeffect_set_2(e, crate::word_as(package), true); words package, 1u32);
     package
 }
 

@@ -17,7 +17,6 @@ use super::FAMILY;
 /// `CopyMembers`, `CopyCinfo`, `Link`, `CanShare` and `GetViewerStrings`.
 const SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
 const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
-const SHAPE_COPY_CINFO: u32 = 0x00c8_4e20;
 const SHAPE_CAN_SHARE: u32 = 0x00c8_4ec0;
 const SHAPE_GET_VIEWER_STRINGS: u32 = 0x00c8_51c0;
 /// `NiStream` read at the start of `LoadBinary` (`00a645b0`) and the stream's link-object
@@ -111,7 +110,15 @@ pub fn bhk_bv_tree_shape_copy_cinfo(
     this: Ptr<BhkBvTreeShape>,
     cinfo: Ptr<HkBvTreeShapeCinfo>,
 ) {
-    e.call(SHAPE_COPY_CINFO, &args![this, cinfo]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4e20,
+        crate::havok::components::bhk_shape_copy_cinfo(
+            e,
+            crate::word_as(this),
+            crate::word_as(cinfo)
+        )
+    );
     let container = container_of(e, this.addr());
     let collection = if container != 0 {
         container.wrapping_sub(0x10)

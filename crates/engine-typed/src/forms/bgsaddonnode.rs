@@ -32,7 +32,6 @@ const MISSING_SOUND_FORMAT: u32 = 0x0102_4394;
 /// the record reader hands out.
 const MASTER_PARTICLE_SYSTEM_COUNT: u32 = 0x011c_8054;
 
-const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 
 /// The chunk types the record reader handles (four characters, little-endian).
@@ -270,7 +269,11 @@ pub fn fn_004f8d50(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             _ => {}
         }
-        if !e.call(FILE_NEXT_CHUNK, &args![file]).bool() {
+        if !typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26f0,
+            crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+        ) {
             break;
         }
     }

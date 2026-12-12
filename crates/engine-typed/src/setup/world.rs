@@ -402,7 +402,11 @@ pub fn world_frame(e: &mut Engine, this: Ptr, target: u32, skip_world: u8) {
         set_flag(e, owner, saved_owner_flag);
     }
 
-    let water_group = e.call(0x004e_bbc0, &args![image_space, 4u32]).u32();
+    let water_group = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004e_bbc0,
+        crate::cell_refs::components::teswater_get_offset(e, crate::word_as(image_space), 4u32)
+    );
     let water_active = typed_call!(
         FAMILY,
         0x0087_1220,

@@ -62,7 +62,6 @@ const CAMERA_IN_SOUND: u32 = 0x0103_2998;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TES_FORM_DESCRIPTOR: u32 = 0x0118_3028;
 const CAMERA_SHOT_DESCRIPTOR: u32 = 0x0118_6334;
-const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 
 const CHUNK_EDID: u32 = 0x4449_4445;
@@ -273,7 +272,11 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             _ => {}
         }
-        if !e.call(FILE_NEXT_CHUNK, &args![file]).bool() {
+        if !typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26f0,
+            crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+        ) {
             break;
         }
     }
@@ -543,7 +546,16 @@ pub fn swap_data(e: &mut Engine, data: Ptr) {
 pub fn save(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     typed_call!(FAMILY, 0x0048_55a0, tesform::start_form(e, base));
-    e.call(0x0048_91d0, &args![base + MODEL, CHUNK_MODL, CHUNK_MODT]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_91d0,
+        crate::forms::components::tes_model_save(
+            e,
+            crate::word_as(base + MODEL),
+            crate::word_as(CHUNK_MODL),
+            crate::word_as(CHUNK_MODT)
+        )
+    );
     if (typed_call!(
         crate::forms::FAMILY,
         0x0040_1500,
@@ -994,7 +1006,11 @@ pub fn init_camera(e: &mut Engine, this: Ptr, target: u32, blend_mode: u32) {
     e.set_global::<f32>(BLEND_FRACTION, 0.0);
     copy_point(e, BLEND_OFFSET, ZERO_POINT);
     copy_point(e, BLEND_FROM, ZERO_POINT);
-    let action = e.call(0x009c_71c0, &args![CAMERA_OUT_LIST]).u32();
+    let action = typed_call!(
+        crate::ai::FAMILY,
+        0x009c_71c0,
+        crate::ai::components::vats_get_current_action(e, crate::word_as(CAMERA_OUT_LIST))
+    );
     let wants_in = action != 0 && e.global::<u8>(CAMERA_OUT_PENDING) == 0 && {
         let kind = e.mem.u32(action + 0x14);
         typed_call!(

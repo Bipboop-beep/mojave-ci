@@ -780,10 +780,6 @@ const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const MESSAGE_ICON_PATH: u32 = 0x0102_08a0;
 /// The message duration, `2.0f`.
 const MESSAGE_DURATION: u32 = 0x0101_62c0;
-/// `TESObjectCELL` call without argument that returns the cell to add into.
-/// The same with the actor as argument.
-/// `TESObjectCELL::GetOwner`.
-const CELL_GET_OWNER: u32 = 0x0054_6a40;
 /// `TESValueForm::GetFormValue` (cdecl, one argument).
 const VALUE_FORM_GET_FORM_VALUE: u32 = 0x0048_e8a0;
 /// The setting-like object whose `float` the owner-value check compares.
@@ -1228,7 +1224,12 @@ pub fn fn_008929a0(
             )
             .into_ret()
             .ptr::<()>();
-            if e.call(CELL_GET_OWNER, &args![cell]).u32() != 0 {
+            if engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_6a40,
+                crate::cell_refs::components::tes_object_cell_get_owner(e, crate::word_as(cell))
+            ) != 0
+            {
                 let value = e.call(VALUE_FORM_GET_FORM_VALUE, &args![item]).i32() as f64;
                 let threshold_pointer = typed_call!(
                     game_update::FAMILY,
@@ -2985,9 +2986,6 @@ pub fn actor_get_anim_group_duration(e: &mut Engine, this: Ptr<Actor>, group: u3
     duration
 }
 
-/// `00826b40` / `00826b90`: package flag setters taking a byte.
-const PACKAGE_SET_FLAG_A: u32 = 0x0082_6b40;
-const PACKAGE_SET_FLAG_B: u32 = 0x0082_6b90;
 /// Process virtual slot `0x28` (no arguments).
 const PROCESS_SLOT_SET_28: u32 = 0x28;
 /// `Actor` virtual slot `0x2f4` (package, flag, flag): puts a package on the
@@ -3073,8 +3071,8 @@ pub fn fn_00897bd0(e: &mut Engine, this: Ptr<Actor>, _unused_1: u32) {
         0x0067_0fc0,
         forms::package::set_pack_type(e, word_as(package), word_as(0xeu32))
     );
-    e.call(PACKAGE_SET_FLAG_A, &args![package, 0u32]);
-    e.call(PACKAGE_SET_FLAG_B, &args![package, 0u32]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082_6b40, crate::magic::components::reanimateeffect_set(e, crate::word_as(package), false); words package, 0u32);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082_6b90, crate::magic::components::reanimateeffect_set_2(e, crate::word_as(package), false); words package, 0u32);
     give_package_actor_location(e, package, this);
 
     let target = new_package_target(e);
@@ -3173,8 +3171,8 @@ pub fn actor_initiate_avoid_package(e: &mut Engine, this: Ptr<Actor>, target: Pt
     )
     .into_ret()
     .ptr::<()>();
-    e.call(PACKAGE_SET_FLAG_A, &args![package, 1u32]);
-    e.call(PACKAGE_SET_FLAG_B, &args![package, 1u32]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082_6b40, crate::magic::components::reanimateeffect_set(e, crate::word_as(package), true); words package, 1u32);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082_6b90, crate::magic::components::reanimateeffect_set_2(e, crate::word_as(package), true); words package, 1u32);
     give_package_actor_location(e, package, this);
 
     let package_target = new_package_target(e);
@@ -3262,8 +3260,8 @@ pub fn actor_initiate_surface_package(e: &mut Engine, this: Ptr<Actor>) {
         0x0067_0fc0,
         forms::package::set_pack_type(e, word_as(package), word_as(0x1du32))
     );
-    e.call(PACKAGE_SET_FLAG_A, &args![package, 1u32]);
-    e.call(PACKAGE_SET_FLAG_B, &args![package, 1u32]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082_6b40, crate::magic::components::reanimateeffect_set(e, crate::word_as(package), true); words package, 1u32);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082_6b90, crate::magic::components::reanimateeffect_set_2(e, crate::word_as(package), true); words package, 1u32);
     give_package_actor_location(e, package, this);
     typed_call!(
         forms::FAMILY,
@@ -3626,8 +3624,6 @@ const RTTI_TYPE_TES_FORM: u32 = 0x0118_3028;
 const RTTI_TYPE_AMMO_TARGET: u32 = 0x0118_40c4;
 /// Type descriptor the idle-form cast targets.
 const RTTI_TYPE_IDLE_TARGET: u32 = 0x0118_6a18;
-/// `TESObjectREFR::GetInventoryItem` (form, 0).
-const REFR_GET_INVENTORY_ITEM: u32 = 0x0057_6260;
 /// Weapon call (`005224c0`): the weapon's sound set object, or 0.
 const WEAPON_SOUND_SET: u32 = 0x0052_24c0;
 /// `BSSoundHandle::IsValid`.
@@ -3924,9 +3920,17 @@ pub fn actor_start_attack(e: &mut Engine, this: Ptr<Actor>, anim_group: u32) -> 
             .into_ret()
             .ptr::<()>();
             if !ammo_form.is_null() {
-                ammo_item = e
-                    .call(REFR_GET_INVENTORY_ITEM, &args![this, ammo_form, 0u32])
-                    .ptr();
+                ammo_item = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_6260,
+                    crate::cell_refs::components::tes_object_refr_get_inventory_item(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(ammo_form),
+                        0u32
+                    )
+                ))
+                .ptr();
                 if ammo_item.is_null()
                     || typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, ammo_item))
                         .into_ret()
@@ -4669,8 +4673,6 @@ const CLEAR_GUN_WOBBLE: u32 = 0x008d_6a80;
 /// Process virtual slot `0x190` (`MiddleHighProcess::GetWeaponBone` in the
 /// high process vtable; takes the biped).
 const PROCESS_SLOT_WEAPON_BONE: u32 = 0x190;
-/// `00c74890` (this = `*(actor + 0xac)`; index, value).
-const SET_SHADER_VALUE: u32 = 0x00c7_4890;
 /// Process virtual slots used by `Actor::PickAnimations`.
 const PROCESS_SLOT_QUEUED_ACTION: u32 = 0x3e4;
 const PROCESS_SLOT_ANIM_SEQUENCE: u32 = 0x3e8;
@@ -6667,13 +6669,39 @@ fn queued_action_draw_or_sheathe(
                 }
             }
             let holder = e.mem.u32(this.addr() + 0xac);
-            e.call(SET_SHADER_VALUE, &args![holder, 0u32, first_value]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c7_4890,
+                crate::havok::components::set_stride_2(
+                    e,
+                    crate::word_as(holder),
+                    0u32,
+                    crate::word_as(first_value)
+                )
+            );
             let holder = e.mem.u32(this.addr() + 0xac);
-            e.call(SET_SHADER_VALUE, &args![holder, 1u32, second_value]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c7_4890,
+                crate::havok::components::set_stride_2(
+                    e,
+                    crate::word_as(holder),
+                    1u32,
+                    crate::word_as(second_value)
+                )
+            );
         } else {
-            e.call(SET_SHADER_VALUE, &args![holder, 0u32, 0u32]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c7_4890,
+                crate::havok::components::set_stride_2(e, crate::word_as(holder), 0u32, 0u32)
+            );
             let holder = e.mem.u32(this.addr() + 0xac);
-            e.call(SET_SHADER_VALUE, &args![holder, 1u32, 0u32]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c7_4890,
+                crate::havok::components::set_stride_2(e, crate::word_as(holder), 1u32, 0u32)
+            );
             let holder = e.mem.u32(this.addr() + 0xac);
             typed_call!(FAMILY, 0x0089_78f0, fn_008978f0(e, Ptr::new(holder), 1, 1));
             let holder = e.mem.u32(this.addr() + 0xac);
@@ -7082,7 +7110,7 @@ pub fn fn_008985d0(e: &mut Engine, this: Ptr<Actor>) {
             &args![package, 1u32, 1u32],
         );
     } else {
-        e.call(PACKAGE_SET_FLAG_B, &args![package, 1u32]);
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0082_6b90, crate::magic::components::reanimateeffect_set_2(e, crate::word_as(package), true); words package, 1u32);
         e.vcall(
             this.addr(),
             ACTOR_SLOT_ADD_PACKAGE,
@@ -9174,8 +9202,6 @@ fn detect_in_frame(e: &mut Engine, this: Ptr<Actor>, target: Ptr<Actor>, param: 
 const VATS_OBJECT: u32 = 0x011f_2250;
 /// The pointer to the actor VATS is acting for.
 const VATS_ACTOR: u32 = 0x011f_21f0;
-/// `VATS::GetCurrentAction` (Xbox PDB).
-const VATS_GET_CURRENT_ACTION: u32 = 0x009c_71c0;
 /// The RTTI type descriptor of `MagicItem` (the class the default object
 /// number 5 is cast to).
 const RTTI_TYPE_MAGIC_ITEM: u32 = 0x0118_3140;
@@ -9254,7 +9280,11 @@ pub fn fn_00899200(e: &mut Engine, this: Ptr<Actor>, flag_a: u8, flag_b: u8) {
         } else {
             0
         };
-        let action = e.call(VATS_GET_CURRENT_ACTION, &args![VATS_OBJECT]).u32();
+        let action = engine_core::typed_call!(
+            FAMILY,
+            0x009c_71c0,
+            super::components::vats_get_current_action(e, crate::word_as(VATS_OBJECT))
+        );
         if action != 0 {
             if weapon_form != 0
                 && engine_core::typed_call!(
@@ -9988,7 +10018,11 @@ pub fn actor_combat_hit(
         let action = if e.vcall(this.addr(), ACTOR_SLOT_360, &args![]).bool()
             && typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS_OBJECT)) == 4
         {
-            e.call(VATS_GET_CURRENT_ACTION, &args![VATS_OBJECT]).u32()
+            engine_core::typed_call!(
+                FAMILY,
+                0x009c_71c0,
+                super::components::vats_get_current_action(e, crate::word_as(VATS_OBJECT))
+            )
         } else {
             0
         };
@@ -11233,9 +11267,17 @@ fn finish_dying(e: &mut Engine, ebp: u32, this: Ptr<Actor>, attacker: Ptr<Actor>
     if this.addr() == player {
         let vats_acting = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS_OBJECT))
             == 4
-            && e.call(VATS_GET_CURRENT_ACTION, &args![VATS_OBJECT]).u32() != 0
+            && engine_core::typed_call!(
+                FAMILY,
+                0x009c_71c0,
+                super::components::vats_get_current_action(e, crate::word_as(VATS_OBJECT))
+            ) != 0
             && {
-                let action = e.call(VATS_GET_CURRENT_ACTION, &args![VATS_OBJECT]).u32();
+                let action = engine_core::typed_call!(
+                    FAMILY,
+                    0x009c_71c0,
+                    super::components::vats_get_current_action(e, crate::word_as(VATS_OBJECT))
+                );
                 e.mem.u32(action) == 0xf
             };
         if !vats_acting {
@@ -13577,10 +13619,6 @@ fn count_player_disintegration(e: &mut Engine, this: Ptr<Actor>) {
 /// `TESTopic::CreateDialogueItem` (Xbox PDB): thiscall on the topic, taking
 /// the speaker, a word and three zeros; returns the dialogue item.
 const TOPIC_CREATE_DIALOGUE_ITEM: u32 = 0x0061_b320;
-/// `TESObjectREFR::SetSayToTopic` (Xbox PDB).
-const REFR_SET_SAY_TO_TOPIC: u32 = 0x0057_ad20;
-/// `TESObjectREFR::SetSayToTopicInfo` (Xbox PDB).
-const REFR_SET_SAY_TO_TOPIC_INFO: u32 = 0x0057_ace0;
 /// `TESTopicInfo::AddTopicList` (Xbox PDB).
 /// `TESTopicInfo::RunResult` (Xbox PDB): thiscall on the info, taking a flag
 /// and the speaker.
@@ -13655,7 +13693,15 @@ pub fn fn_008a1bd0(
             0x0093_4250,
             mobile_object_dialogue::stop_current_dialogue(e, this.cast())
         );
-        e.call(REFR_SET_SAY_TO_TOPIC, &args![this, topic]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_ad20,
+            crate::cell_refs::components::tesobjectrefr_set_say_to_topic(
+                e,
+                crate::word_as(this),
+                crate::word_as(topic)
+            )
+        );
         if item != 0 {
             say_item(
                 e,
@@ -13704,7 +13750,15 @@ fn say_item(
     notify_when_done: u8,
 ) {
     let info = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, item));
-    e.call(REFR_SET_SAY_TO_TOPIC_INFO, &args![this, info]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_ace0,
+        crate::cell_refs::components::tesobjectrefr_set_say_to_topic_info(
+            e,
+            crate::word_as(this),
+            crate::word_as(info)
+        )
+    );
     if info != 0 {
         engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -13965,9 +14019,6 @@ const PROCESS_SLOT_278: u32 = 0x278;
 const INVENTORY_CHANGES_GET_OBJECT_BY_PACK_OBJ_TYPE: u32 = 0x004c_6a10;
 /// Reference slot `0xe4` (a test on the target object).
 const REFERENCE_SLOT_E4: u32 = 0xe4;
-/// `TESObjectREFR::GetInventoryItem` (Xbox PDB): thiscall on the reference,
-/// takes the base form and a form id (or an object and 0).
-const REFR_GET_INVENTORY_ITEM_FN: u32 = 0x0057_6260;
 /// The pointer `fn_008a2ed0` tests (`0x011de45c`).
 const SINGLETON_11DE45C: u32 = 0x011d_e45c;
 /// Acquire object slot `0x678`: the actor it targets.
@@ -14255,14 +14306,27 @@ pub fn fn_008a2d40(e: &mut Engine, this: Ptr<Actor>) -> u32 {
     if item_form != 0 {
         let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, item_form));
         let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, item_form));
-        e.call(REFR_GET_INVENTORY_ITEM_FN, &args![this, base, form_id])
-            .u32()
-    } else if target_object != 0 {
-        e.call(
-            REFR_GET_INVENTORY_ITEM_FN,
-            &args![this, target_object, 0u32],
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_6260,
+            crate::cell_refs::components::tes_object_refr_get_inventory_item(
+                e,
+                crate::word_as(this),
+                crate::word_as(base),
+                crate::word_as(form_id)
+            )
         )
-        .u32()
+    } else if target_object != 0 {
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_6260,
+            crate::cell_refs::components::tes_object_refr_get_inventory_item(
+                e,
+                crate::word_as(this),
+                crate::word_as(target_object),
+                0u32
+            )
+        )
     } else {
         0
     }
@@ -15856,9 +15920,6 @@ pub fn actor_can_head_track(
         1
     })
 }
-/// `TESObjectREFR::GetDismembered` (Xbox PDB): thiscall on the reference,
-/// takes a limb number.
-const REFR_GET_DISMEMBERED: u32 = 0x0057_3090;
 /// `String` constructor from a character pointer (`0040c0e0`): thiscall on a
 /// 4-byte string object.
 /// The string object's destructor (`004037d0`).
@@ -16022,8 +16083,24 @@ fn say_line(
     e.vcall(this.addr(), ACTOR_SLOT_2D4, &args![arg_10]);
     e.vcall(this.addr(), ACTOR_SLOT_2DC, &args![arg_14]);
     if name == 0
-        || e.call(REFR_GET_DISMEMBERED, &args![this, 1u32]).bool()
-        || e.call(REFR_GET_DISMEMBERED, &args![this, 2u32]).bool()
+        || engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_3090,
+            crate::cell_refs::components::tes_object_refr_get_dismembered(
+                e,
+                crate::word_as(this),
+                1u32
+            )
+        )
+        || engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_3090,
+            crate::cell_refs::components::tes_object_refr_get_dismembered(
+                e,
+                crate::word_as(this),
+                2u32
+            )
+        )
     {
         let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
         if typed_call!(
@@ -16754,8 +16831,6 @@ const RAGDOLL_SET_FEEDBACK_ACTIVE: u32 = 0x00c7_b6a0;
 const OBJECT_CONSTRUCT_4A3C20: u32 = 0x004a_3c20;
 /// `00553fc0`: cdecl, copies a vector (destination, source).
 const VECTOR_COPY_553FC0: u32 = 0x0055_3fc0;
-/// `00c762f0`: thiscall on the ragdoll controller, returns a rigid body.
-const RAGDOLL_BODY_C762F0: u32 = 0x00c7_62f0;
 /// `004a3f70`: thiscall on a structure, takes a word.
 const OBJECT_FN_4A3F70: u32 = 0x004a_3f70;
 /// Slot `0xc8` of the ragdoll controller's pick object.
@@ -18857,7 +18932,11 @@ fn hit_me_ragdoll_impulse(e: &mut Engine, s: &mut HitMe, ready: bool) {
         crate::havok::methods::bhkragdollcontroller_get_offset(e, crate::word_as(ragdoll))
     );
     if s.kind_one {
-        body = e.call(RAGDOLL_BODY_C762F0, &args![ragdoll]).u32();
+        body = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c7_62f0,
+            crate::havok::components::bhkragdollcontroller_get_offset_2(e, crate::word_as(ragdoll))
+        );
     } else {
         typed_call!(
             dispatch::FAMILY,

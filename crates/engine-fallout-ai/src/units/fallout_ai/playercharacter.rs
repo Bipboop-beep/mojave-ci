@@ -1860,17 +1860,19 @@ pub fn player_character_handle_position_player_request(
                 let rotation = read_floats(e, request.addr() + 0x14);
                 let flag = e.get(request, PositionPlayerRequest::reset_weather) != 0;
                 if !worldspace.is_null() {
-                    player_character_position_player_exterior(
-                        e,
-                        this,
-                        position[0],
-                        position[1],
-                        position[2],
-                        rotation[0],
-                        rotation[1],
-                        rotation[2],
-                        worldspace,
-                        flag,
+                    e.call(
+                        0x0093_cce0,
+                        &engine_core::args![
+                            this,
+                            position[0],
+                            position[1],
+                            position[2],
+                            rotation[0],
+                            rotation[1],
+                            rotation[2],
+                            worldspace,
+                            flag
+                        ],
                     );
                 } else {
                     player_character_position_player(
@@ -2693,17 +2695,19 @@ pub fn player_character_fast_travel(e: &mut Engine, this: Ptr<PlayerCharacter>, 
     let rotation = read_floats(e, rotation);
     let current = e.vcall(destination.addr(), 0x1f4, &args![]).u32();
     let position = read_floats(e, current);
-    player_character_position_player_exterior(
-        e,
-        Ptr::new(player),
-        position[0],
-        position[1],
-        position[2],
-        rotation[0],
-        rotation[1],
-        rotation[2],
-        Ptr::new(world_space),
-        true,
+    e.call(
+        0x0093_cce0,
+        &engine_core::args![
+            Ptr::<()>::new(player),
+            position[0],
+            position[1],
+            position[2],
+            rotation[0],
+            rotation[1],
+            rotation[2],
+            Ptr::<()>::new(world_space),
+            true
+        ],
     );
     e.set_global::<u8>(FAST_TRAVELLING, 0);
     e.set(this, PlayerCharacter::iSleepTime, 0);

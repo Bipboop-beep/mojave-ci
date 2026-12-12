@@ -321,7 +321,15 @@ pub fn tesdatahandler_call_member_addon_node_get_index(e: &mut Engine, this: Ptr
         0x0068_a830,
         crate::magic::fields::bstempeffectparticle_read_u32_at_50(e, crate::word_as(node))
     );
-    e.call(0x009e_98d0, &args![this.byte_add(ARRAY_ADDON_NODES), index]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009e_98d0,
+        crate::ai::components::detailedactorpathhandler_get_m_us_size(
+            e,
+            crate::word_as(this.byte_add(ARRAY_ADDON_NODES)),
+            crate::word_as(index)
+        )
+    );
 }
 
 // Typed from 00462e10
@@ -2812,7 +2820,15 @@ pub fn update_record(e: &mut Engine, this: Ptr, other: u32) {
     if cast == 0 {
         return;
     }
-    e.call(0x0051_af50, &args![this, cast]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_af50,
+        crate::forms::components::tes_object_misc_invoke_get(
+            e,
+            crate::word_as(this),
+            crate::word_as(cast)
+        )
+    );
     let word = engine_core::typed_call!(
         crate::scene::FAMILY,
         0x004f_9bf0,
@@ -2853,7 +2869,15 @@ pub fn test_record(e: &mut Engine, this: Ptr, other: u32) -> bool {
     if cast == 0 {
         return true;
     }
-    if e.call(0x0051_afb0, &args![this, cast]).bool() {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_afb0,
+        crate::forms::components::tes_object_misc_test_get(
+            e,
+            crate::word_as(this),
+            crate::word_as(cast)
+        )
+    ) {
         return true;
     }
     if e.mem.u32(base + FIELD_AC)
@@ -6574,7 +6598,16 @@ pub fn tes_hair_save(e: &mut Engine, this: Ptr) {
         0x0048_7010,
         crate::forms::methods::tes_full_name_save(e, crate::word_as(at + FIELD_18))
     );
-    e.call(0x0048_91d0, &args![at + FIELD_24, CHUNK_MODL, CHUNK_MODT]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_91d0,
+        crate::forms::components::tes_model_save(
+            e,
+            crate::word_as(at + FIELD_24),
+            crate::word_as(CHUNK_MODL),
+            crate::word_as(CHUNK_MODT)
+        )
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0048_e370,

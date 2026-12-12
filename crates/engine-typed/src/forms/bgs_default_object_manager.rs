@@ -30,7 +30,6 @@ const SET_FORM_TYPE: u32 = 0x004f_15a0;
 const EDITOR_ID: u32 = 0x0103_2da4;
 const JG_SEAM: u32 = 0x0058_d7bc;
 const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
-const NEXT_CHUNK: u32 = 0x0047_26f0;
 /// `00401680` (`ECX` = file): whether the file's data needs its byte order swapped.
 /// The `DATA` chunk code.
 const CHUNK_DATA: u32 = 0x4154_4144;
@@ -214,7 +213,11 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 }
             }
         }
-        if !e.call(NEXT_CHUNK, &args![file]).bool() {
+        if !typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26f0,
+            crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+        ) {
             break;
         }
     }

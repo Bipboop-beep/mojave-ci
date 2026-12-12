@@ -171,7 +171,6 @@ const EDGE_VERT_CTOR: u32 = 0x006a_eb70;
 const VERT_HANDLE_COPY: u32 = 0x0069_a690;
 const EDGE_HANDLE_COPY: u32 = 0x006b_c870;
 const VERT_ARRAY_APPEND: u32 = 0x006b_3730;
-const ARRAY_APPEND_WORD: u32 = 0x007c_b2e0;
 const ARRAY_IS_EMPTY: u32 = 0x0076_b610;
 const ARRAY_LAST: u32 = 0x006e_8fe0;
 const NODE_DATA: u32 = 0x0041_3f40;
@@ -230,7 +229,15 @@ fn new_pov(e: &mut Engine) -> u32 {
 
 /// Appends the POV pointer held in the frame slot `slot` to the search's array at `s + array`.
 fn append_pov(e: &mut Engine, s: u32, array: u32, slot: u32) {
-    e.call(ARRAY_APPEND_WORD, &args![s + array, slot]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x007c_b2e0,
+        crate::ai::components::hitdata_update_array_reserve_slot(
+            e,
+            crate::word_as(s + array),
+            crate::word_as(slot)
+        )
+    );
 }
 
 // Typed from 006ad660
@@ -291,7 +298,15 @@ fn end_pov(e: &mut Engine, s: u32, slot: u32, kind: u32, point: u32) {
     e.mem.set_f32(pov + POV_RADIUS, 0.0);
     let pov = e.mem.u32(s + slot);
     e.mem.set_u16(pov + POV_VERTEX, 0xffff);
-    e.call(ARRAY_APPEND_WORD, &args![s + ALL_POVS, s + slot]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x007c_b2e0,
+        crate::ai::components::hitdata_update_array_reserve_slot(
+            e,
+            crate::word_as(s + ALL_POVS),
+            crate::word_as(s + slot)
+        )
+    );
 }
 
 // Typed from 006ae190
@@ -923,7 +938,15 @@ pub fn avoid_node_povs(e: &mut Engine, this: Ptr) {
                 .u32();
             if found == 0xffff_ffff {
                 let element = e.call(TRIANGLE_ARRAY_AT, &args![triangles, i]).u32();
-                e.call(ARRAY_APPEND_WORD, &args![meshes, element]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x007c_b2e0,
+                    crate::ai::components::hitdata_update_array_reserve_slot(
+                        e,
+                        crate::word_as(meshes),
+                        crate::word_as(element)
+                    )
+                );
             }
             i += 1;
         }
@@ -1436,7 +1459,15 @@ pub fn run(
                 let w = e.mem.u32(info);
                 e.mem.set_u32(l.at(0x38), w);
                 let solution = e.mem.u32(s + SOLUTION);
-                e.call(ARRAY_APPEND_WORD, &args![solution + 0x30, l.at(0x38)]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x007c_b2e0,
+                    crate::ai::components::hitdata_update_array_reserve_slot(
+                        e,
+                        crate::word_as(solution + 0x30),
+                        crate::word_as(l.at(0x38))
+                    )
+                );
             }
             i += 1;
         }
@@ -2366,7 +2397,15 @@ fn try_way(
     e.call(LOCATION_COPY, &args![reached + 0x3c, l.at(0xd8)]);
     e.call(ANGLE_COPY, &args![reached + 0x14, exit_angle]);
     e.call(ANGLE_COPY, &args![reached + 0x1c, entry_angle]);
-    e.call(ARRAY_APPEND_WORD, &args![connections, l.at(0xbc)]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x007c_b2e0,
+        crate::ai::components::hitdata_update_array_reserve_slot(
+            e,
+            crate::word_as(connections),
+            crate::word_as(l.at(0xbc))
+        )
+    );
     Way::Done
 }
 

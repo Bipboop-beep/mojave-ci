@@ -156,12 +156,6 @@ fn region_loading_dispatches_all_chunks_and_restarts_cleanup_after_removal() {
             }
             let file = dirty_region(e, 0x410);
             e.mem.set_u32(file + MEMBER, 0);
-            e.register_double(0x0047_26f0, move |e, a| {
-                let index = e.mem.u32(a[0] + MEMBER) + 1;
-                e.mem.set_u32(a[0] + MEMBER, index);
-                e.mem.set_u32(a[0] + ACTUAL_CHUNK_SIZE, 0);
-                (mode != 3 && index < TAGS.len() as u32).into_ret()
-            });
             e.mem.set_u32(file + ACTUAL_CHUNK_SIZE, 32);
             e.register(READ_CHUNK, |e, a| {
                 if a[2] != 0 {
@@ -338,9 +332,6 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
         let area = dirty_region(e, 0x28);
         e.mem.set_u32(areas, area);
         e.mem.set_u32(region + REGION_POINTS, areas);
-        e.register_double(0x0054_7110, move |_, _| {
-            (if scenario == 11 { 0 } else { regions }).into_ret()
-        });
         e.register_double(0x004f_8560, move |_, _| {
             (if scenario == 13 { 1.5f64 } else { 0.314_159_27 }).into_ret()
         });
@@ -509,14 +500,6 @@ fn sound_load_handles_every_tag_swaps_resolves_ids_and_discards_missing_sounds()
                 );
             }
             Ret::default()
-        });
-        e.register_double(0x0046_15d0, move |_, a| {
-            (if mode == 5 {
-                0
-            } else {
-                a[1].wrapping_add(0x123)
-            })
-            .into_ret()
         });
         let music = dirty_region(e, RECORD_SIZE);
         let table = e.mem.alloc(WORD_SIZE * 2) + WORD_SIZE;
@@ -1136,10 +1119,6 @@ fn imposter_membership_uses_player_regions_then_cell_fallback_and_scans_empty_it
             });
             e.register(LOCATION_CELL, |e, a| e.mem.u32(a[0]).into_ret());
             let present = case.word(0) != 3;
-            e.register_double(CELL_REGION_LIST, move |_, a| {
-                assert_eq!(a[1], 1);
-                (if present { fallback } else { 0 }).into_ret()
-            });
             if case.word(0) == 2 {
                 e.mem.set_u32(player + 0x768, 0);
             }

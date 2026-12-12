@@ -55,9 +55,6 @@ const BOX_SHAPE_NEW: u32 = 0x00c9_ddb0;
 const BOX_SHAPE_SIZE: u32 = 0x30;
 const MATERIAL_SIZE: u32 = 0x10;
 const SHAPE_WRAPPER_SIZE: u32 = 0x1c;
-/// `bhkRigidBodyCinfo`: its constructor and destructor (`thiscall(this)`), its collision filter
-/// info (+0) and shape (+4), and its motion type 5.
-const CINFO_NEW: u32 = 0x00c8_f510;
 const CINFO_FILTER_INFO: u32 = 0;
 const CINFO_SHAPE: u32 = 4;
 const MOTION_FIXED: u32 = 5;
@@ -182,7 +179,11 @@ fn cinfo_for(e: &mut Engine, cinfo: u32, shape: u32) {
     } else {
         0
     };
-    e.call(CINFO_NEW, &args![cinfo]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_f510,
+        crate::havok::components::bhk_rigid_body_cinfo_construct(e, crate::word_as(cinfo))
+    );
     e.mem.set_u32(cinfo + CINFO_SHAPE, wrapper);
     typed_call!(
         FAMILY,

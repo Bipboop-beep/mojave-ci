@@ -704,9 +704,11 @@ pub fn fn_00e53590(_e: &mut Engine, this: Ptr, index: i32) -> Ptr {
 pub fn fn_00e535a0(e: &mut Engine, first: Ptr, second: Ptr) -> f32 {
     let mut fpu = Fpu::new();
     let product = |e: &mut Engine, fpu: &mut Fpu, index: i32| {
-        let a = fn_00e53580(e, first, index);
+        let a = e.call(0x00e5_3580, &engine_core::args![first, index]).f32();
         fpu.fld_m32(a.to_bits());
-        let b = fn_00e53580(e, second, index);
+        let b = e
+            .call(0x00e5_3580, &engine_core::args![second, index])
+            .f32();
         fpu.fld_m32(b.to_bits());
         fpu.fmulp(1);
     };
@@ -14390,7 +14392,12 @@ pub fn fn_00e57620(
                     e.mem.set_u32(esp, esi); // 00e57a90
                     ecx = ebx; // 00e57a91
                     {
-                        let r = fn_00e53580(e, Ptr::new(ecx), e.mem.u32(esp) as i32);
+                        let r = e
+                            .call(
+                                0x00e5_3580,
+                                &engine_core::args![Ptr::<()>::new(ecx), e.mem.u32(esp) as i32],
+                            )
+                            .f32();
                         fpu.fld_m32(r.to_bits());
                     }
                     esp = esp.wrapping_add(4); // 00e57a93

@@ -48,8 +48,6 @@ const CELL_FADING_LOW: u32 = 0xcf;
 const CELL_HIGH_DETAIL: u32 = 0xd0;
 const CELL_UPDATE_TERRAIN: u32 = 0xd2;
 const CELL_INTERIOR_DATA: u32 = 0x28;
-/// The cell's node, child 4 of its 3D (`005497a0`): by address.
-const CELL_CHILD_4: u32 = 0x0054_97a0;
 /// The slots the update calls: the water's 0xc4, a node's `Update(data, 0)` 0xa8, a form's
 /// emittance colour 0xc0.
 const SLOT_WATER: u32 = 0xc4;
@@ -336,7 +334,12 @@ pub fn cell_update_3d(e: &mut Engine, cell: u32, time: f32, large_only: u8) {
         0x008c_7aa0,
         ai::actor_update::thread_is_special(e)
     ));
-    let child = e.call(CELL_CHILD_4, &args![cell]).u32();
+    let child = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_97a0,
+        crate::cell_refs::components::tesobjectcell_query_argument(e, crate::word_as(cell))
+    )
+    .addr();
     if child != 0 && large_only == 0 {
         update_and_queue(e, child, time, update_flag, false);
     }

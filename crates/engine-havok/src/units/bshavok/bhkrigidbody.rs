@@ -2303,7 +2303,9 @@ pub fn bhk_rigid_body_create_cinfo(
         let shift = 0x10 - (block & 0xf) as u8;
         let cinfo = block + u32::from(shift);
         e.mem.set_u8(cinfo - 1, shift);
-        let cinfo = bhk_rigid_body_cinfo_construct(e, Ptr::new(cinfo));
+        let cinfo = e
+            .call(0x00c8_f510, &engine_core::args![Ptr::<()>::new(cinfo)])
+            .ptr();
         e.set(this, BhkRigidBody::pInfo, cinfo.cast());
         if !e.get(this, BhkRigidBody::phkObject).is_null() {
             bhk_rigid_body_copy_cinfo(e, this, cinfo);
@@ -2462,7 +2464,7 @@ pub fn bhk_rigid_body_get_viewer_strings(e: &mut Engine, this: Ptr<BhkRigidBody>
         let quaternion = cinfo + 0xf0;
         let diagonal = cinfo + 0x100;
         let buffer = cinfo + 0x110;
-        bhk_rigid_body_cinfo_construct(e, Ptr::new(cinfo));
+        e.call(0x00c8_f510, &engine_core::args![Ptr::<()>::new(cinfo)]);
         bhk_rigid_body_copy_cinfo(e, this, Ptr::new(cinfo));
         e.call(NI_POINT3_FROM_VECTOR, &args![point, cinfo + 0x30]);
         let text = e

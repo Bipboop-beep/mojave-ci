@@ -1361,7 +1361,6 @@ const CLAMP_INT: u32 = 0x0064_7ba0;
 const UNSIGNED_MIN: u32 = 0x0042_f5a0;
 const FLIP_TRIANGLE: u32 = 0x0069_5660;
 const GRID_CELL_CONTAINS: u32 = 0x0069_da10;
-const ARRAY_PUSH_WORD: u32 = 0x007c_b2e0;
 const AVOID_NODE_ADD: u32 = 0x0069_2000;
 const ARRAY_IS_EMPTY: u32 = 0x0076_b610;
 const U16_ELEMENT: u32 = 0x005e_eda0;
@@ -2560,7 +2559,15 @@ pub fn cells_touching_triangle(
                 let cell_number = size.wrapping_mul(row).wrapping_add(column);
                 e.with_stack(4, |e, slot| {
                     e.mem.set_u32(slot.addr(), cell_number);
-                    e.call(ARRAY_PUSH_WORD, &args![out, slot]);
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x007c_b2e0,
+                        crate::ai::components::hitdata_update_array_reserve_slot(
+                            e,
+                            crate::word_as(out),
+                            crate::word_as(slot)
+                        )
+                    );
                 });
             }
             column = column.wrapping_add(1);
@@ -2714,7 +2721,15 @@ pub fn avoid_nodes_for_triangle(
             let node = typed_call!(FAMILY, 0x0069_1750, element_28(e, nodes, index));
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), node.addr());
-                e.call(ARRAY_PUSH_WORD, &args![out, slot]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x007c_b2e0,
+                    crate::ai::components::hitdata_update_array_reserve_slot(
+                        e,
+                        crate::word_as(out),
+                        crate::word_as(slot)
+                    )
+                );
             });
         }
     }

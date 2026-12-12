@@ -1440,7 +1440,7 @@ pub fn fn_004abd30(e: &mut Engine, this: Ptr<BipedAnim>, first: u32, second: Ptr
             if is_face_gen_slot(e, this, slot)
                 && setting_text_set(e, SETTING_FACE)
                 && e.call(SETTING_BYTE_VALUE, &[]).bool()
-                && fn_004abfa0(e)
+                && e.call(0x004a_bfa0, &[]).bool()
             {
                 e.call(FN_004AEE60, &args![this, first, third, object_state, slot]);
                 continue;
@@ -1723,7 +1723,7 @@ fn load_part(
         && requester.addr() != player
         && setting_text_set(e, SETTING_FACE)
         && e.call(SETTING_BYTE_VALUE, &[]).bool()
-        && fn_004abfa0(e)
+        && e.call(0x004a_bfa0, &[]).bool()
     {
         e.call(FN_004AEDE0, &args![this, 0u32, 0u32, slot]);
         return;
@@ -2516,17 +2516,17 @@ pub fn biped_anim_attach_to_skeleton(
                     continue;
                 }
                 let name = e.call(NAME_FIELD, &args![item]).u32();
-                let found = e
+                let found: Ptr = e
                     .call(
                         0x004a_de00,
                         &engine_core::args![skeleton, Ptr::<()>::new(name)],
                     )
                     .ptr();
                 if !found.is_null() {
-                    fn_004adda0(e, data, index, found);
+                    e.call(0x004a_dda0, &engine_core::args![data, index, found]);
                     continue;
                 }
-                fn_004adda0(e, data, index, skeleton);
+                e.call(0x004a_dda0, &engine_core::args![data, index, skeleton]);
                 if flag == 0 {
                     continue;
                 }
@@ -3001,7 +3001,10 @@ pub fn biped_anim_attach_helmet(
 pub fn fn_004aede0(e: &mut Engine, this: Ptr<BipedAnim>, first: u32, second: u32, slot: u32) {
     let handle = stack_alloc(e, 4);
     e.call(QUEUE_OBJECT_INIT, &args![handle, 0u32]);
-    fn_004aee60(e, this, first, second, handle, slot);
+    e.call(
+        0x004a_ee60,
+        &engine_core::args![this, first, second, handle, slot],
+    );
     e.call(QUEUE_OBJECT_FREE, &args![handle]);
     stack_free(e, handle);
 }

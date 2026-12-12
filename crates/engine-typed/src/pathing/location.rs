@@ -40,11 +40,6 @@ const BOUNDS_OFFSET_TO: u32 = 0x0069_c070;
 const NAV_MESH_FIND_INTERSECTING_EDGE: u32 = 0x0069_8160;
 /// `NiPoint3::operator*` by a scale (`0045bb20`, `thiscall(point, out, scale)`).
 const POINT_SCALE: u32 = 0x0045_bb20;
-/// `BSSimpleArray`s: add a value by address (`007cb2e0`), copy into another array (`006e5330`),
-/// remove `count` items at an index (`009a4320`), empty the array (`008454f0(array, free)`),
-/// find with a comparison (`00719b20(array, &value, start, compare)`), construct/destroy a plain
-/// array (`005e0510`, `005e0540`); `009a3830` is the comparison given to the find.
-const ARRAY_ADD: u32 = 0x007c_b2e0;
 const ARRAY_COPY_TO: u32 = 0x006e_5330;
 const ARRAY_EMPTY: u32 = 0x0084_54f0;
 const ARRAY_FIND: u32 = 0x0071_9b20;
@@ -445,7 +440,15 @@ fn find_pointer(e: &mut Engine, array: u32, value: u32) -> u32 {
 fn add_pointer(e: &mut Engine, array: u32, value: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), value);
-        e.call(ARRAY_ADD, &args![array, slot.addr()]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x007c_b2e0,
+            crate::ai::components::hitdata_update_array_reserve_slot(
+                e,
+                crate::word_as(array),
+                crate::word_as(slot.addr())
+            )
+        );
     })
 }
 
@@ -776,9 +779,14 @@ pub fn chosen_by_position(e: &mut Engine, this: Ptr<PathingLocation>) -> u32 {
 /// there is neither.
 pub fn nav_mesh_infos(e: &mut Engine, this: Ptr<PathingLocation>, out: u32) -> bool {
     if e.get(this, PathingLocation::info) != 0 {
-        e.call(
-            ARRAY_ADD,
-            &args![out, this.byte_add(PathingLocation::info.off)],
+        typed_call!(
+            crate::ai::FAMILY,
+            0x007c_b2e0,
+            crate::ai::components::hitdata_update_array_reserve_slot(
+                e,
+                crate::word_as(out),
+                crate::word_as(this.byte_add(PathingLocation::info.off))
+            )
         );
         return true;
     }
@@ -1380,7 +1388,15 @@ pub fn neighbours_reach_all(e: &mut Engine, this: Ptr<PathingLocation>) -> bool 
             0x006a_7ad0,
             super::search::element(e, Ptr::new(list), 0)
         );
-        e.call(ARRAY_ADD, &args![reached, first_element]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x007c_b2e0,
+            crate::ai::components::hitdata_update_array_reserve_slot(
+                e,
+                crate::word_as(reached),
+                crate::word_as(first_element)
+            )
+        );
         let first = array_pointer(e, list, 0);
         let adjacent = array_count(e, first + 0x24);
         let preferred = array_count(e, first + 0x34);

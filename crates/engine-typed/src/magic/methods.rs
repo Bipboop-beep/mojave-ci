@@ -796,7 +796,11 @@ pub fn bs_dismember_skin_instance_destructor(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(a.wrapping_add(STEP), 0);
         e.mem.set_u32(a.wrapping_add(STEP_2), 0);
     }
-    e.call(0x00a8_5580, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a8_5580,
+        crate::dispatch::components::ni_skin_instance_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00688730
@@ -1178,7 +1182,12 @@ pub fn magichiteffect_invoke_effect_object(e: &mut Engine, this: Ptr, node: u32)
         0x0084_e3a0,
         engine_core::typed::leaf::word_at_c(e, this)
     );
-    let root = e.call(0x0054_97a0, &args![cell]).u32();
+    let root = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_97a0,
+        crate::cell_refs::components::tesobjectcell_query_argument(e, crate::word_as(cell))
+    )
+    .addr();
     e.vcall(root, SLOT, &args![node, 1u32]);
 }
 

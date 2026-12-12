@@ -52,7 +52,9 @@ fn collect_strings(e: &mut Engine, this: u32, start: u32, shift: u32, array: u32
     e.with_stack(4, |e, cursor_slot| {
         e.mem.set_u32(cursor_slot.addr(), 0);
         loop {
-            let value = fn_00e030c0(e, table, cursor_slot);
+            let value = e
+                .call(0x00e0_30c0, &engine_core::args![table, cursor_slot])
+                .u32();
             if value == u32::MAX {
                 break;
             }

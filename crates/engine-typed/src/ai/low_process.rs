@@ -134,13 +134,11 @@ const CHECK_CLAMP_DAMAGE_MODIFIER: u32 = 0x0066_eea0;
 const GET_LOCATION_COORD: u32 = 0x0067_5de0;
 const PATROL_DATA_INIT: u32 = 0x009f_2ba0;
 const PATROL_SET_NEXT_REFERENCE: u32 = 0x009f_2ea0;
-const PATROL_CURRENT_REFERENCE: u32 = 0x009f_3390;
 const EXTRA_SET_PACKAGE_TARGET: u32 = 0x0041_cab0;
 const EXTRA_SCRIPT_LOCALS: u32 = 0x0041_8830;
 const SCRIPT_RUN: u32 = 0x005a_c1e0;
 const TELEPORT_DATA: u32 = 0x0056_8e50;
 const IS_AN_OWNER: u32 = 0x0057_85e0;
-const GET_LOCK: u32 = 0x0056_9160;
 const TELEPORT_WORLD_SPACE: u32 = 0x0043_a320;
 
 // Typed from 009137b0
@@ -818,7 +816,11 @@ pub fn process_patrol_init(e: &mut Engine, this: Ptr, actor: Ptr, data: Ptr) -> 
 
 /// Hands the patrol's current reference to the actor's extra data list as its package target.
 fn set_patrol_extra_target(e: &mut Engine, data: u32, actor: u32) {
-    let reference = e.call(PATROL_CURRENT_REFERENCE, &args![data]).u32();
+    let reference = typed_call!(
+        FAMILY,
+        0x009f_3390,
+        super::components::patrol_actor_package_data_get_current_reference(e, crate::word_as(data))
+    );
     e.call(
         EXTRA_SET_PACKAGE_TARGET,
         &args![actor.wrapping_add(0x44), reference],
@@ -887,7 +889,11 @@ pub fn unlock_door(e: &mut Engine, door: Ptr, actor: Ptr) -> bool {
     let teleport = e.call(TELEPORT_DATA, &args![door]).u32();
     if e.call(IS_AN_OWNER, &args![door, actor, u32::from(teleport != 0)])
         .bool()
-        && e.call(GET_LOCK, &args![door]).u32() != 0
+        && typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_9160,
+            crate::cell_refs::components::tes_object_refr_get_lock(e, crate::word_as(door))
+        ) != 0
     {
         typed_call!(
             crate::cell_refs::FAMILY,
@@ -919,7 +925,11 @@ pub fn lock_door(e: &mut Engine, door: Ptr, actor: Ptr) -> bool {
         });
     if e.call(IS_AN_OWNER, &args![door, actor, u32::from(flag)])
         .bool()
-        && e.call(GET_LOCK, &args![door]).u32() != 0
+        && typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_9160,
+            crate::cell_refs::components::tes_object_refr_get_lock(e, crate::word_as(door))
+        ) != 0
     {
         typed_call!(
             crate::cell_refs::FAMILY,
@@ -1053,8 +1063,6 @@ const PATHING_REQUEST_SIZE: u32 = 0xb4;
 
 /// More callees called by address (not typed yet).
 const CREATE_DIALOGUE_ITEM: u32 = 0x0061_b320;
-const SET_SAY_TO_TOPIC: u32 = 0x0057_ad20;
-const SET_SAY_TO_TOPIC_INFO: u32 = 0x0057_ace0;
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
 const REFERENCE_WORLD_SPACE: u32 = 0x0057_5d70;
 const COMBAT_UPDATE_PACKAGE_DATA: u32 = 0x0098_0ae0;
@@ -1241,9 +1249,25 @@ pub fn process_greet(
     if say_to == 0 {
         return;
     }
-    e.call(SET_SAY_TO_TOPIC, &args![actor, topic]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_ad20,
+        crate::cell_refs::components::tesobjectrefr_set_say_to_topic(
+            e,
+            crate::word_as(actor),
+            crate::word_as(topic)
+        )
+    );
     let info = e.mem.u32(item.wrapping_add(0xc));
-    e.call(SET_SAY_TO_TOPIC_INFO, &args![actor, info]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_ace0,
+        crate::cell_refs::components::tesobjectrefr_set_say_to_topic_info(
+            e,
+            crate::word_as(actor),
+            crate::word_as(info)
+        )
+    );
     let object = e.mem.u32(actor.wrapping_add(0xc));
     typed_call!(
         FAMILY,
@@ -1498,7 +1522,14 @@ pub fn process_patrol(e: &mut Engine, this: Ptr, actor: Ptr) {
 pub fn process_patrol_at_ref(e: &mut Engine, this: Ptr, actor: Ptr, data: Ptr, time: f32) -> f32 {
     let process = this.addr();
     let data_word = data.addr();
-    let reference = e.call(PATROL_CURRENT_REFERENCE, &args![data_word]).u32();
+    let reference = typed_call!(
+        FAMILY,
+        0x009f_3390,
+        super::components::patrol_actor_package_data_get_current_reference(
+            e,
+            crate::word_as(data_word)
+        )
+    );
     if reference == 0 {
         set_procedure_index_running(e, process, u32::MAX);
         return 0.0;
@@ -1529,10 +1560,25 @@ pub fn process_patrol_at_ref(e: &mut Engine, this: Ptr, actor: Ptr, data: Ptr, t
             add_to_procedure_index_running_slot(e, process, actor.addr(), 1);
             return 0.0;
         }
-        if e.call(PATROL_CURRENT_REFERENCE, &args![data_word]).u32() == reference {
+        if typed_call!(
+            FAMILY,
+            0x009f_3390,
+            super::components::patrol_actor_package_data_get_current_reference(
+                e,
+                crate::word_as(data_word)
+            )
+        ) == reference
+        {
             left = 0.0;
         } else {
-            let next = e.call(PATROL_CURRENT_REFERENCE, &args![data_word]).u32();
+            let next = typed_call!(
+                FAMILY,
+                0x009f_3390,
+                super::components::patrol_actor_package_data_get_current_reference(
+                    e,
+                    crate::word_as(data_word)
+                )
+            );
             let position = e.vcall(next, 0x1f4, &[]).u32();
             let near = e.with_stack(12, |e, point| {
                 let point = point.addr();
@@ -1606,7 +1652,11 @@ pub fn process_patrol_start_travel_to_next_ref(e: &mut Engine, this: Ptr, actor:
     let process = this.addr();
     let actor = actor.addr();
     let data = data.addr();
-    let reference = e.call(PATROL_CURRENT_REFERENCE, &args![data]).u32();
+    let reference = typed_call!(
+        FAMILY,
+        0x009f_3390,
+        super::components::patrol_actor_package_data_get_current_reference(e, crate::word_as(data))
+    );
     if reference == 0 {
         set_procedure_index_running(e, process, u32::MAX);
         return;
@@ -1805,7 +1855,6 @@ const TYPE_CREATURE: u32 = 0x0118_3a00;
 const NPC_INIT_DEFAULT_WORN: u32 = 0x0060_6540;
 const CREATURE_INIT_DEFAULT_WORN: u32 = 0x005f_9e00;
 const SANDBOX_START: u32 = 0x009f_3af0;
-const SANDBOX_MOVE_TO_NEXT_LOCATION: u32 = 0x009f_3c10;
 const REFERENCE_MOVE_TO_NEW_SPACE: u32 = 0x0057_3800;
 const PACKAGE_LOCATION_WORLD_SPACE: u32 = 0x0067_5a50;
 const PACKAGE_LOCATION_CELL: u32 = 0x0067_5c20;
@@ -2183,7 +2232,14 @@ pub fn process_sandbox(e: &mut Engine, this: Ptr, actor: Ptr) {
         return;
     }
     let old = e.mem.u32(data.wrapping_add(0x10));
-    if !e.call(SANDBOX_MOVE_TO_NEXT_LOCATION, &args![data]).bool() {
+    if !typed_call!(
+        FAMILY,
+        0x009f_3c10,
+        super::components::sand_box_actor_package_data_move_to_next_location(
+            e,
+            crate::word_as(data)
+        )
+    ) {
         return;
     }
     let next = e.mem.u32(data.wrapping_add(0x10));
@@ -4988,7 +5044,16 @@ fn evaluate_acquire_entry(
                         )
                     )
                 });
-                if !has_key && e.call(GET_LOCK, &args![object]).u32() != 0 {
+                if !has_key
+                    && typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0056_9160,
+                        crate::cell_refs::components::tes_object_refr_get_lock(
+                            e,
+                            crate::word_as(object)
+                        )
+                    ) != 0
+                {
                     keep = false;
                 }
             } else {
@@ -5116,10 +5181,6 @@ const REFERENCE_RUN_SCRIPT: u32 = 0x0056_5870;
 const FOLLOWER_LIST: u32 = 0xc;
 /// The actor's linked reference (`00569b80`: `ExtraDataList::GetLinkedRef` of its extra list).
 const ACTOR_LINKED_REFERENCE: u32 = 0x0056_9b80;
-/// `TESDataHandler::EnumReferencesCloseToPoint` (`0046f280`, `thiscall` on the data handler, seven
-/// stack words), the data handler, the acquire radius setting (`011cdebc`: its value at +4, read
-/// through `00403e20`) and [`location_callback`]'s address.
-const ENUM_REFERENCES_CLOSE_TO_POINT: u32 = 0x0046_f280;
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 const ACQUIRE_RADIUS_SETTING: u32 = 0x011c_debc;
 const LOCATION_CALLBACK: u32 = 0x0090_e660;
@@ -5161,7 +5222,6 @@ const ACQUIRE_COUNT: u32 = 0xc;
 const ACQUIRE_EXTRA: u32 = 0x14;
 const REFERENCE_VALUE: u32 = 0x0056_8ad0;
 const CHANGES_INVENTORY_ITEM: u32 = 0x004d_0650;
-const REFERENCE_SPACE: u32 = 0x0057_5ca0;
 const INVENTORY_CHANGES: u32 = 0x004b_f220;
 /// The book and light form types and the type whose references may be worth nothing.
 const BOOK_FORM_TYPE: u8 = 0x19;
@@ -5407,18 +5467,20 @@ pub fn get_location_for_package(
             let radius = x87_quiet_bits(e.mem.u32(radius));
             let position = e.vcall(actor, 0x1f4, &[]).u32();
             let handler = e.mem.u32(DATA_HANDLER);
-            e.call(
-                ENUM_REFERENCES_CLOSE_TO_POINT,
-                &args![
-                    handler,
-                    cell,
-                    point,
-                    radius,
-                    position,
-                    radius,
-                    LOCATION_CALLBACK,
-                    actor
-                ],
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0046_f280,
+                crate::forms::components::tes_data_handler_enum_references_close_to_point(
+                    e,
+                    crate::word_as(handler),
+                    crate::word_as(cell),
+                    crate::word_as(point),
+                    crate::word_as(radius),
+                    crate::word_as(position),
+                    crate::word_as(radius),
+                    crate::word_as(LOCATION_CALLBACK),
+                    crate::word_as(actor)
+                )
             );
         });
         e.mem
@@ -5461,7 +5523,14 @@ pub fn get_location_for_package(
 pub fn patrol_travel_step(e: &mut Engine, this: Ptr, actor: Ptr, data: Ptr, time: f32) -> f32 {
     let process = this.addr();
     let actor_word = actor.addr();
-    let reference = e.call(PATROL_CURRENT_REFERENCE, &args![data.addr()]).u32();
+    let reference = typed_call!(
+        FAMILY,
+        0x009f_3390,
+        super::components::patrol_actor_package_data_get_current_reference(
+            e,
+            crate::word_as(data.addr())
+        )
+    );
     if reference == 0 {
         set_procedure_index_running(e, process, u32::MAX);
         return 0.0;
@@ -6376,7 +6445,15 @@ fn acquire_searches_type(kind: u32) -> bool {
 
 /// Whether both references are in the same space (`TESObjectREFR::GetSpace`).
 fn same_space(e: &mut Engine, reference: u32, actor: u32) -> bool {
-    e.call(REFERENCE_SPACE, &args![reference]).u32() == e.call(REFERENCE_SPACE, &args![actor]).u32()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5ca0,
+        crate::cell_refs::components::tes_object_refr_get_space(e, crate::word_as(reference))
+    ) == typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5ca0,
+        crate::cell_refs::components::tes_object_refr_get_space(e, crate::word_as(actor))
+    )
 }
 
 // Typed from 0090dd80
@@ -6593,9 +6670,20 @@ fn enumerate_doors(e: &mut Engine, actor: u32, callback: u32) {
     let second = e.vcall(actor, 0x1f4, &[]).u32();
     let cell = parent_cell(e, actor);
     let handler = e.mem.u32(DATA_HANDLER);
-    e.call(
-        ENUM_REFERENCES_CLOSE_TO_POINT,
-        &args![handler, cell, second, radius, first, radius, callback, actor],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0046_f280,
+        crate::forms::components::tes_data_handler_enum_references_close_to_point(
+            e,
+            crate::word_as(handler),
+            crate::word_as(cell),
+            crate::word_as(second),
+            crate::word_as(radius),
+            crate::word_as(first),
+            crate::word_as(radius),
+            crate::word_as(callback),
+            crate::word_as(actor)
+        )
     );
 }
 

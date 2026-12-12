@@ -111,8 +111,6 @@ const AVOID_COST: u32 = 0x006d_c990;
 const NORMALIZE: u32 = 0x004a_0c10;
 /// `00404010` (cdecl, two floats; ST0): the larger.
 const MAX: u32 = 0x0040_4010;
-/// `BSSimpleArray<BGSBodyPart*,1024>::AddUninitialized` (`007cb2e0`, `RET 4`).
-const ARRAY_PUSH: u32 = 0x007c_b2e0;
 /// `00413f40`: returns `this + 8`.
 const PLUS_EIGHT: u32 = 0x0041_3f40;
 /// `0.0` (double, `01012060`).
@@ -721,7 +719,15 @@ fn los_connection(e: &mut Engine, this: u32, ebp: u32, node: u32, connections: u
     let triangle = e.mem.u16(node + 0xc);
     e.mem.set_u16(new_node + 0x20, triangle);
     e.mem.set_u32(new_node + 0x24, edge);
-    e.call(ARRAY_PUSH, &args![connections, next]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x007c_b2e0,
+        crate::ai::components::hitdata_update_array_reserve_slot(
+            e,
+            crate::word_as(connections),
+            crate::word_as(next)
+        )
+    );
 }
 
 // Typed from 006aacb0

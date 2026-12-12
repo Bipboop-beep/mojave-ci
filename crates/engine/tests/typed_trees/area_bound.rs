@@ -391,17 +391,6 @@ fn area_bound_shape_box() {
 /// and its add to the world is logged.
 fn wall_stand_ins(e: &mut Engine) {
     let vtable = with_slots(e, &[(SLOT_ADD_TO_WORLD, PHANTOM_ADD_TO_WORLD)]);
-    e.register_double(PHANTOM_CONSTRUCT, move |e, a| {
-        log(e, PHANTOM_CONSTRUCT, a[0]);
-        log_words(e, PHANTOM_CONSTRUCT, a[1], 1);
-        log_words(e, PHANTOM_CONSTRUCT, a[1] + 0x20, 8);
-        let index = e.mem.u32(NEW_PHANTOMS);
-        e.mem.set_u32(NEW_PHANTOMS, index + 1);
-        let phantom = e.mem.u32(NEW_PHANTOMS + 4 + 4 * (index % 6));
-        e.mem.set_u32(a[0], vtable);
-        e.mem.set_u32(a[0] + 8, phantom);
-        a[0].into_ret()
-    });
     stand_in(e, PHANTOM_ADD_TO_WORLD, 2, |_, _| Ret::default());
 }
 

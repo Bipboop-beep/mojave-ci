@@ -46,10 +46,6 @@ const MODEL_LOADER_QUEUE_MODEL: u32 = 0x0044_4040;
 /// Method of the cell unit (`00546b10`, `thiscall`, `-1, 0`).
 const CELL_UPDATE: u32 = 0x0054_6b10;
 
-/// `cdecl`, no arguments, result in `ST0`: a game setting's float (`011c36d8`).
-const SETTING_FLOAT_A: u32 = 0x0040_df50;
-/// `cdecl`, no arguments, result in `ST0`: a game setting's float (`011c3664`).
-const SETTING_FLOAT_B: u32 = 0x0040_df70;
 /// `cdecl` (`p, q, r, s, v`), result in `ST0`: `((v - r) / (s - r)) * (q - p) + p`.
 const LERP: u32 = 0x004b_3ab0;
 
@@ -936,8 +932,16 @@ pub fn fn_005d3f10(e: &mut Engine, a: ScriptArgs) -> bool {
             e.vcall(actor, ACTOR_SLOT_41C, &args![1.0f32]);
             let hundred = e.global::<f64>(DOUBLE_HUNDRED);
             let blend = (1.0 - f64::from(second_local) / hundred) as f32;
-            let first = e.call(SETTING_FLOAT_A, &args![]).f32();
-            let second = e.call(SETTING_FLOAT_B, &args![]).f32();
+            let first = typed_call!(
+                crate::magic::FAMILY,
+                0x0040_df50,
+                crate::magic::components::query_float_setting(e)
+            );
+            let second = typed_call!(
+                crate::magic::FAMILY,
+                0x0040_df70,
+                crate::magic::components::query_float_setting_2(e)
+            );
             let power = e
                 .call(LERP, &args![second, first, 0.0f32, 1.0f32, blend])
                 .f32();

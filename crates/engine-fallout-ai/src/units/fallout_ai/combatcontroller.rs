@@ -783,7 +783,7 @@ pub fn fn_0097da50(e: &mut Engine, this: Ptr<CombatController>) {
                 0
             };
             e.set(this, CombatController::pCurrentGoal, Ptr::new(goal));
-            fn_009805b0(e, this);
+            e.call(0x0098_05b0, &engine_core::args![this]);
             e.call(0x0099_5830, &args![planner]);
             e.set(this, CombatController::pCombatPlannerData, Ptr::NULL);
             e.call(0x0048_3710, &args![OBJECT_011F15CC]);
@@ -1493,7 +1493,12 @@ pub fn fn_00980090(e: &mut Engine, this: Ptr<CombatController>, action: u32) -> 
             let word = e.mem.u32(POINT_011F426C + 4 * i);
             e.mem.set_u32(point.addr() + 4 * i, word);
         }
-        if fn_009800e0(e, this, action, point.cast()) {
+        if e.call(
+            0x0098_00e0,
+            &engine_core::args![this, action, point.cast::<()>()],
+        )
+        .bool()
+        {
             x87_quiet(e.mem.f32(point.addr() + 4))
         } else {
             0.0
@@ -2006,7 +2011,7 @@ pub fn combat_controller_update_package_data(
             e.call(0x009a_0a40, &args![state]);
         }
         let state = e.get(this, CombatController::pCombatState);
-        fn_00981340(e, state, 2);
+        e.call(0x0098_1340, &engine_core::args![state, 2u32]);
     }
     e.call(PACKAGE_SET_00898200, &args![this, 0u32]);
     e.call(PACKAGE_SET_0067A720, &args![this, 0u32]);

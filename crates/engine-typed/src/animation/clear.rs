@@ -34,7 +34,6 @@ const RTTI_CONTROLLER_KIND: u32 = 0x011f_3714;
 const RTTI_CONTROLLER_FIRST: u32 = 0x011f_36bc;
 const RTTI_CONTROLLER_SECOND: u32 = 0x011f_36e4;
 const RTTI_PALETTE_KIND: u32 = 0x011f_4a04;
-const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
 /// The controllers of an object (`0043b230`, through `first_controller`), the next controller
 /// (`004a8a90`, through `next_controller`), the controller of a kind (`00a5c570`, through
 /// `controller_of_kind`) and its removal (`00a5c480`), the node as node (slot 0xc), child count
@@ -304,10 +303,7 @@ pub fn reload_targets(e: &mut Engine, this: Ptr<Animation>, retarget: u8) {
         let sequence = e.mem.u32(current_sequence_at(this, slot));
         if sequence != 0 {
             let manager = typed_call!(FAMILY, 0x0049_6940, manager_of(e, this));
-            e.call(
-                MANAGER_ACTIVATE,
-                &args![manager, sequence, 0u32, 0u32, 1.0f32, 0.0f32, 0u32],
-            );
+            typed_call!(crate::forms::FAMILY, 0x0047_aab0, crate::forms::components::bgsopencloseform_invoke_sequence_activate(e, crate::word_as(manager), crate::word_as(sequence), 0u8, 0u8, 1.0f32, 0.0f32, 0u32); words manager, sequence, 0u32, 0u32, 1.0f32, 0.0f32, 0u32);
         }
     }
 }

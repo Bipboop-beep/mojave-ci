@@ -88,7 +88,6 @@ const LEVEL_0_BYTE: u32 = 0x011e_01dd;
 /// The game's own process lists (`011e0e80`), which the movement pass walks.
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 const TASKLET_SETTING: u32 = 0x011f_126c;
-const SCRAP_PUSH: u32 = 0x007c_b2e0;
 const TASK_MANAGER: u32 = 0x0120_2df4;
 const TASK_RUN: u32 = 0x00c4_4c90;
 const SLOT_350_TASK: u32 = 0x0096_cf60;
@@ -485,7 +484,15 @@ pub fn update_slot_350(e: &mut Engine, this: Ptr) {
             if actor != 0 && is_actor(e, actor) && processable(e, actor) {
                 if tasklets {
                     e.mem.set_u32(slot, actor);
-                    e.call(SCRAP_PUSH, &args![scrap, slot]);
+                    typed_call!(
+                        FAMILY,
+                        0x007c_b2e0,
+                        super::components::hitdata_update_array_reserve_slot(
+                            e,
+                            crate::word_as(scrap),
+                            crate::word_as(slot)
+                        )
+                    );
                 } else {
                     e.vcall(actor, SLOT_350, &[]);
                 }
@@ -4940,7 +4947,6 @@ pub fn highest_notice_value(e: &mut Engine, this: Ptr, reference: u32, skip_foll
     }
 }
 
-const SPACE_OF: u32 = 0x0057_5ca0;
 const DOOR_OR_CELL_REFERENCE: u32 = 0x0056_9b80;
 const PUT_ACTOR_IN: u32 = 0x0088_d2f0;
 const SET_POSITION: u32 = 0x0057_5830;
@@ -5033,7 +5039,11 @@ pub fn place_actors_in_beds_or_chairs(e: &mut Engine, this: Ptr) {
             0x008c_3c40,
             super::actor_update::update_magic(e, crate::word_as(actor), false, false)
         );
-        let space = e.call(SPACE_OF, &args![actor]).u32();
+        let space = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5ca0,
+            crate::cell_refs::components::tes_object_refr_get_space(e, crate::word_as(actor))
+        );
         let mut chosen = 0u32;
         let mut sleep = 0u8;
         let mut no_marker = false;
@@ -5064,7 +5074,14 @@ pub fn place_actors_in_beds_or_chairs(e: &mut Engine, this: Ptr) {
             let process = process_of(e, actor);
             let patrol = e.vcall(process, 0x274, &[]).u32();
             if patrol != 0 && e.vcall(patrol, 8, &[]).u32() == 0xd {
-                target = e.call(0x009f_3390, &args![patrol]).u32();
+                target = typed_call!(
+                    FAMILY,
+                    0x009f_3390,
+                    super::components::patrol_actor_package_data_get_current_reference(
+                        e,
+                        crate::word_as(patrol)
+                    )
+                );
             }
         }
         let mut location_reference = 0u32;
@@ -5104,7 +5121,11 @@ pub fn place_actors_in_beds_or_chairs(e: &mut Engine, this: Ptr) {
                 0x0056_8680,
                 crate::cell_refs::methods::tes_object_refr_is_furniture(e, crate::word_as(target))
             )
-            && e.call(SPACE_OF, &args![target]).u32() == space;
+            && typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_5ca0,
+                crate::cell_refs::components::tes_object_refr_get_space(e, crate::word_as(target))
+            ) == space;
         let location_usable = !target_usable
             && location_reference != 0
             && typed_call!(
@@ -5115,7 +5136,14 @@ pub fn place_actors_in_beds_or_chairs(e: &mut Engine, this: Ptr) {
                     crate::word_as(location_reference)
                 )
             )
-            && e.call(SPACE_OF, &args![location_reference]).u32() == space;
+            && typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_5ca0,
+                crate::cell_refs::components::tes_object_refr_get_space(
+                    e,
+                    crate::word_as(location_reference)
+                )
+            ) == space;
         if target_usable || location_usable {
             chosen = if target_usable {
                 target
@@ -5158,7 +5186,14 @@ pub fn place_actors_in_beds_or_chairs(e: &mut Engine, this: Ptr) {
                 let item = node_item(e, node);
                 let furniture = e.mem.u32(item);
                 let mut removed = false;
-                if e.call(SPACE_OF, &args![furniture]).u32() == space
+                if typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_5ca0,
+                    crate::cell_refs::components::tes_object_refr_get_space(
+                        e,
+                        crate::word_as(furniture)
+                    )
+                ) == space
                     && furniture_allowed(e, furniture, actor)
                 {
                     let base =
@@ -5222,7 +5257,14 @@ pub fn place_actors_in_beds_or_chairs(e: &mut Engine, this: Ptr) {
                 let item = node_item(e, node);
                 let furniture = e.mem.u32(item);
                 let mut removed = false;
-                if e.call(SPACE_OF, &args![furniture]).u32() == space
+                if typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_5ca0,
+                    crate::cell_refs::components::tes_object_refr_get_space(
+                        e,
+                        crate::word_as(furniture)
+                    )
+                ) == space
                     && furniture != 0
                     && furniture_allowed(e, furniture, actor)
                 {

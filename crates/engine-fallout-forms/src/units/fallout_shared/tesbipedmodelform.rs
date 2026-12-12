@@ -515,7 +515,8 @@ pub fn tes_biped_model_form_get_biped_tes_model(e: &mut Engine, form: u32, refer
         return biped + 0xc;
     }
     let sex = owner_sex(e, reference);
-    tes_biped_model_form_get_biped_tes_model_ov2(e, Ptr::new(biped), sex)
+    e.call(0x0048_1150, &engine_core::args![Ptr::<()>::new(biped), sex])
+        .u32()
 }
 
 // Translated from 00481190 (decompiled, FalloutNV.exe 1.4.0.525)

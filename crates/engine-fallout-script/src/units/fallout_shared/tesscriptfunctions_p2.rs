@@ -900,7 +900,9 @@ pub fn script_pick_ref_by_id_function(e: &mut Engine, a: ScriptArgs) -> bool {
     );
     let line = setting_value(e, PICK_REF_LINE_SETTING) - 1;
     let lines = e.call(0x005b_d5b0, &[]).u32();
-    let entry = fn_005bd5c0(e, lines, line as u32);
+    let entry = e
+        .call(0x005b_d5c0, &engine_core::args![lines, line as u32])
+        .u32();
     let position = e
         .call(0x005b_d580, &engine_core::args![Ptr::<()>::new(entry)])
         .f32();

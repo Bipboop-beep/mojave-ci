@@ -74,7 +74,6 @@ const TIME_STAMP_SAVE: u32 = 0x009a_5f90;
 const TIME_STAMP_LOAD: u32 = 0x009a_5ff0;
 const REMOVE_OLD_HITS: u32 = 0x0043_5e40;
 const MODEL_SWAP_INDEX: u32 = 0x0047_5920;
-const MODEL_SWAP_OF_INDEX: u32 = 0x0047_59a0;
 const MAGIC_ITEM_ID: u32 = 0x0040_a1e0;
 const MAGIC_ITEM_OF: u32 = 0x0040_a250;
 const TELEPORT_NEW: u32 = 0x0043_a160;
@@ -1108,7 +1107,15 @@ fn load_payload(
             e.mem.set_u32(extra.wrapping_add(0x10), form);
             let index = load_value(e, buffer, 4, Some(u32::MAX));
             if form != 0 {
-                let swap = e.call(MODEL_SWAP_OF_INDEX, &args![form, index]).u32();
+                let swap = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_59a0,
+                    crate::forms::components::bgsdestructibleobjectform_query_c_num_stages(
+                        e,
+                        crate::word_as(form),
+                        crate::word_as(index)
+                    )
+                );
                 e.mem.set_u32(extra.wrapping_add(0x0c), swap);
             }
             if word_at(e, extra, 0x10) != 0 && word_at(e, extra, 0x0c) != 0 {

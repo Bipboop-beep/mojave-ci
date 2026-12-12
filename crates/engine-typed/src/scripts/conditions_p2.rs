@@ -53,10 +53,6 @@ const FORM_TYPE_SPEAKER_SOURCE: u32 = 0x16;
 const FORM_TYPE_ARMOR: u32 = 0x18;
 /// The name of a reference (`this` the reference).
 const REF_GET_NAME: u32 = 0x0055_d520;
-/// `TESObjectCELL::GetOwner`.
-const CELL_GET_OWNER: u32 = 0x0054_6a40;
-/// `TESObjectCELL::GetWaterType`.
-const CELL_GET_WATER_TYPE: u32 = 0x0054_7770;
 
 /// The table of pointers `fn_005a3370` indexes; the value is at `+4` of the entry.
 const MISC_STAT_TABLE: u32 = 0x011c_6d50;
@@ -362,7 +358,14 @@ pub fn script_get_cell_ownership_condition_function(
     owner: Ptr,
     result: Ptr,
 ) -> bool {
-    if e.call(CELL_GET_OWNER, &args![cell]).ptr::<()>() == owner {
+    if engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_6a40,
+        crate::cell_refs::components::tes_object_cell_get_owner(e, crate::word_as(cell))
+    ))
+    .ptr::<()>()
+        == owner
+    {
         set_result(e, result, 1.0);
     }
     // "%s is not the owner" / "%s is the owner"
@@ -738,17 +741,28 @@ pub fn script_is_in_dangerous_water_condition_function(
             0x008d_6f30,
             crate::ai_queries::queries::word_at_40(e, crate::word_as(actor))
         );
-        if !e
-            .call(CELL_GET_WATER_TYPE, &args![cell])
-            .ptr::<()>()
-            .is_null()
+        if !engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_7770,
+            crate::cell_refs::components::tes_object_cell_get_water_type(e, crate::word_as(cell))
+        ))
+        .ptr::<()>()
+        .is_null()
         {
             let cell = typed_call!(
                 crate::ai_queries::FAMILY,
                 0x008d_6f30,
                 crate::ai_queries::queries::word_at_40(e, crate::word_as(actor))
             );
-            let water = e.call(CELL_GET_WATER_TYPE, &args![cell]).u32();
+            let water = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_7770,
+                crate::cell_refs::components::tes_object_cell_get_water_type(
+                    e,
+                    crate::word_as(cell)
+                )
+            )
+            .addr();
             if typed_call!(
                 crate::forms::FAMILY,
                 0x0058_0060,
@@ -1133,7 +1147,14 @@ pub fn script_get_causeof_death_condition_function(
 ) -> bool {
     set_minus_one(e, result);
     if e.vcall(reference.addr(), VSLOT_IS_ACTOR, &args![]).bool() {
-        let cause = e.call(REF_GET_CAUSE_OF_DEATH, &args![reference]).i32();
+        let cause = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_30d0,
+            crate::cell_refs::components::tesobjectrefr_query_in_order_4(
+                e,
+                crate::word_as(reference)
+            )
+        );
         set_result(e, result, cause as f64);
     }
     if trace_enabled(e) {
@@ -1155,7 +1176,17 @@ pub fn script_is_limb_gone_condition_function(
 ) -> bool {
     set_result(e, result, 0.0);
     let actor = actor_of(e, reference);
-    if !actor.is_null() && e.call(REF_GET_DISMEMBERED, &args![actor, param1]).bool() {
+    if !actor.is_null()
+        && typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_3090,
+            crate::cell_refs::components::tes_object_refr_get_dismembered(
+                e,
+                crate::word_as(actor),
+                crate::word_as(param1)
+            )
+        )
+    {
         set_result(e, result, 1.0);
     }
     true
@@ -1173,7 +1204,14 @@ pub fn script_get_killing_blow_limb_condition_function(
 ) -> bool {
     set_minus_one(e, result);
     if e.vcall(reference.addr(), VSLOT_IS_ACTOR, &args![]).bool() {
-        let limb = e.call(REF_GET_LAST_HIT_LIMB, &args![reference]).i32();
+        let limb = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_3110,
+            crate::cell_refs::components::tes_object_refr_get_last_hit_limb(
+                e,
+                crate::word_as(reference)
+            )
+        );
         set_result(e, result, limb as f64);
     }
     if trace_enabled(e) {
@@ -1594,8 +1632,3 @@ const PROCESS_LISTS: u32 = 0x011e_0e80;
 const PROCESS_LISTS_TEST_REFERENCE: u32 = 0x0097_3d50;
 /// Virtual (vtable `+0x2d0`) on a reference: the emotion.
 const VSLOT_EMOTION: u32 = 0x2d0;
-/// `TESObjectREFR` getters (`this` the reference): the cause of death, the dismembered test
-/// (one limb argument) and the last hit limb.
-const REF_GET_CAUSE_OF_DEATH: u32 = 0x0057_30d0;
-const REF_GET_DISMEMBERED: u32 = 0x0057_3090;
-const REF_GET_LAST_HIT_LIMB: u32 = 0x0057_3110;

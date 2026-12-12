@@ -33,12 +33,6 @@ const CONSTRAINT_OWNER_VTABLE: u32 = 0x010c_cebc;
 const BASE_STATISTICS_LABEL: u32 = 0x0126_902c;
 const LABEL_AGENT_PTR: u32 = 0x010d_086c;
 const LABEL_AGENTS: u32 = 0x010d_0864;
-/// `hkpPhantom::calcContentStatistics` (`00d07cf0`), `hkpPhantom::~hkpPhantom`
-/// (`00d08130`), `hkpShapePhantom::deallocateInternalArrays` (`00c9e820`), the
-/// `hkpShapePhantom` constructor (`00c9ea40`), `hkStatisticsCollector::getAllocatedSize`
-/// (`00d06f80`) and `hkpWorldObject::copyProperties` (`00ca92a0`).
-const PHANTOM_CALC_CONTENT_STATISTICS: u32 = 0x00d0_7cf0;
-const PHANTOM_DESTRUCTOR: u32 = 0x00d0_8130;
 const SHAPE_PHANTOM_CONSTRUCTOR: u32 = 0x00c9_ea40;
 const STATISTICS_ALLOCATED_SIZE: u32 = 0x00d0_6f80;
 
@@ -343,9 +337,15 @@ pub fn remove_overlapping_collidable(e: &mut Engine, this: Ptr, collidable: Ptr)
 pub fn calc_content_statistics(e: &mut Engine, this: Ptr, collector: Ptr, _unused_2: u32) {
     let this = this.addr();
     let collector = collector.addr();
-    e.call(
-        PHANTOM_CALC_CONTENT_STATISTICS,
-        &args![this, collector, BASE_STATISTICS_LABEL],
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d0_7cf0,
+        crate::havok::components::hkp_phantom_calc_content_statistics(
+            e,
+            crate::word_as(this),
+            crate::word_as(collector),
+            crate::word_as(BASE_STATISTICS_LABEL)
+        )
     );
     let capacity = e.mem.u32(this + LIST + 8);
     if (capacity as i32) >= 0 || e.mem.u8(collector + 0x10) != 0 {
@@ -443,7 +443,11 @@ pub fn destructor(e: &mut Engine, this: Ptr) {
     free_list_storage(e, this);
     e.mem.set_u32(this + LIST, 0);
     e.mem.set_u32(this + LIST + 8, 0x8000_0000);
-    e.call(PHANTOM_DESTRUCTOR, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d0_8130,
+        crate::havok::components::hkp_phantom_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00d4cf10

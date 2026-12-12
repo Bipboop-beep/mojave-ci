@@ -3362,17 +3362,19 @@ fn add_plugin_file(e: &mut Engine, this: Ptr<TESDataHandler>, directory: Ptr, fr
     };
     e.mem.set_u32(file_slot, file);
     e.call(FILE_CLOSE, &args![file]);
-    fn_00462d40(
-        e,
-        Ptr::new(file_name),
-        Ptr::NULL,
-        0,
-        Ptr::NULL,
-        0,
-        Ptr::new(base_name),
-        0x104,
-        Ptr::new(frame + SCAN_EXTENSION),
-        0x10,
+    e.call(
+        0x0046_2d40,
+        &engine_core::args![
+            Ptr::<()>::new(file_name),
+            Ptr::<()>::NULL,
+            0u32,
+            Ptr::<()>::NULL,
+            0u32,
+            Ptr::<()>::new(base_name),
+            0x104u32,
+            Ptr::<()>::new(frame + SCAN_EXTENSION),
+            0x10u32
+        ],
     );
     e.call(
         FORMAT_S,
@@ -6744,7 +6746,7 @@ pub fn tes_data_handler_check_textures_recurse(
     if e.vcall(node, 0x1c, &args![]).u32() != 0 {
         let alpha = e.call(NODE_GET_PROPERTY, &args![node, 3u32]).u32();
         let property = e.call(NODE_GET_PROPERTY, &args![node, 5u32]).u32();
-        let texturing = Ptr::new(
+        let texturing = Ptr::<()>::new(
             e.call(PROPERTY_CAST, &args![TEXTURING_PROPERTY_RTTI, property])
                 .u32(),
         );
@@ -6752,23 +6754,14 @@ pub fn tes_data_handler_check_textures_recurse(
             return;
         }
         let has_alpha = (alpha != 0) as u32;
-        let maps = [
-            (fn_0046eb20(e, texturing), DETAIL_MAP_NAME),
-            (fn_0046eb80(e, texturing), BUMP_MAP_NAME),
-            (fn_0046eb60(e, texturing), GLOW_MAP_NAME),
-            (fn_0046eb40(e, texturing), GLOSS_MAP_NAME),
-            (fn_0046eb00(e, texturing), DARK_MAP_NAME),
-        ];
-        // The game reads each map just before it hands it over.
-        let _ = maps;
         for (read, name) in [
-            (fn_0046eb20 as fn(&mut Engine, Ptr) -> u32, DETAIL_MAP_NAME),
-            (fn_0046eb80, BUMP_MAP_NAME),
-            (fn_0046eb60, GLOW_MAP_NAME),
-            (fn_0046eb40, GLOSS_MAP_NAME),
-            (fn_0046eb00, DARK_MAP_NAME),
+            (0x0046_eb20, DETAIL_MAP_NAME),
+            (0x0046_eb80, BUMP_MAP_NAME),
+            (0x0046_eb60, GLOW_MAP_NAME),
+            (0x0046_eb40, GLOSS_MAP_NAME),
+            (0x0046_eb00, DARK_MAP_NAME),
         ] {
-            let map = read(e, texturing);
+            let map = e.call(read, &args![texturing]).u32();
             e.call(
                 0x0046_e8e0,
                 &engine_core::args![this, map, node, name, path, has_alpha],
@@ -6776,7 +6769,9 @@ pub fn tes_data_handler_check_textures_recurse(
         }
         let mut index = 0u32;
         while index < fn_0046ebd0(e, texturing) as u32 {
-            let map = fn_0046eba0(e, texturing, index);
+            let map = e
+                .call(0x0046_eba0, &engine_core::args![texturing, index])
+                .u32();
             e.call(
                 0x0046_e8e0,
                 &engine_core::args![this, map, node, DECAL_MAP_NAME, path, has_alpha],
@@ -7251,17 +7246,19 @@ fn report_missing_model(
     let directory = frame + MODEL_FRAME_DIRECTORY;
     let extension = frame + MODEL_FRAME_EXTENSION;
     let model_path = e.vcall(model, 0x14, &args![]).u32();
-    fn_00462d40(
-        e,
-        Ptr::new(model_path),
-        Ptr::new(drive),
-        3,
-        Ptr::new(directory),
-        0x104,
-        Ptr::new(name),
-        0x200,
-        Ptr::new(extension),
-        0x100,
+    e.call(
+        0x0046_2d40,
+        &engine_core::args![
+            Ptr::<()>::new(model_path),
+            Ptr::<()>::new(drive),
+            3u32,
+            Ptr::<()>::new(directory),
+            0x104u32,
+            Ptr::<()>::new(name),
+            0x200u32,
+            Ptr::<()>::new(extension),
+            0x100u32
+        ],
     );
     e.call(
         FORMAT_S,

@@ -4,12 +4,21 @@ use engine_core::{args, entry, AbiFn, Engine, Ptr};
 fn component_stream_ready(e: &mut Engine, this: u32) -> bool {
     const STEP: u32 = 0x108;
     let stream = e.mem.u32(this.wrapping_add(STEP));
-    (stream != 0) && e.call(0x0089_05f0, &args![stream]).bool()
+    (stream != 0)
+        && (engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0089_05f0,
+            crate::ai::actor_p2_trap::byte_at_2c(e, crate::word_as(stream))
+        ) != 0)
 }
 
 fn component_free_if(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     if (flags & 1) != 0 {
-        e.call(0x0040_1030, &args![this]);
+        engine_core::typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
     }
     this
 }
@@ -28,7 +37,16 @@ fn component_map_base_construct(e: &mut Engine, this: Ptr, vtable: u32, bucket_c
     e.mem.set_u32(t + FIELD_8, table);
     let bytes = e.mem.u32(t + FIELD_4) << SHIFT;
     let table = e.mem.u32(t + FIELD_8);
-    e.call(0x0040_3d30, &args![table, 0u32, bytes]);
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(
+            e,
+            crate::word_as(table),
+            crate::word_as(0u32),
+            crate::word_as(bytes)
+        )
+    );
     this
 }
 
@@ -40,7 +58,7 @@ fn component_array_element(e: &mut Engine, this: Ptr, index: u32) -> u32 {
 }
 
 fn component_array_size(e: &mut Engine, array: u32) -> u32 {
-    e.call(0x0065_8930, &args![array]).u32()
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x0065_8930, crate::dispatch::scene::array_size(e, crate::word_as(array)); registers array).u32()
 }
 
 // Typed from 0082d6a0
@@ -93,7 +111,11 @@ pub fn bgs_reconstruct_forms_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0084_11f0, &args![this]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_11f0,
+        crate::main_unit::lifecycle::bgs_reconstruct_forms_map_destruct(e, crate::word_as(this))
+    );
     component_free_if(e, this, flags)
 }
 
@@ -149,25 +171,44 @@ pub fn bgs_reconstruct_forms_in_file_map_scalar_deleting_destructor(
 
 // Typed from 008431f0
 pub fn bgs_offset_data_array_destruct(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0084_3220, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_3220,
+        crate::dispatch::forward::bgsreconstructformsinallfilesmap_forward(e, crate::word_as(this))
+    );
     component_free_if(e, this, flags)
 }
 
 // Typed from 00844180
 pub fn ni_t_map_form_data_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0084_4470, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0084_4470,
+        crate::ai::operations::ni_t_map_base_destruct(e, crate::word_as(this))
+    );
     component_free_if(e, this, flags)
 }
 
 // Typed from 008441b0
 pub fn ni_t_map_forms_map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0084_4600, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0084_4600,
+        crate::ai::operations::ni_t_map_base_destruct_2(e, crate::word_as(this))
+    );
     component_free_if(e, this, flags)
 }
 
 // Typed from 008441e0
 pub fn ni_t_map_cells_map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0084_47e0, &args![this]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_47e0,
+        crate::main_unit::lifecycle::bgsreconstructformsinallfilesmap_destruct(
+            e,
+            crate::word_as(this)
+        )
+    );
     component_free_if(e, this, flags)
 }
 
@@ -177,7 +218,14 @@ pub fn ni_t_map_sub_blocks_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0084_48e0, &args![this]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_48e0,
+        crate::main_unit::lifecycle::bgsreconstructformsinallfilesmap_destruct_2(
+            e,
+            crate::word_as(this)
+        )
+    );
     component_free_if(e, this, flags)
 }
 
@@ -187,13 +235,27 @@ pub fn ni_t_map_cell_blocks_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0084_49e0, &args![this]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_49e0,
+        crate::main_unit::lifecycle::bgsreconstructformsinallfilesmap_destruct_3(
+            e,
+            crate::word_as(this)
+        )
+    );
     component_free_if(e, this, flags)
 }
 
 // Typed from 00844270
 pub fn ni_t_map_file_map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0084_4e20, &args![this]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_4e20,
+        crate::main_unit::lifecycle::bgsreconstructformsinallfilesmap_destruct_4(
+            e,
+            crate::word_as(this)
+        )
+    );
     component_free_if(e, this, flags)
 }
 
@@ -236,12 +298,25 @@ pub fn bgsreconstructformsinallfilesmap_update_array_next_index(
     const FIELD_4: u32 = 4;
     const STRIDE: u32 = 8;
     let t = this.addr();
-    let index = e.call(0x0084_5460, &args![this]).u32();
+    let index = engine_core::typed_call!(
+        crate::save::FAMILY,
+        0x0084_5460,
+        crate::save::run_00845230::fn_00845460(e, crate::word_as(this))
+    );
     let element = e
         .mem
         .u32(t + FIELD_4)
         .wrapping_add(index.wrapping_mul(STRIDE));
-    e.call(0x0084_5300, &args![this, element, 1u32]);
+    engine_core::typed_call!(
+        crate::save::FAMILY,
+        0x0084_5300,
+        crate::save::run_00845230::fn_00845300(
+            e,
+            crate::word_as(this),
+            crate::word_as(element),
+            1u32
+        )
+    );
     let first = e.mem.u32(source);
     let second = e.mem.u32(source + FIELD_4);
     let element = e
@@ -259,7 +334,11 @@ pub fn ni_t_map_base_form_data_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0084_44d0, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0084_44d0,
+        crate::ai::components::destruct(e, crate::word_as(this))
+    );
     component_free_if(e, this, flags)
 }
 
@@ -269,7 +348,11 @@ pub fn ni_t_map_base_forms_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0084_4660, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0084_4660,
+        crate::ai::components::destruct_2(e, crate::word_as(this))
+    );
     component_free_if(e, this, flags)
 }
 
@@ -279,7 +362,11 @@ pub fn ni_t_map_base_cells_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0084_4840, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_4840,
+        crate::dispatch::lifecycle::destruct(e, crate::word_as(this))
+    );
     component_free_if(e, this, flags)
 }
 
@@ -289,7 +376,11 @@ pub fn ni_t_map_base_sub_blocks_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0084_4940, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_4940,
+        crate::dispatch::lifecycle::destruct_2(e, crate::word_as(this))
+    );
     component_free_if(e, this, flags)
 }
 
@@ -299,7 +390,11 @@ pub fn ni_t_map_base_cell_blocks_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0084_4a40, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_4a40,
+        crate::dispatch::lifecycle::destruct_3(e, crate::word_as(this))
+    );
     component_free_if(e, this, flags)
 }
 
@@ -309,7 +404,11 @@ pub fn bs_simple_array_form_data_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0084_4ac0, &args![this]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_4ac0,
+        crate::main_unit::lifecycle::bs_simple_array_destruct(e, crate::word_as(this))
+    );
     component_free_if(e, this, flags)
 }
 
@@ -319,7 +418,11 @@ pub fn ni_t_map_base_file_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0084_4e80, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_4e80,
+        crate::dispatch::lifecycle::destruct_4(e, crate::word_as(this))
+    );
     component_free_if(e, this, flags)
 }
 
@@ -329,7 +432,11 @@ pub fn bs_simple_array_offset_data_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0084_4fa0, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0084_4fa0,
+        crate::dispatch::lifecycle::bs_simple_array_destruct(e, crate::word_as(this))
+    );
     component_free_if(e, this, flags)
 }
 
@@ -346,13 +453,21 @@ pub fn appmemory_get(e: &mut Engine, this: Ptr, index: u32) -> u32 {
 // Typed from 00866dc0
 pub fn appmemory_query(e: &mut Engine, this: Ptr, index: u32) -> u32 {
     let element = component_array_element(e, this, index);
-    e.call(0x0044_2530, &args![element]).u32()
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_2530,
+        crate::cell_refs::queue::release_second(e, crate::word_as(element))
+    )
 }
 
 // Typed from 00866de0
 pub fn appmemory_query_2(e: &mut Engine, this: Ptr, index: u32) -> u32 {
     let element = component_array_element(e, this, index);
-    e.call(0x0044_24c0, &args![element]).u32()
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_24c0,
+        crate::cell_refs::queue::wait_first(e, crate::word_as(element))
+    )
 }
 
 // Typed from 00868d10
@@ -361,14 +476,39 @@ pub fn garbage_collector_clear_temp_effects(e: &mut Engine) {
     const MODEL_LOADER: u32 = 0x011c_3b3c;
     const NAME_CLEAR_TEMP_EFFECTS: u32 = 0x0108_279c;
     if (component_array_size(e, EFFECT_GARBAGE_FLAG_SET) != 0)
-        && e.call(0x0086_8250, &args![Ptr::<()>::new(e.mem.u32(MODEL_LOADER))])
-            .bool()
+        && engine_core::typed_call!(
+            crate::garbage::FAMILY,
+            0x0086_8250,
+            crate::garbage::collector::fn_00868250(
+                e,
+                crate::word_as(Ptr::<()>::new(e.mem.u32(MODEL_LOADER)))
+            )
+        )
     {
-        e.call(0x0086_7f50, &args![NAME_CLEAR_TEMP_EFFECTS]);
-        e.call(0x004d_ffa0, &args![Ptr::<()>::new(EFFECT_GARBAGE_FLAG_SET)]);
+        engine_core::typed_call!(
+            crate::garbage::FAMILY,
+            0x0086_7f50,
+            crate::garbage::collector::fn_00867f50(e, crate::word_as(NAME_CLEAR_TEMP_EFFECTS))
+        );
+        engine_core::typed_call!(
+            crate::garbage::FAMILY,
+            0x004d_ffa0,
+            crate::garbage::collector::ni_t_array_ni_pointer_bs_temp_effect_remove_all(
+                e,
+                crate::word_as(Ptr::<()>::new(EFFECT_GARBAGE_FLAG_SET))
+            )
+        );
         let model_loader = e.mem.u32(MODEL_LOADER);
-        e.call(0x004a_af10, &args![model_loader]);
-        e.call(0x0086_7f80, &args![]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_af10,
+            crate::cell_refs::lifecycle::model_loader_invoke_2(e, crate::word_as(model_loader))
+        );
+        engine_core::typed_call!(
+            crate::garbage::FAMILY,
+            0x0086_7f80,
+            crate::garbage::collector::fn_00867f80(e)
+        );
     }
 }
 
@@ -377,7 +517,11 @@ pub fn int_seen_data_get_save_size(e: &mut Engine, this: Ptr, nested: u8) -> u16
     const STEP: u16 = 2;
     const P_NEXT_SECTION: u32 = 0x28;
     const SLOT: u32 = 8;
-    let mut size = e.call(0x0087_a030, &args![this.addr(), 0u32]).u16();
+    let mut size = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0087_a030,
+        crate::dispatch::misc_018::fn_0087a030(e, crate::word_as(this.addr()), 0u32)
+    );
     if nested == 0 {
         size = size.wrapping_add(STEP);
     }

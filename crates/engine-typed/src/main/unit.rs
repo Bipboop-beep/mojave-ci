@@ -115,7 +115,6 @@ const DATA_ARRAY_B: u32 = 0xb04;
 /// the 16 bits at +0x0A); `SetAtGrow(index, address of the value)` (`00470000`); remove the
 /// element at an index (`009e98d0`).
 const ARRAY_ADD: u32 = 0x0087_7a50;
-const ARRAY_REMOVE_AT: u32 = 0x009e_98d0;
 
 // Typed from 0086a480
 pub fn shader_timer(e: &mut Engine, mode: i32) -> f32 {
@@ -1747,7 +1746,15 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         crate::forms::operations::ini_pref_setting_collection_read_global(e)
     )
     .addr();
-    e.call(0x005e_01b0, &args![object, package]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_01b0,
+        crate::scripts::components::tesscriptfunctions_test_setting_step(
+            e,
+            crate::word_as(object),
+            crate::word_as(package)
+        )
+    );
     let renderer = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
@@ -1916,8 +1923,24 @@ pub fn fn_0086bb20(e: &mut Engine, this: Ptr, key: u32) -> bool {
     if index == u32::MAX {
         return false;
     }
-    e.call(ARRAY_REMOVE_AT, &args![this.addr() + KEY_ARRAY_A, index]);
-    e.call(ARRAY_REMOVE_AT, &args![this.addr() + DATA_ARRAY_A, index]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x009e_98d0,
+        crate::ai::components::detailedactorpathhandler_get_m_us_size(
+            e,
+            crate::word_as(this.addr() + KEY_ARRAY_A),
+            crate::word_as(index)
+        )
+    );
+    typed_call!(
+        crate::ai::FAMILY,
+        0x009e_98d0,
+        crate::ai::components::detailedactorpathhandler_get_m_us_size(
+            e,
+            crate::word_as(this.addr() + DATA_ARRAY_A),
+            crate::word_as(index)
+        )
+    );
     true
 }
 
@@ -1938,8 +1961,24 @@ pub fn fn_0086bc10(e: &mut Engine, this: Ptr, key: u32) -> bool {
     if index == u32::MAX {
         return false;
     }
-    e.call(ARRAY_REMOVE_AT, &args![this.addr() + KEY_ARRAY_B, index]);
-    e.call(ARRAY_REMOVE_AT, &args![this.addr() + DATA_ARRAY_B, index]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x009e_98d0,
+        crate::ai::components::detailedactorpathhandler_get_m_us_size(
+            e,
+            crate::word_as(this.addr() + KEY_ARRAY_B),
+            crate::word_as(index)
+        )
+    );
+    typed_call!(
+        crate::ai::FAMILY,
+        0x009e_98d0,
+        crate::ai::components::detailedactorpathhandler_get_m_us_size(
+            e,
+            crate::word_as(this.addr() + DATA_ARRAY_B),
+            crate::word_as(index)
+        )
+    );
     true
 }
 
@@ -2235,7 +2274,11 @@ pub fn fn_0086c010(e: &mut Engine) {
         0x004e_3270,
         crate::game_update::image_space::image_space_manager(e)
     );
-    let entry = e.call(0x004e_bbc0, &args![object, 0xcu32]).u32();
+    let entry = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004e_bbc0,
+        crate::cell_refs::components::teswater_get_offset(e, crate::word_as(object), 0xcu32)
+    );
     typed_call!(
         crate::scripts::FAMILY,
         0x005b_9f80,
@@ -3249,7 +3292,7 @@ fn init_tes_body(e: &mut Engine, this: u32, node: u32, scope: u32) {
                 let handler = e.global::<u32>(DATA_HANDLER);
                 let file = e.call(0x0046_2f40, &args![handler, name]).u32();
                 if file != 0 {
-                    e.call(0x0047_1d00, &args![file, 1u32]);
+                    typed_call!(crate::forms::FAMILY, 0x0047_1d00, crate::forms::components::tesfile_clear_flag_bit_4(e, crate::word_as(file), true); words file, 1u32);
                     found_file = true;
                 }
             }
@@ -3274,7 +3317,7 @@ fn init_tes_body(e: &mut Engine, this: u32, node: u32, scope: u32) {
         let handler = e.global::<u32>(DATA_HANDLER);
         let file = e.call(0x0046_2f40, &args![handler, 0x0108_2ba0u32]).u32();
         if file != 0 {
-            e.call(0x0047_1d00, &args![file, 1u32]);
+            typed_call!(crate::forms::FAMILY, 0x0047_1d00, crate::forms::components::tesfile_clear_flag_bit_4(e, crate::word_as(file), true); words file, 1u32);
         }
     }
     scope_begin(e, scope, 0x34, 0xecb);
@@ -3776,8 +3819,16 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
     name_object(e, 0x0101_fe78, |e| pointer_get(e, WEATHER_NODE_HOLDER));
     let held = pointer_get(e, WEATHER_NODE_HOLDER);
     set_child(e, root, 1, held);
-    e.call(0x004d_c5c0, &args![]);
-    e.call(0x004d_c650, &args![]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_c5c0,
+        crate::cell_refs::components::renderer_invoke_menu_scene_graph(e)
+    );
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_c650,
+        crate::cell_refs::components::renderer_invoke_menu_3d_scene_graph(e)
+    );
 
     // The LOD nodes.
     let lod_root = allocate_and_construct(e, ALLOCATE_SCENE_OBJECT, 0xb8, |e, block| {
@@ -4449,7 +4500,11 @@ pub fn fn_0086e650(e: &mut Engine, this: Ptr) {
         );
     }
     e.call(0x0086_8850, &args![]);
-    e.call(0x0086_8d10, &args![]);
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x0086_8d10,
+        crate::main_unit::components::garbage_collector_clear_temp_effects(e)
+    );
     let paused = byte_flag(e, IN_MENU_FLAG) || main_flag(e, this, MAIN_FREEZE_TIME);
     let scene_data = typed_call!(
         crate::forms::FAMILY,

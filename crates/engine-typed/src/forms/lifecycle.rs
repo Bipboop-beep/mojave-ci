@@ -5378,7 +5378,11 @@ pub fn create_form_of_type_construct_27(e: &mut Engine, this: Ptr) -> Ptr {
     );
     e.mem.set_u32(base, VTABLE);
     e.mem.set_u32(base + OFFSET_18, VTABLE_2);
-    e.call(0x0059_3240, &args![base + OFFSET_54]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0059_3240,
+        crate::forms::components::construct_4(e, crate::word_as(base + OFFSET_54))
+    );
     e.call(0x004f_15a0, &args![this, ARGUMENT_2]);
     engine_core::typed_call!(
         crate::forms::FAMILY,

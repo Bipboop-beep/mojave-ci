@@ -1866,10 +1866,8 @@ pub fn flash_update(e: &mut Engine, this: Ptr, elapsed: f32, reference: Ptr) {
     }
 }
 
-const CELL_NODE: u32 = 0x0054_97a0;
 const SET_FADE_ALPHA: u32 = 0x00b6_bb30;
 const SET_SCALE: u32 = 0x0044_0490;
-const WEAPON_FIRE_NODE: u32 = 0x0052_5700;
 const PRINT_WARNING: u32 = 0x005b_5e40;
 const WARNING_TEXT: u32 = 0x0109_0010;
 const WARNING_ONCE: u32 = 0x011a_59bc;
@@ -1924,7 +1922,16 @@ pub fn flash_position_3d(e: &mut Engine, this: Ptr, reference: Ptr) {
     } else if e.mem.u32(flash.wrapping_add(FLASH_WEAPON)) != 0 {
         let root = actor_frame::reference_3d(e, reference);
         let weapon = e.mem.u32(flash.wrapping_add(FLASH_WEAPON));
-        e.call(WEAPON_FIRE_NODE, &args![weapon, root]).u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0052_5700,
+            crate::forms::components::tes_object_weap_get_fire_node(
+                e,
+                crate::word_as(weapon),
+                crate::word_as(root)
+            )
+        )
+        .addr()
     } else {
         0
     };
@@ -2039,7 +2046,12 @@ fn position_in_frame(
     } else {
         copy_words(e, local, world_transform(fire_node), 13);
         let cell = e.mem.u32(reference.wrapping_add(0x40));
-        e.call(CELL_NODE, &args![cell]).u32()
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_97a0,
+            crate::cell_refs::components::tesobjectcell_query_argument(e, crate::word_as(cell))
+        )
+        .addr()
     };
     if parent != 0 {
         let node = flash_node(e, flash);
@@ -2239,7 +2251,16 @@ pub fn actor_fire_node(e: &mut Engine, this: Ptr) -> u32 {
         super::actor_update::current_weapon(e, Ptr::new(actor))
     );
     let node = if weapon != 0 {
-        e.call(WEAPON_FIRE_NODE, &args![weapon, scene]).u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0052_5700,
+            crate::forms::components::tes_object_weap_get_fire_node(
+                e,
+                crate::word_as(weapon),
+                crate::word_as(scene)
+            )
+        )
+        .addr()
     } else {
         typed_call!(
             crate::dispatch::FAMILY,

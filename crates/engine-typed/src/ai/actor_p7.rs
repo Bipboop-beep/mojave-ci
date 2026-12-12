@@ -124,8 +124,6 @@ const SPRINTF: u32 = 0x00ec_623a;
 /// The package's flag 0x200000 (`00441b00`), the setters of its flags 2 and 4 (`00826b40`,
 /// `00826b90`) and of its word +0x18 (`00984f60`).
 const PACKAGE_GET_FLAG_200000: u32 = 0x0044_1b00;
-const PACKAGE_SET_FLAG_2: u32 = 0x0082_6b40;
-const PACKAGE_SET_FLAG_4: u32 = 0x0082_6b90;
 /// The comparison `008c1680` searches the member array with.
 const ARRAY_COMPARE_CALLBACK: u32 = 0x009a_3830;
 const SIMPLE_ARRAY_VTABLE: u32 = 0x0108_4fec;
@@ -838,8 +836,8 @@ fn build_alarm_package(
             .u8();
         set_flag_200000(e, alarm, bit);
     }
-    e.call(PACKAGE_SET_FLAG_2, &args![alarm, 1u32]);
-    e.call(PACKAGE_SET_FLAG_4, &args![alarm, 1u32]);
+    typed_call!(crate::magic::FAMILY, 0x0082_6b40, crate::magic::components::reanimateeffect_set(e, crate::word_as(alarm), true); words alarm, 1u32);
+    typed_call!(crate::magic::FAMILY, 0x0082_6b90, crate::magic::components::reanimateeffect_set_2(e, crate::word_as(alarm), true); words alarm, 1u32);
     locate_package(e, alarm, record, reference);
     target_package(e, alarm);
     typed_call!(
@@ -899,8 +897,8 @@ fn start_target_package(
         forms::package::create_package(e, package_kind)
     );
     set_pack_type(e, package, package_kind);
-    e.call(PACKAGE_SET_FLAG_2, &args![package, 1u32]);
-    e.call(PACKAGE_SET_FLAG_4, &args![package, 1u32]);
+    typed_call!(crate::magic::FAMILY, 0x0082_6b40, crate::magic::components::reanimateeffect_set(e, crate::word_as(package), true); words package, 1u32);
+    typed_call!(crate::magic::FAMILY, 0x0082_6b90, crate::magic::components::reanimateeffect_set_2(e, crate::word_as(package), true); words package, 1u32);
     locate_package(e, package, 0, target);
     target_package(e, package);
     typed_call!(

@@ -44,7 +44,6 @@ impl DeletionDiff for Diff {
                         for helper in [
                             0x00c9_05b0,
                             0x00c9_9590,
-                            0x00dd_f240,
                             0x00cd_2210,
                             0x00db_df60,
                             0x00de_f160,
@@ -560,7 +559,7 @@ fn deletion_from_00dca720() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00dd_fb40,deletion::hkstreamstatisticscollector_deleting_destructor(Ptr,u8) -> Ptr)).with_delete(0,
-        Base::Body(0x00dd_f240)).run().assert_same();
+        Base::Native).run().assert_same();
     Diff::new(entry!(0x00de_ef10,deletion::hkppointtopathconstraintdata_deleting_destructor(Ptr,u8) -> Ptr)).with_delete(0,
         Base::Body(0x00de_e7d0)).run().assert_same();
     Diff::new(entry!(0x00de_f500,deletion::deleting_destructor_41(Ptr,u8) -> Ptr))

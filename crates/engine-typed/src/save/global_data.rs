@@ -874,7 +874,6 @@ pub fn fn_0084c330(e: &mut Engine, kind: u32, buffer: u32, flag: u8) -> bool {
 /// `0084c5a0`'s remaining callees.
 const LOADING_MENU_LOAD: u32 = 0x0078_d770;
 const POSITION_PLAYER: u32 = 0x0093_c200;
-const POSITION_PLAYER_EXTERIOR: u32 = 0x0093_cce0;
 const CENTER_ON_CELL: u32 = 0x0093_db60;
 const BORDER_OBJECT: u32 = 0x011e_08e0;
 const WORLD_TEST_POSITION: u32 = 0x0058_8d10;
@@ -1325,10 +1324,7 @@ pub fn fn_0084c5a0(e: &mut Engine, buffer: u32) {
                 placed = true;
                 if space != 0 {
                     let player: u32 = e.global(PLAYER);
-                    e.call(
-                        POSITION_PLAYER_EXTERIOR,
-                        &args![player, p[0], p[1], p[2], r[0], r[1], r[2], space, 1u32],
-                    );
+                    typed_call!(crate::ai::FAMILY, 0x0093_cce0, crate::ai::components::player_character_position_player_exterior(e, crate::word_as(player), crate::word_as(p[0]), crate::word_as(p[1]), crate::word_as(p[2]), crate::word_as(r[0]), crate::word_as(r[1]), crate::word_as(r[2]), crate::word_as(space), true); words player, p[0], p[1], p[2], r[0], r[1], r[2], space, 1u32);
                 } else if cell != 0 {
                     let player: u32 = e.global(PLAYER);
                     e.call(

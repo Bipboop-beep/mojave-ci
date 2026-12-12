@@ -33,8 +33,6 @@ const COPY_VECTOR4: u32 = 0x004a_3f10;
 
 const WORLD_OBJECT_BASE_NEW: u32 = 0x004b_5120;
 const RIGID_BODY_INIT: u32 = 0x00c8_d650;
-const COLLISION_OBJECT_BASE_NEW: u32 = 0x00c6_b950;
-const NI_COLLISION_OBJECT_DESTRUCT: u32 = 0x00c6_c290;
 const FREE_SIZED: u32 = 0x00aa_1460;
 /// Where the stand-in slots are registered: `SLOT_FN + slot`.
 const SLOT_FN: u32 = 0x00ff_8000;
@@ -96,11 +94,10 @@ fn world(e: &mut Engine, seed: u32) {
         };
         e.mem.set_u32(IDENTITY_QUATERNION + i, value);
     }
-    for addr in [RIGID_BODY_INIT, NI_COLLISION_OBJECT_DESTRUCT, FREE_SIZED] {
+    for addr in [RIGID_BODY_INIT, FREE_SIZED] {
         e.register(addr, nothing);
     }
     e.register(WORLD_OBJECT_BASE_NEW, marks::<0x004b_5120>);
-    e.register(COLLISION_OBJECT_BASE_NEW, marks::<0x00c6_b950>);
     e.register(COPY_VECTOR4, |e, a| {
         for i in (0..16).step_by(4) {
             let word = e.mem.u32(a[1] + i);

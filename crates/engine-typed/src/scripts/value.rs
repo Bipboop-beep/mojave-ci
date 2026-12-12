@@ -24,7 +24,6 @@ const TLS_LAST_REF_SCRIPT: u32 = 0x288;
 const LOOKUP_FORM_BY_ID: u32 = 0x0048_39c0;
 const GLOBAL_VALUE_OF: u32 = 0x0052_6ac0;
 const EXTRA_LIST_REFERENCE_POINTER: u32 = 0x0041_c8d0;
-const INVENTORY_ITEM_OF: u32 = 0x0057_6260;
 const ITEM_SCRIPT_LOCALS: u32 = 0x004b_dea0;
 /// `Script::ParseParameters`, by address: a built-in extender wraps it (ADR-0016).
 const PARSE_PARAMETERS: u32 = 0x005a_ccb0;
@@ -323,7 +322,16 @@ pub fn read_operand(
                             let id = form_id_of(e, holder);
                             let key =
                                 typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, holder));
-                            let item = e.call(INVENTORY_ITEM_OF, &args![pointer, key, id]).u32();
+                            let item = typed_call!(
+                                crate::cell_refs::FAMILY,
+                                0x0057_6260,
+                                crate::cell_refs::components::tes_object_refr_get_inventory_item(
+                                    e,
+                                    crate::word_as(pointer),
+                                    crate::word_as(key),
+                                    crate::word_as(id)
+                                )
+                            );
                             if item != 0 {
                                 locals_to_use = e.call(ITEM_SCRIPT_LOCALS, &args![item]).u32();
                                 typed_call!(crate::cell_refs::FAMILY, 0x0044_59e0, crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(e, crate::word_as(item), 1u32));

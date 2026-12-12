@@ -751,11 +751,11 @@ pub fn fn_00995aa0(e: &mut Engine, this: Ptr) {
                 if i >= typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, plan)) {
                     break;
                 }
-                let plan = Ptr::new(e.mem.u32(me.wrapping_add(0x34)));
-                let step = fn_009948b0(e, plan, i);
+                let plan: Ptr = Ptr::new(e.mem.u32(me.wrapping_add(0x34)));
+                let step = e.call(0x0099_48b0, &engine_core::args![plan, i]).u32();
                 if step != 0 {
-                    let plan = Ptr::new(e.mem.u32(me.wrapping_add(0x34)));
-                    let data = fn_009948d0(e, plan, i);
+                    let plan: Ptr = Ptr::new(e.mem.u32(me.wrapping_add(0x34)));
+                    let data = e.call(0x0099_48d0, &engine_core::args![plan, i]).u32();
                     e.mem.set_u32(tv, plan_item);
                     e.vcall(step, 0x10, &args![step_text, 0x104u32, data]);
                     let label = e.call(TREE_TEXT, &args![step_text, 0u32]).u32();
@@ -1032,12 +1032,12 @@ pub fn fn_00996860(e: &mut Engine, this: Ptr) -> u32 {
     let best = me.wrapping_add(0x2048);
     let open = me.wrapping_add(0x1ff4);
     e.with_stack(0x14, |e, connections| {
-        fn_00996c00(e, connections);
+        e.call(0x0099_6c00, &engine_core::args![connections]);
         let mut previous = e.mem.u32(current);
         let taken = fn_00996ce0(e, Ptr::new(open));
         e.mem.set_u32(current, taken);
         if e.mem.u32(current) == 0 {
-            fn_00996c80(e, connections);
+            e.call(0x0099_6c80, &engine_core::args![connections]);
             return 0;
         }
         let node = e.mem.u32(current);
@@ -1049,7 +1049,7 @@ pub fn fn_00996860(e: &mut Engine, this: Ptr) -> u32 {
                 let node = e.mem.u32(current);
                 e.mem.set_u32(best, node);
                 let node = e.mem.u32(current);
-                fn_00996c80(e, connections);
+                e.call(0x0099_6c80, &engine_core::args![connections]);
                 return node;
             }
             e.call(ARRAY_RELEASE_008454F0, &args![connections, 0u32]);
@@ -1066,7 +1066,7 @@ pub fn fn_00996860(e: &mut Engine, this: Ptr) -> u32 {
                 e.call(0x006b_9540, &args![open, next]);
                 let node = e.mem.u32(current);
                 if e.mem.u32(node.wrapping_add(0x10)) == next {
-                    fn_00996c80(e, connections);
+                    e.call(0x0099_6c80, &engine_core::args![connections]);
                     return 0;
                 }
                 let node = e.mem.u32(current);
@@ -1092,7 +1092,7 @@ pub fn fn_00996860(e: &mut Engine, this: Ptr) -> u32 {
             e.mem.set_u32(current, taken);
         }
         e.mem.set_u32(current, previous);
-        fn_00996c80(e, connections);
+        e.call(0x0099_6c80, &engine_core::args![connections]);
         0
     })
 }

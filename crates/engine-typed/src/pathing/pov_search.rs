@@ -196,7 +196,6 @@ const HANDLE_APPEND: u32 = 0x006d_ba30;
 const CORNER_EDGES: u32 = 0x0069_a9d0;
 const VERTEX_POSITION: u32 = 0x0068_f0a0;
 const EDGE_FLAG: u32 = 0x0068_f1d0;
-const ARRAY_PUSH: u32 = 0x007c_b2e0;
 const LOCATION_ASSIGN: u32 = 0x006d_cce0;
 const RESOLVE_INFO: u32 = 0x006d_d6f0;
 const LOCATION_RESOLVED: u32 = 0x006d_d6a0;
@@ -1614,7 +1613,15 @@ pub fn build_pov_list_for_triangles(e: &mut Engine, this: Ptr, triangles: Ptr, p
                 e.mem.set_u32(pov + 0x1c, 0.0f32.to_bits());
                 e.mem.set_u32(pov + 0x28, 0.0f32.to_bits());
                 let target = list_at(e, povs, list);
-                e.call(ARRAY_PUSH, &args![target, ebp - 0x98]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x007c_b2e0,
+                    crate::ai::components::hitdata_update_array_reserve_slot(
+                        e,
+                        crate::word_as(target),
+                        crate::word_as(ebp - 0x98)
+                    )
+                );
                 entry = entry.wrapping_add(1);
             }
             list = list.wrapping_add(1);
@@ -1638,7 +1645,15 @@ pub fn build_pov_list_for_triangles(e: &mut Engine, this: Ptr, triangles: Ptr, p
                 let vertex = e.mem.u16(handle + 4);
                 e.mem.set_u16(near + 0x34, vertex);
                 let target = list_at(e, povs, list);
-                e.call(ARRAY_PUSH, &args![target, ebp - 0xb0]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x007c_b2e0,
+                    crate::ai::components::hitdata_update_array_reserve_slot(
+                        e,
+                        crate::word_as(target),
+                        crate::word_as(ebp - 0xb0)
+                    )
+                );
 
                 let far = new_pov(e);
                 e.mem.set_u32(ebp - 0xac, far);
@@ -1654,11 +1669,35 @@ pub fn build_pov_list_for_triangles(e: &mut Engine, this: Ptr, triangles: Ptr, p
                 let factor = e.global::<u32>(BLOCKED_COST_TYPE_5);
                 e.mem.set_u32(far + 0x2c, factor);
                 let target = list_at(e, povs, list);
-                e.call(ARRAY_PUSH, &args![target, ebp - 0xac]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x007c_b2e0,
+                    crate::ai::components::hitdata_update_array_reserve_slot(
+                        e,
+                        crate::word_as(target),
+                        crate::word_as(ebp - 0xac)
+                    )
+                );
                 let near_duplicates = e.mem.u32(e.mem.u32(ebp - 0xb0) + 0x30);
-                e.call(ARRAY_PUSH, &args![near_duplicates, ebp - 0xac]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x007c_b2e0,
+                    crate::ai::components::hitdata_update_array_reserve_slot(
+                        e,
+                        crate::word_as(near_duplicates),
+                        crate::word_as(ebp - 0xac)
+                    )
+                );
                 let far_duplicates = e.mem.u32(e.mem.u32(ebp - 0xac) + 0x30);
-                e.call(ARRAY_PUSH, &args![far_duplicates, ebp - 0xb0]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x007c_b2e0,
+                    crate::ai::components::hitdata_update_array_reserve_slot(
+                        e,
+                        crate::word_as(far_duplicates),
+                        crate::word_as(ebp - 0xb0)
+                    )
+                );
                 entry = entry.wrapping_add(1);
             }
             list = list.wrapping_add(1);
@@ -1841,7 +1880,15 @@ fn place_end_pov(
     } else {
         e.call(FIRST_LIST, &args![lists]).u32()
     };
-    e.call(ARRAY_PUSH, &args![list, base + field]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x007c_b2e0,
+        crate::ai::components::hitdata_update_array_reserve_slot(
+            e,
+            crate::word_as(list),
+            crate::word_as(base + field)
+        )
+    );
 }
 
 // Typed from 0069f010
@@ -2412,7 +2459,15 @@ fn connect_tangent(e: &mut Engine, this: Ptr, c: &Connection, k: u32) -> bool {
             crate::word_as(cost)
         )
     );
-    e.call(ARRAY_PUSH, &args![c.connections, ebp - 0xa8]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x007c_b2e0,
+        crate::ai::components::hitdata_update_array_reserve_slot(
+            e,
+            crate::word_as(c.connections),
+            crate::word_as(ebp - 0xa8)
+        )
+    );
     true
 }
 

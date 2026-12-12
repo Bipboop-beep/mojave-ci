@@ -382,7 +382,17 @@ pub fn move_by(e: &mut Engine, this: Ptr, delta: f32, input: u32, flags: u32) ->
             for i in 0..3 {
                 e.mem.set_u32(at(0x48) + 4 * i, 0);
             }
-            e.call(0x0057_5700, &args![object, 0u32, 0u32, 0u32]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_5700,
+                crate::cell_refs::components::tesobjectrefr_angle(
+                    e,
+                    crate::word_as(object),
+                    0u32,
+                    0u32,
+                    0u32
+                )
+            );
         }
         let steps = e.mem.u32(PHYSICS_STEPS + 4);
         if steps != 0 {

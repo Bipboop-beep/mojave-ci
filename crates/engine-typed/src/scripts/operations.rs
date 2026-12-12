@@ -5,7 +5,15 @@ use engine_core::{args, entry, AbiFn, Engine, Ptr};
 // Typed from 005b9f50
 pub fn tesscriptfunctions_invoke_image_space_array_get(e: &mut Engine, this: Ptr, value: f32) {
     const ARGUMENT: u32 = 0xc;
-    let element = e.call(0x004e_bbc0, &args![this, ARGUMENT]).u32();
+    let element = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004e_bbc0,
+        crate::cell_refs::components::teswater_get_offset(
+            e,
+            crate::word_as(this),
+            crate::word_as(ARGUMENT)
+        )
+    );
     engine_core::typed_call!(
         crate::scripts::FAMILY,
         0x005b_9f80,
@@ -264,7 +272,7 @@ pub fn tesscriptfunctions_construct_2(
     grow_by: u16,
 ) -> Ptr {
     const VTABLE: u32 = 0x0103_d3f0;
-    e.call(0x005e_08e0, &args![this, max_size, grow_by]);
+    engine_core::typed_call!(crate::scripts::FAMILY, 0x005e_08e0, crate::scripts::components::tesscriptfunctions_construct(e, crate::word_as(this), crate::word_as(max_size), crate::word_as(grow_by)); words this, max_size, grow_by);
     e.mem.set_u32(this.addr(), VTABLE);
     this
 }
@@ -290,7 +298,7 @@ pub fn tesscriptfunctions_construct_3(
     grow_by: u16,
 ) -> Ptr {
     const VTABLE: u32 = 0x0103_d400;
-    e.call(0x005e_0950, &args![this, max_size, grow_by]);
+    engine_core::typed_call!(crate::scripts::FAMILY, 0x005e_0950, crate::scripts::components::tesscriptfunctions_construct_2(e, crate::word_as(this), crate::word_as(max_size), crate::word_as(grow_by)); words this, max_size, grow_by);
     e.mem.set_u32(this.addr(), VTABLE);
     this
 }
@@ -316,7 +324,7 @@ pub fn tesscriptfunctions_construct_4(
     grow_by: u16,
 ) -> Ptr {
     const VTABLE: u32 = 0x0103_d410;
-    e.call(0x005e_09c0, &args![this, max_size, grow_by]);
+    engine_core::typed_call!(crate::scripts::FAMILY, 0x005e_09c0, crate::scripts::components::tesscriptfunctions_construct_3(e, crate::word_as(this), crate::word_as(max_size), crate::word_as(grow_by)); words this, max_size, grow_by);
     e.mem.set_u32(this.addr(), VTABLE);
     this
 }

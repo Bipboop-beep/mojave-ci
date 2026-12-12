@@ -884,7 +884,11 @@ fn sound_effects(
 /// (+0x10) is `actor_value`, its target is told of the clone (`0058cbc0` when `00639b40`
 /// answers 2, `0058ccf0` when its parent cell word is 2).
 fn vats_notifications(e: &mut Engine, actor_value: i32, clone: u32) {
-    let action = e.call(0x009c_71c0, &args![VATS_INSTANCE]).u32();
+    let action = typed_call!(
+        FAMILY,
+        0x009c_71c0,
+        super::components::vats_get_current_action(e, crate::word_as(VATS_INSTANCE))
+    );
     if action == 0 || e.mem.u32(action + 0x10) != actor_value as u32 {
         return;
     }
@@ -1514,7 +1518,7 @@ pub fn create_dismembered_limbs(e: &mut Engine, this: Ptr) {
 /// Answers whether it was.
 pub fn remove_limb(e: &mut Engine, this: Ptr, part_index: u32) -> bool {
     let this = this.addr();
-    e.call(0x0057_3050, &args![this, part_index, 1u32]);
+    typed_call!(crate::cell_refs::FAMILY, 0x0057_3050, crate::cell_refs::components::tesobjectrefr_invoke_in_order_2(e, crate::word_as(this), crate::word_as(part_index), 1u8); words this, part_index, 1u32);
     let process_now = process(e, this);
     let limb = e.vcall(process_now, 0x6d0, &args![part_index]).u32();
     if limb == 0 {

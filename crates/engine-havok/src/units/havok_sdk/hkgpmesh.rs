@@ -9066,7 +9066,7 @@ pub fn fn_00e27450(e: &mut Engine, this: Ptr, edge: Ptr) {
     }
     let table = e.mem.u32(t + 0x24c);
     if e.mem.u32(table + 0xc) == 0 {
-        fn_00e27400(e, this);
+        e.call(0x00e2_7400, &engine_core::args![this]);
     }
 }
 
@@ -11210,7 +11210,10 @@ pub fn triangulator_insert_point(
 /// records (`00a26fa0` with `00e24760`, last record first).
 fn finish_edge_records(e: &mut Engine, records: u32) {
     for record in [1u32, 0] {
-        fn_00e24760(e, Ptr::new(records + 0x20 * record));
+        e.call(
+            0x00e2_4760,
+            &engine_core::args![Ptr::<()>::new(records + 0x20 * record)],
+        );
     }
 }
 
@@ -12084,7 +12087,7 @@ pub fn mesh_retriangulate_from_planes(e: &mut Engine, this: Ptr) {
                 }
                 // The triangulator is destroyed (what `00e27df0` does, without freeing the
                 // object).
-                hkgp_triangulator_scalar_deleting_destructor(e, Ptr::new(t), 0);
+                e.call(0x00e2_7df0, &engine_core::args![Ptr::<()>::new(t), 0u8]);
                 // The part's vectors are freed.
                 let allocator = memory_allocator(e);
                 e.mem.set_u32(c + 4, 0);
@@ -12205,7 +12208,7 @@ fn ring_entry_vertex(e: &Engine, entry: u32) -> u32 {
 /// `triangulator_reset` is not needed: the local triangulator of `00e1de00` and `00e21100` is destroyed
 /// the way `00e27df0` does.
 fn destroy_local_triangulator(e: &mut Engine, t: u32) {
-    hkgp_triangulator_scalar_deleting_destructor(e, Ptr::new(t), 0);
+    e.call(0x00e2_7df0, &engine_core::args![Ptr::<()>::new(t), 0u8]);
 }
 
 // Translated from 00e1de00 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -13470,7 +13473,7 @@ pub fn mesh_fill_holes(e: &mut Engine, this: Ptr, config: Ptr) {
                                 }
                             }
                         }
-                        fn_00e23af0(e, Ptr::new(ring), 1);
+                        e.call(0x00e2_3af0, &engine_core::args![Ptr::<()>::new(ring), 1u8]);
                         release_fill_points(e, s);
                         if filled {
                             continue 'restart;

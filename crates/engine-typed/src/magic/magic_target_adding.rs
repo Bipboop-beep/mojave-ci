@@ -61,9 +61,6 @@ const SPELL_FLAG_2: u32 = 2;
 const ENTRY_POINT_WITHDRAWAL_DURATION: u32 = 0x18;
 const ENTRY_POINT_CHEM_DURATION: u32 = 0x19;
 
-/// Cdecl (item, item): whether the settings of two effect items both have flag 0x10000, or flag 0x20000
-/// with forms worn in a shared slot.
-const ITEMS_EXCLUDE: u32 = 0x0040_dfa0;
 const COMPARE_EFFECTS: u32 = 0x0082_5270;
 const REFERENCE_NAME: u32 = 0x0055_d520;
 /// `Script::SetActionFlag` (cdecl: form, extra data list, flag), which an extender may replace, and the
@@ -422,7 +419,15 @@ fn dispel_excluded(e: &mut Engine, this: Ptr<MagicTarget>, effect: u32) {
         if existing != 0 {
             let existing_item = item_of(e, existing);
             let item = item_of(e, effect);
-            if e.call(ITEMS_EXCLUDE, &args![item, existing_item]).bool() {
+            if engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0040_dfa0,
+                crate::magic::components::check_add_effect_test_dynamic_cast(
+                    e,
+                    crate::word_as(item),
+                    crate::word_as(existing_item)
+                )
+            ) {
                 let spell = spell_of(e, existing);
                 dispel_spell(e, this, spell, 0, existing);
             }

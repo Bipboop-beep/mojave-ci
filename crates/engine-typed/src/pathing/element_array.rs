@@ -37,8 +37,6 @@ const CLAMP_UINT: u32 = 0x0064_7bd0;
 const ARRAY_IS_EMPTY: u32 = 0x0076_b610;
 /// The compare function the sort (`0069aeb0`) takes.
 const COMPARE_TRIANGLES: u32 = 0x0069_ae60;
-/// `007cb2e0(array, &value)`: appends a word.
-const INDEX_ARRAY_ADD: u32 = 0x007c_b2e0;
 /// `00ec782f(array, element size, count, constructor, destructor)`: the compiler's vector
 /// constructor iterator.
 const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
@@ -315,7 +313,15 @@ pub fn grid_collect_triangles(
             );
             if next == e.mem.u16(current) {
                 e.mem.set_u32(appended, index + 1);
-                e.call(INDEX_ARRAY_ADD, &args![duplicates, appended]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x007c_b2e0,
+                    crate::ai::components::hitdata_update_array_reserve_slot(
+                        e,
+                        crate::word_as(duplicates),
+                        crate::word_as(appended)
+                    )
+                );
             }
             index += 1;
         }

@@ -2079,8 +2079,11 @@ pub fn fn_009fd6d0(e: &mut Engine, this: Ptr, allocator: Ptr, request: Ptr, out:
         true
     };
     if fix {
-        let reader = Ptr::new(field(e, this, 0xa4));
-        fn_009fe1a0(e, reader, offset(request, 0x8));
+        let reader: Ptr = Ptr::new(field(e, this, 0xa4));
+        e.call(
+            0x009f_e1a0,
+            &engine_core::args![reader, offset(request, 0x8)],
+        );
     }
     e.with_stack(0x14, |e, locals| {
         // locals + 0..0x10: the actual properties; locals + 0x10: the stack
@@ -2180,8 +2183,11 @@ pub fn fn_009fd970(e: &mut Engine, this: Ptr, sample: Ptr) -> u32 {
         // CDQ of the low word, ADD/ADC with the first second.
         let finish = i64::from(span_low as i32).wrapping_add(first as i64);
         if finish > quad(e, total) as i64 {
-            let reader = Ptr::new(field(e, this, 0xa4));
-            fn_009fe1a0(e, reader, Ptr::new(sample_slot));
+            let reader: Ptr = Ptr::new(field(e, this, 0xa4));
+            e.call(
+                0x009f_e1a0,
+                &engine_core::args![reader, Ptr::<()>::new(sample_slot)],
+            );
             let alignment = e.mem.u32(sample_slot);
             let rounded = (quad(e, total) as i64)
                 .wrapping_add(i64::from(alignment as i32))
@@ -2547,19 +2553,23 @@ pub fn fn_009fdfe0(
     }
     e.with_stack(0x28, |e, request| {
         let held = field(e, this, 0x18);
-        let hr = fn_009fded0(
-            e,
-            request,
-            this.addr(),
-            held,
-            position_low,
-            position_high,
-            length,
-            1,
-            buffer,
-            sample,
-            0,
-        );
+        let hr = e
+            .call(
+                0x009f_ded0,
+                &engine_core::args![
+                    request,
+                    this.addr(),
+                    held,
+                    position_low,
+                    position_high,
+                    length,
+                    1u32,
+                    buffer,
+                    sample,
+                    0u32
+                ],
+            )
+            .u32();
         if failed(hr) {
             return hr;
         }
@@ -2637,19 +2647,23 @@ pub fn fn_009fe100(
     }
     e.with_stack(0x28, |e, request| {
         let held = field(e, this, 0x18);
-        let hr = fn_009fded0(
-            e,
-            request,
-            this.addr(),
-            held,
-            position_low,
-            position_high,
-            length,
-            0,
-            buffer,
-            0,
-            0,
-        );
+        let hr = e
+            .call(
+                0x009f_ded0,
+                &engine_core::args![
+                    request,
+                    this.addr(),
+                    held,
+                    position_low,
+                    position_high,
+                    length,
+                    0u32,
+                    buffer,
+                    0u32,
+                    0u32
+                ],
+            )
+            .u32();
         if failed(hr) {
             return hr;
         }
@@ -2780,7 +2794,7 @@ pub fn fn_009fe570(
         return VFW_E_TIMEOUT;
     }
     let request = loop {
-        let request = fn_009fe370(e, this);
+        let request = e.call(0x009f_e370, &engine_core::args![this]).u32();
         if request != 0 {
             break Ptr::new(request);
         }
@@ -2828,10 +2842,10 @@ pub fn fn_009fe690(e: &mut Engine, this: Ptr) -> u32 {
     let section = this.addr().wrapping_add(0x1c);
     enter(e, section);
     set_field(e, this, 0x34, 1);
-    let mut request = fn_009fe2f0(e, this);
+    let mut request = e.call(0x009f_e2f0, &engine_core::args![this]).u32();
     while request != 0 {
         e.call(REQUEST_FINISH_009FE3F0, &args![this, request]);
-        request = fn_009fe2f0(e, this);
+        request = e.call(0x009f_e2f0, &engine_core::args![this]).u32();
     }
     if (field(e, this, 0x70) as i32) > 0 {
         set_field(e, this, 0x74, 1);
@@ -3825,7 +3839,9 @@ pub fn fn_009faa20(e: &mut Engine, this: Ptr, size: u32, properties: Ptr) -> u32
         if media_type == 0 {
             return E_POINTER;
         }
-        copy = fn_009f9cd0(e, Ptr::new(media_type)).addr();
+        copy = e
+            .call(0x009f_9cd0, &engine_core::args![Ptr::<()>::new(media_type)])
+            .u32();
         if copy == 0 {
             return E_OUTOFMEMORY;
         }
@@ -5087,8 +5103,11 @@ pub fn fn_009fd7f0(e: &mut Engine, this: Ptr, sample: Ptr, user: u32) -> u32 {
         // CDQ of the low word, ADD/ADC with the first second.
         let finish = i64::from(span_low as i32).wrapping_add(first as i64);
         if finish > quad(e, total) as i64 {
-            let reader = Ptr::new(field(e, this, 0xa4));
-            fn_009fe1a0(e, reader, Ptr::new(alignment));
+            let reader: Ptr = Ptr::new(field(e, this, 0xa4));
+            e.call(
+                0x009f_e1a0,
+                &engine_core::args![reader, Ptr::<()>::new(alignment)],
+            );
             let unit = e.mem.u32(alignment);
             let rounded = (quad(e, total) as i64)
                 .wrapping_add(i64::from(unit as i32))
@@ -5220,7 +5239,7 @@ pub fn fn_009fe3f0(e: &mut Engine, this: Ptr, request: Ptr) -> u32 {
 pub fn fn_009fe420(e: &mut Engine, this: Ptr) {
     let section = this.addr().wrapping_add(0x1c);
     enter(e, section);
-    let mut request = fn_009fe2f0(e, this);
+    let mut request = e.call(0x009f_e2f0, &engine_core::args![this]).u32();
     while request != 0 {
         let busy = field(e, this, 0x70).wrapping_add(1);
         set_field(e, this, 0x70, busy);
@@ -5239,7 +5258,7 @@ pub fn fn_009fe420(e: &mut Engine, this: Ptr) {
         }
         leave(e, section);
         enter(e, section);
-        request = fn_009fe2f0(e, this);
+        request = e.call(0x009f_e2f0, &engine_core::args![this]).u32();
     }
     leave(e, section);
 }
@@ -5367,19 +5386,23 @@ pub fn fn_009fe960(
         return E_OUTOFMEMORY;
     }
     let file = field(e, this, 0x18);
-    let mut hr = fn_009fded0(
-        e,
-        Ptr::new(block),
-        this.addr(),
-        file,
-        position_low,
-        position_high,
-        length,
-        aligned,
-        buffer,
-        sample,
-        user,
-    );
+    let mut hr = e
+        .call(
+            0x009f_ded0,
+            &engine_core::args![
+                Ptr::<()>::new(block),
+                this.addr(),
+                file,
+                position_low,
+                position_high,
+                length,
+                aligned,
+                buffer,
+                sample,
+                user
+            ],
+        )
+        .u32();
     if !failed(hr) {
         hr = fn_009fe7e0(e, this, Ptr::new(block));
         if !failed(hr) {

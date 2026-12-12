@@ -946,10 +946,10 @@ pub fn fn_00788ab0(e: &mut Engine, this: Ptr<LoadingMenu>, location: u32) {
         }
     }
     if overlay_active(e) {
-        fn_0078afa0(e, this, 0);
+        e.call(0x0078_afa0, &engine_core::args![this, 0u8]);
     } else {
-        fn_0078afa0(e, this, 1);
-        fn_0078aec0(e, this);
+        e.call(0x0078_afa0, &engine_core::args![this, 1u8]);
+        e.call(0x0078_aec0, &engine_core::args![this]);
     }
     e.set(this, LoadingMenu::pLocation, Ptr::new(location));
     loading_menu_make_load_screen_list(e, this);
@@ -1192,7 +1192,7 @@ pub fn loading_menu_create_impl(e: &mut Engine, this: Ptr<LoadingMenu>, location
     if hide_all {
         e.call(HIDE_ALL_BUT, &args![this, 0u32, 0u32]);
     } else if e.mem.u8(MENU_REPLACED) != 0 || overlay_active(e) {
-        fn_0078afa0(e, this, 0);
+        e.call(0x0078_afa0, &engine_core::args![this, 0u8]);
         decals_begin(e);
         e.call(0x0078_a230, &engine_core::args![this]);
         decals_end(e);
@@ -1220,8 +1220,8 @@ pub fn loading_menu_create_impl(e: &mut Engine, this: Ptr<LoadingMenu>, location
             e.set(this, LoadingMenu::uiFadeInComplete, fade_in);
             e.mem.set_u8(DO_TILE_UPDATE, 1);
         } else {
-            fn_0078afa0(e, this, 1);
-            fn_0078aec0(e, this);
+            e.call(0x0078_afa0, &engine_core::args![this, 1u8]);
+            e.call(0x0078_aec0, &engine_core::args![this]);
         }
         decals_begin(e);
         e.call(0x0078_a230, &engine_core::args![this]);

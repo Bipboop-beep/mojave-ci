@@ -1790,7 +1790,7 @@ pub fn hk_binary_tagfile_writer_save(
 ) -> u32 {
     e.with_stack(0x74, |e, block| {
         let writer: Ptr<TagfileWriter> = block.cast();
-        writer_constructor(e, writer, stream, listener);
+        e.call(0x00dc_0500, &engine_core::args![writer, stream, listener]);
         e.call(WRITE_32, &args![writer, 0xcab0_0d1eu32]);
         e.call(WRITE_32, &args![writer, 0xd011_faceu32]);
         fn_00dbe790(e, writer.cast(), 1, 0);
@@ -1798,7 +1798,7 @@ pub fn hk_binary_tagfile_writer_save(
         fn_00dbf450(e, writer, object, 0);
         writer_write_object(e, writer, object);
         e.vcall(stream.addr(), 0x14, &args![]);
-        writer_destructor(e, writer);
+        e.call(0x00dc_0460, &engine_core::args![writer]);
     });
     0
 }

@@ -1708,7 +1708,9 @@ pub fn fn_004519d0(e: &mut Engine, this: Ptr<TES>, x: f32, y: f32, _unused: u32)
     }
     let cell_x = e.call(FTOL, &args![x as f64]).i32() >> 12;
     let cell_y = e.call(FTOL, &args![y as f64]).i32() >> 12;
-    let cell = fn_00451900(e, this, cell_x, cell_y);
+    let cell = e
+        .call(0x0045_1900, &engine_core::args![this, cell_x, cell_y])
+        .u32();
     if cell != 0 {
         let tes: u32 = e.global(TES_SINGLETON);
         if tes_is_cell_loaded(e, Ptr::new(tes), Ptr::new(cell), 1) {
@@ -3882,7 +3884,9 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
     .bool();
     let grid_x = e.get(this, TES::iCurrentGridX);
     let grid_y = e.get(this, TES::iCurrentGridY);
-    let centre_cell = fn_00451900(e, this, grid_x, grid_y);
+    let centre_cell = e
+        .call(0x0045_1900, &engine_core::args![this, grid_x, grid_y])
+        .u32();
     let model_loader: u32 = e.global(MODEL_LOADER);
     if e.call(
         MODEL_LOADER_CELL_NEEDS_MODELS,
@@ -5462,7 +5466,7 @@ pub fn tes_get_current_cell(e: &mut Engine, this: Ptr<TES>) -> u32 {
     }
     let x = e.get(this, TES::iCurrentGridX);
     let y = e.get(this, TES::iCurrentGridY);
-    fn_00451900(e, this, x, y)
+    e.call(0x0045_1900, &engine_core::args![this, x, y]).u32()
 }
 
 // Translated from 004570d0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -5604,7 +5608,9 @@ pub(crate) fn rounded_position(e: &mut Engine, pos: Ptr) -> (i32, i32) {
 /// `TES::IsCellLoaded` (on the `TES` singleton, flag 0) says it is loaded.
 pub(crate) fn loaded_cell_at(e: &mut Engine, this: Ptr<TES>, pos: Ptr) -> u32 {
     let (x, y) = rounded_position(e, pos);
-    let cell = fn_00451900(e, this, x >> 12, y >> 12);
+    let cell = e
+        .call(0x0045_1900, &engine_core::args![this, x >> 12, y >> 12])
+        .u32();
     let tes_singleton: u32 = e.global(TES_SINGLETON);
     if cell != 0 && tes_is_cell_loaded(e, Ptr::new(tes_singleton), Ptr::new(cell), 0) {
         cell
@@ -5623,7 +5629,9 @@ pub fn fn_004572e0(e: &mut Engine, this: Ptr<TES>, pos: Ptr, out: Ptr) -> bool {
     let (x, y) = rounded_position(e, pos);
     let no_height: f32 = e.global(0x0101_7824);
     e.mem.set_f32(out.addr(), no_height);
-    let cell = fn_00451900(e, this, x >> 12, y >> 12);
+    let cell = e
+        .call(0x0045_1900, &engine_core::args![this, x >> 12, y >> 12])
+        .u32();
     let tes_singleton: u32 = e.global(TES_SINGLETON);
     if cell != 0 && tes_is_cell_loaded(e, Ptr::new(tes_singleton), Ptr::new(cell), 0) {
         let land = e.call(CELL_GET_LAND, &args![cell]).u32();
@@ -5645,7 +5653,9 @@ pub fn fn_004573f0(e: &mut Engine, this: Ptr<TES>, pos: Ptr, out: Ptr, third: u3
         e.mem.set_u32(out.addr() + 4 * word, value);
     }
     e.mem.set_f32(out.addr() + 8, 1.0);
-    let cell = fn_00451900(e, this, x >> 12, y >> 12);
+    let cell = e
+        .call(0x0045_1900, &engine_core::args![this, x >> 12, y >> 12])
+        .u32();
     let tes_singleton: u32 = e.global(TES_SINGLETON);
     if cell != 0 && tes_is_cell_loaded(e, Ptr::new(tes_singleton), Ptr::new(cell), 0) {
         let land = e.call(CELL_GET_LAND, &args![cell]).u32();
@@ -5697,7 +5707,9 @@ pub fn fn_00457720(e: &mut Engine, this: Ptr<TES>, pos: Ptr) -> u32 {
     if column_x == e.global::<i32>(CACHED_LAND_COLUMN_X) {
         result = e.global(CACHED_LAND_ANSWER);
     } else {
-        let cell = fn_00451900(e, this, x >> 12, y >> 12);
+        let cell = e
+            .call(0x0045_1900, &engine_core::args![this, x >> 12, y >> 12])
+            .u32();
         if cell != 0 {
             let land = e.call(CELL_GET_LAND, &args![cell]).u32();
             result = e.call(0x0053_a5e0, &args![land, pos]).u32();

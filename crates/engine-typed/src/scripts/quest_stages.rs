@@ -7,7 +7,6 @@ use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine};
 
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
-const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const CURRENT_SCRIPT_VARIABLE: u32 = 0x011c_b8ec;
 /// The `SCRIPT_REFERENCED_OBJECT` constructor (`00500910`), the word at +0x44 / +0x4c getters
 /// (`005d43c0`, `005d43e0`) and the list insertion (`00905820`).
@@ -216,7 +215,11 @@ pub fn stage_item_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         }
         _ => {}
     }
-    if !e.call(FILE_NEXT_CHUNK, &args![file]).bool() {
+    if !typed_call!(
+        crate::forms::FAMILY,
+        0x0047_26f0,
+        crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+    ) {
         return false;
     }
     if typed_call!(
@@ -238,7 +241,11 @@ pub fn stage_item_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             e.mem.u32(value.addr())
         });
         e.mem.set_u32(this.addr() + NEXT_QUEST, next);
-        if !e.call(FILE_NEXT_CHUNK, &args![file]).bool() {
+        if !typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26f0,
+            crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+        ) {
             return false;
         }
     }
@@ -660,7 +667,11 @@ pub fn stage_item_get_log_entry(e: &mut Engine, this: Ptr, quest: u32) -> u32 {
             {
                 break;
             }
-            if !e.call(FILE_NEXT_CHUNK, &args![file]).bool() {
+            if !typed_call!(
+                crate::forms::FAMILY,
+                0x0047_26f0,
+                crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+            ) {
                 break;
             }
         }

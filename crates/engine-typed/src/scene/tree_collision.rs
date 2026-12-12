@@ -13,11 +13,6 @@ use engine_core::x87::{
 };
 use engine_core::{args, typed_call, Engine};
 
-/// `bhkNiCollisionObject`'s constructors, without and with the object it collides for, and its
-/// destructor.
-const COLLISION_OBJECT_CONSTRUCT: u32 = 0x00c6_b910;
-const COLLISION_OBJECT_CONSTRUCT_FOR: u32 = 0x00c6_b950;
-const COLLISION_OBJECT_DESTRUCT: u32 = 0x00c6_c290;
 /// The bases' constructors of `bhkMultiSphereShape`, `bhkTransformShape` and `bhkCapsuleShape`
 /// (`bhkSphereRepShape`, `bhkShape`, `bhkConvexShape`), and the classes' `Init`s and destructors.
 const SPHERE_REP_SHAPE_CONSTRUCT: u32 = 0x0056_e6c0;
@@ -26,12 +21,6 @@ const CONVEX_SHAPE_CONSTRUCT: u32 = 0x0056_e690;
 const MULTI_SPHERE_INIT: u32 = 0x00cb_7b80;
 const TRANSFORM_INIT: u32 = 0x00c8_c5b0;
 const CAPSULE_INIT: u32 = 0x00ca_b820;
-/// `bhkSphereShape`'s constructor from a radius (its second word says whether the radius is in the
-/// game's units), and `bhkBoxShape`'s from the half extents.
-const SPHERE_SHAPE_CONSTRUCT: u32 = 0x0056_e950;
-const BOX_SHAPE_CONSTRUCT: u32 = 0x0056_e610;
-/// `bhkSimpleShapePhantom`'s constructor, and its construction info's constructor and destructor.
-const PHANTOM_CONSTRUCT: u32 = 0x0056_e2d0;
 /// The constructors of the shape infos' bases; the convex one sets the default convex radius.
 const SHAPE_INFO_CONSTRUCT: u32 = 0x004b_5020;
 /// `hkVector4`'s constructors, its set, and a copy lane by lane.
@@ -101,7 +90,11 @@ const KIND_BOX: u32 = 2;
 // Typed from 0066b640
 /// `bhkCollisionObject::bhkCollisionObject` (`thiscall(this)`).
 pub fn construct_collision_object(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(COLLISION_OBJECT_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_b910,
+        crate::havok::components::bhknicollisionobject_construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), COLLISION_OBJECT_VTABLE);
     this
 }
@@ -121,7 +114,15 @@ pub fn construct_sp_collision_object(e: &mut Engine, this: Ptr, object: u32) -> 
 // Typed from 0066d3d0
 /// `bhkPCollisionObject::bhkPCollisionObject` (`thiscall(this, object)`, `RET 4`).
 pub fn construct_p_collision_object(e: &mut Engine, this: Ptr, object: u32) -> Ptr {
-    e.call(COLLISION_OBJECT_CONSTRUCT_FOR, &args![this, object]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_b950,
+        crate::havok::components::bhknicollisionobject_construct_2(
+            e,
+            crate::word_as(this),
+            crate::word_as(object)
+        )
+    );
     e.mem.set_u32(this.addr(), P_COLLISION_OBJECT_VTABLE);
     this
 }
@@ -135,7 +136,11 @@ pub fn p_collision_object_rtti(_e: &mut Engine, _this: Ptr) -> u32 {
 // Typed from 0066d410
 /// `bhkPCollisionObject::~bhkPCollisionObject` (`thiscall(this)`).
 pub fn destruct_p_collision_object(e: &mut Engine, this: Ptr) {
-    e.call(COLLISION_OBJECT_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_c290,
+        crate::havok::components::bhknicollisionobject_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0066d430
@@ -530,7 +535,16 @@ pub fn make_havok_leaves(
         let filter = pointer(e, filter);
         e.mem.set_u32(info, filter);
         let phantom = new_object(e, PHANTOM_SIZE, |e, block| {
-            e.call(PHANTOM_CONSTRUCT, &args![block, info]).u32()
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_e2d0,
+                crate::cell_refs::components::bhk_simple_shape_phantom_bhk_simple_shape_phantom(
+                    e,
+                    crate::word_as(block),
+                    crate::word_as(info)
+                )
+            )
+            .addr()
         });
         let collision = new_object(e, WRAPPER_SIZE, |e, block| {
             typed_call!(
@@ -573,8 +587,7 @@ fn sphere_shape(e: &mut Engine, locals: Locals, [x, y, z, radius, ..]: [u32; 6])
     typed_call!(FAMILY, 0x0066_d550, construct_transform_info(e, info));
     construct_vector(e, translation, [x, y, z, 0]);
     moved_shape(e, info.addr(), translation, |e, block| {
-        e.call(SPHERE_SHAPE_CONSTRUCT, &args![block, radius, 0u32])
-            .u32()
+        typed_call!(crate::cell_refs::FAMILY, 0x0056_e950, crate::cell_refs::components::bhk_sphere_shape_bhk_sphere_shape(e, crate::word_as(block), crate::word_as(radius), 0u8); words block, radius, 0u32).addr()
     })
 }
 
@@ -588,8 +601,16 @@ fn box_shape(e: &mut Engine, locals: Locals, [x, y, z, extents @ ..]: [u32; 6]) 
     construct_vector(e, translation, [x, y, centre, 0]);
     construct_vector(e, half_extents, [a, b, c, 0]);
     moved_shape(e, info.addr(), translation, |e, block| {
-        e.call(BOX_SHAPE_CONSTRUCT, &args![block, half_extents])
-            .u32()
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_e610,
+            crate::cell_refs::components::bhk_box_shape_bhk_box_shape(
+                e,
+                crate::word_as(block),
+                crate::word_as(half_extents)
+            )
+        )
+        .addr()
     })
 }
 

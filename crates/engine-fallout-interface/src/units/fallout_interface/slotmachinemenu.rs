@@ -796,7 +796,7 @@ pub fn slot_machine_menu_create(
     }
     let me = Ptr::<SlotMachineMenu>::new(slot_menu(e));
     if !slot_machine_menu_initialize_casino_data(e, me) {
-        fn_007c2420(e);
+        e.call(0x007c_2420, &[]);
         return 0;
     }
     let me = Ptr::<SlotMachineMenu>::new(slot_menu(e));
@@ -949,7 +949,7 @@ pub fn slot_machine_menu_setup_active_reels(e: &mut Engine, this: Ptr<SlotMachin
                 show_message(e, buffer.addr(), MESSAGE_ICON_01049638, 0);
             });
             play_sound(e, SOUND_REFUSE_01025CC4);
-            fn_007c2420(e);
+            e.call(0x007c_2420, &[]);
             return false;
         }
     }
@@ -1434,7 +1434,9 @@ pub fn slot_machine_menu_do_click(
             show_number(e, TILES, bet);
             play_bet_sound(e, this);
         }
-        5 => fn_007c2420(e),
+        5 => {
+            e.call(0x007c_2420, &[]);
+        }
         _ => {}
     }
 }
@@ -1737,7 +1739,7 @@ fn idle_coins(e: &mut Engine, this: Ptr<SlotMachineMenu>) {
         }
     }
     if e.get(this, SlotMachineMenu::bRunScriptOnExit) {
-        fn_007c2420(e);
+        e.call(0x007c_2420, &[]);
     } else {
         e.set(this, SlotMachineMenu::eSlotState, 6);
     }
@@ -1793,7 +1795,7 @@ fn idle_betting(e: &mut Engine, this: Ptr<SlotMachineMenu>) {
     if e.get(this, SlotMachineMenu::iChipCount) == 0 {
         let text = e.call(SETTING_STRING, &args![0x011d_2424u32]).u32();
         refuse_with(e, text);
-        fn_007c2420(e);
+        e.call(0x007c_2420, &[]);
     }
 }
 

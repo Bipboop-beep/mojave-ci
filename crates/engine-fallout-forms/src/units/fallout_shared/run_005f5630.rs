@@ -684,7 +684,7 @@ pub fn fn_005f6110(e: &mut Engine, form: u32, amount: u32) -> bool {
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
             continue;
         }
-        let this = Ptr::new(challenge);
+        let this: Ptr = Ptr::new(challenge);
         if e.call(FORM_TEST_005A6150, &args![challenge]).u32() != 0
             && e.call(0x005f_5f60, &engine_core::args![this]).u32() == 0
         {
@@ -760,10 +760,10 @@ pub fn fn_005f6110(e: &mut Engine, form: u32, amount: u32) -> bool {
                 let target = e.call(FORM_TARGET, &args![challenge]).u32();
                 let excess = progress.wrapping_sub(target);
                 e.call(0x005f_5820, &engine_core::args![this]);
-                fn_005f6060(e, this, 1);
+                e.call(0x005f_6060, &engine_core::args![this, 1u8]);
                 e.call(0x005f_60e0, &engine_core::args![this, excess]);
             } else {
-                fn_005f6000(e, this, 1);
+                e.call(0x005f_6000, &engine_core::args![this, 1u8]);
                 completed = true;
             }
         }
@@ -788,7 +788,7 @@ pub fn fn_005f64f0(e: &mut Engine, form: u32) -> bool {
         return true;
     }
     let kind = e.call(FORM_KIND, &args![form]).u32();
-    fn_005f6570(e, Ptr::new(form), 1);
+    e.call(0x005f_6570, &engine_core::args![Ptr::<()>::new(form), 1u8]);
     e.with_stack(4, |e, argument| {
         e.mem.set_u32(argument.addr(), form);
         let active = kind.wrapping_mul(8).wrapping_add(ACTIVE_LISTS);

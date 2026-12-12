@@ -258,7 +258,15 @@ pub fn co_task_mem_free_invoke_co_task_mem_free(e: &mut Engine, media_type: Ptr)
 
 // Typed from 009f9d10
 pub fn query(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
-    e.call(0x009f_9c80, &args![this, source]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_9c80,
+        crate::dispatch::components::e_outofmemory_query_e_outofmemory(
+            e,
+            crate::word_as(this),
+            crate::word_as(source)
+        )
+    );
     this
 }
 
@@ -737,7 +745,16 @@ pub fn c_media_sample_update_argument(e: &mut Engine, this: Ptr, media_type: Ptr
         e.mem.set_u32(this.addr().wrapping_add(ARGUMENT_2), flags);
         return 0;
     }
-    let copy = e.call(0x009f_9cd0, &args![media_type]).ptr::<()>().addr();
+    let copy = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_9cd0,
+        crate::dispatch::components::co_task_mem_alloc_query_co_task_mem_alloc(
+            e,
+            crate::word_as(media_type)
+        )
+    ))
+    .ptr::<()>()
+    .addr();
     e.mem.set_u32(this.addr().wrapping_add(ARGUMENT), copy);
     if copy == 0 {
         let flags = e.mem.u32(this.addr().wrapping_add(ARGUMENT_2)) & MASK;
@@ -1122,8 +1139,15 @@ pub fn get_u32_2(e: &mut Engine, node: Ptr) -> u32 {
 // Typed from 009fd390
 pub fn query_3(e: &mut Engine, this: Ptr) -> u32 {
     let head = e.mem.u32(this.addr().wrapping_add(0));
-    e.call(0x009f_d200, &args![this, Ptr::<()>::new(head)])
-        .u32()
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_d200,
+        crate::dispatch::components::update_operator_delete(
+            e,
+            crate::word_as(this),
+            crate::word_as(Ptr::<()>::new(head))
+        )
+    )
 }
 
 // Typed from 009fd3a0
@@ -1244,7 +1268,16 @@ pub fn e_pointer_update_e_pointer_3(e: &mut Engine, this: Ptr, id: Ptr, out: Ptr
             )
         );
     }
-    e.call(0x009f_a260, &args![this, id, out]).u32()
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_a260,
+        crate::dispatch::components::query_interface_id(
+            e,
+            crate::word_as(this),
+            crate::word_as(id),
+            crate::word_as(out)
+        )
+    )
 }
 
 // Typed from 009fd4e0
@@ -1318,7 +1351,11 @@ pub fn query_argument_4(e: &mut Engine, this: Ptr) -> u32 {
 pub fn query_argument_5(e: &mut Engine, this: Ptr) -> u32 {
     const ARGUMENT: u32 = 0xa4;
     let reader = Ptr::<()>::new(e.mem.u32(this.addr().wrapping_add(ARGUMENT)));
-    e.call(0x009f_e2a0, &args![reader]).u32()
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_e2a0,
+        crate::dispatch::components::clear(e, crate::word_as(reader))
+    )
 }
 
 // Typed from 009fdbf0
@@ -1874,7 +1911,16 @@ pub fn ni_global_constant_entry_construct(e: &mut Engine, this: Ptr, size: u32, 
 // Typed from 00afe7b0
 pub fn query_argument_3_00afe7b0(e: &mut Engine, name: u32, out: u32) -> u32 {
     const ARGUMENT_3: u32 = 0xffff;
-    e.call(0x00af_e7d0, &args![name, out, ARGUMENT_3]).u32()
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00af_e7d0,
+        crate::dispatch::components::compile_vertex_shader_hlsl_query_argument(
+            e,
+            crate::word_as(name),
+            crate::word_as(out),
+            crate::word_as(ARGUMENT_3)
+        )
+    )
 }
 
 // Typed from 00b43fe0
@@ -2209,7 +2255,11 @@ pub fn invoke(e: &mut Engine, this: Ptr, allocator: Ptr, index: u32, source: Ptr
 
 // Typed from 00ec3466
 pub fn fac_node_scalar_deleting_dtor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00ec_3451, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_3451,
+        crate::dispatch::components::fac_node_dtor(e, crate::word_as(this))
+    );
     if ((flags.to_le_bytes()[0]) & 1) != 0 {
         engine_core::typed_call!(
             crate::draw_f::FAMILY,

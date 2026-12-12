@@ -216,15 +216,12 @@ const GET_TILE_FOR: u32 = 0x007a_22d0;
 /// GetRequiredExperiencePoints` (cdecl).
 const PLAYER_NAME: u32 = 0x0055_d520;
 const REQUIRED_EXPERIENCE: u32 = 0x0064_8b50;
-/// The inventory: `GetInventoryItem` (`RET 8`), `GetItemCountinContainer` (`RET 4`).
-const GET_INVENTORY_ITEM: u32 = 0x0057_6260;
 /// `004b71d0` (no arguments, `AL`: a byte of the manager's at `011d8a84` and a test of its
 /// object at `011d8c4c`).
 const MANAGER_STATE_TEST: u32 = 0x004b_71d0;
 /// The radiation meter's callees: `005c5420` (`ST0`), `004bd510` (cdecl, two floats, `ST0`: the
 /// first rounded up to a whole multiple of the second), the Pip-Boy's knob (`007f86f0`, `RET 0xc`).
 const ROUND_UP_TO_MULTIPLE: u32 = 0x004b_d510;
-const PIPBOY_KNOB: u32 = 0x007f_86f0;
 /// The page's callees: `FORenderedMenu::TriggerBurst` (`RET 0xc`) and the list's data (`007d86c0`,
 /// `RET 8`).
 const TRIGGER_BURST: u32 = 0x007f_b150;
@@ -957,7 +954,17 @@ pub fn fn_007ddb00(e: &mut Engine, this: Ptr) {
     tile_set_float(e, root, USER_2, x87_quiet(shown));
     let rate = load_float(e, KNOB_RATE);
     let pipboy = in_place::pipboy(e, in_place::manager(e));
-    e.call(PIPBOY_KNOB, &args![pipboy, 1u32, x87_quiet(angle), rate]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x007f_86f0,
+        crate::interface::components::fopipboymanager_initialize_stride(
+            e,
+            crate::word_as(pipboy),
+            1u32,
+            crate::word_as(x87_quiet(angle)),
+            crate::word_as(rate)
+        )
+    );
 }
 
 // Typed from 007ddef0
@@ -1012,7 +1019,16 @@ pub fn stats_menu_update_healing_options(e: &mut Engine, this: Ptr, which: u32) 
                 e.call(ITEM_DELETE, &args![old, 1u32]);
             }
             let form = e.mem.u32(record);
-            let entry = e.call(GET_INVENTORY_ITEM, &args![player, form, 0u32]).u32();
+            let entry = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_6260,
+                crate::cell_refs::components::tes_object_refr_get_inventory_item(
+                    e,
+                    crate::word_as(player),
+                    crate::word_as(form),
+                    0u32
+                )
+            );
             e.mem.set_u32(record.wrapping_add(8), entry);
             let callback = field(e, record, 0xc);
             let available = e.call(callback, &args![record]).u8();

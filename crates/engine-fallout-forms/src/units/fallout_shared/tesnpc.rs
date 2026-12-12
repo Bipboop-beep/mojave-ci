@@ -619,7 +619,7 @@ pub fn tesnpc_copy(e: &mut Engine, this: Ptr<TESNPC>, source: Ptr<TESNPC>) {
 pub fn fn_00603790(e: &mut Engine, this: Ptr<TESNPC>, source: Ptr<TESNPC>) {
     let own_parts = e.call(NPC_GET_HEAD_PARTS, &args![this]).u32();
     e.call(0x0047_0470, &args![own_parts]);
-    let hair = fn_00603b50(e, source);
+    let hair = e.call(0x0060_3b50, &engine_core::args![source]).ptr();
     e.set(this, TESNPC::pHair, hair);
     let hair_length = e.call(NPC_GET_HAIR_LENGTH, &args![source]).f32();
     e.set(this, TESNPC::fHairLength, hair_length);
@@ -680,7 +680,7 @@ pub fn tesnpc_compare(e: &mut Engine, this: Ptr<TESNPC>, other: Ptr) -> bool {
     if e.get(this, TESNPC::pCl).addr() != e.call(NPC_GET_CLASS, &args![other]).u32() {
         return true;
     }
-    if e.get(this, TESNPC::pHair) != fn_00603b50(e, other) {
+    if e.get(this, TESNPC::pHair) != e.call(0x0060_3b50, &engine_core::args![other]).ptr() {
         return true;
     }
     let other_length = e.call(NPC_GET_HAIR_LENGTH, &args![other]).f32();
@@ -1342,7 +1342,8 @@ pub fn tesnpc_get_voice_type(e: &mut Engine, this: Ptr) -> Ptr {
         return Ptr::NULL;
     }
     let sex = e.call(GET_SEX, &args![npc]).i32();
-    fn_00604780(e, Ptr::new(race), sex)
+    e.call(0x0060_4780, &engine_core::args![Ptr::<()>::new(race), sex])
+        .ptr()
 }
 
 // Translated from 00604780 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1990,7 +1991,7 @@ pub fn fn_006056f0(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr) {
     e.with_stack(FACE_PARAMS_SIZE, |e, params| {
         let block = params.addr();
         e.call(FACE_PARAMS_CONSTRUCT, &args![params]);
-        let hair = fn_00603b50(e, this);
+        let hair: Ptr = e.call(0x0060_3b50, &engine_core::args![this]).ptr();
         e.mem.set_u32(block + 0x80, hair.addr());
         let hair_length = e.call(NPC_GET_HAIR_LENGTH, &args![this]).f32();
         e.mem.set_f32(block + 0x88, hair_length);

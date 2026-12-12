@@ -39,7 +39,6 @@ const FORCE_LIMIT_SETTING: u32 = 0x011d_1884;
 const FORCE_SCALE_SETTING: u32 = 0x011d_1b8c;
 
 const FILTER_INFO: u32 = 0x0062_2290;
-const AABB_PHANTOM_CONSTRUCT: u32 = 0x0056_e550;
 
 /// `CheckWillKill`'s callees.
 const EFFECT_LIST_IS_HOSTILE: u32 = 0x0040_5d80;
@@ -378,7 +377,15 @@ pub fn magic_caster_do_explosion(
         let word = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, filter));
         e.mem.set_u32(info, word);
         let phantom = at(0xcc);
-        e.call(AABB_PHANTOM_CONSTRUCT, &args![phantom, info]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_e550,
+            crate::cell_refs::components::bhk_aabb_phantom_bhk_aabb_phantom(
+                e,
+                crate::word_as(phantom),
+                crate::word_as(info)
+            )
+        );
         let world = typed_call!(
             crate::game_update::FAMILY,
             0x0045_43c0,

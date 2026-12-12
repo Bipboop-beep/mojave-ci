@@ -106,7 +106,6 @@ const QUEST_REMINDER: u32 = 0x0077_36d0;
 const OBJECTIVES_DONE: u32 = 0x0077_f500;
 const KILL_OBJECTIVES: u32 = 0x0077_f5e0;
 const LIST_EMPTY: u32 = 0x0076_b610;
-const CLEAR_SUBTITLE: u32 = 0x0077_5670;
 const FREE: u32 = 0x0040_1030;
 const NEXT_SUBTITLE: u32 = 0x0077_5230;
 const LIST_COUNT: u32 = 0x005a_e380;
@@ -660,7 +659,14 @@ fn quests(e: &mut Engine, this: u32) {
                 leaf::array_element(e, subtitles, index)
             );
             if e.mem.u32(entry) == e.mem.u32(this + 0x1a8) {
-                e.call(CLEAR_SUBTITLE, &args![this]);
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x0077_5670,
+                    crate::interface::components::hud_main_menu_hide_subtitle(
+                        e,
+                        crate::word_as(this)
+                    )
+                );
             }
             let entry = typed_call!(
                 leaf::FAMILY,

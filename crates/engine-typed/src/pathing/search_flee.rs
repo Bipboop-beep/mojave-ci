@@ -115,8 +115,6 @@ const DIRECTION_WEIGHT: u32 = 0x0106_b798;
 const GOAL_WEIGHT: u32 = 0x0102_0758;
 /// `AStarSearch<..>::GetOrCreateAStarNode` (`006a7e00`, `(this, key, cost, &node)`).
 const GET_OR_CREATE_NODE: u32 = 0x006a_7e00;
-/// `007cb2e0(list, &item)`: appends a word.
-const LIST_ADD: u32 = 0x007c_b2e0;
 /// `00413f40(node)`: the address of the node's data (`+8`).
 const NODE_DATA: u32 = 0x0041_3f40;
 /// The double `0.0` (`01012060`).
@@ -580,7 +578,15 @@ fn expand_edge(
     let parent_triangle = e.get(node, AStarNode::sTriangle);
     e.set(new_node, AStarNode::parent_sTriangle, parent_triangle);
     e.set(new_node, AStarNode::parent_iEdgeIndex, edge);
-    e.call(LIST_ADD, &args![list, l.new_node]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x007c_b2e0,
+        crate::ai::components::hitdata_update_array_reserve_slot(
+            e,
+            crate::word_as(list),
+            crate::word_as(l.new_node)
+        )
+    );
 }
 
 // Typed from 006a9620

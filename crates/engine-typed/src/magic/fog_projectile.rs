@@ -37,8 +37,6 @@ const PROPERTY_ARGUMENT: u32 = 0x011a_9b7c;
 const PROPERTY_POINT: u32 = 0x004b_c450;
 /// `NiAVObject::AttachProperty` (`00439410`; `thiscall`, one word).
 const ATTACH_PROPERTY: u32 = 0x0043_9410;
-/// `0081e830` (`thiscall`, one word): the base save size.
-const PROJECTILE_SAVE_SIZE: u32 = 0x0081_e830;
 /// The save game object at `011de45c` and `008df040` (`thiscall`): its version byte (+0x80).
 const SAVE_GAME: u32 = 0x011d_e45c;
 
@@ -281,7 +279,15 @@ pub fn add_debug_sphere(e: &mut Engine, this: Ptr) {
 // Typed from 0081ad00
 pub fn save_size(e: &mut Engine, this: Ptr, argument: u32) -> u16 {
     let base = this.addr();
-    let mut size = e.call(PROJECTILE_SAVE_SIZE, &args![this, argument]).u16();
+    let mut size = engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0081_e830,
+        crate::magic::components::magicprojectile_query_mobile_object_save_size(
+            e,
+            crate::word_as(this),
+            crate::word_as(argument)
+        )
+    );
     for _ in 0..5 {
         size = size.wrapping_add(4);
     }

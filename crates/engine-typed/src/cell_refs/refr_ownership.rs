@@ -91,8 +91,6 @@ const FORM_TYPE_15: u8 = 0x15;
 /// `TESActorBaseData` at +0x30).
 const FORM_TYPE_FACTION: u8 = 8;
 const ACTOR_BASE_DATA: u32 = 0x30;
-const CELL_OWNER: u32 = 0x0054_6a40;
-const CELL_ZONE: u32 = 0x0054_6c20;
 const WORLD_SPACE: u32 = 0x0057_5d70;
 /// `TESObjectREFR::pParentCell` (+0x40).
 const PARENT_CELL: u32 = 0x40;
@@ -254,7 +252,11 @@ pub fn owner(e: &mut Engine, this: u32) -> u32 {
     }
     if owner == 0 && parent_cell(e, this) != 0 {
         let cell = parent_cell(e, this);
-        owner = e.call(CELL_OWNER, &args![cell]).u32();
+        owner = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_6a40,
+            crate::cell_refs::components::tes_object_cell_get_owner(e, crate::word_as(cell))
+        );
     }
     owner
 }
@@ -500,7 +502,14 @@ pub fn encounter_zone(e: &mut Engine, this: u32) -> u32 {
     }
     if parent_cell(e, this) != 0 {
         let cell = parent_cell(e, this);
-        zone = e.call(CELL_ZONE, &args![cell]).u32();
+        zone = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_6c20,
+            crate::cell_refs::components::tesobjectcell_query_cell_extra_data_list(
+                e,
+                crate::word_as(cell)
+            )
+        );
     }
     if zone == 0 && e.call(WORLD_SPACE, &args![this]).u32() != 0 {
         let world = e.call(WORLD_SPACE, &args![this]).u32();
@@ -519,7 +528,14 @@ pub fn encounter_zone(e: &mut Engine, this: u32) -> u32 {
 pub fn cell_encounter_zone(e: &mut Engine, this: u32) -> u32 {
     if e.mem.u32(this.wrapping_add(PARENT_CELL)) != 0 {
         let cell = e.mem.u32(this.wrapping_add(PARENT_CELL));
-        return e.call(CELL_ZONE, &args![cell]).u32();
+        return typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_6c20,
+            crate::cell_refs::components::tesobjectcell_query_cell_extra_data_list(
+                e,
+                crate::word_as(cell)
+            )
+        );
     }
     match e.call(WORLD_SPACE, &args![this]).u32() {
         0 => 0,

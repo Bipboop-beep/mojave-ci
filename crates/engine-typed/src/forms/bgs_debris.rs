@@ -12,8 +12,6 @@ use crate::draw_f;
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine, Ptr};
 
-/// Moves to the next chunk; false when there is none.
-const NEXT_CHUNK: u32 = 0x0047_26f0;
 /// `TESFile::GetChunkData_ov3`: buffer and size.
 const GET_CHUNK_DATA: u32 = 0x0047_2890;
 /// Adds one debris model (percentage, model path, flags) and returns the new entry.
@@ -174,7 +172,11 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             _ => {}
         }
-        if !e.call(NEXT_CHUNK, &args![file]).bool() {
+        if !typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26f0,
+            crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+        ) {
             break;
         }
     }

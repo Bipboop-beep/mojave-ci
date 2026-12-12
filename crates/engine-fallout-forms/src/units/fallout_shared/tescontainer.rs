@@ -681,7 +681,14 @@ pub fn tes_container_compare_component(
             let mut found = false;
             while other_node != 0 {
                 let other_item = node_item(e, other_node);
-                if other_item != 0 && !fn_00481470(e, Ptr::new(other_item), Ptr::new(item)) {
+                if other_item != 0
+                    && !e
+                        .call(
+                            0x0048_1470,
+                            &engine_core::args![Ptr::<()>::new(other_item), Ptr::<()>::new(item)],
+                        )
+                        .bool()
+                {
                     found = true;
                     break;
                 }

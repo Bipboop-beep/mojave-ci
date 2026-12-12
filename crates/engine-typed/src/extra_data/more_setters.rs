@@ -71,7 +71,6 @@ const TALKING_ACTOR_INIT: u32 = 0x0043_6b20;
 const FACTION_CHANGES_INIT: u32 = 0x0043_6cb0;
 const DISMEMBERED_LIMBS_INIT: u32 = 0x0043_0200;
 const SAY_TO_TOPIC_INFO_INIT: u32 = 0x0043_76e0;
-const SAY_TO_TOPIC_INFO_INIT_EMPTY: u32 = 0x0043_7690;
 const SAID_ONCE_INIT: u32 = 0x0043_7510;
 const WATER_ZONE_MAP_INIT: u32 = 0x0043_7750;
 const IGNORED_BY_SANDBOX_INIT: u32 = 0x0043_7970;
@@ -679,7 +678,15 @@ pub fn set_say_to_topic(e: &mut Engine, this: u32, topic: u32) {
     let mut extra = first_of_kind(e, this, KIND_SAY_TO_TOPIC_INFO);
     if extra == 0 {
         extra = new_object(e, 0x1c, |e, block| {
-            e.call(SAY_TO_TOPIC_INFO_INIT_EMPTY, &args![block]).u32()
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_7690,
+                crate::cell_refs::components::extradataobjects_construct_16(
+                    e,
+                    crate::word_as(block)
+                )
+            )
+            .addr()
         });
         e.mem.set_u32(extra.wrapping_add(EXTRA_PAYLOAD), 0);
         list_add(e, this, extra);

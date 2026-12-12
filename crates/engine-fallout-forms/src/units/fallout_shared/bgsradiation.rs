@@ -20,7 +20,7 @@ pub fn bgs_radiation_stage_find_stage_for_rad_level(e: &mut Engine, rad_level: f
     let mut found = 0u32;
     let mut index = 0u32;
     while index < e.mem.u32(STAGE_COUNT) && found == 0 {
-        let stage = fn_005922a0(e, index);
+        let stage = e.call(0x0059_22a0, &engine_core::args![index]).u32();
         if stage != 0 {
             let threshold = e.call(STAGE_THRESHOLD, &args![stage]).u32();
             if x87_load32(rad_level.to_bits()) >= f64::from(threshold) {

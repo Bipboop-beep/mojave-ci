@@ -61,7 +61,6 @@ const BORDER_TOGGLE_B: u32 = 0x011c_642d;
 /// animated node's owner (`009611e0`).
 const UPDATE_RECORD_CONSTRUCT: u32 = 0x0043_d410;
 const UPDATE_RECORD_SIZE: u32 = 12;
-const CELL_NODE: u32 = 0x0054_97a0;
 const ANIMATED_NODE_OWNER: u32 = 0x0096_11e0;
 /// `TESObjectCELL::spExteriorWorld`'s word (`00559450` reads it).
 const EXTERIOR_WORLD: u32 = 0x011c_a0d8;
@@ -435,7 +434,12 @@ pub fn grid_node_updates(e: &mut Engine, this: u32) {
 pub fn cell_node_update(e: &mut Engine, this: u32) {
     e.with_stack(UPDATE_RECORD_SIZE, |e, record| {
         e.call(UPDATE_RECORD_CONSTRUCT, &args![record, 0.0f32, 0u32, 0u32]);
-        let own = e.call(CELL_NODE, &args![this]).u32();
+        let own = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_97a0,
+            crate::cell_refs::components::tesobjectcell_query_argument(e, crate::word_as(this))
+        )
+        .addr();
         if own != 0 {
             e.vcall(own, SLOT_NODE_UPDATE, &args![record]);
         }

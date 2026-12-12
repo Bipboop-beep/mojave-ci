@@ -44226,10 +44226,6 @@ fn loc_stubs(e: &mut Engine) {
         log(e, 0x7440, a[0]);
         ret(e.mem.u32(CASE_BLK))
     });
-    e.register(0x0058_7550, |e, a| {
-        log(e, 0x7550, a[0]);
-        ret(e.mem.u32(CASE_BLK + 4))
-    });
     // The reference's cell and worldspace.
     e.register(0x008d_6f30, |e, a| {
         log(e, 0x8d6f30, a[0]);

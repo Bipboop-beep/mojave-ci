@@ -860,7 +860,11 @@ pub fn computers_menu_display_previous_terminal(e: &mut Engine, this: Ptr) {
     if e.mem.u32(this.wrapping_add(ARGUMENT)) != 0 {
         e.call(0x0075_86e0, &args![Ptr::<()>::new(this), 0u8]);
     } else {
-        e.call(0x0075_7ea0, &[]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0075_7ea0,
+            crate::interface::components::computers_menu_close(e)
+        );
     }
 }
 
@@ -1521,7 +1525,14 @@ pub fn hackingmenu_invoke_game_time(e: &mut Engine, this: Ptr) {
         crate::game_update::readers::ticks(e)
     );
     if now > e.mem.u32(this.byte_add(DW_ACCESS_TIME).addr()) {
-        e.call(0x0076_a540, &args![this]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0076_a540,
+            crate::interface::components::hacking_menu_transition_to_computers_menu(
+                e,
+                crate::word_as(this)
+            )
+        );
     }
 }
 
@@ -2021,10 +2032,20 @@ pub fn message_menu_disable_message_menu(e: &mut Engine, disable: u8) {
     const ARGUMENT: u32 = 7;
     e.mem.set_u8(DISABLE_MESSAGE_MENU, disable);
     if (e.mem.u32(MESSAGE_MENU) != 0) && (e.mem.u8(DISABLE_MESSAGE_MENU) != 0) {
-        e.call(0x007a_8df0, &[]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x007a_8df0,
+            crate::interface::components::message_menu_close(e)
+        );
     }
     if ((e.mem.u32(MESSAGE_MENU) == 0) && (e.mem.u8(DISABLE_MESSAGE_MENU) == 0))
-        && (!e.call(0x007a_92a0, &[]).ptr::<()>().is_null())
+        && (!engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x007a_92a0,
+            crate::interface::components::messagemenu_read_global_entry_list(e)
+        ))
+        .ptr::<()>()
+        .is_null())
     {
         let setting = engine_core::typed_call!(
             crate::multibound::FAMILY,
@@ -2052,7 +2073,11 @@ pub fn message_menu_set_pause_menu_mode(e: &mut Engine, pause: u8) {
             engine_core::typed::leaf::word_at_8(e, ENTRY_LIST)
         );
         e.mem.set_u32(START_INDEX, size);
-        e.call(0x007a_8df0, &[]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x007a_8df0,
+            crate::interface::components::message_menu_close(e)
+        );
         let flag = e.mem.u8(DISABLE_MESSAGE_MENU);
         e.mem.set_u8(SAVED_DISABLE_FLAG, flag);
         engine_core::typed_call!(crate::interface::FAMILY, 0x007a_a6b0, crate::interface::operations::message_menu_disable_message_menu(e, crate::word_as(0u8)); words 0u8);
@@ -2076,8 +2101,18 @@ pub fn messagemenu_query_c_string_length(
         0x0044_a670,
         crate::forms::debug_string::text_length(e, crate::word_as(text))
     );
-    e.call(0x007a_b0a0, &args![this, pos, count, text, length])
-        .u32()
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007a_b0a0,
+        crate::interface::components::messagemenu_query_std_string_inside(
+            e,
+            crate::word_as(this),
+            crate::word_as(pos),
+            crate::word_as(count),
+            crate::word_as(text),
+            crate::word_as(length)
+        )
+    )
 }
 
 // Typed from 007ad940
@@ -2762,7 +2797,11 @@ pub fn tutorial_menu_do_gamepad_up_event(
                 crate::word_as(ARGUMENT)
             )
         );
-        e.call(0x007e_8d60, &[]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x007e_8d60,
+            crate::interface::components::tutorial_menu_close(e)
+        );
         true
     } else {
         false

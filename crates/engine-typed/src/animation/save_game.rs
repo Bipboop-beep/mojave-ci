@@ -40,7 +40,6 @@ const LOG_LOAD_LONG_FORM: u32 = 0x0101_5588;
 const LOG_LOAD_SHORT_FORM: u32 = 0x0101_5500;
 const LOG_LOAD_LONG: u32 = 0x0101_54a0;
 const LOG_LOAD_SHORT: u32 = 0x0101_5440;
-const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
 /// The sequence lookup (`0047a520`), save size (`004efb10`), save (`004efb20`), load
 /// (`004efbc0`), base save size (`004efaa0`), save into a load buffer's length
 /// (`004efc90`), load from one (`004efd10`), destruct (`004eeb00`), begin time
@@ -690,10 +689,7 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
                         0.0f32
                     )
                 );
-                e.call(
-                    MANAGER_ACTIVATE,
-                    &args![controller, sequence, 0u32, 0u32, 1.0f32, 0.0f32, 0u32],
-                );
+                typed_call!(crate::forms::FAMILY, 0x0047_aab0, crate::forms::components::bgsopencloseform_invoke_sequence_activate(e, crate::word_as(controller), crate::word_as(sequence), 0u8, 0u8, 1.0f32, 0.0f32, 0u32); words controller, sequence, 0u32, 0u32, 1.0f32, 0.0f32, 0u32);
                 manager_set_active(e, controller, 1);
                 let time = e.get(this, Animation::time);
                 typed_call!(

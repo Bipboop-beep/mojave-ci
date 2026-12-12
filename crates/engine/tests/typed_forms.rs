@@ -12304,7 +12304,6 @@ fn pl_doubles(e: &mut Engine) {
         e.mem.set_u32(a[0] + 0x88, 1);
         ret(0)
     });
-    e.register(0x0054_cee0, |e, a| ret(pl_word(e, a[0] + 0x30)));
     e.register(0x0054_4c30, |e, a| ret(pl_word(e, a[0] + 0x34)));
     e.register(0x0054_4c60, |e, a| ret(pl_word(e, a[0] + 0x38)));
     e.register(0x0067_f2a0, |e, a| {
@@ -12322,28 +12321,11 @@ fn pl_doubles(e: &mut Engine) {
     e.register(0x008b_e940, |e, a| pl_float(pl_word(e, a[0] + 0x84)));
     // The walk of the references near a point: the cell's references in their chain, each given
     // to the callback until it takes one.
-    e.register(0x0046_f280, |e, a| {
-        // No walk for a context without a form: a type 2 target leaves that word unwritten (as the
-        // exe does), a type 1 target without an object writes 0 there (the exe leaves it unwritten),
-        // and the callback asks the form's slot.
-        let walks = a[1] != 0 && pl_word(e, a[7]) != 0;
-        let mut reference = if walks { pl_word(e, a[1] + 0x30) } else { 0 };
-        for _ in 0..6 {
-            if reference == 0 || e.call(a[6], &[reference, a[7]]).u32() & 0xff != 0 {
-                break;
-            }
-            reference = pl_word(e, reference + 0xd4);
-        }
-        ret(0)
-    });
     e.register(0x008b_c790, |e, a| {
         e.mem.set_u32(a[0] + 0xc8, a[1]);
         ret(0)
     });
     e.register(0x008b_c7d0, |e, a| ret(u32::from(e.mem.u8(a[1] + 0x4c))));
-    e.register(0x0055_d3b0, |e, a| {
-        ret(u32::from(pl_word(e, a[0] + 0x20) == a[1]))
-    });
     e.register(0x0096_2720, |e, a| ret(u32::from(e.mem.u8(a[1] + 0x4f))));
     e.register(0x0096_2620, |e, a| ret(pl_word(e, a[0] + 0x98)));
     e.register(0x0070_52f0, |e, a| {
@@ -14389,10 +14371,6 @@ fn pr_world(e: &mut Engine) {
         ret(a[0])
     });
     e.register(0x0068_0b70, |e, a| pr_words_differ(e, a, &[0]));
-    e.register(0x0067_f600, |e, a| {
-        let differs = pr_words_differ(e, a, &[0, 4, 8]).eax;
-        ret(differs | 0x100)
-    });
     e.register(0x0056_9b80, |e, a| ret(e.mem.u32(a[0])));
 }
 
@@ -14874,18 +14852,6 @@ fn pr_load_world(e: &mut Engine) {
         e.mem.set_u32(a[0] + 0x7c, a[1]);
         ret(0)
     });
-    e.register(0x0047_26f0, |e, a| {
-        let at = e.mem.u32(a[0] + PR_FILE_AT) + 1;
-        e.mem.set_u32(a[0] + PR_FILE_AT, at);
-        match pr_chunk(e, a[0]) {
-            Some(chunk) => {
-                let size = e.mem.u32(chunk + 4);
-                e.mem.set_u32(a[0] + 0x25c, size);
-                ret(0x100 | 1)
-            }
-            None => ret(0x100),
-        }
-    });
     e.register(0x0047_2890, |e, a| {
         pr_read(e, a[0], a[1], a[2]);
         ret(0)
@@ -14911,7 +14877,6 @@ fn pr_load_world(e: &mut Engine) {
         }
         ret(a[0])
     }
-    e.register(0x0067_b210, data_from::<6>);
     e.register(0x0067_cc20, data_from::<5>);
     e.register(0x0067_cb70, data_from::<6>);
     e.register(0x0068_0960, |_, _| ret(0));
@@ -16064,10 +16029,6 @@ fn av_info_load() {
         let chunks = Rc::new(RefCell::new(stream));
         let c = chunks.clone();
         let c = chunks.clone();
-        e.register_double(0x0047_26f0, move |_, _| {
-            c.borrow_mut().remove(0);
-            ret(u32::from(!c.borrow().is_empty()))
-        });
         vec![this, file]
     })
     .run()
@@ -16852,11 +16813,6 @@ fn globals_load() {
             let form_type = case.word(0);
             let c0 = chunks.clone();
             let c1 = chunks.clone();
-            e.register_double(0x0047_26f0, move |_, _| {
-                let mut c = c1.borrow_mut();
-                c.1 += 1;
-                ret(u32::from(c.1 < c.0.len()))
-            });
             e.register(0x0040_1660, |_, _| ret(8));
             e.register(0x0047_2890, |_, _| Ret::default());
             let f = form(e, 0x20, 0, 1);
@@ -17553,11 +17509,6 @@ fn media_controller_load() {
             )));
             let c = chunks.clone();
             let c1 = chunks.clone();
-            e.register_double(0x0047_26f0, move |_, _| {
-                let mut c = c1.borrow_mut();
-                c.1 += 1;
-                ret(u32::from(c.1 < c.0.len()))
-            });
             let c2 = chunks.clone();
             e.register(0x0047_2890, |_, _| Ret::default());
             e.register(0x0040_1660, |_, _| ret(8));
@@ -18220,11 +18171,6 @@ fn media_ammo_effect_load() {
                 )));
                 let q = queue.clone();
                 let q1 = queue.clone();
-                e.register_double(0x0047_26f0, move |_, _| {
-                    let mut q = q1.borrow_mut();
-                    q.1 += 1;
-                    ret(u32::from(q.1 < q.0.len()))
-                });
                 e.register(0x0040_1660, |_, _| ret(8));
                 e.register(0x0047_2890, |_, _| Ret::default());
                 e.register(0x005a_6b10, |_, _| Ret::default());
@@ -18706,11 +18652,6 @@ fn ls_category_load_save_copy_compare() {
             let form_type = case.word(0);
             let c = chunks.clone();
             let c1 = chunks.clone();
-            e.register_double(0x0047_26f0, move |_, _| {
-                let mut c = c1.borrow_mut();
-                c.1 += 1;
-                ret(u32::from(c.1 < c.0.len()))
-            });
             e.register(0x0047_2890, |_, _| Ret::default());
             let this = e.mem.alloc(0x28);
             e.mem.set_u32(this, VTABLE);
@@ -18806,7 +18747,6 @@ fn globals_load_jip_g52_seam() {
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             world(e);
-            e.register_double(0x0047_26f0, |_, _| ret(0));
             if case.word(0) != 0 {
                 e.set_jip_patches(jip_patches::FIXES);
             }

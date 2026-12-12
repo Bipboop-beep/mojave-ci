@@ -25,7 +25,6 @@ const GLOBAL_FLAG: u32 = 0x011f_81e0;
 const LIST_STORAGE: u32 = 4;
 const LIST_COUNT: u32 = 8;
 const ARRAY_DESTRUCT: u32 = 0x005e_ee10;
-const ARRAY_ADD: u32 = 0x007c_b2e0;
 /// The two file-callback setters (`00aa1b90`, `00aa1a70`) and the callbacks they get
 /// (`00afdf00`, `00afde50`).
 const SET_CALLBACK_1B90: u32 = 0x00aa_1b90;
@@ -240,7 +239,15 @@ pub fn search_list_add(e: &mut Engine, this: Ptr, path: u32) {
     }
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), copy);
-        e.call(ARRAY_ADD, &args![this, local]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x007c_b2e0,
+            crate::ai::components::hitdata_update_array_reserve_slot(
+                e,
+                crate::word_as(this),
+                crate::word_as(local)
+            )
+        );
     });
 }
 

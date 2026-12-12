@@ -183,10 +183,6 @@ const CONTAINER_ADD: u32 = 0x0048_18e0;
 const CONTAINER_GIVE: u32 = 0x0048_21a0;
 /// The `BSString` helpers: destroy (`004037d0`) and format (`00406f60`, `cdecl`).
 const STRING_FORMAT: u32 = 0x0040_6f60;
-/// The controller manager's sequence start (`0047aab0`, `RET 0x18`) and stop (`0047b220`,
-/// `RET 8`), a sequence's length (`00508100`, `ST0`), whether a node is culled (`00456610`,
-/// `AL`) and the app-culled setter (`00450f90`, `RET 4`).
-const ACTIVATE_SEQUENCE: u32 = 0x0047_aab0;
 /// The message box's icon (`01049638`) and the float it is given (`010162c0`).
 const MESSAGE_ICON: u32 = 0x0104_9638;
 const MESSAGE_VALUE: u32 = 0x0101_62c0;
@@ -2074,18 +2070,7 @@ fn idle_spin(e: &mut Engine, this: Ptr) {
         );
         let sequence = animation(e);
         let manager = e.mem.u32(base.wrapping_add(TABLE_ANIM_MANAGER));
-        e.call(
-            ACTIVATE_SEQUENCE,
-            &args![
-                manager,
-                sequence,
-                0u32,
-                0u32,
-                1.0f32.to_bits(),
-                0.0f32.to_bits(),
-                0u32
-            ],
-        );
+        typed_call!(crate::forms::FAMILY, 0x0047_aab0, crate::forms::components::bgsopencloseform_invoke_sequence_activate(e, crate::word_as(manager), crate::word_as(sequence), 0u8, 0u8, crate::word_as(1.0f32.to_bits()), crate::word_as(0.0f32.to_bits()), 0u32); words manager, sequence, 0u32, 0u32, 1.0f32.to_bits(), 0.0f32.to_bits(), 0u32);
         e.mem.set_u8(base.wrapping_add(CLEAN_TABLE), 1);
         let result = e.mem.u32(base.wrapping_add(RESULT_VALUE));
         typed_call!(

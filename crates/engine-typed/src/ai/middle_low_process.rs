@@ -957,18 +957,20 @@ fn enum_close_references(e: &mut Engine, actor: u32, callback: u32) {
     let second = e.vcall(actor, 0x1f4, &[]).u32();
     let cell = e.mem.u32(actor.wrapping_add(0x40));
     let handler = e.mem.u32(0x011c_3f2c);
-    e.call(
+    typed_call!(
+        crate::forms::FAMILY,
         0x0046_f280,
-        &args![
-            handler,
-            cell,
-            second,
-            radius_again,
-            first,
-            radius,
-            callback,
-            actor
-        ],
+        crate::forms::components::tes_data_handler_enum_references_close_to_point(
+            e,
+            crate::word_as(handler),
+            crate::word_as(cell),
+            crate::word_as(second),
+            crate::word_as(radius_again),
+            crate::word_as(first),
+            crate::word_as(radius),
+            crate::word_as(callback),
+            crate::word_as(actor)
+        )
     );
 }
 

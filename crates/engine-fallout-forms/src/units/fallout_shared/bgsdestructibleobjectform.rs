@@ -775,7 +775,7 @@ pub fn bgs_destructible_object_form_update_current_damage_stage(
         let percentage = health_percentage(e, health, max);
         let mut index = 0u32;
         while index < e.get(data, DestructibleObjectData::cNumStages) as u32 {
-            let stage = fn_00476a40(e, this, index);
+            let stage = e.call(0x0047_6a40, &engine_core::args![this, index]).ptr();
             if e.get(stage, DestructibleObjectStage::cHealthPercentage) < percentage {
                 break;
             }
@@ -1171,7 +1171,7 @@ pub fn fn_00475b20(
 
     let mut index = 0u32;
     while index < e.get(data, DestructibleObjectData::cNumStages) as u32 {
-        let stage = fn_00476a40(e, this, index);
+        let stage = e.call(0x0047_6a40, &engine_core::args![this, index]).ptr();
         let stage_percentage = e.get(stage, DestructibleObjectStage::cHealthPercentage);
         if stage_percentage < old_percentage && stage_percentage >= new_percentage {
             let model_stage = e.get(stage, DestructibleObjectStage::cModelDamageStage);
@@ -1247,7 +1247,9 @@ pub fn fn_00475b20(
     // Effects of the crossed stages: debris and explosions.
     let mut crossed = earlier_end;
     while crossed < crossed_end {
-        let stage = fn_00476a40(e, this, crossed);
+        let stage = e
+            .call(0x0047_6a40, &engine_core::args![this, crossed])
+            .ptr();
         let list = e.call(GET_EXTRA_LIST, &args![reference]).u32();
         e.call(0x005a_c750, &args![reference, list, 0x0020_0000u32]);
         let selector_word = if crossed_damage_stage != 0 {

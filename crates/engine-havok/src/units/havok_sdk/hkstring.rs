@@ -375,7 +375,8 @@ pub fn fn_00cb13e0(e: &mut Engine, text: Ptr, limit: i32) -> Ptr {
         let thread_router = e.call(GET_MEMORY_ROUTER, &args![]).u32();
         // hkMemoryRouter +0x10: the allocator word.
         let allocator = e.mem.u32(thread_router + 0x10);
-        fn_00cb11b0(e, text, limit, allocator)
+        e.call(0x00cb_11b0, &engine_core::args![text, limit, allocator])
+            .ptr()
     })
 }
 

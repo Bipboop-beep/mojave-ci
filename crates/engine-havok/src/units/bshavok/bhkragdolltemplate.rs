@@ -750,13 +750,28 @@ impl ConstraintKind {
     /// Runs the constructor of the class on the new block with the cinfo holder.
     fn construct(self, e: &mut Engine, block: u32, holder: u32) -> u32 {
         match self {
-            ConstraintKind::BallAndSocket => fn_00cb9b30(e, Ptr::new(block), holder).addr(),
+            ConstraintKind::BallAndSocket => e
+                .call(
+                    0x00cb_9b30,
+                    &engine_core::args![Ptr::<()>::new(block), holder],
+                )
+                .u32(),
             ConstraintKind::Hinge => e.call(HINGE_CONSTRUCT, &args![block, holder]).u32(),
             ConstraintKind::LimitedHinge => {
                 e.call(LIMITED_HINGE_CONSTRUCT, &args![block, holder]).u32()
             }
-            ConstraintKind::Ragdoll => fn_00cb9b80(e, Ptr::new(block), holder).addr(),
-            ConstraintKind::Malleable => fn_00cb9a10(e, Ptr::new(block), holder).addr(),
+            ConstraintKind::Ragdoll => e
+                .call(
+                    0x00cb_9b80,
+                    &engine_core::args![Ptr::<()>::new(block), holder],
+                )
+                .u32(),
+            ConstraintKind::Malleable => e
+                .call(
+                    0x00cb_9a10,
+                    &engine_core::args![Ptr::<()>::new(block), holder],
+                )
+                .u32(),
         }
     }
 }
@@ -891,14 +906,18 @@ pub fn fn_00cba6f0(e: &mut Engine, this: Ptr, source: Ptr, scale: f32) {
         };
         let radius = x87_quiet(f32::from_bits(e.mem.u32(me + 0x38)));
         let radius = (f64::from(radius) * f64::from(x87_quiet(scale))) as f32;
-        capsule = fn_00cb9a90(
-            e,
-            Ptr::new(block),
-            Ptr::new(vertex_a),
-            Ptr::new(vertex_b),
-            radius,
-        )
-        .addr();
+        capsule = e
+            .call(
+                0x00cb_9a90,
+                &engine_core::args![
+                    Ptr::<()>::new(block),
+                    Ptr::<()>::new(vertex_a),
+                    Ptr::<()>::new(vertex_b),
+                    radius
+                ],
+            )
+            .ptr::<()>()
+            .addr();
     }
     e.call(INTERLOCKED_INCREMENT, &args![capsule + 4]);
     let material = e.mem.u32(me + 0x3c);

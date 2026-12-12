@@ -556,10 +556,8 @@ enum OwnerRead {
 /// words each may answer: drawn last from the fifth stream, their blocks after [`DOUBLES_5`]'.
 const OWNER_READS_5: &[(OwnerRead, &[u32])] = &[
     (OwnerRead::Call(0x0042_1c30), &[0, 0, FORM]), // the extra data list's encounter zone
-    (OwnerRead::Call(0x0054_6c20), &[0, FORM]),    // the cell's encounter zone
     (OwnerRead::WorldZone, &[0, FORM]),            // the world space's encounter zone
     (OwnerRead::DefaultZone, &[0, FORM]),          // the default zone
-    (OwnerRead::Call(0x0054_6a40), &[0, FORM, RECORD]), // the cell's owner
 ];
 /// The fifth part's typed callees of families its tests do not run (`00418b70`, the extra data
 /// list's package start location, under the start location's point; `0042e800`, the faction

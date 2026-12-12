@@ -19,8 +19,6 @@ const ARRAY_BASE_CONSTRUCT: u32 = 0x0082_2600;
 const ARRAY_SET_RESERVED_SIZE: u32 = 0x0084_b5c0;
 /// `SetSize(this, 0, 0)` empties the array.
 const ARRAY_SET_SIZE: u32 = 0x006f_2290;
-/// Appends the word at the pointer it is given, answers its index.
-const ARRAY_ADD: u32 = 0x007c_b2e0;
 /// The setting `AddNoteVarArgs` consults.
 const NOTES_ENABLED_SETTING: u32 = 0x011d_e0a4;
 /// Size of the note buffer.
@@ -135,7 +133,15 @@ pub fn bgs_save_load_history_add_note_var_args(
             );
             e.with_stack(4, |e, local| {
                 e.mem.set_u32(local.addr(), note);
-                e.call(ARRAY_ADD, &args![this, local]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x007c_b2e0,
+                    crate::ai::components::hitdata_update_array_reserve_slot(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(local)
+                    )
+                );
             });
         }
     });
@@ -264,7 +270,15 @@ pub fn bgs_save_load_history_load(e: &mut Engine, this: Ptr<BSSimpleArray>, file
                 );
                 e.with_stack(4, |e, local| {
                     e.mem.set_u32(local.addr(), note);
-                    e.call(ARRAY_ADD, &args![this, local]);
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x007c_b2e0,
+                        crate::ai::components::hitdata_update_array_reserve_slot(
+                            e,
+                            crate::word_as(this),
+                            crate::word_as(local)
+                        )
+                    );
                 });
                 index += 1;
             }

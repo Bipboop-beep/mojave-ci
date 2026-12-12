@@ -759,7 +759,6 @@ pub fn head_part_destruct(e: &mut Engine, this: Ptr) {
 /// `BGSIdleMarker`'s vtable and its idle collection's (by their RTTI).
 const IDLE_MARKER_VTABLE: u32 = 0x0104_664c;
 const IDLE_MARKER_COLLECTION_VTABLE: u32 = 0x0104_6638;
-const NEXT_CHUNK: u32 = 0x0047_26f0;
 const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 /// The form vtable slots the load calls: the editor id read and the bounds load.
 const SET_EDITOR_ID_SLOT: u32 = 0x134;
@@ -1102,7 +1101,11 @@ pub fn idle_marker_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             _ => {}
         }
-        if !e.call(NEXT_CHUNK, &args![file]).bool() {
+        if !typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26f0,
+            crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+        ) {
             break;
         }
     }
@@ -1300,14 +1303,7 @@ const NAME_SLOT: u32 = 0x130;
 /// The note's own members the load calls by address: the type, the data as a file, as a
 /// description, and the sound, speaker and topic setters.
 const NOTE_SET_TYPE: u32 = 0x005e_8f90;
-const NOTE_DATA_AS_FILE: u32 = 0x005e_9160;
-const NOTE_DATA_AS_DESCRIPTION: u32 = 0x005e_91d0;
-const SAVE_MODEL: u32 = 0x0048_91d0;
 const SAVE_DESCRIPTION: u32 = 0x0048_2cd0;
-const NOTE_SOUND_DATA: u32 = 0x005e_9100;
-const NOTE_DESCRIPTION_DATA: u32 = 0x005e_91d0;
-const NOTE_FILE_DATA: u32 = 0x005e_9160;
-const NOTE_TOPIC_DATA: u32 = 0x005e_9240;
 /// The note's chunk tags.
 const CHUNK_FULL: u32 = 0x4c4c_5546;
 const CHUNK_MODL: u32 = 0x4c44_4f4d;
@@ -1603,8 +1599,23 @@ pub fn note_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 if size != 0 {
                     e.with_stack(size.wrapping_add(15) & !15, |e, block| {
                         e.call(GET_CHUNK_DATA_SIZED, &args![file, block, size]);
-                        if e.call(NOTE_DATA_AS_FILE, &args![this]).u32() != 0 {
-                            let sound_file = e.call(NOTE_DATA_AS_FILE, &args![this]).u32();
+                        if typed_call!(
+                            crate::forms::FAMILY,
+                            0x005e_9160,
+                            crate::forms::components::bgsnote_query_argument(
+                                e,
+                                crate::word_as(this)
+                            )
+                        ) != 0
+                        {
+                            let sound_file = typed_call!(
+                                crate::forms::FAMILY,
+                                0x005e_9160,
+                                crate::forms::components::bgsnote_query_argument(
+                                    e,
+                                    crate::word_as(this)
+                                )
+                            );
                             typed_call!(
                                 crate::forms::FAMILY,
                                 0x0048_9100,
@@ -1635,7 +1646,11 @@ pub fn note_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 }
                 1 => {
                     if tag == CHUNK_TNAM {
-                        let description = e.call(NOTE_DATA_AS_DESCRIPTION, &args![this]).u32();
+                        let description = typed_call!(
+                            crate::forms::FAMILY,
+                            0x005e_91d0,
+                            crate::forms::components::bgsnote_query_2(e, crate::word_as(this))
+                        );
                         if description != 0 {
                             typed_call!(
                                 crate::forms::FAMILY,
@@ -1655,7 +1670,14 @@ pub fn note_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         0x0048_e3b0,
                         crate::forms::methods::tes_texture_is_texture_chunk(e, crate::word_as(tag))
                     ) {
-                        let texture = e.call(NOTE_DATA_AS_FILE, &args![this]).u32();
+                        let texture = typed_call!(
+                            crate::forms::FAMILY,
+                            0x005e_9160,
+                            crate::forms::components::bgsnote_query_argument(
+                                e,
+                                crate::word_as(this)
+                            )
+                        );
                         if texture != 0 {
                             e.call(LOAD_TEXTURE_CHUNK, &args![texture, file]);
                         }
@@ -1689,7 +1711,11 @@ pub fn note_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 _ => {}
             },
         }
-        if !e.call(NEXT_CHUNK, &args![file]).bool() {
+        if !typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26f0,
+            crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+        ) {
             break;
         }
     }
@@ -1763,9 +1789,15 @@ pub fn note_write(e: &mut Engine, this: Ptr) {
         0x0048_7010,
         crate::forms::methods::tes_full_name_save(e, crate::word_as(base + 0x48))
     );
-    e.call(
-        SAVE_MODEL,
-        &args![base + 0x30, 0x4c44_4f4du32, 0x5444_4f4du32],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_91d0,
+        crate::forms::components::tes_model_save(
+            e,
+            crate::word_as(base + 0x30),
+            0x4c44_4f4du32,
+            0x5444_4f4du32
+        )
     );
     typed_call!(
         crate::forms::FAMILY,
@@ -1806,7 +1838,11 @@ pub fn note_write(e: &mut Engine, this: Ptr) {
     }
     match e.mem.i8(base + NOTE_TYPE) {
         0 => {
-            let sound = e.call(NOTE_SOUND_DATA, &args![this]).u32();
+            let sound = typed_call!(
+                crate::forms::FAMILY,
+                0x005e_9100,
+                crate::forms::components::bgsnote_query(e, crate::word_as(this))
+            );
             if sound != 0 {
                 let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, sound));
                 typed_call!(
@@ -1821,13 +1857,21 @@ pub fn note_write(e: &mut Engine, this: Ptr) {
             }
         }
         1 => {
-            let description = e.call(NOTE_DESCRIPTION_DATA, &args![this]).u32();
+            let description = typed_call!(
+                crate::forms::FAMILY,
+                0x005e_91d0,
+                crate::forms::components::bgsnote_query_2(e, crate::word_as(this))
+            );
             if description != 0 {
                 e.call(SAVE_DESCRIPTION, &args![description, CHUNK_TNAM]);
             }
         }
         2 => {
-            let file = e.call(NOTE_FILE_DATA, &args![this]).u32();
+            let file = typed_call!(
+                crate::forms::FAMILY,
+                0x005e_9160,
+                crate::forms::components::bgsnote_query_argument(e, crate::word_as(this))
+            );
             if file != 0 {
                 let length = typed_call!(
                     crate::forms::FAMILY,
@@ -1852,7 +1896,11 @@ pub fn note_write(e: &mut Engine, this: Ptr) {
             }
         }
         3 => {
-            let topic = e.call(NOTE_TOPIC_DATA, &args![this]).u32();
+            let topic = typed_call!(
+                crate::forms::FAMILY,
+                0x005e_9240,
+                crate::forms::components::bgsnote_query_argument_2(e, crate::word_as(this))
+            );
             if topic != 0 {
                 let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, topic));
                 typed_call!(
@@ -2553,7 +2601,6 @@ const STRING_ASSIGN: u32 = 0x0040_37f0;
 const VOICE_TYPE_VTABLE: u32 = 0x0104_733c;
 /// The cast `005f02a0` and `005f02f0` do (`01186318`, `.?AVBGSVoiceType@@`).
 const VOICE_TYPE_TYPE: u32 = 0x0118_6318;
-const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 /// The chunk tags of a voice type.
 const SIG_EDID: u32 = 0x4449_4445;
@@ -2684,7 +2731,11 @@ pub fn voice_type_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             _ => {}
         }
-        if !e.call(FILE_NEXT_CHUNK, &args![file]).bool() {
+        if !typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26f0,
+            crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+        ) {
             break;
         }
     }

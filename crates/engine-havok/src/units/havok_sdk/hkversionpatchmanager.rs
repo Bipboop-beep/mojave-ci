@@ -247,7 +247,7 @@ pub fn hk_version_patch_manager_uid_from_class_version_get(
     version: u32,
 ) -> u64 {
     let base = this.addr();
-    let interned = fn_00db7d00(e, this, name);
+    let interned = e.call(0x00db_7d00, &engine_core::args![this, name]).u32();
     let size = e.mem.u32(base + 0x14);
     let index = e
         .call(STRING_MAP_GET_OR_INSERT, &args![this, interned, size])
@@ -546,7 +546,7 @@ pub fn hk_serialize_multi_map_u64_insert(e: &mut Engine, this: Ptr, key: u64, va
     let head = e
         .call(U64_MAP_GET_WITH_DEFAULT, &args![base + 0xc, key, u64::MAX])
         .u32();
-    let index = hk_serialize_multi_map_u64_get_free_index(e, this);
+    let index = e.call(0x00db_e710, &engine_core::args![this]).i32();
     let entry = e.mem.u32(base).wrapping_add((index as u32).wrapping_mul(8));
     let item = e.mem.u32(value.addr());
     e.mem.set_u32(entry, item);
@@ -1083,12 +1083,24 @@ fn init_multimap(e: &mut Engine, multimap: u32, reserve: u32) {
 /// map at `+0x40`.
 fn release_recompute_locals(e: &mut Engine, frame: u32, second_pass: bool) {
     if second_pass {
-        hk_serialize_multi_map_char_ptr_destructor(e, Ptr::new(frame + 0x74));
-        hk_serialize_multi_map_char_ptr_destructor(e, Ptr::new(frame + 0x90));
+        e.call(
+            0x00db_a430,
+            &engine_core::args![Ptr::<()>::new(frame + 0x74)],
+        );
+        e.call(
+            0x00db_a430,
+            &engine_core::args![Ptr::<()>::new(frame + 0x90)],
+        );
         e.call(STRING_MAP_DESTRUCT, &args![frame + 0xd8]);
     }
-    hk_serialize_multi_map_char_ptr_destructor(e, Ptr::new(frame + 0x4c));
-    hk_serialize_multi_map_u64_destructor(e, Ptr::new(frame + 0x18));
+    e.call(
+        0x00db_a430,
+        &engine_core::args![Ptr::<()>::new(frame + 0x4c)],
+    );
+    e.call(
+        0x00db_a3d0,
+        &engine_core::args![Ptr::<()>::new(frame + 0x18)],
+    );
     release_u64_map(e, frame + 0x40);
 }
 
@@ -1145,11 +1157,13 @@ fn recompute_first_pass(e: &mut Engine, manager: u32, frame: u32, cache: u32) ->
             if new_version == 0xffff_ffff
                 || (new_name != 0 && e.call(STRING_COMPARE, &args![old_name, new_name]).i32() != 0)
             {
-                hk_serialize_multi_map_char_ptr_insert(
-                    e,
-                    Ptr::new(frame + 0x4c),
-                    old_name,
-                    Ptr::new(pass_two_index),
+                e.call(
+                    0x00dc_9ec0,
+                    &engine_core::args![
+                        Ptr::<()>::new(frame + 0x4c),
+                        old_name,
+                        Ptr::<()>::new(pass_two_index)
+                    ],
                 );
             }
         }
@@ -1275,11 +1289,13 @@ fn recompute_second_pass(e: &mut Engine, this: Ptr, s: u32, cache: u32) -> u32 {
                     let value = multimap_entry(e, multimap_u64, link, 0);
                     e.mem.set_u32(value_slot, value);
                     let key = e.mem.u32(own_index);
-                    hk_serialize_multi_map_char_ptr_insert(
-                        e,
-                        Ptr::new(multimap_all),
-                        key,
-                        Ptr::new(value_slot),
+                    e.call(
+                        0x00dc_9ec0,
+                        &engine_core::args![
+                            Ptr::<()>::new(multimap_all),
+                            key,
+                            Ptr::<()>::new(value_slot)
+                        ],
                     );
                     link = multimap_entry(e, multimap_u64, link, 4) as i32;
                 }
@@ -1301,11 +1317,13 @@ fn recompute_second_pass(e: &mut Engine, this: Ptr, s: u32, cache: u32) -> u32 {
                             )
                             .i32();
                         if depended_index != -1 {
-                            hk_serialize_multi_map_char_ptr_insert(
-                                e,
-                                Ptr::new(multimap_all),
-                                depended_index as u32,
-                                Ptr::new(own_index),
+                            e.call(
+                                0x00dc_9ec0,
+                                &engine_core::args![
+                                    Ptr::<()>::new(multimap_all),
+                                    depended_index as u32,
+                                    Ptr::<()>::new(own_index)
+                                ],
                             );
                         }
                         let mut link = fn_00dba210(e, Ptr::new(multimap_u64), depended);
@@ -1313,11 +1331,13 @@ fn recompute_second_pass(e: &mut Engine, this: Ptr, s: u32, cache: u32) -> u32 {
                             let value = multimap_entry(e, multimap_u64, link, 0);
                             e.mem.set_u32(late_value_slot, value);
                             let key = e.mem.u32(own_index);
-                            hk_serialize_multi_map_char_ptr_insert(
-                                e,
-                                Ptr::new(multimap_all),
-                                key,
-                                Ptr::new(late_value_slot),
+                            e.call(
+                                0x00dc_9ec0,
+                                &engine_core::args![
+                                    Ptr::<()>::new(multimap_all),
+                                    key,
+                                    Ptr::<()>::new(late_value_slot)
+                                ],
                             );
                             link = multimap_entry(e, multimap_u64, link, 4) as i32;
                         }
@@ -1357,11 +1377,13 @@ fn recompute_second_pass(e: &mut Engine, this: Ptr, s: u32, cache: u32) -> u32 {
                         e.mem.set_u32(late_value_slot, value);
                         if last as u32 != value {
                             let key = e.mem.u32(own_index);
-                            hk_serialize_multi_map_char_ptr_insert(
-                                e,
-                                Ptr::new(target),
-                                key,
-                                Ptr::new(late_value_slot),
+                            e.call(
+                                0x00dc_9ec0,
+                                &engine_core::args![
+                                    Ptr::<()>::new(target),
+                                    key,
+                                    Ptr::<()>::new(late_value_slot)
+                                ],
                             );
                         }
                         link = multimap_entry(e, multimap_names, link, 4) as i32;
@@ -1396,11 +1418,13 @@ fn recompute_second_pass(e: &mut Engine, this: Ptr, s: u32, cache: u32) -> u32 {
             e.mem.set_u32(late_value_slot, value);
             let reached = fn_00db7e70(e, key, value, Ptr::new(multimap_all), Ptr::new(visited));
             if reached == 0 {
-                hk_serialize_multi_map_char_ptr_insert(
-                    e,
-                    Ptr::new(multimap_all),
-                    key,
-                    Ptr::new(late_value_slot),
+                e.call(
+                    0x00dc_9ec0,
+                    &engine_core::args![
+                        Ptr::<()>::new(multimap_all),
+                        key,
+                        Ptr::<()>::new(late_value_slot)
+                    ],
                 );
             }
             let allocator = router_allocator(e);

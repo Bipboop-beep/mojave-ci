@@ -27,7 +27,6 @@ const WORLD_IS_LOCKED: u32 = 0xbc;
 
 /// Callees outside this group, by address.
 const LOCK_ENTER: u32 = 0x00c9_0490;
-const LOCK_LEAVE: u32 = 0x00c9_04e0;
 const QUEUE_FLUSH_PENDING: u32 = 0x00cf_7c10;
 const QUEUE_FLUSH_BODY_PENDING: u32 = 0x00cf_7ae0;
 const QUEUE_ENQUEUE: u32 = 0x00cf_7690;
@@ -119,7 +118,7 @@ pub fn unlock_world(e: &mut Engine, this: Ptr) {
         this.addr().wrapping_add(WORLD_IS_LOCKED),
         locked.wrapping_sub(1),
     );
-    e.call(LOCK_LEAVE, &args![this]);
+    typed_call!(crate::havok::FAMILY, 0x00c9_04e0, crate::havok::components::hkreferencedobject_initialize_globals(e); words this);
 }
 
 // Typed from 00c91270

@@ -38,9 +38,6 @@ const TRI_SAMPLED_SHAPE_RTTI: u32 = 0x0126_8350;
 const SETTING_OBJECT: u32 = 0x011c_c1d8;
 /// The `float` at `0101e704`, which `Create` scales (`004a3e90`) to build the extents vector.
 const EXTENT_BASE: u32 = 0x0101_e704;
-/// Rigid-body cinfo (`bhkRigidBodyCinfo`, 0xE0 bytes in the Xbox PDB): constructor, destructor,
-/// and the setters `Create` calls.
-const CINFO_CONSTRUCT: u32 = 0x00c8_f510;
 const CINFO_SET_FIRST_FLOAT: u32 = 0x0050_7610;
 const CINFO_SET_SECOND_FLOAT: u32 = 0x0050_76c0;
 /// The word `Create` passes as the second argument of `SetAVObject`.
@@ -205,7 +202,11 @@ pub fn cell_mopp_create(
         let shape_pointer = ebp.wrapping_sub(0x170);
         let body_pointer = ebp.wrapping_sub(0x184);
 
-        e.call(CINFO_CONSTRUCT, &args![cinfo]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_f510,
+            crate::havok::components::bhk_rigid_body_cinfo_construct(e, crate::word_as(cinfo))
+        );
         e.call(CINFO_SET_FIRST_FLOAT, &args![cinfo, 0.0f32]);
         typed_call!(
             crate::cell_refs::FAMILY,

@@ -190,7 +190,6 @@ const TOTAL_TRIANGLE_COUNT: u32 = 0x0055_b980;
 /// `RET 8`): sets it.
 const TRIANGLE_SCORE: u32 = 0x006d_7ee0;
 const SET_TRIANGLE_SCORE: u32 = 0x006d_8970;
-const UINT_ARRAY_ADD: u32 = 0x007c_b2e0;
 
 /// `00a5ecb0` (`thiscall`, `RET 4`): the `NiNode` constructor (child count).
 const NODE_CONSTRUCT: u32 = 0x00a5_ecb0;
@@ -772,6 +771,14 @@ pub fn add_to_key_array(e: &mut Engine, this: Ptr, key: u32, value: u32) {
     });
     e.with_stack(4, |e, argument| {
         e.mem.set_u32(argument.addr(), value);
-        e.call(UINT_ARRAY_ADD, &args![array, argument]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x007c_b2e0,
+            crate::ai::components::hitdata_update_array_reserve_slot(
+                e,
+                crate::word_as(array),
+                crate::word_as(argument)
+            )
+        );
     });
 }

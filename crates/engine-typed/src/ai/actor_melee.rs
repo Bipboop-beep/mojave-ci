@@ -800,7 +800,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                     )
                 ))
                 .u32();
-                multiplier = stored(e.call(0x0064_4520, &args![value, group_type]).f64());
+                multiplier = stored(typed_call!(crate::forms::FAMILY, 0x0064_4520, crate::forms::components::combat_formulas_get_power_attack_damage_multiplier(e, crate::word_as(value), crate::word_as(group_type)); registers value, group_type).f64());
             }
             damage = x87_store32(
                 e.call(0x004b_df00, &args![held, owner, multiplier, 0u32])

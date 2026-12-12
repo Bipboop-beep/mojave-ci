@@ -762,7 +762,6 @@ fn is_target_in_hit_cone_branches_and_rounding() {
         e.map(VATS_PAGE, 0x1000);
         e.map(ANGLE_PAGE, 0x1000);
         e.mem.set_u64(0x0107_7e90, f64::MIN_POSITIVE.to_bits());
-        e.register(VATS_ACTION, |_, _| ret(0));
         let root = e.mem.alloc(NODE_SIZE);
         const THIRD_PERSON_NODE: u32 = 0x64;
         const NODE: u32 = 0x14;

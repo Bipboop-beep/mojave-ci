@@ -14,9 +14,6 @@ use engine_core::{args, typed_call, Engine};
 const PHANTOM: u32 = 0x3a0;
 /// `hkColor::rgbFromChars` (engine map name of `00cabb00`; cdecl, four bytes).
 const RGB_FROM_CHARS: u32 = 0x00ca_bb00;
-/// `bhkWorld::SetDebugObjectColor` (engine map name of `00c68e30`): `this` is the world, the
-/// stack takes `(object, color)`.
-const SET_DEBUG_OBJECT_COLOR: u32 = 0x00c6_8e30;
 /// The phantom's virtual function at +0x9c (one argument; the Xbox PDB's `bhkWorldObject::Add`
 /// is at that slot).
 const SLOT_9C: u32 = 0x9c;
@@ -34,6 +31,15 @@ pub fn hit_caster_add(e: &mut Engine, this: Ptr, world: u32) {
             .call(RGB_FROM_CHARS, &args![0x58u32, 0xadu32, 0x56u32, 0x28u32])
             .u32();
         let phantom = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
-        e.call(SET_DEBUG_OBJECT_COLOR, &args![world, phantom, color]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_8e30,
+            crate::havok::components::bhk_world_set_debug_object_color(
+                e,
+                crate::word_as(world),
+                crate::word_as(phantom),
+                crate::word_as(color)
+            )
+        );
     }
 }

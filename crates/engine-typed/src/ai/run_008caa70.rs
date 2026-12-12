@@ -1351,7 +1351,6 @@ pub fn process_level_move(e: &mut Engine, this: Ptr) -> bool {
 }
 
 const BLEND: u32 = 0x0064_6660;
-const SPHERE_SHAPE: u32 = 0x0056_e950;
 const CELL_WATER_HEIGHT: u32 = 0x0054_71e0;
 const CONTROLLER_WORLD: u32 = 0x0062_1ad0;
 const OBJECT_WAKE: u32 = 0x00b6_b910;
@@ -1478,7 +1477,7 @@ pub fn place_controller(e: &mut Engine, this: Ptr, shooter: Ptr, value: f32) {
                 0
             } else {
                 let radius = x87_quiet_bits(e.mem.u32(FLOAT_TENTH));
-                e.call(SPHERE_SHAPE, &args![block, radius, 1u32]).u32()
+                typed_call!(crate::cell_refs::FAMILY, 0x0056_e950, crate::cell_refs::components::bhk_sphere_shape_bhk_sphere_shape(e, crate::word_as(block), crate::word_as(radius), 1u8); words block, radius, 1u32).addr()
             };
             typed_call!(
                 crate::magic::FAMILY,

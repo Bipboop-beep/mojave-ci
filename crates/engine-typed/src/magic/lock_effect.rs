@@ -20,9 +20,6 @@ const GET_MAGIC_TARGET: u32 = 0x0059_bb30;
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_MAGIC_TARGET: u32 = 0x011a_0ef8;
 const TYPE_NON_ACTOR_MAGIC_TARGET: u32 = 0x0118_444c;
-/// `TESObjectREFR::GetLock` (`00569160`), `AddLock` (`005690a0`), `AddLockChange`
-/// (`005789b0`) and `Lock` (`00569250`) (engine map names; `thiscall`, no stack words).
-const GET_LOCK: u32 = 0x0056_9160;
 const ADD_LOCK: u32 = 0x0056_90a0;
 
 /// The reference of a `NonActorMagicTarget`: its `MagicTarget` part (+0xC) slot +4
@@ -82,7 +79,11 @@ pub fn lock_effect_start(e: &mut Engine, this: Ptr) {
         return;
     }
     let reference = target_reference(e, target);
-    let lock = e.call(GET_LOCK, &args![reference]).u32();
+    let lock = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_9160,
+        crate::cell_refs::components::tes_object_refr_get_lock(e, crate::word_as(reference))
+    );
     if lock != 0 {
         let flags = e.mem.u8(lock.wrapping_add(8));
         if flags & 2 == 0 || flags & 1 != 0 {

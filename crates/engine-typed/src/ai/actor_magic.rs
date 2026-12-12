@@ -1271,10 +1271,7 @@ pub fn caster_start_target(e: &mut Engine, this: Ptr, target: Ptr) {
             0x0048_fef0,
             crate::animation::anim_object::deactivate_all(e, crate::word_as(controller), 0.0f32)
         );
-        e.call(
-            0x0047_aab0,
-            &args![controller, interpolator, 0u32, 0u32, 1.0f32, 0.0f32, 0u32],
-        );
+        typed_call!(crate::forms::FAMILY, 0x0047_aab0, crate::forms::components::bgsopencloseform_invoke_sequence_activate(e, crate::word_as(controller), crate::word_as(interpolator), 0u8, 0u8, 1.0f32, 0.0f32, 0u32); words controller, interpolator, 0u32, 0u32, 1.0f32, 0.0f32, 0u32);
         typed_call!(
             game_update::FAMILY,
             0x0047_aa40,

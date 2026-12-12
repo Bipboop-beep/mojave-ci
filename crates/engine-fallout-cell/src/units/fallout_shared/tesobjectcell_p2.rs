@@ -2256,7 +2256,7 @@ pub fn tes_object_cell_perform_cell_node_attach(
         e.vcall(parent, NODE_SLOT_DETACH_CHILD, &args![node_3d]);
     }
     if node.is_null()
-        || (node.addr() != fn_005497a0(e, this).addr()
+        || (node.addr() != e.call(0x0054_97a0, &engine_core::args![this]).u32()
             && e.vcall(node.addr(), NODE_SLOT_14, &args![]).u32() == 0)
     {
         fn_0054a070(e, this, reference, 1, 0);
@@ -2510,7 +2510,9 @@ fn multi_bound_attach(
             }
             multiple = true;
             let parent = e.call(NODE_PARENT, &args![node]).u32();
-            if parent != fn_005497a0(e, this).addr() && !is_actor(e, reference) {
+            if parent != e.call(0x0054_97a0, &engine_core::args![this]).u32()
+                && !is_actor(e, reference)
+            {
                 place_by_kind(e, this, reference, node);
             }
             break;
@@ -2595,7 +2597,7 @@ pub fn fn_0054a070(
         .vcall(reference.addr(), REFERENCE_SLOT_GET_3D, &args![])
         .u32();
     let parent = e.call(NODE_PARENT, &args![node_3d]).u32();
-    if parent == fn_005497a0(e, this).addr() {
+    if parent == e.call(0x0054_97a0, &engine_core::args![this]).u32() {
         return;
     }
     let mut needs = false;
@@ -2919,7 +2921,8 @@ fn search_portal_graph(e: &mut Engine, this: Ptr<TESObjectCELL>, reference: Ptr)
         return true;
     }
     if multiple {
-        if e.call(NODE_PARENT, &args![node_3d]).u32() != fn_005497a0(e, this).addr()
+        if e.call(NODE_PARENT, &args![node_3d]).u32()
+            != e.call(0x0054_97a0, &engine_core::args![this]).u32()
             && !is_actor(e, reference)
         {
             place_by_kind(e, this, reference, node_3d);
@@ -3681,7 +3684,7 @@ pub fn fn_0054bb90(e: &mut Engine, this: Ptr<TESObjectCELL>) -> u32 {
 /// (`BGSTerrainManager::HideTree`) and sets the manager's flag `00929260(1)`.
 /// Each reference is prepared with `0056f700` first.
 pub fn fn_0054bc10(e: &mut Engine, this: Ptr<TESObjectCELL>) {
-    fn_0054af40(e, this, 0);
+    e.call(0x0054_af40, &engine_core::args![this, 0u8]);
     lock_enter(e, this);
     let mut cursor = first_node(e, this);
     while cursor != 0 {

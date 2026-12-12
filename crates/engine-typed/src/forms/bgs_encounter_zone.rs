@@ -58,7 +58,6 @@ const GAME_TIME_OBJECT: u32 = 0x011d_e7b8;
 
 /// Stores the form type byte at +4 (JIP LN may replace it).
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
-const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_GET_CHUNK_BYTES: u32 = 0x0047_2890;
 const SWAP_WORD: u32 = 0x0050_3210;
 /// Type descriptors of `TESForm` and `BGSEncounterZone`.
@@ -221,7 +220,11 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             _ => {}
         }
-        if !e.call(FILE_NEXT_CHUNK, &args![file]).bool() {
+        if !typed_call!(
+            crate::forms::FAMILY,
+            0x0047_26f0,
+            crate::forms::components::bs_file_test_is_compressed(e, crate::word_as(file))
+        ) {
             break;
         }
     }
