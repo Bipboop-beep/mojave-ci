@@ -123,7 +123,8 @@ pub fn bhk_char_controller_shape_init(
     let router = typed_call!(FAMILY, 0x00c8_5750, super::agents::memory_router(e));
     let allocator = e.mem.u32(router + 0x10);
     let block = e.vcall(allocator, 4, &args![HAVOK_SHAPE_SIZE]).u32();
-    e.mem.set_u16(block + 4, HAVOK_SHAPE_SIZE as u16);
+    e.mem
+        .set_u16(block + 4, crate::crt::low_half(HAVOK_SHAPE_SIZE));
     let radius = x87_quiet_bits(e.mem.u32(cinfo.addr() + 4));
     e.with_stack(0xc, |e, strided| {
         e.mem.set_u32(strided.addr(), vertices);

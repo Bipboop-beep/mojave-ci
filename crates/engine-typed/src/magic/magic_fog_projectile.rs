@@ -865,7 +865,10 @@ pub fn magic_fog_projectile_update(e: &mut Engine, this: Ptr, time: f32) {
     if time_value >= e.mem.f64(SIXTY) {
         e.vcall(base, 0xc4, &args![1u32]);
     }
-    if !(time_value >= e.mem.f64(ZERO)) {
+    if !matches!(
+        time_value.partial_cmp(&e.mem.f64(ZERO)),
+        Some(std::cmp::Ordering::Greater | std::cmp::Ordering::Equal)
+    ) {
         return;
     }
     if e.mem.u32(base.wrapping_add(0xb4)) == 0 {
@@ -962,7 +965,7 @@ pub fn magic_fog_projectile_update(e: &mut Engine, this: Ptr, time: f32) {
         x87_m32(e.mem.u32(base.wrapping_add(0xac))),
     ));
     // FCOMP / TEST AH,0x41 / JNZ: on when above.
-    if !(x87_load32(share) > e.mem.f64(ZERO)) {
+    if x87_load32(share).partial_cmp(&e.mem.f64(ZERO)) != Some(std::cmp::Ordering::Greater) {
         return;
     }
     let [px, py, pz] = position_words(e, this);

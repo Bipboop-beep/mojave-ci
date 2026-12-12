@@ -135,8 +135,9 @@ fn into_local_space(e: &Engine, point: u32, transform: u32) -> [f32; 4] {
     let vx = load_f32(e, point) - load_f32(e, transform + 0x30);
     let vy = load_f32(e, point + 4) - load_f32(e, transform + 0x34);
     let vz = load_f32(e, point + 8) - load_f32(e, transform + 0x38);
-    let row =
-        |base: u32| -> [f32; 4] { std::array::from_fn(|lane| load_f32(e, base + 4 * lane as u32)) };
+    let row = |base: u32| -> [f32; 4] {
+        std::array::from_fn(|lane| load_f32(e, base + 4 * crate::crt::small(lane)))
+    };
     let (a, b, c) = (row(transform), row(transform + 0x10), row(transform + 0x20));
     let y_columns = [a[1], b[1], c[1], c[3]];
     let x_columns = [a[0], b[0], c[0], c[1]];
@@ -146,7 +147,7 @@ fn into_local_space(e: &Engine, point: u32, transform: u32) -> [f32; 4] {
 
 fn store_vector(e: &mut Engine, address: u32, lanes: [f32; 4]) {
     for (lane, value) in lanes.into_iter().enumerate() {
-        e.mem.set_f32(address + 4 * lane as u32, value);
+        e.mem.set_f32(address + 4 * crate::crt::small(lane), value);
     }
 }
 
@@ -377,7 +378,8 @@ pub fn hkp_caching_shape_phantom_ray_cast_ray(
                             .set_u32(output.addr() + 0x10, x87_quiet_bits(new_fraction.to_bits()));
                         have_hit = true;
                         for (lane, word) in normal.into_iter().enumerate() {
-                            e.mem.set_u32(output.addr() + 4 * lane as u32, word);
+                            e.mem
+                                .set_u32(output.addr() + 4 * crate::crt::small(lane), word);
                         }
                         e.set(
                             output,

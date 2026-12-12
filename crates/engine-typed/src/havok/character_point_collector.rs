@@ -442,11 +442,11 @@ pub fn bhk_character_point_collector_add_cd_point(
     e.mem.set_u32(hit + 0x24, 0);
     let key_b = e.mem.u32(e.mem.u32(event + 0x24) + 4);
     e.mem.set_u32(hit + 0x4c, key_b);
-    let limit = typed_call!(
+    let limit = crate::native::to_float(typed_call!(
         crate::crt::FAMILY,
         0x00ec_9f70,
         crate::crt::trig::ci_cos(e, constant)
-    ) as f32;
+    ));
     let limit = x87_quiet(limit);
 
     let body_b = e.mem.u32(event + 0x24);
@@ -481,7 +481,7 @@ pub fn bhk_character_point_collector_add_cd_point(
     let contact_normal = lanes(e, hit + 0x10);
     let rotated = e.with_stack(0x10, |e, local| {
         for (i, lane) in scaled.into_iter().enumerate() {
-            e.mem.set_f32(local.addr() + 4 * i as u32, lane);
+            e.mem.set_f32(local.addr() + 4 * crate::crt::small(i), lane);
         }
         typed_call!(
             crate::havok::FAMILY,

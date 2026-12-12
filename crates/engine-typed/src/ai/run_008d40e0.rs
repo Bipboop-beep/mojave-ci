@@ -103,7 +103,23 @@ pub fn fill_missing_nodes(e: &mut Engine, this: Ptr) {
         if e.vcall(process, test, &[]).u32() != 0 {
             continue;
         }
-        let text = e.call(name, &[]).u32();
+        let text = match name {
+            0x008d_3f70 => typed_call!(
+                super::FAMILY,
+                0x008d_3f70,
+                super::character::animation_word_a(e)
+            ),
+            0x008d_3f80 => typed_call!(
+                super::FAMILY,
+                0x008d_3f80,
+                super::character::animation_word_b(e)
+            ),
+            _ => typed_call!(
+                super::FAMILY,
+                0x008d_3f90,
+                super::character::animation_word_c(e)
+            ),
+        };
         let mut found = e.call(0x004a_de00, &args![node, text]).u32();
         if look_up {
             found = typed_call!(

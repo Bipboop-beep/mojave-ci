@@ -204,11 +204,25 @@ pub fn ray_hit_value(
             0x0043_9ef0,
             pathing::point::subtract(e, Ptr::new(second), Ptr::new(start), back)
         );
-        let mut ray = vec![world];
-        ray.extend((0..3).map(|word| e.mem.u32(start + 4 * word)));
-        ray.extend((0..3).map(|word| e.mem.u32(direction + 4 * word)));
-        ray.extend([length, 0]);
-        let mut found = e.call(0x008c_fbc0, &ray).u32();
+        let [x, y, z] = super::projectile::point_words(e, start);
+        let [dx, dy, dz] = super::projectile::point_words(e, direction);
+        let mut found = typed_call!(
+            FAMILY,
+            0x008c_fbc0,
+            super::run_008cfbc0::ray(
+                e,
+                crate::word_as(world),
+                crate::word_as(x),
+                crate::word_as(y),
+                crate::word_as(z),
+                crate::word_as(dx),
+                crate::word_as(dy),
+                crate::word_as(dz),
+                crate::word_as(length),
+                false
+            )
+        )
+        .addr();
         if found == 0 {
             e.call(0x0062_40d0, &args![query]);
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, point_copy));

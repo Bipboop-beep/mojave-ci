@@ -965,13 +965,15 @@ fn get_los_player_case(e: &mut Engine, player: Ptr, target: Ptr, result: Ptr) {
         let bound_min = e
             .vcall(target.addr(), 0x1d8, &args![bound_min_buffer])
             .u32();
-        let height = (e.mem.f32(bound_max + 8) as f64 - e.mem.f32(bound_min + 8) as f64) as f32;
+        let height = crate::native::to_float(
+            e.mem.f32(bound_max + 8) as f64 - e.mem.f32(bound_min + 8) as f64,
+        );
         let eye_z = e.mem.f32(ray_end_z);
         let fractions = [0x0101_de30u32, 0x0101_1588, 0x0102_90b0];
         let mut heights = [0f32; 3];
         for (slot, fraction) in heights.iter_mut().zip(fractions) {
             let fraction: f64 = e.global(fraction);
-            *slot = (height as f64 * fraction + eye_z as f64) as f32;
+            *slot = crate::native::to_float(height as f64 * fraction + eye_z as f64);
         }
 
         let tes: u32 = e.global(TES);
@@ -2801,7 +2803,7 @@ pub fn script_get_in_cell_condition_function(
             e.set_global::<u32>(IN_CELL_CACHE_REFERENCE, subject.addr());
             e.set_global::<u32>(IN_CELL_CACHE_CELL, cell.addr());
             let answer = e.mem.f64(result.addr());
-            e.set_global::<f32>(IN_CELL_CACHE_RESULT, answer as f32);
+            e.set_global::<f32>(IN_CELL_CACHE_RESULT, crate::native::to_float(answer));
         }
     }
     if trace_enabled(e) {

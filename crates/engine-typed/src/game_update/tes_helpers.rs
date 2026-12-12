@@ -260,12 +260,12 @@ pub fn cell_or_grid_query(e: &mut Engine, this: Ptr) -> u32 {
         e.call(CELL_QUERY, &args![cell]).u32()
     } else {
         let grid = tes_grid(e, this.addr());
-        engine_core::abi::RetVal::into_ret(typed_call!(
+        typed_call!(
             crate::game_update::FAMILY,
             0x004b_ad40,
             crate::game_update::grid_cell_array::fn_004bad40(e, crate::word_as(grid))
-        ))
-        .u32()
+        );
+        0
     }
 }
 
@@ -282,7 +282,7 @@ pub fn toggle_cell_setting(e: &mut Engine, this: Ptr) -> u32 {
         e.call(CELL_TOGGLE_SETTING, &args![cell, value]).u32()
     } else {
         let grid = tes_grid(e, this.addr());
-        engine_core::abi::RetVal::into_ret(typed_call!(
+        typed_call!(
             crate::game_update::FAMILY,
             0x004b_ae20,
             crate::game_update::grid_cell_array::fn_004bae20(
@@ -290,8 +290,8 @@ pub fn toggle_cell_setting(e: &mut Engine, this: Ptr) -> u32 {
                 crate::word_as(grid),
                 crate::word_as(value)
             )
-        ))
-        .u32()
+        );
+        0
     }
 }
 

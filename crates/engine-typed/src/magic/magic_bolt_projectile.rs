@@ -172,7 +172,8 @@ fn read_point(e: &mut Engine, point: u32) -> [u32; 3] {
 
 pub(super) fn write_point(e: &mut Engine, point: u32, words: [u32; 3]) {
     for (i, word) in words.iter().enumerate() {
-        e.mem.set_u32(point.wrapping_add(4 * i as u32), *word);
+        e.mem
+            .set_u32(point.wrapping_add(4 * crate::crt::small(i)), *word);
     }
 }
 
@@ -2720,7 +2721,7 @@ pub fn fn_00814870(e: &mut Engine, this: Ptr, buffer: u32, version: u32) {
         let segments = u32::from(e.mem.u16(count));
         if segments != 0 {
             // `MUL` by 4 with the overflow flag turned into an all-ones size.
-            let size = (segments + 1).checked_mul(4).unwrap_or(u32::MAX);
+            let size = (segments + 1).saturating_mul(4);
             let array = typed_call!(
                 crate::crt::FAMILY,
                 0x0040_1000,

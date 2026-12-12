@@ -1973,7 +1973,6 @@ fn follow_collidee(e: &mut Engine, this: Ptr, node: u32) {
 /// `float` 24.0 at `0104e0e8`; `TES` (`011dea10`); `00457880` (`TES`'s material kind at a
 /// point) and `008cfad0` (the hit sound).
 const FLOAT_TWENTY_FOUR: u32 = 0x0104_e0e8;
-const HIT_SOUND: u32 = 0x008c_fad0;
 const GET_ITEM_A: u32 = 0x009e_e040;
 
 // Typed from 008cc740
@@ -2042,13 +2041,22 @@ pub fn hit_ground_record(e: &mut Engine, this: Ptr, point: Ptr, normal: Ptr) {
         0x0045_7990,
         crate::pathing::point::length(e, crate::word_as(velocity))
     ));
-    let mut sound = vec![at, x87_store32(speed)];
-    for i in 0..3 {
-        sound.push(e.mem.u32(point.addr() + 4 * i));
-    }
-    sound.push(0);
-    sound.push(kind);
-    e.call(HIT_SOUND, &sound);
+    let volume = x87_store32(speed);
+    let [x, y, z] = super::projectile::point_words(e, point.addr());
+    typed_call!(
+        super::FAMILY,
+        0x008c_fad0,
+        super::actor_p7::fake_weapon_hit_sound(
+            e,
+            crate::word_as(at),
+            crate::word_as(volume),
+            crate::word_as(x),
+            crate::word_as(y),
+            crate::word_as(z),
+            0u32,
+            crate::word_as(kind)
+        )
+    );
     let shooter = e.mem.u32(at + SHOOTER);
     if shooter != 0 && e.vcall(shooter, 0x428, &[]).u32() != 0 {
         let shooter = e.mem.u32(at + SHOOTER);
@@ -2327,16 +2335,25 @@ fn actor_hit(
     let mut found = false;
     let alive = !e.vcall(target_at, 0x22c, &args![1u32]).bool();
     let target_node = e.vcall(target_at, 0x1d0, &[]).u32();
-    let mut ray = vec![target_node];
-    for i in 0..3 {
-        ray.push(e.mem.u32(start + 4 * i));
-    }
-    for i in 0..3 {
-        ray.push(e.mem.u32(direction + 4 * i));
-    }
-    ray.push(distance);
-    ray.push(u32::from(alive));
-    let mut bone = e.call(0x008c_fbc0, &ray).u32();
+    let [x, y, z] = super::projectile::point_words(e, start);
+    let [dx, dy, dz] = super::projectile::point_words(e, direction);
+    let mut bone = typed_call!(
+        super::FAMILY,
+        0x008c_fbc0,
+        super::run_008cfbc0::ray(
+            e,
+            crate::word_as(target_node),
+            crate::word_as(x),
+            crate::word_as(y),
+            crate::word_as(z),
+            crate::word_as(dx),
+            crate::word_as(dy),
+            crate::word_as(dz),
+            crate::word_as(distance),
+            crate::word_as(u32::from(alive))
+        )
+    )
+    .addr();
     if bone != 0 {
         let depth = x87_add(x87_load32(e.mem.u32(distance)), e.mem.f64(DOUBLE_EIGHTEEN));
         let depth = x87_store32(depth);
@@ -2497,17 +2514,23 @@ fn actor_hit(
             )
         )
         .addr();
-        let mut words = Vec::with_capacity(7);
-        for i in 0..3 {
-            words.push(e.mem.u32(point.addr() + 4 * i));
-        }
-        for i in 0..3 {
-            words.push(e.mem.u32(forward + 4 * i));
-        }
-        words.push(body);
-        let mut hit = vec![at];
-        hit.extend(words);
-        e.call(0x008d_0020, &hit);
+        let [x, y, z] = super::projectile::point_words(e, point.addr());
+        let [dx, dy, dz] = super::projectile::point_words(e, forward);
+        typed_call!(
+            super::FAMILY,
+            0x008d_0020,
+            super::run_008cfbc0::push(
+                e,
+                crate::word_as(at),
+                crate::word_as(x),
+                crate::word_as(y),
+                crate::word_as(z),
+                crate::word_as(dx),
+                crate::word_as(dy),
+                crate::word_as(dz),
+                crate::word_as(body)
+            )
+        );
     }
 
     let closest = e

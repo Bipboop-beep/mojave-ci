@@ -788,8 +788,10 @@ pub fn hk_constraint_cinfo_save_motor(e: &mut Engine, motor: Ptr, stream: u32) {
     }
     stream_transfer(e, writer, 0xc, motor.addr() + 8, 1);
     match e.mem.i8(motor.addr() + 8) {
-        1 => e.call(MOTOR1_SAVE, &args![motor, stream]),
-        2 => engine_core::abi::RetVal::into_ret(typed_call!(
+        1 => {
+            e.call(MOTOR1_SAVE, &args![motor, stream]);
+        }
+        2 => typed_call!(
             crate::havok::FAMILY,
             0x00cf_4490,
             crate::havok::velocity_constraint_motor::save_binary(
@@ -797,9 +799,11 @@ pub fn hk_constraint_cinfo_save_motor(e: &mut Engine, motor: Ptr, stream: u32) {
                 crate::word_as(motor),
                 crate::word_as(stream)
             )
-        )),
-        3 => e.call(MOTOR3_SAVE, &args![motor, stream]),
-        _ => engine_core::Ret::default(),
+        ),
+        3 => {
+            e.call(MOTOR3_SAVE, &args![motor, stream]);
+        }
+        _ => (),
     };
 }
 

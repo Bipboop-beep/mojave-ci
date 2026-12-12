@@ -18,7 +18,7 @@ use super::effect_item_list::{
 use super::effect_setting::{form_by_id, form_id, LIST_ADD};
 use super::enchantment_item::{
     as_enchantment, cast, casting_type, effect_has, MAGIC_ITEM as SPELL_MAGIC_ITEM,
-    TYPE_MAGIC_ITEM, TYPE_TES_FORM, WORD_AT_3C as EFFECT_SOURCE,
+    TYPE_MAGIC_ITEM, TYPE_TES_FORM,
 };
 use super::FAMILY;
 use crate::dispatch::layout::{ListNode, ListNodeImage};
@@ -236,7 +236,11 @@ fn type_of(e: &mut Engine, effect: u32) -> u32 {
 
 /// An active effect's source (`+0x3c`).
 pub(super) fn source_of(e: &mut Engine, effect: u32) -> u32 {
-    e.call(EFFECT_SOURCE, &args![effect]).u32()
+    engine_core::typed_call!(
+        crate::sky::FAMILY,
+        0x0063_9b40,
+        crate::sky::precipitation::word_at_3c(e, crate::word_as(effect))
+    )
 }
 
 /// An active effect's displacement spell (`+0x44`).

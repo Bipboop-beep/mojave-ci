@@ -140,11 +140,11 @@ pub fn fn_00845720(e: &mut Engine, this: Ptr, key: u32, flags: u32) -> u8 {
     e.with_stack(4, |e, argument| {
         e.mem.set_u32(argument.addr(), flags);
         let value = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, argument));
-        u32::from(typed_call!(
+        crate::crt::low_byte(u32::from(typed_call!(
             crate::extra_data::FAMILY,
             0x0042_80f0,
             crate::extra_data::classes::has_any(e, crate::word_as(record), crate::word_as(value))
-        )) as u8
+        )))
     })
 }
 

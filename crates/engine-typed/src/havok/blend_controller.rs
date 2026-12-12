@@ -140,7 +140,7 @@ fn empty_key_bits(e: &mut Engine) -> [u32; 3] {
 
 fn write_key(e: &mut Engine, slot: u32, key: [u32; 3]) {
     for (lane, word) in key.into_iter().enumerate() {
-        e.mem.set_u32(slot + 4 * lane as u32, word);
+        e.mem.set_u32(slot + 4 * crate::crt::small(lane), word);
     }
 }
 
@@ -734,7 +734,7 @@ pub fn bhk_blend_controller_do_hit(e: &mut Engine, object: Ptr, pass_through: f3
     }
     if blend_object != 0 {
         let class = (collision_class_flags(e, blend_object) >> 8) & 0x1f;
-        let (heir_table, vel_table) = if quad as u8 != 0 {
+        let (heir_table, vel_table) = if crate::crt::low_byte(quad) != 0 {
             (HIT_GAINS_ALTERNATE, HIT_GAINS_ALTERNATE + 4)
         } else {
             (HIT_GAINS, HIT_GAINS + 4)
@@ -942,14 +942,14 @@ pub fn bhk_blend_controller_do_knock_down(
     e: &mut Engine,
     object: Ptr,
     position: Ptr,
-    pass_through: u32,
+    _pass_through: u32,
     key_time: f32,
     apply_only: u32,
 ) {
     if object.addr() == 0 {
         return;
     }
-    let apply_only_byte = apply_only as u8;
+    let apply_only_byte = crate::crt::low_byte(apply_only);
     let collision_object = e.mem.u32(object.addr() + 0x1c);
     let mut blend_object = 0;
     if collision_object != 0 {
@@ -1072,7 +1072,7 @@ pub fn bhk_blend_controller_do_knock_down(
             e,
             Ptr::new(child),
             position,
-            pass_through,
+            _pass_through,
             pass_key_time,
             apply_only,
         );
@@ -1227,7 +1227,7 @@ fn append_text(e: &mut Engine, array: u32, text: u32) {
     let used = e.mem.u16(array + 0xc);
     let base = e.mem.u32(array + 4);
     if size >= current {
-        e.mem.set_u16(array + 0xa, (size + 1) as u16);
+        e.mem.set_u16(array + 0xa, crate::crt::low_half(size + 1));
         if text != 0 {
             e.mem.set_u16(array + 0xc, used.wrapping_add(1));
         }

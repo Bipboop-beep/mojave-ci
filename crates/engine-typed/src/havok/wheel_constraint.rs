@@ -175,7 +175,7 @@ pub fn cinfo_clone_data(e: &mut Engine, this: Ptr, data: u32, context: u32) -> u
         scale_vector(e, data + 0x50, scale);
         scale_vector(e, data + 0x90, scale);
     }
-    let result = engine_core::abi::RetVal::into_ret(typed_call!(
+    typed_call!(
         crate::havok::FAMILY,
         0x00c8_a1b0,
         crate::havok::bhk_constraint::hk_constraint_cinfo_clone_data(
@@ -184,10 +184,10 @@ pub fn cinfo_clone_data(e: &mut Engine, this: Ptr, data: u32, context: u32) -> u
             crate::word_as(data),
             crate::word_as(context)
         )
-    ))
-    .u32();
+    );
     leave_scope(e, saved);
-    result
+    // The base CloneData has a void ABI, whose return record has a zero EAX.
+    0
 }
 
 // Typed from 00cc5340

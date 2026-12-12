@@ -742,7 +742,8 @@ pub fn fn_00803a90(e: &mut Engine, this: Ptr, value: f32) {
 pub fn fn_00803ab0(e: &mut Engine, this: Ptr, a: u32, b: u32, c: u32, d: u32) {
     let at = this.addr().wrapping_add(0x154);
     for (i, word) in [a, b, c, d].iter().enumerate() {
-        e.mem.set_u32(at.wrapping_add(4 * i as u32), *word);
+        e.mem
+            .set_u32(at.wrapping_add(4 * crate::crt::small(i)), *word);
     }
 }
 
@@ -750,7 +751,8 @@ pub fn fn_00803ab0(e: &mut Engine, this: Ptr, a: u32, b: u32, c: u32, d: u32) {
 pub fn fn_00803ae0(e: &mut Engine, this: Ptr, a: u32, b: u32, c: u32, d: u32) {
     let at = this.addr().wrapping_add(0x164);
     for (i, word) in [a, b, c, d].iter().enumerate() {
-        e.mem.set_u32(at.wrapping_add(4 * i as u32), *word);
+        e.mem
+            .set_u32(at.wrapping_add(4 * crate::crt::small(i)), *word);
     }
 }
 

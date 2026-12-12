@@ -541,28 +541,6 @@ const SHUTDOWN_NAMES: [u32; 73] = [
     0x0109_ef48,
     0x0109_ef84,
 ];
-/// The 19 calls (no arguments) the shutdown makes after the names, before its own chain frees.
-const SHUTDOWN_STEPS: [u32; 19] = [
-    0x00a9_fda0,
-    0x00a9_28b0,
-    0x00a5_cf60,
-    0x00a9_a120,
-    0x00a7_5a40,
-    0x00a9_bb60,
-    0x00a8_1590,
-    0x00a6_f4d0,
-    0x00a6_a6f0,
-    0x00a8_f620,
-    0x00a7_6b30,
-    0x00a6_32b0,
-    0x00a6_2ae0,
-    0x00a9_1930,
-    0x00a6_2280,
-    0x00a7_e940,
-    0x00a8_f730,
-    0x00a8_fcc0,
-    0x00a8_ff30,
-];
 /// The last call of the shutdown, reached with a `JMP`.
 const SHUTDOWN_LAST_STEP: u32 = 0x00a5_b660;
 
@@ -578,9 +556,41 @@ pub fn shutdown_module(e: &mut Engine) {
     for name in SHUTDOWN_NAMES {
         e.call(UNREGISTER_NAME, &args![name]);
     }
-    for step in SHUTDOWN_STEPS {
-        e.call(step, &args![]);
-    }
+    e.call(0x00a9_fda0, &[]);
+    e.call(0x00a9_28b0, &[]);
+    e.call(0x00a5_cf60, &[]);
+    e.call(0x00a9_a120, &[]);
+    e.call(0x00a7_5a40, &[]);
+    e.call(0x00a9_bb60, &[]);
+    typed_call!(
+        crate::geometry::FAMILY,
+        0x00a8_1590,
+        crate::geometry::nimain_objects::shade_property_release(e)
+    );
+    e.call(0x00a6_f4d0, &[]);
+    e.call(0x00a6_a6f0, &[]);
+    e.call(0x00a8_f620, &[]);
+    e.call(0x00a7_6b30, &[]);
+    e.call(0x00a6_32b0, &[]);
+    e.call(0x00a6_2ae0, &[]);
+    e.call(0x00a9_1930, &[]);
+    e.call(0x00a6_2280, &[]);
+    typed_call!(
+        crate::geometry::FAMILY,
+        0x00a7_e940,
+        crate::geometry::nimain_lifecycle::free_object(e)
+    );
+    typed_call!(
+        crate::geometry::FAMILY,
+        0x00a8_f730,
+        crate::geometry::nimain_lifecycle::destroy_held_object(e)
+    );
+    e.call(0x00a8_fcc0, &[]);
+    typed_call!(
+        crate::geometry::FAMILY,
+        0x00a8_ff30,
+        crate::geometry::nimain_lifecycle::material_library_clear(e)
+    );
     typed_call!(FAMILY, 0x00a8_a200, free_first_chain(e));
     typed_call!(FAMILY, 0x00a8_a240, free_second_chain(e));
     e.call(SHUTDOWN_LAST_STEP, &args![]);

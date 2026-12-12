@@ -492,7 +492,7 @@ pub fn hk_ball_socket_chain_cinfo_load_binary(e: &mut Engine, this: Ptr, stream:
     for word in CHAIN_DATA_WORDS {
         transfer(e, stream.addr(), 0x24c, 8, data + word, 4);
     }
-    engine_core::abi::RetVal::into_ret(typed_call!(
+    typed_call!(
         crate::havok::FAMILY,
         0x00d5_3200,
         crate::havok::constraint_chain::hk_constraint_chain_cinfo_load_binary(
@@ -500,8 +500,8 @@ pub fn hk_ball_socket_chain_cinfo_load_binary(e: &mut Engine, this: Ptr, stream:
             crate::word_as(this),
             crate::word_as(stream)
         )
-    ))
-    .u32()
+    );
+    0
 }
 
 // Typed from 00cc8f60
@@ -512,7 +512,7 @@ pub fn hk_ball_socket_chain_cinfo_save_binary(e: &mut Engine, this: Ptr, stream:
     for word in CHAIN_DATA_WORDS {
         transfer(e, stream.addr(), 0x250, 0xc, data + word, 4);
     }
-    engine_core::abi::RetVal::into_ret(typed_call!(
+    typed_call!(
         crate::havok::FAMILY,
         0x00d5_3360,
         crate::havok::constraint_chain::hk_constraint_chain_cinfo_save_binary(
@@ -520,8 +520,8 @@ pub fn hk_ball_socket_chain_cinfo_save_binary(e: &mut Engine, this: Ptr, stream:
             crate::word_as(this),
             crate::word_as(stream)
         )
-    ))
-    .u32()
+    );
+    0
 }
 
 // Typed from 00cc9020

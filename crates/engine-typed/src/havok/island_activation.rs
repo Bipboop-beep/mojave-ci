@@ -9,14 +9,16 @@ use engine_core::Engine;
 
 /// The class's destructor body (`00624210`): stores the vtable `0104de10` at +0 of `this`.
 const DESTRUCTOR: u32 = 0x0062_4210;
-/// `00401030(block)`: the game's `operator delete` (cdecl, one argument).
-const FREE: u32 = 0x0040_1030;
 
 // Typed from 006241e0
 pub fn island_activation_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.call(DESTRUCTOR, &engine_core::args![this]);
     if flags & 1 != 0 {
-        e.call(FREE, &engine_core::args![this]);
+        engine_core::typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, this.cast())
+        );
     }
     this
 }

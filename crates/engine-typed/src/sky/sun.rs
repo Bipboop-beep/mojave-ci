@@ -183,10 +183,7 @@ const SHADER_DATA_CONVERT: u32 = 0x00bb_0180;
 /// `NiPick`'s constructor (`00e98f20`) and the four setters `Initialize` calls with 1
 /// (`00537e90`, `00403550`, `00632d20`, `00458b30`).
 const PICK_CONSTRUCT: u32 = 0x00e9_8f20;
-const PICK_SET_A: u32 = 0x0053_7e90;
-const PICK_SET_B: u32 = 0x0040_3550;
 const PICK_SET_C: u32 = 0x0063_2d20;
-const PICK_SET_D: u32 = 0x0045_8b30;
 /// The element constructors the arrays are given (`006815c0` points and texture
 /// coordinates, `004a7800` colours) and the `NiColorA` one.
 const ELEMENT_CONSTRUCT_POINT: u32 = 0x0068_15c0;
@@ -522,10 +519,30 @@ pub fn sun_initialize(e: &mut Engine, this: Ptr, parent: u32) {
         0
     };
     e.mem.set_u32(base + 0x18, pick);
-    for setter in [PICK_SET_A, PICK_SET_B, PICK_SET_C, PICK_SET_D] {
-        let pick = e.mem.u32(base + 0x18);
-        e.call(setter, &args![pick, 1u32]);
-    }
+    let pick = e.mem.u32(base + 0x18);
+    typed_call!(
+        crate::save::FAMILY,
+        0x0053_7e90,
+        crate::save::unloaded_form_buffer::bgs_unloaded_form_buffer_bgs_unloaded_form_buffer(
+            e,
+            crate::word_as(pick),
+            1u32
+        )
+    );
+    let pick = e.mem.u32(base + 0x18);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0040_3550,
+        crate::cell_refs::extra_list::set_next(e, crate::word_as(pick), 1u32)
+    );
+    let pick = e.mem.u32(base + 0x18);
+    e.call(PICK_SET_C, &args![pick, 1u32]);
+    let pick = e.mem.u32(base + 0x18);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_8b30,
+        crate::cell_refs::tes_p2::fn_00458b30(e, crate::word_as(pick), 1u8)
+    );
 
     e.with_stack(0xb8, |e, data| {
         let data = data.addr();

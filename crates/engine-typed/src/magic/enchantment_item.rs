@@ -87,7 +87,6 @@ const EXTRA_GET_CAN_NOT_WEAR: u32 = 0x0041_8b10;
 const SET_FLAGS: u32 = 0x0040_e230;
 pub(super) const FLAGS_HAVE: u32 = 0x0040_e210;
 const WORD_AT_38: u32 = 0x009e_32d0;
-pub(super) const WORD_AT_3C: u32 = 0x0063_9b40;
 const SET_WORD_AT_38: u32 = 0x0040_e500;
 const SET_WORD_AT_34: u32 = 0x008d_7dc0;
 const FREE: u32 = 0x0040_1030;
@@ -290,12 +289,19 @@ pub fn differs(e: &mut Engine, this: u32, other: u32) -> bool {
         return true;
     }
     let form = this.wrapping_sub(MAGIC_ITEM);
-    for getter in [WORD_AT_38, WORD_AT_3C] {
-        let theirs = e.call(getter, &args![other]).u32();
-        let ours = e.call(getter, &args![form]).u32();
-        if theirs != ours {
-            return true;
-        }
+    if e.call(WORD_AT_38, &args![other]).u32() != e.call(WORD_AT_38, &args![form]).u32() {
+        return true;
+    }
+    if engine_core::typed_call!(
+        crate::sky::FAMILY,
+        0x0063_9b40,
+        crate::sky::precipitation::word_at_3c(e, crate::word_as(other))
+    ) != engine_core::typed_call!(
+        crate::sky::FAMILY,
+        0x0063_9b40,
+        crate::sky::precipitation::word_at_3c(e, crate::word_as(form))
+    ) {
+        return true;
     }
     if casting_type(e, other) != casting_type(e, form) {
         return true;

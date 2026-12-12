@@ -103,12 +103,12 @@ pub fn palette_create(e: &mut Engine) -> u32 {
 /// continues in `00a5a390` with the same `this`, passing its answer on.
 pub fn av_object_construct(e: &mut Engine, this: Ptr) -> u32 {
     e.mem.set_u32(this.addr(), 0x0109_cb9c);
-    engine_core::abi::RetVal::into_ret(typed_call!(
+    typed_call!(
         crate::scene::FAMILY,
         0x00a5_a390,
         crate::scene::node::object_drop(e, crate::word_as(this))
-    ))
-    .u32()
+    );
+    0
 }
 
 // Typed from 00a71ce0

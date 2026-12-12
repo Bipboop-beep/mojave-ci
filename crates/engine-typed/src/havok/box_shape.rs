@@ -209,7 +209,8 @@ pub fn bhk_box_shape_create_cinfo(e: &mut Engine, this: Ptr, created: Ptr) -> u3
             .u32();
         let pad = 0x10 - (block & 0xf);
         let cinfo = block.wrapping_add(pad);
-        e.mem.set_u8(cinfo.wrapping_sub(1), pad as u8);
+        e.mem
+            .set_u8(cinfo.wrapping_sub(1), crate::crt::low_byte(pad));
         e.mem.set_u32(cinfo, 0);
         let radius = x87_quiet_bits(e.global::<u32>(DEFAULT_RADIUS));
         e.mem.set_u32(cinfo + 4, radius);

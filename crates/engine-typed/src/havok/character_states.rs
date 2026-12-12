@@ -55,7 +55,7 @@ fn words(e: &Engine, at: u32) -> [u32; 4] {
 
 fn set_words(e: &mut Engine, at: u32, value: [u32; 4]) {
     for (i, word) in value.into_iter().enumerate() {
-        e.mem.set_u32(at + 4 * i as u32, word);
+        e.mem.set_u32(at + 4 * crate::crt::small(i), word);
     }
 }
 
@@ -107,7 +107,7 @@ const CALCULATE_MOVEMENT: u32 = 0x00d6_aef0;
 fn no_fall_test(e: &mut Engine, controller: Ptr, flags: u32) -> bool {
     if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
         if let Some(answer) = e.site(0x00cd_3fdd, &[controller.addr(), flags]) {
-            return answer as u8 != 0;
+            return crate::crt::low_byte(answer) != 0;
         }
     }
     (flags >> 8) & 1 != 0
@@ -176,7 +176,7 @@ pub fn bhk_character_state_in_air_update(e: &mut Engine, this: Ptr, controller: 
             1.0
         } else {
             let scaled = f64::from(acrobatics) * f64::from(e.mem.f32(ACROBATICS_SCALE));
-            (scaled + f64::from(e.mem.f32(ACROBATICS_OFFSET))) as f32
+            crate::native::to_float(scaled + f64::from(e.mem.f32(ACROBATICS_OFFSET)))
         };
         let limit = x87_quiet(e.mem.f32(s + 8));
         let forward = lanes(e, c + FORWARD_VEC);
@@ -290,7 +290,8 @@ pub fn bhk_character_state_jumping_update(e: &mut Engine, _this: Ptr, controller
     let sum = sum_of_squares(scaled);
     let scale = inverse_length(sum, zero, half, three);
     let length = sum * scale;
-    let product = (f64::from(height) * (f64::from(length) + f64::from(length))) as f32;
+    let product =
+        crate::native::to_float(f64::from(height) * (f64::from(length) + f64::from(length)));
     let root = x87_quiet(
         engine_core::abi::RetVal::into_ret(typed_call!(
             crate::crt::FAMILY,
@@ -443,7 +444,7 @@ pub fn bhk_character_state_on_ground_update(e: &mut Engine, this: Ptr, controlle
             sum.sqrt()
         });
         let factor = e.mem.f32(DISTANCE_FACTOR);
-        let bound = (f64::from(factor) * e.mem.f64(DISTANCE_FACTOR_SCALE)) as f32;
+        let bound = crate::native::to_float(f64::from(factor) * e.mem.f64(DISTANCE_FACTOR_SCALE));
         if f64::from(bound) < f64::from(moved) || e.mem.u32(c + WANT_STATE) != 0xb {
             e.mem.set_u8(c + AIRBORNE, 0);
         }
@@ -480,7 +481,7 @@ pub fn bhk_character_state_on_ground_update(e: &mut Engine, this: Ptr, controlle
         let vector_at = e.vcall(c, 0x94, &args![]).u32();
         let gravity = f64::from(e.mem.f32(c + GRAVITY));
         let share = f64::from(e.mem.f32(c + SPEED_PCT));
-        let scale = ((gravity * e.mem.f64(HALF_DOUBLE)) * share) as f32;
+        let scale = crate::native::to_float((gravity * e.mem.f64(HALF_DOUBLE)) * share);
         let step = x87_quiet(e.mem.f32(c + STEP_DELTA_TIME));
         let vector = lanes(e, vector_at + 0x10);
         let out = lanes(e, c + OUT_VELOCITY);
@@ -689,13 +690,13 @@ pub fn bhk_character_state_swimming_update(e: &mut Engine, _unused_0: Ptr, contr
     }
     let height = e.mem.f32(position_at + 8);
     let rotation_centre = e.mem.f32(c + 0x578);
-    let mut depth = (f64::from(height) - f64::from(rotation_centre)) as f32;
+    let mut depth = crate::native::to_float(f64::from(height) - f64::from(rotation_centre));
     let half = e.mem.f32(SWIM_HALF);
     let share = e.mem.f32(c + 0x560);
     if f64::from(half) <= f64::from(share) {
         let actor = f64::from(e.mem.f32(c + 0x564));
         let part = (actor * e.mem.f64(SWIM_HALF_DOUBLE)) * f64::from(share);
-        depth = (part + f64::from(depth)) as f32;
+        depth = crate::native::to_float(part + f64::from(depth));
     }
     e.vcall(c, 0x94, &args![]);
     let second = e.vcall(c, 0x94, &args![]).u32();
@@ -735,7 +736,7 @@ pub fn bhk_character_state_swimming_update(e: &mut Engine, _unused_0: Ptr, contr
             );
         } else {
             let factor = e.mem.f32(WATER_FACTOR);
-            let bound = (f64::from(factor) * e.mem.f64(WATER_FACTOR_SCALE)) as f32;
+            let bound = crate::native::to_float(f64::from(factor) * e.mem.f64(WATER_FACTOR_SCALE));
             let lower = f64::from(water) - f64::from(bound);
             if lower > f64::from(depth) {
                 add_gravity(e, c, vector, -step);

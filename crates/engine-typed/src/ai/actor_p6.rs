@@ -276,7 +276,21 @@ fn contact_event(e: &mut Engine, actor: u32, contact: u32) {
                 word(e, 0x14),
                 word(e, 0x18)
             ];
-            e.call(0x009b_4bf0, &words);
+            typed_call!(
+                FAMILY,
+                0x009b_4bf0,
+                super::run_009b36f0::contact_report(
+                    e,
+                    crate::word_as(words[0]),
+                    crate::word_as(words[1]),
+                    crate::word_as(words[2]),
+                    crate::word_as(words[3]),
+                    crate::word_as(words[4]),
+                    crate::word_as(words[5]),
+                    crate::word_as(words[6]),
+                    crate::word_as(words[7])
+                )
+            );
         }
         return;
     }

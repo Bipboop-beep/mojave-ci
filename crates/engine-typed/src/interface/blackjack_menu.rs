@@ -817,7 +817,7 @@ pub fn black_jack_menu_set_bet_tiles(e: &mut Engine, playing: u8) {
         PLAY_BET_LABELS
     };
     for (i, setting) in labels.iter().enumerate() {
-        let offset = 0x44 + 4 * i as u32;
+        let offset = 0x44 + 4 * crate::crt::small(i);
         let tile = e.mem.u32(blackjack_menu(e) + offset);
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
@@ -852,7 +852,12 @@ pub fn black_jack_menu_set_bet_tiles(e: &mut Engine, playing: u8) {
             typed_call!(
                 super::FAMILY,
                 0x00738c30,
-                black_jack_menu_set_tile_text_alpha(e, me, 4 + i as i32, alpha)
+                black_jack_menu_set_tile_text_alpha(
+                    e,
+                    me,
+                    4 + crate::crt::signed(crate::crt::small(i)),
+                    alpha
+                )
             );
         }
     }
@@ -2164,7 +2169,7 @@ pub fn black_jack_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
             )
             .addr();
             if controller == 0 {
-                string -= 4 * set.sequences.len() as u32;
+                string -= 4 * crate::crt::small(set.sequences.len());
                 continue;
             }
             e.mem.set_u32(base + set.controller, controller);
@@ -3583,7 +3588,10 @@ fn idle_deal(e: &mut Engine, this: Ptr, ebp: u32) {
     // FCOMPP of the next step against the time; TEST AH,0x41: the step is due when it
     // is at most the time.
     let next = x87_load32(e.global::<u32>(NEXT_STEP));
-    if !(next <= idle_time(e)) {
+    if !matches!(
+        next.partial_cmp(&idle_time(e)),
+        Some(std::cmp::Ordering::Less | std::cmp::Ordering::Equal)
+    ) {
         return;
     }
     if e.mem.u32(base + 0x84) == 1 {
@@ -3722,7 +3730,10 @@ fn idle_hit(e: &mut Engine, this: Ptr, ebp: u32) {
     let sequence = e.mem.u32(base.wrapping_add(sequence_at(e)));
     let length = sequence_length(e, sequence);
     // FCOMPP; TEST AH,1: done when the time is not below the length (and not NaN).
-    if !(idle_time(e) >= length) {
+    if !matches!(
+        idle_time(e).partial_cmp(&length),
+        Some(std::cmp::Ordering::Greater | std::cmp::Ordering::Equal)
+    ) {
         return;
     }
     let at = sequence_at(e);
@@ -3869,7 +3880,11 @@ fn idle_collect(e: &mut Engine, this: Ptr, ebp: u32) {
     let since = since_start(e);
     let sequence = e.mem.u32(base + 0xe4c);
     // FCOMP; TEST AH,0x41; JP: done when the length is at most the local.
-    if !(sequence_length(e, sequence) <= since) || !collecting(e) {
+    if !matches!(
+        sequence_length(e, sequence).partial_cmp(&since),
+        Some(std::cmp::Ordering::Less | std::cmp::Ordering::Equal)
+    ) || !collecting(e)
+    {
         return;
     }
     stop_sequence(e, this, 0xdf4, 0xe08);
@@ -3915,7 +3930,8 @@ fn idle_collect(e: &mut Engine, this: Ptr, ebp: u32) {
             // FCOMPP of the earnings against the share; TEST AH,1: on when not below.
             if f64::from(earnings) >= share {
                 let record = e.global::<u32>(BET_DATA);
-                e.mem.set_u16(record + 8, step as u16);
+                e.mem
+                    .set_u16(record + 8, crate::crt::low_half(crate::crt::unsigned(step)));
                 e.mem.set_u8(base + 0x80, 1);
             }
         }

@@ -228,7 +228,7 @@ fn copy_point(e: &mut Engine, destination: u32, source: u32) {
     }
 }
 
-fn point_words(e: &Engine, point: u32) -> [u32; 3] {
+pub(super) fn point_words(e: &Engine, point: u32) -> [u32; 3] {
     [e.mem.u32(point), e.mem.u32(point + 4), e.mem.u32(point + 8)]
 }
 

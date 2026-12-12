@@ -89,7 +89,7 @@ const SECOND_MEMBER: u32 = 0x08;
 /// Forwards `this` and one word to `00537e90`, which stores the word at `this+0` and leaves
 /// `this` in `EAX`; answers that.
 pub fn forward_to_store(e: &mut Engine, this: Ptr, data: Ptr) -> Ptr {
-    engine_core::abi::RetVal::into_ret(typed_call!(
+    typed_call!(
         crate::save::FAMILY,
         0x0053_7e90,
         crate::save::unloaded_form_buffer::bgs_unloaded_form_buffer_bgs_unloaded_form_buffer(
@@ -97,8 +97,8 @@ pub fn forward_to_store(e: &mut Engine, this: Ptr, data: Ptr) -> Ptr {
             crate::word_as(this),
             crate::word_as(data)
         )
-    ))
-    .ptr()
+    )
+    .cast()
 }
 
 // Typed from 005e0ad0
