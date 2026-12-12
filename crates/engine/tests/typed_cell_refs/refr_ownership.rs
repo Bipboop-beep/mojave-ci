@@ -138,7 +138,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0054_6aa0, |e, a| ret(e.mem.u32(a[0] + C_GLOBAL)));
     e.register(0x0054_6ac0, |e, a| ret(e.mem.u32(a[0] + C_RANK)));
     e.register(0x0054_6c20, |e, a| ret(e.mem.u32(a[0] + C_ZONE)));
-    e.register(0x0045_8400, |e, a| ret(e.mem.u32(a[0])));
     e.register(0x0054_6a90, |e, _| ret(e.mem.u32(DEFAULT_ZONE_AT)));
     e.register(0x0096_11e0, |e, a| ret(e.mem.u32(a[0] + 0x18)));
     e.register(0x0052_6190, |e, a| ret(e.mem.u32(a[0] + Z_FALLBACK)));
@@ -265,9 +264,14 @@ fn world(e: &mut Engine, seed: u32) -> World {
             [0, forms[1], forms[2]][d.next(3) as usize],
         );
         e.mem.set_u32(b + A_FURNITURE, u32::from(d.next(4) == 0));
-        let world_space = if d.next(3) == 0 { 0 } else { block(e, 4) };
+        const WORLD_ZONE: u32 = 0xd0;
+        let world_space = if d.next(3) == 0 {
+            0
+        } else {
+            block(e, WORLD_ZONE + 4)
+        };
         if world_space != 0 {
-            e.mem.set_u32(world_space, zone(&mut d));
+            e.mem.set_u32(world_space + WORLD_ZONE, zone(&mut d));
         }
         e.mem.set_u32(b + A_WORLD, world_space);
         e.mem.set_u32(

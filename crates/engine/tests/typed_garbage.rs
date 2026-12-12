@@ -81,7 +81,7 @@ fn array(e: &mut Engine, max: u16, size: u16, values: &[u32]) -> u32 {
 fn simple_array(e: &mut Engine, values: &[u32]) -> u32 {
     let buffer = block(e, 4 * (values.len() as u32 + 4), values);
     // Its grow slot (+4) allocates a fresh buffer.
-    e.register(VT_FN + 4, |e, a| ret(e.mem.alloc(a[0].min(0x1000).max(4))));
+    e.register(VT_FN + 4, |e, a| ret(e.mem.alloc(a[0].clamp(4, 0x1000))));
     let vt = block(e, 8, &[0, VT_FN + 4]);
     block(
         e,
@@ -144,9 +144,7 @@ fn world(e: &mut Engine) {
         e.register(address, slot);
     }
     // The allocation the Add overloads make (operator new).
-    e.register(0x0040_1000, |e, a| {
-        ret(e.mem.alloc(a[0].min(0x1000).max(4)))
-    });
+    e.register(0x0040_1000, |e, a| ret(e.mem.alloc(a[0].clamp(4, 0x1000))));
 }
 
 #[test]
@@ -197,62 +195,66 @@ fn garbage_simple_helpers() {
         .assert_same();
 }
 
+const ACTIVE_KINDS: u32 = 0x011d_e804;
+const GUARD_SIZE: u32 = 8;
+
 #[test]
-fn garbage_guard() {
-    // 008681c0: a guard set for a kind, already set or not.
-    #[test]
-    fn diff_011d_e804() {
-        Diff::new(entry!(
-            0x008681c0,
-            garbage::collector::fn_008681c0(
-                Ptr<GarbageCollectorGuard>,
-                u32,
-                u32,
-            ) -> Ptr<GarbageCollectorGuard>
-        ))
-        .family(&garbage::GARBAGE)
-        .family(&leaf::LEAVES)
-        .inputs(&[Input::Word, Input::Word])
-        .setup(|e, c| {
-            world(e);
-            e.mem.set_u32(0x011d_e804, c.word(1));
-            vec![block(e, 8, &[0; 2]), c.word(0), c.word(1)]
-        })
-        .run()
-        .assert_same();
-    }
-    // 00868210: undoing it, set or not.
+fn guard_remembers_an_active_kind() {
     Diff::new(entry!(
-        0x00868210,
+        0x0086_81c0,
+        garbage::collector::fn_008681c0(
+            Ptr<GarbageCollectorGuard>,
+            u32,
+            u32,
+        ) -> Ptr<GarbageCollectorGuard>
+    ))
+    .family(&garbage::GARBAGE)
+    .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_fbf0])
+    .inputs(&[Input::Word, Input::Word, Input::Word])
+    .setup(|e, c| {
+        world(e);
+        e.mem.set_u32(ACTIVE_KINDS, c.word(1));
+        vec![block(e, GUARD_SIZE, &[0; 2]), c.word(0), c.word(2)]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn guard_removes_only_the_kind_it_set() {
+    Diff::new(entry!(
+        0x0086_8210,
         garbage::collector::fn_00868210(Ptr<GarbageCollectorGuard>)
     ))
     .family(&garbage::GARBAGE)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_fba0])
-    .inputs(&[Input::Word])
+    .inputs(&[Input::Word, Input::Flag, Input::Word])
     .setup(|e, c| {
         world(e);
-        let guard = block(e, 8, &[c.word(0), c.word(0)]);
+        e.mem.set_u32(ACTIVE_KINDS, c.word(2));
+        let guard = block(e, GUARD_SIZE, &[c.word(0), c.word(1)]);
         vec![guard]
     })
     .run()
     .assert_same();
-    // 00868250: whether the object may be destroyed in place.
-    #[test]
-    fn diff_011d_df38() {
-        Diff::new(entry!(0x00868250, garbage::collector::fn_00868250(Ptr) -> bool))
-            .family(&garbage::GARBAGE)
-            .family(&leaf::LEAVES)
-            .inputs(&[Input::Of(&[0, 1])])
-            .setup(|e, c| {
-                world(e);
-                let owner = if c.word(0) == 1 { object(e, 0x10) } else { 0 };
-                e.mem.set_u32(0x011d_df38, owner);
-                vec![object(e, 0x10)]
-            })
-            .run()
-            .assert_same();
-    }
+}
+
+#[test]
+fn checks_the_inner_objects_destruction_flag() {
+    Diff::new(entry!(0x0086_8250, garbage::collector::fn_00868250(Ptr) -> bool))
+        .family(&garbage::GARBAGE)
+        .family(&leaf::LEAVES)
+        .inputs(&[Input::Of(&[0, 1, 0x100])])
+        .setup(|e, c| {
+            world(e);
+            e.mem.set_u32(ANSWER, c.word(0));
+            let inner = object(e, 0x24);
+            vec![block(e, 4, &[inner])]
+        })
+        .run()
+        .assert_same();
 }
 
 #[test]
@@ -288,7 +290,7 @@ fn garbage_array_helpers() {
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0045_cec0, 0x0055_9a40, 0x0065_8930])
     .inputs(&[Input::Word, Input::Word])
-    .setup(|e, c| {
+    .setup(|e, _c| {
         world(e);
         vec![array(e, 4, 2, &[0, 0]), array(e, 4, 0, &[])]
     })
@@ -300,8 +302,9 @@ fn garbage_array_helpers() {
     ))
     .family(&garbage::GARBAGE)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0065_8930])
     .inputs(&[Input::Word, Input::Word])
-    .setup(|e, c| {
+    .setup(|e, _c| {
         world(e);
         vec![array(e, 4, 2, &[0, 0]), array(e, 4, 0, &[])]
     })
@@ -327,6 +330,7 @@ fn garbage_array_classes() {
     Diff::new(entry!(0x004b0220, garbage::collector::fn_004b0220(Ptr) -> u32))
         .family(&garbage::GARBAGE)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0066_7120])
         .setup(|e, _| {
             world(e);
             vec![array(e, 2, 1, &[0x11])]
@@ -385,6 +389,7 @@ fn garbage_collector_core() {
     ))
     .family(&garbage::GARBAGE)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_fba0, 0x0040_fbf0, 0x0065_8930])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         world(e);
@@ -409,7 +414,7 @@ fn garbage_collector_core() {
     .family(&garbage::GARBAGE)
     .family(&leaf::LEAVES)
     .inputs(&[Input::Word, Input::Word])
-    .setup(|e, c| {
+    .setup(|e, _c| {
         world(e);
         vec![simple_array(e, &[0, 0x44]), simple_array(e, &[])]
     })

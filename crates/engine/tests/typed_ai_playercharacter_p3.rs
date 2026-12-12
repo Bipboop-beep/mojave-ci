@@ -149,10 +149,7 @@ struct World {
     process: u32,
     actor: u32,
     entry: u32,
-    action: u32,
-    extra: u32,
     perceived: u32,
-    actions: u32,
 }
 
 fn world(e: &mut Engine, seed: u32) -> World {
@@ -218,10 +215,7 @@ fn world(e: &mut Engine, seed: u32) -> World {
         process,
         actor,
         entry,
-        action,
-        extra,
         perceived,
-        actions,
     }
 }
 
@@ -872,7 +866,7 @@ fn pc_p3_perk_lists() {
         } else {
             0
         };
-        vec![w.player, form, (case.word(2) & 1) as u32]
+        vec![w.player, form, (case.word(2) & 1)]
     })
     .run()
     .assert_same();
@@ -892,7 +886,7 @@ fn pc_p3_perk_lists() {
         } else {
             0
         };
-        vec![w.player, form, (case.word(2) & 1) as u32]
+        vec![w.player, form, (case.word(2) & 1)]
     })
     .run()
     .assert_same();
@@ -1204,9 +1198,9 @@ fn aim_constants(e: &mut Engine) {
     e.mem.set_u64(0x0101_ff58, (-pi).to_bits());
     e.mem.set_u32(0x0101_ff50, (2.0 * pi) as f32 as u32);
     e.mem.set_u64(0x0108_b3f8, 1.553_343_034_f64.to_bits());
-    e.mem.set_u32(0x0108_a7f8, 1.553_343_034_f32.to_bits());
+    e.mem.set_u32(0x0108_a7f8, 1.553_343_f32.to_bits());
     e.mem.set_u64(0x0108_a7f0, (-1.553_343_034_f64).to_bits());
-    e.mem.set_u32(0x0108_a7ec, (-1.553_343_034_f32).to_bits());
+    e.mem.set_u32(0x0108_a7ec, (-1.553_343_f32).to_bits());
     e.mem.set_u64(0x0107_7e90, f64::MIN_POSITIVE.to_bits());
     e.mem.set_u64(0x0102_3128, (pi / 180.0).to_bits());
     e.mem.set_u64(0x0102_1798, 1.25f64.to_bits());
@@ -1500,7 +1494,7 @@ fn pc_p3_mover_flags() {
         });
         let holder = object(e, 0x40);
         answer(e, w.player, 0x1e4, holder);
-        vec![w.player, case.word(1), (case.word(0) & 1) as u32]
+        vec![w.player, case.word(1), (case.word(0) & 1)]
     })
     .run()
     .assert_same();
@@ -1528,12 +1522,7 @@ fn pc_p3_perceived_notes() {
         if case.word(2) == 0 {
             e.mem.set_u32(w.player + 0xd48, 0);
         }
-        vec![
-            w.player,
-            w.actor,
-            (case.word(1) & 1) as u32,
-            (case.word(2) & 1) as u32,
-        ]
+        vec![w.player, w.actor, (case.word(1) & 1), (case.word(2) & 1)]
     })
     .run()
     .assert_same();

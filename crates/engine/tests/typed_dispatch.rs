@@ -4818,6 +4818,7 @@ fn master_destructors() {
         engine_typed::scene::master::delete(Ptr<_>, u32) -> Ptr<_>
     ))
     .master(0x00c5_eb20)
+    .goes_by_address(&[0x004b_0220])
     .inputs(&[CHILDREN[0], Input::Of(&[0, 1, 3])])
     .setup(move |e, case| vec![world(e, case), case.word(1)])
     .goes_by_address(&[0x00aa_1460])
@@ -4854,6 +4855,7 @@ fn misc_018_array_adds() {
         misc_018::fn_008693f0(Ptr<_>, u32) -> u32
     ))
     .family(&dispatch::DISPATCH)
+    .goes_by_address(&[0x0086_9680])
     .inputs(&[Input::Word, Input::Word])
     .max_cases(16)
     .setup(add(0x0086_9680))
@@ -4919,6 +4921,7 @@ fn misc_018_calendar() {
         .assert_same();
     Diff::new(entry!(0x0086_7f10, misc_018::fn_00867f10(Ptr<_>) -> u32))
         .family(&dispatch::DISPATCH)
+        .goes_by_address(&[0x0040_3df0])
         .inputs(inputs)
         .max_cases(16)
         .setup(world)
@@ -5336,6 +5339,7 @@ fn misc_018_seen_snapping() {
         misc_018::fn_00879da0(u32, u8, u32, u32)
     ))
     .family(&dispatch::DISPATCH)
+    .goes_by_address(&[0x0040_6d90, 0x00ec_62c0])
     .inputs(&[Input::Flag])
     .max_cases(4)
     .setup(|e, c| {
@@ -5436,6 +5440,7 @@ fn misc_018_int_seen_sections() {
         misc_018::int_seen_data_scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
     .family(&dispatch::DISPATCH)
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Flag])
     .max_cases(8)
     .setup(|e, c| {

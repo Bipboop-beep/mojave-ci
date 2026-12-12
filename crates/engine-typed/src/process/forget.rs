@@ -598,7 +598,13 @@ pub fn null_out_target_ref(e: &mut Engine, this: Ptr, target: u32, flag: u8) {
             if high != 0 && followers(e, high) != 0 && is_actor(e, target) {
                 e.call(EXTRA_REMOVE_FOLLOWER, &args![extra_list(high), target]);
             }
-            if other != 0 && e.call(0x0087_4480, &args![other]).u32() == target {
+            if other != 0
+                && typed_call!(
+                    crate::setup::FAMILY,
+                    0x0087_4480,
+                    crate::setup::pass::word_fc(e, Ptr::new(other))
+                ) == target
+            {
                 // `009707f0`: the word at +0xfc.
                 e.mem.set_u32(other.wrapping_add(0xfc), 0);
             }
@@ -632,7 +638,13 @@ pub fn null_out_target_ref(e: &mut Engine, this: Ptr, target: u32, flag: u8) {
                 }
             }
             let list = follower_list(e, high);
-            if other != 0 && e.call(0x0087_4480, &args![other]).u32() == target {
+            if other != 0
+                && typed_call!(
+                    crate::setup::FAMILY,
+                    0x0087_4480,
+                    crate::setup::pass::word_fc(e, Ptr::new(other))
+                ) == target
+            {
                 e.mem.set_u32(other.wrapping_add(0xfc), 0);
             }
             forget_in_temp_actor(e, high, list, target, index);

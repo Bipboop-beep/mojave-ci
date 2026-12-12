@@ -45,7 +45,6 @@ mod controller_area {
 
     const SIZE: u32 = 0x650;
     const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-    const MEMORY_ROUTER: u32 = 0x00c8_5750;
     const FREE_SIZED: u32 = 0x00aa_1460;
     const SHAPE_COLLECTION_DESTRUCT: u32 = 0x00cd_2de0;
     const ROUTER_INDEX: u32 = 0x0126_8108;
@@ -263,14 +262,11 @@ mod controller_area {
     const REF_OBJECT_CONSTRUCT: u32 = 0x00c8_7c30;
     const POINT_COLLECTOR_CONSTRUCT: u32 = 0x00cd_3410;
     const COUNT_CHARACTER_PROXY: u32 = 0x0126_8340;
-    const UN_MARK_WRITE: u32 = 0x00ca_c110;
     const HKP_CHECK_SUPPORT: u32 = 0x00ca_fd00;
     const INTEGRATE_WITH_COLLECTORS: u32 = 0x00ca_fbd0;
     const POINT_COLLECTOR_HANDLE_COLLISIONS: u32 = 0x00cd_32b0;
     const POINT_COLLECTOR_DESTRUCT: u32 = 0x00cd_3490;
     const CHARACTER_PROXY_DESTRUCT: u32 = 0x00ca_bf50;
-    const CACHING_PHANTOM_INIT: u32 = 0x00cc_2530;
-    const CACHING_PHANTOM_DESTRUCT: u32 = 0x00cc_2350;
     const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
     const SHAPE_PHANTOM_DESTRUCT: u32 = 0x00c9_eb30;
     const GET_STATE: u32 = 0x00ca_9600;
@@ -616,7 +612,6 @@ mod controller_area {
 
     const COLLISION_BOX_DESTRUCT: u32 = 0x00cb_e880;
     const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
-    const MEMORY_MANAGER: u32 = 0x011f_6238;
     const LIST_SHAPE_INIT: u32 = 0x00c8_b090;
     const LIST_SHAPE_DESTRUCT: u32 = 0x00c8_adf0;
     const STATIC_REFERENCED_OBJECT: u32 = 0x0126_7bb8;
@@ -826,7 +821,6 @@ mod controller_area {
     }
 
     const ZERO_VECTOR: u32 = 0x0126_7e30;
-    const SET_TRANSFORMED_POS: u32 = 0x00c7_f640;
     const SET_AV_OBJECT: u32 = 0x00c8_5c10;
     const WORLD_OBJECT_PASS: u32 = 0x00c8_5ce0;
     const SHAPE_LAYER: u32 = 0x00c8_4f10;
@@ -1327,7 +1321,6 @@ mod controller_area {
     const GET_AV_OBJECT: u32 = 0x00c8_5c80;
     const IS_KIND_OF: u32 = 0x0065_3290;
     const FIXED_STRING_CREATE: u32 = 0x00a5_b690;
-    const CAPSULE_SHAPE_RTTI: u32 = 0x0126_832c;
     const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
     const DEFAULT_RADIUS: u32 = 0x010c_72bc;
     const HKP_SET_POSITION: u32 = 0x00ca_c920;
@@ -1591,7 +1584,6 @@ mod controller_area {
     const X87_SECOND_TRIG: u32 = 0x00ec_a0a0;
     const MATRIX3_MUL: u32 = 0x00cd_5680;
     const PHANTOM_SET_TRANSFORM: u32 = 0x00c9_e910;
-    const FLOAT_NEGATIVE_ZERO: u32 = 0x010c_4990;
     const HALF: u32 = 0x0101_1588;
     const MINUS_ONE: u32 = 0x0101_a6b0;
 
@@ -1758,9 +1750,7 @@ mod controller_area {
 
     const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
     const NODE_CONSTRUCT: u32 = 0x00a5_ecb0;
-    const NODE_CHILD_AT: u32 = 0x0045_bc00;
     const SET_NAME: u32 = 0x00a5_b950;
-    const DISPLAY_ARGUMENT: u32 = 0x011a_9b7c;
     const NODE_ADD_CHILD: u32 = 0x7000_00dc;
     const SHAPE_DISPLAY: u32 = 0x7000_00d4;
     const PARENT_REMOVE: u32 = 0x7000_00e4;
@@ -1999,7 +1989,6 @@ mod controller_area {
     const PHANTOM_LINEAR_CAST: u32 = 0x00c9_eba0;
     const ALL_COLLECTOR_SORT_HITS: u32 = 0x00ca_bad0;
     const ALL_COLLECTOR_DESTRUCT: u32 = 0x0062_11b0;
-    const VTABLE_ALL_CD_POINT_COLLECTOR: u32 = 0x0104_da28;
     const CAST_TOLERANCE: u32 = 0x0104_da4c;
     const LISTENER_SLOT: u32 = 0x7000_0008;
 
@@ -2144,7 +2133,6 @@ mod controller_area {
     }
 
     const RAY_FILTER_INFO: u32 = 0x0070_c440;
-    const VTABLE_CLOSEST_RAY_HIT_COLLECTOR: u32 = 0x0103_4ec4;
     const PROBE_DEPTH: u32 = 0x0104_f2f0;
     const CAST_SLOT: u32 = 0x7000_00c8;
 
@@ -2514,7 +2502,7 @@ mod controller_area {
             e.mem.set_f32(
                 this + 0x5f8,
                 match case {
-                    0 | 1 | 2 => 5.0,
+                    0..=2 => 5.0,
                     3 => 1.0,
                     4 => -10.0,
                     5 => 3.0,
@@ -2978,7 +2966,7 @@ mod controller_area {
                 e.mem.set_f32(phantom_shape + 0x30 + 4 * lane, 10.0);
             }
             let (collidable_a, phantom) = collidable(e, phantom_shape, 2);
-            let (collidable_b, body) = collidable(e, shape, 1);
+            let (collidable_b, _body) = collidable(e, shape, 1);
             e.mem.set_u32(point + 0x20, collidable_a);
             e.mem.set_u32(point + 0x48, collidable_b);
             e.mem
@@ -3108,7 +3096,7 @@ mod controller_area {
             e.mem.set_u32(other + 0x590, 5);
             e.mem.set_u32(other + 0x604, 1);
             e.mem
-                .set_u32(other + 0x414, u32::from(matches!(case, 4 | 5 | 6 | 7)));
+                .set_u32(other + 0x414, u32::from(matches!(case, 4..=7)));
             e.mem.set_u32(this + 0x604, if case == 1 { 0 } else { 5 });
             e.mem.set_u32(this + 0x600, if case == 7 { 2 } else { 0 });
             if case != 0 {
@@ -3193,7 +3181,7 @@ mod controller_area {
                     }
                     Ret::default()
                 });
-                let mut collidable = |e: &mut Engine, layer: u32, kind: u32| {
+                let collidable = |e: &mut Engine, layer: u32, kind: u32| {
                     let block = e.mem.alloc(0x40);
                     let c = block + 0x10;
                     let shape = e.mem.alloc(0x100);
@@ -3217,7 +3205,7 @@ mod controller_area {
                         e.mem.set_u32(entries + 0xc, second);
                         2
                     }
-                    1 | 2 | 3 => {
+                    1..=3 => {
                         let kind = [6u32, 8, 10][(case - 1) as usize];
                         let contact = collidable(e, 9, kind);
                         e.mem.set_u32(entries + 4, contact);

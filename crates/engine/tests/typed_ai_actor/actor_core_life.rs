@@ -253,10 +253,20 @@ const BY_ADDRESS: &[u32] = &[
     0x0065_3270,
     0x0042_2700,
     0x0056_fac0,
+    0x0045_c6b0,
+    0x0051_b860,
+    0x005a_bf60,
+    0x005e_5320,
+    0x0066_e100,
+    0x0081_53b0,
+    0x0083_5980,
+    0x0096_aaf0,
 ];
 
 /// The stand-ins (each tag answers its word) and the exe's pages.
 fn stand_ins(e: &mut Engine) {
+    const ALLOCATE_BYTES: u32 = 0x00aa_1070;
+    e.register(ALLOCATE_BYTES, |e, a| ret(e.mem.alloc(a[0])));
     e.map(0, 0x1000);
     e.map(ANSWERS, 0x2000);
     for page in [
@@ -296,7 +306,7 @@ fn stand_ins(e: &mut Engine) {
         0x0044_edb0 => 0x1e, 0x005f_65d0 => 0x1f, 0x005a_e3d0 => 0x20, 0x0093_34b0 => 0x21,
         0x0041_a250 => 0x22, 0x0041_8890 => 0x24, 0x00ad_8ce0 => 0x25,
         0x00ad_8d10 => 0x26, 0x0083_5980 => 0x27, 0x0040_77c0 => 0x28, 0x0093_a660 => 0x29,
-        0x0096_7350 => 0x2a, 0x0090_6050 => 0x2c, 0x0097_8660 => 0x2d,
+        0x0090_6050 => 0x2c,
         0x0042_26e0 => 0x2e, 0x0082_4970 => 0x2f, 0x0066_e100 => 0x30,
         0x0097_6680 => 0x32, 0x0096_f600 => 0x33, 0x00b4_f5c0 => 0x35,
         0x00b6_6050 => 0x36, 0x008c_51f0 => 0x38,
@@ -401,15 +411,17 @@ struct World {
 fn world(e: &mut Engine, seed: u32) -> World {
     stand_ins(e);
     let mut r = Rng(0x9e37_79b9_7f4a_7c15 ^ u64::from(seed).wrapping_mul(0x2545_f491));
-    // The actor and the player reach +0xd2c (the mobile objects' clean-up reads it).
-    let actor = object(e, 0xd30);
+    const PERCEIVED_ACTORS: u32 = 0xd48;
+    const PLAYER_BYTES: u32 = PERCEIVED_ACTORS + 4;
+    let actor = object(e, PLAYER_BYTES);
     let process = object(e, 0x800);
     let player = if seed % 5 == 0 {
         actor
     } else {
-        object(e, 0xd30)
+        object(e, PLAYER_BYTES)
     };
     e.mem.set_u32(PLAYER, player);
+    e.mem.set_u32(player + PERCEIVED_ACTORS, 0);
     // The actor: its process, form, form id, slot 0x360 (the combat clear's first test; the combat
     // byte stays 0, so neither `Actor::StopCombat` nor the essential actor's restore runs), turret
     // byte, ragdoll controller, penetration utility, combat arrays and mover.

@@ -142,7 +142,7 @@ const PAGES: [u32; 18] = [
 ];
 
 /// The typed calls into families not named here: by address, to their translations or doubles.
-const BY_ADDRESS: [u32; 44] = [
+const BY_ADDRESS: [u32; 47] = [
     0x0045_cbc0,
     0x0056_4930,
     0x0056_7400,
@@ -187,6 +187,9 @@ const BY_ADDRESS: [u32; 44] = [
     0x00c6_d7a0,
     0x0057_1b50,
     0x00c7_08a0,
+    0x0087_4480,
+    0x0043_b370,
+    0x0086_5e50,
 ];
 /// Typed calls the extra data family makes (its talking actor's removal) and the point
 /// difference.
@@ -761,6 +764,8 @@ impl InWorld for Diff {
         self.family(&AI)
             .family(&leaf::LEAVES)
             .family(&PROCESS)
+            // process::array::find scans one page at a time instead of calling the element accessor.
+            .ignore_calls(&[0x0087_7a30])
             .family(&DRAW)
             .family(&AI_QUERIES)
             .family(&FORMS)

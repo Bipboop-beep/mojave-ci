@@ -369,6 +369,8 @@ impl FacingDiffExt for Diff {
                 0x0043_fcd0,
                 0x0044_1110,
                 0x0045_7990,
+                0x0045_bb80,
+                0x0048_f7f0,
                 0x004a_0c10,
                 0x005a_2030,
                 0x005f_2420,

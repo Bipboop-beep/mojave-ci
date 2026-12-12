@@ -760,14 +760,14 @@ const FORGET_CALLEES: [u32; 38] = [
     0x0088_1510,
     0x008c_4f10,
     0x0099_2920,
-    0x009c_4c80,
+    0x009b_4440,
     0x009b_28a0,
 ];
 /// Where each callee's answer is.
 const FORGET_ANSWERS: u32 = LOG + 0x3c00;
 /// A slot that answers 0 (a non-actor's "is it an actor"), past the stand-in slots.
 const NOT_AN_ACTOR: u32 = 0x00ff_3000;
-/// The array slot `009c4c80`'s stand-in empties when it is called (0: none), then the array's
+/// The array slot the projectile's target getter empties when it is called (0: none), then the array's
 /// first element and the address of the slot's level's tail (the next two words).
 const LEAVES_ITS_SLOT: u32 = LOG + 0x3e70;
 
@@ -787,11 +787,13 @@ fn forget_callees(e: &mut Engine) {
     macro_rules! each {
         ($($i:literal)*) => { $( e.register(FORGET_CALLEES[$i], forget_callee::<$i>); )* };
     }
-    each!(0 1 2 4 6 7 9 10 11 12 13 14 16 18 19 20 22 23 24 26 27 28 29 30 31 32 35 36 37);
-    // `009c4c80` (index 36): also takes the object out of the array slot [`LEAVES_ITS_SLOT`] names,
+    each!(0 1 2 4 6 7 9 10 11 12 13 14 16 18 19 20 22 23 24 27 28 29 30 31 32 35 37);
+    const PROJECTILE_HIT: u32 = 0x008d_8b80;
+    e.register(PROJECTILE_HIT, |_, _| ret(0));
+    // The target getter takes the projectile out of the slot [`LEAVES_ITS_SLOT`] names,
     // once, as the array's removal (`0096aa40`) does: the level's tail one lower, the element at the
     // new tail moved into the slot (unless the slot is that last one) and the new tail's slot emptied.
-    e.register(0x009c_4c80, |e, a| {
+    e.register(FORGET_CALLEES[36], |e, a| {
         let slot = e.mem.u32(LEAVES_ITS_SLOT);
         if slot != 0 {
             let elements = e.mem.u32(LEAVES_ITS_SLOT + 4);
@@ -956,6 +958,10 @@ fn forget_world(e: &mut Engine, pattern: u32, answers: u32, which: u32) -> (u32,
     let skipped = forget_actor(e, target, decoy, (target, target, 0, 0));
     e.mem.set_u32(skipped + 8, 0x0020_0000);
     let other = forget_object(e, if pattern & 4 != 0 { target } else { 0 });
+    const REFERENCE_SLOT: u32 = 0xfc;
+    const REFERENCE_ANSWER: u32 = 26;
+    let reference = e.mem.u32(FORGET_ANSWERS + 4 * REFERENCE_ANSWER);
+    e.mem.set_u32(other + REFERENCE_SLOT, reference);
     // The words around the one the clean-up clears in a non-actor (`009707f0`: +0xfc).
     words(e, other + 0xf8, &[0x1111, 0x2222, 0x3333]);
     // A non-actor: its slot 0x100 (is it an actor) answers 0 whatever its other slots answer.
@@ -1046,6 +1052,7 @@ fn process_null_out_target_ref() {
     .common()
     // The acquire list clear of a process whose slot 0x47c holds it (pattern bit 32).
     .family(&AI)
+    .family(&engine_typed::setup::SETUP)
     // The extra data cache's memset wrapper, a C runtime family member, and the forms family's
     // interrupt package test the AI family's package getters ask: translated on both sides.
     .goes_by_address(&[0x0040_3d30, 0x0067_8610])
@@ -1068,6 +1075,7 @@ fn process_reference_destructed() {
     ))
     .common()
     .family(&AI)
+    .family(&engine_typed::setup::SETUP)
     .goes_by_address(&[0x0040_3d30, 0x0067_8610])
     .ignore_calls(FORGET_IN_PLACE)
     // The actors close to the player, which the translation calls as a Rust function.
@@ -1252,7 +1260,7 @@ fn process_parallel_update_animation_scenegraph() {
     .common()
     // The controllers' set (`00a5c000`, the scene family's, a typed call from the pass's set-up and end):
     // by address to it on both sides here (typed_dispatch's scene_set_controllers compares it).
-    .goes_by_address(&[0x00a5_c000])
+    .goes_by_address(&[0x00a5_c000, 0x0096_c950])
     .inputs(&[Input::Of(&[0, 3, 5]), Input::Flag, Input::Of(&[0, 1, 13])])
     .setup(|e, case| {
         stand_ins(e);

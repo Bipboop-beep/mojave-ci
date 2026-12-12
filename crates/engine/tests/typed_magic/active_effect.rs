@@ -535,9 +535,9 @@ fn update_advances_starts_and_finishes_the_effect() {
         e.set(
             this,
             effect::ActiveEffect::iFlags,
-            0x40 * u32::from(selector & 256 != 0)
-                | 0x20 * u32::from(selector & 512 != 0)
-                | 0x100 * u32::from(selector & 1024 != 0),
+            (0x40 * u32::from(selector & 256 != 0))
+                | (0x20 * u32::from(selector & 512 != 0))
+                | (0x100 * u32::from(selector & 1024 != 0)),
         );
         e.set(
             this,
@@ -756,10 +756,8 @@ const SAVE_FORM_ID_OV2: u32 = 0x0086_5df0;
 const START_VALUE: u32 = 0x0086_5f20;
 const SAVE_VALUE: u32 = 0x0086_5f60;
 const SAVE_VALUE_OV2: u32 = 0x0086_5ff0;
-const CASTER_ID: u32 = 0x0081_8be0;
 const TARGET_ID: u32 = 0x0082_54c0;
 const ITEM_ID: u32 = 0x0040_a1e0;
-const CASTER_BY_ID: u32 = 0x0081_8c60;
 const TARGET_BY_ID: u32 = 0x0082_5550;
 const ITEM_BY_ID: u32 = 0x0040_a250;
 const ADD_TEMP_EFFECT: u32 = 0x0097_3fd0;

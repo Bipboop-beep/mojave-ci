@@ -33,10 +33,6 @@ fn zero(_: &mut Engine, _: &[u32]) -> Ret {
     Ret::default()
 }
 
-fn one(_: &mut Engine, _: &[u32]) -> Ret {
-    ret(1)
-}
-
 fn two(_: &mut Engine, _: &[u32]) -> Ret {
     ret(2)
 }
@@ -111,12 +107,6 @@ fn answer_control_28(e: &mut Engine, _: &[u32]) -> Ret {
 
 fn answer_control_32(e: &mut Engine, _: &[u32]) -> Ret {
     ret(e.mem.u32(CONTROL + 32))
-}
-
-/// The word `CONTROL` holds, stored at the first argument.
-fn write_control(e: &mut Engine, a: &[u32]) -> Ret {
-    e.mem.set_u32(a[0], e.mem.u32(CONTROL));
-    Ret::default()
 }
 
 /// The word `CONTROL + 8` holds, stored at the second argument (a copy constructor's target).
@@ -366,7 +356,6 @@ fn loading_world(e: &mut Engine) -> u32 {
     e.register(0x0045_1530, answer_control_12);
     e.register(0x0040_1170, answer_control_16);
     e.register(0x0042_5fd0, answer_control_20);
-    e.register(0x0054_ddd0, zero);
     e.register(0x008d_6f30, zero);
     e.register(0x0057_5d70, zero);
     e.register(0x0078_8ab0, zero);
@@ -604,6 +593,7 @@ fn fn_00457d70_runs_the_loading_menu_paths() {
         tes_p2::fn_00457d70(Ptr<TES>, u8, Ptr, u8) -> bool
     ))
     .family(&CELL_REFS)
+    .goes_by_address(&[0x0070_5e30, 0x0070_5e80])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 1]),
@@ -1223,6 +1213,19 @@ fn tes_init_models_to_load_walks_the_grid() {
         tes_p2::tes_init_models_to_load(Ptr<TES>, u32)
     ))
     .family(&CELL_REFS)
+    .goes_by_address(&[
+        0x0040_1170,
+        0x0043_d4d0,
+        0x0045_1530,
+        0x0045_3a70,
+        0x0045_4400,
+        0x004b_a490,
+        0x004f_d3e0,
+        0x0070_5e00,
+        0x0070_5e80,
+        0x00ad_8780,
+        0x00af_f100,
+    ])
     .inputs(&[Input::Flag, Input::Flag, Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, case| {
         e.map(CONTROL, 0x1000);
@@ -1686,7 +1689,7 @@ fn fn_0045a330_adds_the_list_head_offset() {
     Diff::new(entry!(0x0045_a330, tes_p2::fn_0045a330(Ptr) -> u32))
         .family(&CELL_REFS)
         .inputs(&[Input::Word])
-        .setup(|e, case| vec![case.word(0)])
+        .setup(|_e, case| vec![case.word(0)])
         .run()
         .assert_same();
 }
@@ -1696,7 +1699,7 @@ fn fn_0045a730_adds_the_water_list_offset() {
     Diff::new(entry!(0x0045_a730, tes_p2::fn_0045a730(Ptr) -> u32))
         .family(&CELL_REFS)
         .inputs(&[Input::Word])
-        .setup(|e, case| vec![case.word(0)])
+        .setup(|_e, case| vec![case.word(0)])
         .run()
         .assert_same();
 }
@@ -1734,7 +1737,7 @@ fn fn_0045c4a0_clears_the_word_at_40() {
     Diff::new(entry!(0x0045_c4a0, tes_p2::fn_0045c4a0(Ptr)))
         .family(&CELL_REFS)
         .inputs(&[Input::Word])
-        .setup(|e, case| {
+        .setup(|e, _case| {
             let this = e.mem.alloc(0x60);
             e.mem.set_u32(this + 0x40, 0x1234_5678);
             vec![this]
@@ -1764,7 +1767,7 @@ fn fn_0045c650_adds_the_tracked_list_offset() {
     Diff::new(entry!(0x0045_c650, tes_p2::fn_0045c650(Ptr) -> Ptr))
         .family(&CELL_REFS)
         .inputs(&[Input::Word])
-        .setup(|e, case| vec![case.word(0)])
+        .setup(|_e, case| vec![case.word(0)])
         .run()
         .assert_same();
 }
@@ -1811,7 +1814,7 @@ fn ni_frustum_planes_constructs_the_planes() {
     .family(&CELL_REFS)
     .goes_by_address(&[0x0040_1050])
     .inputs(&[Input::Flag])
-    .setup(|e, case| {
+    .setup(|e, _case| {
         let this = e.mem.alloc(0x80);
         e.register(0x0040_1050, zero);
         vec![this]
@@ -1823,12 +1826,6 @@ fn ni_frustum_planes_constructs_the_planes() {
 /// The word at `+8` of the first argument (a list entry's next link).
 fn read_8(e: &mut Engine, a: &[u32]) -> Ret {
     ret(e.mem.u32(a[0] + 8))
-}
-
-/// Stores the second argument in the word at `+8` of the first (a link's set).
-fn set_8(e: &mut Engine, a: &[u32]) -> Ret {
-    e.mem.set_u32(a[0] + 8, a[1]);
-    Ret::default()
 }
 
 /// Copies the word the second argument points at to the first (a `NiPointer` copy assignment).
@@ -2019,7 +2016,7 @@ fn fn_0045ab30_builds_the_cache_entry() {
         .family(&CELL_REFS)
         .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
         .inputs(&[Input::Word])
-        .setup(|e, case| {
+        .setup(|e, _case| {
             e.register(0x0063_3c90, store_second_in_first);
             e.register(0x0066_b0d0, store_second_in_first);
             let this = e.mem.alloc(0x10);
@@ -2678,7 +2675,6 @@ control_answers!(
     answer_control_40 => 10,
     answer_control_44 => 11,
     answer_control_48 => 12,
-    answer_control_260 => 65,
     answer_control_264 => 66,
     answer_control_268 => 67,
     answer_control_272 => 68,
@@ -2977,7 +2973,10 @@ fn tes_run_cell_test_walks_the_world_spaces() {
         0x0045_9ae0,
         tes_p2::tes_run_cell_test(Ptr<TES>, u32)
     ))
+    .family(&CELL_REFS)
+    .family(&engine_typed::crt::CRT)
     .goes_by_address(&[
+        0x0043_d4d0,
         0x0040_fbe0,
         0x0082_56d0,
         0x0068_15c0,
@@ -2994,7 +2993,39 @@ fn tes_run_cell_test_walks_the_world_spaces() {
         if case.word(0) != 0 {
             e.set_global(0x011c_3f2c, handler);
             let node = e.mem.alloc(0x10);
-            e.mem.set_u32(node, if case.word(0) == 2 { 0 } else { 0 });
+            if case.word(0) == 2 {
+                const WORLD_SPACE: u32 = 0x88;
+                const CELL_EDGE: f64 = 4096.0;
+                const GRID_WIDTH: u32 = 0x011c_63d0;
+                const NAME_SLOT: u32 = 0x130;
+                const NAME_GETTER: u32 = 0x0f01_3100;
+                let space = e.mem.alloc(0x100);
+                let table = e.mem.alloc(NAME_SLOT + 4);
+                e.mem.set_u32(space, table);
+                e.mem.set_u32(table + NAME_SLOT, NAME_GETTER);
+                e.register_double(NAME_GETTER, zero);
+                e.mem.set_u32(node, space);
+                e.mem.set_u32(this + WORLD_SPACE, space);
+                e.mem.set_u32(GRID_WIDTH, 1);
+                e.register(0x0068_15c0, same_first);
+                e.register(0x0072_6070, read_4);
+                e.register(0x0084_e3a0, read_c);
+                e.register(0x0040_8da0, zero);
+                e.register(0x0043_d4d0, setting_value);
+                e.register(0x0058_75a0, zero);
+                e.register(0x0058_5b30, zero);
+                for bound in [0x0045_65f0, 0x0081_2870] {
+                    e.register(bound, zero);
+                }
+                for bound in [0x009b_88a0, 0x009b_88c0] {
+                    e.register(bound, |_, _| Ret {
+                        st0: CELL_EDGE,
+                        ..Ret::default()
+                    });
+                }
+            } else {
+                e.mem.set_u32(node, 0);
+            }
             e.mem.set_u32(node + 4, 0);
             e.mem.set_u32(CONTROL + 0x20, node);
             e.register(0x0046_0140, answer_control_32);
@@ -3031,6 +3062,7 @@ fn tes_preload_addon_nodes_loads_the_models() {
     ))
     .family(&CELL_REFS)
     .goes_by_address(&[0x0055_9450, 0x0040_b460])
+    .goes_by_address(&[0x0040_1000, 0x0040_4eb0, 0x0040_4ee0, 0x0065_8930])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         batch_pages(e);
@@ -3060,8 +3092,9 @@ fn tes_preload_addon_nodes_loads_the_models() {
         e.register(0x00ff_7030, answer_control_264);
         e.mem.set_u32(CONTROL + 0x110, node);
         e.register(0x0046_17e0, answer_control_272);
-        e.mem.set_u32(CONTROL + 0x104, u32::from(case.word(0) == 1));
-        e.register(0x0044_8bf0, answer_control_260);
+        const ADDON_FLAGS: u32 = 0x5a;
+        e.mem
+            .set_u8(node + ADDON_FLAGS, u8::from(case.word(0) == 1));
         let loader = e.mem.alloc(0x10);
         e.set_global(0x011c_3b3c, loader);
         e.mem.set_u32(CONTROL + 0x10c, CONTROL + 0x800);

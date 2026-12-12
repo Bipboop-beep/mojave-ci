@@ -2965,6 +2965,7 @@ mod blend_area {
             ))
             .hk()
             .goes_by_address(&[0x0045_78c0, 0x0065_3290])
+            .goes_by_address(&[0x004f_0180])
             .inputs(&[Input::Word, Input::Word, Input::Word])
             .setup(move |e, _| {
                 if blend == 4 {
@@ -2996,6 +2997,7 @@ mod blend_area {
             ))
             .hk()
             .goes_by_address(&[0x00a2_9680, 0x00a5_c570, 0x00a6_8bf0])
+            .goes_by_address(&[0x0065_3290])
             .inputs(&[Input::Word, Input::Word, Input::Word, Input::Flag])
             .setup(move |e, c| {
                 set_state(e, 0);
@@ -3177,6 +3179,7 @@ mod add_rotation_area {
             blend::bhk_blend_collision_object_add_rotation_link_object(Ptr, u32)
         ))
         .goes_by_address(&[0x00c6_5810])
+        .goes_by_address(&[0x00c8_19a0])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             e.register(0x00c6_5810, nothing);

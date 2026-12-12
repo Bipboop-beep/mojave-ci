@@ -433,7 +433,6 @@ fn stand_ins(e: &mut Engine) {
         e.mem.set_u32(a[1], item);
         ret(a[1])
     });
-    e.register(0x0045_8b50, |e, a| ret(e.mem.u32(a[0])));
     e.register(0x0042_fa40, |e, a| {
         let held = e.mem.u32(a[0]);
         counted::<C_NAV_DROP>(e, &[a[0], held]);

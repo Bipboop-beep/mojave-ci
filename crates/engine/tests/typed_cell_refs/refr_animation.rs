@@ -724,6 +724,14 @@ fn init_animation() {
     Diff::new(entry!(0x0056_59f0, refr_animation::init_animation(u32)))
         .goes_by_address(BATCH_NATIVES)
         .on_reference()
+        .goes_by_address(&[
+            0x0048_f810,
+            0x0048_fef0,
+            0x0049_0330,
+            0x0049_1180,
+            0x0084_a6d0,
+            0x0087_b360,
+        ])
         .setup(|e, case| vec![animation_world(e, case.word(0))])
         .stack_bytes(0x400)
         .run()

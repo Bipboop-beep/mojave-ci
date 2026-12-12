@@ -225,7 +225,6 @@ const CALLEES: &[(u32, bool, &[Pick])] = &[
     (0x0042_08b0, false, MAYBE_OBJECT),
     (0x0056_9920, false, AN_OBJECT), // the multibound
     (0x0056_99b0, false, AN_OBJECT), // the room
-    (0x0045_c650, false, AN_OBJECT),
     (0x0057_c6a0, false, &[Word(0), Word(1), Word(0x100)]),
     (0x0057_c590, false, NONE),
     (0x0045_2440, false, SELDOM),

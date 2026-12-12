@@ -2580,7 +2580,7 @@ pub fn publish_calendar(e: &mut Engine, this: Ptr) {
             actor = object;
         }
         if actor != 0 {
-            let extra = actor.wrapping_add(EXTRA_LIST);
+            let extra = extra_list(e, actor);
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x005a_c190,
@@ -2734,7 +2734,7 @@ pub fn take_old_crimes(e: &mut Engine, this: Ptr, age: f32) -> u32 {
         }
         let victim = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, crime));
         if victim != 0 && is_actor(e, victim) {
-            let extra = victim.wrapping_add(EXTRA_LIST);
+            let extra = extra_list(e, victim);
             let player_crimes = typed_call!(
                 crate::extra_data::FAMILY,
                 0x0041_cf00,
@@ -3721,7 +3721,7 @@ pub fn build_follower_list_recursive(e: &mut Engine, this: Ptr, reference: u32, 
 }
 
 fn walk_followers(e: &mut Engine, this: Ptr, reference: u32, list: u32) {
-    let extra = reference.wrapping_add(EXTRA_LIST);
+    let extra = extra_list(e, reference);
     let record = typed_call!(
         crate::dispatch::FAMILY,
         0x0042_2700,
@@ -4481,14 +4481,14 @@ pub fn update_package_targets(e: &mut Engine, _this: Ptr, target: u32) {
                     e.vcall(process, 0x24, &args![actor, 1u32]);
                 }
             }
-            let extra = actor.wrapping_add(EXTRA_LIST);
+            let extra = extra_list(e, actor);
             if typed_call!(
                 crate::extra_data::FAMILY,
                 0x0041_cb10,
                 crate::extra_data::packages::package(e, crate::word_as(extra))
             ) == target
             {
-                let extra = actor.wrapping_add(EXTRA_LIST);
+                let extra = extra_list(e, actor);
                 typed_call!(
                     crate::extra_data::FAMILY,
                     0x0041_c930,
@@ -5371,10 +5371,9 @@ const STREAM_WRITE: u32 = 0x0085_79b0;
 /// The per-frame clock the save writes, and `MobileObject::IsinDialogue`.
 const SYSTEM_TIME_CLOCK: u32 = 0x011e_0e2c;
 
-/// The extra data list of a reference (embedded at +0x44; `005d43c0` in place, as the common
-/// ignore list expects).
-fn extra_list(_e: &mut Engine, object: u32) -> u32 {
-    object.wrapping_add(EXTRA_LIST)
+fn extra_list(e: &mut Engine, object: u32) -> u32 {
+    const GET_EXTRA_LIST: u32 = 0x005d_43c0;
+    e.call(GET_EXTRA_LIST, &args![object]).u32()
 }
 
 /// The player pointer the game keeps in a global.
@@ -6758,7 +6757,8 @@ pub fn fn_009777a0(e: &mut Engine, this: Ptr) {
                     }
                     let actor = object;
                     let process = process_of(e, actor);
-                    let exposure = fn_00977c70(e, Ptr::new(process));
+                    let exposure =
+                        typed_call!(FAMILY, 0x0097_7c70, fn_00977c70(e, Ptr::new(process)));
                     let address = typed_call!(
                         crate::game_update::FAMILY,
                         0x0040_3e20,

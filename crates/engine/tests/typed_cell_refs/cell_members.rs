@@ -1059,6 +1059,7 @@ fn scale_based_on_location() {
     .family(&dispatch::DISPATCH)
     .family(&draw_f::DRAW_F)
     .family(&forms::FORMS)
+    .goes_by_address(&[0x0074_0940])
     .inputs(&[Input::Of(SEEDS), Input::Of(DATA_TYPES)])
     .max_cases(SEEDS.len() * DATA_TYPES.len())
     .setup(|e, case| region_world(e, case.word(0), case.word(1)))

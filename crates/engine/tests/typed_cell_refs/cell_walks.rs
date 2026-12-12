@@ -386,11 +386,10 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0047_5400, at::<B_DESTRUCTION>);
     e.register(0x0047_7090, count::<DESTROYED>);
     // `GetEncounterZone`'s callees: the extra data's zone (the reference's word), the reference's
-    // world space (its word) and the world space's zone (the world space's first word). The parent
+    // world space (its word). The parent
     // cell's runs as its translation, the cell's zone stands in above.
     e.register(0x0042_1c30, of_list::<R_ZONE>);
     e.register(0x0057_5d70, at::<R_WORLD_SPACE>);
-    e.register(0x0045_8400, at::<0>);
     e.register(0x0087_f4a0, at::<R_DEAD>);
     e.register(0x0057_2270, count::<DELETED>);
     e.register(0x0057_5830, |e, a| {
@@ -800,9 +799,10 @@ fn world(e: &mut Engine, seed: u32, interior: bool) -> World {
     e.mem.set_u32(own_zone, d.next(2));
     // A world space `GetEncounterZone` falls back to when a reference's extra data and cell give no
     // zone: its zone the references' own or none.
-    let world_space = junk(e, 8);
+    const WORLD_ZONE: u32 = 0xd0;
+    let world_space = junk(e, WORLD_ZONE + 4);
     e.mem
-        .set_u32(world_space, [own_zone, 0][d.next(2) as usize]);
+        .set_u32(world_space + WORLD_ZONE, [own_zone, 0][d.next(2) as usize]);
     for r in refs.iter().filter(|r| **r != 0) {
         let picked = match e.mem.u32(r + R_ZONE) {
             0x0714_0100 => zone,

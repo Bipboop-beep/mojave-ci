@@ -544,12 +544,12 @@ const DOUBLES_5: &[(u32, &[u32])] = &[
 ];
 /// What `TESObjectREFR::GetOwner` (run as itself) calls past the extra data list's owner, with the
 /// words each may answer: drawn last from the fifth stream, their blocks after [`DOUBLES_5`]'.
-const OWNER_DOUBLES_5: &[(u32, &[u32])] = &[
-    (0x0042_1c30, &[0, 0, FORM]), // the extra data list's encounter zone
-    (0x0054_6c20, &[0, FORM]),    // the cell's encounter zone
-    (0x0045_8400, &[0, FORM]),    // the world space's encounter zone
-    (0x0054_6a90, &[0, FORM]),    // the default zone
-    (0x0054_6a40, &[0, FORM, RECORD]), // the cell's owner
+const OWNER_READS_5: &[(Option<u32>, &[u32])] = &[
+    (Some(0x0042_1c30), &[0, 0, FORM]), // the extra data list's encounter zone
+    (Some(0x0054_6c20), &[0, FORM]),    // the cell's encounter zone
+    (None, &[0, FORM]),                 // the world space's encounter zone
+    (Some(0x0054_6a90), &[0, FORM]),    // the default zone
+    (Some(0x0054_6a40), &[0, FORM, RECORD]), // the cell's owner
 ];
 /// The fifth part's typed callees of families its tests do not run (`00418b70`, the extra data
 /// list's package start location, under the start location's point; `0042e800`, the faction
@@ -2145,18 +2145,18 @@ impl World {
             let state = self.pick5(&[0, 1, 1, 2]);
             e.mem.set_u32(entry + 0x18, state);
         }
-        for (k, (addr, answers)) in OWNER_DOUBLES_5.iter().enumerate() {
+        for (k, (addr, answers)) in OWNER_READS_5.iter().enumerate() {
             let block = block_5(DOUBLES_5.len() + k);
             for i in 0..8 {
                 let answer = self.one_of5(answers);
                 e.mem.set_u32(block + 4 + 4 * i, answer);
             }
-            if *addr == 0x0045_8400 {
+            let Some(addr) = addr else {
                 const ZONE: u32 = 0xd0;
                 let zone = e.mem.u32(block + 4);
                 e.mem.set_u32(self.resolve(FORM) + ZONE, zone);
                 continue;
-            }
+            };
             e.register_double(*addr, move |e, _| {
                 let n = e.mem.u32(block);
                 e.mem.set_u32(block, n + 1);

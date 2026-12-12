@@ -1175,6 +1175,7 @@ fn bd_key_array_create_and_load() {
     // when there is one, nothing for a failed allocation.
     Diff::new(entry!(0x00a2_be60, run_00a2bde0::tcb_rot_keys_array(u32) -> u32))
         .common()
+        .goes_by_address(&[0x0040_1050])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(bd_array_setup)
         .run()
@@ -1783,6 +1784,7 @@ fn bd_key_inserts() {
         run_00a2bde0::tcb_float_key_insert(f32, u32, u32) -> bool
     ))
     .common()
+    .goes_by_address(&[0x00ec_44d0])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
     .setup(bd_insert_setup(0x1c, 0x00a2_6d70, 4))
     .run()
@@ -2206,6 +2208,7 @@ fn anim_colour_key_arrays() {
         anim_keys::colour_keys::create(Ptr, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x0040_1050])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         bd_allocator(e);
@@ -2378,6 +2381,7 @@ fn anim_key_ops_arrays_and_create() {
         anim_keys::key_ops::create_rotation_keys(Ptr, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x0040_1050])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         bd_allocator(e);
@@ -2432,6 +2436,7 @@ fn anim_key_ops_inserts() {
         anim_keys::key_ops::insert_position_key(f32, Ptr, Ptr) -> bool
     ))
     .common()
+    .goes_by_address(&[0x00ec_44d0])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
     .setup(bd_insert_setup(0x10, 0x00a2_76a0, 3))
     .run()

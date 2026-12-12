@@ -25,19 +25,20 @@ use engine_typed::pathing::{
     info_search, loadsave, location, lock_free_queue, los, los_grid, los_map, los_request,
     manager_arrays, manager_events, manager_messages, manager_result, manager_state, mark_set,
     max_cost, mesh_util, navmesh, navmesh_arrays, navmesh_bounds, navmesh_info_map,
-    navmesh_loadsave, navmesh_members, navmesh_misc, navmesh_records, navmesh_util_edges,
-    navmesh_util_grid, navmesh_util_maps, navmesh_util_repair, navmeshmath, navsearch,
-    ni_pointer_map, obstacle, obstacle_callbacks, obstacle_containers, obstacle_cutter,
-    obstacle_data, obstacle_debug, obstacle_geometry, obstacle_listener_ctors, obstacle_listeners,
-    obstacle_lists, obstacle_manager, obstacle_maps, obstacle_ops, obstacle_space, obstacle_task,
-    obstacle_update, path_arrays, path_holders, pathbuilder, pathfind, pathfind_accessors,
-    pathfind_array_deleters, pathfind_array_entries, pathfind_cover, pathfind_cover_arrays,
-    pathfind_cover_objects, pathfind_dispatch, pathfind_los_fields, pathfind_misc, pathfind_paths,
-    pathfind_points, pathfind_query, pathfind_request_fields, pathfind_solvers, pathfind_solvers_a,
-    pathfind_solvers_b, pathfind_solvers_c, point, portal_edge_swap, pov, pov_arrays, pov_search,
-    pov_search_misc, raycast, request, requests, scrap_records, search, search_variants,
-    simple_arrays, slpoint, smoother, smoother_arrays, smoother_pov, solution, task_messages,
-    tasklet, teleport, teleport_door, triangle, vertex_map, virtual_node,
+    navmesh_loadsave, navmesh_members, navmesh_misc, navmesh_records, navmesh_search,
+    navmesh_util_edges, navmesh_util_grid, navmesh_util_maps, navmesh_util_repair, navmeshmath,
+    navmeshrender, navsearch, ni_pointer_map, obstacle, obstacle_callbacks, obstacle_containers,
+    obstacle_cutter, obstacle_data, obstacle_debug, obstacle_geometry, obstacle_listener_ctors,
+    obstacle_listeners, obstacle_lists, obstacle_manager, obstacle_maps, obstacle_ops,
+    obstacle_space, obstacle_task, obstacle_update, path_arrays, path_holders, pathbuilder,
+    pathfind, pathfind_accessors, pathfind_array_deleters, pathfind_array_entries, pathfind_cover,
+    pathfind_cover_arrays, pathfind_cover_objects, pathfind_dispatch, pathfind_los_fields,
+    pathfind_misc, pathfind_paths, pathfind_points, pathfind_query, pathfind_request_fields,
+    pathfind_solvers, pathfind_solvers_a, pathfind_solvers_b, pathfind_solvers_c, point,
+    portal_edge_swap, pov, pov_arrays, pov_search, pov_search_misc, raycast, request, requests,
+    scrap_records, search, search_variants, simple_arrays, slpoint, smoother, smoother_arrays,
+    smoother_pov, solution, task_messages, tasklet, teleport, teleport_door, triangle, vertex_map,
+    virtual_node,
 };
 
 use std::cell::Cell;
@@ -63686,7 +63687,7 @@ fn navmesh_search_get_node_connections_expands_edges() {
         );
         // The neighbour record: flags per variant.
         let neighbour_flags = match variant {
-            5 | 6 | 7 | 8 => 0x1000u32,
+            5..=8 => 0x1000u32,
             9 => 0x10,
             10 | 11 => 0x200,
             12 => 0x200,
@@ -63695,14 +63696,14 @@ fn navmesh_search_get_node_connections_expands_edges() {
         };
         e.mem.set_u32(triangles + 2 * 0x10 + 0xc, neighbour_flags);
         if variant == 12 {
-            e.mem.set_u32(triangles + 1 * 0x10 + 0xc, 0x200);
+            e.mem.set_u32(triangles + 0x10 + 0xc, 0x200);
         } else {
             let flagged = u32::from(matches!(variant, 1 | 2 | 16 | 17));
-            e.mem.set_u32(triangles + 1 * 0x10 + 0xc, 0x20 | flagged);
+            e.mem.set_u32(triangles + 0x10 + 0xc, 0x20 | flagged);
         }
         if variant == 20 {
             // Triangle 1's edge 2 links to itself.
-            e.mem.set_u16(triangles + 1 * 0x10 + 6 + 2 * 2, 1);
+            e.mem.set_u16(triangles + 0x10 + 6 + 2 * 2, 1);
         }
         // Water on the neighbour's mesh and on its own (triangle 1's record is the same mesh).
         e.mem.set_u32(

@@ -23,6 +23,7 @@ fn answers(_: &mut Engine, a: &[u32]) -> Ret {
 fn ua_anim_delete() {
     Diff::new(entry!(0x0041_8d20, extra_data::access::anim_delete(u32, u32) -> u32))
         .extra_data_case()
+        .goes_by_address(&[0x0048_fb50])
         .inputs(&[Input::Of(&[0, 1, 2, 3, u32::MAX])])
         .setup(|e, case| {
             e.register(0x0048_fb50, noted);

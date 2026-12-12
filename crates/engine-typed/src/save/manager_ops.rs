@@ -406,14 +406,7 @@ pub fn fn_00850360(e: &mut Engine, this: Ptr, name: Ptr, _unused_1: u32) {
 }
 
 // Typed from 008503b0
-/// `BGSSaveLoadManager::SaveGame` (Xbox PDB): saves the game under `name` (a generated name
-/// when null). Returns whether a save was written.
-///
-/// Autosaves, forced saves and system saves report nothing when they cannot run. A failed save
-/// raises the sad-face notice and leaves the counter alone; a good one rotates the files
-/// (`CloseSaveFile`), trims the history back to its size at the start, adds the entry to the
-/// list, counts a manual save, and remembers the name. `dump_statistics` also writes and opens
-/// the statistics file.
+/// The save must finish pending grid work before the manager tests the name.
 pub fn bgssaveloadmanager_save_game(
     e: &mut Engine,
     this: Ptr,
