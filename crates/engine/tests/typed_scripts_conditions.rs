@@ -103,8 +103,8 @@ const CALLEES: &[u32] = &[
     0x0057_6260,
     0x004b_dea0,
     0x0044_59e0,
-    0x005a_a630,
-    0x005a_a680,
+    0x0045_38a0,
+    0x0045_38c0,
     0x005d_43c0,
     0x005d_8a70,
     0x005f_0cc0,
@@ -921,8 +921,17 @@ fn script_get_disabled_condition_function_is_the_translation() {
         if reference != 0 {
             e.mem.set_u32(reference + 8, mode & 1);
         }
-        set_answer(e, 0x005a_a680, (mode >> 1) & 1);
-        set_answer(e, 0x005a_a630, (mode >> 2) & 1);
+        const PENDING_ENABLE: u32 = 0x011c_aca8;
+        const PENDING_DISABLE: u32 = 0x011c_ac98;
+        const LIST_CONTAINS: u32 = 0x005f_65d0;
+        e.register_double(LIST_CONTAINS, move |e, a| {
+            assert_eq!(e.mem.u32(a[1]), reference);
+            match a[0] {
+                PENDING_ENABLE => ret((mode >> 1) & 1),
+                PENDING_DISABLE => ret((mode >> 2) & 1),
+                _ => panic!("unexpected pending reference list"),
+            }
+        });
         if record != 0 {
             e.mem.set_u8(record + 4, (mode & 1) as u8);
         }

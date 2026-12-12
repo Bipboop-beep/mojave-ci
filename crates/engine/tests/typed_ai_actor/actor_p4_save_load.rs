@@ -291,6 +291,7 @@ fn stand_ins(e: &mut Engine) {
     ] {
         e.map(page, 0x1000);
     }
+    super::empty_process_array(e);
     e.mem.set_u64(0x0101_2060, 0);
     e.mem.set_u32(FACE_FADE, 0x3f40_0000);
     macro_rules! slots {

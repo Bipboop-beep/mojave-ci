@@ -198,6 +198,7 @@ fn misc_arrays_array_operations() {
         misc_arrays::arrays::fn_00869640(Ptr<NiTArray>, u32, u32) -> u32
     ))
     .family(&misc_arrays::MISC_ARRAYS)
+    .goes_by_address(&[0x0040_1000, 0x0040_1030, 0x0096_ae90])
     .inputs(&[Input::Of(&[0, 1, 3]), Input::Word])
     .setup(|e, c| {
         world(e);
@@ -273,6 +274,7 @@ fn misc_arrays_array_classes() {
     // The four destructors.
     Diff::new(entry!(0x0086_9a40, misc_arrays::arrays::fn_00869a40(Ptr)))
         .family(&misc_arrays::MISC_ARRAYS)
+        .goes_by_address(&[0x0040_1030])
         .setup(|e, _| {
             world(e);
             vec![array(e, 2, 1, 1, &[0x11])]
@@ -438,6 +440,7 @@ fn misc_arrays_scalar_deleting_destructors() {
     // Flags 0, 1 and 2, each scalar deleting destructor.
     Diff::new(entry!(0x008699f0, misc_arrays::arrays::fn_008699f0(Ptr, u32) -> Ptr))
         .family(&misc_arrays::MISC_ARRAYS)
+        .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             world(e);
@@ -538,6 +541,16 @@ fn misc_arrays_window_procedure() {
     // 00869f30: kinds other than 2 do nothing; kind 2 runs the whole shut-down.
     Diff::new(entry!(0x0086_9f30, misc_arrays::arrays::fn_00869f30(u32)))
         .family(&misc_arrays::MISC_ARRAYS)
+        .goes_by_address(&[
+            0x0044_9030,
+            0x0045_3a70,
+            0x0048_3710,
+            0x0082_f9c0,
+            0x0083_04a0,
+            0x0087_7d30,
+            0x00af_f100,
+            0x00b0_0a00,
+        ])
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, c| {
             world(e);

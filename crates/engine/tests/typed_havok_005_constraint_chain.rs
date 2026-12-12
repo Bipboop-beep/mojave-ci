@@ -372,6 +372,7 @@ mod constraint_chain {
             0x00d5_36a0,
             cc::bhk_constraint_chain_process_entities(Ptr, Ptr, bool) -> bool
         ))
+        .goes_by_address(&[0x00a2_9680])
         .inputs(&[Input::Of(&[0u32, 1]), Input::Of(&[0u32, 1])])
         .setup(|e, c| {
             let (this, world) = {

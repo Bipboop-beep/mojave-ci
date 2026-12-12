@@ -95,6 +95,7 @@ fn the_light_fades_above_zero() {
 fn the_light_updates_and_is_deleted_once_faded() {
     Diff::new(entry!(0x0081_8b10, projectile::fn_00818b10(Ptr, f32)))
         .goes_by_address(&[0x0081_8ba0])
+        .goes_by_address(&[0x0080_fcc0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]), Input::F32])
         .setup(|e, case| {
             let w = case.word(0);
@@ -124,6 +125,13 @@ fn fire_projectile_launches_from_an_actor_or_a_reference() {
     ))
     .goes_by_address(&[0x0081_5410])
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_3e20,
+        0x0043_0830,
+        0x0043_9e90,
+        0x0063_c8a0,
+        0x0093_1d70,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
         let w = case.word(0);

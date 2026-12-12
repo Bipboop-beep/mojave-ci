@@ -37,6 +37,7 @@ fn object(e: &mut Engine, slots: &[(u32, u32)]) -> u32 {
 #[test]
 fn copy_allocates_constructs_and_copies_data() {
     Diff::new(entry!(0x0080_f3c0, effect::lock_effect_copy(Ptr) -> u32))
+        .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let this = object(e, &[(0x44, 0)]);

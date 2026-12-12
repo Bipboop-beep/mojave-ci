@@ -356,6 +356,7 @@ fn script_get_faction_relation_condition_function_is_the_translation() {
         ) -> bool
     ))
     .common()
+    .goes_by_address(&[0x008b_87a0])
     .inputs(&[Input::Of(&[0, 5, 0xffff_fffb]), Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -404,6 +405,7 @@ fn script_get_player_teammate_condition_function_is_the_translation() {
         ) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0056_6950, 0x00ec_62c0])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -428,6 +430,7 @@ fn script_get_player_teammate_count_condition_function_is_the_translation() {
         ) -> bool
     ))
     .common()
+    .goes_by_address(&[0x00ec_62c0])
     .inputs(&[Input::Of(&[0, 3]), Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -469,6 +472,7 @@ fn script_get_actor_crime_player_enemy_condition_function_is_the_translation() {
         ) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0041_cf00])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -497,6 +501,7 @@ fn script_get_actor_faction_player_enemy_condition_function_is_the_translation()
         ) -> bool
     ))
     .common()
+    .goes_by_address(&[0x008b_87a0])
     .inputs(&[Input::Flag, Input::Of(&[0, 5]), Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -522,6 +527,7 @@ fn script_get_minor_crime_count_condition_function_is_the_translation() {
         ) -> bool
     ))
     .common()
+    .goes_by_address(&[0x008b_7e20])
     .inputs(&[Input::Flag, Input::Flag, Input::Of(&[0, 6]), Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -565,6 +571,7 @@ fn script_get_major_crime_count_condition_function_is_the_translation() {
         ) -> bool
     ))
     .common()
+    .goes_by_address(&[0x008b_7f00])
     .inputs(&[Input::Flag, Input::Flag, Input::Of(&[0, 6]), Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -603,6 +610,7 @@ fn fn_005a4c20_is_the_translation() {
         conditions_p2b::fn_005a4c20(u32, u32, u32, Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0089_f4e0])
     .inputs(&[Input::Flag, Input::Of(&[0, 5])])
     .setup(|e, case| {
         world(e);
@@ -677,6 +685,7 @@ fn script_get_is_alignment_condition_function_is_the_translation() {
         ) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0047_e040])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -726,6 +735,7 @@ fn script_get_aggro_radius_violated_condition_function_is_the_translation() {
         ) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0041_ca90])
     .inputs(&[Input::Flag, Input::Flag, Input::Of(&[0, 14]), Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -747,6 +757,7 @@ fn script_get_concussed_condition_function_is_the_translation() {
         conditions_p2b::script_get_concussed_condition_function(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0082_2cf0])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -925,6 +936,7 @@ fn script_is_combat_target_condition_function_is_the_translation() {
         ) -> bool
     ))
     .common()
+    .goes_by_address(&[0x008b_c700])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1181,6 +1193,7 @@ fn script_get_xp_for_next_level_condition_function_is_the_translation() {
         ) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0087_f9f0])
     .inputs(&[Input::Of(&[5, 20]), Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1230,6 +1243,7 @@ fn script_is_gore_disabled_condition_function_is_the_translation() {
         conditions_p2b::script_is_gore_disabled_condition_function(u32, u32, u32, Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0040_8d60])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -1477,6 +1491,7 @@ fn fn_005a5e90_is_the_translation() {
         conditions_p2b::fn_005a5e90(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0047_f060, 0x0088_4350])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -1525,6 +1540,7 @@ fn script_is_hardcore_conditional_function_is_the_translation() {
         conditions_p2b::script_is_hardcore_conditional_function(u32, u32, u32, Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x004d_1360])
     .inputs(&[Input::Flag, Input::Of(&[0, 1]), Input::Flag])
     .setup(|e, case| {
         world(e);

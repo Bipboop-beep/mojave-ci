@@ -366,6 +366,8 @@ const CALLEES: &[u32] = &[
     0x00aa_10f0,
     0x00ec_62c0,
     0x00fd_f060,
+    0x0067_1d30,
+    0x0067_2fc0,
 ];
 
 /// Maps the pages and registers the stand-ins, once per engine.

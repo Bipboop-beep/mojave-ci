@@ -108,6 +108,7 @@ fn forwarder_fn_0080b640_forwards_this_and_the_argument() {
 #[test]
 fn command_copy_allocates_constructs_and_copies_data() {
     Diff::new(entry!(0x0080_b590, effect::command_effect_copy(Ptr) -> u32))
+        .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let this = object(e, &[(0x44, 0)]);
@@ -167,6 +168,7 @@ fn command_finish_releases_the_actor() {
 fn fn_0080b8f0_follows_only_when_the_packages_allow() {
     Diff::new(entry!(0x0080_b8f0, effect::fn_0080b8f0(u32, u32)))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0041_ca90, 0x0045_34f0, 0x0049_3bb0, 0x0088_1570])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
         .max_cases(64)
         .setup(|e, case| {
@@ -193,6 +195,7 @@ fn command_init_sets_the_command_up() {
         effect::command_effect_init_commanded_actor(u32, u32)
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0041_ca90])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let rig = rig(e, 0, 0x2700, 0, 0);

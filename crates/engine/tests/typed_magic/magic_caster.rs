@@ -73,6 +73,7 @@ fn the_default_cast_time_is_one() {
 #[test]
 fn the_destructor_body_deletes_the_light() {
     Diff::new(entry!(0x0081_53b0, magic_caster::fn_008153b0(Ptr)))
+        .goes_by_address(&[0x0080_fcc0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             e.register_double(0x0080_fcc0, ok);
@@ -137,6 +138,7 @@ fn cast_spell_by_the_spells_kind() {
         magic_caster::magic_caster_cast_spell(Ptr, u32, u32, u8) -> bool
     ))
     .goes_by_address(&[0x0081_8af0])
+    .goes_by_address(&[0x0040_5f30, 0x0040_62a0, 0x00ec_43fb])
     .inputs(&[
         Input::Of(&[0, 1, 4, 0xa, 6]),
         Input::Flag,
@@ -312,6 +314,7 @@ fn create_active_effect_forwards_to_the_archetypes() {
         0x0081_5cd0,
         magic_caster::magic_caster_create_active_effect(Ptr, u32, u32, u32) -> u32
     ))
+    .goes_by_address(&[0x0040_3ab0])
     .inputs(&[Input::Word, Input::Word, Input::Word, Input::Word])
     .setup(|e, case| {
         e.register_double(0x0040_3ab0, |_, a| ret(a[0] ^ a[1] ^ a[2] ^ a[3]));
@@ -361,6 +364,7 @@ fn linear_impulse_activates_then_hands_to_the_motion() {
         0x0081_82d0,
         magic_caster::hkp_rigid_body_apply_linear_impulse(Ptr, u32)
     ))
+    .goes_by_address(&[0x009d_9f40, 0x00c9_c1d0])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, case| {
         let body = object(e, &[]);
@@ -397,6 +401,7 @@ fn the_caster_form_id_of_an_actor_or_a_non_actor() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x00ec_43fb])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let w = case.word(0);
@@ -437,6 +442,7 @@ fn the_caster_by_numeric_id() {
         0x0081_8c60,
         magic_caster::magic_caster_get_magic_caster_by_numeric_id(u32) -> u32
     ))
+    .goes_by_address(&[0x0048_39c0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let w = case.word(0);
@@ -487,6 +493,7 @@ fn target_self_applies_the_effect_to_the_caster_as_target() {
         magic_caster::magic_caster_target_self(Ptr, u32) -> bool
     ))
     .family(&magic::MAGIC)
+    .goes_by_address(&[0x00ec_43fb])
     .inputs(&[Input::Flag, Input::Word])
     .setup(|e, case| {
         e.map(0x011f_4000, 0x1000);
@@ -512,6 +519,7 @@ fn interrupt_cast_stops_the_node_and_releases_the_model() {
         magic_caster::magic_caster_interrupt_cast(Ptr)
     ))
     .family(&magic::MAGIC)
+    .goes_by_address(&[0x0045_3470, 0x0048_cee0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
         let w = case.word(0);
@@ -570,6 +578,7 @@ fn release_cast_handles_a_failed_check() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x00ec_43fb])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let w = case.word(0);

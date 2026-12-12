@@ -214,6 +214,7 @@ fn get_touch_target_takes_the_nearest_candidate() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0056_7400, 0x005b_e5c0, 0x009a_6ae0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         let w = case.word(0);
@@ -287,6 +288,13 @@ fn the_area_collection_adds_the_player() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_3e20,
+        0x0057_2380,
+        0x005b_e5c0,
+        0x008a_ce90,
+        0x00ec_43fb,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let w = case.word(0);
@@ -333,6 +341,14 @@ fn find_targets_applies_the_spell() {
     ))
     .goes_by_address(&[0x0081_8af0, 0x0081_5410])
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_5f30,
+        0x0040_5fe0,
+        0x0046_ffb0,
+        0x0047_0470,
+        0x0096_a2d0,
+        0x00ec_43fb,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
         let w = case.word(0);
@@ -404,6 +420,13 @@ fn find_targets_ov2_walks_a_projectile() {
     ))
     .goes_by_address(&[0x0081_8ce0, 0x0081_7940, 0x0081_6f10, 0x0081_5410])
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_86a0,
+        0x0046_ffb0,
+        0x0047_0470,
+        0x0080_4bc0,
+        0x0096_a2d0,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let w = case.word(0);

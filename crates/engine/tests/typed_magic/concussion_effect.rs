@@ -42,6 +42,7 @@ fn get_concussion_finds_the_modifier_once_when_enabled() {
         0x0080_bfa0,
         effect::tes_image_space_modifier_get_concussion() -> u32
     ))
+    .goes_by_address(&[0x0048_39c0])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         e.map(0x0118_a000, 0x1000);
@@ -64,6 +65,7 @@ fn copy_constructs_with_caster_spell_effect_and_copies_the_timer() {
         0x0080_bcb0,
         effect::concussion_effect_copy(Ptr<ConcussionEffect>) -> u32
     ))
+    .goes_by_address(&[0x0040_1000])
     .inputs(&[Input::Flag])
     .expect_stops(|case| case.word(0) == 0)
     .setup(|e, case| {
@@ -88,6 +90,7 @@ fn check_target_needs_an_actor_answering_false_twice() {
         0x0080_bd60,
         effect::concussion_effect_check_target(Ptr<ConcussionEffect>, u32) -> bool
     ))
+    .goes_by_address(&[0x0082_2b40])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .max_cases(32)
     .setup(|e, case| {

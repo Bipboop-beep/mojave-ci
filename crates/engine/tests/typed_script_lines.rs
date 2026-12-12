@@ -168,10 +168,6 @@ fn world(e: &mut Engine) {
     });
     e.register(0x0040_13e0, |e, a| ret((e.mem.u32(a[0] + 8) >> 3) & 1));
     e.register(0x0048_3710, |_, _| ret(0));
-    e.register(0x005a_bf60, |e, _| ret(e.mem.u32(CONFIG + 0x30)));
-    // The locals' deleting destructor (`0041af70`) is the script_lines family's own: its destructor
-    // and `operator delete` stand in.
-    e.register(0x005a_8bc0, |_, _| ret(0));
     e.register(0x0040_1030, |_, _| ret(0));
     e.register(0x005e_1140, |_, _| ret(0));
     e.register(0x005d_43c0, |e, a| ret(e.mem.u32(a[0] + 0x44)));
@@ -201,7 +197,6 @@ fn world(e: &mut Engine) {
             })
         });
     }
-    e.register(0x005a_bed0, |_, _| ret(0x0050_1000));
     e.register(0x0040_77c0, |e, _| ret(e.mem.u32(ANSWER_DELETED)));
     e.register(0x008d_6f30, |e, _| ret(e.mem.u32(ANSWER_PROCESS)));
     e.register(0x0045_0ff0, |_, _| ret(1));
@@ -658,6 +653,7 @@ fn script_lines_run() {
         runner::run_lines(Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, bool, u8, u8, f32) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0040_1030, 0x0040_4eb0, 0x0040_4ee0, 0x0047_02f0, 0x0096_a2d0])
     .inputs(&[
         Input::Of(scripts_),
         Input::Flag,

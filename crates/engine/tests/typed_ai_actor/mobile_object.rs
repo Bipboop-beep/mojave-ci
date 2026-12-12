@@ -142,7 +142,7 @@ const PAGES: [u32; 18] = [
 ];
 
 /// The typed calls into families not named here: by address, to their translations or doubles.
-const BY_ADDRESS: [u32; 43] = [
+const BY_ADDRESS: [u32; 44] = [
     0x0045_cbc0,
     0x0056_4930,
     0x0056_7400,
@@ -186,6 +186,7 @@ const BY_ADDRESS: [u32; 43] = [
     0x00ad_73b0,
     0x00c6_d7a0,
     0x0057_1b50,
+    0x00c7_08a0,
 ];
 /// Typed calls the extra data family makes (its talking actor's removal) and the point
 /// difference.
@@ -468,6 +469,7 @@ struct World {
 #[allow(clippy::too_many_lines)]
 fn world(e: &mut Engine, v: u32) -> World {
     stand_ins(e);
+    super::empty_process_array(e);
     let on = |bit: u32| v & bit != 0;
     let yes = u32::from(on(YES));
     set_answer(e, T_YES, yes);
@@ -561,9 +563,16 @@ fn world(e: &mut Engine, v: u32) -> World {
     let package = e.mem.alloc(0x30);
     e.mem
         .set_u8(package + 0x20, if on(TALKING) { 0x1c } else { 3 });
+    const DISPLAY_NODE_SIZE: u32 = 0x34;
+    let first = e.mem.alloc(DISPLAY_NODE_SIZE);
+    let second = e.mem.alloc(DISPLAY_NODE_SIZE);
     let third = e.mem.alloc(0x20);
-    e.mem
-        .set_u32(third + 0x18, if on(YES) { 0x0000_6018 } else { 0 });
+    let changed = if on(YES) {
+        e.mem.alloc(DISPLAY_NODE_SIZE)
+    } else {
+        0
+    };
+    e.mem.set_u32(third + 0x18, changed);
     for (slot, word) in [
         (0x27c, package),
         (0x3d0, TARGET),
@@ -572,8 +581,8 @@ fn world(e: &mut Engine, v: u32) -> World {
         (0x4d4, 0x44d4),
         (0x4c8, 0x44c8),
         (0x2b4, yes),
-        (0x790, 0x0000_7900),
-        (0x798, 0x0000_7980),
+        (0x790, first),
+        (0x798, second),
         (0x7a0, third),
     ] {
         answer(e, process, slot, word);
@@ -636,11 +645,12 @@ fn world(e: &mut Engine, v: u32) -> World {
         other
     };
     let other = actor(e);
-    let projectile = object(e, 0x40);
+    const PROJECTILE_SIZE: u32 = 0x200;
+    let projectile = object(e, PROJECTILE_SIZE);
     answer(e, projectile, 0x224, 1);
     let explosion = object(e, 0x40);
     answer(e, explosion, 0x220, 1);
-    let magic = object(e, 0x40);
+    let magic = object(e, PROJECTILE_SIZE);
     answer(e, magic, KIND, KIND_MAGIC_PROJECTILE);
     let second_actor = actor(e);
     let elements = e.mem.alloc(0x20);

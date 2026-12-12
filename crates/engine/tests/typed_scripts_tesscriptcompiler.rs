@@ -398,6 +398,7 @@ fn compile_data_constructs_and_destructs() {
         >
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_3d30, 0x005a_aee0, 0x0096_a2d0])
     .inputs(&[])
     .setup(|e, _| {
         world(e);
@@ -437,6 +438,7 @@ fn compile_data_frees_its_lines() {
         tesscriptcompiler::fn_005ae670(Ptr<tesscriptcompiler::CompileData>)
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         world(e);
@@ -462,6 +464,7 @@ fn compile_data_frees_its_referenced_objects() {
         tesscriptcompiler::fn_005ae6c0(Ptr<tesscriptcompiler::CompileData>)
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x005a_a3f0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         world(e);
@@ -775,6 +778,7 @@ fn get_next_expression_reads_command_lines() {
 fn word_and_line_constructors_clear_their_fields() {
     Diff::new(entry!(0x005a_f310, tesscriptcompiler::fn_005af310(Ptr) -> Ptr))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_3d30])
         .inputs(&[])
         .setup(|e, _| {
             world(e);
@@ -946,6 +950,7 @@ fn strtoul_wrapper_and_object_by_index() {
         tesscriptcompiler::fn_005afe10(u32, u32, u32) -> u32
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x00ec_8d33])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         world(e);

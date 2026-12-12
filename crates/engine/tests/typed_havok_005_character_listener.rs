@@ -105,6 +105,7 @@ mod character_listener {
             ) -> Ptr<cl::BhkCharacterListener>
         ))
         .family(&engine_typed::havok::HAVOK)
+        .goes_by_address(&[0x00ec_9f70, 0x00ec_a0a0])
         .inputs(&[
             Input::Word,
             Input::Of(&[0x3f00_0000u32, 0x4000_0000]),

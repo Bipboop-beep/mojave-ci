@@ -60,6 +60,7 @@ fn effect(e: &mut Engine, size: u32) -> u32 {
 #[test]
 fn calm_copy_allocates_constructs_and_copies_data() {
     Diff::new(entry!(0x0080_a930, calm_effect::calm_effect_copy(Ptr) -> u32))
+        .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let this = effect(e, 0x4c);
@@ -81,6 +82,7 @@ fn calm_check_target_asks_the_level_formula() {
         0x0080_a9e0,
         calm_effect::calm_effect_check_target(Ptr, u32) -> bool
     ))
+    .goes_by_address(&[0x0049_3bb0, 0x0049_5460, 0x0082_2b40, 0x0087_f9f0])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
     .max_cases(64)
     .setup(|e, case| {
@@ -106,6 +108,7 @@ fn calm_check_target_asks_the_level_formula() {
 #[test]
 fn calm_start_calms_the_combat_controller() {
     Diff::new(entry!(0x0080_aa90, calm_effect::calm_effect_start(Ptr)))
+        .goes_by_address(&[0x0082_2b40])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let this = e.mem.alloc(0x100);
@@ -129,6 +132,7 @@ fn calm_update_dispels_when_the_target_stops_being_calm() {
         0x0080_ab10,
         calm_effect::calm_effect_update(Ptr, f32)
     ))
+    .goes_by_address(&[0x0047_c850, 0x0080_4210, 0x0082_2b40])
     .inputs(&[Input::Flag, Input::Flag, Input::F32])
     .max_cases(64)
     .setup(|e, case| {
@@ -149,6 +153,7 @@ fn calm_update_dispels_when_the_target_stops_being_calm() {
 #[test]
 fn calm_finish_ends_the_combat_controller() {
     Diff::new(entry!(0x0080_abf0, calm_effect::calm_effect_finish(Ptr)))
+        .goes_by_address(&[0x0048_3710, 0x0082_2b40])
         .setup(|e, _| {
             let this = e.mem.alloc(0x100);
             let actor = object(e, &[(0x428, 0x4280)]);
@@ -167,6 +172,7 @@ fn calm_finish_ends_the_combat_controller() {
 #[test]
 fn cure_copy_picks_the_constructor_by_the_word_at_4c() {
     Diff::new(entry!(0x0080_c0f0, cure_effect::cure_effect_copy(Ptr) -> u32))
+        .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             let this = effect(e, 0x50);
@@ -189,6 +195,7 @@ fn cure_copy_picks_the_constructor_by_the_word_at_4c() {
 #[test]
 fn cure_start_cures_by_kind_or_dispels_by_word() {
     Diff::new(entry!(0x0080_c210, cure_effect::cure_effect_start(Ptr)))
+        .goes_by_address(&[0x0082_4630, 0x0082_4800])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let this = effect(e, 0x50);
@@ -212,6 +219,7 @@ fn command_creature_copy_allocates_constructs_and_copies_data() {
         0x0080_b3a0,
         command_creature_effect::command_creature_effect_copy(Ptr) -> u32
     ))
+    .goes_by_address(&[0x0040_1000])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = effect(e, 0x48);
@@ -233,6 +241,7 @@ fn command_creature_check_target_needs_a_creature_and_the_level_formula() {
         0x0080_b450,
         command_creature_effect::command_creature_effect_check_target(Ptr, u32) -> bool
     ))
+    .goes_by_address(&[0x0049_5460, 0x0082_2b40, 0x0087_f9f0])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .max_cases(32)
     .setup(|e, case| {
@@ -258,6 +267,7 @@ fn command_humanoid_copy_allocates_constructs_and_copies_data() {
         0x0080_bac0,
         command_humanoid_effect::command_humanoid_effect_copy(Ptr) -> u32
     ))
+    .goes_by_address(&[0x0040_1000])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = effect(e, 0x48);
@@ -279,6 +289,7 @@ fn command_humanoid_check_target_needs_a_free_character() {
         0x0080_bb70,
         command_humanoid_effect::command_humanoid_effect_check_target(Ptr, u32) -> bool
     ))
+    .goes_by_address(&[0x0049_5460, 0x0087_f9f0])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .max_cases(32)
     .setup(|e, case| {

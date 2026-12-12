@@ -966,6 +966,7 @@ fn scalar_deleting_destructor() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .forms()
+    .goes_by_address(&[0x0084_a7c0])
     .inputs(&[
         Input::Of(&[0, 1, 3]),
         Input::Of(TEMPORARY),
@@ -986,6 +987,7 @@ fn destructor() {
     Diff::new(entry!(0x0048_3630, tesform::destructor(u32)))
         .goes_by_address(LOCKFREE_HELPERS)
         .forms()
+        .goes_by_address(&[0x0084_a7c0])
         .inputs(&[Input::Of(TEMPORARY), Input::Of(&[1, 2]), Input::Flag])
         .setup(|e, case| vec![dying_form(e, case.word(0), case.word(1), case.word(2) != 0)])
         .goes_by_address(NATIVES_BY_ADDRESS)
@@ -1211,6 +1213,7 @@ fn set_temporary() {
     Diff::new(entry!(0x0048_4490, tesform::set_temporary(u32)))
         .goes_by_address(LOCKFREE_HELPERS)
         .forms()
+        .goes_by_address(&[0x0084_a7c0])
         .inputs(&[Input::Flag, Input::Of(TEMPORARY), Input::Of(&[0, 2])])
         .setup(|e, case| {
             world(e);
@@ -1463,6 +1466,7 @@ fn change_sibling() {
     Diff::new(entry!(0x0048_4bc0, tesform::change_sibling(u32, u32)))
         .goes_by_address(LOCKFREE_HELPERS)
         .change_call()
+        .goes_by_address(&[0x0084_a780])
         .run()
         .assert_same();
 }
@@ -1587,6 +1591,7 @@ fn write_flags() {
     Diff::new(entry!(0x0048_4d60, tesform::write_flags(u32, u32)))
         .goes_by_address(LOCKFREE_HELPERS)
         .forms()
+        .goes_by_address(&[0x0086_5e50])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             world(e);
@@ -1603,6 +1608,7 @@ fn read_flags() {
     Diff::new(entry!(0x0048_4da0, tesform::read_flags(u32, u32)))
         .goes_by_address(LOCKFREE_HELPERS)
         .forms()
+        .goes_by_address(&[0x0086_4980])
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Flag,
@@ -3373,6 +3379,7 @@ fn abd_apply_template() {
     .actor()
     .translation_calls_plainly(&[0x00ed_4563])
     .goes_by_address(&[0x0042_14f0, 0x0042_1c30, 0x0043_d4d0, 0x008d_6f30])
+    .goes_by_address(&[0x005a_bf60])
     .inputs(&[
         Input::Of(&APPLY_TEMPLATE_KINDS),
         Input::Of(&APPLY_TEMPLATE_ACTORS),
@@ -4962,6 +4969,7 @@ fn ab_remove_change() {
     Diff::new(entry!(0x005f_1690, actor_base::remove_change(u32, u32)))
         .goes_by_address(LOCKFREE_HELPERS)
         .ab_change()
+        .goes_by_address(&[0x0084_a740, 0x0084_a780])
         .run()
         .assert_same();
 }
@@ -5096,6 +5104,7 @@ fn ab_should_run_init_default_worn() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .ab()
+    .goes_by_address(&[0x0084_a6d0])
     .inputs(&[
         Input::Of(&[0, 2]),
         Input::Of(&[0, 0x0020_0000]),
@@ -5121,6 +5130,7 @@ fn ab_save_to_buffer() {
     Diff::new(entry!(0x005f_1f30, actor_base::save_to_buffer(u32, u32)))
         .goes_by_address(LOCKFREE_HELPERS)
         .ab_buffer()
+        .goes_by_address(&[0x0086_5e50, 0x0086_5e70])
         .run()
         .assert_same();
 }
@@ -5130,6 +5140,7 @@ fn ab_load_from_buffer() {
     Diff::new(entry!(0x005f_1fd0, actor_base::load_from_buffer(u32, u32)))
         .goes_by_address(LOCKFREE_HELPERS)
         .ab_buffer()
+        .goes_by_address(&[0x0086_4980, 0x0086_49a0])
         .run()
         .assert_same();
 }
@@ -5528,6 +5539,7 @@ fn attributes_save_to_buffer() {
     Diff::new(entry!(0x0048_0270, attributes::save_to_buffer(u32, u32)))
         .goes_by_address(LOCKFREE_HELPERS)
         .ab()
+        .goes_by_address(&[0x0086_5e50])
         .inputs(&[Input::Of(&[0, 4, 0xffff_fffb, 0xffff_ffff])])
         .setup(|e, case| {
             ab_world(e);
@@ -5544,6 +5556,7 @@ fn attributes_load_from_buffer() {
     Diff::new(entry!(0x0048_02b0, attributes::load_from_buffer(u32, u32)))
         .goes_by_address(LOCKFREE_HELPERS)
         .ab()
+        .goes_by_address(&[0x0086_4980])
         .inputs(&[Input::Of(&[0, 4, 0xffff_fffb, 0xffff_ffff])])
         .setup(|e, case| {
             ab_world(e);
@@ -6307,6 +6320,7 @@ fn ai_current_package() {
     Diff::new(entry!(0x0047_f520, ai_form::current_package(u32) -> u32))
         .goes_by_address(LOCKFREE_HELPERS)
         .ai_reference()
+        .goes_by_address(&[0x0086_7d20])
         .setup(|e, case| {
             ai_world(e);
             set_calendar(e, case.word(1));
@@ -6324,6 +6338,7 @@ fn ai_missed_packages() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .ai_reference()
+    .goes_by_address(&[0x0086_7d20])
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         Input::Of(&[0, 0x77]),
@@ -6479,6 +6494,7 @@ fn ai_save_to_buffer() {
     Diff::new(entry!(0x0047_f940, ai_form::save_to_buffer(u32, u32)))
         .goes_by_address(LOCKFREE_HELPERS)
         .ai_buffer()
+        .goes_by_address(&[0x0086_5e50])
         .run()
         .assert_same();
 }
@@ -6488,6 +6504,7 @@ fn ai_load_from_buffer() {
     Diff::new(entry!(0x0047_f980, ai_form::load_from_buffer(u32, u32)))
         .goes_by_address(LOCKFREE_HELPERS)
         .ai_buffer()
+        .goes_by_address(&[0x0086_4980])
         .run()
         .assert_same();
 }
@@ -7476,6 +7493,7 @@ fn ob_bound_object_deleting_destructor() {
     Diff::new(entry!(0x0050_e990, object::bound_object_deleting_destructor(u32, u32) -> u32))
         .goes_by_address(LOCKFREE_HELPERS)
         .ob()
+        .goes_by_address(&[0x0084_a7c0])
         .inputs(&[Input::Of(TEMPORARY), Input::Flag, Input::Flag])
         .setup(|e, case| {
             ob_world(e);
@@ -7510,6 +7528,7 @@ fn ob_bound_object_destruct() {
     Diff::new(entry!(0x0050_e9f0, object::bound_object_destruct(u32)))
         .goes_by_address(LOCKFREE_HELPERS)
         .ob()
+        .goes_by_address(&[0x0084_a7c0])
         .inputs(&[Input::Of(TEMPORARY), Input::Of(&[1, 2]), Input::Flag])
         .setup(|e, case| {
             ob_world(e);
@@ -7864,6 +7883,7 @@ fn ob_clone_3d() {
     Diff::new(entry!(0x0050_ee50, object::bound_object_clone_3d(u32, u32, u8) -> u32))
         .goes_by_address(LOCKFREE_HELPERS)
         .ob()
+        .goes_by_address(&[0x0045_7ba0, 0x0057_15d0])
         .inputs(&[
             // The form is one of the two special forms.
             Input::Flag,
@@ -8056,6 +8076,7 @@ fn ob_register_model() {
     Diff::new(entry!(0x0050_f600, object::register_model(u32, u32) -> bool))
         .goes_by_address(LOCKFREE_HELPERS)
         .ob()
+        .goes_by_address(&[0x0045_a5e0])
         .inputs(&[Input::Of(WORDS), Input::Of(&[0, 0x0101_2345])])
         .setup(|e, case| {
             ob_world(e);
@@ -8146,6 +8167,7 @@ fn ob_bound_anim_object_deleting_destructor() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .ob()
+    .goes_by_address(&[0x0084_a7c0])
     .inputs(&[Input::Of(TEMPORARY), Input::Flag, Input::Flag])
     .setup(|e, case| {
         ob_world(e);
@@ -8183,6 +8205,7 @@ fn ob_register_model_again() {
     Diff::new(entry!(0x0050_f760, object::register_model_again(u32, u32) -> bool))
         .goes_by_address(LOCKFREE_HELPERS)
         .ob()
+        .goes_by_address(&[0x0045_a5e0])
         .inputs(&[Input::Of(WORDS)])
         .setup(|e, case| {
             ob_world(e);
@@ -8232,6 +8255,7 @@ fn ob_bound_tree_object_deleting_destructor() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .ob()
+    .goes_by_address(&[0x0084_a7c0])
     .inputs(&[Input::Of(TEMPORARY), Input::Flag, Input::Flag])
     .setup(|e, case| {
         ob_world(e);
@@ -8252,6 +8276,7 @@ fn ob_bound_tree_object_destruct() {
     Diff::new(entry!(0x0050_f7f0, object::bound_tree_object_destruct(u32)))
         .goes_by_address(LOCKFREE_HELPERS)
         .ob()
+        .goes_by_address(&[0x0084_a7c0])
         .inputs(&[Input::Of(TEMPORARY), Input::Of(&[1, 2])])
         .setup(|e, case| {
             vec![{
@@ -8304,6 +8329,7 @@ fn ob_object_destruct() {
     Diff::new(entry!(0x0050_f930, object::object_destruct(u32)))
         .goes_by_address(LOCKFREE_HELPERS)
         .ob()
+        .goes_by_address(&[0x0084_a7c0])
         .inputs(&[
             Input::Of(TEMPORARY),
             Input::Of(&[1, 2]),
@@ -8399,6 +8425,7 @@ fn ob_register_form_model() {
     Diff::new(entry!(0x0050_fbf0, object::register_form_model(u32, u32)))
         .goes_by_address(LOCKFREE_HELPERS)
         .ob()
+        .goes_by_address(&[0x0045_a5e0, 0x0057_15d0])
         .inputs(&[
             // The form: one of the special forms; of type 0x2a; another.
             Input::Of(&[0, 1, 2]),
@@ -8457,6 +8484,7 @@ fn ob_model_path() {
     Diff::new(entry!(0x0050_fd90, object::model_path(u32, u32) -> u32))
         .goes_by_address(LOCKFREE_HELPERS)
         .ob()
+        .goes_by_address(&[0x0057_15d0])
         .inputs(&[
             Input::Flag,
             Input::Of(&[0, 0x0101_0001]),
@@ -8487,6 +8515,7 @@ fn ob_scaled_model_file_name() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .ob()
+    .goes_by_address(&[0x0057_15d0])
     .inputs(&[Input::F64])
     .float_sweep(64)
     .setup(|e, case| {
@@ -9165,6 +9194,7 @@ fn pk_find_current_package() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .pk_caller()
+    .goes_by_address(&[0x0086_7d20, 0x0086_7da0, 0x0086_7ef0])
     .inputs(&[
         // The list: its seed and size (0: empty), a null item in it.
         Input::Of(&[1, 2, 3, 4, 5, 6, 7, 8]),
@@ -9247,6 +9277,7 @@ fn pk_missed_packages() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .pk_caller()
+    .goes_by_address(&[0x0086_7d20, 0x0086_7da0, 0x0086_7ef0])
     .inputs(&[
         // The list's seed and size (0: empty).
         Input::Of(&[1, 2, 3, 4, 5]),
@@ -9328,6 +9359,7 @@ fn pk_day_fits() {
     Diff::new(entry!(0x0067_8d40, schedule::day_fits(u32, u8) -> bool))
         .goes_by_address(LOCKFREE_HELPERS)
         .pk_caller()
+        .goes_by_address(&[0x0086_7ef0])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0x7f, 0x80, 0xff]),
             Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
@@ -9595,6 +9627,7 @@ fn pk_dialogue_load_game() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .pk_load()
+    .goes_by_address(&[0x0086_4980])
     .run()
     .assert_same();
 }
@@ -9656,6 +9689,7 @@ fn pk_patrol_load_game() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .pk_load()
+    .goes_by_address(&[0x0086_4980])
     .run()
     .assert_same();
 }
@@ -9798,6 +9832,7 @@ fn pk_event_action_copy() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .pk()
+    .goes_by_address(&[0x005a_a0f0, 0x005a_a420, 0x0084_a7c0])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         package_world(e);
@@ -12940,6 +12975,7 @@ fn pl_subject_at_second_location() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .pl_caller()
+    .goes_by_address(&[0x0057_1600])
     .max_cases(4096)
     .inputs(&[
         Input::Of(PL_TYPES),
@@ -12981,6 +13017,7 @@ fn pl_subject_at_location() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .pl_caller()
+    .goes_by_address(&[0x0057_1600])
     .max_cases(4096)
     .inputs(&[
         Input::Of(PL_TYPES),
@@ -13007,6 +13044,7 @@ fn pl_actor_at_ref_target() {
     Diff::new(entry!(0x0067_6e40, package_place::actor_at_ref_target(u32, u32, i32) -> bool))
         .goes_by_address(LOCKFREE_HELPERS)
         .pl_actor_word(&[0, 15, 0xffff_ff00])
+        .goes_by_address(&[0x0057_1600])
         .run()
         .assert_same();
 }
@@ -13016,6 +13054,7 @@ fn pl_target_at_location() {
     Diff::new(entry!(0x0067_73a0, package_place::target_at_location(u32, u32, i32) -> bool))
         .goes_by_address(LOCKFREE_HELPERS)
         .pl_actor_word(&[0, 15, 0xffff_ff00])
+        .goes_by_address(&[0x0057_1600])
         .run()
         .assert_same();
 }
@@ -13117,6 +13156,7 @@ fn pl_radius_actor_to_ref_target() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .pl_some_actor_word(&[0, 1])
+    .goes_by_address(&[0x0057_1600])
     .run()
     .assert_same();
 }
@@ -13134,6 +13174,7 @@ fn pl_reach_adjustment_precision() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .pl_caller()
+    .goes_by_address(&[0x0057_1600])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         let (pool, package, _) = pl_case_actor(e, 0, 3, true);
@@ -13790,6 +13831,7 @@ fn ps_save_game() {
     Diff::new(entry!(0x0067_97c0, package_save::save_game(u32, u32)))
         .goes_by_address(LOCKFREE_HELPERS)
         .ps_buffer()
+        .goes_by_address(&[0x0086_5e50])
         .run()
         .assert_same();
 }
@@ -13799,6 +13841,7 @@ fn ps_load_game() {
     Diff::new(entry!(0x0067_98c0, package_save::load_game(u32, u32)))
         .goes_by_address(LOCKFREE_HELPERS)
         .ps_buffer()
+        .goes_by_address(&[0x0086_4980])
         .run()
         .assert_same();
 }
@@ -14209,6 +14252,7 @@ fn tg_save_game() {
         .goes_by_address(LOCKFREE_HELPERS)
         .tg()
         .tg_saved()
+        .goes_by_address(&[0x0086_5e50])
         .run()
         .assert_same();
 }
@@ -14219,6 +14263,7 @@ fn tg_load_game() {
         .goes_by_address(LOCKFREE_HELPERS)
         .tg()
         .tg_saved()
+        .goes_by_address(&[0x0086_48e0, 0x0086_4980])
         .run()
         .assert_same();
 }
@@ -15102,12 +15147,12 @@ fn av_callees(e: &mut Engine) {
     e.mem.set_u8(0x011c_54b8, 1);
     for address in [
         0x0040_2d00,
-        0x0048_2c50,
+        0x0048_2c80,
         0x0040_2c20,
         0x0040_6d00,
         0x0040_1290,
         0x0043_8390,
-        0x0048_7050,
+        0x0047_26b0,
         0x0048_2d50,
         0x0048_e3d0,
         0x0048_7010,
@@ -15517,6 +15562,7 @@ fn av_clamp_damage_modifier() {
         actorvalue::actor_value_check_clamp_damage_modifier(u32, u32, f32) -> f32
     ))
     .forms()
+    .goes_by_address(&[0x0040_6d70])
     .inputs(&[Input::Of(&[1, 2]), Input::F32])
     .setup(|e, case| {
         world(e);
@@ -15568,10 +15614,6 @@ fn av_owner_clamped_actor_value() {
         av_min_max(e);
         av_has_flag(e, &[0, 0, 0, 0x10, 0x8008, 0]);
         let owner = av_owner_slot_c(e, 0x4316_8000); // 150.5
-        e.register(0x0040_6ce0, |_, a| Ret {
-            st0: f64::from(f32::from_bits(a[0])).floor(),
-            ..Ret::default()
-        });
         vec![owner, case.word(0)]
     })
     .run()
@@ -15586,6 +15628,7 @@ fn av_owner_clamped_float_value() {
         actorvalue::actor_value_owner_get_clamped_actor_float_value(u32, u32) -> f64
     ))
     .forms()
+    .goes_by_address(&[0x0040_6d70, 0x0040_ebd0])
     .inputs(&[
         Input::Of(&[3, 4, 5]),
         Input::Of(&[0x4316_8000, 0x7f80_0001, 0xbf80_0000]),
@@ -15707,6 +15750,7 @@ fn av_clamp_actor_value() {
         actorvalue::actor_value_clamp_actor_value(u32, f32) -> f64
     ))
     .forms()
+    .goes_by_address(&[0x0040_6d70, 0x0040_ebd0])
     .inputs(&[Input::Of(&[3, 4, 5, 6]), Input::F32])
     .setup(|e, case| {
         world(e);
@@ -15842,6 +15886,7 @@ fn av_deleting_destructor() {
         actorvalue::fn_00670050(u32, u32) -> u32
     ))
     .forms()
+    .goes_by_address(&[0x0040_1030, 0x0046_ffb0, 0x0047_0470, 0x0048_6b80])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let f = dying_form(e, 0, 1, false);
@@ -15856,6 +15901,7 @@ fn av_deleting_destructor() {
 fn av_destructor() {
     Diff::new(entry!(0x0067_0080, actorvalue::fn_00670080(u32)))
         .forms()
+        .goes_by_address(&[0x0046_ffb0, 0x0047_0470, 0x0048_6b80])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             let f = dying_form(e, 0, 1, false);

@@ -228,6 +228,7 @@ mod controller_area {
             cc::bhk_shape_collection_scalar_deleting_destructor(Ptr, u8) -> Ptr
         ))
         .hk()
+        .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, c| {
             e.register(SHAPE_COLLECTION_DESTRUCT, nothing);
@@ -423,6 +424,7 @@ mod controller_area {
             cc::bhk_character_proxy_scalar_deleting_destructor(Ptr, u8) -> Ptr
         ))
         .hk()
+        .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, c| {
             e.register(CHARACTER_PROXY_DESTRUCT, nothing);
@@ -506,6 +508,7 @@ mod controller_area {
             cc::bhk_caching_shape_phantom_scalar_deleting_destructor(Ptr, u8) -> Ptr
         ))
         .hk()
+        .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, c| {
             for counter in [0x0126_810c, 0x0126_8238, 0x0126_8208, 0x0126_85a0] {
@@ -697,6 +700,7 @@ mod controller_area {
             cc::bhk_list_shape_scalar_deleting_destructor(Ptr, u8) -> Ptr
         ))
         .hk()
+        .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, c| {
             e.register(LIST_SHAPE_DESTRUCT, nothing);
@@ -995,6 +999,7 @@ mod controller_area {
         // 0: no Havok object; 1: the property is there; 2: it is not.
         Diff::new(entry!(0x00c6_d8a0, cc::fn_00c6d8a0(Ptr, u32) -> bool))
             .hk()
+            .goes_by_address(&[0x00a2_9680])
             .inputs(&[Input::Of(&[0, 1, 2]), Input::Word])
             .setup(|e, c| {
                 e.register(EMPTY_LOCK, nothing);
@@ -1338,6 +1343,7 @@ mod controller_area {
             cc::bhk_character_controller_find_display_geometry(Ctl) -> u32
         ))
         .hk()
+        .goes_by_address(&[0x0065_3290])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             let case = c.word(0);
@@ -1394,6 +1400,7 @@ mod controller_area {
             cc::bhk_character_controller_set_radius(Ctl, f32)
         ))
         .hk()
+        .goes_by_address(&[0x0065_3290])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::F32])
         .setup(|e, c| {
             e.map(DEFAULT_RADIUS, 4);
@@ -1658,6 +1665,7 @@ mod controller_area {
             cc::bhk_character_controller_apply_pitch_and_roll(Ctl, Ptr)
         ))
         .hk()
+        .goes_by_address(&[0x00a2_9680, 0x00ec_9f70, 0x00ec_a0a0])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .ignore_calls(&[0x0056_11e0, 0x0056_1440, 0x0068_15c0, 0x004a_3c90])
         .setup(|e, c| {
@@ -3249,6 +3257,7 @@ mod controller_area {
             Diff::new(entry!(0x00c7_0060, cc::fn_00c70060(Ctl)))
                 .hk()
                 .ignore_calls(&[0x004b_4ad0])
+                .goes_by_address(&[0x00ec_9050])
                 .setup(move |e, _| {
                     for (address, value) in [
                         (FLOAT_ZERO, 0u32),

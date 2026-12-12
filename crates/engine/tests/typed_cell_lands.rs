@@ -472,6 +472,7 @@ fn fn_00533fd0_reads_the_cell_x() {
     Diff::new(entry!(0x0053_3fd0, tesland::fn_00533fd0(u32) -> i32))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0054_4c30])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, case| {
             map_unit(e);
@@ -509,6 +510,7 @@ fn fn_00534010_reads_the_cell_y() {
     Diff::new(entry!(0x0053_4010, tesland::fn_00534010(u32) -> i32))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0054_4c60])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, case| {
             map_unit(e);
@@ -546,6 +548,7 @@ fn fn_00534050_returns_the_cell_corner_x() {
     Diff::new(entry!(0x0053_4050, tesland::fn_00534050(u32) -> f64))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0054_4c30])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 0x7fff, 0xffff_ffff])])
         .setup(|e, case| {
             map_unit(e);
@@ -575,6 +578,7 @@ fn fn_00534080_returns_the_cell_corner_y() {
     Diff::new(entry!(0x0053_4080, tesland::fn_00534080(u32) -> f64))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0054_4c60])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 0x7fff, 0xffff_ffff])])
         .setup(|e, case| {
             map_unit(e);
@@ -658,6 +662,7 @@ fn tes_object_land_tes_object_land_builds_the_form() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_3d30, 0x0048_3370, 0x0052_8cb0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, _case| {
         map_unit(e);
@@ -723,6 +728,7 @@ fn tes_object_land_destructor_releases_the_land() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1030, 0x0048_3630, 0x0048_3710, 0x0066_b0d0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         map_unit(e);
@@ -741,6 +747,7 @@ fn tes_object_land_scalar_deleting_destructor_frees_when_asked() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1030, 0x0048_3630, 0x0048_3710])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         map_unit(e);
@@ -835,6 +842,7 @@ fn fn_00533f40_sets_the_first_map_of_the_table() {
     Diff::new(entry!(0x0053_3f40, tesland::fn_00533f40(u32, u32)))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0096_ae90])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             map_unit(e);
@@ -864,6 +872,18 @@ fn tes_object_land_initialize_statics_builds_the_shared_blocks() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0040_1050,
+        0x0040_3df0,
+        0x0040_4eb0,
+        0x0040_4ee0,
+        0x0045_cec0,
+        0x0063_3c90,
+        0x0066_b0d0,
+        0x0096_ae90,
+        0x00aa_13e0,
+    ])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         map_unit(e);
@@ -994,6 +1014,7 @@ fn fn_00534570_reads_a_vertex_from_a_lock() {
     Diff::new(entry!(0x0053_4570, tesland::fn_00534570(u32, i32, u32)))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0045_34f0])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             map_unit(e);
@@ -1019,6 +1040,7 @@ fn fn_00534780_reads_a_locked_colour() {
     Diff::new(entry!(0x0053_4780, tesland::fn_00534780(u32, i32, u32)))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0045_34f0])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1])])
         .setup(|e, case| {
             map_unit(e);
@@ -1048,6 +1070,7 @@ fn fn_00534240_reads_a_vertex_position() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0043_b4a0, 0x0045_cb90])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         map_unit(e);
@@ -1101,6 +1124,7 @@ fn fn_00534390_reads_a_vertex_normal() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0043_b4a0, 0x0045_cb90])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         map_unit(e);
@@ -1167,6 +1191,7 @@ fn fn_005345c0_reads_a_vertex_colour() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0043_b4a0, 0x0045_cb90, 0x004a_8a90])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         map_unit(e);
@@ -1231,6 +1256,7 @@ fn fn_00534880_looks_a_land_up() {
     Diff::new(entry!(0x0053_4880, tesland::fn_00534880(u32, u32, u32) -> u32))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0048_67a0, 0x00ec_43fb])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 0x42])])
         .setup(|e, case| {
             map_unit(e);
@@ -1275,6 +1301,7 @@ fn fn_00535a60_swaps_a_texture_record() {
     Diff::new(entry!(0x0053_5a60, tesland::fn_00535a60(u32)))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_1080, 0x0040_7a90])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, _| {
             map_unit(e);
@@ -1294,6 +1321,7 @@ fn fn_00535aa0_swaps_a_vertex_texture_entry() {
     Diff::new(entry!(0x0053_5aa0, tesland::fn_00535aa0(u32)))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_1080, 0x0040_7a90])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, _| {
             map_unit(e);
@@ -1313,6 +1341,7 @@ fn fn_00535af0_reads_a_quadrant_node() {
     Diff::new(entry!(0x0053_5af0, tesland::fn_00535af0(u32, i32) -> u32))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0045_c9a0])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, case| {
             map_unit(e);
@@ -1369,6 +1398,7 @@ fn fn_00537130_destructs_the_loaded_data() {
     Diff::new(entry!(0x0053_7130, tesland::fn_00537130(u32)))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0045_cec0, 0x00ec_5fce])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, _| {
             map_unit(e);
@@ -1386,6 +1416,7 @@ fn fn_00537100_frees_the_loaded_data_when_asked() {
     Diff::new(entry!(0x0053_7100, tesland::fn_00537100(u32, u32) -> u32))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_1030, 0x0045_cec0, 0x00ec_5fce])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             map_unit(e);
@@ -1407,6 +1438,7 @@ fn tes_object_land_un_load_vertices_frees_the_loaded_data() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1030, 0x0045_cec0, 0x004b_9ba0, 0x00ec_5fce])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         map_unit(e);
@@ -1454,6 +1486,7 @@ fn fn_00537b10_reads_the_bound_object() {
     Diff::new(entry!(0x0053_7b10, tesland::fn_00537b10(u32) -> u32))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0046_0140])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             map_unit(e);
@@ -1473,6 +1506,7 @@ fn fn_00537b30_reads_the_cell_mopp_holder() {
     Diff::new(entry!(0x0053_7b30, tesland::fn_00537b30(u32) -> u32))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0041_bb10])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, _case| {
             map_unit(e);
@@ -1585,6 +1619,7 @@ fn ni_additional_geometry_data_scalar_deleting_destructor_frees() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x00aa_1460])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         map_unit(e);
@@ -1604,6 +1639,7 @@ fn bs_packed_additional_geometry_data_scalar_deleting_destructor_frees() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x00aa_1460])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         map_unit(e);
@@ -1620,6 +1656,7 @@ fn fn_00538d70_constructs_the_mopp_code() {
     Diff::new(entry!(0x0053_8d70, tesland::fn_00538d70(u32) -> u32))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0062_99a0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, _| {
             map_unit(e);
@@ -1654,6 +1691,7 @@ fn hk_base_object_scalar_deleting_destructor_frees() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         map_unit(e);
@@ -1669,6 +1707,7 @@ fn fn_00538eb0_frees_through_the_havok_allocator() {
     Diff::new(entry!(0x0053_8eb0, tesland::fn_00538eb0(u32)))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0044_edb0, 0x00c8_5750])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, _| {
             map_unit(e);
@@ -1706,6 +1745,7 @@ fn fn_00538e80_deletes_the_referenced_object() {
     Diff::new(entry!(0x0053_8e80, tesland::fn_00538e80(u32, u32) -> u32))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0044_edb0, 0x00c8_5750])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             map_unit(e);
@@ -1732,6 +1772,7 @@ fn hkp_mopp_code_scalar_deleting_destructor_frees() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0044_edb0, 0x00c8_5750])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         map_unit(e);
@@ -1841,6 +1882,7 @@ fn fn_005391d0_reads_a_save_reference() {
     Diff::new(entry!(0x0053_91d0, tesland::fn_005391d0(u32, u32) -> u8))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0048_39c0, 0x00ec_43fb])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             map_unit(e);
@@ -1889,6 +1931,7 @@ fn fn_00539280_checks_a_save_reference() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0048_5be0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Flag, Input::Flag])
     .setup(|e, case| {
         map_unit(e);
@@ -2021,6 +2064,14 @@ fn fn_00539500_allocates_the_loaded_data() {
     Diff::new(entry!(0x0053_9500, tesland::fn_00539500(u32, u32) -> bool))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_1000,
+            0x0040_1050,
+            0x0040_1460,
+            0x0040_3d30,
+            0x0054_4c30,
+            0x0054_4c60,
+        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             map_unit(e);
@@ -2060,6 +2111,14 @@ fn fn_005348c0_copies_another_land() {
     Diff::new(entry!(0x0053_48c0, tesland::fn_005348c0(u32, u32)))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_1000,
+            0x0040_1050,
+            0x0040_1460,
+            0x0054_4c30,
+            0x0054_4c60,
+            0x00ec_43fb,
+        ])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             map_unit(e);
@@ -2127,6 +2186,14 @@ fn fn_00537eb0_releases_the_scene_objects() {
     Diff::new(entry!(0x0053_7eb0, tesland::fn_00537eb0(u32)))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_1030,
+            0x0045_0b80,
+            0x0045_43c0,
+            0x0066_b0d0,
+            0x0096_11e0,
+            0x00b5_b1c0,
+        ])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             map_unit(e);
@@ -2186,6 +2253,13 @@ fn tes_object_land_make_land_tri_strips_builds_a_quadrant() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0040_1050,
+        0x0040_1460,
+        0x0044_0460,
+        0x00aa_13e0,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         map_unit(e);
@@ -2448,6 +2522,18 @@ fn tes_object_land_load_vertices_reads_the_arrays() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0040_1050,
+        0x0040_1460,
+        0x0040_3d30,
+        0x0040_4eb0,
+        0x0040_4ee0,
+        0x0048_4e60,
+        0x0054_4c30,
+        0x0054_4c60,
+        0x0070_5e80,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         map_unit(e);
@@ -2632,6 +2718,16 @@ fn tes_object_land_save_writes_the_record() {
     Diff::new(entry!(0x0053_8110, tesland::tes_object_land_save(u32)))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_6d90,
+            0x0048_3d70,
+            0x0048_55a0,
+            0x0048_5680,
+            0x0048_56f0,
+            0x0048_5990,
+            0x004a_0c10,
+            0x00ec_62c0,
+        ])
         .inputs(&[Input::Of(&[0, 8, 1, 2, 4, 7])])
         .setup(|e, case| {
             map_unit(e);

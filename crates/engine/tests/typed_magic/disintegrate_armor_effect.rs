@@ -34,6 +34,7 @@ fn deleting_destructor_deletes_and_frees() {
             u32,
         ) -> u32
     ))
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(&[0, 1]), Input::Flag])
     .family(&magic::MAGIC)
     .setup(|e, case| {
@@ -75,6 +76,7 @@ fn copy_constructs_and_copies_through_active_effect() {
         effect::disintegrate_armor_effect_copy(Ptr<DisintegrateArmorEffect>) -> u32
     ))
     .goes_by_address(&[0x0080_4090])
+    .goes_by_address(&[0x0040_1000])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = e.mem.alloc(0x4c);

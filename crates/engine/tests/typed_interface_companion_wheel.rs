@@ -116,35 +116,6 @@ const CALLEES: &[u32] = &[
     0x00ec_62c0,
 ];
 
-/// The functions of this unit the translation reaches with a plain Rust call (the whole batch,
-/// converted or not): their calls are left out of the typed version's, as the translation's plain
-/// calls aren't logged. `Do_UseStim` is not here: the translation calls it by address.
-/// The functions of this unit the translation reaches with a plain Rust call (converted or
-/// not): their calls are left out of the typed version's, as the translation's plain calls
-/// aren't logged. `Do_UseStim` is not here: the translation calls it by address, and neither
-/// are the functions only a vtable or an `e.call` reaches.
-const PLAIN: &[u32] = &[
-    0x0075_4c60,
-    0x0075_5260,
-    0x0075_5270,
-    0x0075_5660,
-    0x0075_5680,
-    0x0075_57d0,
-    0x0075_5c50,
-    0x0075_5d90,
-    0x0075_5dc0,
-    0x0075_60c0,
-    0x0075_61b0,
-    0x0075_62b0,
-    0x0075_63a0,
-    0x0075_68d0,
-    0x0075_6930,
-    0x0075_6960,
-    0x0075_6980,
-    0x0075_73d0,
-    0x0075_75b0,
-];
-
 /// The other families' typed functions this unit's code reaches through `typed_call!`: they go
 /// by address in these tests (their stand-ins answer), and their own families' tests run them.
 const OTHER_FAMILIES: &[u32] = &[
@@ -153,6 +124,21 @@ const OTHER_FAMILIES: &[u32] = &[
     0x00a0_12d0,
     0x00a0_11b0,
     0x00ec_62c0,
+    0x0040_1030,
+    0x0041_8830,
+    0x0042_ce10,
+    0x0045_7fe0,
+    0x0046_ffb0,
+    0x004b_71d0,
+    0x0050_0940,
+    0x0067_33e0,
+    0x008a_0c20,
+    0x008a_0cd0,
+    0x008a_7760,
+    0x008c_16c0,
+    0x008c_1740,
+    0x0097_5d10,
+    0x00ec_43fb,
 ];
 
 /// The exe's statics these tests put on the arena's objects.
@@ -399,7 +385,6 @@ fn put_wheel(e: &mut Engine, value: u32) {
 /// each case's state.
 fn wheel_diff(
     diff: Diff,
-    addr: u32,
     args: &'static [Arg],
     extra: &'static [u32],
     put: fn(&mut Engine, u32),
@@ -407,11 +392,7 @@ fn wheel_diff(
     let mut inputs = vec![Input::Of(arena::SEEDS)];
     inputs.extend(args.iter().map(|a| Input::Of(&INDEX[..values(*a).len()])));
     inputs.push(Input::Of(extra));
-    // The function under test is the one call the entry makes; the translation's plain calls of
-    // the rest of the batch are what the typed version logs.
-    let plain: Vec<u32> = PLAIN.iter().copied().filter(|a| *a != addr).collect();
     diff.family(&interface::INTERFACE)
-        .translation_calls_plainly(&plain)
         .goes_by_address(OTHER_FAMILIES)
         .ignore_calls(INTERFACE_CPP_IN_PLACE_IN_PLACE)
         .ignore_calls(INTERFACE_CPP_P2_IN_PLACE)
@@ -446,12 +427,12 @@ fn wheel_diff(
 
 /// [`wheel_diff`] with the default state writer, for the tests.
 trait InWheelArena {
-    fn in_wheel(self, addr: u32, args: &'static [Arg], extra: &'static [u32]) -> Diff;
+    fn in_wheel(self, args: &'static [Arg], extra: &'static [u32]) -> Diff;
 }
 
 impl InWheelArena for Diff {
-    fn in_wheel(self, addr: u32, args: &'static [Arg], extra: &'static [u32]) -> Diff {
-        wheel_diff(self, addr, args, extra, put_wheel)
+    fn in_wheel(self, args: &'static [Arg], extra: &'static [u32]) -> Diff {
+        wheel_diff(self, args, extra, put_wheel)
     }
 }
 
@@ -707,7 +688,7 @@ fn get_class_answers_0x433() {
             Ptr<CompanionWheelMenu>,
         ) -> u32
     ))
-    .in_wheel(0x0075_4bf0, &[Arg::Ptr], &[0, 1, 2, 3])
+    .in_wheel(&[Arg::Ptr], &[0, 1, 2, 3])
     .run()
     .assert_same();
 }
@@ -723,7 +704,7 @@ fn scalar_deleting_destructor_frees_with_bit_0() {
             CompanionWheelMenu,
         >
     ))
-    .in_wheel(0x0075_4c30, &[Arg::Menu, Arg::Byte], &[0, 1, 2, 3])
+    .in_wheel(&[Arg::Menu, Arg::Byte], &[0, 1, 2, 3])
     .run()
     .assert_same();
 }
@@ -733,7 +714,7 @@ fn destructor_talks_when_asked() {
         0x0075_4c60,
         interface::companion_wheel_menu::fn_00754c60(Ptr<CompanionWheelMenu>)
     ))
-    .in_wheel(0x0075_4c60, &[Arg::Menu], &[0, 1, 2, 3, 4, 5, 6, 7])
+    .in_wheel(&[Arg::Menu], &[0, 1, 2, 3, 4, 5, 6, 7])
     .run()
     .assert_same();
 }
@@ -743,7 +724,7 @@ fn create_companion_wheel_menu() {
         0x0075_4cf0,
         interface::companion_wheel_menu::companion_wheel_menu_create_companion_wheel_menu(u32) -> bool
     ))
-    .in_wheel(0x0075_4cf0, &[Arg::Word], &[0, 1, 2, 3])
+    .in_wheel(&[Arg::Word], &[0, 1, 2, 3])
     .run()
     .assert_same();
 }
@@ -753,7 +734,8 @@ fn should_open_needs_a_speaking_friendly_actor() {
         0x0075_4d90,
         interface::companion_wheel_menu::companion_wheel_menu_get_should_companion_wheel_open(u32) -> bool
     ))
-    .in_wheel(0x0075_4d90, &[Arg::Word], &[0, 1, 2, 3])
+    .in_wheel(&[Arg::Word], &[0, 1, 2, 3])
+    .goes_by_address(&[0x0088_4480, 0x008b_06d0])
     .run()
     .assert_same();
 }
@@ -764,7 +746,6 @@ fn create_reads_the_flags_and_shows_the_wheel() {
         interface::companion_wheel_menu::companion_wheel_menu_create(u32) -> u32
     ))
     .in_wheel(
-        0x0075_4de0,
         &[Arg::Word],
         &[
             0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0x40, 0x80, 0x100, 0x200, 0x400, 0x140,
@@ -779,7 +760,7 @@ fn menu_class_without_object() {
         0x0075_5260,
         interface::companion_wheel_menu::fn_00755260() -> u32
     ))
-    .in_wheel(0x0075_5260, &[], &[0, 1, 2, 3])
+    .in_wheel(&[], &[0, 1, 2, 3])
     .run()
     .assert_same();
 }
@@ -789,7 +770,8 @@ fn close_fades_the_bark_and_the_menu() {
         0x0075_5270,
         interface::companion_wheel_menu::companion_wheel_menu_close(u8)
     ))
-    .in_wheel(0x0075_5270, &[Arg::Byte], &[0, 1, 2, 3, 0x40])
+    .in_wheel(&[Arg::Byte], &[0, 1, 2, 3, 0x40])
+    .goes_by_address(&[0x0042_ce10, 0x0097_5d10])
     .run()
     .assert_same();
 }
@@ -803,11 +785,7 @@ fn do_click_dispatches_by_button() {
             u32,
         )
     ))
-    .in_wheel(
-        0x0075_52e0,
-        &[Arg::Menu, Arg::Int, Arg::Word],
-        &[0, 1, 2, 3],
-    )
+    .in_wheel(&[Arg::Menu, Arg::Int, Arg::Word], &[0, 1, 2, 3])
     .run()
     .assert_same();
 }
@@ -818,7 +796,6 @@ fn do_idle_clears_the_subtitle_and_turns_the_stick_into_an_angle() {
         interface::companion_wheel_menu::companion_wheel_menu_do_idle(Ptr<CompanionWheelMenu>)
     ))
     .in_wheel(
-        0x0075_5480,
         &[Arg::Menu],
         &[
             0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2a, 0x2b,
@@ -833,7 +810,7 @@ fn fn_00755660_passes_the_float_on() {
         0x0075_5660,
         interface::companion_wheel_menu::fn_00755660(f32) -> f64
     ))
-    .in_wheel(0x0075_5660, &[Arg::F32], &[0, 1, 2, 3])
+    .in_wheel(&[Arg::F32], &[0, 1, 2, 3])
     .run()
     .assert_same();
 }
@@ -843,7 +820,8 @@ fn fn_00755680_reads_the_managers_byte() {
         0x0075_5680,
         interface::companion_wheel_menu::fn_00755680(Ptr) -> bool
     ))
-    .in_wheel(0x0075_5680, &[Arg::Ptr], &[0, 1, 2, 3])
+    .in_wheel(&[Arg::Ptr], &[0, 1, 2, 3])
+    .goes_by_address(&[0x004b_71d0])
     .run()
     .assert_same();
 }
@@ -857,11 +835,7 @@ fn do_gamepad_clicks_the_selection_or_close() {
             u32,
         ) -> bool
     ))
-    .in_wheel(
-        0x0075_56b0,
-        &[Arg::Menu, Arg::Int, Arg::Word],
-        &[0, 1, 2, 3, 4, 5],
-    )
+    .in_wheel(&[Arg::Menu, Arg::Int, Arg::Word], &[0, 1, 2, 3, 4, 5])
     .run()
     .assert_same();
 }
@@ -875,11 +849,7 @@ fn do_enter_highlights_buttons_0_to_7_and_11() {
             u32,
         )
     ))
-    .in_wheel(
-        0x0075_5760,
-        &[Arg::Menu, Arg::Int, Arg::Word],
-        &[0, 1, 2, 3, 4, 5],
-    )
+    .in_wheel(&[Arg::Menu, Arg::Int, Arg::Word], &[0, 1, 2, 3, 4, 5])
     .run()
     .assert_same();
 }
@@ -893,11 +863,7 @@ fn set_button_as_highlighted_moves_the_selection() {
             u8,
         )
     ))
-    .in_wheel(
-        0x0075_57d0,
-        &[Arg::Menu, Arg::Int, Arg::Byte],
-        &[0, 1, 2, 3, 4, 5, 6, 7],
-    )
+    .in_wheel(&[Arg::Menu, Arg::Int, Arg::Byte], &[0, 1, 2, 3, 4, 5, 6, 7])
     .run()
     .assert_same();
 }
@@ -910,7 +876,7 @@ fn highlight_by_angle_snaps_and_finds_the_radial_tile() {
             u32,
         )
     ))
-    .in_wheel(0x0075_5c50, &[Arg::Menu, Arg::F32], &[0, 1, 2, 3, 4, 5])
+    .in_wheel(&[Arg::Menu, Arg::F32], &[0, 1, 2, 3, 4, 5])
     .run()
     .assert_same();
 }
@@ -920,7 +886,7 @@ fn fn_00755d90_sets_the_context_tile() {
         0x0075_5d90,
         interface::companion_wheel_menu::fn_00755d90(Ptr<CompanionWheelMenu>, u32)
     ))
-    .in_wheel(0x0075_5d90, &[Arg::Menu, Arg::Word], &[0, 1, 2, 3])
+    .in_wheel(&[Arg::Menu, Arg::Word], &[0, 1, 2, 3])
     .run()
     .assert_same();
 }
@@ -933,7 +899,8 @@ fn context_text_formats_the_values() {
             i32,
         )
     ))
-    .in_wheel(0x0075_5dc0, &[Arg::Menu, Arg::Int], &[0, 1, 2, 3, 4, 5])
+    .in_wheel(&[Arg::Menu, Arg::Int], &[0, 1, 2, 3, 4, 5])
+    .goes_by_address(&[0x008a_0c20, 0x008a_0cd0, 0x00ec_43fb])
     .run()
     .assert_same();
 }
@@ -945,7 +912,7 @@ fn toggle_near_far() {
             Ptr<CompanionWheelMenu>,
         )
     ))
-    .in_wheel(0x0075_60c0, &[Arg::Menu], &[0, 1, 2, 3])
+    .in_wheel(&[Arg::Menu], &[0, 1, 2, 3])
     .run()
     .assert_same();
 }
@@ -957,7 +924,7 @@ fn toggle_aggressive_passive_sets_the_variable() {
             Ptr<CompanionWheelMenu>,
         )
     ))
-    .in_wheel(0x0075_61b0, &[Arg::Menu], &[0, 1, 2, 3])
+    .in_wheel(&[Arg::Menu], &[0, 1, 2, 3])
     .run()
     .assert_same();
 }
@@ -969,7 +936,7 @@ fn toggle_ranged_melee_needs_a_companion() {
             Ptr<CompanionWheelMenu>,
         )
     ))
-    .in_wheel(0x0075_62b0, &[Arg::Menu], &[0, 1, 2, 3])
+    .in_wheel(&[Arg::Menu], &[0, 1, 2, 3])
     .run()
     .assert_same();
 }
@@ -981,7 +948,7 @@ fn toggle_stay_follow() {
             Ptr<CompanionWheelMenu>,
         )
     ))
-    .in_wheel(0x0075_63a0, &[Arg::Menu], &[0, 1, 2, 3])
+    .in_wheel(&[Arg::Menu], &[0, 1, 2, 3])
     .run()
     .assert_same();
 }
@@ -991,7 +958,7 @@ fn trade_closes_and_runs_its_command() {
         0x0075_68d0,
         interface::companion_wheel_menu::fn_007568d0(Ptr<CompanionWheelMenu>)
     ))
-    .in_wheel(0x0075_68d0, &[Arg::Menu], &[0, 1, 2, 3])
+    .in_wheel(&[Arg::Menu], &[0, 1, 2, 3])
     .run()
     .assert_same();
 }
@@ -1001,7 +968,7 @@ fn inventory_button_opens_the_companions_inventory() {
         0x0075_6930,
         interface::companion_wheel_menu::fn_00756930(Ptr<CompanionWheelMenu>)
     ))
-    .in_wheel(0x0075_6930, &[Arg::Menu], &[0, 1, 2, 3])
+    .in_wheel(&[Arg::Menu], &[0, 1, 2, 3])
     .run()
     .assert_same();
 }
@@ -1011,7 +978,7 @@ fn talk_button_marks_the_talk_and_closes() {
         0x0075_6960,
         interface::companion_wheel_menu::fn_00756960(Ptr<CompanionWheelMenu>)
     ))
-    .in_wheel(0x0075_6960, &[Arg::Menu], &[0, 1, 2, 3])
+    .in_wheel(&[Arg::Menu], &[0, 1, 2, 3])
     .run()
     .assert_same();
 }
@@ -1022,12 +989,12 @@ fn talk_to_runs_its_paths() {
         interface::companion_wheel_menu::fn_00756980(Ptr<CompanionWheelMenu>)
     ))
     .in_wheel(
-        0x0075_6980,
         &[Arg::Menu],
         &[
             8, 9, 10, 11, 12, 13, 14, 15, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f,
         ],
     )
+    .goes_by_address(&[0x0049_3bb0, 0x0049_97b0, 0x0056_6950, 0x008a_ce90])
     .run()
     .assert_same();
 }
@@ -1040,7 +1007,8 @@ fn reactivity_bark_speaks_and_shows_the_subtitle() {
             u32,
         )
     ))
-    .in_wheel(0x0075_73d0, &[Arg::Menu, Arg::Word], &[0, 1, 2, 3, 4, 5])
+    .in_wheel(&[Arg::Menu, Arg::Word], &[0, 1, 2, 3, 4, 5])
+    .goes_by_address(&[0x0046_ffb0, 0x0067_33e0])
     .run()
     .assert_same();
 }
@@ -1053,7 +1021,8 @@ fn follower_command_runs_both_result_scripts() {
             u32,
         )
     ))
-    .in_wheel(0x0075_75b0, &[Arg::Menu, Arg::Word], &[0, 1, 2, 3])
+    .in_wheel(&[Arg::Menu, Arg::Word], &[0, 1, 2, 3])
+    .goes_by_address(&[0x0050_0940])
     .run()
     .assert_same();
 }
@@ -1071,7 +1040,6 @@ fn subtitle_shows_and_times() {
         )
     ))
     .in_wheel(
-        0x0075_7690,
         &[
             Arg::Menu,
             Arg::Word,
@@ -1082,6 +1050,7 @@ fn subtitle_shows_and_times() {
         ],
         &[0, 1, 2, 3, 4, 5],
     )
+    .goes_by_address(&[0x0045_7fe0, 0x008c_1bc0, 0x00ec_6130])
     .run()
     .assert_same();
 }

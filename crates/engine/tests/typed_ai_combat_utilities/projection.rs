@@ -130,7 +130,6 @@ const POINT2_DOT: u32 = 0x006b_99e0;
 const CONTROLLER_WEAPON: u32 = 0x0070_31c0;
 const MATH_755660: u32 = 0x0075_5660;
 const PLAYER_GET_BIPED: u32 = 0x0095_0b00;
-const PROJECTILE_GRAVITY: u32 = 0x0096_6980;
 const CONTROLLER_GET_TARGET_SEGMENT_IN_VIEW: u32 = 0x0098_1920;
 
 /// External native callees mocked in test setups.
@@ -158,6 +157,10 @@ const NATIVES_BY_ADDRESS: &[u32] = &[
     CONTROLLER_WEAPON,
     FLOAT_MAX,
     FLOAT_MIN,
+    0x0045_7910,
+    0x0057_dd70,
+    0x006a_78f0,
+    0x0075_5660,
 ];
 
 /// Fake vtable callback addresses for test objects.
@@ -183,7 +186,6 @@ const SLOT_WEAPON_RANGED: u32 = STATE + 0xc;
 const SLOT_WEAPON_TYPE: u32 = STATE + 0x10;
 const SLOT_THIRD_PERSON: u32 = STATE + 0x14;
 const SLOT_PROJECTILE_LOBBED: u32 = STATE + 0x18;
-const SLOT_PROJECTILE_GRAVITY: u32 = STATE + 0x1c;
 const SLOT_PROJECTILE_SPEED: u32 = STATE + 0x20;
 const SLOT_PROJECTILE_EXPLOSION: u32 = STATE + 0x24;
 const SLOT_EXPLOSION_RADIUS: u32 = STATE + 0x28;
@@ -313,14 +315,14 @@ fn base_world(e: &mut Engine) {
         }
         Ret::default()
     });
-    e.register(FLAG_TEST_4FD420, |e, _| {
-        ret_u(e.mem.u32(SLOT_PROJECTILE_LOBBED))
+    e.register(FLAG_TEST_4FD420, |e, a| {
+        ret_u(if a[1] == 1 {
+            e.mem.u32(SLOT_PROJECTILE_LOBBED)
+        } else {
+            0
+        })
     });
-    e.register(PROJECTILE_GRAVITY, |e, _| {
-        ret_f64(f64::from(f32::from_bits(
-            e.mem.u32(SLOT_PROJECTILE_GRAVITY),
-        )))
-    });
+
     e.register(PROJECTILE_SPEED, |e, _| {
         ret_f64(f64::from(f32::from_bits(e.mem.u32(SLOT_PROJECTILE_SPEED))))
     });
@@ -1041,7 +1043,7 @@ fn projected_point_for_target() {
         let explosion = e.mem.alloc(0x10);
         e.mem.set_u32(SLOT_PROJECTILE_LOBBED, u32::from(case == 0));
         e.mem.set_u32(
-            SLOT_PROJECTILE_GRAVITY,
+            projectile + super::GRAVITY,
             if case == 1 {
                 10.0f32.to_bits()
             } else {
@@ -1109,7 +1111,7 @@ fn projected_point_for_target_ov2() {
         let shooter = new_ref(e, false, [0.0, 0.0, 0.0], 0, 0);
         let projectile = e.mem.alloc(0x80);
         e.mem.set_u32(SLOT_PROJECTILE_LOBBED, c.word(0));
-        e.mem.set_u32(SLOT_PROJECTILE_GRAVITY, 0);
+        e.mem.set_u32(projectile + super::GRAVITY, 0);
         e.mem.set_u32(SLOT_PROJECTILE_SPEED, 100.0f32.to_bits());
         let at = point_bits(e, [0, c.word(1), 0]);
         let result = e.mem.alloc(12);
@@ -1149,7 +1151,7 @@ fn projected_point_for_target_ov3() {
         let shooter = new_ref(e, false, [0.0, 0.0, 0.0], 0, 0);
         let projectile = e.mem.alloc(0x80);
         e.mem.set_u32(SLOT_PROJECTILE_LOBBED, c.word(0));
-        e.mem.set_u32(SLOT_PROJECTILE_GRAVITY, 0x3f80_0005);
+        e.mem.set_u32(projectile + super::GRAVITY, 0x3f80_0005);
         e.mem.set_u32(SLOT_PROJECTILE_SPEED, 500.0f32.to_bits());
         let from_ptr = if c.word(1) != 0 {
             point(e, [0.0, 0.0, 0.0])

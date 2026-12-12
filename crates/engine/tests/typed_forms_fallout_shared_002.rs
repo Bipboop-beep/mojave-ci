@@ -528,8 +528,6 @@ const FORM_ADD_COMPILE_INDEX: u32 = 0x0048_5d50;
 const LOOKUP_FORM: u32 = 0x0048_39c0;
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const PRINT_WARNING: u32 = 0x005b_5e40;
-const TYPE_TES_FORM: u32 = 0x0118_3028;
-
 /// A form with the flag test and setter, file, cast and warning doubled; the sounds' fields are
 /// form ids that the cast resolves to `resolved + offset`.
 fn acoustic_world(e: &mut Engine, resolved: u32) {
@@ -1117,7 +1115,7 @@ const CLEAR_MODELS: u32 = 0x005e_3d50;
 const MODEL_PSA_DESTRUCT: u32 = 0x0051_b950;
 const MODEL_DESTRUCT: u32 = 0x0048_9070;
 const STRING_DESTRUCT: u32 = 0x0040_37d0;
-const MODEL_PATH: u32 = 0x0048_cee0;
+const STRING_LENGTH: u32 = 0x0040_48e0;
 const QUEUE_MODEL: u32 = 0x0044_3d30;
 const CHILD_COUNT: u32 = 0x0043_b480;
 const CHILD_AT: u32 = 0x0043_b4a0;
@@ -1292,7 +1290,7 @@ fn bp_005e45e0_queue_files() {
         let w0 = case.word(0);
         e.map(0x011c_3000, 0x1000);
         e.mem.set_u32(0x011c_3b3c, 0x8000);
-        e.register_double(MODEL_PATH, move |_, _| {
+        e.register_double(STRING_LENGTH, move |_, _| {
             ret(if w0 == 0 { 0 } else { 0x5000 })
         });
         e.register_double(QUEUE_MODEL, |_, _| Ret::default());
@@ -1980,9 +1978,6 @@ const AC_CAUSE_LIST: u32 = 0x011d_6124;
 const AC_GAME_STATE: u32 = 0x011d_df38;
 const AC_ZERO_POINT: u32 = 0x011f_426c;
 const AC_FLOAT_MAX: u32 = 0x0106_73a0;
-const AC_LIST_IS_EMPTY: u32 = 0x0082_56d0;
-const AC_LIST_ITEM: u32 = 0x0068_15c0;
-const AC_NODE_NEXT: u32 = 0x0072_6070;
 const AC_LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 const AC_LIST_DELETE: u32 = 0x0047_02f0;
 const AC_GAME_STATE_TEST: u32 = 0x0042_ce10;

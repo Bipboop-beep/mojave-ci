@@ -171,6 +171,7 @@ mod states {
             0x00cd_3fb0,
             states::bhk_character_state_in_air_update(Ptr, Ptr)
         ))
+        .goes_by_address(&[0x00c6_e300, 0x00c7_0550])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .goes_by_address(&[UPDATE_STATE, ADD_FALL_TIME])
         .setup(|e, c| vec![e.mem.alloc(0x20), air(e, c.word(0))])
@@ -241,6 +242,7 @@ mod states {
             0x00cd_4280,
             states::bhk_character_state_jumping_update(Ptr, Ptr)
         ))
+        .goes_by_address(&[0x0045_8620, 0x00c6_e300, 0x00cb_c510, 0x00ec_6040])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .goes_by_address(&[UPDATE_STATE])
         .setup(|e, c| vec![e.mem.alloc(0x20), jump(e, c.word(0))])
@@ -325,6 +327,7 @@ mod states {
             0x00cd_4800,
             states::bhk_character_state_on_ground_update(Ptr, Ptr)
         ))
+        .goes_by_address(&[0x0081_2b00, 0x00c6_e300, 0x00cb_c510])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .goes_by_address(&[UPDATE_STATE, APPLY_VELOCITY_MOD])
         .setup(|e, c| {
@@ -417,6 +420,7 @@ mod states {
             0x00cd_3cb0,
             states::bhk_character_state_projectile_update(Ptr, Ptr)
         ))
+        .goes_by_address(&[0x00c6_e300])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .goes_by_address(&[UPDATE_STATE])
         .setup(|e, c| vec![e.mem.alloc(0x20), projectile(e, c.word(0))])
@@ -731,6 +735,7 @@ mod point_collector {
             0x00cd_3490,
             pc::bhk_character_point_collector_dtor(Ptr<BhkCharacterPointCollector>)
         ))
+        .goes_by_address(&[0x00c8_5750])
         .setup(|e, _| {
             let collector = world(e);
             let t = collector.addr();
@@ -756,6 +761,7 @@ mod point_collector {
                 BhkCharacterPointCollector,
             >
         ))
+        .goes_by_address(&[0x00c8_5750])
         .inputs(&[Input::Of(&[0, 1])])
         .goes_by_address(&[0x00cd_3490])
         .setup(|e, c| {
@@ -846,6 +852,7 @@ mod point_collector {
             0x00cd_36a0,
             pc::bhk_character_point_collector_add_cd_point(Ptr<BhkCharacterPointCollector>, u32)
         ))
+        .goes_by_address(&[0x00c7_f700, 0x00c8_5750, 0x00c9_0940, 0x00ec_9f70])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .goes_by_address(&[0x00cd_3080])
         .setup(|e, c| vec![add_engine(e, c.word(0)), EVENT])
@@ -972,6 +979,7 @@ mod capsule_shape {
             0x00ca_acf0,
             cs::bhk_capsule_shape_destructor(Ptr<cs::BhkCapsuleShape>)
         ))
+        .goes_by_address(&[0x00c9_fb00])
         .setup(|e, _| {
             data(e);
             e.register(SERIALIZABLE_KILL, nothing);
@@ -1034,6 +1042,7 @@ mod capsule_shape {
                 Ptr<cs::HkCapsuleShapeCinfo>,
             )
         ))
+        .goes_by_address(&[0x00c9_fb70])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             data(e);
@@ -1063,6 +1072,7 @@ mod capsule_shape {
             0x00ca_ae30,
             cs::bhk_capsule_shape_create_object() -> Ptr
         ))
+        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             data(e);
@@ -1160,6 +1170,7 @@ mod capsule_shape {
             0x00ca_b0e0,
             cs::bhk_capsule_shape_init(Ptr<cs::BhkCapsuleShape>, Ptr, Ptr, f32)
         ))
+        .goes_by_address(&[0x00c8_5750])
         .inputs(&[Input::F32])
         .setup(|e, c| {
             data(e);
@@ -1180,6 +1191,7 @@ mod capsule_shape {
             0x00ca_b1b0,
             cs::bhk_capsule_shape_build_display_geometry(Ptr<cs::BhkCapsuleShape>, Ptr, Ptr)
         ))
+        .goes_by_address(&[0x00c8_5750, 0x00c9_fb70])
         .setup(|e, _| {
             data(e);
             install_allocator(e);
@@ -1272,6 +1284,7 @@ mod capsule_shape {
                 Ptr,
             ) -> bool
         ))
+        .goes_by_address(&[0x00ec_6040])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| closest_setup(e, c.word(0)))
         .run()
@@ -1344,6 +1357,7 @@ mod capsule_shape {
             0x00ca_b8c0,
             cs::bhk_capsule_shape_get_viewer_strings(Ptr<cs::BhkCapsuleShape>, Ptr)
         ))
+        .goes_by_address(&[0x0096_ae90, 0x00c9_fc50])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             data(e);
@@ -1375,6 +1389,7 @@ mod capsule_shape {
             0x00cc_d330,
             cs::bhk_capsule_shape_load_binary(Ptr<cs::BhkCapsuleShape>, Ptr)
         ))
+        .goes_by_address(&[0x00c9_fbc0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             data(e);

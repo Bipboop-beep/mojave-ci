@@ -163,6 +163,7 @@ fn check_will_kill_adds_up_the_spells_effects() {
     ))
     .goes_by_address(&[0x0081_5410])
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0049_5460, 0x007d_f1d0, 0x007d_f1f0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
         let w = case.word(0);
@@ -218,6 +219,7 @@ fn check_will_kill_adds_up_the_spells_effects() {
 #[test]
 fn the_phantom_body_list_needs_a_proxy() {
     Diff::new(entry!(0x0081_8110, explosion::fn_00818110(Ptr) -> u32))
+        .goes_by_address(&[0x0045_c650, 0x004a_e750])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let proxy = e.mem.alloc(8);
@@ -241,6 +243,18 @@ fn a_body_gets_the_explosions_impulse() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_3e20,
+        0x0043_9ef0,
+        0x0045_7910,
+        0x0045_8620,
+        0x0045_bb20,
+        0x004a_3e00,
+        0x0062_7920,
+        0x009d_9f40,
+        0x00c9_c1d0,
+        0x00ec_62c0,
+    ])
     .inputs(&[Input::Flag, Input::F32])
     .setup(|e, case| {
         constants(e);
@@ -318,6 +332,16 @@ fn an_actor_explosion_pushes_or_knocks_down() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_3e20,
+        0x0043_9ef0,
+        0x0045_7990,
+        0x0046_1130,
+        0x0047_6a80,
+        0x004b_4880,
+        0x0089_3530,
+        0x00ec_62c0,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         let w = case.word(0);
@@ -413,6 +437,17 @@ fn an_explosion_makes_its_phantom_and_tests_the_actors() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_3e20,
+        0x0043_9e90,
+        0x0045_43c0,
+        0x0045_c650,
+        0x004a_3e00,
+        0x004a_e750,
+        0x0082_5c00,
+        0x00c9_f530,
+        0x00ec_62c0,
+    ])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         constants(e);
@@ -477,6 +512,15 @@ fn the_line_of_sight_pick() {
         0x0081_90d0,
         explosion::magic_caster_run_explosion_los_pick(Ptr, u32, u32, u32, u32) -> bool
     ))
+    .goes_by_address(&[
+        0x0045_43c0,
+        0x0059_ce80,
+        0x0088_53a0,
+        0x008c_71b0,
+        0x008d_6f30,
+        0x0093_06d0,
+        0x00c8_2870,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         let w = case.word(0);

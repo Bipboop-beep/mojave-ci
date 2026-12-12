@@ -70,6 +70,7 @@ fn remove_finishes_each_listener_and_restarts_at_one() {
         listener::bhk_telekinesis_listener_remove_telekinesis_listeners(u32)
     ))
     .family(&magic::MAGIC)
+    .goes_by_address(&[0x004a_e750, 0x0062_9ab0, 0x0096_a350])
     .setup(|e, _| {
         let owner = e.mem.alloc(0x220);
         let array = e.mem.alloc(0x10);

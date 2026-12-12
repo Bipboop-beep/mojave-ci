@@ -43,6 +43,7 @@ fn copy_allocates_constructs_and_copies_data() {
         0x0080_6ca0,
         effect::associated_item_effect_copy(Ptr<AssociatedItemEffect>) -> u32
     ))
+    .goes_by_address(&[0x0040_1000])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = rig(e);
@@ -65,6 +66,7 @@ fn copy_data_copies_the_item_only_into_an_associated_item_effect() {
         0x0080_6d50,
         effect::associated_item_effect_copy_data(Ptr<AssociatedItemEffect>, u32)
     ))
+    .goes_by_address(&[0x0080_4090])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = rig(e);
@@ -85,6 +87,7 @@ fn save_game_writes_the_item_id_after_the_effect() {
         effect::associated_item_effect_save_game(Ptr<AssociatedItemEffect>, u32)
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0080_50d0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = rig(e);
@@ -105,6 +108,7 @@ fn load_game_reads_the_item_id() {
         0x0080_6e30,
         effect::associated_item_effect_load_game(Ptr<AssociatedItemEffect>, u32)
     ))
+    .goes_by_address(&[0x0080_5330])
     .setup(|e, _| {
         let this = rig(e);
         e.register(0x0085_7aa0, |e, a| {
@@ -123,6 +127,7 @@ fn init_load_game_resolves_a_set_item() {
         0x0080_6e70,
         effect::associated_item_effect_init_load_game(Ptr<AssociatedItemEffect>, u32)
     ))
+    .goes_by_address(&[0x0048_39c0, 0x0080_5670])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = rig(e);

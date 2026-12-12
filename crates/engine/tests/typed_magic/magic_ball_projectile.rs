@@ -238,6 +238,7 @@ fn settings(e: &mut Engine, values: &'static [(u32, f32)]) {
 #[test]
 fn vector_scale_copy_forwards_both_words() {
     Diff::new(entry!(0x0081_0510, projectile::fn_00810510(Ptr, Ptr)))
+        .goes_by_address(&[0x004a_3e00])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, case| {
             e.register(VECTOR_SCALE_COPY, ok);
@@ -300,6 +301,7 @@ fn info_filter_set_gets_this_plus_0x84_and_both_words() {
 #[test]
 fn pointer_assign_at_0xa0() {
     Diff::new(entry!(0x0081_05c0, projectile::fn_008105c0(Ptr, u32)))
+        .goes_by_address(&[0x0066_b0d0])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, case| {
             e.register(POINTER_ASSIGN, |e, a| {
@@ -316,6 +318,7 @@ fn pointer_assign_at_0xa0() {
 #[test]
 fn flag_clear_at_0x410_with_mask_0x80000() {
     Diff::new(entry!(0x0081_05e0, projectile::fn_008105e0(Ptr, u8)))
+        .goes_by_address(&[0x0062_9670])
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, case| {
             e.register(FLAG_SET_OR_CLEAR, ok);
@@ -329,6 +332,7 @@ fn flag_clear_at_0x410_with_mask_0x80000() {
 #[test]
 fn flag_clear_at_0x410_with_mask_0x100000() {
     Diff::new(entry!(0x0081_0610, projectile::fn_00810610(Ptr, u8)))
+        .goes_by_address(&[0x0062_9670])
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, case| {
             e.register(FLAG_SET_OR_CLEAR, ok);
@@ -342,6 +346,7 @@ fn flag_clear_at_0x410_with_mask_0x100000() {
 #[test]
 fn controller_call_with_1000_and_the_word() {
     Diff::new(entry!(0x0081_0640, projectile::fn_00810640(Ptr, u32)))
+        .goes_by_address(&[0x00c6_e050])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, case| {
             e.register(CHARACTER_CONTROLLER_CALL, ok);
@@ -485,6 +490,7 @@ fn running_total_takes_the_part_away() {
 #[test]
 fn deleting_destructor_deletes_when_flagged() {
     Diff::new(entry!(0x0080_fcc0, projectile::fn_0080fcc0(Ptr, u32) -> Ptr))
+        .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             e.register(MAGIC_LIGHT_DESTRUCTOR, ok);
@@ -498,6 +504,7 @@ fn deleting_destructor_deletes_when_flagged() {
 #[test]
 fn velocity_set_only_with_a_proxy() {
     Diff::new(entry!(0x0080_fb00, projectile::fn_0080fb00(Ptr, Ptr)))
+        .goes_by_address(&[0x0062_0b80, 0x00ca_c960])
         .inputs(&[Input::Of(&[0, 0x4000]), Input::Word])
         .setup(|e, case| {
             e.register(PROXY_OF_OBJECT, |_, a| ret(a[0] + 0x100));
@@ -512,6 +519,7 @@ fn velocity_set_only_with_a_proxy() {
 fn destructor_releases_the_sound_and_the_light() {
     Diff::new(entry!(0x0080_fb30, projectile::fn_0080fb30(Ptr)))
         .family(&magic::MAGIC)
+        .goes_by_address(&[0x0040_1030, 0x0040_3e20, 0x0048_3710])
         .inputs(&[Input::Of(&[0, 0x4400])])
         .setup(|e, case| {
             world(e);
@@ -562,6 +570,7 @@ fn save_size_counts_the_fields() {
 #[test]
 fn save_writes_the_fields_in_order() {
     Diff::new(entry!(0x0081_1110, projectile::fn_00811110(Ptr, u32)))
+        .goes_by_address(&[0x0048_4ce0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, case| {
             e.map(0x011d_e000, 0x1000);
@@ -587,6 +596,7 @@ fn save_writes_the_fields_in_order() {
 #[test]
 fn load_reads_the_fields_in_order() {
     Diff::new(entry!(0x0081_11e0, projectile::fn_008111e0(Ptr, u32, u32)))
+        .goes_by_address(&[0x0040_1460, 0x0048_4d00])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, case| {
             e.map(0x011d_e000, 0x1000);
@@ -625,6 +635,13 @@ fn init_3d_places_the_node_and_starts_the_sequence() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0043_0830,
+        0x0043_b230,
+        0x0044_0460,
+        0x0044_0490,
+        0x0065_3270,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         world(e);
@@ -776,6 +793,18 @@ fn update_flies_and_stops_beyond_the_distance() {
     Diff::new(entry!(0x0081_06d0, projectile::fn_008106d0(Ptr, f32)))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_3e20,
+            0x0043_b230,
+            0x0044_0460,
+            0x0045_7990,
+            0x0045_87d0,
+            0x0048_4af0,
+            0x0048_fef0,
+            0x0065_3270,
+            0x0080_41a0,
+            0x0093_06d0,
+        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::F32])
         .setup(|e, case| {
             world(e);
@@ -842,6 +871,19 @@ fn explode_scales_moves_and_finds_targets() {
         0x0081_0aa0,
         projectile::fn_00810aa0(Ptr, u32, u32, u32, u32, u32, u8)
     ))
+    .goes_by_address(&[
+        0x0040_3e20,
+        0x0043_b230,
+        0x0044_0460,
+        0x0044_0490,
+        0x0046_1130,
+        0x0062_1270,
+        0x0065_3270,
+        0x0081_7160,
+        0x008a_ce90,
+        0x008d_6f30,
+        0x0093_06d0,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .goes_by_address(&[
         0x0081_0f90,
@@ -962,6 +1004,7 @@ fn init_load_game_remakes_the_light() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1460, 0x008d_6f30])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
         world(e);
@@ -1040,6 +1083,13 @@ fn finish_init_load_game_sets_the_collision_filter() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_3e20,
+        0x0059_ce80,
+        0x0093_06d0,
+        0x0093_1ed0,
+        0x0093_2520,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
         world(e);
@@ -1105,6 +1155,14 @@ fn constructor_initialises_fields_and_counts_other_casters() {
             Ptr, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32
         ) -> Ptr
     ))
+    .goes_by_address(&[
+        0x0040_3e20,
+        0x0041_a250,
+        0x0048_4b60,
+        0x0057_0f70,
+        0x008d_6f30,
+        0x0093_06d0,
+    ])
     .inputs(&[Input::Of(&[0, 0x99]), Input::Of(&[0, 0x4400])])
     .goes_by_address(&[0x0080_fcf0, 0x0080_feb0, 0x0080_fb00, 0x0080_fae0])
     .setup(|e, case| {

@@ -228,6 +228,7 @@ fn scripts_water_switches() {
         .assert_same();
     Diff::new(entry!(0x005d_29d0, water::script_toggle_water_system(commands::ScriptArgs) -> bool))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x0070_ec90])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             water_world(e);
@@ -293,6 +294,7 @@ impl ColourCommand for Diff {
 fn scripts_water_colours() {
     Diff::new(entry!(0x005d_35d0, water::fn_005d35d0(commands::ScriptArgs) -> bool))
         .colour()
+        .goes_by_address(&[0x0043_b4a0, 0x00a5_9d30])
         .run()
         .assert_same();
     Diff::new(entry!(0x005d_3780, water::fn_005d3780(commands::ScriptArgs) -> bool))
@@ -398,7 +400,6 @@ fn scripts_modify_water_shader() {
             e.register(0x0045_7070, |e, _| ret(e.mem.u32(CELL)));
             e.register(0x0045_1cb0, |e, _| ret(e.mem.u32(CELL_NAME)));
             e.register(0x0049_c860, |_, _| ret(0));
-            e.register(0x0040_6d00, |_, _| ret(0));
             e.mem.set_u32(CELL, 0x00a0_0000);
             e.mem.set_u32(CELL_NAME, 0x0103_bf8c);
             let this = if reference != 0 {

@@ -306,6 +306,7 @@ mod character_proxy {
             0x00ca_c250,
             cp::bhk_character_proxy_create_clone(Ptr<cp::BhkCharacterProxy>, u32) -> u32
         ))
+        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Of(&[0u32, 1])])
         .goes_by_address(&[0x00c6_ce80])
         .setup(|e, c| {
@@ -492,6 +493,7 @@ mod character_proxy {
             cp::bhk_character_proxy_get_viewer_strings(Ptr<cp::BhkCharacterProxy>, u32)
         ))
         .family(&engine_typed::havok::HAVOK)
+        .goes_by_address(&[0x0045_8620, 0x0096_ae90])
         .inputs(&[Input::Of(&[0u32, 1])])
         .setup(|e, c| {
             let thread = e.tls();

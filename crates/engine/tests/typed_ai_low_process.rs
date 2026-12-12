@@ -573,6 +573,7 @@ const BY_ADDRESS_5: &[u32] = &[
     0x0083_c850,
     0x0084_aa90,
     0x0086_7da0,
+    0x005b_e5c0,
 ];
 /// The callees outside the family under `Actor::GetShouldAttackActor` (its own callees run as
 /// themselves), doubled in the alarm's world with an answer drawn from the sixth stream: the player

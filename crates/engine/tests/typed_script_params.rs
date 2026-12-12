@@ -118,10 +118,6 @@ fn world(e: &mut Engine) {
         ret(0)
     });
     e.register(0x0041_8830, |e, _| ret(e.mem.u32(ANSWER_LOCALS)));
-    e.register(0x005a_8bc0, |e, a| {
-        e.mem.set_u32(SEEN + 4, a[0]);
-        ret(0)
-    });
     e.register(0x0040_1030, |e, a| {
         e.mem.set_u32(SEEN + 8, a[0]);
         ret(0)

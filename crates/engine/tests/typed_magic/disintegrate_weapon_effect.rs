@@ -40,6 +40,7 @@ fn copy_constructs_and_copies_through_active_effect() {
         effect::disintegrate_weapon_effect_copy(Ptr) -> u32
     ))
     .family(&magic::MAGIC)
+    .goes_by_address(&[0x0040_1000])
     .inputs(&[Input::Flag])
     .expect_stops(|case| case.word(0) == 0)
     .setup(|e, case| {

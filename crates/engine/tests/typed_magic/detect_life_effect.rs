@@ -45,6 +45,7 @@ fn scalar_deleting_destructor_deletes_only_with_bit_0() {
         effect::detect_life_effect_scalar_deleting_destructor(Ptr, u32) -> u32
     ))
     .family(&magic::MAGIC)
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = e.mem.alloc(0x4c);
@@ -59,6 +60,7 @@ fn scalar_deleting_destructor_deletes_only_with_bit_0() {
 #[test]
 fn copy_allocates_constructs_and_copies_data() {
     Diff::new(entry!(0x0080_cdb0, effect::detect_life_effect_copy(Ptr) -> u32))
+        .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let vtable = e.mem.alloc(0x60);

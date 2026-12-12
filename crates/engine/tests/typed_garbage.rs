@@ -155,6 +155,7 @@ fn garbage_simple_helpers() {
     Diff::new(entry!(0x00867f50, garbage::collector::fn_00867f50(u32)))
         .family(&garbage::GARBAGE)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_fbf0])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             world(e);
@@ -227,6 +228,7 @@ fn garbage_guard() {
     ))
     .family(&garbage::GARBAGE)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_fba0])
     .inputs(&[Input::Word])
     .setup(|e, c| {
         world(e);
@@ -284,6 +286,7 @@ fn garbage_array_helpers() {
     ))
     .family(&garbage::GARBAGE)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0045_cec0, 0x0055_9a40, 0x0065_8930])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, c| {
         world(e);
@@ -312,6 +315,7 @@ fn garbage_array_classes() {
     Diff::new(entry!(0x00418e00, garbage::collector::fn_00418e00(Ptr, u32) -> Ptr))
         .family(&garbage::GARBAGE)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Of(&[0, 3])])
         .setup(|e, c| {
             world(e);
@@ -365,6 +369,7 @@ fn garbage_collector_core() {
     Diff::new(entry!(0x00867f80, garbage::collector::fn_00867f80()))
         .family(&garbage::GARBAGE)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_fba0])
         .setup(|e, _| {
             world(e);
             Vec::new()

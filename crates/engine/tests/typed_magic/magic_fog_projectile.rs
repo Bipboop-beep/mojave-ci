@@ -257,6 +257,7 @@ fn constructor_initialises_the_fog() {
     Diff::new(entry!(0x0081_9360, fog::magic_fog_projectile_constructor(Ptr, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> Ptr))
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0081_9a90, 0x0081_9ca0])
+    .goes_by_address(&[0x0040_3e20, 0x0040_4010, 0x0041_8900, 0x0041_a250, 0x0048_3710, 0x0057_0f70, 0x0080_fb00, 0x008d_6f30, 0x0093_06d0])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         let with_location = case.word(0) != 0;
@@ -328,6 +329,7 @@ fn constructor_initialises_the_fog() {
 fn destructor_releases_everything() {
     Diff::new(entry!(0x0081_96e0, fog::fn_008196e0(Ptr)))
         .goes_by_address(&[0x0081_9830])
+        .goes_by_address(&[0x0040_3e20, 0x0048_3710, 0x0080_fcc0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             let sound_valid = case.word(0) != 0;
@@ -361,6 +363,7 @@ fn destructor_releases_everything() {
 #[test]
 fn list_free_releases_each_record() {
     Diff::new(entry!(0x0081_9830, fog::fn_00819830(Ptr)))
+        .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let records = case.word(0);
@@ -383,6 +386,13 @@ fn list_free_releases_each_record() {
 fn particles_are_scaled_through_the_tree() {
     Diff::new(entry!(0x0081_9890, fog::fn_00819890(Ptr, u32)))
         .family(&magic::MAGIC)
+        .goes_by_address(&[
+            0x0040_3e20,
+            0x0043_b300,
+            0x0043_b480,
+            0x0043_b4a0,
+            0x0065_3270,
+        ])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             let is_system = case.word(0) != 0;
@@ -485,6 +495,31 @@ fn init_3d_scales_the_area_effect_and_starts_the_idle() {
 fn controller_setup_asks_the_reference_first() {
     Diff::new(entry!(0x0081_9ca0, fog::fn_00819ca0(Ptr)))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_7860,
+            0x0045_43c0,
+            0x0047_c850,
+            0x0063_3c90,
+            0x0081_0510,
+            0x0081_0530,
+            0x0081_0550,
+            0x0081_0570,
+            0x0081_0590,
+            0x0081_05c0,
+            0x0081_05e0,
+            0x0081_0610,
+            0x0081_0640,
+            0x0081_0660,
+            0x0081_06b0,
+            0x008a_c890,
+            0x008d_6f30,
+            0x0093_06d0,
+            0x00aa_13e0,
+            0x00c6_d7a0,
+            0x00c6_da50,
+            0x00c6_de10,
+            0x00c7_0c90,
+        ])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             let has_world = case.word(0) != 0;
@@ -563,6 +598,17 @@ fn update_ages_and_pulses() {
         fog::magic_fog_projectile_update(Ptr, f32)
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_3e20,
+        0x0040_6cc0,
+        0x0044_0460,
+        0x0045_7990,
+        0x0045_87d0,
+        0x0081_06b0,
+        0x0081_0a80,
+        0x0093_06d0,
+        0x00ec_62c0,
+    ])
     .inputs(&[Input::F32, Input::Flag, Input::Flag, Input::Flag])
     .max_cases(64)
     .setup(|e, case| {
@@ -622,6 +668,7 @@ fn save_and_load_the_records() {
         fog::magic_fog_projectile_save_game(Ptr, u32)
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0048_4ce0, 0x0048_4d20, 0x0081_0fd0, 0x0082_5c00])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let version_old = case.word(0) != 0;
@@ -661,6 +708,7 @@ fn load_reads_the_records() {
     Diff::new(entry!(0x0081_afa0, fog::fn_0081afa0(Ptr, u32, u32)))
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0081_9830])
+        .goes_by_address(&[0x0040_1000, 0x0040_1460, 0x0048_4d00, 0x0048_4d40])
         .inputs(&[Input::Of(&[0x2f, 0x71]), Input::Flag])
         .setup(|e, case| {
             let version = case.word(0) as u8;
@@ -719,6 +767,13 @@ fn init_load_game_resolves_the_records() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0081_9a90])
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0040_1460,
+        0x0048_39c0,
+        0x0081_0fd0,
+        0x008d_6f30,
+    ])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let has_node = case.word(0) != 0;
@@ -777,6 +832,14 @@ fn finish_init_load_game_sets_the_filter() {
         0x0081_b430,
         fog::magic_fog_projectile_finish_init_load_game(Ptr, u32, u32)
     ))
+    .goes_by_address(&[
+        0x0040_3e20,
+        0x0059_ce80,
+        0x0081_0ff0,
+        0x0093_06d0,
+        0x0093_1ed0,
+        0x0093_2520,
+    ])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let has_controller = case.word(0) != 0;

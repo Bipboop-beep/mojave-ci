@@ -79,6 +79,7 @@ fn constructor_runs_the_base_and_makes_the_light_pointer() {
         0x0080_e610,
         effect::fn_0080e610(Ptr, u32, u32, u32) -> Ptr
     ))
+    .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .max_cases(16)
     .setup(|e, case| {
@@ -94,6 +95,7 @@ fn constructor_runs_the_base_and_makes_the_light_pointer() {
 #[test]
 fn destructor_destroys_the_light_pointer() {
     Diff::new(entry!(0x0080_e6d0, effect::fn_0080e6d0(Ptr)))
+        .goes_by_address(&[0x0045_cec0])
         .setup(|e, _| {
             e.register(POINTER_DESTRUCT, ok);
             e.register(ACTIVE_EFFECT_DESTRUCTOR, ok);
@@ -110,6 +112,7 @@ fn deleting_destructor_frees_the_block_when_asked() {
         effect::light_effect_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&magic::MAGIC)
+    .goes_by_address(&[0x0040_1030, 0x0045_cec0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         e.register(POINTER_DESTRUCT, ok);
@@ -125,6 +128,7 @@ fn deleting_destructor_frees_the_block_when_asked() {
 fn copy_constructs_in_a_new_block() {
     Diff::new(entry!(0x0080_e730, effect::light_effect_copy(Ptr) -> u32))
         .family(&magic::MAGIC)
+        .goes_by_address(&[0x0040_1000, 0x0063_3c90, 0x0066_b0d0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let made = case.word(0) != 0;
@@ -154,6 +158,7 @@ fn copy_data_assigns_the_light_pointer_of_light_effects() {
         effect::light_effect_copy_data(Ptr, u32)
     ))
     .goes_by_address(&[0x0080_4090])
+    .goes_by_address(&[0x006e_5cc0, 0x00ec_43fb])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let cast = case.word(0) != 0;
@@ -171,6 +176,7 @@ fn copy_data_assigns_the_light_pointer_of_light_effects() {
 fn start_hands_the_actors_magic_target_to_the_walk() {
     Diff::new(entry!(0x0080_e830, effect::light_effect_start(Ptr)))
         .goes_by_address(&[0x0080_ee50])
+        .goes_by_address(&[0x0082_2b40])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let has_actor = case.word(0) != 0;
@@ -189,6 +195,7 @@ fn start_hands_the_actors_magic_target_to_the_walk() {
 fn update_adds_the_light_only_when_missing() {
     Diff::new(entry!(0x0080_e8a0, effect::light_effect_update(Ptr, f32)))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0045_0b80, 0x00b5_b4a0, 0x00b5_c940])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
             let has_light = case.word(0) != 0;
@@ -214,6 +221,7 @@ fn update_adds_the_light_only_when_missing() {
 fn finish_detaches_and_hands_the_light_on() {
     Diff::new(entry!(0x0080_e900, effect::light_effect_finish(Ptr)))
         .goes_by_address(&[0x0080_ed60, 0x0080_ee50])
+        .goes_by_address(&[0x0082_2b40])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let has_actor = case.word(0) != 0;
@@ -272,6 +280,14 @@ fn detach_rig(
 fn detach_light_removes_it_everywhere_and_counts_down() {
     Diff::new(entry!(0x0080_ed60, effect::light_effect_detach_light(Ptr)))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0045_0b80,
+            0x0057_2a50,
+            0x0066_b0d0,
+            0x0082_2b40,
+            0x0096_11e0,
+            0x00b5_eed0,
+        ])
         .inputs(&[
             Input::Flag,
             Input::Flag,
@@ -352,6 +368,13 @@ fn attach_best_keeps_the_strictly_greatest_magnitude() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0080_ed60, 0x0080_e970])
+    .goes_by_address(&[
+        0x0049_5460,
+        0x0070_5cf0,
+        0x007d_f1d0,
+        0x0081_0fd0,
+        0x00ec_43fb,
+    ])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         let light_effects = case.word(0) != 0;
@@ -373,6 +396,7 @@ fn attach_best_keeps_the_strictly_greatest_magnitude() {
 fn create_constructs_or_answers_null() {
     Diff::new(entry!(0x0080_ef50, effect::fn_0080ef50(u32, u32, u32) -> u32))
         .family(&magic::MAGIC)
+        .goes_by_address(&[0x0040_1000, 0x0063_3c90, 0x0066_b0d0])
         .inputs(&[Input::Flag, Input::Word, Input::Word, Input::Word])
         .max_cases(16)
         .setup(|e, case| {
@@ -434,6 +458,7 @@ fn finish_load_game_runs_the_base_then_slot_0x50() {
 fn revert_runs_the_base_then_detaches() {
     Diff::new(entry!(0x0080_f030, effect::light_effect_revert(Ptr, u32)))
         .goes_by_address(&[0x0080_ed60])
+        .goes_by_address(&[0x0045_34f0])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             e.register(0x0045_34f0, ok);

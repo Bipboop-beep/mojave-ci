@@ -104,6 +104,7 @@ mod collision_filter {
     fn init_flags_fills_the_tables_and_clears_the_pairs() {
         Diff::new(entry!(0x00c8_28f0, cf::bhk_collision_filter_init_flags()))
             .family(&engine_typed::havok::HAVOK)
+            .goes_by_address(&[0x00ec_61c0])
             .max_calls(4000)
             .setup(|e, _| {
                 shift_left(e);
@@ -224,6 +225,7 @@ mod collision_filter {
             cf::c_filter_get_viewer_strings(Ptr, Ptr)
         ))
         .family(&engine_typed::havok::HAVOK)
+        .goes_by_address(&[0x0096_ae90])
         .inputs(&[Input::Of(&[0u32, 1, 2, 3])])
         .setup(|e, c| {
             e.map(LAYER_NAMES, 0x100);

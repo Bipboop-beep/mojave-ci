@@ -2103,6 +2103,7 @@ fn animation_bhk_blend_update() {
     on_both(|word| {
         Diff::new(entry!(0x00c9_b090, bhk_blend::update(Ptr<_>, Ptr<_>)))
             .ctl()
+            .goes_by_address(&[0x00c9_a820, 0x00c9_abc0, 0x00c9_ade0])
             .inputs(&[
                 Input::Of(&[1, 0]),
                 Input::Of(&[0x4c, 0x0c, 0x08, 0x0e, 0x04, 0xffff]),
@@ -2861,6 +2862,7 @@ fn animation_object_interpolator_target() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0055_b980])
     .inputs(&[Input::Of(&[0, 1, 2, 5])])
     .setup(|e, case| {
         let this = block(e, 0x20, &[]);
@@ -2976,6 +2978,7 @@ fn animation_object_manager_accum_root() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0065_8930])
     .inputs(&[Input::Of(&[0, 1, 0x101, 2, 0x102])])
     .setup(|e, case| {
         let word = case.word(0);
@@ -3108,6 +3111,7 @@ fn animation_idle_and_skin_helpers() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0047_b220, 0x0062_9ab0])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::F32])
     .setup(|e, case| {
         let this = block(e, 0x6c, &[]);
@@ -3197,6 +3201,7 @@ fn animation_model_queue() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0045_cec0, 0x0055_85e0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         let this = block(e, 0x13c, &[]);
@@ -3282,6 +3287,7 @@ fn animation_text_keys() {
         anim_object::text_key_after_a(Ptr<_>, Ptr<_>) -> u8
     ))
     .family(&animation::ANIMATION)
+    .goes_by_address(&[0x0044_a670])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         animation_world(e);
@@ -3633,6 +3639,7 @@ fn animation_sequence_single_destructor() {
     Diff::new(entry!(0x0048_ee70, anim_object::single_destructor(Ptr<_>)))
         .family(&animation::ANIMATION)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_1970, 0x0040_6d30, 0x0041_3f40, 0x0048_ef40])
         .inputs(&[Input::Of(&[0, 0x0700_0000])])
         .setup(|e, case| {
             e.map(0x011c_3000, 0x3000);
@@ -3654,6 +3661,7 @@ fn animation_sequence_base_delete() {
         anim_object::base_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
     .family(&animation::ANIMATION)
+    .goes_by_address(&[0x0040_1030, 0x0048_ef40])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.register(0x0048_ef40, no_op);
@@ -3714,6 +3722,7 @@ fn animation_sequence_multiple_from_other() {
         anim_object::multiple_from_other(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
     .family(&animation::ANIMATION)
+    .goes_by_address(&[0x0040_1000, 0x0040_f6e0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.map(0x0400_0000, 0x1000);
@@ -3748,6 +3757,16 @@ fn animation_sequence_multiple_destructor() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1030,
+        0x0040_1970,
+        0x0040_6d30,
+        0x0041_3f40,
+        0x0048_ef40,
+        0x0054_da00,
+        0x0063_17a0,
+        0x007b_52d0,
+    ])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.map(0x011c_3000, 0x3000);
@@ -3777,6 +3796,7 @@ fn animation_sequence_multiple_set_and_remove() {
         anim_object::multiple_set_sequence(Ptr<_>, Ptr<_>, u32)
     ))
     .family(&animation::ANIMATION)
+    .goes_by_address(&[0x0040_f6e0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.register(0x0040_f6e0, no_op);
@@ -3823,6 +3843,7 @@ fn animation_sequence_multiple_to_play() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0048_7f50, 0x0063_17a0, 0x007b_52d0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.register(0x0063_17a0, second);
@@ -3844,6 +3865,7 @@ fn animation_sequence_multiple_corresponding() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0041_3f40, 0x0063_17a0, 0x007b_52d0, 0x00ec_6380])
     .inputs(&[Input::Of(&[0, 5, 6])])
     .setup(|e, case| {
         anim_object_pages(e);
@@ -3881,6 +3903,7 @@ fn animation_sequence_multiple_index_and_get() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0063_17a0, 0x007b_52d0])
     .inputs(&[Input::Of(&[0x0700_0000, 0x0700_0010, 0xdead])])
     .setup(|e, case| {
         e.register(0x0063_17a0, second);
@@ -3916,6 +3939,7 @@ fn animation_sequence_multiple_index_and_get() {
 fn animation_small_node_accessors() {
     Diff::new(entry!(0x0049_02f0, anim_object::node_set_flag(Ptr<_>, u8)))
         .family(&animation::ANIMATION)
+        .goes_by_address(&[0x0043_b370])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.register(0x0043_b370, no_op);
@@ -4011,6 +4035,7 @@ fn animation_object_setup_null() {
         anim_object::animation_setup(Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, bool) -> bool
     ))
     .family(&animation::ANIMATION)
+    .goes_by_address(&[0x0040_4eb0, 0x0040_4ee0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         animation_object_pages(e);
@@ -4032,6 +4057,7 @@ fn animation_add_animation_null_group() {
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
     .family(&dispatch::DISPATCH)
+    .goes_by_address(&[0x0055_85e0])
     .inputs(&[Input::Word, Input::Flag])
     .setup(|e, case| {
         e.map(0x0400_0000, 0x1000);

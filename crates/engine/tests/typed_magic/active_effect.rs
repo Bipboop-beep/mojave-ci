@@ -150,6 +150,7 @@ fn insert_keeps_the_list_in_order() {
         effect::bs_simple_list_active_effect_insert(Ptr, u32, u32)
     ))
     .family(&magic::MAGIC)
+    .goes_by_address(&[0x0040_1000, 0x0047_0440])
     .inputs(&[Input::Of(&[0, 5, 15, 25]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         world(e);
@@ -198,6 +199,7 @@ fn copy_makes_a_new_effect_and_copies_its_data() {
         effect::active_effect_copy(Ptr<effect::ActiveEffect>) -> u32
     ))
     .family(&magic::MAGIC)
+    .goes_by_address(&[0x0040_1000])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         world(e);
@@ -270,6 +272,7 @@ fn finalize_reevaluates_only_when_allowed() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x007d_f210, 0x0080_41a0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         world(e);
@@ -291,6 +294,7 @@ fn dispel_marks_done_and_updates_when_asked() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x007d_f210, 0x0080_41a0])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         world(e);
@@ -315,6 +319,7 @@ fn find_blocking_effect_checks_the_target_and_the_spells() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0083_3c20])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, c| {
         world(e);
@@ -366,6 +371,7 @@ fn re_evaluate_needs_a_boundary_unless_forced() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x007d_f210, 0x0080_41a0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0x3f80_0000, 0x4000_0000, 0x0000_0000]),
@@ -421,6 +427,17 @@ fn update_advances_starts_and_finishes_the_effect() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x004f_d3e0,
+        0x006b_9130,
+        0x0070_2360,
+        0x007d_f1d0,
+        0x007d_f1f0,
+        0x007d_f210,
+        0x0080_41a0,
+        0x0082_5c00,
+        0x008c_7aa0,
+    ])
     .inputs(&[
         Input::Of(&[
             0, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 0x1ff, 0xfff, 0xaaa, 0x555,
@@ -632,6 +649,7 @@ fn adjust_effectiveness_scales_or_clamps_the_magnitude() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0049_5460, 0x0069_3d50, 0x007d_f1f0, 0x0082_5c00])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::F32])
     .setup(|e, c| {
         world(e);
