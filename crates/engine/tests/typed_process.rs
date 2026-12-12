@@ -718,7 +718,7 @@ fn process_hour_rounding() {
 // ---- The clean-up when a reference goes away (`0096f600`, `00976680`) ----
 
 /// The exe functions the clean-up calls by address, each a stand-in that logs its words and answers
-/// from [`FORGET_ANSWERS`] by its index here, but the AI family's (indexes 3, 5, 8, 14, 15, 17, 21, 25,
+/// from [`FORGET_ANSWERS`] by its index here, but the AI family's (indexes 3, 5, 8, 14, 15, 17, 21, 24, 25,
 /// 33 and 34), which run as themselves: their answers are still drawn, so the others' stay. The
 /// package target (`00881650`, index 3) reads the process's +0xc, which holds its answer
 /// ([`forget_actor`]); the others answer from the stand-ins and slots they ask, and the actors here
@@ -788,7 +788,7 @@ fn forget_callees(e: &mut Engine) {
     macro_rules! each {
         ($($i:literal)*) => { $( e.register(FORGET_CALLEES[$i], forget_callee::<$i>); )* };
     }
-    each!(0 1 2 4 6 7 9 10 11 12 13 16 18 19 20 22 23 24 27 28 29 30 31 32 35 37);
+    each!(0 1 2 4 6 7 9 10 11 12 13 16 18 19 20 22 23 27 28 29 30 31 32 35 37);
     // The target setter takes the projectile out of the slot [`LEAVES_ITS_SLOT`] names,
     // once, as the array's removal (`0096aa40`) does: the level's tail one lower, the element at the
     // new tail moved into the slot (unless the slot is that last one) and the new tail's slot emptied.
@@ -1066,6 +1066,7 @@ fn process_null_out_target_ref() {
     .goes_by_address(&[0x005e_3fa0])
     .goes_by_address(&[0x0056_8ab0, 0x0057_bd60])
     .goes_by_address(&[0x0056_8ab0, 0x0057_bd60])
+    .goes_by_address(&[0x0067_f3c0])
     .max_cases(320)
     .inputs(&inputs)
     .setup(|e, case| {
@@ -1091,6 +1092,7 @@ fn process_reference_destructed() {
     .goes_by_address(&[0x0042_0ba0])
     .goes_by_address(&[0x0057_bd60])
     .goes_by_address(&[0x0057_bd60])
+    .goes_by_address(&[0x0044_4d00])
     .max_cases(160)
     .inputs(&forget_inputs())
     .setup(|e, case| {
@@ -1411,6 +1413,7 @@ fn process_update_process_lists() {
             0x00ec_75b1,
             0x00ec_7595,
         ])
+        .goes_by_address(&[0x0078_d200])
         .inputs(&[
             Input::Of(&FRAME_TIMES),
             Input::Of(&PASSED),
@@ -1615,6 +1618,7 @@ fn process_update_barks() {
         .common()
         .ignore_calls(&[0x0068_15c0, 0x0072_6070])
         .goes_by_address(&[0x0063_f7b0])
+        .goes_by_address(&[0x008d_6000])
         .inputs(&[
             Input::Of(&[0, 100, 1000]),
             Input::Flag,

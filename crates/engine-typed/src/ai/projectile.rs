@@ -3281,7 +3281,7 @@ pub fn fn_009bc870(e: &mut Engine, this: Ptr) -> bool {
     typed_call!(
         crate::forms::FAMILY,
         0x004f_d420,
-        crate::forms::methods::test(e, crate::word_as(this), 0x80u32)
+        crate::forms::methods::has_flags(e, crate::word_as(this), 0x80u32)
     )
 }
 
@@ -3637,7 +3637,7 @@ pub fn fn_009bf190(e: &mut Engine, this: Ptr<Projectile>) {
     if typed_call!(
         crate::forms::FAMILY,
         0x004f_d420,
-        crate::forms::methods::test(e, crate::word_as(base), 0x400u32)
+        crate::forms::methods::has_flags(e, crate::word_as(base), 0x400u32)
     ) {
         return;
     }
@@ -9119,7 +9119,7 @@ pub fn fn_009c2e60(e: &mut Engine, this: Ptr) -> bool {
     typed_call!(
         crate::forms::FAMILY,
         0x004f_d420,
-        crate::forms::methods::test(e, crate::word_as(this), 0x200u32)
+        crate::forms::methods::has_flags(e, crate::word_as(this), 0x200u32)
     )
 }
 

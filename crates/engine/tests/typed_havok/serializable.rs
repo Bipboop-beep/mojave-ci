@@ -15,7 +15,9 @@ pub(super) fn install(e: &mut Engine, table: u32) {
     const ACTION: u32 = 0x0102_016c;
     const BV_TREE: u32 = 0x0104_dbac;
     const BINARY_ACTION: u32 = 0x010c_5ef4;
+    const COLLECTION: u32 = 0x010c_44e4;
     for class in [
+        COLLECTION,
         table,
         SHAPE,
         CONVEX,

@@ -3,7 +3,7 @@
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 // Typed from 00401400
-pub fn bgs_dehydration_stage_invoke_dynamic_cast(e: &mut Engine, this: Ptr, source: Ptr) {
+pub fn bgs_dehydration_stage_invoke_cast(e: &mut Engine, this: Ptr, source: Ptr) {
     const TYPE_TES_FORM: u32 = 0x0118_3028;
     const TYPE_DEHYDRATION_STAGE: u32 = 0x0118_3004;
     const ARGUMENT: u32 = 8;
@@ -50,7 +50,7 @@ pub fn bgs_dehydration_stage_invoke_dynamic_cast(e: &mut Engine, this: Ptr, sour
 }
 
 // Typed from 00401480
-pub fn bgs_dehydration_stage_test_dynamic_cast(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
+pub fn bgs_dehydration_stage_test_cast(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     const TYPE_TES_FORM: u32 = 0x0118_3028;
     const TYPE_DEHYDRATION_STAGE: u32 = 0x0118_3004;
     const ARGUMENT: u32 = 8;
@@ -899,7 +899,7 @@ pub fn tes_enchantable_form_save(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 0047bdd0
-pub fn bgs_touch_spell_form_invoke_rt_dynamic_cast(e: &mut Engine, this: Ptr, other: Ptr) {
+pub fn bgs_touch_spell_form_invoke_rt_cast(e: &mut Engine, this: Ptr, other: Ptr) {
     const TYPE_BASE_FORM_COMPONENT: u32 = 0x0118_3040;
     const TYPE_BGS_TOUCH_SPELL_FORM: u32 = 0x0118_6a8c;
     let source = engine_core::typed_call!(
@@ -940,7 +940,7 @@ pub fn bgs_touch_spell_form_invoke_rt_dynamic_cast(e: &mut Engine, this: Ptr, ot
 }
 
 // Typed from 0047be30
-pub fn bgs_touch_spell_form_test_rt_dynamic_cast(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
+pub fn bgs_touch_spell_form_test_rt_cast(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     const TYPE_BASE_FORM_COMPONENT: u32 = 0x0118_3040;
     const TYPE_BGS_TOUCH_SPELL_FORM: u32 = 0x0118_6a8c;
     let cast = engine_core::typed_call!(
@@ -1043,7 +1043,7 @@ pub fn tes_attack_damage_form_compare_component(e: &mut Engine, this: Ptr, other
 }
 
 // Typed from 0047fef0
-pub fn tesattackdamageform_query_dynamic_cast(e: &mut Engine, form: Ptr) -> u32 {
+pub fn tesattackdamageform_query_cast(e: &mut Engine, form: Ptr) -> u32 {
     const TYPE_TES_FORM: u32 = 0x0118_3028;
     const TYPE_ATTACK_DAMAGE_FORM: u32 = 0x0118_6c90;
     const SLOT: u32 = 0x10;
@@ -1603,7 +1603,7 @@ pub fn tes_race_form_compare_component(e: &mut Engine, this: Ptr, other: u32) ->
 }
 
 // Typed from 0048cce0
-pub fn tesscriptableform_invoke_rt_dynamic_cast(e: &mut Engine, this: Ptr, other: Ptr) {
+pub fn tesscriptableform_invoke_rt_cast(e: &mut Engine, this: Ptr, other: Ptr) {
     const TYPE_BASE_FORM_COMPONENT: u32 = 0x0118_3040;
     const TYPE_TES_SCRIPTABLE_FORM: u32 = 0x0118_3254;
     let source = engine_core::typed_call!(
@@ -1638,7 +1638,7 @@ pub fn tesscriptableform_invoke_rt_dynamic_cast(e: &mut Engine, this: Ptr, other
 }
 
 // Typed from 0048cd30
-pub fn tesscriptableform_test_rt_dynamic_cast(e: &mut Engine, this: Ptr, other: u32) -> bool {
+pub fn tesscriptableform_test_rt_cast(e: &mut Engine, this: Ptr, other: u32) -> bool {
     const TYPE_BASE_FORM_COMPONENT: u32 = 0x0118_3040;
     const TYPE_TES_SCRIPTABLE_FORM: u32 = 0x0118_3254;
     let source = engine_core::typed_call!(
@@ -1886,7 +1886,7 @@ pub fn testexture_compare_component(e: &mut Engine, this: Ptr, other: u32) -> bo
 }
 
 // Typed from 0048e960
-pub fn tesvalueform_update_rt_dynamic_cast(e: &mut Engine, this: Ptr, value: u32) {
+pub fn tesvalueform_update_rt_cast(e: &mut Engine, this: Ptr, value: u32) {
     const FIELD_4: u32 = 4;
     const TYPE_TES_VALUE_FORM: u32 = 0x0118_6b6c;
     const TYPE_TES_FORM: u32 = 0x0118_3028;
@@ -3152,7 +3152,7 @@ pub fn clear(e: &mut Engine, this: Ptr, mask: u32, value: u8) {
 }
 
 // Typed from 004fd420
-pub fn test(e: &mut Engine, this: Ptr, mask: u32) -> bool {
+pub fn has_flags(e: &mut Engine, this: Ptr, mask: u32) -> bool {
     let flags = engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x004e_a950,
@@ -3649,7 +3649,7 @@ pub fn invoke_form_flag_8(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 0050a240
-pub fn invoke_dynamic_cast(e: &mut Engine, this: Ptr, other: u32) {
+pub fn invoke_cast(e: &mut Engine, this: Ptr, other: u32) {
     const RECORD: u32 = 0x0118_3028;
     const RECORD_2: u32 = 0x0118_a260;
     const ARGUMENT: u32 = 0x20;
@@ -3738,7 +3738,7 @@ pub fn tes_form_copy_all_components_2(e: &mut Engine, this: Ptr, other: u32) {
 }
 
 // Typed from 0050acf0
-pub fn tes_form_test_dynamic_cast(e: &mut Engine, this: Ptr, other: u32) -> bool {
+pub fn tes_form_test_cast(e: &mut Engine, this: Ptr, other: u32) -> bool {
     const RECORD: u32 = 0x0118_3028;
     const RECORD_2: u32 = 0x0118_a280;
     let cast = engine_core::typed_call!(
@@ -4038,7 +4038,7 @@ pub fn tes_object_arma_save(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 005128e0
-pub fn tes_object_armo_invoke_rt_dynamic_cast(e: &mut Engine, this: Ptr, source: u32) {
+pub fn tes_object_armo_invoke_rt_cast(e: &mut Engine, this: Ptr, source: u32) {
     const TYPE_TES_FORM: u32 = 0x0118_3028;
     const TYPE_TES_OBJECT_ARMO: u32 = 0x0118_3a34;
     const FIELD_178: u32 = 0x178;
@@ -4077,7 +4077,7 @@ pub fn tes_object_armo_invoke_rt_dynamic_cast(e: &mut Engine, this: Ptr, source:
 }
 
 // Typed from 00512940
-pub fn tes_object_arma_test_rt_dynamic_cast(e: &mut Engine, this: Ptr, form: u32) -> bool {
+pub fn tes_object_arma_test_rt_cast(e: &mut Engine, this: Ptr, form: u32) -> bool {
     const TYPE_TES_FORM: u32 = 0x0118_3028;
     const TYPE_TES_OBJECT_ARMA: u32 = 0x0118_a620;
     const FIELD_178: u32 = 0x178;
@@ -5284,7 +5284,7 @@ pub fn destruct_5(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
 }
 
 // Typed from 0058eb30
-pub fn bgsimpactdataset_invoke_dynamic_cast(e: &mut Engine, this: Ptr, source: u32) {
+pub fn bgsimpactdataset_invoke_cast(e: &mut Engine, this: Ptr, source: u32) {
     const TYPE_TES_FORM: u32 = 0x0118_3028;
     const TYPE_IMPACT_DATA_SET: u32 = 0x0118_62dc;
     const SLOTS: u32 = 0x1c;
@@ -5322,7 +5322,7 @@ pub fn bgsimpactdataset_invoke_dynamic_cast(e: &mut Engine, this: Ptr, source: u
 }
 
 // Typed from 0058eb90
-pub fn bgsimpactdataset_test_dynamic_cast(e: &mut Engine, this: Ptr, other: u32) -> bool {
+pub fn bgsimpactdataset_test_cast(e: &mut Engine, this: Ptr, other: u32) -> bool {
     const TYPE_TES_FORM: u32 = 0x0118_3028;
     const TYPE_IMPACT_DATA_SET: u32 = 0x0118_62dc;
     const SLOTS: u32 = 0x1c;
@@ -6515,7 +6515,7 @@ pub fn tes_hair_save(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 005fde80
-pub fn tes_hair_update_dynamic_cast(e: &mut Engine, this: Ptr, source: u32) {
+pub fn tes_hair_update_cast(e: &mut Engine, this: Ptr, source: u32) {
     const CAST_SOURCE: u32 = 0x0118_3028;
     const HAIR_TYPE: u32 = 0x0118_63a0;
     const FIELD_48: u32 = 0x48;
@@ -6544,7 +6544,7 @@ pub fn tes_hair_update_dynamic_cast(e: &mut Engine, this: Ptr, source: u32) {
 }
 
 // Typed from 005fded0
-pub fn tes_hair_test_dynamic_cast(e: &mut Engine, this: Ptr, form: u32) -> bool {
+pub fn tes_hair_test_cast(e: &mut Engine, this: Ptr, form: u32) -> bool {
     const CAST_SOURCE: u32 = 0x0118_3028;
     const HAIR_TYPE: u32 = 0x0118_63a0;
     const FIELD_48: u32 = 0x48;
@@ -6655,7 +6655,7 @@ pub fn invoke_holder(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 005fe470
-pub fn tes_idle_form_update_dynamic_cast(e: &mut Engine, this: Ptr, source: u32) {
+pub fn tes_idle_form_update_cast(e: &mut Engine, this: Ptr, source: u32) {
     const CAST_SOURCE: u32 = 0x0118_3028;
     const IDLE_FORM_TYPE: u32 = 0x0118_6a18;
     const FIELD_38: u32 = 0x38;
@@ -8543,11 +8543,8 @@ pub fn allocate_words(e: &mut Engine, count: u32) -> Ptr {
 
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
-        entry!(
-            0x0040_1400,
-            bgs_dehydration_stage_invoke_dynamic_cast(Ptr, Ptr)
-        ),
-        entry!(0x0040_1480, bgs_dehydration_stage_test_dynamic_cast(Ptr, Ptr) -> bool),
+        entry!(0x0040_1400, bgs_dehydration_stage_invoke_cast(Ptr, Ptr)),
+        entry!(0x0040_1480, bgs_dehydration_stage_test_cast(Ptr, Ptr) -> bool),
         entry!(0x0040_e980, initialize_offset(Ptr, Ptr)),
         entry!(0x0040_ecd0, bs_extra_data_destruct(Ptr, u32) -> Ptr),
         entry!(0x0043_8c10, invoke_add_chunk_byte(Ptr)),
@@ -8613,15 +8610,12 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0047_b560, bgs_pickup_putdown_sounds_save(Ptr)),
         entry!(0x0047_b8a0, bgs_repair_item_list_save(Ptr)),
         entry!(0x0047_bd70, tes_enchantable_form_save(Ptr)),
-        entry!(
-            0x0047_bdd0,
-            bgs_touch_spell_form_invoke_rt_dynamic_cast(Ptr, Ptr)
-        ),
-        entry!(0x0047_be30, bgs_touch_spell_form_test_rt_dynamic_cast(Ptr, Ptr) -> bool),
+        entry!(0x0047_bdd0, bgs_touch_spell_form_invoke_rt_cast(Ptr, Ptr)),
+        entry!(0x0047_be30, bgs_touch_spell_form_test_rt_cast(Ptr, Ptr) -> bool),
         entry!(0x0047_fd90, tes_animation_has_kf_files(Ptr) -> bool),
         entry!(0x0047_fe30, tes_attack_damage_form_copy_component(Ptr, Ptr)),
         entry!(0x0047_fe80, tes_attack_damage_form_compare_component(Ptr, Ptr) -> bool),
-        entry!(0x0047_fef0, tesattackdamageform_query_dynamic_cast(Ptr) -> u32),
+        entry!(0x0047_fef0, tesattackdamageform_query_cast(Ptr) -> u32),
         entry!(0x0048_0ad0, tesbipedmodelform_get_offset(Ptr, Ptr) -> bool),
         entry!(0x0048_0d50, tesbipedmodelform_clear_offset(Ptr, bool)),
         entry!(0x0048_1760, tescontainer_destruct(Ptr, u32) -> Ptr),
@@ -8645,18 +8639,15 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0048_b670, tesproduceform_invoke_memcpy(Ptr, u32)),
         entry!(0x0048_b870, tes_race_form_copy_component(Ptr, Ptr)),
         entry!(0x0048_b8c0, tes_race_form_compare_component(Ptr, u32) -> bool),
-        entry!(
-            0x0048_cce0,
-            tesscriptableform_invoke_rt_dynamic_cast(Ptr, Ptr)
-        ),
-        entry!(0x0048_cd30, tesscriptableform_test_rt_dynamic_cast(Ptr, u32) -> bool),
+        entry!(0x0048_cce0, tesscriptableform_invoke_rt_cast(Ptr, Ptr)),
+        entry!(0x0048_cd30, tesscriptableform_test_rt_cast(Ptr, u32) -> bool),
         entry!(0x0048_cf00, tes_sound_file_copy_component(Ptr, Ptr)),
         entry!(0x0048_cf50, tes_sound_file_compare_component(Ptr, Ptr) -> bool),
         entry!(0x0048_e370, tes_texture_save(Ptr, u32)),
         entry!(0x0048_e3b0, tes_texture_is_texture_chunk(u32) -> bool),
         entry!(0x0048_e4a0, testexture_copy_component(Ptr, u32)),
         entry!(0x0048_e4f0, testexture_compare_component(Ptr, u32) -> bool),
-        entry!(0x0048_e960, tesvalueform_update_rt_dynamic_cast(Ptr, u32)),
+        entry!(0x0048_e960, tesvalueform_update_rt_cast(Ptr, u32)),
         entry!(0x0048_e9e0, tes_value_form_save_game(Ptr, u32)),
         entry!(0x0048_ea10, tes_value_form_load_game(Ptr, u32, u32)),
         entry!(0x0049_37c0, tes_anim_group_is_aim_action(Ptr) -> u32),
@@ -8730,7 +8721,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x004f_c8c0, tes_form_test_flags_address(Ptr, u32) -> bool),
         entry!(0x004f_c940, query_offset_2(Ptr) -> u32),
         entry!(0x004f_c990, clear(Ptr, u32, u8)),
-        entry!(0x004f_d420, test(Ptr, u32) -> bool),
+        entry!(0x004f_d420, has_flags(Ptr, u32) -> bool),
         entry!(0x004f_e560, init_item_invoke_offset(Ptr)),
         entry!(0x004f_e5a0, tes_form_copy_all_components(Ptr, u32)),
         entry!(0x004f_e5e0, tes_form_test_record(Ptr, u32) -> bool),
@@ -8760,10 +8751,10 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0050_9d60, get_limit_2(Ptr, u8) -> bool),
         entry!(0x0050_9da0, get_limit_3(Ptr, u8) -> bool),
         entry!(0x0050_9f50, invoke_form_flag_8(Ptr)),
-        entry!(0x0050_a240, invoke_dynamic_cast(Ptr, u32)),
+        entry!(0x0050_a240, invoke_cast(Ptr, u32)),
         entry!(0x0050_a550, get_offset_11(Ptr) -> u32),
         entry!(0x0050_acb0, tes_form_copy_all_components_2(Ptr, u32)),
-        entry!(0x0050_acf0, tes_form_test_dynamic_cast(Ptr, u32) -> bool),
+        entry!(0x0050_acf0, tes_form_test_cast(Ptr, u32) -> bool),
         entry!(0x0050_ad40, tes_lev_creature_init_item(Ptr)),
         entry!(0x0050_b890, init_item_invoke_form_skips_init(Ptr)),
         entry!(0x0050_c990, fld1_construct(Ptr)),
@@ -8777,11 +8768,8 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0051_1d10, start_form_invoke_start_form(Ptr)),
         entry!(0x0051_2030, tes_object_arma_init_item(Ptr)),
         entry!(0x0051_2840, tes_object_arma_save(Ptr)),
-        entry!(
-            0x0051_28e0,
-            tes_object_armo_invoke_rt_dynamic_cast(Ptr, u32)
-        ),
-        entry!(0x0051_2940, tes_object_arma_test_rt_dynamic_cast(Ptr, u32) -> bool),
+        entry!(0x0051_28e0, tes_object_armo_invoke_rt_cast(Ptr, u32)),
+        entry!(0x0051_2940, tes_object_arma_test_rt_cast(Ptr, u32) -> bool),
         entry!(0x0051_4fd0, tesobjectbook_query_to_actor_value(Ptr) -> u32),
         entry!(0x0051_5290, invoke_offset(Ptr, u32)),
         entry!(0x0051_52e0, invoke_offset_2(Ptr, u32, u32)),
@@ -8834,8 +8822,8 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0058_dc90, bgs_impact_data_update_memset(Ptr)),
         entry!(0x0058_e730, bgsimpactdata_invoke_offset(Ptr)),
         entry!(0x0058_e800, destruct_5(Ptr, u32) -> u32),
-        entry!(0x0058_eb30, bgsimpactdataset_invoke_dynamic_cast(Ptr, u32)),
-        entry!(0x0058_eb90, bgsimpactdataset_test_dynamic_cast(Ptr, u32) -> bool),
+        entry!(0x0058_eb30, bgsimpactdataset_invoke_cast(Ptr, u32)),
+        entry!(0x0058_eb90, bgsimpactdataset_test_cast(Ptr, u32) -> bool),
         entry!(0x0058_f880, bgsimpactdataset_construct(Ptr, u32) -> Ptr),
         entry!(0x0058_f960, bgsimpactdataset_destruct(Ptr)),
         entry!(0x0059_2cc0, bgstextureset_invoke_set_string(Ptr, i32, Ptr)),
@@ -8916,12 +8904,12 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x005f_d5c0, tesfaction_invoke_form_save_game(Ptr, u32)),
         entry!(0x005f_d610, tesfaction_invoke_form_load_game(Ptr, u32, u32)),
         entry!(0x005f_dc50, tes_hair_save(Ptr)),
-        entry!(0x005f_de80, tes_hair_update_dynamic_cast(Ptr, u32)),
-        entry!(0x005f_ded0, tes_hair_test_dynamic_cast(Ptr, u32) -> bool),
+        entry!(0x005f_de80, tes_hair_update_cast(Ptr, u32)),
+        entry!(0x005f_ded0, tes_hair_test_cast(Ptr, u32) -> bool),
         entry!(0x005f_df40, tes_hair_get_offset(Ptr) -> bool),
         entry!(0x005f_e0f0, get_offset_15(Ptr) -> u32),
         entry!(0x005f_e400, invoke_holder(Ptr)),
-        entry!(0x005f_e470, tes_idle_form_update_dynamic_cast(Ptr, u32)),
+        entry!(0x005f_e470, tes_idle_form_update_cast(Ptr, u32)),
         entry!(0x005f_e770, update_allocate(Ptr) -> u32),
         entry!(0x005f_f160, tes_idle_form_get_idle_anim_group_section(Ptr) -> u32),
         entry!(0x005f_f190, tesidleform_initialize_c_anim_data(Ptr, u32)),

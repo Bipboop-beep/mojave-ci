@@ -208,6 +208,7 @@ fn set_value() {
         string_maps::set_value(Ptr, u32, u32, u32)
     ))
     .families()
+    .goes_by_address(&[0x0040_4d80])
     .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 1, 6])])
     .setup(|e, case| {
         stand_ins(e);

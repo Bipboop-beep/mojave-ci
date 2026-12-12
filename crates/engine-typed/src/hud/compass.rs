@@ -419,9 +419,17 @@ fn blink_curve(
 pub fn blink_tile(e: &mut Engine, tile: Ptr, period: f32, amplitude: f32) {
     user_trait(e, BLINK_GUARD, 1, BLINK_ALPHA_DOWN, ALPHA_DOWN_NAME);
     let t = tile.addr();
-    let longest = setting(e, BLINK_LONGEST).wrapping_mul(setting(e, BLINK_LONGEST));
-    let shortest = setting(e, BLINK_SHORTEST).wrapping_mul(setting(e, BLINK_SHORTEST));
-    let breakpoint = setting(e, BLINK_BREAKPOINT).wrapping_mul(setting(e, BLINK_BREAKPOINT));
+    let mut duration = |at| {
+        let value = setting(e, at);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0077_f9c0,
+            crate::interface::lifecycle::hudmainmenu_square(e, value)
+        )
+    };
+    let longest = duration(BLINK_LONGEST);
+    let shortest = duration(BLINK_SHORTEST);
+    let breakpoint = duration(BLINK_BREAKPOINT);
     let mut period = period;
     if f64::from(period) > exact(longest) {
         period = as_float(longest);

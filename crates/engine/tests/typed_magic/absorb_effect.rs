@@ -426,6 +426,7 @@ fn start3d_builds_the_bolt_between_the_spines() {
         ])
         .goes_by_address(&[0x0044_8a80])
         .goes_by_address(&[0x0043_8170])
+        .goes_by_address(&[0x0043_8170])
         .setup(|e, _| {
             globals(e);
             pointers(e);

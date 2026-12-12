@@ -6340,6 +6340,10 @@ mod tests {
         ];
         for (init, inflate, message) in cases {
             let mut e = engine3();
+            e.register(FREE_DECOMPRESSED_FORM, |e, a| {
+                fn_00473960(e, Ptr::new(a[0]));
+                Ret::default()
+            });
             zlib_doubles(&mut e, init, inflate, b"x");
             let mut data = 5u32.to_le_bytes().to_vec();
             data.extend_from_slice(&[0; 8]);

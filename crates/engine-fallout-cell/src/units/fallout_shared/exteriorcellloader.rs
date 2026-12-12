@@ -1034,9 +1034,10 @@ mod tests {
     }
 
     fn assert_empty_walk(log: &[(u32, Vec<u32>)]) {
-        assert_eq!(log.len(), 2);
-        assert_eq!(log[0].0, 0x006e_bde0);
-        assert_eq!(log[1].0, 0x0052_8800);
+        assert_eq!(log.len(), 3);
+        assert_eq!(log[0].0, 0x0052_8c70);
+        assert_eq!(log[1].0, 0x006e_bde0);
+        assert_eq!(log[2].0, 0x0052_8800);
     }
 
     #[test]
@@ -1124,6 +1125,7 @@ mod tests {
         assert_eq!(
             log.iter().map(|(address, _)| *address).collect::<Vec<_>>(),
             [
+                0x0052_8c70,
                 0x006e_bde0,
                 0x0052_8cb0,
                 0x0090_6570,
@@ -1156,6 +1158,7 @@ mod tests {
         assert_eq!(
             log.iter().map(|(address, _)| *address).collect::<Vec<_>>(),
             [
+                0x0052_8c70,
                 0x006e_bde0,
                 0x0052_8cb0,
                 0x0090_6570,
@@ -1342,6 +1345,7 @@ mod tests {
         assert_eq!(
             log.iter().map(|(address, _)| *address).collect::<Vec<_>>(),
             [
+                0x0052_8c70,
                 0x006e_bde0,
                 0x0052_8cb0,
                 0x0090_6570,
@@ -1571,6 +1575,7 @@ mod tests {
         assert_eq!(
             log.iter().map(|(a, _)| *a).collect::<Vec<_>>(),
             [
+                0x0052_8c70,
                 0x006e_bde0,
                 0x0052_8cb0,
                 0x0090_6570,

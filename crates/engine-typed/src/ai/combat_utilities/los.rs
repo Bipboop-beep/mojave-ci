@@ -1064,7 +1064,7 @@ pub fn is_projectile_lobbed(e: &mut Engine, this: Ptr) -> bool {
     typed_call!(
         crate::forms::FAMILY,
         0x004f_d420,
-        crate::forms::methods::test(e, crate::word_as(this), 1u32)
+        crate::forms::methods::has_flags(e, crate::word_as(this), 1u32)
     )
 }
 

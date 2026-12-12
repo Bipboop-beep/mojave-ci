@@ -471,6 +471,7 @@ fn area_bound_build_walls() {
     .with(wall_locals)
     .trees()
     .family(&CELL_REFS)
+    .goes_by_address(&[0x005d_be10])
     .inputs(WALL_INPUTS)
     .float_sweep(2 * FLOAT_SWEEP)
     .ignore_calls(IN_PLACE)
@@ -658,6 +659,7 @@ fn box_locals(diff: Diff) -> Diff {
         .local_at(0x0062_85e0, 1, 0x10)
         .local_at(0x0062_85e0, 2, 0x10)
         .local_at(0x0056_ded0, 0, 0x40)
+        .local_at(0x0056_df00, 0, 0x40)
         .local_at(0x0062_1990, 0, 0x30)
         .local_at(0x0062_86a0, 1, 0x40)
         .local_at(0x0062_86a0, 3, 0x20)
@@ -679,6 +681,7 @@ fn area_bound_loaded_bounds() {
     .trees()
     .local_at(0x0045_89c0, 0, 0x10)
     .goes_by_address(&[0x0045_89c0, 0x0053_7b30, 0x0062_9ab0])
+    .goes_by_address(&[0x0043_7c10, 0x0045_1010, 0x004a_3a40, 0x0062_86d0])
     .inputs(BOX_INPUTS)
     .float_sweep(4 * FLOAT_SWEEP)
     .ignore_calls(IN_PLACE)
@@ -1135,6 +1138,7 @@ fn area_bound_update() {
         0x0062_9ab0,
         0x0062_9f10,
     ])
+    .goes_by_address(&[0x005d_be10, 0x0062_86d0])
     .inputs(UPDATE_INPUTS)
     .float_sweep(FLOAT_SWEEP)
     .ignore_calls(IN_PLACE)

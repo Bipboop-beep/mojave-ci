@@ -1099,7 +1099,7 @@ pub fn get_field_74(_e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 00cc1280
-pub fn return_constant_00cc1280(_e: &mut Engine) -> u32 {
+pub fn get_static_object_address(_e: &mut Engine) -> u32 {
     const RECORD: u32 = 0x0126_8590;
     RECORD
 }
@@ -1960,7 +1960,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00ca_95e0, hk_base_object_destruct(Ptr)),
         entry!(0x00ca_9600, get_field_10(Ptr) -> u32),
         entry!(0x00ca_c900, get_field_74(Ptr) -> Ptr),
-        entry!(0x00cc_1280, return_constant_00cc1280() -> u32),
+        entry!(0x00cc_1280, get_static_object_address() -> u32),
         entry!(0x00d2_c7e0, hkp_action_construct(Ptr, u32) -> Ptr),
         entry!(0x00d5_4e60, bhk_height_field_shape_dtor(Ptr)),
         entry!(0x00d8_7910, hk_semaphore_clear(Ptr) -> Ptr),

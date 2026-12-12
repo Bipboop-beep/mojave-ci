@@ -4442,6 +4442,7 @@ fn library_construct_float_ini_setting() {
         library::construct_float_ini_setting(Ptr, u32, u32) -> Ptr
     ))
     .library_case()
+    .goes_by_address(&[0x0040_e130])
     .inputs(&[Input::Word, Input::F32])
     .setup(|e, case| {
         let _ = world(e, true);

@@ -597,6 +597,7 @@ fn clouds_initialize_takes_the_geometry_children_as_layers() {
             0x0063_40e0,
         ])
         .goes_by_address(&[0x0043_b230])
+        .goes_by_address(&[0x0043_cfd0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             let loaded = case.word(0) != 0;
@@ -1109,6 +1110,13 @@ fn clouds_update_moves_blends_and_hides_the_layers() {
         ])
         .goes_by_address(&[0x0064_47d0])
         .goes_by_address(&[0x0043_b1b0, 0x0064_47d0])
+        .goes_by_address(&[
+            0x0040_37b0,
+            0x0040_37d0,
+            0x0040_8da0,
+            0x0043_8170,
+            0x009c_8680,
+        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(|e, case| clouds_update_rig(e, case.word(0)))
         .run()
@@ -2073,6 +2081,7 @@ fn atmosphere_initialize_makes_the_quad_and_sets_the_fog() {
     .goes_by_address(&[0x0043_b230, 0x0049_02f0])
     .goes_by_address(&[0x0043_c490])
     .goes_by_address(&[0x0043_c490])
+    .goes_by_address(&[0x0043_cfd0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let scenario = case.word(0);
@@ -2174,6 +2183,7 @@ fn atmosphere_update_sets_the_fog_and_the_camera() {
     .goes_by_address(&[0x008d_0600, 0x009a_5480, 0x009c_1a50])
     .goes_by_address(&[0x0050_d100, 0x005b_fbd0])
     .goes_by_address(&[0x0049_ed90, 0x004e_45e0, 0x0050_d100, 0x005b_fbd0])
+    .goes_by_address(&[0x005b_f9a0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6]), Input::F32])
     .setup(|e, case| {
         let scenario = case.word(0);
@@ -3119,6 +3129,7 @@ fn precipitation_update_reloads_and_scales() {
     ])
     .goes_by_address(&[0x005f_5f80, 0x0064_47d0])
     .goes_by_address(&[0x005f_5f80, 0x0064_47d0])
+    .goes_by_address(&[0x0054_95f0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         let scenario = case.word(0);
@@ -3303,6 +3314,7 @@ fn sun_initialize_builds_the_quads_the_light_and_the_pick() {
             0x004b_c2e0,
             0x0053_7e90,
         ])
+        .goes_by_address(&[0x0050_dd20])
         .setup(|e, _| {
             quiet_all(
                 e,
@@ -3756,6 +3768,7 @@ fn precipitation_child_builder_quads_with_a_box_emitter() {
     .family(&SKY)
     .goes_by_address(BUILD_GOES_BY_ADDRESS)
     .goes_by_address(&[0x004a_7bd0, 0x0050_81b0, 0x0075_9450])
+    .goes_by_address(&[0x0053_9ef0, 0x005a_8060])
     .inputs(&[Input::Of(&[1])])
     .setup(|e, case| {
         let scene = build_scene(e, 0, BUILD_BOX_RTTI);
@@ -3774,6 +3787,7 @@ fn precipitation_child_builder_model_with_a_sphere_emitter() {
     .family(&SKY)
     .goes_by_address(BUILD_GOES_BY_ADDRESS)
     .goes_by_address(&[0x004a_7bd0, 0x0050_81b0, 0x0075_9450])
+    .goes_by_address(&[0x0053_9ef0, 0x0054_95f0, 0x005a_8060])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, case| {
         let scene = build_scene(e, BUILD_MODEL_NODE_RTTI, BUILD_SPHERE_RTTI);
@@ -3818,6 +3832,7 @@ fn precipitation_child_builder_cylinder_and_mesh_emitters() {
     .family(&SKY)
     .goes_by_address(BUILD_GOES_BY_ADDRESS)
     .goes_by_address(&[0x004a_7bd0, 0x0050_81b0, 0x0075_9450])
+    .goes_by_address(&[0x0053_9ef0, 0x005a_8060])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, case| {
         let scene = build_scene(e, 0, BUILD_CYLINDER_RTTI);
@@ -3832,6 +3847,7 @@ fn precipitation_child_builder_cylinder_and_mesh_emitters() {
     .family(&SKY)
     .goes_by_address(BUILD_GOES_BY_ADDRESS)
     .goes_by_address(&[0x004a_7bd0])
+    .goes_by_address(&[0x0053_9ef0, 0x005a_8060])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, case| {
         let scene = build_scene(e, 0, BUILD_MESH_RTTI);

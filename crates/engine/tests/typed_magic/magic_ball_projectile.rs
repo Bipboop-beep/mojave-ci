@@ -634,6 +634,7 @@ fn init_3d_places_the_node_and_starts_the_sequence() {
         0x0065_3270,
     ])
     .goes_by_address(&[0x0043_8170])
+    .goes_by_address(&[0x0043_8170])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         world(e);
@@ -787,6 +788,7 @@ fn controller_setup_reuses_or_builds_one() {
         .goes_by_address(&[CONTROLLER_INFO_SET_WORLD])
         .goes_by_address(&[0x0057_b1d0])
         .goes_by_address(&[0x004a_3a20])
+        .goes_by_address(&[0x004a_3a20])
         .inputs(&[Input::Of(&[
             0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
         ])])
@@ -821,6 +823,7 @@ fn update_flies_and_stops_beyond_the_distance() {
             0x0093_06d0,
         ])
         .goes_by_address(&[0x0050_8100, 0x0050_8120])
+        .goes_by_address(&[0x0043_8170])
         .goes_by_address(&[0x0043_8170])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::F32])
         .setup(|e, case| {
@@ -904,6 +907,7 @@ fn explode_scales_moves_and_finds_targets() {
     .goes_by_address(&[0x0081_f000, 0x008c_e390])
     .goes_by_address(&[0x004f_d400])
     .goes_by_address(&[PROJECTILE_EFFECT_ITEM])
+    .goes_by_address(&[0x0043_8170])
     .goes_by_address(&[0x0043_8170])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .goes_by_address(&[
@@ -1026,12 +1030,40 @@ fn init_load_game_remakes_the_light() {
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1460, 0x008d_6f30])
     .goes_by_address(&[0x004f_d3c0, 0x004f_d400])
+    .goes_by_address(&[
+        0x0048_39c0,
+        0x0093_1850,
+        0x0093_2490,
+        0x0096_d450,
+        0x0096_d470,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
         e.register(0x0048_39c0, |_, _| Ret::default());
         world(e);
         let word = case.word(0);
-        let this = object(e, &[(0x1d0, 0x0300_01d0), (0x1f4, 0x0300_01f4)]);
+        const ITEM_BY_ID: u32 = 0x0040_a250;
+        const AV_EFFECT: u32 = 0x0040_a300;
+        const INIT_REFERENCE: u32 = 0x0055_f5f0;
+        const DEFER_DELETE: u32 = 0x0085_a3d0;
+        e.register(DEFER_DELETE, ok);
+        const LOAD_SLOT: u32 = 0x1c8;
+        const LOAD: u32 = 0x0300_01c8;
+        const PROCESS_LISTS: u32 = 0x011e_0e80;
+        e.map(PROCESS_LISTS, 0x1000);
+        let spell = e.mem.alloc(0x40);
+        e.register_double(ITEM_BY_ID, move |_, _| ret(spell));
+        e.register(AV_EFFECT, |_, _| ret(0));
+        e.register(INIT_REFERENCE, ok);
+        e.register(LOAD, ok);
+        let this = object(
+            e,
+            &[
+                (LOAD_SLOT, LOAD),
+                (0x1d0, 0x0300_01d0),
+                (0x1f4, 0x0300_01f4),
+            ],
+        );
         let node = if word & 8 != 0 { e.mem.alloc(0x100) } else { 0 };
         e.register_double(0x0300_01d0, move |_, _| ret(node));
         let position = e.mem.alloc(0x10);
@@ -1110,6 +1142,7 @@ fn finish_init_load_game_sets_the_collision_filter() {
         0x0093_1ed0,
         0x0093_2520,
     ])
+    .goes_by_address(&[0x004a_39f0, 0x004a_3a20, 0x005d_be10])
     .goes_by_address(&[0x004a_39f0, 0x004a_3a20, 0x005d_be10])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {

@@ -162,6 +162,7 @@ mod b023_tests {
         assert_eq!(
             calls(&mut e, 0x004f_fba0),
             vec![
+                (0x004f_fc90, vec![this]),
                 (0x0048_3710, vec![this]),
                 (0x0050_1050, vec![this]),
                 (0x0046_ffb0, vec![this + 0x98]),

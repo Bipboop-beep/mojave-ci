@@ -4035,7 +4035,6 @@ mod tests {
         FN_004ADDE0,
         FN_004ADE20,
         FN_004ADD50,
-        FN_004ADD70,
         FN_004AE250,
         FN_004AE790,
         FN_004AE8A0,
@@ -4045,7 +4044,6 @@ mod tests {
         FN_004AF240,
         FN_004AF490,
         FN_004AF950,
-        FN_004AFA20,
         FN_004AFA50,
         FN_004AFAD0,
         FN_004AFB20,
@@ -4384,12 +4382,14 @@ mod tests {
         }
         let calls = log(&mut e);
         let order = addresses(&calls);
-        assert_eq!(order[0], FN_004AFB80);
-        assert_eq!(order[1], LOCK_ENTER);
-        assert_eq!(order[order.len() - 2], LOCK_LEAVE);
-        assert_eq!(order[order.len() - 1], FN_004AFBA0);
-        assert_eq!(calls[0].1, vec![0x4444]);
-        assert_eq!(calls[1].1, vec![PART_LOCK, 0]);
+        assert_eq!(order[..3], [0x004a_aef0, FN_004AFB80, LOCK_ENTER]);
+        assert_eq!(
+            order[order.len() - 3..],
+            [LOCK_LEAVE, 0x004a_af10, FN_004AFBA0]
+        );
+        assert_eq!(calls[0].1, vec![loader]);
+        assert_eq!(calls[1].1, vec![0x4444]);
+        assert_eq!(calls[2].1, vec![PART_LOCK, 0]);
         assert_eq!(calls[calls.len() - 1].1, vec![0x4444]);
     }
 
@@ -6025,7 +6025,11 @@ mod tests {
         let second = slot_target(&e, process_map, 0);
         assert_eq!(
             calls,
-            vec![(first, vec![clone_map, 1]), (second, vec![process_map, 1])]
+            vec![
+                (0x004a_d1d0, vec![process.addr()]),
+                (first, vec![clone_map, 1]),
+                (second, vec![process_map, 1])
+            ]
         );
         // Null maps are left alone.
         e.set(process, NiCloningProcess::m_pkCloneMap, Ptr::NULL);
@@ -6699,7 +6703,10 @@ mod tests {
         log(&mut e);
         fn_004ade20(&mut e, Ptr::new(array));
         assert_eq!(e.mem.u32(array), NODE_ARRAY_VTABLE);
-        assert_eq!(log(&mut e), vec![(FN_004B0220, vec![0x3333])]);
+        assert_eq!(
+            log(&mut e),
+            vec![(0x004a_fc20, vec![array]), (FN_004B0220, vec![0x3333])]
+        );
         let again = block(&mut e, 0x10);
         e.mem.set_u32(again + 4, 0x4444);
         fn_004afc20(&mut e, Ptr::new(again));

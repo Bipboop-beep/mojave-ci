@@ -593,6 +593,7 @@ fn structs_008536d0() {
     .family(&save::SAVE)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1170, 0x0040_6d30, 0x0044_a670])
+    .goes_by_address(&[0x0048_2720])
     .inputs(&[Input::Of(&[0, 1, 2, 4, 8, 9, 0xe, 0xf, 0x10, 0x12, 0x16])])
     .setup(|e, c| {
         world(e);

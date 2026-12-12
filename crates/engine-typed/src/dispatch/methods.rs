@@ -1968,7 +1968,7 @@ pub fn get_offset_8(e: &mut Engine, this: Ptr) -> f32 {
 }
 
 // Typed from 00d5a4e0
-pub fn deleting_destructor_00d5a4e0(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
+pub fn destroy_and_free_sized_block(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const FIELD_10: u32 = 0x10;
     const FIELD_4: u32 = 4;
     const SLOT: u32 = 8;
@@ -2600,7 +2600,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00d5_4d70, get_offset_6(Ptr) -> f32),
         entry!(0x00d5_4db0, get_offset_7(Ptr) -> f32),
         entry!(0x00d5_4dd0, get_offset_8(Ptr) -> f32),
-        entry!(0x00d5_a4e0, deleting_destructor_00d5a4e0(Ptr, u8) -> Ptr),
+        entry!(0x00d5_a4e0, destroy_and_free_sized_block(Ptr, u8) -> Ptr),
         entry!(0x00e7_e7a0, destruct_9(Ptr, u8) -> Ptr),
         entry!(0x00e7_ed80, initialize_globals_5()),
         entry!(0x00e8_03f0, memory_manager_initialize_globals()),

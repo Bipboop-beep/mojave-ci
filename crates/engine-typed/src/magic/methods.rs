@@ -365,7 +365,7 @@ pub fn set_offset(e: &mut Engine, this: Ptr, mask: u32, set: u8) {
 }
 
 // Typed from 00409fd0
-pub fn magic_item_test_dynamic_cast(e: &mut Engine, this: Ptr, other: u32) -> bool {
+pub fn magic_item_test_cast(e: &mut Engine, this: Ptr, other: u32) -> bool {
     const TYPE_MAGIC_ITEM: u32 = 0x0118_3140;
     const TYPE_INGREDIENT_ITEM: u32 = 0x0118_39dc;
     const STEP: u32 = 0x30;
@@ -405,7 +405,7 @@ pub fn magic_item_test_dynamic_cast(e: &mut Engine, this: Ptr, other: u32) -> bo
 }
 
 // Typed from 0040a040
-pub fn magic_item_update_dynamic_cast(e: &mut Engine, this: Ptr, other: u32) {
+pub fn magic_item_update_cast(e: &mut Engine, this: Ptr, other: u32) {
     const TYPE_MAGIC_ITEM: u32 = 0x0118_3140;
     const TYPE_INGREDIENT_ITEM: u32 = 0x0118_39dc;
     const STEP: u32 = 0x30;
@@ -1969,7 +1969,7 @@ pub fn value_modifier_effect_query_operator_new(
 }
 
 // Typed from 0082d060
-pub fn vampirismeffect_test_rt_dynamic_cast(e: &mut Engine, _this: Ptr, target: u32) -> bool {
+pub fn vampirismeffect_test_rt_cast(e: &mut Engine, _this: Ptr, target: u32) -> bool {
     const TYPE_MAGIC_TARGET: u32 = 0x011a_0ef8;
     const TYPE_CHARACTER: u32 = 0x011a_0f14;
     engine_core::typed_call!(
@@ -2001,8 +2001,8 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0040_7020, create_form_of_type_construct(Ptr) -> Ptr),
         entry!(0x0040_9a30, get_offset(Ptr, u32) -> bool),
         entry!(0x0040_9aa0, set_offset(Ptr, u32, u8)),
-        entry!(0x0040_9fd0, magic_item_test_dynamic_cast(Ptr, u32) -> bool),
-        entry!(0x0040_a040, magic_item_update_dynamic_cast(Ptr, u32)),
+        entry!(0x0040_9fd0, magic_item_test_cast(Ptr, u32) -> bool),
+        entry!(0x0040_a040, magic_item_update_cast(Ptr, u32)),
         entry!(0x0040_c150, construct(Ptr, u32, u32) -> Ptr),
         entry!(0x0040_c5b0, magic_item_invoke_query(Ptr)),
         entry!(0x0040_c9d0, magic_item_object_init_item(Ptr)),
@@ -2077,6 +2077,6 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0082_76e0, reanimate_effect_revert(Ptr, u32)),
         entry!(0x0082_b8a0, value_and_conditions_effect_copy_data(Ptr, u32)),
         entry!(0x0082_bc30, value_modifier_effect_query_operator_new(u32, u32, u32) -> u32),
-        entry!(0x0082_d060, vampirismeffect_test_rt_dynamic_cast(Ptr, u32) -> bool),
+        entry!(0x0082_d060, vampirismeffect_test_rt_cast(Ptr, u32) -> bool),
     ]
 }

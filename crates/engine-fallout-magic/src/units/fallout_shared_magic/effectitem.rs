@@ -2346,6 +2346,7 @@ mod tests {
             e.call_log.take().unwrap(),
             vec![
                 (0x0043_8af0, vec![map.addr()]),
+                (0x0040_5370, vec![map.addr()]),
                 (0x0043_8af0, vec![map.addr()]),
                 (0x00aa_10f0, vec![0]),
             ]

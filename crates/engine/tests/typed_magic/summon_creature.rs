@@ -632,6 +632,7 @@ fn fits_when_nothing_is_in_the_way() {
         .goes_by_address(&[0x0056_09f0])
         .goes_by_address(&[0x0056_e090, 0x00c9_eec0])
         .goes_by_address(&[0x004a_39f0, 0x00c9_f420])
+        .goes_by_address(&[0x004a_39f0, 0x00c9_f420])
         .inputs(&[Input::Of(words)])
         .setup(|e, c| {
             let (this, target) = world(e);

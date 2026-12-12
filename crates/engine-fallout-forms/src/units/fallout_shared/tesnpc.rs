@@ -8995,7 +8995,8 @@ mod tests {
         w.e.mem.set_u8(0x011d_5a30 + 4, 0);
         started(&mut w.e);
         w.e.call(0x0060_56f0, &args![w.npc, w.actor]);
-        assert_eq!(w.e.call_log.as_ref().unwrap().len(), 2);
+        assert_eq!(w.e.call_log.as_ref().unwrap().len(), 3);
+        assert_eq!(w.e.call_log.as_ref().unwrap()[1], (0x0060_5d20, vec![]));
         // A null actor: nothing either.
         let mut w = head_world();
         started(&mut w.e);

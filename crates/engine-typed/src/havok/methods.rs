@@ -5547,7 +5547,7 @@ pub fn hk_buffered_stream_reader_tell(e: &mut Engine, this: Ptr) -> i32 {
 }
 
 // Typed from 00d2bbd0
-pub fn construct_buffer_00d2bbd0(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
+pub fn construct_stream_buffer(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
     const FIELD_10: u32 = 0x10;
     const ARGUMENT: u32 = 0x40;
     const FIELD_4: u32 = 4;
@@ -5572,7 +5572,7 @@ pub fn construct_buffer_00d2bbd0(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
 }
 
 // Typed from 00d2bc10
-pub fn destruct_buffer_00d2bc10(e: &mut Engine, this: Ptr) {
+pub fn destruct_stream_buffer(e: &mut Engine, this: Ptr) {
     const FIELD_10: u32 = 0x10;
     let block = e.mem.u32(this.addr());
     let router = engine_core::typed_call!(
@@ -7548,7 +7548,7 @@ pub fn prismatic_set_motor(e: &mut Engine, this: Ptr, motor: Ptr) {
 }
 
 // Typed from 00d4f8d0
-pub fn destructor_00d4f8d0(e: &mut Engine, this: Ptr) {
+pub fn destroy_prismatic_constraint_data(e: &mut Engine, this: Ptr) {
     const MOTOR: u32 = 0xac;
     const PRISMATIC_VTABLE: u32 = 0x010d_0b3c;
     const BASE_OBJECT_VTABLE: u32 = 0x0102_e388;
@@ -10310,7 +10310,7 @@ pub fn hk_bsd_socket_close(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00da2de0
-pub fn open_socket_00da2de0(e: &mut Engine, this: Ptr) -> bool {
+pub fn open_bsd_socket(e: &mut Engine, this: Ptr) -> bool {
     const SLOT: u32 = 0x10;
     const ARGUMENT: u32 = 2;
     const HANDLE: u32 = 0x20;
@@ -10381,7 +10381,7 @@ pub fn hk_bsd_socket_write(e: &mut Engine, this: Ptr, buffer: u32, length: u32) 
 }
 
 // Typed from 00da2eb0
-pub fn is_digit_00da2eb0(e: &mut Engine, character: u32, out: u32) -> u32 {
+pub fn socket_is_digit(e: &mut Engine, character: u32, out: u32) -> u32 {
     const STEP: u32 = 0x30;
     const LIMIT: u32 = 9;
     let digit = character.wrapping_sub(STEP) <= LIMIT;
@@ -10677,7 +10677,7 @@ pub fn hk_data_object_native_get_member_name(e: &mut Engine, this: Ptr, index: u
 }
 
 // Typed from 00dbd720
-pub fn section_array_bytes_00dbd720(e: &mut Engine, array: u32) -> u32 {
+pub fn packfile_section_array_bytes(e: &mut Engine, array: u32) -> u32 {
     const FIELD_4: u32 = 4;
     const STRIDE: u32 = 3;
     const SHIFT: u32 = 4;
@@ -12057,7 +12057,7 @@ pub fn get_offset_6(e: &mut Engine, this: Ptr) -> f32 {
 }
 
 // Typed from 00df71d0
-pub fn deleting_destructor_00df71d0(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
+pub fn delete_four_interface_object(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const STEP: u32 = 0xc;
     const RECORD: u32 = 0x010c_cfac;
     const STEP_2: u32 = 8;
@@ -12112,7 +12112,7 @@ pub fn ret_update_step(e: &mut Engine, _unused_1: u32, _unused_2: u32, job: Ptr)
 }
 
 // Typed from 00df8960
-pub fn deleting_destructor_00df8960(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
+pub fn delete_world_raycast_job(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const RECORD: u32 = 0x0101_e594;
     const FIELD_10: u32 = 0x10;
     const SLOT: u32 = 8;
@@ -12870,7 +12870,7 @@ pub fn hk_type_info_registry_install_table(e: &mut Engine, object: Ptr, _unused_
 }
 
 // Typed from 00dff470
-pub fn deleting_destructor_00dff470(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
+pub fn delete_six_interface_object(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const STEP: u32 = 0x14;
     const RECORD: u32 = 0x010c_3b8c;
     const STEP_2: u32 = 0x10;
@@ -15461,7 +15461,7 @@ pub fn hk_align_scene_to_node_options_scalar_deleting_destructor(
 }
 
 // Typed from 00e4e3c0
-pub fn deleting_destructor_00e4e3c0(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
+pub fn delete_kd_tree_raycast_job(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const DESTROYED_VTABLE: u32 = 0x010d_4050;
     const FIELD_10: u32 = 0x10;
     const SLOT: u32 = 8;
@@ -15985,8 +15985,8 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00d2_bb60, hk_buffered_stream_reader_seek_tell_supported(Ptr, u32) -> u32),
         entry!(0x00d2_bb80, hk_buffered_stream_reader_seek(Ptr, u32, u32) -> u32),
         entry!(0x00d2_bba0, hk_buffered_stream_reader_tell(Ptr) -> i32),
-        entry!(0x00d2_bbd0, construct_buffer_00d2bbd0(Ptr, u32) -> Ptr),
-        entry!(0x00d2_bc10, destruct_buffer_00d2bc10(Ptr)),
+        entry!(0x00d2_bbd0, construct_stream_buffer(Ptr, u32) -> Ptr),
+        entry!(0x00d2_bc10, destruct_stream_buffer(Ptr)),
         entry!(0x00d2_bcd0, hk_stdio_stream_reader_read(Ptr, u32, u32) -> i32),
         entry!(0x00d2_bd30, hk_stdio_stream_reader_seek(Ptr, u32, u32) -> u32),
         entry!(0x00d2_bd60, hkstdiostreamreader_construct(Ptr, u32) -> Ptr),
@@ -16121,7 +16121,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
             hkp_wheel_constraint_data_get_runtime_info(Ptr, u8, u32)
         ),
         entry!(0x00d4_f850, prismatic_set_motor(Ptr, Ptr)),
-        entry!(0x00d4_f8d0, destructor_00d4f8d0(Ptr)),
+        entry!(0x00d4_f8d0, destroy_prismatic_constraint_data(Ptr)),
         entry!(0x00d5_0c00, hkpgenericconstraintdata_construct(Ptr, u32) -> Ptr),
         entry!(
             0x00d5_3cf0,
@@ -16338,10 +16338,10 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00da_2560, hk_display_geometry_destructor(Ptr)),
         entry!(0x00da_2db0, hk_bsd_socket_is_ok(Ptr, u32) -> u32),
         entry!(0x00da_2dc0, hk_bsd_socket_close(Ptr)),
-        entry!(0x00da_2de0, open_socket_00da2de0(Ptr) -> bool),
+        entry!(0x00da_2de0, open_bsd_socket(Ptr) -> bool),
         entry!(0x00da_2e10, hk_bsd_socket_read(Ptr, u32, u32) -> i32),
         entry!(0x00da_2e60, hk_bsd_socket_write(Ptr, u32, u32) -> i32),
-        entry!(0x00da_2eb0, is_digit_00da2eb0(u32, u32) -> u32),
+        entry!(0x00da_2eb0, socket_is_digit(u32, u32) -> u32),
         entry!(0x00da_2f90, hk_bsd_socket_async_select(Ptr, u32, u32, u32) -> bool),
         entry!(
             0x00da_6de0,
@@ -16368,7 +16368,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00db_bb20, hk_data_object_native_is_valid(Ptr, i32) -> bool),
         entry!(0x00db_bb40, hk_data_object_native_get_member_value(Ptr, Ptr, u32) -> Ptr),
         entry!(0x00db_be30, hk_data_object_native_get_member_name(Ptr, u32) -> u32),
-        entry!(0x00db_d720, section_array_bytes_00dbd720(u32) -> u32),
+        entry!(0x00db_d720, packfile_section_array_bytes(u32) -> u32),
         entry!(0x00db_d730, sub_stream_is_ok(Ptr, u32) -> u32),
         entry!(0x00db_d750, sub_stream_write(Ptr, u32, u32) -> u32),
         entry!(0x00db_d760, sub_stream_flush(Ptr) -> u32),
@@ -16454,10 +16454,10 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00df_6b30, initialize_2(Ptr, Ptr, Ptr) -> Ptr),
         entry!(0x00df_6dd0, destruct_6(Ptr, u32) -> u32),
         entry!(0x00df_71c0, get_offset_6(Ptr) -> f32),
-        entry!(0x00df_71d0, deleting_destructor_00df71d0(Ptr, u8) -> Ptr),
+        entry!(0x00df_71d0, delete_four_interface_object(Ptr, u8) -> Ptr),
         entry!(0x00df_7210, initialize_offset_3(Ptr, Ptr) -> Ptr),
         entry!(0x00df_7a90, ret_update_step(u32, u32, Ptr) -> u32),
-        entry!(0x00df_8960, deleting_destructor_00df8960(Ptr, u8) -> Ptr),
+        entry!(0x00df_8960, delete_world_raycast_job(Ptr, u8) -> Ptr),
         entry!(0x00df_9470, hk_cpu_world_ray_cast_collector_destruct(Ptr, u8) -> Ptr),
         entry!(0x00df_b040, clear_2(Ptr, Ptr, u32, Ptr, Ptr) -> u32),
         entry!(
@@ -16495,7 +16495,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00df_f270, hk_array_destruct(Ptr, u32)),
         entry!(0x00df_f340, hk_string_ptr_destruct_7(Ptr, u32)),
         entry!(0x00df_f3e0, hk_type_info_registry_install_table(Ptr, u32)),
-        entry!(0x00df_f470, deleting_destructor_00dff470(Ptr, u8) -> Ptr),
+        entry!(0x00df_f470, delete_six_interface_object(Ptr, u8) -> Ptr),
         entry!(0x00df_f9b0, hk_string_ptr_destruct_8(Ptr, u32)),
         entry!(0x00df_fbe0, hk_string_ptr_destruct_9(Ptr, u32)),
         entry!(
@@ -16645,7 +16645,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00e4_7410, hkp_linear_parametric_curve_get_start(Ptr) -> f32),
         entry!(0x00e4_9100, get_step_4(Ptr, i32) -> i32),
         entry!(0x00e4_afa0, hk_align_scene_to_node_options_scalar_deleting_destructor(Ptr, u8) -> Ptr),
-        entry!(0x00e4_e3c0, deleting_destructor_00e4e3c0(Ptr, u8) -> Ptr),
+        entry!(0x00e4_e3c0, delete_kd_tree_raycast_job(Ptr, u8) -> Ptr),
         entry!(0x00e5_1da0, hk_calc_quantized_size(i32, Ptr) -> i32),
         entry!(0x00e5_3590, get_stride_3(Ptr, i32) -> Ptr),
         entry!(0x00e6_0660, get_step_5(Ptr) -> Ptr),

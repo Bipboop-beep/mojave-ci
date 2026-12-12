@@ -84,6 +84,7 @@ fn check_target_accepts_creatures_and_others_unless_00608d80() {
     ))
     .goes_by_address(&[0x0049_5460, 0x0082_2b40, 0x0087_f9f0])
     .goes_by_address(&[0x0060_8d80])
+    .goes_by_address(&[0x0060_8d80])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
     .max_cases(64)
     .setup(|e, case| {

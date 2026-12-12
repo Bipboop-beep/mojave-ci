@@ -5675,7 +5675,7 @@ pub fn tes_package_load_game(e: &mut Engine, this: Ptr, buffer: u32) {
 }
 
 // Typed from 009ee060
-pub fn dialoguepackage_invoke_rt_dynamic_cast(e: &mut Engine, this: Ptr, reference: u32) {
+pub fn dialoguepackage_invoke_rt_cast(e: &mut Engine, this: Ptr, reference: u32) {
     const TYPE_TES_FORM: u32 = 0x0118_3028;
     const TYPE_DIALOGUE_PACKAGE: u32 = 0x0119_9c3c;
     engine_core::typed_call!(
@@ -6413,10 +6413,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x009e_d330, destruct_7(Ptr)),
         entry!(0x009e_db60, tes_package_save_game(Ptr, u32)),
         entry!(0x009e_db90, tes_package_load_game(Ptr, u32)),
-        entry!(
-            0x009e_e060,
-            dialoguepackage_invoke_rt_dynamic_cast(Ptr, u32)
-        ),
+        entry!(0x009e_e060, dialoguepackage_invoke_rt_cast(Ptr, u32)),
         entry!(0x009f_0900, construct_8(Ptr) -> Ptr),
         entry!(0x009f_27a0, guard_actor_package_data_construct(Ptr) -> Ptr),
         entry!(0x009f_2830, guardpackage_destruct(Ptr)),

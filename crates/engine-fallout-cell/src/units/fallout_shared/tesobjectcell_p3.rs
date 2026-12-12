@@ -5312,9 +5312,11 @@ mod tests {
             addresses(&log),
             vec![
                 HOLDER_GET_WORLD,
+                0x0055_33c0,
                 HOLDER_GET_WORLD,
                 EMPTY_FUNCTION,
                 WORLD_SET_GRAVITY_VECTOR,
+                0x0055_33c0,
                 HOLDER_GET_WORLD,
                 EMPTY_FUNCTION,
                 HOLDER_FIELD_70_ADD
@@ -5341,9 +5343,11 @@ mod tests {
             addresses(&log),
             vec![
                 HOLDER_GET_WORLD,
+                0x0055_33c0,
                 HOLDER_GET_WORLD,
                 EMPTY_FUNCTION,
                 WORLD_SET_FIELD_A,
+                0x0055_33c0,
                 HOLDER_GET_WORLD,
                 EMPTY_FUNCTION
             ]
@@ -6571,13 +6575,14 @@ mod tests {
             e.mem.set_u32(at, 0xdead);
             start_log(&mut e);
             e.call(entry, &args![at]);
-            assert_eq!(
-                calls(&e),
-                vec![
-                    (LISTENER_MEMBER_DESTRUCT, vec![at + 0x0c]),
-                    (0x0055_4650, vec![at])
-                ]
-            );
+            let mut expected = vec![
+                (LISTENER_MEMBER_DESTRUCT, vec![at + 0x0c]),
+                (0x0055_4650, vec![at]),
+            ];
+            if entry != 0x0055_45f0 {
+                expected.insert(0, (0x0055_45f0, vec![at]));
+            }
+            assert_eq!(calls(&e), expected);
             assert_eq!(e.mem.u32(at), ENTITY_LISTENER_VTABLE);
         }
     }

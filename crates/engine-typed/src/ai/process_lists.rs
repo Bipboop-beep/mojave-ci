@@ -6183,7 +6183,7 @@ pub fn fn_00975300(e: &mut Engine, this: u32) -> bool {
     typed_call!(
         crate::forms::FAMILY,
         0x004f_d420,
-        crate::forms::methods::test(e, crate::word_as(this), 4u32)
+        crate::forms::methods::has_flags(e, crate::word_as(this), 4u32)
     )
 }
 

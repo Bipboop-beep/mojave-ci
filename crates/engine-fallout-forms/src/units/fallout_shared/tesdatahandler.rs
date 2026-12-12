@@ -9659,6 +9659,7 @@ mod tests {
 
         let mut expected: Vec<(u32, Vec<u32>)> = vec![
             (INVENTORY_CHANGES_DELETE, vec![0xb0b, 1]),
+            (0x0045_dfc0, vec![this.addr()]),
             (FILES_LIST_DESTROY, vec![this.addr() + 0x210]),
             (0x0045_df10, vec![0x0b1, 1]),
             (OBJECT_LIST_DESTRUCT, vec![0x0b1]),
@@ -9697,10 +9698,11 @@ mod tests {
         let log = e.call_log.clone().unwrap()[1..].to_vec();
         // Only the unconditional calls remain: the files list, the delete of
         // the (null) region data manager, and the member destructors.
-        assert_eq!(log[0], (FILES_LIST_DESTROY, vec![this.addr() + 0x210]));
-        assert_eq!(log[1], (OPERATOR_DELETE, vec![0]));
-        assert_eq!(log[2], (LIST_DESTRUCT, vec![this.addr() + 0x210]));
-        assert_eq!(log.len(), 66, "8 calls and the 58 list destructors");
+        assert_eq!(log[0], (0x0045_dfc0, vec![this.addr()]));
+        assert_eq!(log[1], (FILES_LIST_DESTROY, vec![this.addr() + 0x210]));
+        assert_eq!(log[2], (OPERATOR_DELETE, vec![0]));
+        assert_eq!(log[3], (LIST_DESTRUCT, vec![this.addr() + 0x210]));
+        assert_eq!(log.len(), 67, "9 calls and the 58 list destructors");
         for skipped in [
             INVENTORY_CHANGES_DELETE,
             OBJECT_LIST_DESTRUCT,
@@ -10057,12 +10059,16 @@ mod tests {
             (0x004c_1c40, vec![]),
             (0x0059_3210, vec![]),
             (0x0058_d710, vec![]),
+            (0x0046_0190, vec![]),
             (0x0061_a270, vec![]),
             (ARRAY_SIZE, vec![cells]),
             (ARRAY_AT, vec![cells, 0]),
             (ARRAY_AT, vec![cells, 1]),
             (ARRAY_RESET, vec![cells, 0]),
             (GARBAGE_COLLECTOR_CLEAR_ALL, vec![0]),
+            (0x0046_0090, vec![this.addr()]),
+            (0x0046_00b0, vec![this.addr()]),
+            (0x0046_00d0, vec![this.addr()]),
             (OBJECT_LIST_CLEAR, vec![0x0b1]),
             (ADDON_NODE_ARRAY_CLEAR, vec![this.addr() + 0x1ec]),
             (REGION_LIST_CLEAR, vec![0x0e6]),
@@ -10073,6 +10079,7 @@ mod tests {
             (CAMERA_PATH_MANAGER_DESTROY_ROOT_PATHS, vec![camera]),
             (0x0040_8de0, vec![]),
             (0x0066_f110, vec![]),
+            (0x0046_0160, vec![]),
         ];
         assert_eq!(other_calls, expected);
 
@@ -12998,13 +13005,13 @@ mod tests {
         assert_eq!(e.call(0x0046_9800, &args![this]).u32(), 0xff00_0802);
         assert_eq!(e.get(this, TESDataHandler::iNextID), 0xff00_0803);
         let log = log_without(&e, &[FORM_BY_ID, FORM_ID_IN_USE]);
-        assert_eq!(
-            log,
-            vec![
-                (FUNCTION_TIMER_ENTER, vec![FUNCTION_TIMER, GET_NEXT_ID_NAME]),
-                (FUNCTION_TIMER_LEAVE, vec![FUNCTION_TIMER]),
-            ]
-        );
+        let mut expected = vec![(FUNCTION_TIMER_ENTER, vec![FUNCTION_TIMER, GET_NEXT_ID_NAME])];
+        for id in 0xff00_0800..0xff00_0803 {
+            expected.push((0x0046_9760, vec![this.addr(), id]));
+            expected.push((0x0046_97a0, vec![this.addr()]));
+        }
+        expected.push((FUNCTION_TIMER_LEAVE, vec![FUNCTION_TIMER]));
+        assert_eq!(log, expected);
     }
 
     #[test]

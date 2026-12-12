@@ -854,7 +854,7 @@ pub fn script_set_item_value_function(e: &mut Engine, a: ScriptArgs) -> bool {
                 typed_call!(
                     crate::forms::FAMILY,
                     0x0048_e960,
-                    crate::forms::methods::tesvalueform_update_rt_dynamic_cast(
+                    crate::forms::methods::tesvalueform_update_rt_cast(
                         e,
                         crate::word_as(value_form),
                         crate::word_as(value)

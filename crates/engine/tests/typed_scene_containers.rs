@@ -350,6 +350,7 @@ fn form_large_array_delete() {
 fn form_large_primitive_array_delete() {
     Diff::new(entry!(0x0047_0410, containers::form_large_primitive_array_delete(Ptr, u32) -> Ptr))
         .deleting()
+        .goes_by_address(&[0x0046_4f40])
         .run()
         .assert_same();
 }
@@ -586,6 +587,7 @@ fn proxy_word() {
 fn proxy_list_count() {
     Diff::new(entry!(0x004a_e6a0, containers::proxy_list_count(Ptr) -> u32))
         .proxy()
+        .goes_by_address(&[0x004a_3a40])
         .run()
         .assert_same();
 }

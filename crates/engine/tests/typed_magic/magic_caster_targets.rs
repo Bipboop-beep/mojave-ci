@@ -298,6 +298,7 @@ fn the_area_collection_adds_the_player() {
         0x00ec_43fb,
     ])
     .goes_by_address(&[0x008d_6f30])
+    .goes_by_address(&[0x008d_6f30])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let w = case.word(0);

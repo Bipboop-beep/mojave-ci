@@ -1,4 +1,7 @@
+#[path = "motion.rs"]
+mod motion;
 use engine_core::{Engine, Ret};
+pub(super) use motion::set_position;
 
 const PHYSICS: u32 = 8;
 const BYTES: u32 = 0x80;
@@ -42,12 +45,6 @@ pub fn position(e: &mut Engine, controller: u32, vector: u32) {
     e.register(table + UNMARK, |_, _| Ret::default());
     let proxy = e.mem.alloc(BYTES);
     e.mem.set_u32(controller + PHYSICS, proxy);
-    const SHAPE_PHANTOM: u32 = 0x30;
-    const MOTION_STATE: u32 = 0x18;
-    const TRANSLATION: u32 = 0x30;
-    let phantom = e.mem.alloc(MOTION_STATE + 4);
-    e.mem.set_u32(proxy + SHAPE_PHANTOM, phantom);
-    e.mem
-        .set_u32(phantom + MOTION_STATE, vector.wrapping_sub(TRANSLATION));
+    set_position(e, proxy, vector);
     e.register(APPLIED_POSITION, |_, _| Ret::default());
 }

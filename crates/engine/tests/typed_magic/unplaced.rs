@@ -66,6 +66,7 @@ fn magic_save_items() {
         .family(&leaf::LEAVES)
         .family(&scene::SCENE)
         .goes_by_address(&[0x0048_5910])
+        .goes_by_address(&[0x0040_1500, 0x0048_5990, 0x0068_0910])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             const SWAP: u32 = 0x011c_54ba;
@@ -84,6 +85,8 @@ fn magic_save_items() {
             for (k, (&cursor, &has)) in cursors.iter().zip(items).enumerate() {
                 let item = if has {
                     let item = object(e, 0x24);
+                    const CONDITIONS: u32 = 0x1c;
+                    e.mem.set_u64(item + CONDITIONS, 0);
                     let setting = object(e, 0x20);
                     e.mem.set_u32(setting + 0xc, 0x0100_0000 + k as u32);
                     e.mem.set_u32(item + 0x14, setting);

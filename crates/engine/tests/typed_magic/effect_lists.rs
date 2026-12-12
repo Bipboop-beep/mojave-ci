@@ -828,6 +828,8 @@ fn magic_effect_list_copy_from() {
     .goes_by_address(&[0x0063_f7b0])
     .goes_by_address(&[0x0068_08b0, 0x0068_0fe0])
     .inputs(&[Input::Of(&[0, 2]), Input::Of(VARIANTS), Input::Of(&[0, 1])])
+    // Even a failed allocation is passed to AddEffect, which reads the new item's setting.
+    .expect_stops(|case| case.word(1) != 0 && case.word(2) != 0)
     .setup(|e, case| {
         let (x, list) = the_list(e, case);
         let source = list_variant(e, &x, case.word(1));

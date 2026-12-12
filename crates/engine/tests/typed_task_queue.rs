@@ -409,6 +409,7 @@ fn task_queue_scrap_array_construct_and_destruct() {
         .family(&task_queue::TASK_QUEUE)
         .goes_by_address(&[0x0040_1020])
         .goes_by_address(&[0x0082_2860])
+        .goes_by_address(&[0x0082_2580])
         .setup(|e, _| {
             world(e);
             array_world(e);
@@ -418,6 +419,7 @@ fn task_queue_scrap_array_construct_and_destruct() {
         .assert_same();
     Diff::new(entry!(0x0087_d230, arrays::scrap_array_destruct(Ptr)))
         .family(&task_queue::TASK_QUEUE)
+        .goes_by_address(&[0x006c_6200])
         .setup(|e, _| {
             world(e);
             array_world(e);
@@ -737,6 +739,7 @@ fn task_queue_deleting_destructors() {
     ))
     .family(&task_queue::TASK_QUEUE)
     .goes_by_address(&[0x0040_1030])
+    .goes_by_address(&[0x006c_6200])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         world(e);
@@ -751,6 +754,7 @@ fn task_queue_deleting_destructors() {
     ))
     .family(&task_queue::TASK_QUEUE)
     .goes_by_address(&[0x0040_1030])
+    .goes_by_address(&[0x0087_d480])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         world(e);
@@ -1349,6 +1353,7 @@ fn task_queue_global_queue() {
     // fn_0087b950: the global is set or null.
     Diff::new(entry!(0x0087_b950, interface::fn_0087b950()))
         .family(&task_queue::TASK_QUEUE)
+        .goes_by_address(&[0x007b_3fa0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             world(e);
@@ -1445,6 +1450,7 @@ fn task_queue_actor_havok_sync_task() {
     .family(&task_queue::TASK_QUEUE)
     .goes_by_address(&[0x0055_2490])
     .goes_by_address(&[0x0055_2490])
+    .goes_by_address(&[0x0084_4160])
     .inputs(&[Input::Of(&[0, 1]), Input::Word])
     .setup(|e, c| {
         world(e);
@@ -1474,6 +1480,7 @@ fn task_queue_expand_nodes() {
             0x006a_7ad0,
             0x006c_61b0,
         ])
+        .goes_by_address(&[0x006c_6200])
         .inputs(&[Input::Of(&[0, 1, 11]), Input::Of(&[0, 1, 1, 0, 1])])
         .setup(|e, c| {
             world(e);

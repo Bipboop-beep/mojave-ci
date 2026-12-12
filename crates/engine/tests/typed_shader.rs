@@ -3331,6 +3331,7 @@ fn register_object_typed_render_passes() {
     .family(&render::RENDER)
     .family(&pathing::PATHING)
     .family(&crt::CRT)
+    .goes_by_address(&[0x005b_f7b0])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(TWO_WAYS)])
     .translation_calls_plainly(&[
         0x00b9_9840,
@@ -8095,6 +8096,7 @@ static EVERY_PASS_TYPE: [u32; 0x2f0] = {
 fn select_pass() {
     Diff::new(entry!(0x00b7_af80, setups::select_pass(Ptr<_>, u32)))
         .pass_common()
+        .goes_by_address(&[0x00a5_f860])
         .inputs(&[Input::Of(&EVERY_PASS_TYPE), Input::Of(&[0, 1, 2, 3, 4])])
         .max_cases(0x2f0 * 5)
         .setup(|e, c| {
@@ -8357,6 +8359,7 @@ fn typed_slot_shader(e: &mut Engine, p: &PassW) -> u32 {
 fn begin_pass_typed_slots() {
     Diff::new(entry!(0x00b9_9390, batch::begin_pass(u32, u32)))
         .pass_common()
+        .goes_by_address(&[0x00a5_f860])
         .inputs(&[
             Input::Of(&[0x10, 0xca, 0xd1, 0xfc, 0xfd, 0x102, 0x250]),
             Input::Of(&[0, 1, 2]),
@@ -9439,6 +9442,7 @@ fn no_lighting_select_pass() {
     ))
     .common()
     .main_thread(0)
+    .goes_by_address(&[0x00a5_f860])
     .inputs(&[Input::Of(NO_LIGHTING_PASSES), Input::Of(&[0, 1, 2])])
     .max_cases(200)
     .setup(|e, c| {
@@ -16601,6 +16605,7 @@ fn water_pass_constants() {
 fn lighting30_select_pass() {
     Diff::new(entry!(0x00bb_e020, l30::select_pass(Ptr<_>, u32)))
         .pass_common()
+        .goes_by_address(&[0x00a5_f860])
         .inputs(&[
             Input::Of(&[
                 0, 0xa, 0xf, 0x178, 0x17f, 0x181, 0x1c8, 0x1cc, 0x1cd, 0x1ce, 0x1e0, 0x1e1, 0x1e2,
@@ -16641,6 +16646,7 @@ fn first_subclass_select_pass() {
         setups::first_subclass_select_pass(Ptr<_>, u32)
     ))
     .pass_common()
+    .goes_by_address(&[0x00a5_f860])
     .inputs(&[Input::Of(SUBCLASS_PASS_TYPES), Input::Of(&[0, 1, 2, 3, 4])])
     .max_cases(33 * 5)
     .setup(|e, c| {
@@ -16665,6 +16671,7 @@ fn second_subclass_select_pass() {
         setups::second_subclass_select_pass(Ptr<_>, u32)
     ))
     .pass_common()
+    .goes_by_address(&[0x00a5_f860])
     .inputs(&[Input::Of(SUBCLASS_PASS_TYPES), Input::Of(&[0, 1, 2, 3, 4])])
     .max_cases(33 * 5)
     .setup(|e, c| {
@@ -17225,6 +17232,7 @@ fn lighting30_stage_textures_slot() {
 fn lighting30_stage_constants() {
     Diff::new(entry!(0x00c0_cf10, l30::stage_constants(Ptr<_>, u32, u32)))
         .pass_common()
+        .goes_by_address(&[0x00c0_bb20])
         .inputs(&[Input::Of(&EVERY_PASS_TYPE)])
         .max_cases(0x2f0)
         .setup(|e, c| {
@@ -17728,6 +17736,7 @@ fn constant_setters_read_the_device_through_the_packet() {
 fn lighting30_pass_for_type() {
     Diff::new(entry!(0x00c0_abd0, l30::pass_for_type(Ptr<_>, u32) -> u32))
         .pass_common()
+        .goes_by_address(&[0x00a5_f860])
         .inputs(&[Input::Of(&EVERY_PASS_TYPE), Input::Of(&[0, 3])])
         .max_cases(0x2f0 * 2)
         .setup(|e, c| {

@@ -2965,7 +2965,13 @@ mod tests {
         let called: Vec<u32> = e.call_log.as_ref().unwrap().iter().map(|c| c.0).collect();
         assert_eq!(
             called,
-            vec![0x004a_9cc0, MAP_REMOVE_ALL, MAP_REMOVE_ALL, DEALLOCATE]
+            vec![
+                0x004a_9cc0,
+                MAP_REMOVE_ALL,
+                0x004a_9d20,
+                MAP_REMOVE_ALL,
+                DEALLOCATE
+            ]
         );
     }
 

@@ -5,7 +5,7 @@ use engine_typed::forms::{methods, FORMS};
 fn conditions_from_00401400() {
     Diff::new(entry!(
         0x0040_1400,
-        methods::bgs_dehydration_stage_invoke_dynamic_cast(Ptr, Ptr)
+        methods::bgs_dehydration_stage_invoke_cast(Ptr, Ptr)
     ))
     .with_paths(
         &[
@@ -25,32 +25,30 @@ fn conditions_from_00401400() {
     )
     .run()
     .assert_same();
-    Diff::new(
-        entry!(0x0040_1480, methods::bgs_dehydration_stage_test_dynamic_cast(Ptr, Ptr) -> bool),
-    )
-    .with_paths(
-        &[
+    Diff::new(entry!(0x0040_1480, methods::bgs_dehydration_stage_test_cast(Ptr, Ptr) -> bool))
+        .with_paths(
             &[
-                Arguments(&[Sample(0), Sample(1)]),
-                Answer(0x00ec_43fb, &[Zero]),
+                &[
+                    Arguments(&[Sample(0), Sample(1)]),
+                    Answer(0x00ec_43fb, &[Zero]),
+                ],
+                &[
+                    Arguments(&[Sample(0), Sample(1)]),
+                    Answer(0x00ec_43fb, &[Bits(1)]),
+                    Answer(0x0048_5270, &[Zero]),
+                    Answer(0x0050_0940, &[Sample(4), Sample(5)]),
+                    Answer(0x00ec_4835, &[Sample(6)]),
+                ],
+                &[
+                    Arguments(&[Sample(0), Sample(1)]),
+                    Answer(0x00ec_43fb, &[Bits(1)]),
+                    Answer(0x0048_5270, &[Bits(1)]),
+                ],
             ],
-            &[
-                Arguments(&[Sample(0), Sample(1)]),
-                Answer(0x00ec_43fb, &[Bits(1)]),
-                Answer(0x0048_5270, &[Zero]),
-                Answer(0x0050_0940, &[Sample(4), Sample(5)]),
-                Answer(0x00ec_4835, &[Sample(6)]),
-            ],
-            &[
-                Arguments(&[Sample(0), Sample(1)]),
-                Answer(0x00ec_43fb, &[Bits(1)]),
-                Answer(0x0048_5270, &[Bits(1)]),
-            ],
-        ],
-        false,
-    )
-    .run()
-    .assert_same();
+            false,
+        )
+        .run()
+        .assert_same();
     Diff::new(entry!(0x0040_e980, methods::initialize_offset(Ptr, Ptr)))
         .family(&FORMS)
         .with_paths(
@@ -636,7 +634,7 @@ fn conditions_from_00472100() {
         .assert_same();
     Diff::new(entry!(
         0x0047_bdd0,
-        methods::bgs_touch_spell_form_invoke_rt_dynamic_cast(Ptr, Ptr)
+        methods::bgs_touch_spell_form_invoke_rt_cast(Ptr, Ptr)
     ))
     .family(&LEAVES)
     .with_paths(
@@ -658,35 +656,33 @@ fn conditions_from_00472100() {
     )
     .run()
     .assert_same();
-    Diff::new(
-        entry!(0x0047_be30, methods::bgs_touch_spell_form_test_rt_dynamic_cast(Ptr, Ptr) -> bool),
-    )
-    .family(&LEAVES)
-    .with_paths(
-        &[
-            &[Arguments(&[Zero, Sample(1)]), Answer(0x00ec_43fb, &[Zero])],
+    Diff::new(entry!(0x0047_be30, methods::bgs_touch_spell_form_test_rt_cast(Ptr, Ptr) -> bool))
+        .family(&LEAVES)
+        .with_paths(
             &[
-                Arguments(&[At(0), Sample(1)]),
-                Region(0, 8),
-                Region(2, 8),
-                Set32(Member(0, 4), Zero),
-                Set32(Member(2, 4), Zero),
-                Answer(0x00ec_43fb, &[At(2)]),
-                Answer(0x004a_8ae0, &[Sample(5), Sample(6)]),
+                &[Arguments(&[Zero, Sample(1)]), Answer(0x00ec_43fb, &[Zero])],
+                &[
+                    Arguments(&[At(0), Sample(1)]),
+                    Region(0, 8),
+                    Region(2, 8),
+                    Set32(Member(0, 4), Zero),
+                    Set32(Member(2, 4), Zero),
+                    Answer(0x00ec_43fb, &[At(2)]),
+                    Answer(0x004a_8ae0, &[Sample(5), Sample(6)]),
+                ],
+                &[
+                    Arguments(&[At(0), Sample(1)]),
+                    Region(0, 8),
+                    Region(2, 8),
+                    Set32(Member(0, 4), Bits(1)),
+                    Set32(Member(2, 4), Zero),
+                    Answer(0x00ec_43fb, &[At(2)]),
+                ],
             ],
-            &[
-                Arguments(&[At(0), Sample(1)]),
-                Region(0, 8),
-                Region(2, 8),
-                Set32(Member(0, 4), Bits(1)),
-                Set32(Member(2, 4), Zero),
-                Answer(0x00ec_43fb, &[At(2)]),
-            ],
-        ],
-        false,
-    )
-    .run()
-    .assert_same();
+            false,
+        )
+        .run()
+        .assert_same();
     Diff::new(entry!(
         0x0048_0d50,
         methods::tesbipedmodelform_clear_offset(Ptr, bool)
@@ -1022,7 +1018,7 @@ fn conditions_from_00481760() {
 fn conditions_from_0048cce0() {
     Diff::new(entry!(
         0x0048_cce0,
-        methods::tesscriptableform_invoke_rt_dynamic_cast(Ptr, Ptr)
+        methods::tesscriptableform_invoke_rt_cast(Ptr, Ptr)
     ))
     .family(&FORMS)
     .family(&LEAVES)
@@ -1043,25 +1039,23 @@ fn conditions_from_0048cce0() {
     )
     .run()
     .assert_same();
-    Diff::new(
-        entry!(0x0048_cd30, methods::tesscriptableform_test_rt_dynamic_cast(Ptr, u32) -> bool),
-    )
-    .family(&FORMS)
-    .family(&LEAVES)
-    .with_paths(
-        &[
-            &[Arguments(&[Zero, Sample(1)]), Answer(0x00ec_43fb, &[Zero])],
+    Diff::new(entry!(0x0048_cd30, methods::tesscriptableform_test_rt_cast(Ptr, u32) -> bool))
+        .family(&FORMS)
+        .family(&LEAVES)
+        .with_paths(
             &[
-                Arguments(&[At(0), Sample(1)]),
-                Region(0, 8),
-                Region(2, 8),
-                Answer(0x00ec_43fb, &[At(2)]),
+                &[Arguments(&[Zero, Sample(1)]), Answer(0x00ec_43fb, &[Zero])],
+                &[
+                    Arguments(&[At(0), Sample(1)]),
+                    Region(0, 8),
+                    Region(2, 8),
+                    Answer(0x00ec_43fb, &[At(2)]),
+                ],
             ],
-        ],
-        false,
-    )
-    .run()
-    .assert_same();
+            false,
+        )
+        .run()
+        .assert_same();
     Diff::new(entry!(0x0048_cf50, methods::tes_sound_file_compare_component(Ptr, Ptr) -> bool))
         .with_paths(
             &[
@@ -2157,7 +2151,7 @@ fn conditions_from_005098e0() {
         )
         .run()
         .assert_same();
-    Diff::new(entry!(0x0050_a240, methods::invoke_dynamic_cast(Ptr, u32)))
+    Diff::new(entry!(0x0050_a240, methods::invoke_cast(Ptr, u32)))
         .with_paths(
             &[
                 &[
@@ -2216,7 +2210,7 @@ fn conditions_from_005098e0() {
     )
     .run()
     .assert_same();
-    Diff::new(entry!(0x0050_acf0, methods::tes_form_test_dynamic_cast(Ptr, u32) -> bool))
+    Diff::new(entry!(0x0050_acf0, methods::tes_form_test_cast(Ptr, u32) -> bool))
         .with_paths(
             &[
                 &[
@@ -2402,7 +2396,7 @@ fn conditions_from_005098e0() {
 fn conditions_from_005128e0() {
     Diff::new(entry!(
         0x0051_28e0,
-        methods::tes_object_armo_invoke_rt_dynamic_cast(Ptr, u32)
+        methods::tes_object_armo_invoke_rt_cast(Ptr, u32)
     ))
     .with_paths(
         &[
@@ -2421,7 +2415,7 @@ fn conditions_from_005128e0() {
     )
     .run()
     .assert_same();
-    Diff::new(entry!(0x0051_2940, methods::tes_object_arma_test_rt_dynamic_cast(Ptr, u32) -> bool))
+    Diff::new(entry!(0x0051_2940, methods::tes_object_arma_test_rt_cast(Ptr, u32) -> bool))
         .with_paths(
             &[
                 &[
@@ -3128,7 +3122,7 @@ fn conditions_from_0058e730() {
     .assert_same();
     Diff::new(entry!(
         0x0058_eb30,
-        methods::bgsimpactdataset_invoke_dynamic_cast(Ptr, u32)
+        methods::bgsimpactdataset_invoke_cast(Ptr, u32)
     ))
     .with_paths(
         &[
@@ -3147,7 +3141,7 @@ fn conditions_from_0058e730() {
     )
     .run()
     .assert_same();
-    Diff::new(entry!(0x0058_eb90, methods::bgsimpactdataset_test_dynamic_cast(Ptr, u32) -> bool))
+    Diff::new(entry!(0x0058_eb90, methods::bgsimpactdataset_test_cast(Ptr, u32) -> bool))
         .with_paths(
             &[
                 &[
@@ -3748,26 +3742,23 @@ fn conditions_from_005fd5c0() {
     )
     .run()
     .assert_same();
-    Diff::new(entry!(
-        0x005f_de80,
-        methods::tes_hair_update_dynamic_cast(Ptr, u32)
-    ))
-    .with_paths(
-        &[
-            &[Arguments(&[Zero, Sample(1)]), Answer(0x00ec_43fb, &[Zero])],
+    Diff::new(entry!(0x005f_de80, methods::tes_hair_update_cast(Ptr, u32)))
+        .with_paths(
             &[
-                Arguments(&[At(0), Sample(1)]),
-                Region(2, 0x49),
-                Region(0, 0x49),
-                Answer(0x00ec_43fb, &[At(2)]),
-                Answer(0x0048_51b0, &[Sample(3)]),
+                &[Arguments(&[Zero, Sample(1)]), Answer(0x00ec_43fb, &[Zero])],
+                &[
+                    Arguments(&[At(0), Sample(1)]),
+                    Region(2, 0x49),
+                    Region(0, 0x49),
+                    Answer(0x00ec_43fb, &[At(2)]),
+                    Answer(0x0048_51b0, &[Sample(3)]),
+                ],
             ],
-        ],
-        false,
-    )
-    .run()
-    .assert_same();
-    Diff::new(entry!(0x005f_ded0, methods::tes_hair_test_dynamic_cast(Ptr, u32) -> bool))
+            false,
+        )
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x005f_ded0, methods::tes_hair_test_cast(Ptr, u32) -> bool))
         .with_paths(
             &[
                 &[Arguments(&[Zero, Sample(1)]), Answer(0x00ec_43fb, &[Zero])],
@@ -3866,7 +3857,7 @@ fn conditions_from_005fd5c0() {
         .assert_same();
     Diff::new(entry!(
         0x005f_e470,
-        methods::tes_idle_form_update_dynamic_cast(Ptr, u32)
+        methods::tes_idle_form_update_cast(Ptr, u32)
     ))
     .with_paths(
         &[
@@ -5582,7 +5573,7 @@ fn queries_from_004b1050() {
 
 #[test]
 fn queries_from_004fd420() {
-    Diff::new(entry!(0x004f_d420, methods::test(Ptr, u32) -> bool))
+    Diff::new(entry!(0x004f_d420, methods::has_flags(Ptr, u32) -> bool))
         .family(&FORMS)
         .with_paths(
             &[&[
@@ -6586,7 +6577,7 @@ fn slots_from_004601d0() {
     )
     .run()
     .assert_same();
-    Diff::new(entry!(0x0047_fef0, methods::tesattackdamageform_query_dynamic_cast(Ptr) -> u32))
+    Diff::new(entry!(0x0047_fef0, methods::tesattackdamageform_query_cast(Ptr) -> u32))
         .family(&FORMS)
         .with_paths(
             &[
@@ -6687,7 +6678,7 @@ fn slots_from_004601d0() {
     .assert_same();
     Diff::new(entry!(
         0x0048_e960,
-        methods::tesvalueform_update_rt_dynamic_cast(Ptr, u32)
+        methods::tesvalueform_update_rt_cast(Ptr, u32)
     ))
     .family(&FORMS)
     .with_paths(

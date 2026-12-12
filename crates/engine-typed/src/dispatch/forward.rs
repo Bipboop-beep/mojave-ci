@@ -1346,7 +1346,7 @@ pub fn forward_4(e: &mut Engine, this: Ptr) -> bool {
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x004f_d420,
-        crate::forms::methods::test(e, crate::word_as(this), crate::word_as(ARGUMENT_2))
+        crate::forms::methods::has_flags(e, crate::word_as(this), crate::word_as(ARGUMENT_2))
     )
 }
 
@@ -1356,7 +1356,7 @@ pub fn bgsprojectile_forward_flags_test(e: &mut Engine, this: Ptr) -> bool {
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x004f_d420,
-        crate::forms::methods::test(e, crate::word_as(this), crate::word_as(FLAG_0X20))
+        crate::forms::methods::has_flags(e, crate::word_as(this), crate::word_as(FLAG_0X20))
     )
 }
 
@@ -1366,7 +1366,7 @@ pub fn bgsprojectile_forward_flags_test_2(e: &mut Engine, this: Ptr) -> bool {
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x004f_d420,
-        crate::forms::methods::test(e, crate::word_as(this), crate::word_as(FLAG_0X40))
+        crate::forms::methods::has_flags(e, crate::word_as(this), crate::word_as(FLAG_0X40))
     )
 }
 
@@ -2800,7 +2800,7 @@ pub fn tesscriptfunctions_forward_form_flag_test(e: &mut Engine, this: Ptr) -> b
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x004f_d420,
-        crate::forms::methods::test(e, crate::word_as(this), crate::word_as(FORM_FLAG_400))
+        crate::forms::methods::has_flags(e, crate::word_as(this), crate::word_as(FORM_FLAG_400))
     )
 }
 
@@ -5474,28 +5474,28 @@ pub fn bhk_world_set_hk_object(e: &mut Engine, this: Ptr, hk_object: u32) {
 // Typed from 00c66630
 pub fn bhk_on_startup_callback_delete_adjustor_8(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const BASE_ADJUSTMENT: u32 = 8;
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::deleting_destructor_00dff470(e, crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)), crate::word_as(flags)); words this.addr().wrapping_sub(BASE_ADJUSTMENT), flags))
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::delete_six_interface_object(e, crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)), crate::word_as(flags)); words this.addr().wrapping_sub(BASE_ADJUSTMENT), flags))
     .ptr()
 }
 
 // Typed from 00c66640
 pub fn bhk_on_startup_callback_delete_adjustor_12(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const BASE_ADJUSTMENT: u32 = 0xc;
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::deleting_destructor_00dff470(e, crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)), crate::word_as(flags)); words this.addr().wrapping_sub(BASE_ADJUSTMENT), flags))
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::delete_six_interface_object(e, crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)), crate::word_as(flags)); words this.addr().wrapping_sub(BASE_ADJUSTMENT), flags))
     .ptr()
 }
 
 // Typed from 00c66650
 pub fn bhk_on_startup_callback_delete_adjustor_16(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const BASE_ADJUSTMENT: u32 = 0x10;
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::deleting_destructor_00dff470(e, crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)), crate::word_as(flags)); words this.addr().wrapping_sub(BASE_ADJUSTMENT), flags))
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::delete_six_interface_object(e, crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)), crate::word_as(flags)); words this.addr().wrapping_sub(BASE_ADJUSTMENT), flags))
     .ptr()
 }
 
 // Typed from 00c66660
 pub fn bhk_on_startup_callback_delete_adjustor_20(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const BASE_ADJUSTMENT: u32 = 0x14;
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::deleting_destructor_00dff470(e, crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)), crate::word_as(flags)); words this.addr().wrapping_sub(BASE_ADJUSTMENT), flags))
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::delete_six_interface_object(e, crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)), crate::word_as(flags)); words this.addr().wrapping_sub(BASE_ADJUSTMENT), flags))
     .ptr()
 }
 

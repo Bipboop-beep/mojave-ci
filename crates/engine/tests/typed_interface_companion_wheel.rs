@@ -805,6 +805,7 @@ fn do_idle_clears_the_subtitle_and_turns_the_stick_into_an_angle() {
             0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2a, 0x2b,
         ],
     )
+    .goes_by_address(&[0x00ec_7d40])
     .run()
     .assert_same();
 }
@@ -999,6 +1000,7 @@ fn talk_to_runs_its_paths() {
         ],
     )
     .goes_by_address(&[0x0049_3bb0, 0x0049_97b0, 0x0056_6950, 0x008a_ce90])
+    .goes_by_address(&[0x0060_8d80])
     .run()
     .assert_same();
 }
@@ -1055,6 +1057,7 @@ fn subtitle_shows_and_times() {
         &[0, 1, 2, 3, 4, 5],
     )
     .goes_by_address(&[0x0045_7fe0, 0x008c_1bc0, 0x00ec_6130])
+    .goes_by_address(&[0x0040_37d0, 0x0040_48e0])
     .run()
     .assert_same();
 }

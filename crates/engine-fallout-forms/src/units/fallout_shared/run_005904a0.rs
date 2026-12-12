@@ -182,6 +182,7 @@ mod message_tests {
         assert_eq!(
             order(&e),
             vec![
+                (0x0059_06d0, vec![this]),
                 (0x0086_cf00, vec![this, 0]),
                 (0x0059_10d0, vec![this]),
                 (0x0046_ffb0, vec![this + 0x30]),

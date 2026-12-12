@@ -3430,7 +3430,7 @@ pub fn tesobjectrefr_query_object_sound_range_max(e: &mut Engine) -> f32 {
 }
 
 // Typed from 00579620
-pub fn tesobjectrefr_query_dynamic_cast(e: &mut Engine, form: u32) -> u32 {
+pub fn tesobjectrefr_query_cast(e: &mut Engine, form: u32) -> u32 {
     const TYPE_CAST_SOURCE: u32 = 0x0118_3028;
     const TYPE_CAST_TARGET: u32 = 0x0118_3158;
     let cast = e
@@ -4030,7 +4030,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0057_8950, tes_object_refr_add_talking_activator_mobile_object_refr(Ptr) -> u32),
         entry!(0x0057_90b0, tesobjectrefr_query_object_sound_range_min() -> f32),
         entry!(0x0057_90d0, tesobjectrefr_query_object_sound_range_max() -> f32),
-        entry!(0x0057_9620, tesobjectrefr_query_dynamic_cast(u32) -> u32),
+        entry!(0x0057_9620, tesobjectrefr_query_cast(u32) -> u32),
         entry!(0x0057_9670, tesobjectrefr_get_offset_3(Ptr) -> bool),
         entry!(0x0057_a740, tesobjectrefr_query_find_record_by_type(Ptr) -> u32),
         entry!(0x0057_a8d0, tesobjectrefr_destruct(Ptr)),

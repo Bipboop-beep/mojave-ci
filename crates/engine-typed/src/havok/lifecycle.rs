@@ -1846,7 +1846,7 @@ pub fn initialize_4(e: &mut Engine, record: Ptr) {
 }
 
 // Typed from 00d466e0
-pub fn constructor_00d466e0(e: &mut Engine, this: Ptr, track: u32, owns: u32) -> Ptr {
+pub fn construct_array_stream_writer(e: &mut Engine, this: Ptr, track: u32, owns: u32) -> Ptr {
     const OFFSET_6: u32 = 6;
     const WRITER_VTABLE: u32 = 0x010c_f734;
     const OFFSET_10: u32 = 0x10;
@@ -2883,7 +2883,7 @@ pub fn hkversionpatchmanager_query_uid_class_name(
 }
 
 // Typed from 00dbc6e0
-pub fn destructor_00dbc6e0(e: &mut Engine, this: Ptr) {
+pub fn destroy_binary_packfile_writer(e: &mut Engine, this: Ptr) {
     const WRITER_VTABLE: u32 = 0x010d_65bc;
     e.mem.set_u32(this.addr(), WRITER_VTABLE);
     e.call(0x00db_df60, &args![this]);
@@ -4056,7 +4056,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00d4_00f0, initialize_2(Ptr)),
         entry!(0x00d4_08e0, initialize_3(Ptr)),
         entry!(0x00d4_1ec0, initialize_4(Ptr)),
-        entry!(0x00d4_66e0, constructor_00d466e0(Ptr, u32, u32) -> Ptr),
+        entry!(0x00d4_66e0, construct_array_stream_writer(Ptr, u32, u32) -> Ptr),
         entry!(
             0x00d4_78e0,
             hk_type_info_registry_register_type_info(Ptr, u32)
@@ -4152,7 +4152,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00db_7ab0, hk_referenced_object_construct_3(Ptr, u32, u32, u32) -> Ptr),
         entry!(0x00db_7c90, hkversionpatchmanager_query_uid_version(Ptr, u32, u32) -> u32),
         entry!(0x00db_7d40, hkversionpatchmanager_query_uid_class_name(Ptr, u32, u32) -> u32),
-        entry!(0x00db_c6e0, destructor_00dbc6e0(Ptr)),
+        entry!(0x00db_c6e0, destroy_binary_packfile_writer(Ptr)),
         entry!(0x00dc_1040, hkversionutil_construct(Ptr, u32, u32) -> Ptr),
         entry!(0x00dc_1680, hk_structure_layout_hk_structure_layout_ov2(Ptr, Ptr) -> Ptr),
         entry!(0x00dc_5d30, tagfile_reader_construct(u32) -> u32),

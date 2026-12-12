@@ -1881,10 +1881,13 @@ mod n039_tests {
                 0x004d_62a0,
                 0x0040_1030,
                 SEND_MESSAGE_A,
+                0x004d_7470,
                 IMAGE_LIST_DESTROY,
+                0x004d_7440,
                 DESTROY_WINDOW,
                 DESTROY_WINDOW,
                 0x0043_8af0,
+                0x004d_90d0,
                 0x0043_8af0,
                 0x00aa_10f0
             ]

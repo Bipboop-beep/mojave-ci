@@ -1152,6 +1152,9 @@ mod tests {
     /// frees the object only when bit 0 of the flags is set, and returns the
     /// object.
     fn scalar_deleting(address: u32, inner: &[u32]) {
+        deleting_chain(address, inner, inner);
+    }
+    fn deleting_chain(address: u32, inner: &[u32], expected: &[u32]) {
         for (flags, freed) in [(0u32, false), (1, true), (2, false), (3, true)] {
             let mut e = Engine::new();
             quiet(&mut e, inner);
@@ -1160,7 +1163,7 @@ mod tests {
             e.call_log = Some(vec![]);
             assert_eq!(e.call(address, &args![object, flags]).u32(), object);
             let log = e.call_log.take().unwrap();
-            let mut want = inner.to_vec();
+            let mut want = expected.to_vec();
             if freed {
                 want.push(DEALLOCATE);
                 assert_eq!(log.last().unwrap().1, vec![object]);
@@ -1476,7 +1479,13 @@ mod tests {
         assert_eq!(e.mem.u32(array), NI_T_PRIMITIVE_ARRAY_VTABLE);
         assert_eq!(e.mem.u16(array + 8), 3);
         assert_eq!(e.mem.u16(array + 0x0e), 1);
-        assert_eq!(calls(&log), vec![(ARRAY_BUFFER_ALLOCATE, vec![3])]);
+        assert_eq!(
+            calls(&log),
+            vec![
+                (0x0055_9ad0, vec![array, 3, 1]),
+                (ARRAY_BUFFER_ALLOCATE, vec![3])
+            ]
+        );
     }
 
     #[test]
@@ -1503,6 +1512,7 @@ mod tests {
         assert_eq!(
             calls(&log),
             vec![
+                (0x0055_9b40, vec![map, 0]),
                 (SCRAP_HEAP_CONSTRUCT, vec![map + 0x14]),
                 (SCRAP_HEAP_ALLOCATE, vec![map + 0x14, 32, 4]),
                 (FILL_BYTES, vec![table, 0, 32]),
@@ -1562,6 +1572,7 @@ mod tests {
                 (fake(MAP_SLOT_CLEAR_VALUE), vec![map, first]),
                 (fake(MAP_SLOT_CLEAR_VALUE), vec![map, second]),
                 (SCRAP_HEAP_DESTRUCT, vec![map + 0x14]),
+                (0x0055_96a0, vec![map]),
             ]
         );
         assert_eq!(e.mem.u32(map), BS_MAP_BASE_VTABLE);
@@ -1576,7 +1587,13 @@ mod tests {
         e.call_log = Some(vec![]);
         e.call(0x0055_96e0, &args![map]);
         let log = e.call_log.take().unwrap();
-        assert_eq!(calls(&log), vec![(SCRAP_HEAP_DESTRUCT, vec![map + 0x14])]);
+        assert_eq!(
+            calls(&log),
+            vec![
+                (SCRAP_HEAP_DESTRUCT, vec![map + 0x14]),
+                (0x0055_96a0, vec![map])
+            ]
+        );
     }
 
     #[test]
@@ -1663,7 +1680,9 @@ mod tests {
         assert_eq!(
             calls(&log),
             vec![
+                (0x0055_9c90, vec![list, first]),
                 (LIST_FREE_NODE, vec![list + 8, first]),
+                (0x0055_9c90, vec![list, second]),
                 (LIST_FREE_NODE, vec![list + 8, second]),
             ]
         );
@@ -1704,6 +1723,7 @@ mod tests {
         assert_eq!(
             calls(&log),
             vec![
+                (0x0055_9c90, vec![list, node]),
                 (LIST_FREE_NODE, vec![list + 8, node]),
                 (LIST_OWNER_BASE_DESTRUCT, vec![list]),
             ]
@@ -1739,7 +1759,11 @@ mod tests {
 
     #[test]
     fn array_scalar_deleting_destructor() {
-        scalar_deleting(0x0055_9940, &[ARRAY_BUFFER_FREE]);
+        deleting_chain(
+            0x0055_9940,
+            &[ARRAY_BUFFER_FREE],
+            &[0x0055_9460, ARRAY_BUFFER_FREE],
+        );
     }
 
     #[test]
@@ -1750,13 +1774,17 @@ mod tests {
     #[test]
     fn map_base_scalar_deleting_destructor_of_the_bool_map() {
         // No buckets: the destructor itself makes no call.
-        scalar_deleting(0x0055_99a0, &[]);
+        deleting_chain(0x0055_99a0, &[], &[0x0055_96a0]);
     }
 
     #[test]
     fn scrap_map_scalar_deleting_destructor() {
         // The flag byte is clear: only the heap is destroyed.
-        scalar_deleting(0x0055_99d0, &[SCRAP_HEAP_DESTRUCT]);
+        deleting_chain(
+            0x0055_99d0,
+            &[SCRAP_HEAP_DESTRUCT],
+            &[SCRAP_HEAP_DESTRUCT, 0x0055_96a0],
+        );
     }
 
     #[test]
@@ -1880,12 +1908,30 @@ mod tests {
 
     #[test]
     fn queued_attach_map_scalar_deleting_destructors() {
-        scalar_deleting(0x0055_9e20, &[MAP_REMOVE_ALL, DEALLOCATE_MANAGED]);
-        scalar_deleting(
-            0x0055_9e80,
-            &[MAP_REMOVE_ALL, MAP_REMOVE_ALL, DEALLOCATE_MANAGED],
+        deleting_chain(
+            0x0055_9e20,
+            &[MAP_REMOVE_ALL, DEALLOCATE_MANAGED],
+            &[
+                MAP_BASE_DESTRUCT_REFERENCE_REFERENCE,
+                MAP_REMOVE_ALL,
+                DEALLOCATE_MANAGED,
+            ],
         );
-        scalar_deleting(0x0055_a130, &[MAP_REMOVE_ALL, DEALLOCATE_MANAGED]);
+        deleting_chain(
+            0x0055_9e80,
+            &[MAP_REMOVE_ALL, DEALLOCATE_MANAGED],
+            &[
+                MAP_REMOVE_ALL,
+                0x0055_9ff0,
+                MAP_REMOVE_ALL,
+                DEALLOCATE_MANAGED,
+            ],
+        );
+        deleting_chain(
+            0x0055_a130,
+            &[MAP_REMOVE_ALL, DEALLOCATE_MANAGED],
+            &[0x0055_9ff0, MAP_REMOVE_ALL, DEALLOCATE_MANAGED],
+        );
     }
 
     #[test]
@@ -1937,7 +1983,12 @@ mod tests {
         assert_eq!(e.mem.u32(map), NI_T_MAP_BASE_QUEUED_ATTACH_VTABLE);
         assert_eq!(
             sequence(&log),
-            vec![MAP_REMOVE_ALL, MAP_REMOVE_ALL, DEALLOCATE_MANAGED]
+            vec![
+                MAP_REMOVE_ALL,
+                0x0055_9ff0,
+                MAP_REMOVE_ALL,
+                DEALLOCATE_MANAGED
+            ]
         );
     }
 
@@ -1980,6 +2031,7 @@ mod tests {
             calls(&log),
             vec![
                 (ALLOCATE, vec![0x14]),
+                (0x0055_a220, vec![block]),
                 (ITEM_ALLOCATOR_CONSTRUCT, vec![block])
             ]
         );

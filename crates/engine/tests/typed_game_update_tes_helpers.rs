@@ -468,6 +468,7 @@ fn tes_cell_or_grid() {
         .assert_same();
     Diff::new(entry!(0x0045_6aa0, tes_helpers::toggle_cell_setting(Ptr) -> u32))
         .common()
+        .goes_by_address(&[0x0045_1010])
         .inputs(&[
             Input::Of(SEEDS),
             Input::Of(&[0, 0x0700_0000]),

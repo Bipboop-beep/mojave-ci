@@ -3814,7 +3814,7 @@ mod tests {
         assert!(
             log[..looked]
                 .iter()
-                .all(|c| [0x0085_03b0, 0x005f_36f0, 0x0055_9450].contains(&c.0)),
+                .all(|c| [0x0085_03b0, 0x0045_1010, 0x005f_36f0, 0x0055_9450].contains(&c.0)),
             "nothing of the save's own before: {:x?}",
             &log[..looked]
         );

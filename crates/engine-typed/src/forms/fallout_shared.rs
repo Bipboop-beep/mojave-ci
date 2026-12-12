@@ -789,12 +789,9 @@ pub fn destruct_weapon(e: &mut Engine, this: u32) {
     const MODEL_PATHS: [u32; 2] = [0x368, 0x35c];
     for offset in MODEL_PATHS {
         typed_call!(
-            super::FAMILY,
+            crate::magic::FAMILY,
             0x0040_37d0,
-            super::lifecycle::clear_string_on_destruction(
-                e,
-                engine_core::Ptr::new(at(this, offset))
-            )
+            crate::magic::lifecycle::destruct(e, engine_core::Ptr::new(at(this, offset)))
         );
     }
     const MODELS: [u32; 7] = [0x330, 0x310, 0x2f0, 0x2d0, 0x2b0, 0x290, 0x270];

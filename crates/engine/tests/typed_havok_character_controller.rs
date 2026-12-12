@@ -11,6 +11,8 @@
 #[path = "typed_havok/box_world.rs"]
 mod box_world;
 
+#[path = "typed_havok/serializable.rs"]
+mod serializable;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
@@ -67,6 +69,15 @@ mod controller_area {
         });
     }
 
+    const DEFAULT_VALUE: u32 = 0x0101_3970;
+    const CONTAINER_SLOT: u32 = 0xcc;
+    const NO_CONTAINER: u32 = 0x0900_0fcc;
+    fn layer_object(e: &mut Engine, object: u32) {
+        let table = e.mem.alloc(CONTAINER_SLOT + 4);
+        e.mem.set_u32(object, table);
+        e.mem.set_u32(table + CONTAINER_SLOT, NO_CONTAINER);
+        e.register(NO_CONTAINER, nothing);
+    }
     fn controller(e: &mut Engine) -> u32 {
         e.mem.alloc(SIZE)
     }
@@ -236,6 +247,9 @@ mod controller_area {
         .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, c| {
+            const COLLECTION: u32 = 0x010c_44e4;
+            serializable::install(e, COLLECTION);
+
             e.map(0x0126_8000, 0x1000);
             e.register(0x00c8_77b0, |_, _| Ret::default());
             e.register(FREE_SIZED, nothing);
@@ -510,6 +524,9 @@ mod controller_area {
         .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, c| {
+            const CACHING_PHANTOM: u32 = 0x010c_4694;
+            serializable::install(e, CACHING_PHANTOM);
+
             for counter in [0x0126_810c, 0x0126_8238, 0x0126_8208, 0x0126_85a0] {
                 e.map(counter, 4);
                 e.set_global(counter, 10u32);
@@ -658,6 +675,9 @@ mod controller_area {
         .hk()
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, c| {
+            const SIMPLE_PHANTOM: u32 = 0x0103_05dc;
+            serializable::install(e, SIMPLE_PHANTOM);
+
             e.map(0x0126_8000, 0x1000);
             e.register(0x00c9_f3b0, nothing);
             e.register(MEMORY_DEALLOCATE, nothing);
@@ -708,6 +728,9 @@ mod controller_area {
         .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, c| {
+            const LIST_SHAPE: u32 = 0x010c_485c;
+            serializable::install(e, LIST_SHAPE);
+
             e.map(0x0126_8000, 0x1000);
             e.register(0x00c8_77b0, |_, _| Ret::default());
             e.register(FREE_SIZED, nothing);
@@ -1020,6 +1043,7 @@ mod controller_area {
             let case = c.word(0);
             e.map(LAYER_CALLBACK, 4);
             let hk = e.mem.alloc(0x20);
+            layer_object(e, hk);
             e.mem.set_u32(hk + 0x10, 0x1234_5678);
             let shape = e.mem.alloc(0x10);
             e.mem.set_u32(shape + 8, hk);
@@ -1508,6 +1532,8 @@ mod controller_area {
                 e.mem.set_u32(this, 0x7002_3000);
                 let proxy = e.mem.alloc(0x40);
                 e.mem.set_u32(this + 8, proxy);
+                let position = e.mem.alloc(0x10);
+                box_world::set_position(e, proxy, position);
             }
             for lane in 0..4u32 {
                 e.mem.set_f32(this + 0x570 + 4 * lane, 0.5 * lane as f32);
@@ -2052,7 +2078,6 @@ mod controller_area {
         ))
         .hk()
         .goes_by_address(&[0x00a2_9680])
-        .goes_by_address(&[0x00a2_9680])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::F32])
         .setup(|e, c| {
             let router = e.mem.alloc(0x20);
@@ -2089,6 +2114,8 @@ mod controller_area {
             }
             let proxy = e.mem.alloc(0x40);
             e.mem.set_u32(this + 8, proxy);
+            let position = e.mem.alloc(0x10);
+            box_world::set_position(e, proxy, position);
             e.register(HKP_SET_POSITION, nothing);
             e.map(ZERO_VECTOR, 0x10);
             for lane in 0..4u32 {
@@ -2269,6 +2296,7 @@ mod controller_area {
                 let case = c.word(1);
                 for (address, value) in [
                     (FLOAT_ZERO, 0u32),
+                    (DEFAULT_VALUE, 1.0f32.to_bits()),
                     (FLOAT_ONE, 1.0f32.to_bits()),
                     (FLOAT_TENTH, 0.1f32.to_bits()),
                     (FLOAT_TWENTIETH, 0.05f32.to_bits()),
@@ -2318,11 +2346,13 @@ mod controller_area {
         // 3: the allocation fails.
         Diff::new(entry!(0x00c6_df60, cc::fn_00c6df60(Ptr, Ptr) -> u32))
             .hk()
+            .goes_by_address(&[0x00ca_bfd0])
             .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Word])
             .setup(|e, c| {
                 let case = c.word(0);
                 for (address, value) in [
                     (FLOAT_ZERO, 0u32),
+                    (DEFAULT_VALUE, 1.0f32.to_bits()),
                     (FLOAT_ONE, 1.0f32.to_bits()),
                     (FLOAT_TENTH, 0.1f32.to_bits()),
                     (FLOAT_TWENTIETH, 0.05f32.to_bits()),
@@ -2394,7 +2424,9 @@ mod controller_area {
             e.mem.set_i32(this + 0x59c, if case == 0 { 1 } else { 0 });
             if case != 2 {
                 for slot in 0..2u32 {
-                    e.mem.set_u32(this + 0x5a4 + 4 * slot, 0x8000 + slot);
+                    let shape = e.mem.alloc(0x10);
+                    e.mem.set_u32(shape + 8, 0x8000 + slot);
+                    e.mem.set_u32(this + 0x5a4 + 4 * slot, shape);
                 }
             }
             e.mem
@@ -2433,7 +2465,9 @@ mod controller_area {
                 .set_f32(this + 0x5f8, if case == 3 { c.f32(1) } else { 100.0 });
             e.mem.set_i32(this + 0x5a0, if case == 2 { 2 } else { 3 });
             e.mem.set_i32(this + 0x59c, 1);
-            e.mem.set_u32(this + 0x5a4, 0x8000);
+            let shape = e.mem.alloc(0x10);
+            e.mem.set_u32(shape + 8, 0x8000);
+            e.mem.set_u32(this + 0x5a4, shape);
             box_world::position(e, this, 0x9000);
             vec![this, c.f32(1).to_bits()]
         })
@@ -3010,6 +3044,7 @@ mod controller_area {
             e.mem.set_u32(shape + 0xc, if container { 0x17 } else { 5 });
             let terrain = e.mem.alloc(0x20);
             e.mem.set_u32(shape + 8, terrain);
+            layer_object(e, terrain);
             e.mem.set_u32(terrain + 0x10, 7);
             let phantom_shape = e.mem.alloc(0x80);
             e.mem

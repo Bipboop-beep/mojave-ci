@@ -10140,6 +10140,9 @@ mod tests {
         // mobile: it gets the opposite of the answer of 00461580 on object + 0x30
         set_slot(&mut e, refr, 0xfc, 1);
         returns(&mut e, 0x0046_1580, 0);
+        e.register(0x0055_e200, |e, a| {
+            fn_0055e200(e, Ptr::new(a[0])).into_ret()
+        });
         let log = logged(&mut e, |e| {
             e.call(0x0057_5690, &args![refr, object]);
         });

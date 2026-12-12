@@ -13135,6 +13135,10 @@ mod tests {
     /// (10, 11, 12), its motion (the first velocity holder) gets a vtable
     /// whose slots +0x40 and +0x44 record the 12 bytes of the vector.
     fn motion_doubles(e: &mut Engine, body: u32) -> MotionLog {
+        e.register(BODY_FLAG_SETTER, |e, a| {
+            fn_00561580(e, Ptr::new(a[0]), a[1] as u8);
+            Ret::default()
+        });
         vector_doubles(e);
         e.register(NI_TO_VECTOR, |e, a| {
             let bytes = e.mem.bytes(a[1], 12);

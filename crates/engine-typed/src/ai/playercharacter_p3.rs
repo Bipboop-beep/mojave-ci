@@ -1458,7 +1458,7 @@ pub fn fn_00966980(e: &mut Engine, this: Ptr) -> f32 {
     if typed_call!(
         crate::forms::FAMILY,
         0x004f_d420,
-        crate::forms::methods::test(e, crate::word_as(this), 0x20000u32)
+        crate::forms::methods::has_flags(e, crate::word_as(this), 0x20000u32)
     ) {
         1.0
     } else {

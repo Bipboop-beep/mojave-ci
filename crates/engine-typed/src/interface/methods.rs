@@ -1908,7 +1908,7 @@ pub fn surgerymenu_get_stride(e: &mut Engine, this: Ptr, index: u32) -> u32 {
 }
 
 // Typed from 007e6760
-pub fn test(e: &mut Engine, this: Ptr) -> bool {
+pub fn has_entered_name(e: &mut Engine, this: Ptr) -> bool {
     engine_core::typed_call!(crate::interface::FAMILY, 0x007a_b810, crate::interface::methods::read_global_entered_name(e); words this)
         != 0
 }
@@ -2728,7 +2728,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x007d_86c0, startmenu_query_file_entry_list_get_at(Ptr, u32, u8) -> u32),
         entry!(0x007e_4260, surgery_menu_do_key(Ptr, u32) -> bool),
         entry!(0x007e_4fc0, surgerymenu_get_stride(Ptr, u32) -> u32),
-        entry!(0x007e_6760, test(Ptr) -> bool),
+        entry!(0x007e_6760, has_entered_name(Ptr) -> bool),
         entry!(0x007e_6910, menu_destruct_2(Ptr)),
         entry!(0x007e_6e10, trait_menu_close()),
         entry!(0x007e_73c0, trait_menu_do_idle(Ptr)),

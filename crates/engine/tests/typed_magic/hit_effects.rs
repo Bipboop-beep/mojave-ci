@@ -138,6 +138,7 @@ fn magic_hit_effect_construct() {
         0x0081_b650,
         hit_effects::magic_hit_effect_construct(Ptr) -> Ptr
     ))
+    .goes_by_address(&[0x0068_27b0])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         super::reference_counter(e);

@@ -4453,7 +4453,7 @@ pub fn tes_form_invoke_form_vtable_entry_578(e: &mut Engine, this: Ptr, argument
 }
 
 // Typed from 00525750
-pub fn tesobjectweap_query_rt_dynamic_cast(
+pub fn tesobjectweap_query_rt_cast(
     e: &mut Engine,
     this: Ptr,
     first: u32,
@@ -8289,7 +8289,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0052_30b0, tes_form_invoke_form_load_game(Ptr, u32, u32)),
         entry!(0x0052_30f0, tes_form_invoke_form_vtable_entry_570(Ptr, u32)),
         entry!(0x0052_3120, tes_form_invoke_form_vtable_entry_578(Ptr, u32)),
-        entry!(0x0052_5750, tesobjectweap_query_rt_dynamic_cast(Ptr, u32, u32, u8, u32, u32) -> u32),
+        entry!(0x0052_5750, tesobjectweap_query_rt_cast(Ptr, u32, u32, u8, u32, u32) -> u32),
         entry!(0x0052_7b70, bgs_world_location_save_game(Ptr, Ptr)),
         entry!(0x0052_b310, tesimagespace_construct(Ptr) -> Ptr),
         entry!(0x0052_b3b0, tes_image_space_destruct(Ptr)),

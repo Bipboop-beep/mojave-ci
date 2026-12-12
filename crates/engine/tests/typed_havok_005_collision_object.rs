@@ -129,6 +129,7 @@ mod collision_object {
             0x00c8_7fb0,
             co::bhk_collision_object_is_equal(Ptr, Ptr) -> u8
         ))
+        .goes_by_address(&[0x00c6_b760])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             e.register(0x00c6_b760, |_, _| answer(1));

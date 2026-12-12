@@ -1064,6 +1064,7 @@ fn game_update_grid_passes() {
     Diff::new(entry!(0x004b_a9a0, cells::grid_managed_nodes(u32, f32)))
         .common()
         .goes_by_address(CF_OTHER)
+        .goes_by_address(&[0x0045_1010])
         .ignore_calls(CF_IN_PLACE)
         .inputs(&[
             Input::Of(&[0xff, 0xe4, 0x10]),
@@ -7770,6 +7771,7 @@ fn cf_standins(e: &mut Engine) {
 fn cf_common(diff: Diff) -> Diff {
     diff.common()
         .goes_by_address(CF_OTHER)
+        .goes_by_address(&[0x0045_1010])
         .goes_by_address(CELL_WORLD_SPACE)
         .ignore_calls(CF_IN_PLACE)
 }
@@ -8361,6 +8363,7 @@ impl GridDiff for Diff {
         self.common()
             .translation_calls_plainly(GRID_PLAIN)
             .goes_by_address(GRID_PLAIN)
+            .goes_by_address(&[0x0055_9450])
     }
 }
 
@@ -8370,8 +8373,6 @@ fn grid_call<const ADDR: u32>(e: &mut Engine, a: &[u32]) -> Ret {
     fold(e, HASH, ADDR, a);
     ret(0)
 }
-
-/// The singleton the two singleton passes ask for, and its flag byte.
 
 /// The world of the grid cell array's members: the common world and grid vtable, the stand-ins of
 /// the functions they call, and the pages of the globals they touch.
@@ -8770,6 +8771,7 @@ fn grid_cell_array_walks() {
         .assert_same();
     Diff::new(entry!(0x004b_ae20, grid_cell_array::fn_004bae20(u32, u8)))
         .grid_common()
+        .goes_by_address(&[0x0045_1010])
         .inputs(&[Input::Of(&[2, 3]), Input::Flag, Input::Flag])
         .setup(|e, case| {
             grid_cell_world(e);

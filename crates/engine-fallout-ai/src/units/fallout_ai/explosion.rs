@@ -6951,7 +6951,9 @@ mod tests {
             Ret::default()
         });
         fn_009b0bf0(&mut e, Ptr::new(0x1000), Ptr::new(0x9000));
-        assert_eq!(e.call_log.unwrap().len(), 6);
+        let log = e.call_log.unwrap();
+        assert_eq!(log.len(), 7);
+        assert_eq!(log[2].0, 0x009b_0c50);
     }
 
     #[test]
@@ -6960,10 +6962,11 @@ mod tests {
             let mut e = impulse_engine(body);
             fn_009b0cf0(&mut e, Ptr::new(0x1000), Ptr::new(0x9000));
             let log = e.call_log.unwrap();
-            assert_eq!(log.len(), if body == 0 { 1 } else { 6 });
+            assert_eq!(log.len(), if body == 0 { 1 } else { 7 });
             if body != 0 {
-                assert_eq!(log[4], (0x6000_0054, vec![0x3000, 0x9000]));
-                assert_eq!(log[1], log[5]);
+                assert_eq!(log[2], (0x009b_0d30, vec![body, 0x9000]));
+                assert_eq!(log[5], (0x6000_0054, vec![0x3000, 0x9000]));
+                assert_eq!(log[1], log[6]);
             }
         }
     }
@@ -6977,7 +6980,9 @@ mod tests {
             Ret::default()
         });
         fn_009b0c90(&mut e, Ptr::new(0x1000), Ptr::new(0x9000));
-        assert_eq!(e.call_log.unwrap().len(), 8);
+        let log = e.call_log.unwrap();
+        assert_eq!(log.len(), 9);
+        assert_eq!(log[4].0, 0x009b_0d30);
     }
 
     #[test]

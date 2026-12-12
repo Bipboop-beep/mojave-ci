@@ -424,7 +424,11 @@ mod tests {
         fn_0049fff0(&mut e, Ptr::new(0x700));
         assert_eq!(
             calls(&mut e),
-            vec![(0x004a_0030, vec![0x700]), (0x004a_03f0, vec![0x700])]
+            vec![
+                (0x004a_0010, vec![]),
+                (0x004a_0030, vec![0x700]),
+                (0x004a_03f0, vec![0x700])
+            ]
         );
         assert_eq!(e.global::<u32>(COUNTER_011C57E4), 0);
         assert_eq!(e.global::<u32>(COUNTER_011C57E8), 0);

@@ -5944,12 +5944,15 @@ mod tests {
         assert_eq!(
             log,
             vec![
+                (0x004a_3b50, vec![collector]),
+                (0x004a_4730, vec![array, 0]),
                 (HIT_ARRAY_STORAGE, vec![array, array + 0x10, 0, 8]),
                 (
                     VECTOR_CONSTRUCTOR_ITERATOR,
                     vec![array + 0x10, 0x60, 8, HIT_CONSTRUCTOR]
                 ),
                 (HIT_ARRAY_CONSTRUCTOR, vec![array]),
+                (0x004a_3b50, vec![collector]),
             ]
         );
 

@@ -690,6 +690,7 @@ fn magic_target_update_walk() {
     .goes_by_address(&[0x0063_9b40])
     .goes_by_address(&[0x0082_4340])
     .goes_by_address(&[0x0058_cba0])
+    .goes_by_address(&[0x0058_cba0])
     .inputs(&[
         // Where the effect is.
         Input::Of(&[0, 1, 2, 3]),
@@ -749,6 +750,7 @@ fn magic_target_update_gate() {
     .target()
     .goes_by_address(&[0x006b_9130, 0x0083_3c20])
     .goes_by_address(&[0x0058_cba0])
+    .goes_by_address(&[0x0058_cba0])
     .inputs(&[
         Input::Of(&[1, 0]),
         Input::Of(&[1, 0]),
@@ -787,6 +789,7 @@ fn magic_target_update_wear_off() {
     .goes_by_address(&[0x0040_6cc0, 0x006b_9130, 0x0083_3c20])
     .goes_by_address(&[0x0058_db10])
     .goes_by_address(&[0x0058_db10])
+    .goes_by_address(&[0x0040_8da0, 0x0058_cba0])
     .goes_by_address(&[0x0040_8da0, 0x0058_cba0])
     .inputs(&[
         // The player: the target's actor, another, none.
@@ -898,6 +901,7 @@ fn magic_target_dispel_type_effects() {
         target::dispel_type(Ptr<target::MagicTarget>, u32)
     ))
     .target()
+    .goes_by_address(&[0x0058_cba0])
     .goes_by_address(&[0x0058_cba0])
     .inputs(&[
         Input::Of(&[0, 3, 5, 7, 0xffff_ffff]),
@@ -1148,6 +1152,7 @@ fn magic_target_check_addiction() {
     .target()
     .goes_by_address(&[0x0048_7f50])
     .goes_by_address(&[0x0064_4a50])
+    .goes_by_address(&[0x0040_8da0])
     .goes_by_address(&[0x0040_8da0])
     .inputs(&[
         // The item, a withdrawal effect, a chance, an actor: one missing, or none.
@@ -1528,6 +1533,7 @@ fn magic_target_loses_health() {
     ))
     .target()
     .goes_by_address(&[0x0058_cba0])
+    .goes_by_address(&[0x0058_cba0])
     .inputs(&[Input::Of(CHOICES_64), Input::Of(ENDS)])
     .setup(|e, case| {
         world(e);
@@ -1564,6 +1570,7 @@ fn magic_target_has_value_effect() {
         target::has_value_effect(Ptr<target::MagicTarget>, u32) -> bool
     ))
     .target()
+    .goes_by_address(&[0x0058_cba0])
     .goes_by_address(&[0x0058_cba0])
     .inputs(&[
         Input::Of(&[1, 0]),
@@ -1668,6 +1675,7 @@ fn magic_target_add_target() {
     .goes_by_address(&[0x0063_9b40])
     .goes_by_address(&[0x005b_9210, 0x005d_43c0])
     .goes_by_address(&[0x0058_cba0])
+    .goes_by_address(&[0x0058_cba0])
     .inputs(&[
         Input::Of(&[1, 0, 2]),
         Input::Of(&[0, ARCHETYPE_40]),
@@ -1706,6 +1714,7 @@ fn magic_target_check_add_effect_refusals() {
     .adding_target()
     .goes_by_address(&[0x0063_9b40])
     .goes_by_address(&[0x005b_9210, 0x005d_43c0])
+    .goes_by_address(&[0x0040_8da0, 0x0058_cba0])
     .goes_by_address(&[0x0040_8da0, 0x0058_cba0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
@@ -1765,6 +1774,7 @@ fn magic_target_check_add_effect_usage_monitor() {
     .adding_target()
     .goes_by_address(&[0x0063_9b40])
     .goes_by_address(&[0x005b_9210, 0x005d_43c0])
+    .goes_by_address(&[0x0058_cba0])
     .goes_by_address(&[0x0058_cba0])
     .inputs(&[
         Input::Of(CHOICES_16),
@@ -1847,6 +1857,7 @@ fn magic_target_check_add_effect_duration() {
     .goes_by_address(&[0x0063_9b40])
     .goes_by_address(&[0x005b_9210, 0x005d_43c0])
     .goes_by_address(&[0x0058_cba0])
+    .goes_by_address(&[0x0058_cba0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0, 1]),
@@ -1908,6 +1919,7 @@ fn magic_target_check_add_effect_limb() {
     .goes_by_address(&[0x005b_9210, 0x005d_43c0])
     .goes_by_address(&[0x0058_9f50])
     .goes_by_address(&[0x0058_cba0])
+    .goes_by_address(&[0x0058_cba0])
     .inputs(&[
         Input::Of(&[0x22, 0x23, 0x21, 0x24]),
         Input::Of(&[0x011a_13d0, 0x011a_118c, 0]),
@@ -1956,6 +1968,7 @@ fn magic_target_add_target_takes_the_picked_limb() {
     .goes_by_address(&[0x005b_9210, 0x005d_43c0])
     .goes_by_address(&[0x0058_9f50])
     .goes_by_address(&[0x0058_cba0])
+    .goes_by_address(&[0x0058_cba0])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _| adding_limb(e).0)
     .run()
@@ -1979,6 +1992,7 @@ fn magic_target_check_add_effect_replaces() {
     .goes_by_address(&[0x0063_9b40])
     .goes_by_address(&[0x005b_9210, 0x005d_43c0])
     .goes_by_address(&[0x0082_4340])
+    .goes_by_address(&[0x0058_cba0])
     .goes_by_address(&[0x0058_cba0])
     .inputs(&[
         Input::Of(&[0, 5, 6, 7, 8, 9, 4]),
@@ -2029,6 +2043,7 @@ fn magic_target_check_add_effect_excludes() {
     .goes_by_address(&[0x0063_9b40])
     .goes_by_address(&[0x005b_9210, 0x005d_43c0])
     .goes_by_address(&[0x0058_cba0])
+    .goes_by_address(&[0x0058_cba0])
     .inputs(&[
         Input::Of(CHOICES_16),
         Input::Of(ENDS),
@@ -2069,6 +2084,7 @@ fn magic_target_check_add_effect_copy() {
     ))
     .adding_target()
     .goes_by_address(&[0x005b_9210, 0x005d_43c0])
+    .goes_by_address(&[0x0040_8da0, 0x0058_cba0])
     .goes_by_address(&[0x0040_8da0, 0x0058_cba0])
     .inputs(&[
         Input::Of(&[1, 0]),
@@ -2117,6 +2133,7 @@ fn magic_target_check_add_effect_inserts_in_order() {
     ))
     .adding_target()
     .goes_by_address(&[0x005b_9210, 0x005d_43c0])
+    .goes_by_address(&[0x0058_cba0])
     .goes_by_address(&[0x0058_cba0])
     .inputs(&[
         // The first word of the copy's item, which its name and so its order come from.
@@ -2503,6 +2520,7 @@ fn magic_target_compare_effects() {
     Diff::new(entry!(0x0082_5270, adding::compare_effects(u32, u32) -> i32))
         .adding_target()
         .stack_bytes(0x240)
+        .goes_by_address(&[0x0058_cba0])
         .goes_by_address(&[0x0058_cba0])
         .inputs(&[
             Input::Of(SETTING_FLAG_WORDS),

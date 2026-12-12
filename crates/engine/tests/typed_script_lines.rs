@@ -502,6 +502,7 @@ fn script_lines_evaluate_line() {
         runner::run_line(Ptr<_>, Ptr<_>, i32, Ptr<_>, Ptr<_>, u32, Ptr<_>, u32, bool, bool) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
     .inputs(&[
         Input::Of(lines),
         Input::Flag,
@@ -691,6 +692,7 @@ fn script_lines_run() {
     ])
     .goes_by_address(&[0x0063_f7b0])
     .goes_by_address(&[0x0040_7000])
+    .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
     .inputs(&[
         Input::Of(scripts_),
         Input::Flag,
@@ -766,6 +768,7 @@ fn script_lines_run_effect_block_and_profiler() {
     ))
     .common()
     .goes_by_address(&[0x0040_7000])
+    .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
     .inputs(&[
         Input::Of(scripts_),
         Input::Flag,
@@ -835,6 +838,7 @@ fn script_lines_evaluate_set_and_command_paths() {
         runner::run_line(Ptr<_>, Ptr<_>, i32, Ptr<_>, Ptr<_>, u32, Ptr<_>, u32, bool, bool) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
     .inputs(&[
         Input::Of(lines),
         Input::Flag,

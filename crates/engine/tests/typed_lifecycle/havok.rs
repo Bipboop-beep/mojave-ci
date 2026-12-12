@@ -512,7 +512,7 @@ fn construction_from_00d107d0() {
     )
     .run()
     .assert_same();
-    Diff::new(entry!(0x00d4_66e0, lifecycle::constructor_00d466e0(Ptr, u32, u32) -> Ptr))
+    Diff::new(entry!(0x00d4_66e0, lifecycle::construct_array_stream_writer(Ptr, u32, u32) -> Ptr))
         .family(&HAVOK)
         .with_method(&[Object(0x14), Word, Word], &[], &[], false)
         .run()
@@ -1390,10 +1390,13 @@ fn callbacks_from_00d368a0() {
 fn callbacks_from_00db7c90() {
     Diff::new(entry!(0x00db_7c90, lifecycle::hkversionpatchmanager_query_uid_version(Ptr, u32, u32) -> u32)).with_method(&[Object(0xc), Word, Word], &[], &[0x00db_7c70], false).run().assert_same();
     Diff::new(entry!(0x00db_7d40, lifecycle::hkversionpatchmanager_query_uid_class_name(Ptr, u32, u32) -> u32)).with_method(&[Object(0xc), Word, Word], &[], &[0x00db_7cf0], false).run().assert_same();
-    Diff::new(entry!(0x00db_c6e0, lifecycle::destructor_00dbc6e0(Ptr)))
-        .with_method(&[Object(4)], &[], &[0x00db_df60], false)
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x00db_c6e0,
+        lifecycle::destroy_binary_packfile_writer(Ptr)
+    ))
+    .with_method(&[Object(4)], &[], &[0x00db_df60], false)
+    .run()
+    .assert_same();
     Diff::new(entry!(0x00dc_c130, lifecycle::hk_istream_construct(u32, u32) -> u32))
         .with_method(&[Object(0xc), Word], &[], &[0x00c9_0510], false)
         .run()

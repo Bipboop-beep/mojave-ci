@@ -2349,7 +2349,7 @@ fn queries_from_007ab810() {
         .with_paths(&[&[Arguments(&[At(0), Sample(1)]), Region(0, 0x1c)]], false)
         .run()
         .assert_same();
-    Diff::new(entry!(0x007e_6760, methods::test(Ptr) -> bool))
+    Diff::new(entry!(0x007e_6760, methods::has_entered_name(Ptr) -> bool))
         .with_paths(
             &[&[Arguments(&[Sample(0)]), Answer(0x007a_b810, &[Sample(1)])]],
             false,

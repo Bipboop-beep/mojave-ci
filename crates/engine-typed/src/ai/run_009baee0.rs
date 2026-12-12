@@ -52,7 +52,7 @@ pub fn object_entry(e: &mut Engine, this: Ptr) -> u32 {
 
 // Typed from 009baf30
 pub fn flag_test(e: &mut Engine, this: Ptr) -> u32 {
-    typed_call!(crate::forms::FAMILY, 0x004f_d420, crate::forms::methods::test(e, crate::word_as(this), 8u32); registers this, 8u32).u32()
+    typed_call!(crate::forms::FAMILY, 0x004f_d420, crate::forms::methods::has_flags(e, crate::word_as(this), 8u32); registers this, 8u32).u32()
 }
 
 // Typed from 009baf50

@@ -1981,7 +1981,7 @@ pub fn load_data(e: &mut Engine, this: u32, file: u32, destination: u32, start: 
             typed_call!(
                 crate::forms::FAMILY,
                 0x0048_e960,
-                crate::forms::methods::tesvalueform_update_rt_dynamic_cast(
+                crate::forms::methods::tesvalueform_update_rt_cast(
                     e,
                     crate::word_as(value),
                     crate::word_as(word)

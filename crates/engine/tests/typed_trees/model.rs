@@ -303,6 +303,7 @@ fn model_apply_base_object() {
     ))
     .trees()
     .goes_by_address(&[0x0045_68c0])
+    .goes_by_address(&[0x0040_8da0])
     .inputs(&[
         // Everything there, no form, no tree, an instance, no texture set and no name.
         Input::Of(&[0, 1, 2, 3, 4, 5]),
@@ -341,6 +342,7 @@ fn model_apply_base_object_floats() {
     ))
     .trees()
     .goes_by_address(&[0x0045_68c0])
+    .goes_by_address(&[0x0040_8da0])
     .inputs(&inputs)
     .max_cases(1)
     .float_sweep(4 * FLOAT_SWEEP)
@@ -575,16 +577,22 @@ fn create_setup(e: &mut Engine, case: u32, path: u32, height: u32, width: u32) -
         log(e, 0x0043_b200, a[1]);
         (if case == NULL_OBJECT { 0 } else { loaded }).into_ret()
     });
+    const COLLISION: u32 = 0x1c;
+    const GET_COLLISION: u32 = 0x38;
+    const RETURN_COLLISION: u32 = 0x00ff_8038;
+    if matches!(case, NULL_OBJECT | OTHER_KIND) {
+        e.map(COLLISION, 4);
+        e.mem.set_u32(COLLISION, 0);
+    }
     let collision = dirty(e, 0x20);
-    stand_in(e, 0x004a_8b00, 1, move |_, a| {
-        // A null object has no collision object either.
-        (if case == NO_COLLISION || a[0] == 0 {
-            0
-        } else {
-            collision
-        })
-        .into_ret()
-    });
+    let table = e.mem.alloc(GET_COLLISION + 4);
+    e.mem.set_u32(table + GET_COLLISION, RETURN_COLLISION);
+    e.mem.set_u32(collision, table);
+    e.mem.set_u32(
+        loaded + COLLISION,
+        if case == NO_COLLISION { 0 } else { collision },
+    );
+    stand_in(e, RETURN_COLLISION, 1, |_, a| a[0].into_ret());
     let body = counted(e, 3);
     stand_in(e, 0x006f_a820, 1, move |_, _| {
         (if case == NO_BODY { 0 } else { body }).into_ret()
@@ -605,6 +613,7 @@ fn model_create_geometry() {
     .goes_by_address(&[0x0096_a610, 0x0096_ae90])
     .goes_by_address(&[0x0063_f790, 0x00a7_5dc0])
     .goes_by_address(&[0x0043_b1d0, 0x0043_c4b0, 0x0094_db80])
+    .goes_by_address(&[0x0043_b1e0, 0x0043_cfd0])
     .inputs(&[
         Input::Of(CREATE_CASES),
         Input::Of(&[0, 1, 2, 3]),
@@ -632,6 +641,7 @@ fn model_create_geometry_trunk() {
     .goes_by_address(&[0x0096_a610, 0x0096_ae90])
     .goes_by_address(&[0x0063_f790, 0x00a7_5dc0])
     .goes_by_address(&[0x0043_b1d0, 0x0043_c4b0, 0x0094_db80])
+    .goes_by_address(&[0x0043_cfd0])
     .inputs(&[Input::F32, Input::F32])
     .max_cases(1)
     .float_sweep(FLOAT_SWEEP)

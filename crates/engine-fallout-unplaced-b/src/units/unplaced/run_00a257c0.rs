@@ -1337,7 +1337,17 @@ mod n079_tests {
         e.call(0x00a2_5c80, &[this]);
         e.mem.set_u8(this + 4, 0);
         e.call(0x00a2_5c80, &[this]);
-        assert_eq!(e.call_log.as_ref().unwrap().len(), 3);
+        let calls: Vec<_> = e.call_log.unwrap().into_iter().map(|(at, _)| at).collect();
+        assert_eq!(
+            calls,
+            [
+                0x00a2_5c80,
+                0x00a2_6010,
+                0x00a2_5c80,
+                0x00a2_6010,
+                0x00a2_5c80
+            ]
+        );
         let mut expected = before;
         expected[0x87] = 1;
         expected[4] = 0;

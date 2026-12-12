@@ -180,6 +180,7 @@ fn scripts_quest_thunks() {
         .assert_same();
     Diff::new(entry!(0x0060_c460, quest::fn_0060c460(Ptr<_>, u32, u32)))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x0060_8e80])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .setup(|e, case| {
             e.register(0x0060_8e80, |_, _| ret(0));
@@ -189,6 +190,7 @@ fn scripts_quest_thunks() {
         .assert_same();
     Diff::new(entry!(0x0060_c470, quest::fn_0060c470(Ptr<_>, u32)))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x0060_8e00])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, case| {
             e.register(0x0060_8e00, |_, _| ret(0));
@@ -198,6 +200,7 @@ fn scripts_quest_thunks() {
         .assert_same();
     Diff::new(entry!(0x0060_c480, quest::fn_0060c480(Ptr<_>, u32, u32)))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x0060_8e80])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .setup(|e, case| {
             e.register(0x0060_8e80, |_, _| ret(0));
@@ -216,6 +219,7 @@ fn scripts_quest_thunks() {
         .assert_same();
     Diff::new(entry!(0x0060_c4a0, quest::fn_0060c4a0(Ptr<_>, u32)))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x0060_8e00])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, case| {
             e.register(0x0060_8e00, |_, _| ret(0));
@@ -450,6 +454,7 @@ fn scripts_quest_construct() {
     ))
     .family(&scripts::SCRIPTS)
     .goes_by_address(&[0x0048_3370, 0x0048_cc50, 0x0068_0890, 0x0096_a2d0])
+    .goes_by_address(&[0x0040_2c20, 0x0040_2d00, 0x0040_37b0])
     .inputs(&[Input::Of(&[0, 0x1234, 0xffff_ffff])])
     .setup(|e, case| {
         let quest = quest_world(e);
@@ -504,6 +509,7 @@ fn scripts_quest_destructor() {
         .goes_by_address(&[0x0063_f7b0])
         .goes_by_address(&[0x005f_5760])
         .goes_by_address(&[0x0040_2c40])
+        .goes_by_address(&[0x0040_37d0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let quest = quest_world(e);
@@ -545,6 +551,7 @@ fn scripts_quest_destructor() {
         .goes_by_address(&[0x0063_f7b0])
         .goes_by_address(&[0x005f_5760])
         .goes_by_address(&[0x0040_2c40])
+        .goes_by_address(&[0x0040_37d0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             let quest = quest_world(e);

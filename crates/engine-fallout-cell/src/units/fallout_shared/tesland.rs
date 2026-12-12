@@ -11674,7 +11674,7 @@ mod tests {
         start_log(&mut e);
         let result = e.call(0x0053_9f50, &args![object, 0x2420u32, 0x4000u32]);
         assert_eq!(result.u32(), object);
-        assert_eq!(called(&mut e), vec![EXTRA_DATA_CONSTRUCT]);
+        assert_eq!(called(&mut e), vec![EXTRA_DATA_CONSTRUCT, 0x0053_a070]);
         assert_eq!(e.mem.u32(object), BINARY_EXTRA_DATA_VTABLE);
         assert_eq!(e.mem.u32(object + 0x10), 0x2420);
         assert_eq!(e.mem.u32(object + 0xc), 0x4000);
@@ -14569,6 +14569,7 @@ mod tests {
             vec![
                 (0x0054_09b0, vec![map]),
                 (MAP_REMOVE_ALL, vec![map]),
+                (0x0054_0a10, vec![map]),
                 (MAP_REMOVE_ALL, vec![map]),
                 (RELEASE_BLOCK, vec![table])
             ]
@@ -14581,6 +14582,7 @@ mod tests {
             vec![
                 0x0054_09b0,
                 MAP_REMOVE_ALL,
+                0x0054_0a10,
                 MAP_REMOVE_ALL,
                 RELEASE_BLOCK,
                 DEALLOCATE

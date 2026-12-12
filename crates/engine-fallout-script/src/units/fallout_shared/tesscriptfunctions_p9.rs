@@ -811,6 +811,7 @@ mod tests {
             log(&e),
             vec![
                 (BLOCK_OBJECT_INIT, vec![0x40]),
+                (0x005e_0aa0, vec![2, 0]),
                 (BLOCK_POOL, vec![]),
                 (POOL_ALLOCATE, vec![0x7000]),
                 (POOL_FINISH, vec![0x8000, 0x400, 0]),

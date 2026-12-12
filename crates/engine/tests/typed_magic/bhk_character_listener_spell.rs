@@ -27,6 +27,7 @@ fn with_a_proxy_the_velocity_is_read_between_two_thunk_calls() {
     ))
     .goes_by_address(&[0x0045_8b20, 0x0062_0b80])
     .goes_by_address(&[0x00ca_c950])
+    .goes_by_address(&[0x00ca_c950])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = e.mem.alloc(0x10);

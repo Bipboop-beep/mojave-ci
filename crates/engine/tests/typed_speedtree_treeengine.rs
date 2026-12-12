@@ -481,6 +481,7 @@ fn allocate_pair_storage_checks_empty_and_oversized_requests() {
         .family(&forms::FORMS)
         .family(&crt::CRT)
         .ignore_calls(STRING_IN_PLACE)
+        .goes_by_address(&[0x00ec_78e0])
         .inputs(&[Input::Of(&[0, 3, 0x2000_0000])])
         .setup(|e, c| {
             allocators(e);
@@ -503,6 +504,7 @@ fn pair_insert_grows_or_shifts_the_tail() {
     .family(&forms::FORMS)
     .family(&crt::CRT)
     .ignore_calls(STRING_IN_PLACE)
+    .goes_by_address(&[0x00ec_78e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, c| {
         allocators(e);
@@ -1526,6 +1528,7 @@ fn parse_world(e: &mut Engine) -> u32 {
 fn tree_parser_checks_the_header_and_checks_for_a_leaf_section_after_the_end() {
     Diff::new(entry!(0x00b2_b550, treeengine::parse_tree(Ptr, Ptr) -> bool))
         .tree_engine_with_crt()
+        .goes_by_address(&[0x00ec_78e0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, c| {
             let this = parse_world(e);
@@ -1573,6 +1576,7 @@ fn tree_info_parser_accepts_each_defined_tag() {
         .family(&leaf::LEAVES)
         .ignore_calls(STRING_IN_PLACE)
         .family(&crt::CRT)
+        .goes_by_address(&[0x00ec_78e0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             let this = parse_world(e);
@@ -1623,6 +1627,7 @@ fn branch_info_parser_replaces_the_old_range_and_requires_its_end() {
     .family(&leaf::LEAVES)
     .ignore_calls(STRING_IN_PLACE)
     .family(&crt::CRT)
+    .goes_by_address(&[0x00ec_78e0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let this = parse_world(e);
@@ -1649,6 +1654,7 @@ fn leaf_cluster_parser_replaces_the_array_and_checks_every_delimiter() {
         treeengine::parse_leaf_clusters(Ptr, Ptr)
     ))
     .tree_engine_with_crt()
+    .goes_by_address(&[0x00ec_78e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
         let this = parse_world(e);
@@ -1685,6 +1691,7 @@ fn leaf_cluster_parser_replaces_the_array_and_checks_every_delimiter() {
 fn lod_info_parser_defaults_only_zero_reduction() {
     Diff::new(entry!(0x00b2_ceb0, treeengine::parse_lod_info(Ptr, Ptr)))
         .tree_engine_with_crt()
+        .goes_by_address(&[0x00ec_78e0])
         .inputs(&[
             Input::Of(&[0, 0x8000_0000, 0x3f80_0001, 0x7f80_0001]),
             Input::Flag,
@@ -1733,6 +1740,7 @@ fn texture_control_parser_checks_each_token_and_visits_each_branch() {
         treeengine::parse_texture_controls(Ptr, Ptr)
     ))
     .tree_engine_with_crt()
+    .goes_by_address(&[0x00ec_78e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         let mode = c.word(0);
@@ -1759,6 +1767,7 @@ fn texture_control_parser_checks_each_token_and_visits_each_branch() {
 fn flare_parser_checks_every_tag_and_reads_integer_and_float_fields() {
     Diff::new(entry!(0x00b2_d2e0, treeengine::parse_flare_info(Ptr, Ptr)))
         .tree_engine_with_crt()
+        .goes_by_address(&[0x00ec_78e0])
         .inputs(&[Input::Of(&[
             0, 1, 0x3e81, 0x3e82, 0x3e83, 0x3e84, 0x3e85, 0x3e86, 0x3e87, 0x3e88, 0x3e89, 0x3e8a,
             0x3e8b, 0x3e8c,

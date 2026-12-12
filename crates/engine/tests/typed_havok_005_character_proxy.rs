@@ -7,6 +7,8 @@
 //! The family is [`Threads::Both`], so every comparison runs under the main thread's and the
 //! Havok threads' control words.
 
+#[path = "typed_havok/motion.rs"]
+mod motion;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -157,10 +159,21 @@ mod character_proxy {
         .family(&engine_typed::havok::HAVOK)
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
+            const LOAD: u32 = 0x00a5_d610;
+            e.register(LOAD, nothing);
+            const LOAD_INFO: u32 = 0xac;
+            const LOAD_BODY: u32 = 0x0900_0002;
+            e.register(LOAD_BODY, nothing);
+
             e.register(STREAM_BEFORE_LOAD, nothing);
             let info = e.mem.alloc(0x80);
             e.mem.set_u32(info + 0x48, 0x77);
-            let proxy = object_with_slots(e, 0x0200_0000, 0x3e0, &[(0xb4, 0x0900_0001)]);
+            let proxy = object_with_slots(
+                e,
+                0x0200_0000,
+                0x3e0,
+                &[(0xb4, 0x0900_0001), (LOAD_INFO, LOAD_BODY)],
+            );
             e.register_double(0x0900_0001, move |_, _| answer(info));
             vec![proxy, 0x5000]
         })
@@ -494,6 +507,8 @@ mod character_proxy {
             let hk = e.mem.alloc(0xd0);
             if c.word(0) != 0 {
                 e.mem.set_u32(proxy + 8, hk);
+                let vector = e.mem.alloc(0x10);
+                motion::set_position(e, hk, vector);
             }
             e.register(0x0900_0070, nothing);
             e.map(PROXY_RTTI, 4);
