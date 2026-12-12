@@ -98,8 +98,10 @@ pub fn bgs_unloaded_form_buffer_bgs_unloaded_form_buffer(
     e: &mut Engine,
     this: Ptr<BGSUnloadedFormBuffer>,
     buffer: u32,
-) {
+) -> Ptr<BGSUnloadedFormBuffer> {
     e.set(this, BGSUnloadedFormBuffer::pBuffer, buffer);
+    // 00537e97 leaves this in EAX, which the forwarding method at 005e0b80 returns.
+    this
 }
 
 // Translated from 00841100 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -329,7 +331,11 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
         entry!(
             0x00537e90,
-            bgs_unloaded_form_buffer_bgs_unloaded_form_buffer(Ptr<BGSUnloadedFormBuffer>, u32)
+            bgs_unloaded_form_buffer_bgs_unloaded_form_buffer(
+                Ptr<BGSUnloadedFormBuffer>,
+                u32,
+            )
+                -> Ptr<BGSUnloadedFormBuffer>
         ),
         entry!(0x00841100, fn_00841100(Ptr, u32)),
         entry!(
@@ -413,7 +419,7 @@ mod tests {
     fn constructor_stores_and_ov2_ors() {
         let mut e = Engine::new();
         let this = e.mem.alloc(4);
-        e.call(0x00537e90, &args![this, 0x0f0u32]);
+        assert_eq!(e.call(0x00537e90, &args![this, 0x0f0u32]).u32(), this);
         assert_eq!(e.mem.u32(this), 0x0f0);
         e.call(0x00841100, &args![this, 0x10fu32]);
         assert_eq!(e.mem.u32(this), 0x1ff);

@@ -33,8 +33,10 @@ pub fn bgs_unloaded_form_buffer_bgs_unloaded_form_buffer(
     e: &mut Engine,
     this: Ptr<BGSUnloadedFormBuffer>,
     buffer: u32,
-) {
+) -> Ptr<BGSUnloadedFormBuffer> {
     e.set(this, BGSUnloadedFormBuffer::pBuffer, buffer);
+    // 00537e97 leaves this in EAX, which the forwarding method at 005e0b80 returns.
+    this
 }
 
 // Typed from 00866200
@@ -431,7 +433,11 @@ pub fn funcs() -> Vec<(u32, engine_core::abi::AbiFn)> {
     vec![
         entry!(
             0x00537e90,
-            bgs_unloaded_form_buffer_bgs_unloaded_form_buffer(Ptr<BGSUnloadedFormBuffer>, u32)
+            bgs_unloaded_form_buffer_bgs_unloaded_form_buffer(
+                Ptr<BGSUnloadedFormBuffer>,
+                u32,
+            )
+                -> Ptr<BGSUnloadedFormBuffer>
         ),
         entry!(
             0x00866200,

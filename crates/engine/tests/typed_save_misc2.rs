@@ -1573,7 +1573,9 @@ fn unloaded_00537e90_stores_the_buffer() {
         unloaded_form_buffer::bgs_unloaded_form_buffer_bgs_unloaded_form_buffer(
             Ptr<unloaded_form_buffer::BGSUnloadedFormBuffer>,
             u32,
-        )
+        ) -> Ptr<
+            unloaded_form_buffer::BGSUnloadedFormBuffer,
+        >
     ))
     .inputs(&[Input::Word])
     .setup(|e, c| {
