@@ -92,6 +92,7 @@ fn forward_second() {
         run_009ab9c0::forward_projectile_second(Ptr, Ptr)
     ))
     .with_projectile()
+    .goes_by_address(&[0x0056_2d00])
     .setup(|e, _| {
         let this = projectile_world::subclass(e);
 
@@ -232,6 +233,7 @@ fn scale_geometry_arrays() {
         0x0053_7b10,
         0x0055_b980,
     ])
+    .goes_by_address(&[0x0043_c4b0])
     .inputs(&[Input::F32])
     .setup(|e, _| {
         scale_doubles(e);
@@ -306,6 +308,7 @@ fn fit_tree() {
         0x0044_0460,
         0x0053_7b10,
     ])
+    .goes_by_address(&[0x0043_c490])
     .inputs(&[Input::F32, Input::F32])
     .setup(|e, case| {
         tree_doubles(e);

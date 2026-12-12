@@ -524,7 +524,6 @@ const TES_GRID: u32 = 0x08;
 const TES_INTERIOR_CELL: u32 = 0x34;
 /// A cell's load state (+0x26, 6 when loaded), its reference list (+0xac, `009604f0`) and its
 /// loaded data (+0xc4).
-const CELL_STATE: u32 = 0x26;
 const CELL_LOADED: u8 = 6;
 const CELL_REFERENCES: u32 = 0xac;
 const CELL_LOADED_DATA: u32 = 0xc4;

@@ -1008,6 +1008,7 @@ fn step_update_3d_model() {
         actor_step::update_3d_model(Ptr<_>, Ptr<_>)
     ))
     .common()
+    .goes_by_address(&[0x005d_43c0, 0x005d_9f90])
     .inputs(&[Input::Of(&SEEDS), Input::Flag])
     .max_cases(128)
     .setup(|e, case| {
@@ -1118,6 +1119,7 @@ fn step_flash_update() {
         actor_step::flash_update(Ptr<_>, f32, Ptr<_>)
     ))
     .common()
+    .goes_by_address(&[0x0050_7e10, 0x0052_4d10])
     .inputs(&[Input::Of(&SEEDS), Input::Of(&TIMES), Input::Flag])
     .max_cases(192)
     .setup(|e, case| {
@@ -1135,6 +1137,7 @@ fn step_flash_position() {
         actor_step::flash_position_3d(Ptr<_>, Ptr<_>)
     ))
     .common()
+    .goes_by_address(&[0x0052_4d10])
     .inputs(&[Input::Of(&SEEDS), Input::Flag])
     .max_cases(128)
     .setup(|e, case| {
@@ -1149,6 +1152,7 @@ fn step_flash_position() {
 fn step_flash_fire() {
     Diff::new(entry!(0x009b_b690, actor_step::flash_fire(Ptr<_>)))
         .common()
+        .goes_by_address(&[0x0050_7e10])
         .inputs(&[Input::Of(&SEEDS[..32])])
         .setup(|e, case| {
             let w = world(e, case.word(0), false);
@@ -1162,6 +1166,7 @@ fn step_flash_fire() {
 fn step_update_flashes() {
     Diff::new(entry!(0x0097_8890, actor_step::update_flashes(Ptr<_>, f32)))
         .common()
+        .goes_by_address(&[0x0040_1030, 0x0050_7e10, 0x0052_4d10])
         .inputs(&[Input::Of(&SEEDS), Input::Of(&TIMES[..2])])
         .max_cases(96)
         .setup(|e, case| {
@@ -1215,6 +1220,7 @@ fn step_fade_update() {
         actor_step::fade_update(Ptr<_>, u32) -> bool
     ))
     .common()
+    .goes_by_address(&[0x005d_43c0])
     .inputs(&[Input::Of(&SEEDS)])
     .setup(|e, case| {
         let w = world(e, case.word(0), false);

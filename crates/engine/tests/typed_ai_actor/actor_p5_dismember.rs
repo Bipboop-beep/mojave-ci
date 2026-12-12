@@ -164,7 +164,6 @@ const HAS_PATH: u32 = 0x0a;
 const MODEL: u32 = 0x0b;
 const CLONE: u32 = 0x0c;
 const COMPOSED: u32 = 0x0d;
-const TRACKED: u32 = 0x0e;
 const CAST: u32 = 0x0f;
 const HUMANOID: u32 = 0x10;
 const ROLL: u32 = 0x11;
@@ -234,7 +233,7 @@ fn stand_ins(e: &mut Engine) {
     macro_rules! logged_float_at {
         ($($a:literal => $t:literal),* $(,)?) => { $( e.register($a, logged_float::<$t>); )* };
     }
-    logged_float_at!(0x0056_7400 => 0x07, 0x009b_88c0 => 0x0e);
+    logged_float_at!(0x0056_7400 => 0x07);
     macro_rules! gives_back_at {
         ($($a:literal => $t:literal, $i:literal),* $(,)?) => {
             $( e.register($a, gives_back::<$t, $i>); )*
@@ -350,7 +349,8 @@ fn world(e: &mut Engine, seed: u32) -> World {
     let cell = e.mem.alloc(0x10);
     e.mem.set_u32(actor + 0x40, r.pick(&[cell, cell, 0]));
     let effect = e.mem.alloc(0x10);
-    let parts = [0; 5].map(|_| e.mem.alloc(0x80));
+    const TRACKED_DAMAGE: u32 = 0xac;
+    let parts = [0; 5].map(|_| e.mem.alloc(TRACKED_DAMAGE + 4));
     for &part in &parts {
         e.mem.set_u8(
             part + 0x60,
@@ -486,7 +486,9 @@ fn world(e: &mut Engine, seed: u32) -> World {
     set_answer(e, CLONE, 0xc10e);
     set_answer(e, COMPOSED, composed);
     let tracked = r.pick(&FLOATS);
-    set_answer(e, TRACKED, tracked);
+    for part in parts {
+        e.mem.set_u32(part + TRACKED_DAMAGE, tracked);
+    }
     set_answer(e, CAST, r.pick(&[0, 0xca57]));
     set_answer(e, HUMANOID, r.pick(&[0, 1]));
     set_answer(e, ROLL, r.pick(&[0, 30, 99, 250]));
@@ -556,6 +558,8 @@ const BY_ADDRESS: &[u32] = &[
     0x005e_5300,
     0x0066_ec10,
     0x0087_b440,
+    0x0056_09f0,
+    0x005d_43c0,
 ];
 
 /// `BGSSaveFormBuffer::GetForm` (`007af430`), which the translations' base form getter

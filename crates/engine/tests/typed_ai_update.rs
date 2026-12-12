@@ -940,6 +940,7 @@ fn update_special_idles() {
         actor_update::randomly_play_special_idles(Ptr<_>, Ptr<_>)
     ))
     .on_world(&[], |w, _| vec![w.process, w.actor])
+    .goes_by_address(&[0x005d_43c0])
     .run()
     .assert_same();
     // The timer test (the function's last block) on a world past the early outs: every timer,
@@ -1005,6 +1006,7 @@ fn update_check_for_new_package() {
     .on_world(&[Input::Of(&BOOLS)], |w, case| {
         vec![w.process, w.actor, case.word(1)]
     })
+    .goes_by_address(&[0x005d_43c0])
     .run()
     .assert_same();
 }
@@ -1103,6 +1105,7 @@ fn update_timed_update() {
         // The process type (`00931850`, typed) reads the level (`0045cd60`) in place; its
         // translation calls it.
         .ignore_calls(&[0x0045_cd60])
+        .goes_by_address(&[0x005d_43c0])
         .max_cases(384)
         .run()
         .assert_same();

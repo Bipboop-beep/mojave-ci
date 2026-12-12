@@ -644,6 +644,7 @@ fn text(e: &mut Engine, s: &str) -> u32 {
 fn audio_0082f010() {
     Diff::new(entry!(0x0082f010, audio::media::fn_0082f010(Ptr, Ptr) -> Ptr))
         .media_world()
+        .goes_by_address(&[0x0082_f240])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
             world(e);
@@ -934,6 +935,7 @@ fn audio_00830b30() {
         audio::media::fallout_audio_media_thread_proc(Ptr) -> u32
     ))
     .media_world()
+    .goes_by_address(&[0x0082_f240])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         world(e);

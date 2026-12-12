@@ -557,6 +557,7 @@ fn restart_sequence() {
     ))
     .lifecycle_case()
     .goes_by_address(&[0x0048_fef0])
+    .goes_by_address(&[0x0050_8100, 0x0075_9450, 0x0098_adb0])
     .inputs(&[
         Input::Of(SEEDS),
         Input::Of(MANAGERS),
@@ -698,6 +699,7 @@ fn reference_kind() {
         refr_lifecycle::reference_kind(u32) -> u32
     ))
     .on_reference()
+    .goes_by_address(&[0x004f_d4f0])
     .run()
     .assert_same();
 }

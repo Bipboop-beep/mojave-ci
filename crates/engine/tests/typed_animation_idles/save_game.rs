@@ -8,8 +8,7 @@
 //! The sequence reads and writes through the same stream fixture as the idle.
 
 use super::{
-    actor_at, dirty, idle_at, log_call, ret, vtable, Runtime, BYTE_80_ANSWER, CTRL,
-    USES_BLOCKS_ANSWER, VT_FN,
+    actor_at, dirty, idle_at, log_call, ret, vtable, Runtime, CTRL, USES_BLOCKS_ANSWER, VT_FN,
 };
 use super::{clear, idle_save};
 use engine_core::prelude::*;
@@ -79,7 +78,6 @@ fn actor_for(e: &mut Engine, animation: u32) -> u32 {
 
 const HAS_SAVED_SEQUENCE: u32 = CTRL + 0x8c;
 const SEQUENCE_LOOKUP: u32 = 0x0047_a520;
-const SEQUENCE_END_TIME: u32 = 0x0050_8100;
 const LIGHT_FADE: u32 = 0x0081_c470;
 const FLOAT_AT_10: u32 = 0x0062_1b00;
 const SET_FLOAT_AT_10: u32 = 0x0062_1b20;
@@ -115,7 +113,7 @@ fn saved_controller(e: &mut Engine, stage: u32, version: u32) -> Vec<u32> {
     world_for(e);
     idle_save::save_game_at(e);
     clear::controller_stand_ins(e);
-    e.mem.set_u32(BYTE_80_ANSWER, version);
+    idle_save::set_version(e, version);
     e.mem.set_u32(HAS_SAVED_SEQUENCE, 1);
     e.mem.set_f64(FADE_SCALE, 0.75);
     let animation = animation_for(e);
@@ -156,13 +154,9 @@ fn saved_controller(e: &mut Engine, stage: u32, version: u32) -> Vec<u32> {
         log_call(e, SEQUENCE_LOOKUP, a);
         ret(sequence)
     });
-    e.register(SEQUENCE_END_TIME, |e, a| {
-        log_call(e, SEQUENCE_END_TIME, a);
-        Ret {
-            st0: 6.5,
-            ..Ret::default()
-        }
-    });
+    if sequence != 0 {
+        e.mem.set_f32(sequence + super::bs_group::END_TIME, 6.5);
+    }
     e.register(FLOAT_AT_10, |e, a| {
         log_call(e, FLOAT_AT_10, a);
         Ret {
@@ -254,7 +248,7 @@ fn save_size_of_an_empty_animation() {
     .setup(|e, _case| {
         world_for(e);
         idle_save::save_game_at(e);
-        e.mem.set_u32(BYTE_80_ANSWER, 0x40);
+        idle_save::set_version(e, 0x40);
         let animation = animation_for(e);
         vec![animation, actor_for(e, animation)]
     })
@@ -274,7 +268,7 @@ fn save_size_of_an_animation_with_a_slot_and_a_queued_idle() {
         world_for(e);
         idle_save::save_game_at(e);
         e.mem.set_u32(USES_BLOCKS_ANSWER, 1);
-        e.mem.set_u32(BYTE_80_ANSWER, 0x40);
+        idle_save::set_version(e, 0x40);
         let animation = animation_for(e);
         e.mem.set_u16(animation + 0x4c, 5);
         e.mem.set_u32(animation + 0x5c, 0x1111);
@@ -339,7 +333,7 @@ fn save_game_of_an_empty_animation() {
     .setup(|e, _case| {
         world_for(e);
         idle_save::save_game_at(e);
-        e.mem.set_u32(BYTE_80_ANSWER, 0x40);
+        idle_save::set_version(e, 0x40);
         let animation = animation_for(e);
         vec![animation, actor_for(e, animation)]
     })
@@ -362,7 +356,7 @@ fn save_game_of_a_full_animation_in_a_block() {
         world_for(e);
         idle_save::save_game_at(e);
         e.mem.set_u32(USES_BLOCKS_ANSWER, 1);
-        e.mem.set_u32(BYTE_80_ANSWER, 0x40);
+        idle_save::set_version(e, 0x40);
         e.mem.set_u8(idle_save::DIAGNOSTICS_BYTE, 1);
         e.mem.set_u32(idle_save::ENTRY_INDEX_ANSWER, 3);
         let animation = animation_for(e);
@@ -404,7 +398,7 @@ fn load_game_of_a_block() {
         world_for(e);
         idle_save::save_game_at(e);
         e.mem.set_u32(USES_BLOCKS_ANSWER, 1);
-        e.mem.set_u32(BYTE_80_ANSWER, 0x40);
+        idle_save::set_version(e, 0x40);
         idle_save::reads(
             e,
             &[
@@ -500,7 +494,7 @@ fn save_animation_size_for_an_actor() {
     .setup(|e, case| {
         world_for(e);
         idle_save::save_game_at(e);
-        e.mem.set_u32(BYTE_80_ANSWER, 0x40);
+        idle_save::set_version(e, 0x40);
         let animation = match case.word(0) {
             0 => 0,
             _ => animation_for(e),
@@ -524,7 +518,7 @@ fn save_animation_writes_the_length_then_the_animation() {
     .setup(|e, case| {
         world_for(e);
         idle_save::save_game_at(e);
-        e.mem.set_u32(BYTE_80_ANSWER, 0x40);
+        idle_save::set_version(e, 0x40);
         e.mem.set_u8(FLAG_22C_ANSWER, case.word(0) as u8);
         let animation = animation_for(e);
         vec![actor_for(e, animation), animation]

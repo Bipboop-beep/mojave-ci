@@ -577,12 +577,16 @@ fn world(e: &mut Engine, v: u32) -> World {
         0
     };
     e.mem.set_u32(third + 0x18, changed);
+    const SOURCE_BYTE: u32 = 0xe;
+    let source = e.mem.alloc(SOURCE_BYTE + 1);
+    e.mem
+        .set_u8(source + SOURCE_BYTE, if v & 1 == 0 { 0 } else { 0x85 });
     for (slot, word) in [
         (0x27c, package),
         (0x3d0, TARGET),
         (0x4b8, 1),
         (0x548, 5),
-        (0x4d4, 0x44d4),
+        (0x4d4, source),
         (0x4c8, 0x44c8),
         (0x2b4, yes),
         (0x790, first),

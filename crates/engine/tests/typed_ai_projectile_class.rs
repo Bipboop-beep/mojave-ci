@@ -260,6 +260,7 @@ fn update_node() {
             0x009b_f370,
             0x009b_f470,
         ])
+        .goes_by_address(&[0x0043_c490, 0x0050_8070, 0x0097_9260])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.map(0x0101_2060 & !0xfff, 0x1000);

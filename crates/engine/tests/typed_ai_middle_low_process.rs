@@ -1226,6 +1226,7 @@ fn update() {
     Diff::new(entry!(0x0092_d050, middle_low_process::update(Ptr, u32)))
         .in_world(&ALL, update_words)
         // The world again, with a form lookup that keeps no count: the typed side never asks it.
+        .goes_by_address(&[0x004f_f7e0])
         .setup(|e, case| {
             let mut w = World::new(e, case.word(0));
             let form = w.objects[7];

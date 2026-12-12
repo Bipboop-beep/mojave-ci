@@ -276,6 +276,7 @@ fn contact_listener_flags_the_script_on_layer_0x17() {
         0x0046_0140,
         0x0047_6c90,
     ])
+    .goes_by_address(&[0x005d_43c0])
     .setup(|e, _| {
         doubles(e);
         let c = contact(e);

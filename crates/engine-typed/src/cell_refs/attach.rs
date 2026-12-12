@@ -65,8 +65,7 @@ const LOAD_ADDON_NODES: u32 = 0x0044_89b0;
 const QUEUED_MAP: u32 = 8;
 const SLOT_REMOVE: u32 = 0x14;
 const MAP_REMOVE: u32 = 0x0090_62e0;
-/// The cell's load state (`cCellState`, the byte `00450fd0` answers) and its two counters.
-const CELL_STATE: u32 = 0x26;
+/// The cell's two counters.
 const CELL_QUEUED_COUNT: u32 = 0xa4;
 const CELL_CRITICAL_COUNT: u32 = 0xa0;
 
@@ -184,7 +183,7 @@ pub fn is_cell_loaded(e: &mut Engine, _this: u32, cell: u32, flag: u8) -> bool {
     if cell == 0 {
         return false;
     }
-    match e.mem.u8(cell.wrapping_add(CELL_STATE)) {
+    match super::cell_state(e, cell) {
         2..=4 => flag == 0,
         5 | 6 => true,
         _ => false,

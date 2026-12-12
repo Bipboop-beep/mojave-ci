@@ -43,7 +43,13 @@ use rtti_records::Rtti;
 
 /// The scene family's functions these tests reach through `typed_call!`: their own tests run them,
 /// so here they go by address.
-const NATIVES_BY_ADDRESS: &[u32] = &[0x0047_02f0, 0x0047_0470];
+const NATIVES_BY_ADDRESS: &[u32] = &[
+    0x0047_02f0,
+    0x0047_0470,
+    0x0040_1030,
+    0x004f_f7e0,
+    0x005d_43c0,
+];
 
 /// Where the stand-in slots are registered: `VT_FN + slot`.
 const VT_FN: u32 = 0x00ff_4000;
@@ -905,6 +911,9 @@ const BY_ADDRESS: &[u32] = &[
     0x0084_aa90,
     0x0086_7da0,
     0x0057_23b0,
+    0x0040_1030,
+    0x004f_f7e0,
+    0x005d_43c0,
 ];
 
 /// The callees the translations call and the typed code does in place (one load, store or test
@@ -4035,6 +4044,7 @@ fn location_callback_and_object_test() {
         vec![reference, actor]
     })
     .local_at(0x0090_5820, 1, 4)
+    .goes_by_address(&[0x0040_1030])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -4055,6 +4065,7 @@ fn location_callback_and_object_test() {
 fn combat_alarm_and_follow() {
     Diff::new(entry!(0x0090_d000, low_process::process_combat(Ptr, u32)))
         .in_world_5(&MOST_TURNS, process_actor_5)
+        .goes_by_address(&[0x004f_f7e0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0090_d240, low_process::process_alarm(Ptr, u32)))
@@ -4683,6 +4694,7 @@ fn followers_locations_and_travels() {
 fn escort_activate_acquire_and_missed_packages() {
     Diff::new(entry!(0x0090_9430, low_process::process_escort(Ptr, u32)))
         .in_world_6(&ESCORT, process_actor_6)
+        .goes_by_address(&[0x0040_1030, 0x004f_f7e0, 0x005d_43c0])
         .run()
         .assert_same();
     Diff::new(entry!(

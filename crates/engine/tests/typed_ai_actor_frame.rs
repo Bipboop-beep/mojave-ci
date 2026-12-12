@@ -547,6 +547,11 @@ fn world(e: &mut Engine, seed: u32, real_slots: bool) -> World {
     e.mem.set_u32(ANSWERS + 4 * 0x22, r.pick(&[11, 101, 5001]));
     e.mem.set_u32(ANSWERS + 4 * 0x26, r.pick(&[2, 5, 7]));
     e.mem.set_u32(ANSWERS + 4 * 0x2a, r.pick(&FLOATS));
+    const CURRENT_SEQUENCE: u32 = ANSWERS + 4 * 0x2f;
+    if e.mem.u32(CURRENT_SEQUENCE) != 0 {
+        let sequence = e.mem.alloc(0x4c);
+        e.mem.set_u32(CURRENT_SEQUENCE, sequence);
+    }
     e.mem.set_u32(ANSWERS + 4 * 0x30, r.pick(&FLOATS));
     e.mem.set_u32(ANSWERS + 4 * 0x2c, r.pick(&[0x2b, 0x2b, 3]));
     e.mem.set_u32(ANSWERS + 4 * 0x31, r.pick(&FLOATS));
@@ -843,6 +848,7 @@ const BY_ADDRESS: &[u32] = &[
     0x0086_7e30,
     0x0086_7ef0,
     0x0057_2380,
+    0x005d_43c0,
 ];
 
 /// The common part of every test here, and of those whose bodies make calls the typed side does in

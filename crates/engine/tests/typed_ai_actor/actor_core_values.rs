@@ -472,6 +472,9 @@ const BY_ADDRESS: &[u32] = &[
     0x005d_2780,
     0x0066_ee10,
     0x0066_ee50,
+    0x005b_e4d0,
+    0x005d_43c0,
+    0x005b_b4d0,
 ];
 /// The C runtime's typed callees, where the family is not named.
 const CRT_BY_ADDRESS: &[u32] = &[0x00ec_62c0, 0x00ec_43fb, 0x0040_1000];

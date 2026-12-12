@@ -107,7 +107,7 @@ fn nothing(_: &mut Engine, _: &[u32]) -> Ret {
 
 fn stand_ins(e: &mut Engine) {
     e.map(R_CONTROL, 0x1000);
-    for page in [0x011c_a000, 0x011d_e000] {
+    for page in [0x011c_9000, 0x011c_a000, 0x011d_e000] {
         e.map(page, 0x1000);
     }
     e.register(R_VT_FN + 0x48, nothing);
@@ -343,6 +343,7 @@ fn script_pointer() {
     Diff::new(entry!(0x0056_73c0, refr_ownership::script_pointer(u32) -> u32))
         .goes_by_address(BATCH_NATIVES)
         .on_reference()
+        .goes_by_address(&[0x005d_43c0])
         .run()
         .assert_same();
 }
@@ -352,6 +353,7 @@ fn script_variables() {
     Diff::new(entry!(0x0056_73e0, refr_ownership::script_variables(u32) -> u32))
         .goes_by_address(BATCH_NATIVES)
         .on_reference()
+        .goes_by_address(&[0x005d_43c0])
         .run()
         .assert_same();
 }
@@ -370,6 +372,7 @@ fn own_owner() {
     Diff::new(entry!(0x0056_7770, refr_ownership::own_owner(u32) -> u32))
         .goes_by_address(BATCH_NATIVES)
         .on_reference()
+        .goes_by_address(&[0x005d_43c0])
         .run()
         .assert_same();
 }
@@ -397,6 +400,7 @@ fn ownership_global() {
     Diff::new(entry!(0x0056_7960, refr_ownership::ownership_global(u32) -> u32))
         .goes_by_address(BATCH_NATIVES)
         .on_reference()
+        .goes_by_address(&[0x005d_43c0])
         .run()
         .assert_same();
 }
@@ -415,6 +419,7 @@ fn clear_ownership() {
     Diff::new(entry!(0x0056_7c50, refr_ownership::clear_ownership(u32)))
         .goes_by_address(BATCH_NATIVES)
         .on_reference()
+        .goes_by_address(&[0x005d_43c0])
         .run()
         .assert_same();
 }
@@ -424,6 +429,7 @@ fn encounter_zone() {
     Diff::new(entry!(0x0056_7d20, refr_ownership::encounter_zone(u32) -> u32))
         .goes_by_address(BATCH_NATIVES)
         .on_reference()
+        .goes_by_address(&[0x005d_43c0])
         .run()
         .assert_same();
 }
@@ -442,6 +448,7 @@ fn actor_cause_controller() {
     Diff::new(entry!(0x0056_7f00, refr_ownership::actor_cause_controller(u32) -> u32))
         .goes_by_address(BATCH_NATIVES)
         .on_reference()
+        .goes_by_address(&[0x005d_43c0])
         .run()
         .assert_same();
 }
@@ -515,6 +522,7 @@ fn set_owner() {
     Diff::new(entry!(0x0056_7ad0, refr_ownership::set_owner(u32, u32)))
         .goes_by_address(BATCH_NATIVES)
         .with(WORDS)
+        .goes_by_address(&[0x005d_43c0])
         .run()
         .assert_same();
 }
@@ -524,6 +532,7 @@ fn set_global() {
     Diff::new(entry!(0x0056_7b50, refr_ownership::set_global(u32, u32)))
         .goes_by_address(BATCH_NATIVES)
         .with(WORDS)
+        .goes_by_address(&[0x005d_43c0])
         .run()
         .assert_same();
 }
@@ -533,6 +542,7 @@ fn set_rank() {
     Diff::new(entry!(0x0056_7bd0, refr_ownership::set_rank(u32, i32)))
         .goes_by_address(BATCH_NATIVES)
         .with(RANKS)
+        .goes_by_address(&[0x005d_43c0])
         .run()
         .assert_same();
 }
@@ -545,6 +555,7 @@ fn set_encounter_zone() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .with(WORDS)
+    .goes_by_address(&[0x005d_43c0])
     .run()
     .assert_same();
 }
@@ -557,6 +568,7 @@ fn set_actor_cause() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .with(WORDS)
+    .goes_by_address(&[0x005d_43c0])
     .run()
     .assert_same();
 }

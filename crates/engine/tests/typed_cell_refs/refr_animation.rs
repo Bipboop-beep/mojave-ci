@@ -123,7 +123,6 @@ const CALLEES: &[(u32, Kind)] = &[
         0x0048_4e60,
         Fixed(&[Word(0), Word(0x0f00_0001), Word(0x0f00_0002)]),
     ),
-    (0x0045_16b0, Bits),
     (0x0047_c850, Bits),
     (0x0042_26e0, Bits),
     (0x0047_1c20, Bits),

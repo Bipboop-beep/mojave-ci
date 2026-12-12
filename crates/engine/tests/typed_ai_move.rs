@@ -1003,6 +1003,7 @@ fn move_mobile_object() {
         mobile_object::move_by(Ptr<_>, f32, u32, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x004f_f7e0, 0x005d_10f0])
     .inputs(&[
         Input::Of(&SEEDS),
         Input::Of(&TIMES),
@@ -1028,6 +1029,7 @@ fn move_actor() {
     .common()
     // The forms family's random number (`00487f50`), its double logged.
     .goes_by_address(&[0x0048_7f50])
+    .goes_by_address(&[0x004f_f7e0, 0x005d_10f0])
     .inputs(&[
         Input::Of(&SEEDS),
         Input::Of(&TIMES[..2]),
@@ -1048,6 +1050,7 @@ fn move_actor() {
 fn move_step() {
     Diff::new(entry!(0x0088_6cb0, movement_step::step(Ptr<_>, f32, u32)))
         .common()
+        .goes_by_address(&[0x0050_8100, 0x0052_5420, 0x0055_2490, 0x0064_4a50])
         .inputs(&[Input::Of(&SEEDS), Input::Of(&TIMES), Input::Flag])
         .max_cases(768)
         .setup(|e, case| {
@@ -1421,6 +1424,7 @@ fn move_sleeping_force_next_update_and_faction() {
     ))
     .plain()
     .goes_by_address(&[0x0042_e800])
+    .goes_by_address(&[0x005d_43c0])
     .inputs(&[Input::Of(&SEEDS[..32]), Input::Of(&[0x0bad_fac1])])
     .setup(|e, case| {
         let w = world(e, case.word(0), false);
@@ -1590,6 +1594,7 @@ fn move_pass_with_the_step_in_its_slot() {
     .common()
     .goes_by_address(&[0x007d_f1f0, 0x005d_e0f0, 0x005b_e5c0, 0x0096_8670])
     .ignore_calls(&[0x0071_7e50])
+    .goes_by_address(&[0x0050_8100, 0x0052_5420, 0x0055_2490, 0x0064_4a50])
     .inputs(&[Input::Of(&SEEDS), Input::Of(&TIMES[..2]), Input::Flag])
     .max_cases(512)
     .setup(|e, case| {

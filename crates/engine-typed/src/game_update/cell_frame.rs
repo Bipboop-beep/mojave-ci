@@ -22,8 +22,8 @@
 //! multiplier times them (an x87 product stored as a float).
 
 use super::{
-    form_type, frame, node_is_end, node_item, node_next, readers, ref_3d, CELL_LOADED_DATA,
-    CELL_STATE, FAMILY, REFERENCE_EXTRA_LIST,
+    form_type, frame, node_is_end, node_item, node_next, readers, ref_3d, CELL_LOADED_DATA, FAMILY,
+    REFERENCE_EXTRA_LIST,
 };
 use crate::{
     ai, animation, cell_refs, dispatch, draw, extra_data, forms, multibound, pathing, scene,
@@ -351,7 +351,7 @@ pub fn cell_update_3d(e: &mut Engine, cell: u32, time: f32, large_only: u8) {
     }
     if e.mem.u8(cell.wrapping_add(CELL_UPDATE_TERRAIN)) != 0
         && world_space_of(e, cell) != 0
-        && e.mem.u8(cell.wrapping_add(CELL_STATE)) == 6
+        && crate::cell_refs::cell_state(e, cell) == 6
     {
         show_high_detail(e, cell);
         if world_space_of(e, cell) != 0 {
@@ -501,9 +501,9 @@ pub fn cell_start_fade_in(e: &mut Engine, cell: u32) {
 }
 
 // Typed from 00557d10
-/// Whether the cell's load state (+0x26, `00450fd0` in place) is not 0.
+/// Whether the cell's load state (+0x26, `00450fd0`) is not 0.
 pub fn cell_state_set(e: &mut Engine, cell: u32) -> bool {
-    e.mem.u8(cell.wrapping_add(CELL_STATE)) != 0
+    crate::cell_refs::cell_state(e, cell) != 0
 }
 
 // Typed from 00586170

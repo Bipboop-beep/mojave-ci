@@ -1600,6 +1600,7 @@ fn fn_00459100_counts_the_save_size() {
         .family(&CELL_REFS)
         .goes_by_address(&[0x0040_fbe0])
         .goes_by_address(&[0x0040_8d60, 0x0048_39c0, 0x004f_d3e0])
+        .goes_by_address(&[0x0050_d100, 0x008d_f040])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Word])
         .setup(|e, case| {
             map_common(e);
@@ -2413,8 +2414,11 @@ fn tes_get_nav_mesh_info_map_creates_once() {
         if case.word(0) == 0 {
             e.mem.set_u32(this + 0xbc, 0x7000);
         }
-        e.set_global(0x011c_3f2c, if case.word(0) == 1 { 0 } else { 0x5000 });
-        e.mem.set_u32(CONTROL, u32::from(case.word(0) == 2));
+        const NAV_MESH_BLOCKED: u32 = 0x61a;
+        let handler = e.mem.alloc(NAV_MESH_BLOCKED + 1);
+        e.mem
+            .set_u8(handler + NAV_MESH_BLOCKED, u8::from(case.word(0) == 2));
+        e.set_global(0x011c_3f2c, if case.word(0) == 1 { 0 } else { handler });
         e.mem.set_u32(CONTROL + 4, 0x8000);
         e.mem.set_u32(CONTROL + 8, 0x9000);
         e.register(0x0040_1000, answer_control_4);
@@ -2741,6 +2745,7 @@ fn tes_save_game_writes_this_class() {
         .family(&CELL_REFS)
         .goes_by_address(&[0x0068_15c0, 0x0072_6070, 0x0084_e3a0, 0x0040_fbe0])
         .goes_by_address(&[0x0040_8d60, 0x004f_d3e0, 0x0082_5c00])
+        .goes_by_address(&[0x0050_d100, 0x008d_f040])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             batch_pages(e);
@@ -3013,6 +3018,7 @@ fn tes_run_cell_test_walks_the_world_spaces() {
         0x0045_9d20,
     ])
     .goes_by_address(&[0x0045_7fe0, 0x0070_37e0])
+    .goes_by_address(&[0x0095_26a0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         batch_pages(e);

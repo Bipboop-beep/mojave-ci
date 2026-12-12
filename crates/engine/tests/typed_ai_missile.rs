@@ -238,6 +238,7 @@ fn missile_revert() {
         run_009ba550::missile_projectile_revert(Ptr<MissileProjectile>, u32)
     ))
     .with_projectile()
+    .goes_by_address(&[0x0056_2d00])
     .setup(|e, _| {
         let this = projectile_world::subclass(e);
 
@@ -354,6 +355,7 @@ fn muzzle_flash_construct() {
     .family(&AI)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
+    .goes_by_address(&[0x0050_7e10])
     .setup(|e, _| {
         let source = 0;
         e.register(SOURCE_OBJECT, |_, a| ret(a[0] + 1));

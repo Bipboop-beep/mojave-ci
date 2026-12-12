@@ -785,7 +785,7 @@ pub fn rigid_body_ctor(e: &mut Engine, this: Ptr, cinfo: Ptr) -> Ptr {
                 e,
                 crate::word_as(t.wrapping_add(0xe0)),
                 crate::word_as(class)
-            )
+            ); words t.wrapping_add(0xe0), class
         );
         typed_call!(
             crate::havok::FAMILY,

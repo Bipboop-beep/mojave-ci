@@ -147,6 +147,7 @@ fn region_loading_dispatches_all_chunks_and_restarts_cleanup_after_removal() {
     const LOAD_DATA_FN: u32 = 0x0300_1250;
     Diff::new(entry!(0x004f_0b10, region::load_region(Ptr, Ptr) -> bool))
         .record()
+        .goes_by_address(&[0x0054_9580])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(NODE_COUNTS)])
         .setup(|e, case| {
             install_region_lists(e, 0);
@@ -387,6 +388,7 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
         .family(&engine_typed::cell_refs::CELL_REFS)
         .translation_calls_plainly(&[0x00ec_a228, 0x00ed_9b1e, 0x0040_19d0])
         .ignore_calls(&[0x00ed_27c5, 0x00ec_605d])
+        .goes_by_address(&[0x005b_b4d0])
         .control_words(&ROUNDING_BY_THREAD)
         .max_cases(4000)
         .inputs(&[
@@ -458,6 +460,7 @@ fn sound_save_writes_optional_music_and_incidentals_and_each_battle_and_sound_re
     Diff::new(entry!(0x004f_4590, region::save_sound_data(Ptr)))
         .record()
         .ignore_calls(&[MEMORY_MANAGER, SAVE_SWAPS, SWAP_CHUNK_HEADER, 0x0040_1080])
+        .goes_by_address(&[0x005b_b4d0])
         .inputs(&[
             Input::Of(NODE_COUNTS),
             Input::Of(&[0, 1, 2, 3]),
@@ -900,10 +903,12 @@ fn derived_data_filters_regions_merges_or_overrides_and_reuses_only_matching_cac
     };
     Diff::new(entry!(0x004f_6850, region::derived_data(Ptr, u32, u32, u32) -> u32))
         .with(|diff| check(diff, 0x004f_6850))
+        .goes_by_address(&[0x005b_b4d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x004f_6800, region::derived_data_at_point(Ptr, u32, Ptr, u32) -> u32))
         .with(|diff| check(diff, 0x004f_6800))
+        .goes_by_address(&[0x005b_b4d0])
         .run()
         .assert_same();
 }
@@ -1351,6 +1356,7 @@ fn data_blends_preserve_override_precedence_payloads_and_thread_rounding() {
     };
     Diff::new(entry!(0x004f_1be0, region::blend_grass_data(Ptr, Ptr, u32)))
         .with(|diff| check(diff, 6))
+        .goes_by_address(&[0x005b_b4d0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1358,6 +1364,7 @@ fn data_blends_preserve_override_precedence_payloads_and_thread_rounding() {
         region::blend_weather_data(Ptr, Ptr, u32)
     ))
     .with(|diff| check(diff, 3))
+    .goes_by_address(&[0x005b_b4d0])
     .run()
     .assert_same();
     Diff::new(entry!(0x004f_4000, region::blend_map_data(Ptr, Ptr, u32)))
@@ -1401,7 +1408,10 @@ fn region_initialization_resolves_world_and_visits_data_until_empty() {
             install_sound_records(e, 0, 7);
             e.map(0x011d_e45c, WORD_SIZE);
             e.map(0x011c_3f2c, WORD_SIZE);
-            e.set_global(0x011c_3f2c, 0x1234_5678u32);
+            const HANDLER_FLAG: u32 = 0x620;
+            let handler = e.mem.alloc(HANDLER_FLAG + 1);
+            e.mem.set_u8(handler + HANDLER_FLAG, 0);
+            e.set_global(0x011c_3f2c, handler);
             let this = dirty_region(e, 0x28);
             e.mem.set_u32(this + 0x10, 0);
             e.mem.set_u32(this + 0x14, 0);
@@ -1725,6 +1735,7 @@ fn imposter_visibility_preserves_root_and_child_paths() {
         region::set_imposter_visible(Ptr, u8, u8)
     ))
     .with(|diff| check(diff, 0x004f_24e0))
+    .goes_by_address(&[0x005d_43c0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1732,6 +1743,7 @@ fn imposter_visibility_preserves_root_and_child_paths() {
         region::set_imposters_visible(Ptr, u8, u8)
     ))
     .with(|diff| check(diff, 0x004f_2480))
+    .goes_by_address(&[0x005d_43c0])
     .run()
     .assert_same();
 }
@@ -2635,6 +2647,8 @@ fn region_savers_keep_header_bytes_swap_order_and_optional_map_name() {
     };
     Diff::new(entry!(0x004f_14c0, region::save_data(Ptr)))
         .with(|diff| check(diff, 0x004f_14c0))
+        .goes_by_address(&[0x005b_b4d0])
+        .goes_by_address(&[0x005b_b4d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x004f_29f0, region::save_landscape_data(Ptr)))

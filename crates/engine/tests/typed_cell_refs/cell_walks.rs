@@ -1345,6 +1345,7 @@ fn reattach_references() {
         .walks_case()
         .goes_by_address(&[0x0086_7e30])
         .goes_by_address(&[0x0052_6100, 0x0052_6120, 0x0052_62a0, 0x0063_f7b0])
+        .goes_by_address(&[0x005d_43c0])
         .inputs(&[
             Input::Of(SEEDS),
             Input::Of(JIP),
@@ -1446,6 +1447,7 @@ fn new_marker_reference() {
         cell_walks::new_marker_reference(u32, u32) -> u32
     ))
     .walks_case()
+    .goes_by_address(&[0x005d_43c0])
     .inputs(&[Input::Of(SEEDS), Input::Of(SOURCES), Input::Flag])
     .expect_stops(|case| case.word(0) % 3 == 2)
     .setup(|e, case| {
@@ -1479,6 +1481,7 @@ fn marker_takes_items() {
         cell_walks::marker_takes_items(u32, u32)
     ))
     .walks_case()
+    .goes_by_address(&[0x0046_f070])
     .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let w = world(e, case.word(0), false);

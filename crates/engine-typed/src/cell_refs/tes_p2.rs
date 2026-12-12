@@ -2658,7 +2658,6 @@ const NI_POINTER_DEFAULT_CONSTRUCT: u32 = 0x0066_94e0;
 const PARTICLE_OBJECT_CLONE: u32 = 0x00a5_d680;
 const LOG_WARNING: u32 = 0x005b_5e40;
 const MESSAGE_MULTIPLE_NAV_MESH_INFO_MAPS: u32 = 0x0101_7f94;
-const DATA_HANDLER_BLOCKS_NAV_MESH_INFO_MAP: u32 = 0x0045_16b0;
 
 // Typed from 0045a750
 /// `TES::SetupTemporaryParticleCache` (Xbox PDB): once (the byte at `011c3f08` marks the cache
@@ -2950,9 +2949,11 @@ pub fn tes_get_nav_mesh_info_map(e: &mut Engine, this: Ptr<TES>) -> Ptr {
     if e.mem.u32(this.addr() + 0xbc) == 0 {
         let handler: u32 = e.global(DATA_HANDLER);
         if handler != 0
-            && !e
-                .call(DATA_HANDLER_BLOCKS_NAV_MESH_INFO_MAP, &args![handler])
-                .bool()
+            && typed_call!(
+                super::FAMILY,
+                0x0045_16b0,
+                super::fields::tes_data_handler_read_u8_at_61a(e, Ptr::new(handler))
+            ) == 0
         {
             let block = typed_call!(
                 crate::crt::FAMILY,

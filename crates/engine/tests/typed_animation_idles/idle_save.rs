@@ -14,9 +14,8 @@
 //! map stays empty), so a load that reads a form id takes the unknown-form path.
 
 use super::{
-    actor_at, animation_at, block, dirty, idle_at, log_call, ret, vtable, words, Runtime,
-    BYTE_80_ANSWER, CTRL, FORM_ID_FOUND, RECORD_ANSWER, SAVE_GAME_OBJECT, SAVE_STREAM,
-    USES_BLOCKS_ANSWER, VT_FN,
+    actor_at, animation_at, block, dirty, idle_at, log_call, ret, vtable, words, Runtime, CTRL,
+    FORM_ID_FOUND, SAVE_GAME_OBJECT, SAVE_STREAM, USES_BLOCKS_ANSWER, VT_FN,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -35,8 +34,6 @@ const SAVE_SKIP: u32 = 0x0085_7bd0;
 const SAVE_FORM_ID: u32 = 0x0085_7a10;
 const LOAD_FORM_ID: u32 = 0x0085_7aa0;
 const SAVE_USES_BLOCKS: u32 = 0x0086_2110;
-const SAVE_RECORD_READ: u32 = 0x004f_d3c0;
-const SAVE_BYTE_80: u32 = 0x008d_f040;
 const SAVE_BUFFER_FIELD: u32 = 0x0086_5e50;
 const LOAD_BUFFER_FIELD: u32 = 0x0086_4980;
 
@@ -142,14 +139,6 @@ pub(super) fn world_with_buffers(e: &mut Engine) {
         log_call(e, SAVE_USES_BLOCKS, a);
         ret(e.mem.u32(USES_BLOCKS_ANSWER))
     });
-    e.register(SAVE_RECORD_READ, |e, a| {
-        log_call(e, SAVE_RECORD_READ, a);
-        ret(e.mem.u32(RECORD_ANSWER))
-    });
-    e.register(SAVE_BYTE_80, |e, a| {
-        log_call(e, SAVE_BYTE_80, a);
-        ret(e.mem.u32(BYTE_80_ANSWER))
-    });
     // The map entry's two slots: the sequence it holds and the index of a sequence in it.
     e.register(VT_FN + 0x10, |e, a| {
         log_call(e, VT_FN + 0x10, a);
@@ -167,6 +156,12 @@ pub(super) fn world_with_buffers(e: &mut Engine) {
 }
 
 /// The save game's object, its position started inside the stream's page.
+pub(super) fn set_version(e: &mut Engine, version: u32) {
+    const VERSION: u32 = 0x80;
+    let save = e.mem.u32(SAVE_GAME_OBJECT);
+    e.mem.set_u8(save + VERSION, version.to_le_bytes()[0]);
+}
+
 pub(super) fn save_game_at(e: &mut Engine) -> u32 {
     let save = e.mem.u32(SAVE_GAME_OBJECT);
     e.mem.set_u32(save + 0x14, SAVE_STREAM + 0x100);
@@ -697,7 +692,7 @@ fn load_of_a_block_checks_its_tag_and_length() {
         world_for(e);
         save_game_at(e);
         e.mem.set_u32(USES_BLOCKS_ANSWER, 1);
-        e.mem.set_u32(BYTE_80_ANSWER, 0x40);
+        set_version(e, 0x40);
         reads(e, &[case.word(0), 6, 0]);
         let animation = animation_at(e);
         let actor = actor_at(e, animation);

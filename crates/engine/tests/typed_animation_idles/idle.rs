@@ -13,8 +13,8 @@
 
 use super::{
     actor_at, animation_at, block, dirty, idle_at, idle_form_at, loaded_world, vtable, world_for,
-    Runtime, ANIM_ACTION, GATE_OBJECT, HELD_ANSWER, IDLE_FORM_BYTE_ANSWER, IDLE_FORM_WORD_ANSWER,
-    IDLE_SEQUENCE_ANSWER, VTABLE_ANIM_IDLE,
+    Runtime, ANIM_ACTION, GATE_OBJECT, HELD_ANSWER, IDLE_FORM_BYTE_ANSWER, IDLE_SEQUENCE_ANSWER,
+    VTABLE_ANIM_IDLE,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -441,13 +441,12 @@ fn loaded_type_3_starts_the_current_idle() {
             world_for(e);
             e.mem.set_u32(ANIM_ACTION, 0);
             e.mem.set_u32(IDLE_FORM_BYTE_ANSWER, 0);
-            e.mem.set_u32(IDLE_FORM_WORD_ANSWER, 0);
             e.mem.set_u32(IDLE_SEQUENCE_ANSWER, 0);
             let animation = animation_at(e);
             let actor = actor_at(e, animation);
             let group = block(e, 0x40, &[]);
             let kf = super::installed_model(e, animation, group);
-            let form = block(e, 0x10, &[]);
+            let form = block(e, 0x40, &[]);
             let idle = idle_at(e, 1, 3, 0, actor);
             e.mem.set_u32(idle + 0x10, kf);
             e.mem.set_u32(idle + 0x14, 3);
@@ -475,7 +474,7 @@ fn loaded_frees_the_special_idle_when_the_model_cannot_be_added() {
             let animation = animation_at(e);
             let actor = actor_at(e, animation);
             let kf = kf_model_at(e, 0);
-            let form = block(e, 0x10, &[]);
+            let form = block(e, 0x40, &[]);
             let idle = idle_at(e, 1, 3, 0, actor);
             e.mem.set_u32(idle + 0x10, kf);
             e.mem.set_u32(idle + 0x14, 3);

@@ -774,3 +774,11 @@ fn base_is_cell_water(e: &mut Engine, base: u32) -> bool {
         game_update::tes_cells::is_cell_water(e, base)
     )
 }
+
+pub(crate) fn cell_state(e: &mut Engine, cell: u32) -> u8 {
+    typed_call!(
+        FAMILY,
+        0x0045_0fd0,
+        fields::tes_read_u8_at_26(e, Ptr::new(cell))
+    )
+}

@@ -1905,6 +1905,7 @@ fn resets_a_projectile_for_a_load() {
         projectile::fn_009c58e0(Ptr<Projectile>, Ptr)
     ))
     .common()
+    .goes_by_address(&[0x0056_2d00])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         world(e);

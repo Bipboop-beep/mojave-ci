@@ -20054,6 +20054,7 @@ fn opt_copy_new() {
     .goes_by_address(&[0x0048_ee50, 0x0099_e040])
     .plain(0x006e_5db0)
     .goes_by_address(&[0x0051_b840, 0x0051_b860, 0x0051_b8e0])
+    .goes_by_address(&[0x009b_0bd0])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, _| {
         stand_ins(e);

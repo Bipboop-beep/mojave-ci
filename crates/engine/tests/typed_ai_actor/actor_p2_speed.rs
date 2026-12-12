@@ -905,6 +905,7 @@ fn actor_p2_speed_speed_formulas() {
     ))
     .in_ai(FORMULA_SEEDS, &[], |w, _| vec![w.actor])
     .goes_by_address(&[0x005d_43c0])
+    .goes_by_address(&[0x0044_59e0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -912,6 +913,7 @@ fn actor_p2_speed_speed_formulas() {
         actor_p2_speed::calculate_run_speed(Ptr<_>) -> f32
     ))
     .in_ai(FORMULA_SEEDS, &[], |w, _| vec![w.actor])
+    .goes_by_address(&[0x0044_59e0, 0x005d_43c0])
     .run()
     .assert_same();
     Diff::new(entry!(

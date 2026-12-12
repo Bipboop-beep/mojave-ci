@@ -30,7 +30,7 @@
 //! once (its slot 0x20, `QueueMe`, which hands its files to the background loaders). The order of
 //! work is the exe's: the find, the build, the add, the start, then the cell's counts.
 //!
-//! **Native.** The game loader's two flags (`0042ce10`, `00444d20`), the base form's type
+//! **Native.** The base form's type
 //! (`00401170`), the reference's flag word (`00444d00`), the task's priority (`0043cc60`: byte 2 of
 //! its key at +0x10), the task pointer's set-up with no task (`00528cb0`) and the task it holds
 //! (`00559450`) are done in place. The task pointer's assignment (`006f74f0`,
@@ -51,9 +51,6 @@ use engine_core::{args, typed_call, Engine};
 
 /// The game loader (a global) and its word of flags: `0042ce10` tests bit 1, `00444d20` bit 3.
 const GAME_LOADER_POINTER: u32 = 0x011d_df38;
-const GAME_LOADER_FLAGS: u32 = 0x244;
-const LOADER_FLAG_2: u32 = 2;
-const LOADER_FLAG_8: u32 = 8;
 /// The base form type whose references are never queued.
 const FORM_TYPE_NOT_QUEUED: u8 = 0xd;
 /// The reference's word that `00444d00` tests, and the bit it tests here.
@@ -115,11 +112,21 @@ const IN_MENU_MODE: u32 = 0x0070_2360;
 const CELL_QUEUED_COUNT: u32 = 0xa4;
 const CELL_CRITICAL_COUNT: u32 = 0xa0;
 
-/// The game loader's word of flags, read where the exe reads it (once per test).
-#[inline]
-fn game_loader_flags(e: &mut Engine) -> u32 {
+fn blocks_queue(e: &mut Engine) -> bool {
     let loader = e.global::<u32>(GAME_LOADER_POINTER);
-    e.mem.u32(loader.wrapping_add(GAME_LOADER_FLAGS))
+    if !typed_call!(
+        crate::extra_data::FAMILY,
+        0x0042_ce10,
+        crate::extra_data::classes::flag_2_of_244(e, loader)
+    ) {
+        return false;
+    }
+    let loader = e.global::<u32>(GAME_LOADER_POINTER);
+    !typed_call!(
+        FAMILY,
+        0x0044_4d20,
+        super::fields::modelloader_test_bit_3_at_244(e, Ptr::new(loader))
+    )
 }
 
 /// The map's find (slot 8): the lock-free family's [`lockfree::map::find`] when the slot holds it.
@@ -304,7 +311,7 @@ pub(super) fn parent_cell(e: &mut Engine, reference: u32) -> u32 {
 /// the reference's cell, if any, counts it, and counts it as critical too when the reference is not
 /// an actor by its slot 0x100.
 pub fn queue_reference(e: &mut Engine, this: u32, reference: u32, priority: u32, later: u8) {
-    if game_loader_flags(e) & LOADER_FLAG_2 != 0 && game_loader_flags(e) & LOADER_FLAG_8 == 0 {
+    if blocks_queue(e) {
         return;
     }
     let base = base_form(e, reference);
