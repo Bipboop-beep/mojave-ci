@@ -84,6 +84,7 @@ fn point_light_create_clone() {
         ) -> Ptr<point_light::NiPointLight>
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x00a7_1ec0, 0x00aa_13e0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .expect_stops(|c| c.word(0) & 1 == 0)
@@ -159,6 +160,7 @@ fn point_light_get_viewer_strings() {
         point_light::get_viewer_strings(Ptr<point_light::NiPointLight>, Ptr)
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x0096_ae90])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {

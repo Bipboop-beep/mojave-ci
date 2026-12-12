@@ -199,6 +199,7 @@ fn sky_property_life() {
     // The factory and the deleting destructor: the allocation succeeds or fails; the flag word.
     Diff::new(entry!(0x00ba_ee40, shader::sky_property::create_object() -> u32))
         .common()
+        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             stand_ins(e);
@@ -217,6 +218,7 @@ fn sky_property_life() {
         shader::sky_property::delete_object(Ptr<_>, u32) -> Ptr<_>
     ))
     .common()
+    .goes_by_address(&[0x00aa_1460])
     .inputs(&[Input::Of(&[0, 1, 0xffff_fffe])])
     .setup(|e, case| {
         stand_ins(e);
@@ -235,6 +237,7 @@ fn sky_property_clone() {
         shader::sky_property::create_clone(Ptr<_>, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00aa_13e0])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         stand_ins(e);
@@ -380,6 +383,7 @@ fn sky_property_viewer_strings() {
             shader::sky_property::get_viewer_strings(Ptr<_>, u32)
         ))
         .common()
+        .goes_by_address(&[0x0096_ae90, 0x00ec_62c0])
         .control_words(&[control])
         .allow_nan_payloads()
         .inputs(&inputs)

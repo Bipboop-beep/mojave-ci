@@ -4,7 +4,7 @@
 //! The world: a sequence whose state, window and text keys the case scripts; text keys whose
 //! strings are `Sound: ...`, `Enum: StopSounds ...`, `Enum: HitShader` or neither, read by a
 //! real `_strnicmp`, `strchr` and string copy over guest memory; an actor whose vtable answers a
-//! node object; and stand-ins for the window, the key list, the sound tables, the sound handle
+//! node object; and stand-ins for the window, the sound tables, the sound handle
 //! and the position test. The two natives the code reaches (`004ef970`, `004ef990`) run their
 //! translations on both sides.
 
@@ -13,6 +13,13 @@ use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::animation;
 
+const KEY_HOLDER: u32 = 0x7000;
+const KEY_COUNT: u32 = 0x0c;
+const KEY_ARRAY: u32 = 0x10;
+const KEY_DATA: u32 = 0x7100;
+const KEY_SIZE: u32 = 8;
+const KEY_TIME: u32 = 4;
+const SEQUENCE_KEYS: u32 = 0x20;
 const VTABLE: u32 = 0x7000_0000;
 const SLOT_1D0: u32 = 0x7100_01d0;
 const SLOT_9C: u32 = 0x7100_009c;
@@ -43,9 +50,8 @@ fn world(e: &mut Engine) {
         0x011d_e000,
         0x011f_4000,
         0x0102_3000,
-        0x0400_0000,
         0x0300_1000,
-        0x7000,
+        KEY_HOLDER,
         LOG,
         VTABLE,
     ] {
@@ -63,11 +69,6 @@ fn world(e: &mut Engine) {
     e.register(SLOT_9C, |_, a| ret(if a[0] != 0 { 0xa000 } else { 0 }));
     e.register(0x0050_7b00, |_, _| st0(0.0));
     e.register(0x0059_8040, |_, _| st0(10.0));
-    e.register(0x0070_0300, |_, _| ret(0x7000));
-    e.register(0x0049_5f30, |e, a| {
-        e.mem.set_u32(a[1], e.mem.u32(0x0400_0000));
-        ret(0x7100)
-    });
     e.register(0x0071_7e50, |e, a| ret(e.mem.u32(a[0])));
     e.register(0x0043_b1b0, |_, a| ret(a[0]));
     e.register(0x006a_7f50, |e, a| {
@@ -180,7 +181,13 @@ fn text(e: &mut Engine, s: &str) -> u32 {
 #[test]
 fn play_sounds() {
     Diff::new(entry!(0x004e_ef00, animation::play_sounds::play_sounds(Ptr, Ptr) -> bool))
-        .translation_calls_plainly(&[0x004e_f970, 0x004e_f990])
+        .goes_by_address(&[
+            0x0059_8040,
+            0x0063_9aa0,
+            0x006a_7f50,
+            0x0080_41a0,
+            0x00ec_7ec0,
+        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
             world(e);
@@ -194,16 +201,18 @@ fn play_sounds() {
                 _ => vec!["Sound: Foo [Node]\r"],
             };
             let texts: Vec<u32> = texts.iter().map(|t| text(e, t)).collect();
-            e.mem.set_u32(0x0400_0000, texts.len() as u32);
+            e.mem.set_u32(KEY_HOLDER + KEY_COUNT, texts.len() as u32);
+            e.mem.set_u32(KEY_HOLDER + KEY_ARRAY, KEY_DATA);
             for (i, t) in texts.iter().enumerate() {
-                e.mem.set_u32(0x7100 + 4 * i as u32, *t);
+                let key = KEY_DATA + KEY_SIZE * i as u32;
+                e.mem.set_u32(key, *t);
                 // Key times, in the window.
-                e.mem
-                    .set_u32(0x7104 + 8 * i as u32, 1.0f32.to_bits() + i as u32);
+                e.mem.set_u32(key + KEY_TIME, 1.0f32.to_bits() + i as u32);
             }
             // The sound's flags and 2D data words.
             e.mem.set_u32(0x0300_1000, 0x10);
             let sequence = e.mem.alloc(0x80);
+            e.mem.set_u32(sequence + SEQUENCE_KEYS, KEY_HOLDER);
             e.mem.set_u32(sequence + 0x44, 1);
             e.register_double(0x0080_41a0, |e, a| ret(e.mem.u32(a[0] + 0x44)));
             let actor = e.mem.alloc(0x10);
@@ -215,6 +224,8 @@ fn play_sounds() {
             vec![sequence, if case.word(0) & 1 != 0 { actor } else { 0 }]
         })
         .family(&animation::ANIMATION)
+        .family(&engine_typed::interface::INTERFACE)
+        .ignore_calls(&[0x0055_9450])
         .goes_by_address(BY_ADDRESS)
         .run()
         .assert_same();

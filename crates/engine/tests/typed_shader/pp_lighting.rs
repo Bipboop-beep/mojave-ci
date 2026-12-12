@@ -93,6 +93,7 @@ fn pp_lighting_create() {
     // The allocation succeeds or fails.
     Diff::new(entry!(0x00bb_45d0, shader::pp_lighting::create_object() -> u32))
         .common()
+        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             e.register(0x00b6_6f50, |_, _| Ret::default());
@@ -177,6 +178,7 @@ fn pp_lighting_more_slots() {
         shader::pp_lighting::delete_object(Ptr<_>, u32) -> Ptr<_>
     ))
     .common()
+    .goes_by_address(&[0x00aa_1460])
     .inputs(&[Input::Of(&[0, 1, 0xffff_fffe])])
     .setup(|e, case| {
         e.register(0x00b6_7380, |_, _| Ret::default());
@@ -192,6 +194,7 @@ fn pp_lighting_more_slots() {
         shader::pp_lighting::create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
     .common()
+    .goes_by_address(&[0x00aa_13e0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.register(0x00b6_6f50, |_, _| Ret::default());
@@ -245,6 +248,7 @@ fn pp_lighting_more_slots() {
         shader::pp_lighting::setup_geometry(Ptr<_>, u32) -> bool
     ))
     .common()
+    .goes_by_address(&[0x00a5_9d30])
     .inputs(&[Input::Of(&[0, 1, 0x0008_0000]), Input::Flag, Input::Flag])
     .setup(|e, case| {
         let answer = case.word(2);
@@ -270,6 +274,7 @@ fn pp_lighting_viewer_strings() {
         shader::pp_lighting::get_viewer_strings(Ptr<_>, u32)
     ))
     .common()
+    .goes_by_address(&[0x0096_ae90])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.map(0x0120_0000, 0x1000);

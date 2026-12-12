@@ -16108,7 +16108,6 @@ fn container_item_extra_global_of_owner() {
 fn container_item_extra_save() {
     Diff::new(entry!(0x0040_e6c0, container_item_extra::save(u32)))
         .forms()
-        .translation_calls_plainly(&[0x0040_e9f0])
         .goes_by_address(&[0x0048_5990])
         .local_at(0x0048_5990, 1, 0xc)
         .local_at(0x005a_6b10, 0, 0xc)
@@ -16301,7 +16300,6 @@ fn caravan_card_destruct() {
         .ob_caller()
         .goes_by_address(NATIVES_BY_ADDRESS)
         .inputs(&[Input::Of(&[0])])
-        .translation_calls_plainly(&[0x0059_a620])
         .setup(|e, _| {
             ob_world(e);
             e.mem.set_u8(0x011c_54b8, 1);
@@ -16320,7 +16318,6 @@ fn caravan_card_scalar_deleting_destructor() {
     .ob_caller()
     .goes_by_address(NATIVES_BY_ADDRESS)
     .inputs(&[Input::Of(&[0]), Input::Flag])
-    .translation_calls_plainly(&[0x0059_a4f0, 0x0059_a620])
     .setup(|e, case| {
         ob_world(e);
         e.mem.set_u8(0x011c_54b8, 1);
@@ -16525,7 +16522,6 @@ fn caravan_thunk_to_the_deleting_destructor() {
     .ob_caller()
     .goes_by_address(NATIVES_BY_ADDRESS)
     .inputs(&[Input::Of(&[0]), Input::Flag])
-    .translation_calls_plainly(&[0x0059_a4f0, 0x0059_a620])
     .setup(|e, case| {
         ob_world(e);
         e.mem.set_u8(0x011c_54b8, 1);
@@ -16893,7 +16889,6 @@ fn media_controller_deleting_destructor() {
         media::controller_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .forms()
-    .translation_calls_plainly(&[0x0059_60a0])
     .goes_by_address(NATIVES_BY_ADDRESS)
     .inputs(&[Input::Flag])
     .setup(|e, case| {
@@ -16914,7 +16909,6 @@ fn media_controller_update() {
         .family(&PATHING)
         .goes_by_address(NATIVES_BY_ADDRESS)
         .translation_calls_plainly(&[0x0059_5c80])
-        .translation_calls_plainly(&[0x0059_5cb0, 0x0059_5cf0, 0x0059_5d10, 0x0059_5d30])
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[0, 1]),
@@ -17227,7 +17221,6 @@ fn media_level_3() {
 fn media_media_matches() {
     Diff::new(entry!(0x0059_5d30, media::media_matches(Ptr) -> bool))
         .forms()
-        .translation_calls_plainly(&[0x0059_5ea0, 0x0059_5f50, 0x0059_5fc0, 0x0059_6030])
         .inputs(&[Input::Of(&[0, 1, 2, 0x40]), Input::Of(&[0, 16, 0x20])])
         .setup(|e, case| {
             world(e);
@@ -17321,7 +17314,6 @@ fn media_controller_reset_and_clear_lists() {
     Diff::new(entry!(0x0059_74f0, media::controller_reset(Ptr)))
         .ob_caller()
         .goes_by_address(NATIVES_BY_ADDRESS)
-        .translation_calls_plainly(&[0x0059_75b0])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             ob_world(e);
@@ -17704,7 +17696,6 @@ fn media_run_media_set() {
 fn media_music_type_run() {
     Diff::new(entry!(0x0059_7a60, media::music_type_run(Ptr, u32, u8, u32) -> bool))
         .forms()
-        .translation_calls_plainly(&[0x0059_8000, 0x0059_8020, 0x0059_8040])
         .inputs(&[
             Input::Of(&[0, 0x3f]),
             Input::Of(&[5000, 100]),
@@ -17783,7 +17774,6 @@ fn media_location_getters() {
 fn media_kind_2_run() {
     Diff::new(entry!(0x0059_8060, media::kind_2_run(Ptr, u32, u8, u32) -> bool))
         .forms()
-        .translation_calls_plainly(&[0x0059_8000, 0x0059_8040])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[100, 5000]),
@@ -17871,7 +17861,6 @@ fn media_kind_3_run() {
 fn media_media_set_copy() {
     Diff::new(entry!(0x0059_9550, media::media_set_copy(Ptr, u32)))
         .forms()
-        .translation_calls_plainly(&[0x0059_9700, 0x0059_9780])
         .inputs(&[Input::Of(&[0])])
         .ignore_calls(&[0x0047_c050])
         .setup(|e, _| {
@@ -17935,7 +17924,6 @@ fn media_track_assign_and_copy() {
 fn media_media_set_differs() {
     Diff::new(entry!(0x0059_97c0, media::media_set_differs(Ptr, u32) -> bool))
         .forms()
-        .translation_calls_plainly(&[0x0059_9780, 0x0059_9a50])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Flag,
@@ -18300,7 +18288,6 @@ fn ls_block_defaults_and_data() {
     Diff::new(entry!(0x005a_71d0, load_screen::data_construct(Ptr) -> Ptr))
         .family(&FORMS)
         .inputs(&[Input::Of(&[0])])
-        .translation_calls_plainly(&[0x005a_7220])
         .setup(|e, _| {
             e.map(0x0102_3000, 0x1000);
             e.mem.set_u32(0x0102_3cd8, 0x7f80_0001);
@@ -18316,7 +18303,6 @@ fn ls_load_screen_construct_and_destruct() {
         .forms()
         .goes_by_address(NATIVES_BY_ADDRESS)
         .inputs(&[Input::Of(&[0])])
-        .translation_calls_plainly(&[0x005a_7220])
         .setup(|e, _| {
             world(e);
             e.mem.set_u8(0x011c_54b8, 1);
@@ -18373,7 +18359,6 @@ fn ls_swap_and_save() {
     Diff::new(entry!(0x005a_7630, load_screen::load_screen_save(Ptr)))
         .forms()
         .inputs(&[Input::Of(&[0, 1])])
-        .translation_calls_plainly(&[0x005a_7400])
         .setup(|e, case| {
             world(e);
             record_buffer(e);

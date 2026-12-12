@@ -441,7 +441,11 @@ pub fn create_cinfo(e: &mut Engine, this: Ptr, created: Ptr) -> u32 {
         let has_shape = e.mem.u32(this.addr() + 8) != 0;
         e.mem.set_u32(this.addr() + 0xc, cinfo);
         if has_shape {
-            copy_cinfo(e, this, cinfo);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00cb_0030,
+                copy_cinfo(e, this, cinfo)
+            );
         }
     }
     let cinfo = e.mem.u32(this.addr() + 0xc);

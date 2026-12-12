@@ -164,7 +164,11 @@ pub fn contact_point_added_callback(e: &mut Engine, this: Ptr, event: Ptr) -> bo
         .mem
         .u8(this.addr().wrapping_add(BUFFER_REMOVAL_OPERATIONS))
         != 0
-        && cancel_removal(e, this, Ptr::new(partner), false) != 0;
+        && engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0061_f890,
+            cancel_removal(e, this, Ptr::new(partner), false)
+        ) != 0;
     if !cancelled {
         let key = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, partner));
         e.call(ADD_PATH_CALLEE, &args![key]);

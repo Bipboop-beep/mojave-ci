@@ -93,7 +93,6 @@ fn bip_update_bip_only() {
         0x004e_fe80,
         animation::bip::update_bip_only(Ptr, f32, Ptr)
     ))
-    .translation_calls_plainly(&[0x004f_0020])
     .goes_by_address(&[
         0x0043_b230,
         0x004a_8a90,

@@ -101,7 +101,6 @@ fn clone_pool_construct() {
 #[test]
 fn clone_pool_make_clones() {
     Diff::new(entry!(0x004b_0910, clone_pool::make_clones(Ptr, Ptr, u32)))
-        .translation_calls_plainly(&[0x004b_0c80])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 2])])
         .setup(|e, case| {
             world(e);

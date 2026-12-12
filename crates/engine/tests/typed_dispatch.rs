@@ -3178,7 +3178,6 @@ fn scene_run_queued() {
     // `FindReferenceFor3D`'s step to a node's parent: the AI family's getter, by address.
     .goes_by_address(&[0x0096_11e0])
     // `RemoveHead`'s translation calls these two plainly; its native version types them.
-    .translation_calls_plainly(&[0x004e_e360, 0x004e_e840])
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         Input::Of(&[0, 1, 2]),

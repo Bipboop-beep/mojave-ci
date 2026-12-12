@@ -57,6 +57,7 @@ fn quaternion_log() {
     ))
     .family(&NIMAIN)
     .allow_nan_payloads()
+    .goes_by_address(&[0x00ec_a0a0, 0x00ec_a1d0])
     .inputs(&[Input::F32, Input::F32, Input::F32, Input::F32])
     .setup(|e, c| {
         constants(e);
@@ -84,8 +85,8 @@ fn quaternion_intermediate() {
         ) -> Ptr<NiQuaternion>
     ))
     .family(&NIMAIN)
-    .translation_calls_plainly(&[0x00a6_dc90])
     .allow_nan_payloads()
+    .goes_by_address(&[0x00a2_bcf0, 0x00ec_a0a0, 0x00ec_a1d0])
     .inputs(&[Input::F32, Input::F32, Input::F32, Input::F32])
     .setup(|e, c| {
         constants(e);
@@ -117,6 +118,7 @@ fn quaternion_to_angle_axis() {
         quaternion::to_angle_axis(Ptr<NiQuaternion>, Ptr, Ptr)
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x00ec_6040, 0x00ec_a1d0])
     .inputs(&[
         Input::Of(&[
             0x3f80_0000,
@@ -212,6 +214,7 @@ fn quaternion_from_angles() {
     ))
     .family(&NIMAIN)
     .allow_nan_payloads()
+    .goes_by_address(&[0x00ec_9f70, 0x00ec_a0a0])
     .inputs(&[Input::F32, Input::F32, Input::F32])
     .setup(|e, c| {
         constants(e);
@@ -235,7 +238,6 @@ fn quaternion_save_binary() {
         quaternion::save_binary(Ptr<NiQuaternion>, Ptr)
     ))
     .family(&NIMAIN)
-    .translation_calls_plainly(&[0x00a6_e0f0])
     .inputs(&[Input::F32, Input::F32, Input::F32, Input::F32])
     .setup(|e, c| {
         constants(e);

@@ -395,7 +395,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: u32) -> Ptr {
         crate::crt::ni_file::allocate(e, OBJECT_SIZE)
     );
     if object == 0 {
-        copy_members(e, this, Ptr::new(0), cloning);
+        engine_core::typed_call!(
+            crate::animation::FAMILY,
+            0x00a3_c780,
+            copy_members(e, this, Ptr::new(0), cloning)
+        );
         return Ptr::new(0);
     }
     e.call(KEY_BASED_CONSTRUCT, &args![object]);
@@ -405,7 +409,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: u32) -> Ptr {
         .set_u32(object.wrapping_add(VALUE), x87_quiet_bits(invalid));
     e.mem.set_u32(object.wrapping_add(FLOAT_DATA), 0);
     e.mem.set_u32(object.wrapping_add(LAST_INDEX), 0);
-    copy_members(e, this, Ptr::new(object), cloning);
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x00a3_c780,
+        copy_members(e, this, Ptr::new(object), cloning)
+    );
     Ptr::new(object)
 }
 

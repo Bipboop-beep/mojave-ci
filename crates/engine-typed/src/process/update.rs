@@ -158,8 +158,16 @@ fn update_body(e: &mut Engine, this: Ptr) {
     // `009640b0` and `00964060` take no stack word; the pushed 0 and the first answer are the last
     // two words of `00977cb0` (`RET 0xc`).
     let player = Ptr::new(e.mem.u32(PLAYER));
-    let first = first_action_object(e, player);
-    let second = first_action_kind(e, player);
+    let first = engine_core::typed_call!(
+        crate::process::FAMILY,
+        0x0096_40b0,
+        first_action_object(e, player)
+    );
+    let second = engine_core::typed_call!(
+        crate::process::FAMILY,
+        0x0096_4060,
+        first_action_kind(e, player)
+    );
     typed_call!(
         crate::ai::FAMILY,
         0x0097_7cb0,
@@ -171,7 +179,7 @@ fn update_body(e: &mut Engine, this: Ptr) {
             0u8
         )
     );
-    run_queued_list(e);
+    engine_core::typed_call!(crate::process::FAMILY, 0x008d_1560, run_queued_list(e));
     if e.mem.u32(SETTING + 4) == 1 {
         e.call(0x0047_72f0, &[]);
     }

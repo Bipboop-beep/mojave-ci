@@ -88,6 +88,7 @@ fn stores_the_float_quieted() {
 fn pops_the_first_node_of_the_chain() {
     Diff::new(entry!(0x0063_f7b0, runs::pop_first_node(Ptr)))
         .family(&SKY)
+        .goes_by_address(&[0x0047_02f0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let container = e.mem.alloc(8);
@@ -118,6 +119,7 @@ fn passes_four_floats_to_the_member() {
         runs::extra_data_floats(Ptr, u32, u32, u32, u32)
     ))
     .family(&SKY)
+    .goes_by_address(&[0x0041_68a0])
     .inputs(&[
         Input::Of(&[0x3f80_0000, 0x7f80_0001, 0x8000_0000]),
         Input::Of(&[0xbfc0_0000, 0x0000_0001]),
@@ -146,7 +148,7 @@ fn moon_phase_changes_are_reported_once() {
     ))
     .family(&SKY)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0063_6980])
+    .goes_by_address(&[0x0086_7de0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         let sky = e.mem.alloc(0x138);
@@ -192,6 +194,7 @@ fn unload_clears_the_shader_properties_of_both_meshes() {
         .family(&SKY)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0066_b0d0])
+        .goes_by_address(&[0x0043_8390, 0x00a5_9d30])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let moon = e.mem.alloc(0x18);
@@ -317,6 +320,7 @@ fn sky_object_initialize_makes_the_root_and_attaches_it() {
         0x0055_9450,
         0x0043_b370,
     ])
+    .goes_by_address(&[0x0049_02f0])
     .setup(|e, _| {
         e.register(0x00aa_13e0, |_, _| 0x0060_0000u32.into_ret());
         e.register(0x00a5_ecb0, |_, a| a[0].into_ret());
@@ -344,7 +348,6 @@ fn sky_object_scalar_deleting_destructor_frees_on_bit_0() {
     .family(&SCENE)
     .family(&DISPATCH)
     .family(&DRAW_F)
-    .translation_calls_plainly(&[0x0063_f8d0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.register(0x00fd_f1c4, |_, _| Ret::default());
@@ -462,7 +465,6 @@ fn quiet_all(e: &mut Engine, addrs: &[u32]) {
 fn clouds_constructor_builds_the_arrays_and_clears() {
     Diff::new(entry!(0x0063_3cc0, clouds::clouds_construct(Ptr) -> Ptr))
         .family(&SKY)
-        .translation_calls_plainly(&[0x0063_3d90, 0x0063_4930, 0x0063_4830])
         .goes_by_address(&[VECTOR_CONSTRUCT, NI_POINTER_FROM_RAW, NI_POINTER_ASSIGN])
         .setup(|e, _| {
             quiet_all(
@@ -513,7 +515,6 @@ fn clouds_scalar_deleting_destructor_frees_on_bit_0() {
         0x0063_3dd0,
         clouds::clouds_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
-    .translation_calls_plainly(&[0x0063_3e30, 0x0063_3d90, 0x0063_4930, 0x0063_4830])
     .goes_by_address(&[
         NI_POINTER_ASSIGN,
         NI_POINTER_DESTRUCT,
@@ -558,7 +559,6 @@ fn clouds_color_element_constructor_zeroes_it() {
 #[test]
 fn clouds_destructor_releases_the_arrays() {
     Diff::new(entry!(0x0063_3e30, clouds::clouds_destructor(Ptr)))
-        .translation_calls_plainly(&[0x0063_3d90, 0x0063_4930, 0x0063_4830])
         .goes_by_address(&[
             NI_POINTER_ASSIGN,
             NI_POINTER_DESTRUCT,
@@ -567,6 +567,7 @@ fn clouds_destructor_releases_the_arrays() {
             NI_POINTER_GET,
             0x0063_f8d0,
         ])
+        .goes_by_address(&[0x00ec_5fce])
         .setup(|e, _| {
             quiet_all(
                 e,
@@ -584,7 +585,6 @@ fn clouds_destructor_releases_the_arrays() {
 #[test]
 fn clouds_initialize_takes_the_geometry_children_as_layers() {
     Diff::new(entry!(0x0063_3ed0, clouds::clouds_initialize(Ptr, u32)))
-        .translation_calls_plainly(&[0x0063_40e0])
         .goes_by_address(&[
             0x00aa_13e0,
             0x00a5_ecb0,
@@ -595,6 +595,7 @@ fn clouds_initialize_takes_the_geometry_children_as_layers() {
             0x0063_f940,
             0x0063_40e0,
         ])
+        .goes_by_address(&[0x0043_b230])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             let loaded = case.word(0) != 0;
@@ -785,6 +786,7 @@ fn clouds_base_map_assign_writes_the_pointer() {
 fn clouds_file_name_assign_sets_the_string() {
     Diff::new(entry!(0x0063_4900, clouds::file_name_assign(Ptr, u32)))
         .family(&SKY)
+        .goes_by_address(&[0x0043_8390])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             e.register(0x0043_b1b0, |e, a| e.mem.u32(a[0]).into_ret());
@@ -808,8 +810,8 @@ fn clouds_clear_trans_textures_touches_sky_properties() {
         clouds::clouds_clear_trans_textures(Ptr)
     ))
     .family(&SKY)
-    .translation_calls_plainly(&[0x0063_4830])
     .goes_by_address(&[NI_POINTER_ASSIGN, NI_POINTER_GET, CLOUDS_DYNAMIC_CAST])
+    .goes_by_address(&[0x0051_b8c0, 0x00a5_9d30])
     .inputs(&[Input::Of(&[0, 1, 3])])
     .setup(|e, case| {
         quiet_all(
@@ -858,8 +860,8 @@ fn clouds_clear_trans_textures_touches_sky_properties() {
 fn clouds_remove_textures_touches_sky_properties() {
     Diff::new(entry!(0x0063_49e0, clouds::clouds_remove_textures(Ptr)))
         .family(&SKY)
-        .translation_calls_plainly(&[0x0063_4830, 0x0063_48e0, 0x0063_4900])
         .goes_by_address(&[NI_POINTER_ASSIGN, NI_POINTER_GET, CLOUDS_DYNAMIC_CAST])
+        .goes_by_address(&[0x0043_8390, 0x00a5_9d30])
         .inputs(&[Input::Of(&[0, 1, 3])])
         .setup(|e, case| {
             quiet_all(
@@ -1077,17 +1079,6 @@ fn clouds_update_rig(e: &mut Engine, scenario: u32) -> Vec<u32> {
 fn clouds_update_moves_blends_and_hides_the_layers() {
     Diff::new(entry!(0x0063_4110, clouds::clouds_update(Ptr, u32, f32)))
         .family(&SKY)
-        .translation_calls_plainly(&[
-            0x0063_4830,
-            0x0063_4870,
-            0x0063_4890,
-            0x0063_47a0,
-            0x0063_47c0,
-            0x0063_48b0,
-            0x0063_4850,
-            0x0063_48e0,
-            0x0063_4900,
-        ])
         .goes_by_address(&[
             NI_POINTER_ASSIGN,
             NI_POINTER_GET,
@@ -1103,6 +1094,15 @@ fn clouds_update_moves_blends_and_hides_the_layers() {
             0x0065_3270,
             0x00af_4200,
             0x0040_1000,
+        ])
+        .goes_by_address(&[
+            0x0043_8390,
+            0x0045_36e0,
+            0x0045_cec0,
+            0x0048_cee0,
+            0x0051_b8c0,
+            0x008d_0600,
+            0x00a5_9d30,
         ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(|e, case| clouds_update_rig(e, case.word(0)))
@@ -1208,6 +1208,7 @@ fn moon_constructor_sets_the_defaults() {
     ))
     .family(&SKY)
     .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
+    .goes_by_address(&[0x0040_4eb0, 0x0040_4ee0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         quiet_all(
@@ -1249,6 +1250,7 @@ fn moon_destructor_detaches_and_drops() {
     Diff::new(entry!(0x0063_4ce0, moon::moon_destructor(Ptr)))
         .family(&SKY)
         .goes_by_address(&[0x0066_b0d0, 0x0055_9450, 0x0045_cec0, 0x0096_11e0])
+        .goes_by_address(&[0x00ec_5fce])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             quiet_all(
@@ -1288,7 +1290,6 @@ fn moon_scalar_deleting_destructor_frees_on_bit_0() {
         moon::moon_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SKY)
-    .translation_calls_plainly(&[0x0063_4ce0])
     .goes_by_address(&[
         0x0066_b0d0,
         0x0055_9450,
@@ -1296,6 +1297,7 @@ fn moon_scalar_deleting_destructor_frees_on_bit_0() {
         0x0096_11e0,
         0x0040_1030,
     ])
+    .goes_by_address(&[0x00ec_5fce])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         quiet_all(
@@ -1339,6 +1341,7 @@ fn stars_initialize_forwards_to_the_base() {
             0x0055_9450,
             0x0043_b370,
         ])
+        .goes_by_address(&[0x0049_02f0])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             e.register(0x00aa_13e0, |e, a| e.mem.alloc(a[0]).into_ret());
@@ -1409,7 +1412,6 @@ fn stars_scalar_deleting_destructor_frees_on_bit_0() {
     .family(&SKY)
     .family(&DISPATCH)
     .family(&DRAW_F)
-    .translation_calls_plainly(&[0x0063_fd20])
     .goes_by_address(&[0x0066_b0d0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
@@ -1446,6 +1448,7 @@ fn stars_load_geometry_loads_one_node() {
             0x0049_02f0,
             0x00a5_a040,
         ])
+        .goes_by_address(&[0x0063_5fe0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, case| {
             quiet_all(
@@ -1517,6 +1520,20 @@ fn stars_load_geometry_loads_one_node() {
 fn stars_update_fades_and_turns_the_field() {
     Diff::new(entry!(0x0064_0020, stars::stars_update(Ptr, u32, u32)))
         .goes_by_address(&[0x0041_6870, 0x0055_9450, 0x0045_0f90, 0x0044_1110])
+        .goes_by_address(&[
+            0x0040_3e20,
+            0x0043_b4a0,
+            0x0044_edb0,
+            0x0045_3470,
+            0x0047_6c90,
+            0x004a_0c10,
+            0x0063_66b0,
+            0x0064_04b0,
+            0x0086_7de0,
+            0x008d_0600,
+            0x0096_6a20,
+            0x00a5_9d30,
+        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Word])
         .setup(|e, case| {
             let scenario = case.word(0);
@@ -1715,6 +1732,15 @@ fn moon_initialize_builds_the_quads_and_nodes() {
             0x0045_cec0,
             0x0068_15c0,
         ])
+        .goes_by_address(&[
+            0x0040_1000,
+            0x0040_1050,
+            0x0040_4eb0,
+            0x0040_4ee0,
+            0x0041_4430,
+            0x0049_02f0,
+            0x00a5_9d30,
+        ])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let mode = match case.word(0) {
@@ -1771,7 +1797,6 @@ fn moon_flag_setters_set_their_bits() {
 fn moon_update_moves_and_shows_the_parts() {
     Diff::new(entry!(0x0063_6020, moon::moon_update(Ptr, Ptr, f32)))
         .family(&SKY)
-        .translation_calls_plainly(&[0x0063_66d0, 0x0063_67e0])
         .goes_by_address(&[
             0x0043_b370,
             0x0055_9450,
@@ -1787,6 +1812,14 @@ fn moon_update_moves_and_shows_the_parts() {
             0x0063_3c90,
             0x0066_b0d0,
             0x0045_cec0,
+        ])
+        .goes_by_address(&[
+            0x0040_4eb0,
+            0x0040_4ee0,
+            0x0084_d030,
+            0x008d_0600,
+            0x0096_6a20,
+            0x00a5_9d30,
         ])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::F32])
         .setup(|e, case| {
@@ -1996,7 +2029,6 @@ fn atmosphere_scalar_deleting_destructor_frees_on_bit_0() {
         atmosphere::atmosphere_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&SKY)
-    .translation_calls_plainly(&[0x0063_3190])
     .goes_by_address(&[0x0066_b0d0, 0x0045_cec0, 0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
@@ -2030,6 +2062,7 @@ fn atmosphere_initialize_makes_the_quad_and_sets_the_fog() {
         0x0055_9450,
         0x0066_b0d0,
     ])
+    .goes_by_address(&[0x0043_b230, 0x0049_02f0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let scenario = case.word(0);
@@ -2107,7 +2140,6 @@ fn atmosphere_update_sets_the_fog_and_the_camera() {
         0x0063_35d0,
         atmosphere::atmosphere_update(Ptr, u32, f32)
     ))
-    .translation_calls_plainly(&[0x0063_3bf0, 0x0063_3c40, 0x0063_3c20, 0x0063_3c60])
     .goes_by_address(&[
         0x00b5_5520,
         0x0047_6c90,
@@ -2129,6 +2161,7 @@ fn atmosphere_update_sets_the_fog_and_the_camera() {
         0x0055_9450,
         0x0066_29f0,
     ])
+    .goes_by_address(&[0x008d_0600, 0x009a_5480, 0x009c_1a50])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6]), Input::F32])
     .setup(|e, case| {
         let scenario = case.word(0);
@@ -2296,7 +2329,6 @@ fn atmosphere_update_sets_the_fog_and_the_camera() {
 fn sky_constructor_sets_the_defaults() {
     Diff::new(entry!(0x0063_9d40, run_00639ce0::sky_construct(Ptr) -> Ptr))
         .family(&SKY)
-        .translation_calls_plainly(&[0x0063_a030])
         .goes_by_address(&[
             0x0068_15c0,
             0x0041_6870,
@@ -2306,6 +2338,7 @@ fn sky_constructor_sets_the_defaults() {
             0x0040_1000,
             0x0040_3e20,
         ])
+        .goes_by_address(&[0x0096_a2d0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             let failed = case.word(0) != 0;
@@ -2406,7 +2439,6 @@ fn precipitation_scalar_deleting_destructor() {
     .family(&SKY)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0066_b0d0, 0x0045_cec0, 0x0040_1030])
-    .translation_calls_plainly(&[0x0063_6b20])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         precipitation_world(e);
@@ -2556,7 +2588,6 @@ fn precipitation_random_helpers() {
     Diff::new(entry!(0x0063_9780, sky_precipitation::random_fraction() -> f32))
         .family(&SKY)
         .goes_by_address(&[RAND])
-        .translation_calls_plainly(&[0x0063_97b0])
         .setup(|e, _| {
             random_doubles(e);
             e.register(RAND, |_, _| 16384u32.into_ret());
@@ -2567,7 +2598,6 @@ fn precipitation_random_helpers() {
     Diff::new(entry!(0x0063_97c0, sky_precipitation::random_scaled() -> f32))
         .family(&SKY)
         .goes_by_address(&[RAND])
-        .translation_calls_plainly(&[0x0063_97b0])
         .setup(|e, _| {
             random_doubles(e);
             e.register(RAND, |_, _| 16384u32.into_ret());
@@ -2649,7 +2679,6 @@ fn precipitation_mode_bits() {
         sky_precipitation::set_mode_bits(Ptr, u32)
     ))
     .family(&SKY)
-    .translation_calls_plainly(&[0x0063_99e0])
     .inputs(&[Input::Of(&[0, 1, 0x4000])])
     .setup(|e, case| {
         let this = e.mem.alloc(4);
@@ -2660,7 +2689,6 @@ fn precipitation_mode_bits() {
     .assert_same();
     Diff::new(entry!(0x0063_9940, sky_precipitation::clear_and_set_mode(Ptr) -> Ptr))
         .family(&SKY)
-        .translation_calls_plainly(&[0x0063_99a0, 0x0063_99e0])
         .inputs(&[Input::Word])
         .setup(|e, _case| {
             let this = e.mem.alloc(0x20);
@@ -2677,7 +2705,6 @@ fn precipitation_mode_bits() {
 fn precipitation_masked_bits() {
     Diff::new(entry!(0x0063_9a10, sky_precipitation::low_three_bits(Ptr) -> u32))
         .family(&SKY)
-        .translation_calls_plainly(&[0x0063_9a30])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             let this = e.mem.alloc(0xb0);
@@ -2726,7 +2753,6 @@ fn precipitation_indexed_pointers_check_the_count() {
     Diff::new(entry!(0x0063_9ac0, sky_precipitation::element_at_54(Ptr, u32) -> u32))
         .family(&SKY)
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0063_9b00])
         .goes_by_address(&[ESIZE_009938B0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
@@ -2818,7 +2844,6 @@ fn sun_destructor_and_scalar_deleting_destructor() {
         .family(&SCENE)
         .family(&DISPATCH)
         .family(&DRAW_F)
-        .translation_calls_plainly(&[0x0064_07e0])
         .setup(|e, _| {
             e.register(PICK_DESTRUCT, |_, _| Ret::default());
             let this = e.mem.alloc(0x2c);
@@ -2836,7 +2861,6 @@ fn sun_destructor_and_scalar_deleting_destructor() {
     .family(&SCENE)
     .family(&DISPATCH)
     .family(&DRAW_F)
-    .translation_calls_plainly(&[0x0064_06a0, 0x0064_07e0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = e.mem.alloc(0x2c);
@@ -2912,8 +2936,8 @@ fn precipitation_load_queues_an_accepted_model() {
         sky_precipitation::precipitation_load(Ptr<Precipitation>, Ptr)
     ))
     .family(&SKY)
-    .translation_calls_plainly(&[0x0063_6c40])
     .goes_by_address(&[0x0055_9450])
+    .goes_by_address(&[0x0048_cee0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let scenario = case.word(0);
@@ -2956,6 +2980,17 @@ fn precipitation_load_ov2_rotates_the_roots_and_builds_children() {
     ))
     .family(&SKY)
     .goes_by_address(&[0x0055_9450, 0x0066_b0d0, 0x00a5_ecb0, 0x00aa_13e0])
+    .goes_by_address(&[
+        0x0043_b230,
+        0x0043_b4a0,
+        0x0043_d410,
+        0x0045_3470,
+        0x0045_bc00,
+        0x0046_1130,
+        0x0065_3270,
+        0x006e_5cc0,
+        0x00a5_a040,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let scenario = case.word(0);
@@ -3047,7 +3082,6 @@ fn precipitation_update_reloads_and_scales() {
         sky_precipitation::precipitation_update(Ptr<Precipitation>, f32)
     ))
     .family(&SKY)
-    .translation_calls_plainly(&[0x0063_77e0, 0x0063_6c40, 0x0063_6bd0])
     .goes_by_address(&[
         0x0046_dd00,
         0x0047_6c90,
@@ -3059,6 +3093,15 @@ fn precipitation_update_reloads_and_scales() {
         0x0055_9450,
         0x0044_1110,
         0x0063_3c90,
+    ])
+    .goes_by_address(&[
+        0x0043_b4a0,
+        0x0045_67e0,
+        0x0045_a5e0,
+        0x0048_cee0,
+        0x004a_8ae0,
+        0x006e_5cc0,
+        0x00a5_9d30,
     ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
@@ -3236,6 +3279,14 @@ fn sun_initialize_builds_the_quads_the_light_and_the_pick() {
             0x00a5_ecb0,
             0x0040_1000,
         ])
+        .goes_by_address(&[
+            0x0040_3550,
+            0x0044_0490,
+            0x0045_8b30,
+            0x0049_02f0,
+            0x004b_c2e0,
+            0x0053_7e90,
+        ])
         .setup(|e, _| {
             quiet_all(
                 e,
@@ -3411,26 +3462,6 @@ const BUILD_TRIANGLES: u32 = 0x00a7_b850;
 const BUILD_CHILD_OBJECT: u32 = 0x0045_bc00;
 const ARRAY_AT_00877A30: u32 = 0x0087_7a30;
 
-/// The calls `00637890`'s translation makes as plain Rust functions (the native
-/// version calls them with `typed_call!`): the child builder's own unit's functions,
-/// and the ones they reach plainly.
-const BUILD_PLAIN_CALLS: &[u32] = &[
-    0x0063_9730,
-    0x0063_9780,
-    0x0063_97b0,
-    0x0063_97c0,
-    0x0063_97f0,
-    0x0063_9830,
-    0x0063_9a10,
-    0x0063_9a30,
-    0x0063_9a60,
-    0x0063_9aa0,
-    0x0063_9ac0,
-    0x0063_9b00,
-    0x0063_9b20,
-    0x0063_9b40,
-];
-
 /// The `typed_call!`s this test's setup doubles or leaves to the translation: no family it
 /// names holds them, so the direct branch goes by address, as another test runs them.
 const BUILD_GOES_BY_ADDRESS: &[u32] = &[
@@ -3443,6 +3474,35 @@ const BUILD_GOES_BY_ADDRESS: &[u32] = &[
     0x0065_8930,
     0x00ec_62c0,
     0x00ec_adb8,
+    0x0040_1030,
+    0x0041_69a0,
+    0x0043_b230,
+    0x0043_b300,
+    0x0044_edb0,
+    0x0045_2dc0,
+    0x0045_bad0,
+    0x0045_bc00,
+    0x0046_1130,
+    0x0047_6a80,
+    0x0048_65f0,
+    0x0049_5460,
+    0x004a_3760,
+    0x004a_8ae0,
+    0x004b_4880,
+    0x0053_7b10,
+    0x0055_b980,
+    0x0065_3270,
+    0x0068_15c0,
+    0x006a_1b60,
+    0x007a_f430,
+    0x007d_f1f0,
+    0x0080_41a0,
+    0x0096_11e0,
+    0x00a5_9d30,
+    0x00a7_b850,
+    0x00aa_13e0,
+    0x00bb_0d40,
+    0x0084_d030,
 ];
 
 fn build_st0(value: f32) -> Ret {
@@ -3677,7 +3737,6 @@ fn precipitation_child_builder_quads_with_a_box_emitter() {
     ))
     .family(&SKY)
     .goes_by_address(BUILD_GOES_BY_ADDRESS)
-    .translation_calls_plainly(BUILD_PLAIN_CALLS)
     .inputs(&[Input::Of(&[1])])
     .setup(|e, case| {
         let scene = build_scene(e, 0, BUILD_BOX_RTTI);
@@ -3695,7 +3754,6 @@ fn precipitation_child_builder_model_with_a_sphere_emitter() {
     ))
     .family(&SKY)
     .goes_by_address(BUILD_GOES_BY_ADDRESS)
-    .translation_calls_plainly(BUILD_PLAIN_CALLS)
     .inputs(&[Input::Of(&[0])])
     .setup(|e, case| {
         let scene = build_scene(e, BUILD_MODEL_NODE_RTTI, BUILD_SPHERE_RTTI);
@@ -3739,7 +3797,6 @@ fn precipitation_child_builder_cylinder_and_mesh_emitters() {
     ))
     .family(&SKY)
     .goes_by_address(BUILD_GOES_BY_ADDRESS)
-    .translation_calls_plainly(BUILD_PLAIN_CALLS)
     .inputs(&[Input::Of(&[0])])
     .setup(|e, case| {
         let scene = build_scene(e, 0, BUILD_CYLINDER_RTTI);
@@ -3753,7 +3810,6 @@ fn precipitation_child_builder_cylinder_and_mesh_emitters() {
     ))
     .family(&SKY)
     .goes_by_address(BUILD_GOES_BY_ADDRESS)
-    .translation_calls_plainly(BUILD_PLAIN_CALLS)
     .inputs(&[Input::Of(&[0])])
     .setup(|e, case| {
         let scene = build_scene(e, 0, BUILD_MESH_RTTI);
@@ -3783,7 +3839,7 @@ fn precipitation_child_builder_without_an_emitter_or_shape() {
     ))
     .family(&SKY)
     .goes_by_address(BUILD_GOES_BY_ADDRESS)
-    .translation_calls_plainly(BUILD_PLAIN_CALLS)
+    .goes_by_address(&[0x0043_b230])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, case| {
         let scene = build_scene(e, 0, BUILD_BOX_RTTI);
@@ -3799,7 +3855,6 @@ fn precipitation_child_builder_without_an_emitter_or_shape() {
     ))
     .family(&SKY)
     .goes_by_address(BUILD_GOES_BY_ADDRESS)
-    .translation_calls_plainly(BUILD_PLAIN_CALLS)
     .inputs(&[Input::Of(&[0])])
     .setup(|e, case| {
         let scene = build_scene(e, 0, 0x0bad_0000);

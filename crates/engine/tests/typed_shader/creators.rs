@@ -32,6 +32,7 @@ fn creators_shader_18() {
     .common()
     // A null shader is used as it is, and its slot call reads the zero page: both stop there.
     .expect_stops(|case| case.word(0) == 0)
+    .goes_by_address(&[0x00aa_13e0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.map(0x011f_9000, 0x1000);
@@ -62,6 +63,7 @@ fn creators_texture_set_create() {
         shader::creators::texture_set_create_object() -> u32
     ))
     .common()
+    .goes_by_address(&[0x00aa_13e0])
     .inputs(&[Input::Flag, Input::Of(&[0x4000, 0])])
     .setup(|e, case| {
         let block = if case.word(0) != 0 { case.word(1) } else { 0 };

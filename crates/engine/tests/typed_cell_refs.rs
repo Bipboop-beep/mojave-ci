@@ -20900,7 +20900,6 @@ fn p3_map_constructors() {
         extra_data::object_templates::fn_004383b0(u32, u32) -> u32
     ))
     .family(&EXTRA_DATA)
-    .translation_calls_plainly(&[0x0043_86b0])
     .inputs(&[Input::Of(&[0, 1, 5])])
     .setup(|e, case| {
         p3_world(e);
@@ -20913,7 +20912,6 @@ fn p3_map_constructors() {
         extra_data::object_templates::fn_004383e0(u32, u32) -> u32
     ))
     .family(&EXTRA_DATA)
-    .translation_calls_plainly(&[0x0043_8820])
     .inputs(&[Input::Of(&[0, 1, 5])])
     .setup(|e, case| {
         p3_world(e);
@@ -20948,7 +20946,6 @@ fn p3_map_destructors() {
         extra_data::object_templates::fn_00438720(u32)
     ))
     .family(&EXTRA_DATA)
-    .translation_calls_plainly(&[0x0043_8780])
     .inputs(&[Input::Flag])
     .setup(p3_map_drop_setup)
     .run()
@@ -20968,7 +20965,6 @@ fn p3_map_destructors() {
         extra_data::object_templates::fn_004388a0(u32)
     ))
     .family(&EXTRA_DATA)
-    .translation_calls_plainly(&[0x0043_8900])
     .inputs(&[Input::Flag])
     .setup(p3_map_drop_setup)
     .run()
@@ -20992,7 +20988,6 @@ fn p3_map_scalar_deleting_destructors() {
         extra_data::object_templates::ni_t_map_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .family(&EXTRA_DATA)
-    .translation_calls_plainly(&[0x0043_8720, 0x0043_8780])
     .inputs(&[Input::Flag])
     .setup(p3_delete_setup)
     .run()
@@ -21002,7 +20997,6 @@ fn p3_map_scalar_deleting_destructors() {
         extra_data::object_templates::bs_map_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .family(&EXTRA_DATA)
-    .translation_calls_plainly(&[0x0043_88a0, 0x0043_8900])
     .inputs(&[Input::Flag])
     .setup(p3_delete_setup)
     .run()
@@ -21012,7 +21006,6 @@ fn p3_map_scalar_deleting_destructors() {
         extra_data::object_templates::ni_t_map_base_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .family(&EXTRA_DATA)
-    .translation_calls_plainly(&[0x0043_8780])
     .inputs(&[Input::Flag])
     .setup(p3_delete_setup)
     .run()
@@ -21022,7 +21015,6 @@ fn p3_map_scalar_deleting_destructors() {
         extra_data::object_templates::bs_map_base_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .family(&EXTRA_DATA)
-    .translation_calls_plainly(&[0x0043_8900])
     .inputs(&[Input::Flag])
     .setup(p3_delete_setup)
     .run()
@@ -21060,7 +21052,6 @@ fn p3_array_constructors() {
         extra_data::object_templates::fn_004385c0(u32) -> u32
     ))
     .family(&EXTRA_DATA)
-    .translation_calls_plainly(&[0x0043_8a60])
     .setup(p3_junk_setup)
     .run()
     .assert_same();
@@ -21109,7 +21100,6 @@ fn p3_array_scalar_deleting_destructors() {
         extra_data::object_templates::bs_simple_array_dismembered_limb_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .family(&EXTRA_DATA)
-    .translation_calls_plainly(&[0x0043_85a0])
     .inputs(&[Input::Flag])
     .setup(p3_delete_setup)
     .run()
@@ -21119,7 +21109,6 @@ fn p3_array_scalar_deleting_destructors() {
         extra_data::object_templates::bs_simple_array_combat_time_stamp_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .family(&EXTRA_DATA)
-    .translation_calls_plainly(&[0x0043_85f0])
     .inputs(&[Input::Flag])
     .setup(p3_delete_setup)
     .run()
@@ -21129,7 +21118,6 @@ fn p3_array_scalar_deleting_destructors() {
         extra_data::object_templates::bs_simple_array_uint_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .family(&EXTRA_DATA)
-    .translation_calls_plainly(&[0x0043_8690])
     .inputs(&[Input::Flag])
     .setup(p3_delete_setup)
     .run()

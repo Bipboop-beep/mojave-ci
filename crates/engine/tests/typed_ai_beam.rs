@@ -121,6 +121,13 @@ fn scale_geometry_particle_system() {
         run_009ab9c0::scale_geometry(Ptr, u32, f32)
     ))
     .family(&AI)
+    .goes_by_address(&[
+        0x0043_9180,
+        0x0043_b300,
+        0x004e_e4b0,
+        0x0053_7b10,
+        0x0063_9b20,
+    ])
     .inputs(&[Input::F32])
     .setup(|e, case| {
         scale_doubles(e);
@@ -154,6 +161,16 @@ fn scale_geometry_locked_points() {
         run_009ab9c0::scale_geometry(Ptr, u32, f32)
     ))
     .family(&AI)
+    .goes_by_address(&[
+        0x0043_9180,
+        0x0043_b300,
+        0x0047_d370,
+        0x004a_8a90,
+        0x0053_4550,
+        0x0053_4570,
+        0x0053_7b10,
+        0x0065_b390,
+    ])
     .inputs(&[Input::F32])
     .setup(|e, case| {
         scale_doubles(e);
@@ -200,6 +217,14 @@ fn scale_geometry_arrays() {
     ))
     .family(&AI)
     .goes_by_address(&[0x007a_f430])
+    .goes_by_address(&[
+        0x0043_9180,
+        0x0043_b300,
+        0x004a_8a90,
+        0x004a_8ae0,
+        0x0053_7b10,
+        0x0055_b980,
+    ])
     .inputs(&[Input::F32])
     .setup(|e, _| {
         scale_doubles(e);
@@ -266,6 +291,14 @@ fn fit_tree() {
         run_009ab9c0::fit_tree(Ptr, u32, f32, f32)
     ))
     .family(&AI)
+    .goes_by_address(&[
+        0x0043_9180,
+        0x0043_b300,
+        0x0043_b480,
+        0x0043_b4a0,
+        0x0044_0460,
+        0x0053_7b10,
+    ])
     .inputs(&[Input::F32, Input::F32])
     .setup(|e, case| {
         tree_doubles(e);
@@ -282,6 +315,7 @@ fn mark_changed() {
     const RTTI_NI_GEOMETRY: u32 = 0x011f_4acc;
     Diff::new(entry!(0x009a_be40, run_009ab9c0::mark_changed(Ptr, u32)))
         .family(&AI)
+        .goes_by_address(&[0x0043_b300, 0x0043_b480, 0x0043_b4a0])
         .setup(|e, _| {
             tree_doubles(e);
             let geometry = object(e, RTTI_NI_GEOMETRY);

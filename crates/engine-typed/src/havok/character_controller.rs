@@ -509,7 +509,7 @@ pub fn fn_00c6d190(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 00c6d1e0
 pub fn fn_00c6d1e0(e: &mut Engine, this: Ptr, first: u32, second: u32) -> Ptr {
-    fn_00c6d190(e, this);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_d190, fn_00c6d190(e, this));
     e.mem.set_u32(this.addr(), VTABLE_COLLISION_BOX);
     typed_call!(
         crate::havok::FAMILY,
@@ -999,7 +999,13 @@ const ADD_PROPERTY: u32 = 0x00cd_2be0;
 // Typed from 00c6e050
 pub fn fn_00c6e050(e: &mut Engine, this: Ptr<Ctl>, key: u32, value: i32) {
     let phantom = e.get(this, Ctl::spShapePhantom);
-    if phantom == 0 || fn_00c6d8a0(e, Ptr::new(phantom), key) {
+    if phantom == 0
+        || engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_d8a0,
+            fn_00c6d8a0(e, Ptr::new(phantom), key)
+        )
+    {
         return;
     }
     let hk = e.mem.u32(phantom + 8);
@@ -1094,12 +1100,20 @@ pub fn bhk_character_controller_move_as_projectile(e: &mut Engine, this: Ptr<Ctl
     let flags = e.get(this, Ctl::iFlags);
     if (flags >> 0x13) & 1 == 0 || e.get(this, Ctl::spShapePhantom) == 0 {
         e.with_stack(0x10, |e, position| {
-            bhk_character_controller_get_position_ov2(e, this, position);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_e300,
+                bhk_character_controller_get_position_ov2(e, this, position)
+            );
             let velocity = load4(e, this.addr() + 0x4f0);
             let p = load4(e, position.addr());
             let target: [f32; 4] = std::array::from_fn(|lane| time * velocity[lane] + p[lane]);
             store4(e, position.addr(), target);
-            bhk_character_controller_set_position_ov2(e, this, position);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_e390,
+                bhk_character_controller_set_position_ov2(e, this, position)
+            );
         });
         return;
     }
@@ -1116,7 +1130,11 @@ pub fn bhk_character_controller_move_as_projectile(e: &mut Engine, this: Ptr<Ctl
         let tolerance = x87_quiet_bits(e.global::<u32>(CAST_TOLERANCE));
         e.mem.set_u32(input + 0x10, tolerance);
         e.mem.set_u32(input + 0x14, tolerance);
-        bhk_character_controller_get_position_ov2(e, this, frame);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_e300,
+            bhk_character_controller_get_position_ov2(e, this, frame)
+        );
         let velocity = load4(e, this.addr() + 0x4f0);
         let p = load4(e, position);
         let target: [f32; 4] = std::array::from_fn(|lane| p[lane] + velocity[lane] * time);
@@ -1149,7 +1167,11 @@ pub fn bhk_character_controller_move_as_projectile(e: &mut Engine, this: Ptr<Ctl
                 offset += 0x70;
             }
         }
-        bhk_character_controller_set_position_ov2(e, this, Ptr::new(input));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_e390,
+            bhk_character_controller_set_position_ov2(e, this, Ptr::new(input))
+        );
         typed_call!(
             crate::havok::FAMILY,
             0x0062_11b0,
@@ -1209,7 +1231,7 @@ fn havok_new(e: &mut Engine, bytes: u16) -> u32 {
 // Typed from 00c6da50
 pub fn fn_00c6da50(e: &mut Engine, this: Ptr, with_states: u8) -> Ptr {
     let me = this.addr();
-    fn_00c6cde0(e, this);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_cde0, fn_00c6cde0(e, this));
     e.mem.set_u32(me + 0x80, 0);
     e.mem.set_u32(me + 0x84, 0);
     e.mem.set_f32(me + 0x8c, 0.0);
@@ -1311,7 +1333,12 @@ pub fn fn_00c6df60(e: &mut Engine, this: Ptr, created: Ptr) -> u32 {
         let allocator = e.mem.u32(router.wrapping_add(0x10));
         let block = e.vcall(allocator, 4, &args![0xc0u32]).u32();
         let info = if block != 0 {
-            fn_00c6da50(e, Ptr::new(block), 1).addr()
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_da50,
+                fn_00c6da50(e, Ptr::new(block), 1)
+            )
+            .addr()
         } else {
             0
         };
@@ -1336,7 +1363,11 @@ pub fn bhk_character_controller_set_shape_type(e: &mut Engine, this: Ptr<Ctl>, s
     }
     let displayed = (e.get(this, Ctl::iFlags) >> 0xf) & 1 != 0;
     if displayed {
-        bhk_character_controller_kill_display_geometry(e, this);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_ffc0,
+            bhk_character_controller_kill_display_geometry(e, this)
+        );
     }
     e.set(this, Ctl::eShapeType, shape_type);
     let position = typed_call!(
@@ -1344,8 +1375,16 @@ pub fn bhk_character_controller_set_shape_type(e: &mut Engine, this: Ptr<Ctl>, s
         0x0062_1a40,
         crate::havok::camera_caster::character_proxy_hk_position(e, crate::word_as(this))
     );
-    let shape = bhk_character_controller_get_shape(e, this);
-    bhk_character_controller_set_shape(e, this, shape, position);
+    let shape = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_d960,
+        bhk_character_controller_get_shape(e, this)
+    );
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_d3f0,
+        bhk_character_controller_set_shape(e, this, shape, position)
+    );
     if displayed {
         e.vcall(this.addr(), 0xd0, &args![0u32]);
     }
@@ -1375,7 +1414,11 @@ pub fn bhk_character_controller_set_size(e: &mut Engine, this: Ptr<Ctl>, size: f
     if e.get(this, Ctl::eSizedShapeType) == 2 {
         let current = e.get(this, Ctl::eShapeType);
         e.set(this, Ctl::eSizedShapeType, current);
-        bhk_character_controller_set_shape_type(e, this, 0);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c7_0830,
+            bhk_character_controller_set_shape_type(e, this, 0)
+        );
     }
     e.set(this, Ctl::eSize, 2);
     e.set(this, Ctl::fDestRadius, wanted);
@@ -1450,10 +1493,22 @@ pub fn bhk_character_controller_set_world(e: &mut Engine, this: Ptr<Ctl>, world:
         if flags & 1 == 0 && (flags >> 0x14) & 1 == 0 {
             let hundredth: f64 = e.global(HUNDREDTH);
             let size = crate::native::to_float(e.global::<f32>(INVERSE_SCALE) as f64 * hundredth);
-            bhk_character_controller_set_size(e, this, size);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c7_08a0,
+                bhk_character_controller_set_size(e, this, size)
+            );
             let radius = crate::native::to_float(e.global::<f32>(INVERSE_SCALE) as f64 * hundredth);
-            bhk_character_controller_set_radius(e, this, radius);
-            bhk_character_controller_set_size(e, this, 0.0);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_e180,
+                bhk_character_controller_set_radius(e, this, radius)
+            );
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c7_08a0,
+                bhk_character_controller_set_size(e, this, 0.0)
+            );
         }
         e.vcall(phantom, 0x9c, &args![world]);
         let phantom = e.get(this, Ctl::spShapePhantom);
@@ -1502,7 +1557,11 @@ pub fn bhk_character_controller_change_size(e: &mut Engine, this: Ptr<Ctl>, rate
     }
     let sized = e.get(this, Ctl::eSizedShapeType);
     if sized != 2 {
-        bhk_character_controller_set_shape_type(e, this, sized);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c7_0830,
+            bhk_character_controller_set_shape_type(e, this, sized)
+        );
         e.set(this, Ctl::eSizedShapeType, 2);
     }
     e.set(this, Ctl::eSize, 0);
@@ -1582,7 +1641,11 @@ pub fn bhk_character_controller_move_immobile(
         return;
     }
     let rate = x87_quiet(e.mem.f32(params.addr()));
-    bhk_character_controller_change_size(e, this, rate);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c7_0940,
+        bhk_character_controller_change_size(e, this, rate)
+    );
 }
 
 /// `x2*x2 + (x1*x1 + x0*x0)` in single precision, the `MULPS`/`SHUFPS`/`ADDSS` sum.
@@ -1657,7 +1720,11 @@ pub fn bhk_character_controller_object_interaction_callback(
         let flags = e.get(controller, Ctl::iFlags);
         if flags & 1 == 0 && (flags >> 3) & 1 != 0 {
             e.with_stack(0x10, |e, position| {
-                bhk_character_controller_get_position_ov2(e, controller, position);
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c6_e300,
+                    bhk_character_controller_get_position_ov2(e, controller, position)
+                );
                 let point = load4(e, event.addr());
                 let here = load4(e, position.addr());
                 let rise = point[2] - here[2];
@@ -1806,7 +1873,11 @@ const CONTEXT_DESTRUCT: u32 = 0x00ca_95e0;
 
 /// Releases an `hkRefPtr` member at `slot` and clears it (`00c6cca0`'s body).
 fn release_ref_slot(e: &mut Engine, slot: u32) {
-    fn_00c6cca0(e, Ptr::new(slot));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_cca0,
+        fn_00c6cca0(e, Ptr::new(slot))
+    );
 }
 
 // Typed from 00c705c0
@@ -1874,7 +1945,7 @@ pub fn fn_00c705c0(e: &mut Engine, this: Ptr<Ctl>) {
 
 // Typed from 00c70c60
 pub fn fn_00c70c60(e: &mut Engine, this: Ptr<Ctl>, flags: u8) -> Ptr<Ctl> {
-    fn_00c705c0(e, this);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_05c0, fn_00c705c0(e, this));
     if flags & 1 != 0 && this.addr() != 0 {
         let offset = e.mem.u8(this.addr().wrapping_sub(1));
         let block = this.addr().wrapping_sub(u32::from(offset));
@@ -1885,12 +1956,22 @@ pub fn fn_00c70c60(e: &mut Engine, this: Ptr<Ctl>, flags: u8) -> Ptr<Ctl> {
 
 // Typed from 00c70810
 pub fn fn_00c70810(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    fn_00c70c60(e, Ptr::new(this.addr().wrapping_sub(0x410)), flags).cast()
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c7_0c60,
+        fn_00c70c60(e, Ptr::new(this.addr().wrapping_sub(0x410)), flags)
+    )
+    .cast()
 }
 
 // Typed from 00c70820
 pub fn fn_00c70820(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    fn_00c70c60(e, Ptr::new(this.addr().wrapping_sub(0x3e0)), flags).cast()
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c7_0c60,
+        fn_00c70c60(e, Ptr::new(this.addr().wrapping_sub(0x3e0)), flags)
+    )
+    .cast()
 }
 
 // Typed from 00c6e980
@@ -2267,7 +2348,11 @@ pub fn bhk_character_controller_get_fall_distance(e: &mut Engine, this: Ptr<Ctl>
     e.with_stack(0x20, |e, frame| {
         let position = frame.addr();
         let copy = position + 0x10;
-        bhk_character_controller_get_position_ov2(e, this, frame);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_e300,
+            bhk_character_controller_get_position_ov2(e, this, frame)
+        );
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0045_8620,
@@ -2464,7 +2549,12 @@ const DISPLAY_ARGUMENT: u32 = 0x011a_9b7c;
 // Typed from 00c6fd80
 pub fn bhk_character_controller_build_display_geometry(e: &mut Engine, this: Ptr<Ctl>, node: u32) {
     let (word, saved) = enter_scope(e);
-    if bhk_character_controller_find_display_geometry(e, this) == 0 {
+    if engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_e0b0,
+        bhk_character_controller_find_display_geometry(e, this)
+    ) == 0
+    {
         build_display_node(e, this, node);
     }
     e.mem.set_u32(word, saved);
@@ -2509,7 +2599,12 @@ fn build_display_node(e: &mut Engine, this: Ptr<Ctl>, node: u32) {
             return;
         }
     }
-    if bhk_character_controller_get_shape(e, this) == 0 {
+    if engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_d960,
+        bhk_character_controller_get_shape(e, this)
+    ) == 0
+    {
         return;
     }
     let block = typed_call!(
@@ -2563,7 +2658,11 @@ fn build_display_node(e: &mut Engine, this: Ptr<Ctl>, node: u32) {
             x87_quiet(x87_quiet(inverse).abs()),
         );
     }
-    let shape = bhk_character_controller_get_shape(e, this);
+    let shape = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_d960,
+        bhk_character_controller_get_shape(e, this)
+    );
     e.vcall(shape, 0xd4, &args![display, DISPLAY_ARGUMENT]);
     let flags = e.get(this, Ctl::iFlags);
     e.set(this, Ctl::iFlags, flags | 0x8000);
@@ -2571,7 +2670,11 @@ fn build_display_node(e: &mut Engine, this: Ptr<Ctl>, node: u32) {
 
 // Typed from 00c6ffc0
 pub fn bhk_character_controller_kill_display_geometry(e: &mut Engine, this: Ptr<Ctl>) {
-    let node = bhk_character_controller_find_display_geometry(e, this);
+    let node = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_e0b0,
+        bhk_character_controller_find_display_geometry(e, this)
+    );
     let removed = e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), 0);
         if node != 0 {
@@ -2638,7 +2741,11 @@ fn is_step(e: &mut Engine, this: Ptr<Ctl>, point: u32, f: u32) -> bool {
     let mut result = false;
     if body != 0 {
         let terrain_shape = e.mem.u32(collidable_b);
-        let terrain = fn_00c6ead0(e, terrain_shape);
+        let terrain = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_ead0,
+            fn_00c6ead0(e, terrain_shape)
+        );
         let hk = hk_of(e, terrain);
         if hk != 0 {
             let key = e.mem.i32(point + 0x4c);
@@ -2687,7 +2794,11 @@ fn step_test(
     e.mem.set_f32(f + 0x30, radius);
     copy_words(e, f + 0xb0, point, 4);
     let contact_z = e.mem.f32(point + 8);
-    bhk_character_controller_get_position_ov2(e, this, Ptr::new(f + 0x60));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_e300,
+        bhk_character_controller_get_position_ov2(e, this, Ptr::new(f + 0x60))
+    );
     let zero = f32::from_bits(e.global::<u32>(FLOAT_ZERO));
     if e.get(this, Ctl::iFlags) & 1 != 0 {
         let contact = load4(e, f + 0xb0);
@@ -2766,7 +2877,11 @@ fn step_test(
         }
     }
     let key = e.mem.i32(point + 0x4c);
-    let container = if key != -1 { fn_00c6ead0(e, shape) } else { 0 };
+    let container = if key != -1 {
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_ead0, fn_00c6ead0(e, shape))
+    } else {
+        0
+    };
     if container != 0 {
         capsule_against_triangle(e, this, f, body, container, key as u32)
     } else {
@@ -2882,7 +2997,11 @@ fn ray_against_body(
         }
         key = candidate;
     }
-    fn_00c6d7e0(e, shape, 1, u8::from(stepped), key as i32) == 0
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_d7e0,
+        fn_00c6d7e0(e, shape, 1, u8::from(stepped), key as i32)
+    ) == 0
 }
 
 /// `hkpCharacterProxy::getLinearVelocity` (`00cac950`),
@@ -3062,7 +3181,11 @@ pub fn bhk_character_controller_character_interaction_callback(
         }
         let time = x87_quiet(e.global::<f32>(ROT_MOD_TIME));
         let doubled = x87_quiet(crate::native::to_float(turn as f64 + turn as f64));
-        fn_00c6cbc0(e, other, doubled, time);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_cbc0,
+            fn_00c6cbc0(e, other, doubled, time)
+        );
     });
 }
 
@@ -3133,7 +3256,11 @@ pub fn bhk_character_controller_check_inside_of_object(e: &mut Engine, this: Ptr
                 Ptr::new(f + 0x50)
             )
         );
-        bhk_character_controller_get_position_ov2(e, this, Ptr::new(f + 0x60));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_e300,
+            bhk_character_controller_get_position_ov2(e, this, Ptr::new(f + 0x60))
+        );
         let position = load4(e, f + 0x60);
         let direction = load4(e, f + 0x50);
         let end: [f32; 4] = std::array::from_fn(|lane| position[lane] + direction[lane]);
@@ -3234,7 +3361,11 @@ fn clamp_tilt(value: f32, limit: f32) -> f32 {
 /// The z of the ground probe (`00c6e680`) under `FrontBack[index]`.
 fn probe_height(e: &mut Engine, this: Ptr<Ctl>, index: u32) -> f32 {
     e.with_stack(0x10, |e, out| {
-        fn_00c6e680(e, this, index, out);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_e680,
+            fn_00c6e680(e, this, index, out)
+        );
         x87_quiet(e.mem.f32(out.addr() + 8))
     })
 }

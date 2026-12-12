@@ -162,7 +162,11 @@ pub fn allocate_and_construct(e: &mut Engine) -> Ptr {
     if block == 0 {
         return Ptr::NULL;
     }
-    construct(e, Ptr::new(block))
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_a950,
+        construct(e, Ptr::new(block))
+    )
 }
 
 // Typed from 00ccaaf0
@@ -170,7 +174,11 @@ pub fn copy_members(e: &mut Engine, this: Ptr, source: u32, process: u32) {
     let cinfo = cinfo_of(e, this);
     let scale = x87_quiet(f32::from_bits(e.mem.u32(process + 0x10)));
     if scale != 1.0 {
-        scale_vertices(e, Ptr::new(cinfo), scale);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cc_a9c0,
+            scale_vertices(e, Ptr::new(cinfo), scale)
+        );
     }
     e.call(SHAPE_COPY_MEMBERS, &args![this, source, process]);
 }
@@ -216,7 +224,8 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: u32) {
 pub fn create_clone(e: &mut Engine, this: Ptr, process: u32) -> Ptr {
     let saved = enter_scope(e);
     e.call(CLONE_LOCK, &args![]);
-    let clone = allocate_and_construct(e);
+    let clone =
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_aa80, allocate_and_construct(e));
     e.vcall(this.addr(), 0xc4, &args![clone, process]);
     e.call(CLONE_UNLOCK, &args![]);
     leave_scope(e, saved);
@@ -241,7 +250,11 @@ pub fn create_cinfo(e: &mut Engine, this: Ptr, created: Ptr) -> u32 {
         let has_shape = e.mem.u32(this.addr() + 8) != 0;
         e.mem.set_u32(this.addr() + 0xc, cinfo);
         if has_shape {
-            copy_cinfo(e, this, cinfo);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00cc_aa30,
+                copy_cinfo(e, this, cinfo)
+            );
         }
     }
     let cinfo = e.mem.u32(this.addr() + 0xc);

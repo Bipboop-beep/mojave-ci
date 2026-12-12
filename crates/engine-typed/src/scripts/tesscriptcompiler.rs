@@ -392,9 +392,9 @@ pub fn script_compile_data_script_compile_data(
 /// three lists (+0x50, +0x44, +0x3C) and the name string.
 pub fn script_compile_data_destructor(e: &mut Engine, this: Ptr<CompileData>) {
     let base = this.addr();
-    fn_005ae670(e, this);
-    fn_005ae6c0(e, this);
-    fn_005ae730(e, this);
+    engine_core::typed_call!(crate::scripts::FAMILY, 0x005a_e670, fn_005ae670(e, this));
+    engine_core::typed_call!(crate::scripts::FAMILY, 0x005a_e6c0, fn_005ae6c0(e, this));
+    engine_core::typed_call!(crate::scripts::FAMILY, 0x005a_e730, fn_005ae730(e, this));
     let output = word_at(e, base, 0x20);
     typed_call!(
         crate::draw_f::FAMILY,
@@ -577,7 +577,11 @@ pub fn script_compile_data_get_variable(e: &mut Engine, this: Ptr<CompileData>, 
     }
     let handler = e.global::<u32>(DATA_HANDLER);
     if e.call(GET_GLOBAL, &args![handler, word]).u32() != 0
-        && script_compile_data_get_referenced_object(e, this, word, 0, 0)
+        && engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_fad0,
+            script_compile_data_get_referenced_object(e, this, word, 0, 0)
+        )
     {
         clear_variable_id(e, word);
         e.mem.set_u8(word.wrapping_add(0x204), 0x47);
@@ -734,7 +738,12 @@ fn compile_body(e: &mut Engine, this: Ptr, script: u32, data: Ptr<CompileData>) 
     let last_id = word_at(e, header, 0xc);
     e.mem.set_u32(base.wrapping_add(0x34), last_id);
     if word_at(e, base, 0) != 0 {
-        while script_compiler_get_next_expression(e, this, data) != 0xffff {}
+        while engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_eed0,
+            script_compiler_get_next_expression(e, this, data)
+        ) != 0xffff
+        {}
         if e.mem.i32(base.wrapping_add(0x14)) > 0 {
             return false;
         }
@@ -754,7 +763,11 @@ fn compile_body(e: &mut Engine, this: Ptr, script: u32, data: Ptr<CompileData>) 
                 report(e, data.cast(), TEXT_START_WITH_SCRIPTNAME);
                 return false;
             }
-            if !script_compiler_verify_blocks(e, this, data) {
+            if !engine_core::typed_call!(
+                crate::scripts::FAMILY,
+                0x005b_1180,
+                script_compiler_verify_blocks(e, this, data)
+            ) {
                 return false;
             }
         }
@@ -764,7 +777,11 @@ fn compile_body(e: &mut Engine, this: Ptr, script: u32, data: Ptr<CompileData>) 
         let line = node_item(e, node);
         let number = e.mem.u32(line);
         e.mem.set_u32(base.wrapping_add(0x1c), number);
-        if !script_compiler_compile_line(e, this, script, data, line) {
+        if !engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_ff40,
+            script_compiler_compile_line(e, this, script, data, line)
+        ) {
             return false;
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
@@ -772,7 +789,11 @@ fn compile_body(e: &mut Engine, this: Ptr, script: u32, data: Ptr<CompileData>) 
     let size = word_at(e, base, 0x24);
     e.mem.set_u32(base.wrapping_add(0x30), size);
     if e.site(0x005a_ed78, &[base]).is_none()
-        && !script_compile_data_verify_referenced_object_list(e, data)
+        && !engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_fa50,
+            script_compile_data_verify_referenced_object_list(e, data)
+        )
     {
         return false;
     }
@@ -804,7 +825,11 @@ pub fn script_compiler_compile_partial_script(
 ) -> bool {
     e.with_stack(0x58, |e, data| {
         let base = data.addr();
-        script_compile_data_script_compile_data(e, data.cast());
+        engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_e490,
+            script_compile_data_script_compile_data(e, data.cast())
+        );
         e.mem.set_u32(base + 8, compiler);
         e.mem.set_u8(base + 0x18, 1);
         let named = if reference != 0
@@ -873,8 +898,16 @@ pub fn script_compiler_compile_partial_script(
             crate::ai_queries::queries::word_at_2c(e, crate::word_as(script))
         );
         e.mem.set_u32(base, text);
-        let compiled = script_compiler_compile(e, this, script, data.cast());
-        script_compile_data_destructor(e, data.cast());
+        let compiled = engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_eb90,
+            script_compiler_compile(e, this, script, data.cast())
+        );
+        engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_e5c0,
+            script_compile_data_destructor(e, data.cast())
+        );
         compiled
     })
 }
@@ -923,7 +956,12 @@ pub fn script_compiler_get_next_expression(
     )
     .addr();
     let line = if block != 0 {
-        script_line_script_line(e, Ptr::new(block)).addr()
+        engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_f370,
+            script_line_script_line(e, Ptr::new(block))
+        )
+        .addr()
     } else {
         0
     };
@@ -940,15 +978,23 @@ pub fn script_compiler_get_next_expression(
     e.mem.set_u32(base.wrapping_add(4), offset);
     e.with_stack(0x430, |e, words| {
         let word = words.addr();
-        fn_005af310(e, Ptr::new(word));
-        let found = script_compiler_get_next_word(
-            e,
-            data,
-            word,
-            line.wrapping_add(4),
-            line.wrapping_add(0x208),
-            1,
-            1,
+        engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_f310,
+            fn_005af310(e, Ptr::new(word))
+        );
+        let found = engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_f5f0,
+            script_compiler_get_next_word(
+                e,
+                data,
+                word,
+                line.wrapping_add(4),
+                line.wrapping_add(0x208),
+                1,
+                1,
+            )
         );
         if found == 0 {
             script_error(
@@ -999,8 +1045,16 @@ pub fn script_compiler_get_next_expression(
             let name = word.wrapping_add(0x218);
             let offset = word.wrapping_add(0x214);
             e.mem.set_u32(offset, 0);
-            fn_005af310(e, Ptr::new(name));
-            if script_compiler_get_next_word(e, data, name, line.wrapping_add(4), offset, 0, 0) != 0
+            engine_core::typed_call!(
+                crate::scripts::FAMILY,
+                0x005a_f310,
+                fn_005af310(e, Ptr::new(name))
+            );
+            if engine_core::typed_call!(
+                crate::scripts::FAMILY,
+                0x005a_f5f0,
+                script_compiler_get_next_word(e, data, name, line.wrapping_add(4), offset, 0, 0)
+            ) != 0
             {
                 e.call(STRING_SET, &args![base.wrapping_add(0xc), name, 0u32]);
             } else {
@@ -1103,11 +1157,19 @@ fn read_after_reference(
     } else {
         e.mem.set_u8(word.wrapping_add(length).wrapping_sub(1), 0);
     }
-    if !script_compile_data_get_referenced_object(e, data, word, 0, force) {
+    if !engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005a_fad0,
+        script_compile_data_get_referenced_object(e, data, word, 0, force)
+    ) {
         script_error(e, data.cast(), TEXT_UNKNOWN_OBJECT, &[word]);
         return 0;
     }
-    script_compiler_get_next_word(e, data, word, text, position, 1, force)
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005a_f5f0,
+        script_compiler_get_next_word(e, data, word, text, position, 1, force)
+    )
 }
 
 // Typed from 005af5f0
@@ -1131,12 +1193,20 @@ pub fn script_compiler_get_next_word(
     allow_reference: u8,
     force: u8,
 ) -> u32 {
-    fn_005b1b60(e, text, position);
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_1b60,
+        fn_005b1b60(e, text, position)
+    );
     let mut length = 0u32;
     let at = |e: &Engine| text.wrapping_add(e.mem.u32(position));
     if e.mem.i8(at(e)) == 0x22 {
         let from = e.mem.u32(position);
-        if !fn_005b1b00(e, text, from) {
+        if !engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005b_1b00,
+            fn_005b1b00(e, text, from)
+        ) {
             report(e, data.cast(), TEXT_MISMATCHED_QUOTES);
             return 0;
         }
@@ -1225,14 +1295,24 @@ pub fn script_compiler_get_next_word(
         return length;
     }
     if word_at(e, word, 0x200) != 0 {
-        if !script_compile_data_get_variable(e, data, word)
-            && !script_compiler_get_function(e, word)
-        {
+        if !engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_e7a0,
+            script_compile_data_get_variable(e, data, word)
+        ) && !engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005b_1910,
+            script_compiler_get_function(e, word)
+        ) {
             script_error(e, data.cast(), TEXT_UNKNOWN_VARIABLE_OR_FUNCTION, &[word]);
             return 0;
         }
         let index = word_at(e, word, 0x200);
-        let object = script_compile_data_get_referenced_object_ov2(e, data, index);
+        let object = engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_fe30,
+            script_compile_data_get_referenced_object_ov2(e, data, index)
+        );
         let form = word_at(e, object, 8);
         let reference = typed_call!(
             crate::crt::FAMILY,
@@ -1270,8 +1350,18 @@ pub fn script_compiler_get_next_word(
             return 0;
         }
     }
-    if e.mem.i8(word.wrapping_add(0x204)) == 0 && !script_compile_data_get_variable(e, data, word) {
-        script_compiler_get_function(e, word);
+    if e.mem.i8(word.wrapping_add(0x204)) == 0
+        && !engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_e7a0,
+            script_compile_data_get_variable(e, data, word)
+        )
+    {
+        engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005b_1910,
+            script_compiler_get_function(e, word)
+        );
     }
     length
 }
@@ -1401,7 +1491,11 @@ pub fn script_compile_data_get_referenced_object(
         }
         if !found {
             found = e.with_stack(4, |e, end| {
-                let id = fn_005afe10(e, word, end.addr(), 0x10);
+                let id = engine_core::typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005a_fe10,
+                    fn_005afe10(e, word, end.addr(), 0x10)
+                );
                 let end = e.mem.u32(end.addr());
                 if id != 0 && end != 0 && e.mem.i8(end) == 0 {
                     let form = typed_call!(
@@ -1528,7 +1622,7 @@ pub fn script_compiler_is_valid_variable_name(e: &mut Engine, name: u32) -> bool
         return false;
     }
     e.with_stack(0x214, |e, word| {
-        fn_005af310(e, word);
+        engine_core::typed_call!(crate::scripts::FAMILY, 0x005a_f310, fn_005af310(e, word));
         typed_call!(
             crate::crt::FAMILY,
             0x0040_6d30,
@@ -1539,7 +1633,11 @@ pub fn script_compiler_is_valid_variable_name(e: &mut Engine, name: u32) -> bool
                 crate::word_as(name)
             )
         );
-        !script_compiler_get_function(e, word.addr())
+        !engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005b_1910,
+            script_compiler_get_function(e, word.addr())
+        )
     })
 }
 
@@ -1884,7 +1982,11 @@ fn compile_parameters_on_copy(
     let count = e.mem.u16(definition.wrapping_add(0x12));
     e.with_stack(0x41c, |e, copy| {
         let copy = copy.addr();
-        script_line_script_line(e, Ptr::new(copy));
+        engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_f370,
+            script_line_script_line(e, Ptr::new(copy))
+        );
         let rest = line.wrapping_add(word_at(e, line, 0x208)).wrapping_add(4);
         typed_call!(
             crate::crt::FAMILY,
@@ -1931,7 +2033,11 @@ fn compile_expression(
     );
     e.mem.set_u32(infix_length, 0);
     let text = line.wrapping_add(start).wrapping_add(4);
-    let length = script_compiler_replace_variables_and_functions(e, this, data, line, text, infix);
+    let length = engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_1570,
+        script_compiler_replace_variables_and_functions(e, this, data, line, text, infix)
+    );
     e.mem.set_u32(infix_length, length);
     length != 0
 }
@@ -1982,7 +2088,11 @@ pub fn script_compiler_compile_line(
         let infix = word + 0xb4c;
         let infix_length = word + 0xd4c;
         let variable_at = word + 0xd50;
-        fn_005af310(e, Ptr::new(word));
+        engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_f310,
+            fn_005af310(e, Ptr::new(word))
+        );
         e.mem.set_u32(position, 0);
         typed_call!(
             crate::scripts::FAMILY,
@@ -2013,7 +2123,12 @@ pub fn script_compiler_compile_line(
         let opcode = word_at(e, line, 0x410);
         match opcode.wrapping_sub(0x10) {
             0x0 => {
-                if script_compiler_get_next_word(e, data, word, text, offset, 0, 0) == 0 {
+                if engine_core::typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005a_f5f0,
+                    script_compiler_get_next_word(e, data, word, text, offset, 0, 0)
+                ) == 0
+                {
                     return fail_with(e, TEXT_MISSING_BLOCK_TYPE);
                 }
                 let mut found = false;
@@ -2038,7 +2153,12 @@ pub fn script_compiler_compile_line(
                 let entry = BLOCK_TYPES.wrapping_add((index as u32).wrapping_mul(0x28));
                 let code = e.mem.u16(entry.wrapping_add(8));
                 line_put_u16(e, line, code);
-                if script_compiler_count_block_lines(e, this, data, line) == -1 {
+                if engine_core::typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005b_12c0,
+                    script_compiler_count_block_lines(e, this, data, line)
+                ) == -1
+                {
                     return fail_with(e, TEXT_MISMATCHED_BEGIN_END);
                 }
                 let size = word_at(e, line, 0x40c);
@@ -2087,10 +2207,19 @@ pub fn script_compiler_compile_line(
                 e.set_global::<u32>(BLOCK_JUMP, 0);
             }
             0x2 | 0x3 | 0x4 | 0xf => {
-                if script_compiler_get_next_word(e, data, word, text, offset, 0, 0) == 0 {
+                if engine_core::typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005a_f5f0,
+                    script_compiler_get_next_word(e, data, word, text, offset, 0, 0)
+                ) == 0
+                {
                     return fail_with(e, TEXT_MISSING_VARIABLE_NAME);
                 }
-                if !script_compiler_is_valid_variable_name(e, word) {
+                if !engine_core::typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005a_feb0,
+                    script_compiler_is_valid_variable_name(e, word)
+                ) {
                     script_error(e, data.cast(), TEXT_INVALID_VARIABLE_NAME, &[word]);
                     return fail(e);
                 }
@@ -2134,11 +2263,20 @@ pub fn script_compiler_compile_line(
                     let variable = e.mem.u32(variable_at);
                     let id = e.mem.u32(variable);
                     e.mem.set_u32(word + 0x20c, id);
-                    script_compile_data_get_referenced_object(e, data, word, 1, 0);
+                    engine_core::typed_call!(
+                        crate::scripts::FAMILY,
+                        0x005a_fad0,
+                        script_compile_data_get_referenced_object(e, data, word, 1, 0)
+                    );
                 }
             }
             0x5 => {
-                if script_compiler_get_next_word(e, data, word, text, offset, 1, 1) == 0 {
+                if engine_core::typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005a_f5f0,
+                    script_compiler_get_next_word(e, data, word, text, offset, 1, 1)
+                ) == 0
+                {
                     return fail_with(e, TEXT_SET_MISSING_VARIABLE);
                 }
                 let kind = e.mem.i8(word + 0x204);
@@ -2146,8 +2284,16 @@ pub fn script_compiler_compile_line(
                     script_error(e, data.cast(), TEXT_UNKNOWN_VARIABLE, &[word]);
                     return fail(e);
                 }
-                fn_005af310(e, Ptr::new(second));
-                script_compiler_get_next_word(e, data, second, text, offset, 0, 0);
+                engine_core::typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005a_f310,
+                    fn_005af310(e, Ptr::new(second))
+                );
+                engine_core::typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005a_f5f0,
+                    script_compiler_get_next_word(e, data, second, text, offset, 0, 0)
+                );
                 let first = e.mem.i8(second);
                 let mut is_to = typed_call!(
                     crate::crt::FAMILY,
@@ -2182,10 +2328,18 @@ pub fn script_compiler_compile_line(
                     line_put_u16(e, line, id);
                 }
                 let start = word_at(e, line, 0x208);
-                if !fn_005b1a90(e, text, start) {
+                if !engine_core::typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005b_1a90,
+                    fn_005b1a90(e, text, start)
+                ) {
                     return fail_with(e, TEXT_SET_MISMATCHED_PARENTHESES);
                 }
-                fn_005b1b60(e, text, offset);
+                engine_core::typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005b_1b60,
+                    fn_005b1b60(e, text, offset)
+                );
                 let start = word_at(e, line, 0x208);
                 if !compile_expression(e, this, data, line, start, infix, infix_length) {
                     return fail_with(e, TEXT_SET_MISSING_EXPRESSION);
@@ -2209,11 +2363,19 @@ pub fn script_compiler_compile_line(
                 // Seam 005B0A3F: an answer passes over the parentheses check (to 005B0A91).
                 if e.site(0x005b_0a3f, &[]).is_none() {
                     let start = e.mem.u32(position);
-                    if !fn_005b1a90(e, text, start) {
+                    if !engine_core::typed_call!(
+                        crate::scripts::FAMILY,
+                        0x005b_1a90,
+                        fn_005b1a90(e, text, start)
+                    ) {
                         return fail_with(e, TEXT_MISMATCHED_PARENTHESES);
                     }
                 }
-                fn_005b1b60(e, text, position);
+                engine_core::typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005b_1b60,
+                    fn_005b1b60(e, text, position)
+                );
                 let start = e.mem.u32(position);
                 if !compile_expression(e, this, data, line, start, infix, infix_length) {
                     return fail(e);
@@ -2232,7 +2394,11 @@ pub fn script_compiler_compile_line(
                     report(e, data.cast(), message);
                     return fail(e);
                 }
-                let lines = script_compiler_count_if_lines(e, this, data, line);
+                let lines = engine_core::typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005b_13e0,
+                    script_compiler_count_if_lines(e, this, data, line)
+                );
                 if lines == -1 {
                     return fail_with(e, TEXT_MISMATCHED_IF_THEN_ELSE);
                 }
@@ -2243,7 +2409,11 @@ pub fn script_compiler_compile_line(
                 line_put_bytes(e, line, postfix, length);
             }
             0x7 => {
-                let lines = script_compiler_count_if_lines(e, this, data, line);
+                let lines = engine_core::typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005b_13e0,
+                    script_compiler_count_if_lines(e, this, data, line)
+                );
                 if lines == -1 {
                     return fail_with(e, TEXT_MISMATCHED_IF_THEN_ELSE);
                 }
@@ -2278,7 +2448,11 @@ pub fn script_compiler_compile_line(
                     && word_at(e, line, 0x414) != 0
                 {
                     let index = word_at(e, line, 0x414);
-                    let object = script_compile_data_get_referenced_object_ov2(e, data, index);
+                    let object = engine_core::typed_call!(
+                        crate::scripts::FAMILY,
+                        0x005a_fe30,
+                        script_compile_data_get_referenced_object_ov2(e, data, index)
+                    );
                     let form = word_at(e, object, 8);
                     let reference = typed_call!(
                         crate::crt::FAMILY,
@@ -2422,8 +2596,17 @@ pub fn script_compiler_replace_variables_and_functions(
             ) != 0
                 || c == 0x22
             {
-                fn_005af310(e, Ptr::new(word));
-                if script_compiler_get_next_word(e, data, word, text, position, 1, 1) == 0 {
+                engine_core::typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005a_f310,
+                    fn_005af310(e, Ptr::new(word))
+                );
+                if engine_core::typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005a_f5f0,
+                    script_compiler_get_next_word(e, data, word, text, position, 1, 1)
+                ) == 0
+                {
                     return 0;
                 }
                 if word_at(e, word, 0x200) != 0 {
@@ -2469,7 +2652,11 @@ pub fn script_compiler_replace_variables_and_functions(
                         let parameters = word_at(e, definition, 0x14);
                         let compile = word_at(e, definition, 0x1c);
                         let parameter_count = e.mem.u16(definition.wrapping_add(0x12));
-                        script_line_script_line(e, Ptr::new(line));
+                        engine_core::typed_call!(
+                            crate::scripts::FAMILY,
+                            0x005a_f370,
+                            script_line_script_line(e, Ptr::new(line))
+                        );
                         let rest = text.wrapping_add(e.mem.u32(position));
                         typed_call!(
                             crate::crt::FAMILY,
@@ -2520,7 +2707,11 @@ pub fn script_compiler_replace_variables_and_functions(
                     }
                 } else if e.mem.i8(word + 0x204) != 0x47 {
                     if word_at(e, word, 0x200) == 0
-                        && script_compile_data_get_referenced_object(e, data, word, 0, 0)
+                        && engine_core::typed_call!(
+                            crate::scripts::FAMILY,
+                            0x005a_fad0,
+                            script_compile_data_get_referenced_object(e, data, word, 0, 0)
+                        )
                     {
                         put_u8(e, out, &mut count, 0x5a);
                         let index = e.mem.u16(word + 0x200);
@@ -3190,7 +3381,11 @@ pub fn script_compiler_standard_compile(
             }
             let kind = word_at(e, entry, 4);
             let allow = e.mem.u8(PARAMETER_TYPES.wrapping_add(kind.wrapping_mul(8)));
-            fn_005af310(e, Ptr::new(word));
+            engine_core::typed_call!(
+                crate::scripts::FAMILY,
+                0x005a_f310,
+                fn_005af310(e, Ptr::new(word))
+            );
             // Seam 005B1C65, the parameter's word read (words: the line, the compile data, the
             // parameters, the index): xNVSE's inline expression in parentheses. Answered 1, the
             // parameter is compiled (the next one follows); 0, a syntax error (false).
@@ -3205,14 +3400,18 @@ pub fn script_compiler_standard_compile(
                 }
                 None => {}
             }
-            let length = script_compiler_get_next_word(
-                e,
-                data,
-                word,
-                line.wrapping_add(4),
-                line.wrapping_add(0x208),
-                allow,
-                0,
+            let length = engine_core::typed_call!(
+                crate::scripts::FAMILY,
+                0x005a_f5f0,
+                script_compiler_get_next_word(
+                    e,
+                    data,
+                    word,
+                    line.wrapping_add(4),
+                    line.wrapping_add(0x208),
+                    allow,
+                    0,
+                )
             );
             if length == 0 {
                 if e.mem.u8(entry.wrapping_add(8)) == 0 {
@@ -3237,8 +3436,11 @@ pub fn script_compiler_standard_compile(
                 word,
             };
             if e.mem.u8(object_at) != 0
-                && (!script_compile_data_get_referenced_object(e, data, word, 0, 0)
-                    || word_at(e, word, 0x200) == 0)
+                && (!engine_core::typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005a_fad0,
+                    script_compile_data_get_referenced_object(e, data, word, 0, 0)
+                ) || word_at(e, word, 0x200) == 0)
             {
                 return parameter.fail(e, TEXT_ITEM_NOT_FOUND);
             }
@@ -3334,10 +3536,18 @@ pub fn script_compiler_message_box_compile(
         let variable_word = text_word + 0x428;
         let button_words = text_word + 0x63c;
         let time_word = text_word + 0x1b04;
-        fn_005af310(e, Ptr::new(text_word));
+        engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005a_f310,
+            fn_005af310(e, Ptr::new(text_word))
+        );
         let mut message = 0u32;
         if text_only != 0 {
-            let length = script_compiler_get_next_word(e, data, text_word, text, offset, 0, 0);
+            let length = engine_core::typed_call!(
+                crate::scripts::FAMILY,
+                0x005a_f5f0,
+                script_compiler_get_next_word(e, data, text_word, text, offset, 0, 0)
+            );
             if length == 0 {
                 report(e, data.cast(), TEXT_NO_MESSAGE_TEXT);
                 return false;
@@ -3345,8 +3555,16 @@ pub fn script_compiler_message_box_compile(
             line_put_u16(e, line, length as u16);
             line_put_bytes(e, line, text_word, length);
         } else {
-            fn_005af310(e, Ptr::new(message_word));
-            let length = script_compiler_get_next_word(e, data, message_word, text, offset, 0, 0);
+            engine_core::typed_call!(
+                crate::scripts::FAMILY,
+                0x005a_f310,
+                fn_005af310(e, Ptr::new(message_word))
+            );
+            let length = engine_core::typed_call!(
+                crate::scripts::FAMILY,
+                0x005a_f5f0,
+                script_compiler_get_next_word(e, data, message_word, text, offset, 0, 0)
+            );
             let name = e.mem.u32(parameters);
             if length == 0 {
                 script_error(e, data.cast(), TEXT_MISSING_PARAMETER, &[name]);
@@ -3356,8 +3574,11 @@ pub fn script_compiler_message_box_compile(
                 script_error(e, data.cast(), TEXT_PARAMETER_NOT_VARIABLE, &[name]);
                 return false;
             }
-            if !script_compile_data_get_referenced_object(e, data, message_word, 0, 0)
-                || word_at(e, message_word, 0x200) == 0
+            if !engine_core::typed_call!(
+                crate::scripts::FAMILY,
+                0x005a_fad0,
+                script_compile_data_get_referenced_object(e, data, message_word, 0, 0)
+            ) || word_at(e, message_word, 0x200) == 0
             {
                 let name = e.mem.u32(parameters);
                 script_error(e, data.cast(), TEXT_ITEM_NOT_FOUND, &[message_word, name]);
@@ -3415,8 +3636,17 @@ pub fn script_compiler_message_box_compile(
         line_put_u16(e, line, conversions as u16);
         let mut index = 0i32;
         while index < conversions {
-            fn_005af310(e, Ptr::new(variable_word));
-            if script_compiler_get_next_word(e, data, variable_word, text, offset, 1, 0) == 0 {
+            engine_core::typed_call!(
+                crate::scripts::FAMILY,
+                0x005a_f310,
+                fn_005af310(e, Ptr::new(variable_word))
+            );
+            if engine_core::typed_call!(
+                crate::scripts::FAMILY,
+                0x005a_f5f0,
+                script_compiler_get_next_word(e, data, variable_word, text, offset, 1, 0)
+            ) == 0
+            {
                 script_error(
                     e,
                     data.cast(),
@@ -3457,7 +3687,11 @@ pub fn script_compiler_message_box_compile(
             let mut read = 0i32;
             loop {
                 let button = button_words.wrapping_add((read as u32).wrapping_mul(0x214));
-                let length = script_compiler_get_next_word(e, data, button, text, offset, 0, 0);
+                let length = engine_core::typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005a_f5f0,
+                    script_compiler_get_next_word(e, data, button, text, offset, 0, 0)
+                );
                 if length as i32 > 0 {
                     read += 1;
                 }
@@ -3481,8 +3715,16 @@ pub fn script_compiler_message_box_compile(
             }
         } else {
             let mut time = 0u32;
-            fn_005af310(e, Ptr::new(time_word));
-            let length = script_compiler_get_next_word(e, data, time_word, text, offset, 0, 0);
+            engine_core::typed_call!(
+                crate::scripts::FAMILY,
+                0x005a_f310,
+                fn_005af310(e, Ptr::new(time_word))
+            );
+            let length = engine_core::typed_call!(
+                crate::scripts::FAMILY,
+                0x005a_f5f0,
+                script_compiler_get_next_word(e, data, time_word, text, offset, 0, 0)
+            );
             if length as i32 > 0 {
                 if u32::from(typed_call!(
                     crate::scripts::FAMILY,
@@ -3519,7 +3761,11 @@ pub fn fn_005b3c40(
     line: u32,
     data: Ptr<CompileData>,
 ) -> bool {
-    script_compiler_message_box_compile(e, u32::from(count), parameters, line, data, 1, 0)
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_3cd0,
+        script_compiler_message_box_compile(e, u32::from(count), parameters, line, data, 1, 0)
+    )
 }
 
 // Typed from 005b3c70
@@ -3530,7 +3776,11 @@ pub fn fn_005b3c70(
     line: u32,
     data: Ptr<CompileData>,
 ) -> bool {
-    script_compiler_message_box_compile(e, u32::from(count), parameters, line, data, 0, 0)
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_3cd0,
+        script_compiler_message_box_compile(e, u32::from(count), parameters, line, data, 0, 0)
+    )
 }
 
 // Typed from 005b3ca0
@@ -3541,5 +3791,9 @@ pub fn fn_005b3ca0(
     line: u32,
     data: Ptr<CompileData>,
 ) -> bool {
-    script_compiler_message_box_compile(e, u32::from(count), parameters, line, data, 0, 1)
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_3cd0,
+        script_compiler_message_box_compile(e, u32::from(count), parameters, line, data, 0, 1)
+    )
 }

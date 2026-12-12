@@ -103,6 +103,7 @@ fn particle_meshes_data_load_binary() {
         particle_meshes_data::load_binary(Ptr<particle_meshes_data::NiParticleMeshesData>, Ptr)
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x00a6_7ea0])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         e.register(GEOMETRY_DATA_LOAD, |_, _| Ret::default());
@@ -135,6 +136,7 @@ fn particle_meshes_data_save_binary() {
         particle_meshes_data::save_binary(Ptr<particle_meshes_data::NiParticleMeshesData>, Ptr)
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x00a6_8520])
     .control_words(&[MAIN_THREAD])
     .setup(|e, _| {
         e.register(GEOMETRY_DATA_SAVE, |_, _| Ret::default());
@@ -233,6 +235,7 @@ fn particle_meshes_data_constructor() {
             -> Ptr<particle_meshes_data::NiParticleMeshesData>
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x00a5_ecb0, 0x00aa_13e0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -284,6 +287,7 @@ fn particle_meshes_data_remove_particle() {
         particle_meshes_data::remove_particle(Ptr<particle_meshes_data::NiParticleMeshesData>, u32)
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x00a9_64c0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[3, 0xab_0003, 0x1_0001, 0])])
     .setup(|e, c| {
@@ -313,6 +317,7 @@ fn particle_meshes_data_meshes_update() {
         particle_meshes_data::meshes_update(Ptr<particle_meshes_data::NiParticleMeshesData>)
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x004f_0180])
     .control_words(&[MAIN_THREAD, OTHER_THREADS])
     .allow_nan_payloads()
     .inputs(&[Input::Of(&[0, 1, 2]), Input::F32, Input::F32])
@@ -353,7 +358,7 @@ fn particle_meshes_data_create() {
         particle_meshes_data::create() -> Ptr<particle_meshes_data::NiParticleMeshesData>
     ))
     .family(&NIMAIN)
-    .translation_calls_plainly(&[0x00a9_8b10])
+    .goes_by_address(&[0x00a5_ecb0, 0x00aa_13e0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .expect_stops(|c| c.word(0) == 0)
@@ -412,6 +417,7 @@ fn particle_meshes_data_scalar_deleting_destructor() {
         >
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x00aa_1460])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -436,6 +442,7 @@ fn particle_meshes_data_get_viewer_strings() {
         )
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x0096_ae90])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {

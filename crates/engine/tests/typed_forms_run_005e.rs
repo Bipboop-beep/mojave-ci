@@ -90,6 +90,7 @@ fn forward_to_store() {
         0x005e_0b80,
         run_005e::forward_to_store(Ptr, Ptr) -> Ptr
     ))
+    .goes_by_address(&[0x0053_7e90])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, case| {
         e.register(0x0053_7e90, |_, a| ret(a[0] ^ a[1]));
@@ -106,6 +107,7 @@ fn store_value_plus_size() {
         run_005e::store_value_plus_size(Ptr, u32, u32) -> u32
     ))
     .family(&FORMS)
+    .goes_by_address(&[0x0045_8b50, 0x0053_7e90])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, case| {
         e.register(0x0045_8b50, |e, a| ret(e.mem.u32(a[0])));
@@ -129,6 +131,7 @@ fn member_difference() {
         run_005e::member_difference(Ptr) -> u32
     ))
     .family(&FORMS)
+    .goes_by_address(&[0x0045_8b50])
     .setup(|e, _| {
         e.register(0x0045_8b50, |e, a| ret(e.mem.u32(a[0])));
         let this = e.mem.alloc(0x10);
@@ -160,6 +163,7 @@ fn hand_block_to_router() {
     ))
     .family(&FORMS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0053_7e90, 0x00c8_5750])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.register(0x00c8_5750, |_, _| 0x6000u32.into_ret());
@@ -311,19 +315,21 @@ fn body_part_construct_builds_the_part() {
         run_005e::body_part_construct(Ptr) -> Ptr
     ))
     .family(&FORMS)
+    // The model constructor writes the base component vtable in place.
+    .ignore_calls(&[0x0040_2d30])
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_3d30])
     .setup(|e, _| {
         e.map(0x011f_4000, 0x1000);
         e.mem.set_u32(DEFAULT_TRIPLE, 11);
         e.mem.set_u32(DEFAULT_TRIPLE + 4, 22);
         e.mem.set_u32(DEFAULT_TRIPLE + 8, 33);
         e.register(0x0040_37b0, |_, _| Ret::default());
-        e.register(0x0048_8f50, |e, a| {
-            e.mem.set_u32(a[0], 0x0200_0000);
-            Ret::default()
-        });
+        const MODEL_INITIALIZE: u32 = 0x0048_9040;
+        e.register(MODEL_INITIALIZE, |_, _| Ret::default());
         e.register(0x0040_3d30, |_, _| Ret::default());
-        e.put_vtable(0x0200_0000, &[0x0090_0000]);
+        const MODEL_VTABLE: u32 = 0x0101_cf44;
+        e.put_vtable(MODEL_VTABLE, &[0x0090_0000]);
         e.put_vtable(TES_MODEL_PSA_VTABLE, &[0x0090_0020]);
         e.register(0x0090_0000, |_, _| Ret::default());
         e.register(0x0090_0020, |_, _| Ret::default());
@@ -340,6 +346,7 @@ fn model_psa_construct_sets_the_vtable() {
         0x005e_3be0,
         run_005e::model_psa_construct(Ptr) -> Ptr
     ))
+    .goes_by_address(&[0x0048_8f50])
     .setup(|e, _| {
         e.register(0x0048_8f50, |_, _| Ret::default());
         let this = e.mem.alloc(0x50);
@@ -365,6 +372,7 @@ fn body_part_deleting_destructor_deletes_on_flag_one() {
         0x005e_3c30,
         run_005e::body_part_deleting_destructor(Ptr, u32) -> Ptr
     ))
+    .goes_by_address(&[0x0040_1030, 0x0051_b950])
     .inputs(&[
         Input::Of(&[0x4000, 0x5000]),
         Input::Of(&[0, 2, 1, 0xffff_ffff]),
@@ -425,6 +433,7 @@ fn resolve_loaded_ids_resolves_every_id() {
             0x0046_0140, // the list's first node: inlined by the native get_file
             0x0047_c850, // the save/load stub: the native add_compile_index knows it answers false
         ])
+        .goes_by_address(&[0x0040_13e0, 0x0040_7840, 0x00ec_43fb])
         .setup(|e, _| {
             // The form map, the save/load game and the other globals are 0.
             e.map(0x011c_5000, 0x1000);
@@ -455,6 +464,7 @@ fn resolve_loaded_ids_stops_for_a_null_file_or_a_true_check() {
         .family(&FORMS)
         .family(&leaf::LEAVES)
         .ignore_calls(&[0x0046_0140, 0x0047_c850])
+        .goes_by_address(&[0x0040_13e0, 0x0040_7840, 0x00ec_43fb])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             e.map(0x011c_5000, 0x1000);
@@ -520,6 +530,7 @@ fn slot_b4_result_is_moved_back_four_bytes() {
 #[test]
 fn show_body_part_enables_the_part_on_each_skin() {
     Diff::new(entry!(0x005e_4970, run_005e::show_body_part(u32, u32)))
+        .goes_by_address(&[0x0043_b480, 0x0043_b4a0, 0x0065_3270])
         .inputs(&[Input::Of(&[0, 3, 14, 15, 100])])
         .setup(|e, case| {
             let vtable = e.mem.alloc(0x20);
@@ -564,6 +575,7 @@ fn deleting_destructor_thunk_moves_this_back() {
         0x005e_58e0,
         run_005e::deleting_destructor_thunk(Ptr, u32) -> u32
     ))
+    .goes_by_address(&[0x005e_4b90])
     .inputs(&[Input::Of(&[0x2000, 0x2018]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         e.register(0x005e_4b90, |_, a| ret(a[0] ^ a[1]));
@@ -580,6 +592,7 @@ fn head_part_construct_builds_the_object() {
         run_005e::head_part_construct(Ptr) -> Ptr
     ))
     .goes_by_address(&[0x005e_7440])
+    .goes_by_address(&[0x0048_3370, 0x0048_a3d0, 0x0096_a2d0])
     .setup(|e, _| {
         // TESForm's constructor is a stand-in here (its own test runs it): the constructors and
         // the form type are doubles, and the flag clearer is a batch member going by address.
@@ -604,6 +617,7 @@ fn head_part_construct_builds_the_object() {
 fn head_part_destruct_runs_the_bases() {
     Diff::new(entry!(0x005e_73a0, run_005e::head_part_destruct(Ptr)))
         .goes_by_address(&[0x005e_7460])
+        .goes_by_address(&[0x0046_ffb0, 0x0048_3630, 0x0059_1300])
         .setup(|e, _| {
             e.register(0x005e_7460, |_, _| Ret::default());
             for callee in [0x0046_ffb0, 0x0048_a490, 0x0059_1300, 0x0048_3630] {
@@ -631,6 +645,7 @@ fn clear_part_flag_clears_the_byte() {
 #[test]
 fn empty_its_list_clears_the_list() {
     Diff::new(entry!(0x005e_7460, run_005e::empty_its_list(Ptr)))
+        .goes_by_address(&[0x0047_0470])
         .setup(|e, _| {
             e.register(0x0062_4700, |_, a| ret(a[0] + 0x100));
             e.register(0x0047_0470, |_, _| Ret::default());
@@ -665,6 +680,7 @@ fn set_two_items(e: &mut Engine, form: u32, a: u32, b: u32) {
 fn head_part_copy_copies_the_byte_and_the_list() {
     Diff::new(entry!(0x005e_78f0, run_005e::head_part_copy(Ptr, u32)))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0047_0470, 0x0048_51b0, 0x005e_7790, 0x00ec_43fb])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             head_part_world(e);
@@ -691,6 +707,7 @@ fn head_part_copy_copies_the_byte_and_the_list() {
 fn head_part_compare_checks_each_item_is_held() {
     Diff::new(entry!(0x005e_79a0, run_005e::head_part_compare(Ptr, u32) -> bool))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0048_5270, 0x00ec_43fb])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Flag, Input::Flag])
         .setup(|e, case| {
             head_part_world(e);
@@ -732,6 +749,7 @@ fn idle_marker_construct_builds_the_object() {
         0x005e_7a90,
         run_005e::idle_marker_construct(Ptr) -> Ptr
     ))
+    .goes_by_address(&[0x0050_e820])
     .setup(|e, _| {
         for callee in [0x0050_e820, 0x0047_9790, 0x004f_15a0] {
             e.register(callee, |_, _| Ret::default());
@@ -765,6 +783,7 @@ fn idle_marker_deleting_destructor_deletes_on_flag_one() {
         run_005e::idle_marker_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .goes_by_address(&[0x005e_7b40])
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 0xffff_ffff])])
     .setup(|e, case| {
         e.register(0x005e_7b40, |_, _| Ret::default());
@@ -791,6 +810,7 @@ fn part_flag_set_tests_bit_0() {
 #[test]
 fn idle_marker_destruct_runs_the_bases() {
     Diff::new(entry!(0x005e_7b40, run_005e::idle_marker_destruct(Ptr)))
+        .goes_by_address(&[0x0050_e9f0])
         .setup(|e, _| {
             for callee in [0x0047_97c0, 0x0050_e9f0] {
                 e.register(callee, |_, _| Ret::default());
@@ -805,6 +825,7 @@ fn idle_marker_destruct_runs_the_bases() {
 #[test]
 fn idle_marker_init_item_initialises_the_collection() {
     Diff::new(entry!(0x005e_7bb0, run_005e::idle_marker_init_item(Ptr)))
+        .goes_by_address(&[0x0040_13e0, 0x0047_9b00, 0x0048_4ab0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             e.register_double(0x0040_13e0, {
@@ -890,6 +911,16 @@ fn idle_marker_load_reads_every_chunk() {
         0x005e_7bf0,
         run_005e::idle_marker_load(Ptr, Ptr) -> bool
     ))
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0040_1080,
+        0x0040_3d30,
+        0x0048_3710,
+        0x0048_4ab0,
+        0x0048_5110,
+        0x0067_ff10,
+        0x0067_ffa0,
+    ])
     .setup(|e, _| {
         load_world(
             e,
@@ -914,6 +945,13 @@ fn idle_marker_load_reads_every_chunk() {
         0x005e_7bf0,
         run_005e::idle_marker_load(Ptr, Ptr) -> bool
     ))
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0040_1030,
+        0x0040_3d30,
+        0x0048_4ab0,
+        0x0048_5110,
+    ])
     .setup(|e, _| {
         load_world(e, vec![(0x434c_4449, vec![1]), (0, vec![])]);
         let this = e.mem.alloc(0x48);
@@ -931,6 +969,7 @@ fn idle_marker_load_reads_every_chunk() {
 #[test]
 fn idle_marker_copy_copies_the_cast_source() {
     Diff::new(entry!(0x005e_7f00, run_005e::idle_marker_copy(Ptr, u32)))
+        .goes_by_address(&[0x0048_51b0, 0x00ec_43fb])
         .inputs(&[Input::Of(&[0, 1, 0x200])])
         .setup(|e, case| {
             e.register(DYNAMIC_CAST, |_, a| {
@@ -950,6 +989,7 @@ fn idle_marker_compare_casts_and_compares() {
         0x005e_7f40,
         run_005e::idle_marker_compare(Ptr, u32) -> bool
     ))
+    .goes_by_address(&[0x0048_5270, 0x00ec_43fb])
     .inputs(&[Input::Of(&[0, 1, 0x200]), Input::Flag])
     .setup(|e, case| {
         e.register(DYNAMIC_CAST, |_, a| {
@@ -972,6 +1012,7 @@ fn note_make_fade_node_names_the_node() {
         0x005e_7f90,
         run_005e::note_make_fade_node(Ptr, u32) -> u32
     ))
+    .goes_by_address(&[0x00aa_13e0])
     .inputs(&[Input::Word, Input::Flag])
     .setup(|e, case| {
         let mut slots = vec![0u32; 0x4e];
@@ -1001,6 +1042,7 @@ fn note_make_fade_node_names_the_node() {
 fn note_construct_builds_the_object() {
     Diff::new(entry!(0x005e_8060, run_005e::note_construct(Ptr) -> Ptr))
         .goes_by_address(&[0x005e_8240])
+        .goes_by_address(&[0x0048_8f50, 0x0050_e820, 0x0096_a2d0])
         .setup(|e, _| {
             for callee in [
                 0x0050_e820,
@@ -1038,6 +1080,7 @@ fn note_clear_clears_its_fields() {
 #[test]
 fn note_release_data_frees_by_type() {
     Diff::new(entry!(0x005e_8270, run_005e::note_release_data(Ptr)))
+        .goes_by_address(&[0x0040_1030, 0x0047_0470, 0x004f_29c0])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 0x500, 0x600])])
         .setup(|e, case| {
             e.register(0x0047_0470, |_, _| Ret::default());
@@ -1056,6 +1099,7 @@ fn note_release_data_frees_by_type() {
 fn note_destruct_runs_the_bases_in_reverse() {
     Diff::new(entry!(0x005e_8170, run_005e::note_destruct(Ptr)))
         .goes_by_address(&[0x005e_8270])
+        .goes_by_address(&[0x0046_ffb0, 0x0050_e9f0, 0x0059_1300])
         .setup(|e, _| {
             for callee in [
                 0x005e_8270,
@@ -1079,6 +1123,15 @@ fn note_destruct_runs_the_bases_in_reverse() {
 fn note_write_saves_the_components_and_the_list() {
     Diff::new(entry!(0x005e_8300, run_005e::note_write(Ptr)))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0048_55a0,
+            0x0048_5680,
+            0x0048_56f0,
+            0x0048_58f0,
+            0x0048_5910,
+            0x0048_cee0,
+            0x004f_adc0,
+        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 0xff])])
         .setup(|e, case| {
             for callee in [
@@ -1202,6 +1255,7 @@ fn note_load_world(e: &mut Engine, record_type: u32, chunks: Vec<(u32, Vec<u8>)>
 #[test]
 fn note_load_reads_the_common_chunks() {
     Diff::new(entry!(0x005e_84e0, run_005e::note_load(Ptr, Ptr) -> bool))
+        .goes_by_address(&[0x0040_3550, 0x0048_5110, 0x0048_7050])
         .setup(|e, _| {
             note_load_world(
                 e,
@@ -1242,6 +1296,7 @@ fn note_load_reads_the_common_chunks() {
 fn note_load_reads_the_typed_chunks() {
     // Type 1: TNAM is the description; SNAM is ignored.
     Diff::new(entry!(0x005e_84e0, run_005e::note_load(Ptr, Ptr) -> bool))
+        .goes_by_address(&[0x0048_5110])
         .setup(|e, _| {
             note_load_world(
                 e,
@@ -1260,6 +1315,7 @@ fn note_load_reads_the_typed_chunks() {
         .assert_same();
     // Type 2: a texture chunk goes to the image.
     Diff::new(entry!(0x005e_84e0, run_005e::note_load(Ptr, Ptr) -> bool))
+        .goes_by_address(&[0x0048_5110])
         .setup(|e, _| {
             note_load_world(
                 e,
@@ -1278,6 +1334,7 @@ fn note_load_reads_the_typed_chunks() {
         .assert_same();
     // Type 3: SNAM the speaker, TNAM the topic; a zero tag stops.
     Diff::new(entry!(0x005e_84e0, run_005e::note_load(Ptr, Ptr) -> bool))
+        .goes_by_address(&[0x0048_5110])
         .setup(|e, _| {
             note_load_world(
                 e,
@@ -1298,6 +1355,7 @@ fn note_load_reads_the_typed_chunks() {
         .assert_same();
     // An empty XNAM reads nothing; a type above 3 ignores SNAM.
     Diff::new(entry!(0x005e_84e0, run_005e::note_load(Ptr, Ptr) -> bool))
+        .goes_by_address(&[0x0048_5110])
         .setup(|e, _| {
             note_load_world(
                 e,
@@ -1321,6 +1379,7 @@ fn note_load_reads_the_typed_chunks() {
 #[test]
 fn note_mark_and_clear_read_set_the_flag() {
     Diff::new(entry!(0x005e_9480, run_005e::note_mark_read(Ptr, u32)))
+        .goes_by_address(&[0x0042_80f0, 0x0042_8110, 0x0048_4da0])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             e.register(0x0048_4da0, |_, _| Ret::default());
@@ -1336,6 +1395,7 @@ fn note_mark_and_clear_read_set_the_flag() {
         .run()
         .assert_same();
     Diff::new(entry!(0x005e_94d0, run_005e::note_clear_read(Ptr, u32)))
+        .goes_by_address(&[0x0042_80f0, 0x0042_ce30, 0x0045_34f0])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             e.register(0x0045_34f0, |_, _| Ret::default());
@@ -1367,6 +1427,7 @@ fn note_thunk_moves_this_back() {
 #[test]
 fn perk_entry_destruct_runs_the_base() {
     Diff::new(entry!(0x005e_9590, run_005e::perk_entry_destruct(Ptr)))
+        .goes_by_address(&[0x0048_3710])
         .setup(|e, _| {
             e.register(0x0048_3710, |_, _| Ret::default());
             let this = e.mem.alloc(0x10);
@@ -1409,6 +1470,7 @@ fn quest_objective_construct_builds_the_members() {
         0x005ec090,
         run_005e::quest_objective_construct(Ptr) -> Ptr
     ))
+    .goes_by_address(&[0x0096_a2d0])
     .setup(|e, _| {
         for addr in [0x0040_37b0, 0x0096_a2d0, 0x005e_c1b0] {
             e.register(addr, |_, _| Ret::default());
@@ -1447,6 +1509,7 @@ fn construct_short_elements_places_each() {
         0x005ef650,
         run_005e::construct_short_elements(Ptr, u32, u32)
     ))
+    .goes_by_address(&[0x006e_6da0])
     .inputs(&[Input::Of(&[0x5000]), Input::Of(&[0, 1, 3])])
     .setup(|e, case| {
         e.register(PLACE_ELEMENT, |_, _| Ret::default());
@@ -1464,6 +1527,7 @@ fn resize_short_array_resizes() {
         run_005e::resize_short_array(Ptr, u32, u32)
     ))
     .family(&FORMS)
+    .goes_by_address(&[0x006a_8500, 0x00ec_7230])
     .inputs(&[
         Input::Of(&[0, 0x8000]),
         Input::Of(&[0, 2, 4]),
@@ -1483,6 +1547,7 @@ fn resize_short_array_resizes() {
 fn start_leg_array_starts_it() {
     Diff::new(entry!(0x005ef910, run_005e::start_leg_array(Ptr, u32, u32)))
         .family(&FORMS)
+        .goes_by_address(&[0x006e_6da0])
         .inputs(&[Input::Of(&[0, 2, 4]), Input::Of(&[0, 1, 3])])
         .setup(|e, case| {
             e.register(PLACE_ELEMENT, |_, _| Ret::default());
@@ -1500,6 +1565,7 @@ fn construct_foot_entries_places_each() {
         run_005e::construct_foot_entries(Ptr, u32, u32)
     ))
     .family(&FORMS)
+    .goes_by_address(&[0x006e_6da0])
     .inputs(&[Input::Of(&[0x5000]), Input::Of(&[0, 1, 3])])
     .setup(|e, case| {
         e.register(PLACE_ELEMENT, |_, _| Ret::default());
@@ -1517,6 +1583,7 @@ fn construct_look_entries_places_each() {
         run_005e::construct_look_entries(Ptr, u32, u32)
     ))
     .family(&FORMS)
+    .goes_by_address(&[0x006e_6da0])
     .inputs(&[Input::Of(&[0, 1, 3])])
     .setup(|e, case| {
         e.register(PLACE_ELEMENT, |_, a| ret(a[1]));
@@ -1567,6 +1634,7 @@ fn resize_foot_array_resizes() {
         run_005e::resize_foot_array(Ptr, u32, u32)
     ))
     .family(&FORMS)
+    .goes_by_address(&[0x006a_8500, 0x00ec_7230])
     .inputs(&[
         Input::Of(&[0, 0x8000]),
         Input::Of(&[0, 2, 4]),
@@ -1610,6 +1678,7 @@ fn resize_grab_array_resizes() {
         run_005e::resize_grab_array(Ptr, u32, u32)
     ))
     .family(&FORMS)
+    .goes_by_address(&[0x006a_8500, 0x00ec_7230])
     .inputs(&[
         Input::Of(&[0, 0x8000]),
         Input::Of(&[0, 2, 4]),
@@ -1631,6 +1700,7 @@ fn move_short_elements_moves() {
         0x005e_fdd0,
         run_005e::move_short_elements(Ptr, u32, u32, u32)
     ))
+    .goes_by_address(&[0x00ec_7230])
     .inputs(&[
         Input::Of(&[0x100, 0x200, 0x100]),
         Input::Of(&[0x200, 0x100, 0x100]),
@@ -1650,6 +1720,7 @@ fn move_foot_entries_moves() {
         0x005e_fe70,
         run_005e::move_foot_entries(Ptr, u32, u32, u32)
     ))
+    .goes_by_address(&[0x00ec_7230])
     .inputs(&[
         Input::Of(&[0x100, 0x200, 0x100]),
         Input::Of(&[0x200, 0x100, 0x100]),
@@ -1669,6 +1740,7 @@ fn move_grab_entries_moves() {
         0x005e_ff10,
         run_005e::move_grab_entries(Ptr, u32, u32, u32)
     ))
+    .goes_by_address(&[0x00ec_7230])
     .inputs(&[
         Input::Of(&[0x100, 0x200, 0x100]),
         Input::Of(&[0x200, 0x100, 0x100]),
@@ -1700,6 +1772,7 @@ fn construct_grab_entries_places_each() {
         run_005e::construct_grab_entries(Ptr, u32, u32)
     ))
     .family(&FORMS)
+    .goes_by_address(&[0x006e_6da0])
     .inputs(&[Input::Of(&[0x5000]), Input::Of(&[0, 1, 3])])
     .setup(|e, case| {
         e.register(PLACE_ELEMENT, |_, _| Ret::default());
@@ -1715,6 +1788,7 @@ fn construct_grab_entries_places_each() {
 #[test]
 fn challenge_group_tests() {
     Diff::new(entry!(0x005f_4d60, run_005e::challenge_group_1(Ptr) -> bool))
+        .goes_by_address(&[0x005f_2440])
         .inputs(&[Input::Of(&[0xe4, 0xe5, 0xeb, 0xec, 0xef, 0xf0, 0])])
         .setup(|e, case| {
             e.register(0x005f_2440, |_, a| ret(a[0]));
@@ -1725,6 +1799,7 @@ fn challenge_group_tests() {
         .run()
         .assert_same();
     Diff::new(entry!(0x005f_4db0, run_005e::challenge_group_2(Ptr) -> bool))
+        .goes_by_address(&[0x005f_2440])
         .inputs(&[Input::Of(&[0xe5, 0xe4, 0xf0, 0xf1, 0xf4, 0xf5])])
         .setup(|e, case| {
             e.register(0x005f_2440, |_, a| ret(a[0]));
@@ -1740,6 +1815,7 @@ fn challenge_group_tests() {
 fn challenge_construct_builds_the_object() {
     Diff::new(entry!(0x005f_4e00, run_005e::challenge_construct(Ptr) -> Ptr))
         .goes_by_address(&[0x005f_4fd0])
+        .goes_by_address(&[0x0048_2c50, 0x0048_3370, 0x0048_cc50])
         .setup(|e, _| {
             for callee in [
                 0x0048_3370,
@@ -1767,6 +1843,7 @@ fn challenge_deleting_destructor_deletes_on_flag_one() {
         run_005e::challenge_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .goes_by_address(&[0x005f_4f10])
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 0xffff_ffff])])
     .setup(|e, case| {
         for callee in [
@@ -1789,6 +1866,7 @@ fn challenge_deleting_destructor_deletes_on_flag_one() {
 #[test]
 fn challenge_destruct_restores_the_vtables() {
     Diff::new(entry!(0x005f_4f10, run_005e::challenge_destruct(Ptr)))
+        .goes_by_address(&[0x0048_3630, 0x0048_3710, 0x0059_1300])
         .setup(|e, _| {
             for callee in [
                 0x0048_3710,
@@ -1810,6 +1888,7 @@ fn challenge_destruct_restores_the_vtables() {
 fn challenge_defaults_and_flag() {
     Diff::new(entry!(0x005f_4fd0, run_005e::challenge_defaults(Ptr)))
         .family(&FORMS)
+        .goes_by_address(&[0x0040_3d30])
         .setup(|e, _| {
             e.register(0x0040_3d30, |_, _| Ret::default());
             let this = e.mem.alloc(0x7c);
@@ -1877,6 +1956,7 @@ fn voice_type_editor_id_setters() {
 #[test]
 fn voice_type_destructor_and_deleting_destructor() {
     Diff::new(entry!(0x005f_00d0, run_005e::voice_type_destruct(Ptr)))
+        .goes_by_address(&[0x0048_3630, 0x0048_3710])
         .setup(|e, _| {
             for callee in [0x0048_3710, 0x0040_37d0, 0x0048_3630] {
                 e.register(callee, |_, _| Ret::default());
@@ -1891,6 +1971,7 @@ fn voice_type_destructor_and_deleting_destructor() {
         run_005e::voice_type_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .goes_by_address(&[0x005f_00d0])
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         for callee in [0x005f_00d0, 0x0040_1030] {
@@ -1908,6 +1989,7 @@ fn voice_type_load_reads_the_chunks() {
         0x005f_01a0,
         run_005e::voice_type_load(Ptr, Ptr) -> bool
     ))
+    .goes_by_address(&[0x0048_5110])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.register_double(FILE_GET_FORM_TYPE, {
@@ -1956,6 +2038,7 @@ fn voice_type_load_reads_the_chunks() {
 #[test]
 fn voice_type_write_saves_the_type_byte() {
     Diff::new(entry!(0x005f_0140, run_005e::voice_type_write(Ptr)))
+        .goes_by_address(&[0x0048_3710, 0x0048_55a0, 0x0048_5680, 0x0048_5990])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             e.register_double(SWAPPED, {
@@ -1975,6 +2058,7 @@ fn voice_type_write_saves_the_type_byte() {
 #[test]
 fn voice_type_copy_and_compare() {
     Diff::new(entry!(0x005f_02a0, run_005e::voice_type_copy(Ptr, u32)))
+        .goes_by_address(&[0x0048_51b0, 0x00ec_43fb])
         .inputs(&[Input::Of(&[0, 1, 0x200])])
         .setup(|e, case| {
             let other = e.mem.alloc(0x28);
@@ -1992,6 +2076,7 @@ fn voice_type_copy_and_compare() {
         0x005f_02f0,
         run_005e::voice_type_compare(Ptr, u32) -> bool
     ))
+    .goes_by_address(&[0x0048_5270, 0x00ec_43fb])
     .inputs(&[Input::Of(&[0, 1, 0x200]), Input::Flag])
     .setup(|e, case| {
         e.register(DYNAMIC_CAST, |_, a| ret(if a[0] == 1 { 0 } else { a[0] }));
@@ -2011,6 +2096,7 @@ fn voice_type_copy_and_compare() {
 #[test]
 fn clear_0x58_clears() {
     Diff::new(entry!(0x005f_0360, run_005e::clear_0x58(Ptr) -> Ptr))
+        .goes_by_address(&[0x0040_3d30])
         .setup(|e, _| {
             e.register(0x0040_3d30, |_, _| Ret::default());
             let this = e.mem.alloc(0x58);
@@ -2043,6 +2129,7 @@ fn creature_sounds_write_writes_each_type() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x005f_0ac0])
+    .goes_by_address(&[0x0048_58f0, 0x0048_5910])
     .setup(|e, _| {
         // Type 3 has two sounds (one without a form), type 5 an empty list.
         let this = e.mem.alloc(0x58);
@@ -2153,6 +2240,7 @@ fn creature_sounds_clear_type_frees_the_list() {
     ))
     .family(&FORMS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1030, 0x0047_02f0, 0x0063_f7b0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let this = e.mem.alloc(0x58);
@@ -2182,6 +2270,7 @@ fn creature_sounds_clear_all_empties_every_type() {
     ))
     .family(&FORMS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0047_02f0])
     .setup(|e, _| {
         let this = e.mem.alloc(0x58);
         for kind in 0..0x16u32 {
@@ -2209,6 +2298,7 @@ fn creature_sounds_add_keeps_the_chance_order() {
     ))
     .family(&FORMS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1000, 0x0096_a2d0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 0x16]),
         Input::Of(&[5, 50, 95]),
@@ -2278,7 +2368,11 @@ fn creature_sounds_pick_rolls_the_chance() {
             e.mem.set_u32(this + 8, first);
         }
         let roll = case.word(1);
-        e.register_double(0x0048_7f50, move |_, _| ret(roll));
+        const RANDOM_OBJECT: u32 = 0x0047_6c00;
+        const RANDOM_NEXT: u32 = 0x0047_6be0;
+        let generator = e.mem.alloc(4);
+        e.register_double(RANDOM_OBJECT, move |_, _| ret(generator));
+        e.register_double(RANDOM_NEXT, move |_, _| ret(roll));
         vec![this, case.word(0)]
     })
     .run()
@@ -2293,6 +2387,13 @@ fn creature_sounds_copy_copies_each_type() {
     ))
     .family(&FORMS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0040_1030,
+        0x0047_02f0,
+        0x0063_f7b0,
+        0x0096_a2d0,
+    ])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = e.mem.alloc(0x58);

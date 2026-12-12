@@ -159,6 +159,14 @@ fn door_lock_constructor_and_destructor() {
         door_lock::door_lock_door_lock(Ptr<DoorLock>, Ptr<_>) -> Ptr<DoorLock>
     ))
     .family(&door_lock::DOOR_LOCK)
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0041_1b00,
+        0x0056_7790,
+        0x0056_7960,
+        0x0056_79f0,
+        0x008d_6f30,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         world(e);
@@ -178,6 +186,7 @@ fn door_lock_constructor_and_destructor() {
         door_lock::door_lock_destructor(Ptr<DoorLock>)
     ))
     .family(&door_lock::DOOR_LOCK)
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = junk(e, 0x18);
@@ -197,6 +206,15 @@ fn door_lock_set_from_door_ref() {
         door_lock::door_lock_set_from_door_ref(Ptr<DoorLock>, Ptr<_>)
     ))
     .family(&door_lock::DOOR_LOCK)
+    .goes_by_address(&[
+        0x0040_1000,
+        0x0040_1030,
+        0x0041_1b00,
+        0x0056_7790,
+        0x0056_7960,
+        0x0056_79f0,
+        0x008d_6f30,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -250,7 +268,7 @@ fn door_lock_ignore_early_answers() {
         door_lock::door_lock_can_actor_ignore_door_lock(Ptr<DoorLock>, u32, u32, bool) -> bool
     ))
     .family(&door_lock::DOOR_LOCK)
-    .translation_calls_plainly(&[0x0050_21c0])
+    .goes_by_address(&[0x008d_6f30])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, case| {
         let (this, actor, _) = ignore_world(e, case.word(0), case.word(1));
@@ -267,7 +285,7 @@ fn door_lock_ignore_owned_cell() {
         door_lock::door_lock_can_actor_ignore_door_lock(Ptr<DoorLock>, u32, u32, bool) -> bool
     ))
     .family(&door_lock::DOOR_LOCK)
-    .translation_calls_plainly(&[0x0050_21c0])
+    .goes_by_address(&[0x008d_6f30])
     .inputs(&[
         Input::Of(&[0, 1]), // the actor's cell has an owner
         Input::Of(&[0, 1]), // it accepts the actor
@@ -303,7 +321,7 @@ fn door_lock_ignore_alarm_and_player() {
         door_lock::door_lock_can_actor_ignore_door_lock(Ptr<DoorLock>, u32, u32, bool) -> bool
     ))
     .family(&door_lock::DOOR_LOCK)
-    .translation_calls_plainly(&[0x0050_21c0])
+    .goes_by_address(&[0x0042_5fd0, 0x008a_61b0])
     .inputs(&[
         Input::Of(&[0, 1, 2]),    // slot 0x304
         Input::Of(&[0, 1]),       // alarmed
@@ -345,6 +363,7 @@ fn door_lock_owner_check_for_an_actor() {
         door_lock::fn_005021c0(Ptr<DoorLock>, u32, bool) -> bool
     ))
     .family(&door_lock::DOOR_LOCK)
+    .goes_by_address(&[0x0040_1170, 0x007a_f430])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]), // no owner, ordinary, faction, the base's own
         Input::Of(&[0, 1]),       // the base from the slot, or from the save buffer
@@ -414,7 +433,7 @@ fn door_lock_may_pass_and_unlock() {
         door_lock::fn_00502310(Ptr<DoorLock>, Ptr<ActorLockData>, bool) -> bool
     ))
     .family(&door_lock::DOOR_LOCK)
-    .translation_calls_plainly(&[0x0050_2550])
+    .goes_by_address(&[0x0040_1170])
     .inputs(&[
         Input::Of(&[0, 1]), // data
         Input::Of(&[0, 1]), // lock
@@ -463,7 +482,7 @@ fn door_lock_may_pass_and_unlock() {
         ) -> bool
     ))
     .family(&door_lock::DOOR_LOCK)
-    .translation_calls_plainly(&[0x0050_2310, 0x0050_2550])
+    .goes_by_address(&[0x0043_09e0])
     .inputs(&[
         Input::Of(&[0, 1]), // data
         Input::Of(&[0, 1]), // lock
@@ -518,6 +537,7 @@ fn door_lock_owner_check_for_lock_data() {
         door_lock::fn_00502550(Ptr<DoorLock>, Ptr<ActorLockData>, bool) -> bool
     ))
     .family(&door_lock::DOOR_LOCK)
+    .goes_by_address(&[0x0040_1170])
     .inputs(&[
         Input::Of(&[0, 1]),    // data
         Input::Of(&[0, 1, 2]), // no owner, ordinary owner, faction owner
@@ -590,6 +610,7 @@ fn door_lock_data_assignment_and_constructor() {
         door_lock::actor_lock_data_actor_lock_data(Ptr<ActorLockData>, u32) -> Ptr<ActorLockData>
     ))
     .family(&door_lock::DOOR_LOCK)
+    .goes_by_address(&[0x0041_81e0, 0x0041_8520, 0x008a_61b0])
     .setup(|e, _| {
         e.register(0x0041_81e0, |_, a| ret(a[0] + 1));
         e.register(0x005d_43c0, |_, a| ret(a[0] + 2));

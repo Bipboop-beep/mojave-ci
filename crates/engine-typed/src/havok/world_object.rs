@@ -306,7 +306,7 @@ pub fn link(e: &mut Engine, this: Ptr, flag: u32) {
         this.addr()
     } else {
         e.vcall(this.addr(), 0xa0, &args![]);
-        release_linked(e, this);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_5b00, release_linked(e, this));
         0
     };
     if !this.is_null() {

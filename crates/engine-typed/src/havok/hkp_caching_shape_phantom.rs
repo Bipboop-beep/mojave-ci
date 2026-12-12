@@ -687,7 +687,11 @@ pub fn quick_sort_recursive_order_by_uid(
             }
         }
         if low < j {
-            quick_sort_recursive_order_by_uid(e, array, low, j, comparator);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00d4_d250,
+                quick_sort_recursive_order_by_uid(e, array, low, j, comparator)
+            );
         }
         if i < high {
             low = i;

@@ -82,6 +82,7 @@ fn constraint_cinfo_destruct() {
         run_009ba550::hk_constraint_cinfo_destruct(Ptr<HkConstraintCinfo>)
     ))
     .family(&AI)
+    .goes_by_address(&[0x00c8_9ac0])
     .setup(|e, _| {
         e.register(CONSTRAINT_SET_DATA, |_, _| Ret::default());
         vec![cinfo(e).addr()]
@@ -98,6 +99,7 @@ fn hinge_constraint_cinfo_destruct() {
         run_009ba550::hk_hinge_constraint_cinfo_destruct(Ptr<HkConstraintCinfo>)
     ))
     .family(&AI)
+    .goes_by_address(&[0x00c8_9ac0])
     .setup(|e, _| {
         e.register(CONSTRAINT_SET_DATA, |_, _| Ret::default());
         vec![cinfo(e).addr()]
@@ -119,6 +121,7 @@ fn constraint_cinfo_scalar_deleting_destructor() {
             -> Ptr<HkConstraintCinfo>
     ))
     .family(&AI)
+    .goes_by_address(&[0x0040_1030, 0x00c8_9ac0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         stub(e, &[CONSTRAINT_SET_DATA, FREE]);
@@ -142,6 +145,7 @@ fn hinge_constraint_cinfo_scalar_deleting_destructor() {
         >
     ))
     .family(&AI)
+    .goes_by_address(&[0x0040_1030, 0x00c8_9ac0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         stub(e, &[CONSTRAINT_SET_DATA, FREE]);
@@ -342,6 +346,7 @@ fn muzzle_flash_construct() {
     ))
     .family(&AI)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
     .setup(|e, _| {
         let source = 0;
         e.register(SOURCE_OBJECT, |_, a| ret(a[0] + 1));
@@ -387,6 +392,24 @@ fn impact_handling() {
         SELF_GETTER,
         0x009b_7cb0,
         0x009b_8c90,
+    ])
+    .goes_by_address(&[
+        0x0040_3e20,
+        0x0042_ce10,
+        0x0043_9e90,
+        0x0043_b4d0,
+        0x0043_b4f0,
+        0x0043_d410,
+        0x0045_bb20,
+        0x0046_0140,
+        0x0046_10f0,
+        0x0046_1130,
+        0x0047_6a80,
+        0x004b_4880,
+        0x0062_c250,
+        0x006f_a820,
+        0x009b_f470,
+        0x00a5_9c60,
     ])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {

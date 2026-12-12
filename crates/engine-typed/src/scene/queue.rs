@@ -66,13 +66,21 @@ pub fn run_queued(e: &mut Engine) {
                 crate::dispatch::decal_node::remove_head(e, crate::word_as(PENDING_LIST))
             );
             let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
-            update_geometries(e, Ptr::new(node));
+            engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x0055_26f0,
+                update_geometries(e, Ptr::new(node))
+            );
             let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
             if node != 0 {
                 let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
                 if e.vcall(node, SLOT_PARENT, &[]).u32() != 0 {
                     let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
-                    if waiting(e, Ptr::new(node)) {
+                    if engine_core::typed_call!(
+                        crate::scene::FAMILY,
+                        0x0055_26b0,
+                        waiting(e, Ptr::new(node))
+                    ) {
                         let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
                         let reference =
                             typed_call!(FAMILY, 0x0056_f930, helpers::reference_for_3d(e, node));
@@ -84,7 +92,11 @@ pub fn run_queued(e: &mut Engine) {
                             );
                             let node =
                                 typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
-                            set_waiting(e, Ptr::new(node), false);
+                            engine_core::typed_call!(
+                                crate::scene::FAMILY,
+                                0x0055_26d0,
+                                set_waiting(e, Ptr::new(node), false)
+                            );
                         }
                     }
                 }
@@ -142,7 +154,11 @@ pub fn update_geometries(e: &mut Engine, node: Ptr) {
                 0x0043_b4a0,
                 dispatch::scene::child(e, Ptr::new(as_node), index)
             );
-            update_geometries(e, child);
+            engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x0055_26f0,
+                update_geometries(e, child)
+            );
         }
     } else {
         let geometry = e.vcall(node.addr(), SLOT_AS_GEOMETRY, &[]).u32();

@@ -362,7 +362,7 @@ pub fn collection_add(e: &mut Engine, this: u32, reference: u32) {
                 0x0052_6bd0,
                 map_add(e, map_of(this, ITEMS_MAP), reference)
             );
-            let map = map_for_type(this, form_type);
+            let map = typed_call!(FAMILY, 0x0052_71b0, map_of_type(e, this, form_type));
             if map != 0 {
                 typed_call!(FAMILY, 0x0052_6bd0, map_add(e, map, reference));
             }
@@ -443,7 +443,7 @@ pub fn collection_remove(e: &mut Engine, this: u32, reference: u32) {
             0x0052_6c40,
             map_remove(e, map_of(this, ITEMS_MAP), reference)
         );
-        let map = map_for_type(this, form_type);
+        let map = typed_call!(FAMILY, 0x0052_71b0, map_of_type(e, this, form_type));
         if map != 0 {
             typed_call!(FAMILY, 0x0052_6c40, map_remove(e, map, reference));
         }
@@ -565,7 +565,7 @@ pub fn iterator_reset(e: &mut Engine, this: u32) {
     e.mem.set_u8(at(this, ITER_MAP_STAGE), 0);
     let collection = e.mem.u32(COLLECTION_INSTANCE);
     let form_type = e.mem.u32(at(this, ITER_FORM_TYPE));
-    let mut map = map_for_type(collection, form_type);
+    let mut map = typed_call!(FAMILY, 0x0052_71b0, map_of_type(e, collection, form_type));
     e.mem.set_u32(at(this, ITER_CURRENT_MAP), map);
     if map == 0 {
         map = typed_call!(

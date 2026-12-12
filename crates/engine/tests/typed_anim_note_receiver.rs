@@ -79,6 +79,7 @@ fn anim_note_receiver_find_type() {
         0x004b_06b0,
         animation::anim_note_receiver::find_type(u32, u32, u32) -> u32
     ))
+    .goes_by_address(&[0x0065_8930])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 0xff]),
         Input::Of(&[0x100, 0x200, 0x300]),
@@ -100,8 +101,8 @@ fn anim_note_receiver_add_type() {
         0x004b_05d0,
         animation::anim_note_receiver::add_type(u32, u32, u32) -> bool
     ))
-    .translation_calls_plainly(&[0x004b_06b0, 0x004b_0680])
     .goes_by_address(&[OPERATOR_NEW])
+    .goes_by_address(&[0x0065_8930, 0x0096_a610])
     .inputs(&[Input::Of(&[1, 3]), Input::Of(&[0x100, 0x400]), Input::Flag])
     .setup(|e, case| {
         array_world(e);
@@ -124,6 +125,7 @@ fn anim_note_receiver_update() {
         0x004b_0730,
         animation::anim_note_receiver::update(u32, u32)
     ))
+    .goes_by_address(&[0x0065_8930])
     .inputs(&[Input::Of(&[4, 5])])
     .setup(|e, case| {
         array_world(e);
@@ -149,7 +151,7 @@ fn anim_note_receiver_destructor() {
         animation::anim_note_receiver::destructor(u32)
     ))
     .goes_by_address(&[OPERATOR_DELETE])
-    .translation_calls_plainly(&[0x004b_05b0])
+    .goes_by_address(&[0x0065_8930])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         array_world(e);
@@ -176,7 +178,7 @@ fn anim_note_receiver_scalar_deleting_destructor() {
         animation::anim_note_receiver::scalar_deleting_destructor(u32, u32) -> u32
     ))
     .goes_by_address(&[OPERATOR_DELETE])
-    .translation_calls_plainly(&[0x004b_0480, 0x004b_05b0])
+    .goes_by_address(&[0x0065_8930])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         array_world(e);

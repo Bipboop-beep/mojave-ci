@@ -255,7 +255,7 @@ pub fn make_decal_list(e: &mut Engine, this: u32) {
     let value = if e.mem.u8(at(this, SKINNED)) != 0 {
         e.call(SKINNED_NODE_VALUE, &args![]).u32()
     } else {
-        e.mem.u32(DEFAULT_NODE_VALUE)
+        typed_call!(crate::dispatch::FAMILY, 0x004e_e440, default_node_value(e))
     };
     e.call(SET_FROM_POINTED_WORD, &args![this, value]);
 }

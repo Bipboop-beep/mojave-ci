@@ -537,7 +537,11 @@ pub fn sells_buys_item(e: &mut Engine, this: u32, item: u32) -> bool {
         },
         _ => return false,
     };
-    has_service(e, this, flag)
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_efe0,
+        has_service(e, this, flag)
+    )
 }
 
 // Typed from 0047f7e0

@@ -552,7 +552,10 @@ pub fn set_pack_type(e: &mut Engine, this: u32, new_type: i32) {
     // clear bits of this zero word.
     e.mem.set_u16(at(this, SPECIFIC_FLAGS), 0);
     e.mem.set_u8(at(this, PACK_TYPE), new_type.to_le_bytes()[0]);
-    if new_type == 9 && second_location(e, this) == 0 {
+    if new_type == 9
+        && engine_core::typed_call!(crate::forms::FAMILY, 0x0067_2dd0, second_location(e, this))
+            == 0
+    {
         let location = new_location(e);
         typed_call!(FAMILY, 0x0067_1e10, set_second_location(e, this, location));
         if location != 0 {
@@ -822,7 +825,11 @@ pub fn search_location(e: &mut Engine, this: u32) -> u32 {
     match pack_type(e, this) {
         0 | 0xc | 0x11 | 0x1c => e.mem.u32(at(this, LOCATION)),
         2 | 3 | 8 | TYPE_USE_WEAPON => {
-            let second = second_location(e, this);
+            let second = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0067_2dd0,
+                second_location(e, this)
+            );
             if second != 0 && i32::from(e.mem.i8(second)) == LOCATION_TYPE_SEVEN {
                 e.mem.u32(at(this, LOCATION))
             } else {
@@ -1166,7 +1173,8 @@ pub fn init_item(e: &mut Engine, this: u32) {
     if location != 0 {
         e.call(LOCATION_INIT_ITEM, &args![location, this]);
     }
-    let second = second_location(e, this);
+    let second =
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0067_2dd0, second_location(e, this));
     if second != 0 {
         e.call(LOCATION_INIT_ITEM, &args![second, this]);
     }

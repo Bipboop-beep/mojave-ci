@@ -1253,6 +1253,7 @@ fn debris_load_warns_without_last_data() {
             0x0040_1030,
             0x0084_e3a0,
         ])
+        .goes_by_address(&[0x0048_8fd0, 0x0048_8ff0])
         .inputs(&[Input::Of(&[0x52])])
         .setup(|e, _| {
             let (this, file) = debris_world(
@@ -1316,6 +1317,7 @@ fn equip_type_generate_default_menu_icons() {
         bgs_equip_type::generate_default_menu_icons()
     ))
     .goes_by_address(&[0x0044_a670, 0x0048_39c0, 0x0040_1000])
+    .goes_by_address(&[0x0040_6d30, 0x0040_6d50, 0x00ec_43fb])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         menu_icon_world(e, 0x258 + 13, case.word(0));
@@ -1437,6 +1439,7 @@ fn entry_point_handle_entry_point() {
         bgs_entry_point::handle_entry_point_words as AbiFn,
     ))
     .goes_by_address(&[0x0068_15c0, 0x0072_6070, 0x005e_5b30, 0x005e_5b40])
+    .goes_by_address(&[0x0056_6950])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0x77, 0])])
     .setup(|e, case| {
         let conditions = case.word(0) % 2 == 0;
@@ -1509,6 +1512,7 @@ fn constructible_object_init_item() {
         0x0084_e3a0,
         0x0048_4ab0,
     ])
+    .goes_by_address(&[0x0040_13e0])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 0x10]),
@@ -1606,6 +1610,7 @@ fn constructible_object_load() {
         bgs_constructible_object::load(Ptr, Ptr) -> bool
     ))
     .goes_by_address(&[0x0048_5110, 0x0048_4ab0])
+    .goes_by_address(&[0x0040_3570, 0x0048_61f0, 0x0048_7050])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _| {
         let (this, file) = co_load_world(e, chunks);
@@ -1622,6 +1627,7 @@ fn constructible_object_load_of_a_null_object() {
         bgs_constructible_object::load(Ptr, Ptr) -> bool
     ))
     .goes_by_address(&[0x0048_5110, 0x0048_4ab0])
+    .goes_by_address(&[0x0048_7050])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _| {
         let (_, file) = co_load_world(
@@ -1642,6 +1648,7 @@ fn constructible_object_load_of_a_null_object() {
 fn constructible_object_save() {
     Diff::new(entry!(0x004f_9a90, bgs_constructible_object::save(Ptr)))
         .goes_by_address(&[0x0048_55a0, 0x0048_5680, 0x0048_5910, 0x0084_e3a0])
+        .goes_by_address(&[0x0048_5e00])
         .inputs(&[Input::Of(&[0]), Input::Flag])
         .setup(|e, case| {
             for addr in [
@@ -1780,6 +1787,7 @@ fn head_part_load() {
     ];
     Diff::new(entry!(0x005e_7530, bgs_head_part::load(Ptr, Ptr) -> bool))
         .goes_by_address(&[0x0048_5110, 0x005e_7790])
+        .goes_by_address(&[0x0040_3570, 0x0048_7050])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[8, 9])])
         .setup(move |e, case| {
             let chunks = if case.word(1) == 9 && case.word(0) == 0 {
@@ -1856,6 +1864,7 @@ fn head_part_init_item() {
             0x0072_6070,
             0x0048_4ab0,
         ])
+        .goes_by_address(&[0x0040_13e0, 0x0072_6c60])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             let (part, _) = hp_init_world(e, &[0x1, 0x12, 0x3]);
@@ -2100,6 +2109,7 @@ fn explosion_word_accessors() {
 fn explosion_construct() {
     Diff::new(entry!(0x004f_abf0, bgs_explosion::construct(Ptr) -> Ptr))
         .goes_by_address(&[0x004f_ade0, 0x004f_adc0])
+        .goes_by_address(&[0x0048_30a0, 0x0048_7420, 0x0048_8f50, 0x0050_e820])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             ex_world(e);
@@ -2116,6 +2126,7 @@ fn explosion_scalar_deleting_destructor() {
         bgs_explosion::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .goes_by_address(&[0x004f_ad20])
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(&[0]), Input::Flag])
     .setup(|e, case| {
         ex_world(e);
@@ -2128,6 +2139,7 @@ fn explosion_scalar_deleting_destructor() {
 #[test]
 fn explosion_destructor_body() {
     Diff::new(entry!(0x004f_ad20, bgs_explosion::destructor_body(Ptr)))
+        .goes_by_address(&[0x0050_e9f0, 0x0059_1300])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             ex_world(e);
@@ -2156,6 +2168,7 @@ fn explosion_initialize_data() {
 fn explosion_init_item() {
     Diff::new(entry!(0x004f_ae10, bgs_explosion::init_item(Ptr)))
         .goes_by_address(EX_BY_ADDRESS)
+        .goes_by_address(&[0x0040_13e0, 0x008a_c890, 0x00ec_43fb])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             ex_world(e);
@@ -2248,6 +2261,7 @@ fn explosion_load() {
     ];
     Diff::new(entry!(0x004f_b0d0, bgs_explosion::load(Ptr, Ptr) -> bool))
         .goes_by_address(&[0x0048_5110, 0x0048_4ab0])
+        .goes_by_address(&[0x0048_61f0, 0x0048_7050])
         .inputs(&[Input::Of(&[0x51, 0x50]), Input::Flag])
         .setup(move |e, case| {
             let chunks = if case.word(0) == 0x51 { chunks } else { &[] };
@@ -2271,6 +2285,7 @@ fn explosion_save() {
             0x004f_b090,
             0x004f_b0b0,
         ])
+        .goes_by_address(&[0x0048_5e20, 0x0048_7450, 0x008a_c890])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             ex_world(e);
@@ -2290,6 +2305,7 @@ fn explosion_save() {
 fn explosion_copy() {
     Diff::new(entry!(0x004f_b5a0, bgs_explosion::copy(Ptr, u32)))
         .goes_by_address(&[0x004f_adc0])
+        .goes_by_address(&[0x0040_1460, 0x0048_51b0, 0x00ec_43fb])
         .inputs(&[Input::Of(&[0]), Input::Flag])
         .setup(|e, case| {
             ex_world(e);
@@ -2310,6 +2326,7 @@ fn explosion_copy() {
 fn explosion_compare() {
     Diff::new(entry!(0x004f_b610, bgs_explosion::compare(Ptr, u32) -> bool))
         .goes_by_address(&[0x004f_adc0])
+        .goes_by_address(&[0x0048_5270, 0x00ec_43fb, 0x00ec_4835])
         .inputs(&[Input::Of(&[0]), Input::Flag])
         .setup(|e, case| {
             ex_world(e);
@@ -2330,6 +2347,7 @@ fn explosion_queue_files() {
         0x004f_b6a0,
         bgs_explosion::queue_files(Ptr, u32, u32)
     ))
+    .goes_by_address(&[0x0045_c6b0, 0x0048_cee0])
     .inputs(&[Input::Of(&[0]), Input::Of(&[7]), Input::Of(&[8])])
     .setup(|e, case| {
         e.map(0x011c_3000, 0x1000);
@@ -2398,6 +2416,7 @@ fn explosion_get_sound_level_value() {
         0x004f_b810,
         bgs_explosion::get_sound_level_value(Ptr) -> u32
     ))
+    .goes_by_address(&[0x0043_d4d0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let values = e.mem.alloc(0x10);
@@ -3111,6 +3130,7 @@ fn camera_shot(e: &mut Engine) -> u32 {
 fn camera_shot_destructor() {
     Diff::new(entry!(0x0058_be90, bgs_camera_shot::destructor(Ptr)))
         .goes_by_address(&[0x0058_ce50, 0x0048_3630])
+        .goes_by_address(&[0x0045_cec0])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             e.register(0x0058_ce50, |_, _| Ret::default());
@@ -3221,6 +3241,7 @@ fn camera_shot_load() {
     ];
     Diff::new(entry!(0x0058_c090, bgs_camera_shot::load(Ptr, Ptr) -> bool))
         .goes_by_address(&[0x0048_5110, 0x0058_c2e0, 0x0058_c3c0, 0x0040_3d30])
+        .goes_by_address(&[0x0048_61f0])
         .inputs(&[Input::Of(&[0x5b, 0x5a]), Input::Flag])
         .setup(move |e, case| {
             let chunks = if case.word(0) == 0x5b { chunks } else { &[] };
@@ -3235,6 +3256,7 @@ fn camera_shot_load() {
 fn camera_shot_init_item() {
     Diff::new(entry!(0x0058_c550, bgs_camera_shot::init_item(Ptr)))
         .goes_by_address(&[0x0048_4ab0])
+        .goes_by_address(&[0x0040_13e0])
         .inputs(&[Input::F32, Input::Flag])
         .setup(|e, case| {
             e.map(0x0103_2000, 0x1000);
@@ -3263,6 +3285,13 @@ fn camera_shot_init_item() {
 fn camera_shot_free_camera() {
     Diff::new(entry!(0x0058_ce50, bgs_camera_shot::free_camera(Ptr)))
         .goes_by_address(&[0x0055_9450])
+        .goes_by_address(&[
+            0x0045_3a70,
+            0x0045_a5e0,
+            0x0048_3710,
+            0x0066_b0d0,
+            0x00ad_7550,
+        ])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1]), Input::Of(&[0, 1])])
         .setup(|e, case| {
             e.map(0x011c_3000, 0x1000);
@@ -3298,6 +3327,7 @@ fn camera_shot_is_initialized() {
         bgs_camera_shot::is_initialized(Ptr) -> bool
     ))
     .goes_by_address(&[0x0055_9450])
+    .goes_by_address(&[0x0048_cee0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0, 1]),
@@ -3379,6 +3409,7 @@ fn camera_shot_copy_and_compare() {
 #[test]
 fn camera_shot_byte_swaps() {
     Diff::new(entry!(0x0058_c2e0, bgs_camera_shot::swap_old_data(Ptr)))
+        .goes_by_address(&[0x0040_1080])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             e.register(0x0040_1080, |e, a| {
@@ -3395,6 +3426,7 @@ fn camera_shot_byte_swaps() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0058_c3c0, bgs_camera_shot::swap_data(Ptr)))
+        .goes_by_address(&[0x0040_1080])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             e.register(0x0040_1080, |e, a| {
@@ -3416,6 +3448,7 @@ fn camera_shot_byte_swaps() {
 fn camera_shot_save() {
     Diff::new(entry!(0x0058_c4d0, bgs_camera_shot::save(Ptr)))
         .goes_by_address(&[0x0058_c3c0, 0x0048_55a0, 0x0048_5680])
+        .goes_by_address(&[0x0048_5e20, 0x0048_7450])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             e.map(0x011c_5000, 0x1000);
@@ -3481,6 +3514,7 @@ fn camera_shot_flag_helpers() {
 fn camera_shot_point() {
     Diff::new(entry!(0x0058_d510, bgs_camera_shot::shot_point(Ptr, Ptr) -> Ptr))
         .goes_by_address(&[0x0055_9450])
+        .goes_by_address(&[0x0045_bb80, 0x0063_9b20, 0x006a_9540])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),
             Input::Of(&[0, 1]),
@@ -3547,6 +3581,21 @@ fn camera_shot_init_camera() {
         bgs_camera_shot::init_camera(Ptr, u32, u32)
     ))
     .goes_by_address(&[0x0058_cac0, 0x0058_cae0, 0x0055_9450, 0x0047_b4d0])
+    .goes_by_address(&[
+        0x0040_3e20,
+        0x0043_d410,
+        0x0045_3a70,
+        0x0045_a5e0,
+        0x0045_bbe0,
+        0x0045_bc00,
+        0x0048_3710,
+        0x0048_cee0,
+        0x0065_3270,
+        0x0066_b0d0,
+        0x00a5_9c60,
+        0x00a5_c570,
+        0x00ad_7550,
+    ])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),
@@ -3655,6 +3704,24 @@ fn camera_shot_init_camera() {
 fn camera_shot_update() {
     Diff::new(entry!(0x0058_cf60, bgs_camera_shot::update(Ptr, u32)))
         .goes_by_address(&[0x0058_d510, 0x0058_d4f0, 0x0055_9450])
+        .goes_by_address(&[
+            0x0040_3e20,
+            0x0043_9ef0,
+            0x0043_d410,
+            0x0045_7990,
+            0x0045_bb80,
+            0x0045_bbe0,
+            0x0045_bc00,
+            0x0045_c670,
+            0x004d_ee10,
+            0x004d_ee70,
+            0x0063_c8a0,
+            0x0066_29f0,
+            0x006a_9540,
+            0x0095_0110,
+            0x00a5_9c60,
+            0x00a6_faf0,
+        ])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 1]),

@@ -379,7 +379,7 @@ pub fn link(e: &mut Engine, this: Ptr, flag: u32) {
             e.call(INTERLOCKED_INCREMENT, &args![child + 4]);
         }
     } else {
-        release_child(e, this);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_c770, release_child(e, this));
     }
     e.call(SHAPE_LINK, &args![this, flag]);
 }

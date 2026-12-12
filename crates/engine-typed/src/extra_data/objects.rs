@@ -1544,7 +1544,11 @@ pub fn reference_pointer_new(e: &mut Engine, this: u32, reference: u32) -> u32 {
 /// `ExtraPackage`'s constructor (type 0x19): no package, index -1, no target, the three flags clear.
 /// Answers `this`.
 pub fn package_new(e: &mut Engine, this: u32) -> u32 {
-    package_new_with(e, this, 0, u32::MAX, 0, 0, 0, 0)
+    engine_core::typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_2870,
+        package_new_with(e, this, 0, u32::MAX, 0, 0, 0, 0)
+    )
 }
 
 // Typed from 00432870

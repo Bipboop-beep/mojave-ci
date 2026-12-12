@@ -263,6 +263,21 @@ fn update_node() {
     const ELAPSED: u32 = 0x00979260;
     Diff::new(entry!(0x009b_7e40, run_009b7a20::update_node(Ptr)))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[
+            0x0041_81e0,
+            0x0043_9ef0,
+            0x0043_b300,
+            0x0043_b4a0,
+            0x0043_d410,
+            0x0045_0f90,
+            0x0045_7990,
+            0x0045_bc00,
+            0x006a_78f0,
+            0x0084_d030,
+            0x0096_69c0,
+            0x009b_f370,
+            0x009b_f470,
+        ])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.map(0x0101_2060 & !0xfff, 0x1000);

@@ -2973,7 +2973,11 @@ pub fn add_special_animations(e: &mut Engine, this: Ptr, list: Ptr, directory: u
             );
             let loader = model_loader(e);
             let kf = e.call(MODEL_LOADER_LOAD_KF, &args![loader, path]).u32();
-            let queue_cloning = should_queue_sequence_cloning(e, this);
+            let queue_cloning = engine_core::typed_call!(
+                crate::animation::FAMILY,
+                0x0049_0e60,
+                should_queue_sequence_cloning(e, this)
+            );
             if kf != 0 {
                 typed_call!(
                     crate::animation::FAMILY,
@@ -3000,7 +3004,11 @@ pub fn add_animations_from_list(e: &mut Engine, this: Ptr, list: Ptr) {
         return;
     }
     with_scope_guard(e, 0x2ee, |e| {
-        let queue_cloning = should_queue_sequence_cloning(e, this);
+        let queue_cloning = engine_core::typed_call!(
+            crate::animation::FAMILY,
+            0x0049_0e60,
+            should_queue_sequence_cloning(e, this)
+        );
         while !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list)) {
             let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
             let name = e.mem.u32(item);
@@ -3867,7 +3875,11 @@ pub fn animation_setup(
                     crate::word_as(manager)
                 )
             );
-            let queue_cloning = should_queue_sequence_cloning(e, this);
+            let queue_cloning = engine_core::typed_call!(
+                crate::animation::FAMILY,
+                0x0049_0e60,
+                should_queue_sequence_cloning(e, this)
+            );
             while !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list)) {
                 let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
                 let name = e.mem.u32(item);

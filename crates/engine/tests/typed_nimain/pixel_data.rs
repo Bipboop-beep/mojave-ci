@@ -143,6 +143,7 @@ fn pixel_data_link_object() {
         pixel_data::link_object(Ptr<layout::NiPixelData>, Ptr)
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x00a8_9af0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -254,6 +255,7 @@ fn pixel_data_is_equal() {
 fn pixel_data_create() {
     Diff::new(entry!(0x00a7_c3f0, pixel_data::create() -> Ptr<layout::NiPixelData>))
         .family(&NIMAIN)
+        .goes_by_address(&[0x00aa_13e0])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -283,7 +285,7 @@ fn pixel_data_sized_constructor() {
         ) -> Ptr<layout::NiPixelData>
     ))
     .family(&NIMAIN)
-    .translation_calls_plainly(&[0x00a7_be30])
+    .goes_by_address(&[0x00ec_44d0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[
         Input::Of(&[4, 0, 16, 1]),
@@ -316,7 +318,7 @@ fn pixel_data_copy_constructor() {
         ) -> Ptr<layout::NiPixelData>
     ))
     .family(&NIMAIN)
-    .translation_calls_plainly(&[0x00a8_afc0])
+    .goes_by_address(&[0x00aa_13e0, 0x00ec_44d0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -350,6 +352,7 @@ fn pixel_data_destructor_body() {
         pixel_data::destructor_body(Ptr<layout::NiPixelData>)
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x00a8_f060])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -383,6 +386,7 @@ fn pixel_data_scalar_deleting_destructor() {
         ) -> Ptr<layout::NiPixelData>
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x00a8_f060, 0x00aa_1460])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -404,6 +408,7 @@ fn pixel_data_load_binary() {
         pixel_data::load_binary(Ptr<layout::NiPixelData>, Ptr)
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x00a7_ced0, 0x00ec_44d0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -435,6 +440,7 @@ fn pixel_data_save_binary() {
         pixel_data::save_binary(Ptr<layout::NiPixelData>, Ptr)
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x00a7_d1a0, 0x00a8_9af0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -458,6 +464,7 @@ fn pixel_data_get_viewer_strings() {
         pixel_data::get_viewer_strings(Ptr<layout::NiPixelData>, Ptr)
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x0096_ae90])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {

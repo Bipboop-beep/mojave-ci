@@ -51,6 +51,7 @@ fn load_game_forward() {
         0x009b_4cf0,
         run_009b36f0::load_game_forward(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x009c_52f0])
     .setup(|e, _| {
         e.register(TARGET, |_, _| Ret::default());
         vec![0x1000, 0x2000]
@@ -63,6 +64,7 @@ fn load_game_forward() {
 fn base_destruct() {
     const TARGET: u32 = 0x009b_c470;
     Diff::new(entry!(0x009b_3f80, run_009b36f0::base_destruct(Ptr)))
+        .goes_by_address(&[0x009b_c470])
         .setup(|e, _| {
             e.register(TARGET, |_, _| Ret::default());
             vec![0x4000]
@@ -76,6 +78,7 @@ fn grenade_construct() {
     const PROJECTILE_CONSTRUCT: u32 = 0x009b_bc70;
     const SET_FORM_TYPE: u32 = 0x004f_15a0;
     Diff::new(entry!(0x009b_3fa0, run_009b36f0::grenade_construct(Ptr, u8) -> Ptr))
+        .goes_by_address(&[0x009b_bc70])
         .setup(|e, _| {
             stub(e, &[PROJECTILE_CONSTRUCT, SET_FORM_TYPE]);
             let this = e.mem.alloc(0x154);
@@ -133,6 +136,7 @@ fn impact() {
         run_009b36f0::impact(Ptr, u32, u32, u32, u32, u32, u32) -> bool
     ))
     .goes_by_address(&[LIST_IS_EMPTY, NODE_ITEM, NODE_NEXT])
+    .goes_by_address(&[0x0041_81e0, 0x009b_f5a0, 0x009c_2c80])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let which = case.word(0);
@@ -183,6 +187,7 @@ fn particle_size() {
     const ZERO: u32 = 0x0101_2060;
     Diff::new(entry!(0x009b_3da0, run_009b36f0::particle_size(u32) -> f32))
         .goes_by_address(&[0x009b_3da0])
+        .goes_by_address(&[0x0043_b300, 0x0043_b480, 0x0043_b4a0])
         .setup(|e, _| {
             e.map(ZERO & !0xfff, 0x1000);
             e.mem.set_u64(ZERO, 0);
@@ -228,6 +233,7 @@ fn particle_size() {
 #[test]
 fn save_game() {
     Diff::new(entry!(0x009b_3eb0, run_009b36f0::save_game(Ptr, u32)))
+        .goes_by_address(&[0x0086_5e50, 0x009c_4ff0])
         .setup(|e, _| {
             stub(e, &[0x009c_4ff0, 0x0086_5e50]);
             vec![e.mem.alloc(0x160), 0x6000]
@@ -239,6 +245,7 @@ fn save_game() {
 #[test]
 fn load_game() {
     Diff::new(entry!(0x009b_3f00, run_009b36f0::load_game(Ptr, u32)))
+        .goes_by_address(&[0x0086_4980, 0x009c_52f0])
         .setup(|e, _| {
             stub(e, &[0x009c_52f0, 0x0086_4980]);
             vec![e.mem.alloc(0x160), 0x6000]
@@ -250,6 +257,7 @@ fn load_game() {
 #[test]
 fn init_load() {
     Diff::new(entry!(0x009b_3f50, run_009b36f0::init_load(Ptr, u32)))
+        .goes_by_address(&[0x009c_58e0])
         .setup(|e, _| {
             stub(e, &[0x009c_58e0]);
             let this = e.mem.alloc(0x160);
@@ -268,6 +276,7 @@ fn grenade_construct_with() {
         0x009b_4020,
         run_009b36f0::grenade_construct_with(Ptr, u32, u32, u32, u32, u32, u32, f32, f32) -> Ptr
     ))
+    .goes_by_address(&[0x009b_bef0])
     .inputs(&[Input::F32, Input::F32])
     .setup(|e, case| {
         stub(e, &[PROJECTILE_CONSTRUCT_WITH, SET_FORM_TYPE]);
@@ -299,6 +308,7 @@ fn grenade_set_flags() {
     const SECOND: u32 = 0x0097_5300;
     const THIRD: u32 = 0x005d_e080;
     Diff::new(entry!(0x009b_40d0, run_009b36f0::grenade_set_flags(Ptr)))
+        .goes_by_address(&[0x0041_81e0, 0x0097_5300, 0x009b_da10])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
             let [has, first, second, third] =
@@ -385,6 +395,7 @@ fn set_motion_when_asked() {
         0x009b_4c70,
         run_009b36f0::set_motion_when_asked(Ptr)
     ))
+    .goes_by_address(&[0x0041_81e0, 0x0045_cd80, 0x0097_5300])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         let [third, second, positive] = [case.word(0), case.word(1), case.word(2)];
@@ -409,6 +420,7 @@ fn set_motion_when_asked() {
 fn init_load_byte() {
     const PROJECTILE_INIT_LOAD: u32 = 0x009c_58e0;
     Diff::new(entry!(0x009b_4d10, run_009b36f0::init_load_byte(Ptr, u32)))
+        .goes_by_address(&[0x009c_58e0])
         .setup(|e, _| {
             e.register(PROJECTILE_INIT_LOAD, |_, _| Ret::default());
             let this = e.mem.alloc(0x160);
@@ -478,6 +490,22 @@ fn grenade_update() {
     const CHECK_EXPLOSION: u32 = 0x009c_3190;
     Diff::new(entry!(0x009b_41b0, run_009b36f0::grenade_update(Ptr, f32)))
         .goes_by_address(&[IS_DISABLED, PROJECTILE_FORM, 0x009b_4440])
+        .goes_by_address(&[
+            0x0040_3e20,
+            0x0041_81e0,
+            0x0045_3a70,
+            0x0045_cd80,
+            0x0046_9860,
+            0x0048_3710,
+            0x004f_d3e0,
+            0x005e_39b0,
+            0x0088_5bd0,
+            0x0097_5300,
+            0x009b_c8f0,
+            0x009b_f190,
+            0x009c_3190,
+            0x00ad_7480,
+        ])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
             constants(e);
@@ -562,6 +590,16 @@ fn grenade_impact() {
         0x009b_4670,
         0x009b_4740,
     ])
+    .goes_by_address(&[
+        0x0041_81e0,
+        0x0043_b610,
+        0x0056_0d80,
+        0x0056_1690,
+        0x006f_a820,
+        0x0088_5bd0,
+        0x009b_f5a0,
+        0x009c_2c80,
+    ])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         constants(e);
@@ -630,6 +668,20 @@ fn bounce_grenade() {
     const SHOOTER_VALUE_B: u32 = 0x006d_2c20;
     Diff::new(entry!(0x009b_4740, run_009b36f0::bounce(Ptr) -> bool))
         .goes_by_address(&[LIST_IS_EMPTY, NODE_ITEM, DOT])
+        .goes_by_address(&[
+            0x0041_81e0,
+            0x0043_9180,
+            0x0043_9e90,
+            0x0043_d410,
+            0x0044_0460,
+            0x0046_1130,
+            0x0047_c850,
+            0x004a_3760,
+            0x0069_ef80,
+            0x006d_2c20,
+            0x0087_ce50,
+            0x00a5_9c60,
+        ])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             constants(e);
@@ -687,6 +739,7 @@ fn contact_callback() {
     ))
     .family(&AI)
     .goes_by_address(&[ARRAY_COUNT, NODE_ITEM, NODE_NEXT])
+    .goes_by_address(&[0x0043_9180, 0x0045_8620, 0x0046_0140, 0x0056_f930])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         constants(e);
@@ -738,6 +791,7 @@ fn contact_report() {
         0x009b_4bf0,
         run_009b36f0::contact_report(Ptr, u32, u32, u32, u32, u32, u32, u32)
     ))
+    .goes_by_address(&[0x0046_0140, 0x0056_f930, 0x0081_0660])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         let argument = case.word(0);
@@ -792,6 +846,22 @@ fn ray_test() {
     const ARRAY_COUNT: u32 = 0x0044_ddc0;
     Diff::new(entry!(0x009b_36f0, run_009b36f0::ray_test(Ptr) -> bool))
         .goes_by_address(&[NODE_ITEM, ARRAY_COUNT, 0x0055_9450, 0x009b_3cb0])
+        .goes_by_address(&[
+            0x0040_1050,
+            0x0040_8d60,
+            0x0041_81e0,
+            0x0043_9e90,
+            0x0045_43c0,
+            0x004a_0c10,
+            0x0059_ce80,
+            0x0087_4480,
+            0x008c_71b0,
+            0x008d_6f30,
+            0x0093_06d0,
+            0x0093_1d70,
+            0x009a_7c40,
+            0x009c_3f90,
+        ])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             constants(e);

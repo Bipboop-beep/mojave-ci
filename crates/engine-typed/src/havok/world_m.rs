@@ -110,7 +110,11 @@ pub fn bounds(e: &mut Engine, this: Ptr, position: u32) -> bool {
     }
     e.with_stack(16, |e, local| {
         copy_vector(e, position, local.addr());
-        wrap(e, this, local.addr());
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c9_a070,
+            wrap(e, this, local.addr())
+        );
         let tolerance = e.mem.f32(POSITION_TOLERANCE);
         let farther = (0..3u32).any(|lane| {
             let moved = e.mem.f32(local.addr() + 4 * lane) - base[lane as usize];

@@ -22033,7 +22033,6 @@ fn havok_transform_shape_build_display_geometry() {
 fn havok_transform_shape_create_cinfo() {
     Diff::new(entry!(0x00c8_ca60, transform_shape::create_cinfo(Ptr, Ptr) -> u32))
         .hk()
-        .translation_calls_plainly(&[0x00c8_c410])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             e.register_double(TR_POOL_ALLOCATE, |e, a| ret(e.mem.alloc(a[1])));
@@ -22415,7 +22414,6 @@ fn havok_env_listener_scalar_deleting_destructor() {
         zone_target::listener_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .hk()
-    .translation_calls_plainly(&[0x0062_0110])
     .inputs(&[Input::Word])
     .max_cases(20)
     .setup(|e, _| {
@@ -22541,7 +22539,6 @@ fn havok_env_acoustic_scalar_deleting_destructor() {
         acoustic_space::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .hk()
-    .translation_calls_plainly(&[0x0061_f5d0, 0x0061_fae0, 0x0061_fb40])
     .inputs(&[Input::Word])
     .max_cases(20)
     .setup(|e, c| {
@@ -22560,7 +22557,6 @@ fn havok_env_acoustic_scalar_deleting_destructor() {
 fn havok_env_acoustic_destructor_body() {
     Diff::new(entry!(0x0061_f5d0, acoustic_space::destructor_body(Ptr)))
         .hk()
-        .translation_calls_plainly(&[0x0061_fae0, 0x0061_fb40])
         .max_cases(1)
         .setup(|e, _| {
             let this = block(e, 0x28, &[0x5555_5555; 10]);
@@ -22581,7 +22577,6 @@ fn havok_env_acoustic_entity_removed_callback() {
     ))
     .hk()
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0061_f6c0])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .max_cases(20)
     .setup(|e, c| {
@@ -22650,7 +22645,6 @@ fn havok_env_acoustic_contact_added() {
     ))
     .hk()
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0061_f6c0, 0x0061_f890])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .max_cases(20)
     .setup(|e, c| contact_setup(e, c.word(0), c.word(1)))
@@ -22666,7 +22660,6 @@ fn havok_env_acoustic_contact_removed() {
     ))
     .hk()
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0061_f6c0, 0x0061_f870])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .max_cases(20)
     .setup(|e, c| contact_setup(e, c.word(0), c.word(1)))
@@ -22755,7 +22748,6 @@ fn havok_env_acoustic_update() {
 fn havok_env_acoustic_map_construct() {
     Diff::new(entry!(0x0061_fa10, acoustic_space::map_construct(Ptr, u32) -> Ptr))
         .hk()
-        .translation_calls_plainly(&[0x0061_fa70])
         .inputs(&[Input::Of(&[0, 2, 7])])
         .max_cases(10)
         .setup(|e, c| {
@@ -22775,7 +22767,6 @@ fn havok_env_acoustic_map_scalar_deleting_destructor() {
         acoustic_space::map_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .hk()
-    .translation_calls_plainly(&[0x0061_fae0, 0x0061_fb40])
     .inputs(&[Input::Word])
     .max_cases(20)
     .setup(|e, c| {
@@ -22812,7 +22803,6 @@ fn havok_env_acoustic_map_destructor_body() {
         acoustic_space::map_destructor_body(Ptr)
     ))
     .hk()
-    .translation_calls_plainly(&[0x0061_fb40])
     .max_cases(1)
     .setup(|e, _| {
         let this = block(e, 0x10, &[0x5555_5555; 4]);
@@ -22849,7 +22839,6 @@ fn havok_env_acoustic_map_base_scalar_deleting_destructor() {
         acoustic_space::map_base_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .hk()
-    .translation_calls_plainly(&[0x0061_fb40])
     .inputs(&[Input::Word])
     .max_cases(20)
     .setup(|e, c| {
@@ -22897,7 +22886,6 @@ fn havok_env_camera_caster_construct() {
     ))
     .hk()
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0062_0930])
     .inputs(&[Input::F32, Input::Word])
     .max_cases(60)
     .setup(|e, c| {
@@ -23002,21 +22990,6 @@ fn havok_env_camera_caster_pick() {
     .hk()
     .goes_by_address(&[0x0055_9450, 0x0068_15c0, 0x0072_6070, 0x0044_ddc0])
     .ignore_calls(&[0x0062_6790])
-    .translation_calls_plainly(&[
-        0x0062_0ff0,
-        0x0062_1060,
-        0x0062_1bc0,
-        0x0062_1120,
-        0x0062_1080,
-        0x0062_1290,
-        0x00c9_eba0,
-        0x0062_1210,
-        0x0062_1240,
-        0x0062_12c0,
-        0x0062_11b0,
-        0x0062_1b40,
-        0x0062_1100,
-    ])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0, 1]),
@@ -23105,7 +23078,6 @@ fn havok_env_camera_all_collector_construct() {
     ))
     .hk()
     .ignore_calls(&[0x0062_6790])
-    .translation_calls_plainly(&[0x0062_1060, 0x0062_1080, 0x0062_1bc0, 0x0062_1120])
     .max_cases(1)
     .setup(|e, _| {
         camera_constants(e);
@@ -23125,7 +23097,6 @@ fn havok_env_camera_cd_collector_construct() {
         camera_caster::cd_point_collector_construct(u32) -> u32
     ))
     .hk()
-    .translation_calls_plainly(&[0x0062_1080])
     .max_cases(1)
     .setup(|e, _| {
         camera_constants(e);
@@ -23160,7 +23131,6 @@ fn havok_env_camera_cd_collector_deleting_destructor() {
         camera_caster::cd_point_collector_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .hk()
-    .translation_calls_plainly(&[0x0062_1100, 0x0062_10d0])
     .inputs(&[Input::Word])
     .max_cases(20)
     .setup(|e, c| {
@@ -23215,7 +23185,6 @@ fn havok_env_camera_all_collector_reset() {
     ))
     .hk()
     .ignore_calls(&[0x0062_6790])
-    .translation_calls_plainly(&[0x0062_1080])
     .max_cases(1)
     .setup(|e, _| {
         camera_constants(e);
@@ -23233,7 +23202,6 @@ fn havok_env_camera_all_collector_deleting_destructor() {
         camera_caster::all_cd_point_collector_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .hk()
-    .translation_calls_plainly(&[0x0062_11b0, 0x0062_1170, 0x0062_1b40, 0x0062_1100])
     .inputs(&[Input::Word])
     .max_cases(20)
     .setup(|e, c| {
@@ -23272,7 +23240,6 @@ fn havok_env_camera_all_collector_destructor() {
         camera_caster::all_cd_point_collector_destructor(u32)
     ))
     .hk()
-    .translation_calls_plainly(&[0x0062_1b40, 0x0062_1100])
     .max_cases(1)
     .setup(|e, _| {
         let this = block(e, 0x3b0, &[0x5555_5555; 0xec]);
@@ -23456,13 +23423,6 @@ fn havok_env_cell_mopp_scalar_deleting_destructor() {
         cell_mopp::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .hk()
-    .translation_calls_plainly(&[
-        0x0062_1dc0,
-        0x0062_1e60,
-        0x0062_1e40,
-        0x0062_1e80,
-        0x0062_1ef0,
-    ])
     .inputs(&[Input::Word])
     .max_cases(20)
     .setup(|e, c| {
@@ -23482,7 +23442,6 @@ fn havok_env_cell_mopp_scalar_deleting_destructor() {
 fn havok_env_cell_mopp_destructor_body() {
     Diff::new(entry!(0x0062_1dc0, cell_mopp::destructor_body(Ptr)))
         .hk()
-        .translation_calls_plainly(&[0x0062_1e60, 0x0062_1e40, 0x0062_1e80, 0x0062_1ef0])
         .max_cases(1)
         .setup(|e, _| {
             mopp_world(e);
@@ -23516,7 +23475,6 @@ fn havok_env_cell_mopp_list_destructor() {
 fn havok_env_cell_mopp_remove_bodies_and_clear() {
     Diff::new(entry!(0x0062_1e60, cell_mopp::remove_bodies_and_clear(Ptr)))
         .hk()
-        .translation_calls_plainly(&[0x0062_1e80, 0x0062_1ef0])
         .max_cases(1)
         .setup(|e, _| {
             let this = block(e, 0x20, &[0x5555_5555; 8]);
@@ -23552,7 +23510,6 @@ fn havok_env_cell_mopp_remove_bodies() {
     Diff::new(entry!(0x0062_1e80, cell_mopp::remove_bodies(Ptr)))
         .hk()
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0062_1ef0])
         .max_cases(1)
         .setup(|e, _| {
             mopp_world(e);
@@ -23636,14 +23593,6 @@ fn havok_env_cell_mopp_create() {
     .hk()
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0062_0b80])
-    .translation_calls_plainly(&[
-        0x0062_2290,
-        0x0062_22c0,
-        0x0062_22f0,
-        0x0062_27b0,
-        0x0062_2310,
-        0x0062_2390,
-    ])
     .inputs(&[Input::Of(&[0, 1]), Input::F32, Input::Of(&[0, 1])])
     .max_cases(40)
     .setup(|e, c| {
@@ -23666,7 +23615,6 @@ fn havok_env_cell_mopp_pack3() {
         cell_mopp::pack3(Ptr, u32, u32, u32) -> Ptr
     ))
     .hk()
-    .translation_calls_plainly(&[0x0062_22c0])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .max_cases(40)
     .setup(|e, c| {
@@ -23715,7 +23663,6 @@ fn havok_env_cell_mopp_tri_sampled_shape_construct() {
         cell_mopp::tri_sampled_height_field_bv_tree_shape_construct(Ptr, u32) -> Ptr
     ))
     .hk()
-    .translation_calls_plainly(&[0x0062_2390])
     .inputs(&[Input::Word])
     .max_cases(20)
     .setup(|e, c| {
@@ -23871,7 +23818,6 @@ fn havok_env_decal_caster_init() {
     ))
     .hk()
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0062_2f20])
     .inputs(&[Input::F32, Input::Word])
     .max_cases(20)
     .setup(|e, c| {
@@ -23914,7 +23860,6 @@ fn havok_env_decal_name_phantom() {
     Diff::new(entry!(0x0062_2f20, decal_caster::name_phantom(Ptr, u32)))
         .hk()
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0062_2f60])
         .inputs(&[Input::Of(&[0, 1]), Input::Word])
         .max_cases(20)
         .setup(|e, c| {
@@ -23970,7 +23915,6 @@ fn havok_env_decal_cast_target() {
     ))
     .hk()
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0062_3310, 0x0062_3070])
     .inputs(&[Input::Word, Input::Word, Input::F32])
     .max_cases(20)
     .setup(|e, c| {
@@ -24008,7 +23952,6 @@ fn havok_env_decal_pair_records() {
     ))
     .hk()
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0062_30f0, 0x0062_3150])
     .inputs(&[Input::Word])
     .max_cases(20)
     .setup(|e, c| {
@@ -24081,7 +24024,6 @@ fn havok_env_decal_caster_add() {
     ))
     .hk()
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0062_3230])
     .inputs(&[Input::Word])
     .max_cases(20)
     .setup(|e, c| {
@@ -24227,7 +24169,6 @@ fn havok_env_fo_collision_listener_scalar_deleting_destructor() {
     ))
     .hk()
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0062_35c0, 0x0062_3c50])
     .inputs(&[Input::Word])
     .max_cases(20)
     .setup(|e, c| {
@@ -24250,7 +24191,6 @@ fn havok_env_fo_collision_listener_destructor() {
     ))
     .hk()
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0062_3c50])
     .max_cases(1)
     .setup(|e, _| {
         e.map(0x011c_c000, 0x1000);
@@ -24272,7 +24212,6 @@ fn havok_env_process_damage_queue() {
     ))
     .hk()
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0062_3850])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_cases(10)
     .setup(|e, c| {
@@ -24332,7 +24271,6 @@ fn havok_env_damage_record_scalar_deleting_destructor() {
         collision_listener::damage_record_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .hk()
-    .translation_calls_plainly(&[0x0062_3850])
     .inputs(&[Input::Word])
     .max_cases(20)
     .setup(|e, c| {
@@ -24440,7 +24378,6 @@ fn havok_env_clear_records() {
     Diff::new(entry!(0x0062_3c50, collision_listener::clear_records(Ptr)))
         .hk()
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0062_3820, 0x0062_3850])
         .max_cases(1)
         .setup(|e, _| {
             let this = block(e, 0x10, &[0x5555_5555, 0, 0, 0]);
@@ -24536,7 +24473,6 @@ fn havok_env_contact_point_added() {
     ))
     .hk()
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0062_4050, 0x0062_38b0, 0x0062_40f0])
     .ignore_calls(&[0x0043_b4d0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_cases(10)

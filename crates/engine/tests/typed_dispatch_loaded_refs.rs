@@ -256,7 +256,6 @@ fn collection(e: &mut Engine, items: &[(u32, u32)]) -> u32 {
 #[test]
 fn loaded_refs_map_construct() {
     Diff::new(entry!(0x0052_6b00, dispatch::loaded_refs::map_construct(u32) -> u32))
-        .translation_calls_plainly(&[0x0052_7770])
         .inputs(&[Input::Flag])
         .setup(|e, _| {
             world(e);
@@ -274,7 +273,7 @@ fn loaded_refs_map_scalar_deleting_destructor() {
         0x0052_6b40,
         dispatch::loaded_refs::map_scalar_deleting_destructor(u32, u32) -> u32
     ))
-    .translation_calls_plainly(&[0x0052_6b70])
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -293,7 +292,6 @@ fn loaded_refs_map_destruct() {
         0x0052_6b70,
         dispatch::loaded_refs::map_destruct(u32)
     ))
-    .translation_calls_plainly(&[0x0052_7840])
     .inputs(&[Input::Flag])
     .setup(|e, _| {
         world(e);
@@ -312,6 +310,7 @@ fn loaded_refs_map_add() {
         0x0052_6bd0,
         dispatch::loaded_refs::map_add(u32, u32) -> bool
     ))
+    .goes_by_address(&[0x0082_5c00, 0x0084_4700, 0x0085_3130])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -334,6 +333,7 @@ fn loaded_refs_map_remove() {
         0x0052_6c40,
         dispatch::loaded_refs::map_remove(u32, u32) -> bool
     ))
+    .goes_by_address(&[0x0040_5430, 0x0082_5c00])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -355,7 +355,6 @@ fn loaded_refs_collection_construct() {
         0x0052_6c90,
         dispatch::loaded_refs::collection_construct(u32) -> u32
     ))
-    .translation_calls_plainly(&[0x0052_6b00, 0x0052_7770])
     .inputs(&[Input::Flag])
     .setup(|e, _| {
         world(e);
@@ -373,7 +372,6 @@ fn loaded_refs_collection_destruct() {
         0x0052_6d50,
         dispatch::loaded_refs::collection_destruct(u32)
     ))
-    .translation_calls_plainly(&[0x0052_6b70])
     .inputs(&[Input::Flag])
     .setup(|e, _| {
         world(e);
@@ -391,7 +389,7 @@ fn loaded_refs_collection_destruct() {
 #[test]
 fn loaded_refs_collection_new() {
     Diff::new(entry!(0x0052_6e10, dispatch::loaded_refs::collection_new()))
-        .translation_calls_plainly(&[0x0052_6c90])
+        .goes_by_address(&[0x0040_1000, 0x0040_4eb0, 0x0040_4ee0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             world(e);
@@ -412,7 +410,6 @@ fn loaded_refs_collection_delete() {
         0x0052_6eb0,
         dispatch::loaded_refs::collection_delete()
     ))
-    .translation_calls_plainly(&[0x0052_6ef0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -432,7 +429,7 @@ fn loaded_refs_collection_scalar_deleting_destructor() {
         0x0052_6ef0,
         dispatch::loaded_refs::collection_scalar_deleting_destructor(u32, u32) -> u32
     ))
-    .translation_calls_plainly(&[0x0052_6d50])
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -467,6 +464,7 @@ fn loaded_refs_extra_data_lookup() {
         0x0052_7080,
         dispatch::loaded_refs::extra_data_lookup(u32, u8) -> u32
     ))
+    .goes_by_address(&[0x0041_0220])
     .inputs(&[Input::Of(&[0, 1, 0x5d]), Input::Of(&[0x10, 0x20])])
     .setup(|e, case| {
         world(e);
@@ -485,7 +483,7 @@ fn loaded_refs_collection_add() {
         0x0052_6f20,
         dispatch::loaded_refs::collection_add(u32, u32)
     ))
-    .translation_calls_plainly(&[0x0052_6bd0, 0x0052_7080, 0x0052_71b0])
+    .goes_by_address(&[0x0040_1170, 0x0040_4eb0, 0x0040_4ee0, 0x0052_71b0])
     .inputs(&[Input::Of(&[0x1b, 0x28, 0x29, 0x2a, 0x2b, 0x51, 0x1c, 0x20])])
     .setup(|e, case| {
         world(e);
@@ -511,7 +509,7 @@ fn loaded_refs_collection_remove() {
         0x0052_70b0,
         dispatch::loaded_refs::collection_remove(u32, u32)
     ))
-    .translation_calls_plainly(&[0x0052_6c40, 0x0052_71b0])
+    .goes_by_address(&[0x0040_1170, 0x0052_71b0])
     .inputs(&[Input::Of(&[0x1b, 0x28, 0x29, 0x2a, 0x2b, 0x51, 0x1c, 0x20])])
     .setup(|e, case| {
         world(e);
@@ -533,7 +531,6 @@ fn loaded_refs_iterator_new() {
         0x0052_71f0,
         dispatch::loaded_refs::iterator_new(u32, u32, u32) -> u32
     ))
-    .translation_calls_plainly(&[0x0052_7270, 0x0052_7350])
     .inputs(&[Input::Of(&[0x28, 0x29, 0x20]), Input::Word])
     .setup(|e, case| {
         world(e);
@@ -591,7 +588,7 @@ fn loaded_refs_iterator_new_for_form() {
         0x0052_72d0,
         dispatch::loaded_refs::iterator_new_for_form(u32, u32, u32) -> u32
     ))
-    .translation_calls_plainly(&[0x0052_7270, 0x0052_7350])
+    .goes_by_address(&[0x0040_1170])
     .inputs(&[Input::Of(&[0x28, 0x20]), Input::Word])
     .setup(|e, case| {
         world(e);
@@ -612,7 +609,7 @@ fn loaded_refs_iterator_reset() {
         0x0052_7350,
         dispatch::loaded_refs::iterator_reset(u32)
     ))
-    .translation_calls_plainly(&[0x0052_71b0])
+    .goes_by_address(&[0x004b_9ba0, 0x0050_0940, 0x0052_71b0])
     .inputs(&[Input::Of(&[0x28, 0x29, 0x20]), Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -650,7 +647,6 @@ fn loaded_refs_ni_t_map_construct() {
         0x0052_7770,
         dispatch::loaded_refs::ni_t_map_construct(u32, u32) -> u32
     ))
-    .translation_calls_plainly(&[0x0052_77d0])
     .inputs(&[Input::Of(&[0, 1, 0x25])])
     .setup(|e, case| {
         world(e);
@@ -668,7 +664,7 @@ fn loaded_refs_ni_t_map_scalar_deleting_destructor() {
         0x0052_77a0,
         dispatch::loaded_refs::ni_t_map_scalar_deleting_destructor(u32, u32) -> u32
     ))
-    .translation_calls_plainly(&[0x0052_7840])
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -687,6 +683,7 @@ fn loaded_refs_ni_t_map_base_construct() {
         0x0052_77d0,
         dispatch::loaded_refs::ni_t_map_base_construct(u32, u32) -> u32
     ))
+    .goes_by_address(&[0x0040_3d30])
     .inputs(&[Input::Of(&[0, 1, 0x25])])
     .setup(|e, case| {
         world(e);
@@ -704,7 +701,6 @@ fn loaded_refs_ni_t_map_destruct() {
         0x0052_7840,
         dispatch::loaded_refs::ni_t_map_destruct(u32)
     ))
-    .translation_calls_plainly(&[0x0052_78a0])
     .inputs(&[Input::Flag])
     .setup(|e, _| {
         world(e);
@@ -741,7 +737,7 @@ fn loaded_refs_ni_t_map_base_scalar_deleting_destructor() {
         0x0052_78d0,
         dispatch::loaded_refs::ni_t_map_base_scalar_deleting_destructor(u32, u32) -> u32
     ))
-    .translation_calls_plainly(&[0x0052_78a0])
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -760,7 +756,13 @@ fn loaded_refs_iterator_next() {
         0x0052_73c0,
         dispatch::loaded_refs::iterator_next(u32, u32, u32, u32, u32) -> bool
     ))
-    .translation_calls_plainly(&[0x0052_7740])
+    .goes_by_address(&[
+        0x0040_1170,
+        0x0040_1210,
+        0x0041_8520,
+        0x004b_9ba0,
+        0x006b_7f20,
+    ])
     .inputs(&[
         // The flags are 0: with others the world's map chain runs out into a null reference.
         Input::Of(&[0]),

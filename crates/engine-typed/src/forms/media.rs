@@ -431,7 +431,7 @@ pub fn media_list(e: &mut Engine, this: Ptr) -> u32 {
 pub fn media_matches(e: &mut Engine, this: Ptr) -> bool {
     let owner = e.global::<u32>(OWNER_POINTER);
     let target = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, owner));
-    if bit_six(e, this) {
+    if engine_core::typed_call!(crate::forms::FAMILY, 0x0059_5e80, bit_six(e, this)) {
         if target == 0 {
             return true;
         }
@@ -510,7 +510,11 @@ fn cached_level(e: &mut Engine, this: Ptr, dirty: u32, index: i32, cache: u32) -
     let flags = e.mem.u32(base + 0x118);
     let source = e.mem.u32(base + 0xc);
     if flags & dirty != 0 && source != 0 {
-        let level = byte_at_50(e, Ptr::new(source), index);
+        let level = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0059_5f10,
+            byte_at_50(e, Ptr::new(source), index)
+        );
         let level = f64::from(level) / e.global::<f64>(DIVISOR);
         e.set_global(cache, crate::native::to_float(level));
         let flags = e.mem.u32(base + 0x118);

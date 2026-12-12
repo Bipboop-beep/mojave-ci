@@ -465,7 +465,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> Ptr {
         e.call(KEY_BASED_CONSTRUCT, &args![block]);
         init_members(e, block);
     }
-    copy_members(e, this, Ptr::new(block), cloning);
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x00a4_99a0,
+        copy_members(e, this, Ptr::new(block), cloning)
+    );
     Ptr::new(block)
 }
 

@@ -1227,10 +1227,6 @@ fn lights_now(
     });
 }
 
-/// The ambient helpers (`stdcall`, one word: the shader's word): `00c03180` with pixel entry 3
-/// enabled outside types 0xc3 to 0xd6, else `00c03010` (both unnamed).
-const AMBIENT_SET_UP: u32 = 0x00c0_3180;
-const ACCUMULATE_LIGHT_COLOR: u32 = 0x00c0_3010;
 /// The two floats `SetupGeometryConstants_AmbientEmittance` sets from the light count for
 /// types 0xc3 to 0xd6 (`011fd95c`, `011fa27c`), the byte that makes the ambient row white
 /// (`011f91a7`), `BSShaderLightingProperty::GetFirstActiveNonShadowLight` (`00b70600`, engine
@@ -1303,19 +1299,18 @@ fn ambient_emittance_now(e: &mut Engine, property: Ptr, rendering: Ptr, block: P
     }
     capture::set_own_at(e, ROWS + 0xc, alpha);
     let kind = e.global::<u16>(rendering + 4); // own: main's object read in place (value packet B, piece 4)
-    let helper = if entry_enabled(e, PIXEL_ENTRIES + 4 * 3) && !(0xc3..=0xd6).contains(&kind) {
-        AMBIENT_SET_UP
+    if entry_enabled(e, PIXEL_ENTRIES + 4 * 3) && !(0xc3..=0xd6).contains(&kind) {
+        typed_call!(
+            crate::draw::FAMILY,
+            0x00c0_3180,
+            crate::draw::group_c::material_colour_constant(e, word)
+        );
     } else {
-        ACCUMULATE_LIGHT_COLOR
-    };
-    if helper == ACCUMULATE_LIGHT_COLOR {
         typed_call!(
             FAMILY,
             0x00c0_3010,
             accumulator::accumulate_light_color(e, Ptr::new(word))
         );
-    } else {
-        e.call(helper, &args![word]);
     }
     let kind = e.global::<u16>(rendering + 4); // own: main's object read in place (value packet B, piece 4)
     if (0xc3..=0xd6).contains(&kind) {

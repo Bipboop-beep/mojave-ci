@@ -214,6 +214,7 @@ fn property_destroy_and_copy() {
         shader::property::delete_object(Ptr<_>, u32) -> Ptr<_>
     ))
     .common()
+    .goes_by_address(&[0x00aa_1460])
     .inputs(&[Input::Of(&[0, 1, 0xffff_fffe])])
     .setup(|e, case| {
         stand_ins(e);
@@ -291,7 +292,7 @@ fn property_create_clone_1080() {
         shader::property::create_clone(Ptr<_>, u32) -> u32
     ))
     .common()
-    .translation_calls_plainly(&[0x00bb_0ed0])
+    .goes_by_address(&[0x00aa_13e0])
     .inputs(&[Input::Flag, Input::Of(&[0, 0x55])])
     .setup(|e, case| {
         stand_ins(e);
@@ -316,6 +317,7 @@ fn property_viewer_strings_1160() {
         shader::property::get_viewer_strings(Ptr<_>, u32)
     ))
     .common()
+    .goes_by_address(&[0x0096_ae90])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         stand_ins(e);

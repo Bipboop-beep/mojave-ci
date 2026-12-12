@@ -404,7 +404,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: u32) -> Ptr {
         e.mem.set_u32(block.wrapping_add(DATA), 0);
         e.mem.set_u32(block.wrapping_add(LAST_INDEX), 0);
     }
-    copy_members(e, this, clone, cloning);
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x00a5_3480,
+        copy_members(e, this, clone, cloning)
+    );
     clone
 }
 

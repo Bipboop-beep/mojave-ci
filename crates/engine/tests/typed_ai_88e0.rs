@@ -50,6 +50,7 @@ fn set_first_pointer() {
         0x009b_a350,
         run_009b88e0::set_first_pointer(Ptr, u32)
     ))
+    .goes_by_address(&[0x004a_e750])
     .inputs(&[Input::Of(&[0, 0x100, 0x200])])
     .setup(|e, case| {
         e.register(0x004a_e750, |_, a| ret(a[0] + 1));
@@ -65,6 +66,7 @@ fn set_second_pointer() {
         0x009b_a390,
         run_009b88e0::set_second_pointer(Ptr, u32)
     ))
+    .goes_by_address(&[0x004a_e750])
     .inputs(&[Input::Of(&[0, 0x100, 0x200])])
     .setup(|e, case| {
         e.register(0x004a_e750, |_, a| ret(a[0] + 1));
@@ -100,6 +102,7 @@ fn advance_state() {
     const OTHER_TEST: u32 = 0x009d9f00;
     Diff::new(entry!(0x009b_8a20, run_009b88e0::advance_state(Ptr)))
         .goes_by_address(&[LIST_EMPTY])
+        .goes_by_address(&[0x0041_81e0, 0x009b_7c90])
         .inputs(&[
             Input::Of(&[0, 1, 3, 7]),
             Input::Flag,
@@ -148,6 +151,7 @@ fn add_impact() {
         run_009b88e0::add_impact(Ptr, u32, u32, u32, u32, u32, u32) -> bool
     ))
     .goes_by_address(&[LIST_EMPTY, LIST_FIRST, 0x009b_8a20])
+    .goes_by_address(&[0x0041_81e0, 0x0043_b4d0, 0x0043_b540, 0x008c_71b0])
     .inputs(&[
         Input::Of(&[0, 0x4000]),
         Input::Flag,
@@ -202,6 +206,7 @@ fn process_impacts() {
     const STATE_4: u32 = 0x009b_a660;
     Diff::new(entry!(0x009b_8b10, run_009b88e0::process_impacts(Ptr) -> bool))
         .goes_by_address(&[LIST_EMPTY, 0x007a_f430])
+        .goes_by_address(&[0x0040_8840, 0x0044_1110, 0x0096_69c0, 0x009c_1b70])
         .inputs(&[
             Input::Flag,
             Input::Of(&[1, 2, 5]),
@@ -248,7 +253,8 @@ fn process_impacts() {
 
 /// An object (0x200 bytes) whose vtable has `targets` at the given slots.
 fn object(e: &mut Engine, slots: &[(u32, u32)]) -> u32 {
-    let table = e.mem.alloc(0x400);
+    const TABLE_BYTES: u32 = 0x6d0 + 4;
+    let table = e.mem.alloc(TABLE_BYTES);
     for (slot, target) in slots {
         e.mem.set_u32(table + slot, *target);
     }
@@ -291,6 +297,22 @@ fn globals(e: &mut Engine) {
 fn bounce() {
     Diff::new(entry!(0x009b_8c90, run_009b88e0::bounce(Ptr) -> bool))
         .family(&AI)
+        .goes_by_address(&[
+            0x0040_3e20,
+            0x0040_8820,
+            0x0041_81e0,
+            0x0043_9180,
+            0x0043_9e90,
+            0x0043_d410,
+            0x0044_0460,
+            0x0046_1130,
+            0x0047_c850,
+            0x004a_3760,
+            0x004b_4500,
+            0x004b_46a0,
+            0x0069_ef80,
+            0x00a5_9c60,
+        ])
         .inputs(&[Input::Of(&[0, 1])])
         .goes_by_address(&[
             0x0082_56d0,
@@ -395,7 +417,6 @@ fn cut_doubles(e: &mut Engine) {
     e.register(0x0044_ddc0, |e, a| ret(e.mem.u32(a[0] + 8)));
     e.register(0x0087_7a30, |e, a| ret(e.mem.u32(a[0] + 4) + 4 * a[1]));
     e.register(0x0043_8170, |_, a| ret(a[0]));
-    e.register(0x008d_01e0, |_, _| st0(1.5));
     e.register(0x00a5_d2c0, |e, a| ret(e.mem.u32(a[0] + 0x1e4)));
     e.register(0x0043_b480, |_, _| ret(1));
     e.register(0x0043_b4a0, |e, a| ret(e.mem.u32(a[0] + 0x1e8)));
@@ -410,7 +431,9 @@ fn cut_doubles(e: &mut Engine) {
     e.register(0x009c_5ba0, |e, _| ret(e.mem.u32(0x7e14)));
     e.register(0x004a_3a20, |_, _| ret(0x99));
     e.register(0x008c_71b0, |_, a| ret(a[0]));
-    e.register(0x0096_69c0, |_, _| st0(2.0));
+    const BLEND_SETTING: u32 = 0x011c_e1d0;
+    const SETTING_DATA: u32 = 4;
+    e.mem.set_f32(BLEND_SETTING + SETTING_DATA, 1.0);
     e.register(0x009b_7010, |_, a| ret(a[1]));
     e.register(0x007a_f430, |e, _| ret(e.mem.u32(0x7e00)));
     e.register(0x0070_c440, |_, a| ret(a[1]));
@@ -420,7 +443,12 @@ fn cut_doubles(e: &mut Engine) {
     e.register(0x0050_8070, |_, _| st0(4.0));
     e.register(0x008d_8b80, |_, _| ret(0));
     // The hinge path of `hinge_and_test`, once the first ray hits, and the child-place step.
-    e.register(0x008c_dd90, |_, _| ret(0x7e40));
+    const SET_COLLECTOR: u32 = 0x004a_3fb0;
+    const COLLECTOR: u32 = 0xa8;
+    e.register(SET_COLLECTOR, |e, a| {
+        e.mem.set_u32(a[0] + COLLECTOR, a[1]);
+        ret(0)
+    });
     e.register(0x0046_0140, |_, a| ret(a[0] + 0x10));
     e.register(0x0072_6070, |_, _| ret(1));
     e.register(0x004a_46b0, |_, _| ret(0x7e60));
@@ -480,7 +508,7 @@ fn cut_doubles(e: &mut Engine) {
             0x004a_d050,
             0x004a_d240,
             0x004a_d270,
-            0x008b_6df0,
+            0x0057_3050,
             0x0045_0f90,
             0x0044_0490,
             0x004a_de40,
@@ -499,7 +527,6 @@ fn cut_doubles(e: &mut Engine) {
             0x004a_3da0,
             0x007f_68a0,
             0x004a_3f70,
-            0x004a_3fb0,
             0x004a_3a70,
             0x004a_3bc0,
             0x0057_5830,
@@ -535,16 +562,33 @@ fn scene(e: &mut Engine) -> Scene {
             (0x2bc, 0x72bc),
         ],
     );
+    const BASE: u32 = 0x20;
+    const SPEED: u32 = 0x68;
+    const MIX: u32 = 0xcc;
+    const SCALE_SPEED: u32 = 0xd0;
+    let base = e.mem.alloc(SPEED + 4);
+    e.mem.set_f32(base + SPEED, 3.0);
+    e.mem.set_u32(this + BASE, base);
+    e.mem.set_f32(this + MIX, 0.5);
+    e.mem.set_f32(this + SCALE_SPEED, 1.0);
     let node = object(e, &[(0xc, 0x700c)]);
     let children = object(e, &[(0xdc, 0x70dc), (0xb8, 0x70b8)]);
     e.mem.set_u32(this + 0x1f0, node);
     e.mem.set_u32(node + 0x1fc, children);
     let actor = object(e, &[(0x100, 0x7100), (0x1d0, 0x71d0)]);
+    const PROCESS: u32 = 0x68;
+    const GET_LIMB: u32 = 0x6d0;
+    const EMPTY_LIMB: u32 = 0x7100_06d0;
+    let process = object(e, &[(GET_LIMB, EMPTY_LIMB)]);
+    e.register(EMPTY_LIMB, |_, _| ret(0));
+    e.mem.set_u32(actor + PROCESS, process);
     e.mem.set_u32(actor + 0x1f4, 1);
     e.mem.set_u32(actor + 0x1e0, 1);
     let actor_node = object(e, &[(0x9c, 0x709c)]);
     e.mem.set_u32(actor + 0x1f0, actor_node);
     let limb = e.mem.alloc(0x200);
+    const SCALE: u32 = 0x98;
+    e.mem.set_f32(limb + SCALE, 1.5);
     e.mem.set_u32(actor_node + 0x1f8, limb);
     let clone = object(e, &[(0xc, 0x700c)]);
     e.mem.set_u32(limb + 0x1e4, clone);
@@ -578,6 +622,9 @@ fn scene(e: &mut Engine) -> Scene {
 }
 
 const CUT_TYPED: &[u32] = &[
+    0x0040_3e20,
+    0x0041_81e0,
+    0x0069_ef80,
     0x0082_56d0,
     0x0068_15c0,
     0x0072_6070,
@@ -665,6 +712,7 @@ fn hinge_helpers() {
     // The hinge constraint counts itself.
     Diff::new(entry!(0x009b_a410, run_009b88e0::hinge_constraint_construct(Ptr, u32) -> Ptr))
         .family(&AI)
+        .goes_by_address(&[0x00c8_9dd0])
         .setup(|e, _| {
             e.map(0x0126_8434 & !0xfff, 0x1000);
             e.map(0x0126_8188 & !0xfff, 0x1000);

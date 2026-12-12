@@ -132,6 +132,7 @@ fn persistent_link_object() {
         persistent::link_object(Ptr<persistent::NiPersistentSrcTextureRendererData>, Ptr)
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x00a8_9af0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
@@ -281,6 +282,7 @@ fn persistent_scalar_deleting_destructor() {
         >
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x00aa_1460])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -330,6 +332,7 @@ fn persistent_save_binary() {
         persistent::save_binary(Ptr<persistent::NiPersistentSrcTextureRendererData>, Ptr)
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x00a7_d1a0, 0x00a8_9af0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -358,6 +361,7 @@ fn persistent_load_binary() {
         persistent::load_binary(Ptr<persistent::NiPersistentSrcTextureRendererData>, Ptr)
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x00a7_ced0, 0x00ec_44d0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
@@ -413,6 +417,7 @@ fn persistent_get_viewer_strings() {
         persistent::get_viewer_strings(Ptr<persistent::NiPersistentSrcTextureRendererData>, Ptr)
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x0096_a610, 0x0096_ae90])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 9])])
     .setup(|e, c| {

@@ -47,6 +47,7 @@ fn particles_calculate_consistency() {
 fn particles_create_clone() {
     Diff::new(entry!(0x00a9_b250, particles::create_clone(Ptr, Ptr) -> Ptr))
         .family(&NIMAIN)
+        .goes_by_address(&[0x00aa_13e0])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -67,6 +68,7 @@ fn particles_create_clone() {
 fn particles_get_viewer_strings() {
     Diff::new(entry!(0x00a9_b2e0, particles::get_viewer_strings(Ptr, Ptr)))
         .family(&NIMAIN)
+        .goes_by_address(&[0x0096_ae90])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {

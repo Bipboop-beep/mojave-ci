@@ -293,12 +293,22 @@ fn form(e: &mut Engine, form_type: u8, id: u32) -> u32 {
     f
 }
 
-fn object(e: &mut Engine, form: u32, count: u16, level: u16, extra: u32) -> u32 {
+fn object(e: &mut Engine, item: u32, count: u16, level: u16, owner_id: u32) -> u32 {
     let o = block(e, 0xc);
-    e.mem.set_u32(o, form);
+    e.mem.set_u32(o, item);
     e.mem.set_u16(o + 4, count);
     e.mem.set_u16(o + 6, level);
-    e.mem.set_u32(o + 8, extra);
+    if owner_id != 0 {
+        const EXTRA_SIZE: u32 = 0xc;
+        const HEALTH: u32 = 8;
+        let extra = block(e, EXTRA_SIZE);
+        let owner = form(e, ITEM_TYPE, owner_id);
+        e.mem.set_u32(extra, owner);
+        e.mem.set_f32(extra + HEALTH, 0.75);
+        e.mem.set_u32(o + 8, extra);
+    } else {
+        e.mem.set_u32(o + 8, 0);
+    }
     o
 }
 
@@ -591,6 +601,7 @@ fn construct() {
 fn destruct() {
     Diff::new(entry!(0x0048_76d0, leveled_list::destruct(u32)))
         .forms()
+        .goes_by_address(&[0x0063_f7b0])
         .inputs(&[Input::Of(WITH_EMPTY_NODES)])
         .setup(|e, case| {
             world(e, 0);
@@ -618,6 +629,7 @@ fn clear_fields() {
 fn clear_data_component() {
     Diff::new(entry!(0x0048_7770, leveled_list::clear_data_component(u32)))
         .forms()
+        .goes_by_address(&[0x0063_f7b0])
         .inputs(&[Input::Of(WITH_EMPTY_NODES)])
         .setup(|e, case| {
             world(e, 0);
@@ -631,6 +643,7 @@ fn clear_data_component() {
 fn empty_lists() {
     Diff::new(entry!(0x0048_7900, leveled_list::empty_lists(u32)))
         .forms()
+        .goes_by_address(&[0x0063_f7b0])
         .inputs(&[Input::Of(WITH_EMPTY_NODES)])
         .setup(|e, case| {
             world(e, 0);
@@ -767,6 +780,7 @@ fn remove_script_added() {
     Diff::new(entry!(0x0048_7980, leveled_list::remove_script_added(u32)))
         .forms()
         .local_at(0x0090_5330, 1, 4)
+        .goes_by_address(&[0x0063_f7b0])
         .inputs(&[Input::Of(WITH_EMPTY_NODES), Input::Flag])
         .setup(|e, case| {
             world(e, 0);

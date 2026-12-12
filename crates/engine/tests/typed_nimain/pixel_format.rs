@@ -39,7 +39,6 @@ fn pixel_format_from_rgba_masks() {
         ) -> Ptr<NiPixelFormat>
     ))
     .family(&NIMAIN)
-    .translation_calls_plainly(&[0x00a7_cca0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[
         Input::Of(&[8, 16, 24, 32, 0]),

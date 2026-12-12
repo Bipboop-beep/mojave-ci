@@ -57,6 +57,7 @@ fn particles_data_create() {
         particles_data::create() -> Ptr<particles_data::NiParticlesData>
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x00aa_13e0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -74,6 +75,7 @@ fn particles_data_create_rotating() {
         particles_data::create_rotating() -> Ptr<particles_data::NiParticlesData>
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x00aa_13e0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .expect_stops(|c| c.word(0) == 0)
@@ -103,6 +105,7 @@ fn particles_data_scalar_deleting_destructor() {
         ) -> Ptr<particles_data::NiParticlesData>
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x00aa_1460])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -203,6 +206,7 @@ fn particles_data_save_binary() {
         particles_data::save_binary(Ptr<particles_data::NiParticlesData>, Ptr)
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x00a6_8520])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
@@ -234,6 +238,7 @@ fn particles_data_load_binary() {
         particles_data::load_binary(Ptr<particles_data::NiParticlesData>, Ptr)
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x00a4_1770, 0x00a6_7ea0, 0x00ec_61c0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[
         Input::Of(&[
@@ -288,6 +293,7 @@ fn particles_data_get_viewer_strings() {
         particles_data::get_viewer_strings(Ptr<particles_data::NiParticlesData>, Ptr)
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x0096_ae90])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {

@@ -220,7 +220,11 @@ pub fn add(e: &mut Engine, this: Ptr, world: Ptr) -> bool {
             let current = e.vcall(this.addr(), 0x94, &args![]).u32();
             if current != e.mem.u32(world.addr() + 8) {
                 e.vcall(this.addr(), 0xa0, &args![]);
-                process_entity(e, this, world.addr());
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c8_6940,
+                    process_entity(e, this, world.addr())
+                );
                 e.call(WORLD_ADD, &args![world, action]);
                 added = true;
             }

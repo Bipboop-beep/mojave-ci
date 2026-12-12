@@ -113,6 +113,7 @@ fn havok_object_scalar_deleting_destructor() {
         run_009b30b0::havok_object_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .family(&AI)
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         e.register(RELEASE, |_, _| Ret::default());
@@ -199,6 +200,7 @@ fn flame_update_rotation() {
         run_009b30b0::flame_update_rotation(Ptr)
     ))
     .family(&AI)
+    .goes_by_address(&[0x0043_b300, 0x0043_d410, 0x0046_1130, 0x0087_4480])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         e.map(EXTENT_SCALE & !0xfff, 0x1000);
@@ -284,6 +286,7 @@ fn object_entry() {
     const GET_ENTRY: u32 = 0x006a_b360;
     Diff::new(entry!(0x009b_aee0, run_009baee0::object_entry(Ptr) -> u32))
         .family(&AI)
+        .goes_by_address(&[0x006a_b360])
         .inputs(&[Input::Of(&[0, 0x5000, 0x5100])])
         .setup(|e, case| {
             e.register(HAS_FLAG, |_, a| {
@@ -333,6 +336,14 @@ fn refresh_model() {
     Diff::new(entry!(0x009b_af50, run_009baee0::refresh_model(Ptr, u32)))
         .family(&leaf::LEAVES)
         .goes_by_address(&[FLAG_TEST, 0x009b_aee0])
+        .goes_by_address(&[
+            0x0043_d410,
+            0x0048_cee0,
+            0x0066_b0d0,
+            0x009b_b240,
+            0x00a5_9c60,
+            0x00a5_a040,
+        ])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             e.map(GAME_TIME & !0xfff, 0x1000);

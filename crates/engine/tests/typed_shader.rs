@@ -4303,6 +4303,7 @@ impl Geometry for Diff {
             .ignore_calls(&[0x00b4_f5d0])
             .family(&render::RENDER)
             .goes_by_address(SET_UP_DISPATCH)
+            .goes_by_address(&[0x00c0_3180])
             .translation_calls_plainly(SET_UP_PLAIN)
             // The draw family's partition draw, skinned packer and strip lists, land toggles, fog
             // property and D3DX thunks, as in `common`.
@@ -4378,6 +4379,7 @@ fn setup_geometry_constants() {
         geometry::setup_geometry_constants(Ptr<_>, Ptr<_>)
     ))
     .geometry(&[0x00b7_c750], |g| vec![g.shader, g.block])
+    .goes_by_address(&[0x00ec_6054])
     .max_cases(240)
     .run()
     .assert_same();
@@ -4507,6 +4509,7 @@ fn eye_pos() {
             words.extend(matrix_words(g));
             words
         })
+        .goes_by_address(&[0x00ec_6054])
         .run()
         .assert_same();
 }
@@ -4555,6 +4558,7 @@ fn lights() {
             words.extend([g.transform(), g.pass_type, g.skin]);
             words
         })
+        .goes_by_address(&[0x00ec_6054])
         .run()
         .assert_same();
 }
@@ -4788,6 +4792,7 @@ fn lights_by_count_and_mode() {
                 words
             },
         )
+        .goes_by_address(&[0x00ec_6054])
         .run()
         .assert_same();
 }
@@ -4839,6 +4844,7 @@ fn ambient_emittance_luminance() {
         },
         |g, _| vec![g.shader, g.property, g.rendering, g.geometry, g.fog],
     )
+    .goes_by_address(&[0x0063_3b40, 0x00ec_6054])
     .float_sweep(2 * FLOAT_SWEEP)
     .run()
     .assert_same();
@@ -4916,6 +4922,7 @@ fn setup_geometry_constants_other_types() {
         |g, _| vec![g.shader, g.block],
     )
     .translation_calls_plainly(&[0x00b7_c750])
+    .goes_by_address(&[0x0063_3b40, 0x00ec_6054])
     .run()
     .assert_same();
 }
@@ -5249,6 +5256,7 @@ fn light_setup() {
                 vec![c.word(0), light, play_bits(c, 5)]
             },
         )
+        .goes_by_address(&[0x00ec_6054])
         .run()
         .assert_same();
 }
@@ -5352,6 +5360,7 @@ fn light_setup_luminance_zero() {
             },
             |g, c| vec![c.word(0), g.light, c.word(4)],
         )
+        .goes_by_address(&[0x00ec_6054])
         .float_sweep(0)
         .run()
         .assert_same();
@@ -5392,6 +5401,7 @@ fn render_standard_typed_setups() {
         batch::render_standard(Ptr<_>, u32, u32, u32)
     ))
     .set_ups()
+    .goes_by_address(&[0x00ec_6054])
     .inputs(&[
         Input::Of(&[0x10, 0x11, 6, 0x231, 0x1f7, 0x250]),
         Input::Of(&[0]),
@@ -5416,6 +5426,7 @@ fn render_skinned_typed_setups() {
         batch::render_skinned(Ptr<_>, u32, u32, u32)
     ))
     .set_ups()
+    .goes_by_address(&[0x00ec_6054])
     .inputs(&[
         Input::Of(&[0x10, 0x11, 6, 0x231]),
         Input::Of(&[1]),
@@ -9679,6 +9690,7 @@ fn no_lighting_texture_matrix() {
     ))
     .common()
     .main_thread(0)
+    .goes_by_address(&[0x00a8_8cd0])
     .inputs(NO_LIGHTING_TEXTURE_MATRIX)
     .setup(|e, c| {
         let w = world(e);
@@ -12222,6 +12234,7 @@ fn lighting30_material() {
     ))
     .common()
     .main_thread(0)
+    .goes_by_address(&[0x0063_3b40])
     .inputs(LIGHTING30_MATERIAL)
     .max_cases(200)
     .float_sweep(FLOAT_SWEEP)

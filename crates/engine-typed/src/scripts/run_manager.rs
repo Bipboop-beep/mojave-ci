@@ -83,7 +83,7 @@ pub fn report_error(e: &mut Engine, this: Ptr, script: Ptr, format: u32, rest: V
     }
     e.with_stack(0x108, |e, buffer| {
         e.call(VSPRINTF, &args![buffer, format, list]);
-        if console_echo(e) != 0 {
+        if engine_core::typed_call!(crate::scripts::FAMILY, 0x005e_23f0, console_echo(e)) != 0 {
             let text = e.call(IDENTITY, &args![buffer, 0u32]).u32();
             e.call(CONSOLE_PRINT, &args![text]);
         } else {

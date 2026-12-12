@@ -563,7 +563,11 @@ pub fn ragdoll_pass(e: &mut Engine, this: Ptr) {
                     actor_p2_frame::ragdoll_face_step(e, Ptr::new(actor), 1)
                 );
             } else if ragdoll_ok {
-                set_ragdoll_byte(e, Ptr::new(ragdoll), 1);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0096_cc80,
+                    set_ragdoll_byte(e, Ptr::new(ragdoll), 1)
+                );
             }
         }
         index = index.wrapping_add(1);
@@ -6723,7 +6727,11 @@ pub fn fn_009777a0(e: &mut Engine, this: Ptr) {
                     }
                     let actor = object;
                     let process = process_of(e, actor);
-                    let exposure = fn_00977c70(e, Ptr::new(process));
+                    let exposure = engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0097_7c70,
+                        fn_00977c70(e, Ptr::new(process))
+                    );
                     let address = typed_call!(
                         crate::game_update::FAMILY,
                         0x0040_3e20,

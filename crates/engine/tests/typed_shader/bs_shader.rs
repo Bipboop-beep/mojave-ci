@@ -95,6 +95,7 @@ fn bs_shader_create() {
     // The allocation succeeds or fails.
     Diff::new(entry!(0x00bb_0660, shader::bs_shader::make_shader_1e() -> Ptr<_>))
         .common()
+        .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             pages(e);
@@ -170,7 +171,7 @@ fn bs_shader_destroy_and_release() {
     ))
     .common()
     // The translation calls the destructor as a plain Rust function.
-    .translation_calls_plainly(&[0x00bb_0550])
+    .goes_by_address(&[0x00aa_1460])
     .inputs(&[Input::Of(&[0, 1, 0xffff_fffe])])
     .setup(|e, case| {
         pages(e);

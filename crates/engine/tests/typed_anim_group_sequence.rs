@@ -461,7 +461,6 @@ fn anim_group_sequence_save_size_this() {
         0x004e_fb10,
         animation::anim_group_sequence::save_size_this(u32) -> u16
     ))
-    .translation_calls_plainly(&[0x004e_faa0])
     .inputs(&[Input::Of(&[0x70, 0x71, 0])])
     .setup(|e, case| {
         e.map(0x011d_e000, 0x1000);
@@ -561,6 +560,7 @@ fn anim_group_sequence_load_from_buffer() {
         0x004e_fd10,
         animation::anim_group_sequence::load_from_buffer(u32, Ptr, f32)
     ))
+    .goes_by_address(&[0x0086_4980])
     .inputs(&[
         Input::Word,
         Input::Of(&[0x3f80_0000, 0x7f80_0001, 0x4040_0000]),
@@ -598,6 +598,7 @@ fn anim_group_sequence_save_game() {
         0x004e_fc90,
         animation::anim_group_sequence::save_game(Ptr, Ptr, f32)
     ))
+    .goes_by_address(&[0x0086_5e50])
     .inputs(&[Input::Of(&[0x3f80_0000, 0x7f80_0001])])
     .setup(|e, case| {
         let times = case.word(0);

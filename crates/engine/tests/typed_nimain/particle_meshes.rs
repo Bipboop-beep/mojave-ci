@@ -182,6 +182,7 @@ fn particle_meshes_update_downward_pass() {
         particle_meshes::update_downward_pass(Ptr<particle_meshes::NiParticleMeshes>, Ptr, u32)
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x00a5_9f90])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::F32, Input::Word])
     .setup(downward_setup)
@@ -196,6 +197,7 @@ fn particle_meshes_fn_00a98e50() {
         particle_meshes::fn_00a98e50(Ptr<particle_meshes::NiParticleMeshes>, Ptr, u32)
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x00a5_9fd0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::F32, Input::Word])
     .setup(downward_setup)
@@ -210,6 +212,7 @@ fn particle_meshes_create() {
         particle_meshes::create() -> Ptr<particle_meshes::NiParticleMeshes>
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x00aa_13e0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -236,6 +239,7 @@ fn particle_meshes_scalar_deleting_destructor() {
             -> Ptr<particle_meshes::NiParticleMeshes>
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x00aa_1460])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -258,7 +262,7 @@ fn particle_meshes_create_clone() {
         ) -> Ptr<particle_meshes::NiParticleMeshes>
     ))
     .family(&NIMAIN)
-    .translation_calls_plainly(&[0x00a9_b140])
+    .goes_by_address(&[0x00aa_13e0])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
@@ -282,6 +286,7 @@ fn particle_meshes_update_world_data() {
         particle_meshes::update_world_data(Ptr<particle_meshes::NiParticleMeshes>, Ptr)
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x00a2_9680, 0x00a5_a040, 0x00a6_8c60])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::F32, Input::Flag])
     .setup(|e, c| {
@@ -395,6 +400,7 @@ fn particle_meshes_get_viewer_strings() {
         particle_meshes::get_viewer_strings(Ptr<particle_meshes::NiParticleMeshes>, Ptr)
     ))
     .family(&NIMAIN)
+    .goes_by_address(&[0x0096_ae90])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {

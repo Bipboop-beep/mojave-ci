@@ -517,7 +517,11 @@ pub fn get_sequence_interpolator(e: &mut Engine, this: Ptr, begin: f32, end: f32
         e.call(DATA_GET_SEQUENCE_DATA, &args![data, begin, end, slot]);
         let sequence_data = e.mem.u32(slot.addr());
         let target = Ptr::new(interpolator);
-        set_data(e, target, sequence_data);
+        engine_core::typed_call!(
+            crate::animation::FAMILY,
+            0x00a3_f930,
+            set_data(e, target, sequence_data)
+        );
         e.mem
             .set_u16(interpolator.wrapping_add(LAST_ROTATE_INDEX), 0);
         e.mem
@@ -787,7 +791,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning_process: Ptr) -> Ptr {
     } else {
         0
     };
-    copy_members(e, this, Ptr::new(clone), cloning_process);
+    engine_core::typed_call!(
+        crate::animation::FAMILY,
+        0x00a4_0360,
+        copy_members(e, this, Ptr::new(clone), cloning_process)
+    );
     Ptr::new(clone)
 }
 

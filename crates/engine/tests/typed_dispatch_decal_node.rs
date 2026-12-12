@@ -238,6 +238,7 @@ fn decal_node_list_node_construct() {
         0x004e_e810,
         dispatch::decal_node::list_node_construct(Ptr) -> Ptr
     ))
+    .goes_by_address(&[0x0063_3c90])
     .inputs(&[Input::Word])
     .setup(|e, _case| {
         world(e);
@@ -254,7 +255,7 @@ fn decal_node_list_node_construct() {
 #[test]
 fn decal_node_construct() {
     Diff::new(entry!(0x004e_e050, dispatch::decal_node::construct(u32) -> u32))
-        .translation_calls_plainly(&[0x004e_e390])
+        .goes_by_address(&[0x00a5_ecb0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             world(e);
@@ -274,7 +275,7 @@ fn decal_node_scalar_deleting_destructor() {
         0x004e_e0e0,
         dispatch::decal_node::scalar_deleting_destructor(u32, u32) -> u32
     ))
-    .translation_calls_plainly(&[0x004e_e1e0, 0x004e_e2e0, 0x004e_e8a0, 0x004e_e360])
+    .goes_by_address(&[0x00aa_1460])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -293,7 +294,7 @@ fn decal_node_construct_from() {
         0x004e_e120,
         dispatch::decal_node::construct_from(u32, u32, u8) -> u32
     ))
-    .translation_calls_plainly(&[0x004e_e390])
+    .goes_by_address(&[0x0043_d410, 0x00a5_9c60, 0x00a5_ecb0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         world(e);
@@ -311,7 +312,7 @@ fn decal_node_construct_from() {
 #[test]
 fn decal_node_destructor() {
     Diff::new(entry!(0x004e_e1e0, dispatch::decal_node::destructor(u32)))
-        .translation_calls_plainly(&[0x004e_e2e0, 0x004e_e8a0, 0x004e_e360])
+        .goes_by_address(&[0x004a_4460, 0x00a5_e930])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             world(e);
@@ -334,6 +335,7 @@ fn decal_node_release_object() {
         0x004e_e2e0,
         dispatch::decal_node::release_object(u32)
     ))
+    .goes_by_address(&[0x0045_cec0, 0x0063_1620, 0x0063_3c90])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         world(e);
@@ -351,7 +353,7 @@ fn decal_node_free_list() {
         0x004e_e360,
         dispatch::decal_node::free_list(Ptr, u32) -> Ptr
     ))
-    .translation_calls_plainly(&[0x004e_e840])
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -369,7 +371,7 @@ fn decal_node_make_decal_list() {
         0x004e_e390,
         dispatch::decal_node::make_decal_list(u32)
     ))
-    .translation_calls_plainly(&[0x004e_e810])
+    .goes_by_address(&[0x0040_1000, 0x004e_e440])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -394,7 +396,7 @@ fn decal_node_attach_child() {
         0x004e_e450,
         dispatch::decal_node::attach_child(u32, u32, u8)
     ))
-    .translation_calls_plainly(&[0x004e_e4b0])
+    .goes_by_address(&[0x00a5_9d30, 0x00a5_ed10])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -440,6 +442,7 @@ fn decal_node_attach_child_ov2() {
         0x004e_e4d0,
         dispatch::decal_node::attach_child_ov2(u32, u32, u8)
     ))
+    .goes_by_address(&[0x00a5_ed10])
     .inputs(&[Input::Word, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -458,6 +461,7 @@ fn decal_node_remove_object() {
         0x004e_e4f0,
         dispatch::decal_node::remove_object(u32, u32)
     ))
+    .goes_by_address(&[0x0045_cec0, 0x0063_1620, 0x0063_3c90])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         world(e);
@@ -477,7 +481,7 @@ fn decal_node_detach_object() {
         0x004e_e5d0,
         dispatch::decal_node::detach_object(u32, u32, u32)
     ))
-    .translation_calls_plainly(&[0x004e_e4f0])
+    .goes_by_address(&[0x00a5_e780])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, _case| {
         world(e);
@@ -501,7 +505,7 @@ fn decal_node_detach_with_holder() {
         0x004e_e560,
         dispatch::decal_node::detach_with_holder(u32, u32)
     ))
-    .translation_calls_plainly(&[0x004e_e5d0])
+    .goes_by_address(&[0x0045_cec0, 0x0063_3c90])
     .inputs(&[Input::Word])
     .setup(|e, _case| {
         world(e);
@@ -524,6 +528,7 @@ fn decal_node_on_visible() {
         0x004e_e610,
         dispatch::decal_node::on_visible(u32, u32)
     ))
+    .goes_by_address(&[0x0045_cec0, 0x004a_4460, 0x0063_3c90])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Word])
     .setup(|e, case| {
         world(e);
@@ -547,7 +552,7 @@ fn decal_node_create_clone() {
         0x004e_e6f0,
         dispatch::decal_node::create_clone(u32, u32) -> u32
     ))
-    .translation_calls_plainly(&[0x004e_e050, 0x004e_e390])
+    .goes_by_address(&[0x00aa_13e0])
     .inputs(&[Input::Word, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -568,6 +573,7 @@ fn decal_node_clear_and_detach() {
         0x004e_e770,
         dispatch::decal_node::clear_and_detach(u32)
     ))
+    .goes_by_address(&[0x0043_b480])
     .inputs(&[Input::Of(&[0, 1, 3])])
     .setup(|e, case| {
         world(e);
@@ -587,7 +593,6 @@ fn decal_node_clear_and_detach() {
 #[test]
 fn decal_node_clear_all_nodes() {
     Diff::new(entry!(0x004e_e7d0, dispatch::decal_node::clear_all_nodes()))
-        .translation_calls_plainly(&[0x004e_e770])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             world(e);
@@ -616,7 +621,7 @@ fn decal_node_clear_all_nodes() {
 #[test]
 fn decal_node_remove_head() {
     Diff::new(entry!(0x004e_e8a0, dispatch::decal_node::remove_head(Ptr)))
-        .translation_calls_plainly(&[0x004e_e360])
+        .goes_by_address(&[0x0066_b0d0, 0x006e_5cc0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             world(e);
@@ -648,6 +653,7 @@ fn decal_node_remove_head() {
 #[test]
 fn decal_node_destroy_list() {
     Diff::new(entry!(0x004e_e840, dispatch::decal_node::destroy_list(Ptr)))
+        .goes_by_address(&[0x0045_cec0])
         .inputs(&[Input::Word])
         .setup(|e, _case| {
             world(e);

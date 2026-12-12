@@ -160,6 +160,7 @@ fn effects_life() {
             shader::effects::property_delete(Ptr<_>, u32) -> Ptr<_>
         ))
         .common()
+        .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Of(&FLAGS)])
         .setup(|e, case| {
             world(e);

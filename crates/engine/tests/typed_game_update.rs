@@ -8035,7 +8035,7 @@ fn grid_cell_array_destructor_chain() {
         grid_cell_array::grid_cell_array_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .grid_common()
-    .translation_calls_plainly(&[0x004b_a400, 0x004b_a600, 0x004b_aec0, 0x0055_9450])
+    .translation_calls_plainly(&[0x0055_9450])
     .goes_by_address(&[0x0055_9450])
     .inputs(&[Input::Of(GRID_SIDES_AND_COORDS), Input::Flag])
     .setup(|e, case| {
@@ -8049,7 +8049,7 @@ fn grid_cell_array_destructor_chain() {
         grid_cell_array::grid_cell_array_destructor_body(u32)
     ))
     .grid_common()
-    .translation_calls_plainly(&[0x004b_a600, 0x004b_aec0, 0x0055_9450])
+    .translation_calls_plainly(&[0x0055_9450])
     .goes_by_address(&[0x0055_9450])
     .inputs(&[Input::Of(GRID_SIDES_AND_COORDS)])
     .setup(|e, case| {
@@ -8227,7 +8227,6 @@ fn grid_cell_array_clear_move_and_swap() {
         grid_cell_array::grid_cell_array_move_item(u32, u32, u32, u32, u32)
     ))
     .grid_common()
-    .translation_calls_plainly(&[0x004b_a4e0])
     .goes_by_address(&[0x004b_a4e0])
     .max_cases(3 * 4 * 4 * 2)
     .inputs(&[
@@ -8249,7 +8248,6 @@ fn grid_cell_array_clear_move_and_swap() {
         grid_cell_array::grid_cell_array_swap_item(u32, u32, u32, u32, u32)
     ))
     .grid_common()
-    .translation_calls_plainly(&[0x004b_a4e0])
     .goes_by_address(&[0x004b_a4e0])
     .max_cases(3 * 4 * 4)
     .inputs(&[
@@ -8315,7 +8313,6 @@ fn grid_cell_array_walks() {
         .assert_same();
     Diff::new(entry!(0x004b_ad40, grid_cell_array::fn_004bad40(u32)))
         .grid_common()
-        .translation_calls_plainly(&[0x004b_ae00])
         .goes_by_address(&[0x004b_ae00])
         .inputs(&[Input::Of(&[2, 3]), Input::Flag])
         .setup(|e, case| {
