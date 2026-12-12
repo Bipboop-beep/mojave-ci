@@ -11,6 +11,7 @@ pub const MEMORY_MANAGER_FREE: u32 = 0x00aa_4060;
 const NODE_VTABLE: u32 = 0x0301_0000;
 const SHAPE_VTABLE: u32 = 0x0301_0200;
 const WORLD_VTABLE: u32 = 0x0301_0400;
+const ORDINARY_GEOMETRY_VTABLE: u32 = 0x0301_0800;
 const QUEUE_ARRAY_VTABLE: u32 = 0x0301_0600;
 const AS_NODE: u32 = 0x0301_1000;
 const AS_SHAPE: u32 = 0x0301_1004;
@@ -501,6 +502,14 @@ pub fn take_lod_fixes_seam(e: &mut Engine, seam: u32) {
     );
 }
 
+/// A geometry that is no segmented tri-shape and has no shader property: [`shape`] with the
+/// slot answering as a segmented tri-shape answering null.
+pub fn ordinary_geometry(e: &mut Engine) -> Ptr {
+    let geometry = shape(e);
+    e.mem.set_u32(geometry.addr(), ORDINARY_GEOMETRY_VTABLE);
+    geometry
+}
+
 pub fn shape(e: &mut Engine) -> Ptr {
     let shape = storage(e, 0x140);
     e.mem.set_u32(shape, SHAPE_VTABLE);
@@ -777,6 +786,8 @@ fn install_data(e: &mut Engine) {
     shape_slots[slot_index(SLOT_AS_GEOMETRY)] = AS_SHAPE;
     shape_slots[slot_index(SLOT_AS_SEGMENTED_TRI_SHAPE)] = AS_SHAPE;
     e.put_vtable(SHAPE_VTABLE, &shape_slots);
+    shape_slots[slot_index(SLOT_AS_SEGMENTED_TRI_SHAPE)] = NOT_NODE;
+    e.put_vtable(ORDINARY_GEOMETRY_VTABLE, &shape_slots);
     let mut world_slots = [0; 0x4d];
     world_slots[slot_index(SLOT_FORM_NAME)] = GET_WORLD_NAME;
     e.put_vtable(WORLD_VTABLE, &world_slots);

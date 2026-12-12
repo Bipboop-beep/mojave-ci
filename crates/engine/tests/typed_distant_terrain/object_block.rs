@@ -15,8 +15,8 @@ use engine_typed::{
 };
 
 use super::world::{
-    crt_thread, empty_child_slot, ni_allocator, scene_object, shape, storage, take_lod_fixes_seam,
-    World,
+    crt_thread, empty_child_slot, ni_allocator, ordinary_geometry, scene_object, shape, storage,
+    take_lod_fixes_seam, World,
 };
 use crate::world::free_allocation;
 use crate::world::{GET_CURRENT_THREAD_ID, MEMORY_MANAGER_ALLOCATE, MEMORY_MANAGER_FREE};
@@ -1955,9 +1955,9 @@ fn prepares_stinger_leaf_geometry_and_skips_empty_children() {
 /// geometry without one is never drawn.
 const GEOMETRY_SHADER: u32 = 0xc0;
 
-/// A block whose scene node holds three geometries and an empty slot before the last two (the
-/// child array's used length 4, its occupied count 3), the first its mesh, none
-/// prepared or shaded; with `row`, the row `NV_LOD_FIXES_INSTALLED` takes the prepare's seam
+/// A block whose scene node holds a segmented tri-shape mesh, a second segmented tri-shape and an
+/// ordinary geometry without a shader property, with an empty slot before the last two (the
+/// child array's used length 4, its occupied count 3), none prepared or shaded; with `row`, the row `NV_LOD_FIXES_INSTALLED` takes the prepare's seam
 /// (`006f67d7`).
 fn every_shape_block(
     e: &mut Engine,
@@ -1972,8 +1972,8 @@ fn every_shape_block(
     crate::node_pool(e);
     let shapes = [
         fixture_geometry(e, false),
-        fixture_geometry(e, false),
         fixture_geometry(e, true),
+        ordinary_geometry(e),
     ];
     let spare = shape(e);
     let scene = scene_object(e, &[shapes[0], spare, shapes[1], shapes[2]]);
@@ -1995,7 +1995,8 @@ fn every_shape_block(
 }
 
 /// LOD Fixes and Improvements built in: without its row only the block's mesh gets a shader and
-/// goes to the renderer, as in the original; with it every geometry of the block's node does.
+/// goes to the renderer, as in the original; with it the block's other segmented tri-shape does
+/// too, and its ordinary geometry sibling, which has no shader property, is left alone.
 #[test]
 fn prepares_every_shape_of_the_block_only_with_lod_fixes() {
     let seen = Rc::new(Cell::new(0));
@@ -2031,7 +2032,7 @@ fn prepares_every_shape_of_the_block_only_with_lod_fixes() {
         let (block, shapes) = every_shape_block(&mut e, rendered.clone(), row);
         e.call(0x006f_66e0, &[block.addr()]);
         let shaded = shapes.map(|geometry| e.mem.u32(geometry.addr() + GEOMETRY_SHADER) != 0);
-        assert_eq!(shaded, [true, row, row], "row {row}");
-        assert_eq!(rendered.get(), if row { 3 } else { 1 });
+        assert_eq!(shaded, [true, row, false], "row {row}");
+        assert_eq!(rendered.get(), if row { 2 } else { 1 });
     }
 }

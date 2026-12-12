@@ -797,9 +797,10 @@ pub fn fn_006f66e0(e: &mut Engine, this: Ptr) {
 /// its mesh is, before it; the mesh's own visibility update then covers them too.
 const EVERY_SHAPE_PREPARED_SITE: u32 = 0x006f_67d7;
 
-/// The geometries of the block's scene node (`006f5800(block, 0)`, answering as a node at its
-/// slot +0xC) other than `first`, in the node's order: its children (`0043b480` slots, `0045bc00`)
-/// that are not null and answer as geometry (slot +0x18). The shapes the row
+/// The segmented tri-shapes of the block's scene node (`006f5800(block, 0)`, answering as a node
+/// at its slot +0xC) other than `first`, in the node's order: its children (`0043b480` slots,
+/// `0045bc00`) that are not null and answer as a segmented tri-shape (slot +0x28), the only
+/// shapes the mod prepares (an ordinary geometry sibling may have no shader property). The shapes the row
 /// `NV_LOD_FIXES_INSTALLED` prepares and segments with the block's mesh; none without a node.
 pub(crate) fn other_shapes(e: &mut Engine, block: u32, first: u32) -> Vec<u32> {
     let node = e.call(BLOCK_SCENE_NODE_006F5800, &args![block, 0u32]).u32();
@@ -816,7 +817,9 @@ pub(crate) fn other_shapes(e: &mut Engine, block: u32, first: u32) -> Vec<u32> {
         let child = e.call(NODE_FIND_MESH, &args![node, index]).u32();
         if child != 0
             && child != first
-            && e.vcall(child, OBJECT_SLOT_AS_GEOMETRY, &args![]).u32() != 0
+            && e.vcall(child, OBJECT_SLOT_AS_SEGMENTED_TRI_SHAPE, &args![])
+                .u32()
+                != 0
         {
             shapes.push(child);
         }
@@ -1211,6 +1214,7 @@ const TES_IS_CELL_LOADED: u32 = 0x0045_11e0;
 const CELL_ALL_3D_FADING_IN: u32 = 0x0055_7d30;
 /// The object's slot (+0x18) that answers it as geometry.
 const OBJECT_SLOT_AS_GEOMETRY: u32 = 0x18;
+const OBJECT_SLOT_AS_SEGMENTED_TRI_SHAPE: u32 = 0x28;
 /// `QueuedFile::Cancel` (`00c3cb70`, engine map; `RET 8`).
 const QUEUED_FILE_CANCEL: u32 = 0x00c3_cb70;
 

@@ -1147,10 +1147,11 @@ fn create_lod_property(e: &mut Engine) -> u32 {
     property
 }
 
-/// The geometries of the block's scene node (`006f5800(block, false)`, answering as a node)
-/// other than `first`, in the node's order: its children over the child array's used length
+/// The segmented tri-shapes of the block's scene node (`006f5800(block, false)`, answering as a
+/// node) other than `first`, in the node's order: its children over the child array's used length
 /// (`0043b480`, the bound `0045bc00` checks, empty slots included) that are not null and answer
-/// as geometry. The shapes the row `NV_LOD_FIXES_INSTALLED` (LOD Fixes and Improvements built in)
+/// as a segmented tri-shape (slot `0x28`, the only shapes the mod prepares: an ordinary geometry
+/// sibling may have no shader property). The shapes the row `NV_LOD_FIXES_INSTALLED` (LOD Fixes and Improvements built in)
 /// prepares and segments with the block's mesh, at [`LOD_SHAPES_PREPARED_SITE`] and
 /// `LOD_SHAPES_SEGMENTED_SITE`; none without a node.
 pub(super) fn other_shapes(
@@ -1179,7 +1180,10 @@ pub(super) fn other_shapes(
             0x0045_bc00,
             multibound::getters::node_child(e, node, index)
         );
-        if child != 0 && child != first && e.vcall(child, SLOT_AS_GEOMETRY, &args![]).u32() != 0 {
+        if child != 0
+            && child != first
+            && e.vcall(child, SLOT_AS_SEGMENTED_TRI_SHAPE, &args![]).u32() != 0
+        {
             shapes.push(child);
         }
     }
