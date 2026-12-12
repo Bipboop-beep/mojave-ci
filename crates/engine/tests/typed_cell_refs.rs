@@ -4431,6 +4431,8 @@ const BATCH_NATIVES: &[u32] = &[
     0x0045_23e0,
     0x0045_2440,
     0x0045_3490,
+    0x0056_f700,
+    0x0057_0f70,
 ];
 
 /// The scene family's functions these tests reach through `typed_call!`: their own tests run them,

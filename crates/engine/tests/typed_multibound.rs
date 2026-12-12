@@ -849,7 +849,7 @@ fn multibound_make_room() {
         .goes_by_address(BATCH_NATIVES)
         .family(&multibound::MULTIBOUND)
         // The reference's angles (`extra_data`) and the absolute value (`pathing`), stood in for.
-        .goes_by_address(&[0x0043_0830, 0x0040_8840])
+        .goes_by_address(&[0x0043_0830, 0x0040_8840, 0x0056_fa00])
         .max_cases(3 * cases.len())
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1, 2])])
         .setup(move |e, c| {

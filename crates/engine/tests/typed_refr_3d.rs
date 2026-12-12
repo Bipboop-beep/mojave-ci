@@ -1557,6 +1557,62 @@ fn set_3d_tes_object_refr_get_tes_model() {
 // ── equip.rs tests ──────────────────────────────────────────────────────────
 
 #[test]
+fn equip_passes_the_actor_and_model_to_the_jip_hook() {
+    use engine_core::extend::jip_patches::{FIXES, INSTALLED};
+
+    const EQUIP: u32 = 0x0057_19ed;
+    const LOADED_DATA: u32 = 0x64;
+    const BIPED_SIZE: u32 = 0x80;
+    const ITEM_SIZE: u32 = 0x100;
+    const MODE: u32 = CONTROL + 0x40;
+    const TRACE: u32 = CONTROL + 0x44;
+    const PART: u32 = 0x3c;
+
+    fn equip_hook(e: &mut Engine, args: &[u32]) -> Option<u32> {
+        let [reference, actor, item, biped, slots] = args else {
+            panic!("expected the five equip arguments");
+        };
+        assert_eq!(actor, reference);
+        assert_eq!(*biped, e.mem.u32(*actor + R_BIPED));
+        assert_eq!(*slots, 0);
+        for (i, &word) in args.iter().enumerate() {
+            e.mem.set_u32(TRACE + 4 * i as u32, word);
+        }
+        match e.mem.u32(MODE) {
+            0 => None,
+            1 => Some(0),
+            _ => Some(*item + PART),
+        }
+    }
+
+    Diff::new(entry!(0x0057_1760, equip::fn_00571760(Ptr, u32)))
+        .in_world()
+        .inputs(&[
+            Input::Of(&[0, INSTALLED, FIXES, INSTALLED | FIXES]),
+            Input::Of(&[0, 1, 2]),
+            Input::Flag,
+        ])
+        .setup(|e, case| {
+            let r = actor(e, 1);
+            let node = scene_node(e, r);
+            e.mem.set_u32(r + LOADED_DATA, node);
+            let biped = if case.word(2) != 0 {
+                e.mem.alloc(BIPED_SIZE)
+            } else {
+                0
+            };
+            e.mem.set_u32(r + R_BIPED, biped);
+            let item = e.mem.alloc(ITEM_SIZE);
+            e.mem.set_u32(MODE, case.word(1));
+            e.set_jip_patches(case.word(0));
+            e.on_site_for_test(EQUIP, equip_hook);
+            vec![r, item]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
 fn equip_fn_00571760() {
     Diff::new(entry!(0x0057_1760, equip::fn_00571760(Ptr, u32)))
         .in_world()

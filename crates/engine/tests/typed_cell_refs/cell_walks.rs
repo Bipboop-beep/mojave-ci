@@ -127,7 +127,7 @@ const R_START_CELL: u32 = 0x10c;
 const R_START_WORLD: u32 = 0x110;
 const R_SHOULD_DELETE: u32 = 0x114;
 const R_TELEPORT: u32 = 0x118;
-const R_DISTANCE: u32 = 0x120;
+const LOCATION: u32 = 0x30;
 const R_TIME_OK: u32 = 0x12c;
 const R_HELD: u32 = 0x130;
 const R_DESTRUCTIBLE: u32 = 0x134;
@@ -168,8 +168,7 @@ const WORLDS: [u32; 2] = [0x0712_0000, 0x0712_0100];
 const KINDS: [u8; 12] = [
     0x1c, 0x1c, 0x1b, 0x1b, 0x1d, 0x26, 0x20, 0x2a, 0x2b, 0x1e, 0x15, 0x29,
 ];
-/// The limits the range walks are given (bits): `FLT_MAX`, ordinary, 2^24 (whose room after a
-/// distance of `0.5 + 2^-40` rounds differently at 24 and 53 bits), a signalling and a quiet NaN.
+/// Range limits include the tie at 2^24, FLT_MAX, and signalling and quiet NaNs.
 const LIMITS: &[u32] = &[
     0x7f7f_ffff,
     0x461c_4000,
@@ -177,13 +176,7 @@ const LIMITS: &[u32] = &[
     0x7f80_0001,
     0x7fc0_0000,
 ];
-/// The distances (`ST0`) the references keep.
-const DISTANCES_BITS: [u64; 4] = [
-    0x3fe0_0000_0000_1000, // 0.5 + 2^-40
-    0x4059_1000_0000_0001,
-    0x4008_0000_0000_0000,
-    0x4202_a05f_2000_0000,
-];
+const REFERENCE_X: [f32; 4] = [0.5, 100.25, 3.0, 1.0e10];
 /// The positions' x and y: inside the cell at grid (1, 2) or not.
 const XS: [u32; 4] = [0x459c_4400, 0x460c_a100, 0xc2c8_0000, 0x4580_0000];
 const YS: [u32; 2] = [0x460c_a300, 0x463b_8000];
@@ -311,10 +304,6 @@ fn stand_ins(e: &mut Engine) {
         ret(u32::from((0..3).all(|i| {
             e.mem.u32(a[0] + 4 * i) == e.mem.u32(a[1] + 4 * i)
         })))
-    });
-    e.register(0x0057_2380, |e, a| Ret {
-        st0: f64::from_bits(e.mem.u64(a[0] + R_DISTANCE)),
-        ..Ret::default()
     });
     e.register(CALLBACK, |e, a| {
         count::<CALLBACKS>(e, a);
@@ -624,8 +613,8 @@ fn reference(e: &mut Engine, d: &mut Draw, vt: u32, markers: &[u32], cells: [u32
         r + R_ZONE,
         [0, 0x0714_0000, 0x0714_0100][d.next(3) as usize],
     );
-    e.mem
-        .set_u64(r + R_DISTANCE, DISTANCES_BITS[d.next(4) as usize]);
+    let x = REFERENCE_X[d.next(4) as usize];
+    words(e, r + LOCATION, &[x.to_bits(), 0, 0]);
     words(
         e,
         r + R_POSITION,
@@ -849,6 +838,9 @@ impl WalksCase for Diff {
             .family(&leaf::LEAVES)
             // The other families' functions run as their translations or stand in.
             .goes_by_address(&[
+                0x0057_2230,
+                0x0057_2270,
+                0x0057_2380,
                 0x0088_1c90,
                 0x0087_f4a0,
                 0x0054_1ac0,
@@ -1001,25 +993,28 @@ fn references_in_range_through_doors() {
     .assert_same();
 }
 
-/// The room a door leaves at 2^24 less `0.5 + 2^-40`, under each thread's control word: the native
-/// side stores what the translation stores.
+/// The distance query stores its root as a single. Test both sides of the
+/// half-unit tie below 2^24 with the real position and distance queries.
 #[test]
 fn references_in_range_through_doors_rounds_the_room_by_thread() {
-    for control in [MAIN_THREAD, OTHER_THREADS] {
+    const ROUNDING_BY_THREAD: [u16; 5] = [MAIN_THREAD, OTHER_THREADS, 0x047f, 0x087f, 0x0c7f];
+    for control in ROUNDING_BY_THREAD {
         Diff::new(entry!(
             0x0054_d4b0,
             cell_walks::references_in_range_through_doors(u32, u32, f32, u32, f32, u32, u32) -> bool
         ))
         .walks_case()
         .control_words(&[control])
-        .inputs(&[Input::Of(SEEDS)])
+        .inputs(&[Input::Of(SEEDS), Input::Flag])
         .setup(|e, case| {
             let w = world(e, case.word(0), false);
             walk_state(e, 0, &w);
-            for r in w.refs.iter().filter(|r| **r != 0) {
-                e.mem.set_u64(r + R_DISTANCE, DISTANCES_BITS[0]);
-            }
             let (a, b) = points(e, 2);
+            words(e, a, &[0; 3]);
+            let x = 0.5f32.to_bits() + case.word(1);
+            for r in w.refs.iter().filter(|r| **r != 0) {
+                words(e, r + LOCATION, &[x, 0, 0]);
+            }
             vec![
                 w.cell,
                 a,

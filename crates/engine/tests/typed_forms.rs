@@ -6865,6 +6865,7 @@ const OB_BY_ADDRESS: &[u32] = &[
     0x0045_bc00,
     0x0092_c870,
     0x00a5_9c60,
+    0x0057_15d0,
 ];
 
 fn ob_answer_at(addr: u32) -> u32 {
@@ -12071,6 +12072,7 @@ const PL_BY_ADDRESS: &[u32] = &[
     0x0041_c8d0,
     0x0070_3180,
     0x0093_44a0,
+    0x0057_1600,
 ];
 
 fn pl_word(e: &Engine, at: u32) -> u32 {
