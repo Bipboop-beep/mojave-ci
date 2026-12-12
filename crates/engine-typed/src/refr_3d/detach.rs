@@ -6,10 +6,6 @@ use super::{
     GLOBAL_PORTAL_MARKER_BASE, GLOBAL_TES,
 };
 
-// Translated from 0056fcb0 (decompiled, FalloutNV.exe 1.4.0.525)
-/// Takes a reference out of everything that tracks its 3D, before the 3D is
-/// dropped (`Set3D` with a null node calls it). Does nothing when the
-/// reference has no node (virtual at `+0x1d0`).
 // Typed from 0056fcb0
 pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
     let me = this.addr();
@@ -20,13 +16,25 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
     if base_form(e, me) != 0 {
         let base = base_form(e, me);
         if form_type(e, base) == 0x23 {
-            e.call(0x0045_ce60, &args![tes]);
+            typed_call!(
+                crate::game_update::FAMILY,
+                0x0045_ce60,
+                crate::game_update::tes_settings::counter_down(e, crate::word_as(tes))
+            );
         }
     }
-    e.call(0x0056_5670, &args![me]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_5670,
+        crate::cell_refs::refr_animation::map_remove(e, crate::word_as(me))
+    );
     e.call(0x0057_b520, &args![me, 0u32]);
     let extra = extra_list(e, me);
-    let mut rooms = e.call(0x0042_0770, &args![extra]).u32();
+    let mut rooms = typed_call!(
+        crate::extra_data::FAMILY,
+        0x0042_0770,
+        crate::extra_data::rooms::room_list(e, crate::word_as(extra))
+    );
     while rooms != 0 && node_item(e, rooms) != 0 {
         let other = node_item(e, rooms);
         if e.call(0x0056_99b0, &args![me]).u32() != 0
@@ -34,13 +42,33 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
         {
             with_frame(e, |e, f| {
                 let own_room = e.call(0x0056_99b0, &args![me]).u32();
-                let data = e.call(0x0066_29f0, &args![own_room]).u32();
-                e.call(0x0063_3c90, &args![f.at(-0x60), data]);
+                let data = typed_call!(
+                    crate::multibound::FAMILY,
+                    0x0066_29f0,
+                    crate::multibound::getters::multibound_of(e, crate::word_as(own_room))
+                );
+                typed_call!(
+                    crate::animation::FAMILY,
+                    0x0063_3c90,
+                    crate::animation::queued::pointer_init(
+                        e,
+                        crate::word_as(f.at(-0x60)),
+                        crate::word_as(data)
+                    )
+                );
                 let other_room = e.call(0x0056_99b0, &args![other]).u32();
                 let list = e.call(0x0045_c650, &args![other_room]).u32();
                 e.call(0x0057_c5d0, &args![list, f.at(-0x64), f.at(-0x60)]);
-                e.call(0x0045_cec0, &args![f.at(-0x64)]);
-                e.call(0x0045_cec0, &args![f.at(-0x60)]);
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0045_cec0,
+                    crate::dispatch::refs::release_held(e, crate::word_as(f.at(-0x64)))
+                );
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0045_cec0,
+                    crate::dispatch::refs::release_held(e, crate::word_as(f.at(-0x60)))
+                );
             });
         }
         rooms = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, rooms));
@@ -48,14 +76,34 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
     // the portal marker
     if base_form(e, me) == e.global::<u32>(GLOBAL_PORTAL_MARKER_BASE) {
         let extra = extra_list(e, me);
-        let _portal = e.call(0x0042_0dd0, &args![extra]).u32();
+        let _portal = typed_call!(
+            crate::extra_data::FAMILY,
+            0x0042_0dd0,
+            crate::extra_data::rooms::portal(e, crate::word_as(extra))
+        );
         if base_form(e, me) == e.global::<u32>(GLOBAL_PORTAL_MARKER_BASE) {
             for side in 0..2u32 {
                 let extra = extra_list(e, me);
-                let room = e.call(0x0042_0bc0, &args![extra, side]).u32();
+                let room = typed_call!(
+                    crate::extra_data::FAMILY,
+                    0x0042_0bc0,
+                    crate::extra_data::rooms::portal_word(
+                        e,
+                        crate::word_as(extra),
+                        crate::word_as(side)
+                    )
+                );
                 if room != 0 {
                     let room_extra = extra_list(e, room);
-                    e.call(0x0042_0da0, &args![room_extra, me]);
+                    typed_call!(
+                        crate::extra_data::FAMILY,
+                        0x0042_0da0,
+                        crate::extra_data::rooms::remove_portal(
+                            e,
+                            crate::word_as(room_extra),
+                            crate::word_as(me)
+                        )
+                    );
                 }
             }
         }
@@ -65,22 +113,56 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
         let base = base_form(e, me);
         if form_type(e, base) == 0x1e {
             let extra = extra_list(e, me);
-            let mut lit = e.call(0x0041_f810, &args![extra]).u32();
-            let stored = e.call(0x0057_25f0, &args![me]).u32();
+            let mut lit = typed_call!(
+                crate::extra_data::FAMILY,
+                0x0041_f810,
+                crate::extra_data::rooms::lit_water_refs(e, crate::word_as(extra))
+            );
+            let stored = typed_call!(
+                crate::game_update::FAMILY,
+                0x0057_25f0,
+                crate::game_update::cell_frame::reference_light(e, crate::word_as(me))
+            );
             while lit != 0 && node_item(e, lit) != 0 {
                 let item = node_item(e, lit);
                 let item_extra = extra_list(e, item);
-                e.call(0x0041_f840, &args![item_extra, me, 0u32]);
+                typed_call!(
+                    crate::extra_data::FAMILY,
+                    0x0041_f840,
+                    crate::extra_data::rooms::set_water_light_ref(
+                        e,
+                        crate::word_as(item_extra),
+                        crate::word_as(me),
+                        false
+                    )
+                );
                 if stored != 0
                     && typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, stored)) != 0
                 {
                     let object = node_item(e, lit);
                     let node = node_of(e, object);
-                    if node != 0 && e.call(0x0070_ec90, &args![tes]).u32() != 0 {
+                    if node != 0
+                        && typed_call!(
+                            crate::multibound::FAMILY,
+                            0x0070_ec90,
+                            crate::multibound::getters::word_at_64(e, crate::word_as(tes))
+                        ) != 0
+                    {
                         let item = node_item(e, lit);
-                        let manager = e.call(0x0070_ec90, &args![tes]).u32();
+                        let manager = typed_call!(
+                            crate::multibound::FAMILY,
+                            0x0070_ec90,
+                            crate::multibound::getters::word_at_64(e, crate::word_as(tes))
+                        );
                         let water_node = e.call(0x004e_8030, &args![manager, item]).u32();
-                        let scheduler = e.call(0x0040_30b0, &args![water_node]).u32();
+                        let scheduler = typed_call!(
+                            crate::magic::FAMILY,
+                            0x0040_30b0,
+                            crate::magic::alchemy_item::addiction_item(
+                                e,
+                                crate::word_as(water_node)
+                            )
+                        );
                         if scheduler != 0
                             && typed_call!(
                                 leaf::FAMILY,
@@ -88,7 +170,15 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
                                 leaf::word_at_68(e, scheduler)
                             ) == 0xd
                         {
-                            let property = e.call(0x00a5_9d30, &args![water_node, 3u32]).u32();
+                            let property = typed_call!(
+                                crate::cell_refs::FAMILY,
+                                0x00a5_9d30,
+                                crate::cell_refs::scenegraph::get_property(
+                                    e,
+                                    crate::word_as(water_node),
+                                    crate::word_as(3u32)
+                                )
+                            );
                             let value =
                                 typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, stored));
                             with_frame(e, |e, f| {
@@ -107,7 +197,11 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
         let base = base_form(e, me);
         if form_type(e, base) == 0xe && parent_cell(e, me) != 0 {
             let cell = parent_cell(e, me);
-            let world = e.call(0x0045_43c0, &args![cell]).u32();
+            let world = typed_call!(
+                crate::game_update::FAMILY,
+                0x0045_43c0,
+                crate::game_update::cell_frame::cell_havok_world(e, crate::word_as(cell))
+            );
             let listener = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, world));
             e.call(0x0061_f890, &args![listener, me, 1u32]);
         }
@@ -120,7 +214,11 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
     if base_form(e, me) != 0 {
         let base = base_form(e, me);
         if form_type(e, base) == 0x23 {
-            let manager = e.call(0x0070_ec90, &args![tes]).u32();
+            let manager = typed_call!(
+                crate::multibound::FAMILY,
+                0x0070_ec90,
+                crate::multibound::getters::word_at_64(e, crate::word_as(tes))
+            );
             e.call(0x004e_52f0, &args![manager, me]);
         }
     }
@@ -128,8 +226,18 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
     let cell = e.mem.u32(me + 0x40);
     e.call(0x0054_54f0, &args![cell, me]);
     let cell = e.mem.u32(me + 0x40);
-    let lighting = if cell != 0 && e.call(0x0045_43c0, &args![cell]).u32() != 0 {
-        let world = e.call(0x0045_43c0, &args![cell]).u32();
+    let lighting = if cell != 0
+        && typed_call!(
+            crate::game_update::FAMILY,
+            0x0045_43c0,
+            crate::game_update::cell_frame::cell_havok_world(e, crate::word_as(cell))
+        ) != 0
+    {
+        let world = typed_call!(
+            crate::game_update::FAMILY,
+            0x0045_43c0,
+            crate::game_update::cell_frame::cell_havok_world(e, crate::word_as(cell))
+        );
         e.call(0x0059_bb30, &args![world]).u32()
     } else {
         0
@@ -153,21 +261,41 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
     let base = base_form(e, me);
     if base == e.global::<u32>(super::GLOBAL_ROOM_MARKER_BASE) {
         let extra = extra_list(e, me);
-        let room = e.call(0x0042_0ed0, &args![extra]).u32();
+        let room = typed_call!(
+            crate::extra_data::FAMILY,
+            0x0042_0ed0,
+            crate::extra_data::rooms::room(e, crate::word_as(extra))
+        );
         if room != 0 {
             e.call(0x00c5_b060, &args![registry, room]);
         }
     } else if base_form(e, me) == e.global::<u32>(super::GLOBAL_MULTIBOUND_BASE) {
         let extra = extra_list(e, me);
-        let multibound = e.call(0x0042_2120, &args![extra]).u32();
+        let multibound = typed_call!(
+            crate::extra_data::FAMILY,
+            0x0042_2120,
+            crate::extra_data::followers::occlusion_plane(e, crate::word_as(extra))
+        );
         if multibound != 0 {
             let extra = extra_list(e, me);
-            let linked = e.call(0x0042_1e10, &args![extra]).u32();
+            let linked = typed_call!(
+                crate::extra_data::FAMILY,
+                0x0042_1e10,
+                crate::extra_data::followers::multibound_ref(e, crate::word_as(extra))
+            );
             if linked != 0 {
                 let extra = extra_list(e, me);
-                let linked = e.call(0x0042_1e10, &args![extra]).u32();
+                let linked = typed_call!(
+                    crate::extra_data::FAMILY,
+                    0x0042_1e10,
+                    crate::extra_data::followers::multibound_ref(e, crate::word_as(extra))
+                );
                 let linked_extra = extra_list(e, linked);
-                let room = e.call(0x0042_0ed0, &args![linked_extra]).u32();
+                let room = typed_call!(
+                    crate::extra_data::FAMILY,
+                    0x0042_0ed0,
+                    crate::extra_data::rooms::room(e, crate::word_as(linked_extra))
+                );
                 if room != 0 {
                     e.call(0x00c3_9ad0, &args![room, multibound]);
                 } else {
@@ -179,11 +307,19 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
         }
     } else if base_form(e, me) == e.global::<u32>(super::GLOBAL_PORTAL_MARKER_BASE) {
         let extra = extra_list(e, me);
-        let portal = e.call(0x0042_0dd0, &args![extra]).u32();
+        let portal = typed_call!(
+            crate::extra_data::FAMILY,
+            0x0042_0dd0,
+            crate::extra_data::rooms::portal(e, crate::word_as(extra))
+        );
         if portal != 0 {
             for side in 0..2u32 {
                 let extra = extra_list(e, me);
-                let joined = e.call(0x0042_0410, &args![extra]).u32();
+                let joined = typed_call!(
+                    crate::extra_data::FAMILY,
+                    0x0042_0410,
+                    crate::extra_data::rooms::portal_ref_data(e, crate::word_as(extra))
+                );
                 let joined_item = if joined != 0 {
                     e.mem.u32(joined + 4 * side)
                 } else {
@@ -193,7 +329,12 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
                     if e.call(0x0056_99b0, &args![joined_item]).u32() != 0 {
                         let item = e.mem.u32(joined + 4 * side);
                         let room = e.call(0x0056_99b0, &args![item]).u32();
-                        let list = e.call(0x006a_b360, &args![room]).u32();
+                        let list = typed_call!(
+                            crate::pathing::FAMILY,
+                            0x006a_b360,
+                            crate::pathing::point::member_b4(e, crate::word_as(room))
+                        )
+                        .addr();
                         with_frame(e, |e, f| {
                             e.mem.set_u32(f.at(-0x54), portal);
                             e.call(0x0057_c730, &args![list, f.at(-0x54)]);
@@ -201,7 +342,15 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
                         if side == 0 {
                             e.call(0x0097_07f0, &args![portal, 0u32]);
                         } else {
-                            e.call(0x0042_0ba0, &args![portal, 0u32]);
+                            typed_call!(
+                                crate::extra_data::FAMILY,
+                                0x0042_0ba0,
+                                crate::extra_data::rooms::portal_set_second_room(
+                                    e,
+                                    crate::word_as(portal),
+                                    0u32
+                                )
+                            );
                         }
                     }
                 } else {

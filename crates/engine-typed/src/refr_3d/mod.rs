@@ -127,11 +127,8 @@ fn funcs() -> Vec<(u32, AbiFn)> {
 /// `ExtraDataList` of a reference: `this + 0x44` (`005d43c0`).
 const GET_EXTRA_LIST: u32 = 0x005d_43c0;
 /// `cFormType`, the byte at `+4` of a form (`00401170`).
-const FORM_TYPE: u32 = 0x0040_1170;
 /// Parent cell of a reference, the word at `+0x40` (`008d6f30`).
-const GET_PARENT_CELL: u32 = 0x008d_6f30;
 /// The reference's 3D (`0043fcd0`).
-const GET_3D: u32 = 0x0043_fcd0;
 /// The word at `+0x18` of a node, its parent (`009611e0`).
 const NODE_PARENT: u32 = 0x0096_11e0;
 /// `operator new` of the `Ni` allocator (`00aa13e0`).
@@ -147,7 +144,6 @@ const GET_SCALE: u32 = 0x0056_7400;
 /// `ModelLoader::CancelReference` (`00445570`), on the model loader.
 const CANCEL_REFERENCE: u32 = 0x0044_5570;
 /// `NiObjectNET::GetExtraData` (`00a5bdd0`).
-const NODE_GET_EXTRA_DATA: u32 = 0x00a5_bdd0;
 /// `NiObjectNET::AddExtraData_ov2` (`00a5bca0`).
 const NODE_ADD_EXTRA_DATA: u32 = 0x00a5_bca0;
 /// Update of a node with an `NiUpdateData` (`00a59c60`).
@@ -207,17 +203,30 @@ pub(crate) fn base_form(e: &mut Engine, refr: u32) -> u32 {
 
 /// `cFormType`, the byte at `+4` of a form.
 pub(crate) fn form_type(e: &mut Engine, form: u32) -> u32 {
-    e.call(FORM_TYPE, &args![form]).u32()
+    u32::from(typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_1170,
+        crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
+    ))
 }
 
 /// Parent cell of a reference, the word at `+0x40`.
 pub(crate) fn parent_cell(e: &mut Engine, refr: u32) -> u32 {
-    e.call(GET_PARENT_CELL, &args![refr]).u32()
+    typed_call!(
+        crate::ai_queries::FAMILY,
+        0x008d_6f30,
+        crate::ai_queries::queries::word_at_40(e, crate::word_as(refr))
+    )
 }
 
 /// The reference's 3D node.
 pub(crate) fn get_3d(e: &mut Engine, refr: u32) -> u32 {
-    e.call(GET_3D, &args![refr]).u32()
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_fcd0,
+        crate::dispatch::scene::reference_3d(e, crate::word_as(refr))
+    )
+    .addr()
 }
 
 /// `IsActor` (virtual at +0x100).
@@ -270,8 +279,17 @@ pub(crate) fn node_item(e: &mut Engine, node: u32) -> u32 {
 /// The bound corner of a 3D node.
 pub(crate) fn bound_corner(e: &mut Engine, out: u32, node: u32, corner: u32, scratch: u32) -> u32 {
     if node != 0 {
-        let name = e.call(0x0050_ea90, &args![]).u32();
-        let bound = e.call(NODE_GET_EXTRA_DATA, &args![node, name]).u32();
+        let name = typed_call!(
+            crate::forms::FAMILY,
+            0x0050_ea90,
+            crate::forms::object::bound_extra_data_name(e)
+        );
+        let bound = typed_call!(
+            crate::scene::FAMILY,
+            0x00a5_bdd0,
+            crate::scene::extra::get_extra_data(e, crate::word_as(node), crate::word_as(name))
+        )
+        .addr();
         if bound != 0 {
             e.call(corner, &args![bound, scratch]);
             copy_words(e, out, scratch, 3);

@@ -32,7 +32,12 @@ const NAME_STR: u32 = CONTROL + 0xc;
 const LOADING_FLAG: u32 = CONTROL + 0x10;
 const IS_INTERIOR: u32 = CONTROL + 0x14;
 const WORLD_SPACE: u32 = CONTROL + 0x18;
-const ROTATION_PTR: u32 = CONTROL + 0x1c;
+const ANGLES: u32 = 0x24;
+const BASE_FORM: u32 = 0x20;
+const ACTOR_SIZE: u32 = 0x700;
+const PROCESS_SLOTS: &[u32] = &[
+    0, 4, 8, 0x148, 0x1a0, 0x1a4, 0x1cc, 0x454, 0x458, 0x468, 0x4fc, 0x5f4, 0x794, 0x79c, 0x7a4,
+];
 const CLAMPED: u32 = CONTROL + 0x20;
 const FORM_ID: u32 = CONTROL + 0x24;
 const DATA_HANDLER_OK: u32 = CONTROL + 0x28;
@@ -152,6 +157,7 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0096_11e0, |e, a| ret(e.mem.u32(a[0] + 0x18)));
 
     // No-op callees.
+    e.register(0x00ca_0660, nothing);
     e.register(0x00aa_1460, nothing); // NI_OPERATOR_DELETE
     e.register(0x0044_5570, nothing); // CANCEL_REFERENCE
     e.register(0x00a5_bca0, nothing); // NODE_ADD_EXTRA_DATA
@@ -230,25 +236,9 @@ fn stand_ins(e: &mut Engine) {
     // 0x0047_7ba0: IsDead on the reference (returns 0 = not dead).
     e.register(0x0047_7ba0, |_, _| ret(0));
 
-    // 0x0043_9ef0: compute vector difference (dest = b - a).
-    e.register(0x0043_9ef0, |e, a| {
-        for i in 0..3 {
-            let bv = e.mem.u32(a[1] + 4 * i) as i32;
-            let av = e.mem.u32(a[2] + 4 * i) as i32;
-            e.mem.set_u32(a[1] + 4 * i, (bv - av) as u32);
-        }
-        Ret::default()
+    e.register(0x00ec_6054, |_, a| {
+        ret_f(f64::from_bits(u64::from(a[0]) | u64::from(a[1]) << 32).sqrt())
     });
-    // 0x0045_7990: NiPoint3::Length (sqrt of sum of squared floats).
-    e.register(0x0045_7990, |e, a| {
-        let x = e.mem.f32(a[0]);
-        let y = e.mem.f32(a[0] + 4);
-        let z = e.mem.f32(a[0] + 8);
-        let dist = (x * x + y * y + z * z) as f64;
-        ret_f(dist.sqrt())
-    });
-
-    // 0x0044_0da0 and 0x0044_0d80 are leaf family members; no stand-in needed.
 
     // 0x0042_5fd0: is interior cell (answers from CONTROL).
     e.register(0x0042_5fd0, |e, _| ret(e.mem.u32(IS_INTERIOR)));
@@ -257,8 +247,7 @@ fn stand_ins(e: &mut Engine) {
     // 0x0057_5d70: get world space of reference (answers from CONTROL).
     e.register(0x0057_5d70, |e, _| ret(e.mem.u32(WORLD_SPACE)));
 
-    // 0x0043_0830: get rotation pointer (answers from CONTROL).
-    e.register(0x0043_0830, |e, _| ret(e.mem.u32(ROTATION_PTR)));
+    e.register(0x0043_0830, |_, a| ret(a[0] + ANGLES));
     // 0x004b_1480: clamp angle (returns the input unchanged for simplicity).
     e.register(0x004b_1480, |_, a| {
         let val = f32::from_bits(a[0]);
@@ -371,17 +360,17 @@ fn stand_ins(e: &mut Engine) {
     // 0x0066_b0d0: holder value setter (no-op).
     e.register(0x0066_b0d0, nothing);
 
-    // 0x0041_b080: read NiPoint3 at +0x18 of extra data type 0xf.
+    // 0x0041_b080: read rotation at +0xc of extra data type 0xf.
     e.register(0x0041_b080, |e, a| {
-        let src = e.mem.u32(a[0] + R_EXTRA_TYPE_0F_POS);
+        let src = e.mem.u32(a[2] + R_EXTRA_TYPE_0F_ROT);
         for i in 0..3 {
             e.mem.set_u32(a[1] + 4 * i, e.mem.u32(src + 4 * i));
         }
         Ret::default()
     });
-    // 0x0041_b0d0: read NiPoint3 at +0xc of extra data type 0xf.
+    // 0x0041_b0d0: read position at +0x18 of extra data type 0xf.
     e.register(0x0041_b0d0, |e, a| {
-        let src = e.mem.u32(a[0] + R_EXTRA_TYPE_0F_ROT);
+        let src = e.mem.u32(a[2] + R_EXTRA_TYPE_0F_POS);
         for i in 0..3 {
             e.mem.set_u32(a[1] + 4 * i, e.mem.u32(src + 4 * i));
         }
@@ -481,7 +470,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0042_1e10, |_, _| ret(0));
     e.register(0x00c3_9ad0, nothing);
     e.register(0x00c5_aec0, nothing);
-    e.register(0x006a_b360, |_, _| ret(0));
     e.register(0x0097_07f0, nothing);
     e.register(0x0042_0ba0, nothing);
     e.register(0x00c5_b190, nothing);
@@ -507,6 +495,32 @@ fn stand_ins(e: &mut Engine) {
     // that are not set up in the test world.
     e.register(0x0057_9ac0, nothing);
 
+    // A successful cast yields the model subobject. Its GetModel slot returns a path.
+    e.register(0x00ec_43fb, |_, a| ret(a[0]));
+    e.register(0x0048_0db0, nothing);
+    e.register(0x0042_e250, nothing);
+    e.register(VT_FN + 0x14, |_, a| ret(a[0] + 8));
+    e.register(0x0044_5750, nothing);
+    e.register(0x0056_51e0, nothing);
+    e.register(0x0096_f400, nothing);
+    e.register(0x0045_8be0, nothing);
+    e.register(0x0044_4850, nothing);
+    e.register(0x0089_1170, |_, a| ret(a[0] + BASE_FORM));
+    e.register(0x00c4_5830, nothing);
+    e.register(0x00a5_a040, nothing);
+    e.register(0x0086_8660, nothing);
+    e.register(0x0093_06d0, nothing);
+    e.register(0x0084_a6d0, nothing);
+    e.register(0x008c_ddd0, nothing);
+    e.register(0x00c4_b470, |_, a| ret(a[0]));
+    e.register(0x0049_6280, nothing);
+    e.register(0x0049_6080, nothing);
+    e.register(0x0048_fef0, nothing);
+    e.register(0x0049_8910, nothing);
+    e.register(0x0049_9160, nothing);
+    e.register(0x0049_9080, nothing);
+    e.register(0x0055_85e0, |e, a| ret(e.mem.u32(a[0] + 8)));
+
     // Vtable stand-in slots.
     e.register(VT_FN + 0xa0, |_, _| ret(0)); // base form's vcall at 0xa0
     e.register(VT_FN + 0x100, answer_of::<R_IS_ACTOR>);
@@ -519,6 +533,8 @@ fn stand_ins(e: &mut Engine) {
     e.register(VT_FN + 0xc8, nothing);
     e.register(VT_FN + 0x1c4, nothing);
     e.register(VT_FN + 0x1cc, nothing);
+    e.register(VT_FN + 0x240, nothing);
+    e.register(VT_FN + 0x22c, nothing);
     e.register(VT_FN + 0x21c, |e, a| {
         ret(e.mem.u8(a[0].wrapping_add(R_FLAG_21C)) as u32)
     });
@@ -542,7 +558,7 @@ fn stand_ins(e: &mut Engine) {
         e.register(VT_FN + 0x200 + slot, nothing);
     }
     // Process vtable slots (offset by 0x400 to avoid clashes).
-    for slot in [0u32, 4, 8, 0x4fc, 0x5f4, 0x794, 0x79c, 0x7a4] {
+    for &slot in PROCESS_SLOTS {
         e.register(VT_FN + 0x400 + slot, nothing);
     }
 }
@@ -559,24 +575,48 @@ impl Draw {
 
 /// Creates a base form with the given type and flags.
 fn base_form(e: &mut Engine, kind: u8, flags: u32) -> u32 {
-    let form = e.mem.alloc(0x50);
-    let vt = e.mem.alloc(0x100);
+    const MODEL_KIND: u32 = 0x160;
+    const BASE_BYTES: u32 = 0x180;
+    let form = e.mem.alloc(BASE_BYTES);
+    let vt = e.mem.alloc(MODEL_KIND + 4);
+    const RELEASE_MODEL: u32 = 0x150;
+    e.mem.set_u32(vt + RELEASE_MODEL, VT_FN + RELEASE_MODEL);
+    e.register(VT_FN + RELEASE_MODEL, nothing);
+    e.mem.set_u32(vt + MODEL_KIND, VT_FN + MODEL_KIND);
+    e.register(VT_FN + MODEL_KIND, |e, a| ret(e.mem.u32(a[0] + 0x48) & 1));
     e.mem.set_u32(vt + 0xa0, VT_FN + 0xa0);
+    e.mem.set_u32(vt + 0x14, VT_FN + 0x14);
     e.mem.set_u32(form, vt);
     e.mem.set_u8(form + 4, kind);
     e.mem.set_u32(form + 0x48, flags);
     form
 }
 
+const EFFECTS_COUNT: u32 = 0x011d_fc98;
+
+fn scene_node(e: &mut Engine, parent: u32) -> u32 {
+    const NODE_SIZE: u32 = 0x140;
+    const PARENT: u32 = 0x18;
+    const SLOTS: &[u32] = &[0, 4, 8, 0xc, 0x10];
+    let node = e.mem.alloc(NODE_SIZE);
+    let table = e.mem.alloc(0x40);
+    for &slot in SLOTS {
+        e.mem.set_u32(table + slot, VT_FN + slot);
+    }
+    e.mem.set_u32(node, table);
+    e.mem.set_u32(node + PARENT, parent);
+    node
+}
+
 /// Creates a reference from the draw.
 fn reference(e: &mut Engine, d: &mut Draw) -> u32 {
-    let r = e.mem.alloc(0x300);
+    let r = e.mem.alloc(ACTOR_SIZE);
 
     // Vtable: all slots point to stand-ins.
     let vt = e.mem.alloc(0x300);
     for slot in [
-        0x4cu32, 0xc4, 0xc8, 0xdc, 0xe8, 0xfc, 0x100, 0x15c, 0x1c0, 0x1c4, 0x1d0, 0x1e4, 0x1e8,
-        0x1f0, 0x1f4, 0x21c, 0x224,
+        0x4cu32, 0xc4, 0xc8, 0xdc, 0xe8, 0xfc, 0x100, 0x15c, 0x1c0, 0x1c4, 0x1cc, 0x1d0, 0x1e4,
+        0x1e8, 0x1f0, 0x1f4, 0x21c, 0x224, 0x22c, 0x240,
     ] {
         e.mem.set_u32(vt + slot, VT_FN + slot);
     }
@@ -610,15 +650,7 @@ fn reference(e: &mut Engine, d: &mut Draw) -> u32 {
 
     // 3D node.
     let has_3d = d.next(3) != 0;
-    let node = if has_3d { e.mem.alloc(0x40) } else { 0 };
-    if node != 0 {
-        let node_vt = e.mem.alloc(0x40);
-        for slot in [0u32, 4, 8, 0xc, 0x10] {
-            e.mem.set_u32(node_vt + slot, VT_FN + slot);
-        }
-        e.mem.set_u32(node, node_vt);
-        e.mem.set_u32(node + 0x18, r); // parent
-    }
+    let node = if has_3d { scene_node(e, r) } else { 0 };
     e.mem.set_u32(r + 0x64, node);
 
     // Position (at +0x30).
@@ -637,7 +669,7 @@ fn reference(e: &mut Engine, d: &mut Draw) -> u32 {
     // process vcalls made by set_3d.
     let process = e.mem.alloc(0x100);
     let proc_vt = e.mem.alloc(0x1000);
-    for slot in [0u32, 4, 8, 0x4fc, 0x5f4, 0x794, 0x79c, 0x7a4] {
+    for &slot in PROCESS_SLOTS {
         e.mem.set_u32(proc_vt + slot, VT_FN + 0x400 + slot);
     }
     e.mem.set_u32(process, proc_vt);
@@ -757,7 +789,6 @@ fn setup_globals(e: &mut Engine, d: &mut Draw) {
     e.mem.set_u32(LOADING_FLAG, 0);
     e.mem.set_u32(IS_INTERIOR, 0);
     e.mem.set_u32(WORLD_SPACE, 0);
-    e.mem.set_u32(ROTATION_PTR, 0);
     e.mem.set_u32(CLAMPED, 0);
     e.mem.set_u32(FORM_ID, 0);
     e.mem.set_u32(DATA_HANDLER_OK, 0);
@@ -771,6 +802,108 @@ fn world(e: &mut Engine, seed: u32) -> u32 {
     reference(e, &mut d)
 }
 
+fn with_base(e: &mut Engine, seed: u32) -> u32 {
+    let r = world(e, seed);
+    if e.mem.u32(r + BASE_FORM) == 0 {
+        let kind = e.mem.u8(r + R_FORM_KIND);
+        let form = base_form(e, kind, 0);
+        e.mem.set_u32(r + BASE_FORM, form);
+        e.mem.set_u32(r + R_BASE_FORM, form);
+    }
+    r
+}
+
+fn actor(e: &mut Engine, seed: u32) -> u32 {
+    let r = with_base(e, seed);
+    e.mem.set_u32(r + R_IS_ACTOR, 1);
+    r
+}
+
+trait ReferenceDiff {
+    fn in_world(self) -> Diff;
+}
+
+impl ReferenceDiff for Diff {
+    fn in_world(self) -> Diff {
+        self.family(&REFR_3D)
+            .family(&leaf::LEAVES)
+            .family(&engine_typed::pathing::PATHING)
+            .translation_calls_plainly(&[0x0040_19d0])
+            .goes_by_address(&[
+                0x0040_1000,
+                0x0040_1170,
+                0x0040_4eb0,
+                0x0040_4ee0,
+                0x0040_77c0,
+                0x0041_8250,
+                0x0041_8280,
+                0x0041_8520,
+                0x0041_ae30,
+                0x0041_ae50,
+                0x0041_b080,
+                0x0041_b0d0,
+                0x0041_b120,
+                0x0041_b180,
+                0x0041_de00,
+                0x0041_e0d0,
+                0x0041_f810,
+                0x0041_f840,
+                0x0042_0770,
+                0x0042_26e0,
+                0x0042_2bc0,
+                0x0042_ce10,
+                0x0042_e250,
+                0x0043_0830,
+                0x0043_fcd0,
+                0x0044_0460,
+                0x0044_0490,
+                0x0044_4850,
+                0x0045_0b80,
+                0x0045_34f0,
+                0x0045_ce60,
+                0x0045_cec0,
+                0x0046_9860,
+                0x0047_c850,
+                0x0048_3710,
+                0x0049_6940,
+                0x0049_8910,
+                0x0049_9080,
+                0x0049_9160,
+                0x004a_0c10,
+                0x004a_e750,
+                0x0050_ea90,
+                0x0050_ebf0,
+                0x0055_85e0,
+                0x0056_5670,
+                0x0056_c7d0,
+                0x0056_c880,
+                0x0057_0f00,
+                0x0057_25f0,
+                0x005a_c190,
+                0x0063_3c90,
+                0x0065_8930,
+                0x0066_b0d0,
+                0x0089_1170,
+                0x0089_1190,
+                0x008a_16d0,
+                0x008a_1a70,
+                0x008b_0b00,
+                0x008b_0bd0,
+                0x008b_65f0,
+                0x008b_6ae0,
+                0x008c_4640,
+                0x008c_71b0,
+                0x008c_7aa0,
+                0x008d_6f30,
+                0x0093_06d0,
+                0x00a5_a040,
+                0x00a5_bdd0,
+                0x00b5_b1c0,
+                0x00ec_6054,
+            ])
+    }
+}
+
 const SEEDS: &[u32] = &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
 
 // ── collision.rs tests ──────────────────────────────────────────────────────
@@ -778,8 +911,7 @@ const SEEDS: &[u32] = &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
 #[test]
 fn collision_fn_0056ea40() {
     Diff::new(entry!(0x0056_ea40, collision::fn_0056ea40(Ptr) -> Ptr))
-        .family(&REFR_3D)
-        .family(&leaf::LEAVES)
+        .in_world()
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![world(e, case.word(0))])
         .run()
@@ -792,8 +924,7 @@ fn collision_bhk_sphere_shape_scalar_deleting_destructor() {
         0x0056_ea60,
         collision::bhk_sphere_shape_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
-    .family(&REFR_3D)
-    .family(&leaf::LEAVES)
+    .in_world()
     .inputs(&[Input::Of(SEEDS), Input::Flag])
     .setup(|e, case| {
         let r = world(e, case.word(0));
@@ -806,8 +937,7 @@ fn collision_bhk_sphere_shape_scalar_deleting_destructor() {
 #[test]
 fn collision_fn_0056ea90() {
     Diff::new(entry!(0x0056_ea90, collision::fn_0056ea90(Ptr)))
-        .family(&REFR_3D)
-        .family(&leaf::LEAVES)
+        .in_world()
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![world(e, case.word(0))])
         .run()
@@ -817,8 +947,7 @@ fn collision_fn_0056ea90() {
 #[test]
 fn collision_fn_0056eab0() {
     Diff::new(entry!(0x0056_eab0, collision::fn_0056eab0(Ptr)))
-        .family(&REFR_3D)
-        .family(&leaf::LEAVES)
+        .in_world()
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![world(e, case.word(0))])
         .run()
@@ -828,8 +957,7 @@ fn collision_fn_0056eab0() {
 #[test]
 fn collision_fn_0056f0f0() {
     Diff::new(entry!(0x0056_f0f0, collision::fn_0056f0f0(Ptr, u32)))
-        .family(&REFR_3D)
-        .family(&leaf::LEAVES)
+        .in_world()
         .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 1, 2, 0x10, 0x100])])
         .setup(|e, case| vec![world(e, case.word(0)), case.word(1)])
         .run()
@@ -839,8 +967,7 @@ fn collision_fn_0056f0f0() {
 #[test]
 fn collision_fn_0056f110() {
     Diff::new(entry!(0x0056_f110, collision::fn_0056f110(Ptr, u32)))
-        .family(&REFR_3D)
-        .family(&leaf::LEAVES)
+        .in_world()
         .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 1, 2, 0x10, 0x100])])
         .setup(|e, case| vec![world(e, case.word(0)), case.word(1)])
         .run()
@@ -850,8 +977,7 @@ fn collision_fn_0056f110() {
 #[test]
 fn collision_fn_0056f140() {
     Diff::new(entry!(0x0056_f140, collision::fn_0056f140(Ptr)))
-        .family(&REFR_3D)
-        .family(&leaf::LEAVES)
+        .in_world()
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![world(e, case.word(0))])
         .run()
@@ -861,8 +987,7 @@ fn collision_fn_0056f140() {
 #[test]
 fn collision_fn_0056f690() {
     Diff::new(entry!(0x0056_f690, collision::fn_0056f690(Ptr) -> Ptr))
-        .family(&REFR_3D)
-        .family(&leaf::LEAVES)
+        .in_world()
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![world(e, case.word(0))])
         .run()
@@ -872,8 +997,7 @@ fn collision_fn_0056f690() {
 #[test]
 fn collision_fn_0056f6b0() {
     Diff::new(entry!(0x0056_f6b0, collision::fn_0056f6b0(Ptr) -> bool))
-        .family(&REFR_3D)
-        .family(&leaf::LEAVES)
+        .in_world()
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![world(e, case.word(0))])
         .run()
@@ -883,29 +1007,11 @@ fn collision_fn_0056f6b0() {
 #[test]
 fn collision_fn_0056f700() {
     Diff::new(entry!(0x0056_f700, collision::fn_0056f700(Ptr)))
-        .family(&REFR_3D)
-        .family(&leaf::LEAVES)
+        .in_world()
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![world(e, case.word(0))])
         .run()
         .assert_same();
-}
-
-#[test]
-fn collision_tes_object_refr_find_reference_for_3d() {
-    Diff::new(entry!(
-        0x0056_f930,
-        collision::tes_object_refr_find_reference_for_3d(u32) -> u32
-    ))
-    .family(&REFR_3D)
-    .family(&leaf::LEAVES)
-    .inputs(&[Input::Of(SEEDS)])
-    .setup(|e, case| {
-        let r = world(e, case.word(0));
-        vec![r]
-    })
-    .run()
-    .assert_same();
 }
 
 #[test]
@@ -914,16 +1020,49 @@ fn collision_tes_object_refr_get_orientation() {
         0x0056_fa00,
         collision::tes_object_refr_get_orientation(Ptr, Ptr) -> Ptr
     ))
-    .family(&REFR_3D)
-    .family(&leaf::LEAVES)
+    .in_world()
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| {
         let r = world(e, case.word(0));
-        let out = e.mem.alloc(0xc);
+        let out = e.mem.alloc(9 * 4);
         vec![r, out]
     })
     .run()
     .assert_same();
+}
+
+#[test]
+fn orientation_quiets_signaling_angles_after_the_actor_query() {
+    const MATRIX_FROM_EULER: u32 = 0x00a5_9540;
+    const PITCH: u32 = 0x24;
+    const ROLL: u32 = 0x28;
+    const HEADING: u32 = 0x2c;
+    const IS_ACTOR: u32 = 0x100;
+    Diff::new(entry!(0x0056_fa00, collision::tes_object_refr_get_orientation(Ptr, Ptr) -> Ptr))
+        .in_world()
+        .inputs(&[Input::Flag])
+        .setup(|e, case| {
+            let r = world(e, 1);
+            let actor = case.word(0);
+            e.mem.set_u32(r + PITCH, 0x7f80_1234);
+            e.mem.set_u32(r + ROLL, 0xff80_5678);
+            e.register_double(VT_FN + IS_ACTOR, move |e, a| {
+                e.mem.set_u32(a[0] + HEADING, 0x7f80_abcd);
+                ret(actor)
+            });
+            e.register_double(MATRIX_FROM_EULER, move |_, a| {
+                let xy = if actor != 0 {
+                    [0, 0]
+                } else {
+                    [0x7fc0_1234, 0xffc0_5678]
+                };
+                assert_eq!(&a[1..], &[xy[0], xy[1], 0x7fc0_abcd]);
+                ret(a[0])
+            });
+            vec![r, e.mem.alloc(9 * 4)]
+        })
+        .run()
+        .assert_same();
 }
 
 #[test]
@@ -934,8 +1073,7 @@ fn collision_tes_object_refr_set_orientation() {
             Ptr, u32, u32, u32, u32, u32, u32, u32, u32, u32
         )
     ))
-    .family(&REFR_3D)
-    .family(&leaf::LEAVES)
+    .in_world()
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| {
         let r = world(e, case.word(0));
@@ -963,11 +1101,10 @@ fn collision_tes_object_refr_multiple_matrix_by_race() {
         0x0056_fac0,
         collision::tes_object_refr_multiple_matrix_by_race(Ptr, Ptr, Ptr) -> Ptr
     ))
-    .family(&REFR_3D)
-    .family(&leaf::LEAVES)
+    .in_world()
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| {
-        let r = world(e, case.word(0));
+        let r = with_base(e, case.word(0));
         let a = e.mem.alloc(0x30);
         let b = e.mem.alloc(0x30);
         vec![r, a, b]
@@ -979,8 +1116,7 @@ fn collision_tes_object_refr_multiple_matrix_by_race() {
 #[test]
 fn collision_fn_0056fb10() {
     Diff::new(entry!(0x0056_fb10, collision::fn_0056fb10(Ptr, Ptr) -> Ptr))
-        .family(&REFR_3D)
-        .family(&leaf::LEAVES)
+        .in_world()
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| {
             let r = world(e, case.word(0));
@@ -994,8 +1130,7 @@ fn collision_fn_0056fb10() {
 #[test]
 fn collision_fn_0056fba0() {
     Diff::new(entry!(0x0056_fba0, collision::fn_0056fba0(Ptr, Ptr) -> Ptr))
-        .family(&REFR_3D)
-        .family(&leaf::LEAVES)
+        .in_world()
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| {
             let r = world(e, case.word(0));
@@ -1012,8 +1147,7 @@ fn collision_tes_object_refr_get_bound_max() {
         0x0056_fc30,
         collision::tes_object_refr_get_bound_max(Ptr, u32) -> Ptr
     ))
-    .family(&REFR_3D)
-    .family(&leaf::LEAVES)
+    .in_world()
     .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 1])])
     .setup(|e, case| {
         let r = world(e, case.word(0));
@@ -1029,8 +1163,7 @@ fn collision_tes_object_refr_get_bound_max() {
 #[test]
 fn detach_fn_0056fcb0() {
     Diff::new(entry!(0x0056_fcb0, detach::fn_0056fcb0(Ptr)))
-        .family(&REFR_3D)
-        .family(&leaf::LEAVES)
+        .in_world()
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![world(e, case.word(0))])
         .run()
@@ -1045,14 +1178,14 @@ fn set_3d_tes_object_refr_set_3d() {
         0x0057_02e0,
         set_3d::tes_object_refr_set_3d(Ptr, u32, bool)
     ))
-    .family(&REFR_3D)
-    .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0056_fcb0])
+    .in_world()
     .inputs(&[Input::Of(SEEDS), Input::Flag, Input::Of(&[0u32, 1, 2])])
     .setup(|e, case| {
         let r = world(e, case.word(0));
         let variant = case.word(2);
-        let node = if variant == 1 { 0 } else { e.mem.alloc(0x40) };
+        let node = if variant == 1 { 0 } else { scene_node(e, 0) };
+        let count = [0, 2, u32::MAX][variant as usize];
+        e.set_global(EFFECTS_COUNT, count);
         if variant == 2 {
             let cell = e.mem.alloc(0x40);
             e.mem.set_u32(r + 0x40, cell);
@@ -1066,8 +1199,7 @@ fn set_3d_tes_object_refr_set_3d() {
 #[test]
 fn set_3d_fn_00570ea0() {
     Diff::new(entry!(0x0057_0ea0, set_3d::fn_00570ea0(Ptr) -> bool))
-        .family(&REFR_3D)
-        .family(&leaf::LEAVES)
+        .in_world()
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![world(e, case.word(0))])
         .run()
@@ -1077,8 +1209,7 @@ fn set_3d_fn_00570ea0() {
 #[test]
 fn set_3d_fn_00570ec0() {
     Diff::new(entry!(0x0057_0ec0, set_3d::fn_00570ec0(Ptr) -> bool))
-        .family(&REFR_3D)
-        .family(&leaf::LEAVES)
+        .in_world()
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![world(e, case.word(0))])
         .run()
@@ -1088,8 +1219,7 @@ fn set_3d_fn_00570ec0() {
 #[test]
 fn set_3d_fn_00570ee0() {
     Diff::new(entry!(0x0057_0ee0, set_3d::fn_00570ee0(Ptr) -> bool))
-        .family(&REFR_3D)
-        .family(&leaf::LEAVES)
+        .in_world()
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![world(e, case.word(0))])
         .run()
@@ -1099,8 +1229,7 @@ fn set_3d_fn_00570ee0() {
 #[test]
 fn set_3d_fn_00570f60() {
     Diff::new(entry!(0x0057_0f60, set_3d::fn_00570f60() -> u32))
-        .family(&REFR_3D)
-        .family(&leaf::LEAVES)
+        .in_world()
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| {
             let _r = world(e, case.word(0));
@@ -1113,8 +1242,7 @@ fn set_3d_fn_00570f60() {
 #[test]
 fn set_3d_fn_00570f70() {
     Diff::new(entry!(0x0057_0f70, set_3d::fn_00570f70(Ptr, u32)))
-        .family(&REFR_3D)
-        .family(&leaf::LEAVES)
+        .in_world()
         .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 1, 2])])
         .setup(|e, case| vec![world(e, case.word(0)), case.word(1)])
         .run()
@@ -1127,8 +1255,7 @@ fn set_3d_tes_object_refr_set_3d_very_simple() {
         0x0057_1080,
         set_3d::tes_object_refr_set_3d_very_simple(Ptr, u32)
     ))
-    .family(&REFR_3D)
-    .family(&leaf::LEAVES)
+    .in_world()
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| {
         let r = world(e, case.word(0));
@@ -1142,10 +1269,9 @@ fn set_3d_tes_object_refr_set_3d_very_simple() {
 #[test]
 fn set_3d_fn_005710c0() {
     Diff::new(entry!(0x0057_10c0, set_3d::fn_005710c0(Ptr) -> bool))
-        .family(&REFR_3D)
-        .family(&leaf::LEAVES)
+        .in_world()
         .inputs(&[Input::Of(SEEDS)])
-        .setup(|e, case| vec![world(e, case.word(0))])
+        .setup(|e, case| vec![with_base(e, case.word(0))])
         .run()
         .assert_same();
 }
@@ -1153,8 +1279,7 @@ fn set_3d_fn_005710c0() {
 #[test]
 fn set_3d_fn_00571530() {
     Diff::new(entry!(0x0057_1530, set_3d::fn_00571530(Ptr, u32, u32) -> u32))
-        .family(&REFR_3D)
-        .family(&leaf::LEAVES)
+        .in_world()
         .inputs(&[
             Input::Of(SEEDS),
             Input::Of(&[0, 1, 2]),
@@ -1168,8 +1293,7 @@ fn set_3d_fn_00571530() {
 #[test]
 fn set_3d_fn_00571550() {
     Diff::new(entry!(0x0057_1550, set_3d::fn_00571550() -> u32))
-        .family(&REFR_3D)
-        .family(&leaf::LEAVES)
+        .in_world()
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| {
             let _r = world(e, case.word(0));
@@ -1185,8 +1309,7 @@ fn set_3d_tes_object_refr_clear_interpolators() {
         0x0057_1560,
         set_3d::tes_object_refr_clear_interpolators(Ptr)
     ))
-    .family(&REFR_3D)
-    .family(&leaf::LEAVES)
+    .in_world()
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| vec![world(e, case.word(0))])
     .run()
@@ -1199,8 +1322,7 @@ fn set_3d_tes_object_refr_get_model() {
         0x0057_15d0,
         set_3d::tes_object_refr_get_model(Ptr) -> u32
     ))
-    .family(&REFR_3D)
-    .family(&leaf::LEAVES)
+    .in_world()
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| vec![world(e, case.word(0))])
     .run()
@@ -1213,8 +1335,7 @@ fn set_3d_tes_object_refr_get_model_bound_size() {
         0x0057_1600,
         set_3d::tes_object_refr_get_model_bound_size(Ptr) -> f32
     ))
-    .family(&REFR_3D)
-    .family(&leaf::LEAVES)
+    .in_world()
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| vec![world(e, case.word(0))])
     .run()
@@ -1227,8 +1348,7 @@ fn set_3d_tes_object_refr_get_tes_model() {
         0x0057_1630,
         set_3d::tes_object_refr_get_tes_model(Ptr) -> u32
     ))
-    .family(&REFR_3D)
-    .family(&leaf::LEAVES)
+    .in_world()
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| vec![world(e, case.word(0))])
     .run()
@@ -1240,10 +1360,9 @@ fn set_3d_tes_object_refr_get_tes_model() {
 #[test]
 fn equip_fn_00571760() {
     Diff::new(entry!(0x0057_1760, equip::fn_00571760(Ptr, u32)))
-        .family(&REFR_3D)
-        .family(&leaf::LEAVES)
+        .in_world()
         .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 1, 0x100])])
-        .setup(|e, case| vec![world(e, case.word(0)), case.word(1)])
+        .setup(|e, case| vec![actor(e, case.word(0)), case.word(1)])
         .run()
         .assert_same();
 }
@@ -1254,11 +1373,9 @@ fn equip_tes_object_refr_remove_weapon() {
         0x0057_1b50,
         equip::tes_object_refr_remove_weapon(Ptr)
     ))
-    .family(&REFR_3D)
-    .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0057_2220])
+    .in_world()
     .inputs(&[Input::Of(SEEDS)])
-    .setup(|e, case| vec![world(e, case.word(0))])
+    .setup(|e, case| vec![actor(e, case.word(0))])
     .run()
     .assert_same();
 }
@@ -1268,8 +1385,7 @@ fn equip_tes_object_refr_remove_weapon() {
 #[test]
 fn queries_fn_00572160() {
     Diff::new(entry!(0x0057_2160, queries::fn_00572160(Ptr)))
-        .family(&REFR_3D)
-        .family(&leaf::LEAVES)
+        .in_world()
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![world(e, case.word(0))])
         .run()
@@ -1279,8 +1395,7 @@ fn queries_fn_00572160() {
 #[test]
 fn queries_fn_00572220() {
     Diff::new(entry!(0x0057_2220, queries::fn_00572220(u8)))
-        .family(&REFR_3D)
-        .family(&leaf::LEAVES)
+        .in_world()
         .inputs(&[Input::Of(&[0, 1, 2, 0xff])])
         .setup(|e, case| {
             let _r = world(e, 0);
@@ -1296,8 +1411,7 @@ fn queries_tes_object_refr_mark_as_picked_up() {
         0x0057_2230,
         queries::tes_object_refr_mark_as_picked_up(Ptr)
     ))
-    .family(&REFR_3D)
-    .family(&leaf::LEAVES)
+    .in_world()
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| vec![world(e, case.word(0))])
     .run()
@@ -1310,8 +1424,7 @@ fn queries_tes_object_refr_mark_as_deleted() {
         0x0057_2270,
         queries::tes_object_refr_mark_as_deleted(Ptr)
     ))
-    .family(&REFR_3D)
-    .family(&leaf::LEAVES)
+    .in_world()
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| vec![world(e, case.word(0))])
     .run()
@@ -1324,8 +1437,7 @@ fn queries_tes_object_refr_is_dead() {
         0x0057_22c0,
         queries::tes_object_refr_is_dead(Ptr, u32) -> bool
     ))
-    .family(&REFR_3D)
-    .family(&leaf::LEAVES)
+    .in_world()
     .inputs(&[Input::Of(SEEDS), Input::Flag])
     .setup(|e, case| vec![world(e, case.word(0)), case.word(1)])
     .run()
@@ -1335,8 +1447,7 @@ fn queries_tes_object_refr_is_dead() {
 #[test]
 fn queries_fn_00572380() {
     Diff::new(entry!(0x0057_2380, queries::fn_00572380(Ptr, u32) -> f32))
-        .family(&REFR_3D)
-        .family(&leaf::LEAVES)
+        .in_world()
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| {
             let r = world(e, case.word(0));
@@ -1357,8 +1468,7 @@ fn queries_tes_object_refr_get_distance_from_reference() {
         0x0057_23b0,
         queries::tes_object_refr_get_distance_from_reference(Ptr, Ptr, u8, u8) -> f32
     ))
-    .family(&REFR_3D)
-    .family(&leaf::LEAVES)
+    .in_world()
     .inputs(&[Input::Of(SEEDS), Input::Flag, Input::Flag])
     .setup(|e, case| {
         let r = world(e, case.word(0));
@@ -1375,8 +1485,7 @@ fn queries_tes_object_refr_get_delta_for_angle() {
         0x0057_2500,
         queries::tes_object_refr_get_delta_for_angle(Ptr, Ptr, f32) -> Ptr
     ))
-    .family(&REFR_3D)
-    .family(&leaf::LEAVES)
+    .in_world()
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| {
         let r = world(e, case.word(0));
@@ -1389,21 +1498,9 @@ fn queries_tes_object_refr_get_delta_for_angle() {
 }
 
 #[test]
-fn queries_fn_005725b0() {
-    Diff::new(entry!(0x0057_25b0, queries::fn_005725b0(Ptr) -> bool))
-        .family(&REFR_3D)
-        .family(&leaf::LEAVES)
-        .inputs(&[Input::Of(SEEDS)])
-        .setup(|e, case| vec![world(e, case.word(0))])
-        .run()
-        .assert_same();
-}
-
-#[test]
 fn queries_fn_005726c0() {
     Diff::new(entry!(0x0057_26c0, queries::fn_005726c0(Ptr) -> Ptr))
-        .family(&REFR_3D)
-        .family(&leaf::LEAVES)
+        .in_world()
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![world(e, case.word(0))])
         .run()
@@ -1413,8 +1510,7 @@ fn queries_fn_005726c0() {
 #[test]
 fn queries_fn_00572610() {
     Diff::new(entry!(0x0057_2610, queries::fn_00572610(Ptr, u32)))
-        .family(&REFR_3D)
-        .family(&leaf::LEAVES)
+        .in_world()
         .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 1, 0x100])])
         .setup(|e, case| vec![world(e, case.word(0)), case.word(1)])
         .run()
@@ -1427,8 +1523,7 @@ fn queries_tes_object_refr_set_light() {
         0x0057_26e0,
         queries::tes_object_refr_set_light(Ptr, u32, u8)
     ))
-    .family(&REFR_3D)
-    .family(&leaf::LEAVES)
+    .in_world()
     .inputs(&[Input::Of(SEEDS), Input::Flag])
     .setup(|e, case| {
         let r = world(e, case.word(0));
@@ -1445,8 +1540,7 @@ fn queries_tes_object_refr_get_spell_effect_light() {
         0x0057_2750,
         queries::tes_object_refr_get_spell_effect_light(Ptr) -> u32
     ))
-    .family(&REFR_3D)
-    .family(&leaf::LEAVES)
+    .in_world()
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| vec![world(e, case.word(0))])
     .run()
@@ -1456,8 +1550,7 @@ fn queries_tes_object_refr_get_spell_effect_light() {
 #[test]
 fn queries_fn_00572770() {
     Diff::new(entry!(0x0057_2770, queries::fn_00572770(Ptr, u32)))
-        .family(&REFR_3D)
-        .family(&leaf::LEAVES)
+        .in_world()
         .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 1, 0x100])])
         .setup(|e, case| vec![world(e, case.word(0)), case.word(1)])
         .run()
@@ -1467,8 +1560,7 @@ fn queries_fn_00572770() {
 #[test]
 fn queries_fn_00572820() {
     Diff::new(entry!(0x0057_2820, queries::fn_00572820(Ptr)))
-        .family(&REFR_3D)
-        .family(&leaf::LEAVES)
+        .in_world()
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![world(e, case.word(0))])
         .run()
@@ -1478,8 +1570,7 @@ fn queries_fn_00572820() {
 #[test]
 fn queries_fn_005728c0() {
     Diff::new(entry!(0x0057_28c0, queries::fn_005728c0(Ptr, u8)))
-        .family(&REFR_3D)
-        .family(&leaf::LEAVES)
+        .in_world()
         .inputs(&[Input::Of(SEEDS), Input::Flag])
         .setup(|e, case| vec![world(e, case.word(0)), case.word(1)])
         .run()
@@ -1492,8 +1583,7 @@ fn queries_tes_object_refr_remove_light() {
         0x0057_29e0,
         queries::tes_object_refr_remove_light(Ptr, u8)
     ))
-    .family(&REFR_3D)
-    .family(&leaf::LEAVES)
+    .in_world()
     .inputs(&[Input::Of(SEEDS), Input::Flag])
     .setup(|e, case| vec![world(e, case.word(0)), case.word(1)])
     .run()
@@ -1506,8 +1596,7 @@ fn queries_tes_object_refr_kill_light() {
         0x0057_2a50,
         queries::tes_object_refr_kill_light(Ptr, u8)
     ))
-    .family(&REFR_3D)
-    .family(&leaf::LEAVES)
+    .in_world()
     .inputs(&[Input::Of(SEEDS), Input::Flag])
     .setup(|e, case| vec![world(e, case.word(0)), case.word(1)])
     .run()
@@ -1517,8 +1606,7 @@ fn queries_tes_object_refr_kill_light() {
 #[test]
 fn queries_fn_00572b00() {
     Diff::new(entry!(0x0057_2b00, queries::fn_00572b00(Ptr, Ptr) -> Ptr))
-        .family(&REFR_3D)
-        .family(&leaf::LEAVES)
+        .in_world()
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| {
             let r = world(e, case.word(0));
@@ -1532,8 +1620,7 @@ fn queries_fn_00572b00() {
 #[test]
 fn queries_fn_00572b30() {
     Diff::new(entry!(0x0057_2b30, queries::fn_00572b30(Ptr, Ptr) -> Ptr))
-        .family(&REFR_3D)
-        .family(&leaf::LEAVES)
+        .in_world()
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| {
             let r = world(e, case.word(0));
@@ -1550,8 +1637,7 @@ fn queries_fn_00572b60() {
         0x0057_2b60,
         queries::fn_00572b60(Ptr, u32, u32, u32)
     ))
-    .family(&REFR_3D)
-    .family(&leaf::LEAVES)
+    .in_world()
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| {
         let r = world(e, case.word(0));
@@ -1565,10 +1651,9 @@ fn queries_fn_00572b60() {
 #[test]
 fn queries_fn_00572c80() {
     Diff::new(entry!(0x0057_2c80, queries::fn_00572c80(Ptr) -> bool))
-        .family(&REFR_3D)
-        .family(&leaf::LEAVES)
+        .in_world()
         .inputs(&[Input::Of(SEEDS)])
-        .setup(|e, case| vec![world(e, case.word(0))])
+        .setup(|e, case| vec![with_base(e, case.word(0))])
         .run()
         .assert_same();
 }

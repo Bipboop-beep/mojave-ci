@@ -685,7 +685,11 @@ pub fn finish_load_game(e: &mut Engine, this: Ptr, buffer: u32) {
 pub fn revert(e: &mut Engine, this: Ptr, buffer: u32) {
     e.call(0x0057_b520, &args![this, 1u32]);
     if kind_has(e, buffer, 0x800_0020) || flags_have(e, buffer, 0x800_0020) {
-        e.call(0x0057_1b50, &args![this]);
+        typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_1b50,
+            crate::refr_3d::equip::tes_object_refr_remove_weapon(e, crate::word_as(this))
+        );
         typed_call!(
             dispatch::FAMILY,
             0x0045_34f0,

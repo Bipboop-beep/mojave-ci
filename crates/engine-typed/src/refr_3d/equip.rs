@@ -16,8 +16,6 @@ fn animation_type_entry(e: &mut Engine, item: u32) -> u32 {
         .u32(0x0118_a838u32.wrapping_add((index as u32).wrapping_mul(4)))
 }
 
-// Translated from 00571760 (decompiled, FalloutNV.exe 1.4.0.525)
-/// Equips the biped model of `item` on the reference. Does nothing without a 3D.
 // Typed from 00571760
 pub fn fn_00571760(e: &mut Engine, this: Ptr, item: u32) {
     let me = this.addr();
@@ -35,7 +33,11 @@ pub fn fn_00571760(e: &mut Engine, this: Ptr, item: u32) {
         actor = me;
     }
     let loading = e.global::<u32>(GLOBAL_LOADING_OBJECT);
-    if !e.call(0x0042_ce10, &args![loading]).bool() {
+    if !typed_call!(
+        crate::extra_data::FAMILY,
+        0x0042_ce10,
+        crate::extra_data::classes::flag_2_of_244(e, crate::word_as(loading))
+    ) {
         let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
         if e.vcall(process, 0x454, &args![]).bool() {
             let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
@@ -64,16 +66,29 @@ pub fn fn_00571760(e: &mut Engine, this: Ptr, item: u32) {
         biped = e.call(0x0095_0b00, &args![player, 0u32]).u32();
         if e.call(0x004a_d010, &args![item]).bool()
             && me == e.global::<u32>(GLOBAL_PLAYER)
-            && (!e.call(0x004a_d030, &args![item]).bool() || has_effect)
+            && (!typed_call!(
+                crate::game_update::FAMILY,
+                0x004a_d030,
+                crate::game_update::readers::biped_flag_2000(e, crate::word_as(item))
+            ) || has_effect)
         {
             let hook = e.call(0x0050_4e60, &args![item]).u32();
-            e.call(0x0070_9c20, &args![hook]);
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0070_9c20,
+                crate::interface::interface_cpp_p3::fn_00709c20(e, crate::word_as(hook))
+            );
         }
     } else {
         let animation = e.vcall(me, 0x1e4, &args![]).u32();
         if animation != 0 {
             let animation = e.vcall(me, 0x1e4, &args![]).u32();
-            if e.call(0x0049_6940, &args![animation]).u32() != 0 {
+            if typed_call!(
+                crate::animation::FAMILY,
+                0x0049_6940,
+                crate::animation::helpers::manager_of(e, crate::word_as(animation))
+            ) != 0
+            {
                 let entry = animation_type_entry(e, item);
                 let group = e
                     .call(0x005f_2370, &args![0u32, entry, 0x18u32, 0u32])
@@ -116,8 +131,16 @@ pub fn fn_00571760(e: &mut Engine, this: Ptr, item: u32) {
     if part != 0 {
         e.call(0x004a_eed0, &args![item, part, 5u32, me, 0u32]);
         let loading = e.global::<u32>(GLOBAL_LOADING_OBJECT);
-        if !e.call(0x0042_ce10, &args![loading]).bool() {
-            let mut drawn = e.call(0x008a_16d0, &args![actor]).u8();
+        if !typed_call!(
+            crate::extra_data::FAMILY,
+            0x0042_ce10,
+            crate::extra_data::classes::flag_2_of_244(e, crate::word_as(loading))
+        ) {
+            let mut drawn = typed_call!(
+                crate::ai::FAMILY,
+                0x008a_16d0,
+                crate::ai::actor_p3::actor_is_weapon_drawn(e, crate::word_as(actor))
+            );
             if drawn == 0 && e.call(0x0046_e8c0, &args![item]).bool() {
                 drawn = 1;
             }
@@ -132,12 +155,36 @@ pub fn fn_00571760(e: &mut Engine, this: Ptr, item: u32) {
     }
     if actor != 0 {
         if biped == 0 {
-            e.call(0x008b_0b00, &args![actor, 1u32]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x008b_0b00,
+                crate::ai::actor_reactions::reload_targets(e, crate::word_as(actor), 1u8)
+            );
         }
         let node = get_3d(e, me);
-        e.call(0x008b_0bd0, &args![actor, node]);
-        e.call(0x008c_4640, &args![actor]);
-        e.call(0x0089_1190, &args![actor, 1u32]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008b_0bd0,
+            crate::ai::actor_reactions::init_lighting_property(
+                e,
+                crate::word_as(actor),
+                crate::word_as(node)
+            )
+        );
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008c_4640,
+            crate::ai::actor_magic::update_alpha(e, crate::word_as(actor))
+        );
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0089_1190,
+            crate::ai::actor_p2_items::update_weapon_condition_effects(
+                e,
+                crate::word_as(actor),
+                1u8
+            )
+        );
         let list = e.call(0x0047_5020, &args![item]).u32();
         if list != 0 && typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, list)) != 0 {
             let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
@@ -150,12 +197,31 @@ pub fn fn_00571760(e: &mut Engine, this: Ptr, item: u32) {
 /// at `01030e44`.
 fn list_has_named_entry(e: &mut Engine, list: u32) -> bool {
     let mut index = 0u32;
-    while index < e.call(0x0043_b480, &args![list]).u32() {
-        let item = e.call(0x0043_b4a0, &args![list, index]).u32();
+    while index
+        < u32::from(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b480,
+            crate::dispatch::scene::child_count(e, crate::word_as(list))
+        ))
+    {
+        let item = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b4a0,
+            crate::dispatch::scene::child(e, crate::word_as(list), crate::word_as(index))
+        )
+        .addr();
         if item != 0 {
-            let text = e.call(0x0041_3f40, &args![item]).u32();
+            let text = typed_call!(
+                crate::extra_data::FAMILY,
+                0x0041_3f40,
+                crate::extra_data::records::plane_center(e, crate::word_as(item))
+            );
             if e.call(0x0043_b1b0, &args![text]).u32() != 0 {
-                let text = e.call(0x0041_3f40, &args![item]).u32();
+                let text = typed_call!(
+                    crate::extra_data::FAMILY,
+                    0x0041_3f40,
+                    crate::extra_data::records::plane_center(e, crate::word_as(item))
+                );
                 let text = e.call(0x0043_b1b0, &args![text]).u32();
                 if e.call(0x0040_8b20, &args![text, 0x0103_0e44u32]).u32() == 0 {
                     return true;
@@ -169,14 +235,19 @@ fn list_has_named_entry(e: &mut Engine, list: u32) -> bool {
 
 /// Takes `object` out of the shadow scene node and clears its attached effects.
 fn remove_from_scene(e: &mut Engine, object: u32) {
-    let scene = e.call(0x0045_0b80, &args![0u32]).u32();
-    e.call(0x00b5_b1c0, &args![scene, object]);
+    let scene = typed_call!(
+        crate::multibound::FAMILY,
+        0x0045_0b80,
+        crate::multibound::getters::shadow_scene_node(e, 0u32)
+    );
+    typed_call!(
+        crate::scene_node::FAMILY,
+        0x00b5_b1c0,
+        crate::scene_node::lists::remove_object(e, crate::word_as(scene), crate::word_as(object))
+    );
     typed_call!(FAMILY, 0x0057_2160, fn_00572160(e, Ptr::new(object)));
 }
 
-// Translated from 00571b50 (decompiled, FalloutNV.exe 1.4.0.525)
-/// `TESObjectREFR::RemoveWeapon` (Xbox PDB): takes the weapon of an actor
-/// out of its 3D. Does nothing without a 3D.
 // Typed from 00571b50
 pub fn tes_object_refr_remove_weapon(e: &mut Engine, this: Ptr) {
     let me = this.addr();
@@ -185,7 +256,11 @@ pub fn tes_object_refr_remove_weapon(e: &mut Engine, this: Ptr) {
     }
     let mut worn_form = 0u32;
     let extra = extra_list(e, me);
-    let changes = e.call(0x0041_8520, &args![extra]).u32();
+    let changes = typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_8520,
+        crate::extra_data::access::container_changes(e, crate::word_as(extra))
+    );
     if changes != 0 {
         let entry = e.call(0x004c_8c10, &args![changes, 5u32, 0u32]).u32();
         if entry != 0 {
@@ -196,10 +271,22 @@ pub fn tes_object_refr_remove_weapon(e: &mut Engine, this: Ptr) {
     let player = e.global::<u32>(GLOBAL_PLAYER);
     let mut biped;
     if me == player {
-        if e.call(0x008b_bc10, &args![player]).bool()
-            && (e.mem.u8(player + 0x64f) != 0 || e.mem.u8(player + 0x64d) != 0)
+        if (typed_call!(
+            crate::ai::FAMILY,
+            0x008b_bc10,
+            crate::ai::actor_p6::iron_sights(e, crate::word_as(player))
+        ) != 0)
+            && typed_call!(
+                crate::game_update::FAMILY,
+                0x0057_21e0,
+                crate::game_update::readers::temporary_view(e, player)
+            )
         {
-            e.call(0x008b_b650, &args![player, 0u32, 0u32, 0u32]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x008b_b650,
+                crate::ai::actor_p6::set_iron_sights(e, crate::word_as(player), 0u8, 0u8, 0u8)
+            );
         }
         biped = e.call(0x0095_0b00, &args![player, 1u32]).u32();
     } else {
@@ -216,10 +303,23 @@ pub fn tes_object_refr_remove_weapon(e: &mut Engine, this: Ptr) {
             e.call(0x004a_b5b0, &args![biped]);
         }
         biped = e.call(0x0095_0b00, &args![player, 0u32]).u32();
-        if e.call(0x008b_bc10, &args![player]).bool() {
-            e.call(0x0070_9c40, &args![0u32]);
+        if (typed_call!(
+            crate::ai::FAMILY,
+            0x008b_bc10,
+            crate::ai::actor_p6::iron_sights(e, crate::word_as(player))
+        ) != 0)
+        {
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0070_9c40,
+                crate::interface::interface_cpp_p3::interface_set_gun_scope_visible(e, 0u8)
+            );
         }
-        e.call(0x0070_9ca0, &args![]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0070_9ca0,
+            crate::interface::interface_cpp_p3::fn_00709ca0(e)
+        );
     }
     let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
     if biped != 0 {
@@ -236,7 +336,12 @@ pub fn tes_object_refr_remove_weapon(e: &mut Engine, this: Ptr) {
         }
         if process != 0 {
             let held = e.vcall(process, 0x1a0, &args![0u32]).u32();
-            weapon_found = held != 0 && e.call(0x0045_3470, &args![held]).u32() != 0;
+            weapon_found = held != 0
+                && typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x0045_3470,
+                    crate::dispatch::scene::esize_of_children(e, crate::word_as(held))
+                ) != 0;
             if !weapon_found {
                 let list = e.vcall(process, 0x1a4, &args![0u32]).u32();
                 let mut found = false;
@@ -244,7 +349,12 @@ pub fn tes_object_refr_remove_weapon(e: &mut Engine, this: Ptr) {
                     found = list_has_named_entry(e, list);
                 }
                 if found {
-                    weapon_found = list != 0 && e.call(0x0045_3470, &args![list]).u32() != 0;
+                    weapon_found = list != 0
+                        && typed_call!(
+                            crate::dispatch::FAMILY,
+                            0x0045_3470,
+                            crate::dispatch::scene::esize_of_children(e, crate::word_as(list))
+                        ) != 0;
                 }
                 if !weapon_found {
                     let node = node_of(e, me);
@@ -270,8 +380,20 @@ pub fn tes_object_refr_remove_weapon(e: &mut Engine, this: Ptr) {
     if process != 0 {
         let held = e.vcall(process, 0x1a0, &args![0u32]).u32();
         if held != 0 {
-            let scene = e.call(0x0045_0b80, &args![0u32]).u32();
-            e.call(0x00b5_b1c0, &args![scene, held]);
+            let scene = typed_call!(
+                crate::multibound::FAMILY,
+                0x0045_0b80,
+                crate::multibound::getters::shadow_scene_node(e, 0u32)
+            );
+            typed_call!(
+                crate::scene_node::FAMILY,
+                0x00b5_b1c0,
+                crate::scene_node::lists::remove_object(
+                    e,
+                    crate::word_as(scene),
+                    crate::word_as(held)
+                )
+            );
             let skip = if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
                 e.site(0x0057_1f65, &[held]).is_some()
             } else {
@@ -286,8 +408,20 @@ pub fn tes_object_refr_remove_weapon(e: &mut Engine, this: Ptr) {
             if node != 0 {
                 let weapon = e.call(0x004a_ae30, &args![node, 0x0101_3be8u32]).u32();
                 if weapon != 0 {
-                    let scene = e.call(0x0045_0b80, &args![0u32]).u32();
-                    e.call(0x00b5_b1c0, &args![scene, weapon]);
+                    let scene = typed_call!(
+                        crate::multibound::FAMILY,
+                        0x0045_0b80,
+                        crate::multibound::getters::shadow_scene_node(e, 0u32)
+                    );
+                    typed_call!(
+                        crate::scene_node::FAMILY,
+                        0x00b5_b1c0,
+                        crate::scene_node::lists::remove_object(
+                            e,
+                            crate::word_as(scene),
+                            crate::word_as(weapon)
+                        )
+                    );
                     let skip = if e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0 {
                         e.site(0x0057_1fdf, &[weapon]).is_some()
                     } else {
@@ -310,13 +444,33 @@ pub fn tes_object_refr_remove_weapon(e: &mut Engine, this: Ptr) {
         let save_load = e.global::<u32>(GLOBAL_SAVE_LOAD);
         if biped == 0
             && process != 0
-            && !e.call(0x0042_26e0, &args![data_handler]).bool()
-            && !e.call(0x0047_c850, &args![save_load]).bool()
+            && !(typed_call!(
+                crate::extra_data::FAMILY,
+                0x0042_26e0,
+                crate::extra_data::followers::clearing_data(e, crate::word_as(data_handler))
+            ) != 0)
+            && !typed_call!(
+                crate::draw::FAMILY,
+                0x0047_c850,
+                crate::draw::shapes::answers_false(e, crate::word_as(save_load))
+            )
         {
-            e.call(0x008b_0b00, &args![actor, 0u32]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x008b_0b00,
+                crate::ai::actor_reactions::reload_targets(e, crate::word_as(actor), 0u8)
+            );
         }
         let node = get_3d(e, me);
-        e.call(0x008b_0bd0, &args![actor, node]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008b_0bd0,
+            crate::ai::actor_reactions::init_lighting_property(
+                e,
+                crate::word_as(actor),
+                crate::word_as(node)
+            )
+        );
         if typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor)) != 0 {
             let list = e.call(0x0047_5020, &args![worn_form]).u32();
             if list != 0 && typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, list)) != 0 {

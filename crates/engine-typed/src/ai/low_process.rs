@@ -138,7 +138,6 @@ const PATROL_CURRENT_REFERENCE: u32 = 0x009f_3390;
 const EXTRA_SET_PACKAGE_TARGET: u32 = 0x0041_cab0;
 const EXTRA_SCRIPT_LOCALS: u32 = 0x0041_8830;
 const SCRIPT_RUN: u32 = 0x005a_c1e0;
-const REFERENCE_DISTANCE: u32 = 0x0057_23b0;
 const TELEPORT_DATA: u32 = 0x0056_8e50;
 const IS_AN_OWNER: u32 = 0x0057_85e0;
 const GET_LOCK: u32 = 0x0056_9160;
@@ -985,7 +984,17 @@ pub fn process_flee_non_combat(e: &mut Engine, this: Ptr, actor: Ptr) {
     set_location_for_package_slot(e, process, actor);
     let target = e.mem.u32(process.wrapping_add(TARGET));
     if target != 0 {
-        e.call(REFERENCE_DISTANCE, &args![actor, target, 0u32, 0u32]);
+        typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_23b0,
+            crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+                e,
+                crate::word_as(actor),
+                crate::word_as(target),
+                0u8,
+                0u8
+            )
+        );
     } else {
         package_slot_13c(e, package, actor);
     }
@@ -2042,9 +2051,17 @@ pub fn process_pursue(
         );
     }
     let target = e.mem.u32(target_at);
-    let distance = e
-        .call(REFERENCE_DISTANCE, &args![actor, target, 0u32, 0u32])
-        .f64();
+    let distance = f64::from(typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_23b0,
+        crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+            e,
+            crate::word_as(actor),
+            crate::word_as(target),
+            0u8,
+            0u8
+        )
+    ));
     if distance > e.mem.f64(PURSUE_DISTANCE) {
         follow_slot(e, process, actor, [0, word, 1]);
         return;
@@ -4131,9 +4148,18 @@ pub fn process_alarm(e: &mut Engine, this: Ptr, actor: u32) {
     add_to_procedure_index_running_slot(e, process, actor, 1);
     pursue_slot(e, process, actor, [0, 1, 0x101]);
     let player = e.mem.u32(PLAYER);
-    let distance = e
-        .call(REFERENCE_DISTANCE, &args![actor, player, 0u32, 0u32])
-        .st0;
+    let distance = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_23b0,
+        crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+            e,
+            crate::word_as(actor),
+            crate::word_as(player),
+            0u8,
+            0u8
+        )
+    ))
+    .st0;
     // Not farther (or a NaN distance): no more.
     let farther = distance > e.mem.f64(ALARM_GUARD_DISTANCE);
     if !farther {
@@ -4271,9 +4297,18 @@ pub fn process_follow(
         return;
     }
     if actor_space == target_space {
-        let distance = e
-            .call(REFERENCE_DISTANCE, &args![actor, target(e), 0u32, 0u32])
-            .st0;
+        let distance = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_23b0,
+            crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+                e,
+                crate::word_as(actor),
+                crate::word_as(target(e)),
+                0u8,
+                0u8
+            )
+        ))
+        .st0;
         // Within the radius (or a NaN): no new goal.
         let farther = x87_load32(radius) < distance;
         if !farther {
@@ -4549,9 +4584,18 @@ pub fn process_ambush_wait(e: &mut Engine, this: Ptr, actor: Ptr) {
         return;
     }
     let target = e.mem.u32(process.wrapping_add(TARGET));
-    let distance = e
-        .call(REFERENCE_DISTANCE, &args![actor, target, 0u32, 0u32])
-        .st0;
+    let distance = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_23b0,
+        crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+            e,
+            crate::word_as(actor),
+            crate::word_as(target),
+            0u8,
+            0u8
+        )
+    ))
+    .st0;
     if x87_load32(x87_store32(distance)) == e.mem.f64(FLOAT_MAX) {
         return;
     }
@@ -4649,9 +4693,18 @@ pub fn process_guard(e: &mut Engine, this: Ptr, actor: Ptr) {
         } else {
             x87_quiet_bits(e.mem.u32(DEFAULT_TARGET_RADIUS))
         };
-        let distance = e
-            .call(REFERENCE_DISTANCE, &args![actor, guarded, 0u32, 0u32])
-            .st0;
+        let distance = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_23b0,
+            crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+                e,
+                crate::word_as(actor),
+                crate::word_as(guarded),
+                0u8,
+                0u8
+            )
+        ))
+        .st0;
         x87_load32(radius) > distance
     };
     if (typed_call!(
@@ -4707,9 +4760,18 @@ fn flagged_actor(e: &Engine, actor: u32) -> bool {
 
 /// The distance from the actor to a reference, truncated (`_ftol2`).
 fn whole_distance(e: &mut Engine, actor: u32, reference: u32) -> u32 {
-    let distance = e
-        .call(REFERENCE_DISTANCE, &args![actor, reference, 0u32, 0u32])
-        .st0;
+    let distance = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_23b0,
+        crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+            e,
+            crate::word_as(actor),
+            crate::word_as(reference),
+            0u8,
+            0u8
+        )
+    ))
+    .st0;
     truncate(e, distance)
 }
 
@@ -5318,12 +5380,18 @@ pub fn patrol_travel_step(e: &mut Engine, this: Ptr, actor: Ptr, data: Ptr, time
         0x0067_a480,
         forms::package_flags::pack_flag_2000(e, package)
     ) {
-        let distance = e
-            .call(
-                REFERENCE_DISTANCE,
-                &args![actor_word, reference, 0u32, 0u32],
+        let distance = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_23b0,
+            crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+                e,
+                crate::word_as(actor_word),
+                crate::word_as(reference),
+                0u8,
+                0u8
             )
-            .st0;
+        ))
+        .st0;
         let distance = x87_store32(distance);
         let limit = x87_quiet_bits(e.mem.u32(PATROL_WALK_DISTANCE));
         farther = x87_load32(limit) < x87_load32(distance);
@@ -5809,9 +5877,18 @@ pub fn process_escort(e: &mut Engine, this: Ptr, actor: u32) {
         let mut walks = true;
         if target_is_actor(e, process) {
             let target = e.mem.u32(process.wrapping_add(TARGET));
-            let distance = e
-                .call(REFERENCE_DISTANCE, &args![actor, target, 0u32, 0u32])
-                .st0;
+            let distance = engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::refr_3d::FAMILY,
+                0x0057_23b0,
+                crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+                    e,
+                    crate::word_as(actor),
+                    crate::word_as(target),
+                    0u8,
+                    0u8
+                )
+            ))
+            .st0;
             // No nearer than the radius (or a NaN distance): only a target nearer the location along
             // the path walks.
             if f64::from(radius) <= distance || distance.is_nan() {
@@ -5949,9 +6026,18 @@ pub fn process_activate(e: &mut Engine, this: Ptr, actor: Ptr, acquire: u8) -> b
         .st0;
     let radius = x87_store32(radius);
     if target(e) != 0 {
-        let distance = e
-            .call(REFERENCE_DISTANCE, &args![actor, target(e), 0u32, 0u32])
-            .st0;
+        let distance = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_23b0,
+            crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+                e,
+                crate::word_as(actor),
+                crate::word_as(target(e)),
+                0u8,
+                0u8
+            )
+        ))
+        .st0;
         if x87_load32(radius) < distance
             && (typed_call!(
                 FAMILY,
