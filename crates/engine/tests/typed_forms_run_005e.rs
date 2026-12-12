@@ -434,6 +434,7 @@ fn resolve_loaded_ids_resolves_every_id() {
             0x0047_c850, // the save/load stub: the native add_compile_index knows it answers false
         ])
         .goes_by_address(&[0x0040_13e0, 0x0040_7840, 0x00ec_43fb])
+        .goes_by_address(&[0x0099_4ef0])
         .setup(|e, _| {
             // The form map, the save/load game and the other globals are 0.
             e.map(0x011c_5000, 0x1000);
@@ -1255,6 +1256,7 @@ fn note_load_world(e: &mut Engine, record_type: u32, chunks: Vec<(u32, Vec<u8>)>
 fn note_load_reads_the_common_chunks() {
     Diff::new(entry!(0x005e_84e0, run_005e::note_load(Ptr, Ptr) -> bool))
         .goes_by_address(&[0x0040_3550, 0x0048_5110, 0x0048_7050])
+        .goes_by_address(&[0x006e_cd40])
         .setup(|e, _| {
             note_load_world(
                 e,
@@ -2038,6 +2040,7 @@ fn voice_type_load_reads_the_chunks() {
 fn voice_type_write_saves_the_type_byte() {
     Diff::new(entry!(0x005f_0140, run_005e::voice_type_write(Ptr)))
         .goes_by_address(&[0x0048_3710, 0x0048_55a0, 0x0048_5680, 0x0048_5990])
+        .goes_by_address(&[0x0040_1500])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             e.register_double(SWAPPED, {

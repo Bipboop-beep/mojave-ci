@@ -216,6 +216,7 @@ const BY_ADDRESS: &[u32] = &[
     0x0057_bd60,
     0x005c_1ae0,
     0x005d_43c0,
+    0x0067_0b30,
 ];
 
 /// The AI family's members the bodies handing on to the mover, the replacement locomotion and the

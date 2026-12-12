@@ -284,6 +284,7 @@ fn frame_float_array_destruct() {
     // No buffer, or one with three of eight floats.
     Diff::new(entry!(0x006d_b720, frame::float_array_destruct(Ptr<_>)))
         .frame()
+        .goes_by_address(&[0x0072_ba80])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             frame_world(e);

@@ -618,7 +618,8 @@ fn world(e: &mut Engine, seed: u32, real_slots: bool) -> World {
     set_answer(e, 0x0d, value);
     set_answer(e, 0x0e, r.pick(&[0, 3, 6]));
     set_answer(e, 0x33, base);
-    let scene = e.mem.alloc(0x40);
+    const NODE: u32 = 0xe0;
+    let scene = e.mem.alloc(NODE + 4);
     set_answer(e, 0x39, r.pick(&[scene, scene, 0]));
     let extra = e.mem.alloc(0x20);
     e.mem.set_u32(extra + 0xc, r.pick(&FLOATS));
@@ -631,7 +632,7 @@ fn world(e: &mut Engine, seed: u32, real_slots: bool) -> World {
     e.mem.set_u32(holder, r.next());
     set_answer(e, 0x54, r.pick(&[0, holder]));
     let value = r.pick(&[0, e.mem.alloc(0x20)]);
-    set_answer(e, 0x56, value);
+    e.mem.set_u32(scene + NODE, value);
     set_answer(e, 0x57, r.pick(&FLOATS));
     const FIRST: u32 = 0xc8;
     const SECOND: u32 = 0xd4;
@@ -1184,6 +1185,7 @@ fn step_update_flashes() {
         .goes_by_address(BY_ADDRESS)
         .goes_by_address(&[0x009b_b080])
         .ignore_calls(IN_PLACE)
+        .goes_by_address(&[0x008d_9f70])
         .max_calls(8000)
         .stack_bytes(0x40)
         .inputs(&[Input::Of(&SEEDS[..32]), Input::Of(&TIMES)])

@@ -742,6 +742,7 @@ fn av_0066fe40_construct_actor_value_info() {
     ))
     .goes_by_address(&[0x0048_2c50])
     .goes_by_address(&[0x0043_8390])
+    .goes_by_address(&[0x0040_1290])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .goes_by_address(&[0x0066_fdf0, 0x0048_3370, 0x0048_5c10])
     .local_at(0x0040_6d00, 0, 0x64)

@@ -150,6 +150,9 @@ const OTHER_FAMILIES: &[u32] = &[
     0x0072_6070,
     0x0082_56d0,
     0x0084_e3a0,
+    0x0043_c4b0,
+    0x0050_4e60,
+    0x0050_8100,
 ];
 
 /// The numbers of each argument's values, as `Input::Of` cases: the first `n` of them.

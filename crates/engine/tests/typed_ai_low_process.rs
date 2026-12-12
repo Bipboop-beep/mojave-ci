@@ -49,6 +49,7 @@ const NATIVES_BY_ADDRESS: &[u32] = &[
     0x0040_1030,
     0x004f_f7e0,
     0x005d_43c0,
+    0x0073_b460,
 ];
 
 /// Where the stand-in slots are registered: `VT_FN + slot`.
@@ -761,6 +762,7 @@ const BY_ADDRESS_6: &[u32] = &[
     0x0083_c850,
     0x0084_aa90,
     0x0086_7da0,
+    0x0073_b460,
 ];
 /// The slots the sixth part's functions call that the worlds had none of, stand-ins unless the
 /// seed gives the exe's body.
@@ -914,6 +916,7 @@ const BY_ADDRESS: &[u32] = &[
     0x0040_1030,
     0x004f_f7e0,
     0x005d_43c0,
+    0x0073_b460,
 ];
 
 /// The callees the translations call and the typed code does in place (one load, store or test

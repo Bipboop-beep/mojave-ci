@@ -611,6 +611,7 @@ fn door_lock_data_assignment_and_constructor() {
     ))
     .family(&door_lock::DOOR_LOCK)
     .goes_by_address(&[0x0041_81e0, 0x0041_8520, 0x008a_61b0])
+    .goes_by_address(&[0x005d_43c0])
     .setup(|e, _| {
         e.register(0x0041_81e0, |_, a| ret(a[0] + 1));
         e.register(0x005d_43c0, |_, a| ret(a[0] + 2));

@@ -210,7 +210,7 @@ pub fn fn_00878160(
         let object = typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_c4b0,
-            crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+            crate::cell_refs::fields::model_loader_renderer(e)
         );
         e.call(PAIR_OBJECT_BEGIN, &args![object]);
     }
@@ -246,7 +246,7 @@ pub fn fn_00878200(e: &mut Engine, scope: Ptr<FreeScope>) {
         let object = typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_c4b0,
-            crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+            crate::cell_refs::fields::model_loader_renderer(e)
         );
         e.call(PAIR_OBJECT_END, &args![object]);
     }

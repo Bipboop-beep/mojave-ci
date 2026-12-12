@@ -5171,7 +5171,7 @@ fn caravan_menu_render_scene_in(e: &mut Engine) {
     let owner = engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+        crate::cell_refs::fields::model_loader_renderer(e)
     );
     e.call(RENDER_CLEAR, &args![owner, 0u32, 4u32]);
     let holder = typed_call!(

@@ -20,7 +20,7 @@ fn global_from_00435dd0() {
         .with_global(0, 0x011f_6388, false)
         .run()
         .assert_same();
-    Diff::new(entry!(0x0043_c4b0, fields::modelloader_read_default_texture_setting() -> u32))
+    Diff::new(entry!(0x0043_c4b0, fields::model_loader_renderer() -> u32))
         .family(&CELL_REFS)
         .with_global(0, 0x011f_4748, false)
         .run()

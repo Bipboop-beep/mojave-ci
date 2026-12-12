@@ -372,6 +372,7 @@ fn decal_node_make_decal_list() {
         dispatch::decal_node::make_decal_list(u32)
     ))
     .goes_by_address(&[0x0040_1000, 0x004e_e440])
+    .goes_by_address(&[0x004a_2c60])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);

@@ -130,7 +130,7 @@ const R_TELEPORT: u32 = 0x118;
 const LOCATION: u32 = 0x30;
 const R_TIME_OK: u32 = 0x12c;
 const R_HELD: u32 = 0x130;
-const R_DESTRUCTIBLE: u32 = 0x134;
+const DESTRUCTIBLE: u32 = 1 << 24;
 const R_ZONE: u32 = 0x138;
 const R_DEAD: u32 = 0x13c;
 const R_WORLD_SPACE: u32 = 0x140;
@@ -576,13 +576,16 @@ fn reference(e: &mut Engine, d: &mut Draw, vt: u32, markers: &[u32], cells: [u32
     };
     e.mem.set_u32(r + R_EXTRA + 4, locals);
     let v = [6, 4, 2, 3, 4, 5, 2, 2, 4, 4].map(|n| d.next(n));
+    if v[6] == 1 {
+        e.mem
+            .set_u32(r + R_FLAGS, e.mem.u32(r + R_FLAGS) | DESTRUCTIBLE);
+    }
     for (offset, v) in [
         (R_YES, v[0]),
         (R_DELETED, v[1]),
         (R_SHOULD_DELETE, v[2]),
         (R_TIME_OK, v[4]),
         (R_HELD, v[5]),
-        (R_DESTRUCTIBLE, v[6]),
         (R_DEAD, v[7]),
         (R_DIALOGUE, v[9]),
     ] {
@@ -637,8 +640,11 @@ fn reference(e: &mut Engine, d: &mut Draw, vt: u32, markers: &[u32], cells: [u32
     let part = if d.next(4) == 0 {
         0
     } else {
-        let p = junk(e, 8);
-        words(e, p, &[d.next(3).min(1), u32::from(d.next(3) == 0)]);
+        const ENABLED: u32 = 0x41;
+        const SUSPENDED: u32 = 0x8c;
+        let p = junk(e, SUSPENDED + 1);
+        e.mem.set_u8(p + ENABLED, u8::from(d.next(3) != 0));
+        e.mem.set_u8(p + SUSPENDED, u8::from(d.next(3) == 0));
         p
     };
     e.mem.set_u32(r + R_PART, part);

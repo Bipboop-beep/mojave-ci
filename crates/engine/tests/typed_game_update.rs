@@ -159,6 +159,7 @@ const OTHER_FAMILIES: &[u32] = &[
     0x0043_b4a0,
     0x00a5_9d30,
     0x0045_6fc0,
+    0x0043_8220,
 ];
 
 fn ret(eax: u32) -> Ret {
@@ -1438,6 +1439,8 @@ const STEP_OTHER: &[u32] = &[
     0x0070_2810,
     0x0070_2840,
     0x0043_d450,
+    0x0050_4e60,
+    0x00c6_6230,
 ];
 
 /// The steps' own page: knobs, vtables and their slots' stand-ins.
@@ -3126,6 +3129,17 @@ const PW_OTHER: &[u32] = &[
     0x0070_2810,
     0x0070_2840,
     0x0043_d450,
+    0x0046_4e10,
+    0x0050_4e60,
+    0x0050_8070,
+    0x0051_9020,
+    0x005d_f5b0,
+    0x0071_6440,
+    0x007b_8f10,
+    0x0094_42c0,
+    0x0094_43f0,
+    0x0095_0090,
+    0x00c6_6230,
 ];
 
 /// What a stand-in answers: nothing (Z), a flag (B), a rare flag (R, one case in eight), a small
@@ -7021,6 +7035,7 @@ const CF_OTHER: &[u32] = &[
     0x0055_9450,
     0x0045_0b80,
     0x004b_9ba0,
+    0x004a_0ea0,
 ];
 
 /// The worlds' seeds: 40 worlds, each knob a bit field of `mix(seed)` (see [`cf_world`]).

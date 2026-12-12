@@ -598,7 +598,8 @@ fn seed_passes(e: &mut Engine, seed: u32, actors: &[u32]) {
             0 => 0,
             test => {
                 let c = e.mem.alloc(0x240);
-                e.mem.set_u32(c, test - 1);
+                const ENABLED: u32 = 0x41;
+                e.mem.set_u8(c + ENABLED, u8::from(test == 2));
                 c
             }
         };

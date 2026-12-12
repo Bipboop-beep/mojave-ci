@@ -63,9 +63,9 @@ pub fn modelloader_member_address_at_58(_e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 // Typed from 0043c4b0
-pub fn modelloader_read_default_texture_setting(e: &mut Engine) -> u32 {
-    const DEFAULT_TEXTURE_SETTING: u32 = 0x011f_4748;
-    e.mem.u32(DEFAULT_TEXTURE_SETTING)
+pub fn model_loader_renderer(e: &mut Engine) -> u32 {
+    const RENDERER: u32 = 0x011f_4748;
+    e.mem.u32(RENDERER)
 }
 
 // Typed from 0043f010
@@ -1170,7 +1170,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0043_c030, modelloader_read_u32_at_1c8(Ptr) -> u32),
         entry!(0x0043_c470, modelloader_read_u8_at_3(Ptr) -> u8),
         entry!(0x0043_c490, modelloader_member_address_at_58(Ptr) -> Ptr),
-        entry!(0x0043_c4b0, modelloader_read_default_texture_setting() -> u32),
+        entry!(0x0043_c4b0, model_loader_renderer() -> u32),
         entry!(0x0043_f010, modelloader_read_u32_at_2b0(Ptr) -> Ptr),
         entry!(0x0044_1b00, modelloader_test_bit_21_at_1c(Ptr) -> bool),
         entry!(0x0044_2a80, modelloader_write_u32_at_78(Ptr, u32)),

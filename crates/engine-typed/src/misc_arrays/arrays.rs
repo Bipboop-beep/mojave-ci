@@ -80,13 +80,13 @@ pub fn fn_0086a020(e: &mut Engine) -> u32 {
     if typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+        crate::cell_refs::fields::model_loader_renderer(e)
     ) != 0
     {
         let loader = typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_c4b0,
-            crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+            crate::cell_refs::fields::model_loader_renderer(e)
         );
         e.vcall(loader, 0x8c, &args![]);
     }
@@ -397,13 +397,13 @@ pub fn fn_00869f30(e: &mut Engine, kind: u32) {
     if typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_c4b0,
-        crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+        crate::cell_refs::fields::model_loader_renderer(e)
     ) != 0
     {
         let loader = typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_c4b0,
-            crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+            crate::cell_refs::fields::model_loader_renderer(e)
         );
         typed_call!(
             crate::dispatch::FAMILY,

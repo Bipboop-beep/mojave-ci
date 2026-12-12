@@ -2279,6 +2279,7 @@ fn word_cc() {
 fn array_clear() {
     Diff::new(entry!(0x0084_54f0, refs::array_clear(Ptr<_>, u8)))
         .common(0x0084_54f0)
+        .goes_by_address(&[0x0072_ba80])
         .inputs(&[Input::Of(&[0x40, 0]), Input::Of(&[1, 0, 0x100])])
         .setup(|e, case| {
             stand_ins(e);
@@ -2308,6 +2309,7 @@ fn order_array_new() {
 fn info_array_drop() {
     Diff::new(entry!(0x0069_af10, refs::info_array_drop(Ptr<_>) -> Ptr<_>))
         .common(0x0069_af10)
+        .goes_by_address(&[0x0072_ba80])
         .inputs(&[Input::Of(&[0x40, 0])])
         .setup(|e, case| {
             stand_ins(e);
@@ -5026,6 +5028,7 @@ fn misc_018_read_setting_ov2() {
         misc_018::game_setting_collection_read_setting_ov2(Ptr<_>, u32, u32) -> u8
     ))
     .family(&dispatch::DISPATCH)
+    .goes_by_address(&[0x0046_4f30])
     .inputs(&[Input::Word, Input::Word])
     .max_cases(16)
     .setup(|e, case| {

@@ -1009,6 +1009,7 @@ fn add_for_reference() {
         leveled_list::add_for_reference(u32, u32, u32)
     ))
     .forms()
+    .goes_by_address(&[0x005d_43c0])
     .max_cases(800)
     .inputs(&[
         Input::Of(&[1, 0, 2]),

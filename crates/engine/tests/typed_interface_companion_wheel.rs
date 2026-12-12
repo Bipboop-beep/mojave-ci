@@ -141,6 +141,9 @@ const OTHER_FAMILIES: &[u32] = &[
     0x00ec_43fb,
     0x0058_db10,
     0x005c_90d0,
+    0x0041_fd00,
+    0x0044_dee0,
+    0x005d_43c0,
 ];
 
 /// The exe's statics these tests put on the arena's objects.

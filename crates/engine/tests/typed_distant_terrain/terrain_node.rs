@@ -22,7 +22,7 @@ use crate::world::{
 };
 use engine_typed::distant_terrain::calls::BYTE_AT_29;
 use engine_typed::distant_terrain::calls::{
-    BYTE_AT_20, CELL_ALL_3D_FADING_IN, CLEAR_TREES_QUEUED_TO_HIDE, FILE_FINDER_GET_FILE,
+    BYTE_AT_20, BYTE_AT_6, CLEAR_TREES_QUEUED_TO_HIDE, DESTROY_ELEMENTS, FILE_FINDER_GET_FILE,
     LIGHTING_DIFFUSE_TEXTURE, MODEL_LOADER_QUEUE_TEXTURE, PRINT_WARNING, TASK_MANAGER_CANCEL_TASK,
     WORLD_GET_CELL,
 };
@@ -77,8 +77,11 @@ const TIMER: u32 = 0x011f_6394;
 const F32_BELOW_512_33: f32 = 512.329_47;
 const F32_ABOVE_512_33: f32 = 512.329_5;
 
-trait TerrainNodeDiff {
-    fn with_node_families(self) -> Diff;
+trait TerrainNodeDiff: Sized {
+    fn with_node_families(self) -> Diff {
+        self.with_node_services().family(&cell_refs::CELL_REFS)
+    }
+    fn with_node_services(self) -> Diff;
 
     fn with_node_cases(
         self,
@@ -88,8 +91,9 @@ trait TerrainNodeDiff {
 }
 
 impl TerrainNodeDiff for Diff {
-    fn with_node_families(self) -> Diff {
+    fn with_node_services(self) -> Diff {
         self.family(&DISTANT_TERRAIN)
+            .goes_by_address(&[BYTE_AT_6, DESTROY_ELEMENTS])
             .family(&engine_typed::draw_f::DRAW_F)
             .family(&leaf::LEAVES)
             .family(&scene::SCENE)
@@ -101,7 +105,6 @@ impl TerrainNodeDiff for Diff {
             .family(&game_update::GAME_UPDATE)
             .family(&multibound::MULTIBOUND)
             .family(&animation::ANIMATION)
-            .family(&cell_refs::CELL_REFS)
             .family(&crt::CRT)
             .family(&draw::DRAW)
     }
@@ -1151,15 +1154,13 @@ fn visibility_fixture(e: &mut Engine, case: u32) -> Visibility {
     let cells: [u32; 5] = std::array::from_fn(|i| {
         let cell = storage(e, 0x100);
         e.mem.set_u8(cell + 0x26, if i == 2 { 4 } else { 5 });
-        e.mem.set_u8(cell + 0x27, u8::from(i != 1));
+        const FADING_IN: u32 = 0xd0;
+        e.mem.set_u8(cell + FADING_IN, u8::from(i != 1));
         cell
     });
     e.register_double(WORLD_GET_CELL, move |_, a| {
         let offset = (a[1] as i32 + 9) * 3 + (a[2] as i32 - 15);
         cells.get(offset as usize).copied().unwrap_or(0).into_ret()
-    });
-    e.register(CELL_ALL_3D_FADING_IN, |e, a| {
-        e.mem.u8(a[0] + 0x27).into_ret()
     });
     if case == 0 || case == 2 || case == 5 {
         grid(e, -11, 13);
@@ -1712,26 +1713,30 @@ fn update_objects_uses_both_distances_and_preserves_transition_order() {
         0x006f_dfc0,
         terrain_node::update_object_blocks(Ptr<BGSTerrainNode>, Ptr<NiPoint3>, bool)
     ))
-    .with_node_cases(
-        &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
-        move |e, case| {
-            let args = update_objects_seed(e, case);
-            if let Some(index) = [10, 14, 15].iter().position(|&n| n == case) {
-                let seen = Rc::clone(&seen);
-                e.register_double(BYTE_AT_20, move |e, words| {
-                    let block = Ptr::new(words[0]);
-                    assert!(!e.get(block, BGSDistantObjectBlock::mesh).is_null());
-                    let loading = e.get(block, BGSDistantObjectBlock::done_loading);
-                    assert_eq!(loading, u8::from(case != 15));
-                    let mut checks = seen.get();
-                    checks[index] += 1;
-                    seen.set(checks);
-                    loading.into_ret()
-                });
-            }
-            args
-        },
-    )
+    .with_node_services()
+    .goes_by_address(&[BYTE_AT_20])
+    .goes_by_address(&[0x006f_74f0])
+    .inputs(&[Input::Of(&[
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
+    ])])
+    .setup(move |e, case| {
+        let case = case.word(0);
+        let args = update_objects_seed(e, case);
+        if let Some(index) = [10, 14, 15].iter().position(|&n| n == case) {
+            let seen = Rc::clone(&seen);
+            e.register_double(BYTE_AT_20, move |e, words| {
+                let block = Ptr::new(words[0]);
+                assert!(!e.get(block, BGSDistantObjectBlock::mesh).is_null());
+                let loading = e.get(block, BGSDistantObjectBlock::done_loading);
+                assert_eq!(loading, u8::from(case != 15));
+                let mut checks = seen.get();
+                checks[index] += 1;
+                seen.set(checks);
+                loading.into_ret()
+            });
+        }
+        args
+    })
     .ignore_calls(&[0x00ec_6054])
     .run()
     .assert_same();

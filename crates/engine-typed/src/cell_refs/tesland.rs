@@ -2798,7 +2798,7 @@ pub fn fn_005374f0(e: &mut Engine, this: u32) {
                         let renderer = typed_call!(
                             crate::cell_refs::FAMILY,
                             0x0043_c4b0,
-                            crate::cell_refs::fields::modelloader_read_default_texture_setting(e)
+                            crate::cell_refs::fields::model_loader_renderer(e)
                         );
                         let task = typed_call!(FAMILY, 0x0053_7bd0, fn_00537bd0(e, scheduler));
                         e.vcall(

@@ -2469,6 +2469,8 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
                 e.register(0x0040_30b0, |_, _| ret(SCHEDULER));
                 let renderer_vtable = vtable(e, 0x100, &[(0xec, 0x00e0_0d08)]);
                 e.mem.set_u32(RENDERER, renderer_vtable);
+                const RENDERER_INSTANCE: u32 = 0x011f_4748;
+                e.mem.set_u32(RENDERER_INSTANCE, RENDERER);
                 e.register(0x00e0_0d08, nothing);
             }
             vec![this]

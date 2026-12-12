@@ -478,6 +478,7 @@ fn multibound_add() {
         .goes_by_address(BATCH_NATIVES)
         .common()
         .goes_by_address(&[0x0045_bc40, 0x0045_bc60, 0x0045_c620])
+        .goes_by_address(&[0x0041_fd00])
         .inputs(&pass_inputs())
         .max_cases(320)
         .setup(|e, case| {
@@ -498,6 +499,7 @@ fn multibound_remove() {
         .goes_by_address(BATCH_NATIVES)
         .common()
         .goes_by_address(&[0x0045_c4a0, 0x0045_c4c0, 0x0045_c4e0, 0x0045_c570])
+        .goes_by_address(&[0x0051_4f30])
         .inputs(&inputs)
         .max_cases(320)
         .setup(|e, case| {
