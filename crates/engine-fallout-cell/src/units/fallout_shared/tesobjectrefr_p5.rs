@@ -569,7 +569,9 @@ pub fn fn_00577250(e: &mut Engine, this: Ptr, flag: u8) -> f32 {
                 value = e.call(0x008a_0c20, &args![this]).f32();
             }
         } else {
-            let bonus = fn_00577310(e, Ptr::new(player));
+            let bonus = e
+                .call(0x0057_7310, &engine_core::args![Ptr::<()>::new(player)])
+                .f32();
             value = (bonus as f64 + value as f64) as f32;
         }
     }
@@ -1340,7 +1342,10 @@ pub fn tes_object_refr_is_an_owner(
             if owner != 0 && e.call(FORM_TYPE, &args![owner]).u32() == FORM_TYPE_NPC_LIKE {
                 npc_owner = owner;
             }
-            if npc_owner != 0 && fn_00578770(e, Ptr::new(npc_owner)) {
+            if npc_owner != 0
+                && e.call(0x0057_8770, &engine_core::args![Ptr::<()>::new(npc_owner)])
+                    .bool()
+            {
                 check_base = true;
             }
             if npc_owner == 0 || !check_base {
@@ -1709,7 +1714,11 @@ pub fn tes_object_refr_update_sound_call_back(e: &mut Engine, this: Ptr) {
         return;
     }
     let info = e.mem.u32(say_to + 0xc);
-    if info != 0 && !fn_00579200(e, Ptr::new(info)) {
+    if info != 0
+        && !e
+            .call(0x0057_9200, &engine_core::args![Ptr::<()>::new(info)])
+            .bool()
+    {
         e.call(0x0061_f170, &args![info, 1u32, me]);
     }
     let script = e.mem.u32(say_to + 0x10);
@@ -2413,7 +2422,7 @@ pub fn extra_anim_note_receiver_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_0057a8d0(e, this);
+    e.call(0x0057_a8d0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }
@@ -2440,7 +2449,7 @@ pub fn fn_0057a8d0(e: &mut Engine, this: Ptr) {
 /// constructor (`0057a9d0`), its vtable, and `0057c700(this + 8, 0, 1)`.
 /// C++ exception unwinding is not translated.
 pub fn fn_0057a960(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_0057a9d0(e, this);
+    e.call(0x0057_a9d0, &engine_core::args![this]);
     e.mem.set_u32(this.addr(), VTABLE_ANIM_NOTE_RECEIVER);
     e.call(0x0057_c700, &args![this.addr() + 8, 0u32, 1u32]);
     this
@@ -3477,7 +3486,10 @@ fn say_topic_as_actor(e: &mut Engine, actor: u32, topic: u32, flag: u8) {
         .call(0x0061_b320, &args![topic, actor, player, 0u32, 0u32, 1u32])
         .u32();
     e.mem.set_u8(actor + 0x7f, 1);
-    fn_0057bd60(e, Ptr::new(actor), player);
+    e.call(
+        0x0057_bd60,
+        &engine_core::args![Ptr::<()>::new(actor), player],
+    );
     if e.vcall(actor, 0x214, &args![]).u32() == 0 {
         let process = process_of(e, actor);
         if e.vcall(process, 0x30c, &args![]).bool() {

@@ -92,9 +92,6 @@ const TYPE_TES_MODEL_TEXTURE_SWAP: u32 = 0x0118_31c4;
 const WATER_WITHOUT_MULTIBOUND_FORMAT: u32 = 0x0103_00b0;
 const WATER_LOG: u32 = 0x0101_9f08;
 
-/// The callees called by address, named for their place in the load where the Xbox PDB gives no
-/// name.
-const EXTRA_LIST: u32 = 0x005d_43c0;
 const WORLD_OBJECT: u32 = 0x0059_bb30;
 const WORLD_OBJECT_SET: u32 = 0x0093_7090;
 const CREATE_LOADED_DATA: u32 = 0x0057_c180;
@@ -104,17 +101,14 @@ const ADDON_TEST: u32 = 0x0057_84b0;
 const LOADED_FLAG_PRIMITIVE: u32 = 4;
 const LOADED_FLAG_ADDON: u32 = 2;
 const FLAGGED_NODE_STEP: u32 = 0x0047_6ab0;
-const DESTRUCTIBLE_TEST: u32 = 0x0045_2370;
 const DESTRUCTION_DATA: u32 = 0x0047_5400;
 const DESTRUCTION_SET_FORM: u32 = 0x0047_7780;
-const SAVED_HAVOK_TEST: u32 = 0x0050_8d70;
 const NODE_HAVOK_TEST: u32 = 0x0047_7560;
 const DESTRUCTION_STAGE_TEST: u32 = 0x0047_6f50;
 const DESTRUCTION_STEP: u32 = 0x0057_a3c0;
 const TEXTURE_SWAP_APPLY: u32 = 0x0048_afe0;
 const BASE_NODE_STEP: u32 = 0x004b_7660;
 const CREATURE_NODE_FLAG: u32 = 0x008d_4ab0;
-const ADDON_CHOICE: u32 = 0x0044_8a20;
 const ADDON_STEP_FALSE: u32 = 0x0057_7e20;
 const ADDON_STEP_TRUE: u32 = 0x0057_8300;
 const ADDON_SET_VALUE: u32 = 0x0057_84f0;
@@ -131,8 +125,6 @@ const NPC_BASE_STEP: u32 = 0x0060_56f0;
 const ACQUIRED_SET_ACTOR: u32 = 0x008d_a1a0;
 const CREATURE_STEP: u32 = 0x008d_4b60;
 const ANIMATION_GROUP_TEST: u32 = 0x0049_4710;
-const SECTION_TIME: u32 = 0x0050_8100;
-const SECTION_SET_TIME: u32 = 0x0098_adb0;
 const ROTATION_ABOUT_Z: u32 = 0x004a_0c90;
 const RAGDOLL_SET_STATE: u32 = 0x00c7_c150;
 const NAVMESH_OBSTACLE_TEST: u32 = 0x0062_c3c0;
@@ -222,7 +214,11 @@ fn base_form_is(e: &mut Engine, reference: u32, kind: u32) -> bool {
 }
 
 pub(super) fn extra_list(e: &mut Engine, reference: u32) -> u32 {
-    e.call(EXTRA_LIST, &args![reference]).u32()
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(reference))
+    )
 }
 
 /// A node's `IsNode` (its slot 0xc).
@@ -456,7 +452,12 @@ fn load_body(e: &mut Engine, this: u32, flag: u8, loading: bool, frame: Ptr, ent
             refr_members::set_form_flag_8000000(e, this, 0)
         );
     }
-    if e.call(DESTRUCTIBLE_TEST, &args![this]).bool() && held(e, slot) != 0 {
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_2370,
+        crate::cell_refs::fields::read_u32_00452370(e, crate::word_as(this))
+    ) && held(e, slot) != 0
+    {
         set_up_destruction(e, this, slot);
     }
 
@@ -527,7 +528,11 @@ fn set_up_destruction(e: &mut Engine, this: u32, slot: u32) {
         let destruction = e.call(DESTRUCTION_DATA, &args![base]).u32();
         e.call(DESTRUCTION_SET_FORM, &args![destruction, form]);
     }
-    if e.call(SAVED_HAVOK_TEST, &args![this]).bool() {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0050_8d70,
+        crate::forms::fields::read_u32_00508d70(e, crate::word_as(this))
+    ) {
         let node = held(e, slot);
         if e.call(NODE_HAVOK_TEST, &args![node]).bool() {
             let list = extra_list(e, this);
@@ -562,7 +567,11 @@ fn set_up_3d(e: &mut Engine, this: u32, addon: u8, loading: bool, frame: Ptr, en
         e.vcall(creature, SLOT_CREATURE_FLAG, &args![u32::from(flag)]);
     }
     if addon != 0 {
-        let step = if e.call(ADDON_CHOICE, &args![this]).bool() {
+        let step = if typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_8a20,
+            crate::cell_refs::fields::read_u32_00448a20(e, crate::word_as(this))
+        ) {
             ADDON_STEP_TRUE
         } else {
             ADDON_STEP_FALSE
@@ -822,9 +831,21 @@ fn set_up_actor(e: &mut Engine, actor: u32, creature: u32, loading: bool, frame:
         return;
     }
     if !e.vcall(actor, SLOT_KNOCK_DOWN_TEST, &args![]).bool() {
-        let time = e.call(SECTION_TIME, &args![section]).f32();
-        e.call(SECTION_SET_TIME, &args![section, time]);
-        let time = e.call(SECTION_TIME, &args![section]).f32();
+        let time = typed_call!(
+            crate::forms::FAMILY,
+            0x0050_8100,
+            crate::forms::fields::read_f32_00508100(e, crate::word_as(section))
+        );
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0098_adb0,
+            crate::ai::fields::write_f32_0098adb0(e, crate::word_as(section), crate::word_as(time))
+        );
+        let time = typed_call!(
+            crate::forms::FAMILY,
+            0x0050_8100,
+            crate::forms::fields::read_f32_00508100(e, crate::word_as(section))
+        );
         typed_call!(
             crate::animation::FAMILY,
             0x0049_1180,

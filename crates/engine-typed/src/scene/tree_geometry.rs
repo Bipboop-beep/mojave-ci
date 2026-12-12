@@ -1154,7 +1154,11 @@ fn precache_billboard(e: &mut Engine, this: Ptr<BSTreeModel>) {
     if shader == 0 || shader_type(e, shader) < 1 || shader_type(e, shader) > 5 {
         return;
     }
-    let renderer = e.call(RENDERER, &args![]).u32();
+    let renderer = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_c4b0,
+        crate::cell_refs::fields::read_u32_0043c4b0(e)
+    );
     let declaration = typed_call!(FAMILY, 0x0066_98d0, shader_declaration(e, Ptr::new(shader)));
     let shape = pointer(e, held);
     e.vcall(
@@ -1162,6 +1166,10 @@ fn precache_billboard(e: &mut Engine, this: Ptr<BSTreeModel>) {
         PRECACHE_GEOMETRY,
         &args![shape, 0u32, 0u32, declaration],
     );
-    let renderer = e.call(RENDERER, &args![]).u32();
+    let renderer = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_c4b0,
+        crate::cell_refs::fields::read_u32_0043c4b0(e)
+    );
     e.call(PERFORM_PRECACHE, &args![renderer]);
 }

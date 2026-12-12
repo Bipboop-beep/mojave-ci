@@ -452,8 +452,20 @@ pub fn fn_009c4da0(e: &mut Engine, this: Ptr<Projectile>) {
             0u32
         )
     );
-    if e.call(0x008d_8b80, &args![this]).u32() != 0 {
-        let target = e.call(0x008d_8b80, &args![this]).u32();
+    if typed_call!(
+        super::FAMILY,
+        0x008d_8b80,
+        super::fields::middle_high_process_get_current_furniture(e, crate::word_as(this))
+    )
+    .addr()
+        != 0
+    {
+        let target = typed_call!(
+            super::FAMILY,
+            0x008d_8b80,
+            super::fields::middle_high_process_get_current_furniture(e, crate::word_as(this))
+        )
+        .addr();
         if target != 0 {
             typed_call!(FAMILY, 0x009b_c890, fn_009bc890(e, Ptr::new(target), 1));
         }
@@ -1128,10 +1140,27 @@ pub fn fn_009c4c80(e: &mut Engine, this: Ptr<Projectile>, reference: u32) {
     {
         typed_call!(FAMILY, 0x009b_c8f0, fn_009bc8f0(e, this));
     }
-    if e.call(0x008d_8b80, &args![this]).u32() != 0 {
-        let object = e.call(0x008d_8b80, &args![this]).u32();
+    if typed_call!(
+        super::FAMILY,
+        0x008d_8b80,
+        super::fields::middle_high_process_get_current_furniture(e, crate::word_as(this))
+    )
+    .addr()
+        != 0
+    {
+        let object = typed_call!(
+            super::FAMILY,
+            0x008d_8b80,
+            super::fields::middle_high_process_get_current_furniture(e, crate::word_as(this))
+        )
+        .addr();
         if e.mem.u32(object) == reference {
-            let object = e.call(0x008d_8b80, &args![this]).u32();
+            let object = typed_call!(
+                super::FAMILY,
+                0x008d_8b80,
+                super::fields::middle_high_process_get_current_furniture(e, crate::word_as(this))
+            )
+            .addr();
             if object != 0 {
                 typed_call!(FAMILY, 0x009b_c890, fn_009bc890(e, Ptr::new(object), 1));
             }
@@ -1787,7 +1816,11 @@ pub fn fn_009c58e0(e: &mut Engine, this: Ptr<Projectile>, buffer: Ptr) {
         e.call(0x0044_59e0, &args![item, 1u32]);
     }
     e.set(this, Projectile::pSecondaryItemChange, 0);
-    if e.call(0x0056_2d00, &args![buffer]).bool() {
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_2d00,
+        crate::cell_refs::fields::read_u32_00562d00(e, crate::word_as(buffer))
+    ) {
         e.vcall(base, 0x308, &args![]);
     }
 }
@@ -1995,7 +2028,11 @@ fn cast_node(e: &mut Engine, pick: u32, node: u32, phantoms_only: u8, ebp: u32) 
     );
     e.call(0x0063_2c30, &args![cast, ebp - 0x171, ray, output]);
     let result = e.call(0x0063_2c60, &args![output, ebp - 0x172]).u32();
-    if !e.call(0x0056_09f0, &args![result]).bool() {
+    if !typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_09f0,
+        crate::cell_refs::fields::read_i8_005609f0(e, crate::word_as(result))
+    ) {
         return false;
     }
     let collector = typed_call!(
@@ -3149,7 +3186,13 @@ pub fn fn_009bd5c0(
     weapon: u32,
 ) -> Ptr<Projectile> {
     let mut projectile = 0u32;
-    if !base_object.is_null() && e.call(0x004f_d4f0, &args![base_object]).u32() == 0x20000 {
+    if !base_object.is_null()
+        && typed_call!(
+            crate::forms::FAMILY,
+            0x004f_d4f0,
+            crate::forms::fields::read_u32_004fd4f0(e, crate::word_as(base_object))
+        ) == 0x20000
+    {
         let block = allocate(e, 0x154);
         projectile = if block != 0 {
             let [x, y, z] = point_words(e, ZERO_POINT);
@@ -3493,7 +3536,11 @@ pub fn fn_009bf370(e: &mut Engine, this: Ptr<Projectile>, delta: f32, x: u32, y:
         let shooter = e.get(this, Projectile::pShooter);
         let value = e.vcall(shooter + 0xA4, 8, &args![0x33u32]).i32();
         if value > 0 {
-            let scale = e.call(0x0071_6440, &args![]).f64();
+            let scale = f64::from(typed_call!(
+                crate::interface::FAMILY,
+                0x0071_6440,
+                crate::interface::fields::read_f32_00716440(e)
+            ));
             delta = to_float((1.0 / scale) * delta as f64);
         }
     }
@@ -3619,7 +3666,13 @@ pub fn projectile_add_impact(
 
         let mut vats_hit = true;
         if bool_setting(e, SETTING_DEBUG_VATS_TARGETING)
-            && e.call(0x008d_8b80, &args![this]).u32() != 0
+            && typed_call!(
+                super::FAMILY,
+                0x008d_8b80,
+                super::fields::middle_high_process_get_current_furniture(e, crate::word_as(this))
+            )
+            .addr()
+                != 0
         {
             vats_hit = log_vats_hit(e, this, collidee, collidable);
         }
@@ -3909,7 +3962,12 @@ fn fill_impact(
 /// are the VATS target's.
 fn log_vats_hit(e: &mut Engine, this: Ptr<Projectile>, collidee: u32, collidable: u32) -> bool {
     let hit_part = e.call(0x004b_5820, &args![collidable]).u32();
-    let vats_target = e.call(0x008d_8b80, &args![this]).u32();
+    let vats_target = typed_call!(
+        super::FAMILY,
+        0x008d_8b80,
+        super::fields::middle_high_process_get_current_furniture(e, crate::word_as(this))
+    )
+    .addr();
     let node = typed_call!(
         leaf::FAMILY,
         0x0055_9450,
@@ -3921,7 +3979,12 @@ fn log_vats_hit(e: &mut Engine, this: Ptr<Projectile>, collidee: u32, collidable
     } else {
         0
     };
-    let vats_target = e.call(0x008d_8b80, &args![this]).u32();
+    let vats_target = typed_call!(
+        super::FAMILY,
+        0x008d_8b80,
+        super::fields::middle_high_process_get_current_furniture(e, crate::word_as(this))
+    )
+    .addr();
     let target = e.mem.u32(vats_target);
     let success = collidee == target && hit_part == target_part;
     let result = if success { 0x0109_048cu32 } else { 0x0109_045c };
@@ -3959,7 +4022,11 @@ fn count_beam_hit(e: &mut Engine, this: Ptr<Projectile>, data: Ptr<ImpactData>) 
         0x0047_6c90,
         crate::scene::frame::word_at_f8(e, crate::word_as(this))
     );
-    let rate = e.call(0x0082_1640, &args![weapon]).f64();
+    let rate = f64::from(typed_call!(
+        crate::magic::FAMILY,
+        0x0082_1640,
+        crate::magic::fields::read_f32_00821640(e, crate::word_as(weapon))
+    ));
     if hits as f64 / rate < limit {
         let shooter = typed_call!(
             crate::setup::FAMILY,
@@ -4105,9 +4172,20 @@ pub fn fn_009bc8f0(e: &mut Engine, this: Ptr<Projectile>) {
             0x0082_56d0,
             leaf::both_words_zero(e, this.byte_add(IMPACT_LIST))
         )
-        && e.call(0x008d_8b80, &args![this]).u32() != 0
+        && typed_call!(
+            super::FAMILY,
+            0x008d_8b80,
+            super::fields::middle_high_process_get_current_furniture(e, crate::word_as(this))
+        )
+        .addr()
+            != 0
     {
-        let vats_target = e.call(0x008d_8b80, &args![this]).u32();
+        let vats_target = typed_call!(
+            super::FAMILY,
+            0x008d_8b80,
+            super::fields::middle_high_process_get_current_furniture(e, crate::word_as(this))
+        )
+        .addr();
         let node = typed_call!(
             leaf::FAMILY,
             0x0055_9450,
@@ -4119,7 +4197,12 @@ pub fn fn_009bc8f0(e: &mut Engine, this: Ptr<Projectile>) {
         } else {
             0
         };
-        let vats_target = e.call(0x008d_8b80, &args![this]).u32();
+        let vats_target = typed_call!(
+            super::FAMILY,
+            0x008d_8b80,
+            super::fields::middle_high_process_get_current_furniture(e, crate::word_as(this))
+        )
+        .addr();
         let target = e.mem.u32(vats_target);
         typed_call!(leaf::FAMILY, 0x0040_fbe0, leaf::nothing(e); words 0x0109_0434u32, 0x0109_045cu32);
         let name = debug_reference_name(e, target);
@@ -4208,7 +4291,13 @@ pub fn fn_009bca60(
         x87_quiet(angle_x).to_bits(),
     ];
     if !base_object.is_null() {
-        match e.call(0x004f_d4f0, &args![base_object]).i32() {
+        match engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::forms::FAMILY,
+            0x004f_d4f0,
+            crate::forms::fields::read_u32_004fd4f0(e, crate::word_as(base_object))
+        ))
+        .i32()
+        {
             0x10000 => projectile = make_projectile(e, 0x160, 0x009b_7af0, &launch),
             0x20000 => projectile = make_projectile(e, 0x154, 0x009b_4020, &launch),
             0x40000 => projectile = make_projectile(e, 0x154, 0x0097_9070, &launch),
@@ -4289,7 +4378,11 @@ pub fn fn_009bca60(
                 0x0045_3700,
                 crate::cell_refs::tes::fn_00453700(e, crate::word_as(projectile))
             ));
-            let divisor = e.call(0x0071_6440, &args![]).f64();
+            let divisor = f64::from(typed_call!(
+                crate::interface::FAMILY,
+                0x0071_6440,
+                crate::interface::fields::read_f32_00716440(e)
+            ));
             set_speed(e, projectile, (1.0 / divisor) * speed);
         }
     }
@@ -4640,7 +4733,11 @@ pub fn fn_009bda10(e: &mut Engine, this: Ptr<Projectile>) {
             0x0041_81e0,
             crate::extra_data::access::save_form(e, crate::word_as(this))
         );
-        let weapon = e.call(0x004f_d400, &args![base]).u32();
+        let weapon = typed_call!(
+            crate::forms::FAMILY,
+            0x004f_d400,
+            crate::forms::fields::read_u32_004fd400(e, crate::word_as(base))
+        );
         typed_call!(FAMILY, 0x009b_df60, fn_009bdf60(e, this, weapon));
     }
     let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this));
@@ -4780,7 +4877,11 @@ pub fn fn_009bda10(e: &mut Engine, this: Ptr<Projectile>) {
             && e.get(this, Projectile::pWeaponSource) != 0
         {
             let weapon = e.get(this, Projectile::pWeaponSource);
-            if e.call(0x004a_d010, &args![weapon]).bool() {
+            if typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_d010,
+                crate::cell_refs::fields::read_u8_004ad010(e, crate::word_as(weapon))
+            ) {
                 let scale = typed_call!(
                     crate::game_update::FAMILY,
                     0x0040_3e20,
@@ -4809,7 +4910,11 @@ pub fn fn_009bda10(e: &mut Engine, this: Ptr<Projectile>) {
             0x0041_81e0,
             crate::extra_data::access::save_form(e, crate::word_as(this))
         );
-        let timer = to_float(e.call(0x0064_4790, &args![base]).f64());
+        let timer = to_float(f64::from(typed_call!(
+            crate::forms::FAMILY,
+            0x0064_4790,
+            crate::forms::fields::read_f32_00644790(e, crate::word_as(base))
+        )));
         e.set(this, Projectile::fExplosionTimer, timer);
     }
     if !blocked && !loaded {
@@ -4829,8 +4934,20 @@ pub fn fn_009bda10(e: &mut Engine, this: Ptr<Projectile>) {
         }
     }
     let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this));
-    if e.call(0x004f_d4f0, &args![base]).i32() == 0x40000
-        || e.call(0x004f_d4f0, &args![base]).i32() == 0x100000
+    if engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d4f0,
+        crate::forms::fields::read_u32_004fd4f0(e, crate::word_as(base))
+    ))
+    .i32()
+        == 0x40000
+        || engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::forms::FAMILY,
+            0x004f_d4f0,
+            crate::forms::fields::read_u32_004fd4f0(e, crate::word_as(base))
+        ))
+        .i32()
+            == 0x100000
     {
         let root = e.vcall(this.addr(), 0x1D0, &args![]).u32();
         typed_call!(
@@ -5156,19 +5273,31 @@ fn add_physical_projectile(
         0x0041_81e0,
         crate::extra_data::access::save_form(e, crate::word_as(this))
     );
-    let z = to_float(e.call(0x009b_88c0, &args![base]).f64());
+    let z = to_float(f64::from(typed_call!(
+        super::FAMILY,
+        0x009b_88c0,
+        super::fields::low_process_get_tracked_damage(e, crate::word_as(base))
+    )));
     let base = typed_call!(
         crate::extra_data::FAMILY,
         0x0041_81e0,
         crate::extra_data::access::save_form(e, crate::word_as(this))
     );
-    let y = to_float(e.call(0x009b_88a0, &args![base]).f64());
+    let y = to_float(f64::from(typed_call!(
+        super::FAMILY,
+        0x009b_88a0,
+        super::fields::low_process_get_death_time(e, crate::word_as(base))
+    )));
     let base = typed_call!(
         crate::extra_data::FAMILY,
         0x0041_81e0,
         crate::extra_data::access::save_form(e, crate::word_as(this))
     );
-    let x = to_float(e.call(0x0081_2870, &args![base]).f64());
+    let x = to_float(f64::from(typed_call!(
+        super::FAMILY,
+        0x0081_2870,
+        super::fields::low_process_get_essential_down_timer(e, crate::word_as(base))
+    )));
     e.with_stack(
         3 * NI_POINT3_SIZE + 0x10 + 0x24 + NI_POINT3_SIZE,
         |e, locals| {
@@ -5430,7 +5559,11 @@ fn build_character_controller(e: &mut Engine, this: Ptr<Projectile>, root: u32, 
                 )
             );
             if e.vcall(actor + 0xA4, 8, &args![0x33u32]).i32() > 0 {
-                let divisor = e.call(0x0071_6440, &args![]).f64();
+                let divisor = f64::from(typed_call!(
+                    crate::interface::FAMILY,
+                    0x0071_6440,
+                    crate::interface::fields::read_f32_00716440(e)
+                ));
                 speed = to_float((1.0 / divisor) * speed as f64);
             }
         }
@@ -5459,7 +5592,11 @@ fn build_character_controller(e: &mut Engine, this: Ptr<Projectile>, root: u32, 
         } else {
             0
         };
-        let layer = e.call(0x0052_5420, &args![]).u8();
+        let layer = typed_call!(
+            crate::forms::FAMILY,
+            0x0052_5420,
+            crate::forms::fields::read_u8_00525420(e)
+        );
         typed_call!(
             crate::magic::FAMILY,
             0x0081_0610,
@@ -6147,9 +6284,23 @@ pub fn fn_009c0090(e: &mut Engine, this: Ptr<Projectile>) -> bool {
                 }
                 if matches {
                     found = true;
-                    let extra = e.call(0x005d_43c0, &args![reference]).u32();
+                    let extra = typed_call!(
+                        crate::scripts::FAMILY,
+                        0x005d_43c0,
+                        crate::scripts::fields::member_address_005d43c0(
+                            e,
+                            crate::word_as(reference)
+                        )
+                    );
                     e.call(0x005a_c750, &args![this, extra, 0x80u32]);
-                    let extra = e.call(0x005d_43c0, &args![reference]).u32();
+                    let extra = typed_call!(
+                        crate::scripts::FAMILY,
+                        0x005d_43c0,
+                        crate::scripts::fields::member_address_005d43c0(
+                            e,
+                            crate::word_as(reference)
+                        )
+                    );
                     let script: u32 = e.global(0x011c_a288);
                     e.call(0x005a_c750, &args![script, extra, 0x100u32]);
                 }
@@ -6402,8 +6553,16 @@ pub fn projectile_run_target_pick(e: &mut Engine, this: Ptr<Projectile>) -> bool
                 e.call(0x0050_0a20, &args![pick, target]);
             }
         }
-        let far = e.call(0x0097_9260, &args![this]).f64();
-        let near = e.call(0x0050_8070, &args![this]).f64();
+        let far = f64::from(typed_call!(
+            super::FAMILY,
+            0x0097_9260,
+            super::fields::read_f32_00979260(e, crate::word_as(this))
+        ));
+        let near = f64::from(typed_call!(
+            crate::forms::FAMILY,
+            0x0050_8070,
+            crate::forms::fields::read_f32_00508070(e, crate::word_as(this))
+        ));
         let length = to_float(far - near);
         typed_call!(
             crate::dispatch::FAMILY,
@@ -6534,7 +6693,11 @@ pub fn projectile_run_target_pick(e: &mut Engine, this: Ptr<Projectile>) -> bool
             0x0088_8960,
             super::actor_p2_frame::pick_count_override(e)
         );
-        e.call(0x00c6_6230, &args![1u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_6230,
+            crate::havok::fields::bhk_world_set_pick_count_override(e, 1u8)
+        );
         let player: u32 = e.global(PLAYER);
         let player_cell = typed_call!(
             crate::ai_queries::FAMILY,
@@ -6547,7 +6710,14 @@ pub fn projectile_run_target_pick(e: &mut Engine, this: Ptr<Projectile>) -> bool
             crate::game_update::cell_frame::cell_havok_world(e, crate::word_as(player_cell))
         );
         let mut hit = e.vcall(player_world, 0xC8, &args![pick]).u8();
-        e.call(0x00c6_6230, &args![previous as u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_6230,
+            crate::havok::fields::bhk_world_set_pick_count_override(
+                e,
+                crate::word_as(previous as u32)
+            )
+        );
         let max = float_global(e, FLOAT_MAX);
         e.mem.set_f32(distance, max);
         let water = u8::from(typed_call!(
@@ -6862,7 +7032,14 @@ pub fn fn_009c0d80(
                                 flagged = shape_type(e, entity, at(0xC0)) == 0x18;
                             }
                             if flagged {
-                                let extra = e.call(0x005d_43c0, &args![reference]).u32();
+                                let extra = typed_call!(
+                                    crate::scripts::FAMILY,
+                                    0x005d_43c0,
+                                    crate::scripts::fields::member_address_005d43c0(
+                                        e,
+                                        crate::word_as(reference)
+                                    )
+                                );
                                 e.call(0x005a_c750, &args![projectile, extra, 0x80u32]);
                                 if typed_call!(
                                     crate::scene::FAMILY,
@@ -6870,7 +7047,14 @@ pub fn fn_009c0d80(
                                     crate::scene::frame::word_at_f8(e, crate::word_as(projectile))
                                 ) != 0
                                 {
-                                    let extra = e.call(0x005d_43c0, &args![reference]).u32();
+                                    let extra = typed_call!(
+                                        crate::scripts::FAMILY,
+                                        0x005d_43c0,
+                                        crate::scripts::fields::member_address_005d43c0(
+                                            e,
+                                            crate::word_as(reference)
+                                        )
+                                    );
                                     let weapon = typed_call!(
                                         crate::scene::FAMILY,
                                         0x0047_6c90,
@@ -7482,7 +7666,11 @@ pub fn projectile_process_impacts(e: &mut Engine, this: Ptr<Projectile>) -> bool
                         0x0087_4480,
                         crate::setup::pass::word_fc(e, crate::word_as(this))
                     );
-                    combat_hit = !e.call(0x0043_7b90, &args![shooter]).bool();
+                    combat_hit = !typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0043_7b90,
+                        crate::cell_refs::fields::read_u32_00437b90(e, crate::word_as(shooter))
+                    );
                 }
             }
             if combat_hit {
@@ -7547,7 +7735,11 @@ pub fn projectile_process_impacts(e: &mut Engine, this: Ptr<Projectile>) -> bool
             );
         }
         processed = true;
-        if e.call(0x0043_7b90, &args![this]).bool() {
+        if typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_7b90,
+            crate::cell_refs::fields::read_u32_00437b90(e, crate::word_as(this))
+        ) {
             break;
         }
     }
@@ -7666,7 +7858,11 @@ fn damage_collidee(
         let collidee = e.get(impact, ImpactData::pCollidee);
         e.vcall(collidee, 0x144, &args![x87_quiet(damage), 0u32]);
     }
-    if e.call(0x0047_7ba0, &args![collidee]).bool() {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0047_7ba0,
+        crate::forms::fields::read_u32_00477ba0(e, crate::word_as(collidee))
+    ) {
         let player: u32 = e.global(PLAYER);
         if typed_call!(
             crate::setup::FAMILY,
@@ -7829,7 +8025,12 @@ pub fn fn_009c20e0(
                 crate::word_as(camera_position)
             )
         );
-        if e.call(0x0052_5420, &args![]).bool() {
+        if (typed_call!(
+            crate::forms::FAMILY,
+            0x0052_5420,
+            crate::forms::fields::read_u8_00525420(e)
+        ) != 0)
+        {
             visible = false;
         } else {
             let distance = f64::from(typed_call!(
@@ -7857,10 +8058,18 @@ pub fn fn_009c20e0(
             return;
         }
         if collidee != 0 {
-            let extra = e.call(0x005d_43c0, &args![collidee]).u32();
+            let extra = typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_43c0,
+                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(collidee))
+            );
             e.call(0x005a_c750, &args![this, extra, 0x80u32]);
             if e.get(this, Projectile::pWeaponSource) != 0 {
-                let extra = e.call(0x005d_43c0, &args![collidee]).u32();
+                let extra = typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005d_43c0,
+                    crate::scripts::fields::member_address_005d43c0(e, crate::word_as(collidee))
+                );
                 let weapon = e.get(this, Projectile::pWeaponSource);
                 e.call(0x005a_c750, &args![weapon, extra, 0x100u32]);
             }
@@ -7904,11 +8113,19 @@ pub fn fn_009c20e0(
                 e.vcall(process, 0xFC, &args![actor, x, y, z, value, 0u32, 0u32]);
             }
         }
-        let sound = e.call(0x0068_a810, &args![data]).u32();
+        let sound = typed_call!(
+            crate::magic::FAMILY,
+            0x0068_a810,
+            crate::magic::fields::read_u32_0068a810(e, crate::word_as(data))
+        );
         if sound != 0 {
             play_sound_at(e, at(0x26C), sound, location);
         }
-        let sound = e.call(0x0068_a830, &args![data]).u32();
+        let sound = typed_call!(
+            crate::magic::FAMILY,
+            0x0068_a830,
+            crate::magic::fields::read_u32_0068a830(e, crate::word_as(data))
+        );
         if sound != 0 {
             play_sound_at(e, at(0x278), sound, location);
         }
@@ -8267,7 +8484,11 @@ fn add_impact_effect(
     }
     let [lx, ly, lz] = point_words(e, location.addr());
     let [dx, dy, dz] = point_words(e, direction);
-    let scale = to_float(e.call(0x0050_8100, &args![data]).f64());
+    let scale = to_float(f64::from(typed_call!(
+        crate::forms::FAMILY,
+        0x0050_8100,
+        crate::forms::fields::read_f32_00508100(e, crate::word_as(data))
+    )));
     let cell = typed_call!(
         crate::ai_queries::FAMILY,
         0x008d_6f30,
@@ -8397,7 +8618,11 @@ pub fn fn_009c2c80(
                 return true;
             }
         }
-        let form_type = e.call(0x004f_d4f0, &args![base_object]).u32();
+        let form_type = typed_call!(
+            crate::forms::FAMILY,
+            0x004f_d4f0,
+            crate::forms::fields::read_u32_004fd4f0(e, crate::word_as(base_object))
+        );
         if form_type == 0x20000 {
             return true;
         }
@@ -8453,7 +8678,11 @@ pub fn fn_009c2e80(
         0x0041_81e0,
         crate::extra_data::access::save_form(e, crate::word_as(this))
     );
-    let impulse = to_float(e.call(0x0064_4930, &args![base]).f64());
+    let impulse = to_float(f64::from(typed_call!(
+        crate::forms::FAMILY,
+        0x0064_4930,
+        crate::forms::fields::read_f32_00644930(e, crate::word_as(base))
+    )));
     let impulse = to_float(
         e.call(0x0062_b520, &args![x87_quiet(impulse), entity, 1u32])
             .f64(),
@@ -8650,7 +8879,13 @@ pub fn projectile_check_explosion(e: &mut Engine, this: Ptr<Projectile>, delta: 
         0x0041_81e0,
         crate::extra_data::access::save_form(e, crate::word_as(this))
     );
-    if e.call(0x004f_d3c0, &args![base]).u32() == 0 || test_flags(e, this, 0x200) {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d3c0,
+        crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(base))
+    ) == 0
+        || test_flags(e, this, 0x200)
+    {
         return;
     }
     let mut explode = false;
@@ -8891,7 +9126,11 @@ fn explode_projectile(e: &mut Engine, this: Ptr<Projectile>) {
             0x0041_81e0,
             crate::extra_data::access::save_form(e, crate::word_as(this))
         );
-        let form = e.call(0x004f_d3c0, &args![base]).u32();
+        let form = typed_call!(
+            crate::forms::FAMILY,
+            0x004f_d3c0,
+            crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(base))
+        );
         let mut words = vec![form, owner, 0, cell];
         words.extend_from_slice(&point_words(e, position));
         for offset in (0..0x24).step_by(4) {
@@ -8910,7 +9149,12 @@ fn explode_projectile(e: &mut Engine, this: Ptr<Projectile>) {
                 0x0041_81e0,
                 crate::extra_data::access::save_form(e, crate::word_as(this))
             );
-            if e.call(0x004f_d4f0, &args![base]).u32() == 0x10000 {
+            if typed_call!(
+                crate::forms::FAMILY,
+                0x004f_d4f0,
+                crate::forms::fields::read_u32_004fd4f0(e, crate::word_as(base))
+            ) == 0x10000
+            {
                 let item = typed_call!(
                     leaf::FAMILY,
                     0x0068_15c0,
@@ -8943,7 +9187,15 @@ fn explode_projectile(e: &mut Engine, this: Ptr<Projectile>) {
                 0x0047_6c90,
                 crate::scene::frame::word_at_f8(e, crate::word_as(this))
             );
-            e.call(0x0047_6c70, &args![explosion, weapon]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0047_6c70,
+                crate::forms::fields::write_u32_00476c70(
+                    e,
+                    crate::word_as(explosion),
+                    crate::word_as(weapon)
+                )
+            );
         }
     });
     if test_flags(e, this, 0x8000) {
@@ -8957,7 +9209,11 @@ fn explode_projectile(e: &mut Engine, this: Ptr<Projectile>) {
         0x0041_81e0,
         crate::extra_data::access::save_form(e, crate::word_as(this))
     );
-    let form = e.call(0x004f_d3c0, &args![base]).u32();
+    let form = typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d3c0,
+        crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(base))
+    );
     if !(f64::from(typed_call!(
         crate::pathing::FAMILY,
         0x006a_78f0,
@@ -9029,7 +9285,11 @@ fn explode_projectile(e: &mut Engine, this: Ptr<Projectile>) {
         0x0041_81e0,
         crate::extra_data::access::save_form(e, crate::word_as(this))
     );
-    let form = e.call(0x004f_d3c0, &args![base]).u32();
+    let form = typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d3c0,
+        crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(base))
+    );
     let level = typed_call!(
         crate::forms::FAMILY,
         0x004f_b810,
@@ -9304,7 +9564,11 @@ pub fn fn_009c39e0(e: &mut Engine, this: Ptr<Projectile>) -> bool {
                 0x0041_81e0,
                 crate::extra_data::access::save_form(e, crate::word_as(this))
             );
-            let per_point = e.call(0x0064_4790, &args![base]).f64();
+            let per_point = f64::from(typed_call!(
+                crate::forms::FAMILY,
+                0x0064_4790,
+                crate::forms::fields::read_f32_00644790(e, crate::word_as(base))
+            ));
             let skill = typed_call!(
                 crate::forms::FAMILY,
                 0x0066_ef20,

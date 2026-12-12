@@ -136,7 +136,7 @@ pub fn tes_use_weapon_package_data_scalar_deleting_destructor(
     this: Ptr<TESUseWeaponPackageData>,
     flags: u32,
 ) -> Ptr<TESUseWeaponPackageData> {
-    tes_use_weapon_package_data_destructor(e, this);
+    e.call(0x0067_ccd0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -295,7 +295,7 @@ pub fn fn_0067d8f0(
     e: &mut Engine,
     this: Ptr<UseWeaponActorPackageData>,
 ) -> Ptr<UseWeaponActorPackageData> {
-    fn_0067d920(e, this.cast());
+    e.call(0x0067_d920, &engine_core::args![this.cast::<()>()]);
     e.mem.set_u32(this.addr(), USE_WEAPON_ACTOR_DATA_VTABLE);
     e.set(this, UseWeaponActorPackageData::pAttackTarget, 0);
     this
@@ -321,7 +321,7 @@ pub fn fn_0067d970(e: &mut Engine, this: Ptr) {
 /// destructor body (`0067d9c0`), then frees `this` (`00401030`) when bit 0
 /// of `flags` is set. Returns `this`.
 pub fn fn_0067d990(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0067d9c0(e, this);
+    e.call(0x0067_d9c0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -811,7 +811,7 @@ pub fn tes_use_weapon_package_data_init_load_game(
 /// the engine map gives it no name): the destructor body (`0067d970`), then
 /// frees `this` (`00401030`) when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_0067d940(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0067d970(e, this);
+    e.call(0x0067_d970, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }

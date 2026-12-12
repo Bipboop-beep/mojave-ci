@@ -1156,9 +1156,11 @@ const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
 /// The impact data's first (`0068a810`) or second (`0068a830`) sound.
 fn impact_sound(e: &mut Engine, data: u32, second: bool) -> u32 {
     if second {
-        fn_0068a830(e, Ptr::new(data))
+        e.call(0x0068_a830, &engine_core::args![Ptr::<()>::new(data)])
+            .u32()
     } else {
-        fn_0068a810(e, Ptr::new(data))
+        e.call(0x0068_a810, &engine_core::args![Ptr::<()>::new(data)])
+            .u32()
     }
 }
 

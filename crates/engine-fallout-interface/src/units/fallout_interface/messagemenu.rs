@@ -538,7 +538,7 @@ pub fn message_menu_scalar_deleting_destructor(
     this: Ptr<MessageMenu>,
     flags: u32,
 ) -> Ptr<MessageMenu> {
-    fn_007a8b10(e, this);
+    e.call(0x007a_8b10, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -573,7 +573,7 @@ pub fn fn_007a8b10(e: &mut Engine, this: Ptr<MessageMenu>) {
 pub fn message_menu_create(e: &mut Engine) -> bool {
     let singleton = e.call(INTERFACE_SINGLETON, &args![]).u32();
     let mut top_menu_set = false;
-    let class = fn_007a8de0(e);
+    let class = e.call(0x007a_8de0, &[]).u32();
     let old = e.call(TILE_GET_MENU_BY_CLASS, &args![class]).u32();
     if old != 0 {
         e.vcall(old, 0, &args![1u32]);
@@ -588,7 +588,7 @@ pub fn message_menu_create(e: &mut Engine) -> bool {
     if menu_object(e) != 0 {
         let me = menu_object(e);
         let class_of = e.vcall(me, 0x34, &args![]).u32();
-        if class_of == fn_007a8de0(e) {
+        if class_of == e.call(0x007a_8de0, &[]).u32() {
             return create_finish(e, root, top_menu_set);
         }
     }
@@ -1474,7 +1474,7 @@ pub fn fn_007aa500(
     this: Ptr<MessageMenuEntry>,
     flags: u32,
 ) -> Ptr<MessageMenuEntry> {
-    fn_007a8960(e, this);
+    e.call(0x007a_8960, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -1517,7 +1517,7 @@ pub fn fn_007aa5c0(e: &mut Engine) {
     let context = e.get(current, MessageMenuEntry::iWarningContext);
     let object: u32 = e.global(OBJECT_POINTER_01202D74);
     e.call(0x00aa_4c40, &args![object, context]);
-    fn_007aa6a0(e, 1);
+    e.call(0x007a_a6a0, &engine_core::args![1u8]);
     let mut index = e.global::<u32>(START_INDEX);
     while index < typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, ENTRY_LIST)) {
         let element = typed_call!(
@@ -2120,7 +2120,7 @@ pub fn bs_simple_array_message_menu_entry_scalar_deleting_destructor(
     this: u32,
     flags: u32,
 ) -> u32 {
-    fn_007ab5f0(e, this);
+    e.call(0x007a_b5f0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

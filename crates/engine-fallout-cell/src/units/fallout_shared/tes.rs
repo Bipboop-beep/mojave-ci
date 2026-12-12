@@ -416,27 +416,27 @@ pub fn tes_tes(
     );
     e.call(MEMSET, &args![base, 0u32, 0xc4u32]);
 
-    fn_00450430(e, 1);
+    e.call(0x0045_0430, &engine_core::args![1u32]);
     e.call(0x0062_4bf0, &args![]);
     let update_type = fn_004503f0(e, Ptr::new(SETTING_HAVOK_UPDATE_TYPE));
-    fn_00450450(e, update_type);
+    e.call(0x0045_0450, &engine_core::args![update_type]);
     fn_00450470(e, 0, 0x0057_64f0);
     let add_biped = setting_byte(e, SETTING_ADD_BIPED_WHEN_KEYFRAMED);
-    fn_00450490(e, add_biped);
+    e.call(0x0045_0490, &engine_core::args![add_biped]);
     let value = setting_float(e, SETTING_DEBRIS_MAX_VELOCITY);
-    fn_004504a0(e, value);
+    e.call(0x0045_04a0, &engine_core::args![value]);
     let value = setting_float(e, SETTING_DEBRIS_MIN_EXTENT);
-    fn_004504b0(e, value);
+    e.call(0x0045_04b0, &engine_core::args![value]);
     let value = setting_float(e, SETTING_CHASE_DELTA_MULT);
-    fn_00450460(e, value);
+    e.call(0x0045_0460, &engine_core::args![value]);
     let value = setting_float(e, SETTING_MAX_PICK_TIME);
-    fn_004504c0(e, value);
+    e.call(0x0045_04c0, &engine_core::args![value]);
     let value = setting_float(e, SETTING_MAX_PICK_TIME_VATS);
-    fn_004504d0(e, value);
+    e.call(0x0045_04d0, &engine_core::args![value]);
     let value = setting_uint(e, SETTING_ENTITY_BATCH_REMOVE_RATE);
-    fn_004504e0(e, value);
+    e.call(0x0045_04e0, &engine_core::args![value]);
     let value = fn_00450410(e, Ptr::new(SETTING_MOVE_LIMIT_MASS));
-    fn_00450670(e, value);
+    e.call(0x0045_0670, &engine_core::args![value]);
     // Both reads are separate calls; the product is stored as a `float`.
     let first = e
         .call(
@@ -451,29 +451,29 @@ pub fn tes_tes(
         )
         .u32();
     let product = e.mem.f32(first) * e.mem.f32(second);
-    fn_00450680(e, product);
+    e.call(0x0045_0680, &engine_core::args![product]);
     let value = setting_float(e, SETTING_PHYSICS_DAMAGE_1_MASS);
-    fn_00450690(e, value);
+    e.call(0x0045_0690, &engine_core::args![value]);
     fn_004506b0(e);
     fn_004504f0(e, 6, 0.0);
     let minus_one: f32 = e.global(0x0101_2054);
     fn_004504f0(e, 7, minus_one);
     let value = setting_float(e, SETTING_FADE_OUT_THRESHOLD);
-    fn_00450540(e, value);
+    e.call(0x0045_0540, &engine_core::args![value]);
     let value = setting_float(e, SETTING_FADE_IN_THRESHOLD);
-    fn_00450530(e, value);
+    e.call(0x0045_0530, &engine_core::args![value]);
     let value = setting_float(e, SETTING_FADE_IN_TIME);
-    fn_00450510(e, value);
+    e.call(0x0045_0510, &engine_core::args![value]);
     let value = setting_float(e, SETTING_FADE_OUT_TIME);
-    fn_00450520(e, value);
+    e.call(0x0045_0520, &engine_core::args![value]);
     let value = setting_float(e, SETTING_DISTANCE_MULTIPLIER);
-    fn_00450550(e, value);
+    e.call(0x0045_0550, &engine_core::args![value]);
     let value = setting_byte(e, SETTING_QUEUE_WARNINGS);
-    fn_00450440(e, value);
+    e.call(0x0045_0440, &engine_core::args![value]);
     let value = setting_byte(e, SETTING_CHECK_PURGED_TEXTURE_LIST);
-    fn_00450560(e, value);
-    fn_004505d0(e, 0x0057_7450);
-    fn_004505e0(e, 0x0057_7ca0);
+    e.call(0x0045_0560, &engine_core::args![value]);
+    e.call(0x0045_05d0, &engine_core::args![0x0057_7450u32]);
+    e.call(0x0045_05e0, &engine_core::args![0x0057_7ca0u32]);
 
     // `GridCellArray`: constructed, then its second virtual (reference
     // count increment) is called.
@@ -634,7 +634,7 @@ pub fn tes_tes(
     e.set(this, TES::bRunningCellTests2, false);
     e.set(this, TES::bAllowUnusedPurge, true);
     e.set(this, TES::pNavMeshInfoMap, Ptr::NULL);
-    fn_004506a0(e, 0x0045_c680);
+    e.call(0x0045_06a0, &engine_core::args![0x0045_c680u32]);
 
     let loaded_area_bound = e.call(NI_OPERATOR_NEW, &args![0x44u32]).u32();
     let loaded_area_bound = if loaded_area_bound == 0 {
@@ -908,9 +908,12 @@ pub fn fn_004506b0(e: &mut Engine) {
 pub fn fn_00450770(e: &mut Engine, this: Ptr<TES>) {
     let base = this.addr();
     e.mem.set_u32(base, TES_VTABLE);
-    fn_004506a0(e, 0);
+    e.call(0x0045_06a0, &engine_core::args![0u32]);
     let data_handler: u32 = e.global(DATA_HANDLER);
-    fn_00450b40(e, Ptr::new(data_handler), 1);
+    e.call(
+        0x0045_0b40,
+        &engine_core::args![Ptr::<()>::new(data_handler), 1u8],
+    );
     e.call(0x0086_7840, &args![OBJECT_011DE7B8]);
     e.call(0x0052_7f40, &args![]);
     let object: u32 = e.global(OBJECT_WITH_SLOT_1CC);
@@ -938,7 +941,10 @@ pub fn fn_00450770(e: &mut Engine, this: Ptr<TES>) {
     e.call(0x0045_dfe0, &args![data_handler]);
     e.call(0x0045_0d00, &args![this]);
     let data_handler: u32 = e.global(DATA_HANDLER);
-    fn_00450b40(e, Ptr::new(data_handler), 1);
+    e.call(
+        0x0045_0b40,
+        &engine_core::args![Ptr::<()>::new(data_handler), 1u8],
+    );
     e.call(0x00c4_59d0, &args![0u32]);
 
     let model_loader: u32 = e.global(MODEL_LOADER);
@@ -1211,7 +1217,7 @@ pub fn fn_00450f90(e: &mut Engine, this: Ptr, flag: u8) {
 // Translated from 00450fb0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Whether a `TESObjectCELL`'s load state is 3.
 pub fn fn_00450fb0(e: &mut Engine, this: Ptr) -> bool {
-    fn_00450fd0(e, this) == 3
+    e.call(0x0045_0fd0, &engine_core::args![this]).u8() == 3
 }
 
 // Translated from 00450fd0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1224,7 +1230,7 @@ pub fn fn_00450fd0(e: &mut Engine, this: Ptr) -> u8 {
 // Translated from 00450ff0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Whether a `TESObjectCELL`'s load state is 6.
 pub fn fn_00450ff0(e: &mut Engine, this: Ptr) -> bool {
-    fn_00450fd0(e, this) == 6
+    e.call(0x0045_0fd0, &engine_core::args![this]).u8() == 6
 }
 
 // Translated from 00451010 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1307,7 +1313,7 @@ pub fn tes_is_cell_loaded(e: &mut Engine, _this: Ptr<TES>, cell: Ptr, flag: u8) 
     if cell.is_null() {
         return false;
     }
-    let index = (fn_00450fd0(e, cell) as u32).wrapping_sub(2);
+    let index = (e.call(0x0045_0fd0, &engine_core::args![cell]).u8() as u32).wrapping_sub(2);
     match index {
         0..=2 => flag == 0,
         3 | 4 => true,
@@ -1361,7 +1367,7 @@ pub fn fn_004512c0(e: &mut Engine, this: Ptr<TES>, pos: Ptr, reload: u8) {
     if reload != 0 {
         let grid_cells = e.get(this, TES::pGridCellA);
         e.vcall(grid_cells.addr(), 0x8, &args![]);
-        fn_00451520(e, 1);
+        e.call(0x0045_1520, &engine_core::args![1u8]);
         fn_00451570(e, 0);
         let world_space = e.get(this, TES::pWorldSpace);
         let terrain = e.call(GET_TERRAIN_MANAGER, &args![world_space]).u32();
@@ -1393,7 +1399,7 @@ pub fn fn_004512c0(e: &mut Engine, this: Ptr<TES>, pos: Ptr, reload: u8) {
                 leaf::point3_new(e, point, x, y, 0.0f32)
             );
             e.call(0x0045_72e0, &args![this, pos, point.addr() + 8]);
-            fn_00451590(e, 0);
+            e.call(0x0045_1590, &engine_core::args![0u8]);
             let point_words = [
                 e.mem.u32(point.addr()),
                 e.mem.u32(point.addr() + 4),
@@ -1417,7 +1423,7 @@ pub fn fn_004512c0(e: &mut Engine, this: Ptr<TES>, pos: Ptr, reload: u8) {
                 ],
             );
         });
-        fn_00451590(e, 1);
+        e.call(0x0045_1590, &engine_core::args![1u8]);
         if !e.call(0x0045_1530, &args![this]).bool() {
             let seconds = setting_float(e, SETTING_FADE_TO_BLACK_FADE_SECONDS);
             let fader_manager: u32 = e.global(FADER_MANAGER);
@@ -1485,7 +1491,12 @@ pub fn fn_004515a0(e: &mut Engine, this: Ptr<TES>, pos: Ptr, flag: u8) {
     let data_handler: u32 = e.global(DATA_HANDLER);
     let normal = data_handler != 0
         && e.call(GET_INTERIOR_CELL, &args![this]).u32() == 0
-        && fn_004516b0(e, Ptr::new(data_handler)) == 0;
+        && e.call(
+            0x0045_16b0,
+            &engine_core::args![Ptr::<()>::new(data_handler)],
+        )
+        .u8()
+            == 0;
     if !normal && forced == 0 {
         return;
     }
@@ -1749,7 +1760,9 @@ pub fn tes_load_grid_cell(
     let water_timed = Timed::main(Hitch::GridWaterNs);
     if setting_byte(e, SETTING_USE_WATER) != 0
         && e.call(0x0045_18e0, &args![cell]).bool()
-        && fn_00451cd0(e, Ptr::new(cell)) == 0
+        && e.call(0x0045_1cd0, &engine_core::args![Ptr::<()>::new(cell)])
+            .u8()
+            == 0
     {
         e.call(0x0049_c860, &args![cell]);
     }
@@ -1943,7 +1956,9 @@ pub fn fn_00451ef0(e: &mut Engine, this: Ptr<TES>, refr: Ptr, cell: Ptr, source:
                 e.call(0x0054_8880, &args![cell, r, 0u32]);
                 e.call(0x0056_f700, &args![r]);
             }
-            if fn_00452370(e, refr) && e.call(0x0057_b200, &args![r]).bool() {
+            if e.call(0x0045_2370, &engine_core::args![refr]).bool()
+                && e.call(0x0057_b200, &args![r]).bool()
+            {
                 e.call(0x0057_8170, &args![node]);
             } else if e.call(0x0045_23e0, &args![refr, 2u32]).bool()
                 && (e.call(0x0045_0ff0, &args![cell]).bool() || fn_004523c0(e, cell))
@@ -2044,7 +2059,7 @@ pub fn fn_00452390(e: &mut Engine, cell: Ptr) {
 // Translated from 004523c0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Whether a `TESObjectCELL`'s load state is 5.
 pub fn fn_004523c0(e: &mut Engine, cell: Ptr) -> bool {
-    fn_00450fd0(e, cell) == 5
+    e.call(0x0045_0fd0, &engine_core::args![cell]).u8() == 5
 }
 
 // Translated from 004523e0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2913,7 +2928,11 @@ fn grid_steps_cell(e: &mut Engine, pending: GridStepsCell) -> Option<u32> {
             ],
         )
         .u32();
-    (cell != 0 && fn_00450fd0(e, Ptr::new(cell)) == 5).then_some(cell)
+    (cell != 0
+        && e.call(0x0045_0fd0, &engine_core::args![Ptr::<()>::new(cell)])
+            .u8()
+            == 5)
+        .then_some(cell)
 }
 
 /// `TES::GridArrayLoad`'s second loop for one cell in load state 5: attached (`0054bcf0` with
@@ -3090,7 +3109,10 @@ pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
                         )
                         .u32();
                     if cell != 0 {
-                        if fn_00450fd0(e, Ptr::new(cell)) == 5 {
+                        if e.call(0x0045_0fd0, &engine_core::args![Ptr::<()>::new(cell)])
+                            .u8()
+                            == 5
+                        {
                             let flag = (loading_menu_visible == 0) as u8;
                             let outer = steps_size >= 5
                                 && (x == 0 || y == 0 || x + 1 == steps_size || y + 1 == steps_size);
@@ -3125,7 +3147,7 @@ pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
         }
         drop(havok_timed);
         fn_00451570(e, 0);
-        fn_00451520(e, 1);
+        e.call(0x0045_1520, &engine_core::args![1u8]);
         e.call(SCOPE_GUARD_DTOR, &args![guard]);
     });
 }
@@ -3842,7 +3864,7 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
             leaf::point3_new(e, point, x, y, 0.0f32)
         );
         e.call(0x0045_72e0, &args![this, pos, point.addr() + 8]);
-        fn_00451590(e, 0);
+        e.call(0x0045_1590, &engine_core::args![0u8]);
         let point_words = [
             e.mem.u32(point.addr()),
             e.mem.u32(point.addr() + 4),
@@ -3866,7 +3888,7 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
             ],
         );
     });
-    fn_00451590(e, 1);
+    e.call(0x0045_1590, &engine_core::args![1u8]);
     if !e.call(0x0045_1530, &args![this]).bool() && !script_running {
         let seconds = setting_float(e, SETTING_FADE_TO_BLACK_FADE_SECONDS);
         let fader_manager: u32 = e.global(FADER_MANAGER);

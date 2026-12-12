@@ -43,8 +43,6 @@ const GAME_DAY: u32 = 0x011e_0360;
 const GAME_YEAR: u32 = 0x011e_035c;
 /// The player.
 const PLAYER: u32 = 0x011d_ea3c;
-/// An array's element destructor run and its buffer's free.
-const DESTROY_ELEMENTS: u32 = 0x0072_ba80;
 const FREE_BUFFER: u32 = 0x006a_8500;
 /// The navmesh order array's vtable (`0106b1a4`) and its set-up (`006b3eb0`).
 const ORDER_ARRAY_VTABLE: u32 = 0x0106_b1a4;
@@ -551,7 +549,16 @@ pub fn array_clear(e: &mut Engine, this: Ptr, free: u8) {
         return;
     }
     let count = e.mem.u32(at + 8);
-    e.call(DESTROY_ELEMENTS, &args![this, buffer, count]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0072_ba80,
+        crate::interface::fields::ignore_0072ba80(
+            e,
+            crate::word_as(this),
+            crate::word_as(buffer),
+            crate::word_as(count)
+        )
+    );
     if free != 0 {
         e.call(FREE_BUFFER, &args![this]);
         e.mem.set_u32(at + 4, 0);

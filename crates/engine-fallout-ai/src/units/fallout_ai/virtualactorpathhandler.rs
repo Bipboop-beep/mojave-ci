@@ -181,7 +181,7 @@ pub fn virtual_actor_path_handler_scalar_deleting_destructor(
     this: Ptr<VirtualActorPathHandler>,
     flags: u32,
 ) -> Ptr<VirtualActorPathHandler> {
-    fn_009ea7c0(e, this);
+    e.call(0x009e_a7c0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

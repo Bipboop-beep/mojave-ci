@@ -19,14 +19,10 @@ const RTTI_ACTOR: u32 = 0x0118_46d4;
 /// The object at `011cd378` that `SayTo` reads a word from (`0043d4d0` returns its address) and
 /// sets through `0045ce80` around its work.
 const SAY_TO_GUARD_OBJECT: u32 = 0x011c_d378;
-/// `0057bd60`: `thiscall` on an actor, one word (the other actor).
-const TURN_ACTORS_TO_EACH_OTHER: u32 = 0x0057_bd60;
 /// The player (`PlayerCharacter *`) global.
 const PLAYER: u32 = 0x011d_ea3c;
 /// `TESTopic::CreateDialogueItem` (engine map), `thiscall`, five words.
 const CREATE_DIALOGUE_ITEM: u32 = 0x0061_b320;
-/// `005d43c0`: `thiscall`, returns `this + 0x44`.
-const ACTOR_PLUS_44: u32 = 0x005d_43c0;
 /// `Script::SetActionFlag` (engine map), `cdecl`, three words.
 const SCRIPT_SET_ACTION_FLAG: u32 = 0x005a_c750;
 /// `TESObjectREFR::SetSayToTopic` (engine map), `thiscall`, one word.
@@ -221,7 +217,15 @@ fn say_to_actor(
             e.vcall(process, 0x648, &args![0u32]);
             let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, target));
             e.vcall(process, 0x628, &args![speaker]);
-            e.call(TURN_ACTORS_TO_EACH_OTHER, &args![target, speaker]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_bd60,
+                crate::cell_refs::fields::write_u32_0057bd60(
+                    e,
+                    crate::word_as(target),
+                    crate::word_as(speaker)
+                )
+            );
         }
         let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, speaker));
         e.vcall(process, 0x648, &args![0u32]);
@@ -295,7 +299,11 @@ fn say_to_actor(
                     1u32
                 )
             );
-            let flags = e.call(ACTOR_PLUS_44, &args![speaker]).u32();
+            let flags = typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_43c0,
+                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(speaker))
+            );
             e.call(SCRIPT_SET_ACTION_FLAG, &args![topic, flags, 0x40000u32]);
             typed_call!(
                 FAMILY,
@@ -304,7 +312,15 @@ fn say_to_actor(
             );
         }
     } else {
-        e.call(TURN_ACTORS_TO_EACH_OTHER, &args![speaker, target]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_bd60,
+            crate::cell_refs::fields::write_u32_0057bd60(
+                e,
+                crate::word_as(speaker),
+                crate::word_as(target)
+            )
+        );
         let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, speaker));
         e.vcall(
             process,
@@ -550,7 +566,14 @@ pub fn fn_005c8a50(e: &mut Engine, a: ScriptArgs) -> bool {
                                 1u32
                             )
                         );
-                        let flags = e.call(ACTOR_PLUS_44, &args![actor]).u32();
+                        let flags = typed_call!(
+                            crate::scripts::FAMILY,
+                            0x005d_43c0,
+                            crate::scripts::fields::member_address_005d43c0(
+                                e,
+                                crate::word_as(actor)
+                            )
+                        );
                         e.call(SCRIPT_SET_ACTION_FLAG, &args![topic, flags, 0x40000u32]);
                         typed_call!(
                             FAMILY,
@@ -568,7 +591,11 @@ pub fn fn_005c8a50(e: &mut Engine, a: ScriptArgs) -> bool {
                     );
                 }
             } else if typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor)) != 0 {
-                let flags = e.call(ACTOR_PLUS_44, &args![actor]).u32();
+                let flags = typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005d_43c0,
+                    crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+                );
                 e.call(SCRIPT_SET_ACTION_FLAG, &args![topic, flags, 0x40000u32]);
                 let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
                 e.vcall(process, 0x88, &args![0u32]);

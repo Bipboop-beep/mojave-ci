@@ -171,7 +171,10 @@ pub fn fn_0047bb50(e: &mut Engine, form: u32, other: u32) -> bool {
             mine == theirs
         }
         0x28 => {
-            if !fn_0047bcf0(e, Ptr::new(form)) {
+            if !e
+                .call(0x0047_bcf0, &engine_core::args![Ptr::<()>::new(form)])
+                .bool()
+            {
                 return false;
             }
             let mine = e.call(GETTER_008D85E0, &args![form]).u32();

@@ -71,7 +71,6 @@ const MODEL_INITIALIZE: u32 = 0x0048_9040;
 const MODEL_LIST_CLEAR: u32 = 0x0048_9b40;
 const TEXTURE_SWAP_INITIALIZE: u32 = 0x0048_a470;
 const PRODUCE_FORM_INITIALIZE: u32 = 0x0048_b590;
-const REACTION_FORM_INITIALIZE: u32 = 0x0048_bad0;
 const REACTION_FORM_CLEAR: u32 = 0x0048_baf0;
 const SPELL_LIST_CLEAR: u32 = 0x0048_d0d0;
 const WEIGHT_FORM_INITIALIZE: u32 = 0x0091_0b10;
@@ -370,7 +369,11 @@ pub fn race_form_save(e: &mut Engine, this: u32) {
 pub fn reaction_form_construct(e: &mut Engine, this: u32) -> u32 {
     component_members::construct(e, this, REACTION_FORM_VTABLE);
     construct_list(e, at(this, FIRST_LIST));
-    e.call(REACTION_FORM_INITIALIZE, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0048_bad0,
+        crate::forms::fields::tes_reaction_form_initialize_data_component(e, crate::word_as(this))
+    );
     this
 }
 

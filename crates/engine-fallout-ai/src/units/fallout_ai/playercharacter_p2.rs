@@ -990,7 +990,7 @@ pub fn fn_0094cae0(e: &mut Engine, this: Ptr<PlayerCharacter>, cell: Ptr) {
     if e.hook_users(engine_core::extend::Hook::PCCellChange) != 0 {
         e.site(0x0094_cb35, &[parent]);
     }
-    if fn_0094dba0(e) == 0 {
+    if e.call(0x0094_dba0, &[]).u8() == 0 {
         let water = if cell != 0 && e.call(0x0045_18e0, &args![cell]).bool() {
             e.call(0x0054_71e0, &args![cell]).f32()
         } else {
@@ -1085,7 +1085,10 @@ pub fn fn_0094cae0(e: &mut Engine, this: Ptr<PlayerCharacter>, cell: Ptr) {
                 leaf::word_at_0(e, player + 0xdec)
             );
             let motion = e.call(0x004a_e700, &args![body_ptr]).u32();
-            fn_0094db80(e, Ptr::new(motion), 9);
+            e.call(
+                0x0094_db80,
+                &engine_core::args![Ptr::<()>::new(motion), 9u8],
+            );
             let out_buffer = ebp - FRAME_OUT_BUFFER;
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, out_buffer));
             let position = e.vcall(player, 0x1f4, &args![]).u32();
@@ -1820,9 +1823,9 @@ pub fn player_character_load_3d(e: &mut Engine, this: Ptr<PlayerCharacter>, flag
         };
         e.call(SMART_POINTER_ASSIGN, &args![player + 0x694, model]);
         for (name, slot) in [
-            (fn_0094ead0(e), NODE_BY_EAD0_SLOT),
-            (fn_0094eae0(e), NODE_CAMERA_1ST_SLOT),
-            (fn_0094eac0(e), NODE_BIP_SLOT),
+            (e.call(0x0094_ead0, &[]).u32(), NODE_BY_EAD0_SLOT),
+            (e.call(0x0094_eae0, &[]).u32(), NODE_CAMERA_1ST_SLOT),
+            (e.call(0x0094_eac0, &[]).u32(), NODE_BIP_SLOT),
         ] {
             let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, player + 0x694));
             let found = e.vcall(node, 0x9c, &args![name]).u32();
@@ -1993,7 +1996,7 @@ pub fn fn_0094eaf0(e: &mut Engine, _this: Ptr, object: Ptr, flag: bool) {
     if flag {
         e.call(0x0045_0f90, &args![object, 1u32]);
     }
-    let name = fn_0094eb30(e);
+    let name = e.call(0x0094_eb30, &[]).u32();
     let found = e.vcall(object.addr(), 0x9c, &args![name]).u32();
     e.set_global(NODE_CAMERA_3RD_SLOT, found);
 }
@@ -3203,8 +3206,8 @@ pub fn player_character_clone_inventory_3d(e: &mut Engine, this: Ptr<PlayerChara
 fn clone_inventory_3d_create(e: &mut Engine, this: Ptr<PlayerCharacter>) -> bool {
     let player = this.addr();
     let slot = player + 0x69c;
-    let saved_flag = fn_00951900(e);
-    fn_00951910(e, 1);
+    let saved_flag = e.call(0x0095_1900, &[]).u8();
+    e.call(0x0095_1910, &engine_core::args![1u8]);
     e.call(0x0097_4c30, &args![PROCESS_LISTS]);
     e.call(0x0097_4420, &args![PROCESS_LISTS, 0.0f32]);
     let controller = e.vcall(player, 0x1d0, &args![]).u32();
@@ -3304,7 +3307,7 @@ fn clone_inventory_3d_create(e: &mut Engine, this: Ptr<PlayerCharacter>) -> bool
         for name_getter in [0u32, 1u32] {
             let model = pointer_target(e, slot);
             let name = if name_getter == 0 {
-                fn_00951920(e)
+                e.call(0x0095_1920, &[]).u32()
             } else {
                 e.call(0x0049_9b70, &args![]).u32()
             };
@@ -3406,9 +3409,9 @@ fn clone_inventory_3d_create(e: &mut Engine, this: Ptr<PlayerCharacter>) -> bool
             let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, player));
             e.vcall(process, 0x580, &args![1u32, 0u32, 0u32]);
         }
-        fn_00951910(e, saved_flag);
+        e.call(0x0095_1910, &engine_core::args![saved_flag]);
         let model = pointer_target(e, slot);
-        let name = fn_00951930(e);
+        let name = e.call(0x0095_1930, &[]).u32();
         let found = e.vcall(model, 0x9c, &args![name]).u32();
         if found != 0 {
             e.call(0x0045_0f90, &args![found, 1u32]);
@@ -6817,7 +6820,7 @@ pub fn fn_00958ec0(e: &mut Engine, this: Ptr<PlayerCharacter>, first: u32, secon
 pub fn fn_00958fc0(e: &mut Engine, this: Ptr<PlayerCharacter>, flags: u32) {
     let player = this.addr();
     e.call(0x008d_3330, &args![this, flags]);
-    fn_009590d0(e, this, 1);
+    e.call(0x0095_90d0, &engine_core::args![this, 1u8]);
     e.mem.set_f32(player + 0xc8, 0.0);
     e.mem.set_u8(player + 0x66d, 0);
     e.call(0x005d_14d0, &args![this, 1u32]);
@@ -7268,7 +7271,7 @@ fn purge_dead_entries(e: &mut Engine, head: u32) {
 /// The exception frame is not translated.
 pub fn fn_0095a3b0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
     let player = this.addr();
-    fn_009590d0(e, this, 1);
+    e.call(0x0095_90d0, &engine_core::args![this, 1u8]);
     e.call(0x00ad_88f0, &args![player + 0x77c]);
     e.call(0x00ad_8d10, &args![player + 0x77c]);
     for base in [0x244u32, 0x378, 0x4b0] {

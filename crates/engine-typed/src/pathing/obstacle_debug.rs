@@ -30,7 +30,6 @@ const MAKE_QUAD_BOX: u32 = 0x004b_2eb0;
 const SHAPE_SET_CENTER: u32 = 0x0044_0460;
 const SHAPE_SET_ORIENTATION: u32 = 0x0043_fa80;
 const COLOR_CONSTRUCT: u32 = 0x0041_4430;
-const TASKLET_SET_DATA: u32 = 0x006e_cd40;
 const TASKLET_CTOR: u32 = 0x006c_5e40;
 const TASKLET_DTOR: u32 = 0x006c_5e70;
 const TASKLET_GROUP_ADD: u32 = 0x006c_5ec0;
@@ -449,7 +448,11 @@ pub fn queue_task(e: &mut Engine, this: Ptr, task: u32) -> bool {
         let task_slot = tasklet + 8;
         e.mem.set_u32(task_slot, task);
         e.call(TASKLET_CTOR, &args![tasklet]);
-        e.call(TASKLET_SET_DATA, &args![tasklet, task]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x006e_cd40,
+            crate::ai::fields::write_u32_006ecd40(e, crate::word_as(tasklet), crate::word_as(task))
+        );
         e.call(SPIN_LOCK_LOCK, &args![lock, 0u32]);
         e.call(ARRAY_ADD, &args![tasks, task_slot]);
         e.call(SPIN_LOCK_UNLOCK, &args![lock]);

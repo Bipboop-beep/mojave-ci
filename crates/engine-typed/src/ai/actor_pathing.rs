@@ -80,8 +80,17 @@ pub fn create_mover(e: &mut Engine, this: Ptr) {
 /// `0047d0b0`, `006ebd10`); then deletes the mover (virtual destructor, slot 0, with the delete
 /// flag) and clears the word.
 pub fn destroy_mover(e: &mut Engine, this: Ptr) {
-    if e.call(0x005d_43c0, &args![this]).u32() != 0 {
-        let extra = e.call(0x005d_43c0, &args![this]).u32();
+    if typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+    ) != 0
+    {
+        let extra = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        );
         let changes = typed_call!(
             crate::extra_data::FAMILY,
             0x0041_8520,
@@ -503,7 +512,11 @@ pub fn vector_at(e: &mut Engine, this: Ptr, out: Ptr, value: f32) -> Ptr {
 /// `0097f2f0` of the mover.
 pub fn is_pathing_failed(e: &mut Engine, this: Ptr) -> u32 {
     let mover = mover_of(e, this);
-    e.call(0x0097_f2f0, &args![mover]).u32()
+    u32::from(typed_call!(
+        FAMILY,
+        0x0097_f2f0,
+        super::fields::read_u8_0097f2f0(e, crate::word_as(mover))
+    ))
 }
 
 // Typed from 008b3bb0

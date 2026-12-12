@@ -35,12 +35,6 @@ const MODEL_DESTRUCT: u32 = 0x0043_ab70;
 const MODEL_SIZE: u32 = 0x1c;
 /// `"Meshes\\Sky\\Clouds.nif"`.
 const CLOUDS_PATH: u32 = 0x0104_ec18;
-/// `Sky` accessors the update calls: `fCurrentWeatherPct` (`006447d0`, `+0xf4`, in `ST0`)
-/// and `fWindSpeed` (`004536e0`, `+0xcc`, in `ST0`).
-const SKY_WEATHER_PERCENT: u32 = 0x0064_47d0;
-/// A geometry's property state address (`0050d100`, `+0x9c`); on it `0043b230` answers the
-/// `NiPointer` at +0xc (the shade property).
-const GEOMETRY_PROPERTY_STATE: u32 = 0x0050_d100;
 /// `SkyShaderProperty::ms_RTTI` (`012005b8`).
 const SKY_SHADER_PROPERTY_RTTI: u32 = 0x0120_05b8;
 /// `SkyShaderProperty::SetBlendTexture` (`00bae930`, one word) and the blend value setter
@@ -402,7 +396,11 @@ pub fn clouds_update(e: &mut Engine, this: Ptr, sky: u32, time: f32) {
             if sky_property != 0 {
                 let texture = pointer_get(e, trans_slot(base, layer));
                 e.call(SET_BLEND_TEXTURE, &args![sky_property, texture]);
-                let percent = e.call(SKY_WEATHER_PERCENT, &args![sky]).f64();
+                let percent = f64::from(typed_call!(
+                    crate::forms::FAMILY,
+                    0x0064_47d0,
+                    crate::forms::fields::read_f32_006447d0(e, crate::word_as(sky))
+                ));
                 typed_call!(
                     crate::forms::FAMILY,
                     0x0051_b8c0,
@@ -475,7 +473,11 @@ fn update_layer_motion(
 ) {
     let shade = |e: &mut Engine| {
         let geometry = pointer_get(e, cloud_slot(base, layer));
-        let state = e.call(GEOMETRY_PROPERTY_STATE, &args![geometry]).u32();
+        let state = typed_call!(
+            crate::forms::FAMILY,
+            0x0050_d100,
+            crate::forms::fields::member_address_0050d100(e, crate::word_as(geometry))
+        );
         typed_call!(
             dispatch::FAMILY,
             0x0043_b230,
@@ -533,9 +535,17 @@ fn update_layer_motion(
     )
     .to_bits();
     if last != 0 {
-        let percent = e.call(SKY_WEATHER_PERCENT, &args![sky]).f64();
+        let percent = f64::from(typed_call!(
+            crate::forms::FAMILY,
+            0x0064_47d0,
+            crate::forms::fields::read_f32_006447d0(e, crate::word_as(sky))
+        ));
         speed = x87_store32(x87_mul(percent, x87_m32(speed)));
-        let percent = e.call(SKY_WEATHER_PERCENT, &args![sky]).f64();
+        let percent = f64::from(typed_call!(
+            crate::forms::FAMILY,
+            0x0064_47d0,
+            crate::forms::fields::read_f32_006447d0(e, crate::word_as(sky))
+        ));
         let rest = x87_sub(1.0, percent);
         let scale = typed_call!(
             game_update::FAMILY,

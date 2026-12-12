@@ -44,12 +44,7 @@ const DATA_FILL: u32 = 0x00a6_7410;
 const DATA_UNLOCK: u32 = 0x00a6_73d0;
 /// The three words copied into the point before each vertex is read (`0x011f426c`).
 const ZERO_POINT: u32 = 0x011f_426c;
-/// `0043c4b0` (unnamed, `modelloader`): no words; a word for the node's slot `+0xd8`.
-const UPDATE_ARGUMENT: u32 = 0x0043_c4b0;
 
-/// `0043c490` (unnamed, `modelloader`): `thiscall`, returns `this + 0x58` (the local
-/// translation); `00440460` sets it from a point (`RET 4`).
-const LOCAL_TRANSLATE: u32 = 0x0043_c490;
 /// `0.0` (`double`, `0x01012060`).
 const ZERO: u32 = 0x0101_2060;
 /// `00979840` (unnamed): `thiscall`, one word (`RET 4`); a float in `ST0`.
@@ -352,7 +347,11 @@ pub fn scale_geometry(e: &mut Engine, _this: Ptr, node: u32, factor: f32) {
         scale_float(e, element, factor);
         index = index.wrapping_add(1);
     }
-    let argument = e.call(UPDATE_ARGUMENT, &[]).u32();
+    let argument = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_c4b0,
+        crate::cell_refs::fields::read_u32_0043c4b0(e)
+    );
     e.vcall(node, 0xd8, &args![argument]);
 }
 
@@ -375,7 +374,12 @@ pub fn fit_tree(e: &mut Engine, this: Ptr, node: u32, length: f32, size: f32) {
             x87_load32(length.to_bits()),
             x87_m32(size.to_bits()),
         ));
-        let translate = e.call(LOCAL_TRANSLATE, &args![node]).u32();
+        let translate = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_c490,
+            crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(node))
+        )
+        .addr();
         let words = e.mem.bytes(translate, 0xc);
         e.with_stack(0xc, |e, point| {
             e.mem.write(point.addr(), &words);

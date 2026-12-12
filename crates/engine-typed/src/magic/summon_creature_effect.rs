@@ -99,7 +99,6 @@ const PHANTOM_INFO_CONSTRUCT: u32 = 0x0056_e090;
 const PHANTOM_INFO_SET: u32 = 0x0056_e120;
 const PHANTOM_CONSTRUCT: u32 = 0x0056_e2d0;
 const COLLECTOR_RESULT: u32 = 0x0062_1210;
-const RESULT_HAS_HIT: u32 = 0x0056_09f0;
 const PHANTOM_REMOVE: u32 = 0x00c9_f420;
 const PHANTOM_DESTROY: u32 = 0x00c9_eec0;
 /// `TESObjectREFR::GetRelevantWaterHeight` (engine map, `0057b0a0`): a float in `ST0`.
@@ -868,7 +867,11 @@ pub fn summon_fits(e: &mut Engine, this: Ptr, _unused: u32, spot: u32) -> bool {
         let result = e
             .call(COLLECTOR_RESULT, &args![first_collector, local(0x869)])
             .u32();
-        let summon_fits = if e.call(RESULT_HAS_HIT, &args![result]).bool() {
+        let summon_fits = if engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_09f0,
+            crate::cell_refs::fields::read_i8_005609f0(e, crate::word_as(result))
+        ) {
             e.call(PHANTOM_REMOVE, &args![phantom]);
             if shape != 0 {
                 e.vcall(shape, 0, &args![1u32]);
@@ -927,7 +930,11 @@ pub fn summon_fits(e: &mut Engine, this: Ptr, _unused: u32, spot: u32) -> bool {
                 let result = e
                     .call(PICK_RESULT, &args![local(0x920), local(0x96d)])
                     .u32();
-                !e.call(RESULT_HAS_HIT, &args![result]).bool()
+                !engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0056_09f0,
+                    crate::cell_refs::fields::read_i8_005609f0(e, crate::word_as(result))
+                )
             }
         };
         engine_core::typed_call!(

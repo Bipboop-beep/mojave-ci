@@ -124,7 +124,7 @@ const MATERIAL_NEW: u32 = 0x0056_d5f0;
 const CINFO_NEW: u32 = 0x00c8_f510;
 const CINFO_DROP: u32 = 0x0056_d730;
 const COPY_VECTOR4: u32 = 0x004a_3f10;
-const STORE_BYTE: u32 = 0x0054_07b0;
+
 const QUATERNION_NEW: u32 = 0x0062_40d0;
 const QUATERNION_FROM_NODE: u32 = 0x0056_1500;
 const QUATERNION_FROM_ROTATION: u32 = 0x00a6_df40;
@@ -132,7 +132,7 @@ const CELL_WATER_HEIGHT: u32 = 0x0054_71e0;
 const WORLD_OBJECT_BASE_NEW: u32 = 0x004b_5120;
 const RIGID_BODY_INIT: u32 = 0x00c8_d650;
 const COLLISION_OBJECT_BASE_NEW: u32 = 0x00c6_b950;
-const BSX_FLAGS_NAME: u32 = 0x0044_8a80;
+
 const NODE_GET_EXTRA_DATA: u32 = 0x00a5_bdd0;
 const BSX_FLAGS_NEW: u32 = 0x00c4_2f70;
 const NODE_ADD_EXTRA_DATA: u32 = 0x00a5_bca0;
@@ -332,10 +332,6 @@ fn stand_ins(e: &mut Engine) {
         copy_vector(e, a[1], a[0]);
         ret(a[0])
     });
-    e.register(STORE_BYTE, |e, a| {
-        e.mem.set_u8(a[0], a[1].to_le_bytes()[0]);
-        Ret::default()
-    });
     // The creation info's constructor leaves its own pattern, so the shape and filter stores show.
     e.register(CINFO_NEW, |e, a| {
         for at in (0..0xe0).step_by(4) {
@@ -361,7 +357,6 @@ fn stand_ins(e: &mut Engine) {
         st0: f64::from_bits(e.mem.u64(HEIGHT_ANSWER)),
         ..Ret::default()
     });
-    e.register(BSX_FLAGS_NAME, |e, _| ret(e.mem.u32(NAME_ANSWER)));
     e.register(NODE_GET_EXTRA_DATA, |e, _| ret(e.mem.u32(FLAGS_ANSWER)));
     e.register(NODE_ADD_EXTRA_DATA, count::<FLAGS_ADDED>);
     e.register(BSX_FLAGS_SET, |e, a| {

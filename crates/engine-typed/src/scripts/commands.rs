@@ -556,14 +556,22 @@ pub fn fn_005d26b0(e: &mut Engine, a: ScriptArgs) -> bool {
             fn_005d2780(e, Ptr::new(base_form + 0x30))
         ) as u32;
         if flag == current {
-            let list = e.call(0x005d_43c0, &args![actor]).u32();
+            let list = typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_43c0,
+                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+            );
             typed_call!(
                 crate::extra_data::FAMILY,
                 0x0042_16b0,
                 crate::extra_data::followers::remove_no_rumors(e, crate::word_as(list))
             );
         } else {
-            let list = e.call(0x005d_43c0, &args![actor]).u32();
+            let list = typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_43c0,
+                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+            );
             typed_call!(
                 crate::extra_data::FAMILY,
                 0x0042_1600,
@@ -638,13 +646,21 @@ pub fn script_is_in_dangerous_water_function(e: &mut Engine, a: ScriptArgs) -> b
 pub fn script_reset_3d_state_function(e: &mut Engine, a: ScriptArgs) -> bool {
     if !a.this_obj.is_null() {
         e.call(REFERENCE_UNLOAD_3D, &args![a.this_obj]);
-        let list = e.call(0x005d_43c0, &args![a.this_obj.addr()]).u32();
+        let list = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, a.this_obj.addr())
+        );
         typed_call!(
             crate::extra_data::FAMILY,
             0x0042_2aa0,
             crate::extra_data::followers::remove_saved_animation(e, crate::word_as(list))
         );
-        let list = e.call(0x005d_43c0, &args![a.this_obj.addr()]).u32();
+        let list = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, a.this_obj.addr())
+        );
         typed_call!(
             crate::extra_data::FAMILY,
             0x0042_2c20,
@@ -995,7 +1011,11 @@ pub fn script_complete_all_quest_stages(e: &mut Engine, a: ScriptArgs) -> bool {
             break;
         }
         let quest = list_item(e, quest_node);
-        let mut stage_node = e.call(0x005d_43c0, &args![quest]).u32();
+        let mut stage_node = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(quest))
+        );
         while stage_node != 0 {
             if list_is_empty(e, stage_node) {
                 break;

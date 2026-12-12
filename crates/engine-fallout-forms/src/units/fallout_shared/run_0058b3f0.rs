@@ -151,7 +151,7 @@ pub fn fn_0058b510(e: &mut Engine, this: Ptr, first: u32, second: u32) -> u32 {
     {
         return result;
     }
-    let mut take = fn_0058b470(e, this);
+    let mut take = e.call(0x0058_b470, &engine_core::args![this]).bool();
     if !take {
         let object = e.call(PATH_00891170, &args![this]).u32();
         take = !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, object));

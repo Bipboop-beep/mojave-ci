@@ -239,7 +239,6 @@ const REF_OBJECT_DESTRUCT: u32 = 0x0049_6910;
 /// `PathingLocation::PathingLocation` (engine map), its destructor (`004ff7e0`) and
 /// `PathingLocation::operator=` (engine map, `RET 4`).
 const LOCATION_CONSTRUCT: u32 = 0x006d_cbb0;
-const LOCATION_DESTRUCT: u32 = 0x004f_f7e0;
 const LOCATION_ASSIGN: u32 = 0x006d_cce0;
 /// The `BSReadWriteLock` constructor (`00aa5fc0`), `LockForWrite` (engine map, `00aa6060`), the
 /// read lock (`00aa5ff0`) and the two unlocks (`00aa62e0` after a write lock, `00aa62c0` after a
@@ -283,8 +282,6 @@ const LOCATION_NAV_MESH_INFO: u32 = 0x0044_edb0;
 const CHAR_ARRAY_REALLOCATE: u32 = 0x006e_12c0;
 /// `006e1280` (`thiscall`, `RET 8`): constructs `count` elements at an address.
 const CHAR_ARRAY_CONSTRUCT_ELEMENTS: u32 = 0x006e_1280;
-/// `0072ba80` (`thiscall`, `RET 8`): destroys `count` elements at an address.
-const CHAR_ARRAY_DESTROY_ELEMENTS: u32 = 0x0072_ba80;
 
 // Typed from 006df9c0
 /// `PathingLOSGridCell::SaveGame` (Xbox PDB): saves `bAllSeen` (1 byte) and
@@ -691,7 +688,11 @@ pub fn grid_map_scalar_deleting_dtor(
 pub fn grid_map_dtor(e: &mut Engine, this: Ptr<LosGridMap>) {
     e.mem.set_u32(this.addr(), GRID_MAP_VTABLE);
     typed_call!(FAMILY, 0x006e_03e0, clear_grids(e, this));
-    e.call(LOCATION_DESTRUCT, &args![this.byte_add(GRID_MAP_CENTER)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_f7e0,
+        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(this.byte_add(GRID_MAP_CENTER)))
+    );
     typed_call!(FAMILY, 0x006e_0f90, table_dtor(e, this.byte_add(8)));
     e.call(REF_OBJECT_DESTRUCT, &args![this]);
 }
@@ -1280,9 +1281,15 @@ pub fn char_array_set_size(e: &mut Engine, this: Ptr, size: u32, shrink: u8) {
     } else if size < e.get(array, SimpleArray::size) {
         let used = e.get(array, SimpleArray::size);
         let at = e.get(array, SimpleArray::data).wrapping_add(size);
-        e.call(
-            CHAR_ARRAY_DESTROY_ELEMENTS,
-            &args![this, at, used.wrapping_sub(size)],
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0072_ba80,
+            crate::interface::fields::ignore_0072ba80(
+                e,
+                crate::word_as(this),
+                crate::word_as(at),
+                crate::word_as(used.wrapping_sub(size))
+            )
         );
         e.set(array, SimpleArray::size, size);
         if shrink != 0 && size <= e.get(array, SimpleArray::capacity) >> 2 {

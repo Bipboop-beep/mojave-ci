@@ -2740,7 +2740,7 @@ pub fn tes_object_refr_set_animation(
         }
     }
     let handler = e.global::<u32>(GLOBAL_DATA_HANDLER);
-    fn_00572fa0(e, Ptr::new(handler));
+    e.call(0x0057_2fa0, &engine_core::args![Ptr::<()>::new(handler)]);
     let extra = extra_list(e, me);
     let current = e.call(0x0041_8220, &args![extra]).u32();
     if current == animation {
@@ -2969,7 +2969,9 @@ pub fn tes_object_refr_activate(
         let current = player(e);
         let first = e.call(0x004e_af60, &args![current]).u8();
         let current = player(e);
-        let second = fn_005737e0(e, Ptr::new(current));
+        let second = e
+            .call(0x0057_37e0, &engine_core::args![Ptr::<()>::new(current)])
+            .u8();
         if first != second {
             return false;
         }
@@ -3525,7 +3527,7 @@ pub fn fn_00573f40(e: &mut Engine, this: Ptr<TESObjectREFR>) {
     let current_player = player(e);
     e.call(0x0095_2c30, &args![current_player, me]);
     if e.call(0x0056_b190, &args![me]).f64() > e.global::<f64>(0x0101_2060) {
-        fn_005743f0(e);
+        e.call(0x0057_43f0, &[]);
     }
     let mut node = e.call(0x0056_ac90, &args![me]).u32();
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
@@ -3975,7 +3977,7 @@ pub fn tes_object_refr_set_parent_cell(e: &mut Engine, this: Ptr<TESObjectREFR>,
             e.mem.set_f32(loaded + 8, height);
         }
         if me == player(e) {
-            fn_00575c90(e, 0);
+            e.call(0x0057_5c90, &engine_core::args![0u8]);
         }
     }
     if is_actor(e, me) && typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, me)) != 0 {
@@ -4191,7 +4193,7 @@ pub fn fn_00576070(e: &mut Engine, this: Ptr<TESObjectREFR>) -> u8 {
         if destruction != 0 {
             result = u8::from(fn_00576100(e, Ptr::new(destruction)));
         }
-        if fn_005760e0(e, this) {
+        if e.call(0x0057_60e0, &engine_core::args![this]).bool() {
             result = u8::from(result == 0);
         }
     }

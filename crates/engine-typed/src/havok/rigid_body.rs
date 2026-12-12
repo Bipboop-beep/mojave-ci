@@ -36,7 +36,6 @@ const ADD_ENTITY_BROAD_PHASE: u32 = 0x00cb_59f0;
 const ENTITY_SET_CACHED_SHAPE_DATA: u32 = 0x00c9_c040;
 const WORLD_FIRE_SHAPE_SET: u32 = 0x00d0_0640;
 const ENTITY_FIRE_SHAPE_SET: u32 = 0x00cf_fcf0;
-const MOTION_SET_DEACTIVATION_CLASS: u32 = 0x00c8_6420;
 const MOTION_GET_MASS: u32 = 0x00c8_6430;
 /// The cdecl helper `00d21960` (`(shape)`) answering a byte limit for the shape-key level.
 const SHAPE_KEY_LEVEL_LIMIT: u32 = 0x00d2_1960;
@@ -747,7 +746,11 @@ pub fn rigid_body_ctor(e: &mut Engine, this: Ptr, cinfo: Ptr) -> Ptr {
             UFLOAT8_ASSIGN,
             &args![built.wrapping_add(0xbd), c.wrapping_add(0xac)],
         );
-        e.call(MOTION_SET_DEACTIVATION_CLASS, &args![built, 1u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_6420,
+            crate::havok::fields::hkp_motion_set_deactivation_class(e, crate::word_as(built), 1u8)
+        );
         e.mem.set_u32(t.wrapping_add(0x18), t.wrapping_add(0xf0));
         if is_non_positive(e.mem.f32(c.wrapping_add(0xb0))) {
             x87_quiet_bits(e.mem.u32(UNSET_VALUE))
@@ -775,9 +778,14 @@ pub fn rigid_body_ctor(e: &mut Engine, this: Ptr, cinfo: Ptr) -> Ptr {
             )
         );
         let class = i32::from(e.mem.u8(c.wrapping_add(0xb6)) as i8) as u32;
-        e.call(
-            MOTION_SET_DEACTIVATION_CLASS,
-            &args![t.wrapping_add(0xe0), class],
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_6420,
+            crate::havok::fields::hkp_motion_set_deactivation_class(
+                e,
+                crate::word_as(t.wrapping_add(0xe0)),
+                crate::word_as(class)
+            )
         );
         typed_call!(
             crate::havok::FAMILY,

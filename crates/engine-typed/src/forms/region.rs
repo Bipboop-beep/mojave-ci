@@ -112,7 +112,6 @@ const REGION_DELETE_SLOT: u32 = 0x10;
 const CAST_FORM: u32 = 0x0118_3028;
 const CAST_LIST_FORM: u32 = 0x0118_6350;
 const SWAP_WORD: u32 = 0x0050_3210;
-const HEADER_PRIORITY: u32 = 0x005b_b4d0;
 const SAVE_TEXTURE: u32 = 0x0048_e370;
 const SAVE_WEATHER: u32 = 0x0058_2380;
 const HEADER_SIZE: u32 = 8;
@@ -122,8 +121,6 @@ const WEATHER_CHUNK: u32 = 0x5457_4452;
 const PLAYER_REGION_LIST: u32 = 0x764;
 const WORLD_SPACE: u32 = 0x20;
 const TES: u32 = 0x011c_3f2c;
-const REGION_TEST: u32 = 0x0054_9580;
-const TES_TEST: u32 = 0x0048_2f20;
 const WORLD_SPACE_SET: u32 = 0x0058_6280;
 const WARNING_COUNT: u32 = 0x0046_e8a0;
 const DISABLE_WARNINGS: u32 = 0x0043_b2b0;
@@ -1373,7 +1370,11 @@ enum Blend {
 }
 
 fn priority(e: &mut Engine, data: Ptr) -> i32 {
-    i32::from(e.call(HEADER_PRIORITY, &args![data]).u8())
+    i32::from(typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_b4d0,
+        crate::scripts::fields::read_u8_005bb4d0(e, crate::word_as(data))
+    ))
 }
 
 fn override_flag(e: &mut Engine, data: Ptr) -> u8 {
@@ -2175,12 +2176,21 @@ pub fn player_region_list(_e: &mut Engine, this: Ptr) -> u32 {
 pub fn set_world_space(e: &mut Engine, this: Ptr, world: u32) {
     e.mem.set_u32(this.addr().wrapping_add(WORLD_SPACE), world);
     if e.mem.u32(this.addr().wrapping_add(WORLD_SPACE)) == 0
-        || !e.call(REGION_TEST, &args![this]).bool()
+        || !typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_9580,
+            crate::cell_refs::fields::read_u32_00549580(e, crate::word_as(this))
+        )
     {
         return;
     }
     let tes = e.global::<u32>(TES);
-    if !e.call(TES_TEST, &args![tes]).bool() {
+    if !(typed_call!(
+        crate::forms::FAMILY,
+        0x0048_2f20,
+        crate::forms::fields::read_u8_00482f20(e, crate::word_as(tes))
+    ) != 0)
+    {
         let world = e.mem.u32(this.addr().wrapping_add(WORLD_SPACE));
         e.call(WORLD_SPACE_SET, &args![world, 1u32]);
     }
@@ -2747,7 +2757,11 @@ pub fn save_data(e: &mut Engine, this: Ptr) {
             crate::dispatch::refs::extra_kind(e, this)
         );
         e.mem.set_u8(header.addr().wrapping_add(OVERRIDE), over);
-        let priority = e.call(HEADER_PRIORITY, &args![this]).u8();
+        let priority = typed_call!(
+            crate::scripts::FAMILY,
+            0x005b_b4d0,
+            crate::scripts::fields::read_u8_005bb4d0(e, crate::word_as(this))
+        );
         e.mem
             .set_u8(header.addr().wrapping_add(HEADER_PRIORITY_BYTE), priority);
         if super::tesform::is_big_endian(e) {

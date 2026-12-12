@@ -26,7 +26,6 @@ const ATTRIBUTES_VTABLE: u32 = 0x0101_bf84;
 const DESCRIPTION_VTABLE: u32 = 0x0101_c18c;
 const ENCHANTABLE_VTABLE: u32 = 0x0101_c1b0;
 const MAP_BASE_VTABLE: u32 = 0x0101_ca98;
-const ATTACK_DAMAGE_INITIALIZE: u32 = 0x0047_fe10;
 const DESCRIPTION_INITIALIZE: u32 = 0x0048_2c80;
 const ENCHANTABLE_INITIALIZE: u32 = 0x0048_30d0;
 /// The attack damage (`u16` at +4).
@@ -65,7 +64,14 @@ pub(super) fn construct(e: &mut Engine, this: u32, vtable: u32) {
 /// `TESAttackDamageForm`'s constructor (`thiscall`, plain `RET`). Answers `this`.
 pub fn construct_attack_damage(e: &mut Engine, this: u32) -> u32 {
     construct(e, this, ATTACK_DAMAGE_VTABLE);
-    e.call(ATTACK_DAMAGE_INITIALIZE, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_fe10,
+        crate::forms::fields::tes_attack_damage_form_initialize_data_component(
+            e,
+            crate::word_as(this)
+        )
+    );
     this
 }
 

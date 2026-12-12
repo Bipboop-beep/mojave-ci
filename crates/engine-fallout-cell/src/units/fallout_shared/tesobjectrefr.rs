@@ -554,7 +554,9 @@ pub(crate) fn load_record(
             let info = e.call(0x0050_0940, &args![script]).u32();
             if e.mem.u32(info + 8) == 0
                 && fn_0055b980(e, Ptr::new(script)) != 0
-                && fn_0055b9a0(e, Ptr::new(script)) == 0
+                && e.call(0x0055_b9a0, &engine_core::args![Ptr::<()>::new(script)])
+                    .u8()
+                    == 0
             {
                 e.with_stack(8, |e, text| {
                     e.call(STRING_CONSTRUCT, &args![text]);
@@ -927,7 +929,7 @@ pub fn fn_0055a3b0(e: &mut Engine, this: Ptr<TESObjectREFR>) -> u32 {
 /// (virtual at +0x10): runs the destructor (`0055a430`) and, when bit 0 of
 /// `flags` is set, frees the object with `operator delete` (`00401030`).
 pub fn fn_0055a3d0(e: &mut Engine, this: Ptr<TESObjectREFR>, flags: u32) -> Ptr<TESObjectREFR> {
-    fn_0055a430(e, this);
+    e.call(0x0055_a430, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }
@@ -1131,7 +1133,7 @@ pub fn fn_0055a430(e: &mut Engine, this: Ptr<TESObjectREFR>) {
                 e.call(0x0097_49b0, &args![OBJECT_PROCESS_LISTS, this]);
             }
         }
-        if fn_0055abe0(e, this) {
+        if e.call(0x0055_abe0, &engine_core::args![this]).bool() {
             let player = global_ptr(e, GLOBAL_PLAYER);
             fn_0055ac40(e, Ptr::new(player), this);
         }
@@ -1140,7 +1142,9 @@ pub fn fn_0055a430(e: &mut Engine, this: Ptr<TESObjectREFR>) {
             && e.call(0x0056_8680, &args![this]).bool()
         {
             let manager = global_ptr(e, GLOBAL_TEMP_REFR_MANAGER);
-            let list = fn_0055ac00(e, Ptr::new(manager));
+            let list: Ptr = e
+                .call(0x0055_ac00, &engine_core::args![Ptr::<()>::new(manager)])
+                .ptr();
             e.with_stack(4, |e, local| {
                 e.mem.set_u32(local.addr(), me);
                 e.call(LIST_REMOVE, &args![list, local]);
@@ -1217,7 +1221,7 @@ pub fn fn_0055a430(e: &mut Engine, this: Ptr<TESObjectREFR>) {
     }
     // Interface::... (cdecl)
     e.call(0x0070_5b30, &args![this]);
-    if fn_0055ac70(e) == me {
+    if e.call(0x0055_ac70, &[]).u32() == me {
         fn_0055ac80(e);
     }
     let data_handler = global_ptr(e, GLOBAL_DATA_HANDLER);
@@ -1233,7 +1237,7 @@ pub fn fn_0055a430(e: &mut Engine, this: Ptr<TESObjectREFR>) {
     }
     let player = global_ptr(e, GLOBAL_PLAYER);
     if e.call(0x0089_f4e0, &args![player]).u32() == me {
-        fn_0055ac20(e, Ptr::new(player));
+        e.call(0x0055_ac20, &engine_core::args![Ptr::<()>::new(player)]);
     }
     e.call(0x008a_8150, &args![save_load, saved_version as u32]);
     e.call(0x0041_03b0, &args![me + EXTRA_OFFSET]);
@@ -3575,15 +3579,21 @@ pub fn fn_0055f240(e: &mut Engine, this: Ptr<TESObjectREFR>, flags: u32) {
         if flags & 0x40_0000 != 0 && !e.call(SAVE_LOAD_TEST_632CE0, &args![save_load]).bool() {
             copy_open_state_flag(e, me);
         }
-        if fn_0055f5b0(e, Ptr::new(save_load)) {
+        if e.call(0x0055_f5b0, &engine_core::args![Ptr::<()>::new(save_load)])
+            .bool()
+        {
             let state = e.call(GET_OPEN_STATE, &args![this, 8u32]).u8();
             e.call(SET_OPEN_STATE, &args![this, u32::from(state), 1u32]);
         }
     }
-    if fn_0055f5b0(e, Ptr::new(save_load)) && e.vcall(me, 0x22c, &args![0u32]).bool() {
+    if e.call(0x0055_f5b0, &engine_core::args![Ptr::<()>::new(save_load)])
+        .bool()
+        && e.vcall(me, 0x22c, &args![0u32]).bool()
+    {
         e.call(RESTORE_RAGDOLL_DATA, &args![this, 0u32]);
     }
-    if fn_0055f5b0(e, Ptr::new(save_load))
+    if e.call(0x0055_f5b0, &engine_core::args![Ptr::<()>::new(save_load)])
+        .bool()
         && typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this)) != 0
     {
         let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this));
@@ -4271,7 +4281,8 @@ pub fn bhk_rigid_body_is_active(e: &mut Engine, this: Ptr) -> bool {
     }
     e.with_stack(4, |e, flag| {
         let reported = e.call(ENTITY_ACTIVE_FLAG, &args![entity, flag]).u32();
-        fn_005609f0(e, Ptr::new(reported))
+        e.call(0x0056_09f0, &engine_core::args![Ptr::<()>::new(reported)])
+            .bool()
     })
 }
 
@@ -4374,7 +4385,7 @@ pub fn fn_00560c80(e: &mut Engine, dest: Ptr, source: Ptr) -> Ptr {
     e.call(QUATERNION_SET_0, &args![dest, value]);
     let at = fn_00560d10(e, source, 1);
     let value = e.mem.f32(at.addr());
-    fn_00560cf0(e, dest, value);
+    e.call(0x0056_0cf0, &engine_core::args![dest, value]);
     let at = fn_00560d10(e, source, 2);
     let value = e.mem.f32(at.addr());
     e.call(QUATERNION_SET_2, &args![dest, value]);
@@ -5537,7 +5548,12 @@ pub fn fn_00562140(e: &mut Engine, this: Ptr<TESObjectREFR>, buffer: Ptr) {
         return;
     }
     let save_load_game = global_ptr(e, GLOBAL_SAVE_LOAD_GAME);
-    if fn_005621d0(e, Ptr::new(save_load_game)) {
+    if e.call(
+        0x0056_21d0,
+        &engine_core::args![Ptr::<()>::new(save_load_game)],
+    )
+    .bool()
+    {
         return;
     }
     if fn_00563530(e, this) {
@@ -5820,7 +5836,7 @@ pub fn fn_005629a0(e: &mut Engine, this: Ptr<TESObjectREFR>, buffer: Ptr) {
     let list = extra_list(e, me);
     e.call(EXTRA_LOAD_LAST_STEP, &args![list, buffer]);
     if buffer_changed(e, BUFFER_OLD_CHANGE_FLAGS, buffer.addr(), 0x0800_0020) {
-        if fn_00562d00(e, buffer) {
+        if e.call(0x0056_2d00, &engine_core::args![buffer]).bool() {
             e.vcall(me, 0x208, &args![0u32]);
         } else if buffer_changed(e, BUFFER_OLD_CHANGE_FLAGS, buffer.addr(), 0x20) {
             e.call(RESET_STATE, &args![this, 0u32]);

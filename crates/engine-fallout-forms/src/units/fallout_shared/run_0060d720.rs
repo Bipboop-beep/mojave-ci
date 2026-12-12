@@ -691,7 +691,9 @@ pub fn fn_0060d8f0(e: &mut Engine, list: Ptr, quest: u32, matched: u8, front: u8
         let objective_slot = ebp - 0x20;
         e.call(LIST_CONSTRUCT, &args![seen]);
         let player = e.global::<u32>(PLAYER);
-        let mut node = fn_0060da90(e, Ptr::new(player)).addr();
+        let mut node = e
+            .call(0x0060_da90, &engine_core::args![Ptr::<()>::new(player)])
+            .u32();
         while node != 0 {
             let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             if e.mem.u32(slot) == 0 {

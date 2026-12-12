@@ -207,8 +207,8 @@ pub fn fn_0097f270(e: &mut Engine, this: Ptr, form: u32) {
 // Translated from 0097f2d0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `fn_0097f2f0` (the byte at +0x70) of the object at +0x9C.
 pub fn fn_0097f2d0(e: &mut Engine, this: Ptr) -> u8 {
-    let object = Ptr::new(e.mem.u32(this.addr() + 0x9c));
-    fn_0097f2f0(e, object)
+    let object: Ptr = Ptr::new(e.mem.u32(this.addr() + 0x9c));
+    e.call(0x0097_f2f0, &engine_core::args![object]).u8()
 }
 
 /// This unit's translated functions, by exe address.

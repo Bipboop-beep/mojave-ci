@@ -78,7 +78,7 @@ pub fn combat_procedure_use_combat_item_get_type(_e: &mut Engine, _this: Ptr) ->
 /// destructor `009daa90`, then `operator delete` when bit 0 of `flags` is set. Returns
 /// `this`.
 pub fn fn_009daa60(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_009daa90(e, this);
+    e.call(0x009d_aa90, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }

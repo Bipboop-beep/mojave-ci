@@ -2415,7 +2415,6 @@ fn tes_get_nav_mesh_info_map_creates_once() {
         e.mem.set_u32(CONTROL, u32::from(case.word(0) == 2));
         e.mem.set_u32(CONTROL + 4, 0x8000);
         e.mem.set_u32(CONTROL + 8, 0x9000);
-        e.register(0x0045_16b0, answer_control);
         e.register(0x0040_1000, answer_control_4);
         e.register(0x006b_5c30, answer_control_8);
         vec![this]

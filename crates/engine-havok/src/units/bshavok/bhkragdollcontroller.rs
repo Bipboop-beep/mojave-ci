@@ -4395,7 +4395,7 @@ pub fn ni_t_map_pose_array_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00c75d90(e, this);
+    e.call(0x00c7_5d90, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
@@ -4410,7 +4410,7 @@ pub fn ni_t_map_ragdoll_share_data_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00c75ed0(e, this);
+    e.call(0x00c7_5ed0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
@@ -4425,7 +4425,7 @@ pub fn ni_t_map_ni_av_object_short_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00c75fa0(e, this);
+    e.call(0x00c7_5fa0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
@@ -4502,7 +4502,7 @@ pub fn bs_simple_array_bone_transf_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00c7a630(e, this);
+    e.call(0x00c7_a630, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
@@ -4517,7 +4517,7 @@ pub fn bs_simple_array_bhk_skeleton_bone_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00c7a660(e, this);
+    e.call(0x00c7_a660, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }

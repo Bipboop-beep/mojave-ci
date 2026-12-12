@@ -65,7 +65,6 @@ const PLACEMENT_NEW: u32 = 0x006e_6da0;
 const NODE_LOCATION: u32 = 0x0071_7e50;
 const VIRTUAL_NODE_SET_LOCATION: u32 = 0x006f_5060;
 const BUILDER_CHECK: u32 = 0x006c_a850;
-const LOCATION_DESTROY: u32 = 0x004f_f7e0;
 const VIRTUAL_NODE_REFRESH: u32 = 0x006f_5020;
 const CURRENT_NODES_REMOVE: u32 = 0x006c_f000;
 const CURRENT_NODES_CLEAR: u32 = 0x006c_f120;
@@ -386,7 +385,11 @@ pub fn update_from_node(e: &mut Engine, this: Ptr<PathBuilder>, index: u32, poin
             e.set(solution, PathingSolution::last_loaded, last_index);
             e.set(this, PathBuilder::path_update, 1u8);
             if !e.call(BUILDER_CHECK, &args![this, 0u32]).bool() {
-                e.call(LOCATION_DESTROY, &args![location]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x004f_f7e0,
+                    crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+                );
                 return -1;
             }
             if typed_call!(
@@ -395,7 +398,11 @@ pub fn update_from_node(e: &mut Engine, this: Ptr<PathBuilder>, index: u32, poin
                 super::search::byte_at_40(e, solution.cast())
             ) != 0
             {
-                e.call(LOCATION_DESTROY, &args![location]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x004f_f7e0,
+                    crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+                );
                 return -1;
             }
             typed_call!(
@@ -403,7 +410,11 @@ pub fn update_from_node(e: &mut Engine, this: Ptr<PathBuilder>, index: u32, poin
                 0x006c_9380,
                 remove_current_node_at(e, solution, last_old)
             );
-            e.call(LOCATION_DESTROY, &args![location]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004f_f7e0,
+                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+            );
             2
         })
     })

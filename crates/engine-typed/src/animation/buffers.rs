@@ -17,14 +17,12 @@ use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine};
 
-const SEQUENCE_END_TIME: u32 = 0x0050_8100;
 /// The replay delay list's push (`005ae3d0`), the `TESIdleForm` type descriptors
 /// (`01183028`, `01186a18`), the float at +0x48 of a sequence (`00639aa0`) and its setter
 /// (`0098adb0`).
 const REPLAY_LIST_PUSH: u32 = 0x005a_e3d0;
 const TYPE_DESCRIPTOR_FORM: u32 = 0x0118_3028;
 const TYPE_DESCRIPTOR_IDLE_FORM: u32 = 0x0118_6a18;
-const SET_FLOAT_AT_48: u32 = 0x0098_adb0;
 /// The process slots: reload (0x4dc), byte (0x454), set biped (0x1cc), notify (0x1d8),
 /// refresh (0x61c), set held (0x3ec) and held phase (0x3e4); the actor's flag slots 0x22c and
 /// 0x2e8, its biped (0x1e8), the held object (0x3e8) and the buffer owners (slots 0x8 and 0xc).
@@ -455,9 +453,21 @@ pub fn fn_0049b050(e: &mut Engine, this: Ptr<Animation>, buffer: Ptr) {
                 0x0063_9aa0,
                 crate::sky::precipitation::float_at_48(e, crate::word_as(sequence))
             );
-            let end = e.call(SEQUENCE_END_TIME, &args![sequence]).f64();
+            let end = f64::from(typed_call!(
+                crate::forms::FAMILY,
+                0x0050_8100,
+                crate::forms::fields::read_f32_00508100(e, crate::word_as(sequence))
+            ));
             let total = to_float(end + begin as f64);
-            e.call(SET_FLOAT_AT_48, &args![sequence, total]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0098_adb0,
+                crate::ai::fields::write_f32_0098adb0(
+                    e,
+                    crate::word_as(sequence),
+                    crate::word_as(total)
+                )
+            );
         }
     }
     let time = e.get(this, Animation::time);

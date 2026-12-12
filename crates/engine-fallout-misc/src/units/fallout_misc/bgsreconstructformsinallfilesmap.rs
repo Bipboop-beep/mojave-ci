@@ -156,7 +156,7 @@ pub fn bgs_reconstruct_forms_in_all_files_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    bgs_reconstruct_forms_in_all_files_map_destructor(e, this);
+    e.call(0x0084_34d0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }
@@ -1708,7 +1708,11 @@ pub fn bgs_reconstruct_forms_in_file_map_reconstruct_forms(
                     cell_id = e.mem.u32(header + 0xc);
                     let mut key = cell_id;
                     let blocks = e.mem.u32(blocks_at);
-                    if blocks != 0 && fn_00843150(e, Ptr::new(blocks)) != 0 {
+                    if blocks != 0
+                        && e.call(0x0084_3150, &engine_core::args![Ptr::<()>::new(blocks)])
+                            .u8()
+                            != 0
+                    {
                         e.call(CHUNK_BUFFER_CONSTRUCT, &args![chunk_buffer]);
                         e.call(MEMSET, &args![chunk_buffer, 0u32, 0xcu32]);
                         let mut chunk = e.call(FILE_GET_CHUNK, &args![file]).u32();

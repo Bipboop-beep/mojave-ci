@@ -736,7 +736,7 @@ pub fn bs_simple_array_look_ik_head_data_1024_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_005ef1d0(e, this);
+    e.call(0x005e_f1d0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(DEALLOCATE, &args![this]);
     }
@@ -752,7 +752,7 @@ pub fn bs_simple_array_grab_ik_arm_data_1024_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_005ef3b0(e, this);
+    e.call(0x005e_f3b0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(DEALLOCATE, &args![this]);
     }

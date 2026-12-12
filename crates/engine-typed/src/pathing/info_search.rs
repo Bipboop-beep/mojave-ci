@@ -86,7 +86,6 @@ const DOOR_LOCK_CAN_UNLOCK: u32 = 0x0050_2450;
 const DOOR_IS_MINIMAL_USE: u32 = 0x0051_8000;
 const DOOR_TEST: u32 = 0x0057_b4b0;
 const DOOR_TELEPORT: u32 = 0x0056_8e50;
-const REFERENCE_EXTRA_LIST: u32 = 0x005d_43c0;
 const INFO_TEST: u32 = 0x0068_f320;
 const PLUS_4: u32 = 0x0071_7e50;
 const DEALLOCATE: u32 = 0x0040_1030;
@@ -776,7 +775,11 @@ fn add_door_connection(
     if destination == 0 {
         return;
     }
-    let extra = e.call(REFERENCE_EXTRA_LIST, &args![destination]).u32();
+    let extra = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(destination))
+    );
     let portal = typed_call!(
         extra_data::FAMILY,
         0x0042_e2a0,

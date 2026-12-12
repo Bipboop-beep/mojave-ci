@@ -86,12 +86,10 @@ const MEMORY_MANAGER: u32 = 0x0040_1020;
 const THREAD_SCRAP_HEAP: u32 = 0x00aa_42e0;
 const HASH_SLOT: u32 = 0x0099_6840;
 const REALLOC: u32 = 0x009f_6540;
-const DESTROY_TAIL: u32 = 0x0072_ba80;
 const TABLE_DTOR: u32 = 0x0048_3710;
 const POOL_DTOR: u32 = 0x0098_2610;
 const DOORS_CTOR: u32 = 0x005e_04c0;
 const DOORS_DTOR: u32 = 0x005e_04f0;
-const LOCATION_DTOR: u32 = 0x004f_f7e0;
 const MAP_DATA: u32 = 0x0058_6400;
 const CURRENT_THREAD: u32 = 0x0040_fc90;
 const YIELD: u32 = 0x0040_fca0;
@@ -345,9 +343,15 @@ pub fn node_array_set_size(e: &mut Engine, this: Ptr, size: u32, shrink: bool) {
     } else if size < e.get(array, SimpleArray::size) {
         let current = e.get(array, SimpleArray::size);
         let start = (size << 4).wrapping_add(e.get(array, SimpleArray::data));
-        e.call(
-            DESTROY_TAIL,
-            &args![this, start, current.wrapping_sub(size)],
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0072_ba80,
+            crate::interface::fields::ignore_0072ba80(
+                e,
+                crate::word_as(this),
+                crate::word_as(start),
+                crate::word_as(current.wrapping_sub(size))
+            )
         );
         e.set(array, SimpleArray::size, size);
         if shrink && size <= e.get(array, SimpleArray::capacity) >> 2 {
@@ -595,9 +599,13 @@ pub fn teleport_door_search_dtor(e: &mut Engine, this: Ptr) {
         DOORS_DTOR,
         &args![this.addr() + TeleportDoorSearch::doors.off],
     );
-    e.call(
-        LOCATION_DTOR,
-        &args![this.addr() + TeleportDoorSearch::start_location.off],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_f7e0,
+        crate::forms::fields::write_u32_004ff7e0(
+            e,
+            crate::word_as(this.addr() + TeleportDoorSearch::start_location.off)
+        )
     );
     typed_call!(FAMILY, 0x006f_3c80, a_star_base_dtor(e, this));
 }

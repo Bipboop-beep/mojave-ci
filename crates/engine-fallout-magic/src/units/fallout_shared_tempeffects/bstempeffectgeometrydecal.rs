@@ -1114,7 +1114,7 @@ pub fn fn_00687d90(
             } else {
                 0
             };
-            let name = fn_00688460(e);
+            let name = e.call(0x0068_8460, &[]).u32();
             e.call(SET_NAME_00A5B950, &args![shape, name]);
             let block = e.call(NI_ALLOCATE, &args![0xd4u32]).u32();
             let property = if block != 0 {

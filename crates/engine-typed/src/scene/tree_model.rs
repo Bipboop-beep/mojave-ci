@@ -706,9 +706,14 @@ pub fn create_alpha_property(e: &mut Engine) -> Ptr {
     e.call(ALPHA_SET_BLENDING, &args![property, 0u32]);
     e.call(ALPHA_SET_TESTING, &args![property, 1u32]);
     e.call(ALPHA_SET_TEST_MODE, &args![property, TEST_GREATER]);
-    e.call(
-        ALPHA_SET_TEST_REFERENCE,
-        &args![property, TREE_TEST_REFERENCE],
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0094_db80,
+        crate::ai::fields::write_u8_0094db80(
+            e,
+            crate::word_as(property),
+            crate::word_as(TREE_TEST_REFERENCE)
+        )
     );
     Ptr::new(property)
 }

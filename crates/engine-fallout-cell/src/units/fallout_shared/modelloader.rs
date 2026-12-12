@@ -853,13 +853,13 @@ pub fn model_init_model(
 
     let mut stripped = false;
     message_handler_inc_disable_warning_count(e, 1);
-    let property_type = fn_0043b290(e);
+    let property_type = e.call(0x0043_b290, &[]).u32();
     let root = ni_pointer_get(e, object_3d);
     let property: Ptr = e.call(GET_PROPERTY, &args![root, property_type]).ptr();
     if !property.is_null() {
         let shared = fn_0043b2a0(e);
         if fn_0043b260(e, property, shared) {
-            let property_type = fn_0043b290(e);
+            let property_type = e.call(0x0043_b290, &[]).u32();
             let root = ni_pointer_get(e, object_3d);
             e.call(REMOVE_PROPERTY, &args![root, property_type]);
             stripped = true;
@@ -911,7 +911,7 @@ pub fn model_init_model(
 /// The dword at `pointer`, read through the acquire-load helper `0043b1d0`
 /// (the name slot of an object is read this way).
 pub fn fn_0043b1b0(e: &mut Engine, pointer: Ptr) -> u32 {
-    fn_0043b1d0(e, pointer)
+    e.call(0x0043_b1d0, &engine_core::args![pointer]).u32()
 }
 
 // Translated from 0043b1d0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1402,8 +1402,8 @@ pub fn loaded_file_destructor(e: &mut Engine, this: Ptr<LoadedFile>) {
                 SPRINTF,
                 &args![text, LOADED_FILE_REFERENCES_MESSAGE, name, this, references],
             );
-            if fn_0043bce0(e) {
-                let sink = fn_0043bd00(e);
+            if e.call(0x0043_bce0, &[]).bool() {
+                let sink = e.call(0x0043_bd00, &[]).u32();
                 // Slot 0x14: report `(severity 4, text, 0, 0, 0)`.
                 e.vcall(sink, 0x14, &args![4u32, text, 0u32, 0u32, 0u32]);
             }
@@ -1487,7 +1487,7 @@ pub fn queued_texture_scalar_deleting_destructor(
     this: Ptr<QueuedTexture>,
     flags: u32,
 ) -> Ptr<QueuedTexture> {
-    fn_0043bf80(e, this);
+    e.call(0x0043_bf80, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_FREE, &args![this]);
     }
@@ -1556,7 +1556,10 @@ pub fn queued_texture_get_file_index(e: &mut Engine, this: Ptr<QueuedTexture>) -
             .call(FILE_ENTRY_FIND_ARCHIVE, &args![file_entry, 2u32])
             .u32();
         if archive != 0 {
-            return fn_0043c030(e, Ptr::new(archive)).wrapping_add(4);
+            return e
+                .call(0x0043_c030, &engine_core::args![Ptr::<()>::new(archive)])
+                .u32()
+                .wrapping_add(4);
         }
     }
     0
@@ -1675,7 +1678,7 @@ pub(crate) fn queued_texture_run_in_context(e: &mut Engine, this: Ptr<QueuedText
             fn_0043c3f0(e, 1);
         }
         if e.call(STRSTR, &args![name, ENVIRONMENT_MAP_SUFFIX]).u32() != 0 {
-            let setting = fn_0043c4b0(e);
+            let setting = e.call(0x0043_c4b0, &[]).u32();
             // The `NiFixedString` temporary of the game's stack frame.
             e.with_stack(4, |e, local| {
                 let fixed_name = e.call(FIXED_STRING_CONSTRUCT, &args![local, name]).u32();
@@ -1753,9 +1756,9 @@ pub fn fn_0043c410(e: &mut Engine) -> u32 {
 /// (`0059bb30`, `this + 0x24`).
 pub fn fn_0043c430(e: &mut Engine, this: Ptr) -> u32 {
     if e.call(TEXTURE_GET_SURFACE, &args![this]).u32() != 0 {
-        let surface = e.call(TEXTURE_GET_SURFACE, &args![this]).ptr();
-        let descriptor = fn_0043c490(e, surface);
-        fn_0043c470(e, descriptor) as u32
+        let surface: Ptr = e.call(TEXTURE_GET_SURFACE, &args![this]).ptr();
+        let descriptor: Ptr = e.call(0x0043_c490, &engine_core::args![surface]).ptr();
+        e.call(0x0043_c470, &engine_core::args![descriptor]).u8() as u32
     } else {
         0
     }
@@ -1933,7 +1936,7 @@ pub fn queued_model_scalar_deleting_destructor(
     this: Ptr<QueuedModel>,
     flags: u32,
 ) -> Ptr<QueuedModel> {
-    fn_0043c830(e, this);
+    e.call(0x0043_c830, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_FREE, &args![this]);
     }
@@ -2323,7 +2326,7 @@ pub fn bs_stream_scalar_deleting_destructor(
     this: Ptr<BSStream>,
     flags: u32,
 ) -> Ptr<BSStream> {
-    bs_stream_destructor(e, this);
+    e.call(0x0043_d090, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_FREE, &args![this]);
     }
@@ -2559,7 +2562,7 @@ pub fn queued_tree_billboard_scalar_deleting_destructor(
     this: Ptr<QueuedTreeBillboard>,
     flags: u32,
 ) -> Ptr<QueuedTreeBillboard> {
-    fn_0043d5b0(e, this);
+    e.call(0x0043_d5b0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_FREE, &args![this]);
     }
@@ -2967,7 +2970,7 @@ pub fn queued_tree_model_scalar_deleting_destructor(
     this: Ptr<QueuedTreeModel>,
     flags: u32,
 ) -> Ptr<QueuedTreeModel> {
-    fn_0043d8f0(e, this);
+    e.call(0x0043_d8f0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_FREE, &args![this]);
     }
@@ -3359,7 +3362,7 @@ pub fn queued_kf_queued_kf(
 /// the destructor ([`fn_0043e1b0`]) and, when bit 0 of `flags` is set, frees
 /// the object. Returns `this`.
 pub fn fn_0043e180(e: &mut Engine, this: Ptr<QueuedKF>, flags: u32) -> Ptr<QueuedKF> {
-    fn_0043e1b0(e, this);
+    e.call(0x0043_e1b0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_FREE, &args![this]);
     }
@@ -3546,7 +3549,7 @@ pub fn queued_anim_idle_scalar_deleting_destructor(
     this: Ptr<QueuedAnimIdle>,
     flags: u32,
 ) -> Ptr<QueuedAnimIdle> {
-    fn_0043e630(e, this);
+    e.call(0x0043_e630, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_FREE, &args![this]);
     }
@@ -3690,7 +3693,7 @@ pub fn fn_0043e8f0(
     this: Ptr<QueuedReplacementKF>,
     flags: u32,
 ) -> Ptr<QueuedReplacementKF> {
-    fn_0043e920(e, this);
+    e.call(0x0043_e920, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_FREE, &args![this]);
     }
@@ -4080,7 +4083,7 @@ pub fn queued_head_scalar_deleting_destructor(
     this: Ptr<QueuedHead>,
     flags: u32,
 ) -> Ptr<QueuedHead> {
-    fn_0043ebb0(e, this);
+    e.call(0x0043_ebb0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_FREE, &args![this]);
     }
@@ -4310,7 +4313,7 @@ pub fn fn_0043ef10(
         ],
     );
     e.set(this, QueuedHelmet::cFlags, 0);
-    let reference = fn_0043f010(e, biped_anim);
+    let reference = e.call(0x0043_f010, &engine_core::args![biped_anim]).ptr();
     e.set(this, QueuedHelmet::pRef, reference);
     this
 }
@@ -4338,7 +4341,7 @@ pub fn queued_helmet_scalar_deleting_destructor(
     this: Ptr<QueuedHelmet>,
     flags: u32,
 ) -> Ptr<QueuedHelmet> {
-    fn_0043f080(e, this);
+    e.call(0x0043_f080, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_FREE, &args![this]);
     }
@@ -4659,22 +4662,25 @@ pub(crate) fn helmet_clone_has_marked_child(e: &mut Engine, clone_slot: Ptr) -> 
 /// a reference whose base form is of type 0x2a.
 pub(crate) fn helmet_npc(e: &mut Engine, this: Ptr<QueuedHelmet>) -> Option<Ptr> {
     let biped = e.get(this, QueuedHelmet::pBipedAnim);
-    if fn_0043f010(e, biped).is_null() {
+    if e.call(0x0043_f010, &engine_core::args![biped])
+        .ptr::<()>()
+        .is_null()
+    {
         return None;
     }
     let biped = e.get(this, QueuedHelmet::pBipedAnim);
-    let reference = fn_0043f010(e, biped);
+    let reference: Ptr = e.call(0x0043_f010, &engine_core::args![biped]).ptr();
     if typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference)) == 0 {
         return None;
     }
     let biped = e.get(this, QueuedHelmet::pBipedAnim);
-    let reference = fn_0043f010(e, biped);
+    let reference: Ptr = e.call(0x0043_f010, &engine_core::args![biped]).ptr();
     let base_form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
     if e.call(FORM_TYPE, &args![base_form]).u32() != 0x2a {
         return None;
     }
     let biped = e.get(this, QueuedHelmet::pBipedAnim);
-    let reference = fn_0043f010(e, biped);
+    let reference: Ptr = e.call(0x0043_f010, &engine_core::args![biped]).ptr();
     Some(
         typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference))
             .into_ret()
@@ -5005,7 +5011,7 @@ pub fn queued_reference_post_process(e: &mut Engine, this: Ptr<QueuedReference>)
 /// destructor ([`fn_0043fe40`]) and, when bit 0 of `flags` is set, frees the
 /// object. Returns `this`.
 pub fn fn_0043fe10(e: &mut Engine, this: Ptr<QueuedReference>, flags: u32) -> Ptr<QueuedReference> {
-    fn_0043fe40(e, this);
+    e.call(0x0043_fe40, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_FREE, &args![this]);
     }

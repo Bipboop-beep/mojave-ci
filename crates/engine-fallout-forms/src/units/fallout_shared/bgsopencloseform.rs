@@ -320,9 +320,9 @@ pub fn bgs_open_close_form_handle_activate(
         if manager == 0 {
             break 'controller;
         }
-        let name = fn_0047a500(e);
+        let name = e.call(0x0047_a500, &[]).u32();
         let open = fn_0047a520(e, Ptr::new(manager), name);
-        let name = fn_0047a510(e);
+        let name = e.call(0x0047_a510, &[]).u32();
         let close = fn_0047a520(e, Ptr::new(manager), name);
         if open == 0 || close == 0 {
             break 'controller;
@@ -643,9 +643,9 @@ pub fn bgs_open_close_form_set_open_state(
     let manager = controller_manager(e, reference);
     let mut done = 0u8;
     if manager != 0 {
-        let name = fn_0047a500(e);
+        let name = e.call(0x0047_a500, &[]).u32();
         let open_sequence = fn_0047a520(e, Ptr::new(manager), name);
-        let name = fn_0047a510(e);
+        let name = e.call(0x0047_a510, &[]).u32();
         let close_sequence = fn_0047a520(e, Ptr::new(manager), name);
         if open_sequence != 0 && close_sequence != 0 {
             let (target, other) = if open != 0 {
@@ -724,9 +724,9 @@ pub fn bgs_open_close_form_get_open_state(e: &mut Engine, reference: u32) -> u32
     };
     let manager = controller_manager(e, reference);
     if manager != 0 {
-        let name = fn_0047a500(e);
+        let name = e.call(0x0047_a500, &[]).u32();
         let open = fn_0047a520(e, Ptr::new(manager), name);
-        let name = fn_0047a510(e);
+        let name = e.call(0x0047_a510, &[]).u32();
         let close = fn_0047a520(e, Ptr::new(manager), name);
         if open != 0 && close != 0 {
             if e.call(SEQUENCE_STATE, &args![open]).u32() == 1 {

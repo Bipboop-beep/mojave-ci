@@ -159,7 +159,7 @@ pub fn trait_select_menu_attach_tile_by_id(e: &mut Engine, this: Ptr, id: i32, t
 /// `TraitSelectMenu::`scalar deleting destructor'` (Xbox PDB, `RET 4`): the destructor
 /// (`007e7b30`), then the block freed when bit 0 of `flags` is set. Answers `this`.
 pub fn trait_select_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_007e7b30(e, this);
+    e.call(0x007e_7b30, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -186,7 +186,7 @@ pub fn fn_007e7b30(e: &mut Engine, this: Ptr) {
 /// menu of another class is closed when `00726070` answers non-zero, and 0 answered.
 pub fn trait_select_menu_create(e: &mut Engine) -> u32 {
     let manager = e.call(INTERFACE_MANAGER, &args![]).u32();
-    let class = fn_007e7d90(e);
+    let class = e.call(0x007e_7d90, &[]).u32();
     let open = e.call(GET_MENU_BY_CLASS, &args![class]).u32();
     if open != 0 {
         e.vcall(open, 0, &args![1u32]);
@@ -198,7 +198,7 @@ pub fn trait_select_menu_create(e: &mut Engine) -> u32 {
     let me = |e: &Engine| e.global::<u32>(TRAIT_SELECT_MENU_ME);
     if me(e) != 0 {
         let class = e.vcall(me(e), 0x34, &args![]).u32();
-        if class == fn_007e7d90(e) {
+        if class == e.call(0x007e_7d90, &[]).u32() {
             e.call(MENU_SET_MENU_TILE, &args![me(e), tile, 0u32]);
             if !fn_007e7da0(e, Ptr::new(me(e))) {
                 e.call(PRINT_FAILURE, &args![CREATION_FAILED_TEXT]);

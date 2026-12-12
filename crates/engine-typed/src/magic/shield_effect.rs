@@ -25,9 +25,6 @@ const SPELL_TYPE: u32 = 0x2c;
 /// `00403ea0` (thiscall on an `EffectItem`): an actor value index (-1 when
 /// `00403ee0` says it has none).
 const EFFECT_ITEM_ACTOR_VALUE: u32 = 0x0040_3ea0;
-/// `00673400` (thiscall, one word): stores the word at +0x48 (the engine map's name,
-/// `LowProcess::SetSecondGenericLocation`, is folded code).
-const SET_WORD_48: u32 = 0x0067_3400;
 /// `ValueModifierEffect::CopyData` (engine map, `0082bbe0`; thiscall, one word).
 const VALUE_MODIFIER_EFFECT_COPY_DATA: u32 = 0x0082_bbe0;
 /// `ValueModifierEffect::Start`, `::Update` (one float), `::Finish` (engine map, `0082c000`,
@@ -47,8 +44,6 @@ const SHIELD_EFFECT_TYPE: u32 = 0x011a_14b0;
 const EFFECT_SETTING_HAS_FLAG: u32 = 0x0040_3e60;
 /// `0059bb30` (thiscall): the effect's `pTarget` (+0x24).
 const ACTIVE_EFFECT_TARGET: u32 = 0x0059_bb30;
-/// `0068a810` (thiscall): the word at +0x4C (`eAdditionalActorValue`).
-const ADDITIONAL_ACTOR_VALUE_GETTER: u32 = 0x0068_a810;
 /// The `double` the duration is compared with (`01012060`).
 const COMPARED_DOUBLE: u32 = 0x0101_2060;
 /// The actor value index that `008282e0` leaves alone (0x4D).
@@ -64,7 +59,6 @@ const SLOT_COPY_DATA: u32 = 0x44;
 /// The save game object (`011de45c`), its version byte (`008df040`, +0x80) and its raw write
 /// (`008579b0`) and read (`008579e0`) (thiscall, two words: address, size).
 const SAVE_GAME: u32 = 0x011d_e45c;
-const SAVE_VERSION: u32 = 0x008d_f040;
 const SAVE_WRITE: u32 = 0x0085_79b0;
 const SAVE_READ: u32 = 0x0085_79e0;
 /// The save version from which `eAdditionalActorValue` is saved.
@@ -73,7 +67,11 @@ const VERSION_ADDITIONAL_VALUE: i32 = 0x6e;
 /// The save game object's version byte, as the exe compares it (`MOVZX`, signed `CMP`).
 fn save_version(e: &mut Engine) -> i32 {
     let shield_save_game: u32 = e.global(SAVE_GAME);
-    i32::from(e.call(SAVE_VERSION, &args![shield_save_game]).u8())
+    i32::from(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008d_f040,
+        crate::ai::fields::read_u8_008df040(e, crate::word_as(shield_save_game))
+    ))
 }
 
 /// Whether the effect's `EffectSetting` has flag 2 (`00825c00`, `00403e60`).
@@ -110,7 +108,15 @@ pub fn shield_construct(e: &mut Engine, this: Ptr, caster: u32, spell: u32, effe
     );
     e.mem.set_u32(this.addr(), SHIELD_EFFECT_VTABLE);
     let value = e.call(EFFECT_ITEM_ACTOR_VALUE, &args![effect]).u32();
-    e.call(SET_WORD_48, &args![this, value]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0067_3400,
+        crate::ai::fields::low_process_set_second_generic_location(
+            e,
+            crate::word_as(this),
+            crate::word_as(value)
+        )
+    );
     this
 }
 
@@ -259,13 +265,21 @@ pub fn shield_finish(e: &mut Engine, this: Ptr) {
 pub fn shield_modify_additional_actor_value(e: &mut Engine, this: Ptr, actor: u32, amount: f32) {
     let base = this.addr();
     if actor == 0
-        || e.call(ADDITIONAL_ACTOR_VALUE_GETTER, &args![this]).u32() == SKIPPED_ACTOR_VALUE
+        || engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0068_a810,
+            crate::magic::fields::read_u32_0068a810(e, crate::word_as(this))
+        ) == SKIPPED_ACTOR_VALUE
     {
         return;
     }
     let amount = x87_quiet(amount);
     if e.mem.u32(base + SPELL_TYPE) == SPELL_TYPE_4 {
-        let index = e.call(ADDITIONAL_ACTOR_VALUE_GETTER, &args![this]).u32();
+        let index = engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0068_a810,
+            crate::magic::fields::read_u32_0068a810(e, crate::word_as(this))
+        );
         e.vcall(actor, ACTOR_SLOT_3B4, &args![index, amount]);
         return;
     }
@@ -274,7 +288,11 @@ pub fn shield_modify_additional_actor_value(e: &mut Engine, this: Ptr, actor: u3
     } else {
         ACTOR_SLOT_3AC
     };
-    let index = e.call(ADDITIONAL_ACTOR_VALUE_GETTER, &args![this]).u32();
+    let index = engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0068_a810,
+        crate::magic::fields::read_u32_0068a810(e, crate::word_as(this))
+    );
     e.vcall(actor, slot, &args![index, amount, 0u32]);
 }
 

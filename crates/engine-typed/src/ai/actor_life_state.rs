@@ -85,8 +85,6 @@ const SETTING_FOLLOWER_SPACING: u32 = 0x011c_d65c;
 const SETTING_SEARCH_DISTANCE: u32 = 0x011c_da7c;
 /// The string `"Waiting"` (`01071db4`).
 const WAITING: u32 = 0x0107_1db4;
-/// The extra data list of a reference (`005d43c0`).
-const GET_EXTRA_LIST: u32 = 0x005d_43c0;
 /// `Actor::SetLifeState` (`008a1800`).
 /// The type descriptors `008adcf0` casts with: `TESBoundObject` and `BGSPickupPutdownSounds`.
 const TYPE_BOUND_OBJECT: u32 = 0x0118_3108;
@@ -568,7 +566,11 @@ pub fn is_ghost(e: &mut Engine, this: Ptr) -> u8 {
             actor_update::process_flag(e, Ptr::new(process), GHOST_FLAG)
         ))
     } else {
-        let list = e.call(GET_EXTRA_LIST, &args![actor]).u32();
+        let list = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+        );
         u8::from(typed_call!(
             extra_data::FAMILY,
             0x0041_8a80,
@@ -583,7 +585,11 @@ pub fn is_ghost(e: &mut Engine, this: Ptr) -> u8 {
 /// has a process, then the actor's slot 0x48 with 0x80000000.
 pub fn set_ghost(e: &mut Engine, this: Ptr, ghost: u8) {
     let actor = this.addr();
-    let list = e.call(GET_EXTRA_LIST, &args![actor]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+    );
     typed_call!(
         extra_data::FAMILY,
         0x0041_a960,
@@ -767,7 +773,11 @@ fn leave_furniture(e: &mut Engine, actor: u32, process: u32) {
     let furniture = e.vcall(process, 0x4c8, &args![]).u32();
     e.vcall(process, 0x4c0, &args![actor, 0u32, furniture, 0x7fu32]);
     let marker = e.vcall(process, 0x4d4, &args![]).u32();
-    let marker_index = e.call(0x0050_94b0, &args![marker]).u32();
+    let marker_index = u32::from(typed_call!(
+        crate::forms::FAMILY,
+        0x0050_94b0,
+        crate::forms::fields::read_u8_005094b0(e, crate::word_as(marker))
+    ));
     let furniture = e.vcall(process, 0x4c8, &args![]).u32();
     let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, furniture));
     let heading = e.call(0x0050_99c0, &args![form, marker_index]).f64();
@@ -786,7 +796,11 @@ fn leave_furniture(e: &mut Engine, actor: u32, process: u32) {
     let marker = e.vcall(process, 0x4d4, &args![]).u32();
     e.call(0x00c5_4550, &args![marker, 0.0f32]);
     let marker = e.vcall(process, 0x4d4, &args![]).u32();
-    e.call(0x0056_8ab0, &args![marker, 0u32]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8ab0,
+        crate::cell_refs::fields::write_u8_00568ab0(e, crate::word_as(marker), 0u8)
+    );
     let marker = e.vcall(process, 0x4d4, &args![]).u32();
     e.call(0x0098_ddd0, &args![marker, ZERO_POINT]);
     let marker = e.vcall(process, 0x4d4, &args![]).u32();
@@ -850,7 +864,11 @@ fn path_to_spot(e: &mut Engine, base: u32, leader: u32, travelled: u32) {
         0x006d_1bc0,
         pathing::pathfind_accessors::set_embedded_location(e, Ptr::new(request), Ptr::new(made))
     );
-    e.call(0x004f_f7e0, &args![location]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_f7e0,
+        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+    );
     typed_call!(FAMILY, 0x008a_d8f0, set_byte_9b(e, Ptr::new(request), 1));
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, found_b));
     if typed_call!(
@@ -940,7 +958,11 @@ pub fn move_group(
         let mut node = list;
         while node != 0 {
             let item = list_item(e, node);
-            let extra_list = e.call(GET_EXTRA_LIST, &args![item]).u32();
+            let extra_list = typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_43c0,
+                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(item))
+            );
             let followers = typed_call!(
                 dispatch::FAMILY,
                 0x0042_2700,
@@ -1235,7 +1257,11 @@ pub fn start_search_package(
         0x0067_2fc0,
         forms::package::set_target(e, package, target)
     );
-    e.call(0x0098_4f60, &args![package, 0x21u32]);
+    typed_call!(
+        FAMILY,
+        0x0098_4f60,
+        super::fields::write_u32_00984f60(e, crate::word_as(package), 0x21u32)
+    );
     let package_target = typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, package));
     typed_call!(
         forms::FAMILY,
@@ -1394,10 +1420,22 @@ pub fn pick_up_sound_name(e: &mut Engine, _this: Ptr, item: Ptr, up: u8, flag: u
             _ => {}
         },
         0x2f if flag != 0 => {
-            if e.call(0x009a_cce0, &args![item]).u32() == 0 {
+            if typed_call!(
+                FAMILY,
+                0x009a_cce0,
+                super::fields::read_u32_009acce0(e, crate::word_as(item))
+            )
+            .addr()
+                == 0
+            {
                 return 0;
             }
-            let sound = e.call(0x009a_cce0, &args![item]).u32();
+            let sound = typed_call!(
+                FAMILY,
+                0x009a_cce0,
+                super::fields::read_u32_009acce0(e, crate::word_as(item))
+            )
+            .addr();
             return e.vcall(sound, 0x130, &args![]).u32();
         }
         _ => {}

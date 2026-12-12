@@ -45,8 +45,6 @@ const DEALLOCATE: u32 = 0x0064_df10;
 const INVALID_PARAMETER: u32 = 0x00ec_7c56;
 /// The iterator category tag (`0065e750`, `thiscall`, two stack words it does not read; a byte).
 const ITERATOR_TAG: u32 = 0x0065_e750;
-/// The word a checked iterator points at (`0043b1d0`, `cdecl`, two words; reads the first).
-const UNWRAP: u32 = 0x0043_b1d0;
 /// `operator new` (`cdecl`: the size), `std::bad_alloc`'s constructor (`0044d6c0`, `thiscall`:
 /// the message), `_CxxThrowException` (`00ec7894`: the object and its throw information) and
 /// `std::bad_alloc`'s throw information.
@@ -858,7 +856,7 @@ pub fn uninitialized_copy_a(
 /// with the address and the byte the exe's frame left (`0043b1d0` reads only its first word; 0
 /// here).
 pub fn unwrap(e: &mut Engine, iterator: u32) -> u32 {
-    e.call(UNWRAP, &args![iterator, 0u32]).u32()
+    typed_call!(crate::cell_refs::FAMILY, 0x0043_b1d0, crate::cell_refs::fields::read_u32_0043b1d0(e, crate::word_as(iterator)); words iterator, 0u32)
 }
 
 // Typed from 0065fe60

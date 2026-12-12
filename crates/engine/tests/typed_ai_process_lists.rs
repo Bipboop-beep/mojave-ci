@@ -343,10 +343,6 @@ fn stand_ins(e: &mut Engine) {
     // The ragdoll controller's test (its first word), the node's test, the dialogue with the
     // player, the ragdoll update's ragdoll animation (its first call) and controller test, the
     // fade-in skip.
-    e.register(0x0055_2490, |e, a| {
-        log_words(e, 0x63, a);
-        ret(e.mem.u32(a[0]))
-    });
     e.register(0x0055_2470, logged::<0x20>);
     // The interface's dialogue test (`IsInDialoguewithPlayer`'s first question; the process's
     // slot 0x2d8 its second).
@@ -393,7 +389,6 @@ fn stand_ins(e: &mut Engine) {
         log_words(e, 0x69, a);
         ret(a[0] + 4)
     });
-    e.register(0x008c_8bb0, logged::<0x34>);
     // The temporary change list: whether it holds the actor, the desired level.
     e.register(0x005f_65d0, logged::<0x35>);
     e.register(0x0093_34b0, logged::<0x36>);
@@ -2645,10 +2640,6 @@ fn crime_world(e: &mut Engine, seed: u32) -> u32 {
             append(e, list, crime);
         }
     }
-    e.register(0x009e_32d0, |e, a| {
-        log_words(e, 0xa0, a);
-        ret(if a[0] == 0 { 0 } else { e.mem.u32(a[0] + 0x38) })
-    });
     e.register(0x0043_5e00, |e, a| {
         log_words(e, 0xa2, a);
         Ret {
@@ -3354,10 +3345,6 @@ fn process_lists_p2_place_actors_in_beds_or_chairs() {
         let furniture_list = e.mem.alloc(8);
         append(e, furniture_list, furniture);
         e.mem.set_u32(0x0101_2100, furniture_list);
-        e.register(0x0055_ac00, |e, a| {
-            log_words(e, 0x10c, a);
-            ret(e.mem.u32(0x0101_2100))
-        });
         e.register(0x0057_5ca0, |e, a| {
             log_words(e, 0x10e, a);
             ret(if a[0] == 0 { 0 } else { e.mem.u32(a[0] + 0x40) })
@@ -4681,10 +4668,6 @@ fn process_lists_p3_resting_and_flush() {
         e.register(0x0045_0b60, logged::<0x107>);
         let tes = object(e, 0x100);
         e.mem.set_u32(0x011d_ea10, tes);
-        e.register(0x0055_ac00, |e, a| {
-            log_words(e, 0x106, a);
-            ret(0)
-        });
         e.mem.set_u8(0x011d_8909, case.word(1) as u8);
         let elements = e.mem.u32(lists + 8);
         for i in 0..8 {

@@ -1160,7 +1160,7 @@ pub fn fn_00446e40(e: &mut Engine) -> bool {
 /// when `0047c850` of the object at `011de45c` is true (the game tests it
 /// twice), `00861ea0` on it.
 pub fn fn_00446ea0(e: &mut Engine) {
-    let object = fn_00446ef0(e);
+    let object = e.call(0x0044_6ef0, &[]).u32();
     e.call(REFRESH_FIRST, &args![object, 0u32]);
     e.call(REFRESH_SECOND, &args![]);
     let main_loop = e.global::<u32>(MAIN_LOOP_OBJECT);
@@ -2234,9 +2234,12 @@ pub fn model_loader_load_addon_nodes(e: &mut Engine, this: Ptr, object: Ptr, nod
     if node == 0 {
         return;
     }
-    let name = fn_00448a80(e);
+    let name = e.call(0x0044_8a80, &[]).u32();
     let extra = e.call(OBJECT_GET_EXTRA_DATA, &args![node, name]).u32();
-    if extra != 0 && !object.is_null() && fn_00448a40(e, Ptr::new(extra)) && !fn_00448a20(e, object)
+    if extra != 0
+        && !object.is_null()
+        && fn_00448a40(e, Ptr::new(extra))
+        && !e.call(0x0044_8a20, &engine_core::args![object]).bool()
     {
         model_loader_load_addons(e, this, node);
     }

@@ -193,7 +193,6 @@ fn stand_ins_base(e: &mut Engine) {
     e.register(0x005a_c740, logged::<0x03>);
     e.register(0x0056_5870, logged::<0x04>);
     e.register(0x0049_3bb0, logged::<0x06>);
-    e.register(0x0040_7800, logged::<0x07>);
     slots(e);
 }
 
@@ -788,8 +787,7 @@ fn forget_callees(e: &mut Engine) {
         ($($i:literal)*) => { $( e.register(FORGET_CALLEES[$i], forget_callee::<$i>); )* };
     }
     each!(0 1 2 4 6 7 9 10 11 12 13 14 16 18 19 20 22 23 24 27 28 29 30 31 32 35 37);
-    const PROJECTILE_HIT: u32 = 0x008d_8b80;
-    e.register(PROJECTILE_HIT, |_, _| ret(0));
+
     // The target getter takes the projectile out of the slot [`LEAVES_ITS_SLOT`] names,
     // once, as the array's removal (`0096aa40`) does: the level's tail one lower, the element at the
     // new tail moved into the slot (unless the slot is that last one) and the new tail's slot emptied.

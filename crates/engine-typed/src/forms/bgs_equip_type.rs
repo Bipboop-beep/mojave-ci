@@ -23,8 +23,6 @@ const TYPE_BGS_EQUIP_TYPE: u32 = 0x0118_3290;
 /// `.?AVTESForm@@` and `.?AVBGSMenuIcon@@`.
 const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_MENU_ICON: u32 = 0x0118_63f0;
-/// `006ecd40` (`ECX` = object, `RET 4`): stores its argument at +4.
-const SET_WORD_4: u32 = 0x006e_cd40;
 /// `00408da0` (`ECX` = string holder): its text, or the empty string `01011584`.
 const STRING_TEXT: u32 = 0x0040_8da0;
 const EMPTY_STRING: u32 = 0x0101_1584;
@@ -86,7 +84,11 @@ pub fn copy_component(e: &mut Engine, this: u32, other: u32) {
         return;
     }
     let equip_type = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, cast));
-    e.call(SET_WORD_4, &args![this, equip_type]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x006e_cd40,
+        crate::ai::fields::write_u32_006ecd40(e, crate::word_as(this), crate::word_as(equip_type))
+    );
 }
 
 // Typed from 004793d0

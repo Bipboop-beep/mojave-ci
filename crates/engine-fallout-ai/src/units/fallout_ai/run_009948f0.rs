@@ -254,7 +254,10 @@ pub fn fn_00994bd0(e: &mut Engine, this: Ptr, controller: u32, make_debug_window
     e.mem.set_u32(p + 0x2058, controller);
     let data = p + 0x20c8;
     let stored = e.mem.u32(p + 0x2058);
-    fn_00994ef0(e, Ptr::new(stored), data);
+    e.call(
+        0x0099_4ef0,
+        &engine_core::args![Ptr::<()>::new(stored), data],
+    );
     e.call(WORLD_STATE_UPDATE, &args![p + 0x205c, controller]);
     let mut index = 0u32;
     while index < 0x10 {

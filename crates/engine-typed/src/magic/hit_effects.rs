@@ -28,8 +28,6 @@ const SLOT_22C: u32 = 0x22c;
 /// written to the out point, whose address it returns; `004a7290` (`thiscall` on a point): its
 /// length in `ST0`.
 const POINT_DIFFERENCE: u32 = 0x0043_9ef0;
-/// `00477ba0` (`thiscall`): bit 0x800000 of the form flags (+8) of the reference.
-const FORM_FLAG_800000: u32 = 0x0047_7ba0;
 /// The `MagicShaderHitEffect` constructor `0081f580` (`thiscall`, three words: target,
 /// shader word, float).
 const SHADER_HIT_EFFECT_CONSTRUCTOR: u32 = 0x0081_f580;
@@ -114,7 +112,11 @@ pub fn shader_hit_distance_test(e: &mut Engine, reference: u32, flag: u8) -> boo
             let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, reference));
             typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, process)) == 0
         }
-        && !e.call(FORM_FLAG_800000, &args![reference]).bool()
+        && !engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_7ba0,
+            crate::forms::fields::read_u32_00477ba0(e, crate::word_as(reference))
+        )
     {
         if flag == 0 {
             let block = engine_core::typed_call!(
@@ -186,10 +188,6 @@ pub fn magic_hit_effect_construct(e: &mut Engine, this: Ptr) -> Ptr {
     this
 }
 
-/// `0044dee0` (`thiscall`, no stack words): constructs the member at +0x38
-/// (`LoadedDataSubBuffer`, Xbox PDB).
-const SUB_BUFFER_CONSTRUCT: u32 = 0x0044_dee0;
-
 // Typed from 0081c530
 /// The `MagicModelHitEffect` constructor (`thiscall`, plain `RET`): the `MagicHitEffect`
 /// constructor `0081b650`, the vtable `0107b24c`, null `spObject` (+0x30) and `spTarget`
@@ -222,7 +220,11 @@ pub fn magic_model_hit_effect_construct(e: &mut Engine, this: Ptr) -> Ptr {
             engine_core::Ptr::new(0)
         )
     );
-    e.call(SUB_BUFFER_CONSTRUCT, &args![base + 0x38]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0044_dee0,
+        crate::forms::fields::construct_zero_word(e, crate::word_as(base + 0x38))
+    );
     engine_core::typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,

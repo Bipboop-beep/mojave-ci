@@ -354,7 +354,7 @@ fn unload_one_searches_past_pinned_cells_only_indoors() {
     const GRID_RESET: u32 = 0x00ff_4008;
     const RESET_SLOT: u32 = 8;
     const RESET_FIRST: u32 = 0x0045_1570;
-    const SET_FLAG: u32 = 0x0045_1520;
+    const GRID_FLAG: u32 = 0x0118_9184;
     const WORLD_SIZE: u32 = 0x100;
     Diff::new(entry!(0x0045_3a80, buffers::unload_one(u32) -> bool))
         .pass(compare)
@@ -383,7 +383,8 @@ fn unload_one_searches_past_pinned_cells_only_indoors() {
             e.mem.set_u32(vt + RESET_SLOT, GRID_RESET);
             e.mem.set_u32(g, vt);
             e.mem.set_u32(t + GRID, g);
-            for f in [GRID_RESET, RESET_FIRST, SET_FLAG] {
+            e.map(GRID_FLAG, 1);
+            for f in [GRID_RESET, RESET_FIRST] {
                 e.register(f, |_, _| Ret::default());
             }
             if case.word(3) != 0 {

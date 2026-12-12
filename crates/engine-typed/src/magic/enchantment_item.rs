@@ -86,8 +86,6 @@ const EFFECT_HAS_FLAG: u32 = 0x0040_3e60;
 const EXTRA_GET_CAN_NOT_WEAR: u32 = 0x0041_8b10;
 const SET_FLAGS: u32 = 0x0040_e230;
 pub(super) const FLAGS_HAVE: u32 = 0x0040_e210;
-const WORD_AT_38: u32 = 0x009e_32d0;
-const SET_WORD_AT_38: u32 = 0x0040_e500;
 const SET_WORD_AT_34: u32 = 0x008d_7dc0;
 const FREE: u32 = 0x0040_1030;
 
@@ -289,7 +287,15 @@ pub fn differs(e: &mut Engine, this: u32, other: u32) -> bool {
         return true;
     }
     let form = this.wrapping_sub(MAGIC_ITEM);
-    if e.call(WORD_AT_38, &args![other]).u32() != e.call(WORD_AT_38, &args![form]).u32() {
+    if engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009e_32d0,
+        crate::ai::fields::read_u32_009e32d0(e, crate::word_as(other))
+    ) != engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009e_32d0,
+        crate::ai::fields::read_u32_009e32d0(e, crate::word_as(form))
+    ) {
         return true;
     }
     if engine_core::typed_call!(
@@ -322,8 +328,16 @@ pub fn copy_from(e: &mut Engine, this: u32, other: u32) {
         return;
     }
     let form = this.wrapping_sub(MAGIC_ITEM);
-    let charge = e.call(WORD_AT_38, &args![other]).u32();
-    e.call(SET_WORD_AT_38, &args![form, charge]);
+    let charge = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009e_32d0,
+        crate::ai::fields::read_u32_009e32d0(e, crate::word_as(other))
+    );
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_e500,
+        crate::magic::fields::write_u32_0040e500(e, crate::word_as(form), crate::word_as(charge))
+    );
     let cost = engine_core::typed_call!(
         crate::sky::FAMILY,
         0x0063_9b40,

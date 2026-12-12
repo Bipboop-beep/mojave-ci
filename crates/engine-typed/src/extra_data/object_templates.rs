@@ -34,8 +34,6 @@ const ARRAY_CONSTRUCT_ELEMENTS: u32 = 0x0043_0000;
 
 const BS_EXTRA_DATA_TYPE: u32 = 0x0118_3b2c;
 const EXTRA_SPECIAL_RENDER_FLAGS_TYPE: u32 = 0x0118_4078;
-/// The word at +0xc setter (`0041fd00`) of the render flags.
-const SET_FLAGS: u32 = 0x0041_fd00;
 
 /// The vtables of the template classes.
 const WATER_ZONE_MAP_VTABLE: u32 = 0x0101_5fbc;
@@ -129,7 +127,15 @@ pub fn extra_special_render_flags_copy(e: &mut Engine, this: u32, other: u32) {
         0x0084_e3a0,
         engine_core::typed::leaf::word_at_c(e, cast)
     );
-    e.call(SET_FLAGS, &args![this, flags]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0041_fd00,
+        crate::magic::fields::non_actor_magic_caster_set_current_spell(
+            e,
+            crate::word_as(this),
+            crate::word_as(flags)
+        )
+    );
     let distance = e.mem.u32(cast + RENDER_FLAGS_DISTANCE);
     e.mem.set_u32(this + RENDER_FLAGS_DISTANCE, distance);
 }

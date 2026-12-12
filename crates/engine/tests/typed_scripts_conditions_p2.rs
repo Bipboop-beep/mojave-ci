@@ -87,7 +87,6 @@ const CALLEES: &[u32] = &[
     0x0057_8400,
     0x0057_8970,
     0x005a_29b0,
-    0x005d_43c0,
     0x005e_5130,
     0x005f_0cc0,
     0x005f_65d0,
@@ -393,7 +392,6 @@ fn callee_answer(e: &mut Engine, callee: u32, a: &[u32]) -> Ret {
     };
     match callee {
         0x0050_0940 => ret(a[0].wrapping_add(0x18)),
-        0x005d_43c0 => ret(a[0].wrapping_add(0x44)),
         // A point subtraction into the second buffer.
         0x0043_9ef0 => {
             for i in 0..3 {

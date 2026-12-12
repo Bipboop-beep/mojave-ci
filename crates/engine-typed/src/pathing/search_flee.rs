@@ -121,8 +121,6 @@ const GET_OR_CREATE_NODE: u32 = 0x006a_7e00;
 const LIST_ADD: u32 = 0x007c_b2e0;
 /// `00413f40(node)`: the address of the node's data (`+8`).
 const NODE_DATA: u32 = 0x0041_3f40;
-/// `009962d0(search)`: the word at `+0x2050` of the search.
-const SEARCH_WORD_2050: u32 = 0x0099_62d0;
 /// The double `0.0` (`01012060`).
 const ZERO: u32 = 0x0101_2060;
 /// `006a9520(location)`: whether bit 1 of the `PathingLocation`'s flag byte (`+0x26`) is set.
@@ -693,7 +691,13 @@ pub fn flee_is_goal_node(
                 extra_data::arrays::navmesh_ptr_drop(e, holder)
             );
         }
-        if node.addr() == e.call(SEARCH_WORD_2050, &args![this]).u32() {
+        if node.addr()
+            == typed_call!(
+                crate::ai::FAMILY,
+                0x0099_62d0,
+                crate::ai::fields::read_u32_009962d0(e, crate::word_as(this))
+            )
+        {
             return false;
         }
         node_center(e, node.addr().wrapping_add(8), center);

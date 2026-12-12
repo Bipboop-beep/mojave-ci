@@ -319,7 +319,7 @@ pub fn sleep_wait_menu_get_class(_e: &mut Engine, _this: Ptr) -> u32 {
 /// (`007bfc00`), then the memory freed (`00401030`) when bit 0 of `flags` is set. Returns
 /// `this`.
 pub fn sleep_wait_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_007bfc00(e, this);
+    e.call(0x007b_fc00, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }

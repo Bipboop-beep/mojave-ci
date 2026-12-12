@@ -125,7 +125,7 @@ pub fn fn_0058f9d0(e: &mut Engine, this: Ptr) -> Ptr {
 /// (`0058fa90`) and, when bit 0 of `flags` is set, frees the object
 /// (`00401030`). Returns `this`.
 pub fn fn_0058fa60(e: &mut Engine, this: Ptr<BGSListForm>, flags: u32) -> Ptr<BGSListForm> {
-    fn_0058fa90(e, this);
+    e.call(0x0058_fa90, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }

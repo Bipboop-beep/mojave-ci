@@ -964,7 +964,6 @@ const SLOT_158: u32 = 0x158;
 /// Callees by address: the teleport data's fix-up, the save version (`TESSaveLoadGame`), a simple
 /// list's head removal and its removal of an item.
 const TELEPORT_RESOLVE: u32 = 0x0043_a9f0;
-const SAVE_VERSION: u32 = 0x008d_f040;
 const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 /// A reference's extra list (+0x44).
 const REFERENCE_EXTRA_LIST: u32 = 0x44;
@@ -990,7 +989,11 @@ fn node_store(e: &mut Engine, node: u32, source: u32) {
 /// The save's version byte (`008df040`, by address on the global save-load object).
 fn save_version(e: &mut Engine) -> u8 {
     let save = save_load(e);
-    e.call(SAVE_VERSION, &args![save]).u8()
+    typed_call!(
+        crate::ai::FAMILY,
+        0x008d_f040,
+        crate::ai::fields::read_u8_008df040(e, crate::word_as(save))
+    )
 }
 
 // Typed from 00426020

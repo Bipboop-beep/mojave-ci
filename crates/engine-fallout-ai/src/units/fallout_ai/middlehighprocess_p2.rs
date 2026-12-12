@@ -2400,7 +2400,7 @@ pub fn middle_high_process_refresh_magic_shader_effects(
             e.call(0x0092_9260, &args![effect, 1u8]);
             if e.mem.u8(p + 0x17f) != 0 {
                 let timer = x87_quiet(e.global::<f32>(SHADER_EFFECT_TIMER));
-                fn_00929240(e, effect, timer);
+                e.call(0x0092_9240, &engine_core::args![effect, timer]);
             }
             if e.vcall(effect, 0xc4, &[]).u8() != 0 {
                 e.call(PROCESS_LISTS_ADD_TEMP_EFFECT, &args![PROCESS_LISTS, effect]);
@@ -2417,7 +2417,7 @@ pub fn middle_high_process_refresh_magic_shader_effects(
                 if current != 0 {
                     delete_object(e, current);
                     current = 0;
-                    fn_00929220(e, player, 0);
+                    e.call(0x0092_9220, &engine_core::args![player, 0u32]);
                 }
             } else {
                 if current != 0
@@ -2440,16 +2440,16 @@ pub fn middle_high_process_refresh_magic_shader_effects(
                         0
                     };
                     e.call(0x0092_9260, &args![current, 1u8]);
-                    fn_00929220(e, player, current);
+                    e.call(0x0092_9220, &engine_core::args![player, current]);
                     if !started_untimed {
                         let timer = x87_quiet(e.global::<f32>(SHADER_EFFECT_TIMER));
-                        fn_00929240(e, current, timer);
+                        e.call(0x0092_9240, &engine_core::args![current, timer]);
                     }
                 }
             }
             if current != 0 && e.vcall(current, 0xc4, &[]).u8() == 0 {
                 delete_object(e, current);
-                fn_00929220(e, player, 0);
+                e.call(0x0092_9220, &engine_core::args![player, 0u32]);
             }
         }
     }
@@ -2964,7 +2964,9 @@ pub fn fn_00929960(e: &mut Engine, this: Ptr<MiddleHighProcess>, actor: u32, for
             if last == e.mem.u32(p + 0x194) {
                 e.mem.set_u32(p + 0x194, 0);
             }
-            if e.mem.u32(p + 0x190).wrapping_add(1) >= count && fn_00929d20(e, collection) {
+            if e.mem.u32(p + 0x190).wrapping_add(1) >= count
+                && e.call(0x0092_9d20, &engine_core::args![collection]).bool()
+            {
                 e.call(SET_PROCESS_FLAG_40, &args![p, 1u32]);
             }
             let minus_one = x87_quiet(e.global::<f32>(MINUS_ONE));
@@ -2987,7 +2989,7 @@ pub fn fn_00929960(e: &mut Engine, this: Ptr<MiddleHighProcess>, actor: u32, for
             if e.mem.u32(p + 0x194) != 0 {
                 let timer = x87_quiet(e.global::<f32>(RANDOM_IDLE_TIMER));
                 e.mem.set_f32(p + 0x198, timer);
-                if fn_00929d20(e, collection) {
+                if e.call(0x0092_9d20, &engine_core::args![collection]).bool() {
                     e.call(SET_PROCESS_FLAG_40, &args![p, 1u32]);
                 }
             }

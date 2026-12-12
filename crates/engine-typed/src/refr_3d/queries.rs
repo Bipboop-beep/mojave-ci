@@ -89,7 +89,11 @@ pub fn tes_object_refr_is_dead(e: &mut Engine, this: Ptr, _unused_1: u32) -> boo
         let health = f64::from(health as f32);
         health <= e.global::<f64>(0x0101_2060)
     } else {
-        e.call(0x0047_7ba0, &args![me]).bool()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0047_7ba0,
+            crate::forms::fields::read_u32_00477ba0(e, crate::word_as(me))
+        )
     }
 }
 
@@ -408,7 +412,11 @@ pub fn fn_005728c0(e: &mut Engine, this: Ptr, spell_effect: u8) {
         let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, me));
         if form_type(e, base) == 0x1e {
             let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, me));
-            shadow = e.call(0x0050_dd90, &args![base]).u8();
+            shadow = u8::from(typed_call!(
+                crate::forms::FAMILY,
+                0x0050_dd90,
+                crate::forms::fields::read_u32_0050dd90(e, crate::word_as(base))
+            ));
         }
     }
     let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, light));

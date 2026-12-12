@@ -36,7 +36,6 @@ pub(super) const DATA_HANDLER: u32 = 0x011c_3f2c;
 /// The grid's slot `00453940` calls (no stack words) and the two `cdecl` setters after it.
 const GRID_SLOT_8: u32 = 0x08;
 const RESET_FIRST: u32 = 0x0045_1570;
-const SET_FLAG_BYTE: u32 = 0x0045_1520;
 /// The integer setting `00453980` answers.
 pub(super) const LOADED_CELLS_SETTING: u32 = 0x011c_3c90;
 /// `004539a0`'s callees by address.
@@ -155,7 +154,11 @@ pub fn grid_reset(e: &mut Engine, this: Ptr) {
     let grid = tes_grid(e, this.addr());
     e.vcall(grid, GRID_SLOT_8, &[]);
     e.call(RESET_FIRST, &args![0u32]);
-    e.call(SET_FLAG_BYTE, &args![1u32]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_1520,
+        crate::cell_refs::fields::write_u8_00451520(e, 1u8)
+    );
 }
 
 // Typed from 00453980

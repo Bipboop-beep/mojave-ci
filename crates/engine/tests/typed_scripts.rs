@@ -57,8 +57,6 @@ const NAME_SLOT_FN: u32 = 0x00ff_3010;
 const ATOL: u32 = 0x00ec_a6bd;
 const ATOF: u32 = 0x00ec_a573;
 const STRLEN: u32 = 0x0044_a670;
-const SCRIPT_LOG: u32 = 0x005b_5e40;
-const SCRIPT_REF_OBJECT_LIST: u32 = 0x005d_43c0;
 const LOOKUP_FORM_BY_ID: u32 = 0x0048_39c0;
 const FORM_TYPE_OF: u32 = 0x0040_1170;
 const FORM_FLAG_BIT_3: u32 = 0x0040_13e0;
@@ -150,8 +148,6 @@ fn world(e: &mut Engine) {
     e.register(ATOL, atol);
     e.register(ATOF, atof);
     e.register(STRLEN, |e, a| ret(e.mem.cstr(a[0]).len() as u32));
-    e.register(SCRIPT_LOG, |_, _| ret(0));
-    e.register(SCRIPT_REF_OBJECT_LIST, |e, a| ret(e.mem.u32(a[0] + 0x44)));
     e.register(LOOKUP_FORM_BY_ID, |e, a| {
         ret(if a[0] == 0x77 {
             e.mem.u32(ANSWER_LOOKUP)
@@ -1571,7 +1567,6 @@ fn c4_target_world(e: &mut Engine) -> (u32, u32, u32) {
             0x0900_0103,
         ],
     );
-    e.register(0x005d_43c0, |_, a| (a[0] + 0x44).into_ret());
     let process = c4_object(
         e,
         0x800,
@@ -2886,7 +2881,6 @@ fn c4_package_world(e: &mut Engine) -> (u32, u32, u32) {
             V_D,
         ],
     );
-    e.register(0x005d_43c0, |_, a| (a[0] + 0x44).into_ret());
     e.register(V_FIELD_E0, |e, a| e.mem.u32(a[0] + 0xe0).into_ret());
     e.register(0x0093_36c0, |e, a| (e.mem.u8(a[0] + 0xfc) != 0).into_ret());
     e.register(0x008d_8520, |e, a| e.mem.u32(a[0] + 0xf8).into_ret());
@@ -2996,7 +2990,6 @@ fn script_commands_p4_stop_package() {
                 .into_ret()
             });
             c4_accept(e, &[0x005a_c750, 0x0041_cc60, 0x0049_8910, V_A, V_B, V_C]);
-            e.register(0x005d_43c0, |_, a| (a[0] + 0x44).into_ret());
             e.register(V_FIELD_E0, |e, a| e.mem.u32(a[0] + 0xe0).into_ret());
             e.register(0x0088_1510, |e, a| e.mem.u32(a[0] + 0xd0).into_ret());
             e.register(0x0067_4d40, |e, a| (e.mem.u8(a[0] + 0xd4) != 0).into_ret());
@@ -3102,7 +3095,6 @@ fn c4_move_world(e: &mut Engine) -> u32 {
             0x008b_3ab0,
             0x008b_cd20,
             0x008c_4640,
-            0x005b_5e40,
             0x0095_2c30,
             0x0070_3da0,
             0x0070_3c00,
@@ -3753,7 +3745,6 @@ fn scripts_runner_reports_an_error() {
         });
         e.register(0x0046_4f30, |_, a| a[0].into_ret());
         e.register(0x0070_3c00, |_, _| Ret::default());
-        e.register(0x005b_5e40, |_, _| Ret::default());
         let arguments = match case.word(2) {
             0 => vec![],
             1 => vec![0x1111],
@@ -3968,9 +3959,6 @@ fn scripts_stage_cleanup_clears_the_list_and_the_member() {
                 1 => vec![stage_item(&mut *e, 1, 0), 0],
                 _ => vec![stage_item(&mut *e, 2, 0), stage_item(&mut *e, 0, 0)],
             };
-            e.register(0x005d_c980, |e, a| {
-                (0xffff_ff00 | u32::from(e.mem.u8(a[0]))).into_ret()
-            });
             vec![stage_with_items(e, &items)]
         })
         .run()
@@ -3989,9 +3977,6 @@ fn scripts_stage_finds_the_first_item_with_the_byte() {
     .setup(|e, case| {
         list_doubles(e);
         e.register(0x0071_7e50, |_, a| (a[0] + 4).into_ret());
-        e.register(0x005d_c980, |e, a| {
-            (0xffff_ff00 | u32::from(e.mem.u8(a[0]))).into_ret()
-        });
         let count = case.word(0);
         let items: Vec<u32> = (0..count).map(|i| stage_item(e, i as u8, 0)).collect();
         let stage = e.mem.alloc(0x20);
@@ -4406,7 +4391,6 @@ fn scripts_quest_target_init_item_resolves_the_reference() {
         e.register_double(0x00ec_43fb, move |_, a| {
             (if found { a[0] } else { 0 }).into_ret()
         });
-        e.register(0x005b_5e40, |_, _| Ret::default());
         let conditions = case.word(2) != 0;
         e.register_double(0x0071_7e50, move |_, a| {
             (if conditions { a[0] + 4 } else { 0 }).into_ret()
@@ -4506,7 +4490,6 @@ fn scripts_quest_target_reference_follows_extra_data() {
         };
         e.mem.set_u32(target + 0xc, reference);
         let pointed = case.word(3);
-        e.register(0x005d_43c0, |_, a| (a[0] + 0x44).into_ret());
         e.register_double(0x0041_c8d0, move |_, _| pointed.into_ret());
         vec![target, case.word(0)]
     })
@@ -5137,7 +5120,6 @@ fn scripts_condition_item_resolves_its_reference_and_global() {
         e.register_double(0x00ec_43fb, move |_, a| {
             (if found { a[0] } else { 0 }).into_ret()
         });
-        e.register(0x005b_5e40, |_, _| Ret::default());
         e.register(0x005e_b680, |e, a| {
             u32::from(e.mem.u16(a[0] + 8)).into_ret()
         });
@@ -5239,7 +5221,6 @@ fn stage_world(e: &mut Engine, chunks: &[(u32, Vec<u8>)], swap: bool) -> (u32, u
         0x0046_e8a0,
         0x004f_ffe0,
         0x0043_b2b0,
-        0x005b_5e40,
         0x0052_6ac0,
         0x0086_7c60,
         0x0086_7d20,
@@ -5345,7 +5326,7 @@ fn scripts_stage_item_init_item_resolves_after_the_script() {
         e.register(0x0046_e8a0, |_, _| 5u32.into_ret());
         e.register(0x0093_73f0, |e, a| u32::from(e.mem.u8(a[0])).into_ret());
         e.register(0x0048_d150, |_, a| (a[0] + 0xc).into_ret());
-        for addr in [0x0043_b2b0, 0x004f_ffe0, 0x005b_5e40] {
+        for addr in [0x0043_b2b0, 0x004f_ffe0] {
             e.register(addr, |_, _| Ret::default());
         }
         e.register(0x0048_4e60, |_, _| 0x4400u32.into_ret());
@@ -5436,10 +5417,8 @@ fn scripts_stage_item_set_done_logs_and_runs() {
         e.register(0x004b_0fc0, |_, a| a[0].into_ret());
         e.register(0x0040_1000, |e, a| e.mem.alloc(a[0]).into_ret());
         e.register(0x0041_8830, |_, _| 0x7700u32.into_ret());
-        e.register(0x005d_43c0, |_, a| (a[0] + 0x44).into_ret());
         e.register(0x0095_29d0, |_, _| Ret::default());
         e.register(0x0095_28c0, |_, _| Ret::default());
-        e.register(0x005b_5e40, |_, _| Ret::default());
         let script = item + 0xc;
         let header = script + 0x18;
         e.mem
@@ -5539,11 +5518,9 @@ fn quest_world(e: &mut Engine, add_change: u32) -> u32 {
     e.mem.set_u32(quest, vtable);
     e.mem.set_u32(vtable + 0x48, add_change);
     e.register(add_change, |_, _| Ret::default());
-    e.register(0x005d_43c0, |_, a| (a[0] + 0x44).into_ret());
     e.register(0x005f_5760, |_, a| (a[0] + 0x54).into_ret());
     e.register(0x005a_8080, |_, a| (a[0] + 0x3c).into_ret());
     e.register(0x0093_73f0, |e, a| u32::from(e.mem.u8(a[0])).into_ret());
-    e.register(0x005d_c960, |e, a| u32::from(e.mem.u8(a[0] + 1)).into_ret());
     quest
 }
 
@@ -6083,7 +6060,6 @@ fn scripts_quest_stage_mark_done_sets_every_item() {
         e.mem.set_u32(stage + 4, list);
         e.register(0x0071_7e50, |e, a| e.mem.u32(a[0] + 4).into_ret());
         // The warning SetDone prints for an already logged item.
-        e.register(0x005b_5e40, |_, _| Ret::default());
         let quest = e.mem.alloc(0x6c);
         let flags = u8::from(case.word(1) != 0) * 8;
         e.mem.set_u8(quest + 0x3c, flags);
@@ -6836,7 +6812,6 @@ const D_CREATE_ITEM: u32 = 0x0061_b320;
 const D_FIRST_RESPONSE: u32 = 0x0083_c7b0;
 const D_CURRENT_RESPONSE: u32 = 0x0083_c820;
 const D_RUN_RESULT: u32 = 0x0083_c850;
-const D_PLUS_44: u32 = 0x005d_43c0;
 const D_SET_ACTION_FLAG: u32 = 0x005a_c750;
 const D_REFR_OBJECT: u32 = 0x005e_3fa0;
 const D_SET_TOPIC: u32 = 0x0057_ad20;
@@ -6915,7 +6890,6 @@ fn dialogue_common(e: &mut Engine, parsed: [u32; 5], parse: bool, cast: bool) ->
     ] {
         e.register(callee, |_, _| Ret::default());
     }
-    e.register(D_PLUS_44, |_, a| (a[0] + 0x44).into_ret());
     e.register(D_REFR_OBJECT, |_, _| Ret::default());
     result
 }

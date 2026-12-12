@@ -335,7 +335,9 @@ pub fn combat_world_state_array_update(
             let setting = e.call(SETTING_VALUE, &args![DETECTION_TIME_SETTING]).u32();
             let above = x87_m32(e.mem.u32(setting)) < elapsed;
             fn_009aad00(e, this, 3, u32::from(above));
-            let flushed = fn_009aad40(e, Ptr::new(state));
+            let flushed = e
+                .call(0x009a_ad40, &engine_core::args![Ptr::<()>::new(state)])
+                .bool();
             fn_009aad00(e, this, 9, u32::from(flushed));
         }
         let weapon = e.call(0x008a_1710, &args![attacker]).u32();

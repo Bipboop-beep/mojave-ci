@@ -90,8 +90,6 @@ const WORLD_SPACE_FIND_CELL_IN_FILE: u32 = 0x0058_54f0;
 /// the cell holds under it.
 const IS_FORM_CELL_CHILD: u32 = 0x0055_4810;
 const CELL_CHILD_TYPE_TEST: u32 = 0x0055_48a0;
-/// The cell's state and the slot it runs once its temp data is in (0x88).
-const CELL_STATE: u32 = 0x0045_0fd0;
 const CELL_SLOT_AFTER_TEMP_DATA: u32 = 0x88;
 /// The cell's state from which a file that cannot be read does not fail the load.
 const CELL_STATE_LOADED: i32 = 2;
@@ -370,7 +368,11 @@ pub fn load_all_temp_data(e: &mut Engine, this: u32) -> bool {
             {
                 all_loaded = false;
             }
-        } else if e.call(CELL_STATE, &args![this]).i32() <= CELL_STATE_LOADED
+        } else if i32::from(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_0fd0,
+            crate::cell_refs::fields::read_u8_00450fd0(e, crate::word_as(this))
+        )) <= CELL_STATE_LOADED
             && !is_interior(e, this)
         {
             all_loaded = false;

@@ -1665,7 +1665,6 @@ fn fn_00538d70_constructs_the_mopp_code() {
             map_unit(e);
             e.register(0x0062_40d0, nothing);
             e.register(0x0062_99a0, nothing);
-            e.register(0x0054_07b0, nothing);
             vec![e.mem.alloc(0x40)]
         })
         .run()
@@ -2058,7 +2057,6 @@ fn fn_00538c00_builds_a_mopp_object() {
         e.register(0x0040_1460, mem_copy);
         e.register(0x0062_40d0, nothing);
         e.register(0x0062_99a0, nothing);
-        e.register(0x0054_07b0, nothing);
         // The object's vtable at slot 0, for the failure path.
         e.mem.set_u32(0x0102_e368, 0x00e0_0b00);
         e.register(0x00e0_0b00, nothing);
@@ -2469,7 +2467,6 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
                 e.register(0x0040_30b0, |_, _| ret(SCHEDULER));
                 let renderer_vtable = vtable(e, 0x100, &[(0xec, 0x00e0_0d08)]);
                 e.mem.set_u32(RENDERER, renderer_vtable);
-                e.register(0x0043_c4b0, |_, _| ret(RENDERER));
                 e.register(0x00e0_0d08, nothing);
             }
             vec![this]

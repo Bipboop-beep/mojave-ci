@@ -277,7 +277,7 @@ pub fn trait_menu_attach_tile_by_id(e: &mut Engine, this: Ptr, id: i32, tile: u3
 /// destructor (`007e6910`) and, when bit 0 of the flags is set, frees the
 /// object. Answers `this`.
 pub fn trait_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_007e6910(e, this);
+    e.call(0x007e_6910, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -325,7 +325,7 @@ pub fn trait_menu_create(e: &mut Engine) -> u32 {
     e.set_global(TRAIT_MENU_ME, menu);
     if menu != 0 {
         let class = e.vcall(menu, 0x34, &args![]).u32();
-        if class == fn_007e6dc0(e) {
+        if class == e.call(0x007e_6dc0, &[]).u32() {
             return create_contents(e, root);
         }
     }

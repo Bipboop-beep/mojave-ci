@@ -23,8 +23,6 @@ const ALLOCATE_BLOCK: u32 = 0x0055_3300;
 const ZONE_ENTRY_FIND: u32 = 0x0057_b730;
 /// `00620760` (`run_00620230.rs`): sets up the node at `entry + 0x10` (`RET 8`).
 const ZONE_ENTRY_SET: u32 = 0x0062_0760;
-/// `006ecd40`: links the node at `entry + 0x10` after the previous head's node (`RET 4`).
-const ZONE_ENTRY_LINK: u32 = 0x006e_cd40;
 /// `00620230` (`run_00620230.rs`): the scalar deleting destructor of a zone target node (`RET 4`).
 const ZONE_TARGET_NODE_DESTROY: u32 = 0x0062_0230;
 /// The listener's vtable (RTTI `.?AVBGSZoneTargetListener@@`).
@@ -137,7 +135,15 @@ fn zone_entry_add_target_with(
         } else {
             head.wrapping_add(0x10)
         };
-        e.call(ZONE_ENTRY_LINK, &args![entry.wrapping_add(0x10), previous]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x006e_cd40,
+            crate::ai::fields::write_u32_006ecd40(
+                e,
+                crate::word_as(entry.wrapping_add(0x10)),
+                crate::word_as(previous)
+            )
+        );
         e.mem.set_u32(this.addr().wrapping_add(0x14), entry);
     }
     found

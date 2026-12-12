@@ -518,7 +518,7 @@ pub fn spectator_package_spectator_package(e: &mut Engine, this: Ptr) -> Ptr {
 /// map; `RET 4`): the destructor body `009f7410`, then `00401030(this)`
 /// when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_009f73e0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_009f7410(e, this);
+    e.call(0x009f_7410, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(DEALLOCATE, &args![this]);
     }
@@ -1506,7 +1506,7 @@ pub fn bs_simple_array_spectator_threat_info_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_009f8b10(e, this);
+    e.call(0x009f_8b10, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(DEALLOCATE, &args![this]);
     }

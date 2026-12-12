@@ -8,8 +8,6 @@ use engine_core::{args, typed_call, Engine};
 
 /// The item list of a stage (`00717e50`, `this + 4`).
 const STAGE_ITEM_LIST: u32 = 0x0071_7e50;
-/// The byte an item answers (`005dc980`, `this` = the item).
-const ITEM_BYTE: u32 = 0x005d_c980;
 /// The quest stage item's destructor fields: the log date (+0x68), the result script (+0xc) and
 /// the conditions (+4).
 const LOG_DATE: u32 = 0x68;
@@ -51,7 +49,14 @@ pub fn stage_find_item(e: &mut Engine, this: Ptr, value: u8) -> u32 {
     while node != 0 {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let item = e.mem.u32(slot);
-        if item != 0 && e.call(ITEM_BYTE, &args![item]).u32() & 0xff == u32::from(value) {
+        if item != 0
+            && u32::from(typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_c980,
+                crate::scripts::fields::read_u8_005dc980(e, crate::word_as(item))
+            )) & 0xff
+                == u32::from(value)
+        {
             return item;
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
@@ -180,8 +185,6 @@ const MSG_REFERENCE_NOT_FOUND: u32 = 0x0104_aff0;
 const MSG_NO_REFERENCE: u32 = 0x0104_afb4;
 /// `00717e50`: the target's condition list; `00680a20`: `TESCondition::InitItem`.
 const CONDITIONS_OF: u32 = 0x0071_7e50;
-/// `005d43c0`: a reference's extra data list; `0041c8d0`: its reference pointer.
-const REFERENCE_EXTRA_DATA: u32 = 0x005d_43c0;
 
 // Typed from 00610040
 pub fn quest_target_init_item(e: &mut Engine, this: Ptr, quest: Ptr) {
@@ -288,7 +291,11 @@ pub fn quest_target_get_reference(e: &mut Engine, this: Ptr, follow: u8) -> Ptr 
         && typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, reference))
         && follow != 0
     {
-        let extra = e.call(REFERENCE_EXTRA_DATA, &args![reference]).u32();
+        let extra = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(reference))
+        );
         let pointed = typed_call!(
             crate::extra_data::FAMILY,
             0x0041_c8d0,

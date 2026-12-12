@@ -218,7 +218,11 @@ pub fn step(e: &mut Engine, this: Ptr, delta: f32, _unused: u32) {
         }
     }
     if controller != 0 {
-        let flag = e.call(0x0052_5420, &[]).u8();
+        let flag = typed_call!(
+            crate::forms::FAMILY,
+            0x0052_5420,
+            crate::forms::fields::read_u8_00525420(e)
+        );
         typed_call!(
             crate::magic::FAMILY,
             0x0081_0610,
@@ -453,7 +457,13 @@ fn dead_ragdoll(e: &mut Engine, actor: u32, collision: u32) {
         knock_down = false;
     }
     let ragdoll = e.mem.u32(actor.wrapping_add(RAGDOLL));
-    if ragdoll != 0 && e.call(0x0055_2490, &args![ragdoll]).bool() {
+    if ragdoll != 0
+        && (typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_2490,
+            crate::cell_refs::fields::read_u8_00552490(e, crate::word_as(ragdoll))
+        ) != 0)
+    {
         let ragdoll = e.mem.u32(actor.wrapping_add(RAGDOLL));
         e.call(0x00c7_c150, &args![ragdoll, 1u32]);
     }
@@ -542,9 +552,25 @@ fn dead_ragdoll(e: &mut Engine, actor: u32, collision: u32) {
             )
             .addr();
             if entry != 0 {
-                let value = e.call(0x0050_8100, &args![entry]).f32();
-                e.call(0x0098_adb0, &args![entry, value]);
-                let value = e.call(0x0050_8100, &args![entry]).f32();
+                let value = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0050_8100,
+                    crate::forms::fields::read_f32_00508100(e, crate::word_as(entry))
+                );
+                typed_call!(
+                    FAMILY,
+                    0x0098_adb0,
+                    super::fields::write_f32_0098adb0(
+                        e,
+                        crate::word_as(entry),
+                        crate::word_as(value)
+                    )
+                );
+                let value = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0050_8100,
+                    crate::forms::fields::read_f32_00508100(e, crate::word_as(entry))
+                );
                 typed_call!(
                     crate::animation::FAMILY,
                     0x0049_1180,
@@ -670,8 +696,16 @@ fn resync_collision(e: &mut Engine, actor: u32, skeleton: u32, key: u32, second:
             if handle != 0 {
                 let target = typed_call!(FAMILY, 0x0088_7a10, handle_target(e, Ptr::new(handle)));
                 let value = quiet(e.mem.f32(actor.wrapping_add(0x24)));
-                let upper = e.call(0x009a_1260, &args![target]).f32();
-                let lower = e.call(0x0064_4a50, &args![target]).f32();
+                let upper = typed_call!(
+                    FAMILY,
+                    0x009a_1260,
+                    super::fields::read_f32_009a1260(e, crate::word_as(target))
+                );
+                let lower = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0064_4a50,
+                    crate::forms::fields::read_f32_00644a50(e, crate::word_as(target))
+                );
                 let clamped = e.with_stack(4, |e, slot| {
                     e.mem.set_f32(slot.addr(), value);
                     typed_call!(

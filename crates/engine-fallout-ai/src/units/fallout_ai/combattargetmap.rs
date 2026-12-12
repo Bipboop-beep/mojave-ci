@@ -59,7 +59,7 @@ const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// body (`009a3ef0`), then `operator delete` when bit 0 of `flags` is set.
 /// Returns `this`.
 pub fn combat_target_map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_009a3ef0(e, this);
+    e.call(0x009a_3ef0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -184,7 +184,7 @@ pub fn fn_009a3db0(e: &mut Engine, this: Ptr) {
 /// The `CombatTargetData` scalar deleting destructor (`thiscall`, `RET 4`): `009a3db0`, then
 /// `operator delete` when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_009a3fb0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_009a3db0(e, this);
+    e.call(0x009a_3db0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -306,7 +306,7 @@ pub fn ni_tmap_actor_combat_target_data_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_009a4420(e, this);
+    e.call(0x009a_4420, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

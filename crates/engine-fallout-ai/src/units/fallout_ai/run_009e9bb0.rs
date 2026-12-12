@@ -112,7 +112,7 @@ const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// `NiTPrimitiveArray<Actor*>` (vtable `01092928`): [`fn_009e9c10`], then `operator delete`
 /// on `this` for bit 0 of `flags`. Returns `this`.
 pub fn fn_009e9be0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_009e9c10(e, this);
+    e.call(0x009e_9c10, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -124,7 +124,7 @@ pub fn fn_009e9be0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// `NiTArray<Actor*>`: [`ni_t_array_actor_destructor`], then `operator delete` on `this`
 /// for bit 0 of `flags`. Returns `this`.
 pub fn fn_009e9c60(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    ni_t_array_actor_destructor(e, this);
+    e.call(0x009e_9c30, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

@@ -29,8 +29,6 @@ const DOMINANT_EFFECT: u32 = 0x0058_6150;
 const EFFECT_ITEM_GET_AREA: u32 = 0x0040_4420;
 /// The setting at `011d15e0` whose float value scales the area.
 const AREA_SETTING: u32 = 0x011d_15e0;
-/// `009cdae0` (`thiscall`): the float at +0x64 in `ST0`.
-const FLOAT_64: u32 = 0x009c_dae0;
 /// `BSTestObjects::CreateSphere` (`00c56680`; `cdecl`, four words).
 const CREATE_SPHERE: u32 = 0x00c5_6680;
 /// `00a5b950` (`thiscall`, one word: a string): names the object.
@@ -48,7 +46,6 @@ const ATTACH_PROPERTY: u32 = 0x0043_9410;
 const PROJECTILE_SAVE_SIZE: u32 = 0x0081_e830;
 /// The save game object at `011de45c` and `008df040` (`thiscall`): its version byte (+0x80).
 const SAVE_GAME: u32 = 0x011d_e45c;
-const SAVE_VERSION: u32 = 0x008d_f040;
 
 /// The projectile's vtable slot +0x1D0 (no stack words): its scene object.
 const SLOT_1D0: u32 = 0x1d0;
@@ -187,7 +184,11 @@ pub fn add_debug_sphere(e: &mut Engine, this: Ptr) {
             crate::game_update::readers::setting_float(e, crate::word_as(AREA_SETTING))
         );
         let product = x87_mul(x87_load32(e.mem.u32(value)), area);
-        let divisor = e.call(FLOAT_64, &args![object]).f64();
+        let divisor = f64::from(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009c_dae0,
+            crate::ai::fields::read_f32_009cdae0(e, crate::word_as(object))
+        ));
         let radius = x87_store32(x87_div(product, divisor));
         let sphere = e
             .call(CREATE_SPHERE, &args![radius, 0xau32, 0xau32, 0u32])
@@ -276,7 +277,12 @@ pub fn save_size(e: &mut Engine, this: Ptr, argument: u32) -> u16 {
         size = size.wrapping_add(4);
     }
     let save_game: u32 = e.global(SAVE_GAME);
-    if i32::from(e.call(SAVE_VERSION, &args![save_game]).u8()) >= 0x71 {
+    if i32::from(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008d_f040,
+        crate::ai::fields::read_u8_008df040(e, crate::word_as(save_game))
+    )) >= 0x71
+    {
         size = size.wrapping_add(4);
         size = size.wrapping_add(2);
         let mut node = e.mem.u32(base + TARGET_LIST);

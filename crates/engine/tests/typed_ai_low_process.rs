@@ -393,7 +393,6 @@ const CELL_NOT_LOADED: u8 = 0;
 /// move, in the reach tests only: see [`stands_in`]).
 const STEP_COUNTS: u32 = CONTROL + 0x4f00;
 const STEP_DOUBLES: &[(u32, u32)] = &[
-    (0x0097_f2f0, 0),           // the actor's mover test: no
     (0x0067_a480, 0),           // the package's flag 0x2000: off
     (0x0067_8670, 0),           // its radius to its location
     (0x0045_7990, 0),           // NiPoint3::Length
@@ -421,6 +420,9 @@ const MOVERS: [u32; 2] = [BUFFER + 0xc000, BUFFER + 0xc080];
 const NULL_MOVER: u32 = BUFFER + 0xc100;
 const ACTOR_MOVER: u32 = 0x190;
 const MOVER_STATE: u32 = 0x6c;
+const MOVER_FLAG: u32 = 0x70;
+const MOVER_TEST: u32 = 0x0097_f2f0;
+const DEFAULT_ZONE: u32 = 0x0054_6a90;
 /// A reference's actor value owner (its vtable word).
 const ACTOR_VALUE_OWNER: u32 = 0xa8;
 
@@ -479,7 +481,6 @@ fn null_allocator(e: &mut Engine) {
 /// followers.
 const UNDER_MEMBERS: &[(u32, u32)] = &[
     (0x004b_c4a0, 0), // the conversation's stop (`MobileObject::SayToCallBack`'s)
-    (0x008d_8270, 0), // the heavy armour test (`Actor::GetCurrentSpeed`'s)
     (0x006d_cee0, 0), // PathingLocation at a point
     (0x006e_29f0, 0), // PathingRequest from the actor
     (0x006d_1bc0, 0), // its destination's set
@@ -531,7 +532,7 @@ const DOUBLES_5: &[(u32, &[u32])] = &[
     (0x0042_2480, UNREAD), // ExtraDataList::AddFollower (Actor::AddFollower's)
     (0x0067_2930, &[0, 1, 3]), // GetInitialTargetCount
     (0x0067_4e70, UNREAD), // SetNeverRun
-    (0x0097_f2f0, BOOLS),  // the actor's mover's test
+    (MOVER_TEST, BOOLS),   // the actor's mover's test
     (0x0041_8660, &[0, 0, FORM, RECORD]), // the extra data list's owner (GetOwner runs as itself)
     (0x0048_e8a0, &[0, 5, 0x8000_0000]), // a form's value
     (0x004c_b320, &[0, 10, 0xffff_ffff]), // the changes' gold (`Actor::GetGoldAmount`'s)
@@ -548,7 +549,7 @@ const OWNER_READS_5: &[(Option<u32>, &[u32])] = &[
     (Some(0x0042_1c30), &[0, 0, FORM]), // the extra data list's encounter zone
     (Some(0x0054_6c20), &[0, FORM]),    // the cell's encounter zone
     (None, &[0, FORM]),                 // the world space's encounter zone
-    (Some(0x0054_6a90), &[0, FORM]),    // the default zone
+    (Some(DEFAULT_ZONE), &[0, FORM]),   // the default zone
     (Some(0x0054_6a40), &[0, FORM, RECORD]), // the cell's owner
 ];
 /// The fifth part's typed callees of families its tests do not run (`00418b70`, the extra data
@@ -1303,6 +1304,7 @@ impl World {
             };
             e.mem.set_u32(mover, null_vtable);
             e.mem.set_u32(mover + MOVER_STATE, state);
+            e.mem.set_u8(mover + MOVER_FLAG, 0);
             e.mem.set_u32(w.objects[1 + n] + ACTOR_MOVER, mover);
         }
         // The references' actor value owners (+0xa8), which the family's aggression and speed
@@ -1930,7 +1932,12 @@ impl World {
             },
             std::convert::identity,
         ) {
-            if !IN_PLACE_5.contains(&addr) {
+            if addr == MOVER_TEST {
+                for (i, mover) in MOVERS.into_iter().enumerate() {
+                    let flag = e.mem.u8(block + 4 + 4 * i as u32);
+                    e.mem.set_u8(mover + MOVER_FLAG, flag);
+                }
+            } else if !IN_PLACE_5.contains(&addr) {
                 register_answers(e, addr, block);
             }
         }
@@ -2150,6 +2157,13 @@ impl World {
             for i in 0..8 {
                 let answer = self.one_of5(answers);
                 e.mem.set_u32(block + 4 + 4 * i, answer);
+            }
+            if *addr == Some(DEFAULT_ZONE) {
+                const ZONE_GLOBAL: u32 = 0x011c_9520;
+                e.map(ZONE_GLOBAL, 4);
+                let zone = e.mem.u32(block + 4);
+                e.mem.set_u32(ZONE_GLOBAL, zone);
+                continue;
             }
             let Some(addr) = addr else {
                 const ZONE: u32 = 0xd0;

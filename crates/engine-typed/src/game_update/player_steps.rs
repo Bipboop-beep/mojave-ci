@@ -144,7 +144,6 @@ const WORLD_HAS_BORDER: u32 = 0x0058_6260;
 const RETURN_TO_GOOD_POSITION: u32 = 0x0094_dbe0;
 const GROUP_REMOVE: u32 = 0x0098_69a0;
 const COMBATANT_COUNT: u32 = 0x0099_31c0;
-const WEAPON_DATA: u32 = 0x0050_4e60;
 const MODEL_SWITCH: u32 = 0x0095_1a10;
 const GOD_MODE: u32 = 0x0095_26b0;
 const VALUE_PART: u32 = 0x0094_c3d0;
@@ -154,7 +153,6 @@ const IS_AIM_GROUP: u32 = 0x005f_2630;
 const ANIMATION_GROUP: u32 = 0x0089_7910;
 const ACTOR_BLOCKED: u32 = 0x0043_7bd0;
 const SITS_OR_SLEEPS: u32 = 0x0057_9670;
-const SET_PICK_COUNT_OVERRIDE: u32 = 0x00c6_6230;
 const SET_POSITION_Z: u32 = 0x0057_5b70;
 
 /// An `f64` the exe stores as a float (the translation's widened step), rounded once.
@@ -676,7 +674,11 @@ pub fn update_temp_first_person(e: &mut Engine, this: u32) {
             let process = e.mem.u32(this.wrapping_add(F_PROCESS));
             let item = e.vcall(process, 0x148, &args![]).u32();
             let form = e.mem.u32(item.wrapping_add(8));
-            let data = e.call(WEAPON_DATA, &args![form]).u32();
+            let data = typed_call!(
+                crate::forms::FAMILY,
+                0x0050_4e60,
+                crate::forms::fields::member_address_00504e60(e, crate::word_as(form))
+            );
             if typed_call!(
                 forms::FAMILY,
                 0x0048_cee0,
@@ -1066,7 +1068,11 @@ fn animation_movement(e: &mut Engine, this: u32, anim: u32, player: u32) {
             crate::ai::actor_p2_frame::pick_count_override(e)
         );
         if is_player {
-            e.call(SET_PICK_COUNT_OVERRIDE, &args![1u32]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_6230,
+                crate::havok::fields::bhk_world_set_pick_count_override(e, 1u8)
+            );
         }
         if !free_player
             && typed_call!(
@@ -1087,7 +1093,14 @@ fn animation_movement(e: &mut Engine, this: u32, anim: u32, player: u32) {
             );
         }
         if is_player {
-            e.call(SET_PICK_COUNT_OVERRIDE, &args![u32::from(saved)]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_6230,
+                crate::havok::fields::bhk_world_set_pick_count_override(
+                    e,
+                    crate::word_as(u32::from(saved))
+                )
+            );
             typed_call!(
                 collision::FAMILY,
                 0x0062_c430,

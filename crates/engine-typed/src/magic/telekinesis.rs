@@ -57,7 +57,6 @@ const TELEKINESIS_LISTENER_VTABLE_8: u32 = 0x0107_9718;
 const BASE_CONSTRUCT: u32 = 0x0062_34b0;
 const BASE_4_CONSTRUCT: u32 = 0x0061_f580;
 const BASE_DESTRUCT: u32 = 0x0062_34d0;
-const BASE_4_DESTRUCT: u32 = 0x0055_4650;
 const PROXY_ADD: u32 = 0x00c9_c540;
 
 // Typed from 00807770
@@ -434,7 +433,11 @@ fn listener_destruct(e: &mut Engine, this: Ptr) {
             crate::word_as(base.wrapping_add(8))
         )
     );
-    e.call(BASE_4_DESTRUCT, &args![base.wrapping_add(4)]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_4650,
+        crate::cell_refs::fields::write_u32_00554650(e, crate::word_as(base.wrapping_add(4)))
+    );
     e.call(BASE_DESTRUCT, &args![base]);
 }
 

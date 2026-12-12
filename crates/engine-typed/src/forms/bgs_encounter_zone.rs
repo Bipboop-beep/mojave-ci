@@ -65,8 +65,6 @@ const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_GET_CHUNK_BYTES: u32 = 0x0047_2890;
 const FILE_CHUNK_SIZE: u32 = 0x0040_1660;
 const FILE_SWAPS: u32 = 0x0040_1680;
-/// The save-side byte-swap switch and the word swapper.
-const SWAP_ON_SAVE: u32 = 0x0040_1500;
 const SWAP_WORD: u32 = 0x0050_3210;
 /// Type descriptors of `TESForm` and `BGSEncounterZone`.
 const TYPE_TES_FORM: u32 = 0x0118_3028;
@@ -222,7 +220,12 @@ pub fn save(e: &mut Engine, this: Ptr) {
         let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, owner));
         e.mem.set_u32(this.addr() + OWNER, form_id);
     }
-    if e.call(SWAP_ON_SAVE, &args![]).bool() {
+    if (typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1500,
+        crate::forms::fields::read_u8_00401500(e)
+    ) != 0)
+    {
         e.call(SWAP_WORD, &args![this.addr() + OWNER]);
     }
     typed_call!(
@@ -230,7 +233,12 @@ pub fn save(e: &mut Engine, this: Ptr) {
         0x0048_5990,
         tesform::add_chunk_data(e, CHUNK_DATA, this.addr() + OWNER, DATA_SIZE)
     );
-    if e.call(SWAP_ON_SAVE, &args![]).bool() {
+    if (typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1500,
+        crate::forms::fields::read_u8_00401500(e)
+    ) != 0)
+    {
         e.call(SWAP_WORD, &args![this.addr() + OWNER]);
     }
     e.mem.set_u32(this.addr() + OWNER, owner);

@@ -3499,7 +3499,6 @@ fn leveled_template(e: &mut Engine, c: u32) {
     e.mem.set_i32(0x011c_a2b4, 100);
     e.register(0x0087_f9f0, |_, _| ret(3));
     e.register(0x0057_5d70, |_, _| ret(0));
-    e.register(0x0054_6a90, |_, _| ret(0x0077_5c00));
     crt_fixture::install_floor(e);
     e.register(0x0048_2040, |_, _| ret(0));
     e.register(0x0048_1fd0, |_, _| ret(0));
@@ -8720,7 +8719,6 @@ fn package_world(e: &mut Engine) {
         ret(u32::from(e.mem.u8(a[0] - 0x40 + PK_HOLDS)))
     });
     e.register(0x0070_3180, |e, _| ret(e.mem.u32(PK_TARGET)));
-    e.register(0x0046_4f30, |_, a| ret(a[0]));
     // A reference's name: its text at +0x78 (a null reference's, a text of the test's own).
     e.register(0x0055_d520, |_, a| {
         ret(if a[0] == 0 {
@@ -16754,7 +16752,6 @@ fn globals_count_steps() {
         e.mem.set_u32(form + 0xc, 0x77);
         let data = e.mem.alloc(0x40);
         e.mem.set_i32(data + 0x28, case.word(2) as i32);
-        e.register_double(0x0050_4e60, move |_, _| ret(data));
         let item = e.mem.alloc(8);
         e.mem.set_u32(item, 0x77);
         e.mem.set_i32(item + 4, case.word(1) as i32);

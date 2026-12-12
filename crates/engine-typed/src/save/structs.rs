@@ -160,7 +160,11 @@ pub fn fn_00854960(e: &mut Engine, first: Ptr, second: Ptr) -> i32 {
 
 // Typed from 00854af0
 pub fn fn_00854af0(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x0044dee0, &args![this.addr().wrapping_add(4)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0044_dee0,
+        crate::forms::fields::construct_zero_word(e, crate::word_as(this.addr().wrapping_add(4)))
+    );
     this
 }
 
@@ -681,7 +685,11 @@ pub fn fn_00853a30(e: &mut Engine, path: Ptr) {
         } else {
             0
         };
-        e.call(0x00984f60, &args![stats, file]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0098_4f60,
+            crate::ai::fields::write_u32_00984f60(e, crate::word_as(stats), crate::word_as(file))
+        );
         typed_call!(FAMILY, 0x0085_3b90, fn_00853b90(e, stats));
         typed_call!(
             FAMILY,

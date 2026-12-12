@@ -68,8 +68,6 @@ const MASTER_INDEX: u32 = 0x5c;
 /// `TESModelTextureSwap::Save` (Xbox PDB name of `0048a520`; `RET 0xc`: the model, texture and
 /// texture-swap chunk signatures).
 const MODEL_TEXTURE_SWAP_SAVE: u32 = 0x0048_a520;
-/// `00401500` (`cdecl`, no arguments, `AL`): whether saved data is byte-swapped.
-const SWAP_ON_SAVE: u32 = 0x0040_1500;
 /// `00512810` (`ECX` = the four `ADDON_DATA` bytes): swaps their byte order.
 const SWAP_ADDON_DATA: u32 = 0x0051_2810;
 /// The size of the `ADDON_DATA` bytes saved in the `DNAM` chunk.
@@ -273,7 +271,12 @@ pub fn bgs_addon_node_save(e: &mut Engine, this: Ptr) {
         );
     }
     let data = this.addr() + DATA;
-    if e.call(SWAP_ON_SAVE, &[]).u8() != 0 {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1500,
+        crate::forms::fields::read_u8_00401500(e)
+    ) != 0
+    {
         e.call(SWAP_ADDON_DATA, &args![data]);
     }
     typed_call!(
@@ -286,7 +289,12 @@ pub fn bgs_addon_node_save(e: &mut Engine, this: Ptr) {
             crate::word_as(ADDON_DATA_SIZE)
         )
     );
-    if e.call(SWAP_ON_SAVE, &[]).u8() != 0 {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1500,
+        crate::forms::fields::read_u8_00401500(e)
+    ) != 0
+    {
         e.call(SWAP_ADDON_DATA, &args![data]);
     }
     typed_call!(

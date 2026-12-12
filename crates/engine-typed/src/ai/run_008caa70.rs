@@ -564,9 +564,6 @@ const NODE_SET_ROTATE: u32 = 0x0043_fa80;
 /// `00573ed0` (wake a collision object).
 const REMOVE_FROM_WORLD: u32 = 0x0062_bc10;
 const WAKE_OBJECT: u32 = 0x0057_3ed0;
-/// `009cdae0` and `008d01e0` (the 3D's speed, native in [`super::run_008cfbc0`]): the two scales
-/// the hit actor is scaled by.
-const NODE_SCALE_A: u32 = 0x009c_dae0;
 /// `005b5e40`: prints the message whose address it gets.
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// The messages at `01085c5c`, `01085c90` and `01085cf0`.
@@ -692,7 +689,11 @@ pub fn hit_actor(e: &mut Engine, this: Ptr, _body: Ptr) -> bool {
     );
     let rotation = e.mem.u32(at + COLLISION) + COLLISION_ROTATION;
     e.call(NODE_SET_ROTATE, &args![node, rotation]);
-    let own = e.call(NODE_SCALE_A, &args![node]).f64();
+    let own = f64::from(typed_call!(
+        super::FAMILY,
+        0x009c_dae0,
+        super::fields::read_f32_009cdae0(e, crate::word_as(node))
+    ));
     let other = f64::from(typed_call!(
         FAMILY,
         0x008d_01e0,
@@ -1317,7 +1318,6 @@ const BLEND: u32 = 0x0064_6660;
 const INFO_SET_WORLD: u32 = 0x0085_7230;
 const SPHERE_SHAPE: u32 = 0x0056_e950;
 const CONTROLLER_ALLOC: u32 = 0x0055_3300;
-const FLAG_GET: u32 = 0x0052_5420;
 const CELL_WATER_HEIGHT: u32 = 0x0054_71e0;
 const SET_WATER_HEIGHT: u32 = 0x0057_b1d0;
 const CONTROLLER_WORLD: u32 = 0x0062_1ad0;
@@ -1502,7 +1502,11 @@ pub fn place_controller(e: &mut Engine, this: Ptr, shooter: Ptr, value: f32) {
                     1.0f32
                 )
             );
-            let flag = e.call(FLAG_GET, &args![]).u8();
+            let flag = typed_call!(
+                crate::forms::FAMILY,
+                0x0052_5420,
+                crate::forms::fields::read_u8_00525420(e)
+            );
             typed_call!(
                 crate::magic::FAMILY,
                 0x0081_0610,
@@ -1654,7 +1658,6 @@ const SETTING_AGE_LIMIT: u32 = 0x011c_e684;
 const MATRIX_ANGLES: u32 = 0x00a5_9400;
 const ANGLES_MATRIX: u32 = 0x00a5_9660;
 const ASIN: u32 = 0x004b_54c0;
-const NODE_LOCATION: u32 = 0x0043_c490;
 const SET_ALPHA: u32 = 0x00b6_bb30;
 
 // Typed from 008cb3c0
@@ -1845,7 +1848,12 @@ fn update_flight(e: &mut Engine, this: Ptr, node: u32, seconds_bits: u32) -> boo
             let next = u32::from(e.mem.u32(at + STATE) == 3) + 2;
             if typed_call!(FAMILY, 0x008c_d210, apply_collision(e, this)) {
                 if node != 0 {
-                    let location = e.call(NODE_LOCATION, &args![node]).u32();
+                    let location = typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0043_c490,
+                        crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(node))
+                    )
+                    .addr();
                     e.call(SET_LOCATION_ON_REFERENCE, &args![this, location]);
                 }
                 e.mem.set_u32(at + STATE, next);
@@ -2131,7 +2139,6 @@ const FLOAT_MINUS_1024: u32 = 0x0108_5c58;
 /// arrow (`011cf510`, read as an integer through `0043d4d0`).
 const SETTING_IMPULSE: u32 = 0x011c_f624;
 const SETTING_KEEP_CHANCE: u32 = 0x011c_f510;
-const HIT_ITEM: u32 = 0x005d_43c0;
 const HIT_ACTOR: u32 = 0x005a_c750;
 const ANGLE_SET: u32 = 0x004a_0c90;
 const PITCH_SET: u32 = 0x0052_4ac0;
@@ -2229,7 +2236,11 @@ fn actor_hit(
         super::actor_alert::process_slot_778(e, crate::word_as(target))
     );
     let collidee = e.mem.u32(e.mem.u32(at + COLLISION) + COLLISION_COLLIDEE);
-    let collidee_word = e.call(HIT_ITEM, &args![collidee]).u32();
+    let collidee_word = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(collidee))
+    );
     let item = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this));
     e.call(HIT_ACTOR, &args![item, collidee_word, 0x100u32]);
 

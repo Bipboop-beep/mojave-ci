@@ -82,14 +82,12 @@ const LOOKING: u32 = 0x0093_1d70;
 const X_ROTATION: u32 = 0x0052_4ac0;
 const MATRIX_ROW: u32 = 0x005d_f560;
 const MATRIX_SET_COLUMN: u32 = 0x005d_f510;
-const CAMERA_POSITION: u32 = 0x005d_f5b0;
 const PICK_FROM: u32 = 0x004a_3da0;
 const PICK_TO: u32 = 0x004a_3eb0;
 const LAYER_OF: u32 = 0x0093_1ed0;
 const LAYER_SET: u32 = 0x004a_39f0;
 const LAYER_FILTER: u32 = 0x004a_3a20;
 const PICK_LAYER: u32 = 0x004a_3f70;
-const SET_PICK_COUNT: u32 = 0x00c6_6230;
 const REFERENCE_FOR_3D: u32 = 0x0056_f930;
 const ASSIGN: u32 = 0x0066_b0d0;
 const SCREEN_Y: u32 = 0x0079_2760;
@@ -480,7 +478,12 @@ fn in_frame(e: &mut Engine, f: Frame, this: u32) {
                 &args![f.at(0xffff_fd3c), axis, f.at(0xffff_fd30)],
             );
         }
-        let at = e.call(CAMERA_POSITION, &args![this]).u32();
+        let at = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_f5b0,
+            crate::scripts::fields::member_address_005df5b0(e, crate::word_as(this))
+        )
+        .addr();
         copy_words(e, at, origin, 3);
         let rotated = rotate(e, f.at(0xffff_fd3c), f.at(0xffff_fd18), direction);
         let sum = add(e, rotated, f.at(0xffff_fd24), origin);
@@ -512,7 +515,11 @@ fn in_frame(e: &mut Engine, f: Frame, this: u32) {
         0x0088_8960,
         crate::ai::actor_p2_frame::pick_count_override(e)
     );
-    e.call(SET_PICK_COUNT, &args![1u32]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_6230,
+        crate::havok::fields::bhk_world_set_pick_count_override(e, 1u8)
+    );
     let tes = e.mem.u32(TES);
     let picked = typed_call!(
         crate::cell_refs::FAMILY,
@@ -523,7 +530,14 @@ fn in_frame(e: &mut Engine, f: Frame, this: u32) {
             crate::word_as(f.at(0xffff_fea0))
         )
     );
-    e.call(SET_PICK_COUNT, &args![u32::from(previous)]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_6230,
+        crate::havok::fields::bhk_world_set_pick_count_override(
+            e,
+            crate::word_as(u32::from(previous))
+        )
+    );
     let picked_reference = if picked != 0 {
         e.call(REFERENCE_FOR_3D, &args![picked]).u32()
     } else {

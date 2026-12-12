@@ -30,7 +30,7 @@ const EXE_QUATERNION: [u32; 4] = [0, 0, 0, 0x3f80_0000];
 /// The callees that stand in.
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
 const COPY_VECTOR4: u32 = 0x004a_3f10;
-const STORE_BYTE: u32 = 0x0054_07b0;
+
 const WORLD_OBJECT_BASE_NEW: u32 = 0x004b_5120;
 const RIGID_BODY_INIT: u32 = 0x00c8_d650;
 const COLLISION_OBJECT_BASE_NEW: u32 = 0x00c6_b950;
@@ -117,10 +117,6 @@ fn world(e: &mut Engine, seed: u32) {
             e.mem.set_u32(a[0] + i, word);
         }
         ret(a[0])
-    });
-    e.register(STORE_BYTE, |e, a| {
-        e.mem.set_u8(a[0], a[1].to_le_bytes()[0]);
-        Ret::default()
     });
     e.register(SLOT_FN + SLOT_ADD_TO_WORLD, |e, a| {
         ret(e.mem.u32(a[0] + ANSWER))

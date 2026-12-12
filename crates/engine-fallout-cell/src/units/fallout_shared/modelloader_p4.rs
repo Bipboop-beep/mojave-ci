@@ -197,7 +197,7 @@ pub fn fn_0044a130(e: &mut Engine, this: Ptr, a: u32, b: u32, c: u8) -> u8 {
 /// state 3's does); any other state returns. A failed move simply reads the
 /// state again.
 pub fn bs_task_manager_cancel_task(e: &mut Engine, this: Ptr, task: Ptr, argument: u32) {
-    fn_0044ada0(e, 0);
+    e.call(0x0044_ada0, &engine_core::args![0u8]);
     loop {
         let state = e.mem.u32(task.addr() + 0xc);
         match state {
@@ -764,7 +764,7 @@ pub fn fn_0044b300(e: &mut Engine, this: Ptr, object: Ptr) -> Ptr {
 
 /// The shared body of the queue constructors `0044b350` and `0044b500`.
 fn queue_construct(e: &mut Engine, this: Ptr, size: u32, extra: u32, vtable: u32) -> Ptr {
-    fn_0044d7f0(e, this);
+    e.call(0x0044_d7f0, &engine_core::args![this]);
     e.mem.set_u32(this.addr(), vtable);
     e.call(QUEUE_MEMBER_CONSTRUCT, &args![this.byte_add(0x20)]);
     in_memory_context(
@@ -819,7 +819,7 @@ pub fn fn_0044b4b0(e: &mut Engine, this: Ptr) {
 /// destructor body and, when bit 0 of `flags` is set, frees the block;
 /// returns `this`.
 pub fn interfaced_class_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0044b4b0(e, this);
+    e.call(0x0044_b4b0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_FREE, &args![this]);
     }
@@ -844,7 +844,7 @@ fn slot_queue_construct(
     extra: u32,
     vtable: u32,
 ) -> Ptr {
-    fn_0044d7f0(e, this);
+    e.call(0x0044_d7f0, &engine_core::args![this]);
     e.mem.set_u32(this.addr(), vtable);
     e.call(QUEUE_MEMBER_CONSTRUCT, &args![this.byte_add(0x20)]);
     in_memory_context(
@@ -1109,7 +1109,7 @@ pub fn lock_free_queue_queued_reference_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_0044d770(e, this);
+    e.call(0x0044_d770, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_FREE, &args![this]);
     }
@@ -1122,7 +1122,7 @@ fn queue_destruct(e: &mut Engine, this: Ptr, vtable: u32) {
     e.call(QUEUE_CLEAR, &args![this, 1u32]);
     let slots = e.mem.u32(this.addr() + 0x10);
     e.call(MEMORY_FREE, &args![slots]);
-    fn_0044b4b0(e, this);
+    e.call(0x0044_b4b0, &engine_core::args![this]);
 }
 
 // Translated from 0044d770 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1150,7 +1150,7 @@ pub fn lock_free_queue_attach_distant_3d_task_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_0044d840(e, this);
+    e.call(0x0044_d840, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_FREE, &args![this]);
     }
@@ -1173,7 +1173,7 @@ pub fn setting_t_ini_setting_collection_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_0044f4f0(e, this);
+    e.call(0x0044_f4f0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_FREE, &args![this]);
     }
@@ -1250,7 +1250,7 @@ pub fn fn_0044f650(e: &mut Engine, this: Ptr) {
 /// Scalar deleting destructor of the settings class: runs [`fn_0044f650`]
 /// and, when bit 0 of `flags` is set, frees the block; returns `this`.
 pub fn fn_0044f6d0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0044f650(e, this);
+    e.call(0x0044_f650, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_FREE, &args![this]);
     }

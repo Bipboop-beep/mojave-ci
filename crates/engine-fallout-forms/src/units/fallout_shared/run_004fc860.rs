@@ -145,7 +145,10 @@ pub fn fn_004fc9e0(
         if actor == player && passed != 0 {
             e.set_global::<u32>(0x011e_0788, target);
             let player = e.global::<u32>(0x011d_ea3c);
-            fn_004fcbd0(e, Ptr::new(player), 1);
+            e.call(
+                0x004f_cbd0,
+                &engine_core::args![Ptr::<()>::new(player), 1u8],
+            );
             for first_person in [1u32, 0] {
                 let player = e.global::<u32>(0x011d_ea3c);
                 let animation = e.call(0x0095_0a60, &args![player, first_person]).u32();

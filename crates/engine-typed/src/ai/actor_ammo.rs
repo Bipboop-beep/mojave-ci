@@ -60,15 +60,10 @@ const PAIN_CLOCK: u32 = 0x114;
 const PAIN_TIMER: u32 = 0x344;
 /// `Actor::ShouldUseAmmo`, called by address (JIP LN's RemoveAmmo answers it).
 const SHOULD_USE_AMMO: u32 = 0x008a_8dd0;
-/// The reference's extra data list (`005d43c0`).
-const EXTRA_LIST: u32 = 0x005d_43c0;
 /// `ItemChange::HasModEffectActive_ov2` (`004bda70`, overridable) and
 /// `TESObjectWEAP::GetFormClipRounds` (`004fe160`).
 const HAS_MOD: u32 = 0x004b_da70;
 const CLIP_ROUNDS: u32 = 0x004f_e160;
-/// The clip count's setter (`006ecd40`).
-const SET_COUNT: u32 = 0x006e_cd40;
-const SHIFTED_GROUP: u32 = 0x0049_38c0;
 /// The `GameSetting`s: the pain timer's delay, the get-hit effect's strength, the rumble's
 /// duration and its two motors' strength.
 const SETTING_PAIN_DELAY: u32 = 0x011d_0694;
@@ -236,7 +231,11 @@ pub fn should_skip_fall_out_behavior(e: &mut Engine, this: Ptr, kind: u32) -> bo
 /// base form's (`004181e0`, its slot 0x188).
 pub fn combat_style(e: &mut Engine, this: Ptr) -> u32 {
     let actor = this.addr();
-    let list = e.call(EXTRA_LIST, &args![actor]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+    );
     let mut style = typed_call!(
         extra_data::FAMILY,
         0x0042_ea20,
@@ -273,7 +272,11 @@ pub fn combat_style(e: &mut Engine, this: Ptr) -> u32 {
 /// controller (the actor's slot 0x428), when there is one, is told (`0097f3f0`).
 pub fn set_combat_style(e: &mut Engine, this: Ptr, style: u32) {
     let actor = this.addr();
-    let list = e.call(EXTRA_LIST, &args![actor]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+    );
     typed_call!(
         extra_data::FAMILY,
         0x0042_ea50,
@@ -317,7 +320,11 @@ pub fn set_has_been_eaten(e: &mut Engine, this: Ptr, value: u8) {
     if !e.vcall(actor, 0x22c, &args![0u32]).bool() {
         return;
     }
-    let list = e.call(EXTRA_LIST, &args![actor]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+    );
     let mut extra = typed_call!(
         dispatch::FAMILY,
         0x0041_0220,
@@ -325,13 +332,21 @@ pub fn set_has_been_eaten(e: &mut Engine, this: Ptr, value: u8) {
     )
     .addr();
     if extra == 0 {
-        let list = e.call(EXTRA_LIST, &args![actor]).u32();
+        let list = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+        );
         typed_call!(
             extra_data::FAMILY,
             0x0042_e820,
             extra_data::more_setters::add_dismemberment(e, list)
         );
-        let list = e.call(EXTRA_LIST, &args![actor]).u32();
+        let list = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+        );
         extra = typed_call!(
             dispatch::FAMILY,
             0x0041_0220,
@@ -459,7 +474,11 @@ pub fn slot_3e8_after_test(
     third: u8,
     _unused: u32,
 ) -> bool {
-    e.call(SHIFTED_GROUP, &args![first]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0049_38c0,
+        crate::forms::fields::read_u8_004938c0(e, crate::word_as(first))
+    );
     e.vcall(this.addr(), 0x3e8, &args![first, second, u32::from(third)])
         .bool()
 }
@@ -771,7 +790,11 @@ pub fn reload(e: &mut Engine, this: Ptr, weapon: u32, mode: i32, flag: u8) -> bo
         } else {
             count
         };
-        e.call(SET_COUNT, &args![change, count]);
+        typed_call!(
+            FAMILY,
+            0x006e_cd40,
+            super::fields::write_u32_006ecd40(e, crate::word_as(change), crate::word_as(count))
+        );
         if mode == 1 {
             let mut group_id = engine_core::abi::RetVal::into_ret(typed_call!(
                 crate::forms::FAMILY,
@@ -783,7 +806,12 @@ pub fn reload(e: &mut Engine, this: Ptr, weapon: u32, mode: i32, flag: u8) -> bo
                 )
             ))
             .u32();
-            if e.call(SHIFTED_GROUP, &args![weapon]).bool() {
+            if (typed_call!(
+                crate::forms::FAMILY,
+                0x0049_38c0,
+                crate::forms::fields::read_u8_004938c0(e, crate::word_as(weapon))
+            ) != 0)
+            {
                 group_id = group_id.wrapping_sub(0x17);
             }
             let group = anim_group(e, actor, group_id);
@@ -943,7 +971,11 @@ pub fn use_ammo(e: &mut Engine, this: Ptr, amount: u32) -> u32 {
     used = used.min(left);
     left -= used;
     let change = slot(e, 0x14c);
-    e.call(SET_COUNT, &args![change, left]);
+    typed_call!(
+        FAMILY,
+        0x006e_cd40,
+        super::fields::write_u32_006ecd40(e, crate::word_as(change), crate::word_as(left))
+    );
     if e.call(SHOULD_USE_AMMO, &args![actor, weapon]).bool() {
         let change = slot(e, 0x14c);
         let form = form_of(e, change);
@@ -956,7 +988,11 @@ pub fn use_ammo(e: &mut Engine, this: Ptr, amount: u32) -> u32 {
     if left == 0 {
         let drain = slot(e, 0x6b8);
         if drain != 0 {
-            e.call(0x0056_0cf0, &args![drain, 0.0f32]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_0cf0,
+                crate::cell_refs::fields::write_f32_00560cf0(e, crate::word_as(drain), 0.0f32)
+            );
         }
         let mut regenerated = false;
         if slot(e, 0x148) != 0 {

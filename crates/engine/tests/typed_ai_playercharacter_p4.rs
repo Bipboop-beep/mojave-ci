@@ -349,7 +349,6 @@ const CALLEES: &[u32] = &[
     0x0095_0340,
     0x0095_0a60,
     0x0095_3c80,
-    0x0095_90d0,
     0x0096_afc0,
     0x0098_39b0,
     0x0098_6500,
@@ -498,10 +497,6 @@ fn stand_ins(e: &mut Engine) {
             e.mem.set_f32(a[0] + 4 * i, value);
         }
         ret(a[0])
-    });
-    e.register(0x006e_cd40, |e: &mut Engine, a| {
-        e.mem.set_u32(a[0] + 4, a[1]);
-        ret(0)
     });
     e.register(0x004b_c550, |e: &mut Engine, a| {
         let list = e.mem.alloc(8);
@@ -1385,9 +1380,6 @@ fn pc_p4_combat_clean_up() {
         let crime_node = e.mem.alloc(8);
         e.mem.set_u32(crime_node, crime);
         e.mem.set_u32(0x011e_0ed0, crime_node);
-        e.register(0x009e_32d0, |e: &mut Engine, a| {
-            ret(if a[0] == 0 { 0 } else { e.mem.u32(a[0] + 0x38) })
-        });
         e.register(0x0043_5e00, |e: &mut Engine, a| Ret {
             st0: f64::from(e.mem.f32(a[0])),
             ..Ret::default()

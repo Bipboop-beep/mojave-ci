@@ -50,7 +50,6 @@ const CHANGED_ID_CONFLICT_WARNING: u32 = 0x0107_f338;
 
 const STRING_COMPARE_IGNORE_CASE: u32 = 0x0040_4dc0;
 const BSSTRING_SET: u32 = 0x0040_37f0;
-const DATA_HANDLER_COMPILED_FILE_COUNT: u32 = 0x0051_f550;
 const DATA_HANDLER_GET_COMPILED_FILE: u32 = 0x0046_5010;
 const SET_THREAD_FLAG: u32 = 0x0046_23f0;
 const FORM_MARK_LOADED: u32 = 0x0046_a010;
@@ -70,7 +69,6 @@ const HISTORY_DESTRUCT: u32 = 0x0084_df30;
 const GAME_SET_FLAG_ONE: u32 = 0x007d_6bd0;
 const LOAD_FORM_BUFFER_CONSTRUCT: u32 = 0x0086_43b0;
 const LOAD_FORM_BUFFER_LOAD_DATA: u32 = 0x0086_4540;
-const UNLOADED_FORM_BUFFER_CONSTRUCT: u32 = 0x0044_dee0;
 const UNLOADED_FORM_BUFFER_CREATE_LOAD_BUFFER: u32 = 0x0086_6480;
 const UNLOADED_FORM_BUFFER_ADVANCED: u32 = 0x0086_6390;
 const INITIAL_DATA_KIND: u32 = 0x0084_e730;
@@ -509,9 +507,12 @@ pub fn bgssaveloadgame_save_plugin_list(e: &mut Engine, _this: Ptr, file: Ptr) {
         crate::save::savegame_buffer::construct(e, crate::word_as(buffer))
     );
     let data_handler = e.global::<u32>(DATA_HANDLER);
-    let count = e
-        .call(DATA_HANDLER_COMPILED_FILE_COUNT, &args![data_handler])
-        .u8();
+    let count = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::ai::FAMILY,
+        0x0051_f550,
+        crate::ai::fields::middle_high_process_get_head_node(e, crate::word_as(data_handler))
+    ))
+    .u8();
     let count_slot = e.mem.alloc(4);
     e.mem.set_u8(count_slot, count);
     typed_call!(
@@ -563,8 +564,12 @@ pub fn bgssaveloadgame_save_plugin_list(e: &mut Engine, _this: Ptr, file: Ptr) {
 pub fn bgssaveloadgame_load_plugin_list(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     let data_handler = e.global::<u32>(DATA_HANDLER);
     let loaded_count = u32::from(
-        e.call(DATA_HANDLER_COMPILED_FILE_COUNT, &args![data_handler])
-            .u8(),
+        engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::ai::FAMILY,
+            0x0051_f550,
+            crate::ai::fields::middle_high_process_get_head_node(e, crate::word_as(data_handler))
+        ))
+        .u8(),
     );
     let buffer = e.mem.alloc(0x10);
     typed_call!(
@@ -1728,7 +1733,11 @@ fn load_game_body(
         );
         let form = e.vcall(buffer.addr(), BUFFER_SLOT_GET_FORM, &args![]).u32();
         if form == 0 {
-            e.call(UNLOADED_FORM_BUFFER_CONSTRUCT, &args![unloaded_buffer_slot]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0044_dee0,
+                crate::forms::fields::construct_zero_word(e, crate::word_as(unloaded_buffer_slot))
+            );
             typed_call!(
                 crate::save::FAMILY,
                 0x0086_62c0,

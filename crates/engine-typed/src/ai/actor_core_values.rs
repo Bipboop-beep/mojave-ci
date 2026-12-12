@@ -94,7 +94,11 @@ fn double_at(e: &Engine, at: u32) -> f64 {
 
 /// The reference's extra data list (`005d43c0`).
 fn extra_list(e: &mut Engine, actor: u32) -> u32 {
-    e.call(0x005d_43c0, &args![actor]).u32()
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+    )
 }
 
 /// The leveled creature's original base on an extra data list (`004216f0`).
@@ -210,7 +214,14 @@ pub fn may_play_random_idle(e: &mut Engine, this: Ptr) -> bool {
             return false;
         }
     }
-    if e.call(0x005a_29b0, &args![actor]).u32() != 0 {
+    if typed_call!(
+        FAMILY,
+        0x005a_29b0,
+        super::fields::middle_high_process_get_last_idle_played(e, crate::word_as(actor))
+    )
+    .addr()
+        != 0
+    {
         return false;
     }
     let base = base_form(e, actor);
@@ -358,7 +369,11 @@ pub fn byte_4e_or_base(e: &mut Engine, this: Ptr) -> u8 {
 /// The byte `005bb4d0` reads from the base form's component at +0x90, widened.
 pub fn base_byte_90(e: &mut Engine, this: Ptr) -> u32 {
     let base = base_form(e, this.addr());
-    u32::from(e.call(0x005b_b4d0, &args![base.wrapping_add(0x90)]).u8())
+    u32::from(typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_b4d0,
+        crate::scripts::fields::read_u8_005bb4d0(e, crate::word_as(base.wrapping_add(0x90)))
+    ))
 }
 
 // Typed from 0087f9c0
@@ -1172,7 +1187,11 @@ pub fn difficulty_adjust_health_modifier(
     let modifier = x87_quiet_bits(modifier.to_bits());
     let flag = u32::from(e.vcall(this.addr(), 0x360, &[]).u8());
     let player = e.mem.u32(PLAYER);
-    let difficulty = e.call(0x005b_e4d0, &args![player]).u32();
+    let difficulty = typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_e4d0,
+        crate::scripts::fields::read_u32_005be4d0(e, crate::word_as(player))
+    );
     let factor = e.call(0x0064_8cb0, &args![difficulty, 0x10u32, flag]).f64();
     f32::from_bits(x87_mul_store32(modifier, x87_store32(factor)))
 }

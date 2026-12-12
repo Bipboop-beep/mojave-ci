@@ -115,8 +115,6 @@ const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 const NEXT_CHUNK: u32 = 0x0047_26f0;
 const CHUNK_SIZE: u32 = 0x0040_1660;
 const FILE_NEEDS_SWAP: u32 = 0x0040_1680;
-/// Whether saving needs an endian swap (no argument).
-const SAVE_NEEDS_SWAP: u32 = 0x0040_1500;
 /// The 16-bit swap of a value, `cdecl(value)`, the result in `AX`.
 const SWAP_U16_VALUE: u32 = 0x00ec_3bda;
 /// `__RTDynamicCast(object, vfdelta, source, target, isReference)` and the type descriptors of
@@ -263,7 +261,12 @@ fn reference(e: &mut Engine, getter: u32, this: Ptr<EffectSetting>) -> u32 {
 
 /// The swap of the `DATA` record when saving needs one (`00401500`).
 fn swap_data_for_save(e: &mut Engine, data: Ptr) {
-    if e.call(SAVE_NEEDS_SWAP, &[]).bool() {
+    if (typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1500,
+        crate::forms::fields::read_u8_00401500(e)
+    ) != 0)
+    {
         typed_call!(FAMILY, 0x0040_78c0, swap_data(e, data));
     }
 }
@@ -1045,9 +1048,25 @@ pub fn copy_from(e: &mut Engine, this: Ptr<EffectSetting>, source: Ptr) {
         0x0070_ec90,
         multibound::getters::word_at_64(e, Ptr::new(setting))
     );
-    e.call(0x008d_8500, &args![this, word]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x008d_8500,
+        crate::ai::fields::middle_high_process_set_acquire_object(
+            e,
+            crate::word_as(this),
+            crate::word_as(word)
+        )
+    );
     let word = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, setting));
-    e.call(0x0040_7800, &args![this, word]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0040_7800,
+        crate::ai::fields::middle_high_process_set_saved_acquire_object(
+            e,
+            crate::word_as(this),
+            crate::word_as(word)
+        )
+    );
     let heading = typed_call!(
         pathing::FAMILY,
         0x006c_a4e0,
@@ -1072,9 +1091,17 @@ pub fn copy_from(e: &mut Engine, this: Ptr<EffectSetting>, source: Ptr) {
     copy_word(e, this, setting, 0x005f_5f80, 0x009e_3360);
     copy_word(e, this, setting, 0x004f_d380, 0x0057_bd60);
     let word = typed_call!(FAMILY, 0x0040_7820, effect_shader(e, Ptr::new(setting)));
-    e.call(0x0044_2a80, &args![this, word]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_2a80,
+        crate::cell_refs::fields::write_u32_00442a80(e, crate::word_as(this), crate::word_as(word))
+    );
     let word = typed_call!(FAMILY, 0x0040_7840, enchant_effect(e, Ptr::new(setting)));
-    e.call(0x004f_ebd0, &args![this, word]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_ebd0,
+        crate::forms::fields::write_u32_004febd0(e, crate::word_as(this), crate::word_as(word))
+    );
     copy_word(e, this, setting, 0x004f_b070, 0x008a_c890);
     copy_word(e, this, setting, 0x004f_d3c0, 0x004f_b090);
     let word = typed_call!(

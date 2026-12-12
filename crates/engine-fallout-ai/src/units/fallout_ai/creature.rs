@@ -150,7 +150,7 @@ pub fn fn_008d44b0(e: &mut Engine, this: Ptr) -> u8 {
 /// [`fn_008d45f0`], then with flag bit 0 the memory is freed. Returns
 /// `this`.
 pub fn fn_008d44d0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_008d45f0(e, this);
+    e.call(0x008d_45f0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }

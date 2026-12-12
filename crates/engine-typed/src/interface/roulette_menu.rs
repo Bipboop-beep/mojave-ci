@@ -185,7 +185,6 @@ const PAYOUT_STEP: u32 = 0x0102_90b0;
 /// `Menu::StartFadeOut` (`00a1d910`), `Tile::SetInt`-like `00700320` (`RET 8`) and
 /// `Tile::Poke` (`00a01290`, `RET 8`).
 const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
-const CASINO_LIMITS: u32 = 0x0050_4e60;
 const CASINO_SCRIPT: u32 = 0x0050_4e40;
 const GET_PICK_UP_SOUND_NAME: u32 = 0x008a_dcf0;
 const GET_FULL_NAME: u32 = 0x0048_2720;
@@ -203,7 +202,6 @@ const STRING_FORMAT: u32 = 0x0040_6f60;
 /// `RET 8`), a sequence's length (`00508100`, `ST0`), whether a node is culled (`00456610`,
 /// `AL`) and the app-culled setter (`00450f90`, `RET 4`).
 const ACTIVATE_SEQUENCE: u32 = 0x0047_aab0;
-const SEQUENCE_LENGTH: u32 = 0x0050_8100;
 /// `NiFixedString` from text (`00438170`, `RET 4`) and its destructor (`004381b0`).
 const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 const FIXED_STRING_DESTROY: u32 = 0x0043_81b0;
@@ -337,8 +335,6 @@ const RESTING_HEIGHT: u32 = 0x0102_caf8;
 /// `MiscStatManager::Increment` (`004d5c60`, `cdecl`).
 const RANDOM: u32 = 0x0094_4460;
 const MISC_STAT_INCREMENT: u32 = 0x004d_5c60;
-/// `0043c490` (a node's local translation) and `004a0c90` (`RET 4`: a rotation by an angle).
-const LOCAL_TRANSLATE: u32 = 0x0043_c490;
 
 /// `pTiles[index]`.
 fn tile(e: &Engine, this: u32, index: u32) -> u32 {
@@ -837,7 +833,12 @@ pub fn fn_007bf530(e: &mut Engine, this: Ptr, index: u32) -> bool {
             .wrapping_add(TABLE_GEOMETRY)
             .wrapping_add(index.wrapping_mul(4)),
     );
-    let translate = e.call(LOCAL_TRANSLATE, &args![node]).u32();
+    let translate = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_c490,
+        crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(node))
+    )
+    .addr();
     let height = x87_load32(e.mem.u32(translate.wrapping_add(8)));
     let limit: f64 = e.global(0x0107_6340);
     height < limit
@@ -1042,7 +1043,12 @@ pub fn roulette_menu_set_bet_chip(e: &mut Engine, this: Ptr) {
         base.wrapping_add(TABLE_GEOMETRY)
             .wrapping_add(next.wrapping_mul(4)),
     );
-    let translate = e.call(LOCAL_TRANSLATE, &args![node]).u32();
+    let translate = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_c490,
+        crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(node))
+    )
+    .addr();
     let x = e.mem.u32(translate);
     let y = e.mem.u32(translate.wrapping_add(4));
     let step: f64 = e.global(CHIP_STEP);
@@ -1172,7 +1178,12 @@ pub fn roulette_menu_set_bet(e: &mut Engine, this: Ptr, index: u32) -> bool {
         && e.mem.u32(base.wrapping_add(TOTAL_BET)) < e.mem.u32(base.wrapping_add(MAX_BET))
     {
         let cursor = model_child(e, 2);
-        let translate = e.call(LOCAL_TRANSLATE, &args![cursor]).u32();
+        let translate = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_c490,
+            crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(cursor))
+        )
+        .addr();
         let x = e.mem.u32(translate);
         let y = e.mem.u32(translate.wrapping_add(4));
         for offset in [0u32, 10] {
@@ -1244,7 +1255,12 @@ pub fn roulette_menu_remove_bet(e: &mut Engine, this: Ptr, index: u32) -> bool {
                 );
                 let next = e.mem.u32(base.wrapping_add(NEXT_MODEL_INDEX));
                 let chip = model_child(e, next);
-                let translate = e.call(LOCAL_TRANSLATE, &args![chip]).u32();
+                let translate = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_c490,
+                    crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(chip))
+                )
+                .addr();
                 let height = x87_quiet_bits(e.mem.u32(translate.wrapping_add(8)));
                 let fx = x87_quiet_bits(e.mem.u32(base.wrapping_add(CURSOR_X)));
                 let fy = x87_quiet_bits(e.mem.u32(base.wrapping_add(CURSOR_Y)));
@@ -2039,7 +2055,11 @@ fn idle_spin(e: &mut Engine, this: Ptr) {
         );
     });
     let sequence = animation(e);
-    let length = e.call(SEQUENCE_LENGTH, &args![sequence]).f64();
+    let length = f64::from(typed_call!(
+        crate::forms::FAMILY,
+        0x0050_8100,
+        crate::forms::fields::read_f32_00508100(e, crate::word_as(sequence))
+    ));
     let two: f64 = e.global(TWO_DOUBLE);
     let half = x87_div(length, two);
     let time = x87_load32(e.global::<u32>(SPIN_TIME));
@@ -2051,7 +2071,12 @@ fn idle_spin(e: &mut Engine, this: Ptr) {
         );
         e.mem.set_u32(base.wrapping_add(NEXT_MODEL_INDEX), 3);
         let cursor = model_child(e, 2);
-        let translate = e.call(LOCAL_TRANSLATE, &args![cursor]).u32();
+        let translate = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_c490,
+            crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(cursor))
+        )
+        .addr();
         let x = e.mem.u32(translate);
         let y = e.mem.u32(translate.wrapping_add(4));
         let next = e.mem.u32(base.wrapping_add(NEXT_MODEL_INDEX));
@@ -2071,7 +2096,11 @@ fn idle_spin(e: &mut Engine, this: Ptr) {
         e.mem.set_u8(base.wrapping_add(CLEAN_TABLE), 0);
     }
     let sequence = animation(e);
-    let length = e.call(SEQUENCE_LENGTH, &args![sequence]).f64();
+    let length = f64::from(typed_call!(
+        crate::forms::FAMILY,
+        0x0050_8100,
+        crate::forms::fields::read_f32_00508100(e, crate::word_as(sequence))
+    ));
     let time = x87_load32(e.global::<u32>(SPIN_TIME));
     if time > length {
         e.mem.set_u32(base.wrapping_add(STATE), 3);
@@ -2331,7 +2360,11 @@ fn idle_payout(e: &mut Engine, this: Ptr, other: i32) {
     }
     e.mem.set_u32(base.wrapping_add(STATE), 4);
     let casino = e.global::<u32>(CASINO);
-    let limits = e.call(CASINO_LIMITS, &args![casino]).u32();
+    let limits = typed_call!(
+        crate::forms::FAMILY,
+        0x0050_4e60,
+        crate::forms::fields::member_address_00504e60(e, crate::word_as(casino))
+    );
     let limit = e.mem.u32(limits.wrapping_add(0x28)) as i32;
     let data = e.global::<u32>(CASINO_DATA);
     let won_total = e.mem.u32(data.wrapping_add(4)) as i32;
@@ -2427,7 +2460,12 @@ fn idle_betting(e: &mut Engine, this: Ptr, x: u32, y: u32) {
         if (e.mem.u32(base.wrapping_add(NUM_BETS_SET)) as i32) < 10 {
             let next = e.mem.u32(base.wrapping_add(NEXT_MODEL_INDEX));
             let chip = model_child(e, next);
-            let translate = e.call(LOCAL_TRANSLATE, &args![chip]).u32();
+            let translate = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_c490,
+                crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(chip))
+            )
+            .addr();
             let height = x87_quiet_bits(e.mem.u32(translate.wrapping_add(8)));
             let fx = x87_quiet_bits(e.mem.u32(base.wrapping_add(CURSOR_X)));
             let fy = x87_quiet_bits(e.mem.u32(base.wrapping_add(CURSOR_Y)));
@@ -3431,7 +3469,11 @@ pub fn roulette_menu_create(
         return 0;
     }
     let casino = e.global::<u32>(CASINO);
-    let limits = e.call(CASINO_LIMITS, &args![casino]).u32();
+    let limits = typed_call!(
+        crate::forms::FAMILY,
+        0x0050_4e60,
+        crate::forms::fields::member_address_00504e60(e, crate::word_as(casino))
+    );
     let data = e.global::<u32>(CASINO_DATA);
     if e.mem.u32(data.wrapping_add(4)) as i32 >= e.mem.u32(limits.wrapping_add(0x28)) as i32 {
         refuse(e, 0x011d_3abc);

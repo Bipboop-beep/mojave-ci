@@ -222,8 +222,6 @@ const POINTER_CONSTRUCT: u32 = 0x0063_3c90;
 const POINTER_COPY: u32 = 0x0055_9a40;
 /// `00408d60`: the byte at the object it returns decides whether `NavMesh::Load` checks.
 const LOAD_CHECK: u32 = 0x0040_8d60;
-/// `00460340`: the byte `00693e60` passes to the info map's slot `+0xc8`.
-const MAP_FLAG_BYTE: u32 = 0x0046_0340;
 /// `00544210`: the cell's key the group records compare a label with.
 const CELL_KEY: u32 = 0x0054_4210;
 /// `NavMeshInfo`: stores `value` in the float at +0x20.
@@ -252,7 +250,6 @@ const POV_MAP_SET_AT: u32 = 0x0069_4c50;
 const POV_MAP_GET_NEXT: u32 = 0x0069_4d30;
 /// The vtable slot of a `BSSimpleArray`'s allocation.
 const SLOT_ALLOCATE: u32 = 0x4;
-const U16_DESTRUCT: u32 = 0x0072_ba80;
 
 /// The word at `address`.
 fn word(e: &Engine, address: u32) -> u32 {
@@ -346,7 +343,16 @@ pub fn unsigned_short_set_size(e: &mut Engine, this: Ptr<SimpleArray>, count: u3
         let size = e.get(this, SimpleArray::size);
         let buffer = e.get(this, SimpleArray::data);
         let first = buffer.wrapping_add(count.wrapping_mul(STRIDE));
-        e.call(U16_DESTRUCT, &args![this, first, size.wrapping_sub(count)]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0072_ba80,
+            crate::interface::fields::ignore_0072ba80(
+                e,
+                crate::word_as(this),
+                crate::word_as(first),
+                crate::word_as(size.wrapping_sub(count))
+            )
+        );
         e.set(this, SimpleArray::size, count);
         if shrink && count <= e.get(this, SimpleArray::capacity) >> 2 {
             typed_call!(
@@ -1128,7 +1134,11 @@ pub fn flags_800_20_follow_up(e: &mut Engine, this: Ptr<NavMesh>) {
     }
     if typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, mesh)) {
         let map = nav_mesh_info_map(e);
-        let flag = e.call(MAP_FLAG_BYTE, &args![map]).u8();
+        let flag = u8::from(typed_call!(
+            crate::forms::FAMILY,
+            0x0046_0340,
+            crate::forms::fields::read_u32_00460340(e, crate::word_as(map))
+        ));
         e.call(MESH_CLEAR, &args![mesh, false]);
         let map = nav_mesh_info_map(e);
         e.vcall(map, 0xc8, &args![flag]);

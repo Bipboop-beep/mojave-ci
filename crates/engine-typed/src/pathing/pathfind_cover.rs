@@ -34,8 +34,6 @@ const FLOAT_MAXIMUM: u32 = 0x0106_cb30;
 
 /// `cdecl (block)`: frees a block.
 const MEMORY_FREE: u32 = 0x0040_1030;
-/// `ECX` = location: `PathingLocation::~PathingLocation`.
-const LOCATION_DESTRUCT: u32 = 0x004f_f7e0;
 /// `ECX` = point: the `NiPoint3` constructor (does nothing).
 const POINT3_DEFAULT_CONSTRUCTOR: u32 = 0x0068_15c0;
 /// `ECX` = time stamp, stack (value): stores the value (`CombatTimeStamp` constructor).
@@ -194,7 +192,11 @@ pub fn fn_006d3280(e: &mut Engine, this: Ptr<CoverReservationInfo>) -> Ptr<Cover
 // Superseded at 006d32c0 by pathfind_cover_objects::cover_location_destruct (kept for its callers).
 /// Destructor of `PathingCoverLocation`: destroys the `PathingLocation` base.
 pub fn fn_006d32c0(e: &mut Engine, this: Ptr<PathingCoverLocation>) {
-    e.call(LOCATION_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_f7e0,
+        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(this))
+    );
 }
 
 // Superseded at 006d32e0 by pathfind_cover_objects::combat_cover_search_info_new (kept for its callers).

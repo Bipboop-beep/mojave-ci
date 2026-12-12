@@ -1191,13 +1191,7 @@ fn fn_00452ff0_loads_the_grid_array() {
     Diff::new(entry!(0x0045_2ff0, tes::tes_grid_array_load(Ptr<tes::TES>)))
         .family(&CELL_REFS)
         .goes_by_address(&[0x0055_9450])
-        .translation_calls_plainly(&[
-            0x0045_34f0,
-            0x0045_1a50,
-            0x0045_0fd0,
-            0x0045_1570,
-            0x0045_1520,
-        ])
+        .translation_calls_plainly(&[0x0045_34f0, 0x0045_1a50, 0x0045_1570])
         .goes_by_address(&[
             0x0040_4eb0,
             0x0040_4ee0,
@@ -1864,7 +1858,7 @@ fn fn_00453dc0_switches_the_loaded_cell() {
 fn fn_00454450_leaves_the_interior() {
     Diff::new(entry!(0x0045_4450, tes::fn_00454450(Ptr<tes::TES>, Ptr)))
         .family(&CELL_REFS)
-        .translation_calls_plainly(&[0x0045_1900, 0x0045_1590, 0x0045_1cf0])
+        .translation_calls_plainly(&[0x0045_1900, 0x0045_1cf0])
         .goes_by_address(&[
             0x008d_8520,
             0x0055_9450,

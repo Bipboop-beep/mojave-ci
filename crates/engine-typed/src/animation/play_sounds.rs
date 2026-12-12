@@ -30,11 +30,6 @@ const DATA_HANDLER: u32 = 0x011c_3f2c;
 const DEFAULT_POSITION: u32 = 0x011f_426c;
 const STRCHR: u32 = 0x0043_b9d0;
 const COPY_STRING: u32 = 0x0040_46f0;
-/// The window's begin and end, the text keys, a key's time, its text, the fixed string's
-/// characters, the sound by name, the actor's node, the audio object, the moving-sound stop, the
-/// hit shader, the sound's data and flags, the position test, the handle by numeric id, its
-/// assignment, its node and position setters and its 3D flag.
-const WINDOW_BEGIN: u32 = 0x0050_7b00;
 const KEY_TEXT: u32 = 0x0071_7e50;
 const FIXED_STRING_CHARS: u32 = 0x0043_b1b0;
 const SOUND_BY_NAME: u32 = 0x0046_16c0;
@@ -51,7 +46,6 @@ const FIXED_STRING_MAKE: u32 = 0x0043_8170;
 const FIXED_STRING_FREE: u32 = 0x0043_81b0;
 /// The tail's checks: a sequence's word, a time and something else.
 const AFTER_KEYS: u32 = 0x0059_bb30;
-const OTHER: u32 = 0x0050_8100;
 
 /// The frame's size below EBP; every address-taken local lives at `frame + FRAME - offset`.
 const FRAME: u32 = 0x1c0;
@@ -111,7 +105,11 @@ pub fn play_sounds(e: &mut Engine, sequence: Ptr, actor: Ptr) -> bool {
         0x0059_8040,
         crate::forms::media::level_float(e, crate::word_as(sequence))
     ));
-    let other = e.call(OTHER, &args![sequence]).f64();
+    let other = f64::from(typed_call!(
+        crate::forms::FAMILY,
+        0x0050_8100,
+        crate::forms::fields::read_f32_00508100(e, crate::word_as(sequence))
+    ));
     fpu_compare(other, end) & 0x41 != 0
 }
 
@@ -119,7 +117,11 @@ pub fn play_sounds(e: &mut Engine, sequence: Ptr, actor: Ptr) -> bool {
 /// EBP)`.
 fn keys(e: &mut Engine, sequence: Ptr, actor: Ptr, at: &dyn Fn(u32) -> u32) {
     let begin_bits = {
-        let value = e.call(WINDOW_BEGIN, &args![sequence]).f64();
+        let value = f64::from(typed_call!(
+            crate::forms::FAMILY,
+            0x0050_7b00,
+            crate::forms::fields::read_f32_00507b00(e, crate::word_as(sequence))
+        ));
         x87_store32(value)
     };
     let end_bits = {

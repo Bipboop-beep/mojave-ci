@@ -42,6 +42,7 @@ pub mod concussion_effect;
 pub mod cure_effect;
 pub mod darkness_effect;
 pub mod demoralize_effect;
+pub mod destroy;
 pub mod detect_life_effect;
 pub mod disintegrate_armor_effect;
 pub mod disintegrate_weapon_effect;
@@ -156,6 +157,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(telekinesis_effect::funcs());
     all.extend(turn_undead_effect::funcs());
     all.extend(value_modifier_effect::funcs());
+    all.extend(destroy::funcs());
     all.extend(fields::funcs());
     all
 }

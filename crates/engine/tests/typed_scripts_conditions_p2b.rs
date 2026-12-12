@@ -76,7 +76,6 @@ const CALLEES: &[u32] = &[
     0x0057_30d0,
     0x0057_3110,
     0x0058_0060,
-    0x005d_43c0,
     0x0058_cba0,
     0x005f_65d0,
     0x0070_3c00,
@@ -407,7 +406,6 @@ fn fn_005a2e20_is_the_translation() {
         set_trace(e, case.word(2) != 0);
         e.set_global::<u32>(PLAYER, SECOND);
         e.mem.set_u32(SECOND + 0x20, BASE);
-        set_answer(e, 0x005d_43c0, EXTRA);
         set_answer(e, 0x0041_8660, if case.word(1) != 0 { BASE } else { FORM });
         let form = if case.word(0) != 0 { BASE } else { 0 };
         vec![REF, form, 0, result(e)]
@@ -494,7 +492,6 @@ fn script_get_friend_hit_condition_function_is_the_translation() {
         set_slot(e, 0x100, case.word(0));
         object(e, SECOND, 0x3b);
         e.set_global::<u32>(PLAYER, SECOND);
-        set_answer(e, 0x005d_43c0, EXTRA);
         set_answer(e, 0x0042_2640, 3 * case.word(1));
         vec![REF, 0, 0, result(e)]
     })
@@ -1209,7 +1206,6 @@ fn script_get_killer_object_condition_function_is_the_translation() {
         set_slot(e, 0x100, 1);
         set_slot(e, 0x22c, 1);
         e.mem.set_u32(REF + 0x68, PROCESS);
-        set_answer(e, 0x005d_43c0, EXTRA);
         set_answer(e, 0x0042_e8c0, EXTRA);
         set_answer(e, 0x0082_5c00, if case.word(0) != 0 { NODE } else { 0 });
         set_answer(e, 0x005f_65d0, case.word(1));

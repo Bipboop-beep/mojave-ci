@@ -56,7 +56,6 @@ const STREAM_READ_LINK_IDS: u32 = 0x00a6_4670;
 /// The Havok list shape's constructor (`00d5e750`, `(array, count)`), and its flag getter
 /// (`00d5e0c0`, a byte at `+0x40`).
 const HK_LIST_CONSTRUCT: u32 = 0x00d5_e750;
-const HK_LIST_FLAG: u32 = 0x00d5_e0c0;
 /// `hkReferencedObject::removeReference` (`00c905b0`).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// Imports: `InterlockedIncrement` and `InterlockedDecrement` (stdcall, one argument).
@@ -540,7 +539,11 @@ pub fn bhk_convex_list_shape_copy_cinfo(e: &mut Engine, this: Ptr, cinfo: u32) {
     let flag = if list == 0 {
         0
     } else {
-        e.call(HK_LIST_FLAG, &args![list]).u8()
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00d5_e0c0,
+            crate::havok::fields::read_u8_00d5e0c0(e, crate::word_as(list))
+        )
     };
     e.mem.set_u8(cinfo + 8, flag);
     let count = child_count(e, this);

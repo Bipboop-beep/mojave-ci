@@ -219,7 +219,7 @@ pub fn fn_007fa8d0(e: &mut Engine, this: Ptr, hide: u8) {
 /// `FORenderedMenu`'s scalar deleting destructor (`thiscall`, `RET 4`): the destructor
 /// (`007fad10`), then the block freed when bit 0 of `flags` is set. Answers `this`.
 pub fn fn_007face0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_007fad10(e, this);
+    e.call(0x007f_ad10, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }

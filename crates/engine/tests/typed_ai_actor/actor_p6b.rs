@@ -236,7 +236,6 @@ fn stand_ins(e: &mut Engine) {
         })
     });
     e.register(0x0050_0940, |_, a| ret(a[0] + 0x18));
-    e.register(0x009e_32d0, |_, a| ret(a[0]));
     e.register(0x006a_7f50, |e, a| float(e.mem.f32(a[0])));
     e.register(0x0045_bb80, |_, a| ret(a[0] + 0x8c));
     e.register(0x0043_6aa0, |_, a| ret(a[0] + 0x30));

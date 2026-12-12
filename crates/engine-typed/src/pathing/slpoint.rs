@@ -25,12 +25,8 @@ use engine_core::{args, typed_call, Engine};
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// The vtable of `NavMeshSearchSLPoint` (`0106b96c`, stored by its destructor).
 const SL_POINT_VTABLE: u32 = 0x0106_b96c;
-/// `004ff7e0`: the `PathingLocation` destructor body.
-const LOCATION_DTOR: u32 = 0x004f_f7e0;
 /// `006abde0`, `006abc50`: the link and node scrap arrays' destructor bodies.
 const LINK_SCRAP_DTOR: u32 = 0x006a_bde0;
-/// `009b0bd0`, `006d2c40`, `006d2c20`: three floats of the request (ST0).
-const REQUEST_BASE: u32 = 0x009b_0bd0;
 /// `0053d1a0`: `NiPoint3::UnitCross` (`RET 8`: out, other).
 const UNIT_CROSS: u32 = 0x0053_d1a0;
 /// The vector (`011a9484`) the segment is crossed with.
@@ -99,14 +95,22 @@ fn take_request(e: &mut Engine, this: u32, request: u32) {
             Ptr::<PathingLocation>::new(goal)
         )
     );
-    let base_range = e.call(REQUEST_BASE, &args![request]).f64();
+    let base_range = f64::from(typed_call!(
+        crate::ai::FAMILY,
+        0x009b_0bd0,
+        crate::ai::fields::read_f32_009b0bd0(e, crate::word_as(request))
+    ));
     e.mem.set_u32(this + BASE_DISTANCE, x87_store32(base_range));
     let outer = f64::from(typed_call!(
         FAMILY,
         0x006d_2c40,
         super::pathfind_accessors::max_distance(e, Ptr::new(request))
     ));
-    let base_range = e.call(REQUEST_BASE, &args![request]).f64();
+    let base_range = f64::from(typed_call!(
+        crate::ai::FAMILY,
+        0x009b_0bd0,
+        crate::ai::fields::read_f32_009b0bd0(e, crate::word_as(request))
+    ));
     e.mem
         .set_u32(this + FAR_DISTANCE, x87_store32(x87_add(base_range, outer)));
     let inner = f64::from(typed_call!(
@@ -114,7 +118,11 @@ fn take_request(e: &mut Engine, this: u32, request: u32) {
         0x006d_2c20,
         super::pathfind_accessors::min_distance(e, Ptr::new(request))
     ));
-    let base_range = e.call(REQUEST_BASE, &args![request]).f64();
+    let base_range = f64::from(typed_call!(
+        crate::ai::FAMILY,
+        0x009b_0bd0,
+        crate::ai::fields::read_f32_009b0bd0(e, crate::word_as(request))
+    ));
     e.mem.set_u32(
         this + NEAR_DISTANCE,
         x87_store32(x87_add(base_range, inner)),
@@ -130,7 +138,11 @@ fn take_request(e: &mut Engine, this: u32, request: u32) {
 /// Destroys the locations `006ac8b0` has made, in the order given.
 fn destroy_locations(e: &mut Engine, locations: &[u32]) {
     for location in locations {
-        e.call(LOCATION_DTOR, &args![*location]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_f7e0,
+            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(*location))
+        );
     }
 }
 
@@ -150,7 +162,11 @@ fn holder_drop(e: &mut Engine, holder: u32) {
 /// (+0x20A4, `004ff7e0`), then the `NavMeshSearch` base (`006a6b00`).
 pub fn sl_point_dtor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), SL_POINT_VTABLE);
-    e.call(LOCATION_DTOR, &args![this.addr() + TARGET_LOCATION]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_f7e0,
+        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(this.addr() + TARGET_LOCATION))
+    );
     typed_call!(
         crate::pathing::FAMILY,
         0x006a_6b00,

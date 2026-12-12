@@ -687,7 +687,11 @@ fn explosion_and_debris(e: &mut Engine, this: u32, part_data: u32, transform: u3
             0x0056_7400,
             crate::cell_refs::refr_ownership::scale(e, crate::word_as(this))
         ));
-        let part_scale = e.call(0x0064_47b0, &args![part_data]).f64();
+        let part_scale = f64::from(typed_call!(
+            crate::forms::FAMILY,
+            0x0064_47b0,
+            crate::forms::fields::read_f32_006447b0(e, crate::word_as(part_data))
+        ));
         let scale = x87_quiet_bits(x87_store32(x87_mul(part_scale, actor_scale)));
         let count = typed_call!(FAMILY, 0x008b_6220, part_byte_78(e, Ptr::new(part_data)));
         let place = parent_cell(e, this);
@@ -724,7 +728,11 @@ fn sound_effects(
             crate::forms::run_005e::impact_set_id(e, crate::word_as(part_data))
         )
     } else {
-        e.call(0x004f_d400, &args![part_data]).u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_d400,
+            crate::forms::fields::read_u32_004fd400(e, crate::word_as(part_data))
+        )
     };
     let sound = if kind != 0 {
         let form = base_form(e, this);
@@ -1045,7 +1053,11 @@ pub fn unhide_dismembered_limb(e: &mut Engine, this: Ptr, part_index: u32, limb:
 /// ([`add_limb_velocity`]). The frame is the exe's 0x70 bytes.
 pub fn update_dismembered_limb_vel(e: &mut Engine, this: Ptr) {
     let this = this.addr();
-    let list = e.call(0x005d_43c0, &args![this]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+    );
     let record = typed_call!(
         extra_data::FAMILY,
         0x0042_e8c0,
@@ -1105,7 +1117,11 @@ pub fn update_dismembered_limb_vel(e: &mut Engine, this: Ptr) {
 /// children's collision is enabled again (`00c6a200`, and the cell's havok world's slot `0xd0`).
 pub fn clear_dismembered_limbs(e: &mut Engine, this: Ptr) {
     let this = this.addr();
-    let list = e.call(0x005d_43c0, &args![this]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+    );
     typed_call!(
         extra_data::FAMILY,
         0x0042_e8e0,
@@ -1221,7 +1237,11 @@ pub fn clear_dismembered_limbs(e: &mut Engine, this: Ptr) {
 /// locals sit in a 0x78-byte frame.
 pub fn create_dismembered_limbs(e: &mut Engine, this: Ptr) {
     let this = this.addr();
-    let list = e.call(0x005d_43c0, &args![this]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+    );
     let record = typed_call!(
         extra_data::FAMILY,
         0x0042_e8c0,

@@ -193,9 +193,6 @@ const RAY_SET_IGNORED: u32 = 0x0050_0a20;
 /// second on the shooter, the third on `this`).
 const RAY_VALUE: u32 = 0x004a_4240;
 const OWN_VALUE: u32 = 0x0064_5ce0;
-/// `00979260`, `00508070` (unnamed): `thiscall`; floats in `ST0`.
-const LENGTH_TOTAL: u32 = 0x0097_9260;
-const LENGTH_USED: u32 = 0x0050_8070;
 /// `004a3f70`, `004a3da0`, `007f68a0`, `004a3fb0` (unnamed): `thiscall`, one word each
 /// (`RET 4`); set the ray's filter, start, end and collector.
 const RAY_SET_FILTER: u32 = 0x004a_3f70;
@@ -427,8 +424,16 @@ pub fn ray_test(e: &mut Engine, this: Ptr) -> bool {
                 crate::word_as(last)
             )
         );
-        let full = e.call(LENGTH_TOTAL, &args![this]).f64();
-        let used = e.call(LENGTH_USED, &args![this]).f64();
+        let full = f64::from(typed_call!(
+            super::FAMILY,
+            0x0097_9260,
+            super::fields::read_f32_00979260(e, crate::word_as(this))
+        ));
+        let used = f64::from(typed_call!(
+            crate::forms::FAMILY,
+            0x0050_8070,
+            crate::forms::fields::read_f32_00508070(e, crate::word_as(this))
+        ));
         let length = x87_store32(x87_sub(full, used));
         let scaled = e
             .call(

@@ -350,7 +350,7 @@ pub fn fn_00995780(e: &mut Engine, this: Ptr, step: u32, value: u32, third: u32)
     e.mem.set_u32(me, step);
     e.mem.set_u32(me.wrapping_add(4), third);
     e.mem.set_u32(me.wrapping_add(8), value);
-    fn_00995760(e, this.byte_add(0xc));
+    e.call(0x0099_5760, &engine_core::args![this.byte_add(0xc)]);
     this
 }
 
@@ -706,8 +706,8 @@ pub fn fn_00995aa0(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(tv + 4, TREE_LAST);
         e.mem.set_u32(tv + 8, TREE_ITEM_MASK);
         let mut root = 0u32;
-        let planner = Ptr::new(e.mem.u32(me.wrapping_add(0x30)));
-        let mut node = fn_009962d0(e, planner);
+        let planner: Ptr = Ptr::new(e.mem.u32(me.wrapping_add(0x30)));
+        let mut node = e.call(0x0099_62d0, &engine_core::args![planner]).u32();
         while node != 0 {
             if e.call(NODE_PARENT, &args![node]).u32() == 0 {
                 root = node;
@@ -715,8 +715,8 @@ pub fn fn_00995aa0(e: &mut Engine, this: Ptr) {
             }
             node = e.call(NODE_PARENT, &args![node]).u32();
         }
-        let planner = Ptr::new(e.mem.u32(me.wrapping_add(0x30)));
-        let world = fn_00995db0(e, planner);
+        let planner: Ptr = Ptr::new(e.mem.u32(me.wrapping_add(0x30)));
+        let world = e.call(0x0099_5db0, &engine_core::args![planner]).u32();
         let window = me.wrapping_add(0xc);
         let top = |e: &mut Engine, title: u32, param: u32| {
             e.mem.set_u32(tv, TREE_ROOT);
@@ -1162,7 +1162,7 @@ pub fn combat_planner_get_node_connections(e: &mut Engine, this: Ptr, node: Ptr,
                             let state = e.mem.u32(n.wrapping_add(8));
                             value = e.call(0x0098_4470, &args![state, value]).u32();
                         }
-                        fn_00995760(e, Ptr::new(f));
+                        e.call(0x0099_5760, &engine_core::args![Ptr::<()>::new(f)]);
                         let holder = e.mem.u32(me.wrapping_add(0x2058));
                         let object = e.call(0x005e_3fc0, &args![holder]).u32();
                         e.call(0x006e_cd40, &args![object, f]);

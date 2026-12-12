@@ -294,7 +294,7 @@ pub fn fn_004aa5d0(e: &mut Engine, this: Ptr<BGSTextureUseMap>) {
 /// The scalar deleting destructor of `TEX_USER_DATA`: the destructor body,
 /// then the block is freed when bit 0 of `flags` is set.
 pub fn fn_004aa650(e: &mut Engine, this: Ptr<TEX_USER_DATA>, flags: u32) -> Ptr<TEX_USER_DATA> {
-    fn_004aa680(e, this);
+    e.call(0x004a_a680, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

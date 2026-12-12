@@ -90,9 +90,6 @@ const LOW_LOD_FORMAT: u32 = 0x0106_57d8;
 const MESHES_FORMAT: u32 = 0x0101_9710;
 const DETAIL_DDX: u32 = 0x0106_57c4;
 const DETAIL_DDS: u32 = 0x0106_57b0;
-/// The renderer (cdecl, none) and its finish (`thiscall`); the geometry's `0043fad0`, its
-/// shader's `004030b0`, its property (`thiscall`: the index) and `004410f0` (`thiscall`, one word).
-const RENDERER: u32 = 0x0043_c4b0;
 const RENDERER_FINISH: u32 = 0x00e7_4120;
 const GEOMETRY_DECLINES: u32 = 0x0043_fad0;
 const GEOMETRY_SHADER: u32 = 0x0040_30b0;
@@ -570,11 +567,19 @@ pub fn precache_geometry(e: &mut Engine, object: u32, _unused: u32, a3: u32) {
     if shader == 0 {
         return;
     }
-    let renderer = e.call(RENDERER, &args![]).u32();
+    let renderer = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_c4b0,
+        crate::cell_refs::fields::read_u32_0043c4b0(e)
+    );
     let property = e.call(GEOMETRY_PROPERTY, &args![geometry, 3u32]).u32();
     let value = e.vcall(shader, 0x118, &args![geometry, property]).u32();
     e.vcall(renderer, 0xec, &args![geometry, 0u32, 0u32, value]);
-    let renderer = e.call(RENDERER, &args![]).u32();
+    let renderer = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_c4b0,
+        crate::cell_refs::fields::read_u32_0043c4b0(e)
+    );
     e.call(RENDERER_FINISH, &args![renderer]);
 }
 

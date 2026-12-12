@@ -526,7 +526,7 @@ pub fn computers_menu_get_class(_e: &mut Engine, _this: Ptr) -> u32 {
 /// destructor (`00757a50`), then `operator delete` when bit 0 of `flags` is set. Returns
 /// `this`.
 pub fn computers_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00757a50(e, this);
+    e.call(0x0075_7a50, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -581,7 +581,7 @@ pub fn fn_00757a50(e: &mut Engine, this: Ptr) {
 /// (`FinishIntro`) for an unlocked terminal, prepares the menu and returns the file's tile.
 /// A file whose menu is of another class is deleted when its menu has a tile; 0 is returned.
 pub fn computers_menu_create(e: &mut Engine, reference: u32) -> u32 {
-    let class = fn_00757e20(e);
+    let class = e.call(0x0075_7e20, &[]).u32();
     let old = e.call(TILE_GET_MENU_BY_CLASS, &args![class]).u32();
     if old != 0 {
         e.vcall(old, 0, &args![1u32]);
@@ -589,7 +589,9 @@ pub fn computers_menu_create(e: &mut Engine, reference: u32) -> u32 {
     let colors = e.call(COLOR_MANAGER, &args![]).u32();
     e.call(COLOR_GET, &args![colors, 3u32, SAVE_COLOR]);
     let terminal = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-    if fn_00757e80(e, Ptr::new(terminal)) {
+    if e.call(0x0075_7e80, &engine_core::args![Ptr::<()>::new(terminal)])
+        .bool()
+    {
         e.with_stack(0x10, |e, color| {
             let one = 1.0f32.to_bits();
             let made = e
@@ -608,7 +610,7 @@ pub fn computers_menu_create(e: &mut Engine, reference: u32) -> u32 {
     let reader = e.call(TILE_READER, &args![interface]).u32();
     let tile = e.call(TILE_READ_FILE, &args![reader, MENU_FILE]).u32();
     let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
-    if menu != 0 && e.vcall(menu, 0x34, &args![]).u32() == fn_00757e20(e) {
+    if menu != 0 && e.vcall(menu, 0x34, &args![]).u32() == e.call(0x0075_7e20, &[]).u32() {
         e.call(MENU_SET_MENU_TILE, &args![menu, tile, 0u32]);
         e.set_global(MENU_SINGLETON, menu);
         let missing = e.with_stack(4, |e, index| {
@@ -634,7 +636,7 @@ pub fn computers_menu_create(e: &mut Engine, reference: u32) -> u32 {
         if set_depth {
             e.call(TILE_SET_FLOAT, &args![tile, TRAIT_DEPTH, depth, 1u32]);
         }
-        let class = fn_00757e20(e);
+        let class = e.call(0x0075_7e20, &[]).u32();
         let interface = e.call(INTERFACE_MANAGER, &args![]).u32();
         let shown = e
             .call(
@@ -876,10 +878,15 @@ pub fn computers_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
                     let function = word(e, this, kind.wrapping_mul(4).wrapping_add(0xec));
                     e.call(function, &args![this, note]);
                 }
-                let shows = fn_00758390(e, Ptr::new(item));
+                let shows = e
+                    .call(0x0075_8390, &engine_core::args![Ptr::<()>::new(item)])
+                    .bool();
                 e.set_global(NOTE_SHOWN_011D93C0, u8::from(shows));
                 note_shown = true;
-            } else if fn_00758390(e, Ptr::new(item)) {
+            } else if e
+                .call(0x0075_8390, &engine_core::args![Ptr::<()>::new(item)])
+                .bool()
+            {
                 fn_007586e0(e, Ptr::new(this), 0);
             }
         }
@@ -1110,7 +1117,9 @@ pub fn fn_007586e0(e: &mut Engine, this: Ptr, push: u8) {
                 set_int(e, tile, enabled, 0);
                 let slot = node_item(e, node);
                 let item = e.mem.u32(slot);
-                let visited = fn_00758a60(e, Ptr::new(item));
+                let visited = e
+                    .call(0x0075_8a60, &engine_core::args![Ptr::<()>::new(item)])
+                    .bool();
                 set_int(e, tile, TRAIT_0XFD6, u32::from(visited) + 1);
                 let slot = node_item(e, node);
                 let item = e.mem.u32(slot);
@@ -1360,7 +1369,10 @@ pub fn fn_007590c0(e: &mut Engine, this: Ptr, note: u32) {
     let font_index = e.call(FTOL, &args![font_number]).u32().wrapping_sub(1);
     let fonts = e.call(FONT_MANAGER, &args![]).u32();
     let font = e.call(FONT_MANAGER_FONT, &args![fonts, font_index]).u32();
-    let line_height = f64::from(fn_00759450(e, Ptr::new(font)));
+    let line_height = f64::from(
+        e.call(0x0075_9450, &engine_core::args![Ptr::<()>::new(font)])
+            .f32(),
+    );
     // `FDIVR` then `FSUBR`, both on doubles the code stored: `available - extent / height`.
     let lines = x87_sub(available, x87_div(extent, line_height));
     let lines = e.call(FTOL, &args![lines]).u32().wrapping_add(1);
@@ -1415,7 +1427,9 @@ pub fn fn_00759470(e: &mut Engine, this: Ptr, note: u32) {
     let tile = word(e, this, 0x60);
     set_int(e, tile, TRAIT_VISIBLE, 0);
     let terminal = word(e, this, 0xa8);
-    if fn_00759540(e, Ptr::new(terminal)) {
+    if e.call(0x0075_9540, &engine_core::args![Ptr::<()>::new(terminal)])
+        .bool()
+    {
         let tile = word(e, this, 0x44);
         set_int(e, tile, TRAIT_VISIBLE, 0);
         let tile = word(e, this, 0x64);
@@ -1456,7 +1470,9 @@ pub fn computers_menu_redisplay(e: &mut Engine, tile: u32, item: u32) {
             )
             .bool()
         {
-            if fn_00758a60(e, Ptr::new(item)) {
+            if e.call(0x0075_8a60, &engine_core::args![Ptr::<()>::new(item)])
+                .bool()
+            {
                 state = 2;
                 fn_007583b0(e, Ptr::new(item), 0);
             }
@@ -1538,7 +1554,7 @@ pub fn fn_00759780(e: &mut Engine) {
 /// `RET 4`): the destructor (`007597f0`), then `operator delete` when bit 0 of `flags` is set.
 /// Returns `this`.
 pub fn fn_007597c0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_007597f0(e, this);
+    e.call(0x0075_97f0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -1611,7 +1627,10 @@ pub fn computers_menu_animating_text_manager_update(e: &mut Engine, this: Ptr) {
         && now(e) > e.global::<u32>(NEXT_ITEM_TIME_011D93D4)
     {
         let item = head_item(e, this);
-        if fn_00759d80(e, Ptr::new(item)) == 0 {
+        if e.call(0x0075_9d80, &engine_core::args![Ptr::<()>::new(item)])
+            .u8()
+            == 0
+        {
             reached_item = true;
             break;
         }
@@ -2177,7 +2196,7 @@ pub fn list_box_terminal_menu_item_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_0075a060(e, this);
+    e.call(0x0075_a060, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

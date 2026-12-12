@@ -105,7 +105,7 @@ pub fn patrol_actor_package_data_scalar_deleting_destructor(
     this: Ptr<PatrolActorPackageData>,
     flags: u32,
 ) -> Ptr<PatrolActorPackageData> {
-    fn_009f2a70(e, this);
+    e.call(0x009f_2a70, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }

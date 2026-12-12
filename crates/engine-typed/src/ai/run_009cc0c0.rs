@@ -17,8 +17,6 @@ use engine_core::{args, typed_call, Engine};
 
 /// `009ca680` (unnamed): the base constructor (`ECX` only).
 const BASE_CONSTRUCT: u32 = 0x009c_a680;
-/// `009ca6c0` (unnamed, `combatprocedure`): the base destructor (`ECX` only).
-const BASE_DESTRUCT: u32 = 0x009c_a6c0;
 /// The `CombatProcedureAttackMelee` vtable (`01090c04`, RTTI `.?AVCombatProcedureAttackMelee@@`).
 const VTABLE: u32 = 0x0109_0c04;
 /// `00906f60` (unnamed): stores 0.0 in the two floats at `this` (`ECX` only).
@@ -40,7 +38,11 @@ const SET_TIME_STAMP: u32 = 0x0043_5de0;
 /// then hands it to the base destructor `009ca6c0`.
 pub fn destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(BASE_DESTRUCT, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x009c_a6c0,
+        super::fields::write_u32_009ca6c0(e, crate::word_as(this))
+    );
 }
 
 // Typed from 009cc0c0

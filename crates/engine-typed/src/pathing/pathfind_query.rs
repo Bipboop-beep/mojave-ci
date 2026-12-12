@@ -33,8 +33,6 @@ const PATHFIND_SOURCE_FILE_NAME: u32 = 0x0106_cb70;
 /// `ECX` = location, stack (position, navmesh info, triangle `u16`): constructs a location on a
 /// navmesh triangle.
 const LOCATION_CONSTRUCT_FROM_MESH_POINT: u32 = 0x006d_d010;
-/// `ECX` = location: its destructor.
-const LOCATION_DESTRUCT: u32 = 0x004f_f7e0;
 /// `ECX` = location, stack (flag): `PathingLocation::ResolveNavMeshInfo` (Xbox PDB), returns
 /// whether the location has navmesh info.
 const LOCATION_RESOLVE_NAVMESH_INFO: u32 = 0x006d_d6f0;
@@ -231,7 +229,11 @@ pub fn pathing_find_closest_point_on_navmesh(
             )
         {
             copy_words(e, out.addr(), point.addr(), 3);
-            e.call(LOCATION_DESTRUCT, &args![location]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004f_f7e0,
+                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+            );
             scope_leave(e, timer);
             return true;
         }
@@ -271,7 +273,11 @@ pub fn pathing_find_closest_point_on_navmesh(
                     0x0042_fa40,
                     extra_data::arrays::navmesh_ptr_drop(e, holder)
                 );
-                e.call(LOCATION_DESTRUCT, &args![location]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x004f_f7e0,
+                    crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+                );
                 scope_leave(e, timer);
                 return true;
             }
@@ -281,7 +287,11 @@ pub fn pathing_find_closest_point_on_navmesh(
                 extra_data::arrays::navmesh_ptr_drop(e, holder)
             );
         }
-        e.call(LOCATION_DESTRUCT, &args![location]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_f7e0,
+            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+        );
         scope_leave(e, timer);
         false
     })
@@ -390,7 +400,11 @@ fn find_point_on_nav_mesh<R: Real>(
                 0x0042_fa40,
                 extra_data::arrays::navmesh_ptr_drop(e, holder)
             );
-            e.call(LOCATION_DESTRUCT, &args![location]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004f_f7e0,
+                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+            );
             return true;
         }
         let navmesh = holder_mesh(e, holder);
@@ -424,7 +438,11 @@ fn find_point_on_nav_mesh<R: Real>(
                     0x0042_fa40,
                     extra_data::arrays::navmesh_ptr_drop(e, holder)
                 );
-                e.call(LOCATION_DESTRUCT, &args![location]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x004f_f7e0,
+                    crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+                );
                 return false;
             }
             let navmesh = holder_mesh(e, holder);
@@ -446,7 +464,11 @@ fn find_point_on_nav_mesh<R: Real>(
             0x0042_fa40,
             extra_data::arrays::navmesh_ptr_drop(e, holder)
         );
-        e.call(LOCATION_DESTRUCT, &args![location]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_f7e0,
+            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+        );
         true
     })
 }
@@ -913,7 +935,11 @@ pub fn fn_006d74c0(
                     0x006d_cce0,
                     super::location::assign(e, result.cast(), Ptr::<PathingLocation>::new(built))
                 );
-                e.call(LOCATION_DESTRUCT, &args![place]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x004f_f7e0,
+                    crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(place))
+                );
             }
             true
         } else {

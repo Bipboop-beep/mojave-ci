@@ -50,8 +50,6 @@ const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_CHUNK_SIZE: u32 = 0x25c;
 /// JIP LN NVSE's G52 seam in the reader (a fix row): the address the translation checks.
 const G52_SITE: u32 = 0x005a_64d7;
-/// The form data `00504e60` gives, its threshold at +0x28.
-const FORM_DATA: u32 = 0x0050_4e60;
 const THRESHOLD: u32 = 0x28;
 /// The `double` 0.25 at `010290b0` the stepped thresholds scale by.
 const STEP: u32 = 0x0102_90b0;
@@ -59,8 +57,6 @@ const STEP: u32 = 0x0102_90b0;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TESFORM_TYPE: u32 = 0x0118_3028;
 const GLOBAL_TYPE: u32 = 0x0118_3ad4;
-/// The global's type byte and value getters (`00529ea0`, `00526ac0`, thiscall).
-const GLOBAL_TYPE_OF: u32 = 0x0052_9ea0;
 const GLOBAL_VALUE_OF: u32 = 0x0052_6ac0;
 
 // Typed from 005a6150
@@ -95,7 +91,11 @@ pub fn count_steps(e: &mut Engine, _reference: Ptr, form: Ptr, _param2: u32, res
         let item = e.mem.u32(at);
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form));
         if e.mem.u32(item) == id {
-            let data = e.call(FORM_DATA, &args![form]).u32();
+            let data = typed_call!(
+                crate::forms::FAMILY,
+                0x0050_4e60,
+                crate::forms::fields::member_address_00504e60(e, crate::word_as(form))
+            );
             let threshold = e.mem.i32(data + THRESHOLD);
             let at = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             let item = e.mem.u32(at);
@@ -291,7 +291,11 @@ pub fn copy(e: &mut Engine, this: Ptr, source: u32) {
         0x0048_51b0,
         tesform::copy_all_components(e, this.addr(), source)
     );
-    let kind = e.call(GLOBAL_TYPE_OF, &args![other]).u8();
+    let kind = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0052_9ea0,
+        crate::cell_refs::fields::read_u8_00529ea0(e, crate::word_as(other))
+    );
     e.mem.set_u8(this.addr() + TYPE, kind);
     let value = e.call(GLOBAL_VALUE_OF, &args![other]).f64();
     e.mem.set_u32(this.addr() + VALUE, x87_store32(value));
@@ -318,8 +322,16 @@ pub fn compare(e: &mut Engine, this: Ptr, form: u32) -> bool {
     {
         return true;
     }
-    let mine = e.call(GLOBAL_TYPE_OF, &args![this]).u8();
-    let theirs = e.call(GLOBAL_TYPE_OF, &args![other]).u8();
+    let mine = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0052_9ea0,
+        crate::cell_refs::fields::read_u8_00529ea0(e, crate::word_as(this))
+    );
+    let theirs = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0052_9ea0,
+        crate::cell_refs::fields::read_u8_00529ea0(e, crate::word_as(other))
+    );
     if mine != theirs {
         return true;
     }

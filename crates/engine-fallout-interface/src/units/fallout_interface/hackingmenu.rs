@@ -463,7 +463,7 @@ pub fn hacking_menu_scalar_deleting_destructor(
     this: Ptr<HackingMenu>,
     flags: u32,
 ) -> Ptr<HackingMenu> {
-    hacking_menu_destructor(e, this);
+    e.call(0x0076_58e0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -529,7 +529,7 @@ pub fn hacking_menu_destructor(e: &mut Engine, this: Ptr<HackingMenu>) {
 /// destructor (`0076b560`) and, when bit 0 of `flags` is set, frees the
 /// object. Returns `this`.
 pub fn fn_00765b50(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0076b560(e, this);
+    e.call(0x0076_b560, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -1567,7 +1567,7 @@ pub fn hacking_menu_do_idle(e: &mut Engine, this: Ptr<HackingMenu>) {
     if e.mem.u32(base + 0x24) != 1 {
         return;
     }
-    let class = fn_00766a40(e);
+    let class = e.call(0x0076_6a40, &[]).u32();
     if !e.call(IS_TOP_MENU_ID, &args![class]).bool() {
         return;
     }
@@ -3371,7 +3371,7 @@ const INTRO_LINES: [(u32, i32, u8); 14] = [
 /// result is 0.
 // Translation incomplete: 00765b80 - the C++ exception-unwinding frame (FS:[0]) is not translated
 pub fn hacking_menu_create(e: &mut Engine, reference: u32) -> u32 {
-    let class = fn_00766a40(e);
+    let class = e.call(0x0076_6a40, &[]).u32();
     let old = e.call(TILE_GET_MENU_BY_CLASS, &args![class]).u32();
     delete_object(e, old);
     let manager = e.call(INTERFACE_SINGLETON, &args![]).u32();
@@ -3406,7 +3406,7 @@ pub fn hacking_menu_create(e: &mut Engine, reference: u32) -> u32 {
     let menu = e.call(TILE_GET_MENU, &args![root]).u32();
     if menu != 0 {
         let menu_class = e.vcall(menu, 0x34, &args![]).u32();
-        if menu_class == fn_00766a40(e) {
+        if menu_class == e.call(0x0076_6a40, &[]).u32() {
             return finish_hacking_create(e, reference, root, menu, depth);
         }
     }
@@ -3483,7 +3483,7 @@ fn finish_hacking_create(e: &mut Engine, reference: u32, root: u32, menu: u32, d
         let length = e.get(me, HackingMenu::iWordLength);
         let length = e.call(MIN_OF_TWO, &args![0xcu32, length]).u32();
         e.set(me, HackingMenu::iWordLength, length);
-        let class = fn_00766a40(e);
+        let class = e.call(0x0076_6a40, &[]).u32();
         let manager = e.global::<u32>(INTERFACE_MANAGER);
         let tutorial = e
             .call(

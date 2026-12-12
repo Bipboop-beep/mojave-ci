@@ -75,7 +75,6 @@ const GUN_SKILL_VATS: u32 = 0x184;
 /// and the extra data list (`005d43c0`).
 const IS_TARGET_PERCEIVED_AND_HOSTILE: u32 = 0x0093_dee0;
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
-const EXTRA_DATA_LIST: u32 = 0x005d_43c0;
 /// The dialogue package's type.
 const DIALOGUE_PACKAGE: i32 = 0x1c;
 
@@ -102,7 +101,11 @@ fn remove_talking_actor(e: &mut Engine, list: u32) {
 /// `Script::SetActionFlag` (`005ac750`, cdecl, overridable) on `target` with the actor's extra
 /// data list.
 fn set_action_flag(e: &mut Engine, this: u32, target: u32, flag: u32) {
-    let list = e.call(EXTRA_DATA_LIST, &args![this]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+    );
     e.call(0x005a_c750, &args![target, list, flag]);
 }
 
@@ -818,7 +821,11 @@ pub fn reapply_dialogue_package(e: &mut Engine, this: Ptr) {
     }
     let mut current = true;
     let mut target_ok = true;
-    let list = e.call(EXTRA_DATA_LIST, &args![this]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+    );
     remove_talking_actor(e, list);
     // Each callback can replace the process. These three slots load +0x68 directly.
     let current_process =
@@ -848,7 +855,11 @@ pub fn reapply_dialogue_package(e: &mut Engine, this: Ptr) {
                     0x005e_3fa0,
                     crate::forms::run_005e::explosion_id(e, crate::word_as(reference))
                 );
-                let list = e.call(EXTRA_DATA_LIST, &args![holder]).u32();
+                let list = typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005d_43c0,
+                    crate::scripts::fields::member_address_005d43c0(e, crate::word_as(holder))
+                );
                 remove_talking_actor(e, list);
             }
             typed_call!(

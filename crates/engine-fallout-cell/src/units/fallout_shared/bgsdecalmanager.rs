@@ -837,7 +837,7 @@ pub fn bgs_decal_manager_update_simple_decals(e: &mut Engine, this: Ptr<BGSDecal
                 e.call(FINALIZE_GEOMETRY, &args![decal]);
             }
             if e.mem.u8(decal + DECAL_FINISHED) != 0 {
-                if fn_004a0350(e, decal_ptr) != 0 {
+                if e.call(0x004a_0350, &engine_core::args![decal_ptr]).u8() != 0 {
                     let count = e.global::<u32>(DECAL_COUNT).wrapping_add(1);
                     e.set_global(DECAL_COUNT, count);
                     if setting_flag(e, SETTING_DEBUG_LOG) {
@@ -958,7 +958,7 @@ pub fn fn_004a03f0(e: &mut Engine, this: Ptr<BGSDecalManager>) {
 /// body (`004a2cf0`) and frees the emitter when bit 0 of `flags` is set.
 /// Returns `this`.
 pub fn fn_004a0490(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_004a2cf0(e, this);
+    e.call(0x004a_2cf0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -1067,12 +1067,12 @@ pub fn bgs_decal_manager_issue_decal_occlusion_query(
         let node = fn_004a0330(e, decal);
         let target_scale = e.call(TARGET_SCALE, &args![node]).f32();
         let right = ((1.0 / target_scale as f64) * half_width) as f32;
-        let height = fn_004a0d90(e, decal);
+        let height = e.call(0x004a_0d90, &engine_core::args![decal]).f32();
         let half_height = height as f64 / two;
         let node = fn_004a0330(e, decal);
         let target_scale = e.call(TARGET_SCALE, &args![node]).f32();
         let top = ((1.0 / target_scale as f64) * half_height) as f32;
-        let depth = fn_004a0db0(e, decal);
+        let depth = e.call(0x004a_0db0, &engine_core::args![decal]).f32();
         let far = (depth as f64 + e.global::<f64>(FAR_MARGIN)) as f32;
         let frustum = f + FRUSTUM;
         e.call(FRUSTUM_CONSTRUCTOR, &args![frustum, 0u32]);
@@ -1156,7 +1156,7 @@ pub fn bgs_decal_manager_issue_decal_occlusion_query(
 
         if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, this)) == 0 {
             let format = fn_004a0e90(e);
-            let manager = fn_004a0ea0(e);
+            let manager = e.call(0x004a_0ea0, &[]).u32();
             let texture = e
                 .call(
                     CREATE_QUERY_TEXTURE,
@@ -1193,9 +1193,15 @@ pub fn bgs_decal_manager_issue_decal_occlusion_query(
         e.call(0x004a_0fd0, &args![culling, accumulator]);
         let mode = e.call(ACCUMULATOR_MODE, &args![0u32]).u32();
         let accumulator = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, accum_slot));
-        fn_004a1020(e, Ptr::new(accumulator), mode);
+        e.call(
+            0x004a_1020,
+            &engine_core::args![Ptr::<()>::new(accumulator), mode],
+        );
         let accumulator = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, accum_slot));
-        fn_004a1040(e, Ptr::new(accumulator), 0xf);
+        e.call(
+            0x004a_1040,
+            &engine_core::args![Ptr::<()>::new(accumulator), 0xfu32],
+        );
         let node = fn_004a0330(e, decal);
         let camera = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, camera_slot));
         e.call(ACCUMULATE_SCENE, &args![camera, node, culling]);
@@ -2192,7 +2198,7 @@ fn projected_decals(e: &mut Engine, p: u32, target: u32, second: u32) -> Option<
                     0
                 };
                 e.mem.set_u32(p + 0x50, skin_node);
-                let value = fn_004a2c60(e);
+                let value = e.call(0x004a_2c60, &[]).u32();
                 let skin_node = e.mem.u32(p + 0x50);
                 e.call(NODE_SET_VALUE, &args![skin_node, value]);
                 e.vcall(decal_node, 0xdc, &args![e.mem.u32(p + 0x50), 1u32]);
@@ -2842,7 +2848,7 @@ pub fn fn_004a3ae0(e: &mut Engine, this: Ptr) {
 /// base vtable and frees `this` when bit 0 of `flags` is set. Returns
 /// `this`.
 pub fn fn_004a3b00(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_004a3ae0(e, this);
+    e.call(0x004a_3ae0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -2878,7 +2884,7 @@ pub fn fn_004a3b70(e: &mut Engine, this: Ptr) {
 /// the destructor and frees `this` when bit 0 of `flags` is set. Returns
 /// `this`.
 pub fn fn_004a3b90(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_004a3bc0(e, this);
+    e.call(0x004a_3bc0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -2892,7 +2898,7 @@ pub fn fn_004a3b90(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 pub fn fn_004a3bc0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), COLLECTOR_VTABLE);
     fn_004a4440(e, this.byte_add(0x10));
-    fn_004a3ae0(e, this);
+    e.call(0x004a_3ae0, &engine_core::args![this]);
 }
 
 // Translated from 004a4440 (decompiled, FalloutNV.exe 1.4.0.525)

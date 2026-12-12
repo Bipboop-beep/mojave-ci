@@ -456,7 +456,7 @@ pub fn tes_race_get_face_gen_data(
     let text = e.call(STRING_TEXT, &args![FACEGEN_SWITCH]).u32();
     let first = e.mem.u8(text);
     e.mem.set_u8(data + 0xd4, first);
-    let value = fn_00614630(e);
+    let value = e.call(0x0061_4630, &[]).u32();
     e.mem.set_u32(data + 0xe0, value);
     if npc != 0 && !players_own {
         let mut node = e.call(0x0060_2170, &args![npc]).u32();
@@ -589,9 +589,9 @@ pub fn fn_00613c50(
             }
             if npc != 0 && typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, npc)) == 7 {
                 let node = e.mem.u32(biped_out);
-                fn_00613fb0(e, Ptr::new(node), 1);
+                e.call(0x0061_3fb0, &engine_core::args![Ptr::<()>::new(node), 1u8]);
                 let node = e.mem.u32(skinned_out);
-                fn_00613fb0(e, Ptr::new(node), 1);
+                e.call(0x0061_3fb0, &engine_core::args![Ptr::<()>::new(node), 1u8]);
             }
             e.call(0x005d_d6f0, &args![face]);
         });
@@ -1779,7 +1779,9 @@ pub fn fn_00612c90(e: &mut Engine, this: Ptr, other: u32) {
     e.mem.set_u32(base + 0xa4, x87_store32(f64::from(value)));
     let attributes = e.call(ATTRIBUTES, &args![source]).u32();
     e.vcall(base + 0x74, 8, &args![attributes]);
-    let attributes = fn_006130e0(e, Ptr::new(source)).addr();
+    let attributes = e
+        .call(0x0061_30e0, &engine_core::args![Ptr::<()>::new(source)])
+        .u32();
     e.vcall(base + 0x80, 8, &args![attributes]);
     for index in 0..7i32 {
         let at = fn_006130c0(e, Ptr::new(source), index);
@@ -1922,7 +1924,9 @@ pub fn fn_006131c0(e: &mut Engine, this: Ptr, other: u32) -> bool {
     if e.call(COMPARE_ALL_COMPONENTS, &args![this, source]).u32() as u8 != 0 {
         return true;
     }
-    let data = fn_00613790(e, Ptr::new(source)).addr();
+    let data = e
+        .call(0x0061_3790, &engine_core::args![Ptr::<()>::new(source)])
+        .u32();
     if e.call(MEMCMP, &args![base + 0x50, data, 0x24u32]).u32() != 0 {
         return true;
     }
@@ -1961,7 +1965,9 @@ pub fn fn_006131c0(e: &mut Engine, this: Ptr, other: u32) -> bool {
     if part_differs(e, base + 0x74, attributes) {
         return true;
     }
-    let attributes = fn_006130e0(e, Ptr::new(source)).addr();
+    let attributes = e
+        .call(0x0061_30e0, &engine_core::args![Ptr::<()>::new(source)])
+        .u32();
     if part_differs(e, base + 0x80, attributes) {
         return true;
     }

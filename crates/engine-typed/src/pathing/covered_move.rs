@@ -32,7 +32,6 @@ const OPERATOR_DELETE: u32 = 0x0040_1030;
 const SET_ATTACKER_RADIUS: u32 = 0x0050_7610;
 const SET_ATTACKER_HEALTH: u32 = 0x0050_76c0;
 const SET_COVER_LOCATION: u32 = 0x006d_30b0;
-const SET_FINISHED: u32 = 0x0061_3fb0;
 /// The arrays' sized set (`006f2290` for words, `0069cea0` for points) and the points' copy
 /// (`0069cfe0`).
 const WORD_ARRAY_SET_SIZE: u32 = 0x006f_2290;
@@ -262,7 +261,11 @@ pub fn covered_move_copy_to(
         typed_call!(FAMILY, 0x006e_4f50, reset_target_4f50(e, dest));
     }
     let finished = e.mem.u8(t + 0xe1) as u32;
-    e.call(SET_FINISHED, &args![dest, finished]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0061_3fb0,
+        crate::forms::fields::write_u8_00613fb0(e, crate::word_as(dest), crate::word_as(finished))
+    );
     let unreachable = typed_call!(FAMILY, 0x006e_4f90, unreachable_array_4f90(e, dest));
     typed_call!(
         FAMILY,

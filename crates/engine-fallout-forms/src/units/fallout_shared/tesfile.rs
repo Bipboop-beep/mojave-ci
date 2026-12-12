@@ -1300,20 +1300,20 @@ pub fn fn_00471e60(e: &mut Engine, this: Ptr<TESFile>) {
     }
     let tag: u32 = e.global(RECORD_TAG_01187014);
     if e.get(form, Form::form) == tag {
-        let stream = fn_00471f70(e);
+        let stream = e.call(0x0047_1f70, &[]).u32();
         let answer = e.call(ALWAYS_TRUE, &args![stream]).u8();
         fn_00471e10(e, this, answer != 0);
     } else {
         form_endian(e, form);
         if e.get(form, Form::form) == tag {
-            let stream = fn_00471f70(e);
+            let stream = e.call(0x0047_1f70, &[]).u32();
             let answer = e.call(ALWAYS_TRUE, &args![stream]).u8();
             fn_00471e10(e, this, answer == 0);
         }
     }
     e.set(this, TESFile::bMustEndianConvert, false);
     let bit = fn_00471de0(e, this) as u8;
-    let stream = fn_00471f70(e);
+    let stream = e.call(0x0047_1f70, &[]).u32();
     let answer = e.call(ALWAYS_TRUE, &args![stream]).u8();
     if bit != answer {
         e.set(this, TESFile::bMustEndianConvert, true);
@@ -1447,9 +1447,9 @@ pub fn fn_004721d0(e: &mut Engine, this: Ptr<TESFile>) -> bool {
     }
     let target = e.get(this, TESFile::m_fileoffset);
     let file = e.get(this, TESFile::m_pFile);
-    if fn_00472380(e, file) != target {
+    if e.call(0x0047_2380, &engine_core::args![file]).u32() != target {
         seek(e, file, target);
-        let position = fn_00472380(e, file);
+        let position = e.call(0x0047_2380, &engine_core::args![file]).u32();
         e.set(this, TESFile::m_fileoffset, position);
     }
     if e.get(this, TESFile::m_fileoffset) == u32::MAX {
@@ -1820,7 +1820,7 @@ pub fn tes_file_start_form(e: &mut Engine, this: Ptr<TESFile>, form: Ptr) {
     e.set(save, Form::form, tag);
     let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form));
     e.set(save, Form::iFormID, form_id);
-    let version = fn_00470bb0(e) as u16;
+    let version = e.call(0x0047_0bb0, &[]).u32() as u16;
     e.set(save, Form::sFormVersion, version);
     e.set(save, Form::sVCVersion, 0);
     e.set(save, Form::iVersionControl, 0);
@@ -1865,10 +1865,12 @@ pub fn tes_file_add_tes_form(e: &mut Engine, this: Ptr<TESFile>, form: Ptr) -> u
     tes_file_start_and_end_groups_for_form(e, this, form);
     let file = e.get(this, TESFile::m_pFile);
     seek_from_end(e, file, 0);
-    let size = fn_00473080(e, form);
-    let data = fn_00473070(e, form);
+    let size = e.call(0x0047_3080, &engine_core::args![form]).u32();
+    let data = e.call(0x0047_3070, &engine_core::args![form]).u32();
     let result = tes_file_easy_write(e, this, data, size);
-    if fn_00473070(e, form) != 0 && fn_00473080(e, form) != 0 {
+    if e.call(0x0047_3070, &engine_core::args![form]).u32() != 0
+        && e.call(0x0047_3080, &engine_core::args![form]).u32() != 0
+    {
         count_form(e, this);
     }
     e.call(FORM_FREE_FORM_BUFFER, &args![form]);

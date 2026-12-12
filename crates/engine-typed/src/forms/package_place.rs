@@ -162,8 +162,6 @@ const SLOT_PROCESS_52C: u32 = 0x52c;
 const SLOT_PROCESS_REFUSE: u32 = 0x288;
 /// The process's slot 0x11c: the per-actor test the missed packages ask of a package.
 const SLOT_PROCESS_11C: u32 = 0x11c;
-/// The text copy (`00464f30`: the text, 0) and the invalid package message, with its line's size.
-const TEXT_COPY: u32 = 0x0046_4f30;
 const TEXT_INVALID_PACKAGE: u32 = 0x0106_8780;
 const INVALID_LINE_SIZE: u32 = 264;
 /// The form's name slot.
@@ -1861,7 +1859,7 @@ pub fn calculate_procedure_type(e: &mut Engine, this: u32, reference: u32) {
         return;
     }
     let name = e.vcall(this, SLOT_FORM_NAME, &args![]).u32();
-    let text = e.call(TEXT_COPY, &args![name, 0u32]).u32();
+    let text = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::identity_00464f30(e, crate::word_as(name)); words name, 0u32);
     e.with_stack(INVALID_LINE_SIZE, |e, line| {
         e.call(SPRINTF, &args![line, TEXT_INVALID_PACKAGE, text]);
     });

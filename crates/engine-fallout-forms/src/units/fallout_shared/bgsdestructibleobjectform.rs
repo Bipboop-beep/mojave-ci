@@ -865,7 +865,7 @@ pub fn fn_00477230(e: &mut Engine, this: Ptr<BGSDestructibleObjectForm>, node: P
     }
     let lookup = e.call(0x0041_3f40, &args![children]).u32();
     if e.call(0x0043_b1b0, &args![lookup]).u32() != 0 {
-        let filter = fn_004772e0(e);
+        let filter = e.call(0x0047_72e0, &[]).u32();
         let lookup = e.call(0x0041_3f40, &args![children]).u32();
         if e.call(0x009a_3830, &args![lookup, filter]).bool() {
             let slot = e.mem.alloc(4);
@@ -1562,7 +1562,10 @@ fn create_explosion_near_bound(e: &mut Engine, reference: Ptr, holder: u32, expl
     let created = e.call(CREATE_EXPLOSION, &words).u32();
     if is_projectile_like && created != 0 && e.call(0x0047_6c90, &args![reference]).u32() != 0 {
         let value = e.call(0x0047_6c90, &args![reference]).u32();
-        fn_00476c70(e, Ptr::new(created), value);
+        e.call(
+            0x0047_6c70,
+            &engine_core::args![Ptr::<()>::new(created), value],
+        );
     }
     for block in [orientation, bound, vector, position] {
         e.mem.free(block);
@@ -2618,7 +2621,7 @@ pub fn bs_simple_array_ni_node_p_1024_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00479140(e, this);
+    e.call(0x0047_9140, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -2645,7 +2648,7 @@ pub fn ni_t_map_tes_object_refr_p_unsigned_int_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00479260(e, this);
+    e.call(0x0047_9260, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -2699,7 +2702,7 @@ pub fn ni_t_map_base_tes_object_refr_p_unsigned_int_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_004792c0(e, this);
+    e.call(0x0047_92c0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

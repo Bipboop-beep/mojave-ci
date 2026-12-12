@@ -103,15 +103,6 @@ const ADD_CHANGE_SLOT: u32 = 0x48;
 /// The change flag the enable setter passes.
 const CHANGE_QUEST_FLAGS: u32 = 2;
 
-/// The quest-objective list helpers: `005d43c0` and `005d43e0` (`thiscall` on
-/// the quest; the address of a list), `006815c0` (`thiscall`; the address of
-/// the head's item), `0063f7b0` (`thiscall`; removes the head).
-const QUEST_STAGES_LIST: u32 = 0x005d_43c0;
-
-/// `005f5760` (`thiscall` on the quest; the condition list's address),
-/// `00680fe0` (`thiscall` on that list; empties it) and `0041af70`
-/// (`thiscall`, `RET 4`: the script locals' scalar deleting destructor).
-const QUEST_CONDITIONS: u32 = 0x005f_5760;
 const SCRIPT_LOCALS_DELETE: u32 = 0x0041_af70;
 
 /// The destructors `TESQuest`'s takes down: the editor ID string
@@ -492,7 +483,11 @@ pub fn fn_0060c840(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// (when not null) is deleted through `0060c840` with 1 and the head removed (`0063f7b0`), until
 /// the list is empty (`008256d0`).
 pub fn fn_0060c7d0(e: &mut Engine, this: Ptr) {
-    let list = e.call(QUEST_STAGES_LIST, &args![this]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+    );
     if list != 0 {
         while !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list)) {
             let at = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
@@ -561,7 +556,12 @@ pub fn fn_0060c8e0(e: &mut Engine, this: Ptr, key: u32) -> u32 {
 /// (`0060c7d0`, `0060c870`) and deletes its script locals (`pScriptLocals` +0x5c, through
 /// `0041af70` with 1), clearing the pointer.
 pub fn fn_0060c760(e: &mut Engine, this: Ptr) {
-    let conditions = e.call(QUEST_CONDITIONS, &args![this]).u32();
+    let conditions = typed_call!(
+        crate::forms::FAMILY,
+        0x005f_5760,
+        crate::forms::fields::member_address_005f5760(e, crate::word_as(this))
+    )
+    .addr();
     typed_call!(
         crate::forms::FAMILY,
         0x0068_0fe0,

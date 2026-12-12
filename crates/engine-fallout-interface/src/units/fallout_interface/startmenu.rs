@@ -570,7 +570,7 @@ pub fn start_menu_scalar_deleting_destructor(
     this: Ptr<StartMenu>,
     flags: u32,
 ) -> Ptr<StartMenu> {
-    fn_007cb5b0(e, this);
+    e.call(0x007c_b5b0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -598,7 +598,7 @@ pub fn fn_007cb560(e: &mut Engine, this: Ptr<ListBox>) {
 /// The option list's scalar deleting destructor: destructor `007cb560`, then
 /// frees the object when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_007cb580(e: &mut Engine, this: Ptr<ListBox>, flags: u32) -> Ptr<ListBox> {
-    fn_007cb560(e, this);
+    e.call(0x007c_b560, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -1065,7 +1065,7 @@ fn start_menu_create_inner_body(
         let option = option_at(e, index);
         let choose = e.mem.u32(option + 8);
         let owner = e.global::<u32>(CALLBACK_OWNER);
-        let help_class = fn_007cc6d0(e);
+        let help_class = e.call(0x007c_c6d0, &[]).u32();
         let grayed = (choose == CHOOSE_007D06C0
             && !e.call(SAVE_MANAGER_CAN_SAVE, &args![owner, 0u32]).bool())
             || (choose == CHOOSE_007D0440
@@ -1588,7 +1588,7 @@ pub fn fn_007ce620(e: &mut Engine, this: Ptr, text: u32, choose: u32, modes: u32
 /// `StartMenu::Option::_scalar_deleting_destructor_` (Xbox PDB): destructor
 /// (`007ce690`), then frees the object when bit 0 of `flags` is set.
 pub fn start_menu_option_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_007ce690(e, this);
+    e.call(0x007c_e690, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -2546,7 +2546,10 @@ pub fn start_menu_do_leave(e: &mut Engine, this: Ptr<StartMenu>, code: i32, tile
 /// in (flag `0x800000`).
 pub fn start_menu_do_idle(e: &mut Engine, this: Ptr<StartMenu>) {
     let gate = e.global::<u32>(IDLE_GATE_OBJECT);
-    if fn_007cfd00(e, Ptr::new(gate)) == 0 {
+    if e.call(0x007c_fd00, &engine_core::args![Ptr::<()>::new(gate)])
+        .u8()
+        == 0
+    {
         return;
     }
     let child = e.global::<u32>(CHILD_MENU);
@@ -3176,13 +3179,16 @@ pub fn start_menu_choose_main_menu(e: &mut Engine) {
     e.call(OBJECT_CALL_009698A0, &args![object]);
     if e.call(DLC_GETTER, &args![]).u32() != 0 {
         let object = e.call(DLC_GETTER, &args![]).u32();
-        fn_007d0bd0(e, Ptr::new(object), 0);
+        e.call(
+            0x007d_0bd0,
+            &engine_core::args![Ptr::<()>::new(object), 0u8],
+        );
         let object = e.call(DLC_GETTER, &args![]).u32();
-        fn_007d0bb0(e, Ptr::new(object));
+        e.call(0x007d_0bb0, &engine_core::args![Ptr::<()>::new(object)]);
     }
     e.mem.set_u8(MAIN_MENU_BYTE, 1);
     let main = e.global::<u32>(MAIN_OBJECT);
-    fn_007d0b90(e, Ptr::new(main));
+    e.call(0x007d_0b90, &engine_core::args![Ptr::<()>::new(main)]);
     // The seam here (`0x007D0B17`, ADR-0016): the call above is where the script extender
     // learns the game is going back to the main menu (xNVSE's `MainMenuFromIngameMenuHook`).
     e.site(0x007d_0b17, &[]);
@@ -3807,8 +3813,8 @@ pub fn fn_007d11d0(e: &mut Engine, option: Ptr) {
         let value = e.mem.u32(option.addr() + 0x14);
         e.mem.set_u32(slot, value);
         let value = e.mem.u32(slot);
-        let object = Ptr::new(e.global::<u32>(GLOBAL_OBJECT_011DEA3C));
-        fn_007d1240(e, object, value);
+        let object: Ptr = Ptr::new(e.global::<u32>(GLOBAL_OBJECT_011DEA3C));
+        e.call(0x007d_1240, &engine_core::args![object, value]);
     } else {
         let object = e.global::<u32>(GLOBAL_OBJECT_011DEA3C);
         let value = e.call(FN_005BE4D0, &args![object]).u32();
@@ -3834,8 +3840,8 @@ pub fn fn_007d1260(e: &mut Engine, option: Ptr) {
         let object = Ptr::new(e.global::<u32>(GLOBAL_OBJECT_011DEA3C));
         fn_007d12d0(e, object, value);
     } else {
-        let object = Ptr::new(e.global::<u32>(GLOBAL_OBJECT_011DEA3C));
-        let value = fn_007d1340(e, object);
+        let object: Ptr = Ptr::new(e.global::<u32>(GLOBAL_OBJECT_011DEA3C));
+        let value = e.call(0x007d_1340, &engine_core::args![object]).u32();
         set_option_words(e, option, value, 2);
     }
 }
@@ -3845,9 +3851,9 @@ pub fn fn_007d1260(e: &mut Engine, option: Ptr) {
 /// the word and `007d1360` says the float at `+0xe18` is above zero, calls
 /// `0093e770(old, 1)`.
 pub fn fn_007d12d0(e: &mut Engine, this: Ptr, value: u32) {
-    let old = fn_007d1340(e, this);
-    fn_007d1320(e, this, value);
-    if old != fn_007d1340(e, this) && fn_007d1360(e, this) {
+    let old = e.call(0x007d_1340, &engine_core::args![this]).u32();
+    e.call(0x007d_1320, &engine_core::args![this, value]);
+    if old != e.call(0x007d_1340, &engine_core::args![this]).u32() && fn_007d1360(e, this) {
         e.call(FN_0093E770, &args![this, old, 1u32]);
     }
 }
@@ -4567,7 +4573,9 @@ pub fn fn_007d30e0(e: &mut Engine, option: Ptr) {
         let on = e.call(SETTING_GET_BOOL, &args![SETTING_011E0850]).bool();
         e.mem.set_u32(option.addr() + 0x14, u32::from(on));
         let object = e.call(DLC_GETTER, &args![]).u32();
-        let flag = fn_007d3170(e, Ptr::new(object));
+        let flag = e
+            .call(0x007d_3170, &engine_core::args![Ptr::<()>::new(object)])
+            .u8();
         e.mem.set_u32(option.addr() + 0x18, u32::from(flag != 0));
     }
 }
@@ -4729,9 +4737,12 @@ pub fn start_menu_confirm_new_game(e: &mut Engine) {
     e.call(MEDIA_CLOSE, &args![]);
     if e.call(DLC_GETTER, &args![]).u32() != 0 {
         let object = e.call(DLC_GETTER, &args![]).u32();
-        fn_007d0bd0(e, Ptr::new(object), 1);
+        e.call(
+            0x007d_0bd0,
+            &engine_core::args![Ptr::<()>::new(object), 1u8],
+        );
         let object = e.call(DLC_GETTER, &args![]).u32();
-        fn_007d0bb0(e, Ptr::new(object));
+        e.call(0x007d_0bb0, &engine_core::args![Ptr::<()>::new(object)]);
     }
     e.call(FN_00788A90, &args![1u32]);
     let manager = e.call(INTERFACE_MANAGER_GETTER, &args![]).u32();

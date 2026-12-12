@@ -338,7 +338,7 @@ pub fn fn_006479a0(e: &mut Engine, first: f32, second: f32, third: f32) -> f32 {
 pub fn fn_00647a30(e: &mut Engine, object: u32, other: Ptr, amount: f32) -> f32 {
     let mut result = x87_store32(0.0);
     if object != 0 && !other.is_null() {
-        let byte = fn_00647ac0(e, other);
+        let byte = e.call(0x0064_7ac0, &engine_core::args![other]).u8();
         let rate = x87_store32(x87_mul(f64::from(byte), double_at(e, SCALE_01016408)));
         let value = x87_store32(e.vcall(object, 4, &args![0x10u32]).f64());
         let zero = double_at(e, DOUBLE_ZERO);

@@ -25,14 +25,7 @@ const ANIM_GROUP_SEQUENCE_SIZE: u32 = 0x78;
 /// The `NiControllerSequence` base constructor (`00a316a0`), the sequence destruct
 /// (`004eeb00`) and the counted pointer init (`00633c90`).
 const SEQUENCE_BASE_CONSTRUCT: u32 = 0x00a3_16a0;
-/// The node's world translation get (`0043c490`), the bip node's
-/// `UpdateBipOnly` (`004efe80`) and the zero vector (`011f426c`).
-const NODE_WORLD_TRANSLATION: u32 = 0x0043_c490;
 const ZERO_VECTOR: u32 = 0x011f_426c;
-/// The sequence's begin time (`00759450`), end time (`00508100`) and state (`008041a0`), the
-/// animation group play (`00494740`) and clear (`00496080`).
-const SEQUENCE_BEGIN_TIME: u32 = 0x0075_9450;
-const SEQUENCE_END_TIME: u32 = 0x0050_8100;
 /// The controller manager's activate (`0047aab0`).
 const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
 /// The time scale object (`011f6394`) and the double constant 1000.0 (`01017b70`).
@@ -165,7 +158,12 @@ pub fn animation_update_bip_only(
     let accum_root = e.get(this, Animation::pAccumRoot).addr();
     if accum_root != 0 {
         if !out.is_null() {
-            let translation = e.call(NODE_WORLD_TRANSLATION, &args![accum_root]).u32();
+            let translation = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_c490,
+                crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(accum_root))
+            )
+            .addr();
             for i in 0..3u32 {
                 let word = e.mem.u32(translation + 4 * i);
                 e.mem.set_u32(out.addr() + 4 * i, word);
@@ -213,10 +211,22 @@ fn weighted_target<R: Real>(begin: f64, span: f32, weight: f32) -> f32 {
 }
 
 fn sequence_target(e: &mut Engine, sequence: u32, weight: f32) -> f32 {
-    let end = e.call(SEQUENCE_END_TIME, &args![sequence]).f64();
-    let begin = e.call(SEQUENCE_BEGIN_TIME, &args![sequence]).f64();
+    let end = f64::from(typed_call!(
+        crate::forms::FAMILY,
+        0x0050_8100,
+        crate::forms::fields::read_f32_00508100(e, crate::word_as(sequence))
+    ));
+    let begin = f64::from(typed_call!(
+        crate::interface::FAMILY,
+        0x0075_9450,
+        crate::interface::fields::read_f32_00759450(e, crate::word_as(sequence))
+    ));
     let span = to_float(x87_sub(end, begin));
-    let begin = e.call(SEQUENCE_BEGIN_TIME, &args![sequence]).f64();
+    let begin = f64::from(typed_call!(
+        crate::interface::FAMILY,
+        0x0075_9450,
+        crate::interface::fields::read_f32_00759450(e, crate::word_as(sequence))
+    ));
     if float_precision() {
         weighted_target::<f32>(begin, span, weight)
     } else {
@@ -270,7 +280,11 @@ pub fn fn_0049bdc0(e: &mut Engine, this: Ptr<Animation>, weight: f32) {
         );
         let sequence = e.mem.u32(slot_3);
         if sequence != 0 {
-            let begin = e.call(SEQUENCE_BEGIN_TIME, &args![sequence]).f64();
+            let begin = f64::from(typed_call!(
+                crate::interface::FAMILY,
+                0x0075_9450,
+                crate::interface::fields::read_f32_00759450(e, crate::word_as(sequence))
+            ));
             let time = e.get(this, Animation::time);
             let moment = to_float(x87_add(begin, x87_m32(time.to_bits())));
             sequence_update_to(e, sequence, moment);
@@ -328,7 +342,11 @@ pub fn fn_0049bf10(e: &mut Engine, weight: f32, manager: Ptr, sequence: Ptr) {
             &args![manager, sequence, 0u32, 0u32, 1.0f32, 0.0f32, 0u32],
         );
         let seconds = elapsed_seconds(e);
-        let begin = e.call(SEQUENCE_BEGIN_TIME, &args![sequence]).f64();
+        let begin = f64::from(typed_call!(
+            crate::interface::FAMILY,
+            0x0075_9450,
+            crate::interface::fields::read_f32_00759450(e, crate::word_as(sequence))
+        ));
         let moment = to_float(x87_add(begin, seconds));
         sequence_update_to(e, sequence, moment);
     }

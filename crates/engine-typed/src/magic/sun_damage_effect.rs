@@ -49,8 +49,6 @@ const PLAYER_SLOT_338: u32 = 0x338;
 const TES: u32 = 0x011d_ea10;
 /// `004ed230` (thiscall, three words): a float in `ST0`.
 const WATER_VALUE: u32 = 0x004e_d230;
-/// `006447d0` (thiscall): the float at +0xF4 in `ST0`.
-const FLOAT_F4: u32 = 0x0064_47d0;
 /// `TESObjectREFR::GetRelevantWaterHeight` (engine map, `0057b0a0`; thiscall): a float in `ST0`.
 const REFERENCE_WATER_HEIGHT: u32 = 0x0057_b0a0;
 /// The reference's vtable slot +0x1F4 (no stack words): the address of its position.
@@ -64,8 +62,6 @@ const HIT_EFFECT_FLOAT: u32 = 0x0101_2054;
 /// The hit effect's vtable slots +0xC4 (no stack words: whether it can be added) and +0 (one
 /// word: the deleting destructor).
 const SLOT_C4: u32 = 0xc4;
-/// `00984f60` (thiscall, one word): stores the word at +0x18 of the hit effect.
-const HIT_EFFECT_SET_18: u32 = 0x0098_4f60;
 /// The process lists (`011e0e80`), `ProcessLists::AddTempEffect` (`00973fd0`, one word) and
 /// `ProcessLists::FinishMagicShaderHitEffect` (`00974a50`, two words) (engine map).
 const PROCESS_LISTS: u32 = 0x011e_0e80;
@@ -75,7 +71,6 @@ const ACTIVE_EFFECT_GET_SAVE_SIZE: u32 = 0x0080_4f80;
 /// The save game object (`011de45c`), its version byte (`008df040`, +0x80) and its raw write
 /// (`008579b0`) and read (`008579e0`) (thiscall, two words: address, size).
 const SAVE_GAME: u32 = 0x011d_e45c;
-const SAVE_VERSION: u32 = 0x008d_f040;
 const SAVE_WRITE: u32 = 0x0085_79b0;
 const SAVE_READ: u32 = 0x0085_79e0;
 /// The save version from which `fGlowEffect` is saved.
@@ -84,7 +79,11 @@ const VERSION_GLOW: i32 = 0x71;
 /// The save game object's version byte, as the exe compares it (`MOVZX`, signed `CMP`).
 fn save_version(e: &mut Engine) -> i32 {
     let sun_save_game: u32 = e.global(SAVE_GAME);
-    i32::from(e.call(SAVE_VERSION, &args![sun_save_game]).u8())
+    i32::from(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008d_f040,
+        crate::ai::fields::read_u8_008df040(e, crate::word_as(sun_save_game))
+    ))
 }
 
 /// The target's reference: `pTarget`'s slot +4 (the caller has checked the target).
@@ -123,7 +122,11 @@ fn blended_water_value(e: &mut Engine, object: u32) -> u32 {
         crate::scene::frame::word_at_14(e, crate::word_as(object))
     ) != 0
     {
-        let weight = x87_store32(e.call(FLOAT_F4, &args![object]).f64());
+        let weight = x87_store32(f64::from(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0064_47d0,
+            crate::forms::fields::read_f32_006447d0(e, crate::word_as(object))
+        )));
         value = x87_store32(x87_mul(x87_load32(value), x87_m32(weight)));
         // FLD weight; FLD1; FSUBRP: 1.0 - weight, stored as a `double`.
         let rest = x87_sub(1.0, x87_load32(weight));
@@ -431,7 +434,15 @@ pub fn sun_set_hit_effect(e: &mut Engine, this: Ptr, on: u8) {
                 })
             };
             e.mem.set_u32(base + HIT_EFFECTS, node);
-            e.call(HIT_EFFECT_SET_18, &args![effect, base]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0098_4f60,
+                crate::ai::fields::write_u32_00984f60(
+                    e,
+                    crate::word_as(effect),
+                    crate::word_as(base)
+                )
+            );
         } else if effect != 0 {
             e.vcall(effect, 0, &args![1u32]);
         }
@@ -449,7 +460,11 @@ pub fn sun_set_hit_effect(e: &mut Engine, this: Ptr, on: u8) {
             0x0046_1310,
             crate::forms::unplaced_members::set_byte_24(e, crate::word_as(hit_effect), 1u8)
         );
-        e.call(HIT_EFFECT_SET_18, &args![hit_effect, 0u32]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0098_4f60,
+            crate::ai::fields::write_u32_00984f60(e, crate::word_as(hit_effect), 0u32)
+        );
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
     let list = e.mem.u32(base + HIT_EFFECTS);

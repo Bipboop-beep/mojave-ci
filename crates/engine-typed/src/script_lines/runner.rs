@@ -62,9 +62,6 @@ const CONDITION_ERROR: u32 = 0x0103_d664;
 const COMMAND_UNKNOWN: u32 = 0x0103_d618;
 const COMMAND_NEEDS_REFERENCE: u32 = 0x0103_d5d0;
 const COMMAND_FAILED: u32 = 0x0103_d588;
-/// The global's set, a variable's name, the reference's changed test and its
-/// process.
-const SET_GLOBAL: u32 = 0x0046_dce0;
 const REFERENCE_SCRIPT_VARIABLES: u32 = 0x0056_73e0;
 const IS_DELETED: u32 = 0x0040_77c0;
 const PROCESS_OF: u32 = 0x008d_6f30;
@@ -73,7 +70,6 @@ const FLOAT_TO_LONG: u32 = 0x00ec_62c0;
 /// The temporary string of a report: its constructor, printf, text and destructor.
 const STRING_CONSTRUCT: u32 = 0x0040_37b0;
 const STRING_PRINTF: u32 = 0x0040_6f60;
-const STRING_TEXT: u32 = 0x0046_4f30;
 const STRING_DESTRUCT: u32 = 0x0040_37d0;
 const PARSE_COUNTED_COMMAND: i32 = 0x1059;
 
@@ -919,7 +915,15 @@ fn evaluate_set(e: &mut Engine, at: &Line) -> bool {
             }
             let single = to_float(value);
             let global = e.mem.u32(object + 8);
-            e.call(SET_GLOBAL, &args![global, single]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0046_dce0,
+                crate::forms::fields::write_f32_0046dce0(
+                    e,
+                    crate::word_as(global),
+                    crate::word_as(single)
+                )
+            );
             if console_echo(e) {
                 e.call(CONSOLE_PRINT, &args![SET_GLOBAL_ECHO, f64::from(single)]);
             }
@@ -1091,7 +1095,7 @@ fn report_through_string(e: &mut Engine, words: &[u32]) {
             SCRIPT_LOG
         };
         let characters = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, string));
-        let text = e.call(STRING_TEXT, &args![characters, 0u32]).u32();
+        let text = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::identity_00464f30(e, crate::word_as(characters)); words characters, 0u32);
         e.call(printer, &args![text]);
         e.call(STRING_DESTRUCT, &args![string]);
     });

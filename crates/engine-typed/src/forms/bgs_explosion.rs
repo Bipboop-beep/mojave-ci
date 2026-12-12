@@ -81,19 +81,11 @@ const GET_SOUND1: u32 = 0x004f_d3c0;
 const GET_SOUND2: u32 = 0x0091_85e0;
 const GET_IMPACT_DATA_SET: u32 = 0x0051_6bf0;
 const GET_IMPACT_PLACED_OBJECT: u32 = 0x004f_d380;
-const SET_SOUND2: u32 = 0x004f_ebf0;
-const SET_IMPACT_PLACED_OBJECT: u32 = 0x0057_bd60;
 /// The message function.
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// The image space modifiable and enchantable components' `InitItem`.
 const IMAGE_SPACE_MODIFIABLE_INIT_ITEM: u32 = 0x0048_7490;
 const ENCHANTABLE_INIT_ITEM: u32 = 0x0048_3210;
-/// Stores a word at +4 of the object (the enchantment, the image space modifier).
-const SET_WORD_4: u32 = 0x006e_cd40;
-/// Stores a 16-bit value at +8 of the enchantable form.
-const ENCHANTABLE_SET_AMOUNT: u32 = 0x0048_3170;
-/// The save-side byte-swap switch.
-const SWAP_ON_SAVE: u32 = 0x0040_1500;
 /// The components' savers.
 const FULL_NAME_SAVE: u32 = 0x0048_7010;
 const MODEL_SAVE: u32 = 0x0048_91d0;
@@ -117,8 +109,6 @@ const MODEL_LOADER_LOAD_FILE: u32 = 0x0044_7080;
 /// The impact data set's material index and its entry.
 const IMPACT_INDEX_FOR_MATERIAL: u32 = 0x0058_e8f0;
 const IMPACT_DATA_SET_GET: u32 = 0x0058_e9d0;
-/// The byte at +0xD9 of a reference.
-const REFERENCE_BYTE_D9: u32 = 0x004f_b970;
 /// `TESBoundObject::Clone3D`.
 const BOUND_OBJECT_CLONE3D: u32 = 0x0050_ee50;
 /// The cloning process's constructor and destructor and `NiObject::Clone`.
@@ -244,10 +234,19 @@ pub fn impact_entry(e: &mut Engine, this: Ptr, material: u32) -> u32 {
 // Typed from 004fb7d0
 /// The impact data set's entry for `material`, or 0 when the explosion has no impact data set.
 pub fn impact_entry_of_explosion(e: &mut Engine, this: Ptr, material: u32) -> u32 {
-    if e.call(GET_IMPACT_DATA_SET, &args![this]).u32() == 0 {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0051_6bf0,
+        crate::forms::fields::read_u32_00516bf0(e, crate::word_as(this))
+    ) == 0
+    {
         return 0;
     }
-    let set = e.call(GET_IMPACT_DATA_SET, &args![this]).u32();
+    let set = typed_call!(
+        crate::forms::FAMILY,
+        0x0051_6bf0,
+        crate::forms::fields::read_u32_00516bf0(e, crate::word_as(this))
+    );
     typed_call!(
         FAMILY,
         0x004f_b7a0,
@@ -301,7 +300,15 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.call(0x004f_aa00, &args![base + DATA]);
     e.call(0x004f_15a0, &args![this, FORM_TYPE_EXPLOSION]);
     typed_call!(FAMILY, 0x004f_ade0, initialize_data(e, this));
-    e.call(0x0041_fd00, &args![base + ENCHANTABLE, 0x2u32]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0041_fd00,
+        crate::magic::fields::non_actor_magic_caster_set_current_spell(
+            e,
+            crate::word_as(base + ENCHANTABLE),
+            0x2u32
+        )
+    );
     this
 }
 
@@ -384,7 +391,11 @@ pub fn init_item(e: &mut Engine, this: Ptr) {
             crate::ai::actor_life_state::set_word_80(e, crate::word_as(this), crate::word_as(form))
         );
     }
-    let sound = e.call(GET_SOUND1, &args![this]).u32();
+    let sound = typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d3c0,
+        crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(this))
+    );
     if sound != 0 {
         let (_, form) = resolve_form(e, this.addr(), sound, TYPE_TES_SOUND);
         typed_call!(FAMILY, 0x004f_b090, set_word_84(e, this, form));
@@ -392,13 +403,26 @@ pub fn init_item(e: &mut Engine, this: Ptr) {
     let sound = e.call(GET_SOUND2, &args![this]).u32();
     if sound != 0 {
         let (_, form) = resolve_form(e, this.addr(), sound, TYPE_TES_SOUND);
-        e.call(SET_SOUND2, &args![this, form]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_ebf0,
+            crate::forms::fields::write_u32_004febf0(e, crate::word_as(this), crate::word_as(form))
+        );
     }
-    let set = e.call(GET_IMPACT_DATA_SET, &args![this]).u32();
+    let set = typed_call!(
+        crate::forms::FAMILY,
+        0x0051_6bf0,
+        crate::forms::fields::read_u32_00516bf0(e, crate::word_as(this))
+    );
     if set != 0 {
         let (id, form) = resolve_form(e, this.addr(), set, TYPE_BGS_IMPACT_DATA_SET);
         typed_call!(FAMILY, 0x004f_b0b0, set_word_90(e, this, form));
-        if e.call(GET_IMPACT_DATA_SET, &args![this]).u32() == 0 {
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x0051_6bf0,
+            crate::forms::fields::read_u32_00516bf0(e, crate::word_as(this))
+        ) == 0
+        {
             let (name, form_id) = name_and_id(e, this.addr());
             e.call(
                 PRINT_MESSAGE,
@@ -472,7 +496,15 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         match chunk {
             CHUNK_ENAM | CHUNK_EITM => {
                 let id = read_word(e, file);
-                e.call(SET_WORD_4, &args![object + ENCHANTABLE, id]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x006e_cd40,
+                    crate::ai::fields::write_u32_006ecd40(
+                        e,
+                        crate::word_as(object + ENCHANTABLE),
+                        crate::word_as(id)
+                    )
+                );
             }
             CHUNK_MODL | CHUNK_MODT => {
                 let model = component(object, MODEL);
@@ -521,11 +553,27 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     e.call(FILE_GET_CHUNK_SHORT, &args![file, slot]);
                     e.mem.u16(slot.addr())
                 });
-                e.call(ENCHANTABLE_SET_AMOUNT, &args![object + ENCHANTABLE, amount]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_3170,
+                    crate::forms::fields::write_u16_00483170(
+                        e,
+                        crate::word_as(object + ENCHANTABLE),
+                        crate::word_as(amount)
+                    )
+                );
             }
             CHUNK_MNAM => {
                 let id = read_word(e, file);
-                e.call(SET_WORD_4, &args![object + IMAGE_SPACE_MODIFIABLE, id]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x006e_cd40,
+                    crate::ai::fields::write_u32_006ecd40(
+                        e,
+                        crate::word_as(object + IMAGE_SPACE_MODIFIABLE),
+                        crate::word_as(id)
+                    )
+                );
             }
             CHUNK_INAM => {
                 let id = read_word(e, file);
@@ -576,17 +624,34 @@ pub fn save(e: &mut Engine, this: Ptr) {
         0x008a_c890,
         crate::ai::actor_life_state::set_word_80(e, crate::word_as(this), crate::word_as(light_id))
     );
-    let sound1 = e.call(GET_SOUND1, &args![this]).u32();
+    let sound1 = typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d3c0,
+        crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(this))
+    );
     let id = id_of(e, this.addr(), GET_SOUND1);
     typed_call!(FAMILY, 0x004f_b090, set_word_84(e, this, id));
     let sound2 = e.call(GET_SOUND2, &args![this]).u32();
     let id = id_of(e, this.addr(), GET_SOUND2);
-    e.call(SET_SOUND2, &args![this, id]);
-    let impact = e.call(GET_IMPACT_DATA_SET, &args![this]).u32();
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_ebf0,
+        crate::forms::fields::write_u32_004febf0(e, crate::word_as(this), crate::word_as(id))
+    );
+    let impact = typed_call!(
+        crate::forms::FAMILY,
+        0x0051_6bf0,
+        crate::forms::fields::read_u32_00516bf0(e, crate::word_as(this))
+    );
     let id = id_of(e, this.addr(), GET_IMPACT_DATA_SET);
     typed_call!(FAMILY, 0x004f_b0b0, set_word_90(e, this, id));
 
-    if e.call(SWAP_ON_SAVE, &args![]).bool() {
+    if (typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1500,
+        crate::forms::fields::read_u8_00401500(e)
+    ) != 0)
+    {
         e.call(DATA_ENDIAN, &args![object + DATA]);
     }
     typed_call!(
@@ -599,7 +664,12 @@ pub fn save(e: &mut Engine, this: Ptr) {
             crate::word_as(DATA_SIZE)
         )
     );
-    if e.call(SWAP_ON_SAVE, &args![]).bool() {
+    if (typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1500,
+        crate::forms::fields::read_u8_00401500(e)
+    ) != 0)
+    {
         e.call(DATA_ENDIAN, &args![object + DATA]);
     }
 
@@ -609,7 +679,11 @@ pub fn save(e: &mut Engine, this: Ptr) {
         crate::ai::actor_life_state::set_word_80(e, crate::word_as(this), crate::word_as(light))
     );
     typed_call!(FAMILY, 0x004f_b090, set_word_84(e, this, sound1));
-    e.call(SET_SOUND2, &args![this, sound2]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_ebf0,
+        crate::forms::fields::write_u32_004febf0(e, crate::word_as(this), crate::word_as(sound2))
+    );
     typed_call!(FAMILY, 0x004f_b0b0, set_word_90(e, this, impact));
 
     if e.call(GET_IMPACT_PLACED_OBJECT, &args![this]).u32() != 0 {
@@ -667,7 +741,15 @@ pub fn copy(e: &mut Engine, this: Ptr, other: u32) {
         )
     );
     let placed = e.call(GET_IMPACT_PLACED_OBJECT, &args![source]).u32();
-    e.call(SET_IMPACT_PLACED_OBJECT, &args![this, placed]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_bd60,
+        crate::cell_refs::fields::write_u32_0057bd60(
+            e,
+            crate::word_as(this),
+            crate::word_as(placed)
+        )
+    );
 }
 
 // Typed from 004fb610
@@ -786,7 +868,12 @@ pub fn queue_files(e: &mut Engine, this: Ptr, first: u32, second: u32) {
 ///
 /// The exe's exception-unwinding frame is not part of the body.
 pub fn clone3d(e: &mut Engine, this: Ptr, reference: u32, flag: u8) -> u32 {
-    if !e.call(REFERENCE_BYTE_D9, &args![reference]).bool() {
+    if !(typed_call!(
+        crate::forms::FAMILY,
+        0x004f_b970,
+        crate::forms::fields::read_u8_004fb970(e, crate::word_as(reference))
+    ) != 0)
+    {
         return e
             .call(
                 BOUND_OBJECT_CLONE3D,

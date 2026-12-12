@@ -72,6 +72,7 @@ pub mod blackjack_menu;
 pub mod caravan_menu;
 pub mod companion_wheel_menu;
 pub mod conversation;
+pub mod destroy;
 pub mod dialogue_item;
 pub mod dialogue_response;
 pub mod dialogue_run;
@@ -145,6 +146,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(item_mod_menu::funcs());
     all.extend(lock_pick_menu::funcs());
     all.extend(menu_console::funcs());
+    all.extend(destroy::funcs());
     all.extend(fields::funcs());
     all
 }

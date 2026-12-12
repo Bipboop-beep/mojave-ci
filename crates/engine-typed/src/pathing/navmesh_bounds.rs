@@ -45,11 +45,9 @@ const ALLOCATE: u32 = 0x0040_1000;
 const FREE: u32 = 0x0040_1030;
 const MEMCPY_S: u32 = 0x004b_7580;
 const SWAP_HALF: u32 = 0x0040_7a90;
-const SAVE_SWAPS_BYTES: u32 = 0x0040_1500;
 const STREAM_SWAPS_BYTES: u32 = 0x0040_1680;
 const TRIANGLE_ARRAY_REALLOCATE: u32 = 0x005e_fc90;
 const TRIANGLE_ARRAY_CONSTRUCT: u32 = 0x0069_d0f0;
-const DESTRUCT_ELEMENTS: u32 = 0x0072_ba80;
 const VERTEX_ARRAY_REALLOCATE: u32 = 0x006d_c590;
 const VERTEX_ARRAY_CONSTRUCT: u32 = 0x0049_f8f0;
 const VERTEX_ARRAY_COPY: u32 = 0x0069_cfe0;
@@ -88,7 +86,11 @@ fn new_point(e: &mut Engine, at: u32, x: u32, y: u32, z: u32) -> Ptr<NiPoint3> {
 }
 
 fn swaps(e: &mut Engine) -> bool {
-    e.call(SAVE_SWAPS_BYTES, &[]).bool()
+    (typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1500,
+        crate::forms::fields::read_u8_00401500(e)
+    ) != 0)
 }
 
 fn stream_swaps(e: &mut Engine, stream: Ptr) -> bool {
@@ -637,9 +639,15 @@ fn set_size(
         let at = count
             .wrapping_mul(size)
             .wrapping_add(e.get(this, SimpleArray::data));
-        e.call(
-            DESTRUCT_ELEMENTS,
-            &args![this, at, held.wrapping_sub(count)],
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0072_ba80,
+            crate::interface::fields::ignore_0072ba80(
+                e,
+                crate::word_as(this),
+                crate::word_as(at),
+                crate::word_as(held.wrapping_sub(count))
+            )
         );
         e.set(this, SimpleArray::size, count);
         if shrink != 0 && count <= e.get(this, SimpleArray::capacity) >> 2 {

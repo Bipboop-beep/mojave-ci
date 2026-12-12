@@ -374,7 +374,7 @@ pub fn bs_shader_texture_set_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_0051d1c0(e, this);
+    e.call(0x0051_d1c0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE_SIZED, &args![this, 0x38u32]);
     }
@@ -458,7 +458,7 @@ pub fn fn_0051d250(e: &mut Engine, this: Ptr) -> bool {
 /// `RET 4`): the destructor `0051cfe0`, then, when bit 0 of `flags` is set,
 /// gives the 0xb4-byte object back (`00aa1460`). Returns `this`.
 pub fn ni_billboard_node_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0051cfe0(e, this);
+    e.call(0x0051_cfe0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE_SIZED, &args![this, 0xb4u32]);
     }

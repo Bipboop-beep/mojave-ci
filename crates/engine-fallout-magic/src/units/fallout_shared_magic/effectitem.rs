@@ -564,7 +564,7 @@ pub fn fn_00404950(e: &mut Engine, this: Ptr) {
 // Translated from 004049a0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `Setting` scalar deleting destructor (Xbox PDB).
 pub fn setting_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00404950(e, this);
+    e.call(0x0040_4950, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }
@@ -574,7 +574,7 @@ pub fn setting_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32)
 // Translated from 004049d0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `SettingT<GameSettingCollection>` scalar deleting destructor (Xbox PDB).
 pub fn setting_t_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00404a00(e, this);
+    e.call(0x0040_4a00, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }
@@ -625,7 +625,7 @@ pub fn fn_00404b10(e: &mut Engine, this: Ptr) -> Ptr {
 // Translated from 00404b40 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Scalar deleting destructor for `GameSettingCollection` (Xbox PDB).
 pub fn fn_00404b40(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00404b70(e, this);
+    e.call(0x0040_4b70, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }
@@ -668,7 +668,7 @@ pub fn fn_00404c80(e: &mut Engine, this: Ptr) {
 // Translated from 00404ca0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Scalar deleting destructor for `SettingCollectionMap<Setting>` (Xbox PDB).
 pub fn fn_00404ca0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00404c00(e, this);
+    e.call(0x0040_4c00, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }
@@ -678,7 +678,7 @@ pub fn fn_00404ca0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 // Translated from 00404cd0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Scalar deleting destructor for `SettingCollection<Setting>` (Xbox PDB).
 pub fn setting_collection_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00404c80(e, this);
+    e.call(0x0040_4c80, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }
@@ -946,7 +946,7 @@ pub fn setting_collection_map_read_settings(
 /// Scalar deleting destructor for `BSTCaseInsensitiveStringMap<Setting *>`
 /// (Xbox PDB).
 pub fn fn_00405200(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00404da0(e, this);
+    e.call(0x0040_4da0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }
@@ -1002,7 +1002,7 @@ pub fn fn_00405370(e: &mut Engine, this: Ptr) {
 // Translated from 004053a0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Scalar deleting destructor for the `NiTMapBase` (Xbox PDB) specialization.
 pub fn fn_004053a0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00405370(e, this);
+    e.call(0x0040_5370, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }
@@ -1012,7 +1012,7 @@ pub fn fn_004053a0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 // Translated from 004053d0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Scalar deleting destructor for the `NiTMap` (Xbox PDB) specialization.
 pub fn fn_004053d0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00405310(e, this);
+    e.call(0x0040_5310, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }
@@ -1023,7 +1023,7 @@ pub fn fn_004053d0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// Scalar deleting destructor for the `NiTStringTemplateMap` (Xbox PDB)
 /// specialization.
 pub fn fn_00405400(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00405250(e, this);
+    e.call(0x0040_5250, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }

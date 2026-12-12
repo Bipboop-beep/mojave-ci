@@ -2869,7 +2869,7 @@ pub fn tes_object_refr_get_closest_free_marker(
         if e.vcall(me, 0x1d0, &args![]).u32() == 0 {
             let location = e.vcall(me, 0x1f4, &args![]).u32();
             e.call(MARK_SET_POSITION, &args![mark, location]);
-            fn_00568ab0(e, Ptr::new(mark), 0);
+            e.call(0x0056_8ab0, &engine_core::args![Ptr::<()>::new(mark), 0u8]);
             e.call(MARK_SET_HEADING, &args![mark, 0.0f32]);
             e.mem.set_u32(index_out, u32::MAX);
             return false;
@@ -2950,7 +2950,10 @@ pub fn tes_object_refr_get_closest_free_marker(
                 e.mem.set_u32(index_out, index);
                 let entry = e.call(FURNITURE_MARKER_AT, &args![markers, index]).u32();
                 let kind = e.call(FURNITURE_MARKER_KIND, &args![entry]).u32();
-                fn_00568ab0(e, Ptr::new(mark), kind as u8);
+                e.call(
+                    0x0056_8ab0,
+                    &engine_core::args![Ptr::<()>::new(mark), kind as u8],
+                );
                 e.call(MARK_SET_POSITION, &args![mark, moved + closest_slot * 12]);
                 let entry = e.call(FURNITURE_MARKER_AT, &args![markers, index]).u32();
                 let heading = marker_heading(e, me, entry);
@@ -2972,7 +2975,7 @@ pub fn tes_object_refr_get_closest_free_marker(
         }
         let location = e.vcall(me, 0x1f4, &args![]).u32();
         e.call(MARK_SET_POSITION, &args![mark, location]);
-        fn_00568ab0(e, Ptr::new(mark), 0);
+        e.call(0x0056_8ab0, &engine_core::args![Ptr::<()>::new(mark), 0u8]);
         e.call(MARK_SET_HEADING, &args![mark, 0.0f32]);
         e.mem.set_u32(index_out, u32::MAX);
         found = true;
@@ -3863,7 +3866,7 @@ pub fn tes_object_refr_get_multi_bound_half_extent(
         if bound != 0 {
             return typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, bound));
         }
-        return fn_00569910(e);
+        return e.call(0x0056_9910, &[]).u32();
     }
     if bound != 0 {
         e.with_stack(0x18, |e, buffers| {

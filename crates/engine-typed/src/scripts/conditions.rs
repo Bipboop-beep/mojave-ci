@@ -87,8 +87,6 @@ const FORM_TYPE_ACTOR_LAST: u32 = 0x3c;
 
 /// `TESObjectREFR::GetWorldSpace`.
 const REF_GET_WORLDSPACE: u32 = 0x0057_5d70;
-/// `this + 0x44`: the reference's `ExtraDataList`.
-const REF_GET_EXTRA_DATA_LIST: u32 = 0x005d_43c0;
 /// `ExtraDataList::GetReferencePointer`.
 const EXTRA_DATA_LIST_GET_REFERENCE_POINTER: u32 = 0x0041_c8d0;
 /// `TESObjectREFR::GetInventoryItem`: `this` and (base form, item id).
@@ -102,10 +100,6 @@ const SCRIPT_LOCALS_GET_VARIABLE: u32 = 0x005a_9140;
 /// True when the singly linked list starting at `this` holds the item whose address is the argument.
 const LIST_CONTAINS: u32 = 0x005f_65d0;
 
-/// `Sky::fCurrentWeatherPct` (`+0xf4`), returned as a `float` in ST0.
-const SKY_GET_WEATHER_PERCENT: u32 = 0x0064_47d0;
-/// `TESWeather`: true when flag `4` of the byte at `+0xeb` is set.
-const WEATHER_HAS_FLAG_PRECIPITATION: u32 = 0x004e_d270;
 /// `TESWeather`: interpolates a per-weather byte and returns the `float` in ST0.
 const WEATHER_INTERPOLATE: u32 = 0x004e_d230;
 
@@ -907,7 +901,12 @@ fn get_los_player_case(e: &mut Engine, player: Ptr, target: Ptr, result: Ptr) {
         let bound_max_buffer = ebp - 0x1b0;
         let bound_min_buffer = ebp - 0x1bc;
 
-        let origin = e.call(0x0043_c490, &args![tes_cell]).u32();
+        let origin = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_c490,
+            crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(tes_cell))
+        )
+        .addr();
         for i in 0..3 {
             let word = e.mem.u32(origin + 4 * i);
             e.mem.set_u32(ray_origin + 4 * i, word);
@@ -1090,7 +1089,11 @@ pub fn fn_0059cee0(e: &mut Engine, this: Ptr) {
 // Typed from 0059cf00
 pub fn fn_0059cf00(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0103_4ec4);
-    e.call(0x004a_3ae0, &args![this]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3ae0,
+        crate::cell_refs::fields::write_u32_004a3ae0(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0059cf20
@@ -2078,7 +2081,12 @@ pub fn fn_0059e1a0(e: &mut Engine, _reference: Ptr, form: Ptr, variable: u32, re
     if (FORM_TYPE_REFERENCE_FIRST..=FORM_TYPE_REFERENCE_LAST).contains(&form_type)
         || form_type == FORM_TYPE_REFERENCE_EXTRA
     {
-        let extra_list = e.call(REF_GET_EXTRA_DATA_LIST, &args![form]).ptr::<()>();
+        let extra_list = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(form))
+        ))
+        .ptr::<()>();
         let carried_by = e
             .call(EXTRA_DATA_LIST_GET_REFERENCE_POINTER, &args![extra_list])
             .ptr::<()>();
@@ -2090,7 +2098,12 @@ pub fn fn_0059e1a0(e: &mut Engine, _reference: Ptr, form: Ptr, variable: u32, re
             ))
             .ptr();
         } else {
-            let extra_list = e.call(REF_GET_EXTRA_DATA_LIST, &args![form]).ptr::<()>();
+            let extra_list = engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_43c0,
+                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(form))
+            ))
+            .ptr::<()>();
             let owner = e
                 .call(EXTRA_DATA_LIST_GET_REFERENCE_POINTER, &args![extra_list])
                 .ptr::<()>();
@@ -2360,7 +2373,11 @@ fn sky_weather_flag_share(
     ))
     .ptr::<()>();
     let current_share = if !current.is_null() && weather_test(e, current) {
-        e.call(SKY_GET_WEATHER_PERCENT, &args![sky]).f32() as f64
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0064_47d0,
+            crate::forms::fields::read_f32_006447d0(e, crate::word_as(sky))
+        ) as f64
     } else {
         0.0
     };
@@ -2372,7 +2389,11 @@ fn sky_weather_flag_share(
     ))
     .ptr::<()>();
     let last_share = if !last.is_null() && weather_test(e, last) {
-        1.0 - e.call(SKY_GET_WEATHER_PERCENT, &args![sky]).f32() as f64
+        1.0 - typed_call!(
+            crate::forms::FAMILY,
+            0x0064_47d0,
+            crate::forms::fields::read_f32_006447d0(e, crate::word_as(sky))
+        ) as f64
     } else {
         0.0
     };
@@ -2497,8 +2518,11 @@ fn sky_precipitation_active(
 // Typed from 0059e950
 pub fn fn_0059e950(e: &mut Engine, sky: Ptr) -> bool {
     sky_precipitation_active(e, sky, |e, weather| {
-        e.call(WEATHER_HAS_FLAG_PRECIPITATION, &args![weather])
-            .bool()
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_d270,
+            crate::cell_refs::fields::read_u8_004ed270(e, crate::word_as(weather))
+        )
     })
 }
 
@@ -2554,7 +2578,11 @@ pub fn script_get_weather_percent_condition_function(
         crate::game_update::cell_frame::sky_instance(e)
     ))
     .ptr::<()>();
-    let percent = e.call(SKY_GET_WEATHER_PERCENT, &args![sky]).f32();
+    let percent = typed_call!(
+        crate::forms::FAMILY,
+        0x0064_47d0,
+        crate::forms::fields::read_f32_006447d0(e, crate::word_as(sky))
+    );
     set_result(e, result, percent as f64);
     if trace_enabled(e) {
         // "GetCurrentWeatherPercent >> %0.2f"
@@ -3067,7 +3095,6 @@ const VSLOT_BASE_FORM_BODY_PART_DATA: u32 = 0x180;
 
 const ACTOR_IS_UNCONSCIOUS: u32 = 0x0043_7bd0;
 const ACTOR_IS_RESTRAINED: u32 = 0x0043_7bf0;
-const ACTOR_GET_CRIT_STAGE: u32 = 0x005a_29b0;
 const ACTOR_GET_DETECTION_LEVEL: u32 = 0x008a_81e0;
 const ACTOR_GET_FACTION_RANK: u32 = 0x008b_8290;
 const ACTOR_GET_PACKAGE_SET_AS_CURRENT: u32 = 0x0088_1510;
@@ -3082,26 +3109,19 @@ const COLLISION_GET_FACE_UP: u32 = 0x00c6_b7b0;
 const COLLISION_GET_LEFT_UP: u32 = 0x00c6_b860;
 const EXTRA_DATA_CAST: u32 = 0x0065_3270;
 const EXTRA_DATA_LIST_GET_LEV_CREA_ORIGINAL_BASE: u32 = 0x0042_16f0;
-const FLAMES_EXTRA_DATA_NAME: u32 = 0x0044_8a80;
 const FLAMES_EXTRA_DATA_TEST: u32 = 0x0044_8a40;
 const GET_Z_ANGLE_FROM_VECTOR: u32 = 0x004b_13c0;
 const GLOBAL_GET_VALUE: u32 = 0x0052_6ac0;
-const IDLE_MANAGER_GET_USED_ITEM: u32 = 0x0060_08f0;
-const IDLE_MANAGER_GET_USED_ITEM_ACTIVATE: u32 = 0x0060_0930;
-const IDLE_MANAGER_GET_USED_ITEM_LEVEL: u32 = 0x0060_0910;
 const MAGIC_TARGET_GET_USAGE_MONITOR_MAGNITUDE: u32 = 0x0082_2eb0;
 const NODE_FIND_BY_NAME: u32 = 0x004a_ae30;
 const NODE_GET_WORLD_POSITION: u32 = 0x0045_bb80;
 const OPEN_CLOSE_GET_OPEN_STATE: u32 = 0x0047_b250;
-const PACKAGE_GET_NUMBER: u32 = 0x004f_d3c0;
-const PLAYER_IS_A_MURDERER: u32 = 0x0095_3f60;
 const RANDOM_GET_INSTANCE: u32 = 0x0047_6c00;
 const RANDOM_UNSIGNED_INT: u32 = 0x00aa_5230;
 const REF_FIND_NODE: u32 = 0x0057_1530;
 const REF_FIND_NODE_BY_NAME: u32 = 0x0049_0310;
 const REF_GET_MOBILE_OBJECT_EXTRA: u32 = 0x0057_8970;
 const REF_HAS_ADDON_NODES: u32 = 0x0057_8400;
-const REF_TEST_DESTROYED: u32 = 0x0047_7ba0;
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const VATS_GET_CURRENT_ACTION: u32 = 0x009c_71c0;
 const WEAPON_GET_ANIM_TYPE_INDEX: u32 = 0x0044_6390;
@@ -3428,9 +3448,12 @@ pub fn script_get_is_id_condition_function(
         let base = if reference.addr() == e.global::<u32>(IS_ID_CACHE_REFERENCE) {
             e.global::<u32>(IS_ID_CACHE_BASE)
         } else {
-            let extra_list = e
-                .call(REF_GET_EXTRA_DATA_LIST, &args![reference])
-                .ptr::<()>();
+            let extra_list = engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_43c0,
+                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(reference))
+            ))
+            .ptr::<()>();
             let mut base = e
                 .call(
                     EXTRA_DATA_LIST_GET_LEV_CREA_ORIGINAL_BASE,
@@ -3465,9 +3488,12 @@ pub fn script_is_in_list_condition_function(
 ) -> bool {
     set_result(e, result, 0.0);
     if !reference.is_null() && !list_form.is_null() {
-        let extra_list = e
-            .call(REF_GET_EXTRA_DATA_LIST, &args![reference])
-            .ptr::<()>();
+        let extra_list = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(reference))
+        ))
+        .ptr::<()>();
         let mut base = e
             .call(
                 EXTRA_DATA_LIST_GET_LEV_CREA_ORIGINAL_BASE,
@@ -3535,7 +3561,11 @@ pub fn script_get_is_used_item_condition_function(
         let mut matched = false;
         if e.vcall(form.addr(), VSLOT_FORM_COMPARES_USED_ITEM, &args![])
             .bool()
-            && e.call(IDLE_MANAGER_GET_USED_ITEM, &args![]).u32() == form.addr()
+            && typed_call!(
+                crate::forms::FAMILY,
+                0x0060_08f0,
+                crate::forms::fields::tes_idle_manager_get_used_item(e)
+            ) == form.addr()
         {
             set_result(e, result, 1.0);
             matched = true;
@@ -3547,7 +3577,11 @@ pub fn script_get_is_used_item_condition_function(
                 crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
             )) == FORM_TYPE_FORM_LIST
         {
-            let used = e.call(IDLE_MANAGER_GET_USED_ITEM, &args![]).u32();
+            let used = typed_call!(
+                crate::forms::FAMILY,
+                0x0060_08f0,
+                crate::forms::fields::tes_idle_manager_get_used_item(e)
+            );
             let listed = e.with_stack(4, |e, local| {
                 e.mem.set_u32(local.addr(), used);
                 let list = engine_core::abi::RetVal::into_ret(typed_call!(
@@ -3584,8 +3618,19 @@ pub fn script_get_is_used_item_type_condition_function(
     result: Ptr,
 ) -> bool {
     set_result(e, result, 0.0);
-    if form_type != 0 && e.call(IDLE_MANAGER_GET_USED_ITEM, &args![]).u32() != 0 {
-        let used = e.call(IDLE_MANAGER_GET_USED_ITEM, &args![]).ptr::<()>();
+    if form_type != 0
+        && typed_call!(
+            crate::forms::FAMILY,
+            0x0060_08f0,
+            crate::forms::fields::tes_idle_manager_get_used_item(e)
+        ) != 0
+    {
+        let used = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::forms::FAMILY,
+            0x0060_08f0,
+            crate::forms::fields::tes_idle_manager_get_used_item(e)
+        ))
+        .ptr::<()>();
         if u32::from(typed_call!(
             crate::dispatch::FAMILY,
             0x0040_1170,
@@ -3610,7 +3655,12 @@ pub fn script_get_used_item_level_condition_function(
     _param2: u32,
     result: Ptr,
 ) -> bool {
-    let level = e.call(IDLE_MANAGER_GET_USED_ITEM_LEVEL, &args![]).i32();
+    let level = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::forms::FAMILY,
+        0x0060_0910,
+        crate::forms::fields::read_u32_00600910(e)
+    ))
+    .i32();
     set_result(e, result, level as f64);
     if trace_enabled(e) {
         // "GetIsUsedItemLevel >> %0.2f"
@@ -3628,7 +3678,12 @@ pub fn script_get_used_item_activate_condition_function(
     result: Ptr,
 ) -> bool {
     set_result(e, result, 0.0);
-    if e.call(IDLE_MANAGER_GET_USED_ITEM_ACTIVATE, &args![]).bool() {
+    if (typed_call!(
+        crate::forms::FAMILY,
+        0x0060_0930,
+        crate::forms::fields::read_u8_00600930(e)
+    ) != 0)
+    {
         set_result(e, result, 1.0);
     }
     if trace_enabled(e) {
@@ -4642,7 +4697,12 @@ pub fn fn_005a1770(
                     }
                 }
             } else if kind == PACKAGE_TYPE_WITH_NUMBER {
-                let number = e.call(PACKAGE_GET_NUMBER, &args![package]).i32();
+                let number = engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::forms::FAMILY,
+                    0x004f_d3c0,
+                    crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(package))
+                ))
+                .i32();
                 set_result(e, result, number as f64);
             }
         }
@@ -4778,7 +4838,11 @@ pub fn script_can_have_flames_condition_function(
 ) -> bool {
     set_result(e, result, 0.0);
     if !reference.is_null() {
-        let name = e.call(FLAMES_EXTRA_DATA_NAME, &args![]).u32();
+        let name = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_8a80,
+            crate::cell_refs::fields::read_u32_00448a80(e)
+        );
         let node = e
             .vcall(reference.addr(), VSLOT_REF_GET_NODE, &args![])
             .ptr::<()>();
@@ -4877,14 +4941,24 @@ pub fn script_get_is_current_package_condition_function(
                 crate::forms::package::is_created(e, crate::word_as(current))
             )
         {
-            let list = e.call(REF_GET_EXTRA_DATA_LIST, &args![actor]).ptr::<()>();
+            let list = engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_43c0,
+                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+            ))
+            .ptr::<()>();
             if typed_call!(
                 crate::extra_data::FAMILY,
                 0x0041_cb10,
                 crate::extra_data::packages::package(e, crate::word_as(list))
             ) != 0
             {
-                let list = e.call(REF_GET_EXTRA_DATA_LIST, &args![actor]).ptr::<()>();
+                let list = engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005d_43c0,
+                    crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+                ))
+                .ptr::<()>();
                 current = engine_core::abi::RetVal::into_ret(typed_call!(
                     crate::extra_data::FAMILY,
                     0x0041_cb10,
@@ -4962,7 +5036,11 @@ pub fn script_is_pca_murderer_condition_function(
 ) -> bool {
     set_result(e, result, 0.0);
     let player = e.global::<u32>(PLAYER);
-    let murderer = e.call(PLAYER_IS_A_MURDERER, &args![player]).bool();
+    let murderer = typed_call!(
+        crate::ai::FAMILY,
+        0x0095_3f60,
+        crate::ai::fields::read_u8_00953f60(e, crate::word_as(player))
+    );
     set_result(e, result, if murderer { 1.0 } else { 0.0 });
     if trace_enabled(e) {
         // "IsPlayerAMurderer >> %0.2f"
@@ -5183,7 +5261,13 @@ pub fn script_get_destroyed_condition_function(
     result: Ptr,
 ) -> bool {
     set_result(e, result, 0.0);
-    if !reference.is_null() && e.call(REF_TEST_DESTROYED, &args![reference]).bool() {
+    if !reference.is_null()
+        && typed_call!(
+            crate::forms::FAMILY,
+            0x0047_7ba0,
+            crate::forms::fields::read_u32_00477ba0(e, crate::word_as(reference))
+        )
+    {
         set_result(e, result, 1.0);
     }
     if trace_enabled(e) {
@@ -5490,7 +5574,16 @@ pub fn script_is_in_crit_stage_condition_function(
 ) -> bool {
     set_result(e, result, 0.0);
     if e.vcall(reference.addr(), VSLOT_IS_ACTOR, &args![]).bool()
-        && e.call(ACTOR_GET_CRIT_STAGE, &args![reference]).u32() == stage
+        && typed_call!(
+            crate::ai::FAMILY,
+            0x005a_29b0,
+            crate::ai::fields::middle_high_process_get_last_idle_played(
+                e,
+                crate::word_as(reference)
+            )
+        )
+        .addr()
+            == stage
     {
         set_result(e, result, 1.0);
     }

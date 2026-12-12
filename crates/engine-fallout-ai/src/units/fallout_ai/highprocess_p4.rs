@@ -978,7 +978,9 @@ fn aim_in_frame(
     e.mem.set_u8(this.addr() + 0xe1, 1);
     if weapon != 0 && !e.call(0x0064_50c0, &args![weapon]).bool() {
         let range = setting_float(e, 0x011c_ebf8);
-        let alpha = middle_high_process_get_alpha_mult(e, Ptr::new(weapon));
+        let alpha = e
+            .call(0x008f_7710, &engine_core::args![Ptr::<()>::new(weapon)])
+            .f32();
         let reach = (f64::from(alpha) * f64::from(range)) as f32;
         let offset = frame + 0x50;
         let location = e
@@ -7386,7 +7388,8 @@ pub fn high_process_process_sand_box_dialogue(
     let mut flag = 0u32;
     if form != 0
         && e.call(0x0096_11e0, &args![form]).u32() == 0x25
-        && fn_00901c50(e, Ptr::new(form))
+        && e.call(0x0090_1c50, &engine_core::args![Ptr::<()>::new(form)])
+            .bool()
     {
         flag = 1;
     }
@@ -7726,7 +7729,7 @@ pub fn high_process_process_guard(e: &mut Engine, this: Ptr, actor: u32) {
 /// (+0xc) and timer (+0x10) are reset.
 pub fn fn_00902640(e: &mut Engine, this: Ptr, actor: u32, state: u32) {
     e.vcall(this.addr(), 0x7f8, &args![actor, state]);
-    fn_009026a0(e, Ptr::new(state));
+    e.call(0x0090_26a0, &engine_core::args![Ptr::<()>::new(state)]);
     fn_00902680(e, Ptr::new(state));
 }
 
@@ -8018,7 +8021,7 @@ pub fn high_process_process_guard_wait_to_attack(
         }
         e.call(0x006e_cd40, &args![state, 1u32]);
         fn_00902680(e, Ptr::new(state));
-        fn_009026a0(e, Ptr::new(state));
+        e.call(0x0090_26a0, &engine_core::args![Ptr::<()>::new(state)]);
         e.vcall(base, 0x654, &args![1u32]);
         return;
     }

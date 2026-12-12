@@ -715,7 +715,7 @@ pub fn ni_stencil_property_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    ni_stencil_property_destroy(e, this);
+    e.call(0x0049_ed70, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this, 0x24]);
     }
@@ -1235,7 +1235,7 @@ pub fn nested_point3_array_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_0049f670(e, this);
+    e.call(0x0049_f670, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(ARRAY_FREE, &args![this]);
     }

@@ -31,7 +31,6 @@ const ANGLE_TO_TARGET: u32 = 0x009a_86e0;
 const ANGLE_TO_TARGET_OV2: u32 = 0x009a_87f0;
 const COMBAT_SEGMENT: u32 = 0x0098_1920;
 const PROJECTILE_LAUNCH: u32 = 0x0081_e040;
-const PROJECTILE_SPEED: u32 = 0x009b_0bd0;
 const SPEED_SETTING: u32 = 0x011d_16f8;
 /// The costliest effect of an effect list (`004064d0`, three words).
 const GET_COSTLIEST_EFFECT: u32 = 0x0040_64d0;
@@ -113,7 +112,11 @@ pub fn magic_caster_fire_projectile(e: &mut Engine, this: Ptr) {
                 crate::pathing::point::add_to(e, crate::word_as(position), crate::word_as(offset))
             );
         } else {
-            let speed = e.call(PROJECTILE_SPEED, &args![setting]).f64();
+            let speed = f64::from(typed_call!(
+                crate::ai::FAMILY,
+                0x009b_0bd0,
+                crate::ai::fields::read_f32_009b0bd0(e, crate::word_as(setting))
+            ));
             let speed = x87_store32(x87_mul(setting_load(e, SPEED_SETTING), speed));
             let aim = e
                 .call(
@@ -174,7 +177,11 @@ pub fn magic_caster_fire_projectile(e: &mut Engine, this: Ptr) {
         };
         if base != player_caster && actor != 0 && target != 0 {
             let speed = if setting != 0 {
-                x87_store32(e.call(PROJECTILE_SPEED, &args![setting]).f64())
+                x87_store32(f64::from(typed_call!(
+                    crate::ai::FAMILY,
+                    0x009b_0bd0,
+                    crate::ai::fields::read_f32_009b0bd0(e, crate::word_as(setting))
+                )))
             } else {
                 1.0f32.to_bits()
             };

@@ -46,7 +46,6 @@ const DETECTION_STATE_COPY: u32 = 0x008d_6fc0;
 const LIST_APPEND: u32 = 0x005a_e3d0;
 /// The actor's slot of its package of type 0x12 (+0x428) and the package's flag store (`008f6630`).
 const SLOT_PACKAGE_0X12: u32 = 0x428;
-const PACKAGE_FLAG: u32 = 0x008f_6630;
 
 /// The process array (the lists' +4), a level's head and tail and the object at an index.
 fn array_at(this: Ptr) -> Ptr {
@@ -223,7 +222,11 @@ pub fn merge_detection_lists(e: &mut Engine, this: Ptr, owner: Ptr) {
     if merged {
         let package = e.vcall(owner.addr(), SLOT_PACKAGE_0X12, &args![]).u32();
         if package != 0 {
-            e.call(PACKAGE_FLAG, &args![package, 1u32]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x008f_6630,
+                crate::ai::fields::write_u8_008f6630(e, crate::word_as(package), 1u8)
+            );
         }
     }
     merge_list(e, this, TEMP_WHO_DETECTS_ME_LIST, WHO_DETECTS_ME_LIST, 1);

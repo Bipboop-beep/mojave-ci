@@ -124,8 +124,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
 
 // ── Shared constants ────────────────────────────────────────────────────────
 
-/// `ExtraDataList` of a reference: `this + 0x44` (`005d43c0`).
-const GET_EXTRA_LIST: u32 = 0x005d_43c0;
 /// `cFormType`, the byte at `+4` of a form (`00401170`).
 /// Parent cell of a reference, the word at `+0x40` (`008d6f30`).
 /// The reference's 3D (`0043fcd0`).
@@ -193,7 +191,11 @@ pub(crate) const GLOBAL_MULTIBOUND_BASE: u32 = 0x011c_a234;
 
 /// `ExtraDataList` of a reference: `this + 0x44`.
 pub(crate) fn extra_list(e: &mut Engine, refr: u32) -> u32 {
-    e.call(GET_EXTRA_LIST, &args![refr]).u32()
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(refr))
+    )
 }
 
 /// Base object of a reference, the word at `+0x20`.

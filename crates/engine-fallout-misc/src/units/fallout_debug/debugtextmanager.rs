@@ -34,7 +34,7 @@ pub fn ni_t_map_debug_text_page_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00802bf0(e, this);
+    e.call(0x0080_2bf0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -91,7 +91,7 @@ pub fn ni_t_map_base_debug_text_page_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00802c50(e, this);
+    e.call(0x0080_2c50, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }

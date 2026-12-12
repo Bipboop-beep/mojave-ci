@@ -65,7 +65,6 @@ const FLOAT_TO_INT: u32 = 0x00ec_62c0;
 
 const EXTRA_GET_CAN_NOT_WEAR: u32 = 0x0041_8b10;
 const GET_FORM_HEALTH: u32 = 0x0048_73d0;
-const FORM_TEST_47BCF0: u32 = 0x0047_bcf0;
 const WEAPON_FIRST_FORM: u32 = 0x0047_4a00;
 const WEAPON_SECOND_FORM: u32 = 0x0047_4a40;
 const LIST_FORM_GET_ITEM_INDEX: u32 = 0x0058_ff60;
@@ -79,7 +78,6 @@ const GROUP_IS_TARGET: u32 = 0x0098_65b0;
 const GROUP_REMOVE_TARGET: u32 = 0x0098_6500;
 const GROUP_ADD_MEMBER: u32 = 0x0098_67d0;
 const START_DIALOGUE: u32 = 0x0098_39b0;
-const SET_BYTE_AT_0X125: u32 = 0x005c_1ae0;
 const PROCESS_LISTS_ACTOR_NODE: u32 = 0x0096_e290;
 const PACKAGE_0X18_UPDATE: u32 = 0x009f_84d0;
 const PACKAGE_0X16_UPDATE: u32 = 0x009f_1350;
@@ -89,7 +87,6 @@ const LIST_REMOVE: u32 = 0x0090_5330;
 
 const ITEM_CHANGE_CONSTRUCTOR: u32 = 0x004b_c550;
 const ITEM_CHANGE_DELETE_ALL_EXTRA: u32 = 0x004b_c780;
-const SET_NUMBER: u32 = 0x006e_cd40;
 const ARRAY_REMOVE: u32 = 0x006b_f8f0;
 const ARRAY_APPEND: u32 = 0x007c_b2e0;
 const LIST_ADD: u32 = 0x005a_e3d0;
@@ -107,7 +104,6 @@ const SET_LOC_REFERENCE: u32 = 0x0067_f3c0;
 const PACKAGE_LOCATION_DESTRUCTOR: u32 = 0x0067_0b30;
 const PACKAGE_TARGET_CONSTRUCTOR: u32 = 0x0067_ff70;
 const PACKAGE_TARGET_DESTRUCTOR: u32 = 0x007b_3fa0;
-const SET_PACKAGE_WORD_AT_0X18: u32 = 0x0098_4f60;
 const PROCESS_LISTS_QUEUE_TARGET: u32 = 0x0097_3710;
 const FORCE_TEMP_3RD_PERSON: u32 = 0x0095_0340;
 const REFERENCE_EARLY_OUT_TEST: u32 = 0x008a_8170;
@@ -115,9 +111,6 @@ const PLAYER_ANY_FLAG: u32 = 0x0093_a740;
 
 const REFERENCE_RADIUS: u32 = 0x0056_8cb0;
 const LIST_CONTAINS: u32 = 0x005f_65d0;
-const PLAYER_RESET_NEEDS: u32 = 0x0095_90d0;
-const EXTRA_LIST_OF_REFERENCE: u32 = 0x005d_43c0;
-const CLEAR_BYTE_AT_0XE38: u32 = 0x005d_e9b0;
 const GLOBAL_FLAG_7D6E60: u32 = 0x007d_6e60;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const SLEEP_TEST_953C80: u32 = 0x0095_3c80;
@@ -132,7 +125,6 @@ const FREE_BYTES: u32 = 0x00aa_10f0;
 const HASH_TABLE_EMPTY: u32 = 0x0043_8af0;
 
 const SETTING_INT_POINTER: u32 = 0x0043_d4d0;
-const PASS_THROUGH: u32 = 0x0046_4f30;
 
 const MAP_VTABLE: u32 = 0x0108_b474;
 const HASH_TABLE_VTABLE: u32 = 0x0108_b494;
@@ -416,7 +408,11 @@ pub fn fn_00967b70(e: &mut Engine, this: Ptr<PlayerCharacter>, entry: Ptr) -> bo
                 0x0040_1170,
                 crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
             )) != 0x18)
-            || !e.call(FORM_TEST_47BCF0, &args![form]).bool()
+            || !typed_call!(
+                crate::forms::FAMILY,
+                0x0047_bcf0,
+                crate::forms::fields::read_u8_0047bcf0(e, crate::word_as(form))
+            )
         {
             usable = false;
         }
@@ -740,7 +736,11 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
             let member = e.call(GROUP_MEMBER_AT, &args![group, member_index]).u32();
             if member != 0 && e.vcall(member, 0x428, &args![]).u32() != 0 {
                 let target = e.vcall(member, 0x428, &args![]).u32();
-                e.call(SET_BYTE_AT_0X125, &args![target]);
+                typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005c_1ae0,
+                    crate::scripts::fields::write_u8_005c1ae0(e, crate::word_as(target))
+                );
             }
             member_index += 1;
         }
@@ -963,7 +963,15 @@ pub fn player_character_add_rock_it_ammo(
             if extra == 0 {
                 if default_extras {
                     let total = item_number(e, item).wrapping_add(number as u32);
-                    e.call(SET_NUMBER, &args![item, total]);
+                    typed_call!(
+                        super::FAMILY,
+                        0x006e_cd40,
+                        super::fields::write_u32_006ecd40(
+                            e,
+                            crate::word_as(item),
+                            crate::word_as(total)
+                        )
+                    );
                     added = true;
                 }
             } else {
@@ -993,7 +1001,15 @@ pub fn player_character_add_rock_it_ammo(
                     );
                     if !differs {
                         let total = item_number(e, item).wrapping_add(number as u32);
-                        e.call(SET_NUMBER, &args![item, total]);
+                        typed_call!(
+                            super::FAMILY,
+                            0x006e_cd40,
+                            super::fields::write_u32_006ecd40(
+                                e,
+                                crate::word_as(item),
+                                crate::word_as(total)
+                            )
+                        );
                         let held_number = typed_call!(
                             crate::extra_data::FAMILY,
                             0x0041_8770,
@@ -1031,7 +1047,15 @@ pub fn player_character_add_rock_it_ammo(
                     }
                     add_extra_to_item(e, item, copy);
                     let total = item_number(e, item).wrapping_add(number as u32);
-                    e.call(SET_NUMBER, &args![item, total]);
+                    typed_call!(
+                        super::FAMILY,
+                        0x006e_cd40,
+                        super::fields::write_u32_006ecd40(
+                            e,
+                            crate::word_as(item),
+                            crate::word_as(total)
+                        )
+                    );
                     added = true;
                 }
             }
@@ -1086,7 +1110,15 @@ pub fn player_character_remove_rock_it_ammo(
                     if remaining >= held {
                         e.call(ARRAY_REMOVE, &args![array, index, 1u32]);
                     } else {
-                        e.call(SET_NUMBER, &args![item, (held - remaining) as u32]);
+                        typed_call!(
+                            super::FAMILY,
+                            0x006e_cd40,
+                            super::fields::write_u32_006ecd40(
+                                e,
+                                crate::word_as(item),
+                                (held - remaining) as u32
+                            )
+                        );
                     }
                     done = true;
                 }
@@ -1138,7 +1170,15 @@ pub fn player_character_remove_rock_it_ammo(
                         if remaining >= held {
                             e.call(ARRAY_REMOVE, &args![array, index, 1u32]);
                         } else {
-                            e.call(SET_NUMBER, &args![item, (held - remaining) as u32]);
+                            typed_call!(
+                                super::FAMILY,
+                                0x006e_cd40,
+                                super::fields::write_u32_006ecd40(
+                                    e,
+                                    crate::word_as(item),
+                                    (held - remaining) as u32
+                                )
+                            );
                         }
                         done = true;
                     }
@@ -1304,7 +1344,11 @@ fn build_package(e: &mut Engine, kind: u32, word: u32, this: u32, reference: u32
     if target != 0 {
         e.call(PACKAGE_TARGET_DESTRUCTOR, &args![target, 1u32]);
     }
-    e.call(SET_PACKAGE_WORD_AT_0X18, &args![package, word]);
+    typed_call!(
+        super::FAMILY,
+        0x0098_4f60,
+        super::fields::write_u32_00984f60(e, crate::word_as(package), crate::word_as(word))
+    );
     let object = typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, package));
     typed_call!(
         crate::forms::FAMILY,
@@ -1436,7 +1480,7 @@ pub fn fn_009697c0(e: &mut Engine, this: Ptr<PlayerCharacter>, value: u8) {
         0x0040_3df0,
         crate::game_update::readers::setting_string(e, crate::word_as(SETTING_TODDLER_TEXT))
     );
-    let text = e.call(PASS_THROUGH, &args![text, 0u32]).u32();
+    let text = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::identity_00464f30(e, crate::word_as(text)); words text, 0u32);
     let animation = typed_call!(
         crate::game_update::FAMILY,
         0x0095_0a60,
@@ -1726,7 +1770,11 @@ pub fn player_character_update_hardcore_mode(e: &mut Engine, this: Ptr<PlayerCha
         e.set_global(LAST_VALUE_4A, value);
         let value: f32 = e.global(NOW_VALUE_4B);
         e.set_global(LAST_VALUE_4B, value);
-        e.call(PLAYER_RESET_NEEDS, &args![this, 0u32]);
+        typed_call!(
+            super::FAMILY,
+            0x0095_90d0,
+            super::fields::write_u8_009590d0(e, crate::word_as(this), 0u8)
+        );
     }
     let passed_49 = to_float(
         f64::from(e.global::<f32>(NOW_VALUE_49)) - f64::from(e.global::<f32>(LAST_VALUE_49)),
@@ -1811,7 +1859,11 @@ pub fn player_character_set_hardcore(
     mode: u32,
     keep: u8,
 ) {
-    let list = e.call(EXTRA_LIST_OF_REFERENCE, &args![this]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+    );
     let extra = typed_call!(
         crate::extra_data::FAMILY,
         0x0041_8520,
@@ -1825,7 +1877,11 @@ pub fn player_character_set_hardcore(
         );
     }
     if mode == 0 && keep == 0 {
-        e.call(CLEAR_BYTE_AT_0XE38, &args![this]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_e9b0,
+            crate::scripts::fields::write_u8_005de9b0(e, crate::word_as(this))
+        );
         if !e.call(GLOBAL_FLAG_7D6E60, &args![]).bool() {
             for value in [0x49u32, 0x4b, 0x4a] {
                 let current = e.vcall(this.addr() + 0xa4, 0xc, &args![value]).f32();

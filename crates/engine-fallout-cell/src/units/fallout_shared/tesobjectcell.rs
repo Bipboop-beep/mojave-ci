@@ -693,7 +693,7 @@ pub fn tes_object_cell_tes_object_cell(
 /// `fn_00541810`, then frees the cell when bit 0 of `flags` is set.
 /// Returns `this`.
 pub fn fn_005417e0(e: &mut Engine, this: Ptr<TESObjectCELL>, flags: u32) -> Ptr<TESObjectCELL> {
-    fn_00541810(e, this);
+    e.call(0x0054_1810, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(DEALLOCATE, &args![this]);
     }
@@ -777,7 +777,7 @@ pub fn fn_00541810(e: &mut Engine, this: Ptr<TESObjectCELL>) {
 /// `fn_00541a60`, then frees the array when bit 0 of `flags` is set.
 /// Returns `this`.
 pub fn fn_00541a30(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00541a60(e, this);
+    e.call(0x0054_1a60, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(DEALLOCATE, &args![this]);
     }
@@ -1308,7 +1308,10 @@ pub(crate) fn load_cell_flags(
         e.call(CELL_SET_WATER_HEIGHT, &args![this, height]);
     }
     let loader = e.global::<u32>(LOADER_STATE_POINTER);
-    if fn_00542d20(e, Ptr::new(loader)) == 0 {
+    if e.call(0x0054_2d20, &engine_core::args![Ptr::<()>::new(loader)])
+        .u8()
+        == 0
+    {
         let flags = e.get(this, TESObjectCELL::cCellFlags);
         e.set(this, TESObjectCELL::cCellFlags, flags & 0xbf);
     }
@@ -2915,7 +2918,7 @@ pub fn fn_00545030(e: &mut Engine, this: Ptr<TESObjectCELL>) {
 /// (`fn_00545200`) and frees the block when bit 0 of `flags` is set.
 /// Returns `this`.
 pub fn fn_005451d0(e: &mut Engine, this: Ptr<LoadedCellData>, flags: u32) -> Ptr<LoadedCellData> {
-    fn_00545200(e, this);
+    e.call(0x0054_5200, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(DEALLOCATE, &args![this]);
     }
@@ -3050,8 +3053,8 @@ pub fn fn_005453b0(e: &mut Engine, this: Ptr<TESObjectCELL>, reference: Ptr<TESO
         .call(REFERENCE_EMITTANCE_SOURCE, &args![reference])
         .ptr::<()>();
     if source.is_null() {
-        let owner = Ptr::new(e.global::<u32>(EMITTANCE_FALLBACK_OWNER_POINTER));
-        source = fn_005454d0(e, owner);
+        let owner: Ptr = Ptr::new(e.global::<u32>(EMITTANCE_FALLBACK_OWNER_POINTER));
+        source = e.call(0x0054_54d0, &engine_core::args![owner]).ptr();
     }
     if source.is_null() {
         return;
@@ -3676,7 +3679,7 @@ pub fn tes_object_cell_load_3d(e: &mut Engine, this: Ptr<TESObjectCELL>) -> Ptr 
                 e.call(MULTI_BOUND_NODE_CONSTRUCT, &args![block])
                     .ptr::<()>()
             };
-            fn_005468d0(e, node, 1);
+            e.call(0x0054_68d0, &engine_core::args![node, 1u32]);
             let block = e.call(NODE_ALLOCATE, &args![0x10u32]).ptr::<()>();
             let bound = if block.is_null() {
                 Ptr::NULL
@@ -3727,7 +3730,10 @@ pub fn tes_object_cell_load_3d(e: &mut Engine, this: Ptr<TESObjectCELL>) -> Ptr 
         if !e.call(LOADER_FLAG_244_2, &args![loader]).bool() {
             let previous = e.call(GAME_LOADER_FLAG_SETTER, &args![loader, 0u32]).u8();
             e.call(SAVE_LOAD_CELL, &args![loader, this]);
-            if !fn_00546950(e, Ptr::new(loader)) {
+            if !e
+                .call(0x0054_6950, &engine_core::args![Ptr::<()>::new(loader)])
+                .bool()
+            {
                 e.call(LOADER_AFTER_LOAD, &args![loader, 0u32]);
             }
             e.call(GAME_LOADER_FLAG_SETTER, &args![loader, previous]);
@@ -3887,7 +3893,7 @@ pub fn tes_object_cell_get_owner(e: &mut Engine, this: Ptr<TESObjectCELL>) -> u3
     let mut owner = e.call(EXTRA_LIST_GET_OWNER, &args![list]).u32();
     if owner == 0 {
         let candidate = fn_00546c20(e, this);
-        if candidate != 0 && candidate != fn_00546a90(e) {
+        if candidate != 0 && candidate != e.call(0x0054_6a90, &[]).u32() {
             owner = e.call(WORD_AT_18, &args![candidate]).u32();
         }
     }

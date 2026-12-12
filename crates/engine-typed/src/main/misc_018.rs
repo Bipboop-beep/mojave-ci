@@ -41,8 +41,6 @@ const LIMIT_WORD: u32 = 0x011a_95fc;
 const IO_MANAGER: u32 = 0x0120_2d98;
 const IO_MANAGER_BEGIN: u32 = 0x00c3_e310;
 const IO_MANAGER_END: u32 = 0x00c3_e340;
-/// The object the pair is begun and ended on.
-const PAIR_OBJECT: u32 = 0x0043_c4b0;
 const PAIR_OBJECT_BEGIN: u32 = 0x004a_0370;
 const PAIR_OBJECT_END: u32 = 0x004a_03c0;
 const SCOPE_CLOSE_CALL_A: u32 = 0x00a5_b460;
@@ -209,7 +207,11 @@ pub fn fn_00878160(
         e.set(scope, FreeScope::begin_result, 0);
     }
     if first_flag != 0 {
-        let object = e.call(PAIR_OBJECT, &[]).u32();
+        let object = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_c4b0,
+            crate::cell_refs::fields::read_u32_0043c4b0(e)
+        );
         e.call(PAIR_OBJECT_BEGIN, &args![object]);
     }
     e.set(scope, FreeScope::pair_started, first_flag);
@@ -241,7 +243,11 @@ pub fn fn_00878200(e: &mut Engine, scope: Ptr<FreeScope>) {
     let limit = e.get(scope, FreeScope::saved_limit);
     typed_call!(FAMILY, 0x0087_81e0, fn_008781e0(e, limit));
     if e.get(scope, FreeScope::pair_started) != 0 {
-        let object = e.call(PAIR_OBJECT, &[]).u32();
+        let object = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_c4b0,
+            crate::cell_refs::fields::read_u32_0043c4b0(e)
+        );
         e.call(PAIR_OBJECT_END, &args![object]);
     }
     let io_manager = e.global::<u32>(IO_MANAGER);
@@ -254,8 +260,6 @@ pub fn fn_00878200(e: &mut Engine, scope: Ptr<FreeScope>) {
 
 /// The player pointer.
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
-/// A test on that object (returns a byte).
-const OBJECT_TEST: u32 = 0x0052_9ea0;
 /// `Tile::GetMenuByClass`-style lookup (cdecl, one word).
 const LOOKUP_040C: u32 = 0x00a0_9030;
 /// A call on the object with one word.
@@ -302,7 +306,11 @@ pub fn fn_008782b0(e: &mut Engine) {
                 0x0065_2110,
                 crate::facegen::manager::get_model_cache(e)
             );
-            if e.call(OBJECT_TEST, &args![object]).u8() != 0
+            if typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0052_9ea0,
+                crate::cell_refs::fields::read_u8_00529ea0(e, crate::word_as(object))
+            ) != 0
                 && e.call(LOOKUP_040C, &args![0x40cu32]).u32() == 0
             {
                 let object = typed_call!(
@@ -371,7 +379,6 @@ pub fn fn_008783c0(e: &mut Engine, this: Ptr, name: u32) -> Ptr {
 const HOLDER: u32 = 0x10;
 /// The renderer and its device.
 const RENDERER_GETTER: u32 = 0x004b_c3f0;
-const RENDERER_DEVICE: u32 = 0x004d_c020;
 const PIXEL_FORMAT_WORDS: u32 = 0x11;
 /// The Direct3D format of a pixel format (cdecl, one word).
 const D3D_FORMAT_OF: u32 = 0x00e7_bd20;
@@ -394,9 +401,6 @@ const CANNOT_CREATE_MESSAGE: u32 = 0x0108_3cb4;
 /// Whether the multisample type is 2 or more.
 const MULTISAMPLED: u32 = 0x004d_c310;
 const PIXEL_DATA_SIZE: u32 = 0x74;
-/// The render width and height.
-const RENDER_WIDTH: u32 = 0x004d_c1f0;
-const RENDER_HEIGHT: u32 = 0x004d_c200;
 /// The pixel data's width, bytes per pixel and pixels.
 const PIXEL_DATA_WIDTH: u32 = 0x0064_da80;
 const FORMAT_SIZED: u32 = 0x0040_6d00;
@@ -454,7 +458,12 @@ pub fn fn_00878860(e: &mut Engine, name: u32) {
             0x00a7_cca0,
             crate::nimain::pixel_format::default(e, crate::word_as(format))
         );
-        let device = e.call(RENDERER_DEVICE, &args![renderer]).u32();
+        let device = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004d_c020,
+            crate::cell_refs::fields::read_u32_004dc020(e, crate::word_as(renderer))
+        )
+        .addr();
         let holder = e.vcall(renderer, 0xd4, &args![]).u32();
         let source = typed_call!(FAMILY, 0x0087_8f20, fn_00878f20(e, Ptr::new(holder)));
         for word in 0..PIXEL_FORMAT_WORDS {
@@ -508,8 +517,18 @@ pub fn fn_00878860(e: &mut Engine, name: u32) {
             crate::crt::ni_file::allocate(e, crate::word_as(PIXEL_DATA_SIZE))
         );
         let pixel_data = if block != 0 {
-            let height = e.call(RENDER_HEIGHT, &args![]).u32();
-            let width = e.call(RENDER_WIDTH, &args![]).u32();
+            let height = engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004d_c200,
+                crate::cell_refs::fields::read_i32_004dc200(e)
+            ))
+            .u32();
+            let width = engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004d_c1f0,
+                crate::cell_refs::fields::read_i32_004dc1f0(e)
+            ))
+            .u32();
             typed_call!(
                 crate::nimain::FAMILY,
                 0x00a7_c190,
@@ -542,7 +561,13 @@ pub fn fn_00878860(e: &mut Engine, name: u32) {
         );
         let mut source = e.mem.u32(locked + 4);
         let mut row = 0i32;
-        while row < e.call(RENDER_HEIGHT, &args![]).i32() {
+        while row
+            < typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004d_c200,
+                crate::cell_refs::fields::read_i32_004dc200(e)
+            )
+        {
             typed_call!(
                 crate::crt::FAMILY,
                 0x0040_1460,
@@ -633,7 +658,12 @@ fn write_bitmap(e: &mut Engine, pixel_data: u32, file: u32, header: u32, written
     let width = e
         .call(PIXEL_DATA_WIDTH, &args![pixel_data, 0u32, 0u32])
         .u32();
-    let height = e.call(RENDER_HEIGHT, &args![]).u32();
+    let height = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_c200,
+        crate::cell_refs::fields::read_i32_004dc200(e)
+    ))
+    .u32();
     let pixel_size = typed_call!(
         crate::multibound::FAMILY,
         0x0070_ec90,
@@ -845,9 +875,6 @@ const SCOPE_TEXT: u32 = 0x0108_3f0c;
 const SCOPE_LINE: u32 = 0x139;
 /// The renderer and its device.
 const GET_RENDERER: u32 = 0x004b_c3f0;
-const GET_DEVICE: u32 = 0x004d_c020;
-/// The multithreaded rendering system and its frame calls.
-const GET_RENDERING_SYSTEM: u32 = 0x004e_a970;
 /// The renderer's description slot and its getter.
 const RENDERER_SLOT_DESCRIPTION: u32 = 0xd4;
 const DESCRIPTION_SIZE: u32 = 0x44;
@@ -861,9 +888,6 @@ const CREATE_RENDER_TARGET: u32 = 0x00b6_b610;
 const MESSAGE_NO_RENDER_TARGET: u32 = 0x0108_3ec4;
 const MESSAGE_SURFACE_FAILED: u32 = 0x0108_3e8c;
 const MESSAGE_FILE_FAILED: u32 = 0x0108_3e58;
-/// The screen's dimensions.
-const SCREEN_NUMERATOR: u32 = 0x004d_c200;
-const SCREEN_DENOMINATOR: u32 = 0x004d_c1f0;
 const FTOL: u32 = 0x00ec_62c0;
 /// The player, its camera update and a method.
 const PLAYER_UPDATE_CAMERA: u32 = 0x0094_ae40;
@@ -871,7 +895,6 @@ const PLAYER_METHOD_9466D0: u32 = 0x0094_66d0;
 /// The `Main` object, its draw method and a test.
 const MAIN_OBJECT_POINTER: u32 = 0x011d_ea0c;
 const MAIN_OBJECT_METHOD_8706B0: u32 = 0x0087_06b0;
-const MAIN_OBJECT_TEST_5BB4D0: u32 = 0x005b_b4d0;
 /// The render target's texture, its owner and the owner's slots.
 const RENDER_TARGET_TEXTURE: u32 = 0x004b_c320;
 const TEXTURE_OWNER: u32 = 0x0059_bb30;
@@ -1055,13 +1078,22 @@ pub fn screenshot_take_save_game_screen_shot(
         );
 
         let renderer = e.call(GET_RENDERER, &[]).u32();
-        let rendering_system = e.call(GET_RENDERING_SYSTEM, &[]).u32();
+        let rendering_system = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_a970,
+            crate::cell_refs::fields::constant_004ea970(e)
+        );
         typed_call!(
             crate::shader::FAMILY,
             0x00ba_2f30,
             crate::shader::tasks::start_threads(e, crate::word_as(rendering_system))
         );
-        let device = e.call(GET_DEVICE, &args![renderer]).u32();
+        let device = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004d_c020,
+            crate::cell_refs::fields::read_u32_004dc020(e, crate::word_as(renderer))
+        )
+        .addr();
         let description_owner = e.vcall(renderer, RENDERER_SLOT_DESCRIPTION, &[]).u32();
         let description = typed_call!(
             FAMILY,
@@ -1114,8 +1146,16 @@ pub fn screenshot_take_save_game_screen_shot(
             return fail(e, MESSAGE_NO_RENDER_TARGET, smart_pointer, scope);
         }
 
-        let numerator = e.call(SCREEN_NUMERATOR, &[]).i32();
-        let denominator = e.call(SCREEN_DENOMINATOR, &[]).i32();
+        let numerator = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004d_c200,
+            crate::cell_refs::fields::read_i32_004dc200(e)
+        );
+        let denominator = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004d_c1f0,
+            crate::cell_refs::fields::read_i32_004dc1f0(e)
+        );
         let ratio = to_float(f64::from(numerator) / f64::from(denominator));
         let height_now = e.mem.i32(height.addr());
         let scaled_height = e
@@ -1146,10 +1186,19 @@ pub fn screenshot_take_save_game_screen_shot(
             crate::game_update::image_space::image_space_manager(e)
         );
         typed_call!(FAMILY, 0x0087_98a0, fn_008798a0(e, Ptr::new(float_owner)));
-        if e.call(MAIN_OBJECT_TEST_5BB4D0, &args![main_object]).u8() != 0 {
+        if typed_call!(
+            crate::scripts::FAMILY,
+            0x005b_b4d0,
+            crate::scripts::fields::read_u8_005bb4d0(e, crate::word_as(main_object))
+        ) != 0
+        {
             e.call(PLAYER_METHOD_9466D0, &args![player, 0.0f32, 1u32]);
         }
-        let rendering_system = e.call(GET_RENDERING_SYSTEM, &[]).u32();
+        let rendering_system = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_a970,
+            crate::cell_refs::fields::constant_004ea970(e)
+        );
         typed_call!(
             crate::shader::FAMILY,
             0x00ba_30f0,
@@ -1160,7 +1209,11 @@ pub fn screenshot_take_save_game_screen_shot(
                 0x17u32
             )
         );
-        let rendering_system = e.call(GET_RENDERING_SYSTEM, &[]).u32();
+        let rendering_system = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_a970,
+            crate::cell_refs::fields::constant_004ea970(e)
+        );
         typed_call!(
             crate::shader::FAMILY,
             0x00ba_3130,
@@ -1171,7 +1224,11 @@ pub fn screenshot_take_save_game_screen_shot(
                 crate::word_as(0x17u32)
             )
         );
-        let rendering_system = e.call(GET_RENDERING_SYSTEM, &[]).u32();
+        let rendering_system = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_a970,
+            crate::cell_refs::fields::constant_004ea970(e)
+        );
         typed_call!(
             crate::shader::FAMILY,
             0x00ba_2fa0,

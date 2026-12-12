@@ -186,7 +186,7 @@ pub fn misc_stat_manager_mod_val(e: &mut Engine, id: i32, amount: i32) {
             SEND_EVENT,
             &args![0xbu32, amount, 0u32, 0u32, u32::from(id as u16), 0u32, 0u32],
         );
-        let class = fn_004d5e00(e);
+        let class = e.call(0x004d_5e00, &[]).u32();
         let tile = e.call(GET_MENU_BY_CLASS, &args![class]).u32();
         let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
         if menu != 0 {

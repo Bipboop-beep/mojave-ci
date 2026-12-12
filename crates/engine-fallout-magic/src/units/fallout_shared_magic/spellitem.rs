@@ -288,7 +288,7 @@ pub fn fn_0040e470(e: &mut Engine, this: Ptr, other: u32) {
         .u32();
     e.call(SET_WORD_AT_34, &args![form, kind]);
     let cost = e.call(WORD_AT_38, &args![other]).u32();
-    fn_0040e500(e, Ptr::new(form), cost);
+    e.call(0x0040_e500, &engine_core::args![Ptr::<()>::new(form), cost]);
     let level = e.call(WORD_AT_3C, &args![other]).u32();
     e.call(SET_WORD_AT_3C, &args![form, level]);
     let flags = e.mem.u8(other + 0x40);

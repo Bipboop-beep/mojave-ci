@@ -1670,7 +1670,7 @@ pub fn vats_menu_close(e: &mut Engine) {
     }
     let menu = vats_menu(e);
     e.mem.set_u8(menu + 0xfb, 1);
-    let class = fn_007eb8c0(e);
+    let class = e.call(0x007e_b8c0, &[]).u32();
     let menu_tile = e.call(GET_MENU_BY_CLASS, &args![class]).u32();
     if menu_tile == 0 {
         e.call(VATS_SET_MODE, &args![VATS, 0u32, 0u32]);
@@ -5703,7 +5703,9 @@ fn scan(e: &mut Engine, this: Ptr<VatsMenu>) -> bool {
         return true;
     }
     let object = e.call(OBJECT_00705910, &[]).u32();
-    if fn_007f4810(e, object) == 0 && e.global::<u8>(FLAG_011DB0CE) == 0 {
+    if e.call(0x007f_4810, &engine_core::args![object]).u8() == 0
+        && e.global::<u8>(FLAG_011DB0CE) == 0
+    {
         let object = e.call(OBJECT_00705910, &[]).u32();
         e.call(SET_00800700, &args![object]);
         let target_reference = e.mem.u32(item);
@@ -6175,7 +6177,10 @@ pub fn vats_menu_get_shot_burst_count(e: &mut Engine, action: u32, long_burst: u
     if action == 0 || (weapon != 0 && !e.call(WEAPON_FLAG_100_BIT_2, &args![weapon]).bool()) {
         return count;
     }
-    let setting = if long_burst != 0 && weapon != 0 && fn_007f5190(e, weapon) {
+    let setting = if long_burst != 0
+        && weapon != 0
+        && e.call(0x007f_5190, &engine_core::args![weapon]).bool()
+    {
         SETTING_SHOT_LONG_BURST_TIME
     } else {
         SETTING_SHOT_BURST_TIME
@@ -7037,7 +7042,7 @@ pub fn fn_007f6920(e: &mut Engine) {
 /// thiscall on a `VATSMenu::VatsTarget`: (flags): its deleting destructor
 /// (`007f6a00`, then the deallocator when bit 1 is set); returns it.
 pub fn fn_007f69d0(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    fn_007f6a00(e, this);
+    e.call(0x007f_6a00, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -7565,7 +7570,7 @@ fn create_body(e: &mut Engine, frame: Ptr) -> bool {
     e.set_global::<u8>(FLAG_011DB0B2, 0);
     e.set_global::<u8>(FLAG_011DB0B3, 0);
     e.set_global::<u8>(FLAG_011DB0B1, 0);
-    let class = fn_007eb8c0(e);
+    let class = e.call(0x007e_b8c0, &[]).u32();
     let class_tile = e.call(GET_MENU_BY_CLASS, &args![class]).u32();
     let menu = e.call(TILE_GET_MENU, &args![class_tile]).u32();
     e.set_global::<u32>(VATS_MENU, menu);
@@ -7677,7 +7682,7 @@ fn create_body(e: &mut Engine, frame: Ptr) -> bool {
         .call(TILE_READ_FILE, &args![path, TEXT_VATS_MENU_XML])
         .u32();
     let menu_object = e.call(TILE_GET_MENU, &args![read]).u32();
-    if menu_object == 0 || e.vcall(menu_object, 0x34, &[]).u32() != fn_007eb8c0(e) {
+    if menu_object == 0 || e.vcall(menu_object, 0x34, &[]).u32() != e.call(0x007e_b8c0, &[]).u32() {
         // 007eb787
         if menu_object != 0
             && typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, menu_object)) != 0
@@ -8272,7 +8277,7 @@ fn create_finish(e: &mut Engine, frame: u32, read: u32, menu_object: u32, depth:
     {
         menu_set_int(e, 0x40, 0xfa3, 0);
     }
-    let class = fn_007eb8c0(e);
+    let class = e.call(0x007e_b8c0, &[]).u32();
     let message = if e.call(OBJECT_00709D40, &[]).bool() {
         0x1b
     } else {

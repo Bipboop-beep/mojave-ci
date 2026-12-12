@@ -40,8 +40,6 @@ const DELETE_ITEM_CHANGE: u32 = 0x0044_59e0;
 const EFFECT_TARGET: u32 = 0x0059_bb30;
 /// `Actor::GetRandomWornArmor` (`0089d8b0`, thiscall: one word).
 const ACTOR_GET_RANDOM_WORN_ARMOR: u32 = 0x0089_d8b0;
-/// `005b6f70` (no arguments, `AL`; unnamed, the script functions unit).
-const SCRIPT_TEST: u32 = 0x005b_6f70;
 /// `ItemChange::GetFullName` (`004be2d0`).
 const ITEM_CHANGE_GET_FULL_NAME: u32 = 0x004b_e2d0;
 /// `0055d520` (thiscall on the actor, no stack words; unnamed, the reference unit): its
@@ -59,8 +57,6 @@ const TES_BOUND_OBJECT_TYPE: u32 = 0x0118_3108;
 const TES_OBJECT_ARMO_TYPE: u32 = 0x0118_3a34;
 /// `TESBipedModelForm::FillsBipedSlot` (`00480af0`, thiscall: three words).
 const TES_BIPED_MODEL_FORM_FILLS_BIPED_SLOT: u32 = 0x0048_0af0;
-/// `005d43c0` (thiscall on an actor; unnamed): its extra-data list.
-const EXTRA_LIST: u32 = 0x005d_43c0;
 /// `ExtraDataList::GetContainerChanges` (`00418520`).
 const EXTRA_DATA_LIST_GET_CONTAINER_CHANGES: u32 = 0x0041_8520;
 /// `InventoryChanges::GetWornItem` (`004c8c10`, thiscall: slot, flag).
@@ -164,7 +160,12 @@ pub fn disintegrate_armor_effect_start(e: &mut Engine, this: Ptr<DisintegrateArm
     )));
     let armor = e.get(this, DisintegrateArmorEffect::pArmor);
     e.vcall(actor, 0x3c8, &args![armor, magnitude, 1u32]);
-    if e.call(SCRIPT_TEST, &[]).bool() {
+    if (typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_6f70,
+        crate::scripts::fields::read_u8_005b6f70(e)
+    ) != 0)
+    {
         let magnitude = f64::from(typed_call!(
             crate::animation::FAMILY,
             0x0049_5460,
@@ -273,7 +274,11 @@ pub fn disintegrate_armor_effect_load_game(
         if index == 0xffff_ffff {
             return;
         }
-        let list = e.call(EXTRA_LIST, &args![argument]).u32();
+        let list = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(argument))
+        );
         let changes = e
             .call(EXTRA_DATA_LIST_GET_CONTAINER_CHANGES, &args![list])
             .u32();

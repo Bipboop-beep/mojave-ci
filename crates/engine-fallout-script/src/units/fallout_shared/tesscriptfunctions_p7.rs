@@ -1720,7 +1720,7 @@ pub fn script_set_player_tag_skill_function(e: &mut Engine, a: ScriptArgs) -> bo
     };
     if e.call(VALUE_IN_RANGE_20_TO_2D, &args![skill]).bool()
         && (index as i32) >= 0
-        && (index as i32) < fn_005d9660(e) as i32
+        && (index as i32) < e.call(0x005d_9660, &[]).u32() as i32
     {
         let player = player(e);
         let class = e.call(ACTOR_GET_CLASS, &args![player]).u32();
@@ -1990,10 +1990,10 @@ pub fn fn_005d9bc0(e: &mut Engine, actor: Ptr, source: Ptr, percent: i32) {
         );
         chosen = e.mem.u32(first);
     }
-    let old = fn_005d9f90(e, actor_npc);
+    let old = e.call(0x005d_9f90, &engine_core::args![actor_npc]).u32();
     if old != 0 {
         fn_005d9ff0(e, Ptr::new(old), 3);
-        fn_005d9f70(e, actor_npc, 0);
+        e.call(0x005d_9f70, &engine_core::args![actor_npc, 0u32]);
     }
     let actor_coords = e.call(NPC_COORDS, &args![actor_npc]).u32();
     let source_coords = e.call(NPC_COORDS, &args![source_npc]).u32();
@@ -2037,7 +2037,7 @@ pub fn fn_005d9bc0(e: &mut Engine, actor: Ptr, source: Ptr, percent: i32) {
         &args![destination, blocks_a, copy, 0u32],
     );
     e.call(COPY_FACEGEN_COORD, &args![actor_coords, copy, 0u32, 1u32]);
-    fn_005d9f70(e, actor_npc, copy);
+    e.call(0x005d_9f70, &engine_core::args![actor_npc, copy]);
     e.vcall(actor_npc.addr(), FORM_SLOT_48, &args![0x800u32]);
     if e.vcall(actor.addr(), REFERENCE_SLOT_1D0, &args![]).u32() != 0 {
         e.call(CHARACTER_RESET_3D, &args![actor]);
@@ -2337,7 +2337,9 @@ pub fn fn_005da690(e: &mut Engine, a: ScriptArgs) -> bool {
         let mut node = start;
         while remaining != 0 {
             if remaining < 0 {
-                let link = fn_005da7d0(e, Ptr::new(node));
+                let link = e
+                    .call(0x005d_a7d0, &engine_core::args![Ptr::<()>::new(node)])
+                    .u32();
                 if link == 0 {
                     remaining = 0;
                 } else {
@@ -2345,7 +2347,9 @@ pub fn fn_005da690(e: &mut Engine, a: ScriptArgs) -> bool {
                     remaining += 1;
                 }
             } else {
-                let link = fn_005da7f0(e, Ptr::new(node));
+                let link = e
+                    .call(0x005d_a7f0, &engine_core::args![Ptr::<()>::new(node)])
+                    .u32();
                 if link == 0 {
                     remaining = 0;
                 } else {
@@ -2419,7 +2423,12 @@ pub fn fn_005da810(e: &mut Engine, a: ScriptArgs) -> bool {
             let mut steps = 0u32;
             let mut target_node = target_start;
             loop {
-                let link = fn_005da7d0(e, Ptr::new(target_node));
+                let link = e
+                    .call(
+                        0x005d_a7d0,
+                        &engine_core::args![Ptr::<()>::new(target_node)],
+                    )
+                    .u32();
                 if link == 0 {
                     break;
                 }
@@ -2428,14 +2437,24 @@ pub fn fn_005da810(e: &mut Engine, a: ScriptArgs) -> bool {
             }
             let mut source_node = source_start;
             loop {
-                let link = fn_005da7d0(e, Ptr::new(source_node));
+                let link = e
+                    .call(
+                        0x005d_a7d0,
+                        &engine_core::args![Ptr::<()>::new(source_node)],
+                    )
+                    .u32();
                 if link == 0 {
                     break;
                 }
                 source_node = link;
             }
             loop {
-                let link = fn_005da7f0(e, Ptr::new(source_node));
+                let link = e
+                    .call(
+                        0x005d_a7f0,
+                        &engine_core::args![Ptr::<()>::new(source_node)],
+                    )
+                    .u32();
                 if link == 0 || steps == 0 {
                     break;
                 }
@@ -2612,7 +2631,10 @@ pub fn fn_005dac80(e: &mut Engine, a: ScriptArgs) -> bool {
 /// words is read.
 pub fn fn_005dad70(e: &mut Engine, _unused_args: ScriptArgs) -> bool {
     let player = player(e);
-    fn_005dadd0(e, Ptr::new(player), 1);
+    e.call(
+        0x005d_add0,
+        &engine_core::args![Ptr::<()>::new(player), 1u8],
+    );
     let tes = e.global::<u32>(TES_SINGLETON);
     if e.call(TES_GET_WORLD_SPACE, &args![tes]).u32() != 0 {
         let world = e.call(TES_GET_WORLD_SPACE, &args![tes]).u32();
@@ -2781,7 +2803,7 @@ pub fn fn_005db1b0(e: &mut Engine, a: ScriptArgs) -> bool {
                 let audio = e.call(AUDIO_INSTANCE, &args![]).u32();
                 e.call(AUDIO_PRECACHE, &args![audio, path, PRECACHE_FLAGS, form]);
             }
-            fn_005db260(e, form);
+            e.call(0x005d_b260, &engine_core::args![form]);
         }
     }
     true
@@ -2797,7 +2819,7 @@ pub fn fn_005db260(e: &mut Engine, value: u32) {
 /// Clears the word at `011dcfa8` ([`fn_005db280`]) and succeeds; none of
 /// the eight words is read.
 pub fn fn_005db270(e: &mut Engine, _unused_args: ScriptArgs) -> bool {
-    fn_005db280(e);
+    e.call(0x005d_b280, &[]);
     true
 }
 
@@ -2886,7 +2908,10 @@ pub fn fn_005db3f0(e: &mut Engine, a: ScriptArgs) -> bool {
 pub fn fn_005db490(e: &mut Engine, _unused_args: ScriptArgs) -> bool {
     let pipboy = e.call(INTERFACE_GET_PIPBOY, &args![]).u32();
     if pipboy != 0 {
-        fn_005db4c0(e, Ptr::new(pipboy), 1);
+        e.call(
+            0x005d_b4c0,
+            &engine_core::args![Ptr::<()>::new(pipboy), 1u8],
+        );
     }
     true
 }
@@ -2942,7 +2967,7 @@ pub fn script_get_vats_front_area_free_function(e: &mut Engine, a: ScriptArgs) -
 /// (`Interface::CloseConsole`) and succeeds; none of the eight words is
 /// read.
 pub fn fn_005db6c0(e: &mut Engine, _unused_args: ScriptArgs) -> bool {
-    fn_005db6e0(e, 1);
+    e.call(0x005d_b6e0, &engine_core::args![1u8]);
     e.call(CLOSE_CONSOLE, &args![]);
     true
 }

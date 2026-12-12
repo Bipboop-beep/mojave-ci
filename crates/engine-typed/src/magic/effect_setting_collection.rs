@@ -30,8 +30,6 @@ const EFFECT_SETTING_CONSTRUCT: u32 = 0x0040_7020;
 /// the words at +0x64 (`008d8500`) and +0x68 (`00407800`), and the archetype at +0x98
 /// (`004078a0`).
 const SET_FLAGS: u32 = 0x005a_8060;
-const SET_WORD_64: u32 = 0x008d_8500;
-const SET_WORD_68: u32 = 0x0040_7800;
 /// Adds an effect setting to the list (`cdecl(effect)`).
 const ADD_EFFECT_SETTING: u32 = 0x0040_9060;
 /// Virtual slots: the deleting destructor, the slot the walk calls, the form id setter and the editor
@@ -196,8 +194,24 @@ pub fn create_effect(
             crate::word_as(word_6)
         )
     );
-    e.call(SET_WORD_64, &args![setting, word_4]);
-    e.call(SET_WORD_68, &args![setting, word_8]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x008d_8500,
+        crate::ai::fields::middle_high_process_set_acquire_object(
+            e,
+            crate::word_as(setting),
+            crate::word_as(word_4)
+        )
+    );
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0040_7800,
+        crate::ai::fields::middle_high_process_set_saved_acquire_object(
+            e,
+            crate::word_as(setting),
+            crate::word_as(word_8)
+        )
+    );
     typed_call!(
         super::FAMILY,
         0x0040_78a0,

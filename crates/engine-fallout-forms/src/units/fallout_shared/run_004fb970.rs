@@ -38,7 +38,7 @@ pub fn fn_004fb970(e: &mut Engine, this: Ptr) -> u8 {
 /// slot `0x14` (no arguments) and the answer is handed to the global target
 /// (`0x011c3b3c`) through `0045a5e0`. `__thiscall`, one stack word.
 pub fn fn_004fb990(e: &mut Engine, this: Ptr, other: Ptr) {
-    if fn_004fb970(e, other) == 0 {
+    if e.call(0x004f_b970, &engine_core::args![other]).u8() == 0 {
         e.call(HANDLE_OBJECT, &args![this, other]);
         return;
     }

@@ -16,8 +16,6 @@ const ACCUMULATOR_CONSTRUCT: u32 = 0x00b6_60d0;
 const PICK_DESTRUCT: u32 = 0x00e9_8fa0;
 /// The scope timer's file name.
 const SUN_SOURCE_FILE_NAME: u32 = 0x0104_f2ac;
-/// The accumulator's `float` (`00508050`, `thiscall`, in `ST0`).
-const ACCUMULATOR_FLOAT: u32 = 0x0050_8050;
 
 // Typed from 006404f0
 /// `Sun::Sun`: `SkyObject::SkyObject`, the vtable, the six `NiPointer`s constructed from 0,
@@ -144,7 +142,11 @@ pub fn accumulator_float(e: &mut Engine, this: Ptr) -> f32 {
     );
     let accumulator = pointer_get(e, this.addr() + 0x28);
     let value = if accumulator != 0 {
-        engine_core::x87::x87_store32(e.call(ACCUMULATOR_FLOAT, &args![accumulator]).f64())
+        engine_core::x87::x87_store32(f64::from(typed_call!(
+            crate::forms::FAMILY,
+            0x0050_8050,
+            crate::forms::fields::read_f32_00508050(e, crate::word_as(accumulator))
+        )))
     } else {
         0.0f32.to_bits()
     };

@@ -1494,7 +1494,12 @@ pub fn high_process_process_sandman(e: &mut Engine, this: Ptr<HighProcess>, acto
             return;
         }
         let player_reference = player(e);
-        let count = fn_00905230(e, Ptr::new(player_reference));
+        let count = e
+            .call(
+                0x0090_5230,
+                &engine_core::args![Ptr::<()>::new(player_reference)],
+            )
+            .i32();
         if count > 0 {
             e.call(0x0089_d900, &args![victim, actor, 0.0f32]);
         } else {
@@ -1761,7 +1766,7 @@ pub fn bst_common_ll_message_queue_actor_pathing_message_destructor(e: &mut Engi
 /// Returns `this`.
 pub fn fn_00905650(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), COMMON_QUEUE_VTABLE);
-    fn_00905670(e, this)
+    e.call(0x0090_5670, &engine_core::args![this]).ptr()
 }
 
 // Translated from 00905670 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1777,7 +1782,7 @@ pub fn fn_00905670(e: &mut Engine, this: Ptr) -> Ptr {
 /// (unnamed in the map): the destructor (`00905650`), then `operator delete`
 /// when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_00905690(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00905650(e, this);
+    e.call(0x0090_5650, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -1793,7 +1798,7 @@ pub fn bst_message_queue_actor_pathing_message_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00905670(e, this);
+    e.call(0x0090_5670, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -1946,7 +1951,7 @@ pub fn bst_common_ll_message_queue_actor_pathing_message_scalar_deleting_destruc
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    bst_common_ll_message_queue_actor_pathing_message_destructor(e, this);
+    e.call(0x0090_55c0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -1962,7 +1967,7 @@ pub fn bs_simple_array_tes_idle_form_p_1024_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00905910(e, this);
+    e.call(0x0090_5910, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -1974,7 +1979,7 @@ pub fn bs_simple_array_tes_idle_form_p_1024_scalar_deleting_destructor(
 /// the map): the base constructor (`009059f0`), then its vtable and a zero
 /// at +4 (the lock word). Returns `this`.
 pub fn fn_00905990(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_009059f0(e, this);
+    e.call(0x0090_59f0, &engine_core::args![this]);
     e.mem.set_u32(this.addr(), COMMON_QUEUE_VTABLE);
     e.mem.set_u32(this.addr() + 4, 0);
     this

@@ -46,14 +46,12 @@ const ELAPSED_TIME_OBJECT: u32 = 0x011f_6394;
 const QUEST_DELAY_ACCESSOR: u32 = 0x0040_3e20;
 const QUEST_DELAY_SETTING: u32 = 0x011c_ac68;
 const QUEST_DELAY_OF: u32 = 0x0079_2760;
-const SCRIPT_REF_OBJECT_LIST: u32 = 0x005d_43c0;
 const TLS_LAST_REF_SCRIPT: u32 = 0x288;
 /// `SetVariable`'s reports: the log, the save game, its loading test and the form being loaded,
 /// the form lookup, the cast and the names.
 const SCRIPT_LOG: u32 = 0x005b_5e40;
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
 const IS_LOADING_STUB: u32 = 0x0047_c850;
-const LOADING_FORM_HEADER: u32 = 0x004f_d3c0;
 const LOOKUP_FORM_BY_ID: u32 = 0x0048_39c0;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const RTTI_FORM: u32 = 0x0118_3028;
@@ -418,7 +416,11 @@ pub fn forget_referenced_objects(e: &mut Engine, this: Ptr) {
     if e.mem.u32(tls + TLS_LAST_REF_SCRIPT) == this.addr() {
         e.mem.set_u32(tls + TLS_LAST_REF_SCRIPT, 0);
     }
-    let mut node = e.call(SCRIPT_REF_OBJECT_LIST, &args![this]).u32();
+    let mut node = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+    );
     while node != 0 && !list_is_empty(e, node) {
         let object = list_item(e, node);
         if object != 0 && e.mem.u32(object + 0xc) != 0 {
@@ -467,7 +469,11 @@ pub fn set_variable(e: &mut Engine, this: Ptr, id: u32, value: f64) {
     }
     let save_load = e.mem.u32(SAVE_LOAD_GAME);
     if e.call(IS_LOADING_STUB, &args![save_load]).bool() {
-        let header = e.call(LOADING_FORM_HEADER, &args![save_load]).u32();
+        let header = typed_call!(
+            crate::forms::FAMILY,
+            0x004f_d3c0,
+            crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(save_load))
+        );
         if header != 0 {
             let header_id = e.mem.u32(header);
             let form = e.call(LOOKUP_FORM_BY_ID, &args![header_id]).u32();

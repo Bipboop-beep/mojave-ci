@@ -36,7 +36,6 @@ const ISLAND_BODIES: u32 = 0x0062_4700;
 const WORLD_BROAD_PHASE: u32 = 0x0062_86d0;
 const TRANSFORM_CONSTRUCT: u32 = 0x0056_ded0;
 const ARRAY_IS_EMPTY: u32 = 0x0062_e120;
-const BOOL_VALUE: u32 = 0x0056_09f0;
 /// A collidable's rigid body, its phantom (both `cdecl`, null when it is the other), and a body's
 /// `bhkRigidBody`.
 const COLLIDABLE_BODY: u32 = 0x004b_59f0;
@@ -255,7 +254,11 @@ pub fn update(e: &mut Engine, this: Ptr<LoadedAreaBound>, cell: u32, grid: Ptr<G
             )
             .addr();
             let empty = e.call(ARRAY_IS_EMPTY, &args![overlaps, frame + local::EMPTY]);
-            if !e.call(BOOL_VALUE, &args![empty.u32()]).bool() {
+            if !typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_09f0,
+                crate::cell_refs::fields::read_i8_005609f0(e, crate::word_as(empty.u32()))
+            ) {
                 touch_wall(e, this, wall, moves, overlaps, frame);
             }
         }

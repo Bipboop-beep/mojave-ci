@@ -13,8 +13,6 @@ use engine_core::{args, typed_call, Engine};
 
 /// Size of the stack buffer the editor ID commands parse their text into.
 const TEXT_BUFFER_SIZE: u32 = 0x200;
-/// `this + 0x44`: the extra data list of a reference.
-const EXTRA_DATA_LIST: u32 = 0x005d_43c0;
 /// `PlayerCharacter::GetCurrentTargetList` (Xbox PDB), `thiscall` on the player.
 const PLAYER_GET_CURRENT_TARGET_LIST: u32 = 0x0095_2ba0;
 /// `cdecl` (unnamed; `list head, quest, flag, 0, 0`): fills the list head
@@ -660,14 +658,22 @@ pub fn fn_005cc4f0(e: &mut Engine, a: ScriptArgs) -> bool {
     let process = saved_acquire_object(e, actor);
     let current = e.vcall(process, 0x22c, &args![]).u32();
     if current != 0 {
-        let list = e.call(EXTRA_DATA_LIST, &args![actor]).u32();
+        let list = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+        );
         e.call(SET_ACTION_FLAG, &args![current, list, 0x800u32]);
         let process = saved_acquire_object(e, actor);
         e.vcall(process, 0x59c, &args![actor, current]);
     }
     let process = saved_acquire_object(e, actor);
     e.vcall(process, 0x5a8, &args![0u32]);
-    let list = e.call(EXTRA_DATA_LIST, &args![actor]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+    );
     e.call(SET_ACTION_FLAG, &args![package, list, 0x200u32]);
     let process = saved_acquire_object(e, actor);
     e.vcall(process, 0x598, &args![actor, package]);
@@ -801,22 +807,38 @@ pub fn fn_005cc7c0(e: &mut Engine, a: ScriptArgs) -> bool {
             0x0067_4d40,
             crate::forms::package::is_created(e, crate::word_as(package))
         ) {
-            let list = e.call(EXTRA_DATA_LIST, &args![actor]).u32();
+            let list = typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_43c0,
+                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+            );
             let package_extra = typed_call!(
                 crate::extra_data::FAMILY,
                 0x0041_cb10,
                 crate::extra_data::packages::package(e, crate::word_as(list))
             );
-            let list = e.call(EXTRA_DATA_LIST, &args![actor]).u32();
+            let list = typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_43c0,
+                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+            );
             e.call(SET_ACTION_FLAG, &args![package_extra, list, 0x400u32]);
-            let list = e.call(EXTRA_DATA_LIST, &args![actor]).u32();
+            let list = typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_43c0,
+                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+            );
             typed_call!(
                 crate::extra_data::FAMILY,
                 0x0041_cc60,
                 crate::extra_data::packages::remove_package(e, crate::word_as(list))
             );
         } else {
-            let list = e.call(EXTRA_DATA_LIST, &args![actor]).u32();
+            let list = typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_43c0,
+                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+            );
             e.call(SET_ACTION_FLAG, &args![package, list, 0x400u32]);
             let process = saved_acquire_object(e, actor);
             e.vcall(process, 0x234, &args![]);

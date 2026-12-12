@@ -17,7 +17,6 @@ const ATMOSPHERE_VTABLE: u32 = 0x0104_eb68;
 const SKY_QUAD_FLAG: u32 = 0x011f_941e;
 /// `00b899a0` (`cdecl`: the address of the `NiPointer` that receives the sky quad).
 const MAKE_SKY_QUAD: u32 = 0x00b8_99a0;
-const CAMERA_NODE_POINT: u32 = 0x0043_c490;
 /// `BSStream` (constructor `0043cfd0`, destructor `0043d090`, `Load` `00c3a8a0`; 0x5d4 bytes)
 /// and `Model` (`0043aaf0`, `::~Model` `0043ab70`, the root object `0043b230`; 0x1c bytes).
 const STREAM_CONSTRUCT: u32 = 0x0043_cfd0;
@@ -35,7 +34,6 @@ const CANNOT_LOAD_MESSAGE: u32 = 0x0104_eb7c;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 const SET_FOG_PROPERTY: u32 = 0x00b5_5540;
 const SKY_COLOR_1: u32 = 0x0062_4700;
-const SKY_COLOR_8: u32 = 0x0050_d100;
 const SKY_FOG_POWER: u32 = 0x004e_45e0;
 /// The player (a pointer global), its parent cell (`+0x40`) and the relevant water height; a
 /// node's world position (`0045bb80`).
@@ -48,7 +46,6 @@ const FOG_COLOR_C: u32 = 0x011f_f900;
 /// The fog property calls: the flag-bit-0 setter, the distances and the power.
 const FOG_SET_FLAG: u32 = 0x0049_ed90;
 const FOG_SET_DISTANCES: u32 = 0x005b_f9a0;
-const FOG_SET_POWER: u32 = 0x005b_fbd0;
 /// The `float` and `double` the fog colour scale divides.
 const COLOR_SCALE_NUMERATOR: u32 = 0x011f_9190;
 const COLOR_SCALE_DENOMINATOR: u32 = 0x0104_ebc0;
@@ -164,7 +161,12 @@ pub fn atmosphere_initialize(e: &mut Engine, this: Ptr, parent: u32, fog: u32) {
             0x0055_8310,
             game_update::readers::first_child(e, holder)
         );
-        let word = e.call(CAMERA_NODE_POINT, &args![node]).u32();
+        let word = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_c490,
+            crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(node))
+        )
+        .addr();
         let quad = pointer_get(e, base + 0x14);
         typed_call!(
             animation::FAMILY,
@@ -346,7 +348,17 @@ pub fn atmosphere_update(e: &mut Engine, this: Ptr, sky: u32, time: f32) {
                 store_color(e, |e| e.call(SKY_COLOR_1, &args![sky]).u32(), to);
             }
         } else {
-            store_color(e, |e| e.call(SKY_COLOR_8, &args![sky]).u32(), FOG_COLOR_A);
+            store_color(
+                e,
+                |e| {
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0050_d100,
+                        crate::forms::fields::member_address_0050d100(e, crate::word_as(sky))
+                    )
+                },
+                FOG_COLOR_A,
+            );
             store_color(
                 e,
                 |e| {
@@ -390,7 +402,15 @@ pub fn atmosphere_update(e: &mut Engine, this: Ptr, sky: u32, time: f32) {
             e.call(FOG_SET_DISTANCES, &args![fog, near, far]);
             let power = e.call(SKY_FOG_POWER, &args![sky]).f64();
             let fog = pointer_get(e, base + 0xc);
-            e.call(FOG_SET_POWER, &args![fog, x87_store32(power)]);
+            typed_call!(
+                crate::scripts::FAMILY,
+                0x005b_fbd0,
+                crate::scripts::fields::write_f32_005bfbd0(
+                    e,
+                    crate::word_as(fog),
+                    crate::word_as(x87_store32(power))
+                )
+            );
         }
         if e.global::<u8>(SKY_QUAD_FLAG) == 0 {
             let numerator = x87_m32(e.global::<u32>(COLOR_SCALE_NUMERATOR));

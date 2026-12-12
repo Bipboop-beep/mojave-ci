@@ -325,7 +325,11 @@ pub fn ai_formulas_get_follow_radius_fudge_for_multiple_followers(
 ) -> f32 {
     let mut answer = 0u32;
     let list = if leader != 0 {
-        let process = e.call(0x005d_43c0, &args![leader]).u32();
+        let process = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(leader))
+        );
         typed_call!(
             crate::dispatch::FAMILY,
             0x0042_2700,

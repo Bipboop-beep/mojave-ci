@@ -316,7 +316,6 @@ fn stand_ins(e: &mut Engine) {
     // so the pain stops there.
     e.register(0x0060_8d80, logged::<0x3f>);
     // `Actor::GetCurrentSpeed`'s (`008a0b10`, this family's) heavy armor test.
-    e.register(0x008d_8270, logged::<0x5f>);
     // The slots' real bodies' callees: the location set's, the heading's, the actor value's, the
     // immobile base's and the move mode's.
     e.register(0x0056_20e0, logged::<0x34>);
@@ -371,7 +370,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0049_55c0, logged::<0x54>);
     e.register(0x0049_1040, logged::<0x55>);
     e.register(0x0050_8100, logged_float::<0x56>);
-    e.register(0x0098_adb0, logged::<0x57>);
     e.register(0x0049_1180, logged::<0x58>);
     e.register(0x0049_3900, logged::<0x59>);
     e.register(0x004a_de00, logged::<0x5b>);
@@ -402,7 +400,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x005b_9e80, logged_float::<0x6a>);
     e.register(0x005c_53d0, logged_float::<0x6b>);
     e.register(0x0055_32a0, logged::<0x6c>);
-    e.register(0x009a_1260, logged_float::<0x6d>);
     e.register(0x0064_4a50, logged_float::<0x6e>);
     e.register(0x0053_30e0, |e, a| {
         log_words(e, 0x6f, a);

@@ -21,7 +21,7 @@ pub fn tes_eat_package_data_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_0067b9b0(e, this);
+    e.call(0x0067_b9b0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

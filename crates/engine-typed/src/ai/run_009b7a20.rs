@@ -227,12 +227,6 @@ const NODE_TEST_KEY: u32 = 0x011f_4428;
 /// `00444d00` (`thiscall`, `RET 4`; unit `fallout shared/modelloader`): a flag test
 /// (low byte of `EAX`).
 const TEST_FLAG: u32 = 0x0044_4d00;
-/// `0043c490` (`thiscall`, no stack word; unit `fallout shared/modelloader`).
-const NODE_TRANSFORM: u32 = 0x0043_c490;
-/// `00508070` and `00979260` (`thiscall`, no stack word; floats in ST0): compared at the
-/// end.
-const LIMIT: u32 = 0x0050_8070;
-const ELAPSED: u32 = 0x0097_9260;
 
 // Typed from 009b7e40
 pub fn update_node(e: &mut Engine, this: Ptr) {
@@ -324,7 +318,12 @@ pub fn update_node(e: &mut Engine, this: Ptr) {
             e.mem.set_u32(at(0x1c).wrapping_add(4 * word), value);
         }
         let center = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, at(0x1c)));
-        let transform = e.call(NODE_TRANSFORM, &args![node]).u32();
+        let transform = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_c490,
+            crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(node))
+        )
+        .addr();
         typed_call!(
             crate::pathing::FAMILY,
             0x0043_9ef0,
@@ -390,8 +389,16 @@ pub fn update_node(e: &mut Engine, this: Ptr) {
         );
         e.vcall(node, 0xb8, &args![at(0x38)]);
     });
-    let limit = e.call(LIMIT, &args![this]).f64();
-    let elapsed = e.call(ELAPSED, &args![this]).f64();
+    let limit = f64::from(typed_call!(
+        crate::forms::FAMILY,
+        0x0050_8070,
+        crate::forms::fields::read_f32_00508070(e, crate::word_as(this))
+    ));
+    let elapsed = f64::from(typed_call!(
+        super::FAMILY,
+        0x0097_9260,
+        super::fields::read_f32_00979260(e, crate::word_as(this))
+    ));
     if elapsed < limit {
         typed_call!(
             crate::scene::FAMILY,

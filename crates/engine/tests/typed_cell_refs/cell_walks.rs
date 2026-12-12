@@ -354,9 +354,6 @@ fn stand_ins(e: &mut Engine) {
         e.mem.set_u32(a[0] + 8, size + 1);
         Ret::default()
     });
-    e.register(0x0043_7b90, |e, a| {
-        ret(u32::from(e.mem.u32(a[0] + R_FLAGS) & 0x820 != 0))
-    });
     e.register(0x0051_94d0, at::<B_TEST>);
     e.register(0x005a_e3d0, |e, a| {
         count::<FRONT_INSERTS>(e, a);
@@ -382,7 +379,6 @@ fn stand_ins(e: &mut Engine) {
         ret(e.mem.u32(a[0] + R_TIME_OK) & u32::from(a[1] == e.mem.u32(NOW)))
     });
     e.register(0x0057_7de0, at::<R_HELD>);
-    e.register(0x0045_2370, at::<R_DESTRUCTIBLE>);
     e.register(0x0047_5400, at::<B_DESTRUCTION>);
     e.register(0x0047_7090, count::<DESTROYED>);
     // `GetEncounterZone`'s callees: the extra data's zone (the reference's word), the reference's
@@ -474,8 +470,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0043_b4a0, |e, a| ret(e.mem.u32(a[0] + 4 + 4 * a[1])));
     e.register(0x0056_f930, at::<0>);
     e.register(0x0055_2470, at::<4>);
-    e.register(0x0055_2490, at::<0>);
-    e.register(0x0055_24b0, at::<4>);
     e.register(0x0093_3840, at::<R_DIALOGUE>);
     e.register(0x00c6_c3d0, count::<SYNCHRONIZED>);
 }

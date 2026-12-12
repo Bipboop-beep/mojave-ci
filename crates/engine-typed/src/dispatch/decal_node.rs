@@ -43,7 +43,6 @@ const LIST_CLEAR: u32 = 0x004e_e920;
 /// the skinned node's value (`004a2c60`) and the child count (`0043b480`).
 const NODE_IS_ACTIVE: u32 = 0x004b_2960;
 const SET_FROM_POINTED_WORD: u32 = 0x00a5_b950;
-const SKINNED_NODE_VALUE: u32 = 0x004a_2c60;
 /// The slot a child answers its node with.
 const SLOT_CHILD_NODE: u32 = 0x98;
 
@@ -253,7 +252,11 @@ pub fn make_decal_list(e: &mut Engine, this: u32) {
     };
     e.mem.set_u32(at(this, DECAL_LIST), list);
     let value = if e.mem.u8(at(this, SKINNED)) != 0 {
-        e.call(SKINNED_NODE_VALUE, &args![]).u32()
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_2c60,
+            crate::cell_refs::fields::read_u32_004a2c60(e)
+        )
     } else {
         typed_call!(crate::dispatch::FAMILY, 0x004e_e440, default_node_value(e))
     };

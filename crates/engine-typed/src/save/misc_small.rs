@@ -94,9 +94,11 @@ pub fn fn_00865980(e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 008659a0
 /// Constructs the sub-buffer value at +8 (`0044dee0`) and answers `this`.
 pub fn fn_008659a0(e: &mut Engine, this: Ptr) -> Ptr {
-    /// `0044dee0` (`thiscall`): clears the word at `this`.
-    const SUB_BUFFER_CONSTRUCT: u32 = 0x0044_dee0;
-    e.call(SUB_BUFFER_CONSTRUCT, &args![this.addr().wrapping_add(8)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0044_dee0,
+        crate::forms::fields::construct_zero_word(e, crate::word_as(this.addr().wrapping_add(8)))
+    );
     this
 }
 
@@ -347,8 +349,6 @@ pub fn fn_0084bb50(e: &mut Engine, file: Ptr, first: u32, end: u32) -> u32 {
 /// 0x47 bit 0x40000000. Stores it over `*this` and answers whether it is not 0 or the id was
 /// high.
 pub fn fn_00840f70(e: &mut Engine, this: Ptr, form: Ptr) -> bool {
-    /// Clears a word, ORs bits into it.
-    const WORD_CLEAR: u32 = 0x0044_dee0;
     /// The data handler and its form id test.
     const DATA_HANDLER: u32 = 0x011c_3f2c;
     /// Whether the form's cell is loaded.
@@ -359,7 +359,11 @@ pub fn fn_00840f70(e: &mut Engine, this: Ptr, form: Ptr) -> bool {
         crate::dispatch::form_words::byte_at_4(e, crate::word_as(form))
     ));
     e.with_stack(4, |e, word| {
-        e.call(WORD_CLEAR, &args![word]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0044_dee0,
+            crate::forms::fields::construct_zero_word(e, crate::word_as(word))
+        );
         let mut high_id = false;
         let copy_bits = |e: &mut Engine, bits: u32| {
             if typed_call!(

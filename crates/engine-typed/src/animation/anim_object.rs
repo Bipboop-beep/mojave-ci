@@ -718,13 +718,10 @@ const FLAG_SCENE_GRAPH_PENDING: u8 = 2;
 
 const PLAYER_SINGLETON: u32 = 0x011d_ea3c;
 const NODE_FIND_OBJECT: u32 = 0x00c4_b310;
-const SEQUENCE_BEGIN_TIME: u32 = 0x0075_9450;
-const SEQUENCE_END_TIME: u32 = 0x0050_8100;
 const SETTING_BYTE_ADDRESS: u32 = 0x0040_8d60;
 const SETTING_BYTE_OBJECT: u32 = 0x0126_7c30;
 const FLOAT_MAX: u32 = 0x0101_d890;
 const ZERO_VECTOR: u32 = 0x011f_426c;
-const ACCUM_ROOT_OF_SEQUENCE: u32 = 0x005f_5f80;
 const DOUBLE_ZERO: u32 = 0x0101_2060;
 
 /// Address of entry `i` of an array field of `Animation`.
@@ -865,8 +862,16 @@ pub fn sequence_length(e: &mut Engine, sequence: Ptr) -> f32 {
     if sequence.is_null() {
         return 0.0;
     }
-    let begin = e.call(SEQUENCE_BEGIN_TIME, &args![sequence]).f32();
-    let end = e.call(SEQUENCE_END_TIME, &args![sequence]).f32();
+    let begin = typed_call!(
+        crate::interface::FAMILY,
+        0x0075_9450,
+        crate::interface::fields::read_f32_00759450(e, crate::word_as(sequence))
+    );
+    let end = typed_call!(
+        crate::forms::FAMILY,
+        0x0050_8100,
+        crate::forms::fields::read_f32_00508100(e, crate::word_as(sequence))
+    );
     narrow(f64::from(end) - f64::from(begin))
 }
 
@@ -1060,7 +1065,12 @@ pub fn manager_accum_root(e: &mut Engine, this: Ptr) -> Ptr {
             if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot)) != 0 {
                 let slot = typed_call!(leaf::FAMILY, 0x0087_7a30, leaf::array_element(e, array, i));
                 let sequence = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
-                return e.call(ACCUM_ROOT_OF_SEQUENCE, &args![sequence]).ptr();
+                return engine_core::abi::RetVal::into_ret(typed_call!(
+                    crate::forms::FAMILY,
+                    0x005f_5f80,
+                    crate::forms::fields::read_u32_005f5f80(e, crate::word_as(sequence))
+                ))
+                .ptr();
             }
             i += 1;
         }
@@ -1251,7 +1261,11 @@ pub fn init_group_speed(e: &mut Engine, this: Ptr, group: Ptr) {
                     interpolator_target(e, Ptr::new(sequence), index)
                 );
                 let sequence = e.mem.u32(sequence_ref.addr());
-                let accum = e.call(ACCUM_ROOT_OF_SEQUENCE, &args![sequence]).u32();
+                let accum = typed_call!(
+                    crate::forms::FAMILY,
+                    0x005f_5f80,
+                    crate::forms::fields::read_u32_005f5f80(e, crate::word_as(sequence))
+                );
                 if target != accum {
                     index += 1;
                     continue;
@@ -1261,9 +1275,17 @@ pub fn init_group_speed(e: &mut Engine, this: Ptr, group: Ptr) {
                     .call(SEQUENCE_INTERPOLATOR_AT, &args![sequence, index])
                     .u32();
                 let sequence = e.mem.u32(sequence_ref.addr());
-                let begin = e.call(SEQUENCE_BEGIN_TIME, &args![sequence]).f32();
+                let begin = typed_call!(
+                    crate::interface::FAMILY,
+                    0x0075_9450,
+                    crate::interface::fields::read_f32_00759450(e, crate::word_as(sequence))
+                );
                 let sequence = e.mem.u32(sequence_ref.addr());
-                let end = e.call(SEQUENCE_END_TIME, &args![sequence]).f32();
+                let end = typed_call!(
+                    crate::forms::FAMILY,
+                    0x0050_8100,
+                    crate::forms::fields::read_f32_00508100(e, crate::word_as(sequence))
+                );
                 e.with_stack(0x80, |e, records| {
                     let (start, finish, difference) =
                         (records.addr(), records.addr() + 0x20, records.addr() + 0x40);
@@ -2159,7 +2181,6 @@ const TEXT_KEY_PREFIX_A: u32 = 0x0101_dcc0;
 const SEQUENCE_PRIORITY: u32 = 0x004e_f9a0;
 const GROUP_BONE_PRIORITY: u32 = 0x0050_8d90;
 const SHADER_ACCUMULATOR_TEST: u32 = 0x00b6_3680;
-const NODE_WORLD_TRANSLATION: u32 = 0x0043_c490;
 const DOUBLE_MICRO: u32 = 0x0101_dae8;
 
 // Typed from 0048fef0
@@ -2922,7 +2943,12 @@ pub fn update_movement_no_world_update(e: &mut Engine, this: Ptr, actor: Ptr) {
         crate::dispatch::scene::child(e, crate::word_as(accum_root), 0u32)
     )
     .addr();
-    let translation = e.call(NODE_WORLD_TRANSLATION, &args![child]).u32();
+    let translation = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_c490,
+        crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(child))
+    )
+    .addr();
     let height_before = e.mem.f32(translation + 8);
     let time = e.mem.f32(a + Animation::time.off);
     let root = ni_pointer_get(e, a + Animation::p_anim_root.off);
@@ -2938,7 +2964,12 @@ pub fn update_movement_no_world_update(e: &mut Engine, this: Ptr, actor: Ptr) {
         crate::dispatch::scene::child(e, crate::word_as(accum_root), 0u32)
     )
     .addr();
-    let translation = e.call(NODE_WORLD_TRANSLATION, &args![child]).u32();
+    let translation = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_c490,
+        crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(child))
+    )
+    .addr();
     let height_after = e.mem.f32(translation + 8);
     e.mem.set_f32(
         a + Animation::movement_z.off,
@@ -4606,7 +4637,11 @@ fn update_queued_reload(e: &mut Engine, this: Ptr, actor: Ptr) {
 /// The queued reload's question at `0x4913C4`: `004938c0(weapon)`, the weapon's reload-loop byte
 /// (+0x384). The exe asks it even with no weapon.
 fn reload_loop_flag(e: &mut Engine, weapon: u32) -> bool {
-    e.call(0x0049_38c0, &args![weapon]).bool()
+    (typed_call!(
+        crate::forms::FAMILY,
+        0x0049_38c0,
+        crate::forms::fields::read_u8_004938c0(e, crate::word_as(weapon))
+    ) != 0)
 }
 
 /// The movement sequence's first interpolator at `0x492EBD`: `004937a0(sequence, 0)`, which reads
@@ -5042,8 +5077,19 @@ fn update_slot_stage(
                     let (section, elapsed) = section_and_elapsed(e, this, sequence, 1);
                     if section <= elapsed && e.mem.i32(loop_count_at(this, slot)) != 0 {
                         e.mem.set_i32(action_at(this, slot), 0);
-                        let end = e.call(SEQUENCE_END_TIME, &args![sequence]).f64();
-                        let begin = e.call(SEQUENCE_BEGIN_TIME, &args![sequence]).f64();
+                        let end = f64::from(typed_call!(
+                            crate::forms::FAMILY,
+                            0x0050_8100,
+                            crate::forms::fields::read_f32_00508100(e, crate::word_as(sequence))
+                        ));
+                        let begin = f64::from(typed_call!(
+                            crate::interface::FAMILY,
+                            0x0075_9450,
+                            crate::interface::fields::read_f32_00759450(
+                                e,
+                                crate::word_as(sequence)
+                            )
+                        ));
                         let length = narrow(end - begin);
                         let phase = narrow(sequence_elapsed(e, sequence) - f64::from(length));
                         set_phase(e, sequence, phase);

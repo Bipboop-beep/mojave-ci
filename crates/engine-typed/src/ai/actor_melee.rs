@@ -96,8 +96,6 @@ const TYPE_CREATURE: u32 = 0x0118_3a00;
 const COLLECTOR_VTABLE: u32 = 0x0108_4e54;
 /// `Script::SetActionFlag` (`cdecl`; overridable, so called by address).
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
-/// A reference's extra data list.
-const GET_EXTRA_LIST: u32 = 0x005d_43c0;
 /// The impact record's two sound getters.
 const IMPACT_SOUND_A: u32 = 0x0068_a810;
 const IMPACT_SOUND_B: u32 = 0x0068_a830;
@@ -1005,9 +1003,17 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                         actor_alert::process_slot_778(e, Ptr::new(hit_actor))
                     );
                 }
-                let list = e.call(GET_EXTRA_LIST, &args![hit_ref]).u32();
+                let list = typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005d_43c0,
+                    crate::scripts::fields::member_address_005d43c0(e, crate::word_as(hit_ref))
+                );
                 e.call(SET_ACTION_FLAG, &args![this, list, 0x80u32]);
-                let list = e.call(GET_EXTRA_LIST, &args![hit_ref]).u32();
+                let list = typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005d_43c0,
+                    crate::scripts::fields::member_address_005d43c0(e, crate::word_as(hit_ref))
+                );
                 let owner = if weapon_form != 0 {
                     weapon_form
                 } else {
@@ -1273,7 +1279,11 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                         let at = point_at(e, contact);
                         let off = point_at(e, reflected);
                         let name = e.vcall(name_object, 0x14, &[]).u32();
-                        let radius = stored(e.call(0x0050_8100, &args![impact]).f64());
+                        let radius = stored(f64::from(typed_call!(
+                            crate::forms::FAMILY,
+                            0x0050_8100,
+                            crate::forms::fields::read_f32_00508100(e, crate::word_as(impact))
+                        )));
                         let cell = parent_cell(e, actor);
                         e.call(
                             0x0068_90b0,
@@ -1286,10 +1296,22 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                 }
             }
             sound_handle_init(e, handle);
-            if impact != 0 && e.call(IMPACT_SOUND_A, &args![impact]).u32() != 0 {
+            if impact != 0
+                && typed_call!(
+                    crate::magic::FAMILY,
+                    0x0068_a810,
+                    crate::magic::fields::read_u32_0068a810(e, crate::word_as(impact))
+                ) != 0
+            {
                 play_impact_sound(e, impact, IMPACT_SOUND_A, handle, sound_a, contact);
             }
-            if impact != 0 && e.call(IMPACT_SOUND_B, &args![impact]).u32() != 0 {
+            if impact != 0
+                && typed_call!(
+                    crate::magic::FAMILY,
+                    0x0068_a830,
+                    crate::magic::fields::read_u32_0068a830(e, crate::word_as(impact))
+                ) != 0
+            {
                 play_impact_sound(e, impact, IMPACT_SOUND_B, handle, sound_b, contact);
             }
             if hit_ref != 0 {
@@ -1308,7 +1330,12 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                         e.vcall(hit_ref, 0x164, &args![attacker]);
                     }
                     e.vcall(hit_ref, 0x144, &args![damage, 0u32]);
-                    if e.call(0x0047_7ba0, &args![hit_ref]).bool() && actor == e.mem.u32(PLAYER) {
+                    if typed_call!(
+                        crate::forms::FAMILY,
+                        0x0047_7ba0,
+                        crate::forms::fields::read_u32_00477ba0(e, crate::word_as(hit_ref))
+                    ) && actor == e.mem.u32(PLAYER)
+                    {
                         let strength = f32::from_bits(quiet_at(e, HIT_SHAKE_STRENGTH));
                         let player = e.mem.u32(PLAYER);
                         typed_call!(
@@ -1431,7 +1458,11 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                     )
                 && e.call(0x0062_dee0, &args![hit_form, hit_ref]).bool()
             {
-                let list = e.call(GET_EXTRA_LIST, &args![hit_ref]).u32();
+                let list = typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005d_43c0,
+                    crate::scripts::fields::member_address_005d43c0(e, crate::word_as(hit_ref))
+                );
                 if list != 0 {
                     e.call(SET_ACTION_FLAG, &args![hit_ref, list, 0x1000_0000u32]);
                     hit_anything = true;
@@ -1523,7 +1554,12 @@ pub fn eye_vector(e: &mut Engine, this: Ptr, position: Ptr, direction: Ptr, offs
     }
     if offset != 0 && actor == e.mem.u32(PLAYER) {
         let player = e.mem.u32(PLAYER);
-        if e.call(0x0052_4d10, &args![player]).bool() {
+        if (typed_call!(
+            crate::forms::FAMILY,
+            0x0052_4d10,
+            crate::forms::fields::read_u8_00524d10(e, crate::word_as(player))
+        ) != 0)
+        {
             e.with_stack(0x10, |e, scratch| {
                 let player = e.mem.u32(PLAYER);
                 let shift = e.call(0x0070_c410, &args![player, scratch]).u32();

@@ -124,7 +124,10 @@ pub fn tesactorbase_tesactorbase(e: &mut Engine, this: Ptr) -> Ptr {
     e.call(0x0040_2d00, &args![base + 0xd0]);
     e.call(0x0048_8f50, &args![base + 0xdc]);
     e.call(0x0048_cc50, &args![base + 0xf4]);
-    fn_005f78e0(e, Ptr::new(base + 0x100));
+    e.call(
+        0x005f_78e0,
+        &engine_core::args![Ptr::<()>::new(base + 0x100)],
+    );
     e.call(0x0047_5350, &args![base + 0x104]);
     for (offset, vtable) in [
         (0x00, 0x0104_92ac),
@@ -1483,7 +1486,7 @@ pub fn fn_005fb450(e: &mut Engine, this: Ptr, given: u32) {
             let value = e.vcall(template + 0x30, 0x64, &[]).f64();
             e.call(0x0047_e1c0, &args![this, x87_store32(value)]);
             let kind = e.call(0x0059_f3a0, &args![template]).u8();
-            fn_005fbdb0(e, creature, kind);
+            e.call(0x005f_bdb0, &engine_core::args![creature, kind]);
             let value = e.call(0x005f_9b50, &args![template]).u32();
             e.call(0x005f_8bd0, &args![creature, value]);
             let value = e.vcall(template, 0x188, &[]).u32();
@@ -1506,7 +1509,7 @@ pub fn fn_005fb450(e: &mut Engine, this: Ptr, given: u32) {
             let value = u32::from(e.vcall(template + 0x30, 0x60, &[]).u16());
             e.call(0x0047_e010, &args![this, value]);
             let skill = fn_005f8f70(e, t);
-            fn_005fa2c0(e, creature, skill);
+            e.call(0x005f_a2c0, &engine_core::args![creature, skill]);
             let value = u32::from(e.call(0x005f_9ad0, &args![template]).u8());
             e.call(0x005f_9af0, &args![creature, value]);
             for (getter, setter) in [

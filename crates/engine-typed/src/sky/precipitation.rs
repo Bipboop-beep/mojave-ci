@@ -597,10 +597,20 @@ fn scale_child(e: &mut Engine, this: Ptr<Precipitation>, child: u32, property: u
         0x0045_67e0,
         crate::game_update::tes_cells::data_face_count(e, crate::word_as(data))
     ));
-    let divisor = e.call(0x005f_5f80, &args![property]).i32();
+    let divisor = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::forms::FAMILY,
+        0x005f_5f80,
+        crate::forms::fields::read_u32_005f5f80(e, crate::word_as(property))
+    ))
+    .i32();
     // `CDQ; IDIV`: a zero divisor faults in the exe as here.
     let per_unit = (count / divisor) as u16;
-    let word = e.call(0x005f_5f80, &args![property]).i32();
+    let word = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::forms::FAMILY,
+        0x005f_5f80,
+        crate::forms::fields::read_u32_005f5f80(e, crate::word_as(property))
+    ))
+    .i32();
     let [a, b, ..] =
         engine_core::x87::fistp_chop(x87_mul(f64::from(word), x87_m32(factor))).to_le_bytes();
     let scaled = u16::from_le_bytes([a, b]);
@@ -620,7 +630,12 @@ fn scale_child(e: &mut Engine, this: Ptr<Precipitation>, child: u32, property: u
             e.vcall(data, 0x8c, &args![0u32]);
         }
     }
-    let word = e.call(0x005f_5f80, &args![property]).i32();
+    let word = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::forms::FAMILY,
+        0x005f_5f80,
+        crate::forms::fields::read_u32_005f5f80(e, crate::word_as(property))
+    ))
+    .i32();
     let rate = e.get(this, Precipitation::fBirthRate).to_bits();
     let sum = x87_add(x87_mul(f64::from(word), x87_m32(factor)), x87_m32(rate));
     e.set(
@@ -700,7 +715,11 @@ pub fn precipitation_update(e: &mut Engine, this: Ptr<Precipitation>, elapsed: f
         0x0082_5c00,
         scene::frame::word_at_14(e, Ptr::new(sky))
     );
-    let fraction = x87_store32(e.call(0x0064_47d0, &args![sky]).f64());
+    let fraction = x87_store32(f64::from(typed_call!(
+        crate::forms::FAMILY,
+        0x0064_47d0,
+        crate::forms::fields::read_f32_006447d0(e, crate::word_as(sky))
+    )));
     let low = if current != 0 {
         let argument = x87_quiet_bits(e.global::<u32>(0x0102_31e0));
         let value = e
@@ -964,8 +983,6 @@ const CHILD_PREPARE_OBJECT: u32 = 0x00b5_7e30;
 const CHILD_QUAD_SIZE: u32 = 0x0079_2760;
 const CHILD_DECLINATION_RANGE: u32 = 0x0052_6ac0;
 const CHILD_PLANE: u32 = 0x0052_6ae0;
-const CHILD_PLANE_RANGE: u32 = 0x0075_9450;
-const CHILD_RADIUS: u32 = 0x0050_81b0;
 const CHILD_RTTI_BOX_EMITTER: u32 = 0x0120_2518;
 const CHILD_RTTI_SPHERE_EMITTER: u32 = 0x0120_2510;
 const CHILD_RTTI_CYLINDER_EMITTER: u32 = 0x0120_2508;
@@ -1247,12 +1264,28 @@ fn child_radius_corners(
     high: u32,
 ) {
     let z = child_height_bound(e, CHILD_CLAMP_LOW, scale, rotated_z, translate_z);
-    let y = x87_store32(-e.call(CHILD_RADIUS, &args![emitter]).f64());
-    let x = x87_store32(-e.call(CHILD_RADIUS, &args![emitter]).f64());
+    let y = x87_store32(-f64::from(typed_call!(
+        crate::forms::FAMILY,
+        0x0050_81b0,
+        crate::forms::fields::read_f32_005081b0(e, crate::word_as(emitter))
+    )));
+    let x = x87_store32(-f64::from(typed_call!(
+        crate::forms::FAMILY,
+        0x0050_81b0,
+        crate::forms::fields::read_f32_005081b0(e, crate::word_as(emitter))
+    )));
     child_corner(e, temporaries[0], low, x, y, z);
     let z = child_height_bound(e, CHILD_CLAMP_HIGH, scale, rotated_z, translate_z);
-    let y = x87_store32(e.call(CHILD_RADIUS, &args![emitter]).f64());
-    let x = x87_store32(e.call(CHILD_RADIUS, &args![emitter]).f64());
+    let y = x87_store32(f64::from(typed_call!(
+        crate::forms::FAMILY,
+        0x0050_81b0,
+        crate::forms::fields::read_f32_005081b0(e, crate::word_as(emitter))
+    )));
+    let x = x87_store32(f64::from(typed_call!(
+        crate::forms::FAMILY,
+        0x0050_81b0,
+        crate::forms::fields::read_f32_005081b0(e, crate::word_as(emitter))
+    )));
     child_corner(e, temporaries[1], high, x, y, z);
 }
 
@@ -1662,7 +1695,11 @@ fn build_child_particles(
     let random = f64::from(typed_call!(FAMILY, 0x0063_97c0, random_scaled(e)));
     let declination = x87_store32(x87_add(x87_mul(random, range), base));
     let base = e.call(CHILD_PLANE, &args![emitter]).f64();
-    let range = e.call(CHILD_PLANE_RANGE, &args![emitter]).f64();
+    let range = f64::from(typed_call!(
+        crate::interface::FAMILY,
+        0x0075_9450,
+        crate::interface::fields::read_f32_00759450(e, crate::word_as(emitter))
+    ));
     let random = f64::from(typed_call!(FAMILY, 0x0063_97c0, random_scaled(e)));
     let plane = x87_store32(x87_add(x87_mul(random, range), base));
     let (plane_sin, plane_cos) = (at(0x34), at(0x80));
@@ -1761,7 +1798,14 @@ fn build_child_particles(
             two(e),
         );
         let y = x87_store32(y);
-        let x = -x87_div(e.call(CHILD_RADIUS, &args![box_emitter]).f64(), two(e));
+        let x = -x87_div(
+            f64::from(typed_call!(
+                crate::forms::FAMILY,
+                0x0050_81b0,
+                crate::forms::fields::read_f32_005081b0(e, crate::word_as(box_emitter))
+            )),
+            two(e),
+        );
         let x = x87_store32(x);
         child_corner(e, at(0x584), low, x87_quiet_bits(x), x87_quiet_bits(y), z);
         let z = child_height_bound(e, CHILD_CLAMP_HIGH, scale, rotated_z, translate_z);
@@ -1774,7 +1818,11 @@ fn build_child_particles(
             two(e),
         ));
         let x = x87_store32(x87_div(
-            e.call(CHILD_RADIUS, &args![box_emitter]).f64(),
+            f64::from(typed_call!(
+                crate::forms::FAMILY,
+                0x0050_81b0,
+                crate::forms::fields::read_f32_005081b0(e, crate::word_as(box_emitter))
+            )),
             two(e),
         ));
         child_corner(e, at(0x590), high, x87_quiet_bits(x), x87_quiet_bits(y), z);
@@ -1941,7 +1989,11 @@ fn build_child_particles(
                 ),
                 r,
             ));
-            let r = e.call(CHILD_RADIUS, &args![box_emitter]).f64();
+            let r = f64::from(typed_call!(
+                crate::forms::FAMILY,
+                0x0050_81b0,
+                crate::forms::fields::read_f32_005081b0(e, crate::word_as(box_emitter))
+            ));
             let x = x87_store32(x87_mul(
                 x87_sub(
                     f64::from(typed_call!(FAMILY, 0x0063_9780, random_fraction(e))),
@@ -1963,7 +2015,11 @@ fn build_child_particles(
             child_copy_words(e, moved, point, 3);
             (at(0x6d0), at(0x6dc))
         } else if cylinder != 0 {
-            let radius = e.call(CHILD_RADIUS, &args![cylinder]).f64();
+            let radius = f64::from(typed_call!(
+                crate::forms::FAMILY,
+                0x0050_81b0,
+                crate::forms::fields::read_f32_005081b0(e, crate::word_as(cylinder))
+            ));
             let distance = x87_store32(x87_mul(
                 f64::from(typed_call!(FAMILY, 0x0063_9780, random_fraction(e))),
                 radius,
@@ -2004,7 +2060,11 @@ fn build_child_particles(
             child_copy_words(e, moved, point, 3);
             (at(0x6f4), at(0x700))
         } else if sphere != 0 {
-            let radius = e.call(CHILD_RADIUS, &args![sphere]).f64();
+            let radius = f64::from(typed_call!(
+                crate::forms::FAMILY,
+                0x0050_81b0,
+                crate::forms::fields::read_f32_005081b0(e, crate::word_as(sphere))
+            ));
             let distance = x87_store32(x87_mul(
                 f64::from(typed_call!(FAMILY, 0x0063_9780, random_fraction(e))),
                 radius,

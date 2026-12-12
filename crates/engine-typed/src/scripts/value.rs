@@ -21,8 +21,6 @@ const TLS_LAST_REF_INDEX: u32 = 0x280;
 const TLS_LAST_REF_LOCALS: u32 = 0x284;
 const TLS_LAST_REF_SCRIPT: u32 = 0x288;
 
-/// The script's referenced-object list (`Script`'s +0x44 list, by address).
-const SCRIPT_REF_OBJECT_LIST: u32 = 0x005d_43c0;
 const LOOKUP_FORM_BY_ID: u32 = 0x0048_39c0;
 const GLOBAL_VALUE_OF: u32 = 0x0052_6ac0;
 const EXTRA_LIST_REFERENCE_POINTER: u32 = 0x0041_c8d0;
@@ -155,7 +153,11 @@ pub fn referenced_object(e: &mut Engine, this: Ptr, index: u32, locals: u32) -> 
         return e.mem.u32(tls + TLS_LAST_REF_OBJECT);
     }
     let mut position = 1u32;
-    let mut node = e.call(SCRIPT_REF_OBJECT_LIST, &args![this]).u32();
+    let mut node = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+    );
     while node != 0 {
         if list_is_empty(e, node) || position >= index {
             break;
@@ -301,9 +303,23 @@ pub fn read_operand(
                         0
                     };
                     if holder != 0 {
-                        let list = e.call(SCRIPT_REF_OBJECT_LIST, &args![holder]).u32();
+                        let list = typed_call!(
+                            crate::scripts::FAMILY,
+                            0x005d_43c0,
+                            crate::scripts::fields::member_address_005d43c0(
+                                e,
+                                crate::word_as(holder)
+                            )
+                        );
                         if e.call(EXTRA_LIST_REFERENCE_POINTER, &args![list]).u32() != 0 {
-                            let list = e.call(SCRIPT_REF_OBJECT_LIST, &args![holder]).u32();
+                            let list = typed_call!(
+                                crate::scripts::FAMILY,
+                                0x005d_43c0,
+                                crate::scripts::fields::member_address_005d43c0(
+                                    e,
+                                    crate::word_as(holder)
+                                )
+                            );
                             let pointer = e.call(EXTRA_LIST_REFERENCE_POINTER, &args![list]).u32();
                             let id = form_id_of(e, holder);
                             let key =

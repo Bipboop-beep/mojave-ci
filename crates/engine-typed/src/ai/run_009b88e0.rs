@@ -24,15 +24,6 @@ const TEST_BIT: u32 = 0x0044_4d00;
 const IMPACT_ALLOWED: u32 = 0x009c_2c80;
 const PROJECTILE_ADD_IMPACT: u32 = 0x009b_f5a0;
 const SECOND_TEST: u32 = 0x009d_9f00;
-/// `fn_009b8b10`'s callees: the floats (ST0) `00979260`, `009669c0`, `00644660` and
-/// `00508070` (`thiscall`, no arguments), `00408840` (`cdecl`, `(float)`, ST0),
-/// `Projectile::ProcessImpacts` (`009c1b70`, answers a byte), the object at `011f2250` and
-/// its `00441110` / `007af430` getters and `009c8b90` / `009c8c40` setters (`(0)`), and the
-/// four per-state updates `009bc8f0`, `009b8c90`, `009b90b0`, `009ba660` (`thiscall`, no
-/// arguments). The `double` constants: 1/30 as a float (`0108fdd0`) and 0 (`01012060`).
-const VALUE_TOTAL: u32 = 0x0097_9260;
-const VALUE_LIMIT: u32 = 0x0064_4660;
-const VALUE_USED: u32 = 0x0050_8070;
 const PROJECTILE_HOLDER: u32 = 0x011f_2250;
 const HOLDER_SET_FIRST: u32 = 0x009c_8b90;
 const HOLDER_SET_SECOND: u32 = 0x009c_8c40;
@@ -222,7 +213,11 @@ pub fn process_impacts(e: &mut Engine, this: Ptr) -> bool {
     {
         let mut go = true;
         if e.call(TEST_BIT, &args![this, 1u32]).bool() {
-            let total = e.call(VALUE_TOTAL, &args![this]).f64();
+            let total = f64::from(typed_call!(
+                super::FAMILY,
+                0x0097_9260,
+                super::fields::read_f32_00979260(e, crate::word_as(this))
+            ));
             let rate = f64::from(typed_call!(
                 super::FAMILY,
                 0x0096_69c0,
@@ -236,11 +231,19 @@ pub fn process_impacts(e: &mut Engine, this: Ptr) -> bool {
                 crate::pathing::point::abs(e, crate::word_as(scaled))
             ));
             let left = x87_store32(x87_sub(total, step));
-            let limit = e.call(VALUE_LIMIT, &args![this]).f64();
+            let limit = f64::from(typed_call!(
+                crate::forms::FAMILY,
+                0x0064_4660,
+                crate::forms::fields::read_f32_00644660(e, crate::word_as(this))
+            ));
             go = if limit <= e.global::<f64>(ZERO) {
                 true
             } else {
-                let bound = e.call(VALUE_USED, &args![this]).f64();
+                let bound = f64::from(typed_call!(
+                    crate::forms::FAMILY,
+                    0x0050_8070,
+                    crate::forms::fields::read_f32_00508070(e, crate::word_as(this))
+                ));
                 x87_load32(left) < bound
             };
         }
@@ -343,8 +346,6 @@ const RANGE_1024: u32 = 0x0102_36e0;
 const HALF: u32 = 0x0101_6248;
 /// `TESObjectREFR::GetDismembered` (`00573090`, Xbox PDB): `thiscall`, one word (`RET 4`).
 const GET_DISMEMBERED: u32 = 0x0057_3090;
-/// `005d43c0` (unnamed): `thiscall`; the actor's extra-data list.
-const EXTRA_LIST: u32 = 0x005d_43c0;
 /// `0044ddc0` / `00877a30` (unnamed): an array's count (`+8`) and the address of element
 /// `index` (`RET 4`).
 /// The table of limb node names (`0x01196d6c`, one word per part).
@@ -420,9 +421,6 @@ const COLLIDABLE_OBJECT: u32 = 0x004b_59f0;
 const OBJECT_BODY: u32 = 0x004b_5a80;
 /// `00517630` (unnamed): `thiscall`; the body's motion type.
 const MOTION_TYPE: u32 = 0x0051_7630;
-/// `MiddleHighProcess::GetCurrentFurniture` (`008d8b80`, engine map) and `008126e0`
-/// (unnamed, `RET 4`).
-const GET_CURRENT_FURNITURE: u32 = 0x008d_8b80;
 const SET_FURNITURE: u32 = 0x0081_26e0;
 /// `00cbe240` (unnamed, `hkphingeconstraintdata`): `thiscall`, four words (`RET 0x10`).
 const HINGE_SET_FRAMES: u32 = 0x00cb_e240;
@@ -944,7 +942,11 @@ fn cut_limb_body(e: &mut Engine, this: Ptr, in_vats: bool) -> CutEnd {
     if e.call(GET_DISMEMBERED, &args![actor, part]).u8() == 0 {
         return CutEnd::Expire;
     }
-    let extra_list = e.call(EXTRA_LIST, &args![actor]).u32();
+    let extra_list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+    );
     let extra = typed_call!(
         crate::extra_data::FAMILY,
         0x0042_e8c0,
@@ -1081,7 +1083,7 @@ fn cut_limb_body(e: &mut Engine, this: Ptr, in_vats: bool) -> CutEnd {
         }
         e.mem.set_u8(impact + 0x28, 1);
         if stuck {
-            if e.call(GET_CURRENT_FURNITURE, &args![this]).u32() != 0 {
+            if typed_call!(super::FAMILY, 0x008d_8b80, super::fields::middle_high_process_get_current_furniture(e, crate::word_as(this))).addr() != 0 {
                 e.call(SET_FURNITURE, &args![this, 0u32]);
             }
             e.call(UPDATE_POSITION, &args![limb, 1u32, 1u32]);
@@ -1405,8 +1407,16 @@ fn hinge_and_test(
     );
     let filter = at(0x8b8);
     build_filter(e, this, filter, at(0x8bc), at(0x8c4));
-    let full = e.call(VALUE_TOTAL, &args![this]).f64();
-    let used = e.call(VALUE_USED, &args![this]).f64();
+    let full = f64::from(typed_call!(
+        super::FAMILY,
+        0x0097_9260,
+        super::fields::read_f32_00979260(e, crate::word_as(this))
+    ));
+    let used = f64::from(typed_call!(
+        crate::forms::FAMILY,
+        0x0050_8070,
+        crate::forms::fields::read_f32_00508070(e, crate::word_as(this))
+    ));
     let length = x87_store32(x87_sub(full, used));
     let end = at(0x8e0);
     typed_call!(

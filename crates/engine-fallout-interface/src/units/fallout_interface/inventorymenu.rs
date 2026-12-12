@@ -265,7 +265,7 @@ pub fn inventory_menu_scalar_deleting_destructor(
     this: Ptr<InventoryMenu>,
     flags: u32,
 ) -> Ptr<InventoryMenu> {
-    fn_0077fb80(e, this);
+    e.call(0x0077_fb80, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -306,7 +306,7 @@ pub fn fn_0077fb80(e: &mut Engine, this: Ptr<InventoryMenu>) {
 pub fn inventory_menu_create(e: &mut Engine) -> u32 {
     let interface = e.call(INTERFACE_SINGLETON, &args![]).u32();
     e.call(TILE_GET_MAXIMUM_DEPTH, &args![]);
-    let class = fn_0077ff80(e);
+    let class = e.call(0x0077_ff80, &[]).u32();
     let old = e.call(TILE_GET_MENU_BY_CLASS, &args![class]).u32();
     if old != 0 {
         e.vcall(old, 0, &args![1u32]);
@@ -319,7 +319,7 @@ pub fn inventory_menu_create(e: &mut Engine) -> u32 {
     e.call(MENU_REMOVE_FROM_XML_ARCHIVE, &args![MENU_FILE, menu]);
     if me(e) != 0 {
         let class = e.vcall(me(e), 0x34, &args![]).u32();
-        if class == fn_0077ff80(e) {
+        if class == e.call(0x0077_ff80, &[]).u32() {
             return finish_create(e, root);
         }
     }
@@ -357,7 +357,7 @@ fn finish_create(e: &mut Engine, root: u32) -> u32 {
             &args![root, TRAIT_DEPTH, x87_store32(depth), true],
         );
     }
-    let class = fn_0077ff80(e);
+    let class = e.call(0x0077_ff80, &[]).u32();
     let interface = e.call(INTERFACE_SINGLETON, &args![]).u32();
     e.call(
         SHOW_TUTORIAL,
@@ -2329,7 +2329,10 @@ fn click_tab(e: &mut Engine, this: Ptr<InventoryMenu>, id: i32) {
         let pipboy = e.call(PIPBOY_MANAGER, &args![manager]).u32();
         e.call(TRIGGER_BURST, &args![pipboy, first, second, constant]);
         let manager = e.call(INTERFACE_SINGLETON, &args![]).u32();
-        fn_00780be0(e, Ptr::new(manager), id as u8);
+        e.call(
+            0x0078_0be0,
+            &engine_core::args![Ptr::<()>::new(manager), id as u8],
+        );
         filter_and_sort(e, base + INVENTORY_LIST, 0x0078_2620);
         inventory_menu_load_page_state(e);
         fn_00782470(e, 1);
@@ -2338,7 +2341,7 @@ fn click_tab(e: &mut Engine, this: Ptr<InventoryMenu>, id: i32) {
         let tile = tile_at(e, base, 0x74);
         set_trait_from_int(e, tile, TRAIT_VISIBLE, 1);
     } else if id == 0x1c {
-        let class = fn_0077ff80(e);
+        let class = e.call(0x0077_ff80, &[]).u32();
         let manager = e.call(INTERFACE_SINGLETON, &args![]).u32();
         e.call(
             SHOW_TUTORIAL,
@@ -2351,7 +2354,7 @@ fn click_tab(e: &mut Engine, this: Ptr<InventoryMenu>, id: i32) {
         );
     } else {
         if id == 0x19 {
-            let class = fn_0077ff80(e);
+            let class = e.call(0x0077_ff80, &[]).u32();
             let manager = e.call(INTERFACE_SINGLETON, &args![]).u32();
             e.call(
                 SHOW_TUTORIAL,

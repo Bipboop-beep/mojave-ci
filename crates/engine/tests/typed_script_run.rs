@@ -67,7 +67,6 @@ fn world(e: &mut Engine) {
     e.map(CONFIG, 0x1000);
     e.register(0x0040_3e20, |_, a| ret(a[0] - 0x011c_ac68 + SETTING));
     e.register(0x0079_2760, |e, _| ret_f(e.mem.f64(ANSWER_QUEST_DELAY)));
-    e.register(0x005d_43c0, |e, a| ret(e.mem.u32(a[0] + 0x44)));
     e.register(0x0040_b460, |e, a| {
         let n = e.mem.u32(a[0]).wrapping_add(1);
         e.mem.set_u32(a[0], n);
@@ -113,14 +112,6 @@ fn world(e: &mut Engine) {
         let h = a[0] ^ a[1].rotate_left(8) ^ a[2].rotate_left(16) ^ a[3].rotate_left(24);
         e.mem.set_u32(SEEN + 8, h);
         ret(1)
-    });
-    e.register(0x005b_5e40, |e, a| {
-        let mut h = e.mem.u32(SEEN + 12);
-        for w in a.iter().take(6) {
-            h = h.rotate_left(3) ^ w;
-        }
-        e.mem.set_u32(SEEN + 12, h);
-        ret(0)
     });
     e.register(0x0047_c850, |e, _| ret(e.mem.u32(ANSWER_LOADING)));
     e.register(0x004f_d3c0, |e, _| ret(e.mem.u32(ANSWER_HEADER)));

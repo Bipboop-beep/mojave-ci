@@ -363,7 +363,11 @@ pub fn spawn_part_model(
                 0x0056_7400,
                 crate::cell_refs::refr_ownership::scale(e, crate::word_as(actor))
             ));
-            let factor = e.call(0x009b_0bd0, &args![part]).f64();
+            let factor = f64::from(typed_call!(
+                FAMILY,
+                0x009b_0bd0,
+                super::fields::read_f32_009b0bd0(e, crate::word_as(part))
+            ));
             let value = x87_quiet_bits(x87_store32(x87_mul(factor, scale)));
             let count = u32::from(typed_call!(
                 FAMILY,
@@ -458,7 +462,11 @@ pub fn spawn_part_model(
                 )
             );
             e.call(0x0043_fa80, &args![clone, second_transform]);
-            let tracked = x87_store32(e.call(0x009b_88c0, &args![part]).f64());
+            let tracked = x87_store32(f64::from(typed_call!(
+                FAMILY,
+                0x009b_88c0,
+                super::fields::low_process_get_tracked_damage(e, crate::word_as(part))
+            )));
             typed_call!(
                 animation::FAMILY,
                 0x0044_0490,

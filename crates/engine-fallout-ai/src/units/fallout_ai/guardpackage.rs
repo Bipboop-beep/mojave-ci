@@ -88,7 +88,7 @@ pub fn guard_actor_package_data_scalar_deleting_destructor(
     this: Ptr<GuardActorPackageData>,
     flags: u32,
 ) -> Ptr<GuardActorPackageData> {
-    fn_009f2830(e, this);
+    e.call(0x009f_2830, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }

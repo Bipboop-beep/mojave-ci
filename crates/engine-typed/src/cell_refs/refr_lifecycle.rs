@@ -68,9 +68,6 @@ const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
 /// A sequence's name's text (`0043b1b0` of its name holder), its offset time and the other limit
 /// (`ST0`), its duration (`ST0`), its offset setter and its save and load through a buffer.
 const NAME_TEXT: u32 = 0x0043_b1b0;
-const SEQUENCE_OFFSET_TIME: u32 = 0x0075_9450;
-const SEQUENCE_LIMIT_TIME: u32 = 0x0050_8100;
-const SEQUENCE_SET_OFFSET: u32 = 0x0098_adb0;
 const SEQUENCE_SIZE: u32 = 0x84;
 /// The load's buffer of a name (`0x104` bytes).
 const NAME_SIZE: u32 = 0x104;
@@ -112,7 +109,6 @@ const KIND_69: i32 = 0x69;
 const FORM_TYPE_NPC: u8 = 0x2a;
 const FORM_TYPE_CREATURE: u8 = 0x2b;
 const FORM_TYPE_PROJECTILE: u8 = 0x33;
-const PROJECTILE_KIND: u32 = 0x004f_d4f0;
 /// `SetDelete`'s globals and callees: the data handler, the game loader, the loader's note of the
 /// reference.
 const DATA_HANDLER_POINTER: u32 = 0x011c_3f2c;
@@ -280,14 +276,46 @@ pub fn restart_sequence(e: &mut Engine, this: u32, manager: u32, name: u32, time
         // `FLD dword`/`FSTP dword` copies (00563e4f-00563e58): a signalling NaN arrives quiet.
         let mut record_time = x87_quiet(time);
         let mut offset = x87_quiet(time);
-        if f64::from(time) < e.call(SEQUENCE_OFFSET_TIME, &args![sequence]).f64() {
-            record_time = to_float(e.call(SEQUENCE_OFFSET_TIME, &args![sequence]).f64());
+        if f64::from(time)
+            < f64::from(typed_call!(
+                crate::interface::FAMILY,
+                0x0075_9450,
+                crate::interface::fields::read_f32_00759450(e, crate::word_as(sequence))
+            ))
+        {
+            record_time = to_float(f64::from(typed_call!(
+                crate::interface::FAMILY,
+                0x0075_9450,
+                crate::interface::fields::read_f32_00759450(e, crate::word_as(sequence))
+            )));
             offset = -e.global::<f32>(FLOAT_MAX);
-        } else if f64::from(time) > e.call(SEQUENCE_LIMIT_TIME, &args![sequence]).f64() {
-            record_time = to_float(e.call(SEQUENCE_LIMIT_TIME, &args![sequence]).f64());
-            offset = to_float(e.call(SEQUENCE_LIMIT_TIME, &args![sequence]).f64());
+        } else if f64::from(time)
+            > f64::from(typed_call!(
+                crate::forms::FAMILY,
+                0x0050_8100,
+                crate::forms::fields::read_f32_00508100(e, crate::word_as(sequence))
+            ))
+        {
+            record_time = to_float(f64::from(typed_call!(
+                crate::forms::FAMILY,
+                0x0050_8100,
+                crate::forms::fields::read_f32_00508100(e, crate::word_as(sequence))
+            )));
+            offset = to_float(f64::from(typed_call!(
+                crate::forms::FAMILY,
+                0x0050_8100,
+                crate::forms::fields::read_f32_00508100(e, crate::word_as(sequence))
+            )));
         }
-        e.call(SEQUENCE_SET_OFFSET, &args![sequence, offset]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0098_adb0,
+            crate::ai::fields::write_f32_0098adb0(
+                e,
+                crate::word_as(sequence),
+                crate::word_as(offset)
+            )
+        );
         reset_sim(e, node);
         update_3d(e, node, record_time);
         typed_call!(
@@ -610,7 +638,13 @@ pub fn reference_kind(e: &mut Engine, this: u32) -> u32 {
         Some(FORM_TYPE_CREATURE) => KIND_CREATURE,
         Some(FORM_TYPE_PROJECTILE) => {
             let base = base_form(e, this);
-            match e.call(PROJECTILE_KIND, &args![base]).i32() {
+            match engine_core::abi::RetVal::into_ret(typed_call!(
+                crate::forms::FAMILY,
+                0x004f_d4f0,
+                crate::forms::fields::read_u32_004fd4f0(e, crate::word_as(base))
+            ))
+            .i32()
+            {
                 0x1_0000 => 0x3d,
                 0x2_0000 => 0x3e,
                 0x4_0000 => 0x3f,

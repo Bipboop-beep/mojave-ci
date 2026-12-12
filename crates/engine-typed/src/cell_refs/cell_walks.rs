@@ -116,7 +116,6 @@ const WORLD_SPACE_WALK: u32 = 0x0058_85f0;
 const FORM_TYPE_DOOR: u8 = 0x1c;
 const EXCLUDED_DOOR: u32 = 0x011c_a258;
 const ARRAY_APPEND: u32 = 0x007c_b2e0;
-const FORM_FLAGS_820: u32 = 0x0043_7b90;
 const OBJECT_FILTER_USABLE: u32 = 0x0051_94d0;
 const LIST_INSERT_FRONT: u32 = 0x005a_e3d0;
 const GAME_TIME: u32 = 0x011d_e7b8;
@@ -130,7 +129,6 @@ const CELL_ENCOUNTER_ZONE: u32 = 0x0054_6c20;
 /// persistence (`005653d0`), encounter zone (`00567d20`) and persistent flag (`00565450`, the test
 /// of a type 0x1d form) are this family's.
 const REFERENCE_TEST_577DE0: u32 = 0x0057_7de0;
-const REFERENCE_DESTRUCTIBLE: u32 = 0x0045_2370;
 const BASE_DESTRUCTION: u32 = 0x0047_5400;
 const DESTRUCTION_APPLY: u32 = 0x0047_7090;
 const SET_LOCATION: u32 = 0x0057_5830;
@@ -167,14 +165,11 @@ const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
 /// The marker's take of the cell's items: the test of a type 0x1e form, the container's test of a
 /// type (`cdecl(type)`), the take (`thiscall(target, item, count, 0, 0)`) and the pick-up mark.
 const FORM_TYPE_TAKEN_TESTED: u8 = 0x1e;
-const FORM_TYPE_1E_TEST: u32 = 0x0046_f070;
 const CONTAINER_HOLDS_TYPE: u32 = 0x0048_1f30;
 const TAKE_ITEM: u32 = 0x0057_4b30;
 /// The scene node walk: the reference's actor part (+0xac), its two byte tests, the child's flag
 /// test and the collision's synchronise (`cdecl(child, 2)`).
 const ACTOR_PART: u32 = 0xac;
-const PART_BYTE_41: u32 = 0x0055_2490;
-const PART_BYTE_8C: u32 = 0x0055_24b0;
 const NODE_FLAG_100000: u32 = 0x0055_2470;
 const SYNCHRONIZE: u32 = 0x00c6_c3d0;
 const SYNCHRONIZE_MODE: u32 = 2;
@@ -720,7 +715,13 @@ pub fn door_references_near(e: &mut Engine, this: u32, point: u32, radius: f32, 
     let mut cursor = this.wrapping_add(CELL_REFERENCES);
     while cursor != 0 {
         let item = node_item(e, cursor);
-        if item != 0 && !e.call(FORM_FLAGS_820, &args![item]).bool() {
+        if item != 0
+            && !typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_7b90,
+                crate::cell_refs::fields::read_u32_00437b90(e, crate::word_as(item))
+            )
+        {
             let base = base_form(e, item);
             if is_door(e, base) && e.call(REFERENCE_TELEPORT_DATA, &args![item]).u32() != 0 {
                 let at = position(e, item);
@@ -1134,7 +1135,13 @@ fn reset_reference(e: &mut Engine, cell: u32, item: u32, now: u32, zone: u32, d:
             return false;
         }
     } else {
-        if d.long_enough && e.call(REFERENCE_DESTRUCTIBLE, &args![item]).bool() {
+        if d.long_enough
+            && typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0045_2370,
+                crate::cell_refs::fields::read_u32_00452370(e, crate::word_as(item))
+            )
+        {
             let base = base_form(e, item);
             let destruction = e.call(BASE_DESTRUCTION, &args![base]).u32();
             e.call(DESTRUCTION_APPLY, &args![destruction, item]);
@@ -1288,7 +1295,11 @@ pub fn marker_takes_items(e: &mut Engine, this: u32, target: u32) {
             let kind = form_type(e, base);
             let take = if kind == FORM_TYPE_TAKEN_TESTED {
                 let base = base_form(e, item);
-                e.call(FORM_TYPE_1E_TEST, &args![base]).bool()
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0046_f070,
+                    crate::forms::fields::read_u32_0046f070(e, crate::word_as(base))
+                )
             } else {
                 e.call(CONTAINER_HOLDS_TYPE, &args![u32::from(kind)]).bool()
             };
@@ -1357,11 +1368,20 @@ fn sync_child(e: &mut Engine, child: u32) {
         return;
     }
     let part = part_of(e);
-    if !e.call(PART_BYTE_41, &args![part]).bool() {
+    if !(typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_2490,
+        crate::cell_refs::fields::read_u8_00552490(e, crate::word_as(part))
+    ) != 0)
+    {
         return;
     }
     let part = part_of(e);
-    if e.call(PART_BYTE_8C, &args![part]).bool()
+    if (typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_24b0,
+        crate::cell_refs::fields::read_u8_005524b0(e, crate::word_as(part))
+    ) != 0)
         || e.call(NODE_FLAG_100000, &args![child]).bool()
         || typed_call!(
             ai::FAMILY,

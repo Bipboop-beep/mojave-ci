@@ -78,7 +78,6 @@ const PERSIST_TEST_ACTOR: u32 = 0x0055_e200;
 /// (`00471c20`), and the globals they are asked of.
 const DATA_HANDLER_POINTER: u32 = 0x011c_3f2c;
 const SAVE_GAME_POINTER: u32 = 0x011d_e45c;
-const HANDLER_TEST: u32 = 0x0045_16b0;
 const FILE_TEST: u32 = 0x0047_1c20;
 /// `SetRefPersists`' calls by address: the world space's add and remove (the world from the cell's
 /// `GetWorldSpace`, `0054ddd0`, after its persistent flag, `005516c0`, both this family's); the
@@ -171,8 +170,6 @@ const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 const MANAGER_FIND_SEQUENCE: u32 = 0x0047_a520;
 const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
 const SEQUENCE_NOT_LOOPING: u32 = 0x0059_bb30;
-const SEQUENCE_SET_OFFSET: u32 = 0x0098_adb0;
-const SEQUENCE_OFFSET_TIME: u32 = 0x0075_9450;
 const VELOCITY_SIZE: u32 = 0xc;
 /// The cumulative byte of a controller manager (+0x68) and the controller flag `00566930` sets.
 const MANAGER_CUMULATIVE: u32 = 0x68;
@@ -361,7 +358,12 @@ pub fn get_ref_persists(e: &mut Engine, this: u32) -> bool {
     );
     if file != 0 {
         let handler = e.global::<u32>(DATA_HANDLER_POINTER);
-        if !e.call(HANDLER_TEST, &args![handler]).bool() {
+        if !(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_16b0,
+            crate::cell_refs::fields::read_u8_004516b0(e, crate::word_as(handler))
+        ) != 0)
+        {
             let save = e.global::<u32>(SAVE_GAME_POINTER);
             if !typed_call!(
                 draw::FAMILY,
@@ -807,8 +809,16 @@ fn start_sequence(e: &mut Engine, manager: u32, sequence: u32) -> f32 {
         &args![manager, sequence, 0u32, 0u32, 1.0f32, 0.0f32, 0u32],
     );
     let most = -x87_quiet(e.global::<f32>(FLOAT_MAX));
-    e.call(SEQUENCE_SET_OFFSET, &args![sequence, most]);
-    e.call(SEQUENCE_OFFSET_TIME, &args![sequence]).f32()
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0098_adb0,
+        crate::ai::fields::write_f32_0098adb0(e, crate::word_as(sequence), crate::word_as(most))
+    );
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0075_9450,
+        crate::interface::fields::read_f32_00759450(e, crate::word_as(sequence))
+    )
 }
 
 /// The manager's deactivation of every sequence, with a blend of 0.

@@ -239,7 +239,11 @@ pub fn weapon_hit_effects(e: &mut Engine, this: Ptr, damage: f32, hit: Ptr, atta
             0
         };
         let source = if part != 0 {
-            e.call(0x004f_d400, &args![part]).u32()
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004f_d400,
+                crate::forms::fields::read_u32_004fd400(e, crate::word_as(part))
+            )
         } else {
             0
         };
@@ -407,7 +411,12 @@ pub fn weapon_hit_effects(e: &mut Engine, this: Ptr, damage: f32, hit: Ptr, atta
                 e.call(0x0043_81b0, &args![at(0x16c)]);
             }
             if extra == 0 {
-                let name = e.call(0x004a_b220, &args![]).u32();
+                let name = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004a_b220,
+                    crate::cell_refs::fields::read_u32_004ab220(e)
+                )
+                .addr();
                 extra = typed_call!(
                     scene::FAMILY,
                     0x00a5_bdd0,
@@ -710,7 +719,7 @@ pub fn do_trap(e: &mut Engine, this: Ptr, trap: Ptr, trap_data: Ptr) {
         let mut continuous = false;
         let mut speed_scale = 1.0f32.to_bits();
         let reference = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, trap + 4));
-        let list = e.call(0x005d_43c0, &args![reference]).u32();
+        let list = typed_call!(crate::scripts::FAMILY, 0x005d_43c0, crate::scripts::fields::member_address_005d43c0(e, crate::word_as(reference)));
         let script = typed_call!(
             extra_data::FAMILY,
             0x0041_8800,

@@ -162,7 +162,7 @@ pub fn bgs_addon_node_compare(e: &mut Engine, this: Ptr, form: Ptr) -> bool {
 /// `+0xc`. Returns `this`.
 // Translation incomplete: 004f91b0 - C++ exception unwinding frame (FS:[0]) not translated.
 pub fn bgs_addon_node_sound_handle_extra_construct(e: &mut Engine, this: Ptr) -> Ptr {
-    let tag = fn_004f9230(e);
+    let tag: Ptr = e.call(0x004f_9230, &[]).ptr();
     e.call(EXTRA_DATA_CONSTRUCT, &args![this, tag]);
     e.mem.set_u32(this.addr(), SOUND_HANDLE_EXTRA_VTABLE);
     e.call(SOUND_HANDLE_CONSTRUCT, &args![this.addr() + 0xc]);
@@ -192,7 +192,7 @@ pub fn bgs_addon_node_sound_handle_extra_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    bgs_addon_node_sound_handle_extra_destruct(e, this);
+    e.call(0x004f_9270, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE_SIZED, &args![this, SOUND_HANDLE_EXTRA_SIZE]);
     }
@@ -284,7 +284,7 @@ pub fn bgs_constructible_object_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    bgs_constructible_object_destruct(e, this);
+    e.call(0x004f_94b0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

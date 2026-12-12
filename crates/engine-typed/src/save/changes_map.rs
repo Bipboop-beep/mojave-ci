@@ -16,8 +16,6 @@ const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 const ALLOCATE: u32 = 0x00aa_1070;
 /// `00aa10f0` (`cdecl`: the block): its free.
 const FREE: u32 = 0x00aa_10f0;
-/// `0044dee0` (`thiscall`): constructs one embedded member.
-const MEMBER_CONSTRUCT: u32 = 0x0044_dee0;
 /// `00562210` (`thiscall`, `RET 4`): removes flags from a change record.
 const REMOVE_FLAGS: u32 = 0x0056_2210;
 
@@ -260,8 +258,16 @@ pub fn fn_00845960(e: &mut Engine, this: Ptr, key: u32, flags: u32, buffer: u32)
 // Typed from 00845880
 /// Construct the two embedded words of `BGSFormChanges` (Xbox PDB).
 pub fn fn_00845880(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(MEMBER_CONSTRUCT, &args![this]);
-    e.call(MEMBER_CONSTRUCT, &args![this.addr().wrapping_add(4)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0044_dee0,
+        crate::forms::fields::construct_zero_word(e, crate::word_as(this))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0044_dee0,
+        crate::forms::fields::construct_zero_word(e, crate::word_as(this.addr().wrapping_add(4)))
+    );
     this
 }
 

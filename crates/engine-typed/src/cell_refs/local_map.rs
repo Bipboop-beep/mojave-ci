@@ -130,7 +130,6 @@ const CULLING_CHILD: u32 = 1;
 /// (`thiscall(manager, holder, kind, 0, 0, 0)` and `thiscall(manager, holder, kind, 0, 0)`) with
 /// their kinds, and the texture handed back (`thiscall(manager, texture)`).
 const RENDER_TARGET_HOLDER: u32 = 0x004a_0e90;
-const TEXTURE_MANAGER: u32 = 0x004a_0ea0;
 const TEXTURE_MANAGER_CREATE: u32 = 0x00b6_e110;
 const TEXTURE_MANAGER_CREATE_SHARED: u32 = 0x00b6_d370;
 const TEXTURE_MANAGER_RETURN: u32 = 0x00b6_da10;
@@ -162,8 +161,6 @@ const ALLOCATE: u32 = 0x00aa_13e0;
 const ACCUMULATOR_NEW: u32 = 0x00b6_60d0;
 const ACCUMULATOR_SIZE: u32 = 0x280;
 const ACCUMULATOR_WORDS: [u32; 3] = [0x63, 1, 0x2f7];
-const ACCUMULATOR_SET_SCENE_NODE: u32 = 0x004a_1020;
-const ACCUMULATOR_SET_MODE: u32 = 0x004a_1040;
 const ACCUMULATOR_MODE: u32 = 9;
 /// `AccumulateScene` (`cdecl(camera, node, culling)`), and the scene's draw (`cdecl(camera,
 /// accumulator, 0)`): the draw family's typed body takes the two words `00b6c0d0` reads, so the call
@@ -187,7 +184,6 @@ const TEXTURE_SLOT_COUNT: u32 = 4;
 /// `BSFadeNode::bFadeEnabled` (a byte) and its setter (`cdecl(byte)`), the grass node (`011ca438`)
 /// and the counted pointer of the precipitation's node (`011deda4`).
 const FADE_ENABLED: u32 = 0x011a_d7b4;
-const SET_FADE_ENABLED: u32 = 0x004e_20b0;
 const GRASS_NODE: u32 = 0x011c_a438;
 const PRECIPITATION_NODE: u32 = 0x011d_eda4;
 
@@ -370,7 +366,11 @@ fn render_target_holder(e: &mut Engine) -> u32 {
 }
 
 fn texture_manager(e: &mut Engine) -> u32 {
-    e.call(TEXTURE_MANAGER, &args![]).u32()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_0ea0,
+        crate::cell_refs::fields::read_u32_004a0ea0(e)
+    )
 }
 
 /// The texture the counted pointer at `slot` holds made the render target: the group handed over
@@ -592,11 +592,27 @@ fn draw_picture(e: &mut Engine, this: u32, camera: u32, frame: Ptr) {
     };
     pointer_init(e, accumulator, made);
     let object = held(e, accumulator);
-    e.call(ACCUMULATOR_SET_SCENE_NODE, &args![object, scene_node]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_1020,
+        crate::cell_refs::fields::write_u32_004a1020(
+            e,
+            crate::word_as(object),
+            crate::word_as(scene_node)
+        )
+    );
     let object = held(e, accumulator);
     set_accumulator(e, culling, object);
     let object = held(e, accumulator);
-    e.call(ACCUMULATOR_SET_MODE, &args![object, ACCUMULATOR_MODE]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_1040,
+        crate::cell_refs::fields::write_u32_004a1040(
+            e,
+            crate::word_as(object),
+            crate::word_as(ACCUMULATOR_MODE)
+        )
+    );
     e.call(CULLING_BEGIN, &args![culling, CULLING_SCENE]);
     e.call(ACCUMULATE_SCENE, &args![camera, scene_node, culling]);
     e.call(CULLING_END, &args![culling]);
@@ -928,7 +944,11 @@ pub fn take_exterior_local_map_picture(e: &mut Engine, this: u32, out: u32) {
 /// one at `picture` (made empty first), with fading off for it.
 fn take_picture(e: &mut Engine, this: u32, camera_slot: u32, picture: u32) {
     let fade = typed_call!(FAMILY, 0x0054_f4b0, fade_enabled(e));
-    e.call(SET_FADE_ENABLED, &args![0u32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004e_20b0,
+        crate::forms::fields::write_u8_004e20b0(e, 0u8)
+    );
     pointer_init(e, picture, 0);
     let camera = held(e, camera_slot);
     typed_call!(
@@ -936,7 +956,11 @@ fn take_picture(e: &mut Engine, this: u32, camera_slot: u32, picture: u32) {
         0x0054_e830,
         take_local_map_picture(e, this, camera, picture)
     );
-    e.call(SET_FADE_ENABLED, &args![u32::from(fade)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004e_20b0,
+        crate::forms::fields::write_u8_004e20b0(e, crate::word_as(u32::from(fade)))
+    );
 }
 
 // Typed from 0054f4b0

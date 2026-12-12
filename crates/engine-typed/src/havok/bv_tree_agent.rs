@@ -23,7 +23,6 @@ const LABEL_QUERY_TREE: u32 = 0x010c_e7e0;
 const LABEL_NARROW_PHASE: u32 = 0x010c_e9f4;
 const LABEL_END: u32 = 0x0107_6f38;
 const MEM_MOVE: u32 = 0x00d2_cc70;
-const SET_OUT_OF_MEMORY_STATE: u32 = 0x00d8_8040;
 const STATISTICS_ALLOCATED_SIZE: u32 = 0x00d0_6f80;
 /// `hkpCollisionDispatcher` agent registration.
 const REGISTER_AGENT: u32 = 0x00cf_bbe0;
@@ -866,7 +865,11 @@ pub fn prepare_collision_partners(
             )
             .bool();
         if !available {
-            e.call(SET_OUT_OF_MEMORY_STATE, &args![1u32]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00d8_8040,
+                crate::havok::fields::hk_set_out_of_memory_state(e, 1u32)
+            );
         } else {
             let container = e.vcall(second_owner, 0x10, &args![]).u32();
             e.with_stack(0x220, |e, scratch| {

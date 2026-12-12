@@ -537,7 +537,12 @@ pub fn tes_furniture_activate(
             ],
         )
         .bool();
-    let marker_type = fn_005094b0(e, Ptr::new(description)) as u32;
+    let marker_type = e
+        .call(
+            0x0050_94b0,
+            &engine_core::args![Ptr::<()>::new(description)],
+        )
+        .u8() as u32;
     e.mem.free(description);
     e.mem.free(found_marker);
     if !found {

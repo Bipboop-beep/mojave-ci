@@ -31,12 +31,10 @@ const POV_SEARCH_DESTRUCT: u32 = 0x0069_e200;
 const POV_SEARCH_RUN: u32 = 0x0069_f010;
 const POV_SMOOTHER_DESTRUCT: u32 = 0x006a_d690;
 const POV_SMOOTHER_RUN: u32 = 0x006a_d770;
-const REQUEST_TARGET_RADIUS: u32 = 0x009b_0bd0;
 const SETTING_POV_SEARCH: u32 = 0x011d_7444;
 const SETTING_SMOOTHER: u32 = 0x011d_7434;
 const REQUEST_ORIGIN: u32 = 0x0048_d150;
 const LOCATION_RESOLVE: u32 = 0x006d_e250;
-const LOCATION_DESTRUCT: u32 = 0x004f_f7e0;
 const LOCATION_CONSTRUCT_FROM_MESH_POINT: u32 = 0x006d_d010;
 const LOCATION_CONSTRUCT_FROM_POINT_AND_LOCATION: u32 = 0x006d_d0d0;
 const LOCATION_GET_BEST_NAVMESH_INFO: u32 = 0x006d_d540;
@@ -140,7 +138,11 @@ pub fn node_reach(e: &mut Engine, request: u32, node: u32) -> f32 {
     ) {
         f32::from_bits(float_constant_bits(e, DOOR_REACH))
     } else {
-        e.call(REQUEST_TARGET_RADIUS, &args![request]).f32()
+        typed_call!(
+            crate::ai::FAMILY,
+            0x009b_0bd0,
+            crate::ai::fields::read_f32_009b0bd0(e, crate::word_as(request))
+        )
     }
 }
 
@@ -258,7 +260,11 @@ pub fn direct_line(e: &mut Engine, this: Ptr<PathBuilder>, start: u32, goal: u32
                 .bool()
             {
                 for location in built.iter().rev() {
-                    e.call(LOCATION_DESTRUCT, &args![*location]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x004f_f7e0,
+                        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(*location))
+                    );
                 }
                 return false;
             }
@@ -269,7 +275,11 @@ pub fn direct_line(e: &mut Engine, this: Ptr<PathBuilder>, start: u32, goal: u32
             super::pov_search_misc::append_node(e, Ptr::new(sol), start, POINT)
         );
         for location in built.iter().rev() {
-            e.call(LOCATION_DESTRUCT, &args![*location]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004f_f7e0,
+                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(*location))
+            );
         }
         true
     })
@@ -576,7 +586,11 @@ pub fn closest_triangle_point(
                 0x0069_ad00,
                 super::navmesh::resolve(e, Ptr::new(info), Ptr::new(holder))
             ) {
-                let radius = e.call(REQUEST_TARGET_RADIUS, &args![req]).f32();
+                let radius = typed_call!(
+                    crate::ai::FAMILY,
+                    0x009b_0bd0,
+                    crate::ai::fields::read_f32_009b0bd0(e, crate::word_as(req))
+                );
                 let point = location_point(e, location, f.at(-0x78));
                 let navmesh = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
                 if e.call(
@@ -701,7 +715,11 @@ pub fn closest_triangle_point(
         }
         if best == -1 {
             e.call(INFO_LIST_DESTRUCT, &args![list]);
-            e.call(LOCATION_DESTRUCT, &args![location]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004f_f7e0,
+                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+            );
             return false;
         }
         let info = word_element(e, list, best as u32);
@@ -717,9 +735,17 @@ pub fn closest_triangle_point(
             0x006d_cce0,
             super::location::assign(e, Ptr::new(out), Ptr::new(made))
         );
-        e.call(LOCATION_DESTRUCT, &args![local]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_f7e0,
+            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(local))
+        );
         e.call(INFO_LIST_DESTRUCT, &args![list]);
-        e.call(LOCATION_DESTRUCT, &args![location]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_f7e0,
+            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+        );
         true
     })
 }
@@ -1083,7 +1109,11 @@ pub fn entry_location(
                 0x006d_cce0,
                 super::location::assign(e, Ptr::new(out), Ptr::new(made))
             );
-            e.call(LOCATION_DESTRUCT, &args![local]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004f_f7e0,
+                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(local))
+            );
             e.call(NAV_HOLDER_RELEASE, &args![holder]);
             return true;
         }
@@ -1143,7 +1173,11 @@ pub fn entry_location(
             0x006d_cce0,
             super::location::assign(e, Ptr::new(out), Ptr::new(made))
         );
-        e.call(LOCATION_DESTRUCT, &args![local]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_f7e0,
+            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(local))
+        );
         e.call(PORTAL_ARRAY_DESTRUCT, &args![portals]);
         e.call(NAV_HOLDER_RELEASE, &args![holder]);
         true
@@ -1247,7 +1281,11 @@ pub fn exit_location(
                 0x006d_cce0,
                 super::location::assign(e, Ptr::new(out), Ptr::new(made))
             );
-            e.call(LOCATION_DESTRUCT, &args![local]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004f_f7e0,
+                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(local))
+            );
             e.call(NAV_HOLDER_RELEASE, &args![holder]);
             return true;
         }
@@ -1302,7 +1340,11 @@ pub fn exit_location(
             0x006d_cce0,
             super::location::assign(e, Ptr::new(out), Ptr::new(made))
         );
-        e.call(LOCATION_DESTRUCT, &args![local]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_f7e0,
+            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(local))
+        );
         e.call(PORTAL_ARRAY_DESTRUCT, &args![portals]);
         e.call(NAV_HOLDER_RELEASE, &args![holder]);
         true

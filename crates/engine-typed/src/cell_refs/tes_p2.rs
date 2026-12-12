@@ -60,10 +60,8 @@ const VECTOR_SUBTRACT: u32 = 0x0043_9ef0;
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const BS_TEMP_NODE_VTABLE: u32 = 0x0101_7d24;
 const BS_TEMP_NODE_RTTI: u32 = 0x0120_2e00;
-const SAVE_LIST_HEAD: u32 = 0x0050_d100;
 const LIST_COUNT: u32 = 0x005a_e380;
 const USE_SAVE_GAME_BLOCKS: u32 = 0x0086_2110;
-const SAVE_VERSION: u32 = 0x008d_f040;
 const ABSOLUTE_VALUE: u32 = 0x00ec_7d40;
 const WATER_SYSTEM_SET_TEXTURE: u32 = 0x0052_d3b0;
 
@@ -1376,11 +1374,20 @@ pub fn fn_00459100(e: &mut Engine, this: Ptr<TES>) -> u16 {
         size = size.wrapping_add(4);
         size = size.wrapping_add(2);
     }
-    let list = e.call(SAVE_LIST_HEAD, &args![this]).u32();
+    let list = typed_call!(
+        crate::forms::FAMILY,
+        0x0050_d100,
+        crate::forms::fields::member_address_0050d100(e, crate::word_as(this))
+    );
     size = size.wrapping_add(4);
     let count = e.call(LIST_COUNT, &args![list]).u32();
     size = (u32::from(size).wrapping_add(count.wrapping_mul(6))) as u16;
-    if e.call(SAVE_VERSION, &args![save_load]).u8() >= 0x32 {
+    if typed_call!(
+        crate::ai::FAMILY,
+        0x008d_f040,
+        crate::ai::fields::read_u8_008df040(e, crate::word_as(save_load))
+    ) >= 0x32
+    {
         size = size.wrapping_add(4);
     }
     if setting_byte(e, SETTING_SAVE_SIZE_LOG) != 0 {
@@ -1423,7 +1430,6 @@ const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
 const IO_MANAGER: u32 = 0x0120_2d98;
 const CALENDAR_OBJECT: u32 = 0x011d_e7b8;
 const PROCESS_LISTS_OBJECT: u32 = 0x011e_0e80;
-const GOD_MODE: u32 = 0x0095_26a0;
 const CENTER_ON_CELL: u32 = 0x0093_db60;
 const IO_LOAD_QUEUED_PRIORITY: u32 = 0x0045_6520;
 const LOADING_TEXT_0: u32 = 0x0101_7e5c;
@@ -1564,7 +1570,11 @@ pub fn tes_save_game(e: &mut Engine, this: Ptr<TES>) {
             );
             e.call(SAVE_BUFFER_WRITE, &args![save_load, placeholder, 2u32]);
         }
-        let mut node = e.call(SAVE_LIST_HEAD, &args![this]).u32();
+        let mut node = typed_call!(
+            crate::forms::FAMILY,
+            0x0050_d100,
+            crate::forms::fields::member_address_0050d100(e, crate::word_as(this))
+        );
         let count = e.call(LIST_COUNT, &args![node]).u32();
         e.mem.set_u32(count_cell, count);
         e.call(SAVE_BUFFER_WRITE, &args![save_load, count_cell, 4u32]);
@@ -1582,7 +1592,12 @@ pub fn tes_save_game(e: &mut Engine, this: Ptr<TES>) {
             }
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         }
-        if e.call(SAVE_VERSION, &args![save_load]).u8() >= 0x32 {
+        if typed_call!(
+            crate::ai::FAMILY,
+            0x008d_f040,
+            crate::ai::fields::read_u8_008df040(e, crate::word_as(save_load))
+        ) >= 0x32
+        {
             e.call(SAVE_BUFFER_WRITE, &args![save_load, SAVE_EXTRA_WORD, 4u32]);
         }
         if setting_byte(e, SETTING_SAVE_SIZE_LOG) != 0 {
@@ -1955,7 +1970,11 @@ pub fn fn_00459a00(e: &mut Engine, this: Ptr<TES>) {
 // Typed from 00459ae0
 pub fn tes_run_cell_test(e: &mut Engine, this: Ptr<TES>, mode: u32) {
     e.set(this, TES::bRunningCellTests, true);
-    e.call(GOD_MODE, &args![1u32]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0095_26a0,
+        crate::ai::fields::player_character_set_god_mode(e, 1u8)
+    );
     typed_call!(leaf::FAMILY, 0x0040_fbe0, leaf::nothing(e); words LOADING_TEXT_0);
     typed_call!(
         crate::interface::FAMILY,
@@ -2201,7 +2220,11 @@ pub fn tes_preload_addon_nodes(e: &mut Engine, this: Ptr<TES>) {
                         )
                         .u32();
                     if model != 0 {
-                        let first = e.call(0x0068_a830, &args![node]).u32();
+                        let first = typed_call!(
+                            crate::magic::FAMILY,
+                            0x0068_a830,
+                            crate::magic::fields::read_u32_0068a830(e, crate::word_as(node))
+                        );
                         typed_call!(
                             crate::magic::FAMILY,
                             0x0040_30d0,

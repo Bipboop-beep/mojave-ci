@@ -65,6 +65,7 @@ pub mod attach;
 pub mod cell_file;
 pub mod cell_members;
 pub mod cell_walks;
+pub mod destroy;
 pub mod extra_list;
 pub mod fields;
 pub mod havok_members;
@@ -446,6 +447,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(refr_lifecycle::funcs());
     all.extend(refr_animation::funcs());
     all.extend(refr_ownership::funcs());
+    all.extend(destroy::funcs());
     all.extend(fields::funcs());
     all
 }

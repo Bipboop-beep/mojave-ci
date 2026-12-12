@@ -707,7 +707,11 @@ pub fn randomly_play_special_idles(e: &mut Engine, this: Ptr, actor: Ptr) {
     let mut package = e.vcall(process, 0x27c, &[]).u32();
     let animation = e.vcall(a, 0x1e4, &[]).u32();
     if package != 0 && package_type(e, package) == 0x1c {
-        let list = e.call(0x005d_43c0, &args![a]).u32();
+        let list = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(a))
+        );
         package = typed_call!(
             extra_data::FAMILY,
             0x0041_cb10,
@@ -1271,14 +1275,22 @@ fn timed_update_body(e: &mut Engine, frame: u32, this: Ptr, time: f32) {
         0x0041_a250,
         extra_data::access::sound_handle_init(e, handle)
     );
-    let list = e.call(0x005d_43c0, &args![actor]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+    );
     typed_call!(
         extra_data::FAMILY,
         0x0041_8980,
         extra_data::access::creature_movement_sound(e, list, handle)
     );
     let store = |e: &mut Engine| {
-        let list = e.call(0x005d_43c0, &args![actor]).u32();
+        let list = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+        );
         typed_call!(
             extra_data::FAMILY,
             0x0041_a280,

@@ -3324,8 +3324,8 @@ fn rebuild_search_grid(e: &mut Engine, this: Ptr<CombatGroup>) {
                 let grid = ni_pointer_get(e, grid_slot);
                 e.call(LOS_GRID_MAP_UPDATE, &args![grid, location, radius]);
                 let setting = float_setting(e, 0x011c_f42c);
-                let grid = Ptr::new(ni_pointer_get(e, grid_slot));
-                fn_0098adb0(e, grid, setting);
+                let grid: Ptr = Ptr::new(ni_pointer_get(e, grid_slot));
+                e.call(0x0098_adb0, &engine_core::args![grid, setting]);
                 e.set(this, CombatGroup::bUpdateSearchDebugGeometry, true);
             }
             e.call(PATHING_LOCATION_DESTRUCT, &args![location]);

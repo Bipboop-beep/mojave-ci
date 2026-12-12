@@ -756,7 +756,6 @@ mod at {
     pub const DEFAULT_POSITION: u32 = 0x011f_426c;
     pub const POSITION_OF: u32 = 0x0045_bb80;
     pub const LENGTH: u32 = 0x0045_7990;
-    pub const QUARTERED: u32 = 0x0052_5420;
     pub const IN_MENU_MODE: u32 = 0x0070_2360;
     pub const PARENT: u32 = 0x0096_11e0;
     pub const TEN: u32 = 0x0101_7b78;
@@ -882,7 +881,12 @@ pub fn morph_pass(e: &mut Engine, this: Ptr, force: u8) {
             let distance = crate::native::to_float(e.call(at::LENGTH, &args![difference]).f64());
             let mut far = setting(e, at::FAR_SETTING);
             let mut near = setting(e, at::NEAR_SETTING);
-            if e.call(at::QUARTERED, &[]).bool() {
+            if (typed_call!(
+                crate::forms::FAMILY,
+                0x0052_5420,
+                crate::forms::fields::read_u8_00525420(e)
+            ) != 0)
+            {
                 let quarter: f64 = e.global(at::QUARTER);
                 (far, near) = if float_precision() {
                     let q = f32::narrow(quarter);

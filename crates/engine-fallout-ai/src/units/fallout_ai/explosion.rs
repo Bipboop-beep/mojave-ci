@@ -175,7 +175,7 @@ pub fn fn_009ac190(e: &mut Engine, this: Ptr) -> Ptr {
 /// Scalar deleting destructor wrapper: runs the destructor and frees `this`
 /// when bit 0 of `flags` is set.
 pub fn fn_009ac1d0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_009ac5a0(e, this);
+    e.call(0x009a_c5a0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }
@@ -424,18 +424,18 @@ pub fn fn_009ac9c0(
     }
 
     if !explosion.is_null() {
-        let current_owner = fn_009acce0(e, explosion);
+        let current_owner: Ptr = e.call(0x009a_cce0, &engine_core::args![explosion]).ptr();
         if !current_owner.is_null() {
             let attached_actor_cause = if e.vcall(current_owner.addr(), 0x100, &args![]).bool() {
                 let allocation = e.call(0x0040_1000, &args![0x1cu32]).ptr::<()>();
                 if allocation.is_null() {
                     0
                 } else {
-                    let owner = fn_009acce0(e, explosion);
+                    let owner: Ptr = e.call(0x009a_cce0, &engine_core::args![explosion]).ptr();
                     e.call(0x0066_e010, &args![allocation, owner]).u32()
                 }
             } else {
-                let current_owner = fn_009acce0(e, explosion);
+                let current_owner = e.call(0x009a_cce0, &engine_core::args![explosion]).ptr();
                 e.vcall(current_owner.addr(), 0x168, &args![]).u32()
             };
             e.vcall(explosion.addr(), 0x164, &args![attached_actor_cause]);
@@ -1248,7 +1248,7 @@ pub fn fn_009ae5d0(e: &mut Engine, this: Ptr, _unused_1: u32) {
             let record = e.mem.u32(value);
             target = e.mem.u32(record);
         }
-        let owner = fn_009acce0(e, this).addr();
+        let owner = e.call(0x009a_cce0, &engine_core::args![this]).u32();
         e.call(0x008d_0600, &args![0x011e_0e80u32, owner, target]);
     }
 
@@ -1915,15 +1915,19 @@ pub fn fn_009b0f80(e: &mut Engine, this: Ptr) -> f32 {
         let base = e.call(0x0041_81e0, &args![this]).u32();
         let damage = e.call(0x0064_79e0, &args![base]).f32();
         e.mem.set_f32(this.addr() + 0x100, damage);
-        let owner = fn_009acce0(e, this);
+        let owner: Ptr = e.call(0x009a_cce0, &engine_core::args![this]).ptr();
         if !owner.is_null() {
-            let actor_owner = fn_009acce0(e, this);
+            let actor_owner: Ptr = e.call(0x009a_cce0, &engine_core::args![this]).ptr();
             if e.vcall(actor_owner.addr(), 0x100, &args![]).bool() {
                 // Native code checks LastBoundWeapon, then reloads pOwner and
                 // calls LastBoundWeapon again before applying actor-value scaling.
-                if !fn_009b0900(e, this).is_null() {
-                    let owner = fn_009acce0(e, this);
-                    let weapon = fn_009b0900(e, this);
+                if !e
+                    .call(0x009b_0900, &engine_core::args![this])
+                    .ptr::<()>()
+                    .is_null()
+                {
+                    let owner: Ptr = e.call(0x009a_cce0, &engine_core::args![this]).ptr();
+                    let weapon: Ptr = e.call(0x009b_0900, &engine_core::args![this]).ptr();
                     let value = e.call(0x008d_85e0, &args![weapon]).u32();
                     let skill = explosion_skill(e, owner.addr(), value);
                     let additive = e.call(0x0040_3e20, &args![0x011c_ece8u32]).u32();
@@ -2098,7 +2102,9 @@ pub fn fn_009b0920(e: &mut Engine, this: Ptr, rigid_body: Ptr) {
         return;
     }
     let data = e.call(0x0041_81e0, &args![this]).u32();
-    let mut magnitude = fn_009b0bd0(e, Ptr::new(data));
+    let mut magnitude = e
+        .call(0x009b_0bd0, &engine_core::args![Ptr::<()>::new(data)])
+        .f32();
     if !matches!(
         (magnitude as f64).partial_cmp(&e.global::<f64>(0x0101_2060)),
         Some(std::cmp::Ordering::Greater)
@@ -2578,7 +2584,7 @@ pub fn fn_009b2790(e: &mut Engine, this: Ptr, value: u32) {
 /// Clears matching owner/exploded references and invalidates every matching
 /// target record. It saves the next node before reading the current payload.
 pub fn fn_009b28a0(e: &mut Engine, this: Ptr, reference: Ptr) {
-    if fn_009acce0(e, this) == reference {
+    if e.call(0x009a_cce0, &engine_core::args![this]).ptr() == reference {
         e.call(0x0040_30d0, &args![this, 0u32]);
     }
     if fn_009ad610(e, this) == reference {
@@ -3684,11 +3690,14 @@ pub fn explosion_process_targets(e: &mut Engine, this: Ptr) {
             // no-argument getter for the embedded script object.
             let action = e.call(0x005d_43c0, &args![target]).u32();
             e.call(0x005a_c750, &args![owner, action, 0x80u32]);
-            let has_weapon = !fn_009b0900(e, this).is_null();
+            let has_weapon = !e
+                .call(0x009b_0900, &engine_core::args![this])
+                .ptr::<()>()
+                .is_null();
             let target = e.mem.u32(target_record);
             let action = e.call(0x005d_43c0, &args![target]).u32();
             let weapon = if has_weapon {
-                fn_009b0900(e, this).addr()
+                e.call(0x009b_0900, &engine_core::args![this]).u32()
             } else {
                 e.call(0x0041_81e0, &args![this]).u32()
             };
@@ -3696,7 +3705,8 @@ pub fn explosion_process_targets(e: &mut Engine, this: Ptr) {
             let damage = (fn_009b0f80(e, this) as f64 * power as f64) as f32;
             let target = e.mem.u32(target_record);
             if e.call(0x0047_7ba0, &args![target]).bool()
-                && fn_009acce0(e, this).addr() == e.global::<u32>(0x011d_ea3c)
+                && e.call(0x009a_cce0, &engine_core::args![this]).u32()
+                    == e.global::<u32>(0x011d_ea3c)
             {
                 let player = e.global::<u32>(0x011d_ea3c);
                 let amount = quiet_f32(e.global::<f32>(0x0102_918c));
@@ -3812,9 +3822,9 @@ fn explosion_target_impulse(e: &mut Engine, this: Ptr, actor: u32) {
     if source == 0 {
         return;
     }
-    let owner = fn_009acce0(e, this).addr();
+    let owner = e.call(0x009a_cce0, &engine_core::args![this]).u32();
     let owner_is_actor = owner != 0 && {
-        let reloaded_owner = fn_009acce0(e, this).addr();
+        let reloaded_owner = e.call(0x009a_cce0, &engine_core::args![this]).u32();
         e.vcall(reloaded_owner, 0x100, &args![]).bool()
     };
     if !owner_is_actor && e.mem.u32(this.addr() + 0xdc) == 0 {
@@ -3830,7 +3840,7 @@ fn explosion_target_impulse(e: &mut Engine, this: Ptr, actor: u32) {
             &args![location, 0u32, point, 1.0f32, 0u32],
         );
     } else {
-        let owner = fn_009acce0(e, this).addr();
+        let owner = e.call(0x009a_cce0, &engine_core::args![this]).u32();
         e.vcall(
             owner + 0x88,
             0xc,
@@ -4030,9 +4040,9 @@ fn explosion_los_scan(
                 != Some(std::cmp::Ordering::Greater);
         }
         if blocked && first {
-            let owner = fn_009acce0(e, this).addr();
+            let owner = e.call(0x009a_cce0, &engine_core::args![this]).u32();
             if owner != 0 {
-                let owner = fn_009acce0(e, this).addr();
+                let owner = e.call(0x009a_cce0, &engine_core::args![this]).u32();
                 blocked = !e.call(0x0045_2370, &args![owner]).bool();
             }
         }

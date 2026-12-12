@@ -1284,7 +1284,7 @@ pub fn level_up_menu_attach_tile_by_id(e: &mut Engine, this: Ptr, id: i32, tile:
 /// ([`fn_00784bf0`]), then frees the object (`00401030`) when bit 0 of
 /// `flags` is set. Answers `this`.
 pub fn level_up_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00784bf0(e, this);
+    e.call(0x0078_4bf0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -1345,7 +1345,7 @@ pub fn level_up_menu_create(e: &mut Engine) -> u32 {
     if level_up_me(e) != 0 {
         let me = level_up_me(e);
         let class = e.vcall(me, 0x34, &args![]).u32();
-        if class == fn_00785180(e) {
+        if class == e.call(0x0078_5180, &[]).u32() {
             let me = level_up_me(e);
             e.call(MENU_SET_MENU_TILE, &args![me, tile, 0u32]);
             let me = level_up_me(e);
@@ -1378,7 +1378,7 @@ fn level_up_menu_create_body(e: &mut Engine, tile: u32) {
         let depth = e.call(TILE_GET_MAXIMUM_DEPTH, &args![]).f64();
         set_float(e, tile, 0xfad, x87_store32(depth));
     }
-    let class = fn_00785180(e);
+    let class = e.call(0x0078_5180, &[]).u32();
     let interface = e.call(FOCUS_OWNER_004B7210, &args![]).u32();
     e.call(
         SHOW_TUTORIAL,
@@ -2654,7 +2654,7 @@ pub fn list_box_bgs_perk_scalar_deleting_destructor(
     this: Ptr<ListBox>,
     flags: u32,
 ) -> Ptr<ListBox> {
-    fn_00786c80(e, this);
+    e.call(0x0078_6c80, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }

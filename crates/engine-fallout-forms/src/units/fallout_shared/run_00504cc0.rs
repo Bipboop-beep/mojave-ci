@@ -268,7 +268,9 @@ pub fn fn_00504cc0(e: &mut Engine, this: Ptr, other: u32) {
     } else {
         e.mem.set_u32(base + 0x218, 0);
     }
-    let source = fn_00504e60(e, Ptr::new(cast));
+    let source = e
+        .call(0x0050_4e60, &engine_core::args![Ptr::<()>::new(cast)])
+        .u32();
     for word in 0..0xe {
         let value = e.mem.u32(source.wrapping_add(4 * word));
         e.mem.set_u32(base + 0x1e8 + 4 * word, value);
@@ -340,7 +342,9 @@ pub fn fn_00504e80(e: &mut Engine, this: Ptr, other: u32) -> bool {
     if form != fn_00504e40(e, Ptr::new(cast)) {
         return true;
     }
-    let theirs = fn_00504e60(e, Ptr::new(cast));
+    let theirs = e
+        .call(0x0050_4e60, &engine_core::args![Ptr::<()>::new(cast)])
+        .u32();
     e.call(MEMCMP, &args![base + 0x1e8, theirs, 0x38u32]).u32() != 0
 }
 
@@ -486,8 +490,8 @@ pub fn fn_005059c0(e: &mut Engine, this: Ptr) {
 pub fn fn_00505b80(e: &mut Engine, this: Ptr, kind: u32) -> u8 {
     match kind.wrapping_sub(0x5c) {
         0 => e.call(0x0073_cb80, &args![this]).u8(),
-        1 => fn_00505c00(e, this),
-        2 => fn_00505c20(e, this),
+        1 => e.call(0x0050_5c00, &engine_core::args![this]).u8(),
+        2 => e.call(0x0050_5c20, &engine_core::args![this]).u8(),
         3 => e.call(0x006a_9560, &args![this]).u8(),
         4 => e.call(0x009e_8670, &args![this]).u8(),
         _ => 0,

@@ -1437,7 +1437,6 @@ fn region_initialization_resolves_world_and_visits_data_until_empty() {
             e.mem
                 .set_u32(this + MEMBER, flags | if case.word(0) == 0 { 8 } else { 0 });
             e.register_double(0x0054_9580, |_, _| true.into_ret());
-            e.register_double(0x0048_2f20, |_, _| false.into_ret());
             e.register(0x0058_6280, |_, _| Ret::default());
             vec![this]
         })
@@ -1664,7 +1663,7 @@ fn imposter_reference(e: &mut Engine, mode: u32) -> u32 {
     const TYPE: u32 = 0x92;
     const DIRTY: u32 = 0x011c_38e4;
     const EXTRAS: u32 = 0x44;
-    const SET_FLAGS: u32 = 0x0041_fd00;
+
     const MARK_SLOT: u32 = 0x48;
     const MARK_CHANGED: u32 = 0x0300_1230;
     let extra = e.mem.alloc(EXTRA_FLAGS + WORD_SIZE);
@@ -1678,10 +1677,6 @@ fn imposter_reference(e: &mut Engine, mode: u32) -> u32 {
     e.mem.set_u32(cache + 8, list);
     e.mem.set_u32(cache + 0xc, e.mem.u32(DIRTY));
     e.mem.set_u32(cache + 0x10 + WORD_SIZE * TYPE, extra);
-    e.register(SET_FLAGS, |e, a| {
-        e.mem.set_u32(a[0] + EXTRA_FLAGS, a[1]);
-        Ret::default()
-    });
     e.mem.set_u32(table + MARK_SLOT, MARK_CHANGED);
     e.register(MARK_CHANGED, |_, a| {
         assert_eq!(a[1], 0x8000_0000);
@@ -1909,7 +1904,6 @@ fn player_region_list_is_embedded_and_world_change_notifies_only_active_worlds()
             let active = case.word(1);
             let testing = case.word(2);
             e.register_double(0x0054_9580, move |_, _| active.into_ret());
-            e.register_double(0x0048_2f20, move |_, _| testing.into_ret());
             e.register(0x0058_6280, |_, _| Ret::default());
             vec![dirty_region(e, 0x24), case.word(0)]
         })

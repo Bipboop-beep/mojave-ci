@@ -777,7 +777,7 @@ fn setting_value(e: &mut Engine, setting: u32) -> f32 {
 /// The tail of `AddHit`: a new time stamp (`00435de0` stores the clock
 /// `00435dd0` returns) appended to `hits`.
 fn record_hit(e: &mut Engine, hits: Ptr<BSSimpleArray>) {
-    let now = fn_00435dd0(e);
+    let now = e.call(0x0043_5dd0, &[]).f32();
     e.with_stack(4, |e, stamp| {
         fn_00435de0(e, stamp, now);
         e.call(SIMPLE_ARRAY_APPEND, &args![hits, stamp]);
@@ -825,7 +825,7 @@ pub fn fn_00435de0(e: &mut Engine, this: Ptr, value: f32) -> Ptr {
 /// The age of the time stamp at `this` (the engine map has no name for it):
 /// the current time (`00435dd0`) minus the stamp, rounded to `float`, in ST0.
 pub fn fn_00435e00(e: &mut Engine, this: Ptr) -> f32 {
-    let now = fn_00435dd0(e);
+    let now = e.call(0x0043_5dd0, &[]).f32();
     let stamp = f32::from_bits(e.mem.u32(this.addr()));
     (now as f64 - stamp as f64) as f32
 }
@@ -2382,7 +2382,9 @@ pub fn extra_patrol_ref_in_use_data_get_can_be_used_by(
         e.set(this, ExtraPatrolRefInUseData::User, 0);
         return true;
     }
-    if e.vcall(reference.addr(), 0x22c, &args![0u32]).bool() || fn_00437b90(e, reference) {
+    if e.vcall(reference.addr(), 0x22c, &args![0u32]).bool()
+        || e.call(0x0043_7b90, &engine_core::args![reference]).bool()
+    {
         e.set(this, ExtraPatrolRefInUseData::User, 0);
         return true;
     }
@@ -2654,7 +2656,7 @@ pub fn extra_securitron_face_apply_face(e: &mut Engine, this: Ptr<ExtraSecuritro
                 &args![tes, localized, texture, 0u32, 0u32],
             );
         }
-        let property_type = fn_00438220(e);
+        let property_type = e.call(0x0043_8220, &[]).u32();
         let property: Ptr = e.call(GET_PROPERTY, &args![screen, property_type]).ptr();
         if !property.is_null() {
             let image = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, texture));

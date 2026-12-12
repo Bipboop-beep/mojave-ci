@@ -26,9 +26,6 @@ const EXTRA_CTOR: u32 = 0x0069_bcf0;
 const EXTRA_LOAD: u32 = 0x0069_c8f0;
 /// `0069c460`: the byte count the object at `+0x58` read or wrote.
 const EXTRA_SIZE: u32 = 0x0069_c460;
-/// `00401500` (no arguments): the byte at `011c54ba`; when set, each word written goes through the
-/// fix-up first.
-const SAVE_FLAG: u32 = 0x0040_1500;
 /// `0069c4c0` (`thiscall`, `RET 4`: data): writes the object at `+0x58` into the record.
 const EXTRA_SAVE: u32 = 0x0069_c4c0;
 
@@ -61,7 +58,12 @@ fn read_field(
 
 /// The word at `local` through the fix-up (with the byte 0) when `00401500` says so.
 fn fix_up_if_set(e: &mut Engine, local: u32) {
-    if e.call(SAVE_FLAG, &[]).u8() != 0 {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1500,
+        crate::forms::fields::read_u8_00401500(e)
+    ) != 0
+    {
         typed_call!(
             crt::FAMILY,
             0x0040_1080,
@@ -234,7 +236,12 @@ pub fn save_fixed_part(e: &mut Engine, this: Ptr, data: u32) {
             let value = e.mem.u32(base + 0x10 + 4 * i);
             e.mem.set_u32(point + 4 * i, value);
         }
-        if e.call(SAVE_FLAG, &[]).u8() != 0 {
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x0040_1500,
+            crate::forms::fields::read_u8_00401500(e)
+        ) != 0
+        {
             for i in 0..3 {
                 typed_call!(
                     crt::FAMILY,

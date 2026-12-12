@@ -105,7 +105,7 @@ pub fn escort_actor_package_data_scalar_deleting_destructor(
     this: Ptr<EscortActorPackageData>,
     flags: u32,
 ) -> Ptr<EscortActorPackageData> {
-    fn_009f09b0(e, this);
+    e.call(0x009f_09b0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }

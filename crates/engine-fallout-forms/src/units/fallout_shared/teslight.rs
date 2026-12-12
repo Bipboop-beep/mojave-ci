@@ -704,7 +704,7 @@ pub fn tes_object_ligh_gen_dynamic(
             }
         }
         let mut parent = 0u32;
-        let key = fn_0050de10(e);
+        let key = e.call(0x0050_de10, &[]).u32();
         let holder = e.vcall(node, 0x9c, &args![key]).u32();
         if holder != 0 {
             parent = e.vcall(holder, 0xc, &args![]).u32();
@@ -911,7 +911,9 @@ pub fn fn_0050d060(e: &mut Engine, this: Ptr, other: u32) {
         return;
     }
     e.call(COPY_ALL_COMPONENTS, &args![this, other]);
-    let data = fn_0050d100(e, Ptr::new(source));
+    let data = e
+        .call(0x0050_d100, &engine_core::args![Ptr::<()>::new(source)])
+        .u32();
     for offset in (0..0x18).step_by(4) {
         let word = e.mem.u32(data + offset);
         e.mem.set_u32(this.addr() + 0x9c + offset, word);
@@ -945,7 +947,9 @@ pub fn fn_0050d120(e: &mut Engine, this: Ptr, other: u32) -> bool {
     if e.mem.u32(this.addr() + 0xb8) != sound {
         return true;
     }
-    let data = fn_0050d100(e, Ptr::new(source));
+    let data = e
+        .call(0x0050_d100, &engine_core::args![Ptr::<()>::new(source)])
+        .u32();
     if e.call(MEMCMP, &args![this.addr() + 0x9c, data, 0x18u32])
         .u32()
         != 0

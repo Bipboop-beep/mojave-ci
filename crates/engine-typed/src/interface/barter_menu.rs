@@ -812,7 +812,6 @@ const ITEM_DESCRIPTION: u32 = 0x004b_e200;
 /// `TESBipedModelForm::GetFormAsBipedModel` (`00480db0`, cdecl) and `GetPlayable`
 /// (`00480d90`).
 const AS_BIPED_MODEL: u32 = 0x0048_0db0;
-const BIPED_IS_PLAYABLE: u32 = 0x0048_0d90;
 /// `__RTDynamicCast` (`00ec43fb`, cdecl, five words) and its two type descriptors.
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const CAST_SOURCE_TYPE: u32 = 0x0118_3108;
@@ -820,8 +819,6 @@ const CAST_TARGET_TYPE: u32 = 0x0118_3158;
 /// A form's type (`00401170`).
 /// `TESContainer::IsGold` (`00481f10`, cdecl).
 const IS_GOLD: u32 = 0x0048_1f10;
-const TYPE_28_TEST: u32 = 0x0047_bcf0;
-const TYPE_29_TEST: u32 = 0x004c_94d0;
 /// `TESValueForm::GetFormValue` (`0048e8a0`, cdecl) and `BGSEquipType::GetEquipType`
 /// (`00479430`, cdecl).
 const GET_FORM_VALUE: u32 = 0x0048_e8a0;
@@ -866,9 +863,6 @@ const AUDIO_SOUND_BY_NAME: u32 = 0x00ad_7550;
 const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 /// The security cookie (`.data`).
 const SECURITY_COOKIE: u32 = 0x011c_16bc;
-/// `005d43c0` (`thiscall`, the script functions unit): the reference's extra data list,
-/// and `ExtraDataList::GetMerchantContainer` (`00421400`).
-const EXTRA_LIST: u32 = 0x005d_43c0;
 /// `Script::SetActionFlag` (`005ac750`, cdecl, three words).
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
 /// `TESDataHandler::RemoveItemBarterContainer` (`0046f640`, `RET 0xc`).
@@ -2067,7 +2061,13 @@ pub fn barter_menu_player_first_pass_filter_func(e: &mut Engine, item: u32) -> b
     if object == 0 {
         return true;
     }
-    if biped != 0 && !e.call(BIPED_IS_PLAYABLE, &args![biped]).bool() {
+    if biped != 0
+        && !typed_call!(
+            crate::forms::FAMILY,
+            0x0048_0d90,
+            crate::forms::fields::tes_biped_model_form_get_playable(e, crate::word_as(biped))
+        )
+    {
         return true;
     }
     if e.vcall(object, 0x94, &args![]).bool() {
@@ -2085,10 +2085,22 @@ pub fn barter_menu_player_first_pass_filter_func(e: &mut Engine, item: u32) -> b
     {
         return true;
     }
-    if type_28 != 0 && !e.call(TYPE_28_TEST, &args![type_28]).bool() {
+    if type_28 != 0
+        && !typed_call!(
+            crate::forms::FAMILY,
+            0x0047_bcf0,
+            crate::forms::fields::read_u8_0047bcf0(e, crate::word_as(type_28))
+        )
+    {
         return true;
     }
-    if type_29 != 0 && !e.call(TYPE_29_TEST, &args![type_29]).bool() {
+    if type_29 != 0
+        && !typed_call!(
+            crate::forms::FAMILY,
+            0x004c_94d0,
+            crate::forms::fields::read_u8_004c94d0(e, crate::word_as(type_29))
+        )
+    {
         return true;
     }
     form_type(e, object) == 0x2e
@@ -2164,7 +2176,13 @@ pub fn barter_menu_vendor_first_pass_filter_func(e: &mut Engine, item: u32) -> b
     if object == 0 {
         return true;
     }
-    if biped != 0 && !e.call(BIPED_IS_PLAYABLE, &args![biped]).bool() {
+    if biped != 0
+        && !typed_call!(
+            crate::forms::FAMILY,
+            0x0048_0d90,
+            crate::forms::fields::tes_biped_model_form_get_playable(e, crate::word_as(biped))
+        )
+    {
         return true;
     }
     if e.call(IS_GOLD, &args![object]).bool() {
@@ -2179,10 +2197,22 @@ pub fn barter_menu_vendor_first_pass_filter_func(e: &mut Engine, item: u32) -> b
     {
         return true;
     }
-    if type_28 != 0 && !e.call(TYPE_28_TEST, &args![type_28]).bool() {
+    if type_28 != 0
+        && !typed_call!(
+            crate::forms::FAMILY,
+            0x0047_bcf0,
+            crate::forms::fields::read_u8_0047bcf0(e, crate::word_as(type_28))
+        )
+    {
         return true;
     }
-    if type_29 != 0 && !e.call(TYPE_29_TEST, &args![type_29]).bool() {
+    if type_29 != 0
+        && !typed_call!(
+            crate::forms::FAMILY,
+            0x004c_94d0,
+            crate::forms::fields::read_u8_004c94d0(e, crate::word_as(type_29))
+        )
+    {
         return true;
     }
     filtered
@@ -3066,7 +3096,11 @@ pub fn barter_menu_complete_transaction(e: &mut Engine, this: Ptr<BarterMenu>) {
 /// The body of [`barter_menu_complete_transaction`].
 fn complete_transaction_body(e: &mut Engine, this: Ptr<BarterMenu>, base: u32) {
     let vendor = e.get(this, BarterMenu::pVendorRef);
-    let extras = e.call(EXTRA_LIST, &args![vendor]).u32();
+    let extras = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(vendor))
+    );
     let buyer = if typed_call!(
         crate::extra_data::FAMILY,
         0x0042_1400,
@@ -3074,7 +3108,11 @@ fn complete_transaction_body(e: &mut Engine, this: Ptr<BarterMenu>, base: u32) {
     ) != 0
     {
         let vendor = e.get(this, BarterMenu::pVendorRef);
-        let extras = e.call(EXTRA_LIST, &args![vendor]).u32();
+        let extras = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(vendor))
+        );
         typed_call!(
             crate::extra_data::FAMILY,
             0x0042_1400,

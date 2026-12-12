@@ -40,8 +40,6 @@ const TES_WORD_24: u32 = 0x0059_bb30;
 const REFR_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 /// `0078d6b0` (`cdecl`, the buffer; loading-menu unit).
 const LOADING_MENU_SAVE: u32 = 0x0078_d6b0;
-/// `00549580` (`thiscall`, a `bool` in AL): globals for which it answers true are skipped.
-const GLOBAL_SKIP: u32 = 0x0054_9580;
 /// `TESGlobal`'s value getter (`00526ac0`; result in ST0).
 const GLOBAL_GET_VALUE: u32 = 0x0052_6ac0;
 
@@ -70,8 +68,6 @@ const CAST_REFERENCE_TYPE: u32 = 0x0118_41cc;
 /// `BGSReconstructFormsInAllFilesMap::AddForm` (`00843630`, `thiscall`: form, word).
 const RECONSTRUCT_ADD_FORM: u32 = 0x0084_3630;
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
-/// `0046dce0` (`thiscall` on a global, a `float`): sets its value.
-const GLOBAL_SET_VALUE: u32 = 0x0046_dce0;
 /// The `NiTMapBase<.., TESGlobal *, bool>` and `NiTMap<TESGlobal *, bool>` vtables.
 const GLOBAL_MAP_BASE_VTABLE: u32 = 0x0107_f734;
 const GLOBAL_MAP_VTABLE: u32 = 0x0107_f714;
@@ -322,7 +318,13 @@ pub fn bgs_save_load_global_data_save_globals(e: &mut Engine, buffer: u32) {
         while node != 0 {
             let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             let global = e.mem.u32(slot);
-            if global != 0 && !e.call(GLOBAL_SKIP, &args![global]).bool() {
+            if global != 0
+                && !typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_9580,
+                    crate::cell_refs::fields::read_u32_00549580(e, crate::word_as(global))
+                )
+            {
                 typed_call!(
                     crate::save::FAMILY,
                     0x0086_5df0,
@@ -1486,9 +1488,21 @@ pub fn bgs_save_load_global_data_load_globals(e: &mut Engine, buffer: u32) {
                 )
             );
             if global != 0 {
-                if !e.call(GLOBAL_SKIP, &args![global]).bool() {
+                if !typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_9580,
+                    crate::cell_refs::fields::read_u32_00549580(e, crate::word_as(global))
+                ) {
                     let value = x87_quiet_bits(e.mem.u32(value_at));
-                    e.call(GLOBAL_SET_VALUE, &args![global, value]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0046_dce0,
+                        crate::forms::fields::write_f32_0046dce0(
+                            e,
+                            crate::word_as(global),
+                            crate::word_as(value)
+                        )
+                    );
                 }
                 typed_call!(
                     crate::ai::FAMILY,
@@ -1523,7 +1537,11 @@ pub fn bgs_save_load_global_data_load_globals(e: &mut Engine, buffer: u32) {
                 )
             );
             let global = e.mem.u32(key_at);
-            if !e.call(GLOBAL_SKIP, &args![global]).bool() {
+            if !typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_9580,
+                crate::cell_refs::fields::read_u32_00549580(e, crate::word_as(global))
+            ) {
                 let global = e.mem.u32(key_at);
                 e.call(RECONSTRUCT_ADD_FORM, &args![reconstruct, global, 0u32]);
             }

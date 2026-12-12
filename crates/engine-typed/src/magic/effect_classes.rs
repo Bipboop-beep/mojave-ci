@@ -95,7 +95,11 @@ pub fn associated_item_effect_construct(
         0x0082_5c00,
         crate::scene::frame::word_at_14(e, crate::word_as(effect))
     );
-    let item = e.call(0x005f_5f80, &args![setting]).u32();
+    let item = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005f_5f80,
+        crate::forms::fields::read_u32_005f5f80(e, crate::word_as(setting))
+    );
     e.mem.set_u32(this.addr().wrapping_add(0x48), item);
     this
 }

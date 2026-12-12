@@ -40,8 +40,6 @@ const MEMBER_DESTRUCTOR: u32 = 0x008c_7270;
 const STEP_OBJECT_A6B0: u32 = 0x0087_a6b0;
 /// `0087a6d0`, called on `CURRENT_OBJECT`'s result.
 const STEP_OBJECT_A6D0: u32 = 0x0087_a6d0;
-/// `005c42d0`: returns the global byte `011dea2d`.
-const READ_2D_BYTE: u32 = 0x005c_42d0;
 /// `00991500(this, byte)`, called on the word at `OBJECT_A`.
 const STEP_A_WITH_BYTE: u32 = 0x0099_1500;
 /// `00991dc0`, called on the word at `OBJECT_A`.
@@ -317,7 +315,11 @@ pub fn sequence_1(e: &mut Engine) {
     step_process_reference(e);
     signal(e, 0, 1);
     step_current_object(e, STEP_OBJECT_A6B0);
-    let byte = e.call(READ_2D_BYTE, &args![]).u8();
+    let byte = typed_call!(
+        crate::scripts::FAMILY,
+        0x005c_42d0,
+        crate::scripts::fields::read_u8_005c42d0(e)
+    );
     let object = e.mem.u32(OBJECT_A);
     e.call(STEP_A_WITH_BYTE, &args![object, byte as u32]);
     typed_call!(
@@ -433,7 +435,11 @@ pub fn sequence_2(e: &mut Engine) {
     step_process_reference(e);
     signal(e, 0, 1);
     step_current_object(e, STEP_OBJECT_A6B0);
-    let byte = e.call(READ_2D_BYTE, &args![]).u8();
+    let byte = typed_call!(
+        crate::scripts::FAMILY,
+        0x005c_42d0,
+        crate::scripts::fields::read_u8_005c42d0(e)
+    );
     let object = e.mem.u32(OBJECT_A);
     e.call(STEP_A_WITH_BYTE, &args![object, byte as u32]);
     typed_call!(

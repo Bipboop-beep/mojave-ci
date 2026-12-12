@@ -666,7 +666,11 @@ fn warp_to_navmesh(
                 crate::word_as(at(0x1e0))
             )
         );
-        e.call(0x004f_f7e0, &args![at(0x1a8)]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_f7e0,
+            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(at(0x1a8)))
+        );
     }
     set_location(e, object, at(0x128));
     if controller != 0 && e.call(0x005c_0880, &args![controller]).u32() == 2 {
@@ -1471,7 +1475,11 @@ pub fn drop_to_temp_change_list(e: &mut Engine, this: Ptr, _unused: u32) {
             crate::forms::run_005e::explosion_id(e, crate::word_as(object))
         );
         if value != 0 {
-            let next = e.call(0x005d_43c0, &args![value]).u32();
+            let next = typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_43c0,
+                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(value))
+            );
             typed_call!(
                 extra_data::FAMILY,
                 0x0042_e130,
@@ -1772,7 +1780,11 @@ pub fn sync_controller_world(e: &mut Engine, this: Ptr, _unused: u32) {
             let second = process_word(e, object);
             let third = process_word(e, object);
             let source = e.vcall(first, 0x4d4, &[]).u32();
-            let lookup = e.call(0x0050_94b0, &args![source]).u32();
+            let lookup = u32::from(typed_call!(
+                crate::forms::FAMILY,
+                0x0050_94b0,
+                crate::forms::fields::read_u8_005094b0(e, crate::word_as(source))
+            ));
             let selected = e.vcall(second, 0x4c8, &[]).u32();
             if e.vcall(third, 0x2b4, &args![selected, lookup]).bool() {
                 let amount = quiet(e.mem.f32(CHASE_AMOUNT));
@@ -2371,7 +2383,11 @@ pub fn reset_from_flags(e: &mut Engine, this: Ptr, flags: u32) {
         e.vcall(process, 0x56c, &args![flags, object]);
     }
     let save_load = e.mem.u32(SAVE_LOAD_GAME);
-    if !e.call(0x0055_f5b0, &args![save_load]).bool() {
+    if !typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_f5b0,
+        crate::cell_refs::fields::read_u32_0055f5b0(e, crate::word_as(save_load))
+    ) {
         return;
     }
     let save_load = e.mem.u32(SAVE_LOAD_GAME);
@@ -2486,7 +2502,11 @@ pub fn finish_load_ov2(e: &mut Engine, this: Ptr, buffer: Ptr) {
     let process = process_of(e, object);
     if process != 0 {
         e.vcall(process, 0x570, &args![buffer]);
-        if e.call(0x0043_7b90, &args![object]).bool() {
+        if typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_7b90,
+            crate::cell_refs::fields::read_u32_00437b90(e, crate::word_as(object))
+        ) {
             delete_process_locked(e, object);
         } else if loaded_3d(e, object) == 0 && object != e.mem.u32(PLAYER) && high_level(e, object)
         {
@@ -2506,7 +2526,11 @@ pub fn finish_load_ov2(e: &mut Engine, this: Ptr, buffer: Ptr) {
         }
     }
     if e.mem.u8(at(object, 0x80)) == 0 {
-        let extra = e.call(0x005d_43c0, &args![object]).u32();
+        let extra = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(object))
+        );
         if typed_call!(
             extra_data::FAMILY,
             0x0042_ede0,
@@ -2522,7 +2546,13 @@ pub fn finish_load_ov2(e: &mut Engine, this: Ptr, buffer: Ptr) {
         }
     }
     let save_load = e.mem.u32(BGS_SAVE_LOAD_GAME);
-    if save_loading(e, save_load) && !e.call(0x0043_7b90, &args![object]).bool() {
+    if save_loading(e, save_load)
+        && !typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_7b90,
+            crate::cell_refs::fields::read_u32_00437b90(e, crate::word_as(object))
+        )
+    {
         let desired = e.call(0x0093_34b0, &args![object]).i32();
         typed_call!(FAMILY, 0x0093_19c0, set_process_level(e, this, desired));
     }

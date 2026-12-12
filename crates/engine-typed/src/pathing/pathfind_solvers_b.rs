@@ -198,7 +198,11 @@ pub fn get_nav_mesh_z_for_location(
         let found = e
             .call(0x006d_9830, &args![Ptr::<()>::new(location), out])
             .bool();
-        e.call(0x004f_f7e0, &args![location]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_f7e0,
+            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+        );
         found
     })
 }

@@ -1903,7 +1903,8 @@ fn create_mouse_spring_in_frame(
         let flags = flags_object(e);
         if e.call(TEST_BIT_2_AT_244, &args![flags]).bool() {
             // Skips the whole search.
-        } else if e.call(FUNCTION_00703430, &args![]).bool() && fn_00960510(e) != 0 {
+        } else if e.call(FUNCTION_00703430, &args![]).bool() && e.call(0x0096_0510, &[]).u32() != 0
+        {
             let vector = f.at(0xffff_fe50);
             e.call(FUNCTION_007033D0, &args![vector]);
             let flags = flags_object(e);
@@ -1918,7 +1919,7 @@ fn create_mouse_spring_in_frame(
                 e.set(this, PlayerCharacter::fGrabDistance, length);
             }
             e.call(FUNCTION_004B4E50, &args![vector_50, vector]);
-            let owner = fn_00960510(e);
+            let owner = e.call(0x0096_0510, &[]).u32();
             hit_object = e.call(BODY_LOOKUP_004AE750, &args![owner]).u32();
             hit_found = true;
         } else {
@@ -2100,12 +2101,16 @@ fn create_mouse_spring_in_frame(
             let mut still_matches = true;
             let mut index: i32 = 0;
             loop {
-                let table = fn_009604f0(e, Ptr::new(hit)).addr();
+                let table = e
+                    .call(0x0096_04f0, &engine_core::args![Ptr::<()>::new(hit)])
+                    .u32();
                 let count = e.call(FUNCTION_0096A350, &args![table]).i32();
                 if !(index < count) || !still_matches {
                     break;
                 }
-                let table = fn_009604f0(e, Ptr::new(hit)).addr();
+                let table = e
+                    .call(0x0096_04f0, &engine_core::args![Ptr::<()>::new(hit)])
+                    .u32();
                 let element = e.call(FUNCTION_0096A370, &args![table, index as u32]).u32();
                 let entry = e.mem.u32(element);
                 let form = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, entry));
@@ -2667,10 +2672,16 @@ pub fn fn_00961e30(e: &mut Engine, this: Ptr<PlayerCharacter>, enable: u8) -> u8
     let main = Ptr::<()>::new(e.global::<u32>(POINTER_011DEA0C));
     let was_on = e.call(FUNCTION_005BB4D0, &args![main]).u8();
     let on = u8::from(was_on == 0);
-    fn_00961f70(e, main, on);
-    fn_00961f50(e, main, u8::from(on != 0 && enable != 0));
+    e.call(0x0096_1f70, &engine_core::args![main, on]);
+    e.call(
+        0x0096_1f50,
+        &engine_core::args![main, u8::from(on != 0 && enable != 0)],
+    );
     let manager = e.call(FUNCTION_00705950, &args![]).u32();
-    fn_00961f30(e, Ptr::new(manager), on);
+    e.call(
+        0x0096_1f30,
+        &engine_core::args![Ptr::<()>::new(manager), on],
+    );
     if on != 0 {
         let position = e.vcall(this.addr(), 0x1f4, &args![]).u32();
         let camera = this.addr() + 0x7e8;
@@ -4031,7 +4042,11 @@ fn update_spring_in_frame(e: &mut Engine, f: Frame, this: Ptr<PlayerCharacter>) 
         let body = e.call(FUNCTION_00C6FD20, &args![controller]).u32();
         let spring = spring_of(e);
         let spring_body = e.call(FUNCTION_0082AEB0, &args![spring]).u32();
-        if body == spring_body && fn_00961260(e, Ptr::new(controller)) == 1 {
+        if body == spring_body
+            && e.call(0x0096_1260, &engine_core::args![Ptr::<()>::new(controller)])
+                .u32()
+                == 1
+        {
             fn_00961280(e, this);
             return;
         }

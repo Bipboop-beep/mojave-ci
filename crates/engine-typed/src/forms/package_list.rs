@@ -72,9 +72,6 @@ const TEXT_PICKED_PACKAGE: u32 = 0x0106_8cd8;
 const SPRINTF: u32 = 0x00ec_623a;
 const LINE_SIZE: u32 = 0x134;
 const CONSOLE_PRINT: u32 = 0x0070_3c00;
-/// A text's own copy (`00464f30`: the text, 0), a reference's name (`0055d520`) and the package
-/// types' names (a table of text pointers).
-const TEXT_COPY: u32 = 0x0046_4f30;
 const REFERENCE_NAME: u32 = 0x0055_d520;
 const PACKAGE_TYPE_NAMES: u32 = 0x0119_bcb0;
 /// The package's vtable slots: whether it may run for a reference (one word), its name.
@@ -518,12 +515,12 @@ fn picked(e: &mut Engine, package: u32, reference: u32, current: u32) {
     );
     if target == reference {
         let name = e.vcall(package, SLOT_NAME, &[]).u32();
-        let package_name = e.call(TEXT_COPY, &args![name, 0u32]).u32();
+        let package_name = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::identity_00464f30(e, crate::word_as(name)); words name, 0u32);
         let kind = package_type(e, package) as u32;
         let kind_text = e
             .mem
             .u32(PACKAGE_TYPE_NAMES.wrapping_add(kind.wrapping_mul(4)));
-        let kind_name = e.call(TEXT_COPY, &args![kind_text, 0u32]).u32();
+        let kind_name = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::identity_00464f30(e, crate::word_as(kind_text)); words kind_text, 0u32);
         let reference_name = e.call(REFERENCE_NAME, &args![reference]).u32();
         e.with_stack(LINE_SIZE, |e, line| {
             e.call(

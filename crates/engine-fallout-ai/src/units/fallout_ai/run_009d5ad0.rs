@@ -37,7 +37,7 @@ pub fn fn_009d5ad0(e: &mut Engine, this: Ptr, value: u32) -> Ptr {
 /// destructor [`fn_009d5b40`], then `operator delete` on `this` for bit 0 of `flags`.
 /// Returns `this`.
 pub fn fn_009d5b10(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_009d5b40(e, this);
+    e.call(0x009d_5b40, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

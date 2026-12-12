@@ -151,7 +151,7 @@ fn world(e: &mut Engine) {
     e.register(0x00ec_a6bd, atol);
     e.register(0x00ec_a573, atof);
     e.register(0x0044_a670, |e, a| ret(e.mem.cstr(a[0]).len() as u32));
-    for log in [0x005b_5e40u32, 0x0070_3c00, 0x0046_dce0] {
+    for log in [0x0070_3c00u32, 0x0046_dce0] {
         e.register(log, |_, _| ret(0));
     }
     // The error report's `vsprintf`: the buffer gets the format's address, so the logged text is
@@ -175,7 +175,6 @@ fn world(e: &mut Engine) {
     e.register(0x0040_13e0, |e, a| ret((e.mem.u32(a[0] + 8) >> 3) & 1));
     e.register(0x0048_3710, |_, _| ret(0));
     e.register(0x0040_1030, |_, _| ret(0));
-    e.register(0x005d_43c0, |e, a| ret(e.mem.u32(a[0] + 0x44)));
     e.register(0x0040_1170, |e, a| {
         ret(if a[0] == 0 {
             0
@@ -905,7 +904,7 @@ fn script_lines_data_is_read_where_the_runner_says() {
 #[test]
 fn script_lines_busy_runner_reads_the_running_script_once() {
     const RUNNER_OF_TEST: u32 = CONFIG + 0xc0;
-    const LOGGED: u32 = CONFIG + 0xc4;
+    const SCRIPT_LOG: u32 = 0x005b_5e40;
     const CLEARING_NAME_FN: u32 = 0x00ff_3050;
     const ASKED_NAME: u32 = 0x0050_1000;
     let mut e = Engine::new_untyped_for_test();
@@ -914,11 +913,6 @@ fn script_lines_busy_runner_reads_the_running_script_once() {
         let runner = e.mem.u32(RUNNER_OF_TEST);
         e.mem.set_u32(runner + 0x14, 0);
         ret(ASKED_NAME)
-    });
-    e.register(0x005b_5e40, |e, a| {
-        e.mem.set_u32(LOGGED, a[1]);
-        e.mem.set_u32(LOGGED + 4, a[2]);
-        ret(0)
     });
     let w = script_world(&mut e, b"\x11\x00\x00\x00", false);
     // The asked script's own vtable: the form vtable with the clearing name.
@@ -933,8 +927,18 @@ fn script_lines_busy_runner_reads_the_running_script_once() {
     e.mem.set_u32(RUNNER_OF_TEST, w.runner);
     let busy = |e: &mut Engine| {
         e.mem.set_u32(w.runner + 0x14, running);
-        e.mem.set_u32(LOGGED, 0);
-        e.mem.set_u32(LOGGED + 4, 0);
+        e.call_log = Some(Vec::new());
+    };
+    let check_names = |e: &Engine| {
+        let calls: Vec<_> = e
+            .call_log
+            .as_ref()
+            .unwrap()
+            .iter()
+            .filter(|(at, _)| *at == SCRIPT_LOG)
+            .collect();
+        assert_eq!(calls.len(), 1);
+        assert_eq!(&calls[0].1[1..3], &[0x0050_0000, ASKED_NAME]);
     };
 
     busy(&mut e);
@@ -945,8 +949,7 @@ fn script_lines_busy_runner_reads_the_running_script_once() {
         Ptr::NULL,
         Ptr::new(w.locals),
     ));
-    assert_eq!(e.mem.u32(LOGGED), 0x0050_0000, "the running script's name");
-    assert_eq!(e.mem.u32(LOGGED + 4), ASKED_NAME);
+    check_names(&e);
     assert_eq!(e.mem.u32(w.runner + 0x14), 0, "not taken");
 
     busy(&mut e);
@@ -962,8 +965,7 @@ fn script_lines_busy_runner_reads_the_running_script_once() {
         0,
         0.5,
     ));
-    assert_eq!(e.mem.u32(LOGGED), 0x0050_0000, "the running script's name");
-    assert_eq!(e.mem.u32(LOGGED + 4), ASKED_NAME);
+    check_names(&e);
     assert_eq!(e.mem.u32(w.runner + 0x14), 0, "not taken");
 }
 

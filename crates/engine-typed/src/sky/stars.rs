@@ -52,8 +52,6 @@ const SKY_HOUR_63B9B0: u32 = 0x0063_b9b0;
 const FADE_FRACTION: u32 = 0x0101_1588;
 /// The `double` the alpha must exceed for the stars to show (`01012060`).
 const VISIBLE_ALPHA: u32 = 0x0101_2060;
-/// A pointer to the position (three floats) on the sky.
-const SKY_POSITION: u32 = 0x0057_eef0;
 /// The child's vtable slot answering its geometry (+0x18, no words).
 const CHILD_SLOT_GEOMETRY: u32 = 0x18;
 /// `thiscall (point, other)`: a comparison of two points (the negation of `004390c0`'s
@@ -356,7 +354,12 @@ pub fn stars_update(e: &mut Engine, this: Ptr, sky: u32, seconds: u32) {
         0x0045_0f90,
         scene::trees::set_app_culled(e, Ptr::new(root), 0)
     );
-    let at = e.call(SKY_POSITION, &args![sky]).u32();
+    let at = typed_call!(
+        crate::forms::FAMILY,
+        0x0057_eef0,
+        crate::forms::fields::member_address_0057eef0(e, crate::word_as(sky))
+    )
+    .addr();
     e.with_stack(0xc, |e, position| {
         let position = position.addr();
         for word in 0..3 {

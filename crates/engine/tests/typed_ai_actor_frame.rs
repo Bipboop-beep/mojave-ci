@@ -287,7 +287,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0049_55c0, logged::<0x2e>);
     e.register(0x0049_1040, logged::<0x2f>);
     e.register(0x0050_8100, logged_float::<0x30>);
-    e.register(0x0098_adb0, logged::<0x32>);
     e.register(0x0049_1180, logged::<0x33>);
     e.register(0x0049_3900, logged::<0x34>);
     // The queued animation's play (`008b28c0`), the iron sights (`008bbc10`, the process's slot

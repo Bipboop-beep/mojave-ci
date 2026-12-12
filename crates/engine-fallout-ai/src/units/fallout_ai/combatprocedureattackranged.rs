@@ -260,10 +260,10 @@ pub fn shutdown(e: &mut Engine, this: Ptr<CombatProcedureAttackRanged>) {
     let _attacker = e.call(GET_ATTACKER, &args![this]).u32();
     e.call(CLEAR_LOOK_AT_TARGET, &args![this]);
     let controller = controller_of(e, this);
-    fn_009d0a10(e, controller, 0);
+    e.call(0x009d_0a10, &engine_core::args![controller, 0u8]);
     stop_firing(e, this);
     let controller = controller_of(e, this);
-    fn_009d09f0(e, controller, 0xff);
+    e.call(0x009d_09f0, &engine_core::args![controller, 0xffu8]);
 }
 
 // Translated from 009d09f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -568,7 +568,10 @@ pub fn update(e: &mut Engine, this: Ptr<CombatProcedureAttackRanged>) {
             }
         }
         let controller = controller_of(e, this);
-        fn_009d09f0(e, controller, u8::from(iron_sights));
+        e.call(
+            0x009d_09f0,
+            &engine_core::args![controller, u8::from(iron_sights)],
+        );
         if f64::from(fn_009d1b10(e, weapon)) > e.global::<f64>(ZERO_DOUBLE) {
             let mut arc = x87_store32(x87_mul(
                 f64::from(fn_009d1b10(e, weapon)),
@@ -590,7 +593,10 @@ pub fn update(e: &mut Engine, this: Ptr<CombatProcedureAttackRanged>) {
                     .bool()
                 };
             let controller = controller_of(e, this);
-            fn_009d0a10(e, controller, if within { 4 } else { 0 });
+            e.call(
+                0x009d_0a10,
+                &engine_core::args![controller, if within { 4 } else { 0 }],
+            );
         }
         if e.get(this, CombatProcedureAttackRanged::eState) == 0 {
             let look = target != 0

@@ -283,7 +283,7 @@ pub fn fn_00cbc810(e: &mut Engine, this: Ptr, source: Ptr) {
 /// (vtable `010c91a8`, remove all, free the buckets) and, when bit 0 of `flags` is set,
 /// the block is returned to the pool. Answers `this`.
 pub fn ni_t_map_base_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    fn_00cbc720(e, this);
+    e.call(0x00cb_c720, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(POOL_FREE, &args![POOL_011F6238, this]);
     }
@@ -854,7 +854,7 @@ fn update_stick_force(e: &mut Engine, this: Ptr<BhkLiquidAction>, force: &mut [f
 /// (`00cbc740`) and, when bit 0 of `flags` is set, the block is returned to the pool.
 /// Answers `this`.
 pub fn ni_t_map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    fn_00cbc740(e, this);
+    e.call(0x00cb_c740, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(POOL_FREE, &args![POOL_011F6238, this]);
     }

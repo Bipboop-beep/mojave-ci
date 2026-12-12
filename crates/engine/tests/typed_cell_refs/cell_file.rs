@@ -381,9 +381,6 @@ fn stand_ins(e: &mut Engine) {
         ret((e.mem.u32(a[0] + H_ANSWERS) >> (n % 32)) & 1)
     });
     // The cell.
-    e.register(0x0045_0fd0, |e, a| {
-        ret(i32::from(e.mem.u8(a[0] + CELL_STATE) as i8) as u32)
-    });
     e.register(0x005a_e380, |e, a| ret(e.mem.u32(a[0] + 0xf0)));
     e.register(0x0054_4c30, answer_of::<CELL_X>);
     e.register(0x0054_4c60, answer_of::<CELL_Y>);
@@ -402,7 +399,6 @@ fn stand_ins(e: &mut Engine) {
     // The unload.
     e.register(0x0055_76c0, counted::<C_BEFORE_UNLOAD>);
     // The data handler's test `GetRefPersists` asks first.
-    e.register(0x0045_16b0, |_, _| ret(0));
     e.register(0x0090_5330, remove_item);
     e.register(0x0063_f7b0, pop_front);
     e.register(0x0052_70b0, counted::<C_LOADED_REMOVE>);

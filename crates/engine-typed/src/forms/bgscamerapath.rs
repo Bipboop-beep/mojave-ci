@@ -68,8 +68,6 @@ const FORM_DUPLICATE: u32 = 0x0048_67a0;
 const ARRAY_SET_SIZE: u32 = 0x0086_4280;
 /// The child's virtual slot that duplicates it (`RET 8`: the byte and the map).
 const SLOT_DUPLICATE: u32 = 0x40;
-/// `00401500` (`cdecl`, no arguments, `AL`): whether saved data is byte-swapped.
-const SWAP_ON_SAVE: u32 = 0x0040_1500;
 /// `00462230` (`ECX` = the two `ANAM` words): swaps their byte order.
 const SWAP_ANAM: u32 = 0x0046_2230;
 /// `0058b680` (`ECX` = path, `RET 4`): the index of a child in the child array.
@@ -950,7 +948,12 @@ pub fn fn_0058ac10(e: &mut Engine, this: Ptr) {
                 e.mem.set_u32(ids.addr() + 4, id);
             }
         }
-        if e.call(SWAP_ON_SAVE, &[]).u8() != 0 {
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x0040_1500,
+            crate::forms::fields::read_u8_00401500(e)
+        ) != 0
+        {
             e.call(SWAP_ANAM, &args![ids]);
         }
         typed_call!(
@@ -963,12 +966,22 @@ pub fn fn_0058ac10(e: &mut Engine, this: Ptr) {
                 8u32
             )
         );
-        if e.call(SWAP_ON_SAVE, &[]).u8() != 0 {
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x0040_1500,
+            crate::forms::fields::read_u8_00401500(e)
+        ) != 0
+        {
             e.call(SWAP_ANAM, &args![ids]);
         }
     });
     let data = this.addr() + DATA_OFFSET;
-    if e.call(SWAP_ON_SAVE, &[]).u8() != 0 {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1500,
+        crate::forms::fields::read_u8_00401500(e)
+    ) != 0
+    {
         typed_call!(
             crate::dispatch::FAMILY,
             0x0048_3710,
@@ -980,7 +993,12 @@ pub fn fn_0058ac10(e: &mut Engine, this: Ptr) {
         0x0048_5e20,
         crate::forms::tesform::save_data_chunk(e, crate::word_as(this), crate::word_as(data), 1u32)
     );
-    if e.call(SWAP_ON_SAVE, &[]).u8() != 0 {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1500,
+        crate::forms::fields::read_u8_00401500(e)
+    ) != 0
+    {
         typed_call!(
             crate::dispatch::FAMILY,
             0x0048_3710,

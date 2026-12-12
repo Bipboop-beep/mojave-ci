@@ -1801,7 +1801,6 @@ const SANDBOX_MOVE_TO_NEXT_LOCATION: u32 = 0x009f_3c10;
 const REFERENCE_MOVE_TO_NEW_SPACE: u32 = 0x0057_3800;
 const PACKAGE_LOCATION_WORLD_SPACE: u32 = 0x0067_5a50;
 const PACKAGE_LOCATION_CELL: u32 = 0x0067_5c20;
-const SET_INSTANCE_DATA: u32 = 0x006e_cd40;
 
 /// The acquire record at `field` (`pAcquireObject` or `pSavedAcquireObject`) deleted and cleared
 /// when there is one and `matches` it.
@@ -2664,7 +2663,15 @@ pub fn load_package_from_extra_data(e: &mut Engine, this: Ptr, actor: Ptr) {
         dispatch::extra::actor_package_data(e, Ptr::new(extra))
     );
     if data != 0 {
-        e.call(SET_INSTANCE_DATA, &args![process.wrapping_add(4), data]);
+        typed_call!(
+            FAMILY,
+            0x006e_cd40,
+            super::fields::write_u32_006ecd40(
+                e,
+                crate::word_as(process.wrapping_add(4)),
+                crate::word_as(data)
+            )
+        );
         typed_call!(
             extra_data::FAMILY,
             0x0042_12e0,
@@ -4741,7 +4748,11 @@ pub fn process_guard(e: &mut Engine, this: Ptr, actor: Ptr) {
     if !runs_run_once
         && (e.vcall(actor, 0x214, &[]).u32() == 4 || e.vcall(actor, 0x214, &[]).u32() == 9)
     {
-        e.call(SET_INSTANCE_DATA, &args![data, 0u32]);
+        typed_call!(
+            FAMILY,
+            0x006e_cd40,
+            super::fields::write_u32_006ecd40(e, crate::word_as(data), 0u32)
+        );
         e.vcall(actor, 0x418, &[]);
         return;
     }
@@ -5083,7 +5094,6 @@ const LOCATION_CALLBACK: u32 = 0x0090_e660;
 /// (`006dcd70`) and destructor (`004ff7e0`) on 0x28 bytes, the door path length (`006d4eb0`,
 /// `cdecl`, five words, in ST0) with its limit (`float` 4096.0).
 const PATROL_WALK_DISTANCE: u32 = 0x0101_e6ec;
-const PATHING_LOCATION_DESTRUCT: u32 = 0x004f_f7e0;
 const PATHING_LOCATION_SIZE: u32 = 0x28;
 const TELEPORT_DOOR_PATH_LENGTH: u32 = 0x006d_4eb0;
 const DOOR_PATH_LIMIT: u32 = 0x0101_7a3c;
@@ -5116,11 +5126,6 @@ const FURNITURE_FORM_TYPE: u8 = 0x27;
 const FACTION_TO_ACQUIRE: u32 = 0x90;
 const ACQUIRE_COUNT: u32 = 0xc;
 const ACQUIRE_EXTRA: u32 = 0x14;
-/// The book's test (`0073b460`), the reference's value (`00568ad0`, in ST0),
-/// `InventoryChanges::GetInventoryItem` (`004d0650`, two stack words), `TESObjectREFR::GetSpace`
-/// (`00575ca0`), `InventoryChanges::GetInventoryChanges` (`004bf220`, `cdecl`); `GetObjectCount`
-/// (`004c8f30`) is the dispatch family's, called typed.
-const BOOK_TEST: u32 = 0x0073_b460;
 const REFERENCE_VALUE: u32 = 0x0056_8ad0;
 const CHANGES_INVENTORY_ITEM: u32 = 0x004d_0650;
 const REFERENCE_SPACE: u32 = 0x0057_5ca0;
@@ -5562,8 +5567,16 @@ pub fn patrol_travel_step(e: &mut Engine, this: Ptr, actor: Ptr, data: Ptr, time
                     )
                     .st0;
                 let length = x87_store32(length);
-                e.call(PATHING_LOCATION_DESTRUCT, &args![to]);
-                e.call(PATHING_LOCATION_DESTRUCT, &args![from]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x004f_f7e0,
+                    crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(to))
+                );
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x004f_f7e0,
+                    crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(from))
+                );
                 length
             })
         };
@@ -5637,7 +5650,11 @@ fn start_guard_travel(
             0x008b_3630,
             actor_pathing::set_pathfinding_goal(e, Ptr::new(actor), request)
         );
-        e.call(SET_INSTANCE_DATA, &args![data, 1u32]);
+        typed_call!(
+            FAMILY,
+            0x006e_cd40,
+            super::fields::write_u32_006ecd40(e, crate::word_as(data), 1u32)
+        );
         e.call(PATHING_REQUEST_DESTRUCT, &args![request]);
     });
 }
@@ -5785,9 +5802,21 @@ fn escort_path_distances(e: &mut Engine, process: u32, actor: u32, running: u32)
             COMPUTE_LOW_PATH_DISTANCE,
             &args![from_target, to_location, distances + 4],
         );
-        e.call(PATHING_LOCATION_DESTRUCT, &args![from_target]);
-        e.call(PATHING_LOCATION_DESTRUCT, &args![to_location]);
-        e.call(PATHING_LOCATION_DESTRUCT, &args![from_actor]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_f7e0,
+            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(from_target))
+        );
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_f7e0,
+            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(to_location))
+        );
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_f7e0,
+            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(from_actor))
+        );
         (e.mem.u32(distances), e.mem.u32(distances + 4))
     })
 }
@@ -6358,7 +6387,15 @@ pub fn acquire_callback(e: &mut Engine, reference: u32, actor: u32) -> bool {
         e.mem.u32(process.wrapping_add(FORM_TYPE_FOR_LOCATION)) == 0
     };
     match form_type {
-        BOOK_FORM_TYPE if e.call(BOOK_TEST, &args![base_form]).bool() => wanted = false,
+        BOOK_FORM_TYPE
+            if typed_call!(
+                crate::interface::FAMILY,
+                0x0073_b460,
+                crate::interface::fields::read_u8_0073b460(e, crate::word_as(base_form))
+            ) =>
+        {
+            wanted = false
+        }
         LIGHT_FORM_TYPE if e.mem.u32(base_form.wrapping_add(LIGHT_FLAGS)) & 2 == 0 => {
             wanted = false;
         }

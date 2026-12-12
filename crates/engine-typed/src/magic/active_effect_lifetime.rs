@@ -23,7 +23,6 @@ const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
 /// `004044d0`), integers.
 const EFFECT_ITEM_MAGNITUDE: u32 = 0x0040_4390;
 const EFFECT_ITEM_DURATION: u32 = 0x0040_44d0;
-const HIT_EFFECT_SECOND: u32 = 0x0098_4f60;
 
 // Typed from 00803d30
 pub fn construct(
@@ -111,7 +110,11 @@ fn destruct_effect(e: &mut Engine, this: Ptr<ActiveEffect>) {
             0x0046_1310,
             crate::forms::unplaced_members::set_byte_24(e, crate::word_as(hit), 1u8)
         );
-        e.call(HIT_EFFECT_SECOND, &args![hit, 0u32]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0098_4f60,
+            crate::ai::fields::write_u32_00984f60(e, crate::word_as(hit), 0u32)
+        );
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
     let list = e.get(this, ActiveEffect::pHitEffects);

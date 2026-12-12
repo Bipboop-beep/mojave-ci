@@ -97,7 +97,11 @@ pub fn tes_object_refr_set_3d(e: &mut Engine, this: Ptr, new_node: u32, log_unlo
                 return;
             }
         }
-        if e.call(0x0045_2370, &args![me]).bool() {
+        if typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_2370,
+            crate::cell_refs::fields::read_u32_00452370(e, crate::word_as(me))
+        ) {
             let extra = extra_list(e, me);
             let health = f64::from(typed_call!(
                 crate::extra_data::FAMILY,
@@ -169,7 +173,12 @@ pub fn tes_object_refr_set_3d(e: &mut Engine, this: Ptr, new_node: u32, log_unlo
                 }
                 // the transform of the node being replaced
                 let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, old));
-                let translate = e.call(0x0043_c490, &args![node]).u32();
+                let translate = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_c490,
+                    crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(node))
+                )
+                .addr();
                 super::copy_words(e, f.at(-0x4c), translate, 3);
                 let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, old));
                 let rotate = typed_call!(
@@ -179,7 +188,11 @@ pub fn tes_object_refr_set_3d(e: &mut Engine, this: Ptr, new_node: u32, log_unlo
                 );
                 super::copy_words(e, f.at(-0x3c), rotate, 9);
                 let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, old));
-                scale = e.call(0x009c_dae0, &args![node]).f32();
+                scale = typed_call!(
+                    crate::ai::FAMILY,
+                    0x009c_dae0,
+                    crate::ai::fields::read_f32_009cdae0(e, crate::word_as(node))
+                );
             }
             let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, old));
             let scene = typed_call!(
@@ -448,7 +461,11 @@ fn unload_old_3d(e: &mut Engine, f: &Frame, me: u32, actor: u32, old: u32) {
                     crate::word_as(change)
                 )
             ) {
-                e.call(0x0044_dee0, &args![f.at(-0x64)]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0044_dee0,
+                    crate::forms::fields::construct_zero_word(e, crate::word_as(f.at(-0x64)))
+                );
                 typed_call!(
                     crate::save::FAMILY,
                     0x0086_5020,
@@ -487,7 +504,11 @@ fn unload_old_3d(e: &mut Engine, f: &Frame, me: u32, actor: u32, old: u32) {
                     has_animation = e.call(0x0056_3530, &args![me]).bool();
                 }
                 if has_animation {
-                    e.call(0x0044_dee0, &args![f.at(-0x6c)]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0044_dee0,
+                        crate::forms::fields::construct_zero_word(e, crate::word_as(f.at(-0x6c)))
+                    );
                     typed_call!(
                         crate::save::FAMILY,
                         0x0086_4f20,
@@ -640,7 +661,11 @@ pub fn fn_00570ea0(e: &mut Engine, this: Ptr) -> bool {
 
 // Typed from 00570ec0
 pub fn fn_00570ec0(e: &mut Engine, this: Ptr) -> bool {
-    e.call(0x0045_0fd0, &args![this]).u32() == 1
+    u32::from(typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_0fd0,
+        crate::cell_refs::fields::read_u8_00450fd0(e, crate::word_as(this))
+    )) == 1
 }
 
 // Typed from 00570ee0
@@ -815,7 +840,11 @@ fn attach_creature_models(e: &mut Engine, me: u32, base: u32, node: u32) {
             crate::ai_queries::queries::current_package(e, crate::word_as(me))
         );
         if package != 0 {
-            e.call(0x0044_1b00, &args![package]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_1b00,
+                crate::cell_refs::fields::read_u32_00441b00(e, crate::word_as(package))
+            );
         }
     }
     e.call(0x005f_a0a0, &args![base, me]);

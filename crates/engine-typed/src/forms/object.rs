@@ -103,7 +103,6 @@ const SCALE_ZERO_MESSAGE: u32 = 0x0102_97d0;
 const SCALE_INVALID_MESSAGE: u32 = 0x0102_9798;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// The model's scale (`ST0`).
-const MODEL_SCALE: u32 = 0x009c_dae0;
 const LOADER_FIND: u32 = 0x0044_72a0;
 const LOADER_ADD: u32 = 0x0044_7010;
 /// A model holder's constructor, destructor and set.
@@ -211,7 +210,11 @@ fn reference_scale(e: &mut Engine, reference: u32) -> f64 {
 
 /// The model's scale (`ST0`).
 fn model_scale(e: &mut Engine, model: u32) -> f64 {
-    e.call(MODEL_SCALE, &args![model]).f64()
+    f64::from(typed_call!(
+        crate::ai::FAMILY,
+        0x009c_dae0,
+        crate::ai::fields::read_f32_009cdae0(e, crate::word_as(model))
+    ))
 }
 
 /// A float pushed through `FLD` / `FSTP [ESP]`: its bits, a signalling NaN quieted.
@@ -577,7 +580,11 @@ fn shares_model(e: &mut Engine, this: u32, reference: u32, source: u32, flag: &m
         }
     }
     if shareable {
-        let property_name = e.call(0x0044_8a80, &[]).u32();
+        let property_name = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_8a80,
+            crate::cell_refs::fields::read_u32_00448a80(e)
+        );
         let extra = e.call(0x00a5_bdd0, &args![source, property_name]).u32();
         if extra != 0 && e.call(0x0044_8a40, &args![extra]).bool() {
             shareable = false;

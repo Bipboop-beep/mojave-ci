@@ -845,7 +845,9 @@ pub fn fn_005cdc10(e: &mut Engine, a: ScriptArgs) -> bool {
 /// double as an integer. Always succeeds.
 pub fn fn_005cde00(e: &mut Engine, a: ScriptArgs) -> bool {
     let player = e.global::<u32>(PLAYER);
-    let value = fn_005cde20(e, Ptr::new(player));
+    let value = e
+        .call(0x005c_de20, &engine_core::args![Ptr::<()>::new(player)])
+        .i32();
     e.mem.set_f64(a.result.addr(), value as f64);
     true
 }
@@ -1196,7 +1198,10 @@ pub fn script_set_force_sneak(e: &mut Engine, a: ScriptArgs) -> bool {
         let Some([flag]) = parse_params(e, a, [0]) else {
             return false;
         };
-        fn_005ce9d0(e, Ptr::new(actor), (flag != 0) as u8);
+        e.call(
+            0x005c_e9d0,
+            &engine_core::args![Ptr::<()>::new(actor), (flag != 0) as u8],
+        );
         if echo_enabled(e) {
             console_print(e, &args![MSG_SET_FORCE_SNEAK, flag]);
         }
@@ -2963,7 +2968,9 @@ pub fn script_reset_fall_damage_timer_function(e: &mut Engine, a: ScriptArgs) ->
     if actor != 0 && e.call(GET_CHAR_CONTROLLER, &args![actor]).u32() != 0 {
         let controller = e.call(GET_CHAR_CONTROLLER, &args![actor]).u32();
         // The game stores the value in a local it never reads.
-        let _timer = fn_005d10f0(e, Ptr::new(controller));
+        let _timer = e
+            .call(0x005d_10f0, &engine_core::args![Ptr::<()>::new(controller)])
+            .f32();
     }
     true
 }
@@ -3103,13 +3110,16 @@ pub fn fn_005d13e0(e: &mut Engine, a: ScriptArgs) -> bool {
     let player = Ptr::new(e.global::<u32>(PLAYER));
     if first == 0 {
         fn_005d14d0(e, player, 0);
-        fn_005d1590(e, player, (second != 0) as u8);
+        e.call(
+            0x005d_1590,
+            &engine_core::args![player, (second != 0) as u8],
+        );
         if third == 1 {
             fn_005d1530(e, player, 1);
         }
     } else {
         fn_005d14d0(e, player, 1);
-        fn_005d1590(e, player, 1);
+        e.call(0x005d_1590, &engine_core::args![player, 1u8]);
         fn_005d1530(e, player, (third == 1) as u8);
     }
     true

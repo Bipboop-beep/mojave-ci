@@ -941,7 +941,12 @@ pub fn condition_item_save(e: &mut Engine, this: Ptr) {
             let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, run_on));
             e.mem.set_u32(copy.addr() + RUN_ON_REFERENCE, id);
         }
-        if e.call(0x0040_1500, &args![]).u8() != 0 {
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x0040_1500,
+            crate::forms::fields::read_u8_00401500(e)
+        ) != 0
+        {
             typed_call!(
                 FAMILY,
                 0x0068_1170,
@@ -958,7 +963,12 @@ pub fn condition_item_save(e: &mut Engine, this: Ptr) {
                 crate::word_as(ITEM_SIZE)
             )
         );
-        if e.call(0x0040_1500, &args![]).u8() != 0 {
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x0040_1500,
+            crate::forms::fields::read_u8_00401500(e)
+        ) != 0
+        {
             typed_call!(
                 FAMILY,
                 0x0068_1170,

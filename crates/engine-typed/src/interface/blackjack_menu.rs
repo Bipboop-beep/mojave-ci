@@ -534,13 +534,6 @@ const TABLE_MESH_ONE: u32 = 0x0107_09c0;
 const TABLE_MESH_TWO: u32 = 0x0107_0988;
 const TABLE_MESH_THREE: u32 = 0x0107_0950;
 const SHADOW_SUFFIX: u32 = 0x0107_0944;
-/// The menu render: the renderer (`0043c4b0`) and its `007148c0` (`RET 8`), `0045c670`,
-/// the culler (`008d80e0`), `00c4f270` (`RET 4`), `00709d50` (cdecl: the camera and a
-/// `float`, 0.15 at `01030ff4`), the interface manager's texture (`007fd640`), the
-/// culler's accumulator (`004a0fd0`, `RET 4`), `006629f0`,
-/// `BSShaderUtil::AccumulateScene` (`00b6bee0`, cdecl, three words), `00b6c0d0` (cdecl,
-/// three words) and `00c4f2d0`.
-const GET_RENDERER: u32 = 0x0043_c4b0;
 const RENDERER_BEGIN: u32 = 0x0071_48c0;
 const CULLER_MAKE: u32 = 0x008d_80e0;
 const CULLER_BEGIN: u32 = 0x00c4_f270;
@@ -727,7 +720,11 @@ pub fn fn_00733500(e: &mut Engine) {
 
 /// [`fn_00733500`]'s draw.
 fn draw_table(e: &mut Engine) {
-    let renderer = e.call(GET_RENDERER, &args![]).u32();
+    let renderer = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_c4b0,
+        crate::cell_refs::fields::read_u32_0043c4b0(e)
+    );
     e.call(RENDERER_BEGIN, &args![renderer, 0u32, 4u32]);
     let object = engine_core::typed_call!(
         crate::game_update::FAMILY,
@@ -1308,12 +1305,6 @@ pub fn fn_00738270(e: &mut Engine, this: Ptr) {
     cull_card_meshes(e, this, |_, _, _| 0);
 }
 
-/// The casino's data (`00504e60`, `thiscall`) and its entries by index (`00504e20`,
-/// `RET 4`); `ModelLoader::LoadFile` (`00447080`, `RET 0x18`); the texture manager
-/// (`011dea10`) and `TES::CreateTextureImage` (`004568c0`, `RET 0x10`);
-/// `SwapPlatformLanguageTexturePath` (`004b7240`, cdecl, three words); `004812f0`
-/// (cdecl: a text and a set of characters; the text from the first of them).
-const CASINO_DATA: u32 = 0x0050_4e60;
 const CASINO_DECK: u32 = 0x0050_4e20;
 const MODEL_LOAD_FILE: u32 = 0x0044_7080;
 const TEXTURE_MANAGER: u32 = 0x011d_ea10;
@@ -1368,7 +1359,11 @@ pub fn black_jack_menu_init_casino_data(e: &mut Engine, this: Ptr) -> bool {
     }
     let data = |e: &mut Engine| {
         let casino = e.global::<u32>(CASINO);
-        e.call(CASINO_DATA, &args![casino]).u32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_4e60,
+            crate::forms::fields::member_address_00504e60(e, crate::word_as(casino))
+        )
     };
     let d = data(e);
     e.mem.set_u32(base + 0x60, x87_quiet_bits(e.mem.u32(d + 4)));
@@ -2454,7 +2449,11 @@ pub fn black_jack_menu_create(
             show_popup(e, buffer, handle);
         };
         let casino = e.global::<u32>(CASINO);
-        let data = e.call(CASINO_DATA, &args![casino]).u32();
+        let data = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_4e60,
+            crate::forms::fields::member_address_00504e60(e, crate::word_as(casino))
+        );
         let record = e.global::<u32>(BET_DATA);
         if e.mem.i32(record + 4) >= e.mem.i32(data + 0x28) {
             message(e, 0x011d_3abc, local(0x234), local(0x4a4));
@@ -3197,9 +3196,6 @@ const CLOCK: u32 = 0x011f_6394;
 const THOUSAND_DOUBLE: u32 = 0x0101_7b70;
 const ONE_DOUBLE: u32 = 0x0101_2070;
 const TWO_DOUBLE: u32 = 0x0101_1590;
-/// A sequence's length (`00508100`: the `float` at +0x30, in `ST0`), the sequence play
-/// (`0047aab0`, `RET 0x18`) and stop (`0047b220`, `RET 8`) on a controller manager.
-const SEQUENCE_LENGTH: u32 = 0x0050_8100;
 const PLAY_SEQUENCE: u32 = 0x0047_aab0;
 /// `"GAMEBlackJackCardDeal"` (`01070d74`), `"...CardFlip"` (`01070d5c`),
 /// `"...CardCollect"` (`01070d40`), `"...CardCollectDealer"` (`01070d20`), `"...Win"`
@@ -3258,7 +3254,11 @@ fn idle_time_operand(e: &Engine) -> f64 {
 
 /// The length of a sequence (`00508100`).
 fn sequence_length(e: &mut Engine, sequence: u32) -> f64 {
-    e.call(SEQUENCE_LENGTH, &args![sequence]).f64()
+    f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_8100,
+        crate::forms::fields::read_f32_00508100(e, crate::word_as(sequence))
+    ))
 }
 
 /// Plays the sequence kept at `sequence` on the controller kept at `controller`
@@ -3918,7 +3918,11 @@ fn idle_collect(e: &mut Engine, this: Ptr, ebp: u32) {
         black_jack_menu_set_bet_tiles(e, 1)
     );
     let casino = e.global::<u32>(CASINO);
-    let data = e.call(CASINO_DATA, &args![casino]).u32();
+    let data = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_4e60,
+        crate::forms::fields::member_address_00504e60(e, crate::word_as(casino))
+    );
     let limit = e.mem.i32(data + 0x28);
     let record = e.global::<u32>(BET_DATA);
     let earnings = e.mem.i32(record + 4);

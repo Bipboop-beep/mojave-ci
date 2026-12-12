@@ -1039,7 +1039,7 @@ pub fn detailed_actor_path_handler_scalar_deleting_destructor(
     this: Ptr<H>,
     flags: u32,
 ) -> Ptr<H> {
-    fn_009e03e0(e, this);
+    e.call(0x009e_03e0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -1594,7 +1594,10 @@ fn update_request_new_path(e: &mut Engine, this: Ptr<H>) -> Option<u32> {
         let new_request = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
         e.call(LOCATION_ASSIGN, &args![new_request, location]);
         let new_request = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
-        fn_009e16c0(e, Ptr::new(new_request));
+        e.call(
+            0x009e_16c0,
+            &engine_core::args![Ptr::<()>::new(new_request)],
+        );
         e.set(this, H::eAvoidState, 3);
         let new_request = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
         let mover = mover_of(e, this);
@@ -1881,7 +1884,10 @@ pub fn detailed_actor_path_handler_update_while_player_waits(
     let request = request_of(e, this);
     if request != 0 {
         let request = request_of(e, this);
-        if fn_009e20a0(e, Ptr::new(request)) != 0 {
+        if e.call(0x009e_20a0, &engine_core::args![Ptr::<()>::new(request)])
+            .u8()
+            != 0
+        {
             let player: u32 = e.global(PLAYER);
             let actor = e.get(this, H::pActor).addr();
             e.vcall(actor, ACTOR_SLOT_2C0, &args![player]);
@@ -2628,7 +2634,9 @@ pub fn detailed_actor_path_handler_compute_path_passes_through_players_area(
         if !e.call(FLAGS_BOTH_LOW, &args![node]).bool() {
             continue;
         }
-        let linked = fn_009e32d0(e, Ptr::new(node));
+        let linked = e
+            .call(0x009e_32d0, &engine_core::args![Ptr::<()>::new(node)])
+            .u32();
         if linked == 0 {
             continue;
         }
@@ -4634,7 +4642,7 @@ pub fn detailed_actor_path_handler_set_wait_for_updated_path(
                 &args![current, x87_quiet(heading)],
             );
         } else {
-            fn_009e16c0(e, Ptr::new(current));
+            e.call(0x009e_16c0, &engine_core::args![Ptr::<()>::new(current)]);
         }
     });
 }
@@ -5200,7 +5208,10 @@ pub fn detailed_actor_path_handler_check_goal_reached(e: &mut Engine, this: Ptr<
         }
         let mut reached = true;
         let request = request_of(e, this);
-        if fn_009e8670(e, Ptr::new(request)) != 0 {
+        if e.call(0x009e_8670, &engine_core::args![Ptr::<()>::new(request)])
+            .u8()
+            != 0
+        {
             let minimum = e.mem.f32(GOAL_MIN_DISTANCE);
             if minimum < e.get(this, H::fGoalRadiusSqr) && minimum < distance {
                 let tether = this.addr() + H::TetherTargetPoint.off;

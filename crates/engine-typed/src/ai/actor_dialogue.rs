@@ -53,16 +53,10 @@ const IDENTITY: u32 = 0x011a_9448;
 const BLEND_COLLISION: u32 = 0x0126_7e64;
 const ADD_ROTATION: u32 = 0x0126_81cc;
 
-/// The callees called by address (not typed yet).
-const EXTRA_LIST: u32 = 0x005d_43c0;
-const FORM_TOPIC_OWNER: u32 = 0x0051_6bf0;
 const DIALOGUE_PACKAGE_CONSTRUCTOR: u32 = 0x009e_dd80;
 const SET_PACKAGE_FLAG_A: u32 = 0x0082_6b40;
 const SET_PACKAGE_FLAG_B: u32 = 0x0082_6b90;
-const SET_PACKAGE_PRIORITY: u32 = 0x0098_4f60;
 const TARGET_RELEASE: u32 = 0x007b_3fa0;
-const SET_BS_BOUND: u32 = 0x005c_8a30;
-const SET_DIALOGUE_PARTNER: u32 = 0x0057_bd60;
 const LIMB_DISMEMBERED: u32 = 0x0057_3090;
 const CONVERSATION_CONSTRUCTOR: u32 = 0x0083_b850;
 const PACKAGE_LOCATION_CONSTRUCTOR: u32 = 0x0067_f030;
@@ -70,7 +64,6 @@ const PACKAGE_LOCATION_COPY: u32 = 0x0067_f4d0;
 const PACKAGE_LOCATION_SET_REFERENCE: u32 = 0x0067_f3c0;
 const PACKAGE_LOCATION_SET_RADIUS: u32 = 0x0067_f1f0;
 const PACKAGE_LOCATION_DESTRUCTOR: u32 = 0x0067_f110;
-const ITEM_VALUE: u32 = 0x0050_8070;
 const PICK_BEST_ANIMATION: u32 = 0x0049_5740;
 const PLAY_GROUP: u32 = 0x0049_4740;
 const ITEM_KIND: u32 = 0x0044_6390;
@@ -89,13 +82,21 @@ fn process_slot(e: &mut Engine, actor: u32, slot: u32, words: &[u32]) -> u32 {
 /// The talking-actor extra of `talker` recorded (`0042e060` with `form`) and read back
 /// (`0042e110`).
 fn record_talking_actor(e: &mut Engine, talker: u32, form: u32) -> u32 {
-    let extra = e.call(EXTRA_LIST, &args![talker]).u32();
+    let extra = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(talker))
+    );
     typed_call!(
         extra_data::FAMILY,
         0x0042_e060,
         extra_data::more_setters::set_talking_actor(e, extra, form, talker)
     );
-    let extra = e.call(EXTRA_LIST, &args![talker]).u32();
+    let extra = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(talker))
+    );
     typed_call!(
         extra_data::FAMILY,
         0x0042_e110,
@@ -173,14 +174,22 @@ fn process_item_value(e: &mut Engine, process: u32) -> u32 {
 pub fn set_talker(e: &mut Engine, this: Ptr, talker: Ptr, out: Ptr) -> u32 {
     let talker = talker.addr();
     let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, talker));
-    let extra = e.call(EXTRA_LIST, &args![talker]).u32();
+    let extra = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(talker))
+    );
     typed_call!(
         extra_data::FAMILY,
         0x0042_e060,
         extra_data::more_setters::set_talking_actor(e, extra, form, talker)
     );
     e.vcall(talker, 0x48, &args![0x8000_0000u32]);
-    let extra = e.call(EXTRA_LIST, &args![talker]).u32();
+    let extra = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(talker))
+    );
     let talking = typed_call!(
         extra_data::FAMILY,
         0x0042_e110,
@@ -191,8 +200,17 @@ pub fn set_talker(e: &mut Engine, this: Ptr, talker: Ptr, out: Ptr) -> u32 {
         result = e.mem.u32(talking.wrapping_add(0xc));
         let value = e.mem.u32(talking.wrapping_add(0xc));
         e.mem.set_u32(out.addr(), value);
-        if e.call(FORM_TOPIC_OWNER, &args![form]).u32() != 0 {
-            result = e.call(FORM_TOPIC_OWNER, &args![form]).u32();
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x0051_6bf0,
+            crate::forms::fields::read_u32_00516bf0(e, crate::word_as(form))
+        ) != 0
+        {
+            result = typed_call!(
+                crate::forms::FAMILY,
+                0x0051_6bf0,
+                crate::forms::fields::read_u32_00516bf0(e, crate::word_as(form))
+            );
         }
     }
     let process = process_of(e, this.addr());
@@ -318,7 +336,11 @@ pub fn start_conversation(e: &mut Engine, this: Ptr, source: u32) -> bool {
         forms::package_list::is_missable(e, source)
     );
     e.call(SET_PACKAGE_FLAG_B, &args![package, flag]);
-    e.call(SET_PACKAGE_PRIORITY, &args![package, 10u32]);
+    typed_call!(
+        FAMILY,
+        0x0098_4f60,
+        super::fields::write_u32_00984f60(e, crate::word_as(package), 10u32)
+    );
     let location = typed_call!(
         ai_queries::FAMILY,
         0x0055_b980,
@@ -408,7 +430,15 @@ pub fn start_conversation(e: &mut Engine, this: Ptr, source: u32) -> bool {
     );
     process_slot(e, actor, 0x28, &[]);
     let player = e.mem.u32(PLAYER);
-    e.call(SET_BS_BOUND, &args![player, package]);
+    typed_call!(
+        FAMILY,
+        0x005c_8a30,
+        super::fields::middle_high_process_set_bs_bound(
+            e,
+            crate::word_as(player),
+            crate::word_as(package)
+        )
+    );
     process_slot(e, actor, 0x710, &args![actor]);
     e.vcall(actor, 0x2f4, &args![package, 0u32, 1u32]);
     if process_slot(e, actor, 0x280, &[]) != 1 {
@@ -424,7 +454,15 @@ pub fn start_conversation(e: &mut Engine, this: Ptr, source: u32) -> bool {
             dispatch::refs::nothing_1(e, process)
         );
     }
-    e.call(SET_DIALOGUE_PARTNER, &args![actor, partner]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_bd60,
+        crate::cell_refs::fields::write_u32_0057bd60(
+            e,
+            crate::word_as(actor),
+            crate::word_as(partner)
+        )
+    );
     if typed_call!(
         forms::FAMILY,
         0x0067_27b0,
@@ -446,7 +484,15 @@ pub fn start_conversation(e: &mut Engine, this: Ptr, source: u32) -> bool {
             e.vcall(partner, 0x2f4, &args![current, 0u32, 1u32]);
             process_slot(e, partner, 0x12c, &args![partner]);
             process_slot(e, partner, 0x288, &args![partner, 1u32]);
-            e.call(SET_DIALOGUE_PARTNER, &args![partner, actor]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_bd60,
+                crate::cell_refs::fields::write_u32_0057bd60(
+                    e,
+                    crate::word_as(partner),
+                    crate::word_as(actor)
+                )
+            );
         } else if !e.vcall(partner, 0x22c, &args![0u32]).bool()
             && partner != e.mem.u32(PLAYER)
             && partner != actor
@@ -670,7 +716,11 @@ fn scripted_package_run(
     );
     let target = new_package_target(e);
     set_target_and_release(e, package, target);
-    e.call(SET_PACKAGE_PRIORITY, &args![package, 10u32]);
+    typed_call!(
+        FAMILY,
+        0x0098_4f60,
+        super::fields::write_u32_00984f60(e, crate::word_as(package), 10u32)
+    );
     let holder = target_holder(e, package);
     typed_call!(
         forms::FAMILY,
@@ -693,7 +743,15 @@ fn scripted_package_run(
     );
     process_slot(e, actor, 0x28, &[]);
     e.vcall(actor, 0x2f4, &args![package, 1u32, 1u32]);
-    e.call(SET_DIALOGUE_PARTNER, &args![actor, partner]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_bd60,
+        crate::cell_refs::fields::write_u32_0057bd60(
+            e,
+            crate::word_as(actor),
+            crate::word_as(partner)
+        )
+    );
     if option_a {
         let process = process_of(e, actor);
         e.vcall(process, 0x288, &args![actor, 2u32]);
@@ -720,7 +778,15 @@ fn scripted_package_run(
             e.vcall(actor, 0x288, &[]);
             return false;
         }
-        e.call(SET_DIALOGUE_PARTNER, &args![partner, actor]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_bd60,
+            crate::cell_refs::fields::write_u32_0057bd60(
+                e,
+                crate::word_as(partner),
+                crate::word_as(actor)
+            )
+        );
         let state = if option_a { 2u32 } else { 1 };
         process_slot(e, partner, 0x288, &args![partner, state]);
     }
@@ -890,7 +956,11 @@ pub fn play_anim_group(e: &mut Engine, this: Ptr, anim_group: u32, animation: Pt
 /// item whose value (`00508070`) is 0.0 or below (the exe's `FCOMP`, a NaN going on) gives `base`.
 pub fn iron_sights_group(e: &mut Engine, _this: Ptr, animation: u32, base: i32, item: Ptr) -> i32 {
     if !item.is_null() {
-        let value = e.call(ITEM_VALUE, &args![item]).f64();
+        let value = f64::from(typed_call!(
+            crate::forms::FAMILY,
+            0x0050_8070,
+            crate::forms::fields::read_f32_00508070(e, crate::word_as(item))
+        ));
         let zero = f64::from_bits(e.mem.u64(ZERO_DOUBLE));
         if matches!(
             value.partial_cmp(&zero),

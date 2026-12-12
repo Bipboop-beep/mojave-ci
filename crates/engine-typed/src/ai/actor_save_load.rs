@@ -116,17 +116,10 @@ const LOAD_FORM_ID: u32 = 0x0085_7aa0;
 const LIST_COUNT: u32 = 0x005a_e380;
 const LIST_ADD: u32 = 0x005a_e3d0;
 const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
-/// A form's type (`thiscall`, an int).
-/// The package flag test (0x200000) that clears the worn items' second flag, and the NPC's and
-/// creature's default worn items (the NPC's an extender may patch).
-const PACKAGE_FLAG_200000: u32 = 0x0044_1b00;
 const NPC_WORN_ITEMS: u32 = 0x0060_47c0;
 const CREATURE_WORN_ITEMS: u32 = 0x005f_9e00;
 /// The life state's resets: the dead actor's and the ragdoll's.
 const RESTORE_RAGDOLL: u32 = 0x0057_7330;
-/// The data handler's load lock.
-/// The save/load game's test the revert's clean-ups run under: its revert state is 0.
-const REVERT_STATE_CLEAR: u32 = 0x0055_f5b0;
 const NODE_RELEASE: u32 = 0x004d_ef90;
 /// The init load's cell search: whether it is in a world, its world space, the float to int, the
 /// cell at a grid point and the cell's reference add.
@@ -142,15 +135,10 @@ const NEW_PROCESS_SIZE: u32 = 0xb4;
 const EFFECT_ITEM: u32 = 0x0040_a300;
 const CLONE_3D: u32 = 0x0081_e440;
 const PARENT_WORLD: u32 = 0x004f_d380;
-const NO_LIGHT: u32 = 0x0052_5420;
 const NEW_LIGHT: u32 = 0x0081_bf80;
 const NEW_LIGHT_SIZE: u32 = 0x1c;
-const SET_LIGHT: u32 = 0x006e_cd40;
 /// The finish init load's life state 3 test, animation group test and animation reset.
 const LIFE_STATE_3: u32 = 0x0043_7bd0;
-/// A reanimate effect's word +0x4c (`0068a810`), and the type descriptors of the cast to that
-/// effect from an active effect.
-const REANIMATE_WORD: u32 = 0x0068_a810;
 const TYPE_ACTIVE_EFFECT: u32 = 0x011a_0d1c;
 const TYPE_REANIMATE_EFFECT: u32 = 0x011a_146c;
 /// The reference's change step after a load buffer, and the change flag clear.
@@ -790,7 +778,14 @@ fn set_up_worn_items(e: &mut Engine, this: Ptr) {
         0x0093_44a0,
         ai_queries::queries::current_package(e, this.addr())
     );
-    let keeps = u32::from(!(package != 0 && e.call(PACKAGE_FLAG_200000, &args![package]).bool()));
+    let keeps = u32::from(
+        !(package != 0
+            && typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_1b00,
+                crate::cell_refs::fields::read_u32_00441b00(e, crate::word_as(package))
+            )),
+    );
     if npc != 0 {
         e.call(NPC_WORN_ITEMS, &args![npc, this, 1u32, keeps, 0u32, 1u32]);
     } else if creature != 0 {
@@ -820,7 +815,11 @@ fn load_entry(e: &mut Engine, this: Ptr, entry_at: u32, id_at: u32) -> u32 {
 /// and the bytes and word the load restores cleared.
 pub fn revert_game(e: &mut Engine, this: Ptr, flags: u32) {
     let save_load = save_load_game(e);
-    if e.call(REVERT_STATE_CLEAR, &args![save_load]).bool() {
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_f5b0,
+        crate::cell_refs::fields::read_u32_0055f5b0(e, crate::word_as(save_load))
+    ) {
         let animation = if this.addr() == e.mem.u32(PLAYER) {
             let first_person = player_animation(e, 1);
             release_animation_node(e, first_person);
@@ -864,7 +863,11 @@ pub fn revert_game(e: &mut Engine, this: Ptr, flags: u32) {
         e.call(MODIFIER_REVERT, &args![this.addr().wrapping_add(MODIFIERS)]);
     }
     let save_load = save_load_game(e);
-    if e.call(REVERT_STATE_CLEAR, &args![save_load]).bool() {
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_f5b0,
+        crate::cell_refs::fields::read_u32_0055f5b0(e, crate::word_as(save_load))
+    ) {
         typed_call!(FAMILY, 0x008a_5530, actor_alert::face_fade(e, this));
         let face = typed_call!(
             FAMILY,
@@ -1235,7 +1238,13 @@ fn attach_effect(e: &mut Engine, this: Ptr, holder: u32) {
         return;
     }
     e.vcall(node, 0xdc, &args![clone, 1u32]);
-    if e.call(PARENT_WORLD, &args![effect]).u32() == 0 || e.call(NO_LIGHT, &[]).bool() {
+    if e.call(PARENT_WORLD, &args![effect]).u32() == 0
+        || (typed_call!(
+            crate::forms::FAMILY,
+            0x0052_5420,
+            crate::forms::fields::read_u8_00525420(e)
+        ) != 0)
+    {
         return;
     }
     let block = typed_call!(
@@ -1251,7 +1260,11 @@ fn attach_effect(e: &mut Engine, this: Ptr, holder: u32) {
         let id = form_id(e, world);
         e.call(NEW_LIGHT, &args![block, id, object]).u32()
     };
-    e.call(SET_LIGHT, &args![holder, light]);
+    typed_call!(
+        FAMILY,
+        0x006e_cd40,
+        super::fields::write_u32_006ecd40(e, crate::word_as(holder), crate::word_as(light))
+    );
 }
 
 // Typed from 008aad40
@@ -1280,7 +1293,15 @@ pub fn keeps_state_on_load(e: &mut Engine, this: Ptr, flags: u32) -> bool {
             while !list_end(e, node) {
                 let item = list_item(e, node);
                 let reanimate = runtime_cast(e, item, TYPE_ACTIVE_EFFECT, TYPE_REANIMATE_EFFECT);
-                if reanimate != 0 && e.call(REANIMATE_WORD, &args![reanimate]).i32() < 0x1e {
+                if reanimate != 0
+                    && engine_core::abi::RetVal::into_ret(typed_call!(
+                        crate::magic::FAMILY,
+                        0x0068_a810,
+                        crate::magic::fields::read_u32_0068a810(e, crate::word_as(reanimate))
+                    ))
+                    .i32()
+                        < 0x1e
+                {
                     return true;
                 }
                 node = list_next(e, node);

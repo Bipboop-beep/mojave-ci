@@ -105,8 +105,6 @@ const NODE_MAP_CLEAR: u32 = 0x0099_6800;
 const NODE_MAP_BUCKET: u32 = 0x0099_6840;
 /// `009a3c50(array, size, count)`: reallocates a 0x14-byte element array.
 const REALLOCATE_NODES: u32 = 0x009a_3c50;
-/// `0072ba80(array, first, count)`: destroys `count` elements.
-const DESTROY_ELEMENTS: u32 = 0x0072_ba80;
 const RADIUS_SETTING: u32 = 0x011d_6ef0;
 const FIND_PREDICATE: u32 = 0x009a_3830;
 /// `0057b460(door)`: a test on the door reference; a door that passes cannot be crossed when
@@ -889,9 +887,15 @@ fn array_set_size(
         let first = size
             .wrapping_mul(stride)
             .wrapping_add(e.mem.u32(a.wrapping_add(4)));
-        e.call(
-            DESTROY_ELEMENTS,
-            &args![this, first, count.wrapping_sub(size)],
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0072_ba80,
+            crate::interface::fields::ignore_0072ba80(
+                e,
+                crate::word_as(this),
+                crate::word_as(first),
+                crate::word_as(count.wrapping_sub(size))
+            )
         );
         e.mem.set_u32(a.wrapping_add(8), size);
         if shrink != 0 && size <= e.mem.u32(a.wrapping_add(0xc)) >> 2 {

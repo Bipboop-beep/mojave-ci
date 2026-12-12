@@ -173,7 +173,11 @@ pub fn construct(e: &mut Engine, this: Ptr, add_to_lists: u8) -> Ptr {
             crate::word_as(actor.wrapping_add(0x94))
         )
     );
-    e.call(0x005f_78e0, &args![actor.wrapping_add(0xa4)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x005f_78e0,
+        crate::forms::fields::write_u32_005f78e0(e, crate::word_as(actor.wrapping_add(0xa4)))
+    );
     typed_call!(
         FAMILY,
         0x0087_d860,
@@ -381,7 +385,11 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
         0x0041_a250,
         extra_data::access::sound_handle_init(e, handle)
     );
-    let list = e.call(0x005d_43c0, &args![actor]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+    );
     typed_call!(
         extra_data::FAMILY,
         0x0041_8890,
@@ -786,7 +794,11 @@ pub fn create_ragdoll_instance(
         )
     );
     let controller = ragdoll(e, actor);
-    let basis = e.call(0x004e_a950, &args![controller]).u32();
+    let basis = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004e_a950,
+        crate::cell_refs::fields::member_address_004ea950(e, crate::word_as(controller))
+    );
     typed_call!(
         scene::FAMILY,
         0x004b_46a0,
@@ -901,7 +913,12 @@ fn start_iks(e: &mut Engine, actor: u32, node: u32, frame: u32) {
             let controller = ragdoll(e, actor);
             e.call(0x005b_a4f0, &args![controller, 1u32]);
             let controller = ragdoll(e, actor);
-            if e.call(0x005b_a540, &args![controller]).u8() == 0 {
+            if typed_call!(
+                crate::scripts::FAMILY,
+                0x005b_a540,
+                crate::scripts::fields::read_u8_005ba540(e, crate::word_as(controller))
+            ) == 0
+            {
                 report(e, actor, LOOK_IK_ERROR);
             }
         }
@@ -909,7 +926,11 @@ fn start_iks(e: &mut Engine, actor: u32, node: u32, frame: u32) {
     let node_name = e.vcall(node, 0x130, &[]).u32();
     if e.call(0x00ec_7750, &args![node_name, PRIME_NAME]).u32() != 0 {
         let controller = ragdoll(e, actor);
-        e.call(0x005c_6b40, &args![controller, 1u32]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_6b40,
+            crate::scripts::fields::write_u8_005c6b40(e, crate::word_as(controller), 1u8)
+        );
         let controller = ragdoll(e, actor);
         typed_call!(
             FAMILY,
@@ -924,13 +945,22 @@ fn start_iks(e: &mut Engine, actor: u32, node: u32, frame: u32) {
     let controller = ragdoll(e, actor);
     e.call(0x005b_a310, &args![controller, 1u32]);
     let controller = ragdoll(e, actor);
-    if e.call(0x005b_a180, &args![controller]).u8() == 0
+    if typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_a180,
+        crate::scripts::fields::read_u8_005ba180(e, crate::word_as(controller))
+    ) == 0
         && typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array)) != 0
     {
         report(e, actor, FOOT_IK_ERROR);
     }
     let controller = ragdoll(e, actor);
-    if e.call(0x005b_a360, &args![controller]).u8() != 0 {
+    if typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_a360,
+        crate::scripts::fields::read_u8_005ba360(e, crate::word_as(controller))
+    ) != 0
+    {
         typed_call!(
             FAMILY,
             0x008b_c300,
@@ -1333,7 +1363,11 @@ pub fn add_default_inventory(e: &mut Engine, this: Ptr) {
             e.call(0x0048_1680, &args![snapshot]);
         });
     }
-    let list = e.call(0x005d_43c0, &args![actor]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+    );
     let changes = typed_call!(
         extra_data::FAMILY,
         0x0041_8520,

@@ -191,7 +191,7 @@ pub fn modifier_list_delete_all_modifiers(e: &mut Engine, this: Ptr<ModifierList
 /// [`fn_00937f40`], then, with bit 0 of `flags`, the collection's own block
 /// freed (`00401030`). Returns `this`.
 pub fn fn_00937130(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00937f40(e, this);
+    e.call(0x0093_7f40, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }

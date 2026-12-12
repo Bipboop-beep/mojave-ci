@@ -96,7 +96,6 @@ const SLOT_350_TASK: u32 = 0x0096_cf60;
 /// (`00552470`), the dialogue with the player (`00933840`); the fade-in skip
 /// (`HighProcess::SkipFadeIn`, `008ff030`).
 const RAGDOLL_CONTROLLER: u32 = 0xac;
-const RAGDOLL_TEST: u32 = 0x0055_2490;
 const NODE_TEST: u32 = 0x0055_2470;
 const SKIP_FADE_IN: u32 = 0x008f_f030;
 /// The player's followers: the float the kept ones get (`01084838`).
@@ -114,7 +113,6 @@ const MOVE_220: u32 = 0x009a_e580;
 const FACTIONS: u32 = 0x30;
 const REACTION_DATA: u32 = 0x90;
 const SPREAD_CAP: u32 = 0x0101_712c;
-const EMPTY_LEVEL: u32 = 0x008c_8bb0;
 const CHECK_TEST: u32 = 0x0043_7bd0;
 const FADER_MANAGER: u32 = 0x011d_8804;
 const FADER_ALPHA: u32 = 0x0070_14e0;
@@ -546,7 +544,12 @@ pub fn ragdoll_pass(e: &mut Engine, this: Ptr) {
         let actor = object_at(e, this, index);
         if actor != 0 && is_actor(e, actor) {
             let ragdoll = e.mem.u32(actor.wrapping_add(RAGDOLL_CONTROLLER));
-            let ragdoll_ok = ragdoll != 0 && e.call(RAGDOLL_TEST, &args![ragdoll]).bool();
+            let ragdoll_ok = ragdoll != 0
+                && (typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0055_2490,
+                    crate::cell_refs::fields::read_u8_00552490(e, crate::word_as(ragdoll))
+                ) != 0);
             let node = e.vcall(actor, SLOT_GET_NODE, &[]).u32();
             let handled = node != 0 && ragdoll_ok && {
                 let node = e.vcall(actor, SLOT_GET_NODE, &[]).u32();
@@ -762,7 +765,11 @@ pub fn detection_pass(e: &mut Engine, this: Ptr) {
     let spread = x87_quiet_bits(spread.to_bits());
     if count == 0 {
         let player = e.mem.u32(PLAYER);
-        e.call(EMPTY_LEVEL, &args![player, 0u32]);
+        typed_call!(
+            FAMILY,
+            0x008c_8bb0,
+            super::fields::write_u8_008c8bb0(e, crate::word_as(player), 0u8)
+        );
     }
     let mut index = level_start(e, this, 0);
     while index < level_end(e, this, 0) {
@@ -807,7 +814,11 @@ fn perceive(e: &mut Engine, actor: u32, index: u32, spread: u32) {
     }
     let value = stored(e.vcall(actor, SLOT_2B4, &[]).f64());
     if index == 0 {
-        e.call(EMPTY_LEVEL, &args![player, 0u32]);
+        typed_call!(
+            FAMILY,
+            0x008c_8bb0,
+            super::fields::write_u8_008c8bb0(e, crate::word_as(player), 0u8)
+        );
     }
     let negative = value < 0.0;
     if negative
@@ -2693,9 +2704,12 @@ fn crime_kind(e: &mut Engine, crime: u32) -> i32 {
     node_next(e, crime) as i32
 }
 fn crime_known_by(e: &mut Engine, crime: u32) -> u32 {
-    e.call(CRIME_KNOWN_BY, &args![crime]).u32()
+    typed_call!(
+        FAMILY,
+        0x009e_32d0,
+        super::fields::read_u32_009e32d0(e, crate::word_as(crime))
+    )
 }
-const CRIME_KNOWN_BY: u32 = 0x009e_32d0;
 const ERROR_MESSAGE: u32 = 0x005b_5e40;
 const ELAPSED_TIME: u32 = 0x0043_5e00;
 
@@ -3881,7 +3895,12 @@ pub fn object_with_base_value(e: &mut Engine, this: Ptr, value: u32) -> bool {
         index = index.wrapping_add(1);
         if object != 0 && e.call(IN_DIALOG, &args![object]).bool() {
             let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, object));
-            if e.call(0x0051_6bf0, &args![form]).u32() == value {
+            if typed_call!(
+                crate::forms::FAMILY,
+                0x0051_6bf0,
+                crate::forms::fields::read_u32_00516bf0(e, crate::word_as(form))
+            ) == value
+            {
                 return true;
             }
         }
@@ -4796,7 +4815,11 @@ pub fn highest_notice_value(e: &mut Engine, this: Ptr, reference: u32, skip_foll
                     )
                 });
                 if attack {
-                    e.call(0x008c_8bb0, &args![player_ref, 1u32]);
+                    typed_call!(
+                        FAMILY,
+                        0x008c_8bb0,
+                        super::fields::write_u8_008c8bb0(e, crate::word_as(player_ref), 1u8)
+                    );
                 }
             }
         }
@@ -4807,14 +4830,6 @@ pub fn highest_notice_value(e: &mut Engine, this: Ptr, reference: u32, skip_foll
     }
 }
 
-/// The furniture pass's callees: the TES furniture list (`0055ac00`), the magic update
-/// (`008c3c40`), the actor's space (`00575ca0`), a location's reference and type
-/// (`0067f390`, `00678ca0`), the reference of a door's or cell's location (`00569b80`), the
-/// furniture test (`00568680`), the bed and chair tests (`00509420`, `005093f0`), the
-/// placement (`0088d2f0`), the navmesh point (`006d6f80`), the position set (`00575830`), the
-/// after-placement call (`00562020`), the manager global and call (`01202d98`, `00c3dfa0`)
-/// and the TES finish (`00450b60`).
-const FURNITURE_LIST: u32 = 0x0055_ac00;
 const SPACE_OF: u32 = 0x0057_5ca0;
 const LOCATION_TYPE: u32 = 0x0067_8ca0;
 const DOOR_OR_CELL_REFERENCE: u32 = 0x0056_9b80;
@@ -4872,7 +4887,12 @@ fn furniture_allowed(e: &mut Engine, furniture: u32, actor: u32) -> bool {
 /// `00450b60` on `TES`.
 pub fn place_actors_in_beds_or_chairs(e: &mut Engine, this: Ptr) {
     let tes = e.mem.u32(TES);
-    let mut node = e.call(FURNITURE_LIST, &args![tes]).u32();
+    let mut node = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_ac00,
+        crate::cell_refs::fields::member_address_0055ac00(e, crate::word_as(tes))
+    )
+    .addr();
     let mut placed = false;
     let mut index = 0u32;
     while index < level_end(e, this, 0) {
@@ -5017,7 +5037,15 @@ pub fn place_actors_in_beds_or_chairs(e: &mut Engine, this: Ptr) {
                             || !marker_usable(e, furniture, marker_index, marker_data)
                         {
                             list_remove_value(e, node, furniture);
-                            node = e.call(FURNITURE_LIST, &args![tes]).u32();
+                            node = typed_call!(
+                                crate::cell_refs::FAMILY,
+                                0x0055_ac00,
+                                crate::cell_refs::fields::member_address_0055ac00(
+                                    e,
+                                    crate::word_as(tes)
+                                )
+                            )
+                            .addr();
                             removed = true;
                         } else {
                             chosen = furniture;
@@ -5070,7 +5098,15 @@ pub fn place_actors_in_beds_or_chairs(e: &mut Engine, this: Ptr) {
                             || !marker_usable(e, furniture, marker_index, marker_data)
                         {
                             list_remove_value(e, node, furniture);
-                            node = e.call(FURNITURE_LIST, &args![tes]).u32();
+                            node = typed_call!(
+                                crate::cell_refs::FAMILY,
+                                0x0055_ac00,
+                                crate::cell_refs::fields::member_address_0055ac00(
+                                    e,
+                                    crate::word_as(tes)
+                                )
+                            )
+                            .addr();
                             removed = true;
                         } else {
                             chosen = furniture;
@@ -5132,7 +5168,6 @@ pub fn place_actors_in_beds_or_chairs(e: &mut Engine, this: Ptr) {
 }
 
 const GARBAGE_COLLECTOR_ADD: u32 = 0x0086_8490;
-const SET_CURRENT_SPELL: u32 = 0x0041_fd00;
 
 /// The effect held by a node of a temporary effect list: `00559450` on the node's item address.
 fn effect_of_node(e: &mut Engine, node: u32) -> u32 {
@@ -5246,7 +5281,15 @@ pub fn remove_effects_of_reference(e: &mut Engine, this: Ptr, reference: u32) {
         {
             let effect = effect_of_node(e, node);
             if typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, effect)) == reference {
-                e.call(SET_CURRENT_SPELL, &args![effect, 0u32]);
+                typed_call!(
+                    crate::magic::FAMILY,
+                    0x0041_fd00,
+                    crate::magic::fields::non_actor_magic_caster_set_current_spell(
+                        e,
+                        crate::word_as(effect),
+                        0u32
+                    )
+                );
                 e.call(GARBAGE_COLLECTOR_ADD, &args![effect]);
                 node = drop_effect_node(e, node, previous, effect);
             } else {
@@ -5320,7 +5363,15 @@ pub fn remove_caster_effects(e: &mut Engine, this: Ptr, owner: u32) {
                         crate::scene::trees::set_app_culled(e, crate::word_as(helper), 1u8)
                     );
                 }
-                e.call(SET_CURRENT_SPELL, &args![caster, 0u32]);
+                typed_call!(
+                    crate::magic::FAMILY,
+                    0x0041_fd00,
+                    crate::magic::fields::non_actor_magic_caster_set_current_spell(
+                        e,
+                        crate::word_as(caster),
+                        0u32
+                    )
+                );
                 e.call(GARBAGE_COLLECTOR_ADD, &args![effect]);
                 node = drop_effect_node(e, node, previous, effect);
             }
@@ -5413,8 +5464,11 @@ const STREAM_WRITE: u32 = 0x0085_79b0;
 const SYSTEM_TIME_CLOCK: u32 = 0x011e_0e2c;
 
 fn extra_list(e: &mut Engine, object: u32) -> u32 {
-    const GET_EXTRA_LIST: u32 = 0x005d_43c0;
-    e.call(GET_EXTRA_LIST, &args![object]).u32()
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(object))
+    )
 }
 
 /// The player pointer the game keeps in a global.

@@ -21,7 +21,7 @@ const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// A scalar deleting destructor: `fn_0096a730` (the body), then
 /// `operator delete(this)` when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_0096a700(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0096a730(e, this);
+    e.call(0x0096_a730, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -43,7 +43,7 @@ pub fn fn_0096a750(e: &mut Engine, this: Ptr) {
 /// The array's scalar deleting destructor: `fn_0096a750`, then
 /// `operator delete(this)` when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_0096a780(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0096a750(e, this);
+    e.call(0x0096_a750, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

@@ -86,8 +86,6 @@ const CONTAINER_ADD: u32 = 0x0048_18e0;
 const CONTAINER_MULTIPLY: u32 = 0x0048_2040;
 const CONTAINER_MERGE: u32 = 0x0048_1fd0;
 const CONTAINER_SIZE: u32 = 0xc;
-/// The reference's extra data list (`005d43c0`).
-const REFERENCE_EXTRA_LIST: u32 = 0x005d_43c0;
 /// The record's chunks: `LVLD`, `LVLF`, `LVLG`, `LVLO`, and an `LVLO` record's fields and size.
 const CHUNK_LVLD: u32 = 0x444c_564c;
 const CHUNK_LVLF: u32 = 0x464c_564c;
@@ -655,7 +653,11 @@ pub fn add_for_reference(e: &mut Engine, this: u32, reference: u32, container: u
         let mode_at = at(scale_at, 4);
         e.mem.set_u32(scale_at, x87_store32(1.0));
         e.mem.set_u32(mode_at, 0);
-        let extra_list = e.call(REFERENCE_EXTRA_LIST, &args![reference]).u32();
+        let extra_list = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(reference))
+        );
         typed_call!(
             extra_data::FAMILY,
             0x0042_14f0,

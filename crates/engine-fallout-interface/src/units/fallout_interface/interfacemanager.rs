@@ -1382,7 +1382,7 @@ pub fn interface_manager_scalar_deleting_destructor(
     this: Ptr<InterfaceManager>,
     flags: u32,
 ) -> Ptr<InterfaceManager> {
-    interface_manager_destruct(e, this);
+    e.call(0x0070_a920, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -1568,7 +1568,7 @@ pub fn interface_manager_construct(
         let held = ni_pointer_get(e, base + 0x8c);
         e.call(SHADER_ACCUMULATOR_SET_19C, &args![held, 10u32]);
         let held = ni_pointer_get(e, base + 0x8c);
-        fn_0070a900(e, Ptr::new(held), 1);
+        e.call(0x0070_a900, &engine_core::args![Ptr::<()>::new(held), 1u8]);
         let accumulator = construct_new(e, NI_ALLOC, 0x280, |e, block| {
             e.call(
                 SHADER_ACCUMULATOR_CONSTRUCT,
@@ -2010,7 +2010,7 @@ pub fn tile_image_scalar_deleting_destructor(
     this: Ptr<TileImage>,
     flags: u32,
 ) -> Ptr<TileImage> {
-    tile_image_destruct(e, this);
+    e.call(0x0070_b6c0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -2167,7 +2167,10 @@ pub fn interface_manager_idle(e: &mut Engine, this: Ptr<InterfaceManager>) {
             e.vcall(rendered_menu, 0x14, &args![]);
         }
         let pipboy = e.call(GET_PIPBOY, &args![this]).u32();
-        if fn_0070ec50(e, Ptr::new(pipboy)) != 0 {
+        if e.call(0x0070_ec50, &engine_core::args![Ptr::<()>::new(pipboy)])
+            .u8()
+            != 0
+        {
             let tick = e.call(FADE_CLOCK_READ, &args![FADE_CLOCK]).u32();
             let pipboy = e.call(GET_PIPBOY, &args![this]).u32();
             e.call(PIPBOY_UPDATE_LIGHT_EFFECT, &args![pipboy, tick as f32]);
@@ -3368,7 +3371,9 @@ fn idle_console_and_hot_keys(e: &mut Engine, this: Ptr<InterfaceManager>, state:
         }
     } else {
         let player = e.global::<u32>(PLAYER_SINGLETON);
-        fn_0070edc0(e, Ptr::new(player)) != 0
+        e.call(0x0070_edc0, &engine_core::args![Ptr::<()>::new(player)])
+            .u8()
+            != 0
     };
     if key_down && e.get(this, InterfaceManager::field_4bc) == 0 {
         fn_0070f4e0(e, this, 0, 0);
@@ -5830,10 +5835,10 @@ pub fn fn_00713c70(e: &mut Engine, this: Ptr<InterfaceManager>) {
     e.call(TILE_UPDATE_FADE_CONTROLS, &args![]);
     fn_00713d60(e);
     if !e.call(COLLECTION_IS_EMPTY, &args![UPDATE_ARRAY]).bool() {
-        let lock = fn_00713d70(e);
+        let lock = e.call(0x0071_3d70, &[]).u32();
         e.call(LOCK_ENTER, &args![lock, 0u32]);
         fn_00713e20(e, this);
-        let lock = fn_00713d70(e);
+        let lock = e.call(0x0071_3d70, &[]).u32();
         e.call(LOCK_LEAVE, &args![lock]);
     }
     e.set_global(TILES_UPDATING, 0u8);
@@ -5926,7 +5931,7 @@ pub fn fn_00713e20(e: &mut Engine, _this: Ptr<InterfaceManager>) {
                 e.call(NODE_UPDATE, &args![node, update_data]);
             });
         }
-        fn_00713ee0(e, Ptr::new(tile));
+        e.call(0x0071_3ee0, &engine_core::args![Ptr::<()>::new(tile)]);
         index += 1;
     }
     let current = e.call(CURRENT_THREAD_ID, &args![]).u32();
@@ -7394,7 +7399,7 @@ pub fn interface_manager_update_all_timers(e: &mut Engine, this: Ptr<InterfaceMa
         .i32();
         let elapsed = if state == 4 {
             let time = frame_time(e);
-            let rate = fn_00716440(e) as f64;
+            let rate = e.call(0x0071_6440, &[]).f32() as f64;
             time / rate + elapsed
         } else {
             frame_time(e) + elapsed

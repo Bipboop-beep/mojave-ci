@@ -74,10 +74,7 @@ const OBJECT_TYPE_NO_DAMAGE_B: i32 = 0x10;
 /// The callees by address.
 const VECTOR_SPLAT_FIRST: u32 = 0x0056_1240;
 const FLAG_WORD_SET_OR_CLEAR: u32 = 0x0062_0760;
-const EXTRA_DATA_LIST: u32 = 0x005d_43c0;
 const INVENTORY_WORN_ITEM: u32 = 0x004c_8c10;
-const WEIGHT_OVERRIDE_FLAG: u32 = 0x0052_5420;
-const FORM_ACTOR_WEIGHT: u32 = 0x0082_1660;
 const FORM_WEIGHT: u32 = 0x0048_ebc0;
 const INVENTORY_QUERY_ITEM: u32 = 0x004c_7400;
 const INVENTORY_QUERY_BASE: u32 = 0x004c_6f60;
@@ -89,13 +86,9 @@ const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const FORM_FLAG_TEST: u32 = 0x004c_0bf0;
 const WEAPON_AMMO_FOR_ACTOR: u32 = 0x0052_5a90;
 const AMMO_FLAG_TEST: u32 = 0x004f_d360;
-const AMMO_PROJECTILE: u32 = 0x004f_d3c0;
-const WEAPON_FLAG_NOT_80: u32 = 0x0047_bcf0;
-const WEAPON_FLAG_20: u32 = 0x0046_e8c0;
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 const ITEM_GET_HEALTH: u32 = 0x004b_cdb0;
 const ITEM_SET_HEALTH: u32 = 0x004b_d030;
-const DAMAGE_DEBUG_FLAG: u32 = 0x005b_6f70;
 const PRINT_LINE: u32 = 0x0070_3c00;
 const ARMOR_LOCATION_NAME: u32 = 0x0040_8da0;
 const REFERENCE_FULL_NAME: u32 = 0x0055_d520;
@@ -146,7 +139,11 @@ fn form_of(e: &mut Engine, entry: u32) -> u32 {
 /// The actor's container changes: its extra data list (`005d43c0`) and the list's changes
 /// (`00418520`).
 fn container_changes(e: &mut Engine, actor: u32) -> u32 {
-    let list = e.call(EXTRA_DATA_LIST, &args![actor]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+    );
     typed_call!(
         extra_data::FAMILY,
         0x0041_8520,
@@ -402,7 +399,13 @@ pub fn damage_equipment(e: &mut Engine, this: Ptr, entry: Ptr, amount: f32, _unu
     if weapon != 0 && is_player_slot(e, actor) && explosive(e, weapon, actor) {
         return 0;
     }
-    if weapon != 0 && !e.call(WEAPON_FLAG_NOT_80, &args![weapon]).bool() {
+    if weapon != 0
+        && !typed_call!(
+            crate::forms::FAMILY,
+            0x0047_bcf0,
+            crate::forms::fields::read_u8_0047bcf0(e, crate::word_as(weapon))
+        )
+    {
         return 0;
     }
     let mut damage = e.with_stack(4, |e, local| {
@@ -422,7 +425,13 @@ pub fn damage_equipment(e: &mut Engine, this: Ptr, entry: Ptr, amount: f32, _unu
     if x87_load32(remaining) < double_at(e, ONE_DOUBLE) {
         remaining = 0;
     }
-    if e.call(DAMAGE_DEBUG_FLAG, &[]).bool() && armor != 0 {
+    if (typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_6f70,
+        crate::scripts::fields::read_u8_005b6f70(e)
+    ) != 0)
+        && armor != 0
+    {
         let health = e.call(ITEM_GET_HEALTH, &args![entry, 0u32]).f64();
         let location = e
             .call(ARMOR_LOCATION_NAME, &args![armor.wrapping_add(0x30)])
@@ -484,7 +493,11 @@ pub fn damage_equipment(e: &mut Engine, this: Ptr, entry: Ptr, amount: f32, _unu
             let form = form_of(e, entry.addr());
             e.vcall(form, FORM_SLOT_94, &[]).bool()
         }
-        || e.call(WEAPON_FLAG_20, &args![weapon]).bool();
+        || typed_call!(
+            crate::forms::FAMILY,
+            0x0046_e8c0,
+            crate::forms::fields::read_u8_0046e8c0(e, crate::word_as(weapon))
+        );
     if removed {
         remove_destroyed_weapon(e, this, entry, weapon);
     } else {
@@ -628,7 +641,11 @@ fn drop_destroyed_weapon(e: &mut Engine, this: Ptr, entry: Ptr, weapon: u32, arm
                 ai_queries::queries::word_at_40(e, actor)
             );
             let ammo = ammo_of(e, weapon, actor);
-            let projectile = e.call(AMMO_PROJECTILE, &args![ammo]).u32();
+            let projectile = typed_call!(
+                crate::forms::FAMILY,
+                0x004f_d3c0,
+                crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(ammo))
+            );
             let mut words = vec![projectile, 0, 0, cell];
             for word in 0..3 {
                 words.push(e.mem.u32(position + 4 * word));
@@ -724,7 +741,12 @@ pub fn armor_being_worn(e: &mut Engine, this: Ptr, slot: u32) -> u32 {
 /// for an item, the truncated `GetFormWeight` (`0048ebc0`) of its form with the player's weight
 /// mode test; else 0.
 pub fn item_weight(e: &mut Engine, this: Ptr, item: Ptr) -> u32 {
-    if e.call(WEIGHT_OVERRIDE_FLAG, &[]).bool() {
+    if (typed_call!(
+        crate::forms::FAMILY,
+        0x0052_5420,
+        crate::forms::fields::read_u8_00525420(e)
+    ) != 0)
+    {
         return 5;
     }
     if e.vcall(this.addr(), SLOT_WEIGHT_SOURCE, &[]).bool() {
@@ -732,7 +754,11 @@ pub fn item_weight(e: &mut Engine, this: Ptr, item: Ptr) -> u32 {
         if form == 0 {
             return 0;
         }
-        let weight = e.call(FORM_ACTOR_WEIGHT, &args![form]).f64();
+        let weight = f64::from(typed_call!(
+            crate::magic::FAMILY,
+            0x0082_1660,
+            crate::magic::fields::read_f32_00821660(e, crate::word_as(form))
+        ));
         return middle_low_process::truncate(e, weight);
     }
     if item.is_null() {

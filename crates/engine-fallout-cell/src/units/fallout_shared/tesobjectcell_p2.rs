@@ -1767,7 +1767,7 @@ pub fn tes_object_cell_attach_reference_3d(
         return;
     }
     let base = base_form(e, reference);
-    if fn_00549580(e, base) {
+    if e.call(0x0054_9580, &engine_core::args![base]).bool() {
         let world = e
             .call(REFERENCE_GET_WORLD_SPACE, &args![reference])
             .ptr::<()>();
@@ -1962,7 +1962,7 @@ pub fn tes_object_cell_attach_reference_3d(
     let fade_node = e.vcall(node_3d, NODE_SLOT_GET_FADE_NODE, &args![]).u32();
     if fade_node != 0 {
         let base = base_form(e, reference);
-        if fn_00549580(e, base) {
+        if e.call(0x0054_9580, &engine_core::args![base]).bool() {
             e.call(FADE_NODE_SET_TREE_FLAG, &args![fade_node, 1u32]);
         } else if e
             .call(REFERENCE_HAS_VISIBLE_DISTANT, &args![reference])
@@ -2967,7 +2967,7 @@ pub fn check_within_multi_bound_task_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_0054ab60(e, this);
+    e.call(0x0054_ab60, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(DEALLOCATE, &args![this]);
     }
@@ -3673,7 +3673,7 @@ pub fn fn_0054bc10(e: &mut Engine, this: Ptr<TESObjectCELL>) {
         if !item.is_null() {
             e.call(REFERENCE_PREPARE_56F700, &args![item]);
             let base = base_form(e, item);
-            if fn_00549580(e, base)
+            if e.call(0x0054_9580, &engine_core::args![base]).bool()
                 && e.vcall(item.addr(), REFERENCE_SLOT_GET_3D, &args![]).u32() != 0
                 && !e.call(0x0054_ddd0, &args![this]).ptr::<()>().is_null()
             {

@@ -34,18 +34,12 @@ layout! {
 }
 
 const LIST_ADD: u32 = 0x0090_5820;
-/// The response-list iterator constructor `0044dee0` and destructor `0061f440`
-/// (thiscall).
-const ITERATOR_CONSTRUCTOR: u32 = 0x0044_dee0;
 const ITERATOR_DESTRUCTOR: u32 = 0x0061_f440;
 /// `TESTopicInfo::CloneResponseList` (engine map, `0061e760`, `thiscall`, one word: the
 /// iterator to fill).
 const CLONE_RESPONSE_LIST: u32 = 0x0061_e760;
 /// The `BSStringT<char>` destructor `004037d0` (`thiscall`).
 const STRING_DESTRUCTOR: u32 = 0x0040_37d0;
-/// `00579200` (`thiscall`), `TESTopicInfo::AddTopicList` (`0061f150`, `thiscall`) and
-/// `TESTopicInfo::RunResult` (`0061f170`, `thiscall`, two words).
-const INFO_TEST: u32 = 0x0057_9200;
 const ADD_TOPIC_LIST: u32 = 0x0061_f150;
 const RUN_RESULT: u32 = 0x0061_f170;
 /// `005b5e40` (`cdecl`, one word: a message) with the messages at `0107dba8` and
@@ -161,7 +155,11 @@ pub fn dialogue_item_constructor(
     e.with_stack(8, |e, locals| {
         let iterator = locals.addr();
         let item = iterator + 4;
-        e.call(ITERATOR_CONSTRUCTOR, &args![iterator]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0044_dee0,
+            crate::forms::fields::construct_zero_word(e, crate::word_as(iterator))
+        );
         e.call(CLONE_RESPONSE_LIST, &args![info, iterator]);
         let mut node = word_at_0(e, iterator);
         while node != 0 {
@@ -271,7 +269,13 @@ pub fn dialogue_item_get_current_response(e: &mut Engine, this: Ptr<DialogueItem
 // Typed from 0083c850
 pub fn dialogue_item_run_result(e: &mut Engine, this: Ptr<DialogueItem>, value: u32) {
     let info = e.get(this, DialogueItem::pInfo);
-    if info == 0 || e.call(INFO_TEST, &args![info]).u8() != 0 {
+    if info == 0
+        || u8::from(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_9200,
+            crate::cell_refs::fields::read_u8_00579200(e, crate::word_as(info))
+        )) != 0
+    {
         return;
     }
     e.call(ADD_TOPIC_LIST, &args![info]);

@@ -77,7 +77,7 @@ pub fn fn_00503bd0(e: &mut Engine, this: Ptr) -> Ptr {
 /// (`00503d40`), then frees the object (`00401030`) when bit 0 of `flags` is
 /// set. Returns `this`. `__thiscall`, one stack word.
 pub fn fn_00503d10(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00503d40(e, this);
+    e.call(0x0050_3d40, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

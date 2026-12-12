@@ -38,7 +38,7 @@ const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// `TESPackage`'s scalar deleting destructor: [`fn_006708b0`], then
 /// `operator delete` when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_00670880(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_006708b0(e, this);
+    e.call(0x0067_08b0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

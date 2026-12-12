@@ -117,7 +117,6 @@ const MODIFIERS_REVERT: u32 = 0x0093_7d50;
 /// `operator new`, the list's append (`005ae3d0`), `__RTDynamicCast` and the reference's extra
 /// data list (`005d43c0`).
 const LIST_APPEND: u32 = 0x005a_e3d0;
-const EXTRA_LIST: u32 = 0x005d_43c0;
 /// The actor's mover's slot `slot` with the buffer.
 fn mover_call(e: &mut Engine, this: Ptr, slot: u32, buffer: u32) {
     let mover = word(e, this, MOVER);
@@ -759,7 +758,11 @@ pub fn finish_load_game(e: &mut Engine, this: Ptr, buffer: u32) {
                     e.call(0x00ca_2ad0, &args![controller, node, value]);
                 });
             }
-            let list = e.call(EXTRA_LIST, &args![this]).u32();
+            let list = typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_43c0,
+                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+            );
             let data = typed_call!(
                 extra_data::FAMILY,
                 0x0041_d6d0,
@@ -1001,7 +1004,11 @@ pub fn package_offers_services(e: &mut Engine, this: Ptr) -> bool {
             forms::package::is_interrupt_package(e, package)
         )
     {
-        let list = e.call(EXTRA_LIST, &args![this]).u32();
+        let list = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        );
         package = typed_call!(
             extra_data::FAMILY,
             0x0041_cb10,
@@ -1025,7 +1032,11 @@ pub fn is_in_combatant_faction(e: &mut Engine, this: Ptr) -> bool {
     let mut found = false;
     let base = base_form(e, this);
     let mut node = e.call(0x005d_8a70, &args![base.wrapping_add(0x30)]).u32();
-    let list = e.call(EXTRA_LIST, &args![this]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+    );
     let changes = typed_call!(
         extra_data::FAMILY,
         0x0042_e800,

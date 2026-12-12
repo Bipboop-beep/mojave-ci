@@ -28,8 +28,6 @@ const RUN_AND_GUN_MULT: u32 = 0x011d_5f88;
 const RESTORE_RATE: u32 = 0x011d_5ff4;
 /// Returns the signed byte at +0xF4 of the weapon (`00446390`, fastcall).
 const WEAPON_BYTE_F4: u32 = 0x0044_6390;
-/// Returns the float at +0x138 of the weapon in ST0 (`00821660`, fastcall).
-const WEAPON_FLOAT_138: u32 = 0x0082_1660;
 /// `BGSEntryPoint::HandleEntryPoint` (`005e58f0`, cdecl).
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 /// The entry point number `0066dce0` passes.
@@ -113,7 +111,11 @@ pub fn action_points_get_weapon_attack_action_points(e: &mut Engine, weapon: Ptr
     e.with_stack(4, |e, cost| {
         let value = if !weapon.is_null() && typed_call!(FAMILY, 0x0066_dd80, fn_0066dd80(e, weapon))
         {
-            x87_quiet(e.call(WEAPON_FLOAT_138, &args![weapon]).f32())
+            x87_quiet(typed_call!(
+                crate::magic::FAMILY,
+                0x0082_1660,
+                crate::magic::fields::read_f32_00821660(e, crate::word_as(weapon))
+            ))
         } else {
             x87_quiet(typed_call!(FAMILY, 0x0066_dc70, fn_0066dc70(e, action)))
         };

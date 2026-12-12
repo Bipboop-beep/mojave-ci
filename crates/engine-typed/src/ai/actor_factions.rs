@@ -52,7 +52,11 @@ fn faction_list_head(e: &mut Engine, actor: u32) -> u32 {
 
 /// The faction changes of the reference's extra data list (`0042e800`), or 0.
 fn faction_changes(e: &mut Engine, actor: u32) -> u32 {
-    let list = e.call(0x005d_43c0, &args![actor]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+    );
     typed_call!(
         extra_data::FAMILY,
         0x0042_e800,
@@ -329,7 +333,11 @@ fn changes_made(e: &mut Engine, this: Ptr, changes: u32) -> u32 {
     if changes != 0 {
         return changes;
     }
-    let list = e.call(0x005d_43c0, &args![this]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+    );
     typed_call!(
         extra_data::FAMILY,
         0x0042_e760,

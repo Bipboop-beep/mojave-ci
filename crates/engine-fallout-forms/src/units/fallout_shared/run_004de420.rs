@@ -266,7 +266,7 @@ pub fn fn_004de600(e: &mut Engine) {
         let root = splatter_root(e);
         let child = e.call(NODE_CHILD_AT, &args![root, index]).u32();
         if child != 0 {
-            let tag = fn_004de890(e);
+            let tag: Ptr = e.call(0x004d_e890, &[]).ptr();
             let extra = e.call(GET_EXTRA_DATA, &args![child, tag]).u32();
             let data = e.call(EXTRA_DATA_SPLATTER_DATA, &args![extra]).u32();
             // BSCustomSplatterData: fAge +0, fDuration +4, fAlpha +8, uiCount +0xc.
@@ -309,14 +309,14 @@ pub fn fn_004de600(e: &mut Engine) {
         index += 1;
     }
     let offset_scale = setting_float(e, SETTING_FLARE_OFFSET_SCALE);
-    fn_004de8a0(e, offset_scale);
+    e.call(0x004d_e8a0, &engine_core::args![offset_scale]);
     let flare_mult = setting_float(e, SETTING_FLARE_MULT);
-    fn_004de8b0(e, flare_mult);
-    let fade_in = fn_004de8d0(e);
+    e.call(0x004d_e8b0, &engine_core::args![flare_mult]);
+    let fade_in = e.call(0x004d_e8d0, &[]).f32();
     if (fade_in as f64) < e.mem.f64(ONE) {
         let raised = (frame_time as f64 / e.mem.f64(FLARE_FADE_IN_SECONDS) + fade_in as f64) as f32;
         let capped = e.call(MIN, &args![1.0f32, raised]).f32();
-        fn_004de8c0(e, capped);
+        e.call(0x004d_e8c0, &engine_core::args![capped]);
     }
 }
 
@@ -424,7 +424,7 @@ pub fn fn_004de8e0(
 /// `BSCustomSplatterData` (`fAge`, `fDuration`, `fAlpha`, `uiCount`) at
 /// `+0xc`. Returns `this`.
 pub fn fn_004dea80(e: &mut Engine, this: Ptr, data: Ptr) -> Ptr {
-    let tag = fn_004de890(e);
+    let tag: Ptr = e.call(0x004d_e890, &[]).ptr();
     e.call(EXTRA_DATA_CONSTRUCT, &args![this, tag]);
     e.mem
         .set_u32(this.addr(), CUSTOM_SPLATTER_EXTRA_DATA_VTABLE);

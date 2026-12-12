@@ -22,6 +22,7 @@
 use engine_core::typed::{Family, FamilyId, Threads};
 use engine_core::AbiFn;
 
+pub mod destroy;
 pub mod fields;
 pub mod main_p2;
 pub mod misc_018;
@@ -45,6 +46,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     let mut funcs = unit::funcs();
     funcs.extend(main_p2::funcs());
     funcs.extend(misc_018::funcs());
+    funcs.extend(destroy::funcs());
     funcs.extend(fields::funcs());
     funcs
 }

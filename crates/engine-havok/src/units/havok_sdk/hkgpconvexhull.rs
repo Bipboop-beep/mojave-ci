@@ -640,19 +640,27 @@ pub fn fn_00d75920(
     if empty && fn_00d75050(e, this) > 0 {
         let head = fn_00d75060(e, this).addr();
         if index == 0 {
-            let position = fn_00d74ed0(e, Ptr::new(head)).addr();
+            let position = e
+                .call(0x00d7_4ed0, &engine_core::args![Ptr::<()>::new(head)])
+                .u32();
             copy_vec(e, position, cached);
             copy_vec(e, position, cached + 0x10);
-            let mut node = fn_00d75120(e, Ptr::new(head));
+            let mut node = e
+                .call(0x00d7_5120, &engine_core::args![Ptr::<()>::new(head)])
+                .u32();
             while node != 0 {
-                let position = fn_00d74ed0(e, Ptr::new(node)).addr();
+                let position = e
+                    .call(0x00d7_4ed0, &engine_core::args![Ptr::<()>::new(node)])
+                    .u32();
                 let point = load_vec(e, position);
                 let lower = zip_with(load_vec(e, cached), point, minps);
                 store_vec(e, cached, lower);
                 let point = load_vec(e, position);
                 let upper = zip_with(load_vec(e, cached + 0x10), point, maxps);
                 store_vec(e, cached + 0x10, upper);
-                node = fn_00d75120(e, Ptr::new(node));
+                node = e
+                    .call(0x00d7_5120, &engine_core::args![Ptr::<()>::new(node)])
+                    .u32();
             }
         } else {
             e.with_stack(0x10, |e, scratch| {
@@ -660,7 +668,9 @@ pub fn fn_00d75920(
                 copy_vec(e, first, cached);
                 let second = fn_00d74e80(e, this, scratch, Ptr::new(head)).addr();
                 copy_vec(e, second, cached + 0x10);
-                let mut node = fn_00d75120(e, Ptr::new(head));
+                let mut node = e
+                    .call(0x00d7_5120, &engine_core::args![Ptr::<()>::new(head)])
+                    .u32();
                 while node != 0 {
                     let position = fn_00d74e80(e, this, scratch, Ptr::new(node)).addr();
                     let point = load_vec(e, position);
@@ -669,7 +679,9 @@ pub fn fn_00d75920(
                     let point = load_vec(e, position);
                     let upper = zip_with(load_vec(e, cached + 0x10), point, maxps);
                     store_vec(e, cached + 0x10, upper);
-                    node = fn_00d75120(e, Ptr::new(node));
+                    node = e
+                        .call(0x00d7_5120, &engine_core::args![Ptr::<()>::new(node)])
+                        .u32();
                 }
             });
         }
@@ -715,7 +727,9 @@ pub fn fn_00d75920(
 pub fn fn_00d75b80(e: &mut Engine, _this: Ptr<HkgpConvexHull>, out: Ptr, triangle: Ptr) -> Ptr {
     let vertex_position = |e: &mut Engine, index: u32| -> Vec4 {
         let vertex = fn_00d752c0(e, triangle, index);
-        let position = fn_00d74ed0(e, Ptr::new(vertex));
+        let position: Ptr = e
+            .call(0x00d7_4ed0, &engine_core::args![Ptr::<()>::new(vertex)])
+            .ptr();
         load_vec(e, position.addr())
     };
     let origin = vertex_position(e, 0);
@@ -1981,7 +1995,9 @@ pub fn fn_00d78720(e: &mut Engine, this: Ptr<HkgpConvexHull>, margin: f32, param
             }
             let mut vertex = fn_00d75060(e, this).addr();
             while vertex != 0 {
-                let position = fn_00d74ed0(e, Ptr::new(vertex)).addr();
+                let position = e
+                    .call(0x00d7_4ed0, &engine_core::args![Ptr::<()>::new(vertex)])
+                    .u32();
                 let point = load_vec(e, position);
                 let difference = sub(point, centre);
                 let squares = mul(difference, difference);
@@ -1999,7 +2015,9 @@ pub fn fn_00d78720(e: &mut Engine, this: Ptr<HkgpConvexHull>, margin: f32, param
                 } else {
                     array_push_vector(e, list, point, 0x10);
                 }
-                vertex = fn_00d75120(e, Ptr::new(vertex));
+                vertex = e
+                    .call(0x00d7_5120, &engine_core::args![Ptr::<()>::new(vertex)])
+                    .u32();
             }
             let dimensions = hkgp_convex_hull_get_dimensions(e, this);
             e.with_stack(0x10, |e, array| {
@@ -5891,12 +5909,16 @@ pub fn hkgp_convex_hull_expand_by_planar_margin(
                 let mut vertex = fn_00d75060(e, this).addr();
                 let negative = -x87_quiet(margin);
                 while vertex != 0 {
-                    let position = fn_00d74ed0(e, Ptr::new(vertex)).addr();
+                    let position = e
+                        .call(0x00d7_4ed0, &engine_core::args![Ptr::<()>::new(vertex)])
+                        .u32();
                     let at = load_vec(e, position);
                     array_push_vector(e, array, add(mul(splat(margin), normal), at), 0x10);
                     let at = load_vec(e, position);
                     array_push_vector(e, array, add(mul(splat(negative), normal), at), 0x10);
-                    vertex = fn_00d75120(e, Ptr::new(vertex));
+                    vertex = e
+                        .call(0x00d7_5120, &engine_core::args![Ptr::<()>::new(vertex)])
+                        .u32();
                 }
                 let status = build_from_array(e, this, array, source, config);
                 if status != 3 {
@@ -5927,13 +5949,17 @@ pub fn hkgp_convex_hull_expand_by_planar_margin(
                     if e.mem.u8(answer) != 0 {
                         for corner in 0..3u32 {
                             let vertex = fn_00d752c0(e, Ptr::new(triangle), corner);
-                            let position = fn_00d74ed0(e, Ptr::new(vertex)).addr();
+                            let position = e
+                                .call(0x00d7_4ed0, &engine_core::args![Ptr::<()>::new(vertex)])
+                                .u32();
                             let plane = load_vec(e, plane_at);
                             let at = load_vec(e, position);
                             array_push_vector(e, array, add(mul(splat(margin), plane), at), 0x10);
                         }
                     }
-                    triangle = fn_00d75200(e, Ptr::new(triangle));
+                    triangle = e
+                        .call(0x00d7_5200, &engine_core::args![Ptr::<()>::new(triangle)])
+                        .u32();
                 }
                 build_from_array(e, this, array, source, config);
                 release_array(e, array, 0x10, 0x10);

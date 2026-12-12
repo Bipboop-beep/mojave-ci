@@ -222,7 +222,7 @@ pub fn ni_property_scalar_deleting_destructor(
     this: Ptr<NiProperty>,
     flags: u32,
 ) -> Ptr<NiProperty> {
-    ni_property_destruct(e, this);
+    e.call(0x0043_92c0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(DEALLOCATE, &args![this, 0x18u32]);
     }
@@ -249,7 +249,7 @@ pub fn ni_alpha_property_scalar_deleting_destructor(
     this: Ptr<NiAlphaProperty>,
     flags: u32,
 ) -> Ptr<NiAlphaProperty> {
-    ni_alpha_property_destruct(e, this);
+    e.call(0x0043_9320, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(DEALLOCATE, &args![this, 0x1cu32]);
     }

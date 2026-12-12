@@ -80,7 +80,9 @@ pub fn fn_007b8d30(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(base + 0x3f90, zero);
     e.mem.set_u32(base + 0x3f94, zero);
     let player = e.global::<u32>(PLAYER);
-    let word = fn_007b8f10(e, Ptr::new(player));
+    let word = e
+        .call(0x007b_8f10, &engine_core::args![Ptr::<()>::new(player)])
+        .u32();
     e.mem.set_u32(base + 0x4010, word);
     this
 }

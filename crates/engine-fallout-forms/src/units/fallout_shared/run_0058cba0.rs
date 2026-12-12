@@ -57,7 +57,7 @@ fn new_node(e: &mut Engine) -> u32 {
 /// (`0045bb80`, `004f00e0`). Sets the byte at `011e07c3` in every case.
 pub fn fn_0058cbc0(e: &mut Engine, this: Ptr, target: u32) {
     let at = this.addr();
-    if fn_0058ccd0(e, this) {
+    if e.call(0x0058_ccd0, &engine_core::args![this]).bool() {
         e.call(POINTER_SET, &args![at + 0x60, target]);
     } else if target != 0 {
         let node = new_node(e);
@@ -100,7 +100,7 @@ pub fn fn_0058ccf0(e: &mut Engine, this: Ptr, target: u32) {
         e.call(POINTER_SET, &args![at + 0x70, 0u32]);
         return;
     }
-    if fn_0058ce30(e, this) {
+    if e.call(0x0058_ce30, &engine_core::args![this]).bool() {
         e.call(POINTER_SET, &args![at + 0x64, target]);
     } else {
         let node = new_node(e);

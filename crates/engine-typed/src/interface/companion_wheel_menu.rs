@@ -83,8 +83,6 @@ const TYPE_RADIALTILE: u32 = 0x0119_ff74;
 const OPEN_WHEEL: u32 = 0x011d_92b8;
 const PLAYER: u32 = 0x011d_ea3c;
 const COMPANION_WHEEL_MENU_VTABLE: u32 = 0x0107_1d0c;
-/// `0041fd00` (`thiscall` on the interface manager, one word; unconfirmed for this body).
-const MANAGER_SET_CURRENT_SPELL: u32 = 0x0041_fd00;
 /// The `Menu` destructor body (`00a1c520`, `thiscall`).
 const MENU_DESTROY: u32 = 0x00a1_c520;
 /// `Tile::ReadFile` (engine map, `00a01b00`; `thiscall`, one word), `Menu::SetMenuTile`
@@ -142,7 +140,6 @@ const FORMAT_STRING: u32 = 0x0040_6d00;
 /// (`005ac1e0`, four words).
 const TOPIC_GET_MATCHING_INFO: u32 = 0x0061_a720;
 const INFO_GET_RESULT_SCRIPT: u32 = 0x0061_eb60;
-const EXTRA_LIST: u32 = 0x005d_43c0;
 const SCRIPT_RUN: u32 = 0x005a_c1e0;
 const DIALOGUE_ITEM_GET_CURRENT_RESPONSE: u32 = 0x0083_c820;
 const STRING_LENGTH: u32 = 0x0040_48e0;
@@ -399,7 +396,15 @@ pub fn fn_00754c60(e: &mut Engine, this: Ptr<CompanionWheelMenu>) {
     e.mem.set_u32(this.addr(), COMPANION_WHEEL_MENU_VTABLE);
     if e.get(this, CompanionWheelMenu::bTalkToOnClose) != 0 {
         let manager = in_place::manager(e);
-        e.call(MANAGER_SET_CURRENT_SPELL, &args![manager, 1u32]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0041_fd00,
+            crate::magic::fields::non_actor_magic_caster_set_current_spell(
+                e,
+                crate::word_as(manager),
+                1u32
+            )
+        );
         typed_call!(super::FAMILY, 0x0075_6980, fn_00756980(e, this));
     }
     e.set_global(OPEN_WHEEL, 0u32);
@@ -1364,7 +1369,11 @@ pub fn companion_wheel_menu_run_follower_command_script(
             continue;
         }
         let companion = e.mem.u32(base + 0x68);
-        let extra = e.call(EXTRA_LIST, &args![companion]).u32();
+        let extra = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(companion))
+        );
         let locals = typed_call!(
             crate::extra_data::FAMILY,
             0x0041_8830,

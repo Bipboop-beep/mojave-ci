@@ -2401,7 +2401,7 @@ pub fn bhk_simple_shape_phantom_bhk_simple_shape_phantom(
     e.mem.set_u32(this.addr(), VTABLE_BHK_SIMPLE_SHAPE_PHANTOM);
     e.call(0x00c9_f050, &args![this, cinfo]);
     bump_counter(e, COUNT_BHK_SIMPLE_SHAPE_PHANTOM);
-    fn_0056e350(e, this);
+    e.call(0x0056_e350, &engine_core::args![this]);
     this
 }
 
@@ -2420,7 +2420,7 @@ pub fn fn_0056e370(e: &mut Engine, this: Ptr) -> Ptr {
     fn_0056e3e0(e, this);
     e.mem.set_u32(this.addr(), VTABLE_BHK_SHAPE_PHANTOM);
     bump_counter(e, COUNT_BHK_SHAPE_PHANTOM);
-    fn_0056e350(e, this);
+    e.call(0x0056_e350, &engine_core::args![this]);
     this
 }
 
@@ -2517,7 +2517,7 @@ pub fn bhk_aabb_phantom_bhk_aabb_phantom(e: &mut Engine, this: Ptr, cinfo: Ptr) 
     e.mem.set_u32(this.addr(), VTABLE_BHK_AABB_PHANTOM);
     e.call(0x00c9_f890, &args![this, cinfo]);
     bump_counter(e, COUNT_BHK_AABB_PHANTOM);
-    fn_0056e350(e, this);
+    e.call(0x0056_e350, &engine_core::args![this]);
     this
 }
 

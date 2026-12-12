@@ -1269,7 +1269,10 @@ pub fn fn_004d8830(e: &mut Engine, this: Ptr, parent: u32, controller: u32) {
         let group = insert_group(e, base, item, parent, 0x0102_0f14);
         e.mem.set_u32(item, group);
         let mut index = 0u16;
-        while index < fn_004d8a00(e, Ptr::new(controller)) {
+        while index
+            < e.call(0x004d_8a00, &engine_core::args![Ptr::<()>::new(controller)])
+                .u16()
+        {
             let entry = fn_004d8a20(e, Ptr::new(controller), index);
             if entry != 0 {
                 let interpolator = e.call(0x004b_5b00, &args![controller, index]).u32();

@@ -447,16 +447,30 @@ fn add_regenerated_round(e: &mut Engine, weapon_form: u32) {
 /// V.A.T.S. (`00525430`, in place), `009444a0` and `00709be0` true, `00944270` 0 and the level-up
 /// not held (`005c7870`), the level-up menu is shown (`008d5210`).
 fn update_levelup(e: &mut Engine, this: u32, status_slot: u32) {
-    let progression = e.call(0x0046_4e10, &args![this]).u32();
+    let progression = typed_call!(
+        crate::forms::FAMILY,
+        0x0046_4e10,
+        crate::forms::fields::member_address_00464e10(e, crate::word_as(this))
+    )
+    .addr();
     if e.call(0x008d_51f0, &args![progression]).bool()
         && !e.call(0x0095_3c50, &args![this, status_slot]).bool()
         && e.mem.u32(VATS_OBJECT.wrapping_add(8)) == 0
         && e.call(0x0094_44a0, &args![]).bool()
         && e.call(0x0070_9be0, &args![]).bool()
         && e.call(0x0094_4270, &args![]).u8() == 0
-        && !e.call(0x005c_7870, &args![this]).bool()
+        && !(typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_7870,
+            crate::scripts::fields::read_u8_005c7870(e, crate::word_as(this))
+        ) != 0)
     {
-        let progression = e.call(0x0046_4e10, &args![this]).u32();
+        let progression = typed_call!(
+            crate::forms::FAMILY,
+            0x0046_4e10,
+            crate::forms::fields::member_address_00464e10(e, crate::word_as(this))
+        )
+        .addr();
         e.call(0x008d_5210, &args![progression]);
     }
 }
@@ -719,7 +733,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             }
             let scale = setting(e, TURBO_TIME_SCALE_SETTING);
             e.call(0x00aa_4db0, &args![GAME_TIMER, scale, 0u32]);
-            let ratio = e.call(0x0071_6440, &args![]).f64();
+            let ratio = f64::from(typed_call!(
+                crate::interface::FAMILY,
+                0x0071_6440,
+                crate::interface::fields::read_f32_00716440(e)
+            ));
             // `FLD1; FDIVRP` at the thread's precision, then `FSTP` (twice rounded below the float's range).
             let speed = f32::from_bits(x87_store32(x87_div(1.0, ratio)));
             refresh_animation_speed(e, this, speed, true);
@@ -895,7 +913,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             }; // -0x98
             let mut applied = false;
             if combat_state != 0
-                && e.call(0x0094_42c0, &args![combat_state]).bool()
+                && typed_call!(
+                    crate::ai::FAMILY,
+                    0x0094_42c0,
+                    crate::ai::fields::read_u32_009442c0(e, crate::word_as(combat_state))
+                )
                 && !byte(e, this.wrapping_add(F_NIGHT_VISION))
                 && dark
             {
@@ -986,7 +1008,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             }
         } else if byte(e, this.wrapping_add(F_SPOTTER)) && !cached {
             let handler = e.mem.u32(DATA_HANDLER);
-            let object = e.call(0x007b_8f10, &args![handler]).u32();
+            let object = typed_call!(
+                crate::interface::FAMILY,
+                0x007b_8f10,
+                crate::interface::fields::read_u32_007b8f10(e, crate::word_as(handler))
+            );
             typed_call!(
                 crate::ai::FAMILY,
                 0x0097_4af0,
@@ -1163,7 +1189,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
         if force_activate != 0 {
             let force_activate = typed_call!(FAMILY, 0x0094_4320, player_steps::word_688(e, this));
             e.call(0x0057_3170, &args![force_activate, this, 0u32, 0u32, 1u32]);
-            e.call(0x0051_9020, &args![this, 0u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0051_9020,
+                crate::forms::fields::write_u32_00519020(e, crate::word_as(this), 0u32)
+            );
             break 'update;
         }
         let tes_object = e.mem.u32(this.wrapping_add(F_PROCESS));
@@ -3264,8 +3294,16 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 }
                 let mut opened = false;
                 if pipboy_ok && !byte(e, this.wrapping_add(F_TEMP_FIRST_PERSON)) {
-                    let first = e.call(0x0071_6440, &args![]).f64();
-                    let second = e.call(0x0094_43f0, &args![]).f64();
+                    let first = f64::from(typed_call!(
+                        crate::interface::FAMILY,
+                        0x0071_6440,
+                        crate::interface::fields::read_f32_00716440(e)
+                    ));
+                    let second = f64::from(typed_call!(
+                        crate::ai::FAMILY,
+                        0x0094_43f0,
+                        crate::ai::fields::read_f32_009443f0(e)
+                    ));
                     if first == second
                         && !byte(e, this.wrapping_add(F_TEMP_THIRD_PERSON))
                         && (typed_call!(
@@ -3273,7 +3311,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                             0x008a_16d0,
                             crate::ai::actor_p3::actor_is_weapon_drawn(e, crate::word_as(this))
                         ) != 0)
-                        && !e.call(0x0095_0090, &args![this]).bool()
+                        && !(typed_call!(
+                            crate::ai::FAMILY,
+                            0x0095_0090,
+                            crate::ai::fields::read_u8_00950090(e, crate::word_as(this))
+                        ) != 0)
                         && !byte(e, this.wrapping_add(F_THIRD_PERSON))
                         && e.mem.u8(this.wrapping_add(F_WANT_THIRD_PERSON))
                             == e.mem.u8(this.wrapping_add(F_THIRD_PERSON))
@@ -3302,7 +3344,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                         0x008a_6840,
                         crate::ai::actor_packages::set_weapon_out(e, crate::word_as(this), 1u8)
                     );
-                    if e.call(0x0095_0090, &args![this]).bool()
+                    if (typed_call!(
+                        crate::ai::FAMILY,
+                        0x0095_0090,
+                        crate::ai::fields::read_u8_00950090(e, crate::word_as(this))
+                    ) != 0)
                         || byte(e, this.wrapping_add(F_THIRD_PERSON))
                     {
                         e.call(0x0095_00a0, &args![this]);
@@ -3782,7 +3828,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 crate::word_as(value)
             )
         );
-        let value = e.call(0x0050_8070, &args![animation_third_person]).f32();
+        let value = typed_call!(
+            crate::forms::FAMILY,
+            0x0050_8070,
+            crate::forms::fields::read_f32_00508070(e, crate::word_as(animation_third_person))
+        );
         e.call(0x004c_0c90, &args![animation_first_person, value]);
         // Seam (JohnnyGuitar's `HandlePreRenderEvent`, `WriteRelCall(0x943748, ..)` over the
         // dialogue test): no words, no answer read. Asked only while JG's events are in.
@@ -4004,7 +4054,15 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                             let next = count + 1;
                             let process = process_of(e, this);
                             let list = e.vcall(process, 0x14c, &args![]).u32();
-                            e.call(0x006e_cd40, &args![list, next]);
+                            typed_call!(
+                                crate::ai::FAMILY,
+                                0x006e_cd40,
+                                crate::ai::fields::write_u32_006ecd40(
+                                    e,
+                                    crate::word_as(list),
+                                    crate::word_as(next)
+                                )
+                            );
                         }
                     }
                 } else {

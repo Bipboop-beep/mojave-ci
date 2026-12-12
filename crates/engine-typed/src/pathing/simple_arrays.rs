@@ -11,8 +11,6 @@ use engine_core::{args, typed_call, Engine};
 /// Callees.
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
-/// `0072ba80(this, first, count)`: destroys `count` word elements from `first` (`RET 8`).
-const DESTROY_WORDS: u32 = 0x0072_ba80;
 /// `00ec6f20(base, count, size, comparator)`: the C runtime's `qsort`.
 const QSORT: u32 = 0x00ec_6f20;
 /// `0069ba70(this, capacity, size)`: the `BSSimpleArray` set-up the edge arrays take.
@@ -54,9 +52,15 @@ pub fn remove_words(e: &mut Engine, this: Ptr, index: u32, count: u32) {
     );
     let buffer = e.mem.u32(this.addr() + 4);
     let destination = buffer + index * 2;
-    e.call(
-        DESTROY_WORDS,
-        &args![this, Ptr::<()>::new(destination), count],
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0072_ba80,
+        crate::interface::fields::ignore_0072ba80(
+            e,
+            crate::word_as(this),
+            crate::word_as(Ptr::<()>::new(destination)),
+            crate::word_as(count)
+        )
     );
     typed_call!(
         crate::forms::FAMILY,

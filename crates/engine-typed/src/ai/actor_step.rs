@@ -952,7 +952,6 @@ fn equip_weapon(e: &mut Engine, actor: u32, animation: u32, equipped: u32, form:
 
 const PALETTE_REMOVE: u32 = 0x00a6_e8e0;
 const CLEAR_HEAD: u32 = 0x005d_d560;
-const ACTOR_FACE: u32 = 0x005d_9f90;
 const HEAD_WORDS: u32 = 0x0060_7370;
 const INIT_HEAD: u32 = 0x0060_7420;
 const KILL_EGT_DATA: u32 = 0x0061_3fd0;
@@ -1095,7 +1094,11 @@ fn rebuild_head(e: &mut Engine, process: u32, actor: u32, flags: u8, node: u32) 
         e.call(CLEAR_HEAD, &args![base]);
     }
     e.vcall(process, 0x58, &[]);
-    let face = e.call(ACTOR_FACE, &args![actor]).u32();
+    let face = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_9f90,
+        crate::scripts::fields::read_u32_005d9f90(e, crate::word_as(actor))
+    );
     let (first, second) = e.with_stack(8, |e, out| {
         let at = out.addr();
         e.mem.set_u32(at, 0);
@@ -1310,7 +1313,6 @@ const POINTER_LOCAL: u32 = 0x0063_3c90;
 const FIRST_LIGHT: u32 = 0x00b7_0490;
 const NEXT_LIGHT: u32 = 0x00e9_3000;
 const EXTRA_LIGHT_DATA: u32 = 0x0057_25f0;
-const SCENE_NODE_OF: u32 = 0x009b_0900;
 const NODE_PAIR: u32 = 0x004e_6540;
 
 /// A double constant of the exe.
@@ -1487,7 +1489,12 @@ fn lit_scene(
 ) -> f32 {
     let [counter, second_sum, out_value, state, top_buffer, bottom_buffer] = locals;
     let player = e.mem.u32(PLAYER);
-    let node = e.call(SCENE_NODE_OF, &args![scene]).u32();
+    let node = typed_call!(
+        FAMILY,
+        0x009b_0900,
+        super::fields::read_u32_009b0900(e, crate::word_as(scene))
+    )
+    .addr();
     e.mem.set_u32(counter, 0);
     let at = actor_frame::position_of(e, actor);
     let x = e.mem.u32(at);
@@ -1725,7 +1732,6 @@ const REMOVE_ADDON_NODES: u32 = 0x0057_8170;
 const UPDATE_LIGHT: u32 = 0x009b_b8a0;
 const VATS_STATE: u32 = 0x011f_2250;
 const TIMER_RATE: u32 = 0x011a_c3a0;
-const FLASH_DURATION_OF: u32 = 0x0050_7e10;
 const ENABLE_TIMER_RESET: u32 = 0x0101_e2bc;
 /// The actor slot 0x100 bodies: true (`008d0360`) and false (`0047c850`).
 const ANSWERS_TRUE: u32 = 0x008d_0360;
@@ -1815,7 +1821,11 @@ pub fn flash_update(e: &mut Engine, this: Ptr, elapsed: f32, reference: Ptr) {
     // `FCOMP` with 0.0, `TEST AH, 0x41`, `JP`: at most 0.0, not a NaN.
     if f64::from(f32::from_bits(e.mem.u32(at))) <= double_at(e, ZERO) {
         let projectile = e.mem.u32(flash.wrapping_add(FLASH_PROJECTILE));
-        let reload = to_float(e.call(FLASH_DURATION_OF, &args![projectile]).f64());
+        let reload = to_float(f64::from(typed_call!(
+            crate::forms::FAMILY,
+            0x0050_7e10,
+            crate::forms::fields::read_f32_00507e10(e, crate::word_as(projectile))
+        )));
         e.mem.set_u32(at, reload.to_bits());
         let reset = x87_quiet_bits(e.mem.u32(ENABLE_TIMER_RESET));
         e.mem.set_u32(flash.wrapping_add(FLASH_ENABLE_TIMER), reset);
@@ -1824,13 +1834,6 @@ pub fn flash_update(e: &mut Engine, this: Ptr, elapsed: f32, reference: Ptr) {
     }
 }
 
-/// `Position3D`'s callees: the player's first person flag and node (`00524d10`, `00950bb0`), the
-/// player's animation and its time (`00950a60`, `00453700`), the cell's node (`005497a0`), the
-/// thread test (`008c7aa0`: off the main thread), the task queue interface and its attach
-/// (`004537b0`, `0087ac00`), the recursive fade alpha (`00b6bb30`), the node's scale (`00440490`),
-/// a weapon's fire node (`00525700`) and the warning once off the main thread (`005b5e40`, the text
-/// `01090010`, the flag `011a59bc`).
-const PLAYER_FIRST_PERSON: u32 = 0x0052_4d10;
 const CELL_NODE: u32 = 0x0054_97a0;
 const SET_FADE_ALPHA: u32 = 0x00b6_bb30;
 const SET_SCALE: u32 = 0x0044_0490;
@@ -1916,7 +1919,12 @@ fn position_in_frame(
     transform_new(e, local);
     let player = e.mem.u32(PLAYER);
     let parent = if reference == player {
-        let parent = if e.call(PLAYER_FIRST_PERSON, &args![player]).bool() {
+        let parent = if (typed_call!(
+            crate::forms::FAMILY,
+            0x0052_4d10,
+            crate::forms::fields::read_u8_00524d10(e, crate::word_as(player))
+        ) != 0)
+        {
             actor_frame::reference_3d(e, player)
         } else {
             typed_call!(
@@ -1975,7 +1983,11 @@ fn position_in_frame(
         copy_words(e, local, product.addr(), 13);
         player_update = true;
         // One first-person test (009bb44e), then the animation asked for twice on its branch.
-        let first_person = e.call(PLAYER_FIRST_PERSON, &args![player]).bool();
+        let first_person = (typed_call!(
+            crate::forms::FAMILY,
+            0x0052_4d10,
+            crate::forms::fields::read_u8_00524d10(e, crate::word_as(player))
+        ) != 0);
         let player_animation = |e: &mut Engine| {
             if first_person {
                 actor_frame::animation_of(e, player)
@@ -2088,7 +2100,11 @@ pub fn flash_fire(e: &mut Engine, this: Ptr) {
     e.mem.set_u8(flash.wrapping_add(FLASH_ENABLED), 1);
     e.mem.set_u8(flash.wrapping_add(FLASH_UPDATE_LIGHT), 1);
     let projectile = e.mem.u32(flash.wrapping_add(FLASH_PROJECTILE));
-    let duration = to_float(e.call(FLASH_DURATION_OF, &args![projectile]).f64());
+    let duration = to_float(f64::from(typed_call!(
+        crate::forms::FAMILY,
+        0x0050_7e10,
+        crate::forms::fields::read_f32_00507e10(e, crate::word_as(projectile))
+    )));
     e.mem
         .set_u32(flash.wrapping_add(FLASH_DURATION), duration.to_bits());
 }

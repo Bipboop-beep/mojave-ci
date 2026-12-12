@@ -798,7 +798,10 @@ fn create_scene(e: &mut Engine, menu: u32) {
         fn_007700b0(e, Ptr::new(object), Ptr::new(image));
         let tile = hud_field(e, 0x40);
         let object = e.vcall(tile, 0x20, &args![]).u32();
-        fn_007700d0(e, Ptr::new(object), 1);
+        e.call(
+            0x0077_00d0,
+            &engine_core::args![Ptr::<()>::new(object), 1u8],
+        );
 
         let allocation = e.call(0x00aa_13e0, &args![0xac_u32]).u32();
         let attachment = if allocation == 0 {
@@ -1714,7 +1717,7 @@ pub fn hud_main_menu_scalar_deleting_destructor(
     this: Ptr<HUDMainMenu>,
     flags: u32,
 ) -> Ptr<HUDMainMenu> {
-    fn_0076be30(e, this);
+    e.call(0x0076_be30, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }
@@ -2626,7 +2629,11 @@ pub fn hud_main_menu_set_menu_mode(e: &mut Engine, requested_mode: i32) {
         e.mem.set_u32(menu + 0x1bc, flags & !8);
     }
     let player = e.mem.u32(0x011d_ea3c);
-    if player != 0 && fn_007721a0(e, Ptr::new(player)).addr() != 0 {
+    if player != 0
+        && e.call(0x0077_21a0, &engine_core::args![Ptr::<()>::new(player)])
+            .u32()
+            != 0
+    {
         let player = e.mem.u32(0x011d_ea3c);
         if e.call(0x0052_4d10, &args![player]).u8() == 0 {
             let menu = e.mem.u32(0x011d_96c0);
@@ -4034,7 +4041,10 @@ pub fn hud_main_menu_update_sneak(e: &mut Engine, _this: Ptr<HUDMainMenu>) {
             sneak_set_label(e, if detail { 0x011d_4804 } else { 0x011d_4eb8 });
         } else {
             let player = e.mem.u32(0x011d_ea3c);
-            if fn_007735b0(e, Ptr::new(player)) != 0 {
+            if e.call(0x0077_35b0, &engine_core::args![Ptr::<()>::new(player)])
+                .u8()
+                != 0
+            {
                 let tile = hud_tile(e, 0x18);
                 hud_trait(e, tile, 0xff4, 2);
                 sneak_set_label(e, 0x011d_4804);
@@ -4049,7 +4059,10 @@ pub fn hud_main_menu_update_sneak(e: &mut Engine, _this: Ptr<HUDMainMenu>) {
                     sneak_set_label(e, 0x011d_27b4);
                 } else {
                     let player = e.mem.u32(0x011d_ea3c);
-                    if fn_007735b0(e, Ptr::new(player)) == 0 {
+                    if e.call(0x0077_35b0, &engine_core::args![Ptr::<()>::new(player)])
+                        .u8()
+                        == 0
+                    {
                         sneak_set_label(e, 0x011d_2490);
                     }
                 }
@@ -8360,7 +8373,7 @@ pub fn fn_0077f9a0(e: &mut Engine, this: Ptr) {
 // Translated from 0077f9d0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Runs the array helper destructor and frees the object when flag bit zero is set.
 pub fn fn_0077f9d0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0077f9a0(e, this);
+    e.call(0x0077_f9a0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }

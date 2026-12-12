@@ -125,7 +125,7 @@ pub fn player_mover_scalar_deleting_destructor(
     this: Ptr<PlayerMover>,
     flags: u32,
 ) -> Ptr<PlayerMover> {
-    fn_009e9e30(e, this);
+    e.call(0x009e_9e30, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

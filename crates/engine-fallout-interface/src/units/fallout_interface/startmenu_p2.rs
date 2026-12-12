@@ -2366,10 +2366,10 @@ pub fn start_menu_save_load_idle(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
 /// otherwise the end tick (`[+4]`) when it has one, or the ticks since the
 /// start tick (`[+0]`), minus the start tick.
 pub fn fn_007d5eb0(e: &mut Engine, this: Ptr) -> u32 {
-    if !fn_007d5f10(e, this) {
+    if !e.call(0x007d_5f10, &engine_core::args![this]).bool() {
         return 0;
     }
-    if fn_007d5f30(e, this) {
+    if e.call(0x007d_5f30, &engine_core::args![this]).bool() {
         e.mem
             .u32(this.addr() + 4)
             .wrapping_sub(e.mem.u32(this.addr()))
@@ -2473,7 +2473,7 @@ pub fn fn_007d60b0(e: &mut Engine, this: Ptr, device: i32) -> u32 {
     match device {
         0 => fn_007d6120(e, this),
         1 => fn_007d6140(e, this),
-        2 => fn_007d6100(e, this),
+        2 => e.call(0x007d_6100, &engine_core::args![this]).u32(),
         _ => 0,
     }
 }
@@ -2682,7 +2682,7 @@ pub fn start_menu_user_option_scalar_deleting_destructor(
     this: Ptr<StartMenuUserOption>,
     flags: u32,
 ) -> Ptr<StartMenuUserOption> {
-    fn_007d64d0(e, this);
+    e.call(0x007d_64d0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -4321,7 +4321,7 @@ pub fn fn_007d8e20(e: &mut Engine, this: Ptr<BSSimpleArray>, free_buffer: u8) {
 /// the destructor body `007d6f80`): frees the object when bit 0 of `flags` is
 /// set. Returns `this`.
 pub fn fn_007d8e80(e: &mut Engine, this: Ptr<ListBoxLayout>, flags: u32) -> Ptr<ListBoxLayout> {
-    list_box_option_ptr_destruct(e, this);
+    e.call(0x007d_6f80, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -4337,7 +4337,7 @@ pub fn list_box_file_entry_scalar_deleting_destructor(
     this: Ptr<ListBoxLayout>,
     flags: u32,
 ) -> Ptr<ListBoxLayout> {
-    list_box_file_entry_destruct(e, this);
+    e.call(0x007d_7d30, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -4587,7 +4587,7 @@ pub fn bs_simple_array_option_ptr_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_007d9ff0(e, this);
+    e.call(0x007d_9ff0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

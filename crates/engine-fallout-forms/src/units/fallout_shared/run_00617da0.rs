@@ -65,7 +65,7 @@ pub fn fn_00617ea0(e: &mut Engine, this: Ptr) {
 /// `fn_00617f40` on `this`, then frees `this` with `00401030` when bit 0 of
 /// `flags` is set. Returns `this` (`RET 4`).
 pub fn fn_00617e50(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00617f40(e, this);
+    e.call(0x0061_7f40, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }

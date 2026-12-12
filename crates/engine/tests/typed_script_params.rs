@@ -111,12 +111,6 @@ fn world(e: &mut Engine) {
         let class = rtti.class(e, &[(target, 0)], &[RTTI_FORM]);
         Rtti::give(e, vtable, class);
     }
-    e.register(0x005d_43c0, |e, a| ret(e.mem.u32(a[0] + 0x44)));
-    e.register(0x005b_5e40, |e, a| {
-        let h = e.mem.u32(SEEN) ^ a[0] ^ a.get(1).copied().unwrap_or(0).rotate_left(9);
-        e.mem.set_u32(SEEN, h);
-        ret(0)
-    });
     e.register(0x0041_8830, |e, _| ret(e.mem.u32(ANSWER_LOCALS)));
     e.register(0x0040_1030, |e, a| {
         e.mem.set_u32(SEEN + 8, a[0]);

@@ -150,7 +150,7 @@ pub fn tes_dialogue_package_data_scalar_deleting_destructor(
     this: Ptr<TESDialoguePackageData>,
     flags: u32,
 ) -> Ptr<TESDialoguePackageData> {
-    fn_0067b280(e, this);
+    e.call(0x0067_b280, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

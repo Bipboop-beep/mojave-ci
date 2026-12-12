@@ -79,10 +79,6 @@ const REPORT_MESSAGE: u32 = 0x005b_5e40;
 const NO_GREETING_FORMAT: u32 = 0x0107_dce4;
 /// `0062f2f0`: a byte of a menu topic.
 const MENU_TOPIC_FLAG: u32 = 0x0062_f2f0;
-/// `009e32d0` then `00413f40`: the info's topic list.
-const INFO_OBJECT: u32 = 0x009e_32d0;
-/// `00464e30` on the player: the player's topic list.
-const PLAYER_TOPIC_LIST: u32 = 0x0046_4e30;
 /// The player (`PlayerCharacter *`, `011dea3c`).
 const PLAYER: u32 = 0x011d_ea3c;
 const CAST_SOURCE_TYPE: u32 = 0x0118_41cc;
@@ -90,8 +86,6 @@ const CAST_TARGET_TYPE: u32 = 0x0118_46d4;
 /// The setting `011d0dc8` (its value's address through `0043d4d0`, done in place): the limit
 /// the player's kind value is compared with.
 const DIALOGUE_SETTING: u32 = 0x011d_0dc8;
-/// `005d43c0`: the speaker's extra data list; `0042df90` and `0042dee0` on it.
-const EXTRA_LIST: u32 = 0x005d_43c0;
 /// The `MenuTopicManager` singleton (`011ddde4`).
 const MANAGER_SINGLETON: u32 = 0x011d_dde4;
 /// `00526ae0`: a `float` in ST0 (the menu topic's sort value).
@@ -783,7 +777,11 @@ pub fn menu_topic_manager_load_next_topic_list(e: &mut Engine, this: Ptr<MenuTop
     let from_info = e.call(MENU_TOPIC_FLAG, &args![topic]).u8();
     let list = if from_info != 0 {
         let info = word_at_18(e, topic);
-        let object = e.call(INFO_OBJECT, &args![info]).u32();
+        let object = typed_call!(
+            crate::ai::FAMILY,
+            0x009e_32d0,
+            crate::ai::fields::read_u32_009e32d0(e, crate::word_as(info))
+        );
         typed_call!(
             crate::extra_data::FAMILY,
             0x0041_3f40,
@@ -791,7 +789,12 @@ pub fn menu_topic_manager_load_next_topic_list(e: &mut Engine, this: Ptr<MenuTop
         )
     } else {
         let player = e.mem.u32(PLAYER);
-        e.call(PLAYER_TOPIC_LIST, &args![player]).u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0046_4e30,
+            crate::forms::fields::member_address_00464e30(e, crate::word_as(player))
+        )
+        .addr()
     };
     let word = word_at_28(e, topic);
     if list != 0 {
@@ -891,7 +894,11 @@ pub fn menu_topic_manager_fill_topic_list(
             {
                 e.mem.set_u32(general_slot, 0);
                 let speaker = e.get(this, MenuTopicManager::pSpeaker);
-                let extra = e.call(EXTRA_LIST, &args![speaker]).u32();
+                let extra = typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005d_43c0,
+                    crate::scripts::fields::member_address_005d43c0(e, crate::word_as(speaker))
+                );
                 let general = typed_call!(
                     crate::extra_data::FAMILY,
                     0x0042_df90,
@@ -982,7 +989,11 @@ pub fn menu_topic_manager_fill_topic_list(
                 let info = word_at_18(e, made);
                 if e.call(INFO_ANSWERS, &args![info]).u8() == 0 {
                     let speaker = e.get(this, MenuTopicManager::pSpeaker);
-                    let extra = e.call(EXTRA_LIST, &args![speaker]).u32();
+                    let extra = typed_call!(
+                        crate::scripts::FAMILY,
+                        0x005d_43c0,
+                        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(speaker))
+                    );
                     typed_call!(
                         crate::extra_data::FAMILY,
                         0x0042_dee0,

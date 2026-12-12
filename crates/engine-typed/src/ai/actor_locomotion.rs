@@ -226,7 +226,11 @@ fn reload(e: &mut Engine, actor: u32, hurt: u8, replacement: u32) {
             0x0040_3df0,
             game_update::readers::setting_string(e, FIRST_PERSON_MODEL)
         );
-        let path = e.call(0x0046_4f30, &args![setting]).u32();
+        let path = typed_call!(
+            crate::forms::FAMILY,
+            0x0046_4f30,
+            crate::forms::fields::identity_00464f30(e, crate::word_as(setting))
+        );
         let animation = typed_call!(
             game_update::FAMILY,
             0x0095_0a60,
@@ -373,7 +377,13 @@ fn locomotion_lists(
                 crate::word_as(HURT)
             )
         );
-    } else if actor == player(e) && e.call(0x0083_97d0, &args![player(e)]).bool() && model_path != 0
+    } else if actor == player(e)
+        && (typed_call!(
+            crate::main_unit::FAMILY,
+            0x0083_97d0,
+            crate::main_unit::fields::read_u8_008397d0(e, crate::word_as(player(e)))
+        ) != 0)
+        && model_path != 0
     {
         typed_call!(
             crate::crt::FAMILY,
@@ -570,7 +580,11 @@ pub fn refresh_locomotion(e: &mut Engine, this: Ptr, force: u8) {
     ) as u32)
         == 1;
     let toddler = if actor == player(e) {
-        e.call(0x0083_97d0, &args![player(e)]).u8()
+        typed_call!(
+            crate::main_unit::FAMILY,
+            0x0083_97d0,
+            crate::main_unit::fields::read_u8_008397d0(e, crate::word_as(player(e)))
+        )
     } else {
         0
     };

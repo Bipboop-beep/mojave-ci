@@ -793,7 +793,7 @@ pub fn update(e: &mut Engine, this: Ptr<CombatProcedureEngageTarget>) {
                 );
                 if e.call(ACTOR_PATH_TEST, &args![attacker]).bool() {
                     if !e.call(IS_PATH_VALID, &args![attacker]).bool() {
-                        fn_009d4f30(e, combat_state);
+                        e.call(0x009d_4f30, &engine_core::args![combat_state]);
                     }
                     let reason = if e.call(IS_PATH_VALID, &args![attacker]).bool() {
                         TEXT_PATHING_FAILED_DODGE

@@ -299,7 +299,10 @@ fn start_dialogue(
         }
         if actor == player {
             let player: u32 = e.global(PLAYER);
-            if fn_00984270(e, Ptr::new(player)) != 0 {
+            if e.call(0x0098_4270, &engine_core::args![Ptr::<()>::new(player)])
+                .u8()
+                != 0
+            {
                 return false;
             }
         }

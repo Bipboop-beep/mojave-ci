@@ -116,7 +116,15 @@ fn drop_process(e: &mut Engine, actor: u32) {
     if process != 0 {
         e.vcall(process, 0, &args![1u32]);
     }
-    e.call(0x0040_7800, &args![actor, 0u32]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0040_7800,
+        crate::ai::fields::middle_high_process_set_saved_acquire_object(
+            e,
+            crate::word_as(actor),
+            engine_core::Ptr::new(0)
+        )
+    );
     unlock(e);
 }
 

@@ -274,7 +274,11 @@ pub fn camera_caster_pick(e: &mut Engine, this: Ptr, from: u32, to: u32, hit: u3
             world_linear_cast(e, phantom, start, input, collector, 0)
         );
         let flag = typed_call!(FAMILY, 0x0062_1210, has_hits(e, collector, has_hit));
-        result = e.call(0x0056_09f0, &args![flag]).bool();
+        result = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_09f0,
+            crate::cell_refs::fields::read_i8_005609f0(e, crate::word_as(flag))
+        );
         if result {
             // `hkpAllCdPointCollector::sortHits` (Xbox PDB).
             e.call(0x00ca_bad0, &args![collector]);

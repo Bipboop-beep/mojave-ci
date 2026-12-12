@@ -94,7 +94,12 @@ fn timed<R>(column: Column, body: impl FnOnce() -> R) -> R {
 /// `thiscall(main)`: when `00683a60` answers something, `00a81a80` if `00714a00` says so, then
 /// `00714960(3)`.
 pub fn frame_begin(e: &mut Engine, _this: Ptr) {
-    if e.call(0x0068_3a60, &args![]).u32() != 0 {
+    if typed_call!(
+        crate::magic::FAMILY,
+        0x0068_3a60,
+        crate::magic::fields::read_u32_00683a60(e)
+    ) != 0
+    {
         if e.call(0x0071_4a00, &args![]).bool() {
             typed_call!(
                 crate::geometry::FAMILY,
@@ -673,7 +678,11 @@ pub fn water_stages(e: &mut Engine, _this: Ptr) {
             e.mem.set_u32(water, 0);
             let main_object = e.mem.u32(MAIN_OBJECT);
             let reflection = e.call(0x004e_2190, &args![main_object]).u32();
-            e.call(0x004e_2120, &args![reflection, 0u32]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004e_2120,
+                crate::forms::fields::write_u8_004e2120(e, crate::word_as(reflection), 0u8)
+            );
             e.set_global(0x011f_f8c4, 0u8);
             let world = e.mem.u32(WORLD);
             e.call(0x0070_ec90, &args![world]);

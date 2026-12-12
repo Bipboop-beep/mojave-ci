@@ -37,7 +37,6 @@ const ARROW_PROJECTILE_TYPE: u32 = 0x011a_28e0;
 /// `0085f810`: the reference an object is attached to.
 const ATTACHED_REFERENCE: u32 = 0x0085_f810;
 
-const REVERT_TEST: u32 = 0x0055_f5b0;
 /// `HighProcess::HighProcess` (`008d7510`) and the middle-high process constructor
 /// (`00913fe0`).
 const HIGH_PROCESS_CONSTRUCT: u32 = 0x008d_7510;
@@ -163,7 +162,11 @@ pub fn revert(e: &mut Engine, this: Ptr, flags: u32) {
         super::mobile_object::reset_from_flags(e, crate::word_as(this), crate::word_as(flags))
     );
     let save_load_game = e.mem.u32(SAVE_LOAD_GAME);
-    if e.call(REVERT_TEST, &args![save_load_game]).bool() {
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_f5b0,
+        crate::cell_refs::fields::read_u32_0055f5b0(e, crate::word_as(save_load_game))
+    ) {
         let record = e.mem.u32(at + COLLISION);
         if record != 0 {
             typed_call!(
@@ -280,9 +283,6 @@ const ENCHANTMENT_TYPE: u32 = 0x0118_3594;
 const ALCHEMY_TYPE: u32 = 0x0118_30cc;
 const REFERENCE_TYPE: u32 = 0x0118_41cc;
 
-/// `MobileObject::GetCurrentProcessType` (`00931850`, native in [`super::mobile_object`]).
-/// `008df040` (the save's version byte on the save/load game) and `0085f710`.
-const SAVE_VERSION: u32 = 0x008d_f040;
 const AFTER_FINISH: u32 = 0x0085_f710;
 /// `0046a010` (a node setup) and `0043fcd0` (a reference's 3D).
 const NODE_SETUP: u32 = 0x0046_a010;
@@ -298,7 +298,11 @@ const MESSAGE_COUNT_CHANGED: u32 = 0x0108_5d9c;
 /// The save's version byte (`008df040`).
 fn save_version(e: &mut Engine) -> u32 {
     let save_load_game = e.mem.u32(SAVE_LOAD_GAME);
-    u32::from(e.call(SAVE_VERSION, &args![save_load_game]).u8())
+    u32::from(typed_call!(
+        super::FAMILY,
+        0x008d_f040,
+        super::fields::read_u8_008df040(e, crate::word_as(save_load_game))
+    ))
 }
 
 /// The form of `id` (`004839c0`) cast from `TESForm` to `target`.
@@ -550,7 +554,6 @@ const USE_SAVE_GAME_BLOCKS: u32 = 0x0086_2110;
 const SAVE_WRITE: u32 = 0x0085_79b0;
 const SAVE_READ: u32 = 0x0085_79e0;
 const SAVE_DEBUG_SETTING: u32 = 0x011d_e4e8;
-const LOADING_FORM: u32 = 0x004f_d3c0;
 /// The arrow projectile's source file name, as the save messages print it.
 const SOURCE_FILE: u32 = 0x0108_5d58;
 /// The block tag `'BLOK'`.
@@ -924,7 +927,11 @@ fn save_collidee(e: &mut Engine, this: Ptr, id: u32, halves: u32) {
 /// given) goes after the format.
 fn report_load(e: &mut Engine, value: Option<u32>, line: u32, long: u32, short: u32) {
     let save_load_game = e.mem.u32(SAVE_LOAD_GAME);
-    let record = e.call(LOADING_FORM, &args![save_load_game]).u32();
+    let record = typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d3c0,
+        crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(save_load_game))
+    );
     let mut words = vec![];
     if record == 0 {
         let version = save_version(e);
@@ -1093,7 +1100,11 @@ pub fn load_game(e: &mut Engine, this: Ptr, first: u32, second: u32) {
             );
             let end = u32::from(e.mem.u16(block_size)).wrapping_add(block);
             let save_load_game = e.mem.u32(SAVE_LOAD_GAME);
-            let record = e.call(LOADING_FORM, &args![save_load_game]).u32();
+            let record = typed_call!(
+                crate::forms::FAMILY,
+                0x004f_d3c0,
+                crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(save_load_game))
+            );
             if record != 0 {
                 let form_id = e.mem.u32(record);
                 let form = typed_call!(

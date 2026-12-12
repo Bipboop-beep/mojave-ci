@@ -49,9 +49,6 @@ const REQUEST_ORIGIN: u32 = 0x0048_d150;
 const REQUEST_ABSOLUTE_MAXIMUM_DISTANCE: u32 = 0x0099_e040;
 /// `ECX` = optimal-location request: the `float` at +0xB8 (`fAbsoluteMinDistance`), in `ST0`.
 const REQUEST_ABSOLUTE_MINIMUM_DISTANCE: u32 = 0x0048_ee50;
-/// `ECX` = request, stack (flag): stores the byte at +0xE1 (`bFinished` of the covered-move
-/// request).
-const REQUEST_SET_FINISHED: u32 = 0x0061_3fb0;
 /// `ECX` = request (to construct), stack (source request):
 /// `PathingRequest::PathingRequest_ov2` (Xbox PDB).
 const REQUEST_COPY_CONSTRUCT: u32 = 0x006e_26a0;
@@ -71,8 +68,6 @@ const LOCATION_CONSTRUCT_FROM_MESH_POINT: u32 = 0x006d_d010;
 /// `ECX` = location, stack (position, other location): constructs a location at a point, taking
 /// the rest from the other location.
 const LOCATION_CONSTRUCT_FROM_POINT_AND_LOCATION: u32 = 0x006d_d0d0;
-/// `ECX` = location: its destructor.
-const LOCATION_DESTRUCT: u32 = 0x004f_f7e0;
 /// `ECX` = cell, stack (position, out height): `TESObjectCELL::GetLandHeight` (Xbox PDB);
 /// returns whether the cell has land.
 const CELL_GET_LAND_HEIGHT: u32 = 0x0055_47c0;
@@ -254,7 +249,11 @@ fn release_optimal_locals(
         0x006a_b480,
         super::max_cost::dtor_body(e, Ptr::new(search))
     );
-    e.call(LOCATION_DESTRUCT, &args![goal_location]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_f7e0,
+        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(goal_location))
+    );
     typed_call!(
         crate::extra_data::FAMILY,
         0x0042_fa40,
@@ -650,14 +649,26 @@ pub fn fn_006d0be0(
                     &args![tangent, heading, first_copy, second_copy, radius],
                 );
                 e.call(NODE_SET_POSITION, &args![first_node, tangent]);
-                e.call(LOCATION_DESTRUCT, &args![second_copy]);
-                e.call(LOCATION_DESTRUCT, &args![first_copy]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x004f_f7e0,
+                    crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(second_copy))
+                );
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x004f_f7e0,
+                    crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(first_copy))
+                );
             }
         }
 
         e.call(NODE_ARRAY_C_DESTRUCT, &args![extra_nodes]);
         e.call(PATH_BUILDER_DESTRUCT, &args![builder]);
-        e.call(LOCATION_DESTRUCT, &args![goal_location]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_f7e0,
+            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(goal_location))
+        );
         e.call(NODE_ARRAY_B_DESTRUCT, &args![goal_nodes]);
         typed_call!(
             FAMILY,
@@ -927,7 +938,11 @@ pub fn fn_006d1520(
                 )
             );
         }
-        e.call(LOCATION_DESTRUCT, &args![location]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_f7e0,
+            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+        );
         index
     })
 }
@@ -1147,7 +1162,11 @@ pub fn fn_006d1660(
                 )
             );
             e.mem.set_u8(succeeded, solved as u8);
-            e.call(LOCATION_DESTRUCT, &args![location_addr]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004f_f7e0,
+                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location_addr))
+            );
             e.call(REQUEST_COPY_DESTRUCT, &args![copy]);
         }
 
@@ -1240,7 +1259,11 @@ pub fn fn_006d1660(
                         ],
                     );
                     e.call(VIRTUAL_NODE_SET_LOCATION, &args![node, new_location]);
-                    e.call(LOCATION_DESTRUCT, &args![new_location]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x004f_f7e0,
+                        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(new_location))
+                    );
                 }
             }
             typed_call!(
@@ -2395,10 +2418,22 @@ pub fn fn_006d2c80(
                         )
                     );
                     e.call(SOLUTION_COPY_TO, &args![result, solution]);
-                    e.call(REQUEST_SET_FINISHED, &args![request, 1u32]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0061_3fb0,
+                        crate::forms::fields::write_u8_00613fb0(e, crate::word_as(request), 1u8)
+                    );
                     e.call(SOLUTION_DESTRUCT, &args![result]);
-                    e.call(LOCATION_DESTRUCT, &args![cover_target]);
-                    e.call(LOCATION_DESTRUCT, &args![next]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x004f_f7e0,
+                        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(cover_target))
+                    );
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x004f_f7e0,
+                        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(next))
+                    );
                     typed_call!(
                         FAMILY,
                         0x006e_4bf0,
@@ -2407,12 +2442,20 @@ pub fn fn_006d2c80(
                             Ptr::<PathingRequestCoveredMove>::new(copy)
                         )
                     );
-                    e.call(LOCATION_DESTRUCT, &args![previous]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x004f_f7e0,
+                        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(previous))
+                    );
                     scope_leave(e, timer);
                     return true;
                 }
                 e.call(SOLUTION_DESTRUCT, &args![result]);
-                e.call(LOCATION_DESTRUCT, &args![cover_target]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x004f_f7e0,
+                    crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(cover_target))
+                );
             }
             index += 1;
             typed_call!(
@@ -2424,7 +2467,11 @@ pub fn fn_006d2c80(
                     Ptr::<PathingLocation>::new(next)
                 )
             );
-            e.call(LOCATION_DESTRUCT, &args![next]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004f_f7e0,
+                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(next))
+            );
         }
 
         typed_call!(
@@ -2448,13 +2495,21 @@ pub fn fn_006d2c80(
             0x006d_3100,
             super::pathfind_cover::set_cover_location(e, request.cast(), 0)
         );
-        e.call(REQUEST_SET_FINISHED, &args![request, 1u32]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0061_3fb0,
+            crate::forms::fields::write_u8_00613fb0(e, crate::word_as(request), 1u8)
+        );
         typed_call!(
             FAMILY,
             0x006e_4bf0,
             super::covered_move::covered_move_dtor(e, Ptr::<PathingRequestCoveredMove>::new(copy))
         );
-        e.call(LOCATION_DESTRUCT, &args![previous]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_f7e0,
+            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(previous))
+        );
         scope_leave(e, timer);
         true
     })

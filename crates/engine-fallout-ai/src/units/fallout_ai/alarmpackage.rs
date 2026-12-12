@@ -880,7 +880,7 @@ pub fn fn_009ec5d0(e: &mut Engine, this: Ptr) -> Ptr {
 /// [`fn_009ec700`], then `operator delete` when bit 0 of `flags` is set.
 /// Returns `this`.
 pub fn fn_009ec640(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_009ec700(e, this);
+    e.call(0x009e_c700, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

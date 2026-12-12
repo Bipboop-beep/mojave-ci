@@ -169,7 +169,7 @@ pub fn muzzle_flash_scalar_deleting_destructor(
     this: Ptr<MuzzleFlash>,
     flags: u32,
 ) -> Ptr<MuzzleFlash> {
-    fn_009badc0(e, this);
+    e.call(0x009b_adc0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }

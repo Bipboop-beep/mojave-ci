@@ -33,8 +33,6 @@ const SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
 /// Copy of a `hkVector4` into a point (`004b4db0`, thiscall on the destination, one stack
 /// argument: the source).
 const COPY_VECTOR: u32 = 0x004b_4db0;
-/// The Havok cylinder's radius getter (`00d571a0`, answers it in `ST0`).
-const GET_CYLINDER_RADIUS: u32 = 0x00d5_71a0;
 /// `hkpCylinderShape` constructor (`00d57aa0`, `(block, a, b, radius, padding)`, RET 0x10) and
 /// the constructor `BuildDisplayGeometry` uses (`00d58510`, RET 0x14).
 const HKP_CYLINDER_CONSTRUCT: u32 = 0x00d5_7aa0;
@@ -200,7 +198,11 @@ pub fn bhk_cylinder_shape_copy_cinfo(e: &mut Engine, this: Ptr, cinfo: Ptr) {
     };
     e.call(COPY_VECTOR, &args![cinfo.addr() + 0x20, second]);
     let radius = if shape != 0 {
-        x87_quiet(e.call(GET_CYLINDER_RADIUS, &args![shape]).f32())
+        x87_quiet(typed_call!(
+            crate::havok::FAMILY,
+            0x00d5_71a0,
+            crate::havok::fields::hkp_cylinder_shape_get_cylinder_radius(e, crate::word_as(shape))
+        ))
     } else {
         0.0
     };

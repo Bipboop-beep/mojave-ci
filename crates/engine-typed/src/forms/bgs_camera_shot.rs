@@ -62,8 +62,6 @@ const CAMERA_IN_SOUND: u32 = 0x0103_2998;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TES_FORM_DESCRIPTOR: u32 = 0x0118_3028;
 const CAMERA_SHOT_DESCRIPTOR: u32 = 0x0118_6334;
-/// The save-side byte-swap test.
-const SAVE_SWAPS_ENDIAN: u32 = 0x0040_1500;
 /// The file's form type, chunk, next chunk, chunk size, word data, sized data and swap test.
 const FILE_FORM_TYPE: u32 = 0x0047_2660;
 const FILE_CHUNK_TYPE: u32 = 0x0047_26b0;
@@ -217,7 +215,15 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     e.call(FILE_CHUNK_DATA, &args![file, slot]);
                     e.mem.u32(slot.addr())
                 });
-                e.call(0x006e_cd40, &args![base + IMAGE_SPACE_FORM, id]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x006e_cd40,
+                    crate::ai::fields::write_u32_006ecd40(
+                        e,
+                        crate::word_as(base + IMAGE_SPACE_FORM),
+                        crate::word_as(id)
+                    )
+                );
             }
             _ => {}
         }
@@ -492,7 +498,12 @@ pub fn save(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     typed_call!(FAMILY, 0x0048_55a0, tesform::start_form(e, base));
     e.call(0x0048_91d0, &args![base + MODEL, CHUNK_MODL, CHUNK_MODT]);
-    if e.call(SAVE_SWAPS_ENDIAN, &args![]).bool() {
+    if (typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1500,
+        crate::forms::fields::read_u8_00401500(e)
+    ) != 0)
+    {
         typed_call!(FAMILY, 0x0058_c3c0, swap_data(e, Ptr::new(base + DATA)));
     }
     typed_call!(
@@ -505,7 +516,12 @@ pub fn save(e: &mut Engine, this: Ptr) {
             crate::word_as(DATA_SIZE)
         )
     );
-    if e.call(SAVE_SWAPS_ENDIAN, &args![]).bool() {
+    if (typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1500,
+        crate::forms::fields::read_u8_00401500(e)
+    ) != 0)
+    {
         typed_call!(FAMILY, 0x0058_c3c0, swap_data(e, Ptr::new(base + DATA)));
     }
     typed_call!(
@@ -660,7 +676,6 @@ const CAMERA_WORLD: u32 = 0x011e_0808;
 const PLAYER: u32 = 0x011d_ea3c;
 /// `1.0` (`double`).
 const ONE_DOUBLE: u32 = 0x0101_2070;
-const NODE_TRANSLATE: u32 = 0x0043_c490;
 /// Whether a point equals the one at its argument.
 const POINT_EQUALS: u32 = 0x0043_90c0;
 /// `NiMatrix3::TransformVertices` (cdecl, five words) and `TESObjectREFR::GetOrientation`.
@@ -873,7 +888,12 @@ pub fn init_camera(e: &mut Engine, this: Ptr, target: u32, blend_mode: u32) {
             0x0055_9450,
             leaf::word_at_0(e, base + CAMERA_NODE)
         );
-        let position = e.call(NODE_TRANSLATE, &args![node]).u32();
+        let position = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_c490,
+            crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(node))
+        )
+        .addr();
         if e.call(POINT_EQUALS, &args![position, ZERO_POINT]).bool() {
             let name = e.vcall(base + MODEL, 0x14, &args![]).u32();
             e.call(WARNING, &args![NO_POSITION_FORMAT, name]);
@@ -994,7 +1014,12 @@ pub fn update(e: &mut Engine, this: Ptr, time: u32) {
         0x0055_9450,
         leaf::word_at_0(e, base + CAMERA_NODE)
     );
-    let translate = e.call(NODE_TRANSLATE, &args![node]).u32();
+    let translate = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_c490,
+        crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(node))
+    )
+    .addr();
     copy_point(e, CAMERA_POSITION, translate);
     e.with_stack(0xc, |e, point| {
         let point = point.addr();
@@ -1053,7 +1078,11 @@ fn update_world(e: &mut Engine, this: Ptr, point: u32, time: u32) {
         let copy = copy.addr();
         copy_point(e, copy, point);
         // `0058ccd0`: whether the flags have bit 1.
-        if e.call(0x0058_ccd0, &args![this]).bool() {
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x0058_ccd0,
+            crate::forms::fields::read_u32_0058ccd0(e, crate::word_as(this))
+        ) {
             let by_target = typed_call!(FAMILY, 0x0058_d4f0, flag_4_clear(e, this))
                 && e.mem.u32(base + TARGET_REF) != 0
                 && e.mem.u32(base + LOCATION) == 2;
@@ -1183,13 +1212,21 @@ fn update_world(e: &mut Engine, this: Ptr, point: u32, time: u32) {
         *word = e.mem.u32(frustum + offset);
         offset += 4;
     }
-    let renderer = e.call(0x0043_c4b0, &args![]).u32();
+    let renderer = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_c4b0,
+        crate::cell_refs::fields::read_u32_0043c4b0(e)
+    );
     let width = typed_call!(
         crate::scene::FAMILY,
         0x004d_ee10,
         crate::scene::frame::renderer_width(e, crate::word_as(renderer))
     );
-    let renderer = e.call(0x0043_c4b0, &args![]).u32();
+    let renderer = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_c4b0,
+        crate::cell_refs::fields::read_u32_0043c4b0(e)
+    );
     let height = typed_call!(
         crate::scene::FAMILY,
         0x004d_ee70,

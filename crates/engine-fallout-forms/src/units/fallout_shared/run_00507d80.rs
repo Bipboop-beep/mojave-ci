@@ -80,7 +80,7 @@ pub fn fn_00507da0(
 ) -> f32 {
     let lower = e.call(0x008d_01e0, &args![this]).f32();
     let upper = e.call(0x0064_4930, &args![this]).f32();
-    let second_span = fn_00507e10(e, this);
+    let second_span = e.call(0x0050_7e10, &engine_core::args![this]).f32();
     let decay_span = e.call(0x006c_a4e0, &args![this]).f32();
     let first_span = e.call(0x0051_b8e0, &args![this]).f32();
     fn_005082b0(
@@ -163,7 +163,7 @@ pub fn fn_00507e30(
     );
     clamp_unit(e, s + 0x28);
 
-    let rate = fn_00508050(e, this);
+    let rate = e.call(0x0050_8050, &engine_core::args![this]).f32();
     let field = e.mem.f32(s + 0x4c);
     e.mem.set_f32(
         s + 0x4c,
@@ -174,7 +174,7 @@ pub fn fn_00507e30(
     e.mem
         .set_f32(s + 0x50, (rate * f64::from(step) + f64::from(field)) as f32);
 
-    let limit = fn_00508070(e, this);
+    let limit = e.call(0x0050_8070, &engine_core::args![this]).f32();
     let low = e
         .call(0x0040_4010, &args![limit.to_bits(), span.to_bits()])
         .f32();
@@ -184,7 +184,7 @@ pub fn fn_00507e30(
             .f32(),
     );
     let fourth = e.call(0x004e_3d00, &args![this]).f32();
-    let third = fn_00508070(e, this);
+    let third = e.call(0x0050_8070, &engine_core::args![this]).f32();
     let second = e.call(0x004a_0d90, &args![this]).f32();
     let first = e.call(0x0050_7b20, &args![this]).f32();
     let mapped = e
@@ -240,8 +240,8 @@ pub fn fn_00508090(
 ) -> f32 {
     let lower = e.call(0x009a_9350, &args![this]).f32();
     let upper = e.call(0x009a_7c40, &args![this]).f32();
-    let second_span = fn_00508100(e, this);
-    let decay_span = fn_00508120(e, this);
+    let second_span = e.call(0x0050_8100, &engine_core::args![this]).f32();
+    let decay_span = e.call(0x0050_8120, &engine_core::args![this]).f32();
     let first_span = e.call(0x0075_9450, &args![this]).f32();
     fn_005082b0(
         e,
@@ -284,7 +284,7 @@ pub fn fn_00508140(
 ) -> f32 {
     let lower = e.call(0x009c_dac0, &args![this]).f32();
     let upper = e.call(0x0051_b860, &args![this]).f32();
-    let second_span = fn_005081b0(e, this);
+    let second_span = e.call(0x0050_81b0, &engine_core::args![this]).f32();
     let decay_span = e.call(0x0063_9b20, &args![this]).f32();
     let first_span = e.call(0x009d_1b50, &args![this]).f32();
     fn_005082b0(

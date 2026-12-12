@@ -181,7 +181,7 @@ pub fn impact_mixer_init_footsteps(e: &mut Engine) {
 /// impact table reset (`00839dc0(1)`) and clears its 20 records (two words
 /// 0, the float `FLT_MAX`).
 pub fn fn_00839d30(e: &mut Engine) {
-    if fn_00839da0(e) {
+    if e.call(0x0083_9da0, &[]).bool() {
         return;
     }
     fn_00839dc0(e, 1);
@@ -1096,7 +1096,7 @@ struct WeaponSound {
 /// handles also get min/max distances from the sounds' bytes and the
 /// position again.
 pub fn fn_0083ac30(e: &mut Engine, weapon: u32, actor: u32, object: u32, first_person: u8) {
-    if !fn_00839da0(e) {
+    if !e.call(0x0083_9da0, &[]).bool() {
         return;
     }
     e.with_stack(0x18, |e, handles| {
@@ -1538,7 +1538,11 @@ fn jump_land_body(e: &mut Engine, actor: u32, material: u32, handle: u32) {
             .mem
             .u32(LANDING_SOUNDS.wrapping_add(row.wrapping_mul(0x28)));
         let player = e.global::<u32>(PLAYER);
-        if actor == player && fn_008397d0(e, Ptr::new(player)) != 0 {
+        if actor == player
+            && e.call(0x0083_97d0, &engine_core::args![Ptr::<()>::new(player)])
+                .u8()
+                != 0
+        {
             first_sound = sound(e, BABY_LAND);
         }
         let player = e.global::<u32>(PLAYER);
@@ -2141,7 +2145,7 @@ pub fn impact_mixer_play_weapon_block(
 /// `NiTPointerMap<int, unsigned int>`'s scalar deleting destructor (the map's name; thiscall, one
 /// word, `RET 4`): [`fn_0083b6b0`], then with flag bit 0 `operator delete`. Returns `this`.
 pub fn ni_t_pointer_map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0083b6b0(e, this);
+    e.call(0x0083_b6b0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE_00401030, &args![this]);
     }
@@ -2153,7 +2157,7 @@ pub fn ni_t_pointer_map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, fl
 /// destructor (the map's name; thiscall, one word, `RET 4`): [`fn_0083b710`], then with flag bit
 /// 0 `operator delete`. Returns `this`.
 pub fn ni_t_map_base_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0083b710(e, this);
+    e.call(0x0083_b710, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE_00401030, &args![this]);
     }

@@ -54,8 +54,6 @@ const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const CAST_SOURCE_TYPE: u32 = 0x0118_3028;
 /// The cast's target type descriptor (`.?AVTESObjectCELL@@`).
 const CAST_TARGET_TYPE: u32 = 0x0118_3fb4;
-/// `00464f30` (cdecl, one word): the key of a cell or form.
-const KEY_OF: u32 = 0x0046_4f30;
 /// `00853130` (`thiscall`, `RET 8`: key, the address of the value): a map lookup.
 const MAP_GET_AT: u32 = 0x0085_3130;
 /// `NiTMapBase<..>::SetAt` (`00844700`; `thiscall`, `RET 8`: key, value).
@@ -95,8 +93,6 @@ const INFO_NAV_MESH: u32 = 0x0069_0860;
 const FORM_GET_FILE: u32 = 0x0048_4e60;
 /// `TESFile::GetMaster` (`00471c20`; `ECX` only): bit 0 of the word at +0x3E8.
 const FILE_GET_MASTER: u32 = 0x0047_1c20;
-/// `00460340` (`ECX` only): whether bit 1 of the word at +8 of a form is set.
-const FORM_FLAG_2: u32 = 0x0046_0340;
 /// `00484020` (`thiscall`, `RET 4`, `tesform`): the comparison `006b6910` falls back on.
 const FORM_COMPARE: u32 = 0x0048_4020;
 /// `0047c850` (`ECX` only): returns 0 in AL.
@@ -158,8 +154,6 @@ const INFO_WRITE_DATA: u32 = 0x006b_48f0;
 const INFO_CONNECTIONS_SIZE: u32 = 0x006b_4e10;
 /// `006b4e80` (`thiscall`, `RET 4`: the buffer): writes a `NavMeshInfo`'s connection data.
 const INFO_WRITE_CONNECTIONS: u32 = 0x006b_4e80;
-/// `00401500` (no arguments): the byte at `011c54ba` that asks for byte-swapped words.
-const SWAP_BYTES: u32 = 0x0040_1500;
 /// `00408840` (cdecl, a float): a float result (ST0).
 const FLOAT_OF: u32 = 0x0040_8840;
 /// The location limit (a double) the info's float at +0x18 is checked against.
@@ -273,10 +267,18 @@ pub fn cast_cell(e: &mut Engine, this: Ptr) -> u32 {
 pub fn cell_key_of(e: &mut Engine, info: Ptr) -> u32 {
     let object = typed_call!(FAMILY, 0x006b_77b0, cast_cell(e, info));
     if object != 0 {
-        e.call(KEY_OF, &args![object]).u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0046_4f30,
+            crate::forms::fields::identity_00464f30(e, crate::word_as(object))
+        )
     } else {
         let word = e.mem.u32(info.addr() + 0xc);
-        e.call(KEY_OF, &args![word]).u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0046_4f30,
+            crate::forms::fields::identity_00464f30(e, crate::word_as(word))
+        )
     }
 }
 
@@ -291,7 +293,11 @@ pub fn interior_array(e: &mut Engine, this: Ptr, cell: Ptr) -> u32 {
         if !map_get(e, this.addr() + 0x2c, 0, inner_slot) {
             return 0;
         }
-        let cell_key = e.call(KEY_OF, &args![cell]).u32();
+        let cell_key = typed_call!(
+            crate::forms::FAMILY,
+            0x0046_4f30,
+            crate::forms::fields::identity_00464f30(e, crate::word_as(cell))
+        );
         let inner = e.mem.u32(inner_slot);
         if !map_get(e, inner, cell_key, array_slot) {
             return 0;
@@ -1223,7 +1229,12 @@ pub fn check_map(e: &mut Engine, this: Ptr) {
 /// slot +0xC8 with 0 and stops. Then, for each info whose navmesh pointer (`00690860`) is set, a
 /// navmesh with form flag 2 and without flag 0x20 gets `006986d0`; then `CheckMap`. Returns 1.
 pub fn update(e: &mut Engine, this: Ptr) -> u8 {
-    if e.call(FORM_FLAG_2, &args![this]).u8() == 0 {
+    if u8::from(typed_call!(
+        crate::forms::FAMILY,
+        0x0046_0340,
+        crate::forms::fields::read_u32_00460340(e, crate::word_as(this))
+    )) == 0
+    {
         return 1;
     }
     let list: u32 = e.global(FORM_LIST);
@@ -1288,7 +1299,12 @@ pub fn update(e: &mut Engine, this: Ptr) -> u8 {
             let info = e.mem.u32(value2);
             if e.call(INFO_NAV_MESH, &args![info, mesh]).u8() != 0 {
                 let nav_mesh = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, mesh));
-                if e.call(FORM_FLAG_2, &args![nav_mesh]).u8() != 0 {
+                if u8::from(typed_call!(
+                    crate::forms::FAMILY,
+                    0x0046_0340,
+                    crate::forms::fields::read_u32_00460340(e, crate::word_as(nav_mesh))
+                )) != 0
+                {
                     let nav_mesh = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, mesh));
                     if !typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, nav_mesh)) {
                         let nav_mesh =
@@ -1354,7 +1370,12 @@ pub fn save(e: &mut Engine, this: Ptr) {
             let info = e.mem.u32(value2);
             let id = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, info));
             e.mem.set_u32(word, id);
-            if e.call(SWAP_BYTES, &args![]).u8() != 0 {
+            if typed_call!(
+                crate::forms::FAMILY,
+                0x0040_1500,
+                crate::forms::fields::read_u8_00401500(e)
+            ) != 0
+            {
                 typed_call!(
                     crt::FAMILY,
                     0x0040_1080,

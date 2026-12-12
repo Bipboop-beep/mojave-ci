@@ -27,7 +27,6 @@ const TELEPORT_DOOR_SEARCH_DESTRUCT: u32 = 0x006f_3460;
 const WORD_ELEMENT: u32 = 0x0087_7a30;
 const LAST_WORD_ELEMENT: u32 = 0x006f_2270;
 const FIRST_LINK_ELEMENT: u32 = 0x006a_1420;
-const LOCATION_DESTRUCT: u32 = 0x004f_f7e0;
 const LOCATION_RESOLVE: u32 = 0x006d_e250;
 const LOCATION_GET_BEST_NAVMESH_INFO: u32 = 0x006d_d540;
 const NODE_LOCATION: u32 = 0x0071_7e50;
@@ -530,8 +529,16 @@ pub fn build_nav_mesh_info_path_in_space(
         if !e.call(LOCATION_RESOLVE, &args![start]).bool()
             || !e.call(LOCATION_RESOLVE, &args![goal]).bool()
         {
-            e.call(LOCATION_DESTRUCT, &args![goal]);
-            e.call(LOCATION_DESTRUCT, &args![start]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004f_f7e0,
+                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(goal))
+            );
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004f_f7e0,
+                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(start))
+            );
             return false;
         }
         let search = f.at(-0x20cc);
@@ -580,8 +587,16 @@ pub fn build_nav_mesh_info_path_in_space(
             e.call(DOOR_SCRAP_ARRAY_DESTRUCT, &args![doors]);
             e.call(INFO_SCRAP_ARRAY_DESTRUCT, &args![infos]);
             e.call(INFO_SEARCH_DESTRUCT, &args![search]);
-            e.call(LOCATION_DESTRUCT, &args![goal]);
-            e.call(LOCATION_DESTRUCT, &args![start]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004f_f7e0,
+                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(goal))
+            );
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004f_f7e0,
+                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(start))
+            );
             result
         };
         if failed {

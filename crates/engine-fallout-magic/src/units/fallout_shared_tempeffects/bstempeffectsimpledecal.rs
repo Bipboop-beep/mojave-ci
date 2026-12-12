@@ -628,7 +628,7 @@ pub fn bstempeffectsimpledecal_scalar_deleting_destructor(
     this: Ptr<Decal>,
     flags: u32,
 ) -> Ptr<Decal> {
-    bstempeffectsimpledecal_destructor(e, this);
+    e.call(0x0068_b080, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(SIZED_DELETE, &args![this, OBJECT_SIZE]);
     }
@@ -1271,7 +1271,10 @@ pub fn bstempeffectsimpledecal_finalize_geometry(e: &mut Engine, this: Ptr<Decal
                 let scale = e.get(this, Decal::fParallaxOcclusionScale);
                 e.call(LIGHTING_SET_PARALLAX_SCALE, &args![lighting, scale]);
                 let passes = e.get(this, Decal::ucParallaxOcclusionMaxPasses) as f32;
-                fn_0068c8b0(e, Ptr::new(lighting), passes);
+                e.call(
+                    0x0068_c8b0,
+                    &engine_core::args![Ptr::<()>::new(lighting), passes],
+                );
             }
         }
         e.call(SHADER_SET_FLAG, &args![lighting, 0x1bu32, 1u32]);
@@ -1334,7 +1337,7 @@ pub fn bstempeffectsimpledecal_finalize_geometry(e: &mut Engine, this: Ptr<Decal
 
     // Name the shape.
     let name = if e.get(this, Decal::bPermanent) {
-        fn_0068c8d0(e)
+        e.call(0x0068_c8d0, &[]).u32()
     } else {
         e.call(TRANSIENT_NAME_WORD_GETTER, &args![]).u32()
     };
@@ -2512,7 +2515,7 @@ pub fn fn_0068eb30(e: &mut Engine, this: Ptr) {
 /// PDB name of this address): the destructor, then `operator delete` when
 /// bit 0 of `flags` is set.
 pub fn fn_0068eb50(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0068eb30(e, this);
+    e.call(0x0068_eb30, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(RUNTIME_DELETE, &args![this]);
     }

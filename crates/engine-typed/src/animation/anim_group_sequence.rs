@@ -50,7 +50,6 @@ const SEQUENCE_ANIM_GROUP: u32 = 0x74;
 const ID_TAG_SIZE: u32 = 0x14;
 /// The save/load object and its methods: a version byte, a write and a read of bytes.
 const SAVE_LOAD_OBJECT: u32 = 0x011d_e45c;
-const SAVE_LOAD_VERSION: u32 = 0x008d_f040;
 const SAVE_LOAD_WRITE: u32 = 0x0085_79b0;
 const SAVE_LOAD_READ: u32 = 0x0085_79e0;
 const FIXED_STRING_CHARS: u32 = 0x0043_b1b0;
@@ -105,7 +104,11 @@ fn drop_interpolator(e: &mut Engine, this: u32, index: u32) {
 /// The version byte of the save/load object.
 fn save_load_version(e: &mut Engine) -> u8 {
     let object = e.mem.u32(SAVE_LOAD_OBJECT);
-    e.call(SAVE_LOAD_VERSION, &args![object]).u8()
+    typed_call!(
+        crate::ai::FAMILY,
+        0x008d_f040,
+        crate::ai::fields::read_u8_008df040(e, crate::word_as(object))
+    )
 }
 
 /// Writes or reads `size` bytes at `at` through the save/load object.

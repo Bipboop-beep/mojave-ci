@@ -65,7 +65,6 @@ const SOUND_PLAY: u32 = 0x00ad_8830;
 const SOUND_IS_VALID: u32 = 0x00ad_8ce0;
 const SOUND_STOP: u32 = 0x00ad_88f0;
 const SOUND_RELEASE: u32 = 0x00ad_8d10;
-const SETTING_WORD: u32 = 0x0040_df90;
 const INTERFACE_IS_IN_MENU_MODE: u32 = 0x0070_2360;
 
 /// Stand-in addresses that vtables hold (never called by address from the code).
@@ -489,7 +488,6 @@ fn update_advances_starts_and_finishes_the_effect() {
         answer(e, EFFECT_TARGET, target_object);
         answer(e, TARGET_REFERENCE, 0x7000);
         answer(e, SETTING_GETTER, 0x5500);
-        answer(e, SETTING_WORD, 1);
         answer(e, EFFECT_REAL_DURATION, 10.0f32.to_bits());
         answer(e, EFFECT_REAL_NOW, c.f32(1).to_bits());
         // fn_00804cd0 stops at once: no sound id.
@@ -742,7 +740,6 @@ const SAVE_VERSION: u32 = 0x008d_f040;
 const USE_BLOCKS: u32 = 0x0086_2110;
 const SETTING_VALUE_ADDRESS: u32 = 0x0040_8d60;
 const FORM_LOOKUP: u32 = 0x0048_39c0;
-const MESSAGE: u32 = 0x005b_5e40;
 const SAVE_WARNING: u32 = 0x0084_5cc0;
 const SAVE_DATA: u32 = 0x0086_5e50;
 const SAVE_FORM_ID: u32 = 0x0086_5db0;
@@ -898,7 +895,6 @@ pub(super) fn save_world(e: &mut Engine, version: u8, blocks: bool) {
     });
     e.register(LIST_INSERT_FRONT, |_, _| ret(0));
     answer(e, HIT_SET_EFFECT, 0);
-    answer(e, MESSAGE, 0);
     answer(e, SAVE_WARNING, 0);
     let form = object(e, &[(0x130, NAME_130)]);
     e.mem.set_u32(FORM, form);

@@ -1403,7 +1403,10 @@ pub fn maneuver_decision(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) 
                 group = 5;
                 let _allowed = fn_009cfbd0(e, this, 4);
                 let style = style_of(e, this);
-                let high = fn_009cdac0(e, Ptr::new(style)).to_bits();
+                let high = e
+                    .call(0x009c_dac0, &engine_core::args![Ptr::<()>::new(style)])
+                    .f32()
+                    .to_bits();
                 let low = style_float(e, this, STYLE_DODGE_MIN_639B20);
                 duration = random_between(e, low, high);
             }
@@ -1411,14 +1414,20 @@ pub fn maneuver_decision(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) 
                 group = 6;
                 let _allowed = fn_009cfbd0(e, this, 8);
                 let style = style_of(e, this);
-                let high = fn_009cdac0(e, Ptr::new(style)).to_bits();
+                let high = e
+                    .call(0x009c_dac0, &engine_core::args![Ptr::<()>::new(style)])
+                    .f32()
+                    .to_bits();
                 let low = style_float(e, this, STYLE_DODGE_MIN_639B20);
                 duration = random_between(e, low, high);
             }
             _ => {
                 let high = style_float(e, this, STYLE_DODGE_69EF80);
                 let style = style_of(e, this);
-                let low = fn_009cdae0(e, Ptr::new(style)).to_bits();
+                let low = e
+                    .call(0x009c_dae0, &engine_core::args![Ptr::<()>::new(style)])
+                    .f32()
+                    .to_bits();
                 duration = random_between(e, low, high);
             }
         }
@@ -2043,7 +2052,7 @@ pub fn select_power_attack(
             return 0xff;
         }
         let controller = controller_of(e, this);
-        if !fn_009cefb0(e, controller) {
+        if !e.call(0x009c_efb0, &engine_core::args![controller]).bool() {
             let controller = controller_of(e, this);
             e.call(DETERMINE_POWER_ATTACK_DELTAS, &args![controller]);
         }

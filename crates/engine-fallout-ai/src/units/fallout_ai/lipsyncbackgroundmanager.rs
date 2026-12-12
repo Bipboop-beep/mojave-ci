@@ -287,7 +287,7 @@ pub fn lock_free_map_increment_count(e: &mut Engine, this: Ptr) {
 /// (`00905c30`), then `operator delete(this)` when bit 0 of `flags` is set.
 /// Returns `this`.
 pub fn lip_task_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00905c30(e, this);
+    e.call(0x0090_5c30, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -325,7 +325,7 @@ pub fn fn_00905e50(e: &mut Engine, this: Ptr) {
                 });
             });
         }
-        fn_00906110(e, iterator);
+        e.call(0x0090_6110, &engine_core::args![iterator]);
     });
     e.call(MAP_AFTER_CANCEL, &args![this]);
 }
@@ -547,7 +547,7 @@ pub fn lip_task_map_iterator_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00906110(e, this);
+    e.call(0x0090_6110, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

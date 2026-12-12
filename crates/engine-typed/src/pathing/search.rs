@@ -80,7 +80,6 @@ const SCRAP_ALIGNMENT: u32 = 0x010a_2720;
 
 /// Callees.
 const SCRAP_ALLOCATE: u32 = 0x00aa_54a0;
-const REQUEST_RADIUS: u32 = 0x009b_0bd0;
 const LIST_ELEMENT: u32 = 0x005e_eda0;
 const IS_FULL: u32 = 0x0043_8b90;
 const GROWN_SIZE: u32 = 0x009a_3910;
@@ -93,8 +92,6 @@ const TRIANGLE_ARRAY_DESTRUCT: u32 = 0x0069_cd40;
 /// `BSTaskletData`'s vtable (`0106c814`) and `BSWin32TaskletData`'s (`0106c800`).
 const TASKLET_DATA_VTABLE: u32 = 0x0106_c814;
 const WIN32_TASKLET_DATA_VTABLE: u32 = 0x0106_c800;
-/// The tasklet data's member constructor (`0044dee0`).
-const TASKLET_MEMBER_CTOR: u32 = 0x0044_dee0;
 /// The thread data (`00c85750`) and its heap's allocate (`005e0ad0`).
 const THREAD_DATA: u32 = 0x00c8_5750;
 /// A cache object's vtable (`0106d4bc`) and its base constructor (`004968b0`).
@@ -102,8 +99,6 @@ const CACHE_VTABLE: u32 = 0x0106_d4bc;
 /// The next capacity (`009a3910`) and the resize (`009f6540`) of `006f31f0`'s push.
 const NEXT_CAPACITY: u32 = 0x009a_3910;
 const RESIZE: u32 = 0x009f_6540;
-/// The 0x28-byte element destructor of `006ac010` (`004ff7e0`).
-const ELEMENT_28_DESTRUCT: u32 = 0x004f_f7e0;
 /// `NavMeshSearchSLPoint`'s vtable (`0106b96c`) and its base constructor (`006a6a40`); the location
 /// member's constructor (`006dcbb0`) is `location::new`.
 const SL_POINT_SEARCH_VTABLE: u32 = 0x0106_b96c;
@@ -301,9 +296,17 @@ pub fn is_goal(e: &mut Engine, this: Ptr<AStarSearch>, node: Ptr) -> bool {
                 );
                 // One operation on two floats: plain `f32`.
                 let zz = e.get(difference, NiPoint3::z) * e.get(difference, NiPoint3::z);
-                let t = e.call(REQUEST_RADIUS, &args![request]).f64();
+                let t = f64::from(typed_call!(
+                    crate::ai::FAMILY,
+                    0x009b_0bd0,
+                    crate::ai::fields::read_f32_009b0bd0(e, crate::word_as(request))
+                ));
                 let quarter = double_global(e, QUARTER);
-                let t2 = e.call(REQUEST_RADIUS, &args![request]).f64();
+                let t2 = f64::from(typed_call!(
+                    crate::ai::FAMILY,
+                    0x009b_0bd0,
+                    crate::ai::fields::read_f32_009b0bd0(e, crate::word_as(request))
+                ));
                 // FLD xy; FCOMPP against the limit: on when below.
                 let below = if float_precision() {
                     within_radius::<f32>(xy, t, quarter, t2)
@@ -647,7 +650,16 @@ pub fn remove_entries_12(e: &mut Engine, array: Ptr<SimpleArray>, index: u32, co
     let tail = e.call(0x0042_f5a0, &args![remaining, count]).u32();
     let offset = index.wrapping_mul(12);
     let gap = e.get(array, SimpleArray::data).wrapping_add(offset);
-    e.call(0x0072_ba80, &args![array, gap, count]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0072_ba80,
+        crate::interface::fields::ignore_0072ba80(
+            e,
+            crate::word_as(array),
+            crate::word_as(gap),
+            crate::word_as(count)
+        )
+    );
 
     let data = e.get(array, SimpleArray::data);
     let tail_index = e.get(array, SimpleArray::size).wrapping_sub(tail);
@@ -1070,7 +1082,11 @@ pub fn win32_tasklet_data_new(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(base, WIN32_TASKLET_DATA_VTABLE);
     e.mem.set_u32(base + 8, 0);
     e.mem.set_u8(base + 0xc, 1);
-    e.call(TASKLET_MEMBER_CTOR, &args![base + 0x10]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0044_dee0,
+        crate::forms::fields::construct_zero_word(e, crate::word_as(base + 0x10))
+    );
     this
 }
 
@@ -1421,7 +1437,11 @@ pub fn construct_small_elements(e: &mut Engine, _this: Ptr, elements: u32, count
 /// A 0x28-byte element's scalar deleting destructor (`thiscall(this, flags) -> this`):
 /// `004ff7e0(this)`, then `00401030(this)` when bit 0 of `flags` is set.
 pub fn element_28_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(ELEMENT_28_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_f7e0,
+        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }

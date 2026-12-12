@@ -1818,7 +1818,9 @@ pub fn fn_005eb800(e: &mut Engine, this: Ptr, actor: u32, flag: u8) {
                 let player = e.mem.u32(PLAYER);
                 if e.call(PLAYER_COUNT_5A4910, &args![player]).i32() > 0 {
                     let player = e.mem.u32(PLAYER);
-                    let mut item_node = fn_005eb7e0(e, Ptr::new(player));
+                    let mut item_node = e
+                        .call(0x005e_b7e0, &engine_core::args![Ptr::<()>::new(player)])
+                        .u32();
                     while item_node != 0 {
                         let item_slot =
                             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, item_node));

@@ -296,7 +296,6 @@ const BS_STRISTR: u32 = 0x004b_75a0;
 const REFERENCE_SKIPPED: u32 = 0x0058_6210;
 const ADJUST_MAP_MARKER_COORD: u32 = 0x0058_8e40;
 const ADJUST_FOR_NORTH_ROTATION: u32 = 0x0055_5b10;
-const PATHING_LOCATION_DESTRUCT: u32 = 0x004f_f7e0;
 const FORM_TEXT: u32 = 0x0058_6440;
 const QUEST_TARGET_GET_REFERENCE: u32 = 0x0061_01b0;
 const OBJECTIVE_TARGETS: u32 = 0x007d_6bb0;
@@ -335,7 +334,6 @@ const MENU_RENDER_TEMPLATE: u32 = 0x00a1_ddb0;
 const LIST_ADD_TAIL: u32 = 0x0090_5820;
 const REFR_GET_INTERIOR: u32 = 0x0057_5d10;
 const LOCAL_MAP_READY: u32 = 0x0076_b610;
-const REFERENCE_SKIPPED_A: u32 = 0x0047_7ba0;
 const REFERENCE_SKIPPED_B: u32 = 0x0057_b4b0;
 const DOOR_SKIPPED: u32 = 0x0051_7fd0;
 const CELL_GET_SEEN_VALUE: u32 = 0x0055_6870;
@@ -348,7 +346,6 @@ const PLAYER_GET_CURRENT_TARGET_LIST: u32 = 0x0095_2ba0;
 const VALUE_ADD_ACTION_TILE: u32 = 0x00a0_9130;
 const VALUE_ADD_ACTION_FLOAT: u32 = 0x00a0_9080;
 const VALUE_CALCULATE: u32 = 0x00a0_9410;
-const PLAYER_COMPANIONS: u32 = 0x005e_b7e0;
 const PLAYER_BUILD_PATH_TO_TARGET: u32 = 0x0095_2d60;
 const TELEPORT_PATH_CONSTRUCT: u32 = 0x006f_48b0;
 const TELEPORT_PATH_DESTRUCT: u32 = 0x006f_4930;
@@ -928,7 +925,11 @@ pub fn map_menu_calculate_player_marker_space(
                         Ptr::<pathing::layout::PathingLocation>::new(made)
                     )
                 );
-                e.call(PATHING_LOCATION_DESTRUCT, &args![temporary]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x004f_f7e0,
+                    crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(temporary))
+                );
                 let root = field(e, at, ROOT_SPACE);
                 if e.call(0x006d_e250, &args![Ptr::<()>::new(location)]).bool()
                     && root != 0
@@ -936,11 +937,19 @@ pub fn map_menu_calculate_player_marker_space(
                     && texts_agree(e, at, marker)
                 {
                     found = marker;
-                    e.call(PATHING_LOCATION_DESTRUCT, &args![location]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x004f_f7e0,
+                        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+                    );
                     break;
                 }
             }
-            e.call(PATHING_LOCATION_DESTRUCT, &args![location]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004f_f7e0,
+                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+            );
             node = next(e, node);
         }
     });
@@ -2532,8 +2541,11 @@ fn add_door_marker(e: &mut Engine, at: u32, reference: u32) {
         0
     };
     let position = position(e, reference);
-    if e.call(REFERENCE_SKIPPED_A, &args![reference]).bool()
-        || e.call(REFERENCE_SKIPPED_B, &args![reference]).bool()
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0047_7ba0,
+        crate::forms::fields::read_u32_00477ba0(e, crate::word_as(reference))
+    ) || e.call(REFERENCE_SKIPPED_B, &args![reference]).bool()
         || door == 0
         || e.call(DOOR_SKIPPED, &args![door]).bool()
     {
@@ -2919,7 +2931,11 @@ fn follow_marker(e: &mut Engine, label: u32, marker: u32) {
 pub fn map_menu_update_companion_markers(e: &mut Engine, this: Ptr) {
     let at = this.addr();
     let player = e.mem.u32(PLAYER);
-    let mut node = e.call(PLAYER_COMPANIONS, &args![player]).u32();
+    let mut node = typed_call!(
+        crate::forms::FAMILY,
+        0x005e_b7e0,
+        crate::forms::fields::member_address_005eb7e0(e, crate::word_as(player))
+    );
     while node != 0 {
         let companion = item(e, node);
         e.with_stack(0x38, |e, path| {

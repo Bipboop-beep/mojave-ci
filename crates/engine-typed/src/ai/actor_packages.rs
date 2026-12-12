@@ -79,9 +79,6 @@ const DOORS_GLOBAL: u32 = 0x011d_df38;
 const MODEL_LOADER: u32 = 0x011c_3b3c;
 const BUILD_KF_FILE_LIST: u32 = 0x0044_7330;
 const ANIM_GROUP_TABLE: u32 = 0x0119_77e0;
-/// The extra data list of a reference (`005d43c0`) and the script action flag's set (`005ac750`,
-/// `cdecl`, overridable).
-const GET_EXTRA_LIST: u32 = 0x005d_43c0;
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
 /// The type descriptors `__RTDynamicCast` is given for the back-up package.
 const TYPE_TES_PACKAGE: u32 = 0x0118_46a0;
@@ -163,7 +160,11 @@ fn new_package(e: &mut Engine, kind: i32) -> u32 {
 /// The new package installed: `00984f60` with `flag`, the process's slot 0x28, then the actor's
 /// slot 0x2f4 with the package, 1 and 1.
 fn install_package(e: &mut Engine, actor: u32, package: u32, flag: u32) {
-    e.call(0x0098_4f60, &args![package, flag]);
+    typed_call!(
+        FAMILY,
+        0x0098_4f60,
+        super::fields::write_u32_00984f60(e, crate::word_as(package), crate::word_as(flag))
+    );
     let process = acquire(e, actor);
     e.vcall(process, 0x28, &[]);
     e.vcall(actor, 0x2f4, &args![package, 1u32, 1u32]);
@@ -570,7 +571,11 @@ fn change_package(e: &mut Engine, this: Ptr) {
             }
         }
         if follower != 0 {
-            let list = e.call(GET_EXTRA_LIST, &args![follower]).u32();
+            let list = typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_43c0,
+                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(follower))
+            );
             typed_call!(
                 extra_data::FAMILY,
                 0x0042_2690,
@@ -609,14 +614,25 @@ fn change_package(e: &mut Engine, this: Ptr) {
     let process = acquire(e, actor);
     let new = e.vcall(process, 0x22c, &[]).u32();
     if editor != 0 && new != editor {
-        let list = e.call(GET_EXTRA_LIST, &args![actor]).u32();
+        let list = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+        );
         e.call(SET_ACTION_FLAG, &args![editor, list, 0x800u32]);
         let process = acquire(e, actor);
         e.vcall(process, 0x59c, &args![actor, editor]);
         let process = acquire(e, actor);
         e.vcall(process, 0x5a8, &args![0u32]);
     }
-    if old != 0 && (package_type(e, old) == 4 || e.call(0x0044_1b00, &args![old]).bool()) {
+    if old != 0
+        && (package_type(e, old) == 4
+            || typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_1b00,
+                crate::cell_refs::fields::read_u32_00441b00(e, crate::word_as(old))
+            ))
+    {
         let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, actor));
         typed_call!(
             crate::dispatch::FAMILY,

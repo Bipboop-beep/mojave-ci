@@ -139,7 +139,6 @@ const NI_COLOR_DEFAULT_CONSTRUCT: u32 = 0x004a_7800;
 const TEXTURE_SET_CONSTRUCT: u32 = 0x0059_22e0;
 const TEXTURE_SET_SET_PATH: u32 = 0x0059_2cc0;
 const LAND_TEXTURE_CONSTRUCT: u32 = 0x0054_0c50;
-const LAND_TEXTURE_SET_TEXTURE_SET: u32 = 0x0098_4f60;
 const DATA_HANDLER_ADD_TEXTURE_SET: u32 = 0x0051_0130;
 const SETTING_GET_FLOAT_ADDRESS: u32 = 0x0040_3e20;
 const TEXTURE_MAP_CONSTRUCT: u32 = 0x00a6_9e00;
@@ -158,7 +157,6 @@ const FILE_GET_ACTIVE: u32 = 0x0047_1d60;
 const FILE_GET_THREAD_SAFE_FILE: u32 = 0x0047_39b0;
 const FILE_FIND_FORM: u32 = 0x0047_34d0;
 const FILE_SET_OFFSET: u32 = 0x0047_23a0;
-const FILE_RECORD_OFFSET: u32 = 0x0046_7bb0;
 const SWAP_WORD: u32 = 0x0050_3210;
 const DISABLE_WARNINGS: u32 = 0x0043_b2b0;
 const LAND_DEFAULT_HEIGHT: u32 = 0x0053_a550;
@@ -167,7 +165,6 @@ const LAND_FLUSH_WARNINGS: u32 = 0x0053_a940;
 const LAND_QUADRANT_EXTENTS: u32 = 0x0053_f390;
 const LAND_BUILD_FOLLOW_UPS: [u32; 3] = [0x0053_bc10, 0x0053_aeb0, 0x0053_9960];
 const LAND_BASE_HEIGHT: u32 = 0x0049_db00;
-const RENDERER_GET: u32 = 0x0043_c4b0;
 const GEOMETRY_GET_POSITIONS: u32 = 0x0049_ec60;
 const GEOMETRY_GET_NORMALS: u32 = 0x004a_8030;
 const GEOMETRY_GET_COLORS: u32 = 0x004a_8050;
@@ -219,7 +216,6 @@ const HAVOK_REFERENCED_OBJECT_VTABLE: u32 = 0x0102_e378;
 const HAVOK_MOPP_CODE_VTABLE: u32 = 0x0102_e368;
 const MOPP_MEMBER_CONSTRUCT_A: u32 = 0x0062_40d0;
 const MOPP_ARRAY_SET_SIZE: u32 = 0x0054_0750;
-const MOPP_MEMBER_FINISH: u32 = 0x0054_07b0;
 const MOPP_ARRAY_DESTRUCT: u32 = 0x0054_08e0;
 
 const PHYSICS_OBJECT_ADD_BODY: u32 = 0x0053_80d0;
@@ -236,7 +232,6 @@ const CELL_SLOT_SAVE_CHECK: u32 = 0x110;
 const CHILD_CELL_PARENT_SLOT: u32 = 0;
 const CELL_SLOT_MARK: u32 = 0xc8;
 
-const IS_BIG_ENDIAN: u32 = 0x0040_1500;
 const LAND_LOAD_FOR_SAVE: u32 = 0x0053_db20;
 const LAND_LAYER_OPACITY: u32 = 0x0053_a830;
 const INT_ABS: u32 = 0x00ec_7d40;
@@ -617,9 +612,14 @@ pub fn tes_object_land_initialize_statics(e: &mut Engine) {
         };
         e.set_global(DEFAULT_LAND_TEXTURE, land_texture);
         let texture_set = e.global::<u32>(DEFAULT_TEXTURE_SET);
-        e.call(
-            LAND_TEXTURE_SET_TEXTURE_SET,
-            &args![land_texture, texture_set],
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0098_4f60,
+            crate::ai::fields::write_u32_00984f60(
+                e,
+                crate::word_as(land_texture),
+                crate::word_as(texture_set)
+            )
         );
 
         // The diffuse texture of the set (slot 0x90 of the base at +0x30) goes into a smart
@@ -2108,7 +2108,11 @@ pub fn tes_object_land_load_vertices_into_arrays(e: &mut Engine, this: u32) -> b
         offset = if failed {
             0
         } else {
-            e.call(FILE_RECORD_OFFSET, &args![file]).u32()
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0046_7bb0,
+                crate::forms::fields::read_u32_00467bb0(e, crate::word_as(file))
+            )
         };
     } else {
         let world_space = typed_call!(FAMILY, 0x0053_40b0, fn_005340b0(e, this));
@@ -2791,7 +2795,11 @@ pub fn fn_005374f0(e: &mut Engine, this: u32) {
                             as i32
                             <= 5;
                     if accepted {
-                        let renderer = e.call(RENDERER_GET, &[]).u32();
+                        let renderer = typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x0043_c4b0,
+                            crate::cell_refs::fields::read_u32_0043c4b0(e)
+                        );
                         let task = typed_call!(FAMILY, 0x0053_7bd0, fn_00537bd0(e, scheduler));
                         e.vcall(
                             renderer,
@@ -2880,7 +2888,11 @@ pub fn fn_005374f0(e: &mut Engine, this: u32) {
 
 /// Whether the save writer targets a big-endian file (`00401500`).
 fn is_big_endian(e: &mut Engine) -> bool {
-    e.call(IS_BIG_ENDIAN, &args![]).bool()
+    (typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1500,
+        crate::forms::fields::read_u8_00401500(e)
+    ) != 0)
 }
 
 // Typed from 00537b10
@@ -3554,7 +3566,15 @@ pub fn fn_00538d70(e: &mut Engine, this: u32) -> u32 {
         leaf::same_word(e, this.wrapping_add(0x2c))
     );
     typed_call!(FAMILY, 0x0053_8f40, fn_00538f40(e, this.wrapping_add(0x10)));
-    e.call(MOPP_MEMBER_FINISH, &args![this.wrapping_add(0x2c), 2u32]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_07b0,
+        crate::cell_refs::fields::write_u8_005407b0(
+            e,
+            crate::word_as(this.wrapping_add(0x2c)),
+            crate::word_as(2u32)
+        )
+    );
     this
 }
 

@@ -110,8 +110,6 @@ const DISPEL_DATA_CONSTRUCT: u32 = 0x0082_4340;
 /// Lists (thiscall): the removal of an item (its address), and the address `+4`.
 const LIST_REMOVE: u32 = 0x0090_5330;
 const ADDRESS_PLUS_4: u32 = 0x0071_7e50;
-/// The float at `+0xc4` (an alchemy item's addiction chance, `ST0`) and a magic item's name.
-const ADDICTION_CHANCE: u32 = 0x0064_4a50;
 const MAGIC_ITEM_NAME: u32 = 0x0040_8da0;
 /// The RTTI type descriptors beside the family's.
 const TYPE_REFERENCE: u32 = 0x0118_41cc;
@@ -1049,7 +1047,11 @@ pub fn check_addiction(e: &mut Engine, this: Ptr<MagicTarget>, item: u32) -> boo
     if item == 0 {
         return false;
     }
-    let chance = e.call(ADDICTION_CHANCE, &args![item]).f32();
+    let chance = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_4a50,
+        crate::forms::fields::read_f32_00644a50(e, crate::word_as(item))
+    );
     let chance = x87_quiet_bits(chance.to_bits());
     if alchemy_item::addiction(e, Ptr::new(item)) == 0
         || x87_load32(chance) == e.mem.f64(ZERO_DOUBLE)

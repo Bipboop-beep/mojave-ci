@@ -27,9 +27,6 @@ const OBJECT_COUNT: u32 = 0x22;
 const OBJECT_TABLE: u32 = 0x0118_c360;
 /// `004f15a0` (`ECX`, one stack word: the form type); JIP LN may replace it.
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
-/// `00401290` (`ECX`, one stack word): a shared `return true` body some vtables use as their editor
-/// id setter, and JohnnyGuitar NVSE's seam at the call `0x58D7BC`.
-const SHARED_RETURN_TRUE: u32 = 0x0040_1290;
 const EDITOR_ID: u32 = 0x0103_2da4;
 const JG_SEAM: u32 = 0x0058_d7bc;
 /// `TESFile`'s form type (`00472660`), chunk (`004726b0`), sized data (`00472890`) and next
@@ -94,7 +91,15 @@ pub fn constructor(e: &mut Engine, this: Ptr) -> Ptr {
         tesform::set_form_id(e, this.addr(), 0x31, true)
     );
     if e.site(JG_SEAM, &[this.addr(), EDITOR_ID]).is_none() {
-        e.call(SHARED_RETURN_TRUE, &args![this, EDITOR_ID]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0040_1290,
+            crate::ai::fields::constant_00401290(
+                e,
+                crate::word_as(this),
+                crate::word_as(EDITOR_ID)
+            )
+        );
     }
     typed_call!(FAMILY, 0x0058_d840, clear(e, this));
     this

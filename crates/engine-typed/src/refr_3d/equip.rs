@@ -64,15 +64,22 @@ pub fn fn_00571760(e: &mut Engine, this: Ptr, item: u32) {
             e.call(0x004a_b750, &args![biped, item, slots]);
         }
         biped = e.call(0x0095_0b00, &args![player, 0u32]).u32();
-        if e.call(0x004a_d010, &args![item]).bool()
-            && me == e.global::<u32>(GLOBAL_PLAYER)
+        if typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_d010,
+            crate::cell_refs::fields::read_u8_004ad010(e, crate::word_as(item))
+        ) && me == e.global::<u32>(GLOBAL_PLAYER)
             && (!typed_call!(
                 crate::game_update::FAMILY,
                 0x004a_d030,
                 crate::game_update::readers::biped_flag_2000(e, crate::word_as(item))
             ) || has_effect)
         {
-            let hook = e.call(0x0050_4e60, &args![item]).u32();
+            let hook = typed_call!(
+                crate::forms::FAMILY,
+                0x0050_4e60,
+                crate::forms::fields::member_address_00504e60(e, crate::word_as(item))
+            );
             typed_call!(
                 crate::interface::FAMILY,
                 0x0070_9c20,
@@ -149,7 +156,13 @@ pub fn fn_00571760(e: &mut Engine, this: Ptr, item: u32) {
                 0x008a_16d0,
                 crate::ai::actor_p3::actor_is_weapon_drawn(e, crate::word_as(actor))
             );
-            if drawn == 0 && e.call(0x0046_e8c0, &args![item]).bool() {
+            if drawn == 0
+                && typed_call!(
+                    crate::forms::FAMILY,
+                    0x0046_e8c0,
+                    crate::forms::fields::read_u8_0046e8c0(e, crate::word_as(item))
+                )
+            {
                 drawn = 1;
             }
             let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));

@@ -135,7 +135,7 @@ pub fn fn_0050c870(e: &mut Engine, this: Ptr) {
 /// at `+0xB0`.
 pub fn fn_0050c990(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    fn_0050c9e0(e, this, 0);
+    e.call(0x0050_c9e0, &engine_core::args![this, 0u32]);
     e.call(0x0040_3d30, &args![base + 0x9c, 0u32, 0x18u32]);
     e.mem.set_u32(base + 0xb4, 1.0f32.to_bits());
     let value = x87_quiet_bits(e.global::<u32>(0x0102_49d8));

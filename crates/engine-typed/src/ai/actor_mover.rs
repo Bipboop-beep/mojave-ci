@@ -105,8 +105,6 @@ const STATE_FAILED_PROCESS_UPDATE: u32 = 8;
 
 /// The vtable the constructor installs.
 const VTABLE: u32 = 0x0109_223c;
-/// `PathingLocation`'s destructor (`thiscall(location)`: its base vtable `0102583c` back in).
-const LOCATION_DESTRUCT: u32 = 0x004f_f7e0;
 /// The point the code copies (three words) to clear one.
 const UNSET_POINT: u32 = 0x011f_426c;
 /// `50.0`, `0.0`, `0.5`, `100.0`, `0.001` and `0.6` (doubles).
@@ -688,9 +686,13 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
     let m = this.addr();
     e.mem.set_u32(m, VTABLE);
     typed_call!(FAMILY, 0x009d_af80, clear_current_data(e, this));
-    e.call(
-        LOCATION_DESTRUCT,
-        &args![m.wrapping_add(FAILED_DESTINATION)],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_f7e0,
+        crate::forms::fields::write_u32_004ff7e0(
+            e,
+            crate::word_as(m.wrapping_add(FAILED_DESTINATION))
+        )
     );
     typed_call!(
         pathing::FAMILY,
@@ -1164,7 +1166,11 @@ pub fn fill_request(
             e.mem.set_u8(request + 0x98, cant_open_doors);
         }
         request_set_swim_and_fly(e, request, actor);
-        e.call(LOCATION_DESTRUCT, &args![location]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_f7e0,
+            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+        );
     });
 }
 
@@ -2650,7 +2656,11 @@ fn unstick_in_frame(e: &mut Engine, this: Ptr, frame: u32) {
         ) {
             stuck = true;
         }
-        e.call(LOCATION_DESTRUCT, &args![location]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_f7e0,
+            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+        );
     }
     if !stuck {
         return;
@@ -2678,7 +2688,11 @@ fn replace_and_place(e: &mut Engine, this: Ptr, actor: u32, player: u32, frame: 
     let location = frame + 0x4c;
     e.call(LOCATION_FROM_ACTOR, &args![location, actor]);
     request_set_destination(e, request, location);
-    e.call(LOCATION_DESTRUCT, &args![location]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_f7e0,
+        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+    );
     let radius = fpu_copy(e.mem.f32(FAILURE_TARGET_RADIUS));
     set_request_float(e, request, 0x74, radius);
     let actor_float = f64::from(typed_call!(

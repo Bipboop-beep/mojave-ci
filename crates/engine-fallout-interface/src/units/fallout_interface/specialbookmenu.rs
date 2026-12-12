@@ -494,7 +494,7 @@ pub fn special_book_menu_create_ov2(e: &mut Engine, points: u32) {
     let root = e.call(MANAGER_ROOT_00586150, &args![manager]).u32();
     let tile = e.call(TILE_READ_FILE, &args![root, MENU_FILE_TEXT]).u32();
     let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
-    let made = menu != 0 && e.vcall(menu, 0x34, &args![]).u32() == fn_007c6110(e);
+    let made = menu != 0 && e.vcall(menu, 0x34, &args![]).u32() == e.call(0x007c_6110, &[]).u32();
     if !made {
         if menu != 0
             && typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, menu)) != 0

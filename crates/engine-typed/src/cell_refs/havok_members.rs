@@ -37,7 +37,6 @@ const SLOT_ADD_TO_WORLD: u32 = 0x9c;
 /// The 16-byte vector copy (`thiscall(to, from)`, an aligned `MOVAPS`) and the byte store
 /// (`thiscall(to, value)`).
 const COPY_VECTOR4: u32 = 0x004a_3f10;
-const STORE_BYTE: u32 = 0x0054_07b0;
 /// The rigid body's creation info: its position, its rotation and the byte the callers set to 5 or
 /// 2, and its size (`QCinfoSize`).
 const CINFO_POSITION: u32 = 0x30;
@@ -193,7 +192,11 @@ pub fn copy_vector4(e: &mut Engine, this: Ptr, source: Ptr) {
 /// (`thiscall(cinfo, value)`, `RET 4`).
 pub fn cinfo_set_byte_d4(e: &mut Engine, this: Ptr, value: u32) {
     let to = this.addr().wrapping_add(CINFO_BYTE_D4);
-    e.call(STORE_BYTE, &args![to, value]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_07b0,
+        crate::cell_refs::fields::write_u8_005407b0(e, crate::word_as(to), crate::word_as(value))
+    );
 }
 
 // Typed from 0056d380

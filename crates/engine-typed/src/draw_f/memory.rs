@@ -2,7 +2,7 @@
 //! translations reach the getter with a plain call, so neither native calls it by address.
 
 use engine_core::ptr::Ptr;
-use engine_core::{args, Engine};
+use engine_core::{args, typed_call, Engine};
 
 /// The `MemoryManager` singleton (`011f6238`).
 const MEMORY_MANAGER: u32 = 0x011f_6238;
@@ -24,4 +24,33 @@ pub fn memory_manager(_e: &mut Engine) -> Ptr {
 pub fn operator_delete(e: &mut Engine, block: Ptr) {
     let manager = Ptr::<()>::new(MEMORY_MANAGER);
     e.call(DEALLOCATE, &args![manager, block]);
+}
+
+pub(crate) enum Storage {
+    Operator,
+    Manager,
+    Sized(u32),
+}
+
+pub(crate) fn release_after_destruction(
+    e: &mut Engine,
+    this: Ptr,
+    flags: u32,
+    storage: Storage,
+) -> Ptr {
+    const FREE_STORAGE: u32 = 1;
+    if flags & FREE_STORAGE != 0 {
+        match storage {
+            Storage::Operator => typed_call!(super::FAMILY, 0x0040_1030, operator_delete(e, this)),
+            Storage::Manager => {
+                e.call(DEALLOCATE, &args![MEMORY_MANAGER, this]);
+            }
+            Storage::Sized(bytes) => typed_call!(
+                crate::crt::FAMILY,
+                0x00aa_1460,
+                crate::crt::ni_file::free_sized(e, this.addr(), bytes)
+            ),
+        }
+    }
+    this
 }

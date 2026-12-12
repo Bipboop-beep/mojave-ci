@@ -14,9 +14,6 @@ use engine_core::typed::leaf;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// `00401290` (named `DetailedActorPathHandler::IsDetailedPathHandler` in the engine map):
-/// the base body the wrapper forwards to; `thiscall`, `this` plus one stack word (`RET 4`).
-const ALWAYS_TRUE_TARGET: u32 = 0x0040_1290;
 /// `0059bb30` (thiscall): the effect's target (+0x24).
 const EFFECT_TARGET: u32 = 0x0059_bb30;
 /// The player pointer (`011dea3c`).
@@ -58,7 +55,11 @@ fn actor_and_commander(e: &mut Engine, this: u32) -> (u32, u32) {
 /// forwards `this` and one word to `00401290`, a body shared by many slots that ignores both
 /// and returns `MOV AL,1`. The wrapper returns that byte.
 pub fn fn_0080b640(e: &mut Engine, this: Ptr, argument: u32) -> bool {
-    e.call(ALWAYS_TRUE_TARGET, &args![this, argument]).bool()
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0040_1290,
+        crate::ai::fields::constant_00401290(e, crate::word_as(this), crate::word_as(argument))
+    )
 }
 
 // Typed from 0080b590

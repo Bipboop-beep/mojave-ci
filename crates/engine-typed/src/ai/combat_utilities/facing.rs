@@ -20,8 +20,6 @@ const GET_UNCLAMPED_Z_ANGLE_FROM_VECTOR: u32 = 0x004b_1550;
 const ANGLE_DIFFERENCE: u32 = 0x004b_15e0;
 /// `TESObjectREFR::GetDistanceFromReference` (`005723b0`, thiscall: other, flag1, flag2).
 const REFR_GET_DISTANCE_FROM_REFERENCE: u32 = 0x0057_23b0;
-/// `006447f0` (thiscall on a weapon): reach factor float.
-const WEAPON_VALUE_6447F0: u32 = 0x0064_47f0;
 /// `CombatFormulas::CalcWeaponReach` (`006463e0`, cdecl, one float).
 const CALC_WEAPON_REACH: u32 = 0x0064_63e0;
 /// `Actor::GetForwardLength` (`008be420`, thiscall).
@@ -432,7 +430,12 @@ pub fn get_weapon_reach(e: &mut Engine, actor: Ptr, weapon: Ptr) -> f32 {
         let default_reach = e.mem.f64(DOUBLE_128);
         return f32::from_bits(x87_store32(x87_mul(x87_load32(scale_bits), default_reach)));
     }
-    let value = e.call(WEAPON_VALUE_6447F0, &args![weapon]).st0;
+    let value = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::forms::FAMILY,
+        0x0064_47f0,
+        crate::forms::fields::read_f32_006447f0(e, crate::word_as(weapon))
+    ))
+    .st0;
     let reach = e
         .call(
             CALC_WEAPON_REACH,

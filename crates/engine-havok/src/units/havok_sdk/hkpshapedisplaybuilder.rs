@@ -204,7 +204,7 @@ pub fn hkp_shape_display_builder_build_display_geometries(
         e.mem.set_u32(m, 1.0f32.to_bits());
         e.mem.set_u32(m + 0x14, 1.0f32.to_bits());
         e.mem.set_u32(m + 0x28, 1.0f32.to_bits());
-        fn_00ddfbb0(e, this);
+        e.call(0x00dd_fbb0, &engine_core::args![this]);
         e.mem.set_u32(array.addr() + 4, 0);
         hkp_shape_display_builder_build_shape_display(e, this, shape, matrix, array);
     });

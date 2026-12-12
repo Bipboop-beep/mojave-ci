@@ -585,7 +585,6 @@ fn scripts_trigger_hit_shader() {
 fn scripts_actor_flag_command() {
     Diff::new(entry!(0x005d_26b0, commands::fn_005d26b0(commands::ScriptArgs) -> bool))
         .family(&scripts::SCRIPTS)
-        .translation_calls_plainly(&[0x005d_43c0])
         .goes_by_address(&[0x0041_81e0, 0x0042_1600, 0x0042_16b0, 0x00ec_43fb])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
@@ -902,7 +901,6 @@ fn scripts_quest_walkers() {
     Diff::new(entry!(0x005d_4280, commands::script_complete_all_quest_stages(commands::ScriptArgs) -> bool))
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x005d_43c0])
         .goes_by_address(&[0x0045_5600])
         .goes_by_address(&[0x005a_8080])
         .inputs(&[Input::Flag, Input::Flag])
@@ -949,7 +947,6 @@ fn scripts_reference_and_event_commands() {
         entry!(0x005d_3ae0, commands::script_reset_3d_state_function(commands::ScriptArgs) -> bool),
     )
     .family(&scripts::SCRIPTS)
-    .translation_calls_plainly(&[0x005d_43c0])
     .goes_by_address(&[0x0042_2aa0, 0x0042_2c20])
     .inputs(&[Input::Flag])
     .setup(|e, case| {

@@ -63,7 +63,7 @@ pub fn combat_procedure_switch_weapon_construct(e: &mut Engine, this: Ptr, weapo
 /// destructor `009da7a0`, then `operator delete` when bit 0 of `flags` is set. Returns
 /// `this`.
 pub fn fn_009da770(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_009da7a0(e, this);
+    e.call(0x009d_a7a0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }

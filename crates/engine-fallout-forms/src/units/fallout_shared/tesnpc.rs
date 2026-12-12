@@ -1314,7 +1314,10 @@ pub fn tesnpc_get_voice_type(e: &mut Engine, this: Ptr) -> Ptr {
     let npc = Ptr::<TESNPC>::new(this.addr().wrapping_sub(COMPONENT_ACTOR_BASE_DATA));
     let player = e.global::<u32>(PLAYER_SINGLETON);
     if npc.addr() == typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, player)) {
-        let alternate = fn_006047a0(e, Ptr::new(player)) != 0;
+        let alternate = e
+            .call(0x0060_47a0, &engine_core::args![Ptr::<()>::new(player)])
+            .u8()
+            != 0;
         let male = e.call(GET_SEX, &args![npc]).i32() == 0;
         let default_object = match (male, alternate) {
             (true, false) => 0xe_u32,
@@ -3104,7 +3107,7 @@ pub fn fn_00606540(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr, biped: Ptr, fo
     if !biped.is_null() {
         if force == 0 {
             for index in 0..0x14u32 {
-                let table = fn_00606800(e, biped);
+                let table = e.call(0x0060_6800, &engine_core::args![biped]).u32();
                 if e.mem.u32(table + index * 0x10) != 0 {
                     return;
                 }
@@ -3445,7 +3448,9 @@ fn head_load_body(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr, biped: Ptr, cop
                 0x0072_6070,
                 leaf::word_at_4(e, base + COMPONENT_RACE)
             );
-            let face_number = fn_00607350(e, Ptr::new(race));
+            let face_number = e
+                .call(0x0060_7350, &engine_core::args![Ptr::<()>::new(race)])
+                .u16();
             e.set(this, TESNPC::sLastRaceFaceNum, face_number);
             e.call(NI_POINTER_ASSIGN, &args![base + 0x1c4, head_a]);
             e.call(NI_POINTER_ASSIGN, &args![base + 0x1c8, head_b]);
@@ -3522,7 +3527,7 @@ pub fn fn_006072c0(e: &mut Engine, this: Ptr) -> u32 {
 /// null.
 pub fn fn_00607310(e: &mut Engine, node: u32) -> u32 {
     if node != 0 {
-        let key = fn_00607340(e);
+        let key = e.call(0x0060_7340, &[]).u32();
         e.call(0x00a5_bdd0, &args![node, key]).u32()
     } else {
         0
@@ -3572,7 +3577,9 @@ pub fn tesnpc_init_head(e: &mut Engine, this: Ptr<TESNPC>, first: Ptr, second: P
             0x0072_6070,
             leaf::word_at_4(e, base + COMPONENT_RACE)
         );
-        let face_number = fn_00607350(e, Ptr::new(race));
+        let face_number = e
+            .call(0x0060_7350, &engine_core::args![Ptr::<()>::new(race)])
+            .u16();
         e.set(this, TESNPC::sLastRaceFaceNum, face_number);
     }
 }
@@ -3673,7 +3680,10 @@ pub fn fn_00607420(
                         e.call(0x0064_9f00, &args![first, second]);
                         e.call(0x0064_9f70, &args![first, third]);
                         let value = e.mem.f32(third);
-                        fn_00607830(e, Ptr::new(table), value);
+                        e.call(
+                            0x0060_7830,
+                            &engine_core::args![Ptr::<()>::new(table), value],
+                        );
                         let value = e.mem.f32(second);
                         fn_00607810(e, Ptr::new(table), 0, value);
                         e.call(0x0064_9fe0, &args![first, second]);
@@ -6123,7 +6133,7 @@ pub fn fn_0060bc10(e: &mut Engine, first: u32, count: u32, value: u32, allocator
 /// Scalar deleting destructor of the `NiTArray<FaceGenUndo *>` vtable: runs
 /// `fn_0060b9b0` and, with bit 0 of `flags`, frees the object (`00401030`).
 pub fn fn_0060bc60(e: &mut Engine, this: Ptr<NiTArray>, flags: u32) -> Ptr<NiTArray> {
-    fn_0060b9b0(e, this);
+    e.call(0x0060_b9b0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE_BLOCK, &args![this]);
     }
@@ -6149,7 +6159,7 @@ pub fn bs_simple_array_bgs_head_part_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_0060bac0(e, this);
+    e.call(0x0060_bac0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE_BLOCK, &args![this]);
     }
@@ -6164,7 +6174,7 @@ pub fn bs_scrap_array_bgs_head_part_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_0060bae0(e, this);
+    e.call(0x0060_bae0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE_BLOCK, &args![this]);
     }

@@ -2405,10 +2405,6 @@ fn hit_actor_attaches_the_arrow_to_the_bone() {
             e.register(0x0044_0460, |_, _| Ret::default());
             e.register(0x0043_fa80, |_, _| Ret::default());
             e.register(0x0044_0490, |_, _| Ret::default());
-            e.register(0x009c_dae0, |_, _| Ret {
-                st0: 3.0,
-                ..Ret::default()
-            });
             e.register(0x0045_0b80, |_, _| Ret {
                 eax: 0x5500,
                 ..Ret::default()
@@ -3874,10 +3870,6 @@ fn finish_init_load_game_defers_finishes_or_drops() {
         e.register(0x00ec_43fb, |_, _| Ret::default());
         e.register(0x0055_f780, |_, _| Ret::default());
         e.register(0x0085_f710, |_, _| Ret::default());
-        e.register_double(0x008d_f040, move |_, _| Ret {
-            eax: if variant & 0x40 != 0 { 0x55 } else { 0x1f },
-            ..Ret::default()
-        });
         // The count mismatch (bit 2) answers 4, else the record's saved high half 2.
         e.register_double(0x004b_66d0, move |_, _| Ret {
             eax: if variant & 4 != 0 { 4 } else { 2 },
@@ -3935,10 +3927,6 @@ fn get_save_size_counts_the_saved_bytes() {
             eax: 0xff,
             ..Ret::default()
         });
-        e.register_double(0x008d_f040, move |_, _| Ret {
-            eax: if variant & 2 != 0 { 0x55 } else { 0x4f },
-            ..Ret::default()
-        });
         e.register_double(0x0086_2110, move |_, _| Ret {
             eax: u32::from(variant & 1 != 0),
             ..Ret::default()
@@ -3977,10 +3965,6 @@ fn save_game_writes_the_arrow() {
             let variant = case.word(0);
             map_save_data(e, variant & 2 != 0);
             e.register(0x0055_e940, |_, _| Ret::default());
-            e.register_double(0x008d_f040, |_, _| Ret {
-                eax: 0x55,
-                ..Ret::default()
-            });
             e.register_double(0x0086_2110, move |_, _| Ret {
                 eax: u32::from(variant & 1 != 0),
                 ..Ret::default()
@@ -4077,10 +4061,6 @@ fn load_game_reads_the_arrow_back() {
             e.register(0x005b_5e40, |_, _| Ret::default());
             e.register(0x004f_d3c0, |_, _| Ret::default());
             e.register(0x0048_39c0, |_, _| Ret::default());
-            e.register_double(0x008d_f040, move |_, _| Ret {
-                eax: if variant & 2 != 0 { 0x55 } else { 0x1f },
-                ..Ret::default()
-            });
             e.register_double(0x0086_2110, move |_, _| Ret {
                 eax: u32::from(variant & 1 != 0),
                 ..Ret::default()

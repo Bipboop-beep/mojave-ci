@@ -20,7 +20,7 @@ pub fn tes_escort_package_data_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_0067bca0(e, this);
+    e.call(0x0067_bca0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }

@@ -22,11 +22,9 @@ const LOCATION_ELEMENT: u32 = 0x0069_1750;
 const POINT: u32 = 0x011f_426c;
 const SOLUTION_LAST_CURRENT_NODE: u32 = 0x006b_05a0;
 const VIRTUAL_NODE_DOOR: u32 = 0x0055_b980;
-const REQUEST_BYTE_99: u32 = 0x0050_5c00;
 const REQUEST_BYTE_9B: u32 = 0x006a_9560;
 const SOLUTION_CURRENT_NODE_COUNT: u32 = 0x008b_6800;
 const REFERENCE_LINKED_DOOR_POSITION: u32 = 0x0056_8fa0;
-const LOCATION_DESTRUCT: u32 = 0x004f_f7e0;
 const LOCATION_SET_POSITION: u32 = 0x006d_d460;
 const LOCATION_GET_BEST_NAVMESH_INFO: u32 = 0x006d_d540;
 const LOCATION_CONSTRUCT_FROM_MESH_POINT: u32 = 0x006d_d010;
@@ -388,7 +386,11 @@ pub fn build_segment(e: &mut Engine, this: Ptr<PathBuilder>, first: u32, last: u
                 &[local, edge + EDGE_POINT, info, triangle],
             );
             e.call(APPEND_LOCATION, &args![arrays.end_locations, local]);
-            e.call(LOCATION_DESTRUCT, &args![local]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004f_f7e0,
+                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(local))
+            );
         }
         let mut index = 0u32;
         while index < array_size(e, arrays.start_locations).wrapping_sub(1) {
@@ -562,8 +564,16 @@ struct AttemptLocals {
 
 impl AttemptLocals {
     fn destroy(self, e: &mut Engine) {
-        e.call(LOCATION_DESTRUCT, &args![self.goal_copy]);
-        e.call(LOCATION_DESTRUCT, &args![self.start_copy]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_f7e0,
+            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(self.goal_copy))
+        );
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_f7e0,
+            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(self.start_copy))
+        );
         e.call(TRIANGLE_ARRAY_A_DESTRUCT, &args![self.extra_triangles]);
         e.call(TRIANGLE_ARRAY_C_DESTRUCT, &args![self.path_triangles]);
     }
@@ -709,7 +719,11 @@ pub fn build_navmesh_part(
                 0x0069_e390,
                 super::search::first_word_at_94(e, Ptr::new(req))
             ) == 0
-            && !e.call(REQUEST_BYTE_99, &args![req]).bool()
+            && !(typed_call!(
+                crate::forms::FAMILY,
+                0x0050_5c00,
+                crate::forms::fields::read_u8_00505c00(e, crate::word_as(req))
+            ) != 0)
             && !(typed_call!(
                 crate::pathing::FAMILY,
                 0x006a_7980,
@@ -835,7 +849,14 @@ pub fn build_navmesh_part(
                         f.at(-0xf8),
                     ) {
                         if !e.call(REQUEST_BYTE_9B, &args![req]).bool() {
-                            e.call(LOCATION_DESTRUCT, &args![reached_end]);
+                            typed_call!(
+                                crate::forms::FAMILY,
+                                0x004f_f7e0,
+                                crate::forms::fields::write_u32_004ff7e0(
+                                    e,
+                                    crate::word_as(reached_end)
+                                )
+                            );
                             locals.destroy(e);
                             e.call(TRIANGLE_ARRAY_A_DESTRUCT, &args![search_triangles]);
                             return 2;
@@ -853,7 +874,14 @@ pub fn build_navmesh_part(
                             );
                         }
                     } else if attempt == 0 {
-                        e.call(LOCATION_DESTRUCT, &args![reached_end]);
+                        typed_call!(
+                            crate::forms::FAMILY,
+                            0x004f_f7e0,
+                            crate::forms::fields::write_u32_004ff7e0(
+                                e,
+                                crate::word_as(reached_end)
+                            )
+                        );
                         locals.destroy(e);
                         attempt += 1;
                         continue;
@@ -874,7 +902,11 @@ pub fn build_navmesh_part(
                     );
                 }
                 if !e.call(REQUEST_BYTE_9B, &args![req]).bool() {
-                    e.call(LOCATION_DESTRUCT, &args![reached_end]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x004f_f7e0,
+                        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(reached_end))
+                    );
                     locals.destroy(e);
                     e.call(TRIANGLE_ARRAY_A_DESTRUCT, &args![search_triangles]);
                     return 2;
@@ -884,7 +916,11 @@ pub fn build_navmesh_part(
                     0x006d_cce0,
                     super::location::assign(e, Ptr::new(locals.goal_copy), Ptr::new(reached_end))
                 );
-                e.call(LOCATION_DESTRUCT, &args![reached_end]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x004f_f7e0,
+                    crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(reached_end))
+                );
             }
             let node_count = e.call(SOLUTION_CURRENT_NODE_COUNT, &args![sol]).u32();
             if typed_call!(
@@ -965,7 +1001,11 @@ pub fn build_navmesh_part(
                         0x0069_f920,
                         super::pov_search_misc::append_node(e, Ptr::new(sol), local, POINT)
                     );
-                    e.call(LOCATION_DESTRUCT, &args![local]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x004f_f7e0,
+                        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(local))
+                    );
                     index += 1;
                 }
                 locals.destroy(e);
@@ -1056,7 +1096,11 @@ pub fn build_plain_segment(e: &mut Engine, this: Ptr<PathBuilder>, first: u32, l
                 0x0069_f920,
                 super::pov_search_misc::append_node(e, Ptr::new(sol), copy, POINT)
             );
-            e.call(LOCATION_DESTRUCT, &args![copy]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004f_f7e0,
+                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(copy))
+            );
             index = index.wrapping_add(1);
         }
         let node = virtual_node(e, sol, last);

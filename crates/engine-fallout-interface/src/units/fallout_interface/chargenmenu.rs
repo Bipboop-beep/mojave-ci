@@ -333,7 +333,7 @@ pub fn char_gen_menu_scalar_deleting_destructor(
     this: Ptr<CharGenMenu>,
     flags: u32,
 ) -> Ptr<CharGenMenu> {
-    fn_007533b0(e, this);
+    e.call(0x0075_33b0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -391,7 +391,7 @@ pub fn char_gen_menu_create(
 
     if me(e) != 0 {
         let class = e.vcall(me(e), 0x34, &args![]).u32();
-        if class == fn_00753760(e) {
+        if class == e.call(0x0075_3760, &[]).u32() {
             return finish_create(
                 e,
                 root,

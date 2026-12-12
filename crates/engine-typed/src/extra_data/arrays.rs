@@ -51,7 +51,6 @@ const ACTOR_CAUSE_ADD_REFERENCE: u32 = 0x0044_bbc0;
 /// count)`), destroyed (`(address, count)`), a slot made for one more (answers its index), whether
 /// it is sparse enough to shrink (a byte) and the capacity it shrinks to.
 const ELEMENTS_CONSTRUCT: u32 = 0x0043_0000;
-const ELEMENTS_DESTROY: u32 = 0x0072_ba80;
 const ADD_SLOT: u32 = 0x0076_1540;
 /// The map's empty-all (`thiscall(map)`), its table's allocation (`cdecl(bytes)`) and free
 /// (`cdecl(block)`).
@@ -214,9 +213,15 @@ pub fn set_size(e: &mut Engine, this: u32, new_size: u32, shrink: u8) {
         let size = word(e, this, SIZE);
         if new_size < size {
             let buffer = word(e, this, BUFFER);
-            e.call(
-                ELEMENTS_DESTROY,
-                &args![this, slot_at(buffer, new_size), size.wrapping_sub(new_size)],
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0072_ba80,
+                crate::interface::fields::ignore_0072ba80(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(slot_at(buffer, new_size)),
+                    crate::word_as(size.wrapping_sub(new_size))
+                )
             );
             set_word(e, this, SIZE, new_size);
             if shrink != 0 && new_size <= word(e, this, CAPACITY) >> 2 {

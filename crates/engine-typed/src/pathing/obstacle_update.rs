@@ -25,8 +25,6 @@ const PATH_MANAGER_START: u32 = 0x006e_bc70;
 const PATH_MANAGER_IS_READY: u32 = 0x006e_bc90;
 const PATH_MANAGER_FINISH: u32 = 0x006e_bcd0;
 const PATH_MANAGER_WAIT: u32 = 0x006e_bc50;
-const NAVMESH_RENDER_OBJECT: u32 = 0x0055_2ba0;
-const NAVMESH_RENDER_ENABLED: u32 = 0x0055_2bb0;
 const SCOPE_GUARD_CTOR: u32 = 0x0040_4eb0;
 const SCOPE_GUARD_DTOR: u32 = 0x0040_4ee0;
 const NAVMESH_TRIANGLE_COUNT: u32 = 0x0055_8200;
@@ -290,9 +288,22 @@ pub fn update(e: &mut Engine, this: Ptr) {
                 let swap_time = e.global::<f32>(INITIAL_TIME_TO_NEXT_SWAP);
                 e.mem.set_f32(manager + F_TIME_TO_NEXT_SWAP, swap_time);
                 if changed {
-                    let render = e.call(NAVMESH_RENDER_OBJECT, &args![]).u32();
-                    if e.call(NAVMESH_RENDER_ENABLED, &args![render]).bool() {
-                        let render = e.call(NAVMESH_RENDER_OBJECT, &args![]).u32();
+                    let render = typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0055_2ba0,
+                        crate::cell_refs::fields::read_u32_00552ba0(e)
+                    );
+                    if (typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0055_2bb0,
+                        crate::cell_refs::fields::read_u8_00552bb0(e, crate::word_as(render))
+                    ) != 0)
+                    {
+                        let render = typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x0055_2ba0,
+                            crate::cell_refs::fields::read_u32_00552ba0(e)
+                        );
                         typed_call!(
                             crate::pathing::FAMILY,
                             0x006a_5ca0,
@@ -387,9 +398,22 @@ pub fn run_update_cycle(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(manager + E_STATE, 0);
     let swap_time = e.global::<f32>(INITIAL_TIME_TO_NEXT_SWAP);
     e.mem.set_f32(manager + F_TIME_TO_NEXT_SWAP, swap_time);
-    let render = e.call(NAVMESH_RENDER_OBJECT, &args![]).u32();
-    if e.call(NAVMESH_RENDER_ENABLED, &args![render]).bool() {
-        let render = e.call(NAVMESH_RENDER_OBJECT, &args![]).u32();
+    let render = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_2ba0,
+        crate::cell_refs::fields::read_u32_00552ba0(e)
+    );
+    if (typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_2bb0,
+        crate::cell_refs::fields::read_u8_00552bb0(e, crate::word_as(render))
+    ) != 0)
+    {
+        let render = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_2ba0,
+            crate::cell_refs::fields::read_u32_00552ba0(e)
+        );
         typed_call!(
             crate::pathing::FAMILY,
             0x006a_5ca0,

@@ -74,7 +74,7 @@ pub fn fn_00831f40(e: &mut Engine, this: Ptr, first: u32, second: u32) -> u32 {
 /// (`00831fb0`), then `operator delete` when bit 0 of `flags` is set.
 /// Returns `this`.
 pub fn fn_00831f80(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00831fb0(e, this);
+    e.call(0x0083_1fb0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

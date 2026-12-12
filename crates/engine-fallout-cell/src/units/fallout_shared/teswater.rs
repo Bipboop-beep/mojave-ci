@@ -1886,7 +1886,7 @@ fn needs_depth_for_reference(e: &mut Engine, reference: u32, base_form: u32) -> 
         return true;
     }
     if e.call(FORM_FLAG_TEST_40000000, &args![base_form]).bool() {
-        let object = fn_004e3260(e);
+        let object = e.call(0x004e_3260, &[]).u32();
         return !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, object));
     }
     false
@@ -2262,7 +2262,7 @@ pub fn tes_water_system_update_water_shader_properties_ov2(
     let value = float_getter(e, 0x0088_5d70, water_form);
     e.set_global(WATER_SHADER_FLOAT, value);
 
-    if water_skipped(e) || fn_004e3c40(e) != 0 {
+    if water_skipped(e) || e.call(0x004e_3c40, &[]).u8() != 0 {
         let fog_far = float_getter(e, 0x0050_7b20, water_form);
         e.set(property, WaterShaderProperty::fFogFar, fog_far);
         let far = float_getter(e, 0x0050_7b20, water_form);
@@ -2351,7 +2351,7 @@ pub fn tes_water_system_update_water_shader_properties_ov2(
 pub fn fn_004e3c00(e: &mut Engine, property: Ptr<WaterShaderProperty>) {
     let list = e.get(property, WaterShaderProperty::pRenderPassList);
     if !list.is_null() {
-        fn_004e3c20(e, list);
+        e.call(0x004e_3c20, &engine_core::args![list]);
     }
 }
 
@@ -2444,9 +2444,9 @@ fn update_water_form_for_reference(e: &mut Engine, this: Ptr<TESWaterSystem>, re
     }
     let water_form: Ptr<TESWaterForm> = Ptr::new(water_form_address);
 
-    let flush_object = fn_004e4680(e);
-    if fn_004e4690(e, flush_object) == 0 {
-        let flush_object = fn_004e4680(e);
+    let flush_object = e.call(0x004e_4680, &[]).u32();
+    if e.call(0x004e_4690, &engine_core::args![flush_object]).u8() == 0 {
+        let flush_object = e.call(0x004e_4680, &[]).u32();
         e.call(FLUSH_OBJECT_FLUSH, &args![flush_object]);
     }
 
@@ -4118,28 +4118,28 @@ pub fn fn_004e6620(
         return_rendered_texture(e, WADING_WATER_HEIGHT_MAP);
         assign_slot(e, WADING_WATER_HEIGHT_MAP, 0);
 
-        if fn_004e69d0(e) != 0 {
-            let object = fn_004e69d0(e);
+        if e.call(0x004e_69d0, &[]).u32() != 0 {
+            let object = e.call(0x004e_69d0, &[]).u32();
             fn_004e6a00(e, object, 0);
-            let object = fn_004e69d0(e);
+            let object = e.call(0x004e_69d0, &[]).u32();
             fn_004e69e0(e, object, 0);
-            let object = fn_004e69d0(e);
+            let object = e.call(0x004e_69d0, &[]).u32();
             fn_004e6a20(e, object, 0);
         }
-        if fn_004e6a70(e) != 0 {
-            let effect = fn_004e6a70(e);
+        if e.call(0x004e_6a70, &[]).u32() != 0 {
+            let effect = e.call(0x004e_6a70, &[]).u32();
             e.call(WATER_FFT_FREE_TEXTURE_MEMORY, &args![effect]);
         }
-        if fn_004e6a60(e) != 0 {
-            let object = fn_004e6a60(e);
+        if e.call(0x004e_6a60, &[]).u32() != 0 {
+            let object = e.call(0x004e_6a60, &[]).u32();
             e.call(WATER_OBJECT_EMPTY_CALL, &args![object]);
         }
         let sound = address_of(this, TESWaterSystem::WaterSound);
         if e.call(SOUND_HANDLE_IS_VALID, &args![sound]).bool() {
             e.call(SOUND_HANDLE_RELEASE, &args![sound]);
         }
-        if fn_004e69d0(e) != 0 {
-            let object = fn_004e69d0(e);
+        if e.call(0x004e_69d0, &[]).u32() != 0 {
+            let object = e.call(0x004e_69d0, &[]).u32();
             fn_004e6a40(e, object, 0);
         }
     }
@@ -4909,7 +4909,7 @@ fn prepare_accumulator(e: &mut Engine, sorter_slot: u32, camera_slot: u32) {
     let accumulator = pointer_in_slot(e, sorter_slot);
     e.call(ACCUMULATOR_SET_WORD_194, &args![accumulator, table_entry]);
     let accumulator = pointer_in_slot(e, sorter_slot);
-    fn_004ea860(e, accumulator, 1);
+    e.call(0x004e_a860, &engine_core::args![accumulator, 1u8]);
     let accumulator = pointer_in_slot(e, sorter_slot);
     let camera = pointer_in_slot(e, camera_slot);
     e.vcall(accumulator, ACCUMULATOR_SET_CAMERA_VIRTUAL, &args![camera]);
@@ -4925,7 +4925,7 @@ fn set_silhouette_color(e: &mut Engine, sorter_slot: u32) {
     e.call(ACCUMULATOR_SET_WORD_19C, &args![accumulator, 0xfu32]);
     let tes = e.global::<u32>(TES_POINTER);
     let sky = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, tes));
-    let sky_color = fn_004ea950(e, sky);
+    let sky_color = e.call(0x004e_a950, &engine_core::args![sky]).u32();
     let color: Vec<f32> = (0..3).map(|i| e.mem.f32(sky_color + 4 * i)).collect();
     let table_entry = e.call(RENDER_TABLE_ENTRY, &args![0u32]).u32();
     let holder = fn_004ea980(e, table_entry);
@@ -4960,7 +4960,7 @@ fn add_accumulator_task(
 ) {
     let accumulator = pointer_in_slot(e, sorter_slot);
     let camera = pointer_in_slot(e, camera_slot);
-    let renderer = fn_004ea970(e);
+    let renderer = e.call(0x004e_a970, &[]).u32();
     e.call(
         MT_ADD_ACCUM_TASK,
         &args![
@@ -4976,7 +4976,7 @@ fn add_accumulator_task(
             0u32
         ],
     );
-    let renderer = fn_004ea970(e);
+    let renderer = e.call(0x004e_a970, &[]).u32();
     e.call(MT_SET_THREAD_STAGE, &args![renderer, 0u32, stage]);
 }
 
@@ -5796,7 +5796,7 @@ pub fn tes_water_system_update_water_displacement_simulation(
 /// (`fn_004e9530` of it).
 pub fn fn_004e9510(e: &mut Engine) -> bool {
     let object = e.call(RENDER_GLOBAL_OBJECT, &[]).u32();
-    fn_004e9530(e, object) == 0
+    e.call(0x004e_9530, &engine_core::args![object]).u32() == 0
 }
 
 // Translated from 004e9530 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -6305,7 +6305,7 @@ fn setup_group_reflections(
                 && base_form != 0
                 && e.call(FORM_FLAG_TEST_40000000, &args![base_form]).bool()
             {
-                let mut node = fn_004e3260(e);
+                let mut node = e.call(0x004e_3260, &[]).u32();
                 while node != 0
                     && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node))
                 {
@@ -6749,7 +6749,7 @@ fn finish_group_interior(
         let stage = e
             .get(group, PlaceableWaterGroup::iReflectionThreadStage)
             .wrapping_add(1);
-        let renderer = fn_004ea970(e);
+        let renderer = e.call(0x004e_a970, &[]).u32();
         e.call(MT_SET_THREAD_STAGE_ONE, &args![renderer, 1u32, stage]);
         let camera = pointer_in_slot(e, camera_slot);
         let object = e.call(RENDER_GLOBAL_OBJECT, &[]).u32();
@@ -6882,7 +6882,7 @@ fn give_camera_data_to_render_object(e: &mut Engine, camera_slot: u32) {
 
 /// `MTRenderingSystem::SetThreadStage`-like `00ba3130(system, 1, stage)`.
 fn set_thread_stage_one(e: &mut Engine, stage: i32) {
-    let system = fn_004ea970(e);
+    let system = e.call(0x004e_a970, &[]).u32();
     e.call(MT_SET_THREAD_STAGE_ONE, &args![system, 1u32, stage]);
 }
 
@@ -7160,7 +7160,7 @@ fn setup_depth_for_reference(
     }
     if form != 0 && e.call(FORM_FLAG_TEST_40000000, &args![form]).bool() {
         let static_objects = address_of(group, PlaceableWaterGroup::StaticDepthObjects);
-        let mut node = fn_004ec7b0(e);
+        let mut node = e.call(0x004e_c7b0, &[]).u32();
         while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
             let object = {
                 let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
@@ -7282,7 +7282,7 @@ pub fn image_space_effect_param_scalar_deleting_destructor(
     this: u32,
     flags: u32,
 ) -> u32 {
-    fn_004eba90(e, this);
+    e.call(0x004e_ba90, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -7450,7 +7450,7 @@ fn setup_group_depth(
     let sorter = pointer_in_slot(e, sorter_slot);
     e.call(ACCUMULATOR_SET_WORD_194, &args![sorter, table_entry]);
     let sorter = pointer_in_slot(e, sorter_slot);
-    fn_004ec7c0(e, sorter, 1);
+    e.call(0x004e_c7c0, &engine_core::args![sorter, 1u8]);
     let sorter = pointer_in_slot(e, sorter_slot);
     let camera = pointer_in_slot(e, camera_slot);
     e.vcall(sorter, ACCUMULATOR_SET_CAMERA_VIRTUAL, &args![camera]);
@@ -7477,7 +7477,7 @@ fn setup_group_depth(
     let stage = e.get(group, PlaceableWaterGroup::iDepthThreadStage);
     let sorter = pointer_in_slot(e, sorter_slot);
     let camera = pointer_in_slot(e, camera_slot);
-    let system = fn_004ea970(e);
+    let system = e.call(0x004e_a970, &[]).u32();
     e.call(
         MT_ADD_ACCUM_TASK,
         &args![
@@ -7494,7 +7494,7 @@ fn setup_group_depth(
         ],
     );
     let stage = e.get(group, PlaceableWaterGroup::iDepthThreadStage);
-    let system = fn_004ea970(e);
+    let system = e.call(0x004e_a970, &[]).u32();
     e.call(
         MT_SET_THREAD_STAGE,
         &args![system, 0u32, stage.wrapping_add(1)],
@@ -7613,7 +7613,7 @@ fn finish_group_depth(
     e.call(RENDER_ACCUMULATED_SCENE, &args![camera, sorter, 0u32]);
     fn_004eb510(e, 0);
     let renderer = e.call(RENDERER, &[]).u32();
-    let device = fn_004ecaf0(e, renderer);
+    let device = e.call(0x004e_caf0, &engine_core::args![renderer]).u32();
     e.vcall(
         device,
         DEVICE_SET_STATE_VIRTUAL,
@@ -7812,7 +7812,7 @@ pub fn fn_004ecef0(
         let transformed = frame + 0x110;
         let axes = frame + 0x120;
         let renderer = e.call(RENDERER, &[]).u32();
-        let view_source = fn_004ed1f0(e, renderer);
+        let view_source = e.call(0x004e_d1f0, &engine_core::args![renderer]).u32();
         fn_004ed110(e, view, view_source);
         // The translation row: minus the eye position's dot product with each
         // axis (a column of the rotation).
@@ -7826,12 +7826,12 @@ pub fn fn_004ecef0(
                 0x0041_6870,
                 leaf::point3_new(e, axis, x, y, z)
             );
-            let eye = fn_004ed180(e);
+            let eye = e.call(0x004e_d180, &[]).u32();
             let dot = typed_call!(leaf::FAMILY, 0x004b_6190, leaf::point3_dot(e, eye, point));
             e.mem.set_f32(view + 0x30 + 4 * column, -dot);
         }
         let renderer = e.call(RENDERER, &[]).u32();
-        let projection_source = fn_004ed210(e, renderer);
+        let projection_source = e.call(0x004e_d210, &engine_core::args![renderer]).u32();
         fn_004ed110(e, projection, projection_source);
         fn_004ed140(e, view, product, projection);
         e.call(D3DX_MATRIX_INVERSE, &args![inverse, 0u32, product]);

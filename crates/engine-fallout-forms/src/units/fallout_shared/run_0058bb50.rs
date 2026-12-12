@@ -82,7 +82,7 @@ pub fn fn_0058bc30(
 /// destructor `0058bc00`, then frees the object when bit 0 of `flags` is
 /// set. Returns `this`.
 pub fn fn_0058bc60(e: &mut Engine, this: Ptr<NiTArray>, flags: u32) -> Ptr<NiTArray> {
-    fn_0058bc00(e, this);
+    e.call(0x0058_bc00, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(DEALLOCATE, &args![this]);
     }

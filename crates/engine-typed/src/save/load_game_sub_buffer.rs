@@ -21,12 +21,8 @@ const BASE_TEARDOWN: u32 = 0x0043_8af0;
 const FREE_BLOCK: u32 = 0x00aa_10f0;
 /// `__ehvec_ctor` (`00ec782f`, CRT): constructs an array of elements.
 const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
-/// `0044dee0` (thiscall): clears the sub-buffer's data pointer (its constructor).
-const SUB_BUFFER_CONSTRUCT: u32 = 0x0044_dee0;
 /// `00435b20` (thiscall): releases the sub-buffer's data and clears it.
 const SUB_BUFFER_FREE: u32 = 0x0043_5b20;
-/// `005d43c0` (thiscall): `this + 0x44` (the reference's extra data list).
-const REFERENCE_EXTRA_LIST: u32 = 0x005d_43c0;
 
 /// The save-load manager singleton pointer.
 const SAVE_LOAD_MANAGER: u32 = 0x011d_e134;
@@ -167,7 +163,11 @@ pub fn load_queued_sub_buffers(e: &mut Engine, this: Ptr, kind: i32) {
         e.mem.set_u32(position, first);
         while e.mem.u32(position) != 0 {
             e.mem.set_u32(form_slot, 0);
-            e.call(SUB_BUFFER_CONSTRUCT, &args![sub_buffer]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0044_dee0,
+                crate::forms::fields::construct_zero_word(e, crate::word_as(sub_buffer))
+            );
             typed_call!(
                 FAMILY,
                 0x0086_5730,
@@ -237,7 +237,14 @@ pub fn load_queued_sub_buffers(e: &mut Engine, this: Ptr, kind: i32) {
                                 0x0055_9450,
                                 leaf::word_at_0(e, sub_buffer)
                             );
-                            let list = e.call(REFERENCE_EXTRA_LIST, &args![reference]).u32();
+                            let list = typed_call!(
+                                crate::scripts::FAMILY,
+                                0x005d_43c0,
+                                crate::scripts::fields::member_address_005d43c0(
+                                    e,
+                                    crate::word_as(reference)
+                                )
+                            );
                             typed_call!(
                                 crate::extra_data::FAMILY,
                                 0x0042_2940,
@@ -255,7 +262,14 @@ pub fn load_queued_sub_buffers(e: &mut Engine, this: Ptr, kind: i32) {
                     2 if reference != 0 => {
                         let data =
                             typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, sub_buffer));
-                        let list = e.call(REFERENCE_EXTRA_LIST, &args![reference]).u32();
+                        let list = typed_call!(
+                            crate::scripts::FAMILY,
+                            0x005d_43c0,
+                            crate::scripts::fields::member_address_005d43c0(
+                                e,
+                                crate::word_as(reference)
+                            )
+                        );
                         typed_call!(
                             crate::extra_data::FAMILY,
                             0x0042_2ac0,
@@ -443,7 +457,11 @@ pub fn fn_00865220(e: &mut Engine, this: Ptr) {
             e.mem.set_u32(position, first);
             while e.mem.u32(position) != 0 {
                 e.mem.set_u32(form_slot, 0);
-                e.call(SUB_BUFFER_CONSTRUCT, &args![sub_buffer]);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x0044_dee0,
+                    crate::forms::fields::construct_zero_word(e, crate::word_as(sub_buffer))
+                );
                 typed_call!(
                     FAMILY,
                     0x0086_5730,
@@ -662,7 +680,11 @@ pub fn bgs_save_load_queued_sub_buffer_map_queue_sub_buffer(
     form: u32,
 ) {
     e.with_stack(4, |e, sub_buffer| {
-        e.call(SUB_BUFFER_CONSTRUCT, &args![sub_buffer]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0044_dee0,
+            crate::forms::fields::construct_zero_word(e, crate::word_as(sub_buffer))
+        );
         typed_call!(
             FAMILY,
             0x0086_55a0,

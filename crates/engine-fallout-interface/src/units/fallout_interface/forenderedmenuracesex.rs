@@ -531,7 +531,7 @@ pub fn forendered_menu_race_sex_on_menu_open(e: &mut Engine, this: Ptr<FORendere
         let graph = e.call(SCENE_NODE_GETTER, &args![1u32]).u32();
         let cell_node = e.call(0x0055_85e0, &args![me]).u32();
         e.vcall(graph, 0xdc, &args![cell_node, 1u32]);
-        let controls = controls_get_instance(e);
+        let controls = e.call(0x007f_df30, &[]).u32();
         e.call(0x00a2_53d0, &args![controls]);
         // The world / player manager: prepares the player for the menu.
         let manager: u32 = e.global(0x011d_ea3c);

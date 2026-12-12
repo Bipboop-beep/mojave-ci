@@ -173,7 +173,7 @@ pub fn fn_0058dea0(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             CHUNK_NAM1 => {
                 let id = read_form_id(e, file);
-                fn_0058e430(e, this, id);
+                e.call(0x0058_e430, &engine_core::args![this, id]);
             }
             _ => {}
         }
@@ -319,7 +319,7 @@ pub fn fn_0058dda0(e: &mut Engine, this: Ptr, form: u32) -> bool {
     if order != 0 {
         return true;
     }
-    if !fn_0058de80(e, this)
+    if !e.call(0x0058_de80, &engine_core::args![this]).bool()
         && e.call(
             DECAL_DATA_DIFFERS,
             &args![at + DECAL_DATA, other.wrapping_add(DECAL_DATA)],

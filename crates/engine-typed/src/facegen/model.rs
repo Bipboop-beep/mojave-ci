@@ -121,7 +121,6 @@ const SLOT_AS_GEOMETRY: u32 = 0x1c;
 /// `NiAVObject::UpdateProperties`, the update data's constructor (0xc bytes: a `float`, two words)
 /// and the update.
 const REMOVE_PROPERTY: u32 = 0x00a5_b230;
-const PROPERTY_TYPE: u32 = 0x004a_f340;
 const REMOVE_ALL_CONTROLLERS: u32 = 0x00a5_c050;
 const REMOVE_ALL_EXTRA_DATA: u32 = 0x00a5_bfa0;
 const SKIN_INSTANCE: u32 = 0x0043_fad0;
@@ -208,7 +207,6 @@ const ADD_EXTRA_DATA: u32 = 0x00a5_bca0;
 /// name `00607340` answers, the vtable and `spModel` (+0xc).
 const EXTRA_DATA_SIZE: u32 = 0x10;
 const EXTRA_DATA_CONSTRUCT: u32 = 0x00a7_b440;
-const EXTRA_DATA_NAME: u32 = 0x0060_7340;
 const MODEL_EXTRA_DATA_VTABLE: u32 = 0x0106_5bf4;
 const EXTRA_DATA_MODEL: u32 = 0xc;
 
@@ -662,7 +660,11 @@ fn load_model(e: &mut Engine, this: Ptr, root: u32, kind: i32, keep_properties: 
 /// each call, as the exe does.
 fn strip_geometry(e: &mut Engine, this: Ptr, keep_properties: u8) {
     if keep_properties == 0 {
-        let property = e.call(PROPERTY_TYPE, &args![]).u32();
+        let property = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_f340,
+            crate::cell_refs::fields::constant_004af340(e)
+        );
         let geometry = model_geometry(e, this);
         e.call(REMOVE_PROPERTY, &args![geometry, property]);
     }
@@ -1099,7 +1101,11 @@ pub fn create_new_mesh(e: &mut Engine, this: Ptr, mesh: u32) -> bool {
 /// from 0 and assigned the model. Answers `this`.
 pub fn extra_data_new(e: &mut Engine, this: Ptr, model: u32) -> Ptr {
     let base = this.addr();
-    let name = e.call(EXTRA_DATA_NAME, &args![]).u32();
+    let name = typed_call!(
+        crate::forms::FAMILY,
+        0x0060_7340,
+        crate::forms::fields::read_u32_00607340(e)
+    );
     e.call(EXTRA_DATA_CONSTRUCT, &args![base, name]);
     e.mem.set_u32(base, MODEL_EXTRA_DATA_VTABLE);
     let slot = base.wrapping_add(EXTRA_DATA_MODEL);

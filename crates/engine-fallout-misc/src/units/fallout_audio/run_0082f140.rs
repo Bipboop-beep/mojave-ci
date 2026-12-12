@@ -74,7 +74,7 @@ pub fn fn_0082f610(e: &mut Engine, this: Ptr) -> Ptr {
 /// [`fn_0082f140`] destroys, `thiscall` with the flags (`RET 4`): the destructor, then with bit 0
 /// set the object freed (`00401030`). Answers `this`.
 pub fn fn_0082f160(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0082f140(e, this);
+    e.call(0x0082_f140, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -130,7 +130,7 @@ const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// `0082f260` destroys, `thiscall` with the flags: the destructor, then with bit 0 set the
 /// object freed (`00401030`). Answers `this`.
 pub fn fn_0082f210(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0082f260(e, this);
+    e.call(0x0082_f260, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -164,7 +164,7 @@ pub fn fn_0082f260(e: &mut Engine, this: Ptr) {
         e.vcall(object, 0, &args![1u32]);
     }
     e.call(MEMBER_DESTRUCT_0044FB00, &args![base.wrapping_add(0x10c)]);
-    fn_0082f140(e, this);
+    e.call(0x0082_f140, &engine_core::args![this]);
 }
 
 /// The stream's ready check `008905f0` (unit `actor.cpp` in the engine map; `thiscall`, no

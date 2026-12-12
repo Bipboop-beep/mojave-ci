@@ -534,7 +534,7 @@ pub fn mesh_set_plane(
         let squared = sum_of_three(mul_ps(edge_b, edge_b));
         let condition = fcom_ah(f64::from(squared), tolerance);
         if !parity_even(condition & 0x41) {
-            fn_00e11500(e, this, a.addr(), b.addr());
+            e.call(0x00e1_1500, &engine_core::args![this, a.addr(), b.addr()]);
             ok = 0;
         }
     }
@@ -544,7 +544,7 @@ pub fn mesh_set_plane(
         let squared = sum_of_three(mul_ps(edge_c, edge_c));
         let condition = fcom_ah(f64::from(squared), tolerance);
         if !parity_even(condition & 0x41) {
-            fn_00e11500(e, this, a.addr(), c.addr());
+            e.call(0x00e1_1500, &engine_core::args![this, a.addr(), c.addr()]);
             ok = 0;
         }
     }
@@ -555,7 +555,7 @@ pub fn mesh_set_plane(
         let squared = sum_of_three(mul_ps(edge_bc, edge_bc));
         let condition = fcom_ah(f64::from(squared), tolerance);
         if !parity_even(condition & 0x41) {
-            fn_00e11500(e, this, c.addr(), b.addr());
+            e.call(0x00e1_1500, &engine_core::args![this, c.addr(), b.addr()]);
             ok = 0;
         }
     }
@@ -574,7 +574,10 @@ pub fn mesh_set_plane(
         let normal_tolerance = f64::from(x87_quiet(e.mem.f32(this.addr() + MESH_NORMAL_TOLERANCE)));
         let condition = fcom_ah(normal_tolerance, f64::from(stored_length));
         if condition & 0x41 == 0 {
-            fn_00e114f0(e, this, a.addr(), b.addr(), c.addr());
+            e.call(
+                0x00e1_14f0,
+                &engine_core::args![this, a.addr(), b.addr(), c.addr()],
+            );
             ok = 0;
         }
     }
@@ -4428,7 +4431,7 @@ const SQUARE_TO_DIRECTION: u32 = 0x00de_9650;
 /// cell. Returns the best score. The x87 stack arithmetic (double precision, results stored as
 /// floats where the exe stores them) is kept.
 pub fn fn_00e142d0(e: &mut Engine, this: Ptr, out: Ptr) -> f32 {
-    let hull = fn_00e114a0(e, this);
+    let hull = e.call(0x00e1_14a0, &engine_core::args![this]).u32();
     let direction_at = e.call(HULL_PLANE_VECTOR, &args![hull]).u32();
     let quarter = e.mem.f64(0x0102_90b0);
     let half_factor = e.mem.f64(0x0101_1588);
@@ -10620,20 +10623,24 @@ pub fn mesh_append_from_geometry(
                             e.mem.set_u32(entry + 8, pair_triangle);
                             e.mem.set_u32(entry + 0xc, pair_edge);
                         } else {
-                            fn_00e11520(
-                                e,
-                                this,
-                                vertex_w + VERTEX_POSITION,
-                                vertex_u + VERTEX_POSITION,
+                            e.call(
+                                0x00e1_1520,
+                                &engine_core::args![
+                                    this,
+                                    vertex_w + VERTEX_POSITION,
+                                    vertex_u + VERTEX_POSITION
+                                ],
                             );
                         }
                     }
                     _ => {
-                        fn_00e11510(
-                            e,
-                            this,
-                            vertex_w + VERTEX_POSITION,
-                            vertex_u + VERTEX_POSITION,
+                        e.call(
+                            0x00e1_1510,
+                            &engine_core::args![
+                                this,
+                                vertex_w + VERTEX_POSITION,
+                                vertex_u + VERTEX_POSITION
+                            ],
                         );
                     }
                 }
@@ -12805,7 +12812,9 @@ pub fn mesh_cut_and_cap_ov2(
                 let part = e
                     .mem
                     .u32(e.mem.u32(list).wrapping_add((index as u32).wrapping_mul(4)));
-                let hull = fn_00e114a0(e, Ptr::new(part));
+                let hull = e
+                    .call(0x00e1_14a0, &engine_core::args![Ptr::<()>::new(part)])
+                    .u32();
                 if hull == 0 {
                     e.mem.set_u32(o, 2);
                 } else {

@@ -138,7 +138,7 @@ const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const CULLING_PROCESS_NEW: u32 = 0x004a_0eb0;
 const RENDER_TARGET_HOLDER: u32 = 0x004a_0e90;
-const TEXTURE_MANAGER: u32 = 0x004a_0ea0;
+
 const TEXTURE_MANAGER_CREATE: u32 = 0x00b6_e110;
 const TEXTURE_MANAGER_CREATE_SHARED: u32 = 0x00b6_d370;
 const TEXTURE_MANAGER_RETURN: u32 = 0x00b6_da10;
@@ -150,8 +150,7 @@ const END_MAIN_PASS: u32 = 0x00b6_b790;
 const END_PASS: u32 = 0x00b6_b840;
 const ALLOCATE: u32 = 0x00aa_13e0;
 const ACCUMULATOR_NEW: u32 = 0x00b6_60d0;
-const ACCUMULATOR_SET_SCENE_NODE: u32 = 0x004a_1020;
-const ACCUMULATOR_SET_MODE: u32 = 0x004a_1040;
+
 const CULLING_BEGIN: u32 = 0x00c4_f270;
 const CULLING_END: u32 = 0x00c4_f2d0;
 const ACCUMULATE_SCENE: u32 = 0x00b6_bee0;
@@ -497,7 +496,6 @@ fn stand_ins(e: &mut Engine, parents: bool) {
         ret(a[0])
     });
     e.register(RENDER_TARGET_HOLDER, |e, _| ret(e.mem.u32(MAP + 0x38)));
-    e.register(TEXTURE_MANAGER, |_, _| ret(0x0717_0000));
     e.register(TEXTURE_MANAGER_CREATE, answer::<FIRST_ANSWER>);
     e.register(TEXTURE_MANAGER_CREATE_SHARED, answer::<SECOND_ANSWER>);
     e.register(TEXTURE_MANAGER_RETURN, count::<RETURNED>);
@@ -524,18 +522,6 @@ fn stand_ins(e: &mut Engine, parents: bool) {
         ret(a[0])
     });
     // The accumulator's scene node and mode, kept in it when there is one.
-    e.register(ACCUMULATOR_SET_SCENE_NODE, |e, a| {
-        if a[0] != 0 {
-            e.mem.set_u32(a[0] + 0x50, a[1]);
-        }
-        Ret::default()
-    });
-    e.register(ACCUMULATOR_SET_MODE, |e, a| {
-        if a[0] != 0 {
-            e.mem.set_u32(a[0] + 0x54, a[1]);
-        }
-        count::<MODE_SET>(e, a)
-    });
     e.register(CULLING_BEGIN, |e, a| {
         e.mem.set_u32(a[0] + 0x10, a[1]);
         Ret::default()

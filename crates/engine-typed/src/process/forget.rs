@@ -252,7 +252,11 @@ fn release_furniture(e: &mut Engine, high: u32, process: u32, target: u32) {
     let marker = e.vcall(process, 0x4d4, &[]).u32();
     e.call(0x00c5_4550, &args![marker, 0.0f32]);
     let marker = e.vcall(process, 0x4d4, &[]).u32();
-    e.call(0x0056_8ab0, &args![marker, 0u32]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8ab0,
+        crate::cell_refs::fields::write_u8_00568ab0(e, crate::word_as(marker), 0u8)
+    );
     let marker = e.vcall(process, 0x4d4, &[]).u32();
     e.call(0x0098_ddd0, &args![marker, FURNITURE_ARGUMENT]);
     let other = actor_process(e, high);
@@ -275,7 +279,11 @@ fn forget_flee_target(e: &mut Engine, high: u32, target: u32) {
             crate::forms::run_005e::impact_set_id(e, crate::word_as(flee))
         ) == target
     {
-        e.call(0x0099_4ef0, &args![flee, 0u32]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0099_4ef0,
+            crate::ai::fields::write_u32_00994ef0(e, crate::word_as(flee), 0u32)
+        );
     }
     typed_call!(
         crate::ai::FAMILY,
@@ -329,7 +337,11 @@ fn next_follower(e: &mut Engine, list: &mut u32) -> u32 {
 /// The head-track target cleared when it is `target`, and the process told.
 fn clear_head_track(e: &mut Engine, high: u32, process: u32, target: u32) {
     if word_70(e, high) == target {
-        e.call(0x0057_bd60, &args![high, 0u32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_bd60,
+            crate::cell_refs::fields::write_u32_0057bd60(e, crate::word_as(high), 0u32)
+        );
         if process != 0 {
             e.vcall(process, 0x310, &args![0u32]);
             e.vcall(process, 0x4a0, &[]);
@@ -452,7 +464,11 @@ fn forget_in_array_actor(e: &mut Engine, high: u32, list: u32, target: u32, flag
             e.vcall(process, 0xac, &[]);
         }
         if word_70(e, high) == target {
-            e.call(0x0057_bd60, &args![high, 0u32]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_bd60,
+                crate::cell_refs::fields::write_u32_0057bd60(e, crate::word_as(high), 0u32)
+            );
         }
         if flag != 0 {
             let package = current_package(e, high);
@@ -512,7 +528,11 @@ fn forget_in_temp_actor(e: &mut Engine, high: u32, list: u32, target: u32, array
             e.vcall(process, 0xac, &[]);
         }
         if word_70(e, high) == target {
-            e.call(0x0057_bd60, &args![high, 0u32]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_bd60,
+                crate::cell_refs::fields::write_u32_0057bd60(e, crate::word_as(high), 0u32)
+            );
         }
         let package = current_package(e, high);
         clear_location_reference(e, package, target);
@@ -566,7 +586,11 @@ pub fn null_out_target_ref(e: &mut Engine, this: Ptr, target: u32, flag: u8) {
         );
     }
     if word_70(e, player) == target {
-        e.call(0x0057_bd60, &args![player, 0u32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_bd60,
+            crate::cell_refs::fields::write_u32_0057bd60(e, crate::word_as(player), 0u32)
+        );
     }
     if actor_process(e, player) != 0 {
         let process = actor_process(e, player);
@@ -867,7 +891,11 @@ pub fn reference_destructed(e: &mut Engine, this: Ptr, target: u32) {
     if is_actor(e, target) {
         leave_player_followers(e, player, target);
         if word_70(e, player) == target {
-            e.call(0x0057_bd60, &args![player, 0u32]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_bd60,
+                crate::cell_refs::fields::write_u32_0057bd60(e, crate::word_as(player), 0u32)
+            );
         }
     }
 

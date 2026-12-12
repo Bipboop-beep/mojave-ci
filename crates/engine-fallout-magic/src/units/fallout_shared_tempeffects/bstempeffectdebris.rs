@@ -86,7 +86,7 @@ pub fn bs_temp_effect_debris_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    bs_temp_effect_debris_destructor(e, this);
+    e.call(0x0068_2f40, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x00aa_1460, &args![this, 0x24u32]);
     }
@@ -649,7 +649,7 @@ pub fn fn_006837b0(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn fn_006837f0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_POINTER_LIST_01069958);
     e.call(0x0062_e290, &args![this]);
-    fn_00683850(e, this);
+    e.call(0x0068_3850, &engine_core::args![this]);
 }
 
 // Translated from 00683850 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -764,7 +764,7 @@ pub fn fn_00683460(e: &mut Engine, this: Ptr, force_delete: u32) {
 /// [`fn_00683740`], then frees `this` (`00401030`) when bit 0 of `flags`
 /// is set. Returns `this`.
 pub fn fn_00683710(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00683740(e, this);
+    e.call(0x0068_3740, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(DEALLOCATE, &args![this]);
     }
@@ -776,7 +776,7 @@ pub fn fn_00683710(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// destructor (thiscall, `RET 4`): [`fn_006837f0`], then frees `this`
 /// (`00401030`) when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_00683780(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_006837f0(e, this);
+    e.call(0x0068_37f0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(DEALLOCATE, &args![this]);
     }
@@ -788,7 +788,7 @@ pub fn fn_00683780(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// map; thiscall, `RET 4`): [`fn_00683850`], then frees `this`
 /// (`00401030`) when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_00683870(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00683850(e, this);
+    e.call(0x0068_3850, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(DEALLOCATE, &args![this]);
     }

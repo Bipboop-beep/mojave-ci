@@ -36,8 +36,6 @@ const LOCATION_CONSTRUCT_AT_REFERENCE: u32 = 0x006d_cd70;
 const SAFE_STRAIGHT_LINE_FIND: u32 = 0x006d_3b40;
 /// `006d4120`, the edges near a location (its native, `fn_006d4120`, is not registered yet).
 const FIND_EDGES: u32 = 0x006d_4120;
-/// `ECX` = location: its destructor.
-const LOCATION_DESTRUCT: u32 = 0x004f_f7e0;
 /// `ECX` = request, stack (value): stores the `float` at +0xB0.
 const REQUEST_SET_MINIMUM_DISTANCE: u32 = 0x0050_7610;
 /// `ECX` = request: the address of its `Origin` location (+0x0C).
@@ -174,7 +172,11 @@ pub fn pathing_find_safe_straight_line_path_point(
             0x006d_3ac0,
             super::pathfind_array_entries::set_origin(e, Ptr::new(request), Ptr::new(result))
         );
-        e.call(LOCATION_DESTRUCT, &args![origin_location]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_f7e0,
+            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(origin_location))
+        );
         let destination_location = at(-0x148);
         let result = e
             .call(
@@ -191,7 +193,11 @@ pub fn pathing_find_safe_straight_line_path_point(
                 Ptr::new(result)
             )
         );
-        e.call(LOCATION_DESTRUCT, &args![destination_location]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_f7e0,
+            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(destination_location))
+        );
 
         // The origin's extent, from the first reference's own bounds.
         let maximum_corner = at(-0xf0);

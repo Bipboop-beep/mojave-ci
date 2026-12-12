@@ -63,13 +63,6 @@ const WINDOW_POSITION_TRACKED: u32 = 0x004b_c3f0;
 const WINDOW_MOVED: u32 = 0x004d_c6e0;
 /// `00446e10` (plain `RET`, no stack words): tested when `004bc3f0` is 0.
 const WINDOW_NEEDS_LAYOUT: u32 = 0x0044_6e10;
-/// `005b6cb0` (`thiscall` on `Main`, plain `RET`): run on `WM_DESTROY`.
-const MAIN_ON_DESTROY: u32 = 0x005b_6cb0;
-/// `004dc1e0` (plain `RET`): the renderer's window handle,
-/// compared on `WM_ERASEBKGND`.
-const RENDERER_WINDOW: u32 = 0x004d_c1e0;
-/// The callees of the shut-down callback `00869f30`, in its order.
-const MODEL_LOADER_INSTANCE: u32 = 0x0043_c4b0;
 const SAVE_SYSTEM_SHUTDOWN: u32 = 0x0086_7090;
 /// The `IOManager` pointer (`01202d98`) and its calls `00c3e310`,
 /// `00877d30`, `00c3e340`.
@@ -84,8 +77,17 @@ const INTERFACE_UPDATE: u32 = 0x0070_ad30;
 
 // Typed from 0086a020
 pub fn fn_0086a020(e: &mut Engine) -> u32 {
-    if e.call(MODEL_LOADER_INSTANCE, &args![]).u32() != 0 {
-        let loader = e.call(MODEL_LOADER_INSTANCE, &args![]).u32();
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_c4b0,
+        crate::cell_refs::fields::read_u32_0043c4b0(e)
+    ) != 0
+    {
+        let loader = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_c4b0,
+            crate::cell_refs::fields::read_u32_0043c4b0(e)
+        );
         e.vcall(loader, 0x8c, &args![]);
     }
     0
@@ -259,12 +261,21 @@ pub fn fn_0086a0a0(e: &mut Engine, window: u32, message: u32, wparam: u32, lpara
         0x2 => {
             if e.global::<u32>(MAIN) != 0 {
                 let main = e.global::<u32>(MAIN);
-                e.call(MAIN_ON_DESTROY, &args![main]);
+                typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005b_6cb0,
+                    crate::scripts::fields::write_u8_005b6cb0(e, crate::word_as(main))
+                );
             }
             default_window_proc(e, window, message, wparam, lparam)
         }
         0x14 => {
-            if e.call(RENDERER_WINDOW, &args![]).u32() == window {
+            if typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004d_c1e0,
+                crate::cell_refs::fields::read_u32_004dc1e0(e)
+            ) == window
+            {
                 return 1;
             }
             default_window_proc(e, window, message, wparam, lparam)
@@ -380,8 +391,17 @@ pub fn fn_00869f30(e: &mut Engine, kind: u32) {
     if kind != 2 {
         return;
     }
-    if e.call(MODEL_LOADER_INSTANCE, &args![]).u32() != 0 {
-        let loader = e.call(MODEL_LOADER_INSTANCE, &args![]).u32();
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_c4b0,
+        crate::cell_refs::fields::read_u32_0043c4b0(e)
+    ) != 0
+    {
+        let loader = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_c4b0,
+            crate::cell_refs::fields::read_u32_0043c4b0(e)
+        );
         typed_call!(
             crate::dispatch::FAMILY,
             0x0048_3710,

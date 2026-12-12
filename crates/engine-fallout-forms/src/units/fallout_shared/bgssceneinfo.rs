@@ -390,7 +390,7 @@ pub fn bgs_scene_info_scalar_deleting_destructor(
     this: Ptr<BGSSceneInfo>,
     flags: u32,
 ) -> Ptr<BGSSceneInfo> {
-    fn_004a7cd0(e, this);
+    e.call(0x004a_7cd0, &engine_core::args![this]);
     delete_if_flagged(e, this.cast(), flags);
     this
 }
@@ -631,7 +631,7 @@ pub fn bgs_scene_info_collect_scene_data_from_node(
         descend_anyway,
         Ptr::NULL,
     );
-    if fn_004a82c0(e) {
+    if e.call(0x004a_82c0, &[]).bool() {
         e.call(MAP_REMOVE_ALL, &args![TEXTURE_TRACKER]);
     }
 }

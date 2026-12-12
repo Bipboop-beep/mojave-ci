@@ -31,8 +31,6 @@ const COLLIDABLE_OBJECT: u32 = 0x004b_5950;
 const OBJECT_BODY: u32 = 0x004b_5a80;
 /// `Script::SetActionFlag` (`005ac750`, Xbox PDB): `cdecl`, three words.
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
-/// `005d43c0` (unnamed): `thiscall`; the target's extra-data list.
-const EXTRA_LIST: u32 = 0x005d_43c0;
 /// `0043b300` (unnamed): `cdecl` (an `NiRTTI`, an object); whether the object is of that
 /// class. The `NiRTTI` at `0x01268444` (`bhkCollisionBox` by its static initializer's name).
 const IS_KIND_OF: u32 = 0x0043_b300;
@@ -233,7 +231,11 @@ pub fn contact_listener(e: &mut Engine, this: Ptr, _unused_1: u32, hit: u32) {
                 ) == 0x18;
             }
             if flagged {
-                let list = e.call(EXTRA_LIST, &args![target]).u32();
+                let list = typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005d_43c0,
+                    crate::scripts::fields::member_address_005d43c0(e, crate::word_as(target))
+                );
                 e.call(SET_ACTION_FLAG, &args![projectile, list, 0x80u32]);
                 if typed_call!(
                     crate::scene::FAMILY,
@@ -241,7 +243,11 @@ pub fn contact_listener(e: &mut Engine, this: Ptr, _unused_1: u32, hit: u32) {
                     crate::scene::frame::word_at_f8(e, crate::word_as(projectile))
                 ) != 0
                 {
-                    let list = e.call(EXTRA_LIST, &args![target]).u32();
+                    let list = typed_call!(
+                        crate::scripts::FAMILY,
+                        0x005d_43c0,
+                        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(target))
+                    );
                     let script = typed_call!(
                         crate::scene::FAMILY,
                         0x0047_6c90,

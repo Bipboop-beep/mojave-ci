@@ -355,7 +355,6 @@ fn scripts_variable_is_referenced() {
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, case| {
         locals_world(e);
-        e.register(0x005d_43c0, |e, a| ret(e.mem.u32(a[0] + 0x44)));
         let master = e.mem.alloc(0x54);
         let objects = [e.mem.alloc(0x10), e.mem.alloc(0x10)];
         e.mem.set_u32(objects[0] + 0xc, 1);
@@ -407,7 +406,6 @@ fn scripts_locals_size() {
         e.register(0x0040_8d60, |_, _| ret(CONFIG + 4));
         e.register(0x004f_d3e0, |e, _| ret(e.mem.alloc(0x20)));
         e.register(0x0048_39c0, |e, _| ret(form_with_name(e, 0x11)));
-        e.register(0x005d_43c0, |e, a| ret(e.mem.u32(a[0] + 0x44)));
         let master = e.mem.alloc(0x54);
         let objects = [e.mem.alloc(0x10)];
         e.mem.set_u32(objects[0] + 0xc, 1);
@@ -627,7 +625,6 @@ fn scripts_script_destructor_body() {
     .inputs(&[])
     .setup(|e, _| {
         second_half_world(e);
-        e.register(0x005d_43c0, |e, a| ret(e.mem.u32(a[0] + 0x44)));
         e.register(0x0061_cb30, |_, _| ret(0));
         e.register(0x007d_9ec0, |_, _| ret(0));
         e.register(0x0048_3630, |_, _| ret(0));
@@ -650,7 +647,6 @@ fn scripts_script_deleting_destructor() {
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         second_half_world(e);
-        e.register(0x005d_43c0, |e, a| ret(e.mem.u32(a[0] + 0x44)));
         e.register(0x0061_cb30, |_, _| ret(0));
         e.register(0x007d_9ec0, |_, _| ret(0));
         e.register(0x0048_3630, |_, _| ret(0));
@@ -695,7 +691,6 @@ fn scripts_free_reference_list() {
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, case| {
         locals_world(e);
-        e.register(0x005d_43c0, |e, a| ret(e.mem.u32(a[0] + 0x44)));
         e.register(0x007d_9ec0, |_, _| ret(0));
         let this = e.mem.alloc(0x54);
         let objects = some_list(e, case.word(0));
@@ -832,7 +827,6 @@ fn scripts_variable_name() {
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         locals_world(e);
-        e.register(0x005b_5e40, |_, _| ret(0));
         e.register(TYPE_NAME_FN, |_, _| ret(TYPE_NAME));
         let this = script_with_vtable(e, &[(0x130, TYPE_NAME_FN)]);
         let first = e.mem.alloc(0x20);
@@ -1254,7 +1248,6 @@ fn scripts_buffer_differs() {
         e.register(0x0047_4cb0, |_, _| ret(1));
         e.register(0x0040_4dc0, |_, a| ret(u32::from(a[0] != a[1])));
         e.register(0x005a_8080, |e, a| ret(e.mem.u32(a[0] + 0x3c)));
-        e.register(0x005d_43c0, |e, a| ret(e.mem.u32(a[0] + 0x44)));
         e.register(0x005a_e380, list_count);
         e.register(0x005e_29a0, |e, a| {
             ret(u32::from(e.mem.u32(a[0]) != e.mem.u32(a[1])))
@@ -1753,8 +1746,6 @@ fn scripts_script_load() {
         e.register(0x0050_0910, |_, a| ret(a[0]));
         e.register(0x005e_28b0, |_, a| ret(a[0]));
         e.register(0x0040_37f0, |_, _| ret(0));
-        e.register(0x005d_43c0, |e, a| ret(e.mem.u32(a[0] + 0x44)));
-        e.register(0x005b_5e40, |_, _| ret(0));
         e.register(0x0040_1020, |e, _| ret(e.mem.alloc(0x100)));
         e.register(0x00aa_3e40, |e, a| ret(e.mem.alloc(a[1].max(0x10))));
         e.register(0x0040_3d30, fill_bytes);
@@ -1826,7 +1817,6 @@ fn scripts_copy_result_script() {
         e.register(0x0040_3d30, fill_bytes);
         e.register(0x0040_1020, |e, _| ret(e.mem.alloc(0x100)));
         e.register(0x00aa_3e40, |e, a| ret(e.mem.alloc(a[1].max(0x10))));
-        e.register(0x005d_43c0, |e, a| ret(e.mem.u32(a[0] + 0x44)));
         e.register(0x0055_b980, |e, a| ret(e.mem.u32(a[0] + 0x2c)));
         e.register(0x00ec_6130, |e, a| {
             let mut n = 0u32;
@@ -1951,7 +1941,6 @@ fn scripts_script_init() {
         e.register(0x0047_4cb0, |e, _| ret(e.mem.u32(CONFIG + 0x718)));
         e.register(0x0040_4dc0, move |_, a| ret(u32::from(a[0] != a[1])));
         e.register(0x005a_8080, |e, a| ret(e.mem.u32(a[0] + 0x3c)));
-        e.register(0x005d_43c0, |e, a| ret(e.mem.u32(a[0] + 0x44)));
         e.register(0x005a_e380, list_count);
         e.register(0x005e_29a0, |_, _| ret(0));
         e.register(0x0040_1460, copy_bytes);
@@ -1992,7 +1981,6 @@ fn init_item_world(e: &mut Engine) {
     e.register(0x0048_39c0, |_, a| {
         ret(if a[0] == 0x797 { 0 } else { a[0] + 0x1000 })
     });
-    e.register(0x005b_5e40, |_, _| ret(0));
     e.register(0x0048_3710, |e, a| {
         e.mem.set_u32(CONFIG + 0x704, a[0]);
         ret(0)
@@ -2074,7 +2062,6 @@ fn scripts_init_item_references() {
         );
         let value_32 = list(e, &objects);
         e.mem.set_u32(this + 0x44, value_32);
-        e.register(0x005d_43c0, |e, a| ret(e.mem.u32(a[0] + 0x44)));
         vec![this, source]
     })
     .run()
@@ -2132,7 +2119,6 @@ fn scripts_init_item_quest_delay() {
         });
         let value_33 = list(e, &[]);
         e.mem.set_u32(this + 0x44, value_33);
-        e.register(0x005d_43c0, |e, a| ret(e.mem.u32(a[0] + 0x44)));
         let source = e.mem.alloc(0x100);
         e.mem.set_u8(source + 4, 0x11);
         vec![this, source]
@@ -2178,7 +2164,6 @@ fn scripts_compile_and_run() {
         });
         e.register(0x005e_0d20, |_, _| ret(1));
         e.register(0x0040_3d30, fill_bytes);
-        e.register(0x005d_43c0, |e, a| ret(e.mem.u32(a[0] + 0x44)));
         let this = e.mem.alloc(0x54);
         e.mem.set_u32(this + 0x18 + 8, 8);
         e.mem.set_u32(0x011c_aed0, 0);
@@ -2205,7 +2190,6 @@ fn scripts_script_release_members() {
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         second_half_world(e);
-        e.register(0x005d_43c0, |e, a| ret(e.mem.u32(a[0] + 0x44)));
         e.register(0x0061_cb30, |_, _| ret(0));
         e.register(0x007d_9ec0, |_, _| ret(0));
         let this = e.mem.alloc(0x54);
@@ -2355,7 +2339,6 @@ fn scripts_old_save_format() {
         e.mem.set_u32(object + 0xc, 1);
         let objects = list(e, &[object]);
         e.mem.set_u32(master + 0x44, objects);
-        e.register(0x005d_43c0, |e, a| ret(e.mem.u32(a[0] + 0x44)));
         e.register(TYPE_NAME_FN, |_, _| ret(TYPE_NAME));
         let vtable = vtable_with(e, &[(0x130, TYPE_NAME_FN)]);
         e.mem.set_u32(master, vtable);
@@ -2409,7 +2392,6 @@ fn scripts_old_load_format() {
         e.mem.set_u32(form, form_vtable);
         e.mem.set_u32(CONFIG + 0x2c, form);
         e.register(0x0048_39c0, |e, _| ret(e.mem.u32(CONFIG + 0x2c)));
-        e.register(0x005b_5e40, |_, _| ret(0));
         e.register(0x0040_1460, copy_bytes);
         let master = e.mem.alloc(0x54);
         e.register(TYPE_NAME_FN, |_, _| ret(TYPE_NAME));
@@ -2464,7 +2446,6 @@ fn scripts_reset_locals() {
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         second_half_world(e);
-        e.register(0x005d_43c0, |e, a| ret(e.mem.u32(a[0] + 0x44)));
         e.register(0x0061_cb30, |_, _| ret(0));
         e.register(0x007d_9ec0, |_, _| ret(0));
         e.register(0x0040_4eb0, |_, _| ret(0));
@@ -2530,7 +2511,6 @@ fn scripts_reset_locals_with_word() {
     .inputs(&[Input::Flag, Input::Flag, Input::Word])
     .setup(|e, case| {
         second_half_world(e);
-        e.register(0x005d_43c0, |e, a| ret(e.mem.u32(a[0] + 0x44)));
         e.register(0x0061_cb30, |_, _| ret(0));
         e.register(0x007d_9ec0, |_, _| ret(0));
         e.register(0x0040_4eb0, |_, _| ret(0));
@@ -2652,7 +2632,6 @@ fn scripts_locals_save_game() {
         e.mem.set_u32(object + 0xc, 1);
         let objects = list(e, &[object]);
         e.mem.set_u32(master + 0x44, objects);
-        e.register(0x005d_43c0, |e, a| ret(e.mem.u32(a[0] + 0x44)));
         let zero = variable(e, 0, 0.0, 0);
         let referenced = variable(e, 1, 5.0, 0);
         let plain = variable(e, 2, 7.0, 0);

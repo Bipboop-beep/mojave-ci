@@ -313,15 +313,15 @@ pub fn fn_004fe890(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             CHUNK_SNAM => {
                 let value = chunk_word(e, file);
-                fn_004febb0(e, this, value);
+                e.call(0x004f_ebb0, &engine_core::args![this, value]);
             }
             CHUNK_INAM => {
                 let value = chunk_word(e, file);
-                fn_004febd0(e, this, value);
+                e.call(0x004f_ebd0, &engine_core::args![this, value]);
             }
             CHUNK_VNAM => {
                 let value = chunk_word(e, file);
-                fn_004febf0(e, this, value);
+                e.call(0x004f_ebf0, &engine_core::args![this, value]);
             }
             _ => {}
         }
@@ -806,7 +806,7 @@ pub fn fn_004fecf0(e: &mut Engine, this: Ptr, other: Ptr) {
     }
     e.call(ACTIVATOR_COPY, &args![this, other]);
     let voice = e.call(GET_VOICE_TYPE, &args![source]).u32();
-    fn_004febf0(e, this, voice);
+    e.call(0x004f_ebf0, &engine_core::args![this, voice]);
 }
 
 // Translated from 004fed50 (decompiled, FalloutNV.exe 1.4.0.525)

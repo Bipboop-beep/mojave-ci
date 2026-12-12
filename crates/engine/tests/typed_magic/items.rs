@@ -149,7 +149,6 @@ fn world(e: &mut Engine) {
         0x0047_a290,
         0x0047_81e0,
         0x0048_61f0,
-        0x005b_5e40,
     ] {
         e.register(callee, nothing);
     }

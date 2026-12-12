@@ -1015,7 +1015,7 @@ pub fn dialog_menu_scalar_deleting_destructor(
     this: Ptr<DialogMenu>,
     flags: u32,
 ) -> Ptr<DialogMenu> {
-    fn_00761960(e, this);
+    e.call(0x0076_1960, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -1104,7 +1104,7 @@ pub fn dialog_menu_create(e: &mut Engine, speaker: u32, passed: u32, target: u32
         return fail(e);
     }
     let class = e.vcall(menu, 0x34, &args![]).u32();
-    if class != fn_007620e0(e) {
+    if class != e.call(0x0076_20e0, &[]).u32() {
         return fail(e);
     }
     let menu = open_menu(e);
@@ -1132,7 +1132,10 @@ pub fn dialog_menu_create(e: &mut Engine, speaker: u32, passed: u32, target: u32
     for slot in [0x1acu32, 0x1b0] {
         if e.vcall(speaker, slot, &args![0u32]).u32() != 0 {
             let object = e.vcall(speaker, slot, &args![0u32]).u32();
-            fn_00762130(e, Ptr::new(object), 1);
+            e.call(
+                0x0076_2130,
+                &engine_core::args![Ptr::<()>::new(object), 1u8],
+            );
         }
     }
     let package = e.call(MOBILE_GET_CURRENT_PACKAGE, &args![speaker]).u32();
@@ -1362,7 +1365,10 @@ pub fn dialog_menu_close(e: &mut Engine) {
         for slot in [0x1acu32, 0x1b0] {
             if e.vcall(speaker, slot, &args![0u32]).u32() != 0 {
                 let object = e.vcall(speaker, slot, &args![0u32]).u32();
-                fn_00762130(e, Ptr::new(object), 0);
+                e.call(
+                    0x0076_2130,
+                    &engine_core::args![Ptr::<()>::new(object), 0u8],
+                );
             }
         }
         e.call(MOBILE_STOP_CURRENT_DIALOGUE, &args![speaker]);
@@ -1687,7 +1693,7 @@ pub fn dialog_menu_do_idle(e: &mut Engine, this: Ptr<DialogMenu>) {
                 let value = setting_float_bits(e, SETTING_011D3EE0);
                 let whole = x87_fistp64_chop(X87Ext::load32(value)) as i32;
                 let id = whole.wrapping_mul(0x578);
-                let class = fn_007620e0(e);
+                let class = e.call(0x0076_20e0, &[]).u32();
                 let interface = e.call(INTERFACE_MANAGER_004B7210, &args![]).u32();
                 let shown = e
                     .call(
@@ -2699,7 +2705,7 @@ pub fn list_box_int_scalar_deleting_destructor(
     this: Ptr<ListBox>,
     flags: u32,
 ) -> Ptr<ListBox> {
-    fn_007643c0(e, this);
+    e.call(0x0076_43c0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }

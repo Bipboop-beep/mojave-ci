@@ -69,7 +69,7 @@ pub fn fn_00978f10(e: &mut Engine, this: Ptr) -> u32 {
 /// `operator delete(this)` (`00401030`) when bit 0 of `flags` is set.
 /// Returns `this`.
 pub fn fn_00978f40(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00978f70(e, this);
+    e.call(0x0097_8f70, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }
@@ -173,7 +173,10 @@ pub fn fn_00979140(e: &mut Engine, this: Ptr) {
             }
         });
     }
-    let mut length = fn_00979260(e, this).to_bits();
+    let mut length = e
+        .call(0x0097_9260, &engine_core::args![this])
+        .f32()
+        .to_bits();
     // `FCOMP 1.0; TEST AH,5; JP`: below 1.0 (ordered) becomes 1.0.
     if x87_load32(length) < e.mem.f64(DOUBLE_ONE) {
         length = 1.0f32.to_bits();
@@ -207,7 +210,10 @@ pub fn fn_00979280(e: &mut Engine, this: Ptr) {
         leaf::word_at_0(e, at + BEAM_POINTER)
     ) != 0
     {
-        let value = fn_00979260(e, this).to_bits();
+        let value = e
+            .call(0x0097_9260, &engine_core::args![this])
+            .f32()
+            .to_bits();
         let object = typed_call!(
             leaf::FAMILY,
             0x0055_9450,

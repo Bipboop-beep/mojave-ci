@@ -493,7 +493,11 @@ pub fn resolve_loaded_ids(e: &mut Engine, this: Ptr, file: Ptr) {
         let form = resolve_form_id(e, file, id, TYPE_BGS_DEBRIS);
         e.mem.set_u32(this.addr() + 0x7c, form);
     }
-    let id = e.call(0x004f_d400, &args![this]).u32();
+    let id = typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d400,
+        crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+    );
     if id != 0 {
         let form = resolve_form_id(e, file, id, TYPE_BGS_IMPACT_DATA_SET);
         e.call(0x0050_0a20, &args![this, form]);
@@ -501,7 +505,11 @@ pub fn resolve_loaded_ids(e: &mut Engine, this: Ptr, file: Ptr) {
     let id = typed_call!(FAMILY, 0x005e_3fc0, impact_set_id(e, this));
     if id != 0 {
         let form = resolve_form_id(e, file, id, TYPE_BGS_IMPACT_DATA_SET);
-        e.call(0x0099_4ef0, &args![this, form]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0099_4ef0,
+            crate::ai::fields::write_u32_00994ef0(e, crate::word_as(this), crate::word_as(form))
+        );
     }
 }
 
@@ -1220,7 +1228,6 @@ const GET_TES_FORM: u32 = 0x0047_2660;
 const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 const LOAD_TEXTURE_CHUNK: u32 = 0x0048_e3d0;
 const IS_TEXTURE_CHUNK: u32 = 0x0048_e3b0;
-const SET_PICKUP_SOUND: u32 = 0x006e_cd40;
 const LIST_INSERT: u32 = 0x005a_e3d0;
 /// A dword chunk read into a cleared stack word.
 fn read_word(e: &mut Engine, file: Ptr) -> u32 {
@@ -1398,7 +1405,15 @@ pub fn note_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             CHUNK_YNAM => {
                 let sound = read_word(e, file);
-                e.call(SET_PICKUP_SOUND, &args![base.wrapping_add(0x60), sound]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x006e_cd40,
+                    crate::ai::fields::write_u32_006ecd40(
+                        e,
+                        crate::word_as(base.wrapping_add(0x60)),
+                        crate::word_as(sound)
+                    )
+                );
             }
             CHUNK_ZNAM => {
                 let sound = read_word(e, file);
@@ -2277,8 +2292,6 @@ const FILE_GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 const SIG_EDID: u32 = 0x4449_4445;
 const SIG_OBND: u32 = 0x444e_424f;
 const SIG_DNAM: u32 = 0x4d41_4e44;
-/// `00401500`: whether the file's words are swapped.
-const SWAPPED: u32 = 0x0040_1500;
 /// The chunk writer's tags.
 const CHUNK_CSDT: u32 = 0x5444_5343;
 const CHUNK_CSDI: u32 = 0x4944_5343;
@@ -2412,7 +2425,12 @@ pub fn voice_type_write(e: &mut Engine, this: Ptr) {
         0x0048_55a0,
         crate::forms::tesform::start_form(e, crate::word_as(this))
     );
-    if e.call(SWAPPED, &args![]).bool() {
+    if (typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1500,
+        crate::forms::fields::read_u8_00401500(e)
+    ) != 0)
+    {
         typed_call!(
             crate::dispatch::FAMILY,
             0x0048_3710,
@@ -2429,7 +2447,12 @@ pub fn voice_type_write(e: &mut Engine, this: Ptr) {
             1u32
         )
     );
-    if e.call(SWAPPED, &args![]).bool() {
+    if (typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1500,
+        crate::forms::fields::read_u8_00401500(e)
+    ) != 0)
+    {
         typed_call!(
             crate::dispatch::FAMILY,
             0x0048_3710,

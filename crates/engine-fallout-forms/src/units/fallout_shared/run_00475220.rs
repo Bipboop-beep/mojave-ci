@@ -40,7 +40,7 @@ pub fn fn_00475310(e: &mut Engine, this: Ptr) {
 /// destructor: runs `00475310`, frees the object through `00401030` (cdecl) when bit 0 of
 /// `flags` is set, and returns the object.
 pub fn fn_004752e0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00475310(e, this);
+    e.call(0x0047_5310, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }

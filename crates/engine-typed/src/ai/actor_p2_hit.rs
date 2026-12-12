@@ -82,10 +82,7 @@ const HIT_RECORD_FLOAT: u32 = 0x0101_e574;
 /// (overridable), the entry's two sounds, a creature's sound and sound set, a sound's record and
 /// file name, the audio's handle by file name, the handle's position (overridable) and play.
 const LISTENER_OBJECT: u32 = 0x0052_4c90;
-const IMPACT_SOUND_SOURCE: u32 = 0x008d_8ac0;
 const SOUND_SET_ENTRY: u32 = 0x0058_e9d0;
-const SOUND_ENTRY_FIRST: u32 = 0x0068_a810;
-const SOUND_ENTRY_SECOND: u32 = 0x0068_a830;
 const PICK_CREATURE_SOUND: u32 = 0x005f_92d0;
 const CREATURE_SOUND_SET: u32 = 0x005f_9b30;
 const SOUND_RECORD: u32 = 0x004e_75d0;
@@ -101,11 +98,9 @@ const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 const DAMAGE_POINTS: u32 = 0x0064_7ae0;
 const PLAYER_STATISTIC_STEP: u32 = 0x004e_0330;
 const COMBATANT_COUNT: u32 = 0x0099_31c0;
-const WEIGHT_OVERRIDE_FLAG: u32 = 0x0052_5420;
 const HIT_EFFECT_VISIBLE: u32 = 0x004b_61d0;
 const RANDOM_ANGLE: u32 = 0x004a_4240;
 const RANDOM_FLOAT: u32 = 0x0047_6b70;
-const DEFAULT_SOUND_SET_SOURCE: u32 = 0x005c_02f0;
 const DECAL_SCALE_MIN: u32 = 0x004a_40a0;
 const DECAL_SCALE_MAX: u32 = 0x004a_40c0;
 const DECAL_CREATE: u32 = 0x0062_2a70;
@@ -117,7 +112,6 @@ const HIT_RECORD_CONSTRUCT: u32 = 0x004a_37b0;
 const CELL_ADD_HIT: u32 = 0x004a_3fe0;
 const AV_OBJECT_FOR_COLLIDABLE: u32 = 0x004b_5820;
 const PLAY_HIT_SPURT: u32 = 0x0068_90b0;
-const BODY_PART_SOUND_SOURCE: u32 = 0x004f_d400;
 const HIT_SECOND_DISTANCE: u32 = 0x005c_5420;
 const PICK_CONSTRUCT: u32 = 0x004a_3c20;
 const PICK_SET_START: u32 = 0x004a_3da0;
@@ -449,15 +443,28 @@ pub fn impact_sounds(e: &mut Engine, this: Ptr, impact: Ptr) {
                 set_entry = e.call(SOUND_SET_ENTRY, &args![sound_set, material]).u32();
             }
         } else if source != 0 {
-            sound_set = e.call(IMPACT_SOUND_SOURCE, &args![source]).u32();
+            sound_set = typed_call!(
+                FAMILY,
+                0x008d_8ac0,
+                super::fields::middle_high_process_get_face_skinned_node(e, crate::word_as(source))
+            )
+            .addr();
             if sound_set != 0 {
                 set_entry = e.call(SOUND_SET_ENTRY, &args![sound_set, material]).u32();
             }
         }
         let (mut first, mut second) = (0, 0);
         if set_entry != 0 {
-            first = e.call(SOUND_ENTRY_FIRST, &args![set_entry]).u32();
-            second = e.call(SOUND_ENTRY_SECOND, &args![set_entry]).u32();
+            first = typed_call!(
+                crate::magic::FAMILY,
+                0x0068_a810,
+                crate::magic::fields::read_u32_0068a810(e, crate::word_as(set_entry))
+            );
+            second = typed_call!(
+                crate::magic::FAMILY,
+                0x0068_a830,
+                crate::magic::fields::read_u32_0068a830(e, crate::word_as(set_entry))
+            );
         }
         let at = vector_words(e, position);
         for sound in [first, second, third] {
@@ -473,11 +480,19 @@ pub fn impact_sounds(e: &mut Engine, this: Ptr, impact: Ptr) {
                 0
             };
             if set_entry != 0 {
-                let first = e.call(SOUND_ENTRY_FIRST, &args![set_entry]).u32();
+                let first = typed_call!(
+                    crate::magic::FAMILY,
+                    0x0068_a810,
+                    crate::magic::fields::read_u32_0068a810(e, crate::word_as(set_entry))
+                );
                 if first != 0 {
                     play_impact_sound(e, handle, scratch, first, distance, at);
                 }
-                let second = e.call(SOUND_ENTRY_SECOND, &args![set_entry]).u32();
+                let second = typed_call!(
+                    crate::magic::FAMILY,
+                    0x0068_a830,
+                    crate::magic::fields::read_u32_0068a830(e, crate::word_as(set_entry))
+                );
                 if second != 0 {
                     play_impact_sound(e, handle, scratch, second, distance, at);
                 }
@@ -620,7 +635,15 @@ fn run_hit_effects(e: &mut Engine, frame_pointer: u32, this: Ptr, damage: f32, h
                 0
             };
             let source = if weapon != 0 {
-                e.call(IMPACT_SOUND_SOURCE, &args![weapon]).u32()
+                typed_call!(
+                    FAMILY,
+                    0x008d_8ac0,
+                    super::fields::middle_high_process_get_face_skinned_node(
+                        e,
+                        crate::word_as(weapon)
+                    )
+                )
+                .addr()
             } else {
                 0
             };
@@ -647,7 +670,11 @@ fn run_hit_effects(e: &mut Engine, frame_pointer: u32, this: Ptr, damage: f32, h
     normalize(e, direction_a);
     set_vector_words(e, point, vector_words(e, position));
     if entry == 0 && hit_sound == 0 {
-        let default_source = e.call(DEFAULT_SOUND_SET_SOURCE, &args![]).u32();
+        let default_source = typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_02f0,
+            crate::scripts::fields::read_u32_005c02f0(e)
+        );
         entry = e
             .call(SOUND_SET_ENTRY, &args![default_source, material])
             .u32();
@@ -816,7 +843,12 @@ fn blood_spurt(
 /// its combatant limit and neither party answers its actor flag, when the hit is within the range
 /// setting, or when the visibility test does not hide it.
 fn hit_is_visible(e: &mut Engine, actor: u32, target: u32, position: u32, difference: u32) -> bool {
-    if e.call(WEIGHT_OVERRIDE_FLAG, &args![]).bool() {
+    if (typed_call!(
+        crate::forms::FAMILY,
+        0x0052_5420,
+        crate::forms::fields::read_u8_00525420(e)
+    ) != 0)
+    {
         return true;
     }
     let manager = e.mem.u32(COMBAT_MANAGER_POINTER);
@@ -906,7 +938,11 @@ fn second_hit_decal(
         0
     };
     let source = if part != 0 {
-        e.call(BODY_PART_SOUND_SOURCE, &args![part]).u32()
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_d400,
+            crate::forms::fields::read_u32_004fd400(e, crate::word_as(part))
+        )
     } else {
         0
     };

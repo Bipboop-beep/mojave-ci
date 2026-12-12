@@ -241,7 +241,10 @@ pub fn fn_007e6320(e: &mut Engine, prompt: u32, start_text: u32, text_check: u32
             let editor = singleton(e).addr() + EDITOR;
             e.call(EDITOR_SET_ACTIVE, &args![editor, 1u32]);
             let editor = singleton(e).addr() + EDITOR;
-            fn_007e6580(e, Ptr::new(editor), 1);
+            e.call(
+                0x007e_6580,
+                &engine_core::args![Ptr::<()>::new(editor), 1u8],
+            );
             let button = e.call(SETTING_VALUE, &args![SETTING_BUTTON]).u32();
             let this = singleton(e);
             let button_tile = tile_at(e, this, 0x2c);

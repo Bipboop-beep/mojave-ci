@@ -771,7 +771,7 @@ pub fn player_character_vector_deleting_destructor(
     this: Ptr<PlayerCharacter>,
     flags: u32,
 ) -> Ptr<PlayerCharacter> {
-    fn_009398d0(e, this);
+    e.call(0x0093_98d0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -1936,7 +1936,10 @@ pub fn player_character_handle_position_player_request(
         let object = e.global::<u32>(GLOBAL_OBJECT_0042CE10);
         if !e.call(0x0042_ce10, &args![object]).bool() {
             let player = e.global::<u32>(PLAYER_SINGLETON);
-            if !fn_0093c1e0(e, Ptr::new(player)) {
+            if !e
+                .call(0x0093_c1e0, &engine_core::args![Ptr::<()>::new(player)])
+                .bool()
+            {
                 e.call(0x005d_14d0, &args![player, 1u32]);
             }
         }
@@ -1985,7 +1988,7 @@ fn copy_matrix(e: &mut Engine, destination: u32, source: u32) {
 /// The spell target the player's `MagicTarget` base is asked about: the
 /// object `0093ccd0` returns, at +0x18 (0 when there is none).
 fn magic_source(e: &mut Engine) -> u32 {
-    let object = fn_0093ccd0(e);
+    let object = e.call(0x0093_ccd0, &[]).u32();
     if object == 0 {
         0
     } else {
@@ -2826,7 +2829,10 @@ pub fn fn_0093d660(e: &mut Engine, this: Ptr<PlayerCharacter>) -> bool {
         }
     }
     let player = e.global::<u32>(PLAYER_SINGLETON);
-    if !fn_0093db40(e, Ptr::new(player)) {
+    if !e
+        .call(0x0093_db40, &engine_core::args![Ptr::<()>::new(player)])
+        .bool()
+    {
         show_message(e, 0x011d_3630, FAST_TRAVEL_ICON);
         return false;
     }
@@ -3104,7 +3110,9 @@ pub fn fn_0093df50(e: &mut Engine, this: Ptr<PlayerCharacter>) {
         let strength = e.call(SETTING_FLOAT_GETTER, &args![0x011d_0658u32]).u32();
         let strength = e.mem.f32(strength);
         let handler = e.global::<u32>(DATA_HANDLER);
-        let target = fn_0093e4f0(e, Ptr::new(handler));
+        let target = e
+            .call(0x0093_e4f0, &engine_core::args![Ptr::<()>::new(handler)])
+            .u32();
         let cursor = frame.addr() + 0x100;
         let state = frame.addr() + 0x108;
         e.mem.set_u32(cursor, 0);
@@ -6310,7 +6318,7 @@ pub fn player_character_construct(
         e.call(0x0093_0c70, &args![this]);
         let camera_owner: Ptr = e.call(0x0093_06d0, &args![this]).ptr();
         if !camera_owner.is_null() {
-            fn_00939860(e, camera_owner, 0x3e8);
+            e.call(0x0093_9860, &engine_core::args![camera_owner, 0x3e8u32]);
             e.call(0x0045_34f0, &args![this, 1u32]);
             let index = 9u32;
             e.call(0x00c6_d770, &args![camera_owner, index]);

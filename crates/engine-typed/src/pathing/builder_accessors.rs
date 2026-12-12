@@ -9,7 +9,6 @@ use engine_core::{typed_call, Engine};
 
 /// Callees.
 const EDGE_ARRAY_DESTRUCT: u32 = 0x006c_f230;
-const LOCATION_DESTRUCT: u32 = 0x004f_f7e0;
 const LOCATION_ARRAY_CTOR: u32 = 0x006c_f180;
 
 // Typed from 006c9fa0
@@ -48,8 +47,16 @@ pub fn request_byte_a1(e: &mut Engine, this: u32) -> bool {
 /// (+0x08), in that order.
 pub fn ray_cast_request_drop(e: &mut Engine, this: u32) {
     e.call(EDGE_ARRAY_DESTRUCT, &[this + 0x58]);
-    e.call(LOCATION_DESTRUCT, &[this + 0x30]);
-    e.call(LOCATION_DESTRUCT, &[this + 0x08]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_f7e0,
+        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(this + 0x30))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_f7e0,
+        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(this + 0x08))
+    );
 }
 
 // Typed from 006cb480

@@ -1215,10 +1215,10 @@ pub fn fn_005d26b0(e: &mut Engine, a: ScriptArgs) -> bool {
         // The actor base data inside the base form, `+0x30` on PC.
         let current = e.call(0x005d_2780, &args![base_form + 0x30]).u8() as u32;
         if flag == current {
-            let list = fn_005d43c0(e, actor);
+            let list = e.call(0x005d_43c0, &engine_core::args![actor]).u32();
             e.call(EXTRA_DATA_LIST_CLEAR, &args![list]);
         } else {
-            let list = fn_005d43c0(e, actor);
+            let list = e.call(0x005d_43c0, &engine_core::args![actor]).u32();
             e.call(EXTRA_DATA_LIST_SET, &args![list, flag]);
         }
         e.vcall(actor, MARK_CHANGED_SLOT, &args![0x8000_0000u32]);
@@ -1792,9 +1792,13 @@ pub fn fn_005d3930(e: &mut Engine, a: ScriptArgs) -> bool {
 pub fn script_reset_3d_state_function(e: &mut Engine, a: ScriptArgs) -> bool {
     if !a.this_obj.is_null() {
         e.call(REFERENCE_UNLOAD_3D, &args![a.this_obj]);
-        let list = fn_005d43c0(e, a.this_obj.addr());
+        let list = e
+            .call(0x005d_43c0, &engine_core::args![a.this_obj.addr()])
+            .u32();
         e.call(EXTRA_DATA_LIST_REMOVE_SAVED_ANIMATION, &args![list]);
-        let list = fn_005d43c0(e, a.this_obj.addr());
+        let list = e
+            .call(0x005d_43c0, &engine_core::args![a.this_obj.addr()])
+            .u32();
         e.call(EXTRA_DATA_LIST_REMOVE_SAVED_HAVOK_DATA, &args![list]);
     }
     true
@@ -2100,7 +2104,7 @@ pub fn script_complete_all_quest_stages(e: &mut Engine, a: ScriptArgs) -> bool {
         }
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, quest_node));
         let quest = e.mem.u32(slot);
-        let mut stage_node = fn_005d43c0(e, quest);
+        let mut stage_node = e.call(0x005d_43c0, &engine_core::args![quest]).u32();
         while stage_node != 0 {
             if typed_call!(
                 leaf::FAMILY,
@@ -2528,7 +2532,7 @@ pub fn script_add_perk_function(e: &mut Engine, a: ScriptArgs) -> bool {
         let rank = e
             .vcall(actor, ACTOR_GET_PERK_RANK_SLOT, &args![perk, flag])
             .u8() as u32;
-        let highest = fn_005d4ee0(e, perk) as u32;
+        let highest = e.call(0x005d_4ee0, &engine_core::args![perk]).u8() as u32;
         if highest > rank {
             e.vcall(
                 actor,
@@ -2831,7 +2835,10 @@ pub fn script_set_global_time_multiplier_function(e: &mut Engine, a: ScriptArgs)
     // The game pushes the flag before the singleton getter, which takes no
     // argument: the setter below pops it.
     let audio_manager = e.call(AUDIO_MANAGER_QUERY_INSTANCE, &args![]).u32();
-    fn_005d5610(e, audio_manager, (flag != 0) as u8);
+    e.call(
+        0x005d_5610,
+        &engine_core::args![audio_manager, (flag != 0) as u8],
+    );
     if echo_enabled(e) {
         console_print(e, &args![MSG_GLOBAL_TIME_MULTIPLIER, f64::from(multiplier)]);
     }
@@ -3419,7 +3426,9 @@ pub fn script_push_actor_away_function(e: &mut Engine, a: ScriptArgs) -> bool {
 /// (mark changed). Always true.
 pub fn fn_005d6d10(e: &mut Engine, a: ScriptArgs) -> bool {
     if !a.this_obj.is_null() {
-        let list = fn_005d43c0(e, a.this_obj.addr());
+        let list = e
+            .call(0x005d_43c0, &engine_core::args![a.this_obj.addr()])
+            .u32();
         e.call(EXTRA_DATA_LIST_REMOVE_OWNERSHIP, &args![list]);
         e.vcall(a.this_obj.addr(), MARK_CHANGED_SLOT, &args![0x40u32]);
     }
@@ -3796,10 +3805,10 @@ pub fn fn_005d78c0(e: &mut Engine, a: ScriptArgs) -> bool {
         return false;
     };
     if value == 0 {
-        fn_005d7930(e, 0);
+        e.call(0x005d_7930, &engine_core::args![0u8]);
     }
     if value == 1 {
-        fn_005d7930(e, 1);
+        e.call(0x005d_7930, &engine_core::args![1u8]);
     }
     true
 }

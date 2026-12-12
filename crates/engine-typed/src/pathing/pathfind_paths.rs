@@ -134,8 +134,6 @@ const DEBUG_VALUE_ODD: u32 = 0x0101_7868;
 const DEBUG_VALUE_FINAL: u32 = 0x0104_ef80;
 /// `ECX` = the request's `spAvoidNodeArray` slot, stack (array): assigns it.
 const AVOID_NODE_ARRAY_ASSIGN: u32 = 0x006d_adb0;
-/// `ECX` = cover request: `iMaxResults` (+0xC8).
-const COVER_MAX_RESULTS: u32 = 0x009a_cce0;
 /// `ECX` = results array (of `PathingCoverLocation`), stack (capacity): reserves room.
 const COVER_RESULTS_RESERVE: u32 = 0x006d_aeb0;
 /// `ECX` = results array, stack (index, location): inserts a copy of the location at the index.
@@ -148,14 +146,8 @@ const KEY_ARRAY_INSERT: u32 = 0x006d_b540;
 const KEY_ARRAY_DESTRUCT: u32 = 0x006d_b740;
 /// `ECX` = cover request: the address of `ActorLocation` (+0xE0, `009d9f40`).
 const COVER_ACTOR_LOCATION: u32 = 0x009d_9f40;
-/// `ECX` = cover request: `fMaxCoverDistance` (+0xBC), in `ST0`.
-const COVER_MAX_DISTANCE: u32 = 0x0099_e040;
-/// `ECX` = cover request: `fMaxHeightChange` (+0xC4), in `ST0`.
-const COVER_MAX_HEIGHT_CHANGE: u32 = 0x0064_4a50;
 /// `ECX` = cover request: the address of `DistanceProjectionVector` (+0xD4).
 const COVER_PROJECTION_VECTOR: u32 = 0x0092_3000;
-/// `ECX` = cover request: `bSortDistanceFromTarget` (+0xD0).
-const COVER_SORT_FROM_TARGET: u32 = 0x0055_7d30;
 /// `ECX` = `NiPoint2`, stack (x, y): constructor (`00452dc0`).
 const POINT2_CONSTRUCT: u32 = 0x0045_2dc0;
 /// `ECX` = array of navmesh pointers, stack (8, 0, 0): constructor.
@@ -1359,7 +1351,12 @@ pub fn fn_006d62e0(e: &mut Engine, request: Ptr, results: Ptr) -> u32 {
         let ebp = block.addr() + 0x270 + 0x40;
         let at = |off: i32| ebp.wrapping_add(off as u32);
         let mut count = 0u32;
-        let capacity = e.call(COVER_MAX_RESULTS, &args![request]).u32();
+        let capacity = typed_call!(
+            crate::ai::FAMILY,
+            0x009a_cce0,
+            crate::ai::fields::read_u32_009acce0(e, crate::word_as(request))
+        )
+        .addr();
         e.call(COVER_RESULTS_RESERVE, &args![results, capacity]);
         let keys = at(-0xb4);
         e.call(KEY_ARRAY_CONSTRUCT, &args![keys, 0x20u32, 0u32, 0u32]);
@@ -1419,8 +1416,16 @@ pub fn fn_006d62e0(e: &mut Engine, request: Ptr, results: Ptr) -> u32 {
         ) as u16;
         e.mem.set_u16(at(-0xe8), stand_class);
 
-        let distance = e.call(COVER_MAX_DISTANCE, &args![request]).f64();
-        let distance_again = e.call(COVER_MAX_DISTANCE, &args![request]).f64();
+        let distance = f64::from(typed_call!(
+            crate::ai::FAMILY,
+            0x0099_e040,
+            crate::ai::fields::read_f32_0099e040(e, crate::word_as(request))
+        ));
+        let distance_again = f64::from(typed_call!(
+            crate::ai::FAMILY,
+            0x0099_e040,
+            crate::ai::fields::read_f32_0099e040(e, crate::word_as(request))
+        ));
         let maximum_squared = to_float(distance_again * distance);
         e.mem.set_f32(at(-0x30), maximum_squared);
 
@@ -1429,7 +1434,11 @@ pub fn fn_006d62e0(e: &mut Engine, request: Ptr, results: Ptr) -> u32 {
             NAVMESH_LIST_B_CONSTRUCT,
             &args![navmeshes, 8u32, 0u32, 0u32],
         );
-        let reach = e.call(COVER_MAX_DISTANCE, &args![request]).f32();
+        let reach = typed_call!(
+            crate::ai::FAMILY,
+            0x0099_e040,
+            crate::ai::fields::read_f32_0099e040(e, crate::word_as(request))
+        );
         let origin = e.call(REQUEST_ORIGIN, &args![request]).u32();
         e.call(NEARBY_NAVMESHES_FILL_B, &args![origin, reach, navmeshes]);
         for offset in [
@@ -1581,7 +1590,15 @@ pub fn fn_006d62e0(e: &mut Engine, request: Ptr, results: Ptr) -> u32 {
                 // The sort key.
                 let projection = e.call(COVER_PROJECTION_VECTOR, &args![request]).u32();
                 copy_words(e, at(-0x128), projection, 3);
-                if e.call(COVER_SORT_FROM_TARGET, &args![request]).bool() {
+                if (typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0055_7d30,
+                    crate::cell_refs::fields::tes_object_cell_all3d_with_visible_distant_fading_in(
+                        e,
+                        crate::word_as(request)
+                    )
+                ) != 0)
+                {
                     typed_call!(
                         FAMILY,
                         0x0043_9ef0,
@@ -1637,7 +1654,11 @@ pub fn fn_006d62e0(e: &mut Engine, request: Ptr, results: Ptr) -> u32 {
                     0x0040_8840,
                     super::point::abs(e, height)
                 ));
-                let allowed = e.call(COVER_MAX_HEIGHT_CHANGE, &args![request]).f64();
+                let allowed = f64::from(typed_call!(
+                    crate::forms::FAMILY,
+                    0x0064_4a50,
+                    crate::forms::fields::read_f32_00644a50(e, crate::word_as(request))
+                ));
                 if allowed < height {
                     continue;
                 }
@@ -1877,7 +1898,12 @@ pub fn fn_006d62e0(e: &mut Engine, request: Ptr, results: Ptr) -> u32 {
                     e.call(KEY_ARRAY_INSERT, &args![keys, position, at(-0xb8)]);
                     e.call(COVER_RESULTS_INSERT, &args![results, position, cover]);
                     count += 1;
-                    let limit = e.call(COVER_MAX_RESULTS, &args![request]).u32();
+                    let limit = typed_call!(
+                        crate::ai::FAMILY,
+                        0x009a_cce0,
+                        crate::ai::fields::read_u32_009acce0(e, crate::word_as(request))
+                    )
+                    .addr();
                     typed_call!(
                         FAMILY,
                         0x006d_32c0,

@@ -88,8 +88,6 @@ const CELL_WIDTH: u32 = 0x0101_7a10;
 /// `TESObjectCELL::GetRegionList` (`thiscall(cell, create)`), whose list starts at +4.
 const CELL_GET_REGION_LIST: u32 = 0x0054_7110;
 const REGION_LIST_HEAD: u32 = 4;
-/// The region data's priority byte (+6, `thiscall(data)`).
-const REGION_DATA_PRIORITY: u32 = 0x005b_b4d0;
 /// The region data's virtual slots: its type (0x10) and whether it is enabled (0x20).
 const SLOT_DATA_TYPE: u32 = 0x10;
 const SLOT_DATA_ENABLED: u32 = 0x20;
@@ -129,8 +127,6 @@ const EXTRA_MIDDLE_LOW: u8 = 9;
 const MIDDLE_LOW_COUNT: u32 = 0xc;
 /// The entry's size and constructor (`thiscall(block)`).
 const MIDDLE_LOW_SIZE: u32 = 0x10;
-/// The cell's list of references (`thiscall(cell)`).
-const CELL_REFERENCES: u32 = 0x0096_04f0;
 /// `__RTDynamicCast(object, 0, TESObjectREFR, Actor, 0)`.
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const RTTI_TES_OBJECT_REFR: u32 = 0x0118_41cc;
@@ -428,7 +424,11 @@ pub fn scale_based_on_location(
             continue;
         }
         if has_priority(e, data) {
-            let priority = i32::from(e.call(REGION_DATA_PRIORITY, &args![data]).u8());
+            let priority = i32::from(typed_call!(
+                crate::scripts::FAMILY,
+                0x005b_b4d0,
+                crate::scripts::fields::read_u8_005bb4d0(e, crate::word_as(data))
+            ));
             if priority <= best_priority {
                 node = node_next(e, node);
                 continue;
@@ -462,7 +462,11 @@ pub fn scale_based_on_location(
         }
         if has_priority(e, data) {
             best = x87_quiet(e.global::<f32>(FLOAT_MAX));
-            best_priority = i32::from(e.call(REGION_DATA_PRIORITY, &args![data]).u8());
+            best_priority = i32::from(typed_call!(
+                crate::scripts::FAMILY,
+                0x005b_b4d0,
+                crate::scripts::fields::read_u8_005bb4d0(e, crate::word_as(data))
+            ));
         }
         if !data_passes_query(e, data, query) {
             node = node_next(e, node);
@@ -562,7 +566,12 @@ pub fn set_lowest_process_to_middle_low(e: &mut Engine, this: u32, flag: u8) {
             0x0054_1ac0,
             game_update::cells::cell_lock_enter(e, this)
         );
-        let mut node = e.call(CELL_REFERENCES, &args![this]).u32();
+        let mut node = typed_call!(
+            crate::ai::FAMILY,
+            0x0096_04f0,
+            crate::ai::fields::member_address_009604f0(e, crate::word_as(this))
+        )
+        .addr();
         while node != 0 && node_item(e, node) != 0 {
             let item = node_item(e, node);
             let actor = e

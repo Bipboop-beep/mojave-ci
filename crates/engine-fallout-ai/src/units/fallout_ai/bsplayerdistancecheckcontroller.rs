@@ -95,7 +95,7 @@ pub fn bs_player_distance_check_controller_scalar_deleting_destructor(
     this: Ptr<BSPlayerDistanceCheckController>,
     flags: u32,
 ) -> Ptr<BSPlayerDistanceCheckController> {
-    fn_008d1650(e, this);
+    e.call(0x008d_1650, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE_SIZED, &args![this, SIZE]);
     }

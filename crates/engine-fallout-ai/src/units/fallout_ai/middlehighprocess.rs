@@ -1113,7 +1113,7 @@ pub fn middle_high_process_scalar_deleting_destructor(
     this: Ptr<MiddleHighProcess>,
     flags: u32,
 ) -> Ptr<MiddleHighProcess> {
-    middle_high_process_destructor(e, this);
+    e.call(0x0091_4610, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -1126,7 +1126,7 @@ pub fn middle_high_process_scalar_deleting_destructor(
 /// entries of `DeferredHideLimbList`, +0x1B0): [`fn_00914ae0`],
 /// then `operator delete` when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_00914ab0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00914ae0(e, this);
+    e.call(0x0091_4ae0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -1841,7 +1841,7 @@ pub fn middle_high_process_resolve_equipment_queue(
 /// destructor ([`fn_009157c0`]), then `operator delete` when bit 0 of
 /// `flags` is set. Returns `this`.
 pub fn fn_00915790(e: &mut Engine, this: Ptr<QueuedItem>, flags: u32) -> Ptr<QueuedItem> {
-    fn_009157c0(e, this);
+    e.call(0x0091_57c0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -8905,11 +8905,11 @@ fn align_ragdoll_to_node(e: &mut Engine, p: u32, actor: u32, holder: u32, node: 
         .call(REFERENCE_CALL_00571530, &args![actor, node, size])
         .u32();
     if child == 0 {
-        let name = fn_00920b60(e);
+        let name = e.call(0x0092_0b60, &[]).u32();
         child = e.call(NODE_CHILD_004ADE00, &args![node, name]).u32();
     }
     if child == 0 {
-        let name = fn_00920b70(e);
+        let name = e.call(0x0092_0b70, &[]).u32();
         child = e.call(NODE_CHILD_004ADE00, &args![node, name]).u32();
     }
     if child == 0 {
@@ -9120,7 +9120,7 @@ pub fn middle_high_process_set_sit_sleep_state(
     e.mem.set_u8(p + 0x13d, state as u8);
     e.mem.set_u32(p + 0x140, reference);
     e.mem.set_u8(p + 0x144, marker);
-    fn_00920fb0(e, actor, state);
+    e.call(0x0092_0fb0, &engine_core::args![actor, state]);
 }
 
 /// The holder update of [`middle_high_process_set_sit_sleep_state`]:

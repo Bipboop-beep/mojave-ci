@@ -597,15 +597,15 @@ fn no_cost(e: &mut Engine) -> f32 {
 /// Whether the controller's +0xBC object is set, `00566950` holds on it and
 /// its `008c1740("CombatStyleMelee")` is exactly 1.
 fn melee_style(e: &mut Engine, controller: u32) -> bool {
-    let controller = Ptr::new(controller);
-    if fn_0097ae90(e, controller) == 0 {
+    let controller: Ptr = Ptr::new(controller);
+    if e.call(0x0097_ae90, &engine_core::args![controller]).u32() == 0 {
         return false;
     }
-    let object = fn_0097ae90(e, controller);
+    let object = e.call(0x0097_ae90, &engine_core::args![controller]).u32();
     if !e.call(FORCE_NEXT_UPDATE, &args![object]).bool() {
         return false;
     }
-    let object = fn_0097ae90(e, controller);
+    let object = e.call(0x0097_ae90, &engine_core::args![controller]).u32();
     let value = e.call(STYLE_VALUE, &args![object, MELEE_STYLE_TEXT]).f64();
     value == e.global::<f64>(ONE)
 }
@@ -650,7 +650,9 @@ pub fn fn_0097af70(e: &mut Engine, _this: Ptr, controller: u32, _unused_2: u32) 
     let block = e.call(OPERATOR_NEW, &args![0x6cu32]).u32();
     let movement = if block != 0 {
         let state = controller_state(e, controller);
-        let cover = fn_0097b050(e, Ptr::new(state));
+        let cover = e
+            .call(0x0097_b050, &engine_core::args![Ptr::<()>::new(state)])
+            .u32();
         e.call(BE_IN_COVER, &args![block, cover]).u32()
     } else {
         0
@@ -735,11 +737,11 @@ pub fn combat_action_attack_hand_to_hand_get_cost(
     controller: u32,
     word: u32,
 ) -> f32 {
-    let owner = Ptr::new(controller);
-    if fn_0097ae90(e, owner) != 0 {
-        let object = fn_0097ae90(e, owner);
+    let owner: Ptr = Ptr::new(controller);
+    if e.call(0x0097_ae90, &engine_core::args![owner]).u32() != 0 {
+        let object = e.call(0x0097_ae90, &engine_core::args![owner]).u32();
         if e.call(FORCE_NEXT_UPDATE, &args![object]).bool() {
-            let object = fn_0097ae90(e, owner);
+            let object = e.call(0x0097_ae90, &engine_core::args![owner]).u32();
             if e.call(CURRENT_WEAPON, &args![object]).u32() != 0 {
                 return no_cost(e);
             }
@@ -808,7 +810,10 @@ pub fn combat_action_attack_grenade_flush_target_execute(
     let target = e.call(STATE_MOVE_TARGET, &args![state_again]).u32();
     let block = e.call(OPERATOR_NEW, &args![0x3cu32]).u32();
     let procedure = if block != 0 {
-        let flag = u32::from(fn_0097b960(e, Ptr::new(state)));
+        let flag = u32::from(
+            e.call(0x0097_b960, &engine_core::args![Ptr::<()>::new(state)])
+                .u8(),
+        );
         let location = fn_0097b940(e, Ptr::new(target)).addr();
         e.call(PROCEDURE_009CAEE0, &args![block, location, flag])
             .u32()
@@ -862,7 +867,9 @@ pub fn combat_action_attack_grenade_from_cover_execute(
     let block = e.call(OPERATOR_NEW, &args![0x6cu32]).u32();
     let movement = if block != 0 {
         let state = controller_state(e, controller);
-        let cover = fn_0097b050(e, Ptr::new(state));
+        let cover = e
+            .call(0x0097_b050, &engine_core::args![Ptr::<()>::new(state)])
+            .u32();
         e.call(BE_IN_COVER, &args![block, cover]).u32()
     } else {
         0
@@ -1270,7 +1277,7 @@ pub fn combat_action_ignore_blocked_target_execute(
     _unused_2: u32,
 ) {
     let state = controller_state(e, controller);
-    fn_0097cd10(e, Ptr::new(state), 0);
+    e.call(0x0097_cd10, &engine_core::args![Ptr::<()>::new(state), 0u8]);
 }
 
 // Translated from 0097cd10 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1294,7 +1301,9 @@ pub fn combat_action_flee_execute(e: &mut Engine, _this: Ptr, controller: u32, _
         let value = e.call(0x0040_3e20, &args![0x011c_e6e4u32]).u32();
         let distance = x87_quiet_bits(e.mem.u32(value));
         let state = controller_state(e, controller);
-        let cover = fn_0097b050(e, Ptr::new(state));
+        let cover = e
+            .call(0x0097_b050, &engine_core::args![Ptr::<()>::new(state)])
+            .u32();
         e.call(HIDE_FROM_TARGET, &args![block, cover, distance, 1u32, 1u32])
             .u32()
     } else {
@@ -1385,7 +1394,9 @@ pub fn combat_action_hide_execute(e: &mut Engine, _this: Ptr, controller: u32, c
     let procedure = if block != 0 {
         let value = x87_store32(f64::from(count));
         let state = controller_state(e, controller);
-        let cover = fn_0097b050(e, Ptr::new(state));
+        let cover = e
+            .call(0x0097_b050, &engine_core::args![Ptr::<()>::new(state)])
+            .u32();
         e.call(HIDE_FROM_TARGET, &args![block, cover, value, 0u32, 0u32])
             .u32()
     } else {

@@ -486,7 +486,7 @@ pub fn slot_machine_menu_scalar_deleting_destructor(
     this: Ptr<SlotMachineMenu>,
     flags: u32,
 ) -> Ptr<SlotMachineMenu> {
-    fn_007c0870(e, this);
+    e.call(0x007c_0870, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -677,7 +677,7 @@ pub fn slot_machine_menu_create(
         && {
             let menu = slot_menu(e);
             let class = e.vcall(menu, 0x34, &args![]).u32();
-            class == fn_007c1440(e)
+            class == e.call(0x007c_1440, &[]).u32()
         }
         && e.global::<u32>(CASINO_011DA9AC) != 0;
     if !created {

@@ -36,8 +36,6 @@ const CELL_GET_DETACH_TIME: u32 = 0x0054_6af0;
 const CELL_SET_DETACH_TIME: u32 = 0x0054_6b10;
 /// Reference world space and parent cell.
 const REFERENCE_GET_WORLD_SPACE: u32 = 0x0057_5d70;
-/// A reference's extra data list.
-const REFERENCE_EXTRA_LIST: u32 = 0x005d_43c0;
 /// A bool asked when slot 0xfc answers true.
 const REFERENCE_FLAG_TEST: u32 = 0x0057_4900;
 /// `SaveGameWarning(format, ...)`.
@@ -784,7 +782,11 @@ pub fn bgs_save_load_initial_data_save_initial_data(
         }
 
         if e.vcall(form, 0xf0, &args![]).bool() && flags_test(e, flags, 4) {
-            let list = e.call(REFERENCE_EXTRA_LIST, &args![form]).u32();
+            let list = typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_43c0,
+                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(form))
+            );
             let havok_data = typed_call!(
                 crate::extra_data::FAMILY,
                 0x0042_2b90,
@@ -856,7 +858,11 @@ fn save_created_reference(e: &mut Engine, buffer: u32, reference: u32, flags: u3
     copy_point(e, angle, record + LOCATION_DATA_ANGLE);
     let mut base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
     if e.vcall(reference, 0x100, &args![]).bool() && flags_test(e, flags, 0x40000) {
-        let list = e.call(REFERENCE_EXTRA_LIST, &args![reference]).u32();
+        let list = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(reference))
+        );
         let original = typed_call!(
             crate::extra_data::FAMILY,
             0x0042_16f0,
@@ -1128,7 +1134,11 @@ fn load_created_reference(
                     0x005f_36f0,
                     crate::ai::movement::word_at_34(e, crate::word_as(world_space))
                 );
-                let list = e.call(REFERENCE_EXTRA_LIST, &args![reference]).u32();
+                let list = typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005d_43c0,
+                    crate::scripts::fields::member_address_005d43c0(e, crate::word_as(reference))
+                );
                 typed_call!(
                     crate::extra_data::FAMILY,
                     0x0041_d390,
@@ -1457,7 +1467,11 @@ pub fn bgs_save_load_initial_data_create_reference(
             if base == bound {
                 false
             } else if e.vcall(reference, 0x100, &args![]).bool() {
-                let list = e.call(REFERENCE_EXTRA_LIST, &args![reference]).u32();
+                let list = typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005d_43c0,
+                    crate::scripts::fields::member_address_005d43c0(e, crate::word_as(reference))
+                );
                 let original = typed_call!(
                     crate::extra_data::FAMILY,
                     0x0042_16f0,

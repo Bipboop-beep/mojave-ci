@@ -171,20 +171,32 @@ fn set_cached_word(e: &mut Engine, process: u32, offset: u32, value: u32, mask: 
 pub fn add_faction_change(e: &mut Engine, this: Ptr, argument: u32) {
     let actor = this.addr();
     e.vcall(actor, 0x48, &args![0x8000_0000u32]);
-    let list = e.call(0x005d_43c0, &args![actor]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+    );
     let mut changes = typed_call!(
         extra_data::FAMILY,
         0x0042_e800,
         extra_data::more_setters::faction_changes(e, list)
     );
     if changes == 0 {
-        let list = e.call(0x005d_43c0, &args![actor]).u32();
+        let list = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+        );
         typed_call!(
             extra_data::FAMILY,
             0x0042_e760,
             extra_data::more_setters::add_faction_changes(e, list)
         );
-        let list = e.call(0x005d_43c0, &args![actor]).u32();
+        let list = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+        );
         changes = typed_call!(
             extra_data::FAMILY,
             0x0042_e800,
@@ -949,7 +961,11 @@ pub fn combat_value_modified(e: &mut Engine, owner: Ptr) {
                 0x008a_0330,
                 actor_p3::fn_008a0330(e, Ptr::new(actor))
             );
-            e.call(0x005c_1ae0, &args![state]);
+            typed_call!(
+                crate::scripts::FAMILY,
+                0x005c_1ae0,
+                crate::scripts::fields::write_u8_005c1ae0(e, crate::word_as(state))
+            );
         }
         let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
         e.vcall(process, 0x68, &args![actor]);
@@ -1453,7 +1469,11 @@ fn player_view(e: &mut Engine, actor: u32, sights: u8) {
             return;
         }
         let object = held_object(e, actor);
-        let object = e.call(0x0050_4e60, &args![object]).u32();
+        let object = typed_call!(
+            crate::forms::FAMILY,
+            0x0050_4e60,
+            crate::forms::fields::member_address_00504e60(e, crate::word_as(object))
+        );
         if typed_call!(
             crate::forms::FAMILY,
             0x0048_cee0,
@@ -1463,9 +1483,19 @@ fn player_view(e: &mut Engine, actor: u32, sights: u8) {
             return;
         }
         let player = e.mem.u32(PLAYER);
-        let first = e.call(0x0057_37e0, &args![player]).u8();
+        let first = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_37e0,
+            crate::cell_refs::fields::read_u8_005737e0(e, crate::word_as(player))
+        );
         let player = e.mem.u32(PLAYER);
-        if first != e.call(0x0052_4d10, &args![player]).u8() {
+        if first
+            != typed_call!(
+                crate::forms::FAMILY,
+                0x0052_4d10,
+                crate::forms::fields::read_u8_00524d10(e, crate::word_as(player))
+            )
+        {
             return;
         }
         let object = held_object(e, actor);
@@ -1631,7 +1661,11 @@ pub fn start_use_weapon_package(
         0x0067_0fc0,
         forms::package::set_pack_type(e, package, 0x10)
     );
-    e.call(0x0098_4f60, &args![package, 0x2cu32]);
+    typed_call!(
+        FAMILY,
+        0x0098_4f60,
+        super::fields::write_u32_00984f60(e, crate::word_as(package), 0x2cu32)
+    );
     e.call(0x0082_6b40, &args![package, 1u32]);
     let location = new_package_location(e);
     e.call(0x0067_f3c0, &args![location, location_reference]);
@@ -1866,7 +1900,15 @@ pub fn start_greeting_player(e: &mut Engine, this: Ptr, other: u32) {
         greeting_timer_below_zero(e, Ptr::new(player))
     ) {
         let player = e.mem.u32(PLAYER);
-        e.call(0x0057_bd60, &args![actor, player]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_bd60,
+            crate::cell_refs::fields::write_u32_0057bd60(
+                e,
+                crate::word_as(actor),
+                crate::word_as(player)
+            )
+        );
         let process = process_of(e, actor);
         e.vcall(process, 0x310, &args![1u32]);
         let setting = typed_call!(

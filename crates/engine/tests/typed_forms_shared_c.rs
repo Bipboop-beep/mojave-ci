@@ -83,7 +83,6 @@ const COMPONENT_BODIES: &[u32] = &[
     0x0048_9b40,
     0x0048_a470,
     0x0048_b590,
-    0x0048_bad0,
     0x0048_baf0,
     0x0048_d0d0,
     0x0091_0b10,

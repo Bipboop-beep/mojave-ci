@@ -145,7 +145,7 @@ pub fn fn_009caee0(e: &mut Engine, this: Ptr, point: Ptr, high_arc: u8) -> Ptr {
 /// `RET 4`): the destructor `009cafa0`, then `00401030` frees `this` when bit 0 of `flags` is
 /// set. Returns `this`.
 pub fn fn_009caeb0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_009cafa0(e, this);
+    e.call(0x009c_afa0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }
@@ -201,7 +201,7 @@ pub fn combat_procedure_attack_grenade_check_explosion(
         e.call(0x0044_2a80, &args![state, explosion]);
     }
     if e.mem.u8(me.wrapping_add(0x14)) != 0 {
-        fn_009cb440(e, Ptr::new(state), 1);
+        e.call(0x009c_b440, &engine_core::args![Ptr::<()>::new(state), 1u8]);
         e.call(PROCEDURE_DONE, &args![this]);
     }
     false
@@ -375,7 +375,7 @@ pub fn combat_procedure_attack_grenade_get_targeted_point(
     if !ok && e.mem.u8(me.wrapping_add(0x14)) != 0 {
         let controller = e.mem.u32(me.wrapping_add(4));
         let state = e.call(CONTROLLER_STATE, &args![controller]).u32();
-        fn_009cb440(e, Ptr::new(state), 1);
+        e.call(0x009c_b440, &engine_core::args![Ptr::<()>::new(state), 1u8]);
         e.call(PROCEDURE_DONE, &args![this]);
     }
     ok
@@ -566,7 +566,7 @@ pub fn combat_procedure_attack_grenade_fired_projectile(
     if e.mem.u8(me.wrapping_add(0x14)) != 0 {
         let controller = e.mem.u32(me.wrapping_add(4));
         let state = e.call(CONTROLLER_STATE, &args![controller]).u32();
-        fn_009cb440(e, Ptr::new(state), 1);
+        e.call(0x009c_b440, &engine_core::args![Ptr::<()>::new(state), 1u8]);
         e.call(PROCEDURE_DONE, &args![this]);
     }
 }

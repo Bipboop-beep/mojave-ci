@@ -19,7 +19,6 @@ const MINUS_ONE: u32 = 0x0101_2054;
 const HOURS_PER_DAY: u32 = 0x0103_56d8;
 /// `TESGlobal` value getter and setter.
 const TES_GLOBAL_GET_VALUE: u32 = 0x0052_6ac0;
-const TES_GLOBAL_SET_VALUE: u32 = 0x0046_dce0;
 /// The form numbers of the six calendar globals (year, month, day, hour, days passed, time
 /// scale).
 const CALENDAR_GLOBAL_FORMS: [u32; 6] = [0x35, 0x36, 0x37, 0x38, 0x39, 0x3a];
@@ -185,7 +184,15 @@ pub fn fn_00867890(e: &mut Engine, this: Ptr<Calendar>) {
     let hours_per_day: f64 = e.global(HOURS_PER_DAY);
     #[allow(clippy::cast_possible_truncation)] // The days stored as the x87 stores them.
     let total_days = (f64::from(hour_value) / hours_per_day + f64::from(days_value)) as f32;
-    e.call(TES_GLOBAL_SET_VALUE, &args![days_passed, total_days]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0046_dce0,
+        crate::forms::fields::write_f32_0046dce0(
+            e,
+            crate::word_as(days_passed),
+            crate::word_as(total_days)
+        )
+    );
     e.set(this, Calendar::iMidnightsPassed, 0);
     typed_call!(FAMILY, 0x0086_7a20, calendar::fn_00867a20(e, this));
 }

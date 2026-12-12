@@ -140,9 +140,6 @@ const LIST_ADD_TAIL: u32 = 0x0090_5820;
 const LIST_REMOVE: u32 = 0x0090_5330;
 const LIST_CONTAINS: u32 = 0x005f_65d0;
 const LIST_COUNT: u32 = 0x005a_e380;
-/// `005d43c0(script)` and `005d43e0(script)`: the addresses of a script's two embedded lists,
-/// `listRefObjects` (+0x44) and `listVariables` (+0x4C).
-const SCRIPT_REF_OBJECT_LIST: u32 = 0x005d_43c0;
 
 // ---- Logging, saving and loading --------------------------------------------------------------
 
@@ -154,8 +151,6 @@ const SAVE_SIZE_LOG_OBJECT: u32 = 0x011d_e4e8;
 const FLAG_BYTE_ADDRESS: u32 = 0x0040_8d60;
 /// `TESSaveLoadGame` methods on the global (`this` first).
 const USE_SAVE_GAME_BLOCKS: u32 = 0x0086_2110;
-const SAVE_FILE_VERSION: u32 = 0x008d_f040;
-const LOADING_FORM_HEADER: u32 = 0x004f_d3c0;
 const STREAM_WRITE: u32 = 0x0085_79b0;
 const STREAM_SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 const STREAM_READ: u32 = 0x0085_79e0;
@@ -234,7 +229,11 @@ fn use_save_game_blocks(e: &mut Engine) -> bool {
 
 fn file_version(e: &mut Engine) -> u8 {
     let save_load = save_load_game(e);
-    e.call(SAVE_FILE_VERSION, &args![save_load]).u8()
+    typed_call!(
+        crate::ai::FAMILY,
+        0x008d_f040,
+        crate::ai::fields::read_u8_008df040(e, crate::word_as(save_load))
+    )
 }
 
 fn stream_position(e: &mut Engine) -> u32 {
@@ -397,7 +396,11 @@ pub fn fn_005a9480(e: &mut Engine, this: Ptr<ScriptLocals>, variable_id: u32) ->
     if master == 0 {
         return false;
     }
-    let mut node = e.call(SCRIPT_REF_OBJECT_LIST, &args![master]).u32();
+    let mut node = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(master))
+    );
     while node != 0 {
         let object = list_item(e, node);
         if object == 0 {
@@ -594,7 +597,11 @@ fn log_loading_form(
 /// The header of the form being loaded and the form it names.
 fn loading_form(e: &mut Engine) -> (u32, u32) {
     let save_load = save_load_game(e);
-    let header = e.call(LOADING_FORM_HEADER, &args![save_load]).u32();
+    let header = typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d3c0,
+        crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(save_load))
+    );
     let form = if header != 0 {
         let header_id = e.mem.u32(header);
         typed_call!(
@@ -1209,7 +1216,11 @@ pub fn fn_005aa350(e: &mut Engine, this: Ptr<Script>) {
     if e.mem.u32(tls + TLS_LAST_REF_SEARCH_SCRIPT) == this.addr() {
         e.mem.set_u32(tls + TLS_LAST_REF_SEARCH_SCRIPT, 0);
     }
-    let list = e.call(SCRIPT_REF_OBJECT_LIST, &args![this]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+    );
     while list != 0 && !list_is_empty(e, list) {
         let item = list_item(e, list);
         if item != 0 {
@@ -1266,8 +1277,16 @@ pub fn script_copy_result_script(e: &mut Engine, this: Ptr<Script>, other: Ptr<S
         script_set_compile_data(e, this, data_size, compile_data)
     );
     typed_call!(FAMILY, 0x005a_a350, fn_005aa350(e, this));
-    let own_refs = e.call(SCRIPT_REF_OBJECT_LIST, &args![this]).u32();
-    let other_refs = e.call(SCRIPT_REF_OBJECT_LIST, &args![other]).u32();
+    let own_refs = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+    );
+    let other_refs = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(other))
+    );
     typed_call!(
         FAMILY,
         0x005a_b7f0,
@@ -1838,8 +1857,16 @@ pub fn script_init(e: &mut Engine, this: Ptr<Script>, buffer: Ptr<ScriptCompileD
     typed_call!(FAMILY, 0x005a_a350, fn_005aa350(e, this));
     typed_call!(FAMILY, 0x005a_a2e0, fn_005aa2e0(e, this));
     if e.get(header_of(this), ScriptHeader::dataSize) != 0 {
-        let own_refs = e.call(SCRIPT_REF_OBJECT_LIST, &args![this]).u32();
-        let other_refs = e.call(SCRIPT_REF_OBJECT_LIST, &args![buffer]).u32();
+        let own_refs = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        );
+        let other_refs = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(buffer))
+        );
         typed_call!(
             FAMILY,
             0x005a_b7f0,
@@ -1934,8 +1961,16 @@ pub fn fn_005ab040(e: &mut Engine, this: Ptr<Script>, buffer: Ptr<ScriptCompileD
         other = list_next(e, other);
         own = list_next(e, own);
     }
-    let mut other = e.call(SCRIPT_REF_OBJECT_LIST, &args![buffer]).u32();
-    let mut own = e.call(SCRIPT_REF_OBJECT_LIST, &args![this]).u32();
+    let mut other = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(buffer))
+    );
+    let mut own = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+    );
     if e.call(LIST_COUNT, &args![other]).u32() != e.call(LIST_COUNT, &args![own]).u32() {
         return true;
     }
@@ -2057,8 +2092,16 @@ pub fn script_compare_result_scripts(
             return true;
         }
     }
-    let mut other_node = e.call(SCRIPT_REF_OBJECT_LIST, &args![other]).u32();
-    let mut own_node = e.call(SCRIPT_REF_OBJECT_LIST, &args![this]).u32();
+    let mut other_node = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(other))
+    );
+    let mut own_node = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+    );
     while other_node != 0 && own_node != 0 {
         let own_item = list_item(e, own_node);
         let other_item = list_item(e, other_node);
@@ -2110,7 +2153,11 @@ pub fn script_init_item(e: &mut Engine, this: Ptr<Script>, source: Ptr) {
             );
         }
         let mut index = 0u32;
-        let mut node = e.call(SCRIPT_REF_OBJECT_LIST, &args![this]).u32();
+        let mut node = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        );
         let mut previous = 0u32;
         let file = typed_call!(
             crate::forms::FAMILY,
@@ -2337,9 +2384,6 @@ pub fn fn_005ab930(e: &mut Engine, source: u32, destination: u32, _unused_0: u32
 
 // ---- Loading and saving the script record ------------------------------------------------------
 
-/// The "swap bytes on save" global test (`00401500()`, a byte at `011c54ba`) and the swap of a
-/// script header (`00414220(header)`).
-const ENDIAN_SWAP_ENABLED: u32 = 0x0040_1500;
 /// `TESFile` methods (`this` the file): the type of the current record (`00472660`), the next
 /// chunk's type (`004726b0`, zero at the end), the advance to the next chunk (`004726f0`), the
 /// chunk size (`00401660`), `GetChunkData(&value)` (`004727f0`), `GetChunkData(buffer, size)`
@@ -2472,7 +2516,11 @@ pub fn script_load(e: &mut Engine, this: Ptr<Script>, file: Ptr) -> bool {
                 } else {
                     e.mem.set_u32(object.wrapping_add(0xc), value);
                 }
-                let list = e.call(SCRIPT_REF_OBJECT_LIST, &args![this]).u32();
+                let list = typed_call!(
+                    crate::scripts::FAMILY,
+                    0x005d_43c0,
+                    crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+                );
                 list_add_tail(e, list, object);
             }
             CHUNK_RNAM => {
@@ -2510,7 +2558,12 @@ pub fn fn_005abd70(e: &mut Engine, this: Ptr<Script>, buffer: u32) -> bool {
 /// Swaps the bytes of the script header when the save is big-endian (`00401500`, then
 /// `00414220(header)`).
 fn swap_header_if_needed(e: &mut Engine, this: Ptr<Script>) {
-    if e.call(ENDIAN_SWAP_ENABLED, &args![]).bool() {
+    if (typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1500,
+        crate::forms::fields::read_u8_00401500(e)
+    ) != 0)
+    {
         typed_call!(
             crate::extra_data::FAMILY,
             0x0041_4220,

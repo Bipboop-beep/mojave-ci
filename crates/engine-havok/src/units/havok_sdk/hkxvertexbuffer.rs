@@ -247,7 +247,10 @@ pub fn fn_00e3e220(e: &mut Engine, this: Ptr) {
 /// unconfirmed).
 pub fn fn_00e3e380(e: &mut Engine, this: Ptr, argument: u32) -> Ptr {
     e.mem.set_u32(this.addr(), VERTEX_BUFFER_VTABLE);
-    fn_00e3df50(e, Ptr::new(this.addr() + 0x5c), argument);
+    e.call(
+        0x00e3_df50,
+        &engine_core::args![Ptr::<()>::new(this.addr() + 0x5c), argument],
+    );
     this
 }
 

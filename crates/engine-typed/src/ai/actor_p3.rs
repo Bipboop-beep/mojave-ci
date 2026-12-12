@@ -55,8 +55,6 @@ const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
 /// The `ProcessLists` singleton (its address is the `this` of `0096f450`).
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 
-/// `TESObjectREFR::m_Extra` accessor: returns `this + 0x44`.
-const REFR_EXTRA_DATA_LIST: u32 = 0x005d_43c0;
 /// Form type byte accessor: `*(u8 *)(form + 4)`.
 /// `InventoryChanges::GetGoldAmount`.
 const INVENTORY_CHANGES_GET_GOLD_AMOUNT: u32 = 0x004c_b320;
@@ -160,7 +158,12 @@ fn player(e: &Engine) -> Ptr<Actor> {
 }
 
 fn extra_data_list_of(e: &mut Engine, refr: Ptr) -> Ptr {
-    e.call(REFR_EXTRA_DATA_LIST, &args![refr]).ptr()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(refr))
+    ))
+    .ptr()
 }
 
 fn form_type(e: &mut Engine, form: Ptr) -> u32 {
@@ -353,8 +356,6 @@ pub fn actor_get_health_percentage(e: &mut Engine, this: Ptr<Actor>) -> f32 {
 const REFR_IS_AN_OWNER: u32 = 0x0057_85e0;
 /// Weapon type accessor (`*(i8 *)(form + 0xf4)`, sign-extended).
 const WEAPON_TYPE: u32 = 0x0044_6390;
-/// Form flag accessor: `*(form + 8) & 1`.
-const FORM_FLAG_BIT_0: u32 = 0x0046_0250;
 /// `TESObjectREFR::GetRefPersists`.
 /// The pickup worker (reference, count, flag, zero) the pickup functions call
 /// on the actor.
@@ -614,15 +615,18 @@ pub fn fn_00891e00(e: &mut Engine, this: Ptr<Actor>, refr: Ptr, count: u32, flag
 
     // The pickup itself.
     let mut removed_from_world = false;
-    if e.call(FORM_FLAG_BIT_0, &args![refr]).bool()
-        || typed_call!(
-            forms::FAMILY,
-            0x0048_4e60,
-            forms::tesform::get_file(e, word_as(refr), word_as(0xffff_ffffu32))
-        )
-        .into_ret()
-        .u32()
-            != 0
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_0250,
+        crate::forms::fields::read_u32_00460250(e, crate::word_as(refr))
+    ) || typed_call!(
+        forms::FAMILY,
+        0x0048_4e60,
+        forms::tesform::get_file(e, word_as(refr), word_as(0xffff_ffffu32))
+    )
+    .into_ret()
+    .u32()
+        != 0
         || engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0056_53d0,
@@ -752,8 +756,6 @@ pub fn fn_00891e00(e: &mut Engine, this: Ptr<Actor>, refr: Ptr, count: u32, flag
 const ACTOR_ADD_ITEM_WORKER: u32 = 0x0057_4fa0;
 /// `BSAnimGroupSequence::GetScaledTime` (takes a `float`, returns one).
 const SEQUENCE_GET_SCALED_TIME: u32 = 0x004e_ec60;
-/// Accessor on a sequence: `*(this + 0x30)` as a `float`.
-const SEQUENCE_FLOAT_30: u32 = 0x0050_8100;
 /// `005f2b60`: animation worker taking the actor, two `float`s and the
 /// sequence (`RET 0x10`).
 const ANIMATION_APPLY_TIME_RANGE: u32 = 0x005f_2b60;
@@ -1096,7 +1098,11 @@ pub fn fn_008929a0(
                 0x0045_3700,
                 crate::cell_refs::tes::fn_00453700(e, crate::word_as(animation))
             ) as f64;
-            let start = e.call(SEQUENCE_FLOAT_30, &args![sequence]).f32() as f64;
+            let start = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0050_8100,
+                crate::forms::fields::read_f32_00508100(e, crate::word_as(sequence))
+            ) as f64;
             let length = engine_core::typed_call!(
                 crate::sky::FAMILY,
                 0x0063_9aa0,
@@ -1438,8 +1444,16 @@ pub fn fn_00892e90(
 
     if this != player {
         let target_base = base_form(e, target);
-        e.call(IDLE_MANAGER_SET_USED_ITEM, &args![target_base]);
-        e.call(IDLE_MANAGER_SET_USED_ITEM_ACTIVATE, &args![1u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0060_0900,
+            crate::forms::fields::tes_idle_manager_set_used_item(e, crate::word_as(target_base))
+        );
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0060_0940,
+            crate::forms::fields::tes_idle_manager_set_used_item_activate(e, 1u8)
+        );
         let eye_level =
             typed_call!(FAMILY, 0x008b_e940, actor_p6b::eye_level(e, this.cast())) as f64;
         let actor_position = e.vcall(this.addr(), ACTOR_SLOT_POSITION, &args![]).u32();
@@ -1448,9 +1462,13 @@ pub fn fn_00892e90(
         let target_z = e.mem.f32(target_position + 8);
         let target_is_above =
             e.vcall(target.addr(), ACTOR_SLOT_218, &args![]).bool() || actor_top < target_z;
-        e.call(
-            IDLE_MANAGER_SET_USED_ITEM_LEVEL,
-            &args![u32::from(target_is_above)],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0060_0920,
+            crate::forms::fields::tes_idle_manager_set_used_item_level(
+                e,
+                u32::from(target_is_above)
+            )
         );
         let acquire = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, this))
             .into_ret()
@@ -1460,19 +1478,24 @@ pub fn fn_00892e90(
             0x44,
             &args![this, 0u32, 2u32, 1u32, 0u32, 1u32],
         );
-        e.call(IDLE_MANAGER_SET_USED_ITEM, &args![0u32]);
-        e.call(IDLE_MANAGER_SET_USED_ITEM_ACTIVATE, &args![0u32]);
-        e.call(IDLE_MANAGER_SET_USED_ITEM_LEVEL, &args![0xffff_ffffu32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0060_0900,
+            crate::forms::fields::tes_idle_manager_set_used_item(e, 0u32)
+        );
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0060_0940,
+            crate::forms::fields::tes_idle_manager_set_used_item_activate(e, 0u8)
+        );
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0060_0920,
+            crate::forms::fields::tes_idle_manager_set_used_item_level(e, 0xffff_ffffu32)
+        );
     }
     false
 }
-
-/// `TESIdleManager::SetUsedItem` (cdecl, one argument).
-const IDLE_MANAGER_SET_USED_ITEM: u32 = 0x0060_0900;
-/// `TESIdleManager::SetUsedItemActivate` (cdecl, one argument).
-const IDLE_MANAGER_SET_USED_ITEM_ACTIVATE: u32 = 0x0060_0940;
-/// `TESIdleManager::SetUsedItemLevel` (cdecl, one argument).
-const IDLE_MANAGER_SET_USED_ITEM_LEVEL: u32 = 0x0060_0920;
 
 /// `Actor` virtual slot `0x234`.
 const ACTOR_SLOT_234: u32 = 0x234;
@@ -2915,8 +2938,6 @@ const PACKAGE_LOCATION_SET_CELL: u32 = 0x0067_f410;
 const PACKAGE_LOCATION_SET_RADIUS: u32 = 0x0067_f1f0;
 /// `PackageLocation::~PackageLocation` (flag 1 deletes).
 const PACKAGE_LOCATION_DESTROY: u32 = 0x0067_0b30;
-/// Package setter: `*(u32 *)(this + 0x18) = value`.
-const PACKAGE_SET_FIELD_18: u32 = 0x0098_4f60;
 /// `PackageTarget` destructor with delete flag (`007b3fa0`).
 const PACKAGE_TARGET_DESTROY: u32 = 0x007b_3fa0;
 /// Process virtual slot `0x28` (no arguments).
@@ -2998,7 +3019,11 @@ pub fn fn_00897bd0(e: &mut Engine, this: Ptr<Actor>, _unused_1: u32) {
         0x0067_2fc0,
         forms::package::set_target(e, word_as(package), word_as(target))
     );
-    e.call(PACKAGE_SET_FIELD_18, &args![package, 0x29u32]);
+    engine_core::typed_call!(
+        FAMILY,
+        0x0098_4f60,
+        super::fields::write_u32_00984f60(e, crate::word_as(package), 0x29u32)
+    );
     let package_target = typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, package))
         .into_ret()
         .ptr::<()>();
@@ -3188,10 +3213,6 @@ const FLEE_PACKAGE_ADD_AVOIDED_REF: u32 = 0x009f_1310;
 const FLEE_PACKAGE_FIND_TELEPORT_DOOR: u32 = 0x009f_1140;
 /// Extra-data test (`00437bf0`): the object's extra type is 5.
 const EXTRA_TYPE_IS_5: u32 = 0x0043_7bf0;
-/// Package setter (`005d0b80`): `*(u8 *)(this + 0x80) = value`.
-const PACKAGE_SET_BYTE_80: u32 = 0x005d_0b80;
-/// `00994ef0`: package call taking a reference.
-const PACKAGE_SET_REFERENCE_994EF0: u32 = 0x0099_4ef0;
 /// Process virtual slots used by `fn_00897de0`: `0xe4` returns a `float`,
 /// `0xe8` takes one, `0x710` takes the actor.
 const PROCESS_SLOT_E4: u32 = 0xe4;
@@ -3328,16 +3349,32 @@ pub fn fn_00897de0(
             PACKAGE_LOCATION_SET_REFERENCE,
             &args![location, location_ref],
         );
-        e.call(PACKAGE_SET_BYTE_80, &args![flee, 0u32]);
+        engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_0b80,
+            crate::scripts::fields::write_u8_005d0b80(e, crate::word_as(flee), 0u8)
+        );
         typed_call!(
             forms::FAMILY,
             0x0067_1d30,
             forms::package::set_location(e, word_as(flee), word_as(location))
         );
-        e.call(PACKAGE_SET_REFERENCE_994EF0, &args![flee, location_ref]);
+        engine_core::typed_call!(
+            FAMILY,
+            0x0099_4ef0,
+            super::fields::write_u32_00994ef0(
+                e,
+                crate::word_as(flee),
+                crate::word_as(location_ref)
+            )
+        );
     } else if !cell.is_null() {
         e.call(PACKAGE_LOCATION_SET_CELL, &args![location, cell]);
-        e.call(PACKAGE_SET_BYTE_80, &args![flee, 0u32]);
+        engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_0b80,
+            crate::scripts::fields::write_u8_005d0b80(e, crate::word_as(flee), 0u8)
+        );
         typed_call!(
             forms::FAMILY,
             0x0067_1d30,
@@ -3397,7 +3434,11 @@ pub fn fn_00897de0(
         e.vcall(acquire.addr(), PROCESS_SLOT_710, &args![this]);
     }
     typed_call!(FAMILY, 0x0089_82a0, fn_008982a0(e, flee, arg_3));
-    e.call(PACKAGE_SET_FIELD_18, &args![flee, 0x13u32]);
+    engine_core::typed_call!(
+        FAMILY,
+        0x0098_4f60,
+        super::fields::write_u32_00984f60(e, crate::word_as(flee), 0x13u32)
+    );
     engine_core::typed_call!(
         crate::magic::FAMILY,
         0x0081_0530,
@@ -3485,8 +3526,6 @@ const SOUND_HANDLE_IS_VALID: u32 = 0x00ad_8ce0;
 const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 /// Sets a sound handle's position (`0068a7d0`).
 const SOUND_HANDLE_SET_POSITION: u32 = 0x0068_a7d0;
-/// Player weapon test (`00524d10`, `this` = the player).
-const PLAYER_WEAPON_TEST: u32 = 0x0052_4d10;
 /// Process virtual slot `0x3f4` (a flag).
 const PROCESS_SLOT_3F4: u32 = 0x3f4;
 /// `BGSEntryPoint::HandleEntryPoint` (cdecl: entry point, actor, weapon,
@@ -3608,7 +3647,11 @@ fn play_dry_fire_sound(e: &mut Engine, this: Ptr<Actor>, weapon_form: Ptr, playe
             extra_data::access::sound(e, word_as(extra), word_as(sound))
         );
         if !e.call(SOUND_HANDLE_IS_VALID, &args![sound]).bool() {
-            let flags_and_position = e.call(PLAYER_WEAPON_TEST, &args![player]).bool();
+            let flags_and_position = (engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0052_4d10,
+                crate::forms::fields::read_u8_00524d10(e, crate::word_as(player))
+            ) != 0);
             let (sound_flags, with_position) = if flags_and_position {
                 (0x102u32, true)
             } else {
@@ -4475,8 +4518,6 @@ const CLEAR_GUN_WOBBLE: u32 = 0x008d_6a80;
 /// Process virtual slot `0x190` (`MiddleHighProcess::GetWeaponBone` in the
 /// high process vtable; takes the biped).
 const PROCESS_SLOT_WEAPON_BONE: u32 = 0x190;
-/// Returns the name `NiObjectNET::GetExtraData` is asked for (`00448a80`).
-const EXTRA_DATA_NAME: u32 = 0x0044_8a80;
 /// `00c74890` (this = `*(actor + 0xac)`; index, value).
 const SET_SHADER_VALUE: u32 = 0x00c7_4890;
 /// Process virtual slots used by `Actor::PickAnimations`.
@@ -6396,7 +6437,11 @@ fn queued_action_draw_or_sheathe(
             .into_ret()
             .ptr::<()>();
             if !node.is_null() {
-                let name = e.call(EXTRA_DATA_NAME, &args![]).u32();
+                let name = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0044_8a80,
+                    crate::cell_refs::fields::read_u32_00448a80(e)
+                );
                 let extra = typed_call!(
                     scene::FAMILY,
                     0x00a5_bdd0,
@@ -6740,9 +6785,6 @@ const TRIGGER_FOLLOWER_BARK: u32 = 0x008d_5cb0;
 /// `CombatController::IsActoraCombatTarget` (Xbox PDB): thiscall on the
 /// combat controller, taking the actor.
 const COMBAT_CONTROLLER_IS_ACTOR_A_COMBAT_TARGET: u32 = 0x0097_fa10;
-/// Test that returns whether the debug messages are enabled (`005b6f70`,
-/// takes the actor).
-const DEBUG_MESSAGES_ENABLED: u32 = 0x005b_6f70;
 /// The cdecl `printf`-style function that prints a debug line (`00703c00`).
 const PRINT_DEBUG_LINE: u32 = 0x0070_3c00;
 /// `"%.20s blocks %.0f%% of %.20s's blow!"`.
@@ -6771,8 +6813,6 @@ const PROCESS_SLOT_534: u32 = 0x534;
 /// `CombatFormulas::CalcWeaponReach` (Xbox PDB), cdecl: the weapon's reach
 /// as a `float`; the result is in ST0.
 const CALC_WEAPON_REACH: u32 = 0x0064_63e0;
-/// Reach of a weapon form (`006447f0`, thiscall on the form; ST0).
-const WEAPON_REACH: u32 = 0x0064_47f0;
 /// `TESObjectREFR::GetScale` (Xbox PDB): ST0.
 /// `009a60e0`: cdecl, takes the actor and a `float` distance.
 const ACTOR_REACH_WORKER: u32 = 0x009a_60e0;
@@ -6795,8 +6835,6 @@ const PROCESS_SLOT_72C: u32 = 0x72c;
 const PROCESS_SLOT_580: u32 = 0x580;
 /// `ExtraDataList::GetCanNotWear` (Xbox PDB).
 const EXTRA_GET_CAN_NOT_WEAR: u32 = 0x0041_8b10;
-/// Whether the form has bit `0x20` of the byte at `+0x100` (`0046e8c0`).
-const FORM_FLAG_100_BIT_5: u32 = 0x0046_e8c0;
 /// `node + 0x68` (`00461130`): the rotation matrix of a node.
 /// `NiMatrix3::ToEulerAnglesXYZ` (Xbox PDB): thiscall on the matrix with
 /// three pointers for the angles.
@@ -6989,7 +7027,12 @@ pub fn actor_handle_blocked_attack(
     other: Ptr<Actor>,
     _unused_3: u32,
 ) {
-    if e.call(DEBUG_MESSAGES_ENABLED, &args![]).bool() {
+    if (engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_6f70,
+        crate::scripts::fields::read_u8_005b6f70(e)
+    ) != 0)
+    {
         let this_name = e.call(REFR_GET_NAME, &args![this]).u32();
         let percent = blocked as f64 * double_constant(e, HUNDRED);
         let other_name = e.call(REFR_GET_NAME, &args![other]).u32();
@@ -7012,7 +7055,11 @@ pub fn fn_008990f0(e: &mut Engine, this: Ptr<Actor>) -> u32 {
         weapon_form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, weapon));
     }
     let reach = if weapon_form != 0 {
-        let raw = e.call(WEAPON_REACH, &args![weapon_form]).f32();
+        let raw = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0064_47f0,
+            crate::forms::fields::read_f32_006447f0(e, crate::word_as(weapon_form))
+        );
         e.call(CALC_WEAPON_REACH, &args![raw]).f32()
     } else {
         e.vcall(this.addr(), ACTOR_SLOT_REACH, &args![]).f32()
@@ -7256,7 +7303,11 @@ pub fn fn_0089f580(e: &mut Engine, this: Ptr<Actor>) {
             return;
         }
         let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, weapon));
-        if e.call(FORM_FLAG_100_BIT_5, &args![form]).bool() {
+        if engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0046_e8c0,
+            crate::forms::fields::read_u8_0046e8c0(e, crate::word_as(form))
+        ) {
             return;
         }
         if !typed_call!(FAMILY, 0x008a_16d0, actor_is_weapon_drawn(e, this))
@@ -7378,8 +7429,6 @@ const ACTOR_UPDATE_INVENTORY_WORKER: u32 = 0x0057_4920;
 const NPC_INIT_DEFAULT_WORN: u32 = 0x0060_47c0;
 /// `TESCreature::InitDefaultWorn` (Xbox PDB): the actor, `1`, a flag, `1`.
 const CREATURE_INIT_DEFAULT_WORN: u32 = 0x005f_9e00;
-/// Whether a package (`this`) is one of the kinds `00441b00` accepts.
-const PACKAGE_KIND_TEST: u32 = 0x0044_1b00;
 /// `Actor` virtual slot `0x1cc`.
 const ACTOR_SLOT_1CC: u32 = 0x1cc;
 /// Process virtual slot `0x468`.
@@ -7438,8 +7487,6 @@ const PROCESS_SLOT_630: u32 = 0x630;
 const CONTROLLER_START_HIGH: u32 = 0x0097_da50;
 /// Combat controller start for the other process levels (`0097e4b0`).
 const CONTROLLER_START_OTHER: u32 = 0x0097_e4b0;
-/// `MiddleHighProcess::GetLastIdlePlayed` (Xbox PDB).
-const PROCESS_GET_LAST_IDLE_PLAYED: u32 = 0x005a_29b0;
 /// `bhkWorld::SetMotion` (Xbox PDB), cdecl: the world object (from `Actor`
 /// slot `0x1d0`) and four flags.
 const BHK_WORLD_SET_MOTION: u32 = 0x00c6_a350;
@@ -7499,7 +7546,14 @@ pub fn actor_resurrect(
         extra_data::more_setters::remove_dismemberment(e, word_as(extra))
     );
     e.vcall(this.addr(), ACTOR_SLOT_4C, &args![0x0002_0000u32]);
-    if e.call(PROCESS_GET_LAST_IDLE_PLAYED, &args![this]).u32() != 0 {
+    if engine_core::typed_call!(
+        FAMILY,
+        0x005a_29b0,
+        super::fields::middle_high_process_get_last_idle_played(e, crate::word_as(this))
+    )
+    .addr()
+        != 0
+    {
         typed_call!(FAMILY, 0x008a_1a40, fn_008a1a40(e, this, 0u32));
     }
     e.mem.set_u8(this.addr() + 0x174, 0);
@@ -7760,7 +7814,13 @@ pub fn fn_0089fb80(e: &mut Engine, this: Ptr<Actor>, flag: u8) {
         )
         .into_ret()
         .u32();
-        if package != 0 && e.call(PACKAGE_KIND_TEST, &args![package]).bool() {
+        if package != 0
+            && engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_1b00,
+                crate::cell_refs::fields::read_u32_00441b00(e, crate::word_as(package))
+            )
+        {
             apply = 0;
         }
         if !npc_form.is_null() {
@@ -7903,7 +7963,11 @@ pub fn fn_0089fcf0(
         let held = e.vcall(process, PROCESS_SLOT_22C, &args![]).u32();
         if held != 0 {
             let held = e.vcall(process, PROCESS_SLOT_22C, &args![]).u32();
-            if e.call(PACKAGE_KIND_TEST, &args![held]).bool() {
+            if engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_1b00,
+                crate::cell_refs::fields::read_u32_00441b00(e, crate::word_as(held))
+            ) {
                 let item = e.vcall(this.addr(), ACTOR_SLOT_3BC, &args![6u32]).u32();
                 if item != 0 {
                     // (the compiler also looked at the entry's form type
@@ -9438,8 +9502,6 @@ fn cast_weapon_spell(e: &mut Engine, this: Ptr<Actor>, caster: u32) {
         );
     }
 }
-/// Process-level test on an actor (`00437b90`).
-const ACTOR_PROCESS_LEVEL_TEST_437B90: u32 = 0x0043_7b90;
 /// `HitData::HitData` (Xbox PDB): thiscall on the memory, returns it.
 const HIT_DATA_CONSTRUCT: u32 = 0x009b_4d90;
 /// `HitData::Copy` (Xbox PDB): thiscall on the destination, taking the
@@ -9453,8 +9515,6 @@ const HIT_DATA_INITIALIZE: u32 = 0x009b_5120;
 const REFR_FLAG_TEST: u32 = 0x0044_4d00;
 /// `TESObjectWEAP::GetNumProjectiles` (Xbox PDB): thiscall, a byte result.
 const WEAPON_GET_NUM_PROJECTILES: u32 = 0x0052_5b20;
-/// Test on the base object of the source reference (`004fd3c0`).
-const BASE_TEST_4FD3C0: u32 = 0x004f_d3c0;
 /// `HitData` flag test (`0058cba0`): thiscall on the hit data, taking a
 /// flag number.
 const HIT_DATA_FLAG_TEST: u32 = 0x0058_cba0;
@@ -9483,8 +9543,6 @@ const ACTOR_SLOT_330: u32 = 0x330;
 const ACTOR_SLOT_4C0: u32 = 0x4c0;
 /// `00444d00` mask used for the critical-hit check.
 const REFR_FLAG_NO_CRIT: u32 = 0x0002_0000;
-/// Test on that data (`00524cd0`).
-const USE_WEAPON_DATA_TEST: u32 = 0x0052_4cd0;
 /// `00407e00`'s mask word.
 const HIT_DATA_EFFECT_MASK: u32 = 0x3fc;
 /// Player worker (`009627a0`, thiscall on the player).
@@ -9546,8 +9604,11 @@ pub fn actor_combat_hit(
             0x008a_ce90,
             actor_life_state::is_ghost(e, target.cast())
         ) != 0)
-        || e.call(ACTOR_PROCESS_LEVEL_TEST_437B90, &args![target])
-            .bool()
+        || engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_7b90,
+            crate::cell_refs::fields::read_u32_00437b90(e, crate::word_as(target))
+        )
     {
         return;
     }
@@ -9736,7 +9797,12 @@ pub fn actor_combat_hit(
                 )
                 .into_ret()
                 .u32();
-                if e.call(BASE_TEST_4FD3C0, &args![base]).u32() != 0 {
+                if engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004f_d3c0,
+                    crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(base))
+                ) != 0
+                {
                     let hit_data = hit_data_of(e, holder);
                     let reduction = f64::from(typed_call!(
                         FAMILY,
@@ -9903,7 +9969,11 @@ pub fn actor_combat_hit(
             && weapon_form != 0
             && source_ref.is_null()
             && e.vcall(this.addr(), ACTOR_SLOT_360, &args![]).bool()
-            && !e.call(FORM_FLAG_100_BIT_5, &args![weapon_form]).bool()
+            && !engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0046_e8c0,
+                crate::forms::fields::read_u8_0046e8c0(e, crate::word_as(weapon_form))
+            )
         {
             let hit_data = hit_data_of(e, holder);
             let damage_to_weapon = e.mem.f32(hit_data + HIT_DAMAGE_TO_WEAPON);
@@ -9929,7 +9999,13 @@ pub fn actor_combat_hit(
             )
             .into_ret()
             .u32();
-            if data != 0 && e.call(USE_WEAPON_DATA_TEST, &args![data]).bool() {
+            if data != 0
+                && (engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0052_4cd0,
+                    crate::forms::fields::read_u8_00524cd0(e, crate::word_as(data))
+                ) != 0)
+            {
                 let hit_data = hit_data_of(e, holder);
                 e.mem.set_f32(hit_data + HIT_HEALTH_DAMAGE, 0.0);
             }
@@ -10028,8 +10104,6 @@ const TRACKED_DAMAGE_TEST: u32 = 0x0067_0700;
 /// `ExperiencePoints::GetExperiencePoints` (Xbox PDB), cdecl: a flag and a
 /// 16-bit number; returns an integer.
 const GET_EXPERIENCE_POINTS: u32 = 0x0067_05b0;
-/// `005be4d0`: thiscall on the player, returns an integer.
-const PLAYER_INT_5BE4D0: u32 = 0x005b_e4d0;
 /// `00648c80`: cdecl, a `float` and an integer; returns a `float`.
 const SCALE_EXPERIENCE: u32 = 0x0064_8c80;
 /// `00406ce0`: cdecl, a `float`; returns a `float`.
@@ -10065,8 +10139,6 @@ const PROCESS_SLOT_660: u32 = 0x660;
 const PROCESS_SLOT_6A0: u32 = 0x6a0;
 const PROCESS_SLOT_4B4: u32 = 0x4b4;
 const PROCESS_SLOT_40C: u32 = 0x40c;
-/// Static byte read (`00525420`: a global flag).
-const GLOBAL_FLAG_525420: u32 = 0x0052_5420;
 /// `TESCreature::PickCreatureSound` (Xbox PDB): thiscall on the creature,
 /// taking the sound type.
 const CREATURE_PICK_CREATURE_SOUND: u32 = 0x005f_92d0;
@@ -10611,7 +10683,11 @@ fn award_experience(e: &mut Engine, this: Ptr<Actor>, attacker: Ptr<Actor>, play
     ) & 0xffff;
     let flag = u32::from(!e.vcall(this.addr(), ACTOR_SLOT_21C, &args![]).bool());
     let points = e.call(GET_EXPERIENCE_POINTS, &args![flag, word]).i32() as f32;
-    let multiplier = e.call(PLAYER_INT_5BE4D0, &args![player]).u32();
+    let multiplier = engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_e4d0,
+        crate::scripts::fields::read_u32_005be4d0(e, crate::word_as(player))
+    );
     let scaled = e.call(SCALE_EXPERIENCE, &args![points, multiplier]).f32();
     let rounded = f64::from(engine_core::typed_call!(
         crate::crt::FAMILY,
@@ -10630,7 +10706,11 @@ fn award_experience(e: &mut Engine, this: Ptr<Actor>, attacker: Ptr<Actor>, play
 /// anything else starts the combat dialogue 6.
 fn play_death_voice(e: &mut Engine, ebp: u32, this: Ptr<Actor>, attacker: Ptr<Actor>, player: u32) {
     let mut near = !e.vcall(this.addr(), ACTOR_SLOT_360, &args![]).bool()
-        && e.call(GLOBAL_FLAG_525420, &args![]).bool();
+        && (engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0052_5420,
+            crate::forms::fields::read_u8_00525420(e)
+        ) != 0);
     if near {
         let distance = engine_core::typed_call!(
             crate::refr_3d::FAMILY,
@@ -11383,9 +11463,6 @@ const STOPS_COMBAT_FORMAT: u32 = 0x0108_4d0c;
 const PROCESS_SLOT_620: u32 = 0x620;
 /// `1000.0` (`float`), the amount restored to the condition values.
 const RESTORE_AMOUNT: u32 = 0x0101_3974;
-/// `MiddleHighProcess::IsHeavyBodyArmorWorn` (Xbox PDB), called with the
-/// actor.
-const IS_HEAVY_BODY_ARMOR_WORN: u32 = 0x008d_8270;
 /// Actor slot `0x30c` (takes a `float`).
 const ACTOR_SLOT_30C: u32 = 0x30c;
 /// Actor slot `0x310` (returns a `float`; `-1.0` means not yet computed).
@@ -11652,7 +11729,12 @@ fn kill_actor(
         player_dies(e, ebp, this);
     }
     finish_dying(e, ebp, this, *attacker, player);
-    if e.call(DEBUG_MESSAGES_ENABLED, &args![]).bool() {
+    if (engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_6f70,
+        crate::scripts::fields::read_u8_005b6f70(e)
+    ) != 0)
+    {
         let name = e.call(REFR_GET_NAME, &args![this]).u32();
         e.call(PRINT_DEBUG_LINE, &args![IS_DEAD_FORMAT, name]);
     }
@@ -11749,7 +11831,12 @@ pub fn actor_stop_combat(e: &mut Engine, this: Ptr<Actor>, other: Ptr<Actor>) {
             );
             // 008a07f7: `005b6f70` is called with nothing pushed (it only
             // reads the byte at `011f158c` and returns).
-            if e.call(DEBUG_MESSAGES_ENABLED, &args![]).bool() {
+            if (engine_core::typed_call!(
+                crate::scripts::FAMILY,
+                0x005b_6f70,
+                crate::scripts::fields::read_u8_005b6f70(e)
+            ) != 0)
+            {
                 let name = e.call(REFR_GET_NAME, &args![this]).u32();
                 e.call(PRINT_DEBUG_LINE, &args![STOPS_COMBAT_FORMAT, name]);
             }
@@ -11759,7 +11846,11 @@ pub fn actor_stop_combat(e: &mut Engine, this: Ptr<Actor>, other: Ptr<Actor>) {
                 actor_core_packages::end_interrupt_package(e, this.cast(), true)
             );
             typed_call!(FAMILY, 0x008a_08e0, actor_clear_in_combat(e, this, 1));
-            let extra = e.call(REFR_EXTRA_DATA_LIST, &args![this]).u32();
+            let extra = engine_core::typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_43c0,
+                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+            );
             e.call(SCRIPT_SET_ACTION_FLAG, &args![this, extra, 0x40u32]);
             e.set(this, Actor::eQueuedattack, 0xff);
             let process = e.get(this, Actor::pCurrentProcess).addr();
@@ -11917,7 +12008,11 @@ pub fn actor_get_current_speed(e: &mut Engine, this: Ptr<Actor>) -> f32 {
     )
     .into_ret()
     .bool()
-        && !e.call(IS_HEAVY_BODY_ARMOR_WORN, &args![this]).bool()
+        && !(engine_core::typed_call!(
+            FAMILY,
+            0x008d_8270,
+            super::fields::middle_high_process_is_heavy_body_armor_worn(e, crate::word_as(this))
+        ) != 0)
     {
         to_float(typed_call!(
             FAMILY,
@@ -12006,12 +12101,6 @@ const FLOAT_0_875: u32 = 0x0108_4d20;
 /// `0097fd60`: thiscall on the combat controller, takes the line of sight
 /// number.
 const COMBAT_CONTROLLER_SET_LINE_OF_SIGHT: u32 = 0x0097_fd60;
-/// `004c0bd0`: test on the armor form's `+0x70` part (first armor kind).
-const ARMOR_KIND_TEST_A: u32 = 0x004c_0bd0;
-/// `00514450`: test on the armor form's `+0x70` part (second armor kind).
-const ARMOR_KIND_TEST_B: u32 = 0x0051_4450;
-/// `00472380`: thiscall on the other actor, returns a word for the formula.
-const ACTOR_VALUE_472380: u32 = 0x0047_2380;
 /// `ActorValueOwner::GetClampedActorFloatValue` (Xbox PDB): thiscall on the
 /// owner at `actor + 0xa4`, takes the actor value; returns a `float`.
 const GET_CLAMPED_ACTOR_FLOAT_VALUE: u32 = 0x0066_ef50;
@@ -12371,7 +12460,11 @@ fn detection_level_against_actor(
         e.call(ENTRY_DELETE, &args![armor, 1u32]);
     }
     if armor_form != 0 {
-        if e.call(ARMOR_KIND_TEST_A, &args![armor_form + 0x70]).bool() {
+        if engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004c_0bd0,
+            crate::forms::fields::read_u8_004c0bd0(e, crate::word_as(armor_form + 0x70))
+        ) {
             let bonus = typed_call!(
                 multibound::FAMILY,
                 0x0043_d4d0,
@@ -12380,7 +12473,11 @@ fn detection_level_against_actor(
             .into_ret()
             .u32();
             armor_bonus = armor_bonus.wrapping_add(e.mem.i32(bonus));
-        } else if e.call(ARMOR_KIND_TEST_B, &args![armor_form + 0x70]).bool() {
+        } else if engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0051_4450,
+            crate::forms::fields::read_u8_00514450(e, crate::word_as(armor_form + 0x70))
+        ) {
             let bonus = typed_call!(
                 multibound::FAMILY,
                 0x0043_d4d0,
@@ -12399,7 +12496,11 @@ fn detection_level_against_actor(
     )
     .into_ret()
     .u8();
-    let word_472380 = e.call(ACTOR_VALUE_472380, &args![other]).u32();
+    let word_472380 = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2380,
+        crate::forms::fields::read_u32_00472380(e, crate::word_as(other))
+    );
     let seen_now = (e.mem.u8(seen.addr()) != 0) as u32;
     let mut byte_4938e0 = typed_call!(
         game_update::FAMILY,
@@ -12573,7 +12674,11 @@ fn detection_level_against_actor(
         }
     }
     let mut group_member_other = 0u8;
-    if !e.call(IS_HEAVY_BODY_ARMOR_WORN, &args![this]).bool()
+    if !(engine_core::typed_call!(
+        FAMILY,
+        0x008d_8270,
+        super::fields::middle_high_process_is_heavy_body_armor_worn(e, crate::word_as(this))
+    ) != 0)
         && typed_call!(FAMILY, 0x008a_16b0, fn_008a16b0(e, this))
             .into_ret()
             .u32()
@@ -12845,7 +12950,11 @@ pub fn actor_set_life_state(e: &mut Engine, this: Ptr<Actor>, state: u32) {
         if face != 0 {
             e.vcall(face, FACE_ANIMATION_SLOT_D8, &args![1u32, 1u32]);
         }
-        let extra = e.call(REFR_EXTRA_DATA_LIST, &args![this]).u32();
+        let extra = engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        );
         let changes = typed_call!(
             extra_data::FAMILY,
             0x0041_8520,
@@ -12866,7 +12975,11 @@ pub fn actor_set_life_state(e: &mut Engine, this: Ptr<Actor>, state: u32) {
                 0x0041_a250,
                 extra_data::access::sound_handle_init(e, word_as(handle))
             );
-            let extra = e.call(REFR_EXTRA_DATA_LIST, &args![this]).u32();
+            let extra = engine_core::typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_43c0,
+                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+            );
             typed_call!(
                 extra_data::FAMILY,
                 0x0041_8940,
@@ -12874,7 +12987,11 @@ pub fn actor_set_life_state(e: &mut Engine, this: Ptr<Actor>, state: u32) {
             );
             e.call(SOUND_HANDLE_STOP, &args![handle]);
             e.call(SOUND_HANDLE_RELEASE, &args![handle]);
-            let extra = e.call(REFR_EXTRA_DATA_LIST, &args![this]).u32();
+            let extra = engine_core::typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_43c0,
+                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+            );
             typed_call!(
                 extra_data::FAMILY,
                 0x0041_a090,
@@ -13483,8 +13600,6 @@ const CONTROLLER_TYPE_11F3E6C: u32 = 0x011f_3e6c;
 const CONTROLLER_SLOT_C4: u32 = 0xc4;
 /// The descriptor passed to [`CONTROLLER_MATCH_45BAD0`] (`0x011f3e58`).
 const CONTROLLER_DESCRIPTOR_11F3E58: u32 = 0x011f_3e58;
-/// `00508100`: thiscall, returns a `float` (the controller's time).
-const CONTROLLER_TIME_508100: u32 = 0x0050_8100;
 /// Actor slot `0x194` (the eye position; see [`fn_008a2fa0`]).
 const ACTOR_SLOT_194: u32 = 0x194;
 /// Actor slot `0xfc` (a test on the tracked actor).
@@ -13497,9 +13612,6 @@ const FORM_TYPE_NUMBER_1C: u32 = 0x1c;
 const PROCESS_LISTS_GET_ARRAY: u32 = 0x0071_7e50;
 /// `005ae3d0`: thiscall on a list, appends the value at the pointer.
 const LIST_APPEND: u32 = 0x005a_e3d0;
-/// `0046ffb0`: thiscall on a list head, the destructor.
-/// `005b7470`: returns the byte at `0x0119b4e0`.
-const GLOBAL_FLAG_5B7470: u32 = 0x005b_7470;
 /// Face animation data slot `0xb4`.
 const FACE_ANIMATION_SLOT_B4: u32 = 0xb4;
 /// Face animation data slot `0x114` (takes a number and a `float`).
@@ -13575,7 +13687,11 @@ fn head_tracking_controller_blocks(e: &mut Engine, this: Ptr<Actor>) -> bool {
     {
         return false;
     }
-    let time = e.call(CONTROLLER_TIME_508100, &args![value]).f64();
+    let time = f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_8100,
+        crate::forms::fields::read_f32_00508100(e, crate::word_as(value))
+    ));
     time >= e.global::<f64>(NINETY)
 }
 
@@ -13635,7 +13751,11 @@ pub fn fn_008a2d40(e: &mut Engine, this: Ptr<Actor>) -> u32 {
                     }
                 }
                 2 => {
-                    let extra = e.call(REFR_EXTRA_DATA_LIST, &args![this]).u32();
+                    let extra = engine_core::typed_call!(
+                        crate::scripts::FAMILY,
+                        0x005d_43c0,
+                        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+                    );
                     if typed_call!(
                         extra_data::FAMILY,
                         0x0041_8520,
@@ -13653,7 +13773,14 @@ pub fn fn_008a2d40(e: &mut Engine, this: Ptr<Actor>) -> u32 {
                             )
                             .into_ret()
                             .u32();
-                            let extra = e.call(REFR_EXTRA_DATA_LIST, &args![this]).u32();
+                            let extra = engine_core::typed_call!(
+                                crate::scripts::FAMILY,
+                                0x005d_43c0,
+                                crate::scripts::fields::member_address_005d43c0(
+                                    e,
+                                    crate::word_as(this)
+                                )
+                            );
                             let changes = typed_call!(
                                 extra_data::FAMILY,
                                 0x0041_8520,
@@ -14380,7 +14507,12 @@ pub fn fn_008a3c50(e: &mut Engine, this: Ptr<Actor>, _unused_1: u32) {
     if face == 0 {
         return;
     }
-    if !e.call(GLOBAL_FLAG_5B7470, &args![]).bool() {
+    if !(engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_7470,
+        crate::scripts::fields::read_u8_005b7470(e)
+    ) != 0)
+    {
         e.vcall(
             face,
             FACE_ANIMATION_SLOT_B4,
@@ -15271,8 +15403,6 @@ const ACQUIRE_OBJECT_SLOT_380: u32 = 0x380;
 const ACQUIRE_OBJECT_SLOT_44: u32 = 0x44;
 /// Process slot `0x1d4` (returns an object handed to `00600900`).
 const PROCESS_SLOT_1D4: u32 = 0x1d4;
-/// `TESIdleManager::SetUsedItem` (Xbox PDB), cdecl: the value.
-const IDLE_MANAGER_SET_USED_ITEM_FN: u32 = 0x0060_0900;
 /// Actor slot `0x2d4` (takes a word).
 const ACTOR_SLOT_2D4: u32 = 0x2d4;
 /// Actor slot `0x2dc` (takes a word).
@@ -15584,13 +15714,21 @@ fn say_line(
             }
             let process = e.get(this, Actor::pCurrentProcess).addr();
             let held = e.vcall(process, PROCESS_SLOT_1D4, &args![]).u32();
-            e.call(IDLE_MANAGER_SET_USED_ITEM_FN, &args![held]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0060_0900,
+                crate::forms::fields::tes_idle_manager_set_used_item(e, crate::word_as(held))
+            );
             e.vcall(
                 process,
                 ACQUIRE_OBJECT_SLOT_44,
                 &args![this, arg_1c, (arg_1c != 0) as u32 + 2, 0u32, flag_b, 1u32],
             );
-            e.call(IDLE_MANAGER_SET_USED_ITEM_FN, &args![0u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0060_0900,
+                crate::forms::fields::tes_idle_manager_set_used_item(e, 0u32)
+            );
         }
         if !other_actor.is_null() && other_actor.addr() != this.addr() {
             let other = other_actor.addr();
@@ -16017,12 +16155,8 @@ const SETTING_SKIP_CRITICAL_EFFECT: u32 = 0x011d_f7f8;
 /// `CombatFormulas::GetKnockbackSpeed` (Xbox PDB), cdecl: the value owner and
 /// a number; the speed is in ST0.
 const GET_KNOCKBACK_SPEED: u32 = 0x0064_6580;
-/// `HighProcess::GetDialogTarget` (Xbox PDB), thiscall (called on a weapon).
-const HIGH_PROCESS_GET_DIALOG_TARGET: u32 = 0x0051_f510;
 /// `009ac9c0`: cdecl, creates a reference (sixteen words).
 const CREATE_REFERENCE_AT: u32 = 0x009a_c9c0;
-/// `00476c70`: thiscall on a reference, takes a form.
-const REFERENCE_FN_476C70: u32 = 0x0047_6c70;
 /// Setting (`0x011d0334`) multiplying the targeted limb damage when the kind
 /// is 2.
 const SETTING_KIND_TWO_SCALE: u32 = 0x011d_0334;
@@ -16033,8 +16167,6 @@ const SETTING_TORSO_CHANCE: u32 = 0x011c_e0fc;
 /// `BGSBodyPartData::GetBodyPart` (Xbox PDB): thiscall on the data, takes a
 /// number.
 const BODY_PART_DATA_GET_BODY_PART: u32 = 0x005e_50f0;
-/// `00647ac0`: thiscall on a body part, returns a percentage (a byte).
-const BODY_PART_PERCENT: u32 = 0x0064_7ac0;
 /// `0.01` (`double`).
 const ONE_HUNDREDTH: u32 = 0x0101_6408;
 /// `009b1720`: thiscall on the source reference, takes the actor; returns the
@@ -16101,8 +16233,6 @@ const SETTING_VELOCITY_MODIFIER: u32 = 0x011c_fbd8;
 /// `bhkCharacterController::SetVelocityModifier` (Xbox PDB): a vector and a
 /// `float`.
 const CHARACTER_SET_VELOCITY_MODIFIER: u32 = 0x00c6_d4d0;
-/// `00552490`: thiscall test on the ragdoll controller.
-const RAGDOLL_TEST_552490: u32 = 0x0055_2490;
 /// `bhkRagdollController::SetRagdollFeedbackActive` (Xbox PDB).
 const RAGDOLL_SET_FEEDBACK_ACTIVE: u32 = 0x00c7_b6a0;
 /// `004a3c20`: thiscall, constructs a structure.
@@ -16133,8 +16263,6 @@ const OBJECT_FN_5DBF20: u32 = 0x005d_bf20;
 const PICK_HANDLE_541C80: u32 = 0x0054_1c80;
 /// `007a9280`: thiscall test on the VATS singleton.
 const VATS_TEST_7A9280: u32 = 0x007a_9280;
-/// `00716440`: returns a `float` (no arguments).
-const VATS_SCALE_716440: u32 = 0x0071_6440;
 /// `GetTickCount` (the import slot).
 const IMPORT_GET_TICK_COUNT: u32 = 0x00fd_f060;
 /// Deadline (a tick count) before which the combat dialogue is not started
@@ -16358,7 +16486,11 @@ fn hit_me_start(e: &mut Engine, s: &mut HitMe) -> bool {
         .into_ret()
         .bool()
         {
-            let extra = e.call(REFR_EXTRA_DATA_LIST, &args![this]).u32();
+            let extra = engine_core::typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_43c0,
+                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+            );
             base = typed_call!(
                 extra_data::FAMILY,
                 0x0042_1720,
@@ -16468,11 +16600,19 @@ fn hit_me_report_attack(e: &mut Engine, s: &mut HitMe) {
     let this = s.this;
     let hit = s.hit;
     let aggressor = s.aggressor(e);
-    let extra = e.call(REFR_EXTRA_DATA_LIST, &args![this]).u32();
+    let extra = engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+    );
     e.call(SCRIPT_SET_ACTION_FLAG, &args![aggressor, extra, 0x80u32]);
     let weapon = s.weapon(e);
     if weapon != 0 {
-        let extra = e.call(REFR_EXTRA_DATA_LIST, &args![this]).u32();
+        let extra = engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        );
         e.call(SCRIPT_SET_ACTION_FLAG, &args![weapon, extra, 0x100u32]);
         if aggressor != 0
             && typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, aggressor)) != 0
@@ -16525,7 +16665,11 @@ fn hit_me_report_attack(e: &mut Engine, s: &mut HitMe) {
             }
         }
     } else {
-        let extra = e.call(REFR_EXTRA_DATA_LIST, &args![this]).u32();
+        let extra = engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        );
         let default_weapon = e.global::<u32>(DEFAULT_WEAPON_FORM);
         e.call(
             SCRIPT_SET_ACTION_FLAG,
@@ -16675,7 +16819,13 @@ fn hit_me_debug_lines(e: &mut Engine, s: &mut HitMe) {
     let this = s.this;
     let aggressor = s.aggressor(e);
     let zero: f64 = e.global(ZERO_DOUBLE);
-    if !e.call(DEBUG_MESSAGES_ENABLED, &args![]).bool() || aggressor == 0 {
+    if !(engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_6f70,
+        crate::scripts::fields::read_u8_005b6f70(e)
+    ) != 0)
+        || aggressor == 0
+    {
         return;
     }
     for (damage, actor_value) in [(s.health, 0x10u32), (s.fatigue, 0x16)] {
@@ -16735,7 +16885,11 @@ fn hit_me_player_statistics(e: &mut Engine, s: &mut HitMe) {
     .into_ret()
     .bool()
     {
-        let extra = e.call(REFR_EXTRA_DATA_LIST, &args![this]).u32();
+        let extra = engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        );
         base = typed_call!(
             extra_data::FAMILY,
             0x0042_1720,
@@ -17055,7 +17209,15 @@ fn hit_me_kill_effect(e: &mut Engine, s: &mut HitMe) {
             .vcall(acquire, PROCESS_SLOT_CURRENT_WEAPON, &args![])
             .u32();
         let weapon = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, entry));
-        e.call(REFERENCE_FN_476C70, &args![reference, weapon]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_6c70,
+            crate::forms::fields::write_u32_00476c70(
+                e,
+                crate::word_as(reference),
+                crate::word_as(weapon)
+            )
+        );
     }
 }
 
@@ -17072,12 +17234,23 @@ fn hit_me_vats_effect(e: &mut Engine, s: &mut HitMe) {
     let weapon = s.weapon(e);
     if (kind != 0x10 && kind != 0x11)
         || weapon == 0
-        || e.call(HIGH_PROCESS_GET_DIALOG_TARGET, &args![weapon]).u32() == 0
+        || engine_core::typed_call!(
+            FAMILY,
+            0x0051_f510,
+            super::fields::high_process_get_dialog_target(e, crate::word_as(weapon))
+        )
+        .addr()
+            == 0
     {
         return;
     }
     hit_me_cast_effect(e, this, |e| {
-        e.call(HIGH_PROCESS_GET_DIALOG_TARGET, &args![weapon]).u32()
+        engine_core::typed_call!(
+            FAMILY,
+            0x0051_f510,
+            super::fields::high_process_get_dialog_target(e, crate::word_as(weapon))
+        )
+        .addr()
     });
 }
 
@@ -17160,7 +17333,11 @@ fn hit_me_limb_damage(e: &mut Engine, s: &mut HitMe) {
                     crate::forms::bgsbodypartdata::fn_005e5190(e, crate::word_as(part))
                 ) as i8 as i32;
                 if s.limb >= 0 && s.limb < 0x4d {
-                    let percent = e.call(BODY_PART_PERCENT, &args![part]).u8();
+                    let percent = engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0064_7ac0,
+                        crate::forms::fields::read_u8_00647ac0(e, crate::word_as(part))
+                    );
                     let share = f64::from(percent) * e.global::<f64>(ONE_HUNDREDTH);
                     let maximum = e.vcall(this.addr() + 0xa4, 0x00, &args![0x10u32]).i32();
                     let damage = to_float(
@@ -17422,7 +17599,11 @@ fn hit_me_death(e: &mut Engine, s: &mut HitMe) {
     let mut attacker_base = 0u32;
     if source != 0 {
         if e.vcall(source, ACTOR_SLOT_100, &args![]).bool() {
-            let extra = e.call(REFR_EXTRA_DATA_LIST, &args![source]).u32();
+            let extra = engine_core::typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_43c0,
+                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(source))
+            );
             attacker_base = typed_call!(
                 extra_data::FAMILY,
                 0x0042_16f0,
@@ -17630,7 +17811,12 @@ fn hit_me_death(e: &mut Engine, s: &mut HitMe) {
         ) {
             s.flag_63 = true;
         }
-        if e.call(DEBUG_MESSAGES_ENABLED, &args![]).bool() {
+        if (engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005b_6f70,
+            crate::scripts::fields::read_u8_005b6f70(e)
+        ) != 0)
+        {
             let aggressor_name = e.call(REFR_GET_NAME, &args![aggressor]).u32();
             let this_name = e.call(REFR_GET_NAME, &args![this]).u32();
             e.call(
@@ -18016,7 +18202,11 @@ fn hit_me_ragdoll_impulse(e: &mut Engine, s: &mut HitMe, ready: bool) {
     }
     let ragdoll = e.get(this, Actor::pRagdollController).addr();
     if ragdoll == 0
-        || !e.call(RAGDOLL_TEST_552490, &args![ragdoll]).bool()
+        || !(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_2490,
+            crate::cell_refs::fields::read_u8_00552490(e, crate::word_as(ragdoll))
+        ) != 0)
         || typed_call!(FAMILY, 0x0089_d670, fn_0089d670(e, Ptr::new(ragdoll)))
             .into_ret()
             .u8()
@@ -18233,7 +18423,11 @@ fn hit_me_player_feedback(e: &mut Engine, s: &mut HitMe) {
             );
         } else if e.call(VATS_TEST_7A9280, &args![VATS_SINGLETON]).bool() {
             let scale = x87_mul(
-                e.call(VATS_SCALE_716440, &args![]).f64(),
+                f64::from(engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0071_6440,
+                    crate::interface::fields::read_f32_00716440(e)
+                )),
                 e.global::<f64>(THOUSAND_DOUBLE),
             );
             hit_me_rumble(
@@ -18249,7 +18443,11 @@ fn hit_me_player_feedback(e: &mut Engine, s: &mut HitMe) {
             );
         } else {
             let scale = x87_mul(
-                e.call(VATS_SCALE_716440, &args![]).f64(),
+                f64::from(engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0071_6440,
+                    crate::interface::fields::read_f32_00716440(e)
+                )),
                 e.global::<f64>(THOUSAND_DOUBLE),
             );
             hit_me_rumble(
@@ -18295,7 +18493,11 @@ fn hit_me_finish(e: &mut Engine, s: &mut HitMe) {
         .into_ret()
         .bool()
         {
-            let extra = e.call(REFR_EXTRA_DATA_LIST, &args![this]).u32();
+            let extra = engine_core::typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_43c0,
+                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+            );
             base = typed_call!(
                 extra_data::FAMILY,
                 0x0042_1720,

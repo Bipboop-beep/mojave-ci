@@ -243,7 +243,6 @@ fn actor(e: &mut Engine, power_armor: u32) -> (u32, u32) {
 fn impact_world(e: &mut Engine, case: &Case) -> Vec<u32> {
     let variant = case.word(0);
     common(e);
-    e.register(0x008d_8ac0, word::<SOUND_SET>);
     e.register(0x0058_e9d0, |_, a| ret(a[1] + 0x100));
     e.register(0x0068_a810, |_, a| ret(a[0] + 0x1000));
     e.register(0x0068_a830, |_, a| ret(a[0] + 0x2000));

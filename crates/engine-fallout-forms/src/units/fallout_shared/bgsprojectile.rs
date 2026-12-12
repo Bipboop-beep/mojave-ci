@@ -458,7 +458,7 @@ pub fn fn_004fce60(e: &mut Engine, this: Ptr<BGSProjectile>) -> Ptr<BGSProjectil
 /// Xbox PDB): runs the destructor body and, when bit 0 of `flags` is set,
 /// frees the object. Returns `this`.
 pub fn fn_004fcf50(e: &mut Engine, this: Ptr<BGSProjectile>, flags: u32) -> Ptr<BGSProjectile> {
-    fn_004fcf80(e, this);
+    e.call(0x004f_cf80, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

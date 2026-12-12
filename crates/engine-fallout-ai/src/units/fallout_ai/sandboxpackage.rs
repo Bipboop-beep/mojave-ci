@@ -381,7 +381,7 @@ pub fn sand_box_actor_package_data_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_009f3a70(e, this);
+    e.call(0x009f_3a70, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -2189,7 +2189,7 @@ pub fn bs_simple_array_sand_box_choice_list_item_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_009f61e0(e, this);
+    e.call(0x009f_61e0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

@@ -23,8 +23,6 @@ const TIME_STAMP_CONSTRUCT: u32 = 0x0043_5de0;
 const COVER_LOCATION_ARRAY_CONSTRUCT: u32 = 0x006d_ae60;
 /// `PathingLocation`'s constructor.
 const LOCATION_CONSTRUCT: u32 = 0x006d_cbb0;
-/// `PathingLocation`'s destructor.
-const LOCATION_DESTRUCT: u32 = 0x004f_f7e0;
 /// `PathingLocation`'s constructor from a point, navmesh info and triangle.
 const LOCATION_CONSTRUCT_FROM_MESH_POINT: u32 = 0x006d_d010;
 /// `cdecl (block)`: frees a block from the allocator.
@@ -48,7 +46,11 @@ const REFERENCE_ADD: u32 = 0x0040_f6e0;
 // Typed from 006d32c0
 /// `PathingCoverLocation` destructor: destroys the `PathingLocation` base.
 pub fn cover_location_destruct(e: &mut Engine, this: Ptr<PathingCoverLocation>) {
-    e.call(LOCATION_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_f7e0,
+        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(this))
+    );
 }
 
 // Typed from 006d3200

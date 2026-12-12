@@ -55,8 +55,6 @@ const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
 const TYPE_BOUND_OBJECT: u32 = 0x0118_3108;
 const TYPE_ARMOUR: u32 = 0x0118_3a34;
 const TYPE_CLOTHING: u32 = 0x0118_6fcc;
-/// The reference's extra data list (`this + 0x44`), the worn item of a slot and its release.
-const EXTRA_DATA_LIST: u32 = 0x005d_43c0;
 const GET_WORN_ITEM: u32 = 0x004c_8c10;
 const RELEASE_WORN_ITEM: u32 = 0x0044_59e0;
 /// A worn item's threshold, rating and value (in ST0).
@@ -269,7 +267,11 @@ pub fn destructor(e: &mut Engine, this: Ptr) {
 fn add_worn_armour(e: &mut Engine, this: Ptr, total: u32, per_item: u32) {
     let mut seen: Vec<u32> = Vec::new();
     e.mem.set_u32(field(this, total), 0);
-    let list = e.call(EXTRA_DATA_LIST, &args![this]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+    );
     let changes = typed_call!(
         extra_data::FAMILY,
         0x0041_8520,
@@ -696,7 +698,11 @@ fn start_target_package(
     if package_target != 0 {
         e.call(0x007b_3fa0, &args![package_target, 1u32]);
     }
-    e.call(0x0098_4f60, &args![package, target_flag]);
+    typed_call!(
+        FAMILY,
+        0x0098_4f60,
+        super::fields::write_u32_00984f60(e, crate::word_as(package), crate::word_as(target_flag))
+    );
     let package_target = typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, package));
     typed_call!(
         forms::FAMILY,
@@ -726,7 +732,11 @@ fn start_target_package(
         let package_target = e.vcall(process, 0x128, &[]).u32();
         let index = e.vcall(process, 0x23c, &[]).i32();
         let running = e.vcall(process, 0x22c, &[]).u32();
-        let list = e.call(EXTRA_DATA_LIST, &args![this]).u32();
+        let list = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        );
         typed_call!(
             extra_data::FAMILY,
             0x0041_c930,
@@ -794,7 +804,11 @@ fn cast_item(e: &mut Engine, item: u32, to: u32) -> u32 {
 /// the float at `01016410`. Every item found is released.
 pub fn clothing_value(e: &mut Engine, this: Ptr) -> f32 {
     let mut total = 0.0f32;
-    let list = e.call(EXTRA_DATA_LIST, &args![this]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+    );
     let changes = typed_call!(
         extra_data::FAMILY,
         0x0041_8520,
@@ -879,7 +893,11 @@ pub fn forward_8aa210(e: &mut Engine, this: Ptr, argument: u32) {
         actor_save_load::revert_game(e, this, argument)
     );
     let object = e.mem.u32(SAVE_LOAD_GAME);
-    if e.call(0x0055_f5b0, &args![object]).bool() {
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_f5b0,
+        crate::cell_refs::fields::read_u32_0055f5b0(e, crate::word_as(object))
+    ) {
         store_minus_one(e, this, ARMOR_RATING);
         store_minus_one(e, this, ARMOR_THRESHOLD);
     }
@@ -1288,7 +1306,11 @@ pub fn update(e: &mut Engine, this: Ptr, delta: f32) {
         {
             continue;
         }
-        let value = e.call(0x0050_8100, &args![element]).f32();
+        let value = typed_call!(
+            crate::forms::FAMILY,
+            0x0050_8100,
+            crate::forms::fields::read_f32_00508100(e, crate::word_as(element))
+        );
         let name_source = e.call(0x00a4_1590, &args![entry]).u32();
         e.with_stack(4, |e, name| {
             let name = name.addr();

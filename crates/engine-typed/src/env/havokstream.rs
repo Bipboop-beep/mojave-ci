@@ -67,7 +67,6 @@ const VTABLE_FILE_WRITER: u32 = 0x0104_e054;
 /// `hkBool::hkBool` (`00622570`, `this` = the byte, one stack word) and the `hkBool` getter
 /// (`005609f0`, `this` = the byte).
 const HK_BOOL_CONSTRUCT: u32 = 0x0062_2570;
-const HK_BOOL_GET: u32 = 0x0056_09f0;
 /// Helpers of the `hkArray<hkFileLine>` and `hkMap` templates, in other units: element address
 /// `(index)` (`00626660`), constructor, destructor, append (`this`, allocator, element), element
 /// destructor and element copy; the map's constructor, insert, lookup, clear and
@@ -97,8 +96,6 @@ const FILE_TELL: u32 = 0x0047_20a0;
 const LOG_PRINT: u32 = 0x005b_5e40;
 /// The word `006259f0` returns: the message handler object.
 const MESSAGE_HANDLER: u32 = 0x0120_2d74;
-/// The assert handler singleton getter (`0043bd00`).
-const ASSERT_HANDLER: u32 = 0x0043_bd00;
 /// `bhkWorld::InitSystem` (`00c68230`), `hkMonitorStream::init` (`00cb0db0`),
 /// `bhkWorld::Shutdown` (`00c66670`) and the world's update-mode setter (`00c661d0`).
 const BHK_WORLD_INIT_SYSTEM: u32 = 0x00c6_8230;
@@ -423,7 +420,11 @@ pub fn havok_error_set_enabled(e: &mut Engine, this: Ptr<HavokError>, id: u32, e
     let map = this.byte_add(HavokError::m_disabledAssertIds.off);
     let on = e.with_stack(4, |e, temp| {
         e.mem.set_u32(temp.addr(), enabled);
-        e.call(HK_BOOL_GET, &args![temp]).bool()
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_09f0,
+            crate::cell_refs::fields::read_i8_005609f0(e, crate::word_as(temp))
+        )
     });
     if on {
         typed_call!(FAMILY, 0x0062_64b0, fn_006264b0(e, map, id));
@@ -471,7 +472,11 @@ pub fn havok_error_message(
     } else {
         let enabled = e.with_stack(4, |e, result| {
             let hk_bool = e.vcall(this.addr(), 0x14, &args![result, id]).ptr::<()>();
-            e.call(HK_BOOL_GET, &args![hk_bool]).bool()
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_09f0,
+                crate::cell_refs::fields::read_i8_005609f0(e, crate::word_as(hk_bool))
+            )
         });
         if !enabled {
             return false;
@@ -610,7 +615,11 @@ pub fn havok_error_assert_message(
         if shown == 0 {
             shown = file;
         }
-        let handler = e.call(ASSERT_HANDLER, &args![]).u32();
+        let handler = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_bd00,
+            crate::cell_refs::fields::read_u32_0043bd00(e)
+        );
         let answer = e.vcall(handler, 0xc, &args![shown, line, buffer]).i32();
         if answer == 5 {
             let disabled = hk_bool_word(e, false);

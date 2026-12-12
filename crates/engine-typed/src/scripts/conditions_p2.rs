@@ -55,8 +55,6 @@ const FORM_TYPE_ARMOR: u32 = 0x18;
 const FORM_GET_FULL_NAME: u32 = 0x0048_2720;
 /// The name of a reference (`this` the reference).
 const REF_GET_NAME: u32 = 0x0055_d520;
-/// `this + 0x44`: the reference's `ExtraDataList`.
-const REF_GET_EXTRA_DATA_LIST: u32 = 0x005d_43c0;
 /// `TESObjectCELL::GetOwner`.
 const CELL_GET_OWNER: u32 = 0x0054_6a40;
 /// `TESObjectCELL::GetWaterType`.
@@ -77,8 +75,6 @@ const INVENTORY_GET_WORN_ITEM: u32 = 0x004c_8c10;
 const ITEM_CHANGE_DESTROY: u32 = 0x0044_59e0;
 /// Armor test: `2` for an armor with a flag set, else 0.
 const ARMOR_GET_CLASS_FLAG: u32 = 0x0051_4410;
-/// `[this + 0x90]` of the base form `fn_005a3b90` tests.
-const FORM_GET_FIELD_90: u32 = 0x0051_6bf0;
 
 const PLAYER_IS_ACTION_ACTIVE: u32 = 0x0096_3ce0;
 /// `[this + 0x58] & mask` of the process part.
@@ -323,7 +319,11 @@ pub fn fn_005a2e20(e: &mut Engine, reference: Ptr, form: Ptr, _param2: u32, resu
             .ptr();
     }
     if !reference.is_null() && !owner.is_null() {
-        let list = e.call(REF_GET_EXTRA_DATA_LIST, &args![reference]).u32();
+        let list = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(reference))
+        );
         if engine_core::abi::RetVal::into_ret(typed_call!(
             crate::extra_data::FAMILY,
             0x0041_8660,
@@ -434,7 +434,11 @@ pub fn script_get_friend_hit_condition_function(
     if actor.is_null() {
         return true;
     }
-    let list = e.call(REF_GET_EXTRA_DATA_LIST, &args![actor]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+    );
     let count = engine_core::abi::RetVal::into_ret(typed_call!(
         crate::extra_data::FAMILY,
         0x0042_2640,
@@ -983,7 +987,12 @@ pub fn fn_005a3b90(e: &mut Engine, reference: Ptr, value: u32, _param2: u32, res
         )) == FORM_TYPE_SPEAKER_SOURCE
         {
             let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-            if e.call(FORM_GET_FIELD_90, &args![base]).u32() == value {
+            if typed_call!(
+                crate::forms::FAMILY,
+                0x0051_6bf0,
+                crate::forms::fields::read_u32_00516bf0(e, crate::word_as(base))
+            ) == value
+            {
                 set_result(e, result, 1.0);
             }
         }
@@ -1231,7 +1240,11 @@ pub fn script_get_killer_object_condition_function(
                 .bool()
             && param1 != 0
         {
-            let list = e.call(REF_GET_EXTRA_DATA_LIST, &args![actor]).u32();
+            let list = typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_43c0,
+                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+            );
             let extra = e
                 .call(EXTRA_LIST_GET_DISMEMBERMENT_EXTRA, &args![list])
                 .u32();

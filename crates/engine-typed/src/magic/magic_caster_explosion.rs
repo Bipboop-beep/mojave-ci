@@ -79,7 +79,6 @@ const MASS_VECTOR: u32 = 0x005d_bf20;
 const CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
 const PUSH_THRESHOLD_SETTING: u32 = 0x011d_180c;
 const TRANSFORM_POINT: u32 = 0x0052_4c40;
-const CONSOLE_ENABLED: u32 = 0x005b_6f70;
 const ACTOR_NAME: u32 = 0x0055_d520;
 const CONSOLE_PRINT: u32 = 0x0070_3c00;
 const TEXT_EXPLOSION: u32 = 0x0107_ad0c;
@@ -748,7 +747,13 @@ pub fn magic_caster_explode_actor(
                 );
             }
         }
-        if x87_load32(force) > e.mem.f64(ZERO) && e.call(CONSOLE_ENABLED, &[]).bool() {
+        if x87_load32(force) > e.mem.f64(ZERO)
+            && (typed_call!(
+                crate::scripts::FAMILY,
+                0x005b_6f70,
+                crate::scripts::fields::read_u8_005b6f70(e)
+            ) != 0)
+        {
             let name = e.call(ACTOR_NAME, &args![actor]).u32();
             let value = x87_load32(force);
             e.call(CONSOLE_PRINT, &args![TEXT_EXPLOSION, value, name]);

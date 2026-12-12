@@ -27032,7 +27032,6 @@ fn havok_rigid_body_ctor_fixed_motion() {
                 0x00c9_cce0,
                 0x00d1_e160,
                 0x00ca_9360,
-                0x00c8_6420,
                 0x00cb_1600,
                 0x00cc_01c0,
                 0x00cc_00e0,
@@ -27140,7 +27139,6 @@ fn havok_rigid_body_clone() {
                 0x00c9_cce0,
                 0x00d1_e160,
                 0x00ca_9360,
-                0x00c8_6420,
                 0x00d2_1960,
                 0x00cb_0c10,
             ] {

@@ -739,7 +739,9 @@ pub fn fallout_audio_update_region_sounds(e: &mut Engine) {
     if !changed_space
         && (player == 0
             || (e.call(PARENT_CELL, &args![player]).u32() == 0
-                && fn_0082eac0(e, Ptr::new(player)) == 0))
+                && e.call(0x0082_eac0, &engine_core::args![Ptr::<()>::new(player)])
+                    .u8()
+                    == 0))
     {
         fallout_audio_clear_acoustic_space(e, 0);
     }
@@ -815,7 +817,7 @@ pub fn fallout_audio_update_region_sounds(e: &mut Engine) {
         return;
     }
     if player != 0 {
-        fn_0082ea80(e, Ptr::new(player));
+        e.call(0x0082_ea80, &engine_core::args![Ptr::<()>::new(player)]);
     }
     if !e.call(IS_TOP_MENU_ID, &args![0x3f5u32]).bool() {
         let tes: u32 = e.global(TES);
@@ -1350,7 +1352,7 @@ pub fn fn_0082ee80(e: &mut Engine, this: Ptr<NiTPointerMap>, hash_size: u32) -> 
 /// `NiTPointerMap<unsigned int, BSSoundHandle*>::_scalar_deleting_destructor_`
 /// (Xbox PDB): destroys the map, then frees it when bit 0 of `flags` is set.
 pub fn fn_0082eeb0(e: &mut Engine, this: Ptr<NiTPointerMap>, flags: u32) -> Ptr<NiTPointerMap> {
-    fn_0082ef50(e, this);
+    e.call(0x0082_ef50, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE_OBJECT, &args![this]);
     }
@@ -1401,7 +1403,7 @@ pub fn fn_0082efb0(e: &mut Engine, this: Ptr<NiTPointerMap>) {
 /// BSSoundHandle*>::_scalar_deleting_destructor_` (Xbox PDB): runs the base
 /// destructor, then frees the object when bit 0 of `flags` is set.
 pub fn fn_0082efe0(e: &mut Engine, this: Ptr<NiTPointerMap>, flags: u32) -> Ptr<NiTPointerMap> {
-    fn_0082efb0(e, this);
+    e.call(0x0082_efb0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE_OBJECT, &args![this]);
     }

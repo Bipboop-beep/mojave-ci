@@ -414,7 +414,7 @@ pub fn fn_0073b2f0(e: &mut Engine, this: Ptr<BookMenu>, book: u32, reference: u3
     let tile = menu_tile(e, this);
     e.call(TILE_SET_STRING, &args![tile, 0x1006u32, text, 1u32]);
     e.set(this, BookMenu::pBookRef, reference);
-    let takeable = if reference == 0 || fn_0073b460(e, book) {
+    let takeable = if reference == 0 || e.call(0x0073_b460, &engine_core::args![book]).bool() {
         0u32
     } else {
         1

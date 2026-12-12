@@ -2026,7 +2026,11 @@ pub fn ammo_effects_apply(e: &mut Engine, kind: u32, effects: u32, value: f32) -
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         let effect_kind = e.call(0x0059_bb30, &args![effect]).u32();
         let operation = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, effect));
-        let amount = x87_store32(e.call(0x0075_9450, &args![effect]).f64());
+        let amount = x87_store32(f64::from(typed_call!(
+            crate::interface::FAMILY,
+            0x0075_9450,
+            crate::interface::fields::read_f32_00759450(e, crate::word_as(effect))
+        )));
         if effect_kind != kind {
             continue;
         }

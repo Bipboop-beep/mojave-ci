@@ -135,7 +135,6 @@ const NI_T_MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 /// and the point array's destructor.
 const POINT_ARRAY_CONSTRUCT_BODY: u32 = 0x0049_f990;
 const SIMPLE_ARRAY_REALLOCATE: u32 = 0x009f_6540;
-const COLOUR_ARRAY_DESTROY_ELEMENTS: u32 = 0x0072_ba80;
 /// The vtables of the classes built here.
 const VTABLE_NAV_MESH_NODE_MAP: u32 = 0x0106_b52c;
 const VTABLE_NAV_MESH_CELL_MAP: u32 = 0x0106_b54c;
@@ -161,7 +160,6 @@ const TRIANGLE_TEST_FLAGS: u32 = 0x0069_1140;
 /// Edge extra info queries: "has a loaded navmesh" and "get the navmesh"; the radius of a sphere.
 const SPHERE_RADIUS: u32 = 0x004a_7bd0;
 const WORLD_SPACE_CELL_BY_GRID: u32 = 0x0058_75a0;
-const THE_RENDER_GETTER: u32 = 0x0055_2ba0;
 /// `INI` setting lookup helper.
 const INI_SETTING_VALUE_ADDRESS: u32 = 0x0043_d4d0;
 
@@ -860,7 +858,11 @@ pub fn redraw(e: &mut Engine, this: Ptr<NavMeshRender>) {
                 x = x.wrapping_add(1);
             }
         } else {
-            let render = e.call(THE_RENDER_GETTER, &args![]).u32();
+            let render = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_2ba0,
+                crate::cell_refs::fields::read_u32_00552ba0(e)
+            );
             typed_call!(
                 FAMILY,
                 0x006a_37a0,
@@ -1287,13 +1289,15 @@ pub fn colour_array_set_size(e: &mut Engine, this: Ptr, new_size: u32, shrink: b
         e.mem.set_u32(this_address + 8, new_size);
     } else if new_size < size {
         let buffer = e.mem.u32(this_address + 4);
-        e.call(
-            COLOUR_ARRAY_DESTROY_ELEMENTS,
-            &args![
-                this,
-                new_size.wrapping_shl(4).wrapping_add(buffer),
-                size - new_size
-            ],
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0072_ba80,
+            crate::interface::fields::ignore_0072ba80(
+                e,
+                crate::word_as(this),
+                crate::word_as(new_size.wrapping_shl(4).wrapping_add(buffer)),
+                crate::word_as(size - new_size)
+            )
         );
         e.mem.set_u32(this_address + 8, new_size);
         if shrink && new_size <= e.mem.u32(this_address + 0xc) >> 2 {

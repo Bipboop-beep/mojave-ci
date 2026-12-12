@@ -65,7 +65,7 @@ pub fn fn_009ca6c0(e: &mut Engine, this: Ptr) {
 /// The `CombatProcedure` scalar deleting destructor (by its body; `thiscall`, `RET 4`):
 /// `009ca6c0`, then `00401030` frees `this` when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_009ca6e0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_009ca6c0(e, this);
+    e.call(0x009c_a6c0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -77,7 +77,7 @@ pub fn fn_009ca6e0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// `RET 4`): `009ca740`, then `00401030` frees `this` when bit 0 of `flags` is set. Returns
 /// `this`.
 pub fn fn_009ca710(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_009ca740(e, this);
+    e.call(0x009c_a740, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -291,7 +291,7 @@ pub fn combat_procedure_activate_object_update(e: &mut Engine, this: Ptr) {
     if state_of(e) == 2 {
         e.mem.set_u8(me.wrapping_add(0x18), 3);
     } else {
-        fn_009caae0(e, this);
+        e.call(0x009c_aae0, &engine_core::args![this]);
     }
 }
 

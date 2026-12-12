@@ -37,8 +37,6 @@ const FILTER_SET_LAYER: u32 = 0x004a_39f0;
 const PHANTOM_CONSTRUCT: u32 = 0x0056_e2d0;
 /// `00cb0c10` (unnamed in the engine map): `thiscall`, `RET 4`; run on `object + 0x74`.
 const NAME_ASSIGN: u32 = 0x00cb_0c10;
-/// `005609f0` (unnamed in the engine map): `thiscall`, plain `RET`; answers a byte in `AL`.
-const RESULT_BYTE: u32 = 0x0056_09f0;
 /// `006219f0` (unnamed in the engine map): `thiscall`, `RET 4`.
 const RECORD_CONSUME: u32 = 0x0062_19f0;
 /// `00cabb00` (Ghidra names it `hkColor::rgbFromChars`, unconfirmed): cdecl, four words.
@@ -258,7 +256,11 @@ pub fn cast_target(e: &mut Engine, this: Ptr, first: u32, second: u32, value: f3
                 camera_caster::has_hits(e, this.addr(), frame.wrapping_add(3))
             );
             // The byte the exe keeps in `-9` is never read again.
-            e.call(RESULT_BYTE, &args![result]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_09f0,
+                crate::cell_refs::fields::read_i8_005609f0(e, crate::word_as(result))
+            );
         }
         typed_call!(FAMILY, 0x0062_3070, list_link(e, this))
     })

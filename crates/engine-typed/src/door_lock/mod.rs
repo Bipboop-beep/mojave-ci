@@ -587,7 +587,11 @@ pub fn actor_lock_data_actor_lock_data(
         crate::extra_data::access::save_form(e, crate::word_as(actor))
     );
     e.set(this, ActorLockData::pActorBase, base);
-    let extra = e.call(0x005d_43c0, &args![actor]).u32();
+    let extra = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+    );
     let inventory = typed_call!(
         crate::extra_data::FAMILY,
         0x0041_8520,

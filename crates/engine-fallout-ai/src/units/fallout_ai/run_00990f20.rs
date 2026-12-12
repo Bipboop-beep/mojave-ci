@@ -198,7 +198,7 @@ pub fn fn_00990ff0(e: &mut Engine) {
 /// the destructor (`00991150`) and frees the block when bit 0 of `flags` is
 /// set. Returns `this`.
 pub fn fn_00991050(e: &mut Engine, this: Ptr<CombatManager>, flags: u32) -> Ptr<CombatManager> {
-    fn_00991150(e, this);
+    e.call(0x0099_1150, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }

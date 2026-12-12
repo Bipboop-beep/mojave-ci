@@ -50,7 +50,6 @@ fn be_in_cover_destruct() {
     Diff::new(entry!(0x009d_2550, run_009d2520::destruct(Ptr)))
         .family(&AI)
         .setup(|e, _| {
-            e.register(BASE_DESTRUCT, |_, _| Ret::default());
             let this = e.mem.alloc(8);
             e.mem.set_u32(this, 0xdead_beef);
             vec![this]
@@ -223,7 +222,6 @@ fn attack_low_destruct() {
     Diff::new(entry!(0x009c_bb50, run_009cbad0::destruct(Ptr)))
         .family(&AI)
         .setup(|e, _| {
-            e.register(BASE_DESTRUCT, |_, _| Ret::default());
             let this = e.mem.alloc(8);
             vec![this]
         })
@@ -294,7 +292,6 @@ fn attack_melee_destruct() {
     Diff::new(entry!(0x009c_c220, run_009cc0c0::destruct(Ptr)))
         .family(&AI)
         .setup(|e, _| {
-            e.register(BASE_DESTRUCT, |_, _| Ret::default());
             let this = e.mem.alloc(8);
             vec![this]
         })
@@ -349,7 +346,6 @@ fn attack_ranged_destruct() {
     Diff::new(entry!(0x009d_0980, run_009d0890::destruct(Ptr)))
         .family(&AI)
         .setup(|e, _| {
-            e.register(BASE_DESTRUCT, |_, _| Ret::default());
             let this = e.mem.alloc(8);
             vec![this]
         })

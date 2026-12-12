@@ -33,11 +33,9 @@ const ELEMENT_DESTRUCTOR: u32 = 0x0045_cec0;
 /// `TES`'s find at a point (`004519d0`: the TES singleton, x, y and z) and the object type
 /// (`00450fd0`: a cell is 5, the test here asks for 6).
 const TES_FIND_AT: u32 = 0x0045_19d0;
-const OBJECT_TYPE: u32 = 0x0045_0fd0;
 const TRANSFORM_RESET: u32 = 0x0043_7c10;
 const TRANSFORM_CONSTRUCT: u32 = 0x0062_95a0;
 const TRANSFORM_POINT: u32 = 0x0062_9560;
-const BODY_LOOKUP: u32 = 0x0098_4230;
 /// `TESObjectCELL::GetCOCPlacementInfo` (`0054cfd0`: the cell, the point out, the normal).
 const COC_PLACEMENT: u32 = 0x0054_cfd0;
 const SHAPE_COMBINE: u32 = 0x0062_8cc0;
@@ -287,7 +285,13 @@ pub fn loaded_area_bound_find_warp_location(
                     ],
                 )
                 .u32();
-            if found != 0 && e.call(OBJECT_TYPE, &args![found]).u32() == 6 {
+            if found != 0
+                && u32::from(typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0045_0fd0,
+                    crate::cell_refs::fields::read_u8_00450fd0(e, crate::word_as(found))
+                )) == 6
+            {
                 copy_point(e, out.addr(), candidate);
                 valid = true;
             }
@@ -312,7 +316,12 @@ pub fn loaded_area_bound_find_warp_location(
                     0x0062_0b80,
                     crate::dispatch::scene::word_8(e, crate::word_as(body))
                 );
-                let body = e.call(BODY_LOOKUP, &args![body]).u32();
+                let body = typed_call!(
+                    crate::ai::FAMILY,
+                    0x0098_4230,
+                    crate::ai::fields::member_address_00984230(e, crate::word_as(body))
+                )
+                .addr();
                 e.call(TRANSFORM_POINT, &args![transform, body + addend]);
             }
             valid = typed_call!(

@@ -33,9 +33,6 @@ const TAG_MODL: u32 = 0x4c44_4f4d;
 const TAG_MODT: u32 = 0x5444_4f4d;
 const TAG_MODS: u32 = 0x5344_4f4d;
 const TAG_ICON: u32 = 0x4e4f_4349;
-/// Whether saved data is byte-swapped (`00401500`, the byte at `011c54ba`), and the swap of one
-/// word in place (`00503210`, thiscall).
-const SAVE_SWAPS_BYTES: u32 = 0x0040_1500;
 const SWAP_WORD: u32 = 0x0050_3210;
 /// The `MagicItem` slot of the chunk tag (`GetChunkID`).
 const SLOT_CHUNK_ID: u32 = 0x24;
@@ -74,7 +71,12 @@ pub fn save_components(e: &mut Engine, this: u32) {
 /// asked before and after) the first word is swapped (`00503210`) before the write and back after.
 pub fn save_data(e: &mut Engine, this: u32) {
     let data = this.wrapping_add(DATA_IN_MAGIC_ITEM);
-    if e.call(SAVE_SWAPS_BYTES, &[]).bool() {
+    if (typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1500,
+        crate::forms::fields::read_u8_00401500(e)
+    ) != 0)
+    {
         e.call(SWAP_WORD, &args![data]);
     }
     let tag = e.vcall(this, SLOT_CHUNK_ID, &[]).u32();
@@ -83,7 +85,12 @@ pub fn save_data(e: &mut Engine, this: u32) {
         0x0048_5990,
         forms::tesform::add_chunk_data(e, tag, data, DATA_SIZE)
     );
-    if e.call(SAVE_SWAPS_BYTES, &[]).bool() {
+    if (typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1500,
+        crate::forms::fields::read_u8_00401500(e)
+    ) != 0)
+    {
         e.call(SWAP_WORD, &args![data]);
     }
 }

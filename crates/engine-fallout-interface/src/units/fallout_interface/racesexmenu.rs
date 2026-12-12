@@ -1124,7 +1124,7 @@ pub fn race_sex_menu_scalar_deleting_destructor(
     this: Ptr<RaceSexMenu>,
     flags: u32,
 ) -> Ptr<RaceSexMenu> {
-    race_sex_menu_destructor(e, this);
+    e.call(0x007a_c560, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -1180,7 +1180,7 @@ pub fn race_sex_menu_destructor(e: &mut Engine, this: Ptr<RaceSexMenu>) {
 /// Xbox PDB name in the map): runs the list destructor (`007b3af0`) and,
 /// when bit 0 of the flags is set, frees the object.
 pub fn fn_007ac700(e: &mut Engine, this: Ptr<MenuOptionList>, flags: u32) -> Ptr<MenuOptionList> {
-    fn_007b3af0(e, this);
+    e.call(0x007b_3af0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -1202,7 +1202,7 @@ pub fn fn_007ac700(e: &mut Engine, this: Ptr<MenuOptionList>, flags: u32) -> Ptr
 /// The compiler's exception-unwinding frame is not translated.
 // Translation incomplete: 007ac730 - the C++ exception-unwinding frame (FS:[0]) that frees the allocation when the rendered menu constructor throws is not translated
 pub fn race_sex_menu_create(e: &mut Engine, mode: u32) -> u32 {
-    let class = fn_007ac9c0(e);
+    let class = e.call(0x007a_c9c0, &[]).u32();
     let existing = e.call(TILE_GET_MENU_BY_CLASS, &args![class]).u32();
     if existing != 0 {
         return existing;
@@ -1371,7 +1371,7 @@ fn create_contents(e: &mut Engine, this: Ptr<RaceSexMenu>, mode: i32, by_race: b
         let tile = e.mem.u32(base + 4);
         e.call(SET_FLOAT_TRAIT, &args![tile, TRAIT_DEPTH, depth, 1u32]);
     }
-    let class = fn_007ac9c0(e);
+    let class = e.call(0x007a_c9c0, &[]).u32();
     let interface = e.call(INTERFACE_SINGLETON, &args![]).u32();
     e.call(
         TUTORIAL_SHOW_MESSAGE,
@@ -1838,7 +1838,10 @@ pub fn race_sex_menu_close(e: &mut Engine) {
         }
         let flag = e.mem.u8(SAVED_PLAYER_FLAG);
         e.call(PLAYER_FLAG_SETTER, &args![player, flag as u32]);
-        fn_007adcc0(e, Ptr::new(player), 1);
+        e.call(
+            0x007a_dcc0,
+            &engine_core::args![Ptr::<()>::new(player), 1u8],
+        );
     }
 }
 
@@ -3948,7 +3951,7 @@ pub fn fn_007b1e70(
             let mut root = e.vcall(player, 0x1ac, &args![0u32]).u32();
             for _ in 0..2 {
                 if apply {
-                    fn_007b2550(e, root, 1);
+                    e.call(0x007b_2550, &engine_core::args![root, 1u8]);
                 }
                 let count = e.call(CHILD_COUNT, &args![root]).u32();
                 for index in 0..count {
@@ -4445,7 +4448,7 @@ pub fn fn_007b3660(e: &mut Engine, this: Ptr<RaceSexMenu>) {
     });
     let color = (red & 0xff) | (green & 0xff) << 8 | (blue & 0xff) << 16;
     let player_base = e.mem.u32(base + 0xd8);
-    fn_007b3720(e, player_base, color);
+    e.call(0x007b_3720, &engine_core::args![player_base, color]);
     fn_007b2b50(e, this, false);
 }
 

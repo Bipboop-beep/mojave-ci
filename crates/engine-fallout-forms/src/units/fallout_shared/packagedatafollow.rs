@@ -125,7 +125,7 @@ pub fn tes_follow_package_data_scalar_deleting_destructor(
     this: Ptr<TESFollowPackageData>,
     flags: u32,
 ) -> Ptr<TESFollowPackageData> {
-    fn_0067c080(e, this);
+    e.call(0x0067_c080, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

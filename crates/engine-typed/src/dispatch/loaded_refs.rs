@@ -65,7 +65,6 @@ const TABLE_ALLOCATE: u32 = 0x00aa_1070;
 const TABLE_FREE: u32 = 0x00aa_10f0;
 const MAP_CLEAR: u32 = 0x0043_8af0;
 const CONTAINER_CAN_HOLD_TYPE: u32 = 0x0048_1f30;
-const GET_EXTRA_DATA_LIST: u32 = 0x005d_43c0;
 const TELEPORT_DOOR_PREDICATE: u32 = 0x0056_8e50;
 const ITEM_CHANGE_CONSTRUCT: u32 = 0x0076_b630;
 const ITEM_CHANGE_RELEASE: u32 = 0x004b_c5f0;
@@ -157,7 +156,11 @@ fn remove_reference(e: &mut Engine, map: u32, reference: u32) -> bool {
 
 /// The extra data of the given type on a reference: its list, then the entry looked up.
 fn extra_data_of(e: &mut Engine, reference: u32, extra_type: u8) -> u32 {
-    let list = e.call(GET_EXTRA_DATA_LIST, &args![reference]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(reference))
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x0041_0220,
@@ -792,7 +795,11 @@ fn next_loaded_reference(
                     }
                 }
             }
-            let list = e.call(GET_EXTRA_DATA_LIST, &args![reference]).u32();
+            let list = typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_43c0,
+                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(reference))
+            );
             let changes = typed_call!(
                 crate::extra_data::FAMILY,
                 0x0041_8520,

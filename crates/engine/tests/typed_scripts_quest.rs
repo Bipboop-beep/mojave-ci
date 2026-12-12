@@ -118,7 +118,6 @@ fn quest_world(e: &mut Engine) -> u32 {
         ret(a[0])
     });
     e.register(0x005f_5760, |_, a| ret(a[0].wrapping_add(0x54)));
-    e.register(0x005d_43c0, |_, a| ret(a[0].wrapping_add(0x44)));
     e.register(0x0063_f7b0, remove_head);
     quest
 }

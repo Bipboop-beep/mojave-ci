@@ -1249,7 +1249,11 @@ pub fn magic_caster_find_targets_ov2(
             );
             entry = if next != 0 { next.wrapping_sub(4) } else { 0 };
         }
-        let form = e.call(BASE_FORM, &args![projectile]).u32();
+        let form = typed_call!(
+            crate::forms::FAMILY,
+            0x004f_d400,
+            crate::forms::fields::read_u32_004fd400(e, crate::word_as(projectile))
+        );
         let no_explosion = typed_call!(
             crate::magic::FAMILY,
             0x0040_86a0,
@@ -1335,7 +1339,6 @@ pub fn magic_caster_find_targets_ov2(
 /// `009185e0` (`thiscall`): the projectile's magic caster; `004fd400` its base form;
 /// `004086a0` (`thiscall`): the projectile form's kind.
 const PROJECTILE_CASTER: u32 = 0x0091_85e0;
-const BASE_FORM: u32 = 0x004f_d400;
 
 /// [`magic_caster_get_touch_target`]'s test of one candidate against the best so far.
 #[allow(clippy::too_many_arguments)]

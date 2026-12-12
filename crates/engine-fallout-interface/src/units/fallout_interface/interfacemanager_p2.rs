@@ -384,7 +384,7 @@ pub fn fn_00717820(e: &mut Engine) -> f64 {
 /// `00717890()` divided by the `float` `00715da0()` returns, rounded to
 /// `float`.
 pub fn interface_manager_get_menu_height(e: &mut Engine) -> f32 {
-    let height = fn_00717890(e);
+    let height = e.call(0x0071_7890, &[]).i32();
     let divisor = st0(e.call(0x0071_5da0, &args![]));
     (height as f64 / divisor) as f32
 }
@@ -1131,7 +1131,7 @@ pub fn fn_00718c40(
     this: Ptr<SystemColorManager>,
     flags: u32,
 ) -> Ptr<SystemColorManager> {
-    fn_00718c70(e, this);
+    e.call(0x0071_8c70, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -1498,7 +1498,7 @@ pub fn fn_00719160(e: &mut Engine, this: Ptr<SystemColor>, name: u32, id: u32) -
 /// The scalar deleting destructor of `SystemColor`: [`fn_00719230`], then
 /// frees `this` when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_00719200(e: &mut Engine, this: Ptr<SystemColor>, flags: u32) -> Ptr<SystemColor> {
-    fn_00719230(e, this);
+    e.call(0x0071_9230, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -1534,7 +1534,7 @@ pub fn fn_00719250(
 /// The scalar deleting destructor of `HardSystemColor`: [`fn_007192c0`],
 /// then frees `this` when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_00719290(e: &mut Engine, this: Ptr<HardSystemColor>, flags: u32) -> Ptr<HardSystemColor> {
-    fn_007192c0(e, this);
+    e.call(0x0071_92c0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -1588,7 +1588,7 @@ pub fn soft_system_color_set_color(e: &mut Engine, this: Ptr<SoftSystemColor>, r
 /// The scalar deleting destructor of `SoftSystemColor`: [`fn_00719390`],
 /// then frees `this` when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_00719360(e: &mut Engine, this: Ptr<SoftSystemColor>, flags: u32) -> Ptr<SoftSystemColor> {
-    fn_00719390(e, this);
+    e.call(0x0071_9390, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -1884,7 +1884,8 @@ fn fade_shown_level(e: &Engine, level: f32, inverse: f32) -> f32 {
 /// on is not read.
 pub fn fn_00719ae0(e: &mut Engine, _unused_0: Ptr<InterfaceManagerFields>) -> bool {
     let object = e.global::<u32>(OBJECT_011DEA3C);
-    fn_00719b00(e, Ptr::new(object))
+    e.call(0x0071_9b00, &engine_core::args![Ptr::<()>::new(object)])
+        .bool()
 }
 
 // Translated from 00719b00 (decompiled, FalloutNV.exe 1.4.0.525)

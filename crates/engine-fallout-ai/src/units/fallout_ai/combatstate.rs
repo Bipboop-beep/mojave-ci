@@ -829,7 +829,7 @@ pub fn fn_00997cf0(e: &mut Engine, this: Ptr<CombatState>) {
         e.set(this, CombatState::cTargetFlushed, -1);
     } else {
         let controller = state_controller(e, this);
-        let updated = fn_00998a10(e, controller) != 0;
+        let updated = e.call(0x0099_8a10, &engine_core::args![controller]).u8() != 0;
         if updated || e.get(this, CombatState::pLastTarget) != target {
             e.with_stack(4, |e, level| {
                 e.mem.set_u32(level.addr(), 0xffff_ff9c);
@@ -1167,7 +1167,7 @@ fn update_location_target(
         }
         1 => {
             let controller = state_controller(e, this);
-            if fn_00998a30(e, controller) == 0 {
+            if e.call(0x0099_8a30, &engine_core::args![controller]).u8() == 0 {
                 return;
             }
             let lt = current_location_target(e, this);
@@ -1207,7 +1207,7 @@ fn update_location_target(
                 }
             } else {
                 let controller = state_controller(e, this);
-                if fn_009989f0(e, controller) != 0 {
+                if e.call(0x0099_89f0, &engine_core::args![controller]).u8() != 0 {
                     let controller = state_controller(e, this);
                     e.call(0x0098_1520, &args![controller, 0u32]);
                 }
@@ -3220,7 +3220,7 @@ pub fn fn_0099b8e0(
         let sneak_height = e.call(0x0045_3700, &args![controller]).f32();
         e.call(0x0050_76c0, &args![request, sneak_height.to_bits()]);
         let controller = state_controller(e, this);
-        let can_sneak = fn_00998a30(e, controller);
+        let can_sneak = e.call(0x0099_8a30, &engine_core::args![controller]).u8();
         e.call(0x008e_eaa0, &args![request, can_sneak as u32]);
         e.call(0x006e_43e0, &args![request, flag_006e43e0 as u32]);
         e.mem.set_u32(cover + 4, kind);
@@ -3294,7 +3294,7 @@ pub fn fn_0099b8e0(
                     copy_words(e, cover + 0x70, reservation, 1);
                     let half = e.mem.u16(reservation + 4);
                     e.mem.set_u16(cover + 0x74, half);
-                    let height = fn_0099c1f0(e, cover + 0x14);
+                    let height = e.call(0x0099_c1f0, &engine_core::args![cover + 0x14]).u8();
                     e.mem.set_u8(cover + 2, height);
                     e.call(0x0054_07b0, &args![cover, 0u32]);
                     timer_stop(e, member(this, 0x1fc));
@@ -4070,7 +4070,7 @@ pub fn combat_state_check_ledge_cover_angle(
             x87_m32(near_length),
         ));
         let controller = state_controller(e, this);
-        let height_getter = if fn_00998a30(e, controller) != 0 {
+        let height_getter = if e.call(0x0099_8a30, &engine_core::args![controller]).u8() != 0 {
             0x0045_3700
         } else {
             0x0045_36e0
@@ -4222,7 +4222,7 @@ pub fn combat_state_build_covered_move_request(
     let stand = x87_store32(e.call(0x0045_36e0, &args![controller]).f64());
     e.call(0x006e_4ef0, &args![request, stand]);
     let controller = state_controller(e, this);
-    if fn_00998a30(e, controller) != 0 {
+    if e.call(0x0099_8a30, &engine_core::args![controller]).u8() != 0 {
         let controller = state_controller(e, this);
         let crouch = x87_store32(e.call(0x0045_3700, &args![controller]).f64());
         e.call(0x006e_4320, &args![request, crouch]);
@@ -4947,7 +4947,10 @@ pub fn combat_state_update_threat_ratio(e: &mut Engine, this: Ptr<CombatState>) 
     let controller = state_controller(e, this);
     let group = e.call(CONTROLLER_GROUP, &args![controller]).u32();
     let threat = x87_store32(e.call(0x0098_cb30, &args![group, attacker]).f64());
-    let strength = fn_009a1260(e, Ptr::new(group)).to_bits();
+    let strength = e
+        .call(0x009a_1260, &engine_core::args![Ptr::<()>::new(group)])
+        .f32()
+        .to_bits();
     let zero: f64 = e.global(ZERO_DOUBLE);
     if x87_load32(threat) >= zero && x87_load32(strength) > zero {
         let ratio = x87_store32(x87_div(x87_load32(threat), x87_m32(strength)));
@@ -5910,9 +5913,15 @@ pub fn fn_0099d480(e: &mut Engine, request: u32, radius: f32, keep_reservations:
         e.call(0x0040_30d0, &args![cover_request, 0xc8u32]);
         let value = x87_store32(e.call(0x0048_ee50, &args![request]).f64());
         e.call(0x0051_b840, &args![cover_request, value]);
-        let value = fn_0099e040(e, Ptr::new(request)).to_bits();
+        let value = e
+            .call(0x0099_e040, &engine_core::args![Ptr::<()>::new(request)])
+            .f32()
+            .to_bits();
         e.call(0x0050_76c0, &args![cover_request, value]);
-        let value = f64::from(fn_0099e040(e, Ptr::new(request)));
+        let value = f64::from(
+            e.call(0x0099_e040, &engine_core::args![Ptr::<()>::new(request)])
+                .f32(),
+        );
         let zero: f64 = e.global(ZERO_DOUBLE);
         let non_zero = u32::from(value != zero);
         e.call(0x008e_eaa0, &args![cover_request, non_zero]);
@@ -6187,7 +6196,7 @@ fn check_cover_candidate(
     e.mem.set_u32(cover + 0x70, word);
     let half = e.mem.u16(reservation + 4);
     e.mem.set_u16(cover + 0x74, half);
-    let byte = fn_0099c1f0(e, cover + 0x14);
+    let byte = e.call(0x0099_c1f0, &engine_core::args![cover + 0x14]).u8();
     e.mem.set_u8(cover + 2, byte);
     e.call(0x0054_07b0, &args![cover, 0u32]);
     if check.preferred == 0 {

@@ -15,12 +15,10 @@ const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
 const FILE_GET_CHUNK_DWORD: u32 = 0x0047_27f0;
 const FILE_NEXT_CHUNK: u32 = 0x0047_26f0;
 const FILE_SWAP_FLAG: u32 = 0x0040_1680;
-const FILE_RECORD_OFFSET: u32 = 0x0046_7bb0;
 const CURRENT_SCRIPT_VARIABLE: u32 = 0x011c_b8ec;
 /// The `SCRIPT_REFERENCED_OBJECT` constructor (`00500910`), the word at +0x44 / +0x4c getters
 /// (`005d43c0`, `005d43e0`) and the list insertion (`00905820`).
 const REFERENCED_OBJECT_CONSTRUCT: u32 = 0x0050_0910;
-const WORD_AT_44: u32 = 0x005d_43c0;
 const LIST_INSERT: u32 = 0x0090_5820;
 /// `004037f0` (this = a `BSStringT`): sets it from a string.
 const STRING_SET: u32 = 0x0040_37f0;
@@ -60,8 +58,6 @@ const MSG_ALREADY_LOGGED: u32 = 0x0104_af30;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_TES_QUEST: u32 = 0x0118_6500;
-/// `0057bd60` (one stack word): stores it at `this + 0x70`.
-const SET_WORD_AT_70: u32 = 0x0057_bd60;
 /// The editor ID slot of a form's vtable.
 const SLOT_EDITOR_ID: u32 = 0x130;
 /// The player pointer and what its stage log uses: the active quest (`005cbb50`), its setter
@@ -194,7 +190,11 @@ pub fn stage_item_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         CHUNK_SCRO => load_referenced_object(e, this, file, 0x08),
         CHUNK_SCRV => load_referenced_object(e, this, file, 0x0c),
         CHUNK_QSDT => {
-            let offset = e.call(FILE_RECORD_OFFSET, &args![file]).u32();
+            let offset = typed_call!(
+                crate::forms::FAMILY,
+                0x0046_7bb0,
+                crate::forms::fields::read_u32_00467bb0(e, crate::word_as(file))
+            );
             e.mem.set_u32(this.addr() + RECORD_OFFSET, offset);
             e.call(FILE_GET_CHUNK_DATA, &args![file, this, 1u32]);
         }
@@ -236,9 +236,14 @@ fn load_referenced_object(e: &mut Engine, this: Ptr, file: Ptr, field: u32) {
         e.call(FILE_GET_CHUNK_DWORD, &args![file, value]);
         let word = e.mem.u32(value);
         e.mem.set_u32(object + field, word);
-        let list = e
-            .call(WORD_AT_44, &args![this.addr() + RESULT_SCRIPT])
-            .u32();
+        let list = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(
+                e,
+                crate::word_as(this.addr() + RESULT_SCRIPT)
+            )
+        );
         e.call(LIST_INSERT, &args![list, cell]);
     });
 }
@@ -336,7 +341,15 @@ pub fn stage_item_init_item(e: &mut Engine, this: Ptr, quest: Ptr, stage: Ptr) {
             let form_id = e.mem.u32(cell.addr());
             e.call(WARNING, &args![MSG_NO_NEXT_QUEST, form_id]);
         }
-        e.call(SET_WORD_AT_70, &args![this, found]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_bd60,
+            crate::cell_refs::fields::write_u32_0057bd60(
+                e,
+                crate::word_as(this),
+                crate::word_as(found)
+            )
+        );
     });
 }
 
@@ -463,7 +476,11 @@ pub fn stage_item_set_done(e: &mut Engine, this: Ptr, force: u8) {
     );
     e.mem.set_u8(header + 0x10, 0);
     let player: u32 = e.global(PLAYER);
-    let extra = e.call(WORD_AT_44, &args![player]).u32();
+    let extra = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(player))
+    );
     let locals = typed_call!(
         crate::extra_data::FAMILY,
         0x0041_8830,

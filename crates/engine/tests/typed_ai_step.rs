@@ -276,7 +276,6 @@ fn stand_ins(e: &mut Engine) {
         // The notice's, the detection event's and the light value's.
         (0x0040_1030, logged::<0x51>),
         (0x0057_25f0, logged::<0x54>),
-        (0x009b_0900, logged::<0x56>),
         (0x004e_6540, logged::<0x58>),
         (0x006377e0, logged::<0x59>),
         // The reparent's.

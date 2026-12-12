@@ -57,8 +57,6 @@ const THINKING_FORMAT: u32 = 0x0107_1004;
 const SCREEN_WIDTH: u32 = 0x0071_5d40;
 /// `double` 2.0 (`01011590`).
 const TWO_DOUBLE: u32 = 0x0101_1590;
-/// The element destroy step of the pointer arrays (`this`, element address, count).
-const ARRAY_DESTROY_ELEMENTS: u32 = 0x0072_ba80;
 /// `Tile::GetMenuByClass` (cdecl, one word).
 const TILE_GET_MENU_BY_CLASS: u32 = 0x00a0_9030;
 /// `005ae3d0` (`this`, address of a card slot): adds the card to a list.
@@ -1173,7 +1171,16 @@ pub fn fn_00753140(e: &mut Engine, this: Ptr) {
     }
     let buffer = e.mem.u32(this.addr() + 4);
     let last = buffer.wrapping_add(size.wrapping_mul(4)).wrapping_sub(4);
-    e.call(ARRAY_DESTROY_ELEMENTS, &args![this, last, 1u32]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0072_ba80,
+        crate::interface::fields::ignore_0072ba80(
+            e,
+            crate::word_as(this),
+            crate::word_as(last),
+            1u32
+        )
+    );
     let size = e.mem.u32(this.addr() + 8);
     e.mem.set_u32(this.addr() + 8, size.wrapping_sub(1));
 }
@@ -1243,8 +1250,6 @@ const DECK_COMPARE: u32 = 0x0059_ae10;
 /// The float trait values `UpdateTrackValue` gives a total's tile (`float` 126.0 at `01071abc`, 255.0 at `01023cd8`).
 const TRACK_LOW_ALPHA: u32 = 0x0107_1abc;
 const TRACK_ALPHA: u32 = 0x0102_3cd8;
-/// The local translation of an object (`0043c490`: `this + 0x58`).
-const LOCAL_TRANSLATE: u32 = 0x0043_c490;
 /// `double` 0.0 (`01012060`).
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 /// The bounded `sprintf` (cdecl: buffer, size, format, ...).
@@ -2464,7 +2469,12 @@ fn place_at_selected_height(
     z_bits: u32,
 ) {
     let selected = word_at(e, this.addr(), SELECTED_OBJECT);
-    let translate = e.call(LOCAL_TRANSLATE, &args![selected]).u32();
+    let translate = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_c490,
+        crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(selected))
+    )
+    .addr();
     let y = x87_quiet_bits(e.mem.u32(translate + 4));
     let object = word_at(e, this.addr(), object_offset);
     e.call(SET_LOCAL_TRANSLATE, &args![object, 0u32, y, z_bits]);
@@ -2476,7 +2486,12 @@ fn place_at_selected_height(
 pub fn caravan_menu_select_deck_card(e: &mut Engine, this: Ptr<CaravanMenu>, deselect_only: u8) {
     let selected = word_at(e, this.addr(), SELECTED_OBJECT);
     if selected != 0 {
-        let translate = e.call(LOCAL_TRANSLATE, &args![selected]).u32();
+        let translate = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_c490,
+            crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(selected))
+        )
+        .addr();
         let z = x87_load32(e.mem.u32(translate + 8));
         // FCOMP; TEST AH,0x41; JNZ: only strictly above 0.0 (NaN skips).
         if z > e.global::<f64>(ZERO_DOUBLE) {
@@ -3299,7 +3314,12 @@ pub fn fn_0074af70(e: &mut Engine, this: Ptr<CaravanMenu>, slot: u32) {
         ]
     } else {
         let card = array_element(e, menu + DECK_ARRAY, index);
-        if e.call(TEXTURE_NAME_ADDRESS, &args![card]).u32() == 0 {
+        if engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_d100,
+            crate::forms::fields::member_address_0050d100(e, crate::word_as(card))
+        ) == 0
+        {
             return;
         }
         [
@@ -4047,7 +4067,12 @@ fn deck_object(e: &mut Engine, menu: u32, root: u32, format: u32, words: &[u32])
 /// translation, `0043c490`) are kept.
 fn move_deck_object(e: &mut Engine, object: u32, keep_xy: bool, z_bits: u32) {
     let (x, y) = if keep_xy {
-        let translate = e.call(LOCAL_TRANSLATE, &args![object]).u32();
+        let translate = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_c490,
+            crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(object))
+        )
+        .addr();
         (
             x87_quiet_bits(e.mem.u32(translate)),
             x87_quiet_bits(e.mem.u32(translate + 4)),
@@ -4171,7 +4196,12 @@ pub fn caravan_menu_swap_deck_building_textures(
             ])
         } else {
             let deck_card = array_element(e, menu + DECK_ARRAY, index);
-            if e.call(TEXTURE_NAME_ADDRESS, &args![deck_card]).u32() != 0 {
+            if engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0050_d100,
+                crate::forms::fields::member_address_0050d100(e, crate::word_as(deck_card))
+            ) != 0
+            {
                 Some([
                     (0x9ac, TEXTURE_NAME_ADDRESS),
                     (0xa0c, BACK_TEXTURE_NAME_ADDRESS),
@@ -4262,15 +4292,6 @@ const AVAILABLE_SHADOW_FORMAT: u32 = 0x0107_19dc;
 const DECK_SHADOW_WIDE_FORMAT: u32 = 0x0107_19c8;
 const AVAILABLE_SHADOW_WIDE_FORMAT: u32 = 0x0107_19b0;
 
-/// The render scene's calls: the render target's owner and its clear (`0043c4b0`,
-/// `007148c0`), the main camera holder (`0045c670`), the holder's culling scene
-/// (`008d80e0`), the scene's begin and reset (`00c4f270`, `00c4f2d0`), the camera set-up for
-/// rendering to a texture (`00709d50`) with the float 0.15 at `01030ff4`, the rendered
-/// menu's global and its node (`004b7210`, `007fd640`), the scene's node set
-/// (`004a0fd0`), the holder's own camera (`006629f0`), the scene graph (`00450b80`), the
-/// accumulate and render (`00b6bee0`, `00b6c0d0`), and the `NiPointer`'s constructor,
-/// assignment and destructor (`00633c90`, `0066b0d0`, `0045cec0`).
-const RENDER_OWNER: u32 = 0x0043_c4b0;
 const RENDER_CLEAR: u32 = 0x0071_48c0;
 const CULLING_SCENE: u32 = 0x008d_80e0;
 const SCENE_BEGIN: u32 = 0x00c4_f270;
@@ -5147,7 +5168,11 @@ pub fn caravan_menu_render_scene(e: &mut Engine) {
 
 /// [`caravan_menu_render_scene`]'s draw.
 fn caravan_menu_render_scene_in(e: &mut Engine) {
-    let owner = e.call(RENDER_OWNER, &args![]).u32();
+    let owner = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_c4b0,
+        crate::cell_refs::fields::read_u32_0043c4b0(e)
+    );
     e.call(RENDER_CLEAR, &args![owner, 0u32, 4u32]);
     let holder = typed_call!(
         game_update::FAMILY,

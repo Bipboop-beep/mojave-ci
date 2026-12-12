@@ -153,8 +153,8 @@ pub fn fn_005fdfa0(e: &mut Engine, this: Ptr, actor: Ptr) -> bool {
         return false;
     }
     match e.call(GET_SEX, &args![actor]).u32() {
-        0 => fn_005fdf60(e, this),
-        1 => fn_005fdf80(e, this),
+        0 => e.call(0x005f_df60, &engine_core::args![this]).bool(),
+        1 => e.call(0x005f_df80, &engine_core::args![this]).bool(),
         _ => false,
     }
 }
@@ -175,7 +175,7 @@ pub fn fn_005fe0f0(e: &mut Engine, this: Ptr) -> u32 {
 /// `this` freed (`00401030`) when bit 0 of the flags is set; `RET 4`.
 /// Returns `this`. The engine map gives it no name.
 pub fn fn_005fe130(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_005fe180(e, this);
+    e.call(0x005f_e180, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }

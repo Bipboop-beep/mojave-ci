@@ -109,10 +109,6 @@ const ITEM_CHANGE_SAVE: u32 = 0x004b_e6f0;
 const ITEM_CHANGE_INIT: u32 = 0x004b_ed00;
 /// `ExtraDataList::GetContainerChanges` (`00418520`).
 const EXTRA_DATA_LIST_GET_CONTAINER_CHANGES: u32 = 0x0041_8520;
-/// `005d43c0` (thiscall on an actor; unnamed): its extra-data list.
-const ACTOR_EXTRA_LIST: u32 = 0x005d_43c0;
-/// `004bca60` (thiscall on an extra-data list, `AL`; unnamed).
-const EXTRA_LIST_TEST: u32 = 0x004b_ca60;
 /// `00905330` (thiscall on an item change's list: the address of an extra-data list; unnamed).
 const LIST_REMOVE: u32 = 0x0090_5330;
 /// `InventoryChanges::GetInventoryChanges` (`004bf220`, cdecl: the reference).
@@ -943,7 +939,11 @@ pub fn fn_00808a30(e: &mut Engine, this: Ptr<BoundItemEffect>) {
                 )
                 .bool()
                 {
-                    let list = e.call(ACTOR_EXTRA_LIST, &args![actor]).u32();
+                    let list = typed_call!(
+                        crate::scripts::FAMILY,
+                        0x005d_43c0,
+                        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+                    );
                     let changes = e
                         .call(EXTRA_DATA_LIST_GET_CONTAINER_CHANGES, &args![list])
                         .u32();
@@ -982,7 +982,11 @@ pub fn fn_00808a30(e: &mut Engine, this: Ptr<BoundItemEffect>) {
                         0x0041_b010,
                         crate::extra_data::setters::remove_worn(e, crate::word_as(extra), false)
                     );
-                    if e.call(EXTRA_LIST_TEST, &args![extra]).bool() {
+                    if typed_call!(
+                        crate::forms::FAMILY,
+                        0x004b_ca60,
+                        crate::forms::fields::read_u32_004bca60(e, crate::word_as(extra))
+                    ) {
                         let lists =
                             typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, worn));
                         e.call(LIST_REMOVE, &args![lists, local(0x20)]);
@@ -1247,7 +1251,11 @@ pub fn bound_item_effect_finish(e: &mut Engine, this: Ptr<BoundItemEffect>) {
                             1u8
                         )
                     );
-                    let list = e.call(ACTOR_EXTRA_LIST, &args![actor]).u32();
+                    let list = typed_call!(
+                        crate::scripts::FAMILY,
+                        0x005d_43c0,
+                        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+                    );
                     let changes = e
                         .call(EXTRA_DATA_LIST_GET_CONTAINER_CHANGES, &args![list])
                         .u32();
@@ -1675,7 +1683,11 @@ pub fn bound_item_effect_init_load_game(e: &mut Engine, this: Ptr<BoundItemEffec
         );
     }
     if e.get(this, BoundItemEffect::bItemSummoned) != 0 {
-        let list = e.call(ACTOR_EXTRA_LIST, &args![actor]).u32();
+        let list = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+        );
         let changes = e
             .call(EXTRA_DATA_LIST_GET_CONTAINER_CHANGES, &args![list])
             .u32();

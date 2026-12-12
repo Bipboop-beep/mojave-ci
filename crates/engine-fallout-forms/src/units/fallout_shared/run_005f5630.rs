@@ -182,7 +182,7 @@ pub fn fn_005f6710(e: &mut Engine, this: Ptr) {
 /// `this`, then frees `this` with `00401030` when bit 0 of `flags` is set.
 /// Returns `this`. The engine map gives it no name.
 pub fn fn_005f66e0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_005f6710(e, this);
+    e.call(0x005f_6710, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }
@@ -402,31 +402,33 @@ pub fn fn_005f5950(
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
             continue;
         }
-        if fn_005f5fa0(e, this) != 0 {
+        if e.call(0x005f_5fa0, &engine_core::args![this]).u16() != 0 {
             if value_a == 0 {
                 matches = false;
             }
-            if value_a != fn_005f5fa0(e, this) {
+            if value_a != e.call(0x005f_5fa0, &engine_core::args![this]).u16() {
                 matches = false;
             }
-        } else if e.call(FORM_KIND, &args![form]).u32() == 0xb && value_a != fn_005f5fa0(e, this) {
+        } else if e.call(FORM_KIND, &args![form]).u32() == 0xb
+            && value_a != e.call(0x005f_5fa0, &engine_core::args![this]).u16()
+        {
             matches = false;
         }
-        if fn_005f5fc0(e, this) != 0 {
+        if e.call(0x005f_5fc0, &engine_core::args![this]).u16() != 0 {
             if value_b == 0 {
                 matches = false;
             }
-            if value_b != fn_005f5fc0(e, this) {
+            if value_b != e.call(0x005f_5fc0, &engine_core::args![this]).u16() {
                 matches = false;
             }
         } else if e.call(FORM_KIND, &args![form]).u32() == 3 && value_b != 0 && value_b != 1 {
             matches = false;
         }
-        if fn_005f5fe0(e, this) != 0 {
+        if e.call(0x005f_5fe0, &engine_core::args![this]).u16() != 0 {
             if value_c == 0 {
                 matches = false;
             }
-            if value_c != fn_005f5fe0(e, this) {
+            if value_c != e.call(0x005f_5fe0, &engine_core::args![this]).u16() {
                 matches = false;
             }
         }
@@ -439,8 +441,8 @@ pub fn fn_005f5950(
         let target = e.call(FORM_TARGET, &args![form]).i32();
         if progress < target {
             let start = e.call(FORM_PROGRESS, &args![form]).i32();
-            let step = if fn_005f5f80(e, this) != 0 {
-                fn_005f5f80(e, this) as i32
+            let step = if e.call(0x005f_5f80, &engine_core::args![this]).u32() != 0 {
+                e.call(0x005f_5f80, &engine_core::args![this]).u32() as i32
             } else {
                 100
             };
@@ -463,7 +465,9 @@ pub fn fn_005f5950(
                     typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, form + 0x2c));
                 e.call(0x005a_c340, &args![script, player, 0u32]);
             }
-            if e.call(FORM_KIND, &args![form]).u32() != 0xb || fn_005f5fa0(e, this) != 0x1b {
+            if e.call(FORM_KIND, &args![form]).u32() != 0xb
+                || e.call(0x005f_5fa0, &engine_core::args![this]).u16() != 0x1b
+            {
                 e.call(0x004d_5c60, &args![0x1bu32]);
             }
             if message_allowed(e, form) {
@@ -565,7 +569,9 @@ pub fn fn_005f56b0(e: &mut Engine, this: Ptr, form: u32) -> bool {
     if other == 0 {
         return true;
     }
-    let data = fn_005f5760(e, Ptr::new(other)).addr();
+    let data = e
+        .call(0x005f_5760, &engine_core::args![Ptr::<()>::new(other)])
+        .u32();
     if e.call(0x00ec_4835, &args![base + 0x54, data, 0x18u32])
         .u32()
         != 0
@@ -692,8 +698,8 @@ pub fn fn_005f6110(e: &mut Engine, form: u32, amount: u32) -> bool {
         let target = e.call(FORM_TARGET, &args![challenge]).i32();
         if progress < target {
             let start = e.call(FORM_PROGRESS, &args![challenge]).i32();
-            let step = if fn_005f5f80(e, this) != 0 {
-                fn_005f5f80(e, this) as i32
+            let step = if e.call(0x005f_5f80, &engine_core::args![this]).u32() != 0 {
+                e.call(0x005f_5f80, &engine_core::args![this]).u32() as i32
             } else {
                 100
             };
@@ -724,7 +730,9 @@ pub fn fn_005f6110(e: &mut Engine, form: u32, amount: u32) -> bool {
                 );
                 e.call(0x005a_c340, &args![script, player, 0u32]);
             }
-            if e.call(FORM_KIND, &args![challenge]).u32() != 0xb || fn_005f5fa0(e, this) != 0x1b {
+            if e.call(FORM_KIND, &args![challenge]).u32() != 0xb
+                || e.call(0x005f_5fa0, &engine_core::args![this]).u16() != 0x1b
+            {
                 e.call(0x004d_5c60, &args![0x1bu32]);
             }
             if message_allowed(e, challenge) {
@@ -736,11 +744,13 @@ pub fn fn_005f6110(e: &mut Engine, form: u32, amount: u32) -> bool {
                 });
                 e.call(0x0070_6f30, &args![0x15u32]);
             }
-            if fn_005f5f60(e, this) != 0 && fn_005f60c0(e, this) == 0 {
+            if fn_005f5f60(e, this) != 0
+                && e.call(0x005f_60c0, &engine_core::args![this]).u32() == 0
+            {
                 let progress = e.call(FORM_PROGRESS, &args![challenge]).u32();
                 let target = e.call(FORM_TARGET, &args![challenge]).u32();
                 let excess = progress.wrapping_sub(target);
-                fn_005f5820(e, this);
+                e.call(0x005f_5820, &engine_core::args![this]);
                 fn_005f6060(e, this, 1);
                 fn_005f60e0(e, this, excess);
             } else {

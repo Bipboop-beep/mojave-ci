@@ -44,12 +44,6 @@ const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
 const SOUND_HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
 const SOUND_HANDLE_FOLLOW: u32 = 0x00ad_8f20;
 const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
-/// `004fd400` the base form; `004fd3c0` and `008ce390` the projectile form's flight and
-/// impact sounds (meanings not confirmed).
-const BASE_FORM: u32 = 0x004f_d400;
-const PROJECTILE_FLIGHT_SOUND: u32 = 0x004f_d3c0;
-/// `009b0bd0`: the projectile form's speed (`ST0`).
-const PROJECTILE_SPEED: u32 = 0x009b_0bd0;
 /// Settings: the speed scale (`011d16f8`), the running-total part (`011d1758`), the
 /// value given to [`fn_00811e00`] (`011d16ec`), the height added for the player (`011d1ae4`),
 /// the distance limit (`011d1d00`), `fMagicAreaScale` / `Max` / `Min`, an integer limit
@@ -86,7 +80,6 @@ const CONTROLLER_FILTER: u32 = 0x0070_c440;
 const CONTROLLER_INFO_SET_WORLD: u32 = 0x0085_7230;
 const SPHERE_SHAPE_CONSTRUCTOR: u32 = 0x0056_e950;
 const ALLOCATE_CONTROLLER: u32 = 0x0055_3300;
-const CONTROLLER_FLAG_SOURCE: u32 = 0x0052_5420;
 const CONTROLLER_SET_FLOAT: u32 = 0x0057_b1d0;
 const CONTROLLER_WORLD: u32 = 0x0062_1ad0;
 const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
@@ -96,11 +89,6 @@ const WORLD_REMOVE_OBJECTS: u32 = 0x00c6_9ee0;
 const WORLD_UPDATE_POSITION: u32 = 0x00c6_9f50;
 const FILTER_LAYER: u32 = 0x004a_3a20;
 const NODE_SET_ROTATE: u32 = 0x0043_fa80;
-const NODE_WORLD_TRANSLATE: u32 = 0x0043_c490;
-/// The node's `BSXFlags` extra data: `00448a80` its key, `NiObjectNET::GetExtraData`
-/// (`00a5bdd0`, `RET 4`), `AddExtraData` (`00a5bc40`, `RET 8`), `BSXFlags::BSXFlags`
-/// (`00c42f70`, 0x10 bytes), `00519230` (`RET 8`).
-const EXTRA_DATA_KEY: u32 = 0x0044_8a80;
 const ADD_EXTRA_DATA: u32 = 0x00a5_bc40;
 const BSX_FLAGS_CONSTRUCTOR: u32 = 0x00c4_2f70;
 const BSX_FLAGS_SET: u32 = 0x0051_9230;
@@ -122,11 +110,6 @@ const SHADER_SET_B50: u32 = 0x0080_3b50;
 const SHADER_FINISH: u32 = 0x00bc_2360;
 const SHADER_UPDATE_SEGMENT: u32 = 0x00bc_2740;
 const SHADER_UPDATE: u32 = 0x00bc_28b0;
-/// `00812870` (the `float` at +0xA4, `ST0`), `006ca4e0` (the `float` at +0x90, `ST0`),
-/// `008d8b80` (the word at +0x140), `00440d80` (a `bool` that stops the update), `004587d0`
-/// (`cdecl`, a `float` in `ST0`).
-const FLOAT_A4: u32 = 0x0081_2870;
-const WORD_140: u32 = 0x008d_8b80;
 /// `00586150` the effect item, `EffectItem::GetArea` (`00404420`).
 const PROJECTILE_EFFECT_ITEM: u32 = 0x0058_6150;
 const EFFECT_ITEM_GET_AREA: u32 = 0x0040_4420;
@@ -141,7 +124,6 @@ const TEXT_SPECIAL_IDLE_AREA_EFFECT: u32 = 0x0102_054c;
 const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
 const SAVE_LOAD_MANAGER: u32 = 0x011d_e45c;
-const SAVE_VERSION: u32 = 0x008d_f040;
 const SAVE_WORD: u32 = 0x0085_79b0;
 const LOAD_WORD: u32 = 0x0085_79e0;
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -405,7 +387,11 @@ fn aim_matrix(e: &mut Engine, matrix: u32, difference: u32) {
 
 /// The impact sound at the projectile's position (`008ce390` of the projectile form).
 fn play_impact_sound(e: &mut Engine, this: Ptr) {
-    let form = e.call(BASE_FORM, &args![this]).u32();
+    let form = typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d400,
+        crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+    );
     let sound = typed_call!(
         crate::ai::FAMILY,
         0x008c_e390,
@@ -605,8 +591,16 @@ pub fn magic_bolt_projectile_constructor(
     let value = setting_int(e, GLOBAL_SETTING);
     typed_call!(FAMILY, 0x0081_1e00, fn_00811e00(e, value));
     typed_call!(FAMILY, 0x0081_33d0, fn_008133d0(e, this, 0));
-    let form = e.call(BASE_FORM, &args![this]).u32();
-    let speed = e.call(PROJECTILE_SPEED, &args![form]).f64();
+    let form = typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d400,
+        crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+    );
+    let speed = f64::from(typed_call!(
+        crate::ai::FAMILY,
+        0x009b_0bd0,
+        crate::ai::fields::read_f32_009b0bd0(e, crate::word_as(form))
+    ));
     let scale = typed_call!(
         crate::game_update::FAMILY,
         0x0040_3e20,
@@ -659,7 +653,11 @@ pub fn magic_bolt_projectile_constructor(
         }
     }
     e.with_stack(4, |e, clone| {
-        let form = e.call(BASE_FORM, &args![this]).u32();
+        let form = typed_call!(
+            crate::forms::FAMILY,
+            0x004f_d400,
+            crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+        );
         let cloned = e.call(MAGIC_PROJECTILE_CLONE_3D, &args![form]).u32();
         typed_call!(
             crate::animation::FAMILY,
@@ -719,10 +717,27 @@ pub fn magic_bolt_projectile_constructor(
         );
         e.call(CELL_ADD_REFERENCE, &args![cell, this, 0u32]);
         typed_call!(FAMILY, 0x0081_33d0, fn_008133d0(e, this, 0));
-        let form = e.call(BASE_FORM, &args![this]).u32();
-        if e.call(PROJECTILE_FLIGHT_SOUND, &args![form]).u32() != 0 {
-            let form = e.call(BASE_FORM, &args![this]).u32();
-            let sound = e.call(PROJECTILE_FLIGHT_SOUND, &args![form]).u32();
+        let form = typed_call!(
+            crate::forms::FAMILY,
+            0x004f_d400,
+            crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+        );
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x004f_d3c0,
+            crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(form))
+        ) != 0
+        {
+            let form = typed_call!(
+                crate::forms::FAMILY,
+                0x004f_d400,
+                crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+            );
+            let sound = typed_call!(
+                crate::forms::FAMILY,
+                0x004f_d3c0,
+                crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(form))
+            );
             let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, sound));
             let handle = base.wrapping_add(0xc8);
             if e.call(SOUND_HANDLE_IS_VALID, &args![handle]).bool() {
@@ -984,7 +999,11 @@ pub fn magic_bolt_projectile_init_3d(e: &mut Engine, this: Ptr) {
         0x0044_0460,
         crate::animation::bone::set_translate(e, crate::word_as(node), crate::word_as(position))
     );
-    let key = e.call(EXTRA_DATA_KEY, &[]).u32();
+    let key = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_8a80,
+        crate::cell_refs::fields::read_u32_00448a80(e)
+    );
     let node = typed_call!(
         leaf::FAMILY,
         0x0055_9450,
@@ -1007,7 +1026,11 @@ pub fn magic_bolt_projectile_init_3d(e: &mut Engine, this: Ptr) {
         } else {
             0
         };
-        let key = e.call(EXTRA_DATA_KEY, &[]).u32();
+        let key = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_8a80,
+            crate::cell_refs::fields::read_u32_00448a80(e)
+        );
         let node = typed_call!(
             leaf::FAMILY,
             0x0055_9450,
@@ -1134,7 +1157,11 @@ pub fn fn_00812700(e: &mut Engine, this: Ptr, time: f32, segment: u32) {
             )
         );
         let age = x87_sub(
-            e.call(FLOAT_A4, &args![this]).f64(),
+            f64::from(typed_call!(
+                crate::ai::FAMILY,
+                0x0081_2870,
+                crate::ai::fields::low_process_get_essential_down_timer(e, crate::word_as(this))
+            )),
             x87_m32(e.mem.u32(this.addr().wrapping_add(0xd4))),
         );
         let limit = typed_call!(
@@ -1367,7 +1394,12 @@ fn update_main_shader(
             0x0055_9450,
             leaf::word_at_0(e, base.wrapping_add(0xa8))
         );
-        let count = e.call(WORD_140, &args![shader]).i32();
+        let count = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::ai::FAMILY,
+            0x008d_8b80,
+            crate::ai::fields::middle_high_process_get_current_furniture(e, crate::word_as(shader))
+        ))
+        .i32();
         let shader = typed_call!(
             leaf::FAMILY,
             0x0055_9450,
@@ -1412,7 +1444,12 @@ pub fn fn_00812b60(e: &mut Engine, this: Ptr, time: f32) {
         return;
     }
     let node = projectile_node(e, this);
-    let translate = e.call(NODE_WORLD_TRANSLATE, &args![node]).u32();
+    let translate = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_c490,
+        crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(node))
+    )
+    .addr();
     let head = read_point(e, translate);
     let state = e.mem.u32(base.wrapping_add(0xac));
     if typed_call!(
@@ -1466,7 +1503,11 @@ pub fn fn_00812b60(e: &mut Engine, this: Ptr, time: f32) {
             return;
         }
         let age = x87_sub(
-            e.call(FLOAT_A4, &args![this]).f64(),
+            f64::from(typed_call!(
+                crate::ai::FAMILY,
+                0x0081_2870,
+                crate::ai::fields::low_process_get_essential_down_timer(e, crate::word_as(this))
+            )),
             x87_m32(e.mem.u32(base.wrapping_add(0xd4))),
         );
         // FCOMP / TEST AH,0x41 / JNZ: on when above.
@@ -1759,7 +1800,11 @@ pub fn fn_008133f0(
     {
         return;
     }
-    let time = x87_store32(e.call(FLOAT_A4, &args![this]).f64());
+    let time = x87_store32(f64::from(typed_call!(
+        crate::ai::FAMILY,
+        0x0081_2870,
+        crate::ai::fields::low_process_get_essential_down_timer(e, crate::word_as(this))
+    )));
     e.mem.set_u32(base.wrapping_add(0xd4), time);
     if typed_call!(
         crate::ai::FAMILY,
@@ -1850,7 +1895,12 @@ pub fn fn_008133f0(
             }
         }
         let node = projectile_node(e, this);
-        let translate = e.call(NODE_WORLD_TRANSLATE, &args![node]).u32();
+        let translate = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_c490,
+            crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(node))
+        )
+        .addr();
         let head = read_point(e, translate);
         let length = e.with_stack(0x18, |e, locals| {
             let start = locals.addr();
@@ -1917,7 +1967,12 @@ pub fn fn_008133f0(
             );
         }
         e.mem.set_u32(base.wrapping_add(0xc4), 0);
-        let model = e.call(BASE_FORM, &args![this]).u32().wrapping_add(0x18);
+        let model = typed_call!(
+            crate::forms::FAMILY,
+            0x004f_d400,
+            crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+        )
+        .wrapping_add(0x18);
         if e.vcall(model, 0x14, &[]).u32() == 0 {
             return;
         }
@@ -1950,7 +2005,12 @@ pub fn fn_008133f0(
         }
         // The exe keeps the scale in a local nothing reads afterwards.
         let _unused_scale = scale;
-        let model = e.call(BASE_FORM, &args![this]).u32().wrapping_add(0x18);
+        let model = typed_call!(
+            crate::forms::FAMILY,
+            0x004f_d400,
+            crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+        )
+        .wrapping_add(0x18);
         let path = e.vcall(model, 0x14, &[]).u32();
         let offset = if projectile_node(e, this) != 0 {
             let node = projectile_node(e, this);
@@ -1987,7 +2047,11 @@ pub fn fn_008133f0(
             &args![effect, TEXT_SPECIAL_IDLE_AREA_EFFECT],
         );
     });
-    let form = e.call(BASE_FORM, &args![this]).u32();
+    let form = typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d400,
+        crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+    );
     if typed_call!(
         crate::ai::FAMILY,
         0x008c_e390,
@@ -2389,7 +2453,11 @@ fn build_controller(e: &mut Engine, this: Ptr, info: Ptr, world: u32) -> u32 {
         0x0081_05e0,
         crate::magic::magic_ball_projectile::fn_008105e0(e, crate::word_as(made), 1u8)
     );
-    let flag = e.call(CONTROLLER_FLAG_SOURCE, &[]).u8();
+    let flag = typed_call!(
+        crate::forms::FAMILY,
+        0x0052_5420,
+        crate::forms::fields::read_u8_00525420(e)
+    );
     typed_call!(
         crate::magic::FAMILY,
         0x0081_0610,
@@ -2437,7 +2505,12 @@ pub fn fn_00814590(e: &mut Engine, this: Ptr, buffer: u32) -> u16 {
     size = size.wrapping_add(4);
     size = size.wrapping_add(4);
     let manager = e.mem.u32(SAVE_LOAD_MANAGER);
-    if e.call(SAVE_VERSION, &args![manager]).u8() >= 0x30 {
+    if typed_call!(
+        crate::ai::FAMILY,
+        0x008d_f040,
+        crate::ai::fields::read_u8_008df040(e, crate::word_as(manager))
+    ) >= 0x30
+    {
         size = size.wrapping_add(0xc);
         size = size.wrapping_add(0x10);
         size = size.wrapping_add(4);
@@ -2450,7 +2523,12 @@ pub fn fn_00814590(e: &mut Engine, this: Ptr, buffer: u32) -> u16 {
         segment = e.mem.u32(segment.wrapping_add(0x1c));
     }
     let manager = e.mem.u32(SAVE_LOAD_MANAGER);
-    if e.call(SAVE_VERSION, &args![manager]).u8() >= 0x71 {
+    if typed_call!(
+        crate::ai::FAMILY,
+        0x008d_f040,
+        crate::ai::fields::read_u8_008df040(e, crate::word_as(manager))
+    ) >= 0x71
+    {
         size = size.wrapping_add(4);
     }
     size
@@ -2480,9 +2558,19 @@ pub fn fn_00814670(e: &mut Engine, this: Ptr, buffer: u32) {
         let count = translate.wrapping_add(0x24);
         let segment_id = translate.wrapping_add(0x28);
         let manager = e.mem.u32(SAVE_LOAD_MANAGER);
-        if e.call(SAVE_VERSION, &args![manager]).u8() >= 0x30 {
+        if typed_call!(
+            crate::ai::FAMILY,
+            0x008d_f040,
+            crate::ai::fields::read_u8_008df040(e, crate::word_as(manager))
+        ) >= 0x30
+        {
             let node = projectile_node(e, this);
-            let world = e.call(NODE_WORLD_TRANSLATE, &args![node]).u32();
+            let world = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_c490,
+                crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(node))
+            )
+            .addr();
             let words = read_point(e, world);
             write_point(e, translate, words);
             typed_call!(
@@ -2614,7 +2702,12 @@ pub fn fn_00814670(e: &mut Engine, this: Ptr, buffer: u32) {
         e.mem.set_u16(slot, counted);
     });
     let manager = e.mem.u32(SAVE_LOAD_MANAGER);
-    if e.call(SAVE_VERSION, &args![manager]).u8() >= 0x71 {
+    if typed_call!(
+        crate::ai::FAMILY,
+        0x008d_f040,
+        crate::ai::fields::read_u8_008df040(e, crate::word_as(manager))
+    ) >= 0x71
+    {
         typed_call!(
             crate::forms::FAMILY,
             0x0048_4ce0,
@@ -2657,7 +2750,12 @@ pub fn fn_00814870(e: &mut Engine, this: Ptr, buffer: u32, version: u32) {
         0
     };
     let manager = e.mem.u32(SAVE_LOAD_MANAGER);
-    if e.call(SAVE_VERSION, &args![manager]).u8() >= 0x30 {
+    if typed_call!(
+        crate::ai::FAMILY,
+        0x008d_f040,
+        crate::ai::fields::read_u8_008df040(e, crate::word_as(manager))
+    ) >= 0x30
+    {
         typed_call!(
             crate::forms::FAMILY,
             0x0048_4d00,
@@ -2685,7 +2783,12 @@ pub fn fn_00814870(e: &mut Engine, this: Ptr, buffer: u32, version: u32) {
         );
     }
     let manager = e.mem.u32(SAVE_LOAD_MANAGER);
-    if e.call(SAVE_VERSION, &args![manager]).u8() < 0x30 {
+    if typed_call!(
+        crate::ai::FAMILY,
+        0x008d_f040,
+        crate::ai::fields::read_u8_008df040(e, crate::word_as(manager))
+    ) < 0x30
+    {
         let player = e.mem.u32(PLAYER);
         let position = e.vcall(player, 0x1f4, &[]).u32();
         let words = read_point(e, position);
@@ -2749,7 +2852,12 @@ pub fn fn_00814870(e: &mut Engine, this: Ptr, buffer: u32, version: u32) {
     });
     e.mem.set_u32(base.wrapping_add(0xb0), record);
     let manager = e.mem.u32(SAVE_LOAD_MANAGER);
-    if e.call(SAVE_VERSION, &args![manager]).u8() >= 0x71 {
+    if typed_call!(
+        crate::ai::FAMILY,
+        0x008d_f040,
+        crate::ai::fields::read_u8_008df040(e, crate::word_as(manager))
+    ) >= 0x71
+    {
         typed_call!(
             crate::forms::FAMILY,
             0x0048_4d00,
@@ -2831,12 +2939,29 @@ pub fn magic_bolt_projectile_init_load_game(e: &mut Engine, this: Ptr, buffer: u
         crate::ai_queries::queries::word_at_40(e, crate::word_as(this))
     );
     e.call(CELL_ADD_REFERENCE, &args![cell, this, 0u32]);
-    let form = e.call(BASE_FORM, &args![this]).u32();
-    if e.call(PROJECTILE_FLIGHT_SOUND, &args![form]).u32() == 0 {
+    let form = typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d400,
+        crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+    );
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d3c0,
+        crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(form))
+    ) == 0
+    {
         return;
     }
-    let form = e.call(BASE_FORM, &args![this]).u32();
-    let sound = e.call(PROJECTILE_FLIGHT_SOUND, &args![form]).u32();
+    let form = typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d400,
+        crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+    );
+    let sound = typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d3c0,
+        crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(form))
+    );
     let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, sound));
     let handle = base.wrapping_add(0xc8);
     if e.call(SOUND_HANDLE_IS_VALID, &args![handle]).bool() {
@@ -2898,7 +3023,11 @@ pub fn magic_bolt_projectile_collide(
             )
         );
     }
-    let form = e.call(BASE_FORM, &args![this]).u32();
+    let form = typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d400,
+        crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+    );
     if typed_call!(
         crate::ai::FAMILY,
         0x008c_e390,

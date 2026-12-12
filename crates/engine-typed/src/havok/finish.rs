@@ -11,10 +11,60 @@ fn install(e: &mut Engine, object: Ptr, vtable: u32) {
     }
 }
 
+fn construct(e: &mut Engine, object: Ptr, flag: u32, target: u32) {
+    match target {
+        0x00ce_25f0 => {
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x00ce_25f0,
+                super::fields::write_u32_00ce25f0(e, object, flag)
+            );
+        }
+        0x00d4_9c40 => {
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x00d4_9c40,
+                super::fields::write_u32_00d49c40(e, object, flag)
+            );
+        }
+        0x00d4_a170 => {
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x00d4_a170,
+                super::fields::write_u32_00d4a170(e, object, flag)
+            );
+        }
+        0x00d4_b3b0 => {
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x00d4_b3b0,
+                super::fields::write_u32_00d4b3b0(e, object, flag)
+            );
+        }
+        0x00e3_f510 => {
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x00e3_f510,
+                super::fields::write_u32_00e3f510(e, object, flag)
+            );
+        }
+        0x00e4_0ca0 => {
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x00e4_0ca0,
+                super::fields::constructor_00e40ca0(e, object, flag)
+            );
+        }
+        _ => {
+            e.call(target, &args![object, flag]);
+        }
+    }
+}
+
 fn finish_at(e: &mut Engine, object: Ptr, flag: u32, offset: u32, target: u32) {
     if !object.is_null() {
         let member = object.addr().wrapping_add(offset);
-        e.call(target, &args![member, flag]);
+        construct(e, Ptr::new(member), flag, target);
     }
 }
 
@@ -33,7 +83,7 @@ fn finish_referenced(e: &mut Engine, object: Ptr, vtable: u32) {
 
 fn probe(e: &mut Engine, size: u32, constructor: u32, fixed: Option<u32>) -> u32 {
     e.with_stack(size, |e, record| {
-        e.call(constructor, &args![record, NOT_FINISHING]);
+        construct(e, record, NOT_FINISHING, constructor);
         fixed.unwrap_or_else(|| e.mem.u32(record.addr()))
     })
 }

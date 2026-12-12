@@ -34,12 +34,6 @@ const FORM_TYPE_SKIPPED: u32 = 0x25;
 /// The form flags word (+8) and its flag 0x800.
 const FORM_FLAGS: u32 = 8;
 const FORM_FLAG_800: u32 = 0x800;
-/// The sound pass's callees: the destroyed test, the chance test (`cdecl(float)`), the form's sound
-/// name, the distance (`thiscall(source, reference, 0, 0)`) from the player, the chance's divisor
-/// (a double), the audio, the sound handle's make, follow, position, priority and play, the sound
-/// lookup (`thiscall(holder, out)`, nine words copied into `out`) and the handle's empty call
-/// (`00483710`, the dispatch family's).
-const REFERENCE_IS_DESTROYED: u32 = 0x0047_7ba0;
 const SOUND_CHANCE_TEST: u32 = 0x004d_ff00;
 const FORM_SOUND_NAME: u32 = 0x0051_1840;
 const REFERENCE_DISTANCE: u32 = 0x0057_23b0;
@@ -78,7 +72,6 @@ const EXTERIOR_WORLD: u32 = 0x011c_a0d8;
 const CENTRE_ONLY: u32 = 0x011c_3c0c;
 const QUADRANT_FLAGS_FIRST: u32 = 0x0101_7830;
 const QUADRANT_FLAGS_SECOND: u32 = 0x0101_784c;
-const MARKING_CONTEXT: u32 = 0x0043_8220;
 const MARK: u32 = 0x0044_1130;
 const OPERATION_FIRST: u32 = 0x2e;
 const OPERATION_SECOND: u32 = 0x34;
@@ -253,7 +246,11 @@ pub fn cell_update_ref_sounds(e: &mut Engine, this: u32) {
 /// following the reference's 3D when it has one, at its position, priority 0xc0, played.
 fn reference_sound(e: &mut Engine, reference: u32) {
     if e.mem.u32(reference.wrapping_add(FORM_FLAGS)) & FORM_FLAG_800 != 0
-        || e.call(REFERENCE_IS_DESTROYED, &args![reference]).bool()
+        || typed_call!(
+            crate::forms::FAMILY,
+            0x0047_7ba0,
+            crate::forms::fields::read_u32_00477ba0(e, crate::word_as(reference))
+        )
         || !typed_call!(FAMILY, 0x0055_3bb0, sound_record_flag(e, reference))
     {
         return;
@@ -531,7 +528,11 @@ fn mark_cell(e: &mut Engine, this: u32, x: u32, y: u32, operation: u32, flag: u3
             0
         };
         if object != 0 {
-            let context = e.call(MARKING_CONTEXT, &args![]).u32();
+            let context = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_8220,
+                crate::cell_refs::fields::constant_00438220(e)
+            );
             let target = typed_call!(
                 cell_refs::FAMILY,
                 0x00a5_9d30,

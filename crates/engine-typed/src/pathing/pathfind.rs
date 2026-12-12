@@ -26,9 +26,7 @@ const NAV_HOLDER_RELEASE: u32 = 0x0042_fa40;
 const LOCATION_COPY_POSITION: u32 = 0x005c_3420;
 const MAX_COST_SEARCH_FIND_POINT: u32 = 0x006a_b670;
 const LOCATION_SET_POSITION: u32 = 0x006d_d460;
-const LOCATION_DESTRUCT: u32 = 0x004f_f7e0;
 const MEMORY_ALLOCATE: u32 = 0x0040_1000;
-const LOS_GRID_MAP_RADIUS: u32 = 0x0050_8050;
 const LOS_GRID_MAP_FILL_LOS_MAP: u32 = 0x006e_07a0;
 const LOS_GRID_MAP_MERGE_LOS_MAP: u32 = 0x006e_0920;
 const LOS_MAP_RESET_SCORES: u32 = 0x006e_2000;
@@ -94,7 +92,6 @@ const SOLUTION_DESTRUCT: u32 = 0x006e_7720;
 /// Callees and data of the unit's concrete arrays.
 const ARRAY_IS_FULL: u32 = 0x0043_8b90;
 const ARRAY_GROWN_CAPACITY: u32 = 0x009a_3910;
-const PATH_ELEMENTS_DESTROY_RANGE: u32 = 0x0072_ba80;
 const PATH_ELEMENTS_COPY: u32 = 0x009a_3b20;
 const PATH_ELEMENTS_REALLOCATE: u32 = 0x009a_3c50;
 const PATH_POINT_ASSIGN: u32 = 0x006c_f900;
@@ -257,7 +254,11 @@ pub fn find_closest_reachable_location(
             0x006d_cc40,
             super::location::copy(e, out.cast(), p(moved).cast())
         );
-        e.call(LOCATION_DESTRUCT, &args![moved]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_f7e0,
+            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(moved))
+        );
         typed_call!(
             FAMILY,
             0x006a_b480,
@@ -300,7 +301,11 @@ pub fn refresh_los_grid_map(
         );
         let los_map = if memory != 0 {
             let grid_map = held(e, slot);
-            let radius = e.call(LOS_GRID_MAP_RADIUS, &args![grid_map]).f32();
+            let radius = typed_call!(
+                crate::forms::FAMILY,
+                0x0050_8050,
+                crate::forms::fields::read_f32_00508050(e, crate::word_as(grid_map))
+            );
             let grid_map = held(e, slot);
             let center = typed_call!(
                 FAMILY,
@@ -2031,7 +2036,11 @@ pub fn navmesh_z_for_location(
             0x006d_9830,
             super::pathfind_solvers_c::nav_mesh_z_for_location(e, p(location), out)
         );
-        e.call(LOCATION_DESTRUCT, &args![location]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_f7e0,
+            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+        );
         found
     })
 }
@@ -2109,7 +2118,11 @@ pub fn navmesh_z_for_location_ov2(e: &mut Engine, location: Ptr, out: Ptr) -> bo
 /// Destroys the locations a tangent function built, the last one first.
 fn destroy_locations(e: &mut Engine, locations: &[u32]) {
     for location in locations.iter().rev() {
-        e.call(LOCATION_DESTRUCT, &args![*location]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_f7e0,
+            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(*location))
+        );
     }
 }
 
@@ -2813,7 +2826,11 @@ pub fn profile_pathing(e: &mut Engine, cell: Ptr, position: Ptr, mode: u32, coun
             .call(LOCATION_RESOLVE_NAVMESH_INFO, &args![location, 0u32])
             .bool()
         {
-            e.call(LOCATION_DESTRUCT, &args![location]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004f_f7e0,
+                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+            );
             e.call(NAV_HOLDER_RELEASE, &args![holder]);
             return 0.0;
         }
@@ -3015,7 +3032,11 @@ pub fn profile_pathing(e: &mut Engine, cell: Ptr, position: Ptr, mode: u32, coun
                     e.call(BASE_SOLVE, &args![request, solution]);
                     e.call(SOLUTION_DESTRUCT, &args![solution]);
                     e.call(REQUEST_COPY_DESTRUCT, &args![request]);
-                    e.call(LOCATION_DESTRUCT, &args![target]);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x004f_f7e0,
+                        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(target))
+                    );
                 }
                 _ => {}
             }
@@ -3026,7 +3047,11 @@ pub fn profile_pathing(e: &mut Engine, cell: Ptr, position: Ptr, mode: u32, coun
             0x0049_f1f0,
             scene::containers::point_array_destruct(e, Ptr::new(points))
         );
-        e.call(LOCATION_DESTRUCT, &args![location]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_f7e0,
+            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+        );
         e.call(NAV_HOLDER_RELEASE, &args![holder]);
         0.0
     })
@@ -3277,13 +3302,15 @@ pub fn path_array_reserve(e: &mut Engine, this: Ptr, capacity: u32) {
     let size = e.mem.u32(this + 8);
     if capacity < size {
         let buffer = e.mem.u32(this + 4);
-        e.call(
-            PATH_ELEMENTS_DESTROY_RANGE,
-            &args![
-                this,
-                capacity.wrapping_mul(0x14).wrapping_add(buffer),
-                size - capacity
-            ],
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0072_ba80,
+            crate::interface::fields::ignore_0072ba80(
+                e,
+                crate::word_as(this),
+                crate::word_as(capacity.wrapping_mul(0x14).wrapping_add(buffer)),
+                crate::word_as(size - capacity)
+            )
         );
         e.mem.set_u32(this + 8, capacity);
     }
@@ -3331,9 +3358,15 @@ pub fn path_array_remove(e: &mut Engine, this: Ptr, index: u32, count: u32, shri
             &args![this, new_buffer, old_buffer, index],
         );
         let buffer = e.mem.u32(this + 4);
-        e.call(
-            PATH_ELEMENTS_DESTROY_RANGE,
-            &args![this, index.wrapping_mul(0x14).wrapping_add(buffer), count],
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0072_ba80,
+            crate::interface::fields::ignore_0072ba80(
+                e,
+                crate::word_as(this),
+                crate::word_as(index.wrapping_mul(0x14).wrapping_add(buffer)),
+                crate::word_as(count)
+            )
         );
         let size = e.mem.u32(this + 8);
         let buffer = e.mem.u32(this + 4);
@@ -3357,9 +3390,15 @@ pub fn path_array_remove(e: &mut Engine, this: Ptr, index: u32, count: u32, shri
         e.mem.set_u32(this + 0xc, new_capacity);
     } else {
         let buffer = e.mem.u32(this + 4);
-        e.call(
-            PATH_ELEMENTS_DESTROY_RANGE,
-            &args![this, index.wrapping_mul(0x14).wrapping_add(buffer), count],
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0072_ba80,
+            crate::interface::fields::ignore_0072ba80(
+                e,
+                crate::word_as(this),
+                crate::word_as(index.wrapping_mul(0x14).wrapping_add(buffer)),
+                crate::word_as(count)
+            )
         );
         let size = e.mem.u32(this + 8);
         let buffer = e.mem.u32(this + 4);

@@ -21,7 +21,7 @@ pub fn tes_ambush_package_data_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_0067adc0(e, this);
+    e.call(0x0067_adc0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

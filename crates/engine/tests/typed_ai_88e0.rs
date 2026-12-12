@@ -478,9 +478,7 @@ fn cut_doubles(e: &mut Engine) {
     e.register(0x0070_c440, |_, a| ret(a[1]));
     e.register(0x0087_4480, |_, _| ret(0));
     e.register(0x005d_be10, |_, _| ret(0x0b));
-    e.register(0x0097_9260, |_, _| st0(10.0));
     e.register(0x0050_8070, |_, _| st0(4.0));
-    e.register(0x008d_8b80, |_, _| ret(0));
     // The hinge path of `hinge_and_test`, once the first ray hits, and the child-place step.
     const SET_COLLECTOR: u32 = 0x004a_3fb0;
     const COLLECTOR: u32 = 0xa8;

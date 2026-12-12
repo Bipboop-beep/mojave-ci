@@ -146,7 +146,7 @@ pub fn bs_multi_bound_aabb_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_004a7c20(e, this);
+    e.call(0x004a_7c20, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(SIZED_FREE, &args![this, 0x24u32]);
     }
@@ -158,7 +158,7 @@ pub fn bs_multi_bound_aabb_scalar_deleting_destructor(
 /// `thiscall`, `RET 4`: `004a7090`, then with bit 0 the sized free of 0xfc
 /// bytes. Answers `this`.
 pub fn bs_occlusion_plane_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_004a7090(e, this);
+    e.call(0x004a_7090, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(SIZED_FREE, &args![this, 0xfcu32]);
     }
@@ -174,7 +174,7 @@ pub fn bs_multi_bound_sphere_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_004a7c20(e, this);
+    e.call(0x004a_7c20, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(SIZED_FREE, &args![this, 0x1cu32]);
     }
@@ -1145,7 +1145,7 @@ pub fn bs_portal_get_rtti(_e: &mut Engine, _this: Ptr) -> u32 {
 /// destructor `fn_004a6310`, then with bit 0 the sized free of 0x108 bytes.
 /// Answers `this`.
 pub fn bs_portal_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_004a6310(e, this);
+    e.call(0x004a_6310, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(SIZED_FREE, &args![this, 0x108u32]);
     }
@@ -1304,7 +1304,7 @@ pub fn bs_multi_bound_obb_get_rtti(_e: &mut Engine, _this: Ptr) -> u32 {
 /// destructor `fn_004a7130`, then with bit 0 the sized free of 0x48 bytes.
 /// Answers `this`.
 pub fn bs_multi_bound_obb_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_004a7130(e, this);
+    e.call(0x004a_7130, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(SIZED_FREE, &args![this, 0x48u32]);
     }

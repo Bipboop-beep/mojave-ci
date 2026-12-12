@@ -199,7 +199,10 @@ pub fn fn_00518f80(e: &mut Engine, object: u32) {
         return;
     }
     let player = e.global::<u32>(PLAYER);
-    fn_00519020(e, Ptr::new(player), reference);
+    e.call(
+        0x0051_9020,
+        &engine_core::args![Ptr::<()>::new(player), reference],
+    );
 }
 
 /// This unit's translated functions, by exe address.

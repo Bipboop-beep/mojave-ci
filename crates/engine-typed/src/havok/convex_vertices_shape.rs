@@ -56,7 +56,6 @@ const SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
 /// `hkGeometryUtility::createConvexGeometry` `(vertices, geometry)` (`00d5a5e0`).
 const HK_VERTICES_CONSTRUCT: u32 = 0x00d5_9bd0;
 const GET_ORIGINAL_VERTICES: u32 = 0x00d5_9200;
-const GET_PLANE_EQUATIONS: u32 = 0x00d5_8d50;
 const CREATE_CONVEX_GEOMETRY: u32 = 0x00d5_a5e0;
 /// `hkReferencedObject::removeReference` (`00c905b0`).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
@@ -345,7 +344,15 @@ pub fn bhk_convex_vertices_shape_copy_cinfo(e: &mut Engine, this: Ptr, cinfo: u3
         return;
     }
     e.call(GET_ORIGINAL_VERTICES, &args![shape, cinfo + 8]);
-    let planes = e.call(GET_PLANE_EQUATIONS, &args![shape]).u32();
+    let planes = typed_call!(
+        crate::havok::FAMILY,
+        0x00d5_8d50,
+        crate::havok::fields::hkp_convex_vertices_shape_get_plane_equations(
+            e,
+            crate::word_as(shape)
+        )
+    )
+    .addr();
     let allocator = array_allocator(e);
     let capacity_word = e.mem.u32(cinfo + 0x1c);
     let capacity = capacity_word & CAPACITY_MASK;

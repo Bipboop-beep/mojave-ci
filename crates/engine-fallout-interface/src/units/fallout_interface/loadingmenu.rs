@@ -813,7 +813,7 @@ pub fn loading_menu_scalar_deleting_destructor(
     this: Ptr<LoadingMenu>,
     flags: u32,
 ) -> Ptr<LoadingMenu> {
-    fn_007887a0(e, this);
+    e.call(0x0078_87a0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -855,8 +855,8 @@ pub fn fn_007887a0(e: &mut Engine, this: Ptr<LoadingMenu>) {
             e.call(MUSIC_FADE_OUT, &args![4000u32, 0u32]);
         }
     }
-    if fn_00788aa0(e) != 0 {
-        fn_00788a90(e, 0);
+    if e.call(0x0078_8aa0, &[]).u8() != 0 {
+        e.call(0x0078_8a90, &engine_core::args![0u8]);
         e.call(CREDITS_SET_FLAG, &args![0u32]);
         e.call(MUSIC_FADE_OUT, &args![4000u32, 0u32]);
     }
@@ -994,7 +994,7 @@ pub fn loading_menu_create(
     resume_thread: u8,
     hidden_flag: u8,
 ) -> u32 {
-    let class = fn_00788f20(e);
+    let class = e.call(0x0078_8f20, &[]).u32();
     let existing = e.call(TILE_GET_MENU_BY_CLASS, &args![class]).u32();
     if existing != 0 {
         let menu = Ptr::<LoadingMenu>::new(e.mem.u32(MENU_INSTANCE));
@@ -1012,7 +1012,7 @@ pub fn loading_menu_create(
     let menu = e.call(TILE_GET_MENU, &args![tile_root]).u32();
     if menu != 0 {
         let class = e.vcall(menu, 0x34, &args![]).u32();
-        if class == fn_00788f20(e) {
+        if class == e.call(0x0078_8f20, &[]).u32() {
             e.call(SET_CURSOR_ALPHA, &args![0u32]);
             e.call(MENU_SET_MENU_TILE, &args![menu, tile_root, 0u32]);
             e.mem.set_u32(MENU_INSTANCE, menu);
@@ -1814,7 +1814,7 @@ fn second_pass_held(e: &mut Engine, this: Ptr<LoadingMenu>) -> bool {
     };
     match jip {
         Some(held) => held != 0,
-        None => fn_0078a930(e),
+        None => e.call(0x0078_a930, &[]).bool(),
     }
 }
 
@@ -2005,7 +2005,7 @@ pub fn fn_0078adc0(e: &mut Engine, this: Ptr<LoadingMenu>, list: u32) {
     let mut limit = setting_int(e, SETTING_MAX_SCREENS);
     if flag(e, this, 5) {
         limit = setting_int(e, SETTING_MAX_SCREENS_OVERLAY);
-    } else if e.get(this, LoadingMenu::pLocation).addr() != 0 && !fn_0078a930(e) {
+    } else if e.get(this, LoadingMenu::pLocation).addr() != 0 && !e.call(0x0078_a930, &[]).bool() {
         let per_location = setting_int(e, SETTING_LOCATION_SCREENS);
         limit = e.call(MINIMUM, &args![limit, per_location]).u32();
     }
@@ -3108,7 +3108,7 @@ pub fn loading_menu_thread_scalar_deleting_destructor(
     this: Ptr<LoadingMenuThread>,
     flags: u32,
 ) -> Ptr<LoadingMenuThread> {
-    fn_0078d420(e, this);
+    e.call(0x0078_d420, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -3349,7 +3349,7 @@ pub fn bs_simple_array_tes_load_screen_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_0078d8b0(e, this);
+    e.call(0x0078_d8b0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

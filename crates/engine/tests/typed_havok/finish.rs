@@ -37,15 +37,17 @@ fn check_finish(diff: Diff, argc: usize, target: Option<u32>) {
         .assert_same();
 }
 
-fn check_probe(diff: Diff, constructor: u32) {
+fn check_probe(diff: Diff, constructor: Option<u32>) {
     diff.family(&HAVOK)
         .inputs(&[Input::Of(&[TABLE, 0, 0x00ff_abcd])])
         .setup(move |e, c| {
             let value = c.word(0);
-            e.register_double(constructor, move |e, words| {
-                e.mem.set_u32(words[0], value);
-                0xa2a0_1370u32.into_ret()
-            });
+            if let Some(constructor) = constructor {
+                e.register_double(constructor, move |e, words| {
+                    e.mem.set_u32(words[0], value);
+                    0xa2a0_1370u32.into_ret()
+                });
+            }
             vec![]
         })
         .run()
@@ -87,12 +89,12 @@ fn finish_from_00cf69a0() {
     check_finish(
         Diff::new(entry!(0x00d4_b170, finish::finish_00d4b170(Ptr, u32))),
         2,
-        Some(0x00d4_a170),
+        None,
     );
     check_finish(
         Diff::new(entry!(0x00d4_b1d0, finish::finish_00d4b1d0(Ptr, u32))),
         2,
-        Some(0x00d4_9c40),
+        None,
     );
     check_finish(
         Diff::new(entry!(0x00d4_b230, finish::finish_00d4b230(Ptr, u32))),
@@ -112,7 +114,7 @@ fn finish_from_00cf69a0() {
     check_finish(
         Diff::new(entry!(0x00d4_be30, finish::finish_00d4be30(Ptr, u32))),
         2,
-        Some(0x00d4_b3b0),
+        None,
     );
     check_finish(
         Diff::new(entry!(0x00d4_be90, finish::finish_00d4be90(Ptr, u32))),
@@ -400,7 +402,7 @@ fn finish_from_00dfcb40() {
     check_finish(
         Diff::new(entry!(0x00df_da50, finish::finish_00dfda50(Ptr, u32))),
         2,
-        Some(0x00e3_f510),
+        None,
     );
     check_finish(
         Diff::new(entry!(0x00df_dad0, finish::finish_00dfdad0(Ptr, u32))),
@@ -483,7 +485,7 @@ fn finish_from_00dfdef0() {
             finish::hka_ragdoll_instance_finish_loaded_object(Ptr, u32)
         )),
         2,
-        Some(0x00ce_25f0),
+        None,
     );
     check_finish(
         Diff::new(entry!(
@@ -504,7 +506,7 @@ fn finish_from_00dfdef0() {
     check_finish(
         Diff::new(entry!(0x00df_e410, finish::finish_00dfe410(Ptr, u32))),
         2,
-        Some(0x00e4_0ca0),
+        None,
     );
     check_finish(
         Diff::new(entry!(0x00df_e490, finish::finish_00dfe490(Ptr, u32))),
@@ -878,47 +880,47 @@ fn finish_from_00e02780() {
 fn probe_from_00d1f1a0() {
     check_probe(
         Diff::new(entry!(0x00d1_f1a0, finish::probe_vtable_00d1f1a0() -> u32)),
-        0x00c9_ce00,
+        Some(0x00c9_ce00),
     );
     check_probe(
         Diff::new(entry!(0x00d4_9550, finish::probe_vtable_00d49550() -> u32)),
-        0x00c9_ce00,
+        Some(0x00c9_ce00),
     );
     check_probe(
         Diff::new(entry!(0x00d4_b1a0, finish::probe_vtable_00d4b1a0() -> u32)),
-        0x00d4_a170,
+        None,
     );
     check_probe(
         Diff::new(entry!(0x00d4_b200, finish::probe_vtable_00d4b200() -> u32)),
-        0x00d4_9c40,
+        None,
     );
     check_probe(
         Diff::new(entry!(0x00d4_b260, finish::probe_vtable_00d4b260() -> u32)),
-        0x00d4_a180,
+        Some(0x00d4_a180),
     );
     check_probe(
         Diff::new(entry!(0x00d4_b330, finish::probe_vtable_00d4b330() -> u32)),
-        0x00d5_6f10,
+        Some(0x00d5_6f10),
     );
     check_probe(
         Diff::new(entry!(0x00d4_be60, finish::probe_vtable_00d4be60() -> u32)),
-        0x00d4_b3b0,
+        None,
     );
     check_probe(
         Diff::new(entry!(0x00d4_bec0, finish::probe_vtable_00d4bec0() -> u32)),
-        0x00d4_ba30,
+        Some(0x00d4_ba30),
     );
     check_probe(
         Diff::new(entry!(0x00d4_bf40, finish::probe_vtable_00d4bf40() -> u32)),
-        0x00dc_d380,
+        Some(0x00dc_d380),
     );
     check_probe(
         Diff::new(entry!(0x00d6_aec0, finish::probe_vtable_00d6aec0() -> u32)),
-        0x00c9_0e00,
+        Some(0x00c9_0e00),
     );
     check_probe(
         Diff::new(entry!(0x00dc_ed70, finish::probe_vtable_00dced70() -> u32)),
-        0x00d4_dfc0,
+        Some(0x00d4_dfc0),
     );
     Diff::new(entry!(0x00df_6470, finish::probe_vtable_00df6470() -> u32))
         .family(&HAVOK)
@@ -926,51 +928,51 @@ fn probe_from_00d1f1a0() {
         .assert_same();
     check_probe(
         Diff::new(entry!(0x00df_b2b0, finish::probe_vtable_00dfb2b0() -> u32)),
-        0x00df_b2d0,
+        Some(0x00df_b2d0),
     );
     check_probe(
         Diff::new(entry!(0x00df_b400, finish::probe_vtable_00dfb400() -> u32)),
-        0x00e2_ea20,
+        Some(0x00e2_ea20),
     );
     check_probe(
         Diff::new(entry!(0x00df_b460, finish::probe_vtable_00dfb460() -> u32)),
-        0x00e2_ebc0,
+        Some(0x00e2_ebc0),
     );
     check_probe(
         Diff::new(entry!(0x00df_ba80, finish::probe_vtable_00dfba80() -> u32)),
-        0x00e3_4800,
+        Some(0x00e3_4800),
     );
     check_probe(
         Diff::new(entry!(0x00df_c7a0, finish::probe_vtable_00dfc7a0() -> u32)),
-        0x00e3_b060,
+        Some(0x00e3_b060),
     );
     check_probe(
         Diff::new(entry!(0x00df_c830, finish::probe_vtable_00dfc830() -> u32)),
-        0x00df_c850,
+        Some(0x00df_c850),
     );
     check_probe(
         Diff::new(entry!(0x00df_cb70, finish::probe_vtable_00dfcb70() -> u32)),
-        0x00e3_b960,
+        Some(0x00e3_b960),
     );
     check_probe(
         Diff::new(entry!(0x00df_ce10, finish::probe_vtable_00dfce10() -> u32)),
-        0x00d5_3df0,
+        Some(0x00d5_3df0),
     );
     check_probe(
         Diff::new(entry!(0x00df_cf40, finish::probe_vtable_00dfcf40() -> u32)),
-        0x00df_cf60,
+        Some(0x00df_cf60),
     );
     check_probe(
         Diff::new(entry!(0x00df_d200, finish::probe_vtable_00dfd200() -> u32)),
-        0x00cf_56f0,
+        Some(0x00cf_56f0),
     );
     check_probe(
         Diff::new(entry!(0x00df_d280, finish::probe_vtable_00dfd280() -> u32)),
-        0x00d5_9830,
+        Some(0x00d5_9830),
     );
     check_probe(
         Diff::new(entry!(0x00df_d320, finish::probe_vtable_00dfd320() -> u32)),
-        0x00e3_dbd0,
+        Some(0x00e3_dbd0),
     );
 }
 
@@ -978,99 +980,99 @@ fn probe_from_00d1f1a0() {
 fn probe_from_00dfd630() {
     check_probe(
         Diff::new(entry!(0x00df_d630, finish::probe_vtable_00dfd630() -> u32)),
-        0x00e3_e380,
+        Some(0x00e3_e380),
     );
     check_probe(
         Diff::new(entry!(0x00df_da80, finish::probe_vtable_00dfda80() -> u32)),
-        0x00e3_f510,
+        None,
     );
     check_probe(
         Diff::new(entry!(0x00df_e280, finish::probe_vtable_00dfe280() -> u32)),
-        0x00ce_25f0,
+        None,
     );
     check_probe(
         Diff::new(entry!(0x00df_e440, finish::probe_vtable_00dfe440() -> u32)),
-        0x00e4_0ca0,
+        None,
     );
     check_probe(
         Diff::new(entry!(0x00df_f1a0, finish::probe_vtable_00dff1a0() -> u32)),
-        0x00e4_5010,
+        Some(0x00e4_5010),
     );
     check_probe(
         Diff::new(entry!(0x00df_f310, finish::probe_vtable_00dff310() -> u32)),
-        0x00e4_5120,
+        Some(0x00e4_5120),
     );
     check_probe(
         Diff::new(entry!(0x00df_f4f0, finish::probe_vtable_00dff4f0() -> u32)),
-        0x00e4_6300,
+        Some(0x00e4_6300),
     );
     check_probe(
         Diff::new(entry!(0x00df_f550, finish::probe_vtable_00dff550() -> u32)),
-        0x00e4_66a0,
+        Some(0x00e4_66a0),
     );
     check_probe(
         Diff::new(entry!(0x00df_f8b0, finish::probe_vtable_00dff8b0() -> u32)),
-        0x00df_f8d0,
+        Some(0x00df_f8d0),
     );
     check_probe(
         Diff::new(entry!(0x00df_fa70, finish::probe_vtable_00dffa70() -> u32)),
-        0x00df_fa90,
+        Some(0x00df_fa90),
     );
     check_probe(
         Diff::new(entry!(0x00df_fbb0, finish::probe_vtable_00dffbb0() -> u32)),
-        0x00e4_6f20,
+        Some(0x00e4_6f20),
     );
     check_probe(
         Diff::new(entry!(0x00df_ffa0, finish::probe_vtable_00dfffa0() -> u32)),
-        0x00cd_f760,
+        Some(0x00cd_f760),
     );
     check_probe(
         Diff::new(entry!(0x00e0_00e0, finish::probe_vtable_00e000e0() -> u32)),
-        0x00d5_0c00,
+        Some(0x00d5_0c00),
     );
     check_probe(
         Diff::new(entry!(0x00e0_03b0, finish::probe_vtable_00e003b0() -> u32)),
-        0x00e0_03d0,
+        Some(0x00e0_03d0),
     );
     check_probe(
         Diff::new(entry!(0x00e0_04d0, finish::probe_vtable_00e004d0() -> u32)),
-        0x00e0_04f0,
+        Some(0x00e0_04f0),
     );
     check_probe(
         Diff::new(entry!(0x00e0_05f0, finish::probe_vtable_00e005f0() -> u32)),
-        0x00e0_0610,
+        Some(0x00e0_0610),
     );
     check_probe(
         Diff::new(entry!(0x00e0_06b0, finish::probe_vtable_00e006b0() -> u32)),
-        0x00e0_06d0,
+        Some(0x00e0_06d0),
     );
     check_probe(
         Diff::new(entry!(0x00e0_0a60, finish::probe_vtable_00e00a60() -> u32)),
-        0x00e0_0a80,
+        Some(0x00e0_0a80),
     );
     check_probe(
         Diff::new(entry!(0x00e0_0b80, finish::probe_vtable_00e00b80() -> u32)),
-        0x00e0_0ba0,
+        Some(0x00e0_0ba0),
     );
     check_probe(
         Diff::new(entry!(0x00e0_0cd0, finish::probe_vtable_00e00cd0() -> u32)),
-        0x00dc_d380,
+        Some(0x00dc_d380),
     );
     check_probe(
         Diff::new(entry!(0x00e0_0d70, finish::probe_vtable_00e00d70() -> u32)),
-        0x00d5_7b20,
+        Some(0x00d5_7b20),
     );
     check_probe(
         Diff::new(entry!(0x00e0_0f90, finish::probe_vtable_00e00f90() -> u32)),
-        0x00e0_0fb0,
+        Some(0x00e0_0fb0),
     );
     check_probe(
         Diff::new(entry!(0x00e0_1230, finish::probe_vtable_00e01230() -> u32)),
-        0x00e0_1250,
+        Some(0x00e0_1250),
     );
     check_probe(
         Diff::new(entry!(0x00e0_1e50, finish::probe_vtable_00e01e50() -> u32)),
-        0x00e4_ad00,
+        Some(0x00e4_ad00),
     );
 }
 
@@ -1078,10 +1080,10 @@ fn probe_from_00dfd630() {
 fn probe_from_00e020f0() {
     check_probe(
         Diff::new(entry!(0x00e0_20f0, finish::probe_vtable_00e020f0() -> u32)),
-        0x00e4_ae80,
+        Some(0x00e4_ae80),
     );
     check_probe(
         Diff::new(entry!(0x00e0_2730, finish::probe_vtable_00e02730() -> u32)),
-        0x00e4_af80,
+        Some(0x00e4_af80),
     );
 }

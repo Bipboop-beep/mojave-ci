@@ -21,7 +21,7 @@ pub fn fn_00527c00(e: &mut Engine, this: Ptr, loader: Ptr, data: Ptr) -> Ptr {
 // Translated from 00527c40 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Runs the task destructor and frees the object when flag bit zero is set.
 pub fn fn_00527c40(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00527c70(e, this);
+    e.call(0x0052_7c70, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }
@@ -155,7 +155,7 @@ pub fn fn_00527e30(e: &mut Engine, this: Ptr) -> Ptr {
 // Translated from 00527f90 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Destroys loader storage and optionally frees it.
 pub fn fn_00527f90(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00527e50(e, this);
+    e.call(0x0052_7e50, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }
@@ -225,7 +225,9 @@ pub fn fn_00528620(e: &mut Engine, _loader: Ptr, data: Ptr) {
     if land != 0 {
         e.call(0x0053_5b90, &args![land, 1u32]);
         let tes = e.global::<u32>(TES_SINGLETON_GLOBAL);
-        let water_present = fn_00528790(e, Ptr::new(tes));
+        let water_present = e
+            .call(0x0052_8790, &engine_core::args![Ptr::<()>::new(tes)])
+            .u8();
         e.call(0x0053_fa40, &args![land, u32::from(water_present)]);
     }
     if !e.call(0x0045_1cd0, &args![cell]).bool() {
@@ -293,7 +295,7 @@ pub fn fn_00527fc0(e: &mut Engine, this: Ptr) {
                 e.call(0x0044_cbf0, &args![item]);
             });
         }
-        fn_00528800(e, stack);
+        e.call(0x0052_8800, &engine_core::args![stack]);
     });
 }
 
@@ -338,7 +340,7 @@ pub fn fn_00528110(e: &mut Engine, this: Ptr) {
                 e.call(0x0044_cbf0, &args![item]);
             });
         }
-        fn_00528800(e, stack);
+        e.call(0x0052_8800, &engine_core::args![stack]);
     });
 }
 
@@ -368,7 +370,7 @@ pub fn exterior_cell_loader_try_cancel_tasks(e: &mut Engine, this: Ptr) -> i32 {
                 e.call(0x0044_cbf0, &args![item]);
             });
         }
-        fn_00528800(e, stack);
+        e.call(0x0052_8800, &engine_core::args![stack]);
     });
     refused
 }
@@ -427,7 +429,7 @@ fn finish_left_tasks(e: &mut Engine, this: Ptr, wait: fn(&mut Engine, Ptr, Ptr))
                 e.call(0x0044_cbf0, &args![item]);
             });
         }
-        fn_00528800(e, stack);
+        e.call(0x0052_8800, &engine_core::args![stack]);
     });
 }
 
@@ -501,7 +503,7 @@ pub fn fn_00528820(e: &mut Engine, this: Ptr) {
 // Translated from 00528840 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Runs the iterator destructor and optionally frees it.
 pub fn fn_00528840(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00528800(e, this);
+    e.call(0x0052_8800, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }

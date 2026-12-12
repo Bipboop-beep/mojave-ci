@@ -35,8 +35,6 @@ const NI_POINTER_DESTRUCT: u32 = 0x0045_cec0;
 const NI_POINTER_ASSIGN: u32 = 0x006e_5cc0;
 /// `0069cfe0`: copies the ignore-locations array `(source, dest)`.
 const ARRAY_COPY_TO: u32 = 0x0069_cfe0;
-/// `00979260(request)`: `fSearchCenterRadius` (`+0xD4`), in ST0.
-const SEARCH_CENTER_RADIUS: u32 = 0x0097_9260;
 
 /// Offsets of the members after the base.
 const LOS_GRID_MAP: u32 = 0xb0;
@@ -137,7 +135,11 @@ pub fn copy_new(
         ARRAY_COPY_TO,
         &args![s + IGNORE_LOCATIONS, t + IGNORE_LOCATIONS],
     );
-    let search_radius = e.call(SEARCH_CENTER_RADIUS, &args![source]).f32();
+    let search_radius = typed_call!(
+        crate::ai::FAMILY,
+        0x0097_9260,
+        crate::ai::fields::read_f32_00979260(e, crate::word_as(source))
+    );
     e.with_stack(0xc, |e, center| {
         let copy = typed_call!(
             FAMILY,

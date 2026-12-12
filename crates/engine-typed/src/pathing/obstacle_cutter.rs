@@ -1507,7 +1507,16 @@ pub fn edge_handle_array_remove(e: &mut Engine, this: Ptr, index: u32, shrink: u
         let old = e.mem.u32(base + 4);
         e.call(0x006d_c6e0, &args![this, buffer, old, index]);
         let removed = offset.wrapping_add(e.mem.u32(base + 4));
-        e.call(0x0072_ba80, &args![this, removed, 1u32]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0072_ba80,
+            crate::interface::fields::ignore_0072ba80(
+                e,
+                crate::word_as(this),
+                crate::word_as(removed),
+                1u32
+            )
+        );
         let count = e.mem.u32(base + 8).wrapping_sub(1);
         let source = e.mem.u32(base + 4).wrapping_add(offset).wrapping_add(0xc);
         e.call(
@@ -1519,7 +1528,16 @@ pub fn edge_handle_array_remove(e: &mut Engine, this: Ptr, index: u32, shrink: u
         e.mem.set_u32(base + 0xc, capacity);
     } else {
         let removed = offset.wrapping_add(e.mem.u32(base + 4));
-        e.call(0x0072_ba80, &args![this, removed, 1u32]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0072_ba80,
+            crate::interface::fields::ignore_0072ba80(
+                e,
+                crate::word_as(this),
+                crate::word_as(removed),
+                1u32
+            )
+        );
         let count = e.mem.u32(base + 8).wrapping_sub(index).wrapping_sub(1);
         let source = e.mem.u32(base + 4).wrapping_add(offset).wrapping_add(0xc);
         let target = offset.wrapping_add(e.mem.u32(base + 4));

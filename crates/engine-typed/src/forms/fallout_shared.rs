@@ -599,7 +599,15 @@ pub fn init_weapon_defaults(e: &mut Engine, this: u32) {
     ] {
         e.vcall(at(this, offset), 0, &args![]);
     }
-    e.call(0x0041_fd00, &args![at(this, 0x74), 2u32]);
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0041_fd00,
+        crate::magic::fields::non_actor_magic_caster_set_current_spell(
+            e,
+            crate::word_as(at(this, 0x74)),
+            2u32
+        )
+    );
     e.mem.set_u32(at(this, 0x364), 1);
     e.mem.set_u8(at(this, 0x384), 0);
     let value = typed_call!(
@@ -2307,8 +2315,6 @@ pub fn update_cell_seen_data(e: &mut Engine, this: u32, position: u32) {
 
 /// The extra data type these functions handle, and the callees that work on it.
 const EXTRA_TYPE: u32 = 0x92;
-const EXTRA_LIST: u32 = 0x005d_43c0;
-const SET_EXTRA_FLAGS: u32 = 0x0041_fd00;
 
 // Typed from 00564e00
 /// True when the object at +0x20 exists and has bit 0x8000 set in its word at +8.
@@ -2422,7 +2428,11 @@ pub fn set_extra_flag_2(e: &mut Engine, this: u32, set: u8) {
         } else {
             0
         };
-        let list = e.call(EXTRA_LIST, &args![this]).u32();
+        let list = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        );
         extra = typed_call!(
             crate::cell_refs::FAMILY,
             0x0040_ff60,
@@ -2440,9 +2450,21 @@ pub fn set_extra_flag_2(e: &mut Engine, this: u32, set: u8) {
         } else {
             flags &= 0xffff_fffd;
         }
-        e.call(SET_EXTRA_FLAGS, &args![extra, flags]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0041_fd00,
+            crate::magic::fields::non_actor_magic_caster_set_current_spell(
+                e,
+                crate::word_as(extra),
+                crate::word_as(flags)
+            )
+        );
         if flags == 0 {
-            let list = e.call(EXTRA_LIST, &args![this]).u32();
+            let list = typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_43c0,
+                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+            );
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0041_0140,
@@ -2508,7 +2530,11 @@ pub fn set_extra_flag_8(e: &mut Engine, this: u32, set: u8) {
         } else {
             0
         };
-        let list = e.call(EXTRA_LIST, &args![this]).u32();
+        let list = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        );
         extra = typed_call!(
             crate::cell_refs::FAMILY,
             0x0040_ff60,
@@ -2522,9 +2548,21 @@ pub fn set_extra_flag_8(e: &mut Engine, this: u32, set: u8) {
         } else {
             flags &= 0xffff_fff7;
         }
-        e.call(SET_EXTRA_FLAGS, &args![extra, flags]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0041_fd00,
+            crate::magic::fields::non_actor_magic_caster_set_current_spell(
+                e,
+                crate::word_as(extra),
+                crate::word_as(flags)
+            )
+        );
         if flags == 0 {
-            let list = e.call(EXTRA_LIST, &args![this]).u32();
+            let list = typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_43c0,
+                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+            );
             typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0041_0140,
@@ -2974,13 +3012,21 @@ fn place_cell_points(e: &mut Engine, ebp: u32) {
         0x00a7_1b70,
         crate::culling::camera::frustum_new(e, crate::word_as(frustum), 0u32)
     );
-    let renderer = e.call(0x0043_c4b0, &args![]).u32();
+    let renderer = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_c4b0,
+        crate::cell_refs::fields::read_u32_0043c4b0(e)
+    );
     let width = narrow(f64::from(typed_call!(
         crate::scene::FAMILY,
         0x004d_ee70,
         crate::scene::frame::renderer_height(e, crate::word_as(renderer))
     )));
-    let renderer = e.call(0x0043_c4b0, &args![]).u32();
+    let renderer = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_c4b0,
+        crate::cell_refs::fields::read_u32_0043c4b0(e)
+    );
     let height = narrow(f64::from(typed_call!(
         crate::scene::FAMILY,
         0x004d_ee10,
@@ -2994,7 +3040,11 @@ fn place_cell_points(e: &mut Engine, ebp: u32) {
         0x0045_c670,
         crate::game_update::readers::world_root(e)
     );
-    let fov = e.call(0x0099_e040, &args![camera]).f64();
+    let fov = f64::from(typed_call!(
+        crate::ai::FAMILY,
+        0x0099_e040,
+        crate::ai::fields::read_f32_0099e040(e, crate::word_as(camera))
+    ));
     let angle = narrow(
         fov * e.global::<f64>(DEGREES_TO_RADIANS) * e.global::<f64>(HALF)
             + f64::from(e.mem.f32(ebp + 0x30)),
@@ -3969,7 +4019,6 @@ const ALLOCATE_POINTERS: u32 = 0x0040_24e0;
 
 /// A random integer in `[low, high]` (`00944460`, `cdecl`, two words).
 const RANDOM_INT: u32 = 0x0094_4460;
-const SWAPS_DATA: u32 = 0x0040_1500;
 const SWAP_DATA: u32 = 0x0046_2230;
 /// The music type's and radiation stage's type descriptors: `.?AVBGSMusicType@@`
 /// (`011840fc`) and `.?AVBGSRadiationStage@@` (`01186180`).
@@ -4033,7 +4082,11 @@ pub fn construct_radiation_stage(e: &mut Engine, this: u32) -> u32 {
 /// Constructor of the component at +0x18 of `BGSMusicType`: `00402d30` on the object, the vtable
 /// `01033ab8`, and `004037b0` on the string at +0x4. Returns `this`.
 pub fn construct_music_component(e: &mut Engine, this: u32) -> u32 {
-    e.call(0x0040_2d30, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0040_2d30,
+        crate::forms::fields::construct_base_component(e, crate::word_as(this))
+    );
     e.mem.set_u32(this, 0x0103_3ab8);
     e.call(0x0040_37b0, &args![at(this, 4)]);
     this
@@ -5159,7 +5212,12 @@ pub fn save_radiation_stage(e: &mut Engine, this: u32) {
         0x0050_f9a0,
         crate::forms::object::set_previous(e, crate::word_as(this), crate::word_as(value))
     );
-    if e.call(SWAPS_DATA, &args![]).bool() {
+    if (typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1500,
+        crate::forms::fields::read_u8_00401500(e)
+    ) != 0)
+    {
         e.call(SWAP_DATA, &args![data]);
     }
     typed_call!(
@@ -5167,7 +5225,12 @@ pub fn save_radiation_stage(e: &mut Engine, this: u32) {
         0x0048_5e20,
         crate::forms::tesform::save_data_chunk(e, crate::word_as(this), crate::word_as(data), 8u32)
     );
-    if e.call(SWAPS_DATA, &args![]).bool() {
+    if (typed_call!(
+        crate::forms::FAMILY,
+        0x0040_1500,
+        crate::forms::fields::read_u8_00401500(e)
+    ) != 0)
+    {
         e.call(SWAP_DATA, &args![data]);
     }
     typed_call!(

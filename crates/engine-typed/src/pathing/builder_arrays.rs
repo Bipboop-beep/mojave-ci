@@ -10,8 +10,6 @@ use engine_core::{args, typed_call, Engine};
 /// Callees.
 /// `00691750`: element `index` of a `BSSimpleArray<PathingLocation>` (0x28-byte elements).
 const LOCATION_ELEMENT: u32 = 0x0069_1750;
-/// `0072ba80`: destroys `count` 12-byte elements from `first`.
-const SPACE_RANGE_DESTRUCT: u32 = 0x0072_ba80;
 /// `009f6540`: reallocates a `BSSimpleArray<TeleportLink>` (0x10-byte elements).
 const LINK_ARRAY_REALLOCATE: u32 = 0x009f_6540;
 /// `00438b90` (`ECX` = array): a byte; nonzero when the array is full.
@@ -104,13 +102,15 @@ fn set_capacity(
     let size = e.get(this, SimpleArray::size);
     if count < size {
         let buffer = e.get(this, SimpleArray::data);
-        e.call(
-            SPACE_RANGE_DESTRUCT,
-            &args![
-                this.addr(),
-                count.wrapping_mul(stride).wrapping_add(buffer),
-                size.wrapping_sub(count),
-            ],
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0072_ba80,
+            crate::interface::fields::ignore_0072ba80(
+                e,
+                crate::word_as(this.addr()),
+                crate::word_as(count.wrapping_mul(stride).wrapping_add(buffer)),
+                crate::word_as(size.wrapping_sub(count))
+            )
         );
         e.set(this, SimpleArray::size, count);
     }

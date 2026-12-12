@@ -17,8 +17,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// `0059bb30` (thiscall): the effect's target (+0x24).
 const EFFECT_TARGET: u32 = 0x0059_bb30;
-/// `005b6f70` (no arguments, `AL`; unnamed, the script functions unit).
-const TEST: u32 = 0x005b_6f70;
 /// `ItemChange::GetFullName` (`004be2d0`).
 const ITEM_CHANGE_GET_FULL_NAME: u32 = 0x004b_e2d0;
 /// `0055d520` (thiscall on the actor, no stack words; unnamed, the reference unit): its
@@ -90,7 +88,12 @@ pub fn disintegrate_weapon_effect_start(e: &mut Engine, this: Ptr) {
         )));
         e.vcall(actor, 0x3c8, &args![weapon, magnitude, 0u32]);
     }
-    if e.call(TEST, &[]).bool() {
+    if (typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_6f70,
+        crate::scripts::fields::read_u8_005b6f70(e)
+    ) != 0)
+    {
         let magnitude = f64::from(typed_call!(
             crate::animation::FAMILY,
             0x0049_5460,

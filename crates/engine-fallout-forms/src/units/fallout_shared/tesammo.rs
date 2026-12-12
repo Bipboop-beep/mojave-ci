@@ -138,7 +138,7 @@ pub fn fn_00502880(e: &mut Engine, this: Ptr) {
 /// then frees `this` with `00401030` when bit 0 of `flags` is set. Returns
 /// `this`. `__thiscall`, `RET 4`. The engine map gives it no name.
 pub fn fn_00502850(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00502880(e, this);
+    e.call(0x0050_2880, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }
@@ -203,7 +203,7 @@ pub fn tes_ammo_init_item(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(slot.addr(), id);
         if id != 0 {
             let (id, form) = resolve(e, this, slot);
-            fn_00502cb0(e, this, form);
+            e.call(0x0050_2cb0, &engine_core::args![this, form]);
             if e.call(0x0097_ae90, &args![this]).u32() == 0 {
                 report_missing(e, this, 0x0102_6238, id);
             }
@@ -480,7 +480,9 @@ pub fn fn_00503510(e: &mut Engine, this: Ptr, other: Ptr) {
         return;
     }
     e.call(0x0048_51b0, &args![this, other]);
-    let source = fn_00503650(e, Ptr::new(cast));
+    let source: Ptr = e
+        .call(0x0050_3650, &engine_core::args![Ptr::<()>::new(cast)])
+        .ptr();
     e.call(MEMCPY, &args![base + 0xa8, source, 8u32]);
     let source = e.call(DATA2, &args![cast]).u32();
     e.call(MEMCPY, &args![base + 0xb0, source, 0x14u32]);
@@ -545,7 +547,9 @@ pub fn fn_00503670(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     if e.call(0x0048_5270, &args![this, cast]).u8() != 0 {
         return true;
     }
-    let theirs = fn_00503650(e, Ptr::new(cast));
+    let theirs: Ptr = e
+        .call(0x0050_3650, &engine_core::args![Ptr::<()>::new(cast)])
+        .ptr();
     if e.call(MEMCMP, &args![base + 0xa8, theirs, 8u32]).u32() != 0 {
         return true;
     }

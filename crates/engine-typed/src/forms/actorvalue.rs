@@ -1046,7 +1046,15 @@ pub fn fn_0066fe40(e: &mut Engine, this: u32, id: u32, name: u32) -> u32 {
         e.with_stack(0x64, |e, buffer| {
             e.call(0x0040_6d00, &args![buffer, 0x64u32, 0x0106_79d0u32, name]);
             if e.site(0x0066_ff57, &[this, buffer.addr()]).is_none() {
-                e.call(0x0040_1290, &args![this, buffer]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x0040_1290,
+                    crate::ai::fields::constant_00401290(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(buffer)
+                    )
+                );
             }
         });
     }

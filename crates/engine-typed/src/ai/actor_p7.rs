@@ -85,9 +85,6 @@ const MAJOR_CRIMES: u32 = 0x140;
 /// The alarm package's type.
 const ALARM_PACKAGE: i32 = 0x15;
 
-/// The reference's extra data list (`005d43c0`), `ExtraDataList::AddToPlayerCrimeList`
-/// (`0041ce50`: the list, the crime and the hour), a form's type byte (`00401170`).
-const EXTRA_LIST_OF_REFERENCE: u32 = 0x005d_43c0;
 /// The faction list of a base form at its +0x30 (`005d8a70`).
 const FACTION_LIST_OF: u32 = 0x005d_8a70;
 /// `Actor::IsInCombatantFaction`, `IntegrateFactionLists`, `AddFactionMinorCrime`,
@@ -99,7 +96,6 @@ const CLASS_IS_GUARD: u32 = 0x005f_6e60;
 /// (`0057bd60`), `TESTopic::GetTopic` (`cdecl`) and `TESWeightForm::GetFormWeight` (`cdecl`).
 const IS_AN_OWNER: u32 = 0x0057_85e0;
 const REFERENCE_NAME: u32 = 0x0055_d520;
-const SET_WORD_AT_0X70: u32 = 0x0057_bd60;
 const GET_TOPIC: u32 = 0x0061_a2d0;
 const GET_FORM_WEIGHT: u32 = 0x0048_ebc0;
 /// `PlayerCharacter::RewardKarma` and `GetPlayerAction` (Xbox PDB), the player's byte +0x7c4
@@ -136,7 +132,6 @@ const SPRINTF: u32 = 0x00ec_623a;
 const PACKAGE_GET_FLAG_200000: u32 = 0x0044_1b00;
 const PACKAGE_SET_FLAG_2: u32 = 0x0082_6b40;
 const PACKAGE_SET_FLAG_4: u32 = 0x0082_6b90;
-const SET_PACKAGE_WORD_AT_0X18: u32 = 0x0098_4f60;
 /// `PackageLocation`'s constructor (0xc bytes), `SetLocReference` and deleting destructor, and
 /// the package target's deleting destructor (`007b3fa0`).
 const PACKAGE_LOCATION_CONSTRUCTOR: u32 = 0x0067_f030;
@@ -326,7 +321,11 @@ fn new_crime(e: &mut Engine, kind: u32, words: [u32; 5]) -> u32 {
 /// The crime added to `victim`'s player crime list at the calendar's hour (the hour read first).
 fn add_to_crime_list(e: &mut Engine, victim: u32, crime: u32) {
     let hour = calendar_hour(e);
-    let list = e.call(EXTRA_LIST_OF_REFERENCE, &args![victim]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(victim))
+    );
     typed_call!(crate::extra_data::FAMILY, 0x0041_ce50, crate::extra_data::packages::add_to_player_crime_list(e, crate::word_as(list), crate::word_as(crime)); words list, crime, hour);
 }
 
@@ -371,7 +370,15 @@ fn begin_witness_line(e: &mut Engine, victim: u32, crime: u32, witness: u32, top
     let form = base_form(e, victim);
     typed_call!(FAMILY, 0x008b_ff30, set_thread_word_26c(e, form));
     let speaker = record_reference(e, crime);
-    e.call(SET_WORD_AT_0X70, &args![witness, speaker]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_bd60,
+        crate::cell_refs::fields::write_u32_0057bd60(
+            e,
+            crate::word_as(witness),
+            crate::word_as(speaker)
+        )
+    );
     e.call(GET_TOPIC, &args![2u32, topic_id]).u32()
 }
 
@@ -660,7 +667,11 @@ pub fn start_alarm(
         actor_core_packages::package_set_as_current(e, Ptr::new(actor))
     );
     if package != 0 && is_interrupt_package(e, package) {
-        let list = e.call(EXTRA_LIST_OF_REFERENCE, &args![actor]).u32();
+        let list = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+        );
         package = typed_call!(
             extra_data::FAMILY,
             0x0041_cb10,
@@ -816,7 +827,11 @@ fn build_alarm_package(
     e.call(PACKAGE_SET_FLAG_4, &args![alarm, 1u32]);
     locate_package(e, alarm, record, reference);
     target_package(e, alarm);
-    e.call(SET_PACKAGE_WORD_AT_0X18, &args![alarm, 0xbu32]);
+    typed_call!(
+        FAMILY,
+        0x0098_4f60,
+        super::fields::write_u32_00984f60(e, crate::word_as(alarm), 0xbu32)
+    );
     clear_target_type(e, alarm);
     let aimed = place_of(e, record, reference);
     aim_package(e, alarm, aimed);
@@ -873,7 +888,11 @@ fn start_target_package(
     e.call(PACKAGE_SET_FLAG_4, &args![package, 1u32]);
     locate_package(e, package, 0, target);
     target_package(e, package);
-    e.call(SET_PACKAGE_WORD_AT_0X18, &args![package, procedure]);
+    typed_call!(
+        FAMILY,
+        0x0098_4f60,
+        super::fields::write_u32_00984f60(e, crate::word_as(package), crate::word_as(procedure))
+    );
     clear_target_type(e, package);
     aim_package(e, package, target);
     let package_target = package_target(e, package);
@@ -1109,7 +1128,15 @@ pub fn steal_alarm(
     }
     typed_call!(FAMILY, 0x008b_ff30, set_thread_word_26c(e, owner));
     let speaker = record_reference(e, crime);
-    e.call(SET_WORD_AT_0X70, &args![actor, speaker]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_bd60,
+        crate::cell_refs::fields::write_u32_0057bd60(
+            e,
+            crate::word_as(actor),
+            crate::word_as(speaker)
+        )
+    );
     let topic = e.call(GET_TOPIC, &args![2u32, 9u32]).u32();
     witness_says(e, witness, topic);
     typed_call!(FAMILY, 0x008b_ff30, set_thread_word_26c(e, 0));
@@ -1147,7 +1174,11 @@ pub fn add_to_counter(e: &mut Engine, this: Ptr, index: u32, delta: i32) {
 /// `0041ca90`).
 pub fn is_angry_with_player(e: &mut Engine, this: Ptr) -> bool {
     let actor = this.addr();
-    let list = e.call(EXTRA_LIST_OF_REFERENCE, &args![actor]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+    );
     let crimes = typed_call!(
         extra_data::FAMILY,
         0x0041_cf00,
@@ -1667,7 +1698,11 @@ pub fn is_actor_of_faction(e: &mut Engine, reference: Ptr, form: Ptr, actor: Ptr
         let faction_list = e
             .call(FACTION_LIST_OF, &args![base.wrapping_add(0x30)])
             .u32();
-        let list = e.call(EXTRA_LIST_OF_REFERENCE, &args![as_actor]).u32();
+        let list = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(as_actor))
+        );
         let changes = typed_call!(
             extra_data::FAMILY,
             0x0042_e800,

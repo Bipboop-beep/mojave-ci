@@ -231,7 +231,6 @@ const NODE_COST: u32 = 0x006b_9130;
 const SET_COST: u32 = 0x0052_ce20;
 const HOLDER_CTOR: u32 = 0x0042_fb00;
 const HOLDER_DTOR: u32 = 0x0042_fa40;
-const LOCATION_DTOR: u32 = 0x004f_f7e0;
 
 /// The batch's own addresses, called by address like every other callee.
 const DTOR_BODY: u32 = 0x0069_e200;
@@ -1348,8 +1347,16 @@ pub fn dtor_body(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(base, POV_SEARCH_VTABLE);
     e.call(0x006a_18e0, &args![base + LINKS]);
     e.call(0x006a_1890, &args![base + NODES]);
-    e.call(LOCATION_DTOR, &args![base + 0x20b0]);
-    e.call(LOCATION_DTOR, &args![base + 0x2088]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_f7e0,
+        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(base + 0x20b0))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_f7e0,
+        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(base + 0x2088))
+    );
     e.call(0x006a_1700, &args![base + POVS]);
     e.call(0x006a_14e0, &args![base + ALL_POVS]);
     e.call(ASTAR_DTOR, &args![this]);
@@ -1944,8 +1951,16 @@ pub fn run_pov_search(
                 e.call(0x0069_f920, &args![solution, location, ORIGIN])
                     .u32();
             }
-            e.call(LOCATION_DTOR, &args![ebp - 0x9c]);
-            e.call(LOCATION_DTOR, &args![ebp - 0x74]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004f_f7e0,
+                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(ebp - 0x9c))
+            );
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004f_f7e0,
+                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(ebp - 0x74))
+            );
             index = index.wrapping_add(1);
         }
         if debug_draw(e) {

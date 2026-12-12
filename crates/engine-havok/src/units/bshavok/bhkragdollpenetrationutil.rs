@@ -510,7 +510,7 @@ pub fn bs_simple_array_constrained_system_scalar_deleting_destructor(
     this: Ptr,
     flags: u8,
 ) -> Ptr {
-    fn_00ca0d40(e, this);
+    e.call(0x00ca_0d40, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(HEAP_FREE, &args![HEAP_SINGLETON, this]);
     }

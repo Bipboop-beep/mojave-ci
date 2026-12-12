@@ -218,7 +218,7 @@ pub fn magic_shader_hit_effect_scalar_deleting_destructor(
     this: Ptr<MagicShaderHitEffect>,
     flags: u32,
 ) -> Ptr<MagicShaderHitEffect> {
-    magic_shader_hit_effect_destructor(e, this);
+    e.call(0x0081_f770, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE_SIZED_00AA1460, &args![this, 0x6cu32]);
     }
@@ -1724,10 +1724,16 @@ pub fn magic_shader_hit_effect_update(
             let shader = e.get(this, MagicShaderHitEffect::pEffectData);
             let finished = e.get(this, MagicShaderHitEffect::bFinished) != 0;
             let alpha_time = if !finished {
-                f64::from(fn_00821640(e, Ptr::new(shader)))
+                f64::from(
+                    e.call(0x0082_1640, &engine_core::args![Ptr::<()>::new(shader)])
+                        .f32(),
+                )
             } else {
                 x87_mul(
-                    f64::from(fn_00821660(e, Ptr::new(shader))),
+                    f64::from(
+                        e.call(0x0082_1660, &engine_core::args![Ptr::<()>::new(shader)])
+                            .f32(),
+                    ),
                     e.global::<f64>(MINUS_ONE_DOUBLE),
                 )
             };
@@ -1746,7 +1752,10 @@ pub fn magic_shader_hit_effect_update(
                 e.call(SHADER_FADE_IN_008133B0, &args![shader]).st0
             } else {
                 x87_mul(
-                    f64::from(fn_008216a0(e, Ptr::new(shader))),
+                    f64::from(
+                        e.call(0x0082_16a0, &engine_core::args![Ptr::<()>::new(shader)])
+                            .f32(),
+                    ),
                     e.global::<f64>(MINUS_ONE_DOUBLE),
                 )
             };
@@ -1762,7 +1771,10 @@ pub fn magic_shader_hit_effect_update(
             let full = if e.get(this, MagicShaderHitEffect::bFinished) == 0 {
                 x87_store32(e.call(SHADER_VALUE_00567470, &args![shader]).st0)
             } else {
-                x87_store32(f64::from(fn_00821680(e, Ptr::new(shader))))
+                x87_store32(f64::from(
+                    e.call(0x0082_1680, &engine_core::args![Ptr::<()>::new(shader)])
+                        .f32(),
+                ))
             };
             let smallest = x87_quiet_bits(e.global::<u32>(ADDON_SCALE_01013EA4));
             let low = x87_store32(e.call(FLOAT_HELPER_00404010, &args![smallest, full]).st0);
@@ -1938,7 +1950,9 @@ pub fn magic_shader_hit_effect_update_position(e: &mut Engine, this: Ptr<MagicSh
         let is_player = target == e.mem.u32(PLAYER);
         let own = is_player && e.mem.u32(PLAYER) != 0 && {
             let player = e.mem.u32(PLAYER);
-            fn_00820bf0(e, Ptr::new(player)) == base
+            e.call(0x0082_0bf0, &engine_core::args![Ptr::<()>::new(player)])
+                .u32()
+                == base
         };
         let first_person = is_player
             && e.mem.u32(PLAYER) != 0

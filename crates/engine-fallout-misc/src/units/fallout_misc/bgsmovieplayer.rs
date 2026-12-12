@@ -92,7 +92,7 @@ fn truncate_to_word(value: f64) -> u32 {
 /// body (`fn_00867180`), then the free `00401030` when bit 0 of `flags` is
 /// set. Answers `this`.
 pub fn bgs_movie_player_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00867180(e, this);
+    e.call(0x0086_7180, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }

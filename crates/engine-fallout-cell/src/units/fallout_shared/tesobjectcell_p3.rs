@@ -672,9 +672,12 @@ pub fn tes_object_cell_attach_to_world(e: &mut Engine, this: Ptr<TESObjectCELL>,
         e.call(CELL_SET_LIGHTS_ATTACHED, &args![this, 1u32]);
         e.call(CELL_SET_ADDON_NODES_ATTACHED, &args![this, 1u32]);
         e.call(CELL_SET_ATTACHED_FLAG, &args![this, 1u32]);
-        let render = fn_00552ba0(e);
-        if fn_00552bb0(e, Ptr::new(render)) != 0 {
-            let render = fn_00552ba0(e);
+        let render = e.call(0x0055_2ba0, &[]).u32();
+        if e.call(0x0055_2bb0, &engine_core::args![Ptr::<()>::new(render)])
+            .u8()
+            != 0
+        {
+            let render = e.call(0x0055_2ba0, &[]).u32();
             e.call(NAV_MESH_RENDER_ADD, &args![render, this, 1u32]);
         }
         e.call(CELL_AFTER_ATTACH_A, &args![this]);
@@ -763,12 +766,18 @@ pub fn tes_object_cell_detach(e: &mut Engine, this: Ptr<TESObjectCELL>, detach_h
         e.call(CELL_SET_STATE, &args![this, 3u32]);
         e.set(this, TESObjectCELL::bCellDetached, true);
         let state_object: u32 = e.global(STATE_OBJECT_SINGLETON);
-        if fn_00552da0(e, Ptr::new(state_object)) == 0 {
+        if e.call(
+            0x0055_2da0,
+            &engine_core::args![Ptr::<()>::new(state_object)],
+        )
+        .u8()
+            == 0
+        {
             e.call(CELL_SET_TERRAIN_UPDATE, &args![this, 1u32]);
         }
         e.call(CELL_CLEAR_LOADED_STATE, &args![this]);
         e.call(CELL_SET_ATTACHED_FLAG, &args![this, 0u32]);
-        let render = fn_00552ba0(e);
+        let render = e.call(0x0055_2ba0, &[]).u32();
         e.call(NAV_MESH_RENDER_REMOVE, &args![render, this]);
         let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
         let loader_state: u32 = e.global(LOADER_STATE_SINGLETON);
@@ -1137,7 +1146,13 @@ pub fn fn_00553700(e: &mut Engine, this: Ptr<TESObjectCELL>) {
         e.call(COLLISION_OBJECT_RELEASE, &args![object, 0u32]);
     }
     let state_object: u32 = e.global(STATE_OBJECT_SINGLETON);
-    if fn_00552da0(e, Ptr::new(state_object)) != 0 {
+    if e.call(
+        0x0055_2da0,
+        &engine_core::args![Ptr::<()>::new(state_object)],
+    )
+    .u8()
+        != 0
+    {
         e.call(WORLD_UPDATE_RENDERER, &args![world, 0u32]);
     }
     e.call(CELL_LOCK_LEAVE, &args![this]);
@@ -1972,7 +1987,7 @@ pub fn fn_005545d0(e: &mut Engine, this: Ptr) {
 /// exception frame is not translated.
 pub fn fn_005545f0(e: &mut Engine, this: Ptr) {
     e.call(LISTENER_MEMBER_DESTRUCT, &args![this.byte_add(0x0c)]);
-    fn_00554650(e, this);
+    e.call(0x0055_4650, &engine_core::args![this]);
 }
 
 // Translated from 00554650 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1987,7 +2002,7 @@ pub fn fn_00554650(e: &mut Engine, this: Ptr) {
 /// vtable and, when bit 0 of `flags` is set, frees the block with the memory
 /// manager's `Deallocate` (`00401030`). Returns `this`.
 pub fn fn_00554670(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00554650(e, this);
+    e.call(0x0055_4650, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(DEALLOCATE_BLOCK, &args![this]);
     }
@@ -2852,7 +2867,8 @@ pub fn tes_object_cell_get_int_seen_section(
 // Translated from 00557090 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `fn_005570b0` on the object at `this + 0x80`.
 pub fn fn_00557090(e: &mut Engine, this: Ptr) -> bool {
-    fn_005570b0(e, this.byte_add(0x80))
+    e.call(0x0055_70b0, &engine_core::args![this.byte_add(0x80)])
+        .bool()
 }
 
 // Translated from 005570b0 (decompiled, FalloutNV.exe 1.4.0.525)

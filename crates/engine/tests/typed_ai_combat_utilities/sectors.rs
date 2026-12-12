@@ -37,12 +37,12 @@ const SETTING_DANGEROUS_PROJECTILE_EXPLOSION_RADIUS: u32 = 0x011c_ea74;
 const SETTING_DEBUG_COMBAT_PROJECTILE_LOS_TIME: u32 = 0x011f_1c24;
 
 /// External non-native callees and overridable `00525a90`.
-const CONTROLLER_SUB_OBJECT: u32 = 0x0098_0070;
+
 const CONTROLLER_FACTOR_508050: u32 = 0x0050_8050;
 const WEAPON_MIN_RANGE: u32 = 0x004a_0db0;
 const WEAPON_OPTIMAL_RANGE: u32 = 0x0064_6f50;
 const WEAPON_IGNORE_RANGE_MULT: u32 = 0x0064_7790;
-const CONTROLLER_ACTOR: u32 = 0x0097_ae90;
+
 const WEAPON_PROJECTILE: u32 = 0x0052_5a90;
 const PROJECTILE_EXPLOSION: u32 = 0x004f_d3c0;
 const EXPLOSION_GET_RADIUS: u32 = 0x0047_7900;
@@ -276,9 +276,7 @@ fn compute_optimal_weapon_ranges() {
         );
         set_setting_f32(e, SETTING_COMBAT_PROJECTILE_MAX_RANGE_OPTIMAL_MULT, 0.5);
 
-        e.register_double(CONTROLLER_SUB_OBJECT, move |_, _| ret_u(object));
         e.register_double(CONTROLLER_FACTOR_508050, move |_, _| ret_d(factor_508050));
-        e.register_double(CONTROLLER_ACTOR, move |_, _| ret_u(actor));
 
         if mode == 0 {
             return args![controller, 0u32, min_out, opt_out, max_out].to_vec();
@@ -370,7 +368,6 @@ fn calculate_cover_positions() {
 
         let actor = e.mem.alloc(super::DIMENSIONS + 4);
         super::actor_dimension(e, actor, 0, 4.0);
-        e.register_double(CONTROLLER_ACTOR, move |_, _| ret_u(actor));
         let height_flag = case.word(0) & 1;
         e.register_double(0x006e_4820, move |_, _| ret_u(height_flag));
         e.register(EDGE_WIDE_FLAG, |_, _| ret_u(0));
@@ -408,7 +405,6 @@ fn calculate_cover_edge_positions() {
 
         let actor = e.mem.alloc(super::DIMENSIONS + 4);
         super::actor_dimension(e, actor, 0, 6.5);
-        e.register_double(CONTROLLER_ACTOR, move |_, _| ret_u(actor));
         let height_flag = case.word(0) & 1;
         e.register_double(0x006e_4820, move |_, _| ret_u(height_flag));
         e.register(EDGE_WIDE_FLAG, |_, _| ret_u(1));

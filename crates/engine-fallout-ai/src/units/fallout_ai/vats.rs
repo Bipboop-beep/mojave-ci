@@ -784,7 +784,7 @@ pub fn vats_set_mode(e: &mut Engine, this: Ptr<Vats>, mode: i32, force: u8) {
             }
             _ => {}
         }
-        fn_009c7190(e, (mode == 2) as u8);
+        e.call(0x009c_7190, &engine_core::args![(mode == 2) as u8]);
         e.set(this, Vats::eMode, mode);
         if mode == 0 {
             e.call(HUD_SET_MENU_MODE, &args![1u32]);
@@ -1584,7 +1584,10 @@ pub fn fn_009c95e0(e: &mut Engine, this: Ptr<Vats>, command: Ptr<VatsCommand>) {
     if !command.is_null() && e.get(command, VatsCommand::eAction) == 0x12 {
         e.set_global(CAMERA_STAGE, 2i32);
         let camera = e.get(this, Vats::pCamera).addr();
-        fn_009c9900(e, Ptr::new(camera), 1);
+        e.call(
+            0x009c_9900,
+            &engine_core::args![Ptr::<()>::new(camera), 1u8],
+        );
         return;
     }
     let first_reference = e.get(this, Vats::pFirstProjectile).addr();
@@ -1716,7 +1719,10 @@ pub fn vats_use_next_camera(e: &mut Engine, this: Ptr<Vats>) -> bool {
                 e.set(this, Vats::fCameraMinTimer, minimum);
             }
         }
-        if next != 0 && fn_009c8600(e, Ptr::new(next)) {
+        if next != 0
+            && e.call(0x009c_8600, &engine_core::args![Ptr::<()>::new(next)])
+                .bool()
+        {
             let player = e.global::<u32>(PLAYER_POINTER);
             e.call(PLAYER_SET_FIRST_PERSON, &args![player, 1u32]);
         } else {
@@ -2124,7 +2130,7 @@ fn current_actor(e: &Engine) -> u32 {
 pub fn fn_009c7240(e: &mut Engine, this: Ptr<Vats>) {
     let list = this.addr();
     let playing = e.get(this, Vats::eMode) == 4;
-    fn_009c86a0(e, playing as u8);
+    e.call(0x009c_86a0, &engine_core::args![playing as u8]);
     if !playing {
         return;
     }
@@ -2231,7 +2237,7 @@ fn update_head_command(e: &mut Engine, this: Ptr<Vats>) {
                     }
                 }
                 let camera = e.get(this, Vats::pCamera);
-                if !camera.is_null() && fn_009c8600(e, camera) {
+                if !camera.is_null() && e.call(0x009c_8600, &engine_core::args![camera]).bool() {
                     let player = e.global::<u32>(PLAYER_POINTER);
                     e.call(PLAYER_SET_FIRST_PERSON, &args![player, 1u32]);
                 } else {
@@ -2648,7 +2654,8 @@ fn start_camera_shot(e: &mut Engine, this: Ptr<Vats>, head: u32) {
 /// the first projectile reference (`+0x1c`) in both uses, even when `reference` is the second one
 /// (which it only is when the first is null).
 fn start_reference_action(e: &mut Engine, camera: u32, tested: u32, reference: u32) {
-    if fn_009c8620(e, Ptr::new(camera))
+    if e.call(0x009c_8620, &engine_core::args![Ptr::<()>::new(camera)])
+        .bool()
         && e.call(REFERENCE_FLAG_TEST, &args![tested, 0x10u32]).bool()
     {
         e.call(REFERENCE_FLAG_CHANGE, &args![reference, 0x10u32, 0u32]);

@@ -3770,7 +3770,7 @@ fn build_quadrant_material(e: &mut Engine, data: Ptr<LoadedLandData>, meshes: Pt
             )
             .u32()
         };
-        let key = fn_00539f40(e);
+        let key = e.call(0x0053_9f40, &[]).u32();
         e.call(OBJECT_ADD_EXTRA_DATA, &args![mesh, key, extra]);
     }
     let memory = e
@@ -4287,7 +4287,7 @@ pub fn ni_binary_extra_data_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_0053a000(e, this);
+    e.call(0x0053_a000, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(NI_FREE, &args![this, 0x14u32]);
     }
@@ -7061,7 +7061,7 @@ pub fn ni_t_pointer_map_grass_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_005409b0(e, this);
+    e.call(0x0054_09b0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(DEALLOCATE, &args![this]);
     }
@@ -7160,7 +7160,7 @@ pub fn fn_00540a10(e: &mut Engine, this: Ptr) {
 /// RTTI of its vtable): [`fn_00540800`], then the block is freed when bit 0
 /// of `flags` is set. Returns `this`.
 pub fn fn_00540a40(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00540800(e, this);
+    e.call(0x0054_0800, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(DEALLOCATE, &args![this]);
     }
@@ -7189,7 +7189,7 @@ pub fn ni_t_map_base_grass_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00540a10(e, this);
+    e.call(0x0054_0a10, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(DEALLOCATE, &args![this]);
     }

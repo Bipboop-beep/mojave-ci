@@ -219,7 +219,7 @@ pub fn fn_005e6280(e: &mut Engine, data_type: u32) -> Ptr {
 /// by RTTI): the base ([`fn_005e6420`]), the vtable, the value +0x4 = 0.0
 /// (`FLDZ`). Returns `this`.
 pub fn fn_005e63f0(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_005e6420(e, this);
+    e.call(0x005e_6420, &engine_core::args![this]);
     e.mem.set_u32(this.addr(), ONE_VALUE_VTABLE);
     e.mem.set_f32(this.addr() + 4, 0.0);
     this
@@ -243,7 +243,7 @@ pub fn fn_005e6470(e: &mut Engine, this: Ptr) {
 /// Destructor body that only runs the `BGSEntryPointFunctionData` one
 /// ([`fn_005e6470`]).
 pub fn fn_005e6490(e: &mut Engine, this: Ptr) {
-    fn_005e6470(e, this);
+    e.call(0x005e_6470, &engine_core::args![this]);
 }
 
 // Translated from 005e6510 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -251,7 +251,7 @@ pub fn fn_005e6490(e: &mut Engine, this: Ptr) {
 /// `01046320`, by RTTI): the base, the vtable, the list +0x4 = null.
 /// Returns `this`.
 pub fn fn_005e6510(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_005e6420(e, this);
+    e.call(0x005e_6420, &engine_core::args![this]);
     e.mem.set_u32(this.addr(), LEVELED_LIST_VTABLE);
     e.mem.set_u32(this.addr() + 4, 0);
     this
@@ -264,7 +264,7 @@ pub fn fn_005e6510(e: &mut Engine, this: Ptr) -> Ptr {
 /// result script at +0x8 (`Script::Script`, `005aa0f0`), the word +0x5C =
 /// 0, then [`fn_005e6c30`]. Returns `this`.
 pub fn fn_005e6540(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_005e6420(e, this);
+    e.call(0x005e_6420, &engine_core::args![this]);
     e.mem.set_u32(this.addr(), ACTIVATE_CHOICE_VTABLE);
     e.mem.set_u32(this.addr() + 4, 0);
     e.call(0x005a_a0f0, &args![this.addr() + 8]);
@@ -283,7 +283,7 @@ pub fn fn_005e6600(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), ACTIVATE_CHOICE_VTABLE);
     bgs_entry_point_function_data_activate_choice_set_label(e, this, Ptr::NULL);
     e.call(0x005a_a1a0, &args![this.addr() + 8]);
-    fn_005e6470(e, this);
+    e.call(0x005e_6470, &engine_core::args![this]);
 }
 
 // Translated from 005e6790 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -903,7 +903,7 @@ pub fn fn_005e6250(e: &mut Engine, this: Ptr) {
 /// by RTTI): the base ([`fn_005e6420`]), the vtable, both values (+0x4,
 /// +0x8) = 0.0 (`FLDZ`). Returns `this`.
 pub fn fn_005e64b0(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_005e6420(e, this);
+    e.call(0x005e_6420, &engine_core::args![this]);
     e.mem.set_u32(this.addr(), TWO_VALUE_VTABLE);
     e.mem.set_f32(this.addr() + 4, 0.0);
     e.mem.set_f32(this.addr() + 8, 0.0);

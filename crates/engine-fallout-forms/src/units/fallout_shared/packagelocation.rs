@@ -132,7 +132,7 @@ pub fn package_location_destructor(
     this: Ptr<PackageLocation>,
     flags: u32,
 ) -> Ptr<PackageLocation> {
-    fn_0067f110(e, this);
+    e.call(0x0067_f110, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(DELETE_OBJECT, &args![this]);
     }

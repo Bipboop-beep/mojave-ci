@@ -208,7 +208,11 @@ pub fn process_damage_queue(e: &mut Engine, this: Ptr) {
                         )
                     );
                 }
-                if e.call(0x0047_7ba0, &args![reference]).u8() != 0
+                if u8::from(typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_7ba0,
+                    crate::forms::fields::read_u32_00477ba0(e, crate::word_as(reference))
+                )) != 0
                     && typed_call!(
                         leaf::FAMILY,
                         0x0055_9450,
@@ -304,8 +308,16 @@ fn queue_damage(
     object_body: u32,
 ) {
     if target == 0
-        || e.call(0x0045_2370, &args![target]).u8() == 0
-        || e.call(0x0047_7ba0, &args![target]).u8() != 0
+        || u8::from(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_2370,
+            crate::cell_refs::fields::read_u32_00452370(e, crate::word_as(target))
+        )) == 0
+        || u8::from(typed_call!(
+            crate::forms::FAMILY,
+            0x0047_7ba0,
+            crate::forms::fields::read_u32_00477ba0(e, crate::word_as(target))
+        )) != 0
         || e.vcall(target, 0x224, &[]).u8() != 0
     {
         return;

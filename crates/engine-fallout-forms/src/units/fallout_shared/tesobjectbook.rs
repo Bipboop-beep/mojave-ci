@@ -352,7 +352,9 @@ pub fn fn_00514ed0(e: &mut Engine, this: Ptr, other: u32) {
         return;
     }
     e.call(COPY_ALL_COMPONENTS, &args![this, other]);
-    let data = fn_00514f30(e, Ptr::new(source));
+    let data = e
+        .call(0x0051_4f30, &engine_core::args![Ptr::<()>::new(source)])
+        .u32();
     let word = e.mem.u16(data);
     e.mem.set_u16(this.addr() + 0xc0, word);
 }
@@ -370,7 +372,9 @@ pub fn fn_00514f50(e: &mut Engine, this: Ptr, other: u32) -> bool {
     if e.call(COMPARE_ALL_COMPONENTS, &args![this, source]).u32() as u8 != 0 {
         return true;
     }
-    let data = fn_00514f30(e, Ptr::new(source));
+    let data = e
+        .call(0x0051_4f30, &engine_core::args![Ptr::<()>::new(source)])
+        .u32();
     e.call(MEMCMP, &args![this.addr() + 0xc0, data, 2u32]).u32() != 0
 }
 

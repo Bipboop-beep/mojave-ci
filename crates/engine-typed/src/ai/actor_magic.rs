@@ -120,11 +120,6 @@ const TYPE_ACTOR: u32 = 0x0118_46d4;
 const DRINK_POTION: u32 = 0x008c_1f80;
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
 const HUD_MESSAGE: u32 = 0x0070_52f0;
-/// The callees called by address: a form's type byte, a reference's extra data list,
-/// `PlayerCharacter::AddEatDrinkItem`, `MagicCaster::ReleaseCast`, the base data's spell list's
-/// add, test and removal, the kinds' test, the default object, the list's first node, the
-/// inventory changes and their worn item, the worn item's delete.
-const EXTRA_LIST: u32 = 0x005d_43c0;
 const ADD_EAT_DRINK_ITEM: u32 = 0x0095_d0b0;
 const SPELL_LIST_ADD: u32 = 0x0048_d170;
 const SPELL_LIST_HAS: u32 = 0x0048_d830;
@@ -361,7 +356,11 @@ pub fn eat(e: &mut Engine, this: Ptr, item: Ptr, extra: Ptr, consume_now: bool) 
                 e.mark_caller_word(engine_core::extend::Hook::MarkScriptEvent, item.addr());
             e.call(SET_ACTION_FLAG, &args![this, extra, 2u32]);
         }
-        let list = e.call(EXTRA_LIST, &args![this]).u32();
+        let list = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        );
         {
             // JIP LN NVSE's MarkScriptEvent reads this call's caller's first stack word.
             let _caller =
@@ -498,7 +497,11 @@ pub fn cast_on_hit(
             if effect_source == 0 && !source.is_null() {
                 let owner = if base_form(e, source.addr()) != 0 {
                     let source_base = base_form(e, source.addr());
-                    e.call(0x004f_d3c0, &args![source_base]).u32()
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x004f_d3c0,
+                        crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(source_base))
+                    )
                 } else {
                     0
                 };
@@ -906,7 +909,12 @@ pub fn caster_check_cast(e: &mut Engine, this: Ptr) {
             0x0040_65e0,
             effect_item_list::associated_skill(e, Ptr::new(item.wrapping_add(0xc)))
         );
-        let hashed = e.call(0x0040_ca30, &args![skill]).u32();
+        let hashed = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::magic::FAMILY,
+            0x0040_ca30,
+            crate::magic::fields::constant_0040ca30(e, crate::word_as(skill))
+        ))
+        .u32();
         let player = player(e);
         e.call(0x0096_2030, &args![player, hashed]);
         let seconds = moved(e, MESSAGE_SECONDS);
@@ -1102,9 +1110,18 @@ pub fn caster_step(e: &mut Engine, this: Ptr) {
                 0
             };
             if interpolator != 0 {
-                let end = e.call(0x0050_8120, &args![interpolator]).f64();
+                let end = f64::from(typed_call!(
+                    crate::forms::FAMILY,
+                    0x0050_8120,
+                    crate::forms::fields::read_f32_00508120(e, crate::word_as(interpolator))
+                ));
                 // `FCOMP` with the end, `TEST AH, 5`, `JP`: below it (not a NaN).
-                if e.call(0x0050_8100, &args![interpolator]).f64() < end {
+                if f64::from(typed_call!(
+                    crate::forms::FAMILY,
+                    0x0050_8100,
+                    crate::forms::fields::read_f32_00508100(e, crate::word_as(interpolator))
+                )) < end
+                {
                     e.vcall(item, 0xf0, &args![index]);
                 }
             }
@@ -1153,7 +1170,13 @@ pub fn caster_start_target(e: &mut Engine, this: Ptr, target: Ptr) {
     }
     e.call(0x004d_ef90, &args![item]);
     e.vcall(item, 0xdc, &args![object, 1u32]);
-    if e.call(0x004f_d380, &args![checked]).u32() != 0 && !e.call(0x0052_5420, &[]).bool() {
+    if e.call(0x004f_d380, &args![checked]).u32() != 0
+        && !(typed_call!(
+            crate::forms::FAMILY,
+            0x0052_5420,
+            crate::forms::fields::read_u8_00525420(e)
+        ) != 0)
+    {
         if e.mem.u32(light_at) != 0 {
             let old = e.mem.u32(light_at);
             typed_call!(
@@ -1172,7 +1195,11 @@ pub fn caster_start_target(e: &mut Engine, this: Ptr, target: Ptr) {
         } else {
             0
         };
-        e.call(0x006e_cd40, &args![caster, light]);
+        typed_call!(
+            FAMILY,
+            0x006e_cd40,
+            super::fields::write_u32_006ecd40(e, crate::word_as(caster), crate::word_as(light))
+        );
     }
     let node = typed_call!(
         dispatch::FAMILY,
@@ -1198,9 +1225,21 @@ pub fn caster_start_target(e: &mut Engine, this: Ptr, target: Ptr) {
         );
         // `FLD`, `FCHS`, `FSTP`: the fade's sign flipped.
         let fade = moved(e, LIGHT_FADE) ^ 0x8000_0000;
-        e.call(0x0098_adb0, &args![interpolator, fade]);
+        typed_call!(
+            FAMILY,
+            0x0098_adb0,
+            super::fields::write_f32_0098adb0(
+                e,
+                crate::word_as(interpolator),
+                crate::word_as(fade)
+            )
+        );
         if e.mem.u32(light_at) != 0 {
-            let value = e.call(0x0050_8100, &args![interpolator]).f64();
+            let value = f64::from(typed_call!(
+                crate::forms::FAMILY,
+                0x0050_8100,
+                crate::forms::fields::read_f32_00508100(e, crate::word_as(interpolator))
+            ));
             let scaled = x87_store32(x87_mul(value, double_at(e, LIGHT_SCALE)));
             let light = e.mem.u32(light_at);
             e.call(0x0081_c470, &args![light, 1u32, scaled]);
@@ -1476,7 +1515,11 @@ pub fn target_apply_effect(
     {
         return applied;
     }
-    let list = e.call(EXTRA_LIST, &args![actor]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+    );
     let mark = e.mark_caller(engine_core::extend::Hook::OnHitEvent, 0x008c_49b7);
     e.call(SET_ACTION_FLAG, &args![caster_actor, list, 0x80u32]);
     drop(mark);
@@ -1548,7 +1591,7 @@ pub fn effect_added(e: &mut Engine, this: Ptr, effect: Ptr) {
             0x007d_f1d0,
             interface::stats_menu::fn_007df1d0(e, effect)
         );
-        e.call(0x0040_df90, &args![part]).u32()
+        typed_call!(crate::magic::FAMILY, 0x0040_df90, crate::magic::fields::constant_0040df90(e); words part)
     };
     let key_now = key(e);
     if key_now != 0 {
@@ -1633,7 +1676,9 @@ pub fn target_process_slot_5cc(e: &mut Engine, this: Ptr, effect: Ptr) {
         0x007d_f1d0,
         interface::stats_menu::fn_007df1d0(e, effect)
     );
-    if e.call(0x0040_df90, &args![part]).u32() != 0 {
+    if typed_call!(crate::magic::FAMILY, 0x0040_df90, crate::magic::fields::constant_0040df90(e); words part)
+        != 0
+    {
         let process = e.mem.u32(process_at);
         e.vcall(process, 0x5cc, &[]);
     }
@@ -1778,7 +1823,11 @@ pub fn reset_radiation_resistance_mult(e: &mut Engine, this: Ptr) {
 pub fn update_alpha(e: &mut Engine, this: Ptr) {
     let actor = this.addr();
     if e.call(0x005b_9b00, &[]).bool() && typed_call!(FAMILY, 0x008c_51c0, is_refractive(e, this)) {
-        let list = e.call(EXTRA_LIST, &args![this]).u32();
+        let list = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+        );
         let extra = typed_call!(
             extra_data::FAMILY,
             0x0042_2820,
@@ -1995,7 +2044,11 @@ pub fn set_refraction(e: &mut Engine, this: Ptr, enabled: u8, value: f32) {
         0x00b6_8770,
         &args![source, flag, amount, 0u32, 0.0f32, 0u32],
     );
-    let list = e.call(EXTRA_LIST, &args![this]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+    );
     if list != 0 {
         let value = f32::from_bits(x87_quiet_bits(value.to_bits()));
         typed_call!(
@@ -2010,7 +2063,11 @@ pub fn set_refraction(e: &mut Engine, this: Ptr, enabled: u8, value: f32) {
 /// `Actor::IsRefractive` (Xbox PDB): whether the actor's extra data list has the refraction
 /// (`00422820`).
 pub fn is_refractive(e: &mut Engine, this: Ptr) -> bool {
-    let list = e.call(EXTRA_LIST, &args![this]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+    );
     list != 0
         && typed_call!(
             extra_data::FAMILY,

@@ -60,10 +60,8 @@ const THREE_DOUBLE: u32 = 0x0102_1928;
 const LAST_SEEN: u32 = 0x120;
 const PLAYER_WAIT_PACKAGE: u32 = 0x208;
 
-const EXTRA_DATA_LIST: u32 = 0x005d_43c0;
 const WORLD_SPACE: u32 = 0x0057_5d70;
 const PATHING_LOCATION_NEW: u32 = 0x006d_ce10;
-const PATHING_LOCATION_DELETE: u32 = 0x004f_f7e0;
 const FIND_POINT_NEAR: u32 = 0x006d_4570;
 const REQUEST_SET_RADIUS: u32 = 0x0050_7610;
 const LOCATION_TYPE: u32 = 0x0067_8ca0;
@@ -84,7 +82,11 @@ pub(super) fn is_interrupt(e: &mut Engine, package: u32) -> bool {
 
 /// The package of the actor's extra data list (`005d43c0`, then `0041cb10`).
 fn extra_package(e: &mut Engine, actor: u32) -> u32 {
-    let list = e.call(EXTRA_DATA_LIST, &args![actor]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+    );
     typed_call!(
         extra_data::FAMILY,
         0x0041_cb10,
@@ -491,7 +493,11 @@ pub fn move_to_navmesh_point(e: &mut Engine, this: Ptr, force: bool) -> bool {
                     copy_point(e, moved.addr(), target);
                 }
             }
-            e.call(PATHING_LOCATION_DELETE, &args![pathing_location]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004f_f7e0,
+                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(pathing_location))
+            );
         }
         let player = e.mem.u32(PLAYER);
         let player_position = e.vcall(player, 0x1f4, &[]).u32();

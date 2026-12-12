@@ -373,6 +373,9 @@ fn answer(e: &mut Engine, object: u32, slot: u32, value: u32) {
 /// on.
 fn load_stand_ins(e: &mut Engine) {
     for &(addr, float, _) in CALLEES {
+        if matches!(addr, 0x0044_8a20 | 0x0045_2370) {
+            continue;
+        }
         let at = answer_at(addr);
         if float {
             e.register_double(addr, move |e, _| float_ret(e.mem.u32(at)));
@@ -628,12 +631,19 @@ fn load_world(e: &mut Engine, seed: u32) -> u32 {
     // `GetScale` reads the reference's scale (+0x3c) and its base form's.
     let scale = e.mem.u32(answer_at(0x0056_7400));
     e.mem.set_u32(r + REF_SCALE, scale);
-    let flags = match d.next(12) {
+    let mut flags = match d.next(12) {
         0 => 0x800,
         1 => 0x20,
         n => 0x0400 | if n % 2 == 0 { 0x0800_0000 } else { 0 },
     };
     let bound = e.mem.u32(answer_at(0x0056_4cd0)) & 0xff != 0;
+    const ADDON: u32 = 0x80;
+    const DESTRUCTIBLE: u32 = 0x0100_0000;
+    for (getter, mask) in [(0x0044_8a20, ADDON), (0x0045_2370, DESTRUCTIBLE)] {
+        if e.mem.u8(answer_at(getter)) != 0 {
+            flags |= mask;
+        }
+    }
     e.mem
         .set_u32(r + 8, flags | if bound { 0x0010_0000 } else { 0 });
     e.mem.set_u32(r + 0xc, 0x0012_3400 + seed);

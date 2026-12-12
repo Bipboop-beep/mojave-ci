@@ -213,7 +213,7 @@ pub fn ni_t_map_actor_int64_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00993b60(e, this);
+    e.call(0x0099_3b60, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -790,7 +790,7 @@ pub fn fn_00993cd0(e: &mut Engine, _this: Ptr) -> u32 {
 /// destructor `00993880`, then `00401030` frees `this` when bit 0 of `flags` is set. Returns
 /// `this`.
 pub fn fn_00993c40(e: &mut Engine, this: Ptr<NiTArray>, flags: u32) -> Ptr<NiTArray> {
-    fn_00993880(e, this);
+    e.call(0x0099_3880, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -817,7 +817,7 @@ pub fn ni_t_map_base_actor_int64_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00993bc0(e, this);
+    e.call(0x0099_3bc0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }

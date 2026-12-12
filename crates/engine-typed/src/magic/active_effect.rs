@@ -92,8 +92,6 @@ const TES_CONDITION_IS_TRUE: u32 = 0x0068_0c30;
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
 /// `00403e60` (thiscall, one flag word, returns `AL`).
 const SETTING_FLAG: u32 = 0x0040_3e60;
-/// `0040df90` (cdecl, one word).
-const SETTING_WORD: u32 = 0x0040_df90;
 /// `MagicHitEffect::InstantiateHitEffects` (`0081b8e0`, cdecl: the effect).
 const MAGIC_HIT_EFFECT_INSTANTIATE: u32 = 0x0081_b8e0;
 /// `BSSoundHandle::IsValid` (`00ad8ce0`).
@@ -135,12 +133,8 @@ const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 /// `00857bd0` (thiscall on the save-load game, one word).
 const SKIP_BYTES: u32 = 0x0085_7bd0;
-/// `008df040` (thiscall): the byte at +0x80 of the save-load game (a format version).
-const SAVE_VERSION: u32 = 0x008d_f040;
 /// `TESSaveLoadGame::UseSaveGameBlocks` (`00862110`, returns `AL`).
 const USE_SAVE_GAME_BLOCKS: u32 = 0x0086_2110;
-/// `004fd3c0` (thiscall): the word at +0x84 of the save-load game (a record).
-const LOADING_RECORD: u32 = 0x004f_d3c0;
 /// `00408d60` (thiscall on a setting): the address of its value (+4).
 const SETTING_VALUE_ADDRESS: u32 = 0x0040_8d60;
 /// The setting whose value byte enables the size reports.
@@ -170,8 +164,6 @@ const ACTIVE_EFFECT_TYPE: u32 = 0x011a_0d1c;
 const VAMPIRISM_EFFECT_TYPE: u32 = 0x011a_0d3c;
 /// The compare function the loads insert effects with (`00825270`).
 const EFFECT_COMPARE: u32 = 0x0082_5270;
-/// `00984f60` (thiscall on a hit effect: the active effect).
-const HIT_EFFECT_SET_EFFECT: u32 = 0x0098_4f60;
 
 /// The save-load game object (`*011de45c`).
 fn save_load_game(e: &Engine) -> u32 {
@@ -181,7 +173,11 @@ fn save_load_game(e: &Engine) -> u32 {
 /// The save-load game's version byte (`008df040`).
 pub(super) fn save_version(e: &mut Engine) -> u8 {
     let game = save_load_game(e);
-    e.call(SAVE_VERSION, &args![game]).u8()
+    typed_call!(
+        crate::ai::FAMILY,
+        0x008d_f040,
+        crate::ai::fields::read_u8_008df040(e, crate::word_as(game))
+    )
 }
 
 /// `008579b0` on the save-load game: writes `size` bytes at `address`.
@@ -397,7 +393,11 @@ pub(super) fn load_block_start(
     load_bytes(e, marker_slot, 4);
     if e.mem.u32(marker_slot) != BLOCK_MARKER {
         let game = save_load_game(e);
-        let record = e.call(LOADING_RECORD, &args![game]).u32();
+        let record = typed_call!(
+            crate::forms::FAMILY,
+            0x004f_d3c0,
+            crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(game))
+        );
         if record != 0 {
             let id = e.mem.u32(record);
             let form = typed_call!(
@@ -430,7 +430,11 @@ pub(super) fn load_block_start(
 pub(super) fn load_block_check(e: &mut Engine, start: u32, size_slot: u32, file: u32, line: u32) {
     let now = save_position(e);
     let game = save_load_game(e);
-    let record = e.call(LOADING_RECORD, &args![game]).u32();
+    let record = typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d3c0,
+        crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(game))
+    );
     let expected = |e: &Engine| u32::from(e.mem.u16(size_slot)).wrapping_add(start);
     if record != 0 {
         let id = e.mem.u32(record);
@@ -930,7 +934,9 @@ pub fn fn_00804560(e: &mut Engine, this: Ptr<ActiveEffect>, seconds: f32) {
                             0x007d_f1d0,
                             crate::interface::stats_menu::fn_007df1d0(e, crate::word_as(this))
                         );
-                        if e.call(SETTING_WORD, &args![setting]).u32() == 0 {
+                        if typed_call!(crate::magic::FAMILY, 0x0040_df90, crate::magic::fields::constant_0040df90(e); words setting)
+                            == 0
+                        {
                             break 'start;
                         }
                         let value = f64::from(typed_call!(
@@ -2167,7 +2173,15 @@ pub fn active_effect_load_game_ov2(e: &mut Engine, this: Ptr<ActiveEffect>, buff
             let kind = e.mem.u8(local(0x19));
             let hit_effect = new_hit_effect(e, kind, 0x0107_947c);
             e.mem.set_u32(local(0x18), hit_effect);
-            e.call(HIT_EFFECT_SET_EFFECT, &args![hit_effect, this]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0098_4f60,
+                crate::ai::fields::write_u32_00984f60(
+                    e,
+                    crate::word_as(hit_effect),
+                    crate::word_as(this)
+                )
+            );
             e.vcall(hit_effect, 0xb0, &args![buffer]);
             add_hit_effect(e, this, local(0x18));
         }

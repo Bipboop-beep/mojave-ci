@@ -6,7 +6,6 @@ use engine_core::typed::leaf;
 use engine_core::x87::{x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
-const BYTE_STEP: u32 = 0x0056_09f0;
 const SET_FLAG: u32 = 0x0062_2570;
 
 /// `bPostForce` of `ArrowProjectile` (Xbox PDB +0xD3, PC +0xC3).
@@ -56,7 +55,11 @@ pub fn object_byte(e: &mut Engine, this: Ptr) -> u8 {
     typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words this);
     let answer = e.with_stack(4, |e, local| {
         let filled = typed_call!(FAMILY, 0x008c_fff0, fill_flag(e, Ptr::new(object), local));
-        e.call(BYTE_STEP, &args![filled]).u8()
+        u8::from(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_09f0,
+            crate::cell_refs::fields::read_i8_005609f0(e, crate::word_as(filled))
+        ))
     });
     typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words this);
     answer
@@ -289,7 +292,11 @@ pub fn ray(
         );
         e.call(0x0063_2c30, &args![cast, local(0x1c1), input, output]);
         let result = e.call(0x0063_2c60, &args![output, local(0x1c2)]).u32();
-        if !e.call(0x0056_09f0, &args![result]).bool() {
+        if !typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_09f0,
+            crate::cell_refs::fields::read_i8_005609f0(e, crate::word_as(result))
+        ) {
             return false;
         }
         let scaled = x87_mul(

@@ -47,12 +47,7 @@ const SOUND_HANDLE_STOP: u32 = 0x00ad_88f0;
 const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
 const SOUND_HANDLE_SET_VOLUME: u32 = 0x00ad_89e0;
 const MAKE_SOUND_HANDLE: u32 = 0x0093_3150;
-/// `004fd400` the base form; `004fd3c0` / `004fd380` the projectile form's flight sound and
-/// light; `009b0bd0` the speed (`ST0`).
-const BASE_FORM: u32 = 0x004f_d400;
-const PROJECTILE_FLIGHT_SOUND: u32 = 0x004f_d3c0;
 const PROJECTILE_LIGHT: u32 = 0x004f_d380;
-const PROJECTILE_SPEED: u32 = 0x009b_0bd0;
 /// `00586150` the projectile's effect item, `EffectItem::GetDuration` (`004044d0`) and
 /// `GetArea` (`00404420`); `00404010` (`cdecl`, two `float`s, `ST0`).
 const PROJECTILE_EFFECT_ITEM: u32 = 0x0058_6150;
@@ -86,7 +81,6 @@ const CELL_WATER_HEIGHT: u32 = 0x0054_71e0;
 const CONTROLLER_INFO_SET_WORLD: u32 = 0x0085_7230;
 const SPHERE_SHAPE_CONSTRUCTOR: u32 = 0x0056_e950;
 const ALLOCATE_CONTROLLER: u32 = 0x0055_3300;
-const CONTROLLER_FLAG_SOURCE: u32 = 0x0052_5420;
 const CONTROLLER_SET_FLOAT: u32 = 0x0057_b1d0;
 const CONTROLLER_WORLD: u32 = 0x0062_1ad0;
 const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
@@ -110,10 +104,8 @@ const CONTROLLER_COUNT: u32 = 0x004d_7d50;
 const CONTROLLER_AT: u32 = 0x004d_7d70;
 const EMITTER_KIND: u32 = 0x0120_2550;
 const SPAWNER_KIND: u32 = 0x0120_2540;
-const EMITTER_RATE: u32 = 0x0075_9450;
 const SPAWNER_SIZE: u32 = 0x004a_7bd0;
 const SPAWNER_SPREAD: u32 = 0x0079_2760;
-const SPAWNER_SET_RATE: u32 = 0x0098_adb0;
 const SPAWNER_SET_SPREAD: u32 = 0x0044_4020;
 /// Point helpers (`00416870`, `00439ef0`, `00457990`, `005532a0`), `004587d0` and the
 /// reference flag `00440d80`.
@@ -128,7 +120,6 @@ const MAGIC_LIGHT_UPDATE: u32 = 0x0081_c320;
 const MAGIC_LIGHT_GET_FLOAT: u32 = 0x0062_1b00;
 const MAGIC_LIGHT_SET_FLOAT: u32 = 0x0062_1b20;
 const SAVE_LOAD_MANAGER: u32 = 0x011d_e45c;
-const SAVE_VERSION: u32 = 0x008d_f040;
 const SAVE_WORD: u32 = 0x0085_79b0;
 const LOAD_WORD: u32 = 0x0085_79e0;
 const EFFECT_ITEM_INDEX: u32 = 0x0040_6e70;
@@ -198,8 +189,16 @@ fn scaled_field(e: &mut Engine, this: Ptr, setting: u32, getter: u32) -> u32 {
 /// Remakes the flight sound handle (+0xBC) from the projectile form's flight sound.
 fn remake_flight_sound(e: &mut Engine, this: Ptr) {
     let handle = this.addr().wrapping_add(0xbc);
-    let form = e.call(BASE_FORM, &args![this]).u32();
-    let sound = e.call(PROJECTILE_FLIGHT_SOUND, &args![form]).u32();
+    let form = typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d400,
+        crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+    );
+    let sound = typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d3c0,
+        crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(form))
+    );
     let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, sound));
     if e.call(SOUND_HANDLE_IS_VALID, &args![handle]).bool() {
         e.call(SOUND_HANDLE_RELEASE, &args![handle]);
@@ -229,8 +228,16 @@ fn remake_flight_sound(e: &mut Engine, this: Ptr) {
 }
 
 fn has_flight_sound(e: &mut Engine, this: Ptr) -> bool {
-    let form = e.call(BASE_FORM, &args![this]).u32();
-    e.call(PROJECTILE_FLIGHT_SOUND, &args![form]).u32() != 0
+    let form = typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d400,
+        crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d3c0,
+        crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(form))
+    ) != 0
 }
 
 // Typed from 00819a50
@@ -277,8 +284,16 @@ pub fn magic_fog_projectile_constructor(
     e.mem.set_u32(base.wrapping_add(0xac), lifetime);
     let size = scaled_field(e, this, AREA_SETTING, EFFECT_ITEM_GET_AREA);
     e.mem.set_u32(base.wrapping_add(0xb0), size);
-    let form = e.call(BASE_FORM, &args![this]).u32();
-    let speed = e.call(PROJECTILE_SPEED, &args![form]).f64();
+    let form = typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d400,
+        crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+    );
+    let speed = f64::from(typed_call!(
+        crate::ai::FAMILY,
+        0x009b_0bd0,
+        crate::ai::fields::read_f32_009b0bd0(e, crate::word_as(form))
+    ));
     let speed = x87_store32(x87_mul(setting_load(e, SPEED_SETTING), speed));
     e.mem.set_u32(base.wrapping_add(0x88), speed);
     e.mem.set_u32(base.wrapping_add(0xb4), 0);
@@ -419,7 +434,11 @@ pub fn fn_00819890(e: &mut Engine, this: Ptr, node: u32) {
                 )
             );
             if emitter != 0 {
-                let value = e.call(EMITTER_RATE, &args![emitter]).f64();
+                let value = f64::from(typed_call!(
+                    crate::interface::FAMILY,
+                    0x0075_9450,
+                    crate::interface::fields::read_f32_00759450(e, crate::word_as(emitter))
+                ));
                 let value = x87_store32(x87_mul(value, x87_m32(rate)));
                 typed_call!(
                     FAMILY,
@@ -443,7 +462,15 @@ pub fn fn_00819890(e: &mut Engine, this: Ptr, node: u32) {
                     crate::sky::precipitation::float_at_48(e, crate::word_as(spawner))
                 ));
                 let value = x87_store32(x87_mul(value, x87_m32(rate)));
-                e.call(SPAWNER_SET_RATE, &args![spawner, value]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x0098_adb0,
+                    crate::ai::fields::write_f32_0098adb0(
+                        e,
+                        crate::word_as(spawner),
+                        crate::word_as(value)
+                    )
+                );
                 let value = e.call(SPAWNER_SIZE, &args![spawner]).f64();
                 let value = x87_store32(x87_mul(value, x87_m32(size)));
                 typed_call!(
@@ -818,7 +845,11 @@ fn build_fog_controller(e: &mut Engine, this: Ptr, info: Ptr, world: u32) -> u32
         0x0081_06b0,
         crate::magic::magic_ball_projectile::fn_008106b0(e, crate::word_as(made), 1.0f32)
     );
-    let flag = e.call(CONTROLLER_FLAG_SOURCE, &[]).u8();
+    let flag = typed_call!(
+        crate::forms::FAMILY,
+        0x0052_5420,
+        crate::forms::fields::read_u8_00525420(e)
+    );
     typed_call!(
         crate::magic::FAMILY,
         0x0081_0610,
@@ -1165,7 +1196,12 @@ pub fn magic_fog_projectile_save_game(e: &mut Engine, this: Ptr, buffer: u32) {
             );
         }
         let manager = e.mem.u32(SAVE_LOAD_MANAGER);
-        if e.call(SAVE_VERSION, &args![manager]).u8() < 0x71 {
+        if typed_call!(
+            crate::ai::FAMILY,
+            0x008d_f040,
+            crate::ai::fields::read_u8_008df040(e, crate::word_as(manager))
+        ) < 0x71
+        {
             return;
         }
         typed_call!(
@@ -1309,7 +1345,12 @@ pub fn fn_0081afa0(e: &mut Engine, this: Ptr, buffer: u32, version: u32) {
             );
         }
         let manager = e.mem.u32(SAVE_LOAD_MANAGER);
-        if e.call(SAVE_VERSION, &args![manager]).u8() < 0x71 {
+        if typed_call!(
+            crate::ai::FAMILY,
+            0x008d_f040,
+            crate::ai::fields::read_u8_008df040(e, crate::word_as(manager))
+        ) < 0x71
+        {
             return;
         }
         typed_call!(
@@ -1417,7 +1458,11 @@ pub fn magic_fog_projectile_init_load_game(e: &mut Engine, this: Ptr, buffer: u3
         if projectile_node(e, this) == 0 {
             return;
         }
-        let form = e.call(BASE_FORM, &args![this]).u32();
+        let form = typed_call!(
+            crate::forms::FAMILY,
+            0x004f_d400,
+            crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+        );
         if e.call(PROJECTILE_LIGHT, &args![form]).u32() == 0 {
             return;
         }
@@ -1429,7 +1474,11 @@ pub fn magic_fog_projectile_init_load_game(e: &mut Engine, this: Ptr, buffer: u3
         .addr();
         let light = if block != 0 {
             let node = projectile_node(e, this);
-            let form = e.call(BASE_FORM, &args![this]).u32();
+            let form = typed_call!(
+                crate::forms::FAMILY,
+                0x004f_d400,
+                crate::forms::fields::read_u32_004fd400(e, crate::word_as(this))
+            );
             let light_form = e.call(PROJECTILE_LIGHT, &args![form]).u32();
             let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, light_form));
             e.call(MAGIC_LIGHT_CONSTRUCTOR, &args![block, id, node])
@@ -1449,7 +1498,12 @@ pub fn magic_fog_projectile_init_load_game(e: &mut Engine, this: Ptr, buffer: u3
         e.call(MAGIC_LIGHT_SET_FLOAT, &args![light, value]);
     });
     let manager = e.mem.u32(SAVE_LOAD_MANAGER);
-    if e.call(SAVE_VERSION, &args![manager]).u8() < 0x71 {
+    if typed_call!(
+        crate::ai::FAMILY,
+        0x008d_f040,
+        crate::ai::fields::read_u8_008df040(e, crate::word_as(manager))
+    ) < 0x71
+    {
         return;
     }
     let mut record = e.mem.u32(base.wrapping_add(0xc8));

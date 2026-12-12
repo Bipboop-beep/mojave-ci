@@ -889,7 +889,7 @@ pub fn fn_004405d0(e: &mut Engine, this: Ptr<IOTask>, priority: u8) {
 /// destructor ([`fn_00440640`]) and, when bit 0 of `flags` is set, frees the
 /// object. Returns `this`.
 pub fn fn_00440610(e: &mut Engine, this: Ptr<IOTask>, flags: u32) -> Ptr<IOTask> {
-    fn_00440640(e, this);
+    e.call(0x0044_0640, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_FREE, &args![this]);
     }
@@ -923,7 +923,7 @@ pub fn attach_distant_3d_task_scalar_deleting_destructor(
     this: Ptr<AttachDistant3DTask>,
     flags: u32,
 ) -> Ptr<AttachDistant3DTask> {
-    fn_004406b0(e, this);
+    e.call(0x0044_06b0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_FREE, &args![this]);
     }
@@ -1284,7 +1284,7 @@ pub fn fn_00440e50(
 /// the destructor ([`fn_00440eb0`]) and, when bit 0 of `flags` is set, frees
 /// the object. Returns `this`.
 pub fn fn_00440e80(e: &mut Engine, this: Ptr<QueuedReference>, flags: u32) -> Ptr<QueuedReference> {
-    fn_00440eb0(e, this);
+    e.call(0x0044_0eb0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_FREE, &args![this]);
     }
@@ -1541,7 +1541,7 @@ pub fn fn_00441440(
 /// runs the destructor ([`fn_004414f0`]) and, when bit 0 of `flags` is set,
 /// frees the object. Returns `this`.
 pub fn fn_004414c0(e: &mut Engine, this: Ptr<QueuedCharacter>, flags: u32) -> Ptr<QueuedCharacter> {
-    fn_004414f0(e, this);
+    e.call(0x0044_14f0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_FREE, &args![this]);
     }
@@ -1739,7 +1739,7 @@ pub fn fn_00441920(
 /// runs the destructor ([`fn_00441980`]) and, when bit 0 of `flags` is set,
 /// frees the object. Returns `this`.
 pub fn fn_00441950(e: &mut Engine, this: Ptr<QueuedReference>, flags: u32) -> Ptr<QueuedReference> {
-    fn_00441980(e, this);
+    e.call(0x0044_1980, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_FREE, &args![this]);
     }
@@ -1775,7 +1775,10 @@ pub fn queued_creature_queue_models(e: &mut Engine, this: Ptr<QueuedReference>) 
         let reference = e.get(this, QueuedReference::pRef);
         let mut flag = 1u32;
         let package = e.call(GET_CURRENT_PACKAGE, &args![reference]).u32();
-        if package != 0 && fn_00441b00(e, Ptr::new(package)) {
+        if package != 0
+            && e.call(0x0044_1b00, &engine_core::args![Ptr::<()>::new(package)])
+                .bool()
+        {
             flag = 0;
         }
         let reference = e.get(this, QueuedReference::pRef);
@@ -1847,7 +1850,7 @@ pub fn fn_00441b20(
 /// runs the destructor ([`fn_00441b80`]) and, when bit 0 of `flags` is set,
 /// frees the object. Returns `this`.
 pub fn fn_00441b50(e: &mut Engine, this: Ptr<QueuedCharacter>, flags: u32) -> Ptr<QueuedCharacter> {
-    fn_00441b80(e, this);
+    e.call(0x0044_1b80, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_FREE, &args![this]);
     }
@@ -1922,7 +1925,7 @@ pub fn queued_file_load_scalar_deleting_destructor(
     this: Ptr<QueuedFileLoad>,
     flags: u32,
 ) -> Ptr<QueuedFileLoad> {
-    fn_00441d20(e, this);
+    e.call(0x0044_1d20, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_FREE, &args![this]);
     }
@@ -2057,7 +2060,7 @@ pub fn queued_face_gen_file_scalar_deleting_destructor(
     this: Ptr<QueuedFaceGenFile>,
     flags: u32,
 ) -> Ptr<QueuedFaceGenFile> {
-    fn_00442040(e, this);
+    e.call(0x0044_2040, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_FREE, &args![this]);
     }
@@ -2174,7 +2177,7 @@ pub fn background_clone_thread_scalar_deleting_destructor(
     this: Ptr<BackgroundCloneThread>,
     flags: u32,
 ) -> Ptr<BackgroundCloneThread> {
-    fn_004422c0(e, this);
+    e.call(0x0044_22c0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_FREE, &args![this]);
     }
@@ -2339,7 +2342,10 @@ pub fn model_loader_model_loader(e: &mut Engine, this: Ptr<ModelLoader>) -> Ptr<
             &args![manager, LOADER_CALLBACK_00446E40],
         );
         let manager = e.global::<u32>(TASK_QUEUE);
-        fn_00442a80(e, Ptr::new(manager), LOADER_CALLBACK_00446EA0);
+        e.call(
+            0x0044_2a80,
+            &engine_core::args![Ptr::<()>::new(manager), LOADER_CALLBACK_00446EA0],
+        );
         let manager = e.global::<u32>(TASK_QUEUE);
         e.call(
             IO_MANAGER_REGISTER_FOURTH,
@@ -3551,7 +3557,10 @@ pub fn model_loader_queue_reference(
     on_loader_thread_only: u8,
 ) {
     let handler = e.global::<u32>(DATA_HANDLER);
-    if e.call(DATA_HANDLER_FLAG_BIT_2, &args![handler]).bool() && !fn_00444d20(e, Ptr::new(handler))
+    if e.call(DATA_HANDLER_FLAG_BIT_2, &args![handler]).bool()
+        && !e
+            .call(0x0044_4d20, &engine_core::args![Ptr::<()>::new(handler)])
+            .bool()
     {
         return;
     }

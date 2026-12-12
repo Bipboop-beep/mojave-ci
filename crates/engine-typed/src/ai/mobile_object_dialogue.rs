@@ -210,7 +210,11 @@ fn sound_handle_copy(e: &mut Engine, handle: u32, source: u32) -> u32 {
 
 /// `TESObjectREFR::GetExtraDataList`-like `005d43c0`: the reference's extra data list.
 fn extras_of(e: &mut Engine, reference: u32) -> u32 {
-    e.call(0x005d_43c0, &args![reference]).u32()
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(reference))
+    )
 }
 
 /// Whether the object is an actor (`00574900`).
@@ -664,7 +668,11 @@ pub fn stop_current_dialogue(e: &mut Engine, this: Ptr) {
             extra_data::more_setters::remove_say_to(e, extras)
         );
         if topic != 0 {
-            if !e.call(0x0057_9200, &args![topic]).bool() {
+            if !typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_9200,
+                crate::cell_refs::fields::read_u8_00579200(e, crate::word_as(topic))
+            ) {
                 e.call(0x0061_f170, &args![topic, 1u32, this]);
             }
             let extras = extras_of(e, this);
@@ -722,8 +730,17 @@ pub fn talking_activator_form(e: &mut Engine, this: Ptr, _unused_1: u32, output:
     e.mem.set_u32(output.addr(), this);
     let activator = e.mem.u32(this.wrapping_add(TALKING_ACTIVATOR));
     let form = word_at_20(e, activator);
-    if e.call(0x0051_6bf0, &args![form]).u32() != 0 {
-        e.call(0x0051_6bf0, &args![form]).u32()
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0051_6bf0,
+        crate::forms::fields::read_u32_00516bf0(e, crate::word_as(form))
+    ) != 0
+    {
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0051_6bf0,
+            crate::forms::fields::read_u32_00516bf0(e, crate::word_as(form))
+        )
     } else {
         this
     }
@@ -859,7 +876,11 @@ pub fn start_conversation(
         if package_target != 0 {
             e.call(0x007b_3fa0, &args![package_target, 1u32]);
         }
-        e.call(0x0098_4f60, &args![package, 10u32]);
+        typed_call!(
+            FAMILY,
+            0x0098_4f60,
+            super::fields::write_u32_00984f60(e, crate::word_as(package), 10u32)
+        );
         let first = target_of(e, package);
         typed_call!(
             forms::FAMILY,
@@ -1032,11 +1053,23 @@ pub fn start_package_dialogue(e: &mut Engine, this: Ptr, source: Ptr) -> bool {
     );
     let source_target = target_of(e, source);
     set_target(e, package, source_target);
-    e.call(0x0098_4f60, &args![package, 10u32]);
+    typed_call!(
+        FAMILY,
+        0x0098_4f60,
+        super::fields::write_u32_00984f60(e, crate::word_as(package), 10u32)
+    );
     let process = process_of(e, this);
     e.vcall(process, 0x28, &[]);
     e.vcall(this, 0x2f4, &args![package, 0u32, 1u32]);
-    e.call(0x0057_bd60, &args![this, target]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_bd60,
+        crate::cell_refs::fields::write_u32_0057bd60(
+            e,
+            crate::word_as(this),
+            crate::word_as(target)
+        )
+    );
     let process = e.mem.u32(this.wrapping_add(PROCESS));
     e.vcall(process, 0x12c, &args![target]);
     for _ in 0..2 {
@@ -1055,7 +1088,15 @@ pub fn start_package_dialogue(e: &mut Engine, this: Ptr, source: Ptr) -> bool {
         e.vcall(target, 0x2f4, &args![package, 0u32, 1u32]);
         let process = process_of(e, target);
         e.vcall(process, 0x12c, &args![target]);
-        e.call(0x0057_bd60, &args![target, this]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_bd60,
+            crate::cell_refs::fields::write_u32_0057bd60(
+                e,
+                crate::word_as(target),
+                crate::word_as(this)
+            )
+        );
     }
     true
 }
@@ -1374,7 +1415,12 @@ fn face_action(e: &mut Engine, this: u32, face: u32, node: u32, amount: i32) {
     if face == 0 || !e.vcall(this, 0x100, &[]).bool() {
         return;
     }
-    if !e.call(0x005b_7470, &[]).bool() {
+    if !(typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_7470,
+        crate::scripts::fields::read_u8_005b7470(e)
+    ) != 0)
+    {
         e.vcall(face, 0xb4, &args![0.0f32, 1u32, 0u32, 0u32, 0u32, 0u32]);
     } else if node == 0 {
         let control = e.vcall(this.wrapping_add(0xa4), 0x08, &args![4u32]).u32();
@@ -1540,7 +1586,11 @@ fn finish_topic(e: &mut Engine, this: u32) {
     let mut last = true;
     if current != 0 && topic != 0 {
         e.with_stack(4, |e, list| {
-            e.call(0x0044_dee0, &args![list]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0044_dee0,
+                crate::forms::fields::construct_zero_word(e, crate::word_as(list))
+            );
             e.call(0x0061_e760, &args![topic, list]);
             if current != typed_call!(FAMILY, 0x0093_69a0, list_count(e, list)) {
                 last = false;
@@ -1557,7 +1607,13 @@ fn finish_topic(e: &mut Engine, this: u32) {
             extra_data::more_setters::remove_say_to(e, extras)
         );
     }
-    if topic != 0 && !e.call(0x0057_9200, &args![topic]).bool() {
+    if topic != 0
+        && !typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_9200,
+            crate::cell_refs::fields::read_u8_00579200(e, crate::word_as(topic))
+        )
+    {
         e.call(0x0061_f170, &args![topic, 1u32, this]);
     }
     if last {

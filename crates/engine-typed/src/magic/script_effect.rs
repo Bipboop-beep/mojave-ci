@@ -40,8 +40,6 @@ const SLOT_COPY_DATA: u32 = 0x44;
 
 /// The save game object (`011de45c`).
 const SAVE_GAME: u32 = 0x011d_e45c;
-/// `008df040` (thiscall): the save game object's version byte (+0x80).
-const SAVE_VERSION: u32 = 0x008d_f040;
 /// The version from which the locals' size is saved as a 16-bit word.
 const VERSION_SIZED_LOCALS: i32 = 0x2a;
 /// `ActiveEffect::GetSaveSize` (`00804f80`), `::SaveGame` (`008050d0`), `::LoadGame`
@@ -57,7 +55,11 @@ const SAVE_SKIP: u32 = 0x0085_7bd0;
 /// The save game object's version byte, as the exe compares it (`MOVZX`, signed `CMP`).
 fn save_version(e: &mut Engine) -> i32 {
     let script_save_game: u32 = e.global(SAVE_GAME);
-    i32::from(e.call(SAVE_VERSION, &args![script_save_game]).u8())
+    i32::from(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008d_f040,
+        crate::ai::fields::read_u8_008df040(e, crate::word_as(script_save_game))
+    ))
 }
 
 // Typed from 00827740

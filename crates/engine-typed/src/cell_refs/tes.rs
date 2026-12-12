@@ -159,7 +159,6 @@ const HAVOK_WORLD_ADD_COUNT_1C: u32 = 0x00c6_6310;
 const HAVOK_WORLD_DROP_COUNT_18: u32 = 0x00c6_b540;
 const HAVOK_WORLD_DROP_COUNT_1C: u32 = 0x00c6_8f00;
 const HAVOK_WORLD_SET_VISUAL_DEBUGGER: u32 = 0x00c6_a640;
-const HAVOK_WORLD_GET_0X50: u32 = 0x0068_a830;
 const FADER_CREATE_FADER: u32 = 0x0070_0960;
 const PLAYER_SLOT_POSITION: u32 = 0x1f4;
 const PLAYER_SLOT_FADE_OBJECT: u32 = 0x1d0;
@@ -290,7 +289,13 @@ fn grid_steps_cell(e: &mut Engine, pending: GridStepsCell) -> Option<u32> {
             ],
         )
         .u32();
-    (cell != 0 && e.call(0x0045_0fd0, &args![cell]).u8() == 5).then_some(cell)
+    (cell != 0
+        && typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_0fd0,
+            crate::cell_refs::fields::read_u8_00450fd0(e, crate::word_as(cell))
+        ) == 5)
+        .then_some(cell)
 }
 
 /// `TES::GridArrayLoad`'s second loop for one cell in load state 5.
@@ -754,7 +759,11 @@ pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, fl
             let loader = exterior_cell_loader(e);
             if loading_menu == 0 && (!far || e.call(0x0052_85a0, &args![loader]).u32() == 0) {
                 let world = havok_world(e);
-                e.call(HAVOK_WORLD_GET_0X50, &args![world]);
+                typed_call!(
+                    crate::magic::FAMILY,
+                    0x0068_a830,
+                    crate::magic::fields::read_u32_0068a830(e, crate::word_as(world))
+                );
             }
             if far {
                 let world = havok_world(e);
@@ -1113,7 +1122,12 @@ pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
                         )
                         .u32();
                     if cell != 0 {
-                        if e.call(0x0045_0fd0, &args![cell]).u8() == 5 {
+                        if typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x0045_0fd0,
+                            crate::cell_refs::fields::read_u8_00450fd0(e, crate::word_as(cell))
+                        ) == 5
+                        {
                             let flag = (loading_menu_visible == 0) as u8;
                             let outer = steps_size >= 5
                                 && (x == 0 || y == 0 || x + 1 == steps_size || y + 1 == steps_size);
@@ -1153,7 +1167,11 @@ pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
         }
         drop(havok_timed);
         e.call(0x0045_1570, &args![0u32]);
-        e.call(0x0045_1520, &args![1u32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_1520,
+            crate::cell_refs::fields::write_u8_00451520(e, 1u8)
+        );
         typed_call!(
             crate::scene::FAMILY,
             0x0040_4ee0,
@@ -2248,7 +2266,11 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
                 crate::word_as(point.addr() + 8)
             )
         );
-        e.call(0x0045_1590, &args![0u32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_1590,
+            crate::cell_refs::fields::write_u8_00451590(e, 0u8)
+        );
         let point_words = [
             e.mem.u32(point.addr()),
             e.mem.u32(point.addr() + 4),
@@ -2272,7 +2294,11 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
             ],
         );
     });
-    e.call(0x0045_1590, &args![1u32]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_1590,
+        crate::cell_refs::fields::write_u8_00451590(e, 1u8)
+    );
     if !typed_call!(
         crate::game_update::FAMILY,
         0x0045_1530,

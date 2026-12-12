@@ -93,9 +93,6 @@ const FORM_TYPE_15: u8 = 0x15;
 /// `TESActorBaseData` at +0x30).
 const FORM_TYPE_FACTION: u8 = 8;
 const ACTOR_BASE_DATA: u32 = 0x30;
-/// The default zone (`00546a90`), the cell's owner, global, rank and zone, the reference's world
-/// space and the world space's zone.
-const DEFAULT_ZONE: u32 = 0x0054_6a90;
 const CELL_OWNER: u32 = 0x0054_6a40;
 const CELL_GLOBAL: u32 = 0x0054_6aa0;
 const CELL_RANK: u32 = 0x0054_6ac0;
@@ -122,7 +119,13 @@ fn link_target(e: &mut Engine, link: u32) -> u32 {
 /// The zone unless it is none or the default zone.
 #[inline]
 fn own_zone(e: &mut Engine, zone: u32) -> bool {
-    zone != 0 && zone != e.call(DEFAULT_ZONE, &args![]).u32()
+    zone != 0
+        && zone
+            != typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_6a90,
+                crate::cell_refs::fields::read_u32_00546a90(e)
+            )
 }
 
 // Typed from 005673c0

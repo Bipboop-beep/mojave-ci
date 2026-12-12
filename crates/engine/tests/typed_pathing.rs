@@ -12472,10 +12472,6 @@ fn removal_listener_drop() {
     .inputs(&[Input::Word])
     .setup(|e, case| {
         stand_ins(e);
-        e.register(0x0055_4650, |e, a| {
-            log(e, 0x0055_4650, a[0]);
-            ret(0)
-        });
         let o = e.mem.alloc(0x10);
         e.mem.set_u32(o, case.word(0));
         vec![o]
@@ -12496,10 +12492,6 @@ fn removal_listener_scalar_delete() {
     .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 0xffff_fffe])])
     .setup(|e, case| {
         stand_ins(e);
-        e.register(0x0055_4650, |e, a| {
-            log(e, 0x0055_4650, a[0]);
-            ret(0)
-        });
         let o = e.mem.alloc(0x10);
         e.mem.set_u32(o, case.word(0));
         vec![o, case.word(1)]
@@ -13018,14 +13010,6 @@ fn obstacle_container_stubs(e: &mut Engine) {
         ret(0)
     });
     // The `InterfacedClass` base constructor and destructor of the queue.
-    e.register(0x0044_d7f0, |e, a| {
-        log(e, 0xd7f0, a[0]);
-        ret(0)
-    });
-    e.register(0x0044_b4b0, |e, a| {
-        log(e, 0xb4b0, a[0]);
-        ret(0)
-    });
 }
 
 /// A map in place at `m` (the `NiTMapBase` layout: vtable, bucket count, bucket array, count), its
@@ -13622,11 +13606,6 @@ fn om_deep_stubs(e: &mut Engine) {
         log(e, 0x006e_bc50, a[0]);
         ret(0)
     });
-    e.register(0x0055_2ba0, |_, _| ret(0x6a6a));
-    e.register(0x0055_2bb0, |e, a| {
-        log(e, 0x0055_2bb0, a[0]);
-        ret(0)
-    });
     // The reference array of `006c45e0`'s handled list.
     e.register(0x005e_04c0, |e, a| {
         log(e, 0x005e_04c0, a[0]);
@@ -13648,10 +13627,6 @@ fn om_deep_stubs(e: &mut Engine) {
     e.register(0x0061_f580, |e, a| {
         log(e, 0x0061_f580, a[0]);
         ret(a[0])
-    });
-    e.register(0x0055_4650, |e, a| {
-        log(e, 0x0055_4650, a[0]);
-        ret(0)
     });
     e.register(0x0090_5820, |e, a| {
         log(e, 0x0090_5820, a[0]);
@@ -62439,7 +62414,6 @@ fn navmeshrender_redraw() {
         e.register(0x0054_4c60, |_, _| ret(0u32));
         e.register(0x0054_ddd0, |_, _| ret(0x1000));
         e.register(0x0058_75a0, |_, _| ret(0u32));
-        e.register(0x0055_2ba0, |_, _| ret(0u32));
         let render = e.new_object::<NavMeshRender>();
         vec![render.addr()]
     })

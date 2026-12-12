@@ -56,7 +56,6 @@ const MENU_MODE_BYTE: u32 = 0x011d_b9f4;
 const DEFAULT_POINT: u32 = 0x011f_426c;
 const FROM_EULER_ANGLES_ZYX: u32 = 0x00a5_9780;
 const SET_ROTATE: u32 = 0x0043_fa80;
-const BSX_FLAGS_NAME: u32 = 0x0044_8a80;
 const BSX_FLAGS_CONSTRUCT: u32 = 0x00c4_2f70;
 const ADD_EXTRA_DATA: u32 = 0x00a5_bc40;
 const FLAGS_SET_519230: u32 = 0x0051_9230;
@@ -573,7 +572,11 @@ pub fn absorb_effect_start3_d(e: &mut Engine, this: Ptr) {
             crate::word_as(node)
         )
     );
-    let name = e.call(BSX_FLAGS_NAME, &[]).u32();
+    let name = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_8a80,
+        crate::cell_refs::fields::read_u32_00448a80(e)
+    );
     let node = member(e, this, 0x4c);
     let mut flags = typed_call!(
         crate::scene::FAMILY,
@@ -592,7 +595,11 @@ pub fn absorb_effect_start3_d(e: &mut Engine, this: Ptr) {
         } else {
             0
         };
-        let name = e.call(BSX_FLAGS_NAME, &[]).u32();
+        let name = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_8a80,
+            crate::cell_refs::fields::read_u32_00448a80(e)
+        );
         let node = member(e, this, 0x4c);
         e.call(ADD_EXTRA_DATA, &args![node, name, flags]);
     }

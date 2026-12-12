@@ -130,7 +130,6 @@ const DATA_HANDLER_POINTER: u32 = 0x011c_3f2c;
 /// The callees of `GetRefPersists` that have no native body, and a data handler that is not
 /// clearing its data.
 fn persistence_stand_ins(e: &mut Engine) {
-    e.register(0x0045_16b0, |_, _| ret(0));
     e.register(0x0047_1c20, |e, a| ret(e.mem.u32(a[0] + PERSIST_MASTER)));
     let handler = e.mem.alloc(0x620);
     e.mem.set_u8(handler + 0x61d, 0);
@@ -304,10 +303,6 @@ fn stand_ins(e: &mut Engine) {
             e.mem.set_u32(a[0] + 4 * i, a[1 + i as usize]);
         }
         ret(a[0])
-    });
-    e.register(0x0045_12a0, |e, a| {
-        e.mem.set_u8(a[0] + 0x26, a[1] as u8);
-        Ret::default()
     });
     e.register(0x0054_8880, counted::<ATTACHED>);
     e.register(0x005a_c750, counted::<ACTION_FLAGS>);
@@ -17240,7 +17235,6 @@ fn xo_calc_level_reference(e: &mut Engine, which: u32) -> u32 {
     if which == 0 {
         return 0;
     }
-    e.register(0x0054_6a90, |e, _| ret(e.mem.u32(XO_DEFAULT_ZONE)));
     e.register(0x0054_6c20, |e, a| ret(e.mem.u32(a[0] + 0x10)));
     e.register(0x0057_5d70, |_, _| ret(0));
     e.register(0x0052_6190, |_, _| ret(0x0b));

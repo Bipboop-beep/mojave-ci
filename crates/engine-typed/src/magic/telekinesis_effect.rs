@@ -49,10 +49,6 @@ const SLOT_COPY_DATA: u32 = 0x44;
 /// The process lists (`011e0e80`), `ProcessLists::AddTempEffect` (`00973fd0`, effect, `RET 4`)
 /// and `ProcessLists::FinishMagicShaderHitEffect` (`00974a50`, reference, shader, `RET 8`).
 const PROCESS_LISTS: u32 = 0x011e_0e80;
-/// The save/load singleton's byte at +0x80 (`008df040`), its numeric-id save (`00857a10`) and
-/// load (`00857aa0`) (address, size), and its block write (`008579b0`) and read (`008579e0`),
-/// thiscall, `RET 8`.
-const SAVE_LOAD_BYTE_AT_80: u32 = 0x008d_f040;
 const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 const SAVE_LOAD_WRITE: u32 = 0x0085_79b0;
@@ -904,7 +900,12 @@ pub fn tk_get_save_size(e: &mut Engine, this: Ptr, word: u32) -> u16 {
         .u16();
     let mut size = base.wrapping_add(4);
     let game = e.global::<u32>(SAVE_LOAD_GAME);
-    if e.call(SAVE_LOAD_BYTE_AT_80, &args![game]).u8() >= 0x40 {
+    if engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008d_f040,
+        crate::ai::fields::read_u8_008df040(e, crate::word_as(game))
+    ) >= 0x40
+    {
         size = size.wrapping_add(4).wrapping_add(4);
     }
     size
@@ -932,7 +933,12 @@ pub fn tk_save_game(e: &mut Engine, this: Ptr, word: u32) {
         e.call(SAVE_NUMERIC_ID, &args![game, id, 4u32]);
     });
     let game = e.global::<u32>(SAVE_LOAD_GAME);
-    if e.call(SAVE_LOAD_BYTE_AT_80, &args![game]).u8() >= 0x40 {
+    if engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008d_f040,
+        crate::ai::fields::read_u8_008df040(e, crate::word_as(game))
+    ) >= 0x40
+    {
         let game = e.global::<u32>(SAVE_LOAD_GAME);
         e.call(
             SAVE_LOAD_WRITE,
@@ -964,7 +970,12 @@ pub fn tk_load_game(e: &mut Engine, this: Ptr, word: u32) {
         set_field(e, this, REFERENCE, value);
     });
     let game = e.global::<u32>(SAVE_LOAD_GAME);
-    if e.call(SAVE_LOAD_BYTE_AT_80, &args![game]).u8() >= 0x40 {
+    if engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008d_f040,
+        crate::ai::fields::read_u8_008df040(e, crate::word_as(game))
+    ) >= 0x40
+    {
         let game = e.global::<u32>(SAVE_LOAD_GAME);
         e.call(
             SAVE_LOAD_READ,

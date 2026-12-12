@@ -479,9 +479,9 @@ pub fn fn_00644580(
 ) -> f32 {
     let hundred: f64 = e.global(HUNDRED_DOUBLE);
     let skill_fraction = (skill as f64 / hundred) as f32;
-    let block_chance = fn_00644640(e, style);
+    let block_chance = e.call(0x0064_4640, &engine_core::args![style]).u8() as i8;
     let block_chance_double = block_chance as f64;
-    let skill_base = fn_00644660(e, style);
+    let skill_base = e.call(0x0064_4660, &engine_core::args![style]).f32();
     let base_and_chance = skill_base as f64 + block_chance_double;
     let skill_mult = e.call(COMBAT_STYLE_BLOCK_SKILL_MULT, &args![style]).f64();
     let mut score = (skill_mult * skill_fraction as f64 + base_and_chance) as f32;
@@ -541,12 +541,12 @@ pub fn fn_00644680(
     let hundred: f64 = e.global(HUNDRED_DOUBLE);
     let skill_fraction = (skill as f64 / hundred) as f32;
     let recoil_stagger_bonus = if recoil_stagger {
-        x87_quiet(fn_00644790(e, style))
+        x87_quiet(e.call(0x0064_4790, &engine_core::args![style]).f32())
     } else {
         0.0
     };
     let unconscious_bonus = if unconscious {
-        x87_quiet(fn_006447b0(e, style))
+        x87_quiet(e.call(0x0064_47b0, &engine_core::args![style]).f32())
     } else {
         0.0
     };
@@ -564,14 +564,14 @@ pub fn fn_00644680(
         + hand_bonus as f64
         + skill_term as f64) as f32;
     let situation_mult = if attacking {
-        fn_006447d0(e, style)
+        e.call(0x0064_47d0, &engine_core::args![style]).f32()
     } else {
         e.call(COMBAT_STYLE_ATTACK_NO_ATTACK_MULT, &args![style])
             .f32()
     };
     score = (score as f64 * x87_quiet(situation_mult) as f64) as f32;
     let blocking_mult = if blocking {
-        x87_quiet(fn_006447f0(e, style))
+        x87_quiet(e.call(0x0064_47f0, &engine_core::args![style]).f32())
     } else {
         1.0
     };
@@ -646,13 +646,13 @@ pub fn fn_00644810(
         0.0
     };
     let unconscious_bonus = if unconscious {
-        x87_quiet(fn_00644930(e, style))
+        x87_quiet(e.call(0x0064_4930, &engine_core::args![style]).f32())
     } else {
         0.0
     };
-    let fatigue_base = fn_00644950(e, style) as f64;
+    let fatigue_base = e.call(0x0064_4950, &engine_core::args![style]).f32() as f64;
     let one_minus_fatigue = 1.0 - fatigue as f64;
-    let fatigue_mult = fn_00644970(e, style) as f64;
+    let fatigue_mult = e.call(0x0064_4970, &engine_core::args![style]).f32() as f64;
     let fatigue_term = (fatigue_mult * one_minus_fatigue + fatigue_base) as f32;
     chance = (((recoil_stagger_bonus as f64 + unconscious_bonus as f64) + fatigue_term as f64)
         + chance as f64) as f32;
@@ -697,10 +697,10 @@ pub fn fn_00644990(e: &mut Engine, style: Ptr, skill: i32, fatigue: f32, attacki
     let fatigue_term = fatigue_mult * one_minus_fatigue;
     let fatigue_base = e.call(COMBAT_STYLE_DODGE_FATIGUE_BASE, &args![style]).f64();
     let fatigue_part = (fatigue_base + fatigue_term) as f32;
-    let dodge_chance = fn_00644a30(e, style);
+    let dodge_chance = e.call(0x0064_4a30, &engine_core::args![style]).u8() as i8;
     let mut score = ((dodge_chance as f64 + speed as f64) + fatigue_part as f64) as f32;
     let situation_mult = if attacking {
-        fn_00644a50(e, style)
+        e.call(0x0064_4a50, &engine_core::args![style]).f32()
     } else {
         e.call(COMBAT_STYLE_DODGE_NO_ATTACK_MULT, &args![style])
             .f32()
@@ -817,7 +817,7 @@ pub fn fn_00644a70(
     }
     // 00644c28: the random section.
     let roll_a = (random(e) % 100) as f64 as f32;
-    let dodge_left_right_chance = fn_00644cc0(e, style);
+    let dodge_left_right_chance = e.call(0x0064_4cc0, &engine_core::args![style]).u8() as i8;
     if parity_even(x87_compare(roll_a as f64, dodge_left_right_chance as f64) & 0x41) {
         return result;
     }
@@ -1326,7 +1326,7 @@ pub fn fn_00646060(
     inventory_entry: Ptr,
     ammo_override: Ptr,
 ) -> f32 {
-    if !weapon.is_null() && fn_00646230(e, weapon) {
+    if !weapon.is_null() && e.call(0x0064_6230, &engine_core::args![weapon]).bool() {
         return 0.0;
     }
     let health_copy = x87_quiet(health_ratio);
@@ -2068,7 +2068,7 @@ pub fn combat_formulas_get_vats_chance_to_hit(
             }
         }
         if e.call(WEAPON_IS_THROWN_TYPE, &args![weapon]).bool() {
-            let range = fn_00646f50(e, weapon);
+            let range = e.call(0x0064_6f50, &engine_core::args![weapon]).f32();
             let thrown_mult = setting(e, SETTING_VATS_THROWN_WEAPON_RANGE_MULT);
             let max_range = range as f64 * thrown_mult as f64;
             if x87_compare(distance as f64, max_range) & 0x41 == 0 {
@@ -2139,8 +2139,10 @@ pub fn combat_formulas_get_vats_chance_to_hit(
                 );
             }
         } else {
-            if e.call(WEAPON_IS_GUN_TYPE_3_TO_9, &args![weapon]).bool() && fn_00647790(e, weapon) {
-                let range = fn_00646f50(e, weapon);
+            if e.call(WEAPON_IS_GUN_TYPE_3_TO_9, &args![weapon]).bool()
+                && e.call(0x0064_7790, &engine_core::args![weapon]).bool()
+            {
+                let range = e.call(0x0064_6f50, &engine_core::args![weapon]).f32();
                 if x87_compare(distance as f64, range as f64) & 0x41 == 0 {
                     return 0.0;
                 }

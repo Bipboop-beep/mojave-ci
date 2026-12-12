@@ -53,7 +53,6 @@ const VECTOR_BEGIN: u32 = 0x0044_a170;
 const MAKE_ITERATOR: u32 = 0x0065_ded0;
 const ITERATORS_DIFFER: u32 = 0x0065_dfd0;
 const ITERATOR_OWNER: u32 = 0x0060_b980;
-const ITERATOR_BASE_CONSTRUCT: u32 = 0x0044_dee0;
 /// `_invalid_parameter_noinfo` (no words; it reports and comes back).
 const INVALID_PARAMETER: u32 = 0x00ec_7c56;
 /// `operator new` (cdecl: the size) and `operator delete` (cdecl: the block).
@@ -393,7 +392,11 @@ pub fn iterator_construct(e: &mut Engine, this: Ptr) -> Ptr {
 /// The checked iterator's base constructor (`thiscall`): the iterator base's (`0044dee0`).
 /// Answers `this`.
 pub fn iterator_base_construct(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(ITERATOR_BASE_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0044_dee0,
+        crate::forms::fields::construct_zero_word(e, crate::word_as(this))
+    );
     this
 }
 

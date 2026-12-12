@@ -42,8 +42,6 @@ const UNPACK_TEXTURE_SWAP: u32 = 0x0048_a7b0;
 const LOAD_TEXTURE_CHUNK: u32 = 0x0048_e3d0;
 /// The message icon's loader.
 const LOAD_MESSAGE_ICON: u32 = 0x0047_a290;
-/// `006ecd40`: stores its argument at +4.
-const SET_WORD_4: u32 = 0x006e_cd40;
 /// `TESScriptableForm::InitItem`.
 const SCRIPTABLE_INIT_ITEM: u32 = 0x0048_cd90;
 /// `BGSDestructibleObjectForm::LoadChunk`.
@@ -273,7 +271,15 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             CHUNK_SCRI => {
                 let script = read_chunk_word(e, file);
                 let scriptable = object.wrapping_add(SCRIPTABLE_OFFSET);
-                e.call(SET_WORD_4, &args![scriptable, script]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x006e_cd40,
+                    crate::ai::fields::write_u32_006ecd40(
+                        e,
+                        crate::word_as(scriptable),
+                        crate::word_as(script)
+                    )
+                );
                 e.call(SCRIPTABLE_INIT_ITEM, &args![scriptable, this]);
             }
             CHUNK_DEST | CHUNK_DSTD => {

@@ -74,7 +74,7 @@ pub fn fn_009d8c00(_e: &mut Engine, _this: Ptr) -> u32 {
 /// destructor `009d8c40`, then `operator delete` when bit 0 of `flags` is set. Returns
 /// `this`.
 pub fn fn_009d8c10(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_009d8c40(e, this);
+    e.call(0x009d_8c40, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }
@@ -92,8 +92,15 @@ pub fn combat_procedure_search_shutdown(e: &mut Engine, this: Ptr) {
     let attacker = e.call(GET_ATTACKER, &args![this]).u32();
     let controller = e.mem.u32(me + 4);
     let group = e.call(CONTROLLER_GROUP, &args![controller]).u32();
-    if group != 0 && fn_009d8d20(e, Ptr::new(group)) == attacker {
-        fn_009d8d00(e, Ptr::new(group), 0);
+    if group != 0
+        && e.call(0x009d_8d20, &engine_core::args![Ptr::<()>::new(group)])
+            .u32()
+            == attacker
+    {
+        e.call(
+            0x009d_8d00,
+            &engine_core::args![Ptr::<()>::new(group), 0u32],
+        );
     }
     e.call(0x008b_3ab0, &args![attacker]);
     e.call(0x0099_6e40, &args![this]);
@@ -791,7 +798,9 @@ fn search_with_line_of_sight(e: &mut Engine, update: &SearchUpdate, location: u3
     let this = update.this;
     let attacker = update.attacker;
     let group = update.group;
-    let holder = fn_009d8d20(e, Ptr::new(group));
+    let holder = e
+        .call(0x009d_8d20, &engine_core::args![Ptr::<()>::new(group)])
+        .u32();
     if holder != 0 && holder != attacker {
         return;
     }
@@ -839,7 +848,10 @@ fn search_with_line_of_sight(e: &mut Engine, update: &SearchUpdate, location: u3
         e.call(0x006e_58d0, &args![request]);
         return;
     }
-    fn_009d8d00(e, Ptr::new(group), attacker);
+    e.call(
+        0x009d_8d00,
+        &engine_core::args![Ptr::<()>::new(group), attacker],
+    );
     update.start_with_setting(e, SEARCH_CHECK_DESTINATION_TIMER, 0x011c_ecc4);
     update.set_state(e, 3);
     update.start_with_setting(e, SEARCH_CHECK_DOOR_TIMER, 0x011c_e8f4);

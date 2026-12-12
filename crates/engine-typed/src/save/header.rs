@@ -26,8 +26,6 @@ const SAVE_LOAD_MANAGER: u32 = 0x011d_e134;
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
 const STRCMP: u32 = 0x0040_8b20;
 const FULL_HEADER_SIZE: u32 = 0x30;
-const SCREEN_NUMERATOR: u32 = 0x004d_c200;
-const SCREEN_DENOMINATOR: u32 = 0x004d_c1f0;
 const RATIO_LIMIT: u32 = 0x0101_de30;
 const PLAYER_NAME: u32 = 0x0055_d520;
 const GAME_NAME_SETTING: u32 = 0x011c_3cb4;
@@ -134,8 +132,16 @@ pub fn bgssaveloadheader_save_header(e: &mut Engine, file: Ptr) {
         );
         save_data(e, name_block, 0x40);
 
-        let numerator = e.call(SCREEN_NUMERATOR, &[]).i32();
-        let denominator = e.call(SCREEN_DENOMINATOR, &[]).i32();
+        let numerator = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004d_c200,
+            crate::cell_refs::fields::read_i32_004dc200(e)
+        );
+        let denominator = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004d_c1f0,
+            crate::cell_refs::fields::read_i32_004dc1f0(e)
+        );
         let ratio = x87_div(f64::from(numerator), f64::from(denominator));
         let limit: f64 = e.global(RATIO_LIMIT);
         let size = if ratio < limit {
@@ -214,8 +220,16 @@ pub fn bgssaveloadheader_save_header(e: &mut Engine, file: Ptr) {
                 )
                 .u32();
         } else {
-            let numerator = e.call(SCREEN_NUMERATOR, &[]).i32();
-            let denominator = e.call(SCREEN_DENOMINATOR, &[]).i32();
+            let numerator = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004d_c200,
+                crate::cell_refs::fields::read_i32_004dc200(e)
+            );
+            let denominator = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004d_c1f0,
+                crate::cell_refs::fields::read_i32_004dc1f0(e)
+            );
             let ratio = x87_store32(x87_div(f64::from(numerator), f64::from(denominator)));
             let height = e.mem.i32(base + FRAME_HEIGHT);
             let product = x87_mul(f64::from(height), x87_m32(ratio));
@@ -574,7 +588,15 @@ pub fn fn_0084dab0(e: &mut Engine, file: Ptr, entry: Ptr) {
                     )
                 );
                 let size = e.mem.u32(header_size);
-                e.call(0x0040_e500, &args![entry, size]);
+                typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_e500,
+                    crate::magic::fields::write_u32_0040e500(
+                        e,
+                        crate::word_as(entry),
+                        crate::word_as(size)
+                    )
+                );
                 if size == FULL_HEADER_SIZE {
                     let current = typed_call!(
                         FAMILY,
@@ -671,7 +693,15 @@ pub fn fn_0084dab0(e: &mut Engine, file: Ptr, entry: Ptr) {
                         0u32
                     )
                 );
-                e.call(0x0041_fd00, &args![entry, text]);
+                typed_call!(
+                    crate::magic::FAMILY,
+                    0x0041_fd00,
+                    crate::magic::fields::non_actor_magic_caster_set_current_spell(
+                        e,
+                        crate::word_as(entry),
+                        crate::word_as(text)
+                    )
+                );
                 let text = typed_call!(
                     crate::save::FAMILY,
                     0x0086_49a0,
@@ -725,7 +755,15 @@ pub fn fn_0084dab0(e: &mut Engine, file: Ptr, entry: Ptr) {
                         0u32
                     )
                 );
-                e.call(0x0098_4f60, &args![entry, text]);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x0098_4f60,
+                    crate::ai::fields::write_u32_00984f60(
+                        e,
+                        crate::word_as(entry),
+                        crate::word_as(text)
+                    )
+                );
                 let width_value = e.mem.u32(width);
                 typed_call!(
                     crate::forms::FAMILY,

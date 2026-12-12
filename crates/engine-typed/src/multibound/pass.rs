@@ -27,7 +27,6 @@ const FRAME_SIZE: u32 = PROCESS_SIZE + 12;
 /// frustum set-up is the culling family's), and the address of its planes (`005d8a70`; a word pushed
 /// before it stays as the next call's last).
 const PROCESS_CONSTRUCT: u32 = 0x00a6_9400;
-const PROCESS_SET_CAMERA: u32 = 0x0041_fd00;
 const PROCESS_PLANES: u32 = 0x005d_8a70;
 /// `uGridsToLoad`, the loaded grid's side.
 const SETTING_GRIDS_TO_LOAD: u32 = 0x011c_63cc;
@@ -48,7 +47,6 @@ const GRAPH_TRACKED: u32 = 0x0041_3f40;
 const NI_POINTER_CONSTRUCT: u32 = 0x0063_3c90;
 /// The shadow scene node's candidate (`00b5f170`, `thiscall(scene, object, word, planes, flag)`).
 const ADD_CANDIDATE: u32 = 0x00b5_f170;
-const OBJECT_ITEMS_B: u32 = 0x0051_4f30;
 
 /// The portal graph's held object (`0056c7f0`), the queue's emptiness (`0076b610`), `NiPointer`'s
 /// assignment and copy (`0066b0d0`, `00559a40`) and the object behind
@@ -314,7 +312,15 @@ pub fn add(e: &mut Engine, this: Ptr<TES>, camera: u32) {
         let process = process.addr();
         let position = process.wrapping_add(PROCESS_SIZE);
         e.call(PROCESS_CONSTRUCT, &args![process, 0u32]);
-        e.call(PROCESS_SET_CAMERA, &args![process, camera]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0041_fd00,
+            crate::magic::fields::non_actor_magic_caster_set_current_spell(
+                e,
+                crate::word_as(process),
+                crate::word_as(camera)
+            )
+        );
         let frustum = typed_call!(
             draw::FAMILY,
             0x0045_bbe0,
@@ -722,13 +728,21 @@ fn release_queued(e: &mut Engine, held: u32) {
         }
     });
     let object = pointer_at(e, held);
-    let list = e.call(OBJECT_ITEMS_B, &args![object]).u32();
+    let list = typed_call!(
+        crate::forms::FAMILY,
+        0x0051_4f30,
+        crate::forms::fields::member_address_00514f30(e, crate::word_as(object))
+    );
     e.with_stack(4, |e, position| {
         let start = pointer_at(e, list);
         e.mem.set_u32(position.addr(), start);
         while e.mem.u32(position.addr()) != 0 {
             let object = pointer_at(e, held);
-            let list = e.call(OBJECT_ITEMS_B, &args![object]).u32();
+            let list = typed_call!(
+                crate::forms::FAMILY,
+                0x0051_4f30,
+                crate::forms::fields::member_address_00514f30(e, crate::word_as(object))
+            );
             let address = typed_call!(
                 crate::scene::FAMILY,
                 0x0057_cbe0,

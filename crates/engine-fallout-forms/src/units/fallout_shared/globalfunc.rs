@@ -2492,10 +2492,9 @@ pub fn remove_editor_markers(e: &mut Engine, node: Ptr) -> bool {
                 // arguments) is the slot call's second word: slot 0x90 pops two (`RET 8`,
                 // `NiDefaultAVObjectPalette::SetAVObject` 00a2ee40), the name the getter
                 // answers and a null object, which removes that name.
-                let getters: [fn(&mut Engine) -> u32; 4] =
-                    [fn_004b5f60, fn_004b5f70, fn_004b5f80, fn_004b5f90];
-                for getter in getters {
-                    let value = getter(e);
+                const GETTERS: [u32; 4] = [0x004b_5f60, 0x004b_5f70, 0x004b_5f80, 0x004b_5f90];
+                for getter in GETTERS {
+                    let value = e.call(getter, &[]).u32();
                     let controller: u32 = e.global(MARKER_CONTROLLER);
                     e.vcall(controller, 0x90, &args![value, 0u32]);
                 }
@@ -3590,7 +3589,7 @@ pub fn ni_t_map_vertex_dist_scalar_deleting_destructor(
     this: Ptr<NiTMap>,
     flags: u32,
 ) -> Ptr<NiTMap> {
-    fn_004b9cd0(e, this);
+    e.call(0x004b_9cd0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -3807,7 +3806,7 @@ pub fn ni_t_map_base_vertex_dist_scalar_deleting_destructor(
     this: Ptr<NiTMap>,
     flags: u32,
 ) -> Ptr<NiTMap> {
-    fn_004b9d30(e, this);
+    e.call(0x004b_9d30, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

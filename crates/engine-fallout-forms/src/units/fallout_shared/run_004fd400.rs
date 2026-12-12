@@ -35,7 +35,7 @@ pub fn fn_004fd440(e: &mut Engine, this: Ptr, reference: u32) {
     if reference == 0 {
         return;
     }
-    let kind = fn_004fd4f0(e, this);
+    let kind = e.call(0x004f_d4f0, &engine_core::args![this]).u32();
     if kind == 0x40000 || kind == 0x0010_0000 {
         e.call(0x0050_fbf0, &args![this, reference]);
         return;

@@ -69,7 +69,6 @@ const CALLEES: &[u32] = &[
     0x0056_9060,
     0x0055_d520,
     0x005a_6150,
-    0x005d_43c0,
     0x0060_08f0,
     0x0061_55c0,
     0x0061_6a60,
@@ -478,7 +477,6 @@ fn script_get_actor_crime_player_enemy_condition_function_is_the_translation() {
         world(e);
         set_trace(e, case.word(3) != 0);
         set_slot(e, 0x100, case.word(0));
-        set_answer(e, 0x005d_43c0, EXTRA);
         set_answer(e, 0x0041_cf00, if case.word(1) != 0 { OBJECT } else { 0 });
         let crime = if case.word(2) != 0 { 1 } else { 0 };
         e.mem.set_u32(OBJECT, crime);

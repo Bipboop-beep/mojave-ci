@@ -182,6 +182,7 @@ fn check_stage(d: Diff) {
 fn check_global(d: Diff, global: u32) {
     const STORAGE: u32 = 0x010b_7f08;
     d.common()
+        .family(&engine_typed::havok::HAVOK)
         .family(&speedtree::SPEEDTREE)
         .family(&draw_f::DRAW_F)
         .family(&forms::FORMS)
@@ -214,7 +215,6 @@ fn check_global(d: Diff, global: u32) {
                 0x00b6_0420,
                 0x00b7_fbe0,
                 0x00c4_6420,
-                0x00cb_f1a0,
                 0x00aa_4060,
             ] {
                 e.register(callee, |_, _| ret(0));

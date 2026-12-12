@@ -64,7 +64,7 @@ const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// destructor body (`00983130`), then `operator delete` when bit 0 of
 /// `flags` is set. Returns `this`.
 pub fn combat_cover_map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00983130(e, this);
+    e.call(0x0098_3130, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -545,7 +545,7 @@ pub fn fn_00982ff0(e: &mut Engine, this: Ptr, owner: u32, second: u32) -> bool {
 /// engine map): [`fn_00982d10`], then `operator delete` when bit 0 of
 /// `flags` is set. Returns `this`.
 pub fn fn_00983250(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00982d10(e, this);
+    e.call(0x0098_2d10, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -568,7 +568,10 @@ fn location_for(e: &mut Engine, this: Ptr, second: u32) -> u32 {
             };
             e.mem.set_u32(out.addr(), location);
             let flag = e.call(SECOND_FLAG, &args![second]).u8();
-            fn_00983400(e, Ptr::new(location), flag);
+            e.call(
+                0x0098_3400,
+                &engine_core::args![Ptr::<()>::new(location), flag],
+            );
             let key = e.mem.u32(second + 0x68);
             e.call(MAP_SET_AT, &args![this, key, location]);
         }
@@ -707,7 +710,7 @@ pub fn fn_009835d0(
 /// destructor (Xbox PDB): [`fn_00983820`], then `operator delete` when bit 0
 /// of `flags` is set. Returns `this`.
 pub fn ni_t_map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00983820(e, this);
+    e.call(0x0098_3820, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -729,7 +732,7 @@ pub fn fn_009836d0(e: &mut Engine, this: Ptr) -> Ptr {
 /// (Xbox PDB): [`fn_00983700`], then `operator delete` when bit 0 of
 /// `flags` is set. Returns `this`.
 pub fn bs_simple_array_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00983700(e, this);
+    e.call(0x0098_3700, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -741,7 +744,7 @@ pub fn bs_simple_array_scalar_deleting_destructor(e: &mut Engine, this: Ptr, fla
 /// deleting destructor (Xbox PDB): [`fn_00983880`], then `operator delete`
 /// when bit 0 of `flags` is set. Returns `this`.
 pub fn ni_t_map_base_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00983880(e, this);
+    e.call(0x0098_3880, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

@@ -75,7 +75,7 @@ pub fn fn_006154b0(e: &mut Engine, this: Ptr) {
 /// `this`, then frees `this` with `00401030` when bit 0 of `flags` is set.
 /// Returns `this`. `__thiscall`, `RET 4`. The engine map gives it no name.
 pub fn fn_00615480(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_006154b0(e, this);
+    e.call(0x0061_54b0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }
@@ -303,7 +303,10 @@ fn change_reputation(e: &mut Engine, this: Ptr, which: i32, amount: ChangeAmount
                 fn_006155f0(e, this);
             } else {
                 let player = e.global::<u32>(PLAYER);
-                fn_006159e0(e, Ptr::new(player), this.addr());
+                e.call(
+                    0x0061_59e0,
+                    &engine_core::args![Ptr::<()>::new(player), this.addr()],
+                );
             }
         }
     });

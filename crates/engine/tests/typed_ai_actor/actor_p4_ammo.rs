@@ -322,11 +322,6 @@ fn stand_ins(e: &mut Engine) {
         e.mem.set_u32(a[0] + 8, a[1]);
         ret(a[0])
     });
-    e.register(0x006e_cd40, |e, a| {
-        log_words(e, 0x2f, a);
-        e.mem.set_u32(a[0] + 4, a[1]);
-        ret(0)
-    });
     // The weapon's regeneration rate (`ST0`).
     e.register(0x0070_9430, |e, a| {
         log_words(e, 0x3d, a);

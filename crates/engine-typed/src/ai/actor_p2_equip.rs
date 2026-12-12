@@ -100,11 +100,9 @@ const MAGIC_TARGET: u32 = 0x94;
 
 /// Callees by address.
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
-const EXTRA_LIST_OF: u32 = 0x005d_43c0;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const CREATE_MESSAGE: u32 = 0x0040_3df0;
 const CREATE_MESSAGE_ALT: u32 = 0x004c_69f0;
-const BIPED_IS_POWER_ARMOR: u32 = 0x0048_0d10;
 const EXTRA_LIST_CAN_NOT_WEAR: u32 = 0x0041_8b10;
 const INVENTORY_CHANGES_OF: u32 = 0x004b_f220;
 const BIPED_MODEL_OF: u32 = 0x0048_0db0;
@@ -130,7 +128,6 @@ const PLAYER_STATE_SET: u32 = 0x005c_4210;
 const FURNITURE_CAN_SIT_ON: u32 = 0x0050_93f0;
 const FURNITURE_CAN_SLEEP_ON: u32 = 0x0050_9420;
 const MARKER_ANGLE: u32 = 0x0056_8650;
-const MARKER_NUMBER: u32 = 0x0050_94b0;
 const FURNITURE_MARKER_TARGET_OFFSET: u32 = 0x0050_9920;
 const MATRIX_MAKE_ROTATION: u32 = 0x004a_0c90;
 const SET_MARKER_USED: u32 = 0x0056_8020;
@@ -168,7 +165,11 @@ fn signed(word: u32) -> i32 {
 
 /// The reference's extra data list (`005d43c0`, by address).
 fn extra_list(e: &mut Engine, reference: u32) -> u32 {
-    e.call(EXTRA_LIST_OF, &args![reference]).u32()
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(reference))
+    )
 }
 
 /// Whether the combat object answers its test (`0047c850`, the draw family's: false).
@@ -501,8 +502,14 @@ pub fn equip_object(
         ) == 0
         && form != 0
         && form_type(e, form) == ARMOR
-        && e.call(BIPED_IS_POWER_ARMOR, &args![form.wrapping_add(0x70)])
-            .bool()
+        && typed_call!(
+            crate::forms::FAMILY,
+            0x0048_0d10,
+            crate::forms::fields::tes_biped_model_form_is_power_armor(
+                e,
+                crate::word_as(form.wrapping_add(0x70))
+            )
+        )
     {
         show_message(e, CREATE_MESSAGE, POWER_ARMOR_MESSAGE, MESSAGE_ICON);
         return;
@@ -884,7 +891,11 @@ pub fn put_in_chair_bed_quick(
         0x0056_7400,
         crate::cell_refs::refr_ownership::scale(e, crate::word_as(actor))
     );
-    let marker_number = e.call(MARKER_NUMBER, &args![at]).u32();
+    let marker_number = u32::from(typed_call!(
+        crate::forms::FAMILY,
+        0x0050_94b0,
+        crate::forms::fields::read_u8_005094b0(e, crate::word_as(at))
+    ));
     e.with_stack(0x60, |e, frame| {
         let matrix = frame.addr();
         let offset = matrix + 0x30;
@@ -959,7 +970,11 @@ pub fn put_in_chair_bed_quick(
                 )
             );
         }
-        let marker_number = e.call(MARKER_NUMBER, &args![at]).u32();
+        let marker_number = u32::from(typed_call!(
+            crate::forms::FAMILY,
+            0x0050_94b0,
+            crate::forms::fields::read_u8_005094b0(e, crate::word_as(at))
+        ));
         let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
         let height = e
             .call(FURNITURE_MARKER_HEIGHT, &args![form, marker_number])

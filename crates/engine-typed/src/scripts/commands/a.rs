@@ -30,8 +30,6 @@ const GET_ALERT_CONDITION: u32 = 0x005a_0260;
 /// number as a `double`.
 const STORE_WHOLE_NUMBER: u32 = 0x005a_4340;
 
-/// `this + 0x44`: the extra data list of a reference.
-const EXTRA_DATA_LIST: u32 = 0x005d_43c0;
 /// `TESObjectREFR::GetMapMarkerData` (Xbox PDB), `thiscall`.
 const GET_MAP_MARKER_DATA: u32 = 0x0056_9060;
 /// `MapMarkerData::GetVisible` (Xbox PDB), `thiscall`.
@@ -263,7 +261,11 @@ pub fn fn_005c9790(e: &mut Engine, a: ScriptArgs) -> bool {
     if look == 0 {
         let process = saved_acquire_object(e, actor);
         e.vcall(process, 0x62c, &args![target]);
-        let extra_list = e.call(EXTRA_DATA_LIST, &args![actor]).u32();
+        let extra_list = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+        );
         typed_call!(
             crate::extra_data::FAMILY,
             0x0041_9dc0,
@@ -312,7 +314,11 @@ pub fn fn_005c98e0(e: &mut Engine, a: ScriptArgs) -> bool {
     if actor == 0 {
         return true;
     }
-    let extra_list = e.call(EXTRA_DATA_LIST, &args![actor]).u32();
+    let extra_list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+    );
     typed_call!(
         crate::extra_data::FAMILY,
         0x0041_9dc0,

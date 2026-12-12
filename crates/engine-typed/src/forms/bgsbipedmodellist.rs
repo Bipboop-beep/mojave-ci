@@ -52,9 +52,6 @@ const CHUNK_BIPL: u32 = 0x4c50_4942;
 /// The `BaseFormComponent` and `BGSBipedModelList` type descriptors (`01183040`, `011868b0`).
 const TYPE_BASE_FORM_COMPONENT: u32 = 0x0118_3040;
 const TYPE_BGS_BIPED_MODEL_LIST: u32 = 0x0118_68b0;
-/// `006ecd40` (`ECX` = object, `RET 4`): stores its argument at +4 (the engine map names it
-/// `CombatProcedureAttackMelee::Initialize`, a folded body).
-const SET_WORD_4: u32 = 0x006e_cd40;
 
 /// `__RTDynamicCast` of `other` from `BaseFormComponent` to `BGSBipedModelList`.
 fn cast_to_biped_model_list(e: &mut Engine, other: Ptr) -> u32 {
@@ -214,7 +211,11 @@ pub fn bgs_biped_model_list_copy_component(e: &mut Engine, this: Ptr, other: Ptr
         return;
     }
     let list = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, cast));
-    e.call(SET_WORD_4, &args![this, list]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x006e_cd40,
+        crate::ai::fields::write_u32_006ecd40(e, crate::word_as(this), crate::word_as(list))
+    );
 }
 
 // Typed from 00474fc0

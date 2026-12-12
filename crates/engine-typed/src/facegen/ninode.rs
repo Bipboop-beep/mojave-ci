@@ -100,7 +100,6 @@ const FRAME_TIME: u32 = 0x0084_d030;
 /// (`008d8660`, folded) and the distance switch (`00653e50`).
 const POINT_DIFFERENCE: u32 = 0x0043_9ef0;
 const POINT_LENGTH: u32 = 0x0045_7990;
-const BYTE_AT_E0: u32 = 0x008d_8660;
 const DISTANCE_SWITCH: u32 = 0x0065_3e50;
 /// The 10.0 the limits are widened by (float, `01017b78`) and the 0.0 the frame time is compared
 /// with (double, `01012060`).
@@ -111,7 +110,6 @@ const ZERO: u32 = 0x0101_2060;
 /// `011e0e80`), the player (`011dea3c`), the actor's process type (`00931850`), the facegen
 /// coordinate cycle (`00652510`), `Interface::IsInMenuMode` (`00702360`).
 const IS_APP_CULLED: u32 = 0x0045_6610;
-const NODE_TEST_9D7C60: u32 = 0x009d_7c60;
 const NODE_TEST_4F0140: u32 = 0x004f_0140;
 const PARENT: u32 = 0x0096_11e0;
 const EYE_TRACKING: u32 = 0x0064_be40;
@@ -407,13 +405,27 @@ pub fn distance_switch(e: &mut Engine, this: Ptr, mode: u32) {
         let distance = x87_load32(x87_store32(e.call(POINT_LENGTH, &args![vector]).f64()));
         let far = typed_call!(FAMILY, 0x0066_33d0, far_distance(e));
         let wide = x87_add(far, x87_m32(ten));
-        if (distance > wide && e.call(BYTE_AT_E0, &args![this]).u8() == 0) || mode == 0 {
+        if (distance > wide
+            && typed_call!(
+                crate::ai::FAMILY,
+                0x008d_8660,
+                crate::ai::fields::middle_high_process_get_idle_done_once(e, crate::word_as(this))
+            ) == 0)
+            || mode == 0
+        {
             e.call(DISTANCE_SWITCH, &args![this, 0u32]);
             return;
         }
         let far = typed_call!(FAMILY, 0x0066_33d0, far_distance(e));
         let narrow = x87_sub(far, x87_m32(ten));
-        if (distance < narrow && e.call(BYTE_AT_E0, &args![this]).u8() != 0) || mode == 1 {
+        if (distance < narrow
+            && typed_call!(
+                crate::ai::FAMILY,
+                0x008d_8660,
+                crate::ai::fields::middle_high_process_get_idle_done_once(e, crate::word_as(this))
+            ) != 0)
+            || mode == 1
+        {
             e.call(DISTANCE_SWITCH, &args![this, 1u32]);
         }
     });
@@ -541,7 +553,11 @@ pub fn update_morphing(e: &mut Engine, this: Ptr, update: u32) {
     let data = animation_data(e, node);
     e.vcall(data, SLOT_DATA_D4, &[]);
     if typed_call!(FAMILY, 0x0066_3a30, distance_switch_setting(e)) != 0
-        && !e.call(NODE_TEST_9D7C60, &args![this]).bool()
+        && !(typed_call!(
+            crate::ai::FAMILY,
+            0x009d_7c60,
+            crate::ai::fields::read_u8_009d7c60(e, crate::word_as(this))
+        ) != 0)
         && x87_load32(e.mem.u32(update)) > e.mem.f64(ZERO)
     {
         typed_call!(FAMILY, 0x0066_3450, distance_switch(e, this, 0xffff_ffff));

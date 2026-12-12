@@ -114,12 +114,9 @@ const IN_WATER: u32 = 0x14c;
 const MOVER: u32 = 0x190;
 const SIT_SLEEP_STATE: u32 = 0x1ac;
 
-/// Callees by address: the parts of `Actor` that hold a seam or can be overridden, and the rest.
-const EXTRA_DATA_LIST: u32 = 0x005d_43c0;
 const ACTOR_SET_MOVE_MODE: u32 = 0x008b_39f0;
 const ACTOR_BLOCKED_TEST: u32 = 0x0043_7bd0;
 const TRIGGER_FOLLOWER_BARK: u32 = 0x008d_5cb0;
-const PLAYER_TEST_0X524D10: u32 = 0x0052_4d10;
 const PLAYER_UPDATE_0X952290: u32 = 0x0095_2290;
 const CONTROLLER_SET_0X520: u32 = 0x0088_b0a0;
 const CONTROLLER_FLAG_0X88B0C0: u32 = 0x0088_b0c0;
@@ -128,7 +125,6 @@ const SET_VELOCITY_MODIFIER: u32 = 0x00c6_d4d0;
 const GET_RELEVANT_WATER_HEIGHT: u32 = 0x0057_b0a0;
 const CELL_GET_WATER_TYPE: u32 = 0x0054_7770;
 const WATER_FORM_GET_DANGEROUS: u32 = 0x0058_0060;
-const WATER_TYPE_COUNT: u32 = 0x0077_8950;
 const SWIM_BREATH_TIME: u32 = 0x0064_8a10;
 const DAMAGE_RATE: u32 = 0x0064_8a50;
 const ANIMATION_ENTRY_TEST_0X4937E0: u32 = 0x0049_37e0;
@@ -235,7 +231,11 @@ fn indexed_float(e: &mut Engine, base: u32, index: u32) -> u32 {
 
 /// The actor's extra data list (`005d43c0`).
 fn extra_list(e: &mut Engine, actor: u32) -> u32 {
-    e.call(EXTRA_DATA_LIST, &args![actor]).u32()
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+    )
 }
 
 /// The empty call `00483710` (a profiling scope's or a sound handle's end).
@@ -908,7 +908,13 @@ fn start_weapon_attack_sound(e: &mut Engine, f: &Frame) {
             crate::forms::run_005e::map_sound_flags(e, crate::word_as(word))
         );
         let mut flags: u32 = if actor != f.player { 2 } else { 0x0800_0001 };
-        if actor == f.player && !e.call(PLAYER_TEST_0X524D10, &args![f.player]).bool() {
+        if actor == f.player
+            && !(typed_call!(
+                crate::forms::FAMILY,
+                0x0052_4d10,
+                crate::forms::fields::read_u8_00524d10(e, crate::word_as(f.player))
+            ) != 0)
+        {
             flags |= 0x4_0000;
         }
         flags |= 0x1_0000;
@@ -1385,7 +1391,13 @@ fn controller_mode_step(
     let controller = f.controller;
     let value_at = if creature {
         CONTROLLER_VALUE_CREATURE
-    } else if actor == player && !e.call(PLAYER_TEST_0X524D10, &args![player]).bool() {
+    } else if actor == player
+        && !(typed_call!(
+            crate::forms::FAMILY,
+            0x0052_4d10,
+            crate::forms::fields::read_u8_00524d10(e, crate::word_as(player))
+        ) != 0)
+    {
         CONTROLLER_VALUE_PLAYER
     } else {
         CONTROLLER_VALUE_OTHER
@@ -1708,7 +1720,12 @@ fn water_effects(e: &mut Engine, f: &Frame, in_water: bool, wading: bool, creatu
     if kind == 0 {
         return;
     }
-    let layers = e.call(WATER_TYPE_COUNT, &args![kind]).i32();
+    let layers = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::interface::FAMILY,
+        0x0077_8950,
+        crate::interface::fields::read_u32_00778950(e, crate::word_as(kind))
+    ))
+    .i32();
     if layers <= 0 {
         return;
     }

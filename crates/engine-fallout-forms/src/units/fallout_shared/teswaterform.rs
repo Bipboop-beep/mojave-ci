@@ -272,7 +272,7 @@ pub fn fn_0057ef10(e: &mut Engine, this: Ptr<TESWaterForm>) {
         STRING_SET,
         &args![this.byte_add(WATER_MATERIAL_ID), 0u32, 0u32],
     );
-    let data = fn_0057eef0(e, this);
+    let data: Ptr = e.call(0x0057_eef0, &engine_core::args![this]).ptr();
     e.call(0x0057_e9c0, &args![data]);
     for i in 0..3 {
         e.mem
@@ -829,8 +829,8 @@ pub fn fn_0057fde0(e: &mut Engine, this: Ptr<TESWaterForm>, source: u32) {
     e.set(this, TESWaterForm::cFlags, flags);
     let alpha = e.get(other_form, TESWaterForm::cAlpha);
     e.set(this, TESWaterForm::cAlpha, alpha);
-    let from = fn_0057eef0(e, other_form);
-    let to = fn_0057eef0(e, this);
+    let from: Ptr = e.call(0x0057_eef0, &engine_core::args![other_form]).ptr();
+    let to: Ptr = e.call(0x0057_eef0, &engine_core::args![this]).ptr();
     e.call(MEMCPY, &args![to, from, 0xc4u32]);
     let word = e.call(SNAM_GET, &args![other]).u32();
     e.call(SNAM_STORE, &args![this, word]);
@@ -898,8 +898,8 @@ pub fn fn_0057ff10(e: &mut Engine, this: Ptr<TESWaterForm>, other: u32) -> bool 
     if e.get(this, TESWaterForm::cAlpha) != e.get(other_form, TESWaterForm::cAlpha) {
         return true;
     }
-    let theirs = fn_0057eef0(e, other_form);
-    let own = fn_0057eef0(e, this);
+    let theirs: Ptr = e.call(0x0057_eef0, &engine_core::args![other_form]).ptr();
+    let own: Ptr = e.call(0x0057_eef0, &engine_core::args![this]).ptr();
     if e.call(MEMCMP, &args![own, theirs, 0xc4u32]).u32() != 0 {
         return true;
     }

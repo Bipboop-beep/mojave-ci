@@ -966,7 +966,7 @@ pub fn fn_0096c7c0(e: &mut Engine, this: Ptr) {
 /// `operator delete(this)` (`00401030`) when bit 0 of `flags` is set.
 /// Returns `this`.
 pub fn fn_0096af60(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0096ad00(e, this);
+    e.call(0x0096_ad00, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }

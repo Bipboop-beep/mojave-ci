@@ -27,8 +27,6 @@ const SAVE_SKIP: u32 = 0x0085_7bd0;
 const SAVE_FORM_ID: u32 = 0x0085_7a10;
 const LOAD_FORM_ID: u32 = 0x0085_7aa0;
 const SAVE_USES_BLOCKS: u32 = 0x0086_2110;
-const SAVE_RECORD_READ: u32 = 0x004f_d3c0;
-const SAVE_BYTE_80: u32 = 0x008d_f040;
 const SAVE_DIAGNOSTICS_OBJECT: u32 = 0x011d_e4e8;
 const TYPE_DESCRIPTOR_FORM: u32 = 0x0118_3028;
 const TYPE_DESCRIPTOR_IDLE_FORM: u32 = 0x0118_6a18;
@@ -391,7 +389,11 @@ pub fn idle_load(
             if e.call(SAVE_USES_BLOCKS, &args![save]).bool() {
                 e.call(SAVE_READ, &args![save, tag, 4u32]);
                 if e.mem.u32(tag) != SAVE_BLOCK_TAG {
-                    let record = e.call(SAVE_RECORD_READ, &args![save]).u32();
+                    let record = typed_call!(
+                        crate::forms::FAMILY,
+                        0x004f_d3c0,
+                        crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(save))
+                    );
                     if record != 0 {
                         let record_id = e.mem.u32(record);
                         let kind = form_by_id(e, record_id);
@@ -411,7 +413,11 @@ pub fn idle_load(
                             ],
                         );
                     } else {
-                        let version = e.call(SAVE_BYTE_80, &args![save]).u8() as u32;
+                        let version = typed_call!(
+                            crate::ai::FAMILY,
+                            0x008d_f040,
+                            crate::ai::fields::read_u8_008df040(e, crate::word_as(save))
+                        ) as u32;
                         e.call(
                             LOG,
                             &args![LOG_LOAD_NO_BLOCK, SOURCE_FILE, 0x121cu32, version],
@@ -469,7 +475,11 @@ pub fn idle_load(
         });
         if e.call(SAVE_USES_BLOCKS, &args![save]).bool() {
             let end = word_at_14(e, save);
-            let record = e.call(SAVE_RECORD_READ, &args![save]).u32();
+            let record = typed_call!(
+                crate::forms::FAMILY,
+                0x004f_d3c0,
+                crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(save))
+            );
             let expected = (length as u32).wrapping_add(block_start);
             if record != 0 {
                 let record_id = e.mem.u32(record);
@@ -508,7 +518,11 @@ pub fn idle_load(
                     );
                 }
             } else if end > expected {
-                let version = e.call(SAVE_BYTE_80, &args![save]).u8() as u32;
+                let version = typed_call!(
+                    crate::ai::FAMILY,
+                    0x008d_f040,
+                    crate::ai::fields::read_u8_008df040(e, crate::word_as(save))
+                ) as u32;
                 e.call(
                     LOG,
                     &args![
@@ -520,7 +534,11 @@ pub fn idle_load(
                     ],
                 );
             } else if end < expected {
-                let version = e.call(SAVE_BYTE_80, &args![save]).u8() as u32;
+                let version = typed_call!(
+                    crate::ai::FAMILY,
+                    0x008d_f040,
+                    crate::ai::fields::read_u8_008df040(e, crate::word_as(save))
+                ) as u32;
                 e.call(
                     LOG,
                     &args![

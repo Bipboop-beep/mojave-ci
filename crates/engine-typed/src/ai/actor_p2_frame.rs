@@ -97,7 +97,6 @@ const MAKE_X_ROTATION: u32 = 0x0052_4ac0;
 const MAKE_Y_ROTATION: u32 = 0x0043_f850;
 const MULTIPLY_BY_RACE: u32 = 0x0056_fac0;
 const SET_WORLD_ROTATION: u32 = 0x0043_fa80;
-const EXTRA_DATA_LIST: u32 = 0x005d_43c0;
 const CELL_UPDATE_REFERENCE: u32 = 0x0054_a070;
 const FIND_NEXT_COLLISION_OBJECT: u32 = 0x00c8_02d0;
 const RIGID_BODY_IS_ACTIVE: u32 = 0x0056_09b0;
@@ -635,7 +634,11 @@ pub fn update_3d_position(e: &mut Engine, this: Ptr) {
     if e.vcall(actor, SLOT_GET_3D, &[]).u32() == 0 {
         return;
     }
-    let lists = e.call(EXTRA_DATA_LIST, &args![this]).u32();
+    let lists = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+    );
     let dismembered = typed_call!(
         extra_data::FAMILY,
         0x0042_e8c0,
@@ -706,7 +709,11 @@ fn update_object_lighting(e: &mut Engine, actor: u32, flag: bool) {
 /// The actor's process (`008d8520`) after the light word of its extra data list (`00418250`) is
 /// read and dropped.
 pub fn process_after_light(e: &mut Engine, this: Ptr) -> u32 {
-    let lists = e.call(EXTRA_DATA_LIST, &args![this]).u32();
+    let lists = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+    );
     typed_call!(
         extra_data::FAMILY,
         0x0041_8250,

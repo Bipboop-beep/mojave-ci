@@ -68,8 +68,6 @@ const GET_TOPIC: u32 = 0x0061_a2d0;
 const SOUND_HANDLE_STOP: u32 = 0x00ad_88f0;
 const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
 const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
-/// The talking activator's radio station form (`this` = base form).
-const RADIO_STATION_FORM: u32 = 0x004f_d3c0;
 /// `BGSTalkingActivator::GetRadioStationsInRangeOfRef` (cdecl: reference,
 /// reference list, float list).
 const STATIONS_IN_RANGE: u32 = 0x004f_f1a0;
@@ -106,8 +104,6 @@ const ATTENUATION_SOUND_ID: u32 = 0x0107_ce14;
 /// The radio's critical section and its name in `UpdateStation`.
 const RADIO_CRITICAL_SECTION: u32 = 0x011d_d5e8;
 const UPDATE_STATION_NAME: u32 = 0x0107_ceb0;
-/// The topic info's test and the result script run.
-const TOPIC_INFO_TEST: u32 = 0x0057_9200;
 const RUN_RESULT: u32 = 0x0061_f170;
 /// A state's value word and the call that takes it.
 const STATE_VALUE_WORD: u32 = 0x0082_4060;
@@ -586,7 +582,11 @@ pub fn fn_008325b0(e: &mut Engine, radio: u32, on: u8) {
             )) == 0x15
             {
                 let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, radio));
-                station = e.call(RADIO_STATION_FORM, &args![base]).u32();
+                station = typed_call!(
+                    crate::forms::FAMILY,
+                    0x004f_d3c0,
+                    crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(base))
+                );
             }
         }
         if station == 0 {
@@ -955,7 +955,11 @@ pub fn fn_00832cb0(e: &mut Engine, reference: u32, other: u32) -> u32 {
     let mut station = 0u32;
     if radio_kind && !e.vcall(reference, 0x100, &args![]).bool() {
         let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-        let form = e.call(RADIO_STATION_FORM, &args![base]).u32();
+        let form = typed_call!(
+            crate::forms::FAMILY,
+            0x004f_d3c0,
+            crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(base))
+        );
         if form == 0 {
             delete_entry(e);
             return 0;
@@ -1946,7 +1950,11 @@ fn start_response(e: &mut Engine, station: u32) {
             )
         );
         let info = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, response));
-        if !e.call(TOPIC_INFO_TEST, &args![info]).bool() {
+        if !typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_9200,
+            crate::cell_refs::fields::read_u8_00579200(e, crate::word_as(info))
+        ) {
             let reference = e.mem.u32(station);
             let conversation = e.mem.u32(station + 4);
             let response = typed_call!(
@@ -3695,7 +3703,11 @@ pub fn fn_00836470(e: &mut Engine, this: Ptr, _unused_1: u32) {
                 {
                     let radio = radio_of(e, node);
                     let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, radio));
-                    e.call(RADIO_STATION_FORM, &args![form]).u32() == 0
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x004f_d3c0,
+                        crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(form))
+                    ) == 0
                 } else {
                     false
                 }

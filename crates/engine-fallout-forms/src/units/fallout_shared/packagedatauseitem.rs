@@ -127,7 +127,7 @@ pub fn tes_use_item_package_data_scalar_deleting_destructor(
     this: Ptr<TESUseItemPackageData>,
     flags: u32,
 ) -> Ptr<TESUseItemPackageData> {
-    fn_0067c7d0(e, this);
+    e.call(0x0067_c7d0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

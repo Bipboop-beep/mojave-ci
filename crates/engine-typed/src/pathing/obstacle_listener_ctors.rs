@@ -7,7 +7,6 @@ use engine_core::{args, typed_call, Engine};
 use super::FAMILY;
 
 const ENTITY_LISTENER_BASE_CTOR: u32 = 0x0061_f580;
-const ENTITY_LISTENER_BASE_DTOR: u32 = 0x0055_4650;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 const DEACTIVATION_LISTENER_VTABLE: u32 = 0x0106_c3b4;
 const REMOVAL_LISTENER_VTABLE: u32 = 0x0106_c3d4;
@@ -39,7 +38,11 @@ pub fn removal_listener_new(e: &mut Engine, this: Ptr) -> Ptr {
 /// destructor (`00554650`).
 pub fn removal_listener_drop(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), REMOVAL_LISTENER_VTABLE);
-    e.call(ENTITY_LISTENER_BASE_DTOR, &args![this]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_4650,
+        crate::cell_refs::fields::write_u32_00554650(e, crate::word_as(this))
+    );
 }
 
 // Typed from 006c0230

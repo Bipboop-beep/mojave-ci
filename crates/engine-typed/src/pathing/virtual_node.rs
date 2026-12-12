@@ -70,7 +70,6 @@ const CANCEL_TASK: u32 = 0x0044_ac40;
 const RELEASE_NODE: u32 = 0x00c4_5830;
 /// The object `005bb4d0` asks whether textures are purged; `00a61cd0` purges them.
 const PURGE_SETTING_OWNER: u32 = 0x011d_ea0c;
-const SHOULD_PURGE: u32 = 0x005b_b4d0;
 const TASK_POINTER_DESTROY: u32 = 0x0044_cbf0;
 const NI_POINTER_DESTROY: u32 = 0x0045_cec0;
 
@@ -477,7 +476,12 @@ pub fn distant_block_dtor(e: &mut Engine, this: Ptr) {
         e.call(NI_POINTER_ASSIGN, &args![base + field.off, 0u32]);
     }
     let owner: u32 = e.global(PURGE_SETTING_OWNER);
-    if e.call(SHOULD_PURGE, &args![owner]).bool() {
+    if (typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_b4d0,
+        crate::scripts::fields::read_u8_005bb4d0(e, crate::word_as(owner))
+    ) != 0)
+    {
         typed_call!(
             crate::render::FAMILY,
             0x00a6_1cd0,

@@ -103,8 +103,6 @@ const BUILD_PATH_FRAME: u32 = 0x1b0;
 /// Bytes of `stepped_cast`'s frame below `EBP`.
 const STEP_FRAME: u32 = 0x6c;
 
-/// Callees by address (none of them is native).
-const LOCATION_DESTROY: u32 = 0x004f_f7e0;
 const SETTING_VALUE: u32 = 0x0040_3e20;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 const LOCATION_POSITION: u32 = 0x005c_3420;
@@ -134,7 +132,6 @@ const PICK_RESULT_RESET: u32 = 0x0062_a2b0;
 const COLLECTOR_RESET: u32 = 0x0062_a290;
 const PICK_DATA_SET_FROM: u32 = 0x004a_3da0;
 const PICK_DATA_SET_TO: u32 = 0x004a_3eb0;
-const EDGES_DESTROY: u32 = 0x0072_ba80;
 
 /// The local at `EBP - off` of a frame block of `size` bytes.
 fn local(frame: Ptr, size: u32, off: u32) -> u32 {
@@ -475,7 +472,11 @@ fn add_edge_nodes(
     let last = e.call(NODES_LAST, &args![nodes]).u32();
     e.call(0x006d_d6f0, &args![Ptr::<PathingLocation>::new(last), 0]);
     e.set(path, RayCastPath::result, RCP_SUCCESS);
-    e.call(LOCATION_DESTROY, &args![l(0x90)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_f7e0,
+        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(l(0x90)))
+    );
     typed_call!(
         crate::extra_data::FAMILY,
         0x0042_fa40,
@@ -569,13 +570,21 @@ pub fn scalar_delete(
 /// and destroys the goal, then the start location.
 pub fn destruct(e: &mut Engine, this: Ptr<PathingSearchRayCast>) {
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(
-        LOCATION_DESTROY,
-        &args![this.at(PathingSearchRayCast::goal_location)],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_f7e0,
+        crate::forms::fields::write_u32_004ff7e0(
+            e,
+            crate::word_as(this.at(PathingSearchRayCast::goal_location))
+        )
     );
-    e.call(
-        LOCATION_DESTROY,
-        &args![this.at(PathingSearchRayCast::start_location)],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_f7e0,
+        crate::forms::fields::write_u32_004ff7e0(
+            e,
+            crate::word_as(this.at(PathingSearchRayCast::start_location))
+        )
     );
 }
 
@@ -1050,7 +1059,16 @@ pub fn remove_edge(e: &mut Engine, this: Ptr<SimpleArray>, index: u32, shrink: b
             super::arrays::move_0730(e, this.cast(), buffer, old, index)
         );
         let old = e.get(this, SimpleArray::data);
-        e.call(EDGES_DESTROY, &args![this, old.wrapping_add(offset), 1u32]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0072_ba80,
+            crate::interface::fields::ignore_0072ba80(
+                e,
+                crate::word_as(this),
+                crate::word_as(old.wrapping_add(offset)),
+                1u32
+            )
+        );
         let size = e.get(this, SimpleArray::size);
         let old = e.get(this, SimpleArray::data);
         typed_call!(
@@ -1069,9 +1087,15 @@ pub fn remove_edge(e: &mut Engine, this: Ptr<SimpleArray>, index: u32, shrink: b
         e.set(this, SimpleArray::capacity, capacity);
     } else {
         let buffer = e.get(this, SimpleArray::data);
-        e.call(
-            EDGES_DESTROY,
-            &args![this, buffer.wrapping_add(offset), 1u32],
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0072_ba80,
+            crate::interface::fields::ignore_0072ba80(
+                e,
+                crate::word_as(this),
+                crate::word_as(buffer.wrapping_add(offset)),
+                1u32
+            )
         );
         let size = e.get(this, SimpleArray::size);
         let buffer = e.get(this, SimpleArray::data);

@@ -199,8 +199,6 @@ const PERK_ENTRY_TYPE: u32 = 0x0062_f2f0;
 
 const NODE_SET_COLLISION_OBJECT: u32 = 0x0062_bc90;
 
-const WEAPON_FORM_PART: u32 = 0x0050_4e60;
-
 // Typed from 009627f0
 pub fn fn_009627f0(e: &mut Engine, this: Ptr<PlayerCharacter>) {
     e.set(this, PlayerCharacter::bInsufficientChargeMessageShown, 0);
@@ -238,7 +236,11 @@ pub fn fn_00962850(e: &mut Engine, this: Ptr<PlayerCharacter>, form: Ptr, value:
 // Typed from 00962880
 pub fn fn_00962880(e: &mut Engine, _this: Ptr<PlayerCharacter>) {
     let player = e.global::<u32>(PLAYER_CHARACTER);
-    let list = e.call(ADD_44_TO_ADDRESS, &args![player]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(player))
+    );
     let extra = typed_call!(
         crate::dispatch::FAMILY,
         0x0042_2700,
@@ -799,7 +801,11 @@ fn add_gun_wobble(e: &mut Engine, this: Ptr<PlayerCharacter>, frame: u32) {
         super::actor_p6::iron_sights(e, crate::word_as(this))
     ) != 0)
     {
-        let form_part = e.call(WEAPON_FORM_PART, &args![weapon]).u32();
+        let form_part = typed_call!(
+            crate::forms::FAMILY,
+            0x0050_4e60,
+            crate::forms::fields::member_address_00504e60(e, crate::word_as(weapon))
+        );
         if typed_call!(
             crate::forms::FAMILY,
             0x0048_cee0,
@@ -1093,7 +1099,11 @@ pub fn fn_00963a50(e: &mut Engine, this: Ptr<PlayerCharacter>, form: Ptr, compan
         )
     );
     let player = e.global::<u32>(PLAYER_CHARACTER);
-    let extra = e.call(ADD_44_TO_ADDRESS, &args![player]).u32();
+    let extra = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(player))
+    );
     let container = e
         .call(EXTRA_LIST_GET_CONTAINER_CHANGES, &args![extra])
         .u32();
@@ -1249,8 +1259,6 @@ pub fn fn_00963eb0(e: &mut Engine, this: Ptr<PlayerCharacter>, kind: u32, timer:
     });
 }
 
-const ADD_44_TO_ADDRESS: u32 = 0x005d_43c0;
-
 const DOUBLE_MINUS_ONE: u32 = 0x0101_a6b0;
 
 const GET_BYTE_AT_F4: u32 = 0x0044_6390;
@@ -1294,8 +1302,6 @@ const ACTOR_MOVER_SET_FLAGS: u32 = 0x009e_a360;
 const ANIMATION_HOLDER_GET_GROUP: u32 = 0x0043_01b0;
 
 const FLAGS_TEST: u32 = 0x004f_d420;
-
-const READ_FIELD_A0: u32 = 0x004f_d400;
 
 const LOG_WARNING: u32 = 0x005b_5e40;
 
@@ -1588,7 +1594,11 @@ pub fn player_character_get_terminal_access(
     if form == 0 {
         return 4;
     }
-    let note = e.call(READ_FIELD_A0, &args![form]).u32();
+    let note = typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d400,
+        crate::forms::fields::read_u32_004fd400(e, crate::word_as(form))
+    );
     if typed_call!(FAMILY, 0x00966c10, fn_00966c10(e, this, note)) {
         return 0;
     }
@@ -2093,8 +2103,6 @@ const PIPBOY_IS_ACTIVE: u32 = 0x0050_7d80;
 
 const PIPBOY_SHOW_LIGHT_EFFECT: u32 = 0x007f_a310;
 
-const GET_LIGHT_TARGET_OWNER: u32 = 0x0093_ccd0;
-
 const PLAYER_HAS_CONTROL_BITS: u32 = 0x005a_03f0;
 
 const PIPBOY_LIGHT_ON_SOUND: u32 = 0x0108_b444;
@@ -2363,7 +2371,11 @@ fn show_pipboy_light_effect(e: &mut Engine, a: u32, b: u32, c: u32) {
 }
 
 fn light_target(e: &mut Engine) -> u32 {
-    let owner = e.call(GET_LIGHT_TARGET_OWNER, &args![]).u32();
+    let owner = typed_call!(
+        super::FAMILY,
+        0x0093_ccd0,
+        super::fields::read_u32_0093ccd0(e)
+    );
     if owner != 0 {
         owner + 0x18
     } else {
@@ -2485,7 +2497,11 @@ pub fn player_character_update_menu_mode_button(
                             show_pipboy_light_effect(e, 1, 1, 1);
                             show_pipboy_light_effect(e, 0, 1, 1);
                             play_ui_sound(e, PIPBOY_LIGHT_ON_SOUND);
-                            let caster = e.call(GET_LIGHT_TARGET_OWNER, &args![]).u32();
+                            let caster = typed_call!(
+                                super::FAMILY,
+                                0x0093_ccd0,
+                                super::fields::read_u32_0093ccd0(e)
+                            );
                             e.vcall(this.addr() + MAGIC_CASTER_OFFSET, 0, &args![caster, 0u32]);
                         }
                         e.set_global(MENU_MODE_BUTTON_FIRED, 1u8);
@@ -2535,11 +2551,7 @@ const ZERO_VECTOR: u32 = 0x011f_426c;
 
 const VATS_CURRENT_ACTION: u32 = 0x009c_71c0;
 
-const WEAPON_IRONSIGHTS_FLAG: u32 = 0x004a_d010;
-
 const NODE_GET_POSITION: u32 = 0x0062_bfb0;
-
-const ACTOR_VATS_RECORD: u32 = 0x008d_8b80;
 
 const ROTATE_VECTOR: u32 = 0x0052_4c40;
 
@@ -2566,8 +2578,6 @@ const PROJECTILE_LINE_OF_SIGHT: u32 = 0x009a_6e90;
 const MATRIX_READ_COLUMN: u32 = 0x0043_9f50;
 
 const WEAPON_PROJECTILE_COUNT: u32 = 0x0052_5b20;
-
-const AIM_LIMIT_THIRD_PERSON: u32 = 0x0052_4d10;
 
 const VATS_JITTER_UPPER_SETTING: u32 = 0x011c_f438;
 
@@ -2764,7 +2774,11 @@ fn aim_offsets_in_frame(
             }
         }
         let weapon = current_weapon(e, this);
-        if e.call(WEAPON_IRONSIGHTS_FLAG, &args![weapon]).bool() {
+        if typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_d010,
+            crate::cell_refs::fields::read_u8_004ad010(e, crate::word_as(weapon))
+        ) {
             let weapon = current_weapon(e, this);
             if !typed_call!(
                 crate::game_update::FAMILY,
@@ -2899,8 +2913,27 @@ fn aim_offsets_in_frame(
                     .u32();
                 copy_words(e, point, vec_z, 3);
             }
-            if actor != 0 && e.call(ACTOR_VATS_RECORD, &args![actor]).u32() != 0 {
-                let record = e.call(ACTOR_VATS_RECORD, &args![actor]).u32();
+            if actor != 0
+                && typed_call!(
+                    super::FAMILY,
+                    0x008d_8b80,
+                    super::fields::middle_high_process_get_current_furniture(
+                        e,
+                        crate::word_as(actor)
+                    )
+                )
+                .addr()
+                    != 0
+            {
+                let record = typed_call!(
+                    super::FAMILY,
+                    0x008d_8b80,
+                    super::fields::middle_high_process_get_current_furniture(
+                        e,
+                        crate::word_as(actor)
+                    )
+                )
+                .addr();
                 let target = e.mem.u32(vats_action + 0xc);
                 e.mem.set_u32(record, target);
                 typed_call!(
@@ -3142,7 +3175,12 @@ fn aim_offsets_in_frame(
         setting_float(e, AIM_LIMIT_NO_WEAPON_SETTING)
     } else if in_vats_target {
         setting_float(e, AIM_LIMIT_VATS_SETTING)
-    } else if e.call(AIM_LIMIT_THIRD_PERSON, &args![this]).bool() {
+    } else if (typed_call!(
+        crate::forms::FAMILY,
+        0x0052_4d10,
+        crate::forms::fields::read_u8_00524d10(e, crate::word_as(this))
+    ) != 0)
+    {
         setting_float(e, AIM_LIMIT_THIRD_PERSON_SETTING)
     } else {
         setting_float(e, AIM_LIMIT_DEFAULT_SETTING)

@@ -58,7 +58,7 @@ pub fn fn_005fdb90(e: &mut Engine, this: Ptr) {
 /// `this`, then frees `this` with `00401030` when bit 0 of `flags` is set.
 /// Returns `this`. `__thiscall`, `RET 4`. The engine map gives it no name.
 pub fn fn_005fdb60(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_005fdb90(e, this);
+    e.call(0x005f_db90, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }

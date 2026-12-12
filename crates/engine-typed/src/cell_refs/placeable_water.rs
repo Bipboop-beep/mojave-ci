@@ -86,10 +86,6 @@ const HALF_CELL: i32 = 1 << (CELL_SHIFT - 1);
 /// The sizes of the body and of its collision object.
 const BODY_SIZE: u32 = 0x1c;
 const COLLISION_SIZE: u32 = 0x14;
-/// The name of the `BSXFlags` extra data (`cdecl()`), `BSXFlags`'s constructor (`thiscall(this)`,
-/// size 0x10), the node's extra data added (`thiscall(node, extra)`) and the flags' bit set
-/// (`thiscall(this, bit, on)`).
-const BSX_FLAGS_NAME: u32 = 0x0044_8a80;
 const BSX_FLAGS_NEW: u32 = 0x00c4_2f70;
 const BSX_FLAGS_SIZE: u32 = 0x10;
 const NODE_ADD_EXTRA_DATA: u32 = 0x00a5_bca0;
@@ -242,7 +238,11 @@ fn water_body(e: &mut Engine, me: u32, cinfo: u32, position: u32, rotation: u32)
     } else {
         0
     };
-    let name = e.call(BSX_FLAGS_NAME, &args![]).u32();
+    let name = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_8a80,
+        crate::cell_refs::fields::read_u32_00448a80(e)
+    );
     let node = slot_3d(e, me);
     let mut flags = typed_call!(
         scene::FAMILY,

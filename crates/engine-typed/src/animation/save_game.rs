@@ -27,12 +27,8 @@ const SAVE_USES_BLOCKS: u32 = 0x0086_2110;
 const SAVE_WRITE: u32 = 0x0085_79b0;
 const SAVE_READ: u32 = 0x0085_79e0;
 const SAVE_SKIP: u32 = 0x0085_7bd0;
-const SAVE_BYTE_80: u32 = 0x008d_f040;
 const SAVE_BLOCK_TAG: u32 = 0x424c_4f4b;
 const SAVE_GAME_CONSUME: u32 = 0x0085_f010;
-/// The record the save game is writing (`004fd3e0`) and reading (`004fd3c0`): the word at
-/// +0x88 and +0x84 of the save game object.
-const SAVE_RECORD_READ: u32 = 0x004f_d3c0;
 /// The diagnostics setting (`011de4e8`), the log (`005b5e40`) and its formats.
 const SAVE_DIAGNOSTICS_OBJECT: u32 = 0x011d_e4e8;
 const LOG: u32 = 0x005b_5e40;
@@ -53,7 +49,6 @@ const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
 /// (`004efc90`), load from one (`004efd10`), destruct (`004eeb00`), begin time
 /// (`00759450`), end time (`00508100`) and the animation group's sequence (`0048f7f0`).
 const SEQUENCE_LOOKUP: u32 = 0x0047_a520;
-const SEQUENCE_END_TIME: u32 = 0x0050_8100;
 /// The light fade of an object (`0081c470`), the float at +0x10 of an object (`00621b00`) and
 /// its setter (`00621b20`), and the double constant 0.75 (`0101de30`).
 const LIGHT_FADE: u32 = 0x0081_c470;
@@ -178,7 +173,12 @@ pub fn fn_004997f0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) -> u16 {
     size = size.wrapping_add(own);
     let save = e.global::<u32>(SAVE_GAME_OBJECT);
     size = size.wrapping_add(1);
-    if e.call(SAVE_BYTE_80, &args![save]).u8() >= 0x40 {
+    if typed_call!(
+        crate::ai::FAMILY,
+        0x008d_f040,
+        crate::ai::fields::read_u8_008df040(e, crate::word_as(save))
+    ) >= 0x40
+    {
         size = size.wrapping_add(1);
     }
     let (_, sequence) = saved_sequence(e, this, owner);
@@ -354,7 +354,12 @@ pub fn animation_save_game(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
         if sequence != 0 {
             e.mem.set_u8(flag, 1);
             let save = e.global::<u32>(SAVE_GAME_OBJECT);
-            if e.call(SAVE_BYTE_80, &args![save]).u8() >= 0x40 {
+            if typed_call!(
+                crate::ai::FAMILY,
+                0x008d_f040,
+                crate::ai::fields::read_u8_008df040(e, crate::word_as(save))
+            ) >= 0x40
+            {
                 e.call(SAVE_WRITE, &args![save, flag, 1u32]);
             }
             let time = e.get(this, Animation::time);
@@ -378,7 +383,13 @@ pub fn animation_save_game(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
             e.call(SAVE_WRITE, &args![save, value, 4u32]);
         }
         let save = e.global::<u32>(SAVE_GAME_OBJECT);
-        if e.call(SAVE_BYTE_80, &args![save]).u8() >= 0x40 && e.mem.u8(flag) == 0 {
+        if typed_call!(
+            crate::ai::FAMILY,
+            0x008d_f040,
+            crate::ai::fields::read_u8_008df040(e, crate::word_as(save))
+        ) >= 0x40
+            && e.mem.u8(flag) == 0
+        {
             e.call(SAVE_WRITE, &args![save, flag, 1u32]);
         }
     });
@@ -413,7 +424,11 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
         if e.call(SAVE_USES_BLOCKS, &args![save]).bool() {
             e.call(SAVE_READ, &args![save, tag, 4u32]);
             if e.mem.u32(tag) != SAVE_BLOCK_TAG {
-                let record = e.call(SAVE_RECORD_READ, &args![save]).u32();
+                let record = typed_call!(
+                    crate::forms::FAMILY,
+                    0x004f_d3c0,
+                    crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(save))
+                );
                 if record != 0 {
                     let record_id = e.mem.u32(record);
                     let kind = form_by_id(e, record_id);
@@ -433,7 +448,11 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
                         ],
                     );
                 } else {
-                    let version = e.call(SAVE_BYTE_80, &args![save]).u8() as u32;
+                    let version = typed_call!(
+                        crate::ai::FAMILY,
+                        0x008d_f040,
+                        crate::ai::fields::read_u8_008df040(e, crate::word_as(save))
+                    ) as u32;
                     e.call(
                         LOG,
                         &args![LOG_LOAD_NO_BLOCK, SOURCE_FILE, 0x1630u32, version],
@@ -539,7 +558,12 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
                 Ptr::new(idle.addr())
             )
         );
-        if e.call(SAVE_BYTE_80, &args![save]).u8() < 0x4c {
+        if typed_call!(
+            crate::ai::FAMILY,
+            0x008d_f040,
+            crate::ai::fields::read_u8_008df040(e, crate::word_as(save))
+        ) < 0x4c
+        {
             let time = e.get(this, Animation::time);
             let idle = typed_call!(
                 FAMILY,
@@ -567,7 +591,12 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
             &args![save, a + Animation::cSkipNextBlend.off, 1u32],
         );
         e.mem.set_u8(flag, 1);
-        if e.call(SAVE_BYTE_80, &args![save]).u8() >= 0x40 {
+        if typed_call!(
+            crate::ai::FAMILY,
+            0x008d_f040,
+            crate::ai::fields::read_u8_008df040(e, crate::word_as(save))
+        ) >= 0x40
+        {
             e.call(SAVE_READ, &args![save, flag, 1u32]);
         }
         if e.mem.u8(flag) != 0 {
@@ -602,7 +631,11 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
                 let sub = owner.addr() + ACTOR_SUB_OBJECT;
                 let object = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, sub));
                 if object != 0 {
-                    let end = e.call(SEQUENCE_END_TIME, &args![sequence]).f64();
+                    let end = f64::from(typed_call!(
+                        crate::forms::FAMILY,
+                        0x0050_8100,
+                        crate::forms::fields::read_f32_00508100(e, crate::word_as(sequence))
+                    ));
                     let fade = to_float(end * double_constant(e, DOUBLE_THREE_QUARTERS));
                     e.call(LIGHT_FADE, &args![object, 1u32, fade]);
                     let amount = e.mem.f32(value);
@@ -610,7 +643,13 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
                 }
                 found = true;
             }
-            if e.call(SAVE_BYTE_80, &args![save]).u8() >= 0x40 && !found {
+            if typed_call!(
+                crate::ai::FAMILY,
+                0x008d_f040,
+                crate::ai::fields::read_u8_008df040(e, crate::word_as(save))
+            ) >= 0x40
+                && !found
+            {
                 let skip = typed_call!(
                     crate::animation::FAMILY,
                     0x004e_faa0,
@@ -629,7 +668,11 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
     });
     if e.call(SAVE_USES_BLOCKS, &args![save]).bool() {
         let end = word_at_14(e, save);
-        let record = e.call(SAVE_RECORD_READ, &args![save]).u32();
+        let record = typed_call!(
+            crate::forms::FAMILY,
+            0x004f_d3c0,
+            crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(save))
+        );
         let expected = (block_length as u32).wrapping_add(block_start);
         if record != 0 {
             let record_id = e.mem.u32(record);
@@ -668,7 +711,11 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
                 );
             }
         } else if expected < end {
-            let version = e.call(SAVE_BYTE_80, &args![save]).u8() as u32;
+            let version = typed_call!(
+                crate::ai::FAMILY,
+                0x008d_f040,
+                crate::ai::fields::read_u8_008df040(e, crate::word_as(save))
+            ) as u32;
             e.call(
                 LOG,
                 &args![
@@ -680,7 +727,11 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
                 ],
             );
         } else if end < expected {
-            let version = e.call(SAVE_BYTE_80, &args![save]).u8() as u32;
+            let version = typed_call!(
+                crate::ai::FAMILY,
+                0x008d_f040,
+                crate::ai::fields::read_u8_008df040(e, crate::word_as(save))
+            ) as u32;
             e.call(
                 LOG,
                 &args![

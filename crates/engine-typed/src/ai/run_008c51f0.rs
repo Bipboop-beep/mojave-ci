@@ -130,7 +130,11 @@ pub fn dispel_summon_effects(e: &mut Engine, this: Ptr) -> bool {
                     )
                     .u32();
                 let owner = if summon != 0 {
-                    e.call(0x0068_a810, &args![summon]).u32()
+                    typed_call!(
+                        crate::magic::FAMILY,
+                        0x0068_a810,
+                        crate::magic::fields::read_u32_0068a810(e, crate::word_as(summon))
+                    )
                 } else {
                     0
                 };

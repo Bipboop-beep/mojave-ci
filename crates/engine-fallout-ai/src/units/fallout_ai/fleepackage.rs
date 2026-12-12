@@ -230,7 +230,7 @@ pub fn flee_package_flee_package(
 /// 4`): [`fn_009f10c0`], then `operator delete(this)` with bit 0 of
 /// `flags`. Returns `this`.
 pub fn fn_009f1090(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_009f10c0(e, this);
+    e.call(0x009f_10c0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(DEALLOCATE, &args![this]);
     }

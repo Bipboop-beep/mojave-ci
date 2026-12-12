@@ -1620,7 +1620,7 @@ pub fn recipe_menu_recipe_menu(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem
         .set_u32(this.addr() + CURRENT_LIST, this.addr() + RECIPE_LIST);
     e.set_global(CAN_MAKE_011D8EA8, 0u32);
-    let array = fn_00726f10(e);
+    let array = e.call(0x0072_6f10, &[]).u32();
     e.call(ARRAY_RESET_008454F0, &args![array, 1u32]);
     e.mem.set_u32(this.addr() + FILTER_SOUND, 3);
     e.mem.set_u8(this.addr() + TUTORIAL, 0);
@@ -1643,7 +1643,7 @@ pub fn fn_00726f10(_e: &mut Engine) -> u32 {
 /// `RecipeMenu::_scalar_deleting_destructor_` (Xbox PDB; `RET 4`): the destructor, then the
 /// object freed when bit 0 of `flags` is set. Returns `this`.
 pub fn recipe_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00726f50(e, this);
+    e.call(0x0072_6f50, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -1685,7 +1685,7 @@ pub fn recipe_menu_create(e: &mut Engine, crafter: u32, category: u32) -> u32 {
         e.call(PRINT_MESSAGE, &args![0x12u32, NULL_VENDOR_TEXT]);
         return 0;
     }
-    let class = fn_007273e0(e);
+    let class = e.call(0x0072_73e0, &[]).u32();
     let old = e.call(TILE_GET_MENU_BY_CLASS, &args![class]).u32();
     if old != 0 {
         e.vcall(old, 0, &args![1u32]);
@@ -1703,7 +1703,7 @@ pub fn recipe_menu_create(e: &mut Engine, crafter: u32, category: u32) -> u32 {
     e.set_global(TILE_011D8EB4, 0u32);
     if me(e) != 0 {
         let class = e.vcall(me(e), 0x34, &args![]).u32();
-        if class == fn_007273e0(e) {
+        if class == e.call(0x0072_73e0, &[]).u32() {
             return finish_create(e, root, crafter, category);
         }
     }
@@ -1862,11 +1862,11 @@ pub fn recipe_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
             let index = e.global::<u32>(FILTER_INDEX_0119FBF4).wrapping_add(step);
             e.set_global(FILTER_INDEX_0119FBF4, index);
             if (e.global::<u32>(FILTER_INDEX_0119FBF4) as i32) < -1 {
-                let array = fn_00726f10(e);
+                let array = e.call(0x0072_6f10, &[]).u32();
                 let count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array));
                 e.set_global(FILTER_INDEX_0119FBF4, count.wrapping_sub(1));
             } else {
-                let array = fn_00726f10(e);
+                let array = e.call(0x0072_6f10, &[]).u32();
                 let count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array));
                 if e.global::<u32>(FILTER_INDEX_0119FBF4) >= count {
                     e.set_global(FILTER_INDEX_0119FBF4, 0xffff_ffffu32);
@@ -1878,7 +1878,7 @@ pub fn recipe_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
                 e.call(TILE_SET_STRING, &args![tile, 0xfc4u32, text, 1u32]);
             } else {
                 let index = e.global::<u32>(FILTER_INDEX_0119FBF4);
-                let array = fn_00726f10(e);
+                let array = e.call(0x0072_6f10, &[]).u32();
                 let entry = e.call(ARRAY_AT, &args![array, index]).u32();
                 let category = e.mem.u32(entry);
                 let text = e.call(STRING_TEXT, &args![category + 0x18]).u32();
@@ -1950,17 +1950,17 @@ pub fn fn_00727680(e: &mut Engine, this: Ptr, _unused_1: u32, category: u32) {
         if word != 0 {
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), word);
-                let array = fn_00726f10(e);
+                let array = e.call(0x0072_6f10, &[]).u32();
                 let index = e
                     .call(
                         ARRAY_FIND_00719B20,
                         &args![array, slot, 0u32, COMPARE_009A3830],
                     )
                     .u32();
-                let array = fn_00726f10(e);
+                let array = e.call(0x0072_6f10, &[]).u32();
                 let count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array));
                 if index >= count {
-                    let array = fn_00726f10(e);
+                    let array = e.call(0x0072_6f10, &[]).u32();
                     e.call(ARRAY_APPEND_007CB2E0, &args![array, slot]);
                 }
             });
@@ -2823,7 +2823,7 @@ pub fn fn_00728d60(e: &mut Engine, recipe: u32) -> bool {
     }
     let word = e.call(RECIPE_CATEGORY_KEY_006286D0, &args![recipe]).u32();
     let index = e.global::<u32>(FILTER_INDEX_0119FBF4);
-    let array = fn_00726f10(e);
+    let array = e.call(0x0072_6f10, &[]).u32();
     let entry = e.call(ARRAY_AT, &args![array, index]).u32();
     word != e.mem.u32(entry)
 }

@@ -1224,7 +1224,7 @@ pub fn fn_00d56900(e: &mut Engine, this: Ptr, subpart: u32) -> i32 {
     let low = zip_with(old_low, box_low, minps);
     let high = zip_with(old_high, box_high, maxps);
     store_center_and_extents(e, me, low, high);
-    let children = get_num_child_shapes_in_shapes_subpart(e, subpart);
+    let children = e.call(0x00d5_5520, &engine_core::args![subpart]).u32();
     let total = e.mem.u32(me + 0xe0);
     e.mem.set_u32(me + 0xe0, total.wrapping_add(children));
     e.mem.i32(me + 0xc4).wrapping_sub(1)

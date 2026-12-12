@@ -394,7 +394,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0054_71e0, answers_float::<T_CELL_HEIGHT>);
     e.register(0x0081_0660, answers::<T_HELD>);
     e.register(0x004a_3a20, answers::<T_FILTER>);
-    e.register(0x0050_94b0, answers::<T_LOOKUP>);
     e.register(0x0057_5d70, answers::<T_WORLD_SPACE>);
     e.register(0x0040_1000, answers::<T_NEW>);
     e.register(0x0093_34b0, answers::<T_DESIRED>);

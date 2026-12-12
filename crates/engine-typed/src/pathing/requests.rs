@@ -13,8 +13,6 @@ use engine_core::typed::leaf;
 use engine_core::x87::{x87_load32, x87_mul, x87_quiet, x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
-/// Callees of the unnamed object of `run_006e2210`.
-const MEMBER_DESTRUCT: u32 = 0x004f_f7e0;
 const REFR_ACTIVATE: u32 = 0x0057_3170;
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// The RTTI type descriptors of `TESForm` (`01183028`) and `TESObjectREFR` (`011841cc`).
@@ -42,7 +40,11 @@ const FLEE_VTABLE: u32 = 0x0106_d300;
 // Typed from 006e22d0
 /// Thin wrapper: calls `004ff7e0` with `this + 0x4` (`thiscall`, plain `RET`).
 pub fn destruct_22d0(e: &mut Engine, this: Ptr) {
-    e.call(MEMBER_DESTRUCT, &args![this.addr().wrapping_add(4)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_f7e0,
+        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(this.addr().wrapping_add(4)))
+    );
 }
 
 // Typed from 006e2280
@@ -392,11 +394,6 @@ const OPTIMAL_LOCATION_VTABLE: u32 = 0x0106_d3b8;
 /// (`+0xD8`).
 const THREAT_LOCATION: u32 = 0xb0;
 const HIDE_DISTANCE: u32 = 0xd8;
-/// `00984230` (`thiscall`): the other request's threat location (`this + 0xB0`); `00885bd0`: its
-/// hide distance (+0xD8) in ST0.
-const GET_THREAT_LOCATION: u32 = 0x0098_4230;
-/// `004ff7e0` (`thiscall`): the pathing location's destructor body.
-const LOCATION_DESTRUCT: u32 = 0x004f_f7e0;
 /// The request destructor body of the hide request (`006e2620`).
 const REQUEST_DESTRUCT_HIDE: u32 = 0x006e_2620;
 /// The getters and setters of the optimal-location request's four distances.
@@ -447,7 +444,11 @@ pub fn hide_new(e: &mut Engine, this: Ptr<PathingRequestHide>) -> Ptr<PathingReq
 /// The `PathingRequestHide` destructor body: the threat location (`004ff7e0`), then the
 /// `PathingRequest` destructor body (`006e2620`) (`thiscall(this)`).
 pub fn hide_dtor(e: &mut Engine, this: Ptr<PathingRequestHide>) {
-    e.call(LOCATION_DESTRUCT, &args![this.addr() + THREAT_LOCATION]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_f7e0,
+        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(this.addr() + THREAT_LOCATION))
+    );
     e.call(REQUEST_DESTRUCT_HIDE, &args![this]);
 }
 
@@ -469,7 +470,12 @@ pub fn hide_copy_new(
         0x006d_cbb0,
         super::location::new(e, this.byte_add(THREAT_LOCATION).cast())
     );
-    let location_ = e.call(GET_THREAT_LOCATION, &args![other]).u32();
+    let location_ = typed_call!(
+        crate::ai::FAMILY,
+        0x0098_4230,
+        crate::ai::fields::member_address_00984230(e, crate::word_as(other))
+    )
+    .addr();
     typed_call!(
         FAMILY,
         0x006d_cce0,
@@ -774,7 +780,6 @@ const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// and the block reallocation (`0042f5d0`).
 const AVOID_NODES_CONSTRUCT: u32 = 0x006e_3c90;
 const AVOID_NODES_REALLOCATE: u32 = 0x006e_3d30;
-const AVOID_NODES_DESTROY: u32 = 0x0072_ba80;
 const REALLOCATE: u32 = 0x0042_f5d0;
 /// `NiAllocate` (`00aa13e0`) for the requests, and the avoid-node pointer's assignment (`006dadb0`).
 const AVOID_POINTER_ASSIGN: u32 = 0x006d_adb0;
@@ -787,7 +792,6 @@ const GET_ACTOR: u32 = 0x0048_d150;
 const SET_ACTOR: u32 = 0x006d_3ac0;
 const SET_ACTOR_HEIGHT: u32 = 0x006d_3ae0;
 const GET_LOCK_DATA: u32 = 0x006c_9900;
-const GET_TARGET_RADIUS: u32 = 0x009b_0bd0;
 const SET_TARGET_RADIUS: u32 = 0x006d_3b00;
 const GET_DESTINATION: u32 = 0x0069_e390;
 const SET_DESTINATION: u32 = 0x006d_61e0;
@@ -971,8 +975,16 @@ pub fn request_dtor(e: &mut Engine, this: Ptr) {
         0x006b_37e0,
         super::smoother_pov::holder_drop(e, Ptr::new(base + 0x94))
     );
-    e.call(MEMBER_DESTRUCT, &args![base + 0x34]);
-    e.call(MEMBER_DESTRUCT, &args![base + 0xc]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_f7e0,
+        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(base + 0x34))
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004f_f7e0,
+        crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(base + 0xc))
+    );
     e.call(REF_OBJECT_DESTRUCT, &args![this]);
 }
 
@@ -1024,7 +1036,11 @@ pub fn request_copy_to(e: &mut Engine, this: Ptr, other: Ptr) {
     e.call(SET_ACTOR_HEIGHT, &args![other, height]);
     let lock_data = e.call(GET_LOCK_DATA, &args![this]).u32();
     typed_call!(FAMILY, 0x006e_29b0, set_lock_data(e, other, lock_data));
-    let target_radius = st0_float(e.call(GET_TARGET_RADIUS, &args![this]).f64());
+    let target_radius = st0_float(f64::from(typed_call!(
+        crate::ai::FAMILY,
+        0x009b_0bd0,
+        crate::ai::fields::read_f32_009b0bd0(e, crate::word_as(this))
+    )));
     e.call(SET_TARGET_RADIUS, &args![other, target_radius]);
     e.with_stack(0xc, |e, center| {
         typed_call!(
@@ -1151,7 +1167,11 @@ pub fn fill_from_actor(e: &mut Engine, this: Ptr, actor: u32) {
                 Ptr::<PathingLocation>::new(location)
             )
         );
-        e.call(MEMBER_DESTRUCT, &args![local]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_f7e0,
+            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(local))
+        );
     });
     let size = f64::from(typed_call!(
         crate::ai::FAMILY,
@@ -1681,9 +1701,15 @@ pub fn avoid_array_set_size(e: &mut Engine, this: Ptr, size: u32, shrink: u8) {
     } else if size < e.mem.u32(base + 8) {
         let used = e.mem.u32(base + 8);
         let at = element(e, size);
-        e.call(
-            AVOID_NODES_DESTROY,
-            &args![this, at, used.wrapping_sub(size)],
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0072_ba80,
+            crate::interface::fields::ignore_0072ba80(
+                e,
+                crate::word_as(this),
+                crate::word_as(at),
+                crate::word_as(used.wrapping_sub(size))
+            )
         );
         e.mem.set_u32(base + 8, size);
         if shrink != 0 && size <= e.mem.u32(base + 0xc) >> 2 {

@@ -510,7 +510,8 @@ pub fn fn_004a4120(e: &mut Engine, this: Ptr) -> bool {
 // Translated from 004a4100 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `fn_004a4120` on the sub-object at +0x54.
 pub fn fn_004a4100(e: &mut Engine, this: Ptr) -> bool {
-    fn_004a4120(e, sub_object(this))
+    e.call(0x004a_4120, &engine_core::args![sub_object(this)])
+        .bool()
 }
 
 // Translated from 004a4160 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -522,7 +523,8 @@ pub fn fn_004a4160(e: &mut Engine, this: Ptr) -> bool {
 // Translated from 004a4140 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `fn_004a4160` on the sub-object at +0x54.
 pub fn fn_004a4140(e: &mut Engine, this: Ptr) -> bool {
-    fn_004a4160(e, sub_object(this))
+    e.call(0x004a_4160, &engine_core::args![sub_object(this)])
+        .bool()
 }
 
 // Translated from 004a41a0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -534,7 +536,8 @@ pub fn fn_004a41a0(e: &mut Engine, this: Ptr) -> bool {
 // Translated from 004a4180 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `fn_004a41a0` on the sub-object at +0x54.
 pub fn fn_004a4180(e: &mut Engine, this: Ptr) -> bool {
-    fn_004a41a0(e, sub_object(this))
+    e.call(0x004a_41a0, &engine_core::args![sub_object(this)])
+        .bool()
 }
 
 // Translated from 004a41c0 (decompiled, FalloutNV.exe 1.4.0.525)

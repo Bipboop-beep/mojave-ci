@@ -303,7 +303,7 @@ pub fn love_tester_menu_create(e: &mut Engine, points: u32) {
     let object = e.call(OBJECT_00586150, &args![object]).u32();
     let tile = e.call(TILE_READ_FILE, &args![object, MENU_FILE]).u32();
     let found = e.call(TILE_GET_MENU, &args![tile]).u32();
-    if found != 0 && e.vcall(found, 0x34, &args![]).u32() == fn_00791740(e) {
+    if found != 0 && e.vcall(found, 0x34, &args![]).u32() == e.call(0x0079_1740, &[]).u32() {
         e.call(MENU_SET_MENU_TILE, &args![found, tile, 0u32]);
         e.mem.set_u32(MENU_INSTANCE, found);
         let (complete, missing) = e.with_stack(4, |e, index| {
@@ -386,7 +386,7 @@ fn free_page(e: &mut Engine, buttons: u32, texts: u32) {
 /// items freed, the bulbs and glows cleared, and, while the instance exists, the tile gets
 /// `00700320(0x1772, 1)` and the menu fades out (`Menu::StartFadeOut`).
 pub fn fn_007917a0(e: &mut Engine) {
-    let id = fn_00791740(e);
+    let id = e.call(0x0079_1740, &[]).u32();
     let tile = e.call(TILE_GET_MENU_BY_CLASS, &args![id]).u32();
     if tile == 0 {
         return;
@@ -428,7 +428,7 @@ pub fn fn_007917a0(e: &mut Engine) {
 /// `thiscall`, `RET 4`: the flags): runs [`fn_00795dc0`] and frees the button
 /// (`00401030`) when bit 0 of the flags is set. Returns `this`.
 pub fn fn_00791a80(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00795dc0(e, this);
+    e.call(0x0079_5dc0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(FREE, &args![this]);
     }
@@ -574,7 +574,7 @@ fn pick_buttons(e: &mut Engine, buttons: impl Fn(&Engine) -> u32, x: i32, y: i32
             let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, button + 8));
             e.call(PICK_SET_TARGET_00705FC0, &args![pick, object]);
             e.call(PICK_SET_006ECD40, &args![pick, 0u32]);
-            fn_00792780(e, Ptr::new(pick), 1);
+            e.call(0x0079_2780, &engine_core::args![Ptr::<()>::new(pick), 1u8]);
             let camera = typed_call!(
                 leaf::FAMILY,
                 0x0055_9450,

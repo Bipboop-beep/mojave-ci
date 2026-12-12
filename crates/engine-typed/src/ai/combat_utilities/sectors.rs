@@ -18,16 +18,8 @@ use engine_core::x87::{
 };
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// External non-native callees reached by address (and overridable `00525a90`).
-const CONTROLLER_SUB_OBJECT: u32 = 0x0098_0070;
-const CONTROLLER_FACTOR_508050: u32 = 0x0050_8050;
-const WEAPON_MIN_RANGE: u32 = 0x004a_0db0;
-const WEAPON_OPTIMAL_RANGE: u32 = 0x0064_6f50;
-const WEAPON_IGNORE_RANGE_MULT: u32 = 0x0064_7790;
-const CONTROLLER_ACTOR: u32 = 0x0097_ae90;
 /// Overridable by JIP (`crates/engine-core/data/overridable.tsv`): stays `e.call`.
 const WEAPON_PROJECTILE: u32 = 0x0052_5a90;
-const PROJECTILE_EXPLOSION: u32 = 0x004f_d3c0;
 const EXPLOSION_GET_RADIUS: u32 = 0x0047_7900;
 const POINT_CROSS: u32 = 0x004b_3800;
 const EDGE_WIDE_FLAG: u32 = 0x0098_2be0;
@@ -105,7 +97,11 @@ fn scale_ranges_by_object(e: &mut Engine, object: u32, minimum: u32, optimal: u3
     let min_factor = typed_call!(FAMILY, 0x009a_9350, float_at_38(e, Ptr::new(object)));
     let min_scaled = x87_mul(f64::from(min_factor), x87_m32(e.mem.u32(minimum)));
     e.mem.set_u32(minimum, x87_store32(min_scaled));
-    let opt_factor = e.call(CONTROLLER_FACTOR_508050, &args![object]).f64();
+    let opt_factor = f64::from(typed_call!(
+        crate::forms::FAMILY,
+        0x0050_8050,
+        crate::forms::fields::read_f32_00508050(e, crate::word_as(object))
+    ));
     let opt_scaled = x87_mul(opt_factor, x87_m32(e.mem.u32(optimal)));
     e.mem.set_u32(optimal, x87_store32(opt_scaled));
 }
@@ -175,7 +171,11 @@ pub fn combat_utilities_compute_optimal_weapon_ranges(
     e.mem.set_u32(minimum, x87_quiet_bits(e.mem.u32(FLOAT_512)));
     e.mem
         .set_u32(optimal, x87_quiet_bits(e.mem.u32(FLOAT_1024)));
-    let object = e.call(CONTROLLER_SUB_OBJECT, &args![controller]).u32();
+    let object = typed_call!(
+        crate::ai::FAMILY,
+        0x0098_0070,
+        crate::ai::fields::read_u32_00980070(e, crate::word_as(controller))
+    );
     if weapon.is_null() {
         scale_ranges_by_object(e, object, minimum, optimal);
         let mult_bits = setting_f32_bits(e, SETTING_COMBAT_ABSOLUTE_MAX_RANGE_MULT);
@@ -184,11 +184,23 @@ pub fn combat_utilities_compute_optimal_weapon_ranges(
         return;
     }
 
-    let min_val = e.call(WEAPON_MIN_RANGE, &args![weapon]).f64();
+    let min_val = f64::from(typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_0db0,
+        crate::cell_refs::fields::read_f32_004a0db0(e, crate::word_as(weapon))
+    ));
     e.mem.set_u32(minimum, x87_store32(min_val));
-    let opt_val = e.call(WEAPON_OPTIMAL_RANGE, &args![weapon]).f64();
+    let opt_val = f64::from(typed_call!(
+        crate::forms::FAMILY,
+        0x0064_6f50,
+        crate::forms::fields::read_f32_00646f50(e, crate::word_as(weapon))
+    ));
     e.mem.set_u32(optimal, x87_store32(opt_val));
-    if !e.call(WEAPON_IGNORE_RANGE_MULT, &args![weapon]).bool() {
+    if !typed_call!(
+        crate::forms::FAMILY,
+        0x0064_7790,
+        crate::forms::fields::read_u32_00647790(e, crate::word_as(weapon))
+    ) {
         scale_ranges_by_object(e, object, minimum, optimal);
     }
 
@@ -196,7 +208,11 @@ pub fn combat_utilities_compute_optimal_weapon_ranges(
     let max_val = x87_mul(x87_load32(e.mem.u32(optimal)), x87_m32(mult_bits));
     e.mem.set_u32(maximum, x87_store32(max_val));
 
-    let actor = e.call(CONTROLLER_ACTOR, &args![controller]).u32();
+    let actor = typed_call!(
+        crate::ai::FAMILY,
+        0x0097_ae90,
+        crate::ai::fields::read_u32_0097ae90(e, crate::word_as(controller))
+    );
     let projectile = e.call(WEAPON_PROJECTILE, &args![weapon, actor]).ptr();
     if projectile.is_null() {
         return;
@@ -216,7 +232,11 @@ pub fn combat_utilities_compute_optimal_weapon_ranges(
     let new_maximum = call_float_min(e, e.mem.u32(maximum), range_bits);
     e.mem.set_u32(maximum, new_maximum);
 
-    let explosion = e.call(PROJECTILE_EXPLOSION, &args![projectile]).u32();
+    let explosion = typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d3c0,
+        crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(projectile))
+    );
     if explosion != 0 {
         let radius_bits = x87_store32(e.call(EXPLOSION_GET_RADIUS, &args![explosion]).f64());
         let new_minimum = call_float_max(e, e.mem.u32(minimum), radius_bits);
@@ -267,7 +287,11 @@ pub fn calculate_cover_edge_positions(
     left: Ptr,
     right: Ptr,
 ) {
-    let actor = e.call(CONTROLLER_ACTOR, &args![controller]).u32();
+    let actor = typed_call!(
+        crate::ai::FAMILY,
+        0x0097_ae90,
+        crate::ai::fields::read_u32_0097ae90(e, crate::word_as(controller))
+    );
     let radius_bits = x87_store32(f64::from(typed_call!(
         crate::ai::FAMILY,
         0x008b_e1b0,

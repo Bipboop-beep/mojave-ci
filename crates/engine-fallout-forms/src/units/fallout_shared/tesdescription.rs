@@ -156,8 +156,8 @@ pub fn tes_description_load_description(e: &mut Engine, this: Ptr, form: Ptr, ch
 /// (when null, this object cast to the form class by `__RTDynamicCast`)
 /// from `chunk`; answers the shared text (`""` when it has none).
 pub fn tes_description_get_description(e: &mut Engine, this: Ptr, form: Ptr, chunk: u32) -> Ptr {
-    let handler = Ptr::new(e.mem.u32(DATA_HANDLER));
-    if fn_00482f20(e, handler) == 0 {
+    let handler: Ptr = Ptr::new(e.mem.u32(DATA_HANDLER));
+    if e.call(0x0048_2f20, &engine_core::args![handler]).u8() == 0 {
         let mut source = form;
         if source.is_null() {
             source = e

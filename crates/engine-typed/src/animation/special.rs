@@ -30,7 +30,6 @@ const ANIMATION_PLAY_GROUP: u32 = 0x0049_4740;
 /// The anim group's id (`0047d3b0`) and the idle form's byte and word (`005ff770`,
 /// `004d8a00`).
 const IDLE_FORM_BYTE: u32 = 0x005f_f770;
-const IDLE_FORM_WORD: u32 = 0x004d_8a00;
 /// The idle form an idle plays (`0055b980`) and the idle's actor set (`008d7dc0`).
 const IDLE_SET_ACTOR: u32 = 0x008d_7dc0;
 /// The idle's play type (`0084e3a0`, a leaf) and the word the idle's state is set with
@@ -495,7 +494,11 @@ pub fn idle_start(e: &mut Engine, this: Ptr<Animation>) -> bool {
     if started != 0 {
         let idle = idle_in(e, this, current);
         let form = word_at_2c(e, idle.addr());
-        let delay = e.call(IDLE_FORM_WORD, &args![form]).u16();
+        let delay = typed_call!(
+            crate::forms::FAMILY,
+            0x004d_8a00,
+            crate::forms::fields::read_u16_004d8a00(e, crate::word_as(form))
+        );
         if delay > 0 {
             let item = typed_call!(
                 crate::crt::FAMILY,
@@ -510,7 +513,11 @@ pub fn idle_start(e: &mut Engine, this: Ptr<Animation>) -> bool {
                 e.mem.set_u32(item, form);
                 let idle = idle_in(e, this, current);
                 let form = word_at_2c(e, idle.addr());
-                let delay = e.call(IDLE_FORM_WORD, &args![form]).u16();
+                let delay = typed_call!(
+                    crate::forms::FAMILY,
+                    0x004d_8a00,
+                    crate::forms::fields::read_u16_004d8a00(e, crate::word_as(form))
+                );
                 e.mem.set_f32(item + 4, delay as f32);
                 e.call(
                     SIMPLE_LIST_PUSH_BACK,

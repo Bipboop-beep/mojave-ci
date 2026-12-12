@@ -46,7 +46,6 @@ const EXPLOSION_GET_RADIUS: u32 = 0x0047_7900;
 const GET_UNCLAMPED_Z_ANGLE_FROM_VECTOR: u32 = 0x004b_1550;
 const ASIN: u32 = 0x004b_54c0;
 const WEAPON_FLAG_4C0C30: u32 = 0x004c_0c30;
-const PROJECTILE_EXPLOSION: u32 = 0x004f_d3c0;
 const ACTOR_FLAG_579670: u32 = 0x0057_9670;
 const PLAYER_GET_BIPED: u32 = 0x0095_0b00;
 const CONTROLLER_GET_TARGET_SEGMENT_IN_VIEW: u32 = 0x0098_1920;
@@ -764,7 +763,11 @@ pub fn get_projected_point_for_target(
     if arcing {
         mode = 2;
     } else {
-        let explosion = e.call(PROJECTILE_EXPLOSION, &args![projectile]).u32();
+        let explosion = typed_call!(
+            crate::forms::FAMILY,
+            0x004f_d3c0,
+            crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(projectile))
+        );
         let mut fast = false;
         if typed_call!(
             FAMILY,

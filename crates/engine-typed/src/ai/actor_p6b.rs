@@ -61,8 +61,6 @@ const CACHED_OWNER: u32 = 0xa8;
 const RAGDOLL: u32 = 0xac;
 const COMBAT_TARGETS: u32 = 0x12c;
 const FOOT_IK_IN_RANGE: u32 = 0x18c;
-/// The reference's extra data list (`005d43c0`).
-const EXTRA_LIST: u32 = 0x005d_43c0;
 
 /// The float `a` widened, as `FLD dword` gives it to a double step.
 fn wide(a: f32) -> f64 {
@@ -120,7 +118,11 @@ fn state_byte(e: &mut Engine, actor: u32) -> u8 {
 /// Calls `0047eb90` with `flag` on the form of every element of the crime's list
 /// (`009e32d0`) up to the first empty one (`008256d0`).
 fn mark_crime_elements(e: &mut Engine, holder: u32, flag: u32) {
-    let mut element = e.call(0x009e_32d0, &args![holder]).u32();
+    let mut element = typed_call!(
+        FAMILY,
+        0x009e_32d0,
+        super::fields::read_u32_009e32d0(e, crate::word_as(holder))
+    );
     while element != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, element))
     {
         let data = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, element));
@@ -247,7 +249,11 @@ pub fn in_combat_with_actor(e: &mut Engine, this: Ptr, other: u32) -> bool {
 /// The reference's extra data list's run-once package added (`0041d700`), then the reference's
 /// slot 0x48 with `0x80000000`.
 pub fn add_run_once_package(e: &mut Engine, this: Ptr, package: u32, flag: u8) {
-    let list = e.call(EXTRA_LIST, &args![this]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+    );
     typed_call!(
         extra_data::FAMILY,
         0x0041_d700,
@@ -260,7 +266,11 @@ pub fn add_run_once_package(e: &mut Engine, this: Ptr, package: u32, flag: u8) {
 /// `Actor::AddFollower` (Xbox PDB): `ExtraDataList::AddFollower` (`00422480`), then the actor's
 /// slot 0x48 with `0x800`.
 pub fn add_follower(e: &mut Engine, this: Ptr, follower: u32) {
-    let list = e.call(EXTRA_LIST, &args![this]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+    );
     typed_call!(
         extra_data::FAMILY,
         0x0042_2480,
@@ -273,7 +283,11 @@ pub fn add_follower(e: &mut Engine, this: Ptr, follower: u32) {
 /// Whether the reference's extra data list has `follower` (`00422550`; the exe ends on that call,
 /// its `AL` the answer).
 pub fn has_follower(e: &mut Engine, this: Ptr, follower: u32) -> u8 {
-    let list = e.call(EXTRA_LIST, &args![this]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+    );
     u8::from(typed_call!(
         extra_data::FAMILY,
         0x0042_2550,
@@ -316,7 +330,11 @@ pub fn could_be_following(e: &mut Engine, this: Ptr, other: u32) -> bool {
             return true;
         }
     }
-    let list = e.call(EXTRA_LIST, &args![actor]).u32();
+    let list = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+    );
     let package = typed_call!(
         extra_data::FAMILY,
         0x0041_cb10,
@@ -344,10 +362,20 @@ pub fn can_be_commanded(e: &mut Engine, this: Ptr, other: Ptr, force: u8) -> boo
         return false;
     }
     if e.vcall(this.addr(), 0x218, &[]).bool() {
-        return force != 0 || e.call(0x0047_bcf0, &args![other]).bool();
+        return force != 0
+            || typed_call!(
+                crate::forms::FAMILY,
+                0x0047_bcf0,
+                crate::forms::fields::read_u8_0047bcf0(e, crate::word_as(other))
+            );
     }
     let base = base_form(e, this.addr());
-    let form = e.call(0x005f_9b50, &args![base]).u32();
+    let form = typed_call!(
+        FAMILY,
+        0x005f_9b50,
+        super::fields::middle_high_process_get_commanding_actor(e, crate::word_as(base))
+    )
+    .addr();
     if form == 0 {
         return false;
     }
@@ -385,7 +413,11 @@ pub fn remove_teammate(e: &mut Engine, this: Ptr, teammate: u32) {
 /// The player crime list of the reference's extra data list (`0041cf00`) walked: for each node up
 /// to the first with a zero data word, `0047eb90(form, 0)` on its crime's elements.
 pub fn clear_crime_marks(e: &mut Engine, this: Ptr) {
-    let extra = e.call(EXTRA_LIST, &args![this]).u32();
+    let extra = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+    );
     let mut node = typed_call!(
         extra_data::FAMILY,
         0x0041_cf00,
@@ -416,7 +448,11 @@ pub fn add_crime(e: &mut Engine, this: Ptr, crime: Ptr) {
             pathing::search::first_float(e, Ptr::new(holder.addr()))
         ))
     });
-    let extra = e.call(EXTRA_LIST, &args![this]).u32();
+    let extra = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_43c0,
+        crate::scripts::fields::member_address_005d43c0(e, crate::word_as(this))
+    );
     typed_call!(crate::extra_data::FAMILY, 0x0041_ce50, crate::extra_data::packages::add_to_player_crime_list(e, crate::word_as(extra), crate::word_as(crime)); words extra, crime, stamp);
     mark_crime_elements(e, crime.addr(), 1);
     typed_call!(
@@ -520,7 +556,12 @@ pub fn process_fade_value(e: &mut Engine, this: Ptr) -> f32 {
 /// (+0x64b, `is3rdPerson` in xNVSE's headers).
 fn first_person_player(e: &mut Engine, actor: u32) -> bool {
     let player = player(e);
-    actor == player && !e.call(0x0052_4d10, &args![player]).bool()
+    actor == player
+        && !(typed_call!(
+            crate::forms::FAMILY,
+            0x0052_4d10,
+            crate::forms::fields::read_u8_00524d10(e, crate::word_as(player))
+        ) != 0)
 }
 
 /// Whether the actor's 3D (`scene`) is in the ragdoll's range: the eye point (the position of
@@ -718,20 +759,32 @@ pub fn ragdoll_update(e: &mut Engine, this: Ptr, update: u8, _unused: u32) -> bo
     let in_range = e.mem.u8(in_range_at) != 0;
     if !(wanted && in_range) {
         if !hidden_player
-            && e.call(0x0055_2490, &args![ragdoll]).bool()
+            && (typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_2490,
+                crate::cell_refs::fields::read_u8_00552490(e, crate::word_as(ragdoll))
+            ) != 0)
             && typed_call!(FAMILY, 0x008b_d5c0, ease_out(e, Ptr::new(ragdoll))) == 0
         {
             typed_call!(FAMILY, 0x008b_d570, set_ease_out(e, Ptr::new(ragdoll), 1));
         }
     } else if !e.vcall(actor, 0x22c, &args![0u32]).bool()
-        && (!e.call(0x0055_2490, &args![ragdoll]).bool()
+        && (!(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_2490,
+            crate::cell_refs::fields::read_u8_00552490(e, crate::word_as(ragdoll))
+        ) != 0)
             || (typed_call!(
                 FAMILY,
                 0x008a_3bd0,
                 actor_p3::fn_008a3bd0(e, Ptr::new(ragdoll))
             ) != 0))
     {
-        let active = e.call(0x0055_2490, &args![ragdoll]).bool();
+        let active = (typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_2490,
+            crate::cell_refs::fields::read_u8_00552490(e, crate::word_as(ragdoll))
+        ) != 0);
         e.call(0x00c7_a8d0, &args![ragdoll]);
         if !active {
             typed_call!(
@@ -887,7 +940,12 @@ pub fn set_byte_243(e: &mut Engine, this: Ptr, value: u8) {
 pub fn fade_skins(e: &mut Engine, this: Ptr, node: Ptr, alpha: f32) {
     let skin = e.vcall(node.addr(), 0x18, &[]).u32();
     if skin != 0 && e.vcall(skin, 0x34, &[]).u32() == 0 {
-        let kind = e.call(0x0043_8220, &[]).i32();
+        let kind = engine_core::abi::RetVal::into_ret(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_8220,
+            crate::cell_refs::fields::constant_00438220(e)
+        ))
+        .i32();
         let property = typed_call!(
             cell_refs::FAMILY,
             0x00a5_9d30,

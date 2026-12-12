@@ -153,7 +153,7 @@ pub fn tes_enchantable_form_copy_component(e: &mut Engine, this: Ptr, other: Ptr
     let enchantment = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, source));
     e.call(SET_ENCHANTMENT, &args![this, enchantment]);
     let amount = e.call(GET_AMOUNT, &args![source]).u16();
-    fn_00483170(e, this, amount);
+    e.call(0x0048_3170, &engine_core::args![this, amount]);
     let value = e.vcall(source, 0x10, &args![]).u32();
     e.call(SET_SLOT_10_VALUE, &args![this, value]);
 }

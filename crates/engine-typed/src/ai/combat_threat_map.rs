@@ -60,14 +60,12 @@ const RTTI_BHK_RIGID_BODY: u32 = 0x0126_81c0;
 
 /// External non-native callees reached by address.
 const TIME_STAMP_INIT: u32 = 0x0043_00a0;
-const CURRENT_TIME: u32 = 0x0043_5dd0;
 const TIME_STAMP_SET: u32 = 0x0043_5de0;
 const TIME_STAMP_AGE: u32 = 0x0043_5e00;
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 const HAS_FORM_FLAG: u32 = 0x0044_4d00;
 const SCALED_EXPLOSION_RADIUS: u32 = 0x0047_7900;
 const FIND_RIGID_BODY_NODE: u32 = 0x004b_5260;
-const SUB_OBJECT: u32 = 0x004f_d3c0;
 const HAS_EXPLOSION_CAPABILITY: u32 = 0x004f_d360;
 const RIGID_BODY_VELOCITY: u32 = 0x0056_0d50;
 const FLOAT_REMAP: u32 = 0x0064_79a0;
@@ -133,7 +131,12 @@ pub(super) fn setting_bits(e: &mut Engine, setting: u32) -> u32 {
 }
 
 fn current_time_bits(e: &mut Engine) -> u32 {
-    e.call(CURRENT_TIME, &[]).f32().to_bits()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_5dd0,
+        crate::cell_refs::fields::read_f32_00435dd0(e)
+    )
+    .to_bits()
 }
 
 fn stamp_now(e: &mut Engine, field: u32) {
@@ -1079,7 +1082,11 @@ pub fn add_threat_from_ref(e: &mut Engine, this: Ptr<CombatThreatMap>, reference
         0x0041_81e0,
         extra_data::access::save_form(e, reference.addr())
     );
-    let sub = e.call(SUB_OBJECT, &args![base]).u32();
+    let sub = typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d3c0,
+        crate::forms::fields::read_u32_004fd3c0(e, crate::word_as(base))
+    );
     if e.call(HAS_EXPLOSION_CAPABILITY, &args![base]).u8() == 0 || sub == 0 {
         return;
     }

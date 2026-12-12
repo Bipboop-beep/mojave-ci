@@ -859,7 +859,7 @@ pub fn fn_0061ccd0(e: &mut Engine, this: Ptr, kind: u32) -> Ptr {
 /// `this` freed (`00401030`) when bit 0 of the flags is set; `RET 4`.
 /// Returns `this`. The engine map gives it no name.
 pub fn fn_0061ce10(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0061ceb0(e, this);
+    e.call(0x0061_ceb0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -987,7 +987,7 @@ pub fn tes_topic_info_clear_data(e: &mut Engine, this: Ptr) {
 /// then `this` freed (`00401030`) when bit 0 of the flags is set; `RET 4`.
 /// Returns `this`. The engine map gives it no name.
 pub fn fn_0061d110(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0061c190(e, this);
+    e.call(0x0061_c190, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -2019,7 +2019,9 @@ pub fn fn_0061e330(e: &mut Engine, this: Ptr, form: u32) {
         return;
     }
     e.call(COPY_ALL_COMPONENTS, &args![this, form]);
-    let at = fn_0061e5e0(e, Ptr::new(source)).addr();
+    let at = e
+        .call(0x0061_e5e0, &engine_core::args![Ptr::<()>::new(source)])
+        .u32();
     let word = e.mem.u32(at);
     e.mem.set_u32(base.wrapping_add(0x23), word);
     fn_0061d250(e, this);

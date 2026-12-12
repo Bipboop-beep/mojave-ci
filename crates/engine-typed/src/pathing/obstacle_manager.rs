@@ -64,7 +64,6 @@ const QUEUE_CTOR: u32 = 0x006c_6450;
 const QUEUE_DTOR: u32 = 0x006c_6680;
 const TASK_ARRAY_CTOR: u32 = 0x006c_6c10;
 const TASK_ARRAY_DTOR: u32 = 0x006c_6c40;
-const TASKLET_GROUP_CTOR: u32 = 0x0044_dee0;
 const TASKLET_GROUP_DTOR: u32 = 0x0048_3710;
 const ATEXIT: u32 = 0x00ec_658f;
 const PERFORMANCE_TIMER_REGISTER: u32 = 0x0045_d260;
@@ -557,7 +556,11 @@ pub fn manager_new(e: &mut Engine, this: Ptr) -> Ptr {
     );
     e.call(MAP_CTOR, &args![base + OPEN_DOOR_MAP, 0x25u32]);
     e.call(MAP_CTOR, &args![base + CLOSED_DOOR_MAP, 0x25u32]);
-    e.call(TASKLET_GROUP_CTOR, &args![base + TASKLET_GROUP]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0044_dee0,
+        crate::forms::fields::construct_zero_word(e, crate::word_as(base + TASKLET_GROUP))
+    );
     e.call(TASK_MAP_CTOR, &args![base + TASK_MAP, 0x25u32]);
     e.call(TASK_ARRAY_CTOR, &args![base + BACKGROUND_TASKS]);
     e.call(TASK_ARRAY_CTOR, &args![base + PROCESSED_TASKS]);

@@ -443,7 +443,7 @@ pub fn credits_menu_get_class(_e: &mut Engine, _this: Ptr) -> u32 {
 /// `CreditsMenu::`scalar deleting destructor'` (Xbox PDB; `thiscall`, `RET 4`): the
 /// destructor, then `operator delete` when bit 0 of `flags` is set. Returns `this`.
 pub fn credits_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    credits_menu_destructor(e, this);
+    e.call(0x0075_f200, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -490,7 +490,7 @@ pub fn credits_menu_create(e: &mut Engine) -> bool {
     let reader = e.call(TILE_READER, &args![interface]).u32();
     let tile = e.call(TILE_READ_FILE, &args![reader, MENU_FILE]).u32();
     let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
-    if menu != 0 && e.vcall(menu, 0x34, &args![]).u32() == fn_0075f5f0(e) {
+    if menu != 0 && e.vcall(menu, 0x34, &args![]).u32() == e.call(0x0075_f5f0, &[]).u32() {
         let cast = e
             .call(
                 RT_DYNAMIC_CAST,
@@ -1463,7 +1463,7 @@ pub fn fn_00761410(e: &mut Engine) {
     let start = e.global::<u32>(START_MENU);
     fn_0075f6f0(e, Ptr::new(start), 0x4000_0000, 0);
     if e.call(MESSAGE_RESULT, &args![]).u8() == 0 && e.global::<u32>(OFFERED_ENTRY_011D9474) != 0 {
-        fn_00761460(e, 0);
+        e.call(0x0076_1460, &engine_core::args![0u8]);
         e.call(BEFORE_LOAD_008304F0, &args![]);
         let entry = e.global::<u32>(OFFERED_ENTRY_011D9474);
         e.call(ENTRY_LOAD_GAME, &args![entry]);
@@ -1503,7 +1503,7 @@ pub fn fn_007614c0(e: &mut Engine, this: Ptr<BSSimpleArray>, value: u32) -> u32 
 /// `thiscall`, `RET 4`): the destructor (`007614a0`), then `operator delete` when bit 0 of
 /// `flags` is set. Returns `this`.
 pub fn fn_00761510(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_007614a0(e, this);
+    e.call(0x0076_14a0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

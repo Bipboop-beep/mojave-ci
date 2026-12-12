@@ -573,7 +573,7 @@ pub fn fn_008c8370(
     this: Ptr<MobileObjectTaskletData>,
     flags: u32,
 ) -> Ptr<MobileObjectTaskletData> {
-    fn_008c83a0(e, this);
+    e.call(0x008c_83a0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -598,7 +598,7 @@ pub fn detection_task_data_scalar_deleting_destructor(
     this: Ptr<DetectionTaskData>,
     flags: u32,
 ) -> Ptr<DetectionTaskData> {
-    fn_008c8430(e, this);
+    e.call(0x008c_8430, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -801,7 +801,7 @@ pub fn animation_task_data_scalar_deleting_destructor(
     this: Ptr<AnimationTaskData>,
     flags: u32,
 ) -> Ptr<AnimationTaskData> {
-    fn_008c8890(e, this);
+    e.call(0x008c_8890, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -889,7 +889,7 @@ pub fn actor_update_task_data_scalar_deleting_destructor(
     this: Ptr<ActorUpdateTaskData>,
     flags: u32,
 ) -> Ptr<ActorUpdateTaskData> {
-    fn_008c8a00(e, this);
+    e.call(0x008c_8a00, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -974,7 +974,7 @@ pub fn package_update_task_data_scalar_deleting_destructor(
     this: Ptr<PackageUpdateTaskData>,
     flags: u32,
 ) -> Ptr<PackageUpdateTaskData> {
-    fn_008c8b50(e, this);
+    e.call(0x008c_8b50, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -1003,7 +1003,7 @@ pub fn package_update_task_data_handle_count_message(
     e.set(this, PackageUpdateTaskData::iActorsProcessed, 0);
     e.call(0x008c_8bd0, &[]);
     let player = player_character(e);
-    fn_008c8bb0(e, player, 0);
+    e.call(0x008c_8bb0, &engine_core::args![player, 0u8]);
     e.call(
         CRITICAL_SECTION_ENTER,
         &args![CRITICAL_SECTION_011DFBE8, 0u32],
@@ -1246,7 +1246,7 @@ pub fn actors_script_task_data_scalar_deleting_destructor(
     this: Ptr<ActorsScriptTaskData>,
     flags: u32,
 ) -> Ptr<ActorsScriptTaskData> {
-    fn_008c9080(e, this);
+    e.call(0x008c_9080, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -1341,7 +1341,7 @@ pub fn movement_task_data_scalar_deleting_destructor(
     this: Ptr<MovementTaskData>,
     flags: u32,
 ) -> Ptr<MovementTaskData> {
-    movement_task_data_destructor(e, this);
+    e.call(0x008c_91d0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -1829,7 +1829,7 @@ pub fn ai_task_message_pool_destructor(e: &mut Engine, this: Ptr) {
         0x00ec_5fce,
         &args![this.addr() + 0x0c, 0x10u32, 0x1000u32, 0x0048_3710u32],
     );
-    ai_task_message_pool_base_destructor(e, this);
+    e.call(0x008c_a3c0, &engine_core::args![this]);
 }
 
 // Translated from 008ca3c0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1904,7 +1904,7 @@ pub fn ai_task_queue_dequeue(e: &mut Engine, this: Ptr) -> u32 {
 /// Worker context scalar deleting destructor; bit zero of `flags` requests
 /// deallocation after member destruction.
 pub fn thread_context_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    thread_context_destructor(e, this);
+    e.call(0x008c_9ef0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -1997,7 +1997,7 @@ pub fn ai_task_message_pool_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    ai_task_message_pool_base_destructor(e, this);
+    e.call(0x008c_a3c0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -2011,7 +2011,7 @@ pub fn ai_task_message_pool_array_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    ai_task_message_pool_destructor(e, this);
+    e.call(0x008c_a350, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -2048,7 +2048,7 @@ pub fn common_message_queue_destructor(e: &mut Engine, this: Ptr) {
 /// Restores the derived message queue vtable, then destroys its base.
 pub fn message_queue_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0108_5864);
-    message_queue_base_destructor(e, this);
+    e.call(0x008c_a520, &engine_core::args![this]);
 }
 
 // Translated from 008ca520 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2061,7 +2061,7 @@ pub fn message_queue_base_destructor(e: &mut Engine, this: Ptr) {
 /// Message queue scalar deleting destructor with the executable's bit-zero
 /// deallocation condition.
 pub fn message_queue_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    message_queue_destructor(e, this);
+    e.call(0x008c_a500, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -2076,7 +2076,7 @@ pub fn mobile_message_queue_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    message_queue_base_destructor(e, this);
+    e.call(0x008c_a520, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -2212,7 +2212,7 @@ pub fn common_message_queue_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    common_message_queue_destructor(e, this);
+    e.call(0x008c_a480, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -2223,7 +2223,7 @@ pub fn common_message_queue_scalar_deleting_destructor(
 /// Message queue constructor: the base constructor, the derived queue vtable
 /// and the word at +4 cleared. Returns `this`.
 pub fn message_queue_constructor(e: &mut Engine, this: Ptr) -> Ptr {
-    message_queue_base_constructor(e, this);
+    e.call(0x008c_a7a0, &engine_core::args![this]);
     e.mem.set_u32(this.addr(), VTABLE_MESSAGE_QUEUE);
     e.mem.set_u32(this.addr() + 4, 0);
     this

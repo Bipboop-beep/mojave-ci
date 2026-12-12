@@ -72,11 +72,11 @@ fn drop_pref_setting(e: &mut Engine, setting: u32) {
 }
 
 fn drop_map(e: &mut Engine, map: u32, derived: u32, base: u32) {
-    const DESTROY: u32 = 0x00ae_91f0;
+    const DESTROY_MAP: u32 = 0x00ae_91f0;
     const BUCKETS: u32 = 8;
     for vtable in [derived, base] {
         e.mem.set_u32(map, vtable);
-        e.call(DESTROY, &args![map]);
+        e.call(DESTROY_MAP, &args![map]);
     }
     let buckets = e.mem.u32(map + BUCKETS);
     e.call(FREE_ARRAY, &args![buckets]);
@@ -168,9 +168,9 @@ pub fn destroy_array_00fd8c20(e: &mut Engine) {
 pub fn destroy_base_00fda000(e: &mut Engine) {
     const GLOBAL: u32 = 0x011f_32f4;
     const VTABLE: u32 = 0x0109_4d9c;
-    const DESTROY: u32 = 0x00a0_d2a0;
+    const DESTROY_BASE: u32 = 0x00a0_d2a0;
     e.mem.set_u32(GLOBAL, VTABLE);
-    e.call(DESTROY, &args![GLOBAL]);
+    e.call(DESTROY_BASE, &args![GLOBAL]);
 }
 
 // Typed from 00fda020
@@ -1311,9 +1311,12 @@ pub fn reset_vtable_00fddd30(e: &mut Engine) {
 pub fn destroy_base_00fddd40(e: &mut Engine) {
     const GLOBAL: u32 = 0x0126_7b54;
     const VTABLE: u32 = 0x010c_3af8;
-    const DESTROY: u32 = 0x00cb_f1a0;
     e.mem.set_u32(GLOBAL, VTABLE);
-    e.call(DESTROY, &args![GLOBAL]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_f1a0,
+        crate::havok::fields::write_u32_00cbf1a0(e, crate::word_as(GLOBAL))
+    );
 }
 
 // Typed from 00fdde30

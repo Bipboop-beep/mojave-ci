@@ -25,7 +25,6 @@ const COVER_LOCATIONS_DESTROY_RANGE: u32 = 0x006d_bee0;
 const COVER_LOCATIONS_REALLOCATE: u32 = 0x006d_bfc0;
 const MEMORY_ALLOCATE: u32 = 0x0040_1000;
 const REALLOCATE_BLOCK: u32 = 0x0042_f5d0;
-const PATH_ELEMENTS_DESTROY_RANGE: u32 = 0x0072_ba80;
 const PATH_ELEMENTS_REALLOCATE: u32 = 0x009a_3c50;
 const CANDIDATE_ARRAY_INIT: u32 = 0x006d_c1d0;
 const ARRAY_CLEAR: u32 = 0x0084_54f0;
@@ -132,13 +131,15 @@ pub fn path_array_set_reserved_size(e: &mut Engine, this: Ptr<SimpleArray>, capa
     let size = e.get(this, SimpleArray::size);
     if capacity < size {
         let buffer = e.get(this, SimpleArray::data);
-        e.call(
-            PATH_ELEMENTS_DESTROY_RANGE,
-            &args![
-                this,
-                capacity.wrapping_mul(0x14).wrapping_add(buffer),
-                size - capacity
-            ],
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0072_ba80,
+            crate::interface::fields::ignore_0072ba80(
+                e,
+                crate::word_as(this),
+                crate::word_as(capacity.wrapping_mul(0x14).wrapping_add(buffer)),
+                crate::word_as(size - capacity)
+            )
         );
         e.set(this, SimpleArray::size, capacity);
     }

@@ -543,7 +543,11 @@ pub fn fam_thread_thread_proc(e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 0082f010
 pub fn fn_0082f010(e: &mut Engine, this: Ptr, name: Ptr) -> Ptr {
     let this_addr = this.addr();
-    e.call(0x0082_f240, &args![this]);
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x0082_f240,
+        crate::main_unit::fields::write_u32_0082f240(e, crate::word_as(this))
+    );
     e.mem.set_u32(this_addr, 0x0107_cb4c);
     e.call(0x0044_fae0, &args![this_addr + 0x10c]);
     e.mem.set_u32(this_addr + 0x130, 0);

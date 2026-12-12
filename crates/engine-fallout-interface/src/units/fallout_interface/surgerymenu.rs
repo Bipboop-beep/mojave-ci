@@ -128,7 +128,7 @@ pub fn fn_007e1970(_e: &mut Engine) -> u32 {
 /// manager's menu tile's 0xfa9 to 255. Then `Shutdown3DElements`, and both sound
 /// handles (+0x94, +0xa0) stopped and released.
 pub fn surgery_menu_close(e: &mut Engine) {
-    let class = fn_007e1970(e);
+    let class = e.call(0x007e_1970, &[]).u32();
     let tile = e.call(GET_MENU_BY_CLASS, &args![class]).u32();
     if tile == 0 {
         return;

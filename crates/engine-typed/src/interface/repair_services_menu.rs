@@ -112,7 +112,6 @@ const GET_FORM_VALUE: u32 = 0x0048_e8a0;
 const GET_REPAIR_COST: u32 = 0x0064_8230;
 const GET_CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
 const GET_FORM_AS_BIPED_MODEL: u32 = 0x0048_0db0;
-const GET_PLAYABLE: u32 = 0x0048_0d90;
 const IS_GOLD: u32 = 0x0048_1f10;
 const GET_FORM_AS_HEALTH_FORM: u32 = 0x0048_72e0;
 const HEALTH_FORM_GET_FORM_HEALTH: u32 = 0x0048_73d0;
@@ -646,7 +645,13 @@ pub fn repair_services_menu_filter_func(e: &mut Engine, item: u32) -> bool {
     if form == 0 {
         return true;
     }
-    if biped != 0 && !e.call(GET_PLAYABLE, &args![biped]).bool() {
+    if biped != 0
+        && !typed_call!(
+            crate::forms::FAMILY,
+            0x0048_0d90,
+            crate::forms::fields::tes_biped_model_form_get_playable(e, crate::word_as(biped))
+        )
+    {
         return true;
     }
     if e.call(IS_GOLD, &args![form]).bool() {

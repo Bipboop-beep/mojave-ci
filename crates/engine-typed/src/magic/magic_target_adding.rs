@@ -66,8 +66,6 @@ const EFFECT_SET_LIMB: u32 = 0x0058_9f50;
 /// with forms worn in a shared slot.
 const ITEMS_EXCLUDE: u32 = 0x0040_dfa0;
 const COMPARE_EFFECTS: u32 = 0x0082_5270;
-/// Thiscall: a reference's extra data list, and its name.
-const REFERENCE_EXTRA_LIST: u32 = 0x005d_43c0;
 const REFERENCE_NAME: u32 = 0x0055_d520;
 /// `Script::SetActionFlag` (cdecl: form, extra data list, flag), which an extender may replace, and the
 /// flag of a magic effect that hits.
@@ -78,9 +76,6 @@ const TYPE_INGREDIENT_ITEM: u32 = 0x0118_39dc;
 const TYPE_ACTIVE_EFFECT: u32 = 0x011a_0d1c;
 const TYPE_VALUE_AND_CONDITIONS_EFFECT: u32 = 0x011a_13d0;
 const TYPE_LIMB_CONDITION_EFFECT: u32 = 0x011a_118c;
-/// Cdecl: whether the log is on, the console's print (format, ...), `sprintf` (buffer, format, ...) and
-/// the comparison of two texts.
-const LOG_IS_ON: u32 = 0x005b_9210;
 const CONSOLE_PRINT: u32 = 0x0070_3c00;
 const SPRINTF: u32 = 0x00ec_623a;
 const COMPARE_TEXTS: u32 = 0x0046_fd30;
@@ -172,7 +167,11 @@ pub fn check_add_effect(
 ) -> bool {
     let stats = stats_object(e, this);
     if stats != 0 {
-        let extra_list = e.call(REFERENCE_EXTRA_LIST, &args![stats]).u32();
+        let extra_list = engine_core::typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(stats))
+        );
         let item = item_of(e, effect);
         let setting = item_setting(e, item);
         e.call(
@@ -247,7 +246,12 @@ fn log_refusal(
     format: u32,
     resistance: Option<u32>,
 ) {
-    if !e.call(LOG_IS_ON, &[]).bool() {
+    if !(engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_9210,
+        crate::scripts::fields::read_u8_005b9210(e)
+    ) != 0)
+    {
         return;
     }
     let target = if stats_object(e, this) == 0 {
@@ -464,7 +468,12 @@ fn add_copy(
     );
     e.vcall(this.addr(), SLOT_EFFECT_ADDED, &args![copy]);
     e.vcall(copy, SLOT_EFFECT_FINALIZE, &[]);
-    if e.call(LOG_IS_ON, &[]).bool() {
+    if (engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_9210,
+        crate::scripts::fields::read_u8_005b9210(e)
+    ) != 0)
+    {
         log_added(e, stats, spell, copy);
     }
     true

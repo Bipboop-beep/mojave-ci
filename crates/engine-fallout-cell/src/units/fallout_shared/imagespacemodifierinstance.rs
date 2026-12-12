@@ -674,10 +674,10 @@ pub fn fn_00529df0(
 ) -> bool {
     let base: Ptr<Base> = this.cast();
     let current = e.get(this, Form::pImageSpaceMod);
-    if !current.is_null() && fn_00529ea0(e, current) != 0 {
+    if !current.is_null() && e.call(0x0052_9ea0, &engine_core::args![current]).u8() != 0 {
         return false;
     }
-    if !new_form.is_null() && fn_00529ea0(e, new_form) != 0 {
+    if !new_form.is_null() && e.call(0x0052_9ea0, &engine_core::args![new_form]).u8() != 0 {
         return false;
     }
     e.set(this, Form::pLastImageSpaceMod, current);

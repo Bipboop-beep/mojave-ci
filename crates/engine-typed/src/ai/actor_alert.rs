@@ -229,7 +229,11 @@ pub fn weapon_position(e: &mut Engine, this: Ptr, result: Ptr, keep_world: u8) -
     let weapon = e.vcall(process_of(e, actor), 0x148, &[]).u32();
     let reach = if weapon != 0 {
         let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, weapon));
-        let base = e.call(0x0064_47f0, &args![form]).f32();
+        let base = typed_call!(
+            crate::forms::FAMILY,
+            0x0064_47f0,
+            crate::forms::fields::read_f32_006447f0(e, crate::word_as(form))
+        );
         e.call(0x0064_63e0, &args![base]).f32()
     } else {
         0.0
@@ -344,7 +348,12 @@ fn face_reset(e: &mut Engine, face: u32) {
 
 /// The face's mood for the emotion 8: from the dialogue when `005b7470` answers, else the reset.
 fn face_for_emotion_8(e: &mut Engine, actor: u32, face: u32) {
-    if e.call(0x005b_7470, &[]).bool() {
+    if (typed_call!(
+        crate::scripts::FAMILY,
+        0x005b_7470,
+        crate::scripts::fields::read_u8_005b7470(e)
+    ) != 0)
+    {
         face_mood_from_dialogue(e, actor, face);
     } else {
         face_reset(e, face);
@@ -633,10 +642,18 @@ pub fn speech_update(e: &mut Engine, this: Ptr, delta: f32, speaker: Ptr, notify
             rotate_to_player(e, actor, scratch + 0x30, scratch + 0x3c);
         }
         let mover = e.mem.u32(actor.wrapping_add(MOVER));
-        e.call(0x009c_9900, &args![mover, 1u32]);
+        typed_call!(
+            FAMILY,
+            0x009c_9900,
+            super::fields::write_u8_009c9900(e, crate::word_as(mover), 1u8)
+        );
         e.vcall(actor, 0x348, &[x87_quiet_bits(delta.to_bits()), 0]);
         let mover = e.mem.u32(actor.wrapping_add(MOVER));
-        e.call(0x009c_9900, &args![mover, 0u32]);
+        typed_call!(
+            FAMILY,
+            0x009c_9900,
+            super::fields::write_u8_009c9900(e, crate::word_as(mover), 0u8)
+        );
     }
 
     e.vcall(actor, 0x140, &[]);
@@ -770,7 +787,11 @@ pub fn set_havok_weapon(e: &mut Engine, this: Ptr) -> u32 {
     }
     let ragdolled = e.mem.u32(actor.wrapping_add(RAGDOLL)) != 0 && {
         let ragdoll = e.mem.u32(actor.wrapping_add(RAGDOLL));
-        e.call(0x0055_2490, &args![ragdoll]).bool()
+        (typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_2490,
+            crate::cell_refs::fields::read_u8_00552490(e, crate::word_as(ragdoll))
+        ) != 0)
     };
     typed_call!(
         FAMILY,

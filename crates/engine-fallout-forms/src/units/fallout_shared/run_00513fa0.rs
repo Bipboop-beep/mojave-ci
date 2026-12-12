@@ -82,7 +82,10 @@ pub fn fn_00514410(e: &mut Engine, this: Ptr) -> u8 {
     let component = this.addr() + 0x70;
     if e.call(0x004c_0bd0, &args![component]).bool() {
         1
-    } else if fn_00514450(e, Ptr::new(component)) {
+    } else if e
+        .call(0x0051_4450, &engine_core::args![Ptr::<()>::new(component)])
+        .bool()
+    {
         2
     } else {
         0

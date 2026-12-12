@@ -41,7 +41,7 @@ pub fn fn_0044fae0(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn fn_0044f950(e: &mut Engine, this: Ptr) -> u8 {
     let mut result = e.call(OBJECT_CHECK, &args![this]).u8();
     if result != 0 {
-        let mut node = fn_0044faa0(e, this);
+        let mut node = e.call(0x0044_faa0, &engine_core::args![this]).u32();
         while node != 0 {
             let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             let element = e.mem.u32(slot);
@@ -65,7 +65,7 @@ pub fn fn_0044f9c0(e: &mut Engine, this: Ptr) -> u8 {
         );
         let mut result = e.call(OBJECT_CHECK, &args![this]).u8();
         if result != 0 {
-            let mut node = fn_0044faa0(e, this);
+            let mut node = e.call(0x0044_faa0, &engine_core::args![this]).u32();
             while node != 0 {
                 let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
                 if e.mem.u32(slot) != 0 {

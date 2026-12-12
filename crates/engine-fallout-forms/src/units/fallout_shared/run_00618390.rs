@@ -190,7 +190,7 @@ pub fn fn_006186d0(e: &mut Engine, this: Ptr) {
 /// (`006186d0`), then frees `this` (`00401030`) when bit 0 of `flags` is
 /// set. Returns `this`.
 pub fn fn_006186a0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_006186d0(e, this);
+    e.call(0x0061_86d0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }
@@ -211,7 +211,7 @@ pub fn fn_006188c0(e: &mut Engine, this: Ptr) {
 /// (`006188c0`), then frees `this` (`00401030`) when bit 0 of `flags` is
 /// set. Returns `this`.
 pub fn fn_00618890(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_006188c0(e, this);
+    e.call(0x0061_88c0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }

@@ -29,14 +29,25 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr().wrapping_add(SIZE), 0);
     e.mem.set_u32(this.addr().wrapping_add(FORM), 0);
     e.mem.set_u32(this.addr().wrapping_add(FLAGS), 0);
-    e.call(0x0044_dee0, &args![this.addr().wrapping_add(0x2c)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0044_dee0,
+        crate::forms::fields::construct_zero_word(
+            e,
+            crate::word_as(this.addr().wrapping_add(0x2c))
+        )
+    );
     this
 }
 
 // Typed from 00864450
 pub fn construct_header(e: &mut Engine, this: Ptr) -> Ptr {
     typed_call!(FAMILY, 0x0084_eaf0, refs::index_new(e, this));
-    e.call(0x0044_dee0, &args![this.addr().wrapping_add(3)]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0044_dee0,
+        crate::forms::fields::construct_zero_word(e, crate::word_as(this.addr().wrapping_add(3)))
+    );
     typed_call!(
         FAMILY,
         0x0086_4490,

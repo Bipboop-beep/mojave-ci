@@ -158,7 +158,11 @@ pub fn append_virtual_node(
         if block != 0 {
             e.call(0x006f_4d00, &args![block, location]);
         }
-        e.call(0x004f_f7e0, &args![location]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004f_f7e0,
+            crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+        );
         index
     })
 }
@@ -385,7 +389,11 @@ pub fn find_closest_point_on_navmesh(
         let location = f.at(-0x38);
         e.call(0x006d_cee0, &args![location, point, cell, worldspace]);
         let finish = |e: &mut Engine, result: bool| {
-            e.call(0x004f_f7e0, &args![location]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004f_f7e0,
+                crate::forms::fields::write_u32_004ff7e0(e, crate::word_as(location))
+            );
             scope_leave(e, timer);
             result
         };

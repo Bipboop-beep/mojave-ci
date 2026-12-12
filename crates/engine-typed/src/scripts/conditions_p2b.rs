@@ -65,8 +65,6 @@ const VSLOT_OWNER_GET_VALUE: u32 = 0xc;
 /// Virtual (vtable `+0x08`) of the object at `player + 0xa4`, called with 0x18.
 const VSLOT_PLAYER_PART_08: u32 = 0x08;
 
-/// The callees of this file, by address.
-const IDLE_MANAGER_GET_USED_ITEM: u32 = 0x0060_08f0;
 const GET_DESTRUCTION_STAGE: u32 = 0x0047_7430;
 const ACTOR_CALCULATE_COMBAT_STRENGTH: u32 = 0x008a_cbe0;
 const REF_GET_MAP_MARKER_DATA: u32 = 0x0056_9060;
@@ -82,7 +80,6 @@ const FORM_PART_GET_NAME: u32 = 0x0040_8da0;
 const FORM_QUERY_6155C0: u32 = 0x0061_55c0;
 const FORM_QUERY_616A60: u32 = 0x0061_6a60;
 const FORM_QUERY_616A90: u32 = 0x0061_6a90;
-const REF_GET_EXTRA_DATA_LIST: u32 = 0x005d_43c0;
 const REF_GET_NAME: u32 = 0x0055_d520;
 
 /// Globals, exe data and the other constants this file reads.
@@ -204,7 +201,11 @@ pub fn script_is_water_object_condition_function(
     result: Ptr,
 ) -> bool {
     set_result(e, result, 0.0);
-    let item = e.call(IDLE_MANAGER_GET_USED_ITEM, &args![]).u32();
+    let item = typed_call!(
+        crate::forms::FAMILY,
+        0x0060_08f0,
+        crate::forms::fields::tes_idle_manager_get_used_item(e)
+    );
     if item != 0 && e.vcall(item, VSLOT_ITEM_WATER_TEST, &args![]).u32() != 0 {
         set_result(e, result, 1.0);
     }
@@ -381,14 +382,22 @@ pub fn script_get_actor_crime_player_enemy_condition_function(
     set_result(e, result, 0.0);
     let actor = actor_of(e, reference);
     if !actor.is_null() {
-        let list = e.call(REF_GET_EXTRA_DATA_LIST, &args![actor]).u32();
+        let list = typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+        );
         if typed_call!(
             crate::extra_data::FAMILY,
             0x0041_cf00,
             crate::extra_data::packages::player_crime_list(e, crate::word_as(list))
         ) != 0
         {
-            let list = e.call(REF_GET_EXTRA_DATA_LIST, &args![actor]).u32();
+            let list = typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_43c0,
+                crate::scripts::fields::member_address_005d43c0(e, crate::word_as(actor))
+            );
             let crimes = typed_call!(
                 crate::extra_data::FAMILY,
                 0x0041_cf00,
@@ -663,8 +672,17 @@ pub fn script_get_is_used_item_equip_type_condition_function(
     result: Ptr,
 ) -> bool {
     set_result(e, result, 0.0);
-    if e.call(IDLE_MANAGER_GET_USED_ITEM, &args![]).u32() != 0 {
-        let item = e.call(IDLE_MANAGER_GET_USED_ITEM, &args![]).u32();
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0060_08f0,
+        crate::forms::fields::tes_idle_manager_get_used_item(e)
+    ) != 0
+    {
+        let item = typed_call!(
+            crate::forms::FAMILY,
+            0x0060_08f0,
+            crate::forms::fields::tes_idle_manager_get_used_item(e)
+        );
         if typed_call!(
             crate::forms::FAMILY,
             0x0047_9430,

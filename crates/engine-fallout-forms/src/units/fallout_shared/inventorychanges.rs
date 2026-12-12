@@ -1001,7 +1001,9 @@ pub fn item_change_get_extra_total_default_count(e: &mut Engine, this: Ptr<ItemC
             total += count as i32;
         }
         cursor = list_next(e, cursor);
-        if fn_004bca60(e, Ptr::new(extra)) {
+        if e.call(0x004b_ca60, &engine_core::args![Ptr::<()>::new(extra)])
+            .bool()
+        {
             let list = list_head(e, this);
             list_call_with_item(e, LIST_REMOVE, list, extra);
             delete_object(e, extra);
@@ -1141,7 +1143,9 @@ pub fn item_change_remove_leveled_item_extra(e: &mut Engine, this: Ptr<ItemChang
         if e.call(EXTRA_GET_LEVELED_ITEM, &args![extra]).u32() != 0 {
             removed = e.call(EXTRA_GET_LEVELED_ITEM, &args![extra]).u32();
             e.call(EXTRA_REMOVE_EXTRA, &args![extra, removed, 0u32]);
-            if fn_004bca60(e, Ptr::new(extra)) {
+            if e.call(0x004b_ca60, &engine_core::args![Ptr::<()>::new(extra)])
+                .bool()
+            {
                 let list = list_head(e, this);
                 list_call_with_item(e, LIST_REMOVE, list, extra);
             }
@@ -1332,7 +1336,10 @@ pub fn item_change_set_item_health(
             }
             if item == extra.addr() {
                 e.call(EXTRA_REMOVE_HEALTH, &args![item]);
-                if fn_004bca60(e, Ptr::new(item)) && remove_empty {
+                if e.call(0x004b_ca60, &engine_core::args![Ptr::<()>::new(item)])
+                    .bool()
+                    && remove_empty
+                {
                     let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, this));
                     let entry = e
                         .call(
@@ -1840,7 +1847,9 @@ pub fn fn_004be0b0(e: &mut Engine, this: Ptr<ItemChange>, _unused_1: u32) -> f32
             let health = item_change_get_item_health(e, this, false);
             (health as f64 / form_health as f64) as f32
         };
-        let threshold = fn_004be180(e, Ptr::new(form));
+        let threshold = e
+            .call(0x004b_e180, &engine_core::args![Ptr::<()>::new(form)])
+            .f32();
         let whole = truncate_to_i32(threshold as f64);
         result = e
             .call(CALC_ARMOR_RATING, &args![whole as u16 as u32, ratio])
@@ -2505,7 +2514,9 @@ pub fn inventory_changes_remove_hot_key_item(
             }
             if matches {
                 e.call(EXTRA_REMOVE_HOT_KEY, &args![extra]);
-                let emptied = fn_004bca60(e, Ptr::new(extra));
+                let emptied = e
+                    .call(0x004b_ca60, &engine_core::args![Ptr::<()>::new(extra)])
+                    .bool();
                 let single_kind = !emptied && {
                     let count = e.call(EXTRA_GET_COUNT, &args![extra]).u16() as i16;
                     count > 1 && e.call(EXTRA_ITEMS_IN_LIST, &args![extra]).i32() == 1
@@ -2828,7 +2839,8 @@ pub fn fn_004bfc80(e: &mut Engine, this: Ptr<InventoryChanges>) -> bool {
                     break;
                 }
                 if e.call(EXTRA_GET_WORN, &args![extra, 0u32]).bool()
-                    && fn_004bfd80(e, Ptr::new(armor))
+                    && e.call(0x004b_fd80, &engine_core::args![Ptr::<()>::new(armor)])
+                        .bool()
                 {
                     found = true;
                 }
@@ -3167,7 +3179,8 @@ fn announce_equip(e: &mut Engine, form: u32, count: i32, actor: u32, worn_list: 
         0x18 => {
             let biped = form + ARMOR_BIPED_MODEL;
             let power_armor = e.call(BIPED_IS_POWER_ARMOR, &args![biped]).bool()
-                || fn_004c0bd0(e, Ptr::new(biped))
+                || e.call(0x004c_0bd0, &engine_core::args![Ptr::<()>::new(biped)])
+                    .bool()
                 || e.call(BIPED_FLAG_FOUR, &args![biped]).bool();
             if power_armor
                 && typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor)) != 0
@@ -3446,7 +3459,10 @@ pub fn fn_004c0cf0(
                         let head = e.mem.u32(kept);
                         if list_item(e, head) == worn_extra || extra == 0 {
                             if actor == e.global::<u32>(PLAYER_GLOBAL) {
-                                fn_004c0cd0(e, Ptr::new(actor), 0);
+                                e.call(
+                                    0x004c_0cd0,
+                                    &engine_core::args![Ptr::<()>::new(actor), 0u32],
+                                );
                             }
                             if fn_004c0bf0(e, Ptr::new(form)) {
                                 special_weapon = true;
@@ -3504,7 +3520,9 @@ pub fn fn_004c0cf0(
                 e.call(EXTRA_SET_COUNT, &args![worn_extra, number - listed]);
             }
         }
-        if fn_004bca60(e, Ptr::new(worn_extra)) {
+        if e.call(0x004b_ca60, &engine_core::args![Ptr::<()>::new(worn_extra)])
+            .bool()
+        {
             let list = e.mem.u32(entry);
             list_call_with_item(e, LIST_REMOVE, list, worn_extra);
             delete_object(e, worn_extra);
@@ -3541,7 +3559,9 @@ pub fn fn_004c0cf0(
                 e.call(EXTRA_SET_HOT_KEY, &args![other, key]);
             }
             let list = e.mem.u32(entry);
-            if fn_004bca60(e, Ptr::new(other)) {
+            if e.call(0x004b_ca60, &engine_core::args![Ptr::<()>::new(other)])
+                .bool()
+            {
                 list_call_with_item(e, LIST_REMOVE, list, other);
                 delete_object(e, other);
             } else {
@@ -3973,7 +3993,10 @@ pub fn fn_004c1c90(
         let mut created = new_extra_list(e);
         let mut special_weapon = false;
         let list = reference_extra_list(e, reference);
-        if !fn_004bca60(e, Ptr::new(list)) {
+        if !e
+            .call(0x004b_ca60, &engine_core::args![Ptr::<()>::new(list)])
+            .bool()
+        {
             let mut weapon = 0u32;
             let base = reference_base_form(e, reference);
             if form_type_of(e, base) == 0x28 {
@@ -4043,7 +4066,9 @@ pub fn fn_004c1c90(
                     }
                     let held = e.call(EXTRA_GET_COUNT, &args![other]).u16() as i16 as i32;
                     e.call(EXTRA_SET_COUNT, &args![other, held + count]);
-                    if fn_004bca60(e, Ptr::new(other)) {
+                    if e.call(0x004b_ca60, &engine_core::args![Ptr::<()>::new(other)])
+                        .bool()
+                    {
                         let head = e.mem.u32(entry);
                         list_call_with_item(e, LIST_REMOVE, head, other);
                         delete_object(e, other);
@@ -4053,7 +4078,10 @@ pub fn fn_004c1c90(
                 if !searching {
                     delete_object(e, created);
                     created = 0;
-                } else if created != 0 && fn_004bca60(e, Ptr::new(created)) {
+                } else if created != 0
+                    && e.call(0x004b_ca60, &engine_core::args![Ptr::<()>::new(created)])
+                        .bool()
+                {
                     delete_object(e, created);
                     created = 0;
                 } else {
@@ -4085,7 +4113,9 @@ pub fn fn_004c1c90(
                 let head = e.mem.u32(added);
                 list_call_with_item(e, LIST_ADD, head, created);
             } else if created != 0 {
-                if fn_004bca60(e, Ptr::new(created)) {
+                if e.call(0x004b_ca60, &engine_core::args![Ptr::<()>::new(created)])
+                    .bool()
+                {
                     delete_object(e, created);
                     created = 0;
                 } else {
@@ -4097,7 +4127,10 @@ pub fn fn_004c1c90(
             let list = e.get(this, InventoryChanges::pListofChanges).addr();
             list_call_with_item(e, LIST_ADD_TAIL, list, added);
         }
-        if created != 0 && fn_004bca60(e, Ptr::new(created)) {
+        if created != 0
+            && e.call(0x004b_ca60, &engine_core::args![Ptr::<()>::new(created)])
+                .bool()
+        {
             delete_object(e, created);
         }
         if ammunition > 0 {
@@ -4219,7 +4252,10 @@ pub fn fn_004c29a0(e: &mut Engine, this: Ptr<InventoryChanges>, form: u32, extra
             }
         }
         if entry == 0 {
-            if extra != 0 && fn_004bca60(e, Ptr::new(extra)) {
+            if extra != 0
+                && e.call(0x004b_ca60, &engine_core::args![Ptr::<()>::new(extra)])
+                    .bool()
+            {
                 delete_object(e, extra);
                 extra = 0;
             }
@@ -4266,7 +4302,9 @@ pub fn fn_004c29a0(e: &mut Engine, this: Ptr<InventoryChanges>, form: u32, extra
                     }
                     let held = e.call(EXTRA_GET_COUNT, &args![other]).u16() as i16 as i32;
                     e.call(EXTRA_SET_COUNT, &args![other, held + count]);
-                    if fn_004bca60(e, Ptr::new(other)) {
+                    if e.call(0x004b_ca60, &engine_core::args![Ptr::<()>::new(other)])
+                        .bool()
+                    {
                         let head = e.mem.u32(entry);
                         list_call_with_item(e, LIST_REMOVE, head, other);
                         delete_object(e, other);
@@ -4280,7 +4318,10 @@ pub fn fn_004c29a0(e: &mut Engine, this: Ptr<InventoryChanges>, form: u32, extra
                         delete_object(e, extra);
                         extra = 0;
                     }
-                } else if extra != 0 && fn_004bca60(e, Ptr::new(extra)) {
+                } else if extra != 0
+                    && e.call(0x004b_ca60, &engine_core::args![Ptr::<()>::new(extra)])
+                        .bool()
+                {
                     delete_object(e, extra);
                     extra = 0;
                 } else {
@@ -4288,7 +4329,11 @@ pub fn fn_004c29a0(e: &mut Engine, this: Ptr<InventoryChanges>, form: u32, extra
                     let head = e.mem.u32(entry);
                     list_call_with_item(e, LIST_ADD, head, extra);
                 }
-            } else if extra != 0 && !fn_004bca60(e, Ptr::new(extra)) {
+            } else if extra != 0
+                && !e
+                    .call(0x004b_ca60, &engine_core::args![Ptr::<()>::new(extra)])
+                    .bool()
+            {
                 ensure_extra_list(e, entry);
                 let head = e.mem.u32(entry);
                 list_call_with_item(e, LIST_ADD, head, extra);
@@ -5274,14 +5319,18 @@ pub fn fn_004c37d0(
                                 );
                                 e.call(SET_ACTION_FLAG, &args![actor, split, 4u32]);
                             }
-                            if fn_004bca60(e, Ptr::new(split)) {
+                            if e.call(0x004b_ca60, &engine_core::args![Ptr::<()>::new(split)])
+                                .bool()
+                            {
                                 delete_object(e, split);
                                 split = 0;
                             }
                         }
                         if split != 0 && e.call(EXTRA_GET_WORN, &args![split, 0u32]).bool() {
                             e.call(EXTRA_FN_0041B010, &args![split, 0u32]);
-                            if fn_004bca60(e, Ptr::new(split)) {
+                            if e.call(0x004b_ca60, &engine_core::args![Ptr::<()>::new(split)])
+                                .bool()
+                            {
                                 delete_object(e, split);
                                 split = 0;
                             }
@@ -5629,7 +5678,12 @@ pub fn fn_004c37d0(
                                     taken = count;
                                 }
                                 count -= taken;
-                                if fn_004bca60(e, Ptr::new(dropped_extra)) {
+                                if e.call(
+                                    0x004b_ca60,
+                                    &engine_core::args![Ptr::<()>::new(dropped_extra)],
+                                )
+                                .bool()
+                                {
                                     delete_object(e, dropped_extra);
                                     dropped_extra = 0;
                                 } else {
@@ -5648,7 +5702,12 @@ pub fn fn_004c37d0(
                                 let list = e.mem.u32(entry);
                                 list_call_with_item(e, LIST_REMOVE, list, dropped_extra);
                                 taken_extra = 0;
-                                if fn_004bca60(e, Ptr::new(dropped_extra)) {
+                                if e.call(
+                                    0x004b_ca60,
+                                    &engine_core::args![Ptr::<()>::new(dropped_extra)],
+                                )
+                                .bool()
+                                {
                                     delete_object(e, dropped_extra);
                                     dropped_extra = 0;
                                 } else {
@@ -6468,7 +6527,9 @@ fn rate_armor(e: &mut Engine, armor: u32, health: f32) -> f32 {
     let calculated = e
         .call(CALC_ARMOR_RATING, &args![whole as u32, health])
         .f32();
-    let threshold = fn_004be180(e, Ptr::new(armor));
+    let threshold = e
+        .call(0x004b_e180, &engine_core::args![Ptr::<()>::new(armor)])
+        .f32();
     (threshold as f64 + calculated as f64) as f32
 }
 
@@ -6679,7 +6740,10 @@ pub fn fn_004c8fd0(e: &mut Engine, this: Ptr<InventoryChanges>, include_all: u8)
                         object = 0;
                     }
                 } else if kind == 0x29 {
-                    if !fn_004c94d0(e, Ptr::new(form)) {
+                    if !e
+                        .call(0x004c_94d0, &engine_core::args![Ptr::<()>::new(form)])
+                        .bool()
+                    {
                         object = 0;
                     }
                 } else {
@@ -6766,7 +6830,10 @@ pub fn fn_004c8fd0(e: &mut Engine, this: Ptr<InventoryChanges>, include_all: u8)
                     }
                 } else if kind == 0x29 {
                     let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, entry));
-                    if !fn_004c94d0(e, Ptr::new(form)) {
+                    if !e
+                        .call(0x004c_94d0, &engine_core::args![Ptr::<()>::new(form)])
+                        .bool()
+                    {
                         listed_here = false;
                     }
                 } else {
@@ -8056,7 +8123,9 @@ fn fix_default_health(e: &mut Engine, entry: u32) {
                 e.call(EXTRA_REMOVE_HEALTH, &args![list]);
                 let count = e.call(EXTRA_GET_COUNT, &args![list]).u16() as i16 as i32;
                 e.call(EXTRA_REMOVE_COUNT, &args![list]);
-                if fn_004bca60(e, Ptr::new(list)) {
+                if e.call(0x004b_ca60, &engine_core::args![Ptr::<()>::new(list)])
+                    .bool()
+                {
                     // On the walked node, not the head (4cbdb8, 4ccc44): the last
                     // node of several then stays, with no item.
                     list_call_with_item(e, LIST_REMOVE, node, list);
@@ -9687,7 +9756,9 @@ fn heavy_weapon_adjusted(e: &mut Engine, weight: f32) -> f32 {
 /// Whether unequipping armor with the biped model `biped` refreshes what the actor is shown
 /// wearing (`0x4C0FF1`: power armor `00480d10` or heavy armor `004c0bd0`).
 fn unequip_refreshes_worn(e: &mut Engine, biped: u32) -> bool {
-    e.call(BIPED_IS_POWER_ARMOR, &args![biped]).bool() || fn_004c0bd0(e, Ptr::new(biped))
+    e.call(BIPED_IS_POWER_ARMOR, &args![biped]).bool()
+        || e.call(0x004c_0bd0, &engine_core::args![Ptr::<()>::new(biped)])
+            .bool()
 }
 
 /// The weight `004d0900` caches (`FLD`/`FSTP` at `0x4D0EDA`).
@@ -11732,7 +11803,7 @@ pub fn ni_tmap_scalar_deleting_destructor(
     this: Ptr<NiTMap>,
     flags: u32,
 ) -> Ptr<NiTMap> {
-    fn_004d4eb0(e, this);
+    e.call(0x004d_4eb0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -11748,7 +11819,7 @@ pub fn ni_tmap_base_scalar_deleting_destructor(
     this: Ptr<NiTMap>,
     flags: u32,
 ) -> Ptr<NiTMap> {
-    fn_004d4f10(e, this);
+    e.call(0x004d_4f10, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

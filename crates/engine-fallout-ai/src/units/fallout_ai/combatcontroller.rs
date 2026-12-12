@@ -490,7 +490,7 @@ pub fn fn_0097d740(
     this: Ptr<CombatController>,
     flags: u32,
 ) -> Ptr<CombatController> {
-    fn_0097d770(e, this);
+    e.call(0x0097_d770, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -873,7 +873,7 @@ pub fn fn_0097e3e0(e: &mut Engine, this: Ptr) {
 /// (`0097e3e0`), then frees the block when bit 0 of `flags` is set. Returns
 /// `this`.
 pub fn combat_planner_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0097e3e0(e, this);
+    e.call(0x0097_e3e0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -932,7 +932,7 @@ pub fn fn_0097f3f0(e: &mut Engine, this: Ptr<CombatController>) {
     e.set(this, CombatController::pCurrentCombatStyle, Ptr::new(style));
     if !previous.is_null() && previous != e.get(this, CombatController::pCurrentCombatStyle) {
         let state = e.get(this, CombatController::pCombatState);
-        fn_0097f450(e, state, 1);
+        e.call(0x0097_f450, &engine_core::args![state, 1u8]);
         e.call(AFTER_TARGET_CHANGE_0097F200, &args![this]);
     }
 }
@@ -1442,7 +1442,7 @@ pub fn combat_controller_determine_power_attack_deltas(
     e: &mut Engine,
     this: Ptr<CombatController>,
 ) {
-    let style = fn_00980070(e, this);
+    let style = e.call(0x0098_0070, &engine_core::args![this]).u32();
     let allowed = e.call(0x0055_24b0, &args![style]).u8() as i8;
     let zero: f64 = e.global(ZERO);
     // `FILD; FCOMP; TEST AH,0x41; JNZ`: true only when greater.
@@ -1976,7 +1976,10 @@ pub fn combat_controller_update_package_data(
     this: Ptr<CombatController>,
     package: Ptr,
 ) {
-    if fn_00981300(e, this.cast()) || e.call(PACKAGE_QUERY_0067A700, &args![this]).bool() {
+    if e.call(0x0098_1300, &engine_core::args![this.cast::<()>()])
+        .bool()
+        || e.call(PACKAGE_QUERY_0067A700, &args![this]).bool()
+    {
         let state = e.get(this, CombatController::pCombatState);
         let item = e.call(0x0070_58c0, &args![state]).u32();
         if item != 0 && (e.mem.u8(item) == 1 || e.mem.u8(item) == 0) {
@@ -2062,7 +2065,7 @@ pub fn combat_controller_update_package_data(
                 }
             }
             0x0e => {
-                if fn_00981320(e, package) {
+                if e.call(0x0098_1320, &engine_core::args![package]).bool() {
                     use_reference = true;
                 }
                 let data = typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, package));
@@ -2133,7 +2136,11 @@ pub fn fn_00981340(e: &mut Engine, this: Ptr, index: u32) {
 /// `005c1ae0`; otherwise a package left in the word is taken
 /// (`UpdatePackageData`), or `00898200` and `0067a720` are cleared.
 pub fn fn_00981380(e: &mut Engine, this: Ptr<CombatController>) {
-    if !fn_00981300(e, this.cast()) && !e.call(PACKAGE_QUERY_0067A700, &args![this]).bool() {
+    if !e
+        .call(0x0098_1300, &engine_core::args![this.cast::<()>()])
+        .bool()
+        && !e.call(PACKAGE_QUERY_0067A700, &args![this]).bool()
+    {
         return;
     }
     e.with_stack(4, |e, package| {
@@ -2175,7 +2182,11 @@ pub fn fn_00981450(e: &mut Engine, this: Ptr<CombatController>) -> bool {
     }
     if e.get(this, CombatController::pTarget).is_null() {
         let group = e.get(this, CombatController::pCombatGroup);
-        if e.call(0x005a_4320, &args![group]).u32() == 0 && !fn_00981300(e, this.cast()) {
+        if e.call(0x005a_4320, &args![group]).u32() == 0
+            && !e
+                .call(0x0098_1300, &engine_core::args![this.cast::<()>()])
+                .bool()
+        {
             let mut stop = true;
             let attacker = e.get(this, CombatController::pAttacker);
             if e.call(0x008a_7570, &args![attacker]).i32() != -1 {
@@ -2436,7 +2447,7 @@ pub fn combat_controller_is_fleeing(e: &mut Engine, this: Ptr<CombatController>)
 /// Stores `value` in byte +0x77 of the combat state (`0097f450`).
 pub fn fn_009819d0(e: &mut Engine, this: Ptr<CombatController>, value: u8) {
     let state = e.get(this, CombatController::pCombatState);
-    fn_0097f450(e, state, value);
+    e.call(0x0097_f450, &engine_core::args![state, value]);
 }
 
 /// `00865e50` on `buffer`: writes `size` bytes at `address`.
@@ -2821,7 +2832,7 @@ pub fn bs_simple_array_combat_procedure_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00982460(e, this);
+    e.call(0x0098_2460, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -2837,7 +2848,7 @@ pub fn a_star_search_combat_plan_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00982530(e, this);
+    e.call(0x0098_2530, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

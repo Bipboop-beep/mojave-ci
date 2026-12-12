@@ -556,7 +556,7 @@ pub fn container_menu_scalar_deleting_destructor(
     this: Ptr<ContainerMenu>,
     flags: u32,
 ) -> Ptr<ContainerMenu> {
-    fn_0075b270(e, this);
+    e.call(0x0075_b270, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -603,7 +603,7 @@ pub fn container_menu_create(e: &mut Engine, reference: u32, mode: i32) -> u32 {
     if reference == 0 && mode != 4 {
         return 0;
     }
-    let class = fn_0075b700(e);
+    let class = e.call(0x0075_b700, &[]).u32();
     let old = e.call(TILE_GET_MENU_BY_CLASS, &args![class]).u32();
     if old != 0 {
         e.vcall(old, 0, &args![1u32]);
@@ -618,7 +618,7 @@ pub fn container_menu_create(e: &mut Engine, reference: u32, mode: i32) -> u32 {
     e.set_global(CONTAINER_MENU, found);
     if me(e) != 0 {
         let class = e.vcall(me(e), 0x34, &args![]).u32();
-        if class == fn_0075b700(e) {
+        if class == e.call(0x0075_b700, &[]).u32() {
             return finish_create(e, root, interface, reference, mode);
         }
     }
@@ -654,7 +654,7 @@ fn finish_create(e: &mut Engine, root: u32, interface: u32, reference: u32, mode
             &args![root, TRAIT_DEPTH, x87_store32(depth), true],
         );
     }
-    let class = fn_0075b700(e);
+    let class = e.call(0x0075_b700, &[]).u32();
     e.call(
         SHOW_TUTORIAL,
         &args![interface.wrapping_add(0x4d4), 0x16u32, class, 0x200u32],

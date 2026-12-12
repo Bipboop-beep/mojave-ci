@@ -27,8 +27,6 @@ const STRING_CONSTRUCT: u32 = 0x0040_37b0;
 const STRING_DESTROY: u32 = 0x0040_37d0;
 /// The string's length (`004048e0`).
 const STRING_LENGTH: u32 = 0x0040_48e0;
-/// A function that answers its argument (`00464f30`).
-const IDENTITY: u32 = 0x0046_4f30;
 /// The text of a name-bearing part (`00408da0`): the string's text, or the empty string.
 const TEXT_OR_EMPTY: u32 = 0x0040_8da0;
 /// `TESCondition::IsTrue_ov2` (`00680c60`, `RET 0x10`): conditions at `this`, (reference, 0, out
@@ -212,7 +210,11 @@ fn show_message_part(e: &mut Engine, a: ScriptArgs, form: u32, string: u32) -> b
     ) {
         let title = e.call(TEXT_OR_EMPTY, &args![form + 0x18]).u32();
         let text = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, string));
-        let text = e.call(IDENTITY, &args![text]).u32();
+        let text = typed_call!(
+            crate::forms::FAMILY,
+            0x0046_4f30,
+            crate::forms::fields::identity_00464f30(e, crate::word_as(text))
+        );
         // Nineteen words: text, 0, title, the answer callback, 0, 0x17, two 0.0 floats, the ten
         // texts, 0.
         let mut words = args![
@@ -253,7 +255,11 @@ fn show_message_part(e: &mut Engine, a: ScriptArgs, form: u32, string: u32) -> b
             crate::sky::precipitation::word_at_3c(e, crate::word_as(form))
         )));
         let text = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, string));
-        let text = e.call(IDENTITY, &args![text]).u32();
+        let text = typed_call!(
+            crate::forms::FAMILY,
+            0x0046_4f30,
+            crate::forms::fields::identity_00464f30(e, crate::word_as(text))
+        );
         e.call(SHOW_PLAIN, &args![text, 0u32, name, 0u32, time, 0u32]);
     }
     e.mem.free(flag);

@@ -157,7 +157,7 @@ pub fn fn_0049ff80(e: &mut Engine) {
 /// The manager's deleting destructor: the destructor (`0049fe20`), then
 /// `00401030` frees `this` when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_0049ffc0(e: &mut Engine, this: Ptr<BGSDecalManager>, flags: u32) -> Ptr<BGSDecalManager> {
-    fn_0049fe20(e, this);
+    e.call(0x0049_fe20, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(DEALLOCATE, &args![this]);
     }

@@ -206,7 +206,7 @@ pub fn fn_0059afc0(e: &mut Engine, this: Ptr) {
 /// one stack word, `RET 4`): runs the destructor `0059afc0`, frees the object through
 /// `00401030` (cdecl) when bit 0 of `flags` is set, and returns the object.
 pub fn fn_0059af90(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_0059afc0(e, this);
+    e.call(0x0059_afc0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }

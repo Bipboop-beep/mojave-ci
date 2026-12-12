@@ -55,7 +55,6 @@ const LIST_ADD_TAIL: u32 = 0x0090_5820;
 const LIST_CONSTRUCT: u32 = 0x0096_a2d0;
 const LIST_DESTRUCT: u32 = 0x0046_ffb0;
 const VARIABLE_LIST_OF: u32 = 0x005a_8080;
-const REF_OBJECT_LIST_OF: u32 = 0x005d_43c0;
 const LINE_LIST_OF: u32 = 0x0061_3790;
 const REF_OBJECT_DELETE: u32 = 0x005a_a3f0;
 const VARIABLE_DELETE: u32 = 0x0061_cb30;
@@ -82,7 +81,6 @@ const VSPRINTF: u32 = 0x0040_7000;
 const STRING_PRINTF: u32 = 0x0040_6f60;
 const PREPARE_MESSAGE: u32 = 0x0046_4f30;
 const CONSOLE_PRINT: u32 = 0x0070_3c00;
-const SCRIPT_LOG: u32 = 0x005b_5e40;
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const REFR_INIT_SCRIPT: u32 = 0x0056_5730;
 const REFR_SCRIPT: u32 = 0x0056_73c0;
@@ -161,7 +159,6 @@ fn world(e: &mut Engine) {
     });
     e.register(LIST_DESTRUCT, ok);
     e.register(VARIABLE_LIST_OF, |_, a| ret(a[0] + 0x3c));
-    e.register(REF_OBJECT_LIST_OF, |_, a| ret(a[0] + 0x44));
     e.register(LINE_LIST_OF, |_, a| ret(a[0] + 0x50));
     e.register(STRING_CONSTRUCT, ok);
     e.register(STRING_DESTRUCT, ok);
@@ -244,7 +241,6 @@ fn world(e: &mut Engine) {
         VSPRINTF,
         STRING_PRINTF,
         CONSOLE_PRINT,
-        SCRIPT_LOG,
         REF_OBJECT_DELETE,
         VARIABLE_DELETE,
         EXPRESSION_CONSTRUCT,

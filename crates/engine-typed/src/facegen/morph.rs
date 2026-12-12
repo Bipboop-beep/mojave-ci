@@ -238,7 +238,6 @@ const MODIFIER_NAME: u32 = 0x005d_d840;
 const PHONEME_NAME: u32 = 0x005d_d850;
 const NAME_COMPARE: u32 = 0x0040_4dc0;
 const HAIR_MORPH_NAME: u32 = 0x0106_5f4c;
-const NAME_TEXT: u32 = 0x0046_4f30;
 const PRINT: u32 = 0x005b_5e40;
 /// The head's four tables (offset, slots, bytes, the `"MODELS: Statistical and Differential FaceGen
 /// morphs found for ..."` message): expressions, modifiers, phonemes and the custom morph.
@@ -576,7 +575,7 @@ fn make_statistical(e: &mut Engine, collection: u32, index: u32, slot: u32, mess
             statistical_entry(e, Ptr::new(collection), index)
         );
         let name = e.call(ENTRY_NAME, &args![entry]).u32();
-        let text = e.call(NAME_TEXT, &args![name, 0u32]).u32();
+        let text = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::identity_00464f30(e, crate::word_as(name)); words name, 0u32);
         e.call(PRINT, &args![message, text]);
         let old = e.mem.u32(slot);
         if old != 0 {

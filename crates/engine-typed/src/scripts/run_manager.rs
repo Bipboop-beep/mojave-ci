@@ -24,7 +24,6 @@ const TLS_CONSOLE_ECHO: u32 = 0x268;
 /// The error report: `vsprintf` (`00407000`), the runner's message text (`00464f30`), the
 /// console print (`00703c00`) and the script log (`005b5e40`).
 const VSPRINTF: u32 = 0x0040_7000;
-const IDENTITY: u32 = 0x0046_4f30;
 const CONSOLE_PRINT: u32 = 0x0070_3c00;
 const SCRIPT_LOG: u32 = 0x005b_5e40;
 /// The runner's error byte and the size word of a script header.
@@ -84,10 +83,10 @@ pub fn report_error(e: &mut Engine, this: Ptr, script: Ptr, format: u32, rest: V
     e.with_stack(0x108, |e, buffer| {
         e.call(VSPRINTF, &args![buffer, format, list]);
         if engine_core::typed_call!(crate::scripts::FAMILY, 0x005e_23f0, console_echo(e)) != 0 {
-            let text = e.call(IDENTITY, &args![buffer, 0u32]).u32();
+            let text = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::identity_00464f30(e, crate::word_as(buffer)); words buffer, 0u32);
             e.call(CONSOLE_PRINT, &args![text]);
         } else {
-            let text = e.call(IDENTITY, &args![buffer, 0u32]).u32();
+            let text = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::identity_00464f30(e, crate::word_as(buffer)); words buffer, 0u32);
             e.call(SCRIPT_LOG, &args![text]);
         }
     });

@@ -580,7 +580,7 @@ fn report(e: &mut Engine, file: u32, format: u32, value: u32) {
 
 /// Formats the `RendererInfo.txt` path into `buffer` and opens it.
 fn open_info_file(e: &mut Engine, buffer: u32, mode: u32) -> u32 {
-    let directory = fn_004dc110(e);
+    let directory = e.call(0x004d_c110, &[]).u32();
     e.call(
         SPRINTF,
         &args![buffer, PATH_BUFFER_CAPACITY, INFO_FILE_FORMAT, directory],
@@ -607,7 +607,7 @@ fn check_device_format(e: &mut Engine, usage: u32, resource_type: u32, format: u
         0x0055_9450,
         leaf::word_at_0(e, RENDERER_POINTER)
     );
-    let direct3d = fn_004dc040(e);
+    let direct3d = e.call(0x004d_c040, &[]).u32();
     e.vcall(
         direct3d,
         0x28,
@@ -678,7 +678,9 @@ pub fn fn_004da570(e: &mut Engine) -> bool {
     if e.call(ADAPTER_LIST, &args![]).u32() != 0 {
         let adapter = e.call(ADAPTER_DESCRIPTION, &args![0u32]).u32();
         if adapter != 0 {
-            let name = fn_004da650(e, Ptr::new(adapter));
+            let name: Ptr = e
+                .call(0x004d_a650, &engine_core::args![Ptr::<()>::new(adapter)])
+                .ptr();
             // The result is unused by the original (kept in a local).
             e.call(ADAPTER_SECOND_NAME, &args![adapter]);
             let current = e.call(STRING_TEXT, &args![S_D3D_DEVICE]).u32();
@@ -812,7 +814,7 @@ fn probe_multi_gpu_first_vendor(e: &mut Engine) {
         }
         e.mem.set_u32(at(DEVICE_INFO), 0x1001c);
         e.call(GPU_PROBE_DEVICE_WORD, &args![]);
-        let device = fn_004dc040(e);
+        let device = e.call(0x004d_c040, &[]).u32();
         let status = e
             .call(GPU_PROBE_QUERY, &args![device, at(DEVICE_INFO)])
             .u32();
@@ -885,7 +887,7 @@ fn write_device_report(
     report(e, file, 0x0102_12dc, yes_no(value));
     let value = e.global::<u8>(BLOOM_LIGHTING) != 0;
     report(e, file, 0x0102_12c0, yes_no(value));
-    let value = fn_004dc0a0(e) != 0;
+    let value = e.call(0x004d_c0a0, &[]).u8() != 0;
     report(e, file, 0x0102_12a4, yes_no(value));
     let value = e.global::<u8>(HAIR_SHADER_20) != 0;
     report(e, file, 0x0102_1284, yes_no(value));
@@ -956,8 +958,8 @@ fn renderer_init_body(e: &mut Engine, window: u32, instance: u32, path: u32) -> 
         e.set_global(DISPLAY_FLAGS, flags | 4);
         e.set_global(RENDER_WINDOW, window);
     } else {
-        let height = fn_004dc200(e);
-        let width = fn_004dc1f0(e);
+        let height = e.call(0x004d_c200, &[]).i32();
+        let width = e.call(0x004d_c1f0, &[]).i32();
         let class_name = e.global::<u32>(WINDOW_CLASS_NAME);
         let created = e
             .call(
@@ -979,8 +981,8 @@ fn renderer_init_body(e: &mut Engine, window: u32, instance: u32, path: u32) -> 
             )
             .u32();
         e.set_global(RENDER_WINDOW, created);
-        let right = fn_004dc1f0(e);
-        let bottom = fn_004dc200(e);
+        let right = e.call(0x004d_c1f0, &[]).i32();
+        let bottom = e.call(0x004d_c200, &[]).i32();
         place_window(e, window, right, bottom);
     }
 
@@ -1000,26 +1002,27 @@ fn renderer_init_body(e: &mut Engine, window: u32, instance: u32, path: u32) -> 
         let screen_height = e.call(IMPORT_GET_SYSTEM_METRICS, &args![SM_CYSCREEN]).i32();
         let screen_width = e.call(IMPORT_GET_SYSTEM_METRICS, &args![SM_CXSCREEN]).i32();
         // (The game tests the height first, then the width.)
-        size_differs = screen_height != fn_004dc200(e) || screen_width != fn_004dc1f0(e);
+        size_differs = screen_height != e.call(0x004d_c200, &[]).i32()
+            || screen_width != e.call(0x004d_c1f0, &[]).i32();
     }
 
     // The renderer is created from fifteen words, all of them getters of
     // this unit (the game pushes them in this order, so the call receives
     // them reversed).
-    let word_1 = fn_004dc260(e);
-    let word_2 = fn_004dc250(e);
-    let word_3 = fn_004dc290(e);
-    let word_4 = fn_004dc240(e);
-    let word_5 = fn_004dc2a0(e);
-    let word_6 = fn_004dc280(e);
-    let word_7 = fn_004dc270(e);
-    let word_8 = fn_004dc230(e);
+    let word_1 = e.call(0x004d_c260, &[]).u32();
+    let word_2 = e.call(0x004d_c250, &[]).u32();
+    let word_3 = e.call(0x004d_c290, &[]).u32();
+    let word_4 = e.call(0x004d_c240, &[]).u32();
+    let word_5 = e.call(0x004d_c2a0, &[]).u32();
+    let word_6 = e.call(0x004d_c280, &[]).u32();
+    let word_7 = e.call(0x004d_c270, &[]).u32();
+    let word_8 = e.call(0x004d_c230, &[]).u32();
     let word_9 = fn_004dc210(e);
-    let word_10 = fn_004dc1e0(e);
-    let word_11 = fn_004dc1e0(e);
-    let word_12 = fn_004dc220(e);
-    let word_13 = fn_004dc200(e);
-    let word_14 = fn_004dc1f0(e);
+    let word_10 = e.call(0x004d_c1e0, &[]).u32();
+    let word_11 = e.call(0x004d_c1e0, &[]).u32();
+    let word_12 = e.call(0x004d_c220, &[]).u32();
+    let word_13 = e.call(0x004d_c200, &[]).i32();
+    let word_14 = e.call(0x004d_c1f0, &[]).i32();
     let created = e
         .call(
             CREATE_RENDERER,
@@ -1086,7 +1089,7 @@ fn renderer_init_body(e: &mut Engine, window: u32, instance: u32, path: u32) -> 
         0x0055_9450,
         leaf::word_at_0(e, RENDERER_POINTER)
     );
-    let table = fn_004dc2c0(e);
+    let table = e.call(0x004d_c2c0, &[]).u32();
     e.vcall(renderer, 0xb0, &args![table]);
     if e.global::<u8>(RENDER_TARGET_ADJUST_FLAG) != 0 {
         let renderer = typed_call!(
@@ -1094,7 +1097,9 @@ fn renderer_init_body(e: &mut Engine, window: u32, instance: u32, path: u32) -> 
             0x0055_9450,
             leaf::word_at_0(e, RENDERER_POINTER)
         );
-        let object = fn_004dc020(e, Ptr::new(renderer));
+        let object: Ptr = e
+            .call(0x004d_c020, &engine_core::args![Ptr::<()>::new(renderer)])
+            .ptr();
         if !object.is_null() {
             let value = fn_004dc2b0(e);
             e.vcall(object.addr(), 0x13c, &args![value as f32]);
@@ -1109,12 +1114,14 @@ fn renderer_init_body(e: &mut Engine, window: u32, instance: u32, path: u32) -> 
         0
     };
     e.call(IMAGE_CONVERTER_INSTALL, &args![converter]);
-    fn_004dc050(e, 1);
-    fn_004dc010(e, 0);
+    e.call(0x004d_c050, &engine_core::args![1u8]);
+    e.call(0x004d_c010, &engine_core::args![0u8]);
 
     let adapter_index = fn_004dc210(e);
     let adapter = e.call(ADAPTER_DESCRIPTION, &args![adapter_index]).u32();
-    let device_name = fn_004da650(e, Ptr::new(adapter)).addr();
+    let device_name = e
+        .call(0x004d_a650, &engine_core::args![Ptr::<()>::new(adapter)])
+        .u32();
     let driver_name = e.call(ADAPTER_SECOND_NAME, &args![adapter]).u32();
     if adapter == 0 {
         fn_004dc330(e, MESSAGE_ADAPTER_DESC);
@@ -1221,7 +1228,7 @@ fn renderer_init_body(e: &mut Engine, window: u32, instance: u32, path: u32) -> 
     e.set_global(SHADOW_MAP_RESOLUTION, value);
 
     // Alpha-to-coverage support depends on the vendor selector.
-    let alpha_to_coverage: i32 = match fn_004dc0b0(e) {
+    let alpha_to_coverage: i32 = match e.call(0x004d_c0b0, &[]).i32() {
         1 => check_device_format(e, 0, 1, FORMAT_ALPHA_TO_COVERAGE),
         2 => 0,
         _ => HRESULT_NOT_AVAILABLE,
@@ -1239,10 +1246,10 @@ fn renderer_init_body(e: &mut Engine, window: u32, instance: u32, path: u32) -> 
             &args![shadow_count_exterior, shadow_count_interior],
         )
         .u32();
-    fn_004dc100(e, pair);
+    e.call(0x004d_c100, &engine_core::args![pair]);
 
     // Multi-GPU probe.
-    match fn_004dc0b0(e) {
+    match e.call(0x004d_c0b0, &[]).i32() {
         2 => probe_multi_gpu_second_vendor(e),
         1 => probe_multi_gpu_first_vendor(e),
         _ => {
@@ -1252,10 +1259,10 @@ fn renderer_init_body(e: &mut Engine, window: u32, instance: u32, path: u32) -> 
     }
     // (The game tests a local that is always true here before the setting.)
     let refraction = setting_flag(e, B_USE_REFRACTION_SHADER) != 0;
-    fn_004dc090(e, refraction as u8);
+    e.call(0x004d_c090, &engine_core::args![refraction as u8]);
 
-    let height = fn_004dc200(e) as f64;
-    let width = fn_004dc1f0(e) as f64;
+    let height = e.call(0x004d_c200, &[]).i32() as f64;
+    let width = e.call(0x004d_c1f0, &[]).i32() as f64;
     let four_by_three: f64 = e.global(FOUR_BY_THREE);
     e.set_global(NOT_FOUR_BY_THREE, (height / width != four_by_three) as u8);
 
@@ -1463,7 +1470,7 @@ pub fn fn_004dc160(e: &mut Engine, this: Ptr, selector: u32) -> Ptr {
         ADAPTER_REF_INFO_OFFSET
     };
     let info = Ptr::new(e.mem.u32(this.addr().wrapping_add(offset)));
-    if fn_004dc1c0(e, info) {
+    if e.call(0x004d_c1c0, &engine_core::args![info]).bool() {
         info
     } else {
         Ptr::NULL
@@ -1918,7 +1925,7 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
             if e.mem.u32(mode.wrapping_add(8)) < 0x20 {
                 continue;
             }
-            let format = fn_004dc270(e);
+            let format = e.call(0x004d_c270, &[]).u32();
             let format = fn_004dcbe0(e, format);
             if e.mem.u32(mode.wrapping_add(0xc)) != format {
                 continue;
@@ -1945,14 +1952,14 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
                 }
             };
             if matched {
-                if fn_004dc1f0(e) as u32 == e.mem.u32(mode)
-                    && fn_004dc200(e) as u32 == e.mem.u32(mode.wrapping_add(4))
+                if e.call(0x004d_c1f0, &[]).i32() as u32 == e.mem.u32(mode)
+                    && e.call(0x004d_c200, &[]).i32() as u32 == e.mem.u32(mode.wrapping_add(4))
                 {
                     found = 1;
                     break;
                 }
                 if e.call(FULL_SCREEN_MODE, &[]).u8() != 0
-                    && fn_004dc1f0(e) as u32 == e.mem.u32(mode)
+                    && e.call(0x004d_c1f0, &[]).i32() as u32 == e.mem.u32(mode)
                 {
                     let difference = x87_store32(x87_sub(x87_load32(aspect), five_by_four));
                     let other_ratio = if near(e, difference) {
@@ -1962,15 +1969,15 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
                         true
                     };
                     if other_ratio
-                        && e.mem.u32(mode.wrapping_add(4)) > fn_004dc200(e) as u32
+                        && e.mem.u32(mode.wrapping_add(4)) > e.call(0x004d_c200, &[]).i32() as u32
                         && (best > u32::from(fn_004dcce0(e, adapter))
                             || e.mem.u32(mode.wrapping_add(4)) > floor)
                     {
                         best = index;
                     }
                 }
-            } else if fn_004dc1f0(e) as u32 == e.mem.u32(mode)
-                && fn_004dc200(e) <= e.mem.u32(mode.wrapping_add(4)) as i32
+            } else if e.call(0x004d_c1f0, &[]).i32() as u32 == e.mem.u32(mode)
+                && e.call(0x004d_c200, &[]).i32() <= e.mem.u32(mode.wrapping_add(4)) as i32
                 && best > u32::from(fn_004dcce0(e, adapter))
             {
                 best = index;
@@ -1997,11 +2004,11 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
             found = u8::from(flags & 0x1_0000 != 0);
             if found != 0 {
                 let vertex = e.mem.u32(caps.wrapping_add(CAPS_VERTEX_SHADER_OFFSET)) & 0xffff;
-                let ok = if vertex < fn_004dcd90(e) {
+                let ok = if vertex < e.call(0x004d_cd90, &[]).u32() {
                     false
                 } else {
                     let pixel = e.mem.u32(caps.wrapping_add(CAPS_PIXEL_SHADER_OFFSET)) & 0xffff;
-                    pixel >= fn_004dcd80(e)
+                    pixel >= e.call(0x004d_cd80, &[]).u32()
                 };
                 found = u8::from(ok);
                 if ok {
@@ -2076,7 +2083,7 @@ pub fn fn_004dcd30(e: &mut Engine, this: Ptr, selector: u32) -> u8 {
     if info.is_null() {
         return 0;
     }
-    fn_004dcd60(e, info)
+    e.call(0x004d_cd60, &engine_core::args![info]).u8()
 }
 
 // Translated from 004dcd60 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2218,7 +2225,7 @@ pub fn fn_004dd180(e: &mut Engine, multisample: u32, format: u32) -> bool {
     let format = if format != 0 {
         format
     } else {
-        let index = fn_004dc270(e);
+        let index = e.call(0x004d_c270, &[]).u32();
         fn_004dcbe0(e, index)
     };
     typed_call!(
@@ -2226,14 +2233,16 @@ pub fn fn_004dd180(e: &mut Engine, multisample: u32, format: u32) -> bool {
         0x0055_9450,
         leaf::word_at_0(e, RENDERER_POINTER)
     );
-    let direct3d = fn_004dc040(e);
+    let direct3d = e.call(0x004d_c040, &[]).u32();
     let windowed = u32::from(e.call(WINDOWED_FROM_SETTING, &args![B_FULL_SCREEN]).u8());
     let renderer = typed_call!(
         leaf::FAMILY,
         0x0055_9450,
         leaf::word_at_0(e, RENDERER_POINTER)
     );
-    let device_type = fn_004dd220(e, Ptr::new(renderer));
+    let device_type = e
+        .call(0x004d_d220, &engine_core::args![Ptr::<()>::new(renderer)])
+        .u32();
     let adapter = fn_004dc210(e) as u32;
     let result = e
         .vcall(
@@ -3053,7 +3062,7 @@ pub fn fn_004dcef0(e: &mut Engine) {
         )
         .into_ret()
         .ptr::<()>();
-        let device = fn_004dc020(e, renderer);
+        let device: Ptr = e.call(0x004d_c020, &engine_core::args![renderer]).ptr();
         e.vcall(device.addr(), 0x54, &args![0u32, 1u32, ramp]);
     });
 }

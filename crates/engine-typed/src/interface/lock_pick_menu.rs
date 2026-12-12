@@ -79,9 +79,6 @@ const SPOT_SCALE: u32 = 0x0101_1590;
 const SPOT_STEPS: u32 = 0x0102_0998;
 /// The address `0043d4d0` answers for no setting, after storing 0.
 const EMPTY_SETTING_VALUE: u32 = 0x0120_2800;
-/// The animation sequence helpers and the node update of `RotateLock`.
-const SEQUENCE_BEGIN_KEY: u32 = 0x0075_9450;
-const SEQUENCE_END_KEY: u32 = 0x0050_8100;
 /// The enter alpha (`01023cd8`, a float) `DoLeave` restores on the root tile.
 const ENTER_ALPHA: u32 = 0x0102_3cd8;
 /// The pick's start depth and the angles `RotateLockpickModel` reads.
@@ -240,14 +237,12 @@ const INTERFACE_MANAGER_TUTORIALS: u32 = 0x4d4;
 const INTERFACE_UPDATE_718930: u32 = 0x0071_8930;
 const UNLOCK_SOUND: u32 = 0x0102_b13c;
 const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
-const POINT_OF_NODE: u32 = 0x0043_c490;
 const SOUND_FADE_OUT: u32 = 0x00ad_8da0;
 const CONTROL_RUMBLE: u32 = 0x00a2_55b0;
 const CONTROL_STOP_RUMBLE: u32 = 0x00a2_5810;
 const MISC_STAT_INCREMENT: u32 = 0x004d_5c60;
 const GET_EXPERIENCE: u32 = 0x0067_05b0;
 const PLAYER_SLOT_REWARD_XP: u32 = 0x488;
-const SET_WANT_WEAPON_DRAWN: u32 = 0x0091_5d20;
 const ALIGNMENT_FOR_KARMA: u32 = 0x0047_e040;
 const REWARD_KARMA: u32 = 0x0094_fd30;
 const UNLOCK: u32 = 0x0056_92a0;
@@ -636,11 +631,23 @@ pub fn lock_pick_menu_rotate_lock(e: &mut Engine, this: Ptr, extra: u32) {
         if rotate == 0 {
             return;
         }
-        let begin = e.call(SEQUENCE_BEGIN_KEY, &args![rotate]).f64();
+        let begin = f64::from(typed_call!(
+            crate::interface::FAMILY,
+            0x0075_9450,
+            crate::interface::fields::read_f32_00759450(e, crate::word_as(rotate))
+        ));
         let rotate = e.mem.u32(base + LOCK_ROTATE_ANIM);
-        let end = e.call(SEQUENCE_END_KEY, &args![rotate]).f64();
+        let end = f64::from(typed_call!(
+            crate::forms::FAMILY,
+            0x0050_8100,
+            crate::forms::fields::read_f32_00508100(e, crate::word_as(rotate))
+        ));
         let rotate = e.mem.u32(base + LOCK_ROTATE_ANIM);
-        let begin_again = e.call(SEQUENCE_BEGIN_KEY, &args![rotate]).f64();
+        let begin_again = f64::from(typed_call!(
+            crate::interface::FAMILY,
+            0x0075_9450,
+            crate::interface::fields::read_f32_00759450(e, crate::word_as(rotate))
+        ));
         let phase = x87_store32(x87_add(
             x87_mul(x87_sub(end, begin_again), x87_m32(share)),
             begin,
@@ -2217,7 +2224,11 @@ fn state_seconds(e: &Engine) -> u32 {
 }
 
 fn seconds_reached(e: &mut Engine, sequence: u32) -> bool {
-    let end = e.call(SEQUENCE_END_KEY, &args![sequence]).f64();
+    let end = f64::from(typed_call!(
+        crate::forms::FAMILY,
+        0x0050_8100,
+        crate::forms::fields::read_f32_00508100(e, crate::word_as(sequence))
+    ));
     let seconds = x87_load32(e.global::<u32>(STATE_SECONDS));
     // `TEST AH,1`: the state goes on unless the seconds are below the end (or a NaN).
     seconds >= end
@@ -2458,7 +2469,12 @@ fn idle_intro(e: &mut Engine, idle: &Idle) {
         crate::dispatch::scene::child(e, crate::word_as(second), 2u32)
     )
     .addr();
-    let point = e.call(POINT_OF_NODE, &args![keyhole]).u32();
+    let point = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_c490,
+        crate::cell_refs::fields::member_address_0043c490(e, crate::word_as(keyhole))
+    )
+    .addr();
     e.with_stack(0xc, |e, copy| {
         for word in 0..3 {
             let value = e.mem.u32(point + 4 * word);
@@ -2845,7 +2861,15 @@ fn open_lock(e: &mut Engine, base: u32) {
         };
         if actor != 0 {
             let player = e.global::<u32>(PLAYER);
-            e.call(SET_WANT_WEAPON_DRAWN, &args![player, 1u32]);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0091_5d20,
+                crate::ai::fields::middle_high_process_set_want_weapon_drawn(
+                    e,
+                    crate::word_as(player),
+                    1u8
+                )
+            );
             let player = e.global::<u32>(PLAYER);
             typed_call!(
                 crate::ai::FAMILY,
@@ -2981,10 +3005,22 @@ fn idle_bending(e: &mut Engine, idle: &Idle) {
         }
         if e.mem.u32(base + PICK_BEND_ANIM) != 0 {
             let bend = e.mem.u32(base + PICK_BEND_ANIM);
-            let begin = e.call(SEQUENCE_BEGIN_KEY, &args![bend]).f64();
+            let begin = f64::from(typed_call!(
+                crate::interface::FAMILY,
+                0x0075_9450,
+                crate::interface::fields::read_f32_00759450(e, crate::word_as(bend))
+            ));
             let worn = x87_sub(1.0, x87_load32(e.mem.u32(base + PICK_HEALTH)));
-            let end = e.call(SEQUENCE_END_KEY, &args![bend]).f64();
-            let begin_again = e.call(SEQUENCE_BEGIN_KEY, &args![bend]).f64();
+            let end = f64::from(typed_call!(
+                crate::forms::FAMILY,
+                0x0050_8100,
+                crate::forms::fields::read_f32_00508100(e, crate::word_as(bend))
+            ));
+            let begin_again = f64::from(typed_call!(
+                crate::interface::FAMILY,
+                0x0075_9450,
+                crate::interface::fields::read_f32_00759450(e, crate::word_as(bend))
+            ));
             let phase = x87_store32(x87_add(x87_mul(x87_sub(end, begin_again), worn), begin));
             typed_call!(
                 crate::animation::FAMILY,

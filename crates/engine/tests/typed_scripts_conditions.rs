@@ -105,7 +105,6 @@ const CALLEES: &[u32] = &[
     0x0044_59e0,
     0x0045_38a0,
     0x0045_38c0,
-    0x005d_43c0,
     0x005d_8a70,
     0x005f_0cc0,
     0x005f_65d0,
@@ -287,7 +286,6 @@ fn callee_answer(e: &mut Engine, callee: u32, a: &[u32]) -> Ret {
             u32::from(e.mem.u8(a[0] + 4))
         }),
         0x0050_0940 => ret(a[0].wrapping_add(0x18)),
-        0x005d_43c0 => ret(a[0].wrapping_add(0x44)),
         0x0041_c8d0 => ret(e.mem.u32(a[0])),
         // A faction list is the address it is given.
         0x005d_8a70 => ret(a[0]),
@@ -1854,7 +1852,6 @@ fn script_get_stage_done_condition_function_is_the_translation() {
             e.mem.set_u32(quest + 0x48, 0);
             e.mem.set_u8(ITEM, case.word(1) as u8);
             e.mem.set_u8(ITEM + 1, case.word(2) as u8);
-            e.register(0x005d_c960, |e, a| ret(u32::from(e.mem.u8(a[0] + 1))));
         }
         vec![0, quest, case.word(1), result(e)]
     })

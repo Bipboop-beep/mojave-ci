@@ -843,7 +843,12 @@ pub fn actor_havok_sync_parallel_array_task_func(e: &mut Engine, array: Ptr, ind
     if actor == 0 || e.mem.u32(actor + 0xac) == 0 {
         return;
     }
-    if e.call(0x0055_2490, &args![e.mem.u32(actor + 0xac)]).u8() == 0 {
+    if typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_2490,
+        crate::cell_refs::fields::read_u8_00552490(e, crate::word_as(e.mem.u32(actor + 0xac)))
+    ) == 0
+    {
         return;
     }
     if e.call(0x0055_2470, &args![e.mem.u32(entry + 4)]).u8() != 0 {

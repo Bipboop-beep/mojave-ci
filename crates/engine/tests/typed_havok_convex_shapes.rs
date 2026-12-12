@@ -458,7 +458,7 @@ mod cylinder_shape {
     const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
     const SPHERE_REP_STRINGS: u32 = 0x00ca_05b0;
     const COPY_VECTOR: u32 = 0x004b_4db0;
-    const GET_CYLINDER_RADIUS: u32 = 0x00d5_71a0;
+
     const HKP_CYLINDER_CONSTRUCT: u32 = 0x00d5_7aa0;
     const DISPLAY_SHAPE_CONSTRUCT: u32 = 0x00d5_8510;
     const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
@@ -664,10 +664,6 @@ mod cylinder_shape {
                 }
                 Ret::default()
             });
-            e.register(GET_CYLINDER_RADIUS, |_, _| Ret {
-                st0: 2.5,
-                ..Ret::default()
-            });
             let this = e.mem.alloc(0x20);
             if c.word(0) != 0 {
                 let shape = e.mem.alloc(0x60);
@@ -804,10 +800,6 @@ mod cylinder_shape {
             e.register(DEFAULT_VECTOR, |_, _| Ret::default());
             e.map(DEFAULT_VECTOR, 0x10);
             e.register(COPY_VECTOR, nothing);
-            e.register(GET_CYLINDER_RADIUS, |_, _| Ret {
-                st0: 1.0,
-                ..Ret::default()
-            });
             let this = e.mem.alloc(0x14);
             if c.word(0) != 0 {
                 let shape = e.mem.alloc(0x60);
@@ -862,10 +854,6 @@ mod cylinder_shape {
                     e.mem.set_u32(a[0] + 4 * lane, word);
                 }
                 Ret::default()
-            });
-            e.register(GET_CYLINDER_RADIUS, |_, _| Ret {
-                st0: 4.0,
-                ..Ret::default()
             });
             let display = e.mem.alloc(0x20);
             e.map(0x0900_3008, 4);
@@ -958,10 +946,6 @@ mod cylinder_shape {
                 }
                 Ret::default()
             });
-            e.register(GET_CYLINDER_RADIUS, |_, _| Ret {
-                st0: 6.0,
-                ..Ret::default()
-            });
             let this = e.mem.alloc(0x14);
             if c.word(0) != 0 {
                 let shape = e.mem.alloc(0x60);
@@ -999,7 +983,7 @@ mod convex_list_shape {
     const STREAM_GET_LINK_COUNT: u32 = 0x00a6_3460;
     const STREAM_READ_LINK_IDS: u32 = 0x00a6_4670;
     const HK_LIST_CONSTRUCT: u32 = 0x00d5_e750;
-    const HK_LIST_FLAG: u32 = 0x00d5_e0c0;
+
     const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
     const SPHERE_REP_DESTRUCT: u32 = 0x00ca_0540;
     const SPHERE_REP_STRINGS: u32 = 0x00ca_05b0;
@@ -1535,7 +1519,6 @@ mod convex_list_shape {
             e.register(SHAPE_COPY_CINFO, nothing);
             e.map(0x0900_2101, 4);
             e.mem.set_u32(0x0900_2101, c.word(0));
-            e.register(HK_LIST_FLAG, |e, _| answer(e.mem.u32(0x0900_2101)));
             let (this, list, _) = shape(e, c.word(1) % 3);
             e.mem.set_u32(list + 0x18, 0x4000_0001);
             let cinfo = e.mem.alloc(0x40);
@@ -1563,7 +1546,6 @@ mod convex_list_shape {
             e.mem.set_u32(DEFAULT_RADIUS, 0x3f80_0000);
             e.register(POOL_ALLOCATE, |e, a| answer(e.mem.alloc(a[1])));
             e.register(SHAPE_COPY_CINFO, nothing);
-            e.register(HK_LIST_FLAG, |_, _| answer(1));
             let (this, list, _) = shape(e, if c.word(0) == 0 { 0 } else { 2 });
             e.mem.set_u32(list + 0x18, 0x4000_0001);
             if c.word(0) != 0 {
@@ -2368,7 +2350,7 @@ mod convex_vertices_shape {
     const STREAM_SAVE_ARRAY: u32 = 0x00cf_0cf0;
     const HK_VERTICES_CONSTRUCT: u32 = 0x00d5_9bd0;
     const GET_ORIGINAL_VERTICES: u32 = 0x00d5_9200;
-    const GET_PLANE_EQUATIONS: u32 = 0x00d5_8d50;
+
     const CREATE_CONVEX_GEOMETRY: u32 = 0x00d5_a5e0;
     const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
     const VIEWER_STRING: u32 = 0x00a7_d330;
@@ -2689,7 +2671,6 @@ mod convex_vertices_shape {
             e.mem.set_u32(planes + 4, 2);
             e.map(0x0900_2100, 4);
             e.mem.set_u32(0x0900_2100, planes);
-            e.register_double(GET_PLANE_EQUATIONS, |e, _| answer(e.mem.u32(0x0900_2100)));
             let cinfo = e.mem.alloc(0x50);
             let block = e.mem.alloc(0x20);
             e.mem.set_u32(cinfo + 0x14, block);
@@ -2787,7 +2768,6 @@ mod convex_vertices_shape {
             e.mem.set_u32(planes + 4, 2);
             e.map(0x0900_2100, 4);
             e.mem.set_u32(0x0900_2100, planes);
-            e.register_double(GET_PLANE_EQUATIONS, |e, _| answer(e.mem.u32(0x0900_2100)));
             let this = e.mem.alloc(0x100);
             if c.word(0) != 0 {
                 let havok = e.mem.alloc(0x80);

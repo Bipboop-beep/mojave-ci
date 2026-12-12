@@ -533,7 +533,7 @@ pub fn fn_00cba000(e: &mut Engine, this: Ptr) {
 /// destructor body (`00cb9fd0`), then the memory manager's deallocation (`00aa4060` on
 /// `011f6238`) of `this` when bit 0 of `flags` is set. Answers `this`.
 pub fn bhk_cinfo_array_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00cb9fd0(e, this);
+    e.call(0x00cb_9fd0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
@@ -545,7 +545,7 @@ pub fn bhk_cinfo_array_scalar_deleting_destructor(e: &mut Engine, this: Ptr, fla
 /// PDB): the destructor body (`00cba000`), then the memory manager's deallocation (`00aa4060`
 /// on `011f6238`) of `this` when bit 0 of `flags` is set. Answers `this`.
 pub fn bhk_type_array_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00cba000(e, this);
+    e.call(0x00cb_a000, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }

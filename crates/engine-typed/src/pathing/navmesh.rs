@@ -59,7 +59,6 @@ const INTERIOR_INFO: u32 = 0x006b_78b0;
 const CELL_Y: u32 = 0x0054_4c60;
 const CELL_X: u32 = 0x0054_4c30;
 const CELL_KEY: u32 = 0x0058_7410;
-const KEY_HASH: u32 = 0x0046_4f30;
 /// The pathing singleton's address.
 const PATHING: u32 = 0x011d_ea10;
 /// The type descriptors of the dynamic cast to a world space.
@@ -1208,7 +1207,11 @@ pub fn info_in_world(e: &mut Engine, this: Ptr, world: Ptr, key: u32) -> u32 {
         {
             return 0;
         }
-        let hashed = e.call(KEY_HASH, &args![key]).u32();
+        let hashed = typed_call!(
+            crate::forms::FAMILY,
+            0x0046_4f30,
+            crate::forms::fields::identity_00464f30(e, crate::word_as(key))
+        );
         let map = e.mem.u32(map_slot.addr());
         if e.call(MAP_LOOKUP, &args![map, hashed, info_slot]).u8() == 0 {
             return 0;

@@ -181,7 +181,7 @@ pub fn fn_005807f0(e: &mut Engine, this: Ptr) -> Ptr {
 /// Scalar deleting destructor of `TESWeather`: the destructor `005808e0`,
 /// then frees the object when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_005808b0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_005808e0(e, this);
+    e.call(0x0058_08e0, &engine_core::args![this]);
     if flags & 1 != 0 {
         e.call(DEALLOCATE, &args![this]);
     }

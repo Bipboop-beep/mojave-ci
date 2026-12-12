@@ -899,7 +899,7 @@ pub fn script_pick_ref_by_id_function(e: &mut Engine, a: ScriptArgs) -> bool {
         &args![string, FORMAT_PICKED_REFERENCE, name, form_id],
     );
     let line = setting_value(e, PICK_REF_LINE_SETTING) - 1;
-    let lines = fn_005bd5b0(e);
+    let lines = e.call(0x005b_d5b0, &[]).u32();
     let entry = fn_005bd5c0(e, lines, line as u32);
     let position = fn_005bd580(e, Ptr::new(entry));
     let rounding: f64 = e.global(PICK_REF_ROUNDING);
@@ -1460,7 +1460,9 @@ pub fn fn_005be2a0(e: &mut Engine, a: ScriptArgs) -> bool {
             .call(GET_EXPERIENCE_POINTS, &args![!creature, level])
             .i32();
         let player = e.global::<u32>(PLAYER);
-        let formula_input = fn_005be4d0(e, Ptr::new(player));
+        let formula_input = e
+            .call(0x005b_e4d0, &engine_core::args![Ptr::<()>::new(player)])
+            .u32();
         let scaled = e
             .call(GAMEPLAY_FORMULA, &args![points as f32, formula_input])
             .f32();
@@ -2350,8 +2352,8 @@ pub fn fn_005bf860(e: &mut Engine) -> bool {
 // Translated from 005bf880 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Sets the byte `011f91dc` to 1 unless it already is 1 (then 0); true.
 pub fn fn_005bf880(e: &mut Engine) -> bool {
-    let value = fn_005bf8b0(e);
-    fn_005bf8c0(e, (value != 1) as u8);
+    let value = e.call(0x005b_f8b0, &[]).u8();
+    e.call(0x005b_f8c0, &engine_core::args![(value != 1) as u8]);
     true
 }
 
@@ -2388,31 +2390,31 @@ fn render_option(e: &mut Engine, this_obj: Ptr, text: u32) {
         b'1' => {
             mask = 1;
             e.call(SHADER_SET_MODE, &args![0u32]);
-            fn_005bf7f0(e, 0);
+            e.call(0x005b_f7f0, &engine_core::args![0u32]);
             single_character_flags(e, text, &mut mask);
         }
         b'2' => {
             mask = 1;
-            fn_005bf7f0(e, 1);
+            e.call(0x005b_f7f0, &engine_core::args![1u32]);
         }
         b'3' => {
             mask = 1;
-            fn_005bf7f0(e, 2);
+            e.call(0x005b_f7f0, &engine_core::args![2u32]);
         }
         b'4' => {
             mask = 1;
             e.call(SHADER_SET_MODE, &args![3u32]);
-            fn_005bf7f0(e, 0);
+            e.call(0x005b_f7f0, &engine_core::args![0u32]);
             single_character_flags(e, text, &mut mask);
         }
         b'5' => {}
         _ => {
             if starts_with_no_case(e, OPTION_TEX, text, 3) {
                 mask = 1;
-                fn_005bf7f0(e, 4);
+                e.call(0x005b_f7f0, &engine_core::args![4u32]);
             } else if starts_with_no_case(e, OPTION_DEGRADE, text, 7) {
                 mask = 1;
-                fn_005bf7f0(e, 5);
+                e.call(0x005b_f7f0, &engine_core::args![5u32]);
             } else if starts_with_no_case(e, OPTION_SH, text, 2) {
                 if e.mem.u8(text + 2) == 0 {
                     let enabled = fn_005bf7b0(e);
@@ -2467,7 +2469,10 @@ fn render_option(e: &mut Engine, this_obj: Ptr, text: u32) {
                         let object_value = e.vcall(this_obj.addr(), 0x1d0, &args![]).u32();
                         if node_value == object_value {
                             let flag = e.call(NODE_FLAG, &args![node]).bool();
-                            fn_005bf800(e, Ptr::new(node), !flag as u8);
+                            e.call(
+                                0x005b_f800,
+                                &engine_core::args![Ptr::<()>::new(node), !flag as u8],
+                            );
                         }
                         node = e.call(SHADOW_LIST_NEXT, &args![list]).u32();
                     }
@@ -2535,7 +2540,10 @@ pub fn fn_005bf8d0(e: &mut Engine, a: ScriptArgs) -> bool {
     if target != 0 {
         let both_zero = x == 0 && y == 0;
         let holder = tes_holder(e);
-        fn_005bf9c0(e, Ptr::new(holder), both_zero as u8);
+        e.call(
+            0x005b_f9c0,
+            &engine_core::args![Ptr::<()>::new(holder), both_zero as u8],
+        );
         fn_005bf9a0(e, Ptr::new(target), x as i32 as f32, y as i32 as f32);
     }
     true
@@ -2588,7 +2596,10 @@ pub fn fn_005bf9e0(e: &mut Engine, a: ScriptArgs) -> bool {
             e.call(CAMERA_SET_RATIO, &args![camera, ratio]);
             e.call(CAMERA_SET_VIEW_FRUSTUM, &args![camera, frustum]);
             let holder = tes_holder(e);
-            fn_005bf9c0(e, Ptr::new(holder), at_limit);
+            e.call(
+                0x005b_f9c0,
+                &engine_core::args![Ptr::<()>::new(holder), at_limit],
+            );
         }
         e.mem.free(frustum);
     }
@@ -2615,9 +2626,15 @@ pub fn fn_005bfaf0(e: &mut Engine, a: ScriptArgs) -> bool {
         return false;
     };
     let object = e.call(INTERFACE_OBJECT, &args![]).u32();
-    fn_005bfbb0(e, Ptr::new(object), f32::from_bits(first));
+    e.call(
+        0x005b_fbb0,
+        &engine_core::args![Ptr::<()>::new(object), f32::from_bits(first)],
+    );
     let object = e.call(INTERFACE_OBJECT, &args![]).u32();
-    fn_005bfbd0(e, Ptr::new(object), f32::from_bits(second));
+    e.call(
+        0x005b_fbd0,
+        &engine_core::args![Ptr::<()>::new(object), f32::from_bits(second)],
+    );
     let object = e.call(INTERFACE_OBJECT, &args![]).u32();
     e.call(
         INTERFACE_OBJECT_FN_004EE4B0,
@@ -2802,7 +2819,7 @@ fn decal_request_for_reference(e: &mut Engine, reference: Ptr, camera: u32, requ
         0
     };
     if location == 0 {
-        let owner = fn_005c02f0(e);
+        let owner = e.call(0x005c_02f0, &[]).u32();
         found = e.call(EXPLOSION_LOOKUP, &args![owner, 6u32]).u32();
         location = if found != 0 {
             e.call(SECOND_GENERIC_LOCATION, &args![found]).u32()
@@ -3813,7 +3830,7 @@ pub fn script_play_explosion_function(e: &mut Engine, a: ScriptArgs) -> bool {
         if manager == 0 {
             play_explosion_error(e, a, MSG_PLAY_EXPLOSION_NO_MANAGER, false);
         } else {
-            let name = fn_005c1490(e);
+            let name = e.call(0x005c_1490, &[]).u32();
             let sequence = e
                 .call(CONTROLLER_MANAGER_FIND_SEQUENCE, &args![manager, name])
                 .u32();
@@ -4035,7 +4052,10 @@ pub fn script_start_combat_function(e: &mut Engine, a: ScriptArgs) -> bool {
         );
     }
     if !not_alarmed {
-        fn_005c1a30(e, Ptr::new(player), 1);
+        e.call(
+            0x005c_1a30,
+            &engine_core::args![Ptr::<()>::new(player), 1u8],
+        );
         let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
         e.vcall(process, 0x340, &args![actor, target]);
     }
@@ -4086,7 +4106,7 @@ pub fn fn_005c1a50(e: &mut Engine, a: ScriptArgs) -> bool {
         && e.vcall(this, 0x428, &args![]).u32() != 0
     {
         let object = e.vcall(this, 0x428, &args![]).u32();
-        fn_005c1ae0(e, Ptr::new(object));
+        e.call(0x005c_1ae0, &engine_core::args![Ptr::<()>::new(object)]);
     }
     if e.call(ACTOR_EXTRA_DATA_LIST, &args![a.this_obj]).u32() != 0 {
         let list = e.call(ACTOR_EXTRA_DATA_LIST, &args![a.this_obj]).u32();
@@ -4505,7 +4525,7 @@ pub fn fn_005c2580(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([value]) = parse_into(e, a, [0]) else {
         return false;
     };
-    fn_005c25e0(e, (value != 0) as u8);
+    e.call(0x005c_25e0, &engine_core::args![(value != 0) as u8]);
     true
 }
 
