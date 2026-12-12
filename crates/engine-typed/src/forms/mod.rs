@@ -214,6 +214,7 @@ pub mod package_record;
 pub mod package_save;
 pub mod package_target;
 pub mod queued_maps;
+pub mod records;
 pub mod region;
 pub mod run_005e;
 pub mod schedule;
@@ -1405,6 +1406,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(fallout_shared::funcs());
     all.extend(destroy::funcs());
     all.extend(fields::funcs());
+    all.extend(records::funcs());
     all
 }
 

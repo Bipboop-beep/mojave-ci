@@ -173,6 +173,7 @@ pub mod objects;
 pub mod phantom;
 pub mod ragdoll;
 pub mod raycast_jobs;
+pub mod records;
 pub mod reorient_action;
 pub mod rigid_body;
 pub mod run_0061fba0;
@@ -1581,5 +1582,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(finish::funcs());
     all.extend(destroy::funcs());
     all.extend(fields::funcs());
+    all.extend(records::funcs());
     all
 }

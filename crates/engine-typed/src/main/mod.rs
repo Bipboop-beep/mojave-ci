@@ -26,6 +26,7 @@ pub mod destroy;
 pub mod fields;
 pub mod main_p2;
 pub mod misc_018;
+pub mod records;
 pub mod unit;
 
 /// This family's bit: what each `typed_call!` of it names.
@@ -48,5 +49,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     funcs.extend(misc_018::funcs());
     funcs.extend(destroy::funcs());
     funcs.extend(fields::funcs());
+    funcs.extend(records::funcs());
     funcs
 }

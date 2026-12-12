@@ -75,6 +75,7 @@ pub mod magic_target_base;
 pub mod non_actor_magic;
 pub mod open_effect;
 pub mod projectiles;
+pub mod records;
 pub mod script_effect;
 pub mod shield_effect;
 pub mod summon_creature_effect;
@@ -159,5 +160,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(value_modifier_effect::funcs());
     all.extend(destroy::funcs());
     all.extend(fields::funcs());
+    all.extend(records::funcs());
     all
 }

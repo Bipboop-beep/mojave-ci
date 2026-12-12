@@ -85,5 +85,19 @@ mod interface;
 mod magic;
 #[path = "typed_fields/misc.rs"]
 mod misc;
+#[path = "typed_fields/records_ai.rs"]
+mod records_ai;
+#[path = "typed_fields/records_cell_refs.rs"]
+mod records_cell_refs;
+#[path = "typed_fields/records_forms.rs"]
+mod records_forms;
+#[path = "typed_fields/records_havok.rs"]
+mod records_havok;
+#[path = "typed_fields/records_interface.rs"]
+mod records_interface;
+#[path = "typed_fields/records_magic.rs"]
+mod records_magic;
+#[path = "typed_fields/records_main.rs"]
+mod records_main;
 #[path = "typed_fields/scripts.rs"]
 mod scripts;

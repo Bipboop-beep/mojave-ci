@@ -75,6 +75,7 @@ pub mod loader_members;
 pub mod local_map;
 pub mod placeable_water;
 pub mod queue;
+pub mod records;
 pub mod refr_animation;
 pub mod refr_lifecycle;
 pub mod refr_members;
@@ -449,6 +450,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(refr_ownership::funcs());
     all.extend(destroy::funcs());
     all.extend(fields::funcs());
+    all.extend(records::funcs());
     all
 }
 
