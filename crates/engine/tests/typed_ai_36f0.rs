@@ -93,6 +93,7 @@ fn grenade_construct() {
 fn predicate() {
     const OBJECT_PREDICATE: u32 = 0x0097_8f10;
     Diff::new(entry!(0x009b_4d40, run_009b36f0::predicate(Ptr) -> bool))
+        .goes_by_address(&[0x0097_8f10])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             let answer = case.word(0);
@@ -309,6 +310,7 @@ fn grenade_set_flags() {
     const THIRD: u32 = 0x005d_e080;
     Diff::new(entry!(0x009b_40d0, run_009b36f0::grenade_set_flags(Ptr)))
         .goes_by_address(&[0x0041_81e0, 0x0097_5300, 0x009b_da10])
+        .goes_by_address(&[0x004f_d360, 0x005d_e080])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
             let [has, first, second, third] =
@@ -372,6 +374,7 @@ fn set_light() {
         .family(&AI)
         .family(&engine_typed::refr_3d::REFR_3D)
         .family(&engine_typed::scene::SCENE)
+        .goes_by_address(&[0x004a_ae30])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, c| {
             let this = object(e, &[(NODE_SLOT, GET_NODE)]);
@@ -431,6 +434,7 @@ fn set_motion_when_asked() {
         run_009b36f0::set_motion_when_asked(Ptr)
     ))
     .goes_by_address(&[0x0041_81e0, 0x0045_cd80, 0x0097_5300])
+    .goes_by_address(&[0x005d_e080])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         let [third, second, positive] = [case.word(0), case.word(1), case.word(2)];
@@ -541,6 +545,7 @@ fn grenade_update() {
             0x009c_3190,
             0x00ad_7480,
         ])
+        .goes_by_address(&[0x0051_1840])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
             constants(e);

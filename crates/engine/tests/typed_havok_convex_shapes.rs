@@ -29,7 +29,12 @@ trait Hk {
 
 impl Hk for Diff {
     fn hk(self) -> Diff {
-        self.family(&engine_typed::havok::HAVOK)
+        self.family(&engine_typed::havok::HAVOK).goes_by_address(&[
+            0x00aa_0ad0,
+            0x00c8_4cc0,
+            0x00c8_76f0,
+            0x00c8_7700,
+        ])
     }
 }
 

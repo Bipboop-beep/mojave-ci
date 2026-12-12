@@ -919,6 +919,7 @@ fn pick() {
         leveled_list::pick(u32, u16, u32, u32, u32, u8, i32)
     ))
     .forms()
+    .goes_by_address(&[0x0047_6be0])
     .max_cases(1500)
     .inputs(&[
         Input::Of(SCENARIOS),
@@ -953,6 +954,7 @@ fn pick() {
 fn random_number() {
     Diff::new(entry!(0x0048_7f50, leveled_list::random_number() -> u32))
         .forms()
+        .goes_by_address(&[0x0047_6be0])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             world(e, case.word(0));
@@ -970,6 +972,7 @@ fn add_to_container() {
         leveled_list::add_to_container(u32, u16, u16, u32, i32)
     ))
     .forms()
+    .goes_by_address(&[0x0047_6be0])
     .max_cases(1500)
     .inputs(&[
         Input::Of(SCENARIOS),
@@ -1010,6 +1013,7 @@ fn add_for_reference() {
     ))
     .forms()
     .goes_by_address(&[0x005d_43c0])
+    .goes_by_address(&[0x0047_6be0])
     .max_cases(800)
     .inputs(&[
         Input::Of(&[1, 0, 2]),

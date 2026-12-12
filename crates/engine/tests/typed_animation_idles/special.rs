@@ -13,12 +13,6 @@ use engine_core::typed::diff::{Diff, Input};
 use engine_typed::animation::{helpers::Animation, special};
 use engine_typed::pathing::PATHING;
 
-/// The sequence of the group a form falls back to: it answers its only argument.
-/// The byte speed of a group, at +0x14 of it: the blend-out reads it as a word.
-/// Clearing the animation group of an actor at a slot, standing in for the
-/// `clear group` function under test elsewhere.
-/// The fixed string's `c_str`, which turns a form's name word into a word.
-const FIXED_STRING_CSTR: u32 = 0x0043_b1b0;
 /// The idle process's slot for the queue handoff, at `VT_FN` of its vtable.
 const SLOT_PROCESS_SET_IDLE: u32 = 0x390;
 /// The game's `remove at` of the controller manager's sequence array.
@@ -45,11 +39,6 @@ const SIMPLE_LIST_PUSH_BACK: u32 = 0x0090_5820;
 /// queue, the replace and the frees reach.
 fn world_for(e: &mut Engine) {
     super::world_for(e);
-    // The fixed string's c_str answers the name word it holds.
-    e.register(FIXED_STRING_CSTR, |e, a| {
-        log_call(e, FIXED_STRING_CSTR, a);
-        ret(e.mem.u32(a[0]))
-    });
     // The sequence of the group answers its argument.
     // The byte speed of a group, at +0x14 of it.
     // Clearing the group answers 0.

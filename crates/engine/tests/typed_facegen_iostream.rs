@@ -649,6 +649,7 @@ const SHAPES: &[u32] = &[0, 1, 2, 4, 8, 0x10, 0x18, 0x20, 0x1a];
 fn facegen_iostream_sentries() {
     Diff::new(entry!(0x00ad_2fa0, iostream::sentry_base(Ptr, Ptr) -> Ptr))
         .family(&facegen::FACEGEN)
+        .goes_by_address(&[UNCAUGHT_EXCEPTION])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             world(e);
@@ -659,6 +660,7 @@ fn facegen_iostream_sentries() {
         .assert_same();
     Diff::new(entry!(0x00ac_a9a0, iostream::sentry_base_destructor(Ptr)))
         .family(&facegen::FACEGEN)
+        .goes_by_address(&[UNCAUGHT_EXCEPTION])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             world(e);
@@ -671,6 +673,7 @@ fn facegen_iostream_sentries() {
         .assert_same();
     Diff::new(entry!(0x00ac_a780, iostream::sentry_destructor(Ptr)))
         .family(&facegen::FACEGEN)
+        .goes_by_address(&[UNCAUGHT_EXCEPTION])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             world(e);
@@ -684,6 +687,7 @@ fn facegen_iostream_sentries() {
     // The stream's shape; the tied stream's `sync` works or fails.
     Diff::new(entry!(0x00ad_0210, iostream::ostream_sentry(Ptr, Ptr) -> Ptr))
         .family(&facegen::FACEGEN)
+        .goes_by_address(&[UNCAUGHT_EXCEPTION])
         .inputs(&[Input::Of(SHAPES), Input::Of(&[ENDS, WORKS])])
         .setup(|e, case| {
             world(e);
@@ -699,6 +703,7 @@ fn facegen_iostream_sentries() {
         iostream::ostream_sentry_destructor(Ptr)
     ))
     .family(&facegen::FACEGEN)
+    .goes_by_address(&[UNCAUGHT_EXCEPTION])
     .inputs(&[
         Input::Of(&[0x10, 0, 1, 0x14]),
         Input::Of(&[ENDS, WORKS, THROWS]),
@@ -898,6 +903,7 @@ fn facegen_iostream_output() {
     // throwing, the shape, an exception in flight.
     Diff::new(entry!(0x00ac_9df0, iostream::put(Ptr, u32) -> Ptr))
         .family(&facegen::FACEGEN)
+        .goes_by_address(&[UNCAUGHT_EXCEPTION])
         .inputs(&[
             Input::Of(&[0x78, 0x1ff]),
             Input::Of(&[0, 4]),
@@ -919,6 +925,7 @@ fn facegen_iostream_output() {
     // bits), the put area's room for the fill, `xsputn` whole, short or throwing, the shape.
     Diff::new(entry!(0x00ad_47f0, iostream::write_text(u32, u32) -> u32))
         .family(&facegen::FACEGEN)
+        .goes_by_address(&[UNCAUGHT_EXCEPTION])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 5, 1, 0xffff_ffff]),
@@ -944,6 +951,7 @@ fn facegen_iostream_output() {
     // the overflow ending or throwing, the shape.
     Diff::new(entry!(0x00ad_4ba0, iostream::write_string(u32, u32) -> u32))
         .family(&facegen::FACEGEN)
+        .goes_by_address(&[UNCAUGHT_EXCEPTION])
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[0, 6, 1, 0xffff_ffff]),

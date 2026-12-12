@@ -223,6 +223,7 @@ fn copy_builds_a_new_effect_from_three_words() {
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0040_1000, 0x0063_3c90, 0x0066_b0d0])
         .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0, 0x0082_5c00])
+        .goes_by_address(&[super::SETTING_FLAG])
         .setup(|e, _| {
             pointers(e);
             let block = e.mem.alloc(0x5c);
@@ -246,6 +247,7 @@ fn create_allocates_and_constructs() {
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0040_1000, 0x0063_3c90, 0x0066_b0d0])
     .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0, 0x0082_5c00])
+    .goes_by_address(&[super::SETTING_FLAG, super::SETTING_ACTOR_VALUE])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .max_cases(64)
     .setup(|e, case| {
@@ -284,6 +286,7 @@ fn start_gives_the_caster_the_negated_magnitude_when_detrimental_or_zero() {
             0x00aa_13e0,
         ])
         .goes_by_address(&[0x0044_8a80])
+        .goes_by_address(&[super::SETTING_FLAG])
         .inputs(&[Input::F32, Input::Flag])
         .max_cases(64)
         .setup(|e, case| {
@@ -333,6 +336,7 @@ fn update_drains_and_dispels_out_of_reach() {
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0049_5460, 0x0070_5cf0, 0x0082_5c00])
+        .goes_by_address(&[super::SETTING_FLAG])
         .inputs(&[Input::F32, Input::Flag])
         .max_cases(64)
         .setup(|e, case| {
@@ -360,6 +364,7 @@ fn update_dispels_without_live_actors_and_skips_the_drain_when_detrimental() {
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0070_5cf0, 0x0082_5c00])
+        .goes_by_address(&[super::SETTING_FLAG])
         .inputs(&[Input::F32, Input::Flag])
         .max_cases(64)
         .setup(|e, case| {
@@ -379,6 +384,7 @@ fn finish_takes_back_the_adjusted_magnitude_and_stops_the_bolt() {
     Diff::new(entry!(0x0080_33b0, effect::absorb_effect_finish(Ptr)))
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0049_5460, 0x0066_b0d0, 0x0082_5c00, 0x0096_11e0])
+        .goes_by_address(&[super::SETTING_FLAG])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             pointers(e);

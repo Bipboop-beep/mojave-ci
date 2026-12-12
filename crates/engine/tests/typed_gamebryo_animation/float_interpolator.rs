@@ -256,6 +256,7 @@ fn get_sequence_interpolator_assigns_the_sequence_data() {
         0x00a3_c640,
         float_interpolator::get_sequence_interpolator(Ptr, f32, f32) -> Ptr
     ))
+    .goes_by_address(&[0x007f_c2b0])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),
@@ -302,6 +303,7 @@ fn copy_members_copies_the_value_the_data_and_the_index() {
         0x00a3_c780,
         float_interpolator::copy_members(Ptr, Ptr, u32)
     ))
+    .goes_by_address(&[0x00aa_0ab0])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),
@@ -401,6 +403,7 @@ fn create_clone_builds_a_copy_or_copies_into_null() {
     // Whether the allocation succeeds; source data or none; cloning.
     Diff::new(entry!(0x00a3_c8d0, float_interpolator::create_clone(Ptr, u32) -> Ptr))
         .family(&engine_typed::animation::ANIMATION)
+        .goes_by_address(&[0x00aa_0ab0])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 1]),

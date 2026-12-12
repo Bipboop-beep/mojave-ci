@@ -646,6 +646,7 @@ fn tes_set_world_space_switches_the_world() {
         0x0070_ec90,
     ])
     .goes_by_address(&[0x0052_6270, 0x0070_43c0])
+    .goes_by_address(&[0x0052_d3b0])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -2543,6 +2544,7 @@ fn fn_0045a600_preloads_the_water_textures() {
             0x0063_3c90,
             0x0070_ec90,
         ])
+        .goes_by_address(&[0x0058_0080, 0x0058_00a0, 0x0058_00c0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             batch_pages(e);

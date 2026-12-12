@@ -649,6 +649,7 @@ fn animation_sdm() {
         .assert_same();
     Diff::new(entry!(0x0064_9ec0, animation::kill_sdm()))
         .faces()
+        .goes_by_address(&[0x004b_9900])
         .inputs(&[Input::Of(&[0, 0x1234])])
         .setup(|e, case: &Case| {
             stand_ins(e);

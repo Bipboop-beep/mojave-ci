@@ -534,6 +534,7 @@ fn color_interp_copy_members() {
         color_interp::copy_members(Ptr, Ptr, u32)
     ))
     .family(&ANIMATION)
+    .goes_by_address(&[0x00aa_0ab0])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1, 2]),
@@ -641,6 +642,7 @@ fn color_interp_create_clone() {
         color_interp::create_clone(Ptr, u32) -> Ptr
     ))
     .family(&engine_typed::animation::ANIMATION)
+    .goes_by_address(&[0x00aa_0ab0])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),

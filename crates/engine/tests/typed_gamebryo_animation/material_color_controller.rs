@@ -355,6 +355,7 @@ fn create_clone_copies_the_selector() {
         material_color_controller::create_clone(Ptr, Ptr) -> u32
     ))
     .goes_by_address(&[0x00a5_7c80])
+    .goes_by_address(&[0x00a5_7620])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 0xffff]), Input::Word])
     .setup(|e, case| {
         // A failed allocation is a null object the selector is written through.

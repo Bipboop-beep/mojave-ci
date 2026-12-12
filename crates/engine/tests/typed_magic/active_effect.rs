@@ -436,6 +436,7 @@ fn update_advances_starts_and_finishes_the_effect() {
         0x0082_5c00,
         0x008c_7aa0,
     ])
+    .goes_by_address(&[SETTING_FLAG])
     .inputs(&[
         Input::Of(&[
             0, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 0x1ff, 0xfff, 0xaaa, 0x555,
@@ -647,6 +648,7 @@ fn adjust_effectiveness_scales_or_clamps_the_magnitude() {
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0049_5460, 0x0069_3d50, 0x007d_f1f0, 0x0082_5c00])
+    .goes_by_address(&[SETTING_FLAG])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::F32])
     .setup(|e, c| {
         world(e);
@@ -1152,6 +1154,7 @@ fn finish_init_load_game_adds_temp_effects_and_restarts_the_sound() {
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x004f_d3e0, 0x007d_f1d0, 0x0097_3fd0])
     .goes_by_address(&[super::SAVE_VERSION])
+    .goes_by_address(&[SETTING_FLAG])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         let version = if c.word(0) != 0 { 0x2a } else { 0x29 };
@@ -1517,6 +1520,7 @@ fn finish_load_game_runs_the_hit_effects() {
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x007d_f1d0, 0x0097_3fd0])
+    .goes_by_address(&[SETTING_FLAG])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         save_world(e, 0x2a, false);
@@ -1761,6 +1765,7 @@ fn start_sound_plays_through_the_actor_or_the_reference() {
         0x00ad_73b0,
     ])
     .goes_by_address(&[0x005e_39b0])
+    .goes_by_address(&[SETTING_FLAG])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, c| {
         let selector = c.word(0);

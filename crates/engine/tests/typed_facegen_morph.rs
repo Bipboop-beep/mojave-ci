@@ -805,6 +805,7 @@ fn facegen_morph_extra_data_name() {
         .assert_same();
     Diff::new(entry!(0x0066_27e0, morph::destroy_extra_data_name()))
         .common()
+        .goes_by_address(&[0x004b_9900])
         .inputs(&[Input::Flag])
         .setup(|e, case: &Case| {
             world(e);

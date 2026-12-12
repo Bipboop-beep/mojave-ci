@@ -1893,6 +1893,7 @@ fn magic_target_check_add_effect_limb() {
     .adding_target()
     .goes_by_address(&[0x0063_9b40])
     .goes_by_address(&[0x005b_9210, 0x005d_43c0])
+    .goes_by_address(&[0x0058_9f50])
     .inputs(&[
         Input::Of(&[0x22, 0x23, 0x21, 0x24]),
         Input::Of(&[0x011a_13d0, 0x011a_118c, 0]),
@@ -1939,6 +1940,7 @@ fn magic_target_add_target_takes_the_picked_limb() {
     .ignore_calls(&[0x0081_0fd0, 0x0040_3c80, 0x0070_ed80, 0x0055_9450])
     .goes_by_address(&[0x0063_9b40])
     .goes_by_address(&[0x005b_9210, 0x005d_43c0])
+    .goes_by_address(&[0x0058_9f50])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _| adding_limb(e).0)
     .run()

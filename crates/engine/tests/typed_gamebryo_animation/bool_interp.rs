@@ -393,6 +393,7 @@ fn bool_interp_copy_members() {
         0x00a5_3480,
         bool_interp::copy_members(Ptr, Ptr, u32)
     ))
+    .goes_by_address(&[0x00aa_0ab0])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),
@@ -465,6 +466,7 @@ fn bool_interp_create_clone() {
         bool_interp::create_clone(Ptr, u32) -> Ptr
     ))
     .family(&engine_typed::animation::ANIMATION)
+    .goes_by_address(&[0x00aa_0ab0])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),

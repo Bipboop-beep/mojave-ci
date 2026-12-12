@@ -189,6 +189,8 @@ fn locals_world(e: &mut Engine) {
     e.register(0x0040_1000, |e, a| ret(e.mem.alloc(a[0])));
 }
 
+const VARIABLE_DELETE: u32 = 0x0061_cb30;
+
 #[test]
 fn scripts_locals_construct() {
     Diff::new(entry!(
@@ -622,10 +624,11 @@ fn scripts_script_destructor_body() {
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1030, 0x0046_ffb0, 0x0048_3630])
     .goes_by_address(&[0x0063_f7b0])
+    .goes_by_address(&[VARIABLE_DELETE])
     .inputs(&[])
     .setup(|e, _| {
         second_half_world(e);
-        e.register(0x0061_cb30, |_, _| ret(0));
+        e.register(VARIABLE_DELETE, |_, _| ret(0));
         e.register(0x007d_9ec0, |_, _| ret(0));
         e.register(0x0048_3630, |_, _| ret(0));
         vec![script_with_lists(e)]
@@ -644,10 +647,11 @@ fn scripts_script_deleting_destructor() {
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1030, 0x0046_ffb0, 0x0048_3630])
     .goes_by_address(&[0x0063_f7b0])
+    .goes_by_address(&[VARIABLE_DELETE])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         second_half_world(e);
-        e.register(0x0061_cb30, |_, _| ret(0));
+        e.register(VARIABLE_DELETE, |_, _| ret(0));
         e.register(0x007d_9ec0, |_, _| ret(0));
         e.register(0x0048_3630, |_, _| ret(0));
         vec![script_with_lists(e), case.word(0)]
@@ -665,10 +669,11 @@ fn scripts_free_variable_list() {
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0063_f7b0])
+    .goes_by_address(&[VARIABLE_DELETE])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         locals_world(e);
-        e.register(0x0061_cb30, |_, _| ret(0));
+        e.register(VARIABLE_DELETE, |_, _| ret(0));
         let this = e.mem.alloc(0x54);
         let variables = some_list(e, case.word(0));
         move_list(e, this + 0x4c, variables);
@@ -1830,7 +1835,7 @@ fn scripts_copy_result_script() {
         });
         e.register(0x0040_13e0, |_, _| ret(1));
         e.register(0x0048_4ab0, |_, _| ret(0));
-        e.register(0x0061_cb30, |_, _| ret(0));
+        e.register(VARIABLE_DELETE, |_, _| ret(0));
         e.register(0x007d_9ec0, |_, _| ret(0));
         e.register(0x0040_37b0, |_, _| ret(0));
         e.register(0x0050_1c10, |_, _| ret(0));
@@ -1880,6 +1885,7 @@ fn scripts_script_init() {
         0x005a_8080,
     ])
     .goes_by_address(&[0x005e_2910, 0x005e_29a0, 0x0063_f7b0])
+    .goes_by_address(&[VARIABLE_DELETE])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         second_half_world(e);
@@ -2190,10 +2196,11 @@ fn scripts_script_release_members() {
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1030])
     .goes_by_address(&[0x0063_f7b0])
+    .goes_by_address(&[VARIABLE_DELETE])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         second_half_world(e);
-        e.register(0x0061_cb30, |_, _| ret(0));
+        e.register(VARIABLE_DELETE, |_, _| ret(0));
         e.register(0x007d_9ec0, |_, _| ret(0));
         let this = e.mem.alloc(0x54);
         let data = e.mem.alloc(8);
@@ -2450,7 +2457,7 @@ fn scripts_reset_locals() {
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         second_half_world(e);
-        e.register(0x0061_cb30, |_, _| ret(0));
+        e.register(VARIABLE_DELETE, |_, _| ret(0));
         e.register(0x007d_9ec0, |_, _| ret(0));
         e.register(0x0040_4eb0, |_, _| ret(0));
         e.register(0x0040_4ee0, |_, _| ret(0));
@@ -2515,7 +2522,7 @@ fn scripts_reset_locals_with_word() {
     .inputs(&[Input::Flag, Input::Flag, Input::Word])
     .setup(|e, case| {
         second_half_world(e);
-        e.register(0x0061_cb30, |_, _| ret(0));
+        e.register(VARIABLE_DELETE, |_, _| ret(0));
         e.register(0x007d_9ec0, |_, _| ret(0));
         e.register(0x0040_4eb0, |_, _| ret(0));
         e.register(0x0040_4ee0, |_, _| ret(0));

@@ -135,6 +135,7 @@ const SEGMENT_IN_VIEW: u32 = 0x7c;
 
 /// External native callees mocked in test setups.
 const NATIVES_BY_ADDRESS: &[u32] = &[
+    TRIG_5B9E80,
     PROJECTILE_EXPLOSION,
     SETTING_VALUE,
     SIN_COS,

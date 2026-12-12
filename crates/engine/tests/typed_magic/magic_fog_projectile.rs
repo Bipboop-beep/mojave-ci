@@ -255,6 +255,7 @@ fn constructor_initialises_the_fog() {
     .goes_by_address(&[0x0081_9a90, 0x0081_9ca0])
     .family(&engine_typed::draw_f::DRAW_F)
 .goes_by_address(&[0x004f_d3c0, 0x004f_d400, 0x009b_0bd0])
+.goes_by_address(&[0x0058_6150])
 .control_words(&super::ROUNDING_BY_THREAD)
     .goes_by_address(&[0x0040_3e20, 0x0041_8900, 0x0041_a250, 0x0048_3710, 0x0057_0f70, 0x0080_fb00, 0x008d_6f30, 0x0093_06d0])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
@@ -391,6 +392,7 @@ fn particles_are_scaled_through_the_tree() {
         ])
         .goes_by_address(&[0x0063_9aa0])
         .goes_by_address(&[0x0075_9450, 0x0098_adb0])
+        .goes_by_address(&[0x004a_7bd0])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             let is_system = case.word(0) != 0;
@@ -533,6 +535,7 @@ fn controller_setup_asks_the_reference_first() {
         ])
         .goes_by_address(&[0x004b_ae00, 0x0080_6eb0])
         .goes_by_address(&[0x0052_5420])
+        .goes_by_address(&[CONTROLLER_INFO_SET_WORLD])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             let has_world = case.word(0) != 0;
@@ -791,6 +794,7 @@ fn init_load_game_resolves_the_records() {
         0x008d_6f30,
     ])
     .goes_by_address(&[0x004f_d400, super::SAVE_VERSION])
+    .goes_by_address(&[0x004f_d380])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let has_node = case.word(0) != 0;

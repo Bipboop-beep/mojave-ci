@@ -232,6 +232,7 @@ fn is_equal_compares_the_times_then_the_children() {
         ) -> bool
     ))
     .family(&ANIMATION)
+    .goes_by_address(&[0x00ba_87d0])
     .inputs(&[
         Input::Flag,
         Input::Of(&[ONE, TWO, NAN, SNAN, MINUS_ZERO]),

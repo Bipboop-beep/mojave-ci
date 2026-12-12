@@ -1581,6 +1581,7 @@ fn process_update_crimes() {
     Diff::new(entry!(0x0097_23f0, update::update_crimes(Ptr<_>)))
         .common()
         .ignore_calls(&[0x0068_15c0, 0x0072_6070])
+        .goes_by_address(&[0x008f_25e0])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 7, 0xffff_fffd])])
         .setup(|e, case| {
             stand_ins(e);

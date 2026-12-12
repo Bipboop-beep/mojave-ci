@@ -108,6 +108,7 @@ fn construct_copy_and_make() {
     .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
     .goes_by_address(&[0x0041_a250, 0x0082_5c00])
     .goes_by_address(&[0x0067_3400])
+    .goes_by_address(&[super::SETTING_FLAG])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .setup(|e, c| {
         world(e, c.word(0) & 7);
@@ -124,6 +125,7 @@ fn construct_copy_and_make() {
         .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
         .goes_by_address(&[0x0040_1000, 0x0041_a250, 0x0082_5c00])
         .goes_by_address(&[0x0067_3400])
+        .goes_by_address(&[super::SETTING_FLAG])
         .inputs(&[])
         .setup(|e, _| {
             let (this, _) = world(e, 0);
@@ -186,6 +188,7 @@ fn start_adds_the_magnitude_when_flagged_or_instant() {
     Diff::new(entry!(0x0082_8120, shield::shield_start(Ptr)))
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0082_5c00])
+        .goes_by_address(&[super::SETTING_FLAG])
         .inputs(&[Input::Of(scenarios)])
         .setup(|e, c| {
             let (this, _) = world(e, c.word(0));
@@ -201,6 +204,7 @@ fn update_adds_magnitude_times_seconds() {
     Diff::new(entry!(0x0082_81b0, shield::shield_update(Ptr, f32)))
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0082_5c00])
+        .goes_by_address(&[super::SETTING_FLAG])
         .inputs(&[Input::Of(scenarios), Input::F32])
         .setup(|e, c| {
             let (this, _) = world(e, c.word(0));
@@ -216,6 +220,7 @@ fn finish_takes_the_magnitude_back_when_flagged() {
     Diff::new(entry!(0x0082_8260, shield::shield_finish(Ptr)))
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0082_5c00])
+        .goes_by_address(&[super::SETTING_FLAG])
         .inputs(&[Input::Of(scenarios)])
         .setup(|e, c| {
             let (this, _) = world(e, c.word(0));
@@ -234,6 +239,7 @@ fn modify_skips_without_actor_or_for_value_0x4d() {
     ))
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0082_5c00])
+    .goes_by_address(&[super::SETTING_FLAG])
     .inputs(&[Input::Of(words), Input::Of(&[0x7f80_0001])])
     .setup(|e, c| {
         let (this, actor) = world(e, c.word(0));

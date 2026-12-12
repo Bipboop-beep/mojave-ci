@@ -315,6 +315,7 @@ fn value_modifier_effect_constructor() {
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
     .goes_by_address(&[0x0041_a250, 0x0082_5c00])
+    .goes_by_address(&[super::SETTING_FLAG, super::SETTING_ACTOR_VALUE])
     .inputs(&[Input::Word, Input::Flag, Input::Flag])
     .setup(|e, c| {
         super::base_effect(e);

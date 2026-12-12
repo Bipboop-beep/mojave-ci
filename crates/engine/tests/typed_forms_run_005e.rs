@@ -912,6 +912,7 @@ fn idle_marker_load_reads_every_chunk() {
     .goes_by_address(&[
         0x0040_1000,
         0x0040_1080,
+        0x0040_1660,
         0x0040_3d30,
         0x0048_3710,
         0x0048_4ab0,
@@ -950,6 +951,7 @@ fn idle_marker_load_reads_every_chunk() {
         0x0048_4ab0,
         0x0048_5110,
     ])
+    .goes_by_address(&[0x0040_1660])
     .setup(|e, _| {
         load_world(e, vec![(0x434c_4449, vec![1]), (0, vec![])]);
         let this = e.mem.alloc(0x48);
@@ -1098,6 +1100,7 @@ fn note_destruct_runs_the_bases_in_reverse() {
     Diff::new(entry!(0x005e_8170, run_005e::note_destruct(Ptr)))
         .goes_by_address(&[0x005e_8270])
         .goes_by_address(&[0x0046_ffb0, 0x0050_e9f0, 0x0059_1300])
+        .goes_by_address(&[0x0040_2c40])
         .setup(|e, _| {
             for callee in [
                 0x005e_8270,
@@ -1255,6 +1258,7 @@ fn note_load_reads_the_common_chunks() {
     Diff::new(entry!(0x005e_84e0, run_005e::note_load(Ptr, Ptr) -> bool))
         .goes_by_address(&[0x0040_3550, 0x0048_5110, 0x0048_7050])
         .goes_by_address(&[0x006e_cd40])
+        .goes_by_address(&[0x0040_1660])
         .setup(|e, _| {
             note_load_world(
                 e,
@@ -1355,6 +1359,7 @@ fn note_load_reads_the_typed_chunks() {
     // An empty XNAM reads nothing; a type above 3 ignores SNAM.
     Diff::new(entry!(0x005e_84e0, run_005e::note_load(Ptr, Ptr) -> bool))
         .goes_by_address(&[0x0048_5110])
+        .goes_by_address(&[0x0040_1660])
         .setup(|e, _| {
             note_load_world(
                 e,
@@ -1755,6 +1760,7 @@ fn move_grab_entries_moves() {
 #[test]
 fn grab_thunk_moves_this_back() {
     Diff::new(entry!(0x005e_ffb0, run_005e::grab_thunk(Ptr, u32) -> u32))
+        .goes_by_address(&[0x005e_dac0])
         .inputs(&[Input::Of(&[0x2000, 0x2018]), Input::Of(&[0, 1])])
         .setup(|e, case| {
             e.register(0x005e_dac0, |_, a| ret(a[0] ^ a[1]));
@@ -1866,6 +1872,7 @@ fn challenge_deleting_destructor_deletes_on_flag_one() {
 fn challenge_destruct_restores_the_vtables() {
     Diff::new(entry!(0x005f_4f10, run_005e::challenge_destruct(Ptr)))
         .goes_by_address(&[0x0048_3630, 0x0048_3710, 0x0059_1300])
+        .goes_by_address(&[0x0040_2c40])
         .setup(|e, _| {
             for callee in [
                 0x0048_3710,
@@ -1989,6 +1996,7 @@ fn voice_type_load_reads_the_chunks() {
         run_005e::voice_type_load(Ptr, Ptr) -> bool
     ))
     .goes_by_address(&[0x0048_5110])
+    .goes_by_address(&[0x0040_1660])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.register_double(FILE_GET_FORM_TYPE, {
@@ -2358,6 +2366,7 @@ fn creature_sounds_pick_rolls_the_chance() {
     ))
     .family(&FORMS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0047_6be0])
     .inputs(&[Input::Of(&[0, 2]), Input::Of(&[0, 49, 50, 99])])
     .setup(|e, case| {
         let this = e.mem.alloc(0x58);

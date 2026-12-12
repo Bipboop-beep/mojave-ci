@@ -361,6 +361,7 @@ fn equality_needs_base_transform_and_handles() {
         bspline_transform::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&ANIMATION)
+    .goes_by_address(&[0x00ba_87d0])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0xffff_ffff, 0, 4, 8, 0xc, 0x10, 0x14, 0x18, 0x1c]),

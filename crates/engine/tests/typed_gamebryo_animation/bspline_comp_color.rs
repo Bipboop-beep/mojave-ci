@@ -151,6 +151,7 @@ fn is_equal_compares_both_scalars() {
         bspline_comp_color::is_equal(Ptr, Ptr) -> bool
     ))
     .family(&ANIMATION)
+    .goes_by_address(&[0x00ba_87d0])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),

@@ -650,6 +650,7 @@ fn magic_load() {
         .settings()
         .family(&crt::CRT)
         .goes_by_address(&[0x0048_7050])
+        .goes_by_address(&[super::CHUNK_SIZE])
         .inputs(&[
             Input::Of(&[0x10, 0x11]),
             Input::Flag,
@@ -910,6 +911,7 @@ fn magic_str_cmp() {
     // The string's text and the other (none, "Fire", "fire", "Frost"), case-insensitive or not.
     Diff::new(entry!(0x0040_8a80, setting::str_cmp(Ptr, Ptr, bool) -> i32))
         .settings()
+        .goes_by_address(&[0x00ec_6da0])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),
             Input::Of(&[0, 1, 2, 3]),
