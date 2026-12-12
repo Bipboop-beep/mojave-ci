@@ -160,6 +160,8 @@ const OTHER_FAMILIES: &[u32] = &[
     0x00a5_9d30,
     0x0045_6fc0,
     0x0043_8220,
+    0x0045_0fd0,
+    0x004a_0ea0,
 ];
 
 fn ret(eax: u32) -> Ret {
@@ -1441,6 +1443,7 @@ const STEP_OTHER: &[u32] = &[
     0x0043_d450,
     0x0050_4e60,
     0x00c6_6230,
+    0x0045_0fd0,
 ];
 
 /// The steps' own page: knobs, vtables and their slots' stand-ins.
@@ -3140,6 +3143,7 @@ const PW_OTHER: &[u32] = &[
     0x0094_43f0,
     0x0095_0090,
     0x00c6_6230,
+    0x0045_0fd0,
 ];
 
 /// What a stand-in answers: nothing (Z), a flag (B), a rare flag (R, one case in eight), a small

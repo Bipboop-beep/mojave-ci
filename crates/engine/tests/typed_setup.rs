@@ -1169,6 +1169,7 @@ fn setup_world_frame() {
             0x0087_6850,
         ])
         .goes_by_address(&[0x004f_b0b0])
+        .goes_by_address(&[0x004e_2120, 0x0068_3a60])
         .inputs(&[
             Input::Flag,
             Input::Of(&[0, 8, 0x18, 0x1f, 0x48, 0x2a, 0x7f, 0xc5]),
@@ -1206,6 +1207,7 @@ fn setup_world_parts() {
     Diff::new(entry!(0x0087_2ad0, world::frame_begin(Ptr<_>)))
         .common()
         .goes_by_address(&[0x00a8_1a80])
+        .goes_by_address(&[0x0068_3a60])
         .inputs(&inputs)
         .setup(first_only)
         .run()

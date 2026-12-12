@@ -513,6 +513,7 @@ fn locals(e: &mut Engine, master: bool) -> u32 {
 fn scripts_set_variable_and_action_flags() {
     Diff::new(entry!(0x005a_9290, run::set_variable(Ptr<_>, u32, f64)))
         .common()
+        .goes_by_address(&[0x004f_d3c0])
         .inputs(&[
             Input::Of(&[1, 2, 9, 5]),
             // The double's high word (its low word is 1): 1.5, a tiny number, a signalling NaN with

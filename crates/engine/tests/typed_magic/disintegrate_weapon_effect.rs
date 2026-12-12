@@ -67,6 +67,7 @@ fn start_damages_the_held_weapon_and_reports_it() {
     .family(&leaf::LEAVES)
     .family(&engine_typed::animation::ANIMATION)
     .goes_by_address(&[0x0082_2b40])
+    .goes_by_address(&[0x005b_6f70])
     .control_words(&super::ROUNDING_BY_THREAD)
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::F32])
     .max_cases(64)

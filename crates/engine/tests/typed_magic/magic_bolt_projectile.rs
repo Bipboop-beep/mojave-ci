@@ -403,6 +403,7 @@ fn segment_destructor_destroys_its_pointers() {
 fn constructor_builds_the_bolt() {
     Diff::new(entry!(0x0081_1980, bolt::magic_bolt_projectile_constructor(Ptr, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> Ptr))
     .goes_by_address(&[0x0040_3e20, 0x0041_a250, 0x0043_6aa0, 0x0043_d4d0, 0x0045_6610, 0x0045_cec0, 0x0057_0f70, 0x0063_3c90, 0x0066_b0d0, 0x0080_fae0, 0x0080_fb00, 0x008d_6f30, 0x0093_06d0, 0x0095_0bb0])
+    .goes_by_address(&[0x004f_d3c0, 0x004f_d400, 0x009b_0bd0])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let caster_is_player = case.word(0) != 0;
@@ -532,6 +533,7 @@ fn init_3d_makes_the_nodes_and_configures_the_shader() {
         0x00aa_13e0,
     ])
     .goes_by_address(&[0x004f_00e0])
+    .goes_by_address(&[0x0044_8a80])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let shader = case.word(0) != 0;
@@ -573,6 +575,7 @@ fn segment_update_follows_its_nodes() {
             0x0045_bb80,
             0x004b_5550,
         ])
+        .goes_by_address(&[0x0081_2870])
         .inputs(&[Input::F32, Input::Flag, Input::Flag])
         .max_cases(64)
         .setup(|e, case| {
@@ -729,6 +732,7 @@ fn update_flies_and_finishes() {
             0x0081_0a80,
             0x0093_06d0,
         ])
+        .goes_by_address(&[0x0043_c490, 0x0081_2870])
         .inputs(&[
             Input::F32,
             Input::Flag,
@@ -809,6 +813,7 @@ fn hit_targets_and_makes_the_effect() {
         0x0093_06d0,
     ])
     .goes_by_address(&[0x0081_f000, 0x008c_e390])
+    .goes_by_address(&[0x0043_c490, 0x004f_d400, 0x0081_2870])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .max_cases(32)
     .setup(|e, case| {
@@ -1029,6 +1034,7 @@ fn controller_setup_runs_the_steps_in_the_bolt_order() {
             0x00c7_0c90,
         ])
         .goes_by_address(&[0x004b_ae00, 0x0080_6eb0])
+        .goes_by_address(&[0x0052_5420])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
             let has_world = case.word(0) != 0;
@@ -1108,6 +1114,7 @@ fn controller_setup_runs_the_steps_in_the_bolt_order() {
 #[test]
 fn save_size_counts_segments() {
     Diff::new(entry!(0x0081_4590, bolt::fn_00814590(Ptr, u32) -> u16))
+        .goes_by_address(&[0x008d_f040])
         .inputs(&[Input::Of(&[0x2f, 0x30, 0x71]), Input::Flag])
         .setup(|e, case| {
             let version = case.word(0) as u8;
@@ -1138,6 +1145,7 @@ fn save_writes_the_segment_ids() {
             0x0056_f930,
             0x0082_5c00,
         ])
+        .goes_by_address(&[0x0043_c490, 0x008d_f040])
         .inputs(&[Input::Of(&[0x2f, 0x30, 0x71]), Input::Flag])
         .setup(|e, case| {
             let version = case.word(0) as u8;
@@ -1184,6 +1192,7 @@ fn load_reads_the_record_and_the_ids() {
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0081_4aa0])
         .goes_by_address(&[0x0040_1000, 0x0048_4d00, 0x0048_4d40])
+        .goes_by_address(&[0x008d_f040])
         .inputs(&[Input::Of(&[0x2f, 0x30]), Input::Flag])
         .setup(|e, case| {
             let version = case.word(0) as u8;
@@ -1248,6 +1257,7 @@ fn init_load_game_finds_the_target_and_restarts_the_sound() {
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0081_2220])
     .goes_by_address(&[0x0048_39c0, 0x0057_0f70, 0x0066_b0d0, 0x008d_6f30])
+    .goes_by_address(&[0x004f_d3c0, 0x004f_d400])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let has_id = case.word(0) != 0;
@@ -1304,6 +1314,7 @@ fn collide_finds_targets_with_the_remaining_strength() {
     ))
     .goes_by_address(&[0x0081_0f90, 0x0081_0ff0, 0x0093_06d0])
     .goes_by_address(&[0x008c_e390])
+    .goes_by_address(&[0x004f_d400])
     .inputs(&[Input::F32, Input::F32, Input::Flag])
     .max_cases(32)
     .setup(|e, case| {

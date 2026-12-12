@@ -397,6 +397,7 @@ fn magic_alchemy_item_save_data() {
     // An addiction item or none, a consumption sound or none, the save byte-swapped or not.
     Diff::new(entry!(0x0040_2f90, alchemy_item::save_data(u32)))
         .items()
+        .goes_by_address(&[0x0040_1500, 0x009a_cce0])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, c| {
             world(e);
@@ -491,6 +492,7 @@ fn magic_alchemy_item_init_item() {
         alchemy_item::init_item(Ptr<AlchemyItem>)
     ))
     .items()
+    .goes_by_address(&[0x009a_cce0])
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 1, 2]),
@@ -524,6 +526,7 @@ fn magic_alchemy_item_load_chunk() {
         alchemy_item::load_chunk(u32, Ptr<TESFile>, u32)
     ))
     .items()
+    .goes_by_address(&[0x006e_cd40])
     .inputs(&[Input::Of(TAGS), Input::Of(&[0, 0x21, 0x40])])
     .setup(|e, c| {
         world(e);
@@ -717,6 +720,7 @@ fn magic_ingredient_item_save_data() {
     // The save byte-swapped or not.
     Diff::new(entry!(0x0040_9ce0, ingredient_item::save_data(u32)))
         .items()
+        .goes_by_address(&[0x0040_1500])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             world(e);

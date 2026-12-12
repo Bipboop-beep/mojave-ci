@@ -529,6 +529,7 @@ fn find_targets_ov2_walks_a_projectile() {
         0x0096_a2d0,
     ])
     .goes_by_address(&[0x0080_3e80])
+    .goes_by_address(&[0x004f_d400])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let w = case.word(0);

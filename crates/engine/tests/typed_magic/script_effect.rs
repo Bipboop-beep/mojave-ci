@@ -303,6 +303,7 @@ fn save_size_save_and_load_by_version() {
         Diff::new(entry!(0x0082_7c20, script::script_get_save_size(Ptr, u32) -> u16))
             .family(&magic::MAGIC)
             .goes_by_address(&[0x005a_94f0])
+            .goes_by_address(&[0x008d_f040])
             .inputs(&[Input::Flag])
             .setup(setup)
             .run()

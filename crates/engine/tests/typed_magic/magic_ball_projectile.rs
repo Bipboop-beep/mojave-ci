@@ -541,6 +541,7 @@ fn destructor_releases_the_sound_and_the_light() {
 #[test]
 fn save_size_counts_the_fields() {
     Diff::new(entry!(0x0081_1070, projectile::fn_00811070(Ptr, u32) -> u16))
+        .goes_by_address(&[0x008d_f040])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Word])
         .setup(|e, case| {
             e.map(0x011d_e000, 0x1000);
@@ -561,6 +562,7 @@ fn save_size_counts_the_fields() {
 fn save_writes_the_fields_in_order() {
     Diff::new(entry!(0x0081_1110, projectile::fn_00811110(Ptr, u32)))
         .goes_by_address(&[0x0048_4ce0])
+        .goes_by_address(&[0x008d_f040])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, case| {
             e.map(0x011d_e000, 0x1000);
@@ -587,6 +589,7 @@ fn save_writes_the_fields_in_order() {
 fn load_reads_the_fields_in_order() {
     Diff::new(entry!(0x0081_11e0, projectile::fn_008111e0(Ptr, u32, u32)))
         .goes_by_address(&[0x0040_1460, 0x0048_4d00])
+        .goes_by_address(&[0x008d_f040])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, case| {
             e.map(0x011d_e000, 0x1000);
@@ -781,6 +784,7 @@ fn controller_setup_reuses_or_builds_one() {
         ])
         .goes_by_address(&[0x004b_ae00, 0x0062_22c0, 0x00c8_5c80])
         .goes_by_address(&[0x004b_ae00, 0x0062_22c0, 0x00c8_5c80])
+        .goes_by_address(&[0x0052_5420])
         .inputs(&[Input::Of(&[
             0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
         ])])
@@ -814,6 +818,7 @@ fn update_flies_and_stops_beyond_the_distance() {
             0x0080_41a0,
             0x0093_06d0,
         ])
+        .goes_by_address(&[0x0050_8100, 0x0050_8120])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::F32])
         .setup(|e, case| {
             world(e);
@@ -894,6 +899,7 @@ fn explode_scales_moves_and_finds_targets() {
         0x0093_06d0,
     ])
     .goes_by_address(&[0x0081_f000, 0x008c_e390])
+    .goes_by_address(&[0x004f_d400])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .goes_by_address(&[
         0x0081_0f90,
@@ -1015,6 +1021,7 @@ fn init_load_game_remakes_the_light() {
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1460, 0x008d_6f30])
+    .goes_by_address(&[0x004f_d3c0, 0x004f_d400])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
         world(e);
@@ -1173,6 +1180,7 @@ fn constructor_initialises_fields_and_counts_other_casters() {
         0x008d_6f30,
         0x0093_06d0,
     ])
+    .goes_by_address(&[0x004f_d3c0, 0x004f_d400, 0x009b_0bd0])
     .inputs(&[Input::Of(&[0, 0x99]), Input::Of(&[0, 0x4400])])
     .goes_by_address(&[0x0080_fcf0, 0x0080_feb0, 0x0080_fb00, 0x0080_fae0])
     .setup(|e, case| {

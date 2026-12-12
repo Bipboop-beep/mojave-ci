@@ -604,6 +604,7 @@ fn changes_map_00845760() {
 #[test]
 fn changes_map_00845880() {
     Diff::new(entry!(0x00845880, changes_map::fn_00845880(Ptr) -> Ptr))
+        .goes_by_address(&[0x0044_dee0])
         .setup(|e, _| {
             changes_world(e);
             vec![block(e, 8, &[0xa5a5, 0x5a5a])]
@@ -1734,6 +1735,7 @@ fn global_data_0084cc90() {
         0x0086_5f20,
         0x0086_5ff0,
     ])
+    .goes_by_address(&[0x0054_9580])
     .setup(|e, _| {
         global_singletons(e);
         let globals = list(e, &[0x4000, 0, 0x4100, 0x4200]);
@@ -2163,6 +2165,7 @@ fn global_data_0084cd40() {
         0x0086_4980,
         0x0086_4a60,
     ])
+    .goes_by_address(&[0x0046_dce0, 0x0054_9580])
     .setup(|e, _| {
         global_singletons(e);
         let globals = list(e, &[0x4000, 0, 0x4100, 0x4200]);

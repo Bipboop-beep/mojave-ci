@@ -438,6 +438,7 @@ trait Common {
 impl Common for Diff {
     fn common(self) -> Diff {
         self.family(&script_lines::SCRIPT_LINES)
+            .goes_by_address(&[0x0046_4f30])
             .family(&scripts::SCRIPTS)
             .goes_by_address(&crt_members())
             .family(&leaf::LEAVES)

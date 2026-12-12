@@ -269,6 +269,7 @@ fn constructor_and_factory() {
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0041_a250, 0x0082_5c00])
+    .goes_by_address(&[0x005f_5f80])
     .inputs(&[
         Input::Word,
         Input::Of(&[super::BASE_SPELL]),
@@ -335,6 +336,7 @@ fn copy_and_factory() {
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_1000, 0x0041_a250, 0x0082_5c00])
+        .goes_by_address(&[0x005f_5f80])
         .inputs(&[])
         .setup(|e, _| {
             world(e);
@@ -626,6 +628,7 @@ fn fits_when_nothing_is_in_the_way() {
             0x00aa_13e0,
             0x00c9_eba0,
         ])
+        .goes_by_address(&[0x0056_09f0])
         .inputs(&[Input::Of(words)])
         .setup(|e, c| {
             let (this, target) = world(e);
@@ -688,6 +691,7 @@ fn save_size_save_load_and_init() {
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0082_5c00])
+        .goes_by_address(&[0x008d_f040])
         .inputs(&[])
         .setup(setup)
         .run()

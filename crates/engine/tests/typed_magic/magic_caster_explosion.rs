@@ -340,6 +340,7 @@ fn an_actor_explosion_pushes_or_knocks_down() {
         0x0089_3530,
         0x00ec_62c0,
     ])
+    .goes_by_address(&[0x005b_6f70])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         let w = case.word(0);

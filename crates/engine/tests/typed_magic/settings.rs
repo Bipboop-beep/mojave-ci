@@ -518,6 +518,7 @@ fn magic_save() {
     Diff::new(entry!(0x0040_7300, setting::save(Ptr<_>)))
         .settings()
         .family(&crt::CRT)
+        .goes_by_address(&[0x0040_1500])
         .inputs(&[
             Input::Flag,
             Input::Of(&[0, 0x55, 0xaa, 0xff]),
@@ -1292,6 +1293,7 @@ fn magic_create_effect() {
         collection::create_effect(u32, u32, Ptr, u32, f32, u32, u32, u32, u32) -> u32
     ))
     .settings()
+    .goes_by_address(&[0x0040_7800, 0x008d_8500])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -1328,6 +1330,7 @@ fn magic_create_default_effects() {
     // Which of the six form ids are taken already.
     Diff::new(entry!(0x0040_8f60, collection::create_default_effects()))
         .settings()
+        .goes_by_address(&[0x0040_7800, 0x008d_8500])
         .inputs(&[Input::Of(&[0, 1, 0x20, 0x15, 0x3f])])
         .setup(|e, c| {
             world(e);

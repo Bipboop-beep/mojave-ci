@@ -106,6 +106,7 @@ fn construct_copy_and_make() {
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
     .goes_by_address(&[0x0041_a250, 0x0082_5c00])
+    .goes_by_address(&[0x0067_3400])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .setup(|e, c| {
         world(e, c.word(0) & 7);
@@ -259,6 +260,7 @@ fn save_size_save_and_load_by_version() {
         };
         Diff::new(entry!(0x0082_83a0, shield::shield_get_save_size(Ptr, u32) -> u16))
             .family(&magic::MAGIC)
+            .goes_by_address(&[0x008d_f040])
             .inputs(&[])
             .setup(setup)
             .run()

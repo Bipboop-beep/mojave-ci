@@ -626,6 +626,7 @@ fn script_error_prints_to_the_console_or_the_log() {
         tesscriptcompiler::script_compiler_script_error_entry as engine_core::AbiFn,
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0046_4f30])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -658,6 +659,7 @@ fn compile_reads_the_header_and_initialises_the_script() {
         0x005a_ff40,
         0x005b_1180,
     ])
+    .goes_by_address(&[0x0061_3790, 0x007f_7c90])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         world(e);
@@ -701,6 +703,7 @@ fn compile_respects_the_nvse_seams() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0050_0940, 0x005a_af20, 0x005a_fa50])
+    .goes_by_address(&[0x0061_3790, 0x007f_7c90])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         world(e);
@@ -736,6 +739,7 @@ fn compile_partial_script_names_and_runs_the_compile() {
         0x005a_eb90,
     ])
     .goes_by_address(&[0x0043_8390])
+    .goes_by_address(&[0x005d_43c0])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         world(e);
@@ -780,6 +784,7 @@ fn get_next_expression_reads_command_lines() {
         0x005a_f5f0,
         0x00ec_6130,
     ])
+    .goes_by_address(&[0x0046_4f30, 0x0061_3790])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, case| {
         world(e);
@@ -876,6 +881,7 @@ fn get_next_word_reads_plain_quoted_and_reference_words() {
         0x00ec_7690,
         0x00ec_86e1,
     ])
+    .goes_by_address(&[0x0046_4f30])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         world(e);
@@ -920,6 +926,7 @@ fn verify_referenced_object_list_needs_a_form_or_variable() {
         ) -> bool
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0046_4f30])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         world(e);
@@ -966,6 +973,7 @@ fn get_referenced_object_finds_or_adds_objects() {
         0x005a_fe10,
         0x00ec_43fb,
     ])
+    .goes_by_address(&[0x005d_43c0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, case| {
         world(e);
@@ -1043,6 +1051,7 @@ fn strtoul_wrapper_and_object_by_index() {
         ) -> u32
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x005d_43c0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         world(e);
@@ -1112,6 +1121,7 @@ fn verify_blocks_checks_begin_and_end() {
         ) -> bool
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0046_4f30, 0x0061_3790])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         world(e);
@@ -1140,6 +1150,7 @@ fn count_block_and_if_lines() {
         ) -> i32
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0046_4f30, 0x0061_3790])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         world(e);
@@ -1208,6 +1219,7 @@ fn replace_variables_and_functions_codes_words() {
         0x005b_1120,
         0x00ec_86e1,
     ])
+    .goes_by_address(&[0x0046_4f30])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         world(e);
@@ -1375,6 +1387,7 @@ fn compile_line_compiles_each_kind_of_line() {
         0x00ec_67aa,
     ])
     .goes_by_address(&[0x005e_28b0])
+    .goes_by_address(&[0x0046_4f30])
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
     ])])
@@ -1535,6 +1548,7 @@ fn compile_line_respects_its_seams() {
         0x005b_1b60,
         0x00ec_67aa,
     ])
+    .goes_by_address(&[0x0046_4f30])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         world(e);
@@ -1584,6 +1598,7 @@ fn standard_compile_writes_values_and_objects() {
         0x005a_fad0,
         0x00ec_a6bd,
     ])
+    .goes_by_address(&[0x0046_4f30])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         world(e);
@@ -1711,6 +1726,7 @@ fn message_box_compile_text_variables_and_time() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x005a_f310, 0x005a_f5f0, 0x005a_fad0])
+    .goes_by_address(&[0x0046_4f30])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         world(e);

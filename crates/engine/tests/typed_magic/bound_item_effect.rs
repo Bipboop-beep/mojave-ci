@@ -199,6 +199,7 @@ fn copy_copies_items_and_queues_the_cached_models() {
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1000, 0x0048_cee0, 0x00ec_43fb])
     .goes_by_address(&[0x0041_a250, 0x0082_5c00])
+    .goes_by_address(&[0x005f_5f80])
     .setup(|e, _| {
         let this = rig(e);
         e.register(0x0040_1000, |e, a| e.mem.alloc(a[0]).into_ret());
@@ -240,6 +241,7 @@ fn fn_008085f0_allocates_and_constructs() {
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0040_1000])
     .goes_by_address(&[0x0041_a250, 0x0068_15c0, 0x0082_56d0, 0x0082_5c00])
+    .goes_by_address(&[0x005f_5f80])
     .inputs(&[Input::Word, Input::Word, Input::Word, Input::Flag])
     .max_cases(32)
     .setup(|e, case| {
@@ -464,6 +466,7 @@ fn summon_remembers_the_worn_items_an_armor_displaces() {
         0x0088_c650,
         0x00ec_43fb,
     ])
+    .goes_by_address(&[0x005d_43c0])
     .setup(|e, _| {
         let this = rig(e);
         e.register(0x0040_a300, |_, _| ret(0));
@@ -628,6 +631,7 @@ fn save_size_counts_the_displaced_items() {
         0x0080_9a00,
         effect::bound_item_effect_get_save_size(Ptr<BoundItemEffect>, u32) -> u16
     ))
+    .goes_by_address(&[0x008d_f040])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let this = rig(e);
@@ -658,6 +662,7 @@ fn save_game_writes_presence_bytes_and_the_state() {
         effect::bound_item_effect_save_game(Ptr<BoundItemEffect>, u32)
     ))
     .goes_by_address(&[0x0080_6de0, 0x0082_5c00])
+    .goes_by_address(&[0x008d_f040])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = rig(e);
@@ -689,6 +694,7 @@ fn load_game_reads_the_items_and_drops_formless_ones() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1000, 0x0080_6e30])
+    .goes_by_address(&[0x008d_f040])
     .setup(|e, _| {
         let this = rig(e);
         e.register(0x0080_6e30, ok);
@@ -746,6 +752,7 @@ fn init_load_game_requeues_models_and_unequips_displaced_items() {
         0x0088_c790,
         0x00ec_43fb,
     ])
+    .goes_by_address(&[0x005d_43c0, 0x008d_f040])
     .setup(|e, _| {
         let this = rig(e);
         e.register(0x0080_6e70, ok);

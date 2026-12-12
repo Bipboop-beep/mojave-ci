@@ -996,6 +996,7 @@ fn get_save_size_counts_the_hit_effects() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x008d_f040])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         let version = [0x29u8, 0x2a, 0x41, 0x48][c.word(0) as usize];
@@ -1038,6 +1039,7 @@ fn save_game_writes_the_effect_and_its_hit_effects() {
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0082_5c00, 0x00ec_43fb])
+    .goes_by_address(&[0x008d_f040])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         let version = [0x29u8, 0x2a, 0x41, 0x48][c.word(0) as usize];
@@ -1070,6 +1072,7 @@ fn load_game_reads_the_effect_and_its_hit_effects() {
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1000, 0x0047_0440, 0x00aa_13e0])
     .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
+    .goes_by_address(&[0x0044_dee0, 0x008d_f040])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0, 1, 2]),
@@ -1108,6 +1111,7 @@ fn init_load_game_turns_ids_into_objects() {
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0048_39c0])
+    .goes_by_address(&[0x008d_f040])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         let selector = c.word(0);
@@ -1147,6 +1151,7 @@ fn finish_init_load_game_adds_temp_effects_and_restarts_the_sound() {
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x004f_d3e0, 0x007d_f1d0, 0x0097_3fd0])
+    .goes_by_address(&[0x008d_f040])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         let version = if c.word(0) != 0 { 0x2a } else { 0x29 };
@@ -1180,6 +1185,7 @@ fn one_effect_size_counts_its_own() {
         effect::fn_00805810(Ptr<effect::ActiveEffect>, u32) -> u16
     ))
     .family(&magic::MAGIC)
+    .goes_by_address(&[0x008d_f040])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0])])
     .setup(|e, c| {
         let version = if c.word(0) != 0 { 0x2a } else { 0x29 };
@@ -1202,6 +1208,7 @@ fn save_active_effect_writes_its_size_id_and_index() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x008d_f040])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0])])
     .setup(|e, c| {
         let version = if c.word(0) != 0 { 0x2a } else { 0x29 };
@@ -1227,6 +1234,7 @@ fn load_active_effect_makes_it_or_skips_it() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x008d_f040])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         save_world(e, if c.word(0) != 0 { 0x2a } else { 0x29 }, false);
@@ -1257,6 +1265,7 @@ fn list_size_counts_the_effects() {
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0048_39c0, 0x004f_d3e0])
+    .goes_by_address(&[0x008d_f040])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         save_world(e, 0x2a, c.word(0) & 1 != 0);
@@ -1281,6 +1290,7 @@ fn save_effect_list_writes_a_block_and_a_count() {
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x004f_d3e0, 0x0082_5c00])
+        .goes_by_address(&[0x008d_f040])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             save_world(e, 0x2a, c.word(0) & 1 != 0);
@@ -1300,6 +1310,7 @@ fn load_effect_list_reverts_then_inserts() {
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0047_0470, 0x0082_5c00])
+        .goes_by_address(&[0x004f_d3c0, 0x008d_f040])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             let blocks = c.word(0) != 0;
@@ -1436,6 +1447,7 @@ fn load_game_buffer_reads_the_effect_and_hit_effects() {
         0x00aa_13e0,
     ])
     .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
+    .goes_by_address(&[0x0044_dee0, 0x0098_4f60])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         save_world(e, 0x2a, false);

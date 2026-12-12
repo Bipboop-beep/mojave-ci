@@ -65,6 +65,7 @@ fn shader_hit_distance_test() {
         0x0097_4a50,
         0x00aa_13e0,
     ])
+    .goes_by_address(&[0x0047_7ba0])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -168,6 +169,7 @@ fn magic_model_hit_effect_construct() {
     ))
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0063_3c90, 0x0066_b0d0])
+    .goes_by_address(&[0x0044_dee0])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         e.mem.map(BLOCK, 0x1000);

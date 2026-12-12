@@ -312,6 +312,7 @@ fn script_is_water_object_condition_function_is_the_translation() {
         conditions_p2b::script_is_water_object_condition_function(u32, u32, u32, Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0060_08f0])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -710,6 +711,7 @@ fn script_get_is_used_item_equip_type_condition_function_is_the_translation() {
     ))
     .common()
     .goes_by_address(&[0x0047_9430])
+    .goes_by_address(&[0x0060_08f0])
     .inputs(&[Input::Flag, Input::Of(&[0, 2]), Input::Flag])
     .setup(|e, case| {
         world(e);
