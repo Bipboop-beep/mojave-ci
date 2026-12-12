@@ -164,7 +164,7 @@ pub fn tes_description_get_description(e: &mut Engine, this: Ptr, form: Ptr, chu
                 .call(DYNAMIC_CAST, &args![this, 0u32, CAST_FROM, CAST_TO, 0u32])
                 .ptr();
         }
-        tes_description_load_description(e, this, source, chunk);
+        e.call(0x0048_2f40, &engine_core::args![this, source, chunk]);
     }
     if typed_call!(
         leaf::FAMILY,

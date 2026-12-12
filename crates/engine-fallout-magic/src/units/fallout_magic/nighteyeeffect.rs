@@ -109,7 +109,7 @@ pub fn night_eye_effect_start(e: &mut Engine, this: Ptr) {
     e.call(EFFECT_SET_00804CB0, &args![this, 1.0f32.to_bits()]);
     e.call(VALUE_MODIFIER_START, &args![this]);
     if targets_the_player(e, this) {
-        night_eye_effect_apply_visual_effect(e);
+        e.call(0x0082_5990, &[]);
     }
 }
 
@@ -120,7 +120,7 @@ pub fn night_eye_effect_start(e: &mut Engine, this: Ptr) {
 pub fn night_eye_effect_finish(e: &mut Engine, this: Ptr) {
     e.call(VALUE_MODIFIER_FINISH, &args![this]);
     if targets_the_player(e, this) {
-        night_eye_effect_apply_visual_effect(e);
+        e.call(0x0082_5990, &[]);
     }
 }
 

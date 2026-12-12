@@ -904,7 +904,10 @@ pub fn copier_constructor(
     e.set(objects, HkMapBase::m_numElems, 0);
     e.set(objects, HkMapBase::m_hashMod, -1);
     let allocator = router_allocator(e, 0x10);
-    fn_00dc3cc0(e, objects, Ptr::new(allocator), 0);
+    e.call(
+        0x00dc_3cc0,
+        &engine_core::args![objects, Ptr::<()>::new(allocator), 0i32],
+    );
     let in_progress = this.at(Copier::in_progress);
     e.set(in_progress, HkArrayBase::m_data, Ptr::NULL);
     e.set(in_progress, HkArrayBase::m_size, 0);

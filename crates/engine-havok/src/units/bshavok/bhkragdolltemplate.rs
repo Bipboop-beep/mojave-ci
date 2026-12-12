@@ -328,7 +328,7 @@ pub fn fn_00cb9a90(e: &mut Engine, this: Ptr, vertex_a: Ptr, vertex_b: Ptr, radi
 /// `bhkConstraint` one (`00cb99a0`), then the class vtable (`010c8b0c`, RTTI-confirmed) and
 /// its counter (`01268648`) up by one. Answers `this`.
 pub fn fn_00cb9b30(e: &mut Engine, this: Ptr, holder: u32) -> Ptr {
-    fn_00cb99a0(e, this, holder);
+    e.call(0x00cb_99a0, &engine_core::args![this, holder]);
     e.mem.set_u32(this.addr(), VTABLE_BALL_AND_SOCKET);
     count_up(e, COUNT_BALL_AND_SOCKET);
     this

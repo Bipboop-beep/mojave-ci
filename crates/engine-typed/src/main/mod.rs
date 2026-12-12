@@ -22,6 +22,7 @@
 use engine_core::typed::{Family, FamilyId, Threads};
 use engine_core::AbiFn;
 
+pub mod components;
 pub mod destroy;
 pub mod fields;
 pub mod lifecycle;
@@ -55,6 +56,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     funcs.extend(lifecycle::funcs());
     funcs.extend(methods::funcs());
     funcs.extend(operations::funcs());
+    funcs.extend(components::funcs());
     funcs.extend(records::funcs());
     funcs
 }

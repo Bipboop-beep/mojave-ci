@@ -5924,7 +5924,7 @@ pub fn fn_007f4810(e: &mut Engine, this: u32) -> u8 {
 fn menu_creation_failed(e: &mut Engine) {
     e.call(PRINT_005B5E40, &args![TEXT_MENU_CREATION_FAILED]);
     e.call(EMERGENCY_CLOSE_ALL_MENUS, &[]);
-    vats_menu_close(e);
+    e.call(0x007e_bd50, &[]);
 }
 
 // Translated from 007f4830 (decompiled, FalloutNV.exe 1.4.0.525)

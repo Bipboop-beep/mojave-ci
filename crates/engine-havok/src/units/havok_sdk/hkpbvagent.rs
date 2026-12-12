@@ -930,7 +930,11 @@ fn allocate_agent_block(e: &mut Engine, size: u32) -> u32 {
 /// the constructor answers, the agent.
 pub fn fn_00d45480(e: &mut Engine, body_a: Ptr, body_b: Ptr, input: Ptr, contact_mgr: u32) -> u32 {
     let agent = allocate_agent_block(e, 0x14);
-    fn_00d453d0(e, Ptr::new(agent), body_a, body_b, input, contact_mgr).addr()
+    e.call(
+        0x00d4_53d0,
+        &engine_core::args![Ptr::<()>::new(agent), body_a, body_b, input, contact_mgr],
+    )
+    .u32()
 }
 
 // Translated from 00d45f30 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -941,7 +945,10 @@ pub fn fn_00d45480(e: &mut Engine, body_a: Ptr, body_b: Ptr, input: Ptr, contact
 /// `contact_mgr`) and stores the vtable `010cf428`. Answers the agent.
 pub fn fn_00d45f30(e: &mut Engine, body_a: Ptr, body_b: Ptr, input: Ptr, contact_mgr: u32) -> u32 {
     let agent = allocate_agent_block(e, 0x14);
-    fn_00d453d0(e, Ptr::new(agent), body_b, body_a, input, contact_mgr);
+    e.call(
+        0x00d4_53d0,
+        &engine_core::args![Ptr::<()>::new(agent), body_b, body_a, input, contact_mgr],
+    );
     e.mem.set_u32(agent, 0x010c_f428);
     agent
 }

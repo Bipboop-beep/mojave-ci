@@ -6695,13 +6695,17 @@ pub fn high_process_get_actor_float_value(
     c: u32,
 ) -> f32 {
     let cache = ensure_value_cache(e, this.addr());
-    if fn_00900400(e, Ptr::new(cache), b) != 0 {
+    if e.call(0x0090_0400, &engine_core::args![Ptr::<()>::new(cache), b])
+        .u8()
+        != 0
+    {
         let value = e
             .call(LOW_PROCESS_GET_ACTOR_FLOAT_VALUE, &args![this, a, b, c])
             .f32();
         e.call(VALUE_CACHE_STORE, &args![cache, b, value]);
     }
-    fn_009003e0(e, Ptr::new(cache), b)
+    e.call(0x0090_03e0, &engine_core::args![Ptr::<()>::new(cache), b])
+        .f32()
 }
 
 // Translated from 00900420 (decompiled, FalloutNV.exe 1.4.0.525)

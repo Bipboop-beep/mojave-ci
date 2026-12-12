@@ -3901,7 +3901,7 @@ pub fn tes_object_cell_get_owner(e: &mut Engine, this: Ptr<TESObjectCELL>) -> u3
     let list = e.call(CELL_EXTRA_DATA_LIST, &args![this]).ptr::<()>();
     let mut owner = e.call(EXTRA_LIST_GET_OWNER, &args![list]).u32();
     if owner == 0 {
-        let candidate = fn_00546c20(e, this);
+        let candidate = e.call(0x0054_6c20, &engine_core::args![this]).u32();
         if candidate != 0 && candidate != e.call(0x0054_6a90, &[]).u32() {
             owner = e.call(WORD_AT_18, &args![candidate]).u32();
         }
@@ -4016,7 +4016,7 @@ pub fn fn_00546c70(e: &mut Engine, this: Ptr<TESObjectCELL>) {
 /// at `+0x30`, with the flag "actor is the singleton at `011dea3c`") to be at
 /// least the cell's ownership rank.
 pub fn fn_00546ca0(e: &mut Engine, this: Ptr<TESObjectCELL>, actor: Ptr) -> bool {
-    let owner = Ptr::new(tes_object_cell_get_owner(e, this));
+    let owner = Ptr::new(e.call(0x0054_6a40, &engine_core::args![this]).u32());
     if owner.is_null() {
         return false;
     }
@@ -4058,7 +4058,7 @@ pub fn fn_00546da0(e: &mut Engine, this: Ptr<TESObjectCELL>, actor: Ptr) -> bool
     if e.vcall(actor.addr(), 0x304, &[]).bool() {
         return false;
     }
-    let owner = Ptr::new(tes_object_cell_get_owner(e, this));
+    let owner = Ptr::new(e.call(0x0054_6a40, &engine_core::args![this]).u32());
     if owner.is_null() || e.call(0x0054_43e0, &engine_core::args![this]).bool() {
         return false;
     }
@@ -4097,7 +4097,7 @@ pub fn fn_00546da0(e: &mut Engine, this: Ptr<TESObjectCELL>, actor: Ptr) -> bool
 /// `011846e8` to the character base) to have a faction rank (flag false) at
 /// least the cell's ownership rank, and false when the cast fails.
 pub fn fn_00546ee0(e: &mut Engine, this: Ptr<TESObjectCELL>, form: Ptr) -> bool {
-    let owner = Ptr::new(tes_object_cell_get_owner(e, this));
+    let owner = Ptr::new(e.call(0x0054_6a40, &engine_core::args![this]).u32());
     if owner.is_null() {
         return false;
     }

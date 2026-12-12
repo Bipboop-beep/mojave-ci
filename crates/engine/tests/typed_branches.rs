@@ -225,3 +225,30 @@ mod operations_misc;
 
 #[path = "typed_branches/operations_scripts.rs"]
 mod operations_scripts;
+
+#[path = "typed_branches/components_ai.rs"]
+mod components_ai;
+
+#[path = "typed_branches/components_cell_refs.rs"]
+mod components_cell_refs;
+
+#[path = "typed_branches/components_dispatch.rs"]
+mod components_dispatch;
+
+#[path = "typed_branches/components_forms.rs"]
+mod components_forms;
+
+#[path = "typed_branches/components_havok.rs"]
+mod components_havok;
+
+#[path = "typed_branches/components_interface.rs"]
+mod components_interface;
+
+#[path = "typed_branches/components_magic.rs"]
+mod components_magic;
+
+#[path = "typed_branches/components_misc.rs"]
+mod components_misc;
+
+#[path = "typed_branches/components_scripts.rs"]
+mod components_scripts;

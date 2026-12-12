@@ -948,14 +948,17 @@ pub fn hkp_bv_tree_stream_agent_process_collision(
 /// four words in this order. Answers the agent.
 pub fn fn_00d2df50(e: &mut Engine, body_a: Ptr, body_b: Ptr, input: Ptr, contact_mgr: u32) -> u32 {
     let agent = allocate_agent(e, 0x40);
-    fn_00d2def0(
-        e,
-        Ptr::new(agent),
-        body_a.addr(),
-        body_b.addr(),
-        input,
-        contact_mgr,
+    e.call(
+        0x00d2_def0,
+        &engine_core::args![
+            Ptr::<()>::new(agent),
+            body_a.addr(),
+            body_b.addr(),
+            input,
+            contact_mgr
+        ],
     )
+    .ptr::<()>()
     .addr()
 }
 
@@ -968,13 +971,15 @@ pub fn fn_00d2df50(e: &mut Engine, body_a: Ptr, body_b: Ptr, input: Ptr, contact
 /// `010ce874`. Answers the agent.
 pub fn fn_00d2e680(e: &mut Engine, body_a: Ptr, body_b: Ptr, input: Ptr, contact_mgr: u32) -> u32 {
     let agent = allocate_agent(e, 0x40);
-    fn_00d2def0(
-        e,
-        Ptr::new(agent),
-        body_b.addr(),
-        body_a.addr(),
-        input,
-        contact_mgr,
+    e.call(
+        0x00d2_def0,
+        &engine_core::args![
+            Ptr::<()>::new(agent),
+            body_b.addr(),
+            body_a.addr(),
+            input,
+            contact_mgr
+        ],
     );
     e.mem.set_u32(agent, SYMMETRIC_VTABLE);
     agent

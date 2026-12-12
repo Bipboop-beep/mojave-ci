@@ -1358,7 +1358,10 @@ pub fn fn_004a7150(e: &mut Engine, this: Ptr) -> Ptr {
 /// first float at the address (through `FLD`/`FSTP`).
 pub fn bgs_primitive_sphere_set_radii(e: &mut Engine, this: Ptr, radii: Ptr) {
     let radius = reloaded(e.mem.u32(radii.addr()));
-    bgs_primitive_sphere_set_radius(e, this, f32::from_bits(radius));
+    e.call(
+        0x004a_78e0,
+        &engine_core::args![this, f32::from_bits(radius)],
+    );
 }
 
 // Translated from 004a7240 (decompiled, FalloutNV.exe 1.4.0.525)

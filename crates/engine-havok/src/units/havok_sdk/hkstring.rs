@@ -304,7 +304,7 @@ pub fn fn_00cb1190(e: &mut Engine, block: Ptr, allocator: u32) {
 /// `length + 1` bytes with `easyAlloc(allocator, size)`, copies `length` bytes with
 /// `strNcpy` and ends the copy with a zero byte. Returns the new block.
 pub fn fn_00cb11b0(e: &mut Engine, text: Ptr, limit: i32, allocator: u32) -> Ptr {
-    let mut length = hk_string_str_len(e, text);
+    let mut length = e.call(0x00cb_10d0, &engine_core::args![text]).i32();
     if length > limit {
         length = limit;
     }

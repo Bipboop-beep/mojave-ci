@@ -783,10 +783,10 @@ pub fn fn_00997c30(e: &mut Engine, this: Ptr<CombatState>) {
 pub fn fn_00997cb0(e: &mut Engine, this: Ptr<CombatState>) {
     let attacker = attacker(e, this);
     if e.call(0x0093_1850, &args![attacker]).u32() == 0 {
-        fn_00997cf0(e, this);
-        fn_00998a50(e, this);
+        e.call(0x0099_7cf0, &engine_core::args![this]);
+        e.call(0x0099_8a50, &engine_core::args![this]);
     } else {
-        fn_00999160(e, this);
+        e.call(0x0099_9160, &engine_core::args![this]);
     }
 }
 
@@ -1514,7 +1514,7 @@ pub fn fn_00999160(e: &mut Engine, this: Ptr<CombatState>) {
         );
     }
     if e.get(this, CombatState::bInventoryDirty) != 0 {
-        fn_009993c0(e, this);
+        e.call(0x0099_93c0, &engine_core::args![this]);
     }
     update_strength_and_threat_ratio(e, this);
 }

@@ -381,13 +381,18 @@ pub fn hk_leak_detect_allocator_buf_realloc(
     size_cell: Ptr,
 ) -> u32 {
     let wanted = e.mem.u32(size_cell.addr());
-    let new_block = hk_leak_detect_allocator_checked_alloc(e, this, 1, wanted);
+    let new_block = e
+        .call(0x00d5_f0a0, &engine_core::args![this, 1u32, wanted])
+        .u32();
     let mut copied = e.mem.i32(size_cell.addr());
     if old_bytes < copied {
         copied = old_bytes;
     }
     e.call(MEM_COPY, &args![new_block, block, copied]);
-    hk_leak_detect_allocator_checked_free(e, this, 1, block, old_bytes as u32);
+    e.call(
+        0x00d5_f150,
+        &engine_core::args![this, 1u32, block, old_bytes as u32],
+    );
     new_block
 }
 

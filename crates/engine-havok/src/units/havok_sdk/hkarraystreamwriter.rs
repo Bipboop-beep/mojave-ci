@@ -402,7 +402,7 @@ pub fn array_stream_writer_seek(e: &mut Engine, this: Ptr, offset: i32, whence: 
 /// word `0x80000000`.
 pub fn destructor_00d46be0(e: &mut Engine, this: Ptr) {
     let t = this.addr();
-    memory_track_clear(e, this);
+    e.call(0x00d4_69e0, &engine_core::args![this]);
     release_block_array(e, t);
     e.mem.set_u32(t + 0x10, NOT_OWNED);
     e.mem.set_u32(t + 8, 0);
@@ -419,7 +419,7 @@ pub fn destructor_00d46c30(e: &mut Engine, this: Ptr) {
     if e.mem.u32(w + 0x10) == 1 {
         let track = e.mem.u32(w + 8);
         if track != 0 {
-            destructor_00d46be0(e, Ptr::new(track));
+            e.call(0x00d4_6be0, &engine_core::args![Ptr::<()>::new(track)]);
             let allocator = router_allocator(e);
             e.vcall(allocator, 8, &args![track, 0x14u32]);
         }

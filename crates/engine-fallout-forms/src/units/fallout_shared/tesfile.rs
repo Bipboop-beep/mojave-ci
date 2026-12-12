@@ -1744,14 +1744,14 @@ pub fn tes_file_read_form_header(e: &mut Engine, this: Ptr<TESFile>) -> bool {
         return false;
     }
     if e.call(MUST_ENDIAN_CONVERT, &args![this]).bool() {
-        form_endian(e, form);
+        e.call(0x0047_0650, &engine_core::args![form]);
     }
     let tag = e.get(form, Form::form);
     if tag != e.global::<u32>(RECORD_TAG_01187020) && tag != e.global::<u32>(RECORD_TAG_011873C8) {
-        let mut master = Ptr::NULL;
+        let mut master: Ptr = Ptr::NULL;
         if !e.get(this, TESFile::m_pMasterPtrs).is_null() {
             let index = (e.get(form, Form::iFormID) >> 24).wrapping_add(1);
-            master = tes_file_get_index_file(e, this, index);
+            master = e.call(0x0047_1a10, &engine_core::args![this, index]).ptr();
         }
         let mod_index = if !master.is_null() {
             e.call(0x0047_3250, &engine_core::args![master.cast::<()>()])
@@ -1879,12 +1879,14 @@ pub fn tes_file_load_form(e: &mut Engine, this: Ptr<TESFile>, form: Ptr) {
 /// `fileHeaderInfo.iFormCount` when a buffer was written. Answers the
 /// result of [`tes_file_easy_write`] and releases the form's buffer.
 pub fn tes_file_add_tes_form(e: &mut Engine, this: Ptr<TESFile>, form: Ptr) -> u32 {
-    tes_file_start_and_end_groups_for_form(e, this, form);
+    e.call(0x0047_36c0, &engine_core::args![this, form]);
     let file = e.get(this, TESFile::m_pFile);
     seek_from_end(e, file, 0);
     let size = e.call(0x0047_3080, &engine_core::args![form]).u32();
     let data = e.call(0x0047_3070, &engine_core::args![form]).u32();
-    let result = tes_file_easy_write(e, this, data, size);
+    let result = e
+        .call(0x0047_3110, &engine_core::args![this, data, size])
+        .u32();
     if e.call(0x0047_3070, &engine_core::args![form]).u32() != 0
         && e.call(0x0047_3080, &engine_core::args![form]).u32() != 0
     {
@@ -1927,7 +1929,8 @@ pub fn fn_00473090(e: &mut Engine, this: Ptr<TESFile>) -> u32 {
     let file = e.get(this, TESFile::m_pFile);
     let position = e.get(this, TESFile::m_saveformoffset);
     seek(e, file, position);
-    tes_file_easy_write(e, this, save.addr(), 0x18)
+    e.call(0x0047_3110, &engine_core::args![this, save.addr(), 0x18u32])
+        .u32()
 }
 
 // Translated from 00473110 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2026,14 +2029,17 @@ pub fn tes_file_start_group(e: &mut Engine, this: Ptr<TESFile>, group_header: Pt
     if group_header.is_null() {
         return;
     }
-    fn_00473440(e, this, group_header);
+    e.call(0x0047_3440, &engine_core::args![this, group_header]);
     let file = e.get(this, TESFile::m_pFile);
     if !file.is_null() {
-        let group = Ptr::<FormGroup>::new(fn_004732d0(e, this));
+        let group = Ptr::<FormGroup>::new(e.call(0x0047_32d0, &engine_core::args![this]).u32());
         seek_from_end(e, file, 0);
         let position = e.call(0x0047_20a0, &engine_core::args![file]).u32();
         e.set(group, FormGroup::iGroupOffset, position);
-        tes_file_easy_write(e, this, group.addr(), 0x18);
+        e.call(
+            0x0047_3110,
+            &engine_core::args![this, group.addr(), 0x18u32],
+        );
         count_form(e, this);
     }
 }
@@ -2044,7 +2050,7 @@ pub fn tes_file_start_group(e: &mut Engine, this: Ptr<TESFile>, group_header: Pt
 /// it started at) in its header and rewrites the header there. Then removes
 /// the entry ([`fn_00473490`]).
 pub fn tes_file_end_group(e: &mut Engine, this: Ptr<TESFile>) {
-    let group = Ptr::<FormGroup>::new(fn_004732d0(e, this));
+    let group = Ptr::<FormGroup>::new(e.call(0x0047_32d0, &engine_core::args![this]).u32());
     if group.is_null() {
         return;
     }
@@ -2059,9 +2065,12 @@ pub fn tes_file_end_group(e: &mut Engine, this: Ptr<TESFile>) {
             end.wrapping_sub(start),
         );
         seek(e, file, start);
-        tes_file_easy_write(e, this, group.addr(), 0x18);
+        e.call(
+            0x0047_3110,
+            &engine_core::args![this, group.addr(), 0x18u32],
+        );
     }
-    fn_00473490(e, this);
+    e.call(0x0047_3490, &engine_core::args![this]);
 }
 
 // Translated from 00473440 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2085,7 +2094,7 @@ pub fn fn_00473440(e: &mut Engine, this: Ptr<TESFile>, header: Ptr) {
 /// Removes the innermost group entry: drops the head node of `m_grouplist`
 /// and deletes the entry. Does nothing when there is none.
 pub fn fn_00473490(e: &mut Engine, this: Ptr<TESFile>) {
-    let group = fn_004732d0(e, this);
+    let group = e.call(0x0047_32d0, &engine_core::args![this]).u32();
     if group != 0 {
         e.call(LIST_REMOVE_HEAD, &args![this.at(TESFile::m_grouplist)]);
         delete(e, group);

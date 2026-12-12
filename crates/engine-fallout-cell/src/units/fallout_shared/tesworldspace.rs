@@ -2983,7 +2983,8 @@ pub fn tes_world_space_get_cell_from_world_coord(
     let cell_x = cell_coordinate(e, x);
     let y = e.mem.f32(coords.addr() + 4);
     let cell_y = cell_coordinate(e, y);
-    tes_world_space_get_cell_from_cell_coord(e, this, cell_x, cell_y)
+    e.call(0x0058_75a0, &engine_core::args![this, cell_x, cell_y])
+        .ptr()
 }
 
 // Translated from 005875a0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4059,7 +4060,7 @@ pub fn fn_00589090(e: &mut Engine, this: Ptr<NiTPointerMap>, flags: u32) -> Ptr 
 /// BSSimpleList<TESObjectREFR *> *>::scalar deleting destructor` (Xbox
 /// PDB): the base destructor, then the free when bit 0 of `flags` is set.
 pub fn fn_005893c0(e: &mut Engine, this: Ptr<NiTPointerMap>, flags: u32) -> Ptr {
-    fn_00589190(e, this);
+    e.call(0x0058_9190, &engine_core::args![this]);
     delete_if_asked(e, this, flags)
 }
 
@@ -4068,7 +4069,7 @@ pub fn fn_005893c0(e: &mut Engine, this: Ptr<NiTPointerMap>, flags: u32) -> Ptr 
 /// OFFSET_DATA *>::scalar deleting destructor` (Xbox PDB); see
 /// [`fn_005893c0`].
 pub fn fn_005893f0(e: &mut Engine, this: Ptr<NiTPointerMap>, flags: u32) -> Ptr {
-    fn_00589290(e, this);
+    e.call(0x0058_9290, &engine_core::args![this]);
     delete_if_asked(e, this, flags)
 }
 
@@ -4076,7 +4077,7 @@ pub fn fn_005893f0(e: &mut Engine, this: Ptr<NiTPointerMap>, flags: u32) -> Ptr 
 /// `NiTMapBase<NiTPointerAllocator<unsigned int>, int, TESObjectCELL *>::
 /// scalar deleting destructor` (Xbox PDB); see [`fn_005893c0`].
 pub fn fn_00589420(e: &mut Engine, this: Ptr<NiTPointerMap>, flags: u32) -> Ptr {
-    fn_00589390(e, this);
+    e.call(0x0058_9390, &engine_core::args![this]);
     delete_if_asked(e, this, flags)
 }
 

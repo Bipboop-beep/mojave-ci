@@ -2122,7 +2122,9 @@ pub fn race_sex_menu_do_down_click(e: &mut Engine, this: Ptr<RaceSexMenu>, butto
         let list = option_list(e, base, list_index);
         let option = e.call(OPTION_AT_TILE, &args![list, tile_word]).u32();
         e.mem.set_u32(base + 0xc4, option);
-        let value = menu_option_get_value(e, Ptr::new(option));
+        let value = e
+            .call(0x007b_3740, &engine_core::args![Ptr::<()>::new(option)])
+            .i32();
         e.mem.set_i32(base + 0xbc, value);
     }
     let interface = e.call(INTERFACE_SINGLETON, &args![]).u32();
@@ -5434,11 +5436,11 @@ fn limit_face_value(e: &Engine, x: f64, copy: f32) -> f32 {
 /// `007b18f0` with 0x22 and 0x23, then `007b1e70(1, 1, 0)`.
 fn refresh_face_of_open_menu(e: &mut Engine) {
     let me: Ptr<RaceSexMenu> = Ptr::new(e.global::<u32>(RACE_SEX_MENU_ME));
-    fn_007b18f0(e, me, 0x22);
+    e.call(0x007b_18f0, &engine_core::args![me, 0x22u32]);
     let me: Ptr<RaceSexMenu> = Ptr::new(e.global::<u32>(RACE_SEX_MENU_ME));
-    fn_007b18f0(e, me, 0x23);
+    e.call(0x007b_18f0, &engine_core::args![me, 0x23u32]);
     let me: Ptr<RaceSexMenu> = Ptr::new(e.global::<u32>(RACE_SEX_MENU_ME));
-    fn_007b1e70(e, me, true, true, false);
+    e.call(0x007b_1e70, &engine_core::args![me, true, true, false]);
 }
 
 /// The `0x1a` case of `SliderRelease` (see there), with the two face
@@ -5668,7 +5670,7 @@ pub fn race_sex_menu_randomize(e: &mut Engine) {
     e.call(0x007a_dc60, &engine_core::args![me, 7u32, true]);
     refresh_face_of_open_menu(e);
     let me: Ptr<RaceSexMenu> = Ptr::new(e.global::<u32>(RACE_SEX_MENU_ME));
-    fn_007b25a0(e, me);
+    e.call(0x007b_25a0, &engine_core::args![me]);
     let me: Ptr<RaceSexMenu> = Ptr::new(e.global::<u32>(RACE_SEX_MENU_ME));
     e.call(0x007a_dc60, &engine_core::args![me, 8u32, false]);
     let me: Ptr<RaceSexMenu> = Ptr::new(e.global::<u32>(RACE_SEX_MENU_ME));

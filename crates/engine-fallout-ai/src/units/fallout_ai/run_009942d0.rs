@@ -297,7 +297,7 @@ pub fn fn_009947f0(e: &mut Engine, this: Ptr, value: i32, fallback: i32) -> i32 
     if value == -1 {
         value = fallback;
     }
-    if fn_00994830(e, value) {
+    if e.call(0x0099_4830, &engine_core::args![value]).bool() {
         value = e.call(RESOLVE_VALUE, &args![this, value]).i32();
     }
     value

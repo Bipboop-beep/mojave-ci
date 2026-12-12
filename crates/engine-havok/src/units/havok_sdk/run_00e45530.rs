@@ -125,12 +125,14 @@ pub fn fn_00e45910(
 ) -> u32 {
     let layers = e.vcall(first_object, 0x10, &args![first_argument]).u32();
     let against = e.vcall(second_object, 0x10, &args![second_argument]).u32();
-    fn_00e455f0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(0xc)),
-        out,
-        layers,
-        against,
+    e.call(
+        0x00e4_55f0,
+        &engine_core::args![
+            Ptr::<()>::new(this.addr().wrapping_sub(0xc)),
+            out,
+            layers,
+            against
+        ],
     );
     out
 }

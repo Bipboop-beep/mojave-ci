@@ -7242,10 +7242,10 @@ pub fn fn_00715e00(e: &mut Engine, this: Ptr<InterfaceManager>, width: i32, heig
     let margin_b = e.call(GET_INTERFACE_MARGIN_B, &args![]).f32();
     tile_set_float(e, root, 0xfbf, margin_b);
     let root = e.get(this, InterfaceManager::pMenusRoot);
-    let interface_width = interface_manager_get_screen_width(e);
+    let interface_width = e.call(0x0071_5d40, &[]).f32();
     tile_set_float(e, root, 0xfb1, interface_width);
     let root = e.get(this, InterfaceManager::pMenusRoot);
-    let interface_height = fn_00715da0(e);
+    let interface_height = e.call(0x0071_5da0, &[]).f32();
     tile_set_float(e, root, 0xfb0, interface_height);
 }
 

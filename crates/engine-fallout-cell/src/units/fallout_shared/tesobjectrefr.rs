@@ -3697,7 +3697,10 @@ pub fn tes_object_refr_finish_init_load_game(
 /// loaded 3D (`fn_0055fdb0`), 2 when there is none.
 pub fn fn_0055f880(e: &mut Engine, this: Ptr<TESObjectREFR>) -> u16 {
     let manager = manager_of_reference(e, this.addr());
-    0u16.wrapping_add(fn_0055fdb0(e, Ptr::new(manager)))
+    0u16.wrapping_add(
+        e.call(0x0055_fdb0, &engine_core::args![Ptr::<()>::new(manager)])
+            .u16(),
+    )
 }
 
 // Translated from 0055f900 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3706,7 +3709,10 @@ pub fn fn_0055f880(e: &mut Engine, this: Ptr<TESObjectREFR>) -> u16 {
 pub fn fn_0055f900(e: &mut Engine, this: Ptr<TESObjectREFR>) {
     let manager = manager_of_reference(e, this.addr());
     let marker: f32 = e.global(MINUS_ONE_FLOAT);
-    fn_0055fe70(e, Ptr::new(manager), marker);
+    e.call(
+        0x0055_fe70,
+        &engine_core::args![Ptr::<()>::new(manager), marker],
+    );
 }
 
 // Translated from 0055f970 (decompiled, FalloutNV.exe 1.4.0.525)

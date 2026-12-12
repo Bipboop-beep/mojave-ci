@@ -192,6 +192,7 @@ pub mod caravan;
 pub mod component_collection;
 pub mod component_members;
 pub mod component_parts;
+pub mod components;
 pub mod conditions;
 pub mod container_item_extra;
 pub mod debug_string;
@@ -1412,6 +1413,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(lifecycle::funcs());
     all.extend(methods::funcs());
     all.extend(operations::funcs());
+    all.extend(components::funcs());
     all.extend(records::funcs());
     all
 }

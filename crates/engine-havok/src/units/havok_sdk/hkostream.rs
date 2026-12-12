@@ -352,7 +352,12 @@ pub fn hk_ostream_constructor_ov2(e: &mut Engine, this: Ptr, array: Ptr) -> Ptr 
     let heap = allocator(e);
     let block = e.vcall(heap, 4, &args![0x14u32]).u32();
     e.mem.set_u16(block + 4, 0x14);
-    let writer = hk_array_stream_writer_constructor(e, Ptr::new(block), array, 1);
+    let writer: Ptr = e
+        .call(
+            0x00cc_06f0,
+            &engine_core::args![Ptr::<()>::new(block), array, 1u32],
+        )
+        .ptr();
     e.mem.set_u32(this.addr() + 8, writer.addr());
     this
 }

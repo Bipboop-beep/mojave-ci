@@ -511,7 +511,7 @@ pub fn hk_map_base_u32_get_with_default(
 /// `RET 8`: when `key` is in the map stores its value through `out` and answers 0, else
 /// answers 1.
 pub fn hk_map_base_u32_get(e: &mut Engine, this: Ptr<HkMapBase>, key: u32, out: Ptr) -> u32 {
-    let slot = hk_map_base_u32_find_key(e, this, key);
+    let slot = e.call(0x00cb_18f0, &engine_core::args![this, key]).u32();
     if (slot as i32) <= e.get(this, HkMapBase::m_hashMod) {
         let slots = e.get(this, HkMapBase::m_elem);
         let value = e.mem.u32(slots.wrapping_add(slot.wrapping_mul(8)) + 4);

@@ -475,7 +475,10 @@ pub fn hk_relocation_info_add_global(e: &mut Engine, this: Ptr, a: u32, b: u32, 
 /// 0.
 pub fn save_cstring(e: &mut Engine, archive: Ptr, array: Ptr, text: Ptr, offset: u32) -> u32 {
     let writer = e.call(ARCHIVE_STREAM_WRITER, &args![archive]).u32();
-    pad_up(e, 2, Ptr::new(writer));
+    e.call(
+        0x00e0_3360,
+        &engine_core::args![2u32, Ptr::<()>::new(writer)],
+    );
     let writer = e.call(ARCHIVE_STREAM_WRITER, &args![archive]).u32();
     let position = e.vcall(writer, 0x20, &args![]).u32();
     grow_if_full(e, array.addr(), 8);

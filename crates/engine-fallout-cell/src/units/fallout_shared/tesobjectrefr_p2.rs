@@ -3544,7 +3544,7 @@ pub fn tes_object_refr_add_lock(e: &mut Engine, this: Ptr<TESObjectREFR>) -> u32
 pub fn tes_object_refr_get_lock(e: &mut Engine, this: Ptr<TESObjectREFR>) -> u32 {
     let mut lock = e.call(LOCK_OF_REFERENCE, &args![this.addr()]).u32();
     if lock == 0 {
-        let link = fn_00568e50(e, this);
+        let link = e.call(0x0056_8e50, &engine_core::args![this]).u32();
         if link != 0 && typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, link)) != 0 {
             let door = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, link));
             lock = e.call(LOCK_OF_REFERENCE, &args![door]).u32();

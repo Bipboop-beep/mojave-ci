@@ -1368,10 +1368,22 @@ pub fn hkgp_abstract_mesh_reset_00e24a80(e: &mut Engine, this: Ptr) {
 pub fn hkgp_abstract_mesh_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     let t = this.addr();
     e.mem.set_u32(t, 0x010e_af50);
-    fn_00e234e0(e, Ptr::new(t + MESH_TRIANGLE_POOL));
-    fn_00e23860(e, Ptr::new(t + MESH_TRIANGLE_POOL));
-    fn_00e234e0(e, Ptr::new(t + MESH_VERTEX_POOL));
-    fn_00e23860(e, Ptr::new(t + MESH_VERTEX_POOL));
+    e.call(
+        0x00e2_34e0,
+        &engine_core::args![Ptr::<()>::new(t + MESH_TRIANGLE_POOL)],
+    );
+    e.call(
+        0x00e2_3860,
+        &engine_core::args![Ptr::<()>::new(t + MESH_TRIANGLE_POOL)],
+    );
+    e.call(
+        0x00e2_34e0,
+        &engine_core::args![Ptr::<()>::new(t + MESH_VERTEX_POOL)],
+    );
+    e.call(
+        0x00e2_3860,
+        &engine_core::args![Ptr::<()>::new(t + MESH_VERTEX_POOL)],
+    );
     e.mem.set_u32(t, 0x0102_e388);
     if flags & 1 != 0 {
         let allocator = memory_allocator(e);
@@ -1394,10 +1406,22 @@ pub fn hkgp_abstract_mesh_triangulator_scalar_deleting_destructor(
 ) -> Ptr {
     let t = this.addr();
     e.mem.set_u32(t, 0x010e_b088);
-    fn_00e23a10(e, Ptr::new(t + MESH_TRIANGLE_POOL));
-    fn_00e23d70(e, Ptr::new(t + MESH_TRIANGLE_POOL));
-    fn_00e239c0(e, Ptr::new(t + MESH_VERTEX_POOL));
-    fn_00e23cf0(e, Ptr::new(t + MESH_VERTEX_POOL));
+    e.call(
+        0x00e2_3a10,
+        &engine_core::args![Ptr::<()>::new(t + MESH_TRIANGLE_POOL)],
+    );
+    e.call(
+        0x00e2_3d70,
+        &engine_core::args![Ptr::<()>::new(t + MESH_TRIANGLE_POOL)],
+    );
+    e.call(
+        0x00e2_39c0,
+        &engine_core::args![Ptr::<()>::new(t + MESH_VERTEX_POOL)],
+    );
+    e.call(
+        0x00e2_3cf0,
+        &engine_core::args![Ptr::<()>::new(t + MESH_VERTEX_POOL)],
+    );
     e.mem.set_u32(t, 0x0102_e388);
     if flags & 1 != 0 {
         let allocator = memory_allocator(e);
@@ -1595,7 +1619,10 @@ pub fn fn_00e27400(e: &mut Engine, this: Ptr) {
     }
     let allocator = memory_allocator(e);
     let object = e.mem.u32(t + 0x24c);
-    fn_00e25f00(e, Ptr::new(object), 0);
+    e.call(
+        0x00e2_5f00,
+        &engine_core::args![Ptr::<()>::new(object), 0u8],
+    );
     let object = e.mem.u32(t + 0x24c);
     e.vcall(allocator, 8, &args![object, 0x10u32]);
     e.mem.set_u32(t + 0x24c, 0);
@@ -1613,7 +1640,7 @@ pub fn hkgp_triangulator_scalar_deleting_destructor(e: &mut Engine, this: Ptr, f
     let t = this.addr();
     e.mem.set_u32(t, 0x010e_b0e0);
     e.call(0x00e2_75d0, &args![this, 1u32]);
-    fn_00e23c70(e, Ptr::new(t + 0x250));
+    e.call(0x00e2_3c70, &engine_core::args![Ptr::<()>::new(t + 0x250)]);
     let allocator = memory_allocator(e);
     let capacity = e.mem.u32(t + 0x48);
     e.mem.set_u32(t + 0x44, 0);
@@ -1625,10 +1652,10 @@ pub fn hkgp_triangulator_scalar_deleting_destructor(e: &mut Engine, this: Ptr, f
     e.mem.set_u32(t + 0x40, 0);
     e.mem.set_u32(t + 0x48, 0x8000_0000);
     e.mem.set_u32(t + 8, 0x010e_b088);
-    fn_00e23a10(e, Ptr::new(t + 0x28));
-    fn_00e23d70(e, Ptr::new(t + 0x28));
-    fn_00e239c0(e, Ptr::new(t + 0x10));
-    fn_00e23cf0(e, Ptr::new(t + 0x10));
+    e.call(0x00e2_3a10, &engine_core::args![Ptr::<()>::new(t + 0x28)]);
+    e.call(0x00e2_3d70, &engine_core::args![Ptr::<()>::new(t + 0x28)]);
+    e.call(0x00e2_39c0, &engine_core::args![Ptr::<()>::new(t + 0x10)]);
+    e.call(0x00e2_3cf0, &engine_core::args![Ptr::<()>::new(t + 0x10)]);
     e.mem.set_u32(t + 8, 0x0102_e388);
     e.mem.set_u32(t, 0x0102_e388);
     if flags & 1 != 0 {
@@ -2563,7 +2590,7 @@ fn array_free_storage_with_capacity(
 pub fn hkgp_mesh_destructor(e: &mut Engine, this: Ptr) {
     let t = this.addr();
     e.mem.set_u32(t, 0x010e_b000);
-    mesh_reset(e, this);
+    e.call(0x00e1_57f0, &engine_core::args![this]);
     array_clear_and_deallocate(e, t + 0xd8, 4);
     array_clear_and_deallocate(e, t + 0xcc, 16);
     array_clear_and_deallocate(e, t + 0xc0, 16);
@@ -2571,10 +2598,22 @@ pub fn hkgp_mesh_destructor(e: &mut Engine, this: Ptr) {
     e.call(0x00d9_be30, &args![t + 0x40]);
     e.call(0x00d9_c010, &args![t + 0x40 + 0x1c]);
     e.mem.set_u32(t, 0x010e_af50);
-    fn_00e234e0(e, Ptr::new(t + MESH_TRIANGLE_POOL));
-    fn_00e23860(e, Ptr::new(t + MESH_TRIANGLE_POOL));
-    fn_00e234e0(e, Ptr::new(t + MESH_VERTEX_POOL));
-    fn_00e23860(e, Ptr::new(t + MESH_VERTEX_POOL));
+    e.call(
+        0x00e2_34e0,
+        &engine_core::args![Ptr::<()>::new(t + MESH_TRIANGLE_POOL)],
+    );
+    e.call(
+        0x00e2_3860,
+        &engine_core::args![Ptr::<()>::new(t + MESH_TRIANGLE_POOL)],
+    );
+    e.call(
+        0x00e2_34e0,
+        &engine_core::args![Ptr::<()>::new(t + MESH_VERTEX_POOL)],
+    );
+    e.call(
+        0x00e2_3860,
+        &engine_core::args![Ptr::<()>::new(t + MESH_VERTEX_POOL)],
+    );
     e.mem.set_u32(t, 0x0102_e388);
 }
 

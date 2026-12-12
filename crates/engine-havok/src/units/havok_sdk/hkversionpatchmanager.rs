@@ -388,7 +388,7 @@ pub fn hk_version_patch_manager_destructor(e: &mut Engine, this: Ptr) {
     let cache = e.mem.u32(base + 8);
     e.mem.set_u32(base, 0x010d_6138);
     if cache != 0 {
-        hk_version_patch_manager_uid_from_class_version_destructor(e, Ptr::new(cache));
+        e.call(0x00db_7f50, &engine_core::args![Ptr::<()>::new(cache)]);
         let allocator = router_allocator(e);
         e.vcall(allocator, 8, &args![cache, 0x2cu32]);
     }
@@ -570,7 +570,7 @@ pub fn hk_serialize_multi_map_char_ptr_insert(e: &mut Engine, this: Ptr, key: u3
             &args![base + 0xc, key, 0xffff_ffffu32],
         )
         .u32();
-    let index = hk_serialize_multi_map_u64_get_free_index(e, this);
+    let index = e.call(0x00db_e710, &engine_core::args![this]).i32();
     let entry = e.mem.u32(base).wrapping_add((index as u32).wrapping_mul(8));
     let item = e.mem.u32(value.addr());
     e.mem.set_u32(entry, item);

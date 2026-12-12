@@ -863,7 +863,7 @@ pub fn biped_anim_biped_anim(
     memset(e, buffered(this, 0).addr(), 0, 0x140);
     e.set(this, BipedAnim::m_pRequester, requester);
     if !root.is_null() {
-        biped_anim_init_root(e, this, root);
+        e.call(0x004a_ad00, &engine_core::args![this, root]);
     }
     this
 }

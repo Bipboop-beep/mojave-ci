@@ -550,7 +550,7 @@ pub fn hk_aabb_tree_aabb_uint_scalar_deleting_destructor(
     let me = this.addr();
     e.mem.set_u32(me, WIDE_TREE_VTABLE);
     e.call(0x00d9_be30, &engine_core::args![this]);
-    hk_aabb_tree_aabb_uint_node_manager_destruct(e, Ptr::new(me + 0x1c));
+    e.call(0x00d9_c010, &engine_core::args![Ptr::<()>::new(me + 0x1c)]);
     if flags & 1 != 0 {
         let alloc = allocator(e);
         e.vcall(alloc, 8, &args![this, 0x80u32]);
@@ -569,7 +569,7 @@ pub fn hk_aabb_tree_aabb16_scalar_deleting_destructor(
     let me = this.addr();
     e.mem.set_u32(me, NARROW_TREE_VTABLE);
     e.call(0x00d9_bed0, &engine_core::args![this]);
-    fn_00d9c090(e, Ptr::new(me + 0x1c));
+    e.call(0x00d9_c090, &engine_core::args![Ptr::<()>::new(me + 0x1c)]);
     if flags & 1 != 0 {
         let alloc = allocator(e);
         e.vcall(alloc, 8, &args![this, 0x80u32]);

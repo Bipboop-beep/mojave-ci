@@ -1425,7 +1425,7 @@ pub fn fn_007590c0(e: &mut Engine, this: Ptr, note: u32) {
 /// image (0xfcc) to the name of the note's object (`005e9160`).
 pub fn fn_00759470(e: &mut Engine, this: Ptr, note: u32) {
     let this = this.addr();
-    computers_menu_animating_text_manager_force_finish(e, text_manager(e, this));
+    e.call(0x0075_9f50, &engine_core::args![text_manager(e, this)]);
     let tile = word(e, this, 0x2c);
     set_int(e, tile, TRAIT_VISIBLE, 0);
     let tile = word(e, this, 0x30);
@@ -2069,7 +2069,7 @@ pub fn list_box_terminal_menu_item_highlight(
     this: Ptr<ListBox>,
     tile: u32,
 ) -> bool {
-    if !list_box_terminal_menu_item_is_enabled(e, this) {
+    if !e.call(0x0075_ab20, &engine_core::args![this]).bool() {
         return false;
     }
     if tile != 0 && !(e.call(LIST_BOX_HAS_TILE, &args![this, tile]).bool() && tile_enabled(e, tile))
@@ -2077,7 +2077,7 @@ pub fn list_box_terminal_menu_item_highlight(
         return false;
     }
     e.set(this, ListBox::pHighlightedItem, Ptr::new(tile));
-    list_box_terminal_menu_item_update_highlight_box_pos(e, this);
+    e.call(0x0075_abd0, &engine_core::args![this]);
     true
 }
 

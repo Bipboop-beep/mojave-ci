@@ -355,14 +355,16 @@ pub fn hka_skeleton_mapper_utils_compute_chain_mapping(
 ) {
     let slot_a = i32::from(index_a).wrapping_mul(0x30) as u32;
     let slot_b = i32::from(index_b).wrapping_mul(0x30) as u32;
-    hka_skeleton_mapper_utils_compute_mapping_transform(
-        e,
-        mode,
-        Ptr::new(bones_a.addr().wrapping_add(slot_a)),
-        Ptr::new(bones_b.addr().wrapping_add(slot_b)),
-        out,
-        x87_quiet(tolerance),
-        x87_quiet(fallback_scale),
+    e.call(
+        0x00ce_5a70,
+        &engine_core::args![
+            mode,
+            Ptr::<()>::new(bones_a.addr().wrapping_add(slot_a)),
+            Ptr::<()>::new(bones_b.addr().wrapping_add(slot_b)),
+            out,
+            x87_quiet(tolerance),
+            x87_quiet(fallback_scale)
+        ],
     );
 }
 

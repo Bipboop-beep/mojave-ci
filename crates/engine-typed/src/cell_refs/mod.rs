@@ -65,6 +65,7 @@ pub mod attach;
 pub mod cell_file;
 pub mod cell_members;
 pub mod cell_walks;
+pub mod components;
 pub mod destroy;
 pub mod extra_list;
 pub mod fields;
@@ -457,6 +458,7 @@ entry!(0x008d_0360, answers_true(u32) -> bool),
     all.extend(lifecycle::funcs());
     all.extend(methods::funcs());
     all.extend(operations::funcs());
+    all.extend(components::funcs());
     all.extend(records::funcs());
     all
 }

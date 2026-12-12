@@ -1629,7 +1629,10 @@ pub fn fn_00dc0380(e: &mut Engine, this: Ptr<ListenerCache>, listener: Ptr) -> P
     e.set(handles, HkMapBase::m_numElems, 0);
     e.set(handles, HkMapBase::m_hashMod, -1);
     let allocator = router_allocator(e, 0x10);
-    fn_00dbedb0(e, handles, Ptr::new(allocator), 0);
+    e.call(
+        0x00db_edb0,
+        &engine_core::args![handles, Ptr::<()>::new(allocator), 0i32],
+    );
     let objects = this.at(ListenerCache::objects);
     e.set(objects, HkArrayBase::m_data, Ptr::NULL);
     e.set(objects, HkArrayBase::m_size, 0);
@@ -1681,7 +1684,10 @@ pub fn writer_listener_cache_destructor(e: &mut Engine, this: Ptr<ListenerCache>
 /// per element) unless not owned, empties the object map (`00dbe950`), destructs the two string
 /// maps (`00d877d0`) and ends with the `hkOArchive` destructor (`00d60590`).
 pub fn writer_destructor(e: &mut Engine, this: Ptr<TagfileWriter>) {
-    writer_listener_cache_destructor(e, this.at(TagfileWriter::cache));
+    e.call(
+        0x00dc_03d0,
+        &engine_core::args![this.at(TagfileWriter::cache)],
+    );
     let records = this.at(TagfileWriter::records);
     let allocator = router_allocator(e, 0xc);
     let capacity = e.get(records, HkArrayBase::m_capacityAndFlags);
@@ -1747,7 +1753,10 @@ pub fn writer_constructor(
     e.set(object_indices, HkMapBase::m_numElems, 0);
     e.set(object_indices, HkMapBase::m_hashMod, -1);
     let allocator = router_allocator(e, 0x10);
-    fn_00dbedb0(e, object_indices, Ptr::new(allocator), 0);
+    e.call(
+        0x00db_edb0,
+        &engine_core::args![object_indices, Ptr::<()>::new(allocator), 0i32],
+    );
     let bytes = this.at(TagfileWriter::flag_bytes);
     e.set(bytes, HkArrayBase::m_data, Ptr::NULL);
     e.set(bytes, HkArrayBase::m_size, 0);
@@ -1756,7 +1765,10 @@ pub fn writer_constructor(
     e.set(records, HkArrayBase::m_data, Ptr::NULL);
     e.set(records, HkArrayBase::m_size, 0);
     e.set(records, HkArrayBase::m_capacityAndFlags, NOT_OWNED);
-    fn_00dc0380(e, this.at(TagfileWriter::cache), listener);
+    e.call(
+        0x00dc_0380,
+        &engine_core::args![this.at(TagfileWriter::cache), listener],
+    );
     e.call(STRING_MAP_INSERT, &args![classes, EMPTY_STRING, 0u32]);
     e.call(STRING_MAP_INSERT, &args![strings, EMPTY_STRING, 0u32]);
     this

@@ -45,6 +45,7 @@ use engine_core::{entry, AbiFn};
 
 pub mod command_conditions;
 pub mod commands;
+pub mod components;
 pub mod condition;
 pub mod conditions;
 pub mod conditions_p2;
@@ -854,6 +855,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(lifecycle::funcs());
     all.extend(methods::funcs());
     all.extend(operations::funcs());
+    all.extend(components::funcs());
     all.extend(command_conditions::funcs());
     all
 }

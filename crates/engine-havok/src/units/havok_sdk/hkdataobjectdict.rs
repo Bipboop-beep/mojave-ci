@@ -1757,7 +1757,10 @@ pub fn hk_data_world_dict_set_class_parent(
     e.mem.set_u32(parent_field, parent);
     let tracker_address = world_tracker(e, this);
     let class_address = e.mem.u32(class_handle);
-    fn_00dcaaf0(e, tracker_address, answer, class_address);
+    e.call(
+        0x00dc_aaf0,
+        &engine_core::args![tracker_address, answer, class_address],
+    );
 }
 
 // Translated from 00dc7d20 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1916,7 +1919,8 @@ pub fn hk_data_world_dict_construct(
     let allocator = router_allocator(e);
     let block = e.vcall(allocator, 4, &args![0x88u32]).u32();
     let tracker_ptr = if block != 0 {
-        fn_00dc7fd0(e, Ptr::new(block))
+        e.call(0x00dc_7fd0, &engine_core::args![Ptr::<()>::new(block)])
+            .ptr()
     } else {
         Ptr::NULL
     };

@@ -1658,9 +1658,9 @@ pub fn fn_00c929e0(e: &mut Engine, this: Ptr<HkpWorld>) -> Ptr {
     let block = router_alloc(e, 0x44);
     e.mem.set_u16(block + 4, 0x44);
     let system = e.call(PHYSICS_SYSTEM_CONSTRUCT, &args![block]).ptr::<()>();
-    fn_00c927c0(e, system, this);
-    fn_00c92950(e, this, system);
-    fn_00c92860(e, this, system);
+    e.call(0x00c9_27c0, &args![system, this]);
+    e.call(0x00c9_2950, &args![this, system]);
+    e.call(0x00c9_2860, &args![this, system]);
     e.call(0x00c9_28c0, &args![this, system]);
     system
 }

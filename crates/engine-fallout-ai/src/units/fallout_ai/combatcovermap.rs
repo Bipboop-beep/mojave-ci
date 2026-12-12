@@ -771,7 +771,7 @@ pub fn combat_cover_map_reserve_cover_location(e: &mut Engine, this: Ptr, second
     }
     let owner = e.mem.u32(this.addr() + 0x1c4);
     let map = cover_map(e);
-    fn_00983280(e, map, owner, second);
+    e.call(0x0098_3280, &engine_core::args![map, owner, second]);
 }
 
 // Translated from 009a0560 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -784,7 +784,8 @@ pub fn fn_009a0560(e: &mut Engine, this: Ptr, second: u32) -> bool {
     }
     let owner = e.mem.u32(this.addr() + 0x1c4);
     let map = cover_map(e);
-    fn_00983420(e, map, owner, second)
+    e.call(0x0098_3420, &engine_core::args![map, owner, second])
+        .bool()
 }
 
 // Translated from 009a05b0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -797,7 +798,7 @@ pub fn combat_cover_map_unreserve_cover_location(e: &mut Engine, this: Ptr, seco
     }
     let owner = e.mem.u32(this.addr() + 0x1c4);
     let map = cover_map(e);
-    fn_00983520(e, map, owner, second);
+    e.call(0x0098_3520, &engine_core::args![map, owner, second]);
 }
 
 /// This unit's translated functions, by exe address.

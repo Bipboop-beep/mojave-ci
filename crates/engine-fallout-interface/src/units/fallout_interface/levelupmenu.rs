@@ -995,7 +995,7 @@ pub fn fn_007883b0(e: &mut Engine, this: Ptr<BSSimpleArray>, reserve: u32, size:
     }
     if size > 0 {
         let buffer = e.get(this, BSSimpleArray::pBuffer);
-        fn_00788260(e, this, buffer, size);
+        e.call(0x0078_8260, &engine_core::args![this, buffer, size]);
         e.set(this, BSSimpleArray::iSize, size);
     }
 }
@@ -2136,7 +2136,7 @@ pub fn level_up_menu_reset_perks_func(e: &mut Engine, tile: u32, _unused_1: u32)
     let selected = e.mem.u32(UT_SELECTED);
     set_int(e, tile, selected, 0);
     let me = level_up_me(e);
-    level_up_menu_apply_perk_effects(e, Ptr::new(me), tile);
+    e.call(0x0078_67a0, &engine_core::args![Ptr::<()>::new(me), tile]);
 }
 
 // Translated from 00786240 (decompiled, FalloutNV.exe 1.4.0.525)

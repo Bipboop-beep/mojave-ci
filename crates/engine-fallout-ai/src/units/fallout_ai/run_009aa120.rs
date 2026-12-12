@@ -119,8 +119,8 @@ pub fn fn_009aa150(e: &mut Engine, this: Ptr, buffer: u32, size: u32, value: u32
         value = e.mem.u32(this.addr() + 0x4);
     }
     let kind = e.mem.u32(this.addr());
-    let value_name = fn_009aa1b0(e, kind, value);
-    let state_name = fn_009aa120(e, this);
+    let value_name = e.call(0x009a_a1b0, &engine_core::args![kind, value]).u32();
+    let state_name = e.call(0x009a_a120, &engine_core::args![this]).u32();
     e.call(
         FORMAT_INTO,
         &args![buffer, size, NAME_VALUE_FORMAT, state_name, value_name],

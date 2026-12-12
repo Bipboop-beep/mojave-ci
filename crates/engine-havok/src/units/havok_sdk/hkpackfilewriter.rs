@@ -545,7 +545,7 @@ pub fn hkp_packfile_writer_set_section_for_pointer(
     pointer: u32,
     tag: u32,
 ) {
-    let index = hkp_packfile_writer_section_tag_to_index(e, this, tag);
+    let index = e.call(0x00db_dd40, &engine_core::args![this, tag]).u32();
     map_insert(e, this.addr() + 0x9c, pointer, index);
 }
 

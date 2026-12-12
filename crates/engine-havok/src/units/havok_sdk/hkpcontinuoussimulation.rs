@@ -3972,7 +3972,7 @@ pub fn hkp_continuous_simulation_scalar_deleting_destructor(
     this: Ptr<HkpContinuousSimulation>,
     flags: u32,
 ) -> Ptr<HkpContinuousSimulation> {
-    hkp_continuous_simulation_destroy(e, this);
+    e.call(0x00d0_d0d0, &engine_core::args![this]);
     if flags & 1 != 0 {
         let allocator = heap_allocator(e);
         let size = e.mem.u16(this.addr() + 4) as u32;

@@ -430,9 +430,9 @@ pub fn hkp_projectile_gun_on_update(
     _unused_3: u32,
     _unused_4: u32,
 ) {
-    fn_00e44de0(e, this, x87_quiet(step));
-    fn_00e44e10(e, this);
-    fn_00e44ef0(e, this);
+    e.call(0x00e4_4de0, &engine_core::args![this, x87_quiet(step)]);
+    e.call(0x00e4_4e10, &engine_core::args![this]);
+    e.call(0x00e4_4ef0, &engine_core::args![this]);
 }
 
 // Translated from 00e44f50 (decompiled, FalloutNV.exe 1.4.0.525)

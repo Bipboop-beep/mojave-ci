@@ -4049,7 +4049,7 @@ pub fn tes_water_system_enable_water_system(e: &mut Engine, this: Ptr<TESWaterSy
     e.set_global(WATER_REQUEST_FLAG, 1u8);
     if e.global::<u8>(WATER_ENABLED) == 0 && setting_flag(e, SETTING_USE_WATER) {
         e.set_global(WATER_ENABLED, 1u8);
-        fn_004e6370(e, this, true, false, false);
+        e.call(0x004e_6370, &engine_core::args![this, true, false, false]);
         return true;
     }
     false

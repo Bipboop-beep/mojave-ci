@@ -352,7 +352,7 @@ pub fn bgs_destructible_object_form_get_model_swap_index(
 /// stage. (The index is compared as a signed number: another negative
 /// index reads outside the array, as in the game.)
 pub fn fn_004759a0(e: &mut Engine, form: Ptr, index: i32) -> u32 {
-    let component = bgs_destructible_object_form_get_destruction_form(e, form);
+    let component: Ptr = e.call(0x0047_5400, &engine_core::args![form]).ptr();
     if component.is_null() || index == -1 {
         return 0;
     }

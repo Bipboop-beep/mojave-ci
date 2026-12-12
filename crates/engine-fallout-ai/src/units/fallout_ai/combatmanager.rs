@@ -1029,7 +1029,7 @@ pub fn fn_00992480(e: &mut Engine, this: Ptr, actor: Ptr, other: Ptr) {
     if object != 0 && e.call(0x0041_ca90, &args![object]).u32() == 0x18 {
         e.call(0x009f_8330, &args![object, other]);
     }
-    fn_009929e0(e, this, actor);
+    e.call(0x0099_29e0, &engine_core::args![this, actor]);
 }
 
 // Translated from 00992530 (decompiled, FalloutNV.exe 1.4.0.525)

@@ -4495,7 +4495,7 @@ pub fn fn_00576680(e: &mut Engine, this: Ptr<TESObjectREFR>) -> bool {
     e.call(0x0045_3860, &args![manager, 1u32]);
     let node = node_of(e, me);
     if node != 0 {
-        tes_object_refr_clean_up_traps(e, this);
+        e.call(0x0057_6760, &engine_core::args![this]);
         e.call(0x00c6_9ee0, &args![node, 1u32, 0u32]);
         removed = true;
     }

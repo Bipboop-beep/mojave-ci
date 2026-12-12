@@ -1947,7 +1947,12 @@ fn data_of(e: &mut Engine, string: u32) -> u32 {
 pub fn fn_007ab0a0(e: &mut Engine, this: u32, pos: u32, count: u32, text: u32, length: u32) -> u32 {
     if e.call(STD_STRING_INSIDE, &args![this, text]).bool() {
         let base = data_of(e, this);
-        return fn_007ab250(e, this, pos, count, this, text.wrapping_sub(base), length);
+        return e
+            .call(
+                0x007a_b250,
+                &engine_core::args![this, pos, count, this, text.wrapping_sub(base), length],
+            )
+            .u32();
     }
     let mut count = count;
     if e.mem.u32(this + 0x14) < pos {

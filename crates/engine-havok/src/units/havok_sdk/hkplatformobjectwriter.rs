@@ -214,7 +214,7 @@ pub fn hk_platform_object_writer_destruct(e: &mut Engine, this: Ptr) {
     e.call(REMOVE_REFERENCE, &args![converter]);
     let cache = e.mem.u32(me + 0xc);
     if cache != 0 {
-        hk_platform_object_writer_cache_destruct(e, Ptr::new(cache));
+        e.call(0x00e0_2d40, &engine_core::args![Ptr::<()>::new(cache)]);
         let pool = allocator(e);
         e.vcall(pool, 8, &args![cache, 0x24u32]);
     }

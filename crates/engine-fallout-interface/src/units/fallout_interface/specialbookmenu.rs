@@ -1895,10 +1895,10 @@ pub fn special_book_menu_increase_actor_value(e: &mut Engine, item: u32) {
 /// `RefreshPage`.
 fn turn_from_button(e: &mut Engine, forward: u8) {
     if book(e) != 0 && e.mem.u8(book(e) + ANIM_FINISHED) != 0 {
-        let book_menu = Ptr::new(book(e));
-        special_book_menu_turn_page(e, book_menu, forward);
-        let book_menu = Ptr::new(book(e));
-        special_book_menu_refresh_page(e, book_menu);
+        let book_menu: Ptr = Ptr::new(book(e));
+        e.call(0x007c_9dc0, &engine_core::args![book_menu, forward]);
+        let book_menu: Ptr = Ptr::new(book(e));
+        e.call(0x007c_acd0, &engine_core::args![book_menu]);
     }
 }
 

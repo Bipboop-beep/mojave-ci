@@ -278,7 +278,7 @@ pub fn fn_00682380(e: &mut Engine, data: Ptr, index: u32) -> u8 {
 /// (`007af430`, then `TESScriptableForm::GetFormScript` `004826d0`); else
 /// 0. The engine map gives it no name.
 pub fn fn_006823d0(e: &mut Engine, index: u32, data: Ptr) -> Ptr {
-    if tes_parameters_get_param_is_tes_form(e, data, index) == 0 {
+    if e.call(0x0068_22a0, &engine_core::args![data, index]).u8() == 0 {
         return Ptr::NULL;
     }
     let param = e.mem.u32(param_slot(data, index));

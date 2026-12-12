@@ -545,7 +545,7 @@ pub fn extra_multi_bound_scalar_deleting_destructor(
     this: Ptr<ExtraMultiBound>,
     flags: u32,
 ) -> Ptr<ExtraMultiBound> {
-    fn_00435740(e, this);
+    e.call(0x0043_5740, &engine_core::args![this]);
     delete_when_asked(e, this.cast(), flags);
     this
 }
@@ -620,7 +620,7 @@ pub fn extra_dropped_item_list_scalar_deleting_destructor(
     this: Ptr<ExtraDroppedItemList>,
     flags: u32,
 ) -> Ptr<ExtraDroppedItemList> {
-    fn_004359f0(e, this);
+    e.call(0x0043_59f0, &engine_core::args![this]);
     delete_when_asked(e, this.cast(), flags);
     this
 }
@@ -734,7 +734,7 @@ pub fn extra_friend_hits_scalar_deleting_destructor(
     this: Ptr<ExtraFriendHits>,
     flags: u32,
 ) -> Ptr<ExtraFriendHits> {
-    fn_00435ce0(e, this);
+    e.call(0x0043_5ce0, &engine_core::args![this]);
     delete_when_asked(e, this.cast(), flags);
     this
 }
@@ -1160,7 +1160,7 @@ pub fn fn_004360c0(
 /// it): the destructor, then `operator delete` when `flags & 1`. Returns
 /// `this`.
 pub fn fn_00436150(e: &mut Engine, this: Ptr<ExtraSound>, flags: u32) -> Ptr<ExtraSound> {
-    fn_00436180(e, this);
+    e.call(0x0043_6180, &engine_core::args![this]);
     delete_when_asked(e, this.cast(), flags);
     this
 }
@@ -1202,7 +1202,7 @@ pub fn fn_00436270(
     this: Ptr<ExtraCreatureAwakeSound>,
     flags: u32,
 ) -> Ptr<ExtraCreatureAwakeSound> {
-    fn_004362a0(e, this);
+    e.call(0x0043_62a0, &engine_core::args![this]);
     delete_when_asked(e, this.cast(), flags);
     this
 }
@@ -1244,7 +1244,7 @@ pub fn fn_00436390(
     this: Ptr<ExtraCreatureMovementSound>,
     flags: u32,
 ) -> Ptr<ExtraCreatureMovementSound> {
-    fn_004363c0(e, this);
+    e.call(0x0043_63c0, &engine_core::args![this]);
     delete_when_asked(e, this.cast(), flags);
     this
 }
@@ -1287,7 +1287,7 @@ pub fn fn_004364b0(
     this: Ptr<ExtraWeaponIdleSound>,
     flags: u32,
 ) -> Ptr<ExtraWeaponIdleSound> {
-    fn_004364e0(e, this);
+    e.call(0x0043_64e0, &engine_core::args![this]);
     delete_when_asked(e, this.cast(), flags);
     this
 }
@@ -1329,7 +1329,7 @@ pub fn fn_004365d0(
     this: Ptr<ExtraWeaponAttackSound>,
     flags: u32,
 ) -> Ptr<ExtraWeaponAttackSound> {
-    fn_00436600(e, this);
+    e.call(0x0043_6600, &engine_core::args![this]);
     delete_when_asked(e, this.cast(), flags);
     this
 }
@@ -1371,7 +1371,7 @@ pub fn fn_004366f0(
     this: Ptr<ExtraActivateLoopSound>,
     flags: u32,
 ) -> Ptr<ExtraActivateLoopSound> {
-    fn_00436720(e, this);
+    e.call(0x0043_6720, &engine_core::args![this]);
     delete_when_asked(e, this.cast(), flags);
     this
 }
@@ -1533,7 +1533,12 @@ pub fn extra_talking_actor_extra_talking_actor(
         TYPE_TALKING_ACTOR,
         EXTRA_TALKING_ACTOR_VTABLE,
     );
-    let object = fn_00436780(e, this.cast(), base_object, source);
+    let object = e
+        .call(
+            0x0043_6780,
+            &engine_core::args![this.cast::<()>(), base_object, source],
+        )
+        .ptr();
     e.set(this, ExtraTalkingActor::pTalkObject, object);
     let location = e.vcall(source.addr(), 0x1f4, &args![]).u32();
     e.call(SET_LOCATION_ON_REFERENCE, &args![object, location]);
@@ -2087,7 +2092,7 @@ pub fn extra_say_topic_info_once_a_day_scalar_deleting_destructor(
     this: Ptr<ExtraSayTopicInfoOnceADay>,
     flags: u32,
 ) -> Ptr<ExtraSayTopicInfoOnceADay> {
-    fn_004375c0(e, this);
+    e.call(0x0043_75c0, &engine_core::args![this]);
     delete_when_asked(e, this.cast(), flags);
     this
 }
@@ -2478,7 +2483,7 @@ pub fn extra_follower_swim_breadcrumbs_scalar_deleting_destructor(
     this: Ptr<ExtraFollowerSwimBreadcrumbs>,
     flags: u32,
 ) -> Ptr<ExtraFollowerSwimBreadcrumbs> {
-    fn_00437d10(e, this);
+    e.call(0x0043_7d10, &engine_core::args![this]);
     delete_when_asked(e, this.cast(), flags);
     this
 }

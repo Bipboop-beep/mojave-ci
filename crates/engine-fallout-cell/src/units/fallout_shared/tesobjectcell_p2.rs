@@ -1026,7 +1026,7 @@ pub fn fn_00547650(e: &mut Engine, this: Ptr<TESObjectCELL>) -> u32 {
 /// (interior cell without the `0x80` cell flag) or `0x161`, looked up by
 /// form id and cast from `TESForm`.
 pub fn fn_00547680(e: &mut Engine, this: Ptr<TESObjectCELL>) -> Ptr {
-    let mut found = Ptr::new(fn_00547650(e, this));
+    let mut found = Ptr::new(e.call(0x0054_7650, &engine_core::args![this]).u32());
     if found.is_null() && !is_interior(e, this) && !world_space(e, this).is_null() {
         let world = world_space(e, this);
         found = e.call(WORLD_SPACE_GET_CELL_FORM, &args![world]).ptr();

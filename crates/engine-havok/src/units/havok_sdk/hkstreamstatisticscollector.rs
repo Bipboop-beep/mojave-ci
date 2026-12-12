@@ -665,7 +665,12 @@ pub fn hk_stream_statistics_collector_pop_dir(
     if !has_room(e, this) {
         return;
     }
-    let command = new_command(e, Ptr::new(this.addr().wrapping_add(0x14)), 0);
+    let command = e
+        .call(
+            0x00dd_f370,
+            &engine_core::args![Ptr::<()>::new(this.addr().wrapping_add(0x14)), 0i32],
+        )
+        .u32();
     e.mem.set_u8(command, COMMAND_POP);
     e.mem.set_u8(command.wrapping_add(1), 0);
     e.mem.set_u16(command.wrapping_add(2), 0);

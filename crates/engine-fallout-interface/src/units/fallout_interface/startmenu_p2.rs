@@ -1564,8 +1564,14 @@ pub fn fn_007d4bc0(e: &mut Engine, this: Ptr<StartMenu>) {
     }
     e.call(DOWNLOADS_LIST_SET_ENABLED, &args![downloads, true]);
     let fade_value = e.global::<f32>(FADE_TARGET_VALUE);
-    start_menu_fade(e, this, TILE_DLC_CONTAINER, true, TRAIT_DEFAULT, fade_value);
-    start_menu_fade(e, this, TILE_BACK_BUTTON, true, TRAIT_DEFAULT, fade_value);
+    e.call(
+        0x007d_61e0,
+        &engine_core::args![this, TILE_DLC_CONTAINER, true, TRAIT_DEFAULT, fade_value],
+    );
+    e.call(
+        0x007d_61e0,
+        &engine_core::args![this, TILE_BACK_BUTTON, true, TRAIT_DEFAULT, fade_value],
+    );
 }
 
 // Translated from 007d4c50 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2473,7 +2479,13 @@ pub fn fn_007d6030(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
     if selector != 3 {
         let controls_object = controls(e);
         let selector = e.get(this, StartMenu::field_1c8);
-        if fn_007d60b0(e, Ptr::new(controls_object), selector) != 0 {
+        if e.call(
+            0x007d_60b0,
+            &engine_core::args![Ptr::<()>::new(controls_object), selector],
+        )
+        .u32()
+            != 0
+        {
             return true;
         }
     }
@@ -4365,7 +4377,7 @@ pub fn list_box_file_entry_scalar_deleting_destructor(
 /// PDB name the map gives this address, `NumUnfiltered`, does not describe the
 /// body.)
 pub fn fn_007d8ee0(e: &mut Engine, this: Ptr<ListBoxLayout>) -> u32 {
-    let count = fn_007d8700(e, this);
+    let count = e.call(0x007d_8700, &engine_core::args![this]).i32();
     list_tile_at(e, this, count.wrapping_sub(1))
 }
 

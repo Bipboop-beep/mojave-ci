@@ -202,16 +202,15 @@ pub fn hkp_simple_contact_constraint_atom_util_optimize_capacity(
     let maximum = u32::from(e.mem.u16(old + 0xc));
     let user_datas_b = u32::from(e.mem.u8(old + 9));
     let user_datas_a = u32::from(e.mem.u8(old + 8));
-    let shrunk = hkp_simple_contact_constraint_atom_util_allocate_atom(
-        e,
-        reserved >> 1,
-        user_datas_a,
-        user_datas_b,
-        maximum,
-    );
-    hkp_simple_contact_constraint_atom_util_copy_contents(e, shrunk, atom);
+    let shrunk = e
+        .call(
+            0x00d9_2510,
+            &engine_core::args![reserved >> 1, user_datas_a, user_datas_b, maximum],
+        )
+        .ptr();
+    e.call(0x00d9_25b0, &engine_core::args![shrunk, atom]);
     let size = i32::from(e.mem.u16(old + 2));
-    let rounded = atom_size_round_up(e, size);
+    let rounded = e.call(0x00d9_2440, &engine_core::args![size]).i32();
     let allocator = memory_allocator(e);
     e.vcall(allocator, 8, &args![old, rounded]);
     e.mem.set_u8(replaced.addr(), 1);

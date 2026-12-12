@@ -1192,7 +1192,7 @@ pub fn kf_model_kf_model(e: &mut Engine, this: Ptr<KFModel>, name: u32, file: Pt
     e.set(this, KFModel::pFilename, copy);
     e.call(LOAD_KF_SEQUENCE, &args![file, 0u32, sequence]);
     if !ni_pointer_get(e, sequence).is_null() {
-        fn_0043b7e0(e, this, name);
+        e.call(0x0043_b7e0, &engine_core::args![this, name]);
     } else {
         let filename = e.get(this, KFModel::pFilename);
         e.call(LOG, &args![NO_SEQUENCE_MESSAGE, filename]);
@@ -1600,7 +1600,10 @@ pub fn queued_texture_queue_me(e: &mut Engine, this: Ptr<QueuedTexture>) {
     }
     // 0043c093: ECX is the model loader (`011c3b3c`).
     let loader = e.global::<u32>(FILE_MAP_OWNER);
-    if fn_0043c130(e, Ptr::new(loader)) != 0 {
+    if e.call(0x0043_c130, &engine_core::args![Ptr::<()>::new(loader)])
+        .u8()
+        != 0
+    {
         e.call(0x0043_c0d0, &engine_core::args![this, 1u8]);
     }
     let queue = e.global::<u32>(TASK_QUEUE);

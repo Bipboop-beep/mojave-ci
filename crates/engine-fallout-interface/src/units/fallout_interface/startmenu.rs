@@ -2942,7 +2942,7 @@ pub fn fn_007d0440(e: &mut Engine) {
         let menu = start_menu_global(e);
         request(e, menu, 0x100, 0);
     } else {
-        start_menu_close(e, 1);
+        e.call(0x007c_e7a0, &engine_core::args![1u8]);
     }
 }
 
@@ -4680,7 +4680,7 @@ pub fn start_menu_confirm_continue(e: &mut Engine) {
     if !shown {
         show_save_message(e, SETTING_011D48AC);
     }
-    start_menu_choose_back(e);
+    e.call(0x007d_0e40, &[]);
 }
 
 // Translated from 007d32b0 (decompiled, FalloutNV.exe 1.4.0.525)

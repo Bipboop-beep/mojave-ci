@@ -9076,18 +9076,21 @@ pub fn fn_004ce340(
     filter: i32,
     mode: i32,
 ) -> f32 {
-    fn_004ce380(
-        e,
-        this,
-        actor,
-        target,
-        set_owner,
-        flag_b,
-        strip_owner,
-        quiet,
-        filter,
-        mode as u32,
+    e.call(
+        0x004c_e380,
+        &engine_core::args![
+            this,
+            actor,
+            target,
+            set_owner,
+            flag_b,
+            strip_owner,
+            quiet,
+            filter,
+            mode as u32
+        ],
     )
+    .f32()
 }
 
 /// Whether the form list `list` (its embedded list at +0x18,

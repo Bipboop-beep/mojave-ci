@@ -737,7 +737,7 @@ pub fn hk_job_queue_release_one_waiting_thread(e: &mut Engine, this: Ptr, index:
             return;
         }
     }
-    fn_00d048e0(e, this, data);
+    e.call(0x00d0_48e0, &engine_core::args![this, data]);
 }
 
 // Translated from 00d049d0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -771,7 +771,7 @@ pub fn fn_00d04a20(e: &mut Engine, this: Ptr, type_word: u32, subtype: u8, threa
     e.mem.set_u32(rule, type_word);
     e.mem.set_u8(rule + 4, subtype);
     e.mem.set_u32(rule + 8, thread);
-    hk_job_queue_update_job_query_rules(e, this);
+    e.call(0x00d0_4590, &engine_core::args![this]);
 }
 
 // Translated from 00d04a80 (decompiled, FalloutNV.exe 1.4.0.525)

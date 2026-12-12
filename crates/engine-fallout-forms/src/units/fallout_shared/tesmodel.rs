@@ -207,7 +207,10 @@ pub fn tes_model_get_distant_model_name_ov2(e: &mut Engine, buffer: u32, form: u
     if form != 0 {
         let model = dynamic_cast(e, form, TES_FORM_TYPE, TES_MODEL_TYPE);
         if model != 0 {
-            tes_model_get_distant_model_name(e, Ptr::new(model), buffer);
+            e.call(
+                0x0048_9120,
+                &engine_core::args![Ptr::<()>::new(model), buffer],
+            );
         }
     }
 }
@@ -239,7 +242,10 @@ pub fn tes_model_load_model_texture_chunk(e: &mut Engine, model: u32, file: u32)
     }
     let name = model_name(e, model);
     let form = dynamic_cast(e, model, TES_MODEL_TYPE, TES_FORM_TYPE);
-    tes_texture_list_load(e, Ptr::new(model + 0xc), file, form, name);
+    e.call(
+        0x0048_9940,
+        &engine_core::args![Ptr::<()>::new(model + 0xc), file, form, name],
+    );
 }
 
 // Translated from 00489430 (decompiled, FalloutNV.exe 1.4.0.525)

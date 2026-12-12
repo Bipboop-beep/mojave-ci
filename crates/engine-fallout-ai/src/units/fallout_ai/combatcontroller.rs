@@ -1511,7 +1511,11 @@ pub fn fn_009800e0(
     out: Ptr<NiPoint3>,
 ) -> bool {
     let attacker = attacker_of(e, this);
-    fn_0097fd80(e, Ptr::new(attacker), action, out)
+    e.call(
+        0x0097_fd80,
+        &engine_core::args![Ptr::<()>::new(attacker), action, out],
+    )
+    .bool()
 }
 
 // Translated from 00980110 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1690,20 +1694,24 @@ pub fn fn_009805b0(e: &mut Engine, this: Ptr<CombatController>) {
     let mut keep_second = false;
     if index != u32::MAX {
         let data = e.get(this, CombatController::pCombatPlannerData);
-        let first = fn_00980700(e, data, index as i32);
+        let first = e
+            .call(0x0098_0700, &engine_core::args![data, index as i32])
+            .u32();
         if first != 0 {
             keep_first = true;
             let state = e.get(this, CombatController::pCombatState);
             e.call(0x009a_0650, &args![state, first]);
             let data = e.get(this, CombatController::pCombatPlannerData);
-            let second = fn_00980720(e, data, index as i32);
+            let second = e
+                .call(0x0098_0720, &engine_core::args![data, index as i32])
+                .u32();
             if second != 0 {
                 keep_second = true;
                 let state = e.get(this, CombatController::pCombatState);
                 e.call(0x009a_0370, &args![state, second]);
             }
             let data = e.get(this, CombatController::pCombatPlannerData);
-            fn_00980740(e, data, index as i32);
+            e.call(0x0098_0740, &engine_core::args![data, index as i32]);
         } else {
             let state = e.get(this, CombatController::pCombatState);
             let current = e.call(0x0077_8970, &args![state]).u32();

@@ -866,7 +866,7 @@ pub fn fn_00c6c290(e: &mut Engine, this: Ptr<BhkNiCollisionObject>) {
     if !body.is_null() {
         e.vcall(body.addr(), 0xa0, &args![]);
     }
-    bhk_ni_collision_object_set_world_object(e, this, Ptr::NULL);
+    e.call(0x00c6_b980, &engine_core::args![this, Ptr::<()>::NULL]);
     let remaining = e.get(this, BhkNiCollisionObject::spWorldObject).addr();
     release_reference(e, remaining);
     e.call(BASE_DESTRUCTOR_BODY, &args![this]);

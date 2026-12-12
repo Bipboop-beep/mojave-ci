@@ -2447,7 +2447,10 @@ pub fn player_character_position_player_exterior(
         cell = e
             .call(0x0058_75a0, &args![world_space, cell_x, cell_y])
             .u32();
-        player_character_clear_cells_if_target_not_loaded(e, this, Ptr::new(cell), world_space);
+        e.call(
+            0x0093_d500,
+            &engine_core::args![this, Ptr::<()>::new(cell), world_space],
+        );
         if cell == 0 {
             cell = e
                 .call(0x0058_5b30, &args![world_space, cell_x, cell_y])
@@ -2465,17 +2468,19 @@ pub fn player_character_position_player_exterior(
     }
     if cell != 0 {
         let player = e.global::<u32>(PLAYER_SINGLETON);
-        player_character_position_player(
-            e,
-            Ptr::new(player),
-            position_x,
-            position_y,
-            position_z,
-            rotation_x,
-            rotation_y,
-            rotation_z,
-            Ptr::new(cell),
-            reset_weather,
+        e.call(
+            0x0093_c200,
+            &engine_core::args![
+                Ptr::<()>::new(player),
+                position_x,
+                position_y,
+                position_z,
+                rotation_x,
+                rotation_y,
+                rotation_z,
+                Ptr::<()>::new(cell),
+                reset_weather
+            ],
         );
     }
 }

@@ -38,6 +38,7 @@ pub mod chameleon_effect;
 pub mod command_creature_effect;
 pub mod command_effect;
 pub mod command_humanoid_effect;
+pub mod components;
 pub mod concussion_effect;
 pub mod cure_effect;
 pub mod darkness_effect;
@@ -166,6 +167,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(lifecycle::funcs());
     all.extend(methods::funcs());
     all.extend(operations::funcs());
+    all.extend(components::funcs());
     all.extend(records::funcs());
     all
 }

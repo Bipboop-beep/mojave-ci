@@ -531,7 +531,7 @@ pub fn hkp_phantom_deallocate_internal_arrays(e: &mut Engine, this: Ptr) {
 pub fn hkp_phantom_destruct(e: &mut Engine, this: Ptr) {
     let me = this.addr();
     e.mem.set_u32(me, PHANTOM_VTABLE);
-    fn_00d07910(e, this);
+    e.call(0x00d0_7910, &engine_core::args![this]);
     release_pointer_array(e, me + 0x98);
     release_pointer_array(e, me + 0x8c);
     e.call(WORLD_OBJECT_DESTRUCT, &args![this]);

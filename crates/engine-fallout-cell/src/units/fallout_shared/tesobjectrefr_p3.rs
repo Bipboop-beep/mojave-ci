@@ -2403,7 +2403,7 @@ pub fn bhk_simple_shape_phantom_bhk_simple_shape_phantom(
     this: Ptr,
     cinfo: Ptr,
 ) -> Ptr {
-    fn_0056e370(e, this);
+    e.call(0x0056_e370, &engine_core::args![this]);
     e.mem.set_u32(this.addr(), VTABLE_BHK_SIMPLE_SHAPE_PHANTOM);
     e.call(0x00c9_f050, &args![this, cinfo]);
     bump_counter(e, COUNT_BHK_SIMPLE_SHAPE_PHANTOM);
@@ -2423,7 +2423,7 @@ pub fn fn_0056e350(e: &mut Engine, this: Ptr) {
 /// vtable, the instance counter at `01268208` and [`fn_0056e350`].
 /// Returns `this`. The exception-unwinding frame is not translated.
 pub fn fn_0056e370(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_0056e3e0(e, this);
+    e.call(0x0056_e3e0, &engine_core::args![this]);
     e.mem.set_u32(this.addr(), VTABLE_BHK_SHAPE_PHANTOM);
     bump_counter(e, COUNT_BHK_SHAPE_PHANTOM);
     e.call(0x0056_e350, &engine_core::args![this]);
@@ -2519,7 +2519,7 @@ pub fn fn_0056e4e0(e: &mut Engine, this: Ptr) -> Ptr {
 /// instance and clears the byte at `this + 0x14` ([`fn_0056e350`]).
 /// Returns `this`. The exception-unwinding frame is not translated.
 pub fn bhk_aabb_phantom_bhk_aabb_phantom(e: &mut Engine, this: Ptr, cinfo: Ptr) -> Ptr {
-    fn_0056e3e0(e, this);
+    e.call(0x0056_e3e0, &engine_core::args![this]);
     e.mem.set_u32(this.addr(), VTABLE_BHK_AABB_PHANTOM);
     e.call(0x00c9_f890, &args![this, cinfo]);
     bump_counter(e, COUNT_BHK_AABB_PHANTOM);
@@ -2552,7 +2552,7 @@ pub fn bhk_box_shape_bhk_box_shape(e: &mut Engine, this: Ptr, half_extents: Ptr)
     e.call(0x0056_e690, &args![this]);
     e.mem.set_u32(this.addr(), VTABLE_BHK_BOX_SHAPE);
     bump_counter(e, COUNT_BHK_BOX_SHAPE);
-    fn_0056e810(e, this, half_extents);
+    e.call(0x0056_e810, &engine_core::args![this, half_extents]);
     this
 }
 
@@ -2703,7 +2703,7 @@ pub fn bhk_sphere_shape_bhk_sphere_shape(
     } else {
         radius
     };
-    fn_0056ea00(e, this, radius);
+    e.call(0x0056_ea00, &engine_core::args![this, radius]);
     this
 }
 

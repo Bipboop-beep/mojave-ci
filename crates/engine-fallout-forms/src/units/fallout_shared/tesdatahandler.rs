@@ -2842,7 +2842,11 @@ pub fn fn_00461c20(
         return Ptr::new(cell);
     }
     if !e.call(HANDLER_IS_SAVE_LOAD, &args![this]).bool() && create != 0 {
-        tes_data_handler_new_cell(e, this, EMPTY_STRING, x, y, world)
+        e.call(
+            0x0046_1330,
+            &engine_core::args![this, EMPTY_STRING, x, y, world],
+        )
+        .ptr()
     } else {
         Ptr::NULL
     }

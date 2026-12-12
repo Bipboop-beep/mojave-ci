@@ -1554,7 +1554,7 @@ pub fn changes_map_remove_all_changes(e: &mut Engine, this: Ptr<ChangesMap>) {
 /// `ChangeData` scalar deleting destructor: frees the buffer, and the
 /// `ChangeData` itself when bit 0 of `flags` is set.
 pub fn fn_00854fe0(e: &mut Engine, this: Ptr<ChangeData>, flags: u32) -> Ptr<ChangeData> {
-    fn_00854e10(e, this);
+    e.call(0x0085_4e10, &engine_core::args![this]);
     if flags & 1 != 0 {
         delete(e, this.addr());
     }
@@ -1679,7 +1679,7 @@ pub fn interior_cell_new_references_map_scalar_deleting_destructor(
     this: Ptr<InteriorCellNewReferencesMap>,
     flags: u32,
 ) -> Ptr<InteriorCellNewReferencesMap> {
-    fn_00855310(e, this);
+    e.call(0x0085_5310, &engine_core::args![this]);
     if flags & 1 != 0 {
         delete(e, this.addr());
     }
@@ -1719,7 +1719,7 @@ pub fn exterior_cell_new_references_map_scalar_deleting_destructor(
     this: Ptr<ExteriorCellNewReferencesMap>,
     flags: u32,
 ) -> Ptr<ExteriorCellNewReferencesMap> {
-    fn_00855440(e, this);
+    e.call(0x0085_5440, &engine_core::args![this]);
     if flags & 1 != 0 {
         delete(e, this.addr());
     }
@@ -1765,7 +1765,7 @@ pub fn numeric_id_buffer_map_scalar_deleting_destructor(
     this: Ptr<NumericIDBufferMap>,
     flags: u32,
 ) -> Ptr<NumericIDBufferMap> {
-    fn_008555b0(e, this);
+    e.call(0x0085_55b0, &engine_core::args![this]);
     if flags & 1 != 0 {
         delete(e, this.addr());
     }
@@ -2475,7 +2475,7 @@ pub fn fn_00857230(e: &mut Engine, this: Ptr<TESSaveLoadGame>, header: Ptr) {
 /// `SaveStats` scalar deleting destructor: runs `fn_00855730`, frees the
 /// object when bit 0 of `flags` is set.
 pub fn fn_00857250(e: &mut Engine, this: Ptr<SaveStats>, flags: u32) -> Ptr<SaveStats> {
-    fn_00855730(e, this);
+    e.call(0x0085_5730, &engine_core::args![this]);
     if flags & 1 != 0 {
         delete(e, this.addr());
     }
@@ -4250,7 +4250,7 @@ pub fn tes_save_load_game_delete_form(e: &mut Engine, this: Ptr<TESSaveLoadGame>
         e.vcall(form.addr(), FORM_SET_FORM_ID, &args![0u32, 1u32]);
         e.call(FN_00483C70, &args![form]);
         e.vcall(form.addr(), FORM_SET_EDITOR_ID, &args![EMPTY_STRING]);
-        tes_save_load_game_add_form_to_deferred_deletions_list(e, this, form);
+        e.call(0x0085_a3d0, &engine_core::args![this, form]);
     }
 }
 
@@ -5505,9 +5505,9 @@ pub fn fn_0085f850(e: &mut Engine, this: Ptr<TESSaveLoadGame>, settle: bool) {
     if !game_unavailable(e, this) {
         return;
     }
-    fn_0085f070(e, this);
-    fn_0085f2e0(e, this);
-    fn_0085f450(e, this);
+    e.call(0x0085_f070, &engine_core::args![this]);
+    e.call(0x0085_f2e0, &engine_core::args![this]);
+    e.call(0x0085_f450, &engine_core::args![this]);
     if settle {
         e.call(
             PROCESS_LISTS_FN_00978420,
@@ -5524,8 +5524,8 @@ pub fn fn_0085f850(e: &mut Engine, this: Ptr<TESSaveLoadGame>, settle: bool) {
             }
         }
     }
-    fn_0085f5d0(e, this);
-    fn_0085f750(e, this);
+    e.call(0x0085_f5d0, &engine_core::args![this]);
+    e.call(0x0085_f750, &engine_core::args![this]);
 }
 
 // Translated from 0085f900 (decompiled, FalloutNV.exe 1.4.0.525)

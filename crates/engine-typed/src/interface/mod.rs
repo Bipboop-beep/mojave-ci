@@ -71,6 +71,7 @@ pub mod barter_menu;
 pub mod blackjack_menu;
 pub mod caravan_menu;
 pub mod companion_wheel_menu;
+pub mod components;
 pub mod conversation;
 pub mod destroy;
 pub mod dialogue_item;
@@ -155,6 +156,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(lifecycle::funcs());
     all.extend(methods::funcs());
     all.extend(operations::funcs());
+    all.extend(components::funcs());
     all.extend(records::funcs());
     all
 }

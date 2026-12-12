@@ -1186,7 +1186,11 @@ pub fn fn_0061a790(
     about: u32,
     exclude: u32,
 ) -> u32 {
-    fn_0061a7d0(e, this, said, speaker, target, random_only, about, exclude)
+    e.call(
+        0x0061_a7d0,
+        &engine_core::args![this, said, speaker, target, random_only, about, exclude],
+    )
+    .u32()
 }
 
 // Translated from 0061a760 (decompiled, FalloutNV.exe 1.4.0.525)

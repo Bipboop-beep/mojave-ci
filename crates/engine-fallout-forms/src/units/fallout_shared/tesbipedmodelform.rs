@@ -249,7 +249,8 @@ pub fn tes_biped_model_form_get_world_tes_model(e: &mut Engine, form: u32, refer
     if owner != 0 && e.call(FORM_TYPE_BYTE, &args![owner]).u32() == 0x2a {
         sex = e.call(0x005f_0cc0, &args![owner]).u32();
     }
-    tes_biped_model_form_get_world_tes_model_ov2(e, Ptr::new(biped), sex)
+    e.call(0x0048_1110, &engine_core::args![Ptr::<()>::new(biped), sex])
+        .u32()
 }
 
 // Translated from 00481110 (decompiled, FalloutNV.exe 1.4.0.525)

@@ -882,7 +882,7 @@ pub fn bgs_reconstruct_cells_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_008413a0(e, this);
+    e.call(0x0084_13a0, &engine_core::args![this]);
     free_if(e, this, flags)
 }
 
@@ -973,7 +973,7 @@ pub fn bgs_reconstruct_cell_sub_blocks_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00841720(e, this);
+    e.call(0x0084_1720, &engine_core::args![this]);
     free_if(e, this, flags)
 }
 
@@ -1048,7 +1048,7 @@ pub fn bgs_reconstruct_cell_blocks_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00841a60(e, this);
+    e.call(0x0084_1a60, &engine_core::args![this]);
     free_if(e, this, flags)
 }
 
@@ -1157,7 +1157,7 @@ pub fn bgs_reconstruct_world_spaces_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00841f00(e, this);
+    e.call(0x0084_1f00, &engine_core::args![this]);
     free_if(e, this, flags)
 }
 
@@ -1256,7 +1256,7 @@ pub fn bgs_reconstruct_forms_in_file_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_008421f0(e, this);
+    e.call(0x0084_21f0, &engine_core::args![this]);
     free_if(e, this, flags)
 }
 

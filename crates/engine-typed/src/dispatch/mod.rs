@@ -66,6 +66,7 @@ use engine_core::{entry, AbiFn};
 
 use crate::culling::layout::{NiAVObject, NiMatrix3, NiNode, NiPoint3, NiTransform};
 
+pub mod components;
 pub mod decal_node;
 pub mod extra;
 pub mod form_words;
@@ -340,5 +341,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     funcs.extend(lifecycle::funcs());
     funcs.extend(methods::funcs());
     funcs.extend(operations::funcs());
+    funcs.extend(components::funcs());
     funcs
 }

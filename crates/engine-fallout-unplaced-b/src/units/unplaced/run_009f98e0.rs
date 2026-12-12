@@ -403,7 +403,7 @@ pub fn fn_009f9c70(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn fn_009f9c80(e: &mut Engine, this: Ptr, source: Ptr) -> u32 {
     if source != this {
         e.call(0x009f_9c20, &engine_core::args![this]);
-        if failed(fn_009f9bb0(e, this, source)) {
+        if failed(e.call(0x009f_9bb0, &engine_core::args![this, source]).u32()) {
             return E_OUTOFMEMORY;
         }
     }
@@ -605,10 +605,22 @@ fn interface_of(e: &mut Engine, this: Ptr, by: u32, out: Ptr) -> u32 {
 /// out `this + 0xc`, for the id at `01093b7c` `this + 0x10` (each through
 /// `009fceb0`, 0 for a null `this`); any other id goes to `009fcf10`.
 pub fn fn_009fa260(e: &mut Engine, this: Ptr, id: Ptr, out: Ptr) -> u32 {
-    if fn_009f9980(e, id, Ptr::new(INTERFACE_ID_01093C3C)) != 0 {
+    if e.call(
+        0x009f_9980,
+        &engine_core::args![id, Ptr::<()>::new(INTERFACE_ID_01093C3C)],
+    )
+    .u32()
+        != 0
+    {
         return interface_of(e, this, 0xc, out);
     }
-    if fn_009f9980(e, id, Ptr::new(INTERFACE_ID_01093B7C)) == 0 {
+    if e.call(
+        0x009f_9980,
+        &engine_core::args![id, Ptr::<()>::new(INTERFACE_ID_01093B7C)],
+    )
+    .u32()
+        == 0
+    {
         return e
             .call(0x009f_cf10, &engine_core::args![this, id, out])
             .u32();
@@ -763,16 +775,40 @@ pub fn fn_009faba0(_e: &mut Engine, _unused_0: u32, _unused_1: u32, _unused_2: u
 /// (each through `009fceb0`, 0 for a null `this`); any other id goes to
 /// `009fcf10`.
 pub fn fn_009fb480(e: &mut Engine, this: Ptr, id: Ptr, out: Ptr) -> u32 {
-    if fn_009f9980(e, id, Ptr::new(INTERFACE_ID_01093BEC)) != 0 {
+    if e.call(
+        0x009f_9980,
+        &engine_core::args![id, Ptr::<()>::new(INTERFACE_ID_01093BEC)],
+    )
+    .u32()
+        != 0
+    {
         return interface_of(e, this, 0xc, out);
     }
-    if fn_009f9980(e, id, Ptr::new(INTERFACE_ID_01093BFC)) != 0 {
+    if e.call(
+        0x009f_9980,
+        &engine_core::args![id, Ptr::<()>::new(INTERFACE_ID_01093BFC)],
+    )
+    .u32()
+        != 0
+    {
         return interface_of(e, this, 0xc, out);
     }
-    if fn_009f9980(e, id, Ptr::new(INTERFACE_ID_01093F24)) != 0 {
+    if e.call(
+        0x009f_9980,
+        &engine_core::args![id, Ptr::<()>::new(INTERFACE_ID_01093F24)],
+    )
+    .u32()
+        != 0
+    {
         return interface_of(e, this, 0xc, out);
     }
-    if fn_009f9980(e, id, Ptr::new(INTERFACE_ID_01093B9C)) != 0 {
+    if e.call(
+        0x009f_9980,
+        &engine_core::args![id, Ptr::<()>::new(INTERFACE_ID_01093B9C)],
+    )
+    .u32()
+        != 0
+    {
         return interface_of(e, this, 0x10, out);
     }
     e.call(0x009f_cf10, &engine_core::args![this, id, out])
@@ -1483,7 +1519,11 @@ pub fn fn_009fcab0(e: &mut Engine, this: Ptr, out: Ptr) -> u32 {
     }
     let block = e.call(OPERATOR_NEW, &args![0x14u32]).u32();
     let made = if block != 0 {
-        fn_009fc780(e, Ptr::new(block), back(this, 0xc), Ptr::NULL).addr()
+        e.call(
+            0x009f_c780,
+            &engine_core::args![Ptr::<()>::new(block), back(this, 0xc), Ptr::<()>::NULL],
+        )
+        .u32()
     } else {
         0
     };
@@ -1503,7 +1543,11 @@ pub fn fn_009fcdc0(e: &mut Engine, this: Ptr, out: Ptr) -> u32 {
     }
     let block = e.call(OPERATOR_NEW, &args![0x30u32]).u32();
     let made = if block != 0 {
-        fn_009fc600(e, Ptr::new(block), back(this, 0xc), Ptr::NULL).addr()
+        e.call(
+            0x009f_c600,
+            &engine_core::args![Ptr::<()>::new(block), back(this, 0xc), Ptr::<()>::NULL],
+        )
+        .u32()
     } else {
         0
     };
@@ -3132,7 +3176,13 @@ pub fn fn_009f9cd0(e: &mut Engine, source: Ptr) -> Ptr {
     if block == 0 {
         return Ptr::NULL;
     }
-    if !failed(fn_009f9bb0(e, Ptr::new(block), source)) {
+    if !failed(
+        e.call(
+            0x009f_9bb0,
+            &engine_core::args![Ptr::<()>::new(block), source],
+        )
+        .u32(),
+    ) {
         return Ptr::new(block);
     }
     e.call(CO_TASK_MEM_FREE, &args![block]);
@@ -3631,7 +3681,9 @@ pub fn fn_009fa8d0(e: &mut Engine, this: Ptr, out: Ptr) -> u32 {
         return 1;
     }
     let media_type = field(e, this, 0x3c);
-    let copy = fn_009f9cd0(e, Ptr::new(media_type)).addr();
+    let copy = e
+        .call(0x009f_9cd0, &engine_core::args![Ptr::<()>::new(media_type)])
+        .u32();
     e.mem.set_u32(out.addr(), copy);
     allocated_or_out_of_memory(copy)
 }
@@ -3850,8 +3902,21 @@ pub fn fn_009fabb0(e: &mut Engine, this: Ptr) {
 /// word at +0x5c is set, hand out the interface at +0xc (`009fceb0`, 0 for
 /// a null `this`); any other id goes to `009fcf10`.
 pub fn fn_009fac30(e: &mut Engine, this: Ptr, id: Ptr, out: Ptr) -> u32 {
-    let hands_out = fn_009f9980(e, id, Ptr::new(INTERFACE_ID_01093BBC)) != 0
-        || (fn_009f9980(e, id, Ptr::new(INTERFACE_ID_01093BAC)) != 0 && field(e, this, 0x5c) != 0);
+    let hands_out = e
+        .call(
+            0x009f_9980,
+            &engine_core::args![id, Ptr::<()>::new(INTERFACE_ID_01093BBC)],
+        )
+        .u32()
+        != 0
+        || (e
+            .call(
+                0x009f_9980,
+                &engine_core::args![id, Ptr::<()>::new(INTERFACE_ID_01093BAC)],
+            )
+            .u32()
+            != 0
+            && field(e, this, 0x5c) != 0);
     if !hands_out {
         return e
             .call(0x009f_cf10, &engine_core::args![this, id, out])
@@ -4541,7 +4606,7 @@ pub fn fn_009fc390(e: &mut Engine, this: Ptr, out: Ptr) -> u32 {
     let section = field(e, this, 0x14);
     enter(e, section);
     if field(e, this, 0xc) != 0 {
-        fn_009f9bb0(e, out, offset(this, 0x28));
+        e.call(0x009f_9bb0, &engine_core::args![out, offset(this, 0x28)]);
         leave(e, section);
         return 0;
     }

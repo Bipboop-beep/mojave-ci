@@ -197,7 +197,7 @@ fn destruct_map(e: &mut Engine, this: Ptr, vtable: u32, base: u32) {
 /// PDB): runs the destructor `fn_00559020`, then frees the map when bit 0 of
 /// `flags` is set. Returns `this`.
 pub fn fn_00558e20(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00559020(e, this);
+    e.call(0x0055_9020, &engine_core::args![this]);
     free_if_requested(e, this, flags);
     this
 }
@@ -207,7 +207,7 @@ pub fn fn_00558e20(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// destructor` (Xbox PDB): runs the destructor `fn_005591d0`, then frees the
 /// map when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_00558e50(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_005591d0(e, this);
+    e.call(0x0055_91d0, &engine_core::args![this]);
     free_if_requested(e, this, flags);
     this
 }
@@ -776,7 +776,7 @@ pub fn fn_00559cc0(e: &mut Engine, this: Ptr<NiTPointerMap>, hash_size: u32) -> 
 /// (Xbox PDB): runs the destructor `fn_00559d90`, then frees the map when
 /// bit 0 of `flags` is set. Returns `this`.
 pub fn fn_00559cf0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00559d90(e, this);
+    e.call(0x0055_9d90, &engine_core::args![this]);
     free_if_requested(e, this, flags);
     this
 }

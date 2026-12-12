@@ -1690,7 +1690,7 @@ pub fn hit_data_initialize_hit_data_ov5(
     e.set(hit, HitData::fHealthDamage, damage);
     e.set(hit, HitData::fTotalDamage, damage);
     reduce_damage(e, hit, 0);
-    hit_data_determine_outcome(e, hit);
+    e.call(0x009b_73d0, &engine_core::args![hit]);
 }
 
 // Translated from 009b58d0 (decompiled, FalloutNV.exe 1.4.0.525)

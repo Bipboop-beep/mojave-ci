@@ -281,10 +281,13 @@ pub fn fn_004d61b0(
     let source = e.call(ITEM_TEXT, &args![title, 0u32]).u32();
     let destination = e.mem.u32(base + 0x2c);
     e.call(0x0040_46f0, &args![destination, source]);
-    fn_004d6340(e, this, left, top, width, height);
+    e.call(
+        0x004d_6340,
+        &engine_core::args![this, left, top, width, height],
+    );
     e.call(0x004d_6490, &engine_core::args![this]);
     if root != 0 {
-        fn_004d64c0(e, this, root, 0);
+        e.call(0x004d_64c0, &engine_core::args![this, root, 0u32]);
     }
     this
 }

@@ -1500,7 +1500,7 @@ pub fn ni_t_map_base_tes_actor_base_p_bool_scalar_deleting_destructor(
     this: Ptr<NiTMap>,
     flags: u32,
 ) -> Ptr<NiTMap> {
-    fn_004a9fc0(e, this);
+    e.call(0x004a_9fc0, &engine_core::args![this]);
     delete_if_flagged(e, this.cast(), flags);
     this
 }
@@ -1564,7 +1564,7 @@ pub fn ni_t_map_base_int_int_scalar_deleting_destructor(
     this: Ptr<NiTMap>,
     flags: u32,
 ) -> Ptr<NiTMap> {
-    fn_004aa150(e, this);
+    e.call(0x004a_a150, &engine_core::args![this]);
     delete_if_flagged(e, this.cast(), flags);
     this
 }
@@ -1628,7 +1628,7 @@ pub fn ni_t_map_base_shadow_scene_light_p_int_scalar_deleting_destructor(
     this: Ptr<NiTMap>,
     flags: u32,
 ) -> Ptr<NiTMap> {
-    fn_004aa2e0(e, this);
+    e.call(0x004a_a2e0, &engine_core::args![this]);
     delete_if_flagged(e, this.cast(), flags);
     this
 }

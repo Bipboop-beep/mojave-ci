@@ -401,7 +401,7 @@ pub fn physics_system_construct(e: &mut Engine, this: Ptr) -> Ptr {
 /// installs the base vtable.
 pub fn physics_system_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), PHYSICS_SYSTEM_VTABLE);
-    physics_system_remove_all(e, this);
+    e.call(0x00d0_6090, &engine_core::args![this]);
     e.call(STRING_PTR_DESTRUCT, &args![this.addr() + NAME]);
     array_release(e, this.addr() + PHANTOMS);
     array_release(e, this.addr() + ACTIONS);
