@@ -4042,7 +4042,6 @@ fn max_cost_search_new() {
     .common()
     .goes_by_address(&[0x0040_3d30])
     // The translated A* base constructor calls its heap constructor directly.
-    .translation_calls_plainly(&[0x006a_8380])
     .inputs(&[Input::Flag])
     .setup(|e, _| {
         stand_ins(e);
@@ -42549,7 +42548,6 @@ fn find_closest_reachable_location() {
         // translation calls `009a3d00` for them (twice with 0, 0).
         .ignore_calls(&[0x009a_3d00])
         // The translated search constructor reaches the A* base's heap constructor plainly.
-        .translation_calls_plainly(&[0x006a_8380])
         .inputs(&inputs(&[&[Input::Of(&[0, 1])], &[Input::F32], &P3]))
         .max_cases(32)
         .float_sweep(FLOAT_SWEEP)
@@ -62819,7 +62817,7 @@ fn navmesh_search_static_avoid_array_deleting_dtor_frees_on_bit_0() {
         navmesh_search::static_avoid_array_deleting_dtor(Ptr<_>, u32) -> Ptr<_>
     ))
     .common()
-    .translation_calls_plainly(&[0x0040_19d0, 0x006a_7f90])
+    .translation_calls_plainly(&[0x0040_19d0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         stand_ins(e);
@@ -62858,7 +62856,7 @@ fn navmesh_search_node_array_deleting_dtor_frees_on_bit_0() {
         navmesh_search::node_array_deleting_dtor(Ptr<_>, u32) -> Ptr<_>
     ))
     .common()
-    .translation_calls_plainly(&[0x0040_19d0, 0x006a_85b0])
+    .translation_calls_plainly(&[0x0040_19d0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         stand_ins(e);
@@ -62878,7 +62876,7 @@ fn navmesh_search_scrap_array_dtor_clears_twice() {
         navmesh_search::scrap_array_dtor(Ptr<_>)
     ))
     .common()
-    .translation_calls_plainly(&[0x0040_19d0, 0x006a_85b0])
+    .translation_calls_plainly(&[0x0040_19d0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         stand_ins(e);
@@ -62901,7 +62899,7 @@ fn navmesh_search_scrap_array_deleting_dtor_frees_on_bit_0() {
         navmesh_search::scrap_array_deleting_dtor(Ptr<_>, u32) -> Ptr<_>
     ))
     .common()
-    .translation_calls_plainly(&[0x0040_19d0, 0x006a_8600, 0x006a_85b0])
+    .translation_calls_plainly(&[0x0040_19d0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         stand_ins(e);
@@ -63027,7 +63025,7 @@ fn navmesh_search_node_allocate_makes_and_initialises_a_node() {
         navmesh_search::node_allocate(Ptr) -> Ptr<_>
     ))
     .common()
-    .translation_calls_plainly(&[0x0040_19d0, 0x006a_8700])
+    .translation_calls_plainly(&[0x0040_19d0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         stand_ins(e);
@@ -63110,7 +63108,7 @@ fn navmesh_search_scrap_array_new_takes_the_thread_heap() {
         navmesh_search::scrap_array_new(Ptr<_>) -> Ptr<_>
     ))
     .common()
-    .translation_calls_plainly(&[0x0040_19d0, 0x006a_8a00])
+    .translation_calls_plainly(&[0x0040_19d0])
     .setup(|e, _| {
         stand_ins(e);
         e.register(0x0040_1020, |_, _| ret(0x011f_6238));
@@ -63148,7 +63146,7 @@ fn navmesh_search_search_reset_empties_the_map_and_queue() {
     Diff::new(entry!(0x006a_7c40, navmesh_search::search_reset(Ptr<_>)))
         .common()
         .goes_by_address(&[0x0040_3d30])
-        .translation_calls_plainly(&[0x0040_19d0, 0x006a_84e0])
+        .translation_calls_plainly(&[0x0040_19d0])
         .setup(|e, _| {
             stand_ins(e);
             e.register(0x0099_6800, |_, _| Ret::default());
@@ -63189,7 +63187,7 @@ fn navmesh_search_search_deleting_dtor_frees_on_bit_0() {
     ))
     .common()
     .goes_by_address(&[0x0048_3710])
-    .translation_calls_plainly(&[0x0040_19d0, 0x006a_7bc0])
+    .translation_calls_plainly(&[0x0040_19d0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         stand_ins(e);
@@ -63207,7 +63205,7 @@ fn navmesh_search_nav_search_dtor_destroys_the_door_lock_then_the_base() {
     Diff::new(entry!(0x006a_6b00, navmesh_search::nav_search_dtor(Ptr<_>)))
         .common()
         .goes_by_address(&[0x0048_3710])
-        .translation_calls_plainly(&[0x0040_19d0, 0x006a_7bc0])
+        .translation_calls_plainly(&[0x0040_19d0])
         .setup(|e, _| {
             stand_ins(e);
             e.register(0x0050_1e50, |_, _| Ret::default());
@@ -63227,7 +63225,7 @@ fn navmesh_search_nav_search_deleting_dtor_frees_on_bit_0() {
     ))
     .common()
     .goes_by_address(&[0x0048_3710])
-    .translation_calls_plainly(&[0x0040_19d0, 0x006a_6b00, 0x006a_7bc0])
+    .translation_calls_plainly(&[0x0040_19d0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         stand_ins(e);
@@ -63248,7 +63246,7 @@ fn navmesh_search_get_or_create_node_creates_updates_or_leaves() {
         navmesh_search::get_or_create_node(Ptr<_>, u32, f32, Ptr) -> u32
     ))
     .common()
-    .translation_calls_plainly(&[0x0040_19d0, 0x006a_8490, 0x006a_83a0, 0x006a_8700])
+    .translation_calls_plainly(&[0x0040_19d0])
     .inputs(&[Input::Of(&[0, 5, 7, 9]), Input::F32])
     .setup(|e, case| {
         stand_ins(e);
@@ -63280,14 +63278,7 @@ fn navmesh_search_add_start_node_creates_queues_and_remembers_it() {
         navmesh_search::add_start_node(Ptr<_>, u32, Ptr, f32) -> Ptr<_>
     ))
     .common()
-    .translation_calls_plainly(&[
-        0x0040_19d0,
-        0x006a_7e00,
-        0x006a_8490,
-        0x006a_83a0,
-        0x006a_8700,
-        0x006a_83f0,
-    ])
+    .translation_calls_plainly(&[0x0040_19d0])
     .inputs(&[Input::Of(&[0, 5]), Input::F32])
     .setup(|e, case| {
         stand_ins(e);
@@ -63316,7 +63307,7 @@ fn navmesh_search_build_path_fills_backwards() {
     ))
     .common()
     .goes_by_address(&[0x0084_54f0])
-    .translation_calls_plainly(&[0x0040_19d0, 0x006a_8750, 0x006a_8890])
+    .translation_calls_plainly(&[0x0040_19d0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         stand_ins(e);
@@ -63459,16 +63450,7 @@ fn navmesh_search_search_loop_expands_until_a_goal() {
     ))
     .common()
     .goes_by_address(&[0x0040_3d30, 0x0084_54f0])
-    .translation_calls_plainly(&[
-        0x0040_19d0,
-        0x006a_8530,
-        0x006a_8a00,
-        0x006a_8660,
-        0x006a_8490,
-        0x006a_83f0,
-        0x006a_8600,
-        0x006a_85b0,
-    ])
+    .translation_calls_plainly(&[0x0040_19d0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_cases(6)
     .setup(|e, case| {
@@ -63551,20 +63533,7 @@ fn navmesh_search_search_returns_the_goal_and_builds_its_path() {
     ))
     .common()
     .goes_by_address(&[0x0040_3d30, 0x0084_54f0, 0x0040_fc90, 0x00b0_0a00])
-    .translation_calls_plainly(&[
-        0x0040_19d0,
-        0x006a_8010,
-        0x006a_8530,
-        0x006a_8a00,
-        0x006a_8660,
-        0x006a_8490,
-        0x006a_83f0,
-        0x006a_8600,
-        0x006a_85b0,
-        0x006a_8290,
-        0x006a_8750,
-        0x006a_8890,
-    ])
+    .translation_calls_plainly(&[0x0040_19d0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         stand_ins(e);
@@ -63618,22 +63587,9 @@ fn navmesh_search_get_node_connections_expands_edges() {
     .goes_by_address(&[0x0040_3e20, 0x0048_39c0, 0x0049_5460, 0x0071_9b20])
     .translation_calls_plainly(&[
         0x0040_19d0,
-        0x006a_78f0,
-        0x006a_7910,
         0x006a_78d0,
-        0x006a_79a0,
-        0x006a_7940,
-        0x006a_7960,
-        0x006a_7980,
-        0x006a_7f60,
-        0x006a_7f90,
         0x006a_6eb0,
         0x006a_7f50,
-        0x006a_7e00,
-        0x006a_8490,
-        0x006a_83a0,
-        0x006a_8700,
-        0x006a_6ef0,
         0x006a_7af0,
     ])
     .inputs(&[Input::Of(&[
@@ -63835,29 +63791,7 @@ fn navmesh_search_run_search_fills_start_and_goal_and_builds_the_path() {
         0x00b0_0a00,
         0x0052_ce20,
     ])
-    .translation_calls_plainly(&[
-        0x0040_19d0,
-        0x006a_7c40,
-        0x006a_84e0,
-        0x006a_6eb0,
-        0x006a_7d30,
-        0x006a_7c90,
-        0x006a_7e00,
-        0x006a_8490,
-        0x006a_83a0,
-        0x006a_8700,
-        0x006a_83f0,
-        0x006a_7d60,
-        0x006a_8010,
-        0x006a_8530,
-        0x006a_8a00,
-        0x006a_8660,
-        0x006a_8600,
-        0x006a_85b0,
-        0x006a_8290,
-        0x006a_8750,
-        0x006a_8890,
-    ])
+    .translation_calls_plainly(&[0x0040_19d0, 0x006a_6eb0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let w = world(e);

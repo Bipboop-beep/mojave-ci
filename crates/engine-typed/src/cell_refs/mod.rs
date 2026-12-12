@@ -185,63 +185,63 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0041_1e40, extra_list::type_92_new(u32) -> u32),
         entry!(0x0041_1e70, extra_list::type_92_delete(u32, u32) -> u32),
         entry!(0x0041_1ea0, extra_list::type_92_drop(u32)),
-        entry!(0x0045_23e0, tes::fn_004523e0(Ptr, u32) -> bool),
-        entry!(0x0045_2420, tes::fn_00452420(Ptr, u32) -> bool),
-        entry!(0x0045_2440, tes::fn_00452440(Ptr) -> bool),
-        entry!(0x0045_2460, tes::fn_00452460(Ptr, u32) -> bool),
-        entry!(0x0045_2480, tes::fn_00452480() -> u8),
-        entry!(0x0045_2490, tes::tes_clean_up_unused_textures(Ptr<tes::TES>, u8)),
-        entry!(0x0045_24f0, tes::fn_004524f0(Ptr<tes::TES>) -> u8),
-        entry!(0x0045_2510, tes::fn_00452510()),
-        entry!(0x0045_2530, tes::fn_00452530()),
-        entry!(0x0045_2540, tes::fn_00452540(Ptr<tes::TES>) -> u8),
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
         entry!(0x0045_2580, tes::tes_update_current_grid_cell(Ptr<tes::TES>, Ptr, u8) -> bool),
-        entry!(0x0045_2df0, tes::fn_00452df0(Ptr, Ptr) -> bool),
-        entry!(0x0045_2e40, tes::fn_00452e40(u8)),
-        entry!(0x0045_2e50, tes::fn_00452e50(Ptr<tes::TES>)),
-        entry!(0x0045_2e70, tes::fn_00452e70(u8) -> f32),
-        entry!(0x0045_2e90, tes::fn_00452e90(Ptr) -> bool),
-        entry!(0x0045_2eb0, tes::tes_cancel_exterior_cell_loads(Ptr<tes::TES>)),
-        entry!(0x0045_2ed0, tes::tes_all_cells_in_grid_loaded(Ptr<tes::TES>) -> bool),
+        
+        
+        
+        
+        
+        
+        
         entry!(0x0045_2ff0, tes::tes_grid_array_load(Ptr<tes::TES>)),
-        entry!(0x0045_3500, tes::fn_00453500(Ptr, u8)),
+        
         entry!(0x0045_3550, tes::fn_00453550(Ptr<tes::TES>, f32)),
         entry!(0x0045_36e0, tes::fn_004536e0(Ptr) -> f32),
         entry!(0x0045_3700, tes::fn_00453700(Ptr) -> f32),
-        entry!(0x0045_3720, tes::fn_00453720() -> u32),
+        
         entry!(0x0045_37c0, tes::tes_update_cell_main_thread(Ptr<tes::TES>)),
-        entry!(0x0045_3a80, tes::fn_00453a80(Ptr<tes::TES>) -> bool),
+        
         entry!(0x0045_3dc0, tes::fn_00453dc0(Ptr<tes::TES>, Ptr, Ptr)),
-        entry!(0x0045_4380, tes::fn_00454380(Ptr, u8)),
-        entry!(0x0045_43a0, tes::fn_004543a0(Ptr) -> u32),
-        entry!(0x0045_4400, tes::fn_00454400(Ptr) -> u32),
-        entry!(0x0045_4420, tes::fn_00454420(Ptr<tes::TES>, i32) -> u32),
-        entry!(0x0045_4440, tes::fn_00454440(u8)),
+        
+        
+        
+        
+        
         entry!(0x0045_4450, tes::fn_00454450(Ptr<tes::TES>, Ptr)),
         entry!(0x0045_4ae0, tes::fn_00454ae0() -> u8),
         entry!(0x0045_4af0, tes::fn_00454af0(u32) -> u8),
-        entry!(0x0045_4b10, tes::fn_00454b10(Ptr) -> bool),
+        
         entry!(0x0045_4b48, tes::fn_00454b48()),
-        entry!(0x0045_4b50, tes::fn_00454b50(Ptr) -> u32),
-        entry!(0x0045_4b70, tes::fn_00454b70(Ptr) -> bool),
-        entry!(0x0045_4b90, tes::tes_add_to_buffer(Ptr<tes::TES>, Ptr)),
-        entry!(0x0045_4bd0, tes::fn_00454bd0(Ptr<tes::TES>, Ptr) -> bool),
-        entry!(0x0045_4c20, tes::fn_00454c20(Ptr<tes::TES>, Ptr)),
-        entry!(0x0045_4d50, tes::fn_00454d50(Ptr<tes::TES>, u8) -> i32),
-        entry!(0x0045_4e20, tes::fn_00454e20(Ptr<tes::TES>, Ptr) -> bool),
-        entry!(0x0045_4e70, tes::fn_00454e70(Ptr<tes::TES>, Ptr)),
-        entry!(0x0045_4fc0, tes::tes_sort_exterior_buffer(Ptr<tes::TES>)),
-        entry!(0x0045_5130, tes::fn_00455130(Ptr<tes::TES>, Ptr)),
-        entry!(0x0045_5200, tes::fn_00455200(Ptr<tes::TES>, u8, Ptr) -> i32),
-        entry!(0x0045_5330, tes::fn_00455330(Ptr<tes::TES>, Ptr)),
-        entry!(0x0045_5400, tes::fn_00455400(Ptr<tes::TES>, Ptr)),
-        entry!(0x0045_5490, tes::fn_00455490(Ptr<tes::TES>)),
-        entry!(0x0045_5600, tes::fn_00455600(Ptr) -> u32),
-        entry!(0x0045_5620, tes::fn_00455620(Ptr) -> bool),
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
         entry!(0x0045_56d0, tes::tes_test_all_cells(Ptr<tes::TES>, i32)),
         entry!(0x0045_6670, tes::tes_get_face_count(Ptr<tes::TES>, Ptr, u8) -> i32),
-        entry!(0x0045_67b0, tes::fn_004567b0(Ptr) -> u16),
-        entry!(0x0045_67e0, tes::fn_004567e0(Ptr) -> u16),
+        
+        
         entry!(0x0045_6800, tes::tes_remove_texture_image(Ptr<tes::TES>, Ptr, u32) -> bool),
         entry!(0x0045_68c0, tes::tes_create_texture_image(Ptr<tes::TES>, Ptr, Ptr, u8, u8)),
         entry!(0x0045_7070, tes::tes_get_current_cell(Ptr<tes::TES>) -> u32),

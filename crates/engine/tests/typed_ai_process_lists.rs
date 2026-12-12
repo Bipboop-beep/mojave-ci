@@ -4340,7 +4340,6 @@ fn process_lists_p3_crime_save_and_load() {
             e.set_global(0x011e_0e80, lists);
             vec![lists, object(e, 0x40)]
         })
-        .translation_calls_plainly(&[0x0096_e310])
         .ignore_calls(&[0x0071_7e50])
         .run()
         .assert_same();
@@ -4568,7 +4567,6 @@ fn process_lists_p3_resting_and_flush() {
         }
         vec![lists]
     })
-    .translation_calls_plainly(&[0x0097_2d30])
     .run()
     .assert_same();
     // 00976030: the non-persistent actors flushed, in each mode.
@@ -4666,7 +4664,6 @@ fn process_lists_p3_effect_task_and_shutdown() {
             });
             vec![lists, case.f32(2).to_bits()]
         })
-        .translation_calls_plainly(&[0x0097_4420])
         .local_at(0x0097_8c50, 0, 0x14)
         .local_at(0x0097_8bc0, 0, 0x14)
         .local_at(0x006a_1440, 0, 0x14)

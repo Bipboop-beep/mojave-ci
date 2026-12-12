@@ -2417,7 +2417,6 @@ fn animation_sequence_single_set() {
         anim_object::single_set_sequence(Ptr<_>, Ptr<_>, u8)
     ))
     .family(&animation::ANIMATION)
-    .translation_calls_plainly(&[0x0048_eff0])
     .inputs(&[Input::Word, Input::Word, Input::Flag])
     .setup(|e, case| {
         sequence_stand_ins(e);
@@ -2523,7 +2522,6 @@ fn animation_object_pending_bits() {
         anim_object::scene_graph_pending(Ptr<_>) -> bool
     ))
     .family(&animation::ANIMATION)
-    .translation_calls_plainly(&[0x0049_3990])
     .inputs(&[Input::Word])
     .setup(|e, _case| {
         let this = block(e, 0x13c, &[]);
@@ -2538,7 +2536,6 @@ fn animation_object_pending_bits() {
         anim_object::movement_updated(Ptr<_>) -> bool
     ))
     .family(&animation::ANIMATION)
-    .translation_calls_plainly(&[0x0049_3990])
     .inputs(&[Input::Word])
     .setup(|e, _case| {
         let this = block(e, 0x13c, &[]);
@@ -2796,7 +2793,6 @@ fn animation_object_transform_parts() {
         anim_object::set_transform_translate(Ptr<_>, Ptr<_>)
     ))
     .family(&animation::ANIMATION)
-    .translation_calls_plainly(&[0x0049_6440])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         animation_object_pages(e);
@@ -2848,7 +2844,6 @@ fn animation_object_single_construct() {
         anim_object::single_construct(Ptr<_>) -> Ptr<_>
     ))
     .family(&animation::ANIMATION)
-    .translation_calls_plainly(&[0x0048_f1b0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         let this = block(e, 8, &[0x1111_2222, case.word(0)]);
@@ -2896,7 +2891,6 @@ fn animation_object_group_speed_as_int() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0048_f7f0])
     .inputs(&[Input::Of(&[1, 2, 4, 6, 8])])
     .setup(|e, case| {
         e.map(0x0600_0000, 0x1000);
@@ -3249,7 +3243,6 @@ fn animation_movement_early_returns() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0049_3b90, 0x0049_3990])
     .inputs(&[Input::Of(&[0, 1, 2, 7])])
     .setup(|e, case| {
         animation_world(e);
@@ -3270,7 +3263,7 @@ fn animation_movement_early_returns() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0049_39d0, 0x0049_3b90, 0x0049_3990, 0x0049_3bd0])
+    .translation_calls_plainly(&[0x0049_3bd0])
     .inputs(&[Input::Word])
     .setup(|e, _case| {
         animation_world(e);
@@ -3289,7 +3282,6 @@ fn animation_text_keys() {
         anim_object::text_key_after_a(Ptr<_>, Ptr<_>) -> u8
     ))
     .family(&animation::ANIMATION)
-    .translation_calls_plainly(&[0x0049_5f30])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         animation_world(e);
@@ -3309,7 +3301,6 @@ fn animation_text_keys() {
         anim_object::text_key_after(Ptr<_>, i32, Ptr<_>, Ptr<_>) -> u8
     ))
     .family(&animation::ANIMATION)
-    .translation_calls_plainly(&[0x0049_5f30])
     .inputs(&[Input::Of(&[0, 1, 4]), Input::Word])
     .setup(|e, case| {
         animation_world(e);
@@ -3488,7 +3479,6 @@ fn animation_transform_reset() {
         anim_object::reset_interpolator_transform(Ptr<_>)
     ))
     .family(&animation::ANIMATION)
-    .translation_calls_plainly(&[0x0049_63b0, 0x0049_63e0, 0x0049_6420, 0x0049_6440])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         animation_world(e);
@@ -3504,13 +3494,6 @@ fn animation_transform_reset() {
 
     Diff::new(entry!(0x0049_6280, anim_object::reset_accum_root(Ptr<_>)))
         .family(&animation::ANIMATION)
-        .translation_calls_plainly(&[
-            0x0049_6340,
-            0x0049_63b0,
-            0x0049_63e0,
-            0x0049_6420,
-            0x0049_6440,
-        ])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             animation_world(e);
@@ -3650,7 +3633,6 @@ fn animation_sequence_single_destructor() {
     Diff::new(entry!(0x0048_ee70, anim_object::single_destructor(Ptr<_>)))
         .family(&animation::ANIMATION)
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0048_eff0])
         .inputs(&[Input::Of(&[0, 0x0700_0000])])
         .setup(|e, case| {
             e.map(0x011c_3000, 0x3000);
@@ -3687,7 +3669,6 @@ fn animation_sequence_base_delete() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0048_ee70])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.register(0x0048_ef40, no_op);
@@ -3703,7 +3684,6 @@ fn animation_sequence_base_delete() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0048_f220])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.register(0x0048_ef40, no_op);
@@ -3734,7 +3714,6 @@ fn animation_sequence_multiple_from_other() {
         anim_object::multiple_from_other(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
     .family(&animation::ANIMATION)
-    .translation_calls_plainly(&[0x0048_f1b0, 0x0048_f200, 0x0048_f3a0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.map(0x0400_0000, 0x1000);
@@ -3769,7 +3748,6 @@ fn animation_sequence_multiple_destructor() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0048_eff0, 0x0048_f370])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.map(0x011c_3000, 0x3000);
@@ -3814,7 +3792,6 @@ fn animation_sequence_multiple_set_and_remove() {
         anim_object::multiple_remove_sequence(Ptr<_>, Ptr<_>, u32) -> bool
     ))
     .family(&animation::ANIMATION)
-    .translation_calls_plainly(&[0x0048_f370])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.register(0x0040_1970, no_op);
@@ -3920,7 +3897,6 @@ fn animation_sequence_multiple_index_and_get() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0048_f7f0])
     .inputs(&[Input::Of(&[0x0100, 0x0101, 0xdead])])
     .setup(|e, case| {
         e.register(0x0063_17a0, second);
@@ -3986,7 +3962,6 @@ fn animation_object_construct() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0048_fb20])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         animation_object_pages(e);
@@ -4010,7 +3985,6 @@ fn animation_object_destruct() {
     Diff::new(entry!(0x0048_fb50, anim_object::animation_destruct(Ptr<_>)))
         .family(&animation::ANIMATION)
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0048_fef0, 0x0048_ff50])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             animation_object_pages(e);
@@ -4077,16 +4051,6 @@ fn animation_update_queued_reload_only() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[
-        0x0049_0500,
-        0x0049_3860,
-        0x0049_1040,
-        0x0049_48c0,
-        0x0049_4740,
-        0x0049_0e40,
-        0x0049_3750,
-        0x0048_f7f0,
-    ])
     .inputs(&[Input::F32, Input::F32])
     .setup(|e, case| {
         animation_object_pages(e);

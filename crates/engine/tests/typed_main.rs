@@ -658,7 +658,6 @@ fn frame_guards() {
 fn parallel_arrays() {
     Diff::new(entry!(0x0086bae0, unit::fn_0086bae0(Ptr, u32, u32) -> u32))
         .family(&main_unit::MAIN)
-        .translation_calls_plainly(&[0x0087_7e10, 0x0087_7e50])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, c| {
             world(e);
@@ -671,7 +670,6 @@ fn parallel_arrays() {
         .assert_same();
     Diff::new(entry!(0x0086bbd0, unit::fn_0086bbd0(Ptr, u32, u32) -> u32))
         .family(&main_unit::MAIN)
-        .translation_calls_plainly(&[0x0087_7e10, 0x0087_7e50])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, c| {
             world(e);
@@ -684,9 +682,7 @@ fn parallel_arrays() {
         .assert_same();
     Diff::new(entry!(0x0086bb20, unit::fn_0086bb20(Ptr, u32) -> bool))
         .family(&main_unit::MAIN)
-        .translation_calls_plainly(&[0x0087_7e10, 0x0087_7e50])
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0087_7e10, 0x0087_7e50])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             world(e);
@@ -699,9 +695,7 @@ fn parallel_arrays() {
         .assert_same();
     Diff::new(entry!(0x0086bc10, unit::fn_0086bc10(Ptr, u32) -> bool))
         .family(&main_unit::MAIN)
-        .translation_calls_plainly(&[0x0087_7e10, 0x0087_7e50])
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0087_7e10, 0x0087_7e50])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             world(e);
@@ -714,9 +708,7 @@ fn parallel_arrays() {
         .assert_same();
     Diff::new(entry!(0x0086bb70, unit::fn_0086bb70(Ptr, u32) -> u32))
         .family(&main_unit::MAIN)
-        .translation_calls_plainly(&[0x0087_7e10, 0x0087_7e50])
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0087_7e10, 0x0087_7e50])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             world(e);
@@ -728,9 +720,7 @@ fn parallel_arrays() {
         .assert_same();
     Diff::new(entry!(0x0086bc60, unit::fn_0086bc60(Ptr, u32) -> u32))
         .family(&main_unit::MAIN)
-        .translation_calls_plainly(&[0x0087_7e10, 0x0087_7e50])
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0087_7e10, 0x0087_7e50])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             world(e);
@@ -1021,7 +1011,6 @@ fn task_queues() {
     // 0086c620: the queue's constructor.
     Diff::new(entry!(0x0086c620, unit::fn_0086c620(Ptr, u32, u32) -> Ptr))
         .family(&main_unit::MAIN)
-        .translation_calls_plainly(&[0x0087_7d80, 0x0087_7df0])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             world(e);
@@ -1049,7 +1038,6 @@ fn task_queues() {
     Diff::new(entry!(0x0086c6e0, unit::fn_0086c6e0(Ptr)))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0087_7b40, 0x0087_7b60])
         .setup(|e, _| {
             world(e);
             e.register(0x006e_c390, nothing);
@@ -1173,7 +1161,6 @@ fn main_object_constructor() {
     Diff::new(entry!(0x0086c160, unit::main_main(Ptr, u32, u32) -> Ptr))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0087_7d80, 0x0087_7df0])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, c| {
             world(e);
@@ -1195,7 +1182,6 @@ fn main_object_constructor() {
     Diff::new(entry!(0x0086c160, unit::main_main(Ptr, u32, u32) -> Ptr))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0087_7d80, 0x0087_7df0])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, c| {
             world(e);
@@ -1845,7 +1831,6 @@ fn idle_main_destructor() {
         Diff::new(entry!(0x0086c880, unit::fn_0086c880(Ptr)))
             .family(&main_unit::MAIN)
             .family(&leaf::LEAVES)
-            .translation_calls_plainly(&[0x0087_7b40, 0x0087_7b60, 0x0087_7df0])
             .setup(move |e, _| {
                 world(e);
                 e.mem.set_u32(ANSWER, 0);
@@ -2542,7 +2527,6 @@ fn idle_frame_update() {
                 0x0044_ddc0,
                 0x0055_9450,
             ])
-            .translation_calls_plainly(&[0x0086_a830])
             .setup(move |e, _| {
                 world(e);
                 e.mem.set_u32(ANSWER, 0);
@@ -3221,7 +3205,6 @@ fn main_p2_arrays() {
     ))
     .family(&main_unit::MAIN)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0087_7e10, 0x0087_7e50])
     .inputs(&[Input::Word, Input::Of(&[0, 1])])
     .setup(|e, c| {
         p2_world(e);
@@ -3239,7 +3222,6 @@ fn main_p2_arrays() {
     ))
     .family(&main_unit::MAIN)
     .family(&leaf::LEAVES)
-    .translation_calls_plainly(&[0x0087_7e50])
     .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 4]), Input::Word])
     .max_cases(64)
     .setup(|e, c| {
@@ -3292,7 +3274,6 @@ fn main_p2_frame_helpers() {
     Diff::new(entry!(0x0087_0610, main_p2::fn_00870610(Ptr)))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0087_0680])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             p2_world(e);
@@ -3351,7 +3332,6 @@ fn main_p2_frame_helpers() {
     Diff::new(entry!(0x0087_2570, main_p2::fn_00872570(u8) -> u8))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0087_2780])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             p2_world(e);
@@ -3365,7 +3345,6 @@ fn main_p2_frame_helpers() {
     Diff::new(entry!(0x0087_2780, main_p2::fn_00872780(Ptr) -> u8))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0087_27b0])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             p2_world(e);
@@ -3414,7 +3393,6 @@ fn main_p2_teardown() {
     Diff::new(entry!(0x0087_74a0, main_p2::fn_008774a0(Ptr, u8)))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0087_7700, 0x0087_76e0])
         .inputs(&[Input::Word, Input::Of(&[0, 1])])
         .setup(|e, c| {
             p2_world(e);
@@ -3466,7 +3444,6 @@ fn main_p2_queues() {
     Diff::new(entry!(0x0087_7a80, main_p2::fn_00877a80(Ptr, u32) -> Ptr))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0087_7d80, 0x0087_7df0])
         .inputs(&[Input::Word, Input::Word])
         .max_cases(64)
         .setup(|e, c| {
@@ -3478,7 +3455,6 @@ fn main_p2_queues() {
     Diff::new(entry!(0x0087_7ac0, main_p2::fn_00877ac0(Ptr)))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0087_7b40, 0x0087_7b60])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             p2_world(e);
@@ -3489,7 +3465,6 @@ fn main_p2_queues() {
     Diff::new(entry!(0x0087_7b40, main_p2::fn_00877b40(Ptr)))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0087_7b60])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             p2_world(e);
@@ -3500,7 +3475,6 @@ fn main_p2_queues() {
     Diff::new(entry!(0x0087_7b80, main_p2::fn_00877b80(Ptr, u32) -> Ptr))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0087_7b40, 0x0087_7b60])
         .inputs(&[Input::Word, Input::Of(&[0, 1])])
         .setup(|e, c| {
             p2_world(e);
@@ -3511,7 +3485,6 @@ fn main_p2_queues() {
     Diff::new(entry!(0x0087_7bb0, main_p2::fn_00877bb0(Ptr, u32) -> Ptr))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0087_7b60])
         .inputs(&[Input::Word, Input::Of(&[0, 1])])
         .setup(|e, c| {
             p2_world(e);
@@ -3522,7 +3495,6 @@ fn main_p2_queues() {
     Diff::new(entry!(0x0087_7be0, main_p2::fn_00877be0(Ptr, u32) -> bool))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0087_7db0])
         .inputs(&[Input::Word, Input::Word])
         .max_cases(64)
         .setup(|e, c| {
@@ -3562,7 +3534,6 @@ fn main_p2_queues() {
     Diff::new(entry!(0x0087_7d50, main_p2::fn_00877d50(Ptr, u32) -> Ptr))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0087_7ac0, 0x0087_7b40, 0x0087_7b60])
         .inputs(&[Input::Word, Input::Of(&[0, 1])])
         .setup(|e, c| {
             p2_world(e);
@@ -3573,7 +3544,6 @@ fn main_p2_queues() {
     Diff::new(entry!(0x0087_7d80, main_p2::fn_00877d80(Ptr) -> Ptr))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0087_7df0])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             p2_world(e);
@@ -3616,7 +3586,6 @@ fn main_p2_draw() {
     Diff::new(entry!(0x0087_06b0, main_p2::fn_008706b0(Ptr, u32, u8, u8)))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0087_0770, 0x0087_0790])
         .inputs(&[Input::Word, Input::Word, Input::Flag, Input::Flag])
         .max_cases(16)
         .setup(|e, c| {
@@ -3633,7 +3602,6 @@ fn main_p2_draw() {
     Diff::new(entry!(0x0087_06b0, main_p2::fn_008706b0(Ptr, u32, u8, u8)))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0087_0770, 0x0087_0790, 0x0087_07c0, 0x0087_09f0])
         .inputs(&[Input::Word, Input::Word, Input::Word, Input::Word])
         .max_cases(4)
         .setup(|e, _| {
@@ -3652,7 +3620,6 @@ fn main_p2_draw() {
         Diff::new(entry!(0x0087_07c0, main_p2::fn_008707c0(Ptr, u32, u8)))
             .family(&main_unit::MAIN)
             .family(&leaf::LEAVES)
-            .translation_calls_plainly(&[0x0087_09f0])
             .inputs(&[Input::Word, Input::Word, Input::Flag])
             .max_cases(16)
             .setup(move |e, c| {
@@ -3669,7 +3636,6 @@ fn main_p2_draw() {
         Diff::new(entry!(0x0087_0a00, main_p2::fn_00870a00(Ptr, u32, u8)))
             .family(&main_unit::MAIN)
             .family(&leaf::LEAVES)
-            .translation_calls_plainly(&[0x0087_09f0])
             .inputs(&[Input::Word, Input::Word, Input::Word])
             .max_cases(16)
             .setup(move |e, c| {
@@ -3683,7 +3649,6 @@ fn main_p2_draw() {
     Diff::new(entry!(0x0087_2940, main_p2::fn_00872940(Ptr, u32)))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0087_09f0])
         .inputs(&[Input::Word, Input::Word])
         .max_cases(8)
         .setup(|e, c| {
@@ -3840,7 +3805,6 @@ fn main_p2_world_pass() {
     Diff::new(entry!(0x0087_61e0, main_p2::fn_008761e0(Ptr, u32, u32)))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0087_6810])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .max_cases(8)
         .setup(|e, c| {
@@ -3867,7 +3831,6 @@ fn main_p2_setup() {
     Diff::new(entry!(0x0087_2e00, main_p2::fn_00872e00(Ptr) -> Ptr))
         .family(&main_unit::MAIN)
         .family(&leaf::LEAVES)
-        .translation_calls_plainly(&[0x0087_2ea0])
         .inputs(&[Input::Word])
         .setup(|e, _| {
             p2_world(e);
@@ -3878,7 +3841,6 @@ fn main_p2_setup() {
     Diff::new(entry!(0x0087_2f00, main_p2::bs_fade_node_culler_scalar_deleting_destructor(Ptr, u32) -> Ptr))
  .family(&main_unit::MAIN)
  .family(&leaf::LEAVES)
- .translation_calls_plainly(&[0x0087_2f30])
  .inputs(&[Input::Word, Input::Of(&[0, 1])])
  .setup(|e, c| {
  p2_world(e);

@@ -1071,7 +1071,6 @@ fn process_reference_destructed() {
     .goes_by_address(&[0x0040_3d30, 0x0067_8610])
     .ignore_calls(FORGET_IN_PLACE)
     // The actors close to the player, which the translation calls as a Rust function.
-    .translation_calls_plainly(&[0x0096_e6f0])
     .max_cases(160)
     .inputs(&forget_inputs())
     .setup(|e, case| {

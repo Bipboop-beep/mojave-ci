@@ -658,9 +658,9 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         )
     );
     typed_call!(
-        crate::cell_refs::FAMILY,
+        crate::game_update::FAMILY,
         0x0045_3720,
-        crate::cell_refs::tes::fn_00453720(e)
+        crate::game_update::tes_cells::collision_listener(e)
     );
     typed_call!(
         crate::scene::FAMILY,

@@ -1277,7 +1277,6 @@ mod convex_list_shape {
     fn allocate_and_construct_makes_a_0x14_byte_shape() {
         Diff::new(entry!(0x00cc_f890, list::fn_00ccf890() -> Ptr))
             .hk()
-            .translation_calls_plainly(&[0x00cc_f7c0])
             .setup(|e, _| {
                 e.register(OPERATOR_NEW, |e, a| answer(e.mem.alloc(a[0])));
                 e.register(BASE_CONSTRUCT, nothing);
@@ -1428,7 +1427,6 @@ mod convex_list_shape {
             list::bhk_convex_list_shape_create_clone(Ptr, u32) -> Ptr
         ))
         .hk()
-        .translation_calls_plainly(&[0x00cc_f7c0])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             mark_scope(e);
@@ -1496,7 +1494,6 @@ mod convex_list_shape {
             list::bhk_convex_list_shape_link(Ptr, u32)
         ))
         .hk()
-        .translation_calls_plainly(&[0x00cc_fa00, 0x00cc_fd40])
         .inputs(&[Input::Of(&[0, 1, 0x100])])
         .setup(|e, c| {
             let (this, _, _) = shape(e, 2);
@@ -1718,7 +1715,6 @@ mod convex_list_shape {
         ))
         .hk()
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Word])
-        .translation_calls_plainly(&[0x00cc_e290])
         .setup(|e, c| {
             mark_scope(e);
             install_allocator(e);
@@ -1925,7 +1921,6 @@ mod convex_transform_shape {
     fn allocate_and_construct_makes_a_0x14_byte_shape() {
         Diff::new(entry!(0x00cc_ea70, tf::fn_00ccea70() -> Ptr))
             .hk()
-            .translation_calls_plainly(&[0x00cc_e990])
             .setup(|e, _| {
                 e.register(OPERATOR_NEW, |e, a| answer(e.mem.alloc(a[0])));
                 e.register(BASE_CONSTRUCT, nothing);
@@ -2106,7 +2101,6 @@ mod convex_transform_shape {
             tf::bhk_convex_transform_shape_create_clone(Ptr, u32) -> Ptr
         ))
         .hk()
-        .translation_calls_plainly(&[0x00cc_ea70, 0x00cc_e990])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             let word = scope_word(e);
@@ -2131,7 +2125,6 @@ mod convex_transform_shape {
             tf::bhk_convex_transform_shape_create_cinfo(Ptr, Ptr) -> u32
         ))
         .hk()
-        .translation_calls_plainly(&[0x00cc_ea00])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             let word = scope_word(e);
@@ -2212,7 +2205,6 @@ mod convex_transform_shape {
             tf::bhk_convex_transform_shape_link(Ptr, u32)
         ))
         .hk()
-        .translation_calls_plainly(&[0x00cc_f060])
         .inputs(&[Input::Of(&[0, 1, 0x100])])
         .setup(|e, c| {
             let word = scope_word(e);
@@ -2529,7 +2521,6 @@ mod convex_vertices_shape {
     fn allocate_and_construct_makes_a_0x14_byte_shape() {
         Diff::new(entry!(0x00cc_dd00, cv::fn_00ccdd00() -> Ptr))
             .hk()
-            .translation_calls_plainly(&[0x00cc_dc40])
             .setup(|e, _| {
                 e.register(OPERATOR_NEW, |e, a| answer(e.mem.alloc(a[0])));
                 e.register(BASE_CONSTRUCT, nothing);
@@ -2547,7 +2538,6 @@ mod convex_vertices_shape {
             cv::bhk_convex_vertices_shape_copy_members(Ptr, u32, u32)
         ))
         .hk()
-        .translation_calls_plainly(&[0x00cc_dc90])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             e.register(SHAPE_COPY_MEMBERS, nothing);
@@ -2613,7 +2603,6 @@ mod convex_vertices_shape {
             cv::bhk_convex_vertices_shape_create_clone(Ptr, u32) -> Ptr
         ))
         .hk()
-        .translation_calls_plainly(&[0x00cc_dd00, 0x00cc_dc40])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             let word = scope_word(e);
@@ -2764,7 +2753,6 @@ mod convex_vertices_shape {
             cv::bhk_convex_vertices_shape_create_cinfo(Ptr, Ptr) -> u32
         ))
         .hk()
-        .translation_calls_plainly(&[0x00cc_e010])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             let word = scope_word(e);
@@ -2900,7 +2888,6 @@ mod convex_vertices_shape {
             cv::bhk_convex_vertices_shape_build_display_geometry(Ptr, u32, u32)
         ))
         .hk()
-        .translation_calls_plainly(&[0x00cc_e5e0, 0x00cc_e530])
         .inputs(&[Input::Of(&[0]), Input::Word, Input::Word])
         .setup(|e, c| {
             let word = scope_word(e);
@@ -2921,7 +2908,6 @@ mod convex_vertices_shape {
             cv::bhk_convex_vertices_shape_kill_cinfo(Ptr, u32)
         ))
         .hk()
-        .translation_calls_plainly(&[0x00cc_e290])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Word])
         .setup(|e, c| {
             let word = scope_word(e);

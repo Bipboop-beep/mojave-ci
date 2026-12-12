@@ -696,7 +696,6 @@ mod point_collector {
             pc::bhk_character_point_collector_handle_collisions(Ptr<BhkCharacterPointCollector>)
         ))
         .goes_by_address(&[0x00cd_3290])
-        .translation_calls_plainly(&[0x00cd_3290])
         .setup(|e, _| {
             let collector = world(e);
             let t = collector.addr();
@@ -759,7 +758,6 @@ mod point_collector {
         ))
         .inputs(&[Input::Of(&[0, 1])])
         .goes_by_address(&[0x00cd_3490])
-        .translation_calls_plainly(&[0x00cd_3490])
         .setup(|e, c| {
             let collector = world(e);
             let t = collector.addr();
@@ -850,7 +848,6 @@ mod point_collector {
         ))
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .goes_by_address(&[0x00cd_3080])
-        .translation_calls_plainly(&[0x00cd_3080])
         .setup(|e, c| vec![add_engine(e, c.word(0)), EVENT])
         .run()
         .assert_same();
@@ -1117,7 +1114,6 @@ mod capsule_shape {
             cs::bhk_capsule_shape_create_clone(Ptr<cs::BhkCapsuleShape>, Ptr) -> Ptr
         ))
         .goes_by_address(&[0x00ca_ae30])
-        .translation_calls_plainly(&[0x00ca_ae30])
         .setup(|e, _| {
             data(e);
             e.register(CLONE_LOCK, nothing);
@@ -1140,7 +1136,6 @@ mod capsule_shape {
         ))
         .inputs(&[Input::Of(&[0, 1])])
         .goes_by_address(&[0x00ca_ade0])
-        .translation_calls_plainly(&[0x00ca_ade0])
         .setup(|e, c| {
             data(e);
             e.register_double(MEMORY_ALLOCATE, |e, a| e.mem.alloc(a[1]).into_ret());
@@ -1296,7 +1291,6 @@ mod capsule_shape {
         ))
         .inputs(&[Input::F32])
         .goes_by_address(&[0x00ca_b0e0])
-        .translation_calls_plainly(&[0x00ca_b0e0])
         .setup(|e, c| {
             data(e);
             e.register(OBJECT_CONSTRUCT, nothing);
@@ -1326,7 +1320,6 @@ mod capsule_shape {
             )
         ))
         .goes_by_address(&[0x00ca_b0e0])
-        .translation_calls_plainly(&[0x00ca_b0e0])
         .setup(|e, _| {
             data(e);
             install_allocator(e);

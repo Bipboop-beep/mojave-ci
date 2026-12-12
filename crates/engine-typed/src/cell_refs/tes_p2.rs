@@ -273,9 +273,9 @@ pub fn tes_init_models_to_load(e: &mut Engine, this: Ptr<TES>, mode: u32) {
                 }
                 if cell != 0 && !e.call(0x0045_0fb0, &args![cell]).bool() {
                     counted = counted.wrapping_add(typed_call!(
-                        crate::cell_refs::FAMILY,
+                        crate::game_update::FAMILY,
                         0x0045_4400,
-                        crate::cell_refs::tes::fn_00454400(e, crate::word_as(cell))
+                        crate::game_update::tes_cells::reference_count(e, crate::word_as(cell))
                     ));
                 }
             }
@@ -594,9 +594,14 @@ pub fn tes_set_world_space(e: &mut Engine, this: Ptr<TES>, world_space: Ptr) {
         }
         let old = e.get(this, TES::pWorldSpace);
         let mut unloaded = engine_core::abi::RetVal::into_ret(typed_call!(
-            crate::cell_refs::FAMILY,
+            crate::game_update::FAMILY,
             0x0045_5200,
-            crate::cell_refs::tes::fn_00455200(e, crate::word_as(this), 1u8, crate::word_as(old))
+            crate::game_update::tes_buffers::unload_exteriors(
+                e,
+                crate::word_as(this),
+                1u8,
+                crate::word_as(old)
+            )
         ))
         .u32();
         if typed_call!(
@@ -607,18 +612,22 @@ pub fn tes_set_world_space(e: &mut Engine, this: Ptr<TES>, world_space: Ptr) {
         {
             unloaded = unloaded.wrapping_add(
                 engine_core::abi::RetVal::into_ret(typed_call!(
-                    crate::cell_refs::FAMILY,
+                    crate::game_update::FAMILY,
                     0x0045_4d50,
-                    crate::cell_refs::tes::fn_00454d50(e, crate::word_as(this), 1u8)
+                    crate::game_update::tes_buffers::unload_interiors(e, crate::word_as(this), 1u8)
                 ))
                 .u32(),
             );
         }
         if unloaded != 0 {
             typed_call!(
-                crate::cell_refs::FAMILY,
+                crate::game_update::FAMILY,
                 0x0045_2490,
-                crate::cell_refs::tes::tes_clean_up_unused_textures(e, crate::word_as(this), 0u8)
+                crate::game_update::tes_cells::clean_up_unused_textures(
+                    e,
+                    crate::word_as(this),
+                    0u8
+                )
             );
         }
     }
@@ -650,9 +659,9 @@ pub fn tes_set_world_space(e: &mut Engine, this: Ptr<TES>, world_space: Ptr) {
     );
 
     let flag = typed_call!(
-        crate::cell_refs::FAMILY,
+        crate::game_update::FAMILY,
         0x0045_4b50,
-        crate::cell_refs::tes::fn_00454b50(e, crate::word_as(world_space))
+        crate::game_update::tes_cells::world_location_name(e, crate::word_as(world_space))
     );
     let tes_object: u32 = e.global(TES_OBJECT);
     if e.mem.i8(flag) != 0 {
@@ -680,9 +689,12 @@ pub fn tes_set_world_space(e: &mut Engine, this: Ptr<TES>, world_space: Ptr) {
                     )
                 );
                 let name = typed_call!(
-                    crate::cell_refs::FAMILY,
+                    crate::game_update::FAMILY,
                     0x0045_4b50,
-                    crate::cell_refs::tes::fn_00454b50(e, crate::word_as(world_space))
+                    crate::game_update::tes_cells::world_location_name(
+                        e,
+                        crate::word_as(world_space)
+                    )
                 );
                 typed_call!(
                     crate::cell_refs::FAMILY,

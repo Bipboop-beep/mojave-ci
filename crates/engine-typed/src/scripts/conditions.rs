@@ -2129,9 +2129,9 @@ pub fn script_get_quest_running_condition_function(
     set_result(e, result, 0.0);
     if !quest.is_null()
         && typed_call!(
-            crate::cell_refs::FAMILY,
+            crate::game_update::FAMILY,
             0x0045_5620,
-            crate::cell_refs::tes::fn_00455620(e, crate::word_as(quest))
+            crate::game_update::scripts::quest_running(e, crate::word_as(quest))
         )
     {
         set_result(e, result, 1.0);
