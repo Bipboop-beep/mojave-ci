@@ -262,7 +262,11 @@ fn impact_world(e: &mut Engine, case: &Case) -> Vec<u32> {
     e.mem.set_u8(made + 4, 1);
     set_answer(e, MADE, made);
     e.mem.set_u32(AUDIO, 0x7800);
-    e.mem.set_u32(IMPACT_DEFAULT_SOURCE, 0x7600);
+    const IMPACT_DATA: u32 = 0x24c;
+    let default_source = e.mem.alloc(IMPACT_DATA + 4);
+    let source = e.mem.alloc(IMPACT_DATA + 4);
+    e.mem.set_u32(source + IMPACT_DATA, 0x7400);
+    e.mem.set_u32(IMPACT_DEFAULT_SOURCE, default_source);
     for (at, value) in (0u32..).step_by(4).zip([1.0f32, 2.0, 3.0]) {
         e.mem.set_f32(SCALE_VECTOR + at, value);
     }
@@ -276,7 +280,7 @@ fn impact_world(e: &mut Engine, case: &Case) -> Vec<u32> {
         .set_f32(hit + 0x38, if variant == 4 { 1000.0 } else { 100.0 });
     e.mem.set_f32(hit + 0x3c, 20.0);
     match variant {
-        0 | 4 => e.mem.set_u32(hit + 0x30, 0x7500),
+        0 | 4 => e.mem.set_u32(hit + 0x30, source),
         1 => e.mem.set_u32(hit, target),
         2 => {
             e.mem.set_u32(hit, target);

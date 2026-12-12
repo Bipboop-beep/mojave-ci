@@ -22235,6 +22235,7 @@ fn havok_env_zone_entry_add_target() {
     .hk()
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0053_8f40])
+    .goes_by_address(&[0x006e_cd40])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .max_cases(40)
     .setup(|e, c| {
@@ -22269,6 +22270,7 @@ fn havok_env_zone_entry_add_target_derived() {
     .hk()
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0053_8f40])
+    .goes_by_address(&[0x006e_cd40])
     .inputs(&[Input::Word, Input::Word, Input::Word])
     .max_cases(40)
     .setup(|e, c| {
@@ -23049,6 +23051,7 @@ fn havok_env_camera_caster_pick() {
         0x008c_71b0,
         0x0093_06d0,
     ])
+    .goes_by_address(&[0x0056_09f0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0, 1]),
@@ -24018,6 +24021,7 @@ fn havok_env_decal_cast_target() {
         0x004a_e6c0,
         0x00a2_9680,
     ])
+    .goes_by_address(&[0x0056_09f0])
     .inputs(&[Input::Word, Input::Word, Input::F32])
     .max_cases(20)
     .setup(|e, c| {
@@ -24332,6 +24336,7 @@ fn havok_env_process_damage_queue() {
         0x0063_f7b0,
         0x008c_7aa0,
     ])
+    .goes_by_address(&[0x0047_7ba0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_cases(10)
     .setup(|e, c| {
@@ -24440,6 +24445,7 @@ fn havok_env_contact_damage() {
         0x0063_3c90,
         0x0066_b0d0,
     ])
+    .goes_by_address(&[0x0045_2370, 0x0047_7ba0])
     .inputs(&[Input::F32, Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .max_cases(20)
     .setup(|e, c| {
@@ -27023,14 +27029,15 @@ fn havok_rigid_body_ctor_fixed_motion() {
             // The motion type, enabled, a shape key level, and no shape or held object.
             e.mem.set_u8(cinfo + 0xb4, c.word(0) as u8);
             e.mem.set_u8(cinfo + 0xb5, 1);
+            e.mem.set_u8(cinfo + 0xb6, 0x81);
             e.mem.set_u8(cinfo + 0xb7, c.word(2) as u8);
             e.mem.set_u8(cinfo + 0xba, c.word(3) as u8);
             e.mem.set_u32(cinfo + 0x08, 0);
             e.mem.set_u32(cinfo + 0x04, 0);
             e.mem.set_u32(cinfo + 0xb0, c.word(4));
+            motion_construct_double(e, 0x00d1_e160);
             for address in [
                 0x00c9_cce0,
-                0x00d1_e160,
                 0x00ca_9360,
                 0x00cb_1600,
                 0x00cc_01c0,
@@ -27135,13 +27142,8 @@ fn havok_rigid_body_clone() {
             e.register_double(0x0079_0014, |_, _| Ret::default());
             e.mem.set_u32(this + 0xe0, motion);
             // The cinfo constructor and the callees of the new body's construction.
-            for address in [
-                0x00c9_cce0,
-                0x00d1_e160,
-                0x00ca_9360,
-                0x00d2_1960,
-                0x00cb_0c10,
-            ] {
+            motion_construct_double(e, 0x00d1_e160);
+            for address in [0x00c9_cce0, 0x00ca_9360, 0x00d2_1960, 0x00cb_0c10] {
                 e.register_double(address, |_, _| Ret::default());
             }
             e.register_double(0x00c8_6430, |_, _| ret_f(1.0));

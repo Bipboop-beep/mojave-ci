@@ -2621,6 +2621,7 @@ fn animation_object_sequence_length() {
         anim_object::sequence_length(Ptr<_>) -> f32
     ))
     .family(&animation::ANIMATION)
+    .goes_by_address(&[0x0050_8100, 0x0075_9450])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.register(0x0075_9450, begin_time);

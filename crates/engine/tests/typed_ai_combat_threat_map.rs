@@ -791,6 +791,7 @@ fn threat_linear_velocity_all_paths() {
     .ctm()
     // `actor_frame::process_char_controller` (`008d8480`) reads `+0x138` in place on the typed side.
     .ignore_calls(&[0x0055_9450])
+    .goes_by_address(&[0x0043_5dd0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]),
         Input::Of(&[0, 1]), // process uses char_controller fast-path 0x008d8480 vs vcall
@@ -1093,6 +1094,7 @@ fn resolve_map_lifecycle_and_expiry() {
         combat_threat_map::remove_expired(Ptr<combat_threat_map::CombatThreatMap>)
     ))
     .ctm()
+    .goes_by_address(&[0x0043_5dd0])
     .inputs(&[Input::Of(&[0, 3])])
     .setup(|e, c| {
         base_world(e, c.word(0));
@@ -1161,6 +1163,7 @@ fn filtering_and_adding_threats() {
         combat_threat_map::add_threat_from_ref(Ptr<combat_threat_map::CombatThreatMap>, Ptr)
     ))
     .ctm()
+    .goes_by_address(&[0x004f_d3c0])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]),
@@ -1275,6 +1278,7 @@ fn map_queries_and_save_load() {
         ) -> f32
     ))
     .ctm()
+    .goes_by_address(&[0x0043_5dd0])
     .control_words(&ROUNDING_BY_THREAD)
     .float_sweep(16)
     .inputs(&[

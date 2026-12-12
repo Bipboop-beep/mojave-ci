@@ -468,7 +468,8 @@ fn world(e: &mut Engine, seed: u32) -> World {
         .set_u32(cached + 0x44, r.pick(&[0, 0x1000_0000, 0xffff_ffff, 8]));
     e.mem.set_u32(process + 0x2c, r.pick(&[cached, cached, 0]));
     e.mem.set_u32(process + 0x28, r.pick(&[0, 1, 3]));
-    let item = e.mem.alloc(0x10);
+    const ITEM_SOUND: u32 = 0xc8;
+    let item = e.mem.alloc(ITEM_SOUND + 4);
     e.mem.set_u32(item + 8, 0x0600_0400);
     answer(e, process, 0x148, r.pick(&[item, item, 0]));
     let current = object(e, 0x10);
@@ -548,6 +549,7 @@ fn world(e: &mut Engine, seed: u32) -> World {
     // The pick-up sound: the cast's sounds and their names.
     let sound = object(e, 0x10);
     answer(e, sound, 0x130, 0x0600_0800);
+    e.mem.set_u32(item + ITEM_SOUND, sound);
     let cast = e.mem.alloc(0x10);
     e.mem.set_u32(cast + 4, r.pick(&[0, sound]));
     e.mem.set_u32(cast + 8, r.pick(&[0, sound]));
@@ -699,6 +701,8 @@ const BY_ADDRESS: &[u32] = &[
     0x0050_94b0,
     0x0056_8ab0,
     0x005d_43c0,
+    0x0044_59e0,
+    0x0067_0b30,
 ];
 
 /// The mover omits the empty debug function.

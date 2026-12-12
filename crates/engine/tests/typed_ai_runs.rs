@@ -581,6 +581,7 @@ fn summon_dispel_walks_the_effect_list() {
     .family(&AI)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x007d_f1d0, 0x0080_4210])
+    .goes_by_address(&[0x0068_a810])
     .inputs(&[Input::Of(&SUMMON_VARIANTS)])
     .setup(|e, case| {
         let variant = case.word(0);
@@ -1157,6 +1158,7 @@ fn the_three_sequences_call_their_steps_in_order() {
                 0x0097_84c0,
             ])
             .goes_by_address(&[0x008d_0600])
+            .goes_by_address(&[0x005c_42d0])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(move |e, case| {
                 sequence_world(e, case.word(0) != 0, jip);
@@ -1185,6 +1187,7 @@ fn the_three_sequences_call_their_steps_in_order() {
                 0x0096_d520,
                 0x0097_84c0,
             ])
+            .goes_by_address(&[0x005c_42d0])
             .inputs(&[Input::Of(&[0, 1])])
             .setup(move |e, case| {
                 sequence_world(e, case.word(0) != 0, jip);
@@ -1624,6 +1627,7 @@ fn object_byte_reads_the_objects_byte_between_two_empty_calls() {
     Diff::new(entry!(0x008c_ffa0, run_008cfbc0::object_byte(Ptr) -> u8))
         .family(&AI)
         .goes_by_address(&[0x0062_0b80, 0x00a2_9680])
+        .goes_by_address(&[0x0056_09f0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let object = e.mem.alloc(0xc);
@@ -1672,6 +1676,7 @@ fn ray_walks_the_node_tree_and_scales_the_distance() {
     .family(&leaf::LEAVES)
     .goes_by_address(ray::CALLEES)
     .goes_by_address(&[0x0046_1130, 0x0062_0b80])
+    .goes_by_address(&[0x0056_09f0])
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 16, 32, 64, 128, 256, 512,
     ])])
@@ -2382,8 +2387,11 @@ fn hit_actor_attaches_the_arrow_to_the_bone() {
             let this = slots_object(e, 0xc8, ARROW_SLOTS);
             let record = e.mem.alloc(0x54);
             e.mem.set_u32(this + ARROW_COLLISION, record);
-            e.register(ARROW_SLOTS + 0x1d0, |_, _| Ret {
-                eax: 0x3d00,
+            const SCALE: u32 = 0x64;
+            let node = e.mem.alloc(SCALE + 4);
+            e.mem.set_f32(node + SCALE, 3.0);
+            e.register_double(ARROW_SLOTS + 0x1d0, move |_, _| Ret {
+                eax: node,
                 ..Ret::default()
             });
             e.register(ARROW_SLOTS + 0x2a0, |_, _| Ret::default());
@@ -2896,6 +2904,7 @@ fn place_controller_builds_or_places_the_controller() {
         0x00c6_de10,
         0x00c7_0c90,
     ])
+    .goes_by_address(&[0x0052_5420])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1]), Input::F32])
     .setup(|e, case| {
         map_controller_data(e);
@@ -3330,6 +3339,7 @@ fn hit_target_records_lodges_or_drops_the_arrow() {
         0x006f_a820,
         0x00a5_9c60,
     ])
+    .goes_by_address(&[0x0056_09f0, 0x005d_43c0])
     .inputs(&[Input::Of(&HIT_VARIANTS)])
     .max_cases(32)
     .setup(|e, case| {
@@ -3654,6 +3664,7 @@ fn revert_frees_the_record_on_the_test() {
             0x0048_3710,
             0x0057_1b50,
         ])
+        .goes_by_address(&[0x0055_f5b0])
         .inputs(&[Input::Of(&[0, 1]), Input::Word])
         .setup(|e, case| {
             e.map(0x011d_e000, 0x1000);
@@ -3820,6 +3831,16 @@ fn init_load_game_resolves_the_saved_ids() {
     .assert_same();
 }
 
+fn arrow_save_version(e: &mut Engine, version: u8) {
+    const SAVE_GAME: u32 = 0x011d_e45c;
+    const VERSION: u32 = 0x80;
+    const RECORD: u32 = 0x84;
+    let game = e.mem.alloc(RECORD + 4);
+    e.mem.set_u8(game + VERSION, version);
+    e.mem.set_u32(game + RECORD, 0);
+    e.mem.set_u32(SAVE_GAME, game);
+}
+
 #[test]
 fn finish_init_load_game_defers_finishes_or_drops() {
     Diff::new(entry!(
@@ -3840,7 +3861,7 @@ fn finish_init_load_game_defers_finishes_or_drops() {
     .setup(|e, case| {
         e.map(0x011d_e000, 0x2000);
         e.map(0x0101_2000, 0x1000);
-        e.mem.set_u32(0x011d_e45c, 0x5a1e);
+        arrow_save_version(e, if case.word(0) & 0x40 != 0 { 0x55 } else { 0x1f });
         e.mem.set_u32(0x011d_fc9c, 0x42);
         let variant = case.word(0);
         let this = slots_object(e, 0xc8, 0x7600_0000);
@@ -3893,10 +3914,10 @@ fn finish_init_load_game_defers_finishes_or_drops() {
 
 /// The arrow's data for the save functions: the save/load game word, the debug byte's setting
 /// and the identity rotation.
-fn map_save_data(e: &mut Engine, debug: bool) {
+fn map_save_data(e: &mut Engine, debug: bool, version: u8) {
     e.map(0x011a_0000, 0x50000);
     e.map(0x011d_e000, 0x2000);
-    e.mem.set_u32(0x011d_e45c, 0x5a1e);
+    arrow_save_version(e, version);
     for i in 0..9 {
         let value = if i % 4 == 0 { 1.0f32 } else { 0.0 };
         e.mem.set_f32(0x011a_9448 + 4 * i, value);
@@ -3922,7 +3943,11 @@ fn get_save_size_counts_the_saved_bytes() {
     .inputs(&[Input::Of(&VARIANTS), Input::Word])
     .setup(|e, case| {
         let variant = case.word(0);
-        map_save_data(e, variant & 4 != 0);
+        map_save_data(
+            e,
+            variant & 4 != 0,
+            if variant & 2 != 0 { 0x55 } else { 0x4f },
+        );
         e.register(0x0055_e730, |_, _| Ret {
             eax: 0xff,
             ..Ret::default()
@@ -3963,7 +3988,7 @@ fn save_game_writes_the_arrow() {
         .inputs(&[Input::Of(&VARIANTS), Input::Word])
         .setup(|e, case| {
             let variant = case.word(0);
-            map_save_data(e, variant & 2 != 0);
+            map_save_data(e, variant & 2 != 0, 0x55);
             e.register(0x0055_e940, |_, _| Ret::default());
             e.register_double(0x0086_2110, move |_, _| Ret {
                 eax: u32::from(variant & 1 != 0),
@@ -4049,7 +4074,7 @@ fn load_game_reads_the_arrow_back() {
         .inputs(&[Input::Of(&VARIANTS), Input::Word, Input::Word])
         .setup(|e, case| {
             let variant = case.word(0);
-            map_save_data(e, false);
+            map_save_data(e, false, if variant & 2 != 0 { 0x55 } else { 0x1f });
             e.register(0x0055_ec40, |_, _| Ret::default());
             e.register(0x0085_7bd0, |_, _| Ret::default());
             e.register(0x004f_0180, |_, _| Ret::default());

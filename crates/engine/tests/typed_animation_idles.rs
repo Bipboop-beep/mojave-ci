@@ -149,10 +149,7 @@ pub const LOAD_IDLE_KF_ANSWER: u32 = CTRL + 0x24; // the idle path's
 pub const IDLE_SEQUENCE_ANSWER: u32 = CTRL + 0x30; // Animation::IdleSequence's
 pub const USES_BLOCKS_ANSWER: u32 = CTRL + 0x34; // the save's block test
 pub const FORM_ID_FOUND: u32 = CTRL + 0x38; // the load form id's found byte
-pub const RECORD_ANSWER: u32 = CTRL + 0x44; // the record being written or read
-pub const BYTE_80_ANSWER: u32 = CTRL + 0x48; // the byte at +0x80 of the save
 pub const IDLE_FORM_BYTE_ANSWER: u32 = CTRL + 0x4c;
-pub const IDLE_FORM_WORD_ANSWER: u32 = CTRL + 0x50;
 pub const IDLE_SET_ACTOR_ANSWER: u32 = CTRL + 0x54;
 pub const HELD_ANSWER: u32 = CTRL + 0x58; // the process's held object
 /// The globals the idle runtime reads: the data handler, the model loader, the save and load
@@ -456,10 +453,6 @@ pub fn runtime_stand_ins(e: &mut Engine) {
     e.register(0x005f_f770, |e, a| {
         log_call(e, 0x005f_f770, a);
         ret(e.mem.u32(IDLE_FORM_BYTE_ANSWER))
-    });
-    e.register(0x004d_8a00, |e, a| {
-        log_call(e, 0x004d_8a00, a);
-        ret(e.mem.u32(IDLE_FORM_WORD_ANSWER))
     });
     e.register(0x008d_7dc0, |e, a| {
         log_call(e, 0x008d_7dc0, a);

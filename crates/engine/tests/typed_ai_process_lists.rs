@@ -1170,6 +1170,7 @@ fn detection_world(e: &mut Engine, seed: u32) -> u32 {
 fn process_lists_detection_pass() {
     Diff::new(entry!(0x0096_c330, process_lists::detection_pass(Ptr<_>)))
         .detection()
+        .goes_by_address(&[0x005d_43c0])
         .inputs(&[Input::Of(&SEEDS)])
         .setup(|e, case| vec![detection_world(e, case.word(0))])
         .run()
@@ -1245,6 +1246,7 @@ fn detection_record_world(e: &mut Engine, scenario: u32) -> u32 {
 fn detection_reads_the_players_acquire_record() {
     Diff::new(entry!(0x0096_c330, process_lists::detection_pass(Ptr<_>)))
         .detection()
+        .goes_by_address(&[0x005d_43c0])
         .inputs(&[Input::Of(&DETECTION_CASES)])
         .setup(|e, case| vec![detection_record_world(e, case.word(0))])
         .run()
@@ -1376,6 +1378,7 @@ fn process_lists_magic_pass_and_temp_list_followers() {
     ))
     .common()
     .ignore_calls(&[0x0041_ca90, 0x0068_15c0, 0x0072_6070])
+    .goes_by_address(&[0x005d_43c0])
     .inputs(&[Input::Of(&SEEDS)])
     .setup(|e, case| {
         let lists = world(e, case.word(0));
@@ -2500,6 +2503,7 @@ fn process_lists_p2_publish_calendar() {
             0x0086_7d20,
             0x00ad_8570,
         ])
+        .goes_by_address(&[0x005d_43c0])
         .inputs(&[Input::Of(&SEEDS[..16])])
         .setup(|e, case| {
             let lists = world(e, case.word(0));
@@ -2671,6 +2675,7 @@ fn process_lists_p2_crime_lists() {
     ))
     .common()
     .goes_by_address(&[0x0047_eb90])
+    .goes_by_address(&[0x005d_43c0])
     .inputs(&[
         Input::Of(&SEEDS[..16]),
         Input::Of(&[0, 0x3f00_0000, 0x4120_0000]),
@@ -3085,6 +3090,7 @@ fn process_lists_p2_combat_fatigue_and_followers() {
         process_lists::build_follower_list_recursive(Ptr, u32, u32)
     ))
     .common()
+    .goes_by_address(&[0x005d_43c0])
     .inputs(&[Input::Of(&SEEDS[..16])])
     .setup(|e, case| {
         let lists = world(e, case.word(0));
@@ -3106,6 +3112,7 @@ fn process_lists_p2_notice_and_owner() {
     ))
     .common()
     .ignore_calls(&[0x005d_43c0])
+    .goes_by_address(&[0x005d_43c0])
     .inputs(&[Input::Of(&SEEDS[..16]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         let lists = world(e, case.word(0));
@@ -3155,6 +3162,7 @@ fn process_lists_p2_process_slots() {
         process_lists::object_with_base_value(Ptr, u32) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0051_6bf0])
     .inputs(&[Input::Of(&SEEDS[..16]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         let lists = world(e, case.word(0));
@@ -3202,6 +3210,7 @@ fn process_lists_p2_process_slots() {
         0x006d_2c00,
         0x008d_6f30,
     ])
+    .goes_by_address(&[0x005d_43c0])
     .inputs(&[Input::Of(&SEEDS[..16]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         let lists = world(e, case.word(0));
@@ -3257,6 +3266,7 @@ fn process_lists_p2_update_package_targets() {
     ))
     .common()
     .ignore_calls(&[0x0071_7e50])
+    .goes_by_address(&[0x005d_43c0])
     .inputs(&[Input::Of(&SEEDS[..16])])
     .setup(|e, case| {
         let lists = world_at_the_game_lists(e, case.word(0));
@@ -3303,6 +3313,7 @@ fn process_lists_p2_change_process_level_temp_list() {
     .common()
     .ignore_calls(&[0x0093_1850])
     .goes_by_address(&[0x0042_16f0, 0x0048_4e60, 0x0070_5190])
+    .goes_by_address(&[0x005d_43c0])
     .inputs(&[Input::Of(&SEEDS[..24])])
     .setup(|e, case| {
         let lists = world(e, case.word(0));
@@ -3463,6 +3474,7 @@ fn process_lists_p2_effect_lists() {
     .common()
     .goes_by_address(&[0x004a_4460])
     .goes_by_address(&[0x004e_e8a0])
+    .goes_by_address(&[0x0041_fd00])
     .inputs(&[Input::Of(&SEEDS[..16])])
     .setup(|e, case| {
         let lists = effect_world(e, case.word(0));
@@ -3485,6 +3497,7 @@ fn process_lists_p2_effect_lists() {
         0x00ec_43fb,
     ])
     .goes_by_address(&[0x004e_e8a0, 0x0070_0300])
+    .goes_by_address(&[0x0041_fd00])
     .inputs(&[Input::Of(&SEEDS[..16])])
     .setup(|e, case| {
         let lists = effect_world(e, case.word(0));
@@ -4722,6 +4735,7 @@ fn process_lists_p3_resting_and_flush() {
     Diff::new(entry!(0x0097_64a0, process_lists::fn_009764a0(Ptr, u8) -> bool))
         .common()
         .goes_by_address(&[0x0042_e800])
+        .goes_by_address(&[0x005d_43c0])
         .inputs(&[Input::Of(&SEEDS[..8]), Input::Flag])
         .setup(|e, case| {
             let lists = world(e, case.word(0));
@@ -4867,6 +4881,7 @@ fn process_lists_p3_radiation() {
     Diff::new(entry!(0x0097_77a0, process_lists::fn_009777a0(Ptr)))
         .common()
         .goes_by_address(&[0x0042_2320, 0x0042_2450, 0x004b_9ba0, 0x006b_7f20])
+        .goes_by_address(&[0x005d_43c0])
         .inputs(&[Input::Of(&SEEDS[..8]), Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let lists = world(e, case.word(0));

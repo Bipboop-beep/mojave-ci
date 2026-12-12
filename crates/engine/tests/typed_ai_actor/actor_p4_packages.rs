@@ -469,6 +469,9 @@ const BY_ADDRESS: &[u32] = &[
     0x0062_96b0,
     0x0086_7da0,
     0x0057_15d0,
+    0x0044_1b00,
+    0x005d_43c0,
+    0x0067_0b30,
 ];
 
 /// The mover omits the empty debug function.

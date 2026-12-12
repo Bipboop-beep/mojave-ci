@@ -12,7 +12,6 @@
 //! logged with its words.
 
 use super::{block, dirty, log_call, ret, Runtime, CTRL, ROUNDING_BY_THREAD, ZERO_VECTOR};
-use engine_core::abi::Ret;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::animation::bs_group;
@@ -22,18 +21,14 @@ use engine_typed::animation::helpers::Animation;
 /// node's world translation and the INI collection's getter.
 const SEQUENCE_BASE_CONSTRUCT: u32 = 0x00a3_16a0;
 const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
-const SEQUENCE_BEGIN_TIME: u32 = 0x0075_9450;
-const SEQUENCE_END_TIME: u32 = 0x0050_8100;
-const NODE_WORLD_TRANSLATION: u32 = 0x0043_c490;
 const INI_COLLECTION_INSTANCE: u32 = 0x0044_f560;
 /// The play group's call (`00494740`), stood in by the runtime's world; the lip driver's start
 /// needs it to store the new sequence into slot 3, so this module re-registers it.
 /// The `Animation` fields the tail's tests touch: slot 3's sequence, the time, the lip time,
 /// the replay delays and the skip flags.
 const SLOT_3: u32 = 0xe0 + 3 * 4;
-/// The cells the begin and end times answer from (past the runtime's answer cells).
-const BEGIN_TIME_ANSWER: u32 = CTRL + 0x60;
-const END_TIME_ANSWER: u32 = CTRL + 0x64;
+const BEGIN_TIME: u32 = 0x2c;
+pub(super) const END_TIME: u32 = 0x30;
 
 /// The idle runtime's world with the tail's stand-ins registered.
 fn world_for(e: &mut Engine) {
@@ -47,24 +42,6 @@ fn world_for(e: &mut Engine) {
     e.register(MANAGER_ACTIVATE, |e, a| {
         log_call(e, MANAGER_ACTIVATE, a);
         ret(0)
-    });
-    e.register(SEQUENCE_BEGIN_TIME, |e, a| {
-        log_call(e, SEQUENCE_BEGIN_TIME, a);
-        Ret {
-            st0: f64::from(e.mem.f32(BEGIN_TIME_ANSWER)),
-            ..Ret::default()
-        }
-    });
-    e.register(SEQUENCE_END_TIME, |e, a| {
-        log_call(e, SEQUENCE_END_TIME, a);
-        Ret {
-            st0: e.mem.f64(END_TIME_ANSWER),
-            ..Ret::default()
-        }
-    });
-    e.register(NODE_WORLD_TRANSLATION, |e, a| {
-        log_call(e, NODE_WORLD_TRANSLATION, a);
-        ret(a[0] + 0x58)
     });
 }
 
@@ -307,8 +284,8 @@ fn playing_sequence(e: &mut Engine, case: u32) -> (u32, u32) {
     };
     let sequence = sequence_block(e);
     e.mem.set_u32(sequence + SEQUENCE_STATE, 1);
-    e.mem.set_f32(BEGIN_TIME_ANSWER, begin);
-    e.mem.set_f64(END_TIME_ANSWER, f64::from(end));
+    e.mem.set_f32(sequence + BEGIN_TIME, begin);
+    e.mem.set_f32(sequence + END_TIME, end);
     e.mem.set_u32(MILLISECONDS, millis);
     (sequence, weight.to_bits())
 }
@@ -345,14 +322,14 @@ fn lip_driver_starts_the_group_and_updates_the_new_sequence() {
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _case| {
             world_for(e);
-            e.mem.set_f32(BEGIN_TIME_ANSWER, 2.0);
             const LIP_KEY: u16 = 0xe1;
             const LIP_SLOT: u32 = 0x0119_9784;
             e.mem.set_u32(LIP_SLOT, 3);
             let this = super::animation_at(e);
             let group = block(e, 0x40, &[]);
             e.mem.set_u16(group + 0x10, LIP_KEY);
-            super::model_sequence(e, this, group);
+            let sequence = super::model_sequence(e, this, group);
+            e.mem.set_f32(sequence + BEGIN_TIME, 2.0);
             e.mem.set_f32(this + 0xd0, 1.5);
             vec![this, 0.25f32.to_bits()]
         })
@@ -396,8 +373,10 @@ fn the_managers_lip_driver_activates_an_inactive_sequence() {
         let sequence = sequence_block(e);
         let millis = [1000, 1, 16_777_217, u32::MAX][case.word(0) as usize];
         e.mem.set_u32(MILLISECONDS, millis);
-        e.mem
-            .set_f32(BEGIN_TIME_ANSWER, if millis == 1 { -0.001 } else { 2.0 });
+        e.mem.set_f32(
+            sequence + BEGIN_TIME,
+            if millis == 1 { -0.001 } else { 2.0 },
+        );
         vec![0.25f32.to_bits(), block(e, 0x80, &[]), sequence]
     })
     .run()

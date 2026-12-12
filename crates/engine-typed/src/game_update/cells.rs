@@ -3,8 +3,7 @@
 
 use super::{
     cell_frame, form_type, grid_side, grid_slot, grids_to_load, node_item, node_next, ref_3d,
-    CELL_LOADED, CELL_LOADED_DATA, CELL_REFERENCES, CELL_STATE, FAMILY, TES_GRID,
-    TES_INTERIOR_CELL,
+    CELL_LOADED, CELL_LOADED_DATA, CELL_REFERENCES, FAMILY, TES_GRID, TES_INTERIOR_CELL,
 };
 use crate::{cell_refs, dispatch, multibound, pathing};
 use engine_core::ptr::Ptr;
@@ -580,7 +579,7 @@ pub fn mark_cell_second(e: &mut Engine, this: u32, x: u32, y: u32, flag: u8) {
 // Typed from 00450ff0
 /// Whether a cell is loaded: its load state (+0x26) is 6 (`thiscall(cell)`).
 pub fn cell_is_loaded(e: &mut Engine, this: u32) -> bool {
-    e.mem.u8(this.wrapping_add(CELL_STATE)) == CELL_LOADED
+    cell_refs::cell_state(e, this) == CELL_LOADED
 }
 
 // Typed from 00541ac0

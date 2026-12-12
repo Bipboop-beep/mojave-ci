@@ -21,7 +21,7 @@ use super::transform::unset_at;
 use super::{sequence, FAMILY};
 use crate::native::{float_precision, to_float, Real};
 use engine_core::ptr::Ptr;
-use engine_core::x87::x87_quiet_bits;
+use engine_core::x87::{x87_add, x87_load32, x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
 const ITEM_COUNT: u32 = 0xc;
@@ -72,11 +72,6 @@ fn ld<R: Real>(e: &Engine, at: u32) -> R {
     R::load(e.mem.u32(at))
 }
 
-/// `a + b` of two float words at precision `R`, as the float stored.
-fn sum_of<R: Real>(a: u32, b: u32) -> u32 {
-    (R::load(a) + R::load(b)).store()
-}
-
 // Typed from 00a328b0
 /// `NiControllerSequence::SetPhase` (Xbox PDB; `thiscall(this, phase, update controllers)`): the
 /// offset becomes the begin key time plus `phase` (rounded to a float). With `update controllers`
@@ -86,11 +81,7 @@ fn sum_of<R: Real>(a: u32, b: u32) -> u32 {
 pub fn set_phase(e: &mut Engine, this: Ptr, phase: f32, update_controllers: u8) {
     let s = this.addr();
     let begin = e.mem.u32(s.wrapping_add(BEGIN));
-    let sum = if float_precision() {
-        sum_of::<f32>(begin, phase.to_bits())
-    } else {
-        sum_of::<f64>(begin, phase.to_bits())
-    };
+    let sum = x87_store32(x87_add(x87_load32(begin), x87_load32(phase.to_bits())));
     if update_controllers != 0 {
         let phase_word = x87_quiet_bits(phase.to_bits());
         let mut i = 0u32;
@@ -120,7 +111,7 @@ pub fn set_phase(e: &mut Engine, this: Ptr, phase: f32, update_controllers: u8) 
             i = i.wrapping_add(1);
         }
     }
-    e.mem.set_u32(s.wrapping_add(OFFSET), x87_quiet_bits(sum));
+    e.mem.set_u32(s.wrapping_add(OFFSET), sum);
 }
 
 // Typed from 00a41410

@@ -45,7 +45,7 @@ const SEEDS: [u32; 12] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
 /// The callees that answer the seed's word: the exe's functions called by address, the other
 /// families' typed functions and the [`ACTOR_PARTS`].
-const CALLEES: [u32; 108] = [
+const CALLEES: [u32; 107] = [
     0x0046_4f30,
     0x0057_15d0,
     0x0040_6d30,
@@ -101,7 +101,6 @@ const CALLEES: [u32; 108] = [
     0x0043_81b0,
     0x0056_7400,
     0x00cb_a6f0,
-    0x0098_4f60,
     0x0082_6b40,
     0x0067_f030,
     0x0067_f3c0,
@@ -214,6 +213,9 @@ const BY_ADDRESS: &[u32] = &[
     0x0050_4e60,
     0x0052_4d10,
     0x0057_37e0,
+    0x0057_bd60,
+    0x005c_1ae0,
+    0x005d_43c0,
 ];
 
 /// The AI family's members the bodies handing on to the mover, the replacement locomotion and the
@@ -630,7 +632,8 @@ fn world(e: &mut Engine, seed: u32, apart: bool) -> World {
     set(e, 0x0056_7400, v);
 
     // The use-weapon package.
-    set(e, 0x0067_0b90, 0x0400_1500);
+    let package = e.mem.alloc(0x20);
+    set(e, 0x0067_0b90, package);
     let v = r.pick(&[0x0400_1600, 0]);
     set(e, 0x0067_f030, v);
     let v = r.pick(&[0x0400_1700, 0]);

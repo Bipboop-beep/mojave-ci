@@ -169,7 +169,7 @@ const ANSWER_3D: u32 = 0x108;
 const ANSWER_CAST: u32 = 0x10c;
 
 /// The callees that stand in.
-const DOUBLES: [u32; 18] = [
+const DOUBLES: [u32; 17] = [
     0x0054_5cf0, // TESObjectCELL::Load3D
     0x0054_c740, // the cell's scripts
     0x0086_7e30, // the game's time, which 00550c60 reads
@@ -185,7 +185,6 @@ const DOUBLES: [u32; 18] = [
     0x0096_f400, // ProcessLists::RemoveActorFromTempChangeList
     0x0054_8880, // TESObjectCELL::AttachReference3D
     0x0055_35f0, // the flagged cell's step
-    0x0045_12a0, // the cell's state
     0x0041_8830, // the extra list's ScriptLocals
     0x005e_24d0, // the script run manager's instance
 ];
@@ -566,6 +565,7 @@ fn references_after_load() {
     .goes_by_address(&[0x0040_b460, 0x008d_6f30])
     // The reattach check's ask of the game loader's flag (the extra data family's).
     .goes_by_address(&[0x0042_ce10])
+    .goes_by_address(&[0x0042_ce10])
     .ignore_calls(QUEUE_INLINED)
     // Read in place: the game loader's flag, the extra list, the form type, and the cell's list.
     .ignore_calls(&[0x0042_ce10, 0x005d_43c0, 0x0040_1170, 0x0096_04f0])
@@ -593,6 +593,7 @@ fn references_after_load_with_the_list_in_sight() {
     .goes_by_address(&[0x0042_ce10])
     // `GetRefPersists`' file and data handler test, `GetEncounterZone`'s extra data zone.
     .goes_by_address(&[0x0048_4e60, 0x0042_26e0, 0x0042_1c30])
+    .goes_by_address(&[0x0042_ce10])
     .ignore_calls(QUEUE_INLINED)
     .ignore_calls(&[0x0042_ce10, 0x005d_43c0, 0x0040_1170, 0x0096_04f0])
     .goes_by_address(&[0x0086_7e30, 0x0096_f400])
@@ -1030,7 +1031,6 @@ fn queue_world(e: &mut Engine, seed: u32, later: u32) -> Vec<u32> {
 
 /// The calls `00444850`'s typed version does in place.
 const QUEUE_INLINED: &[u32] = &[
-    0x0042_ce10, // the game loader's flag 2
     0x0040_1170, // the form type
     0x0052_8cb0, // the task pointer's set-up
     0x0055_9450, // the task the pointer holds
@@ -1058,6 +1058,7 @@ fn model_loader_queue_reference() {
         0x008d_6f30,
         0x0047_c850,
     ])
+    .goes_by_address(&[0x0042_ce10])
     .ignore_calls(QUEUE_INLINED)
     .inputs(&[Input::Of(SEEDS), Input::Flag])
     .setup(|e, case| queue_world(e, case.word(0), case.word(1)))
@@ -14482,7 +14483,6 @@ const XT_NOTED: &[u32] = &[
     0x0043_8af0,
     0x00aa_10f0,
     0x0043_0000,
-    0x0072_ba80,
     XT_FREE_FN,
     XT_REF_DELETE_FN,
 ];
@@ -16142,6 +16142,7 @@ fn xt_set_size() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xt_resize()
+    .goes_by_address(&[0x0072_ba80])
     .run()
     .assert_same();
 }
@@ -16500,6 +16501,7 @@ fn xt_bound_object_array_delete() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xt_array_and(0x0042_ff50, XT_COUNTS, 1)
+    .goes_by_address(&[0x0072_ba80])
     .run()
     .assert_same();
 }
@@ -16512,6 +16514,7 @@ fn xt_bound_object_array_drop() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xt_array_and(0x0042_ff80, XT_COUNTS, 0)
+    .goes_by_address(&[0x0072_ba80])
     .run()
     .assert_same();
 }
@@ -17004,6 +17007,7 @@ fn xo_limbs_delete() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xo_limbs_drop(0x0043_02a0, true)
+    .goes_by_address(&[0x0072_ba80])
     .run()
     .assert_same();
 }
@@ -17013,6 +17017,7 @@ fn xo_limbs_drop_body() {
     Diff::new(entry!(0x0043_02d0, extra_data::objects::limbs_drop(u32)))
         .goes_by_address(BATCH_NATIVES)
         .xo_limbs_drop(0x0043_02d0, false)
+        .goes_by_address(&[0x0072_ba80])
         .run()
         .assert_same();
 }
@@ -17739,6 +17744,7 @@ fn xo_guarded_delete() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xo_drop(0x0043_0fa0, 0x1c, &[], true)
+    .goes_by_address(&[0x0072_ba80])
     .run()
     .assert_same();
 }
@@ -17748,6 +17754,7 @@ fn xo_guarded_drop() {
     Diff::new(entry!(0x0043_0fd0, extra_data::objects::guarded_drop(u32)))
         .goes_by_address(BATCH_NATIVES)
         .xo_drop(0x0043_0fd0, 0x1c, &[], false)
+        .goes_by_address(&[0x0072_ba80])
         .run()
         .assert_same();
 }
@@ -21499,6 +21506,7 @@ fn p3_special_render_flags() {
     ))
     .family(&EXTRA_DATA)
     .goes_by_address(&[0x0084_e3a0, 0x00ec_43fb])
+    .goes_by_address(&[0x0041_fd00])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         p3_world(e);

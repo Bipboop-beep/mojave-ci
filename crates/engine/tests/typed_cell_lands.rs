@@ -887,6 +887,7 @@ fn tes_object_land_initialize_statics_builds_the_shared_blocks() {
         0x0096_ae90,
         0x00aa_13e0,
     ])
+    .goes_by_address(&[0x0098_4f60])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         map_unit(e);
@@ -2654,6 +2655,7 @@ fn tes_object_land_load_vertices_into_arrays_reads_the_chunks() {
         0x004a_0c10,
         0x00ec_43fb,
     ])
+    .goes_by_address(&[0x0046_7bb0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         map_unit(e);
@@ -2805,6 +2807,7 @@ fn tes_object_land_save_writes_the_record() {
             0x004a_0c10,
             0x00ec_62c0,
         ])
+        .goes_by_address(&[0x0040_1500])
         .inputs(&[Input::Of(&[0, 8, 1, 2, 4, 7])])
         .setup(|e, case| {
             map_unit(e);

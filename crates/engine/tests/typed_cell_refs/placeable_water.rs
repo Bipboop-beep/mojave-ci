@@ -46,13 +46,14 @@ const ROUTER_INDEX_GLOBAL: u32 = 0x0126_8108;
 /// The Havok reference-count lock record (`hkReferencedObject`'s, `012681d4`).
 const REF_LOCK_RECORD: u32 = 0x0126_81d4;
 const RIGID_BODY_VTABLE: u32 = 0x0103_01b4;
-const GLOBAL_PAGES: [u32; 8] = [
+const GLOBAL_PAGES: [u32; 9] = [
     0x0101_8000,
     0x0101_3000,
     0x011b_1000,
     0x0103_0000,
     0x011c_5000,
     0x011c_a000,
+    0x0120_2000,
     0x0126_8000,
     0x010c_7000,
 ];

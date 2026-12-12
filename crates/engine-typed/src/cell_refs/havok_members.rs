@@ -195,7 +195,7 @@ pub fn cinfo_set_byte_d4(e: &mut Engine, this: Ptr, value: u32) {
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0054_07b0,
-        crate::cell_refs::fields::tesland_write_u8(e, crate::word_as(to), crate::word_as(value))
+        crate::cell_refs::fields::tesland_write_u8(e, Ptr::new(to), crate::word_as(value)); words to, value
     );
 }
 

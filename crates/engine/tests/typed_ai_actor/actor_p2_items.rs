@@ -603,6 +603,7 @@ fn actor_p2_items_item_weight() {
     .family(&leaf::LEAVES)
     .family(&game_update::GAME_UPDATE)
     .family(&crt::CRT)
+    .goes_by_address(BY_ADDRESS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         let w = world(e);

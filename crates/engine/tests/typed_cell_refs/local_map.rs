@@ -848,6 +848,7 @@ fn interior_local_map_texture() {
         local_map::interior_local_map_texture(u32, i32, i32, u32)
     ))
     .whole_picture_case()
+    .goes_by_address(&[0x004e_20b0])
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| {
         let p = Picture::draw(case.word(0));
@@ -880,6 +881,7 @@ fn take_interior_local_map_picture() {
         local_map::take_interior_local_map_picture(u32, i32, i32, u32)
     ))
     .whole_picture_case()
+    .goes_by_address(&[0x004e_20b0])
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| {
         let p = Picture::draw(case.word(0));
@@ -1102,6 +1104,7 @@ fn far_plane_rounds_by_thread() {
             local_map::take_exterior_local_map_picture(u32, u32)
         ))
         .whole_picture_case()
+        .goes_by_address(&[0x004e_20b0])
         .control_words(&[control])
         .inputs(&[Input::Of(&[0])])
         .setup(move |e, _| picture_world(e, exterior, true).to_vec())

@@ -1970,7 +1970,8 @@ pub fn fn_00451ef0(e: &mut Engine, this: Ptr<TES>, refr: Ptr, cell: Ptr, source:
             {
                 e.call(0x0057_8170, &args![node]);
             } else if e.call(0x0045_23e0, &args![refr, 2u32]).bool()
-                && (e.call(0x0045_0ff0, &args![cell]).bool() || fn_004523c0(e, cell))
+                && (e.call(0x0045_0ff0, &args![cell]).bool()
+                    || e.call(0x0045_23c0, &args![cell]).bool())
             {
                 e.call(0x0057_8060, &args![node]);
             }

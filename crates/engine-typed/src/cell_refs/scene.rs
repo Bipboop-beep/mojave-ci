@@ -78,9 +78,7 @@ const FLAG_PARTICLES: u32 = 0x0100_0000;
 const REFERENCE_LOADED_DATA: u32 = 0x64;
 const LOADED_COUNT: u32 = 4;
 const PARTICLE_ADDONS: u32 = 2;
-/// The cell's load state (`cCellState`, `00450fd0`) and its count of the loaded references seen
-/// from a distance (`00452390`).
-const CELL_STATE: u32 = 0x26;
+/// The cell's count of the loaded references seen from a distance (`00452390`).
 const CELL_DISTANT_COUNT: u32 = 0xaa;
 /// The shadow scene nodes (a table of four, `00450b80`; this uses the first).
 const SHADOW_SCENE_NODES: u32 = 0x011f_91c8;
@@ -365,8 +363,12 @@ fn into_scene(e: &mut Engine, reference: u32, cell: u32, node: u32, kind: u8) {
         0x0045_23e0,
         game_update::tes_cells::reference_has_flags(e, reference, PARTICLE_ADDONS)
     ) {
-        let state = e.mem.u8(cell.wrapping_add(CELL_STATE));
-        if state == 6 || state == 5 {
+        if typed_call!(
+            game_update::FAMILY,
+            0x0045_0ff0,
+            game_update::cells::cell_is_loaded(e, cell)
+        ) || e.call(0x0045_23c0, &args![cell]).bool()
+        {
             e.call(ADD_PARTICLE_ADDON_NODES, &args![node]);
         }
     }

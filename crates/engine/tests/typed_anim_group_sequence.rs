@@ -428,6 +428,7 @@ fn anim_group_sequence_save_size() {
         0x004e_faa0,
         animation::anim_group_sequence::save_size() -> u16
     ))
+    .goes_by_address(&[0x008d_f040])
     .inputs(&[Input::Of(&[0x70, 0x71, 0x72, 0])])
     .setup(|e, case| {
         e.map(0x011d_e000, 0x1000);
@@ -450,6 +451,7 @@ fn anim_group_sequence_save_size_this() {
         0x004e_fb10,
         animation::anim_group_sequence::save_size_this(u32) -> u16
     ))
+    .goes_by_address(&[0x008d_f040])
     .inputs(&[Input::Of(&[0x70, 0x71, 0])])
     .setup(|e, case| {
         e.map(0x011d_e000, 0x1000);
@@ -471,6 +473,7 @@ fn anim_group_sequence_save() {
         0x004e_fb20,
         animation::anim_group_sequence::save(u32, f32)
     ))
+    .goes_by_address(&[0x008d_f040])
     .inputs(&[
         Input::Of(&[0, 0x71, 0x70]),
         Input::Of(&[0x3f80_0000, 0x7f80_0001, 0x4040_0000]),
@@ -509,6 +512,7 @@ fn anim_group_sequence_load() {
         0x004e_fbc0,
         animation::anim_group_sequence::load(u32, f32)
     ))
+    .goes_by_address(&[0x008d_f040])
     .inputs(&[
         Input::Of(&[0, 0x71, 0x70]),
         Input::Of(&[0x3f80_0000, 0x7f80_0001, 0x4040_0000]),
