@@ -13,6 +13,104 @@ fn install(e: &mut Engine, object: Ptr, vtable: u32) {
 
 fn construct(e: &mut Engine, object: Ptr, flag: u32, target: u32) {
     match target {
+        0x00d4_8300 => {
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x00d4_8300,
+                super::lifecycle::hk_string_ptr_query_field_4(e, object, flag)
+            );
+        }
+        0x00df_c850 => {
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x00df_c850,
+                super::lifecycle::hk_array_construct(e, object, flag)
+            );
+        }
+        0x00df_f8d0 => {
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x00df_f8d0,
+                super::lifecycle::construct_10(e, object, flag)
+            );
+        }
+        0x00df_fa90 => {
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x00df_fa90,
+                super::lifecycle::construct_11(e, object, flag)
+            );
+        }
+        0x00e0_03d0 => {
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x00e0_03d0,
+                super::lifecycle::hk_array_construct_2(e, object, flag)
+            );
+        }
+        0x00e0_04f0 => {
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x00e0_04f0,
+                super::lifecycle::hk_array_construct_3(e, object, flag)
+            );
+        }
+        0x00e0_bf30 => {
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x00e0_bf30,
+                super::lifecycle::hkmonitorstreamanalyzer_query_field_8(e, object, flag)
+            );
+        }
+        0x00e2_ea20 => {
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x00e2_ea20,
+                super::lifecycle::hkresourcehandle_construct(e, object, flag)
+            );
+        }
+        0x00e3_4800 => {
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x00e3_4800,
+                super::lifecycle::hk_string_ptr_construct_2(e, object, flag)
+            );
+        }
+        0x00e3_f900 => {
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x00e3_f900,
+                super::lifecycle::query(e, object.addr(), flag)
+            );
+        }
+        0x00e4_5010 => {
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x00e4_5010,
+                super::lifecycle::hkpprojectilegun_construct(e, object, flag)
+            );
+        }
+        0x00e4_ad00 => {
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x00e4_ad00,
+                super::lifecycle::install_table_4(e, object, flag)
+            );
+        }
+        0x00e4_ae80 => {
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x00e4_ae80,
+                super::lifecycle::install_table_5(e, object, flag)
+            );
+        }
+        0x00e4_af80 => {
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x00e4_af80,
+                super::lifecycle::construct_13(e, object, flag)
+            );
+        }
         0x00cb_0a70 => {
             engine_core::typed_call!(
                 super::FAMILY,

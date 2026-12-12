@@ -4463,6 +4463,16 @@ const BATCH_NATIVES: &[u32] = &[
     0x0059_1300,
     0x0067_da80,
     0x0040_39a0,
+    0x0040_1030,
+    0x0040_37b0,
+    0x0040_37d0,
+    0x0040_c0e0,
+    0x0044_bbc0,
+    0x0046_2230,
+    0x004b_5120,
+    0x0058_9500,
+    0x0067_c6c0,
+    0x0096_a2d0,
 ];
 
 /// The scene family's functions these tests reach through `typed_call!`: their own tests run them,
@@ -11623,13 +11633,7 @@ fn xp_guard_two_words() {
 /// hits' `AddHit` and `GetHitCount`, the saved buffers' warning, `DeleteBuffer` and loaders, the
 /// flags record's member, the actor cause's handle, the destructors of `ExtraLock`,
 /// `ExtraTeleport`, `ExtraScript`, `ExtraTresPassPackage` and `ExtraHeadingTarget`).
-const XQ_NOTED: &[u32] = &[
-    0x0043_5d40,
-    0x0043_5e20,
-    0x0084_5cc0,
-    0x0043_5c10,
-    0x0043_5ef0,
-];
+const XQ_NOTED: &[u32] = &[0x0043_5d40, 0x0043_5e20, 0x0084_5cc0, 0x0043_5c10];
 
 /// The part 4 range's stand-ins (`xd_stand_ins` holds them): the counted callees and the
 /// constructors of the saved animation and havok data and the friend hits, each giving its type.
@@ -13589,7 +13593,7 @@ fn xs_stand_ins(e: &mut Engine) {
         0x005a_e3d0, 0x009a_5f90, 0x009a_5ff0, 0x0043_5e40, 0x005a_9db0, 0x005a_9f20, 0x005a_8b80,
         0x005a_8bc0, 0x005a_bf60, 0x005a_a090, 0x0047_5920, 0x0047_59a0, 0x0040_a1e0, 0x0082_54c0,
         0x0040_a250, 0x0082_5550, 0x0080_6a10, 0x0080_6a90, 0x0080_6b00, 0x0080_6b50, 0x0083_fb10,
-        0x0083_fbe0, 0x0043_aa40, 0x0043_aaa0, 0x0083_5fe0, 0x0040_37d0, 0x0040_37f0,
+        0x0040_3970, 0x0083_fbe0, 0x0083_5fe0, 0x0040_37d0, 0x0040_37f0,
         0x0047_7ce0, 0x0084_aa30, 0x008b_6820, 0x008b_6ae0, 0x008a_dc50, 0x0057_5690,
         0x004d_1440, 0x004d_1610, 0x004d_1960, 0x0067_77b0, 0x009e_b9c0, 0x0093_6a20, 0x0047_e340,
         0x0047_cdb0,
@@ -13597,7 +13601,7 @@ fn xs_stand_ins(e: &mut Engine) {
     with!(xs_coin: 0x0042_5fd0);
     with!(xs_pick: 0x0085_a240, 0x0047_7bc0, 0x0097_24e0, 0x0066_e330, 0x004b_f220);
     with!(xs_object: 0x008c_6ca0, 0x0067_0b90, 0x0047_d130);
-    with!(xs_built: 0x0043_a160, 0x0083_da50, 0x0043_7c10, 0x0060_1170, 0x005f_7230);
+    with!(xs_built: 0x0043_a160, 0x0043_7c10, 0x0060_1170, 0x005f_7230);
     macro_rules! extras {
         ($($a:expr => $k:expr),* $(,)?) => { $( e.register($a, xs_extra::<$a, $k>); )* };
     }
@@ -16761,7 +16765,8 @@ fn xo_stand_ins(e: &mut Engine) {
     for addr in [
         0x0047_02f0,
         0x0042_5ff0,
-        0x0083_da50,
+        0x0040_3970,
+        0x0040_37f0,
         0x0067_4d70,
         0x005a_e3d0,
         0x0040_1030,
@@ -20530,7 +20535,7 @@ fn xd_cell_world(e: &mut Engine) {
             e.register(addr, nothing);
         }
     }
-    for addr in [0x0067_4d70, XR_FORM_FILE, 0x004d_9380] {
+    for addr in [0x0067_4d70, XR_FORM_FILE] {
         e.register(addr, nothing);
     }
     e.register(0x0040_1030, nothing);
@@ -21557,4 +21562,13 @@ fn p3_special_render_flags() {
     })
     .run()
     .assert_same();
+}
+
+fn joined_nodes(e: &mut Engine) {
+    const NODE_SIZE: u32 = 0xc;
+    e.register(0x0043_a010, |e, _| e.mem.alloc(NODE_SIZE).into_ret());
+    e.register(0x006e_5cc0, |e, a| {
+        e.mem.set_u32(a[0], e.mem.u32(a[1]));
+        a[0].into_ret()
+    });
 }

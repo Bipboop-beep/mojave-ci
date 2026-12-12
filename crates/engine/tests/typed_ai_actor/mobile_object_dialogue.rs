@@ -103,6 +103,10 @@ const BY_ADDRESS: &[u32] = &[
     0x0051_6bf0,
     0x0057_bd60,
     0x0061_e760,
+    0x0042_eef0,
+    0x004b_c4a0,
+    0x0067_f030,
+    0x0067_f3c0,
 ];
 
 fn ret(eax: u32) -> Ret {
@@ -269,7 +273,7 @@ fn base(e: &mut Engine) -> Base {
         0x0057_4900 0x0051_6bf0 0x0083_b850 0x0083_b9a0 0x009e_dd80 0x0082_6b40
         0x0082_6b90 0x0067_f030 0x0067_f3c0 0x0067_0b30 0x007b_3fa0
         0x0057_bd60 0x0049_bf10 0x0047_a520 0x004b_c4a0 0x005b_7470 0x0065_3cf0 0x0070_5210
-        0x0083_c820 0x008d_d860 0x0061_f440 0x0083_c850 0x0070_3150
+        0x0083_c820 0x0042_eef0 0x0061_f440 0x0083_c850 0x0070_3150
         0x0055_d520 0x00ec_623a 0x005e_3fc0 0x0043_fcd0 0x00ec_43fb
         0x0040_1030 0x0040_3550 0x0040_36b0 0x0041_8900 0x0041_a250 0x0042_26e0 0x0042_e130
         0x0042_ed70 0x0042_edb0 0x0042_ef20 0x0042_efe0 0x0044_1110 0x0046_0140
@@ -980,7 +984,7 @@ fn mobile_object_dialogue_callback_finish_and_counts() {
                 set_answer(e, 0x0042_ed70, 0x007b_0000);
             }
             if bit(v, 8) {
-                set_answer(e, 0x008d_d860, 2);
+                set_answer(e, 0x0042_eef0, 2);
             }
             let second = e.mem.alloc(0x30);
             let first = e.mem.alloc(0x30);

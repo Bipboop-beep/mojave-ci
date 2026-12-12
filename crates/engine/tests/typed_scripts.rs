@@ -3531,7 +3531,7 @@ fn script_commands_p4_remaining_commands() {
         e.mem.set_u32(0x011d_ea3c, player);
         e.register(0x005a_1e50, |e, a| e.mem.u8(a[0] + 0x658).into_ret());
         e.mem.set_u8(player + 0x658, case.word(1) as u8);
-        c4_accept(e, &[0x005c_1a00, 0x0070_55c0]);
+        c4_accept(e, &[0x0070_55c0]);
         c4_parse(e, case.word(2) != 0, &[case.word(0)]);
         c4_args(e, 0)
     })

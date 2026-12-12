@@ -602,6 +602,7 @@ fn compute_flight_time_with_rounding() {
         los::compute_flight_time(f32, f32, f32) -> f32
     ))
     .los_families()
+    .goes_by_address(&[0x005b_9e80])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(const { &[123.456_7f32.to_bits(), 0.0f32.to_bits(), 999.9f32.to_bits()] }),
@@ -706,6 +707,7 @@ fn compute_projectile_time_branches_with_rounding() {
         los::compute_projectile_time(Ptr, PointArg, PointArg, bool, f32) -> f32
     ))
     .los_families()
+    .goes_by_address(&[0x005b_9e80])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(const { &[0.0f32.to_bits(), 9.81f32.to_bits()] }),
@@ -821,6 +823,7 @@ fn calculate_projectile_los_straight_and_arc_segments() {
         los::calculate_projectile_los(Ptr, Ptr, f32, PointArg, PointArg, Ptr, Ptr, Ptr) -> bool
     ))
     .los_families()
+    .goes_by_address(&[0x004a_3fb0])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5]),
@@ -935,6 +938,7 @@ fn check_projectile_arc_null_and_valid_paths() {
         los::check_projectile_arc(Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, f32) -> bool
     ))
     .los_families()
+    .goes_by_address(&[0x004a_3fb0])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0, 1, 2]),
@@ -982,6 +986,7 @@ fn check_projectile_arc_ov2_straight_and_arc_attempts() {
         ) -> bool
     ))
     .los_families()
+    .goes_by_address(&[0x004a_3fb0, 0x005b_9e80])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0, 1, 2]),

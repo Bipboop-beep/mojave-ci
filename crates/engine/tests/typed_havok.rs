@@ -5442,6 +5442,8 @@ fn solver_steps(d: Diff) -> Diff {
     d.hk()
         .goes_by_address(&SOLVER_ROOT)
         .ignore_calls(&SOLVER_IN_PLACE)
+        // The helper overwrites its output byte before reading it.
+        .local_at(0x00d9_21c0, 0, 0)
         .local_at(SOLVER_CHAINS[0], 1, 8)
         .local_at(SOLVER_CHAINS[1], 1, 8)
         .local_at(SOLVER_CHAINS[2], 1, 8)
@@ -12058,6 +12060,7 @@ fn havok_world_update_collision_filter_on_entity() {
         0x00c9_46e0,
         hkpworld_k::update_collision_filter_on_entity(Ptr, u32, i32, u32)
     ))
+    .goes_by_address(&[0x00d0_81e0])
     .allow_nan_payloads()
     .max_calls(MAX_CALLS)
     .inputs(&[
@@ -20520,6 +20523,7 @@ fn hf_init_doubles(e: &mut Engine) {
         ret(a[0])
     });
     e.register_double(HF_HK_COLLECTION_CONSTRUCT, |_, a| ret(a[0]));
+    e.register_double(0x00c9_0510, |_, _| Ret::default());
     e.register_double(HF_FLOAT_TO_INT, |_, a| {
         let value = f64::from_bits(u64::from(a[0]) | u64::from(a[1]) << 32);
         ret(value as i32 as u32)
@@ -27513,6 +27517,7 @@ fn havokers_viewers_register_and_create() {
         .hk()
         .inputs(&[Input::Of(&[0x1234])])
         .setup(|e, _c| {
+            e.register_double(0x00dd_ccb0, |_, a| ret(a[0]));
             let table = e.mem.alloc(0x10);
             e.mem.set_u32(table + 4, 0x0080_0004);
             let allocator = e.mem.alloc(0x10);

@@ -2024,12 +2024,7 @@ mod constraints_area {
             e.mem.set_u32(word, 0x55);
             let block = e.mem.alloc(0x10);
             e.register_double(HEAP_ALLOCATE, move |_, _| answer(block));
-            for address in [
-                REF_OBJECT_CONSTRUCT,
-                CLONE_LOCK,
-                CLONE_UNLOCK,
-                CHAIN_COPY_MEMBERS,
-            ] {
+            for address in [0x00a5_d3a0, CLONE_LOCK, CLONE_UNLOCK, CHAIN_COPY_MEMBERS] {
                 e.register(address, nothing);
             }
             vec![e.mem.alloc(0x18), 0x7700]

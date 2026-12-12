@@ -110,3 +110,13 @@ fn empty_process_array(e: &mut engine_core::Engine) {
         }
     }
 }
+
+fn middle_low_process_slots(e: &mut engine_core::Engine, vtable: u32) {
+    const VTABLE: u32 = 0x0108_9bcc;
+    const LOAD_GAME: u32 = 0x558;
+    const INIT_LOAD_GAME: u32 = 0x560;
+    e.map(VTABLE, INIT_LOAD_GAME + 4);
+    for slot in [LOAD_GAME, INIT_LOAD_GAME] {
+        e.mem.set_u32(VTABLE + slot, e.mem.u32(vtable + slot));
+    }
+}

@@ -773,6 +773,7 @@ const BY_ADDRESS: &[u32] = &[
     0x0068_a830,
     0x004a_1a10,
     0x0051_1840,
+    0x00cb_9900,
 ];
 
 /// What the AI family's typed bodies do in place: `MobileObject::GetLooking` reads the angle

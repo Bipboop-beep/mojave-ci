@@ -15224,7 +15224,7 @@ fn av_callees(e: &mut Engine) {
     e.mem.set_u8(0x011c_54b8, 1);
     for address in [
         0x0040_2d00,
-        0x0048_2c80,
+        0x0040_37f0,
         0x0040_2c20,
         0x0040_1290,
         0x0043_8390,
@@ -16405,10 +16405,9 @@ fn caravan_card(e: &mut Engine) -> u32 {
     for a in [
         0x0040_2d00u32,
         0x0040_2c20,
-        0x0047_a130,
-        0x0047_b4f0,
-        0x0047_b520,
-        0x0047_a1a0,
+        0x0047_a220,
+        0x0040_3970,
+        0x0040_37f0,
         0x0040_2c40,
         0x0048_a490,
     ] {
@@ -16634,7 +16633,7 @@ fn caravan_thunk_to_two_word_function() {
     ))
     .forms()
     .inputs(&[Input::Of(&[0])])
-    .setup(|e, _| vec![0x1000, 5, 6])
+    .setup(|_, _| vec![0x1000, 5, 6])
     .run()
     .assert_same();
 }
@@ -16647,7 +16646,7 @@ fn caravan_thunk_to_value_function() {
     ))
     .forms()
     .inputs(&[Input::Of(&[0])])
-    .setup(|e, _| vec![0x1000, 5])
+    .setup(|_, _| vec![0x1000, 5])
     .run()
     .assert_same();
 }
@@ -16677,7 +16676,7 @@ fn caravan_thunk_to_flag_test() {
     ))
     .forms()
     .inputs(&[Input::Of(&[0])])
-    .setup(|e, _| vec![0x1000, 5])
+    .setup(|_, _| vec![0x1000, 5])
     .run()
     .assert_same();
 }

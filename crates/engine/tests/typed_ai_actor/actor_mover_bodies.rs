@@ -613,7 +613,23 @@ const NOTHING: &[u32] = &[
 fn doubles(e: &mut Engine, b: &mut Builder, w: World, cells: [u32; 2], node: u32) {
     let handler_vtable = e.mem.u32(w.handler);
     let request_vtable = e.mem.u32(w.request);
+    super::mobile_object::interlocked_counts(e);
+    const QUEUE_VTABLE: u32 = 0x0108_8158;
+    const VIRTUAL_HANDLER_VTABLE: u32 = 0x0109_29fc;
+    const RECEIVE: u32 = 0x10;
     let queue_vtable = e.mem.u32(e.mem.u32(w.mover + 0x30));
+    e.map(QUEUE_VTABLE, 0x14);
+    e.mem
+        .set_u32(QUEUE_VTABLE + RECEIVE, e.mem.u32(queue_vtable + RECEIVE));
+    const HANDLER_SLOTS: u32 = 0x84;
+    e.map(VIRTUAL_HANDLER_VTABLE, HANDLER_SLOTS);
+    for offset in (0..HANDLER_SLOTS).step_by(4) {
+        e.mem.set_u32(
+            VIRTUAL_HANDLER_VTABLE + offset,
+            e.mem.u32(handler_vtable + offset),
+        );
+    }
+    e.register_double(0x0090_5580, this);
     let location_vtable = e.mem.u32(w.mover + 0x44);
 
     for &(at, from) in ANSWERS {
@@ -888,6 +904,7 @@ const BY_ADDRESS: &[u32] = &[
     0x0087_b190,
     0x0087_b650,
     0x004f_f7e0,
+    0x0049_68b0,
 ];
 
 /// The common part of every Diff here, and the worlds it runs over: the seed first, then the other
