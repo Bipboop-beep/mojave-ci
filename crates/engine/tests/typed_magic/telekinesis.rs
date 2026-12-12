@@ -797,6 +797,8 @@ fn constructor_destructors_and_factory() {
     for words in [&[0u32][..], &[1], &[3]] {
         Diff::new(entry!(0x0082_a510, tk::tk_deleting_destructor(Ptr, u32) -> Ptr))
             .family(&magic::MAGIC)
+            .goes_by_address(&[0x0045_cec0, 0x0048_3710])
+            .goes_by_address(&[0x0040_1030])
             .inputs(&[Input::Of(words)])
             .setup(|e, c| {
                 world(e);
@@ -808,6 +810,13 @@ fn constructor_destructors_and_factory() {
     Diff::new(entry!(0x0082_b110, tk::tk_make(u32, u32, u32) -> u32))
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
+        .goes_by_address(&[
+            0x0040_1000,
+            0x0041_a250,
+            0x0063_3c90,
+            0x0066_b0d0,
+            0x0082_5c00,
+        ])
         .inputs(&[
             Input::Word,
             Input::Of(&[super::BASE_SPELL]),

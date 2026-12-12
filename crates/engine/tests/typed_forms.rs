@@ -10619,9 +10619,7 @@ const PF_IN_PLACE: &[u32] = &[
     0x0046_9860, // the created-id test
     0x0051_9b00, // a target's type
     0x0044_ddc0, // its value
-    0x0067_ff70, // its constructor
     0x0067_8ca0, // a location's type
-    0x0067_f030, // its constructor
     0x0044_1b00, // the flag 0x0020_0000's getter
     0x0067_33e0, // the word at +0x48's getter
     0x0067_3400, // and setter
@@ -11558,6 +11556,7 @@ fn pf_set_pack_type() {
     Diff::new(entry!(0x0067_0fc0, package::set_pack_type(u32, i32)))
         .goes_by_address(LOCKFREE_HELPERS)
         .pf_caller()
+        .goes_by_address(&[0x0041_ca90])
         .max_cases(2560)
         .inputs(&[
             Input::Of(PF_TYPES),
@@ -12011,7 +12010,18 @@ const PF_INIT_TYPES: &[u32] = &[0, 3, 9, 0xc, 0xd, 0xe];
 fn pf_init_item() {
     Diff::new(entry!(0x0067_4930, package::init_item(u32)))
         .goes_by_address(LOCKFREE_HELPERS)
-        .pf_locations()
+        .forms()
+        .goes_by_address(&[
+            0x0040_13e0,
+            0x0041_ca90,
+            0x0055_b980,
+            0x005f_36f0,
+            0x0067_33e0,
+            0x0068_0a20,
+            0x0087_eaa0,
+        ])
+        .ignore_calls(&[0x0044_ddc0, 0x0040_3550, 0x0084_d030, 0x0063_f790])
+        .ignore_calls(TG_OWN_IN_PLACE)
         .local_at(0x0048_5d50, 0, 4)
         .max_cases(1024)
         .inputs(&[

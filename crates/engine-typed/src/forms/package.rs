@@ -69,6 +69,7 @@
 
 use super::package_flags::{pack_flag, set_pack_flag, PACK_FLAGS, PACK_TYPE};
 use super::{conditions, package_data, package_place, package_target, schedule, tesform, FAMILY};
+use engine_core::typed::leaf;
 use engine_core::x87::{x87_load32, x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
@@ -178,8 +179,6 @@ const LOCATION_SET_TYPE: u32 = 0x0067_f140;
 const LOCATION_TYPE_SIX: u32 = 6;
 /// The form's flags (+8) and their bit 8 (initialised); the flags' never-to-run and script bits;
 /// the form's slots told of a flag change (set, cleared) and the mask `SetNeverRun` tells them.
-const FORM_FLAGS: u32 = 8;
-const FORM_FLAG_INITIALISED: u32 = 8;
 const FLAG_NEVER_TO_RUN: u32 = 0x8000;
 const FLAG_SCRIPT_PACKAGE: u32 = 0x4000;
 const SLOT_FORM_SET_CHANGED: u32 = 0x48;
@@ -228,27 +227,18 @@ pub(super) fn allocate_and_construct(
     e.call(constructor, &words).u32()
 }
 
-/// A new location (`0067f030` in place: the byte 3 and two zero words).
 fn new_location(e: &mut Engine) -> u32 {
-    let block = e.call(OPERATOR_NEW, &args![LOCATION_SIZE]).u32();
-    if block != 0 {
-        e.mem.set_u8(block, 3);
-        e.mem.set_u32(at(block, 4), 0);
-        e.mem.set_u32(at(block, 8), 0);
-    }
-    block
+    const LOCATION_CONSTRUCTOR: u32 = 0x0067_f030;
+    allocate_and_construct(e, LOCATION_SIZE, LOCATION_CONSTRUCTOR, &[])
 }
 
-/// A new target (`0067ff70` in place: the byte 2, two zero words and 0.0).
 fn new_target(e: &mut Engine) -> u32 {
     let block = e.call(OPERATOR_NEW, &args![TARGET_SIZE]).u32();
-    if block != 0 {
-        e.mem.set_u8(block, 2);
-        e.mem.set_u32(at(block, 4), 0);
-        e.mem.set_u32(at(block, 8), 0);
-        e.mem.set_u32(at(block, 0xc), 0);
+    if block == 0 {
+        0
+    } else {
+        typed_call!(FAMILY, 0x0067_ff70, package_target::construct(e, block))
     }
-    block
 }
 
 fn ensure_location(e: &mut Engine, this: u32) {
@@ -1180,6 +1170,30 @@ pub fn specific_flag_40(e: &mut Engine, this: u32) -> bool {
     specific_flag(e, this, 0x40)
 }
 
+fn read_target(e: &mut Engine, this: u32) -> u32 {
+    typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, this))
+}
+fn read_conditions(e: &mut Engine, this: u32) -> u32 {
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0087_eaa0,
+        crate::ai::actor_core::address_40(e, crate::word_as(this))
+    )
+}
+fn read_idles(e: &mut Engine, this: u32) -> u32 {
+    typed_call!(
+        crate::ai::FAMILY,
+        0x005f_36f0,
+        crate::ai::movement::word_at_34(e, crate::word_as(this))
+    )
+}
+fn read_combat_style(e: &mut Engine, this: u32) -> u32 {
+    typed_call!(
+        crate::multibound::FAMILY,
+        0x0067_33e0,
+        crate::multibound::getters::word_at_48(e, crate::word_as(this))
+    )
+}
 // Typed from 00674930
 /// `TESPackage::InitItem` (Xbox PDB): once per package (nothing when the form's flag 8 is set),
 /// the location, second location, target, conditions, idle collection and data object
@@ -1188,7 +1202,11 @@ pub fn specific_flag_40(e: &mut Engine, this: u32) -> bool {
 /// the package marked never to run when the loader's warnings grew, the types' own locations and
 /// targets set up (9, 0xc, 0xd, 0xe), and the form's flag 8 set.
 pub fn init_item(e: &mut Engine, this: u32) {
-    if e.mem.u32(at(this, FORM_FLAGS)) & FORM_FLAG_INITIALISED != 0 {
+    if typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_13e0,
+        crate::dispatch::form_words::flag_8(e, crate::word_as(this))
+    ) {
         return;
     }
     let warnings_before = e.call(WARNING_COUNT, &[]).u32();
@@ -1198,16 +1216,16 @@ pub fn init_item(e: &mut Engine, this: u32) {
             e.call(LOCATION_INIT_ITEM, &args![location, this]);
         }
     }
-    let target = e.mem.u32(at(this, TARGET));
-    if target != 0 {
+    if read_target(e, this) != 0 {
+        let target = read_target(e, this);
         typed_call!(
             FAMILY,
             0x0068_03b0,
             package_target::init_item(e, target, this)
         );
     }
-    let conditions = at(this, CONDITIONS);
-    if conditions != 0 {
+    if read_conditions(e, this) != 0 {
+        let conditions = read_conditions(e, this);
         typed_call!(
             crate::scripts::FAMILY,
             0x0068_0a20,
@@ -1218,8 +1236,8 @@ pub fn init_item(e: &mut Engine, this: u32) {
             )
         );
     }
-    let idles = e.mem.u32(at(this, IDLE_COLLECTION));
-    if idles != 0 {
+    if read_idles(e, this) != 0 {
+        let idles = read_idles(e, this);
         typed_call!(
             crate::forms::FAMILY,
             0x0047_9b00,
@@ -1236,7 +1254,7 @@ pub fn init_item(e: &mut Engine, this: u32) {
     }
 
     // The combat style is held as a form id until now.
-    let style_id = e.mem.u32(at(this, COMBAT_STYLE));
+    let style_id = read_combat_style(e, this);
     if style_id != 0 {
         let (resolved, style) = e.with_stack(4, |e, slot| {
             let slot = slot.addr();
@@ -1257,49 +1275,51 @@ pub fn init_item(e: &mut Engine, this: u32) {
                 .u32();
             (resolved, style)
         });
-        e.mem.set_u32(at(this, COMBAT_STYLE), style);
-        if style == 0 {
-            let id = e.mem.u32(at(this, FORM_ID));
+        const SET_STYLE: u32 = 0x0067_3400;
+        e.call(SET_STYLE, &args![this, style]);
+        if read_combat_style(e, this) == 0 {
+            let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
             let name = e.vcall(this, SLOT_FORM_NAME, &[]).u32();
             e.call(WARNING, &args![TEXT_NO_COMBAT_STYLE, resolved, name, id]);
         }
     }
 
     for (action, kind) in EVENT_ACTIONS.into_iter().zip(0u32..) {
-        e.mem.set_u32(at(at(this, action), 0xc), kind);
+        const SET_KIND: u32 = 0x0041_fd00;
+        e.call(SET_KIND, &args![at(this, action), kind]);
     }
     for action in EVENT_ACTIONS {
         e.call(EVENT_ACTION_INIT_ITEM, &args![at(this, action), this]);
     }
 
     if e.call(WARNING_COUNT, &[]).u32() != warnings_before {
-        let id = e.mem.u32(at(this, FORM_ID));
+        let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
         let name = e.vcall(this, SLOT_FORM_NAME, &[]).u32();
         e.call(WARNING, &args![TEXT_WARNINGS_GENERATED, name, id]);
         set_pack_flag(e, this, FLAG_NEVER_TO_RUN, true);
     }
 
     // The types' own locations and targets.
-    match pack_type(e, this) {
+    match read_pack_type(e, this) {
         9 => {
-            if specific_flag(e, this, 0x2) {
-                let location = e.mem.u32(at(this, LOCATION));
+            if typed_call!(FAMILY, 0x0067_4d20, specific_flag_2(e, this)) {
+                let location = primary_location(e, this);
                 e.call(LOCATION_SET_TYPE, &args![location, LOCATION_TYPE_SIX]);
             }
         }
         0xc => {
-            if specific_flag(e, this, 0x40) {
-                let location = e.mem.u32(at(this, LOCATION));
+            if typed_call!(FAMILY, 0x0067_3890, specific_flag_40(e, this)) {
+                let location = primary_location(e, this);
                 e.call(LOCATION_SET_TYPE, &args![location, LOCATION_TYPE_SIX]);
             }
         }
         0xd => {
             let data = e.mem.u32(at(this, DATA));
             if e.mem.u8(at(data, 5)) != 0 {
-                let location = e.mem.u32(at(this, LOCATION));
+                let location = primary_location(e, this);
                 e.call(LOCATION_SET_TYPE, &args![location, LOCATION_TYPE_SIX]);
             }
-            if e.mem.u32(at(this, LOCATION)) == 0 {
+            if primary_location(e, this) == 0 {
                 let made = new_location(e);
                 e.call(LOCATION_SET_TYPE, &args![made, LOCATION_TYPE_SIX]);
                 typed_call!(FAMILY, 0x0067_1d30, set_location(e, this, made));
@@ -1308,12 +1328,12 @@ pub fn init_item(e: &mut Engine, this: u32) {
                 }
             }
         }
-        0xe if specific_flag(e, this, 0x2) => {
-            if e.mem.u32(at(this, TARGET)) == 0 {
+        0xe if typed_call!(FAMILY, 0x0067_4d20, specific_flag_2(e, this)) => {
+            if read_target(e, this) == 0 {
                 let made = new_target(e);
                 typed_call!(FAMILY, 0x0067_2fc0, set_target(e, this, made));
             }
-            let target = e.mem.u32(at(this, TARGET));
+            let target = read_target(e, this);
             typed_call!(
                 FAMILY,
                 0x0068_00b0,

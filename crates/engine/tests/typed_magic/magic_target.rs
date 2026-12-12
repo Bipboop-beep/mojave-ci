@@ -786,6 +786,7 @@ fn magic_target_update_wear_off() {
     ))
     .target()
     .goes_by_address(&[0x0040_6cc0, 0x006b_9130, 0x0083_3c20])
+    .goes_by_address(&[0x0058_db10])
     .inputs(&[
         // The player: the target's actor, another, none.
         Input::Of(&[0, 1, 2]),

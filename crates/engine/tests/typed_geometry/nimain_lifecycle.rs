@@ -354,14 +354,13 @@ const GEOMETRY_DATA_DEFAULT_CONSTRUCT: u32 = 0x00a6_7c00;
 const DEALLOCATE: u32 = 0x00aa_4060;
 const UNREGISTER_NAME: u32 = 0x00a6_3520;
 /// The calls the shutdown makes after the names, and its last step.
-const SHUTDOWN_STEPS: [u32; 19] = [
+const SHUTDOWN_STEPS: [u32; 15] = [
     0x00a9_fda0,
     0x00a9_28b0,
     0x00a5_cf60,
     0x00a9_a120,
     0x00a7_5a40,
     0x00a9_bb60,
-    0x00a8_1590,
     0x00a6_f4d0,
     0x00a6_a6f0,
     0x00a8_f620,
@@ -370,10 +369,7 @@ const SHUTDOWN_STEPS: [u32; 19] = [
     0x00a6_2ae0,
     0x00a9_1930,
     0x00a6_2280,
-    0x00a7_e940,
-    0x00a8_f730,
     0x00a8_fcc0,
-    0x00a8_ff30,
 ];
 const SHUTDOWN_LAST_STEP: u32 = 0x00a5_b660;
 const INTERFACE_FINISH: u32 = 0x0071_4900;
@@ -566,9 +562,6 @@ fn shutdown_globals(e: &mut Engine) {
     e.mem.set_u32(0x011f_6034, 0);
     e.register(UNREGISTER_NAME, |_, _| Ret::default());
     for step in SHUTDOWN_STEPS {
-        if [0x00a7_e940, 0x00a8_1590, 0x00a8_f730, 0x00a8_ff30].contains(&step) {
-            continue;
-        }
         e.register(step, |_, _| Ret::default());
     }
     e.register(FREE_BLOCK, |_, _| Ret::default());

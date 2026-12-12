@@ -20849,6 +20849,7 @@ fn xd_cell_objects_scalar_deleting_destructors() {
         extra_data::cell_objects::fn_0040f2a0(u32, u32) -> u32
     ))
     .extra_data_case()
+    .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Flag])
     .setup(|e, case| {
         xd_cell_world(e);

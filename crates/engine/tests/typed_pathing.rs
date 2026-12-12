@@ -32794,7 +32794,6 @@ fn fn_006d2c80_covered_move() {
             ret(0)
         });
         e.register_double(VT_FN + 0x10, |_, _| ret(0)); // GetType 0: the base solver
-        e.register_double(0x0043_8660, |_, a| ret(a[0]));
         e.register_double(0x0049_f1c0, |_, a| ret(a[0]));
         e.register_double(0x0050_7610, |_, _| ret(0));
 

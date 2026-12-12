@@ -1280,8 +1280,8 @@ pub fn tes_package_init_item(e: &mut Engine, this: Ptr<TESPackage>) {
         let second = Object::new(e.call(0x0067_2dd0, &args![this]).u32());
         e.call(LOCATION_INIT_ITEM, &args![second, this]);
     }
-    if !fn_00671d10(e, this).is_null() {
-        let target = fn_00671d10(e, this);
+    if !Object::new(e.call(0x0067_1d10, &args![this]).u32()).is_null() {
+        let target = Object::new(e.call(0x0067_1d10, &args![this]).u32());
         e.call(TARGET_INIT_ITEM, &args![target, this]);
     }
     if e.call(GET_CONDITIONS, &args![this]).u32() != 0 {
@@ -1390,11 +1390,11 @@ pub fn tes_package_init_item(e: &mut Engine, this: Ptr<TESPackage>) {
             }
         }
         0xe if e.call(0x0067_4d20, &args![this]).bool() => {
-            if fn_00671d10(e, this).is_null() {
+            if Object::new(e.call(0x0067_1d10, &args![this]).u32()).is_null() {
                 let made = new_target(e);
                 e.call(0x0067_2fc0, &args![this, made]);
             }
-            let target = fn_00671d10(e, this);
+            let target = Object::new(e.call(0x0067_1d10, &args![this]).u32());
             e.call(TARGET_SET_TYPE, &args![target, 3u32]);
         }
         _ => {}
