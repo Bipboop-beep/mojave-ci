@@ -479,6 +479,7 @@ const BY_ADDRESS: &[u32] = &[
     0x0086_4a60,
     0x00c9_b670,
     0x0057_1b50,
+    0x005d_43c0,
 ];
 
 type Words = fn(&mut Engine, &World) -> Vec<u32>;

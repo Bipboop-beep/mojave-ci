@@ -245,6 +245,15 @@ fn install_point_math(e: &mut Engine) {
 
 // ---- 009a9180 / 009a9350 -----------------------------------------------------------------------
 
+fn controller_for(e: &mut Engine, actor: u32, object: u32) -> u32 {
+    const ACTOR: u32 = 0xbc;
+    const OBJECT: u32 = 0xf4;
+    let controller = e.mem.alloc(OBJECT + 4);
+    e.mem.set_u32(controller + ACTOR, actor);
+    e.mem.set_u32(controller + OBJECT, object);
+    controller
+}
+
 #[test]
 fn compute_optimal_weapon_ranges() {
     let report = Diff::new(entry!(
@@ -261,13 +270,9 @@ fn compute_optimal_weapon_ranges() {
         install_float_helpers(e);
         let mode = case.word(0);
 
-        const CONTROLLER_ACTOR: u32 = 0xbc;
-        const CONTROLLER_OBJECT: u32 = 0xf4;
-        let controller = e.mem.alloc(CONTROLLER_OBJECT + 4);
         let object = e.mem.alloc(0x40);
         let actor = e.mem.alloc(0x20);
-        e.mem.set_u32(controller + CONTROLLER_ACTOR, actor);
-        e.mem.set_u32(controller + CONTROLLER_OBJECT, object);
+        let controller = controller_for(e, actor, object);
         let min_out = e.mem.alloc(4);
         let opt_out = e.mem.alloc(4);
         let max_out = e.mem.alloc(4);
@@ -362,7 +367,6 @@ fn calculate_cover_positions() {
     .setup(|e, case| {
         map_sector_pages(e);
         install_point_math(e);
-        let controller = e.mem.alloc(0x10);
         let cover = e.mem.alloc(0xc0);
         let edge = cover + 0x14;
         put_vec3(e, edge + 0x28, [10.0, 20.0, 0.0]);
@@ -374,6 +378,7 @@ fn calculate_cover_positions() {
         e.mem.set_u8(info + 3, 1);
 
         let actor = e.mem.alloc(super::DIMENSIONS + 4);
+        let controller = controller_for(e, actor, 0);
         super::actor_dimension(e, actor, 0, 4.0);
         let height_flag = case.word(0) & 1;
         e.register_double(0x006e_4820, move |_, _| ret_u(height_flag));
@@ -400,7 +405,6 @@ fn calculate_cover_edge_positions() {
     .setup(|e, case| {
         map_sector_pages(e);
         install_point_math(e);
-        let controller = e.mem.alloc(0x10);
         let edge = e.mem.alloc(0x60);
         put_vec3(e, edge + 0x28, [0.0, 0.0, 0.0]);
         put_vec3(e, edge + 0x34, [50.0, 0.0, 0.0]);
@@ -411,6 +415,7 @@ fn calculate_cover_edge_positions() {
         e.mem.set_u8(info + 3, 2);
 
         let actor = e.mem.alloc(super::DIMENSIONS + 4);
+        let controller = controller_for(e, actor, 0);
         super::actor_dimension(e, actor, 0, 6.5);
         let height_flag = case.word(0) & 1;
         e.register_double(0x006e_4820, move |_, _| ret_u(height_flag));

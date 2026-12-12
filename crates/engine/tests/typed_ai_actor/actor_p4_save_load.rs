@@ -317,7 +317,7 @@ fn stand_ins(e: &mut Engine) {
         0x0056_53d0 => IN_WORLD, 0x0057_5d70 => WORLD,
         0x0046_1c20 => CELL_AT, 0x0054_8230 => NONE, 0x0040_a300 => EFFECT,
         0x0048_cee0 => MODEL, 0x0081_e440 => CLONE, 0x004f_d380 => PARENT_WORLD,
-        0x0052_5420 => NO_LIGHT, 0x0081_bf80 => LIGHT, 0x006e_cd40 => NONE,
+        0x0052_5420 => NO_LIGHT, 0x0081_bf80 => LIGHT,
         0x0043_7bd0 => STATE_3, 0x0049_4710 => GROUP,
         0x0056_59f0 => NONE, 0x0056_2140 => NONE, 0x0056_21f0 => NONE, 0x005b_5e40 => NONE,
         0x0040_1030 => NONE, 0x0042_2700 => FOLLOWERS, 0x004e_af60 => THIRD_PERSON,

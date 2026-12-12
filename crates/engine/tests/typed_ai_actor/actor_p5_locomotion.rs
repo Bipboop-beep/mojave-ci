@@ -496,6 +496,7 @@ fn actor_p5_locomotion_lists() {
             vec![w.actor, case.word(1), case.word(2), path, case.word(4)]
         },
     )
+    .goes_by_address(&[0x0083_97d0])
     .control_words(&[OTHER_THREADS])
     .run()
     .assert_same();
@@ -521,6 +522,7 @@ fn actor_p5_locomotion_refresh() {
     .on_world(&[Input::Of(&[0, 1])], |_, w, case| {
         vec![w.actor, case.word(1)]
     })
+    .goes_by_address(&[0x0083_97d0])
     .control_words(&[OTHER_THREADS])
     .run()
     .assert_same();

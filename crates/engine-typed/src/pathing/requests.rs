@@ -648,7 +648,11 @@ pub fn opt_copy_new(
                 forms::component_parts::float_at_b8(e, other.addr())
             ))
         } else {
-            e.call(getter, &args![other]).f64()
+            f64::from(typed_call!(
+                crate::ai::FAMILY,
+                0x0099_e040,
+                crate::ai::fields::combatstate_read_f32_at_bc(e, other)
+            ))
         };
         e.mem.set_u32(base + offset, x87_store32(value));
     }

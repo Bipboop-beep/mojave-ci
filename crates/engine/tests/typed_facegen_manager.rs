@@ -347,10 +347,6 @@ fn world(e: &mut Engine) {
         e.mem.set_u32(a[0] + 4, a[1]);
         ret(0)
     });
-    e.register(0x0094_db80, |e, a| {
-        e.mem.set_u32(a[0] + 8, a[1]);
-        ret(0)
-    });
     e.register(0x0096_11e0, |e, a| ret(e.mem.u32(a[0] + 0x18)));
     e.register(0x0044_1110, |e, a| ret(e.mem.u32(a[0] + 0x1c)));
     e.register(0x0060_b340, |e, a| {
@@ -1124,7 +1120,7 @@ fn manager_construction() {
     .goes_by_address(BATCH_NATIVES)
     .family(&leaf::LEAVES)
     .goes_by_address(UNIT)
-    .goes_by_address(&[0x00a7_c190])
+    .goes_by_address(&[0x00a7_c190, 0x0094_db80])
     .inputs(&[Input::Of(&[1, 2, 0]), Input::Of(&[0, 1, 2])])
     .setup(|e, case: &Case| {
         world(e);

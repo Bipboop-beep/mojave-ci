@@ -348,6 +348,7 @@ fn after_draw_merge_detection_lists() {
     ))
     .common()
     .goes_by_address(&[0x0066_e590])
+    .goes_by_address(&[0x008f_6630])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
     .setup(|e, case: &Case| {
         stand_ins(e);
@@ -365,6 +366,7 @@ fn after_draw_merge_detection() {
     Diff::new(entry!(0x0096_c710, after_draw::merge_detection(Ptr<_>)))
         .common()
         .goes_by_address(&[0x0066_e590])
+        .goes_by_address(&[0x008f_6630])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Flag])
         .setup(|e, case: &Case| {
             stand_ins(e);

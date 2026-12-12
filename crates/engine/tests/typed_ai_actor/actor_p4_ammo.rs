@@ -558,6 +558,9 @@ const BY_ADDRESS: &[u32] = &[
     0x0051_e2a0,
     0x0087_b7c0,
     0x0081_2b00,
+    0x0049_38c0,
+    0x0056_0cf0,
+    0x005d_43c0,
 ];
 
 /// The actor's process always there (for the bodies that, as the exe's, call its slots without a

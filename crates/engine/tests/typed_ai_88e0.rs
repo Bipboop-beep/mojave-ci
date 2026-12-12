@@ -207,6 +207,7 @@ fn process_impacts() {
     Diff::new(entry!(0x009b_8b10, run_009b88e0::process_impacts(Ptr) -> bool))
         .goes_by_address(&[LIST_EMPTY, 0x007a_f430])
         .goes_by_address(&[0x0040_8840, 0x0044_1110, 0x0096_69c0, 0x009c_1b70])
+        .goes_by_address(&[0x0050_8070, 0x0064_4660, 0x0097_9260])
         .inputs(&[
             Input::Flag,
             Input::Of(&[1, 2, 5]),
@@ -723,6 +724,7 @@ fn cut_limb_paths() {
         .goes_by_address(CUT_TYPED)
         .ignore_calls(&[0x0043_0830])
         .goes_by_address(&[0x0040_1170, 0x0040_8d60, 0x0046_9860, 0x0053_d280])
+        .goes_by_address(&[0x0056_09f0, 0x005d_43c0])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             cut_doubles(e);
@@ -753,6 +755,7 @@ fn cut_limb_cuts() {
         .family(&engine_core::typed::leaf::LEAVES)
         .goes_by_address(CUT_TYPED)
         .ignore_calls(&[0x0043_0830])
+        .goes_by_address(&[0x0050_8070, 0x0056_09f0, 0x005d_43c0])
         .setup(|e, _| {
             cut_doubles(e);
             let s = scene(e);

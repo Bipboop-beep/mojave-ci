@@ -1841,6 +1841,7 @@ fn calculate_value_scenes_diff() {
     .family(&leaf::LEAVES)
     .ignore_calls(&[0x00a0_c000, 0x00a0_c020, 0x00a0_c060, 0x00ad_87c0])
     .translation_calls_plainly(&[0x00a0_37e0, 0x00ed_4563])
+    .goes_by_address(&[0x0072_ba80])
     .inputs(&[
         Input::Of(SCENE_INDEXES),
         Input::Of(&[0xfa1, 0xfc4, 10_005]),
@@ -1911,6 +1912,7 @@ fn calculate_value_float_sweep_diff() {
     .family(&leaf::LEAVES)
     .ignore_calls(&[0x00a0_c000, 0x00a0_c020, 0x00a0_c060, 0x00ad_87c0])
     .translation_calls_plainly(&[0x00a0_37e0, 0x00ed_4563])
+    .goes_by_address(&[0x0072_ba80])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::F32, Input::F32, Input::Flag])
     .max_cases(300)
     .float_sweep(96)

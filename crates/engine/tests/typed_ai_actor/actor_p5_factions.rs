@@ -272,6 +272,7 @@ fn actor_p5_factions_crimes_sums_and_rank() {
         actor_factions::add_faction_minor_crime(Ptr<_>, u32, u8)
     ))
     .on_world(&[], |w, _| vec![w.a, 0x55, 9])
+    .goes_by_address(&[0x005d_43c0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -330,6 +331,7 @@ fn actor_p5_factions_rank_set_change_and_store() {
         &[Input::Of(&FACTION_PICKS), Input::Of(&[3, 0xff, 0x80])],
         |w, case| vec![w.a, w.faction(case.word(1)), case.word(2)],
     )
+    .goes_by_address(&[0x005d_43c0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -360,6 +362,7 @@ fn actor_p5_factions_relation_and_fight_reaction() {
         actor_factions::faction_relation(Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>) -> i32
     ))
     .on_world(&[], |w, _| vec![w.a, w.b, w.out, w.out + 4, w.out + 8])
+    .goes_by_address(&[0x005d_43c0])
     .run()
     .assert_same();
     Diff::new(entry!(

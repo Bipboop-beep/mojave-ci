@@ -897,6 +897,7 @@ fn ray_test() {
             0x009a_7c40,
             0x009c_3f90,
         ])
+        .goes_by_address(&[0x0050_8070, 0x0097_9260])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             constants(e);
