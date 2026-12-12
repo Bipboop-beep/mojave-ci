@@ -103,7 +103,7 @@ fn proc_address(e: &mut Engine, a: &[u32]) -> Ret {
     })
 }
 
-fn interlocked(e: &mut Engine, a: &[u32], tag: u32, step: u32) -> Ret {
+pub(super) fn interlocked(e: &mut Engine, a: &[u32], tag: u32, step: u32) -> Ret {
     log(e, tag, a[0]);
     let count = e.mem.u32(a[0]).wrapping_add(step);
     e.mem.set_u32(a[0], count);
