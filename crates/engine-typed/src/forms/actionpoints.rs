@@ -120,7 +120,7 @@ pub fn action_points_get_weapon_attack_action_points(e: &mut Engine, weapon: Ptr
         typed_call!(
             FAMILY,
             0x005e_58f0,
-            super::bgs_entry_point::handle_entry_point(e, ENTRY_POINT_NUMBER, Ptr::new(actor), &[form, cost.addr()]);
+            super::bgs_entry_point::handle_entry_point_words(e, &args![ENTRY_POINT_NUMBER, actor, form, cost]);
             words ENTRY_POINT_NUMBER, actor, form, cost
         );
         x87_quiet(e.mem.f32(cost.addr()))

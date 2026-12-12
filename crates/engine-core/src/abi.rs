@@ -292,6 +292,20 @@ macro_rules! int_ret {
 }
 int_ret!(u32, i32, u16, i16, u8, i8, bool);
 
+/// A variable-argument entry already returns all three registers. A typed call
+/// must preserve them when it falls back to address dispatch.
+impl RetVal for Ret {
+    #[inline]
+    fn into_ret(self) -> Ret {
+        self
+    }
+
+    #[inline]
+    fn from_ret(r: Ret) -> Self {
+        r
+    }
+}
+
 impl<T> RetVal for Ptr<T> {
     #[inline]
     fn into_ret(self) -> Ret {
@@ -814,6 +828,16 @@ mod tests {
             assert_eq!(want.iter().copied().collect::<Words>(), want);
             assert_eq!(Words::from(&want[..]), copy);
         }
+    }
+
+    #[test]
+    fn raw_results_preserve_both_integer_registers_and_st0() {
+        let regs = Ret {
+            eax: 0x1234_5678,
+            edx: 0xaaff_3388,
+            st0: 1.0 + f64::EPSILON,
+        };
+        assert_eq!(Ret::from_ret(regs.into_ret()), regs);
     }
 
     #[test]
