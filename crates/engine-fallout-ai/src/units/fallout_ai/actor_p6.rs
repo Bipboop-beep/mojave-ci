@@ -4040,8 +4040,8 @@ pub fn fn_008be810(e: &mut Engine, this: Ptr, owner: Ptr) -> f32 {
 // Translated from 008be870 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Like `Actor::GetRadius` for virtual `+0x28`
 /// (`CalculateCachedPerceptionCondition`) through `008be8e0`.
-pub fn fn_008be870(e: &mut Engine, this: Ptr<Actor>) -> f32 {
-    cached_getter(e, this, 0x28, 0x008b_e8e0).f32()
+pub fn fn_008be870(e: &mut Engine, this: Ptr<Actor>) -> f64 {
+    cached_getter(e, this, 0x28, 0x008b_e8e0).f64()
 }
 
 fn process_perception_condition(e: &mut Engine, process: Ptr, owner: Ptr) -> Ret {
@@ -4287,7 +4287,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x008be740, fn_008be740(Ptr, Ptr) -> f32),
         entry!(0x008be7a0, actor_get_endurance(Ptr<Actor>) -> f32),
         entry!(0x008be810, fn_008be810(Ptr, Ptr) -> f32),
-        entry!(0x008be870, fn_008be870(Ptr<Actor>) -> f32),
+        entry!(0x008be870, fn_008be870(Ptr<Actor>) -> f64),
         entry!(0x008be8e0, fn_008be8e0(Ptr, Ptr) -> f32),
         entry!(0x008be940, actor_get_eye_level(Ptr<Actor>) -> f32),
         entry!(0x008be9b0, fn_008be9b0(Ptr, Ptr) -> f32),

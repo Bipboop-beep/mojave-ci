@@ -53,7 +53,6 @@ const PROJECTILE_SPEED: u32 = 0x009b_0bd0;
 const PROJECTILE_EFFECT_ITEM: u32 = 0x0058_6150;
 const EFFECT_ITEM_GET_DURATION: u32 = 0x0040_44d0;
 const EFFECT_ITEM_GET_AREA: u32 = 0x0040_4420;
-const SCALED_VALUE: u32 = 0x0040_4010;
 const SETTING_VALUE: u32 = 0x0040_3e20;
 const PLAYER: u32 = 0x011d_ea3c;
 const PROJECTILE_CASTER: u32 = 0x0091_85e0;
@@ -254,7 +253,9 @@ fn constructor_initialises_the_fog() {
     Diff::new(entry!(0x0081_9360, fog::magic_fog_projectile_constructor(Ptr, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> Ptr))
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0081_9a90, 0x0081_9ca0])
-    .goes_by_address(&[0x0040_3e20, 0x0040_4010, 0x0041_8900, 0x0041_a250, 0x0048_3710, 0x0057_0f70, 0x0080_fb00, 0x008d_6f30, 0x0093_06d0])
+    .family(&engine_typed::draw_f::DRAW_F)
+.control_words(&super::ROUNDING_BY_THREAD)
+    .goes_by_address(&[0x0040_3e20, 0x0041_8900, 0x0041_a250, 0x0048_3710, 0x0057_0f70, 0x0080_fb00, 0x008d_6f30, 0x0093_06d0])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         let with_location = case.word(0) != 0;
@@ -269,9 +270,6 @@ fn constructor_initialises_the_fog() {
         e.register(EFFECT_ITEM_GET_AREA, |_, _| 7u32.into_ret());
         e.register(0x0081_9a90, ok);
         e.register(0x0081_9ca0, ok);
-        e.register_double(SCALED_VALUE, |_, a| {
-            st0(f64::from(f32::from_bits(a[0])) * f64::from(f32::from_bits(a[1])))
-        });
         e.register_double(PROJECTILE_SPEED, |_, _| st0(10.0));
         e.register_double(GET_CHAR_CONTROLLER, |_, _| ret(0x6600));
         e.register_double(PARENT_CELL, |_, _| ret(0x5400));
@@ -443,6 +441,18 @@ fn init_3d_scales_the_area_effect_and_starts_the_idle() {
     Diff::new(entry!(0x0081_9a90, fog::magic_fog_projectile_init_3d(Ptr)))
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0081_9890])
+        .goes_by_address(&[
+            0x0043_0830,
+            0x0043_b230,
+            0x0043_d410,
+            0x0044_0460,
+            0x0044_0490,
+            0x0047_aa40,
+            0x0048_fef0,
+            0x0065_3270,
+            0x00a5_9c60,
+        ])
+        .control_words(&super::ROUNDING_BY_THREAD)
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             let has_node = case.word(0) != 0;

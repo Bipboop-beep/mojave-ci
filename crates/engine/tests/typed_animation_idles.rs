@@ -17,6 +17,9 @@
 //! Floats compare bit for bit.
 
 use engine as _;
+#[path = "typed_animation/containers.rs"]
+mod containers;
+
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
 use engine_core::typed::leaf;
@@ -341,6 +344,11 @@ pub fn idle_world(e: &mut Engine) {
 /// test's pieces, the actor's anim action, the loader's and the form's objects, the animation's
 /// adds and starts, the save's blocks.
 pub fn runtime_stand_ins(e: &mut Engine) {
+    const RELEASE_MODEL: u32 = 0x0044_5300;
+    e.register(RELEASE_MODEL, |e, a| {
+        log_call(e, RELEASE_MODEL, a);
+        ret(0)
+    });
     // The thread test's pieces (`0087a730` the queue's test, `0044edb0` the other thread's
     // word, `008c7bc0`'s byte the executable holds at `011dfa18`).
     e.register(0x0087_a730, |e, a| {

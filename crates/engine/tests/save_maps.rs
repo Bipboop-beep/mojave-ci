@@ -376,7 +376,7 @@ fn stored(e: &mut Engine, ids: &mut Vec<(u32, u32)>, change: u32, kind: u8, data
         }
     };
     let value = start + u32::from(INITIAL_DATA_SIZES[record]) + 1;
-    e.mem.set_u8(value, 4 << 2);
+    e.mem.write(value, &[4 << 2, b'|']);
 }
 
 /// A late playthrough's changes map and game, as [`World`] says.
@@ -718,6 +718,8 @@ const QUEUE_CALLS: &[u32] = &[0x0084_b8b0, 0x0084_b930, 0x0084_b950];
 /// The word compare (`009a3830`) and the `memmove` (`00ec7230`) of the references map's removal,
 /// which the typed arrays make in place. The clean-up calls neither itself.
 const IN_PLACE: [u32; 2] = [0x009a_3830, 0x00ec_7230];
+/// The translated CRT calls its x87 floor helper directly.
+const FLOOR_X87: u32 = 0x00ed_4563;
 
 /// Every entry of the changes map after the clean-up: key and flags, in the map's order.
 fn changes_map(e: &Engine, game: u32) -> Vec<(u32, u32)> {
@@ -746,7 +748,12 @@ fn cleanup_run(mut e: Engine, w: World) -> Run {
         .collect();
     let log = log
         .into_iter()
-        .filter(|(a, _)| !QUEUE_CALLS.contains(a) && !IN_PLACE.contains(a) && *a != GET_WORLD_SPACE)
+        .filter(|(a, _)| {
+            !QUEUE_CALLS.contains(a)
+                && !IN_PLACE.contains(a)
+                && *a != GET_WORLD_SPACE
+                && *a != FLOOR_X87
+        })
         .collect();
     let held = held_references(&e, game);
     (log, changes_map(&e, game), queue, frees, held)
@@ -997,6 +1004,8 @@ fn cleanup_expired_data_diff() {
     .family(&lockfree::LOCKFREE)
     .family(&engine_typed::pathing::PATHING)
     .family(&engine_typed::save::SAVE)
+    .family(&engine_typed::extra_data::EXTRA_DATA)
+    .goes_by_address(&[0x0040_3d30, 0x0040_1000, 0x0040_1460, 0x0040_1030])
     .family(&leaf::LEAVES)
     .family(&engine_typed::cell_refs::CELL_REFS)
     .family(&engine_typed::ai::AI)

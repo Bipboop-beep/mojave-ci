@@ -255,6 +255,7 @@ fn misc_arrays_array_operations() {
     // 00869840: four bytes per element, saturating.
     Diff::new(entry!(0x0086_9840, misc_arrays::arrays::fn_00869840(u32) -> u32))
         .family(&misc_arrays::MISC_ARRAYS)
+        .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Of(&[0, 3, 0x4000_0000, 0x3fff_ffff])])
         .setup(|e, c| {
             world(e);
@@ -320,6 +321,7 @@ fn misc_arrays_array_classes() {
     // The four forwarders.
     Diff::new(entry!(0x00869a20, misc_arrays::arrays::fn_00869a20(Ptr)))
         .family(&misc_arrays::MISC_ARRAYS)
+        .goes_by_address(&[0x0040_1030])
         .setup(|e, _| {
             world(e);
             vec![array(e, 2, 1, 1, &[0x11])]
@@ -492,6 +494,7 @@ fn misc_arrays_scalar_deleting_destructors() {
         .assert_same();
     Diff::new(entry!(0x00869c90, misc_arrays::arrays::fn_00869c90(Ptr, u32) -> Ptr))
         .family(&misc_arrays::MISC_ARRAYS)
+        .goes_by_address(&[0x0040_1030])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             world(e);

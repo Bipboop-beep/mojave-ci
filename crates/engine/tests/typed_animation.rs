@@ -22,6 +22,9 @@
 //! calls plainly, so what they do still compares, not the call itself.
 
 use engine as _;
+#[path = "typed_animation/containers.rs"]
+mod containers;
+
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::typed::{MAIN_THREAD, OTHER_THREADS};
@@ -2886,6 +2889,14 @@ fn animation_object_interpolator_target() {
     .assert_same();
 }
 
+fn install_sequence_map(e: &mut Engine, this: u32, entries: &[(u32, u32)]) {
+    const SEQUENCES: u32 = 0xdc;
+    let vt = containers::map_vtables(e);
+    let map = e.mem.alloc(0x10);
+    containers::fill_map(e, map, vt, 5, entries);
+    e.mem.set_u32(this + SEQUENCES, map);
+}
+
 #[test]
 fn animation_object_group_speed_as_int() {
     Diff::new(entry!(
@@ -2894,64 +2905,24 @@ fn animation_object_group_speed_as_int() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0045_7990, 0x00ec_62c0])
     .inputs(&[Input::Of(&[1, 2, 4, 6, 8])])
     .setup(|e, case| {
-        e.map(0x0600_0000, 0x1000);
-        e.map(0x0700_0000, 0x1000);
+        animation_world(e);
         let this = block(e, 0x13c, &[]);
-        e.mem.set_u32(this + 0xdc, 0x0600_0000);
-        for key in 0..0x10u32 {
-            e.mem.set_u32(0x0600_0000 + 4 * key, 0xffff_ffff);
-        }
-        // key 2: an entry that keeps several sequences; key 4: one with no sequence;
-        // key 6: one holding a sequence whose group's speed is 3.75; key 8: not in the map.
-        let several_vt = vtable_of(
-            e,
-            &[
-                0x00ff_4000,
-                0x00ff_4000,
-                0x00ff_4000,
-                0x00ff_4010,
-                0x00ff_4000,
-            ],
-        );
-        let keeps_several = block(e, 0x20, &[several_vt]);
-        let empty_vt = vtable_of(
-            e,
-            &[
-                0x00ff_4000,
-                0x00ff_4000,
-                0x00ff_4000,
-                0x00ff_4020,
-                0x00ff_4000,
-            ],
-        );
-        let empty = block(e, 0x20, &[empty_vt]);
-        let sequence = 0x0700_0000;
-        e.mem.set_u32(sequence + 0x74, 0x0700_0100);
-        let holding_vt = vtable_of(
-            e,
-            &[
-                0x00ff_4000,
-                0x00ff_4000,
-                0x00ff_4000,
-                0x00ff_4020,
-                0x00ff_4000,
-            ],
-        );
-        let _holding = block(e, 0x20, &[holding_vt]);
-        e.mem.set_u32(0x0600_0000 + 8, keeps_several);
-        e.mem.set_u32(0x0600_0000 + 16, empty);
-        e.mem.set_u32(0x0600_0000 + 24, 0xffff_ffff);
-        e.register(0x00ff_4000, no_op);
-        e.register(0x00ff_4010, |_e: &mut Engine, _a: &[u32]| ret(1));
-        e.register(0x00ff_4020, |_e: &mut Engine, a: &[u32]| {
-            if a[0] == 0xffff_ffff {
-                ret(0)
-            } else {
-                ret(0x0700_0000)
-            }
-        });
+        const SINGLE: u32 = 0x00ff_4010;
+        const GET_SEQUENCE: u32 = 0x00ff_4020;
+        let vt = vtable_of(e, &[0, 0, 0, SINGLE, GET_SEQUENCE]);
+        let several = block(e, 8, &[vt, 0]);
+        let empty = block(e, 8, &[vt, 0]);
+        let group = block(e, 0x40, &[]);
+        e.mem.set_f32(group + 0x1c, 3.75);
+        let sequence = block(e, 0x80, &[]);
+        e.mem.set_u32(sequence + 0x74, group);
+        let holding = block(e, 8, &[vt, sequence]);
+        install_sequence_map(e, this, &[(2, several), (4, empty), (6, holding)]);
+        e.register_double(SINGLE, move |_, a| ret(u32::from(a[0] != several)));
+        e.register(GET_SEQUENCE, |e, a| ret(e.mem.u32(a[0] + 4)));
         e.register(0x00ec_62c0, |_e: &mut Engine, a: &[u32]| {
             let bits = u64::from(a[0]) | (u64::from(a[1]) << 32);
             ret(f64::from_bits(bits) as i32 as u32)
@@ -3009,7 +2980,7 @@ fn animation_group_loaded() {
     .inputs(&[Input::Of(&[0, 1, 2, 3, 0x103])])
     .setup(|e, case| {
         let this = block(e, 0x13c, &[]);
-        e.mem.set_u32(this + 0xdc, 0x0600_0000);
+        install_sequence_map(e, this, &[(1, 0x1000), (3, 0x3000)]);
         vec![this, case.word(0)]
     })
     .run()
@@ -3118,11 +3089,14 @@ fn animation_idle_and_skin_helpers() {
     .family(&leaf::LEAVES)
     .inputs(&[Input::Word])
     .setup(|e, case| {
+        e.register(0x0044_54d0, no_op);
+        e.register(0x0044_5300, no_op);
+        animation_world(e);
         let this = block(e, 0x13c, &[]);
         let word = case.word(0);
         for i in 0..2u32 {
             let idle = if word & (1 << i) != 0 {
-                0x0700_0000 + 0x10 * i
+                e.mem.alloc(0x20)
             } else {
                 0
             };
@@ -3333,6 +3307,7 @@ fn animation_group_starts() {
     .setup(|e, case| {
         animation_world(e);
         let this = block(e, 0x13c, &[]);
+        install_sequence_map(e, this, &[]);
         e.mem.set_u16(this + 0x4c + 4, 0x1000);
         vec![this, 0, case.word(0), 2]
     })
@@ -3348,6 +3323,7 @@ fn animation_group_starts() {
     .setup(|e, _case| {
         animation_world(e);
         let this = block(e, 0x13c, &[]);
+        install_sequence_map(e, this, &[]);
         vec![this, 0x1000, 2]
     })
     .run()
@@ -3362,6 +3338,7 @@ fn animation_group_starts() {
     .setup(|e, case| {
         animation_world(e);
         let this = block(e, 0x13c, &[]);
+        install_sequence_map(e, this, &[]);
         vec![this, 0xff, case.word(0), case.word(1), case.word(2)]
     })
     .run()
@@ -3373,6 +3350,7 @@ fn animation_group_starts() {
         .setup(|e, _case| {
             animation_world(e);
             let this = block(e, 0x13c, &[]);
+            install_sequence_map(e, this, &[]);
             vec![this, 0]
         })
         .run()
@@ -3385,10 +3363,12 @@ fn animation_group_starts() {
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
     .ignore_calls(&[0x005f_2440])
+    .goes_by_address(&[0x0047_d3b0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         animation_world(e);
         let this = block(e, 0x13c, &[]);
+        install_sequence_map(e, this, &[]);
         let group = block(e, 0x200, &[]);
         e.mem.set_u16(group + 0x1c, case.word(0) as u16);
         vec![this, group]
@@ -3441,12 +3421,10 @@ fn animation_force_section_and_sync() {
     .setup(|e, case| {
         animation_world(e);
         let this = block(e, 0x13c, &[]);
-        e.mem.set_u32(this + 0xdc, 0x0600_0000);
         let entry = block(e, 8, &[]);
         let vt = vtable_of(e, &[0, 0, 0, 0x00ff_7000]);
         e.mem.set_u32(entry, vt);
-        e.map(0x0700_0000, 0x1000);
-        e.mem.set_u32(0x0700_0000, vt);
+        install_sequence_map(e, this, &[(case.word(0) & 0xffff, entry)]);
         e.register(0x00ff_7000, |_e: &mut Engine, _a: &[u32]| ret(1));
         vec![this, 0, case.word(0)]
     })
@@ -3476,6 +3454,7 @@ fn animation_transform_reset() {
 
     Diff::new(entry!(0x0049_6280, anim_object::reset_accum_root(Ptr<_>)))
         .family(&animation::ANIMATION)
+        .goes_by_address(&[0x0043_b230])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             animation_world(e);
@@ -3581,7 +3560,7 @@ fn animation_pick_best() {
         let entry = block(e, 8, &[]);
         let vt = vtable_of(e, &[0, 0, 0, 0, 0x00ff_7010]);
         e.mem.set_u32(entry, vt);
-        e.mem.set_u32(0x0610_0010, entry);
+        install_sequence_map(e, this, &[(0x123, entry)]);
         e.register(0x00ff_7010, |_e: &mut Engine, _a: &[u32]| ret(0x0700_0000));
         vec![this, 0x123, case.word(0)]
     })
@@ -3781,15 +3760,23 @@ fn animation_sequence_multiple_set_and_remove() {
         anim_object::multiple_remove_sequence(Ptr<_>, Ptr<_>, u32) -> bool
     ))
     .family(&animation::ANIMATION)
+    .goes_by_address(&[
+        0x0040_1030,
+        0x0040_1970,
+        0x0049_c680,
+        0x0054_da00,
+        0x0055_9450,
+        0x0076_b610,
+    ])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.register(0x0040_1970, no_op);
         e.register(0x0054_da00, no_op);
         e.register(0x0040_1030, no_op);
         e.register(0x0076_b610, |e: &mut Engine, a: &[u32]| {
-            ret(u32::from(e.mem.u32(a[0] + 4) == 0))
+            ret(u32::from(e.mem.u32(a[0] + 8) == 0))
         });
-        let list = list_of(
+        let list = containers::list(
             e,
             if case.word(0) & 1 != 0 {
                 &[0x0700_0000]
@@ -3955,10 +3942,12 @@ fn animation_object_construct() {
     ))
     .family(&animation::ANIMATION)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_1000, 0x0040_3d30, 0x0066_b0d0, 0x0096_a2d0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         animation_object_pages(e);
         e.map(0x0400_0000, 0x1000);
+        e.register(0x00aa_1070, |e, a| ret(e.mem.alloc(a[0])));
         e.register(0x0040_1000, allocate_fixed);
         e.register(0x0096_a2d0, no_op);
         e.register(0x00ec_782f, no_op);

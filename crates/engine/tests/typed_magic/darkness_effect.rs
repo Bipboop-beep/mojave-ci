@@ -86,9 +86,9 @@ fn constructor_sets_the_vtable() {
 fn copy_builds_a_darkness_effect() {
     Diff::new(entry!(0x0080_c4c0, effect::darkness_effect_copy(Ptr) -> u32))
         .family(&magic::MAGIC)
+        .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
-            let _ = rig(e, 0.0);
             let this = object(e, &[(0x44, 0)]);
             e.mem.set_u32(this + 8, 0x08);
             e.mem.set_u32(this + 0xc, 0x0c);

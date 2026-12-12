@@ -544,7 +544,7 @@ pub fn magic_fog_projectile_init_3d(e: &mut Engine, this: Ptr) {
     if sequence == 0 {
         return;
     }
-    start_sequence(e, manager, sequence);
+    start_sequence(e, manager, sequence, FLOAT_MAX);
     let time = x87_store32(x87_sub(x87_load32(e.mem.u32(FRAME_TIME)), e.mem.f64(TENTH)));
     e.with_stack(0x0c, |e, update| {
         typed_call!(

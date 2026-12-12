@@ -1817,6 +1817,7 @@ fn bd_key_inserts() {
         run_00a2bde0::float_key_insert(f32, u32, u32) -> bool
     ))
     .common()
+    .goes_by_address(&[0x00ec_44d0])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(BD_INSERT_TIMES)])
     .setup(bd_insert_setup(8, 0x00a2_6d70, 4))
     .run()
@@ -1849,6 +1850,7 @@ fn bd_sequence_morph() {
         run_00a2bde0::sequence_morph(u32, u32, u32, u32, u32, u32, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00a3_51d0])
     .inputs(&[Input::F32, Input::Word, Input::F32, Input::F32])
     .setup(|e, case| {
         e.register_double(0x00a3_51d0, |_, a| {
@@ -2128,6 +2130,7 @@ fn anim_colour_key_value() {
         anim_keys::colour_keys::colour_value(Ptr, f32, Ptr, u32, u32, u32) -> Ptr
     ))
     .common()
+    .goes_by_address(&[0x00a2_96c0])
     .inputs(&[
         Input::F32,
         Input::Of(&[0, 1, 2, 3]),

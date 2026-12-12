@@ -1167,6 +1167,22 @@ fn cached(e: &mut Engine, w: &World, shape: u32) {
 }
 
 #[test]
+fn perception_preserves_the_direct_owner_answer_and_rounds_the_cached_one() {
+    Diff::new(entry!(0x008b_e870, actor_p6b::perception_condition(Ptr) -> f64))
+        .on_world(&[Input::Of(&[0, 1, 2])], |e, w, case| {
+            const CONDITION: u32 = 0x28;
+            cached(e, w, case.word(0));
+            e.register(VT_FN + CONDITION, |_, _| Ret {
+                st0: 1.0 + 2f64.powi(-30),
+                ..Ret::default()
+            });
+            vec![w.actor]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
 fn actor_p6_cached_values() {
     Diff::new(entry!(0x008b_e1b0, actor_p6b::radius(Ptr) -> f32))
         .cached_getter()
@@ -1196,7 +1212,7 @@ fn actor_p6_cached_values() {
         .cached_getter()
         .run()
         .assert_same();
-    Diff::new(entry!(0x008b_e870, actor_p6b::perception_condition(Ptr) -> f32))
+    Diff::new(entry!(0x008b_e870, actor_p6b::perception_condition(Ptr) -> f64))
         .cached_getter()
         .run()
         .assert_same();

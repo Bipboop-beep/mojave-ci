@@ -5200,6 +5200,11 @@ impl XdGetter for Diff {
             .inputs(&[Input::Of(EXTRA_SEEDS), Input::Of(values)])
             .setup(move |e, case| {
                 let w = xd_world(e, case.word(0));
+                match kind {
+                    0x42 => e.register(0x0086_4b00, noted),
+                    0x3d => e.register(0x0086_4d80, noted),
+                    _ => {}
+                }
                 place_kind(e, &w, case.word(0), kind);
                 vec![w.list, case.word(1)]
             })
@@ -11577,8 +11582,6 @@ const XQ_NOTED: &[u32] = &[
     0x0043_5e20,
     0x0084_5cc0,
     0x0043_5c10,
-    0x0086_4b00,
-    0x0086_4d80,
     0x0043_5ef0,
 ];
 

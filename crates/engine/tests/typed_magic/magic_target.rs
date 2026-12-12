@@ -632,6 +632,46 @@ fn magic_target_usage_monitor_magnitude() {
     .assert_same();
 }
 
+fn update_world(e: &mut Engine) -> u32 {
+    world(e);
+    let this = actor(e);
+    const UPDATE: u32 = 0x00ff_2134;
+    const START: u32 = 0x00ff_2138;
+    const FINISH: u32 = 0x00ff_213c;
+    e.mem.set_u32(EFFECT_VTABLE + 0xc, UPDATE);
+    e.mem.set_u32(EFFECT_VTABLE + 0x50, START);
+    e.mem.set_u32(EFFECT_VTABLE + 0x58, FINISH);
+    e.register(START, |_, _| ret(0));
+    e.register(FINISH, |_, _| ret(0));
+    e.register(UPDATE, |e, a| {
+        let effect = a[0];
+        let does = e.mem.u32(effect + ON_UPDATE);
+        if does & 1 != 0 {
+            e.mem.set_u8(effect + DONE, 1);
+        }
+        if does & 2 != 0 {
+            let flags = e.mem.u32(effect + FLAGS);
+            e.mem.set_u32(effect + FLAGS, flags | MARKED);
+        }
+        if does & 4 != 0 {
+            let spell = e.mem.u32(DISPEL_DURING_UPDATE);
+            let target = e.mem.u32(effect + TARGET);
+            e.call(0x0082_4400, &args![target, spell, 0u32, 0u32]);
+        }
+        ret(0)
+    });
+    e.register_double(0x0059_bb30, move |_, _| ret(this));
+    e.register(0x0040_3e60, |e, a| {
+        ret(u32::from(e.mem.u32(a[0] + 0x8) & a[1] != 0))
+    });
+    e.register(0x0080_3e80, |e, a| {
+        let flags = e.mem.u32(a[0] + FLAGS);
+        e.mem.set_u32(a[0] + FLAGS, flags | a[1]);
+        ret(0)
+    });
+    this
+}
+
 /// `UpdateTarget`'s walk: one effect's every state (marked already, its spell type, its setting's
 /// flag 2, started, flag 0x80, a displacement spell, what its update does) alone, first, in the middle
 /// or last in the list, beside a null effect and one that is removed as well.
@@ -660,8 +700,7 @@ fn magic_target_update_walk() {
     ])
     .max_cases(800)
     .setup(|e, case| {
-        world(e);
-        let this = actor(e);
+        let this = update_world(e);
         let s = spell(e, 3);
         let its_item = item(e, 1, case.word(3));
         let fx = effect(e, s, its_item);
@@ -707,8 +746,7 @@ fn magic_target_update_gate() {
         Input::F32,
     ])
     .setup(|e, case| {
-        world(e);
-        let this = actor(e);
+        let this = update_world(e);
         e.mem.set_u32(IS_ACTOR, case.word(0));
         e.mem.set_u32(this - 0x94 + 0x68, case.word(1));
         let s = spell(e, 3);
@@ -755,8 +793,7 @@ fn magic_target_update_wear_off() {
     ])
     .max_cases(800)
     .setup(|e, case| {
-        world(e);
-        let this = actor(e);
+        let this = update_world(e);
         let player = match case.word(0) {
             0 => this - 0x94,
             1 => block(e, 0x200, &[ACTOR_VTABLE]),

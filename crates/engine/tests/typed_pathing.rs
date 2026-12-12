@@ -24704,8 +24704,10 @@ fn slp_request_case(e: &mut Engine, case: &Case) -> [u32; 6] {
     const MAX_DISTANCE: u32 = 0xb4;
     let [this, request, start, end, nodes, links, _] = search_run_case(e, case.word(3));
     e.register(0x009a_3d00, |_, _| Ret::default());
-    e.mem.set_u32(0x0106_b8b4 + 4, VT_FN + 4);
-    e.mem.set_u32(0x0106_b8b4 + 8, VT_FN + 8);
+    for vt in [0x0106_b88c, 0x0106_b8b4] {
+        e.mem.set_u32(vt + 4, VT_FN + 4);
+        e.mem.set_u32(vt + 8, VT_FN + 8);
+    }
     let goal = e.mem.alloc(0x28);
     for i in 0..10u32 {
         e.mem.set_u32(goal + 4 * i, 0x5a5a_0000 + i);
@@ -24746,6 +24748,7 @@ fn slp_run_word_c340() {
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .translation_calls_plainly(&[0x0040_19d0, 0x006a_6eb0])
+    .goes_by_address(&[0x0040_1020, 0x0040_3d30, 0x0040_fc90, 0x00b0_0a00])
     .inputs(SLP_RUN_INPUTS)
     .setup(|e, case| slp_request_case(e, case).to_vec())
     .run()
@@ -26960,7 +26963,6 @@ const TDS_PLAIN: &[u32] = &[
     0x006f_3bd0,
     0x006f_3c80,
     0x006f_3d00,
-    0x006f_3d90,
     0x006f_3e30,
     0x006f_3fb0,
     0x006f_4230,
@@ -27545,6 +27547,22 @@ fn tds_search_vtable(e: &mut Engine, search: u32, gather: u32, goal: u32) {
 }
 
 /// A tasklet manager whose slot +0xC answers `sliced`.
+fn single_node_search(e: &mut Engine, this: u32, goal: u32) {
+    const GET_THREAD: u32 = 0x0040_fc90;
+    const GATHER: u32 = 0x00ff_2104;
+    const IS_GOAL: u32 = 0x00ff_2108;
+    tds_manager(e, 0);
+    e.register(GET_THREAD, |_, _| ret(0x1234));
+    let vt = navmesh_search_search_vtable(e, 0x00ff_2100);
+    e.mem.set_u32(this, vt);
+    e.register(GATHER, |_, _| Ret::default());
+    e.register_double(IS_GOAL, move |_, _| ret(goal));
+    navmesh_search_constants(e);
+    navmesh_search_vtables(e);
+    e.register(0x009a_3c50, |e, a| ret(e.mem.alloc(a[1].max(1) * 0x14)));
+    e.register(0x0072_ba80, |_, _| Ret::default());
+}
+
 fn tds_manager(e: &mut Engine, sliced: u32) {
     let manager = e.mem.alloc(4);
     let vt = e.mem.alloc(0x10);
@@ -31337,6 +31355,7 @@ fn mc_build_node_path_case(e: &mut Engine, case: &Case) -> (u32, u32, u32, u32, 
     e.register(0x006d_d6f0, |_, _| ret(1));
     e.mem.set_u32(LOG + 0x500, case.word(0));
     let this = mc_search(e);
+    single_node_search(e, this, case.word(0));
     let request = e.mem.alloc(0x80);
     // The start node data: mesh, triangle, center.
     let start = e.mem.alloc(0x14);
@@ -31398,6 +31417,7 @@ fn mc_search_point_case(e: &mut Engine, case: &Case) -> (u32, u32, u32, u32, u32
     e.mem.set_u32(LOG + 0x500, case.word(1));
     e.register(0x009a_3d00, |_, _| ret(0));
     let this = mc_search(e);
+    single_node_search(e, this, case.word(0) & 1);
     let out = e.mem.alloc(0xc);
     let start = e.mem.alloc(0x14);
     e.mem.set_u32(start, w.mesh);
@@ -32409,6 +32429,7 @@ fn fn_006d0be0_flee() {
     .family(&EXTRA_DATA)
     .plain(0x006d_0be0)
     .ignore_calls(&[0x0042_fd70])
+    .goes_by_address(&[0x0045_af00])
     .inputs(&inputs(&[
         &SOLVER_POINTS,
         &[
@@ -32443,6 +32464,7 @@ fn fn_006d12a0_flee_fallback() {
         .family(&EXTRA_DATA)
         .plain(0x006d_12a0)
         .ignore_calls(&[0x0042_fd70])
+        .goes_by_address(&[0x0045_af00])
         .inputs(&inputs(&[
             &SOLVER_POINTS,
             &[
@@ -32731,7 +32753,6 @@ fn fn_006d2c80_covered_move() {
         0x006f_4430,
         0x006f_4390,
         0x006f_4230,
-        0x006f_3d90,
         0x006f_3fb0,
         0x006f_4880,
         0x006f_4640,
@@ -35818,6 +35839,7 @@ fn enable_queued_navmeshes() {
     // The navmesh lookup's translation runs as a plain call inside `SetDisableNavMesh`'s, while
     // the typed one calls it by address.
     .translation_calls_plainly(&[0x0069_3d70])
+    .goes_by_address(&[0x0045_af00])
     .inputs(&[Input::Word, Input::Of(&[0, 1])])
     .setup(|e, case| {
         batch24c_stubs(e);
@@ -35844,6 +35866,7 @@ fn disable_queued_navmeshes() {
     // The navmesh lookup's translation runs as a plain call inside `SetDisableNavMesh`'s, while
     // the typed one calls it by address.
     .translation_calls_plainly(&[0x0069_3d70])
+    .goes_by_address(&[0x0045_af00])
     .inputs(&[Input::Word, Input::Of(&[0, 1])])
     .setup(|e, case| {
         batch24c_stubs(e);
@@ -35931,6 +35954,7 @@ fn drain_remove_queue() {
     .common()
     .queues()
     .plain(0x006c_4ad0)
+    .goes_by_address(&[0x0045_8620])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1]), Input::Word])
     .setup(|e, case| {
         batch24c_stubs(e);
@@ -35990,6 +36014,7 @@ fn reregister_moved() {
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006c_4d30)
+        .goes_by_address(&[0x0045_8620])
         .inputs(&[Input::Of(&[0, 1]), Input::Word, Input::Word, Input::Word])
         .setup(|e, case| {
             batch24c_stubs(e);
@@ -36023,6 +36048,7 @@ fn reregister_moved_delay_at_thread_precision() {
         .common()
         .plain(0x006c_4d30)
         // Both words stated here, not left to the family's default.
+        .goes_by_address(&[0x0045_8620])
         .control_words(&[OTHER_THREADS, MAIN_THREAD])
         // As in `reregister_obstacle`, which a due obstacle reaches: the task constructor's
         // translation calls the operations array's init plainly, and the navmesh holder
@@ -36336,6 +36362,7 @@ fn prepare_obstacle() {
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006c_2650)
+        .goes_by_address(&[0x0045_8620])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1]), Input::Word])
         .setup(|e, case| {
             batch24c_stubs(e);
@@ -38404,6 +38431,7 @@ fn pb26_build_nav_mesh_info_path_in_space() {
     // The cross-family calls the search reaches: the memset wrapper, the thread query and the
     // performance timer step.
     .goes_by_address(&[0x0040_3d30, 0x0040_fc90, 0x0048_3710])
+    .goes_by_address(&[0x0045_af00])
     .inputs(&[
         Input::Of(&[1, 0]),     // the info search's answer
         Input::Of(&[0, 9]),     // the request's byte +0x9B
@@ -43134,6 +43162,9 @@ fn profile_pathing() {
             let w = world(e);
             batch24b_globals(e);
             batch24b_location_stubs(e, 1);
+            const POINT_ARRAY_VTABLE: u32 = 0x0101_e114;
+            e.mem.set_u32(POINT_ARRAY_VTABLE + 4, VT_FN + 4);
+            e.mem.set_u32(POINT_ARRAY_VTABLE + 8, VT_FN + 8);
             let cell = e.mem.alloc(0x80);
             e.mem.set_u32(cell + 0x24, 1); // interior
             let position = case_point(e, case, 2);
@@ -47264,6 +47295,7 @@ fn slos_build_node_path() {
         let w = world(e);
         slos_build_stubs(e);
         let this = slos_search(e, case, &w);
+        single_node_search(e, this, cw(case, 5) & 1);
         // The request's target member at +0xb0: an object whose location sits at +0x1c, or null.
         let request = e.mem.u32(this + 0x2058);
         let target = e.mem.alloc(0x30);
@@ -47493,6 +47525,15 @@ fn sflee_stubs(e: &mut Engine) {
     });
 }
 
+fn flee_avoid_node(e: &mut Engine, request: u32) {
+    const AVOID_NODES: u32 = 0x94;
+    avoid_node_constants(e);
+    let data = e.mem.alloc(0x24);
+    avoid_node_at(e, data, [0, 0, 0], [TEN, 0, 0], FOUR, EIGHT, 1);
+    let arr = array(e, data, 1, 1);
+    e.mem.set_u32(request + AVOID_NODES, arr);
+}
+
 #[test]
 fn sflee_build_node_path() {
     Diff::new(entry!(
@@ -47527,14 +47568,11 @@ fn sflee_build_node_path() {
         req_stand_ins(e);
         sflee_stubs(e);
         let this = sflee_search(e, case);
+        single_node_search(e, this, cw(case, 4) & 1);
         let request = e.mem.u32(this + 0x2058);
         // The avoid nodes array at +0x94 when the case says so.
         if cw(case, 3) & 1 != 0 {
-            let arr_data = e.mem.alloc(0x40);
-            let arr = array(e, arr_data, 1, 1);
-            let holder = e.mem.alloc(4);
-            e.mem.set_u32(holder, arr);
-            e.mem.set_u32(request + 0x94, holder);
+            flee_avoid_node(e, request);
         }
         e.mem.set_u32(CASE0 + 84, cw(case, 4)); // Search found?
         let start = e.mem.alloc(0x20);
@@ -47625,11 +47663,7 @@ fn sflee_get_node_connections() {
         let list = array(e, list_data, 0, 4);
         let request = e.mem.u32(this + 0x2058);
         if cw(case, 4) & 1 != 0 {
-            let arr_data = e.mem.alloc(0x40);
-            let arr = array(e, arr_data, 1, 1);
-            let holder = e.mem.alloc(4);
-            e.mem.set_u32(holder, arr);
-            e.mem.set_u32(request + 0x94, holder);
+            flee_avoid_node(e, request);
         }
         e.mem.set_u32(CASE0 + 88, cw(case, 5));
         e.mem.set_u32(CASE0 + 92, 0x8000);

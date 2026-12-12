@@ -43,12 +43,14 @@ const BUFFER_OWNER: u32 = CTRL + 0x94;
 /// The world for the buffer tests: the idle save's world plus the buffer's and process's
 /// answers, the variable and form index stand-ins, and the sequence's buffer save.
 fn world_for(e: &mut Engine) {
-    idle_save::world_for(e);
+    idle_save::world_with_buffers(e);
     // The save/load game object the form index's map hangs off (its map stays nil, so a
     // created form id is answered before the map is touched), and the page holding the
     // interface manager's singleton (the group clear asks for the menu mode; with the
     // singleton nil the answer is no).
-    let game = dirty(e, 0x10);
+    let game = e.mem.alloc(0x10);
+    const SAVE_LOAD_MODE: u32 = 0x011d_e134;
+    e.mem.set_u32(SAVE_LOAD_MODE, game);
     e.mem.set_u32(0x011d_df38, game);
     e.map(0x011d_8000, 0x2000);
     e.register(BUF + 0x8, |e, a| {
@@ -105,15 +107,35 @@ fn world_for(e: &mut Engine) {
     });
 }
 
-/// The buffer the save and load run against: a bare vtable whose owner slots answer the cell
-/// and a stream position started inside the stream's page.
+const STREAM: u32 = SAVE_STREAM + 0x100;
 fn buffer_at(e: &mut Engine) -> u32 {
+    const CAPACITY: u32 = 0x800;
     let vt = e.mem.alloc(0x10);
-    let buffer = dirty(e, 0x20);
     e.mem.set_u32(vt + 0x8, BUF + 0x8);
     e.mem.set_u32(vt + 0xc, BUF + 0xc);
-    e.mem.set_u32(buffer, vt);
-    e.mem.set_u32(buffer + 0x14, SAVE_STREAM + 0x100);
+    super::block(e, 0x20, &[vt, STREAM, CAPACITY, 0, 0])
+}
+
+fn empty_animation(e: &mut Engine) -> u32 {
+    let buffer = buffer_at(e);
+    let mut at = STREAM;
+    let mut field = |bytes: &[u8]| {
+        e.mem.write(at, bytes);
+        at += u32::try_from(bytes.len()).unwrap();
+        e.mem.set_u8(at, b'|');
+        at += 1;
+    };
+    for bytes in [4, 4, 12, 4, 1, 4, 2] {
+        field(&[0x11; 12][..bytes]);
+    }
+    field(&[0]); // No replay delays.
+    field(&[0x80, 0, 1]); // A created ID with no loaded form.
+    field(&[0]); // No idle bytes to skip.
+    field(&[0]); // Empty group mask.
+    field(&[0]);
+    field(&[0xff, 0xff]);
+    field(&[0xff]);
+    field(&[0xff]);
     buffer
 }
 
@@ -206,6 +228,7 @@ fn load_from_buffer_of_an_empty_animation() {
     ))
     .runtime()
     .family(&engine_typed::save::SAVE)
+    .goes_by_address(&[0x0070_2640])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);
@@ -213,14 +236,7 @@ fn load_from_buffer_of_an_empty_animation() {
         let root = e.mem.alloc(0x20);
         e.mem.set_u32(animation + 0x8, root);
         actor_for(e, animation);
-        idle_save::reads(
-            e,
-            &[
-                0x1111, 0x2222, 0x3333, 0x4444, 0x5555, 0x6666, 0x7777, 0x8888, 0x9999, 0, 0, 0, 0,
-                0, 0, 0xffff, 0x00ff, 0x00ff,
-            ],
-        );
-        vec![animation, buffer_at(e)]
+        vec![animation, empty_animation(e)]
     })
     .run()
     .assert_same();

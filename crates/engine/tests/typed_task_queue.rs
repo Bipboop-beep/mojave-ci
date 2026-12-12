@@ -1012,6 +1012,7 @@ fn task_queue_more_producers() {
     ))
     .family(&task_queue::TASK_QUEUE)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_f6e0])
     .inputs(&[Input::Of(&[0, 1]), Input::Word])
     .setup(|e, c| {
         world(e);

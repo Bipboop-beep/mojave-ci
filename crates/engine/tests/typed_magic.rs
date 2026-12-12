@@ -5,6 +5,15 @@
 use engine as _;
 use engine_core::{Engine, Ret};
 
+const ROUNDING_BY_THREAD: [u16; 5] = [0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+
+fn effect_with_magnitude(e: &mut Engine, size: u32, magnitude: f32) -> u32 {
+    const MAGNITUDE: u32 = 0x1c;
+    let effect = e.mem.alloc(size);
+    e.mem.set_f32(effect + MAGNITUDE, magnitude);
+    effect
+}
+
 /// What a stand-in that answers in `EAX` returns.
 fn ret(eax: u32) -> Ret {
     Ret {

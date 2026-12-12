@@ -1648,7 +1648,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x008b_e740, actor_p6b::process_healing_rate(Ptr, Ptr) -> f32),
         entry!(0x008b_e7a0, actor_p6b::endurance(Ptr) -> f32),
         entry!(0x008b_e810, actor_p6b::process_endurance(Ptr, Ptr) -> f32),
-        entry!(0x008b_e870, actor_p6b::perception_condition(Ptr) -> f32),
+        entry!(0x008b_e870, actor_p6b::perception_condition(Ptr) -> f64),
         entry!(0x008b_e8e0, actor_p6b::process_perception_condition(Ptr, Ptr) -> f32),
         entry!(0x008b_e940, actor_p6b::eye_level(Ptr) -> f32),
         entry!(0x008b_e9b0, actor_p6b::process_eye_level(Ptr, Ptr) -> f32),

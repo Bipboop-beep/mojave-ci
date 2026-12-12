@@ -88,6 +88,23 @@ pub(super) fn take_from_stream(e: &mut Engine, save: u32, at: u32, size: u32) {
 /// The world for the save tests: the base world, the save game's stream position, the reads list
 /// and the save stand-ins.
 pub(super) fn world_for(e: &mut Engine) {
+    world_with_buffers(e);
+    // The buffer forms' field write only moves the buffer's position; the read takes the next
+    // word as the fields' bytes.
+    e.register(SAVE_BUFFER_FIELD, |e, a| {
+        log_call(e, SAVE_BUFFER_FIELD, a);
+        let position = e.mem.u32(a[0] + 0x14);
+        e.mem.set_u32(a[0] + 0x14, position.wrapping_add(a[2]));
+        ret(0)
+    });
+    e.register(LOAD_BUFFER_FIELD, |e, a| {
+        log_call(e, LOAD_BUFFER_FIELD, a);
+        take_from_stream(e, a[0], a[1], a[2]);
+        ret(0)
+    });
+}
+
+pub(super) fn world_with_buffers(e: &mut Engine) {
     super::world_for(e);
     // The save game's object: its position word at +0x14 starts inside the stream's page.
     let save = e.mem.u32(SAVE_GAME_OBJECT);
@@ -138,19 +155,6 @@ pub(super) fn world_for(e: &mut Engine) {
     e.register(SAVE_BYTE_80, |e, a| {
         log_call(e, SAVE_BYTE_80, a);
         ret(e.mem.u32(BYTE_80_ANSWER))
-    });
-    // The buffer forms' field write only moves the buffer's position; the read takes the next
-    // word as the fields' bytes.
-    e.register(SAVE_BUFFER_FIELD, |e, a| {
-        log_call(e, SAVE_BUFFER_FIELD, a);
-        let position = e.mem.u32(a[0] + 0x14);
-        e.mem.set_u32(a[0] + 0x14, position.wrapping_add(a[2]));
-        ret(0)
-    });
-    e.register(LOAD_BUFFER_FIELD, |e, a| {
-        log_call(e, LOAD_BUFFER_FIELD, a);
-        take_from_stream(e, a[0], a[1], a[2]);
-        ret(0)
     });
     // The sequence's own save, load, size and base size, logged.
     e.register(SEQUENCE_SAVE_SIZE, |e, a| {
@@ -250,6 +254,7 @@ fn save_buffer_writes_the_three_fields() {
         idle_save::idle_save_buffer(Ptr<AnimIdle>, Ptr, u32)
     ))
     .runtime()
+    .goes_by_address(&[0x0086_5e50])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);

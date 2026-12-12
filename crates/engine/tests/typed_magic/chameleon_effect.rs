@@ -109,9 +109,9 @@ fn constructor_sets_the_vtable() {
 fn copy_builds_a_chameleon_effect() {
     Diff::new(entry!(0x0080_ad20, effect::chameleon_effect_copy(Ptr) -> u32))
         .family(&magic::MAGIC)
+        .goes_by_address(&[0x0040_1000])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
-            rig(e, 50.0, 1);
             let this = make_effect(e);
             e.mem.set_u32(this + 8, 0x08);
             e.mem.set_u32(this + 0xc, 0x0c);

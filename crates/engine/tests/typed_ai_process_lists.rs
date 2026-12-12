@@ -186,6 +186,8 @@ fn stand_ins(e: &mut Engine) {
         0x010f_2000,
         0x011a_3000,
         0x011c_1000,
+        0x011c_a000,
+        0x011f_4000,
         0x011d_d000,
         0x0101_2000,
         0x0101_6000,
@@ -215,6 +217,9 @@ fn stand_ins(e: &mut Engine) {
     const AUDIO_MANAGER_INITIALIZED: u32 = 0x011f_7078;
     e.mem.set_u16(BODY_CONTROL_WORD, 0x137f);
     e.mem.set_u32(AUDIO_MANAGER_INITIALIZED, 1);
+    const DEFAULT_OBJECT_MANAGER: u32 = 0x011c_a80c;
+    let defaults = e.mem.alloc(0xa0);
+    e.mem.set_u32(DEFAULT_OBJECT_MANAGER, defaults);
     e.register(0x004b_f220, |_, _| ret(0));
     e.register(0x004c_8c10, |_, _| ret(0));
     e.mem.set_f32(REST_AMOUNT, 2.0);
@@ -226,7 +231,7 @@ fn stand_ins(e: &mut Engine) {
     macro_rules! slots {
         ($($s:literal)*) => { $( e.register(VT_FN + $s, slot::<$s>); )* };
     }
-    slots!(0x0 0x10 0x20 0x24 0x48 0x70 0xc8 0xd8 0x100 0x160 0x1cc 0x1d0 0x1e4 0x20c 0x220 0x224 0x22c 0x25c 0x268 0x27c 0x280 0x288 0x28c 0x2a8 0x2b0 0x2b8 0x2d8 0x2f8 0x348 0x350 0x360 0x3ac 0x434 0x4bc 0x5f8 0x5fc
+    slots!(0x0 0x10 0x20 0x24 0x48 0x70 0xc8 0xd8 0x100 0x160 0x1cc 0x1d0 0x1e4 0x1fc 0x20c 0x220 0x224 0x22c 0x25c 0x268 0x27c 0x280 0x288 0x28c 0x2a8 0x2b0 0x2b8 0x2d8 0x2f8 0x348 0x350 0x360 0x3ac 0x434 0x4bc 0x5f8 0x5fc
         0x4 0xc 0x14 0x30 0x34 0x40 0x144 0x148 0x3d8 0x3dc 0x3e8 0x37c 0xfc 0x230 0x4b8 0x700);
     e.register(VT_FN + 0x2b4, slot_float::<0x2b4>);
     e.register(VT_FN + 0x4b0, slot_float::<0x4b0>);
@@ -454,7 +459,7 @@ fn actor(e: &mut Engine, r: &mut Rng, followers: &[u32]) -> u32 {
     // actor's own vtable will do. The cached values' owner (+0xa8) has its own, whose slot 0x30
     // (the aggression) [`seed_passes`] answers.
     let vt = e.mem.u32(a);
-    for at in [0x88, 0x94, 0xa4] {
+    for at in [0x18, 0x88, 0x94, 0xa4] {
         e.mem.set_u32(a + at, vt);
     }
     let owner = object(e, 4);
@@ -2482,6 +2487,17 @@ fn process_lists_p2_publish_calendar() {
             let lists = world(e, case.word(0));
             p2_callees(e);
 
+            let entries = e.mem.u32(lists + 8);
+            for i in 0..8 {
+                let actor = e.mem.u32(entries + 4 * i);
+                if actor != 0 {
+                    let process = e.mem.u32(actor + 0x68);
+                    if process != 0 {
+                        let face = if i % 2 == 0 { 0 } else { object(e, 0x10) };
+                        answer(e, process, 0x144, face);
+                    }
+                }
+            }
             e.register(0x0086_7c60, logged::<0xa8>);
             e.register(0x0086_7d20, logged::<0xa9>);
             map(e, 0x011a_39c4);
@@ -3627,6 +3643,7 @@ fn process_lists_p3_shader_hit_effect_sweeps() {
         .assert_same();
     Diff::new(entry!(0x0097_4cb0, process_lists::fn_00974cb0(Ptr, u32) -> u32))
         .common()
+        .goes_by_address(&[0x0043_b300, 0x004a_4460])
         .inputs(&[Input::Of(&SEEDS[..8]), Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let lists = effect_world(e, case.word(0));
@@ -3642,6 +3659,7 @@ fn process_lists_p3_shader_hit_effect_sweeps() {
         process_lists::processlists_find_and_cleanup_weapon_shader_hit_effect(Ptr, u32, u32)
     ))
     .common()
+    .goes_by_address(&[0x0043_b300, 0x004a_4460])
     .inputs(&[
         Input::Of(&SEEDS[..8]),
         Input::Of(&[0, 1, 2]),
@@ -3659,6 +3677,7 @@ fn process_lists_p3_shader_hit_effect_sweeps() {
     .assert_same();
     Diff::new(entry!(0x0097_4e90, process_lists::fn_00974e90(Ptr, u32, u32) -> bool))
         .common()
+        .goes_by_address(&[0x004a_4460])
         .inputs(&[
             Input::Of(&SEEDS[..8]),
             Input::Of(&[0, 1]),
@@ -4086,6 +4105,9 @@ fn process_lists_p3_actor_loops() {
         .inputs(&[Input::Of(&SEEDS[..8])])
         .setup(|e, case| {
             let lists = world(e, case.word(0));
+            let base = e.mem.alloc(0x100);
+            let player = e.mem.u32(PLAYER);
+            e.mem.set_u32(player + 0x20, base);
             e.map(0x0118_7000, 0x1000);
             give_processes(e, lists);
             vec![lists]
@@ -4459,6 +4481,7 @@ fn process_lists_p3_dialog_projectiles_and_crimes() {
     ))
     .common()
     .ignore_calls(&[0x005d_43c0])
+    .goes_by_address(&[0x0040_1170, 0x0046_9860, 0x00ec_43fb])
     .inputs(&[Input::Of(&SEEDS[..8])])
     .setup(|e, case| {
         let lists = world(e, case.word(0));

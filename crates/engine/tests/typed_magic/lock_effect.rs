@@ -58,18 +58,20 @@ fn copy_allocates_constructs_and_copies_data() {
 fn start_locks_the_reference_or_dispels() {
     Diff::new(entry!(0x0080_f470, effect::lock_effect_start(Ptr)))
         .goes_by_address(&[0x0080_4210, 0x00ec_62c0])
+        .family(&engine_typed::animation::ANIMATION)
+        .control_words(&super::ROUNDING_BY_THREAD)
         .inputs(&[
             Input::Flag,
             Input::Flag,
             Input::Of(&[0, 1, 2, 3]),
-            Input::F64,
+            Input::F32,
         ])
         .max_cases(64)
         .setup(|e, case| {
             let has_target = case.word(0) != 0;
             let has_reference = case.word(1) != 0;
             let flags = case.word(2);
-            let magnitude = case.f64(3);
+            let magnitude = case.f32(3);
             let target = e.mem.alloc(0x28);
             let vtable = e.mem.alloc(0x40);
             e.mem.set_u32(target + 0xc, vtable);
@@ -88,10 +90,6 @@ fn start_locks_the_reference_or_dispels() {
             });
             let lock = e.mem.alloc(0xc);
             e.register_double(0x0056_90a0, move |_, _| ret(lock));
-            e.register_double(0x0049_5460, move |_, _| Ret {
-                st0: magnitude,
-                ..Ret::default()
-            });
             e.register_double(0x00ec_62c0, |_, a| {
                 let value = f64::from_bits(u64::from(a[0]) | u64::from(a[1]) << 32);
                 fistp_chop(value).into_ret()
@@ -99,7 +97,7 @@ fn start_locks_the_reference_or_dispels() {
             e.register(0x0057_89b0, ok);
             e.register(0x0056_9250, ok);
             e.register(0x0080_4210, ok);
-            vec![e.mem.alloc(0x48)]
+            vec![super::effect_with_magnitude(e, 0x48, magnitude)]
         })
         .run()
         .assert_same();

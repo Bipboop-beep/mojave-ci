@@ -36,7 +36,6 @@ const SEQUENCE_CLEAR_INTERPOLATORS: u32 = 0x004e_fa50;
 const MODEL_QUEUE_NOT_EMPTY: u32 = 0x0049_3830;
 const KF_MODEL_RELEASE: u32 = 0x0043_bac0;
 const SIMPLE_LIST_POP_FRONT: u32 = 0x0063_f7b0;
-const MANAGER_PALETTE: u32 = 0x0053_7bd0;
 const PALETTE_OBJECT_RESET: u32 = 0x00a6_e960;
 const REMOVE_CONTROLLER: u32 = 0x00a5_c480;
 const SEQUENCE_RETARGET: u32 = 0x004e_edd0;
@@ -63,10 +62,6 @@ pub(super) fn controller_stand_ins(e: &mut Engine) {
         log_call(e, VT_FN + 8, a);
         ret(e.mem.u32(a[0] + RTTI_FIELD))
     });
-    e.register(MANAGER_PALETTE, |e, a| {
-        log_call(e, MANAGER_PALETTE, a);
-        ret(e.mem.u32(a[0] + 0x2c))
-    });
     e.register(MANAGER_ACTIVATE, |e, a| {
         log_call(e, MANAGER_ACTIVATE, a);
         ret(0)
@@ -79,6 +74,7 @@ fn world_for(e: &mut Engine) {
     idle_world(e);
     runtime_stand_ins(e);
     e.map(0x011c_5000, 0x1000);
+    e.map(0x011d_8000, 0x1000);
     for rtti in [
         RTTI_ANIM_GROUP_SEQUENCE,
         RTTI_CONTROLLER_KIND,
@@ -211,7 +207,8 @@ pub(super) fn manager_at(e: &mut Engine, sequences: &[u32], palette: u32) -> u32
     for (i, sequence) in sequences.iter().enumerate() {
         e.mem.set_u32(data + 4 * i as u32, *sequence);
     }
-    e.mem.set_u32(manager + 0x2c, palette);
+    e.mem.set_u32(manager + 0x4c, 0);
+    e.mem.set_u32(manager + 0x78, palette);
     manager
 }
 
@@ -244,6 +241,7 @@ fn sequence_at(e: &mut Engine, rtti: u32, name: u32, count: u32) -> u32 {
     let sequence = rtti_object(e, 0x78, rtti);
     e.mem.set_u32(sequence + 8, name);
     e.mem.set_u32(sequence + 0xc, count);
+    e.mem.set_u32(sequence + 0x74, sequence);
     sequence
 }
 

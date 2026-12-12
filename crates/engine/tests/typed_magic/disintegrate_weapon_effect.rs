@@ -65,13 +65,16 @@ fn start_damages_the_held_weapon_and_reports_it() {
         effect::disintegrate_weapon_effect_start(Ptr)
     ))
     .family(&leaf::LEAVES)
-    .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::F64])
+    .family(&engine_typed::animation::ANIMATION)
+    .goes_by_address(&[0x0082_2b40])
+    .control_words(&super::ROUNDING_BY_THREAD)
+    .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::F32])
     .max_cases(64)
     .setup(|e, case| {
         let has_actor = case.word(0) != 0;
         let has_weapon = case.word(1) != 0;
         let test = case.word(2) != 0;
-        let magnitude = case.f64(3);
+        let magnitude = case.f32(3);
         let actor = object(e, &[(0x3c8, 0)]);
         let holder = object(e, &[(0x148, if has_weapon { 0x4800 } else { 0 })]);
         e.mem.set_u32(actor + 0x68, holder);
@@ -79,15 +82,11 @@ fn start_damages_the_held_weapon_and_reports_it() {
             ret(if has_actor { 0x7000 } else { 0 })
         });
         e.register_double(0x0082_2b40, move |_, _| ret(actor));
-        e.register_double(0x0049_5460, move |_, _| Ret {
-            st0: magnitude,
-            ..Ret::default()
-        });
         e.register_double(0x005b_6f70, move |_, _| u8::from(test).into_ret());
         e.register(0x004b_e2d0, |_, _| ret(0x6100));
         e.register(0x0055_d520, |_, _| ret(0x6200));
         e.register(0x0070_3c00, ok);
-        vec![e.mem.alloc(0x48)]
+        vec![super::effect_with_magnitude(e, 0x48, magnitude)]
     })
     .run()
     .assert_same();

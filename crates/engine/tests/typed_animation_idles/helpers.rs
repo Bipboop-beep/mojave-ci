@@ -191,6 +191,7 @@ fn lowest_parent_value_walks_the_parents() {
         helpers::lowest_parent_value(Ptr, Ptr) -> f32
     ))
     .runtime()
+    .goes_by_address(&[0x00c8_1b90])
     .inputs(&[Input::Of(&[0]), Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         world_for(e);

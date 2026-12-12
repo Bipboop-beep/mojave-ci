@@ -26,8 +26,6 @@ use engine_typed::animation::helpers::Animation;
 const SEQUENCE_BASE_CONSTRUCT: u32 = 0x00a3_16a0;
 const SEQUENCE_DESTRUCT: u32 = 0x004e_eb00;
 const BIP_NODE_UPDATE_BIP_ONLY: u32 = 0x004e_fe80;
-const ANIMATION_KILL_GROUPS: u32 = 0x0049_6280;
-const MANAGER_DEACTIVATE_ALL: u32 = 0x0048_fef0;
 const MANAGER_ACTIVATE: u32 = 0x0047_aab0;
 const SEQUENCE_BEGIN_TIME: u32 = 0x0075_9450;
 const SEQUENCE_END_TIME: u32 = 0x0050_8100;
@@ -57,14 +55,6 @@ fn world_for(e: &mut Engine) {
     });
     e.register(BIP_NODE_UPDATE_BIP_ONLY, |e, a| {
         log_call(e, BIP_NODE_UPDATE_BIP_ONLY, a);
-        ret(0)
-    });
-    e.register(ANIMATION_KILL_GROUPS, |e, a| {
-        log_call(e, ANIMATION_KILL_GROUPS, a);
-        ret(0)
-    });
-    e.register(MANAGER_DEACTIVATE_ALL, |e, a| {
-        log_call(e, MANAGER_DEACTIVATE_ALL, a);
         ret(0)
     });
     e.register(MANAGER_ACTIVATE, |e, a| {

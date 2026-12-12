@@ -171,6 +171,7 @@ fn apply_triggers_sound_and_reaction() {
         effect::concussion_effect_check_apply_concussion(Ptr<ConcussionEffect>, u32)
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_3e20, 0x008b_e870])
     .inputs(&[
         Input::F32,
         Input::F64,
