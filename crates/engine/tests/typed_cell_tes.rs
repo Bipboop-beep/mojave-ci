@@ -696,6 +696,7 @@ fn fn_00454d50_unloads_unpinned_interior_cells() {
     Diff::new(entry!(0x0045_4d50, engine_typed::game_update::tes_buffers::unload_interiors(u32, u8) -> i32))
     .family(&CELL_REFS)
     .goes_by_address(&[0x005f_36f0])
+    .goes_by_address(&[0x0055_7090])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = buffered_tes(e, 4, 4);
@@ -817,6 +818,7 @@ fn fn_00455200_unloads_the_exterior_buffer() {
     Diff::new(entry!(0x0045_5200, engine_typed::game_update::tes_buffers::unload_exteriors(u32, u8, u32) -> i32))
     .family(&CELL_REFS)
     .goes_by_address(&[0x004f_d3e0])
+    .goes_by_address(&[0x0055_7090])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = buffered_tes(e, 4, 4);
@@ -1190,8 +1192,8 @@ fn fn_00452ed0_tests_all_cells_loaded() {
 fn fn_00452ff0_loads_the_grid_array() {
     Diff::new(entry!(0x0045_2ff0, tes::tes_grid_array_load(Ptr<tes::TES>)))
         .family(&CELL_REFS)
-        .goes_by_address(&[0x0055_9450])
-        .translation_calls_plainly(&[0x0045_34f0, 0x0045_1a50, 0x0045_1570])
+        .goes_by_address(&[0x0045_1570, 0x0055_9450])
+        .translation_calls_plainly(&[0x0045_34f0, 0x0045_1a50])
         .goes_by_address(&[
             0x0040_4eb0,
             0x0040_4ee0,
@@ -1835,6 +1837,7 @@ fn fn_00453dc0_switches_the_loaded_cell() {
         0x00b5_ddf0,
         0x00b5_fd60,
     ])
+    .goes_by_address(&[0x008d_7dc0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         let this = grid_world(e);
@@ -1906,6 +1909,7 @@ fn fn_00454450_leaves_the_interior() {
             0x00a5_a040,
         ])
         .goes_by_address(&[0x004b_a7d0])
+        .goes_by_address(&[0x0052_d3b0])
         .inputs(&[Input::Flag])
         .setup(|e, _| {
             let this = grid_world(e);
@@ -2024,6 +2028,7 @@ fn fn_00453a80_takes_a_cell_to_unload() {
         .family(&CELL_REFS)
         .goes_by_address(&[0x0084_e3a0])
         .goes_by_address(&[0x0043_d4d0, 0x004f_d3e0, 0x005f_36f0])
+        .goes_by_address(&[0x0055_7090])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let this = buffered_tes(e, 4, 5);

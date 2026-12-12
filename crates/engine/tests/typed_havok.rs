@@ -249,6 +249,15 @@ trait Hk {
 impl Hk for Diff {
     fn hk(self) -> Diff {
         self.family(&havok::HAVOK)
+            .goes_by_address(&[
+                0x00aa_0ad0,
+                0x00c8_4cc0,
+                0x00c8_76f0,
+                0x00c8_7700,
+                0x00cb_1260,
+                0x00c9_e820,
+                0x00ba_87d0,
+            ])
             .allow_nan_payloads()
             .max_calls(MAX_CALLS)
             .float_sweep(FLOAT_SWEEP)

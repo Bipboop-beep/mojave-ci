@@ -349,6 +349,7 @@ fn copy_members_rebuilds_the_links_and_shares_names_and_data() {
         tread_transf::copy_members(Ptr, Ptr, Ptr)
     ))
     .family(&ANIMATION)
+    .goes_by_address(&[0x00aa_0ab0])
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         Input::Flag,

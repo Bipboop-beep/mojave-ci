@@ -728,6 +728,7 @@ fn volume_world(e: &mut Engine, base: f64, master: f64) {
 fn audio_0082fec0() {
     Diff::new(entry!(0x0082fec0, audio::media::fn_0082fec0(i32, f32) -> f32))
         .media_world()
+        .goes_by_address(&[0x004d_d130])
         .inputs(&[Input::Of(&[0, 7, 8]), Input::F32])
         .setup(|e, c| {
             world(e);
@@ -742,6 +743,7 @@ fn audio_0082fec0() {
 fn audio_008304f0() {
     Diff::new(entry!(0x008304f0, audio::media::fn_008304f0()))
         .media_world()
+        .goes_by_address(&[0x004d_d130])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             world(e);
@@ -936,6 +938,7 @@ fn audio_00830b30() {
     ))
     .media_world()
     .goes_by_address(&[0x0082_f240])
+    .goes_by_address(&[0x0040_4d30, 0x004d_d130])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         world(e);

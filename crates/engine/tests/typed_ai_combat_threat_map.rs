@@ -1164,6 +1164,7 @@ fn filtering_and_adding_threats() {
         combat_threat_map::add_threat_from_ref(Ptr<combat_threat_map::CombatThreatMap>, Ptr)
     ))
     .ctm()
+    .goes_by_address(&[0x004f_d360])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]),
@@ -1332,6 +1333,7 @@ fn map_queries_and_save_load() {
     ))
     .ctm()
     .goes_by_address(&[0x0042_ea20])
+    .goes_by_address(&[0x0099_89d0])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5]),

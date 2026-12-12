@@ -27,6 +27,7 @@ const SIDE: u32 = 2;
 
 fn compare(diff: Diff) -> Diff {
     diff.family(&GAME_UPDATE)
+        .goes_by_address(&[0x0045_1570, 0x0055_7090])
         .family(&leaf::LEAVES)
         .family(&multibound::MULTIBOUND)
         .family(&cell_refs::CELL_REFS)

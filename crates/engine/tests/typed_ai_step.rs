@@ -922,6 +922,7 @@ const BY_ADDRESS: &[u32] = &[
     0x0087_ac00,
     0x0059_8040,
     0x005c_cb20,
+    0x004a_ae30,
 ];
 
 /// The common part of every test here.

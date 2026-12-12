@@ -1080,6 +1080,7 @@ fn controller_manager_add_sequence_appends_and_names() {
         0x00a2_f0c0,
         controller_manager::controller_manager_add_sequence(Ptr, Ptr, Ptr, bool) -> bool
     ))
+    .goes_by_address(&[0x004e_eae0])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),
@@ -1164,6 +1165,7 @@ fn controller_manager_copy_members_copies_the_flag_sequences_and_palette() {
         controller_manager::controller_manager_copy_members(Ptr, Ptr, Ptr)
     ))
     .family(&ANIMATION)
+    .goes_by_address(&[0x004e_eae0])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         map_fixed_strings(e);

@@ -714,6 +714,7 @@ fn transform_interp_copy_members() {
         0x00a4_0360,
         transform_interp::copy_members(Ptr<_>, Ptr<_>, Ptr<_>)
     ))
+    .goes_by_address(&[0x00aa_0ab0])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         world(e);
@@ -806,6 +807,7 @@ fn transform_interp_create_clone() {
         transform_interp::create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
     .family(&engine_typed::animation::ANIMATION)
+    .goes_by_address(&[0x00aa_0ab0])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         world(e);

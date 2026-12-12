@@ -163,6 +163,16 @@ const OTHER_FAMILIES: &[u32] = &[
     0x0045_0fd0,
     0x004a_0ea0,
     0x0047_7ba0,
+    0x0040_3e60,
+    0x0043_b1b0,
+    0x0045_1570,
+    0x0051_1840,
+    0x0058_6260,
+    0x005c_0880,
+    0x0070_c3b0,
+    0x0094_4300,
+    0x0094_4380,
+    0x009a_b9a0,
 ];
 
 fn ret(eax: u32) -> Ret {
@@ -3145,6 +3155,14 @@ const PW_OTHER: &[u32] = &[
     0x0095_0090,
     0x00c6_6230,
     0x0045_0fd0,
+    0x0040_3e60,
+    0x0051_1840,
+    0x0058_6260,
+    0x005c_0880,
+    0x0070_c3b0,
+    0x0094_4300,
+    0x0094_4380,
+    0x009a_b9a0,
 ];
 
 /// What a stand-in answers: nothing (Z), a flag (B), a rare flag (R, one case in eight), a small

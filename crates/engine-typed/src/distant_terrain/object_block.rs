@@ -4,10 +4,9 @@ use engine_core::typed::leaf;
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Layout, Ptr};
 
 use super::calls::{
-    ALPHA_PROPERTY_TYPE, ALPHA_SET_BLENDING, ALPHA_SET_TESTING, ALPHA_SET_TEST_FUNCTION,
-    ALPHA_SET_THRESHOLD, BS_SHADER_MANAGER_GET_SHADER, BS_SHADER_PROPERTY_SET_FLAG,
-    BS_STREAM_DESTRUCT, BS_STREAM_LOAD, BYTE_AT_24, CELL_ALL_3D_FADING_IN,
-    GEOMETRY_DATA_SET_BYTE_38, GEOMETRY_DATA_SET_BYTE_39, GEOMETRY_GET_DATA,
+    ALPHA_PROPERTY_TYPE, ALPHA_SET_TEST_FUNCTION, BS_SHADER_MANAGER_GET_SHADER,
+    BS_SHADER_PROPERTY_SET_FLAG, BS_STREAM_DESTRUCT, BS_STREAM_LOAD, BYTE_AT_24,
+    CELL_ALL_3D_FADING_IN, GEOMETRY_DATA_SET_BYTE_38, GEOMETRY_DATA_SET_BYTE_39, GEOMETRY_GET_DATA,
     GEOMETRY_SET_CONSISTENCY, LIST_APPEND, LIST_REMOVE_ITEM, LOD_OBJECTS_OBJECT,
     LOD_PATH_HOOK_SITE, NI_ALPHA_PROPERTY_CONSTRUCT, NI_AV_OBJECT_ATTACH_PROPERTY,
     NI_AV_OBJECT_REMOVE_PROPERTY, NI_POINTER_DIFFERS, PRINT_WARNING, QUEUED_FILE_CANCEL,
@@ -1129,9 +1128,9 @@ fn create_lod_property(e: &mut Engine) -> u32 {
         e.call(NI_ALPHA_PROPERTY_CONSTRUCT, &args![allocation])
             .u32()
     };
-    e.call(ALPHA_SET_TESTING, &args![property, 1u32]);
-    e.call(ALPHA_SET_BLENDING, &args![property, 0u32]);
-    e.call(ALPHA_SET_THRESHOLD, &args![property, LOD_ALPHA_THRESHOLD]);
+    crate::scene::tree_model::set_alpha_testing(e, property, 1);
+    crate::scene::tree_model::set_alpha_blending(e, property, 0);
+    super::tree_block::set_lod_threshold(e, property);
     e.call(
         ALPHA_SET_TEST_FUNCTION,
         &args![property, LOD_ALPHA_TEST_FUNCTION],

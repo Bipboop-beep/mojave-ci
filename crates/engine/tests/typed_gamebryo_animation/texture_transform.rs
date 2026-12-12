@@ -547,6 +547,7 @@ fn create_clone_copies_the_members() {
     .family(&ANIMATION)
     .goes_by_address(CONSTRUCT)
     .translation_calls_plainly(CONSTRUCT)
+    .goes_by_address(&[0x00a5_7620])
     .inputs(&[Input::Flag, Input::Of(&[0, 0x55, 0xffff_ffff])])
     .expect_stops(|case| case.word(0) == 0)
     .setup(|e, case| {

@@ -303,6 +303,7 @@ mod character_proxy {
             cp::bhk_character_proxy_create_clone(Ptr<cp::BhkCharacterProxy>, u32) -> u32
         ))
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00c8_76f0, 0x00c8_7700])
         .inputs(&[Input::Of(&[0u32, 1])])
         .goes_by_address(&[0x00c6_ce80])
         .setup(|e, c| {

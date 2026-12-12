@@ -806,6 +806,7 @@ fn av_0067_0050_deleting_destructor() {
 fn av_0067_0080_destructor() {
     Diff::new(entry!(0x0067_0080, actorvalue::fn_00670080(u32)))
         .goes_by_address(&[0x0059_1300, 0x0048_3630])
+        .goes_by_address(&[0x0040_2c40])
         .setup(|e, _| {
             let this = e.mem.alloc(0xc4);
             e.register(0x0059_1300, |_, _| Ret::default());
@@ -845,6 +846,7 @@ fn av_0067_01a0_info_load() {
     ))
     .goes_by_address(&[0x0048_7050])
     .goes_by_address(&[0x0043_8390])
+    .goes_by_address(&[0x0040_1660])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .goes_by_address(&[0x0048_5110, 0x0048_4ab0])
     .local_at(0x0047_2890, 1, 0x10)

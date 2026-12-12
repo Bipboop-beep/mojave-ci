@@ -431,6 +431,7 @@ fn point3_interp_copy_members() {
         0x00a4_99a0,
         point3_interp::copy_members(Ptr, Ptr, Ptr)
     ))
+    .goes_by_address(&[0x00aa_0ab0])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),
@@ -541,6 +542,7 @@ fn point3_interp_create_clone() {
         point3_interp::create_clone(Ptr, Ptr) -> Ptr
     ))
     .family(&engine_typed::animation::ANIMATION)
+    .goes_by_address(&[0x00aa_0ab0])
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),

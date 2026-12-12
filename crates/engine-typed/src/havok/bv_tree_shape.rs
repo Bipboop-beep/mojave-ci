@@ -187,11 +187,10 @@ pub fn bhk_bv_tree_shape_register_streamables(
     if wrapped != 0 {
         e.vcall(wrapped, 0x54, &args![stream]);
     }
-    u8::from(typed_call!(
+    typed_call!(
         crate::dispatch::FAMILY,
         0x00aa_0ad0,
-        crate::dispatch::forward::forward_31(e, crate::word_as(this), crate::word_as(stream))
-    ))
+        crate::dispatch::forward::forward_31(e, crate::word_as(this), crate::word_as(stream)); registers this, stream).u8()
 }
 
 // Typed from 00ca4f80

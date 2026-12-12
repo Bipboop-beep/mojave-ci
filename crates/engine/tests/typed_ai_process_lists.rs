@@ -3629,9 +3629,16 @@ fn effect_sweep_callees(e: &mut Engine) {
 
 #[test]
 fn process_lists_p3_shader_hit_effect_sweeps() {
+    const SWEEP_CALLEES: &[u32] = &[
+        0x0040_8b20,
+        0x0043_b300,
+        0x0046_1310,
+        0x004a_4460,
+        0x0055_b980,
+    ];
     Diff::new(entry!(0x0097_49b0, process_lists::fn_009749b0(Ptr, u32)))
         .common()
-        .goes_by_address(&[0x0043_b300, 0x0046_1310, 0x004a_4460])
+        .goes_by_address(SWEEP_CALLEES)
         .inputs(&[Input::Of(&SEEDS[..8]), Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let lists = effect_world(e, case.word(0));
@@ -3647,7 +3654,7 @@ fn process_lists_p3_shader_hit_effect_sweeps() {
         process_lists::processlists_finish_magic_shader_hit_effect(Ptr, u32, u32)
     ))
     .common()
-    .goes_by_address(&[0x0043_b300, 0x0046_1310, 0x004a_4460])
+    .goes_by_address(SWEEP_CALLEES)
     .inputs(&[
         Input::Of(&SEEDS[..8]),
         Input::Of(&[0, 1, 2]),
@@ -3665,7 +3672,7 @@ fn process_lists_p3_shader_hit_effect_sweeps() {
     .assert_same();
     Diff::new(entry!(0x0097_4af0, process_lists::fn_00974af0(Ptr, u32)))
         .common()
-        .goes_by_address(&[0x0043_b300, 0x0046_1310, 0x004a_4460])
+        .goes_by_address(SWEEP_CALLEES)
         .inputs(&[Input::Of(&SEEDS[..8]), Input::Of(&[0, 1])])
         .setup(|e, case| {
             let lists = effect_world(e, case.word(0));
@@ -3681,7 +3688,7 @@ fn process_lists_p3_shader_hit_effect_sweeps() {
         process_lists::fn_00974b80(Ptr, u32, u32)
     ))
     .common()
-    .goes_by_address(&[0x0043_b300, 0x0046_1310, 0x004a_4460, 0x0055_b980])
+    .goes_by_address(SWEEP_CALLEES)
     .inputs(&[
         Input::Of(&SEEDS[..8]),
         Input::Of(&[0, 1, 2]),
@@ -3711,7 +3718,7 @@ fn process_lists_p3_shader_hit_effect_sweeps() {
         .assert_same();
     Diff::new(entry!(0x0097_4cb0, process_lists::fn_00974cb0(Ptr, u32) -> u32))
         .common()
-        .goes_by_address(&[0x0043_b300, 0x004a_4460])
+        .goes_by_address(SWEEP_CALLEES)
         .inputs(&[Input::Of(&SEEDS[..8]), Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let lists = effect_world(e, case.word(0));
@@ -3727,7 +3734,7 @@ fn process_lists_p3_shader_hit_effect_sweeps() {
         process_lists::processlists_find_and_cleanup_weapon_shader_hit_effect(Ptr, u32, u32)
     ))
     .common()
-    .goes_by_address(&[0x0043_b300, 0x004a_4460])
+    .goes_by_address(SWEEP_CALLEES)
     .inputs(&[
         Input::Of(&SEEDS[..8]),
         Input::Of(&[0, 1, 2]),

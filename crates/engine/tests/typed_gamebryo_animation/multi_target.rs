@@ -174,6 +174,7 @@ fn factory_builds_the_controller() {
 fn clone_copies_the_base_members() {
     Diff::new(entry!(0x00a3_5a10, multi_target::create_clone(Ptr, Ptr) -> Ptr))
         .family(&ANIMATION)
+        .goes_by_address(&[0x00a2_f8a0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             if case.word(0) == 0 {

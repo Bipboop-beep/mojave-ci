@@ -1842,6 +1842,7 @@ fn update_trees_compares_distance_and_refreshes_in_order() {
     .with_node_cases(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9], update_trees_seed)
     .goes_by_address(&[super::world::GET_TEXTURE_BY_PATH])
     .ignore_calls(&[0x00ec_6054])
+    .goes_by_address(&[0x0063_3ba0])
     .run()
     .assert_same();
     for control in controls() {

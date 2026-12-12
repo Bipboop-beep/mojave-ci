@@ -739,6 +739,7 @@ fn animation_flip_copy_members() {
     .family(&animation::ANIMATION)
     .translation_calls_plainly(&[0x00a4_f8a0])
     .goes_by_address(&[0x0060_bef0, 0x0060_c120])
+    .goes_by_address(&[0x00a5_7620])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 4])])
     .setup(|e, case| {
         world(e);
@@ -835,6 +836,7 @@ fn animation_flip_create_clone() {
     .family(&animation::ANIMATION)
     .translation_calls_plainly(&[0x00a4_f820, 0x00a4_f920, 0x00a4_f8a0])
     .goes_by_address(&[0x0060_bef0, 0x0060_c120])
+    .goes_by_address(&[0x00a5_7620])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 4])])
     .setup(|e, case| {
         world(e);

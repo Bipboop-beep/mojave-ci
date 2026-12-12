@@ -880,6 +880,7 @@ fn path_interp_copy_members() {
         0x00a3_f2f0,
         path_interp::copy_members(Ptr, Ptr, Ptr)
     ))
+    .goes_by_address(&[0x00aa_0ab0])
     .inputs(&[
         Input::Of(&[0x7e, 0x10, 0x11, 0, 0x7f]),
         Input::Of(&[0, 1]),

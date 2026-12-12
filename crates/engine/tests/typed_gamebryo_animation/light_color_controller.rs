@@ -467,6 +467,7 @@ fn create_clone_copies_the_flags() {
     ))
     .translation_calls_plainly(&[0x00a5_7c80])
     .goes_by_address(&[0x00a5_7c80])
+    .goes_by_address(&[0x00a5_7620])
     .inputs(&[Input::Flag, Input::Word, Input::Word])
     .setup(|e, case| {
         // A failed allocation is a null object the flags are written through.

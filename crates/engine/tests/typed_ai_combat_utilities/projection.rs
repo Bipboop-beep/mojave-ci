@@ -134,6 +134,7 @@ const CONTROLLER_GET_TARGET_SEGMENT_IN_VIEW: u32 = 0x0098_1920;
 
 /// External native callees mocked in test setups.
 const NATIVES_BY_ADDRESS: &[u32] = &[
+    TRIG_5B9E80,
     PROJECTILE_EXPLOSION,
     SETTING_VALUE,
     SIN_COS,

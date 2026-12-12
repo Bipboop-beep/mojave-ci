@@ -734,6 +734,7 @@ fn is_target_in_hit_cone_branches_and_rounding() {
         facing::is_target_in_hit_cone(Ptr, Ptr, Ptr) -> bool
     ))
     .facing_families()
+    .goes_by_address(&[FIND_NODE])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]), // scenario

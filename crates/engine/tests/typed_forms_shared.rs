@@ -100,6 +100,7 @@ fn fs_0051b650_differs_from_a_static() {
 #[test]
 fn fs_0051b6d0_thunk_to_the_deleting_destructor() {
     Diff::new(entry!(0x0051_b6d0, fallout_shared::thunk_to_deleting_destructor_1(u32, u32) -> u32))
+        .goes_by_address(&[0x0051_b1d0])
         .cases()
         .inputs(&[Input::Of(&[0x30, 0x1000]), Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
@@ -153,6 +154,7 @@ fn fs_0051b990_forwards_this() {
         0x0051_b990,
         fallout_shared::forward_to_tree_base(u32)
     ))
+    .goes_by_address(&[0x0040_2c40])
     .cases()
     .setup(|e, _| {
         e.register(0x0040_2c40, |_, _| Ret::default());
@@ -673,6 +675,7 @@ fn fs_0051db00_destructs_the_weapon() {
             0x0051_e300,
             0x0059_1300,
         ])
+        .goes_by_address(&[0x0040_2c40])
         .cases()
         .setup(|e, _| {
             weapon_world(e);
@@ -3009,6 +3012,7 @@ fn fs_00591550_reads_the_music_chunks() {
     Diff::new(entry!(0x0059_1550, fallout_shared::music_load(u32, u32) -> bool))
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0048_4ab0, 0x0048_5110])
+        .goes_by_address(&[0x0040_1660])
         .setup(|e, _| {
             e.register(0x0048_5110, |e, a| {
                 e.mem.set_u32(a[0] + 0x14, a[1]);
@@ -3133,6 +3137,7 @@ fn fs_005917b0_scans_the_folder() {
 fn fs_00591a00_constructs_the_entry() {
     Diff::new(entry!(0x0059_1a00, fallout_shared::construct_file_entry(u32, u32) -> u32))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0040_46f0])
         .inputs(&[Input::Word])
         .setup(|e, case| {
             e.register(0x0040_46f0, |e, a| {
@@ -3387,6 +3392,7 @@ fn fs_00591ec0_reads_the_radiation_chunks() {
     Diff::new(entry!(0x0059_1ec0, fallout_shared::radiation_stage_load(u32, u32) -> bool))
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0048_4ab0, 0x0048_5110, 0x0048_61f0, 0x0050_0940])
+        .goes_by_address(&[0x0040_1660])
         .setup(|e, _| {
             e.register(0x0048_5110, |e, a| {
                 e.mem.set_u32(a[0] + 0x14, a[1]);

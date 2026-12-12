@@ -887,7 +887,14 @@ fn forms_cases(d: Diff) -> Diff {
     d.family(&FORMS)
         .family(&leaf::LEAVES)
         .family(&CRT)
-        .goes_by_address(&[0x0085_3130, 0x0084_4700, 0x0040_5430])
+        .goes_by_address(&[
+            0x0085_3130,
+            0x0084_4700,
+            0x0040_5430,
+            0x0040_2c40,
+            0x007d_9ec0,
+            0x005f_d3b0,
+        ])
         .ignore_calls(IN_PLACE)
 }
 
@@ -7192,7 +7199,9 @@ impl ObCases for Diff {
         ob_cases_but(self, own)
     }
     fn ob_caller(self) -> Diff {
-        ob_cases(self).ignore_calls(OB_OWN_IN_PLACE)
+        ob_cases(self)
+            .goes_by_address(&[0x0040_2c40, 0x0048_a470])
+            .ignore_calls(OB_OWN_IN_PLACE)
     }
     /// The square root's chain: the translation of `004019b0` calls `004019d0` plainly, and the
     /// pathing family's root does the C runtime's `sqrt` (`00ec6054`) in place.

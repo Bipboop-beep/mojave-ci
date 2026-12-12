@@ -22,8 +22,6 @@ const POINTER_CONSTRUCT: u32 = 0x0066_94e0;
 const POINTER_DESTRUCT: u32 = 0x0045_cec0;
 /// `NiAlphaProperty`'s constructor and setters.
 pub(super) const ALPHA_CONSTRUCT: u32 = 0x0043_91c0;
-pub(super) const ALPHA_SET_BLENDING: u32 = 0x0049_ed90;
-pub(super) const ALPHA_SET_TESTING: u32 = 0x0043_93c0;
 pub(super) const ALPHA_SET_TEST_MODE: u32 = 0x0043_93e0;
 
 /// `BSTreeModel`'s vtable.
@@ -688,6 +686,20 @@ pub fn construct_pointer(e: &mut Engine, this: Ptr) -> Ptr {
     )
 }
 
+pub(crate) fn set_alpha_testing(e: &mut Engine, property: u32, enabled: u8) {
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0043_93c0,
+        crate::dispatch::forward::ni_alpha_property_set_flag_9(e, Ptr::new(property), enabled)
+    );
+}
+pub(crate) fn set_alpha_blending(e: &mut Engine, property: u32, enabled: u8) {
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0049_ed90,
+        crate::dispatch::forward::bgsautowater_forward(e, Ptr::new(property), enabled)
+    );
+}
 pub(super) fn set_test_reference(e: &mut Engine, property: u32) {
     typed_call!(
         crate::ai::FAMILY,
@@ -714,16 +726,8 @@ pub fn create_alpha_property(e: &mut Engine) -> Ptr {
     } else {
         e.call(ALPHA_CONSTRUCT, &args![block]).u32()
     };
-    typed_call!(
-        crate::dispatch::FAMILY,
-        0x0049_ed90,
-        crate::dispatch::forward::bgsautowater_forward(e, crate::word_as(property), 0u8)
-    );
-    typed_call!(
-        crate::dispatch::FAMILY,
-        0x0043_93c0,
-        crate::dispatch::forward::ni_alpha_property_set_flag_9(e, crate::word_as(property), 1u8)
-    );
+    set_alpha_blending(e, property, 0);
+    set_alpha_testing(e, property, 1);
     e.call(ALPHA_SET_TEST_MODE, &args![property, TEST_GREATER]);
     set_test_reference(e, property);
     Ptr::new(property)

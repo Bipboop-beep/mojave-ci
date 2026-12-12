@@ -13,6 +13,7 @@ const ROUNDING_BY_THREAD: [u16; 5] = [0x007f, 0x047f, 0x087f, 0x0c7f, 0x027f];
 
 /// Non-AI native `typed_call!` targets reached by `los`; run by address in these tests.
 const EXTERNAL_NATIVES: &[u32] = &[
+    COS_5B9E80,
     0x0040_3e20,
     0x0040_4010,
     0x0040_8d60,

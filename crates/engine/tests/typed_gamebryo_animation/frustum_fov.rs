@@ -206,6 +206,7 @@ fn update_sets_the_frustum_from_the_interpolated_value() {
 fn create_clone_builds_the_controller() {
     Diff::new(entry!(0x00a4_2e90, frustum_fov::create_clone(Ptr, Ptr) -> Ptr))
         .family(&ANIMATION)
+        .goes_by_address(&[0x00a5_7620])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             if case.word(0) == 0 {
