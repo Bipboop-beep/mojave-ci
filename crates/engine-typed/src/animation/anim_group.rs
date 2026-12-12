@@ -471,20 +471,21 @@ pub fn kind_5c_to_65(e: &mut Engine, this: Ptr) -> bool {
 /// Whether a group id is an attack's (`cdecl(group)`): not for type 0xff; true for types 0x4a to
 /// 0x4f; else whether its category is 5 to 9.
 pub fn is_attack(e: &mut Engine, group: u16) -> bool {
-    let ty = u32::from(group) & 0xff;
+    let ty = typed_call!(FAMILY, 0x005f_2440, type_of(e, group));
     if ty == 0xff {
         return false;
     }
     if (0x4a..=0x4f).contains(&ty) {
         return true;
     }
-    (5..=9).contains(&(category(e, ty) as i32))
+    let class = category(e, ty) as i32;
+    typed_call!(FAMILY, 0x005f_25a0, category_5_to_9(e, class))
 }
 
 // Typed from 005f2630
 /// Whether a group id is an aim's (`cdecl(group)`): false for the id 0xff; its type 0x11 to 0x16.
-pub fn is_aim(_e: &mut Engine, group: u16) -> bool {
-    group != NONE && (0x11..=0x16).contains(&(u32::from(group) & 0xff))
+pub fn is_aim(e: &mut Engine, group: u16) -> bool {
+    group != NONE && (0x11..=0x16).contains(&typed_call!(FAMILY, 0x005f_2440, type_of(e, group)))
 }
 
 // Typed from 005f2670

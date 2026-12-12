@@ -1089,7 +1089,11 @@ pub fn register_form_model(e: &mut Engine, this: u32, reference: u32) {
 pub fn model_path(e: &mut Engine, this: u32, reference: u32) -> u32 {
     let mut path = 0;
     if reference != 0 {
-        path = e.call(0x0057_15d0, &args![reference]).u32();
+        path = typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_15d0,
+            crate::refr_3d::set_3d::tes_object_refr_get_model(e, crate::word_as(reference))
+        );
     }
     if path == 0 {
         path = e.call(0x0048_0e60, &args![this, reference]).u32();

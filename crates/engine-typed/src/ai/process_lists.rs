@@ -111,6 +111,8 @@ const MOVE_220: u32 = 0x009a_e580;
 /// (`00705cf0`), a setting's value address (`00403e20`) and the two
 /// settings, the report (`00966f20`) and
 /// `PlayerCharacter::RemovePerceivedActor` (`00967350`).
+const FACTIONS: u32 = 0x30;
+const REACTION_DATA: u32 = 0x90;
 const SPREAD_CAP: u32 = 0x0101_712c;
 const EMPTY_LEVEL: u32 = 0x008c_8bb0;
 const DISTANCE_FROM_REFERENCE: u32 = 0x0057_23b0;
@@ -774,7 +776,7 @@ pub fn detection_pass(e: &mut Engine, this: Ptr) {
 /// is skipped (the base data's test `0047c850` answers false: no skip). Its slot 0x2b4 (stored as
 /// a float) below 0.0, with neither `00437bd0` nor its slot 0x22c (with 0), starts a check when
 /// the fader's alpha is not above 0.0 (a NaN is): slot 0x2b0 gets `RandomFloat(0.0, spread)`;
-/// unless the slot 0x20 of its form's extra data (`004181e0`, +0x20, in place) +0x30 holds and
+/// unless the slot 0x20 of its form's extra data (`004181e0`, +0x20) +0x30 holds and
 /// when its process's slot 0x70 accepts it, [`detect`]. Otherwise a negative one is removed from
 /// the perceived actors and its slot 0x2b8 runs. The first index runs `008c8bb0(player, 0)` after
 /// the slot is read.
@@ -808,7 +810,7 @@ fn perceive(e: &mut Engine, actor: u32, index: u32, spread: u32) {
         }
         let random = stored(e.call(RANDOM_FLOAT, &args![0.0f32, spread]).f64());
         e.vcall(actor, SLOT_2B0, &args![x87_quiet_bits(random.to_bits())]);
-        let data = e.mem.u32(actor.wrapping_add(0x20)).wrapping_add(0x30);
+        let data = super::actor_steps::base_form(e, actor).wrapping_add(FACTIONS);
         if e.vcall(data, 0x20, &[]).bool() {
             return;
         }
@@ -882,7 +884,7 @@ fn detect(e: &mut Engine, actor: u32, distance: f32) {
             actor_p6b::in_combat_with_actor(e, Ptr::new(actor), player)
         );
         if !hostile && matches!(e.mem.u32(reaction), 0 | 1) {
-            let data = e.mem.u32(actor.wrapping_add(0x20)).wrapping_add(0x90);
+            let data = super::actor_steps::base_form(e, actor).wrapping_add(REACTION_DATA);
             hostile = e.call(REACTION_TEST, &args![data]).bool()
                 && !typed_call!(
                     FAMILY,
@@ -1125,7 +1127,6 @@ const COLLECTED_SETTINGS: [u32; 2] = [0x011d_0cd8, 0x011d_0964];
 const SEEN_SETTINGS: [u32; 2] = [0x011d_09a0, 0x011d_08f8];
 const LARGEST_FLOAT: u32 = 0x0101_6970;
 const DEATH_TEST: u32 = 0x0057_7de0;
-const IS_DEAD: u32 = 0x0057_22c0;
 const FADE_DEAD: u32 = 0x008f_eb60;
 const SLOT_610: u32 = 0x610;
 const SLOT_4B0: u32 = 0x4b0;
@@ -1275,7 +1276,11 @@ fn excess_dead(e: &mut Engine, actor: u32) -> bool {
         && slot_610(e, process) == 0
         && !e.vcall(actor, SLOT_160, &[]).bool()
         && !e.call(DEATH_TEST, &args![actor]).bool()
-        && !e.call(IS_DEAD, &args![actor, 0u32]).bool()
+        && !typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_22c0,
+            crate::refr_3d::queries::tes_object_refr_is_dead(e, crate::word_as(actor), 0u32)
+        )
         && dead_time(e, process) < 0.0;
     collect
         && match typed_call!(

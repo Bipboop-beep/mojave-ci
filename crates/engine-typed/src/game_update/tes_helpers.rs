@@ -482,3 +482,24 @@ pub fn grid_cell(e: &mut Engine, this: Ptr, x: u32, y: u32) -> u32 {
     let grid = tes_grid(e, this.addr());
     grid_slot(e, grid, x, y)
 }
+
+pub(super) fn current_interior(e: &mut Engine, tes: u32) -> u32 {
+    typed_call!(
+        crate::ai::FAMILY,
+        0x005f_36f0,
+        crate::ai::movement::word_at_34(e, Ptr::new(tes))
+    )
+}
+
+pub(super) fn setting_address(e: &mut Engine, setting: u32) -> u32 {
+    typed_call!(
+        crate::multibound::FAMILY,
+        0x0043_d4d0,
+        crate::multibound::getters::setting_value(e, Ptr::new(setting))
+    )
+}
+
+pub(super) fn setting_word(e: &mut Engine, setting: u32) -> u32 {
+    let value = setting_address(e, setting);
+    e.mem.u32(value)
+}

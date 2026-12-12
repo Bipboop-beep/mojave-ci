@@ -72,8 +72,6 @@ const BHK_WORLD_ACTIVATE: u32 = 0x00c6_a270;
 const GARBAGE_COLLECTOR_ADD: u32 = 0x0086_7f90;
 /// `TESObjectCELL::RemoveReference`.
 const CELL_REMOVE_REFERENCE: u32 = 0x0054_ca90;
-/// `TESObjectREFR::MarkAsPickedUp`.
-const MARK_AS_PICKED_UP: u32 = 0x0057_2230;
 /// `TESObjectWEAP::GetCurrentAmmo`.
 const WEAPON_GET_CURRENT_AMMO: u32 = 0x0052_5980;
 /// `TESObjectWEAP::GetAmmoRegenRate` (returns a `float` in ST0).
@@ -288,7 +286,11 @@ pub fn actor_remove_picked_up_object_from_world(e: &mut Engine, refr: Ptr, delet
     let world = e.vcall(refr.addr(), 0x1d0, &args![]).u32();
     e.call(BHK_WORLD_ACTIVATE, &args![world, 1u32, 1u32, 0u32]);
     if delete_it == 0 {
-        e.call(MARK_AS_PICKED_UP, &args![refr]);
+        engine_core::typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_2230,
+            crate::refr_3d::queries::tes_object_refr_mark_as_picked_up(e, crate::word_as(refr))
+        );
     } else {
         let cell = typed_call!(
             ai_queries::FAMILY,
@@ -7375,9 +7377,6 @@ const PROCESS_SLOT_52C: u32 = 0x52c;
 const PROCESS_SLOT_208: u32 = 0x208;
 /// Process virtual slot `0x2c8` (takes a `float`).
 const PROCESS_SLOT_2C8: u32 = 0x2c8;
-/// `TESObjectREFR::GetDistanceFromReference` (Xbox PDB): the other
-/// reference and two flags; the distance is in ST0.
-const REFR_GET_DISTANCE_FROM_REFERENCE: u32 = 0x0057_23b0;
 /// `CombatManager::AddGroupMember` (Xbox PDB): thiscall on the manager,
 /// taking the actor and the group.
 const COMBAT_MANAGER_ADD_GROUP_MEMBER: u32 = 0x0099_22b0;
@@ -7799,12 +7798,17 @@ pub fn fn_0089fcf0(
         actor_core_values::value_15(e, this.cast())
     ) == double_constant(e, ZERO_DOUBLE)
     {
-        let distance = e
-            .call(
-                REFR_GET_DISTANCE_FROM_REFERENCE,
-                &args![this, target, 0u32, 0u32],
+        let distance = engine_core::typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_23b0,
+            crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+                e,
+                crate::word_as(this),
+                crate::word_as(target),
+                0u8,
+                0u8
             )
-            .f32();
+        );
         let quarter_reach = to_float(
             e.vcall(this.addr(), ACTOR_SLOT_REACH, &args![]).f64() * double_constant(e, QUARTER),
         );
@@ -10604,12 +10608,17 @@ fn play_death_voice(e: &mut Engine, ebp: u32, this: Ptr<Actor>, attacker: Ptr<Ac
     let mut near = !e.vcall(this.addr(), ACTOR_SLOT_360, &args![]).bool()
         && e.call(GLOBAL_FLAG_525420, &args![]).bool();
     if near {
-        let distance = e
-            .call(
-                REFR_GET_DISTANCE_FROM_REFERENCE,
-                &args![this, player, 0u32, 0u32],
+        let distance = engine_core::typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_23b0,
+            crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+                e,
+                crate::word_as(this),
+                crate::word_as(player),
+                0u8,
+                0u8
             )
-            .f32();
+        );
         let limit = float_setting(e, DEATH_VOICE_DISTANCE_SETTING);
         if limit as f64 >= distance as f64 {
             near = false;
@@ -12109,21 +12118,31 @@ fn detection_level_against_actor(
     e.call(HANDLE_ENTRY_POINT, &args![0x45u32, this, scratch]);
     let limit: f64 = e.global(DETECTION_MAX_DISTANCE);
     // x87 `FCOMP` + `TEST AH,1` treats an unordered result as "below".
-    let first = e
-        .call(
-            REFR_GET_DISTANCE_FROM_REFERENCE,
-            &args![this, player_addr, 0u32, 0u32],
+    let first = f64::from(engine_core::typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_23b0,
+        crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+            e,
+            crate::word_as(this),
+            crate::word_as(player_addr),
+            0u8,
+            0u8
         )
-        .f64();
+    ));
     if first >= limit {
         return -100;
     }
-    let second = e
-        .call(
-            REFR_GET_DISTANCE_FROM_REFERENCE,
-            &args![other, player_addr, 0u32, 0u32],
+    let second = f64::from(engine_core::typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_23b0,
+        crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+            e,
+            crate::word_as(other),
+            crate::word_as(player_addr),
+            0u8,
+            0u8
         )
-        .f64();
+    ));
     if second >= limit {
         return -100;
     }
@@ -12197,12 +12216,17 @@ fn detection_level_against_actor(
             e.global(DETECTION_FLOAT_TWO)
         };
     }
-    let mut distance = e
-        .call(
-            REFR_GET_DISTANCE_FROM_REFERENCE,
-            &args![this, other, 0u32, 0u32],
+    let mut distance = engine_core::typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_23b0,
+        crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+            e,
+            crate::word_as(this),
+            crate::word_as(other),
+            0u8,
+            0u8
         )
-        .f32();
+    );
     let counter: u32 = e.global(DETECTION_CHECK_COUNTER);
     e.set_global(DETECTION_CHECK_COUNTER, counter.wrapping_add(1));
     let acquire = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, other));
@@ -13675,12 +13699,17 @@ pub fn fn_008a2ed0(e: &mut Engine, this: Ptr<Actor>) -> u32 {
             if package_target != 0 {
                 // The distance is compared with the setting, but the
                 // result of the comparison is not used.
-                let _distance = e
-                    .call(
-                        REFR_GET_DISTANCE_FROM_REFERENCE,
-                        &args![package_target, this, 0u32, 0u32],
+                let _distance = f64::from(engine_core::typed_call!(
+                    crate::refr_3d::FAMILY,
+                    0x0057_23b0,
+                    crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+                        e,
+                        crate::word_as(package_target),
+                        crate::word_as(this),
+                        0u8,
+                        0u8
                     )
-                    .f64();
+                ));
                 let _limit = float_setting(e, SETTING_11CD938);
             }
         }
@@ -13919,12 +13948,17 @@ pub fn fn_008a3100(e: &mut Engine, this: Ptr<Actor>, dt: f32) {
         actor_life_state::face_animation_data(e, this.cast())
     );
     if face != 0 {
-        let distance = e
-            .call(
-                REFR_GET_DISTANCE_FROM_REFERENCE,
-                &args![player_addr, this, 0u32, 0u32],
+        let distance = f64::from(engine_core::typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_23b0,
+            crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+                e,
+                crate::word_as(player_addr),
+                crate::word_as(this),
+                0u8,
+                0u8
             )
-            .f64();
+        ));
         if (float_setting(e, SETTING_11CD2F4) as f64) < distance {
             return;
         }
@@ -14059,9 +14093,16 @@ pub fn fn_008a3100(e: &mut Engine, this: Ptr<Actor>, dt: f32) {
             }
             // The distance from the player to the target is compared with a
             // setting; the result is not used afterwards.
-            e.call(
-                REFR_GET_DISTANCE_FROM_REFERENCE,
-                &args![player_addr, target, 0u32, 1u32],
+            engine_core::typed_call!(
+                crate::refr_3d::FAMILY,
+                0x0057_23b0,
+                crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+                    e,
+                    crate::word_as(player_addr),
+                    crate::word_as(target),
+                    0u8,
+                    1u8
+                )
             );
             float_setting(e, SETTING_11CD750);
         }
@@ -14293,12 +14334,17 @@ pub fn fn_008a3c50(e: &mut Engine, this: Ptr<Actor>, _unused_1: u32) {
     );
     if face != 0 {
         let player_addr = e.global::<u32>(PLAYER_CHARACTER);
-        let distance = e
-            .call(
-                REFR_GET_DISTANCE_FROM_REFERENCE,
-                &args![player_addr, this, 0u32, 0u32],
+        let distance = f64::from(engine_core::typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_23b0,
+            crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+                e,
+                crate::word_as(player_addr),
+                crate::word_as(this),
+                0u8,
+                0u8
             )
-            .f64();
+        ));
         if (float_setting(e, SETTING_11CD2F4) as f64) < distance {
             return;
         }
@@ -14402,12 +14448,17 @@ pub fn fn_008a3ed0(e: &mut Engine, this: Ptr<Actor>) -> u32 {
             } else {
                 e.global::<f32>(OTHER_TRACK_DISTANCE)
             };
-            let distance = e
-                .call(
-                    REFR_GET_DISTANCE_FROM_REFERENCE,
-                    &args![this, form, 0u32, 1u32],
+            let distance = f64::from(engine_core::typed_call!(
+                crate::refr_3d::FAMILY,
+                0x0057_23b0,
+                crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(form),
+                    0u8,
+                    1u8
                 )
-                .f64();
+            ));
             // The form is returned when the distance is below the limit.
             if distance < limit as f64 {
                 return form;
@@ -14922,12 +14973,17 @@ pub fn fn_008a46c0(e: &mut Engine, this: Ptr<Actor>, other: Ptr<Actor>) -> f32 {
     if e.vcall(other.addr(), ACTOR_SLOT_100, &args![]).bool() {
         tracked = other.addr();
     }
-    let distance = e
-        .call(
-            REFR_GET_DISTANCE_FROM_REFERENCE,
-            &args![other, this, 0u32, 0u32],
+    let distance = engine_core::typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_23b0,
+        crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+            e,
+            crate::word_as(other),
+            crate::word_as(this),
+            0u8,
+            0u8
         )
-        .f32();
+    );
     let mut line_of_sight = 1u8;
     if tracked != 0 {
         line_of_sight = u8::from(typed_call!(
@@ -15004,12 +15060,17 @@ pub fn actor_can_head_track(
                 word_as(this_point)
             )
         );
-        let distance = e
-            .call(
-                REFR_GET_DISTANCE_FROM_REFERENCE,
-                &args![other, this, 0u32, 1u32],
+        let distance = engine_core::typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_23b0,
+            crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+                e,
+                crate::word_as(other),
+                crate::word_as(this),
+                0u8,
+                1u8
             )
-            .f32();
+        );
         let process = e.get(this, Actor::pCurrentProcess).addr();
         // Both branches of the code read the same setting.
         let _targeted = e.vcall(process, ACQUIRE_OBJECT_SLOT_678, &args![]).u32();
@@ -15364,12 +15425,17 @@ fn say_line(
     {
         true
     } else {
-        let distance = e
-            .call(
-                REFR_GET_DISTANCE_FROM_REFERENCE,
-                &args![this, player_addr, 0u32, 0u32],
+        let distance = f64::from(engine_core::typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_23b0,
+            crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+                e,
+                crate::word_as(this),
+                crate::word_as(player_addr),
+                0u8,
+                0u8
             )
-            .f64();
+        ));
         let limit = typed_call!(
             multibound::FAMILY,
             0x0043_d4d0,

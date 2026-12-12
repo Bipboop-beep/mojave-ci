@@ -781,6 +781,8 @@ const IN_PLACE: &[u32] = &[
 
 /// The other families' typed callees, by address in these tests.
 const BY_ADDRESS: &[u32] = &[
+    0x006d_2c00,
+    0x0048_3710,
     // The form type (`dispatch`) and the actor value flag test (`magic`), stood in for below.
     0x0040_1170,
     0x0040_6d70,

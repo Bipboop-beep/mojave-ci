@@ -99,7 +99,6 @@ const SLOT_AS_NODE: u32 = 0xc;
 /// `InitAnimation`'s calls by address: `SetAnimation`, the model path, the log line, `strrchr`,
 /// `Animation::Update`, `operator new` and the `Animation` constructor.
 const SET_ANIMATION: u32 = 0x0057_2e50;
-const GET_MODEL: u32 = 0x0057_15d0;
 const LOG_MESSAGE: u32 = 0x005b_5e40;
 const STRRCHR: u32 = 0x00ec_6e30;
 const STRRCHR_WRAPPER: u32 = 0x0040_ab30;
@@ -140,12 +139,10 @@ const TYPE_NAME_TABLE: u32 = 0x0118_7004;
 const TYPE_NAME_STRIDE: u32 = 12;
 /// The skeleton of an actor (`008a1760`), the light test and set (`004c0bf0`, `005726e0`).
 const LIGHT_TEST: u32 = 0x004c_0bf0;
-const LIGHT_SET: u32 = 0x0057_26e0;
 /// The character path: the biped's part removal, the 3D's reset, the animation's load of the KF
 /// list, the base form's value and animation set (+0xc4) with its KF test, its package (`00717e50`)
 /// and the special animations, the creature's 3D.
 const BIPED_REMOVE_PARTS: u32 = 0x004a_ae70;
-const RESET_3D: u32 = 0x0057_10c0;
 const ANIMATION_LOAD: u32 = 0x0048_ffd0;
 const BASE_VALUE: u32 = 0x0056_8ad0;
 const ANIMATION_SET: u32 = 0xc4;
@@ -189,7 +186,6 @@ const LOADING_POINTER: u32 = 0x011d_df38;
 const INVENTORY_WORN: u32 = 0x004c_8c10;
 const WORN_SLOT: u32 = 5;
 const PLAYER_REFERENCE: u32 = 0x0047_b200;
-const ACTOR_ATTACH_WEAPON: u32 = 0x0057_1760;
 const ACTOR_NAME_TEXT: u32 = 0x0055_d520;
 const PLAYER_BIPED: u32 = 0x0095_0b00;
 const CONTROLLER_RECORD: u32 = 0x011f_36bc;
@@ -563,7 +559,11 @@ pub fn init_animation(e: &mut Engine, this: u32) {
     let actor = if is_actor(e, this) { this } else { 0 };
     let mut skeleton = 0u32;
     if base_type(e, this) == FORM_TYPE_NPC || base_type(e, this) == FORM_TYPE_CREATURE {
-        let model = e.call(GET_MODEL, &args![this]).u32();
+        let model = typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_15d0,
+            crate::refr_3d::set_3d::tes_object_refr_get_model(e, crate::word_as(this))
+        );
         let slash = e.call(STRRCHR, &args![model, BACKSLASH]).u32();
         if slash != 0
             && typed_call!(
@@ -610,7 +610,16 @@ pub fn init_animation(e: &mut Engine, this: u32) {
             if kind == FORM_TYPE_LIGHT {
                 let light = e.mem.u32(this.wrapping_add(BASE_FORM));
                 if e.call(LIGHT_TEST, &args![light]).bool() {
-                    e.call(LIGHT_SET, &args![this, node, 0u32]);
+                    typed_call!(
+                        crate::refr_3d::FAMILY,
+                        0x0057_26e0,
+                        crate::refr_3d::queries::tes_object_refr_set_light(
+                            e,
+                            crate::word_as(this),
+                            crate::word_as(node),
+                            0u8
+                        )
+                    );
                 }
             }
             controller_manager(e, this, node);
@@ -696,7 +705,11 @@ fn character_animation(
         log_base(e, MOVED_MESSAGE, base);
         return None;
     }
-    e.call(RESET_3D, &args![this]);
+    typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_10c0,
+        crate::refr_3d::set_3d::fn_005710c0(e, crate::word_as(this))
+    );
     let list = typed_call!(FAMILY, 0x0056_6970, build_kf_file_list(e, this, skeleton));
     if !e
         .call(ANIMATION_LOAD, &args![animation, list, node, this, 1u32])
@@ -718,7 +731,11 @@ fn character_animation(
         )
         .bool()
     {
-        let model = e.call(GET_MODEL, &args![this]).u32();
+        let model = typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_15d0,
+            crate::refr_3d::set_3d::tes_object_refr_get_model(e, crate::word_as(this))
+        );
         e.with_stack(PATH_SIZE, |e, path| {
             let path = path.addr();
             typed_call!(
@@ -836,7 +853,11 @@ fn controller_manager(e: &mut Engine, this: u32, node: u32) {
         forms::tesform::force_change(e, this, CHANGED_ANIMATION)
     );
     if typed_call!(FAMILY, 0x0056_6910, manager_byte_68(e, manager)) != 0 {
-        let model = e.call(GET_MODEL, &args![this]).u32();
+        let model = typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_15d0,
+            crate::refr_3d::set_3d::tes_object_refr_get_model(e, crate::word_as(this))
+        );
         let kind = u32::from(base_type(e, this));
         let name =
             e.global::<u32>(TYPE_NAME_TABLE.wrapping_add(kind.wrapping_mul(TYPE_NAME_STRIDE)));
@@ -899,7 +920,11 @@ fn controller_manager(e: &mut Engine, this: u32, node: u32) {
             if e.call(SEQUENCE_NOT_LOOPING, &args![idle_a]).u32() == 0 {
                 time = start_sequence(e, manager, idle_a);
             } else {
-                let model = e.call(GET_MODEL, &args![this]).u32();
+                let model = typed_call!(
+                    crate::refr_3d::FAMILY,
+                    0x0057_15d0,
+                    crate::refr_3d::set_3d::tes_object_refr_get_model(e, crate::word_as(this))
+                );
                 e.call(LOG_MESSAGE, &args![NOT_LOOPING_MESSAGE, model]);
             }
         }
@@ -1014,7 +1039,15 @@ fn actor_state(e: &mut Engine, this: u32, actor: u32, biped: u32, animation: u32
                 );
             } else if !lily {
                 let flags = form_flags(e, worn);
-                e.call(ACTOR_ATTACH_WEAPON, &args![this, flags]);
+                typed_call!(
+                    crate::refr_3d::FAMILY,
+                    0x0057_1760,
+                    crate::refr_3d::equip::fn_00571760(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(flags)
+                    )
+                );
             }
         }
         if animation != 0 && held_at_8(e, animation) != 0 {
@@ -1124,7 +1157,11 @@ fn add_holster_and_death_files(e: &mut Engine, this: u32, path: u32, slash: u32,
     if prefix != 0 && e.mem.u8(prefix) != 0 {
         for format in [PATH_HOLSTER, PATH_POWER_ARMOR_HOLSTER] {
             e.call(SPRINTF, &args![slash, format, prefix]);
-            let model = e.call(GET_MODEL, &args![this]).u32();
+            let model = typed_call!(
+                crate::refr_3d::FAMILY,
+                0x0057_15d0,
+                crate::refr_3d::set_3d::tes_object_refr_get_model(e, crate::word_as(this))
+            );
             let loader = e.global::<u32>(MODEL_LOADER);
             e.call(BUILD_FILE_LIST, &args![loader, path, model, list]);
         }
@@ -1135,7 +1172,11 @@ fn add_holster_and_death_files(e: &mut Engine, this: u32, path: u32, slash: u32,
         0x0040_6d30,
         crate::crt::game_wrappers::strcpy_s(e, Ptr::new(slash), room, Ptr::new(PATH_DEATH))
     );
-    let model = e.call(GET_MODEL, &args![this]).u32();
+    let model = typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_15d0,
+        crate::refr_3d::set_3d::tes_object_refr_get_model(e, crate::word_as(this))
+    );
     let loader = e.global::<u32>(MODEL_LOADER);
     e.call(BUILD_FILE_LIST, &args![loader, path, model, list]);
 }
@@ -1174,7 +1215,11 @@ pub fn build_kf_file_list(e: &mut Engine, this: u32, selector: u32) -> u32 {
                 }
             }
             if !e.vcall(this, SLOT_22C, &args![1u32]).bool() {
-                let model = e.call(GET_MODEL, &args![this]).u32();
+                let model = typed_call!(
+                    crate::refr_3d::FAMILY,
+                    0x0057_15d0,
+                    crate::refr_3d::set_3d::tes_object_refr_get_model(e, crate::word_as(this))
+                );
                 let loader = e.global::<u32>(MODEL_LOADER);
                 list = e
                     .call(
@@ -1215,7 +1260,11 @@ pub fn build_kf_file_list(e: &mut Engine, this: u32, selector: u32) -> u32 {
                             Ptr::new(PATH_BACKSLASH)
                         )
                     );
-                    let model = e.call(GET_MODEL, &args![this]).u32();
+                    let model = typed_call!(
+                        crate::refr_3d::FAMILY,
+                        0x0057_15d0,
+                        crate::refr_3d::set_3d::tes_object_refr_get_model(e, crate::word_as(this))
+                    );
                     typed_call!(
                         crate::crt::FAMILY,
                         0x0040_6d50,
@@ -1238,7 +1287,11 @@ pub fn build_kf_file_list(e: &mut Engine, this: u32, selector: u32) -> u32 {
                             Ptr::new(PATH_MT_IDLE)
                         )
                     );
-                    let model = e.call(GET_MODEL, &args![this]).u32();
+                    let model = typed_call!(
+                        crate::refr_3d::FAMILY,
+                        0x0057_15d0,
+                        crate::refr_3d::set_3d::tes_object_refr_get_model(e, crate::word_as(this))
+                    );
                     let loader = e.global::<u32>(MODEL_LOADER);
                     list = e
                         .call(BUILD_FILE_LIST, &args![loader, path, model, 0u32])

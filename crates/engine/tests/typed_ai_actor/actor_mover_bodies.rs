@@ -1441,18 +1441,38 @@ fn actor_detection_door_reaches_the_mover() {
     .assert_same();
 }
 
-#[test]
-fn actor_stop_and_look_requests_reach_the_mover() {
-    for entry in [
-        entry!(0x008b_3d30, actor_pathing::clear_look_at_target(Ptr) -> u32),
-        entry!(0x008b_3ab0, actor_pathing::stop_moving(Ptr) -> u32),
-        entry!(0x008b_3ad0, actor_pathing::force_stop_moving(Ptr) -> u32),
-    ] {
-        Diff::new(entry)
-            .on_world(&[Input::Of(FEW)], false, |e, w, _| {
-                vec![actor_with_mover(e, w)]
-            })
-            .run()
-            .assert_same();
+trait MoverRequest {
+    fn mover_request(self) -> Self;
+}
+
+impl MoverRequest for Diff {
+    fn mover_request(self) -> Self {
+        self.on_world(&[Input::Of(FEW)], false, |e, w, _| {
+            vec![actor_with_mover(e, w)]
+        })
     }
+}
+
+#[test]
+fn actor_clear_look_at_target_reaches_the_mover() {
+    Diff::new(entry!(0x008b_3d30, actor_pathing::clear_look_at_target(Ptr) -> u32))
+        .mover_request()
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn actor_stop_moving_reaches_the_mover() {
+    Diff::new(entry!(0x008b_3ab0, actor_pathing::stop_moving(Ptr) -> u32))
+        .mover_request()
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn actor_force_stop_moving_reaches_the_mover() {
+    Diff::new(entry!(0x008b_3ad0, actor_pathing::force_stop_moving(Ptr) -> u32))
+        .mover_request()
+        .run()
+        .assert_same();
 }

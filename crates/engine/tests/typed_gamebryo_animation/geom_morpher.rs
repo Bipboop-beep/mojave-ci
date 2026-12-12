@@ -16,6 +16,8 @@ const VT_FN: u32 = 0x00ff_0000;
 const VT_OTHER: u32 = 0x00ff_1000;
 const VT_THIRD: u32 = 0x00ff_2000;
 
+const MORPH_COUNT: u32 = 0x008d_3ed0;
+
 fn ret(eax: u32) -> Ret {
     Ret {
         eax,
@@ -250,7 +252,7 @@ fn create_pose_interpolator_poses_at_the_item_weight() {
         geom_morpher::create_pose_interpolator(Ptr<_>, u16) -> u32
     ))
     // The float interpolator's constructor is an animation-family member now; this test doubles
-    // it, so it leaves the family off (nothing here calls a typed function).
+    // it, so it leaves the family off.
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, case| {
         let this = e.mem.alloc(0x44);
@@ -414,10 +416,11 @@ fn process_clone_passes_the_clone_to_each_interpolator() {
         Input::Of(&[0, 1, 2, 3]),
         Input::Word,
     ])
+    .goes_by_address(&[MORPH_COUNT])
     .setup(|e, case| {
         e.register_double(0x00a6_d0c0, |_, _| Ret::default());
         let count = case.word(0);
-        e.register_double(0x008d_3ed0, move |_, _| ret(count));
+        e.register_double(MORPH_COUNT, move |_, _| ret(count));
         e.register_double(VT_OTHER, |_, _| Ret::default());
         let this = e.mem.alloc(0x44);
         let array = items(e, 4);
@@ -449,10 +452,11 @@ fn is_equal_compares_data_interpolators_and_weights() {
         Input::F32,
         Input::Flag,
     ])
+    .goes_by_address(&[MORPH_COUNT])
     .setup(|e, case| {
         let (base, data_equal, count) = (case.word(0), case.word(1), case.word(2));
         e.register_double(0x00c2_83f0, move |_, _| ret(base));
-        e.register_double(0x008d_3ed0, move |_, _| ret(count));
+        e.register_double(MORPH_COUNT, move |_, _| ret(count));
         e.register_double(VT_FN, move |_, _| ret(data_equal));
         e.register_double(VT_OTHER, |_, _| ret(1));
         let this = e.mem.alloc(0x44);
@@ -521,6 +525,7 @@ fn get_interpolator_index_finds_the_named_target() {
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0, 1, 2, 3]),
     ])
+    .goes_by_address(&[MORPH_COUNT])
     .setup(|e, case| {
         e.map(0x0109_6000, 0x1000);
         e.mem.set_u16(0x0109_6320, 0xabcd);
@@ -541,7 +546,7 @@ fn get_interpolator_index_finds_the_named_target() {
         e.register_double(0x00aa_1360, move |_, a| {
             ret(u32::from(a[0] != 0x6000 + match_at))
         });
-        e.register_double(0x008d_3ed0, move |_, _| ret(count));
+        e.register_double(MORPH_COUNT, move |_, _| ret(count));
         vec![this, if case.word(0) != 0 { 0x1234 } else { 0 }]
     })
     .goes_by_address(&[0x00aa_1360])
@@ -556,7 +561,7 @@ fn synchronize_pose_interpolator_sets_the_cast_interpolator_pose() {
         geom_morpher::synchronize_pose_interpolator(Ptr<_>, u32, u16)
     ))
     // The float interpolator's pose setter is an animation-family member now; this test doubles
-    // it, so it leaves the family off (nothing here calls a typed function).
+    // it, so it leaves the family off.
     .inputs(&[Input::Flag, Input::Flag, Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         e.register_double(0x0065_3290, |_, a| ret(if a[0] != 0 { 0x8800 } else { 0 }));
@@ -587,6 +592,7 @@ fn get_interpolator_index_fx_matches_the_name_handle() {
     ))
     .family(&ANIMATION)
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2, 3])])
+    .goes_by_address(&[MORPH_COUNT])
     .setup(|e, case| {
         e.map(0x0109_6000, 0x1000);
         e.mem.set_u16(0x0109_6320, 0xabcd);
@@ -603,7 +609,7 @@ fn get_interpolator_index_fx_matches_the_name_handle() {
         e.register_double(0x00a4_1590, move |_, a| {
             ret(if a[0] == 0 { null_name } else { a[0] + 4 })
         });
-        e.register_double(0x008d_3ed0, move |_, _| ret(count));
+        e.register_double(MORPH_COUNT, move |_, _| ret(count));
         let wanted = block(e, 4, &[0x6000 + case.word(1)]);
         vec![this, wanted]
     })
@@ -693,7 +699,7 @@ fn load_binary_reads_the_stream() {
         geom_morpher::load_binary(Ptr<_>, Ptr<_>)
     ))
     // NiInterpController::LoadBinary is an animation-family member now; this test doubles it, so it
-    // leaves the family off (nothing here calls a typed function).
+    // leaves the family off.
     .inputs(&[
         Input::Of(&[
             0x0400_0002,
@@ -889,7 +895,7 @@ fn link_object_links_the_data_weights_and_interpolators() {
         geom_morpher::link_object(Ptr<_>, Ptr<_>)
     ))
     // NiInterpController::LinkObject is an animation-family member now; this test doubles it, so it
-    // leaves the family off (nothing here calls a typed function).
+    // leaves the family off.
     .inputs(&[
         Input::Of(&[
             0x0400_000c,
@@ -901,6 +907,7 @@ fn link_object_links_the_data_weights_and_interpolators() {
         Input::Flag,
         Input::Of(&[0, 1, 2]),
     ])
+    .goes_by_address(&[MORPH_COUNT])
     .setup(|e, case| {
         interlocked(e);
         let version = case.word(0);
@@ -920,7 +927,7 @@ fn link_object_links_the_data_weights_and_interpolators() {
         };
         e.register_double(0x00a6_3430, move |_, _| ret(data));
         if version < 0x1401_0003 {
-            e.register_double(0x008d_3ed0, move |_, _| {
+            e.register_double(MORPH_COUNT, move |_, _| {
                 ret(if data != 0 { count } else { 0 })
             });
             e.register_double(0x00aa_3e40, |e, a| e.mem.alloc(a[1]).into_ret());
@@ -1069,6 +1076,7 @@ fn copy_members_copies_flags_data_and_cloned_interpolators() {
         Input::Of(&[0, 1, 2, 3]),
         Input::Word,
     ])
+    .goes_by_address(&[MORPH_COUNT])
     .setup(|e, case| {
         interlocked(e);
         e.map(0x011f_3000, 0x1000);
@@ -1077,7 +1085,7 @@ fn copy_members_copies_flags_data_and_cloned_interpolators() {
         e.register_double(0x00aa_3e40, |e, a| e.mem.alloc(a[1]).into_ret());
         e.register_double(0x0040_1050, |_, _| Ret::default());
         let count = if case.word(0) != 0 { case.word(3) } else { 0 };
-        e.register_double(0x008d_3ed0, move |_, _| ret(count));
+        e.register_double(MORPH_COUNT, move |_, _| ret(count));
         e.register_double(0x00a5_d3f0, |e, _| {
             let clone = object(e, 8, &[(4, VT_FN)]);
             e.mem.set_u32(clone + 4, 0);
@@ -1118,6 +1126,7 @@ fn create_clone_copies_the_members() {
     ))
     .family(&ANIMATION)
     .inputs(&[Input::Flag])
+    .goes_by_address(&[MORPH_COUNT])
     .setup(|e, case| {
         interlocked(e);
         e.map(0, 0x1000);
@@ -1131,7 +1140,7 @@ fn create_clone_copies_the_members() {
         e.register_double(0x00a2_f8a0, |_, _| Ret::default());
         e.register_double(0x00aa_3e40, |e, a| e.mem.alloc(a[1]).into_ret());
         e.register_double(0x0040_1050, |_, _| Ret::default());
-        e.register_double(0x008d_3ed0, |_, _| ret(2));
+        e.register_double(MORPH_COUNT, |_, _| ret(2));
         e.register_double(0x00a5_d3f0, |e, _| {
             let clone = object(e, 8, &[(4, VT_FN)]);
             e.mem.set_u32(clone + 4, 0);

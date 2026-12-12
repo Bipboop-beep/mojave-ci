@@ -78,7 +78,6 @@ const DOORS_GLOBAL: u32 = 0x011d_df38;
 /// the animation (`00494710`).
 const MODEL_LOADER: u32 = 0x011c_3b3c;
 const BUILD_KF_FILE_LIST: u32 = 0x0044_7330;
-const REFERENCE_MODEL: u32 = 0x0057_15d0;
 const ANIM_GROUP_TABLE: u32 = 0x0119_77e0;
 /// The extra data list of a reference (`005d43c0`) and the script action flag's set (`005ac750`,
 /// `cdecl`, overridable).
@@ -299,7 +298,11 @@ pub fn set_weapon_out(e: &mut Engine, this: Ptr, out: u8) {
     ) {
         return;
     }
-    let model = e.call(REFERENCE_MODEL, &args![actor]).u32();
+    let model = typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_15d0,
+        crate::refr_3d::set_3d::tes_object_refr_get_model(e, crate::word_as(actor))
+    );
     let loader = e.mem.u32(MODEL_LOADER);
     let list = e
         .call(BUILD_KF_FILE_LIST, &args![loader, model, 1u32, 0u32, 1u32])

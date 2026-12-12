@@ -12,7 +12,7 @@
 //! (`005d8710`, the counted pointer at +0x34), the node's parent (`009611e0`, +0x18), the shadow
 //! scene node (`00450b80`, the table at `011f91c8`), the cell's state (`00450fd0`, the byte at
 //! +0x26) and its count of references seen from a distance (`00452390`, the 16-bit word at +0xaa),
-//! the loaded data's flags and count (`004523e0`, `0057b200`), the extra data's address
+//! the loaded data's count (`0057b200`), the extra data's address
 //! (`00430830`, +0x24), the game loader's flag (`0042ce10`), the extra data list (`005d43c0`,
 //! +0x44), the byte `00452480` answers and the cast's two sizes (`0045bb80`, +0x8c). Two empty
 //! bodies are not called: `00483710` (`ret`, an actor's step and the slot 0x40 of four of the six
@@ -45,7 +45,7 @@ use super::{
     GAME_LOADER_FLAGS, GAME_LOADER_POINTER, PROCESS_LISTS, REFERENCE_EXTRA_LIST, RT_DYNAMIC_CAST,
     SCRIPT_SET_ACTION_FLAG, SLOT_KIND_STEP,
 };
-use crate::{dispatch, draw, slot_target};
+use crate::{dispatch, draw, game_update, slot_target};
 use engine_core::extend::jip_patches::{NPC_PERKS, NPC_WEAPON_MODS};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
@@ -75,11 +75,10 @@ const FORM_FLAGS: u32 = 8;
 const FLAG_DISTANT: u32 = 0x8000;
 const FLAG_80000: u32 = 0x0008_0000;
 const FLAG_PARTICLES: u32 = 0x0100_0000;
-/// A reference's loaded data (+0x64): its count (+4, `0057b200` asks whether it is above 0) and
-/// flags (+0x10).
+/// A reference's loaded data and the count tested by `0057b200`.
 const REFERENCE_LOADED_DATA: u32 = 0x64;
 const LOADED_COUNT: u32 = 4;
-const LOADED_FLAGS: u32 = 0x10;
+const PARTICLE_ADDONS: u32 = 2;
 /// The cell's load state (`cCellState`, `00450fd0`) and its count of the loaded references seen
 /// from a distance (`00452390`).
 const CELL_STATE: u32 = 0x26;
@@ -91,10 +90,8 @@ const SHADOW_SCENE_NODES: u32 = 0x011f_91c8;
 /// the attach, the master particle addon nodes' removal and addition (`cdecl(node)`), `00547ad0`
 /// (`(cell; position, count, 1.0)`), `Actor::UpdateAlpha`, the reference's scale, and the ID set on
 /// the scene graph (`cdecl(node, form id)`).
-const REFERENCE_SET_3D: u32 = 0x0057_0f70;
 const SET_STARTS_DEAD: u32 = 0x0056_5210;
 const SHADOW_ADD_ACTOR: u32 = 0x00b5_cbd0;
-const REFERENCE_AFTER_ATTACH: u32 = 0x0056_f700;
 const REMOVE_PARTICLE_ADDON_NODES: u32 = 0x0057_8170;
 const ADD_PARTICLE_ADDON_NODES: u32 = 0x0057_8060;
 const CELL_LARGE_STEP: u32 = 0x0054_7ad0;
@@ -230,7 +227,15 @@ pub fn load_reference(
     let node = if source_node != 0 {
         let node = e.mem.u32(source.wrapping_add(SOURCE_NODE));
         if get_3d(e, reference) == 0 {
-            e.call(REFERENCE_SET_3D, &args![reference, node]);
+            typed_call!(
+                crate::refr_3d::FAMILY,
+                0x0057_0f70,
+                crate::refr_3d::set_3d::fn_00570f70(
+                    e,
+                    crate::word_as(reference),
+                    crate::word_as(node)
+                )
+            );
         }
         node
     } else {
@@ -302,7 +307,11 @@ fn give_up_distant_3d(e: &mut Engine, reference: u32) {
         let node = slot_3d(e, reference);
         e.vcall(parent, SLOT_PARENT_TAKE, &args![node]);
     }
-    e.call(REFERENCE_SET_3D, &args![reference, 0u32]);
+    typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_0f70,
+        crate::refr_3d::set_3d::fn_00570f70(e, crate::word_as(reference), 0u32)
+    );
     e.call(SET_STARTS_DEAD, &args![reference, 0u32]);
 }
 
@@ -340,7 +349,11 @@ fn into_scene(e: &mut Engine, reference: u32, cell: u32, node: u32, kind: u8) {
     }
     if attach {
         e.call(CELL_ATTACH_REFERENCE_3D, &args![cell, reference, 0u32]);
-        e.call(REFERENCE_AFTER_ATTACH, &args![reference]);
+        typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0056_f700,
+            crate::refr_3d::collision::fn_0056f700(e, crate::word_as(reference))
+        );
     }
     let loaded = e.mem.u32(reference.wrapping_add(REFERENCE_LOADED_DATA));
     if form_flags(e, reference) & FLAG_PARTICLES != 0
@@ -348,7 +361,11 @@ fn into_scene(e: &mut Engine, reference: u32, cell: u32, node: u32, kind: u8) {
         && e.mem.i32(loaded.wrapping_add(LOADED_COUNT)) > 0
     {
         e.call(REMOVE_PARTICLE_ADDON_NODES, &args![node]);
-    } else if loaded != 0 && e.mem.u32(loaded.wrapping_add(LOADED_FLAGS)) & 2 != 0 {
+    } else if typed_call!(
+        game_update::FAMILY,
+        0x0045_23e0,
+        game_update::tes_cells::reference_has_flags(e, reference, PARTICLE_ADDONS)
+    ) {
         let state = e.mem.u8(cell.wrapping_add(CELL_STATE));
         if state == 6 || state == 5 {
             e.call(ADD_PARTICLE_ADDON_NODES, &args![node]);

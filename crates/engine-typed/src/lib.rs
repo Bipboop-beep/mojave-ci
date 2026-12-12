@@ -52,6 +52,7 @@ pub mod navmesh_edges;
 pub mod particles;
 pub mod pathing;
 pub mod process;
+pub mod refr_3d;
 pub mod render;
 pub mod save;
 pub mod scene;
@@ -130,7 +131,7 @@ macro_rules! image {
 /// its tests read (a family left out here is never registered; the repository hygiene test
 /// `every_declared_family_is_provided` finds a `pub static .. : Family` of any crate that no list
 /// or `provide` call names).
-pub static FAMILIES: [&engine_core::typed::Family; 45] = [
+pub static FAMILIES: [&engine_core::typed::Family; 46] = [
     &crate::lockfree::LOCKFREE,
     &crate::culling::CULLING,
     &crate::pathing::PATHING,
@@ -176,6 +177,7 @@ pub static FAMILIES: [&engine_core::typed::Family; 45] = [
     &crate::audio::AUDIO,
     &crate::main_unit::MAIN,
     &crate::env::ENV,
+    &crate::refr_3d::REFR_3D,
 ];
 
 /// This crate's part in `Engine::new`, as the `engine` facade takes each engine crate's: it
@@ -199,7 +201,7 @@ mod tests {
     use engine_core::typed::{parse_switch, Family, Mode};
 
     /// This crate's families, in the order `units::funcs` provides them.
-    fn families() -> [&'static Family; 45] {
+    fn families() -> [&'static Family; 46] {
         crate::FAMILIES
     }
 
@@ -214,7 +216,7 @@ mod tests {
     /// (2026-11-28), havok on its tests (2026-11-30), speedtree on its tests (2026-12-01),
     /// magic on its tests (2026-12-05), distant_terrain on its tests (2026-12-06), task_queue and
     /// misc_arrays on their tests (2026-12-06),
-    /// audio on its tests (2026-12-07), main on its tests (2026-12-07), game_sound and env on their tests
+    /// audio on its tests (2026-12-07), main on its tests (2026-12-07), game_sound, refr_3d and env on their tests
     /// (2026-12-08);
     /// `NV_TYPED=off` or `<family>:off` turns one off.
     #[test]
@@ -272,7 +274,8 @@ mod tests {
                 "garbage",
                 "audio",
                 "main",
-                "env"
+                "env",
+                "refr_3d"
             ]
         );
         let defaults = parse_switch(None, &families).unwrap();

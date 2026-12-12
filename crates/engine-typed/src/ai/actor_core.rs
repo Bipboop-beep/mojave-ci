@@ -757,9 +757,15 @@ pub fn create_ragdoll_instance(
         let word = e.mem.u32(IDENTITY_MATRIX + 4 * i);
         e.mem.set_u32(matrix + 4 * i, word);
     }
-    e.call(
+    typed_call!(
+        crate::refr_3d::FAMILY,
         0x0056_fac0,
-        &args![actor, frame.wrapping_add(MATRIX_RESULT), matrix],
+        crate::refr_3d::collision::tes_object_refr_multiple_matrix_by_race(
+            e,
+            crate::word_as(actor),
+            crate::word_as(frame.wrapping_add(MATRIX_RESULT)),
+            crate::word_as(matrix)
+        )
     );
     let controller = ragdoll(e, actor);
     let basis = e.call(0x004e_a950, &args![controller]).u32();

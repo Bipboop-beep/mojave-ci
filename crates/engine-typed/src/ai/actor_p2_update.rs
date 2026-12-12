@@ -134,7 +134,6 @@ const SWIM_BREATH_TIME: u32 = 0x0064_8a10;
 const DAMAGE_RATE: u32 = 0x0064_8a50;
 const ANIMATION_ENTRY_TEST_0X4937E0: u32 = 0x0049_37e0;
 const ANIMATION_FIELD_0X70F490: u32 = 0x0070_f490;
-const CLEAR_INTERPOLATORS: u32 = 0x0057_1560;
 const WEAPON_OBJECT_TEST: u32 = 0x0051_1840;
 const WEAPON_SOUND_NAME: u32 = 0x0051_1840;
 const WEAPON_TYPE_0X51F5F0: u32 = 0x0051_f5f0;
@@ -1903,7 +1902,11 @@ fn animation_block_flags(e: &mut Engine, f: &Frame) {
     }
     e.vcall(actor, SLOT_D4, &args![1u32]);
     if interpolate {
-        e.call(CLEAR_INTERPOLATORS, &args![actor]);
+        typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_1560,
+            crate::refr_3d::set_3d::tes_object_refr_clear_interpolators(e, crate::word_as(actor))
+        );
     }
 }
 

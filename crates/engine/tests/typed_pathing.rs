@@ -5398,6 +5398,31 @@ fn rounding_length_squared() {
 }
 
 #[test]
+fn length_passes_the_combined_nan_payload_to_sqrt() {
+    const NAN_PAIRS: [[u32; 3]; 3] = [
+        [0x7fc0_0000, 0x7f80_0001, 0x4f00_0000],
+        [0x7fc1_2345, 0xffc0_0001, 0x7fc3_4567],
+        [0x7f80_0001, 0x7f80_0000, 0xffc0_5678],
+    ];
+    for base in ROUNDING_BY_THREAD {
+        for axes in NAN_PAIRS {
+            Diff::new(entry!(0x0045_7990, point::length(Ptr<_>) -> f32))
+                .goes_by_address(LOCKFREE_HELPERS)
+                .common()
+                .by(base)
+                .plain(0x0045_7990)
+                .inputs(&FIXED)
+                .setup(move |e, _| {
+                    stand_ins(e);
+                    vec![point(e, axes)]
+                })
+                .run()
+                .assert_same();
+        }
+    }
+}
+
+#[test]
 fn rounding_rotated() {
     // Both components part: (0x3da186e0, 0x40b0060e) rounded each step, (0x3da186d9, 0x40b0060d)
     // once. The same pair parts in both of the relative direction's components too (the shared body).
@@ -19888,6 +19913,7 @@ fn hide_copy_new() {
         requests::hide_copy_new(Ptr<_>, Ptr) -> Ptr<_>
     ))
     .goes_by_address(LOCKFREE_HELPERS)
+    .goes_by_address(&[0x0088_5bd0])
     .common()
     .plain(0x006e_5640)
     .inputs(&[Input::Word, Input::Word])
@@ -46601,6 +46627,7 @@ fn big_vtable(e: &mut Engine) -> u32 {
 fn req_fill_from_actor() {
     Diff::new(entry!(0x006e_29f0, requests::fill_from_actor(Ptr, u32)))
         .goes_by_address(LOCKFREE_HELPERS)
+        .goes_by_address(&[0x008b_e280, 0x0087_f390])
         .common()
         .plain(0x006e_29f0)
         .inputs(&[Input::Word, Input::Flag, Input::Flag, Input::F32])

@@ -1573,16 +1573,15 @@ pub fn process_assistance(e: &mut Engine, this: Ptr, owner: Ptr) -> u32 {
 // Typed from 008bebb0
 /// The actor's medicine effectiveness multiplier (owner slot 0x14,
 /// `CalculateCachedMedicineEffectivenessMult`), as [`radius`] through [`process_medicine_mult`].
-pub fn medicine_mult(e: &mut Engine, this: Ptr) -> f32 {
+/// The uncached path returns the virtual slot’s ST0 without a float store.
+pub fn medicine_mult(e: &mut Engine, this: Ptr) -> f64 {
     match cached_process(e, this) {
-        Some((process, owner)) => {
-            typed_call!(
-                FAMILY,
-                0x008b_ec20,
-                process_medicine_mult(e, process, owner)
-            )
-        }
-        None => owner_value(e, this, 0x14).f32(),
+        Some((process, owner)) => f64::from(typed_call!(
+            FAMILY,
+            0x008b_ec20,
+            process_medicine_mult(e, process, owner)
+        )),
+        None => owner_value(e, this, 0x14).f64(),
     }
 }
 

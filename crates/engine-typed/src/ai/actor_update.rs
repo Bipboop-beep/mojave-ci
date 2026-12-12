@@ -614,7 +614,11 @@ pub fn can_use_idle(e: &mut Engine, this: Ptr, idle: u32) -> bool {
         );
     }
     e.with_stack(264, |e, directory| {
-        let model = e.call(0x0057_15d0, &args![this]).u32();
+        let model = typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_15d0,
+            crate::refr_3d::set_3d::tes_object_refr_get_model(e, crate::word_as(this))
+        );
         e.call(0x0060_07f0, &args![model, directory]);
         for finder in [0x0060_0560u32, 0x0060_0630] {
             let manager = e.mem.u32(IDLE_MANAGER);
@@ -728,7 +732,17 @@ pub fn randomly_play_special_idles(e: &mut Engine, this: Ptr, actor: Ptr) {
         return;
     }
     let player = e.mem.u32(PLAYER);
-    let distance = e.call(0x0057_23b0, &args![a, player, 0u32, 1u32]).f64();
+    let distance = f64::from(typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_23b0,
+        crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+            e,
+            crate::word_as(a),
+            crate::word_as(player),
+            0u8,
+            1u8
+        )
+    ));
     let limit = x87_mul(
         x87_load32(setting_bits(e, SPECIAL_IDLE_DISTANCE)),
         x87_m32(scale),

@@ -1212,7 +1212,7 @@ fn actor_p6_cached_values() {
         .cached_getter()
         .run()
         .assert_same();
-    Diff::new(entry!(0x008b_ebb0, actor_p6b::medicine_mult(Ptr) -> f32))
+    Diff::new(entry!(0x008b_ebb0, actor_p6b::medicine_mult(Ptr) -> f64))
         .cached_getter()
         .run()
         .assert_same();

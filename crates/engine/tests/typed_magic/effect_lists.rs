@@ -129,7 +129,24 @@ fn world(e: &mut Engine) {
     e.mem.set_f64(MINUTE_DOUBLE, 60.0);
     put_string(e, NEWLINE_TEXT, b"\n");
     put_string(e, COMMA_TEXT, b", ");
-    let player = block(e, 0x10, &[0x7a7a_0001]);
+    const CACHED_OWNER: u32 = 0xa8;
+    const RADIATION_MULT: u32 = 0x19c;
+    const OWNER_MEDICINE_SLOT: u32 = 0x14;
+    const OWNER_FOOD_SLOT: u32 = 0x18;
+    const MEDICINE_MULTIPLIER: u32 = 0x00ff_a100;
+    const FOOD_MULTIPLIER: u32 = 0x00ff_a110;
+    let player = block(e, RADIATION_MULT + 4, &[0x7a7a_0001]);
+    let owner_table = e.mem.alloc(OWNER_FOOD_SLOT + 4);
+    e.mem.set_u32(player + CACHED_OWNER, owner_table);
+    e.mem
+        .set_u32(owner_table + OWNER_MEDICINE_SLOT, MEDICINE_MULTIPLIER);
+    e.mem
+        .set_u32(owner_table + OWNER_FOOD_SLOT, FOOD_MULTIPLIER);
+    e.mem.set_f32(player + RADIATION_MULT, 0.600_000_3);
+    // Halfway between two singles. Scaling by five before rounding changes the stored product.
+    e.register(MEDICINE_MULTIPLIER, |_, _| st0(1.5 - 2f64.powi(-24)));
+    // Scaling -5 by this ST0 produces different integer magnitudes at 24 and 53 bits.
+    e.register(FOOD_MULTIPLIER, |_, _| st0(0.999_999_952_316_284_1));
     e.mem.set_u32(PLAYER, player);
     // The list's constructor, append and first-node removal.
     e.register(0x0096_a2d0, |e, a| {
@@ -333,13 +350,6 @@ fn world(e: &mut Engine) {
     e.mem.set_u64(0x010f_1f60, (-0.0f64).to_bits());
     e.mem.set_u64(0x010f_1f70, 0x7ff);
     e.mem.set_u16(0x011c_2408, 0x173f);
-    // The player's multipliers and the entry points (which double the float they are given). The
-    // food multiplier takes -5 and 10 to -4.9999995 and 9.999999 at 24 bits but to -5 and 10 at 53
-    // (a tie the float rounds to even), so `_ftol2` gives a different magnitude under each control
-    // word; the radiation resistance takes 10 to floats an ulp apart, which it hands `00406cc0`.
-    e.register(0x008b_ebb0, |_, _| st0(1.5 + 2f64.powi(-30)));
-    e.register(0x008b_ec80, |_, _| st0(0.999_999_952_316_284_1));
-    e.register(0x008c_4330, |_, _| st0(0.600_000_309_944_152_9));
     e.register(0x005e_58f0, |e, a| {
         let value = f32::from_bits(e.mem.u32(a[2]));
         e.mem.set_u32(a[2], (value * 2.0).to_bits());
@@ -1007,6 +1017,7 @@ fn magic_effect_list_build_menu_string() {
         list::build_menu_string(Ptr<list::EffectItemList>, u32, u32)
     ))
     .magic()
+    .family(&engine_typed::ai::AI)
     .goes_by_address(&crt_members())
     .goes_by_address(&[0x007e_0b20, 0x0040_6de0, 0x0040_6db0])
     .inputs(&[

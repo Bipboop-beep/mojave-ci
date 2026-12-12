@@ -331,7 +331,11 @@ fn locomotion_lists(
     let source = if model_path != 0 {
         model_path
     } else {
-        e.call(0x0057_15d0, &args![actor]).u32()
+        typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_15d0,
+            crate::refr_3d::set_3d::tes_object_refr_get_model(e, crate::word_as(actor))
+        )
     };
     typed_call!(
         crate::crt::FAMILY,

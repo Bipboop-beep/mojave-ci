@@ -91,7 +91,6 @@ const VECTOR_SIZE: u32 = 12;
 /// Whether two points are equal (`thiscall(point, other)`), and a reference's distance to a point
 /// (`thiscall(reference, point)`, `ST0`).
 const POINTS_EQUAL: u32 = 0x0043_90c0;
-const REFERENCE_DISTANCE: u32 = 0x0057_2380;
 /// The door walk's static state: its guard bits (the container, the best position), the visited
 /// cells' container and its `atexit` destructor, the walk's depth, the best door's world space,
 /// position and room, and the origin the position starts at.
@@ -137,7 +136,6 @@ const REFERENCE_TEST_577DE0: u32 = 0x0057_7de0;
 const REFERENCE_DESTRUCTIBLE: u32 = 0x0045_2370;
 const BASE_DESTRUCTION: u32 = 0x0047_5400;
 const DESTRUCTION_APPLY: u32 = 0x0047_7090;
-const MARK_AS_DELETED: u32 = 0x0057_2270;
 const SET_LOCATION: u32 = 0x0057_5830;
 const SET_ROTATION: u32 = 0x0057_5700;
 const REFERENCE_LOCK: u32 = 0x0056_9250;
@@ -176,7 +174,6 @@ const FORM_TYPE_TAKEN_TESTED: u8 = 0x1e;
 const FORM_TYPE_1E_TEST: u32 = 0x0046_f070;
 const CONTAINER_HOLDS_TYPE: u32 = 0x0048_1f30;
 const TAKE_ITEM: u32 = 0x0057_4b30;
-const MARK_PICKED_UP: u32 = 0x0057_2230;
 /// The scene node walk: the reference's actor part (+0xac), its two byte tests, the child's flag
 /// test and the collision's synchronise (`cdecl(child, 2)`).
 const ACTOR_PART: u32 = 0xac;
@@ -280,7 +277,11 @@ fn skipped_by_ranges(e: &mut Engine, item: u32, ranges: Ranges) -> bool {
 /// `limit - distance(item, point)` as the exe stores it: `FSUBR dword` of the distance's `ST0` at
 /// the thread's precision, `FSTP dword`.
 fn room_in(e: &mut Engine, item: u32, point: u32, limit: f32) -> f32 {
-    let distance = e.call(REFERENCE_DISTANCE, &args![item, point]).f64();
+    let distance = f64::from(typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_2380,
+        crate::refr_3d::queries::fn_00572380(e, crate::word_as(item), crate::word_as(point))
+    ));
     f32::from_bits(x87_store32(x87_sub(x87_m32(limit.to_bits()), distance)))
 }
 
@@ -858,7 +859,11 @@ fn clear_dropped_items(e: &mut Engine, actor: u32, list: u32) {
             extra_data::links::add_dropped_item(e, extra_list(item), 0)
         );
         if !e.vcall(item, SLOT_IS_DELETED, &args![]).bool() {
-            e.call(MARK_AS_DELETED, &args![item]);
+            typed_call!(
+                crate::refr_3d::FAMILY,
+                0x0057_2270,
+                crate::refr_3d::queries::tes_object_refr_mark_as_deleted(e, crate::word_as(item))
+            );
         }
         e.call(LIST_POP_FRONT, &args![dropped]);
     }
@@ -915,7 +920,11 @@ fn respawn(e: &mut Engine, cell: u32, actor: u32) {
 /// its dropped items cleared.
 fn delete_actor(e: &mut Engine, actor: u32) {
     if may_go(e, actor) {
-        e.call(MARK_AS_DELETED, &args![actor]);
+        typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_2270,
+            crate::refr_3d::queries::tes_object_refr_mark_as_deleted(e, crate::word_as(actor))
+        );
         let keep_ash_pile = e.jip_patches() & engine_core::extend::jip_patches::FIXES != 0
             && e.site(SITE_KEEP_ASH_PILE, &[actor]).is_some();
         if !keep_ash_pile {
@@ -925,7 +934,14 @@ fn delete_actor(e: &mut Engine, actor: u32) {
                 extra_data::links::ash_pile_ref(e, extra_list(actor))
             );
             if ash != 0 {
-                e.call(MARK_AS_DELETED, &args![ash]);
+                typed_call!(
+                    crate::refr_3d::FAMILY,
+                    0x0057_2270,
+                    crate::refr_3d::queries::tes_object_refr_mark_as_deleted(
+                        e,
+                        crate::word_as(ash)
+                    )
+                );
             }
         }
     }
@@ -1262,7 +1278,14 @@ pub fn marker_takes_items(e: &mut Engine, this: u32, target: u32) {
                 );
                 let count = i32::from(i16::from_ne_bytes(count.to_ne_bytes()));
                 e.call(TAKE_ITEM, &args![target, item, count, 0u32, 0u32]);
-                e.call(MARK_PICKED_UP, &args![item]);
+                typed_call!(
+                    crate::refr_3d::FAMILY,
+                    0x0057_2230,
+                    crate::refr_3d::queries::tes_object_refr_mark_as_picked_up(
+                        e,
+                        crate::word_as(item)
+                    )
+                );
             }
         }
         cursor = node_next(e, cursor);

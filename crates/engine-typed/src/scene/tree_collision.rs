@@ -35,7 +35,6 @@ const BOX_SHAPE_CONSTRUCT: u32 = 0x0056_e610;
 /// `bhkSimpleShapePhantom`'s constructor, and its construction info's constructor and destructor.
 const PHANTOM_CONSTRUCT: u32 = 0x0056_e2d0;
 const PHANTOM_INFO_CONSTRUCT: u32 = 0x0056_e090;
-const PHANTOM_INFO_DESTRUCT: u32 = 0x0056_ea90;
 /// A collision filter word's constructor (layer, group, flags).
 const FILTER_CONSTRUCT: u32 = 0x0062_2290;
 /// The constructors of the shape infos' bases; the convex one sets the default convex radius.
@@ -493,7 +492,11 @@ pub fn make_havok_leaves(
             .addr()
         });
         e.call(SET_WORLD_OBJECT, &args![collision, phantom]);
-        e.call(PHANTOM_INFO_DESTRUCT, &args![info]);
+        typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0056_ea90,
+            crate::refr_3d::collision::fn_0056ea90(e, crate::word_as(info))
+        );
     });
 }
 

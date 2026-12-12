@@ -1575,7 +1575,17 @@ fn show_dialogue(e: &mut Engine, this: u32) {
     let node = e.vcall(this, 0x2d0, &[]).u32();
     let amount = e.vcall(this, 0x2d8, &[]).i32();
     let player = e.mem.u32(PLAYER);
-    let distance = e.call(0x0057_23b0, &args![this, player, 0u32, 0u32]).f64();
+    let distance = f64::from(typed_call!(
+        crate::refr_3d::FAMILY,
+        0x0057_23b0,
+        crate::refr_3d::queries::tes_object_refr_get_distance_from_reference(
+            e,
+            crate::word_as(this),
+            crate::word_as(player),
+            0u8,
+            0u8
+        )
+    ));
     let limit = typed_call!(
         multibound::FAMILY,
         0x0043_d4d0,

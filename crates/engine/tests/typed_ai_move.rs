@@ -904,6 +904,8 @@ const IN_PLACE: &[u32] = &[
 
 /// The other families' typed callees, by address in these tests.
 const BY_ADDRESS: &[u32] = &[
+    0x006d_2c00,
+    0x0048_3710,
     // The actor value flag test (`magic`), stood in for below.
     0x0040_6d70,
     0x0043_d4d0,
@@ -1357,7 +1359,7 @@ fn move_controller_process_level_and_dialogue() {
         0x0093_1850,
         mobile_object::current_process_type(Ptr<_>) -> i32
     ))
-    .common()
+    .plain()
     .inputs(&[Input::Of(&SEEDS[..32])])
     .setup(|e, case| {
         let w = world(e, case.word(0), false);
@@ -1419,7 +1421,7 @@ fn move_sleeping_force_next_update_and_faction() {
         0x008b_8e90,
         movement::is_in_faction(Ptr<_>, u32) -> bool
     ))
-    .common()
+    .plain()
     .goes_by_address(&[0x0042_e800])
     .inputs(&[Input::Of(&SEEDS[..32]), Input::Of(&[0x0bad_fac1])])
     .setup(|e, case| {

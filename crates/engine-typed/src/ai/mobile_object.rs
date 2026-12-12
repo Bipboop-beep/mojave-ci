@@ -2336,7 +2336,11 @@ pub fn finish_init_load_game(e: &mut Engine, this: Ptr, flags: u32, input: Ptr) 
 pub fn reset_from_flags(e: &mut Engine, this: Ptr, flags: u32) {
     let object = this.addr();
     if flags & 0x20 != 0 {
-        e.call(0x0057_1b50, &args![object]);
+        typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_1b50,
+            crate::refr_3d::equip::tes_object_refr_remove_weapon(e, crate::word_as(object))
+        );
         typed_call!(
             dispatch::FAMILY,
             0x0048_3710,
