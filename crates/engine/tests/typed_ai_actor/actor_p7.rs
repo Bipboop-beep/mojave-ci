@@ -353,6 +353,8 @@ const BY_ADDRESS: &[u32] = &[
     0x0067_f030,
     0x0067_f3c0,
     0x008c_1cb0,
+    0x007b_3fa0,
+    0x009e_bab0,
 ];
 
 fn word_ret(word: u32) -> Ret {

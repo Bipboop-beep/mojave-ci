@@ -223,7 +223,8 @@ fn impact_script_attacker_weapon_and_armor_damage() {
 fn combat_respects_player_controls() {
     const CONTROLLER: u32 = SPARE[1];
     const TARGET: u32 = 0x0040_30b0;
-    const IS_TARGET: u32 = 0x0097_fa10;
+    const IS_TARGET_IN_GROUP: u32 = 0x0098_65b0;
+    const COMBAT_GROUP: u32 = 0x80;
     compare_sites(
         entry!(0x008a_03a0, actor_p3::fn_008a03a0(Ptr<Actor>)),
         &[CONTROL_FLAG],
@@ -232,7 +233,8 @@ fn combat_respects_player_controls() {
             answer(e, COMBAT, eax(1));
             answer_slot(e, PROCESS, 0x22c, eax(CONTROLLER));
             answer(e, TARGET, eax(OTHER));
-            answer(e, IS_TARGET, eax(1));
+            e.mem.set_u32(CONTROLLER + COMBAT_GROUP, SPARE[2]);
+            answer(e, IS_TARGET_IN_GROUP, eax(1));
             vec![ACTOR]
         },
     );

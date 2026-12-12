@@ -3093,6 +3093,7 @@ fn targets_greetings_and_schedules() {
         words.push(say_to);
         words
     })
+    .goes_by_address(&[0x004b_c4a0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3142,6 +3143,7 @@ fn patrols_copies_and_clears() {
     ))
     .in_world(&MANY, |w| w.process_and(1))
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x007b_3fa0])
     .run()
     .assert_same();
     // The waits' differences of two floats: SSE keeps the first NaN's payload, x87 the larger one's.
@@ -3199,6 +3201,7 @@ fn acquire_lists_procedures_and_loads() {
     Diff::new(entry!(0x0090_70a0, low_process::release_acquire_data(Ptr)))
         .in_world(&MANY, |w| vec![w.process()])
         .goes_by_address(NATIVES_BY_ADDRESS)
+        .goes_by_address(&[0x007b_3fa0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -3209,6 +3212,7 @@ fn acquire_lists_procedures_and_loads() {
         let reference = w.one_of(&[0, TARGET, ACTOR, ACTOR, FORM]);
         vec![w.process(), reference]
     })
+    .goes_by_address(&[0x007b_3fa0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -4092,6 +4096,7 @@ fn combat_alarm_and_follow() {
         words
     })
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x007b_3fa0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -4099,6 +4104,7 @@ fn combat_alarm_and_follow() {
         low_process::create_follow_for_escort(Ptr, u32, u32, u32)
     ))
     .in_world_5(&MANY_TURNS, escort_follow_words)
+    .goes_by_address(&[0x0067_f1f0])
     .setup(|e, case| {
         let mut w = World::new(e, case.word(0));
         w.seed_part_5(e);
@@ -4118,6 +4124,7 @@ fn acquire_ambush_and_guard() {
     .in_world_5(&MOST_TURNS, process_actor_5)
     .local_at(0x0090_5820, 1, 4)
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x007b_3fa0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0090_8f70, low_process::process_acquire(Ptr, Ptr)))
@@ -4706,6 +4713,7 @@ fn escort_activate_acquire_and_missed_packages() {
     // `WIDE`: the combat branch needs a reached actor target, a living acquire object and its byte 9
     // at once.
     .in_world_6(&WIDE, activate_words)
+    .goes_by_address(&[0x007b_3fa0])
     .setup(|e, case| {
         let mut w = World::new(e, case.word(0));
         w.seed_part_5(e);
@@ -4779,6 +4787,7 @@ fn escort_activate_acquire_and_missed_packages() {
 fn acquire_and_guard_reach_the_sixth_part() {
     Diff::new(entry!(0x0090_8f70, low_process::process_acquire(Ptr, Ptr)))
         .in_world_6(&MOST_TURNS, process_actor_6)
+        .goes_by_address(&[0x007b_3fa0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0091_2b00, low_process::process_guard(Ptr, Ptr)))

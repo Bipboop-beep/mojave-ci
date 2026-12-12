@@ -235,6 +235,7 @@ fn actor_p2_frame_loaded_animations() {
         actor_p2_frame::reset_loaded_animations(Ptr<_>)
     ))
     .ai(ANIMATION_BY_ADDRESS)
+    .goes_by_address(&[0x0044_6390, 0x0047_fd90])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&ANIMATION_CASES)])
     .setup(|e, case| {

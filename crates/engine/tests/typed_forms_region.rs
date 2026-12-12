@@ -1375,6 +1375,7 @@ fn region_initialization_resolves_world_and_visits_data_until_empty() {
     Diff::new(entry!(0x004f_0f80, region::init_region(Ptr)))
         .record()
         .ignore_calls(&[0x0047_c850, 0x0046_0140])
+        .goes_by_address(&[0x0058_6280])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(NODE_COUNTS)])
         .setup(|e, case| {
             install_sound_records(e, 0, 7);
@@ -1939,6 +1940,7 @@ fn weather_load_restores_warnings_and_reports_only_signed_count_growth_with_a_fo
         region::load_weather_data(Ptr, Ptr, Ptr)
     ))
     .record()
+    .goes_by_address(&[0x0043_b2b0])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let (before, after) = match case.word(1) {
@@ -2662,6 +2664,7 @@ fn landscape_accessors_cover_missing_empty_equal_and_different_names() {
     };
     Diff::new(entry!(0x004f_2a70, region::get_canopy_texture(Ptr, Ptr) -> u32))
         .with(check)
+        .goes_by_address(&[0x0040_8da0])
         .run()
         .assert_same();
     Diff::new(entry!(0x004f_2ab0, region::set_canopy_texture(Ptr, Ptr) -> bool))
@@ -3577,6 +3580,7 @@ fn record_copy_constructors_keep_source_aliasing_and_allocation_failures() {
     };
     Diff::new(entry!(0x004f_2870, region::copy_construct_landscape_data(Ptr, Ptr) -> Ptr))
         .with(check)
+        .goes_by_address(&[0x0040_8da0])
         .run()
         .assert_same();
     Diff::new(entry!(0x004f_3d50, region::copy_construct_map_data(Ptr, Ptr) -> Ptr))
@@ -3601,6 +3605,7 @@ fn record_copies_handle_outer_and_inner_allocation_failures() {
     };
     Diff::new(entry!(0x004f_2b10, region::copy_landscape_data(Ptr) -> Ptr))
         .with(check)
+        .goes_by_address(&[0x0040_8da0])
         .run()
         .assert_same();
     Diff::new(entry!(0x004f_3f80, region::copy_map_data(Ptr) -> Ptr))

@@ -87,7 +87,6 @@ const T_SOUND: u32 = 15;
 const T_SITS: u32 = 16;
 const T_TYPE: u32 = 17;
 const T_PLAYING: u32 = 18;
-const T_BIPED_DATA: u32 = 19;
 const T_CHANGES: u32 = 20;
 const T_WORN_ITEM: u32 = 21;
 const T_MOD_KIND: u32 = 22;
@@ -173,7 +172,6 @@ const STAND_INS: &[(u32, u32)] = &[
     (0x00ad_8930, T_PLAYING),
     (0x00ad_8da0, T_ZERO),
     (0x00ad_8d10, T_ZERO),
-    (0x0095_0b00, T_BIPED_DATA),
     (0x0041_8520, T_CHANGES),
     (0x004c_8c10, T_WORN_ITEM),
     (0x004a_aff0, T_ZERO),
@@ -290,6 +288,9 @@ const BY_ADDRESS: &[u32] = &[
     0x0050_93f0,
     0x0050_9420,
     0x005c_4210,
+    0x004b_e330,
+    0x005b_9b00,
+    0x0095_0b00,
 ];
 
 fn ret(eax: u32) -> Ret {
@@ -378,7 +379,7 @@ fn stand_ins(e: &mut Engine, siblings: bool) {
     }
     tagged!(T_MENU T_SAVE T_LIST_OF T_ITEM_COUNT T_BIPED T_HEALTH_DATA T_FORM_HEALTH T_USE
         T_POISON T_GROUP T_NEW T_BOOK_SKILL T_DEFAULT T_PIPBOY T_SOUND T_SITS T_TYPE T_PLAYING
-        T_BIPED_DATA T_CHANGES T_WORN_ITEM T_MOD_KIND T_ENCHANTING T_PROPERTY T_ONE T_ZERO T_FACE
+        T_CHANGES T_WORN_ITEM T_MOD_KIND T_ENCHANTING T_PROPERTY T_ONE T_ZERO T_FACE
         T_ANIMATION T_GROUP_WORD T_NAME T_MESSAGE T_CLIPS T_SIX T_TWO);
     e.register(0x0056_8650, float::<T_MARKER_ANGLE>);
     e.register(0x0056_7400, float::<T_SCALE>);
@@ -498,6 +499,12 @@ fn world(e: &mut Engine, case: u32, siblings: bool) -> World {
     e.mem.set_u8(occupant + 4, 0x18);
     e.mem.set_u32(occupant + 0x10, 1);
     e.mem.set_u32(biped_data + 0x2c, occupant);
+    const BIPED: u32 = 0x1b4;
+    const FIRST_PERSON_BIPED: u32 = 0x68c;
+    for owner in [actor, player] {
+        e.mem.set_u32(owner + BIPED, biped_data);
+        e.mem.set_u32(owner + FIRST_PERSON_BIPED, biped_data);
+    }
     // The health data, the refraction property (a signalling NaN) and the sound.
     let health = e.mem.alloc(0x10);
     let value: f32 = if case & A_HEALTH != 0 {
@@ -541,7 +548,6 @@ fn world(e: &mut Engine, case: u32, siblings: bool) -> World {
         (T_SITS, bit(case, A_SITS)),
         (T_TYPE, u32::from(case & A_PLAYING == 0)),
         (T_PLAYING, bit(case, A_PLAYING)),
-        (T_BIPED_DATA, biped_data),
         (T_WORN_ITEM, worn),
         (T_MOD_KIND, if case & A_USE != 0 { 2 } else { 0 }),
         (T_ENCHANTING, if none { 0 } else { 0x6000 }),

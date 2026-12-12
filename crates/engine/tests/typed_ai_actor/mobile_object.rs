@@ -142,7 +142,7 @@ const PAGES: [u32; 18] = [
 ];
 
 /// The typed calls into families not named here: by address, to their translations or doubles.
-const BY_ADDRESS: [u32; 55] = [
+const BY_ADDRESS: [u32; 57] = [
     0x0045_cbc0,
     0x0056_4930,
     0x0056_7400,
@@ -198,6 +198,8 @@ const BY_ADDRESS: [u32; 55] = [
     0x0057_b1d0,
     0x0088_b0a0,
     0x00c6_6300,
+    0x004a_3a20,
+    0x0057_5770,
 ];
 /// Typed calls the extra data family makes (its talking actor's removal) and the point
 /// difference.

@@ -547,10 +547,11 @@ pub fn equip_object(
     let health = if health_data != 0 {
         f64::from(e.mem.f32(health_data.wrapping_add(0xc)))
     } else {
-        typed_call!(
+        f64::from(typed_call!(
             crate::forms::FAMILY,
             0x0048_73d0,
-            crate::forms::methods::tes_health_form_get_form_health(e, crate::word_as(form)); registers form).f64()
+            crate::forms::methods::tes_health_form_get_form_health(e, crate::word_as(form))
+        ))
     };
     let zero = f64::from_bits(e.mem.u64(ZERO_DOUBLE));
     let mut equip_step = false;

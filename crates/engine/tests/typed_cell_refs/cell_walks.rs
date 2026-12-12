@@ -1190,6 +1190,7 @@ fn usable_door_references() {
         cell_walks::usable_door_references(u32, u32)
     ))
     .walks_case()
+    .goes_by_address(&[0x0051_94d0])
     .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 1])])
     .setup(|e, case| {
         let w = world(e, case.word(0), false);
@@ -1349,6 +1350,7 @@ fn reattach_references() {
         .goes_by_address(&[0x0086_7e30])
         .goes_by_address(&[0x0052_6100, 0x0052_6120, 0x0052_62a0, 0x0063_f7b0])
         .goes_by_address(&[0x005d_43c0])
+        .goes_by_address(&[0x0042_1820, 0x0046_10d0, 0x0046_1580])
         .inputs(&[
             Input::Of(SEEDS),
             Input::Of(JIP),

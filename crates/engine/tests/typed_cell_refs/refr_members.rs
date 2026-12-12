@@ -819,6 +819,7 @@ fn set_package_start_location() {
 fn base_respawns() {
     Diff::new(entry!(0x0056_ae60, refr_members::base_respawns(u32) -> bool))
         .on_reference()
+        .goes_by_address(&[0x0046_1580])
         .run()
         .assert_same();
 }
@@ -828,6 +829,7 @@ fn base_respawns() {
 fn actor_base_respawns() {
     Diff::new(entry!(0x0056_af00, refr_members::actor_base_respawns(u32) -> bool))
         .members_case()
+        .goes_by_address(&[0x0046_1580])
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| {
             let w = world(e, case.word(0));

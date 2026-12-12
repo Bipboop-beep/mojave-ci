@@ -396,6 +396,7 @@ fn ownership_global() {
     Diff::new(entry!(0x0056_7960, refr_ownership::ownership_global(u32) -> u32))
         .goes_by_address(BATCH_NATIVES)
         .on_reference()
+        .goes_by_address(&[0x0046_10d0])
         .run()
         .assert_same();
 }
@@ -405,6 +406,7 @@ fn ownership_rank() {
     Diff::new(entry!(0x0056_79f0, refr_ownership::ownership_rank(u32) -> i32))
         .goes_by_address(BATCH_NATIVES)
         .on_reference()
+        .goes_by_address(&[0x0046_10d0])
         .run()
         .assert_same();
 }

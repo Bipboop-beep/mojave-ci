@@ -77,7 +77,6 @@ const COUNTED: u32 = 11;
 const ENTRIES: u32 = 12;
 const LENGTH: u32 = 13;
 const REFERENCE: u32 = 14;
-const GROUP: u32 = 15;
 const SQUARED: u32 = 16;
 const Z_ANGLE: u32 = 17;
 const DIFFERENCE: u32 = 18;
@@ -599,11 +598,11 @@ fn sight_stand_ins(e: &mut Engine) {
         0x0049_3bb0 => COMBAT_BYTE, 0x008d_6f30 => CELL,
         0x0049_97b0 => WALKING, 0x008b_e940 => EYE,
         0x0045_43c0 => WORLD, 0x0062_86d0 => COUNTED, 0x006e_7620 => ENTRIES,
-        0x0045_7990 => LENGTH, 0x0056_f930 => REFERENCE, 0x004a_3a20 => GROUP,
+        0x0045_7990 => LENGTH, 0x0056_f930 => REFERENCE,
         0x004a_7290 => SQUARED, 0x004b_13c0 => Z_ANGLE, 0x004b_15e0 => DIFFERENCE,
         0x004a_3c20 => NOTHING, 0x0062_a190 => NOTHING, 0x0059_ceb0 => NOTHING,
         0x004a_3da0 => NOTHING, 0x004a_3eb0 => NOTHING, 0x004a_3f70 => NOTHING,
-        0x0050_0a20 => NOTHING, 0x004a_39f0 => NOTHING, 0x0059_ce80 => NOTHING,
+        0x0050_0a20 => NOTHING, 0x0059_ce80 => NOTHING,
         0x0062_8950 => NOTHING, 0x0062_85e0 => NOTHING, 0x0062_8640 => NOTHING,
         0x005d_bf20 => NOTHING, 0x0062_7920 => NOTHING, 0x0062_19c0 => NOTHING,
         0x005e_0b60 => NOTHING, 0x0059_cee0 => NOTHING, 0x005d_be60 => NOTHING,
@@ -719,7 +718,6 @@ fn sight_world(e: &mut Engine, look: &Look) -> (u32, u32, u32) {
         REFERENCE,
         if look.hit_is_target { target } else { other },
     );
-    set_answer(e, GROUP, 0x0007_0000);
     set_answer(e, SQUARED, look.squared);
     set_answer(e, Z_ANGLE, HALF);
     set_answer(e, DIFFERENCE, look.difference);

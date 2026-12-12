@@ -560,6 +560,7 @@ fn init_havok_for_placeable_water() {
     .init_havok_case()
     .goes_by_address(&[0x0063_3c90])
     .goes_by_address(&[0x004b_5120])
+    .goes_by_address(&[0x004a_8b00])
     .inputs(&[Input::Of(SEEDS), Input::Of(indices)])
     .setup(|e, case| {
         let w = Water::draw(case.word(0));

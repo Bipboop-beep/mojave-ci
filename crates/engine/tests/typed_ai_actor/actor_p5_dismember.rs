@@ -560,6 +560,8 @@ const BY_ADDRESS: &[u32] = &[
     0x0087_b440,
     0x0056_09f0,
     0x005d_43c0,
+    0x0046_1580,
+    0x0058_cba0,
 ];
 
 /// `BGSSaveFormBuffer::GetForm` (`007af430`), which the translations' base form getter

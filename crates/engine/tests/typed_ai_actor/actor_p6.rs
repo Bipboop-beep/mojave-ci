@@ -45,7 +45,7 @@ const SEEDS: [u32; 12] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
 /// The callees that answer the seed's word: the exe's functions called by address, the other
 /// families' typed functions and the [`ACTOR_PARTS`].
-const CALLEES: [u32; 107] = [
+const CALLEES: [u32; 106] = [
     0x0046_4f30,
     0x0057_15d0,
     0x0040_6d30,
@@ -72,7 +72,6 @@ const CALLEES: [u32; 107] = [
     0x0064_36c0,
     0x008b_7360,
     0x005c_1ae0,
-    0x0095_26b0,
     0x004c_69f0,
     0x0070_52f0,
     0x0049_85b0,
@@ -221,6 +220,9 @@ const BY_ADDRESS: &[u32] = &[
     0x004c_69f0,
     0x0067_f030,
     0x0067_f3c0,
+    0x0043_8170,
+    0x004b_5400,
+    0x007b_3fa0,
 ];
 
 /// The AI family's members the bodies handing on to the mover, the replacement locomotion and the
@@ -336,6 +338,7 @@ fn stand_ins(e: &mut Engine, apart: bool) {
         0x011c_d000,
         0x011d_9000,
         0x011d_e000,
+        0x011e_0000,
         0x011f_2000,
     ] {
         e.map(page, 0x1000);
@@ -539,7 +542,10 @@ fn world(e: &mut Engine, seed: u32, apart: bool) -> World {
     let v = r.pick(&[0, 1]);
     answer(e, player, 0x358, v);
     let v = r.pick(&[0, 0, 1]);
-    set(e, 0x0095_26b0, v);
+    const GOD_MODE_SETTING: u32 = 0x011e_0898;
+    const GOD_MODE_BYTE: u32 = 0x011e_07ba;
+    e.mem.set_u8(GOD_MODE_SETTING, 0);
+    e.mem.set_u8(GOD_MODE_BYTE, v.to_le_bytes()[0]);
     set(e, 0x004c_69f0, 0x0400_0700);
     answer(e, process, 0x22c, 0x0400_0800);
 

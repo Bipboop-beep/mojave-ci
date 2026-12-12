@@ -206,7 +206,6 @@ const DOUBLES: &[(u32, &[u32], Kind)] = &[
     (0x0093_7480, UNREAD, Kind::Plain), // ModifierList::AdjustModifier
     (0x0093_7b50, UNREAD, Kind::Plain), // ModifierList::SaveGame_ov2
     (0x0093_7160, UNREAD, Kind::Plain), // the modifier list's copy
-    (0x0093_7030, UNREAD, Kind::Plain), // its destructor
     (0x0091_0450, UNREAD, Kind::Typed), // LowProcess::SaveGame_ov2
     (0x0086_5e50, UNREAD, Kind::Plain), // the save buffer's writer
     (0x0090_6fe0, UNREAD, Kind::Typed), // LowProcess's destructor
@@ -1226,6 +1225,7 @@ fn update() {
         .in_world(&ALL, update_words)
         // The world again, with a form lookup that keeps no count: the typed side never asks it.
         .goes_by_address(&[0x004f_f7e0])
+        .goes_by_address(&[0x007b_3fa0])
         .setup(|e, case| {
             let mut w = World::new(e, case.word(0));
             let form = w.objects[7];
