@@ -1239,7 +1239,8 @@ pub fn fn_00446f20(e: &mut Engine, this: Ptr) {
 pub fn fn_00446f40(e: &mut Engine, this: Ptr) {
     let thread_id = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, this));
     if thread_id != e.call(CURRENT_THREAD_ID, &args![]).u32() {
-        e.call(0x0044_6f70, &engine_core::args![this]);
+        e.inline_helper()
+            .call(0x0044_6f70, &engine_core::args![this]);
     }
 }
 

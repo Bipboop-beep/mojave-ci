@@ -773,6 +773,10 @@ impl Engine {
 /// enforces that too). `f`'s crate must be this crate or one below it, or the name does not resolve;
 /// a callee above stays `e.call`.
 ///
+/// Where the translation uses [`Engine::inline_helper`], write
+/// `typed_call!(FAMILY, ADDR, f(e, a, b); inline)`. Neither route spends a slice step
+/// for the helper itself. Calls it makes still step normally.
+///
 /// `typed_call!(FAMILY, ADDR, f(e); words a, b)` is for a callee that takes no parameters and whose
 /// callers push words it never reads (an empty function shared by many signatures): the words are
 /// evaluated, go along by address, as the translations pass them, and stay out of the Rust call.
@@ -782,6 +786,9 @@ impl Engine {
 /// discard bits that the thunk forwards.
 #[macro_export]
 macro_rules! typed_call {
+    ($family:expr, $addr:expr, $($f:ident)::+ ($e:ident $(, $a:expr)* $(,)?) ; inline) => {
+        $crate::typed_call!(@bind inline, $family, $addr, [$($f)::+], $e, [], $($a,)*)
+    };
     ($family:expr, $addr:expr, $($f:ident)::+ ($e:ident $(, $a:expr)* $(,)?) ; $mode:ident $($w:expr),* $(,)?) => {{
         let words = $crate::args![$($w),*];
         if $e.typed_direct($family, $addr) {
@@ -802,24 +809,30 @@ macro_rules! typed_call {
     }};
     (@address registers, $value:expr) => { $value };
     ($family:expr, $addr:expr, $($f:ident)::+ ($e:ident $(, $a:expr)* $(,)?)) => {
-        $crate::typed_call!(@bind $family, $addr, [$($f)::+], $e, [], $($a,)*)
+        $crate::typed_call!(@bind step, $family, $addr, [$($f)::+], $e, [], $($a,)*)
     };
     // Each argument into a local of its own (macro hygiene keeps the `arg`s of each round apart).
-    (@bind $family:expr, $addr:expr, [$($f:tt)*], $e:ident, [$($bound:ident)*], $a:expr, $($rest:expr,)*) => {{
+    (@bind $mode:ident, $family:expr, $addr:expr, [$($f:tt)*], $e:ident, [$($bound:ident)*], $a:expr, $($rest:expr,)*) => {{
         let arg = $a;
-        $crate::typed_call!(@bind $family, $addr, [$($f)*], $e, [$($bound)* arg], $($rest,)*)
+        $crate::typed_call!(@bind $mode, $family, $addr, [$($f)*], $e, [$($bound)* arg], $($rest,)*)
     }};
-    (@bind $family:expr, $addr:expr, [$($f:tt)*], $e:ident, [$($bound:ident)*],) => {
+    (@bind $mode:ident, $family:expr, $addr:expr, [$($f:tt)*], $e:ident, [$($bound:ident)*],) => {
         if $e.typed_direct($family, $addr) {
             if cfg!(debug_assertions) && $e.typed_noting_direct() {
                 $e.typed_note_direct($addr, &$crate::args![$($bound),*]);
             }
-            $e.typed_slice_step($addr);
+            $crate::typed_call!(@slice $mode, $e, $addr);
             $($f)*($e, $($bound),*)
         } else {
-            $crate::abi::RetVal::from_ret($e.call($addr, &$crate::args![$($bound),*]))
+            $crate::abi::RetVal::from_ret(
+                $crate::typed_call!(@caller $mode, $e).call($addr, &$crate::args![$($bound),*])
+            )
         }
     };
+    (@slice step, $e:ident, $addr:expr) => { $e.typed_slice_step($addr) };
+    (@slice inline, $e:ident, $addr:expr) => {};
+    (@caller step, $e:ident) => { $e };
+    (@caller inline, $e:ident) => { $e.inline_helper() };
 }
 
 #[cfg(test)]
@@ -915,12 +928,32 @@ mod tests {
         e.slice_hook = Some(record_call);
         e.slice_left = 0;
         let answer = e.call(CALLER, &[5]).u32();
-        e.slice_hook = None;
-        let calls = CALLS.with(|c| std::mem::take(&mut *c.borrow_mut()));
+        let calls = CALLS.take();
         e.call_log = Some(vec![]);
         assert_eq!(e.call(CALLER, &[5]).u32(), answer);
+        assert_eq!(CALLS.take(), calls);
+        e.slice_hook = None;
         let log = e.call_log.take().unwrap();
         (answer, calls, log)
+    }
+
+    #[test]
+    fn an_inline_helper_has_the_same_steps_direct_by_address_and_traced() {
+        fn caller(e: &mut Engine, x: u32) -> u32 {
+            let a: u32 = crate::typed_call!(FAMILY, LEAF, typed_leaf(e, x); inline);
+            e.call(OTHER, &[a]).u32()
+        }
+        for (spec, value) in [("off", 6), ("stand_in", 1005)] {
+            let mut e = engine(crate::entry!(0x0040_1020, caller(u32) -> u32).1);
+            apply_families(&mut e, &[&STAND_IN], Some(spec));
+            let (answer, steps, log) = observe(&mut e);
+            assert_eq!(answer, 2 * value);
+            assert_eq!(steps, [CALLER, OTHER]);
+            assert_eq!(
+                log,
+                [(CALLER, vec![5]), (LEAF, vec![5]), (OTHER, vec![value])]
+            );
+        }
     }
 
     /// The acceptance test of the seam: with no family, or the family off, a caller that goes

@@ -230,9 +230,10 @@ pub fn fn_00878160(
     }
     e.set(scope, FreeScope::pair_started, first_flag);
     e.set(scope, FreeScope::second_flag, second_flag);
-    let limit = e.call(0x0087_81f0, &[]).u32();
+    let limit = e.inline_helper().call(0x0087_81f0, &[]).u32();
     e.set(scope, FreeScope::saved_limit, limit);
-    e.call(0x0087_81e0, &args![LIMIT_WHILE_OPEN]);
+    e.inline_helper()
+        .call(0x0087_81e0, &args![LIMIT_WHILE_OPEN]);
     e.call(SCOPE_OPEN_CALL, &[]);
 }
 
@@ -248,7 +249,7 @@ pub fn fn_00878200(e: &mut Engine, scope: Ptr<FreeScope>) {
         e.call(PAIR_END, &[]);
     }
     let limit = e.get(scope, FreeScope::saved_limit);
-    e.call(0x0087_81e0, &args![limit]);
+    e.inline_helper().call(0x0087_81e0, &args![limit]);
     if e.get(scope, FreeScope::pair_started) != 0 {
         let object = e.call(PAIR_OBJECT, &[]).u32();
         e.call(PAIR_OBJECT_END, &args![object]);

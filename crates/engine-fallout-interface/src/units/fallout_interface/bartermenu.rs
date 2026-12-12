@@ -160,7 +160,7 @@ fn tile_index(e: &mut Engine, tile: u32) -> i32 {
 /// Unnamed (`cdecl`, one word): `0072fa80(value)`, its `EAX` returned (the decompiler
 /// shows no return; `SetFilterModeTitle` and other callers use it).
 pub fn fn_0072fa60(e: &mut Engine, value: i32) -> i32 {
-    e.call(0x0072_fa80, &args![value]).i32()
+    e.inline_helper().call(0x0072_fa80, &args![value]).i32()
 }
 
 // Translated from 0072fa80 (decompiled, FalloutNV.exe 1.4.0.525)

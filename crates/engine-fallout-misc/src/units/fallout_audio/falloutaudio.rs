@@ -684,6 +684,7 @@ fn jip_sound_request(e: &mut Engine, handle: Ptr<BSSoundHandle>, sound: Ptr<TESS
 pub fn fallout_audio_update_region_sounds(e: &mut Engine) {
     let player: u32 = e.global(PLAYER);
     let region_sound_list = e
+        .inline_helper()
         .call(0x0082_eaa0, &engine_core::args![Ptr::<()>::new(player)])
         .u32();
     let audio = audio_instance(e);
@@ -743,7 +744,8 @@ pub fn fallout_audio_update_region_sounds(e: &mut Engine) {
     if !changed_space
         && (player == 0
             || (e.call(PARENT_CELL, &args![player]).u32() == 0
-                && e.call(0x0082_eac0, &engine_core::args![Ptr::<()>::new(player)])
+                && e.inline_helper()
+                    .call(0x0082_eac0, &engine_core::args![Ptr::<()>::new(player)])
                     .u8()
                     == 0))
     {
@@ -821,7 +823,8 @@ pub fn fallout_audio_update_region_sounds(e: &mut Engine) {
         return;
     }
     if player != 0 {
-        e.call(0x0082_ea80, &engine_core::args![Ptr::<()>::new(player)]);
+        e.inline_helper()
+            .call(0x0082_ea80, &engine_core::args![Ptr::<()>::new(player)]);
     }
     if !e.call(IS_TOP_MENU_ID, &args![0x3f5u32]).bool() {
         let tes: u32 = e.global(TES);

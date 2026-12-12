@@ -2396,16 +2396,18 @@ pub fn fn_00452480(e: &mut Engine) -> u8 {
 /// `00a61cd0`) when `bAllowUnusedPurge` (`004524f0`) or `force` is set,
 /// flushes again and releases the lock (`00452530`).
 pub fn tes_clean_up_unused_textures(e: &mut Engine, this: Ptr<TES>, force: u8) {
-    if e.call(0x0045_2540, &args![this]).u8() == 0 {
+    // The loading menu tries CLEANUP_LOCK on wake. Keep the slice boundaries
+    // of the plain helpers when dispatching their registered implementations.
+    if e.inline_helper().call(0x0045_2540, &args![this]).u8() == 0 {
         return;
     }
-    e.call(0x0045_2510, &args![]);
+    e.inline_helper().call(0x0045_2510, &args![]);
     e.call(0x0066_4cd0, &args![1u32]);
-    if e.call(0x0045_24f0, &args![this]).u8() != 0 || force != 0 {
+    if e.inline_helper().call(0x0045_24f0, &args![this]).u8() != 0 || force != 0 {
         e.call(0x00a6_1cd0, &args![]);
     }
     e.call(0x0066_4cd0, &args![1u32]);
-    e.call(0x0045_2530, &args![]);
+    e.inline_helper().call(0x0045_2530, &args![]);
 }
 
 // Translated from 004524f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -9086,6 +9088,72 @@ mod tests {
         );
         let tes: Ptr<TES> = e.new_object();
         (e, tes)
+    }
+
+    #[test]
+    fn texture_cleanup_steps_only_the_lock_flush_purge_and_release_calls() {
+        const LOCK: u32 = 0x0040_fbf0;
+        const FLUSH: u32 = 0x0066_4cd0;
+        const PURGE: u32 = 0x00a6_1cd0;
+        const RELEASE: u32 = 0x0040_fba0;
+        thread_local! {
+            static STEPS: RefCell<Vec<u32>> = const { RefCell::new(Vec::new()) };
+        }
+        let (mut e, tes) = cleanup_engine(0, 0);
+        e.slice_left = 0;
+        e.slice_hook = Some(|_, addr| STEPS.with_borrow_mut(|steps| steps.push(addr)));
+        tes_clean_up_unused_textures(&mut e, tes, 1);
+        assert_eq!(STEPS.take(), [LOCK, FLUSH, PURGE, FLUSH, RELEASE]);
+    }
+
+    #[test]
+    fn a_pending_redraw_can_take_the_lock_after_texture_cleanup() {
+        use crate::units::fallout_shared::modelloader::INTERLOCKED_COMPARE_EXCHANGE;
+        use engine_core::{exe::Import, thread_host};
+        const THREAD_ID: u32 = 0x00fd_f1d0;
+        const TRY_REDRAW_LOCK: u32 = 0x0078_d1f0;
+        const FLUSH: u32 = 0x0066_4cd0;
+        const PURGE: u32 = 0x00a6_1cd0;
+        const LOCK_WORDS: u32 = 2;
+        const ACQUIRE: u32 = 0x0040_fbf0;
+        const RELEASE: u32 = 0x0040_fba0;
+        for can_redraw in [false, true] {
+            let mut e = Engine::new();
+            let imports = [
+                (THREAD_ID, "GetCurrentThreadId"),
+                (INTERLOCKED_COMPARE_EXCHANGE, "InterlockedCompareExchange"),
+            ]
+            .map(|(slot, name)| Import {
+                slot,
+                dll: "KERNEL32.dll".into(),
+                name: name.into(),
+            });
+            assert_eq!(e.register_imports(&imports), imports.len());
+            e.map(CLEANUP_LOCK, LOCK_WORDS * 4);
+            e.map(PURGE_ALLOWED, 1);
+            let tes: Ptr<TES> = e.new_object();
+            noop(&mut e, &[FLUSH]);
+            e.register(PURGE, |e, _| {
+                assert_ne!(e.mem.u32(CLEANUP_LOCK), 0);
+                e.call(THREAD_ID, &[])
+            });
+            // Measure the real lock path. Only the first flush and entry to
+            // the purge spend steps between acquisition and the platform call.
+            thread_host::start_slicing(&mut e, u64::MAX);
+            e.call(ACQUIRE, &[CLEANUP_LOCK, 0]);
+            let acquire_steps = u64::MAX - e.slice_left;
+            e.call(RELEASE, &[CLEANUP_LOCK]);
+            let before_poll = acquire_steps + 1 + 1;
+            let worker = thread_host::create(&mut e, 0, TRY_REDRAW_LOCK, 0, false);
+            thread_host::start_slicing(&mut e, before_poll + u64::from(can_redraw));
+            e.kernel.threads.wake_pending = true;
+            tes_clean_up_unused_textures(&mut e, tes, 1);
+            // The first platform call outside the lock lets a pending redraw run.
+            assert_eq!(e.kernel.threads.wake_pending, can_redraw);
+            e.call(THREAD_ID, &[]);
+            assert!(!e.kernel.threads.wake_pending);
+            assert_eq!(e.mem.u32(CLEANUP_LOCK), if can_redraw { worker } else { 0 });
+        }
     }
 
     #[test]

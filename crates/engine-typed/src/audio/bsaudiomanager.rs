@@ -1470,7 +1470,7 @@ pub fn fn_00adb1a0(
         in_audio_context(e, |e| {
             let section = this.addr() + 0xac;
             enter_section(e, section);
-            let message = typed_call!(FAMILY, 0x00ad_ad60, fn_00adad60(e, this));
+            let message = typed_call!(FAMILY, 0x00ad_ad60, fn_00adad60(e, this); inline);
             if !message.is_null() {
                 // The smart-pointer temporary built from the argument.
                 e.with_stack(4, |e, temporary| {
@@ -1895,7 +1895,7 @@ pub fn bs_audio_manager_fade_out(
     typed_call!(
         FAMILY,
         0x00ad_b1a0,
-        fn_00adb1a0(e, this, 0x09, id, 0, value, 0, time as f32, 0.0, 0.0)
+        fn_00adb1a0(e, this, 0x09, id, 0, value, 0, time as f32, 0.0, 0.0); inline
     );
 }
 

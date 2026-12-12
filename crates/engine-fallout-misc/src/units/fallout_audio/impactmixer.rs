@@ -181,10 +181,11 @@ pub fn impact_mixer_init_footsteps(e: &mut Engine) {
 /// impact table reset (`00839dc0(1)`) and clears its 20 records (two words
 /// 0, the float `FLT_MAX`).
 pub fn fn_00839d30(e: &mut Engine) {
-    if e.call(0x0083_9da0, &[]).bool() {
+    if e.inline_helper().call(0x0083_9da0, &[]).bool() {
         return;
     }
-    e.call(0x0083_9dc0, &engine_core::args![1u8]);
+    e.inline_helper()
+        .call(0x0083_9dc0, &engine_core::args![1u8]);
     for index in 0..0x14u32 {
         let record = IMPACT_RECORDS + index * 0x24;
         e.mem.set_u32(record, 0);
