@@ -806,6 +806,29 @@ fn sound_object(e: &mut Engine, type_flags: u32, state_flags: u32) -> u32 {
 // ---------------------------------------------------------------------------
 // The singleton, construction and teardown.
 
+trait ManagerWorld {
+    fn manager_world(self) -> Self;
+}
+
+impl ManagerWorld for Diff {
+    fn manager_world(self) -> Self {
+        self.family(&audio::AUDIO).goes_by_address(&[
+            0x0045_cec0,
+            0x0066_b0d0,
+            0x006e_5cc0,
+            0x00a0_c6c0,
+            0x00a1_e380,
+            0x00aa_2740,
+            0x00ec_5fce,
+            0x00ec_61c0,
+            0x00ec_62c0,
+            0x00ec_658f,
+            0x00ec_65a6,
+            0x00ec_6cde,
+        ])
+    }
+}
+
 #[test]
 fn bsaudiomanager_00ad9060() {
     for guard in [0u32, 1, 2] {
@@ -813,7 +836,7 @@ fn bsaudiomanager_00ad9060() {
             0x00ad9060,
             audio::bsaudiomanager::bs_audio_manager_q_instance() -> Ptr<BSAudioManager>
         ))
-        .family(&audio::AUDIO)
+        .manager_world()
         .setup(move |e, _| {
             world(e);
             e.mem.set_u32(MANAGER_GUARD, guard);
@@ -830,7 +853,7 @@ fn bsaudiomanager_00ad90e0() {
         0x00ad90e0,
         audio::bsaudiomanager::fn_00ad90e0(Ptr<BSAudioManager>) -> Ptr<BSAudioManager>
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .setup(|e, _| {
         world(e);
         let this = e.new_object::<BSAudioManager>();
@@ -846,7 +869,7 @@ fn bsaudiomanager_00ad93f0() {
         0x00ad93f0,
         audio::bsaudiomanager::fn_00ad93f0(Ptr<BSAudioManager>)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         world(e);
@@ -874,7 +897,7 @@ fn bsaudiomanager_00ad9640() {
         0x00ad9640,
         audio::bsaudiomanager::bs_audio_manager_initialize(Ptr<BSAudioManager>)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         world(e);
@@ -892,7 +915,7 @@ fn bsaudiomanager_00ad9870() {
         0x00ad9870,
         audio::bsaudiomanager::bs_audio_manager_shutdown(Ptr<BSAudioManager>)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         world(e);
@@ -936,7 +959,7 @@ fn bsaudiomanager_00ad9da0() {
         0x00ad9da0,
         audio::bsaudiomanager::fn_00ad9da0(Ptr<BSAudioManager>)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[
         Input::F32,
         Input::F32,
@@ -964,7 +987,7 @@ fn bsaudiomanager_00ada300() {
         0x00ada300,
         audio::bsaudiomanager::fn_00ada300(Ptr<BSAudioManager>, f32, u32)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::F32, Input::Word])
     .setup(|e, c| {
         world(e);
@@ -984,7 +1007,7 @@ fn bsaudiomanager_00adad60() {
         0x00adad60,
         audio::bsaudiomanager::fn_00adad60(Ptr<BSAudioManager>) -> Ptr<BSSoundMessage>
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         let this = queue_world(e);
@@ -1007,7 +1030,7 @@ fn bsaudiomanager_00adad80() {
             Ptr<BSSoundMessage>,
         )
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         let this = queue_world(e);
@@ -1034,7 +1057,7 @@ fn bsaudiomanager_00adaf80() {
         0x00adaf80,
         audio::bsaudiomanager::fn_00adaf80(Ptr<BSAudioManager>) -> Ptr<BSSoundMessage>
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         let this = queue_world(e);
@@ -1056,7 +1079,7 @@ fn bsaudiomanager_00adafa0() {
             Ptr<BSSoundMessage>,
         )
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         let this = queue_world(e);
@@ -1093,7 +1116,7 @@ fn bsaudiomanager_00adb1a0() {
             f32,
         )
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[
         Input::Of(&[0, 1, 0x2a]),
         Input::Word,
@@ -1144,7 +1167,7 @@ fn bsaudiomanager_00adb3e0() {
         0x00adb3e0,
         audio::bsaudiomanager::bs_audio_manager_play(Ptr<BSAudioManager>, u32, u8) -> bool
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::Flag, Input::Flag])
     .setup(|e, c| {
         let this = queue_world(e);
@@ -1169,7 +1192,7 @@ fn bsaudiomanager_00adb4e0() {
             u32,
         ) -> bool
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::Word, Input::Flag])
     .setup(|e, c| {
         let this = queue_world(e);
@@ -1189,7 +1212,7 @@ fn bsaudiomanager_00adc670() {
         0x00adc670,
         audio::bsaudiomanager::fn_00adc670(Ptr<BSAudioManager>, u32, u32)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::Word, Input::Flag])
     .setup(|e, c| {
         let this = queue_world(e);
@@ -1212,7 +1235,7 @@ fn bsaudiomanager_00adc7d0() {
         0x00adc7d0,
         audio::bsaudiomanager::bs_audio_manager_is_valid(Ptr<BSAudioManager>, u32) -> bool
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let this = queue_world(e);
@@ -1237,7 +1260,7 @@ fn bsaudiomanager_00adc830() {
         0x00adc830,
         audio::bsaudiomanager::bs_audio_manager_get_duration(Ptr<BSAudioManager>, u32) -> u32
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::Flag])
     .setup(|e, c| {
         let this = queue_world(e);
@@ -1257,7 +1280,7 @@ fn bsaudiomanager_00adc8b0() {
         0x00adc8b0,
         audio::bsaudiomanager::bs_audio_manager_get_volume(Ptr<BSAudioManager>, u32) -> f32
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::Flag])
     .setup(|e, c| {
         let this = queue_world(e);
@@ -1277,7 +1300,7 @@ fn bsaudiomanager_00adc910() {
         0x00adc910,
         audio::bsaudiomanager::bs_audio_manager_is_playing(Ptr<BSAudioManager>, u32) -> bool
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let this = queue_world(e);
@@ -1304,7 +1327,7 @@ fn bsaudiomanager_00adc9a0() {
         0x00adc9a0,
         audio::bsaudiomanager::fn_00adc9a0(Ptr<BSAudioManager>, u32) -> u32
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::Flag])
     .setup(|e, c| {
         let this = queue_world(e);
@@ -1327,7 +1350,7 @@ fn bsaudiomanager_00ad9f30() {
         0x00ad9f30,
         audio::bsaudiomanager::bs_audio_manager_start_audio_thread(Ptr<BSAudioManager>)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         world(e);
@@ -1357,7 +1380,7 @@ fn bsaudiomanager_00ada020() {
         0x00ada020,
         audio::bsaudiomanager::bs_audio_manager_suspend_audio_thread(Ptr<BSAudioManager>)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         let this = queue_world(e);
@@ -1379,7 +1402,7 @@ fn bsaudiomanager_00ada0f0() {
         0x00ada0f0,
         audio::bsaudiomanager::bs_audio_manager_stop_audio_thread(Ptr<BSAudioManager>)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         let this = queue_world(e);
@@ -1401,7 +1424,7 @@ fn bsaudiomanager_00ada1d0() {
         0x00ada1d0,
         audio::bsaudiomanager::bs_audio_manager_update(Ptr<BSAudioManager>, u32)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         world(e);
@@ -1422,7 +1445,7 @@ fn bsaudiomanager_00ada330() {
         0x00ada330,
         audio::bsaudiomanager::bs_audio_manager_synch_voice_states(Ptr<BSAudioManager>)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         world(e);
@@ -1454,7 +1477,7 @@ fn bsaudiomanager_00adac30() {
         0x00adac30,
         audio::bsaudiomanager::fn_00adac30(Ptr<BSAudioManager>, f32, u32) -> f32
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[
         Input::F32,
         Input::Of(&[
@@ -1501,7 +1524,7 @@ fn bsaudiomanager_00ada5d0() {
         0x00ada5d0,
         audio::bsaudiomanager::bs_audio_manager_set_voice_state(Ptr<BSAudioManager>, u32, Ptr)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -1552,7 +1575,7 @@ fn bsaudiomanager_00add570() {
         0x00add570,
         audio::bsaudiomanager::bs_audio_manager_precache(Ptr<BSAudioManager>, u32, u32)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Flag, Input::Flag, Input::Word])
     .setup(|e, c| {
         world(e);
@@ -1576,7 +1599,7 @@ fn bsaudiomanager_00add630() {
         0x00add630,
         audio::bsaudiomanager::bs_audio_manager_precache_ov2(Ptr<BSAudioManager>, u32, u32)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Flag, Input::Flag, Input::Word])
     .setup(|e, c| {
         world(e);
@@ -1598,7 +1621,7 @@ fn bsaudiomanager_00add6f0() {
         0x00add6f0,
         audio::bsaudiomanager::bs_audio_manager_precache_ov3(Ptr<BSAudioManager>, u32, u32, u32)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Word, Input::Word])
     .setup(|e, c| {
         world(e);
@@ -1674,7 +1697,7 @@ fn bsaudiomanager_00add960() {
         0x00add960,
         audio::bsaudiomanager::fn_00add960(Ptr<BSAudioManager>, u32)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
         world(e);
@@ -1719,7 +1742,7 @@ fn bsaudiomanager_00adcd80() {
         0x00adcd80,
         audio::bsaudiomanager::fn_00adcd80(Ptr<BSAudioManager>, u32)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 8, 12]), Input::Word])
     .setup(|e, c| {
         world(e);
@@ -1766,7 +1789,7 @@ fn bsaudiomanager_00add1e0() {
         0x00add1e0,
         audio::bsaudiomanager::fn_00add1e0(Ptr<BSAudioManager>, u32, u32, u32) -> u32
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[
         Input::Of(&[0, 0x10]),
         Input::Of(&[0, 0x20]),
@@ -1810,7 +1833,7 @@ fn bsaudiomanager_00add480() {
         0x00add480,
         audio::bsaudiomanager::bs_audio_manager_is_in_cache(Ptr<BSAudioManager>, u32, u8) -> bool
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Of(&[0, 0x44, 0x55, 0x66]), Input::Flag])
     .setup(|e, c| {
         world(e);
@@ -1838,7 +1861,7 @@ fn bsaudiomanager_00addc00() {
         0x00addc00,
         audio::bsaudiomanager::bs_audio_manager_process(Ptr<BSAudioManager>)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         world(e);
@@ -1865,7 +1888,7 @@ fn bsaudiomanager_00addc70() {
         0x00addc70,
         audio::bsaudiomanager::bs_audio_manager_process_messages(Ptr<BSAudioManager>)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     // ProcessMessage is a translation: it runs on both sides.
     .translation_calls_plainly(&[0x00ad_f080])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
@@ -1906,7 +1929,7 @@ fn bsaudiomanager_00adddd0() {
         0x00adddd0,
         audio::bsaudiomanager::fn_00adddd0(Ptr<BSAudioManager>)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     // The moving-reference getter and the moving sounds are translations: both sides run them.
     .translation_calls_plainly(&[0x00ae_7ee0, 0x00ae_7e60])
     .inputs(&[
@@ -1971,7 +1994,7 @@ fn bsaudiomanager_00adea90() {
         0x00adea90,
         audio::bsaudiomanager::fn_00adea90(Ptr<BSAudioManager>)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     // The moving-reference getter is a translation: both sides run it.
     .translation_calls_plainly(&[0x00ae_7ee0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
@@ -2019,7 +2042,7 @@ fn bsaudiomanager_00adb590() {
         0x00adb590,
         audio::bsaudiomanager::bs_audio_manager_pause(Ptr<BSAudioManager>, u32) -> bool
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::Flag])
     .setup(|e, c| {
         let this = queued(e, c.word(1));
@@ -2035,7 +2058,7 @@ fn bsaudiomanager_00adb610() {
         0x00adb610,
         audio::bsaudiomanager::bs_audio_manager_stop(Ptr<BSAudioManager>, u32) -> bool
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::Flag])
     .setup(|e, c| {
         let this = queued(e, c.word(1));
@@ -2056,7 +2079,7 @@ fn bsaudiomanager_00adb690() {
             u32,
         )
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Of(&[0, 1, 2]), Input::F32, Input::Word, Input::Flag])
     .setup(|e, c| {
         let this = queued(e, c.word(3));
@@ -2086,7 +2109,7 @@ fn bsaudiomanager_00adb720() {
             u16,
         ) -> bool
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[
         Input::Word,
         Input::Of(&[0, 9999, 10000, 10001, 0xffff]),
@@ -2106,7 +2129,7 @@ fn bsaudiomanager_00adb7c0() {
         0x00adb7c0,
         audio::bsaudiomanager::fn_00adb7c0(Ptr<BSAudioManager>, u32, f32) -> bool
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::F32, Input::Flag])
     .setup(|e, c| {
         let this = queued(e, c.word(2));
@@ -2127,7 +2150,7 @@ fn bsaudiomanager_00adb850() {
             f32,
         ) -> bool
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::F32, Input::Flag])
     .setup(|e, c| {
         let this = queued(e, c.word(2));
@@ -2144,7 +2167,7 @@ fn bsaudiomanager_00adb8e0() {
         0x00adb8e0,
         audio::bsaudiomanager::fn_00adb8e0(Ptr<BSAudioManager>, u32, u8) -> bool
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::Of(&[0, 1, 0xff]), Input::Flag])
     .setup(|e, c| {
         let this = queued(e, c.word(2));
@@ -2160,7 +2183,7 @@ fn bsaudiomanager_00adb960() {
         0x00adb960,
         audio::bsaudiomanager::fn_00adb960(Ptr<BSAudioManager>, u32, u32) -> bool
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, c| {
         world(e);
@@ -2183,7 +2206,7 @@ fn bsaudiomanager_00adb970() {
             f32,
         ) -> bool
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::F32, Input::F32, Input::F32, Input::Flag])
     .setup(|e, c| {
         let this = queued(e, c.word(4));
@@ -2205,7 +2228,7 @@ fn bsaudiomanager_00adb9f0() {
         0x00adb9f0,
         audio::bsaudiomanager::fn_00adb9f0(Ptr<BSAudioManager>, u32, f32, f32, f32) -> bool
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::F32, Input::F32, Input::F32, Input::Flag])
     .setup(|e, c| {
         let this = queued(e, c.word(4));
@@ -2227,7 +2250,7 @@ fn bsaudiomanager_00adba70() {
         0x00adba70,
         audio::bsaudiomanager::bs_audio_manager_set_min_max(Ptr<BSAudioManager>, u32, f32, f32)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::F32, Input::F32, Input::Flag])
     .setup(|e, c| {
         let this = queued(e, c.word(3));
@@ -2249,7 +2272,7 @@ fn bsaudiomanager_00adbb30() {
         0x00adbb30,
         audio::bsaudiomanager::fn_00adbb30(Ptr<BSAudioManager>, u32, u16, u16, u16, u16, u16)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[
         Input::Word,
         Input::Of(&[0, 50, 100, 101, 0xffff]),
@@ -2278,7 +2301,7 @@ fn bsaudiomanager_00adbec0() {
         0x00adbec0,
         audio::bsaudiomanager::fn_00adbec0(Ptr<BSAudioManager>, u32, u16)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::Of(&[0, 1, 0xffff]), Input::Flag])
     .setup(|e, c| {
         let this = queued(e, c.word(2));
@@ -2294,7 +2317,7 @@ fn bsaudiomanager_00adbf40() {
         0x00adbf40,
         audio::bsaudiomanager::fn_00adbf40(Ptr<BSAudioManager>, u32, u32, u32, u32) -> bool
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::Word, Input::Word, Input::Word])
     .setup(|e, c| {
         world(e);
@@ -2311,7 +2334,7 @@ fn bsaudiomanager_00adbf50() {
         0x00adbf50,
         audio::bsaudiomanager::bs_audio_manager_release(Ptr<BSAudioManager>, u32) -> bool
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::Flag])
     .setup(|e, c| {
         let this = queued(e, c.word(1));
@@ -2332,7 +2355,7 @@ fn bsaudiomanager_00adbfd0() {
             u32,
         ) -> bool
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::Word, Input::Word, Input::Flag])
     .setup(|e, c| {
         let this = queued(e, c.word(3));
@@ -2348,7 +2371,7 @@ fn bsaudiomanager_00adc050() {
         0x00adc050,
         audio::bsaudiomanager::fn_00adc050(Ptr<BSAudioManager>, u32, u32, u32) -> bool
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::Word, Input::Word, Input::Flag])
     .setup(|e, c| {
         let this = queued(e, c.word(3));
@@ -2364,7 +2387,7 @@ fn bsaudiomanager_00adc0d0() {
         0x00adc0d0,
         audio::bsaudiomanager::bs_audio_manager_set_volume(Ptr<BSAudioManager>, u32, f32) -> bool
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::F32, Input::Flag])
     .setup(|e, c| {
         let this = queued(e, c.word(2));
@@ -2384,7 +2407,7 @@ fn volume_change_reaches_the_audio_managers_queue() {
         0x00ad_7c30,
         audio::bsaudio::notify_volume_change(Ptr<BSAudio>)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -2405,7 +2428,7 @@ fn bsaudiomanager_00adc160() {
         0x00adc160,
         audio::bsaudiomanager::bs_audio_manager_volume_changed(Ptr<BSAudioManager>)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         let this = queued(e, c.word(0));
@@ -2421,7 +2444,7 @@ fn bsaudiomanager_00adc1e0() {
         0x00adc1e0,
         audio::bsaudiomanager::bs_audio_manager_set_object_to_follow(Ptr<BSAudioManager>, u32, u32)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, c| {
         let this = queued(e, c.word(2));
@@ -2446,7 +2469,7 @@ fn bsaudiomanager_00adc260() {
         0x00adc260,
         audio::bsaudiomanager::fn_00adc260(Ptr<BSAudioManager>, u32, u32)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::Word, Input::Flag])
     .setup(|e, c| {
         let this = queued(e, c.word(2));
@@ -2462,7 +2485,7 @@ fn bsaudiomanager_00adc2e0() {
         0x00adc2e0,
         audio::bsaudiomanager::fn_00adc2e0(Ptr<BSAudioManager>, u32, u8)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::Of(&[0, 1, 0xff]), Input::Flag])
     .setup(|e, c| {
         let this = queued(e, c.word(2));
@@ -2478,7 +2501,7 @@ fn bsaudiomanager_00adc360() {
         0x00adc360,
         audio::bsaudiomanager::bs_audio_manager_set_synch_start_time(Ptr<BSAudioManager>, u32, u32)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::Word, Input::Flag])
     .setup(|e, c| {
         let this = queued(e, c.word(2));
@@ -2494,7 +2517,7 @@ fn bsaudiomanager_00adc3e0() {
         0x00adc3e0,
         audio::bsaudiomanager::fn_00adc3e0(Ptr<BSAudioManager>, u32)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::Flag])
     .setup(|e, c| {
         let this = queued(e, c.word(1));
@@ -2510,7 +2533,7 @@ fn bsaudiomanager_00adc460() {
         0x00adc460,
         audio::bsaudiomanager::bs_audio_manager_set_priority(Ptr<BSAudioManager>, u32, u32)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::Word, Input::Flag])
     .setup(|e, c| {
         let this = queued(e, c.word(2));
@@ -2526,7 +2549,7 @@ fn bsaudiomanager_00adc4e0() {
         0x00adc4e0,
         audio::bsaudiomanager::fn_00adc4e0(Ptr<BSAudioManager>, u32, u8, u8)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[
         Input::Word,
         Input::Of(&[0, 1, 0xff]),
@@ -2547,7 +2570,7 @@ fn bsaudiomanager_00adc560() {
         0x00adc560,
         audio::bsaudiomanager::bs_audio_manager_fade_out(Ptr<BSAudioManager>, u32, u32, u32)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::Word, Input::Word, Input::Flag])
     .setup(|e, c| {
         let this = queued(e, c.word(3));
@@ -2563,7 +2586,7 @@ fn bsaudiomanager_00adc5f0() {
         0x00adc5f0,
         audio::bsaudiomanager::fn_00adc5f0(Ptr<BSAudioManager>, u32, u32, u32)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::Word, Input::Word, Input::Flag])
     .setup(|e, c| {
         let this = queued(e, c.word(3));
@@ -2587,7 +2610,7 @@ fn bsaudiomanager_00adca20() {
             u32,
         )
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::Word, Input::Word, Input::Flag])
     .setup(|e, c| {
         let this = queued(e, c.word(3));
@@ -2603,7 +2626,7 @@ fn bsaudiomanager_00adcaa0() {
         0x00adcaa0,
         audio::bsaudiomanager::fn_00adcaa0(Ptr<BSAudioManager>, u32, u32)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::Word, Input::Flag])
     .setup(|e, c| {
         let this = queued(e, c.word(2));
@@ -2619,7 +2642,7 @@ fn bsaudiomanager_00adcb20() {
         0x00adcb20,
         audio::bsaudiomanager::fn_00adcb20(Ptr<BSAudioManager>, u32, u8)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::Flag, Input::Flag])
     .setup(|e, c| {
         let this = queued(e, c.word(2));
@@ -2635,7 +2658,7 @@ fn bsaudiomanager_00adcc10() {
         0x00adcc10,
         audio::bsaudiomanager::fn_00adcc10(Ptr<BSAudioManager>, u32, u8)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::Flag, Input::Flag])
     .setup(|e, c| {
         let this = queued(e, c.word(2));
@@ -2651,7 +2674,7 @@ fn bsaudiomanager_00adcd00() {
         0x00adcd00,
         audio::bsaudiomanager::bs_audio_manager_kill_all_of_type(Ptr<BSAudioManager>, u32, u32)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Word, Input::Word, Input::Flag])
     .setup(|e, c| {
         let this = queued(e, c.word(2));
@@ -2675,7 +2698,7 @@ fn bsaudiomanager_00adef80() {
             f32,
         )
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::F32, Input::F32, Input::F32, Input::Flag])
     .setup(|e, c| {
         let this = queued(e, c.word(3));
@@ -2696,7 +2719,7 @@ fn bsaudiomanager_00adeff0() {
         0x00adeff0,
         audio::bsaudiomanager::bs_audio_manager_set_listener_underwater(Ptr<BSAudioManager>, u8)
     ))
-    .family(&audio::AUDIO)
+    .manager_world()
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         world(e);

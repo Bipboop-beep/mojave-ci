@@ -76,20 +76,16 @@ fn ret(eax: u32) -> Ret {
     }
 }
 
-/// The audio family's members this file's typed code reaches through `typed_call!`: the manager
-/// functions are doubled here, so no family is named and they go by address; their direct branch
-/// runs in the family's own tests.
-const BY_ADDRESS: &[u32] = &[0x00ad_8540, 0x00ad_87d0];
+/// The manager calls are scripted here. Their own Diffs run in the manager suite.
+const BY_ADDRESS: &[u32] = &[0x00ad_8540, 0x00ad_87d0, MANAGER_INSTANCE];
 
-/// The comparison's common part: the manager functions stay doubles, and the two `typed_call!`s
-/// into the audio family go by address.
 trait Doubled {
     fn doubled(self) -> Diff;
 }
 
 impl Doubled for Diff {
     fn doubled(self) -> Diff {
-        self.goes_by_address(BY_ADDRESS)
+        self.goes_by_address(BY_ADDRESS).goes_by_address(PLAIN)
     }
 }
 

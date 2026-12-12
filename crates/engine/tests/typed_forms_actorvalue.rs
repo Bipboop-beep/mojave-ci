@@ -432,7 +432,7 @@ fn av_0066eea0_clamp_damage_modifier() {
     .float_sweep(48)
     .setup(|e, case| {
         let owner = damage_source(e, case.word(0), 10.0, -4.0);
-        vec![owner, 0, case.word(1)]
+        vec![owner, 0, case.f32(1).to_bits()]
     })
     .run()
     .assert_same();
