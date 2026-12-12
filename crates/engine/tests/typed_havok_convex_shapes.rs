@@ -972,7 +972,6 @@ mod convex_list_shape {
     const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
     const STREAM_GET_LINK_COUNT: u32 = 0x00a6_3460;
     const STREAM_READ_LINK_IDS: u32 = 0x00a6_4670;
-    const HK_LIST_CONSTRUCT: u32 = 0x00d5_e750;
 
     const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
     const SPHERE_REP_STRINGS: u32 = 0x00ca_05b0;

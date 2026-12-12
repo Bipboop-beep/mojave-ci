@@ -1155,7 +1155,7 @@ fn debris_world(e: &mut Engine, record_type: u32, chunks: Vec<(u32, Vec<u8>)>) -
     let list = Rc::new(chunks);
     let current = Rc::new(Cell::new(0usize));
     e.register_double(0x0047_2660, move |_, _| record_type.into_ret());
-    let (l, c) = (list.clone(), current.clone());
+    let (_l, _c) = (list.clone(), current.clone());
     let (l, c) = (list.clone(), current.clone());
     e.register_double(0x0047_26f0, move |_, _| {
         c.set(c.get() + 1);
@@ -1484,7 +1484,7 @@ fn co_load_world(e: &mut Engine, chunks: &[(u32, &[u8])]) -> (u32, u32) {
     let list: Vec<(u32, Vec<u8>)> = chunks.iter().map(|(s, d)| (*s, d.to_vec())).collect();
     let list = Rc::new(list);
     let position = Rc::new(Cell::new(0usize));
-    let (l, p) = (list.clone(), position.clone());
+    let (_l, _p) = (list.clone(), position.clone());
     let (l, p) = (list.clone(), position.clone());
     e.register_double(0x0047_26f0, move |_, _| {
         p.set(p.get() + 1);
@@ -1501,7 +1501,7 @@ fn co_load_world(e: &mut Engine, chunks: &[(u32, &[u8])]) -> (u32, u32) {
         e.mem.write(a[1], &data[..n]);
         Ret::default()
     });
-    let (l, p) = (list, position);
+    let (_l, _p) = (list, position);
     e.register(0x0040_3570, |_, _| 0x1_0005u32.into_ret());
     for addr in [
         0x0048_7050,
@@ -1668,7 +1668,7 @@ fn hp_load_world(e: &mut Engine, form_type: u32, chunks: &[(u32, &[u8])]) -> (u3
     let list = Rc::new(list);
     let position = Rc::new(Cell::new(0usize));
     e.register_double(0x0047_2660, move |_, _| form_type.into_ret());
-    let (l, p) = (list.clone(), position.clone());
+    let (_l, _p) = (list.clone(), position.clone());
     let (l, p) = (list.clone(), position.clone());
     e.register_double(0x0040_1660, move |_, _| {
         (l[p.get()].1.len() as u32).into_ret()
@@ -1680,7 +1680,7 @@ fn hp_load_world(e: &mut Engine, form_type: u32, chunks: &[(u32, &[u8])]) -> (u3
         e.mem.write(a[1], &data[..n]);
         Ret::default()
     });
-    let (l, p) = (list.clone(), position.clone());
+    let (_l, _p) = (list.clone(), position.clone());
     let (_, p) = (list, position);
     e.register_double(0x0047_26f0, move |_, _| {
         p.set(p.get() + 1);
@@ -2135,7 +2135,7 @@ fn ex_load_world(
     let list = Rc::new(list);
     let position = Rc::new(Cell::new(0usize));
     e.register_double(0x0047_2660, move |_, _| form_type.into_ret());
-    let (l, p) = (list.clone(), position.clone());
+    let (_l, _p) = (list.clone(), position.clone());
     let (l, p) = (list.clone(), position.clone());
     e.register_double(0x0047_26f0, move |_, _| {
         p.set(p.get() + 1);
@@ -2152,7 +2152,7 @@ fn ex_load_world(
         e.mem.write(a[1], &data[..n]);
         Ret::default()
     });
-    let (l, p) = (list.clone(), position.clone());
+    let (_l, _p) = (list.clone(), position.clone());
     let (l, p) = (list, position);
     e.register_double(0x0047_2840, move |e, a| {
         let data = &l[p.get()].1;
@@ -2563,7 +2563,7 @@ fn ez_load_world(
     let list = Rc::new(list);
     let position = Rc::new(Cell::new(0usize));
     e.register_double(0x0047_2660, move |_, _| form_type.into_ret());
-    let (l, p) = (list.clone(), position.clone());
+    let (_l, _p) = (list.clone(), position.clone());
     let (l, p) = (list.clone(), position.clone());
     e.register_double(0x0047_26f0, move |_, _| {
         p.set(p.get() + 1);
@@ -3101,7 +3101,7 @@ fn cs_load_world(
     let list = Rc::new(list);
     let position = Rc::new(Cell::new(0usize));
     e.register_double(0x0047_2660, move |_, _| form_type.into_ret());
-    let (l, p) = (list.clone(), position.clone());
+    let (_l, _p) = (list.clone(), position.clone());
     let (l, p) = (list.clone(), position.clone());
     e.register_double(0x0047_26f0, move |_, _| {
         p.set(p.get() + 1);
@@ -3118,7 +3118,7 @@ fn cs_load_world(
         e.mem.write(a[1], &data[..n]);
         Ret::default()
     });
-    let (l, p) = (list, position);
+    let (_l, _p) = (list, position);
     e.register_double(0x0040_1680, move |_, _| u32::from(swaps).into_ret());
     e.register(0x0040_1080, |e, a| {
         let w = e.mem.u32(a[0]);
