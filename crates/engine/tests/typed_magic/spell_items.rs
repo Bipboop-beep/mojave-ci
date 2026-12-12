@@ -11,7 +11,7 @@ const COST_FN: u32 = 0x00ff_e008;
 
 /// A `SpellItem` of 0x6b bytes and the address of its part at `part`, whose vtable's slot 8 answers
 /// `cost`. `0040e210` answers `answer`, the two level callees words of their own.
-fn spell(e: &mut Engine, part: u32, answer: u32, cost: f64) -> u32 {
+fn spell(e: &mut Engine, part: u32, _answer: u32, cost: f64) -> u32 {
     let at = e.mem.alloc(0x60);
     for i in 0..0x60 {
         e.mem.set_u8(at + i, 0x6b);
@@ -19,7 +19,6 @@ fn spell(e: &mut Engine, part: u32, answer: u32, cost: f64) -> u32 {
     let vt = e.mem.alloc(0x10);
     e.mem.set_u32(vt + 8, COST_FN);
     e.mem.set_u32(at + part, vt);
-    e.register_double(0x0040_e210, move |_, _| ret(answer));
     e.register_double(COST_FN, move |_, _| st0(cost));
     e.register(0x0063_9b40, |_, a| ret(a[0] ^ 0x6b6b_0001));
     e.register(0x0064_91d0, |_, a| ret(a[0] ^ 0x6b6b_0002));

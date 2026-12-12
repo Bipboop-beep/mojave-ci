@@ -189,6 +189,7 @@ fn play_sounds() {
             0x00ec_7ec0,
         ])
         .goes_by_address(&[0x0050_7b00])
+        .goes_by_address(&[0x0043_b1b0, 0x0050_7b00])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
             world(e);

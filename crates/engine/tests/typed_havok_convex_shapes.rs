@@ -96,7 +96,6 @@ mod convex_shape {
     const CLASS_TEXT: u32 = 0x0126_8254;
     const COUNT: u32 = 0x0126_8250;
     const SCOPE_WORD: u32 = 0x2b4;
-    const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
     const SPHERE_REP_STRINGS: u32 = 0x00ca_05b0;
     const SHAPE_COPY_CINFO: u32 = 0x00c8_4e20;
     const SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
@@ -117,9 +116,7 @@ mod convex_shape {
         .setup(|e, _| {
             e.map(COUNT, 4);
             e.set_global(COUNT, 4u32);
-            e.register(SERIALIZABLE_KILL, nothing);
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_76a0, |_, _| Ret::default());
             e.register(0x00c8_77b0, |_, _| Ret::default());
             vec![e.mem.alloc(0x20)]
         })
@@ -255,7 +252,6 @@ mod convex_sweep_shape {
 
     const SCOPE_WORD: u32 = 0x2b4;
     const OPERATOR_NEW: u32 = 0x00aa_13e0;
-    const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
     const SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
     const SHAPE_LINK_OBJECT: u32 = 0x00c8_4cc0;
     const STREAM_RESOLVE_LINK_ID: u32 = 0x00a6_4620;
@@ -297,9 +293,7 @@ mod convex_sweep_shape {
         .setup(|e, _| {
             e.map(COUNT_CONVEX, 4);
             e.set_global(COUNT_CONVEX, 4u32);
-            e.register(SERIALIZABLE_KILL, nothing);
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_76a0, |_, _| Ret::default());
             e.register(0x00c8_77b0, |_, _| Ret::default());
             vec![e.mem.alloc(0x20)]
         })
@@ -442,9 +436,7 @@ mod convex_sweep_shape {
         .setup(|e, c| {
             e.map(COUNT_CONVEX, 4);
             e.set_global(COUNT_CONVEX, 4u32);
-            e.register(SERIALIZABLE_KILL, nothing);
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_76a0, |_, _| Ret::default());
             e.register(0x00c8_77b0, |_, _| Ret::default());
             e.register(SIZED_DELETE, nothing);
             vec![e.mem.alloc(0x20), c.word(0)]
@@ -458,8 +450,6 @@ mod cylinder_shape {
     use super::*;
     use engine_typed::havok::cylinder_shape;
 
-    const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
-    const SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
     const SHAPE_COPY_CINFO: u32 = 0x00c8_4e20;
     const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
     const SPHERE_REP_STRINGS: u32 = 0x00ca_05b0;
@@ -585,9 +575,7 @@ mod cylinder_shape {
             e.set_global(COUNTERS[3], 3u32);
             e.map(0x0126_8250, 4);
             e.set_global(0x0126_8250, 4u32);
-            e.register(SERIALIZABLE_KILL, nothing);
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_76a0, |_, _| Ret::default());
             e.register(0x00c8_77b0, |_, _| Ret::default());
             vec![e.mem.alloc(0x20)]
         })
@@ -625,9 +613,7 @@ mod cylinder_shape {
             e.set_global(COUNTERS[3], 3u32);
             e.map(0x0126_8250, 4);
             e.set_global(0x0126_8250, 4u32);
-            e.register(SERIALIZABLE_KILL, nothing);
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_76a0, |_, _| Ret::default());
             e.register(0x00c8_77b0, |_, _| Ret::default());
             e.register(SIZED_DELETE, nothing);
             vec![e.mem.alloc(0x20), c.word(0)]
@@ -725,7 +711,6 @@ mod cylinder_shape {
         .hk()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
-            e.register(SHAPE_COPY_MEMBERS, nothing);
             let this = object_with_slot(e, 0x20, 0xb4, 0x0900_00b4);
             e.register(0x0900_00b4, |e, _| answer(e.mem.u32(0x0900_2000)));
             e.map(0x0900_2000, 4);
@@ -976,13 +961,9 @@ mod convex_list_shape {
     const OPERATOR_NEW: u32 = 0x00aa_13e0;
     const POOL_ALLOCATE: u32 = 0x00aa_3e40;
     const POOL_RELEASE: u32 = 0x00aa_4060;
-    const SWAP_HK_ARRAY: u32 = 0x00cf_0930;
-    const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
     const CLONE_LOCK: u32 = 0x00c8_76f0;
     const CLONE_UNLOCK: u32 = 0x00c8_7700;
-    const SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
     const SHAPE_CAN_SHARE: u32 = 0x00c8_4ec0;
-    const SHAPE_LINK: u32 = 0x00c8_4e50;
     const SHAPE_LINK_OBJECT: u32 = 0x00c8_4cc0;
     const SHAPE_COPY_CINFO: u32 = 0x00c8_4e20;
     const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
@@ -1165,9 +1146,7 @@ mod convex_list_shape {
             e.set_global(COUNT_CONVEX_LIST, 9u32);
             e.map(COUNT_CONVEX, 4);
             e.set_global(COUNT_CONVEX, 4u32);
-            e.register(SERIALIZABLE_KILL, nothing);
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_76a0, |_, _| Ret::default());
             e.register(0x00c8_77b0, |_, _| Ret::default());
             vec![e.mem.alloc(0x20)]
         })
@@ -1268,9 +1247,7 @@ mod convex_list_shape {
             e.set_global(COUNT_CONVEX_LIST, 9u32);
             e.map(COUNT_CONVEX, 4);
             e.set_global(COUNT_CONVEX, 4u32);
-            e.register(SERIALIZABLE_KILL, nothing);
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_76a0, |_, _| Ret::default());
             e.register(0x00c8_77b0, |_, _| Ret::default());
             e.register(SIZED_DELETE, nothing);
             vec![e.mem.alloc(0x20), c.word(0)]
@@ -1306,7 +1283,6 @@ mod convex_list_shape {
         .hk()
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .setup(|e, c| {
-            e.register(SHAPE_COPY_MEMBERS, nothing);
             let this = object_with_slots(e, 0x100, &[(0xb4, SLOT_B4)]);
             e.register(SLOT_B4, |e, a| answer(e.mem.u32(a[0] + 0xc)));
             let cinfo = e.mem.alloc(0x40);
@@ -1507,7 +1483,6 @@ mod convex_list_shape {
             let (this, _, _) = shape(e, 2);
             e.register(INTERLOCKED_INCREMENT, nothing);
             e.register(INTERLOCKED_DECREMENT, |_, _| answer(0));
-            e.register(SHAPE_LINK, nothing);
             vec![this, c.word(0)]
         })
         .run()
@@ -1580,7 +1555,6 @@ mod convex_list_shape {
         .setup(|e, c| {
             e.register(STREAM_READ_LINK_IDS, nothing);
             e.register(SHAPE_LOAD_BINARY, nothing);
-            e.register(SWAP_HK_ARRAY, nothing);
             let cinfo = e.mem.alloc(0x40);
             let this = object_with_slots(e, 0x100, &[(0xb4, SLOT_B4), (0xa8, SLOT_A8)]);
             e.mem.set_u32(this + 0xc, cinfo);
@@ -1645,7 +1619,6 @@ mod convex_list_shape {
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             install_allocator(e);
-            e.register(SWAP_HK_ARRAY, nothing);
             e.register(SHAPE_SAVE_BINARY, nothing);
             let (this, _, _) = shape(e, 2);
             let cinfo = e.mem.alloc(0x40);
@@ -1749,12 +1722,9 @@ mod convex_transform_shape {
 
     const OPERATOR_NEW: u32 = 0x00aa_13e0;
     const POOL_ALLOCATE: u32 = 0x00aa_3e40;
-    const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
     const CLONE_LOCK: u32 = 0x00c8_76f0;
     const CLONE_UNLOCK: u32 = 0x00c8_7700;
-    const SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
     const SHAPE_CAN_SHARE: u32 = 0x00c8_4ec0;
-    const SHAPE_LINK: u32 = 0x00c8_4e50;
     const SHAPE_LINK_OBJECT: u32 = 0x00c8_4cc0;
     const SHAPE_COPY_CINFO: u32 = 0x00c8_4e20;
     const SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
@@ -1868,9 +1838,7 @@ mod convex_transform_shape {
             e.set_global(COUNT_CONVEX_TRANSFORM, 9u32);
             e.map(COUNT_CONVEX, 4);
             e.set_global(COUNT_CONVEX, 4u32);
-            e.register(SERIALIZABLE_KILL, nothing);
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_76a0, |_, _| Ret::default());
             e.register(0x00c8_77b0, |_, _| Ret::default());
             vec![e.mem.alloc(0x20)]
         })
@@ -1947,7 +1915,6 @@ mod convex_transform_shape {
         .hk()
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
-            e.register(SHAPE_COPY_MEMBERS, nothing);
             let this = object_with_slots(e, 0x100, &[(0xb4, SLOT_B4)]);
             let cinfo = e.mem.alloc(0x60);
             e.mem.set_u32(this + 0xc, cinfo);
@@ -2217,7 +2184,6 @@ mod convex_transform_shape {
             e.mem.set_u32(word, 0x77);
             e.register(INTERLOCKED_INCREMENT, nothing);
             e.register(INTERLOCKED_DECREMENT, |_, _| answer(1));
-            e.register(SHAPE_LINK, nothing);
             let child = object_with_slots(e, 0x40, &[(4, 0x0900_0180)]);
             e.register(0x0900_0180, nothing);
             let (this, _, _) = transform_shape(e, child);
@@ -2330,9 +2296,7 @@ mod convex_transform_shape {
             e.set_global(COUNT_CONVEX_TRANSFORM, 9u32);
             e.map(COUNT_CONVEX, 4);
             e.set_global(COUNT_CONVEX, 4u32);
-            e.register(SERIALIZABLE_KILL, nothing);
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_76a0, |_, _| Ret::default());
             e.register(0x00c8_77b0, |_, _| Ret::default());
             e.register(SIZED_DELETE, nothing);
             vec![e.mem.alloc(0x20), c.word(0)]
@@ -2349,15 +2313,12 @@ mod convex_vertices_shape {
     const OPERATOR_NEW: u32 = 0x00aa_13e0;
     const POOL_ALLOCATE: u32 = 0x00aa_3e40;
     const POOL_RELEASE: u32 = 0x00aa_4060;
-    const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
     const CLONE_LOCK: u32 = 0x00c8_76f0;
     const CLONE_UNLOCK: u32 = 0x00c8_7700;
-    const SHAPE_COPY_MEMBERS: u32 = 0x00c8_4df0;
     const SHAPE_COPY_CINFO: u32 = 0x00c8_4e20;
     const SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
     const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
     const SPHERE_REP_STRINGS: u32 = 0x00ca_05b0;
-    const SWAP_HK_ARRAY: u32 = 0x00cf_0930;
     const STREAM_LOAD_ARRAY: u32 = 0x00cf_0f40;
     const STREAM_SAVE_ARRAY: u32 = 0x00cf_0cf0;
     const HK_VERTICES_CONSTRUCT: u32 = 0x00d5_9bd0;
@@ -2480,9 +2441,7 @@ mod convex_vertices_shape {
             e.set_global(COUNT_CONVEX_VERTICES, 9u32);
             e.map(COUNT_CONVEX, 4);
             e.set_global(COUNT_CONVEX, 4u32);
-            e.register(SERIALIZABLE_KILL, nothing);
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_76a0, |_, _| Ret::default());
             e.register(0x00c8_77b0, |_, _| Ret::default());
             vec![e.mem.alloc(0x20)]
         })
@@ -2552,7 +2511,6 @@ mod convex_vertices_shape {
         .hk()
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
-            e.register(SHAPE_COPY_MEMBERS, nothing);
             let this = object_with_slots(e, 0x100, &[(0xb4, SLOT_B4)]);
             let cinfo = e.mem.alloc(0x40);
             e.mem.set_u32(this + 0xc, cinfo);
@@ -2590,7 +2548,6 @@ mod convex_vertices_shape {
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             e.register(SHAPE_LOAD_BINARY, nothing);
-            e.register(SWAP_HK_ARRAY, nothing);
             e.register(STREAM_LOAD_ARRAY, nothing);
             e.map(DEFAULT_RADIUS, 4);
             e.mem.set_u32(DEFAULT_RADIUS, 0x7f80_0001);
@@ -2825,7 +2782,6 @@ mod convex_vertices_shape {
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             install_allocator(e);
-            e.register(SWAP_HK_ARRAY, nothing);
             e.register(STREAM_SAVE_ARRAY, nothing);
             e.register(SHAPE_SAVE_BINARY, nothing);
             let this = object_with_slots(
@@ -2960,9 +2916,7 @@ mod convex_vertices_shape {
             e.set_global(COUNT_CONVEX_VERTICES, 9u32);
             e.map(COUNT_CONVEX, 4);
             e.set_global(COUNT_CONVEX, 4u32);
-            e.register(SERIALIZABLE_KILL, nothing);
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_76a0, |_, _| Ret::default());
             e.register(0x00c8_77b0, |_, _| Ret::default());
             e.register(SIZED_DELETE, nothing);
             vec![e.mem.alloc(0x20), c.word(0)]

@@ -618,7 +618,6 @@ fn world(e: &mut Engine) {
     e.register(0x0040_3e20, |_, a| (a[0] + 4).into_ret());
     e.register(0x0070_3390, |_, _| 0u32.into_ret());
     e.register(0x0082_5c00, |_, _| 0x6800u32.into_ret());
-    e.register(0x0040_3e80, |_, _| 0u32.into_ret());
     e.register(0x0058_6150, |_, _| 0u32.into_ret());
     e.register(0x0040_3ea0, |_, _| 0x21u32.into_ret());
     e.register(0x0040_3e60, |_, _| 0u32.into_ret());

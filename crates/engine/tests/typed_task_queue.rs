@@ -1444,6 +1444,7 @@ fn task_queue_actor_havok_sync_task() {
     ))
     .family(&task_queue::TASK_QUEUE)
     .goes_by_address(&[0x0055_2490])
+    .goes_by_address(&[0x0055_2490])
     .inputs(&[Input::Of(&[0, 1]), Input::Word])
     .setup(|e, c| {
         world(e);

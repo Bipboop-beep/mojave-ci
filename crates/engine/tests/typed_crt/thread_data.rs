@@ -475,6 +475,7 @@ fn encoded_null() {
 fn init_pointers() {
     Diff::new(entry!(0x00ec_cf0f, thread_data::init_pointers()))
         .part()
+        .goes_by_address(&[0x00ec_7af9])
         .inputs(&POINTER_STATE)
         .setup(|e, case| {
             pointer_state(e, case);

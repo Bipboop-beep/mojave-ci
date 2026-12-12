@@ -142,7 +142,7 @@ const PAGES: [u32; 18] = [
 ];
 
 /// The typed calls into families not named here: by address, to their translations or doubles.
-const BY_ADDRESS: [u32; 52] = [
+const BY_ADDRESS: [u32; 55] = [
     0x0045_cbc0,
     0x0056_4930,
     0x0056_7400,
@@ -195,13 +195,16 @@ const BY_ADDRESS: [u32; 52] = [
     0x005d_43c0,
     0x005c_0880,
     0x0061_cc40,
+    0x0057_b1d0,
+    0x0088_b0a0,
+    0x00c6_6300,
 ];
 /// Typed calls the extra data family makes (its talking actor's removal) and the point
 /// difference.
 const BY_ADDRESS_BELOW: [u32; 2] = [0x0041_0140, 0x0043_9ef0];
 
 /// Callees that answer nothing.
-const NOTHING: [u32; 45] = [
+const NOTHING: [u32; 44] = [
     0x0066_ca00,
     0x0086_5df0,
     0x0055_a2f0,
@@ -214,7 +217,6 @@ const NOTHING: [u32; 45] = [
     0x0057_b1d0,
     0x00c6_ffc0,
     0x00c7_0c90,
-    0x008e_56b0,
     0x00c6_9ee0,
     0x0088_b0a0,
     0x0056_20e0,
@@ -405,7 +407,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0055_e730, answers::<T_SIZE>);
     e.register(0x0086_7da0, answers_float::<T_HOURS>);
     e.register(0x004b_13c0, answers_double::<T_ANGLE>);
-    e.register(0x0046_16c0, answers::<T_SOUND>);
     e.register(0x0056_b2d0, answers::<T_MODEL>);
     e.register(0x0043_7b90, answers::<T_DELETED>);
     e.register(0x00a5_bdd0, answers::<T_EXTRA>);
@@ -606,6 +607,7 @@ fn world(e: &mut Engine, v: u32) -> World {
     }
     let process_vt = e.mem.u32(process);
     set_answer(e, T_PROCESS_VT, process_vt);
+    super::middle_low_process_slots(e, process_vt);
     let block = if on(NO_MEMORY) { 0 } else { e.mem.alloc(0x470) };
     set_answer(e, T_NEW, block);
 

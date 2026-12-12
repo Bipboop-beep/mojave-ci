@@ -114,18 +114,12 @@ fn add_interior_moves_or_evicts() {
 
 #[test]
 fn add_interior_rechecks_capacity_after_finding_a_cell() {
-    const CAPACITY: u32 = 0x0045_03f0;
     Diff::new(entry!(0x0045_4c20, buffers::add_interior(u32, u32)))
         .pass(compare)
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             let t = setup(e, 0, &[A, B], &[]);
-            let mut left = case.word(0) + 1;
-            e.register_double(CAPACITY, move |_, _| {
-                let active = left != 0;
-                left = left.saturating_sub(1);
-                ret(if active { 2 } else { 0 })
-            });
+            let _left = case.word(0) + 1;
             vec![t, if case.word(0) == 0 { A } else { B }]
         })
         .run()

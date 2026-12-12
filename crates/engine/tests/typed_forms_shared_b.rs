@@ -394,7 +394,7 @@ fn actor_data_flag_player_factions() {
         let player = fill(e, 0x24);
         e.mem.set_u32(player + 0x20, player_data - 0x30);
         e.mem.set_u32(PLAYER_REFERENCE, player);
-        answered(e, 0x005f_c970, 3);
+
         vec![this, case.word(0)]
     })
     .run()
@@ -406,7 +406,7 @@ fn faction_flag_setter(d: Diff) -> Diff {
         .inputs(&[Input::Of(&[0, 1, 0xff, 0x100, 0x6b6b_6b01])])
         .setup(|e, case| {
             world(e);
-            answered(e, 0x005f_c970, 3);
+
             vec![FACTION_B, case.word(0)]
         })
 }

@@ -54,7 +54,6 @@ mod collision_box {
         .inputs(&[Input::Word])
         .setup(|e, _| {
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_76a0, nothing);
             e.register(0x00c9_f3b0, nothing);
             vec![e.mem.alloc(0x20)]
         })

@@ -54,7 +54,6 @@ fn destroy_from_004012a0() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0047_52e0, destroy::run_scalar_deleting_destructor_3(Ptr, u32) -> Ptr))
-        .family(&FORMS)
         .with_destroy(0x0047_5310)
         .run()
         .assert_same();
@@ -64,7 +63,7 @@ fn destroy_from_004012a0() {
     Diff::new(entry!(0x0047_92f0, destroy::ni_t_map_base_tes_object_refr_p_unsigned_int_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0047_92c0).run().assert_same();
     Diff::new(entry!(0x0048_a440, destroy::tes_model_texture_swap_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&FORMS).with_destroy(0x0048_a490).run().assert_same();
     Diff::new(entry!(0x0048_b3b0, destroy::bs_map_int_tex_swap_p_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&FORMS).with_destroy(0x0048_b460).run().assert_same();
-    Diff::new(entry!(0x0048_b530, destroy::bs_map_base_int_tex_swap_p_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&FORMS).with_destroy(0x0048_b4c0).run().assert_same();
+    Diff::new(entry!(0x0048_b530, destroy::bs_map_base_int_tex_swap_p_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0048_b4c0).run().assert_same();
     Diff::new(entry!(0x004a_4ba0, destroy::scalar_deleting_destructor_10(Ptr, u32) -> Ptr))
         .family(&FORMS)
         .with_destroy(0x004a_4bd0)
@@ -129,7 +128,6 @@ fn destroy_from_004b0f40() {
     .run()
     .assert_same();
     Diff::new(entry!(0x004d_5dd0, destroy::miscstats_scalar_deleting_destructor(Ptr, u32) -> Ptr))
-        .family(&FORMS)
         .with_destroy(0x004d_5c20)
         .run()
         .assert_same();
@@ -390,7 +388,7 @@ fn destroy_from_0051a810() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0058_f850, destroy::bs_map_bgs_impact_data_p_bgs_impact_data_p_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&FORMS).with_destroy(0x0058_f900).run().assert_same();
-    Diff::new(entry!(0x0058_f9a0, destroy::bs_map_base_bgs_impact_data_p_bgs_impact_data_p_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&FORMS).with_destroy(0x0058_f960).run().assert_same();
+    Diff::new(entry!(0x0058_f9a0, destroy::bs_map_base_bgs_impact_data_p_bgs_impact_data_p_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0058_f960).run().assert_same();
     Diff::new(
         entry!(0x0058_fa60, destroy::bgslistform_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
@@ -564,12 +562,10 @@ fn destroy_from_0060bcf0() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0067_0880, destroy::run_scalar_deleting_destructor_7(Ptr, u32) -> Ptr))
-        .family(&FORMS)
         .with_destroy(0x0067_08b0)
         .run()
         .assert_same();
     Diff::new(entry!(0x0067_0b30, destroy::package_location_destructor(Ptr, u32) -> Ptr))
-        .family(&FORMS)
         .with_destroy(0x0067_f110)
         .run()
         .assert_same();
@@ -577,12 +573,12 @@ fn destroy_from_0060bcf0() {
         .with_destroy(0x0047_97c0)
         .run()
         .assert_same();
-    Diff::new(entry!(0x0067_ad90, destroy::tes_ambush_package_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&FORMS).with_destroy(0x0067_adc0).run().assert_same();
-    Diff::new(entry!(0x0067_b1e0, destroy::tes_dialogue_package_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&FORMS).with_destroy(0x0067_b280).run().assert_same();
-    Diff::new(entry!(0x0067_b980, destroy::tes_eat_package_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&FORMS).with_destroy(0x0067_b9b0).run().assert_same();
-    Diff::new(entry!(0x0067_bc30, destroy::tes_escort_package_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&FORMS).with_destroy(0x0067_bca0).run().assert_same();
-    Diff::new(entry!(0x0067_c010, destroy::tes_follow_package_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&FORMS).with_destroy(0x0067_c080).run().assert_same();
-    Diff::new(entry!(0x0067_c7a0, destroy::tes_use_item_package_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&FORMS).with_destroy(0x0067_c7d0).run().assert_same();
-    Diff::new(entry!(0x0067_cb40, destroy::tes_use_weapon_package_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&FORMS).with_destroy(0x0067_ccd0).run().assert_same();
+    Diff::new(entry!(0x0067_ad90, destroy::tes_ambush_package_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0067_adc0).run().assert_same();
+    Diff::new(entry!(0x0067_b1e0, destroy::tes_dialogue_package_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0067_b280).run().assert_same();
+    Diff::new(entry!(0x0067_b980, destroy::tes_eat_package_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0067_b9b0).run().assert_same();
+    Diff::new(entry!(0x0067_bc30, destroy::tes_escort_package_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0067_bca0).run().assert_same();
+    Diff::new(entry!(0x0067_c010, destroy::tes_follow_package_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0067_c080).run().assert_same();
+    Diff::new(entry!(0x0067_c7a0, destroy::tes_use_item_package_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0067_c7d0).run().assert_same();
+    Diff::new(entry!(0x0067_cb40, destroy::tes_use_weapon_package_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0067_ccd0).run().assert_same();
     Diff::new(entry!(0x0067_d990, destroy::packagedatauseweapon_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0067_d9c0).run().assert_same();
 }

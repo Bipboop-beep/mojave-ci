@@ -31,6 +31,8 @@ const EXTRA_DATA_BY_ADDRESS: &[u32] = &[
     0x0041_3f40,
     0x0068_a810,
     0x0068_a830,
+    0x004a_3fb0,
+    0x005c_5420,
 ];
 /// The translation of the vector length calls the float root directly.
 const ROOT: u32 = 0x0040_19d0;

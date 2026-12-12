@@ -970,26 +970,11 @@ fn float_64(_e: &mut Engine, _a: &[u32]) -> Ret {
     }
 }
 
-fn float_321_5(_e: &mut Engine, _a: &[u32]) -> Ret {
-    Ret {
-        st0: 321.5,
-        ..Ret::default()
-    }
-}
-
 fn float_half(_e: &mut Engine, _a: &[u32]) -> Ret {
     Ret {
         st0: 0.5,
         ..Ret::default()
     }
-}
-
-/// A lock's constructor: zeroes the three words.
-fn lock_construct(e: &mut Engine, a: &[u32]) -> Ret {
-    for i in 0..3 {
-        e.mem.set_u32(a[0] + 4 * i, 0);
-    }
-    Ret::default()
 }
 
 /// A lock's index check: reads the words so a bad one shows.
@@ -1083,7 +1068,6 @@ fn fn_00534240_reads_a_vertex_position() {
         e.register(0x0045_cb90, if has_arrays { one } else { zero });
         e.register(0x0053_a550, float_512);
         e.register(0x0043_b4a0, first_word);
-        e.register(0x0049_ec60, first_word);
         if has_arrays {
             let data = loaded(e);
             e.mem.set_u32(this + 0x28, data);
@@ -1137,7 +1121,6 @@ fn fn_00534390_reads_a_vertex_normal() {
         e.register(0x004a_0c10, nothing);
         e.register(0x0043_b4a0, first_word);
         e.register(0x004a_8030, third_word);
-        e.register(0x0054_95f0, second_word);
         e.register(0x004a_8a90, first_word);
         e.register(0x0045_34f0, lock_check_index);
         e.register(0x00a6_7360, one);
@@ -1203,7 +1186,6 @@ fn fn_005345c0_reads_a_vertex_colour() {
         e.register(0x0043_b4a0, first_word);
         e.register(0x004a_8030, third_word);
         e.register(0x004a_8050, fourth_word);
-        e.register(0x0054_95f0, second_word);
         e.register(0x004a_8a90, first_word);
         e.register(0x0045_34f0, lock_check_index);
         e.register(0x00a6_7360, one);
@@ -1380,7 +1362,6 @@ fn tes_object_land_get_world_offset_for_block_writes_the_centre() {
     .setup(|e, case| {
         map_unit(e);
         e.set_global(0x0101_6968, 2048.0f64);
-        e.register(0x0049_db00, float_321_5);
         let this = land(e);
         let data = loaded(e);
         e.mem.set_i32(data + 0x98, case.word(0) as i32 - 2);
@@ -2296,10 +2277,8 @@ fn tes_object_land_make_land_tri_strips_builds_a_quadrant() {
         e.register(0x00a7_1c40, construct_tri_strips);
         e.register(0x0044_0460, nothing);
         e.register(0x0040_6d00, format_string);
-        e.register(0x0043_8170, |_, a| ret(a[0] + 8));
         e.register(0x00a5_b950, nothing);
         e.register(0x0043_81b0, nothing);
-        e.register(0x0049_db00, float_321_5);
         let this = land(e);
         let data = loaded(e);
         e.mem.set_u32(this + 0x28, data);
@@ -2374,7 +2353,6 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
             e.register(0x00a7_1c40, construct_tri_strips);
             e.register(0x0044_0460, nothing);
             e.register(0x0040_6d00, format_string);
-            e.register(0x0043_8170, |_, a| ret(a[0] + 8));
             e.register(0x00a5_b950, nothing);
             e.register(0x0043_81b0, nothing);
             e.register(0x0045_c9a0, |e, a| {
@@ -2387,17 +2365,8 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
                 Ret::default()
             });
             e.register(0x0043_9410, nothing);
-            e.register(0x0049_ec60, |e, a| {
-                ret(e
-                    .mem
-                    .u32(e.mem.u32(a[0] + GEOMETRY_DATA) + VERTEX_POSITIONS))
-            });
             e.register(0x0046_0140, first_word);
             e.register(0x00a7_ee30, nothing);
-            const GEOMETRY_GET_DATA: u32 = 0x0054_95f0;
-            e.register(GEOMETRY_GET_DATA, |e, a| {
-                ret(e.mem.u32(a[0] + GEOMETRY_DATA))
-            });
             e.register(0x00a6_7090, nothing);
             e.register(0x0066_29f0, first_word);
             e.register(0x0043_b230, |_, _| ret(ROOT));
@@ -2678,7 +2647,6 @@ fn tes_object_land_load_vertices_into_arrays_reads_the_chunks() {
         e.register(0x004a_0c10, nothing);
         e.register(0x0041_4430, color_construct);
         e.register(0x005b_5e40, nothing);
-        e.register(0x0043_b2b0, nothing);
         e.register(0x0089_1170, |_, _| ret(CHUNK_SOURCE));
         e.register(0x0047_34d0, one);
         e.register(0x0047_2660, second_word);

@@ -1346,6 +1346,7 @@ fn save_00851250() {
         save::manager_ops::fn_00851250(Ptr, Ptr, i32)
     ))
     .goes_by_address(&[0x0040_1000, 0x0040_1030, 0x0040_6d30, 0x0044_a670])
+    .goes_by_address(&[0x0040_8b20])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         ops_world(e);
@@ -1424,6 +1425,7 @@ fn save_00850760() {
         0x0084_7df0,
         0x0087_7430,
     ])
+    .goes_by_address(&[0x0071_4d70])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, c| {
         let manager = load_world(e);
@@ -1917,6 +1919,7 @@ fn save_00852080() {
         0x008d_85e0,
         0x00af_2640,
     ])
+    .goes_by_address(&[0x0040_fca0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         ops_world(e);

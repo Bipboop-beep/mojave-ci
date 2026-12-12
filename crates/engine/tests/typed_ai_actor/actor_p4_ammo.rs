@@ -267,7 +267,7 @@ fn stand_ins(e: &mut Engine) {
         0x0082_6b90 => 0x1a, 0x0067_77b0 => 0x1b, 0x008a_8150 => 0x1e, 0x0043_fcd0 => 0x1f,
         0x004a_ae30 => 0x20, 0x0045_bb80 => 0x21, 0x0049_38c0 => 0x23, 0x0052_5980 => 0x24,
         0x0044_6390 => 0x25, 0x004b_f220 => 0x26, 0x004d_0650 => 0x27, 0x0040_1000 => 0x28,
-        0x004b_da70 => 0x2a, 0x004f_e160 => 0x2b, 0x0051_e2a0 => 0x2c, 0x0097_f7a0 => 0x2d,
+        0x004b_da70 => 0x2a, 0x004f_e160 => 0x2b, 0x0051_e2a0 => 0x2c, 0x0099_a650 => 0x2d,
         0x004c_0bf0 => 0x2e, 0x0052_4b40 => 0x30, 0x0049_94f0 => 0x31, 0x0044_59e0 => 0x32,
         0x0049_4740 => 0x38, 0x0047_bcf0 => 0x3a, 0x0052_4b60 => 0x3b, 0x0056_0cf0 => 0x3c,
         0x0095_0b00 => 0x3f, 0x004a_b5b0 => 0x40,
@@ -351,6 +351,10 @@ struct World {
 
 /// A world of `seed`.
 fn world(e: &mut Engine, seed: u32) -> World {
+    const COMBAT_STATE: u32 = 0x9c;
+    e.map(CONTROLLER, COMBAT_STATE + 4);
+    let state = e.mem.alloc(4);
+    e.mem.set_u32(CONTROLLER + COMBAT_STATE, state);
     stand_ins(e);
     let mut r = Rng(0x9e37_79b9_7f4a_7c15 ^ u64::from(seed).wrapping_mul(0x2545_f491));
     let actor = object(e, 0x700);
@@ -563,6 +567,7 @@ const BY_ADDRESS: &[u32] = &[
     0x005d_43c0,
     0x0044_59e0,
     0x004a_ae30,
+    0x008a_8150,
 ];
 
 /// The actor's process always there (for the bodies that, as the exe's, call its slots without a

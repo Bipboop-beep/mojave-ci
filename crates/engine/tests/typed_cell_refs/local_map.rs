@@ -136,14 +136,11 @@ const PAGES: [u32; 15] = [
 /// The callees that stand in.
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-const CULLING_PROCESS_NEW: u32 = 0x004a_0eb0;
-const RENDER_TARGET_HOLDER: u32 = 0x004a_0e90;
+const CULLING_BASE_NEW: u32 = 0x00a6_9400;
 
 const TEXTURE_MANAGER_CREATE: u32 = 0x00b6_e110;
 const TEXTURE_MANAGER_CREATE_SHARED: u32 = 0x00b6_d370;
 const TEXTURE_MANAGER_RETURN: u32 = 0x00b6_da10;
-const WATER_MAIN_PASS: u32 = 0x004e_9510;
-const WATER_NODE: u32 = 0x004e_7ff0;
 const SET_RENDER_TARGET: u32 = 0x00b6_b8d0;
 const SET_RENDER_TARGET_GROUP: u32 = 0x00b6_b7d0;
 const END_MAIN_PASS: u32 = 0x00b6_b790;
@@ -195,6 +192,7 @@ const GRASS_MULTIPLIERS: [u32; 4] = [0x3f40_0000, 0x4010_0000, 0xbe80_0000, 0x7f
 /// tests, which name the two families, and the constructors' and updates' in their own families'
 /// tests.
 const SCENE_AND_CULLING: &[u32] = &[
+    CULLING_BASE_NEW,
     0x0066_b0d0,
     0x004b_c320,
     0x0045_0f90,
@@ -500,20 +498,9 @@ fn stand_ins(e: &mut Engine, parents: bool) {
     e.register(VT_FN + 0xa4, count::<UPDATED>);
     e.register(VT_FN + 0xdc, count::<ATTACHED>);
     e.register(VT_FN + 0xe8, count::<DETACHED>);
-    e.register(CULLING_PROCESS_NEW, |e, a| {
-        for at in (0..0xc8).step_by(4) {
-            e.mem.set_u32(a[0] + at, 0x5a5a_0000 + at);
-        }
-        // The accumulator's counted pointer, empty.
-        e.mem.set_u32(a[0] + 0xc4, 0);
-        ret(a[0])
-    });
-    e.register(RENDER_TARGET_HOLDER, |e, _| ret(e.mem.u32(MAP + 0x38)));
     e.register(TEXTURE_MANAGER_CREATE, answer::<FIRST_ANSWER>);
     e.register(TEXTURE_MANAGER_CREATE_SHARED, answer::<SECOND_ANSWER>);
     e.register(TEXTURE_MANAGER_RETURN, count::<RETURNED>);
-    e.register(WATER_MAIN_PASS, answer::<MAIN_PASS_ANSWER>);
-    e.register(WATER_NODE, answer::<WATER_ANSWER>);
     e.register(SET_RENDER_TARGET, count::<MAIN_TARGET>);
     e.register(SET_RENDER_TARGET_GROUP, count::<OTHER_TARGET>);
     e.register(END_MAIN_PASS, nothing);
@@ -599,6 +586,15 @@ fn stand_ins(e: &mut Engine, parents: bool) {
     e.register(CELL_TREE_WALK, count::<TREE_WALK>);
     e.register(TREES_RESTORE_CAMERA, answer::<RESTORE_ANSWER>);
     if parents {
+        e.register(CULLING_BASE_NEW, |e, a| {
+            for at in (0..0xc8).step_by(4) {
+                e.mem.set_u32(a[0] + at, 0x5a5a_0000 + at);
+            }
+            // The accumulator's counted pointer, empty.
+            e.mem.set_u32(a[0] + 0xc4, 0);
+            ret(a[0])
+        });
+
         e.register(CAMERA_NEW, |e, a| {
             e.mem.set_u32(CAMERA_MADE, a[0]);
             construct(e, a)

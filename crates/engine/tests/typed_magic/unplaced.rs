@@ -68,7 +68,7 @@ fn magic_save_items() {
         .goes_by_address(&[0x0048_5910])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
-            stand_ins(e, &[0x0048_5910, 0x0040_40b0]);
+            stand_ins(e, &[0x0048_5910]);
             if c.word(0) == 0 {
                 return vec![0];
             }

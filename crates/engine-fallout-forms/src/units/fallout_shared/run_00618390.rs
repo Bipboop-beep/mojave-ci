@@ -632,8 +632,7 @@ mod thunk_tests {
         e.call_log = Some(vec![]);
         e.call(0x0061_8920, &args![0x0000_5000u32]);
         assert_eq!(calls_to(&e, 0x0061_bcf0), vec![vec![0x5000]]);
-        // The call to the unit's own function is direct, not through the table.
-        assert!(calls_to(&e, 0x0061_8940).is_empty());
+        assert_eq!(calls_to(&e, 0x0061_8940), [vec![0x5000]]);
     }
 
     #[test]
@@ -790,6 +789,7 @@ mod b020_tests {
             vec![
                 (0x0061_88c0, vec![0x5000]),
                 (0x0061_bf50, vec![0x501c]),
+                (0x0061_8940, vec![0x5004]),
                 (0x0061_bcf0, vec![0x5004])
             ]
         );

@@ -235,7 +235,6 @@ fn world(e: &mut Engine) -> (u32, u32) {
             0x005c_53f0,
             0x0057_5830,
             0x0056_4930,
-            0x0080_6da0,
         ],
     );
     e.call_log = Some(vec![]);
@@ -631,6 +630,7 @@ fn fits_when_nothing_is_in_the_way() {
             0x00c9_eba0,
         ])
         .goes_by_address(&[0x0056_09f0])
+        .goes_by_address(&[0x0056_e090, 0x00c9_eec0])
         .inputs(&[Input::Of(words)])
         .setup(|e, c| {
             let (this, target) = world(e);

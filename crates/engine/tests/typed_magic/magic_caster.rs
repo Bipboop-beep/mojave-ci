@@ -582,6 +582,7 @@ fn release_cast_handles_a_failed_check() {
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let w = case.word(0);
+        e.register(0x0040_1030, |_, _| ret(0));
         e.map(0x0101_6000, 0x1000);
         e.mem.set_f32(0x0101_62c0, 2.0);
         e.mem.set_f32(0x0101_6264, 0.75);

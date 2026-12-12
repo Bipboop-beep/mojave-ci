@@ -237,6 +237,7 @@ fn compare_strings(e: &mut Engine, a: u32, b: u32, fold: bool) -> i32 {
 /// The world every test starts from: the pages, the globals, the vtable and the stand-ins.
 fn world(e: &mut Engine) {
     e.map(LOG, 0x2000);
+    e.register(0x0040_1030, |_, _| ret(0));
     e.map(PAGE, 0x1000);
     e.map(PTD, 0x1000);
     for page in [
@@ -393,11 +394,6 @@ fn world(e: &mut Engine) {
         } else {
             ret(e.mem.alloc(a[1]))
         }
-    });
-    e.register(0x0040_7020, |e, a| {
-        log(e, 0x7020, a[0]);
-        set_kind(e, a[0], TYPE_EFFECT);
-        ret(a[0])
     });
     e.register(0x0040_9060, |e, a| logged(e, 0x9060, a));
     e.register(0x0046_ffb0, |e, a| logged(e, 0xffb0, a));
@@ -651,6 +647,7 @@ fn magic_load() {
         .family(&crt::CRT)
         .goes_by_address(&[0x0048_7050])
         .goes_by_address(&[super::CHUNK_SIZE])
+        .goes_by_address(&[0x0040_1680])
         .inputs(&[
             Input::Of(&[0x10, 0x11]),
             Input::Flag,

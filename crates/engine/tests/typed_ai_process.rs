@@ -480,12 +480,14 @@ fn block(k: usize) -> u32 {
 }
 
 /// Real callees keep a row so their removal from the script does not renumber later seeds.
-fn scripted_calls() -> impl Iterator<Item = (u32, u32, Kind)> {
-    DOUBLES
-        .iter()
+fn scripted_calls(
+    rows: &'static [(u32, &'static [u32], Kind)],
+    base: usize,
+) -> impl Iterator<Item = (u32, u32, Kind)> {
+    rows.iter()
         .enumerate()
         .filter(|(_, (_, _, kind))| *kind != Kind::Typed)
-        .map(|(k, &(addr, _, kind))| (addr, block(k), kind))
+        .map(move |(k, &(addr, _, kind))| (addr, block(base + k), kind))
 }
 
 /// The index of the double at `addr`: the first list's, then the second's.
@@ -605,7 +607,7 @@ impl World {
                 e.mem.set_u32(block + 4 + 4 * i, answer);
             }
         }
-        for (addr, block, kind) in scripted_calls() {
+        for (addr, block, kind) in scripted_calls(DOUBLES, 0) {
             register(e, addr, block, kind);
         }
         // The imports `InterlockedIncrement` and `InterlockedDecrement`, which the counts reach.
@@ -834,12 +836,7 @@ impl World {
                 e.mem.set_u32(block + 4 + 4 * i, self.resolve(answer));
             }
         }
-        for (k, &(addr, _, kind)) in DOUBLES_2
-            .iter()
-            .enumerate()
-            .filter(|(_, row)| row.2 != Kind::Typed)
-        {
-            let block = block(DOUBLES.len() + k);
+        for (addr, block, kind) in scripted_calls(DOUBLES_2, DOUBLES.len()) {
             register(e, addr, block, kind);
         }
         // A list node a list's head may lead to: a location or none, then the end.

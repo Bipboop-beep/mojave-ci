@@ -147,11 +147,6 @@ const CALLEES: &[(u32, bool, &[Pick])] = &[
     (0x0044_1780, false, NONE),
     (0x0044_17c0, false, NONE),
     (0x0040_f6e0, false, NONE),
-    (
-        0x0057_84b0,
-        false,
-        &[Word(0), Word(1), Word(0x100), Word(0x2ff)],
-    ),
     (0x0047_6ab0, false, NONE),
     (0x0041_b6b0, true, HEALTHS),
     (0x0047_5400, false, AN_OBJECT),
@@ -180,7 +175,6 @@ const CALLEES: &[(u32, bool, &[Pick])] = &[
     (0x00b5_5b80, false, NONE),
     (0x0045_0f90, false, NONE),
     (0x0056_8e50, false, MAYBE_OBJECT), // the door's teleport
-    (0x0043_a2b0, false, MAYBE_OBJECT),
     (0x0044_0490, false, NONE),
     (0x0060_56f0, false, NONE),
     (0x00a5_a040, false, NONE),
@@ -224,7 +218,7 @@ const CALLEES: &[(u32, bool, &[Pick])] = &[
     (0x0056_9920, false, AN_OBJECT), // the multibound
     (0x0056_99b0, false, AN_OBJECT), // the room
     (0x0057_c6a0, false, &[Word(0), Word(1), Word(0x100)]),
-    (0x0057_c590, false, NONE),
+    (0x0055_9a70, false, NONE),
     (0x0045_2440, false, SELDOM),
     (0x0057_bd80, false, &[Word(0), Word(1), Word(0x100)]),
     (0x005b_5e40, false, NONE),
@@ -232,7 +226,6 @@ const CALLEES: &[(u32, bool, &[Pick])] = &[
     (0x0041_f810, false, NONE),         // the lit-water and water-light lists, set by the world
     (0x0041_f7e0, false, NONE),
     (0x0043_7f90, false, NONE),
-    (0x0055_d6d0, false, NONE),
 ];
 
 /// The reference's scale and a creature base form's (`GetScale` reads both), and `TESNPC`'s scale.
@@ -372,6 +365,7 @@ fn answer(e: &mut Engine, object: u32, slot: u32, value: u32) {
 /// The stand-ins: the answering callees, the virtual slots, and those that do what the load relies
 /// on.
 fn load_stand_ins(e: &mut Engine) {
+    super::joined_nodes(e);
     for &(addr, float, _) in CALLEES {
         let at = answer_at(addr);
         if float {
@@ -828,6 +822,8 @@ const BY_ADDRESS: &[u32] = &[
     0x00b5_eed0,
     0x0047_c850,
     0x0048_7f50,
+    0x0049_fa80,
+    0x006e_5cc0,
 ];
 
 /// `TESObjectREFR::Load3D` against its translation, over the seeds' worlds and `flag` 0, 1 and a

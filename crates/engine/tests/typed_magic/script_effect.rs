@@ -154,7 +154,6 @@ fn constructor_and_factory() {
                 } else {
                     e.register(0x0040_1000, |_, _| 0u32.into_ret());
                 }
-                e.register(0x0040_45e0, |_, a| a[0].wrapping_add(1).into_ret());
                 vec![c.word(0), c.word(1), c.word(2)]
             })
             .run()

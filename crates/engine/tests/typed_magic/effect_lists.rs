@@ -218,17 +218,6 @@ fn world(e: &mut Engine) {
         let setting = e.mem.u32(a[0] + 0x14);
         ret(e.mem.u32(setting + 0x58) & 1)
     });
-    e.register(0x0040_4730, |e, a| {
-        if a[0] == 0 {
-            return ret(0);
-        }
-        let setting = e.mem.u32(a[0] + 0x14);
-        ret(u32::from(setting == e.mem.u32(USAGE_MONITOR)))
-    });
-    e.register(0x0040_45e0, |e, a| {
-        let setting = e.mem.u32(a[0] + 0x14);
-        ret(e.mem.u32(setting + 0x60))
-    });
     e.register(0x0040_42a0, |e, a| {
         ret(u32::from(e.mem.u32(a[0]) != e.mem.u32(a[1])))
     });
@@ -530,6 +519,7 @@ fn magic_item_constructor() {
     Diff::new(entry!(0x0040_2c90, list::magic_item_new(Ptr) -> Ptr))
         .magic()
         .goes_by_address(&[0x0096_a2d0])
+        .goes_by_address(&[0x0040_2d30])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             world(e);
@@ -563,6 +553,7 @@ fn magic_effect_item_delete() {
         list::delete_effect_item(Ptr<list::EffectItem>, u32) -> Ptr<list::EffectItem>
     ))
     .magic()
+    .goes_by_address(&[0x0068_08b0, 0x0068_0fe0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 0xffff_ffff])])
     .setup(|e, case| {
         world(e);
@@ -601,6 +592,7 @@ fn magic_effect_list_load() {
     .magic()
     .goes_by_address(&[0x0048_5d50, 0x0048_39c0])
     .goes_by_address(&[super::SETTING_ACTOR_VALUE])
+    .goes_by_address(&[0x0068_08b0, 0x0068_0fe0])
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         Input::Of(&[0, 1, 2]),
@@ -818,6 +810,7 @@ fn magic_effect_list_clear() {
     Diff::new(entry!(0x0040_6340, list::clear(Ptr<list::EffectItemList>)))
         .magic()
         .goes_by_address(&[0x0063_f7b0])
+        .goes_by_address(&[0x0068_08b0, 0x0068_0fe0])
         .inputs(&[Input::Of(VARIANTS)])
         .setup(|e, case| vec![the_list(e, case).1])
         .run()
@@ -833,6 +826,7 @@ fn magic_effect_list_copy_from() {
     ))
     .magic()
     .goes_by_address(&[0x0063_f7b0])
+    .goes_by_address(&[0x0068_08b0, 0x0068_0fe0])
     .inputs(&[Input::Of(&[0, 2]), Input::Of(VARIANTS), Input::Of(&[0, 1])])
     .setup(|e, case| {
         let (x, list) = the_list(e, case);
@@ -974,6 +968,7 @@ fn magic_effect_list_associated_skill() {
     .magic()
     .goes_by_address(&crt_members())
     .goes_by_address(&[super::SETTING_FLAG])
+    .goes_by_address(&[0x0070_ec90])
     .inputs(&[Input::Of(WITHOUT_NULLS)])
     .setup(|e, case| {
         let (_, list) = the_list(e, case);

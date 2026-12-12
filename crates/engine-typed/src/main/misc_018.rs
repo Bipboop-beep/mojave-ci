@@ -361,15 +361,15 @@ pub fn fn_00878360(e: &mut Engine, this: Ptr) -> u8 {
 // Typed from 008783a0
 /// Calls `0044fb00` on `this + 0x14` and returns what it returns.
 pub fn fn_008783a0(e: &mut Engine, this: Ptr) -> u32 {
+    const LOCK: u32 = 0x14;
+    let section = Ptr::new(this.addr().wrapping_add(LOCK));
     typed_call!(
         crate::dispatch::FAMILY,
         0x0044_fb00,
-        crate::dispatch::forward::forward_delete_critical_section(
-            e,
-            crate::word_as(this.addr().wrapping_add(0x14))
-        )
-    );
-    0
+        crate::dispatch::forward::forward_delete_critical_section(e,section);
+        registers section
+    )
+    .u32()
 }
 
 // Typed from 008783c0

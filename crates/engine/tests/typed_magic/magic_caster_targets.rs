@@ -98,7 +98,6 @@ const HIGH_ACTORS: u32 = 0x0071_7e50;
 const ACTOR_COUNT: u32 = 0x005b_e5c0;
 const ACTOR_AT: u32 = 0x0096_8670;
 const LIST_ADD: u32 = 0x005a_e3d0;
-const SPELL_HAS_FLAG: u32 = 0x0040_e210;
 const LOCAL_LIST_CONSTRUCT: u32 = 0x0096_a2d0;
 const LOCAL_LIST_REMOVE_ALL: u32 = 0x0047_0470;
 const LOCAL_LIST_DESTRUCT: u32 = 0x0046_ffb0;
@@ -315,7 +314,6 @@ fn the_area_collection_adds_the_player() {
         e.register_double(0x00ec_43fb, move |_, _| {
             ret(if w & 1 != 0 { spell_item } else { 0 })
         });
-        e.register_double(SPELL_HAS_FLAG, |_, a| ret(u32::from(a[1] == 0x10)));
         let actors = e.mem.alloc(8);
         e.register_double(HIGH_ACTORS, move |_, _| ret(actors));
         e.register_double(ACTOR_COUNT, |_, _| ret(0));

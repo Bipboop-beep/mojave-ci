@@ -638,6 +638,7 @@ fn script_lines_parse_line() {
         runner::read_line(Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, bool) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0040_7000])
     .inputs(&[Input::Of(parsed), Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -689,6 +690,7 @@ fn script_lines_run() {
         0x0096_a2d0,
     ])
     .goes_by_address(&[0x0063_f7b0])
+    .goes_by_address(&[0x0040_7000])
     .inputs(&[
         Input::Of(scripts_),
         Input::Flag,
@@ -737,6 +739,7 @@ fn script_lines_run() {
         runner::build_action_list(Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0040_7000])
     .inputs(&[Input::Of(scripts_), Input::Flag, Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -762,6 +765,7 @@ fn script_lines_run_effect_block_and_profiler() {
         runner::run_lines(Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, bool, u8, u8, f32) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0040_7000])
     .inputs(&[
         Input::Of(scripts_),
         Input::Flag,

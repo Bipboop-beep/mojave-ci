@@ -133,6 +133,8 @@ const BY_ADDRESS: &[u32] = &[
     0x0047_c850,
     0x0048_4e60,
     0x0042_26e0,
+    0x0049_fa80,
+    0x006e_5cc0,
 ];
 
 /// Read in place: the reference's extra data list and a form's type.
@@ -192,6 +194,14 @@ fn set_child(e: &mut Engine, a: &[u32]) -> Ret {
 }
 
 fn stand_ins(e: &mut Engine) {
+    super::joined_nodes(e);
+    e.register(0x0055_9a70, |e, a| {
+        const NODE_ITEM: u32 = 8;
+        count(e, C_LIST_ADD);
+        let held = e.mem.u32(a[1] + NODE_ITEM);
+        e.mem.set_u32(a[0], held);
+        Ret::default()
+    });
     e.map(R_CONTROL, 0x1000);
     for page in [0x011c_3000, 0x011d_e000, 0x0103_0000] {
         e.map(page, 0x1000);
@@ -279,7 +289,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0046_9860, |_, a| ret(u32::from(a[1] >= 0xff00_0000)));
     e.register(0x0050_ebf0, |e, a| float_ret(e.mem.u32(a[0] + B_BOUND)));
     e.register(0x0056_4e60, answer_of::<A_LARGE_1>);
-    e.register(0x0044_4ed0, answer_of::<A_LARGE_2>);
     e.register(0x0063_3c90, |e, a| {
         e.mem.set_u32(a[0], a[1]);
         ret(a[0])

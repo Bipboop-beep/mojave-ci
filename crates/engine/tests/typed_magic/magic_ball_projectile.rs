@@ -24,7 +24,6 @@ const MAGIC_PROJECTILE_DESTRUCTOR: u32 = 0x0081_de70;
 const CHECK_SHOT_BEHIND_WALL: u32 = 0x0081_eba0;
 const MAGIC_PROJECTILE_SAVE_GAME: u32 = 0x0081_e8c0;
 const MAGIC_PROJECTILE_LOAD_GAME: u32 = 0x0081_e980;
-const MAGIC_PROJECTILE_INIT_LOAD_GAME: u32 = 0x0081_ea40;
 const MAGIC_PROJECTILE_SAVE_SIZE: u32 = 0x0081_e830;
 const MOBILE_OBJECT_FINISH_INIT_LOAD_GAME: u32 = 0x0093_2520;
 const PROJECTILE_WITHOUT_LOCATION: u32 = 0x0081_e570;
@@ -786,6 +785,7 @@ fn controller_setup_reuses_or_builds_one() {
         .goes_by_address(&[0x004b_ae00, 0x0062_22c0, 0x00c8_5c80])
         .goes_by_address(&[0x0052_5420])
         .goes_by_address(&[CONTROLLER_INFO_SET_WORLD])
+        .goes_by_address(&[0x0057_b1d0])
         .inputs(&[Input::Of(&[
             0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
         ])])
@@ -971,7 +971,6 @@ fn explode_scales_moves_and_finds_targets() {
         e.register_double(CONTROLLER_MANAGER_OF, move |_, _| ret(manager));
         e.register(FIND_SEQUENCE, |_, _| ret(0x8900));
         e.register(SEQUENCE_SECOND_FLOAT, |_, _| st0(4.0));
-        e.register(MAGIC_LIGHT_FADE, ok);
         e.register(FIND_TARGETS_OV2, ok);
         e.register(BASE_FORM, |_, _| ret(0x4100));
         let impact = if with_sound {
@@ -1037,7 +1036,6 @@ fn init_load_game_remakes_the_light() {
             .set_u32(this + 0xac, if word & 1 != 0 { 2 } else { 1 });
         e.mem.set_f32(this + 0xc0, 0.25);
         e.mem.set_f32(this + 0xb0, 3.0);
-        e.register(MAGIC_PROJECTILE_INIT_LOAD_GAME, ok);
         e.register(PARENT_CELL, |_, _| ret(0x5400));
         e.register(CELL_ADD_REFERENCE, ok);
         let angles = e.mem.alloc(0xc);

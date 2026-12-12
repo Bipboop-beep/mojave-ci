@@ -39,6 +39,7 @@ fn non_actor_caster_constructors() {
     ))
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0040_ec80])
+    .goes_by_address(&[0x0081_5300])
     .inputs(&[])
     .setup(|e, _| {
         quiet(e, &[0x0040_ec80, 0x0081_5300]);
@@ -56,6 +57,7 @@ fn non_actor_caster_constructors() {
     ))
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0040_ec80])
+    .goes_by_address(&[0x0081_5300])
     .inputs(&[Input::Of(&[0, 0x700])])
     .setup(|e, c| {
         quiet(e, &[0x0040_ec80, 0x0081_5300]);
@@ -322,8 +324,9 @@ fn value_modifier_effect_constructor() {
         e.register_double(0x0040_4390, |_, _| 7i32.into_ret());
         let has_second = c.word(1) != 0;
         let has_flag = c.word(2) != 0;
-        e.register_double(0x0040_3e80, move |_, _| u32::from(has_second).into_ret());
-        e.register(0x0058_6150, |_, _| 0x2au32.into_ret());
+        e.register_double(0x0058_6150, move |_, _| {
+            if has_second { 0x2au32 } else { u32::MAX }.into_ret()
+        });
         e.register(0x0040_3ea0, |_, _| 0x10u32.into_ret());
         e.register_double(0x0040_3e60, move |_, a| {
             u32::from(a[1] == 0x100 && has_flag).into_ret()

@@ -77,7 +77,12 @@ pub fn hkpackednitristripsshape_deleting_destructor(e: &mut Engine, this: Ptr, f
 
 // Typed from 00ca9b10
 pub fn bhkmalleableconstraint_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00cd_f7a0)
+    typed_call!(
+        FAMILY,
+        0x00cd_f7a0,
+        super::lifecycle::hkpmalleableconstraintdata_destruct(e, this)
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00cb17b0
@@ -131,7 +136,12 @@ pub fn hkaragdollinstance_deleting_destructor(e: &mut Engine, this: Ptr, flags: 
 
 // Typed from 00ce4ab0
 pub fn hkaskeletonmapper_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00ce_29e0)
+    typed_call!(
+        FAMILY,
+        0x00ce_29e0,
+        super::lifecycle::hkaskeletonmapper_destruct(e, this)
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00cf2f60
@@ -189,7 +199,12 @@ pub fn hkpphysicssystem_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8
 
 // Typed from 00d07070
 pub fn deleting_destructor_7(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00d0_6f70)
+    typed_call!(
+        FAMILY,
+        0x00d0_6f70,
+        super::lifecycle::hk_base_object_destruct(e, this)
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00d078e0
@@ -380,12 +395,22 @@ pub fn hkpweldingviewer_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8
 
 // Typed from 00d63250
 pub fn deleting_destructor_17(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00d6_2fe0)
+    typed_call!(
+        FAMILY,
+        0x00d6_2fe0,
+        super::lifecycle::hkp_world_viewer_base_destruct(e, this)
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00d63450
 pub fn deleting_destructor_18(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00d6_3340)
+    typed_call!(
+        FAMILY,
+        0x00d6_3340,
+        super::lifecycle::hkpworldmemoryviewer_destruct(e, this)
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00d63e10
@@ -475,7 +500,12 @@ pub fn hkpconstraintcollisionfilter_deleting_destructor(
     this: Ptr,
     flags: u8,
 ) -> Ptr {
-    destroy(e, this, flags, 0x00d8_7bf0)
+    typed_call!(
+        FAMILY,
+        0x00d8_7bf0,
+        super::lifecycle::hkpconstraintcollisionfilter_destruct(e, this)
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00d97100
@@ -520,7 +550,12 @@ pub fn hkdataobjectnative_deleting_destructor(e: &mut Engine, this: Ptr, flags: 
 
 // Typed from 00dbd7f0
 pub fn hkbinarypackfilewriter_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00db_c6e0)
+    typed_call!(
+        FAMILY,
+        0x00db_c6e0,
+        super::lifecycle::destructor_00dbc6e0(e, this)
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00dbe760
@@ -600,7 +635,12 @@ pub fn hkpconstraintchaininstance_deleting_destructor(e: &mut Engine, this: Ptr,
 
 // Typed from 00dd55a0
 pub fn deleting_destructor_34(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00dd_51d0)
+    typed_call!(
+        FAMILY,
+        0x00dd_51d0,
+        super::lifecycle::hk_base_object_install_table(e, this.addr())
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00dd5de0
@@ -625,7 +665,12 @@ pub fn deleting_destructor_36(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
 
 // Typed from 00ddabb0
 pub fn deleting_destructor_37(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00d6_0590)
+    typed_call!(
+        FAMILY,
+        0x00d6_0590,
+        super::lifecycle::hk_oarchive_destructor(e, this)
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00ddbed0
@@ -640,7 +685,12 @@ pub fn hkstatisticsprocess_deleting_destructor(e: &mut Engine, this: Ptr, flags:
 
 // Typed from 00ddcc10
 pub fn deleting_destructor_39(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00dd_cb50)
+    typed_call!(
+        FAMILY,
+        0x00dd_cb50,
+        super::lifecycle::hk_debug_display_process_dtor(e, this)
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00ddcd70
@@ -936,7 +986,12 @@ pub fn hkplinearparametriccurveclass_deleting_destructor_2(
 
 // Typed from 00e00c40
 pub fn deleting_destructor_44(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00e4_8a80)
+    typed_call!(
+        FAMILY,
+        0x00e4_8a80,
+        super::lifecycle::install_table_3(e, this)
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00e00e40
@@ -954,7 +1009,8 @@ pub fn hkplinearparametriccurveclass_deleting_destructor_3(
     this: Ptr,
     flags: u8,
 ) -> Ptr {
-    destroy(e, this, flags, 0x00e4_90d0)
+    typed_call!(FAMILY, 0x00e4_90d0, super::lifecycle::destruct_5(e, this));
+    release_storage(e, this, flags)
 }
 
 // Typed from 00e012f0

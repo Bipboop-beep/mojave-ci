@@ -237,7 +237,6 @@ mod controller_area {
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, c| {
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_76a0, |_, _| Ret::default());
             e.register(0x00c8_77b0, |_, _| Ret::default());
             e.register(FREE_SIZED, nothing);
             vec![e.mem.alloc(0x14), c.word(1)]
@@ -271,7 +270,6 @@ mod controller_area {
     const HKP_CHECK_SUPPORT: u32 = 0x00ca_fd00;
     const INTEGRATE_WITH_COLLECTORS: u32 = 0x00ca_fbd0;
     const CHARACTER_PROXY_DESTRUCT: u32 = 0x00ca_bf50;
-    const SERIALIZABLE_KILL: u32 = 0x00c8_76a0;
     const GET_STATE: u32 = 0x00ca_9600;
     const ALLOC_SLOT: u32 = 0x7000_0004;
     const HAVOK_SLOT_8C: u32 = 0x7000_008c;
@@ -516,9 +514,7 @@ mod controller_area {
                 e.map(counter, 4);
                 e.set_global(counter, 10u32);
             }
-            e.register(SERIALIZABLE_KILL, nothing);
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_76a0, nothing);
             e.register(0x00c9_f3b0, nothing);
             e.register(FREE_SIZED, nothing);
             vec![e.mem.alloc(0x18), c.word(1)]
@@ -635,7 +631,6 @@ mod controller_area {
     const STATIC_NI_POINTER: u32 = 0x0126_7be0;
     const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
     const SCOPE_WORD: u32 = 0x2b4;
-    const HKP_GET_POSITION: u32 = 0x00ca_c910;
     const UN_MARK_SLOT: u32 = 0x7002_0098;
     const INVERSE_SCALE: u32 = 0x0126_7bcc;
     const SHAPE_SET: u32 = 0x7000_000c;
@@ -664,7 +659,6 @@ mod controller_area {
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, c| {
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_76a0, nothing);
             e.register(0x00c9_f3b0, nothing);
             e.register(MEMORY_DEALLOCATE, nothing);
             let block = e.mem.alloc(0x40);
@@ -715,7 +709,6 @@ mod controller_area {
         .inputs(&[Input::Word, Input::Flag])
         .setup(|e, c| {
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_76a0, |_, _| Ret::default());
             e.register(0x00c8_77b0, |_, _| Ret::default());
             e.register(FREE_SIZED, nothing);
             vec![e.mem.alloc(0x14), c.word(1)]
@@ -799,7 +792,6 @@ mod controller_area {
             e.mem
                 .set_u32(phantom + 8, if case == 4 { world } else { 0 });
             e.mem.set_u32(proxy + 0x30, phantom);
-            e.register(HKP_GET_POSITION, nothing);
             put_vtable_at(e, 0x7000_2000, &[(0xc, SHAPE_SET)]);
             e.register(SHAPE_SET, nothing);
             e.mem.set_u32(phantom, 0x7000_2000);
@@ -895,7 +887,6 @@ mod controller_area {
     }
 
     const ZERO_VECTOR: u32 = 0x0126_7e30;
-    const SHAPE_LAYER: u32 = 0x00c8_4f10;
     const LAYER_CALLBACK: u32 = 0x0126_7bc8;
     const EMPTY_LOCK: u32 = 0x00a2_9680;
     const POINT_DEFAULT: u32 = 0x011f_426c;
@@ -1028,7 +1019,6 @@ mod controller_area {
         .setup(|e, c| {
             let case = c.word(0);
             e.map(LAYER_CALLBACK, 4);
-            e.register(SHAPE_LAYER, |_, _| answer(9));
             let hk = e.mem.alloc(0x20);
             e.mem.set_u32(hk + 0x10, 0x1234_5678);
             let shape = e.mem.alloc(0x10);
@@ -1172,7 +1162,6 @@ mod controller_area {
             .assert_same();
     }
 
-    const MOTION_TYPE_TEST: u32 = 0x00c8_cce0;
     const GET_MASS: u32 = 0x00c8_6430;
     const BLOCKING_MASS: u32 = 0x0126_7bc0;
     const PROXY_PART_74: u32 = 0x00ca_c900;
@@ -1221,13 +1210,6 @@ mod controller_area {
                 e.mem.set_u32(body + 0x2c, if case == 3 { 6 } else { 5 });
                 e.map(BLOCKING_MASS, 4);
                 e.set_global(BLOCKING_MASS, 95.0f32);
-                e.register(MOTION_TYPE_TEST, |e, a| {
-                    let kind = e.mem.u32(a[0]);
-                    Ret {
-                        eax: u32::from(kind == 1),
-                        ..Ret::default()
-                    }
-                });
                 let mass = if case == 1 { 100.0f32 } else { 50.0 };
                 e.register_double(GET_MASS, move |_, _| Ret {
                     st0: f64::from(mass),
@@ -1526,7 +1508,6 @@ mod controller_area {
                 e.mem.set_u32(this, 0x7002_3000);
                 let proxy = e.mem.alloc(0x40);
                 e.mem.set_u32(this + 8, proxy);
-                e.register(HKP_GET_POSITION, |_, _| answer(ZERO_VECTOR));
             }
             for lane in 0..4u32 {
                 e.mem.set_f32(this + 0x570 + 4 * lane, 0.5 * lane as f32);
@@ -2108,7 +2089,6 @@ mod controller_area {
             }
             let proxy = e.mem.alloc(0x40);
             e.mem.set_u32(this + 8, proxy);
-            e.register(HKP_GET_POSITION, |_, _| answer(ZERO_VECTOR));
             e.register(HKP_SET_POSITION, nothing);
             e.map(ZERO_VECTOR, 0x10);
             for lane in 0..4u32 {
@@ -2278,7 +2258,6 @@ mod controller_area {
     const STATE_MANAGER_CONSTRUCT: u32 = 0x00cb_c460;
     const STATE_REGISTER: u32 = 0x00cb_c4e0;
     const ADD_REFERENCE: u32 = 0x00c9_0510;
-    const STATE_CONSTRUCT_2: u32 = 0x00cd_3f90;
 
     #[test]
     fn cinfo_construction_with_and_without_states() {
@@ -2320,7 +2299,6 @@ mod controller_area {
                 route_memory(e, router);
                 e.register(ALLOC_SLOT, |e, a| answer(e.mem.alloc(a[1])));
                 e.register(STATE_MANAGER_CONSTRUCT, |_, a| answer(a[0]));
-                e.register(STATE_CONSTRUCT_2, |_, a| answer(a[0]));
                 for call in [STATE_REGISTER, REMOVE_REFERENCE, ADD_REFERENCE] {
                     e.register(call, nothing);
                 }
@@ -2376,7 +2354,6 @@ mod controller_area {
                     e.register(ALLOC_SLOT, |e, a| answer(e.mem.alloc(a[1])));
                 }
                 e.register(STATE_MANAGER_CONSTRUCT, |_, a| answer(a[0]));
-                e.register(STATE_CONSTRUCT_2, |_, a| answer(a[0]));
                 for call in [
                     STATE_REGISTER,
                     REMOVE_REFERENCE,
@@ -2980,7 +2957,6 @@ mod controller_area {
             }
             e.map(LAYER_CALLBACK, 4);
             e.set_global(LAYER_CALLBACK, 0u32);
-            e.register(SHAPE_LAYER, |_, _| answer(9));
             e.register(LAYER_CALLBACK_FN, |_, _| answer(1));
             e.register(RECORD_SUPPORT_HEIGHT, nothing);
             e.register(SET_TRANSFORMED_INVERSE_POS, nothing);
@@ -3066,7 +3042,6 @@ mod controller_area {
         .assert_same();
     }
 
-    const HKP_GET_LINEAR_VELOCITY: u32 = 0x00ca_c950;
     const GET_HK_LINEAR_VELOCITY: u32 = 0x0080_7080;
     const X87_SQRT: u32 = 0x00ec_6040;
     const FLOAT_MIN: u32 = 0x0040_ebd0;
@@ -3121,7 +3096,6 @@ mod controller_area {
             e.set_global(MINUS_ONE, -1.0f64);
             e.register(ADD_REFERENCE, nothing);
             e.register(REMOVE_REFERENCE, nothing);
-            e.register(HKP_GET_LINEAR_VELOCITY, nothing);
             let velocity_vector = e.mem.alloc(0x10);
             for (lane, value) in [-1.0f32, 0.0, 0.0, 0.0].into_iter().enumerate() {
                 e.mem.set_f32(velocity_vector + 4 * lane as u32, value);

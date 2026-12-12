@@ -356,7 +356,6 @@ fn stand_ins(e: &mut Engine, r: &mut Rng) {
         ret(e.mem.u32(array.wrapping_add(4 * a[1])))
     });
     e.register(0x0041_3f40, |_, a| ret(a[0].wrapping_add(8)));
-    e.register(0x009a_3830, |e, a| ret(u32::from(e.mem.u8(a[0]))));
     e.register(0x0043_b1b0, |e, a| ret(e.mem.u32(a[0].wrapping_add(4))));
     e.register(0x0045_64f0, |e, a| ret(u32::from(e.mem.u8(a[0]))));
     e.register(0x00ec_a6d3, |e, a| ret(u32::from(e.mem.u8(a[0]))));

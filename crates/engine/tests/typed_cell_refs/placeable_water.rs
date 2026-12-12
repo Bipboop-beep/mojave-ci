@@ -559,6 +559,7 @@ fn init_havok_for_placeable_water() {
     ))
     .init_havok_case()
     .goes_by_address(&[0x0063_3c90])
+    .goes_by_address(&[0x004b_5120])
     .inputs(&[Input::Of(SEEDS), Input::Of(indices)])
     .setup(|e, case| {
         let w = Water::draw(case.word(0));
@@ -675,6 +676,7 @@ fn init_havok_box_depth_rounds_by_thread() {
         ))
         .init_havok_case()
         .goes_by_address(&[0x0063_3c90])
+        .goes_by_address(&[0x004b_5120])
         .control_words(&[control])
         .inputs(&[Input::Of(tie)])
         .setup(move |e, case| vec![water_world(e, w, HEIGHTS[case.word(0) as usize])])

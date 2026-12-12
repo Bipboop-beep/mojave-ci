@@ -129,7 +129,6 @@ const EXPLOSION_DAMAGE: u32 = 0x006a_78f0;
 const POINT2_DOT: u32 = 0x006b_99e0;
 const CONTROLLER_WEAPON: u32 = 0x0070_31c0;
 const MATH_755660: u32 = 0x0075_5660;
-const PLAYER_GET_BIPED: u32 = 0x0095_0b00;
 const COMBAT_STATE: u32 = 0x9c;
 const SEGMENT_IN_VIEW: u32 = 0x7c;
 
@@ -302,7 +301,6 @@ fn base_world(e: &mut Engine) {
         ret_u(e.mem.u32(SLOT_WEAPON_TYPE))
     });
     e.register(PLAYER_4EAF60, |e, _| ret_u(e.mem.u32(SLOT_THIRD_PERSON)));
-    e.register(PLAYER_GET_BIPED, |_, a| ret_u(0x7700 + a[1]));
     e.register(CONTROLLER_WEAPON, |e, a| ret_u(e.mem.u32(a[0] + 4)));
     e.register(NODE_WORLD_TRANSLATE, |_, a| ret_u(a[0] + 0x8c));
     e.register(ACTOR_FLAG_579670, |e, _| {
@@ -1015,6 +1013,7 @@ fn projected_point_for_target() {
         projection::get_projected_point_for_target(Ptr, Ptr, Ptr, Ptr, Ptr, f32, bool) -> Ptr
     ))
     .proj()
+    .goes_by_address(&[0x005b_9e80])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         // 0: non-actor + lobbed, 1: actor w/o ctrl + high arc w/ gravity (mode 2),
@@ -1139,6 +1138,7 @@ fn projected_point_for_target_ov3() {
         ) -> Ptr
     ))
     .proj()
+    .goes_by_address(&[0x005b_9e80])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Flag,                            // lobbed vs non-lobbed
@@ -1191,6 +1191,7 @@ fn projected_point_for_target_ov4() {
         ) -> Ptr
     ))
     .proj()
+    .goes_by_address(&[0x005b_9e80])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         // 0: straight moving, 1: straight < 1, 2: straight > 8192, 3: straight still,

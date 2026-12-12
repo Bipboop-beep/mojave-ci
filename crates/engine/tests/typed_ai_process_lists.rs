@@ -349,7 +349,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0070_50d0, logged::<0x21>);
     e.register(0x00c7_d630, logged::<0x22>);
     e.register(0x0049_55a0, generic::<0x40f>);
-    e.register(0x008f_f030, logged::<0x23>);
     // The movement pass: the milliseconds, the process's move and the two other objects' moves.
     e.register(0x0082_5c00, logged::<0x25>);
     e.register(0x008e_51b0, logged::<0x26>);
@@ -371,7 +370,6 @@ fn stand_ins(e: &mut Engine) {
             ..Ret::default()
         }
     });
-    e.register(0x0043_7bd0, logged::<0x29>);
     e.register(0x0070_14e0, logged_float::<0x65, ALPHA>);
     e.register(0x0047_6b70, |e, a| {
         log_words(e, 0x66, a);
@@ -412,7 +410,6 @@ fn stand_ins(e: &mut Engine) {
     // The excess dead: the death test, `IsDead`, the actor's list (its extra data list's,
     // `0041dca0`, which the cell references' `0056ac90` asks), the fade, the stack list's
     // destructor.
-    e.register(0x0057_7de0, logged::<0x3c>);
     e.register(0x0057_22c0, logged::<0x3d>);
     e.register(ENABLE_CHILDREN, logged::<0x3e>);
     e.register(0x008f_eb60, logged::<0x3f>);
@@ -2836,10 +2833,6 @@ fn p2_more(e: &mut Engine) {
         ret(if a[0] == 0 { 0 } else { e.mem.u32(a[0] + 4) })
     });
     e.register(0x0056_9b80, logged::<0xcc>);
-    e.register(0x0056_8680, |e, a| {
-        log_words(e, 0xcd, a);
-        ret(if a[0] == 0 { 0 } else { e.mem.u32(a[0]) })
-    });
     e.register(0x0050_9420, logged::<0xce>);
     e.register(0x0050_93f0, logged::<0xcf>);
     e.register(0x0056_82c0, |e, a| {
@@ -2860,7 +2853,6 @@ fn p2_more(e: &mut Engine) {
         log_words(e, 0xdb, a);
         ret(if a[0] == 0 { 0 } else { e.mem.u32(a[0] + 0x14) })
     });
-    e.register(0x0098_18b0, logged::<0xdc>);
     e.register(0x0041_cf30, logged::<0xe0>);
     e.register(0x005d_8a70, logged::<0xe1>);
     e.register(0x0042_e800, |e, a| {
@@ -2907,12 +2899,10 @@ fn p2_more(e: &mut Engine) {
     e.register(0x0096_a970, logged::<0x100>);
     e.register(0x0096_aaf0, logged::<0x101>);
     e.register(0x0049_3bb0, logged::<0x96>);
-    e.register(0x0097_fa10, logged::<0x105>);
     e.register(0x005a_e380, |e, a| {
         log_words(e, 0x108, a);
         ret(2)
     });
-    e.register(0x0043_7bd0, logged::<0x29>);
     e.register(0x0057_23b0, |e, a| {
         log_words(e, 0x64, a);
         Ret {

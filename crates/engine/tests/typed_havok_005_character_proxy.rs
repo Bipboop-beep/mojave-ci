@@ -33,8 +33,6 @@ mod character_proxy {
     const ENTITY_REMOVE_LISTENER: u32 = 0x00c9_c670;
     const PHANTOM_REMOVE_LISTENER: u32 = 0x00d0_7c10;
     const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-    const SERIALIZABLE_LOAD_BINARY: u32 = 0x00c8_7650;
-    const SERIALIZABLE_LINK_OBJECT: u32 = 0x00c8_7670;
     const SERIALIZABLE_SAVE_BINARY: u32 = 0x00c8_7850;
     const SERIALIZABLE_COPY_MEMBERS: u32 = 0x00c8_7600;
     const SERIALIZABLE_CLONE_LOCK: u32 = 0x00c8_76f0;
@@ -52,8 +50,6 @@ mod character_proxy {
     const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
     const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
     const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-    const GET_POSITION: u32 = 0x00ca_c910;
-    const GET_LINEAR_VELOCITY: u32 = 0x00ca_c950;
     const COPY_INFO_TO_PROXY: u32 = 0x00ca_c9a0;
     const PROXY_RTTI: u32 = 0x0126_8344;
     const DEFAULT_VECTOR: u32 = 0x0126_7e30;
@@ -162,7 +158,6 @@ mod character_proxy {
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             e.register(STREAM_BEFORE_LOAD, nothing);
-            e.register(SERIALIZABLE_LOAD_BINARY, nothing);
             let info = e.mem.alloc(0x80);
             e.mem.set_u32(info + 0x48, 0x77);
             let proxy = object_with_slots(e, 0x0200_0000, 0x3e0, &[(0xb4, 0x0900_0001)]);
@@ -182,7 +177,6 @@ mod character_proxy {
         .family(&engine_typed::havok::HAVOK)
         .inputs(&[Input::Of(&[0u32, 1])])
         .setup(|e, c| {
-            e.register(SERIALIZABLE_LINK_OBJECT, nothing);
             let info = e.mem.alloc(0x80);
             let proxy = object_with_slots(e, 0x0200_0000, 0x3e0, &[(0xb4, 0x0900_0001)]);
             e.register_double(0x0900_0001, move |_, _| answer(info));
@@ -509,8 +503,6 @@ mod character_proxy {
             e.mem.set_u16(strings + 0xe, 4);
             e.register(SERIALIZABLE_GET_VIEWER_STRINGS, nothing);
             e.register(NI_GET_VIEWER_STRING, |_, a| answer(a[0] + 0x10));
-            e.register(GET_POSITION, |_, _| answer(0x0100_1000));
-            e.register(GET_LINEAR_VELOCITY, |_, _| answer(0x0100_2000));
             e.register(COPY_POINT, nothing);
             e.register(NI_POINT3_GET_VIEWER_STRING, |_, a| answer(a[1]));
             e.register_double(STRINGS_SET_AT, |e, a| {

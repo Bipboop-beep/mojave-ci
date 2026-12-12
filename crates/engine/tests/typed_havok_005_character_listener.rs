@@ -10,13 +10,6 @@ use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 
-fn answer(value: u32) -> Ret {
-    Ret {
-        eax: value,
-        ..Ret::default()
-    }
-}
-
 fn nothing(_: &mut Engine, _: &[u32]) -> Ret {
     Ret::default()
 }
@@ -35,7 +28,6 @@ mod character_listener {
     const THREE: u32 = 0x0101_7718;
     const HALF: u32 = 0x0101_6248;
     const UNSET_POINT: u32 = 0x011f_426c;
-    const GET_LINEAR_VELOCITY: u32 = 0x00ca_c950;
     const PROXY_SET_LINEAR_VELOCITY: u32 = 0x0092_6980;
     const CRT_00EC9F70: u32 = 0x00ec_9f70;
     const CRT_00ECA0A0: u32 = 0x00ec_a0a0;
@@ -252,7 +244,6 @@ mod character_listener {
                 e.set_global(address, value);
             }
             e.map(UNSET_POINT, 0x10);
-            e.register(GET_LINEAR_VELOCITY, |_, a| answer(a[0] + 0x10));
             let proxy = e.mem.alloc(0x20);
             let other = e.mem.alloc(0x20);
             let contact = e.mem.alloc(0x20);

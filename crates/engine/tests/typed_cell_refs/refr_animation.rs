@@ -307,12 +307,10 @@ fn stand_ins(e: &mut Engine) {
         let items = e.mem.u32(a[0] + CHILDREN);
         ret(e.mem.u32(items + 4 * a[1]))
     });
-    for addr in [0x0043_8170, 0x008c_71b0] {
-        e.register(addr, |e, a| {
-            e.mem.set_u32(a[0], a[1]);
-            ret(a[0])
-        });
-    }
+    e.register(0x008c_71b0, |e, a| {
+        e.mem.set_u32(a[0], a[1]);
+        ret(a[0])
+    });
     e.register(0x0047_a520, |e, a| {
         let name = e.mem.u32(a[1]);
         ret(match name {

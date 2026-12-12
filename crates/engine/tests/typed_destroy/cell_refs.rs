@@ -77,7 +77,6 @@ fn destroy_from_00439290() {
     Diff::new(
         entry!(0x0043_eb80, destroy::queued_head_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&CELL_REFS)
     .with_destroy(0x0043_ebb0)
     .run()
     .assert_same();
@@ -91,7 +90,6 @@ fn destroy_from_00439290() {
     Diff::new(
         entry!(0x0043_fe10, destroy::modelloader_scalar_deleting_destructor_4(Ptr, u32) -> Ptr),
     )
-    .family(&CELL_REFS)
     .with_destroy(0x0043_fe40)
     .run()
     .assert_same();
@@ -134,12 +132,11 @@ fn destroy_from_00439290() {
     Diff::new(
         entry!(0x0044_1cf0, destroy::queued_file_load_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&CELL_REFS)
     .with_destroy(0x0044_1d20)
     .run()
     .assert_same();
     Diff::new(entry!(0x0044_2010, destroy::queued_face_gen_file_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&CELL_REFS).with_destroy(0x0044_2040).run().assert_same();
-    Diff::new(entry!(0x0044_2290, destroy::background_clone_thread_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&CELL_REFS).with_destroy(0x0044_22c0).run().assert_same();
+    Diff::new(entry!(0x0044_2290, destroy::background_clone_thread_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0044_22c0).run().assert_same();
     Diff::new(
         entry!(0x0044_31f0, destroy::modelloader_scalar_deleting_destructor_10(Ptr, u32) -> Ptr),
     )
@@ -260,7 +257,6 @@ fn destroy_from_004a71f0() {
     Diff::new(
         entry!(0x004d_5850, destroy::lip_synch_anim_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&CELL_REFS)
     .with_destroy(0x004d_5080)
     .run()
     .assert_same();
@@ -328,7 +324,7 @@ fn destroy_from_00541a30() {
     .with_destroy(0x0055_a430)
     .run()
     .assert_same();
-    Diff::new(entry!(0x0057_a8a0, destroy::extra_anim_note_receiver_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&CELL_REFS).with_destroy(0x0057_a8d0).run().assert_same();
+    Diff::new(entry!(0x0057_a8a0, destroy::extra_anim_note_receiver_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0057_a8d0).run().assert_same();
     Diff::new(
         entry!(0x0057_cac0, destroy::ni_t_map_base_u32_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )

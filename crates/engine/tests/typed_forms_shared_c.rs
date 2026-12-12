@@ -56,8 +56,7 @@ const NORMAL_MAP_SUFFIX: u32 = 0x0101_d7ec;
 const SKIN_MAP_SUFFIX: u32 = 0x0101_d7f4;
 
 /// The callees that stand in.
-const STRING_CONSTRUCT: u32 = 0x0040_37b0;
-const STRING_DESTRUCT: u32 = 0x0040_37d0;
+const STRING_INIT: u32 = 0x0040_3970;
 const STRING_SET: u32 = 0x0040_37f0;
 const STRING_LENGTH: u32 = 0x0040_48e0;
 const STRING_TEXT: u32 = 0x0040_8da0;
@@ -68,8 +67,6 @@ const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const BIPED_ICON_PATH: u32 = 0x0048_0ef0;
 const COUNTED_WORDS_RELEASE: u32 = 0x0048_9620;
 const MODEL_DESTRUCT: u32 = 0x0048_9070;
-/// `LEVELED_OBJECT`'s deleting destructor, called on each script-added entry.
-const LEVELED_OBJECT_DELETE: u32 = 0x0048_1760;
 const LIST_DESTRUCT: u32 = 0x0046_ffb0;
 const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
@@ -79,10 +76,8 @@ const SAVE_BUFFER_WRITE: u32 = 0x0086_5e50;
 const LOAD_BUFFER_READ: u32 = 0x0086_4980;
 /// The components' `InitializeDataComponent` and `ClearDataComponent` bodies.
 const COMPONENT_BODIES: &[u32] = &[
-    0x0048_9040,
     0x0048_9b40,
     0x0048_a470,
-    0x0048_b590,
     0x0048_baf0,
     0x0048_d0d0,
     0x0091_0b10,
@@ -133,13 +128,11 @@ fn world(e: &mut Engine, seed: u32) {
     for callee in COMPONENT_BODIES {
         e.register(*callee, nothing);
     }
-    e.register(STRING_CONSTRUCT, marks::<STRING_CONSTRUCT>);
+    e.register(STRING_INIT, marks::<STRING_INIT>);
     for callee in [
-        STRING_DESTRUCT,
         STRING_SET,
         DEALLOCATE,
         MODEL_DESTRUCT,
-        LEVELED_OBJECT_DELETE,
         LIST_DESTRUCT,
         SAVE_BUFFER_WRITE,
         LOAD_BUFFER_READ,
@@ -198,6 +191,7 @@ fn model_construct() {
         component_parts::model_construct(u32) -> u32
     ))
     .one_component()
+    .goes_by_address(&[0x0040_37b0])
     .run()
     .assert_same();
 }
@@ -255,6 +249,7 @@ fn texture_swap_construct() {
     ))
     .one_component()
     .goes_by_address(&[0x0048_a470])
+    .goes_by_address(&[0x0040_37b0])
     .run()
     .assert_same();
 }
@@ -266,6 +261,7 @@ fn produce_form_construct() {
         component_parts::produce_form_construct(u32) -> u32
     ))
     .one_component()
+    .goes_by_address(&[0x0040_3d30])
     .run()
     .assert_same();
 }
@@ -364,6 +360,7 @@ fn spell_list_destruct() {
 fn texture_destruct() {
     Diff::new(entry!(0x0048_e2e0, component_parts::texture_destruct(u32)))
         .one_component()
+        .goes_by_address(&[0x0040_37d0])
         .run()
         .assert_same();
 }
@@ -812,11 +809,12 @@ fn texture_construct() {
     ))
     .components()
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_37b0])
     .inputs(&[Input::Of(SEEDS), Input::Of(TEXT_WORDS)])
     .setup(|e, case| {
         world(e, case.word(0));
         e.mem.set_u32(TEXT_ANSWER, case.word(1));
-        e.register(STRING_CONSTRUCT, |e, a| {
+        e.register(STRING_INIT, |e, a| {
             let text = e.mem.u32(TEXT_ANSWER);
             e.mem.set_u32(a[0], text);
             ret(a[0])

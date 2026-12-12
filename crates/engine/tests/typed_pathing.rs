@@ -298,7 +298,6 @@ fn stand_ins(e: &mut Engine) {
     });
     e.register(0x0054_4c60, |_, a| ret(a[0] & 0xff));
     e.register(0x0054_4c30, |_, a| ret(a[0] >> 8 & 0xff));
-    e.register(0x0058_7410, |_, a| ret(a[0] << 16 | a[1] | 1));
     e.register(0x0042_5fd0, |e, a| ret(e.mem.u32(a[0] + 0x24) & 1));
     // The scrap heap and the open list's heap. `006dd280` (the location set-up) is
     // `location::setup_data` already, so it is not stood in.
@@ -1239,6 +1238,28 @@ const OTHER_FAMILIES: &[u32] = &[
     0x0099_e040,
     0x009a_cce0,
     0x009b_0bd0,
+    0x0040_fca0,
+    0x0042_5fd0,
+    0x0043_d410,
+    0x0044_fb00,
+    0x0045_7070,
+    0x0047_6be0,
+    0x0049_ed90,
+    0x004a_7bd0,
+    0x004b_7580,
+    0x004f_f7e0,
+    0x0050_0a20,
+    0x0054_4c30,
+    0x0054_4c60,
+    0x0054_ddd0,
+    0x0055_2bb0,
+    0x005b_9e80,
+    0x0070_ec90,
+    0x0072_ba80,
+    0x008d_7dc0,
+    0x0098_2610,
+    0x00a5_9c60,
+    0x00a5_a040,
 ];
 
 trait Common {
@@ -13372,10 +13393,6 @@ fn om_deep_stubs(e: &mut Engine) {
     e.register(0x00a5_92c0, |e, a| {
         log(e, 0x00a5_92c0, a[0]);
         log(e, 0x00a5_92c0 + 1, a[1]);
-        ret(0)
-    });
-    e.register(0x0043_7c10, |e, a| {
-        log(e, 0x0043_7c10, a[0]);
         ret(0)
     });
     e.register(0x0040_1050, |e, a| {
@@ -27055,10 +27072,8 @@ fn tds_stand_ins(e: &mut Engine) {
     e.register(0x0040_fc90, |_, _| ret(5));
     e.register(0x0040_fca0, |_, _| ret(0));
     e.register(0x005c_3420, |_, a| ret(a[0].wrapping_add(4)));
-    e.register(0x0058_8270, |_, _| ret(0));
     e.register(0x0056_8e50, |_, _| ret(0));
     e.register(0x0043_a320, |_, _| ret(0));
-    e.register(0x0043_a2b0, |_, _| ret(0));
     e.register(0x0050_1d20, |_, _| ret(0));
     e.register(0x0050_2450, |_, _| ret(0));
     e.register(0x0050_1e50, |_, _| ret(0));
@@ -27790,7 +27805,6 @@ fn tds_door(e: &mut Engine, locked: bool, worldspace: u32) -> u32 {
     let data = e.mem.alloc(0xc);
     e.register_double(0x0056_8e50, move |_, _| ret(data));
     e.register_double(0x0043_a320, move |_, _| ret(worldspace));
-    e.register_double(0x0043_a2b0, |_, _| ret(0x7000));
     e.register_double(0x0050_2450, move |e, a| {
         e.mem.set_u8(a[3], 0);
         ret(u32::from(!locked))
@@ -60303,7 +60317,6 @@ fn im_check_map_world(e: &mut Engine) -> u32 {
         e.mem.set_u16(a[2], a[0] as u16);
         ret(0)
     });
-    e.register(0x0058_7410, |_, a| ret((a[0] << 16) | a[1]));
     e.register_double(0x0042_fb00, |e, a| {
         e.mem.set_u32(a[0], 0);
         ret(a[0])
