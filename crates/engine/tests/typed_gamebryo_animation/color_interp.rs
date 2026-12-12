@@ -592,6 +592,7 @@ fn color_interp_is_equal() {
     // answer.
     Diff::new(entry!(0x00a3_c190, color_interp::is_equal(Ptr, Ptr) -> bool))
         .family(&ANIMATION)
+        .goes_by_address(&[0x00c8_5800])
         .inputs(&[
             Input::Of(&[0, 1]),
             Input::Of(&[0, 1]),
@@ -639,6 +640,7 @@ fn color_interp_create_clone() {
         0x00a3_c1f0,
         color_interp::create_clone(Ptr, u32) -> Ptr
     ))
+    .family(&engine_typed::animation::ANIMATION)
     .inputs(&[
         Input::Of(&[0, 1]),
         Input::Of(&[0, 1]),
@@ -649,7 +651,7 @@ fn color_interp_create_clone() {
     .max_cases(64)
     .setup(|e, case| {
         world(e);
-        e.register(0x00a3_ca10, |_, _| Ret::default());
+        super::interpolator::construct_base(e);
         e.register(0x00aa_0ab0, |_, _| Ret::default());
         // A failed allocation copies into address 0, as the exe does: map it.
         e.map(0, 0x1000);

@@ -126,9 +126,6 @@ const IN_PLACE: &[u32] = &[
     0x0055_9450,
 ];
 
-/// `GridCellArray::Get`, which the grid walks' translations call as a plain function.
-const GRID_GET: &[u32] = &[0x004b_a490];
-
 /// The other families' functions the typed calls reach: by address here, standing in.
 const OTHER_FAMILIES: &[u32] = &[
     // The form flag 8 test (`dispatch`), stood in for below.
@@ -1054,7 +1051,6 @@ fn game_update_grid_passes() {
         .common()
         .goes_by_address(CF_OTHER)
         .ignore_calls(CF_IN_PLACE)
-        .translation_calls_plainly(GRID_GET)
         .inputs(&[
             Input::Of(&[0xff, 0xe4, 0x10]),
             Input::Of(&[1, 2, 3]),
@@ -1289,7 +1285,6 @@ fn game_update_registrations() {
 /// `TES`'s two passes over the interior cell or the grid.
 fn tes_pass(diff: Diff) -> Diff {
     diff.common()
-        .translation_calls_plainly(GRID_GET)
         .inputs(&[Input::Flag, Input::Of(&[0xff, 0xe4, 0x9b])])
         .setup(|e, case| {
             let (g, cs) = cells_scene(e, case.word(1), 2);
@@ -1302,7 +1297,6 @@ fn tes_pass(diff: Diff) -> Diff {
 /// A grid's walks over its slots' cells.
 fn grid_pass(diff: Diff) -> Diff {
     diff.common()
-        .translation_calls_plainly(GRID_GET)
         .inputs(&[
             Input::Of(&[0xff, 0xe4, 0x9b, 0x10]),
             Input::Of(&[2, 3]),
@@ -8190,9 +8184,7 @@ fn grid_array_shift_moves_one_step_at_a_time() {
 
 // ---- The grid cell array (`GridCellArray`) ----------------------------------------------------
 
-/// What the grid members' translations call as plain Rust functions: the slot getter, the side
-/// getter, and (per test) the family members they call directly.
-const GRID_PLAIN: &[u32] = &[0x004b_a490, 0x0084_e3a0, 0x0072_6070, 0x0044_ddc0];
+const GRID_PLAIN: &[u32] = &[0x0084_e3a0, 0x0072_6070, 0x0044_ddc0];
 
 /// The grid members' Diff: the common world, with the plain calls of the translations declared.
 trait GridDiff {

@@ -698,6 +698,7 @@ fn scene_node_make_dynamic() {
     // allocation would have the exe write the null light's flags: not run.)
     Diff::new(entry!(0x00b5_cd00, lists::make_dynamic(Ptr<_>, u32) -> u32))
         .node()
+        .goes_by_address(&[0x00a7_d670])
         .inputs(&seeds_and(&[
             Input::Of(&[
                 0,

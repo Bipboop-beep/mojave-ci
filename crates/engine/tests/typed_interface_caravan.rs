@@ -1390,6 +1390,7 @@ fn caravan_prepare_ante_menu() {
 fn caravan_create() {
     Diff::new(entry!(0x00741060, interface::caravan_menu::caravan_menu_create(u32, u32, u32, u32, u32) -> u32))
         .in_caravan(&[Arg::Ptr, Arg::Word, Arg::Int, Arg::Int, Arg::Word], &[0, 1, 2, 3], put_caravan, 400)
+        .goes_by_address(&[0x0093_73f0])
         .run()
         .assert_same();
 }

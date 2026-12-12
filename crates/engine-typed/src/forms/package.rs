@@ -242,7 +242,7 @@ fn new_target(e: &mut Engine) -> u32 {
 }
 
 fn ensure_location(e: &mut Engine, this: u32) {
-    if e.mem.u32(at(this, LOCATION)) == 0 {
+    if primary_location(e, this) == 0 {
         let made = new_location(e);
         e.mem.set_u32(at(this, LOCATION), made);
     }
@@ -614,7 +614,7 @@ pub fn set_location(e: &mut Engine, this: u32, location: u32) {
 /// the package's type (built when missing; the use weapon data through its getter) set from
 /// `location`, or deleted for a null one; nothing for a type without one.
 pub fn set_second_location(e: &mut Engine, this: u32, location: u32) {
-    if is_dialogue_type(e, this) {
+    if read_pack_type(e, this) == TYPE_DIALOGUE || read_pack_type(e, this) == TYPE_DIALOGUE_SECOND {
         if e.mem.u32(at(this, DATA)) == 0 {
             build_data(e, this, DIALOGUE_DATA_SIZE, 0x0067_b170);
         }
@@ -622,24 +622,27 @@ pub fn set_second_location(e: &mut Engine, this: u32, location: u32) {
         replace_location(e, at(data, DIALOGUE_SECOND_LOCATION), location);
         return;
     }
-    let (size, constructor) = match pack_type(e, this) {
-        3 => (8, 0x0067_b950),
-        2 => (0xc, 0x0067_bbf0),
-        9 => (8, 0x0067_acf0),
-        1 => (0xc, 0x0067_bfd0),
-        8 => (8, 0x0067_c770),
-        TYPE_USE_WEAPON => {
-            let data = typed_call!(FAMILY, 0x0067_2d10, use_weapon_data(e, this));
-            replace_location(e, at(data, USE_WEAPON_SECOND_LOCATION), location);
-            return;
+    for (kind, size, constructor) in [
+        (3, 8, 0x0067_b950),
+        (2, 0xc, 0x0067_bbf0),
+        (9, 8, 0x0067_acf0),
+        (1, 0xc, 0x0067_bfd0),
+        (8, 8, 0x0067_c770),
+    ] {
+        if read_pack_type(e, this) != kind {
+            continue;
         }
-        _ => return,
-    };
-    if e.mem.u32(at(this, DATA)) == 0 {
-        build_data(e, this, size, constructor);
+        if e.mem.u32(at(this, DATA)) == 0 {
+            build_data(e, this, size, constructor);
+        }
+        let data = e.mem.u32(at(this, DATA));
+        replace_location(e, at(data, SMALL_SECOND_LOCATION), location);
+        return;
     }
-    let data = e.mem.u32(at(this, DATA));
-    replace_location(e, at(data, SMALL_SECOND_LOCATION), location);
+    if read_pack_type(e, this) == TYPE_USE_WEAPON {
+        let data = typed_call!(FAMILY, 0x0067_2d10, use_weapon_data(e, this));
+        replace_location(e, at(data, USE_WEAPON_SECOND_LOCATION), location);
+    }
 }
 
 // Typed from 00672710
@@ -780,7 +783,7 @@ pub fn set_dialogue_fov(e: &mut Engine, this: u32, value: f32) {
 /// `TESPackage::GetOrCreateUseWeaponPackageData` (Xbox PDB): the assert for another type (it goes
 /// on), the use weapon data built when missing, the data object.
 pub fn use_weapon_data(e: &mut Engine, this: u32) -> u32 {
-    if pack_type(e, this) != TYPE_USE_WEAPON {
+    if read_pack_type(e, this) != TYPE_USE_WEAPON {
         e.call(ASSERT, &args![PACKAGE_SOURCE_FILE, 0x607u32]);
     }
     if e.mem.u32(at(this, DATA)) == 0 {
@@ -813,7 +816,7 @@ pub fn second_location(e: &mut Engine, this: u32) -> u32 {
     0
 }
 
-fn read_pack_type(e: &mut Engine, this: u32) -> i32 {
+pub(super) fn read_pack_type(e: &mut Engine, this: u32) -> i32 {
     typed_call!(
         crate::ai_queries::FAMILY,
         0x0041_ca90,
@@ -821,7 +824,7 @@ fn read_pack_type(e: &mut Engine, this: u32) -> i32 {
     )
 }
 
-fn primary_location(e: &mut Engine, package: u32) -> u32 {
+pub(super) fn primary_location(e: &mut Engine, package: u32) -> u32 {
     typed_call!(
         crate::ai_queries::FAMILY,
         0x0055_b980,
@@ -829,7 +832,7 @@ fn primary_location(e: &mut Engine, package: u32) -> u32 {
     )
 }
 
-fn read_second_location(e: &mut Engine, package: u32) -> u32 {
+pub(super) fn read_second_location(e: &mut Engine, package: u32) -> u32 {
     typed_call!(FAMILY, 0x0067_2dd0, second_location(e, package))
 }
 
@@ -1442,8 +1445,8 @@ pub fn set_pack_flag_10000(e: &mut Engine, this: u32, value: u8) {
 }
 
 /// The data object when the package type is `kind`, else 0.
-fn data_of_type(e: &Engine, this: u32, kind: i32) -> u32 {
-    if pack_type(e, this) == kind {
+fn data_of_type(e: &mut Engine, this: u32, kind: i32) -> u32 {
+    if read_pack_type(e, this) == kind {
         e.mem.u32(at(this, DATA))
     } else {
         0
@@ -1484,7 +1487,7 @@ pub fn escort_data(e: &mut Engine, this: u32) -> u32 {
 /// `TESPackage::GetEscortFollowDistance` (Xbox PDB): an escort package's (type 2) follow distance,
 /// the word at +8 of its data object; else 0x100.
 pub fn escort_follow_distance(e: &mut Engine, this: u32) -> u32 {
-    if pack_type(e, this) == 2 {
+    if read_pack_type(e, this) == 2 {
         let data = e.mem.u32(at(this, DATA));
         e.mem.u32(at(data, 8))
     } else {
@@ -1496,7 +1499,7 @@ pub fn escort_follow_distance(e: &mut Engine, this: u32) -> u32 {
 /// `TESPackage::IsInterruptPackage` (Xbox PDB): the package types 0x12 to 0x19, 0x1b to 0x1d and
 /// 0x1f to 0x24.
 pub fn is_interrupt_package(e: &mut Engine, this: u32) -> bool {
-    matches!(pack_type(e, this), 0x12..=0x19 | 0x1b..=0x1d | 0x1f..=0x24)
+    matches!(read_pack_type(e, this), 0x12..=0x19 | 0x1b..=0x1d | 0x1f..=0x24)
 }
 
 // Typed from 00678d00

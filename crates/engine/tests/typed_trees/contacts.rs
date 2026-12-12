@@ -166,6 +166,10 @@ fn leaves(e: &mut Engine, kind: u32, references: u32) -> u32 {
     e.mem.set_u32(object, vtable);
     let havok_object = dirty(e, 0x80);
     e.mem.set_u32(object + 8, havok_object);
+    let proxy_table = e.mem.alloc(0x48);
+    e.mem.set_u32(havok_object, proxy_table);
+    e.mem.set_u32(havok_object + 8, object);
+    e.mem.set_u32(proxy_table + 0x44, COLLECT);
 
     let collision = counted(e, references);
     let world_object = e.mem.alloc(0x14);
@@ -361,6 +365,8 @@ fn hit(e: &mut Engine, case: &Case, hit: Hit) -> Vec<u32> {
 }
 
 /// The collector and what it finds.
+const COLLECT: u32 = 0x00ff_e168;
+
 fn collector_world(e: &mut Engine, case: &Case) {
     let count = case.word(4);
     let hits: Vec<Vec<u32>> = HITS
@@ -378,7 +384,7 @@ fn collector_world(e: &mut Engine, case: &Case) {
         e.mem.write(a[0], &[0x3c; 0x114]);
         a[0].into_ret()
     });
-    stand_in(e, 0x0062_3150, 1, move |e, a| {
+    stand_in(e, COLLECT, 1, move |e, a| {
         e.mem.set_u32(a[1] + 0xc, size);
         Ret::default()
     });
@@ -508,6 +514,7 @@ const UPDATE_LOCALS: &[(u32, usize, u32)] = &[
     (0x00b0_2c10, 0, 0),
     (0x0062_d350, 0, 0),
     (0x0062_3150, 1, 0x114),
+    (COLLECT, 1, 0x114),
     (0x0041_3f40, 0, 0x114),
     (0x0072_6070, 0, 8),
     (0x0062_e150, 0, 8),
@@ -603,9 +610,9 @@ fn contacts_update_reaches_every_branch() {
         update_setup,
         update_stops,
         &[
-            ("nothing collected", |e| logged(e, 0x0062_3150).is_empty()),
+            ("nothing collected", |e| logged(e, COLLECT).is_empty()),
             ("no hits", |e| {
-                !logged(e, 0x0062_3150).is_empty() && logged(e, 0x0062_e150).is_empty()
+                !logged(e, COLLECT).is_empty() && logged(e, 0x0062_e150).is_empty()
             }),
             ("four hits", |e| logged(e, 0x0062_e150).contains(&3)),
             ("two characters", |e| {

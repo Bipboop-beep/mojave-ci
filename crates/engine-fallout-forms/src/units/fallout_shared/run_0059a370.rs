@@ -243,6 +243,7 @@ mod tests {
         assert_eq!(
             calls,
             vec![
+                (0x0059_a620, vec![object]),
                 (0x0300_1004, vec![object + 0x9c]),
                 (0x0300_1104, vec![object + 0xa8]),
                 (0x0040_3d30, vec![object + 0xb4, 0, 8]),
@@ -272,14 +273,14 @@ mod tests {
             let result = e.call(0x0059_a4c0, &args![object, flags]);
             assert_eq!(result.u32(), object);
             let calls = calls_after(&mut e, 0x0059_a4c0);
-            assert_eq!(calls.len(), if frees { 13 } else { 12 });
-            assert_eq!(calls[11], (0x0050_e9f0, vec![object]));
+            assert_eq!(calls.len(), if frees { 15 } else { 14 });
+            assert_eq!(calls[13], (0x0050_e9f0, vec![object]));
             assert_eq!(
                 calls.iter().filter(|call| call.0 == 0x0040_1030).count(),
                 usize::from(frees)
             );
             if frees {
-                assert_eq!(calls[12], (0x0040_1030, vec![object]));
+                assert_eq!(calls[14], (0x0040_1030, vec![object]));
             }
         }
     }

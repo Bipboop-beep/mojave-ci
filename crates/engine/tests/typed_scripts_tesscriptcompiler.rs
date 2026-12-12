@@ -446,6 +446,7 @@ fn compile_data_frees_its_lines() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1030])
+    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         world(e);
@@ -472,6 +473,7 @@ fn compile_data_frees_its_referenced_objects() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x005a_a3f0])
+    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         world(e);
@@ -497,6 +499,7 @@ fn compile_data_frees_its_variables() {
         tesscriptcompiler::fn_005ae730(Ptr<tesscriptcompiler::CompileData>)
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         world(e);
@@ -736,6 +739,7 @@ fn compile_partial_script_names_and_runs_the_compile() {
         0x005a_e5c0,
         0x005a_eb90,
     ])
+    .goes_by_address(&[0x0043_8390])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         world(e);
@@ -1374,6 +1378,7 @@ fn compile_line_compiles_each_kind_of_line() {
         0x00ec_43fb,
         0x00ec_67aa,
     ])
+    .goes_by_address(&[0x005e_28b0])
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
     ])])

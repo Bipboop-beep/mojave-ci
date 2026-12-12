@@ -735,6 +735,7 @@ mod point_collector {
             pc::bhk_character_point_collector_dtor(Ptr<BhkCharacterPointCollector>)
         ))
         .goes_by_address(&[0x00c8_5750])
+        .goes_by_address(&[0x0062_11b0])
         .setup(|e, _| {
             let collector = world(e);
             let t = collector.addr();
@@ -1158,7 +1159,7 @@ mod capsule_shape {
             0x00ca_b0e0,
             cs::bhk_capsule_shape_init(Ptr<cs::BhkCapsuleShape>, Ptr, Ptr, f32)
         ))
-        .goes_by_address(&[0x00c8_5750])
+        .goes_by_address(&[0x00c8_5750, HAVOK_CAPSULE_CONSTRUCT])
         .inputs(&[Input::F32])
         .setup(|e, c| {
             data(e);

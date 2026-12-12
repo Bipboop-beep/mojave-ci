@@ -408,6 +408,7 @@ fn task_queue_scrap_array_construct_and_destruct() {
     Diff::new(entry!(0x0087_d1b0, arrays::scrap_array_construct(Ptr) -> Ptr))
         .family(&task_queue::TASK_QUEUE)
         .goes_by_address(&[0x0040_1020])
+        .goes_by_address(&[0x0082_2860])
         .setup(|e, _| {
             world(e);
             array_world(e);
@@ -681,6 +682,7 @@ fn task_queue_array_vtables() {
     // fn_0087d420: the NiNode pointer array's vtable and empty storage.
     Diff::new(entry!(0x0087_d420, arrays::fn_0087d420(Ptr) -> Ptr))
         .family(&task_queue::TASK_QUEUE)
+        .goes_by_address(&[0x0082_2860])
         .setup(|e, _| {
             world(e);
             array_world(e);

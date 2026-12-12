@@ -3,11 +3,6 @@
 //! and the settings `fActionPointsRunAndGunMult` and `fActionPointsRestoreRate`, each as the exe
 //! does it.
 //!
-//! **Native.** The pure bodies (the action tables and the flag tests) are done in place, and calls
-//! inside this batch are `typed_call!`s. The addresses outside it stay calls by address, exactly as
-//! the translation makes them: the setting accessors (`00403e20`, `00403df0`), the weapon's byte
-//! and float getters (`00446390`, `00821660`) and `BGSEntryPoint::HandleEntryPoint` (`005e58f0`).
-//!
 //! Threads: [`Threads::Both`](engine_core::typed::Threads): the combat and loading threads run
 //! these too, so the float maths is the exe's x87 maths (`x87::*`), each result stored as the
 //! `f32` the exe stores.
@@ -124,9 +119,11 @@ pub fn action_points_get_weapon_attack_action_points(e: &mut Engine, weapon: Ptr
             weapon.addr()
         };
         let actor: u32 = e.global(ENTRY_POINT_ACTOR);
-        e.call(
+        typed_call!(
+            FAMILY,
             HANDLE_ENTRY_POINT,
-            &args![ENTRY_POINT_NUMBER, actor, form, cost],
+            super::bgs_entry_point::handle_entry_point(e, ENTRY_POINT_NUMBER, Ptr::new(actor), &[form, cost.addr()]);
+            words ENTRY_POINT_NUMBER, actor, form, cost
         );
         x87_quiet(e.mem.f32(cost.addr()))
     })

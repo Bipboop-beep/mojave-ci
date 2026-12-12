@@ -799,6 +799,7 @@ fn constructor_destructors_and_factory() {
             .family(&magic::MAGIC)
             .goes_by_address(&[0x0045_cec0, 0x0048_3710])
             .goes_by_address(&[0x0040_1030])
+            .goes_by_address(&[0x0045_cec0, 0x0048_3710])
             .inputs(&[Input::Of(words)])
             .setup(|e, c| {
                 world(e);

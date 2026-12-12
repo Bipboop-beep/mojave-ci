@@ -13,6 +13,7 @@
 use super::{array, levels, FAMILY};
 use crate::ai;
 use engine_core::ptr::Ptr;
+use engine_core::typed::leaf;
 use engine_core::x87::{fistp_chop, x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
@@ -278,8 +279,13 @@ const ACTION_LIST: u32 = 0x60c;
 /// Empties the list at `011dfe14` (no words; `ECX` not read): while it is not empty (`008256d0`:
 /// both its words 0), its first item's slot 0x1c4 runs and the head is removed (`0063f7b0`).
 pub fn run_queued_list(e: &mut Engine) {
-    while e.mem.u32(QUEUED_LIST.wrapping_add(4)) != 0 || e.mem.u32(QUEUED_LIST) != 0 {
-        let item = e.mem.u32(QUEUED_LIST);
+    while !typed_call!(
+        leaf::FAMILY,
+        0x0082_56d0,
+        leaf::both_words_zero(e, QUEUED_LIST)
+    ) {
+        let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, QUEUED_LIST));
+        let item = e.mem.u32(slot);
         e.vcall(item, 0x1c4, &[]);
         typed_call!(
             crate::sky::FAMILY,

@@ -815,6 +815,14 @@ fn blackjack_create_diff() {
         0x0096_9b40,
         0x0096_9b80,
     ])
+    .goes_by_address(&[
+        0x0040_4eb0,
+        0x0040_4ee0,
+        0x0048_39c0,
+        0x004b_7210,
+        0x005a_6260,
+        0x0093_73f0,
+    ])
     .run()
     .assert_same();
 }

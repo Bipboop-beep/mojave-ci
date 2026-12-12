@@ -293,6 +293,7 @@ fn update_writes_the_value_into_the_member() {
         .family(&ANIMATION)
         .goes_by_address(SETTERS_AND_MAP)
         .translation_calls_plainly(SETTERS_AND_MAP)
+        .goes_by_address(&[0x00a8_8eb0])
         .inputs(&[
             Input::F32,
             Input::F32,

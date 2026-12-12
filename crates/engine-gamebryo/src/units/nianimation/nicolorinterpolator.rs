@@ -588,11 +588,11 @@ pub fn ni_color_interpolator_create_clone(e: &mut Engine, this: Ptr, cloning: u3
         .call(NI_ALLOCATE, &args![NI_COLOR_INTERPOLATOR_SIZE])
         .u32();
     if object == 0 {
-        ni_color_interpolator_copy_members(e, this, Ptr::new(0), cloning);
+        e.call(0x00a3_c0a0, &args![this, 0u32, cloning]);
         return Ptr::new(0);
     }
     construct_inline(e, object);
-    ni_color_interpolator_copy_members(e, this, Ptr::new(object), cloning);
+    e.call(0x00a3_c0a0, &args![this, object, cloning]);
     Ptr::new(object)
 }
 

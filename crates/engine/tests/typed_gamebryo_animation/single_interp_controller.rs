@@ -287,6 +287,7 @@ fn save_binary_saves_the_interpolator_link() {
         0x00a3_9010,
         single_interp_controller::save_binary(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x00c2_7120])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.register(INTERP_CONTROLLER_SAVE_BINARY, |_, _| Ret::default());

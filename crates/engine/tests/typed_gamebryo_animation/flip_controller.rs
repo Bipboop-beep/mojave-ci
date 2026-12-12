@@ -459,6 +459,7 @@ fn animation_flip_save_binary() {
         flip_controller::save_binary(Ptr<_>, Ptr<_>)
     ))
     .family(&animation::ANIMATION)
+    .goes_by_address(&[0x00c2_7120])
     .inputs(&[
         Input::Of(&[0, 3, 0xffff_ffff]),
         Input::Of(&[0, 1, 2, 3]),

@@ -110,6 +110,13 @@ mod collision_box {
             0x0062_0b80,
             0x0068_15c0,
         ])
+        .goes_by_address(&[
+            0x0044_ddc0,
+            0x0045_8b20,
+            0x004a_3e00,
+            0x0062_0b80,
+            0x0068_15c0,
+        ])
         .inputs(&[Input::Of(&[0u32, 1, 2, 3, 4])])
         .local_at(SET_POSITION, 1, 16)
         .setup(|e, c| {

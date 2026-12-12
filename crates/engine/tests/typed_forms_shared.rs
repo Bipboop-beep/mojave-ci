@@ -1662,6 +1662,7 @@ fn fs_0055a270_constructs_the_member() {
 #[test]
 fn fs_0055a2b0_destroys_the_member() {
     Diff::new(entry!(0x0055_a2b0, fallout_shared::destruct_member_8(u32)))
+        .goes_by_address(&[0x0062_08d0])
         .cases()
         .setup(|e, _case| {
             e.register(0x0062_08d0, |e, a| {
@@ -1789,6 +1790,7 @@ fn fs_00564eb0_sets_bit_8000() {
 #[test]
 fn fs_00564f00_tests_extra_flag_2() {
     Diff::new(entry!(0x0056_4f00, fallout_shared::extra_flag_2(u32) -> bool))
+        .goes_by_address(&[0x0052_7080])
         .cases()
         .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
@@ -1839,6 +1841,7 @@ fn fs_00564f40_sets_extra_flag_2() {
         0x0056_4f40,
         fallout_shared::set_extra_flag_2(u32, u8)
     ))
+    .goes_by_address(&[0x0052_7080])
     .cases()
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
@@ -1857,6 +1860,7 @@ fn fs_00564f40_sets_extra_flag_2() {
 #[test]
 fn fs_00565090_tests_extra_flag_8() {
     Diff::new(entry!(0x0056_5090, fallout_shared::extra_flag_8(u32) -> bool))
+        .goes_by_address(&[0x0052_7080])
         .cases()
         .inputs(&[Input::Flag, Input::Of(&[0, 8, 0x10, 0xff])])
         .setup(|e, case| {
@@ -1890,6 +1894,7 @@ fn fs_005650d0_sets_extra_flag_8() {
         0x0056_50d0,
         fallout_shared::set_extra_flag_8(u32, u8)
     ))
+    .goes_by_address(&[0x0052_7080])
     .cases()
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
@@ -2689,6 +2694,7 @@ fn fs_005910d0_clears_the_items() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0059_1140])
+    .goes_by_address(&[0x0063_f7b0])
     .setup(|e, _| {
         f29_remove_head(e);
         e.register(0x0059_1140, |e, a| {
@@ -2920,6 +2926,7 @@ fn fs_005913b0_frees_the_files() {
     Diff::new(entry!(0x0059_13b0, fallout_shared::clear_music_files(u32)))
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_1030])
+        .goes_by_address(&[0x0063_f7b0])
         .setup(|e, _| {
             f29_remove_head(e);
             e.register(0x0040_1030, |e, a| {
@@ -3676,6 +3683,7 @@ fn fs_00590d20_copies_a_message() {
             0x0059_11d0,
             0x0086_cf00,
         ])
+        .goes_by_address(&[0x0063_9b40, 0x0068_0a70])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             // A failed item allocation leaves the null item's fields at 0 and 8.
@@ -3767,6 +3775,7 @@ fn fs_00590f40_compares_messages() {
             0x0059_0d00,
             0x0059_0ed0,
         ])
+        .goes_by_address(&[0x0063_9b40])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
         .setup(|e, case| {
             let scenario = case.word(0);

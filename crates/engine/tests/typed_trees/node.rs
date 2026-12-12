@@ -344,6 +344,7 @@ fn node_construct() {
         tree_node::construct(Ptr<_>, u32, u32) -> Ptr<_>
     ))
     .nodes()
+    .goes_by_address(&[0x0064_04b0])
     .inputs(CONSTRUCT)
     .setup(construct_setup)
     .expect_stops(construct_stops)

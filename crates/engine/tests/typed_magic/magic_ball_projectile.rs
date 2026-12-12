@@ -780,6 +780,7 @@ fn controller_setup_reuses_or_builds_one() {
             0x00c7_0c90,
         ])
         .goes_by_address(&[0x004b_ae00, 0x0062_22c0, 0x00c8_5c80])
+        .goes_by_address(&[0x004b_ae00, 0x0062_22c0, 0x00c8_5c80])
         .inputs(&[Input::Of(&[
             0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
         ])])

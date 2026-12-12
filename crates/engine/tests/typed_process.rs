@@ -760,16 +760,17 @@ const FORGET_CALLEES: [u32; 38] = [
     0x0088_1510,
     0x008c_4f10,
     0x0099_2920,
-    0x009b_4440,
+    0x0042_0ba0,
     0x009b_28a0,
 ];
 /// Where each callee's answer is.
 const FORGET_ANSWERS: u32 = LOG + 0x3c00;
 /// A slot that answers 0 (a non-actor's "is it an actor"), past the stand-in slots.
 const NOT_AN_ACTOR: u32 = 0x00ff_3000;
-/// The array slot the projectile's target getter empties when it is called (0: none), then the array's
+/// The array slot the projectile's target setter empties when it is called (0: none), then the array's
 /// first element and the address of the slot's level's tail (the next two words).
 const LEAVES_ITS_SLOT: u32 = LOG + 0x3e70;
+const PROJECTILE_TARGET: u32 = 0x100;
 
 fn forget_callee<const I: u32>(e: &mut Engine, a: &[u32]) -> Ret {
     log(e, 0x5000 | I, a.first().copied().unwrap_or(0));
@@ -790,10 +791,11 @@ fn forget_callees(e: &mut Engine) {
     each!(0 1 2 4 6 7 9 10 11 12 13 14 16 18 19 20 22 23 24 27 28 29 30 31 32 35 37);
     const PROJECTILE_HIT: u32 = 0x008d_8b80;
     e.register(PROJECTILE_HIT, |_, _| ret(0));
-    // The target getter takes the projectile out of the slot [`LEAVES_ITS_SLOT`] names,
+    // The target setter takes the projectile out of the slot [`LEAVES_ITS_SLOT`] names,
     // once, as the array's removal (`0096aa40`) does: the level's tail one lower, the element at the
     // new tail moved into the slot (unless the slot is that last one) and the new tail's slot emptied.
     e.register(FORGET_CALLEES[36], |e, a| {
+        e.mem.set_u32(a[0] + PROJECTILE_TARGET, a[1]);
         let slot = e.mem.u32(LEAVES_ITS_SLOT);
         if slot != 0 {
             let elements = e.mem.u32(LEAVES_ITS_SLOT + 4);
@@ -963,7 +965,13 @@ fn forget_world(e: &mut Engine, pattern: u32, answers: u32, which: u32) -> (u32,
     let reference = e.mem.u32(FORGET_ANSWERS + 4 * REFERENCE_ANSWER);
     e.mem.set_u32(other + REFERENCE_SLOT, reference);
     // The words around the one the clean-up clears in a non-actor (`009707f0`: +0xfc).
-    words(e, other + 0xf8, &[0x1111, 0x2222, 0x3333]);
+    words(e, other + 0xf8, &[0x1111, 0x2222]);
+    let attached = if pattern & 16 != 0 {
+        target
+    } else {
+        e.mem.u32(FORGET_ANSWERS + 4 * 36)
+    };
+    e.mem.set_u32(other + PROJECTILE_TARGET, attached);
     // A non-actor: its slot 0x100 (is it an actor) answers 0 whatever its other slots answer.
     let vt = e.mem.u32(other);
     e.mem.set_u32(vt + 0x100, NOT_AN_ACTOR);
@@ -1057,6 +1065,7 @@ fn process_null_out_target_ref() {
     // interrupt package test the AI family's package getters ask: translated on both sides.
     .goes_by_address(&[0x0040_3d30, 0x0067_8610])
     .ignore_calls(FORGET_IN_PLACE)
+    .goes_by_address(&[0x005e_3fa0])
     .max_cases(320)
     .inputs(&inputs)
     .setup(|e, case| {
@@ -1387,15 +1396,11 @@ fn process_update_process_lists() {
         .common()
         .goes_by_address(&[0x0086_7d60])
         // The frame time, the setting's value, the held-back byte, the clock and `_ftol2`,
-        // `_isnan` and `_finite` (the clock's setter): one-load bodies and maths done in place. The player's
-        // first action's kind and object and the queued list: the family's, done in place. The follower
+        // `_isnan` and `_finite` (the clock's setter): one-load bodies and maths done in place. The follower
         // barks' list node's item and next (`006815c0`, `00726070`): done in place there.
         .ignore_calls(&[
             0x0068_15c0,
             0x0072_6070,
-            0x0096_40b0,
-            0x0096_4060,
-            0x008d_1560,
             0x0084_d030,
             0x0043_d4d0,
             0x0052_5420,
@@ -1547,7 +1552,7 @@ fn process_run_queued_list() {
     // The queued list empty, of one item or of three (each answering its slot 0x1c4).
     Diff::new(entry!(0x008d_1560, update::run_queued_list()))
         .common()
-        .ignore_calls(&[0x0082_56d0, 0x0068_15c0])
+        .goes_by_address(&[0x0063_f7b0])
         .inputs(&[Input::Of(&[0, 1, 3])])
         .setup(|e, case| {
             stand_ins(e);
@@ -1605,6 +1610,7 @@ fn process_update_barks() {
     Diff::new(entry!(0x008d_5bc0, update::update_barks()))
         .common()
         .ignore_calls(&[0x0068_15c0, 0x0072_6070])
+        .goes_by_address(&[0x0063_f7b0])
         .inputs(&[
             Input::Of(&[0, 100, 1000]),
             Input::Flag,

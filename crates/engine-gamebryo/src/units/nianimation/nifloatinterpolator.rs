@@ -246,7 +246,7 @@ pub fn ni_float_interpolator_create_clone(e: &mut Engine, this: Ptr, cloning: u3
         .call(NI_ALLOCATE, &args![NI_FLOAT_INTERPOLATOR_SIZE])
         .u32();
     if object == 0 {
-        ni_float_interpolator_copy_members(e, this, Ptr::new(0), cloning);
+        e.call(0x00a3_c780, &args![this, 0u32, cloning]);
         return Ptr::new(0);
     }
     e.call(KEY_BASED_CONSTRUCT, &args![object]);
@@ -256,7 +256,7 @@ pub fn ni_float_interpolator_create_clone(e: &mut Engine, this: Ptr, cloning: u3
         .set_u32(object.wrapping_add(VALUE), x87_quiet_bits(invalid));
     e.mem.set_u32(object.wrapping_add(FLOAT_DATA), 0);
     e.mem.set_u32(object.wrapping_add(LAST_INDEX), 0);
-    ni_float_interpolator_copy_members(e, this, Ptr::new(object), cloning);
+    e.call(0x00a3_c780, &args![this, object, cloning]);
     Ptr::new(object)
 }
 

@@ -825,6 +825,13 @@ mod controller_area {
                 0x0062_0b80,
                 0x0068_15c0,
             ])
+            .goes_by_address(&[
+                0x0044_ddc0,
+                0x0045_8b20,
+                0x004a_3e00,
+                0x0062_0b80,
+                0x0068_15c0,
+            ])
             .inputs(&[Input::Of(&[0, 1, 2, 3])])
             .control_words(&ROUNDING_BY_THREAD)
             .local_at(SET_BOX_POSITION, 1, 16)
@@ -2059,6 +2066,7 @@ mod controller_area {
             cc::bhk_character_controller_move_as_projectile(Ctl, f32)
         ))
         .hk()
+        .goes_by_address(&[0x00a2_9680])
         .goes_by_address(&[0x00a2_9680])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::F32])
         .setup(|e, c| {

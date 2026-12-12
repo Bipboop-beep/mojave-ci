@@ -451,7 +451,7 @@ pub fn ni_transform_interpolator_create_clone(
     } else {
         0
     };
-    fn_00a40360(e, this, Ptr::new(clone), cloning_process);
+    e.call(0x00a4_0360, &args![this, clone, cloning_process]);
     Ptr::new(clone)
 }
 
@@ -772,7 +772,7 @@ pub fn ni_transform_interpolator_get_sequence_interpolator(
         e.call(DATA_GET_SEQUENCE_DATA, &args![data, begin, end, slot]);
         let sequence_data = e.mem.u32(slot.addr());
         let target = Ptr::<NiTransformInterpolator>::new(interpolator);
-        fn_00a3f930(e, target, sequence_data);
+        e.call(0x00a3_f930, &args![target, sequence_data]);
         e.set(target, NiTransformInterpolator::m_usLastRotIdx, 0);
         e.set(target, NiTransformInterpolator::m_usLastTransIdx, 0);
         e.set(target, NiTransformInterpolator::m_usLastScaleIdx, 0);

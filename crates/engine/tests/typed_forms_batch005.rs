@@ -1329,11 +1329,9 @@ fn equip_type_generate_default_menu_icons() {
 
 // ---- bgs_entry_point ----------------------------------------------------------------------
 
-/// The entry point table's word at entry 5, the function argument counts and the function
-/// table, as the translation's tests lay them out.
-const ENTRY_POINT_TABLE: u32 = 0x0119_6ee0;
-const FUNCTION_ARGUMENT_COUNTS: u32 = 0x0119_7400;
-const FUNCTION_TABLE: u32 = 0x0119_7390;
+#[path = "typed_forms/entry_point.rs"]
+mod entry_point;
+use entry_point::{FUNCTION_ARGUMENT_COUNTS, FUNCTION_TABLE};
 
 #[test]
 fn entry_point_function_argument_count() {
@@ -1388,49 +1386,6 @@ fn entry_site_handler(_: &mut Engine, a: &[u32]) -> Option<u32> {
     ENTRY_SITE_ANSWER.with(std::cell::Cell::get)
 }
 
-/// The world of `HandleEntryPoint`: entry point 5 with 2 filters and function type 1 of 1
-/// argument, a perk entry list for the actor, and the vtable slots' stand-ins.
-fn entry_point_world(e: &mut Engine, conditions: bool) -> u32 {
-    e.map(0x011d_ea3c, 4);
-    e.map(ENTRY_POINT_TABLE, 0x100);
-    e.mem.set_u32(ENTRY_POINT_TABLE + 0x50, 0x0105_0000);
-    e.mem.set_u8(ENTRY_POINT_TABLE + 0x54, 2);
-    e.mem.set_u8(ENTRY_POINT_TABLE + 0x5c, 1);
-    e.map(FUNCTION_ARGUMENT_COUNTS, 0x10);
-    e.mem.set_u8(FUNCTION_ARGUMENT_COUNTS + 4, 1);
-    e.map(FUNCTION_TABLE, 0x30);
-    e.mem.set_u32(FUNCTION_TABLE + 0x18, 0x0650_0000);
-    e.register_double(0x0650_0000, |e, a| {
-        assert_eq!(e.mem.u32(a[3]), 0x77);
-        Ret::default()
-    });
-    e.register(0x0068_15c0, |_, a| a[0].into_ret());
-    e.register(0x0072_6070, |e, a| e.mem.u32(a[0] + 4).into_ret());
-    e.register(0x0056_6950, |_, _| false.into_ret());
-    e.register(0x005b_5e40, |_, _| Ret::default());
-    let perk_vtable = e.mem.alloc(12);
-    for (slot, target) in [(0u32, 0x0650_0100u32), (4, 0x0650_0104), (8, 0x0650_0108)] {
-        e.mem.set_u32(perk_vtable + slot, target);
-    }
-    e.register_double(0x0650_0100, move |e, a| {
-        assert_eq!(a[1], 2);
-        assert_eq!(e.mem.u32(a[2] + 4), 0x66);
-        conditions.into_ret()
-    });
-    e.register(0x0650_0104, |_, _| 2u32.into_ret());
-    e.register(0x0650_0108, |_, _| 0x99u32.into_ret());
-    let perk = e.mem.alloc(4);
-    e.mem.set_u32(perk, perk_vtable);
-    let list = e.mem.alloc(8);
-    e.mem.set_u32(list, perk);
-    let actor_vtable = e.mem.alloc(0x4b0);
-    e.mem.set_u32(actor_vtable + 0x4ac, 0x0650_0200);
-    e.register_double(0x0650_0200, move |_, _| list.into_ret());
-    let actor = e.mem.alloc(4);
-    e.mem.set_u32(actor, actor_vtable);
-    actor
-}
-
 #[test]
 fn entry_point_handle_entry_point() {
     use engine_core::abi::AbiFn;
@@ -1443,7 +1398,14 @@ fn entry_point_handle_entry_point() {
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[0x77, 0])])
     .setup(|e, case| {
         let conditions = case.word(0) % 2 == 0;
-        let actor = entry_point_world(e, conditions);
+        e.map(0x011d_ea3c, 4);
+        e.register(0x0068_15c0, |_, a| a[0].into_ret());
+        e.register(0x0072_6070, |e, a| e.mem.u32(a[0] + 4).into_ret());
+        e.register(0x0056_6950, |_, _| false.into_ret());
+        let actor = entry_point::actor(e, 5, 0x66, conditions, |e, a| {
+            assert_eq!(e.mem.u32(a[3]), 0x77);
+            Ret::default()
+        });
         match case.word(0) {
             3 | 4 => {
                 // A teammate: the actor test passes. Case 4 has JIP's switch on with an

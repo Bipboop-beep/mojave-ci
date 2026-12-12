@@ -910,6 +910,7 @@ fn main_global_wrappers() {
     Diff::new(entry!(0x0086bf10, unit::fn_0086bf10(Ptr, u32) -> Ptr))
         .family(&main_unit::MAIN)
         .goes_by_address(&[0x0040_1030])
+        .goes_by_address(&[0x0070_0650])
         .inputs(&[Input::Of(&[0]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             world(e);
@@ -1720,6 +1721,9 @@ fn main_world(e: &mut Engine) {
 /// The addresses `run_main` reaches with `typed_call!`: the family's direct branch is covered by
 /// its own tests, so these go by address in `main`'s test, where the old stubs stay.
 const RUN_MAIN_TYPED: &[u32] = &[
+    0x004f_b090,
+    0x0052_6eb0,
+    0x0070_05d0,
     0x0086_bde0,
     0x0086_bcd0,
     0x0086_bcc0,
@@ -2219,6 +2223,7 @@ fn idle_init_tes() {
                 0x00b0_0df0,
             ])
             .goes_by_address(&[0x0043_d4d0])
+            .goes_by_address(&[0x0052_6e10])
             .inputs(&[Input::Word])
             .goes_by_address(&[
                 0x0086_d470,
@@ -2343,6 +2348,7 @@ fn idle_init_scene_graph() {
             0x00a5_ecb0,
             0x00b4_f5c0,
         ])
+        .goes_by_address(&[0x00c4_6970])
         .setup(|e, _| {
             world(e);
             e.mem.set_u32(ANSWER, 0);
@@ -2952,6 +2958,7 @@ fn idle_frame_update() {
                 0x00c5_2020,
             ])
             .goes_by_address(&[0x0071_3d80])
+            .goes_by_address(&[0x008c_78c0, 0x008c_7990, 0x008c_80e0])
             .setup(move |e, _| {
                 world(e);
                 e.mem.set_u32(ANSWER, 0);
@@ -4567,6 +4574,7 @@ fn main_p2_world_pass() {
             0x00b9_7e30,
             0x00b9_8380,
         ])
+        .goes_by_address(&[0x004f_b0b0])
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .max_cases(8)
         .setup(|e, c| {
@@ -5202,6 +5210,7 @@ fn misc_018_screenshot() {
             0x0085_6350,
             0x00aa_13e0,
         ])
+        .goes_by_address(&[0x00a7_c190, 0x00a7_cca0])
         .inputs(&[Input::Flag])
         .setup(|e, _| {
             m18_screen_world(e);
@@ -5222,6 +5231,7 @@ fn misc_018_screenshot() {
             0x0085_6350,
             0x00aa_13e0,
         ])
+        .goes_by_address(&[0x00a7_c190, 0x00a7_cca0])
         .inputs(&[Input::Flag])
         .setup(|e, _| {
             m18_screen_world(e);

@@ -741,6 +741,7 @@ fn av_0066fe40_construct_actor_value_info() {
         actorvalue::fn_0066fe40(u32, u32, u32) -> u32
     ))
     .goes_by_address(&[0x0048_2c50])
+    .goes_by_address(&[0x0043_8390])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .goes_by_address(&[0x0066_fdf0, 0x0048_3370, 0x0048_5c10])
     .local_at(0x0040_6d00, 0, 0x64)
@@ -842,6 +843,7 @@ fn av_0067_01a0_info_load() {
         actorvalue::actor_value_info_load(u32, u32) -> bool
     ))
     .goes_by_address(&[0x0048_7050])
+    .goes_by_address(&[0x0043_8390])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .goes_by_address(&[0x0048_5110, 0x0048_4ab0])
     .local_at(0x0047_2890, 1, 0x10)

@@ -266,7 +266,7 @@ pub fn ni_point3_interpolator_create_clone(
         e.call(KEY_BASED_CONSTRUCT, &args![object]);
         init_members(e, object);
     }
-    fn_00a499a0(e, this, Ptr::new(object), cloning);
+    e.call(0x00a4_99a0, &args![this, object, cloning]);
     Ptr::new(object)
 }
 

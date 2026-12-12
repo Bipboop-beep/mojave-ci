@@ -444,6 +444,7 @@ fn is_equal_compares_data_interpolators_and_weights() {
         geom_morpher::is_equal(Ptr<_>, Ptr<_>) -> bool
     ))
     .family(&ANIMATION)
+    .goes_by_address(&[0x00c2_83f0])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -781,6 +782,7 @@ fn save_binary_writes_the_flags_data_and_items() {
         geom_morpher::save_binary(Ptr<_>, Ptr<_>)
     ))
     .family(&ANIMATION)
+    .goes_by_address(&[0x00c2_7120])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         e.register_double(0x00c2_7120, |_, _| Ret::default());

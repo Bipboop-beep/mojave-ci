@@ -24,6 +24,7 @@ const ODD_WORDS: [u32; 4] = [0xff7f_ffff, 0x7f80_0001, 0x7fc1_2345, 0x3f80_0000]
 #[test]
 fn save_binary_writes_translation_rotation_and_scale() {
     Diff::new(entry!(0x00a3_8b60, quat_transform::save_binary(Ptr, Ptr)))
+        .goes_by_address(&[0x00a6_e4a0])
         .inputs(&[
             Input::Of(&ODD_WORDS),
             Input::Of(&[0, 3, 0xffff_fffd]),
