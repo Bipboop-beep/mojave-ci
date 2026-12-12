@@ -1112,6 +1112,7 @@ mod tests {
                 (OARCHIVE_WRITE32, vec![archive[index], 0]),
                 (OARCHIVE_WRITE32, vec![archive[index], 0]),
                 (OARCHIVE_DESTRUCT, vec![archive[index]]),
+                (0x00d4_6d50, vec![class_record]),
             ]);
         }
         expected.extend([

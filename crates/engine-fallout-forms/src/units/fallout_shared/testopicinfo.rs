@@ -2727,6 +2727,7 @@ mod b027_tests {
         assert_eq!(
             tail,
             vec![
+                (0x0061_ceb0, vec![info]),
                 (LIST_DESTRUCT, vec![info + 0x30]),
                 (STRING_DESTRUCT, vec![info + 0x28]),
                 (CONDITIONS_DESTRUCT, vec![info + 0x18]),

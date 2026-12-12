@@ -14563,6 +14563,7 @@ mod tests {
         assert_eq!(
             log,
             vec![
+                (0x0054_09b0, vec![map]),
                 (MAP_REMOVE_ALL, vec![map]),
                 (MAP_REMOVE_ALL, vec![map]),
                 (RELEASE_BLOCK, vec![table])
@@ -14573,7 +14574,13 @@ mod tests {
         e.call(0x0054_07d0, &args![map, 1u32]);
         assert_eq!(
             called(&mut e),
-            vec![MAP_REMOVE_ALL, MAP_REMOVE_ALL, RELEASE_BLOCK, DEALLOCATE]
+            vec![
+                0x0054_09b0,
+                MAP_REMOVE_ALL,
+                MAP_REMOVE_ALL,
+                RELEASE_BLOCK,
+                DEALLOCATE
+            ]
         );
     }
 
@@ -14590,6 +14597,7 @@ mod tests {
         assert_eq!(
             end_log(&mut e),
             vec![
+                (0x0054_0a10, vec![map]),
                 (MAP_REMOVE_ALL, vec![map]),
                 (RELEASE_BLOCK, vec![0x4444]),
                 (DEALLOCATE, vec![map])
@@ -14598,7 +14606,10 @@ mod tests {
         assert_eq!(e.mem.u32(map), MAP_BASE_VTABLE);
         start_log(&mut e);
         e.call(0x0054_0aa0, &args![map, 0u32]);
-        assert_eq!(called(&mut e), vec![MAP_REMOVE_ALL, RELEASE_BLOCK]);
+        assert_eq!(
+            called(&mut e),
+            vec![0x0054_0a10, MAP_REMOVE_ALL, RELEASE_BLOCK]
+        );
     }
 
     #[test]
@@ -14635,10 +14646,10 @@ mod tests {
         // Its deleting destructor frees the block when bit 0 is set.
         start_log(&mut e);
         assert_eq!(e.call(0x0054_0a40, &args![array, 1u32]).u32(), array);
-        assert_eq!(called(&mut e), vec![RELEASE_TABLE, DEALLOCATE]);
+        assert_eq!(called(&mut e), vec![0x0054_0800, RELEASE_TABLE, DEALLOCATE]);
         start_log(&mut e);
         e.call(0x0054_0a40, &args![array, 0u32]);
-        assert_eq!(called(&mut e), vec![RELEASE_TABLE]);
+        assert_eq!(called(&mut e), vec![0x0054_0800, RELEASE_TABLE]);
         // The primitive array's goes through `00537ce0` (the same body).
         start_log(&mut e);
         e.call(0x0054_0a70, &args![array, 3u32]);

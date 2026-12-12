@@ -64,7 +64,7 @@ const FORM_SET_DISABLED: u32 = 0x0048_4af0;
 const SAVE_DATA: u32 = 0x0048_4ce0;
 const LOAD_DATA: u32 = 0x0048_4d00;
 const SAVE_LOAD_MANAGER: u32 = 0x011d_e45c;
-const SAVE_VERSION: u32 = 0x008d_f040;
+const SAVE_VERSION: u32 = super::SAVE_VERSION;
 const SAVE_WORD: u32 = 0x0085_79b0;
 const LOAD_WORD: u32 = 0x0085_79e0;
 const SAVE_LOAD_FLAG: u32 = 0x0047_c850;
@@ -541,7 +541,7 @@ fn destructor_releases_the_sound_and_the_light() {
 #[test]
 fn save_size_counts_the_fields() {
     Diff::new(entry!(0x0081_1070, projectile::fn_00811070(Ptr, u32) -> u16))
-        .goes_by_address(&[0x008d_f040])
+        .goes_by_address(&[super::SAVE_VERSION])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Word])
         .setup(|e, case| {
             e.map(0x011d_e000, 0x1000);
@@ -562,7 +562,7 @@ fn save_size_counts_the_fields() {
 fn save_writes_the_fields_in_order() {
     Diff::new(entry!(0x0081_1110, projectile::fn_00811110(Ptr, u32)))
         .goes_by_address(&[0x0048_4ce0])
-        .goes_by_address(&[0x008d_f040])
+        .goes_by_address(&[super::SAVE_VERSION])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, case| {
             e.map(0x011d_e000, 0x1000);
@@ -589,7 +589,7 @@ fn save_writes_the_fields_in_order() {
 fn load_reads_the_fields_in_order() {
     Diff::new(entry!(0x0081_11e0, projectile::fn_008111e0(Ptr, u32, u32)))
         .goes_by_address(&[0x0040_1460, 0x0048_4d00])
-        .goes_by_address(&[0x008d_f040])
+        .goes_by_address(&[super::SAVE_VERSION])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, case| {
             e.map(0x011d_e000, 0x1000);

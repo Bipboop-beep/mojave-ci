@@ -266,8 +266,16 @@ fn script(e: &mut Engine, objects: &[u32], flags: u32) -> u32 {
     e.mem.set_u8(s + 4, 0x11);
     e.mem.set_u32(s + 8, flags);
     e.mem.set_u32(s + 0x1c, objects.len() as u32);
-    let l = list(e, objects);
-    e.mem.set_u32(s + 0x44, l);
+    const REFERENCES: u32 = 0x44;
+    if let Some((&first, remaining)) = objects.split_first() {
+        let next = if remaining.is_empty() {
+            0
+        } else {
+            list(e, remaining)
+        };
+        e.mem.set_u32(s + REFERENCES, first);
+        e.mem.set_u32(s + REFERENCES + 4, next);
+    }
     s
 }
 
@@ -1089,6 +1097,7 @@ fn scripts_read_operand() {
     // A reference's script variables, the cell references' (typed_cell_refs.rs).
     .goes_by_address(&[0x0056_73e0])
     .goes_by_address(&[FORM_TYPE_OF, FORM_FLAG_BIT_3])
+    .goes_by_address(&[0x0044_59e0])
     .inputs(&[
         Input::Of(operands),
         Input::Flag,
@@ -1602,6 +1611,7 @@ fn script_commands_p4_target_commands() {
     Diff::new(entry!(0x005c_9790, commands::a::fn_005c9790(commands::ScriptArgs) -> bool))
         .goes_by_address(&[0x008d_8520])
         .goes_by_address(&[0x0041_9dc0, 0x0056_4db0, 0x008b_3cd0, 0x00ec_43fb])
+        .goes_by_address(&[0x005d_43c0])
         .inputs(&[Input::Flag, Input::Flag, Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             let (actor, idle, target) = c4_target_world(e);
@@ -1614,7 +1624,7 @@ fn script_commands_p4_target_commands() {
         .assert_same();
     Diff::new(entry!(0x005c_98e0, commands::a::fn_005c98e0(commands::ScriptArgs) -> bool))
         .goes_by_address(&[0x008d_8520])
-        .goes_by_address(&[0x0041_9dc0, 0x008b_3d30, 0x00ec_43fb])
+        .goes_by_address(&[0x0041_9dc0, 0x008b_3d30, 0x00ec_43fb, 0x005d_43c0])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             let (actor, idle, _) = c4_target_world(e);
@@ -3731,6 +3741,7 @@ fn scripts_runner_reports_an_error() {
         run_manager::report_error(Ptr<_>, Ptr<_>, u32, run_manager::VarArgs)
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0046_4f30])
     .inputs(&[Input::Of(&[0, 1]), Input::Word, Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let this = e.mem.alloc(0x20);
@@ -4541,6 +4552,7 @@ fn scripts_condition_saves_every_item() {
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_1460, 0x0041_3f40, 0x0048_5990])
+        .goes_by_address(&[0x0040_1500])
         .inputs(&[Input::Of(&[0, 1, 3])])
         .setup(|e, case| {
             e.register(0x0041_3f40, |_, a| (a[0] + 8).into_ret());
@@ -4982,6 +4994,7 @@ fn scripts_condition_item_saves_a_swapped_copy() {
             0x0048_5990,
             0x0068_1110,
         ])
+        .goes_by_address(&[0x0040_1500])
         .inputs(&[Input::Of(&[0, 4]), Input::Of(&[0, 1, 3]), Input::Flag])
         .setup(|e, case| {
             e.register(0x0040_1460, real_copy);
@@ -5258,6 +5271,7 @@ fn scripts_stage_item_load_reads_each_chunk_kind() {
         0x0041_4220,
         0x005e_28b0,
     ])
+    .goes_by_address(&[0x0046_7bb0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), Input::Flag])
     .setup(|e, case| {
         let kind = case.word(0);
@@ -5311,6 +5325,7 @@ fn scripts_stage_item_init_item_resolves_after_the_script() {
         0x0048_d150,
         0x0093_73f0,
     ])
+    .goes_by_address(&[0x0057_bd60])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 2, 3])])
     .setup(|e, case| {
         let item = e.mem.alloc(0x74);
@@ -5562,6 +5577,7 @@ fn scripts_quest_init_item_runs_the_components() {
             0x0087_ce80,
             0x0096_a2d0,
         ])
+        .goes_by_address(&[0x005f_5760])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             let quest = quest_world(e, 0x7400_0048);
@@ -5622,6 +5638,7 @@ fn scripts_quest_saves_its_components_and_lists() {
             0x0048_5680,
             0x0048_5e20,
         ])
+        .goes_by_address(&[0x0040_1500, 0x005f_5760])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let quest = quest_world(e, 0x7400_0048);
@@ -5701,6 +5718,7 @@ fn scripts_quest_load_reads_each_chunk_kind() {
         0x007d_6bb0,
         0x0096_a2d0,
     ])
+    .goes_by_address(&[0x0046_7bb0, 0x005f_5760, 0x006e_cd40])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]),
         Input::Flag,
@@ -6438,6 +6456,7 @@ fn scripts_show_message_builds_the_text_and_shows_it() {
         0x0068_2320,
         0x0082_5c00,
     ])
+    .goes_by_address(&[0x0046_4f30])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -6918,6 +6937,7 @@ fn scripts_say_to_says_or_runs_the_line() {
         0x0093_4250,
         0x0094_df60,
     ])
+    .goes_by_address(&[0x0057_bd60])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
     .setup(|e, case| {
         let mode = case.word(0);

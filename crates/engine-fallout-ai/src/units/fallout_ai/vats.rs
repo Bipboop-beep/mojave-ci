@@ -4668,7 +4668,7 @@ mod tests {
         e.call_log = Some(vec![]);
         fn_009c7240(&mut e, this);
         assert_eq!(e.global::<u8>(PLAYING_BACK_FLAG), 0);
-        assert!(e.call_log.as_ref().unwrap().is_empty());
+        assert_eq!(e.call_log.unwrap(), [(0x009c_86a0, vec![0])]);
     }
 
     #[test]

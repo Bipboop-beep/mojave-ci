@@ -114,7 +114,7 @@ fn save_size() {
         0x0081_ad00,
         fog_projectile::save_size(Ptr, u32) -> u16
     ))
-    .goes_by_address(&[0x008d_f040])
+    .goes_by_address(&[super::SAVE_VERSION])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Word])
     .setup(|e, c| {
         e.mem.map(BLOCK, 0x1000);
@@ -122,7 +122,7 @@ fn save_size() {
         e.mem.set_u32(SAVE_GAME_ADDR, 0x3000);
         e.register_double(0x0081_e830, |_, _| ret(0x1234_0100));
         let version = if c.word(1) != 0 { 0x71 } else { 0x70 };
-        e.register_double(0x008d_f040, move |_, _| ret(version));
+        e.register_double(super::SAVE_VERSION, move |_, _| ret(version));
         let this = BLOCK + c.word(0) * 0x100;
         e.mem
             .set_u32(this + 0xb4, if c.word(2) != 0 { 1 } else { 0 });

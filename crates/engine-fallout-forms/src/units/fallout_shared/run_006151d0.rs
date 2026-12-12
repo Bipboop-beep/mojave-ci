@@ -542,6 +542,7 @@ mod b022_tests {
             assert_eq!(e.call(0x0061_5480, &[object, flags]).u32(), object);
             let log = e.call_log.take().unwrap();
             let mut expected = vec![
+                (0x0061_54b0, vec![object]),
                 (0x0048_3710, vec![object]),
                 (0x0047_a1a0, vec![object + 0x30]),
                 (0x0040_2c40, vec![object + 0x24]),

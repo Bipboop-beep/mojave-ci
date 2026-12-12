@@ -21,7 +21,6 @@ const FILE_FINDER: u32 = 0x00af_df20;
 const WARN: u32 = 0x005b_5e40;
 const TEXTURES_CONSTRUCT: u32 = 0x00b0_2e20;
 const TEXTURES_DESTRUCT: u32 = 0x00b0_2e80;
-const SET_LEAF_LOD_METHOD: u32 = 0x0098_4f60;
 const STRING_COPY: u32 = 0x0040_6d30;
 const STRING_APPEND: u32 = 0x0040_6d50;
 
@@ -487,7 +486,6 @@ pub(super) fn tree_files(e: &mut Engine, loading: Loading, leaf_maps: u32, sizes
         e,
         &[
             (TEXTURES_DESTRUCT, 1),
-            (SET_LEAF_LOD_METHOD, 2),
             (WARN, 2),
             (SPEED_TREE_DESTRUCT, 1),
             (0x00fd_f05c, 1),
@@ -533,6 +531,7 @@ fn init_from_base() {
     ))
     .manager()
     .speed_trees()
+    .goes_by_address(&[0x0043_b1d0])
     .inputs(&[
         Input::Of(&[7, 0, 1, 2, 3, 4, 5, 6]),
         Input::Of(&[2, 3, 4, 6, 7]),

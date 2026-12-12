@@ -709,6 +709,7 @@ fn facegen_model_files_precache_geometry() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0043_c4b0])
     .inputs(&[
         // No object, no geometry, no data, a geometry that declines, one without a shader, all.
         Input::Of(&[0, 1, 2, 3, 4, 5]),

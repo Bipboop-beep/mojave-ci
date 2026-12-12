@@ -835,14 +835,16 @@ mod b020_tests {
             (0x0048_3630, vec![p]),
         ];
         assert_eq!(calls(&mut e, 0x005f_c760), body);
+        let mut deleting = vec![(0x005f_c760, vec![p])];
+        deleting.extend(body);
         e.call_log = Some(vec![]);
         assert_eq!(e.call(0x005f_c730, &args![p, 1u32]).u32(), p);
-        let mut freed = body.clone();
+        let mut freed = deleting.clone();
         freed.push((FREE, vec![p]));
         assert_eq!(calls(&mut e, 0x005f_c730), freed);
         e.call_log = Some(vec![]);
         e.call(0x005f_c730, &args![p, 0u32]);
-        assert_eq!(calls(&mut e, 0x005f_c730), body);
+        assert_eq!(calls(&mut e, 0x005f_c730), deleting);
     }
 
     #[test]
@@ -928,14 +930,16 @@ mod b020_tests {
             (0x0040_37d0, vec![r]),
         ];
         assert_eq!(calls(&mut e, 0x005f_c900), body);
+        let mut deleting = vec![(0x005f_c900, vec![r])];
+        deleting.extend(body);
         e.call_log = Some(vec![]);
         assert_eq!(e.call(0x005f_c8d0, &args![r, 3u32]).u32(), r);
-        let mut freed = body.clone();
+        let mut freed = deleting.clone();
         freed.push((FREE, vec![r]));
         assert_eq!(calls(&mut e, 0x005f_c8d0), freed);
         e.call_log = Some(vec![]);
         e.call(0x005f_c8d0, &args![r, 2u32]);
-        assert_eq!(calls(&mut e, 0x005f_c8d0), body);
+        assert_eq!(calls(&mut e, 0x005f_c8d0), deleting);
     }
 
     #[test]

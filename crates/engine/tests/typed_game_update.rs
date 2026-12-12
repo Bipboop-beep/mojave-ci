@@ -162,6 +162,7 @@ const OTHER_FAMILIES: &[u32] = &[
     0x0043_8220,
     0x0045_0fd0,
     0x004a_0ea0,
+    0x0047_7ba0,
 ];
 
 fn ret(eax: u32) -> Ret {

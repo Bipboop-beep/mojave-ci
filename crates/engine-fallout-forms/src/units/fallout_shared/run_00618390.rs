@@ -787,7 +787,11 @@ mod b020_tests {
         assert_eq!(e.call(0x0061_8890, &args![0x5000u32, 0u32]).u32(), 0x5000);
         assert_eq!(
             calls(&mut e, 0x0061_8890),
-            vec![(0x0061_bf50, vec![0x501c]), (0x0061_bcf0, vec![0x5004])]
+            vec![
+                (0x0061_88c0, vec![0x5000]),
+                (0x0061_bf50, vec![0x501c]),
+                (0x0061_bcf0, vec![0x5004])
+            ]
         );
         e.call_log = Some(vec![]);
         e.call(0x0061_8890, &args![0x5000u32, 1u32]);

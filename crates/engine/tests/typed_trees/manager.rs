@@ -94,6 +94,7 @@ impl Managers for Diff {
 
 fn manager_families(d: Diff) -> Diff {
     d.family(&pathing::PATHING)
+        .goes_by_address(&[0x0045_1520])
         .family(&ai::AI)
         .family(&ai_queries::AI_QUERIES)
         .family(&save::SAVE)
@@ -259,7 +260,8 @@ fn model(e: &mut Engine, references: u32, seed: u32) -> u32 {
 }
 
 /// The sizes the constructor asks for: the material, the alpha property, the flags and the map.
-const CONSTRUCTOR_BLOCKS: &[u32] = &[0, 0x4c, 0x1c, 0x10, 0x40];
+const ALPHA_SIZE: u32 = 0x1c;
+const CONSTRUCTOR_BLOCKS: &[u32] = &[0, 0x4c, ALPHA_SIZE, 0x10, 0x40];
 
 /// What the background-loaded tree map's constructor calls by address in its translation and the
 /// lock-free maps' native code does in place.
@@ -282,7 +284,7 @@ fn construct_world(e: &mut Engine, refused: u32, full_lod: u32, scale: u32) {
         }
         Ret::default()
     });
-    for setter in [0x0043_93c0, 0x0043_93e0, 0x0094_db80, 0x0049_ed90] {
+    for setter in [0x0043_93c0, 0x0043_93e0, 0x0049_ed90] {
         stand_in(e, setter, 2, |_, _| Ret::default());
     }
     // `TlsAlloc`, for the background-loaded tree map's interfaces.
@@ -297,6 +299,8 @@ fn manager_construct() {
     ))
     .manager()
     .ignore_calls(LOCK_FREE_IN_PLACE)
+    // The test reference setter still writes to the missing property.
+    .expect_stops(|case| case.word(0) == ALPHA_SIZE)
     .inputs(&[
         Input::Of(CONSTRUCTOR_BLOCKS),
         Input::Of(&[0x0101_0100, 0x0101_0101, 2]),
@@ -313,6 +317,22 @@ fn manager_construct() {
 #[test]
 fn manager_construct_reaches() {
     for (&refused, missing) in CONSTRUCTOR_BLOCKS.iter().zip([0, 8, 0xc, 0x10, 0x1c]) {
+        if refused == ALPHA_SIZE {
+            let mut e = Engine::new_untyped_for_test();
+            construct_world(&mut e, refused, 2, 0x0100_0001);
+            let manager = dirty(&mut e, 0x20);
+            e.call_log = Some(Vec::new());
+            let stopped = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                e.call(0x0066_4440, &[manager])
+            }));
+            assert!(stopped.is_err());
+            assert_eq!(e.mem.u32(manager + missing), 0);
+            assert_eq!(
+                e.call_log.unwrap().last(),
+                Some(&(0x0094_db80, vec![0, 0x54]))
+            );
+            continue;
+        }
         let (e, words, result) = translated(0x0066_4440, |e| {
             construct_world(e, refused, 2, 0x0100_0001);
             vec![dirty(e, 0x20)]

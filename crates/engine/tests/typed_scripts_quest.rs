@@ -542,6 +542,7 @@ fn scripts_quest_destructor() {
             0x0068_0fe0,
         ])
         .goes_by_address(&[0x0063_f7b0])
+        .goes_by_address(&[0x005f_5760])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             let quest = quest_world(e);

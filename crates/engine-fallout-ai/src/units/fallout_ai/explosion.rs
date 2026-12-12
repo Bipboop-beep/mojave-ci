@@ -7808,8 +7808,10 @@ mod tests {
         fn_009b0920(&mut e, Ptr::new(0x1000), Ptr::new(0x3000));
 
         let calls = e.call_log.unwrap();
-        assert_eq!(calls.len(), 1);
-        assert_eq!(calls[0].0, 0x0041_81e0);
+        assert_eq!(
+            calls,
+            [(0x0041_81e0, vec![0x1000]), (0x009b_0bd0, vec![0x2000])]
+        );
     }
 
     #[test]

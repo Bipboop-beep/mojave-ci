@@ -94,6 +94,7 @@ mod tests_n042 {
         assert_eq!(
             log[1..],
             [
+                (0x004d_eb10, vec![0x5000]),
                 (0x00a7_b300, vec![0x5000]),
                 (DELETE_SIZED, vec![0x5000, 0x1c])
             ]

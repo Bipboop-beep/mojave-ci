@@ -5,6 +5,7 @@
 //! the actor's virtual slots, the additional-value getter, the allocator and the save game's
 //! accessors. The x87 steps run at the thread's precision on both sides.
 
+use super::SavedEffect;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_typed::magic::{self, shield_effect as shield};
@@ -77,7 +78,7 @@ fn world(e: &mut Engine, scenario: u32) -> (u32, u32) {
     e.register(0x00ec_43fb, |_, a| a[0].into_ret());
     e.register(0x0085_79b0, |_, _| Ret::default());
     e.register(0x0085_79e0, |_, _| Ret::default());
-    e.register(0x008d_f040, |_, _| 0x6eu32.into_ret());
+    e.register(super::SAVE_VERSION, |_, _| 0x6eu32.into_ret());
     for callee in [
         ACTOR_3B4_FN,
         ACTOR_39C_FN,
@@ -122,6 +123,7 @@ fn construct_copy_and_make() {
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0068_15c0, 0x0082_56d0])
         .goes_by_address(&[0x0040_1000, 0x0041_a250, 0x0082_5c00])
+        .goes_by_address(&[0x0067_3400])
         .inputs(&[])
         .setup(|e, _| {
             let (this, _) = world(e, 0);
@@ -255,25 +257,24 @@ fn save_size_save_and_load_by_version() {
             super::active_effect::save_game(e, version as u8);
             e.mem.set_u32(this + CASTER, 0);
             e.mem.set_u32(this + 0x24, 0);
-            e.register_double(0x008d_f040, move |_, _| version.into_ret());
+            e.register_double(super::SAVE_VERSION, move |_, _| version.into_ret());
             vec![this, 9]
         };
         Diff::new(entry!(0x0082_83a0, shield::shield_get_save_size(Ptr, u32) -> u16))
-            .family(&magic::MAGIC)
-            .goes_by_address(&[0x008d_f040])
+            .with_save_version()
             .inputs(&[])
             .setup(setup)
             .run()
             .assert_same();
         Diff::new(entry!(0x0082_83f0, shield::shield_save_game(Ptr, u32)))
-            .family(&magic::MAGIC)
+            .with_save_version()
             .goes_by_address(&[0x0082_5c00])
             .inputs(&[])
             .setup(setup)
             .run()
             .assert_same();
         Diff::new(entry!(0x0082_8430, shield::shield_load_game(Ptr, u32)))
-            .family(&magic::MAGIC)
+            .with_save_version()
             .inputs(&[])
             .setup(setup)
             .run()

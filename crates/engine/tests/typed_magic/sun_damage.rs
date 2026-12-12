@@ -4,6 +4,7 @@
 //! setting values, the shader hit effect's constructor and the process lists. The leaf family's
 //! list and word helpers run as the game's; so do this family's own functions.
 
+use super::SavedEffect;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::leaf;
@@ -413,25 +414,24 @@ fn save_size_save_and_load_by_version() {
             super::active_effect::save_game(e, version as u8);
             e.mem.set_u32(w.this + CASTER, 0);
             e.mem.set_u32(w.this + 0x24, 0);
-            e.register_double(0x008d_f040, move |_, _| version.into_ret());
+            e.register_double(super::SAVE_VERSION, move |_, _| version.into_ret());
             vec![w.this, 9]
         };
         Diff::new(entry!(0x0082_a390, sun::sun_get_save_size(Ptr, u32) -> u16))
-            .family(&magic::MAGIC)
-            .goes_by_address(&[0x008d_f040])
+            .with_save_version()
             .inputs(&[])
             .setup(setup)
             .run()
             .assert_same();
         Diff::new(entry!(0x0082_a3e0, sun::sun_save_game(Ptr, u32)))
-            .family(&magic::MAGIC)
+            .with_save_version()
             .goes_by_address(&[0x0082_5c00])
             .inputs(&[])
             .setup(setup)
             .run()
             .assert_same();
         Diff::new(entry!(0x0082_a420, sun::sun_load_game(Ptr, u32)))
-            .family(&magic::MAGIC)
+            .with_save_version()
             .inputs(&[])
             .setup(setup)
             .run()

@@ -13992,8 +13992,14 @@ fn barter_menu_complete_transaction_diff() {
         )
     ))
     .in_arena_and(&[Arg::Object], CALLEES, &[], &[0], put_barter)
-    .goes_by_address(&[0x0042_1400, 0x0047_0470, 0x005a_3370, 0x0044_0da0])
-    .goes_by_address(&[0x005d_43c0])
+    .goes_by_address(&[
+        0x0042_1400,
+        0x0047_0470,
+        0x005a_3370,
+        0x0044_0da0,
+        0x005d_43c0,
+        0x0044_59e0,
+    ])
     .max_calls(400)
     .run()
     .assert_same();

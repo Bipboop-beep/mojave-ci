@@ -346,8 +346,10 @@ fn script_world(e: &mut Engine, code: &[u8], magic_effect: bool) -> World {
     let data = e.mem.alloc(code.len() as u32 + 0x10);
     e.mem.write(data, code);
     e.mem.set_u32(script + 0x30, data);
-    let l = list(e, &objects);
-    e.mem.set_u32(script + 0x44, l);
+    const REFERENCES: u32 = 0x44;
+    let rest = list(e, &objects[1..]);
+    e.mem.set_u32(script + REFERENCES, objects[0]);
+    e.mem.set_u32(script + REFERENCES + 4, rest);
     const VARIABLES: u32 = 0x4c;
     const NAME: u32 = 0x18;
     const SCRIPT_VALUE_BYTES: u32 = NAME + 8;
@@ -438,7 +440,7 @@ trait Common {
 impl Common for Diff {
     fn common(self) -> Diff {
         self.family(&script_lines::SCRIPT_LINES)
-            .goes_by_address(&[0x0046_4f30])
+            .goes_by_address(&[0x0046_4f30, 0x0046_dce0])
             .family(&scripts::SCRIPTS)
             .goes_by_address(&crt_members())
             .family(&leaf::LEAVES)

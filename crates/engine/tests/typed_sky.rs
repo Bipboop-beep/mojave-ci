@@ -1104,6 +1104,7 @@ fn clouds_update_moves_blends_and_hides_the_layers() {
             0x008d_0600,
             0x00a5_9d30,
         ])
+        .goes_by_address(&[0x0064_47d0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(|e, case| clouds_update_rig(e, case.word(0)))
         .run()
@@ -1534,6 +1535,7 @@ fn stars_update_fades_and_turns_the_field() {
             0x0096_6a20,
             0x00a5_9d30,
         ])
+        .goes_by_address(&[0x0057_eef0])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Word])
         .setup(|e, case| {
             let scenario = case.word(0);
@@ -2063,6 +2065,7 @@ fn atmosphere_initialize_makes_the_quad_and_sets_the_fog() {
         0x0066_b0d0,
     ])
     .goes_by_address(&[0x0043_b230, 0x0049_02f0])
+    .goes_by_address(&[0x0043_c490])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let scenario = case.word(0);
@@ -2162,6 +2165,7 @@ fn atmosphere_update_sets_the_fog_and_the_camera() {
         0x0066_29f0,
     ])
     .goes_by_address(&[0x008d_0600, 0x009a_5480, 0x009c_1a50])
+    .goes_by_address(&[0x0050_d100, 0x005b_fbd0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6]), Input::F32])
     .setup(|e, case| {
         let scenario = case.word(0);
@@ -2907,6 +2911,7 @@ fn sun_accumulator_float() {
     Diff::new(entry!(0x0064_27c0, sky_sun::accumulator_float(Ptr) -> f32))
         .family(&SKY)
         .goes_by_address(&[0x0055_9450, 0x0040_4eb0, 0x0040_4ee0])
+        .goes_by_address(&[0x0050_8050])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             quiet_all(e, &[0x0040_4eb0, 0x0040_4ee0]);
@@ -3103,6 +3108,7 @@ fn precipitation_update_reloads_and_scales() {
         0x006e_5cc0,
         0x00a5_9d30,
     ])
+    .goes_by_address(&[0x005f_5f80, 0x0064_47d0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         let scenario = case.word(0);
@@ -3465,6 +3471,8 @@ const ARRAY_AT_00877A30: u32 = 0x0087_7a30;
 /// The `typed_call!`s this test's setup doubles or leaves to the translation: no family it
 /// names holds them, so the direct branch goes by address, as another test runs them.
 const BUILD_GOES_BY_ADDRESS: &[u32] = &[
+    BUILD_GETTER_5081B0,
+    BUILD_GETTER_759450,
     ARRAY_AT_00877A30,
     BUILD_POINTER_GET,
     ESIZE_009938B0,

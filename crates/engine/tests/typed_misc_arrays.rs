@@ -457,6 +457,7 @@ fn misc_arrays_window_procedure() {
     // 0086a020: the model loader's slot, present or not.
     Diff::new(entry!(0x0086_a020, misc_arrays::arrays::fn_0086a020() -> u32))
         .family(&misc_arrays::MISC_ARRAYS)
+        .goes_by_address(&[0x0043_c4b0])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             world(e);
@@ -480,6 +481,7 @@ fn misc_arrays_window_procedure() {
             0x00af_f100,
             0x00b0_0a00,
         ])
+        .goes_by_address(&[0x0043_c4b0])
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, c| {
             world(e);
@@ -497,6 +499,7 @@ fn misc_arrays_window_procedure() {
     ))
     .family(&misc_arrays::MISC_ARRAYS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x005b_6cb0])
     .inputs(&[
         Input::Of(&[
             0x281, 0x6, 0x86, 0x84, 0x200, 0x5, 0x105, 0x47, 0x2, 0x14, 0x112, 0x999,

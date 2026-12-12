@@ -403,7 +403,9 @@ mod tests {
         e.call_log = Some(vec![]);
         fn_0049ff80(&mut e);
         let log = calls(&mut e);
-        assert_eq!(log.first().unwrap().0, 0x0062_2bc0);
+        assert_eq!(log[0], (0x0049_ffc0, vec![0x0300_0000, 1]));
+        assert_eq!(log[1], (0x0049_fe20, vec![0x0300_0000]));
+        assert_eq!(log[2].0, 0x0062_2bc0);
         assert_eq!(log.last().unwrap(), &(DEALLOCATE, vec![0x0300_0000]));
         assert_eq!(e.global::<u32>(INSTANCE), 0);
     }

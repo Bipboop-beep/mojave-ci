@@ -601,6 +601,7 @@ mod tests {
         assert_eq!(
             order,
             vec![
+                (0x004a_a680, data),
                 (LIST_REMOVE_ALL, data + 8),
                 (LIST_DESTRUCT, data + 8),
                 (NI_POINTER_DESTRUCT, data)

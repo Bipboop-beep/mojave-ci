@@ -3167,6 +3167,7 @@ mod tests {
             order,
             vec![
                 0x0075_b240,
+                0x0075_b270,
                 SOUND_HANDLE_DESTRUCTOR,
                 LIST_BOX_DESTRUCTOR,
                 LIST_BOX_DESTRUCTOR,

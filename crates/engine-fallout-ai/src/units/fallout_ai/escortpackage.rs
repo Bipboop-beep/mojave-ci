@@ -525,7 +525,13 @@ mod tests {
         let order: Vec<u32> = log.iter().skip(1).map(|(a, _)| *a).collect();
         assert_eq!(
             order,
-            vec![LIST_CLEAR, LIST_DESTROY, ACTOR_PACKAGE_DATA_DESTROY, FREE]
+            vec![
+                0x009f_09b0,
+                LIST_CLEAR,
+                LIST_DESTROY,
+                ACTOR_PACKAGE_DATA_DESTROY,
+                FREE
+            ]
         );
         assert_eq!(calls(&log, LIST_CLEAR), vec![vec![this.addr() + 0x10]]);
         assert_eq!(

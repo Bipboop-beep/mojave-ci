@@ -198,6 +198,7 @@ mod tests_n042 {
         assert_eq!(
             log[1..],
             [
+                (0x0061_7f40, vec![this]),
                 (0x0048_e2e0, vec![this + 0x20]),
                 (0x0048_3630, vec![this]),
                 (0x0040_1030, vec![this])

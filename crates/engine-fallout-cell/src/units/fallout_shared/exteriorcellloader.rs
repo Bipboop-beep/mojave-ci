@@ -1018,6 +1018,12 @@ mod tests {
         exterior_cell_loader_queue_cell_load(&mut engine(), Ptr::NULL, 0, 0, 0);
     }
 
+    fn assert_empty_walk(log: &[(u32, Vec<u32>)]) {
+        assert_eq!(log.len(), 2);
+        assert_eq!(log[0].0, 0x006e_bde0);
+        assert_eq!(log[1].0, 0x0052_8800);
+    }
+
     #[test]
     fn task_clearing_exits_when_the_iterator_is_empty() {
         let mut e = engine();
@@ -1025,8 +1031,7 @@ mod tests {
         e.call_log = Some(vec![]);
         fn_00527fc0(&mut e, Ptr::NULL);
         let log = e.call_log.take().unwrap();
-        assert_eq!(log.len(), 1);
-        assert_eq!(log[0].0, 0x006e_bde0);
+        assert_empty_walk(&log);
         assert_eq!(log[0].1.len(), 1);
     }
 
@@ -1044,8 +1049,7 @@ mod tests {
         e.call_log = Some(vec![]);
         assert_eq!(exterior_cell_loader_try_cancel_tasks(&mut e, Ptr::NULL), 0);
         let log = e.call_log.take().unwrap();
-        assert_eq!(log.len(), 1);
-        assert_eq!(log[0].0, 0x006e_bde0);
+        assert_empty_walk(&log);
     }
 
     #[test]
@@ -1055,8 +1059,7 @@ mod tests {
         e.call_log = Some(vec![]);
         fn_005282d0(&mut e, Ptr::NULL);
         let log = e.call_log.take().unwrap();
-        assert_eq!(log.len(), 1);
-        assert_eq!(log[0].0, 0x006e_bde0);
+        assert_empty_walk(&log);
     }
 
     /// One task in the map for the walks: the iterator's end test answers
@@ -1115,6 +1118,7 @@ mod tests {
                 0x0600_0400,
                 0x0044_cbf0,
                 0x006e_bde0,
+                0x0052_8800,
             ]
         );
         assert_eq!(log[2].1[0], 0x0600_0800);
@@ -1147,6 +1151,7 @@ mod tests {
                 0x0600_0400,
                 0x0044_cbf0,
                 0x006e_bde0,
+                0x0052_8800,
             ]
         );
         assert_eq!(log[5].1, vec![task]);
@@ -1329,6 +1334,7 @@ mod tests {
                 0x0044_ac40,
                 0x0044_cbf0,
                 0x006e_bde0,
+                0x0052_8800,
             ]
         );
         let dispatch = log
@@ -1556,6 +1562,7 @@ mod tests {
                 0x0055_9450,
                 0x0044_cbf0,
                 0x006e_bde0,
+                0x0052_8800,
             ]
         );
     }

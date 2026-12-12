@@ -5268,6 +5268,8 @@ mod tests {
                 CELL_RELEASE_STATE,
                 fake(0x10), // the land's deleting destructor
                 // the nav mesh array's deleting destructor, then the free
+                0x0054_1a30,
+                0x0054_1a60,
                 NAV_MESH_ARRAY_CLEAR,
                 NAV_MESH_ARRAY_BASE_DESTRUCT,
                 DEALLOCATE,
@@ -5386,7 +5388,11 @@ mod tests {
         );
         assert_eq!(
             sequence(&e.call_log.take().unwrap()),
-            vec![NAV_MESH_ARRAY_CLEAR, NAV_MESH_ARRAY_BASE_DESTRUCT]
+            vec![
+                0x0054_1a60,
+                NAV_MESH_ARRAY_CLEAR,
+                NAV_MESH_ARRAY_BASE_DESTRUCT
+            ]
         );
         assert!(e.mem.block_size(array).is_some());
         e.call(0x0054_1a30, &args![Ptr::<()>::new(array), 1u32]);

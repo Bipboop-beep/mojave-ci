@@ -281,7 +281,13 @@ trait Face {
 /// The forms family's word vector made, cleared and destroyed (`00449fd0`, `0044a0a0`, `0044a040`):
 /// the face family's matrix constructor and destructor (`00449610`, `00449680`, since #1485) reach
 /// them by address, as they run in the forms family's own tests.
-const MATRIX_VECTOR: &[u32] = &[0x0044_9fd0, 0x0044_a0a0, 0x0044_a040];
+const MATRIX_VECTOR: &[u32] = &[
+    0x0044_9fd0,
+    0x0044_a0a0,
+    0x0044_a040,
+    0x0043_b1d0,
+    0x0044_dee0,
+];
 
 impl Face for Diff {
     fn face(self) -> Diff {

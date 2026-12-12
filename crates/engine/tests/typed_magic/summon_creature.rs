@@ -4,6 +4,7 @@
 //! the save buffer. The leaf family's one-word getters run as the game's, and so do this
 //! family's own functions (among them the effect setting's archetype test `004064b0`).
 
+use super::SavedEffect;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::leaf;
@@ -681,30 +682,29 @@ fn save_size_save_load_and_init() {
         vec![this, 9]
     };
     Diff::new(entry!(0x0082_9720, summon::summon_get_save_size(Ptr, u32) -> u16))
-        .family(&magic::MAGIC)
+        .with_save_version()
         .family(&leaf::LEAVES)
         .inputs(&[])
         .setup(setup)
         .run()
         .assert_same();
     Diff::new(entry!(0x0082_97a0, summon::summon_save_game(Ptr, u32)))
-        .family(&magic::MAGIC)
+        .with_save_version()
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0082_5c00])
-        .goes_by_address(&[0x008d_f040])
         .inputs(&[])
         .setup(setup)
         .run()
         .assert_same();
     Diff::new(entry!(0x0082_9850, summon::summon_load_game(Ptr, u32)))
-        .family(&magic::MAGIC)
+        .with_save_version()
         .family(&leaf::LEAVES)
         .inputs(&[])
         .setup(setup)
         .run()
         .assert_same();
     Diff::new(entry!(0x0082_9900, summon::summon_init_load_game(Ptr, u32)))
-        .family(&magic::MAGIC)
+        .with_save_version()
         .family(&leaf::LEAVES)
         .inputs(&[])
         .setup(setup)

@@ -7104,7 +7104,12 @@ mod tests {
         assert_eq!(back.ptr::<QueuedTexture>(), this);
         assert_eq!(
             call_order(&e),
-            vec![0x0043_be30, NI_POINTER_DESTRUCT, QUEUED_FILE_ENTRY_DESTRUCT]
+            vec![
+                0x0043_be30,
+                0x0043_bf80,
+                NI_POINTER_DESTRUCT,
+                QUEUED_FILE_ENTRY_DESTRUCT
+            ]
         );
         e.call_log = Some(vec![]);
         e.call(0x0043_be30, &args![this, 3u32]);
@@ -7774,6 +7779,7 @@ mod tests {
             call_order(&e),
             vec![
                 0x0043_c800,
+                0x0043_c830,
                 MODEL_POINTER_RELEASE,
                 QUEUED_FILE_ENTRY_DESTRUCT
             ]
@@ -8752,6 +8758,7 @@ mod tests {
             call_order(&e),
             vec![
                 0x0043_d5b0,
+                0x0043_d640,
                 TREE_BILLBOARD_DATA_DESTRUCT,
                 MEMORY_FREE,
                 NI_POINTER_DESTRUCT,

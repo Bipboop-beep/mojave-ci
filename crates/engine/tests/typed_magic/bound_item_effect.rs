@@ -156,7 +156,7 @@ fn destructor_releases_cached_models_and_item_changes() {
         e.register(0x0044_5300, ok);
         e.register(0x0041_afa0, ok);
         e.register(0x004b_c780, ok);
-        e.register(0x0044_59e0, ok);
+        e.register(super::DELETE_ITEM, ok);
         let weapon = model_form(e, 0x77);
         let weapon_change = change(e, 0x5000);
         e.set(
@@ -467,6 +467,7 @@ fn summon_remembers_the_worn_items_an_armor_displaces() {
         0x00ec_43fb,
     ])
     .goes_by_address(&[0x005d_43c0])
+    .goes_by_address(&[super::DELETE_ITEM])
     .setup(|e, _| {
         let this = rig(e);
         e.register(0x0040_a300, |_, _| ret(0));
@@ -494,7 +495,7 @@ fn summon_remembers_the_worn_items_an_armor_displaces() {
         e.register(0x004b_f220, |_, _| ret(0x8000));
         e.register(0x004b_fda0, |_, _| ret(0x3400));
         e.register(0x0088_c650, ok);
-        e.register(0x0044_59e0, ok);
+        e.register(super::DELETE_ITEM, ok);
         e.register(0x0041_ab70, ok);
         e.register(0x0080_4210, ok);
         vec![this]
@@ -631,12 +632,12 @@ fn save_size_counts_the_displaced_items() {
         0x0080_9a00,
         effect::bound_item_effect_get_save_size(Ptr<BoundItemEffect>, u32) -> u16
     ))
-    .goes_by_address(&[0x008d_f040])
+    .goes_by_address(&[super::SAVE_VERSION])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let this = rig(e);
         let version = if case.word(0) != 0 { 0x6bu32 } else { 0x40 };
-        e.register_double(0x008d_f040, move |_, _| ret(version));
+        e.register_double(super::SAVE_VERSION, move |_, _| ret(version));
         e.register(0x0080_6da0, |_, _| ret(0x0001_000a));
         let blocks = case.word(1);
         e.register_double(0x0086_2110, move |_, _| ret(blocks));
@@ -662,13 +663,13 @@ fn save_game_writes_presence_bytes_and_the_state() {
         effect::bound_item_effect_save_game(Ptr<BoundItemEffect>, u32)
     ))
     .goes_by_address(&[0x0080_6de0, 0x0082_5c00])
-    .goes_by_address(&[0x008d_f040])
+    .goes_by_address(&[super::SAVE_VERSION])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = rig(e);
         e.register(0x0080_6de0, ok);
         let version = if case.word(0) != 0 { 0x6bu32 } else { 0x40 };
-        e.register_double(0x008d_f040, move |_, _| ret(version));
+        e.register_double(super::SAVE_VERSION, move |_, _| ret(version));
         e.register(0x0086_2110, |_, _| ret(0));
         let value = e.mem.alloc(4);
         e.register_double(0x0040_8d60, move |_, _| ret(value));
@@ -694,11 +695,12 @@ fn load_game_reads_the_items_and_drops_formless_ones() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1000, 0x0080_6e30])
-    .goes_by_address(&[0x008d_f040])
+    .goes_by_address(&[super::SAVE_VERSION])
+    .goes_by_address(&[super::DELETE_ITEM])
     .setup(|e, _| {
         let this = rig(e);
         e.register(0x0080_6e30, ok);
-        e.register(0x008d_f040, |_, _| ret(0x41));
+        e.register(super::SAVE_VERSION, |_, _| ret(0x41));
         e.register(0x0086_2110, |_, _| ret(0));
         // Weapon present; item 0 present with a form, item 1 present without one.
         let mut data = vec![1u8, 1, 1];
@@ -727,7 +729,7 @@ fn load_game_reads_the_items_and_drops_formless_ones() {
             }
             Ret::default()
         });
-        e.register(0x0044_59e0, ok);
+        e.register(super::DELETE_ITEM, ok);
         vec![this, 0x77]
     })
     .run()
@@ -752,11 +754,12 @@ fn init_load_game_requeues_models_and_unequips_displaced_items() {
         0x0088_c790,
         0x00ec_43fb,
     ])
-    .goes_by_address(&[0x005d_43c0, 0x008d_f040])
+    .goes_by_address(&[0x005d_43c0, super::SAVE_VERSION])
+    .goes_by_address(&[super::DELETE_ITEM])
     .setup(|e, _| {
         let this = rig(e);
         e.register(0x0080_6e70, ok);
-        e.register(0x008d_f040, |_, _| ret(0x60));
+        e.register(super::SAVE_VERSION, |_, _| ret(0x60));
         e.set(Ptr::new(this), BoundItemEffect::bItemSummoned, 1);
         let actor = object(e, &[(0x190, 0)]);
         super::target_of_effect(e, actor);
@@ -780,7 +783,7 @@ fn init_load_game_requeues_models_and_unequips_displaced_items() {
         e.register(0x004c_8f30, |_, _| ret(0));
         e.register(0x0088_c790, ok);
         e.register(0x0088_c650, ok);
-        e.register(0x0044_59e0, ok);
+        e.register(super::DELETE_ITEM, ok);
         vec![this, 0x77]
     })
     .run()

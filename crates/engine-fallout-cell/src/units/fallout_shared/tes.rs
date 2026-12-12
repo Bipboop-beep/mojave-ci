@@ -7445,6 +7445,7 @@ mod tests {
                 0x0045_12c0,
                 GET_INTERIOR_CELL,
                 0x0300_0008,
+                0x0045_1520,
                 0x0066_b0d0,
                 GET_TERRAIN_MANAGER,
                 0x006f_ce00,
@@ -7459,7 +7460,9 @@ mod tests {
                 0x00c3_dfa0,
                 0x0041_6870,
                 0x0045_72e0,
+                0x0045_1590,
                 0x0057_d0a0,
+                0x0045_1590,
                 0x0045_1530,
                 SETTING_VALUE_ADDRESS_FLOAT,
                 0x0070_0960,
@@ -7648,6 +7651,7 @@ mod tests {
                 0x0045_15a0,
                 0x0047_c850,
                 GET_INTERIOR_CELL,
+                0x0045_16b0,
                 GET_WORLD_SPACE,
                 FLOAT_TO_INT_ROUNDED,
                 FLOAT_TO_INT_ROUNDED,
@@ -7689,7 +7693,7 @@ mod tests {
         });
         assert_eq!(
             addresses(&log),
-            vec![0x0045_15a0, 0x0047_c850, GET_INTERIOR_CELL]
+            vec![0x0045_15a0, 0x0047_c850, GET_INTERIOR_CELL, 0x0045_16b0]
         );
         assert_eq!(e.get(tes, TES::iCurrentGridX), 10);
 
@@ -8306,9 +8310,11 @@ mod tests {
                 FORM_GET_TYPE,
                 0x0054_8880,
                 0x0056_f700,
+                0x0045_2370,
                 0x0045_23e0,
                 0x0045_2420,
                 0x0045_0ff0,
+                0x0045_0fd0,
                 // The master particle addon nodes (loaded-data flag 2, state 6).
                 0x0057_8060,
                 0x0300_0100,

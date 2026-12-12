@@ -564,6 +564,7 @@ fn facegen_apply_modifiers() {
 fn facegen_morph_pass() {
     Diff::new(entry!(0x0066_3050, apply::morph_pass(Ptr<_>, u8)))
         .common()
+        .goes_by_address(&[0x0052_5420])
         .inputs(&[
             // The distance: near, between the settings, far.
             Input::Of(&[0, 1, 2, 3]),

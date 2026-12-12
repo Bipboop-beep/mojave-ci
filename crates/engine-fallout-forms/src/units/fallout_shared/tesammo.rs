@@ -812,6 +812,7 @@ mod b022_tests {
             let log: Vec<(u32, Vec<u32>)> =
                 e.call_log.take().unwrap().into_iter().skip(1).collect();
             let mut expected = vec![
+                (0x0050_2880, vec![a]),
                 (0x0046_ffb0, vec![a + 0xd4]),
                 (0x0040_37d0, vec![a + 0xcc]),
                 (0x0040_37d0, vec![a + 0xc4]),

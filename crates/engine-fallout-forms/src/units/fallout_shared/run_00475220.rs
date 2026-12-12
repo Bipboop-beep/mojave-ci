@@ -149,7 +149,7 @@ mod tests {
             e.call_log = Some(vec![]);
             assert_eq!(e.call(0x0047_52e0, &args![object, flags]).u32(), object);
             let log = e.call_log.take().unwrap();
-            let mut expected = vec![(0x0300_1010, vec![inner, 1])];
+            let mut expected = vec![(0x0047_5310, vec![object]), (0x0300_1010, vec![inner, 1])];
             if frees {
                 expected.push((0x0040_1030, vec![object]));
             }
@@ -175,8 +175,12 @@ mod tests {
         assert_eq!(
             log[1..],
             [
+                (0x0047_52e0, vec![first, 1]),
+                (0x0047_5310, vec![first]),
                 (0x0300_1010, vec![inner, 1]),
                 (0x0040_1030, vec![first]),
+                (0x0047_52e0, vec![second, 1]),
+                (0x0047_5310, vec![second]),
                 (0x0040_1030, vec![second]),
                 (0x0040_1030, vec![array]),
                 (0x0044_cbf0, vec![data + 0x10]),

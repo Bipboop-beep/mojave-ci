@@ -8,8 +8,7 @@ use super::tree_init::new_model;
 use super::tree_model::{
     assign, copy_pointer, hold, new_object, new_pointer_array, operator_delete, release_pointer,
     BSTreeModel, ALPHA_CONSTRUCT, ALPHA_SET_BLENDING, ALPHA_SET_TESTING, ALPHA_SET_TEST_MODE,
-    ALPHA_SET_TEST_REFERENCE, CREATE_TEXTURE_IMAGE, GET_MODEL, TES, TEST_GREATER, TREE_MODEL,
-    TREE_TEST_REFERENCE,
+    CREATE_TEXTURE_IMAGE, GET_MODEL, TES, TEST_GREATER, TREE_MODEL,
 };
 use super::trees::pointer;
 use super::{helpers, maths, tree_init, tree_model, tree_wind, trees, FAMILY};
@@ -261,14 +260,16 @@ pub fn construct(e: &mut Engine, this: Ptr<BSTreeManager>) -> Ptr<BSTreeManager>
     let held = member(BSTreeManager::spDistantAlphaProp.off);
     assign(e, held, alpha);
     for (setter, value) in [
-        (ALPHA_SET_TESTING, 1),
+        (ALPHA_SET_TESTING, 1u32),
         (ALPHA_SET_TEST_MODE, TEST_GREATER),
-        (ALPHA_SET_TEST_REFERENCE, TREE_TEST_REFERENCE),
-        (ALPHA_SET_BLENDING, 0),
     ] {
         let alpha = pointer(e, held);
         e.call(setter, &args![alpha, value]);
     }
+    let alpha = pointer(e, held);
+    tree_model::set_test_reference(e, alpha);
+    let alpha = pointer(e, held);
+    e.call(ALPHA_SET_BLENDING, &args![alpha, 0u32]);
 
     let flags = new_object(e, 0x10, |e, at| {
         e.call(FLAGS_CONSTRUCT, &args![at, 3u32]).u32()

@@ -911,10 +911,11 @@ mod tests {
             e.call_log = Some(vec![]);
             assert_eq!(e.call(0x0059_af90, &args![object, flags]).u32(), object);
             let calls = calls_after(&mut e, 0x0059_af90);
-            assert_eq!(calls.len(), if frees { 11 } else { 10 });
-            assert_eq!(calls[9], (0x0050_e9f0, vec![object]));
+            assert_eq!(calls.len(), if frees { 12 } else { 11 });
+            assert_eq!(calls[0], (0x0059_afc0, vec![object]));
+            assert_eq!(calls[10], (0x0050_e9f0, vec![object]));
             if frees {
-                assert_eq!(calls[10], (0x0040_1030, vec![object]));
+                assert_eq!(calls[11], (0x0040_1030, vec![object]));
             }
         }
     }

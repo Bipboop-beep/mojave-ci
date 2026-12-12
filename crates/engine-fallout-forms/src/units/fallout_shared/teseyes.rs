@@ -174,10 +174,11 @@ mod b020_tests {
             e.call_log = Some(vec![]);
             assert_eq!(e.call(0x005f_c0f0, &args![p, flags]).u32(), p);
             let log = calls(&mut e, 0x005f_c0f0);
-            assert_eq!(log.len(), if frees { 4 } else { 3 });
-            assert_eq!(log[0], (0x0048_e2e0, vec![p + 0x24]));
+            assert_eq!(log.len(), if frees { 5 } else { 4 });
+            assert_eq!(log[0], (0x005f_c120, vec![p]));
+            assert_eq!(log[1], (0x0048_e2e0, vec![p + 0x24]));
             if frees {
-                assert_eq!(log[3], (0x0040_1030, vec![p]));
+                assert_eq!(log[4], (0x0040_1030, vec![p]));
             }
         }
     }
