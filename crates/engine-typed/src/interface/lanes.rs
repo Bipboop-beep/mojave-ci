@@ -1015,10 +1015,10 @@ pub fn racesexmenu_clear(e: &mut Engine, this: Ptr) {
             let queued = frame.addr() + FIELD_48;
             let player_base = e.mem.u32(base + FIELD_D8);
             engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_eaf0, crate::cell_refs::methods::queued_file_construct(e, crate::word_as(queued), crate::word_as(player_base), 0u32));
-            e.call(0x0043_ecb0, &engine_core::args![queued]);
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_ecb0, crate::cell_refs::reference_lifecycle::queued_head_run(e, crate::word_as(queued)));
             engine_core::typed_call!(crate::dispatch::FAMILY, 0x0043_c610, crate::dispatch::forward::modelloader_call_slot_28(e, crate::word_as(queued)));
             let biped = engine_core::typed_call!(crate::ai::FAMILY, 0x0095_0b00, crate::ai::methods::player_character_get_biped(e, crate::word_as(player), 0u8); words player, 0u32);
-            e.call(0x0043_ed90, &engine_core::args![queued, player, biped]);
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_ed90, crate::cell_refs::reference_lifecycle::modelloader_update_memory_context_enter(e, crate::word_as(queued), crate::word_as(player), crate::word_as(biped)));
             engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_ebb0, crate::cell_refs::methods::queued_file_destruct(e, crate::word_as(queued)));
         });
     }
@@ -1045,7 +1045,15 @@ pub fn racesexmenu_clear(e: &mut Engine, this: Ptr) {
             )
         )
         .addr();
-        e.call(0x0043_fa80, &engine_core::args![child, matrix]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_fa80,
+            crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                e,
+                crate::word_as(child),
+                crate::word_as(matrix)
+            )
+        );
     });
     let loader = e.mem.u32(IO_MANAGER);
     e.call(0x0045_6520, &args![loader]);

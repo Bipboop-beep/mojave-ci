@@ -3543,7 +3543,14 @@ pub fn tesobjectdoor_invoke_audio(e: &mut Engine, reference: Ptr) {
             crate::game_update::frame::cell_is_interior(e, crate::word_as(object))
         ))
     {
-        e.call(0x0055_7be0, &engine_core::args![object]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_7be0,
+            crate::cell_refs::reference_lifecycle::tesobjectcell_invoke_scene_cell_count(
+                e,
+                crate::word_as(object)
+            )
+        );
     }
     let flag = engine_core::typed_call!(
         crate::game_update::FAMILY,

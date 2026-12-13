@@ -1043,7 +1043,15 @@ pub fn highprocess_construct(e: &mut Engine, this: Ptr, half_extents: Ptr) -> Pt
             )
         )
         .addr();
-        e.call(0x0056_e810, &engine_core::args![this, vector]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_e810,
+            crate::cell_refs::reference_lifecycle::tesobjectrefr_invoke_frame_bytes(
+                e,
+                crate::word_as(this),
+                crate::word_as(vector)
+            )
+        );
     });
     this
 }
@@ -2167,10 +2175,16 @@ pub fn queued_item_save_game(e: &mut Engine, this: Ptr, buffer: u32) {
             if changes != 0 {
                 let extra = e.mem.u32(item.wrapping_add(ARGUMENT));
                 let object = e.mem.u32(item.wrapping_add(0));
-                let saved = engine_core::abi::RetVal::into_ret(
-                    e.call(0x004d_43c0, &engine_core::args![changes, object, extra])
-                        .i32(),
-                )
+                let saved = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004d_43c0,
+                    crate::forms::record_streams::inventorychanges_get_offset(
+                        e,
+                        crate::word_as(changes),
+                        crate::word_as(object),
+                        crate::word_as(extra)
+                    )
+                ))
                 .u32();
                 e.mem.set_u32(index.addr(), saved);
             }
@@ -3009,7 +3023,7 @@ pub fn build_inv_string_callback(e: &mut Engine, item: Ptr, output: Ptr) -> bool
     const ARGUMENT: u32 = 0x104;
     const FORMAT_INVENTORY_ITEM: u32 = 0x0108_b174;
     if (!output.is_null()) && (!item.is_null()) {
-        let worn = e.call(0x004b_ddd0, &engine_core::args![item, 0u32]).bool();
+        let worn = engine_core::typed_call!(crate::forms::FAMILY, 0x004b_ddd0, crate::forms::record_streams::item_change_get_worn(e, crate::word_as(item), 0u8); words item, 0u32);
         let prefix = if worn {
             INVENTORY_PREFIX_WORN
         } else {
@@ -3296,7 +3310,11 @@ pub fn playercharacter_invoke_b3rd_person(e: &mut Engine, this: Ptr, first: u32,
         0x0080_cec0,
         crate::magic::hit_effects::clear_hit_flag(e)
     );
-    e.call(0x0082_5990, &[]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0082_5990,
+        crate::magic::effect_processing::night_eye_effect_apply_visual_effect(e)
+    );
     engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0094_7c90,

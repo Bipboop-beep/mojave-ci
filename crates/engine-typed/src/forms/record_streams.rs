@@ -2170,7 +2170,14 @@ pub fn tes_save_load_game_get_saving_allowed(e: &mut Engine, _this: Ptr) -> bool
         return false;
     }
     let player = e.mem.u32(PLAYER);
-    if e.call(0x0093_a740, &engine_core::args![player]).bool() {
+    if engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0093_a740,
+        crate::ai::process_tasks::playercharacter_address_of_b_ai_controlled_from_pos(
+            e,
+            crate::word_as(player)
+        )
+    ) {
         return false;
     }
     if engine_core::typed_call!(

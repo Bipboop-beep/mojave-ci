@@ -372,7 +372,16 @@ pub fn door_teleport_data_save_game(e: &mut Engine, this: Ptr) {
             e.mem.set_u32(id.addr(), form_id);
         }
         let game = e.mem.u32(SAVE_LOAD_GAME);
-        e.call(0x0085_7a10, &engine_core::args![game, id, ARGUMENT_2]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_7a10,
+            crate::forms::record_streams::tes_save_load_game_save_numeric_id(
+                e,
+                crate::word_as(game),
+                crate::word_as(id),
+                crate::word_as(ARGUMENT_2)
+            )
+        );
     });
 }
 
@@ -3521,9 +3530,17 @@ pub fn tesobjectrefr_update_frame_bytes_2(
         let value = if found == 0 {
             source
         } else {
-            e.call(0x004a_4500, &engine_core::args![this, temporary, entry_at])
-                .ptr::<()>()
-                .addr()
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004a_4500,
+                crate::forms::file_records::initialize(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(temporary),
+                    crate::word_as(entry_at)
+                )
+            )
+            .addr()
         };
         engine_core::typed_call!(
             crate::scene::FAMILY,

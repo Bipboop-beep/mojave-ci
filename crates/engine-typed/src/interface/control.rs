@@ -4566,7 +4566,15 @@ pub fn fo_rendered_menu_prepare_geometry(e: &mut Engine, this: Ptr, geometry: u3
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x0049_ed90, crate::dispatch::forward::bgsautowater_forward(e, crate::word_as(property), 0u8); words property, 0u32);
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_9340, crate::cell_refs::operations::ni_alpha_property_set_field_1(e, crate::word_as(property), crate::word_as(ARGUMENT_2)); words property, ARGUMENT_2);
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_9390, crate::cell_refs::operations::ni_alpha_property_set_field_5(e, crate::word_as(property), crate::word_as(0u32)); words property, 0u32);
-        e.call(0x0043_9410, &engine_core::args![geometry, property]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_9410,
+            crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(
+                e,
+                crate::word_as(geometry),
+                crate::word_as(property)
+            )
+        );
     }
     let kind = engine_core::typed_call!(
         crate::cell_refs::FAMILY,

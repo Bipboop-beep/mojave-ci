@@ -748,7 +748,14 @@ pub fn script_run_combat_planner(e: &mut Engine, a: ScriptArgs) -> bool {
             )
             .u32();
         if controller != 0 {
-            e.call(0x0097_fb80, &args![controller]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0097_fb80,
+                crate::ai::process_tasks::combatcontroller_invoke_planner_plan(
+                    e,
+                    crate::word_as(controller)
+                )
+            );
         }
     }
     true

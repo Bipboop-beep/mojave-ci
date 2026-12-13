@@ -6218,7 +6218,7 @@ let bone = e.vcall(player, SLOT_3, &args![fixed]).u32();
 engine_core::typed_call!(crate::animation::FAMILY, 0x0044_0460, crate::animation::bone::set_translate(e, crate::word_as(bone), crate::word_as(me + FIELD_140)));
 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_81b0, crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(fixed)));
 let player = { let slot = me + FIELD_FC; engine_core::typed_call!(engine_core::typed::leaf::FAMILY, 0x0055_9450, engine_core::typed::leaf::word_at_0(e, slot)) };
-e.call(0x0043_fa80, &args![player, me + FIELD_11C]);
+engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_fa80, crate::cell_refs::reference_lifecycle::modelloader_initialize_count(e, crate::word_as(player), crate::word_as(me + FIELD_11C)));
 let player = { let slot = me + FIELD_FC; engine_core::typed_call!(engine_core::typed::leaf::FAMILY, 0x0055_9450, engine_core::typed::leaf::word_at_0(e, slot)) };
 engine_core::typed_call!(crate::animation::FAMILY, 0x0044_0460, crate::animation::bone::set_translate(e, crate::word_as(player), crate::word_as(me + FIELD_110)));
 let culled = e.mem.u8(me + FIELD_14C);

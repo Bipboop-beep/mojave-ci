@@ -542,7 +542,16 @@ pub fn bs_temp_effect_save_game(e: &mut Engine, this: Ptr) {
             e.mem.set_u32(id.addr(), cell_id);
         }
         let game = e.mem.u32(SAVE_LOAD_GAME);
-        e.call(0x0085_7a10, &engine_core::args![game, id, ARGUMENT]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_7a10,
+            crate::forms::record_streams::tes_save_load_game_save_numeric_id(
+                e,
+                crate::word_as(game),
+                crate::word_as(id),
+                crate::word_as(ARGUMENT)
+            )
+        );
     });
 }
 
@@ -1058,7 +1067,15 @@ pub fn bs_temp_effect_particle_update(e: &mut Engine, this: Ptr, time: f32) -> b
                 0x0055_9450,
                 engine_core::typed::leaf::word_at_0(e, base + FIELD_18)
             );
-            e.call(0x0043_fa80, &engine_core::args![object, transform]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_fa80,
+                crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                    e,
+                    crate::word_as(object),
+                    crate::word_as(transform)
+                )
+            );
             let scale = engine_core::x87::x87_quiet_bits(e.mem.u32(transform + FIELD_30));
             let object = engine_core::typed_call!(
                 engine_core::typed::leaf::FAMILY,
@@ -1186,7 +1203,16 @@ pub fn magic_model_hit_effect_save_game_ov2(e: &mut Engine, this: Ptr) {
         );
         e.mem.set_u32(id, value);
         let save_load = e.mem.u32(SAVE_LOAD_GAME);
-        e.call(0x0085_7a10, &engine_core::args![save_load, id, ARGUMENT]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_7a10,
+            crate::forms::record_streams::tes_save_load_game_save_numeric_id(
+                e,
+                crate::word_as(save_load),
+                crate::word_as(id),
+                crate::word_as(ARGUMENT)
+            )
+        );
         let name = e.mem.u32(this.byte_add(P_FILENAME).addr());
         let count = engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -1250,7 +1276,7 @@ pub fn magic_projectile_clone3_d_ov2(e: &mut Engine, path: u32) -> u32 {
         if clone != 0 {
             engine_core::typed_call!(crate::animation::FAMILY, 0x0044_0490, crate::animation::bone::set_scale(e, crate::word_as(clone), crate::word_as(one)));
             engine_core::typed_call!(crate::scene::FAMILY, 0x0045_0f90, crate::scene::trees::set_app_culled(e, crate::word_as(clone), 0u8); words clone, 0u32);
-            e.call(0x0043_fa80, &engine_core::args![clone, IDENTITY_ROTATION]);
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_fa80, crate::cell_refs::reference_lifecycle::modelloader_initialize_count(e, crate::word_as(clone), crate::word_as(IDENTITY_ROTATION)));
             engine_core::typed_call!(crate::animation::FAMILY, 0x0044_0460, crate::animation::bone::set_translate(e, crate::word_as(clone), crate::word_as(ZERO_POINT)));
             if engine_core::typed_call!(crate::ai::FAMILY, 0x0096_11e0, crate::ai::actor_frame::word_at_18(e, crate::word_as(clone))) != 0 {
                 engine_core::typed_call!(crate::forms::FAMILY, 0x0050_f5a0, crate::forms::object::clear_parent_list(e, crate::word_as(clone)));
@@ -1541,7 +1567,16 @@ pub fn magic_shader_hit_effect_save_game(e: &mut Engine, this: Ptr, first: u32, 
             e.mem.set_u32(id.addr(), value);
         }
         let save_load = e.mem.u32(SAVE_LOAD_GAME);
-        e.call(0x0085_7a10, &engine_core::args![save_load, id, ARGUMENT]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_7a10,
+            crate::forms::record_streams::tes_save_load_game_save_numeric_id(
+                e,
+                crate::word_as(save_load),
+                crate::word_as(id),
+                crate::word_as(ARGUMENT)
+            )
+        );
     });
 }
 
@@ -1565,9 +1600,15 @@ pub fn magic_shader_hit_effect_save_game_ov2(e: &mut Engine, this: Ptr) {
         );
         e.mem.set_u32(target_id, id);
         let save_load = e.mem.u32(SAVE_LOAD_GAME);
-        e.call(
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
             0x0085_7a10,
-            &engine_core::args![save_load, target_id, ARGUMENT],
+            crate::forms::record_streams::tes_save_load_game_save_numeric_id(
+                e,
+                crate::word_as(save_load),
+                crate::word_as(target_id),
+                crate::word_as(ARGUMENT)
+            )
         );
         let shader = e.mem.u32(this.byte_add(P_EFFECT_DATA).addr());
         let id = engine_core::typed_call!(
@@ -1577,9 +1618,15 @@ pub fn magic_shader_hit_effect_save_game_ov2(e: &mut Engine, this: Ptr) {
         );
         e.mem.set_u32(shader_id, id);
         let save_load = e.mem.u32(SAVE_LOAD_GAME);
-        e.call(
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
             0x0085_7a10,
-            &engine_core::args![save_load, shader_id, ARGUMENT],
+            crate::forms::record_streams::tes_save_load_game_save_numeric_id(
+                e,
+                crate::word_as(save_load),
+                crate::word_as(shader_id),
+                crate::word_as(ARGUMENT)
+            )
         );
     });
     let target = e.mem.u32(this.byte_add(P_TARGET).addr());

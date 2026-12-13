@@ -488,7 +488,14 @@ pub fn script_set_open_state(e: &mut Engine, a: ScriptArgs) -> bool {
     };
     if !a.this_obj.is_null() {
         let reference = a.this_obj.addr();
-        let state = e.call(0x0047_b250, &args![reference]).i32();
+        let state = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_b250,
+            crate::forms::file_records::bgs_open_close_form_get_open_state(
+                e,
+                crate::word_as(reference)
+            )
+        ) as i32;
         let (activate, sequence) = if open != 0 {
             (state > 2, 0x0101_1f30)
         } else {
