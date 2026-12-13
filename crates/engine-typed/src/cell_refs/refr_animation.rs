@@ -542,11 +542,8 @@ pub fn has_script_or_inventory(e: &mut Engine, this: u32) -> u8 {
     }
     if typed_call!(FAMILY, 0x0055_d310, super::script::has_container(e, this)) != 0 {
         let changes = e.call(INVENTORY_CHANGES, &args![this]).u32();
-        return u8::from(engine_core::typed_call!(
-            crate::forms::FAMILY,
-            0x004d_0490,
-            crate::forms::inventory_stacks::find_scripted_item(e, crate::word_as(changes))
-        ));
+        // The test's byte as it comes back in `AL` (00565720).
+        return engine_core::typed_call!(crate::forms::FAMILY, 0x004d_0490, crate::forms::inventory_stacks::find_scripted_item(e, crate::word_as(changes)); registers changes).u8();
     }
     0
 }

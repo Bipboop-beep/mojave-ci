@@ -1076,6 +1076,7 @@ fn actor_p4_ammo_reload_and_clip() {
         actor_ammo::reload(Ptr<_>, u32, i32, u8) -> bool
     ))
     .check(reload_check())
+    .goes_by_address(&[0x004d_0650])
     .run()
     .assert_same();
     Diff::new(entry!(0x008a_8840, actor_ammo::queue_reload(Ptr<_>)))

@@ -738,6 +738,7 @@ fn has_script_or_inventory() {
         .on_reference()
         // `HasContainer` (`0055d310`) reads the base form's type in place.
         .ignore_calls(&[0x0040_1170])
+        .goes_by_address(&[0x004d_0490])
         .run()
         .assert_same();
 }
@@ -761,6 +762,7 @@ fn init_animation() {
         .goes_by_address(&[0x0040_19a0, 0x0047_aab0, 0x004c_0bf0])
         .setup(|e, case| vec![animation_world(e, case.word(0))])
         .stack_bytes(0x400)
+        .goes_by_address(&[0x004c_8c10])
         .run()
         .assert_same();
 }

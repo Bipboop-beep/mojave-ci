@@ -907,6 +907,7 @@ fn actor_p2_speed_speed_formulas() {
         actor_p2_speed::calculate_walk_speed(Ptr<_>) -> f32
     ))
     .in_ai(FORMULA_SEEDS, &[], |w, _| vec![w.actor])
+    .goes_by_address(&[0x004c_8c10])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -914,6 +915,7 @@ fn actor_p2_speed_speed_formulas() {
         actor_p2_speed::calculate_run_speed(Ptr<_>) -> f32
     ))
     .in_ai(FORMULA_SEEDS, &[], |w, _| vec![w.actor])
+    .goes_by_address(&[0x004c_8c10])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -921,6 +923,7 @@ fn actor_p2_speed_speed_formulas() {
         actor_p2_speed::speed_647f50(Ptr<_>) -> f32
     ))
     .in_ai(FORMULA_SEEDS, &[], |w, _| vec![w.actor])
+    .goes_by_address(&[0x004c_8c10])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -928,6 +931,7 @@ fn actor_p2_speed_speed_formulas() {
         actor_p2_speed::speed_647f90(Ptr<_>) -> f32
     ))
     .in_ai(FORMULA_SEEDS, &[], |w, _| vec![w.actor])
+    .goes_by_address(&[0x004c_8c10])
     .run()
     .assert_same();
     Diff::new(entry!(0x0088_5bd0, actor_p2_speed::float_d8(Ptr<_>) -> f32))

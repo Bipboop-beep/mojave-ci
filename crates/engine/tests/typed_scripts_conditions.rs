@@ -1463,6 +1463,7 @@ fn script_get_equipped_condition_function_is_the_translation() {
         }
         vec![reference, form, 0, result(e)]
     })
+    .goes_by_address(&[0x004b_fda0])
     .run()
     .assert_same();
 }

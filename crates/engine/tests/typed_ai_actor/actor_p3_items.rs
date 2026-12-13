@@ -172,6 +172,7 @@ fn actor_p3_worn_armor_and_small_reads() {
     ))
     .in_world(0x0089_d8b0, &[Arg::This, Arg::Byte])
     .control_words(&[MAIN_THREAD])
+    .goes_by_address(&[0x004c_8c10])
     .run()
     .assert_same();
     Diff::new(entry!(0x0089_f4e0, actor_p3::fn_0089f4e0(Ptr) -> u32))

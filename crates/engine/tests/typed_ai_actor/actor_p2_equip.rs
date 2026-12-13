@@ -874,6 +874,7 @@ fn actor_p2_equip_takes_items_off_and_adds_worn_ones() {
         actor_p2_equip::add_worn_item(Ptr, Ptr, i32, Ptr, u8) -> u8
     ))
     .on_world(&ADD_WORN, false, |w, _| vec![w.actor, w.item, 1, w.list, 1])
+    .goes_by_address(&[0x004b_d880])
     .run()
     .assert_same();
 }

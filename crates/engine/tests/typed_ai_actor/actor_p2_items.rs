@@ -501,6 +501,7 @@ fn actor_p2_items_damage_equipment() {
         set(e, PERCENT, health.to_bits());
         vec![w.actor, entry, amount.to_bits(), 0]
     })
+    .goes_by_address(&[0x004b_d030])
     .run()
     .assert_same();
 }
@@ -522,6 +523,7 @@ fn actor_p2_items_container_queries() {
         set(e, QUERY, 0x0a40_0000);
         vec![w.actor, 3]
     })
+    .goes_by_address(&[0x004c_8c10])
     .run()
     .assert_same();
     Diff::new(entry!(0x0089_1ce0, actor_p2_items::query_base(Ptr) -> u32))
@@ -553,6 +555,7 @@ fn actor_p2_items_container_queries() {
         set(e, QUERY, 0x0f00_d000);
         vec![w.actor]
     })
+    .goes_by_address(&[0x004c_afe0])
     .run()
     .assert_same();
 }

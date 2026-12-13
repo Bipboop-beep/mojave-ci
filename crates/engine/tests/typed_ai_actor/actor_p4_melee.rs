@@ -935,6 +935,7 @@ fn actor_p4_melee_swing() {
             &[],
             |_, w, case| vec![w.actor, case.word(0) >> 5 & 1],
         )
+        .goes_by_address(&[0x004c_8c10])
         .run()
         .assert_same();
 }

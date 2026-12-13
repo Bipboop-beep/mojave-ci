@@ -758,6 +758,7 @@ fn character_armour_clothing_and_damage_values() {
             set_float_field(e, w.actor, 0x1bc, case.word(0));
             vec![w.actor]
         })
+        .goes_by_address(&[0x004c_8c10])
         .run()
         .assert_same();
     Diff::new(entry!(0x008d_22b0, character::armor_rating(Ptr) -> f32))
@@ -769,6 +770,7 @@ fn character_armour_clothing_and_damage_values() {
             e.mem.set_u32(ARMOUR_CAP, case.word(2));
             vec![w.actor]
         })
+        .goes_by_address(&[0x004c_8c10])
         .run()
         .assert_same();
     Diff::new(entry!(0x008d_3110, character::clothing_value(Ptr) -> f32))
@@ -780,6 +782,7 @@ fn character_armour_clothing_and_damage_values() {
             e.mem.set_f64(CLOTHING_CAP_COMPARE, cap);
             vec![w.actor]
         })
+        .goes_by_address(&[0x004c_8c10])
         .run()
         .assert_same();
     Diff::new(entry!(0x008d_24a0, character::hand_to_hand_damage(Ptr) -> i32))

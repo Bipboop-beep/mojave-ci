@@ -2248,6 +2248,7 @@ fn tes_load_reference() {
     .goes_by_address(&[0x0056_51e0, 0x0056_5210])
     .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 1, 0x100])])
     .setup(|e, case| scene_world(e, case.word(0), case.word(1)))
+    .goes_by_address(&[0x004d_1960])
     .run()
     .assert_same();
 }
@@ -3301,6 +3302,7 @@ fn reference_init_script() {
         .goes_by_address(&[0x005a_bf60])
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![script_world(e, case.word(0))])
+        .goes_by_address(&[0x004d_1960])
         .run()
         .assert_same();
 }
@@ -14139,6 +14141,7 @@ fn xs_load_game_buffered() {
     .goes_by_address(&[0x0063_f7b0])
     .goes_by_address(&[0x0047_7ce0, 0x009a_4320])
     .goes_by_address(&[0x0046_1580, 0x0047_53d0, 0x0047_59a0, 0x0048_46a0])
+    .goes_by_address(&[0x004d_1440, 0x004d_1610, 0x004d_1960])
     .run()
     .assert_same();
 }
@@ -14339,6 +14342,7 @@ fn xs_load_game_buffered_jip_arm() {
         e.mem.set_u32(XS_FIRST_KIND, 0x27);
         vec![list, buffer]
     })
+    .goes_by_address(&[0x004d_1440, 0x004d_1610, 0x004d_1960])
     .run()
     .assert_same();
 }
@@ -14615,6 +14619,7 @@ fn xs_load_game_buffered_leveled_creature() {
         e.mem.set_u32(XS_FIRST_KIND, 0x2e);
         vec![list, buffer]
     })
+    .goes_by_address(&[0x004d_1440, 0x004d_1610, 0x004d_1960])
     .run()
     .assert_same();
 }
@@ -18188,6 +18193,7 @@ fn xo_container_changes_delete() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xo_drop(0x0043_1860, 0x10, &[0xc], true)
+    .goes_by_address(&[0x004b_f150])
     .run()
     .assert_same();
 }
@@ -18200,6 +18206,7 @@ fn xo_container_changes_drop() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xo_drop(0x0043_1890, 0x10, &[0xc], false)
+    .goes_by_address(&[0x004b_f150])
     .run()
     .assert_same();
 }
@@ -18212,6 +18219,7 @@ fn xo_inventory_changes_delete() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xo_drop(0x0043_1920, 0x20, &[], true)
+    .goes_by_address(&[0x004b_f150])
     .run()
     .assert_same();
 }

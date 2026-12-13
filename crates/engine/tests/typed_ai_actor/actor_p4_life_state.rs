@@ -898,6 +898,7 @@ fn actor_p4_life_state_cached_floats() {
     ))
     .on_world(&[1, 3, 4, 5, 8], &[], |w, _| vec![w.actor + 0xa8])
     .allow_nan_payloads()
+    .goes_by_address(&[0x004c_8c10])
     .run()
     .assert_same();
 }
