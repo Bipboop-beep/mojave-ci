@@ -1,23 +1,8 @@
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
-fn component_controller_state(e: &mut Engine, controller: u32) -> u32 {
-    engine_core::typed_call!(
-        crate::cell_refs::FAMILY,
-        0x0058_6150,
-        crate::cell_refs::records::get_tes_world_space_p_music_type(e, crate::word_as(controller))
-    )
-    .addr()
-}
-
-fn component_detection_state(e: &mut Engine, this: Ptr, actor: u32, which: u32) -> u32 {
-    const SLOT: u32 = 0x504;
-    e.vcall(this.addr(), SLOT, &args![actor, which]).u32()
-}
-
-fn component_is_actor(e: &mut Engine, mob: Ptr) -> bool {
-    const SLOT: u32 = 0x100;
-    e.vcall(mob.addr(), SLOT, &args![]).bool()
-}
+use super::components::{
+    component_controller_state, component_detection_state, component_is_actor,
+};
 
 fn component_set_head_track_slot(e: &mut Engine, this: Ptr, index: u32, target: u32) {
     const HEAD_TRACKING_TARGETS: u32 = 0x3f8;
@@ -28,7 +13,7 @@ fn component_set_head_track_slot(e: &mut Engine, this: Ptr, index: u32, target: 
         .set_u32((base + HEAD_TRACKING_TARGETS) + VALUE * index, target);
     if target != 0 {
         e.mem.set_u8((base + HEAD_TRACKING_TARGET_FLAGS) + index, 1);
-        e.call(0x0090_14d0, &engine_core::args![this]);
+        e.inline_helper().call(0x0090_14d0, &args![this]);
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_4db0, crate::cell_refs::refr_lifecycle::set_targeted(e, crate::word_as(target), 1u8); words target, 1u32);
     } else {
         e.mem.set_u8((base + HEAD_TRACKING_TARGET_FLAGS) + index, 0);
@@ -60,7 +45,7 @@ fn component_clear_head_track_slot(e: &mut Engine, this: Ptr, index: u32, restor
         let delay = component_setting_float(e, RECORD);
         e.vcall(base, SLOT, &args![delay]);
     } else {
-        e.call(0x0090_14d0, &engine_core::args![this]);
+        e.inline_helper().call(0x0090_14d0, &args![this]);
     }
 }
 
@@ -3710,10 +3695,7 @@ pub fn combat_action_move_check_location_identical(
             }
         } else {
             let differs = e.with_stack(FRAME_BYTES, |e, point| {
-                let point = e
-                    .inline_helper()
-                    .call(0x0097_be80, &args![Ptr::<()>::new(procedure), point.addr()])
-                    .u32();
+                let point = engine_core::typed_call!(super::FAMILY, 0x0097_be80, combatactions_get_offset(e, Ptr::new(procedure), point.addr()); inline);
                 let position = engine_core::typed_call!(
                     super::FAMILY,
                     0x0097_b940,
@@ -4255,10 +4237,7 @@ pub fn combatcovermap_test_lock_for_read(
         ) != 0)
         {
             let location = e.mem.u32(out.addr());
-            if !e
-                .inline_helper()
-                .call(0x0098_2df0, &args![Ptr::<()>::new(location), owner])
-                .bool()
+            if !engine_core::typed_call!(super::FAMILY, 0x0098_2df0, combatcovermap_test_array_at(e, Ptr::new(location), owner); inline)
             {
                 result = false;
             }

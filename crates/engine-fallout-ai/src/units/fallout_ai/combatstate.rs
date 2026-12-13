@@ -7678,11 +7678,9 @@ pub fn fn_009a2040(e: &mut Engine, this: Ptr<CombatState>, buffer: u32) {
         e.mem.set_u32(me + 0xc + 4 * index, weapon);
     }
     let count = e.call(LOAD_VARIABLE_SIZE, &args![buffer]).u32();
-    bs_simple_array_tes_object_weap_set_size(
-        e,
-        this.at(CombatState::EmbeddedWeaponsArray),
-        count,
-        1,
+    e.inline_helper().call(
+        0x006f_2290,
+        &engine_core::args![this.at(CombatState::EmbeddedWeaponsArray), count, 1u32],
     );
     for index in 0..count {
         let element = e.call(0x006a_7ad0, &args![me + 0x24, index]).u32();

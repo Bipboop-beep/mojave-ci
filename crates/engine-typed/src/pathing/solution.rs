@@ -117,7 +117,6 @@ const INFO_ARRAY_DESTRUCT: u32 = 0x006e_38b0;
 const INFO_ARRAY_SET_SIZE: u32 = 0x006e_3ad0;
 const INFO_SAVE: u32 = 0x006d_c890;
 const INFO_LOAD: u32 = 0x006d_c910;
-const POINTER_ARRAY_SET_SIZE: u32 = 0x006f_2290;
 /// The first load buffer virtual function (offset +0): its low byte is compared with 0x12 to
 /// decide whether the door ids were saved.
 const LOAD_BUFFER_VERSION_SLOT: u32 = 0;
@@ -1434,7 +1433,7 @@ pub fn load_game(e: &mut Engine, this: Ptr<PathingSolution>, buffer: Ptr) {
                 0x0086_4a60,
                 crate::save::load_game_buffer::load_variable(e, crate::word_as(buffer))
             );
-            e.call(POINTER_ARRAY_SET_SIZE, &args![door_ids, door_count, 1u32]);
+            engine_core::typed_call!(crate::ai::FAMILY, 0x006f_2290, crate::ai::process_tasks::bs_simple_array_tes_object_weap_set_size(e, crate::word_as(door_ids), crate::word_as(door_count), 1u8); words door_ids, door_count, 1u32);
             for index in 0..door_count {
                 let slot = typed_call!(
                     FAMILY,

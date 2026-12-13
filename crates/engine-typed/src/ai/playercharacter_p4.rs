@@ -94,7 +94,6 @@ const PACKAGE_LOCATION_METHOD_67F140: u32 = 0x0067_f140;
 const PACKAGE_TARGET_CONSTRUCTOR: u32 = 0x0067_ff70;
 const PROCESS_LISTS_QUEUE_TARGET: u32 = 0x0097_3710;
 const FORCE_TEMP_3RD_PERSON: u32 = 0x0095_0340;
-const PLAYER_ANY_FLAG: u32 = 0x0093_a740;
 
 const REFERENCE_RADIUS: u32 = 0x0056_8cb0;
 const LIST_CONTAINS: u32 = 0x005f_65d0;
@@ -1545,7 +1544,14 @@ pub fn fn_009694d0(e: &mut Engine, this: Ptr<PlayerCharacter>, reference: u32) {
 
 /// Whether the player's current package has the type `kind`.
 fn current_package_is(e: &mut Engine, this: Ptr<PlayerCharacter>, kind: i32) -> bool {
-    if e.call(PLAYER_ANY_FLAG, &args![this]).bool() {
+    if engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0093_a740,
+        crate::ai::process_tasks::playercharacter_address_of_b_ai_controlled_from_pos(
+            e,
+            crate::word_as(this)
+        )
+    ) {
         let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, this));
         let package = e.vcall(process, 0x22c, &args![]).u32();
         if package != 0

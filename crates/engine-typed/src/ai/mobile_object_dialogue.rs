@@ -540,7 +540,15 @@ fn end_cast(e: &mut Engine, conversation: u32) {
     for actor in [starter, target] {
         if actor != 0 {
             if e.vcall(actor, 0x100, &[]).bool() {
-                e.call(0x0090_6050, &args![IDLE_MANAGER, actor]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_6050,
+                    crate::ai::process_tasks::lip_sync_background_manager_cancel_lip_file(
+                        e,
+                        crate::word_as(IDLE_MANAGER),
+                        crate::word_as(actor)
+                    )
+                );
             }
             let process = process_of(e, actor);
             e.vcall(process, 0x650, &args![1u32]);

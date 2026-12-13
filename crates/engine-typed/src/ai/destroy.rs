@@ -142,7 +142,11 @@ pub fn common_message_queue_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x008c_a480, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008c_a480,
+        crate::ai::process_tasks::common_message_queue_destructor(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -216,7 +220,14 @@ pub fn bst_common_ll_message_queue_actor_pathing_message_scalar_deleting_destruc
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0090_55c0, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0090_55c0,
+        crate::ai::process_tasks::bst_common_ll_message_queue_actor_pathing_message_destructor(
+            e,
+            crate::word_as(this)
+        )
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

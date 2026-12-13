@@ -45,7 +45,7 @@ const SEEDS: [u32; 12] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
 /// The callees that answer the seed's word: the exe's functions called by address, the other
 /// families' typed functions and the [`ACTOR_PARTS`].
-const CALLEES: [u32; 106] = [
+const CALLEES: [u32; 105] = [
     0x0046_4f30,
     0x0057_15d0,
     0x0040_6d30,
@@ -90,7 +90,6 @@ const CALLEES: [u32; 106] = [
     0x004b_d8d0,
     0x0044_6390,
     0x008d_6a80,
-    0x0095_0460,
     0x008b_2c10,
     0x008b_2bf0,
     0x0089_7910,
@@ -618,7 +617,6 @@ fn world(e: &mut Engine, seed: u32, apart: bool) -> World {
         0x004a_d030,
         0x004b_d8d0,
         0x0044_6390,
-        0x0095_0460,
         0x004b_da70,
     ] {
         let v = r.pick(&[0, 1]);

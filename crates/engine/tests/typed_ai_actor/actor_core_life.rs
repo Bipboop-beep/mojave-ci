@@ -334,7 +334,6 @@ fn stand_ins(e: &mut Engine) {
         0x0044_edb0 => 0x1e, 0x005f_65d0 => 0x1f, 0x005a_e3d0 => 0x20, 0x0093_34b0 => 0x21,
         0x0041_a250 => 0x22, 0x0041_8890 => 0x24, 0x00ad_8ce0 => 0x25,
         0x00ad_8d10 => 0x26, 0x0083_5980 => 0x27, 0x0040_77c0 => 0x28,
-        0x0090_6050 => 0x2c,
         0x0042_26e0 => 0x2e, 0x0082_4970 => 0x2f, 0x0066_e100 => 0x30,
         0x0097_6680 => 0x32, 0x0096_f600 => 0x33, 0x00b4_f5c0 => 0x35,
         0x00b6_6050 => 0x36,
@@ -373,13 +372,7 @@ fn stand_ins(e: &mut Engine) {
         0x006e_bd10 => 0x8d, 0x004b_05d0 => 0x8d, 0x0043_fcd0 => 0x8d, 0x0043_b230 => 0x8d,
         0x0065_3270 => 0x8d, 0x0042_2700 => 0x8d,
     );
-    for constructor in [
-        0x0090_6dc0,
-        0x00ca_0dc0,
-        0x00c7_f060,
-        0x0041_0360,
-        0x0055_a2f0,
-    ] {
+    for constructor in [0x00ca_0dc0, 0x00c7_f060, 0x0041_0360, 0x0055_a2f0] {
         e.register(constructor, returns_this);
     }
     e.register(0x005d_43c0, extra_list);
@@ -404,6 +397,8 @@ fn stand_ins(e: &mut Engine) {
     // The exe's constants: the start floats, 0.0 and the timer's factor (-1.0) as doubles, a
     // degrees-to-radians factor, the identity matrix and the editor location's start.
     e.mem.set_u32(0x0101_2054, 0xbf80_0000);
+    super::low_process_dependencies(e);
+    super::lip_task_slots(e);
     e.mem.set_u64(0x0101_2060, 0);
     e.mem.set_u32(0x0101_7718, 0x4120_0000);
     e.mem.set_u64(0x0101_a6b0, (-1.0f64).to_bits());
@@ -626,6 +621,7 @@ fn on_seeds(
     diff.family(&AI)
         .family(&leaf::LEAVES)
         .goes_by_address(BY_ADDRESS)
+        .goes_by_address(&[0x0061_cc40, 0x0065_8930, 0x0052_8cb0, 0x0044_cbf0])
         .max_calls(4000)
         .inputs(&inputs)
         .max_cases(32)

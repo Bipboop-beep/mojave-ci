@@ -105,6 +105,7 @@ fn compare_sites(entry: (u32, AbiFn), expected: &[u32], seed: fn(&mut Engine) ->
         Diff::new(entry)
             .family(&engine_typed::ai::AI)
             .goes_by_address(GOES_BY_ADDRESS)
+            .goes_by_address(&[0x005a_4320])
             .setup(move |e, _| {
                 quiet(e, at);
                 install(e, mode);

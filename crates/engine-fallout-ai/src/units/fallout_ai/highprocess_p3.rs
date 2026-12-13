@@ -3625,7 +3625,10 @@ pub fn fn_008e4e50(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
             e.mem.set_f32(half_extents.addr() + 8, z);
             let memory = e.call(OPERATOR_NEW, &args![BOX_SHAPE_SIZE]).u32();
             if memory != 0 {
-                fn_008e5100(e, Ptr::new(memory), half_extents).addr()
+                e.inline_helper()
+                    .call(0x008e_5100, &engine_core::args![memory, half_extents])
+                    .ptr::<()>()
+                    .addr()
             } else {
                 0
             }
@@ -3775,7 +3778,11 @@ fn door_search(e: &mut Engine, actor: Ptr, slot: u32) -> u32 {
         let phantom = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
         let shape = e.call(PHANTOM_SHAPE, &args![phantom]).u32();
         let converted = {
-            let out = fn_008e5620(e, Ptr::new(shape), Ptr::new(local(0x44))).addr();
+            let out = e
+                .inline_helper()
+                .call(0x008e_5620, &engine_core::args![shape, local(0x44)])
+                .ptr::<()>()
+                .addr();
             [e.mem.u32(out), e.mem.u32(out + 4), e.mem.u32(out + 8)]
         };
         for (index, word) in converted.iter().enumerate() {

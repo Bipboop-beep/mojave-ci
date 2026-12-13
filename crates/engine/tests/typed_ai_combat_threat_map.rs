@@ -1338,7 +1338,7 @@ fn map_queries_and_save_load() {
     ))
     .ctm()
     .goes_by_address(&[0x0042_ea20])
-    .goes_by_address(&[0x0099_89d0])
+    .goes_by_address(&[0x0099_89d0, 0x0090_5a10])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5]),
@@ -1370,17 +1370,14 @@ fn map_queries_and_save_load() {
             e.mem.set_u32(a[0] + 8, 0);
             ret(a[0])
         });
-        e.register(0x0090_5450, |e, a| {
-            log(e, 0x0090_5450, a[0]);
-            if a[0] != 0 {
-                let slot = dirty(e, 0x24);
-                for off in (0..0x24u32).step_by(4) {
-                    e.mem.set_u32(slot + off, e.mem.u32(a[1] + off));
-                }
-                e.mem.set_u32(a[0] + 4, slot);
-                e.mem.set_u32(a[0] + 8, e.mem.u32(a[0] + 8) + 1);
-            }
-            Ret::default()
+        e.register(0x0090_5a10, |e, a| {
+            const BUFFER: u32 = 4;
+            const COUNT: u32 = 8;
+            const NODE_BYTES: u32 = 0x24;
+            let slot = dirty(e, NODE_BYTES);
+            e.mem.set_u32(a[0] + BUFFER, slot);
+            e.mem.set_u32(a[0] + COUNT, e.mem.u32(a[0] + COUNT) + 1);
+            ret(0)
         });
         let map = match mode {
             0 | 1 => new_custom_map(e, 2, &[]),

@@ -1557,7 +1557,10 @@ pub fn player_character_return_to_last_known_good_position(
         ];
         let known = e.with_stack(0x64, |e, frame| {
             let stored = frame.addr() + stored_at;
-            let known = fn_0094df30(e, this, Ptr::new(stored));
+            let known = e
+                .inline_helper()
+                .call(0x0094_df30, &engine_core::args![this, stored])
+                .ptr::<()>();
             [
                 e.mem.u32(known.addr()),
                 e.mem.u32(known.addr() + 4),
@@ -2841,7 +2844,8 @@ pub fn player_character_force_temp_1st_person(
     keep_sights: u8,
 ) -> bool {
     let player = this.addr();
-    player_character_stop_vanity_mode(e, this.cast());
+    e.inline_helper()
+        .call(0x0095_00a0, &engine_core::args![this]);
     e.set(this, PlayerCharacter::bTemp1stPerson, 1);
     if keep_sights == 0 && e.call(0x008b_bc10, &args![player]).bool() {
         e.call(0x008b_b650, &args![player, 0u32, 0u32, 0u32]);
@@ -4245,7 +4249,10 @@ pub fn player_character_check_for_quest_target_update(
         let target = e.mem.u32(player + 0x6f4);
         if target != 0 {
             jip_placed_marker(e, JIP_PLACED_MARKER_CHECK);
-            player_character_build_path_to_target(e, this, target, player + 0x6f8, 0);
+            e.inline_helper().call(
+                0x0095_2d60,
+                &engine_core::args![this, target, player + 0x6f8, 0u32],
+            );
         }
         e.mem.set_u8(player + 0x206, 1);
     }
@@ -4366,7 +4373,10 @@ pub fn player_character_set_player_map_marker(
     }
     let marker = e.mem.u32(player + 0x6f4);
     jip_placed_marker(e, JIP_PLACED_MARKER_SET);
-    player_character_build_path_to_target(e, this, marker, player + 0x6f8, 0);
+    e.inline_helper().call(
+        0x0095_2d60,
+        &engine_core::args![this, marker, player + 0x6f8, 0u32],
+    );
 }
 
 // Translated from 00952f90 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4433,7 +4443,8 @@ pub fn player_character_focus_on_actor(
         blend = 1.0;
     }
     if e.global::<u8>(VANITY_ACTIVE) != 0 {
-        player_character_stop_vanity_mode(e, this.cast());
+        e.inline_helper()
+            .call(0x0095_00a0, &engine_core::args![this]);
         let hide = u8::from(!e.get(this, PlayerCharacter::b3rdPerson));
         fn_00951a10(e, this, hide);
     }
@@ -6792,7 +6803,7 @@ pub fn fn_00958ec0(e: &mut Engine, this: Ptr<PlayerCharacter>, first: u32, secon
         let third_person = e.get(this, PlayerCharacter::b3rdPerson);
         e.call(0x0095_0110, &args![this, u32::from(!third_person)]);
         if e.mem.u8(player + 0x64d) != 0 {
-            player_character_force_temp_3rd_person(e, this, 1);
+            e.inline_helper().call(0x0095_0340, &args![this, 1u8]);
         }
     }
     let progress = e.mem.u32(player + 0x210);
@@ -8010,7 +8021,8 @@ pub fn fn_0095c9c0(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
     }
     e.set_global(SAVED_FORM_011E0784, 0u32);
     e.set_global(SAVED_FORM_011E078C, 0u32);
-    player_character_stop_vanity_mode(e, this.cast());
+    e.inline_helper()
+        .call(0x0095_00a0, &engine_core::args![this]);
     e.mem.set_u8(player + 0x608, 0);
     e.set_global(VANITY_VALUE_07DC, 0.0f32);
     e.set_global(CAMERA_VALUE_0768, 0.0f32);

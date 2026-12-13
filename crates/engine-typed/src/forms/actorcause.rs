@@ -41,7 +41,6 @@ const ZERO_POINT: u32 = 0x011f_426c;
 /// `FLT_MAX` (`float`); the constructor stores its negation.
 const FLOAT_MAX: u32 = 0x0106_73a0;
 /// `DetectionState::SaveGame` (engine map), `thiscall`, `RET 4`.
-const DETECTION_STATE_SAVE: u32 = 0x008d_7070;
 /// `005ae3d0` (`thiscall`, `RET 4`): adds the item whose word is at the given address to the list.
 const LIST_APPEND: u32 = 0x005a_e3d0;
 /// `00905330` (`thiscall`, `RET 4`): removes from the list the item whose word is at the given
@@ -50,7 +49,6 @@ const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 /// The bytes of a detection record (`0066e440` allocates them for each witness).
 const DETECTION_STATE_SIZE: u32 = 0x24;
 /// `DetectionState::LoadGame` (engine map; `thiscall`, `RET 4`: the buffer).
-const DETECTION_STATE_LOAD: u32 = 0x008d_7140;
 
 fn at(this: u32, offset: u32) -> u32 {
     this.wrapping_add(offset)
@@ -183,7 +181,15 @@ pub fn actor_cause_save_game(e: &mut Engine, this: Ptr, buffer: u32) {
         let item_address = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let item = e.mem.u32(item_address);
         if item != 0 {
-            e.call(DETECTION_STATE_SAVE, &args![item, buffer]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x008d_7070,
+                crate::ai::process_tasks::detection_state_save_game(
+                    e,
+                    crate::word_as(item),
+                    crate::word_as(buffer)
+                )
+            );
             count = count.wrapping_add(1);
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
@@ -508,7 +514,15 @@ fn load_game(e: &mut Engine, this: Ptr, buffer: u32) {
         } else {
             typed_call!(FAMILY, 0x0066_e590, fn_0066e590(e, Ptr::new(block))).addr()
         };
-        e.call(DETECTION_STATE_LOAD, &args![state, buffer]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x008d_7140,
+            crate::ai::process_tasks::detection_state_load_game(
+                e,
+                crate::word_as(state),
+                crate::word_as(buffer)
+            )
+        );
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), state);
             let witnesses = e.mem.u32(at(base, WITNESSES));

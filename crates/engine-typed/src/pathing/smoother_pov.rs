@@ -470,7 +470,6 @@ const FIND_POINT_NEAR: u32 = 0x006d_4570;
 const ARRAY_FIND: u32 = 0x0071_9b20;
 const FIND_COMPARE: u32 = 0x009a_3830;
 const SOLUTION_ADD: u32 = 0x0069_f920;
-const ARRAY_SET_RESERVED: u32 = 0x0084_b5c0;
 const NAVMESH_ARRAY_NEW: u32 = 0x006b_3800;
 const NAVMESH_ARRAY_DROP: u32 = 0x006b_3830;
 const HOLDER_NEW: u32 = 0x006b_37b0;
@@ -1338,9 +1337,25 @@ pub fn run(
         }
 
         let n = array_size(e, edges.addr());
-        e.call(ARRAY_SET_RESERVED, &args![s + LEFT_POVS, n]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0084_b5c0,
+            crate::ai::process_tasks::bs_simple_array_set_reserved_size(
+                e,
+                crate::word_as(s + LEFT_POVS),
+                crate::word_as(n)
+            )
+        );
         let n = array_size(e, edges.addr());
-        e.call(ARRAY_SET_RESERVED, &args![s + RIGHT_POVS, n]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0084_b5c0,
+            crate::ai::process_tasks::bs_simple_array_set_reserved_size(
+                e,
+                crate::word_as(s + RIGHT_POVS),
+                crate::word_as(n)
+            )
+        );
         let n = array_size(e, edges.addr());
         typed_call!(
             crate::distant_terrain::FAMILY,
@@ -1369,7 +1384,15 @@ pub fn run(
         } else {
             0
         };
-        e.call(ARRAY_SET_RESERVED, &args![s + AVOID_NODE_POVS, reserve]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0084_b5c0,
+            crate::ai::process_tasks::bs_simple_array_set_reserved_size(
+                e,
+                crate::word_as(s + AVOID_NODE_POVS),
+                crate::word_as(reserve)
+            )
+        );
         let edge_count = array_size(e, edges.addr());
         let avoid = typed_call!(
             leaf::FAMILY,
@@ -1379,7 +1402,15 @@ pub fn run(
         let all = avoid
             .wrapping_add(edge_count.wrapping_mul(2))
             .wrapping_add(2);
-        e.call(ARRAY_SET_RESERVED, &args![s + ALL_POVS, all]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0084_b5c0,
+            crate::ai::process_tasks::bs_simple_array_set_reserved_size(
+                e,
+                crate::word_as(s + ALL_POVS),
+                crate::word_as(all)
+            )
+        );
 
         e.call(BUILD_POVS, &args![this]);
 

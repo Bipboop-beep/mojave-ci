@@ -79,7 +79,6 @@ const IO_MANAGER_PAUSE: u32 = 0x00c3_e310;
 const CHANGED_FORM_ID_MAP_FLUSH: u32 = 0x0043_8af0;
 const CELL_REMOVE_REFERENCE: u32 = 0x0054_ca90;
 const REFERENCE_WORLD_SPACE: u32 = 0x0057_5d70;
-const ARRAY_SET_RESERVED_SIZE: u32 = 0x0084_b5c0;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const THREAD_FLAGS_OFFSET: u32 = 0x294;
 const DATA_HANDLER_GET_NEXT_ID: u32 = 0x0046_9800;
@@ -1395,7 +1394,15 @@ fn load_game_body(
         crate::dispatch::refs::array_clear(e, crate::word_as(array), 0u8)
     );
     let form_count = e.mem.u32(header.addr().wrapping_add(HEADER_FORM_COUNT));
-    e.call(ARRAY_SET_RESERVED_SIZE, &args![array, form_count]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0084_b5c0,
+        crate::ai::process_tasks::bs_simple_array_set_reserved_size(
+            e,
+            crate::word_as(array),
+            crate::word_as(form_count)
+        )
+    );
     typed_call!(crate::interface::FAMILY, 0x007d_6bd0, crate::interface::methods::startmenu_test_form_fn_570_f40(e, crate::word_as(this), false); words this, 0u32);
 
     // First pass: read every form header and match it with the live form.

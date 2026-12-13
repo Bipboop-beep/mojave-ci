@@ -1718,7 +1718,6 @@ pub fn player_flag(e: &mut Engine, this: Ptr) -> u8 {
 const PROCESS_ARRAY_CONSTRUCT: u32 = 0x0096_a850;
 const ARRAY_ADD_ACTOR: u32 = 0x0096_a970;
 const TASK_MANAGER_CONSTRUCT: u32 = 0x008c_9330;
-const LIP_MANAGER_DESTRUCT: u32 = 0x0090_5e50;
 const QUERY_PERFORMANCE_FREQUENCY: u32 = 0x00fd_f0a4;
 const PERFORMANCE_FREQUENCY: u32 = 0x011e_0e20;
 const LIST_REMOVE: u32 = 0x0090_5330;
@@ -1985,9 +1984,13 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
             crate::word_as(base.wrapping_add(MOVEMENT_SYNC_SEMAPHORE))
         )
     );
-    e.call(
-        LIP_MANAGER_DESTRUCT,
-        &args![base.wrapping_add(LIP_BACKGROUND_MANAGER)],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0090_5e50,
+        crate::ai::process_tasks::ni_pointer_update_iterator_at_end(
+            e,
+            crate::word_as(base.wrapping_add(LIP_BACKGROUND_MANAGER))
+        )
     );
     typed_call!(
         crate::scene::FAMILY,

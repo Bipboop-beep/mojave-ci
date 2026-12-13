@@ -51,7 +51,6 @@ const HOLDER_COMPARE_FUNCTION: u32 = 0x0042_ff10;
 const ARRAY_IS_EMPTY: u32 = 0x0076_b610;
 const TES_GLOBAL: u32 = 0x011d_ea10;
 const WORD_AT_OFFSET_0X34: u32 = 0x005f_36f0;
-const ARRAY_SET_RESERVED_SIZE: u32 = 0x0084_b5c0;
 const U16_ARRAY_ELEMENT: u32 = 0x005e_eda0;
 const SCRATCH_OBJECT_CONSTRUCT: u32 = 0x0069_af30;
 const SCRATCH_OBJECT_DESTRUCT: u32 = 0x0069_af60;
@@ -1750,7 +1749,15 @@ pub fn form_cell_query(
         return 0;
     }
     if (typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, results)) as i32) < 0x20 {
-        e.call(ARRAY_SET_RESERVED_SIZE, &args![results, 0x20u32]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0084_b5c0,
+            crate::ai::process_tasks::bs_simple_array_set_reserved_size(
+                e,
+                crate::word_as(results),
+                0x20u32
+            )
+        );
     }
     let cell = if u32::from(typed_call!(
         crate::dispatch::FAMILY,

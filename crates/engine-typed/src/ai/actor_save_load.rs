@@ -125,7 +125,6 @@ const NODE_RELEASE: u32 = 0x004d_ef90;
 const WORLD_SPACE: u32 = 0x0057_5d70;
 const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
 /// The new process's constructor and its size.
-const NEW_PROCESS: u32 = 0x0090_6dc0;
 const NEW_PROCESS_SIZE: u32 = 0xb4;
 /// The finish init load's effect: its item, its model path's length, the clone, the parent world
 /// space (`TESWorldSpace::GetParentWorldSimple`), the byte at `011dea2a` that holds the light back
@@ -1014,7 +1013,12 @@ pub fn init_load_game(e: &mut Engine, this: Ptr, flags: u32, argument: u32) {
         let new_process = if block == 0 {
             0
         } else {
-            e.call(NEW_PROCESS, &args![block]).u32()
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_6dc0,
+                crate::ai::process_tasks::construct(e, crate::word_as(block))
+            )
+            .addr()
         };
         e.mem
             .set_u32(this.addr().wrapping_add(PROCESS), new_process);

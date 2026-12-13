@@ -2167,7 +2167,8 @@ fn process_lists_destroy() {
                 ret(0)
             });
             e.register(0x0055_a2d0, logged::<0x8c>);
-            e.register(0x0090_5e50, logged::<0x8d>);
+            e.register(0x006e_bde0, |_, _| ret(1));
+            e.register(0x0090_64e0, logged::<0x8d>);
             e.register(0x004e_e840, logged::<0x8f>);
             let lists = e.mem.alloc(0x10400);
             for i in 0..5u32 {

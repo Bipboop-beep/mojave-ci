@@ -89,7 +89,8 @@ pub fn process_array_add_actor(e: &mut Engine, this: Ptr<ProcessArray>, actor: u
         e.mem.set_u32(slot(this, TAILS, level), end);
         let count = e.call(ELEMENT_COUNT, &args![this]).u32();
         if tail(e, this, level) >= count {
-            fn_0096aca0(e, this, 100);
+            e.inline_helper()
+                .call(0x0096_aca0, &engine_core::args![this, 100u32]);
         }
     }
     fn_0096ac30(e, this);

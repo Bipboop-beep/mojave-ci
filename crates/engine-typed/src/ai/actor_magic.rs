@@ -938,7 +938,15 @@ pub fn caster_check_cast(e: &mut Engine, this: Ptr) {
         ))
         .u32();
         let player = player(e);
-        e.call(0x0096_2030, &args![player, hashed]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0096_2030,
+            crate::ai::process_tasks::playercharacter_invoke_sound_handle_is_valid(
+                e,
+                crate::word_as(player),
+                crate::word_as(hashed)
+            )
+        );
         let seconds = moved(e, MESSAGE_SECONDS);
         let kind = e.mem.u32(kind_slot);
         let item = e.vcall(caster, 0x34, &[]).u32();

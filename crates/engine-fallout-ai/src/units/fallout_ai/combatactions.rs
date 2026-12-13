@@ -977,7 +977,10 @@ pub fn combat_action_move_check_location_identical(
             }
         } else {
             let differs = e.with_stack(0xc, |e, point| {
-                let point = fn_0097be80(e, Ptr::new(procedure), point.addr());
+                let point = e
+                    .inline_helper()
+                    .call(0x0097_be80, &args![procedure, point])
+                    .u32();
                 let position = e
                     .call(0x0097_b940, &engine_core::args![Ptr::<()>::new(target)])
                     .u32();

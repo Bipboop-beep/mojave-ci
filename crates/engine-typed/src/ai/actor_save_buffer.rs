@@ -112,7 +112,6 @@ const MOBILE_LOAD: u32 = 0x0093_2a00;
 const MOBILE_FINISH_INIT_LOAD: u32 = 0x0093_2b70;
 /// The modifier list's save, load and revert of the buffer format.
 const MODIFIERS_SAVE: u32 = 0x0093_7b50;
-const MODIFIERS_LOAD: u32 = 0x0093_7c60;
 /// `operator new`, the list's append (`005ae3d0`), `__RTDynamicCast` and the reference's extra
 /// data list (`005d43c0`).
 const LIST_APPEND: u32 = 0x005a_e3d0;
@@ -512,10 +511,26 @@ pub fn load_game_buffer(e: &mut Engine, this: Ptr, buffer: u32) {
         });
     }
     if kind_has(e, buffer, 0x80_0000) {
-        e.call(MODIFIERS_LOAD, &args![field(this, MODIFIERS_A), buffer]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0093_7c60,
+            crate::ai::process_tasks::modifier_list_load_game_ov2(
+                e,
+                crate::word_as(field(this, MODIFIERS_A)),
+                crate::word_as(buffer)
+            )
+        );
     }
     if kind_has(e, buffer, 0x40_0000) {
-        e.call(MODIFIERS_LOAD, &args![field(this, MODIFIERS_B), buffer]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0093_7c60,
+            crate::ai::process_tasks::modifier_list_load_game_ov2(
+                e,
+                crate::word_as(field(this, MODIFIERS_B)),
+                crate::word_as(buffer)
+            )
+        );
     }
     mover_call(e, this, 0x2c, buffer);
     let has_3d = typed_call!(

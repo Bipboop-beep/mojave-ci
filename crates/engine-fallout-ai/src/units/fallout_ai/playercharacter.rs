@@ -8439,7 +8439,10 @@ fn apply_look_input(
     aim_pressed: bool,
     flags: Ptr,
 ) -> u8 {
-    if fn_0093a740(e, this) {
+    if e.inline_helper()
+        .call(0x0093_a740, &engine_core::args![this])
+        .bool()
+    {
         return 0;
     }
     let mut result = 0u8;
@@ -8598,7 +8601,10 @@ fn apply_look_input(
             } else {
                 let limit = setting_float(e, 0x011c_da94);
                 if e.global::<f32>(ZOOM_DISTANCE) < limit {
-                    if !fn_0093a740(e, this)
+                    if !e
+                        .inline_helper()
+                        .call(0x0093_a740, &engine_core::args![this])
+                        .bool()
                         && e.mem.u8(FREE_CAMERA_FLAG) == 0
                         && !e.get(this, PlayerCharacter::bTemp3rdPerson)
                         && e.call(0x005a_03f0, &args![this, 0x10u32]).u8() == 0
@@ -8617,7 +8623,10 @@ fn apply_look_input(
                 e.set_global(ZOOM_DISTANCE, ceiling);
             }
         }
-        if !fn_0093a740(e, this)
+        if !e
+            .inline_helper()
+            .call(0x0093_a740, &engine_core::args![this])
+            .bool()
             && !e.get(this, PlayerCharacter::bTemp1stPerson)
             && !e.get(this, PlayerCharacter::b3rdPerson)
             && zoom < 0
@@ -8666,7 +8675,10 @@ fn apply_look_input(
             }
             if e.call(0x004f_8960, &args![this]).u32() == 0
                 && e.call(0x008a_7570, &args![this]).u32() != 0xa
-                && !fn_0093a740(e, this)
+                && !e
+                    .inline_helper()
+                    .call(0x0093_a740, &engine_core::args![this])
+                    .bool()
             {
                 let turn_mode = e.vcall(this.addr(), 0x214, &args![]).u32();
                 if turn_mode == 4 {

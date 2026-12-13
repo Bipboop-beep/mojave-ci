@@ -198,7 +198,14 @@ pub fn bs_xenon_tasklet_data_construct(e: &mut Engine, this: Ptr, shared: u32) -
 // Typed from 008c83a0
 pub fn bs_xenon_tasklet_data_destruct(e: &mut Engine, this: Ptr) {
     const FIELD_1C: u32 = 0x1c;
-    e.call(0x008c_a480, &args![this.addr() + FIELD_1C]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008c_a480,
+        crate::ai::process_tasks::common_message_queue_destructor(
+            e,
+            crate::word_as(this.addr() + FIELD_1C)
+        )
+    );
     e.call(0x00b0_0ec0, &args![this]);
 }
 
@@ -1060,7 +1067,14 @@ pub fn ni_ref_object_destruct(e: &mut Engine, this: Ptr) {
         0x0049_6910,
         crate::dispatch::refs::ref_object_drop(e, crate::word_as(this.addr() + OFFSET_14))
     );
-    e.call(0x0090_55c0, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0090_55c0,
+        crate::ai::process_tasks::bst_common_ll_message_queue_actor_pathing_message_destructor(
+            e,
+            crate::word_as(this)
+        )
+    );
 }
 
 // Typed from 008f3fe0
@@ -1281,7 +1295,11 @@ pub fn construct_3(e: &mut Engine, this: Ptr) -> Ptr {
     const FIELD_B8: u32 = 0xb8;
     const ARGUMENT_2: u32 = 2;
     let base = this.addr();
-    e.call(0x0090_6dc0, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0090_6dc0,
+        crate::ai::process_tasks::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(base, VTABLE);
     engine_core::typed_call!(
         super::FAMILY,

@@ -16,9 +16,7 @@ use engine_core::{args, entry, typed_call, Engine};
 /// The array's base constructor and destructor.
 const ARRAY_BASE_CONSTRUCT: u32 = 0x0082_2600;
 /// Sets the array's reserved size.
-const ARRAY_SET_RESERVED_SIZE: u32 = 0x0084_b5c0;
 /// `SetSize(this, 0, 0)` empties the array.
-const ARRAY_SET_SIZE: u32 = 0x006f_2290;
 /// The setting `AddNoteVarArgs` consults.
 const NOTES_ENABLED_SETTING: u32 = 0x011d_e0a4;
 /// Size of the note buffer.
@@ -47,7 +45,15 @@ pub fn bgs_save_load_history_construct(
     this: Ptr<BSSimpleArray>,
 ) -> Ptr<BSSimpleArray> {
     e.call(ARRAY_BASE_CONSTRUCT, &args![this]);
-    e.call(ARRAY_SET_RESERVED_SIZE, &args![this, 0x40u32]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0084_b5c0,
+        crate::ai::process_tasks::bs_simple_array_set_reserved_size(
+            e,
+            crate::word_as(this),
+            0x40u32
+        )
+    );
     this
 }
 
@@ -69,7 +75,7 @@ pub fn fn_0084df90(e: &mut Engine, this: Ptr<BSSimpleArray>) {
         );
         index += 1;
     }
-    e.call(ARRAY_SET_SIZE, &args![this, 0u32, 0u32]);
+    engine_core::typed_call!(crate::ai::FAMILY, 0x006f_2290, crate::ai::process_tasks::bs_simple_array_tes_object_weap_set_size(e, crate::word_as(this), 0u32, 0u8); words this, 0u32, 0u32);
 }
 
 // Typed from 0084df30

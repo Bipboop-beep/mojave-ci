@@ -2556,7 +2556,11 @@ pub fn player_character_set_selected_spell(e: &mut Engine, this: Ptr, spell: u32
     if !selected.is_null() {
         e.call(0x0040_a420, &args![selected, 0u32]);
     }
-    e.call(0x0096_1f90, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0096_1f90,
+        crate::ai::process_tasks::player_character_reset_magic_cast_sound(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0094dbb0
@@ -3089,7 +3093,11 @@ pub fn playercharacter_release(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn playercharacter_update_player_stop_vanity_mode(e: &mut Engine, this: Ptr, save: u8) {
     const F_SIT_HEADING_DELTA: u32 = 0x6e4;
     const F32_CONSTANT: u32 = 0x011e_0d60;
-    e.call(0x0095_00a0, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0095_00a0,
+        crate::ai::process_tasks::player_character_stop_vanity_mode(e, crate::word_as(this))
+    );
     if save != 0 {
         let value = e.mem.f32(this.byte_add(F_SIT_HEADING_DELTA).addr());
         e.mem.set_f32(F32_CONSTANT, value);

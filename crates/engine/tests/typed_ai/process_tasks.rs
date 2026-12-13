@@ -799,6 +799,7 @@ fn ni_pointer_invoke_scope_guard_begin_paths() {
         process_tasks::ni_pointer_invoke_scope_guard_begin(Ptr, u32, u32)
     ))
     .family(&LEAVES)
+    .goes_by_address(&[0x0090_6050])
     .with_paths(
         &[
             &[
@@ -810,12 +811,12 @@ fn ni_pointer_invoke_scope_guard_begin_paths() {
                 Set32(Member(1, 0x68), At(10)),
                 Set32(Global(0x0120_2d98), At(12)),
                 Answer(0x0040_4eb0, &[Sample(3)]),
-                Answer(0x0090_6050, &[Sample(4)]),
+                Slot(0, 8, &[Zero]),
                 Answer(0x0040_1000, &[Bits(1)]),
                 Answer(0x0090_5ba0, &[Sample(6)]),
-                Answer(0x0052_8cb0, &[Sample(7)]),
+                Answer(0x0052_8cb0, &[Sample(4), Sample(7)]),
                 Slot(0, 0x10, &[Sample(8)]),
-                Answer(0x0044_cbf0, &[Sample(9)]),
+                Answer(0x0044_cbf0, &[Sample(4), Sample(9)]),
                 Slot(10, 0x374, &[Sample(11)]),
                 Slot(12, 0x48, &[Sample(13)]),
                 Answer(0x0040_4ee0, &[Sample(14)]),
@@ -829,11 +830,11 @@ fn ni_pointer_invoke_scope_guard_begin_paths() {
                 Set32(Member(1, 0x68), At(10)),
                 Set32(Global(0x0120_2d98), At(12)),
                 Answer(0x0040_4eb0, &[Sample(3)]),
-                Answer(0x0090_6050, &[Sample(4)]),
+                Slot(0, 8, &[Zero]),
                 Answer(0x0040_1000, &[Zero]),
-                Answer(0x0052_8cb0, &[Sample(7)]),
+                Answer(0x0052_8cb0, &[Sample(4), Sample(7)]),
                 Slot(0, 0x10, &[Sample(8)]),
-                Answer(0x0044_cbf0, &[Sample(9)]),
+                Answer(0x0044_cbf0, &[Sample(4), Sample(9)]),
                 Slot(10, 0x374, &[Sample(11)]),
                 Slot(12, 0x48, &[Sample(13)]),
                 Answer(0x0040_4ee0, &[Sample(14)]),
@@ -1605,7 +1606,7 @@ fn combat_action_move_check_location_identical_paths() {
     Diff::new(
         entry!(0x0097_bd20, process_tasks::combat_action_move_check_location_identical(u32, u32) -> bool),
     )
-    .with_paths(
+    .goes_by_address(&[0x0097_be80]).with_paths(
         &[
             &[Arguments(&[Sample(0), Zero]), Answer(0x004f_d3e0, &[Zero])],
             &[
@@ -1640,7 +1641,7 @@ fn combat_action_move_check_location_identical_paths() {
                 Slot(2, 0x34, &[Bits(6)]),
                 Answer(0x0063_9b40, &[Zero]),
                 Answer(0x0044_edb0, &[Zero]),
-                Answer(0x0097_be80, &[Sample(12)]),
+                Region(12, 12), Answer(0x0068_15c0, &[At(12)]),
                 Answer(0x0097_b940, &[Sample(13)]),
                 Answer(0x0043_9090, &[Zero]),
                 Answer(0x0097_be60, &[Zero]),
@@ -1690,7 +1691,7 @@ fn combat_action_move_check_location_identical_paths() {
                 Slot(2, 0x34, &[Bits(6)]),
                 Answer(0x0063_9b40, &[Zero]),
                 Answer(0x0044_edb0, &[Zero]),
-                Answer(0x0097_be80, &[Sample(12)]),
+                Region(12, 12), Answer(0x0068_15c0, &[At(12)]),
                 Answer(0x0097_b940, &[Sample(13)]),
                 Answer(0x0043_9090, &[Bits(1)]),
             ],
@@ -1704,7 +1705,7 @@ fn combat_action_move_check_location_identical_paths() {
                 Slot(2, 0x34, &[Bits(6)]),
                 Answer(0x0063_9b40, &[Zero]),
                 Answer(0x0044_edb0, &[Zero]),
-                Answer(0x0097_be80, &[Sample(12)]),
+                Region(12, 12), Answer(0x0068_15c0, &[At(12)]),
                 Answer(0x0097_b940, &[Sample(13)]),
                 Answer(0x0043_9090, &[Zero]),
                 Answer(0x0097_be60, &[Bits(1)]),
@@ -3254,6 +3255,7 @@ fn modifier_list_load_game_ov2_paths() {
         0x0093_7c60,
         process_tasks::modifier_list_load_game_ov2(Ptr, u32)
     ))
+    .goes_by_address(&[0x0093_7380])
     .with_paths(
         &[
             &[
@@ -3266,7 +3268,9 @@ fn modifier_list_load_game_ov2_paths() {
                 Answer(0x0040_1000, &[Bits(1), Bits(1)]),
                 Answer(0x0093_7d30, &[Sample(4), Sample(9)]),
                 Answer(0x0086_4980, &[Sample(5), Sample(6), Sample(10), Sample(11)]),
-                Answer(0x0093_7380, &[Sample(7), Sample(12)]),
+                Answer(0x0093_73f0, &[Sample(7), Sample(12)]),
+                Answer(0x0066_e920, &[Zero, Zero]),
+                Answer(0x005a_e3d0, &[Sample(7), Sample(12)]),
             ],
             &[
                 Arguments(&[Sample(0), Sample(1)]),
@@ -3274,7 +3278,9 @@ fn modifier_list_load_game_ov2_paths() {
                 Answer(0x0040_1000, &[Bits(1), Zero]),
                 Answer(0x0093_7d30, &[Sample(4)]),
                 Answer(0x0086_4980, &[Sample(5), Sample(6), Sample(10), Sample(11)]),
-                Answer(0x0093_7380, &[Sample(7), Sample(12)]),
+                Answer(0x0093_73f0, &[Sample(7), Sample(12)]),
+                Answer(0x0066_e920, &[Zero, Zero]),
+                Answer(0x005a_e3d0, &[Sample(7), Sample(12)]),
             ],
         ],
         false,
@@ -3373,13 +3379,17 @@ fn player_character_force_temp_1st_person_paths() {
     Diff::new(
         entry!(0x0095_0460, process_tasks::player_character_force_temp_1st_person(Ptr, u8) -> bool),
     )
+    .goes_by_address(&[0x0095_00a0])
     .with_paths(
         &[
             &[
                 Arguments(&[At(0), Zero]),
                 Region(0, 0x650),
                 Set8(Member(0, 0x64a), Zero),
-                Answer(0x0095_00a0, &[Sample(2)]),
+                Set8(Global(0x011e_07b9), Zero),
+                Set32(Global(0x011e_07c4), Sample(2)),
+                Set32(Global(0x011e_0b58), Sample(3)),
+                Answer(0x0077_1700, &[Sample(2)]),
                 Answer(0x008b_bc10, &[Zero]),
                 Answer(0x0089_4cc0, &[Sample(6)]),
                 Answer(0x0095_0bb0, &[Sample(10), Sample(12)]),
@@ -3389,7 +3399,10 @@ fn player_character_force_temp_1st_person_paths() {
             &[
                 Arguments(&[At(0), Bits(1)]),
                 Region(0, 0x651),
-                Answer(0x0095_00a0, &[Sample(2)]),
+                Set8(Global(0x011e_07b9), Zero),
+                Set32(Global(0x011e_07c4), Sample(2)),
+                Set32(Global(0x011e_0b58), Sample(3)),
+                Answer(0x0077_1700, &[Sample(2)]),
                 Answer(0x0089_4cc0, &[Sample(6)]),
                 Answer(0x0095_0bb0, &[Sample(7)]),
                 Answer(0x0045_6610, &[Zero]),
@@ -3399,7 +3412,10 @@ fn player_character_force_temp_1st_person_paths() {
                 Arguments(&[At(0), Zero]),
                 Region(0, 0x650),
                 Set8(Member(0, 0x64a), Zero),
-                Answer(0x0095_00a0, &[Sample(2)]),
+                Set8(Global(0x011e_07b9), Zero),
+                Set32(Global(0x011e_07c4), Sample(2)),
+                Set32(Global(0x011e_0b58), Sample(3)),
+                Answer(0x0077_1700, &[Sample(2)]),
                 Answer(0x008b_bc10, &[Bits(1)]),
                 Answer(0x008b_b650, &[Sample(5)]),
                 Answer(0x0089_4cc0, &[Sample(6)]),
@@ -3410,7 +3426,10 @@ fn player_character_force_temp_1st_person_paths() {
             &[
                 Arguments(&[At(0), Bits(1)]),
                 Region(0, 0x650),
-                Answer(0x0095_00a0, &[Sample(2)]),
+                Set8(Global(0x011e_07b9), Zero),
+                Set32(Global(0x011e_07c4), Sample(2)),
+                Set32(Global(0x011e_0b58), Sample(3)),
+                Answer(0x0077_1700, &[Sample(2)]),
                 Answer(0x0089_4cc0, &[Sample(6)]),
                 Answer(0x0095_0bb0, &[Sample(7)]),
                 Answer(0x0045_6610, &[Bits(1)]),
@@ -3419,7 +3438,10 @@ fn player_character_force_temp_1st_person_paths() {
                 Arguments(&[At(0), Zero]),
                 Region(0, 0x651),
                 Set8(Member(0, 0x64a), Bits(1)),
-                Answer(0x0095_00a0, &[Sample(2)]),
+                Set8(Global(0x011e_07b9), Zero),
+                Set32(Global(0x011e_07c4), Sample(2)),
+                Set32(Global(0x011e_0b58), Sample(3)),
+                Answer(0x0077_1700, &[Sample(2)]),
                 Answer(0x008b_bc10, &[Zero]),
                 Answer(0x0089_4cc0, &[Sample(6)]),
                 Answer(0x0095_0110, &[Sample(15)]),
@@ -3428,7 +3450,10 @@ fn player_character_force_temp_1st_person_paths() {
                 Arguments(&[At(0), Zero]),
                 Region(0, 0x650),
                 Set8(Member(0, 0x64a), Zero),
-                Answer(0x0095_00a0, &[Sample(2)]),
+                Set8(Global(0x011e_07b9), Zero),
+                Set32(Global(0x011e_07c4), Sample(2)),
+                Set32(Global(0x011e_0b58), Sample(3)),
+                Answer(0x0077_1700, &[Sample(2)]),
                 Answer(0x008b_bc10, &[Zero]),
                 Answer(0x0089_4cc0, &[Sample(6)]),
                 Answer(0x0095_0bb0, &[Sample(10)]),
@@ -4008,7 +4033,7 @@ fn combatcovermap_test_array_at_2_paths() {
 
 #[test]
 fn combatcovermap_test_lock_for_read_paths() {
-    Diff::new(entry!(0x0098_35d0, process_tasks::combatcovermap_test_lock_for_read(Ptr, u32, u32, u32, f32, u32, u8, u8) -> bool)).with_paths(&[&[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5), Sample(6), Sample(7)]), Answer(0x00aa_5ff0, &[Sample(8)]), Answer(0x0085_3130, &[Bits(1)]), Answer(0x0098_2df0, &[Zero]), Answer(0x00aa_62c0, &[Sample(12)])], &[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5), Sample(6), Sample(7)]), Answer(0x00aa_5ff0, &[Sample(8)]), Answer(0x0085_3130, &[Zero]), Answer(0x0098_27c0, &[Sample(11)]), Answer(0x00aa_62c0, &[Sample(12)])], &[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5), Sample(6), Sample(7)]), Answer(0x00aa_5ff0, &[Sample(8)]), Answer(0x0085_3130, &[Bits(1)]), Answer(0x0098_2df0, &[Bits(1)]), Answer(0x0098_27c0, &[Sample(11)]), Answer(0x00aa_62c0, &[Sample(12)])]], true).run().assert_same();
+    Diff::new(entry!(0x0098_35d0, process_tasks::combatcovermap_test_lock_for_read(Ptr, u32, u32, u32, f32, u32, u8, u8) -> bool)).family(&AI).with_paths(&[&[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5), Sample(6), Sample(7)]), Answer(0x00aa_5ff0, &[Sample(8)]), Answer(0x0085_3130, &[Bits(1)]), Region(9, 4), Set32(Member(9, 0), Sample(3)), Answer(0x0044_ddc0, &[Bits(1)]), Answer(0x0084_4160, &[At(9)]), Answer(0x00aa_62c0, &[Sample(12)])], &[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5), Sample(6), Sample(7)]), Answer(0x00aa_5ff0, &[Sample(8)]), Answer(0x0085_3130, &[Zero]), Answer(0x0098_27c0, &[Sample(11)]), Answer(0x00aa_62c0, &[Sample(12)])], &[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5), Sample(6), Sample(7)]), Answer(0x00aa_5ff0, &[Sample(8)]), Answer(0x0085_3130, &[Bits(1)]), Answer(0x0044_ddc0, &[Zero]), Answer(0x0098_27c0, &[Sample(11)]), Answer(0x00aa_62c0, &[Sample(12)])]], true).run().assert_same();
 }
 
 #[test]
