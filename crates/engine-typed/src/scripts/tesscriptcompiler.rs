@@ -662,11 +662,11 @@ fn script_error(e: &mut Engine, data: Ptr, format: u32, rest: &[u32]) {
         );
         if word_at(e, base, 8) == 1 {
             let text = string_text(e, string);
-            let message = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text, 0u32);
+            let message = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text; unused 0u32);
             e.call(CONSOLE_PRINT, &args![message]);
         } else {
             let text = string_text(e, string);
-            let message = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text, 0u32);
+            let message = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text; unused 0u32);
             e.call(SCRIPT_LOG, &args![message]);
         }
         // Seam: JIP's script runner reads the message here (`LogCompileError`, its call at

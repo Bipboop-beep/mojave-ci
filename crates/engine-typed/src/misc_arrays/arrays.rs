@@ -863,7 +863,7 @@ fn deactivate(e: &mut Engine) {
         && e.call(GET_MENU_BY_CLASS, &args![0x3f5u32]).u32() == 0
         && e.call(GET_MENU_BY_CLASS, &args![0x3efu32]).u32() == 0
     {
-        typed_call!(crate::interface::FAMILY, 0x0070_9470, crate::interface::interface_cpp_p2::interface_queue_menu_create(e, 6u32, 0u32, 0u32, 0u32, 1u32); words 6u32, 0u32, 0u32, 0u32, 1u32, 0u32);
+        typed_call!(crate::interface::FAMILY, 0x0070_9470, crate::interface::interface_cpp_p2::interface_queue_menu_create(e, 6u32, 0u32, 0u32, 0u32, 1u32); words 6u32, 0u32, 0u32, 0u32, 1u32; unused 0u32);
     }
     if e.global::<u32>(MAIN) != 0
         && typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, HUD_SYSTEM)) == 0

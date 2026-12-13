@@ -996,7 +996,7 @@ pub fn fn_0079be30(e: &mut Engine, station: u32) -> u8 {
     }
     let form = e.mem.u32(station.wrapping_add(0x20));
     u8::from(
-        typed_call!(crate::forms::FAMILY, 0x004f_ee60, crate::forms::operations::bgstalkingactivator_test_form_type(e, crate::word_as(form)); words form, 0u32),
+        typed_call!(crate::forms::FAMILY, 0x004f_ee60, crate::forms::operations::bgstalkingactivator_test_form_type(e, crate::word_as(form)); words form; unused 0u32),
     )
 }
 

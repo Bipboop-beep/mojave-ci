@@ -1585,7 +1585,7 @@ pub fn fn_009697c0(e: &mut Engine, this: Ptr<PlayerCharacter>, value: u8) {
         0x0040_3df0,
         crate::game_update::readers::setting_string(e, crate::word_as(SETTING_TODDLER_TEXT))
     );
-    let text = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text, 0u32);
+    let text = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text; unused 0u32);
     let animation = typed_call!(
         crate::game_update::FAMILY,
         0x0095_0a60,

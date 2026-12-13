@@ -1020,7 +1020,7 @@ pub fn strings_destroy(e: &mut Engine, this: Ptr) {
 /// back at `this` when there is one, and stored (or 0) at `+0`; the rest made empty
 /// ([`strings_buy`] of none). Answers `this`.
 pub fn strings_construct(e: &mut Engine, this: Ptr) -> Ptr {
-    let proxy = typed_call!(crate::lockfree::FAMILY, 0x0044_d670, crate::lockfree::library::allocate_words(e, 1); words 1u32, 0u32);
+    let proxy = typed_call!(crate::lockfree::FAMILY, 0x0044_d670, crate::lockfree::library::allocate_words(e, 1); words 1u32; unused 0u32);
     if proxy != 0 {
         e.mem.set_u32(proxy, this.addr());
     }
@@ -2741,7 +2741,7 @@ pub fn strings_copy(e: &mut Engine, this: Ptr, source: u32) -> Ptr {
 /// (`0044d670(1, 0)`), pointing back at `this` when there is one, and stored (or 0) at `+0`.
 /// Answers `this`.
 pub fn make_proxy(e: &mut Engine, this: Ptr, _unused: u32) -> Ptr {
-    let proxy = typed_call!(crate::lockfree::FAMILY, 0x0044_d670, crate::lockfree::library::allocate_words(e, 1); words 1u32, 0u32);
+    let proxy = typed_call!(crate::lockfree::FAMILY, 0x0044_d670, crate::lockfree::library::allocate_words(e, 1); words 1u32; unused 0u32);
     if proxy != 0 {
         e.mem.set_u32(proxy, this.addr());
     }

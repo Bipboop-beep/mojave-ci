@@ -591,7 +591,7 @@ fn make_statistical(e: &mut Engine, collection: u32, index: u32, slot: u32, mess
             statistical_entry(e, Ptr::new(collection), index)
         );
         let name = e.call(ENTRY_NAME, &args![entry]).u32();
-        let text = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(name)); words name, 0u32);
+        let text = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(name)); words name; unused 0u32);
         e.call(PRINT, &args![message, text]);
         let old = e.mem.u32(slot);
         if old != 0 {

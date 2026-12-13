@@ -772,7 +772,7 @@ pub fn bgs_load_game_sub_buffer_load_game(e: &mut Engine, this: Ptr, buffer: u32
         defines::save_variable_sized_value_to_buffer(e, cursor, size)
     );
     cursor = cursor.wrapping_add(length);
-    let source = typed_call!(crate::save::FAMILY, 0x0084_da90, crate::save::header::fn_0084da90(e, crate::word_as(buffer)); words buffer, size);
+    let source = typed_call!(crate::save::FAMILY, 0x0084_da90, crate::save::header::fn_0084da90(e, crate::word_as(buffer)); words buffer; unused size);
     typed_call!(
         crate::crt::FAMILY,
         0x0040_1460,

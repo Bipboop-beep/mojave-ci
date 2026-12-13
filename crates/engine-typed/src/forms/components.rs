@@ -2758,7 +2758,7 @@ pub fn construct(
     )
     .addr();
     e.mem.set_u32(base + FIELD_2C, copy);
-    let source = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(title)); words title, 0u32);
+    let source = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(title)); words title; unused 0u32);
     let destination = e.mem.u32(base + FIELD_2C);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,

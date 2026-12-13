@@ -311,7 +311,7 @@ fn add_to_crime_list(e: &mut Engine, victim: u32, crime: u32) {
         0x005d_43c0,
         crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(victim))
     );
-    typed_call!(crate::extra_data::FAMILY, 0x0041_ce50, crate::extra_data::packages::add_to_player_crime_list(e, crate::word_as(list), crate::word_as(crime)); words list, crime, hour);
+    typed_call!(crate::extra_data::FAMILY, 0x0041_ce50, crate::extra_data::packages::add_to_player_crime_list(e, crate::word_as(list), crate::word_as(crime)); words list, crime; unused hour);
 }
 
 /// A witness list emptied and deleted (none for a null list).

@@ -4281,7 +4281,7 @@ pub fn tes_object_cont_handle_open_finish(e: &mut Engine, _this: Ptr, reference:
     if reference.is_null() || actor.addr() != e.mem.u32(PLAYER) {
         return;
     }
-    engine_core::typed_call!(crate::interface::FAMILY, 0x0070_9470, crate::interface::interface_cpp_p2::interface_queue_menu_create(e, 1u32, crate::word_as(reference), 0u32, 0u32, 1u32); words 1u32, reference, 0u32, 0u32, 1u32, 0u32);
+    engine_core::typed_call!(crate::interface::FAMILY, 0x0070_9470, crate::interface::interface_cpp_p2::interface_queue_menu_create(e, 1u32, crate::word_as(reference), 0u32, 0u32, 1u32); words 1u32, reference, 0u32, 0u32, 1u32; unused 0u32);
     e.call(0x0047_a560, &args![reference, actor, 0u32]);
 }
 

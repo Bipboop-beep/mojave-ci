@@ -1093,7 +1093,7 @@ fn report_through_string(e: &mut Engine, words: &[u32]) {
             SCRIPT_LOG
         };
         let characters = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, string));
-        let text = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(characters)); words characters, 0u32);
+        let text = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(characters)); words characters; unused 0u32);
         e.call(printer, &args![text]);
         typed_call!(crate::magic::FAMILY, 0x0040_37d0, crate::magic::lifecycle::destruct(e, crate::word_as(string)));
     });

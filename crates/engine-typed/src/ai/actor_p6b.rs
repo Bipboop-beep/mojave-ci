@@ -453,7 +453,7 @@ pub fn add_crime(e: &mut Engine, this: Ptr, crime: Ptr) {
         0x005d_43c0,
         crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
-    typed_call!(crate::extra_data::FAMILY, 0x0041_ce50, crate::extra_data::packages::add_to_player_crime_list(e, crate::word_as(extra), crate::word_as(crime)); words extra, crime, stamp);
+    typed_call!(crate::extra_data::FAMILY, 0x0041_ce50, crate::extra_data::packages::add_to_player_crime_list(e, crate::word_as(extra), crate::word_as(crime)); words extra, crime; unused stamp);
     mark_crime_elements(e, crime.addr(), 1);
     typed_call!(
         FAMILY,

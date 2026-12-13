@@ -793,7 +793,7 @@ fn draw_table(e: &mut Engine) {
         let scene = engine_core::typed_call!(crate::multibound::FAMILY, 0x0045_0b80, crate::multibound::getters::shadow_scene_node(e, 1u32));
         e.call(ACCUMULATE_SCENE, &args![view, scene, culler]);
         let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
-        engine_core::typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(view), crate::word_as(held)); words view, held, 0u32);
+        engine_core::typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(view), crate::word_as(held)); words view, held; unused 0u32);
         engine_core::typed_call!(crate::scene::FAMILY, 0x004a_0fd0, crate::scene::frame::set_accumulator(e, crate::word_as(culler), engine_core::Ptr::new(0)));
         engine_core::typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e, crate::word_as(pointer), engine_core::Ptr::new(0)));
         e.call(CULLER_END, &args![culler]);

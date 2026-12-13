@@ -3881,7 +3881,7 @@ pub fn actor_start_attack(e: &mut Engine, this: Ptr<Actor>, anim_group: u32) -> 
             if this == player && rock_it_ammo_or_godmode(e, player) != 0 {
                 out_of_ammo = false;
             } else {
-                engine_core::typed_call!(crate::interface::FAMILY, 0x0070_9470, crate::interface::interface_cpp_p2::interface_queue_menu_create(e, 1u32, 0u32, 0u32, 0u32, 4u32); words 1u32, 0u32, 0u32, 0u32, 4u32, 0u32);
+                engine_core::typed_call!(crate::interface::FAMILY, 0x0070_9470, crate::interface::interface_cpp_p2::interface_queue_menu_create(e, 1u32, 0u32, 0u32, 0u32, 4u32); words 1u32, 0u32, 0u32, 0u32, 4u32; unused 0u32);
             }
         } else if !e
             .call(WEAPON_GET_CURRENT_AMMO, &args![weapon_form, this])

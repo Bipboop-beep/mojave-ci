@@ -706,8 +706,8 @@ fn resync_collision(e: &mut Engine, actor: u32, skeleton: u32, key: u32, second:
             let found = cast_if(e, ENTRY_TABLE_B, node);
             if found != 0 {
                 let heading = heading(e, actor);
-                let first = typed_call!(crate::dispatch::FAMILY, 0x005b_9e80, crate::dispatch::forward::tesscriptfunctions_forward(e, crate::word_as(heading)); words heading, 0.0f32, 0.0f32);
-                let angle = typed_call!(crate::dispatch::FAMILY, 0x005c_53d0, crate::dispatch::forward::tesscriptfunctions_forward_ring_y(e, crate::word_as(heading)); words heading, first);
+                let first = typed_call!(crate::dispatch::FAMILY, 0x005b_9e80, crate::dispatch::forward::tesscriptfunctions_forward(e, crate::word_as(heading)); words heading; unused 0.0f32, 0.0f32);
+                let angle = typed_call!(crate::dispatch::FAMILY, 0x005c_53d0, crate::dispatch::forward::tesscriptfunctions_forward_ring_y(e, crate::word_as(heading)); words heading; unused first);
                 e.with_stack(0x10, |e, out| {
                     e.call(0x0055_32a0, &args![out, angle, first, 0.0f32, 0.0f32]);
                     typed_call!(FAMILY, 0x0088_7b40, set_proxy_byte(e, Ptr::new(found), 1));

@@ -163,7 +163,7 @@ pub(super) fn grown_capacity(capacity: u32, maximum: u32, needed: u32) -> u32 {
 
 /// A new container proxy pointing back at `vector` (null when the allocation fails), stored at +0.
 fn make_proxy(e: &mut Engine, vector: u32) {
-    let proxy = typed_call!(crate::lockfree::FAMILY, 0x0044_d670, crate::lockfree::library::allocate_words(e, 1); words 1u32, 0u32);
+    let proxy = typed_call!(crate::lockfree::FAMILY, 0x0044_d670, crate::lockfree::library::allocate_words(e, 1); words 1u32; unused 0u32);
     if proxy != 0 {
         e.mem.set_u32(proxy, vector);
     }

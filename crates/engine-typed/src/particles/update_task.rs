@@ -219,7 +219,7 @@ pub fn vector_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> u32 
         destroy_task(e, task);
     }
     if flags & 1 != 0 {
-        typed_call!(crate::crt::FAMILY, 0x00aa_1490, crate::crt::ni_file::free(e, crate::word_as(block)); words block, 0x14u32);
+        typed_call!(crate::crt::FAMILY, 0x00aa_1490, crate::crt::ni_file::free(e, crate::word_as(block)); words block; unused 0x14u32);
     }
     block
 }

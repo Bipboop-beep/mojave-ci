@@ -2053,7 +2053,7 @@ pub fn message_menu_disable_message_menu(e: &mut Engine, disable: u8) {
             crate::multibound::getters::setting_value(e, crate::word_as(SETTING))
         );
         if e.mem.i32(setting) > 1 {
-            engine_core::typed_call!(crate::interface::FAMILY, 0x0070_9470, crate::interface::interface_cpp_p2::interface_queue_menu_create(e, crate::word_as(ARGUMENT), 0u32, 0u32, 0u32, 1u32); words ARGUMENT, 0u32, 0u32, 0u32, 1u32, 0u32);
+            engine_core::typed_call!(crate::interface::FAMILY, 0x0070_9470, crate::interface::interface_cpp_p2::interface_queue_menu_create(e, crate::word_as(ARGUMENT), 0u32, 0u32, 0u32, 1u32); words ARGUMENT, 0u32, 0u32, 0u32, 1u32; unused 0u32);
         } else {
             e.call(0x007a_8ba0, &[]);
         }

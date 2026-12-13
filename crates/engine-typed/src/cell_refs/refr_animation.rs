@@ -316,7 +316,7 @@ pub fn must_ref_persist(e: &mut Engine, this: u32) -> bool {
     match form_type(e, base) {
         FORM_TYPE_04 | FORM_TYPE_23 => true,
         FORM_TYPE_16 => {
-            typed_call!(crate::forms::FAMILY, 0x004f_ede0, crate::forms::operations::bgs_talking_activator_is_radio_station(e, crate::word_as(base)); words base, 0u32)
+            typed_call!(crate::forms::FAMILY, 0x004f_ede0, crate::forms::operations::bgs_talking_activator_is_radio_station(e, crate::word_as(base)); words base; unused 0u32)
         }
         FORM_TYPE_1C => {
             typed_call!(

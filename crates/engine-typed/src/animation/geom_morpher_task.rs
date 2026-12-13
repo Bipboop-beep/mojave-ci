@@ -218,7 +218,7 @@ pub fn vector_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> u32 
         typed_call!(
             crate::crt::FAMILY,
             0x00aa_1490,
-            crate::crt::ni_file::free(e, block); words block, TASK_SIZE);
+            crate::crt::ni_file::free(e, block); words block; unused TASK_SIZE);
     }
     block
 }

@@ -3288,7 +3288,7 @@ fn init_tes_body(e: &mut Engine, this: u32, node: u32, scope: u32) {
                     0x0040_3df0,
                     crate::game_update::readers::setting_string(e, crate::word_as(holder))
                 );
-                let name = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text, 0u32);
+                let name = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text; unused 0u32);
                 let handler = e.global::<u32>(DATA_HANDLER);
                 let file = e.call(0x0046_2f40, &args![handler, name]).u32();
                 if file != 0 {

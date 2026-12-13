@@ -893,6 +893,6 @@ fn allocate_proxy(e: &mut Engine) -> u32 {
         crate::lockfree::FAMILY,
         0x0044_d670,
         crate::lockfree::library::allocate_words(e, 1);
-        words 1u32, 0u32
+        words 1u32; unused 0u32
     )
 }

@@ -361,7 +361,7 @@ pub fn blend_vector_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -
             typed_call!(
                 crate::crt::FAMILY,
                 0x00aa_1490,
-                crate::crt::ni_file::free(e, block); words block, BLEND_INTERPOLATOR_SIZE);
+                crate::crt::ni_file::free(e, block); words block; unused BLEND_INTERPOLATOR_SIZE);
         }
         return Ptr::new(block);
     }

@@ -1220,7 +1220,7 @@ pub fn companion_wheel_menu_set_button_context_text(
             6 if companion != 0 => {
                 let companion = e.mem.u32(base + 0x68);
                 let values = values_of(companion);
-                let value = typed_call!(crate::ai::FAMILY, 0x008a_0cd0, crate::ai::actor_p3::fn_008a0cd0(e, crate::word_as(values)); words values, 0xdu32);
+                let value = typed_call!(crate::ai::FAMILY, 0x008a_0cd0, crate::ai::actor_p3::fn_008a0cd0(e, crate::word_as(values)); words values; unused 0xdu32);
                 let current = super::bits(ftol2(e, value));
                 let companion = e.mem.u32(base + 0x68);
                 let value = f64::from(typed_call!(crate::ai::FAMILY, 0x008a_0c20, crate::ai::actor_p3::fn_008a0c20(e, crate::word_as(companion))));
@@ -1583,7 +1583,7 @@ fn package_word_free(e: &mut Engine, package: u32) -> bool {
 /// `Interface::QueueMenuCreate(4, target, word, 0, 1, 0)`).
 fn queue_dialogue(e: &mut Engine, target: u32, word: u32) {
     e.call(VATS_QUIT_PLAYBACK, &args![VATS, 0u32, 0u32]);
-    typed_call!(crate::interface::FAMILY, 0x0070_9470, crate::interface::interface_cpp_p2::interface_queue_menu_create(e, 4u32, crate::word_as(target), crate::word_as(word), 0u32, 1u32); words 4u32, target, word, 0u32, 1u32, 0u32);
+    typed_call!(crate::interface::FAMILY, 0x0070_9470, crate::interface::interface_cpp_p2::interface_queue_menu_create(e, 4u32, crate::word_as(target), crate::word_as(word), 0u32, 1u32); words 4u32, target, word, 0u32, 1u32; unused 0u32);
 }
 
 /// The ends of the talk-to path.

@@ -1415,7 +1415,7 @@ pub fn playercharacter_set3_d(e: &mut Engine, this: Ptr, node: Ptr, flag: u8) {
         )
     );
     let path = component_setting_text(e, MODEL_PATH_SETTING);
-    let path = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(path)); words path, 0u32);
+    let path = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(path)); words path; unused 0u32);
     let loader = e.mem.u32(MODEL_LOADER_POINTER);
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,

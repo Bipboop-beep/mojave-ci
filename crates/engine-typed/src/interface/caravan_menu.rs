@@ -5583,7 +5583,7 @@ fn caravan_menu_render_scene_in(e: &mut Engine) {
         e.call(ACCUMULATE_SCENE, &args![camera, graph, scene]);
         let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, node.addr()));
         // The exe's call pushes a third word the callee never reads: kept, as the translation has it.
-        engine_core::typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(camera), crate::word_as(held)); words camera, held, 0u32);
+        engine_core::typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(camera), crate::word_as(held)); words camera, held; unused 0u32);
         typed_call!(
             scene::FAMILY,
             0x004a_0fd0,

@@ -189,7 +189,7 @@ pub fn word_allocator_allocate(e: &mut Engine, _this: u32, count: u32) -> u32 {
         crate::lockfree::FAMILY,
         0x0044_d670,
         crate::lockfree::library::allocate_words(e, count);
-        words count, 0u32
+        words count; unused 0u32
     )
 }
 

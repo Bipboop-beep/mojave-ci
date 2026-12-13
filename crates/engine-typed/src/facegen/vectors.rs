@@ -853,10 +853,10 @@ pub fn uninitialized_copy_a(
 
 // Typed from 0065fe40
 /// A checked iterator's unchecked pointer (`cdecl`, one word: the iterator's address): `0043b1d0`
-/// with the address and the byte the exe's frame left (`0043b1d0` reads only its first word; 0
-/// here).
+/// with the address and an uninitialized stack byte. Keep zero for that byte because
+/// `0043b1d0` reads only the first word.
 pub fn unwrap(e: &mut Engine, iterator: u32) -> u32 {
-    typed_call!(crate::cell_refs::FAMILY, 0x0043_b1d0, crate::cell_refs::fields::modelloader_read_u32(e, crate::word_as(iterator)); words iterator, 0u32)
+    typed_call!(crate::cell_refs::FAMILY, 0x0043_b1d0, crate::cell_refs::fields::modelloader_read_u32(e, crate::word_as(iterator)); words iterator; unused 0u32)
 }
 
 // Typed from 0065fe60
@@ -1598,7 +1598,7 @@ pub fn resize_morphs(e: &mut Engine, this: Ptr, count: u32) {
 /// `0044d670(1, 0)`, pointing back at the vector; 0 when the allocation fails) at +0, then `buy`
 /// of 0 elements.
 fn construct_with_proxy(e: &mut Engine, this: Ptr, buy: fn(&mut Engine, Ptr)) -> Ptr {
-    let proxy = typed_call!(crate::lockfree::FAMILY, 0x0044_d670, crate::lockfree::library::allocate_words(e, 1); words 1u32, 0u32);
+    let proxy = typed_call!(crate::lockfree::FAMILY, 0x0044_d670, crate::lockfree::library::allocate_words(e, 1); words 1u32; unused 0u32);
     if proxy != 0 {
         e.mem.set_u32(proxy, this.addr());
     }

@@ -292,7 +292,7 @@ pub fn invoke_base_path(e: &mut Engine, _this: Ptr, path: u32) {
         0x0040_3df0,
         crate::game_update::readers::setting_string(e, crate::word_as(LOCAL_SAVE_PATH_SETTING))
     );
-    let text = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text, 0u32);
+    let text = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text; unused 0u32);
     engine_core::typed_call!(
         crate::crt::FAMILY,
         0x0040_6d50,

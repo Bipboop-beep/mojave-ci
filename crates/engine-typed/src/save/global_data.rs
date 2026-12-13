@@ -737,7 +737,7 @@ pub fn fn_0084c190(e: &mut Engine, kind: u32, buffer: u32) -> bool {
     match kind {
         2 => {
             let tes: u32 = e.global(TES);
-            typed_call!(crate::cell_refs::FAMILY, 0x0045_9750, crate::cell_refs::tes_p2::fn_00459750(e, crate::word_as(tes)); words tes, buffer);
+            typed_call!(crate::cell_refs::FAMILY, 0x0045_9750, crate::cell_refs::tes_p2::fn_00459750(e, crate::word_as(tes)); words tes; unused buffer);
             true
         }
         5 => {
@@ -791,7 +791,7 @@ pub fn fn_0084c330(e: &mut Engine, kind: u32, buffer: u32, flag: u8) -> bool {
         }
         2 => {
             let tes: u32 = e.global(TES);
-            typed_call!(crate::cell_refs::FAMILY, 0x0045_9840, crate::cell_refs::tes_p2::fn_00459840(e, crate::word_as(tes)); words tes, buffer);
+            typed_call!(crate::cell_refs::FAMILY, 0x0045_9840, crate::cell_refs::tes_p2::fn_00459840(e, crate::word_as(tes)); words tes; unused buffer);
             true
         }
         3 => {
