@@ -1452,6 +1452,20 @@ fn put_update_array(e: &mut Engine, count: u32) -> u32 {
 }
 
 fn put_open_menu(e: &mut Engine, count: u32) {
+    // A rendered menu distinct from the named menu is queued for removal. Supply the
+    // NiTPointerList node before that path reaches the shared form-map allocator.
+    const FREE_HEAD: u32 = 0x011c_5f58;
+    const PENDING_MENUS: u32 = 0x011d_8b2c;
+    const WORD: u32 = 4;
+    const NODE_SIZE: u32 = 3 * WORD;
+    if count == 2 {
+        let node = e.mem.alloc(NODE_SIZE);
+        e.mem.set_u32(node, 0);
+        e.mem.set_u32(FREE_HEAD, node);
+        for offset in [0, WORD, 2 * WORD] {
+            e.mem.set_u32(PENDING_MENUS + offset, 0);
+        }
+    }
     const SINGLETON: u32 = 0x011d_8a80;
     const CURRENT: u32 = 0x16c;
     const NAMED: u32 = 0x174;
@@ -1476,6 +1490,7 @@ fn put_message_entries(e: &mut Engine, count: u32) {
     put_menu_objects(e, ENTRIES, count);
 }
 
+const LIST_CLEAR: u32 = 0x0047_0470;
 const MESSAGE_PLAIN_CALLS: &[u32] = &[0x0070_7af0, 0x0070_5100, 0x0070_94f0, 0x0070_9a90];
 
 #[test]
@@ -1505,7 +1520,7 @@ fn interface_close_message_menu_diff() {
     .in_arena_and(
         &[],
         CALLEES,
-        &[0x0070_7af0],
+        MESSAGE_PLAIN_CALLS,
         &[0, 1, 2],
         put_message_entries,
     )
@@ -1865,6 +1880,7 @@ fn fn_007053b0_diff() {
         interface::interface_cpp::fn_007053b0()
     ))
     .in_arena(&[], CALLEES, &[0x0070_27b0])
+    .goes_by_address(&[LIST_CLEAR])
     .run()
     .assert_same();
 }
@@ -2682,6 +2698,7 @@ fn fn_00706ae0_diff() {
     )
     // CloseAllSupportMenus's tile word: the native code's one local there.
     .local_at(0x0057_c730, 1, 4)
+    .goes_by_address(&[LIST_CLEAR])
     .run()
     .assert_same();
 }
@@ -2699,6 +2716,7 @@ fn fn_00706b90_diff() {
 
 #[test]
 fn interface_tile_is_being_deleted_diff() {
+    const ARRAY_MOVE_ITEMS: u32 = 0x009a_4320;
     Diff::new(engine_core::entry!(
         0x0070_6c20,
         interface::interface_cpp_p2::interface_tile_is_being_deleted(u32)
@@ -2716,6 +2734,7 @@ fn interface_tile_is_being_deleted_diff() {
             }
         },
     )
+    .goes_by_address(&[ARRAY_MOVE_ITEMS])
     .max_cases(4 * 5 * 3) // arena seeds, tile arguments and array lengths
     .run()
     .assert_same();
