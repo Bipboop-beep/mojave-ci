@@ -689,6 +689,7 @@ fn aims_at_a_point() {
         ]
     })
     .max_cases(32)
+    .goes_by_address(&[0x004b_1460])
     .run()
     .assert_same();
 }

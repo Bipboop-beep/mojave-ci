@@ -507,6 +507,7 @@ fn magic_alchemy_item_init_item() {
         e.mem.set_u32(FILE, c.word(4) * 0x0300_0800);
         vec![object]
     })
+    .goes_by_address(&[0x0048_cd90])
     .run()
     .assert_same();
 }
@@ -531,6 +532,7 @@ fn magic_alchemy_item_load_chunk() {
         let file = file(e, 4, c.word(1));
         vec![object + 0x30, file, c.word(0)]
     })
+    .goes_by_address(&[0x0048_cd90])
     .run()
     .assert_same();
 }
@@ -746,6 +748,7 @@ fn magic_ingredient_item_init_item() {
             e.mem.set_u32(object + 8, (c.word(0) * 8) | 0x20);
             vec![object]
         })
+        .goes_by_address(&[0x0048_cd90])
         .run()
         .assert_same();
 }

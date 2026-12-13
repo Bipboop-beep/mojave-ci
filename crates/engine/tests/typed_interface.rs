@@ -3297,6 +3297,7 @@ fn interface_populate_item_stats_display_diff() {
     ))
     .in_arena(&[Arg::Word, Arg::Word], CALLEES, &[])
     .goes_by_address(&[0x004b_e330])
+    .goes_by_address(&[0x004b_d400])
     .run()
     .assert_same();
 }
@@ -14253,6 +14254,7 @@ fn barter_menu_get_sort_value_diff() {
     .in_arena(&[Arg::Word, Arg::Word], CALLEES, &[])
     .goes_by_address(&[0x0040_8860])
     .goes_by_address(&[0x00ec_7d40])
+    .goes_by_address(&[0x004b_d400])
     .run()
     .assert_same();
 }
@@ -14293,6 +14295,7 @@ fn barter_menu_init_func_diff() {
     .goes_by_address(&[0x0040_8860])
     .goes_by_address(&[0x00ec_7d40])
     .goes_by_address(&[0x004b_e2d0])
+    .goes_by_address(&[0x004b_d400])
     .run()
     .assert_same();
 }
@@ -14442,6 +14445,7 @@ fn barter_menu_fn_00730690_diff() {
     ])
     .goes_by_address(&[0x00ec_7d40])
     .goes_by_address(&[0x004b_e2d0])
+    .goes_by_address(&[0x004b_d400])
     .run()
     .assert_same();
 }
@@ -15233,6 +15237,7 @@ fn repair_init_func_diff() {
         interface::repair_services_menu::repair_services_menu_init_func(u32, u32)
     ))
     .in_arena(&[Arg::Word, Arg::Word], REPAIR_CALLEES, &[])
+    .goes_by_address(&[0x0048_e8a0])
     .run()
     .assert_same();
 }

@@ -1518,6 +1518,7 @@ fn constructible_object_load() {
         let (this, file) = co_load_world(e, chunks);
         vec![this, file]
     })
+    .goes_by_address(&[0x0048_cd90])
     .run()
     .assert_same();
 }
@@ -2046,6 +2047,7 @@ fn explosion_initialize_data() {
             e.mem.set_u32(this + 0x70, 0x1234);
             vec![this]
         })
+        .goes_by_address(&[0x004f_aa20])
         .run()
         .assert_same();
 }

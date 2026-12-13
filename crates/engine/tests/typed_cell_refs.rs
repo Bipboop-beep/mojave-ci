@@ -14109,6 +14109,7 @@ fn xs_save_game_buffered() {
         0x0086_5ff0,
     ])
     .goes_by_address(&[0x0040_47f0])
+    .goes_by_address(&[0x0047_5920])
     .run()
     .assert_same();
 }
@@ -14300,6 +14301,7 @@ fn xs_save_game_buffered_jip_arm() {
         let [list, _, buffer] = xs_jip_world(e, case.word(0), true);
         vec![list, buffer]
     })
+    .goes_by_address(&[0x0047_5920])
     .run()
     .assert_same();
 }

@@ -1228,6 +1228,7 @@ fn filtering_and_adding_threats() {
         e.mem.set_f32(reference + 0xe4, dur);
         vec![new_custom_map(e, 2, &[]), reference]
     })
+    .goes_by_address(&[0x0047_7900])
     .run()
     .assert_same();
 

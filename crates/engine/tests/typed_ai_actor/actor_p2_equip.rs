@@ -811,6 +811,7 @@ fn actor_p2_equip_equips_each_form_type() {
         actor_p2_equip::equip_object(Ptr, Ptr, i32, Ptr, u8, u8, u8)
     ))
     .on_world(&EQUIP, true, equip_words)
+    .goes_by_address(&[0x0051_5040])
     .run()
     .assert_same();
 }

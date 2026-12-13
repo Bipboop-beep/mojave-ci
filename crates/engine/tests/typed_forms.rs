@@ -210,7 +210,7 @@ const SAVE_KIND_AT: u32 = 0x17;
 const HANDLER_NO_IDS: u32 = 0x620;
 
 /// Every callee answered by a word of its own.
-const ANSWERED: [u32; 78] = [
+const ANSWERED: [u32; 77] = [
     0x0047_0470, // the source file list's destructor
     0x0046_ffb0, // and its wrapper
     0x0048_6b80, // the form array's remove
@@ -253,7 +253,6 @@ const ANSWERED: [u32; 78] = [
     0x0041_aeb0, // the actor base data's callee
     0x0041_af50, // the actor base data's callee
     0x0041_21b0, // the actor base data's callee
-    0x0046_23f0, // the actor base data's callee
     0x0086_2110, // the actor base data's callee
     0x0042_16d0, // the leveled creature's test (the cell references' `0056afc0`'s)
     0x0088_4f80, // the actor base data's callee
@@ -2832,7 +2831,6 @@ fn actor_world(e: &mut Engine) {
         0x0041_aeb0,
         0x0041_af50,
         0x0041_21b0,
-        0x0046_23f0,
         0x0086_2110,
         0x0042_16d0,
         0x0088_4f80,
@@ -3607,7 +3605,10 @@ fn abd_create_template_actor_base() {
     .inputs(&[Input::Of(&[0, 1, 0x101])])
     .setup(|e, case| {
         actor_world(e);
-        set_answer(e, 0x0046_23f0, case.word(0));
+        // 004623f0 answers whether bit 0 of this thread's word at +0x294 is clear (it runs).
+        const TLS_LOADER_FLAG: u32 = 0x294;
+        let flag = e.tls() + TLS_LOADER_FLAG;
+        e.mem.set_u32(flag, case.word(0));
         let created = actor_data(e, 8) - 0x30;
         set_answer(e, 0x0046_5110, created);
         vec![form(e, 0x2a, 0, 0x600), 0x4321]
@@ -12025,17 +12026,13 @@ fn pf_set_never_run() {
         .assert_same();
 }
 
-/// `InitItem`'s world: the warning count (stepping by the case's word at each read), the
+/// `InitItem`'s world: the warning count (stepped by the case's word at each `InitItem`), the
 /// `InitItem`s and the location's type setter marking what they reach.
 fn pf_init_world(e: &mut Engine, step: u32) {
     pf_world(e);
     e.mem.set_u32(PF_WARNINGS + 4, step);
-    e.register(0x0046_e8a0, |e, _| {
-        let count = e.mem.u32(PF_WARNINGS);
-        let step = e.mem.u32(PF_WARNINGS + 4);
-        e.mem.set_u32(PF_WARNINGS, count.wrapping_add(step));
-        ret(count)
-    });
+    let count = e.tls() + TLS_WARNING_COUNT;
+    e.mem.set_u32(count, e.mem.u32(PF_WARNINGS));
     e.register(0x0067_f760, pf_mark::<0x0001_0000>);
     e.register(0x0068_0a20, pf_mark::<0x0003_0000>);
     e.register(0x0067_e190, pf_mark::<0x0005_0000>);
@@ -12050,15 +12047,20 @@ fn pf_init_world(e: &mut Engine, step: u32) {
 }
 
 /// An `InitItem` double: the word at +4 of the object it is called on marked with `M` and the
-/// package's low bits.
+/// package's low bits, and the thread's warning count stepped.
 fn pf_mark<const M: u32>(e: &mut Engine, a: &[u32]) -> Ret {
     let seen = e.mem.u32(a[0] + 4);
     e.mem.set_u32(a[0] + 4, seen ^ M ^ (a[1] & 0xfff));
+    let count = e.tls() + TLS_WARNING_COUNT;
+    let step = e.mem.u32(PF_WARNINGS + 4);
+    e.mem.set_u32(count, e.mem.u32(count).wrapping_add(step));
     ret(0)
 }
 
-/// Where `InitItem`'s warning count double keeps its count and step.
+/// The warning count the thread starts with, and the step each `InitItem` double adds to it.
 const PF_WARNINGS: u32 = 0x0300_7c40;
+/// The thread's warning count, which `0046e8a0` reads (it runs) and each `InitItem` double steps.
+const TLS_WARNING_COUNT: u32 = 0x2b8;
 
 /// The types `InitItem` sets up on their own, and two that it doesn't.
 const PF_INIT_TYPES: &[u32] = &[0, 3, 9, 0xc, 0xd, 0xe];
@@ -16182,7 +16184,7 @@ const CNTO: u32 = 0x4f54_4e43;
 const TYPE_TES_GLOBAL: u32 = 0x0118_3ad4;
 
 /// The world of the container extra: the unit's world, a file whose current chunk is the word at
-/// +0 and whose byte order is at +0x299, the two record swaps and the extra's default test.
+/// +0 and whose byte order is at +0x299, and the two record swaps.
 fn cie_world(e: &mut Engine) {
     world(e);
     e.register(0x005a_6b10, |e, a| {
@@ -16191,12 +16193,6 @@ fn cie_world(e: &mut Engine) {
             e.mem.set_u32(a[0] + 4 * k, w.swap_bytes());
         }
         Ret::default()
-    });
-    e.register(0x0040_e9c0, |e, a| {
-        let t = a[0];
-        ret(u32::from(
-            e.mem.u32(t) == 0 && e.mem.u32(t + 4) == 0 && e.mem.u32(t + 8) == 1.0f32.to_bits(),
-        ))
     });
 }
 

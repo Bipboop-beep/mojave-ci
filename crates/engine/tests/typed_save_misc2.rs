@@ -2747,6 +2747,7 @@ fn initial_0084f8e0_creates_the_reference() {
         e.mem.set_u8(data + 0x2c, 3);
         vec![0x7777, data, 0]
     })
+    .goes_by_address(&[0x004f_e1d0])
     .run()
     .assert_same();
 }

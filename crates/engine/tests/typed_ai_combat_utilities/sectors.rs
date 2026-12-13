@@ -327,6 +327,7 @@ fn compute_optimal_weapon_ranges() {
 
         args![controller, weapon, min_out, opt_out, max_out].to_vec()
     })
+    .goes_by_address(&[0x0047_7900])
     .run();
     report.assert_same();
 }
@@ -658,6 +659,7 @@ fn is_dangerous_explosion() {
         e.register_double(EXPLOSION_DANGER_REACH, move |_, _| ret_f(reach));
         args![explosion].to_vec()
     })
+    .goes_by_address(&[0x0047_7900])
     .run();
     report.assert_same();
 }

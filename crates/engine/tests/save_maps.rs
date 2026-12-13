@@ -1043,6 +1043,7 @@ fn cleanup_expired_data_diff() {
             if case.word(0) == 0 { small } else { larger },
         )]
     })
+    .goes_by_address(&[0x0046_23f0])
     .run()
     .assert_same();
 }

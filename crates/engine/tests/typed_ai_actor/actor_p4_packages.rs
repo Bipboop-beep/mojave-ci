@@ -643,6 +643,7 @@ fn actor_p4_packages_heading_and_doors() {
         &[Input::Of(&HEADINGS)],
         |w, _, case| vec![w.actor, case.word(2)],
     )
+    .goes_by_address(&[0x004b_1480])
     .run()
     .assert_same();
     Diff::new(entry!(

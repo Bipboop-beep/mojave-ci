@@ -780,6 +780,7 @@ fn character_armour_clothing_and_damage_values() {
             e.mem.set_f64(CLOTHING_CAP_COMPARE, cap);
             vec![w.actor]
         })
+        .goes_by_address(&[0x004b_d400])
         .run()
         .assert_same();
     Diff::new(entry!(0x008d_24a0, character::hand_to_hand_damage(Ptr) -> i32))

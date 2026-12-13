@@ -155,6 +155,7 @@ fn scale_geometry_particle_system() {
         let _ = factor;
         vec![0, node, case.f32(0).to_bits()]
     })
+    .goes_by_address(&[0x004d_7d70])
     .run()
     .assert_same();
 }
