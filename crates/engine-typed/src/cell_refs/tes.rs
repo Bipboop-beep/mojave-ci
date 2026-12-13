@@ -2494,7 +2494,7 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0045_1cf0,
-        crate::cell_refs::reference_updates::tes_update_grid_lights(e, crate::word_as(this))
+        crate::cell_refs::reference_updates::tes_update_grid_lights(e, crate::word_as(this)); inline
     );
     typed_call!(
         crate::game_update::FAMILY,

@@ -52,7 +52,7 @@ const LAND_ANSWER: u32 = MAP + 0x14;
 const HEIGHTS_ELSEWHERE: u32 = MAP + 0x18;
 const LOWEST: u32 = MAP + 0x1c;
 const HIGHEST: u32 = MAP + 0x20;
-const NORTH_ANSWER: u32 = MAP + 0x24;
+const CELL_REFERENCES: u32 = 0xac;
 const RESTORE_ANSWER: u32 = MAP + 0x28;
 const NO_CAMERA: u32 = MAP + 0x2c;
 const NO_ACCUMULATOR: u32 = MAP + 0x30;
@@ -136,8 +136,6 @@ const PAGES: [u32; 16] = [
 ];
 
 /// The callees that stand in.
-const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const CULLING_BASE_NEW: u32 = 0x00a6_9400;
 
 const TEXTURE_MANAGER_CREATE: u32 = 0x00b6_e110;
@@ -161,7 +159,6 @@ const MATRIX_FROM_ANGLE: u32 = 0x004a_0c90;
 const CELL_LAND: u32 = 0x0054_6fb0;
 const LAND_MIN_MAX_HEIGHT: u32 = 0x0053_f440;
 const ADJUST_FOR_NORTH: u32 = 0x0055_5b10;
-const FIRST_REFERENCE_OF: u32 = 0x0054_cf20;
 const CELL_TREE_WALK: u32 = 0x0055_70d0;
 const TREES_RESTORE_CAMERA: u32 = 0x0052_4c90;
 /// The other families' functions where the pictures run: `NiCamera`'s constructor (the culling
@@ -462,17 +459,7 @@ fn stand_ins(e: &mut Engine, parents: bool) {
     for page in PAGES {
         e.map(page, 0x1000);
     }
-    // The reference counts' interlocked imports.
-    e.register(INTERLOCKED_INCREMENT, |e, a| {
-        let n = e.mem.u32(a[0]).wrapping_add(1);
-        e.mem.set_u32(a[0], n);
-        ret(n)
-    });
-    e.register(INTERLOCKED_DECREMENT, |e, a| {
-        let n = e.mem.u32(a[0]).wrapping_sub(1);
-        e.mem.set_u32(a[0], n);
-        ret(n)
-    });
+    super::locks::install(e);
     // Destroyed objects are logged in order.
     e.register(VT_FN + 4, |e, a| {
         let n = e.mem.u32(DESTROYED);
@@ -582,7 +569,6 @@ fn stand_ins(e: &mut Engine, parents: bool) {
         e.mem.set_u32(a[2] + 4, x);
         count::<ADJUSTED>(e, a)
     });
-    e.register(FIRST_REFERENCE_OF, answer::<NORTH_ANSWER>);
     e.register(CELL_TREE_WALK, count::<TREE_WALK>);
     e.register(TREES_RESTORE_CAMERA, answer::<RESTORE_ANSWER>);
     if parents {
@@ -747,10 +733,11 @@ fn picture_world(e: &mut Engine, p: Picture, parents: bool) -> [u32; 2] {
         0
     } else {
         let r = junk(e, 0x40);
+        e.mem.set_u32(r + 0x20, e.mem.u32(NORTH_FORM));
+        e.mem.set_u32(r + 8, 0);
         e.mem.set_u32(r + 0x24 + 8, NORTH_ANGLES[p.north - 1]);
         r
     };
-    e.mem.set_u32(NORTH_ANSWER, north);
     // The camera the trees' update gets back: its world rotation and translate distinct floats.
     let restore = object(e, vtable, 1);
     for (word, at) in (0u16..).zip((CAMERA_WORLD..CAMERA_WORLD_END).step_by(4)) {
@@ -771,6 +758,11 @@ fn picture_world(e: &mut Engine, p: Picture, parents: bool) -> [u32; 2] {
     }
 
     let cell = junk(e, 0xe0);
+    const CELL_LOCK: u32 = 0x80;
+    e.mem.set_u32(cell + CELL_LOCK, 0);
+    e.mem.set_u32(cell + CELL_LOCK + 4, 0);
+    e.mem.set_u32(cell + CELL_REFERENCES, north);
+    e.mem.set_u32(cell + CELL_REFERENCES + 4, 0);
     e.mem.set_u8(cell + 0x24, 0x6a | u8::from(p.interior));
     let data = junk(e, 0x10);
     e.mem.set_u32(data, p.grid[0]);

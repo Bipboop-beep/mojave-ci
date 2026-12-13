@@ -2705,13 +2705,7 @@ fn crime_world(e: &mut Engine, seed: u32) -> u32 {
             append(e, list, crime);
         }
     }
-    e.register(0x0043_5e00, |e, a| {
-        log_words(e, 0xa2, a);
-        Ret {
-            st0: f64::from(e.mem.f32(a[0])),
-            ..Ret::default()
-        }
-    });
+    e.set_global(0x011f_1bf0, 10.0f32);
     e.register(0x005b_5e40, logged::<0xae>);
     e.register(0x0041_cf00, |e, a| {
         log_words(e, 0xaf, a);
@@ -3250,6 +3244,7 @@ fn process_lists_p2_process_slots() {
         process_lists::end_interrupt_for_reference(Ptr, u32)
     ))
     .common()
+    .goes_by_address(&[0x00ec_9f30, 0x00ec_a060])
     .goes_by_address(&[
         0x0042_1c30,
         0x0042_1c60,

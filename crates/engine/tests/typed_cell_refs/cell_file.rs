@@ -58,7 +58,7 @@ const C_LOADED_REMOVE: u32 = 10;
 const C_LEAVE_PROCESS: u32 = 11;
 const C_SAVE_DROP: u32 = 12;
 const C_UNLOAD_FORM: u32 = 13;
-const C_DROP_23: u32 = 14;
+const DROP_23: u32 = 0x0055_8ba0;
 const C_COLLECT: u32 = 15;
 const C_SET_LAND: u32 = 16;
 const C_NAV_GET: u32 = 17;
@@ -422,7 +422,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0045_2440, |e, a| {
         ret(u32::from(e.mem.u32(a[0] + B_FLAGS) & 0x4000_0000 != 0))
     });
-    e.register(0x0055_8ba0, counted::<C_DROP_23>);
     e.register(0x0086_7f90, counted::<C_COLLECT>);
     e.register(0x0054_6fb0, answer_of::<CELL_LAND>);
     e.register(0x0046_4f60, |e, a| {
@@ -974,9 +973,11 @@ fn ref_world(e: &mut Engine, seed: u32) -> u32 {
     ];
     let n = d.next(7);
     let mut node = c + CELL_LIST;
-    let mut player = 0x0e20_0000;
+    const HELD: u32 = 0x64;
+    let mut player = e.mem.alloc(HELD + 4);
     for i in 0..n {
         let r = block(e, OBJECT_SIZE);
+        e.mem.set_u32(r + HELD, 0);
         e.mem.set_u32(r, vt);
         e.mem.set_u32(
             r + R_FLAGS,
@@ -1052,7 +1053,7 @@ const REF_SEEDS: &[u32] = &[
 fn unload_temp_data() {
     Diff::new(entry!(0x0055_08b0, cell_file::unload_temp_data(u32)))
         .file_case()
-        .goes_by_address(&[0x0084_9730, 0x0084_a700])
+        .goes_by_address(&[0x0084_9730, 0x0084_a700, 0x0096_04f0])
         .goes_by_address(&[0x0052_70b0, 0x0063_f7b0])
         .goes_by_address(&[0x0046_4f60, 0x0047_1c20])
         .inputs(&[Input::Of(REF_SEEDS)])
@@ -1087,7 +1088,7 @@ fn the_reference_seeds_reach_every_branch() {
         C_POP,
         C_REMOVE_ITEM,
         C_LEAVE_PROCESS,
-        C_DROP_23,
+        DROP_23,
         C_COLLECT,
         C_SET_LAND,
         C_NAV_REMOVE,
@@ -1110,7 +1111,17 @@ fn the_reference_seeds_reach_every_branch() {
         e.call_log = Some(Vec::new());
         e.call(0x0055_08b0, &args![c]);
         for (n, k) in reached.iter_mut().zip(steps) {
-            *n += counts(&e, k);
+            *n += if k == DROP_23 {
+                u32::from(
+                    e.call_log
+                        .as_ref()
+                        .unwrap()
+                        .iter()
+                        .any(|call| call.0 == DROP_23),
+                )
+            } else {
+                counts(&e, k)
+            };
         }
         if navs != 0 {
             kept_nav += u32::from(e.mem.u32(navs + ARRAY_COUNT) > 0);

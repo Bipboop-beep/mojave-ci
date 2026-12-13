@@ -42,7 +42,8 @@ const OWNER_ANSWER: u32 = 0x5f8;
 const PATTERN: u32 = 0x6b6b_6b6b;
 
 /// The slots the load and `InitAnimation` call on their objects.
-const SLOTS: [u32; 35] = [
+const SCREEN: u32 = 0x9c;
+const SLOTS: [u32; 36] = [
     4,
     8,
     IS_NODE,
@@ -51,6 +52,7 @@ const SLOTS: [u32; 35] = [
     0x48,
     0x58,
     0x8c,
+    SCREEN,
     0xa4,
     0xac,
     0xb8,
@@ -179,8 +181,6 @@ const CALLEES: &[(u32, bool, &[Pick])] = &[
     (0x0056_c7f0, false, MAYBE_OBJECT),                // the primitive's node
     (0x004b_9930, false, BOOL),
     (0x0057_0f70, false, NONE),
-    (0x0044_1780, false, NONE),
-    (0x0044_17c0, false, NONE),
     (0x0040_f6e0, false, NONE),
     (0x0047_6ab0, false, NONE),
     (0x0041_b6b0, true, HEALTHS),
@@ -259,7 +259,6 @@ const CALLEES: &[(u32, bool, &[Pick])] = &[
     (0x0052_7080, false, MAYBE_OBJECT), // the face
     (0x0041_f810, false, NONE),         // the lit-water and water-light lists, set by the world
     (0x0041_f7e0, false, NONE),
-    (0x0043_7f90, false, NONE),
 ];
 
 /// The reference's scale and a creature base form's (`GetScale` reads both), and `TESNPC`'s scale.
@@ -273,6 +272,9 @@ const BASE_MODEL: u32 = 0xdc;
 /// load calls it) decides the reference's scale, its form flag 0x100000 and the extra data 0x92
 /// that [`EXTRA_BY_TYPE`] answers.
 const MEMBERS: &[(u32, u32, &[Pick])] = &[
+    (0x0044_1780, 0x0057_0f70, NONE),
+    (0x0044_17c0, 0x0057_0f70, NONE),
+    (0x0043_7f90, 0x0041_f7e0, NONE),
     (0x0045_2370, 0x0047_6ab0, MOSTLY), // destructible
     (0x0044_8a20, 0x008d_4ab0, BOOL),   // addon
     (0x0056_4cd0, 0x0043_fa80, BOOL),   // the bound's step: its form flag 0x100000
@@ -388,6 +390,7 @@ fn object(e: &mut Engine, vtable: u32) -> u32 {
     e.mem.set_u32(o, vtable);
     const GET_RTTI: u32 = 8;
     e.mem.set_u32(o + SLOT_ANSWERS + GET_RTTI, 0);
+    e.mem.set_u32(o + SLOT_ANSWERS + SCREEN, 0);
     o
 }
 
@@ -413,7 +416,10 @@ fn load_stand_ins(e: &mut Engine) {
     addon_node_name(e);
     e.register(0x00fd_f05c, |_, _| Ret::default());
     e.register(0x00fd_f100, |_, _| Ret::default());
-    e.register(0x00a5_b690, |_, a| ret(a[0]));
+    e.register(0x00a5_b690, |_, a| {
+        const SCREEN_NAME: u32 = 0x0101_5fac;
+        ret(if a[0] == SCREEN_NAME { 0 } else { a[0] })
+    });
     super::joined_nodes(e);
     for &(addr, float, _) in CALLEES {
         let at = answer_at(addr);

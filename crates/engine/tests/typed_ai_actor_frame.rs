@@ -237,11 +237,6 @@ fn stand_ins(e: &mut Engine) {
         log_words(e, 0x300 | (a[1] & 0xff), a);
         ret(0)
     });
-    e.register(0x004e_75d0, |e, a| {
-        log_words(e, 0x3ff, a);
-        e.mem.set_u32(a[1] + 4, 0);
-        ret(a[1])
-    });
     macro_rules! generic_at {
         ($($i:literal => $a:literal),* $(,)?) => { $( e.register($a, generic::<$i>); )* };
     }

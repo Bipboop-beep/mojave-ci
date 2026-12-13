@@ -1198,9 +1198,17 @@ const OTHER_FAMILIES: &[u32] = &[
     0x0040_1170,
     0x0040_6cc0,
     0x0040_6ce0,
+    0x0043_9f50,
     0x0043_8660,
     0x0043_8690,
     0x004b_0680,
+    0x004e_4450,
+    0x004e_4490,
+    0x004e_44d0,
+    0x004e_44f0,
+    0x004e_8880,
+    0x0054_71e0,
+    0x0055_3380,
     0x004e_e360,
     0x004e_e810,
     0x004e_e840,
@@ -13462,12 +13470,6 @@ fn om_deep_stubs(e: &mut Engine) {
         log(e, 0x0047_69c0 + 2, a[2]);
         ret(0)
     });
-    e.register(0x0043_9f50, |e, a| {
-        log(e, 0x0043_9f50, a[0]);
-        log(e, 0x0043_9f50 + 1, a[1]);
-        log(e, 0x0043_9f50 + 2, a[2]);
-        ret(0)
-    });
     e.register(0x004b_3ae0, |e, a| {
         log(e, 0x004b_3ae0, a[0]);
         log(e, 0x004b_3ae0 + 1, a[1]);
@@ -22780,6 +22782,7 @@ fn pb_build() {
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .cell_refs()
+    .goes_by_address(&[0x00ec_7595, 0x00ec_75b1, 0x0040_6d90])
     .plain(0x006c_8f50)
     .translation_calls_plainly(&tds_plain(0x006f_3460))
     // `006b7850` is reached both plainly (`006b77e0`, unlogged, so its callee `0084e3a0` stays
@@ -27152,7 +27155,6 @@ fn tds_stand_ins(e: &mut Engine) {
     e.register(0x0040_fca0, |_, _| ret(0));
     e.register(0x005c_3420, |_, a| ret(a[0].wrapping_add(4)));
     e.register(0x0056_8e50, |_, _| ret(0));
-    e.register(0x0043_a320, |_, _| ret(0));
     e.register(0x0050_1d20, |_, _| ret(0));
     e.register(0x0050_2450, |_, _| ret(0));
     e.register(0x0050_1e50, |_, _| ret(0));
@@ -27885,7 +27887,11 @@ fn tds_door(e: &mut Engine, locked: bool, worldspace: u32) -> u32 {
     e.register_double(0x0300_0160, move |_, _| ret(position));
     let data = e.mem.alloc(0xc);
     e.register_double(0x0056_8e50, move |_, _| ret(data));
-    e.register_double(0x0043_a320, move |_, _| ret(worldspace));
+    let destination = e.mem.alloc(0x44);
+    let cell = e.mem.alloc(0xc4);
+    e.mem.set_u32(data, destination);
+    e.mem.set_u32(destination + 0x40, cell);
+    e.mem.set_u32(cell + 0xc0, worldspace);
     e.register_double(0x0050_2450, move |e, a| {
         e.mem.set_u8(a[3], 0);
         ret(u32::from(!locked))
@@ -27904,6 +27910,7 @@ fn tds_get_node_connections() {
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .cell_refs()
+        .goes_by_address(&[0x008d_6f30])
         // The door walk reads the cell's list in place where its translation asks `009604f0`.
         .ignore_calls(&[0x0096_04f0])
         .by(base)
@@ -44415,10 +44422,6 @@ const CASE_BLK: u32 = 0x0300_4000;
 fn loc_stubs(e: &mut Engine) {
     e.map(CASE_BLK, 0x1000);
     // The worldspace's key for a coord, and its cell for a coord.
-    e.register(0x0058_7440, |e, a| {
-        log(e, 0x7440, a[0]);
-        ret(e.mem.u32(CASE_BLK))
-    });
     // The reference's cell and worldspace.
     e.register(0x008d_6f30, |e, a| {
         log(e, 0x8d6f30, a[0]);
