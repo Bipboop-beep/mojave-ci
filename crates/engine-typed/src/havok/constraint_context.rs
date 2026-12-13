@@ -1,4 +1,5 @@
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
+use crate::native::Real;
 
 fn component_allocate_agent(e: &mut Engine, size: u32) -> u32 {
     const SLOT: u32 = 4;
