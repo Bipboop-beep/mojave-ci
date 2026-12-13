@@ -132,6 +132,7 @@ pub mod destroy;
 pub mod fields;
 pub mod filter;
 pub mod finish;
+pub mod geometry_vectors;
 pub mod gsk;
 pub mod height_field;
 pub mod height_field_bv_tree;
@@ -1588,6 +1589,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(callbacks::funcs());
     all.extend(deletion::funcs());
     all.extend(finish::funcs());
+    all.extend(geometry_vectors::funcs());
     all.extend(destroy::funcs());
     all.extend(fields::funcs());
     all.extend(lifecycle::funcs());
