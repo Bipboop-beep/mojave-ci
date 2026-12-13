@@ -51,13 +51,15 @@ impl Value {
 enum Location {
     Global(u32),
     Member(u32, u32),
+    ThreadLocal(u32),
 }
 use Location::*;
 impl Location {
-    fn addr(self) -> u32 {
+    fn addr(self, tls: u32) -> u32 {
         match self {
             Global(a) => a,
             Member(index, offset) => base(index) + offset,
+            ThreadLocal(offset) => tls + offset,
         }
     }
 }
@@ -65,27 +67,38 @@ impl Location {
 enum Setup {
     Arguments(&'static [Value]),
     Region(u32, u32),
+    Prefix(u32, u32),
     Set8(Location, Value),
     Set16(Location, Value),
     Set32(Location, Value),
     Answer(u32, &'static [Value]),
     Slot(u32, u32, &'static [Value]),
+    SlotAt(Location, u32, u32, &'static [Value]),
 }
 use Setup::*;
 
-fn regions(e: &mut Engine, steps: &[Setup], seed: u32) -> Vec<(u32, u32)> {
+fn regions(e: &mut Engine, steps: &[Setup], seed: u32, tls: u32) -> Vec<(u32, u32)> {
     let mut allocations = Vec::new();
     for &step in steps {
         match step {
-            Region(index, bytes) => {
-                let object = base(index);
+            Region(index, bytes) | Prefix(index, bytes) => {
                 let extent = bytes.next_multiple_of(WORD);
+                let object = match step {
+                    Prefix(..) => base(index) - extent,
+                    _ => base(index),
+                };
                 e.map(object, extent);
                 for offset in (0..extent).step_by(WORD as usize) {
                     e.mem
                         .set_u32(object + offset, Sample(index + offset / WORD).resolve(seed));
                 }
                 allocations.push((object, extent));
+            }
+            Set8(ThreadLocal(offset), _)
+            | Set16(ThreadLocal(offset), _)
+            | Set32(ThreadLocal(offset), _)
+            | SlotAt(ThreadLocal(offset), ..) => {
+                allocations.push((tls + offset, WORD));
             }
             Set8(Global(at), _) | Set16(Global(at), _) | Set32(Global(at), _) => {
                 e.map(at, WORD);
@@ -115,24 +128,29 @@ fn reply(e: &mut Engine, addr: u32, values: &'static [Value], regions: &[(u32, u
 }
 
 fn world(e: &mut Engine, steps: &[Setup], seed: u32) -> Vec<u32> {
-    let regions = regions(e, steps, seed);
+    let tls = e.tls();
+    let regions = regions(e, steps, seed, tls);
     let mut args = Vec::new();
     for &step in steps {
         match step {
             Arguments(values) => args.extend(values.iter().map(|v| v.resolve(seed))),
-            Region(_, _) => {}
-            Set8(at, v) => e.mem.set_u8(at.addr(), v.resolve(seed).to_le_bytes()[0]),
+            Region(..) | Prefix(..) => {}
+            Set8(at, v) => e.mem.set_u8(at.addr(tls), v.resolve(seed).to_le_bytes()[0]),
             Set16(at, v) => {
                 let [a, b, _, _] = v.resolve(seed).to_le_bytes();
-                e.mem.set_u16(at.addr(), u16::from_le_bytes([a, b]));
+                e.mem.set_u16(at.addr(tls), u16::from_le_bytes([a, b]));
             }
-            Set32(at, v) => e.mem.set_u32(at.addr(), v.resolve(seed)),
+            Set32(at, v) => e.mem.set_u32(at.addr(tls), v.resolve(seed)),
             Answer(target, results) => reply(e, target, results, &regions, seed),
-            Slot(id, slot, results) => {
+            Slot(id, slot, results) | SlotAt(_, id, slot, results) => {
+                let object = match step {
+                    SlotAt(at, ..) => at.addr(tls),
+                    _ => base(id),
+                };
                 let table = TABLES + id * REGION_SIZE;
                 let target = METHODS + id * REGION_SIZE + slot;
                 e.map(table, MAX_SLOT + WORD);
-                e.mem.set_u32(base(id), table);
+                e.mem.set_u32(object, table);
                 e.mem.set_u32(table + slot, target);
                 reply(e, target, results, &regions, seed);
             }
@@ -321,3 +339,12 @@ fn clone_thread_keeps_the_calls_inside_the_inline_helper_stepped() {
         }
     }
 }
+
+#[path = "typed_branches/control_scripts.rs"]
+mod control_scripts;
+
+#[path = "typed_branches/lanes_scripts.rs"]
+mod lanes_scripts;
+
+#[path = "typed_branches/streams_scripts.rs"]
+mod streams_scripts;

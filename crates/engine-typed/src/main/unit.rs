@@ -3993,7 +3993,15 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
             0x004b_c320,
             crate::scene::helpers::rendered_texture(e, crate::word_as(held), 0u32)
         );
-        e.call(0x005b_8fc0, &args![texturing, texture]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005b_8fc0,
+            crate::scripts::streams::set_base_map_texture(
+                e,
+                crate::word_as(texturing),
+                crate::word_as(texture)
+            )
+        );
         e.call(0x0060_aeb0, &args![texturing, 0u32]);
         typed_call!(
             crate::forms::FAMILY,

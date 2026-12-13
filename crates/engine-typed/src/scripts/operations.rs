@@ -195,7 +195,11 @@ pub fn script_exit_game(e: &mut Engine) -> bool {
 
 // Typed from 005dc440
 pub fn tesscriptfunctions_query(e: &mut Engine, x: f32) -> f32 {
-    e.call(0x005d_c460, &args![x]).f32()
+    engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_c460,
+        crate::scripts::control::log_f32(e, crate::word_as(x))
+    )
 }
 
 // Typed from 005dd6f0

@@ -253,6 +253,14 @@ pub(crate) fn console_print(e: &mut Engine, words: &[u32]) {
     e.call(CONSOLE_PRINT, words);
 }
 
+pub(super) fn on_off(enabled: bool) -> u32 {
+    if enabled {
+        TEXT_ON
+    } else {
+        TEXT_OFF
+    }
+}
+
 /// Whether the TLS echo flag (commands print their result) is set.
 pub(crate) fn echo_enabled(e: &mut Engine) -> bool {
     let tls = e.tls();
@@ -1303,11 +1311,7 @@ pub fn script_toggle_cast_shadows(e: &mut Engine, a: ScriptArgs) -> bool {
     e.mem.set_u32(SHADOW_CATEGORY_MASK, toggled);
     if echo_enabled(e) {
         let name = SHADOW_CATEGORY_NAMES[category as usize];
-        let state = if e.mem.u32(SHADOW_CATEGORY_MASK) & bit != 0 {
-            TEXT_ON
-        } else {
-            TEXT_OFF
-        };
+        let state = on_off(e.mem.u32(SHADOW_CATEGORY_MASK) & bit != 0);
         console_print(e, &args![MSG_SHADOWS, name, state]);
     }
     true

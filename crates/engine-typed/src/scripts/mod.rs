@@ -50,9 +50,11 @@ pub mod condition;
 pub mod conditions;
 pub mod conditions_p2;
 pub mod conditions_p2b;
+pub mod control;
 pub mod dialogue;
 pub mod expression;
 pub mod fields;
+pub mod lanes;
 pub mod lifecycle;
 pub mod messages;
 pub mod methods;
@@ -66,6 +68,7 @@ pub mod race;
 pub mod run;
 pub mod run_manager;
 pub mod script_args;
+pub mod streams;
 pub mod tesscript;
 pub mod tesscriptcompiler;
 pub mod value;
@@ -856,6 +859,9 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(methods::funcs());
     all.extend(operations::funcs());
     all.extend(components::funcs());
+    all.extend(control::funcs());
+    all.extend(lanes::funcs());
+    all.extend(streams::funcs());
     all.extend(command_conditions::funcs());
     all
 }

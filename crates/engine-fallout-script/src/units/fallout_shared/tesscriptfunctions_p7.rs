@@ -2003,7 +2003,8 @@ pub fn fn_005d9bc0(e: &mut Engine, actor: Ptr, source: Ptr, percent: i32) {
     }
     let old = e.call(0x005d_9f90, &engine_core::args![actor_npc]).u32();
     if old != 0 {
-        fn_005d9ff0(e, Ptr::new(old), 3);
+        e.inline_helper()
+            .call(0x005d_9ff0, &engine_core::args![Ptr::<()>::new(old), 3u32]);
         e.call(0x005d_9f70, &engine_core::args![actor_npc, 0u32]);
     }
     let actor_coords = e.call(NPC_COORDS, &args![actor_npc]).u32();
