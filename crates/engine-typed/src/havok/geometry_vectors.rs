@@ -1,4 +1,5 @@
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
+use crate::native::Real as _;
 
 fn component_allocate(e: &mut Engine, size: u32) -> u32 {
     const FIELD_10: u32 = 0x10;
@@ -1064,8 +1065,8 @@ pub fn initialize_offset_2(e: &mut Engine, this: Ptr, source: u32) -> Ptr {
     const STEP_3: u32 = 0x26;
     let this_address = this.addr();
     for offset in [FIELD_0, FIELD_10] {
-        let vector = super::character_controller::load4(e, source.wrapping_add(offset));
-        super::character_controller::store4(e, this_address.wrapping_add(offset), vector);
+        let vector = super::sdk::load4(e, source.wrapping_add(offset));
+        super::sdk::store4(e, this_address.wrapping_add(offset), vector);
     }
     for _ in 0..COUNT {
         let word = e.mem.u32(source.wrapping_add(STEP));
@@ -1714,25 +1715,25 @@ pub fn initialize_step(
     const STEP_6: u32 = 0x9c;
     const STEP_7: u32 = 0x98;
     let me = this.addr();
-    let centre_vector = super::character_controller::load4(e, centre.addr()).map(f32::to_bits);
-    super::character_controller::store4(
+    let centre_vector = super::sdk::load4(e, centre.addr()).map(f32::to_bits);
+    super::sdk::store4(
         e,
         me.wrapping_add(STEP),
         centre_vector.map(f32::from_bits),
     );
-    let axis_vector = super::character_controller::load4(e, axis.addr()).map(f32::to_bits);
-    super::character_controller::store4(
+    let axis_vector = super::sdk::load4(e, axis.addr()).map(f32::to_bits);
+    super::sdk::store4(
         e,
         me.wrapping_add(STEP_2),
         axis_vector.map(f32::from_bits),
     );
     let direction_vector =
-        super::character_controller::load4(e, start_direction.addr()).map(f32::to_bits);
+        super::sdk::load4(e, start_direction.addr()).map(f32::to_bits);
     e.mem.set_u32(
         me.wrapping_add(STEP_3),
         engine_core::x87::x87_quiet_bits(start_angle.to_bits()),
     );
-    super::character_controller::store4(
+    super::sdk::store4(
         e,
         me.wrapping_add(STEP_4),
         direction_vector.map(f32::from_bits),
@@ -1788,19 +1789,19 @@ pub fn initialize_step_2(
         me.wrapping_add(STEP),
         engine_core::x87::x87_quiet_bits(angle.to_bits()),
     );
-    let point_vector = super::character_controller::load4(e, point.addr()).map(f32::to_bits);
-    super::character_controller::store4(
+    let point_vector = super::sdk::load4(e, point.addr()).map(f32::to_bits);
+    super::sdk::store4(
         e,
         me.wrapping_add(STEP_2),
         point_vector.map(f32::from_bits),
     );
     let direction_vector =
-        super::character_controller::load4(e, direction.addr()).map(f32::to_bits);
+        super::sdk::load4(e, direction.addr()).map(f32::to_bits);
     e.mem.set_u32(
         me.wrapping_add(STEP_3),
         engine_core::x87::x87_quiet_bits(scale.to_bits()),
     );
-    super::character_controller::store4(
+    super::sdk::store4(
         e,
         me.wrapping_add(STEP_4),
         direction_vector.map(f32::from_bits),
@@ -1813,8 +1814,8 @@ pub fn hk_matrix4_update(e: &mut Engine, this: Ptr, source: Ptr, tolerance: f32)
     const COUNT: u32 = 4;
     const VALUE: u32 = 0x10;
     for row in 0..COUNT {
-        let values = super::character_controller::load4(e, source.addr().wrapping_add(VALUE * row));
-        super::character_controller::store4(e, this.addr().wrapping_add(VALUE * row), values);
+        let values = super::sdk::load4(e, source.addr().wrapping_add(VALUE * row));
+        super::sdk::store4(e, this.addr().wrapping_add(VALUE * row), values);
     }
     e.inline_helper()
         .call(
@@ -1834,8 +1835,8 @@ pub fn update(e: &mut Engine, this: Ptr, other: Ptr) {
         e.inline_helper()
             .call(0x00de_8da0, &args![Ptr::<()>::new(temporary), this, other]);
         for row in 0..COUNT {
-            let values = super::character_controller::load4(e, temporary + VALUE * row);
-            super::character_controller::store4(e, this.addr().wrapping_add(VALUE * row), values);
+            let values = super::sdk::load4(e, temporary + VALUE * row);
+            super::sdk::store4(e, this.addr().wrapping_add(VALUE * row), values);
         }
     });
 }
@@ -1849,8 +1850,8 @@ pub fn initialize_count(e: &mut Engine, this: Ptr, source: Ptr) {
     const STEP_3: u32 = 0x2c;
     const STEP_4: u32 = 0x3c;
     for row in 0..COUNT {
-        let values = super::character_controller::load4(e, source.addr().wrapping_add(VALUE * row));
-        super::character_controller::store4(e, this.addr().wrapping_add(VALUE * row), values);
+        let values = super::sdk::load4(e, source.addr().wrapping_add(VALUE * row));
+        super::sdk::store4(e, this.addr().wrapping_add(VALUE * row), values);
     }
     let me = this.addr();
     e.mem.set_f32(me.wrapping_add(STEP), 0.0f32);
@@ -3610,8 +3611,8 @@ pub fn hkppoweredchaindata_update_array_reserve_more(
 // Typed from 00e3c9e0
 pub fn initialize_step_3(e: &mut Engine, this: Ptr, source: u32) {
     const STEP: u32 = 0xe0;
-    let value = super::character_controller::load4(e, source);
-    super::character_controller::store4(e, this.addr().wrapping_add(STEP), value);
+    let value = super::sdk::load4(e, source);
+    super::sdk::store4(e, this.addr().wrapping_add(STEP), value);
 }
 
 // Typed from 00e41eb0
@@ -3735,7 +3736,7 @@ pub fn hkplinearparametriccurve_construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(base + FIELD_2C, 0);
     e.mem.set_u32(base + FIELD_30, 0);
     e.mem.set_u32(base + FIELD_34, RECORD);
-    super::character_controller::store4(e, base + FIELD_10, [zero, one, zero, zero]);
+    super::sdk::store4(e, base + FIELD_10, [zero, one, zero, zero]);
     this
 }
 
@@ -3769,8 +3770,8 @@ pub fn hk_array_construct(e: &mut Engine, this: Ptr, source: u32, value: u32) ->
     e.mem.set_u32(this.wrapping_add(STEP_7), value);
     e.with_stack(FRAME_BYTES, |e, aabb| {
         let aabb = aabb.addr();
-        super::character_controller::store4(e, aabb, [minimum; 4]);
-        super::character_controller::store4(e, aabb.wrapping_add(STEP_4), [maximum; 4]);
+        super::sdk::store4(e, aabb, [minimum; 4]);
+        super::sdk::store4(e, aabb.wrapping_add(STEP_4), [maximum; 4]);
         e.call(0x00e5_d040, &args![source, aabb, this.wrapping_add(STEP_2)]);
     });
     e.mem.set_u32(this.wrapping_add(STEP_7), 0);
@@ -3810,8 +3811,8 @@ pub fn hk_ostream_update_find_attribute(
     );
     if found != 0 {
         let value = e.mem.u32(found.wrapping_add(STEP));
-        let vector = super::character_controller::load4(e, value);
-        super::character_controller::store4(e, out, vector);
+        let vector = super::sdk::load4(e, value);
+        super::sdk::store4(e, out, vector);
         return 0;
     }
     if report != 0 {
