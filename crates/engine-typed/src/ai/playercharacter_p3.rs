@@ -8,6 +8,7 @@
 //! with `FLD`), compared, or a single x87 operation on floats, which is the exe's result at either
 //! precision; a value that depends on the thread's precision is computed as the translation does.
 
+use super::combat_utilities::PointArg;
 use super::FAMILY;
 use crate::image;
 use crate::native::to_float;
@@ -3415,12 +3416,42 @@ fn aim_offsets_in_frame(
 }
 
 fn aim_pitch(e: &mut Engine, actor: u32, vector: u32) -> f64 {
-    let x = e.mem.u32(vector);
-    let y = e.mem.u32(vector + 4);
-    let z = e.mem.u32(vector + 8);
-    f64::from(
-        typed_call!(super::FAMILY, 0x009a_7d50, super::combat_utilities::los::compute_projectile_angle_for_offset(e, crate::word_as(actor), crate::word_as(x), crate::word_as(y), crate::word_as(z)); words actor, x, y, z, 0.0f32, 0u32),
-    )
+    f64::from(typed_call!(
+        FAMILY,
+        0x009a_7d50,
+        super::combat_utilities::los::compute_projectile_angle_for_offset(
+            e,
+            Ptr::new(actor),
+            PointArg::load(e, vector),
+            0.0f32,
+            false
+        )
+    ))
+}
+
+fn project_aim_point(
+    e: &mut Engine,
+    projected: u32,
+    origin: [u32; 3],
+    sum_words: [u32; 3],
+    zero: [u32; 3],
+    step: f32,
+    multiplier: f32,
+) {
+    typed_call!(
+        FAMILY,
+        0x009a_8f00,
+        super::combat_utilities::projection::get_projected_point_for_target_ov4(
+            e,
+            Ptr::new(projected),
+            PointArg(origin),
+            PointArg(sum_words),
+            PointArg(zero),
+            step,
+            multiplier,
+            false
+        )
+    );
 }
 
 fn find_clear_shot(e: &mut Engine, f: Frame, actor: u32, vats_action: u32) {
@@ -3469,7 +3500,7 @@ fn find_clear_shot(e: &mut Engine, f: Frame, actor: u32, vats_action: u32) {
             let sum_words = [e.mem.u32(sum), e.mem.u32(sum + 4), e.mem.u32(sum + 8)];
             let origin = [e.mem.u32(vec_s), e.mem.u32(vec_s + 4), e.mem.u32(vec_s + 8)];
             let projected = f.at(0xffff_ff18);
-            typed_call!(super::FAMILY, 0x009a_8f00, super::combat_utilities::projection::get_projected_point_for_target_ov4(e, crate::word_as(projected), crate::word_as(origin[0]), crate::word_as(origin[1]), crate::word_as(origin[2]), crate::word_as(sum_words[0]), crate::word_as(sum_words[1]), crate::word_as(sum_words[2])); words projected, origin[0], origin[1], origin[2], sum_words[0], sum_words[1], sum_words[2], zero[0], zero[1], zero[2], step, multiplier, 0u32);
+            project_aim_point(e, projected, origin, sum_words, zero, step, multiplier);
             let hit = f.at(0xffff_ff14);
             e.mem.set_u32(hit, 0);
             let point = [
@@ -3510,5 +3541,89 @@ fn find_clear_shot(e: &mut Engine, f: Frame, actor: u32, vats_action: u32) {
         ));
         let value = to_float(distance * f64::from(found));
         typed_call!(FAMILY, 0x00966a00, fn_00966a00(e, Ptr::new(actor), value));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const GLOBALS: std::ops::Range<u32> = 0x0100_0000..0x0120_0000;
+    const POINT_SIZE: u32 = 3 * 4;
+
+    fn aim_engine(address: u32, direct: bool) -> Engine {
+        let mut e = Engine::new();
+        e.map(GLOBALS.start, GLOBALS.end - GLOBALS.start);
+        if !direct {
+            // Reinstall the real entry to disable direct calls even without debug assertions.
+            let (_, entry) = (crate::ai::AI.funcs)()
+                .into_iter()
+                .find(|&(at, _)| at == address)
+                .unwrap();
+            e.register(address, entry);
+            e.call_log = Some(vec![]);
+        }
+        assert_eq!(e.typed_direct(FAMILY, address), direct);
+        e
+    }
+
+    #[test]
+    fn aim_pitch_passes_all_three_offset_words() {
+        const ANGLE: u32 = 0x009a_7d50;
+        const DOUBLE_QUARTER: u32 = 0x0102_90b0;
+        const FLOAT_PI: u32 = 0x0108_e374;
+        const FORM: u32 = 0x20;
+        const OBJECT_SIZE: u32 = 0x100;
+        let offset = [3.0f32, 4.0, -7.0].map(f32::to_bits);
+        let run = |direct| {
+            let mut e = aim_engine(ANGLE, direct);
+            let actor = e.mem.alloc(OBJECT_SIZE);
+            let form = e.mem.alloc(OBJECT_SIZE);
+            e.mem.set_u32(actor + FORM, form);
+            let vector = e.mem.alloc(POINT_SIZE);
+            PointArg(offset).store(&mut e, vector);
+            // A nonpositive discriminant returns pi / 4.
+            e.mem.set_u64(DOUBLE_QUARTER, 0.25f64.to_bits());
+            e.mem.set_f32(FLOAT_PI, std::f32::consts::PI);
+            let angle = aim_pitch(&mut e, actor, vector);
+            if !direct {
+                let [x, y, z] = offset;
+                assert_eq!(e.call_log.unwrap()[0], (ANGLE, vec![actor, x, y, z, 0, 0]));
+            }
+            angle
+        };
+        let by_address = run(false);
+        assert_eq!(by_address, f64::from(std::f32::consts::FRAC_PI_4));
+        assert_eq!(run(true), by_address);
+    }
+
+    #[test]
+    fn aim_projection_passes_three_points_in_order() {
+        const PROJECT: u32 = 0x009a_8f00;
+        let origin = [1.0f32, 2.0, 3.0].map(f32::to_bits);
+        let target = [0x7f80_1234, 0x8000_0000, 5.0f32.to_bits()];
+        let velocity = [6.0f32, 7.0, 8.0].map(f32::to_bits);
+        let run = |direct| {
+            let mut e = aim_engine(PROJECT, direct);
+            let out = e.mem.alloc(POINT_SIZE);
+            // With zero iterations and gravity the result is the initial target, bit for bit.
+            project_aim_point(&mut e, out, origin, target, velocity, 9.0, -0.0);
+            let point = PointArg::load(&e, out).0;
+            if !direct {
+                let expected = [
+                    &[out][..],
+                    &origin,
+                    &target,
+                    &velocity,
+                    &[9.0f32.to_bits(), (-0.0f32).to_bits(), 0],
+                ]
+                .concat();
+                assert_eq!(e.call_log.unwrap()[0], (PROJECT, expected));
+            }
+            point
+        };
+        let by_address = run(false);
+        assert_eq!(by_address, target);
+        assert_eq!(run(true), by_address);
     }
 }
