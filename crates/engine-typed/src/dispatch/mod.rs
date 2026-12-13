@@ -77,6 +77,7 @@ pub mod loaded_refs;
 pub mod math;
 pub mod methods;
 pub mod misc_018;
+pub mod object_callbacks;
 pub mod operations;
 pub mod ray;
 pub mod refs;
@@ -337,6 +338,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0040_5630, string_map::hash_map_new(Ptr, u32) -> Ptr),
     ];
     funcs.extend(misc_018::funcs());
+    funcs.extend(object_callbacks::funcs());
     funcs.extend(forward::funcs());
     funcs.extend(lifecycle::funcs());
     funcs.extend(methods::funcs());

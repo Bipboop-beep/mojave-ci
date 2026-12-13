@@ -5481,3 +5481,6 @@ fn misc_018_int_seen_sections() {
     .run()
     .assert_same();
 }
+
+#[path = "typed_dispatch/object_callbacks.rs"]
+mod object_callbacks;
