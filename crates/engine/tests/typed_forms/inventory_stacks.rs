@@ -1473,7 +1473,7 @@ fn prepare_shallow_copy_shares_the_extra_lists(e: &mut Engine, stage: u32) -> Ve
 
     e.call(0x004bc810, &args![this, other]);
 
-    let _ = items(&e, e.get(this, ItemChange::extra_lists).addr());
+    let _ = items(e, e.get(this, ItemChange::extra_lists).addr());
 
     let untouched = e.new_object::<ItemChange>();
     args![untouched, Ptr::<ItemChange>::NULL].to_vec()
@@ -1556,7 +1556,7 @@ fn prepare_set_item_health_stores_the_health_extra(e: &mut Engine, stage: u32) -
     }
 
     e.call(0x004bd030, &args![this, health, inventory, other, true]);
-    let _ = items(&e, head);
+    let _ = items(e, head);
 
     let bare = change(e, 0, armor);
     if stage == 2 {
@@ -1565,7 +1565,7 @@ fn prepare_set_item_health_stores_the_health_extra(e: &mut Engine, stage: u32) -
 
     e.call(0x004bd030, &args![bare, health, inventory, x, true]);
     let node = e.get(bare, ItemChange::extra_lists).addr();
-    let _ = items(&e, node);
+    let _ = items(e, node);
 
     casts(e, 0, 0, 0);
     args![this, health, inventory, x, true].to_vec()
@@ -1635,7 +1635,7 @@ fn prepare_set_or_clear_the_first_extra_list(e: &mut Engine, stage: u32) -> Vec<
 
     e.call(0x004bd5c0, &args![bare, source]);
     let node = e.get(bare, ItemChange::extra_lists).addr();
-    let _ = items(&e, node);
+    let _ = items(e, node);
 
     args![this, Ptr::<()>::NULL].to_vec()
 }
@@ -1686,7 +1686,7 @@ fn prepare_modding_flag_is_set_on_the_first_list_or_a_new_one(
     }
 
     e.call(0x004bdb40, &args![bare]);
-    let _ = items(&e, empty);
+    let _ = items(e, empty);
 
     let nothing = change(e, 0, 0);
     args![nothing].to_vec()
@@ -1760,7 +1760,7 @@ fn prepare_set_worn_adds_a_worn_list_or_removes_and_deletes_the_worn_one(
 
     e.call(0x004be3d0, &args![this, 1u32, 5u32, 0u32]);
     let head = e.get(this, ItemChange::extra_lists).addr();
-    let _ = items(&e, head);
+    let _ = items(e, head);
 
     let (plain, worn) = (extra(e), extra(e));
     set(e, worn, X_WORN, 1);
@@ -1891,7 +1891,7 @@ fn prepare_load_game_buffer_replaces_the_lists(e: &mut Engine, stage: u32) -> Ve
 
     e.call(0x004bee00, &args![this, 0xb0ffu32]);
 
-    let _ = items(&e, head);
+    let _ = items(e, head);
 
     set(e, SAVE_OBJECT, 0x30, 0);
     let bare = change(e, 0, 0);
@@ -2059,7 +2059,7 @@ fn prepare_set_hot_key_item_makes_a_list_for_the_items_outside_lists(
     }
 
     e.call(0x004bf800, &args![this, item, 0u32, 6i32]);
-    let _ = items(&e, e.mem.u32(entry_a));
+    let _ = items(e, e.mem.u32(entry_a));
 
     let worn = hot_extra(e, -1);
     set(e, worn, X_WORN, 1);
@@ -2582,7 +2582,7 @@ fn prepare_duplicating_all_items_gives_the_other_inventory_copies(
     }
 
     e.call(0x004cd9c0, &args![this, 1u32, reference]);
-    let copies = inventory_list(&e, destination);
+    let copies = inventory_list(e, destination);
 
     let _ = Ptr::<ItemChange>::new(copies[0]);
     let _ = Ptr::<ItemChange>::new(copies[1]);
@@ -2974,9 +2974,9 @@ fn prepare_stacks_of_script_forms_get_their_scripts_run(e: &mut Engine, stage: u
 
     e.call(0x004d1960, &args![this]);
 
-    let created = inventory_list(&e, this);
+    let created = inventory_list(e, this);
 
-    let _ = items(&e, e.mem.u32(created[0]));
+    let _ = items(e, e.mem.u32(created[0]));
 
     if stage == 1 {
         return args![this].to_vec();
@@ -3125,7 +3125,7 @@ fn prepare_buffer_load_reads_the_entries_and_adds_even_a_failed_one(
     }
 
     e.call(0x004d4160, &args![this, buffer]);
-    let _ = inventory_list(&e, this);
+    let _ = inventory_list(e, this);
 
     let other_owner = object(e);
     let again = inventory(e, &[], other_owner);

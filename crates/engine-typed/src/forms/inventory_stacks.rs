@@ -2,6 +2,8 @@ use engine_core::prelude::*;
 use engine_core::types::NiTMap;
 
 use super::actor_base_data::{node_item, node_next};
+use crate::geometry::{low_byte, low_half, word_of};
+use crate::native::to_float;
 crate::image! {
     pub struct ItemChange / StackImage: 0x0c {
         0x00 extra_lists: Ptr,
@@ -1124,14 +1126,14 @@ pub fn item_change_set_item_health(
 
 // Typed from 004bd510
 pub fn round_to_multiple(e: &mut Engine, value: f32, step: f32) -> f32 {
-    let quotient = (value as f64 / step as f64) as f32;
+    let quotient = to_float(value as f64 / step as f64);
     let whole = float_to_int(e, quotient as f64);
     let fraction = quotient as f64 - whole as f64;
     let half: f64 = e.global(HALF_DOUBLE);
 
     let carry = if fraction < half { 0 } else { 1 };
     let rounded = float_to_int(e, quotient as f64) + carry;
-    (rounded as f64 * step as f64) as f32
+    to_float(rounded as f64 * step as f64)
 }
 
 // Typed from 004bd5c0
@@ -1220,12 +1222,12 @@ pub fn armor_rating(e: &mut Engine, this: Ptr<ItemChange>, _unused_1: u32) -> f3
             0.0f32
         } else {
             let health = {let parameters=args![this, false]; e.inline_helper().call(0x004b_cdb0,&parameters).f32()};
-            (health as f64 / form_health as f64) as f32
+            to_float(health as f64 / form_health as f64)
         };
         let rating = engine_core::typed_call!(crate::forms::FAMILY, 0x004b_e060, crate::forms::operations::inventorychanges_query(e, crate::word_as(form)));
         let whole = engine_core::x87::fistp_chop(rating as f64);
         result = e
-            .call(CALC_ARMOR_RATING, &args![whole as u16 as u32, ratio])
+            .call(CALC_ARMOR_RATING, &args![u32::from(low_half(word_of(whole))), ratio])
             .f32();
     }
     e.call(ROUND_ARMOR_RESULT, &args![result]).f32()
@@ -1249,14 +1251,17 @@ pub fn damage_threshold(e: &mut Engine, this: Ptr<ItemChange>, _unused_1: u32) -
                 let parameters = args![this, false];
                 e.inline_helper().call(0x004b_cdb0, &parameters).f32()
             };
-            (health as f64 / form_health as f64) as f32
+            to_float(health as f64 / form_health as f64)
         };
         let threshold = e
             .call(0x004b_e180, &engine_core::args![Ptr::<()>::new(form)])
             .f32();
         let whole = engine_core::x87::fistp_chop(threshold as f64);
         result = e
-            .call(CALC_ARMOR_RATING, &args![whole as u16 as u32, ratio])
+            .call(
+                CALC_ARMOR_RATING,
+                &args![u32::from(low_half(word_of(whole))), ratio],
+            )
             .f32();
     }
     e.call(ROUND_ARMOR_RESULT, &args![result]).f32()
@@ -1475,7 +1480,7 @@ pub fn write_stack_block(e: &mut Engine, this: Ptr<ItemChange>) {
                     &args![0x0101_5318u32, SOURCE_FILE_NAME, 0x641u32],
                 );
             }
-            e.mem.set_u16(block, end.wrapping_sub(block) as u16);
+            e.mem.set_u16(block, low_half(end.wrapping_sub(block)));
         }
     });
 }
@@ -1793,7 +1798,7 @@ pub fn inventory_changes_set_hot_key_item(
             }
             if chosen == 0 {
                 let new_list = new_extra_list(e);
-                engine_core::typed_call!(crate::extra_data::FAMILY, 0x0042_dde0, crate::extra_data::more_setters::set_hot_key(e, crate::word_as(new_list), crate::word_as(hot_key as u8 as u32)); words new_list, hot_key as u8 as u32);
+                engine_core::typed_call!(crate::extra_data::FAMILY, 0x0042_dde0, crate::extra_data::more_setters::set_hot_key(e, crate::word_as(new_list), crate::word_as(u32::from(low_byte(word_of(hot_key))))); words new_list, u32::from(low_byte(word_of(hot_key))));
 
                 let number = e.get(Ptr::<ItemChange>::new(entry), ItemChange::count);
                 let counted = {
@@ -1809,7 +1814,7 @@ pub fn inventory_changes_set_hot_key_item(
                 let list = e.mem.u32(entry);
                 list_call_with_item(e, LIST_ADD, list, new_list);
             } else {
-                engine_core::typed_call!(crate::extra_data::FAMILY, 0x0042_dde0, crate::extra_data::more_setters::set_hot_key(e, crate::word_as(chosen), crate::word_as(hot_key as u8 as u32)); words chosen, hot_key as u8 as u32);
+                engine_core::typed_call!(crate::extra_data::FAMILY, 0x0042_dde0, crate::extra_data::more_setters::set_hot_key(e, crate::word_as(chosen), crate::word_as(u32::from(low_byte(word_of(hot_key))))); words chosen, u32::from(low_byte(word_of(hot_key))));
             }
         } else {
             let number = e.get(item, ItemChange::count);
@@ -1818,7 +1823,7 @@ pub fn inventory_changes_set_hot_key_item(
 
             let node = new_list_node(e);
             e.mem.set_u32(change, node);
-            engine_core::typed_call!(crate::extra_data::FAMILY, 0x0042_dde0, crate::extra_data::more_setters::set_hot_key(e, crate::word_as(new_list), crate::word_as(hot_key as u8 as u32)); words new_list, hot_key as u8 as u32);
+            engine_core::typed_call!(crate::extra_data::FAMILY, 0x0042_dde0, crate::extra_data::more_setters::set_hot_key(e, crate::word_as(new_list), crate::word_as(u32::from(low_byte(word_of(hot_key))))); words new_list, u32::from(low_byte(word_of(hot_key))));
             let change_list = e.mem.u32(change);
             list_call_with_item(e, LIST_ADD, change_list, new_list);
             let changes = e.get(this, InventoryChanges::changes).addr();
@@ -1958,6 +1963,7 @@ pub fn remove_form_type(
 }
 
 // Typed from 004c6dd0
+#[allow(clippy::too_many_arguments)] // The exe's signature: `this` and six words on the stack (`RET 0x18`).
 pub fn inventory_changes_drop_item_into_world(
     e: &mut Engine,
     _this: Ptr<InventoryChanges>,
@@ -2046,7 +2052,7 @@ pub fn inventory_changes_drop_item_into_world(
             .u32();
         if count > 1 {
             let list = reference_extra_list(e, placed);
-            engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(list), crate::word_as(count as u16 as u32)); words list, count as u16 as u32);
+            engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(list), crate::word_as(u32::from(low_half(word_of(count))))); words list, u32::from(low_half(word_of(count))));
         }
         e.vcall(placed, 0x48, &args![0x400u32]);
         placed
@@ -3456,7 +3462,7 @@ pub fn save_entries(e: &mut Engine, this: Ptr<InventoryChanges>) {
                     &args![0x0101_5318u32, SOURCE_FILE_NAME, 0x286au32],
                 );
             }
-            e.mem.set_u16(block, end.wrapping_sub(block) as u16);
+            e.mem.set_u16(block, low_half(end.wrapping_sub(block)));
         }
     });
 }

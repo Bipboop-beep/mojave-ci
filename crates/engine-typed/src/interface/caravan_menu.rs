@@ -1410,15 +1410,14 @@ fn add_money(e: &mut Engine, this: Ptr<CaravanMenu>, actor: u32, total: u32) {
         0x0074_0960,
         fn_00740960(e, Ptr::new(handler))
     );
-    let gold = engine_core::typed_call!(
+    let gold = crate::geometry::word_of(engine_core::typed_call!(
         crate::forms::FAMILY,
         0x004c_b320,
         crate::forms::inventory_stacks::inventory_changes_get_gold_amount(
             e,
             crate::word_as(changes)
         )
-    )
-    .cast_unsigned();
+    ));
     e.mem.set_u32(this.addr() + total, gold);
     let mut node = e.mem.u32(changes);
     while node != 0 {
@@ -1549,15 +1548,14 @@ pub fn fn_0074cc70(e: &mut Engine, this: Ptr<CaravanMenu>, won: u8) {
                     let challenger = word_at(e, menu, CHALLENGER);
                     let owner =
                         typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, challenger));
-                    let gold = engine_core::typed_call!(
+                    let gold = crate::geometry::word_of(engine_core::typed_call!(
                         crate::forms::FAMILY,
                         0x004c_b320,
                         crate::forms::inventory_stacks::inventory_changes_get_gold_amount(
                             e,
                             crate::word_as(changes)
                         )
-                    )
-                    .cast_unsigned();
+                    ));
                     let handler = e.global::<u32>(DATA_HANDLER);
                     e.call(REMOVE_BARTER_ITEM, &args![handler, change, gold, owner]);
                     let gold = engine_core::typed_call!(
