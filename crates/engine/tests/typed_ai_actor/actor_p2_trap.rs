@@ -370,6 +370,7 @@ fn weapon_world(e: &mut Engine, scenario: u32) -> Vec<u32> {
 #[test]
 fn actor_p2_trap_weapon_hit_decals() {
     Diff::new(entry!(0x0089_05f0, actor_p2_trap::byte_at_2c(Ptr<_>) -> u8))
+        .goes_by_address(&[0x004c_0c30])
         .family(&AI)
         .control_words(&[OTHER_THREADS])
         .inputs(&[Input::Of(&[0, 1, 0xff])])
@@ -384,6 +385,7 @@ fn actor_p2_trap_weapon_hit_decals() {
         0x0088_fb00,
         actor_p2_trap::weapon_hit_effects(Ptr<_>, f32, Ptr<_>, Ptr<_>)
     ))
+    .goes_by_address(&[0x004c_0c30])
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x0048_f7f0,

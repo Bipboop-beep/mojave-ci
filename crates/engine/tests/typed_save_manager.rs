@@ -1064,6 +1064,7 @@ fn save_00850c20() {
 #[test]
 fn save_00850d60() {
     Diff::new(entry!(0x00850d60, save::manager_ops::fn_00850d60(Ptr)))
+        .goes_by_address(&[0x005f_5880])
         .family(&leaf::LEAVES)
         .goes_by_address(&[
             0x0040_3e20,

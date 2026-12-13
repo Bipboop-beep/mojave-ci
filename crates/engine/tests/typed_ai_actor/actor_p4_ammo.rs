@@ -1075,14 +1075,17 @@ fn actor_p4_ammo_reload_and_clip() {
         0x008a_8420,
         actor_ammo::reload(Ptr<_>, u32, i32, u8) -> bool
     ))
+    .goes_by_address(&[0x004b_c550, 0x004b_f220])
     .check(reload_check())
     .run()
     .assert_same();
     Diff::new(entry!(0x008a_8840, actor_ammo::queue_reload(Ptr<_>)))
+        .goes_by_address(&[0x004b_c550, 0x004b_f220])
         .check(queue_check())
         .run()
         .assert_same();
     Diff::new(entry!(0x008a_88b0, actor_ammo::clip_count(Ptr<_>) -> u32))
+        .goes_by_address(&[0x004b_c550, 0x004b_f220])
         .check(count_check())
         .run()
         .assert_same();
@@ -1090,6 +1093,7 @@ fn actor_p4_ammo_reload_and_clip() {
         0x008a_88f0,
         actor_ammo::ammo_clip_percent(Ptr<_>) -> f32
     ))
+    .goes_by_address(&[0x004b_c550, 0x004b_f220])
     .check(percent_check())
     .run()
     .assert_same();

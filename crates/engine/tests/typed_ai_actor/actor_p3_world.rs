@@ -557,6 +557,7 @@ pub const GOES_BY_ADDRESS: &[u32] = &[
     0x0057_3090,
     0x0087_adf0,
     0x0087_cea0,
+    0x004b_15e0,
 ];
 
 const CALLEES: &[u32] = &[

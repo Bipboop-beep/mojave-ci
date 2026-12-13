@@ -4800,6 +4800,7 @@ fn followers_locations_and_travels() {
 #[test]
 fn escort_activate_acquire_and_missed_packages() {
     Diff::new(entry!(0x0090_9430, low_process::process_escort(Ptr, u32)))
+        .goes_by_address(&[0x004b_f220])
         .in_world_6(&ESCORT, process_actor_6)
         .goes_by_address(&[0x0040_1030, 0x004f_f7e0, 0x005d_43c0])
         .run()
@@ -4808,6 +4809,7 @@ fn escort_activate_acquire_and_missed_packages() {
         0x0090_d620,
         low_process::process_activate(Ptr, Ptr, u8) -> bool
     ))
+    .goes_by_address(&[0x004b_f220])
     // `WIDE`: the combat branch needs a reached actor target, a living acquire object and its byte 9
     // at once.
     .in_world_6(&WIDE, activate_words)
@@ -4825,6 +4827,7 @@ fn escort_activate_acquire_and_missed_packages() {
         0x0090_dd80,
         low_process::acquire_callback(u32, u32) -> bool
     ))
+    .goes_by_address(&[0x004b_f220])
     // `WIDE`: an inventory record needs a searched reference, its changes or items and the same space.
     .in_world_6(&WIDE, callback_words)
     .goes_by_address(&[0x0041_d460, 0x0042_5fd0])
@@ -4842,6 +4845,7 @@ fn escort_activate_acquire_and_missed_packages() {
         0x0090_dd80,
         low_process::acquire_callback(u32, u32) -> bool
     ))
+    .goes_by_address(&[0x004b_f220])
     .in_world_6(&MOST, callback_words)
     .goes_by_address(&[0x0041_d460, 0x0042_5fd0])
     .setup(|e, case| {
@@ -4859,6 +4863,7 @@ fn escort_activate_acquire_and_missed_packages() {
         0x0090_c3e0,
         low_process::update_missed_packages(Ptr, Ptr, u8)
     ))
+    .goes_by_address(&[0x004b_f220])
     .in_world_6(&WIDE_TURNS, missed_words)
     .goes_by_address(NATIVES_BY_ADDRESS)
     .run()
@@ -4868,6 +4873,7 @@ fn escort_activate_acquire_and_missed_packages() {
         0x0090_c3e0,
         low_process::update_missed_packages(Ptr, Ptr, u8)
     ))
+    .goes_by_address(&[0x004b_f220])
     .in_world_6(&MOST_TURNS, missed_words)
     .setup(|e, case| {
         let mut w = World::new(e, case.word(0));

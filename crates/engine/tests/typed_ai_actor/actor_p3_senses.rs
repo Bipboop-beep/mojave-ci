@@ -15,6 +15,7 @@ fn actor_p3_speeds_and_percentages() {
         0x0089_3530,
         actor_p3::actor_get_fatigue_percentage(Ptr<Actor>) -> f32
     ))
+    .goes_by_address(&[0x004b_f220])
     .in_world(0x0089_3530, &[Arg::This])
     .run()
     .assert_same();
@@ -22,14 +23,17 @@ fn actor_p3_speeds_and_percentages() {
         0x0089_3590,
         actor_p3::actor_get_health_percentage(Ptr<Actor>) -> f32
     ))
+    .goes_by_address(&[0x004b_f220])
     .in_world(0x0089_3590, &[Arg::This])
     .run()
     .assert_same();
     Diff::new(entry!(0x008a_0a90, actor_p3::fn_008a0a90(u32) -> f64))
+        .goes_by_address(&[0x004b_f220])
         .in_world(0x008a_0a90, &[Arg::ValueOwner])
         .run()
         .assert_same();
     Diff::new(entry!(0x008a_0ad0, actor_p3::fn_008a0ad0(u32) -> f64))
+        .goes_by_address(&[0x004b_f220])
         .in_world(0x008a_0ad0, &[Arg::ValueOwner])
         .run()
         .assert_same();
@@ -37,6 +41,7 @@ fn actor_p3_speeds_and_percentages() {
         0x008a_0b10,
         actor_p3::actor_get_current_speed(Ptr<Actor>) -> f32
     ))
+    .goes_by_address(&[0x004b_f220])
     .in_world(0x008a_0b10, &[Arg::This])
     .run()
     .assert_same();
@@ -44,6 +49,7 @@ fn actor_p3_speeds_and_percentages() {
         0x008a_0c20,
         actor_p3::fn_008a0c20(Ptr<Actor>) -> f32
     ))
+    .goes_by_address(&[0x004b_f220])
     .in_world(0x008a_0c20, &[Arg::This])
     .run()
     .assert_same();
@@ -51,10 +57,12 @@ fn actor_p3_speeds_and_percentages() {
         0x008a_0c60,
         actor_p3::fn_008a0c60(Ptr<Actor>) -> f32
     ))
+    .goes_by_address(&[0x004b_f220])
     .in_world(0x008a_0c60, &[Arg::This])
     .run()
     .assert_same();
     Diff::new(entry!(0x008a_0cd0, actor_p3::fn_008a0cd0(u32) -> f64))
+        .goes_by_address(&[0x004b_f220])
         .in_world(0x008a_0cd0, &[Arg::ValueOwner])
         .run()
         .assert_same();

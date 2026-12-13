@@ -869,6 +869,7 @@ fn actor_p4_life_state_cached_floats() {
         0x008a_c990,
         actor_life_state::set_cached_float_2c(Ptr<_>, f32)
     ))
+    .goes_by_address(&[0x004b_cdb0, 0x004b_f220])
     .on_world(&[1, 4], &[Input::Of(&FLOATS)], |w, case| {
         vec![w.process, case.word(1)]
     })
@@ -879,6 +880,7 @@ fn actor_p4_life_state_cached_floats() {
         0x008a_cb70,
         actor_life_state::set_cached_float_10(Ptr<_>, f32)
     ))
+    .goes_by_address(&[0x004b_cdb0, 0x004b_f220])
     .on_world(&[1, 4], &[Input::Of(&FLOATS)], |w, case| {
         vec![w.process, case.word(1)]
     })
@@ -889,6 +891,7 @@ fn actor_p4_life_state_cached_floats() {
         0x008a_c8b0,
         actor_life_state::second_base_height(Ptr<_>) -> f32
     ))
+    .goes_by_address(&[0x004b_cdb0, 0x004b_f220])
     .on_world(&[1, 2, 3, 4], &[], |w, _| vec![w.actor + 0xa8])
     .run()
     .assert_same();
@@ -896,6 +899,7 @@ fn actor_p4_life_state_cached_floats() {
         0x008a_c9d0,
         actor_life_state::worn_weapon_value(Ptr<_>) -> f32
     ))
+    .goes_by_address(&[0x004b_cdb0, 0x004b_f220])
     .on_world(&[1, 3, 4, 5, 8], &[], |w, _| vec![w.actor + 0xa8])
     .allow_nan_payloads()
     .run()

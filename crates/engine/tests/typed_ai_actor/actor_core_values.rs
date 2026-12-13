@@ -886,6 +886,7 @@ fn actor_core_value_changes_by_float() {
         0x0088_0700,
         values::change_value_490(Ptr<_>, u32, f32)
     ))
+    .goes_by_address(&[0x0066_e920])
     .on_world(&inputs, |w, case| vec![w.actor, case.word(1), case.word(2)])
     .run()
     .assert_same();
@@ -893,6 +894,7 @@ fn actor_core_value_changes_by_float() {
         0x0088_0ad0,
         values::change_value(Ptr<_>, u32, f32, u32)
     ))
+    .goes_by_address(&[0x0066_e920])
     .on_world(&inputs, float_change)
     .run()
     .assert_same();
@@ -900,6 +902,7 @@ fn actor_core_value_changes_by_float() {
         0x0088_0e00,
         values::change_modifier(Ptr<_>, u32, f32, u32)
     ))
+    .goes_by_address(&[0x0066_e920])
     .on_world(&inputs, float_change)
     .run()
     .assert_same();
@@ -907,11 +910,13 @@ fn actor_core_value_changes_by_float() {
         0x0088_1130,
         values::damage_value(Ptr<_>, u32, f32, u32)
     ))
+    .goes_by_address(&[0x0066_e920])
     .on_world(&inputs, float_change)
     .max_cases(64)
     .run()
     .assert_same();
     Diff::new(entry!(0x0088_1360, values::add_value(Ptr<_>, u32, f32)))
+        .goes_by_address(&[0x0066_e920])
         .on_world(&inputs, |w, case| vec![w.actor, case.word(1), case.word(2)])
         .run()
         .assert_same();

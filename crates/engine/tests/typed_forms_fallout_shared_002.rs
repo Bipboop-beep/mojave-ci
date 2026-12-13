@@ -795,7 +795,7 @@ fn bgs_004f8fe0_addon_node_save() {
 
 const FORM_TYPE: u32 = 0x0040_1170;
 const FORM_NAME_LENGTH: u32 = 0x0047_4cb0;
-const GET_AMMO_FORM: u32 = 0x0047_4a40;
+const AMMO_FORM_TYPE: u8 = 0x55;
 const AMMO_ENTRY_LIST: u32 = 0x0050_0940;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 
@@ -846,6 +846,7 @@ fn bgs_00474a80_is_rock_it_launcher() {
         0x0047_4a80,
         bgsammoform::bgs_ammo_form_is_rock_it_launcher(Ptr) -> bool
     ))
+    .family(&engine_typed::dispatch::DISPATCH)
     .goes_by_address(&[0x0050_0940, 0x00ec_43fb])
     .cases()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -855,9 +856,9 @@ fn bgs_00474a80_is_rock_it_launcher() {
         let ammo = e.mem.alloc(0x20);
         let list = e.mem.alloc(8);
         let entry = e.mem.alloc(8);
-        e.register_double(GET_AMMO_FORM, move |_, _| {
-            ret(if w0 == 0 { 0 } else { ammo })
-        });
+        // 00474a40 answers the form at +4 when its type byte (+4) is 0x55.
+        e.mem.set_u32(this + 4, if w0 == 0 { 0 } else { ammo });
+        e.mem.set_u8(ammo + 4, AMMO_FORM_TYPE);
         e.register_double(AMMO_ENTRY_LIST, move |_, _| ret(list));
         e.register_double(DYNAMIC_CAST, move |_, _| {
             ret(if w0 == 2 { entry } else { 0 })
@@ -3279,12 +3280,13 @@ fn cm_0058ba40_destroy_root_path_array_forms() {
         });
         e.register_double(CM_PATHS_COUNT, |_, _| ret(2));
         e.register_double(0x005e_03d0, |_, _| Ret::default());
-        e.register_double(0x0086_3db0, |_, _| Ret::default());
         let this = e.mem.alloc(0x40);
         e.mem.set_u32(this + 0xc, 2);
         let paths = this + 0x18;
         let data = e.mem.alloc(0x20);
         e.mem.set_u32(paths + 4, data);
+        // The array's size (+0xc), which 00863db0 clears that many entries of.
+        e.mem.set_u32(paths + 0xc, 2);
         let first = vtable_object(e, 0x40, &[0x10]);
         let second = vtable_object(e, 0x40, &[0x10]);
         e.mem.set_u32(data, first);

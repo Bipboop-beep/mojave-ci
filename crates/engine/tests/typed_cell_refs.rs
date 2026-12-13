@@ -2225,6 +2225,7 @@ fn tes_load_reference() {
         0x0045_1ef0,
         cell_refs::scene::load_reference(u32, u32, u32, u32, u8)
     ))
+    .goes_by_address(&[0x004b_f220])
     .goes_by_address(BATCH_NATIVES)
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
@@ -3292,6 +3293,7 @@ const SCRIPT_INLINED: &[u32] = &[0x0040_1170, 0x005d_43c0];
 #[test]
 fn reference_init_script() {
     Diff::new(entry!(0x0056_5730, cell_refs::script::init_script(u32)))
+        .goes_by_address(&[0x004b_f220])
         .goes_by_address(BATCH_NATIVES)
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
@@ -14119,6 +14121,7 @@ fn xs_load_game_buffered() {
         0x0042_8150,
         extra_data::buffered::load_game_buffered(u32, u32)
     ))
+    .goes_by_address(&[0x004b_f220])
     .goes_by_address(BATCH_NATIVES)
     .xs_buffered()
     .goes_by_address(&[
@@ -14312,6 +14315,7 @@ fn xs_load_game_buffered_jip_arm() {
         0x0042_8150,
         extra_data::buffered::load_game_buffered(u32, u32)
     ))
+    .goes_by_address(&[0x004b_f220])
     .goes_by_address(BATCH_NATIVES)
     .xs_case()
     .goes_by_address(&[
@@ -14588,6 +14592,7 @@ fn xs_load_game_buffered_leveled_creature() {
         0x0042_8150,
         extra_data::buffered::load_game_buffered(u32, u32)
     ))
+    .goes_by_address(&[0x004b_f220])
     .goes_by_address(BATCH_NATIVES)
     .xs_case()
     .goes_by_address(&[

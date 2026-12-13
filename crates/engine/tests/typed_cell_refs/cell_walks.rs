@@ -1366,6 +1366,7 @@ fn jip(e: &mut Engine, mode: u32) {
 #[test]
 fn reattach_references() {
     Diff::new(entry!(0x0054_df30, cell_walks::reattach_references(u32) -> u8))
+        .goes_by_address(&[0x004b_f220])
         .walks_case()
         .goes_by_address(&[0x0086_7e30])
         .goes_by_address(&[0x0052_6100, 0x0052_6120, 0x0052_62a0, 0x0063_f7b0])

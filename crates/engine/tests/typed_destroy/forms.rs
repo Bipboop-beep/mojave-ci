@@ -53,7 +53,7 @@ fn destroy_from_004012a0() {
         .with_destroy(0x0047_5310)
         .run()
         .assert_same();
-    Diff::new(entry!(0x0047_53a0, destroy::bgsdestructibleobjectform_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&FORMS).with_destroy(0x0047_5220).run().assert_same();
+    Diff::new(entry!(0x0047_53a0, destroy::bgsdestructibleobjectform_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0047_5220).run().assert_same();
     Diff::new(entry!(0x0047_9160, destroy::bs_simple_array_ni_node_p_1024_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0047_9140).run().assert_same();
     Diff::new(entry!(0x0047_91c0, destroy::ni_t_map_tes_object_refr_p_unsigned_int_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0047_9260).run().assert_same();
     Diff::new(entry!(0x0047_92f0, destroy::ni_t_map_base_tes_object_refr_p_unsigned_int_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0047_92c0).run().assert_same();
@@ -142,7 +142,7 @@ fn destroy_from_004b0f40() {
         .run()
         .assert_same();
     Diff::new(entry!(0x004f_9240, destroy::bgs_addon_node_sound_handle_extra_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x004f_9270).run().assert_same();
-    Diff::new(entry!(0x004f_9480, destroy::bgs_constructible_object_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&FORMS).with_destroy(0x004f_94b0).run().assert_same();
+    Diff::new(entry!(0x004f_9480, destroy::bgs_constructible_object_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x004f_94b0).run().assert_same();
     Diff::new(entry!(0x004f_9d60, destroy::scalar_deleting_destructor_21(Ptr, u32) -> Ptr))
         .with_destroy(0x004f_9db0)
         .run()
@@ -169,7 +169,6 @@ fn destroy_from_004b0f40() {
     .run()
     .assert_same();
     Diff::new(entry!(0x004f_e2e0, destroy::scalar_deleting_destructor_24(Ptr, u32) -> Ptr))
-        .family(&FORMS)
         .with_destroy(0x004f_e310)
         .run()
         .assert_same();
@@ -243,7 +242,6 @@ fn destroy_from_00502850() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0050_c840, destroy::scalar_deleting_destructor_37(Ptr, u32) -> Ptr))
-        .family(&FORMS)
         .with_destroy(0x0050_c870)
         .run()
         .assert_same();
@@ -256,22 +254,18 @@ fn destroy_from_00502850() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0051_1f30, destroy::scalar_deleting_destructor_40(Ptr, u32) -> Ptr))
-        .family(&FORMS)
         .with_destroy(0x0051_1f60)
         .run()
         .assert_same();
     Diff::new(entry!(0x0051_2ba0, destroy::scalar_deleting_destructor_41(Ptr, u32) -> Ptr))
-        .family(&FORMS)
         .with_destroy(0x0051_2bd0)
         .run()
         .assert_same();
     Diff::new(entry!(0x0051_46a0, destroy::scalar_deleting_destructor_42(Ptr, u32) -> Ptr))
-        .family(&FORMS)
         .with_destroy(0x0051_46d0)
         .run()
         .assert_same();
     Diff::new(entry!(0x0051_5580, destroy::run_scalar_deleting_destructor_4(Ptr, u32) -> Ptr))
-        .family(&FORMS)
         .with_destroy(0x0051_55b0)
         .run()
         .assert_same();
@@ -289,7 +283,6 @@ fn destroy_from_00502850() {
     Diff::new(entry!(0x0051_9b50, destroy::ni_t_pointer_map_int_bool_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0051_9bf0).run().assert_same();
     Diff::new(entry!(0x0051_9c80, destroy::ni_t_map_base_ni_t_pointer_allocator_unsigned_int_int_bool_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0051_9c50).run().assert_same();
     Diff::new(entry!(0x0051_9e40, destroy::scalar_deleting_destructor_44(Ptr, u32) -> Ptr))
-        .family(&FORMS)
         .with_destroy(0x0051_9e70)
         .run()
         .assert_same();
@@ -298,12 +291,10 @@ fn destroy_from_00502850() {
 #[test]
 fn destroy_from_0051a810() {
     Diff::new(entry!(0x0051_a810, destroy::scalar_deleting_destructor_45(Ptr, u32) -> Ptr))
-        .family(&FORMS)
         .with_destroy(0x0051_a840)
         .run()
         .assert_same();
     Diff::new(entry!(0x0051_b1d0, destroy::scalar_deleting_destructor_46(Ptr, u32) -> Ptr))
-        .family(&FORMS)
         .with_destroy(0x0051_b200)
         .run()
         .assert_same();
@@ -443,7 +434,6 @@ fn destroy_from_005a67b0() {
     Diff::new(
         entry!(0x005f_78b0, destroy::tescreature_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&FORMS)
     .with_destroy(0x005f_77b0)
     .run()
     .assert_same();

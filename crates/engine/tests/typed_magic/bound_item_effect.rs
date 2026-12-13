@@ -372,6 +372,7 @@ fn update_sets_up_a_worn_armor() {
         0x0080_8800,
         effect::bound_item_effect_update(Ptr<BoundItemEffect>, u32)
     ))
+    .goes_by_address(&[0x004b_f220])
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0041_ab70, 0x0067_33e0, 0x00ec_43fb])
@@ -398,6 +399,7 @@ fn summon_swaps_the_held_weapon() {
         0x0080_8a30,
         effect::fn_00808a30(Ptr<BoundItemEffect>)
     ))
+    .goes_by_address(&[0x004b_c550])
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x0040_1000,
@@ -459,6 +461,7 @@ fn summon_remembers_the_worn_items_an_armor_displaces() {
         0x0080_8a30,
         effect::fn_00808a30(Ptr<BoundItemEffect>)
     ))
+    .goes_by_address(&[0x004b_f220])
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x0040_1000,
@@ -513,6 +516,7 @@ fn finish_gives_the_displaced_weapon_back() {
         0x0080_91a0,
         effect::bound_item_effect_finish(Ptr<BoundItemEffect>)
     ))
+    .goes_by_address(&[0x004b_f220])
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[
@@ -558,6 +562,7 @@ fn finish_releases_armor_slots_and_makes_the_hit_effect() {
         0x0080_91a0,
         effect::bound_item_effect_finish(Ptr<BoundItemEffect>)
     ))
+    .goes_by_address(&[0x004b_f220])
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x0048_3710,

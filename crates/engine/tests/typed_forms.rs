@@ -210,12 +210,11 @@ const SAVE_KIND_AT: u32 = 0x17;
 const HANDLER_NO_IDS: u32 = 0x620;
 
 /// Every callee answered by a word of its own.
-const ANSWERED: [u32; 78] = [
+const ANSWERED: [u32; 76] = [
     0x0047_0470, // the source file list's destructor
     0x0046_ffb0, // and its wrapper
     0x0048_6b80, // the form array's remove
     0x0047_0140, // its add
-    0x0086_3db0, // its clear
     0x0043_8af0, // a map's clear
     0x0040_5430, // a map's remove
     0x0084_4700, // a map's set
@@ -264,7 +263,6 @@ const ANSWERED: [u32; 78] = [
     0x0041_9ed0, // the script's set, its event list made and set (`InitScript`'s)
     0x005a_bf60,
     0x0041_9f80,
-    0x004b_f220, // the actor base data's callee
     0x004d_1440, // the actor base data's callee
     0x004d_1610, // the actor base data's callee
     0x004d_1960, // the actor base data's callee
@@ -449,7 +447,6 @@ fn world(e: &mut Engine) {
         0x0046_ffb0,
         0x0048_6b80,
         0x0047_0140,
-        0x0086_3db0,
         0x0043_8af0,
         0x0040_5430,
         0x0084_4700,
@@ -2843,7 +2840,6 @@ fn actor_world(e: &mut Engine) {
         0x0041_9ed0,
         0x005a_bf60,
         0x0041_9f80,
-        0x004b_f220,
         0x004d_1440,
         0x004d_1610,
         0x004d_1960,
@@ -3493,7 +3489,8 @@ fn apply_template_world(e: &mut Engine, words: [u32; 4]) -> Vec<u32> {
     let list = e.mem.alloc(8);
     e.mem.set_u32(changes, list);
     e.mem.set_u32(list, u32::from(words[3] == 0));
-    set_answer(e, 0x004b_f220, changes);
+    // 004bf220 answers the reference's container changes (`00418520`).
+    set_answer(e, 0x0041_8520, changes);
     if words[3] != 0 {
         let handler = e.mem.alloc(8);
         e.mem.set_u32(BGS_SAVE_LOAD_GAME, handler);
@@ -6831,10 +6828,9 @@ const OB_SCALE_AT: u32 = 0x40;
 
 /// The callees answered by a word of their own. `00693ef0`, which sets the reference's flag 0x10,
 /// is a pathing native and runs as it is.
-const OB_ANSWERED: [u32; 39] = [
+const OB_ANSWERED: [u32; 38] = [
     0x0064_df10, // the string's deallocate
     0x0051_0130, // the parent list's removal
-    0x0048_95b0, // the form's model path
     0x0048_0e60, // the biped model's
     0x0057_15d0, // the reference's
     0x0045_a5e0, // the model loader's register
@@ -6918,6 +6914,15 @@ fn ob_answer_at(addr: u32) -> u32 {
         .position(|a| *a == addr)
         .expect("an answered callee");
     OB_ANSWERS + 4 * index as u32
+}
+
+/// `path` as the form's model path: `004895b0` casts the form to `TESModel` (`00ec43fb`, standing
+/// in) and reads the model's name from its slot 0x14.
+fn ob_model_path(e: &mut Engine, path: u32) {
+    let model = ob_object(e, VTABLE);
+    e.mem.set_u32(VTABLE + 0x14, VT_FN + 0x14);
+    e.mem.set_u32(SLOT_ANSWERS + 0x14, path);
+    e.register_double(0x00ec_43fb, move |_, _| ret(model));
 }
 
 fn ob_answer<const A: u32>(e: &mut Engine, _: &[u32]) -> Ret {
@@ -7007,7 +7012,6 @@ fn ob_world(e: &mut Engine) {
     for address in [
         0x0064_df10,
         0x0051_0130,
-        0x0048_95b0,
         0x0048_0e60,
         0x0057_15d0,
         0x0045_a5e0,
@@ -8067,7 +8071,7 @@ fn ob_clone_3d() {
             set_ob_answer(e, 0x0043_abf0, created);
             set_ob_answer(e, 0x0055_d520, 0x0101_5555);
             let path = c_string(e, b"meshes\\box.nif");
-            set_ob_answer(e, 0x0048_95b0, path);
+            ob_model_path(e, path);
             vec![this, reference, case.word(4)]
         })
         .run()
@@ -8112,7 +8116,7 @@ fn ob_model_path_slot() {
         .setup(|e, case| {
             ob_world(e);
             e.mem.set_u32(SLOT_ANSWERS + 0x17c, case.word(0));
-            set_ob_answer(e, 0x0048_95b0, case.word(1));
+            ob_model_path(e, case.word(1));
             vec![ob_object(e, VTABLE)]
         })
         .run()
@@ -8130,7 +8134,7 @@ fn ob_register_model() {
             ob_world(e);
             let node = ob_object(e, VTABLE);
             e.mem.set_u32(SLOT_ANSWERS + 0x174, node);
-            set_ob_answer(e, 0x0048_95b0, case.word(1));
+            ob_model_path(e, case.word(1));
             e.mem.set_u32(0x011c_3b3c, 0x0123_4567);
             vec![ob_object(e, VTABLE), case.word(0)]
         })
@@ -8260,7 +8264,7 @@ fn ob_register_model_again() {
             ob_world(e);
             let node = ob_object(e, VTABLE);
             e.mem.set_u32(SLOT_ANSWERS + 0x174, node);
-            set_ob_answer(e, 0x0048_95b0, 0x0101_2345);
+            ob_model_path(e, 0x0101_2345);
             vec![ob_object(e, VTABLE), case.word(0)]
         })
         .run()
@@ -8514,7 +8518,7 @@ fn ob_register_form_model() {
             };
             set_ob_answer(e, 0x0057_15d0, path);
             set_ob_answer(e, 0x0048_0e60, path);
-            set_ob_answer(e, 0x0048_95b0, path);
+            ob_model_path(e, path);
             let found = match case.word(3) {
                 0 => 0,
                 n => {
@@ -8549,7 +8553,7 @@ fn ob_model_path() {
             ob_world(e);
             set_ob_answer(e, 0x0057_15d0, case.word(1));
             set_ob_answer(e, 0x0048_0e60, case.word(2));
-            set_ob_answer(e, 0x0048_95b0, case.word(3));
+            ob_model_path(e, case.word(3));
             let reference = if case.word(0) != 0 {
                 ob_object(e, VTABLE)
             } else {
@@ -12036,7 +12040,6 @@ fn pf_init_world(e: &mut Engine, step: u32) {
         e.mem.set_u32(PF_WARNINGS, count.wrapping_add(step));
         ret(count)
     });
-    e.register(0x0067_f760, pf_mark::<0x0001_0000>);
     e.register(0x0068_0a20, pf_mark::<0x0003_0000>);
     e.register(0x0067_e190, pf_mark::<0x0005_0000>);
     e.register(PF_FN + 0x10, pf_mark::<0x0006_0000>);
@@ -15135,17 +15138,9 @@ fn av_floats(e: &mut Engine) {
     e.mem.set_f32(0x0101_7b78, 10.0);
 }
 
-/// The info table's lookup (`0066e920`): the info of an index, 0 outside the table.
+/// The info table's page, which the lookup (`0066e920`) reads.
 fn av_lookup(e: &mut Engine) {
     e.map(0x011d_6000, 0x1000);
-    e.register(0x0066_e920, |e, a| {
-        let index = a[0] as i32;
-        ret(if (0..0x4d).contains(&index) {
-            e.mem.u32(AV_INFOS + 4 * index as u32)
-        } else {
-            0
-        })
-    });
 }
 
 /// An info block of `index` in the table, `size` bytes (at least the real 0xc4).

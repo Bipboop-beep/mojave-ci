@@ -326,6 +326,7 @@ fn compass_angle_diff() {
         0x0077_8b80,
         hud::compass::compass_angle(f32, f32, f32, f32, f32, f32) -> f32
     ))
+    .goes_by_address(&[0x004b_1550])
     .families()
     .inputs(&[
         Input::F32,
@@ -645,6 +646,7 @@ fn update_compass_diff() {
         0x0077_9070,
         hud::compass::update_compass(Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>)
     ))
+    .goes_by_address(&[0x004b_1550])
     .families()
     .goes_by_address(&[0x0059_5d10, 0x005c_bb70])
     .goes_by_address(&[0x0095_2ba0, UPDATE_MARKER])
