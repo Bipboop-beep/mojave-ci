@@ -81,8 +81,13 @@ fn component_enumerator_lookup(e: &mut Engine, this: Ptr, id: Ptr, out: Ptr, own
     if out.is_null() {
         return E_POINTER;
     }
-    if (e.call(0x009f_9980, &args![id, Ptr::<()>::new(own)]).u32() == 0)
+    if (e
+        .inline_helper()
+        .call(0x009f_9980, &args![id, Ptr::<()>::new(own)])
+        .u32()
+        == 0)
         && (e
+            .inline_helper()
             .call(0x009f_9980, &args![id, Ptr::<()>::new(INTERFACE_ID)])
             .u32()
             == 0)

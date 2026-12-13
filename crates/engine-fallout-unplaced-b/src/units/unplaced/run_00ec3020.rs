@@ -87,7 +87,7 @@ const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// word, cdecl). Calls `_Callfns(ios, 0)`, then deletes every node of the list at `+0x1c` and
 /// clears it, then every node of the callback list at `+0x20` and clears it (next at `+0`).
 pub fn ios_base_tidy(e: &mut Engine, ios: Ptr) {
-    ios_base_callfns(e, ios, 0);
+    e.inline_helper().call(0x00ec_3120, &args![ios, 0u32]);
     let base = ios.addr();
     let mut node = e.mem.u32(base + 0x1c);
     while node != 0 {

@@ -2315,7 +2315,7 @@ pub fn fn_00b47490(e: &mut Engine, destination: u32, source: u32) -> i32 {
         || e.mem.u32(state + DS_HEAD) == 0
         || e.mem.u32(state + DS_PENDING_BUFFER) == 0
     {
-        fn_00b47370(e, destination);
+        e.inline_helper().call(0x00b4_7370, &args![destination]);
         return -4;
     }
     for (offset, size) in [

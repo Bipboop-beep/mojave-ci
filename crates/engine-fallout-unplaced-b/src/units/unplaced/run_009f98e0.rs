@@ -1026,13 +1026,18 @@ pub fn fn_009fbb50(e: &mut Engine, this: Ptr, count: u32, pins: Ptr, fetched: Pt
             return VFW_E_ENUM_OUT_OF_SYNC;
         }
         let list = offset(this, 0x18);
-        if fn_009fd1c0(e, list, Ptr::new(pin)).is_null() {
+        if e.inline_helper()
+            .call(0x009f_d1c0, &args![list, Ptr::<()>::new(pin)])
+            .u32()
+            == 0
+        {
             let interface = pin.wrapping_add(0xc);
             e.mem.set_u32(cursor, interface);
             e.vcall(interface, 0x4, &args![]);
             handed = handed.wrapping_add(1);
             cursor = cursor.wrapping_add(4);
-            fn_009fd270(e, list, Ptr::new(pin));
+            e.inline_helper()
+                .call(0x009f_d270, &args![list, Ptr::<()>::new(pin)]);
             left = left.wrapping_sub(1);
         }
         if left == 0 {
@@ -1882,7 +1887,7 @@ pub fn fn_009fd270(e: &mut Engine, this: Ptr, object: Ptr) -> Ptr {
 /// Generic list destructor shape: clears the list (`009fd140`), then
 /// deletes every spare node (from +0x14, next at +4).
 pub fn fn_009fd320(e: &mut Engine, this: Ptr) {
-    fn_009fd140(e, this);
+    e.inline_helper().call(0x009f_d140, &args![this]);
     let mut node = field(e, this, 0x14);
     while node != 0 {
         let current = node;
@@ -3246,8 +3251,17 @@ fn enumerator_lookup(e: &mut Engine, this: Ptr, id: Ptr, out: Ptr, own: u32) -> 
     if out.is_null() {
         return E_POINTER;
     }
-    if fn_009f9980(e, id, Ptr::new(own)) == 0
-        && fn_009f9980(e, id, Ptr::new(INTERFACE_ID_01093F14)) == 0
+    if e.inline_helper()
+        .call(0x009f_9980, &args![id, Ptr::<()>::new(own)])
+        .u32()
+        == 0
+        && e.inline_helper()
+            .call(
+                0x009f_9980,
+                &args![id, Ptr::<()>::new(INTERFACE_ID_01093F14)],
+            )
+            .u32()
+            == 0
     {
         e.mem.set_u32(out.addr(), 0);
         return E_NOINTERFACE;
@@ -5342,10 +5356,15 @@ pub fn fn_009fe7e0(e: &mut Engine, this: Ptr, request: Ptr) -> u32 {
     enter(e, section);
     let hr = if field(e, this, 0x34) != 0 {
         VFW_E_WRONG_STATE
-    } else if !fn_009fd270(e, offset(this, 0x38), request).is_null() {
+    } else if e
+        .inline_helper()
+        .call(0x009f_d270, &args![offset(this, 0x38), request])
+        .u32()
+        != 0
+    {
         let event = field(e, this, 0x68);
         e.call(SET_EVENT, &args![event]);
-        fn_009fe780(e, this)
+        e.inline_helper().call(0x009f_e780, &args![this]).u32()
     } else {
         E_OUTOFMEMORY
     };
