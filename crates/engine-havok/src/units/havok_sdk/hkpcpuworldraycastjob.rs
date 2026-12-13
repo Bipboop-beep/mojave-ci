@@ -333,7 +333,8 @@ pub fn fn_00df8d60(e: &mut Engine, this: Ptr, entry: Ptr, _unused_1: u32) -> f32
     let offset = i32::from(e.mem.u8(entry.addr() + 5) as i8);
     let hit = entry.addr().wrapping_add(offset as u32);
     e.with_stack(4, |e, cell| {
-        fn_00df8aa0(e, this, cell, Ptr::new(hit));
+        e.inline_helper()
+            .call(0x00df_8aa0, &args![this, cell, hit]);
     });
     x87_quiet(e.mem.f32(this.addr() + 0x14))
 }
@@ -357,9 +358,10 @@ pub fn fn_00df8d90(e: &mut Engine, this: Ptr, out: Ptr, hit: Ptr) -> Ptr {
 /// `state + 0x14`, which is `this + 0xC`.
 pub fn fn_00df8db0(e: &mut Engine, this: Ptr, object: Ptr) -> f32 {
     let hit = e.mem.u32(object.addr() + 0x20);
-    let state = Ptr::new(this.addr().wrapping_sub(8));
+    let state: Ptr = Ptr::new(this.addr().wrapping_sub(8));
     e.with_stack(4, |e, cell| {
-        fn_00df8aa0(e, state, cell, Ptr::new(hit));
+        e.inline_helper()
+            .call(0x00df_8aa0, &args![state, cell, hit]);
     });
     x87_quiet(e.mem.f32(this.addr() + 0xc))
 }
@@ -371,9 +373,10 @@ pub fn fn_00df8db0(e: &mut Engine, this: Ptr, object: Ptr) -> f32 {
 /// `state + 0x14`, which is `this + 8`.
 pub fn fn_00df8dd0(e: &mut Engine, this: Ptr, object: Ptr) -> f32 {
     let hit = e.mem.u32(object.addr() + 0xc);
-    let state = Ptr::new(this.addr().wrapping_sub(0xc));
+    let state: Ptr = Ptr::new(this.addr().wrapping_sub(0xc));
     e.with_stack(4, |e, cell| {
-        fn_00df8aa0(e, state, cell, Ptr::new(hit));
+        e.inline_helper()
+            .call(0x00df_8aa0, &args![state, cell, hit]);
     });
     x87_quiet(e.mem.f32(this.addr() + 8))
 }

@@ -500,7 +500,9 @@ pub fn hk_data_world_native_wrap_object(
     e.with_stack(8, |e, pair| {
         e.mem.set_u32(pair.addr(), object);
         e.mem.set_u32(pair.addr() + 4, class);
-        hk_native_data_object_impl_create(e, this, pair.addr())
+        e.inline_helper()
+            .call(0x00db_b260, &args![this, pair.addr()])
+            .u32()
     })
 }
 

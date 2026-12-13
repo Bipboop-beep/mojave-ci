@@ -504,7 +504,9 @@ pub fn fn_00dc3cc0(e: &mut Engine, this: Ptr<HkMapBase>, allocator: Ptr, count: 
             }
         }
     }
-    fn_00dc3bf0(e, this, allocator, slots);
+    // 00dc3cda: a tail jump.
+    e.inline_helper()
+        .call(0x00dc_3bf0, &args![this, allocator, slots]);
 }
 
 // ---- The maps with 16-byte slots (handle to handle) ----
@@ -682,7 +684,9 @@ pub fn fn_00dc3bd0(e: &mut Engine, this: Ptr<HkMapBase>, allocator: Ptr, count: 
             }
         }
     }
-    fn_00dc39b0(e, this, allocator, slots);
+    // 00dc3bea: a tail jump.
+    e.inline_helper()
+        .call(0x00dc_39b0, &args![this, allocator, slots]);
 }
 
 // Translated from 00dc3710 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2402,7 +2406,10 @@ pub fn hk_data_object_util_to_object_with_registry(
     e.with_stack(0x30, |e, block| {
         let copier: Ptr<Copier> = block.cast();
         e.call(0x00dc_4f20, &engine_core::args![copier, registry, 1u32]);
-        let result = copier_to_object(e, copier, object, registry_argument);
+        let result = e
+            .inline_helper()
+            .call(0x00dc_4710, &args![copier, object, registry_argument])
+            .u32();
         e.call(0x00dc_43a0, &engine_core::args![copier]);
         result
     })
@@ -3359,9 +3366,11 @@ pub fn hk_data_object_util_deep_copy_world(e: &mut Engine, destination: Ptr, sou
         e.set(objects, HkMapBase::m_numElems, 0);
         e.set(objects, HkMapBase::m_hashMod, -1);
         let allocator = router_allocator(e, 0x10);
-        fn_00dc3bd0(e, objects, Ptr::new(allocator), 0);
+        e.inline_helper()
+            .call(0x00dc_3bd0, &args![objects, allocator, 0u32]);
         let contents = e.vcall(source.addr(), 0x1c, &args![f + 0x14]).u32();
-        cloner_copy_object(e, cloner, Ptr::new(f + 0x18), Ptr::new(contents));
+        e.inline_helper()
+            .call(0x00dc_5970, &args![cloner, f + 0x18, contents]);
         e.call(DATA_OBJECT_DESTRUCT, &args![f + 0x18]);
         e.call(DATA_OBJECT_DESTRUCT, &args![f + 0x14]);
         let allocator = router_allocator(e, 0x10);

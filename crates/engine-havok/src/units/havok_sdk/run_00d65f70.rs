@@ -93,7 +93,8 @@ pub fn fn_00d66080(e: &mut Engine, this: Ptr) -> u32 {
     e.mem
         .set_u32(at.wrapping_add(0x2c), VTABLE_POST_SIMULATION_LISTENER);
     while (index as i32) >= 0 {
-        fn_00d65fc0(e, this, index as i32);
+        e.inline_helper()
+            .call(0x00d6_5fc0, &args![this, index as i32]);
         index = index.wrapping_sub(1);
     }
     for map in [0x54u32, 0x48, 0x3c] {

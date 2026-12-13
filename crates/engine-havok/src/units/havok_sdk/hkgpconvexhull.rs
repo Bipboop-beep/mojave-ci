@@ -1256,7 +1256,7 @@ pub fn hkgp_convex_hull_build_indices(
         x87_quiet(tolerance),
     );
     let implementation = e.get(this, HkgpConvexHull::implementation);
-    hkgp_convex_hull_impl_build_indices(e, implementation);
+    e.inline_helper().call(0x00d7_d2a0, &args![implementation]);
 }
 
 // Translated from 00d76a20 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1585,7 +1585,9 @@ pub fn hkgp_convex_hull_build(
         e.mem.set_u32(implementation.addr() + 4 * word, value);
     }
     let implementation = e.get(this, HkgpConvexHull::implementation);
-    hkgp_convex_hull_impl_build(e, implementation, points, count, 0, 0)
+    e.inline_helper()
+        .call(0x00d8_1510, &args![implementation, points, count, 0u32, 0u32])
+        .i32()
 }
 
 /// Copies `count` positions of `stride` bytes (three floats read, the fourth lane the float at
@@ -2382,7 +2384,9 @@ pub fn fn_00d79060(e: &mut Engine, mode: u32, first: Ptr, second: Ptr) -> Ptr<Hk
     e.with_stack(0x8, |e, hulls| {
         e.mem.set_u32(hulls.addr(), first.addr());
         e.mem.set_u32(hulls.addr() + 4, second.addr());
-        fn_00d78ea0(e, mode, hulls, 2)
+        e.inline_helper()
+            .call(0x00d7_8ea0, &args![mode, hulls, 2u32])
+            .ptr()
     })
 }
 
