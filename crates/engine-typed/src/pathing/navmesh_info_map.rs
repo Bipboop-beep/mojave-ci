@@ -182,8 +182,6 @@ const WORLD_MAP_BASE_VTABLE: u32 = 0x0106_c1b4;
 /// The vtable of the `NiTMapBase` under the cell map (RTTI `0106c1d4`).
 const CELL_MAP_BASE_VTABLE: u32 = 0x0106_c1d4;
 
-/// Callees.
-const TABLE_ALLOCATE: u32 = 0x00aa_1070;
 const MEMSET: u32 = 0x0040_3d30;
 const REMOVE_ALL: u32 = 0x0043_8af0;
 const FREE_TABLE: u32 = 0x00aa_10f0;
@@ -1477,7 +1475,12 @@ fn map_base_ctor(e: &mut Engine, this: Ptr, hash_size: u32, vtable: u32) -> Ptr 
     e.mem.set_u32(base + 4, hash_size);
     e.mem.set_u32(base + 0xc, 0);
     let bytes = e.mem.u32(base + 4).wrapping_mul(4);
-    let buckets = e.call(TABLE_ALLOCATE, &args![bytes]).u32();
+    let buckets = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bytes))
+    ))
+    .u32();
     e.mem.set_u32(base + 8, buckets);
     let bytes = e.mem.u32(base + 4).wrapping_mul(4);
     let buckets = e.mem.u32(base + 8);

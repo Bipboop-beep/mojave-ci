@@ -2083,6 +2083,7 @@ fn hit_map_constructor_overwrites_the_base_vtable() {
         e.register(0x0040_3d30, nothing);
         vec![map, c.word(0)]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -2227,6 +2228,7 @@ fn map_constructor_reloads_the_hash_size_after_the_allocator() {
         e.register(0x0040_3d30, nothing);
         vec![map, c.word(0)]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }

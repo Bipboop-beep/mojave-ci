@@ -24,7 +24,6 @@ const STRING_COMPARE: u32 = 0x00ac_9da0;
 /// `std::string::npos` as the exe reads it (`010173f0`).
 const STRING_NPOS: u32 = 0x0101_73f0;
 const PARSE_THROW_INFO: u32 = 0x0117_0384;
-const CXX_THROW_EXCEPTION: u32 = 0x00ec_7894;
 /// The pointer to the text the file's header string is compared with (`011ad36c`).
 const HEADER_TEXT_POINTER: u32 = 0x011a_d36c;
 /// The default constructor for a vector of 32-bit elements.
@@ -95,7 +94,15 @@ fn throw_parse_error(e: &mut Engine, message: u32) -> ! {
                     0u32
                 )
             );
-            e.call(CXX_THROW_EXCEPTION, &args![exception, PARSE_THROW_INFO]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ec_7894,
+                crate::dispatch::runtime_objects::cxx_throw_exception(
+                    e,
+                    crate::word_as(exception),
+                    crate::word_as(PARSE_THROW_INFO)
+                )
+            );
         });
     });
     unreachable!("__CxxThrowException does not return (00ec7894)")

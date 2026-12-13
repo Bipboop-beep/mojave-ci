@@ -1822,6 +1822,7 @@ fn bsaudiomanager_00add1e0() {
         e.mem.set_u32(0x0300_0010, 1 + shape);
         vec![this.addr(), sound_hash, directory_hash, c.word(2)]
     })
+    .goes_by_address(&[0x00ae_8090])
     .run()
     .assert_same();
 }

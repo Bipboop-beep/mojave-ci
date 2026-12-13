@@ -396,7 +396,8 @@ pub fn fn_00800900(e: &mut Engine, this: Ptr, now: u32) {
         let strength = x87_quiet_bits(e.mem.u32(strength));
         let duration = float_setting(e, SETTING_011DB6D8);
         let duration = x87_quiet_bits(e.mem.u32(duration));
-        fn_00800650(e, this, duration, strength, 1);
+        e.inline_helper()
+            .call(0x0080_0650, &args![this, duration, strength, 1u32]);
     }
 }
 
@@ -477,7 +478,8 @@ pub fn fn_00800ac0(e: &mut Engine, this: Ptr, actor: u32, index: u32, flag: u8) 
             let strength = x87_quiet_bits(e.mem.u32(strength));
             let duration = float_setting(e, SETTING_011DB6D8);
             let duration = x87_quiet_bits(e.mem.u32(duration));
-            fn_00800650(e, this, duration, strength, 1);
+            e.inline_helper()
+                .call(0x0080_0650, &args![this, duration, strength, 1u32]);
         }
     }
     e.mem.set_u8(at + 0x118, flag);

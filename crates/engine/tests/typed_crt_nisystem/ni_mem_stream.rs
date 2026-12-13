@@ -218,6 +218,7 @@ fn write_body() {
         stream(e, case);
         vec![STREAM, SOURCE + 0x11, case.word(5)]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -283,6 +284,7 @@ fn swap_write() {
         stream(e, case);
         vec![STREAM, SOURCE + 5, case.word(5), SIZES, 2]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }

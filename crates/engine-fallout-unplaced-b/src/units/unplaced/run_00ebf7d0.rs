@@ -138,8 +138,14 @@ pub fn fn_00ebf8e0(
     format: u32,
 ) -> u32 {
     let pitch = width.wrapping_mul(bytes_per_pixel).wrapping_add(0xf) & 0xffff_fff0;
-    let extra_width = fn_00ebfc80(e, width % tile);
-    let extra_height = fn_00ebfc80(e, height % tile);
+    let extra_width = e
+        .inline_helper()
+        .call(0x00eb_fc80, &args![width % tile])
+        .u32();
+    let extra_height = e
+        .inline_helper()
+        .call(0x00eb_fc80, &args![height % tile])
+        .u32();
     let across = width.wrapping_add(tile).wrapping_sub(1) / tile;
     let down = height.wrapping_add(tile).wrapping_sub(1) / tile;
     let count = across.wrapping_mul(down);

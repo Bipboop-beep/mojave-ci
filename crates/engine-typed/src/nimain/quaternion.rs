@@ -16,8 +16,6 @@ const PI_FLOAT: u32 = 0x0109_c9c4;
 const SINE_EPSILON: u32 = 0x0109_c9c0;
 /// `float` 1e-8: components at most this small snap to zero.
 const SNAP_EPSILON: u32 = 0x0109_afc4;
-/// `00aa1070` (unnamed, `cdecl`, one word): allocates the text of a viewer string.
-const ALLOCATE_TEXT: u32 = 0x00aa_1070;
 /// `NiSprintf` (`00a305b0`, `cdecl`: buffer, size, format, then the format's arguments).
 const NI_SPRINTF: u32 = 0x00a3_05b0;
 /// `"%s: (w=%g,x=%g,y=%g,z=%g)"`.
@@ -288,7 +286,12 @@ pub fn snap(e: &mut Engine, this: Ptr<NiQuaternion>) {
 pub fn get_viewer_string(e: &mut Engine, this: Ptr<NiQuaternion>, name: Ptr) -> Ptr {
     let length = u32::try_from(e.mem.cstr(name.addr()).len()).unwrap_or(u32::MAX);
     let size = length.wrapping_add(0x80);
-    let text = e.call(ALLOCATE_TEXT, &args![size]).u32();
+    let text = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(size))
+    ))
+    .u32();
     let q = this.addr();
     let widen = |e: &Engine, at: u32| -> f64 {
         f64::from(f32::from_bits(engine_core::x87::x87_quiet_bits(

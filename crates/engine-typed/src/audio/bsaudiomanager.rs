@@ -176,7 +176,6 @@ const LISTENER_SLOT_AFTER_UPDATE: u32 = 0x10;
 
 /// The pointer-list steps.
 const LIST_ADD_HEAD: u32 = 0x00a0_c9f0;
-const LIST_REMOVE_AT: u32 = 0x00ae_8090;
 const LIST_ADD_NODE_TAIL: u32 = 0x00a1_1db0;
 
 /// The sound's virtual slots (`BSGameSound`, Xbox PDB vtable offsets).
@@ -453,7 +452,15 @@ fn list_add_head(e: &mut Engine, list: u32, element: u32) {
 fn list_remove_node(e: &mut Engine, list: u32, node: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), node);
-        e.call(LIST_REMOVE_AT, &args![list, slot.addr()]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ae_8090,
+            crate::dispatch::runtime_objects::remove_pos_update_remove_head(
+                e,
+                crate::word_as(list),
+                crate::word_as(slot.addr())
+            )
+        );
     });
 }
 

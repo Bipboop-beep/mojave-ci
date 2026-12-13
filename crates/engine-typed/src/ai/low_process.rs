@@ -75,8 +75,6 @@ const LOCK_MAP_VTABLE: u32 = 0x0108_8fd4;
 const LOCK_MAP_BASE_VTABLE: u32 = 0x0108_8ff4;
 /// `NiTMapBase::RemoveAll` (each item through the map's own slots).
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
-/// `NiAlloc` and `NiFree` (`cdecl`, one word).
-const NI_ALLOCATE: u32 = 0x00aa_1070;
 const NI_FREE: u32 = 0x00aa_10f0;
 /// The map allocator's item free (`thiscall` on the map's allocator at +0xc, one word).
 const MAP_ALLOCATOR_DEALLOCATE: u32 = 0x006b_8310;
@@ -162,7 +160,12 @@ pub fn lock_map_base_construct(e: &mut Engine, this: Ptr, buckets: u32) -> Ptr {
     e.mem.set_u32(base, LOCK_MAP_BASE_VTABLE);
     e.mem.set_u32(base.wrapping_add(4), buckets);
     e.mem.set_u32(base.wrapping_add(0xc), 0);
-    let table = e.call(NI_ALLOCATE, &args![buckets << 2]).u32();
+    let table = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(buckets << 2))
+    ))
+    .u32();
     e.mem.set_u32(base.wrapping_add(8), table);
     // The count is read again after the allocation, as the exe reads it.
     let size = e.mem.u32(base.wrapping_add(4)) << 2;

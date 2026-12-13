@@ -176,7 +176,10 @@ pub fn fn_00d54a40(
             .call(0x00d5_4d70, &engine_core::args![Ptr::<()>::new(settings)])
             .f32();
         e.mem.set_u32(cost + 8, value.to_bits());
-        let copied = fn_00d54d80(e, Ptr::new(settings), Ptr::new(block)).addr();
+        let copied = e
+            .inline_helper()
+            .call(0x00d5_4d80, &args![settings, block])
+            .u32();
         let vector = e.mem.bytes(copied, 0x10);
         e.mem.write(frame + 0x80, &vector);
         e.mem.set_u8(frame + 0x94, flag);

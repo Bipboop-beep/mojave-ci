@@ -83,10 +83,6 @@ const GAUSS_WEIGHTS: u32 = 0x011a_8b2c;
 /// The `double` tolerance of the arc-length search (`01032980`) and `-1.0f` (`01012054`).
 const ARC_LENGTH_TOLERANCE: u32 = 0x0103_2980;
 const MINUS_ONE: u32 = 0x0101_2054;
-/// The table allocation (`00aa1070`) and free (`00aa10f0`), `operator new` (`00aa13e0`; all
-/// `cdecl`, one word), `memcpy` (`00ec44d0`), `_CIsqrt` (`00ec6040`) and `_CIfmod`
-/// (`00ec913a`).
-const TABLE_ALLOCATE: u32 = 0x00aa_1070;
 const TABLE_FREE: u32 = 0x00aa_10f0;
 const MEMCPY: u32 = 0x00ec_44d0;
 const CRT_SQRT: u32 = 0x00ec_6040;
@@ -452,7 +448,12 @@ pub fn total_length(e: &mut Engine, this: Ptr) -> f32 {
         let old = e.mem.u32(at.wrapping_add(PARTIAL_LENGTHS));
         e.call(TABLE_FREE, &args![old]);
         let bytes = count.wrapping_mul(4);
-        let lengths = e.call(TABLE_ALLOCATE, &args![bytes]).u32();
+        let lengths = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_1070,
+            crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bytes))
+        ))
+        .u32();
         e.mem.set_u32(at.wrapping_add(PARTIAL_LENGTHS), lengths);
         e.mem.set_u32(lengths, x87_store32(0.0));
         let last = count.wrapping_sub(1);
@@ -900,7 +901,12 @@ pub fn copy_members(e: &mut Engine, this: Ptr, destination: Ptr, cloning: u32) {
     copy_bit(e, 1);
     if e.mem.u32(from + PARTIAL_LENGTHS) != 0 {
         let bytes = path_key_count(e, this).wrapping_mul(4);
-        let copy = e.call(TABLE_ALLOCATE, &args![bytes]).u32();
+        let copy = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_1070,
+            crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bytes))
+        ))
+        .u32();
         e.mem.set_u32(to + PARTIAL_LENGTHS, copy);
         let lengths = e.mem.u32(from + PARTIAL_LENGTHS);
         e.call(MEMCPY, &args![copy, lengths, bytes]);

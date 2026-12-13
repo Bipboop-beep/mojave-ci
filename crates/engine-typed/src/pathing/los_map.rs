@@ -50,8 +50,6 @@ const NI_T_MAP_VTABLE: u32 = 0x0106_cf68;
 /// The vtable of its base `NiTMapBase` (`0106cf88`).
 const NI_T_MAP_BASE_VTABLE: u32 = 0x0106_cf88;
 
-/// Callees.
-const TABLE_ALLOCATE: u32 = 0x00aa_1070;
 const MEMSET: u32 = 0x0040_3d30;
 const REMOVE_ALL: u32 = 0x0043_8af0;
 const FREE_TABLE: u32 = 0x00aa_10f0;
@@ -69,7 +67,12 @@ pub fn construct_base(e: &mut Engine, this: Ptr, buckets: u32) -> Ptr {
     e.mem.set_u32(this.addr() + 4, buckets);
     e.mem.set_u32(this.addr() + 0xc, 0);
     let size = e.mem.u32(this.addr() + 4).wrapping_mul(4);
-    let table = e.call(TABLE_ALLOCATE, &args![size]).u32();
+    let table = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(size))
+    ))
+    .u32();
     e.mem.set_u32(this.addr() + 8, table);
     let size = e.mem.u32(this.addr() + 4).wrapping_mul(4);
     let table = e.mem.u32(this.addr() + 8);

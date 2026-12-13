@@ -170,9 +170,10 @@ fn no_five() {
 /// The string map's stand-ins: the allocator hands out a fresh block, the fill writes its value
 /// over its size, the destructor body and `operator delete` answer a word of their own.
 fn map_world(e: &mut Engine) {
-    e.register(0x00aa_1070, |e, a| {
-        let block = e.mem.alloc(a[0].max(4));
-        for k in 0..a[0] {
+    crate::allocator::install(e, |e, a| {
+        let size = crate::allocator::size(e, a);
+        let block = e.mem.alloc(size.max(4));
+        for k in 0..size {
             e.mem.set_u8(block + k, 0x6b);
         }
         block.into_ret()

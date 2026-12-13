@@ -12,7 +12,7 @@ use engine_core::ptr::Ptr;
 use engine_core::x87::{
     x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32, x87_sub,
 };
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 /// The offset of `m_strSelfShadowMap` (Xbox PDB), the shadow map's name.
 const SELF_SHADOW_MAP: u32 = 0x24;
@@ -23,7 +23,6 @@ const STRING_NPOS: u32 = 0x0101_73f0;
 /// (`00b09480`: the message string and the errno flag), `_CxxThrowException` and the parse
 /// error's throw info (`01170384`).
 const UNKNOWN_CHUNK_FORMAT: u32 = 0x010a_558c;
-const CXX_THROW_EXCEPTION: u32 = 0x00ec_7894;
 const PARSE_THROW_INFO: u32 = 0x0117_0384;
 
 /// The chunk ids of the projected shadow's tree-file section: the end marker, the three axes and
@@ -78,7 +77,15 @@ fn throw_unknown_chunk(e: &mut Engine, chunk: i32) -> ! {
                     0u32
                 )
             );
-            e.call(CXX_THROW_EXCEPTION, &args![error, PARSE_THROW_INFO]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ec_7894,
+                crate::dispatch::runtime_objects::cxx_throw_exception(
+                    e,
+                    crate::word_as(error),
+                    crate::word_as(PARSE_THROW_INFO)
+                )
+            );
         });
     });
     unreachable!("_CxxThrowException does not return (00ec7894)")

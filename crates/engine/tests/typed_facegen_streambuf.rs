@@ -1440,6 +1440,7 @@ fn streambuf_filebuf_open_takes_the_converter() {
             let name = text(e, b"face.tri");
             vec![b, name, 0x21, 0x40]
         })
+        .goes_by_address(&[0x00ec_33da])
         .run()
         .assert_same();
 }

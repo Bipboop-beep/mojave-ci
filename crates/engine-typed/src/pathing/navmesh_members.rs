@@ -12,9 +12,6 @@ use super::layout::{Counter, SimpleArray};
 use engine_core::ptr::Ptr;
 use engine_core::{args, Engine};
 
-/// Callees.
-/// `00aa1070` (cdecl, size): the memory manager's allocate.
-const MM_ALLOCATE: u32 = 0x00aa_1070;
 /// `00403d30` (cdecl, destination, value, size): `memset`.
 const MEMORY_SET: u32 = 0x0040_3d30;
 /// `008454f0` (thiscall, array, free): the `BSSimpleArray` clear.
@@ -72,7 +69,12 @@ fn map_base_body(e: &mut Engine, this: Ptr<Counter>, vtable: u32, buckets: u32) 
     e.set(this, Counter::buckets, buckets);
     e.mem.set_u32(this.addr() + MAP_COUNT, 0);
     let size = buckets.wrapping_shl(2);
-    let table = e.call(MM_ALLOCATE, &args![size]).u32();
+    let table = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(size))
+    ))
+    .u32();
     e.set(this, Counter::bucket_array, table);
     e.call(MEMORY_SET, &args![table, 0u32, size]);
     this

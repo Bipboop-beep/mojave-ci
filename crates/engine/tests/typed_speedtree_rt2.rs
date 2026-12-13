@@ -1535,6 +1535,7 @@ fn projected_shadow() {
         vec![tree, file_words(e, tags)]
     })
     .expect_stops(|c| c.word(0) == 0)
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }

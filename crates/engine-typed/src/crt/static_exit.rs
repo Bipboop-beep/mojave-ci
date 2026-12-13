@@ -1438,13 +1438,19 @@ pub fn delete_lock_21(e: &mut Engine) {
 pub fn release_stage(e: &mut Engine) {
     const CURRENT_STAGE: u32 = 0x0126_f730;
     const REF_COUNT: u32 = 0x60;
-    const DELETE_STAGE: u32 = 0x00e7_ecd0;
     let stage = e.mem.u32(CURRENT_STAGE);
     if stage != 0 {
         let count = stage.wrapping_add(REF_COUNT);
         e.mem.set_u32(count, e.mem.u32(count).wrapping_sub(1));
         if e.mem.u32(count) == 0 {
-            e.call(DELETE_STAGE, &args![stage]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00e7_ecd0,
+                crate::dispatch::runtime_objects::ni_fixed_string_update_body(
+                    e,
+                    crate::word_as(stage)
+                )
+            );
         }
     }
 }

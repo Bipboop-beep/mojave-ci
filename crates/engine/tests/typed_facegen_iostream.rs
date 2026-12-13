@@ -572,6 +572,7 @@ fn facegen_iostream_clear_and_setstate() {
             e.mem.set_u32(ios + 0xc, case.word(1));
             vec![ios, case.word(0), case.word(2)]
         })
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
     // The state to add, a buffer or none, the mask, the reraise word.
@@ -592,6 +593,7 @@ fn facegen_iostream_clear_and_setstate() {
             e.mem.set_u32(ios + 0x28, case.word(1) * 0x1234_0000);
             vec![ios, case.word(0), case.word(3)]
         })
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }
@@ -762,6 +764,7 @@ fn facegen_iostream_flush_and_osfx() {
             e.mem.set_u32(s.ios + 0xc, case.word(2));
             vec![s.stream]
         })
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
     Diff::new(entry!(0x00ad_03e0, iostream::osfx(Ptr)))
@@ -847,6 +850,7 @@ fn facegen_iostream_get_and_peek() {
             e.mem.set_u32(s.ios + 0xc, case.word(3));
             vec![s.stream]
         })
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
     Diff::new(entry!(0x00ac_a7a0, iostream::peek(Ptr) -> u32))
@@ -865,6 +869,7 @@ fn facegen_iostream_get_and_peek() {
             e.mem.set_u32(s.ios + 0xc, case.word(3));
             vec![s.stream]
         })
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }
@@ -1065,6 +1070,7 @@ fn facegen_iostream_constructors() {
             let name = c_string(e, b"face.ctl");
             vec![object, name, case.word(2), 0x40, case.word(3)]
         })
+        .goes_by_address(&[0x00ec_33da])
         .run()
         .assert_same();
     Diff::new(entry!(0x00ac_dc90, iostream::ofstream_construct(Ptr, u32, u32, u32, u32) -> Ptr))
@@ -1084,6 +1090,7 @@ fn facegen_iostream_constructors() {
             let name = c_string(e, b"face.csv");
             vec![object, name, case.word(2), 0x40, case.word(3)]
         })
+        .goes_by_address(&[0x00ec_33da])
         .run()
         .assert_same();
 }

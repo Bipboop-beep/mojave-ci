@@ -172,12 +172,8 @@ fn stand_ins(e: &mut Engine) {
         }
         ret(a[0])
     });
-    // The allocators: a fresh block (00aa1070, 00aa10b0, 00aa13e0; 00aa3e40 on the manager) and the
-    // frees (00aa10f0, 00aa1110, 00aa4060), each marked.
-    e.register(0x00aa_1070, |e, a| {
-        mark(e, a);
-        ret(e.mem.alloc(a[0].clamp(4, 0x4000)))
-    });
+    // The allocators: a fresh block (00aa10b0, 00aa13e0 and 00aa1070 through the Gamebryo heap;
+    // 00aa3e40 on the manager) and the frees (00aa10f0, 00aa1110, 00aa4060), each marked.
     e.register(0x00aa_10b0, |e, a| {
         mark(e, a);
         ret(e.mem.alloc(a[0].clamp(4, 0x4000)))

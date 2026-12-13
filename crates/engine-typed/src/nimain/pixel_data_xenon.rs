@@ -3,10 +3,7 @@
 
 use super::layout::NiPixelData;
 use engine_core::ptr::Ptr;
-use engine_core::{args, entry, AbiFn, Engine};
-
-/// `00aa1070`: the cdecl allocation (one word).
-const ALLOCATE: u32 = 0x00aa_1070;
+use engine_core::{entry, AbiFn, Engine};
 
 // Typed from 00a8f010
 /// `NiPixelData::AllocateData` (Xbox PDB; `thiscall`, three words: levels, faces, bytes per
@@ -22,7 +19,12 @@ pub fn allocate_data(
 ) {
     let pixels = faces.wrapping_mul(face_bytes.wrapping_add(3) & !3);
     let size = pixels.wrapping_add(levels.wrapping_mul(12)).wrapping_add(4);
-    let buffer = e.call(ALLOCATE, &args![size]).u32();
+    let buffer = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(size))
+    ))
+    .u32();
     e.set(this, NiPixelData::m_pucPixels, buffer);
     let widths = buffer.wrapping_add(pixels);
     e.set(this, NiPixelData::m_puiWidth, widths);

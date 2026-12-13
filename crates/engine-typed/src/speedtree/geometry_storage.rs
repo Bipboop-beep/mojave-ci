@@ -13,7 +13,6 @@ use super::parts_layout::{CIndexedGeometry, CWindEngine, StlVector};
 use super::branch::copy_float;
 use super::parts_layout::advance_checked_iterator;
 
-const CXX_THROW_EXCEPTION: u32 = 0x00ec_7894;
 const EXCEPTION_FROM_MESSAGE: u32 = 0x00ec_78f1;
 const BAD_ALLOC_VTABLE: u32 = 0x0101_76f8;
 const BAD_ALLOC_THROW_INFO: u32 = 0x0114_0ef8;
@@ -247,7 +246,15 @@ pub fn allocate_elements(e: &mut Engine, count: u32, _unused_1: u32) -> u32 {
             e.with_stack(0xC, |e, exception| {
                 e.call(EXCEPTION_FROM_MESSAGE, &args![exception, message]);
                 e.mem.set_u32(exception.addr(), BAD_ALLOC_VTABLE);
-                e.call(CXX_THROW_EXCEPTION, &args![exception, BAD_ALLOC_THROW_INFO]);
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00ec_7894,
+                    crate::dispatch::runtime_objects::cxx_throw_exception(
+                        e,
+                        crate::word_as(exception),
+                        crate::word_as(BAD_ALLOC_THROW_INFO)
+                    )
+                );
             });
         });
         unreachable!("_CxxThrowException does not return (00ec7894)")

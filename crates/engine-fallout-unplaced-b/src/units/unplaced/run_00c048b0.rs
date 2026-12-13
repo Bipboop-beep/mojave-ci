@@ -6212,7 +6212,8 @@ pub fn fn_00c0bd40(e: &mut Engine, this: Ptr, pass: u32, geometry: u32) -> u32 {
     };
     let owner = e.mem.u32(global);
     let stage4 = |e: &mut Engine| {
-        fn_00c0bae0(e, Ptr::new(this), owner, geometry, 4);
+        e.inline_helper()
+            .call(0x00c0_bae0, &args![this, owner, geometry, 4u32]);
     };
     let shared = |e: &mut Engine| {
         fn_00c0bbd0(e, Ptr::new(this), owner);
@@ -6252,7 +6253,8 @@ pub fn fn_00c0bd40(e: &mut Engine, this: Ptr, pass: u32, geometry: u32) -> u32 {
     let shadow = |e: &mut Engine| {
         fn_00c0bc00(e, Ptr::new(this), owner, geometry, pass);
         fn_00c0bc90(e, Ptr::new(this), owner, geometry);
-        fn_00c0bcf0(e, Ptr::new(this), owner, geometry, 0);
+        e.inline_helper()
+            .call(0x00c0_bcf0, &args![this, owner, geometry, 0u32]);
     };
     let flag = |e: &mut Engine, value: u32| {
         e.call(OWNER_STEP_00BBC610, &args![this, owner, value]);

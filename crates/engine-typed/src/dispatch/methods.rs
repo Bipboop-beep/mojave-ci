@@ -1098,7 +1098,12 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(base + FIELD_8, RECORD_3);
     e.mem.set_u32(base + FIELD_C, VALUE);
     e.mem.set_u32(base + FIELD_14, 0);
-    let block = e.call(0x00aa_1070, &args![ARGUMENT]).u32();
+    let block = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(ARGUMENT))
+    ))
+    .u32();
     let bytes = e.mem.u32(base + FIELD_C).wrapping_mul(STRIDE);
     e.mem.set_u32(base + FIELD_10, block);
     engine_core::typed_call!(
@@ -1754,7 +1759,12 @@ pub fn attach_point_array_ctor(e: &mut Engine, this: Ptr, max_size: u16, grow_by
     e.mem.set_u16(this + FIELD_C, 0);
     let capacity = u32::from(e.mem.u16(this + FIELD_8));
     let base = if capacity > 0 {
-        e.call(0x00aa_1070, &args![capacity << SHIFT]).u32()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_1070,
+            crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(capacity << SHIFT))
+        ))
+        .u32()
     } else {
         0u32
     };
@@ -2075,7 +2085,12 @@ pub fn ni_t_map_base_construct(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr
     e.mem.set_u32(base + FIELD_4, hash_size);
     e.mem.set_u32(base + FIELD_C, 0);
     let bytes = e.mem.u32(base + FIELD_4) << SHIFT;
-    let buckets = e.call(0x00aa_1070, &args![bytes]).u32();
+    let buckets = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bytes))
+    ))
+    .u32();
     e.mem.set_u32(base + FIELD_8, buckets);
     let bytes = e.mem.u32(base + FIELD_4) << SHIFT;
     let buckets = e.mem.u32(base + FIELD_8);

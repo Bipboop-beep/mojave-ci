@@ -362,6 +362,7 @@ fn array_set_up_builds_the_interpolators_and_targets() {
         vec![this, case.word(0)]
     })
     .goes_by_address(&[0x00aa_1420])
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }

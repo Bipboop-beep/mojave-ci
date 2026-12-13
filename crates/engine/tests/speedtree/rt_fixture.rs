@@ -10,6 +10,7 @@ use engine_typed::speedtree::speedtreert::CSpeedTreeRT as Tree;
 pub const ALLOCATE: u32 = 0x00aa_3e40;
 pub const DEALLOCATE: u32 = 0x00aa_4060;
 pub const CXX_THROW: u32 = 0x00ec_7894;
+pub const RAISE_EXCEPTION: u32 = 0x00fd_f154;
 pub const THROW_INFO: u32 = 0x0116_f904;
 pub const TREE_THROW_INFO: u32 = 0x0117_0384;
 pub const MATRIX_COUNT: u32 = 0x011f_8d84;
@@ -412,7 +413,7 @@ pub fn compute_state(
 
 /// What a thrown exception needs; `typed` gives it `std::exception`'s type and a longer message.
 pub fn throw_world(e: &mut Engine, typed: bool) {
-    use engine_core::cxx_exception::{throw, write_throw_info, STD_EXCEPTION_NAME};
+    use engine_core::cxx_exception::{throw, throw_record, write_throw_info, STD_EXCEPTION_NAME};
 
     let chain = if typed {
         STD_EXCEPTION_NAME
@@ -423,7 +424,22 @@ pub fn throw_world(e: &mut Engine, typed: bool) {
     write_throw_info(e, THROW_INFO, 0x00ec_79a1, &[chain]);
     e.map(TREE_THROW_INFO, 0x10);
     write_throw_info(e, TREE_THROW_INFO, 0x00ec_79a1, &[chain]);
-    e.register_double(CXX_THROW, |e, a| throw(e, a[0], a[1]));
+    // `_CxxThrowException` (`00ec7894`) runs: it copies its exception record from `010f1f80`
+    // (`rep movs` at `00ec78ac`; the exe's words: code `e06d7363`, flags 1, 3 parameters, magic
+    // `19930520`), and its `RaiseException` (`call [0xfdf154]` at `00ec78d6`) throws.
+    e.map(0x010f_1f80, 0x20);
+    for (i, word) in [0xe06d_7363u32, 1, 0, 0, 3, 0x1993_0520, 0, 0]
+        .into_iter()
+        .enumerate()
+    {
+        e.mem.set_u32(0x010f_1f80 + 4 * i as u32, word);
+    }
+    e.register(RAISE_EXCEPTION, |e, a| {
+        match throw_record(e, a[0], a[2], a[3]) {
+            Some((object, info)) => throw(e, object, info),
+            None => panic!("RaiseException {:08x} is not a C++ throw", a[0]),
+        }
+    });
     let what = e.mem.alloc(16);
     e.mem.set_cstr(what, b"bad file");
     stub(e, 0x0f20_0010, what);

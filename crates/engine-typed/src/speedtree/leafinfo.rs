@@ -19,8 +19,6 @@ image! {
     }
 }
 
-/// `_CxxThrowException(object, throw_info)`.
-const CXX_THROW_EXCEPTION: u32 = 0x00ec_7894;
 /// `CIdvRandom::CIdvRandom` (`thiscall`, `00b3f100`).
 /// `CIdvRandom::GetUniform` (`thiscall`: `this`, from, to; `float` in ST0).
 /// The `CIdvRandom` destructor (`thiscall`, unnamed in the engine map).
@@ -351,7 +349,15 @@ fn throw_malformed(e: &mut Engine, message: u32, text: u32, exception: u32) -> !
         0x00b0_9480,
         super::tree_file::construct_parse_error(e, Ptr::new(exception), Ptr::new(text), 0u32)
     );
-    e.call(CXX_THROW_EXCEPTION, &args![exception, PARSE_THROW_INFO]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_7894,
+        crate::dispatch::runtime_objects::cxx_throw_exception(
+            e,
+            crate::word_as(exception),
+            crate::word_as(PARSE_THROW_INFO)
+        )
+    );
     unreachable!("__CxxThrowException does not return (00ec7894)")
 }
 

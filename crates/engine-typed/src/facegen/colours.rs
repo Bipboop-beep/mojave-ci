@@ -62,7 +62,6 @@ const LENGTH_ERROR: u32 = 0x0065_f640;
 /// `std::bad_alloc`'s constructor (`0044d6c0`, `thiscall`: the message, 0), its throw information
 /// (`01140ef8`) and `_CxxThrowException` (`00ec7894`, the object and the throw information).
 const BAD_ALLOC_THROW_INFO: u32 = 0x0114_0ef8;
-const CXX_THROW_EXCEPTION: u32 = 0x00ec_7894;
 /// The allocator's `max_size` (`0064e2d0`), a constant.
 const MAX_SIZE: u32 = 0x0fff_ffff;
 /// The most copies one write puts down (64 KB).
@@ -445,7 +444,15 @@ pub fn allocate_elements(e: &mut Engine, count: u32, _unused: u32) -> u32 {
                 0x0044_d6c0,
                 crate::lockfree::library::bad_alloc_construct(e, exception, 0)
             );
-            e.call(CXX_THROW_EXCEPTION, &args![exception, BAD_ALLOC_THROW_INFO]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ec_7894,
+                crate::dispatch::runtime_objects::cxx_throw_exception(
+                    e,
+                    crate::word_as(exception),
+                    crate::word_as(BAD_ALLOC_THROW_INFO)
+                )
+            );
         });
         unreachable!("_CxxThrowException does not return (00ec7894)");
     }

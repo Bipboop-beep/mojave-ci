@@ -92,7 +92,6 @@ const ALLOCATE: u32 = 0x00aa_13e0;
 const FREE_SIZED: u32 = 0x00aa_1460;
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
-const MAP_ALLOCATE: u32 = 0x00aa_1070;
 const MAP_FREE: u32 = 0x00aa_10f0;
 /// The entry's base constructor and destructor (`thiscall`).
 const ENTRY_BASE_CONSTRUCT: u32 = 0x0049_68b0;
@@ -151,7 +150,6 @@ const VECTOR_DEALLOCATE: u32 = 0x0064_df10;
 /// The iterator category tag (`ECX` first, then the stack words) and `std::bad_alloc`'s
 /// constructor, `_CxxThrowException` and its type information.
 const ITERATOR_TAG: u32 = 0x0065_e750;
-const THROW: u32 = 0x00ec_7894;
 const BAD_ALLOC_TYPE: u32 = 0x0114_0ef8;
 
 /// The string map's item constructor (`006c63e0`) and the C string helpers its `SetValue` uses
@@ -1305,7 +1303,15 @@ pub fn part_allocate(e: &mut Engine, count: u32) -> u32 {
                 0x0044_d6c0,
                 crate::lockfree::library::bad_alloc_construct(e, exception, 0)
             );
-            e.call(THROW, &args![exception, BAD_ALLOC_TYPE]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ec_7894,
+                crate::dispatch::runtime_objects::cxx_throw_exception(
+                    e,
+                    crate::word_as(exception),
+                    crate::word_as(BAD_ALLOC_TYPE)
+                )
+            );
         });
     }
     e.call(OPERATOR_NEW, &args![count.wrapping_mul(PART)]).u32()
@@ -1423,7 +1429,12 @@ pub fn string_map_set_value(e: &mut Engine, this: Ptr, item: u32, key: u32, valu
         e.mem.set_u32(argument, value);
         if e.mem.u8(this.addr().wrapping_add(0x10)) != 0 {
             let length = e.call(STRLEN, &args![key]).u32().wrapping_add(1);
-            let copy = e.call(MAP_ALLOCATE, &args![length]).u32();
+            let copy = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00aa_1070,
+                crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(length))
+            ))
+            .u32();
             e.mem.set_u32(item.wrapping_add(4), copy);
             let copy = e.mem.u32(item.wrapping_add(4));
             typed_call!(
@@ -1644,7 +1655,12 @@ pub fn map_base_construct(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
     e.mem.set_u32(base.wrapping_add(4), hash_size);
     e.mem.set_u32(base.wrapping_add(0xc), 0);
     let bytes = e.mem.u32(base.wrapping_add(4)).wrapping_shl(2);
-    let table = e.call(MAP_ALLOCATE, &args![bytes]).u32();
+    let table = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bytes))
+    ))
+    .u32();
     e.mem.set_u32(base.wrapping_add(8), table);
     let bytes = e.mem.u32(base.wrapping_add(4)).wrapping_shl(2);
     let table = e.mem.u32(base.wrapping_add(8));

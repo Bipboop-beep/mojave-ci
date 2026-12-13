@@ -22,7 +22,6 @@ const SKIN_GET_VIEWER_STRINGS: u32 = 0x00a8_6920;
 /// (size), and the memory manager with its allocate (`thiscall`: size).
 const OPERATOR_NEW: u32 = 0x00aa_13e0;
 const OBJECT_CONSTRUCTOR: u32 = 0x00a5_d3a0;
-const ALLOCATE: u32 = 0x00aa_1070;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 /// The cloning process's map lookup (`thiscall` on the map: key, address of the result word).
@@ -256,7 +255,15 @@ pub fn create_clone(e: &mut Engine, this: This, cloning: Ptr) -> This {
         e.set(clone, DismemberSkinInstance::m_pkRootParent, root);
         let skin_data = e.get(this, DismemberSkinInstance::m_spSkinData);
         let bones = e.mem.u32(skin_data.wrapping_add(SKIN_DATA_BONES));
-        let array = e.call(ALLOCATE, &args![bones.wrapping_mul(4)]).u32();
+        let array = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_1070,
+            crate::dispatch::runtime_objects::allocate_bytes(
+                e,
+                crate::word_as(bones.wrapping_mul(4))
+            )
+        ))
+        .u32();
         e.set(clone, DismemberSkinInstance::m_ppkBones, array);
         for index in 0..bones {
             let at = index.wrapping_mul(4);

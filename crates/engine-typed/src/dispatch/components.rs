@@ -42,11 +42,11 @@ fn component_interface_of(e: &mut Engine, this: Ptr, by: u32, out: Ptr) -> u32 {
     }
 }
 
-fn component_enter(e: &mut Engine, section: u32) {
+pub(crate) fn component_enter(e: &mut Engine, section: u32) {
     e.call(0x00fd_f05c, &args![section]);
 }
 
-fn component_leave(e: &mut Engine, section: u32) {
+pub(crate) fn component_leave(e: &mut Engine, section: u32) {
     e.call(0x00fd_f100, &args![section]);
 }
 
@@ -69,7 +69,7 @@ fn component_allocated_or_out_of_memory(block: u32) -> u32 {
     (mask & MASK).wrapping_add(E_OUTOFMEMORY)
 }
 
-fn component_reader_alignment(e: &mut Engine, this: Ptr) -> u32 {
+pub(crate) fn component_reader_alignment(e: &mut Engine, this: Ptr) -> u32 {
     const ARGUMENT: u32 = 0x18;
     const SLOT: u32 = 0x10;
     let held = e.mem.u32(this.addr().wrapping_add(ARGUMENT));
@@ -115,7 +115,7 @@ fn component_put_byte(e: &mut Engine, state: u32, byte: u32) {
     e.mem.set_u32(state + DS_PENDING, pending.wrapping_add(1));
 }
 
-fn component_memory_free(e: &mut Engine, block: u32) {
+pub(crate) fn component_memory_free(e: &mut Engine, block: u32) {
     const MEMORY_MANAGER: u32 = 0x011f_6238;
     e.call(0x00aa_4060, &args![MEMORY_MANAGER, block]);
 }
@@ -228,7 +228,12 @@ fn component_cleared_table(e: &mut Engine, this: u32, count: u32, vtable: u32, e
     const ARGUMENT: u32 = 0x94;
     const FIELD_8: u32 = 8;
     const STRIDE: u32 = 4;
-    let block = e.call(0x00aa_1070, &args![ARGUMENT]).u32();
+    let block = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(ARGUMENT))
+    ))
+    .u32();
     let n = e.mem.u32(count);
     e.mem.set_u32(this + FIELD_8, block);
     engine_core::typed_call!(
@@ -359,7 +364,16 @@ pub fn e_outofmemory_query_e_outofmemory(e: &mut Engine, this: Ptr, source: Ptr)
                 crate::word_as(this)
             )
         );
-        let hr = e.call(0x009f_9bb0, &args![this, source]).i32();
+        let hr = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x009f_9bb0,
+            crate::dispatch::runtime_objects::copy_media_type(
+                e,
+                crate::word_as(this),
+                crate::word_as(source)
+            )
+        ))
+        .i32();
         if hr < 0 {
             return E_OUTOFMEMORY;
         }
@@ -637,9 +651,14 @@ pub fn c_async_output_pin_query_e_pointer(e: &mut Engine, this: Ptr, out: Ptr) -
     let section = e.mem.u32(this.addr().wrapping_add(ARGUMENT));
     component_enter(e, section);
     if e.mem.u32(this.addr().wrapping_add(ARGUMENT_2)) != 0 {
-        e.call(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
             0x009f_9bb0,
-            &args![out, Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT_3))],
+            crate::dispatch::runtime_objects::copy_media_type(
+                e,
+                crate::word_as(out),
+                crate::word_as(Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT_3)))
+            )
         );
         component_leave(e, section);
         return 0;
@@ -668,14 +687,16 @@ pub fn e_pointer_update_operator_new(e: &mut Engine, this: Ptr, out: Ptr) -> u32
     )
     .addr();
     let made = if block != 0 {
-        e.call(
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
             0x009f_c780,
-            &args![
-                Ptr::<()>::new(block),
-                Ptr::<()>::new(this.addr().wrapping_sub(ARGUMENT_2)),
-                Ptr::<()>::NULL
-            ],
-        )
+            crate::dispatch::runtime_objects::c_enum_media_types_construct(
+                e,
+                crate::word_as(Ptr::<()>::new(block)),
+                crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(ARGUMENT_2))),
+                crate::word_as(Ptr::<()>::NULL)
+            )
+        ))
         .ptr::<()>()
         .addr()
     } else {
@@ -700,14 +721,16 @@ pub fn e_pointer_update_operator_new_2(e: &mut Engine, this: Ptr, out: Ptr) -> u
     )
     .addr();
     let made = if block != 0 {
-        e.call(
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
             0x009f_c600,
-            &args![
-                Ptr::<()>::new(block),
-                Ptr::<()>::new(this.addr().wrapping_sub(ARGUMENT_2)),
-                Ptr::<()>::NULL
-            ],
-        )
+            crate::dispatch::runtime_objects::c_enum_pins_construct(
+                e,
+                crate::word_as(Ptr::<()>::new(block)),
+                crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(ARGUMENT_2))),
+                crate::word_as(Ptr::<()>::NULL)
+            )
+        ))
         .ptr::<()>()
         .addr()
     } else {

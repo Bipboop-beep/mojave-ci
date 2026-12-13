@@ -1009,7 +1009,12 @@ pub fn nav_mesh_map_base_new(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
     e.mem.set_u32(this_address + 4, hash_size);
     e.mem.set_u32(this_address + 0xc, 0);
     let bytes = hash_size.wrapping_shl(2);
-    let buckets = e.call(NI_ALLOC_ARRAY, &args![bytes]).u32();
+    let buckets = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bytes))
+    ))
+    .u32();
     e.mem.set_u32(this_address + 8, buckets);
     typed_call!(
         crate::crt::FAMILY,
@@ -1033,7 +1038,12 @@ pub fn cell_map_base_new(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
     e.mem.set_u32(this_address + 4, hash_size);
     e.mem.set_u32(this_address + 0xc, 0);
     let bytes = hash_size.wrapping_shl(2);
-    let buckets = e.call(NI_ALLOC_ARRAY, &args![bytes]).u32();
+    let buckets = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bytes))
+    ))
+    .u32();
     e.mem.set_u32(this_address + 8, buckets);
     typed_call!(
         crate::crt::FAMILY,

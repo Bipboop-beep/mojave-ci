@@ -101,7 +101,6 @@ const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// `NiSprintf` (`cdecl`: buffer, size, format, ...), the `char` allocation (`00aa1070`,
 /// `cdecl`, size) and its free (`00aa10f0`, `cdecl`, pointer).
 const NI_SPRINTF: u32 = 0x00a3_05b0;
-const CHAR_ALLOCATE: u32 = 0x00aa_1070;
 const CHAR_FREE: u32 = 0x00aa_10f0;
 /// `"m_uiNumKeys"`, `"Time"`, `"Text"`, `"%s : %s"` and `"TextKey"`.
 const NUM_KEYS_NAME_TEXT: u32 = 0x0109_7164;
@@ -496,7 +495,12 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiTextKeyExtraData>, strings
         let size = string_length(e, text_text)
             .wrapping_add(string_length(e, time_text))
             .wrapping_add(4);
-        let buffer = e.call(CHAR_ALLOCATE, &args![size]).u32();
+        let buffer = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_1070,
+            crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(size))
+        ))
+        .u32();
         e.call(
             NI_SPRINTF,
             &args![buffer, size, KEY_FORMAT_TEXT, time_text, text_text],

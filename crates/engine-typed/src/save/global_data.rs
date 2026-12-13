@@ -66,8 +66,6 @@ const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 /// The `NiTMapBase<.., TESGlobal *, bool>` and `NiTMap<TESGlobal *, bool>` vtables.
 const GLOBAL_MAP_BASE_VTABLE: u32 = 0x0107_f734;
 const GLOBAL_MAP_VTABLE: u32 = 0x0107_f714;
-/// The allocator (`00aa1070`), `memset` (`00403d30`) and the free (`00aa10f0`).
-const ALLOCATE: u32 = 0x00aa_1070;
 const FREE: u32 = 0x00aa_10f0;
 /// `ImageSpaceModifierInstanceForm::Trigger` (`005299a0`, `cdecl`: modifier, a `float`, 0),
 /// `006694c0` (`thiscall` on the instance, a `float`) and the float it is given less
@@ -1806,7 +1804,12 @@ pub fn fn_0084d2a0(e: &mut Engine, this: Ptr, bucket_count: u32) -> Ptr {
     e.mem.set_u32(t.wrapping_add(4), bucket_count);
     e.mem.set_u32(t.wrapping_add(0xc), 0);
     let bytes = e.mem.u32(t.wrapping_add(4)) << 2;
-    let table = e.call(ALLOCATE, &args![bytes]).u32();
+    let table = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bytes))
+    ))
+    .u32();
     e.mem.set_u32(t.wrapping_add(8), table);
     let bytes = e.mem.u32(t.wrapping_add(4)) << 2;
     let table = e.mem.u32(t.wrapping_add(8));

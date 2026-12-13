@@ -10,7 +10,6 @@ use engine_core::{args, typed_call, Engine};
 /// destructor, the base link and the identity quaternion (4 words, `011a9ea4`).
 const VTABLE: u32 = 0x0109_7af4;
 const SIZE: u32 = 0x58;
-const TRANSFORM_INTERPOLATOR_CONSTRUCTOR: u32 = 0x00a3_fa30;
 const TRANSFORM_INTERPOLATOR_COPY_MEMBERS: u32 = 0x00a4_0360;
 const KEY_BASED_DESTRUCTOR: u32 = 0x00a3_ca30;
 const BASE_LINK_OBJECT: u32 = 0x00a4_3330;
@@ -70,7 +69,15 @@ pub fn create(e: &mut Engine) -> Ptr {
     if object == 0 {
         return Ptr::new(0);
     }
-    e.call(TRANSFORM_INTERPOLATOR_CONSTRUCTOR, &args![object, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a3_fa30,
+        crate::dispatch::runtime_objects::ni_transform_interpolator_construct(
+            e,
+            crate::word_as(object),
+            crate::word_as(0u32)
+        )
+    );
     init_rot_accum(e, object);
     Ptr::new(object)
 }
@@ -323,7 +330,15 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> Ptr {
         crate::crt::ni_file::allocate(e, SIZE)
     );
     if object != 0 {
-        e.call(TRANSFORM_INTERPOLATOR_CONSTRUCTOR, &args![object, 0u32]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a3_fa30,
+            crate::dispatch::runtime_objects::ni_transform_interpolator_construct(
+                e,
+                crate::word_as(object),
+                crate::word_as(0u32)
+            )
+        );
         init_rot_accum(e, object);
     }
     e.call(

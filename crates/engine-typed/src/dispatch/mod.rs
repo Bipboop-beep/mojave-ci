@@ -80,6 +80,7 @@ pub mod misc_018;
 pub mod operations;
 pub mod ray;
 pub mod refs;
+pub mod runtime_objects;
 pub mod saveload;
 pub mod scene;
 pub mod string_map;
@@ -341,6 +342,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     funcs.extend(lifecycle::funcs());
     funcs.extend(methods::funcs());
     funcs.extend(operations::funcs());
+    funcs.extend(runtime_objects::funcs());
     funcs.extend(components::funcs());
     funcs
 }

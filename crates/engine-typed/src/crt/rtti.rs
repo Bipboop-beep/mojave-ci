@@ -19,7 +19,7 @@
 //! The searches take the complete object locator in `EAX`, first, then their stack words.
 
 use super::{string, FAMILY};
-use engine_core::{args, entry, typed_call, AbiFn, Engine};
+use engine_core::{entry, typed_call, AbiFn, Engine};
 
 /// `std::bad_cast`'s vtable (`010f1fc4`).
 const BAD_CAST_VTABLE: u32 = 0x010f_1fc4;
@@ -28,7 +28,6 @@ const BAD_CAST_VTABLE: u32 = 0x010f_1fc4;
 /// (`00ec7894`, stdcall: the object and its throw information).
 const BAD_CAST_TEXT: u32 = 0x010f_1f08;
 const BAD_CAST_THROW_INFO: u32 = 0x0116_cdb8;
-const CXX_THROW_EXCEPTION: u32 = 0x00ec_7894;
 
 /// Whether the type descriptors at `a` and `b` are the same type: the same address, or names
 /// (`+8`) that `strcmp` finds equal.
@@ -319,7 +318,15 @@ pub fn rt_dyn_cast(
             0x00ec_79c4,
             bad_cast_from_text(e, exception, BAD_CAST_TEXT)
         );
-        e.call(CXX_THROW_EXCEPTION, &args![exception, BAD_CAST_THROW_INFO]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_7894,
+            crate::dispatch::runtime_objects::cxx_throw_exception(
+                e,
+                crate::word_as(exception),
+                crate::word_as(BAD_CAST_THROW_INFO)
+            )
+        );
     });
     panic!("__RTDynamicCast: _CxxThrowException returned (std::bad_cast from {object:08x})")
 }

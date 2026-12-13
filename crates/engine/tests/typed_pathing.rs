@@ -7959,6 +7959,7 @@ fn los_map_construct_base() {
             e.mem.set_u32(this, case.word(0));
             vec![this, case.word(1)]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -7980,6 +7981,7 @@ fn los_map_construct() {
             e.mem.set_u32(this, case.word(0));
             vec![this, case.word(1)]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -8187,6 +8189,7 @@ fn los_grid_table_base_ctor() {
             e.mem.set_u32(this, case.word(0));
             vec![this, case.word(1)]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -8208,6 +8211,7 @@ fn los_grid_table_ctor() {
             e.mem.set_u32(this, case.word(0));
             vec![this, case.word(1)]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -18544,6 +18548,7 @@ fn los_map_new() {
         vec![this, case.word(1), case.word(2), case.word(3), case.word(4)]
     })
     .goes_by_address(&[0x0049_68b0, 0x0042_f800])
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -29788,6 +29793,7 @@ fn losg_grid_map_ctor() {
         e.mem.write(map, &[0xaa; 0x54]);
         vec![map]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -35434,6 +35440,7 @@ fn entity_deactivated() {
     .goes_by_address(&[0x004b_5a80])
     .inputs(&[Input::Of(&[0, 0x5000]), Input::Of(&[0, 1])])
     .setup(|e, case| callback_setup(e, case, false))
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -35452,6 +35459,7 @@ fn entity_activated() {
     .goes_by_address(&[0x004b_5a80])
     .inputs(&[Input::Of(&[0, 0x5000]), Input::Of(&[0, 1])])
     .setup(|e, case| callback_setup(e, case, false))
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -35477,6 +35485,7 @@ fn entity_removed() {
     ])
     .setup(|e, case| callback_setup(e, case, true))
     .goes_by_address(&[0x006e_5cc0])
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -35756,6 +35765,7 @@ fn manager_new() {
             batch24c_stubs(e);
             vec![e.mem.alloc(0x1a4)]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -35833,6 +35843,7 @@ fn manager_instance() {
             e.mem.set_u32(0x011d_73a0, case.word(0) & 1);
             vec![]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -37228,6 +37239,7 @@ fn reference_map_new() {
             e.mem.set_u32(this, case.word(0));
             vec![this, case.word(1)]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -37249,6 +37261,7 @@ fn rigid_body_map_new() {
             e.mem.set_u32(this, case.word(0));
             vec![this, case.word(1)]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -37270,6 +37283,7 @@ fn task_map_new() {
             e.mem.set_u32(this, case.word(0));
             vec![this, case.word(1)]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -37294,6 +37308,7 @@ fn reference_map_base_new() {
         e.mem.set_u32(this, case.word(0));
         vec![this, case.word(1)]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -37318,6 +37333,7 @@ fn rigid_body_map_base_new() {
         e.mem.set_u32(this, case.word(0));
         vec![this, case.word(1)]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -37342,6 +37358,7 @@ fn task_map_base_new() {
         e.mem.set_u32(this, case.word(0));
         vec![this, case.word(1)]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -40524,6 +40541,7 @@ fn navmesh_constructor() {
             }
             vec![mesh]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -41346,6 +41364,7 @@ fn obstacle_map_new() {
         }
         vec![map, case.word(0)]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -41368,6 +41387,7 @@ fn pov_map_new() {
         }
         vec![map, case.word(0)]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -41486,6 +41506,7 @@ fn nm_map_base_new() {
         map_stubs(e);
         vec![e.mem.alloc(0x10), case.word(0)]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -41835,6 +41856,7 @@ fn nm_pov_map_base_new() {
         map_stubs(e);
         vec![e.mem.alloc(0x10), case.word(0)]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -42844,6 +42866,7 @@ fn refresh_los_grid_map() {
             vec![slot, locations, 0]
         })
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
     }
@@ -47607,6 +47630,7 @@ fn slos_build_node_path() {
         vec![this, request, start, nodes, links]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -49191,6 +49215,7 @@ fn ensure_info() {
         }
         vec![mesh]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -49284,6 +49309,7 @@ fn add_obstacle() {
     })
     .family(&engine_typed::animation::ANIMATION)
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -50031,6 +50057,7 @@ fn vertex_map_new() {
         let this = e.mem.alloc(0x20);
         vec![this, case.word(0)]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -50932,6 +50959,7 @@ fn vm_vertex_map_base_new() {
         e.register(0x00aa_1070, |e, a| ret(e.mem.alloc(a[0].max(4))));
         vec![e.mem.alloc(0x10), case.word(0)]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -51890,6 +51918,7 @@ fn oc_undo_ctor() {
             }
             vec![e.mem.alloc(0x70)]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -52869,6 +52898,7 @@ fn oc_split_nav_mesh() {
             vec![this, mesh, obstacle_slot, portals]
         })
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
     }
@@ -53447,6 +53477,7 @@ fn b28_build_pov_list() {
         }
         vec![this, triangles, this + 0x2068]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -54215,6 +54246,7 @@ fn b28_run_pov_search() {
             vec![this, start, goal, triangles, request, solution]
         })
         .goes_by_address(&[0x00b0_0a00])
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
     }
@@ -59526,6 +59558,7 @@ fn im_info_map_ctor() {
         e.mem.set_u32(this + 0xc, 0x55);
         vec![this, case.word(0)]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -59546,6 +59579,7 @@ fn im_construct() {
             e.mem.write(this, &[0xcd; 0x40]);
             vec![this]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -59576,6 +59610,7 @@ fn nim_info_map_base_new() {
             e.mem.set_u32(this, case.word(0));
             vec![this, case.word(1)]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -59597,6 +59632,7 @@ fn nim_world_map_base_new() {
             e.mem.set_u32(this, case.word(0));
             vec![this, case.word(1)]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -59618,6 +59654,7 @@ fn nim_cell_map_base_new() {
             e.mem.set_u32(this, case.word(0));
             vec![this, case.word(1)]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -59662,6 +59699,7 @@ fn nim_world_map_new() {
             e.mem.set_u32(this, case.word(0));
             vec![this, case.word(1)]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -59705,6 +59743,7 @@ fn nim_cell_map_new() {
             e.mem.set_u32(this, case.word(0));
             vec![this, case.word(1)]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -59828,6 +59867,7 @@ fn im_add_to_cell_key_map() {
         e.mem.set_u32(info + 0xc, 0x42);
         vec![this, info]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -60037,6 +60077,7 @@ fn im_init_item() {
             e.mem.set_u8(this + 0x3c, case.word(0) as u8);
             vec![this]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -61984,6 +62025,7 @@ fn navmeshrender_nav_mesh_map_base_constructor() {
         let this = e.mem.alloc(0x10);
         vec![this, case.word(0)]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -62007,6 +62049,7 @@ fn navmeshrender_cell_map_base_constructor() {
         let this = e.mem.alloc(0x10);
         vec![this, case.word(0)]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -62026,6 +62069,7 @@ fn navmeshrender_nav_mesh_map_constructor() {
         let this = e.mem.alloc(0x10);
         vec![this, case.word(0)]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -62045,6 +62089,7 @@ fn navmeshrender_cell_map_constructor() {
         let this = e.mem.alloc(0x10);
         vec![this, case.word(0)]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -62466,6 +62511,7 @@ fn navmeshrender_render_constructor() {
         navmeshrender_doubles(e, case.word(0) == 0);
         vec![e.new_object::<NavMeshRender>().addr()]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -62501,6 +62547,7 @@ fn navmeshrender_init_sdm() {
             });
             vec![]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }

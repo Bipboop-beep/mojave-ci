@@ -45,7 +45,6 @@ const NODE_SET_AT: u32 = 0xf8;
 /// `NiParticleMeshesData`'s vtable (its RTTI names `NiParticleMeshesData`).
 const NI_PARTICLE_MESHES_DATA_VTABLE: u32 = 0x010a_09bc;
 const PARTICLES_DATA_CONSTRUCTOR: u32 = 0x00a9_63f0;
-const PARTICLES_DATA_DESTRUCTOR: u32 = 0x00a9_6800;
 /// `NiLinesData::RegisterStreamables` and `NiLinesData::LinkObject` (Xbox PDB, `thiscall`,
 /// the stream).
 const LINES_DATA_REGISTER_STREAMABLES: u32 = 0x00a8_a9b0;
@@ -203,7 +202,12 @@ pub fn destructor_body(e: &mut Engine, this: Ptr<NiParticleMeshesData>) -> u32 {
     }
     let node = e.mem.u32(base + 0x70);
     release(e, node);
-    e.call(PARTICLES_DATA_DESTRUCTOR, &args![this]).u32()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a9_6800,
+        crate::dispatch::runtime_objects::destruct_2(e, crate::word_as(this))
+    ))
+    .u32()
 }
 
 // Typed from 00a98bf0

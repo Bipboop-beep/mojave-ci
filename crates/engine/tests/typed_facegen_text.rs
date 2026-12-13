@@ -48,6 +48,10 @@ const BATCH_NATIVES: &[u32] = &[
     0x00ec_32e3,
     0x00ec_330b,
     0x00ec_34d4,
+    0x00ad_66e0,
+    0x00ad_6bb0,
+    0x00ec_33da,
+    0x00ec_7894,
 ];
 
 /// The string library's constructor from a text (`thiscall`) and the tree's insert (`thiscall`:

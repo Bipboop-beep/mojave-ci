@@ -8,12 +8,11 @@ use crate::forms::{self, debug_string};
 use engine_core::abi::OneWord;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 const HALF: u32 = 0x0101_6248;
 const MALFORMED_MESSAGE: u32 = 0x010a_5924;
 const THROW_INFO: u32 = 0x0117_0384;
-const CXX_THROW: u32 = 0x00ec_7894;
 const END_WIND: i32 = 0x3f4;
 
 // Typed from 00b37570
@@ -95,7 +94,15 @@ pub fn parse_info(e: &mut Engine, this: Ptr, file: Ptr<FileAccess>) {
                             0u32
                         )
                     );
-                    e.call(CXX_THROW, &args![exception, THROW_INFO]);
+                    engine_core::typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00ec_7894,
+                        crate::dispatch::runtime_objects::cxx_throw_exception(
+                            e,
+                            crate::word_as(exception),
+                            crate::word_as(THROW_INFO)
+                        )
+                    );
                     return;
                 }
             }

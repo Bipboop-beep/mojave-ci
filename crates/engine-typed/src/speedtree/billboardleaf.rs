@@ -13,7 +13,6 @@ use engine_core::x87::{
 use engine_core::{args, Engine};
 
 const OPERATOR_DELETE: u32 = 0x0040_1030;
-const CXX_THROW_EXCEPTION: u32 = 0x00ec_7894;
 const INVALID_PARAMETER: u32 = 0x00ec_7c56;
 const COS: u32 = 0x00ec_9f30;
 
@@ -460,7 +459,15 @@ fn parse_in_frame(e: &mut Engine, file: Ptr<CTreeFileAccess>, frame: u32) -> Ptr
                     0x00b0_9480,
                     tree_file::construct_parse_error(e, Ptr::new(exception), Ptr::new(text), 0)
                 );
-                e.call(CXX_THROW_EXCEPTION, &args![exception, MALFORMED_THROW_INFO]);
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00ec_7894,
+                    crate::dispatch::runtime_objects::cxx_throw_exception(
+                        e,
+                        crate::word_as(exception),
+                        crate::word_as(MALFORMED_THROW_INFO)
+                    )
+                );
                 unreachable!("__CxxThrowException does not return (00ec7894)")
             }
         }

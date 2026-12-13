@@ -12,8 +12,6 @@ use engine_core::{args, typed_call, Engine};
 
 /// `00438af0`: empties a hash map (`thiscall` on the map).
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
-/// `00aa1070` (`cdecl`: byte count): the map allocator.
-const ALLOCATE: u32 = 0x00aa_1070;
 /// `00aa10f0` (`cdecl`: the block): its free.
 const FREE: u32 = 0x00aa_10f0;
 
@@ -395,7 +393,12 @@ pub fn fn_00845b90(e: &mut Engine, this: Ptr, buckets: u32) -> Ptr {
     e.mem.set_u32(t.wrapping_add(4), buckets);
     e.mem.set_u32(t.wrapping_add(0xc), 0);
     let size = e.mem.u32(t.wrapping_add(4)).wrapping_shl(2);
-    let table = e.call(ALLOCATE, &args![size]).u32();
+    let table = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(size))
+    ))
+    .u32();
     e.mem.set_u32(t.wrapping_add(8), table);
     let size = e.mem.u32(t.wrapping_add(4)).wrapping_shl(2);
     let table = e.mem.u32(t.wrapping_add(8));

@@ -105,7 +105,12 @@ fn component_construct_map_base(e: &mut Engine, this: Ptr, vtable: u32, hash_siz
         .set_u32(this.byte_add(M_UI_HASH_SIZE).addr(), hash_size);
     e.mem.set_u32(this.byte_add(M_UI_COUNT).addr(), 0);
     let bytes = hash_size.wrapping_shl(STEP);
-    let buckets = e.call(0x00aa_1070, &args![bytes]).u32();
+    let buckets = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bytes))
+    ))
+    .u32();
     e.mem
         .set_u32(this.byte_add(M_PPK_HASH_TABLE).addr(), buckets);
     let buckets = e.mem.u32(this.byte_add(M_PPK_HASH_TABLE).addr());

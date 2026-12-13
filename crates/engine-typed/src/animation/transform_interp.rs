@@ -78,8 +78,6 @@ const QUAT_TRANSFORM_EQUAL: u32 = 0x00a3_91c0;
 const QUAT_TRANSFORM_GET_VIEWER_STRINGS: u32 = 0x00a3_8cb0;
 /// `NiStream::ResolveLinkID` (`thiscall`, no stack words).
 const STREAM_RESOLVE_LINK_ID: u32 = 0x00a6_4620;
-/// The constructor from transform data (`00a3fa30`, `thiscall`, the data).
-const CONSTRUCT_FROM_DATA: u32 = 0x00a3_fa30;
 /// `NiObject`'s `RegisterStreamables` (`00aa0ad0`), `SaveBinary` (`00a95ca0`) and `IsEqual`
 /// (`00c85800`), each `thiscall` with one word; `NiKeyBasedInterpolator::GetViewerStrings`
 /// (`00a3cbf0`) and `NiInterpolator::GetSequenceInterpolator` (`00a57050`, (begin, end)).
@@ -767,7 +765,16 @@ pub fn create_object(e: &mut Engine) -> Ptr {
     if block == 0 {
         return Ptr::new(0);
     }
-    e.call(CONSTRUCT_FROM_DATA, &args![block, 0u32]).ptr()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a3_fa30,
+        crate::dispatch::runtime_objects::ni_transform_interpolator_construct(
+            e,
+            crate::word_as(block),
+            crate::word_as(0u32)
+        )
+    ))
+    .ptr()
 }
 
 // Typed from 00a40410
@@ -801,7 +808,16 @@ pub fn create_clone(e: &mut Engine, this: Ptr, cloning_process: Ptr) -> Ptr {
         crate::crt::ni_file::allocate(e, OBJECT_SIZE)
     );
     let clone = if block != 0 {
-        e.call(CONSTRUCT_FROM_DATA, &args![block, 0u32]).u32()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a3_fa30,
+            crate::dispatch::runtime_objects::ni_transform_interpolator_construct(
+                e,
+                crate::word_as(block),
+                crate::word_as(0u32)
+            )
+        ))
+        .u32()
     } else {
         0
     };

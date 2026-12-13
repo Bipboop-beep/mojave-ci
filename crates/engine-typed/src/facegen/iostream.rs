@@ -65,8 +65,6 @@ const LONGEST: u32 = 0xffff_fffe;
 /// `operator new` and `operator delete` (cdecl, one word).
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
-/// `_CxxThrowException` (two words: the object and the throw information).
-const CXX_THROW_EXCEPTION: u32 = 0x00ec_7894;
 /// `ios_base::_Ios_base_dtor` (cdecl, one word), the stream registration of `basic_ios::init`
 /// (`00ec31b3`, cdecl, one word), `locale::_Init` (`00ec36a6`) and the global locale
 /// (`00ec34d4`).
@@ -390,7 +388,15 @@ fn throw_failure(e: &mut Engine, message: u32) {
         e.mem.set_u32(object, VTABLE_RUNTIME_ERROR);
         e.call(STRING_COPY, &args![object + 0xc, string]);
         e.mem.set_u32(object, VTABLE_FAILURE);
-        e.call(CXX_THROW_EXCEPTION, &args![object, FAILURE_THROW_INFO]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_7894,
+            crate::dispatch::runtime_objects::cxx_throw_exception(
+                e,
+                crate::word_as(object),
+                crate::word_as(FAILURE_THROW_INFO)
+            )
+        );
         e.call(STRING_TIDY, &args![string, 1u32, 0u32]);
     });
 }
@@ -409,7 +415,15 @@ pub fn clear(e: &mut Engine, this: Ptr, state: u32, reraise: u32) {
         return;
     }
     if reraise.to_le_bytes()[0] != 0 {
-        e.call(CXX_THROW_EXCEPTION, &args![0u32, 0u32]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_7894,
+            crate::dispatch::runtime_objects::cxx_throw_exception(
+                e,
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
+        );
     } else if raised & BADBIT != 0 {
         throw_failure(e, MESSAGE_BADBIT);
     } else if raised & FAILBIT != 0 {

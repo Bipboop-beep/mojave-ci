@@ -535,7 +535,8 @@ pub fn fn_009f9f70(e: &mut Engine, this: Ptr) {
     set_field(e, this, 0x0, ENUM_PINS_VTABLE);
     let owner = field(e, this, 0xc);
     e.vcall(owner.wrapping_add(0xc), 0x8, &args![]);
-    fn_009fd320(e, offset(this, 0x18));
+    e.inline_helper()
+        .call(0x009f_d320, &args![offset(this, 0x18)]);
 }
 
 // Translated from 009fa060 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -735,7 +736,8 @@ pub fn fn_009fa400(e: &mut Engine, this: Ptr, out: Ptr) -> u32 {
     }
     let name = field(e, this, 0x8);
     if name != 0 {
-        fn_009fcff0(e, offset(out, 0x8), Ptr::new(name), 0x80);
+        e.inline_helper()
+            .call(0x009f_cff0, &args![offset(out, 0x8), name, 0x80u32]);
     } else {
         e.mem.set_u16(out.addr().wrapping_add(0x8), 0);
     }
@@ -1490,7 +1492,10 @@ pub fn fn_009fc990(e: &mut Engine, this: Ptr, receiver: Ptr, media_type: Ptr) ->
         return VFW_E_NOT_STOPPED;
     }
     let pin = back(this, 0xc);
-    let hr = fn_009fc0b0(e, pin, receiver, media_type);
+    let hr = e
+        .inline_helper()
+        .call(0x009f_c0b0, &args![pin, receiver, media_type])
+        .u32();
     if failed(hr) {
         e.vcall(pin.addr(), 0x2c, &args![]);
         leave(e, section);
@@ -2036,11 +2041,22 @@ pub fn fn_009fd530(e: &mut Engine, this: Ptr, media_type: Ptr) -> u32 {
     let section = field(e, this, 0x20);
     enter(e, section);
     let owner = Ptr::new(field(e, this, 0x98));
-    let accepted = fn_009f9980(e, offset(owner, 0x1a0), media_type) != 0 && {
-        let subtype = offset(owner, 0x1b0);
-        fn_009f9980(e, subtype, Ptr::new(INTERFACE_ID_01093F04)) != 0
-            || fn_009f9980(e, subtype, offset(media_type, 0x10)) != 0
-    };
+    let accepted = e
+        .inline_helper()
+        .call(0x009f_9980, &args![offset(owner, 0x1a0), media_type])
+        .u32()
+        != 0
+        && {
+            let subtype = offset(owner, 0x1b0);
+            e.inline_helper()
+                .call(0x009f_9980, &args![subtype, INTERFACE_ID_01093F04])
+                .u32()
+                != 0
+                || e.inline_helper()
+                    .call(0x009f_9980, &args![subtype, offset(media_type, 0x10)])
+                    .u32()
+                    != 0
+        };
     leave(e, section);
     if accepted {
         0
@@ -2208,17 +2224,22 @@ pub fn fn_009fd970(e: &mut Engine, this: Ptr, sample: Ptr) -> u32 {
             return hr;
         }
         let data = e.mem.u32(buffer);
-        let reader = Ptr::new(field(e, this, 0xa4));
-        let result = fn_009fdfe0(
-            e,
-            reader,
-            first as u32,
-            (first >> 32) as u32,
-            span_low,
-            data,
-            Ptr::new(length),
-            s,
-        );
+        let reader = field(e, this, 0xa4);
+        let result = e
+            .inline_helper()
+            .call(
+                0x009f_dfe0,
+                &args![
+                    reader,
+                    first as u32,
+                    (first >> 32) as u32,
+                    span_low,
+                    data,
+                    length,
+                    s
+                ],
+            )
+            .u32();
         let actual = e.mem.u32(length);
         e.vcall(s, 0x30, &args![actual]);
         result
@@ -2573,7 +2594,7 @@ pub fn fn_009fdfe0(
         if failed(hr) {
             return hr;
         }
-        let result = fn_009fdf20(e, request);
+        let result = e.inline_helper().call(0x009f_df20, &args![request]).u32();
         let done = field(e, request, 0x14);
         e.mem.set_u32(out_length.addr(), done);
         result
@@ -2633,16 +2654,20 @@ pub fn fn_009fe100(
     if aligned {
         return e.with_stack(4, |e, buffer_slot| {
             e.mem.set_u32(buffer_slot.addr(), buffer);
-            fn_009fdfe0(
-                e,
-                this,
-                position_low,
-                position_high,
-                length,
-                buffer,
-                buffer_slot,
-                0,
-            )
+            e.inline_helper()
+                .call(
+                    0x009f_dfe0,
+                    &args![
+                        this,
+                        position_low,
+                        position_high,
+                        length,
+                        buffer,
+                        buffer_slot,
+                        0u32
+                    ],
+                )
+                .u32()
         });
     }
     e.with_stack(0x28, |e, request| {
@@ -2667,7 +2692,7 @@ pub fn fn_009fe100(
         if failed(hr) {
             return hr;
         }
-        fn_009fdf20(e, request)
+        e.inline_helper().call(0x009f_df20, &args![request]).u32()
     })
 }
 
@@ -3420,7 +3445,7 @@ pub fn fn_009fa580(e: &mut Engine, this: Ptr, id: Ptr, out: Ptr) -> u32 {
         INTERFACE_ID_01093BCC,
         INTERFACE_ID_01093F14,
     ] {
-        if fn_009f9980(e, id, Ptr::new(own)) != 0 {
+        if e.inline_helper().call(0x009f_9980, &args![id, own]).u32() != 0 {
             return e.call(0x009f_ceb0, &engine_core::args![this, out]).u32();
         }
     }
@@ -4421,7 +4446,11 @@ pub fn fn_009fb960(e: &mut Engine, this: Ptr, name: Ptr, out: Ptr) -> u32 {
     while index < count {
         let pin = e.vcall(filter, 0x1c, &args![index]).u32();
         let pin_name = e.mem.u32(pin.wrapping_add(0x14));
-        if fn_009fd030(e, Ptr::new(pin_name), name) == 0 {
+        if e.inline_helper()
+            .call(0x009f_d030, &args![pin_name, name])
+            .i32()
+            == 0
+        {
             let interface = pin.wrapping_add(0xc);
             e.mem.set_u32(out.addr(), interface);
             e.vcall(interface, 0x4, &args![]);
@@ -4719,7 +4748,9 @@ pub fn fn_009fc6d0(e: &mut Engine, this: Ptr, out: Ptr) -> u32 {
     let block = e.call(OPERATOR_NEW, &args![0x30u32]).u32();
     let made = if block != 0 {
         let filter = field(e, this, 0xc);
-        fn_009fc600(e, Ptr::new(block), Ptr::new(filter), this).addr()
+        e.inline_helper()
+            .call(0x009f_c600, &args![block, filter, this])
+            .u32()
     } else {
         0
     };
@@ -4751,7 +4782,9 @@ pub fn fn_009fc7e0(e: &mut Engine, this: Ptr, out: Ptr) -> u32 {
     let block = e.call(OPERATOR_NEW, &args![0x14u32]).u32();
     let made = if block != 0 {
         let pin = field(e, this, 0x8);
-        fn_009fc780(e, Ptr::new(block), Ptr::new(pin), this).addr()
+        e.inline_helper()
+            .call(0x009f_c780, &args![block, pin, this])
+            .u32()
     } else {
         0
     };
@@ -5244,7 +5277,7 @@ pub fn fn_009fe420(e: &mut Engine, this: Ptr) {
         let busy = field(e, this, 0x70).wrapping_add(1);
         set_field(e, this, 0x70, busy);
         leave(e, section);
-        fn_009fdf20(e, Ptr::new(request));
+        e.inline_helper().call(0x009f_df20, &args![request]);
         enter(e, section);
         e.call(
             0x009f_e3f0,
@@ -5282,7 +5315,7 @@ pub fn fn_009fe500(e: &mut Engine, this: Ptr) -> u32 {
             .u32()
             == 1
         {
-            fn_009fe420(e, this);
+            e.inline_helper().call(0x009f_e420, &args![this]);
         }
     });
     0

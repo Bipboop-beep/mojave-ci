@@ -15,8 +15,6 @@ use super::{lifecycle, FAMILY};
 
 /// `NiObject`'s constructor (`00a5d3a0`, thiscall).
 const OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
-/// The palette's map bucket table allocator (`cdecl`, the size).
-const TABLE_ALLOCATE: u32 = 0x00aa_1070;
 /// The `NiDefaultAVObjectPalette` and its map's two vtables.
 const PALETTE_VTABLE: u32 = 0x0109_6284;
 const FIXED_STRING_MAP_BASE_VTABLE: u32 = 0x0109_6114;
@@ -79,7 +77,12 @@ pub fn palette_create(e: &mut Engine) -> u32 {
         .set_u32(block.wrapping_add(8), FIXED_STRING_MAP_BASE_VTABLE);
     e.mem.set_u32(block.wrapping_add(0xc), 0x25);
     e.mem.set_u32(block.wrapping_add(0x14), 0);
-    let table = e.call(TABLE_ALLOCATE, &args![0x94u32]).u32();
+    let table = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(0x94u32))
+    ))
+    .u32();
     let buckets = e.mem.u32(block.wrapping_add(0xc));
     e.mem.set_u32(block.wrapping_add(0x10), table);
     typed_call!(

@@ -7,7 +7,7 @@
 //! thread control words (`MAIN_THREAD` 24-bit and `OTHER_THREADS` 53-bit) bit-for-bit.
 //! ADR-0013 leaves the vector helpers' destructor-only unwind frames out.
 
-use super::run_00b0eca0::{throw_vector_too_long, CheckedIterator, StlVector};
+use super::run_00b0eca0::{throw_bad_alloc, throw_vector_too_long, CheckedIterator, StlVector};
 use super::{branch, spline, FAMILY};
 use crate::image;
 use engine_core::ptr::Ptr;
@@ -24,11 +24,6 @@ const INVALID_PARAMETER: u32 = 0x00ec_7c56;
 const ADVANCE_WORD_ITERATOR_INSERT: u32 = 0x00ac_1000;
 const WORD_INSERT_N_ONE: u32 = 0x00ab_c320;
 const WORD_UNINIT_COPY_CHECKED: u32 = 0x00b2_4960;
-/// `std::bad_alloc` throw constants.
-const EXCEPTION_FROM_MESSAGE: u32 = 0x00ec_78f1;
-const BAD_ALLOC_VTABLE: u32 = 0x0101_76f8;
-const BAD_ALLOC_THROW_INFO: u32 = 0x0114_0ef8;
-const CXX_THROW_EXCEPTION: u32 = 0x00ec_7894;
 /// Maximum element counts (`max_size`).
 const SHORT_LIMIT: u32 = 0x7fff_ffff;
 const VECTORS_LIMIT: u32 = 0x0aaa_aaaa;
@@ -122,19 +117,6 @@ fn checked_iterator_proxy(e: &mut Engine, vector: Ptr<StlVector>, position: u32)
         e.call(INVALID_PARAMETER, &args![]);
     }
     e.get(vector, StlVector::proxy)
-}
-
-/// Throws `std::bad_alloc` built from a null message pointer.
-fn throw_bad_alloc(e: &mut Engine) -> ! {
-    e.with_stack(4, |e, message| {
-        e.mem.set_u32(message.addr(), 0);
-        e.with_stack(0x0c, |e, exception| {
-            e.call(EXCEPTION_FROM_MESSAGE, &args![exception, message]);
-            e.mem.set_u32(exception.addr(), BAD_ALLOC_VTABLE);
-            e.call(CXX_THROW_EXCEPTION, &args![exception, BAD_ALLOC_THROW_INFO]);
-        });
-    });
-    unreachable!("_CxxThrowException does not return")
 }
 
 /// Allocates `count * size` bytes via `operator new`, throwing `std::bad_alloc` on overflow.

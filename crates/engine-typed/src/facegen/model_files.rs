@@ -121,7 +121,6 @@ const INVALID_PARAMETER: u32 = 0x00ec_7c56;
 /// (`thiscall`: 0), `_CxxThrowException` (stdcall: the object, its throw info `01140ef8`).
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
-const THROW: u32 = 0x00ec_7894;
 const BAD_ALLOC_INFO: u32 = 0x0114_0ef8;
 /// The element's string (+0x20) destructor (`thiscall`); its matrix's (`00449680`) is typed.
 const STRING_DESTRUCT_STD: u32 = 0x0044_a540;
@@ -1189,7 +1188,15 @@ pub fn allocate_statistics(e: &mut Engine, count: u32) -> u32 {
                 0x0044_d6c0,
                 crate::lockfree::library::bad_alloc_construct(e, exception, 0)
             );
-            e.call(THROW, &args![exception, BAD_ALLOC_INFO]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ec_7894,
+                crate::dispatch::runtime_objects::cxx_throw_exception(
+                    e,
+                    crate::word_as(exception),
+                    crate::word_as(BAD_ALLOC_INFO)
+                )
+            );
         });
     }
     e.call(OPERATOR_NEW, &args![count.wrapping_mul(ELEMENT)])

@@ -175,6 +175,7 @@ fn get_ctlr_id_formats_once_by_member() {
         });
         vec![this]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }

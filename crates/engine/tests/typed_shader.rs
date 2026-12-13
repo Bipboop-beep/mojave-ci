@@ -16819,6 +16819,7 @@ fn leaf_setup_textures() {
             let state = set_up_state(e, property, u32::MAX, u32::MAX);
             vec![p.d.w.shader, state]
         })
+        .goes_by_address(&[0x00e7_ecd0])
         .run()
         .assert_same();
 }
@@ -17256,6 +17257,7 @@ fn lighting30_stage_constants() {
             let property = stage_property(e, true, 0, 0);
             vec![p.d.w.shader, c.word(0), property]
         })
+        .goes_by_address(&[0x00c0_bae0, 0x00c0_bb50, 0x00c0_bba0, 0x00c0_bcf0])
         .run()
         .assert_same();
 }

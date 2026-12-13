@@ -112,7 +112,6 @@ const HASH_MAP_BASE_VTABLE: u32 = 0x0107_f4c8;
 const EXPIRY_QUEUE_BASE_VTABLE: u32 = 0x0107_f4e8;
 const HASH_MAP_BASE_DESTRUCT: u32 = 0x0084_b720;
 const MAP_CLEAR_ITEMS: u32 = 0x0043_8af0;
-const ALLOCATE_BYTES: u32 = 0x00aa_1070;
 const FREE_BYTES: u32 = 0x00aa_10f0;
 
 // ---- BGSSaveLoadGame's fields ----------------------------------------------
@@ -3976,7 +3975,12 @@ pub fn fn_0084b650(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
     e.mem.set_u32(this.addr(), HASH_MAP_BASE_VTABLE);
     e.mem.set_u32(this.addr().wrapping_add(HASH_MAP_SIZE), size);
     e.mem.set_u32(this.addr().wrapping_add(HASH_MAP_COUNT), 0);
-    let buckets = e.call(ALLOCATE_BYTES, &args![size << 2]).u32();
+    let buckets = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(size << 2))
+    ))
+    .u32();
     e.mem
         .set_u32(this.addr().wrapping_add(HASH_MAP_TABLE), buckets);
     typed_call!(
@@ -4010,7 +4014,12 @@ pub fn fn_0084b750(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
     e.mem.set_u32(this.addr(), EXPIRY_QUEUE_BASE_VTABLE);
     e.mem.set_u32(this.addr().wrapping_add(HASH_MAP_SIZE), size);
     e.mem.set_u32(this.addr().wrapping_add(HASH_MAP_COUNT), 0);
-    let buckets = e.call(ALLOCATE_BYTES, &args![size << 2]).u32();
+    let buckets = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(size << 2))
+    ))
+    .u32();
     e.mem
         .set_u32(this.addr().wrapping_add(HASH_MAP_TABLE), buckets);
     typed_call!(

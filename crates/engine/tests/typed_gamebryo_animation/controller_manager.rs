@@ -958,6 +958,7 @@ fn controller_manager_construct_sets_up_the_fields_and_listener() {
         }
         vec![this]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -1027,6 +1028,7 @@ fn controller_manager_construct_with_target_sets_the_target_and_makes_a_palette(
     .goes_by_address(&[0x00a2_ed80])
     .translation_calls_plainly(&[0x00a2_ed80])
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -1341,6 +1343,7 @@ fn controller_manager_create_makes_a_manager_or_null() {
     .goes_by_address(&[0x00a2_eed0])
     .translation_calls_plainly(&[0x00a2_eed0])
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -1418,6 +1421,7 @@ fn controller_manager_create_clone_makes_and_copies_a_manager() {
         0x00a4_7770,
     ])
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }

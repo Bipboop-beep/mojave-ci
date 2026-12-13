@@ -22988,6 +22988,7 @@ fn havok_env_acoustic_map_construct() {
             e.register(0x0040_3d30, |_, _| Ret::default());
             vec![this, c.word(0)]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -23026,6 +23027,7 @@ fn havok_env_acoustic_map_base_construct() {
             e.register(0x0040_3d30, |_, _| Ret::default());
             vec![this, c.word(0)]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -26952,6 +26954,7 @@ fn havok_rigid_body_create_dynamic_rigid_motion() {
             buffer,
         ]
     })
+    .goes_by_address(&[0x00c9_8210])
     .run()
     .assert_same();
 }

@@ -2362,6 +2362,7 @@ mod controller_area {
                 e.mem.set_u32(info + 0xa4, 0x7200);
                 vec![info, u32::from(case != 0)]
             })
+            .goes_by_address(&[0x00cb_c460])
             .run()
             .assert_same();
     }
@@ -2431,6 +2432,7 @@ mod controller_area {
                 let created = e.mem.alloc(4);
                 vec![this, created]
             })
+            .goes_by_address(&[0x00cb_c460])
             .run()
             .assert_same();
     }
@@ -2859,6 +2861,7 @@ mod controller_area {
             e.mem.set_u32(thread + SCOPE_WORD, 0x77);
             vec![upper, lower, c.f32(2).to_bits(), c.f32(3).to_bits()]
         })
+        .goes_by_address(&[0x00cd_7f50])
         .run()
         .assert_same();
     }

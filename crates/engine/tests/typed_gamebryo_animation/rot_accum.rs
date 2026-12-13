@@ -37,6 +37,7 @@ fn factory_builds_the_interpolator() {
             vec![]
         })
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00a3_fa30])
         .run()
         .assert_same();
 }
@@ -120,6 +121,7 @@ fn clone_copies_the_transform_members() {
             vec![this, 0x300]
         })
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00a3_fa30])
         .run()
         .assert_same();
 }

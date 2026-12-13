@@ -10,6 +10,8 @@
 //! height of an actor, D3DX's inverse, the arrays' element destructors and set-ups, the square root)
 //! and the imports (interlocked operations, the thread id, `Sleep`). Everything else runs translated.
 
+#[path = "typed_lifecycle/allocator.rs"]
+mod allocator;
 #[path = "typed_dispatch/forward.rs"]
 mod forward;
 
@@ -4687,9 +4689,10 @@ fn master_walk_world(e: &mut Engine, case: &Case) -> Vec<u32> {
 /// family: the child block's free, the property list's `RemoveAll`, `NiObjectNET`'s body, and
 /// `NiNode`'s vtable.
 fn master_frees(e: &mut Engine) {
-    e.register(0x00aa_1070, |e, a| {
-        log(e, 0x1070, a[0]);
-        ret(e.mem.alloc(a[0].max(4)))
+    allocator::install(e, |e, a| {
+        let size = allocator::size(e, a);
+        log(e, 0x1070, size);
+        ret(e.mem.alloc(size.max(4)))
     });
     e.register(0x00aa_10f0, logged_free::<0x10f0>);
     e.register(0x00aa_4060, logged_free::<0x4060>);
@@ -4957,18 +4960,40 @@ fn misc_018_setting_file_word() {
     })
     .run()
     .assert_same();
+    // 00c33090 runs: it maps the name's first letter (`MOVSX` at 00c330a6, less 0x53, bound 0x22 at
+    // 00c330b5) through its jump table at 00c330c5; a null name answers 9 and any other letter 9.
+    const NAMES: usize = SETTING_TYPE_LETTERS.len() + 1;
+    let indexes: Vec<u32> = (0..NAMES as u32).collect();
+    let indexes: &'static [u32] = indexes.leak();
     Diff::new(entry!(0x004f_8940, misc_018::fn_004f8940(Ptr<_>) -> u32))
         .family(&dispatch::DISPATCH)
-        .inputs(&[Input::Word])
-        .max_cases(16)
+        .inputs(&[Input::Of(indexes)])
         .setup(|e, case| {
-            e.register_double(0x00c3_3090, |_, a| a[0].into_ret());
             let this = e.mem.alloc(0x10);
-            e.mem.set_u32(this + 8, case.word(0));
+            let name = SETTING_TYPE_LETTERS
+                .get(case.word(0) as usize)
+                .map_or(0, |&letter| setting_name(e, letter));
+            e.mem.set_u32(this + 8, name);
             vec![this]
         })
         .run()
         .assert_same();
+}
+
+/// First letters of setting names, one per answer of 00c33090: 's' and 'S' (6), 'a' (8), 'b' (0),
+/// 'c' (1), 'f' (5), 'h' (2), 'i' (3), 'r' (7), 'u' (4); the default (9) through the table ('e',
+/// 'Z'), below its range (' ') and above it ('v').
+const SETTING_TYPE_LETTERS: &[u8] = b"SsabcfhirueZ v";
+/// Names that reach each `ReadSetting` type branch: 'i' (3) and 'f' (5) read the chunk data, 's' (6)
+/// reads a string, 'b' (0) reads nothing.
+const READ_SETTING_LETTERS: &[u8] = b"ifsb";
+
+/// A setting name in memory: its first letter, then the terminator.
+fn setting_name(e: &mut Engine, letter: u8) -> u32 {
+    let name = e.mem.alloc(2);
+    e.mem.set_u8(name, letter);
+    e.mem.set_u8(name + 1, 0);
+    name
 }
 
 /// `ReadSetting`: a file or none, the `DATA` chunk or another, each setting type.
@@ -4986,7 +5011,6 @@ fn misc_018_read_setting() {
             }
             .into_ret()
         });
-        e.register_double(0x00c3_3090, move |_, _| (kind % 8).into_ret());
         e.register_double(0x0047_27f0, |_, _| 1u32.into_ret());
         e.register_double(0x0040_1660, |_, _| 0x20u32.into_ret());
         e.register_double(0x0047_2890, |e, a| {
@@ -4998,16 +5022,18 @@ fn misc_018_read_setting() {
         if case.word(0) & 1 != 0 {
             e.mem.set_u32(this + 0x108, 0x5000);
         }
-        vec![this, e.mem.alloc(0xc)]
+        let setting = e.mem.alloc(0xc);
+        let name = setting_name(e, READ_SETTING_LETTERS[kind as usize]);
+        e.mem.set_u32(setting + 8, name);
+        vec![this, setting]
     };
     Diff::new(entry!(
         0x004f_8860,
         misc_018::game_setting_collection_read_setting(Ptr<_>, Ptr<_>) -> u8
     ))
     .family(&dispatch::DISPATCH)
-    .goes_by_address(&[0x0047_26b0, 0x0047_26f0])
-    .inputs(&[Input::Flag, Input::Flag, Input::Word])
-    .max_cases(32)
+    .goes_by_address(&[0x0040_1660, 0x0047_26b0, 0x0047_26f0])
+    .inputs(&[Input::Flag, Input::Flag, Input::Of(&[0, 1, 2, 3])])
     .setup(world)
     .run()
     .assert_same();
@@ -5481,3 +5507,6 @@ fn misc_018_int_seen_sections() {
     .run()
     .assert_same();
 }
+
+#[path = "typed_dispatch/runtime_objects.rs"]
+mod runtime_objects;

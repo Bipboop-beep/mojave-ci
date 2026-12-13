@@ -46,7 +46,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 const ALLOCATE: u32 = 0x00aa_3e40;
 const DEALLOCATE: u32 = 0x00aa_4060;
 const NI_FREE: u32 = 0x00aa_10f0;
-const ALLOCATE_BYTES: u32 = 0x00aa_1070;
 const PIXEL_DATA_SET_PALETTE: u32 = 0x00a7_6a60;
 const SEEK_ORIGIN: u32 = 0x010a_2484;
 /// The reader extensions.
@@ -596,7 +595,12 @@ pub fn colour_map(e: &mut Engine, this: Ptr, stream: Ptr) {
         let old = e.mem.u32(this + TGA_ROW_BUFFER);
         e.call(NI_FREE, &args![old]);
         let size = e.mem.u32(this + TGA_ROW_CAPACITY);
-        let block = e.call(ALLOCATE_BYTES, &args![size]).u32();
+        let block = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_1070,
+            crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(size))
+        ))
+        .u32();
         e.mem.set_u32(this + TGA_ROW_BUFFER, block);
     }
     let mut out = e.mem.u32(this + TGA_PALETTE);
@@ -880,7 +884,12 @@ pub fn tga_read_file(e: &mut Engine, this: Ptr, stream: Ptr, reuse: Ptr) -> Ptr 
             e.mem.set_u32(this + TGA_ROW_CAPACITY, row_size);
             e.call(NI_FREE, &args![old]);
             let size = e.mem.u32(this + TGA_ROW_CAPACITY);
-            let block = e.call(ALLOCATE_BYTES, &args![size]).u32();
+            let block = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00aa_1070,
+                crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(size))
+            ))
+            .u32();
             e.mem.set_u32(this + TGA_ROW_BUFFER, block);
         }
         let mut row = first_row(e, data);
@@ -1172,7 +1181,12 @@ pub fn bmp_read_file(e: &mut Engine, this: Ptr, stream: Ptr, reuse: Ptr) -> Ptr 
             let half = (width >> 1).wrapping_add(width & 1);
             let pad = if half & 3 == 0 { 0 } else { 4 - (half & 3) };
             let size = half.wrapping_add(pad);
-            let buffer = e.call(ALLOCATE_BYTES, &args![size]).u32();
+            let buffer = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00aa_1070,
+                crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(size))
+            ))
+            .u32();
             let row = if bottom_up {
                 let level_height = e.mem.u32(e.mem.u32(data + 0x58));
                 let row = level_height

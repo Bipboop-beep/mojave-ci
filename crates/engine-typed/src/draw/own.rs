@@ -505,10 +505,6 @@ pub(crate) fn return_reflection(e: &mut Engine) {
 /// `engine_core::real_threads`'s device functions); `D3DTS_WORLD`.
 const DEVICE_SET_INDICES: u32 = 0x1a0;
 const TRANSFORM_WORLD: u32 = 0x100;
-/// The staging block's allocate (`00aa1070`, `cdecl(size)`) and free (`00aa10f0`, `cdecl(block)`), the
-/// aligned allocate (`00aa10b0`, `cdecl(size, alignment)`) and free (`00aa1110`, `cdecl(block)`), the
-/// memory manager's allocate (`00aa3e40`, `thiscall(manager, size)`).
-const ALLOCATE: u32 = 0x00aa_1070;
 const FREE: u32 = 0x00aa_10f0;
 const ALLOCATE_ALIGNED: u32 = 0x00aa_10b0;
 const FREE_ALIGNED: u32 = 0x00aa_1110;
@@ -635,7 +631,12 @@ pub(crate) fn leave_staging(e: &mut Engine, manager: u32) {
 pub(crate) fn grow_staging(e: &mut Engine, manager: u32, size: u32) {
     let old = e.global::<u32>(manager.wrapping_add(STAGING_BLOCK));
     e.call(FREE, &args![old]);
-    let block = e.call(ALLOCATE, &args![size]).u32();
+    let block = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(size))
+    ))
+    .u32();
     e.set_global(manager.wrapping_add(STAGING_BLOCK), block);
     e.set_global(manager.wrapping_add(STAGING_CAPACITY), size);
 }

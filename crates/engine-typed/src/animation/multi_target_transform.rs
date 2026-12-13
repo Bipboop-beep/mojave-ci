@@ -53,7 +53,6 @@ const SLOT_SAVE_LINK_ID: u32 = 0x30;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
-const TABLE_ALLOCATE: u32 = 0x00aa_1070;
 const TABLE_FREE: u32 = 0x00aa_10f0;
 const MEMSET: u32 = 0x00ec_61c0;
 const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x0040_1050;
@@ -418,7 +417,12 @@ pub fn create_arrays(e: &mut Engine, this: Ptr, count: u16) {
             break;
         }
     }
-    let targets = e.call(TABLE_ALLOCATE, &args![count * 4]).u32();
+    let targets = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(count * 4))
+    ))
+    .u32();
     e.mem.set_u32(object.wrapping_add(TARGETS), targets);
     e.call(MEMSET, &args![targets, 0u32, count * 4]);
 }

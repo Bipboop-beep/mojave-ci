@@ -12,8 +12,6 @@ use crate::{crt, forms};
 const OPERATOR_NEW: u32 = 0x0040_1000;
 /// `operator delete(pointer)` (`cdecl`).
 const OPERATOR_DELETE: u32 = 0x0040_1030;
-/// `_CxxThrowException(object, throw_info)`.
-const CXX_THROW_EXCEPTION: u32 = 0x00ec_7894;
 /// `fabs` (`cdecl`, `double` argument and result in ST0).
 const FABS: u32 = 0x00ec_6cde;
 /// `exp` (`cdecl`, `double` argument and result in ST0).
@@ -146,7 +144,15 @@ fn throw_with_message(e: &mut Engine, message: u32, kind: RandomError) -> ! {
                     BUILD_ERROR_THROW_INFO
                 }
             };
-            e.call(CXX_THROW_EXCEPTION, &args![exception, throw_info]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ec_7894,
+                crate::dispatch::runtime_objects::cxx_throw_exception(
+                    e,
+                    crate::word_as(exception),
+                    crate::word_as(throw_info)
+                )
+            );
         });
     });
     unreachable!("__CxxThrowException does not return (00ec7894)")

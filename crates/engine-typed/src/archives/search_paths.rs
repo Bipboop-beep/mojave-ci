@@ -83,7 +83,6 @@ const DATA_PREFIX_LEN: u32 = 5;
 
 const SYSTEM_FILE_READ: u32 = 0x00af_ecd0;
 const SYSTEM_FILE_WRITE: u32 = 0x00af_ede0;
-const SYSTEM_FILE_SEEK: u32 = 0x00af_eef0;
 
 /// The word at `at` byte-swapped in place (`00ec3bad`).
 fn swap_word(e: &mut Engine, at: u32) {
@@ -482,7 +481,19 @@ pub fn system_file_do_write(e: &mut Engine, this: u32, a: u32, b: u32, c: u32, d
 /// `BSSystemFile::DoSeek` (`thiscall`, `RET 0x10`): `00afeef0` with the four words, its answer
 /// kept at +0.
 pub fn system_file_do_seek(e: &mut Engine, this: u32, a: u32, b: u32, c: u32, d: u32) -> u32 {
-    let answer = e.call(SYSTEM_FILE_SEEK, &args![this, a, b, c, d]).u32();
+    let answer = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00af_eef0,
+        crate::dispatch::runtime_objects::set_file_pointer_ex_update_set_file_pointer_ex(
+            e,
+            crate::word_as(this),
+            crate::word_as(a),
+            crate::word_as(b),
+            crate::word_as(c),
+            crate::word_as(d)
+        )
+    ))
+    .u32();
     keep(e, this, answer)
 }
 

@@ -106,7 +106,6 @@ const FLOAT_DATA_GUARANTEE_KEYS: u32 = 0x00a3_cc40;
 const FLOAT_DATA_GET_SEQUENCE_DATA: u32 = 0x00a3_ce20;
 const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const TABLE_ALLOCATE: u32 = 0x00aa_1070;
 const TABLE_FREE: u32 = 0x00aa_10f0;
 const MEMCPY: u32 = 0x00ec_44d0;
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
@@ -1176,7 +1175,12 @@ pub fn copy_members(e: &mut Engine, this: Ptr, destination: Ptr, cloning: Ptr) {
     copy_bit(e, 1);
     if e.mem.u32(at.wrapping_add(PARTIAL_LENGTHS)) != 0 {
         let bytes = path_key_count(e, at).wrapping_mul(4);
-        let copy = e.call(TABLE_ALLOCATE, &args![bytes]).u32();
+        let copy = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_1070,
+            crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bytes))
+        ))
+        .u32();
         e.mem.set_u32(to.wrapping_add(PARTIAL_LENGTHS), copy);
         let lengths = e.mem.u32(at.wrapping_add(PARTIAL_LENGTHS));
         e.call(MEMCPY, &args![copy, lengths, bytes]);

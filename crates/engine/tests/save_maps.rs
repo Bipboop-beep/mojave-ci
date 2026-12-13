@@ -11,6 +11,8 @@
 //!   queue has 37 buckets and hashes only the worldspace's id, so every exterior reference's look-up
 //!   walks every expired cell of its worldspace.
 
+#[path = "typed_lifecycle/allocator.rs"]
+mod allocator;
 use engine as _;
 use engine_core::prelude::*;
 use std::collections::{BTreeMap, HashMap};
@@ -29,7 +31,10 @@ fn ret(eax: u32) -> Ret {
 fn heap(e: &mut Engine) {
     e.register(0x0040_1000, |e, a| ret(e.mem.alloc(a[0].max(4))));
     e.register(0x0040_1030, |_, _| Ret::default());
-    e.register(0x00aa_1070, |e, a| ret(e.mem.alloc(a[0].max(4))));
+    allocator::install(e, |e, a| {
+        let size = allocator::size(e, a);
+        ret(e.mem.alloc(size.max(4)))
+    });
     e.register(0x00aa_10f0, |_, _| Ret::default());
 }
 

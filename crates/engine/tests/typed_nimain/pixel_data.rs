@@ -304,6 +304,7 @@ fn pixel_data_sized_constructor() {
         let this = e.mem.alloc(0x74);
         vec![this, c.word(0), c.word(1), format, c.word(3), c.word(4)]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -341,6 +342,7 @@ fn pixel_data_copy_constructor() {
         let this = e.mem.alloc(0x74);
         vec![this, source]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -429,6 +431,7 @@ fn pixel_data_load_binary() {
         e.mem.set_u32(this, vtable);
         vec![this, stream]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }

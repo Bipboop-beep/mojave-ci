@@ -27,8 +27,6 @@
 use super::{crt_a, glue, low_byte, mem, signed, string, threads, unsigned, FAMILY};
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// `_CxxThrowException` (`00ec7894`, stdcall: the object, the throw information).
-const CXX_THROW_EXCEPTION: u32 = 0x00ec_7894;
 /// `__CreateFrameInfo` (`00ec3f87`), `__FindAndUnlinkFrame` (`00ec3fda`),
 /// `__IsExceptionObjectToBeDestroyed` (`00ec3fb3`) and `_CallCatchBlock2` (`00ec402c`).
 const CREATE_FRAME_INFO: u32 = 0x00ec_3f87;
@@ -215,7 +213,15 @@ pub fn call_unexpected_catch(e: &mut Engine, ebp: u32) {
     let data = ptd(e);
     let spec = e.mem.u32(ebp.wrapping_add(8));
     e.mem.set_u32(data.wrapping_add(PTD_CUR_EXC_SPEC), spec);
-    e.call(CXX_THROW_EXCEPTION, &args![0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_7894,
+        crate::dispatch::runtime_objects::cxx_throw_exception(
+            e,
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    );
     panic!("00ece62d: _CxxThrowException returned");
 }
 
@@ -902,9 +908,14 @@ fn throw_bad_exception(e: &mut Engine, record: u32, exception: u32) {
         0x00ec_e2d2,
         super::misc4::bad_exception_from_text(e, exception, BAD_EXCEPTION_TEXT)
     );
-    e.call(
-        CXX_THROW_EXCEPTION,
-        &args![exception, BAD_EXCEPTION_THROW_INFO],
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_7894,
+        crate::dispatch::runtime_objects::cxx_throw_exception(
+            e,
+            crate::word_as(exception),
+            crate::word_as(BAD_EXCEPTION_THROW_INFO)
+        )
     );
     panic!("00eceb54: _CxxThrowException returned (std::bad_exception)");
 }

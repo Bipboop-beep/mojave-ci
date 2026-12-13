@@ -339,6 +339,7 @@ fn animation_flip_get_ctlr_id() {
         e.mem.set_u32(this + AFFECTED_MAP, case.word(1));
         vec![this]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }

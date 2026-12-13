@@ -309,6 +309,7 @@ fn add_appends_a_name_copy_and_the_controller() {
         let controller = if case.word(3) == 1 { counted(e, 1) } else { 0 };
         vec![t, name, controller]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -407,6 +408,7 @@ fn constructor_sets_up_arrays_and_copies_the_name() {
         };
         vec![t, name, case.word(1), case.word(2)]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }

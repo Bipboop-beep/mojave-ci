@@ -102,7 +102,7 @@ pub fn fn_00b43e70(e: &mut Engine, stream: u32, window_bits: i32, version: u32, 
     }
     e.mem.set_u32(state + 0x1c, bits as u32);
     e.mem.set_u32(state + 0x2c, 0);
-    fn_00b43db0(e, stream)
+    e.inline_helper().call(0x00b4_3db0, &args![stream]).i32()
 }
 
 // Translated from 00b43fe0 (decompiled, FalloutNV.exe 1.4.0.525)

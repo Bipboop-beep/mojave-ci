@@ -48,7 +48,6 @@ const SHAPE_COMBINE: u32 = 0x0062_8cc0;
 /// init and release (`006b3eb0`, `008454f0`) and the array release body (`0062a0b0`).
 const ARRAY_CAPACITY: u32 = 0x0062_a100;
 const ELEMENT_COPY: u32 = 0x0055_9a00;
-const BUCKETS_ALLOCATE: u32 = 0x00aa_1070;
 const BUCKETS_FREE: u32 = 0x00aa_10f0;
 const ARRAY_RELEASE_BODY: u32 = 0x0062_a0b0;
 
@@ -513,7 +512,12 @@ pub fn fn_00629ba0(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
     e.mem.set_u32(this.addr() + 4, hash_size);
     e.mem.set_u32(this.addr() + 0xc, 0);
     let bytes = hash_size.wrapping_mul(4);
-    let table = e.call(BUCKETS_ALLOCATE, &args![bytes]).u32();
+    let table = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bytes))
+    ))
+    .u32();
     e.mem.set_u32(this.addr() + 8, table);
     let clear_bytes = e.mem.u32(this.addr() + 4).wrapping_mul(4);
     typed_call!(

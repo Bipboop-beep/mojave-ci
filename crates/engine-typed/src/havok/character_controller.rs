@@ -1221,9 +1221,6 @@ fn root_of(e: &Engine, object: u32) -> u32 {
 const FLOAT_HUNDRED: u32 = 0x0101_6410;
 const THIRTY_ONE: u32 = 0x0103_5828;
 const FILTER_COUNTER: u32 = 0x011b_0808;
-/// Constructor of the shared object at `01267bb8` (`00cbc460`, `this` only) and its
-/// registration `00cbc4e0` (`(state, slot)`).
-const STATE_MANAGER_CONSTRUCT: u32 = 0x00cb_c460;
 /// Vtables of `bhkCharacterStateClimbing` and `bhkCharacterStateFlying` (RTTI).
 const VTABLE_STATE_CLIMBING: u32 = 0x010c_4944;
 const VTABLE_STATE_FLYING: u32 = 0x010c_496c;
@@ -1282,7 +1279,15 @@ pub fn fn_00c6da50(e: &mut Engine, this: Ptr, with_states: u8) -> Ptr {
     if with_states != 0 {
         if e.global::<u32>(STATIC_REFERENCED_OBJECT) == 0 {
             let block = havok_new(e, 0x34);
-            let manager = e.call(STATE_MANAGER_CONSTRUCT, &args![block]).u32();
+            let manager = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00cb_c460,
+                crate::dispatch::runtime_objects::hkp_character_state_manager_destruct(
+                    e,
+                    crate::word_as(block)
+                )
+            ))
+            .u32();
             e.set_global(STATIC_REFERENCED_OBJECT, manager);
             const SHORT_STATE: u16 = 8;
             const EXTENDED_STATE: u16 = SHORT_STATE + 4;
@@ -1828,8 +1833,6 @@ const RING_X: u32 = 0x011b_0154;
 const RING_Y: u32 = 0x011b_0174;
 /// `double` 0.1.
 const TENTH: u32 = 0x0101_ffa0;
-/// Builds a shape from an `hkArray` of vertices (`00cd7f50`, cdecl, one argument).
-const SHAPE_FROM_VERTICES: u32 = 0x00cd_7f50;
 
 /// `point` times the inverse scale (the x87 order: `x*k`, `y*k`, `k*z`), `w` 0.
 fn scaled_point(e: &Engine, point: u32) -> [f32; 4] {
@@ -1908,7 +1911,12 @@ pub fn fn_00c70de0(e: &mut Engine, upper: Ptr, lower: Ptr, radius: f32, height: 
         }
         top[2] = crate::native::to_float(top[2] as f64 + half_radius);
         push_vector(e, array, top);
-        let shape = e.call(SHAPE_FROM_VERTICES, &args![array]).u32();
+        let shape = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00cd_7f50,
+            crate::dispatch::runtime_objects::update_compute_planes(e, crate::word_as(array))
+        ))
+        .u32();
         let router = typed_call!(FAMILY, 0x00c8_5750, super::agents::memory_router(e));
         let allocator = e.mem.u32(router.wrapping_add(0x10));
         e.mem.set_u32(array + 4, 0);

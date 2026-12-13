@@ -525,6 +525,7 @@ fn parse_settings_and_textures() {
             vec![at, file]
         })
         .goes_by_address(&[0x00ec_78e0])
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }
@@ -699,6 +700,7 @@ fn compute_builds_levels_for_blades_and_cross_sections() {
             e.mem.set_u32(at + 0x78, 0);
             vec![at, g, 0]
         })
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }
@@ -1327,6 +1329,7 @@ fn insert_guide_copies_handles_each_tail_length() {
         vec![at, proxy, first + index * 0x38, count, value]
     })
     .expect_stops(|c| c.word(0) == 6)
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }
@@ -1432,6 +1435,7 @@ fn reserve_textures_resets_all_storage_words() {
             vec![block(e, 0x18, &[0, 0, 0, 111, 222, 333]), c.word(0)]
         })
         .expect_stops(|c| c.word(0) == 0x05d1_745e)
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }

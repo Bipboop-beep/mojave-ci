@@ -35,7 +35,6 @@ const LOCALE_INIT: u32 = 0x00ec_36a6;
 const BAD_CAST_CTOR: u32 = 0x00ec_79c4;
 const MESSAGE_BAD_CAST: u32 = 0x010a_31b4;
 const BAD_CAST_THROW_INFO: u32 = 0x0116_cdb8;
-const CXX_THROW_EXCEPTION: u32 = 0x00ec_7894;
 /// `_invalid_parameter_noinfo` (no words) and `memcpy_s` (cdecl: destination, size, source,
 /// count).
 const INVALID_PARAMETER: u32 = 0x00ec_7c56;
@@ -55,8 +54,6 @@ const CRT_FSETPOS: u32 = 0x00ec_d7a3;
 const CRT_SETVBUF: u32 = 0x00ec_d7e8;
 const CRT_FFLUSH: u32 = 0x00ec_da70;
 const CRT_FCLOSE: u32 = 0x00ec_9907;
-/// `_Fiopen(name, mode, protection)` (cdecl).
-const FIOPEN: u32 = 0x00ec_33da;
 /// The string helpers (thiscall): the tidy (`(0, 0)` on a new string, `(1, 0)` to destroy one),
 /// the part assignment (source, offset, count), the erase (offset, count), the fill append
 /// (count, character) and the reserve (`00ad0360`: count, character).
@@ -1057,7 +1054,17 @@ pub fn filebuf_open(e: &mut Engine, this: Ptr, name: u32, mode: u32, protection:
     if field(e, this.addr(), FILE) != 0 {
         return Ptr::new(0);
     }
-    let file = e.call(FIOPEN, &args![name, mode, protection]).u32();
+    let file = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_33da,
+        crate::dispatch::runtime_objects::fiopen(
+            e,
+            crate::word_as(name),
+            crate::word_as(mode),
+            crate::word_as(protection)
+        )
+    ))
+    .u32();
     if file == 0 {
         return Ptr::new(0);
     }
@@ -1703,7 +1710,15 @@ fn use_facet(
                 let failed = getcat(e, cached_at, locale.addr()) == EOF;
                 if failed {
                     e.call(BAD_CAST_CTOR, &args![bad_cast, MESSAGE_BAD_CAST]);
-                    e.call(CXX_THROW_EXCEPTION, &args![bad_cast, BAD_CAST_THROW_INFO]);
+                    engine_core::typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00ec_7894,
+                        crate::dispatch::runtime_objects::cxx_throw_exception(
+                            e,
+                            crate::word_as(bad_cast),
+                            crate::word_as(BAD_CAST_THROW_INFO)
+                        )
+                    );
                 }
                 if !(failed && after_throw_returns) {
                     let made = e.mem.u32(cached_at);

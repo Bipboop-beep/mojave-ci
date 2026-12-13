@@ -37,7 +37,6 @@ const GET_MENU_BY_CLASS: u32 = 0x00a0_9030;
 /// `BSTimer::Enable` / `BSTimer::Disable`.
 const TIMER_ENABLE: u32 = 0x00aa_5040;
 const TIMER_DISABLE: u32 = 0x00aa_50a0;
-const CONTROLS_CLEAR_KEYSTROKES: u32 = 0x00a2_37b0;
 const CONTROLS_POLL: u32 = 0x00a2_3010;
 const CONTROLS_CLEAR_USER_ACTIONS: u32 = 0x00a2_53d0;
 
@@ -1034,11 +1033,20 @@ pub fn main_set_active(e: &mut Engine, this: Ptr, active: u8) {
         crate::interface::fields::controls_get_instance(e)
     ) != 0
     {
-        for method in [
-            CONTROLS_CLEAR_KEYSTROKES,
-            CONTROLS_POLL,
-            CONTROLS_CLEAR_USER_ACTIONS,
-        ] {
+        let controls = typed_call!(
+            crate::interface::FAMILY,
+            0x007f_df30,
+            crate::interface::fields::controls_get_instance(e)
+        );
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a2_37b0,
+            crate::dispatch::runtime_objects::controls_clear_keystrokes(
+                e,
+                crate::word_as(controls)
+            )
+        );
+        for method in [CONTROLS_POLL, CONTROLS_CLEAR_USER_ACTIONS] {
             let controls = typed_call!(
                 crate::interface::FAMILY,
                 0x007f_df30,

@@ -213,7 +213,6 @@ pub(super) fn manager_world(e: &mut Engine) {
             (0x0082_f1f0, 1),
         ],
     );
-    stand_in(e, 0x00aa_1070, 1, |e, a| dirty(e, a[0]).into_ret());
 }
 
 /// A manager of `dirty` words without a model map, made the singleton.
@@ -935,7 +934,7 @@ fn manager_construct_model_map() {
             .inputs(&[Input::Of(&[0x25, 1, 0, 3])])
             .setup(|e, case| {
                 manager_world(e);
-                stand_in(e, 0x00aa_1070, 1, |e, a| dirty(e, a[0] + 8).into_ret());
+                crate::ni_allocate(e, |e, size| dirty(e, size + 8).into_ret());
                 vec![dirty(e, 0x10), case.word(0)]
             })
     };

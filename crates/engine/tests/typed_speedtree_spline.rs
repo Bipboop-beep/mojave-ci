@@ -215,6 +215,11 @@ fn random_world(e: &mut Engine) {
     ] {
         e.mem.set_cstr(address, message.as_bytes());
     }
+    // `_CxxThrowException`'s `RaiseException` (`call [0xfdf154]` at `00ec78d6`): the throw
+    // information is the third argument word.
+    e.register(0x00fd_f154, |e, a| {
+        panic!("SpeedTree threw {:08x}", e.mem.u32(a[3] + 8))
+    });
     e.register(0x00ec_78e0, |_, a| ret(a[0]));
     e.register(0x0065_f7a0, |e, a| ret(e.mem.alloc(a[1])));
     e.register(0x0064_df10, |e, a| delete(e, &a[1..]));
@@ -223,7 +228,6 @@ fn random_world(e: &mut Engine) {
         e.mem.write(a[0], &bytes);
         ret(a[0])
     });
-    e.register(0x00ec_7894, |_, a| panic!("SpeedTree threw {:08x}", a[1]));
 }
 
 fn scripted_samples(e: &mut Engine, samples: [f32; 6]) {
@@ -279,6 +283,7 @@ fn next_replaces_the_selected_slot_or_throws_without_a_seed() {
             args![0u32].to_vec()
         })
         .expect_stops(|c| c.word(0) == 0)
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }
@@ -296,6 +301,7 @@ fn seed_fills_every_shuffle_slot_and_rejects_out_of_range_values() {
         })
         .expect_stops(|c| c.f64(0) <= 0.0 || c.f64(0) >= 1.0)
         .max_calls(600)
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b4_35f0, random::random_set_long(i32)))
@@ -333,6 +339,7 @@ fn distribution_build_walks_the_density_at_the_threads_precision() {
     })
     .expect_stops(|c| !(50..60).contains(&c.word(0)))
     .max_cases(48)
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }
@@ -716,6 +723,7 @@ fn random_destructor_load_and_empty_index_check() {
             args![0u32, 1u32, 2u32, 3u32].to_vec()
         })
         .expect_stops(|_| true)
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b4_3480, random::fn_00b43480(u32)))
@@ -1524,6 +1532,7 @@ fn vector_insert_moves_the_tail_or_reallocates_using_the_growth_rule() {
         args![vector, e.mem.u32(vector), first + at * 0x18, count, value].to_vec()
     })
     .expect_stops(|c| c.word(0) == 7)
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }
@@ -1843,6 +1852,7 @@ fn map_allocation_initializes_nodes_and_proxies() {
         .inputs(inputs)
         .setup(setup(false))
         .expect_stops(|c| c.word(0) == u32::MAX)
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b3_b9d0, spline::fn_00b3b9d0(Ptr, u32) -> u32))
@@ -1851,6 +1861,7 @@ fn map_allocation_initializes_nodes_and_proxies() {
         .inputs(inputs)
         .setup(setup(true))
         .expect_stops(|c| c.word(0) == u32::MAX)
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }
@@ -1959,6 +1970,7 @@ fn map_insert_rebalances_left_right_and_double_rotations() {
             .to_vec()
         })
         .expect_stops(|c| c.word(0) == 7)
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 
@@ -2110,6 +2122,7 @@ fn map_erase_covers_sentinel_interior_leaf_and_range_paths() {
         })
         .expect_stops(|c| c.word(0) == 15)
         .max_cases(192)
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b3_bb90, spline::fn_00b3bb90(Ptr, Ptr, u32, u32, u32, u32) -> Ptr))

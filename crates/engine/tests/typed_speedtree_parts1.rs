@@ -1031,6 +1031,7 @@ fn geometry_storage_allocate_elements() {
     Diff::new(entry!(0x00b2_e4a0, geometry_storage::allocate_elements(u32, u32) -> u32))
         .goes_by_address(LOCKFREE_HELPERS)
         .parts(0x00b2_e4a0, false)
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }
@@ -1265,6 +1266,7 @@ fn branchinfo_parse() {
         .goes_by_address(LOCKFREE_HELPERS)
         .parts(0x00b3_f8e0, false)
         .goes_by_address(&[0x00ec_78e0])
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }
@@ -1335,6 +1337,7 @@ fn basic_vectors_buy_ints() {
     .goes_by_address(LOCKFREE_HELPERS)
     .parts(0x00b0_e730, false)
     .goes_by_address(&[0x00ec_78e0])
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }
@@ -1372,6 +1375,7 @@ fn basic_vectors_buy_structs() {
     .goes_by_address(LOCKFREE_HELPERS)
     .parts(0x00b0_e9c0, false)
     .goes_by_address(&[0x00ec_78e0])
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }
@@ -1574,6 +1578,7 @@ fn billboardleaf_parse() {
     .goes_by_address(LOCKFREE_HELPERS)
     .parts(0x00b4_05c0, false)
     .goes_by_address(&[0x00ec_78e0])
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }
@@ -1611,6 +1616,7 @@ fn texture_vectors_insert() {
     .goes_by_address(LOCKFREE_HELPERS)
     .parts(0x00b3_dbd0, false)
     .goes_by_address(&[0x00ec_78e0])
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }
@@ -1695,6 +1701,7 @@ fn flare_vectors_insert_flares() {
     .goes_by_address(LOCKFREE_HELPERS)
     .parts(0x00b1_57e0, false)
     .goes_by_address(&[0x00ec_78e0])
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }
@@ -1708,6 +1715,7 @@ fn flare_vectors_insert_words() {
     .goes_by_address(LOCKFREE_HELPERS)
     .parts(0x00b1_6070, false)
     .goes_by_address(&[0x00ec_78e0])
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }

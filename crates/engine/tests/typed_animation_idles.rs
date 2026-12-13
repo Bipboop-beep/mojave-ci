@@ -5,7 +5,8 @@
 //! The idles share one world: the `BSSimpleList` node pool their lists draw nodes from (the free
 //! list at `011c5f58` behind the spin lock `011c5f80`, its import calls stood in and its free
 //! nodes prefilled, so a test that stays within them never grows the pool), the bucket arrays'
-//! allocator (`00aa1070` and `00aa10f0`, stood in with fresh dirty blocks) and the memory
+//! allocator (`00aa1070`, which runs, through the Gamebryo allocator's slot, and `00aa10f0`, stood
+//! in with fresh dirty blocks) and the memory
 //! manager's free (`00aa4060`, a no-op; its getter `00401020` the typed `operator delete` does in
 //! place). The maps' vtables are copied from the executable's (`0101ded0`, `0101def0`), so the
 //! hash (`0049c4c0`, the key mod the bucket count), the key compare (`00691e50`), the no-op clear
@@ -16,6 +17,8 @@
 //! What stands in beyond the world: the work the functions hand on, listed by each module below.
 //! Floats compare bit for bit.
 
+#[path = "typed_lifecycle/allocator.rs"]
+mod allocator;
 use engine as _;
 #[path = "typed_anim_group/sequence.rs"]
 mod group_data;
@@ -46,8 +49,7 @@ pub const GET_CURRENT_THREAD_ID: u32 = 0x00fd_f1d0;
 pub const INTERLOCKED_COMPARE_EXCHANGE: u32 = 0x00fd_f1bc;
 /// The dirty word the stand-ins fill fresh blocks with.
 pub const DIRTY: u32 = 0x5a5a_5a5a;
-/// The bucket arrays' allocator and release.
-pub const ARRAY_ALLOC: u32 = 0x00aa_1070;
+/// The bucket arrays' release.
 pub const ARRAY_FREE: u32 = 0x00aa_10f0;
 /// The memory manager's allocate and free (`operator new` and `operator delete` free through
 /// them; the getter `00401020` runs as itself, and the typed side does it in place).
@@ -127,7 +129,10 @@ pub fn world(e: &mut Engine) {
     e.map(LOG, 0x4000);
     e.map(0x011c_5000, 0x1000);
     pool(e, 12);
-    e.register(ARRAY_ALLOC, |e, a| ret(dirty(e, a[0])));
+    allocator::install(e, |e, a| {
+        let size = allocator::size(e, a);
+        ret(dirty(e, size))
+    });
     e.register(ARRAY_FREE, |_, _| ret(0));
     e.register(ALLOCATE, |e, a| ret(dirty(e, a[1].clamp(4, 0x400))));
     e.register(DEALLOCATE, |_, _| ret(0));

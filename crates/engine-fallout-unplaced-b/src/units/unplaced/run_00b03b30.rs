@@ -182,7 +182,7 @@ pub fn fn_00b03b30(e: &mut Engine, this: Ptr) {
         }
         let member = e.mem.u32(base + 0x4c);
         if member != 0 {
-            fn_00b04420(e, Ptr::new(member));
+            e.inline_helper().call(0x00b0_4420, &args![member]);
             if folded_flag() {
                 deallocate(e, member);
             }

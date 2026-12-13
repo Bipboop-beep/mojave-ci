@@ -247,7 +247,12 @@ fn component_map_base_construct(e: &mut Engine, this: Ptr, hash_size: u32, vtabl
     e.mem.set_u32(this.addr().wrapping_add(STEP), hash_size);
     e.mem.set_u32(this.addr().wrapping_add(STEP_2), 0);
     let bytes = hash_size.wrapping_shl(STEP_3);
-    let table = e.call(0x00aa_1070, &args![bytes]).u32();
+    let table = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bytes))
+    ))
+    .u32();
     e.mem.set_u32(this.addr().wrapping_add(STEP_4), table);
     let bytes = e
         .mem
@@ -355,7 +360,12 @@ fn component_construct_pointer_map_base(e: &mut Engine, this: u32, size: u32, vt
     e.mem.set_u32(this + FIELD_4, size);
     e.mem.set_u32(this + FIELD_C, 0);
     let bytes = e.mem.u32(this + FIELD_4) << SHIFT;
-    let buckets = e.call(0x00aa_1070, &args![bytes]).u32();
+    let buckets = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bytes))
+    ))
+    .u32();
     e.mem.set_u32(this + FIELD_8, buckets);
     let bytes = e.mem.u32(this + FIELD_4) << SHIFT;
     let buckets = e.mem.u32(this + FIELD_8);
@@ -525,7 +535,12 @@ fn component_construct_map_base(e: &mut Engine, this: Ptr, vtable: u32, hash_siz
         .set_u32(this.byte_add(M_UI_HASH_SIZE).addr(), hash_size);
     e.mem.set_u32(this.byte_add(M_UI_COUNT).addr(), 0);
     let bytes = hash_size.wrapping_mul(STRIDE);
-    let table = e.call(0x00aa_1070, &args![bytes]).u32();
+    let table = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bytes))
+    ))
+    .u32();
     e.mem.set_u32(this.byte_add(M_PPK_HASH_TABLE).addr(), table);
     let size = e
         .mem
@@ -701,7 +716,12 @@ fn component_map_base_construct_2(e: &mut Engine, this: Ptr, buckets: u32, vtabl
     e.mem.set_u32(this.addr(), vtable);
     e.mem.set_u32(this.byte_add(M_UI_HASH_SIZE).addr(), buckets);
     e.mem.set_u32(this.byte_add(M_UI_COUNT).addr(), 0);
-    let table = e.call(0x00aa_1070, &args![buckets << SHIFT]).u32();
+    let table = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(buckets << SHIFT))
+    ))
+    .u32();
     e.mem.set_u32(this.byte_add(M_PPK_HASH_TABLE).addr(), table);
     let table = e.mem.u32(this.byte_add(M_PPK_HASH_TABLE).addr());
     engine_core::typed_call!(

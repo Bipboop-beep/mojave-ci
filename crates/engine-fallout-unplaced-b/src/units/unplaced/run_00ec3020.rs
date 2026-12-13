@@ -696,7 +696,9 @@ pub fn fiopen(e: &mut Engine, name: Ptr, mode: u32, protection: u32) -> u32 {
         if failed != 0 {
             return 0;
         }
-        fiopen_wide(e, buffer, mode, protection)
+        e.inline_helper()
+            .call(0x00ec_3322, &args![buffer, mode, protection])
+            .u32()
     })
 }
 

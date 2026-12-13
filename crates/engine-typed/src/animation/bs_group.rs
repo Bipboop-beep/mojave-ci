@@ -15,16 +15,13 @@ use crate::{ai, crt, game_update};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::{control_word, x87_add, x87_div, x87_m32, x87_mul, x87_sub};
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 /// The `BSAnimGroupSequence` vtable (`0101de3c`), its run-time type (`011c7d74`) and size
 /// (0x78).
 const VTABLE_ANIM_GROUP_SEQUENCE: u32 = 0x0101_de3c;
 const RTTI_ANIM_GROUP_SEQUENCE: u32 = 0x011c_7d74;
 const ANIM_GROUP_SEQUENCE_SIZE: u32 = 0x78;
-/// The `NiControllerSequence` base constructor (`00a316a0`), the sequence destruct
-/// (`004eeb00`) and the counted pointer init (`00633c90`).
-const SEQUENCE_BASE_CONSTRUCT: u32 = 0x00a3_16a0;
 const ZERO_VECTOR: u32 = 0x011f_426c;
 /// The time scale object (`011f6394`) and the double constant 1000.0 (`01017b70`).
 const TIME_SCALE_OBJECT: u32 = 0x011f_6394;
@@ -42,7 +39,11 @@ const SETTING_DESTRUCTOR: u32 = 0x00fc_8470;
 /// an empty `spAnimGroup` (+0x74). Returns `this`. The compiler's exception frame is not
 /// translated.
 pub fn fn_0049baa0(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(SEQUENCE_BASE_CONSTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a3_16a0,
+        crate::dispatch::runtime_objects::ni_object_construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), VTABLE_ANIM_GROUP_SEQUENCE);
     typed_call!(
         FAMILY,

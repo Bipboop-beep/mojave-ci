@@ -771,6 +771,7 @@ fn transform_interp_create_object() {
         vec![]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a3_fa30])
     .run()
     .assert_same();
 }
@@ -832,6 +833,7 @@ fn transform_interp_create_clone() {
         vec![this, 0x77]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a3_fa30])
     .run()
     .assert_same();
 }

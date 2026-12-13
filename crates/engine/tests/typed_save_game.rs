@@ -359,6 +359,7 @@ fn game_0084b650() {
             let this = e.mem.alloc(0x40);
             vec![this, (c.word(0) & 7) + 1]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -376,6 +377,7 @@ fn game_0084b750() {
             let this = e.mem.alloc(0x40);
             vec![this, (c.word(0) & 7) + 1]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }

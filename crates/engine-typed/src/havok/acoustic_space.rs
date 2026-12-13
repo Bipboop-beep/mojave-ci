@@ -35,9 +35,6 @@ const CLEAR_ACOUSTIC_SPACE: u32 = 0x0082_eb70;
 const ADD_PATH_CALLEE: u32 = 0x0082_eae0;
 /// Map `RemoveAll` (`00438af0`).
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
-/// `005545f0`: the listener's base destructor.
-/// `00aa1070` / `00aa10f0`: the game's allocate and free of a block.
-const ALLOCATE: u32 = 0x00aa_1070;
 const FREE_BLOCK: u32 = 0x00aa_10f0;
 
 // Typed from 0061f5a0
@@ -382,7 +379,12 @@ pub fn map_base_construct(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
     e.mem.set_u32(this.addr().wrapping_add(4), hash_size);
     e.mem.set_u32(this.addr().wrapping_add(0xc), 0);
     let bytes = e.mem.u32(this.addr().wrapping_add(4)) << 2;
-    let table = e.call(ALLOCATE, &args![bytes]).u32();
+    let table = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bytes))
+    ))
+    .u32();
     e.mem.set_u32(this.addr().wrapping_add(8), table);
     // The size and the table are both reloaded after the allocation.
     let clear_bytes = e.mem.u32(this.addr().wrapping_add(4)) << 2;

@@ -645,6 +645,7 @@ fn system_file_wrappers() {
     .family(&archives::ARCHIVES)
     .inputs(&[Input::Of(SEEDS)])
     .setup(wrapper_setup)
+    .goes_by_address(&[0x00af_eef0])
     .run()
     .assert_same();
 }

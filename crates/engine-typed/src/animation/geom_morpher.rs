@@ -141,7 +141,6 @@ const NI_GET_VIEWER_STRING_UNSIGNED: u32 = 0x00a7_d510;
 const VIEWER_STRINGS_GROW: u32 = 0x0096_ad30;
 const VIEWER_STRINGS_SET_AT: u32 = 0x0096_ae90;
 const SPRINTF: u32 = 0x00ec_623a;
-const NI_ALLOC: u32 = 0x00aa_1070;
 const STRCPY_S: u32 = 0x00ec_65a6;
 /// The labels `"NumTargets"` and `"NumVertsPerTarget"` and the formats `"%d %s"` and
 /// `"%d %s = %0.2f"`.
@@ -1214,7 +1213,12 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
             }
             let length = word_of_length(e.mem.cstr(buffer).len());
             let size = length.wrapping_add(3);
-            let copy = e.call(NI_ALLOC, &args![size]).u32();
+            let copy = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00aa_1070,
+                crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(size))
+            ))
+            .u32();
             e.call(STRCPY_S, &args![copy, size, buffer]);
             set_at_grow(e, strings, copy);
             offset = offset.wrapping_add(MORPH_TARGET_SIZE);

@@ -743,7 +743,12 @@ pub fn bgsdestructibleobjectform_construct(e: &mut Engine, this: Ptr, size: u32)
     e.mem.set_u32(this.addr(), RECORD);
     e.mem.set_u32(this.addr() + FIELD_4, size);
     e.mem.set_u32(this.addr() + FIELD_C, 0);
-    let buckets = e.call(0x00aa_1070, &args![size << SHIFT]).u32();
+    let buckets = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(size << SHIFT))
+    ))
+    .u32();
     e.mem.set_u32(this.addr() + FIELD_8, buckets);
     let buckets = e.mem.u32(this.addr() + FIELD_8);
     let size = (e.mem.u32(this.addr() + FIELD_4)) << SHIFT;
@@ -1327,7 +1332,12 @@ pub fn construct_bucket_map(e: &mut Engine, this: Ptr, buckets: u32) -> Ptr {
     e.mem.set_u32(this.addr() + FIELD_4, buckets);
     e.mem.set_u32(this.addr() + FIELD_C, 0);
     let bytes = buckets.wrapping_shl(STEP);
-    let buffer = e.call(0x00aa_1070, &args![bytes]).u32();
+    let buffer = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bytes))
+    ))
+    .u32();
     e.mem.set_u32(this.addr() + FIELD_8, buffer);
     let bytes = (e.mem.u32(this.addr() + FIELD_4)).wrapping_shl(STEP);
     engine_core::typed_call!(
@@ -2573,7 +2583,12 @@ pub fn construct(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
     e.mem.set_u32(base + FIELD_4, size);
     e.mem.set_u32(base + FIELD_C, 0);
     let bytes = e.mem.u32(base + FIELD_4) << SHIFT;
-    let block = e.call(0x00aa_1070, &args![bytes]).u32();
+    let block = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bytes))
+    ))
+    .u32();
     e.mem.set_u32(base + FIELD_8, block);
     let bytes = e.mem.u32(base + FIELD_4) << SHIFT;
     let block = e.mem.u32(base + FIELD_8);
@@ -4475,7 +4490,12 @@ pub fn tesobjectdoor_construct(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
     e.mem.set_u32(map + FIELD_4, size);
     e.mem.set_u32(map + FIELD_C, 0);
     let bytes = e.mem.u32(map + FIELD_4) << SHIFT;
-    let buckets = e.call(0x00aa_1070, &args![bytes]).u32();
+    let buckets = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bytes))
+    ))
+    .u32();
     e.mem.set_u32(map + FIELD_8, buckets);
     let bytes = e.mem.u32(map + FIELD_4) << SHIFT;
     let buckets = e.mem.u32(map + FIELD_8);
@@ -7040,7 +7060,12 @@ pub fn construct_5(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
     e.mem.set_u32(base + MAP_HASH_SIZE, size);
     e.mem.set_u32(base + MAP_COUNT, 0);
     let bytes = e.mem.u32(base + MAP_HASH_SIZE) << SHIFT;
-    let table = e.call(0x00aa_1070, &args![bytes]).u32();
+    let table = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bytes))
+    ))
+    .u32();
     e.mem.set_u32(base + MAP_TABLE, table);
     let bytes = e.mem.u32(base + MAP_HASH_SIZE) << SHIFT;
     let table = e.mem.u32(base + MAP_TABLE);
@@ -8696,8 +8721,15 @@ pub fn ni_t_map_base_unsigned_char_bs_simple_list_load_form_header_p_is_keys_equ
 // Typed from 0096afc0
 pub fn allocate_words(e: &mut Engine, count: u32) -> Ptr {
     const STEP: u32 = 2;
-    e.call(0x00aa_1070, &args![count.wrapping_shl(STEP)])
-        .ptr::<()>()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(
+            e,
+            crate::word_as(count.wrapping_shl(STEP))
+        )
+    ))
+    .ptr::<()>()
 }
 
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {

@@ -49,7 +49,6 @@ const ITERATOR_TAG: u32 = 0x0065_e750;
 /// the message), `_CxxThrowException` (`00ec7894`: the object and its throw information) and
 /// `std::bad_alloc`'s throw information.
 const OPERATOR_NEW: u32 = 0x0040_1000;
-const CXX_THROW_EXCEPTION: u32 = 0x00ec_7894;
 const BAD_ALLOC_THROW_INFO: u32 = 0x0114_0ef8;
 /// The string from a C string (`0044a4c0`, `thiscall`), `std::length_error`'s constructor
 /// (`0044a2e0`, `thiscall`: the string), the text `vector<T> too long` and `std::length_error`'s
@@ -383,7 +382,15 @@ pub fn length_error(e: &mut Engine) {
         let (message, error) = (ebp - 0x50, ebp - 0x34);
         e.call(STRING_FROM_C, &args![message, VECTOR_TOO_LONG]);
         e.call(LENGTH_ERROR_CONSTRUCT, &args![error, message]);
-        e.call(CXX_THROW_EXCEPTION, &args![error, LENGTH_ERROR_THROW_INFO]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_7894,
+            crate::dispatch::runtime_objects::cxx_throw_exception(
+                e,
+                crate::word_as(error),
+                crate::word_as(LENGTH_ERROR_THROW_INFO)
+            )
+        );
     });
 }
 
@@ -614,7 +621,15 @@ pub fn allocate_six_elements(e: &mut Engine, count: u32, _hint: u32) -> u32 {
                 0x0044_d6c0,
                 crate::lockfree::library::bad_alloc_construct(e, exception, 0)
             );
-            e.call(CXX_THROW_EXCEPTION, &args![exception, BAD_ALLOC_THROW_INFO]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ec_7894,
+                crate::dispatch::runtime_objects::cxx_throw_exception(
+                    e,
+                    crate::word_as(exception),
+                    crate::word_as(BAD_ALLOC_THROW_INFO)
+                )
+            );
         });
     }
     e.call(OPERATOR_NEW, &args![count.wrapping_mul(6)]).u32()

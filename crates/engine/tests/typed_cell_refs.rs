@@ -14694,7 +14694,14 @@ fn xt_stand_ins(e: &mut Engine, map_step: bool) {
     if map_step {
         e.register(0x006b_7f20, xt_water_lookup);
     }
-    e.register(0x00aa_1070, |e, a| ret(junk(e, a[0].max(4))));
+    gamebryo_heap(
+        e,
+        |e, a| {
+            let size = e.mem.u32(a[1]);
+            ret(junk(e, size.max(4)))
+        },
+        |_, _| Ret::default(),
+    );
     e.register(0x0076_1540, xt_add_slot);
     // The reference counts' interlocked increment and decrement (the imports the dispatch family's
     // translations call).
@@ -21282,6 +21289,7 @@ fn p3_map_constructors() {
         p3_world(e);
         vec![junk(e, 0x20), case.word(0)]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -21305,6 +21313,7 @@ fn p3_map_constructors() {
     .goes_by_address(&[0x0040_3d30])
     .inputs(&[Input::Of(&[0, 1, 5])])
     .setup(p3_new_setup)
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
     Diff::new(entry!(

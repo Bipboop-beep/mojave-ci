@@ -125,7 +125,6 @@ const F64_2048: u32 = 0x0101_6968;
 
 // ---- Callees outside this unit --------------------------------------------
 
-const NI_ALLOCATE: u32 = 0x00aa_1070;
 const FORMAT_STRING: u32 = 0x0040_6d00;
 const LOG_MESSAGE: u32 = 0x005b_5e40;
 const RTTI_TES_FORM: u32 = 0x0118_3028;
@@ -2582,8 +2581,18 @@ pub fn tes_object_land_make_land_tri_strips(e: &mut Engine, this: u32, block: u8
             0x908u32
         )
     );
-    let lengths = e.call(NI_ALLOCATE, &args![2u32]).u32();
-    let indices = e.call(NI_ALLOCATE, &args![0x7fau32]).u32();
+    let lengths = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(2u32))
+    ))
+    .u32();
+    let indices = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(0x7fau32))
+    ))
+    .u32();
     e.mem.set_u16(lengths, 0x3fd);
     typed_call!(
         crate::crt::FAMILY,

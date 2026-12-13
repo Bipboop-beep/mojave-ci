@@ -192,6 +192,7 @@ fn table_object_build_and_library_create() {
                 e.register(MEMSET, |_, _| Ret::default());
                 vec![]
             })
+            .goes_by_address(&[0x00aa_1070])
             .run()
             .assert_same();
     }
@@ -495,6 +496,7 @@ fn pool_block_and_lines_data() {
             }
             vec![block, c.word(0)]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a8_a670, lifecycle::pool_block_free(Ptr)))
@@ -530,6 +532,7 @@ fn pool_block_and_lines_data() {
             if c.word(1) != 0 { 0x7777 } else { 0 },
         ]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
     Diff::new(entry!(0x00a8_a700, lifecycle::lines_data_create() -> Ptr))

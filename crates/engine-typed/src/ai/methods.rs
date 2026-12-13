@@ -3629,7 +3629,12 @@ pub fn combatcovermap_construct(e: &mut Engine, this: Ptr, hash_size: u32) -> Pt
     e.mem.set_u32(base + HASH_SIZE, hash_size);
     e.mem.set_u32(base + MAP_COUNT, 0);
     let bytes = e.mem.u32(base + HASH_SIZE) << SHIFT;
-    let table = e.call(0x00aa_1070, &args![bytes]).u32();
+    let table = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bytes))
+    ))
+    .u32();
     e.mem.set_u32(base + HASH_TABLE, table);
     let bytes = e.mem.u32(base + HASH_SIZE) << SHIFT;
     let table = e.mem.u32(base + HASH_TABLE);
@@ -3779,7 +3784,12 @@ pub fn combatmanager_construct(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr
     e.mem.set_u32(me.wrapping_add(STEP), hash_size);
     e.mem.set_u32(me.wrapping_add(STEP_2), 0);
     let bytes = e.mem.u32(me.wrapping_add(STEP)).wrapping_shl(STEP_3);
-    let buckets = e.call(0x00aa_1070, &args![bytes]).u32();
+    let buckets = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bytes))
+    ))
+    .u32();
     e.mem.set_u32(me.wrapping_add(STEP_4), buckets);
     let bytes = e.mem.u32(me.wrapping_add(STEP)).wrapping_shl(STEP_3);
     let buckets = e.mem.u32(me.wrapping_add(STEP_4));
@@ -4138,7 +4148,12 @@ pub fn combattargetmap_construct(e: &mut Engine, this: Ptr, hash_size: u32) -> P
     e.mem.set_u32(base + HASH_SIZE, hash_size);
     e.mem.set_u32(base + MAP_COUNT, 0);
     let bytes = e.mem.u32(base + HASH_SIZE) << SHIFT;
-    let table = e.call(0x00aa_1070, &args![bytes]).u32();
+    let table = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bytes))
+    ))
+    .u32();
     e.mem.set_u32(base + HASH_TABLE, table);
     let bytes = e.mem.u32(base + HASH_SIZE) << SHIFT;
     let table = e.mem.u32(base + HASH_TABLE);

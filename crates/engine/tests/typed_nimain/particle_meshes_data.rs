@@ -276,6 +276,7 @@ fn particle_meshes_data_destructor_body() {
         e.mem.set_u32(vtable + 4, 0x0330_0004);
         vec![this]
     })
+    .goes_by_address(&[0x00a9_6800])
     .run()
     .assert_same();
 }
@@ -428,6 +429,7 @@ fn particle_meshes_data_scalar_deleting_destructor() {
         let flags = c.word(0);
         vec![this, flags]
     })
+    .goes_by_address(&[0x00a9_6800])
     .run()
     .assert_same();
 }

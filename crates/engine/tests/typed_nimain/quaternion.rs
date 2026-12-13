@@ -173,6 +173,7 @@ fn quaternion_get_viewer_string() {
         }
         vec![q.addr(), name]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
