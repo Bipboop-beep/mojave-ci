@@ -1102,6 +1102,10 @@ fn full_mask_reuses_cache_or_fills_every_pixel_channel_before_creating_the_prope
                 a[0].into_ret()
             });
             initialized_random_generator(e);
+            // 00476b90 runs and divides the generator's word by the exe's 2^32 (00476bbc).
+            const TWO_POW_32: u32 = 0x0101_a6b8;
+            e.map(TWO_POW_32, 8);
+            e.mem.set_f64(TWO_POW_32, 4_294_967_296.0);
             e.register(0x0043_8170, |e, a| {
                 e.mem.set_u32(a[0], a[1]);
                 a[0].into_ret()

@@ -1153,6 +1153,7 @@ fn mobile_object_heading_and_looking_steps_round_once() {
             set_answer_f64(e, T_ANGLE, angle);
             vec![w.this, w.other]
         })
+        .goes_by_address(&[0x00ec_9010, 0x00ec_9130])
         .run()
         .assert_same();
     Diff::new(entry!(0x0093_1d30, mobile_object::turn_by(Ptr, f32)))

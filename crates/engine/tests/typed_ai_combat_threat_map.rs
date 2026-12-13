@@ -1264,6 +1264,7 @@ fn filtering_and_adding_threats() {
         };
         vec![map, reference, 0x4444, c.word(1)]
     })
+    .goes_by_address(&[0x0047_7900])
     .run()
     .assert_same();
 }

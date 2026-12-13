@@ -3420,6 +3420,7 @@ fn abd_apply_template() {
     .setup(|e, case| {
         apply_template_world(e, [case.word(0), case.word(1), case.word(2), case.word(3)])
     })
+    .goes_by_address(&[0x0046_2480])
     .run()
     .assert_same();
 }
@@ -3613,6 +3614,7 @@ fn abd_create_template_actor_base() {
         set_answer(e, 0x0046_5110, created);
         vec![form(e, 0x2a, 0, 0x600), 0x4321]
     })
+    .goes_by_address(&[0x0046_2480])
     .run()
     .assert_same();
 }
@@ -16187,6 +16189,10 @@ const TYPE_TES_GLOBAL: u32 = 0x0118_3ad4;
 /// +0 and whose byte order is at +0x299, and the two record swaps.
 fn cie_world(e: &mut Engine) {
     world(e);
+    // 0040e9c0 runs and compares with the exe's double 1.0 (0040e9d9).
+    const DOUBLE_ONE: u32 = 0x0101_2070;
+    e.map(DOUBLE_ONE, 8);
+    e.mem.set_f64(DOUBLE_ONE, 1.0);
     e.register(0x005a_6b10, |e, a| {
         for k in 0..3 {
             let w = e.mem.u32(a[0] + 4 * k);
