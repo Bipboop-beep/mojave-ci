@@ -1257,7 +1257,8 @@ pub fn hkp_vehicle_instance_init(e: &mut Engine, this: Ptr) {
     let mut index = 0u32;
     while (index as i32) < e.mem.i32(t + 0x4c) {
         let record = e.mem.u32(t + 0x48).wrapping_add(index.wrapping_mul(0xe0));
-        fn_00e370b0(e, Ptr::new(record));
+        e.inline_helper()
+            .call(0x00e3_70b0, &args![Ptr::<()>::new(record)]);
         index += 1;
     }
     let data = e.mem.u32(t + 0x1c);

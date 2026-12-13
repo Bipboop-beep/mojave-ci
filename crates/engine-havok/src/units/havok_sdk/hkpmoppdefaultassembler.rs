@@ -1314,7 +1314,7 @@ pub fn hkp_mopp_default_assembler_assemble_non_terminal_command(
     info: Ptr,
     rescale: Ptr,
 ) -> i32 {
-    fn_00e06b20(e, node);
+    e.inline_helper().call(0x00e0_6b20, &args![node]);
     let generator = e.mem.u32(this.addr() + 0x10);
     let start = e.mem.u32(generator + 0xc);
     let vector = Ptr::new(e.mem.u32(node.addr() + 0x60));
@@ -1566,7 +1566,7 @@ pub fn hkp_mopp_default_assembler_assemblesub_node(
         return result;
     }
     if e.mem.u8(node_addr + 4) != 0 {
-        fn_00e06b20(e, node);
+        e.inline_helper().call(0x00e0_6b20, &args![node]);
         let allowed = e.with_stack(4, |e, flag| {
             let flag: Ptr = e
                 .call(0x00e0_6af0, &engine_core::args![this, flag, node, info])
@@ -2452,7 +2452,7 @@ pub fn fn_00e090c0(e: &mut Engine, this: Ptr, settings: Ptr, generator: u32, thi
         store_lanes(e, at, lanes_op([factor; 4], direction, mul));
         e.mem.set_u32(at + 0x14, index);
     }
-    fn_00e07d60(e, this, settings);
+    e.inline_helper().call(0x00e0_7d60, &args![this, settings]);
     e.mem.set_u32(this_addr + 8, third);
     e.mem.set_u32(this_addr + 0x10, generator);
     e.mem.set_u32(this_addr + 0xc, 0);

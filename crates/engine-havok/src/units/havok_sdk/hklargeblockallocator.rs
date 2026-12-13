@@ -505,7 +505,10 @@ pub fn fn_00dd8350(e: &mut Engine, this: Ptr) -> u32 {
         loop {
             let root = word(e, slot);
             if root != 0 {
-                return fn_00dd8310(e, Ptr::new(root), top);
+                return e
+                    .inline_helper()
+                    .call(0x00dd_8310, &args![Ptr::<()>::new(root), top])
+                    .u32();
             }
             bin -= 1;
             slot = slot.wrapping_sub(4);

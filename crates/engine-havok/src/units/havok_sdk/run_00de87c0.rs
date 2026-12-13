@@ -247,7 +247,9 @@ pub fn fn_00de8c50(e: &mut Engine, this: Ptr, source: Ptr, tolerance: f32) -> u3
         let values = load(e, source.addr().wrapping_add(0x10 * row));
         store(e, this.addr().wrapping_add(0x10 * row), values);
     }
-    fn_00de8910(e, this, x87_quiet(tolerance))
+    e.inline_helper()
+        .call(0x00de_8910, &args![this, x87_quiet(tolerance)])
+        .u32()
 }
 
 // Translated from 00de8c90 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -332,7 +334,8 @@ pub fn fn_00de8da0(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr) {
 pub fn fn_00de8e50(e: &mut Engine, this: Ptr, other: Ptr) {
     e.with_stack(0x40, |e, frame| {
         let temporary = frame.addr();
-        fn_00de8da0(e, Ptr::new(temporary), this, other);
+        e.inline_helper()
+            .call(0x00de_8da0, &args![Ptr::<()>::new(temporary), this, other]);
         for row in 0..4u32 {
             let values = load(e, temporary + 0x10 * row);
             store(e, this.addr().wrapping_add(0x10 * row), values);

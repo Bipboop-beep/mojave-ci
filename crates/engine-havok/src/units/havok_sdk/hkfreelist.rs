@@ -64,10 +64,10 @@ pub fn hk_free_list_free_blocks(e: &mut Engine, this: Ptr, first: u32) -> u32 {
 pub fn fn_00dd7200(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     let blocks = e.mem.u32(base + 0xc);
-    hk_free_list_free_blocks(e, this, blocks);
+    e.inline_helper().call(0x00dd_71c0, &args![this, blocks]);
     let blocks = e.mem.u32(base + 0x10);
     e.mem.set_u32(base + 0xc, 0);
-    hk_free_list_free_blocks(e, this, blocks);
+    e.inline_helper().call(0x00dd_71c0, &args![this, blocks]);
     for offset in [0x10, 0x00, 0x14, 0x28, 0x2c, 0x20, 0x24, 0x08] {
         e.mem.set_u32(base + offset, 0);
     }

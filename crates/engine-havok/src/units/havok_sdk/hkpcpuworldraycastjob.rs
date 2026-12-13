@@ -637,12 +637,14 @@ fn cast_one_by_one(e: &mut Engine, job: u32, b: u32) {
             e.mem.set_u32(state + 0x14, ONE);
             e.mem.set_u8(state + 0x18, 0);
             let owner = e.mem.u32(job + 0x34);
-            fn_00df89b0(
-                e,
-                owner,
-                Ptr::new(ray),
-                Ptr::new(state),
-                Ptr::new(collector),
+            e.inline_helper().call(
+                0x00df_89b0,
+                &args![
+                    owner,
+                    Ptr::<()>::new(ray),
+                    Ptr::<()>::new(state),
+                    Ptr::<()>::new(collector)
+                ],
             );
             index += 1;
             ray += 0x40;
@@ -684,12 +686,14 @@ fn cast_one_by_one(e: &mut Engine, job: u32, b: u32) {
             e.mem.set_u32(state + 0x14, ONE);
             e.mem.set_u8(state + 0x18, 0);
             let owner = e.mem.u32(job + 0x34);
-            fn_00df89b0(
-                e,
-                owner,
-                Ptr::new(request),
-                Ptr::new(state),
-                Ptr::new(collector),
+            e.inline_helper().call(
+                0x00df_89b0,
+                &args![
+                    owner,
+                    Ptr::<()>::new(request),
+                    Ptr::<()>::new(state),
+                    Ptr::<()>::new(collector)
+                ],
             );
             let result = e.mem.u32(request + 0x38);
             e.mem.set_u32(results, result);

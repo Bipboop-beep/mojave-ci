@@ -1351,9 +1351,15 @@ pub fn fn_00d6ecb0(e: &mut Engine, atom: Ptr, info: Ptr, cursor: Ptr) {
         let second_scale = load_vec(e, atom + 0x30);
         let id = u32::from(e.mem.u16(atom + 0x12));
         let body_a = e.mem.u32(info + 0x30);
-        fn_00d71f90(e, Ptr::new(copy_a), Ptr::new(body_a));
+        e.inline_helper().call(
+            0x00d7_1f90,
+            &args![Ptr::<()>::new(copy_a), Ptr::<()>::new(body_a)],
+        );
         let body_b = e.mem.u32(info + 0x34);
-        fn_00d71f90(e, Ptr::new(copy_b), Ptr::new(body_b));
+        e.inline_helper().call(
+            0x00d7_1f90,
+            &args![Ptr::<()>::new(copy_b), Ptr::<()>::new(body_b)],
+        );
         let scaled_a = mul(load_vec(e, copy_a + 0x30), first_scale);
         store_vec(e, copy_a + 0x30, scaled_a);
         e.mem.set_u32(info_copy + 0x30, copy_a);
@@ -1598,9 +1604,15 @@ pub fn build_jacobian_from_center_of_mass_changer_modifier(
         let rotation_b = e.mem.u32(info + 0x3c);
         e.call(SET_ROTATED_DIR, &args![turned_b, rotation_b, atom + 0x30]);
         let body_a = e.mem.u32(info + 0x30);
-        fn_00d71f90(e, Ptr::new(copy_a), Ptr::new(body_a));
+        e.inline_helper().call(
+            0x00d7_1f90,
+            &args![Ptr::<()>::new(copy_a), Ptr::<()>::new(body_a)],
+        );
         let body_b = e.mem.u32(info + 0x34);
-        fn_00d71f90(e, Ptr::new(copy_b), Ptr::new(body_b));
+        e.inline_helper().call(
+            0x00d7_1f90,
+            &args![Ptr::<()>::new(copy_b), Ptr::<()>::new(body_b)],
+        );
         let position_a = add(load_vec(e, copy_a + 0x40), load_vec(e, turned_a));
         store_vec(e, copy_a + 0x40, position_a);
         let position_b = add(load_vec(e, copy_b + 0x40), load_vec(e, turned_b));
@@ -3030,9 +3042,15 @@ fn atom_body_scaling(e: &mut Engine, atom: u32, fp: u32, cursor: Ptr) {
     copy_vec(e, atom + 0x30, fp + 0x330);
     let (copy_a, copy_b) = (fp + 0x4b0, fp + 0x3b0);
     let body_a = e.mem.u32(fp + SCHEMA + 0x30);
-    fn_00d71f90(e, Ptr::new(copy_a), Ptr::new(body_a));
+    e.inline_helper().call(
+        0x00d7_1f90,
+        &args![Ptr::<()>::new(copy_a), Ptr::<()>::new(body_a)],
+    );
     let body_b = e.mem.u32(fp + SCHEMA + 0x34);
-    fn_00d71f90(e, Ptr::new(copy_b), Ptr::new(body_b));
+    e.inline_helper().call(
+        0x00d7_1f90,
+        &args![Ptr::<()>::new(copy_b), Ptr::<()>::new(body_b)],
+    );
     let scaled_a = mul(load_vec(e, copy_a + 0x30), load_vec(e, fp + 0x340));
     e.mem.set_u32(copy + 0x30, copy_a);
     store_vec(e, copy_a + 0x30, scaled_a);
@@ -3159,9 +3177,15 @@ fn atom_centre_of_mass(e: &mut Engine, atom: u32, fp: u32, cursor: Ptr) {
     e.call(SET_ROTATED_DIR, &args![turned_b, matrix_b, atom + 0x30]);
     let (copy_a, copy_b) = (fp + 0x4b0, fp + 0x3b0);
     let body_a = e.mem.u32(fp + SCHEMA + 0x30);
-    fn_00d71f90(e, Ptr::new(copy_a), Ptr::new(body_a));
+    e.inline_helper().call(
+        0x00d7_1f90,
+        &args![Ptr::<()>::new(copy_a), Ptr::<()>::new(body_a)],
+    );
     let body_b = e.mem.u32(fp + SCHEMA + 0x34);
-    fn_00d71f90(e, Ptr::new(copy_b), Ptr::new(body_b));
+    e.inline_helper().call(
+        0x00d7_1f90,
+        &args![Ptr::<()>::new(copy_b), Ptr::<()>::new(body_b)],
+    );
     let moved_a = add(load_vec(e, turned_a), load_vec(e, copy_a + 0x40));
     store_vec(e, copy_a + 0x40, moved_a);
     let moved_b = add(load_vec(e, turned_b), load_vec(e, copy_b + 0x40));
