@@ -1023,7 +1023,6 @@ fn grid_world(e: &mut Engine) -> u32 {
 
 /// The doubles a grid function's work is handed to.
 const GRID_DOUBLES: &[u32] = &[
-    0x0054_ca00,
     0x0047_0470,
     0x0045_c840,
     0x0045_c780,
@@ -1893,6 +1892,19 @@ fn fn_00454450_leaves_the_interior() {
     Diff::new(entry!(0x0045_4450, tes::fn_00454450(Ptr<tes::TES>, Ptr)))
         .family(&CELL_REFS)
         .translation_calls_plainly(&[0x0045_1cf0])
+        // `IsCellLoaded`, which the translation's cell under the position calls plainly once the
+        // grid has cells.
+        .translation_calls_plainly(&[0x0045_11e0])
+        // What the grid's cell reaches: `AddFurnitureToList`'s (`0054ca00`) lock and walk, and the
+        // model loader's count test's word at +0xa0 (`004fd400`).
+        .goes_by_address(&[
+            0x004f_d400,
+            0x0054_1ac0,
+            0x0054_1ae0,
+            0x0096_04f0,
+            0x0068_15c0,
+            0x0072_6070,
+        ])
         .goes_by_address(&[
             0x008d_8520,
             0x0055_9450,
@@ -1951,6 +1963,10 @@ fn fn_00454450_leaves_the_interior() {
             e.map(0x7000_0000, 0x1000);
             e.register(0x004f_d3e0, |_, _| ret(0x7200_0000));
             e.register(0x004ba490, |_, _| ret(0x7500_0000));
+            // The grid slot's cell, whose references the furniture list's walk (`0054ca00`, from
+            // 00459870 with no test for a null cell) reads: none.
+            let cell = e.mem.alloc(0x100);
+            e.mem.set_u32(0x7500_0000, cell);
             e.register(0x005f_36f0, |_, _| ret(0));
             e.register(0x0045_1530, |_, _| ret(0));
             e.register(0x0070_ec90, |_, _| ret(0x5a00_0000));

@@ -2565,6 +2565,8 @@ fn process_lists_p2_publish_calendar() {
         ])
         .goes_by_address(&[0x005d_43c0])
         .goes_by_address(&[0x0046_1580])
+        // `SetAnimation`'s (`00572e50`) extra list's animation and its set.
+        .goes_by_address(&[0x0041_8220, 0x0041_8c40])
         .inputs(&[Input::Of(&SEEDS[..16])])
         .setup(|e, case| {
             let lists = world(e, case.word(0));
@@ -4724,6 +4726,8 @@ fn process_lists_p3_resting_and_flush() {
     ))
     .common()
     .goes_by_address(&[0x0043_d4d0, 0x0055_b980, 0x008d_6f30])
+    // The task pointer's store (`00528cb0`) that `HasQueuedReference` makes.
+    .goes_by_address(&[0x0052_8cb0])
     .inputs(&[Input::Of(&SEEDS[..8]), Input::Flag, Input::Flag])
     .setup(|e, case| {
         let lists = world(e, case.word(0));
@@ -4737,8 +4741,23 @@ fn process_lists_p3_resting_and_flush() {
             log_words(e, 0x101, a);
             ret(if a[0] == 0 { 0 } else { e.mem.u32(a[0] + 0x40) })
         });
-        e.register(0x0044_5750, |e, a| {
-            log_words(e, 0x103, a);
+        // `HasQueuedReference` (`00445750`) runs on the model loader: its queued map's `Find`
+        // (slot 8, at 004457a2) logs the reference and answers. Its other words are the map and
+        // the task pointer on the stack.
+        const MODEL_LOADER: u32 = 0x011c_3b3c;
+        const FIND: u32 = 0x00ff_3020;
+        const FIND_SLOT: u32 = 8;
+        const QUEUED_MAP: u32 = 8;
+        let map_vtable = e.mem.alloc(FIND_SLOT + 4);
+        e.mem.set_u32(map_vtable + FIND_SLOT, FIND);
+        let queued = e.mem.alloc(4);
+        e.mem.set_u32(queued, map_vtable);
+        let loader = e.mem.alloc(QUEUED_MAP + 4);
+        e.mem.set_u32(loader + QUEUED_MAP, queued);
+        map(e, MODEL_LOADER);
+        e.set_global(MODEL_LOADER, loader);
+        e.register(FIND, |e, a| {
+            log(e, 0x103, a[1]);
             ret(u32::from(a[1] & 1 == 0))
         });
         e.register(0x0054_8230, |e, a| {

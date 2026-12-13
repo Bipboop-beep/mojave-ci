@@ -9,6 +9,9 @@
 //! is a mapped page of words the stand-ins answer from: a `fn` item can't capture the setup's
 //! allocations, so the setup writes what they should answer there.
 
+#[path = "typed_ai/locks.rs"]
+mod locks;
+
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -1248,6 +1251,15 @@ fn tes_init_models_to_load_walks_the_grid() {
         0x00ad_8780,
         0x00af_f100,
     ])
+    // `LoadCell`'s (`00585b30`) scope and its walk of the world space's files.
+    .goes_by_address(&[
+        0x0040_4eb0,
+        0x0040_4ee0,
+        0x0046_0140,
+        0x0048_4e60,
+        0x0068_15c0,
+        0x0072_6070,
+    ])
     .inputs(&[Input::Flag, Input::Flag, Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, case| {
         const CELL: u32 = 0x4000;
@@ -1277,7 +1289,22 @@ fn tes_init_models_to_load_walks_the_grid() {
         e.register(0x004b_a5a0, answer_control);
         e.register(0x004b_a490, answer_control_32);
         e.register(0x004f_d3e0, answer_control_8);
-        e.register(0x0058_5b30, answer_control_12);
+        // `LoadCell` (`00585b30`) runs: the world space's lookup (`005875a0`) answers the cell or
+        // none, and the cell has its temp data (+0x24 bit 0x10, which 0055142a tests). The world
+        // space (0x5000) has two files (its list at +0x10, 0046014a; the count stands in), each its
+        // own thread-safe file (`004739b0`), and none holds a missing cell (`005854f0`), so it
+        // stays none.
+        e.register(0x0058_75a0, answer_control_12);
+        e.register(0x0047_39b0, |_, a| ret(a[0]));
+        e.register(0x0058_54f0, zero);
+        e.mem.set_u8(CELL + 0x24, e.mem.u8(CELL + 0x24) | 0x10);
+        const WORLD_SPACE: u32 = 0x5000;
+        const FILES: u32 = WORLD_SPACE + 0x10;
+        e.map(WORLD_SPACE, EXTENT);
+        let files = [e.mem.alloc(0x40), e.mem.alloc(0x40)];
+        e.mem.set_u32(FILES, files[0]);
+        e.mem.set_u32(FILES + 4, FILES + 8);
+        e.mem.set_u32(FILES + 8, files[1]);
         e.register(0x0046_1c20, answer_control_16);
         e.register(0x005a_e380, two);
         e.register(0x0070_5e80, answer_control_28);
@@ -2269,6 +2296,15 @@ fn tes_create_furniture_list_fills_the_list() {
     ))
     .family(&CELL_REFS)
     .goes_by_address(&[0x0043_d4d0, 0x004b_a490])
+    // `AddFurnitureToList`'s (`0054ca00`) cell lock and reference list walk.
+    .goes_by_address(&[
+        0x0054_1ac0,
+        0x0054_1ae0,
+        0x0040_fbe0,
+        0x0096_04f0,
+        0x0068_15c0,
+        0x0072_6070,
+    ])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         batch_pages(e);
@@ -2277,14 +2313,17 @@ fn tes_create_furniture_list_fills_the_list() {
         e.mem.set_u32(this + 0x08, grid);
         e.mem.set_u32(CONTROL + 0x100, 1);
         e.register(0x0043_d4d0, |_, _| ret(CONTROL + 0x100));
-        let cell = e.mem.alloc(0x10);
+        // `AddFurnitureToList` (`0054ca00`) runs on each cell: the cell's lock and its references
+        // (+0xac), none.
+        locks::install(e);
+        const CELL_SIZE: u32 = 0x100;
+        let cell = e.mem.alloc(CELL_SIZE);
         let slot = e.mem.alloc(0x10);
         e.mem.set_u32(slot, cell);
         e.mem.set_u32(CONTROL + 8, slot);
         e.register(0x004b_a490, answer_control_8);
-        e.register(0x0054_ca00, zero);
         if case.word(0) != 0 {
-            let interior = e.mem.alloc(0x10);
+            let interior = e.mem.alloc(CELL_SIZE);
             e.mem.set_u32(this + 0x34, interior);
         }
         vec![this]
@@ -2478,6 +2517,7 @@ fn fn_0045a520_releases_the_preloaded_models() {
 fn fn_0045a370_queues_the_default_models() {
     Diff::new(entry!(0x0045_a370, tes_p2::fn_0045a370(Ptr<TES>)))
         .goes_by_address(&[0x0040_3df0, 0x0040_4eb0, 0x0040_4ee0, 0x0045_68c0])
+        .goes_by_address(&[0x0044_4040])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             batch_pages(e);
@@ -3023,6 +3063,8 @@ fn tes_run_cell_test_walks_the_world_spaces() {
     .goes_by_address(&[0x0045_7fe0, 0x0070_37e0])
     .goes_by_address(&[0x0095_26a0])
     .goes_by_address(&[0x0044_a670, 0x0046_1960, 0x0055_9450])
+    // `LoadCell`'s (`00585b30`) scope and its walk of the world space's files.
+    .goes_by_address(&[0x0040_4eb0, 0x0040_4ee0, 0x0046_0140, 0x0048_4e60])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         batch_pages(e);
@@ -3049,8 +3091,12 @@ fn tes_run_cell_test_walks_the_world_spaces() {
                 e.register(0x0072_6070, read_4);
                 e.register(0x0084_e3a0, read_c);
                 e.register(0x0043_d4d0, setting_value);
+                // `LoadCell` (`00585b30`) runs: the world space's lookup (`005875a0`) answers none
+                // and no file (each its own thread-safe file, `004739b0`) holds the cell
+                // (`005854f0`), so it stays none.
                 e.register(0x0058_75a0, zero);
-                e.register(0x0058_5b30, zero);
+                e.register(0x0047_39b0, |_, a| ret(a[0]));
+                e.register(0x0058_54f0, zero);
                 for bound in [0x0045_65f0, 0x0081_2870] {
                     e.register(bound, zero);
                 }
@@ -3100,6 +3146,8 @@ fn tes_preload_addon_nodes_loads_the_models() {
     .family(&CELL_REFS)
     .goes_by_address(&[0x0055_9450, 0x0040_b460])
     .goes_by_address(&[0x0040_1000, 0x0040_4eb0, 0x0040_4ee0, 0x0065_8930])
+    // The task pointer's store that `QueueModel` (`00443d30`) makes.
+    .goes_by_address(&[0x0052_8cb0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         batch_pages(e);
@@ -3137,7 +3185,8 @@ fn tes_preload_addon_nodes_loads_the_models() {
         e.mem.set_u32(CONTROL + 0x10c, CONTROL + 0x800);
         e.register(0x0044_7080, answer_control_268);
         e.register(0x0044_5300, zero);
-        e.register(0x0044_3d30, zero);
+        // `QueueModel` (`00443d30`) runs: its queue (`00443dc0`, at 00443d95) stands in.
+        e.register(0x0044_3dc0, zero);
         e.register(0x0068_a830, answer_control_44);
         e.register(0x0040_30d0, zero);
         e.register(0x0059_e300, answer_control_44);
