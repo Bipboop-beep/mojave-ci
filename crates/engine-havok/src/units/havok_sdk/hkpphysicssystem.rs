@@ -268,7 +268,7 @@ pub fn physics_system_transform(e: &mut Engine, this: Ptr, transform: Ptr) {
     let mut index = 0u32;
     while (index as i32) < e.mem.i32(this.addr() + 0x30) {
         let phantom = element(e, this.addr() + PHANTOMS, index as i32);
-        tranform_phantom(e, Ptr::new(phantom), transform);
+        e.inline_helper().call(0x00d0_5df0, &args![phantom, transform]);
         index += 1;
     }
 }

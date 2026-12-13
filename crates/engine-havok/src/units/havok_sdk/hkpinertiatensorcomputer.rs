@@ -792,17 +792,13 @@ pub fn hkp_inertia_tensor_computer_compute_sphere_surface_mass_properties(
     let inner_volume = (((factor * t) * t) * t) as f32;
     e.with_stack(0xa0, |e, frame| {
         let (outer, hollow) = (frame.addr(), frame.addr() + 0x50);
-        hkp_inertia_tensor_computer_compute_sphere_volume_mass_properties(
-            e,
-            radius,
-            outer_volume,
-            Ptr::new(outer),
+        e.inline_helper().call(
+            0x00ce_ba60,
+            &args![radius, outer_volume, outer],
         );
-        hkp_inertia_tensor_computer_compute_sphere_volume_mass_properties(
-            e,
-            inner,
-            inner_volume,
-            Ptr::new(hollow),
+        e.inline_helper().call(
+            0x00ce_ba60,
+            &args![inner, inner_volume, hollow],
         );
         subtract_record(e, outer, hollow, out);
         let scale = (f64::from(mass) / (f64::from(outer_volume) - f64::from(inner_volume))) as f32;
@@ -1960,11 +1956,9 @@ pub fn hkp_inertia_tensor_computer_compute_capsule_volume_mass_properties(
             for row in 0..3 {
                 zero_vector(e, record + INERTIA + 0x10 * row);
             }
-            hkp_inertia_tensor_computer_compute_sphere_volume_mass_properties(
-                e,
-                radius,
-                sphere_mass,
-                Ptr::new(record),
+            e.inline_helper().call(
+                0x00ce_ba60,
+                &args![radius, sphere_mass, record],
             );
             for row in 0..3 {
                 copy_vec(e, record + INERTIA + 0x10 * row, temp + 0x10 * row);
@@ -2175,7 +2169,11 @@ const IDENTITY_TRANSFORM: ([Vec4; 3], Vec4) = (IDENTITY_ROWS, [0.0; 4]);
 /// `source` the one word): the volume (`+0`) and mass (`+4`) through the x87, then the centre
 /// and the three rows (16 bytes each, `+0x10 ..= +0x40`).
 pub fn fn_00cf0820(e: &mut Engine, this: Ptr, source: Ptr) {
-    let (this, source) = (this.addr(), source.addr());
+    copy_record(e, this.addr(), source.addr());
+}
+
+/// `00cf0820`'s copy, which `00cf0690` inlines (00cf075c..00cf078f) instead of calling it.
+fn copy_record(e: &mut Engine, this: u32, source: u32) {
     e.mem
         .set_f32(this + VOLUME, x87_quiet(e.mem.f32(source + VOLUME)));
     e.mem
@@ -2201,7 +2199,7 @@ fn merge_leaf(e: &mut Engine, leaf: u32, transform: u32, out: u32) {
         e.mem.set_u32(array, array + 0x10);
         e.mem.set_u32(array + 8, 0x8000_0002);
         let slot = push_element(e, array);
-        fn_00cf0820(e, Ptr::new(slot), Ptr::new(out));
+        e.inline_helper().call(0x00cf_0820, &args![slot, out]);
         for row in 0..3 {
             store_vec(
                 e,
@@ -2211,7 +2209,7 @@ fn merge_leaf(e: &mut Engine, leaf: u32, transform: u32, out: u32) {
         }
         store_vec(e, slot + 0x80, IDENTITY_TRANSFORM.1);
         let slot = push_element(e, array);
-        fn_00cf0820(e, Ptr::new(slot), Ptr::new(leaf));
+        e.inline_helper().call(0x00cf_0820, &args![slot, leaf]);
         for row in 0..4 {
             copy_vec(e, transform + 0x10 * row, slot + 0x50 + 0x10 * row);
         }
@@ -2278,11 +2276,9 @@ pub fn compute_recursive_shape_volume_mass_properties(
         let rho = e.mem.f32(shape + 0x10);
         match case {
             0 => {
-                hkp_inertia_tensor_computer_compute_sphere_volume_mass_properties(
-                    e,
-                    rho,
-                    1.0,
-                    Ptr::new(leaf),
+                e.inline_helper().call(
+                    0x00ce_ba60,
+                    &args![rho, 1.0, leaf],
                 );
             }
             1 => {
@@ -2490,7 +2486,7 @@ pub fn hkp_inertia_tensor_computer_compute_shape_volume_mass_properties(
         }
         let scale = (f64::from(mass) / f64::from(e.mem.f32(record + VOLUME))) as f32;
         fn_00cebfd0(e, Ptr::new(record), scale);
-        fn_00cf0820(e, Ptr::new(out), Ptr::new(record));
+        copy_record(e, out, record);
     });
 }
 

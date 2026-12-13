@@ -1071,11 +1071,13 @@ pub fn fn_00cbadf0(e: &mut Engine, this: Ptr, count: u32, shrink: u32) {
     }
     let size = e.mem.u32(me + ARRAY_SIZE);
     let buffer = e.mem.u32(me + ARRAY_BUFFER);
-    fn_00cb9d50(
-        e,
-        this,
-        buffer.wrapping_add(size.wrapping_mul(4)),
-        count.wrapping_sub(size),
+    e.inline_helper().call(
+        0x00cb_9d50,
+        &args![
+            this,
+            buffer.wrapping_add(size.wrapping_mul(4)),
+            count.wrapping_sub(size)
+        ],
     );
     e.mem.set_u32(me + ARRAY_SIZE, count);
 }

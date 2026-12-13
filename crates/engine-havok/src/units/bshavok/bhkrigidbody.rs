@@ -509,6 +509,12 @@ pub fn bhk_rigid_body_register_streamables(
 /// Unnamed: the number of items in the action/constraint list (nodes up to the first with
 /// no item).
 pub fn fn_00c8d0d0(e: &mut Engine, this: Ptr<BhkRigidBody>) -> u32 {
+    action_count(e, this)
+}
+
+/// `00c8d0d0`'s count, which `00c8d960` (at 00c8d999) and `00c8f870` (at 00c8fdc5) inline
+/// instead of calling it.
+fn action_count(e: &mut Engine, this: Ptr<BhkRigidBody>) -> u32 {
     let mut count = 0;
     let mut node = this.at(BhkRigidBody::ActionConstraint);
     while e.get(node, BSSimpleList::m_item) != 0 {
@@ -985,7 +991,7 @@ pub fn bhk_rigid_body_save_binary(e: &mut Engine, this: Ptr<BhkRigidBody>, strea
         bhk_rigid_body_cinfo_endian(e, Ptr::new(cinfo));
     }
     e.call(ENTITY_SAVE_BINARY, &args![this, stream]);
-    let count = fn_00c8d0d0(e, this);
+    let count = action_count(e, this);
     let out = e.mem.u32(stream + 0x250);
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), count);
@@ -2391,7 +2397,7 @@ pub fn bhk_rigid_body_load_cinfo(e: &mut Engine, this: Ptr<BhkRigidBody>, stream
         let count = e.call(read, &args![input, old, 0xe0u32, 0u32, 0u32]).u32();
         let position = e.mem.u32(input + 4);
         e.mem.set_u32(input + 4, position.wrapping_add(count));
-        fn_00c8d510(e, Ptr::new(cinfo), Ptr::new(old));
+        e.inline_helper().call(0x00c8_d510, &args![cinfo, old]);
         release_property_array(e, old);
         e.call(
             FORMAT_TEXT,
@@ -2542,7 +2548,7 @@ pub fn bhk_rigid_body_get_viewer_strings(e: &mut Engine, this: Ptr<BhkRigidBody>
             )
             .u32();
         push_viewer_string(e, array, text);
-        let count = fn_00c8d0d0(e, this);
+        let count = action_count(e, this);
         let text = e
             .call(NI_GET_VIEWER_STRING_INT, &args![ACTION_COUNT_NAME, count])
             .u32();

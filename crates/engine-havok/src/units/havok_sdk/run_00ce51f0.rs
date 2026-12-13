@@ -107,7 +107,7 @@ pub fn fn_00ce5290(e: &mut Engine, this: Ptr, out: Ptr, input: Ptr) -> Ptr {
 pub fn fn_00ce52e0(e: &mut Engine, this: Ptr, input: Ptr) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), input.addr());
-        fn_00ce5290(e, this, slot, input);
+        e.inline_helper().call(0x00ce_5290, &args![this, slot, input]);
     });
 }
 

@@ -2941,7 +2941,7 @@ pub fn bhk_world_add_objects_and_move_controller(
             e.mem.set_u8(base + 4, 1);
             if e.global::<u8>(GLOBAL_ADD_PRELUDE_FLAG) != 0 {
                 e.mem.set_u32(base + 8, 0xa);
-                fn_00c68e90(e, other, request);
+                e.inline_helper().call(0x00c6_8e90, &args![other, request]);
             }
             e.mem.set_u32(base + 8, 0);
             e.mem.set_u32(base + 0xc, found);
