@@ -58,7 +58,6 @@ const REFERENCE_UNLOAD_3D: u32 = 0x0055_f970;
 /// `cdecl` (`owner, 0x1156, reference, double`).
 const SEND_REFERENCE_EVENT: u32 = 0x0087_a8b0;
 /// `cdecl` (`float`; `004dc2d0`): the renderer's value set.
-const RENDERER_SET_VALUE: u32 = 0x004d_c2d0;
 /// `ImageSpaceEffectHDR::ClearAdaptedLight` (Xbox PDB), `cdecl`, no arguments.
 const IMAGE_SPACE_HDR_CLEAR_ADAPTED_LIGHT: u32 = 0x00ba_d4a0;
 
@@ -1217,7 +1216,11 @@ pub fn fn_005d4600(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([value]) = parse_params(e, a, [0]) else {
         return false;
     };
-    e.call(RENDERER_SET_VALUE, &args![value]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_c2d0,
+        crate::cell_refs::reference_updates::renderer_initialize_gamma(e, crate::word_as(value))
+    );
     true
 }
 

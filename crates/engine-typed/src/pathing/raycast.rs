@@ -107,7 +107,6 @@ const SETTING_VALUE: u32 = 0x0040_3e20;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 const LOCATION_POSITION: u32 = 0x005c_3420;
 const REQUEST_ORIGIN: u32 = 0x0048_d150;
-const WATER_HEIGHT: u32 = 0x0054_71e0;
 const CELL_HAVOK_WORLD: u32 = 0x0045_43c0;
 const NODES_ADD: u32 = 0x006c_f1b0;
 const NODES_LAST: u32 = 0x006c_edd0;
@@ -117,7 +116,6 @@ const EDGE_AT: u32 = 0x006c_ee10;
 const EDGE_COPY: u32 = 0x006c_b900;
 const RAY_CAST_STEP: u32 = 0x006e_6f90;
 const ALIGNED_ALLOCATE: u32 = 0x0055_3320;
-const ALIGNED_FREE: u32 = 0x0055_3380;
 const PLACEMENT: u32 = 0x006e_6da0;
 const PICK_DATA_CONSTRUCT: u32 = 0x004a_3c20;
 const PICK_DATA_SET_FILTER: u32 = 0x004a_3f70;
@@ -301,11 +299,11 @@ fn build_no_mesh_path(
     {
         let from = position(e, start.addr(), l(0x138));
         let cell = typed_call!(FAMILY, 0x006d_d4f0, super::location::cell(e, start));
-        let water = e.call(WATER_HEIGHT, &args![cell]).f64();
+        let water = typed_call!(crate::cell_refs::FAMILY, 0x0054_71e0, crate::cell_refs::reference_updates::tes_object_cell_get_water_height(e, crate::word_as(cell)); registers cell).f64();
         if f64::from(e.mem.f32(from + 8)) < water {
             let to = position(e, goal.addr(), l(0x144));
             let cell = typed_call!(FAMILY, 0x006d_d4f0, super::location::cell(e, goal));
-            let water = e.call(WATER_HEIGHT, &args![cell]).f64();
+            let water = typed_call!(crate::cell_refs::FAMILY, 0x0054_71e0, crate::cell_refs::reference_updates::tes_object_cell_get_water_height(e, crate::word_as(cell)); registers cell).f64();
             under_water = f64::from(e.mem.f32(to + 8)) < water;
         }
     }
@@ -868,12 +866,26 @@ pub fn release_ray_casts(e: &mut Engine, this: Ptr<PathingSearchRayCast>) {
     if !collector.is_null() {
         e.vcall(collector.addr(), 4, &args![0u32]);
         let collector = e.get(this, PathingSearchRayCast::collector);
-        e.call(ALIGNED_FREE, &args![collector]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_3380,
+            crate::cell_refs::reference_updates::tesobjectcell_invoke_memory_manager_get(
+                e,
+                crate::word_as(collector)
+            )
+        );
         e.set(this, PathingSearchRayCast::collector, Ptr::NULL);
     }
     let pick = e.get(this, PathingSearchRayCast::pick_data);
     if !pick.is_null() {
-        e.call(ALIGNED_FREE, &args![pick]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_3380,
+            crate::cell_refs::reference_updates::tesobjectcell_invoke_memory_manager_get(
+                e,
+                crate::word_as(pick)
+            )
+        );
         e.set(this, PathingSearchRayCast::pick_data, Ptr::NULL);
     }
 }

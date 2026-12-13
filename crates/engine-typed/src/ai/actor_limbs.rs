@@ -667,7 +667,16 @@ fn clone_limb(e: &mut Engine, this: u32, limb: u32, cloning: u32) -> u32 {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let item = e.mem.u32(slot);
         let table = e.vcall(this, 0x1e8, &args![]).u32();
-        let found = e.call(0x004a_af30, &args![table, item]).u32();
+        let found = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_af30,
+            crate::cell_refs::reference_updates::bipedanim_get_slot_count(
+                e,
+                crate::word_as(table),
+                crate::word_as(item)
+            )
+        )
+        .addr();
         matched = if found != 0 { e.mem.u8(found + 0xc) } else { 0 };
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }

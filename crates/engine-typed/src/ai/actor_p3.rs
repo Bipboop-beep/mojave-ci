@@ -11899,7 +11899,6 @@ const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 /// a `float` in ST0.
 const CHANGES_VALUE_4D1180: u32 = 0x004d_1180;
 /// `00577250`: thiscall on an actor, taking a byte.
-const ACTOR_SET_FLAG_577250: u32 = 0x0057_7250;
 
 /// The killing part of `Actor::Kill` (the actor is not essential): clears
 /// the actor out of the process lists, settles who gets the blame
@@ -12513,7 +12512,7 @@ pub fn fn_008a0cd0(e: &mut Engine, owner: u32) -> f64 {
     .into_ret()
     .u8();
     let actor = actor_of_value_owner(owner);
-    e.call(ACTOR_SET_FLAG_577250, &args![actor, flag]).f64()
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_7250, crate::cell_refs::reference_updates::tesobjectrefr_query_get_extra_list(e, crate::word_as(actor), crate::word_as(flag)); registers actor, flag).f64()
 }
 /// `8192.0` (`double`), the distance from the player beyond which nothing is
 /// detected.
@@ -15962,7 +15961,6 @@ const ACTOR_SLOT_2D4: u32 = 0x2d4;
 /// Actor slot `0x2dc` (takes a word).
 const ACTOR_SLOT_2DC: u32 = 0x2dc;
 /// `4d5ad0`: cdecl test on the line's string object.
-const LINE_STRING_TEST_4D5AD0: u32 = 0x004d_5ad0;
 /// Setting object whose byte switches the early return of the line on
 /// (`0x011e05ec`).
 const SETTING_BOOL_11E05EC: u32 = 0x011e_05ec;
@@ -16204,9 +16202,14 @@ fn say_line(
             other_branch = e.vcall(acquire, ACQUIRE_OBJECT_SLOT_378, &args![]).bool();
         }
         if !other_branch {
-            if e.call(LINE_STRING_TEST_4D5AD0, &args![string_object])
-                .bool()
-            {
+            if engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004d_5ad0,
+                crate::cell_refs::reference_updates::test_string_copy_into(
+                    e,
+                    crate::word_as(string_object)
+                )
+            ) {
                 let forced = flag_30 != 0 && {
                     let pointer = typed_call!(
                         game_update::FAMILY,

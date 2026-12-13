@@ -2771,7 +2771,6 @@ fn crime_known_by(e: &mut Engine, crime: u32) -> u32 {
     )
 }
 const ERROR_MESSAGE: u32 = 0x005b_5e40;
-const ELAPSED_TIME: u32 = 0x0043_5e00;
 
 // Typed from 00971fd0
 /// Takes out of the crime list `GlobalCrimeListArray[3]` (+0x50) every crime whose elapsed time
@@ -2802,7 +2801,14 @@ pub fn take_old_crimes(e: &mut Engine, this: Ptr, age: f32) -> u32 {
                     crate::word_as(out.addr())
                 )
             );
-            e.call(ELAPSED_TIME, &args![out.addr()]).f32()
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_5e00,
+                crate::cell_refs::reference_updates::extradataobjects_query(
+                    e,
+                    crate::word_as(out.addr())
+                )
+            )
         });
         // 2099 FCOMPP, 209d TEST AH,1, 20a0 JNZ: C0 is also set when unordered, so NaN keeps it.
         if age < elapsed || age.is_nan() || elapsed.is_nan() {

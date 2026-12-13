@@ -81,7 +81,6 @@ const HIT_RECORD_FLOAT: u32 = 0x0101_e574;
 const SOUND_SET_ENTRY: u32 = 0x0058_e9d0;
 const PICK_CREATURE_SOUND: u32 = 0x005f_92d0;
 const CREATURE_SOUND_SET: u32 = 0x005f_9b30;
-const SOUND_RECORD: u32 = 0x004e_75d0;
 const AUDIO_GET_SOUND_HANDLE_BY_FILENAME: u32 = 0x00ad_7480;
 const SOUND_HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
 const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
@@ -327,7 +326,15 @@ fn play_impact_sound(
     distance: f32,
     position: [u32; 3],
 ) {
-    let record = e.call(SOUND_RECORD, &args![sound, scratch]).u32();
+    let record = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004e_75d0,
+        crate::cell_refs::reference_updates::copy_water_matrix(
+            e,
+            crate::word_as(sound),
+            crate::word_as(scratch)
+        )
+    );
     let range = i32::from(e.mem.u8(record.wrapping_add(1))) * 100;
     if !(f64::from(distance) < f64::from(range)) {
         return;

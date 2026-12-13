@@ -2059,7 +2059,16 @@ pub fn update_release_elements(e: &mut Engine, this: Ptr, free: u32) {
         return;
     }
     let count = e.mem.u32(base + FIELD_8);
-    e.call(0x0049_fc80, &args![this, storage, count]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0049_fc80,
+        crate::cell_refs::reference_updates::destruct(
+            e,
+            crate::word_as(this),
+            crate::word_as(storage),
+            crate::word_as(count)
+        )
+    );
     if (free.to_le_bytes()[0]) != 0 {
         engine_core::typed_call!(
             crate::pathing::FAMILY,

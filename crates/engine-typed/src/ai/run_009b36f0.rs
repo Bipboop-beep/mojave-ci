@@ -99,7 +99,6 @@ const ONE: u32 = 0x0101_2070;
 /// `00c6a3d0` (unnamed, `bhkworld.obj`): `cdecl`, four words.
 const SET_COLLISION_KEY: u32 = 0x00c6_a3d0;
 /// `004e75d0` (unnamed, `teswater`): `thiscall`, one word (`RET 4`); returns a pointer.
-const WATER_AT: u32 = 0x004e_75d0;
 const SOUND_PLAY: u32 = 0x00ad_8830;
 /// The `Setting`s `grenade_update` reads (`0x011cee0c` and `0x011cf534`).
 const SETTING_LIMIT_A: u32 = 0x011c_ee0c;
@@ -138,7 +137,6 @@ const POINT_SCALED: u32 = 0x0045_bb20;
 const POINT_SUBTRACT: u32 = 0x0043_9ef0;
 /// `00439f50` (unnamed, `multiboundmarkerdata`): `thiscall`, two words (`RET 8`): a
 /// column index and an out point.
-const MATRIX_COLUMN: u32 = 0x0043_9f50;
 /// `-1.0` (`float`, `0x01012054`) and `2.0` (`float`, `0x010162c0`).
 const MINUS_ONE: u32 = 0x0101_2054;
 const TWO_FLOAT: u32 = 0x0101_62c0;
@@ -250,7 +248,7 @@ pub fn ray_test(e: &mut Engine, this: Ptr) -> bool {
             .u32();
         let words = e.mem.bytes(product, 0x24);
         e.mem.write(rotation, &words);
-        e.call(MATRIX_COLUMN, &args![rotation, 1u32, direction]);
+        typed_call!(crate::cell_refs::FAMILY, 0x0043_9f50, crate::cell_refs::reference_updates::multibound_matrix_get_axis(e, crate::word_as(rotation), 1u32, crate::word_as(direction)));
         typed_call!(
             crate::dispatch::FAMILY,
             0x004a_0c10,
@@ -942,7 +940,15 @@ pub fn grenade_update(e: &mut Engine, this: Ptr, time: f32) {
                     0x004f_d3e0,
                     crate::multibound::getters::world_space(e, crate::word_as(shooter))
                 );
-                let water = e.call(WATER_AT, &args![world, local]).u32();
+                let water = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004e_75d0,
+                    crate::cell_refs::reference_updates::copy_water_matrix(
+                        e,
+                        crate::word_as(world),
+                        crate::word_as(local)
+                    )
+                );
                 let water_word = e.mem.u32(water + 0x4);
                 typed_call!(
                     crate::forms::FAMILY,
@@ -1386,7 +1392,16 @@ pub fn bounce(e: &mut Engine, this: Ptr) -> bool {
             0x0046_1130,
             crate::forms::unplaced_members::member_68(e, crate::word_as(node))
         );
-        e.call(MATRIX_COLUMN, &args![rotate, 1u32, reflected]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_9f50,
+            crate::cell_refs::reference_updates::multibound_matrix_get_axis(
+                e,
+                crate::word_as(rotate),
+                1u32,
+                crate::word_as(reflected)
+            )
+        );
         let minus_one = x87_quiet_bits(e.mem.u32(MINUS_ONE));
         typed_call!(
             crate::pathing::FAMILY,

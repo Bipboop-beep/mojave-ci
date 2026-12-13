@@ -45,7 +45,6 @@ const DUMP_WORD: u32 = 0x011f_4500;
 /// `FileFinder`'s instance and its `Exist` (`thiscall`, `RET 0x10`).
 const FILE_FINDER: u32 = 0x011f_81dc;
 const FILE_FINDER_EXIST: u32 = 0x00af_e0d0;
-const CELL_TOGGLE_SETTING: u32 = 0x0055_49d0;
 /// The byte settings `00456aa0` toggles and `00456c90` stores; a byte setting's value is at +4
 /// (`00408d60`).
 const TOGGLE_SETTING: u32 = 0x011c_a2dc;
@@ -286,7 +285,7 @@ pub fn toggle_cell_setting(e: &mut Engine, this: Ptr) -> u32 {
     e.mem.set_u8(value_at, flipped);
     let value = u32::from(e.mem.u8(value_at));
     if cell != 0 {
-        e.call(CELL_TOGGLE_SETTING, &args![cell, value]).u32()
+        typed_call!(crate::cell_refs::FAMILY, 0x0055_49d0, crate::cell_refs::reference_updates::tesobjectcell_invoke_reference_update_for_flag(e, crate::word_as(cell), crate::word_as(value)); registers cell, value).u32()
     } else {
         let grid = tes_grid(e, this.addr());
         typed_call!(

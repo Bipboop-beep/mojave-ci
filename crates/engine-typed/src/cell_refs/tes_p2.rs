@@ -1449,7 +1449,6 @@ const RTTI_LOAD_TARGET: u32 = 0x0118_46e8;
 const SCRIPT_CONTEXT: u32 = 0x011d_df38;
 const SETTING_INTERIOR_CELL_BUFFER: u32 = 0x011c_3e38;
 const SETTING_EXTERIOR_CELL_BUFFER: u32 = 0x011c_3c90;
-const CELL_FINISH: u32 = 0x0054_ba00;
 const CELL_ADD_FURNITURE_TO_LIST: u32 = 0x0054_ca00;
 const CELL_QUEUE_REFERENCES: u32 = 0x0055_71a0;
 const CELL_QUEUE_B: u32 = 0x0055_73e0;
@@ -1473,7 +1472,6 @@ const MILLISECONDS_PER_SECOND: u32 = 0x0101_7b70;
 const CELL_TEST_DELAY: u32 = 0x0101_7e70;
 const DATA_HANDLER_GET_ADDON_NODE: u32 = 0x0046_17e0;
 const MODEL_LOADER_LOAD_FILE: u32 = 0x0044_7080;
-const MODEL_LOADER_RELEASE_MODEL: u32 = 0x0044_5300;
 const MODEL_LOADER_QUEUE_FILE: u32 = 0x0044_3d30;
 const MODEL_LOADER_QUEUE_MODEL: u32 = 0x0044_4040;
 const ADDON_PARENT_CELL: u32 = 0x011d_ed58;
@@ -1980,7 +1978,7 @@ pub fn fn_00459750(e: &mut Engine, this: Ptr<TES>) {
                     let buffer = e.get(this, buffer_field);
                     let at = buffer.addr().wrapping_add((index as u32).wrapping_mul(4));
                     let cell = e.mem.u32(at);
-                    e.call(CELL_FINISH, &args![cell]);
+                    typed_call!(crate::cell_refs::FAMILY, 0x0054_ba00, crate::cell_refs::reference_updates::tesobjectcell_invoke_reference_test_57_a2_f0(e, crate::word_as(cell)));
                 }
             }
             index += 1;
@@ -2363,10 +2361,7 @@ pub fn tes_preload_addon_nodes(e: &mut Engine, this: Ptr<TES>) {
                     }
                     let name = e.vcall(node + 0x30, 0x14, &args![]).u32();
                     let model_loader: u32 = e.global(MODEL_LOADER);
-                    e.call(
-                        MODEL_LOADER_RELEASE_MODEL,
-                        &args![model_loader, name, 1u32, 1u32],
-                    );
+                    typed_call!(crate::cell_refs::FAMILY, 0x0044_5300, crate::cell_refs::reference_updates::model_loader_release_model(e, crate::word_as(model_loader), crate::word_as(name), 1u8, crate::word_as(1u32)); words model_loader, name, 1u32, 1u32);
                 } else {
                     let queued = ni_pointer_get(e, Ptr::new(slot));
                     let model_loader: u32 = e.global(MODEL_LOADER);
@@ -2622,7 +2617,7 @@ pub fn fn_0045a520(e: &mut Engine, this: Ptr<TES>) {
 // Typed from 0045a5e0
 /// `ModelLoader::ReleaseModel(name, 1, 1)` on the model loader `this`.
 pub fn fn_0045a5e0(e: &mut Engine, this: Ptr, name: u32) {
-    e.call(MODEL_LOADER_RELEASE_MODEL, &args![this, name, 1u32, 1u32]);
+    typed_call!(crate::cell_refs::FAMILY, 0x0044_5300, crate::cell_refs::reference_updates::model_loader_release_model(e, crate::word_as(this), crate::word_as(name), 1u8, crate::word_as(1u32)); words this, name, 1u32, 1u32);
 }
 
 // Typed from 0045a600

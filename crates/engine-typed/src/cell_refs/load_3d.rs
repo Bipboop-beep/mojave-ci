@@ -94,8 +94,6 @@ const WATER_LOG: u32 = 0x0101_9f08;
 
 const WORLD_OBJECT: u32 = 0x0059_bb30;
 const CREATE_LOADED_DATA: u32 = 0x0057_c180;
-const SET_3D_FLAGGED: u32 = 0x0044_1780;
-const FLAGGED_DONE: u32 = 0x0044_17c0;
 const LOADED_FLAG_PRIMITIVE: u32 = 4;
 const LOADED_FLAG_ADDON: u32 = 2;
 const DESTRUCTION_DATA: u32 = 0x0047_5400;
@@ -138,7 +136,6 @@ const FORMAT: u32 = 0x0040_6d00;
 /// Overridable: called by address.
 const LOG: u32 = 0x005b_5e40;
 const FACE_ID: u32 = 0x8f;
-const FACE_SET_NODE: u32 = 0x0043_7f90;
 
 /// The virtual slots: the reference's, its base form's, the primitive's, a node's and the rest, named
 /// for their place in the load.
@@ -284,7 +281,11 @@ pub fn load_3d(e: &mut Engine, this: u32, flag: u8) -> u32 {
             join_room(e, this, frame);
         }
         if flag != 0 {
-            e.call(FLAGGED_DONE, &args![]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_17c0,
+                crate::cell_refs::reference_updates::modelloader_clear_tls_clone_reference(e)
+            );
         }
         if multibound
             && base_form_is(e, this, u32::from(FORM_TYPE_23))
@@ -306,7 +307,15 @@ pub fn load_3d(e: &mut Engine, this: u32, flag: u8) -> u32 {
         );
         if face != 0 {
             let node = held(e, slot);
-            e.call(FACE_SET_NODE, &args![face, node]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_7f90,
+                crate::cell_refs::reference_updates::extra_securitron_face_apply_face(
+                    e,
+                    crate::word_as(face),
+                    crate::word_as(node)
+                )
+            );
         }
         let node = held(e, slot);
         typed_call!(
@@ -425,7 +434,15 @@ fn load_body(e: &mut Engine, this: u32, flag: u8, loading: bool, frame: Ptr, ent
             crate::refr_3d::set_3d::fn_00570f70(e, crate::word_as(this), crate::word_as(node))
         );
     } else {
-        e.call(SET_3D_FLAGGED, &args![this, node]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_1780,
+            crate::cell_refs::reference_updates::modelloader_initialize_tls_clone_reference(
+                e,
+                crate::word_as(this),
+                crate::word_as(node)
+            )
+        );
         if held(e, slot) != 0 {
             let node = held(e, slot);
             typed_call!(

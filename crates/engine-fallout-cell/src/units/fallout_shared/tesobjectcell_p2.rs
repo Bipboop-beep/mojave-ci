@@ -1962,7 +1962,10 @@ pub fn tes_object_cell_attach_reference_3d(
     if !e.call(ATTACHES_ARE_QUEUED, &args![]).bool() {
         tes_object_cell_perform_cell_node_attach(e, this, reference, Ptr::new(node));
     } else {
-        fn_0054abd0(e, reference, Ptr::new(node));
+        e.inline_helper().call(
+            0x0054_abd0,
+            &engine_core::args![reference, Ptr::<()>::new(node)],
+        );
     }
     let node_3d = e.call(REFERENCE_GET_3D, &args![reference]).u32();
     let fade_node = e.vcall(node_3d, NODE_SLOT_GET_FADE_NODE, &args![]).u32();
@@ -2290,7 +2293,10 @@ fn attach_or_queue(e: &mut Engine, reference: Ptr, node: u32, target: impl Fn(&m
         e.vcall(target, NODE_SLOT_ATTACH_CHILD, &args![node, 1u32]);
     } else {
         let target = target(e);
-        fn_0054abd0(e, reference, Ptr::new(target));
+        e.inline_helper().call(
+            0x0054_abd0,
+            &engine_core::args![reference, Ptr::<()>::new(target)],
+        );
     }
 }
 
@@ -2304,7 +2310,8 @@ fn leave_portal_graph(e: &mut Engine, this: Ptr<TESObjectCELL>, reference: Ptr, 
             let parent = e.call(NODE_PARENT, &args![node]).u32();
             e.vcall(parent, NODE_SLOT_DETACH_CHILD, &args![node]);
         } else {
-            fn_0054abd0(e, reference, Ptr::NULL);
+            e.inline_helper()
+                .call(0x0054_abd0, &engine_core::args![reference, Ptr::<()>::NULL]);
         }
     }
 }

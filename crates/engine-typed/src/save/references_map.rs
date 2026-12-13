@@ -416,7 +416,6 @@ pub fn load_references_for_cell(e: &mut Engine, this: Ptr, cell: Ptr, reconstruc
 const ARRAY_COMPARE: u32 = 0x009a_3830;
 /// `TESWorldSpace::GetKeyForWorldCoord` (`00587440`, cdecl: the address of a position): the key of
 /// the cell there.
-const KEY_FOR_POSITION: u32 = 0x0058_7440;
 
 // Typed from 00852a10
 /// `BGSCellNumericIDArrayMap::RemoveReference` (Xbox PDB; `thiscall`, `RET 8`). The exe passes the
@@ -492,7 +491,14 @@ pub fn add_reference_to_world_cell_array_map(
         }
         e.mem.u32(slot.addr())
     });
-    let cell_key = e.call(KEY_FOR_POSITION, &args![position]).u32();
+    let cell_key = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0058_7440,
+        crate::cell_refs::reference_updates::tes_world_space_get_key_for_world_coord(
+            e,
+            crate::word_as(position)
+        )
+    );
     typed_call!(
         pathing::FAMILY,
         0x0085_2950,
@@ -521,7 +527,14 @@ pub fn remove_reference_from_world_cell_array_map(
         (found != 0).then(|| e.mem.u32(slot.addr()))
     });
     if let Some(map) = map {
-        let cell_key = e.call(KEY_FOR_POSITION, &args![position]).u32();
+        let cell_key = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0058_7440,
+            crate::cell_refs::reference_updates::tes_world_space_get_key_for_world_coord(
+                e,
+                crate::word_as(position)
+            )
+        );
         typed_call!(
             FAMILY,
             0x0085_2a10,

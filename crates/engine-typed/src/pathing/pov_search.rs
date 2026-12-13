@@ -185,7 +185,6 @@ const QUEUE_CTOR: u32 = 0x006b_9470;
 const THREAD_ID: u32 = 0x0040_fc90;
 const BUILD_PATH: u32 = 0x006b_3cb0;
 const ARRAY_RESIZE: u32 = 0x009f_6540;
-const ARRAY_DESTROY: u32 = 0x0049_fc80;
 const FIRST_LIST: u32 = 0x006a_1420;
 const RECORD_AT: u32 = 0x0069_50d0;
 const VERTEX_LIST_CTOR: u32 = 0x0069_17d0;
@@ -1177,7 +1176,16 @@ pub fn set_size(e: &mut Engine, this: Ptr, count: u32, shrink: u8) {
     } else if count < e.mem.u32(base + 8) {
         let rest = e.mem.u32(base + 8).wrapping_sub(count);
         let first = (count << 4).wrapping_add(e.mem.u32(base + 4));
-        e.call(ARRAY_DESTROY, &args![this, first, rest]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0049_fc80,
+            crate::cell_refs::reference_updates::destruct(
+                e,
+                crate::word_as(this),
+                crate::word_as(first),
+                crate::word_as(rest)
+            )
+        );
         e.mem.set_u32(base + 8, count);
         if shrink != 0 && count <= e.mem.u32(base + 0xc) >> 2 {
             e.call(ARRAY_RESIZE, &args![this, count, count]);

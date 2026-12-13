@@ -1310,7 +1310,15 @@ fn timed_update_body(e: &mut Engine, frame: u32, this: Ptr, time: f32) {
     let playing = |e: &mut Engine| e.call(0x00ad_8930, &args![handle]).u8() != 0;
     if play && !playing(e) {
         if e.call(0x00ad_8ce0, &args![handle]).u8() == 0 {
-            let data = e.call(0x004e_75d0, &args![sound, sound_data]).u32();
+            let data = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004e_75d0,
+                crate::cell_refs::reference_updates::copy_water_matrix(
+                    e,
+                    crate::word_as(sound),
+                    crate::word_as(sound_data)
+                )
+            );
             let first = e.mem.u32(data.wrapping_add(4));
             let flags = typed_call!(
                 crate::forms::FAMILY,

@@ -465,7 +465,10 @@ pub fn multi_bound_marker_data_intersects_cell(
                                 Ptr::new(point_temporaries.addr() + 0x18),
                             ];
                             for i in 0..3 {
-                                multibound_matrix_get_axis(e, orientation, i as u32, axes[i]);
+                                e.inline_helper().call(
+                                    0x0043_9f50,
+                                    &engine_core::args![orientation, i as u32, axes[i]],
+                                );
                                 multi_bound_marker_data_scale(e, axes[i].cast(), scales[i]);
                             }
                             let buffers = [scratch, Ptr::new(scratch.addr() + 0x0c)];

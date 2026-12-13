@@ -533,7 +533,7 @@ fn unload_old_3d(e: &mut Engine, f: &Frame, me: u32, actor: u32, old: u32) {
             ) {
                 let mut has_animation = false;
                 if !super::is_actor(e, me) {
-                    has_animation = e.call(0x0056_3530, &args![me]).bool();
+                    has_animation = typed_call!(crate::cell_refs::FAMILY, 0x0056_3530, crate::cell_refs::reference_updates::tesobjectrefr_test_extra_get_last_sequence(e, crate::word_as(me)));
                 }
                 if has_animation {
                     typed_call!(

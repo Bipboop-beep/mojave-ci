@@ -15,7 +15,6 @@ use engine_core::{args, typed_call, Engine};
 /// The 2D point helpers: `004e8880` subtracts (`thiscall`: out, other), `00532fd0` scales
 /// (`cdecl`: out, scale, vector), `004dfe30` adds (`thiscall`: out, other). No typed family
 /// holds them, so they stay calls by address.
-const POINT2_SUBTRACT: u32 = 0x004e_8880;
 const POINT2_ADD: u32 = 0x004d_fe30;
 /// `004390c0`: whether two points are equal (`thiscall`, one word).
 const POINT_EQUALS: u32 = 0x0043_90c0;
@@ -142,7 +141,16 @@ pub fn segment_line_2d(
         let direction = frame.byte_add(0x20).cast::<Point2>();
         let scaled_slot = frame.byte_add(0x18).cast::<Point2>();
         let point = frame.byte_add(0x3c).cast::<Point2>();
-        e.call(POINT2_SUBTRACT, &args![d, direction, c]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_8880,
+            crate::cell_refs::reference_updates::teswater_get_offset_2(
+                e,
+                crate::word_as(d),
+                crate::word_as(direction),
+                crate::word_as(c)
+            )
+        );
         typed_call!(
             crate::forms::FAMILY,
             0x0053_2fd0,
@@ -162,13 +170,31 @@ pub fn segment_line_2d(
         }
         let to_a = frame.byte_add(0x10).cast::<Point2>();
         let to_b = frame.byte_add(0x8).cast::<Point2>();
-        e.call(POINT2_SUBTRACT, &args![point, to_a, a]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_8880,
+            crate::cell_refs::reference_updates::teswater_get_offset_2(
+                e,
+                crate::word_as(point),
+                crate::word_as(to_a),
+                crate::word_as(a)
+            )
+        );
         let distance_a = typed_call!(
             FAMILY,
             0x0059_5c80,
             super::point::length_xy_squared(e, to_a.cast())
         );
-        e.call(POINT2_SUBTRACT, &args![point, to_b, b]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_8880,
+            crate::cell_refs::reference_updates::teswater_get_offset_2(
+                e,
+                crate::word_as(point),
+                crate::word_as(to_b),
+                crate::word_as(b)
+            )
+        );
         let distance_b = typed_call!(
             FAMILY,
             0x0059_5c80,

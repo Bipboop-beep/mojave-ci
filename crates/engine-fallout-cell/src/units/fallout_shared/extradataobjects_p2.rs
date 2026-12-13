@@ -764,7 +764,9 @@ fn stamp_age(e: &mut Engine, slot: Ptr) -> f32 {
     let stamp = e.mem.u32(slot.addr());
     e.with_stack(4, |e, holder| {
         e.mem.set_u32(holder.addr(), stamp);
-        fn_00435e00(e, holder)
+        e.inline_helper()
+            .call(0x0043_5e00, &engine_core::args![holder])
+            .f32()
     })
 }
 

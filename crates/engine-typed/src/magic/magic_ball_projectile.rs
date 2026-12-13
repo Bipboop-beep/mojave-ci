@@ -61,7 +61,6 @@ const TOTAL_PART: u32 = 0x0040_4010;
 /// The player (`011dea3c`).
 const PLAYER: u32 = 0x011d_ea3c;
 const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
-const CELL_WATER_HEIGHT: u32 = 0x0054_71e0;
 /// The save/load manager (`011de45c`), its version byte (`008df040`), its word save
 /// (`008579b0`, `RET 8`) and load (`008579e0`, `RET 8`), and a `bool` (`0047c850`).
 const SAVE_LOAD_MANAGER: u32 = 0x011d_e45c;
@@ -659,7 +658,7 @@ pub fn fn_0080feb0(e: &mut Engine, this: Ptr) {
         return;
     }
     if cell != 0 && world != 0 {
-        let height = x87_store32(e.call(CELL_WATER_HEIGHT, &args![cell]).f64());
+        let height = x87_store32(typed_call!(crate::cell_refs::FAMILY, 0x0054_71e0, crate::cell_refs::reference_updates::tes_object_cell_get_water_height(e, crate::word_as(cell)); registers cell).f64());
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0057_b1d0,

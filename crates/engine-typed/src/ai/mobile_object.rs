@@ -1326,7 +1326,14 @@ pub fn destructor(e: &mut Engine, this: Ptr) {
             extra_data::followers::clearing_data(e, handler)
         ) == 0
         {
-            e.call(0x0057_6760, &args![object]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_6760,
+                crate::cell_refs::reference_updates::tes_object_refr_clean_up_traps(
+                    e,
+                    crate::word_as(object)
+                )
+            );
         }
         let process = process_of(e, object);
         if process != 0 {
@@ -1770,7 +1777,14 @@ pub fn sync_controller_world(e: &mut Engine, this: Ptr, _unused: u32) {
             let height = if cell == 0 {
                 0.0
             } else {
-                quiet(e.call(0x0054_71e0, &args![cell]).f32())
+                quiet(typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_71e0,
+                    crate::cell_refs::reference_updates::tes_object_cell_get_water_height(
+                        e,
+                        crate::word_as(cell)
+                    )
+                ))
             };
             typed_call!(
                 crate::cell_refs::FAMILY,

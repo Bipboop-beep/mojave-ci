@@ -1397,7 +1397,6 @@ pub fn image_space_differs(e: &mut Engine, this: u32, form: u32) -> bool {
 const FIRST_VALUE_LIMIT: u32 = 0x0101_8f98;
 const POINT_HALF: u32 = 0x0101_6248;
 /// `004a4f40` (the answer object and a float): scales the object into the answer.
-const SCALE_INTO: u32 = 0x004a_4f40;
 const SPELL_ARGUMENT: u32 = 0x0102_1d84;
 /// The address `00532ff0` answers.
 const MODIFIER_DEFAULT: u32 = 0x011c_9750;
@@ -1958,7 +1957,16 @@ pub fn scale_four(e: &mut Engine, answer: u32, scale: u32, value: u32) -> u32 {
 // Typed from 00532fd0
 /// The same operator for another class, `004a4f40` on `value`. Answers `answer`.
 pub fn scale_four_into(e: &mut Engine, answer: u32, scale: u32, value: u32) -> u32 {
-    e.call(SCALE_INTO, &args![value, answer, x87_quiet_bits(scale)]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_4f40,
+        crate::cell_refs::reference_updates::bgsprimitive_initialize_offset(
+            e,
+            crate::word_as(value),
+            crate::word_as(answer),
+            crate::word_as(x87_quiet_bits(scale))
+        )
+    );
     answer
 }
 
@@ -3212,7 +3220,7 @@ fn place_cell_points(e: &mut Engine, ebp: u32) {
         );
         return;
     }
-    let water = narrow(e.call(0x0054_71e0, &args![cell]).f64());
+    let water = narrow(typed_call!(crate::cell_refs::FAMILY, 0x0054_71e0, crate::cell_refs::reference_updates::tes_object_cell_get_water_height(e, crate::word_as(cell)); registers cell).f64());
     let land = e.call(0x0054_6fb0, &args![cell]).u32();
     let grid_x = engine_core::abi::RetVal::into_ret(typed_call!(
         crate::game_update::FAMILY,

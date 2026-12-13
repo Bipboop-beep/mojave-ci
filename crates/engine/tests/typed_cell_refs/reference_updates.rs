@@ -474,6 +474,7 @@ fn queued_tree_model_queue_me_paths() {
         0x0043_d910,
         reference_updates::queued_tree_model_queue_me(Ptr)
     ))
+    .translation_calls_plainly(&[0x0043_cc60])
     .with_paths(
         &[
             &[
@@ -489,7 +490,6 @@ fn queued_tree_model_queue_me_paths() {
                 Answer(0x0040_6d30, &[Sample(5)]),
                 Answer(0x0040_6d50, &[Sample(7)]),
                 Answer(0x00af_4200, &[Sample(8)]),
-                Answer(0x0043_cc60, &[Sample(9)]),
                 Answer(0x0044_36c0, &[Sample(11)]),
                 Answer(0x0043_cb10, &[Sample(12)]),
             ],
@@ -1425,13 +1425,16 @@ fn queued_anim_idle_queue_me_paths() {
         reference_updates::queued_anim_idle_queue_me(Ptr)
     ))
     .family(&LEAVES)
+    .translation_calls_plainly(&[0x0043_e750, 0x0043_cc60])
     .with_paths(
         &[
             &[
                 Arguments(&[At(0)]),
                 Region(0, 0x40),
-                Set32(Member(0, 0x3c), Bits(1)),
-                Answer(0x0043_e750, &[Zero, Zero]),
+                Region(1, 0x24),
+                Set32(Member(0, 0x3c), At(1)),
+                Set32(Member(1, 0x1c), Zero),
+                Set32(Member(1, 0x20), Zero),
                 Answer(0x0044_1e10, &[Sample(11)]),
             ],
             &[
@@ -1443,10 +1446,13 @@ fn queued_anim_idle_queue_me_paths() {
             &[
                 Arguments(&[At(0)]),
                 Region(0, 0x40),
-                Set32(Member(0, 0x3c), Bits(2)),
+                Region(1, 0x24),
+                Region(2, 0x20),
+                Region(3, 0x20),
+                Set32(Member(0, 0x3c), At(1)),
+                Set32(Member(1, 0x1c), At(2)),
+                Set32(Member(1, 0x20), At(3)),
                 Set32(Global(0x011c_3b3c), Sample(5)),
-                Answer(0x0043_e750, &[Bits(1), Bits(1), Bits(1), Zero]),
-                Answer(0x0043_cc60, &[Sample(4), Sample(9)]),
                 Answer(0x0044_3d30, &[Sample(6), Sample(10)]),
                 Answer(0x0044_1e10, &[Sample(11)]),
             ],
@@ -1573,12 +1579,14 @@ fn tes_update_grid_lights_paths() {
 #[test]
 fn bgsprimitive_query_point3_scaled_paths() {
     Diff::new(entry!(0x004a_4e90, reference_updates::bgsprimitive_query_point3_scaled(u32, Ptr, u32) -> u32))
-        .with_paths(
+        .family(&CELL_REFS)
+.family(&engine_typed::dispatch::DISPATCH)
+.family(&LEAVES)
+.with_paths(
             &[
                 &[
-                    Arguments(&[Bits(1), Zero, Sample(2)]),
+                    Arguments(&[Bits(1), At(1), Sample(2)]), Region(1,0xc),
                     Set32(Global(0x0101_62c0), Sample(3)),
-                    Answer(0x0045_bb20, &[Sample(4)]),
                     Answer(0x004a_5040, &[Sample(5)]),
                 ],
                 &[
@@ -1591,8 +1599,6 @@ fn bgsprimitive_query_point3_scaled_paths() {
                     Arguments(&[Bits(3), At(1), Sample(2)]),
                     Region(1, 0xc),
                     Set32(Global(0x0101_62c0), Sample(3)),
-                    Answer(0x0045_2dc0, &[Sample(9)]),
-                    Answer(0x004a_4f40, &[Sample(10)]),
                     Answer(0x004a_4f80, &[Sample(11)]),
                 ],
                 &[

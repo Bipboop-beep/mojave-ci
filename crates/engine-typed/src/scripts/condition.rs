@@ -781,7 +781,6 @@ const ANY_FILE: u32 = 0xffff_ffff;
 /// getter (`005eb680`).
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const LOG_WARNING: u32 = 0x005b_5e40;
-const FORM_STRING: u32 = 0x0044_0e30;
 /// `TESTopic::GetOwnerTopic` (`0061a310`), `00619d00` (topic, one word: the topic info; the
 /// quest), the `BSString` constructor (`004037b0`) and destructor (`004037d0`),
 /// `TESTopicInfo::GetInfoDisplayText` (`0061e2b0`), `sprintf` (`00ec623a`) and `_snprintf`
@@ -883,7 +882,14 @@ fn describe_owner(e: &mut Engine, owner: u32, buffer: Ptr, bounded: bool) {
     } else {
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, owner));
         let name = e.vcall(owner, 0x130, &args![]).u32();
-        let string = e.call(FORM_STRING, &args![owner]).u32();
+        let string = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_0e30,
+            crate::cell_refs::reference_updates::modelloader_get_c_form_type(
+                e,
+                crate::word_as(owner)
+            )
+        );
         print(e, &[FORMAT_FORM, string, name, id]);
     }
 }
@@ -1074,7 +1080,14 @@ pub fn condition_item_init_item(e: &mut Engine, this: Ptr, owner: u32) {
                     let owner_id =
                         typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, owner));
                     let name = e.vcall(owner, 0x130, &args![]).u32();
-                    let string = e.call(FORM_STRING, &args![owner]).u32();
+                    let string = typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0044_0e30,
+                        crate::cell_refs::reference_updates::modelloader_get_c_form_type(
+                            e,
+                            crate::word_as(owner)
+                        )
+                    );
                     e.call(
                         LOG_WARNING,
                         &args![FORMAT_NO_REFERENCE_OWNER, id, string, name, owner_id],

@@ -37,7 +37,6 @@ const MATRIX_TIMES_POINT: u32 = 0x004b_4500;
 const MATRIX_TIMES_MATRIX: u32 = 0x0043_f8d0;
 const MATRIX_TRANSPOSE: u32 = 0x0047_68c0;
 const MATRIX_SET_COLUMN: u32 = 0x0047_69c0;
-const MATRIX_GET_COLUMN: u32 = 0x0043_9f50;
 const POINT_TIMES_MATRIX: u32 = 0x004b_3ae0;
 const FLOAT_MIN: u32 = 0x0040_ebd0;
 const FLOAT_MAX: u32 = 0x0040_4010;
@@ -436,9 +435,15 @@ pub fn prepare_obstacle(e: &mut Engine, data: u32) -> bool {
             &args![columns, 12u32, 3u32, POINT3_DEFAULT_ADDR],
         );
         for index in 0..3 {
-            e.call(
-                MATRIX_GET_COLUMN,
-                &args![transform, index, columns + 12 * index],
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_9f50,
+                crate::cell_refs::reference_updates::multibound_matrix_get_axis(
+                    e,
+                    crate::word_as(transform),
+                    crate::word_as(index),
+                    crate::word_as(columns + 12 * index)
+                )
             );
         }
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, u));

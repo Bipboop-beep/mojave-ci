@@ -924,14 +924,22 @@ pub fn bhk_rigid_body_gethk_max_linear_velocity(e: &mut Engine, this: Ptr) -> f3
     let info = e.call(0x00ca_86c0, &args![object]).u32();
     if info != 0 {
         let rigid = e.call(0x0046_0140, &args![info]).u32();
-        fn_00577bf0(e, Ptr::new(rigid + 0xac))
+        e.inline_helper()
+            .call(
+                0x0057_7bf0,
+                &engine_core::args![Ptr::<()>::new(rigid + 0xac)],
+            )
+            .f32()
     } else {
         let velocity = e
             .call(0x0057_7c10, &engine_core::args![Ptr::<()>::new(object)])
             .f32();
         let temporary = e.mem.alloc(4);
         let byte_cell = fn_00577bd0(e, Ptr::new(temporary), velocity);
-        let result = fn_00577bf0(e, Ptr::new(byte_cell));
+        let result = e
+            .inline_helper()
+            .call(0x0057_7bf0, &engine_core::args![Ptr::<()>::new(byte_cell)])
+            .f32();
         e.mem.free(temporary);
         result
     }
@@ -3450,7 +3458,13 @@ pub fn fn_0057b730(e: &mut Engine, this: Ptr, form_id: u32) -> u32 {
 /// Looks up the element with form ID `form_id` in the list at `this + 0x10`
 /// (`0057c400`) and returns the address 0x10 bytes before it, or 0.
 pub fn fn_0057b750(e: &mut Engine, this: Ptr, form_id: u32) -> u32 {
-    let found = fn_0057c400(e, Ptr::new(this.addr() + 0x10), form_id);
+    let found = e
+        .inline_helper()
+        .call(
+            0x0057_c400,
+            &engine_core::args![Ptr::<()>::new(this.addr() + 0x10), form_id],
+        )
+        .u32();
     if found == 0 {
         0
     } else {

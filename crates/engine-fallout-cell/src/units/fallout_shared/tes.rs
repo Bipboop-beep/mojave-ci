@@ -425,7 +425,8 @@ pub fn tes_tes(
         )
         .u32();
     e.call(0x0045_0450, &engine_core::args![update_type]);
-    fn_00450470(e, 0, 0x0057_64f0);
+    e.inline_helper()
+        .call(0x0045_0470, &engine_core::args![0u32, 0x0057_64f0u32]);
     let add_biped = setting_byte(e, SETTING_ADD_BIPED_WHEN_KEYFRAMED);
     e.call(0x0045_0490, &engine_core::args![add_biped]);
     let value = setting_float(e, SETTING_DEBRIS_MAX_VELOCITY);
@@ -465,9 +466,11 @@ pub fn tes_tes(
     let value = setting_float(e, SETTING_PHYSICS_DAMAGE_1_MASS);
     e.call(0x0045_0690, &engine_core::args![value]);
     fn_004506b0(e);
-    fn_004504f0(e, 6, 0.0);
+    e.inline_helper()
+        .call(0x0045_04f0, &engine_core::args![6u32, 0.0f32]);
     let minus_one: f32 = e.global(0x0101_2054);
-    fn_004504f0(e, 7, minus_one);
+    e.inline_helper()
+        .call(0x0045_04f0, &engine_core::args![7u32, minus_one]);
     let value = setting_float(e, SETTING_FADE_OUT_THRESHOLD);
     e.call(0x0045_0540, &engine_core::args![value]);
     let value = setting_float(e, SETTING_FADE_IN_THRESHOLD);
@@ -922,12 +925,15 @@ pub fn fn_004506a0(e: &mut Engine, callback: u32) {
 /// and 10 from `fLODFadeOutMultObjects`.
 pub fn fn_004506b0(e: &mut Engine) {
     let items = setting_float(e, SETTING_LOD_FADE_OUT_MULT_ITEMS);
-    fn_004504f0(e, 2, items);
+    e.inline_helper()
+        .call(0x0045_04f0, &engine_core::args![2u32, items]);
     let actors = setting_float(e, SETTING_LOD_FADE_OUT_MULT_ACTORS);
-    fn_004504f0(e, 3, actors);
+    e.inline_helper()
+        .call(0x0045_04f0, &engine_core::args![3u32, actors]);
     let objects = setting_float(e, SETTING_LOD_FADE_OUT_MULT_OBJECTS);
     for index in [0, 1, 4, 5, 8, 10] {
-        fn_004504f0(e, index, objects);
+        e.inline_helper()
+            .call(0x0045_04f0, &engine_core::args![index, objects]);
     }
 }
 
@@ -3976,7 +3982,8 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
         let sky = e.get(this, TES::pSky).addr();
         e.call(0x0063_ddb0, &args![sky, second]);
     }
-    tes_update_grid_lights(e, this);
+    e.inline_helper()
+        .call(0x0045_1cf0, &engine_core::args![this]);
     e.call(0x0045_5400, &args![this, 0u32]);
     let object_root = e.get(this, TES::pObjRoot);
     e.call(NODE_UPDATE_PROPERTIES, &args![object_root]);

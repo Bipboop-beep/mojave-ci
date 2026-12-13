@@ -227,7 +227,13 @@ pub fn rag_doll_data_update_reference_from_data(
             if e.vcall(reference.addr(), 0x100, &[]).bool() {
                 e.call(ACTOR_PREPARE, &args![this, reference]);
             }
-            clean = fn_004d9dc0(e, this, Ptr::new(object), placed);
+            clean = e
+                .inline_helper()
+                .call(
+                    0x004d_9dc0,
+                    &engine_core::args![this, Ptr::<()>::new(object), placed],
+                )
+                .u8();
             if root != 0 {
                 let position = e.vcall(reference.addr(), 0x1f4, &[]).u32();
                 let node = e.call(NODE_43C490, &args![root]).u32();
@@ -587,7 +593,8 @@ pub fn rag_doll_data_update_data_from_reference(
             let root = e.vcall(reference.addr(), 0x1d0, &[]).u32();
             let object = node_object(e, root);
             if e.vcall(reference.addr(), 0x100, &[]).bool() {
-                rag_doll_data_update_rag_doll_data_from_bip01_node(e, this, reference);
+                e.inline_helper()
+                    .call(0x004d_a340, &engine_core::args![this, reference]);
             }
             if e.get(this, RagDollData::iBoneCount) == 0 {
                 rag_doll_data_create_rag_doll_bone_array(e, this, reference);

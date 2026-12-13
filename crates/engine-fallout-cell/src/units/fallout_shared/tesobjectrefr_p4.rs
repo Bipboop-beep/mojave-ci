@@ -3615,7 +3615,8 @@ pub fn tes_object_refr_disable(e: &mut Engine, this: Ptr<TESObjectREFR>) {
     if ash_pile != 0 && !is_skipped_base(e, me, 0x0057_445b) {
         tes_object_refr_disable(e, Ptr::new(ash_pile));
     }
-    tes_object_refr_clean_up_traps(e, this);
+    e.inline_helper()
+        .call(0x0057_6760, &engine_core::args![this]);
     e.vcall(me, 0xc8, &args![1u32]);
     e.call(0x0048_4af0, &args![me, 1u32]);
     let mut mobile = 0;

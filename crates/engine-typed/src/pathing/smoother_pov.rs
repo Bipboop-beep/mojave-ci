@@ -1538,7 +1538,6 @@ const SEGMENT_ANGLE: u32 = 0x0069_85c0;
 const POINT_DISTANCE: u32 = 0x006b_9b10;
 const ALLOW_INCOMPLETE: u32 = 0x006a_9560;
 const NODE_FIELD: u32 = 0x005d_8a70;
-const WRAP_ANGLE: u32 = 0x004e_44f0;
 const LENGTH_2D: u32 = 0x0058_9850;
 const CLAMP: u32 = 0x0053_30e0;
 const ROOT: u32 = 0x0040_19b0;
@@ -1808,7 +1807,16 @@ pub fn write_solution(e: &mut Engine, this: Ptr, retry_failed: u8) {
         e.mem.set_f32(l.at(0xdc), difference);
         let minus_pi = pushed_float(e, MINUS_PI);
         let pi = pushed_float(e, PI);
-        e.call(WRAP_ANGLE, &args![l.at(0xdc), minus_pi, pi]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_44f0,
+            crate::cell_refs::reference_updates::bs_wrap(
+                e,
+                crate::word_as(l.at(0xdc)),
+                crate::word_as(minus_pi),
+                crate::word_as(pi)
+            )
+        );
         let difference = e.mem.f32(l.at(0xdc));
         let size_of_difference = float_abs(e, difference);
         if !less(size_of_difference, f64_at(e, HALF_PI_D)) {

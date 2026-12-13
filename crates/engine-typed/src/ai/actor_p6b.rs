@@ -1175,7 +1175,16 @@ fn eye_and_heading(
     let heading = e.vcall(actor, 0x2bc, &args![0u32]).f64();
     let angle = narrow(heading + wide(heading_offset));
     e.call(0x004a_0c90, &args![matrix, angle]);
-    e.call(0x0043_9f50, &args![matrix, 1u32, direction]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_9f50,
+        crate::cell_refs::reference_updates::multibound_matrix_get_axis(
+            e,
+            crate::word_as(matrix),
+            1u32,
+            crate::word_as(direction)
+        )
+    );
     typed_call!(
         dispatch::FAMILY,
         0x004a_0c10,

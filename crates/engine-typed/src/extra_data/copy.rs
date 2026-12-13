@@ -609,7 +609,16 @@ fn copy_by_arm(e: &mut Engine, list: u32, extra: u32, kind: u8) {
         }
         0x4c => {
             let existing = get_or_add(e, list, 0x4c, 0x30, |e, block| {
-                e.call(0x0043_5fa0, &args![block, 0u32]).u32()
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_5fa0,
+                    crate::cell_refs::reference_updates::extradataobjects_construct(
+                        e,
+                        crate::word_as(block),
+                        engine_core::Ptr::new(0)
+                    )
+                )
+                .addr()
             });
             // The payload from +0xc to +0x2f (nine words) copied whole.
             copy_words(e, extra, existing, 0x0c, 0x30);

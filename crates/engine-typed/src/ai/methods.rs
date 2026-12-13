@@ -5078,7 +5078,7 @@ pub fn combat_procedure_use_combat_item_update(e: &mut Engine, this: Ptr) {
         engine_core::typed_call!(super::FAMILY, 0x0097_f450, super::fields::combatcontroller_write_u8_at_77(e, crate::word_as(state), 1u8); words state, 1u32);
     } else {
         let item = e.mem.u32(me + USE_ITEM);
-        let name = e.call(0x0044_0e30, &args![item]).u32();
+        let name = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_0e30, crate::cell_refs::reference_updates::modelloader_get_c_form_type(e, crate::word_as(item)));
         e.call(0x005b_5e40, &args![UNHANDLED_FORM_TYPE_FORMAT, name]);
     }
     engine_core::typed_call!(

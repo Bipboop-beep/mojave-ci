@@ -18,7 +18,6 @@ const ARC_INSIDE: u32 = 0x006a_06f0;
 const DECAL_VERTEX_NEW: u32 = 0x0062_40d0;
 const VECTOR_CONSTRUCT: u32 = 0x0040_1050;
 const ARC_NEW: u32 = 0x0058_8c50;
-const POINT2_SUBTRACT: u32 = 0x004e_8880;
 const POINT2_SCALED: u32 = 0x0053_2fd0;
 const POINT2_ADD: u32 = 0x004d_fe30;
 
@@ -546,7 +545,16 @@ pub fn crossing(
     }
     let t = crossing_fraction(s1, s2);
     e.with_stack(0x18, |e, locals| {
-        let difference = e.call(POINT2_SUBTRACT, &args![p2, locals, p1]).u32();
+        let difference = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_8880,
+            crate::cell_refs::reference_updates::teswater_get_offset_2(
+                e,
+                crate::word_as(p2),
+                crate::word_as(locals),
+                crate::word_as(p1)
+            )
+        );
         let s = e
             .call(POINT2_SCALED, &args![locals.byte_add(8), t, difference])
             .u32();

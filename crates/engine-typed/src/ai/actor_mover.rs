@@ -167,7 +167,6 @@ const GET_DESIRED_PROCESS_LEVEL: u32 = 0x0093_34b0;
 /// setter.
 const ACTOR_SLOT_218: u32 = 0x008e_ea60;
 /// A float's rounding (`004e4450`) and `GetZAngleFromVector`.
-const FLOAT_ROUND: u32 = 0x004e_4450;
 /// The debug print (overridable).
 const PRINT_LINE: u32 = 0x005b_5e40;
 /// `ActorPathingMessage`'s constructor and destructor.
@@ -1900,7 +1899,7 @@ fn rebuild_virtual_handler(e: &mut Engine, this: Ptr, actor: u32) {
         let percent = e.vcall(handler(e, m), 0x1c, &[]).f32();
         let span = next.wrapping_sub(previous) as i32;
         let steps = (f64::from(span) * f64::from(percent)) as f32;
-        let rounded = e.call(FLOAT_ROUND, &args![fpu_copy(steps)]).f64();
+        let rounded = typed_call!(crate::cell_refs::FAMILY, 0x004e_4450, crate::cell_refs::reference_updates::teswater_query_crt_ceil(e, crate::word_as(fpu_copy(steps))); registers fpu_copy(steps)).f64();
         previous.wrapping_add(crt::unsigned(ftol(e, rounded)))
     };
     let last = node_count(e, path(e, m)).wrapping_sub(1);

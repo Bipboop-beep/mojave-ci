@@ -1179,7 +1179,14 @@ pub fn bip01_yaw_name(e: &mut Engine) -> u32 {
 // Typed from 0087e9b0
 /// A memory manager block released (`00553380`; `cdecl(block)`).
 pub fn free_block(e: &mut Engine, block: Ptr) {
-    e.call(0x0055_3380, &args![block]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_3380,
+        crate::cell_refs::reference_updates::tesobjectcell_invoke_memory_manager_get(
+            e,
+            crate::word_as(block)
+        )
+    );
 }
 
 // Typed from 0087e9d0

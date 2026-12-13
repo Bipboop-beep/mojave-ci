@@ -3264,7 +3264,10 @@ pub fn tes_world_space_add_to_persistent_ref_data(
         list_add(e, list, reference.addr());
     } else {
         let position = e.vcall(reference.addr(), SLOT_POSITION, &args![]).u32();
-        let key = tes_world_space_get_key_for_world_coord(e, Ptr::new(position));
+        let key = e
+            .inline_helper()
+            .call(0x0058_7440, &engine_core::args![Ptr::<()>::new(position)])
+            .u32();
         let map = this.at(TESWorldSpace::FixedPersistentRefMap).addr();
         let (_, mut list) = map_get(e, map, key);
         if list == 0 {
@@ -3294,7 +3297,10 @@ pub fn tes_world_space_remove_from_persistent_ref_data(
         list_remove(e, list, reference.addr());
     } else {
         let position = e.vcall(reference.addr(), SLOT_POSITION, &args![]).u32();
-        let key = tes_world_space_get_key_for_world_coord(e, Ptr::new(position));
+        let key = e
+            .inline_helper()
+            .call(0x0058_7440, &engine_core::args![Ptr::<()>::new(position)])
+            .u32();
         let map = this.at(TESWorldSpace::FixedPersistentRefMap).addr();
         let (_, list) = map_get(e, map, key);
         if list != 0 {

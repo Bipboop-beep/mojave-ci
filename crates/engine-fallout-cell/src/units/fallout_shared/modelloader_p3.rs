@@ -428,14 +428,16 @@ pub fn model_loader_queue_creature_parts(
             e.mem.set_u8(separator + 1, 0);
         }
         let entries = e.call(MODEL_ENTRIES, &args![part]).u32();
-        fn_004463b0(
-            e,
-            this,
-            Ptr::new(list),
-            Ptr::new(entries),
-            key,
-            parent,
-            directory.addr(),
+        e.inline_helper().call(
+            0x0044_63b0,
+            &engine_core::args![
+                this,
+                Ptr::<()>::new(list),
+                Ptr::<()>::new(entries),
+                key,
+                parent,
+                directory.addr()
+            ],
         );
         if actor.is_null() {
             return;

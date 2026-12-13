@@ -117,7 +117,6 @@ const ACTOR_DRINK_POTION: u32 = 0x008c_1f80;
 const PLAYER_NOTIFY_EQUIPPED: u32 = 0x0095_ea30;
 const BIPED_FILLS_SLOT: u32 = 0x0048_0af0;
 const DATA_HANDLER_GET_SOUND: u32 = 0x0046_16c0;
-const MARKER_ANGLE: u32 = 0x0056_8650;
 const FURNITURE_MARKER_TARGET_OFFSET: u32 = 0x0050_9920;
 const MATRIX_MAKE_ROTATION: u32 = 0x004a_0c90;
 const SET_MARKER_USED: u32 = 0x0056_8020;
@@ -941,7 +940,11 @@ pub fn put_in_chair_bed_quick(
     ) {
         return 0;
     }
-    let angle = e.call(MARKER_ANGLE, &args![at]).f32();
+    let angle = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8650,
+        crate::cell_refs::reference_updates::tesobjectrefr_get_offset(e, crate::word_as(at))
+    );
     e.vcall(actor, 0x2c4, &args![angle]);
     let scale = typed_call!(
         crate::cell_refs::FAMILY,
@@ -963,7 +966,11 @@ pub fn put_in_chair_bed_quick(
             &args![form, offset, marker_number, scale],
         );
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));
-        let angle = e.call(MARKER_ANGLE, &args![at]).f32();
+        let angle = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_8650,
+            crate::cell_refs::reference_updates::tesobjectrefr_get_offset(e, crate::word_as(at))
+        );
         e.call(MATRIX_MAKE_ROTATION, &args![matrix, angle]);
         let result = typed_call!(
             dispatch::FAMILY,

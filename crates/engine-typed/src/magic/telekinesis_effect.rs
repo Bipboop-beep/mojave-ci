@@ -838,7 +838,7 @@ pub fn tk_let_go(e: &mut Engine, this: Ptr) {
         let y = x87_quiet_bits(e.mem.u32(local(0x48)));
         let z = x87_quiet_bits(e.mem.u32(local(0x44)));
         e.call(0x00a5_9660, &args![local(0x40), z, x, y]);
-        e.call(0x0043_9f50, &args![local(0x40), 1u32, local(0x1c)]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_9f50, crate::cell_refs::reference_updates::multibound_matrix_get_axis(e, crate::word_as(local(0x40)), 1u32, crate::word_as(local(0x1c))));
         let base = setting_value(e, THROW_IMPULSE_SETTING);
         let speed = x87_store32(x87_add(base, x87_m32(field(e, this, MOVE_VELOCITY))));
         e.mem.set_u32(local(0x50), speed);

@@ -1667,7 +1667,16 @@ pub fn eye_vector(e: &mut Engine, this: Ptr, position: Ptr, direction: Ptr, offs
                 e.mem.set_u32(matrix + 4 * i, word);
             }
         }
-        e.call(0x0043_9f50, &args![matrix, 1u32, direction]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_9f50,
+            crate::cell_refs::reference_updates::multibound_matrix_get_axis(
+                e,
+                crate::word_as(matrix),
+                1u32,
+                crate::word_as(direction)
+            )
+        );
         normalize(e, direction.addr());
     });
 }

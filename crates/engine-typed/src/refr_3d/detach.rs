@@ -241,7 +241,15 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
                 0x0070_ec90,
                 crate::multibound::getters::word_at_64(e, crate::word_as(tes))
             );
-            e.call(0x004e_52f0, &args![manager, me]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004e_52f0,
+                crate::cell_refs::reference_updates::teswater_update_node_world_translate(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(me)
+                )
+            );
         }
     }
     e.call(0x0054_5360, &args![cell, me]);

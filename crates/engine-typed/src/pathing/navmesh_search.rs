@@ -105,7 +105,6 @@ const DOOR_TEST_57B460: u32 = 0x0057_b460;
 /// `00502450(lock, actor lock data, door, &flag)`: `DoorLock::CanActorUnlockDoorLock`.
 const DOOR_LOCK_CAN_UNLOCK: u32 = 0x0050_2450;
 /// `004e44f0(&value, minimum, maximum)` (cdecl): `BSWrap` (map name).
-const BS_WRAP: u32 = 0x004e_44f0;
 
 /// Triangle flag of a closed door.
 const TRIANGLE_DOOR_FLAG: u32 = 0x1000;
@@ -1637,9 +1636,15 @@ fn connect_edge<R: Real>(
         e.mem.set_f32(turn_at, turn_value);
         let minimum = float_global(e, MINUS_PI_FLOAT);
         let maximum = float_global(e, PI_FLOAT);
-        e.call(
-            BS_WRAP,
-            &args![turn_at, minimum.to_bits(), maximum.to_bits()],
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_44f0,
+            crate::cell_refs::reference_updates::bs_wrap(
+                e,
+                crate::word_as(turn_at),
+                crate::word_as(minimum.to_bits()),
+                crate::word_as(maximum.to_bits())
+            )
         );
         let wrapped = engine_core::x87::x87_quiet_bits(e.mem.u32(turn_at));
         let turn = typed_call!(

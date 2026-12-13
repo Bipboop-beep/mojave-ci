@@ -53,7 +53,6 @@ const REFERENCE_SET_LOCATION: u32 = 0x0057_5830;
 /// Places a created reference.
 const DATA_HANDLER_PLACE_REFERENCE: u32 = 0x0046_98a0;
 /// A bound object's name.
-const BOUND_OBJECT_NAME: u32 = 0x0044_0e30;
 /// `"UNKNOWN"`.
 const UNKNOWN_TEXT: u32 = 0x0101_5890;
 /// `TESObjectREFR::Update3DPosition`.
@@ -1208,7 +1207,14 @@ fn load_created_reference(
     }
     if e.mem.u32(cell) == 0 && e.mem.u32(world) == 0 {
         let name = if bound != 0 {
-            e.call(BOUND_OBJECT_NAME, &args![bound]).u32()
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_0e30,
+                crate::cell_refs::reference_updates::modelloader_get_c_form_type(
+                    e,
+                    crate::word_as(bound)
+                )
+            )
         } else {
             UNKNOWN_TEXT
         };

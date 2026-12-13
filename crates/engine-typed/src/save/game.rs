@@ -52,7 +52,6 @@ const STRING_COMPARE_IGNORE_CASE: u32 = 0x0040_4dc0;
 const BSSTRING_SET: u32 = 0x0040_37f0;
 const DATA_HANDLER_GET_COMPILED_FILE: u32 = 0x0046_5010;
 const SET_THREAD_FLAG: u32 = 0x0046_23f0;
-const FORM_TYPE_NAME: u32 = 0x0044_0e30;
 const SAVE_GAME_WARNING: u32 = 0x0084_5cc0;
 const CHANGES_MAP_CONSTRUCT: u32 = 0x0084_5550;
 const FORM_ID_MAP_CONSTRUCT: u32 = 0x0084_6b60;
@@ -258,7 +257,11 @@ fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32, body: u32) 
 
 /// The warning for a form whose saved type differs from its current type.
 fn warn_type_mismatch(e: &mut Engine, format: u32, form: u32, form_id: u32, saved_type: u32) {
-    let current_type_name = e.call(FORM_TYPE_NAME, &args![form]).u32();
+    let current_type_name = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_0e30,
+        crate::cell_refs::reference_updates::modelloader_get_c_form_type(e, crate::word_as(form))
+    );
     let saved_type_name = typed_call!(
         crate::forms::FAMILY,
         0x0046_12b0,
@@ -3463,7 +3466,14 @@ pub fn bgssaveloadgame_handle_unrevertible_changes(
                 };
                 let flags_now = read_word(e, flag_slot.addr());
                 let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, form));
-                let type_name = e.call(FORM_TYPE_NAME, &args![base]).u32();
+                let type_name = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0044_0e30,
+                    crate::cell_refs::reference_updates::modelloader_get_c_form_type(
+                        e,
+                        crate::word_as(base)
+                    )
+                );
                 let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form));
                 e.call(
                     SAVE_GAME_WARNING,

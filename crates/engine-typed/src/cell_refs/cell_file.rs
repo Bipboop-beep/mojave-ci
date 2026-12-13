@@ -105,7 +105,6 @@ const CELL_LOADED_VISIBLE_DISTANT: u32 = 0xaa;
 /// type 0x23 with the flag `0x40000000` (`00452440`).
 const CELL_BEFORE_UNLOAD: u32 = 0x0055_76c0;
 const CELL_GET_LAND: u32 = 0x0054_6fb0;
-const CELL_DROP_TYPE_23: u32 = 0x0055_8ba0;
 /// The list's removal of an item (`(node, &item)`) and of its head.
 const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 /// The loaded references (a global) and their removal of one.
@@ -724,7 +723,15 @@ fn unload_reference(e: &mut Engine, cell: u32, reference: u32) {
         if e.mem.u8(base.wrapping_add(FORM_TYPE)) == FORM_TYPE_23 {
             let base = base_form(e, reference);
             if super::base_is_cell_water(e, base) {
-                e.call(CELL_DROP_TYPE_23, &args![cell, reference]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0055_8ba0,
+                    crate::cell_refs::reference_updates::tesobjectcell_invoke_cell_references(
+                        e,
+                        crate::word_as(cell),
+                        crate::word_as(reference)
+                    )
+                );
             }
         }
     }
